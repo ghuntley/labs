@@ -46,6 +46,16 @@ h2 { font-size: 1.6rem; color: var(--gold); }
 #again { background: var(--paper); }
 .row { display: flex; gap: 0.5rem; flex-wrap: wrap; justify-content: center; }
 .row .ghost { flex: 1; padding: 0.5rem; border-radius: 8px; }
+.vol { display: flex; gap: 0.8rem; font-size: 0.85rem; }
+.vol label { flex: 1; display: flex; align-items: center; gap: 0.4rem; }
+.vol input { flex: 1; accent-color: var(--gold); }
+#unmute {
+  position: fixed; z-index: 9; right: max(0.8rem, env(safe-area-inset-right)); bottom: max(5rem, calc(env(safe-area-inset-bottom) + 4.4rem));
+  padding: 0.5rem 0.9rem; border-radius: 999px; border: 2px solid var(--ink); background: var(--gold); color: var(--ink);
+  font-weight: 800; box-shadow: 3px 3px 0 var(--red); animation: nudge 1.2s ease-in-out infinite;
+}
+#unmute[hidden] { display: none; }
+@keyframes nudge { 50% { transform: scale(1.06); } }
 details { font-size: 0.9rem; }
 summary { cursor: pointer; color: var(--gold); }
 details ul { padding-left: 1.1rem; margin: 0.5rem 0 0; }

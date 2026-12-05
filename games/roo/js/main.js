@@ -2,7 +2,7 @@
 import * as THREE from "three";
 import { Roo, POSES } from "./roo.js";
 import { Arena } from "./arena.js";
-import { Audio } from "./audio.js";
+import { Sound } from "./audio.js";
 import { FIGHTERS, pick } from "./lines.js";
 
 const $ = (s) => document.querySelector(s);
@@ -176,7 +176,7 @@ stars.visible = false;
 scene.add(stars);
 
 // ---------- state ----------
-const audio = new Audio();
+const audio = new Sound();
 let voiceOn = localStorage.getItem("roo.voice") !== "0";
 let unlocked = clamp(parseInt(localStorage.getItem("roo.unlocked") || "1", 10) || 1, 1, FIGHTERS.length);
 let selected = 0;
@@ -283,13 +283,14 @@ function startFight(i) {
   hud.warn.className = "show";
   setTimeout(() => (hud.warn.className = ""), 2400);
   audio.start();
-  audio.intensity = 1;
+  audio.setSong("fight");
+  audio.setIntensity(1);
   say("intro", {}, { force: true });
   later(2.6, () => {
     mode = "fight";
     callout("ROUND 1 — FIGHT!", "big", 1.2);
     audio.play("horn");
-    audio.intensity = 2;
+    music();
   });
 }
 
@@ -309,7 +310,7 @@ function endRound() {
   R.target = 2.6;
   updateItems();
   callout("BELL! Back to your corner", "", 2);
-  audio.intensity = 1;
+  audio.setSong("break");
   later(3.2, () => {
     mode = "fight";
     P.timer = ROUND_TIME;
@@ -319,13 +320,13 @@ function endRound() {
     callout(`ROUND ${P.round}`, "big", 1.2);
     say("round", { n: P.round }, { force: true });
     audio.play("horn");
-    audio.intensity = 2;
+    audio.setSong("fight");
+    music();
   });
 }
 
 function finish(win, key, title) {
   mode = "over";
-  audio.intensity = 1;
   say(key, {}, { force: true });
   const last = selected === FIGHTERS.length - 1;
   if (win && selected + 1 >= unlocked && !last) {
@@ -333,6 +334,8 @@ function finish(win, key, title) {
     localStorage.setItem("roo.unlocked", String(unlocked));
   }
   later(win ? 3 : 2.2, () => {
+    audio.sting(win ? "win" : "lose");
+    later(3.5, () => { if (mode === "over") audio.setSong("menu"); });
     $("#result h2").textContent = title;
     $("#result p").textContent = win && last ? pick("final") : `Punches landed: ${P.landed}. Damage taken: ${Math.round(P.taken)}.`;
     $("#next").hidden = !win || last;
@@ -396,6 +399,7 @@ function useItem(k) {
     if (P.eskyT > 0) return;
     P.inv.esky--;
     P.eskyT = 6;
+    audio.play("esky");
     say("esky", {}, { force: true });
   }
   updateItems();
@@ -446,7 +450,9 @@ function strike(kind) {
   const at = rooPoint(kind === "shove" ? "chest" : "head");
   burst(at, kind === "hook" ? 40 : 18, 0xfff2b0, kind === "hook" ? 3.5 : 2);
   burst(at, 12, f.fur, 1.5);
-  audio.play(kind === "hook" ? "hook" : "jab", P.weak ? 0.6 : 1);
+  audio.play(kind, P.weak ? 0.6 : 1);
+  if (!guarded) audio.play("grunt", kind === "hook" ? 1.2 : 0.7);
+  if (!guarded && kind === "hook") audio.play("crowd", 0.5);
   if (!guarded) pop(kind === "hook" ? "WHACK!" : kind === "shove" ? "SHOVE!" : "POP", at, kind === "hook" ? "big" : "");
   hitstop = kind === "hook" ? 0.085 : 0.045;
   shake = Math.max(shake, kind === "hook" ? 0.35 : 0.15);
@@ -483,6 +489,8 @@ function strike(kind) {
   }
   if (!R.enraged && R.hp / R.max < 0.35) {
     R.enraged = true;
+    music();
+    audio.play("hiss", 1.5);
     say("enrage", {}, { force: true });
     callout("HE'S CRANKY NOW", "red", 1.4);
   }
@@ -494,7 +502,7 @@ function knockout() {
   shake = 0.8;
   P.grabbed = false;
   audio.play("ko");
-  audio.play("crowd", 2);
+  audio.sting("ko");
   arena.scare(1);
   audio.play("galah");
   callout("K.O.!", "huge", 3);
@@ -543,6 +551,8 @@ function setRoo(state, dur = 0) {
   R.hit = false;
 }
 
+function music() { audio.setIntensity(P.round + (R.enraged ? 1 : 0)); }
+
 function speed() { return R.f.speed * (R.enraged ? 1.25 : 1) * (1 + (P.round - 1) * 0.06); }
 
 function decide() {
@@ -576,6 +586,7 @@ function decide() {
   if (pickd === "taunt") {
     setRoo(Math.random() < 0.5 ? "puff" : "sideeye", rand(1.3, 2));
     say("taunt");
+    audio.play("hiss");
   }
   if (pickd === "cheap") { setRoo("fakeOut", 0.5); R.target = 2.4; }
   if (pickd === "hopOut") { setRoo("hopOut"); R.target = rand(2.2, 3); }
@@ -597,6 +608,7 @@ function updateRoo(dt) {
     if (p > 0.1 && p < 0.9) R.dist += Math.sign(R.target - R.dist) * Math.min(Math.abs(R.target - R.dist), 2.4 * s * dt);
     if (Math.floor(R.hopPhase) !== Math.floor(prev)) {
       burst(roo.root.position.clone(), 8, 0x8a7a60, 1, 0.4);
+      audio.play("hop", clamp(2 / R.dist, 0.3, 1));
       if (Math.abs(R.dist - R.target) < 0.03) { R.hopPhase = 0; R.air = 0; return true; }
     }
     return false;
@@ -612,7 +624,7 @@ function updateRoo(dt) {
       if (hop()) { setRoo("idle"); R.wait = rand(0.2, 0.6) / s; }
       break;
     case "fakeOut":
-      if (hop()) { setRoo("cheapIn", 0.3 / s); say("cheap", {}, { force: true }); }
+      if (hop()) { setRoo("cheapIn", 0.3 / s); say("cheap", {}, { force: true }); audio.play("boo"); }
       break;
     case "cheapIn":
       pose = POSES.swipeDown; rate = 25;
@@ -654,6 +666,8 @@ function updateRoo(dt) {
           P.mash = 0;
           P.act = null;
           say("grab", {}, { force: true });
+          audio.play("hiss", 1.2);
+          audio.play("grunt");
           callout("MASH SHOVE!", "red", 1.2);
         } else setRoo("recover", 0.5);
       }
@@ -791,6 +805,7 @@ function updateProps(dt) {
     u.wings[0].rotation.z = flap; u.wings[1].rotation.z = -flap;
     if (k >= 1 && !u.done) {
       u.done = true;
+      audio.play("whoosh", 1.5);
       if (P.duckT > 0) { say("magpieMiss"); callout("DUCKED IT!", "gold"); }
       else { hurt(5); say("magpieHit", {}, { force: true }); }
     }
@@ -806,7 +821,7 @@ function updateProps(dt) {
     } else if (u.t < 2.4) {
       if (!u.hit) {
         u.hit = true;
-        audio.play("bonk");
+        audio.play("dropbear");
         R.hp = Math.max(1, R.hp - 10);
         if (R.state !== "ko") setRoo("stun", 2);
         burst(head, 30, 0x9e9e9e, 2);
@@ -937,6 +952,8 @@ function renderMenu() {
   });
   $("#voice").textContent = "Commentary voice: " + (voiceOn ? "on" : "off");
   $("#mute").textContent = "Sound: " + (audio.muted ? "off" : "on");
+  $("#vol-music").value = audio.vol.music;
+  $("#vol-sfx").value = audio.vol.sfx;
 }
 
 function showcase(dt) {
@@ -959,6 +976,7 @@ function toMenu() {
   speechSynthesis?.cancel?.();
   document.body.dataset.state = "menu";
   document.body.classList.remove("dead", "paused");
+  audio.setSong("menu");
   P.ko = false; P.koT = 0;
   magpie.visible = dropbear.visible = thongMesh.visible = stars.visible = false;
   loadFighter(selected);
@@ -1017,6 +1035,15 @@ $("#resume").addEventListener("click", () => togglePause());
 $("#pause-btn").addEventListener("click", () => togglePause());
 $("#voice").addEventListener("click", () => { voiceOn = !voiceOn; localStorage.setItem("roo.voice", voiceOn ? "1" : "0"); renderMenu(); });
 $("#mute").addEventListener("click", () => { audio.toggleMute(); renderMenu(); });
+$("#vol-music").addEventListener("input", (e) => audio.setVolume("music", +e.target.value));
+$("#vol-sfx").addEventListener("input", (e) => audio.setVolume("sfx", +e.target.value));
+$("#vol-sfx").addEventListener("change", () => audio.play("hook"));
+$("#unmute").addEventListener("click", () => { if (audio.muted) { audio.toggleMute(); renderMenu(); } audio.start(); });
+audio.onState((state) => {
+  const pill = $("#unmute");
+  pill.hidden = state === "running" && !audio.muted;
+  pill.textContent = audio.muted ? "🔇 Muted — tap or press M" : "🔊 Tap for sound";
+});
 function togglePause() {
   if (mode === "menu" || mode === "over") return;
   paused = !paused;

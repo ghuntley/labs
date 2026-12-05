@@ -16,6 +16,7 @@
   <canvas id="game" aria-label="Boxing ring"></canvas>
   <div id="flash"></div>
   <div id="pops"></div>
+  <button id="unmute" type="button" hidden>🔊 Tap for sound</button>
 
   <section id="hud" aria-live="polite">
     <div class="bars">
@@ -64,6 +65,10 @@
     <p class="tag">Kangaroos don't muck around. They're here to <b>destroy you</b>.</p>
     <div id="fighters"></div>
     <button id="start" type="button" class="go">Get in the ring, ya galah</button>
+    <div class="vol">
+      <label>Music <input id="vol-music" type="range" min="0" max="1" step="0.05"></label>
+      <label>SFX <input id="vol-sfx" type="range" min="0" max="1" step="0.05"></label>
+    </div>
     <div class="row">
       <button id="voice" type="button" class="ghost">Commentary voice: on</button>
       <button id="mute" type="button" class="ghost">Sound: on</button>
