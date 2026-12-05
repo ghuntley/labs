@@ -20,8 +20,10 @@ nixos/tunnel.nix             Cloudflare Tunnel: https://labs.ghuntley.com -> ngi
 nixos/modules/auto-update.nix  pull-based auto-deploy (systemd timer)
 packages/site.nix            packages srv/ as a derivation
 packages/surf.nix            packages games/surf/ (served at /surf/)
+packages/roo.nix             packages games/roo/ (served at /roo/)
 srv/                         static site content (index.html, art/, ...)
 games/surf/                  surf: music-driven track racer (plain ES modules + three.js)
+games/roo/                   box the roo: first-person kangaroo boxing (plain ES modules + three.js)
 tests/surf/                  Bombadil spec (spec.ts) + node unit tests + local server
 devenv.nix                   dev shell: node, typescript, rust, chromium, bombadil, scripts
 AGENTS.md                    rules for coding agents (Bombadil for property-based testing)

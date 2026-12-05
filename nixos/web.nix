@@ -7,6 +7,7 @@
 let
   site = pkgs.callPackage ../packages/site.nix { };
   surf = pkgs.callPackage ../packages/surf.nix { };
+  roo = pkgs.callPackage ../packages/roo.nix { };
 in
 {
   services.nginx = {
@@ -53,6 +54,9 @@ in
       # games/surf/ (packages/surf.nix)
       locations."= /surf".return = "301 /surf/";
       locations."/surf/".alias = "${surf}/";
+      # games/roo/ (packages/roo.nix)
+      locations."= /roo".return = "301 /roo/";
+      locations."/roo/".alias = "${roo}/";
     };
   };
 

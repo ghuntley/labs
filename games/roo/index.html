@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en-AU">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <title>Box the Roo</title>
+  <meta name="description" content="Box a kangaroo. Kangaroos don't muck around. They're here to destroy you.">
+  <meta name="theme-color" content="#1a0f0a">
+  <link rel="stylesheet" href="style.css">
+  <script type="importmap">
+    { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js" } }
+  </script>
+  <script type="module" src="js/main.js"></script>
+</head>
+<body data-state="boot">
+  <canvas id="game" aria-label="Boxing ring"></canvas>
+  <div id="flash"></div>
+  <div id="pops"></div>
+
+  <section id="hud" aria-live="polite">
+    <div class="bars">
+      <div class="side">
+        <label>You</label>
+        <div id="p-hp" class="bar hp"><i></i></div>
+        <div id="p-st" class="bar st"><i></i></div>
+      </div>
+      <div class="mid">
+        <div id="round">Round 1</div>
+        <div id="timer">60</div>
+      </div>
+      <div class="side right">
+        <label id="r-name">Roo</label>
+        <div id="r-hp" class="bar hp roo"><i></i></div>
+      </div>
+    </div>
+    <button id="pause-btn" type="button" aria-label="Pause">❚❚</button>
+    <div id="combo"></div>
+    <div id="callout"></div>
+    <div id="warn"></div>
+    <div id="ticker"></div>
+    <div id="items">
+      <button type="button" data-item="pie" title="Meat pie: +35 health (1)">🥧<em>1</em></button>
+      <button type="button" data-item="vegemite" title="Vegemite: full stamina rush (2)">🫙<em>1</em></button>
+      <button type="button" data-item="thong" title="Throw a thong (3)">🩴<em>3</em></button>
+      <button type="button" data-item="esky" title="Esky shield: eats one big hit (4)">🧊<em>1</em></button>
+    </div>
+    <div id="touch">
+      <div class="pad left">
+        <button type="button" data-act="dodgeL">◀</button>
+        <button type="button" data-act="duck">▼</button>
+        <button type="button" data-act="dodgeR">▶</button>
+      </div>
+      <div class="pad right">
+        <button type="button" data-act="block" class="wide">BLOCK</button>
+        <button type="button" data-act="shove">SHOVE</button>
+        <button type="button" data-act="jab">JAB</button>
+        <button type="button" data-act="hook">HOOK</button>
+      </div>
+    </div>
+  </section>
+
+  <main id="menu" class="panel">
+    <h1>Box the Roo</h1>
+    <p class="tag">Kangaroos don't muck around. They're here to <b>destroy you</b>.</p>
+    <div id="fighters"></div>
+    <button id="start" type="button" class="go">Get in the ring, ya galah</button>
+    <div class="row">
+      <button id="voice" type="button" class="ghost">Commentary voice: on</button>
+      <button id="mute" type="button" class="ghost">Sound: on</button>
+    </div>
+    <details>
+      <summary>How to not get rooted</summary>
+      <ul>
+        <li><b>Jab</b> J / Z / left click / tap. <b>Hook</b> K / X / right click / swipe up.</li>
+        <li><b>Shove</b> L / C / E / middle click: push him off the chest, break clinches, tip him over mid-lean.</li>
+        <li><b>Block</b> hold Space or Shift. <b>Dodge</b> A / D / ← → / swipe. <b>Duck</b> S / ↓ / swipe down.</li>
+        <li>When he leans back on the <b>tail</b>, that's the double-footed kick. Dodge sideways. Don't block it unless you like hospital food.</li>
+        <li>Punish the posing: hits during chest puffs, side-eye and wind-ups are counters.</li>
+        <li>Items: <b>1</b> meat pie, <b>2</b> Vegemite, <b>3</b> thong, <b>4</b> Esky. Duck the magpies. Drop bears are real.</li>
+        <li>M mute, V voice, P / Esc pause.</li>
+      </ul>
+    </details>
+    <p class="foot"><a href="/">labs.ghuntley.com</a></p>
+  </main>
+
+  <section id="result" class="panel">
+    <h2></h2>
+    <p></p>
+    <div class="row">
+      <button id="next" type="button" class="go">Next roo</button>
+      <button id="again" type="button">Rematch</button>
+      <button id="menu-btn" type="button" class="ghost">Menu</button>
+    </div>
+  </section>
+
+  <section id="pause" class="panel">
+    <h2>Smoko</h2>
+    <p>Have a durry, have a think. Then get back in there.</p>
+    <div class="row">
+      <button id="resume" type="button" class="go">Back in it</button>
+      <button id="quit" type="button" class="ghost">Chuck it in</button>
+    </div>
+  </section>
+</body>
+</html>

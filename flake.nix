@@ -36,6 +36,7 @@
       packages.x86_64-linux = {
         site = nixpkgs.legacyPackages.x86_64-linux.callPackage ./packages/site.nix { };
         surf = nixpkgs.legacyPackages.x86_64-linux.callPackage ./packages/surf.nix { };
+        roo = nixpkgs.legacyPackages.x86_64-linux.callPackage ./packages/roo.nix { };
       };
 
       formatter.x86_64-linux = nixpkgs.legacyPackages.x86_64-linux.nixfmt;
