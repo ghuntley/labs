@@ -1,14 +1,14 @@
-# The surf game: everything under games/surf/, copied verbatim into the store.
-# Plain ES modules, no build step. Served by nginx at /surf/ (nixos/web.nix).
+# All games: everything under games/, copied verbatim into the store.
+# Plain ES modules, no build step. Served by nginx at /games/ (nixos/web.nix).
 { lib, stdenvNoCC }:
 
 stdenvNoCC.mkDerivation {
-  pname = "surf";
+  pname = "labs-games";
   version = "0.1.0";
 
   src = lib.fileset.toSource {
-    root = ../games/surf;
-    fileset = ../games/surf;
+    root = ../games;
+    fileset = ../games;
   };
 
   dontConfigure = true;

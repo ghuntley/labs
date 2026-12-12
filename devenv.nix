@@ -66,7 +66,7 @@ in
       for spec in tests/surf/spec.ts tests/surf/ride.spec.ts; do
         echo "== bombadil $spec"
         bombadil browser test --headless --no-sandbox --exit-on-violation \
-          --time-limit 2m "$@" "http://localhost:8765/surf/?demo=8" "$spec"
+          --time-limit 2m "$@" "http://localhost:8765/games/surf/?demo=8" "$spec"
       done
     '';
   };

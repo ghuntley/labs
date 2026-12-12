@@ -2,12 +2,15 @@
 #   https://labs.ghuntley.com  via Cloudflare Tunnel (see tunnel.nix);
 #                              Cloudflare terminates TLS at its edge
 #   http://<LAN/Tailscale IP>  directly
-{ pkgs, ... }:
+{ lib, pkgs, ... }:
 
 let
   site = pkgs.callPackage ../packages/site.nix { };
-  surf = pkgs.callPackage ../packages/surf.nix { };
-  roo = pkgs.callPackage ../packages/roo.nix { };
+  games = pkgs.callPackage ../packages/games.nix { };
+  # Every directory under games/ is a game, served at /games/<name>/.
+  names = lib.concatStringsSep "|" (
+    lib.attrNames (lib.filterAttrs (_: type: type == "directory") (builtins.readDir ../games))
+  );
 in
 {
   services.nginx = {
@@ -46,17 +49,21 @@ in
     virtualHosts.default.extraConfig = ''
       add_header Cache-Control "public, no-cache";
       add_header Cloudflare-CDN-Cache-Control $cf_cdn_cache_control;
+      # Relative Location headers: nginx only sees http from the tunnel.
+      absolute_redirect off;
     '';
 
     virtualHosts.default = {
       default = true;
       root = site;
-      # games/surf/ (packages/surf.nix)
-      locations."= /surf".return = "301 /surf/";
-      locations."/surf/".alias = "${surf}/";
-      # games/roo/ (packages/roo.nix)
-      locations."= /roo".return = "301 /roo/";
-      locations."/roo/".alias = "${roo}/";
+      # games/ (packages/games.nix). Redirects are 302s so browsers don't
+      # cache them, and the explicit slash redirects pre-empt nginx's own
+      # 301 for directories.
+      locations."/games/".alias = "${games}/";
+      locations."= /games".return = "302 /games/";
+      locations."~ ^/games/(${names})$".return = "302 /games/$1/$is_args$args";
+      # Old top-level game paths, subpath and query kept.
+      locations."~ ^/(${names})(?:/([^\\r\\n]*))?$".return = "302 /games/$1/$2$is_args$args";
     };
   };
 

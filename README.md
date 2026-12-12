@@ -19,8 +19,7 @@ nixos/web.nix                nginx: serves srv/ over http on port 80 (LAN, Tails
 nixos/tunnel.nix             Cloudflare Tunnel: https://labs.ghuntley.com -> nginx (ISP is CGNAT)
 nixos/modules/auto-update.nix  pull-based auto-deploy (systemd timer)
 packages/site.nix            packages srv/ as a derivation
-packages/surf.nix            packages games/surf/ (served at /surf/)
-packages/roo.nix             packages games/roo/ (served at /roo/)
+packages/games.nix           packages games/ (each game served at /games/<name>/)
 srv/                         static site content (index.html, art/, ...)
 games/surf/                  surf: music-driven track racer (plain ES modules + three.js)
 games/roo/                   box the roo: first-person kangaroo boxing (plain ES modules + three.js)
@@ -41,7 +40,7 @@ AGENTS.md                    rules for coding agents (Bombadil for property-base
 | `nixos-update`      | `nix flake update` (bump nixpkgs)                         |
 | `autoupdate-status` | timer schedule, running revision, recent deploy logs      |
 | `autoupdate-now`    | trigger a pull and deploy immediately                     |
-| `serve-surf`        | serve srv/ and games/surf/ at http://localhost:8000/surf/ |
+| `serve-surf`        | serve srv/ and games/ at http://localhost:8000/games/surf/ |
 | `test-surf`         | node unit tests + Bombadil properties against serve-surf  |
 
 Normally you just commit and push to `trunk`. The machine deploys the change itself.

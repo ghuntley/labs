@@ -49,7 +49,7 @@ need tests — no Bombadil specs, unit tests, or devenv test scripts.
 
   ```
   bombadil browser test --headless --time-limit 2m --exit-on-violation \
-    "http://localhost:8000/surf/?demo=8" tests/surf/spec.ts
+    "http://localhost:8000/games/surf/?demo=8" tests/surf/spec.ts
   ```
 
   Exit codes: 0 = passed (time limit reached), 2 = property violation, 1 = other

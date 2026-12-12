@@ -1,7 +1,7 @@
 // Bombadil: full rides of games/surf, start to results (see AGENTS.md).
 // No default action generators: start the demo from the keyboard, then steer
 // (and occasionally pause/resume) until the results screen, then go again.
-// Run against /surf/?demo=8 so each ride is short.
+// Run against /games/surf/?demo=8 so each ride is short.
 
 import { actions } from "@antithesishq/bombadil";
 import { state, focused } from "./cells.ts";

@@ -1,5 +1,5 @@
 // Minimal static server that mirrors production paths:
-//   /surf/*  -> games/surf/*      /*  -> srv/*
+//   /games/*  -> games/*      /*  -> srv/*
 // Usage: node tests/surf/serve.mjs [port]   (default 8000)
 import { createServer } from 'node:http';
 import { readFile, stat } from 'node:fs/promises';
@@ -15,11 +15,11 @@ const types = {
 
 createServer(async (req, res) => {
   const path = decodeURIComponent(new URL(req.url, 'http://x').pathname);
-  if (path === '/surf') {
-    res.writeHead(301, { location: '/surf/' }).end();
+  if (path === '/games/surf') {
+    res.writeHead(302, { location: '/games/surf/' }).end();
     return;
   }
-  const [base, rel] = path.startsWith('/surf/') ? ['games/surf', path.slice(6)] : ['srv', path.slice(1)];
+  const [base, rel] = path.startsWith('/games/') ? ['games', path.slice(7)] : ['srv', path.slice(1)];
   const dir = join(root, base);
   let file = normalize(join(dir, rel));
   if (!file.startsWith(dir)) return res.writeHead(403).end();
@@ -30,4 +30,4 @@ createServer(async (req, res) => {
   } catch {
     res.writeHead(404).end('not found');
   }
-}).listen(port, '127.0.0.1', () => console.log(`http://localhost:${port}/surf/`));
+}).listen(port, '127.0.0.1', () => console.log(`http://localhost:${port}/games/surf/`));
