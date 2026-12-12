@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en-AU">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <title>Thongs of Thunder</title>
+  <meta name="description" content="Pub-rock rhythm game. Play it right and the pub goes off. Play it wrong and you'll cop a thong.">
+  <meta name="theme-color" content="#1a0d10">
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="js/main.js"></script>
+</head>
+<body data-state="menu">
+  <canvas id="game" aria-label="Pub stage"></canvas>
+  <button id="unmute" type="button" hidden>🔊 Tap for sound</button>
+
+  <section id="hud" aria-live="polite">
+    <div class="top">
+      <div><b id="score">0</b><small id="song-name"></small></div>
+      <div class="crowd"><label>Crowd</label><span id="crowd"><i></i></span></div>
+      <div class="right"><b id="combo"></b><small id="mult"></small></div>
+    </div>
+    <div id="progress"><i></i></div>
+    <div id="caption"></div>
+    <button id="pause-btn" type="button" aria-label="Pause">❚❚</button>
+  </section>
+
+  <section id="menu" class="panel">
+    <h1>Thongs of Thunder</h1>
+    <p class="sub">Live at the Royal Hotel · Saturday night</p>
+    <p class="how"><span class="touch-only">Tap the lanes as the notes hit the line. Hold the long ones.</span><span class="keys-only">Hit <kbd>D</kbd><kbd>F</kbd><kbd>J</kbd><kbd>K</kbd> (or <kbd>←</kbd><kbd>↓</kbd><kbd>↑</kbd><kbd>→</kbd>) as notes hit the line. Hold the long ones.</span> Keep the crowd happy or cop a thong.</p>
+    <div id="songs"></div>
+    <div class="vol">
+      <label>Music <input id="vol-music" type="range" min="0" max="1" step="0.05"></label>
+      <label>SFX <input id="vol-sfx" type="range" min="0" max="1" step="0.05"></label>
+      <button id="mute" type="button"></button>
+    </div>
+    <div class="offset">Timing <button id="off-down" type="button">−</button><b id="offset">0 ms</b><button id="off-up" type="button">+</button><small>Notes feel late? Go +. Early? Go −.</small></div>
+    <p><a href="/games/">← more games</a></p>
+  </section>
+
+  <section id="paused" class="panel">
+    <h2>Smoko</h2>
+    <button id="resume" class="go" type="button">Back on stage</button>
+    <button id="quit" type="button">Menu</button>
+  </section>
+
+  <section id="results" class="panel">
+    <h2 id="res-title"></h2>
+    <p id="res-stars" class="stars"></p>
+    <p class="big"><b id="res-score">0</b></p>
+    <p id="res-detail"></p>
+    <p id="res-best"></p>
+    <button id="again" class="go" type="button">Again</button>
+    <button id="to-menu" type="button">Menu</button>
+  </section>
+</body>
+</html>
