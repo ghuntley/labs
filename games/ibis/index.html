@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en-AU">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <title>Bin Chicken: The Circular Quay Chip Heist</title>
+  <meta name="description" content="You're an ibis. The Quay is full of tourists with hot chips. Do what you were born to do.">
+  <meta name="theme-color" content="#3b2d5c">
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="js/main.js"></script>
+</head>
+<body data-state="menu">
+  <canvas id="game" aria-label="Circular Quay"></canvas>
+  <button id="unmute" type="button" hidden>🔊 Tap for sound</button>
+
+  <section id="hud" aria-live="polite">
+    <div class="top">
+      <div><b id="score">0</b><small>best <span id="best">0</span></small></div>
+      <div class="mid"><span id="day">Day 1</span> · <span id="timer">70</span>s
+        <div id="quota"><i></i><span></span></div>
+      </div>
+      <div class="right"><span id="lives"></span><span id="mult"></span></div>
+    </div>
+    <div id="carry"></div>
+    <div id="ticker"></div>
+    <div id="warn"></div>
+    <button id="pause-btn" type="button" aria-label="Pause">❚❚</button>
+    <div id="touch">
+      <div class="pad">
+        <button type="button" data-act="left">◀</button>
+        <button type="button" data-act="right">▶</button>
+      </div>
+      <div class="pad">
+        <button type="button" data-act="tuck">TUCK</button>
+        <button type="button" data-act="honk">HONK</button>
+        <button type="button" data-act="peck">PECK</button>
+        <button type="button" data-act="flap" class="big">FLAP</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="menu" class="panel">
+    <h1>Bin Chicken</h1>
+    <p class="sub">The Circular Quay Chip Heist</p>
+    <p>Nick chips, pies and sangas off the tourists, tip the bins, and bank the loot in your nest up the fig tree before the sun goes down.</p>
+    <ul>
+      <li>Steal while they're taking a selfie. If they've clocked you, they'll swat.</li>
+      <li>Fly back to the nest to bank. Bigger hauls, bigger streak.</li>
+      <li>Honk to scare gulls and make tourists drop their chips.</li>
+      <li>Ferry horn? Tuck your head in. Ranger? Leg it.</li>
+    </ul>
+    <p class="keys"><kbd>A</kbd><kbd>D</kbd> waddle · <kbd>W</kbd>/<kbd>Space</kbd> flap (hold to glide) · <kbd>J</kbd>/click peck · <kbd>K</kbd> honk · <kbd>S</kbd> tuck · <kbd>M</kbd> mute · <kbd>P</kbd> pause</p>
+    <div class="vol">
+      <label>Music <input id="vol-music" type="range" min="0" max="1" step="0.05"></label>
+      <label>SFX <input id="vol-sfx" type="range" min="0" max="1" step="0.05"></label>
+      <button id="mute" type="button"></button>
+    </div>
+    <button id="play" class="go" type="button">Start the heist</button>
+    <p class="best">Best haul: <span id="menu-best">0</span></p>
+    <p><a href="/games/">← more games</a></p>
+  </section>
+
+  <section id="paused" class="panel">
+    <h2>Smoko</h2>
+    <button id="resume" class="go" type="button">Back to it</button>
+    <button id="quit" type="button">Quit to menu</button>
+  </section>
+
+  <section id="over" class="panel">
+    <h2 id="over-title">Game over</h2>
+    <p id="over-line"></p>
+    <p class="big">Score <b id="over-score">0</b></p>
+    <p id="over-best"></p>
+    <button id="again" class="go" type="button">Go again</button>
+    <button id="to-menu" type="button">Menu</button>
+  </section>
+</body>
+</html>

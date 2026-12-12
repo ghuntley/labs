@@ -1,0 +1,44 @@
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: #1c1426; color: #fff8ec; font: 16px/1.4 system-ui, -apple-system, sans-serif; touch-action: none; -webkit-user-select: none; user-select: none; }
+canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+button { font: inherit; color: inherit; cursor: pointer; border: 2px solid #fff8ec; background: rgba(30, 20, 40, 0.6); border-radius: 10px; padding: 0.5em 1em; }
+button:active { transform: scale(0.96); }
+kbd { display: inline-block; border: 1px solid #fff8ec88; border-radius: 4px; padding: 0 0.35em; margin: 0 1px; font-size: 0.85em; }
+a { color: #ffd98e; }
+
+.panel { position: fixed; inset: 0; margin: auto; width: min(560px, 92vw); height: fit-content; max-height: 94vh; overflow: auto; padding: 1.2em 1.6em; background: rgba(30, 20, 44, 0.88); border: 2px solid #ffd98e; border-radius: 16px; text-align: center; display: none; }
+.panel h1 { font-size: 2.6em; margin: 0; color: #ffd98e; letter-spacing: 0.02em; }
+.panel h2 { color: #ffd98e; margin: 0.2em 0; }
+.panel ul { text-align: left; padding-left: 1.2em; margin: 0.6em 0; }
+.panel .sub { margin: 0; opacity: 0.8; font-style: italic; }
+.panel .keys { font-size: 0.85em; opacity: 0.85; }
+.panel .go { background: #e0706a; border-color: #ffd98e; font-weight: bold; font-size: 1.15em; margin: 0.4em; }
+.panel .big { font-size: 1.4em; }
+.vol { display: flex; gap: 1em; justify-content: center; align-items: center; flex-wrap: wrap; margin: 0.6em 0; }
+.vol input { vertical-align: middle; width: 110px; }
+
+body[data-state="menu"] #menu, body[data-state="paused"] #paused, body[data-state="over"] #over { display: block; }
+#hud { display: none; }
+body[data-state="play"] #hud, body[data-state="paused"] #hud { display: block; }
+
+.top { position: fixed; top: 0; left: 0; right: 0; display: flex; justify-content: space-between; align-items: flex-start; padding: max(8px, env(safe-area-inset-top)) 14px 0; text-shadow: 0 2px 3px #0008; pointer-events: none; }
+.top b { font-size: 1.8em; display: block; line-height: 1; }
+.top small { opacity: 0.8; }
+.top .mid { text-align: center; font-weight: bold; }
+.top .right { text-align: right; display: flex; flex-direction: column; align-items: flex-end; margin-right: 44px; }
+#mult { color: #ffd23a; font-weight: bold; font-size: 1.3em; }
+#quota { position: relative; width: 180px; height: 14px; margin-top: 4px; border: 2px solid #fff8ec; border-radius: 8px; overflow: hidden; background: #0005; }
+#quota i { position: absolute; inset: 0 auto 0 0; background: #6bb24a; width: 0; transition: width 0.2s; }
+#quota span { position: relative; font-size: 10px; line-height: 10px; display: block; }
+#carry { position: fixed; top: 64px; left: 14px; font-size: 0.9em; text-shadow: 0 2px 3px #0008; pointer-events: none; }
+#ticker { position: fixed; left: 50%; bottom: 26%; transform: translateX(-50%); width: min(640px, 90vw); text-align: center; font-weight: bold; font-size: 1.1em; text-shadow: 0 2px 4px #000c; pointer-events: none; transition: opacity 0.3s; }
+#warn { position: fixed; left: 50%; top: 22%; transform: translateX(-50%); font-weight: 900; font-size: 2em; color: #ffe14a; text-shadow: 0 3px 6px #000c; pointer-events: none; }
+#pause-btn { position: fixed; top: max(8px, env(safe-area-inset-top)); right: 10px; padding: 0.2em 0.6em; }
+#unmute { position: fixed; bottom: 12px; left: 50%; transform: translateX(-50%); z-index: 9; background: #e0706a; border-radius: 999px; }
+
+#touch { display: none; position: fixed; left: 0; right: 0; bottom: 0; padding: 0 10px max(10px, env(safe-area-inset-bottom)); justify-content: space-between; align-items: flex-end; pointer-events: none; }
+#touch .pad { display: flex; gap: 6px; align-items: flex-end; pointer-events: auto; }
+#touch button { width: 54px; height: 54px; padding: 0; border-radius: 50%; font-size: 0.8em; font-weight: bold; background: rgba(30, 20, 40, 0.45); touch-action: none; }
+#touch button.big { width: 68px; height: 68px; }
+#touch button.on { background: rgba(224, 112, 106, 0.7); }
+@media (pointer: coarse) { #touch { display: flex; } .panel .keys { display: none; } }

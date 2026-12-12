@@ -22,6 +22,7 @@ packages/site.nix            packages srv/ as a derivation
 packages/games.nix           packages games/ (each game served at /games/<name>/)
 srv/                         static site content (index.html, art/, ...)
 games/surf/                  surf: music-driven track racer (plain ES modules + three.js)
+games/ibis/                  bin chicken: ibis chip heist at Circular Quay (plain ES modules + canvas 2D)
 games/roo/                   box the roo: first-person kangaroo boxing (plain ES modules + three.js)
 tests/surf/                  Bombadil spec (spec.ts) + node unit tests + local server
 devenv.nix                   dev shell: node, typescript, rust, chromium, bombadil, scripts
