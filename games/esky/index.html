@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en-AU">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <title>Defend the Esky</title>
+  <meta name="description" content="Backyard tower defence. Every pest in Queensland wants your tinnies. Thongs, Aerogard, a bug zapper and the barbie are all you've got.">
+  <meta name="theme-color" content="#226b45">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="js/main.js"></script>
+</head>
+<body data-state="menu">
+  <canvas id="game" aria-label="The backyard"></canvas>
+  <button id="unmute" type="button" hidden>🔊 Tap for sound</button>
+
+  <section id="hud" aria-live="polite">
+    <div class="top">
+      <span class="stat"><img id="i-lives" alt="Tinnies"><b id="lives">20</b></span>
+      <span class="stat"><img id="i-cash" alt="Cash"><b id="cash">0</b></span>
+      <span class="mid"><b id="wave">Ready</b><small id="score">0</small></span>
+    </div>
+    <button id="pause-btn" type="button" aria-label="Pause">❚❚</button>
+    <div class="bar">
+      <button id="speed" type="button">▶ 1×</button>
+      <button id="send" type="button">Let 'em come</button>
+    </div>
+    <div id="sheet" hidden></div>
+    <div id="banner"></div>
+  </section>
+
+  <section id="menu" class="panel">
+    <h1>Defend the Esky</h1>
+    <p class="sub">Boxing Day. The backyard. Every pest in Queensland wants your tinnies.</p>
+    <p class="how"><span class="touch-only">Tap the lawn to build. Tap a tower to upgrade or sell.</span><span class="keys-only">Click the lawn to build (or hover and press <kbd>1</kbd>–<kbd>4</kbd>). <kbd>U</kbd> upgrade, <kbd>S</kbd> sell, <kbd>Space</kbd> next wave, <kbd>F</kbd> fast, <kbd>P</kbd> pause.</span> Snags don't hit flyers. Zappers love 'em.</p>
+    <button id="play" class="go" type="button">Fire up the barbie</button>
+    <p id="best"></p>
+    <div class="vol">
+      <label>Music <input class="vol-music" type="range" min="0" max="1" step="0.05"></label>
+      <label>SFX <input class="vol-sfx" type="range" min="0" max="1" step="0.05"></label>
+      <button class="mute" type="button"></button>
+    </div>
+    <p><a href="/games/">← more games</a></p>
+  </section>
+
+  <section id="paused" class="panel">
+    <h2>Smoko</h2>
+    <div class="vol">
+      <label>Music <input class="vol-music" type="range" min="0" max="1" step="0.05"></label>
+      <label>SFX <input class="vol-sfx" type="range" min="0" max="1" step="0.05"></label>
+      <button class="mute" type="button"></button>
+    </div>
+    <button id="resume" class="go" type="button">Back to it</button>
+    <button id="quit" type="button">Menu</button>
+  </section>
+
+  <section id="over" class="panel">
+    <h2 id="res-title"></h2>
+    <p class="big"><b id="res-score">0</b></p>
+    <p id="res-detail"></p>
+    <p id="res-best"></p>
+    <button id="again" class="go" type="button">Restock the Esky</button>
+    <button id="to-menu" type="button">Menu</button>
+  </section>
+</body>
+</html>
