@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#10212a" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <title>Grind the Rail</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <symbol id="play" viewBox="0 0 32 32">
+        <path fill="currentColor" stroke="none" d="M5 3Q5 0 9 2L30 14Q33 16 30 18L9 30Q5 32 5 28Z" />
+      </symbol>
+      <symbol id="tools" viewBox="0 0 32 32">
+        <path
+          fill="currentColor"
+          stroke="none"
+          fill-rule="evenodd"
+          d="M5 2A8 8 0 0 1 15 12L30 25Q32 28 29 30Q26 32 24 30L11 15A8 8 0 0 1 2 5L7 10 10 9 10 6ZM26 26L25 27 27 29 29 27 27 25ZM13 21L5 30Q2 32 1 27L10 18ZM16 11L20 7 17 4Q20-2 27 5L32 10 27 15 23 11 19 15Z"
+        />
+      </symbol>
+      <symbol id="pipe" viewBox="0 0 36 32">
+        <g stroke-width="2.2">
+          <path d="M3 12L20 2Q24 0 26 4L28 7M12 18L30 7Q34 7 34 12L32 15 16 25M4 20L2 22M11 29L15 27" />
+          <circle cx="6" cy="16" r="4.5" />
+          <circle cx="14" cy="21" r="4.5" />
+          <circle cx="6" cy="26" r="4.5" />
+        </g>
+      </symbol>
+      <symbol id="rail" viewBox="0 0 36 32">
+        <path d="M2 16L33 4M7 15V27M29 7V18M2 26L12 28M24 18L34 20" stroke-width="3.3" />
+      </symbol>
+      <symbol id="trophy" viewBox="0 0 32 32">
+        <path
+          d="M8 4H24V10Q24 19 16 21Q8 19 8 10ZM8 6H2Q2 15 10 15M24 6H30Q30 15 22 15M16 21V27M10 29H22"
+          stroke-width="2.9"
+        />
+      </symbol>
+      <symbol id="audio" viewBox="0 0 32 32">
+        <path d="M3 11H9L17 4V28L9 21H3Z" fill="currentColor" />
+        <path d="M22 11Q27 16 22 21M26 6Q35 16 26 26" />
+      </symbol>
+      <symbol id="silent" viewBox="0 0 32 32">
+        <path d="M3 11H9L17 4V28L9 21H3Z" fill="currentColor" />
+        <path d="M23 12L31 20M31 12L23 20" />
+      </symbol>
+      <symbol id="question" viewBox="0 0 32 32">
+        <path d="M9 10C9 1 23 1 23 10Q23 14 19 16Q15 17 15 21M15 27H15.1" stroke-width="4.1" />
+      </symbol>
+      <symbol id="close" viewBox="0 0 32 32"><path d="M6 6L26 26M26 6L6 26" stroke-width="4" /></symbol>
+      <symbol id="pause" viewBox="0 0 32 32"><path d="M9 5V27M23 5V27" stroke-width="7" /></symbol>
+      <symbol id="retry" viewBox="0 0 32 32"><path d="M10 8H2V1M3 8A14 14 0 1 1 2 21" stroke-width="3.6" /></symbol>
+      <symbol id="arrow" viewBox="0 0 32 32"><path d="M4 16H28L18 6M28 16L18 26" stroke-width="4" /></symbol>
+      <symbol id="bolt" viewBox="0 0 32 32"><path d="M20 1L4 18H15L11 31 28 12H17Z" fill="currentColor" /></symbol>
+      <symbol id="tick" viewBox="0 0 32 32"><path d="M3 16L12 25 29 6" stroke-width="4" /></symbol>
+    </svg>
+    <main id="game" data-screen="title">
+      <canvas id="world" aria-hidden="true"></canvas>
+      <canvas id="action" aria-hidden="true"></canvas>
+      <div id="grain"></div>
+      <section id="title" class="screen" aria-label="Title">
+        <h1 aria-label="Grind the Rail"></h1>
+        <div class="menu">
+          <button class="slab primary big" data-action="start" aria-label="Play">
+            <svg class="icon"><use href="#play" /></svg><span data-text="Play"></span>
+          </button>
+          <button class="slab" data-action="workshop" aria-label="Workshop">
+            <svg class="icon"><use href="#tools" /></svg><span data-text="Workshop"></span>
+          </button>
+          <div class="best">
+            <svg class="icon"><use href="#trophy" /></svg>Best <strong id="best">0 FT</strong>
+          </div>
+        </div>
+      </section>
+      <section id="hud" class="screen" aria-label="Skate" hidden>
+        <div id="rideStats" class="plate">
+          <div class="distance"><b id="distance">0</b> FT <span id="total"></span></div>
+          <div class="track"><i id="covered"></i></div>
+          <div class="speed">
+            <svg class="icon"><use href="#bolt" /></svg><b id="speed"></b> MPH <span id="current"></span>
+          </div>
+        </div>
+        <div id="cue"></div>
+        <div id="steer" hidden>
+          <i><svg class="icon"><use href="#arrow" /></svg></i>
+          <i><svg class="icon"><use href="#arrow" /></svg></i>
+        </div>
+        <div id="guide">
+          <div id="prompt"></div>
+          <div id="gauge"><div id="needle"></div></div>
+          <small id="hint"></small>
+        </div>
+      </section>
+      <div id="scrim" hidden></div>
+      <header>
+        <div id="stock" class="plate">
+          <div class="stat">
+            <svg class="icon"><use href="#pipe" /></svg><span>Pipe<b id="pipeStock"></b></span>
+          </div>
+          <div class="stat">
+            <svg class="icon"><use href="#rail" /></svg><span>Rail<b id="railStock"></b></span>
+          </div>
+        </div>
+        <nav>
+          <button id="help" class="round" data-action="help" aria-label="How to play">
+            <svg class="icon"><use href="#question" /></svg>
+          </button>
+          <button id="pauseGame" class="round" data-action="pause" aria-label="Pause" hidden>
+            <svg class="icon"><use href="#pause" /></svg>
+          </button>
+          <button id="sound" class="round" data-action="sound" aria-label="Mute sound">
+            <svg class="icon"><use href="#audio" /></svg>
+          </button>
+        </nav>
+      </header>
+      <section id="panel" hidden></section>
+    </main>
+    <script type="module" src="./js/main.js"></script>
+  </body>
+</html>
