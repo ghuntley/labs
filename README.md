@@ -29,6 +29,7 @@ games/roo/                   box the roo: first-person kangaroo boxing (plain ES
 games/esky/                  defend the esky: pixel-art backyard tower defence (plain ES modules + canvas 2D)
 games/bunyip/                bunyip below: ASCII roguelike under the billabong (plain ES modules + canvas 2D)
 games/skycat/                skycat: realistic 3D Ragdoll cat skydiving with Tony Hawk combos (plain ES modules + three.js)
+games/toward-the-sky/        toward the sky: 3D backyard bottle-rocket crafting & life sim (plain ES modules + three.js)
 tests/surf/                  Bombadil spec (spec.ts) + node unit tests + local server
 devenv.nix                   dev shell: node, typescript, rust, chromium, bombadil, scripts
 AGENTS.md                    rules for coding agents (Bombadil for property-based testing)
