@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -7 500 309" role="img" aria-label="Toward the Sky">
+  <defs>
+    <linearGradient id="cream" x2="0" y2="1"><stop stop-color="#fff"/><stop offset="1" stop-color="#fff9e9"/></linearGradient>
+    <linearGradient id="gold" x2="0" y2="1"><stop stop-color="#ffe263"/><stop offset="1" stop-color="#ffb72e"/></linearGradient>
+    <path id="t" d="M0 0H61V21H43V99H18V21H0Z"/>
+    <path id="o" fill-rule="evenodd" d="M0 25Q0 -2 34 -2T68 25V74Q68 101 34 101T0 74ZM25 25V74Q25 82 34 82T43 74V25Q43 17 34 17T25 25Z"/>
+    <path id="w" d="M0 0H25L29 62L40 0H59L69 62L74 0H98L84 99H57L49 45L41 99H14Z"/>
+    <path id="a" fill-rule="evenodd" d="M-2 99L17 0H53L72 99H46L44 82H25L23 99ZM27 63H42L35 20Z"/>
+    <path id="r" fill-rule="evenodd" d="M0 0H35Q66 0 66 26V36Q66 51 54 57L69 99H42L31 63H25V99H0ZM25 20V44H33Q41 44 41 35V28Q41 20 33 20Z"/>
+    <path id="d" fill-rule="evenodd" d="M0 0H34Q68 0 68 30V69Q68 99 34 99H0ZM25 20V79H33Q43 79 43 68V31Q43 20 33 20Z"/>
+    <path id="h" d="M0 0H25V38H43V0H68V99H43V60H25V99H0Z"/>
+    <path id="e" d="M0 0H58V21H25V39H54V59H25V78H58V99H0Z"/>
+    <path id="s" d="M64 31H40V25Q40 17 32 17T24 25Q24 32 36 39L48 46Q65 55 65 73Q65 101 32 101T0 75V67H24V74Q24 82 32 82T40 74Q40 67 31 62L17 54Q0 44 0 27Q0 -2 33 -2Q64 -2 64 24Z"/>
+    <path id="k" d="M0 0H25V39L44 0H71L46 46L71 99H42L27 61L25 65V99H0Z"/>
+    <path id="y" d="M0 0H27L38 37L49 0H76L50 63V99H25V63Z"/>
+    <g id="words" transform="translate(49 62) skewX(-10)">
+      <g><use href="#t"/><use href="#o" x="66"/><use href="#w" x="137"/><use href="#a" x="232"/><use href="#r" x="307"/><use href="#d" x="380"/></g>
+      <g transform="translate(0 108) scale(1.047 1.09)"><use href="#t"/><use href="#h" x="66"/><use href="#e" x="141"/></g>
+    </g>
+    <g id="sky" transform="translate(258 170) skewX(-10) scale(1.046 1.09)"><use href="#s"/><use href="#k" x="70"/><use href="#y" x="135"/></g>
+    <path id="star" d="M0 -9Q1.1 -1.2 7 0Q1 1 0 9Q-1.1 1.2 -7 0Q-1 -1 0 -9"/>
+  </defs>
+  <g transform="translate(0 4) rotate(-3 236 141)">
+    <g fill="#fffcef">
+      <path d="M108 48Q229 -3 355 20Q229 8 108 48"/>
+      <path d="M213 42Q274 23 343 24Q275 28 213 42" opacity=".7"/>
+      <g transform="translate(381 21) rotate(12)" fill-rule="evenodd">
+        <path d="M-18 -7Q5 -15 26 0Q5 15 -18 7L-15 0ZM4 -4.4A4.4 4.4 0 1 0 4 4.4A4.4 4.4 0 1 0 4 -4.4M-18 -8L-24 -17Q-13 -17 -3 -10ZM-18 8L-24 17Q-13 17 -3 10Z"/>
+        <path d="M-20 -4L-42 0L-20 4L-18 0Z" fill="#ffd142"/>
+      </g>
+      <use href="#star" x="96" y="26"/><use href="#star" x="123" y="13" transform="translate(29 1) scale(.75)"/>
+      <use href="#star" x="301" y="38" transform="translate(82 9) scale(.74)"/><use href="#star" x="433" y="42"/>
+    </g>
+    <g transform="translate(-2 6)" fill="#101c2c" opacity=".85"><use href="#words"/><use href="#sky"/></g>
+    <use href="#words" fill="url(#cream)"/><use href="#sky" fill="url(#gold)"/>
+  </g>
+</svg>

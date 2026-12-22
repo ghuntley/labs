@@ -1,5 +1,6 @@
 // Toward the Sky — Web Audio Synthesizer with iOS silent-switch unlock & nostalgic music
-const VOL_KEY = "toward_the_sky_vol_v1";
+import { icon } from './icons.js';
+const VOL_KEY = 'toward_the_sky_vol_v1';
 
 export class RocketAudio {
   constructor(unmuteBtn, muteBtn) {
@@ -12,7 +13,7 @@ export class RocketAudio {
     this.muted = false;
     this.vol = { music: 0.42, sfx: 0.8 };
     this.silentEl = null;
-    this.mode = "workshop"; // workshop | pad | flight | space
+    this.mode = 'workshop'; // workshop | pad | flight | space
     this.step = 0;
     this.nextNote = 0;
     this.noiseBuf = null;
@@ -29,7 +30,7 @@ export class RocketAudio {
       const raw = localStorage.getItem(VOL_KEY);
       if (raw) {
         const v = JSON.parse(raw);
-        if (typeof v.muted === "boolean") this.muted = v.muted;
+        if (typeof v.muted === 'boolean') this.muted = v.muted;
       }
     } catch {}
   }
@@ -41,28 +42,39 @@ export class RocketAudio {
   }
 
   bindUnlock() {
-    const unlock = () => {
+    const unlock = (event) => {
+      if (this.unmuteBtn?.contains(event.target)) return;
+      if (this.ctx?.state === 'running' && this.silentEl) return;
       this.ensure();
-      if (this.ctx && this.ctx.state !== "running") {
+      if (this.ctx && this.ctx.state !== 'running') {
         this.ctx.resume().catch(() => {});
       }
       this.startSilentLoop();
       this.syncButtons();
     };
-    for (const ev of ["pointerdown", "touchstart", "keydown", "click"]) {
+    for (const ev of ['pointerdown', 'touchstart', 'keydown', 'click']) {
       window.addEventListener(ev, unlock, { capture: true, passive: true });
     }
-    if (this.unmuteBtn) this.unmuteBtn.addEventListener("click", unlock);
+    this.unmuteBtn?.addEventListener('click', () => {
+      if (this.muted || this.ctx?.state === 'running') this.toggleMute();
+      if (this.ctx?.state !== 'running') {
+        this.ensure()
+          ?.resume()
+          .catch(() => {});
+        this.startSilentLoop();
+      }
+      this.syncButtons();
+    });
   }
 
   startSilentLoop() {
     if (this.silentEl) return;
     try {
-      const a = document.createElement("audio");
-      a.setAttribute("playsinline", "");
+      const a = document.createElement('audio');
+      a.setAttribute('playsinline', '');
       a.loop = true;
       a.volume = 0.01;
-      a.src = "data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA";
+      a.src = 'data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA';
       a.play().catch(() => {});
       this.silentEl = a;
     } catch {}
@@ -73,6 +85,7 @@ export class RocketAudio {
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return null;
     this.ctx = new AC();
+    this.ctx.onstatechange = () => this.syncButtons();
     const comp = this.ctx.createDynamicsCompressor();
     comp.threshold.value = -14;
     comp.ratio.value = 6;
@@ -95,6 +108,25 @@ export class RocketAudio {
     const d = this.noiseBuf.getChannelData(0);
     for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
 
+    // One soft, filtered noise bed. A slow oscillator adds gusts without
+    // scheduling a stream of short-lived audio nodes on mobile.
+    const bed = this.ctx.createBufferSource();
+    bed.buffer = this.noiseBuf;
+    bed.loop = true;
+    const tone = this.ctx.createBiquadFilter();
+    tone.type = 'lowpass';
+    tone.frequency.value = 390;
+    const gust = this.ctx.createOscillator(),
+      depth = this.ctx.createGain();
+    gust.frequency.value = 0.135;
+    depth.gain.value = 153;
+    gust.connect(depth).connect(tone.frequency);
+    this.ambient = this.ctx.createGain();
+    this.ambient.gain.value = 0;
+    bed.connect(tone).connect(this.ambient).connect(this.sfxGain);
+    bed.start();
+    gust.start();
+    this.updateAmbience();
     this.nextNote = this.ctx.currentTime + 0.1;
     return this.ctx;
   }
@@ -109,23 +141,36 @@ export class RocketAudio {
   }
 
   syncButtons() {
-    const running = this.ctx && this.ctx.state === "running";
-    if (this.unmuteBtn) this.unmuteBtn.classList.toggle("hidden", !!running || this.muted);
-    if (this.muteBtn) this.muteBtn.textContent = this.muted ? "🔇" : "🔊";
+    const running = this.ctx && this.ctx.state === 'running';
+    for (const b of [this.unmuteBtn, this.muteBtn]) {
+      if (!b) continue;
+      const enabled = !!running && !this.muted;
+      if (b.dataset.enabled === String(enabled)) continue;
+      b.dataset.enabled = String(enabled);
+      b.innerHTML = icon(enabled ? 'audio' : 'mute');
+      b.setAttribute('aria-label', enabled ? 'Mute sound' : 'Enable sound');
+    }
+  }
+
+  updateAmbience() {
+    const level = { workshop: 0.017, pad: 0.052, flight: 0.105, space: 0 }[this.mode];
+    this.ambient?.gain.setTargetAtTime(level, this.ctx.currentTime, 0.27);
   }
 
   setMode(mode) {
+    if (this.mode === mode) return;
     this.mode = mode;
+    this.updateAmbience();
   }
 
   // Call every frame to drive nostalgic sequencer
   tick() {
-    if (!this.ctx || this.ctx.state !== "running" || this.muted) return;
+    if (!this.ctx || this.ctx.state !== 'running' || this.muted) return;
     const now = this.ctx.currentTime;
     if (this.nextNote < now - 0.5) this.nextNote = now + 0.05;
     while (this.nextNote < now + 0.18) {
       this.scheduleNote(this.step, this.nextNote);
-      const stepDur = this.mode === "flight" ? 0.22 : this.mode === "space" ? 0.42 : 0.32;
+      const stepDur = this.mode === 'flight' ? 0.22 : this.mode === 'space' ? 0.42 : 0.32;
       this.nextNote += stepDur;
       this.step = (this.step + 1) % 16;
     }
@@ -141,15 +186,15 @@ export class RocketAudio {
     ];
     const bar = Math.floor(step / 4) % 4;
     const noteIdx = step % 4;
-    const freq = chords[bar][noteIdx] * (this.mode === "space" ? 2 : 1);
+    const freq = chords[bar][noteIdx] * (this.mode === 'space' ? 2 : 1);
 
     const osc = this.ctx.createOscillator();
     const g = this.ctx.createGain();
-    osc.type = this.mode === "space" ? "sine" : this.mode === "flight" ? "triangle" : "sine";
+    osc.type = this.mode === 'space' ? 'sine' : this.mode === 'flight' ? 'triangle' : 'sine';
     osc.frequency.setValueAtTime(freq, t);
 
-    const peak = this.mode === "space" ? 0.08 : 0.065;
-    const decay = this.mode === "space" ? 0.9 : 0.38;
+    const peak = this.mode === 'space' ? 0.08 : 0.065;
+    const decay = this.mode === 'space' ? 0.9 : 0.38;
     g.gain.setValueAtTime(0.0001, t);
     g.gain.linearRampToValueAtTime(peak, t + 0.018);
     g.gain.exponentialRampToValueAtTime(0.0001, t + decay);
@@ -163,7 +208,7 @@ export class RocketAudio {
     if (noteIdx === 0) {
       const b = this.ctx.createOscillator();
       const bg = this.ctx.createGain();
-      b.type = "triangle";
+      b.type = 'triangle';
       b.frequency.setValueAtTime(chords[bar][0] * 0.5, t);
       bg.gain.setValueAtTime(0.0001, t);
       bg.gain.linearRampToValueAtTime(0.08, t + 0.03);
@@ -175,7 +220,7 @@ export class RocketAudio {
     }
   }
 
-  playTone(freq, dur = 0.12, type = "triangle", gainVal = 0.22, slideTo = null) {
+  playTone(freq, dur = 0.12, type = 'triangle', gainVal = 0.22, slideTo = null) {
     if (!this.ensure() || this.muted) return;
     const t = this.ctx.currentTime;
     const osc = this.ctx.createOscillator();
@@ -197,7 +242,7 @@ export class RocketAudio {
     const src = this.ctx.createBufferSource();
     src.buffer = this.noiseBuf;
     const flt = this.ctx.createBiquadFilter();
-    flt.type = "bandpass";
+    flt.type = 'bandpass';
     flt.frequency.setValueAtTime(freq, t);
     flt.Q.value = q;
     const g = this.ctx.createGain();
@@ -210,33 +255,39 @@ export class RocketAudio {
     src.stop(t + dur + 0.02);
   }
 
-  sfxClick() { this.playTone(540, 0.06, "triangle", 0.16, 760); }
-  sfxSnap() { this.playTone(320, 0.08, "square", 0.12, 620); }
+  sfxClick() {
+    this.playTone(540, 0.06, 'triangle', 0.16, 760);
+  }
+  sfxSnap() {
+    this.playTone(320, 0.08, 'square', 0.12, 620);
+  }
   sfxCash() {
-    this.playTone(880, 0.09, "triangle", 0.2);
-    setTimeout(() => this.playTone(1320, 0.18, "triangle", 0.22), 70);
+    this.playTone(880, 0.09, 'triangle', 0.2);
+    setTimeout(() => this.playTone(1320, 0.18, 'triangle', 0.22), 70);
   }
   sfxPump(psiRatio) {
     this.playNoise(0.14, 700 + psiRatio * 1800, 0.28, 1.8);
-    this.playTone(140 + psiRatio * 190, 0.09, "sine", 0.14, 210 + psiRatio * 220);
+    this.playTone(140 + psiRatio * 190, 0.09, 'sine', 0.14, 210 + psiRatio * 220);
   }
   sfxPop() {
-    this.playTone(280, 0.14, "sine", 0.35, 65);
+    this.playTone(280, 0.14, 'sine', 0.35, 65);
     this.playNoise(0.22, 1600, 0.35, 0.8);
   }
   sfxChute() {
     this.playNoise(0.32, 600, 0.3, 0.7);
-    this.playTone(420, 0.18, "triangle", 0.16, 660);
+    this.playTone(420, 0.18, 'triangle', 0.16, 660);
   }
   sfxStage() {
-    this.playTone(180, 0.15, "sawtooth", 0.24, 90);
+    this.playTone(180, 0.15, 'sawtooth', 0.24, 90);
     this.playNoise(0.25, 900, 0.3, 1.0);
   }
   sfxCrash() {
     this.playNoise(0.55, 280, 0.5, 0.5);
-    this.playTone(120, 0.4, "sawtooth", 0.3, 35);
+    this.playTone(120, 0.4, 'sawtooth', 0.3, 35);
   }
-  sfxPour() { this.playNoise(0.05, 2800, 0.08, 2.5); }
+  sfxPour() {
+    this.playNoise(0.05, 2800, 0.08, 2.5);
+  }
 
   startThrust(mode) {
     this.stopThrust();
@@ -245,10 +296,10 @@ export class RocketAudio {
     src.buffer = this.noiseBuf;
     src.loop = true;
     const flt = this.ctx.createBiquadFilter();
-    flt.type = mode === "water" ? "bandpass" : "lowpass";
-    flt.frequency.value = mode === "water" ? 1500 : 520;
+    flt.type = mode === 'water' ? 'bandpass' : 'lowpass';
+    flt.frequency.value = mode === 'water' ? 1500 : 520;
     const g = this.ctx.createGain();
-    g.gain.value = mode === "water" ? 0.32 : 0.42;
+    g.gain.value = mode === 'water' ? 0.32 : 0.42;
     src.connect(flt);
     flt.connect(g);
     g.connect(this.sfxGain);
@@ -270,7 +321,9 @@ export class RocketAudio {
 
   stopThrust() {
     if (this.thrustNode) {
-      try { this.thrustNode.stop(); } catch {}
+      try {
+        this.thrustNode.stop();
+      } catch {}
       this.thrustNode = null;
       this.thrustGain = null;
       this.thrustFilter = null;

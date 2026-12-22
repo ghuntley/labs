@@ -54,7 +54,7 @@ export const DECALS = ["NONE", "SKY", "FUTURE", "STAR", "USA-01"];
 export const CHORES = [
   { id: "mow", name: "Mow Neighbor's Lawn", pay: 7, energy: 18, icon: "🌿", desc: "Swipe/tap all tall grass patches clean." },
   { id: "trash", name: "Trash Bag Pickup", pay: 6, energy: 14, icon: "🗑️", desc: "Toss every trash bag into the wheelie bin." },
-  { id: "paper", name: "Newspaper Delivery", pay: 5, energy: 12, icon: "📰", desc: "Hit all 5 suburban mailboxes." },
+  { id: "paper", name: "Newspaper Delivery", pay: 5, energy: 12, icon: "📰", desc: "Hit all 6 suburban mailboxes." },
   { id: "garage", name: "Garage Cleanup", pay: 10, energy: 24, icon: "🧰", desc: "Clear & organize the neighbor's garage." },
 ];
 
@@ -66,7 +66,7 @@ export const MEALS = [
 ];
 
 export const FUEL_RECIPES = [
-  { id: "solid_s", name: "Small Candy Grain", ingredientA: "Sugar", targetA: 25, ingredientB: "Fizz Salt", targetB: 17, cost: 6, desc: "Weigh both ingredients on the kitchen scale, then static-fire in the vice!" },
+  { id: "solid_s", name: "Small Candy Grain", ingredientA: "Sugar", targetA: 25, ingredientB: "Fizz oxidizer", targetB: 17, cost: 6, desc: "Weigh both ingredients on the kitchen scale, then static-fire in the vice!" },
   { id: "solid_l", name: "Large Solid Booster", ingredientA: "Caramel Mix", targetA: 42, ingredientB: "Booster Salt", targetB: 28, cost: 14, desc: "High-impulse solid grain for cloud-piercing launches." },
   { id: "cryo", name: "Cryo Liquid Blend", ingredientA: "Cold Fuel", targetA: 55, ingredientB: "Oxidizer", targetB: 35, cost: 28, desc: "Precision ratio for stratosphere & spaceflight." },
 ];

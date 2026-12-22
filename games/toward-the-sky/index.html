@@ -1,247 +1,278 @@
 <!doctype html>
 <html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no, viewport-fit=cover">
-  <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="theme-color" content="#1b2a44">
-  <title>Toward the Sky — Backyard Bottle Rocket Sim</title>
-  <link rel="stylesheet" href="./style.css">
-  <script type="importmap">
-  {
-    "imports": {
-      "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"
-    }
-  }
-  </script>
-</head>
-<body>
-  <canvas id="scene"></canvas>
-  <canvas id="pip-cam" width="180" height="135" hidden></canvas>
-  <div id="fx-flash"></div>
-
-  <button id="unmute" type="button" aria-label="Tap for sound">🔊 Tap for sound</button>
-
-  <!-- Title Screen -->
-  <section id="title-screen" class="overlay">
-    <div class="title-card">
-      <p class="eyebrow">BIRTHDAY GIFT · BACKYARD TO ORBIT</p>
-      <h1>TOWARD THE SKY</h1>
-      <p class="tagline">Build bottle rockets in your basement, pump &amp; launch from the backyard, do chores, cook meals, craft solid fuel, and fly all the way to outer space.</p>
-      <div class="title-stats" id="title-stats" hidden>
-        <span>BEST: <b id="t-best">0 m</b></span>
-        <span>CASH: <b id="t-cash">$15</b></span>
-        <span>FLIGHTS: <b id="t-flights">0</b></span>
-      </div>
-      <div class="btn-row">
-        <button id="btn-play" class="btn primary big" type="button">OPEN WORKSHOP</button>
-        <button id="btn-new-save" class="btn ghost" type="button" hidden>RESET SAVE</button>
-      </div>
-      <p class="tiny-hint">iPhone &amp; desktop · Drag to rotate rocket · Audio unlocks on tap</p>
-    </div>
-  </section>
-
-  <!-- Top HUD (always visible in workshop & hub) -->
-  <header id="top-hud" hidden>
-    <div class="hud-left">
-      <div class="lvl-badge" title="Knowledge Level">
-        <small>LV</small>
-        <b id="hud-lvl">1</b>
-      </div>
-      <div class="hud-bars">
-        <div class="energy-wrap" title="Energy / Stamina">
-          <div id="hud-energy-bar" class="energy-fill"></div>
-          <span id="hud-energy-txt">100/100</span>
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, maximum-scale=1, minimum-scale=1, user-scalable=no, viewport-fit=cover"
+    />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="theme-color" content="#142332" />
+    <title>Toward the Sky — Backyard Rocket Sim</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="./style.css" />
+    <script type="importmap">
+      { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js" } }
+    </script>
+  </head>
+  <body data-screen="title">
+    <canvas id="scene" aria-label="Rocket simulator"></canvas>
+    <div id="vignette"></div>
+    <div id="fx-flash"></div>
+    <section id="title-screen">
+      <div class="title-card">
+        <h1><img src="./title.svg" alt="Toward the Sky" draggable="false" /></h1>
+        <p class="tagline">Build in the basement. Launch from the backyard.<br />How high can you go?</p>
+        <div class="title-stats" id="title-stats" hidden>
+          <span>Best <b id="t-best">0 m</b></span
+          ><span>Cash <b id="t-cash">$15</b></span
+          ><span>Flights <b id="t-flights">0</b></span>
         </div>
-        <div class="hud-meta">
-          <span class="cash-pill" id="hud-cash">$15</span>
-          <span class="best-pill" id="hud-best">BEST 0m</span>
+        <div class="menu-actions">
+          <button id="btn-play" class="btn primary"><i data-icon="play" data-size="20"></i> Open Workshop</button>
+          <button id="btn-help" class="btn ghost"><i data-icon="book"></i> How to Play</button>
+          <button id="btn-new-save" hidden><i data-icon="reset" data-size="15"></i> Reset save</button>
         </div>
       </div>
-    </div>
-    <div class="hud-right">
-      <button id="btn-quest-toggle" class="icon-btn" type="button" aria-label="Quests" title="Goals">📋</button>
-      <button id="btn-audio" class="icon-btn" type="button" aria-label="Mute / Audio" title="Audio (M)">🔊</button>
-    </div>
-  </header>
-
-  <!-- Quest Checklist (top-right translucent box, inspired by Basement To The Sky) -->
-  <aside id="quest-box" hidden>
-    <div class="quest-head">
-      <span>TODAY'S GOALS</span>
-      <button id="btn-quest-close" type="button" aria-label="Close">×</button>
-    </div>
-    <ul id="quest-list"></ul>
-  </aside>
-
-  <!-- Workshop Controls -->
-  <section id="workshop-ui" hidden>
-    <!-- Left stat strip -->
-    <div class="ws-mass-pill">
-      <div class="ws-mass-head">
-        <span>MASS</span>
-        <b id="ws-mass-val">0.24 / 2.5 kg</b>
+      <div class="title-tools">
+        <button class="icon-btn" id="unmute" aria-label="Enable sound" title="Sound (M)"></button>
+        <button
+          class="icon-btn"
+          id="btn-fullscreen"
+          aria-label="Fullscreen"
+          title="Fullscreen"
+          data-icon="full"
+        ></button>
       </div>
-      <div class="ws-mass-track"><div id="ws-mass-fill"></div></div>
-      <div class="ws-readouts">
-        <span>TWR <b id="ws-twr">3.2</b></span>
-        <span>STAB <b id="ws-stab" class="good">STABLE</b></span>
-        <span>EST <b id="ws-est">42m</b></span>
-      </div>
-    </div>
-
-    <!-- Bottom-left CM / CP & Action toggles -->
-    <div class="ws-bottom-left">
-      <label class="toggle-chip"><input id="chk-cm" type="checkbox" checked><span class="dot-cm"></span> CM</label>
-      <label class="toggle-chip"><input id="chk-cp" type="checkbox" checked><span class="dot-cp"></span> CP</label>
-      <button id="btn-ws-undo" class="mini-btn warn" type="button">Undo</button>
-      <button id="btn-ws-reset" class="mini-btn danger" type="button">Reset</button>
-    </div>
-
-    <!-- Right-hand Part Builder Drawer -->
-    <div class="ws-drawer" id="ws-drawer">
-      <div class="ws-cat-tabs" id="ws-cat-tabs">
-        <button class="cat-tab active" data-cat="nose" type="button" title="Nose Cone">▲<span>Nose</span></button>
-        <button class="cat-tab" data-cat="body" type="button" title="Bottle / Body">▯<span>Body</span></button>
-        <button class="cat-tab" data-cat="fins" type="button" title="Fins">◢<span>Fins</span></button>
-        <button class="cat-tab" data-cat="fuel" type="button" title="Propulsion">🔥<span>Fuel</span></button>
-        <button class="cat-tab" data-cat="nozzle" type="button" title="Nozzle & Recovery">⧖<span>Nozzle</span></button>
-        <button class="cat-tab" data-cat="paint" type="button" title="Paint & Decals">🎨<span>Paint</span></button>
-      </div>
-      <div class="ws-panel">
-        <div id="ws-part-list" class="part-list"></div>
-        <div id="ws-fin-controls" class="fin-controls" hidden>
-          <div class="fin-sym-row">
-            <span>Fins:</span>
-            <button class="sym-btn" data-sym="1" type="button">1</button>
-            <button class="sym-btn" data-sym="2" type="button">2</button>
-            <button class="sym-btn active" data-sym="3" type="button">3</button>
-            <button class="sym-btn" data-sym="4" type="button">4</button>
+    </section>
+    <section id="guide" class="overlay" hidden>
+      <div class="modal-card">
+        <div class="sim-head">
+          <h2>How to play</h2>
+          <button id="close-guide" class="icon-btn" data-icon="close" aria-label="Close"></button>
+        </div>
+        <div class="sim-body">
+          <div class="sim-item">
+            <i data-icon="nose"></i>
+            <div>
+              <h4>Assemble your rocket</h4>
+              <p>
+                Drag the rocket to inspect it. Choose parts to buy or equip them. For a stable launch, keep the yellow
+                center of mass (CM) above the blue center of pressure (CP).
+              </p>
+            </div>
           </div>
-          <label class="fin-pos-row">
-            <span>Pos</span>
-            <input id="fin-pos-slider" type="range" min="0.08" max="0.45" step="0.01" value="0.16">
-          </label>
-        </div>
-        <div id="ws-paint-controls" class="paint-controls" hidden>
-          <div class="swatch-row" id="paint-swatches"></div>
-          <div class="decal-row" id="decal-choices"></div>
-        </div>
-      </div>
-    </div>
-
-    <!-- Bottom Hub Navigation + Launch Button -->
-    <nav id="hub-bar">
-      <button class="hub-btn" data-modal="chores" type="button">🌿<span>Chores</span></button>
-      <button class="hub-btn" data-modal="kitchen" type="button">🍔<span>Cook</span></button>
-      <button class="hub-btn" data-modal="fuellab" type="button">⚗️<span>Fuel Lab</span></button>
-      <button class="hub-btn" data-modal="laptop" type="button">💻<span>Laptop</span></button>
-      <button class="hub-btn" data-modal="shop" type="button">🛒<span>Shop</span></button>
-      <button id="btn-go-pad" class="hub-btn launch-cta" type="button">🚀<span>LAUNCH</span></button>
-    </nav>
-  </section>
-
-  <!-- Backyard Launch Pad Prep UI -->
-  <section id="pad-ui" hidden>
-    <div class="pad-top-bar">
-      <button id="btn-back-ws" class="btn ghost small" type="button">← WORKSHOP</button>
-      <div class="pad-wind-pill">
-        <span>WIND</span>
-        <b id="pad-wind-val">1.4 m/s →</b>
-      </div>
-    </div>
-
-    <div class="pad-controls">
-      <!-- Water Rocket Pump Panel -->
-      <div id="pad-water-panel" class="pad-card">
-        <div class="pad-row">
-          <label>💧 Water Fill: <b id="water-pct-val">38%</b></label>
-          <input id="water-slider" type="range" min="10" max="80" step="2" value="38">
-        </div>
-        <div class="pad-row">
-          <div class="psi-head">
-            <span>AIR PRESSURE</span>
-            <b id="psi-val">0 / 100 PSI</b>
+          <div class="sim-item">
+            <i data-icon="pump"></i>
+            <div>
+              <h4>Head to the pad</h4>
+              <p>
+                Start with 38% water. Pump into the green band, then launch. At 100 PSI the cork pops on its own.
+                Other motors use ignition instead.
+              </p>
+            </div>
           </div>
-          <div class="psi-bar-wrap">
-            <div class="psi-sweet"></div>
-            <div class="psi-danger"></div>
-            <div id="psi-fill"></div>
+          <div class="sim-item">
+            <i data-icon="chute"></i>
+            <div>
+              <h4>Get back safely</h4>
+              <p>
+                Equip a chute nozzle to deploy at apogee. Separate extra stages at burnout. Use Space for stage or
+                chute, C for camera, and E to retrieve.
+              </p>
+            </div>
+          </div>
+          <div class="sim-item">
+            <i data-icon="laptop"></i>
+            <div>
+              <h4>Fund the next flight</h4>
+              <p>
+                Upload footage on the laptop, do chores or sell meals. Eat to refill energy and unlock perks. Test
+                motors in the Fuel Lab and aim for 100 km!
+              </p>
+            </div>
           </div>
         </div>
-        <div class="pad-btn-row">
-          <button id="btn-pump" class="btn pump-btn" type="button">🚲 PUMP AIR</button>
-          <button id="btn-launch" class="btn primary big" type="button" disabled>🚀 LAUNCH</button>
+      </div>
+    </section>
+    <header id="top-hud" hidden>
+      <div class="hud-left glass">
+        <div class="lvl-badge" title="Knowledge level"><small>LV</small><b id="hud-lvl">1</b></div>
+        <div class="hud-bars">
+          <div class="hud-meta"><b id="hud-cash">$15</b><b id="hud-best">Best 0 m</b></div>
+          <div class="energy-wrap" title="Energy">
+            <i data-icon="bolt" data-size="13"></i>
+            <div class="track"><div id="hud-energy-bar"></div></div>
+            <span id="hud-energy-txt">100/100</span>
+          </div>
         </div>
       </div>
-
-      <!-- Solid / Liquid Ignition Panel -->
-      <div id="pad-motor-panel" class="pad-card" hidden>
-        <div class="motor-summary" id="motor-summary">Ready for ignition</div>
-        <div class="pad-btn-row">
-          <button id="btn-ignite" class="btn primary big" type="button">🔥 IGNITE ROCKET</button>
+      <div class="hud-right">
+        <button id="btn-quest-toggle" class="icon-btn" aria-label="Quests" title="Goals" data-icon="quests"></button>
+        <button id="btn-audio" class="icon-btn" aria-label="Mute / Audio" title="Audio (M)"></button>
+        <button id="btn-home" class="icon-btn" aria-label="Main menu" title="Main menu" data-icon="back"></button>
+      </div>
+    </header>
+    <aside id="quest-box" class="glass" hidden>
+      <div class="quest-head">
+        <span>Flight goals</span><button id="btn-quest-close" aria-label="Close" data-icon="close"></button>
+      </div>
+      <ul id="quest-list"></ul>
+    </aside>
+    <section id="workshop-ui" hidden>
+      <div class="ws-mass-pill glass">
+        <div class="ws-mass-head">Mass <b id="ws-mass-val"></b></div>
+        <div class="track"><div id="ws-mass-fill"></div></div>
+        <div class="ws-readouts">
+          <span>TWR <b id="ws-twr"></b></span><span>Stability <b id="ws-stab"></b></span
+          ><span>Est. altitude <b id="ws-est"></b></span>
         </div>
       </div>
-    </div>
-  </section>
-
-  <!-- In-Flight HUD (inspired by ss-04.jpg) -->
-  <section id="flight-ui" hidden>
-    <div class="flight-telemetry">
-      <div class="alt-big" id="f-alt">0.0M</div>
-      <div class="alt-sub">MAX <span id="f-max">0.0M</span></div>
-      <div class="vel-sub" id="f-vel">0.0 m/s</div>
-      <div class="wind-sub"><span id="f-wind">0.0 m/s</span> <span id="f-wind-arrow">→</span></div>
-      <div class="zone-pill" id="f-zone">BACKYARD</div>
-    </div>
-
-    <div class="flight-bottom-left">
-      <div class="score-pill">🚀 <b id="f-score">0</b></div>
-      <div class="fuel-bar-mini"><div id="f-fuel-fill"></div></div>
-    </div>
-
-    <div class="flight-controls">
-      <button id="btn-steer-l" class="steer-btn" type="button" hidden>◀</button>
-      <button id="btn-stage" class="btn stage-btn" type="button">🪂 CHUTE / STAGE</button>
-      <button id="btn-steer-r" class="steer-btn" type="button" hidden>▶</button>
-    </div>
-
-    <button id="btn-retrieve" class="btn retrieve-btn" type="button" hidden>Retrieve</button>
-    <div id="flight-toast" class="flight-toast" hidden></div>
-  </section>
-
-  <!-- Flight Summary Overlay -->
-  <section id="results-modal" class="overlay" hidden>
-    <div class="modal-card results-card">
-      <p class="eyebrow" id="res-zone">BACKYARD FLIGHT</p>
-      <h2 id="res-title">CLEAN RECOVERY!</h2>
-      <div class="res-grid">
-        <div><small>MAX ALTITUDE</small><b id="res-alt">0 m</b></div>
-        <div><small>TOP SPEED</small><b id="res-spd">0 m/s</b></div>
-        <div><small>ROCKET SCORE</small><b id="res-score">0 🚀</b></div>
-        <div><small>REWARD</small><b id="res-cash">+$0</b></div>
+      <div class="ws-bottom-left">
+        <div class="marker-controls glass">
+          <label class="toggle-chip" title="Center of mass"
+            ><input id="chk-cm" type="checkbox" checked /><span class="dot-cm"></span>CM</label
+          >
+          <label class="toggle-chip" title="Center of pressure"
+            ><input id="chk-cp" type="checkbox" checked /><span class="dot-cp"></span>CP</label
+          >
+        </div>
+        <button id="btn-ws-undo" class="icon-btn" title="Undo" aria-label="Undo" data-icon="undo"></button>
+        <button
+          id="btn-ws-reset"
+          class="icon-btn"
+          title="Reset rocket"
+          aria-label="Reset rocket"
+          data-icon="reset"
+        ></button>
       </div>
-      <p id="res-note" class="res-note"></p>
-      <div class="btn-row">
-        <button id="btn-res-mytube" class="btn accent" type="button">📺 UPLOAD TO MYTUBE</button>
-        <button id="btn-res-pad" class="btn primary" type="button">LAUNCH AGAIN</button>
-        <button id="btn-res-ws" class="btn ghost" type="button">WORKSHOP</button>
+      <div class="ws-drawer" id="ws-drawer">
+        <div class="ws-cat-tabs" id="ws-cat-tabs">
+          <button class="cat-tab active" data-cat="nose">Nose</button>
+          <button class="cat-tab" data-cat="body">Body</button>
+          <button class="cat-tab" data-cat="fins">Fins</button>
+          <button class="cat-tab" data-cat="fuel">Fuel</button>
+          <button class="cat-tab" data-cat="nozzle">Nozzle</button>
+          <button class="cat-tab" data-cat="paint">Paint</button>
+        </div>
+        <div class="ws-panel glass">
+          <h3 id="category-title">Nose cones</h3>
+          <div id="ws-part-list" class="part-list"></div>
+          <div id="ws-fin-controls" class="fin-controls" hidden>
+            <div class="fin-sym-row">
+              Fins <button class="sym-btn" data-sym="1">1</button><button class="sym-btn" data-sym="2">2</button
+              ><button class="sym-btn" data-sym="3">3</button><button class="sym-btn" data-sym="4">4</button>
+            </div>
+            <label class="fin-pos-row"
+              >Position <input id="fin-pos-slider" type="range" min="0.08" max="0.45" step="0.01" value="0.16"
+            /></label>
+          </div>
+          <div id="ws-paint-controls" class="paint-controls" hidden>
+            <div class="swatch-row" id="paint-swatches"></div>
+            <div class="decal-row" id="decal-choices"></div>
+          </div>
+        </div>
       </div>
-    </div>
-  </section>
-
-  <!-- Life-Sim Modal Container (Chores / Kitchen / Fuel Lab / Laptop / Shop) -->
-  <section id="sim-modal" class="overlay" hidden>
-    <div class="modal-card sim-card">
-      <div class="sim-head">
-        <h2 id="sim-title">CHORES</h2>
-        <button id="btn-sim-close" class="icon-btn" type="button" aria-label="Close">×</button>
+      <div class="drag-hint"><i data-icon="rotate" data-size="19"></i>Drag to rotate</div>
+      <nav id="hub-bar" class="glass">
+        <button class="hub-btn" data-modal="chores">Chores</button>
+        <button class="hub-btn" data-modal="kitchen">Cook</button>
+        <button class="hub-btn" data-modal="fuellab">Fuel Lab</button>
+        <button class="hub-btn" data-modal="laptop">Laptop</button>
+        <button class="hub-btn" data-modal="shop">Shop</button>
+        <button id="btn-go-pad" class="hub-btn primary">Launch</button>
+      </nav>
+    </section>
+    <section id="pad-ui" hidden>
+      <div class="pad-top-bar">
+        <button id="btn-back-ws" class="btn ghost small"><i data-icon="back" data-size="16"></i> Workshop</button>
+        <div class="pad-wind-pill glass">Wind <b id="pad-wind-val"></b></div>
       </div>
-      <div id="sim-body" class="sim-body"></div>
-    </div>
-  </section>
-
-  <script type="module" src="./js/main.js"></script>
-</body>
+      <div class="pad-controls glass">
+        <div id="pad-water-panel" class="pad-card">
+          <div class="pad-row">
+            <label for="water-slider"
+              ><i data-icon="water" data-size="19"></i>Water fill <b id="water-pct-val">38%</b></label
+            >
+            <input id="water-slider" type="range" min="10" max="80" step="2" value="38" />
+          </div>
+          <div class="pad-row">
+            <div class="psi-head">
+              <i data-icon="pump" data-size="19"></i>Air pressure<b id="psi-val">0 / 100 PSI</b>
+            </div>
+            <div class="psi-bar-wrap">
+              <div class="psi-sweet"></div>
+              <div class="psi-danger"></div>
+              <div id="psi-fill"></div>
+            </div>
+            <small id="psi-advice" role="status"></small>
+          </div>
+          <div class="pad-btn-row">
+            <button id="btn-pump" class="btn accent"><i data-icon="pump"></i> Pump</button>
+            <button id="btn-launch" class="btn primary" disabled><i data-icon="rocket"></i> Launch</button>
+          </div>
+        </div>
+        <div id="pad-motor-panel" class="pad-card" hidden>
+          <div id="motor-summary"></div>
+          <button id="btn-ignite" class="btn primary big"><i data-icon="fuel"></i> Ignite rocket</button>
+        </div>
+      </div>
+    </section>
+    <section id="flight-ui" hidden>
+      <div class="flight-telemetry">
+        <div id="f-alt">0 m</div>
+        <div>Max <span id="f-max">0 m</span></div>
+        <div id="f-vel">0 m/s</div>
+        <div><span id="f-wind">0 m/s</span> <span id="f-wind-arrow">→</span></div>
+        <div id="f-zone">Backyard</div>
+      </div>
+      <div class="flight-bottom-left">
+        <div class="score-pill"><i data-icon="rocket"></i><b id="f-score">0</b></div>
+        <div class="track"><div id="f-fuel-fill"></div></div>
+      </div>
+      <div class="flight-tools">
+        <button id="btn-speed" class="btn ghost small" hidden>1×</button>
+        <button id="btn-cam" class="btn ghost small" title="Toggle camera (C)">
+          <i data-icon="camera"></i><span>Onboard</span>
+        </button>
+      </div>
+      <button id="pip-cam" aria-label="Switch to onboard camera" hidden><small>● REC</small></button>
+      <div class="flight-controls">
+        <button id="btn-steer-l" class="icon-btn" hidden>◀</button>
+        <button id="btn-stage" class="btn primary" hidden>Stage</button>
+        <button id="btn-steer-r" class="icon-btn" hidden>▶</button>
+      </div>
+      <button id="btn-retrieve" class="btn" hidden>Retrieve</button>
+      <div id="flight-toast" hidden></div>
+    </section>
+    <section id="results-modal" class="overlay" hidden>
+      <div class="modal-card results-card">
+        <p class="eyebrow" id="res-zone"></p>
+        <h2 id="res-title"></h2>
+        <div class="res-grid">
+          <div><small>Max altitude</small><b id="res-alt"></b></div>
+          <div><small>Top speed</small><b id="res-spd"></b></div>
+          <div><small>Rocket score</small><b id="res-score"></b></div>
+          <div><small>Reward</small><b id="res-cash"></b></div>
+        </div>
+        <p id="res-note"></p>
+        <div class="btn-row">
+          <button id="btn-res-mytube" class="btn accent">MyTube</button>
+          <button id="btn-res-pad" class="btn primary">Fly again</button>
+          <button id="btn-res-ws" class="btn ghost">Workshop</button>
+        </div>
+      </div>
+    </section>
+    <section id="sim-modal" class="overlay" hidden>
+      <div class="modal-card sim-card">
+        <div class="sim-head">
+          <h2 id="sim-title"></h2>
+          <button id="btn-sim-close" class="icon-btn" aria-label="Close" data-icon="close"></button>
+        </div>
+        <div id="sim-body" class="sim-body"></div>
+      </div>
+    </section>
+    <script type="module" src="./js/main.js"></script>
+  </body>
 </html>
