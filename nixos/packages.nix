@@ -5,6 +5,7 @@
     git
     htop
     btop
+    nodejs_22
   ];
 
   programs.neovim = {
