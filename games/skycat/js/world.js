@@ -341,12 +341,29 @@ export class SkyWorld {
       }
     };
 
+    // Descent spline shared with the rings/thermals in populateRun()
+    const splinePos = (y) => {
+      const t = (1400 - y) / 1400;
+      const taper = 1 - t * 0.82;
+      return [Math.sin(t * Math.PI * 3.2) * 85 * taper, Math.cos(t * Math.PI * 2.4) * 75 * taper];
+    };
+
+    // Interactive cloud puffs stepping down the descent path, alternating sides,
+    // so cloud skims can be chained into combos
+    for (let i = 0, y = 1250; y >= 180; y -= 100, i++) {
+      const [sx, sz] = splinePos(y);
+      const side = i % 2 ? 1 : -1;
+      const off = 34 + Math.random() * 10;
+      addCluster(sx + side * off, y, sz + (Math.random() - 0.5) * 24, 28 + Math.random() * 8, 7, true);
+    }
+
+    // Scenery clouds further out (not interactive)
     const layers = [1120, 880, 620, 360];
     for (const ly of layers) {
-      for (let c = 0; c < 11; c++) {
-        const angle = (c / 11) * Math.PI * 2 + ly * 0.01;
-        const dist = 45 + Math.random() * 260;
-        addCluster(Math.cos(angle) * dist, ly + (Math.random() - 0.5) * 40, Math.sin(angle) * dist, 38 + Math.random() * 34, 7, true);
+      for (let c = 0; c < 7; c++) {
+        const angle = (c / 7) * Math.PI * 2 + ly * 0.01;
+        const dist = 150 + Math.random() * 170;
+        addCluster(Math.cos(angle) * dist, ly + (Math.random() - 0.5) * 40, Math.sin(angle) * dist, 38 + Math.random() * 34, 7, false);
       }
     }
 
@@ -449,8 +466,8 @@ export class SkyWorld {
     const stormMat = new THREE.MeshStandardMaterial({
       color: 0xc06bff, emissive: 0x9b30ff, emissiveIntensity: 2.1, roughness: 0.2, metalness: 0.7
     });
-    for (let y = 1320; y >= 140; y -= 62) {
-      const isStorm = y < 560 && y > 240 && ((Math.round(y) % 2) === 0);
+    for (let y = 1320; y >= 140; y -= 50) {
+      const isStorm = y < 560 && y > 240 && ((Math.round(y / 50) % 2) === 0);
       const p = splinePos(y);
       const mesh = new THREE.Mesh(
         new THREE.TorusGeometry(9.2, 0.75, 10, 28),
@@ -468,11 +485,11 @@ export class SkyWorld {
       ["#9b4dff", "#4ef29e"],
       ["#ff8c2b", "#ffffff"]
     ];
-    for (let i = 0; i < 10; i++) {
-      const y = 1050 - i * 82;
+    for (let i = 0; i < 13; i++) {
+      const y = 1220 - i * 80;
       const base = splinePos(y);
       const angle = i * 1.9;
-      const pos = base.clone().add(new THREE.Vector3(Math.cos(angle) * 28, 0, Math.sin(angle) * 28));
+      const pos = base.clone().add(new THREE.Vector3(Math.cos(angle) * 18, 0, Math.sin(angle) * 18));
       const g = new THREE.Group();
       g.position.copy(pos);
       const [cA, cB] = bColors[i % bColors.length];
@@ -511,7 +528,7 @@ export class SkyWorld {
     for (let i = 0; i < 16; i++) {
       const y = 1290 - i * 72;
       const base = splinePos(y);
-      const pos = base.clone().add(new THREE.Vector3(Math.sin(i * 2.1) * 22, -10, Math.cos(i * 1.7) * 22));
+      const pos = base.clone().add(new THREE.Vector3(Math.sin(i * 2.1) * 16, -10, Math.cos(i * 1.7) * 16));
       const mesh = new THREE.Mesh(new THREE.OctahedronGeometry(3.4, 1), droneMat.clone());
       mesh.position.copy(pos);
       this.scene.add(mesh);
@@ -521,7 +538,7 @@ export class SkyWorld {
     for (let i = 0; i < 18; i++) {
       const y = 1270 - i * 64;
       const base = splinePos(y);
-      const pos = base.clone().add(new THREE.Vector3(Math.cos(i * 1.5) * 36, 0, Math.sin(i * 1.5) * 36));
+      const pos = base.clone().add(new THREE.Vector3(Math.cos(i * 1.5) * 22, 0, Math.sin(i * 1.5) * 22));
       const previewTier = LOOT_TIERS[Math.min(4, Math.floor(Math.random() * 4))];
       const mesh = new THREE.Mesh(
         new THREE.DodecahedronGeometry(2.8, 0),

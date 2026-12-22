@@ -729,8 +729,9 @@ function stepGameplay(dt) {
     G.vel.y += (termVel - G.vel.y) * Math.min(1, dt * 2.4);
 
     // Air Strafing + Momentum-Preserved Glide Lift
+    // Chase camera looks down +Z, so world +X is screen-left: negate steerX.
     const strafePow = (48 + harnessLvl * 7 + G.momentum * 24) * enc.liftMult;
-    G.vel.x += (G.steerX * strafePow - G.vel.x) * Math.min(1, dt * 4.2);
+    G.vel.x += (-G.steerX * strafePow - G.vel.x) * Math.min(1, dt * 4.2);
     G.vel.z += ((-G.steerY * strafePow * 0.85) - G.vel.z) * Math.min(1, dt * 3.8);
 
     // Coyote time on safe chute-pull altitude (around 500-900 ft)
@@ -747,7 +748,7 @@ function stepGameplay(dt) {
     const targetVy = G.flaring ? -6.5 / lift : -13.5 / lift;
     G.vel.y += (targetVy - G.vel.y) * Math.min(1, dt * 3.5);
     const glideSpd = (38 + canopyLvl * 5) * (G.flaring ? 0.55 : 1.0);
-    G.vel.x += (G.steerX * glideSpd - G.vel.x) * Math.min(1, dt * 3.2);
+    G.vel.x += (-G.steerX * glideSpd - G.vel.x) * Math.min(1, dt * 3.2);
     G.vel.z += ((-G.steerY * glideSpd) - G.vel.z) * Math.min(1, dt * 3.2);
   }
 
@@ -793,7 +794,7 @@ function stepGameplay(dt) {
   G.inCloud = inCloudNow;
   fxCloud.style.opacity = inCloudNow ? "1" : "0";
   if (inCloudNow && G.cloudSkimCool <= 0) {
-    G.cloudSkimCool = 4.2;
+    G.cloudSkimCool = 1.8;
     G.systemicTriggers++;
     combo.add("CLOUD SKIM", 180);
     showCallout("CLOUD SKIM! (SOUND MUFFLED)", "#a6ecff");
