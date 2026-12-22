@@ -9,6 +9,40 @@ import {
   rollLoot, ComboEngine, AIDirector, encumbranceStats, buildTelemetry
 } from "./systems.js";
 
+
+// Lock mobile zoom: iOS Safari ignores user-scalable=no, so block pinch gestures
+// and double-tap zoom. Gameplay buttons fire on pointerdown, so cancelling the
+// second tap's compatibility click does not drop trick/swat/grab/chute input.
+// Menu overlays, sliders, links and the unmute pill keep their click/drag defaults.
+(() => {
+  const stop = (e) => e.preventDefault();
+  for (const ev of ["gesturestart", "gesturechange", "gestureend", "dblclick"]) {
+    document.addEventListener(ev, stop, { passive: false });
+  }
+  document.addEventListener("selectstart", (e) => e.preventDefault());
+  document.addEventListener("contextmenu", (e) => e.preventDefault());
+
+  const exempt = (el) => !!(el && el.closest && el.closest(".overlay, input, select, textarea, a, #unmute"));
+  const control = (el) => !!(el && el.closest && el.closest("#touch-ui, #stick-zone, .tbtn, #hud-actions, #game"));
+
+  document.addEventListener("touchmove", (e) => {
+    if (typeof e.scale === "number" && e.scale !== 1) {
+      e.preventDefault();
+      return;
+    }
+    if (e.touches.length > 1 && !exempt(e.target) && !control(e.target)) {
+      e.preventDefault();
+    }
+  }, { passive: false });
+
+  let lastTouchEnd = 0;
+  document.addEventListener("touchend", (e) => {
+    const now = performance.now();
+    if (now - lastTouchEnd <= 350 && !exempt(e.target)) e.preventDefault();
+    lastTouchEnd = now;
+  }, { passive: false });
+})();
+
 const $ = (id) => document.getElementById(id);
 
 // DOM handles
