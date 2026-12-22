@@ -28,6 +28,7 @@ games/ibis/                  bin chicken: ibis chip heist at Circular Quay (plai
 games/roo/                   box the roo: first-person kangaroo boxing (plain ES modules + three.js)
 games/esky/                  defend the esky: pixel-art backyard tower defence (plain ES modules + canvas 2D)
 games/bunyip/                bunyip below: ASCII roguelike under the billabong (plain ES modules + canvas 2D)
+games/skycat/                skycat: realistic 3D Ragdoll cat skydiving with Tony Hawk combos (plain ES modules + three.js)
 tests/surf/                  Bombadil spec (spec.ts) + node unit tests + local server
 devenv.nix                   dev shell: node, typescript, rust, chromium, bombadil, scripts
 AGENTS.md                    rules for coding agents (Bombadil for property-based testing)

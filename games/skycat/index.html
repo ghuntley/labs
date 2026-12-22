@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover, user-scalable=no">
+  <title>Skycat — Ragdoll Skydiving</title>
+  <meta name="description" content="Jump from 14,000 ft as a plush Ragdoll cat. Chain Tony Hawk combos, thread sky-rings, swat balloon piñatas, and stick the coastal bullseye.">
+  <meta name="theme-color" content="#102542">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="stylesheet" href="style.css">
+  <script type="importmap">
+    { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js" } }
+  </script>
+  <script type="module" src="js/main.js"></script>
+</head>
+<body data-state="menu">
+  <canvas id="game" aria-label="Skycat 3D skydiving"></canvas>
+  <div id="fx-flash" aria-hidden="true"></div>
+  <div id="fx-cloud" aria-hidden="true"></div>
+  <div id="hitmarker" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
+
+  <button id="unmute" type="button" hidden>🔊 Tap for sound</button>
+
+  <!-- Minimal HUD (diegetic collar & ribbons carry most state) -->
+  <section id="hud" aria-live="polite">
+    <div id="hud-top">
+      <div class="pill" id="alt-pill">
+        <b id="hud-alt">14,000</b><small>FT</small>
+      </div>
+      <div class="pill" id="score-pill">
+        <b id="hud-score">0</b><small>PTS</small>
+      </div>
+      <div class="pill" id="bucks-pill">
+        <b id="hud-bucks">0</b><small>🐟</small>
+      </div>
+      <div id="hud-actions">
+        <button id="btn-mute" type="button" aria-label="Mute">🔊</button>
+        <button id="btn-pause" type="button" aria-label="Pause">⏸</button>
+      </div>
+    </div>
+
+    <div id="hud-sub">
+      <span id="hud-speed">0 KT</span>
+      <span id="hud-weight" hidden>⚖️ LIGHT</span>
+      <span id="hud-shield">🛡️ 100%</span>
+      <span id="hud-rival" hidden>🏁 RIVAL NEAR</span>
+    </div>
+
+    <div id="combo-wrap" hidden>
+      <div id="combo-head">
+        <span id="combo-pts">0</span>
+        <span id="combo-mult">×1</span>
+      </div>
+      <div id="combo-chain"></div>
+      <div id="combo-bar"><i></i></div>
+    </div>
+
+    <div id="callout" aria-live="assertive"></div>
+    <div id="ramp-prompt" hidden>TAP <b>JUMP</b> OR PRESS <b>SPACE</b> TO LEAP!</div>
+  </section>
+
+  <!-- Touch controls (iPhone-first, hidden on pure desktop until touch or toggle) -->
+  <div id="touch-ui" aria-hidden="false">
+    <div id="stick-zone" aria-label="Air strafe and dive pitch">
+      <div id="stick-base"><div id="stick-knob"></div></div>
+      <span class="stick-hint">CARVE / DIVE</span>
+    </div>
+    <div id="pad-right">
+      <button id="t-swat" class="tbtn tbtn-swat" type="button"><b>SWAT</b><small>YARN</small></button>
+      <button id="t-trick" class="tbtn tbtn-trick" type="button"><b>TRICK</b><small>FLIP</small></button>
+      <button id="t-grab" class="tbtn tbtn-grab" type="button"><b>GRAB</b><small>PAW</small></button>
+      <button id="t-chute" class="tbtn tbtn-chute" type="button"><b>JUMP</b><small>14K FT</small></button>
+    </div>
+  </div>
+
+  <!-- Title / Menu overlay -->
+  <section id="menu" class="overlay">
+    <div class="card">
+      <p class="eyebrow">LABS.GHUNTLEY.COM · 14,000 FT</p>
+      <h1>SKYCAT</h1>
+      <p class="sub">Plush Ragdoll cat. Open plane ramp. Tony Hawk freefall combos over the coast.</p>
+
+      <div class="stats-row">
+        <div><small>BEST SCORE</small><b id="m-best">0</b></div>
+        <div><small>BEST COMBO</small><b id="m-combo">0</b></div>
+        <div><small>FISH BUCKS</small><b id="m-bucks">0 🐟</b></div>
+      </div>
+
+      <div class="btn-row">
+        <button id="btn-play" class="primary" type="button">DROP IN</button>
+        <button id="btn-shop" type="button">HANGAR SHOP</button>
+      </div>
+
+      <div class="audio-row">
+        <label>Music <input id="vol-music" type="range" min="0" max="1" step="0.05" value="0.55"></label>
+        <label>SFX <input id="vol-sfx" type="range" min="0" max="1" step="0.05" value="0.85"></label>
+      </div>
+
+      <details class="sys-details">
+        <summary>27 Game-Feel Systems · Live Status</summary>
+        <div id="sys-grid" class="sys-grid"></div>
+      </details>
+
+      <p class="controls-note">
+        <b>iPhone:</b> Left thumb carve/dive · Right thumb TRICK / GRAB / SWAT / CHUTE<br>
+        <b>Desktop:</b> WASD/Arrows steer · Space/Shift trick · E grab · Click/J swat · C chute · P pause · M mute
+      </p>
+      <p class="back-link"><a href="/games/">← All Games</a></p>
+    </div>
+  </section>
+
+  <!-- Hangar Shop (Economy Sink) -->
+  <section id="shop" class="overlay" hidden>
+    <div class="card card-wide">
+      <div class="card-head">
+        <h2>HANGAR SHOP</h2>
+        <span class="bucks-tag"><b id="s-bucks">0</b> 🐟</span>
+      </div>
+      <p class="sub">Spend Fish Bucks on Ragdoll flight gear &amp; drop consumables.</p>
+      <div id="shop-list" class="shop-list"></div>
+      <div class="btn-row">
+        <button id="btn-shop-close" class="primary" type="button">BACK</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Pause overlay -->
+  <section id="pause" class="overlay" hidden>
+    <div class="card">
+      <h2>PAUSED</h2>
+      <div class="audio-row">
+        <label>Music <input id="p-vol-music" type="range" min="0" max="1" step="0.05" value="0.55"></label>
+        <label>SFX <input id="p-vol-sfx" type="range" min="0" max="1" step="0.05" value="0.85"></label>
+      </div>
+      <details class="sys-details" open>
+        <summary>27 Systems Live Telemetry</summary>
+        <div id="p-sys-grid" class="sys-grid"></div>
+      </details>
+      <div class="btn-row">
+        <button id="btn-resume" class="primary" type="button">RESUME</button>
+        <button id="btn-restart" type="button">RE-DROP</button>
+        <button id="btn-quit" type="button">MENU</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Run Results overlay -->
+  <section id="results" class="overlay" hidden>
+    <div class="card">
+      <p class="eyebrow" id="r-grade">TOUCHDOWN</p>
+      <h2 id="r-title">CLEAN LANDING!</h2>
+      <div class="stats-row">
+        <div><small>FINAL SCORE</small><b id="r-score">0</b></div>
+        <div><small>MAX COMBO</small><b id="r-combo">0</b></div>
+        <div><small>EARNED</small><b id="r-bucks">+0 🐟</b></div>
+      </div>
+      <ul id="r-breakdown" class="breakdown"></ul>
+      <div class="btn-row">
+        <button id="btn-again" class="primary" type="button">DROP AGAIN</button>
+        <button id="btn-r-shop" type="button">HANGAR SHOP</button>
+        <button id="btn-r-menu" type="button">MENU</button>
+      </div>
+    </div>
+  </section>
+</body>
+</html>
