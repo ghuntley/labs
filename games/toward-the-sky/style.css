@@ -1464,7 +1464,7 @@ body:has(#sim-modal.testing:not([hidden])) :is(#workshop-ui, #top-hud) {
     gap: 5px;
   }
   .pad-controls {
-    width: min(34vw, 298px);
+    width: clamp(226px, 34vw, 298px);
     padding: 13px;
   }
   .pad-row {
@@ -1871,9 +1871,6 @@ body:has(#sim-modal.testing:not([hidden])) :is(#workshop-ui, #top-hud) {
   }
 }
 @media (max-height: 730px) and (orientation: portrait) {
-  .fin-controls {
-    height: 22px;
-  }
   .ws-panel:has(.fin-controls:not([hidden])) .p-stat {
     display: none;
   }
@@ -1925,4 +1922,39 @@ body:has(#sim-modal.testing:not([hidden])) :is(#workshop-ui, #top-hud) {
   .hub-btn.primary {
     font-size: 9px;
   }
+}
+
+/* Keep the launchers off the controls and clear of landscape cutouts. */
+#title-screen .labs-open, #results-modal .labs-open {
+  margin: 0; background: #0d2234df; border-color: #ffffff70; border-radius: 12px;
+}
+#results-modal .labs-open { align-self: center; }
+#title-screen button, #results-modal button, #flight-ui button, #pad-ui button,
+#top-hud button, #sim-modal button, #guide button, #quest-box button, #workshop-ui button {
+  min-height: 44px; min-width: 44px;
+}
+.sim-tabs, .fin-sym-row, .fin-controls { overflow-x: auto; touch-action: pan-x; }
+.sim-tabs button, .fin-controls, .fin-sym-row, .fin-sym-row button { flex-shrink: 0; }
+.fin-sym-row, .fin-pos-row, .ws-cat-tabs, .toggle-chip, #water-slider { min-height: 44px; }
+.ws-cat-tabs, .paint-controls { overflow-y: auto; touch-action: pan-y; }
+@media (orientation: landscape) and (max-height: 635px) {
+  #title-screen :is(.labs-open, .labs-offline) {
+    position: fixed; right: var(--r); bottom: var(--b);
+  }
+  .title-card h1 img { max-height: 41vh; object-fit: contain; }
+  .fin-sym-row { font-size: 0; gap: 2px; }
+  .ws-cat-tabs { grid-template-rows: repeat(6, minmax(44px, 1fr)); }
+}
+@media (orientation: portrait) {
+  .ws-drawer { min-height: 174px; }
+  .ws-bottom-left { bottom: calc(var(--b) + 74px + clamp(174px, 22vh, 207px)); }
+  .fin-controls { justify-content: space-between; }
+  .fin-pos-row { flex-direction: column; gap: 0; }
+  .fin-pos-row input { flex: 1; }
+  .swatch-row, .decal-row { gap: 4px; }
+  .paint-controls { justify-content: flex-start; gap: 5px; }
+  .paint-controls > div { flex-shrink: 0; }
+}
+@media (max-width: 360px) {
+  .fin-sym-row { font-size: 0; gap: 2px; }
 }

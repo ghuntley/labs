@@ -5,9 +5,10 @@ import { RagdollCat } from "./cat.js";
 import { SkyWorld } from "./world.js";
 import {
   SHOP_ITEMS, CANOPY_PALETTES,
-  loadSave, persistSave, shopItemCost, buyShopItem,
+  dropBoard, shopItemCost, buyShopItem,
   rollLoot, ComboEngine, AIDirector, encumbranceStats, buildTelemetry
 } from "./systems.js";
+import { createProgress, lifecycle } from "../../progress.js";
 
 
 // Lock mobile zoom: iOS Safari ignores user-scalable=no, so block pinch gestures
@@ -79,7 +80,8 @@ const pauseEl = $("pause");
 const resultsEl = $("results");
 
 // Persistent save + core subsystems
-const save = loadSave();
+const progress = createProgress("skycat");
+const save = structuredClone(progress.data);
 const audio = new SkyAudio($("unmute"));
 const combo = new ComboEngine();
 const director = new AIDirector();
@@ -386,17 +388,19 @@ const endStick = (e) => {
 };
 stickZone.addEventListener("pointerup", endStick);
 stickZone.addEventListener("pointercancel", endStick);
+stickZone.addEventListener("lostpointercapture", endStick);
 
 function bindTouchBtn(el, onDown, onUp) {
   el.addEventListener("pointerdown", (e) => {
     e.preventDefault();
+    el.setPointerCapture(e.pointerId);
     el.classList.add("pressed");
     onDown();
   });
   const rel = () => { el.classList.remove("pressed"); if (onUp) onUp(); };
   el.addEventListener("pointerup", rel);
   el.addEventListener("pointercancel", rel);
-  el.addEventListener("pointerleave", rel);
+  el.addEventListener("lostpointercapture", rel);
 }
 bindTouchBtn(btnTrick, doTrick);
 bindTouchBtn(btnSwat, doSwat);
@@ -427,7 +431,7 @@ function renderTelemetry(container) {
     duckDb: audio.duckDb,
     bestTier: G.bestTier,
     jackpots: G.jackpots,
-    pity: save.pityCounter,
+    pity: G.state === "playing" ? G.pityCounter : save.pityCounter,
     bucks: save.bucks,
     weightLabel: enc.label,
     rivalGap: G.rivalGap,
@@ -473,6 +477,7 @@ function renderShop() {
     btn.disabled = maxed || save.bucks < cost;
     btn.onclick = () => {
       if (buyShopItem(item.id, save)) {
+        progress.checkpoint(save);
         cat.setCanopyPalette(save.canopyIdx);
         audio.playLoot(3);
         renderShop();
@@ -491,10 +496,15 @@ function setState(st) {
   pauseEl.hidden = st !== "paused";
   resultsEl.hidden = st !== "results";
   if (st !== "menu") shopEl.hidden = true;
+  if (st === "menu" || st === "results") progress.menu();
 }
 
 function setPaused(p) {
   if (p) {
+    keys.clear();
+    endStick({ pointerId: stick.id });
+    G.inputBuffer = null;
+    G.flaring = G.grabbing = false;
     renderTelemetry($("p-sys-grid"));
     setState("paused");
   } else {
@@ -543,10 +553,12 @@ function startRun() {
   G.dronesHit = 0;
   G.balloonsPopped = 0;
 
+  progress.start(dropBoard(save));
+  G.pityCounter = save.pityCounter;
   // Consume Catnip Turbo if owned
   if ((save.consumables.catnip || 0) > 0) {
     save.consumables.catnip--;
-    persistSave(save);
+    progress.checkpoint(save);
     combo.triggerSupercharge(12);
     showCallout("CATNIP TURBO 2× ACTIVE!", "#c06bff");
   }
@@ -591,7 +603,8 @@ function finishRun() {
   save.runs++;
   if (G.score > save.bestScore) save.bestScore = G.score;
   if (combo.bestRunCombo > save.bestCombo) save.bestCombo = combo.bestRunCombo;
-  persistSave(save);
+  save.pityCounter = G.pityCounter;
+  progress.finish(G.score, save);
 
   $("r-grade").textContent = safeChute ? `${Math.round(distBull)}M FROM BULLSEYE` : "HARD IMPACT";
   $("r-title").textContent = landLabel;
@@ -622,10 +635,10 @@ $("btn-mute").onclick = () => {
   const m = audio.toggleMute();
   $("btn-mute").textContent = m ? "🔇" : "🔊";
 };
-const openShop = () => { renderShop(); shopEl.hidden = false; };
+const openShop = () => { renderShop(); menuEl.hidden = true; shopEl.hidden = false; };
 $("btn-shop").onclick = openShop;
 $("btn-r-shop").onclick = () => { setState("menu"); openShop(); };
-$("btn-shop-close").onclick = () => { shopEl.hidden = true; };
+$("btn-shop-close").onclick = () => { shopEl.hidden = true; menuEl.hidden = false; };
 
 // Volume sliders (synced between menu and pause)
 function bindSlider(id, isMusic) {
@@ -866,7 +879,7 @@ function stepGameplay(dt) {
       G.vel.y = 18; // Huge upward bounce!
       cat.triggerRagdollImpulse(0.42, 8);
       audio.playBalloonPop();
-      const drop = rollLoot(save, 1);
+      const drop = rollLoot(G, 1);
       applyLootDrop(drop, b.pos, "BALLOON BOUNCE");
     }
   }
@@ -883,7 +896,7 @@ function stepGameplay(dt) {
     if (d < l.radius * favorMult) {
       l.collected = true;
       l.mesh.visible = false;
-      const drop = rollLoot(save, 0);
+      const drop = rollLoot(G, 0);
       applyLootDrop(drop, l.pos, "LOOT GRAB");
     }
   }
@@ -918,7 +931,7 @@ function stepGameplay(dt) {
           b.mesh.visible = false;
           G.balloonsPopped++;
           audio.playBalloonPop();
-          const drop = rollLoot(save, 1);
+          const drop = rollLoot(G, 1);
           applyLootDrop(drop, b.pos, "PIÑATA SWAT");
           hit = true; break;
         }
@@ -1111,4 +1124,16 @@ function loop(now) {
   renderer.render(scene, camera);
 }
 
+lifecycle(() => { if (G.state === "playing") setPaused(true); }, () => { lastTime = performance.now(); });
 requestAnimationFrame(loop);
+progress.mount({
+  hosts: [menuEl.querySelector('.btn-row'), resultsEl.querySelector('.btn-row')],
+  boards: { 'stock-v1': 'Stock · no boosts', 'open-v1': 'Open · gear or catnip' },
+  describe: d => `${d.bestScore} points · ${d.runs} drops · ${d.bucks} Fish Bucks · ${d.consumables.catnip} catnip · pity ${d.pityCounter}/6`,
+  apply(d) {
+    Object.assign(save, structuredClone(d));
+    cat.setCanopyPalette(save.canopyIdx);
+    refreshMenuStats();
+    if (!shopEl.hidden) renderShop();
+  },
+});

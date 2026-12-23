@@ -1,9 +1,8 @@
 // Toward the Sky — Main Controller (Workshop, Backyard Launch Pad, Physics Flight, Life-Sim)
 import { PARTS, PAINTS, DECALS, QUESTS } from './data.js';
+import { createProgress, lifecycle } from '../../progress.js';
 import {
-  loadState,
-  saveState,
-  resetSave,
+  workshopFormat, workshopData, restoreWorkshop, saveLocal, decimetres,
   computeRocketStats,
   getZoneForAlt,
   airDrag,
@@ -35,7 +34,12 @@ initIcons();
 
 const $ = (id) => document.getElementById(id);
 
-let state = loadState();
+const progress = createProgress('toward-the-sky', workshopFormat);
+let state = restoreWorkshop(progress.data);
+function saveState(state) {
+  saveLocal(state);
+  progress.checkpoint(workshopData(state));
+}
 const undoStack = [];
 let activeCat = 'nose';
 let screen = 'title'; // title | workshop | pad | flight
@@ -63,6 +67,7 @@ const modalContext = {
   },
   audio,
   onStateChange: syncWorkshop,
+  save: () => saveState(state),
   scene: scene3d,
 };
 function openActivity(name) {
@@ -264,7 +269,11 @@ function setScreen(next) {
   $('pip-cam').hidden = !(next === 'flight' && state.modules.camera);
   if (next !== 'workshop') $('quest-box').hidden = true;
 
+  // A minigame, undo history or a pressurised rocket belongs to the current
+  // copy. Only the title and a completed flight can accept another workshop.
+  if (next === 'workshop' || next === 'pad') progress.hold();
   if (next === 'title') {
+    progress.menu();
     updateTitle();
     scene3d.setMode('title');
     scene3d.rebuildRocket(state);
@@ -337,6 +346,7 @@ function pumpAirOnce() {
 
 function startFlight(waterPowerScale = 1.0) {
   if (screen !== 'pad') return;
+  progress.start('altitude-dm-v1');
   const stats = computeRocketStats(state);
   // Water fill efficiency peaks around 38% water
   const waterOpt =
@@ -540,8 +550,9 @@ function finishFlight() {
   audio.stopThrust();
   flight.landed = true;
 
-  const isRecord = flight.maxAlt > state.bestAlt;
-  if (isRecord) state.bestAlt = Math.round(flight.maxAlt * 10) / 10;
+  const dm = decimetres(flight.maxAlt);
+  const isRecord = dm > decimetres(state.bestAlt);
+  if (isRecord) state.bestAlt = dm / 10;
   state.flights += 1;
 
   // Cash reward: altitude milestone + safe recovery bonus
@@ -557,7 +568,8 @@ function finishFlight() {
     uploaded: false,
     frames: flight.frames,
   };
-  saveState(state);
+  saveLocal(state);
+  progress.finish(dm, workshopData(state));
   syncHUD();
 
   const zone = getZoneForAlt(flight.maxAlt);
@@ -574,6 +586,8 @@ function finishFlight() {
 
   $('flight-ui').hidden = true;
   $('results-modal').hidden = false;
+  $('pip-cam').hidden = true;
+  progress.menu();
 }
 
 // Wire UI events
@@ -581,13 +595,7 @@ $('btn-play').addEventListener('click', () => {
   audio.sfxClick();
   setScreen('workshop');
 });
-$('btn-new-save').addEventListener('click', () => {
-  if (!confirm('Reset all progress and start a new workshop?')) return;
-  state = resetSave();
-  undoStack.length = 0;
-  audio.sfxClick();
-  setScreen('workshop');
-});
+$('btn-new-save').addEventListener('click', () => progress.requestReset());
 $('btn-audio').addEventListener('click', () => audio.toggleMute());
 $('btn-home').onclick = () => setScreen('title');
 $('btn-help').onclick = () => {
@@ -726,7 +734,8 @@ $('btn-retrieve').addEventListener('click', finishFlight);
 
 // Touch steering buttons
 const bindHold = (el, key) => {
-  el.addEventListener('pointerdown', () => {
+  el.addEventListener('pointerdown', e => {
+    el.setPointerCapture(e.pointerId);
     keys[key] = true;
   });
   el.addEventListener('pointerup', () => {
@@ -735,7 +744,7 @@ const bindHold = (el, key) => {
   el.addEventListener('pointercancel', () => {
     keys[key] = false;
   });
-  el.addEventListener('pointerleave', () => {
+  el.addEventListener('lostpointercapture', () => {
     keys[key] = false;
   });
 };
@@ -800,7 +809,7 @@ function loop(now) {
   const dt = Math.max(0, Math.min(0.125, (now - lastFrame) / 1000));
   lastFrame = now;
   audio.tick();
-  if (screen === 'flight' && !flight.finished) {
+  if (screen === 'flight' && !flight.finished && !document.hidden) {
     const elapsed = dt * flight.warp;
     const steps = Math.ceil(elapsed * 60);
     for (let i = 0; i < steps && !flight.landed; i++) stepFlight(elapsed / steps);
@@ -821,7 +830,22 @@ function loop(now) {
   }
   requestAnimationFrame(loop);
 }
+lifecycle(() => { keys.left = keys.right = false; }, () => { lastFrame = performance.now(); });
 requestAnimationFrame(loop);
+progress.mount({
+  hosts: [$('btn-help'), document.querySelector('#results-modal .btn-row')],
+  boards: { 'altitude-dm-v1': 'Peak altitude' },
+  formatScore: dm => `${(dm / 10).toFixed(1)} m`,
+  describe: d => `${(d.bestDm / 10).toFixed(1)} m best · ${d.flights} flights · $${d.cash} · ${d.knowledgeXp} XP`,
+  apply(data, reset) {
+    state = reset ? restoreWorkshop(data, null) : restoreWorkshop(data);
+    if (reset) saveLocal(state);
+    undoStack.length = 0;
+    syncHUD();
+    updateTitle();
+    if (screen === 'title') scene3d.rebuildRocket(state);
+  },
+});
 
 // Expose minimal read-only helper for verification
 window.__TTS = {

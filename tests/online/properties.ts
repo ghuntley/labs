@@ -3,11 +3,12 @@ import { ui } from './cells.ts';
 
 export const launcher_only_outside_gameplay = always(() => {
   const u = ui.current;
-  return !['play', 'fight', 'paused'].includes(u.state) || !(u.panel || u.menu || u.results);
+  return !['play', 'fight', 'playing', 'paused', 'fabrication', 'countdown', 'ride', 'pad', 'flight'].includes(u.state) ||
+    !(u.panel || u.menu || u.results);
 });
 export const drawer_has_one_view_and_finger_sized_buttons = always(() => {
   const u = ui.current;
-  return !u.panel || (u.board !== u.progress && u.targets);
+  return (!u.panel || u.board !== u.progress) && u.targets;
 });
 export const rank_and_sorted_top_ten_agree = always(() => {
   const { rows, rank, board, period } = ui.current;

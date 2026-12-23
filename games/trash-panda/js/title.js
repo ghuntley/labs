@@ -283,16 +283,19 @@ function mascot(c,t) {
 export function titleLayout(w,h){
   const nav=document.getElementById('title-nav').getBoundingClientRect();
   const foot=document.getElementById('title-footer').getBoundingClientRect();
-  const portrait=w/h<.8, top=nav.bottom, bottom=foot.top, avail=bottom-top;
+  // On short landscape screens the mixer sits to the right of the menu.
+  // Leave room for three 44px targets even when the artwork scales down.
+  const portrait=w/h<.8, top=nav.bottom, bottom=!portrait&&h<=450?foot.bottom:foot.top, avail=bottom-top;
   let unit,ls,lx,ly,py,px,s,menuY;
   if(portrait){
     unit=Math.min(w/22.7,avail/41,21);ls=Math.min(w/675,avail/1210);
-    lx=px=w/2;ly=top+avail*.023;menuY=bottom-14.8*unit;
+    lx=px=w/2;ly=top+avail*.023;menuY=bottom-Math.max(160,14.8*unit);
     s=Math.min(w/726,(menuY-ly-324*ls)/388);py=ly+330*ls+207*s;
   } else {
     unit=clamp(Math.min(w/68,avail/38),Math.min(10,avail/32),24);
-    ls=Math.min(w/1460,avail/710);lx=Math.max(w*.261,nav.left+ls*321);
-    menuY=top+(avail+ls*342-14.4*unit)/2;ly=menuY-ls*354;
+    const menuHeight=Math.max(160,14.4*unit);
+    ls=Math.min(w/1460,avail/710,Math.max(0,(avail-menuHeight)/354));lx=Math.max(w*.261,nav.left+ls*321);
+    menuY=top+(avail+ls*342-menuHeight)/2;ly=menuY-ls*354;
     px=w*.711;py=h*.48;s=Math.min(w/1340,h/727);
   }
   const menu=document.getElementById('menu');

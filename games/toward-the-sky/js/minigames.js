@@ -1,6 +1,6 @@
 // Life-sim modals: Chores, Kitchen Cooking, Fuel Lab (Scale + Thrust Curve), Laptop (MyTube & Flight Computer), Shop
 import { PARTS, CHORES, MEALS, FUEL_RECIPES, FLIGHT_MODULES, PERKS } from './data.js';
-import { saveState, addKnowledge } from './state.js';
+import { addKnowledge } from './state.js';
 import { icon, partPreview } from './icons.js';
 
 export function openSimModal(kind, ctx) {
@@ -14,7 +14,7 @@ export function openSimModal(kind, ctx) {
   body.scrollTop = 0;
 
   const refresh = () => {
-    saveState(state);
+    ctx.save();
     onStateChange();
   };
 
@@ -376,7 +376,7 @@ export function openSimModal(kind, ctx) {
     const wrap = body.querySelector('#lap-content');
 
     if (tab === 'mytube') {
-      const canUpload = state.lastFlight && !state.lastFlight.uploaded;
+      const canUpload = state.lastFlight && !state.lastFlight.uploaded && state.mytubeUploads < state.flights;
       const viralMult = (state.perks.includes('viral') ? 1.35 : 1.0) * (state.modules.camera ? 1.3 : 1.0);
       const estPay = canUpload
         ? Math.max(

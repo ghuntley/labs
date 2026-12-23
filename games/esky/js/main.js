@@ -874,7 +874,7 @@ lifecycle(() => { hover = null; pause(); }, () => { last = performance.now(); ac
 
 let last = performance.now(), acc = 0;
 function frame(now) {
-  const dt = Math.min(0.1, (now - last) / 1000);
+  const dt = clamp((now - last) / 1000, 0, 0.1);
   last = now;
   if (s && mode === "play") {
     acc += dt * s.speed;

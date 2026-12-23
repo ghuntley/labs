@@ -1,5 +1,6 @@
 import { lettering, logo } from './lettering.js';
 import { parts } from './rail.js';
+import { railLimit } from '../../progress.js';
 import { sweet } from './ride.js';
 import { drawGarage } from './garage.js';
 
@@ -19,11 +20,12 @@ const diagrams = {
 };
 function item(id, data) {
   const part = parts[id],
-    installed = !part.length && data[id];
+    full = part.length && data.extensions.length >= railLimit,
+    installed = full || (!part.length && data[id]);
   return `<button class="part ${data.pipe < part.cost ? 'poor' : ''}" data-action="buy" data-id="${id}" ${installed ? 'disabled' : ''}>
     <svg class="diagram" viewBox="0 0 70 44"><path d="${diagrams[id]}"/></svg>
     <span>${part.name}<small>${part.length ? `<b>+${part.length} ft</b> · ` : ''}${part.note}</small></span>
-    <strong>${installed ? icon('tick') : icon('pipe') + part.cost}</strong></button>`;
+    <strong>${full ? 'MAX' : installed ? icon('tick') : icon('pipe') + part.cost}</strong></button>`;
 }
 const section = (title, body) => `<div><h3>${title}</h3>${body}</div>`;
 function workshop(data) {
@@ -103,8 +105,9 @@ export function show(screen, data, rail, job, result) {
       help,
       paused,
     };
-    $('panel').innerHTML = `<article class="card ${screen}">${view[screen]()}</article>`;
-  } else $('panel').replaceChildren();
+    $('card-content').parentElement.className = `card ${screen}`;
+    $('card-content').innerHTML = view[screen]();
+  } else $('card-content').replaceChildren();
 }
 export function jobStep(job) {
   const { part, phase, next } = job;

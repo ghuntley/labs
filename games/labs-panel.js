@@ -1,10 +1,17 @@
-// Optional online drawer. Only mount on a menu/results screen, never the HUD.
-// boards maps public IDs to labels. describe() formats a validated live save.
-export function mountPanel({ client, hosts, boards, describe, refresh, reset, formatScore = n => n.toLocaleString() }) {
+// Only the lazy panel import waits for styled touch targets. A failed sheet
+// takes the same local-play fallback as a failed SDK import.
+await new Promise((resolve, reject) => {
   const sheet = document.createElement('link');
   sheet.rel = 'stylesheet';
   sheet.href = new URL('./labs-panel.css', import.meta.url).href;
+  sheet.onload = resolve;
+  sheet.onerror = reject;
   document.head.append(sheet);
+});
+
+// Optional online drawer. Only mount on a menu/results screen, never the HUD.
+// boards maps public IDs to labels. describe() formats a validated live save.
+export function mountPanel({ client, hosts, boards, describe, refresh, reset, formatScore = n => n.toLocaleString() }) {
   const dialog = document.createElement('dialog');
   dialog.id = 'labs-panel';
   dialog.setAttribute('aria-label', 'Leaderboard and progress');
@@ -130,14 +137,14 @@ export function mountPanel({ client, hosts, boards, describe, refresh, reset, fo
     $('rows').replaceChildren();
     stop = client.board(category.value).watch({ period, limit: 10 }, ({ rows, me }) => {
       if (status === 'online') text('feed', 'Live'); else stale();
-      text('me', me ? `Your rank #${me.rank} · ${formatScore(me.score)}` : 'Not ranked yet');
+      text('me', me ? `Your rank #${me.rank} · ${formatScore(me.score, category.value)}` : 'Not ranked yet');
       $('me').dataset.rank = me?.rank ?? '';
       $('rows').replaceChildren(...rows.map(row => {
         const li = document.createElement('li');
         const mine = row.playerId === client.playerId;
         Object.assign(li.dataset, { rank: row.rank, score: row.score, player: row.playerId, mine });
         const score = document.createElement('b');
-        score.textContent = formatScore(row.score);
+        score.textContent = formatScore(row.score, category.value);
         li.append(`${row.rank}. ${row.name}${mine ? ' · you' : ''}`, score);
         return li;
       }));
@@ -309,7 +316,11 @@ export function mountPanel({ client, hosts, boards, describe, refresh, reset, fo
   $('progress').onclick = () => select(true);
   $('close').onclick = () => dialog.close();
   dialog.addEventListener('close', clear);
-  for (const type of ['keydown', 'keyup', 'dblclick', 'gesturestart']) dialog.addEventListener(type, e => e.stopPropagation());
+  // Isolate code entry, selection/copy and native scrolling from game-wide
+  // keyboard shortcuts and touch/gesture locks.
+  for (const type of ['keydown', 'keyup', 'dblclick', 'gesturestart', 'selectstart', 'contextmenu', 'touchend', 'touchmove']) {
+    dialog.addEventListener(type, e => e.stopPropagation());
+  }
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) { generation++; forget(); dismiss(); }
   });
@@ -325,5 +336,12 @@ export function mountPanel({ client, hosts, boards, describe, refresh, reset, fo
     host.after(button);
     return button;
   });
-  return { update, problem, begin };
+  // Games with an existing reset button must use exactly the same guarded
+  // confirmation, revision and tombstone as the Progress tab.
+  function requestReset() {
+    dialog.showModal();
+    select(true);
+    $('reset').click();
+  }
+  return { update, problem, begin, requestReset };
 }

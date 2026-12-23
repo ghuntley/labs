@@ -3,8 +3,6 @@
 // Tony Hawk Combo Engine, Encumbrance, Oneshot Protection, AI Director (40s rule),
 // Rubber Banding, and 27-System Live Telemetry.
 
-export const STORAGE_KEY = "skycat_save_v1";
-
 export const LOOT_TIERS = [
   { id: "common",    name: "Common",    color: 0xf4f7fb, css: "#f4f7fb", bucks: 45,   pts: 150,  weight: 0.35, prob: 0.46 },
   { id: "uncommon",  name: "Uncommon",  color: 0x4ef29e, css: "#4ef29e", bucks: 110,  pts: 320,  weight: 0.55, prob: 0.28 },
@@ -29,34 +27,9 @@ export const CANOPY_PALETTES = [
   { name: "Stealth Gold", a: "#1d2638", b: "#ffbe3b", c: "#e5ecf6" }
 ];
 
-export function loadSave() {
-  const def = {
-    bestScore: 0,
-    bestCombo: 0,
-    bucks: 200,
-    runs: 0,
-    pityCounter: 0,
-    upgrades: { harness: 0, canopy: 0, magnet: 0, plush: 0 },
-    consumables: { catnip: 0 },
-    canopyIdx: 0
-  };
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return def;
-    const parsed = JSON.parse(raw);
-    return {
-      ...def,
-      ...parsed,
-      upgrades: { ...def.upgrades, ...(parsed.upgrades || {}) },
-      consumables: { ...def.consumables, ...(parsed.consumables || {}) }
-    };
-  } catch {
-    return def;
-  }
-}
-
-export function persistSave(save) {
-  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(save)); } catch {}
+export function dropBoard(save) {
+  // Livery is cosmetic. Check the inventory before consuming a turbo.
+  return save.consumables.catnip || Object.values(save.upgrades).some(Boolean) ? 'open-v1' : 'stock-v1';
 }
 
 export function shopItemCost(item, save) {
@@ -85,7 +58,6 @@ export function buyShopItem(itemId, save) {
     save.bucks -= cost;
     save.canopyIdx = (save.canopyIdx + 1) % CANOPY_PALETTES.length;
   }
-  persistSave(save);
   return true;
 }
 

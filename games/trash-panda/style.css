@@ -63,3 +63,26 @@ header{text-align:center}.eyebrow{font-size:.79em;text-transform:uppercase;lette
 @media (max-width:365px){#hearts canvas{width:1.05em}.hud-row{font-size:12px}.clock-block{left:54%}#dialog{font-size:12px}}
 @media (max-height:600px) and (orientation:landscape){:root{--btn:34px;--g:12px}#title-nav a{font-size:12px}#title-nav{gap:7px}#title-footer{font-size:11px}#title-footer input{height:1.6em}#hud{--btn:34px;--g:10px}#touch{--d:min(29vh,120px);--a:min(16.5vh,78px);bottom:calc(var(--bottom) + 3vh);right:calc(var(--right) + 3vw);left:calc(var(--left) + 3vw)}#announcement{top:calc(var(--top) + 72px);font-size:11px}#hint{bottom:4px;padding:.32em 1em}#dialog{font-size:12px;gap:.68em;padding:1em;width:min(44em,100%)}h2{font-size:1.65em}.item{padding:.37em .7em}.item small{display:inline;margin-left:.55em}.buy{height:2em}.help-line{padding:.05em .35em}#buttons .text{width:auto;margin:0 .9em}#content{gap:.36em}#content .mixer{flex-direction:row}#content .mixer label{flex:1}#content .mixer input{width:54%}}
 @media (max-height:355px){#dialog{font-size:11px;gap:.46em}.item{padding:.21em .55em}#title-footer .note{display:none}#title-footer{justify-content:center}}
+#game :is(button,a,.mixer label){min-width:44px;min-height:44px}
+#game #play{min-height:max(44px,4.38em)}
+#game #menu .blue{min-height:max(44px,3.8em)}
+#title-nav .labs-open,#dialog .labs-open{margin:0;background:#101c39e8;color:var(--aqua)}
+#title-nav{flex-wrap:wrap}
+#dialog{overflow-y:auto;overscroll-behavior:contain}
+#dialog,#dialog :not(input){touch-action:pan-y}
+#dialog>*{flex-shrink:0}
+body:not([data-state='results']) #dialog :is(.labs-open,.labs-offline){display:none}
+@media(max-width:600px){
+  #title-nav{gap:6px}
+  #title-nav a{padding:0 .65em}
+  .hud-right .cap-count{top:50px}
+}
+@media(max-width:600px) and (orientation:portrait){
+  #title-nav :is(.labs-open,.labs-offline){order:1;flex:1 0 100%;text-align:center}
+}
+@media(max-height:450px) and (orientation:landscape){
+  #menu{gap:9px;font-size:max(var(--unit),10px);width:max(var(--width),185px)}
+  #menu #play{margin:0}
+  #title-footer{justify-content:flex-end}
+  #title-footer .note,#keys{display:none}
+}

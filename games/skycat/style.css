@@ -163,15 +163,18 @@ body[data-state="results"] #hud {
 
 @keyframes pulse { from { transform: scale(1); } to { transform: scale(1.06); } }
 
+.pill { min-width: 0; }
+.pill b { overflow: hidden; text-overflow: ellipsis; }
 #hud-actions {
+  flex: none;
   margin-left: auto;
   display: flex;
   gap: 6px;
   pointer-events: auto;
 }
 #hud-actions button {
-  width: 36px;
-  height: 36px;
+  width: 44px;
+  height: 44px;
   border-radius: 10px;
   border: 1px solid var(--glass-border);
   background: var(--glass);
@@ -405,6 +408,9 @@ body:not([data-state="playing"]) #touch-ui {
   box-shadow: 0 24px 64px rgba(0, 0, 0, 0.55);
 }
 .card-wide { width: min(100%, 540px); }
+.card :where(*) { touch-action: pan-y; }
+.card :is(button, summary, input), #unmute { min-height: 44px; }
+.card button { min-width: 44px; }
 
 .card-head {
   display: flex;
@@ -574,4 +580,9 @@ input, select, textarea { font-size: 16px; touch-action: manipulation; }
   line-height: 1.45;
 }
 .back-link { margin: 8px 0 0; text-align: center; font-size: 12px; }
-.back-link a { color: var(--accent); text-decoration: none; font-weight: 700; }
+.back-link a { display: inline-flex; align-items: center; min-height: 44px; color: var(--accent); text-decoration: none; font-weight: 700; }
+@media (max-width: 420px) {
+  #hud-top { gap: 4px; }
+  .pill { padding-inline: 5px; }
+  .pill b { font-size: 14px; }
+}

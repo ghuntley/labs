@@ -1,11 +1,13 @@
 import { clamp } from './art.js';
 import { Scene } from './scene.js';
 import { AudioFX } from './audio.js';
-import { load, save, Rail, parts } from './rail.js';
+import { Rail, parts } from './rail.js';
+import { createProgress, railLimit, read, storage } from '../../progress.js';
 import { Ride } from './ride.js';
 import { initUI, refresh, show, hud, jobStep, fabrication, $ } from './ui.js';
 
-const data = load(),
+const progress = createProgress('grind-the-rail');
+const data = { ...structuredClone(progress.data), muted: read('grind-the-rail:audio') === true },
   sound = new AudioFX(data.muted),
   scene = new Scene();
 let rail = new Rail(data.extensions),
@@ -28,6 +30,10 @@ const steering = () => {
   const left = keys.has('ArrowLeft') || keys.has('KeyA');
   return Number(right) - Number(left);
 };
+function workshop() {
+  const { pipe, best, wax, runway, extensions } = data;
+  return { pipe, best, wax, runway, extensions };
+}
 function change(next) {
   keys.clear();
   pointer = null;
@@ -35,12 +41,15 @@ function change(next) {
   paint = true;
   if (next !== 'fabrication') job = null;
   if (next !== 'paused' && next !== 'play' && next !== 'summary') ride = result = null;
+  if (next === 'fabrication') progress.hold();
+  else if (next !== 'play' && next !== 'paused') progress.menu();
   show(screen, data, rail, job, result);
   if (job) jobStep(job);
   if (screen === 'play') hud(ride);
 }
 function start() {
   result = null;
+  progress.start(data.wax || data.runway || data.extensions.length ? 'built-v1' : 'starter-v1');
   ride = new Ride(rail, data, sound, ++attempt);
   change('play');
 }
@@ -56,10 +65,11 @@ function record() {
   result = { ft, clear, reward, record: ft > data.best };
   data.best = Math.max(data.best, ft);
   data.pipe += reward.total;
-  save(data);
+  progress.finish(ft, workshop());
 }
 function buy(id) {
   const part = parts[id];
+  if (part.length && data.extensions.length >= railLimit) return;
   if (data.pipe < part.cost) {
     $('feedback').className = 'warn';
     $('feedback').textContent = `Grind for ${part.cost - data.pipe} more ft of Pipe.`;
@@ -69,7 +79,7 @@ function buy(id) {
     if (data[id]) return;
     data.pipe -= part.cost;
     data[id] = true;
-    save(data);
+    progress.checkpoint(workshop());
     change('workshop');
     sound.chime();
     $('feedback').textContent = part.name + ' installed!';
@@ -84,7 +94,7 @@ function install() {
   data.pipe -= job.part.cost;
   data.extensions.push(job.id);
   rail = job.next;
-  save(data);
+  progress.checkpoint(workshop());
   refresh(data, rail);
   job.phase = 'installed';
   job.age = 0;
@@ -119,7 +129,7 @@ const actions = {
   sound: () => {
     data.muted = !data.muted;
     sound.mute(data.muted);
-    save(data);
+    storage.set('grind-the-rail:audio', JSON.stringify(data.muted));
     refresh(data, rail);
   },
 };
@@ -185,7 +195,10 @@ document.addEventListener('pointerup', up);
 document.addEventListener('pointercancel', up);
 document.addEventListener('lostpointercapture', up);
 for (const type of ['contextmenu', 'gesturestart', 'gesturechange', 'gestureend', 'dblclick', 'touchmove']) {
-  document.addEventListener(type, (e) => e.preventDefault(), { passive: false });
+  document.addEventListener(type, (e) => {
+    if (type === 'touchmove' && e.touches.length === 1 && e.target.closest('.card')) return;
+    e.preventDefault();
+  }, { passive: false });
 }
 window.addEventListener('keydown', (event) => {
   const code = event.code;
@@ -247,6 +260,8 @@ function interrupt() {
   if (screen === 'play' && ride.moving) pause();
 }
 window.addEventListener('blur', interrupt);
+window.addEventListener('pagehide', interrupt);
+window.addEventListener('pageshow', () => { clock = 0; });
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) {
     interrupt();
@@ -313,3 +328,19 @@ Object.defineProperty(window, '__GRIND_GAME__', {
 initUI();
 change('title');
 requestAnimationFrame(frame);
+progress.mount({
+  hosts: [document.querySelector('.menu .best'), $('card-content')],
+  boards: { 'starter-v1': 'Starter rail', 'built-v1': 'Built rail · any upgrade' },
+  formatScore: n => `${n.toLocaleString()} ft`,
+  describe: d => `${d.best} ft best · ${d.pipe} Pipe · ${d.extensions.length} extensions${d.wax ? ' · wax' : ''}${d.runway ? ' · runway' : ''}`,
+  apply(d, reset) {
+    if (reset && progress.localOnly) return location.reload();
+    Object.assign(data, structuredClone(d));
+    rail = new Rail(data.extensions);
+    show(screen, data, rail, job, result);
+  },
+});
+if (progress.localOnly) {
+  $('oversize').hidden = false;
+  $('oversize').onclick = () => progress.requestReset();
+}

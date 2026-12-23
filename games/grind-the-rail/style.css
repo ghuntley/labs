@@ -103,7 +103,7 @@ svg {
 #scrim {
   background: radial-gradient(ellipse, #08192373, #04141ed9);
 }
-header {
+#game > header {
   position: absolute;
   top: var(--top);
   left: var(--left);
@@ -351,9 +351,6 @@ h1 {
   }
 }
 @media (max-width: 600px), (max-height: 540px) {
-  header {
-    --size: 42px;
-  }
   nav {
     gap: 8px;
   }
@@ -400,9 +397,6 @@ h1 {
   }
 }
 @media (max-width: 360px) {
-  header {
-    --size: 38px;
-  }
   #stock {
     font-size: 11px;
   }
@@ -594,6 +588,7 @@ h1 {
 /* Workbench and session overlays */
 #panel {
   display: grid;
+  grid-template-rows: minmax(0, 1fr);
   place-items: center;
   padding: calc(var(--top) + clamp(58px, 8vmin, 76px)) var(--right) var(--bottom) var(--left);
   --size: 42px;
@@ -603,6 +598,9 @@ h1 {
   position: relative;
   pointer-events: auto;
   width: min(100%, 510px);
+  max-height: 100%;
+  overflow-y: auto;
+  overscroll-behavior: contain;
   font-size: clamp(14px, 2.2vh, 18px);
   --ht: clamp(55px, 8vh, 76px);
   padding: 1.45em 1.6em 1.75em;
@@ -620,7 +618,7 @@ h1 {
 @keyframes enter {
   from {
     opacity: 0;
-    transform: translateY(12px) scale(0.986);
+    transform: translateY(12px);
   }
   to {
     opacity: 1;
@@ -1148,4 +1146,16 @@ h3:after {
   #guide:not(.launch) #hint {
     font-size: clamp(10px, 2.84vw, 13px);
   }
+}
+#game button { min-height: 44px; min-width: 44px; }
+.card, .card :not(#bench, [data-action='hold'], [data-action='hold'] *) { touch-action: pan-y; }
+#panel .card:not(.summary) :is(.labs-open, .labs-offline) { display: none; }
+#title .labs-open, #oversize, #title .labs-offline {
+  margin: 0; padding: 8px 12px; border-radius: 20px; background: #0a1a23ed; font-size: 14px;
+}
+@media (min-aspect-ratio: 104/100) {
+  #title :is(.labs-open, .labs-offline, #oversize) {
+    position: absolute; left: calc(100% + 8vw); bottom: 0; width: max-content; max-width: 36vw;
+  }
+  #title .menu { top: auto; bottom: var(--bottom); }
 }

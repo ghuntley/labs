@@ -5,7 +5,7 @@ import { extname, resolve } from 'node:path';
 import { base, board, createService, guest, listen, score, slot } from './helpers.mjs';
 
 const testing = process.argv.includes('--fixture');
-const onlineGame = /^\/games\/(bunyip|esky|ibis|roo|thongs|ute)\/(js\/main\.js)?$/;
+const onlineGame = /^\/games\/(bunyip|esky|grind-the-rail|ibis|roo|skycat|surf|thongs|toward-the-sky|trash-panda|ute)\/(js\/main\.js)?$/;
 const onlineFixture = file => readFile(`${import.meta.dirname}/../online/${file}`, 'utf8');
 const types = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css',
   '.md': 'text/markdown', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png',

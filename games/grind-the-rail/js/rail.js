@@ -7,31 +7,6 @@ export const parts = {
   runway: { name: 'Plywood Runway', cost: 50, note: 'Higher entry speed' },
   wax: { name: 'Rail Wax', cost: 70, note: 'Less friction • carry speed' },
 };
-const key = 'grind-the-rail:v1';
-export function load() {
-  let data;
-  try {
-    data = JSON.parse(localStorage.getItem(key));
-  } catch {
-    /* private browsing */
-  }
-  const count = (n, fallback) => (Number.isSafeInteger(n) && n >= 0 ? n : fallback);
-  return {
-    pipe: count(data?.pipe, 40),
-    best: count(data?.best, 0),
-    extensions: Array.isArray(data?.extensions) ? data.extensions.filter((id) => parts[id]?.length) : [],
-    wax: !!data?.wax,
-    runway: !!data?.runway,
-    muted: !!data?.muted,
-  };
-}
-export function save(data) {
-  try {
-    localStorage.setItem(key, JSON.stringify(data));
-  } catch {
-    /* still playable in memory */
-  }
-}
 
 // Heading is a smooth step along each turn. Its derivative drives the lateral
 // acceleration; the camera, steel, scenery and blueprint use the same centreline.

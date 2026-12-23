@@ -11,6 +11,9 @@ import { Game, multiplier } from './game/play.js';
 import { attachInput } from './input.js';
 import { hashString } from './rng.js';
 import { makeDemoBuffer } from './demo.js';
+import { createProgress, storage } from '../../progress.js';
+
+const progress = createProgress('surf');
 
 const $ = (id) => document.getElementById(id);
 const COUNTDOWN = 3;
@@ -22,6 +25,7 @@ let session = null; // the current ride; see ride()
 
 function setState(s) {
   document.body.dataset.state = s;
+  if (s === 'menu' || s === 'results') progress.menu();
 }
 
 function toast(msg, ms = 5000) {
@@ -58,7 +62,7 @@ function outLatency(ctx) {
 
 // --- music sources -----------------------------------------------------------
 
-async function playBuffer(buf, title, songKey) {
+async function playBuffer(buf, title, songKey, demo64 = false) {
   const ctx = getCtx();
   status('Analysing the song…');
   const a = await analyse(toMono(buf), buf.sampleRate, (p) => status(`Analysing the song… ${Math.round(p * 100)}%`));
@@ -76,7 +80,7 @@ async function playBuffer(buf, title, songKey) {
     src.start(startAt);
   };
   ride({
-    mode: 'file',
+    mode: 'file', demo64,
     badge: `Beat-locked · ${Math.round(a.bpm)} BPM`,
     title,
     songKey,
@@ -114,7 +118,7 @@ async function playDemo() {
     await new Promise((r) => setTimeout(r, 0));
     // ?demo=<seconds> shortens the demo (quick tries, tests).
     const secs = Math.max(4, Math.min(300, Number(new URLSearchParams(location.search).get('demo')) || 64));
-    await playBuffer(makeDemoBuffer(ctx, secs), 'Demo groove', `demo:v1:${secs}`);
+    await playBuffer(makeDemoBuffer(ctx, secs), 'Demo groove', `demo:v1:${secs}`, secs === 64);
   } catch (e) {
     console.warn(e);
     backToMenu();
@@ -319,6 +323,8 @@ function ride(opts) {
     pause: () => togglePause(),
   });
   session = { ...opts, game, detach, paused: false, raf: 0 };
+  if (opts.demo64) progress.start('demo-64-v1');
+  else progress.hold();
   $('song-title').textContent = opts.title;
   $('mode').textContent = opts.badge;
   $('yt').classList.toggle('corner', opts.mode === 'tempo');
@@ -404,17 +410,32 @@ function endSession() {
   $('yt').classList.remove('corner');
 }
 
+function demoBest({ demo64 }) {
+  $('demo-best').textContent = `64-second demo best: ${demo64.toLocaleString()}`;
+  if (document.body.dataset.state === 'results' && $('results').dataset.demo64 === 'true') {
+    $('r-best').textContent = `Best: ${demo64.toLocaleString()}`;
+  }
+}
+
 function finish() {
   const s = session;
+  if (!s) return;
   const r = s.game.results();
   endSession();
-  const key = `surf:best:${s.songKey}`;
-  let best = 0;
-  try { best = Number(localStorage.getItem(key)) || 0; } catch {}
-  const isBest = r.score > best;
-  if (isBest) {
-    try { localStorage.setItem(key, String(r.score)); } catch {}
+  $('results').dataset.demo64 = String(!!s.demo64);
+  let best;
+  if (s.demo64) {
+    best = progress.data.demo64;
+    progress.finish(r.score, r.score > best ? { demo64: r.score } : null);
+    demoBest(progress.data);
+  } else {
+    // These local keys can contain filenames, sizes or media IDs. Never pass
+    // them (or a score from a different duration) to the shared checkpoint.
+    const key = `surf:best:${s.songKey}`;
+    best = Number(storage.get(key)) || 0;
+    if (r.score > best) storage.set(key, String(r.score));
   }
+  const isBest = r.score > best;
   $('r-title').textContent = s.title;
   $('r-score').textContent = r.score.toLocaleString();
   $('r-acc').textContent = `${Math.round(r.accuracy * 100)}%`;
@@ -476,6 +497,7 @@ function initMenu() {
   $('quit').addEventListener('click', () => backToMenu());
   $('pause-btn').addEventListener('click', () => togglePause(true));
   $('again').addEventListener('click', () => setState('menu'));
+  window.addEventListener('pagehide', () => togglePause(true));
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) togglePause(true);
   });
@@ -483,3 +505,10 @@ function initMenu() {
 }
 
 initMenu();
+demoBest(progress.data);
+progress.mount({
+  hosts: [$('demo-best'), $('again')],
+  boards: { 'demo-64-v1': 'Demo groove · 64 seconds only' },
+  describe: d => `${d.demo64} points · 64-second demo only`,
+  apply: demoBest,
+});

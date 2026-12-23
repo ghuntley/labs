@@ -28,11 +28,15 @@ export function attachInput(target, { move, setLane, pause }) {
 
   let touch = null;
   const onDown = (e) => {
-    if (e.pointerType === 'mouse') return;
-    touch = { x: e.clientX, y: e.clientY, at: performance.now() };
+    if (e.pointerType === 'mouse' || touch) return;
+    target.setPointerCapture(e.pointerId);
+    touch = { x: e.clientX, id: e.pointerId };
+  };
+  const cancel = (e) => {
+    if (touch?.id === e.pointerId) touch = null;
   };
   const onUp = (e) => {
-    if (e.pointerType === 'mouse' || !touch) return;
+    if (touch?.id !== e.pointerId) return;
     const dx = e.clientX - touch.x;
     const w = target.clientWidth || window.innerWidth;
     if (Math.abs(dx) > 30) move(Math.sign(dx));
@@ -45,10 +49,14 @@ export function attachInput(target, { move, setLane, pause }) {
   target.addEventListener('pointermove', onMouse);
   target.addEventListener('pointerdown', onDown);
   target.addEventListener('pointerup', onUp);
+  target.addEventListener('pointercancel', cancel);
+  target.addEventListener('lostpointercapture', cancel);
   return () => {
     window.removeEventListener('keydown', onKey);
     target.removeEventListener('pointermove', onMouse);
     target.removeEventListener('pointerdown', onDown);
     target.removeEventListener('pointerup', onUp);
+    target.removeEventListener('pointercancel', cancel);
+    target.removeEventListener('lostpointercapture', cancel);
   };
 }

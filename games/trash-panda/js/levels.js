@@ -17,6 +17,8 @@ export const UPGRADES = [
   {id:'cans',name:'Extra Tin Cans',icon:'can',desc:'+1 can each night',prices:[3,6,12]},
   {id:'fur',name:'Shadow Fur',icon:'mask',desc:'16% slower detection',prices:[6,12,20]}
 ];
+export const raidBoard=n=>n<=4?`night-${n}-v1`:'endless-night-v1';
+export const raidScore=(night,result,loot)=>night<=4?loot:result==='clear'&&night<100_000?night:null;
 export const nightName=n=>['Maple Cul-de-Sac','Crumb Alley Bakery','Neon Strip-Mall',"Mayor’s Mansion"][n-1] || 'Endless Midnight Raids';
 
 // Blocks use centered footprints. Paths, lighting, noise and collision share world units.
