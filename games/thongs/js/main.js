@@ -1,4 +1,5 @@
 import { Sound } from "./audio.js";
+import { createProgress, lifecycle, storage } from "../../progress.js";
 import { SONGS, build } from "./songs.js";
 import { pick } from "./lines.js";
 
@@ -16,7 +17,8 @@ const canvas = $("game");
 const g = canvas.getContext("2d");
 let W = 0, H = 0, L = null, bg = null;
 let mode = "menu", run = null;
-let offset = +localStorage.getItem("thongs.offset") || 0; // ms, user calibration.
+const progress = createProgress("thongs");
+let offset = +storage.get("thongs.offset") || 0; // ms, user calibration.
 
 // Layout ---------------------------------------------------------------------------
 
@@ -135,6 +137,7 @@ canvas.addEventListener("pointerdown", (e) => {
   if (mode !== "play") return;
   e.preventDefault();
   const lane = laneAt(e.clientX);
+  canvas.setPointerCapture(e.pointerId);
   pointers.set(e.pointerId, lane);
   press(lane);
 });
@@ -146,6 +149,7 @@ const lift = (e) => {
 };
 canvas.addEventListener("pointerup", lift);
 canvas.addEventListener("pointercancel", lift);
+canvas.addEventListener("lostpointercapture", lift);
 addEventListener("keydown", (e) => {
   if (e.code === "KeyM") return setMute(!sound.muted);
   if (e.code === "KeyP" || e.code === "Escape" || e.code === "Space") {
@@ -160,14 +164,12 @@ addEventListener("keydown", (e) => {
 });
 addEventListener("keyup", (e) => { if (KEYS[e.code] !== undefined && mode === "play") release(KEYS[e.code]); });
 for (const ev of ["dblclick", "gesturestart"]) document.addEventListener(ev, (e) => e.preventDefault(), { passive: false });
-document.addEventListener("visibilitychange", () => { if (document.hidden && mode === "play") pause(true); });
+lifecycle(() => { if (mode === "play") pause(true); }, () => { last = performance.now(); });
 
 // Menu ---------------------------------------------------------------------------
 
-const bests = () => JSON.parse(localStorage.getItem("thongs.best") || "{}");
-function menu() {
-  run = null;
-  const b = bests();
+function renderSongs() {
+  const b = progress.data;
   $("songs").replaceChildren(...SONGS.map((s, i) => {
     const btn = document.createElement("button");
     btn.type = "button";
@@ -176,7 +178,11 @@ function menu() {
     btn.onclick = () => startSong(i);
     return btn;
   }));
+}
+function menu() {
+  run = null;
   setMode("menu");
+  renderSongs();
   jam();
 }
 // The band noodles on the first song's verse while you pick.
@@ -187,6 +193,7 @@ function jam() {
 function setMode(m) {
   mode = m;
   document.body.dataset.state = m;
+  if (m === "menu" || m === "results") progress.menu();
 }
 function setMute(m) {
   if (m !== sound.muted) sound.toggleMute();
@@ -201,7 +208,7 @@ for (const bus of ["music", "sfx"]) {
 const showOffset = () => ($("offset").textContent = `${offset > 0 ? "+" : ""}${offset} ms`);
 for (const [id, d] of [["off-down", -10], ["off-up", 10]]) $(id).onclick = () => {
   offset = clamp(offset + d, -200, 200);
-  localStorage.setItem("thongs.offset", offset);
+  storage.set("thongs.offset", offset);
   showOffset();
   sound.fx("tick");
 };
@@ -226,6 +233,8 @@ function say(text) {
 function startSong(index) {
   sound.start();
   const song = SONGS[index];
+  pointers.clear();
+  progress.start(`${song.id}-v1`);
   const { events, chart, beats } = build(song);
   const spb = 60 / song.bpm;
   const t0 = sound.now + 0.6;
@@ -308,12 +317,10 @@ function finish(failed) {
   const acc = (perfect + good * 0.6) / total;
   const stars = failed ? 0 : acc >= 0.95 ? 5 : acc >= 0.85 ? 4 : acc >= 0.7 ? 3 : acc >= 0.5 ? 2 : 1;
   if (failed) { sound.stop(); sound.fx("fail"); } else sound.fx("win");
-  const b = bests(), prev = b[run.song.id];
+  const b = progress.data, prev = b[run.song.id];
   const isBest = !failed && (!prev || run.score > prev.score);
-  if (isBest) {
-    b[run.song.id] = { score: run.score, stars: Math.max(stars, prev?.stars ?? 0) };
-    localStorage.setItem("thongs.best", JSON.stringify(b));
-  }
+  const record = { score: run.score, stars: Math.max(stars, prev?.stars ?? 0) };
+  progress.finish(run.score, isBest ? { ...b, [run.song.id]: record } : null);
   $("res-title").textContent = failed ? "Booed off stage" : run.song.title;
   $("res-stars").textContent = "★".repeat(stars) + "☆".repeat(5 - stars);
   $("res-score").textContent = run.score.toLocaleString("en-AU");
@@ -325,6 +332,10 @@ function finish(failed) {
 
 async function pause(on) {
   if (!run || run.done) return;
+  if (on) {
+    pointers.clear();
+    for (let lane = 0; lane < 4; lane++) release(lane);
+  }
   setMode(on ? "paused" : "play");
   await sound.hold(on);
 }
@@ -652,3 +663,15 @@ function frame(now) {
 resize();
 menu();
 requestAnimationFrame(frame);
+progress.mount({
+  hosts: [$("songs"), $("to-menu")],
+  boards: Object.fromEntries(SONGS.map(s => [`${s.id}-v1`, s.title])),
+  describe: d => SONGS.filter(s => d[s.id]).map(s => `${s.title}: ${d[s.id].score} (${d[s.id].stars}★)`).join(" · "),
+  apply(d) {
+    renderSongs();
+    if (run?.done) {
+      const best = d[run.song.id];
+      $("res-best").textContent = best ? `Best: ${best.score.toLocaleString("en-AU")}` : "";
+    }
+  },
+});

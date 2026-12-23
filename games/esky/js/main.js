@@ -1,4 +1,5 @@
 import { Sound } from "./audio.js";
+import { createProgress, lifecycle } from "../../progress.js";
 import { T, COLS, ROWS, PATH_LEN, ESKY_AT, pathAt, tileAt, paintBackground } from "./map.js";
 import * as S from "./sprites.js";
 
@@ -35,7 +36,8 @@ const QUIPS = [
 ];
 
 let mode = "menu", s = null, sel = null, hover = null;
-let best = JSON.parse(localStorage.getItem("esky.best") || "null") || { wave: 0, score: 0 };
+const progress = createProgress("esky");
+let best = progress.data;
 let land = false, scale = 1, dpr = 1, bw = 0, bh = 0, ox = 0, oy = 0;
 let shake = 0, flash = 0, tod = 0;
 const tmp = { x: 0, y: 0, dx: 0, dy: 0 };
@@ -85,6 +87,8 @@ addEventListener("orientationchange", () => setTimeout(layout, 200));
 // Run state ----------------------------------------------------------------------
 
 function newGame() {
+  progress.start();
+  acc = 0;
   s = { wave: 0, lives: 20, cash: 100, score: 0, kills: 0, enemies: [], towers: new Map(), shots: [], bolts: [], parts: [], floats: [], rings: [], queue: [], clock: 0, countdown: -1, cleared: true, speed: 1, lidPop: 0 };
   sel = null;
   layout();
@@ -308,10 +312,12 @@ function leak(e) {
 }
 
 function gameOver() {
-  setMode("over");
+  if (mode !== "play") return; // Multiple leaks can land in the same simulation step.
   sound.sting("over");
   const isBest = s.score > best.score;
-  if (isBest) { best = { wave: s.wave, score: s.score }; localStorage.setItem("esky.best", JSON.stringify(best)); }
+  if (isBest) best = { wave: s.wave, score: s.score };
+  progress.finish(s.score, isBest ? best : null);
+  setMode("over");
   $("res-title").textContent = s.wave >= 20 ? "Legend. Still lost the tinnies." : s.wave >= 10 ? "Fair effort, mate." : "They drank the lot.";
   $("res-score").textContent = s.score.toLocaleString();
   $("res-detail").textContent = `Wave ${s.wave} · ${s.kills} pests sorted`;
@@ -689,6 +695,7 @@ function drawEsky(now) {
 function setMode(m) {
   mode = m;
   document.body.dataset.state = m;
+  if (m === "menu" || m === "over") progress.menu();
   if (m === "menu") sound.setSong("menu");
   if (m !== "play") { sel = null; sheet(); }
 }
@@ -861,7 +868,7 @@ addEventListener("keydown", (e) => {
   else if (e.code === "KeyS" && t) sell(t);
 });
 addEventListener("blur", () => pause());
-document.addEventListener("visibilitychange", () => { if (document.hidden) pause(); });
+lifecycle(() => { hover = null; pause(); }, () => { last = performance.now(); acc = 0; });
 
 // Loop -----------------------------------------------------------------------------
 
@@ -871,7 +878,7 @@ function frame(now) {
   last = now;
   if (s && mode === "play") {
     acc += dt * s.speed;
-    while (acc >= STEP) { update(STEP); acc -= STEP; }
+    while (mode === "play" && acc >= STEP) { update(STEP); acc -= STEP; }
   }
   if (s && mode === "menu") for (const e of s.enemies) { e.t += dt; e.d = (e.d + dt * 0.4) % PATH_LEN; pathAt(e.d, tmp); e.x = tmp.x; e.y = tmp.y; const sdx = land ? tmp.dy : tmp.dx; if (Math.abs(sdx) > 0.1) e.face = sdx > 0 ? 1 : -1; }
   if (s && mode !== "paused") updateFx(dt);
@@ -888,3 +895,12 @@ function spawnDemo(type, d) {
   s.enemies.push({ type, hp: 1, max: 1, d, speed: 0, slow: 1, slowT: 0, flash: 0, t: Math.random() * 9, x: 0, y: 0, face: 1, wob: 0 });
 }
 requestAnimationFrame(frame);
+progress.mount({
+  hosts: [$("play"), $("to-menu")], boards: { "score-v1": "Yard score" },
+  describe: d => `${d.score} points · wave ${d.wave}`,
+  apply(d) {
+    best = d;
+    showBest();
+    $("res-best").textContent = $("best").textContent;
+  },
+});

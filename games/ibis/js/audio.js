@@ -1,7 +1,9 @@
+import { storage } from '../../progress.js';
+
 // Web Audio, all synthesised: surf-rock score, stings and SFX. Unlocks on the
 // first gesture and keeps trying until the context is really running.
 const num = (k, d) => {
-  const v = parseFloat(localStorage.getItem(k));
+  const v = parseFloat(storage.get(k));
   return Number.isFinite(v) ? Math.min(1, Math.max(0, v)) : d;
 };
 
@@ -25,7 +27,7 @@ const MENU = [0, 5, 3, 7]; // A, D, C, E
 export class Sound {
   constructor() {
     this.ctx = null;
-    this.muted = localStorage.getItem("ibis.mute") === "1";
+    this.muted = storage.get("ibis.mute") === "1";
     this.vol = { music: num("ibis.music", 0.8), sfx: num("ibis.sfx", 0.9) };
     this.song = "menu";
     this.heat = 0;
@@ -107,14 +109,14 @@ export class Sound {
 
   toggleMute() {
     this.muted = !this.muted;
-    localStorage.setItem("ibis.mute", this.muted ? "1" : "0");
+    storage.set("ibis.mute", this.muted ? "1" : "0");
     if (this.ctx) this.master.gain.setTargetAtTime(this.muted ? 0 : 1, this.ctx.currentTime, 0.02);
     this.emit();
   }
 
   setVolume(bus, v) {
     this.vol[bus] = v;
-    localStorage.setItem("ibis." + bus, String(v));
+    storage.set("ibis." + bus, String(v));
     if (this.ctx) this[bus].gain.setTargetAtTime(v * (bus === "sfx" ? 1.2 : 1), this.ctx.currentTime, 0.03);
   }
 

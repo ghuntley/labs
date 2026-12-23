@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { Sound } from "./audio.js";
+import { createProgress, lifecycle } from "../../progress.js";
 import { pick } from "./lines.js";
 import * as W from "./world.js";
 
@@ -75,7 +76,12 @@ addEventListener("keydown", (e) => {
 });
 addEventListener("keyup", (e) => held.delete(KEYS[e.code]));
 addEventListener("blur", () => { held.clear(); thumb = 0; if (mode === "play") setMode("paused"); });
-document.addEventListener("visibilitychange", () => { if (document.hidden && mode === "play") setMode("paused"); });
+lifecycle(() => {
+  held.clear();
+  release();
+  for (const b of document.querySelectorAll("#touch .on")) b.classList.remove("on");
+  if (mode === "play") setMode("paused");
+}, () => { frame.prev = last = performance.now(); });
 // Thumb steering: drag anywhere in the zone; the knob follows, centre is straight.
 let thumb = 0;
 const wheel = $("wheel");
@@ -106,10 +112,12 @@ for (const b of document.querySelectorAll("#touch button")) {
 
 // UI --------------------------------------------------------------------------------
 
-let mode = "menu", best = +localStorage.getItem("ute.best") || 0, s = null;
+const progress = createProgress("ute");
+let mode = "menu", best = progress.data.metres / 1000, s = null;
 function setMode(m) {
   mode = m;
   document.body.dataset.state = m;
+  if (m === "menu" || m === "over") progress.menu();
   held.clear();
   if (m === "menu") { sound.setSong("menu"); clearRun(); }
   if (m === "play") sound.setSong(sound.radio);
@@ -159,6 +167,7 @@ function clearRun() {
 }
 
 function newGame() {
+  progress.start();
   sound.start();
   clearRun();
   s = {
@@ -272,8 +281,10 @@ function end(key) {
   sound.sting("over");
   sound.idle();
   const km = -s.z / 1000;
-  const isBest = km > best;
-  if (isBest) { best = km; localStorage.setItem("ute.best", best.toFixed(2)); }
+  const metres = Math.max(0, Math.round(-s.z));
+  const isBest = metres > Math.round(best * 1000);
+  if (isBest) best = metres / 1000;
+  progress.finish(metres, isBest ? { metres } : null);
   $("over-title").textContent = key === "empty" ? "Out of fuel" : "Ute's cactus";
   $("over-line").textContent = pick(key);
   $("over-dist").textContent = km.toFixed(1);
@@ -281,7 +292,8 @@ function end(key) {
   $("over-best").textContent = isBest ? "New personal best!" : `Furthest: ${best.toFixed(1)} km`;
   $("menu-best").textContent = best.toFixed(1);
   mode = "over";
-  setTimeout(() => { document.body.dataset.state = "over"; }, 900);
+  const ended = s;
+  setTimeout(() => { if (s === ended) setMode("over"); }, 900);
 }
 
 function update(dt) {
@@ -583,3 +595,13 @@ function frame(now) {
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
+progress.mount({
+  hosts: [$("play"), $("to-menu")], boards: { "metres-v1": "Distance" },
+  formatScore: m => `${m.toLocaleString()} m`,
+  describe: d => `Furthest: ${d.metres.toLocaleString()} m`,
+  apply(d) {
+    best = d.metres / 1000;
+    $("menu-best").textContent = best.toFixed(1);
+    $("over-best").textContent = `Furthest: ${best.toFixed(1)} km`;
+  },
+});

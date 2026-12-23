@@ -2,8 +2,82 @@ export const integer = (n, min, max = Number.MAX_SAFE_INTEGER) => Number.isSafeI
 export const exact = (value, ...keys) => value !== null && typeof value === 'object' && !Array.isArray(value) &&
   Object.keys(value).length === keys.length && keys.every(k => Object.hasOwn(value, k));
 
+// Closed documents throughout, including nested purchases and score metadata.
+const shape = fields => data => exact(data, ...Object.keys(fields)) &&
+  Object.entries(fields).every(([key, validate]) => validate(data[key]));
+const count = (max, min = 0, step = 1) => n => integer(n, min, max) && n % step === 0;
+const flag = value => typeof value === 'boolean';
+const board = validate => ({ score, stats }) => validate(score) && exact(stats);
+const game = (boards, validate) => ({ boards, slots: { auto: { 1: validate } } });
+const points = count(20_000_000), yard = count(20_000_000, 0, 5), haul = count(1_000_000);
+const metres = count(1_000_000), song = count(100_000), punches = board(count(1_000));
+const songBest = shape({ score: song, stars: count(5, 1) });
+const songs = ['stomp', 'tamworth', 'bondi'];
+const setList = data => data !== null && typeof data === 'object' && !Array.isArray(data) &&
+  Object.keys(data).length > 0 && Object.keys(data).every(id => songs.includes(id) && songBest(data[id]));
+
+const lengths = { straight: 40, curve: 50, bend: 60 };
+const rail = shape({
+  best: count(15_480), pipe: count(100_000_000), wax: flag, runway: flag,
+  extensions: ids => Array.isArray(ids) && ids.length <= 256 &&
+    ids.every(id => typeof id === 'string' && Object.hasOwn(lengths, id)),
+});
+const drop = count(1_000_000_000), level4 = count(4), level3 = count(3);
+const skycat = shape({
+  bestScore: drop, bestCombo: drop, bucks: count(10_000_000_000), runs: count(1_000_000), pityCounter: count(6),
+  upgrades: shape({ harness: level4, canopy: level4, magnet: level4, plush: level3 }),
+  consumables: shape({ catnip: count(9) }), canopyIdx: level3,
+});
+const groove = count(1_000_000);
+const loot = count(40_000);
+const den = shape({
+  best: loot, night: count(100_000, 1), total: count(10_000_000), caps: count(50_000_000),
+  upgrades: shape({ paws: level3, pouch: level4, claws: level3, cans: level3, fur: level3 }),
+});
+
+// Checkpoint the workshop, not replay images, video titles or user settings.
+// Knowledge determines level and perks. Altitude in dm, quality and fin position in hundredths.
+const catalog = {
+  nose: ['cap', 'paper', 'aero', 'fiberglass', 'titanium'],
+  body: ['soda500', 'fizz2l', 'tandem', 'alutube', 'composite', 'orbital'],
+  fins: ['cardboard', 'balsa', 'plastic', 'carbon', 'gimbal'],
+  fuel: ['water', 'fizzy', 'solid_s', 'solid_l', 'cryo', 'hyper'],
+  nozzle: ['cork', 'garden', 'chute_noz', 'delaval', 'vacbell'],
+};
+const parts = Object.keys(catalog);
+const validKit = kit => exact(kit, ...parts) && parts.every(key => {
+  const list = kit[key], ids = catalog[key];
+  return Array.isArray(list) && list.length <= ids.length && list.includes(ids[0]) &&
+    new Set(list).size === list.length && list.every(id => ids.includes(id));
+});
+const altitude = count(5_000_000), quality = count(135, 100), events = count(1_000_000);
+const workshop = shape({
+  cash: count(1_000_000_000), energy: count(100), knowledgeXp: count(100_000_000), bestDm: altitude,
+  flights: events, choresDone: events, mealsCooked: events, fuelCrafted: events, mytubeUploads: events,
+  subscribers: count(100_000_000_000), totalViews: count(1_000_000_000_000), ownedParts: validKit,
+  rocket: r => exact(r, ...parts, 'finCount', 'finPos') && integer(r.finCount, 1, 4) && integer(r.finPos, 8, 45),
+  fuelQuality: shape({ solid_s: quality, solid_l: quality, cryo: quality, hyper: quality }),
+  modules: shape({ camera: flag, ejection: flag, wings: flag, autostage: flag }),
+});
+
 // Public namespaces are opt-in. Keep old save decoders when adding schemas.
 export const registry = new Map([
+  ['bunyip', game({ 'score-v1': board(points) }, shape({ score: points, depth: count(1_000) }))],
+  ['esky', game({ 'score-v1': board(yard) }, shape({ score: yard, wave: count(200, 1) }))],
+  ['grind-the-rail', game({ 'starter-v1': board(count(120)), 'built-v1': board(count(15_480)) },
+    d => rail(d) && d.best <= d.extensions.reduce((ft, id) => ft + lengths[id], 120))],
+  ['ibis', game({ 'score-v1': board(haul) }, shape({ score: haul }))],
+  ['roo', game({ 'kev-v1': punches, 'shazza-v1': punches, 'trev-v1': punches, 'gazza-v1': punches, 'rog-v1': punches },
+    shape({ unlocked: count(5, 1) }))],
+  ['skycat', game({ 'stock-v1': board(drop), 'open-v1': board(drop) }, skycat)],
+  // Only the fixed 64-second demo. No filenames, URLs, media IDs or arbitrary track keys.
+  ['surf', game({ 'demo-64-v1': board(groove) }, shape({ demo64: groove }))],
+  ['thongs', game(Object.fromEntries(songs.map(id => [`${id}-v1`, board(song)])), setList)],
+  ['toward-the-sky', game({ 'altitude-dm-v1': board(altitude) }, d => workshop(d) &&
+    d.mytubeUploads <= d.flights && parts.every(key => d.ownedParts[key].includes(d.rocket[key])))],
+  ['trash-panda', game({ 'night-1-v1': board(loot), 'night-2-v1': board(loot), 'night-3-v1': board(loot),
+    'night-4-v1': board(loot), 'endless-night-v1': board(count(99_999, 5)) }, den)],
+  ['ute', game({ 'metres-v1': board(metres) }, shape({ metres }))],
   ['realtime-demo', {
     modes: {
       'dash-v1': {

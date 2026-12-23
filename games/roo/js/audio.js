@@ -1,7 +1,9 @@
+import { storage } from '../../progress.js';
+
 // Web Audio, all synthesised: Oz-rock score with a didgeridoo drone, stings,
 // and fight SFX. Unlocks on the first gesture and keeps trying until running.
 const num = (k, d) => {
-  const v = parseFloat(localStorage.getItem(k));
+  const v = parseFloat(storage.get(k));
   return Number.isFinite(v) ? Math.min(1, Math.max(0, v)) : d;
 };
 
@@ -30,7 +32,7 @@ const ARP = [[0, 7, 12, 16], [5, 12, 17, 21], [7, 14, 19, 23], [5, 12, 17, 21]];
 export class Sound {
   constructor() {
     this.ctx = null;
-    this.muted = localStorage.getItem("roo.mute") === "1";
+    this.muted = storage.get("roo.mute") === "1";
     this.vol = { music: num("roo.music", 0.8), sfx: num("roo.sfx", 0.9) };
     this.song = "menu";
     this.intensity = 1;
@@ -123,7 +125,7 @@ export class Sound {
   // ---------- settings ----------
   toggleMute() {
     this.muted = !this.muted;
-    localStorage.setItem("roo.mute", this.muted ? "1" : "0");
+    storage.set("roo.mute", this.muted ? "1" : "0");
     if (this.ctx) this.master.gain.setTargetAtTime(this.muted ? 0 : 1, this.ctx.currentTime, 0.02);
     this.emit();
     return this.muted;
@@ -131,7 +133,7 @@ export class Sound {
 
   setVolume(bus, v) {
     this.vol[bus] = v;
-    localStorage.setItem("roo." + bus, String(v));
+    storage.set("roo." + bus, String(v));
     if (this.ctx) this[bus].gain.setTargetAtTime(v * (bus === "sfx" ? 1.2 : 1), this.ctx.currentTime, 0.03);
   }
 

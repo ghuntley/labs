@@ -1,4 +1,5 @@
 import { Sound } from "./audio.js";
+import { createProgress, lifecycle } from "../../progress.js";
 import { W, H, WALL, FLOOR, WATER, STAIRS, KINDS, idx, inside, generate } from "./world.js";
 
 const $ = (id) => document.getElementById(id);
@@ -21,14 +22,15 @@ const ITEMS = {
 const MCOLOR = { dropbear: "#c8b090", snake: "#d8e060", dingo: "#f0a050", hoopsnake: "#90f070", yowie: "#e0e0ff", bunyip: "#60ffd0" };
 
 let mode = "menu";
-let best = +localStorage.getItem("bunyip.best") || 0;
-let bestDepth = +localStorage.getItem("bunyip.depth") || 0;
+const progress = createProgress("bunyip");
+let { score: best, depth: bestDepth } = progress.data;
 let run = null;
 let T = 0; // Wall clock for animation, seconds.
 
 // ---------- run ----------
 
 function newRun() {
+  progress.start();
   sound.start();
   sound.play("start");
   run = {
@@ -230,7 +232,7 @@ function throwRang(dx, dy) {
   if (hit) {
     hit.asleep = false;
     const dmg = ri(3, 6) + p.lvl;
-    setTimeout(() => { if (run === r) { sound.play("hit"); hurtMonster(hit, dmg, "rang"); log(`The boomerang clocks the ${KINDS[hit.kind].name} for ${dmg} and comes back.`); hud(); } }, 180);
+    setTimeout(() => { if (run === r && !r.dead) { sound.play("hit"); hurtMonster(hit, dmg, "rang"); log(`The boomerang clocks the ${KINDS[hit.kind].name} for ${dmg} and comes back.`); hud(); } }, 180);
   } else log("The boomerang whistles off and comes back. Show-off.");
   endTurn();
 }
@@ -356,9 +358,9 @@ function die() {
   r.dead = true;
   sound.sting("over");
   const isBest = r.score > best;
-  if (isBest) { best = r.score; localStorage.setItem("bunyip.best", best); }
+  if (isBest) best = r.score;
   bestDepth = Math.max(bestDepth, r.depth);
-  localStorage.setItem("bunyip.depth", bestDepth);
+  progress.finish(r.score, { score: best, depth: bestDepth });
   setTimeout(() => {
     if (run !== r) return;
     $("over-title").textContent = r.won ? "The billabong is quiet again" : "You're cactus";
@@ -372,7 +374,7 @@ function die() {
 }
 
 const pickDeath = () => { const a = ["The bush always wins.", "Tell 'em you were wrestling a croc.", "Should've stayed at the servo.", "Gone walkabout. Permanently."]; return a[ri(0, a.length - 1)]; };
-const bestLine = () => (best ? `Best: ${best}${bestDepth ? ` · deepest: level ${bestDepth}` : ""}` : "");
+const bestLine = () => (best || bestDepth ? `Best: ${best}${bestDepth ? ` · deepest: level ${bestDepth}` : ""}` : "");
 
 function burstFx(x, y, color, n) {
   for (let i = 0; i < n; i++) {
@@ -386,6 +388,7 @@ function burstFx(x, y, color, n) {
 function setMode(m) {
   mode = m;
   document.body.dataset.state = m;
+  if (m === "menu" || m === "over") progress.menu();
   if (m === "menu") sound.setSong("menu");
   if (m === "play") sound.setSong("game");
 }
@@ -453,12 +456,17 @@ addEventListener("keydown", (e) => {
   if (e.code === "KeyF" || e.code === "KeyB") return aimRang();
 });
 addEventListener("blur", () => { if (mode === "play") setMode("paused"); });
-document.addEventListener("visibilitychange", () => { if (document.hidden && mode === "play") setMode("paused"); });
+lifecycle(() => {
+  touch = null;
+  for (const b of document.querySelectorAll("#touch .on")) b.classList.remove("on");
+  if (mode === "play") setMode("paused");
+}, () => { last = performance.now(); });
 document.addEventListener("gesturestart", (e) => e.preventDefault());
 
 for (const b of document.querySelectorAll("#touch button")) {
   b.addEventListener("pointerdown", (e) => {
     e.preventDefault();
+    b.setPointerCapture(e.pointerId);
     b.classList.add("on");
     const a = b.dataset.act;
     if (a === "wait") wait();
@@ -469,12 +477,13 @@ for (const b of document.querySelectorAll("#touch button")) {
   const up = () => b.classList.remove("on");
   b.addEventListener("pointerup", up);
   b.addEventListener("pointercancel", up);
+  b.addEventListener("lostpointercapture", up);
 }
 $("down").addEventListener("pointerdown", (e) => { e.preventDefault(); takeStairs(); });
 
 // Swipe or tap on the map.
 let touch = null;
-canvas.addEventListener("pointerdown", (e) => { touch = { x: e.clientX, y: e.clientY, id: e.pointerId, t: T }; });
+canvas.addEventListener("pointerdown", (e) => { canvas.setPointerCapture(e.pointerId); touch = { x: e.clientX, y: e.clientY, id: e.pointerId, t: T }; });
 canvas.addEventListener("pointerup", (e) => {
   if (!touch || touch.id !== e.pointerId || !run) return;
   const dx = e.clientX - touch.x, dy = e.clientY - touch.y, t0 = touch;
@@ -497,7 +506,9 @@ canvas.addEventListener("pointerup", (e) => {
   }
   move(Math.sign(ax), Math.sign(ay));
 });
-canvas.addEventListener("pointercancel", () => { touch = null; });
+for (const event of ["pointercancel", "lostpointercapture"]) canvas.addEventListener(event, e => {
+  if (touch?.id === e.pointerId) touch = null;
+});
 
 // ---------- rendering ----------
 
@@ -686,6 +697,15 @@ function frame(now) {
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
+progress.mount({
+  hosts: [$("play"), $("to-menu")], boards: { "score-v1": "Billabong score" },
+  describe: d => `${d.score} points · deepest level ${d.depth}`,
+  apply(d) {
+    best = d.score;
+    bestDepth = d.depth;
+    $("menu-best").textContent = $("over-best").textContent = bestLine();
+  },
+});
 
 // Smoke-test hook.
 window.__bunyip = { get run() { return run; }, get mode() { return mode; }, get audio() { return sound.state; }, move, newRun };

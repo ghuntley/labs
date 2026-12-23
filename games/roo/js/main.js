@@ -4,6 +4,7 @@ import { Roo, POSES } from "./roo.js";
 import { Arena } from "./arena.js";
 import { Sound } from "./audio.js";
 import { FIGHTERS, pick } from "./lines.js";
+import { createProgress, lifecycle, storage } from "../../progress.js";
 
 const $ = (s) => document.querySelector(s);
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
@@ -177,8 +178,9 @@ scene.add(stars);
 
 // ---------- state ----------
 const audio = new Sound();
-let voiceOn = localStorage.getItem("roo.voice") !== "0";
-let unlocked = clamp(parseInt(localStorage.getItem("roo.unlocked") || "1", 10) || 1, 1, FIGHTERS.length);
+const progress = createProgress("roo");
+let voiceOn = storage.get("roo.voice") !== "0";
+let unlocked = progress.data.unlocked;
 let selected = 0;
 let arena = null, roo = null, arenaKind = null;
 let mode = "menu", paused = false;
@@ -256,9 +258,13 @@ function loadFighter(i) {
 }
 
 function startFight(i) {
+  if (i >= unlocked) return;
+  events.length = 0;
   selected = i;
   const f = loadFighter(i);
+  progress.start(`${f.id}-v1`);
   Object.assign(P, {
+    finished: false,
     hp: 100, st: 100, act: null, actT: 0, block: false, dodge: 0, dodgeT: 0, duckT: 0, grabbed: false, mash: 0,
     inv: { pie: 1, vegemite: 1, thong: 3, esky: 1 }, eskyT: 0, vegT: 0, comboN: 0, comboT: 0, knock: 0, ko: false,
     camX: 0, camY: 0, landed: 0, taken: 0, koT: 0,
@@ -326,20 +332,24 @@ function endRound() {
 }
 
 function finish(win, key, title) {
+  if (P.finished) return;
+  P.finished = true;
   mode = "over";
   say(key, {}, { force: true });
   const last = selected === FIGHTERS.length - 1;
-  if (win && selected + 1 >= unlocked && !last) {
-    unlocked = selected + 2;
-    localStorage.setItem("roo.unlocked", String(unlocked));
-  }
+  const advanced = win && selected + 1 >= unlocked && !last;
+  if (advanced) unlocked = selected + 2;
+  progress.finish(P.landed, advanced ? { unlocked } : null);
   later(win ? 3 : 2.2, () => {
+    mode = "over";
     audio.sting(win ? "win" : "lose");
     later(3.5, () => { if (mode === "over") audio.setSong("menu"); });
     $("#result h2").textContent = title;
     $("#result p").textContent = win && last ? pick("final") : `Punches landed: ${P.landed}. Damage taken: ${Math.round(P.taken)}.`;
     $("#next").hidden = !win || last;
+    $("#again").disabled = false;
     document.body.dataset.state = "result";
+    progress.menu();
     renderMenu();
   });
 }
@@ -971,7 +981,10 @@ function showcase(dt) {
 }
 
 function toMenu() {
+  events.length = 0;
   mode = "menu";
+  progress.menu();
+  selected = Math.min(selected, unlocked - 1);
   paused = false;
   speechSynthesis?.cancel?.();
   document.body.dataset.state = "menu";
@@ -992,7 +1005,7 @@ const ITEM_KEYS = { Digit1: "pie", Digit2: "vegemite", Digit3: "thong", Digit4: 
 addEventListener("keydown", (e) => {
   if (e.repeat && !["Space", "ShiftLeft", "ShiftRight"].includes(e.code)) return;
   if (e.code === "KeyM") { audio.toggleMute(); renderMenu(); return; }
-  if (e.code === "KeyV") { voiceOn = !voiceOn; localStorage.setItem("roo.voice", voiceOn ? "1" : "0"); renderMenu(); return; }
+  if (e.code === "KeyV") { $("#voice").click(); return; }
   if (mode === "menu" && (e.code === "Enter" || e.code === "Space")) { e.preventDefault(); startFight(selected); return; }
   if (e.code === "Escape" || e.code === "KeyP") { togglePause(); return; }
   if (e.code === "Space" || e.code.startsWith("Shift")) { P.block = mode === "fight"; e.preventDefault(); return; }
@@ -1007,6 +1020,7 @@ canvas.addEventListener("pointerdown", (e) => {
 });
 // Touch on the canvas: tap to jab, swipe left/right to dodge, down to duck, up to hook.
 let touchStart = null;
+canvas.addEventListener("touchcancel", () => { touchStart = null; });
 canvas.addEventListener("touchstart", (e) => { const t = e.changedTouches[0]; touchStart = { x: t.clientX, y: t.clientY, t: performance.now() }; }, { passive: true });
 canvas.addEventListener("touchend", (e) => {
   if (!touchStart) return;
@@ -1020,10 +1034,11 @@ for (const b of document.querySelectorAll("[data-act]")) {
   const a = b.dataset.act;
   b.addEventListener("pointerdown", (e) => {
     e.preventDefault();
+    b.setPointerCapture(e.pointerId);
     if (a === "block") P.block = mode === "fight";
     else act(a);
   });
-  if (a === "block") for (const ev of ["pointerup", "pointerleave", "pointercancel"]) b.addEventListener(ev, () => (P.block = false));
+  if (a === "block") for (const ev of ["pointerup", "pointerleave", "pointercancel", "lostpointercapture"]) b.addEventListener(ev, () => (P.block = false));
 }
 for (const b of document.querySelectorAll("[data-item]")) b.addEventListener("pointerdown", (e) => { e.preventDefault(); useItem(b.dataset.item); });
 $("#start").addEventListener("click", () => startFight(selected));
@@ -1033,7 +1048,7 @@ $("#menu-btn").addEventListener("click", toMenu);
 $("#quit").addEventListener("click", toMenu);
 $("#resume").addEventListener("click", () => togglePause());
 $("#pause-btn").addEventListener("click", () => togglePause());
-$("#voice").addEventListener("click", () => { voiceOn = !voiceOn; localStorage.setItem("roo.voice", voiceOn ? "1" : "0"); renderMenu(); });
+$("#voice").addEventListener("click", () => { voiceOn = !voiceOn; storage.set("roo.voice", voiceOn ? "1" : "0"); renderMenu(); });
 $("#mute").addEventListener("click", () => { audio.toggleMute(); renderMenu(); });
 $("#vol-music").addEventListener("input", (e) => audio.setVolume("music", +e.target.value));
 $("#vol-sfx").addEventListener("input", (e) => audio.setVolume("sfx", +e.target.value));
@@ -1045,12 +1060,16 @@ audio.onState((state) => {
   pill.textContent = audio.muted ? "🔇 Muted — tap or press M" : "🔊 Tap for sound";
 });
 function togglePause() {
-  if (mode === "menu" || mode === "over") return;
+  if (mode === "menu" || P.finished) return;
   paused = !paused;
   document.body.classList.toggle("paused", paused);
   if (paused) speechSynthesis?.cancel?.();
 }
-document.addEventListener("visibilitychange", () => { if (document.hidden && !paused && (mode === "fight")) togglePause(); });
+lifecycle(() => {
+  P.block = false;
+  touchStart = null;
+  if (!paused && !P.finished) togglePause();
+}, () => { last = performance.now(); });
 
 // ---------- main loop ----------
 let last = performance.now();
@@ -1091,3 +1110,18 @@ renderMenu();
 document.body.dataset.state = "menu";
 requestAnimationFrame(frame);
 if ("speechSynthesis" in window) speechSynthesis.getVoices();
+progress.mount({
+  hosts: [$("#start"), $("#result .row")],
+  boards: Object.fromEntries(FIGHTERS.map(f => [`${f.id}-v1`, `${f.name} · punches landed`])),
+  describe: d => `${d.unlocked} of ${FIGHTERS.length} opponents unlocked`,
+  apply(d) {
+    unlocked = d.unlocked;
+    if (mode === "menu" && selected >= unlocked) {
+      selected = unlocked - 1;
+      loadFighter(selected);
+    }
+    $("#again").disabled = selected >= unlocked;
+    if (selected + 1 >= unlocked) $("#next").hidden = true;
+    renderMenu();
+  },
+});

@@ -1,4 +1,5 @@
 import { Sound } from "./audio.js";
+import { createProgress, lifecycle } from "../../progress.js";
 import { pick } from "./lines.js";
 import * as D from "./draw.js";
 
@@ -13,7 +14,8 @@ const DAY = 70;
 const MAX_CARRY = 4;
 const FOODS = ["chips", "chips", "scallop", "sanga", "snag", "pie"];
 
-let W = 960, scale = 1, oy = 0, cam = 0, t = 0, mode = "menu", best = +localStorage.getItem("ibis.best") || 0;
+const progress = createProgress("ibis");
+let W = 960, scale = 1, oy = 0, cam = 0, t = 0, mode = "menu", best = progress.data.score;
 let s; // Current run.
 
 // Input ----------------------------------------------------------------------
@@ -41,7 +43,11 @@ addEventListener("keydown", (e) => {
 });
 addEventListener("keyup", (e) => held.delete(KEYS[e.code]));
 addEventListener("blur", () => { held.clear(); if (mode === "play") setMode("paused"); });
-document.addEventListener("visibilitychange", () => { if (document.hidden && mode === "play") setMode("paused"); });
+lifecycle(() => {
+  held.clear();
+  for (const b of document.querySelectorAll("#touch .on")) b.classList.remove("on");
+  if (mode === "play") setMode("paused");
+}, () => { last = performance.now(); });
 canvas.addEventListener("pointerdown", (e) => { if (e.pointerType === "mouse") press("peck"); });
 for (const b of document.querySelectorAll("#touch button")) {
   const act = b.dataset.act;
@@ -58,6 +64,7 @@ for (const b of document.querySelectorAll("#touch button")) {
 function setMode(m) {
   mode = m;
   document.body.dataset.state = m;
+  if (m === "menu" || m === "over") progress.menu();
   if (m === "menu") sound.setSong("menu");
   if (m === "play") sound.setSong("game");
   held.clear();
@@ -93,6 +100,7 @@ function pop(x, y, text, color = "#fff") { s.pops.push({ x, y, text, color, life
 // Run setup -------------------------------------------------------------------
 
 function newGame() {
+  progress.start();
   sound.start();
   const tables = [];
   for (let tx = 520, i = 0; tx < WORLD - 120; tx += rand(250, 330), i++) {
@@ -252,15 +260,15 @@ function caught() {
 
 function gameOver(key) {
   sound.sting("over");
-  mode = "over";
   const isBest = s.score > best;
-  if (isBest) { best = s.score; localStorage.setItem("ibis.best", best); }
+  if (isBest) best = s.score;
+  progress.finish(s.score, isBest ? { score: best } : null);
   $("over-title").textContent = key === "quota" ? "Quota missed" : "Netted for good";
   $("over-line").textContent = pick(key);
   $("over-score").textContent = s.score;
   $("over-best").textContent = isBest ? "New best haul!" : `Best haul: ${best}`;
   $("menu-best").textContent = best;
-  document.body.dataset.state = "over";
+  setMode("over");
 }
 
 // Simulation ----------------------------------------------------------------
@@ -600,3 +608,12 @@ function frame(now) {
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
+progress.mount({
+  hosts: [$("play"), $("to-menu")], boards: { "score-v1": "Haul score" },
+  describe: d => `Best haul: ${d.score}`,
+  apply(d) {
+    best = d.score;
+    $("menu-best").textContent = best;
+    $("over-best").textContent = `Best haul: ${best}`;
+  },
+});

@@ -1,7 +1,9 @@
+import { storage } from '../../progress.js';
+
 // Web Audio, all synthesised: a pub band, a crowd and flying thongs. Unlocks on the
 // first gesture and keeps trying until the context is really running.
 const num = (k, d) => {
-  const v = parseFloat(localStorage.getItem(k));
+  const v = parseFloat(storage.get(k));
   return Number.isFinite(v) ? Math.min(1, Math.max(0, v)) : d;
 };
 
@@ -22,7 +24,7 @@ const LOOKAHEAD = 0.2;
 export class Sound {
   constructor() {
     this.ctx = null;
-    this.muted = localStorage.getItem("thongs.mute") === "1";
+    this.muted = storage.get("thongs.mute") === "1";
     this.vol = { music: num("thongs.music", 0.85), sfx: num("thongs.sfx", 0.8) };
     this.song = null;
     this.held = false; // Paused on purpose: don't let visibility resume the clock.
@@ -97,14 +99,14 @@ export class Sound {
 
   toggleMute() {
     this.muted = !this.muted;
-    localStorage.setItem("thongs.mute", this.muted ? "1" : "0");
+    storage.set("thongs.mute", this.muted ? "1" : "0");
     if (this.ctx) this.master.gain.setTargetAtTime(this.muted ? 0 : 1, this.ctx.currentTime, 0.02);
     this.emit();
   }
 
   setVolume(bus, v) {
     this.vol[bus] = v;
-    localStorage.setItem("thongs." + bus, String(v));
+    storage.set("thongs." + bus, String(v));
     if (this.ctx) this[bus].gain.setTargetAtTime(v * (bus === "sfx" ? 1.2 : 1), this.ctx.currentTime, 0.03);
   }
 

@@ -71,6 +71,7 @@ test('lazy singleton, durable local edits, tab guard, no implicit sync; memory f
   assert.equal(c, env.open());
   const initial = await c.saves.load('auto');
   assert.equal(initial.durable, true);
+  assert.equal(initial.ownerId, null);
   await assert.rejects(save(c.saves, 6), code('invalid'));
   const edited = await save(c.saves, 3);
   assert.equal(edited.status, 'local');
@@ -198,6 +199,29 @@ test('real integration: opt in, queue across reload, lost response, tombstone co
   assert.equal((await peer.call(board)).me.score, 10);
 });
 
+test('a second linked reset while choosing Keep local requires a fresh decision', async t => {
+  const app = await fixture(t);
+  const env = browser(t, app.origin);
+  const c = env.open(), s = c.saves;
+  await s.enableSync();
+  const peer = await app.guest();
+  const transfer = await c.createDeviceCode();
+  await peer.post('/device-codes/claim', { code: transfer.code });
+  await save(s, 2);
+  assert.equal((await peer.put(0, 3)).status, 200);
+  const [first] = await s.sync();
+  assert.equal(first.status, 'conflict');
+  assert.equal(first.remote.data.highestUnlocked, 3);
+  assert.equal((await peer.del(1)).status, 200);
+  await s.resolve('auto', 'local', { ifRev: first.rev });
+  const [second] = await s.sync();
+  assert.equal(second.status, 'conflict');
+  assert.equal(second.data.highestUnlocked, 2);
+  assert.equal(second.remote.data, null);
+  await assert.rejects(s.resolve('auto', 'remote', { ifRev: first.rev }), code('local_changed'));
+  assert.equal((await s.resolve('auto', 'remote', { ifRev: second.rev })).data, null);
+});
+
 test('edit during upload advances only its base, coalesces latest data; stale owner is quarantined', async t => {
   const app = await fixture(t);
   const env = browser(t, app.origin);
@@ -225,11 +249,14 @@ test('edit during upload advances only its base, coalesces latest data; stale ow
   const other = await app.guest();
   env.cookie = other.cookie;
   await assert.rejects(s.sync(), code('player_changed'));
+  assert.equal((await s.load('auto')).ownerId, c.playerId);
   c.close();
   const next = env.open();
   await assert.rejects(next.saves.sync(), code('player_changed'));
   assert.equal((await other.call(slot)).version, 0);
-  assert.equal((await next.saves.load('auto')).status, 'pending');
+  const surviving = await next.saves.load('auto');
+  assert.equal(surviving.status, 'pending');
+  assert.notEqual(surviving.ownerId, next.playerId);
 });
 
 test('unsupported remote schema blocks writes without replacing a good checkpoint, proxy failures do not replay scores', async t => {

@@ -444,7 +444,10 @@ function checkpoints(game, slots = game === 'realtime-demo' ? demoSlots : {}, co
     return row;
   }
   async function load(slot) {
-    const result = await access((p, root) => ({ ...get(p, root, slot), enabled: p.enabled }));
+    // Public identity only. UIs need to distinguish a first local import from
+    // moving a surviving checkpoint to a different guest after cookie loss.
+    const result = await access((p, root) => ({ ...get(p, root, slot), enabled: p.enabled,
+      ownerId: root.owner === 'local' ? null : root.owner }));
     result.untouched = result.status === 'local' && result.rev === 'local:0';
     if (!result.enabled && result.status === 'synced') result.status = 'local';
     return { ...result, durable: store.durable };

@@ -1,8 +1,10 @@
+import { storage } from '../../progress.js';
+
 // Web Audio, all synthesised: a chiptune score on pulse, triangle and noise
 // channels, plus SFX. Unlocks on the first gesture and keeps trying until the
 // context is really running.
 const num = (k, d) => {
-  const v = parseFloat(localStorage.getItem(k));
+  const v = parseFloat(storage.get(k));
   return Number.isFinite(v) ? Math.min(1, Math.max(0, v)) : d;
 };
 
@@ -44,7 +46,7 @@ const SONGS = {
 export class Sound {
   constructor() {
     this.ctx = null;
-    this.muted = localStorage.getItem("esky.mute") === "1";
+    this.muted = storage.get("esky.mute") === "1";
     this.vol = { music: num("esky.music", 0.7), sfx: num("esky.sfx", 0.85) };
     this.song = "menu";
     this.heat = 0;
@@ -126,14 +128,14 @@ export class Sound {
 
   toggleMute() {
     this.muted = !this.muted;
-    localStorage.setItem("esky.mute", this.muted ? "1" : "0");
+    storage.set("esky.mute", this.muted ? "1" : "0");
     if (this.ctx) this.master.gain.setTargetAtTime(this.muted ? 0 : 1, this.ctx.currentTime, 0.02);
     this.emit();
   }
 
   setVolume(bus, v) {
     this.vol[bus] = v;
-    localStorage.setItem("esky." + bus, String(v));
+    storage.set("esky." + bus, String(v));
     if (this.ctx) this[bus].gain.setTargetAtTime(v * (bus === "music" ? 0.8 : 1), this.ctx.currentTime, 0.03);
   }
 
