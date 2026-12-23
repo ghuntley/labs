@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mirror twice · Tree Calculus verification lab</title>
+<meta name="description" content="Can a broken mirror pass every test? Run five Tree Calculus programs, shrink counterexamples and inspect an axiom-free Lean proof.">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+<script data-cfasync="false" type="module" src="main.js"></script>
+</head>
+<body>
+<header><a href="/" class="brand"><span>△</span> labs.ghuntley.com</a><span class="label">PLT / VERIFICATION</span><a class="bundle" href="mirror-lab.zip" download>↓ Source &amp; evidence</a></header>
+<main>
+<div class="intro"><div><div class="label blue">Experiment 01 &nbsp; / &nbsp; Tree Calculus</div><h1>Mirror twice<span>.</span></h1></div>
+<p>A mirror swaps every pair of branches. Apply it twice and the original tree returns. <strong>Can a broken mirror pass that test?</strong></p></div>
+<div id="error" role="alert" hidden></div>
+<section class="lab">
+<div class="controls"><label>Program <select id="variant" aria-label="Program" disabled>
+<option>Correct mirror</option><option>Drop stems</option><option>Copy left</option><option>Copy right</option><option>Do nothing</option></select></label>
+<div class="actions"><button id="random">New tree</button><button id="shrink" disabled>Smallest failure</button><button id="break" class="solid">Try a broken mirror →</button></div></div>
+<div class="stage" id="stage"></div>
+<div class="bottom"><div id="explanation" aria-live="polite">Loading the verified tree…</div><span id="number" class="label"></span></div>
+</section>
+<div class="duo">
+<section class="code"><div class="codebar"><b>Live program</b><div><button id="source" aria-pressed="true">Source</button><button id="tree" aria-pressed="false">△ Term</button></div></div>
+<pre id="code"></pre><div class="id" id="id"></div></section>
+<section class="compare"><div class="label">Two claims &nbsp; / &nbsp; Current input</div>
+<div class="claim"><span id="once"></span><div><b>Mirror once</b><small>Every fork swaps its children recursively.</small></div></div>
+<div class="claim"><span id="twice"></span><div><b>Mirror twice</b><small>The result equals the original tree.</small></div></div>
+</section></div>
+<section class="evidence"><div class="label blue">01 &nbsp; / &nbsp; Falsification</div><h2>Which bugs slip through?</h2>
+<p>Each row runs the same 33,673 trees, covering every shape up to four edges deep. Select a row to inspect a program. Counts show how many inputs falsified each claim.</p>
+<div class="table"><table><thead><tr><th>Program</th><th>Once</th><th>Twice</th><th>Smallest failure</th></tr></thead><tbody id="rows"></tbody></table></div>
+<p class="caption">The double-mirror test catches <b>3 of 4</b> mutations. Checking the intermediate tree catches all four. The smallest failure uses the fewest nodes in this finite domain.</p>
+</section>
+<section class="evidence"><div class="label blue">02 &nbsp; / &nbsp; Reproduction</div><h2>Run the evidence again.</h2>
+<div class="runs">
+<article><h3>33,673 <span>exhaustive cases</span></h3><p>Run the selected program locally and compare the full trace digest with the Python VM’s record.</p><button id="all">Run all shapes</button></article>
+<article><h3>100,000 <span>Hegel cases</span></h3><p>Replay the recorded depth-five draws against the original mirror. Repeats count. <b id="unique"></b> distinct trees.</p><button id="sample">Replay Hegel inputs</button></article>
+</div>
+<progress max="1" value="0" id="progress" hidden></progress><div role="status" id="status">The browser runs a separate five-rule evaluator in a worker.</div></section>
+<section class="evidence"><div class="label blue">03 &nbsp; / &nbsp; Formal verification</div><h2>Beyond a depth limit.</h2>
+<p>Lean checked three theorems without axioms. The first proves the mathematical law by induction. The next two show that the exact original program can reduce to the specified result on every finite tree, once and twice.</p>
+<div class="code proof"><div class="codebar"><b>Mirror.lean</b><button id="expand">Full proof</button></div><pre id="lean"></pre></div>
+<p class="caption" id="match"></p>
+<p>The proof concerns the original term under the five reduction rules. It does not certify the compiler, browser, Python VM, or every evaluation strategy. The mutation results are experimental.</p>
+<div class="links"><a href="Mirror.lean" download>Lean source ↓</a><a href="manifest.json">File hashes ↗</a><a href="experiment.json">Results ↗</a><a href="https://treecalcul.us/specification/">Reduction rules ↗</a></div></section>
+<footer><a href="/">← Labs</a><a href="/plt/last-light/">Play Last Light →</a></footer>
+</main>
+</body></html>

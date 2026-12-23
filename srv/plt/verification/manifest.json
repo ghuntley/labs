@@ -1,0 +1,28 @@
+{
+  "sha256": {
+    "trees.py": "802d1c7ea42b088f0cb5fdf67f1cfec5e1ece11d899e5d58b5454db1e32e26c6",
+    "properties/mirror.tc": "73f3d7fc3f0914678182df222d34ac4264df284acacc3dce3a54b03459a7df48",
+    "requirements-falsify.txt": "42bae61fc137235b143db0acaa0a1973602d2dec9a05b1124e82d4287a375f22",
+    "verification/campaign.py": "979f23b53f6319d87e124fa69d44916da295c51b0ce3f3110cd732630564fb4b",
+    "verification/exhaust.py": "9484476e629a3e1b5d3e5cb182ef6d854d0420fa183ba7501abff2afb337a181",
+    "verification/generate.py": "3e71acfdf08b3caabc625f512e6dd098adfe2225094134939fbc0ddcab8bdb5e",
+    "verification/package.py": "bc05e65eb5c62e87f036a2916fe54803997502876a784ba6e9e8cc76c6479879",
+    "verification/tree": "6b58bacc6a9ed1f139eb69c3ccbbda60da0b7826d55ce72d4d0424d638e87190",
+    "verification/lean-toolchain": "55e97be96000b5e9e290c9e74482e5e317861499a5540353ce845471bded8cea",
+    "verification/mirror.tree": "4fad0bfccf3a8800a13e47c922283bf39dd9e3bbf809557a2d80605621aacc8e",
+    "verification/Mirror.lean": "a60b54588c347e8edb241afebb00a5925fdce94b19635215dc2f0da1b498a16e",
+    "verification/proof.json": "6f46f9a04224af830c47d9adf8437ef725d083d1fa757a2596e23a8280410bb4",
+    "verification/exhaustive.json": "e188730cf5930d6a7f3f90dbc0088906472036a93198bc8619ef218bdd310500",
+    "verification/sample.json": "b2298613d6393c72f90d4c0e11957657782d1821df83daa0e3e3098b27c5ff33",
+    "verification/choices.bin": "0a3117cca9aa20fdc88706af0973a033db332ea3424235583ba1e1843247a3ee",
+    "verification/README.md": "1b2f52c4f3db41d74f8c67ba77957ce274d7a749a1d776e967b9eeb1b73141a1",
+    "verification/web/index.html": "6f8285d89345f7d3f97ad7eb6809c5c1135df4eeda1a2e2e9e8bcb2c312e4ca6",
+    "verification/web/style.css": "ebaa7a6c303c5627df3ed8c1565d3b640c5a0b1c15fbb282747e86639734a1ff",
+    "verification/web/main.js": "02702466e3f1b18a81ed2148f93ed8579c8a1cf30e3d23e94d0afd1cb915e56e",
+    "verification/web/vm.js": "acf566fe16d562c33479854d73e2141362cebc726a49f1adbcb85c6c80e042a9",
+    "verification/web/run.js": "fcc83029ec43e7aee5e78f7ada38e448fdf9195681de0eec4608e23a4149b2ec",
+    "verification/web/experiment.json": "f0ed4cd5068f4a1492204f0a54b0deeaec6fdcab4aef0faff0f9597c4d638314",
+    "verification/web/choices.bin": "0a3117cca9aa20fdc88706af0973a033db332ea3424235583ba1e1843247a3ee",
+    "verification/web/Mirror.lean": "a60b54588c347e8edb241afebb00a5925fdce94b19635215dc2f0da1b498a16e"
+  }
+}
