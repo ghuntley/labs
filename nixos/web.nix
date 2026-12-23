@@ -26,6 +26,11 @@ in
       set_real_ip_from ::1;
       real_ip_header CF-Connecting-IP;
 
+      map $http_upgrade $labs_connection {
+        default upgrade;
+        ""      close;
+      }
+
       # Edge (Cloudflare) cache policy by response type. Cloudflare reads
       # Cloudflare-CDN-Cache-Control for its own cache and strips it before
       # the browser. HTML stays uncached at the edge so a deploy shows up
@@ -56,6 +61,32 @@ in
     virtualHosts.default = {
       default = true;
       root = site;
+      locations."~ ^/sdk/.*\\.md$".extraConfig = "types { text/markdown md; }";
+      locations."^~ /realtime/" = {
+        proxyPass = "http://127.0.0.1:8787";
+        extraConfig = ''
+          proxy_http_version 1.1;
+          proxy_set_header Upgrade $http_upgrade;
+          proxy_set_header Connection $labs_connection;
+          proxy_set_header Host $host;
+          proxy_set_header X-Real-IP $remote_addr;
+          proxy_set_header X-Forwarded-For $remote_addr;
+          proxy_connect_timeout 2s;
+          proxy_read_timeout 75s;
+          proxy_send_timeout 75s;
+          proxy_buffering off;
+          proxy_cache off;
+          client_max_body_size 4k;
+          access_log off;
+          proxy_hide_header Cache-Control;
+          proxy_hide_header Cloudflare-CDN-Cache-Control;
+          proxy_hide_header X-Content-Type-Options;
+          add_header Cache-Control "no-store" always;
+          add_header Cloudflare-CDN-Cache-Control "no-store" always;
+          add_header X-Content-Type-Options "nosniff" always;
+        '';
+      };
+
       # games/ (packages/games.nix). Redirects are 302s so browsers don't
       # cache them, and the explicit slash redirects pre-empt nginx's own
       # 301 for directories.

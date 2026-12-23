@@ -14,6 +14,7 @@
     ./packages.nix
     ./dev.nix
     ./web.nix
+    ./realtime.nix
     ./tunnel.nix
     ./modules/auto-update.nix
   ];

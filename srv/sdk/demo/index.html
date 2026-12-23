@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#102924">
+  <title>Ten-second dash · Labs</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body data-state="menu">
+  <main>
+    <header><b>LABS / TRACK CLUB</b><span id="connection">Local play</span></header>
+    <section id="menu">
+      <h1>Ten-second<br><em>dash.</em></h1>
+      <p>Alternate left and right. Tap or use ← →. Fastest feet win.</p>
+      <div class="card">
+        <div class="line"><strong>Level <span id="level">1</span> / 5</strong><span id="goal">8 steps to clear</span></div>
+        <button class="primary" id="solo">Continue solo ↗</button>
+        <div class="line small"><span id="saveStatus">Local</span><span>Personal best <b id="best">0</b></span></div>
+      </div>
+      <div class="line"><button id="create" disabled>Host race</button><input id="invite" placeholder="Room code" aria-label="Room code" maxlength="8" autocapitalize="characters" autocomplete="off"><button id="join" disabled>Join</button></div>
+      <p class="small">Invite 2–4 players. Joining means you’re ready.</p>
+      <label><input type="checkbox" id="publish" disabled> Post finished runs to the public board</label>
+    </section>
+    <section id="lobby" hidden>
+      <h2>Race lobby</h2>
+      <p>Share this room code with friends</p><output id="code"></output>
+      <ul id="members"></ul>
+      <div class="line"><button class="primary" id="start" disabled>Start race</button><button id="leave">Leave</button></div>
+    </section>
+    <section id="play" hidden>
+      <div class="line"><b id="timer">3</b><strong><span id="steps">0</span> steps</strong><span id="target"></span></div>
+      <div id="lanes"></div>
+      <div class="pads"><button id="left">←<small>Left</small></button><button id="right">→<small>Right</small></button></div>
+    </section>
+    <section id="results" hidden>
+      <h2 id="finish">Finish</h2>
+      <p id="summary"></p><p id="receipt" role="status"></p>
+      <div class="line"><button class="primary" id="again">Back to track</button><button id="retry" hidden>Retry score</button></div>
+    </section>
+    <p id="notice" role="status"></p>
+    <section id="settings">
+      <div class="card" id="conflict" hidden>
+        <b>Choose your progress</b><p id="choices"></p>
+        <div class="line"><button id="local">Keep local</button><button id="remote">Use cloud</button></div>
+      </div>
+      <div class="line"><button id="sync" disabled>Sync progress</button><button id="reset">Reset</button><button id="devices" disabled>Devices</button></div>
+      <div id="consent" class="card" hidden>
+        <p id="destination"></p><p>Only your level is shared with linked devices. Saves expire after the last device or code expires (one year of inactivity). A local reset won’t erase a cloud save without your choice.</p>
+        <div class="line"><button id="enable">Enable sync</button><button id="cancelSync">Cancel</button></div>
+      </div>
+      <div id="confirmReset" class="card" hidden>
+        <p id="resetPrompt"></p><div class="line"><button id="erase">Reset level</button><button id="cancelReset">Cancel</button></div>
+      </div>
+      <div id="devicePanel" class="card" hidden>
+        <b>Trusted devices only</b>
+        <p>Anyone with this single-use code can access your saves and rank. Keep it private. A new code replaces the last of its kind.</p>
+        <div class="line"><button id="issue">Link · 10 min</button><button id="recovery">Recovery · 1 yr</button></div>
+        <output id="secret"></output>
+        <p>On a fresh device, paste a code to switch profiles. No merging. This page will reload.</p>
+        <input id="credential" aria-label="Private code" type="password" autocomplete="off" maxlength="32" placeholder="Private code">
+        <div class="line"><button id="claim">Link device</button><button id="recover">Recover</button></div>
+        <button id="confirmSwitch" hidden>Confirm profile switch</button>
+      </div>
+    </section>
+    <section id="board" class="card">
+      <div class="line"><b>Leaderboard</b><button id="watch" disabled>View live</button></div>
+      <div id="ranking" hidden>
+        <div class="line"><select id="period" aria-label="Score period"><option value="daily">Today · UTC</option><option value="weekly">Week · UTC</option><option value="all-time">All time</option></select><b id="rank">Unranked</b></div>
+        <ol id="rows"></ol>
+      </div>
+      <p class="small">Client-reported personal bests · <span id="feed">not connected</span></p>
+    </section>
+  </main>
+  <script type="module" src="main.js"></script>
+</body>
+</html>

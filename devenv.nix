@@ -8,6 +8,13 @@
 # and for developing/testing the web games under games/.
 let
   bombadil = inputs.bombadil.packages.${pkgs.stdenv.system}.default;
+  realtime = ''
+    set -eu
+    cd "$DEVENV_ROOT"
+    pkg=$(nix build .#realtime --no-link --print-out-paths)
+    export REALTIME_ROOT="$pkg/lib/labs-realtime"
+    node22="$pkg/bin/node"
+  '';
 in
 {
   packages = [
@@ -50,6 +57,26 @@ in
     '';
     autoupdate-now.exec = ''
       sudo systemctl start nixos-autoupdate.service && journalctl -u nixos-autoupdate.service -n 30 --no-pager
+    '';
+    serve-realtime.exec = realtime + ''
+      exec "$node22" tests/realtime/serve.mjs "''${1:-8766}"
+    '';
+    test-realtime.exec = realtime + ''
+      "$node22" --test tests/realtime/*.test.mjs
+      for flow in explore race save; do
+        spec="$flow.spec.ts"
+        if [ "$flow" = explore ]; then spec=spec.ts; fi
+        "$node22" tests/realtime/serve.mjs 8766 --fixture & server=$!
+        trap 'kill "$server"' EXIT
+        ${pkgs.curl}/bin/curl -fsS --retry 5 --retry-connrefused --retry-delay 1 \
+          http://localhost:8766/realtime/v1/health >/dev/null
+        echo "== bombadil $spec"
+        bombadil browser test --headless --no-sandbox --exit-on-violation \
+          --time-limit 2m "$@" "http://localhost:8766/sdk/demo/?flow=$flow" "tests/realtime/$spec"
+        kill "$server"
+        wait "$server"
+        trap - EXIT
+      done
     '';
     serve-surf.exec = ''
       node "$DEVENV_ROOT/tests/surf/serve.mjs" "''${1:-8000}"

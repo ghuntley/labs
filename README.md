@@ -16,8 +16,10 @@ nixos/nix.nix                nix settings, allowUnfree
 nixos/packages.nix           system packages, neovim, tmux
 nixos/dev.nix                nix-ld, vscode-server
 nixos/web.nix                nginx: serves srv/ over http on port 80 (LAN, Tailscale, tunnel)
+nixos/realtime.nix           loopback-only game service with persistent SQLite
 nixos/tunnel.nix             Cloudflare Tunnel: https://labs.ghuntley.com -> nginx (ISP is CGNAT)
 nixos/modules/auto-update.nix  pull-based auto-deploy (systemd timer)
+packages/realtime.nix        packages services/realtime/ with Node 22 and ws
 packages/site.nix            packages srv/ as a derivation
 packages/games.nix           packages games/ (each game served at /games/<name>/)
 srv/                         static site content (index.html, art/, ...)
@@ -37,6 +39,20 @@ devenv.nix                   dev shell: node, typescript, rust, chromium, bombad
 AGENTS.md                    rules for coding agents (Bombadil for property-based testing)
 ```
 
+## Games / realtime
+
+[Ten-second dash](https://labs.ghuntley.com/sdk/demo/) demonstrates invite races,
+live client-reported personal bests and optional private progress sync. Use the
+[SDK recipes](https://labs.ghuntley.com/sdk/skill.md) and
+[agent checklist](https://labs.ghuntley.com/sdk/agent.md) before integrating.
+`/sdk/labs.js` is a dependency-free browser module. Games register explicitly in
+`services/realtime/registry.mjs`; the service does not discover game directories.
+
+nginx forwards `/realtime/` to `labs-realtime` on `127.0.0.1:8787` only. The
+private state directory holds `/var/lib/labs-realtime/labs.sqlite` and its WAL.
+Use SQLite online backup before migrations, not a copy of the live main file.
+The health path is `/realtime/v1/health`. Local harnesses use throwaway state.
+
 ## Workflow
 
 `devenv shell` gives you these scripts:
@@ -49,6 +65,8 @@ AGENTS.md                    rules for coding agents (Bombadil for property-base
 | `nixos-update`      | `nix flake update` (bump nixpkgs)                         |
 | `autoupdate-status` | timer schedule, running revision, recent deploy logs      |
 | `autoupdate-now`    | trigger a pull and deploy immediately                     |
+| `serve-realtime`    | serve the site and API at http://localhost:8766/sdk/demo/ |
+| `test-realtime`     | packaged Node 22 tests + Bombadil exploration, race and save flows |
 | `serve-surf`        | serve srv/ and games/ at http://localhost:8000/games/surf/ |
 | `test-surf`         | node unit tests + Bombadil properties against serve-surf  |
 

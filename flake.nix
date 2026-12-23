@@ -34,6 +34,7 @@
       };
 
       packages.x86_64-linux = {
+        realtime = nixpkgs.legacyPackages.x86_64-linux.callPackage ./packages/realtime.nix { };
         site = nixpkgs.legacyPackages.x86_64-linux.callPackage ./packages/site.nix { };
         games = nixpkgs.legacyPackages.x86_64-linux.callPackage ./packages/games.nix { };
       };
