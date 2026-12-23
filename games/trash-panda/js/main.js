@@ -1,0 +1,225 @@
+import { AudioEngine } from './audio.js';
+import { Input, lockGestures } from './input.js';
+import { World } from './world.js';
+import { Renderer } from './render.js';
+import { TitleScene, titleLayout } from './title.js';
+import { UPGRADES, nightName } from './levels.js';
+import { paintIcon, clamp } from './ink.js';
+
+const $=id=>document.getElementById(id);
+const canvas=$('scene'), c=canvas.getContext('2d',{alpha:false});
+const storageKey='trash-panda:v1';
+const save={best:0,night:1,total:0,caps:0,upgrades:{},music:48,sfx:76,muted:false};
+try{
+  const data=JSON.parse(localStorage.getItem(storageKey));
+  if(data){
+    for(const key of ['best','night','total','caps','music','sfx'])if(Number.isSafeInteger(data[key])&&data[key]>=0)save[key]=data[key];
+    save.night=Math.max(1,save.night);save.muted=!!data.muted;
+    for(const u of UPGRADES)save.upgrades[u.id]=clamp(data.upgrades?.[u.id]|0,0,u.prices.length);
+  }
+}catch{} // Private tabs may not allow storage; keep playing with in-memory progress.
+function persist(){try{localStorage.setItem(storageKey,JSON.stringify(save));}catch{}}
+const money=n=>'$'+n.toLocaleString('en-US');
+const icon=name=>`<canvas aria-hidden="true" data-icon="${name}"></canvas>`;
+const button=(label,action,style='blue')=>`<button class="${style==='text'?'text':`big ${style}`}" data-action="${action}"><strong>${label}</strong></button>`;
+const row=(name,value)=>`<div class="result-line"><span>${name}</span><b>${value}</b></div>`;
+function icons(){document.querySelectorAll('[data-icon]').forEach(el=>paintIcon(el));}
+
+let state='title',returnTo='title',selectedNight=save.night;
+let width,height,dpr,world,renderer,poster=new TitleScene(),dirty=true;
+const audio=new AudioEngine(save,asleep=>{$('unlock').hidden=!asleep;});
+lockGestures();
+const input=new Input(command,()=>state==='playing');
+function updateAudioUI(){
+  document.querySelectorAll('[data-action="mute"]').forEach(el=>{
+    el.setAttribute('aria-label',save.muted?'Unmute':'Mute');el.setAttribute('aria-pressed',String(save.muted));
+    if(el.firstElementChild?.tagName==='CANVAS'){
+      el.firstElementChild.dataset.icon=save.muted?'mute':'sound';paintIcon(el.firstElementChild);
+    }else el.firstElementChild.textContent=save.muted?'Unmute':'Mute';
+  });
+  document.querySelectorAll('[data-level]').forEach(el=>{
+    const val=save[el.dataset.level];el.value=val;el.style.setProperty('--val',`${val}%`);
+  });
+  if(save.muted)$('unlock').hidden=true;
+}
+document.addEventListener('input',e=>{
+  const key=e.target.dataset.level;if(key!=='music'&&key!=='sfx')return;
+  save[key]=Number(e.target.value);if(save.muted){save.muted=false;audio.unlock();}
+  updateAudioUI();audio.mix();persist();
+});
+document.addEventListener('change',e=>{if(e.target.dataset.level==='sfx')audio.play('loot');});
+document.addEventListener('click',e=>{
+  const btn=e.target.closest('[data-action]');if(!btn||btn.disabled)return;
+  if(btn.dataset.action!=='mute')audio.play('ui');command(btn.dataset.action);
+});
+function updateStats(){
+  $('best').textContent=money(save.best);$('night-num').textContent=selectedNight;
+  $('night-pick').disabled=save.night<2;$('night-pick').title='Change starting night';
+  for(const el of document.querySelectorAll('[data-caps]'))el.textContent=save.caps;
+}
+function resize(){
+  width=$('game').clientWidth;height=$('game').clientHeight;dpr=Math.min(2,window.devicePixelRatio||1);
+  canvas.width=Math.round(width*dpr);canvas.height=Math.round(height*dpr);c.setTransform(dpr,0,0,dpr,0,0);
+  if(world)renderer.resize(width,height,dpr);
+  else poster.resize(titleLayout(width,height),dpr);
+  input.clear();dirty=true;
+}
+window.addEventListener('resize',resize);
+window.addEventListener('pageshow',()=>{if(audio.ctx)audio.stateChanged();});
+function transition(next){
+  state=next;input.clear();document.activeElement?.blur();
+  $('title').hidden=!!world;$('title').inert=state!=='title';
+  $('hud').hidden=state!=='playing';$('overlay').hidden=state==='playing'||state==='title';
+  audio.paused=!$('overlay').hidden;audio.tension=0;audio.mix();
+}
+function menu(){
+  world=null;renderer=null;poster=new TitleScene();transition('title');updateStats();resize();
+}
+function start(night){
+  selectedNight=night;
+  world=new World(night,save.upgrades,name=>audio.play(name),({score,items,caps})=>{
+    save.best=Math.max(save.best,score);save.total+=items;save.caps+=caps;persist();updateStats();
+  });
+  poster=null;renderer=new Renderer(world.level);
+  transition('playing');resize();
+  $('night-name').textContent=`Night ${night} · ${world.level.name}`;
+  $('objective').textContent=`Bring ${world.level.goal} items to the den before 5:00 AM`;
+  $('announcement').style.opacity=1;hud();
+}
+function dialog(newState,caption,title,content,buttons){
+  transition(newState);$('eyebrow').textContent=caption;$('heading').textContent=title;
+  $('content').innerHTML=content;$('buttons').innerHTML=buttons;icons();updateAudioUI();
+}
+function pause(){
+  if(!world||world.result)return;
+  dialog('paused',`Night ${world.level.night} · ${world.level.name}`,'Raid paused',
+    row('Loot banked',`${world.banked} / ${world.level.goal}`)+$('title-footer').querySelector('.mixer').outerHTML,
+    button('Resume','resume','gold')+button('How to play','help')+button('Mute','mute','text')+button('End raid','quit','text'));
+}
+function help(){
+  returnTo=state;
+  const touch=document.body.classList.contains('touch');
+  const tip=(name,msg)=>`<div class="help-line">${icon(name)}<span>${msg}</span></div>`;
+  dialog('help','Midnight field guide','How to play',
+    tip('paw',touch?'<b>Tilt the stick</b> to sneak. Push to scurry. Avoid gravel and the light!':'<b>WASD / Arrows</b> to scurry. Hold <b>Shift</b> to sneak. Avoid gravel and the light!')+
+    tip('bag',`<b>${touch?'Tap Rummage':'E / Space'}</b> beside sparkling bins or loose loot. Heavy snacks use two slots.`)+
+    tip('moon',`Return to the glowing <b>DEN</b> to bank loot. Meet your goal before <b>5 AM</b>. Quick returns boost your score.`)+
+    tip('dash',`<b>${touch?'Dash / Hide':'F / K'}</b> to roll or hide at a bush, car or open dumpster. Move to leave.`)+
+    tip('can',`<b>${touch?'Toss':'Q'}</b> throws a can ahead to distract patrols. Get spotted three times and the raid ends.`)+
+    (touch?'':tip('speaker','<b>P / Esc</b> to pause. <b>M</b> to mute.')),
+    button('Got it','back','gold'));
+}
+function shop(){
+  if(state!=='shop')returnTo=state;
+  const items=UPGRADES.map(({id,name,icon:symbol,prices,desc})=>{
+    const lvl=save.upgrades[id]||0,price=prices[lvl];
+    return `<div class="item">${icon(symbol)}<div><b>${name} · ${lvl}/${prices.length}</b><small>${desc}</small></div><button class="buy" data-action="buy:${id}" aria-label="Buy ${name}" ${!price||price>save.caps?'disabled':''}>${price?icon('cap')+price:'MAX'}</button></div>`;
+  }).join('');
+  dialog('shop',`${save.total} loot banked · Night ${save.night} unlocked`,'Den Shop',
+    `<div class="balance">${icon('cap')} ${save.caps} Shiny Bottlecaps</div>`+items,button('Back','back','gold'));
+}
+function result(){
+  const l=world.level,won=world.result==='clear';
+  if(won){save.night=Math.max(save.night,l.night+1);selectedNight=l.night+1;persist();}
+  dialog('results',`Night ${l.night} · ${l.name}`,won?'Haul complete!':world.result==='caught'?'Busted!':'Sunrise!',
+    row('Loot banked',`${world.banked} / ${l.goal}`)+row('Shiny Bottlecaps',`+${world.caps}`)+row('Score',money(world.score))+row(won?'Up next':'Banked loot is safe',won?nightName(l.night+1):`Best ${money(save.best)}`),
+    button(won?'Next night':'Retry',won?'next':'retry','gold')+button('Den shop','shop')+button('Main menu','quit','text'));
+}
+function command(action){
+  if(action==='unlock'){audio.unlock();return;}
+  if(action==='mute'){
+    save.muted=!save.muted;if(!save.muted)audio.unlock();audio.mix();updateAudioUI();persist();return;
+  }
+  if(action==='pause'){
+    if(state==='playing')pause();else if(state==='paused')command('resume');else if(state==='help'||state==='shop')command('back');
+    return;
+  }
+  if(action==='enter'){
+    if(state==='title')command('play');else if(state==='paused')command('resume');else if(state==='results')command(world.result==='clear'?'next':'retry');
+    return;
+  }
+  if(action==='back'){
+    if(returnTo==='results')result();else if(returnTo==='paused')pause();else transition('title');return;
+  }
+  if(action.startsWith('buy:')&&state==='shop'){
+    const u=UPGRADES.find(u=>u.id===action.slice(4)),lvl=save.upgrades[u.id]||0,cost=u.prices[lvl];
+    if(cost&&save.caps>=cost){save.caps-=cost;save.upgrades[u.id]=lvl+1;persist();audio.play('stash');updateStats();shop();}
+    return;
+  }
+  switch(action){
+    case 'choose':selectedNight=selectedNight%save.night+1;updateStats();break;
+    case 'play':start(selectedNight);break;
+    case 'shop':shop();break;
+    case 'help':help();break;
+    case 'resume':if(state==='paused')transition('playing');break;
+    case 'retry':start(world.level.night);break;
+    case 'next':start(world.level.night+1);break;
+    case 'quit':menu();break;
+  }
+}
+window.addEventListener('blur',()=>{input.clear();if(state==='playing')pause();});
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden&&state==='playing')pause();audio.mix();
+  if(!document.hidden&&audio.ctx){audio.stateChanged();if(audio.ios)audio.arm(true);}
+});
+const put=(el,value)=>{if(el.textContent!==String(value))el.textContent=value;};
+function hud(){
+  const p=world.player,l=world.level;
+  if($('hearts').dataset.n!==String(p.hearts)){
+    $('hearts').dataset.n=p.hearts;$('hearts').innerHTML=icon('heart').repeat(p.hearts)+icon('empty').repeat(3-p.hearts);icons();
+    $('hearts').setAttribute('aria-label',`${p.hearts} hearts`);
+  }
+  put($('money'),money(world.score));put($('bag'),`${p.load}/${p.max}`);put($('tins'),p.cans);put($('can-count'),p.cans);
+  const minutes=Math.floor(180*(1-world.left/l.seconds));
+  put($('clock'),`${2+Math.floor(minutes/60)}:${String(minutes%60).padStart(2,'0')} AM`);
+  $('time-left').style.width=world.left/l.seconds*100+'%';put($('goal'),`N${l.night} · ${world.banked}/${l.goal} BANKED`);
+  $('clock').style.color=world.left<18?'#ff8863':'';
+  $('announcement').style.opacity=world.time<3.5&&!p.load&&!world.banked&&!p.seen&&!p.hidden&&!p.prying?1:0;
+  const ready=!!(world.bin||world.item)&&!p.hidden;
+  $('rummage').classList.toggle('ready',ready);
+  put($('rummage').lastElementChild,world.item?'Grab':'Rummage');
+  put($('dash').lastElementChild,p.hidden?'Exit':world.hideout?'Hide':'Dash');
+  $('dash').classList.toggle('ready',!!world.hideout);$('dash').classList.toggle('cool',p.cd>0&&!world.hideout);
+  $('toss').classList.toggle('cool',!p.cans||p.canCD>0);
+  let hint='<b>WASD</b> Move　 <b>Shift</b> Sneak　 <b>E</b> Rummage　 <b>F</b> Dash / Hide　 <b>Q</b> Toss';
+  if(p.hidden)hint='Safe in the shadows · <b>Move</b> to leave';
+  else if(p.seen>.05)hint='<b>Spotted!</b> Break line of sight or hide';
+  else if(p.prying)hint='Prying the lid…';
+  else if(p.load)hint='<b>Follow the teal arrow</b> to bank loot at the den';
+  else if(world.item||world.bin)hint=`<b>E / Space</b> ${world.item?'Grab loot':'Rummage'} · Watch for flashlights!`;
+  else if(world.hideout)hint='<b>F</b> Hide in the shadows';
+  if($('hint').dataset.hint!==hint){$('hint').dataset.hint=hint;$('hint').innerHTML=hint;}
+  audio.tension=Math.max(p.seen,world.actors.some(a=>a.alert) ? .72 : 0);
+}
+
+// Never expose mutable simulation, audio or storage objects to an inspector.
+function snapshot(){
+  const p=world?.player,l=world?.level;
+  const point=({x,y})=>({x:+x.toFixed(2),y:+y.toFixed(2)});
+  return Object.freeze({state,night:l?.night??selectedNight,score:world?.score??0,best:save.best,highestNight:save.night,
+    caps:save.caps,totalLoot:save.total,upgrades:{...save.upgrades},muted:save.muted,audio:audio.ctx?.state??'locked',
+    music:save.music,sfx:save.sfx,remaining:world?.left,banked:world?.banked,goal:l?.goal,den:l&&point(l.den),result:world?.result,
+    player:p?{...point(p),angle:p.angle,load:p.load,capacity:p.max,bag:[...p.bag],hearts:p.hearts,cans:p.cans,
+      detection:p.seen,hidden:!!p.hidden,dashing:!!p.dash,rummaging:!!p.prying,nearBin:!!world.bin,hideout:world.hideout?.kind??null}:null,
+    bins:l?.bins.map(b=>({...point(b),kind:b.kind,open:b.open})),actors:world?.actors.map(a=>({...point(a),kind:a.kind,alert:a.alert,sleeping:a.sleep})),
+    loose:world?.loose.map(o=>({...o})),time:world?.time});
+}
+Object.defineProperty(window,'__trashPanda',{get:snapshot});
+icons();updateStats();updateAudioUI();resize();
+let prev=performance.now(),accumulator=0,posterTime=0;
+const tick=1/60;
+function frame(now){
+  const dt=clamp((now-prev)/1000,0,.08);prev=now;
+  if(state==='playing'){
+    accumulator+=dt;
+    while(accumulator>=tick){world.step(tick,input.sample(world));accumulator-=tick;}
+    renderer.draw(c,world,dt);hud();
+    if(world.result&&!world.ending)result();
+  }else if(state==='title'||dirty){
+    if(world)renderer.draw(c,world,0);
+    else {posterTime+=dt;poster.draw(c,posterTime);}
+  }
+  dirty=false;
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);

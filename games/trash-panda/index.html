@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#0a102a">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <title>TRASH PANDA • Midnight Raids</title>
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <main id="game">
+    <canvas id="scene" aria-label="Moonlit neighborhood"></canvas>
+    <section id="title" class="safe" aria-label="Main menu">
+      <h1 class="sr">TRASH PANDA</h1>
+      <nav id="title-nav">
+        <a href="/games/">← All Games</a>
+        <div class="spacer"></div>
+        <div class="cap-count"><canvas data-icon="cap"></canvas><span data-caps>0</span></div>
+        <button class="round" data-action="help" aria-label="How to play"><canvas data-icon="help"></canvas></button>
+        <button class="round" data-action="mute" aria-label="Mute"><canvas data-icon="sound"></canvas></button>
+      </nav>
+      <div id="menu">
+        <div class="stats">
+          <span><canvas data-icon="cup"></canvas>Best <b id="best">$0</b></span>
+          <i></i>
+          <button id="night-pick" data-action="choose" disabled><canvas data-icon="moon"></canvas>Night <b id="night-num">1</b></button>
+        </div>
+        <button class="big gold" id="play" data-action="play"><canvas data-icon="play"></canvas><strong>Play</strong></button>
+        <button class="big blue" data-action="shop"><canvas data-icon="shop"></canvas><strong>Den Shop</strong></button>
+      </div>
+      <footer id="title-footer">
+        <div id="keys" class="desktop">
+          <span><kbd>WASD</kbd> Move</span><span><kbd>Shift</kbd> Sneak</span><span><kbd>E</kbd> Rummage</span><span><kbd>F</kbd> Dash / Hide</span><span><kbd>Q</kbd> Toss Can</span><span><kbd>Esc</kbd> Pause</span>
+        </div>
+        <span class="mobile note">Tilt to sneak · Push to scurry</span>
+        <div class="mixer">
+          <label><canvas data-icon="music"></canvas>Music<input aria-label="Music volume" type="range" min="0" max="100" data-level="music"></label>
+          <label><canvas data-icon="speaker"></canvas>SFX<input aria-label="SFX volume" type="range" min="0" max="100" data-level="sfx"></label>
+        </div>
+      </footer>
+    </section>
+    <div id="hud" class="safe" hidden>
+      <div class="hud-top">
+        <div class="hud-left">
+          <div class="hud-row"><div id="hearts"></div><i></i><b id="money">$0</b></div>
+          <div class="hud-row small"><canvas data-icon="bag"></canvas><b id="bag">0/4</b><i></i><canvas data-icon="can"></canvas><b id="tins">3</b></div>
+        </div>
+        <div class="clock-block">
+          <div class="hud-row"><canvas data-icon="moon"></canvas><b id="clock">2:00 AM</b></div>
+          <div class="track"><div id="time-left"></div></div>
+          <div id="goal"></div>
+        </div>
+        <div class="hud-right">
+          <div class="cap-count"><canvas data-icon="cap"></canvas><span data-caps>0</span></div>
+          <button class="round" data-action="mute" aria-label="Mute"><canvas data-icon="sound"></canvas></button>
+          <button class="round" data-action="pause" aria-label="Pause"><canvas data-icon="pause"></canvas></button>
+        </div>
+      </div>
+      <div id="announcement"><b id="night-name"></b><span id="objective"></span></div>
+      <div id="hint" class="desktop"></div>
+      <div id="touch" class="mobile">
+        <div id="stick" aria-label="Move"><div id="knob"></div></div>
+        <div id="actions">
+          <button id="toss" data-key="toss"><canvas data-icon="can"></canvas><span>Toss <b id="can-count">3</b></span></button>
+          <button id="dash" data-key="dash"><canvas data-icon="dash"></canvas><span>Dash</span></button>
+          <button id="rummage" data-key="rummage"><canvas data-icon="paw"></canvas><span>Rummage</span></button>
+        </div>
+      </div>
+    </div>
+    <div id="overlay" class="safe" hidden>
+      <div id="dialog" role="dialog" aria-modal="true" aria-labelledby="heading">
+        <header><div class="eyebrow" id="eyebrow"></div><h2 id="heading"></h2></header>
+        <div id="content"></div>
+        <div id="buttons"></div>
+      </div>
+    </div>
+    <button id="unlock" hidden data-action="unlock">Tap for sound</button>
+  </main>
+  <script type="module" src="./js/main.js"></script>
+</body>
+</html>
