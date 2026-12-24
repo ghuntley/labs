@@ -11,10 +11,8 @@
     <link rel="icon" href="data:," />
     <link rel="preload" as="image" href="./assets/blood-yard.webp" />
     <link rel="stylesheet" href="./style.css" />
-    <script type="importmap">
-      { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js" } }
-    </script>
-    <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js" />
+    <link rel="modulepreload" href="./js/main.js" />
+    <link rel="modulepreload" href="./vendor/three-0.170.0.module.min.js" />
   </head>
   <body data-screen="title">
     <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -57,10 +55,13 @@
         >
       </header>
       <section id="title" class="stack">
-        <h1><img src="./assets/rambo.webp" alt="Rambo" draggable="false" /><span>Blood Yard</span></h1>
+        <h1>
+          <img src="./assets/rambo.webp" width="1812" height="492" alt="Rambo" draggable="false" />
+          <span>Blood Yard</span>
+        </h1>
         <div class="actions">
           <button id="play" class="primary">
-            <svg><use href="#cross" /></svg>Play
+            <svg><use href="#cross" /></svg><span>Play</span>
           </button>
         </div>
       </section>
@@ -75,7 +76,7 @@
         </div>
         <div class="actions">
           <button id="again" class="primary">
-            <svg><use href="#cross" /></svg>Play again
+            <svg><use href="#cross" /></svg><span>Play again</span>
           </button>
         </div>
         <button class="plain" id="home">Main menu</button>
@@ -208,7 +209,40 @@
       <p>Music loops a track you choose on this device. It stays local and is forgotten when you close the page.</p>
       <button class="primary close">Got it</button>
     </dialog>
+    <noscript>JavaScript is required to play. Enable it or open this page in a browser.</noscript>
     <div role="status" id="notice" hidden></div>
-    <script type="module" src="./js/main.js"></script>
+    <script>
+      // The title can paint before even the entry module arrives. Keep one
+      // early tap, but never start belatedly after offering a reload.
+      (() => {
+        const button = document.getElementById('play');
+        const label = button.querySelector('span');
+        let queued = false;
+        button.onclick = () => {
+          queued = true;
+          button.setAttribute('aria-busy', 'true');
+          label.textContent = 'Deploying…';
+        };
+        function unavailable() {
+          clearTimeout(timer);
+          queued = false;
+          button.removeAttribute('aria-busy');
+          label.textContent = 'Reload';
+          button.onclick = () => location.reload();
+          const notice = document.getElementById('notice');
+          notice.textContent = 'Game could not load. Check your connection and reload.';
+          notice.hidden = false;
+        }
+        const timer = setTimeout(unavailable, 15000);
+        import('./js/main.js').then(({ play }) => {
+          if (typeof play !== 'function') return unavailable();
+          clearTimeout(timer);
+          button.onclick = play;
+          label.textContent = 'Play';
+          document.getElementById('notice').hidden = true;
+          if (queued) play();
+        }, unavailable);
+      })();
+    </script>
   </body>
 </html>

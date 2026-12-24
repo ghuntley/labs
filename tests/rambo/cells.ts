@@ -7,13 +7,15 @@ export const ui = extract(({ document: d, window: w }) => {
     const el = d.getElementById(id);
     return el && w.getComputedStyle(el).touchAction;
   };
-  const shown = (id: string) => !!d.getElementById(id)?.getClientRects().length;
+  // Browser defaults may follow All games into another game with a #hud.
+  const yard = w.location.pathname.startsWith('/games/rambo/');
+  const shown = (id: string) => yard && !!d.getElementById(id)?.getClientRects().length;
   const number = (id: string) => Number((d.getElementById(id)?.textContent ?? '').replace(/,/g, ''));
   const buttons = Array.from(d.querySelectorAll<HTMLButtonElement>('button[id]:enabled')).filter(
-    b => b.getClientRects().length
+    b => yard && b.getClientRects().length
   );
   return {
-    screen: d.body?.dataset.screen,
+    screen: yard && d.body?.dataset.screen,
     play: shown('hud'),
     pause: shown('paused'),
     title: shown('title'),
@@ -32,6 +34,12 @@ export const ui = extract(({ document: d, window: w }) => {
     boost: d.getElementById('buff')?.textContent ?? '',
     primary: Array.from(d.querySelectorAll('#title button.primary'), b => b.textContent?.trim().toUpperCase()),
     playButton: shown('play'),
+    starting: d.querySelector('button[aria-busy="true"]')?.id,
+    inert: d.getElementById('menu')?.hasAttribute('inert'),
+    again: text('again'),
+    notice: shown('notice') ? text('notice') : '',
+    passThrough: w.getComputedStyle(d.getElementById('notice') ?? d.documentElement).pointerEvents === 'none',
+    rendered: !!d.getElementById('scene')?.dataset.engine && !!text('enemies'),
     legacy:
       !!d.querySelector('#solo, #multi, #rematch, #room, #lobby, #invite, #code, #join-form, #create, #join, #start') ||
       /play solo|multiplayer|invite code|create room|join room|start match|deathmatch/i.test(text('menu')),

@@ -14,7 +14,8 @@ All games must disable pinch zoom and double-tap zoom, including on iPhone / iOS
 
 - Set the viewport to `width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover`.
 - Use `touch-action: none` on the canvas and gameplay controls, `touch-action: manipulation` on UI buttons, and `user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; overscroll-behavior: none` on the game surface.
-- Safari can ignore the viewport lock. Use non-passive JS listeners to prevent `gesturestart`, `gesturechange`, `gestureend`, multi-touch pinch and rapid double-tap zoom on game surfaces. Preserve normal button taps, simultaneous controls and menu scrolling.
+- Safari can ignore the viewport lock. Use non-passive JS listeners to prevent `gesturestart`, `gesturechange`, `gestureend`, multi-touch pinch and rapid double-tap zoom on game surfaces. Preserve simultaneous controls and menu scrolling.
+- Scope double-tap cancellation to pointer-driven surfaces. Never cancel a UI button’s `touchstart` or `touchend` to block zoom: Safari may suppress its synthesized `click`. Prefer listeners on the surface itself; for delegation use the event path, not an assumed `event.target.closest()` (text and SVG targets). Verify with real touch start/end input, not just `.click()`.
 
 ## Testing: always use Bombadil for property-based testing
 

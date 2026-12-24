@@ -1,4 +1,4 @@
-import * as T from 'three';
+import * as T from '../vendor/three-0.170.0.module.min.js';
 
 export function group(parent, x = 0, y = 0, z = 0) {
   const g = new T.Group();
@@ -10,7 +10,9 @@ export function texture(w, h, draw) {
   const c = document.createElement('canvas');
   c.width = w;
   c.height = h;
-  draw(c.getContext('2d'), w, h);
+  const ctx = c.getContext('2d');
+  if (!ctx) throw new Error(`Cannot allocate ${w}×${h} texture canvas`);
+  draw(ctx, w, h);
   const map = new T.CanvasTexture(c);
   map.colorSpace = T.SRGBColorSpace;
   map.wrapS = map.wrapT = T.RepeatWrapping;

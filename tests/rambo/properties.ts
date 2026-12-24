@@ -26,7 +26,26 @@ export const records_include_this_run = always(() => {
 });
 export const one_play_button_no_lobbies_or_codes = always(() => {
   const u = ui.current;
-  return !u.screen || (!u.legacy && u.primary.join(',') === 'PLAY' && u.title === u.playButton);
+  const expected = u.starting === 'play' ? 'DEPLOYING…' : 'PLAY';
+  return !u.screen || (!u.legacy && u.primary.join(',') === expected && u.title === u.playButton);
+});
+export const only_deploying_can_lock_the_menu = always(() => {
+  const u = ui.current;
+  if (!u.screen) return true;
+  if (u.starting === 'play') return u.title;
+  if (u.starting === 'again') return u.results && u.again === 'Deploying…';
+  return !u.inert;
+});
+export const ready_play_is_reachable_even_with_a_notice = always(() => {
+  const u = ui.current;
+  return !u.title || !!u.starting || u.panel || u.guide || (!!u.clicks.play && u.passThrough);
+});
+export const play_means_a_rendered_frame_not_a_failed_start = always(() => {
+  const u = ui.current;
+  return (
+    (!u.play || (u.rendered && !u.inert && !u.starting)) &&
+    !/could not start|download failed|could not load/i.test(u.notice)
+  );
 });
 export const continuous_waves_with_live_count_or_local_fallback = always(() => {
   const u = ui.current;

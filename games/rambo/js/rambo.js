@@ -1,4 +1,4 @@
-import * as T from 'three';
+import * as T from '../vendor/three-0.170.0.module.min.js';
 import { Kit, group, surface, iron, bright, texture, randomStream } from './kit.js';
 import { gun, flash, glow } from './weapons.js';
 import { clamp } from './rules.js';
@@ -35,18 +35,7 @@ const flesh = 0xb96e45,
   pants = 0x3e4333,
   scarf = 0xd81912;
 const PI = Math.PI;
-const shade = new T.MeshBasicMaterial({
-  transparent: true,
-  opacity: 0.73,
-  depthWrite: false,
-  map: texture(64, 64, c => {
-    const g = c.createRadialGradient(32, 32, 2, 32, 32, 32);
-    g.addColorStop(0, '#090807');
-    g.addColorStop(1, '#09080700');
-    c.fillStyle = g;
-    c.fillRect(0, 0, 64, 64);
-  }),
-});
+const shade = new T.MeshBasicMaterial({ transparent: true, opacity: 0.73, depthWrite: false });
 
 // Elliptical anatomical sections, with the centre line pulled into the spine.
 // The joined surface under the deltoids/lats avoids a stack of separate balls.
@@ -268,6 +257,13 @@ export function soldier(scene, hero = true, heavy = false) {
     hips = group(root, 0, 1, 0),
     chest = group(hips),
     face = group(chest, 0, 0.806, -0.021);
+  shade.map ??= texture(64, 64, c => {
+    const g = c.createRadialGradient(32, 32, 2, 32, 32, 32);
+    g.addColorStop(0, '#090807');
+    g.addColorStop(1, '#09080700');
+    c.fillStyle = g;
+    c.fillRect(0, 0, 64, 64);
+  });
   const shadow = new T.Mesh(names, shade);
   shadow.rotation.x = -PI / 2;
   shadow.scale.set(1.6, 1.08, 1);

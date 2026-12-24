@@ -1,4 +1,4 @@
-import * as T from 'three';
+import * as T from '../vendor/three-0.170.0.module.min.js';
 import { Kit, group, iron, bright, texture } from './kit.js';
 import { cast, guns, range } from './rules.js';
 
@@ -50,16 +50,19 @@ export function gun(parent, shotgun) {
   return { root, pump };
 }
 
-const glowMap = texture(96, 96, c => {
-  const g = c.createRadialGradient(48, 48, 0, 48, 48, 48);
-  g.addColorStop(0, '#ffffff');
-  g.addColorStop(0.14, '#ffffffc4');
-  g.addColorStop(0.48, '#ffffff4b');
-  g.addColorStop(1, '#ffffff00');
-  c.fillStyle = g;
-  c.fillRect(0, 0, 96, 96);
-});
+let glowMap;
 export function glow(parent, color, width) {
+  // Don't allocate canvases during module evaluation: a transient failure
+  // there would poison every subsequent import on the page.
+  glowMap ??= texture(96, 96, c => {
+    const g = c.createRadialGradient(48, 48, 0, 48, 48, 48);
+    g.addColorStop(0, '#ffffff');
+    g.addColorStop(0.14, '#ffffffc4');
+    g.addColorStop(0.48, '#ffffff4b');
+    g.addColorStop(1, '#ffffff00');
+    c.fillStyle = g;
+    c.fillRect(0, 0, 96, 96);
+  });
   const sprite = new T.Sprite(
     new T.SpriteMaterial({ map: glowMap, color, transparent: true, blending: T.AdditiveBlending, depthWrite: false })
   );

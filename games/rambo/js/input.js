@@ -2,33 +2,35 @@ import { clamp } from './rules.js';
 
 // iOS Safari can ignore the viewport scale limits. Cancel zoom gestures, not
 // individual pointer events: steering, aiming and firing can happen together.
-function lockZoom() {
+export function lockZoom(...surfaces) {
   const options = { passive: false, capture: true };
   const prevent = e => e.preventDefault();
   for (const type of ['gesturestart', 'gesturechange', 'gestureend']) document.addEventListener(type, prevent, options);
-  // Real UI taps must still synthesize a click. Fire and the stick use pointer events.
-  const surface = e => e.target.closest?.('#scene, #stick, #fire');
   function pinch(e) {
-    if (e.touches.length > 1 && (e.type === 'touchmove' || surface(e))) e.preventDefault();
+    if (e.touches.length > 1) e.preventDefault();
   }
-  document.addEventListener('touchstart', pinch, options);
   document.addEventListener('touchmove', pinch, options);
+  // Only these surfaces use pointer events instead of a synthesized click.
+  // Bind directly so text nodes and SVG children need no special handling.
   let lastTap = -Infinity;
   function tap(e) {
-    if (e.touches.length || !surface(e)) return;
+    if (e.touches.length) return;
     if (e.timeStamp - lastTap < 320) e.preventDefault();
     lastTap = e.timeStamp;
   }
-  document.addEventListener('touchend', tap, options);
-  document.addEventListener('dblclick', prevent);
+  for (const surface of surfaces) {
+    surface.addEventListener('touchstart', pinch, options);
+    surface.addEventListener('touchend', tap, options);
+    surface.addEventListener('dblclick', prevent);
+  }
 }
 
 export function controls({ active, pause, mute, unlock }) {
-  lockZoom();
   const $ = id => document.getElementById(id);
   const canvas = $('scene'),
     stick = $('stick'),
     fire = $('fire');
+  lockZoom(canvas, stick, fire);
   const keys = new Set();
   const state = { x: 0, z: 0, dx: 0, dy: 0, shoot: false, trigger: false, puff: false, swap: null, reload: false };
   let joystick = null,
@@ -204,13 +206,22 @@ export function controls({ active, pause, mute, unlock }) {
       }
       if (e.pointerId === aim) aim = null;
     });
-  $('puff').onclick = () => {
+  function command(id, action) {
+    const button = $(id);
+    button.onclick = action;
+    // A second thumb while steering doesn't get a synthesized click. Leave
+    // primary taps, mouse and keyboard activation to the native button.
+    button.onpointerdown = e => {
+      if (e.pointerType === 'touch' && !e.isPrimary && !button.disabled && active()) action();
+    };
+  }
+  command('puff', () => {
     state.puff = true;
-  };
-  $('switch').onclick = () => {
+  });
+  command('switch', () => {
     state.swap = -1;
-  };
-  $('pause').onclick = pause;
+  });
+  command('pause', pause);
   function sample(dt) {
     state.x = sx + keys.has('KeyD') - keys.has('KeyA');
     state.z = sz + keys.has('KeyW') - keys.has('KeyS');

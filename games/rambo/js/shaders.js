@@ -1,4 +1,4 @@
-import * as T from 'three';
+import * as T from '../vendor/three-0.170.0.module.min.js';
 import { texture, randomStream } from './kit.js';
 
 // Layered, tileable aggregate, hairline fractures and slab seams. The same
@@ -22,6 +22,7 @@ export function aggregate(paving) {
       ctx.drawImage(tile, 0, 0, 1, n + 1, n, 0, 1, n + 1);
       c.globalAlpha = n > 200 ? 0.26 : 0.15;
       c.drawImage(tile, 0.5, 0.5, n, n, 0, 0, w, w);
+      tile.width = tile.height = 0; // Release scratch backing stores promptly on WebKit.
     }
     c.globalAlpha = 0.24;
     for (let j = 0; j < 1900; j++) {
@@ -116,6 +117,7 @@ export function wetFloor(scene, walls) {
   });
   ao.colorSpace = T.NoColorSpace;
   const mat = new T.MeshStandardMaterial({ color: 0x767670, roughness: 0.63, bumpMap: grit, bumpScale: 0.28, map: ao });
+  mat.addEventListener('dispose', () => target.dispose());
   mat.onBeforeCompile = s => {
     s.uniforms.reflection = { value: target.texture };
     s.uniforms.projector = { value: view };
@@ -170,9 +172,16 @@ export function wetFloor(scene, walls) {
 }
 
 export function compositor(renderer, scene, camera) {
-  const target = new T.WebGLRenderTarget(1, 1, {
-    type: renderer.extensions.has('EXT_color_buffer_float') ? T.HalfFloatType : T.UnsignedByteType,
-  });
+  const hdr =
+    renderer.extensions.has('EXT_color_buffer_float') || renderer.extensions.has('EXT_color_buffer_half_float');
+  const target = new T.WebGLRenderTarget(1, 1, { type: hdr ? T.HalfFloatType : T.UnsignedByteType });
+  function complete() {
+    const gl = renderer.getContext();
+    renderer.setRenderTarget(target);
+    const ok = gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE;
+    renderer.setRenderTarget(null);
+    return ok;
+  }
   const screen = new T.Scene(),
     lens = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1);
   const uniforms = {
@@ -210,9 +219,24 @@ export function compositor(renderer, scene, camera) {
     )
   );
   return {
+    dispose() {
+      target.dispose();
+      const quad = screen.children[0];
+      quad.geometry.dispose();
+      quad.material.dispose();
+    },
     resize(w, h) {
       target.setSize(w, h);
       uniforms.px.value.set(1 / w, 1 / h);
+      // An advertised extension doesn't guarantee this color/depth pair at
+      // drawing-buffer size. Fall back once, retaining the same sampler.
+      if (complete()) return;
+      if (target.texture.type === T.HalfFloatType) {
+        target.dispose();
+        target.texture.type = T.UnsignedByteType;
+        if (complete()) return;
+      }
+      throw new Error('Incomplete scene framebuffer');
     },
     draw(time, hurt, kick) {
       uniforms.time.value = time;

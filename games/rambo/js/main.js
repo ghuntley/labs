@@ -1,14 +1,27 @@
-import { createProgress, lifecycle } from '../../progress.js';
 import { $, show, text, fmt } from './hud.js';
 import { controls } from './input.js';
-import { liveYard } from './net.js';
-import { sound } from './audio.js';
+import { warmEngine } from './loader.js';
 
-const audio = sound(),
-  progress = createProgress('rambo');
-// Warm the module graph while on the title. Losing connectivity after it
-// loads must not make the first PLAY depend on fetching more game code.
-const engine = import('./engine.js').catch(() => null);
+const engine = warmEngine();
+// The local run never waits for sound, storage, a drawer or a live seat.
+const silent = () => {};
+const audio = {
+  shot: silent,
+  splat: silent,
+  rack: silent,
+  inhale: silent,
+  clink: silent,
+  streak: silent,
+  alert: silent,
+};
+const net = {};
+const memory = {
+  data: { bestStreak: 0, bestScore: 0, totalKills: 0, totalGibs: 0, pvpKills: 0, weapon: 0 },
+  checkpoint(data) {
+    memory.data = data;
+  },
+};
+let progress = memory;
 let game,
   panel,
   noticeTimer,
@@ -16,7 +29,8 @@ let game,
   last = 0,
   publish,
   paused = false,
-  busy = false;
+  busy = false,
+  downloadFailures = 0;
 const playing = () => !!game?.running;
 function screen(name) {
   document.body.dataset.screen = name;
@@ -25,19 +39,20 @@ function screen(name) {
   for (const id of ['title', 'results', 'paused']) show(id, name === id);
   show('hud', name === 'play');
   show('notice', false);
-  audio.play(name === 'play');
+  audio.play?.(name === 'play');
 }
 function notice(value, ms = 4000) {
   clearTimeout(noticeTimer);
   text('notice', value);
   show('notice', true);
-  noticeTimer = setTimeout(() => show('notice', false), ms);
+  if (ms) noticeTimer = setTimeout(() => show('notice', false), ms);
 }
 function records(d) {
   text('best', d.bestStreak);
   text('record', fmt(d.bestScore));
 }
 function mute() {
+  if (!audio.toggle) return notice('Sound unavailable');
   audio.unlock();
   const muted = audio.toggle();
   $('mute').setAttribute('aria-pressed', String(muted));
@@ -53,30 +68,32 @@ function pause() {
   input.clear();
   screen(paused ? 'paused' : 'play');
   if (paused) {
-    net.leave();
+    net.leave?.();
     game.save();
   } else {
-    audio.unlock();
+    audio.unlock?.();
     last = performance.now();
-    net.play();
+    net.play?.();
   }
 }
-const input = controls({ active: () => playing() && !paused, pause, mute, unlock: audio.unlock });
-const net = liveYard({
-  receive: (members, id) => game.receive(members, id),
-  hit: (event, sender) => game.incoming(event, sender),
-  clear: () => game?.releasePeers(),
-});
+const input = controls({ active: () => playing() && !paused, pause, mute, unlock: () => audio.unlock?.() });
 
 // Each life captures its own consent, profile and run IDs. Leaving during
 // respawn must not publish a second time.
 function lifeStart() {
-  const streak = panel?.begin('streak-v1'),
-    score = panel?.begin('score-v1');
-  publish = p => {
-    streak?.(p.life);
-    score?.(p.score);
-  };
+  if (!panel) return;
+  try {
+    const streak = panel.begin('streak-v1'),
+      score = panel.begin('score-v1');
+    publish = p => {
+      streak?.(p.life);
+      score?.(p.score);
+    };
+  } catch (err) {
+    // A restricted WebView can deny a publish ID. Keep the local life.
+    publish = null;
+    panel.problem(err);
+  }
 }
 function lifeEnd() {
   const send = publish;
@@ -87,38 +104,88 @@ function frame(now) {
   if (!playing()) return;
   const dt = Math.max(0.001, Math.min(0.085, (now - last) / 1000));
   last = now;
-  if (!document.hidden && !paused) game.update(dt);
-  if (playing()) frameId = requestAnimationFrame(frame);
-}
-async function play() {
-  if (busy || playing()) return;
-  busy = true;
-  audio.unlock();
-  notice('Deploying…', 12000);
-  $('menu').inert = true;
   try {
-    if (!game) {
-      const { Game } = (await engine) ?? (await import('./engine.js'));
-      game = new Game({ canvas: $('scene'), audio, input, net, lifeStart, lifeEnd, checkpoint: progress.checkpoint });
-    }
-    progress.hold();
+    if (!document.hidden && !paused) game.update(dt);
+    if (playing()) frameId = requestAnimationFrame(frame);
+  } catch (err) {
+    // Three can compile a material for the first time after the first draw.
+    failed(err);
+  }
+}
+function failed(err, downloading = false) {
+  console.error(err);
+  const previous = game;
+  game = publish = null;
+  paused = false;
+  cancelAnimationFrame(frameId);
+  screen(document.body.dataset.screen === 'results' ? 'results' : 'title');
+  if (downloading) {
+    // Some browsers cache failed dependencies even when engine.js itself
+    // gets a new URL. After an in-place retry, offer a fresh module graph.
+    if (++downloadFailures > 1) notice('Game download failed again. Check your connection and reload.', 0);
+    else notice('Game download failed. Check your connection, then tap Play to retry.', 0);
+  } else {
+    notice('Could not start 3D. Check WebGL 2 or free up memory, then tap Play to retry.', 0);
+  }
+  input.clear();
+  net.leave?.();
+  previous?.hud?.live(0);
+  progress.menu?.();
+  previous?.dispose();
+}
+addEventListener('resize', () => {
+  if (game) game.resizePending = true;
+});
+$('scene').addEventListener('webglcontextlost', e => {
+  e.preventDefault();
+  if (game) failed(new Error('WebGL context lost'));
+});
+export async function play() {
+  if (busy || playing()) return;
+  const button = $(document.body.dataset.screen === 'results' ? 'again' : 'play');
+  const label = button.querySelector('span');
+  let downloading = true;
+  busy = true;
+  try {
+    show('notice', false);
+    label.textContent = 'Deploying…';
+    button.setAttribute('aria-busy', 'true');
+    $('menu').setAttribute('inert', '');
+    audio.unlock?.(); // Still in the user gesture; never await audio policy.
+    const { Game } = await engine();
+    downloading = false;
+    downloadFailures = 0;
+    // A warm import resolves before paint. Give the label a frame before
+    // compiling shaders, without depending on an unthrottled frame clock.
+    await new Promise(resolve => {
+      const timer = setTimeout(resolve, 150);
+      requestAnimationFrame(() => {
+        clearTimeout(timer);
+        setTimeout(resolve, 0);
+      });
+    });
+    if (!game) game = new Game({ canvas: $('scene'), audio, input, net, lifeStart, lifeEnd });
+    progress.hold?.();
     input.clear();
+    // A late storage import must not overwrite a save we didn't start from.
+    game.checkpoint = progress.checkpoint;
     game.start(progress.data);
     lifeStart();
     screen('play');
     last = performance.now();
     frameId = requestAnimationFrame(frame);
     if (document.hidden) suspend();
-    else net.play();
+    else net.play?.();
   } catch (err) {
-    if (game) game.running = false;
-    progress.menu();
-    screen(document.body.dataset.screen === 'results' ? 'results' : 'title');
-    notice('Could not start 3D. Check WebGL 2 and your connection, then reload.', 8000);
-    console.error(err);
+    failed(err, downloading);
   } finally {
     busy = false;
-    $('menu').inert = false;
+    $('menu').removeAttribute('inert');
+    button.removeAttribute('aria-busy');
+    if (downloadFailures > 1) {
+      label.textContent = 'Reload';
+      button.onclick = () => location.reload();
+    } else label.textContent = button.id === 'play' ? 'Play' : 'Play again';
   }
 }
 function finish() {
@@ -127,11 +194,11 @@ function finish() {
   cancelAnimationFrame(frameId);
   paused = false;
   input.clear();
-  $('guide').close();
+  if ($('guide').open) $('guide').close();
   const { player: p, record: r } = game;
   game.save();
   lifeEnd();
-  net.leave();
+  net.leave?.();
   text('outcome', `Wave ${game.npcs.wave}  /  ${p.k} ${p.k === 1 ? 'kill' : 'kills'}`);
   text('result-title', 'Run ended');
   text('r-life', p.life);
@@ -141,9 +208,9 @@ function finish() {
   screen('results');
   $('results').scrollTop = 0;
   records(r);
-  progress.menu();
+  progress.menu?.();
 }
-$('play').onclick = $('again').onclick = play;
+$('again').onclick = play;
 $('home').onclick = () => screen('title');
 $('resume').onclick = pause;
 $('quit').onclick = finish;
@@ -173,9 +240,13 @@ $('track').onchange = () => {
   $('track').value = '';
 };
 addEventListener('pagehide', e => {
-  if (!e.persisted) audio.clearMusic();
+  if (!e.persisted) audio.clearMusic?.();
 });
-$('full').hidden = !document.fullscreenEnabled;
+try {
+  $('full').hidden = !document.fullscreenEnabled;
+} catch {
+  $('full').hidden = true;
+}
 $('full').onclick = async () => {
   try {
     if (document.fullscreenElement) await document.exitFullscreen();
@@ -184,18 +255,27 @@ $('full').onclick = async () => {
     notice('Fullscreen unavailable');
   }
 };
-$('help').onclick = $('bindings').onclick = () => $('guide').showModal();
-for (const b of document.querySelectorAll('.close')) b.onclick = () => b.closest('dialog').close();
+$('help').onclick = $('bindings').onclick = () => {
+  try {
+    $('guide').showModal();
+  } catch {
+    notice('Use the stick to move, drag to aim, and tap Fire to shoot.');
+  }
+};
+for (const b of $('guide').querySelectorAll('.close')) b.onclick = () => $('guide').close();
 function suspend() {
   input.clear();
-  audio.play(false);
-  audio.stopMusic();
+  audio.play?.(false);
+  audio.stopMusic?.();
   musicStatus(false);
   if (playing() && !paused) pause();
 }
-lifecycle(suspend, () => {
+function resetClock() {
   last = performance.now();
-});
+}
+addEventListener('pagehide', suspend);
+addEventListener('pageshow', resetClock);
+document.addEventListener('visibilitychange', () => (document.hidden ? suspend() : resetClock()));
 addEventListener('blur', () => {
   if (playing()) input.clear();
 });
@@ -205,8 +285,19 @@ for (let i = 0; i < 47; i++) {
   spark.style.cssText = `bottom:${r() * 38 - 9}%;left:${20 + r() * 80}%;width:${1 + r() * 2}px;height:${2 + r() * 7}px;animation-duration:${4 + r() * 6}s;animation-delay:${-r() * 10}s`;
   $('embers').append(spark);
 }
-records(progress.data);
-progress.mount({
+
+async function connect(client) {
+  const { liveYard } = await import('./net.js');
+  const yard = liveYard({
+    receive: (members, id) => game.receive(members, id),
+    hit: (event, sender) => game.incoming(event, sender),
+    clear: () => game?.releasePeers(),
+  });
+  yard.ready(client);
+  Object.assign(net, yard);
+  if (playing() && !paused) net.play();
+}
+const drawer = {
   hosts: [$('play'), $('again')],
   boards: { 'streak-v1': 'Kills Before Death', 'score-v1': 'Total Score' },
   describe: r =>
@@ -214,11 +305,30 @@ progress.mount({
   apply: records,
   ready(client, drawer) {
     panel = drawer;
-    net.ready(client);
     for (const id of ['labs-open', 'labs-results']) {
       const svg = $('play').firstElementChild.cloneNode(true);
       svg.querySelector('use').setAttribute('href', '#trophy');
       $(id).prepend(svg);
+      if (!$('labs-panel').showModal) $(id).onclick = () => notice('Leaderboard unavailable in this browser.');
     }
+    connect(client).catch(() => game?.hud.live(0));
   },
-});
+};
+import('./audio.js')
+  .then(({ sound }) => {
+    Object.assign(audio, sound());
+    audio.play(playing() && !paused);
+  })
+  .catch(() => {
+    $('mute').hidden = $('music').hidden = true;
+  });
+import('../../progress.js')
+  .then(({ createProgress }) => {
+    progress = createProgress('rambo');
+    records(progress.data);
+    progress.mount(drawer);
+  })
+  .catch(() => {
+    if (!$('notice').hidden || busy) return;
+    notice('Progress unavailable. This session is local only.');
+  });

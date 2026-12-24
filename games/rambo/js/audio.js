@@ -6,11 +6,15 @@ export function sound() {
     noise,
     muted = false,
     active = false;
-  const track = new Audio();
-  track.loop = true;
-  track.volume = 0.28;
-  // Only play a file explicitly picked by the player, never a remote URL.
+  let track;
+  // Don't require a working media element to boot or play without a track.
   async function music(file) {
+    if (!track) {
+      track = new Audio();
+      track.loop = true;
+      track.volume = 0.28;
+      track.muted = muted;
+    }
     if (file) track.src = URL.createObjectURL(file);
     if (!track.paused) {
       track.pause();
@@ -26,27 +30,42 @@ export function sound() {
     }
   }
   function stopMusic() {
-    track.pause();
+    track?.pause();
   }
   function clearMusic() {
     stopMusic();
-    if (track.src) URL.revokeObjectURL(track.src);
+    if (track?.src) URL.revokeObjectURL(track.src);
   }
   function gain(value) {
     const g = ctx.createGain();
     g.gain.value = value;
     return g;
   }
+  function disconnect() {
+    const old = ctx;
+    ctx = bus = noise = null;
+    try {
+      old?.close?.()?.catch(() => {});
+    } catch {
+      /* Already closed or interrupted. */
+    }
+  }
   function level() {
-    if (bus) bus.gain.setTargetAtTime(!muted && active ? 0.52 : 0, ctx.currentTime, 0.02);
+    try {
+      if (bus) bus.gain.setTargetAtTime(!muted && active ? 0.52 : 0, ctx.currentTime, 0.02);
+    } catch {
+      disconnect();
+    }
   }
   function unlock() {
-    if (ctx) {
-      ctx.resume().catch(() => {});
-      return;
-    }
     try {
-      ctx = new AudioContext();
+      if (ctx) {
+        ctx.resume?.()?.catch(() => {});
+        return;
+      }
+      const Context = window.AudioContext || window.webkitAudioContext;
+      if (!Context) return;
+      ctx = new Context();
       bus = gain(0);
       const compressor = ctx.createDynamicsCompressor();
       bus.connect(compressor).connect(ctx.destination);
@@ -63,7 +82,8 @@ export function sound() {
       wind.start();
       level();
     } catch {
-      ctx = null;
+      // A partially connected bus must not break screen changes or retries.
+      disconnect();
     }
   }
   function hiss(duration, volume, frequency, delay = 0, q = 0.6) {
@@ -151,7 +171,7 @@ export function sound() {
     clearMusic,
     toggle() {
       muted = !muted;
-      track.muted = muted;
+      if (track) track.muted = muted;
       level();
       return muted;
     },

@@ -8,7 +8,8 @@ export function read(key) {
 }
 export const count = (n, max, min = 0) => Number.isSafeInteger(n) && n >= min && n <= max;
 const object = d => d !== null && typeof d === 'object' && !Array.isArray(d);
-export const exact = (d, ...keys) => object(d) && Object.keys(d).length === keys.length && keys.every(k => Object.hasOwn(d, k));
+const owns = (d, k) => Object.prototype.hasOwnProperty.call(d, k);
+export const exact = (d, ...keys) => object(d) && Object.keys(d).length === keys.length && keys.every(k => owns(d, k));
 const songs = ['stomp', 'tamworth', 'bondi'];
 const record = r => exact(r, 'score', 'stars') && count(r.score, 100_000) && count(r.stars, 5, 1);
 
@@ -16,7 +17,7 @@ export const railLimit = 256;
 const lengths = { straight: 40, curve: 50, bend: 60 };
 const rail = d => exact(d, 'best', 'pipe', 'wax', 'runway', 'extensions') && count(d.pipe, 100_000_000) &&
   typeof d.wax === 'boolean' && typeof d.runway === 'boolean' && Array.isArray(d.extensions) &&
-  d.extensions.every(id => typeof id === 'string' && Object.hasOwn(lengths, id)) &&
+  d.extensions.every(id => typeof id === 'string' && owns(lengths, id)) &&
   count(d.best, d.extensions.reduce((ft, id) => ft + lengths[id], 120));
 const levels = (upgrades, limits) => exact(upgrades, ...Object.keys(limits)) &&
   Object.entries(limits).every(([id, max]) => count(upgrades[id], max));
@@ -156,7 +157,9 @@ export function createProgress(game, format = formats[game]) {
   function checkpoint(value) {
     if (!accepts(value) || same(data ?? initial, value)) return;
     // The game can keep mutating its wallet/inventory during an IDB write.
-    data = structuredClone(value);
+    // Checkpoints are validated JSON. Older WebViews can still keep a local
+    // mirror even if the SDK's structuredClone/IndexedDB path is unavailable.
+    data = typeof structuredClone === 'function' ? structuredClone(value) : JSON.parse(JSON.stringify(value));
     if (panel && (guarded(view) || view.rev !== rev)) {
       if (!writing) panel.problem({ code: guarded(view) ? view.status : 'local_changed' });
       return;

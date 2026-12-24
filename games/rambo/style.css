@@ -20,6 +20,7 @@
   -webkit-tap-highlight-color: transparent;
 }
 [hidden],
+dialog:not([open]),
 .symbols {
   display: none !important;
 }
@@ -74,6 +75,9 @@ button {
     background 0.14s,
     border-color 0.14s,
     filter 0.14s;
+}
+button svg {
+  pointer-events: none;
 }
 button:disabled {
   opacity: 0.5;
@@ -140,6 +144,9 @@ svg {
   width: 100%;
   height: 100%;
   overflow: hidden;
+}
+#menu[inert] {
+  pointer-events: none; /* WebViews without native inert */
 }
 #art,
 #embers {
@@ -262,6 +269,7 @@ h1 {
 }
 h1 img {
   width: 100%;
+  height: auto;
   display: block;
 }
 h1 span {
@@ -291,6 +299,8 @@ h1 span:after {
 }
 .stack .actions {
   width: max(77%, 285px);
+  /* Reserve the lazy leaderboard row. Never move PLAY under a finger. */
+  grid-template-rows: repeat(2, 1fr);
 }
 .actions button,
 .actions button.labs-open {
@@ -458,14 +468,19 @@ dt {
 dd {
   margin: 0;
 }
+noscript,
 #notice {
   position: fixed;
-  bottom: 12%;
-  left: 50%;
-  transform: translateX(-50%);
+  z-index: 3;
+  pointer-events: none;
+  top: calc(var(--top) + 54px);
+  left: var(--left);
+  right: var(--right);
+  width: fit-content;
+  max-width: min(460px, 100% - var(--left) - var(--right));
+  margin: auto;
   font: 600 15px system-ui;
   padding: 0.85em 1.3em;
-  min-width: 240px;
   background: #10181df7;
   border: 1px solid var(--line);
   text-align: center;

@@ -9,19 +9,22 @@ export function show(id, visible) {
   $(id).hidden = !visible;
 }
 export const fmt = n => n.toLocaleString('en-US');
-export function hud(walls) {
+function minimap(walls) {
   const c = $('map').getContext('2d');
   const plan = document.createElement('canvas');
   plan.width = 250;
   plan.height = 214;
   const g = plan.getContext('2d');
+  // WebKit can decline another canvas backing store under memory pressure.
+  show('map', !!c && !!g);
+  if (!c || !g) return () => {};
   g.fillStyle = '#081317bc';
   g.fillRect(0, 0, 250, 214);
   g.translate(125, 107);
   g.scale(6.25, 6.25);
   g.fillStyle = '#9bacaeaf';
   for (const b of walls) if (!b.bottom) g.fillRect(b.x - b.w / 2, b.z - b.d / 2, b.w, b.d);
-  function map(p, targets) {
+  return function map(p, targets) {
     c.clearRect(0, 0, 250, 214);
     c.drawImage(plan, 0, 0);
     c.save();
@@ -49,7 +52,10 @@ export function hud(walls) {
     c.lineTo(-1.18, 1.12);
     c.fill();
     c.restore();
-  }
+  };
+}
+export function hud(walls) {
+  const map = minimap(walls);
   let feedUntil = 0,
     callUntil = 0,
     eventUntil = 0,

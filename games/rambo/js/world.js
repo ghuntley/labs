@@ -1,4 +1,4 @@
-import * as T from 'three';
+import * as T from '../vendor/three-0.170.0.module.min.js';
 import { Kit, texture, surface, iron, dull, bright, randomStream } from './kit.js';
 import { aggregate } from './shaders.js';
 
@@ -102,7 +102,7 @@ export function compound(scene) {
       for (let i = -4; i <= 4; i++)
         k.box(yellow, x + i * 0.395, 0.83, z + s * 0.195, 0.18, 0.269, 0.018, dull, [0, 0, 0.56]);
     }
-    walls.at(-1).h = 0.98;
+    walls[walls.length - 1].h = 0.98;
   }
   // Armory: two open roll-up bays, a side exit, trussed roof and stores.
   block(-3, -16.65, 22, 5.9, 0.5);
@@ -195,7 +195,7 @@ export function compound(scene) {
     k.box(0xffffff, 9.68, 2.22, -0.3 + 1.52 * s, 3, 2, 0.02, glass);
     k.box(steel, 9.68, 2.22, -0.3 + 1.54 * s, 0.08, 2, 0.08, iron);
   }
-  walls.at(-2).h = 3.25;
+  walls[walls.length - 2].h = 3.25;
   k.box(black, 9.7, 1.59, -0.38, 0.86, 0.67, 0.31);
   sign(9.68, 0.72, 1.33, 2.65, 0.72, 'CHECKPOINT');
   k.rod(0xda220a, [9.7, 3.61, 0], [9.7, 3.86, 0], 0.14, bright);

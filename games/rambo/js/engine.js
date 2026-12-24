@@ -1,4 +1,4 @@
-import * as T from 'three';
+import * as T from '../vendor/three-0.170.0.module.min.js';
 import { environment, wetFloor, compositor } from './shaders.js';
 import { compound } from './world.js';
 import { soldier, nameplate, topple } from './rambo.js';
@@ -33,13 +33,16 @@ const timer = (a, key, dt) => {
 export class Game {
   constructor(options) {
     Object.assign(this, options);
-    this.touch = matchMedia('(pointer:coarse)').matches || innerWidth <= 760;
-    this.renderer = new T.WebGLRenderer({
-      canvas: this.canvas,
-      antialias: false,
-      powerPreference: 'high-performance',
-      alpha: false,
-    });
+  }
+  init() {
+    const context = this.canvas.getContext('webgl2', { alpha: false, antialias: false });
+    if (!context?.getContextAttributes()) throw new Error('WebGL 2 unavailable or context lost');
+    this.renderer = new T.WebGLRenderer({ canvas: this.canvas, context });
+    // Three normally logs a failed link and continues with a blank frame.
+    this.renderer.debug.onShaderError = (gl, program, vertex, fragment) => {
+      const logs = [gl.getProgramInfoLog(program), gl.getShaderInfoLog(vertex), gl.getShaderInfoLog(fragment)];
+      throw new Error(`Shader link failed: ${logs.join('\n')}`);
+    };
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = T.PCFShadowMap;
     this.scene = new T.Scene();
@@ -57,28 +60,48 @@ export class Game {
     this.peers = new Map();
     this.spares = [];
     this.tracer = vec();
-    this.ratio = Math.min(devicePixelRatio, this.touch ? 1.28 : 1.5);
     this.resize();
-    window.addEventListener('resize', () => {
-      this.resizePending = true;
+  }
+  dispose() {
+    this.running = false;
+    if (!this.renderer) return;
+    // Shared materials and textures retain renderer listeners until disposed.
+    this.scene?.traverse(({ geometry, material, shadow }) => {
+      geometry?.dispose();
+      material?.map?.dispose();
+      material?.bumpMap?.dispose();
+      material?.dispose();
+      shadow?.dispose();
     });
+    this.post?.dispose();
+    const gl = this.renderer.getContext();
+    if (!gl.isContextLost()) {
+      this.renderer.resetState();
+      // getContext returns the same context on retry. Three's resetState
+      // leaves these CanvasTexture flags set, invalid for its next texImage3D.
+      gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+      gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+    }
+    this.renderer.dispose();
   }
   resize() {
     this.resizePending = false;
     const w = Math.max(1, innerWidth),
       h = Math.max(1, innerHeight);
-    this.touch = matchMedia('(pointer:coarse)').matches || w <= 760;
+    this.touch = w <= 760 || navigator.maxTouchPoints > 0 || !!window.matchMedia?.('(pointer:coarse)').matches;
     this.camera.aspect = w / h;
     this.camera.fov = w / h < 1 ? 72 : 56;
     this.camera.updateProjectionMatrix();
-    this.cap = Math.min(devicePixelRatio, 2, Math.sqrt(2380000 / (w * h)));
-    this.ratio = Math.min(this.ratio, this.cap);
+    const max = this.renderer.capabilities.maxTextureSize;
+    this.cap = Math.min(window.devicePixelRatio || 1, 2, max / Math.max(w, h), Math.sqrt(2380000 / (w * h)));
+    this.ratio = Math.min(this.ratio ?? (this.touch ? 1.28 : 1.5), this.cap);
     const a = Math.max(2, Math.round(w * this.ratio)),
       b = Math.max(2, Math.round(h * this.ratio));
     this.renderer.setSize(a, b, false);
     this.post.resize(a, b);
   }
   start(record) {
+    if (!this.renderer) this.init();
     if (this.resizePending) this.resize();
     this.deploying = true;
     this.record = { ...record };
@@ -95,6 +118,11 @@ export class Game {
     this.key.shadow.needsUpdate = true;
     this.follow(0.01);
     this.draw(0);
+    // Allocation failures (including the shadow and reflection passes) can
+    // be GL errors, not JS exceptions. Check once, not in the render loop.
+    const gl = this.renderer.getContext();
+    const error = gl.getError();
+    if (error !== gl.NO_ERROR || gl.isContextLost()) throw new Error(`WebGL first frame failed (${error})`);
   }
   spawn() {
     const p = this.player;

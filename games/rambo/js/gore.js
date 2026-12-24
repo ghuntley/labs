@@ -1,4 +1,4 @@
-import * as T from 'three';
+import * as T from '../vendor/three-0.170.0.module.min.js';
 import { Kit, texture, vec } from './kit.js';
 import { tier, trace } from './rules.js';
 
