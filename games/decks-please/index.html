@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#19191f">
+  <title>Decks, Please · The $5k Angel Investor</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='%2323222b' d='M0 0H16V16H0z'/%3E%3Cpath fill='%23ffca60' d='M7 0h2v2h4v3h-2V4H5v3h8v7H9v2H7v-2H3v-3h2v1h6V9H3V2h4Z'/%3E%3C/svg%3E">
+  <link rel="preload" href="fonts/Jersey10-Regular.ttf" as="font" type="font/ttf" crossorigin>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main id="game">
+    <canvas id="office" aria-hidden="true"></canvas>
+    <section id="title" aria-label="Main menu" hidden>
+      <div class="identity">
+        <h1><img src="title.svg" alt="Decks, Please"></h1>
+        <div class="subtitle">The $5k Angel Investor</div>
+      </div>
+      <nav class="choices" aria-label="Play modes">
+        <div class="play-row">
+          <button class="key step" id="earlier" aria-label="Previous week" hidden data-icon="left"></button>
+          <button class="key yellow" id="play"><span data-icon="play"></span> PLAY <b id="selection">Week 51</b></button>
+          <button class="key step" id="later" aria-label="Following week" hidden data-icon="right"></button>
+        </div>
+        <button class="key" id="endless"><span data-icon="endless"></span> Endless Deal Flow</button>
+        <div class="pair">
+          <button class="key small" id="help"><span data-icon="book"></span> How to play</button>
+          <button class="key small" id="records"><span data-icon="trophy"></span> Records</button>
+        </div>
+      </nav>
+      <div class="credit">Inspired by @5kangelinvestor</div>
+    </section>
+    <section id="desk" aria-label="Inspection desk" hidden>
+      <header class="hud">
+        <div class="brand">Decks, <em>Please</em></div>
+        <div class="metric"><span data-icon="calendar"></span><b id="week"></b></div>
+        <div class="metric"><span data-icon="deck"></span><b id="number"></b></div>
+        <div class="metric money"><span id="balanceLabel">Carry</span><b id="balance"></b></div>
+        <button class="key tool" id="menu" data-icon="menu" aria-label="Desk menu"></button>
+      </header>
+      <div class="booth">
+        <div class="monitor founder"><canvas id="founder" aria-label="Founder video feed"></canvas><span class="live">LIVE</span></div>
+        <div class="line pitch"><b id="speaker"></b><span id="pitch"></span></div>
+        <div class="line response"><b>You · $5k Angel</b><span id="response" aria-live="polite"></span></div>
+        <div class="monitor angel"><canvas id="angel" aria-label="The $5k Angel on his couch"></canvas></div>
+      </div>
+      <div class="desk-pad">
+        <nav id="documents" aria-label="Documents">
+          <button data-doc="0"><span data-icon="deck"></span>Pitch deck</button>
+          <button data-doc="1"><span data-icon="file"></span>Dossier</button>
+          <button data-doc="2"><span data-icon="book"></span>Memo<span id="newRules" aria-label="New rules"></span></button>
+        </nav>
+        <div class="papers" id="papers">
+          <article id="deck" aria-label="Pitch Deck"></article>
+          <article id="dossier" aria-label="Due Diligence Dossier"></article>
+          <article id="memo" aria-label="Investment Standards Memo"></article>
+        </div>
+        <div class="decision" id="decision" hidden aria-live="polite"></div>
+      </div>
+      <footer class="console">
+        <div id="status" role="status"></div>
+        <div id="tools">
+          <button class="key stamp pass" id="pass"><span data-icon="stamp"></span><span>Pass<small>Loser round</small></span></button>
+          <button class="key inspect" id="inspect" aria-pressed="false"></button>
+          <button class="key stamp wire" id="wire"><span data-icon="stamp"></span><span>Wire $5k<small>I'm in</small></span></button>
+        </div>
+        <button class="key yellow" id="next" hidden></button>
+      </footer>
+    </section>
+    <section id="ledger" aria-label="End-of-week ledger" hidden>
+      <div class="sheet">
+        <div id="statement"></div>
+        <div class="ledger-actions">
+          <button class="key yellow" id="advance"></button>
+          <button class="key" id="home">Main menu</button>
+        </div>
+      </div>
+    </section>
+    <button class="key tool" id="audio" aria-label="Sound"></button>
+    <dialog id="info" aria-labelledby="info-title">
+      <div class="dialog-top"><h2 id="info-title"></h2><button class="key tool" id="close" aria-label="Close" data-icon="cross"></button></div>
+      <div class="dialog-body">
+        <div id="guide">
+          <p><strong>1. Read the memo.</strong> Each week adds rules. Check earlier weeks too. Wire $5K if every rule passes, otherwise pass on the deal.</p>
+          <p><strong>2. Trust the dossier.</strong> Flip through the pitch deck and compare it with the SEC filing, background and agency checks.</p>
+          <p><strong>3. Get it on record.</strong> Tap Inspect, then two conflicting fields, or a field and a broken memo rule. Interrogate for a $250 bonus per finding on a correct call.</p>
+          <p><strong>4. Stamp once.</strong> Earn $250 per good pass or 20% of a $5,000 paper gain per good wire. A bad call costs $750. The syndicate fronts the checks.</p>
+          <p>Get a majority right to unlock the next week. In Endless, all rules apply. Keep your streak going across batches.</p>
+          <small>Keys: 1–3 documents · I inspect / question · P pass · W wire · N next · Esc menu</small>
+        </div>
+        <div id="stats" hidden><div id="totals"></div><div id="labs"></div></div>
+        <button id="resume" class="key yellow">Resume</button>
+        <button id="quit" class="key">Abandon week</button>
+      </div>
+    </dialog>
+  </main>
+  <script data-cfasync="false" type="module" src="main.js"></script>
+</body>
+</html>

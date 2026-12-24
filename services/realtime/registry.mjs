@@ -130,6 +130,13 @@ const valley = {
 // Public namespaces are opt-in. Keep old save decoders when adding schemas.
 export const registry = new Map([
   ['bunyip', game({ 'score-v1': board(points) }, shape({ score: points, depth: count(1_000) }))],
+  ['decks-please', game({
+    ...Object.fromEntries([51, 52, 53, 54, 55].map(week => [`week-${week}-v1`, board(count(20_000, 0, 250))])),
+    'streak-v1': board(count(999_999)),
+  }, d => exact(d, 'unlocked', 'completed', 'bestCarry', 'bestStreak', 'reviewed', 'wired', 'citations') &&
+    integer(d.unlocked, 51, 55) && flag(d.completed) && (!d.completed || d.unlocked === 55) &&
+    count(20_000, 0, 250)(d.bestCarry) && integer(d.bestStreak, 0, 999_999) && integer(d.reviewed, 0, 1e9) &&
+    integer(d.wired, 0, d.reviewed) && integer(d.citations, 0, d.reviewed))],
   ['doof-screen', game({ 'hype-v1': board(count(150_000)), 'streak-v1': board(count(30)) },
     shape({ best: count(150_000), streak: count(30), credits: count(1_000_000),
       upgrades: shape({ pole: level3, panels: level3, tape: level3, bank: level3 }) }))],

@@ -34,6 +34,16 @@ export const formats = {
       if (score !== null || depth !== null) return { score: score ?? 0, depth: depth ?? 0 };
     },
   },
+  'decks-please': {
+    initial: { unlocked: 51, completed: false, bestCarry: 0, bestStreak: 0, reviewed: 0, wired: 0, citations: 0 },
+    valid: d => exact(d, 'unlocked', 'completed', 'bestCarry', 'bestStreak', 'reviewed', 'wired', 'citations') &&
+      count(d.unlocked, 55, 51) && typeof d.completed === 'boolean' && (!d.completed || d.unlocked === 55) &&
+      count(d.bestCarry, 20_000) && d.bestCarry % 250 === 0 && count(d.bestStreak, 999_999) &&
+      count(d.reviewed, 1e9) && count(d.wired, d.reviewed) && count(d.citations, d.reviewed),
+    describe: d => `Week ${d.unlocked}${d.completed ? ' cleared' : ''} · $${d.bestCarry} best ledger · ` +
+      `${d.bestStreak} endless streak · ${d.reviewed} reviewed · ${d.wired} wired · ${d.citations} citations`,
+    legacy: () => null,
+  },
   'doof-screen': {
     initial: { best: 0, streak: 0, credits: 0, upgrades: { pole: 0, panels: 0, tape: 0, bank: 0 } },
     valid: d => exact(d, 'best', 'streak', 'credits', 'upgrades') && count(d.best, 150_000) &&

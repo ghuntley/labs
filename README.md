@@ -23,6 +23,7 @@ packages/realtime.nix        packages services/realtime/ with Node 22 and ws
 packages/site.nix            packages srv/ as a derivation
 packages/games.nix           packages games/ (each game served at /games/<name>/)
 srv/                         static site content (index.html, art/, ...)
+games/decks-please/          Decks, Please: inspect pitch decks as the $5k Angel Investor (ES modules, pixel art + Web Audio)
 games/doof-screen/           DOOF SCREEN: bush-doof pole balancing, LED meme deck and shed upgrades (plain ES modules + Canvas 2D)
 games/hydroplane/            Hydroplane: skip across the harbor and wreck on the ferry in 11 cars (plain ES modules + local Three.js)
 games/sniper/                Sniper: Val d’Acier, a 3D WWII Alpine sniper valley with drop-in PvP, garrison patrols and replayable X-ray kill shots (ES modules + local Three.js)
@@ -61,6 +62,14 @@ nginx forwards `/realtime/` to `labs-realtime` on `127.0.0.1:8787` only. The
 private state directory holds `/var/lib/labs-realtime/labs.sqlite` and its WAL.
 Use SQLite online backup before migrations, not a copy of the live main file.
 The health path is `/realtime/v1/health`. Local harnesses use throwaway state.
+
+### Decks, Please
+
+Open `/games/decks-please/` on `serve-realtime`. Inspired by @5kangelinvestor’s Week 51: check the pitch deck against the dossier and weekly standards memo. Tap Inspect, then two conflicting fields (or a field and a rule) to interrogate for a bonus. Pass or wire $5K. A majority of correct calls opens the next week, through Week 55. Endless Deal Flow uses all rules and carries a streak across batches. Keyboard: 1–3 for documents, I to inspect/interrogate, P/W to stamp, N to advance, Esc for the desk menu.
+
+Records opens the optional Labs leaderboard and sync controls. One completed ledger is one run: separate weekly boards rank nonnegative net carry, and the endless board ranks consecutive correct calls. The auto/1 slot stores campaign unlocks, completion, personal bests and total reviews, wires and citations. No mid-week save, import or automatic merge. Sound preference stays local. The bundled Jersey 10 font is under the [OFL](games/decks-please/fonts/OFL.txt).
+
+Run `node --test tests/decks-please/*.test.mjs` and both `tests/decks-please/{spec,flow.spec}.ts` with Bombadil against `http://localhost:8766/games/decks-please/`. The focused flow questions a founder, prints a citation and opens Week 52. See `tests/decks-please/touch.mjs` for the mobile and offline smoke test.
 
 ### DOOF SCREEN
 
