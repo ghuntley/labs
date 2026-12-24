@@ -34,6 +34,14 @@ export const formats = {
       if (score !== null || depth !== null) return { score: score ?? 0, depth: depth ?? 0 };
     },
   },
+  'doof-screen': {
+    initial: { best: 0, streak: 0, credits: 0, upgrades: { pole: 0, panels: 0, tape: 0, bank: 0 } },
+    valid: d => exact(d, 'best', 'streak', 'credits', 'upgrades') && count(d.best, 150_000) &&
+      count(d.streak, 30) && count(d.credits, 1_000_000) && levels(d.upgrades, { pole: 3, panels: 3, tape: 3, bank: 3 }),
+    describe: d => `${d.best} hype · ${d.streak} streak · ${d.credits} credits · Pole ${d.upgrades.pole} / ` +
+      `Panels ${d.upgrades.panels} / Tape ${d.upgrades.tape} / Bank ${d.upgrades.bank}`,
+    legacy: () => null,
+  },
   esky: {
     initial: { score: 0, wave: 0 },
     valid: d => exact(d, 'score', 'wave') && count(d.score, 20_000_000) && d.score % 5 === 0 && count(d.wave, 200, 1),

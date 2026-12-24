@@ -23,6 +23,7 @@ packages/realtime.nix        packages services/realtime/ with Node 22 and ws
 packages/site.nix            packages srv/ as a derivation
 packages/games.nix           packages games/ (each game served at /games/<name>/)
 srv/                         static site content (index.html, art/, ...)
+games/doof-screen/           DOOF SCREEN: bush-doof pole balancing, LED meme deck and shed upgrades (plain ES modules + Canvas 2D)
 games/hydroplane/            Hydroplane: skip across the harbor and wreck on the ferry in 11 cars (plain ES modules + local Three.js)
 games/sniper/                Sniper: Val d’Acier, a 3D WWII Alpine sniper valley with drop-in PvP, garrison patrols and replayable X-ray kill shots (ES modules + local Three.js)
 games/rambo/                 rambo: blood yard, third-person survival shooter with mercenary waves and live drop-in PvP for up to eight players (plain ES modules + three.js)
@@ -60,6 +61,14 @@ nginx forwards `/realtime/` to `labs-realtime` on `127.0.0.1:8787` only. The
 private state directory holds `/var/lib/labs-realtime/labs.sqlite` and its WAL.
 Use SQLite online backup before migrations, not a copy of the live main file.
 The health path is `/realtime/v1/health`. Local harnesses use throwaway state.
+
+### DOOF SCREEN
+
+Open `/games/doof-screen/` on `serve-realtime`. Drag the rig or use A/D or ←/→ to keep the pointer in the green and catch battery packs. Tap the called meme (1–4) on a pulse to rally mates. Esc pauses. Last a minute for the Sunrise Encore. Inspired by @harry.b.t’s DIY doof screen. Original local pixel art, visual beat clock and Web Audio sound effects.
+
+The Shed spends Hype Credits between sets. The auto/1 slot stores only best hype, best streak, credits and four upgrade levels, mirrored at `labs.doof-screen.auto-v1` by `games/progress.js`. No legacy import or automatic wallet merge. Scores → Leaderboard lets you opt in to publishing each finished set on `hype-v1` and `streak-v1` (all rigs, client-reported). Progress sync is separate.
+
+Run `node --test tests/doof-screen/*.test.mjs tests/realtime/*.test.mjs` and both `tests/doof-screen/{spec,flow.spec}.ts` with Bombadil against `http://localhost:8766/games/doof-screen/` for two minutes each. See `tests/doof-screen/touch.mjs` for first-tap and multi-touch checks.
 
 ### Hydroplane
 

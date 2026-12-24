@@ -130,6 +130,9 @@ const valley = {
 // Public namespaces are opt-in. Keep old save decoders when adding schemas.
 export const registry = new Map([
   ['bunyip', game({ 'score-v1': board(points) }, shape({ score: points, depth: count(1_000) }))],
+  ['doof-screen', game({ 'hype-v1': board(count(150_000)), 'streak-v1': board(count(30)) },
+    shape({ best: count(150_000), streak: count(30), credits: count(1_000_000),
+      upgrades: shape({ pole: level3, panels: level3, tape: level3, bank: level3 }) }))],
   ['esky', game({ 'score-v1': board(yard) }, shape({ score: yard, wave: count(200, 1) }))],
   ['grind-the-rail', game({ 'starter-v1': board(count(120)), 'built-v1': board(count(15_480)) },
     d => rail(d) && d.best <= d.extensions.reduce((ft, id) => ft + lengths[id], 120))],

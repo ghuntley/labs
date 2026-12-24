@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en-AU">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#0a071e">
+  <title>DOOF SCREEN — Bush Doof Arcade</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='%2313102c' d='M0 0h16v16H0z'/%3E%3Cpath fill='%23ffda26' d='M7 1h6L9 6h4L4 16l2-7H3z'/%3E%3C/svg%3E">
+  <link rel="preload" href="doof.otf" as="font" type="font/otf" crossorigin>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body data-screen="title">
+  <svg style="display:none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="cup" viewBox="0 0 20 20">
+      <path fill="#e87718" d="M2 3h16v5h-2v2h-3v2h-2v3h4v3H5v-3h4v-3H7v-2H4V8H2z"/>
+      <path fill="#ffda2c" fill-rule="evenodd" d="M5 1h10v2h4v4h-2v2h-3v1h-2v2H8v-2H6V9H3V7H1V3h4zM3 5v2h2V5zm12 0v2h2V5zM9 12h2v3h3v1H6v-1h3z"/>
+      <path fill="#ffffb2" d="M6 2h7v1H8v4H6z"/>
+    </symbol>
+    <symbol id="coin" viewBox="0 0 16 16"><path fill="#ff8d21" d="M4 0h8v2h2v2h2v8h-2v2h-2v2H4v-2H2v-2H0V4h2V2h2z"/><path fill="#ffde1b" d="M4 0h7v2h2v2h1v7h-2v2H3v-2H1V4h1V2h2z"/><path fill="#ff8d21" d="M6 3h3v7H6z"/><path fill="#ffffb2" d="M4 1h5v1H4v2H2V2h2z"/></symbol>
+    <symbol id="tools" viewBox="0 0 20 20"><path fill="#fa772d" d="M1 3h3v1h2v2h2v2h2v2h3V9h2v2h2v2h2v4h-2v2h-4v-2h-2v-2H9v-2h2v-1H9v-2H7V8H5V6H3V5H1z"/><path fill="#ffd02a" d="M13 11h1v1h2v2h2v2h-2v-2h-2v-2h-1z"/><path fill="#a2a6de" d="M10 3h2V1h4v2h-2v4h4V5h2v4h-2v2h-6v2h-2v2H8v2H6v2H2v-1H1v-4h2v-2h2v-2h2V8h3z"/><path fill="#f3fbff" d="M10 3h2V1h3v1h-2v2h-1v4h-2zM2 14h2v-2h2v-2h2V8h2v2H8v2H6v2H4v2H2z"/><path fill="#37325e" d="M3 16h2v2H3z"/></symbol>
+    <symbol id="podium" viewBox="0 0 20 20"><path fill="#ff7bc7" d="M0 9h6v9H0z"/><path fill="#ffe148" d="M7 3h6v15H7z"/><path fill="#37efff" d="M14 12h6v6h-6z"/><path opacity=".3" d="M0 15h6v3H0zm7 0h6v3H7zm7 0h6v3h-6z"/><path fill="#fffbd3" d="M7 3h6v2H7z"/></symbol>
+    <symbol id="soundOn" viewBox="0 0 20 20"><path d="M1 7h4V5h2V3h3v14H7v-2H5v-2H1zM12 7h2v6h-2zm3-3h2v2h-2zm2 2h2v8h-2zm-2 8h2v2h-2z"/></symbol>
+    <symbol id="soundOff" viewBox="0 0 20 20"><path d="M1 7h4V5h2V3h3v14H7v-2H5v-2H1zM12 7h2v2h-2zm4 0h2v2h-2zm-2 2h2v2h-2zm2 2h2v2h-2zm-4 0h2v2h-2z"/></symbol>
+    <symbol id="go" viewBox="0 0 16 16"><path d="M2 0h3v2h3v2h3v2h3v4h-3v2H8v2H5v2H2z"/></symbol>
+    <symbol id="pauseIcon" viewBox="0 0 16 16"><path d="M2 1h4v14H2zm8 0h4v14h-4z"/></symbol>
+    <symbol id="arrow" viewBox="0 0 16 16"><path d="M7 1h3v2h2v2h2v2h2v2h-2v2h-2v2h-2v2H7v-2h2v-2h2v-1H0V6h11V5H9V3H7z"/></symbol>
+    <symbol id="heart" viewBox="0 0 13 12"><path d="M2 0h3v2h3V0h3v2h2v4h-2v2H9v2H8v2H5v-2H4V8H2V6H0V2h2z"/><path fill="#fff" opacity=".65" d="M2 2h2v2H2z"/></symbol>
+  </svg>
+  <canvas id="scene" aria-label="DIY dual LED screen on a painter’s pole at a bush doof"></canvas>
+  <main id="game">
+    <section id="title">
+      <header>
+        <div class="record"><svg><use href="#cup"/></svg><div>Best hype<strong id="best">0</strong></div></div>
+        <button id="sound" class="key square" aria-label="Sound effects" aria-pressed="true"><svg><use href="#soundOn"/></svg></button>
+        <button id="help" class="key square" aria-label="How to play">?</button>
+      </header>
+      <div id="titleRig" class="rig">
+        <h1>Doof Screen</h1>
+        <div id="slogan"><span>Doof sticks are out</span><strong>Doof screens are in</strong></div>
+      </div>
+      <div id="launch">
+        <div class="playRow"><button id="play" class="key primary"><svg><use href="#go"/></svg>Play</button></div>
+        <div class="row"><button id="workshop" class="key"><svg><use href="#tools"/></svg>The Shed</button><button id="scores" class="key"><svg><use href="#podium"/></svg>Scores</button></div>
+      </div>
+    </section>
+    <section id="hud" hidden>
+      <div id="readouts">
+        <div class="score">Hype<strong id="score">0</strong></div>
+        <div class="set"><span id="phase">Warmup</span><span id="clock">1:00</span></div>
+        <div class="status">
+          <div id="health" aria-label="Stability"><svg><use href="#heart"/></svg><svg><use href="#heart"/></svg><svg><use href="#heart"/></svg></div>
+          <div id="battery"><i><b></b></i><span id="charge">100%</span></div>
+        </div>
+        <button class="key square" id="pause" aria-label="Pause"><svg><use href="#pauseIcon"/></svg></button>
+      </div>
+      <div id="cue">
+        <div id="pulse"><canvas width="16" height="16"></canvas></div>
+        <div><b id="call"></b><span id="instruction"></span></div>
+        <div id="beats"><i></i><i></i><i></i><i></i></div>
+      </div>
+      <div id="hudRig" class="rig"></div>
+      <div id="reaction" hidden><strong id="verdict"></strong><span id="quip"></span></div>
+      <div id="controls">
+        <div id="tally"><span><b id="streak">0</b> streak</span><span><b id="mates">0</b> mates</span></div>
+        <div id="balance">
+          <button class="key pad" id="left" aria-label="Lean left"><svg><use href="#arrow"/></svg><kbd>A</kbd></button>
+          <div id="level">
+            <div><span id="force">Balance</span><b id="multi">×2</b></div>
+            <div id="gauge"><i id="needle"></i><b id="pack" hidden>+</b></div>
+          </div>
+          <button class="key pad" id="right" aria-label="Lean right"><svg><use href="#arrow"/></svg><kbd>D</kbd></button>
+        </div>
+        <div id="deck">
+          <button id="m0" class="key pad"><kbd>1</kbd><canvas width="16" height="16"></canvas>Pokies</button>
+          <button id="m1" class="key pad"><kbd>2</kbd><canvas width="16" height="16"></canvas>Crying</button>
+          <button id="m2" class="key pad"><kbd>3</kbd><canvas width="16" height="16"></canvas>Floss dog</button>
+          <button id="m3" class="key pad"><kbd>4</kbd><canvas width="16" height="16"></canvas>Toast</button>
+        </div>
+      </div>
+    </section>
+    <section id="paused" class="overlay" hidden>
+      <div class="panel">
+        <h2>Paused</h2><p>Hydrate, mate.</p>
+        <button class="key primary" id="resume">Resume</button>
+        <div class="row"><button id="effects" class="key">Sound on</button><button id="quit" class="key">Quit set</button></div>
+      </div>
+    </section>
+    <section id="result" class="overlay" hidden>
+      <div class="panel">
+        <div id="outcome"></div><h2 id="headline"></h2><p id="punchline"></p>
+        <div id="total"></div><div id="recordLabel"></div>
+        <div class="row stats"><div><b id="longest"></b>Streak</div><div><b id="perfect"></b>Perfect</div><div><b id="found"></b>Mates</div></div>
+        <div class="wallet"><svg><use href="#coin"/></svg><span id="earned"></span> Hype credits</div>
+        <button id="replay" class="key primary"><svg><use href="#go"/></svg>Replay</button>
+        <div class="row"><button id="upgrade" class="key"><svg><use href="#tools"/></svg>The Shed</button><button id="home" class="key">Menu</button></div>
+      </div>
+    </section>
+    <section id="shed" hidden>
+      <div id="shedRig" class="rig"></div>
+      <div class="panel">
+        <h2>The Shed</h2>
+        <div class="wallet"><svg><use href="#coin"/></svg><span id="credits">0</span> Hype credits</div>
+        <div id="parts"></div>
+        <div class="row"><button id="back" class="key">Menu</button><button id="again" class="key primary"><svg><use href="#go"/></svg>Play</button></div>
+      </div>
+    </section>
+    <section id="guide" class="overlay" hidden>
+      <div class="panel">
+        <h2>How to play</h2>
+        <p><b>Keep it upright.</b> Drag the pole or tap left/right (A/D or arrows). Green doubles hype. Red bonks a raver. Steer back fast or crash!</p>
+        <p><b>Match the call.</b> Tap the glowing meme (1–4) once per call. Time it to the flashing ring for Perfect. Chain hits for a multiplier and bring your mates home.</p>
+        <p><b>Last 60 seconds.</b> Perfects and catching green + packs with the balance needle recharge you. Three bonks or a flat battery ends the set. Esc pauses.</p>
+        <button id="gotIt" class="key primary">Got it</button>
+      </div>
+    </section>
+    <section id="offline" class="overlay" hidden>
+      <div class="panel"><h2>Local bests</h2><p id="records"></p><p>Live scores unavailable. Solo play still works.</p><button id="closeLocal" class="key">Back</button></div>
+    </section>
+    <div hidden><span id="host"></span></div>
+  </main>
+  <script data-cfasync="false">
+    // Preserve the very first native click even if a module is still in flight.
+    // The SDK mounts outside the layout; it can never move PLAY under a finger.
+    const game = document.getElementById('game');
+    const pending = [];
+    game.addEventListener('click', e => {
+      const button = e.composedPath().find(node => node instanceof HTMLButtonElement);
+      if (!button || button.classList.contains('labs-open')) return;
+      if (game.press) game.press(button.id, e.detail); else pending.push(button.id);
+    });
+    game.bind = press => { game.press = press; pending.splice(0).forEach(id => press(id)); };
+  </script>
+  <script data-cfasync="false" type="module" src="main.js"></script>
+</body>
+</html>
