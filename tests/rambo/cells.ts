@@ -21,8 +21,14 @@ export const ui = extract(({ document: d, window: w }) => {
     title: shown('title'),
     results: shown('results'),
     hp: number('hp'),
-    ammo: number('ammo'),
-    capacity: number('mag'),
+    weapon: text('weapon'),
+    icons: ['lmg', 'pump', 'saw', 'teeth'].filter(shown).join(','),
+    ammo: text('ammo'),
+    capacity: text('mag'),
+    counter: shown('capacity'),
+    shield: shown('shield'),
+    shieldText: text('shield').toUpperCase(),
+    status: text('status'),
     score: number('score'),
     life: number('life'),
     high: number('high'),
@@ -47,6 +53,8 @@ export const ui = extract(({ document: d, window: w }) => {
     enemies: text('enemies'),
     live: text('live').toUpperCase(),
     guide: shown('guide'),
+    controls: text('guide'),
+    listing: d.querySelector('li > a[href="/games/rambo/"]')?.parentElement?.textContent,
     zoomLocked:
       d.querySelector('meta[name=viewport]')?.getAttribute('content') ===
         'width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover' &&

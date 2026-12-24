@@ -45,7 +45,10 @@ AGENTS.md                    rules for coding agents (Bombadil for property-base
 [Ten-second dash](https://labs.ghuntley.com/sdk/demo/) demonstrates invite races,
 live client-reported personal bests and optional private progress sync.
 [Blood Yard](https://labs.ghuntley.com/games/rambo/) shows how to start local
-play immediately and join a live world in the background. Use the
+play immediately and join a live world in the background. Switch between the
+M60, pump shotgun and chainsaw with 1–3, Q, the wheel or Swap. Hold Fire to
+rev the saw. Spawns favor cover, push campers away and grant a 2.8-second
+shield that drops on attack. Use the
 [SDK recipes](https://labs.ghuntley.com/sdk/skill.md) and
 [agent checklist](https://labs.ghuntley.com/sdk/agent.md) before integrating.
 `/sdk/labs.js` is a dependency-free browser module. Games register explicitly in

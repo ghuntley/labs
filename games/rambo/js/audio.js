@@ -4,6 +4,8 @@ export function sound() {
   let ctx,
     bus,
     noise,
+    motor,
+    cylinder,
     muted = false,
     active = false;
   let track;
@@ -43,7 +45,7 @@ export function sound() {
   }
   function disconnect() {
     const old = ctx;
-    ctx = bus = noise = null;
+    ctx = bus = noise = motor = cylinder = null;
     try {
       old?.close?.()?.catch(() => {});
     } catch {
@@ -115,6 +117,56 @@ export function sound() {
     src.start(t);
     src.stop(t + duration);
   }
+  // One looping cylinder, not one oscillator per frame. Uneven combustion
+  // pulses and a spitting exhaust speed up together as the throttle opens.
+  function ignition() {
+    const buffer = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let start = 0; start < data.length;) {
+      const period = Math.round(ctx.sampleRate * (0.022 + Math.random() * 0.008));
+      const power = 0.53 + Math.random() * 0.47;
+      for (let i = 0; i < period && start + i < data.length; i++) {
+        const t = i / period;
+        const thump = Math.sin(t * (24 - 7 * t));
+        data[start + i] = power * Math.exp(-4 * t) * (thump + (Math.random() - 0.5) * 1.1);
+      }
+      start += period;
+    }
+    return buffer;
+  }
+  function saw(equipped, rev, grind) {
+    if (!ctx) return;
+    try {
+      const t = ctx.currentTime;
+      if (!active || !equipped || muted) {
+        if (motor) {
+          motor.amp.gain.setTargetAtTime(0, t, 0.014);
+          motor.src.stop(t + 0.09);
+          motor = null;
+        }
+        return;
+      }
+      if (!motor) {
+        const src = ctx.createBufferSource(), filter = ctx.createBiquadFilter(), amp = gain(0);
+        cylinder ??= ignition();
+        src.buffer = cylinder;
+        src.loop = true;
+        filter.type = 'lowpass';
+        filter.frequency.value = 690;
+        src.connect(filter).connect(amp).connect(bus);
+        src.start();
+        motor = { src, filter, amp };
+      }
+      const state = grind ? 'grind' : rev ? 'rev' : 'idle';
+      if (motor.state === state) return;
+      motor.state = state;
+      motor.src.playbackRate.setTargetAtTime(grind ? 3.3 : rev ? 4.4 : 1, t, rev ? 0.044 : 0.12);
+      motor.filter.frequency.setTargetAtTime(rev ? 3600 : 690, t, 0.07);
+      motor.amp.gain.setTargetAtTime(rev ? 0.74 : 0.31, t, 0.03);
+    } catch {
+      disconnect();
+    }
+  }
   function shot(pump = false, far = false) {
     const v = far ? 0.2 : 1;
     punch(pump ? 0.61 : 0.31, v * 1.62, pump ? 171 : 145);
@@ -149,6 +201,12 @@ export function sound() {
   }
   return {
     unlock,
+    saw,
+    grind() {
+      punch(0.113, 0.54, 150 + Math.random() * 80);
+      hiss(0.21, 1.25, 490);
+      for (let i = 0; i < 3; i++) hiss(0.063, 0.48, 1100 + Math.random() * 2000, i * 0.031, 2);
+    },
     shot,
     splat,
     rack,
@@ -177,6 +235,7 @@ export function sound() {
     },
     play(on) {
       active = on;
+      if (!on) saw(false);
       level();
     },
   };

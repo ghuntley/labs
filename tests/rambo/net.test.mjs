@@ -43,7 +43,7 @@ test('PLAY before SDK readiness, rate-limited admission, reconnect and world exp
   yard.play();
   assert.equal(attempts.length, 0);
   yard.ready(client);
-  assert.equal(attempts[0].mode, 'yard-v1');
+  assert.equal(attempts[0].mode, 'yard-v2');
   attempts[0].reject({ code: 'rate_limited', retryAfterMs: 5000 });
   await turn();
   t.mock.timers.tick(4999);

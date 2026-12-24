@@ -3,10 +3,19 @@ export const clamp = (n, lo, hi) => Math.min(hi, Math.max(lo, n));
 export const angle = a => Math.atan2(Math.sin(a), Math.cos(a));
 export const range = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 export const tier = metres => (metres < 6 ? 2 : metres <= 12 ? 1 : 0);
+export const SAW = 2;
+export const SHIELD_TIME = 2.8;
+export const CLEAR_RADIUS = 4.5;
 export const guns = [
   { name: 'M60', mag: 100, reload: 2.65, interval: 0.12, pellets: 1, damage: 36, spread: 0.014 },
   { name: '12-Gauge', mag: 8, reload: 2.1, interval: 0.86, pellets: 12, damage: 23, spread: 0.093 },
+  // One event per sweep, leaving room for the SDK's 10 motion samples/s.
+  { name: 'Chainsaw', mag: Infinity, interval: 0.11, damage: 28, reach: 2.25, cone: 0.72 },
 ];
+export function weaponIndex(current, command) {
+  if (command >= 0) return command;
+  return (current + (command === -1 ? 1 : -1) + guns.length) % guns.length;
+}
 export const spawns = [
   [0, 12, 0],
   [0.64, -3, Math.PI],
@@ -16,15 +25,107 @@ export const spawns = [
   [17, 13, -0.95],
   [-13, 14, 0.78],
   [9, -12, -2.56],
+  [-17, -9, 2.2],
+  [-11, -5.6, 1.35],
+  [-11, 5.5, 1.25],
+  [-5, 13.7, 0.32],
+  [1, -12, Math.PI],
+  [17, -3.6, -1.25],
+  [8.5, 5, -0.31],
+  [12, 13.6, -0.85],
 ];
 
-// Seat numbers never shift when others leave. Avoid occupied starts on late
-// joins and choose the clearest of all eight points after a death.
-export function spawnPoint(seat, deaths, threats) {
-  const initial = spawns[(seat - 1 + deaths) % spawns.length];
-  const clearance = ([x, z]) => Math.min(...threats.map(a => range({ x, z }, a)));
-  if (!deaths && clearance(initial) >= 3) return initial;
-  return spawns.reduce((best, point) => (clearance(point) > clearance(best) ? point : best), initial);
+export function sight(walls, from, to, height = 1.44, pad = 0) {
+  const t = range(from, to) || 0.01;
+  const d = { x: (to.x - from.x) / t, y: 0, z: (to.z - from.z) / t };
+  return !trace(walls, { x: from.x, y: height, z: from.z }, d, t, pad).obstacle;
+}
+const forward = (a, b) => (b.x - a.x) * Math.sin(a.yaw) - (b.z - a.z) * Math.cos(a.yaw);
+
+// Rotate ties by stable seat, but never privilege a contested start. Cover
+// matters even against somebody facing away; a lined-up shot costs more.
+export function spawnPoint(seat, deaths, threats, walls = [], deathSpot) {
+  const living = threats.filter(a => a.hp == null || a.hp > 0);
+  let best, high = -Infinity;
+  for (let i = 0; i < spawns.length; i++) {
+    const candidate = spawns[(seat - 1 + deaths + i) % spawns.length];
+    const [x, z] = candidate, point = { x, z };
+    let nearest = 60, risk = 0;
+    for (const a of living) {
+      const d = range(a, point);
+      nearest = Math.min(nearest, d);
+      if (!sight(walls, a, point)) continue;
+      const cone = a.w === SAW ? guns[SAW].cone : a.w === 1 ? 0.85 : 0.94;
+      risk += 11;
+      if (forward(a, point) >= cone * d && (a.w !== SAW || d < CLEAR_RADIUS))
+        risk += a.wind > 0 || a.flash > 0 || a.rev > 0 ? 35 : 20;
+    }
+    if (deathSpot && range(deathSpot, point) < 3) risk += 24;
+    // Don't pick a point on top of a camper, even behind perfect cover.
+    const score = nearest - risk - (nearest < CLEAR_RADIUS ? 1000 + (CLEAR_RADIUS - nearest) * 30 : 0);
+    if (score > high) {
+      best = candidate;
+      high = score;
+    }
+  }
+  return best;
+}
+
+// Prefer the authored entries, then open navigation cells. Never fall back
+// to an unsafe entry, even when a full yard squeezes the wave.
+export function wavePositions(count, players, entries, open) {
+  const result = [];
+  const safe = point => players.every(a => {
+    const d = range(a, point);
+    return a.hp <= 0 || (d >= 6 && (d >= 11 || forward(a, point) >= -0.5 * d));
+  });
+  function add(point) {
+    if (safe(point) && result.every(other => range(point, other) >= 2.5)) result.push(point);
+    return result.length === count;
+  }
+  for (const [x, z] of entries) if (add({ x, z })) return result;
+  for (const point of open) if (add(point)) break;
+  return result;
+}
+
+// Only push actors owned by this simulation. Small collision steps prevent
+// clearing through thin barriers; cancel a mercenary's telegraphed shot.
+export function repel(actor, source, walls, distance) {
+  const d = range(actor, source);
+  const x = d ? (actor.x - source.x) / d : -Math.sin(actor.yaw ?? 0);
+  const z = d ? (actor.z - source.z) / d : Math.cos(actor.yaw ?? 0);
+  for (let left = distance; left > 0; left -= 0.2) {
+    const step = Math.min(0.2, left);
+    move(actor, x * step, z * step, walls);
+  }
+  actor.wind = 0;
+  actor.stagger = 0.42;
+}
+export function clearSpawn(source, actors, walls) {
+  for (const a of actors) {
+    const d = range(a, source);
+    if (a === source || !a.hp || a.shield > 0 || d >= CLEAR_RADIUS || !sight(walls, source, a)) continue;
+    repel(a, source, walls, Math.min(3.2, CLEAR_RADIUS - d + 0.6));
+  }
+}
+
+export function guardZone(a, dt, walls) {
+  const zone = spawns.find(([x, z]) => Math.hypot(a.x - x, a.z - z) < 1.6);
+  a.camp = zone && !a.shield ? (a.camp || 0) + dt : 0;
+  if (a.camp < 7) return false;
+  a.camp = 0;
+  repel(a, { x: zone[0], z: zone[1] }, walls, 2.4);
+  return true;
+}
+
+// Sweep the blade from the body, not the offset camera. Reject even a
+// narrow obstruction between the two bodies, including waist-high cover.
+export function sawTargets(player, targets, walls) {
+  const spec = guns[SAW];
+  return targets.filter(a => {
+    const d = range(player, a);
+    return a.hp > 0 && d <= spec.reach && forward(player, a) >= d * spec.cone && sight(walls, player, a, 1, 0.08);
+  });
 }
 
 export function hitTuple(target, { damage, distance, head }) {
@@ -46,13 +147,16 @@ export function confirmedKill(state, seat, shots) {
     s => s.shot === v.shot && s.targetLife === state.d - 1 && s.cm === v.cm && s.w === v.w && s.head === v.head
   );
 }
-export const points = (distance, head, pvp) => (pvp ? 300 : 100) + tier(distance) * 50 + (head ? 50 : 0);
+export const points = (distance, head, pvp, w) =>
+  (pvp ? 300 : 100) + tier(distance) * 50 + (head ? 50 : 0) + (w === SAW ? 50 : 0);
 export function snapshot(p) {
   return {
     x: Math.round(p.x * 100),
     z: Math.round(p.z * 100),
     yaw: Math.round(angle(p.yaw) * 1000),
     w: p.w,
+    shield: Math.ceil((p.shield || 0) * 1000),
+    rev: p.rev > 0,
     hp: p.hp,
     k: p.k,
     d: p.d,

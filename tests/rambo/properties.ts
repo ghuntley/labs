@@ -7,18 +7,33 @@ export const exclusive_combat_and_menu_screens = always(() => {
 });
 export const combat_meters_are_bounded = always(() => {
   const u = ui.current;
+  const ammo = Number(u.ammo);
+  const weapon = u.weapon === 'Chainsaw'
+    ? u.icons === 'saw,teeth' && !u.counter && !u.capacity && ['INF', 'REV'].includes(u.ammo) && u.status !== 'Reloading'
+    : u.counter && /^\d+$/.test(u.ammo) && ammo >= 0 && ammo <= Number(u.capacity) &&
+      ((u.weapon === 'M60' && u.icons === 'lmg' && u.capacity === '100') ||
+       (u.weapon === '12-Gauge' && u.icons === 'pump' && u.capacity === '8'));
   return (
     !u.play ||
     (u.hp >= 0 &&
       u.hp <= 100 &&
-      [8, 100].includes(u.capacity) &&
-      u.ammo >= 0 &&
-      u.ammo <= u.capacity &&
+      weapon &&
       u.life >= 0 &&
       u.life <= u.streak &&
       u.score >= 0 &&
       u.score <= u.high)
   );
+});
+export const shield_only_protects_full_health_non_attackers = always(() => {
+  const u = ui.current;
+  return !u.shield || (u.play && u.hp === 100 && u.shieldText === 'SPAWN SHIELD' &&
+    (u.weapon === 'Chainsaw' ? u.ammo === 'INF' : u.ammo === u.capacity));
+});
+export const controls_and_game_listings_cover_the_full_loadout = always(() => {
+  const u = ui.current;
+  const loadout = /M60.*pump shotgun.*chainsaw/i;
+  return (!u.guide || (loadout.test(u.controls) && /spawn shield/i.test(u.controls))) &&
+    (!u.listing || loadout.test(u.listing));
 });
 export const records_include_this_run = always(() => {
   const u = ui.current;

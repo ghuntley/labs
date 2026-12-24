@@ -63,30 +63,38 @@ const workshop = shape({
 // Live combat is client-reported. A victim confirms the killing shot in its
 // own state; keep that verdict immutable until the next death, even on respawn.
 const yardLimit = 99_999_999;
-const verdict = shape({ by: count(yardLimit), shot: count(yardLimit), cm: count(6000), w: count(1), head: flag });
+const verdict = shape({ by: count(yardLimit), shot: count(yardLimit), cm: count(6000), w: count(2), head: flag });
+const fighter = ['x', 'z', 'yaw', 'w', 'hp', 'k', 'd', 's', 'f', 'p', 'death'];
 const bloodYard = {
   max: 8,
   validate(s, prev) {
-    if (!exact(s, 'x', 'z', 'yaw', 'w', 'hp', 'k', 'd', 's', 'f', 'p', 'death') ||
+    if (!exact(s, ...fighter, 'shield', 'rev') ||
         !integer(s.x, -2000, 2000) || !integer(s.z, -1700, 1700) || !integer(s.yaw, -3142, 3142) ||
-        !integer(s.w, 0, 1) || !integer(s.hp, 0, 100) || !integer(s.s, prev?.s ?? 0, 9_999_999) ||
+        !integer(s.w, 0, 2) || !integer(s.hp, 0, 100) || !integer(s.s, prev?.s ?? 0, 9_999_999) ||
         !['k', 'd', 'f', 'p'].every(key => integer(s[key], prev?.[key] ?? 0, yardLimit))) return false;
+    // Death increments d before the respawn. A living seat cannot turn its
+    // shield back on, extend it or fire under it. Time left is in ms.
+    if (!integer(s.shield, 0, 2800) || !flag(s.rev) || (s.rev && (s.w !== 2 || !s.hp || !s.f))) return false;
+    if (s.shield && (s.hp !== 100 || s.rev || (!s.d && s.f) ||
+        (prev?.d === s.d && (s.f !== prev.f || (prev.hp && s.shield > prev.shield))))) return false;
     if (!s.d) return s.hp > 0 && s.death === null;
     const v = s.death;
-    return verdict(v) && !!v.by === !!v.shot && (s.d !== prev?.d ||
+    return verdict(v) && (v.w !== 2 || (v.cm <= 225 && !v.head && !!v.by)) && !!v.by === !!v.shot && (s.d !== prev?.d ||
       Object.keys(v).every(key => v[key] === prev.death[key]) && (s.hp > 0 || !prev.hp));
   },
-  // One event per trigger pull, including all shotgun victims. Tuple fields:
+  // One event per trigger pull or saw tick, including every victim. Tuple fields:
   // target seat, target life (death count), damage, range in cm, headshot.
   validateEvent(e, prev) {
     if (!exact(e, 'shot', 'w', 'hits') || !integer(e.shot, (prev?.shot ?? 0) + 1, yardLimit) ||
-        !integer(e.w, 0, 1) || !Array.isArray(e.hits) || !integer(e.hits.length, 1, e.w ? 7 : 1)) return false;
+        !integer(e.w, 0, 2) || !Array.isArray(e.hits) || !integer(e.hits.length, 1, e.w ? 7 : 1)) return false;
     const targets = new Set();
     for (const hit of e.hits) {
       if (!Array.isArray(hit) || hit.length !== 5) return false;
       const [id, life, damage, cm, head] = hit;
       if (targets.has(id) || !integer(id, 1, yardLimit) || !integer(life, 0, yardLimit) ||
           !integer(damage, 1, e.w || head ? 100 : 56) || !integer(cm, 0, 6000) || !integer(head, 0, 1)) return false;
+      // 2.25 m sweep, body only, at most ceil(28 × Swagger) per tick.
+      if (e.w === 2 && (cm > 225 || head || damage > 44)) return false;
       targets.add(id);
     }
     return true;
@@ -112,14 +120,18 @@ export const registry = new Map([
     'night-4-v1': board(loot), 'endless-night-v1': board(count(99_999, 5)) }, den)],
   ['ute', game({ 'metres-v1': board(metres) }, shape({ metres }))],
   ['rambo', {
-    liveModes: { 'yard-v1': bloodYard },
+    // Keep cached clients in separate worlds: they cannot render a saw or
+    // respect a shield. Only v1 permits the original closed motion format.
+    liveModes: { 'yard-v2': bloodYard, 'yard-v1': { ...bloodYard,
+      validate: (s, prev) => bloodYard.validate(exact(s, ...fighter) ? { ...s, shield: 0, rev: false } : s, prev),
+    } },
     modes: { 'deathmatch-v1': {
       min: 2, max: 4, durationMs: 180_000,
       // Centimetres, milliradians and decimetres (hit range). A hit is
       // sticky across snapshots: only a new sequence can change its payload.
       validate: (s, prev) => exact(s, 'x', 'z', 'yaw', 'w', 'hp', 'k', 'd', 's', 'f', 'p', 'ht', 'hd', 'hr', 'hs') &&
         integer(s.x, -2000, 2000) && integer(s.z, -1700, 1700) && integer(s.yaw, -3142, 3142) &&
-        integer(s.w, 0, 1) && integer(s.hp, 0, 100) && integer(s.s, prev?.s ?? 0, 9_999_999) &&
+        integer(s.w, 0, 2) && integer(s.hp, 0, 100) && integer(s.s, prev?.s ?? 0, 9_999_999) &&
         ['k', 'd', 'f', 'p', 'hs'].every(key => integer(s[key], prev?.[key] ?? 0, 99_999)) &&
         integer(s.hd, 0, 100) && integer(s.hr, 0, 600) && typeof s.ht === 'string' &&
         (s.hs === 0 ? s.ht === '' && !s.hd && !s.hr : /^[a-f0-9]{32}$/.test(s.ht) && s.hd > 0) &&
@@ -127,7 +139,7 @@ export const registry = new Map([
     } },
     ...game({ 'streak-v1': board(count(999)), 'score-v1': board(count(9_999_999)) },
       shape({ bestStreak: count(999), bestScore: count(9_999_999), totalKills: count(1_000_000_000),
-        totalGibs: count(1_000_000_000), pvpKills: count(1_000_000_000), weapon: count(1) })),
+        totalGibs: count(1_000_000_000), pvpKills: count(1_000_000_000), weapon: count(2) })),
   }],
   ['realtime-demo', {
     modes: {

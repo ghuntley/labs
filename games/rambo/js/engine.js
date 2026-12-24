@@ -6,6 +6,12 @@ import { mercenaries } from './npcs.js';
 import { effects } from './gore.js';
 import {
   guns,
+  SAW,
+  SHIELD_TIME,
+  weaponIndex,
+  clearSpawn,
+  guardZone,
+  repel,
   range,
   tier,
   angle,
@@ -19,7 +25,7 @@ import {
   incomingHit,
   confirmedKill,
 } from './rules.js';
-import { shoot } from './weapons.js';
+import { shoot, shred } from './weapons.js';
 import { hud } from './hud.js';
 import { vec } from './kit.js';
 
@@ -113,8 +119,9 @@ export class Game {
     this.releasePeers();
     this.lamp.intensity = 0;
     Object.assign(this.player, { w: record.weapon, k: 0, d: 0, score: 0, f: 0, p: 0, death: null });
-    this.spawn();
     this.npcs.reset();
+    this.spawn();
+    this.npcs.spawn();
     this.key.shadow.needsUpdate = true;
     this.follow(0.01);
     this.draw(0);
@@ -126,13 +133,19 @@ export class Game {
   }
   spawn() {
     const p = this.player;
-    const [x, z, yaw] = spawnPoint(this.seat || 1, p.d, p.d ? this.targets() : []);
+    const [x, z, yaw] = spawnPoint(this.seat || 1, p.d, this.targets(), this.walls, p.d ? p : null);
     Object.assign(p, {
       x,
       z,
       yaw,
       pitch: -0.055,
       hp: 100,
+      shield: SHIELD_TIME,
+      stagger: 0,
+      camp: 0,
+      rev: 0,
+      grind: 0,
+      exhaust: 0,
       life: 0,
       rounds: guns.map(g => g.mag),
       cool: 0,
@@ -149,6 +162,17 @@ export class Game {
     p.rig.reset();
     p.rig.pose(p, 0, this.time);
     this.boom = 2.4;
+    this.arrival(p);
+  }
+  arrival(source) {
+    this.fx.wave(source);
+    // Don't move a proxy: its next network sample would undo the impulse.
+    clearSpawn(source, [this.player, ...this.npcs.roster], this.walls);
+  }
+  exhaust(a, dt) {
+    if (a.w !== SAW || (a.exhaust -= dt) > 0) return;
+    this.fx.exhaust(a.rig.exhaust.getWorldPosition(this.tracer), a.yaw, a.rev > 0);
+    a.exhaust = a.rev > 0 ? 0.055 : 0.19;
   }
   save() {
     this.record.weapon = this.player.w;
@@ -193,37 +217,56 @@ export class Game {
   fire() {
     const { player: p } = this,
       gun = guns[p.w];
+    p.shield = 0; // Even a miss or a free-running saw breaks protection.
     p.f++;
-    p.rounds[p.w]--;
     p.cool = gun.interval;
-    p.kick = p.w ? 1.35 : 0.77;
-    p.flash = 0.067;
-    this.trauma = p.w ? 0.9 : 0.43;
-    this.audio.shot(p.w);
-    const pos = p.rig.flame.getWorldPosition(this.tracer);
-    this.light(pos, p.w ? 2 : 1);
-    this.fx.eject(pos.add(vec(-Math.sin(p.yaw) * 0.87, 0.04, Math.cos(p.yaw) * 0.87)), p.yaw, p.w);
-    const hits = shoot(this, this.camera.position, this.camera.getWorldDirection(vec()));
+    let hits;
+    if (p.w === SAW) {
+      p.rev = 0.21;
+      this.trauma = Math.max(this.trauma, 0.13);
+      hits = shred(this);
+    } else {
+      p.rounds[p.w]--;
+      p.kick = p.w ? 1.35 : 0.77;
+      p.flash = 0.067;
+      this.trauma = p.w ? 0.9 : 0.43;
+      this.audio.shot(p.w);
+      const pos = p.rig.flame.getWorldPosition(this.tracer);
+      this.light(pos, p.w ? 2 : 1);
+      this.fx.eject(pos.add(vec(-Math.sin(p.yaw) * 0.87, 0.04, Math.cos(p.yaw) * 0.87)), p.yaw, p.w);
+      hits = shoot(this, this.camera.position, this.camera.getWorldDirection(vec()));
+    }
     if (hits.length) this.net.emit({ shot: p.f, w: p.w, hits });
   }
   hit(a, info) {
     const { player: p } = this,
       { distance, hit, damage, head } = info;
     const dir = shotDir(p, a);
+    if (a.shield > 0) {
+      this.fx.spark(hit, true);
+      if (!p.stagger) {
+        repel(p, a, this.walls, 1.35);
+        this.trauma = 0.48;
+        this.hud.event('Shield bounce  /  Back off');
+      }
+      return;
+    }
+    const saw = p.w === SAW;
+    if (saw) this.fx.grind(hit, dir);
     if (a.id) {
       const tuple = hitTuple(a, info);
       a.shots.push({ shot: p.f, life: p.d, targetLife: a.state.d, cm: tuple[3], head, w: p.w });
       if (a.shots.length > 24) a.shots.shift();
-      this.fx.burst(hit, dir, tuple[3] / 100, false);
+      if (!saw) this.fx.burst(hit, dir, tuple[3] / 100, false);
       this.hud.mark(false);
       return tuple;
     }
     a.hp = Math.max(0, a.hp - damage);
-    a.stagger = 0.31;
+    a.stagger = saw ? 0.12 : 0.31;
     a.wind = 0;
     a.alert = true;
     this.hud.mark(!a.hp);
-    this.fx.burst(hit, dir, distance, !a.hp, { head, shotgun: p.w, rig: a.rig });
+    if (!saw || !a.hp) this.fx.burst(hit, dir, distance, !a.hp, { head, shotgun: p.w === 1, rig: a.rig });
     if (!a.hp) {
       const full = tier(distance) === 2;
       a.rig.root.visible = !full;
@@ -232,10 +275,10 @@ export class Game {
       this.reward(distance, head, false);
     }
   }
-  reward(distance, head, pvp, currentLife = true) {
+  reward(distance, head, pvp, currentLife = true, w = this.player.w) {
     const { player: p, record: r } = this,
       full = tier(distance) === 2;
-    const value = points(distance, head, pvp);
+    const value = points(distance, head, pvp, w);
     if (currentLife) p.life = Math.min(999, p.life + 1);
     p.k++;
     p.score = Math.min(9999999, p.score + value);
@@ -252,19 +295,34 @@ export class Game {
       this.hud.call(`${p.life} kill streak`);
     }
     this.hud.event(
-      `${pvp ? 'PvP kill' : full ? 'Obliterated' : head ? 'Headshot' : 'Kill'}  +${value}   /   ${distance.toFixed(1)} m`
+      `${w === SAW ? 'Shredded' : pvp ? 'PvP kill' : full ? 'Obliterated' : head ? 'Headshot' : 'Kill'}  +${value}   /   ${distance.toFixed(1)} m`
     );
   }
   incoming(event, sender) {
+    // An event can beat the shooter's next motion sample. Let a defender
+    // return fire immediately rather than penalizing them for that latency.
+    const attacker = this.peers.get(sender);
+    if (attacker && event.shot > attacker.state.f) attacker.shield = 0;
+    const from = attacker ?? this.player;
+    if (event.w === SAW) {
+      // Bystanders see contact too. Only a victim's snapshot confirms a kill.
+      for (const [id, life] of event.hits) {
+        const a = this.peers.get(id);
+        if (a?.hp && a.state.d === life && !a.shield) this.fx.grind(atChest(a), shotDir(from, a));
+      }
+    }
     const hit = incomingHit(event, sender, this.seat, this.player.d);
     if (!hit) return;
-    // The first event can arrive before the attacker's first motion sample.
-    const from = this.peers.get(sender) ?? this.player;
     this.damage(hit.damage, hit.death.cm / 100, from, hit.death);
   }
   damage(amount, distance, from, verdict) {
     const p = this.player;
     if (p.hp <= 0 || !this.running) return;
+    if (p.shield > 0) {
+      this.fx.spark(atChest(p), true);
+      if (!verdict) repel(from, p, this.walls, 1.35);
+      return;
+    }
     p.hp = Math.max(0, p.hp - amount);
     this.red = 0.84;
     this.trauma = 0.61;
@@ -274,19 +332,24 @@ export class Game {
       p.death = verdict ?? { by: 0, shot: 0, cm: Math.round(distance * 100), w: from.w, head: false };
       p.d++;
       p.dead = 2.5;
+      p.rev = p.grind = 0;
+      this.audio.saw?.(false);
       this.fatalEffect(p, dir, p.death);
-      this.hud.feed(verdict ? `${rival(verdict.by)} took you out` : 'Downed by a mercenary');
+      const action = verdict?.w === SAW ? 'sawed you apart' : 'took you out';
+      this.hud.feed(verdict ? `${rival(verdict.by)} ${action}` : 'Downed by a mercenary');
       if (this.seat) this.net.send(snapshot(p));
       p.speed = p.flash = p.kick = 0;
       this.save();
       this.lifeEnd();
     } else {
-      if (verdict) this.fx.burst(pos, dir, distance, false);
+      if (verdict?.w === SAW) this.fx.grind(pos, dir);
+      else if (verdict) this.fx.burst(pos, dir, distance, false);
       else this.audio.splat(false, false);
     }
   }
   fatalEffect(actor, dir, { cm, head, w }) {
-    this.fx.burst(atChest(actor), dir, cm / 100, true, { hero: true, shotgun: w, head, rig: actor.rig });
+    if (w === SAW) this.fx.grind(atChest(actor), dir);
+    this.fx.burst(atChest(actor), dir, cm / 100, true, { hero: true, shotgun: w === 1, head, rig: actor.rig });
     actor.rig.root.visible = tier(cm / 100) !== 2;
   }
   removePeer(a) {
@@ -301,16 +364,16 @@ export class Game {
     this.hud.live(0);
   }
   peerDeath(a, state) {
-    const { by, cm, head } = state.death;
+    const { by, cm, head, w } = state.death;
     const source = by === this.seat ? this.player : this.peers.get(by);
     this.fatalEffect(a, shotDir(source ?? this.player, a), state.death);
     const shot = confirmedKill(state, this.seat, a.shots);
     if (shot) {
-      this.reward(cm / 100, head, true, shot.life === this.player.d);
+      this.reward(cm / 100, head, true, shot.life === this.player.d, w);
       this.hud.mark(true);
-      this.hud.feed(`You ${tier(cm / 100) === 2 ? 'blew up' : 'killed'} ${rival(a.id)}`);
+      this.hud.feed(`You ${w === SAW ? 'shredded' : tier(cm / 100) === 2 ? 'blew up' : 'killed'} ${rival(a.id)}`);
     } else if (by && by !== this.seat) {
-      this.hud.feed(`${rival(by)} killed ${rival(a.id)}`);
+      this.hud.feed(`${rival(by)} ${w === SAW ? 'shredded' : 'killed'} ${rival(a.id)}`);
     }
     a.shots.length = 0;
   }
@@ -336,11 +399,15 @@ export class Game {
       const prev = a.state;
       // The first sample establishes a baseline, not a history of hits to replay.
       if (prev && s.d > prev.d) this.peerDeath(a, s);
-      if (!prev || (s.hp && (!prev.hp || s.d !== prev.d))) {
+      const newLife = !prev || (s.hp && (!prev.hp || s.d !== prev.d));
+      if (newLife) {
         a.x = s.x / 100;
         a.z = s.z / 100;
         a.yaw = s.yaw / 1000;
-        a.fall = a.kick = a.flash = a.boost = 0;
+        a.fall = a.kick = a.flash = a.boost = a.exhaust = 0;
+        // Only a new arrival or a life transition emits a pulse. The first
+        // snapshot on attach/resume must not replay old spawn impulses.
+        if (s.hp && !joining && (prev || (seq === 1 && s.shield > 2200))) this.arrival(a);
         a.rig.reset();
         a.rig.root.visible = !!s.hp;
       }
@@ -348,12 +415,15 @@ export class Game {
       a.state = s;
       a.hp = s.hp;
       a.w = s.w;
+      // Late samples can't restore protection broken by a live hit event.
+      a.shield = Math.min(s.shield / 1000, newLife ? SHIELD_TIME : a.shield);
+      a.rev = s.rev ? 0.32 : 0;
       a.fromX = a.x;
       a.fromZ = a.z;
       a.fromYaw = a.yaw;
       a.sample = this.time;
       a.label.sprite.visible = !!s.hp;
-      if (prev && s.f > prev.f) {
+      if (prev && s.hp && s.w !== SAW && s.f > prev.f) {
         a.flash = 0.072;
         a.kick = 1;
         this.audio.shot(s.w, true);
@@ -367,13 +437,14 @@ export class Game {
       const fresh = this.deploying && this.time < 1.5 && !p.d;
       const overlap = [...this.peers.values()].some(a => a.hp && range(p, a) < 1);
       if (p.hp && members.length > 1 && (fresh || overlap)) {
-        [p.x, p.z, p.yaw] = spawnPoint(id, p.d, this.targets());
+        [p.x, p.z, p.yaw] = spawnPoint(id, p.d, this.targets(), this.walls);
+        if (fresh) this.arrival(p);
         this.boom = 2.4;
       }
       this.deploying = false;
     }
   }
-  peersTick(dt) {
+  peersTick(dt, elapsed) {
     for (const a of this.peers.values()) {
       const s = a.state,
         f = Math.min(1, (this.time - a.sample) / 0.1);
@@ -384,11 +455,14 @@ export class Game {
       a.kick *= Math.exp(-10 * dt);
       a.flash -= dt;
       a.boost -= dt;
+      timer(a, 'shield', elapsed);
+      timer(a, 'rev', dt);
       if (!a.rig.root.visible) continue;
       if (!s.hp) topple(a, dt);
       a.rig.pose(a, dt, this.time);
       if (!s.hp) continue;
-      if (a.flash > 0) this.light(a.rig.flame.getWorldPosition(this.tracer), 0.6);
+      this.exhaust(a, dt);
+      if (a.w !== SAW && a.flash > 0) this.light(a.rig.flame.getWorldPosition(this.tracer), 0.6);
       if (a.boost > 4 || Math.random() < dt * 6) this.fx.smoke(a.rig.ember.getWorldPosition(this.tracer), a.boost > 4);
     }
   }
@@ -397,23 +471,35 @@ export class Game {
     if (i.x || i.z || i.dx || i.dy || i.shoot) this.deploying = false;
     p.yaw = angle(p.yaw + i.dx);
     p.pitch = clamp(p.pitch + i.dy, -0.69, 0.39);
-    const speed = (dt * (p.boost > 0 ? 4.85 : 3.96)) / Math.max(1, Math.hypot(i.x, i.z));
+    timer(p, 'stagger', dt);
+    timer(p, 'rev', dt);
+    timer(p, 'grind', dt);
+    const speed = (dt * (p.stagger ? 1 : p.boost > 0 ? 4.85 : 3.96)) / Math.max(1, Math.hypot(i.x, i.z));
     const sin = Math.sin(p.yaw),
       cos = Math.cos(p.yaw);
-    p.speed = move(p, (i.x * cos + i.z * sin) * speed, (i.x * sin - i.z * cos) * speed, this.walls) / dt;
+    // Let the bite pull us in instead of running straight through a victim
+    // between ticks. Strafing, backing out and releasing Fire stay instant.
+    const advance = p.grind && i.shoot && i.z > 0 ? i.z * 0.14 : i.z;
+    p.speed = move(p, (i.x * cos + advance * sin) * speed, (i.x * sin - advance * cos) * speed, this.walls) / dt;
     this.stride += dt * p.speed * 2.72;
+    const camp = p.camp;
+    if (guardZone(p, dt, this.walls)) this.hud.event('Drop zone cleared');
+    else if (camp < 5 && p.camp >= 5) this.hud.event('Leave the drop zone');
     timer(p, 'boost', dt);
     timer(p, 'puffTimer', dt);
     timer(p, 'flash', dt);
     const prev = p.cool;
     timer(p, 'cool', dt);
-    if (p.w && prev > 0.57 && p.cool <= 0.57) this.audio.rack();
+    if (p.w === 1 && prev > 0.57 && p.cool <= 0.57) this.audio.rack();
     p.kick *= Math.exp(-dt * 12);
     if (i.swap != null) {
-      p.w = i.swap < 0 ? 1 - p.w : i.swap;
-      p.reload = 0;
-      p.cool = 0.18;
-      this.audio.rack();
+      const w = weaponIndex(p.w, i.swap);
+      if (w !== p.w) {
+        p.w = w;
+        p.reload = p.flash = p.kick = p.rev = p.grind = 0;
+        p.cool = w === SAW ? Math.min(p.cool, guns[SAW].interval) : 0.18;
+        if (w !== SAW) this.audio.rack();
+      }
     }
     if (i.puff && !p.puffTimer) {
       p.p++;
@@ -428,28 +514,33 @@ export class Game {
         p.rounds[p.w] = guns[p.w].mag;
         this.audio.rack();
       }
-    } else if ((i.reload || !p.rounds[p.w]) && p.rounds[p.w] < guns[p.w].mag) {
+    } else if (p.w !== SAW && (i.reload || !p.rounds[p.w]) && p.rounds[p.w] < guns[p.w].mag) {
       p.reload = guns[p.w].reload;
       this.audio.rack();
     }
     this.follow(dt);
     p.rig.pose(p, dt, this.time);
-    if (i.shoot && !p.cool && !p.reload) {
+    if (i.shoot && !p.cool && !p.reload && !p.stagger) {
       this.fire();
       p.rig.pose(p, 0, this.time);
     }
+    this.audio.saw?.(p.w === SAW, p.rev > 0, p.grind > 0);
+    this.exhaust(p, dt);
     if ((this.smokeTimer -= dt) <= 0) {
       const puff = p.boost > 4.03;
       this.fx.smoke(p.rig.ember.getWorldPosition(vec()), puff);
       this.smokeTimer = puff ? 0.023 : 0.093;
     }
   }
-  update(dt) {
+  update(dt, elapsed = dt) {
     if (!this.running) return;
     // setSize clears the drawing buffer. Only do it before a fresh render,
     // never between presenting the frame and the browser compositing it.
     if (this.resizePending) this.resize();
     const p = this.player;
+    // Use real playing time, not capped physics steps: low FPS and kill
+    // freezes must not buy extra protection against live players.
+    timer(p, 'shield', elapsed);
     this.red = Math.max(0, this.red - dt * 1.77);
     this.trauma *= Math.exp(-dt * 11);
     this.lamp.intensity *= Math.exp(-dt * 24);
@@ -459,7 +550,7 @@ export class Game {
       return;
     }
     this.time += dt;
-    if (this.seat) this.peersTick(dt);
+    if (this.seat) this.peersTick(dt, elapsed);
     if (p.hp > 0) {
       this.control(dt, this.input.sample(dt));
       this.npcs.update(dt);

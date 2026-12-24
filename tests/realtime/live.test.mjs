@@ -4,14 +4,14 @@ import { once } from 'node:events';
 import { fixture, registry } from './helpers.mjs';
 
 const path = '/realtime/v1/games/rambo';
-const mode = 'yard-v1';
+const mode = 'yard-v2';
 const join = async socket => {
   const reply = await socket.control('live.join', { mode });
   assert.equal(reply.t, 'room.snapshot', reply.code);
   return reply.view;
 };
 const player = async app => (await app.guest(path)).socket();
-const start = { x: 0, z: 1200, yaw: 0, w: 0, hp: 100, k: 0, d: 0, s: 0, f: 0, p: 0, death: null };
+const start = { x: 0, z: 1200, yaw: 0, w: 0, hp: 100, k: 0, d: 0, s: 0, f: 0, p: 0, death: null, shield: 0, rev: false };
 const kill = { by: 1, shot: 4, cm: 245, w: 1, head: true };
 const dead = { ...start, hp: 0, d: 1, death: kill };
 
@@ -181,6 +181,51 @@ test('transient events share state throttling and cannot cross instances or be i
   a.send({ t: 'live.event', roomId, event: { ...event, shot: 11 } });
   assert.equal((await a.next('error')).code, 'rate_limited');
   assert.ok(!b.queue.some(m => m.t === 'live.event'));
+});
+
+test('shielded drops, revs, sweeps and confirmed saw deaths survive the real live relay', async t => {
+  const app = await fixture(t);
+  const a = await player(app), b = await player(app);
+  const { roomId } = await join(a);
+  await join(b);
+  const motion = async (from, to, seat, seq, state) => {
+    from.send({ t: 'room.state', roomId, seq, state });
+    await from.control('ping');
+    app.advance(110);
+    const m = await to.next('room.snapshot', m => m.view.members[seat].seq === seq);
+    assert.deepEqual(m.view.members[seat].state, state);
+  };
+  await motion(a, b, 0, 1, { ...start, w: 2, shield: 2800 });
+  await motion(a, b, 0, 2, { ...start, w: 2, f: 4, rev: true });
+  const event = { w: 2, shot: 4, hits: [[2, 0, 28, 176, 0]] };
+  a.send({ t: 'live.event', roomId, event });
+  assert.deepEqual((await b.next('live.event')).event, event);
+  const sawDeath = { ...dead, death: { ...kill, w: 2, head: false, cm: 176 } };
+  await motion(b, a, 1, 1, sawDeath);
+  await motion(b, a, 1, 2, { ...sawDeath, hp: 100, shield: 2780 });
+});
+
+test('v2 requires bounded shield and rev fields; no mid-life refresh, shielded attack or ranged saw', () => {
+  const { validate, validateEvent } = registry.get('rambo').liveModes[mode];
+  const { shield, rev, ...legacy } = start;
+  assert.ok(registry.get('rambo').liveModes['yard-v1'].validate(legacy));
+  assert.equal(validate(legacy), false);
+  const spawn = { ...start, shield: 2800, w: 2 };
+  assert.ok(validate(spawn) && validate({ ...spawn, shield: 1300 }, spawn));
+  assert.equal(validate(spawn, start), false);
+  assert.equal(validate(spawn, { ...spawn, shield: 2799 }), false);
+  for (const patch of [{ shield: -1 }, { shield: 2801 }, { shield: true }, { shield: 1.5 }, { rev: 0 },
+    { w: 3 }, { hp: 99 }, { f: 1 }, { rev: true }, { extra: 1 }]) assert.equal(validate({ ...spawn, ...patch }), false);
+  assert.equal(validate({ ...start, rev: true, f: 1 }), false);
+  const respawn = { ...dead, hp: 100, shield: 2500 };
+  assert.ok(validate(respawn, dead));
+  assert.equal(validate({ ...respawn, f: 1 }, respawn), false);
+  const saw = { w: 2, shot: 1, hits: [[2, 1, 44, 225, 0], [4, 0, 28, 190, 0]] };
+  assert.ok(validateEvent(saw));
+  for (const patch of [{ w: 3 }, { hits: [[2, 1, 45, 225, 0]] }, { hits: [[2, 1, 44, 226, 0]] },
+    { hits: [[2, 1, 44, 200, 1]] }]) assert.equal(validateEvent({ ...saw, ...patch }), false);
+  for (const patch of [{ w: 3 }, { w: 2, head: false, cm: 226 }, { w: 2, head: true, cm: 99 }])
+    assert.equal(validate({ ...dead, death: { ...kill, ...patch } }), false);
 });
 
 test('yard contracts: closed documents, forward counters, sticky kill credit and bounded shotgun fan-out', () => {

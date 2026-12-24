@@ -1,6 +1,6 @@
 import * as T from '../vendor/three-0.170.0.module.min.js';
 import { Kit, group, iron, bright, texture } from './kit.js';
-import { cast, guns, range } from './rules.js';
+import { cast, guns, move, range, SAW, sawTargets } from './rules.js';
 
 export function gun(parent, shotgun) {
   const root = group(parent),
@@ -50,6 +50,70 @@ export function gun(parent, shotgun) {
   return { root, pump };
 }
 
+// Rear grip at the right hand, wrap handle under the left. Only the chain
+// moves relative to the motor; all the cutters share a single draw call.
+export function chainsaw(parent) {
+  const root = group(parent), k = new Kit();
+  const rubber = 0x161c20, steel = 0x9da6a8, orange = 0xff6414, yellow = 0xffbb32;
+  const box = (c, ...dims) => k.box(c, ...dims, iron);
+  const grip = (start, end) => k.rod(rubber, start, end, 0.031, iron);
+  grip([0, 0.03, 0.09], [0, -0.14, 0.054]);
+  grip([0, 0.03, 0.09], [0, 0.03, -0.19]);
+  box(orange, 0, -0.146, -0.07, 0.08, 0.044, 0.29);
+  box(rubber, 0, -0.078, -0.31, 0.35, 0.29, 0.39);
+  box(orange, 0, -0.008, -0.31, 0.37, 0.204, 0.38);
+  box(yellow, 0.012, 0.087, -0.28, 0.3, 0.058, 0.29);
+  box(orange, 0.176, -0.095, -0.362, 0.086, 0.21, 0.29);
+  for (let i = 0; i < 6; i++) {
+    box(rubber, 0.08, 0.055 - i * 0.026, -0.116, 0.14, 0.013, 0.016);
+    box(rubber, 0.22, -0.068, -0.275 - i * 0.025, 0.012, 0.09, 0.013);
+  }
+  for (const side of [-1, 1]) {
+    grip([side * 0.177, -0.105, -0.404], [side * 0.22, 0.179, -0.36]);
+    k.rod(steel, [side * 0.184, -0.11, -0.438], [side * 0.238, -0.11, -0.438], 0.022, iron);
+  }
+  grip([-0.22, 0.179, -0.36], [0.22, 0.179, -0.36]);
+  box(rubber, 0, 0.115, -0.52, 0.345, 0.184, 0.027);
+  box(yellow, 0, 0.174, -0.538, 0.31, 0.025, 0.016);
+  k.rod(steel, [0.12, -0.13, -0.207], [0.23, -0.13, -0.148], 0.039, iron);
+  const exhaust = group(root, 0.23, -0.13, -0.148);
+
+  const bar = group(root, 0.113, -0.053, -0.45);
+  const length = 0.94, radius = 0.106;
+  k.finish(root, false);
+  for (const [color, width, r] of [[rubber, 0.044, radius], [0xd6d5bd, 0.052, 0.084]]) {
+    box(color, 0, 0, -length / 2, width, 2 * r, length);
+    k.rod(color, [-width / 2, 0, -length], [width / 2, 0, -length], r, iron);
+  }
+  box(rubber, 0, 0, -0.52, 0.055, 0.018, 0.63);
+  k.rod(orange, [-0.029, 0, -length], [0.029, 0, -length], 0.042, iron);
+  k.finish(bar, false);
+  const teeth = new T.InstancedMesh(new T.BoxGeometry(0.071, 0.049, 0.037),
+    new T.MeshStandardMaterial({ color: 0xe8edee, roughness: 0.3, metalness: 0.45 }), 36);
+  teeth.instanceMatrix.setUsage(T.DynamicDrawUsage);
+  bar.add(teeth);
+  const cutter = new T.Object3D(), half = length + Math.PI * radius;
+  let phase = 0;
+  function animate(dt, time, rev) {
+    const buzz = Math.sin(time * (rev ? 127 : 53)) * (rev ? 0.024 : 0.008);
+    root.position.y = buzz;
+    root.rotation.set((rev ? 0.16 : 0.24) + buzz, rev ? -0.32 + Math.sin(time * 15) * 0.16 : -0.43, 0.22 + buzz);
+    phase = (phase + dt * (rev ? 3.4 : 0.18)) % (half * 2);
+    for (let i = 0; i < teeth.count; i++) {
+      const s = phase + (i * 2 * half) / teeth.count;
+      const top = s % (2 * half) < half;
+      const u = s % half, turn = Math.max(0, (u - length) / radius);
+      const along = Math.min(u, length) + radius * Math.sin(turn);
+      cutter.position.set(0, (top ? 1 : -1) * radius * Math.cos(turn), top ? -along : along - length);
+      cutter.rotation.x = (top ? 0 : Math.PI) - turn - 0.31;
+      cutter.updateMatrix();
+      teeth.setMatrixAt(i, cutter.matrix);
+    }
+    teeth.instanceMatrix.needsUpdate = true;
+  }
+  return { root, exhaust, animate };
+}
+
 let glowMap;
 export function glow(parent, color, width) {
   // Don't allocate canvases during module evaluation: a transient failure
@@ -88,6 +152,36 @@ export function flash(parent) {
   k.finish(root, false);
   root.visible = false;
   return root;
+}
+
+// Resolve the whole sweep before lunging: extra victims must not extend
+// reach, multiply the impulse or cause a second event on the same tick.
+export function shred(game) {
+  const { player: p, walls } = game;
+  const damage = Math.ceil(guns[SAW].damage * (p.boost > 0 ? 1.55 : 1));
+  const hits = [], targets = sawTargets(p, game.targets(), walls);
+  // A shield bounce can move p mid-sweep. All tuples use the same origin.
+  const origin = { x: p.x, z: p.z };
+  let nearest, distance = Infinity;
+  for (const a of targets) {
+    const d = range(origin, a);
+    const hit = { x: a.x, y: 1.21 + (a.crouch || 0), z: a.z };
+    const tuple = game.hit(a, { distance: d, hit, damage, head: false });
+    if (tuple) hits.push(tuple);
+    if (!a.shield && d < distance) {
+      nearest = a;
+      distance = d;
+    }
+  }
+  if (nearest) {
+    p.grind = p.rev;
+    game.trauma = Math.max(game.trauma, 0.66);
+    if (distance > 1.08 && !p.stagger) {
+      const step = Math.min(0.21, distance - 1.08) / distance;
+      move(p, (nearest.x - p.x) * step, (nearest.z - p.z) * step, walls);
+    }
+  }
+  return hits;
 }
 
 // Accumulate pellets per actor so that a shotgun kill, a shared hit and its

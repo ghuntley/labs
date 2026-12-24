@@ -122,6 +122,7 @@
           <svg><use href="#smoke" /></svg><i><b id="swagger"></b></i><span id="boost">F</span>
         </div>
         <div id="buff">Swagger ready</div>
+        <div id="shield" hidden><svg viewBox="0 0 20 22"><path d="M10 1 18 4v6q0 6-8 11Q2 16 2 10V4Z" /></svg>Spawn shield</div>
       </div>
       <div id="mode">
         <b id="wave">Wave 01</b><span id="enemies"></span>
@@ -129,13 +130,15 @@
         <div id="feed" aria-live="polite"></div>
       </div>
       <div id="gun">
-        <div><strong id="ammo">100</strong> / <span id="mag">100</span></div>
+        <div><strong id="ammo">100</strong><span id="capacity"> / <span id="mag">100</span></span></div>
         <svg viewBox="0 0 120 26" class="silhouette" aria-hidden="true">
           <path
             id="lmg"
             d="M2 5h23l4-3h30v3h2V0h4v6h10v3h20V4h3v5h19v4H92l-9 10h-3l4-10H64v3H52v9H32V14h-7l-4 10h-6l3-11H9l-7 5z"
           />
-          <path id="pump" d="M0 12l27-6h29v2h58V5h2v6H99v3H84v2H58v-3H44l-5 3h-7l-4 7h-5l1-9L0 23z" /></svg
+          <path id="pump" d="M0 12l27-6h29v2h58V5h2v6H99v3H84v2H58v-3H44l-5 3h-7l-4 7h-5l1-9L0 23z" />
+          <path id="saw" fill-rule="evenodd" d="M2 9h18V6h7l3-5h17l4 7h4l-1-6h4l2 8h50a6 6 0 0 1 0 12H58v3H18v-2H5ZM7 12l2 8h9v-8Zm24-5h15l-2-3H33Zm-7 4v2h13v-2Zm0 5v2h13v-2Zm37-3v6h49a3 3 0 0 0 0-6Z" />
+          <path id="teeth" d="M62 10l3-3h4v3m3 0 3-3h4v3m3 0 3-3h4v3m3 0 3-3h4v3m3 0 3-3h4v3M62 22v3h4l3-3m3 0v3h4l3-3m3 0v3h4l3-3m3 0v3h4l3-3m3 0v3h4l3-3" /></svg
         ><span id="weapon">M60</span>
       </div>
       <button class="icon" id="pause" aria-label="Pause">
@@ -153,7 +156,7 @@
         <div>Total score<b id="score">0</b></div>
         <div>Best score<b id="high">0</b></div>
       </div>
-      <div id="hints"><kbd>Q</kbd> Swap <kbd>R</kbd> Reload <kbd>F</kbd> Puff</div>
+      <div id="hints"><kbd>Q</kbd> Swap <span id="reload-hint"><kbd>R</kbd> Reload</span><span id="rev-hint" hidden><kbd>Hold fire</kbd> Rev</span> <kbd>F</kbd> Puff</div>
       <div id="mobile">
         <div id="stick"><i></i></div>
         <button id="fire">
@@ -192,7 +195,7 @@
         <dt>Fire</dt>
         <dd>Left click / Space · Fire</dd>
         <dt>Switch</dt>
-        <dd>1 / 2 / Q / Wheel · Swap</dd>
+        <dd>1 / 2 / 3 · Q / Wheel · Swap</dd>
         <dt>Reload</dt>
         <dd>R · automatic on empty</dd>
         <dt>Puff</dt>
@@ -202,6 +205,8 @@
         <dt>Pause</dt>
         <dd>Esc · pause button</dd>
       </dl>
+      <p>1 M60 · 2 Pump shotgun · 3 Chainsaw. Hold Fire to shred nearby enemies with the saw. No ammo needed.</p>
+      <p>The blue spawn shield lasts 2.8 seconds or until you attack. Give new arrivals room: camping a drop zone or hitting a shield knocks you back.</p>
       <p>
         Take a puff for five seconds of Swagger: more damage and faster reloads. Death resets your streak, not your
         score. You respawn automatically. Pause to drop out, resume to rejoin.

@@ -71,7 +71,7 @@ export function controls({ active, pause, mute, unlock }) {
   function physicalKey(e) {
     if (/^(Key[A-Z]|Digit[0-9]|Arrow\w+|Escape|Space)$/.test(e.code)) return e.code;
     if (/^[a-z]$/i.test(e.key)) return 'Key' + e.key.toUpperCase();
-    if (/^[12]$/.test(e.key)) return 'Digit' + e.key;
+    if (/^[123]$/.test(e.key)) return 'Digit' + e.key;
     return e.key === ' ' || e.key === 'Spacebar' ? 'Space' : e.key;
   }
   document.addEventListener('keydown', e => {
@@ -92,6 +92,7 @@ export function controls({ active, pause, mute, unlock }) {
         'Space',
         'Digit1',
         'Digit2',
+        'Digit3',
         'ArrowLeft',
         'ArrowRight',
         'ArrowUp',
@@ -106,14 +107,14 @@ export function controls({ active, pause, mute, unlock }) {
     if (code === 'KeyF') state.puff = true;
     if (code === 'KeyR') state.reload = true;
     if (code === 'KeyQ') state.swap = -1;
-    if (code === 'Digit1' || code === 'Digit2') state.swap = code === 'Digit1' ? 0 : 1;
+    if (code.startsWith('Digit')) state.swap = Number(code[5]) - 1;
   });
   document.addEventListener('keyup', e => keys.delete(physicalKey(e)));
   canvas.oncontextmenu = e => e.preventDefault();
   canvas.onwheel = e => {
     if (active()) {
       e.preventDefault();
-      state.swap = -1;
+      state.swap = e.deltaY < 0 ? -2 : -1;
     }
   };
   canvas.onpointerdown = e => {

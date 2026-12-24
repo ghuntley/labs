@@ -1,7 +1,7 @@
 import * as T from '../vendor/three-0.170.0.module.min.js';
 import { Kit, group, surface, iron, bright, texture, randomStream } from './kit.js';
-import { gun, flash, glow } from './weapons.js';
-import { clamp } from './rules.js';
+import { gun, flash, glow, chainsaw } from './weapons.js';
+import { clamp, SAW } from './rules.js';
 
 const skin = surface({ roughness: 0.34, metalness: 0.03 });
 // Subtle pores and warm highlights in object space. Darken the belt line
@@ -251,6 +251,30 @@ export function topple(a, dt) {
   }
 }
 
+// A thin Fresnel shell keeps the sight line clear from over the shoulder.
+function spawnShield(root) {
+  const shell = new T.Mesh(new T.SphereGeometry(1, 32, 20), new T.ShaderMaterial({
+    transparent: true, blending: T.AdditiveBlending, depthWrite: false,
+    uniforms: { left: { value: 0 } },
+    vertexShader: `varying vec3 n, eye; varying float h;
+      void main() {
+        vec4 p = modelViewMatrix * vec4(position, 1.);
+        n = normalMatrix * normal; eye = -p.xyz; h = position.y;
+        gl_Position = projectionMatrix * p;
+      }`,
+    fragmentShader: `varying vec3 n, eye; varying float h; uniform float left;
+      void main() {
+        float rim = pow(1. - clamp(dot(normalize(n), normalize(eye)), 0., 1.), 2.);
+        float stripe = smoothstep(.93, 1., cos(h * 17. + left * 7.));
+        gl_FragColor = vec4(.07, .94, 1.75, (.032 + stripe * .085 + rim * 1.1) * smoothstep(0., .22, left));
+      }`,
+  }));
+  shell.position.y = 1.01;
+  shell.scale.set(0.81, 1.16, 0.82);
+  root.add(shell);
+  return shell;
+}
+
 export function soldier(scene, hero = true, heavy = false) {
   const rand = randomStream(128),
     root = group(scene),
@@ -311,6 +335,8 @@ export function soldier(scene, hero = true, heavy = false) {
   const backup = group(chest, -0.125, 0.19, 0.262);
   backup.rotation.set(1.48, 0, 0.27, 'ZXY');
   const back = hero ? [gun(backup, false), gun(backup, true)] : [];
+  const saw = hero ? chainsaw(hands) : null;
+  const shield = hero ? spawnShield(root) : null;
   const flame = flash(hands);
   const warning = hero ? null : glow(hands, 0xff2e12, 0.67);
   if (warning) warning.position.set(0, 0.08, -1.12);
@@ -352,8 +378,14 @@ export function soldier(scene, hero = true, heavy = false) {
           s * 0.285 - 0.27 + Math.sin(time * 5 + i) * 0.18
         );
       weapons[i].root.visible = i === w;
-      if (back[i]) back[i].root.visible = i !== w;
+      if (back[i]) back[i].root.visible = i === (w === 0 ? 1 : 0);
     });
+    if (hero) {
+      shield.visible = a.shield > 0 && a.hp > 0;
+      shield.material.uniforms.left.value = a.shield;
+      saw.root.visible = w === SAW;
+      if (saw.root.visible) saw.animate(dt, time, a.rev > 0);
+    }
     if (emberGlow) emberGlow.scale.setScalar(a.boost > 4 ? 0.285 : 0.119 + 0.014 * Math.sin(time * 6));
     if (warning) {
       warning.visible = a.wind > 0 && !down;
@@ -365,15 +397,20 @@ export function soldier(scene, hero = true, heavy = false) {
     hands.rotation.y = -down * 1.55;
     hands.rotation.z = a.reload > 0 ? -0.66 : 0;
     weapons[1].pump.position.z = 0.165 * clamp(1 - Math.abs((a.cool || 0) - 0.46) * 6, 0, 1);
-    arms[0].position.z = w ? weapons[1].pump.position.z * 0.68 : 0;
-    flame.visible = a.flash > 0;
+    arms[0].position.z = w === 1 ? weapons[1].pump.position.z * 0.68 : 0;
+    if (w === SAW) {
+      hands.rotation.x = a.rev > 0 ? -0.08 : 0;
+      arms[0].rotation.x += 0.22;
+      arms[0].rotation.y = a.rev > 0 ? -0.08 : -0.21;
+    } else arms[0].rotation.y = 0;
+    flame.visible = w !== SAW && a.flash > 0;
     flame.rotation.z = time * 86;
     flame.scale.setScalar(w ? 1.44 : 1);
   }
   function reset() {
     root.visible = face.visible = arms[0].visible = arms[1].visible = true;
   }
-  return { root, face, arms, legs, ember, flame, pose, reset };
+  return { root, face, arms, legs, ember, flame, exhaust: saw?.exhaust, pose, reset };
 }
 
 export function nameplate(rig, name) {

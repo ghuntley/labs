@@ -1,5 +1,5 @@
 import { soldier, topple } from './rambo.js';
-import { move, range, trace, angle } from './rules.js';
+import { move, range, sight, angle, guardZone, wavePositions } from './rules.js';
 import { vec } from './kit.js';
 
 const entries = [
@@ -54,11 +54,6 @@ function navigation(walls) {
   }
   return { open, closest, flood };
 }
-function sight(walls, from, to, height = 1.44, pad = 0) {
-  const t = range(from, to) || 0.01;
-  const d = { x: (to.x - from.x) / t, y: 0, z: (to.z - from.z) / t };
-  return !trace(walls, { x: from.x, y: height, z: from.z }, d, t, pad).obstacle;
-}
 
 export function mercenaries(game) {
   const { scene, walls, player } = game,
@@ -71,16 +66,21 @@ export function mercenaries(game) {
   });
   let wave, flowTimer, intermission, shoutTimer;
   function spawn() {
+    const start = wave ? Math.floor(Math.random() * entries.length) : 0;
+    const positions = wavePositions(
+      Math.min(4 + wave, roster.length),
+      [player, ...game.peers.values()],
+      entries.slice(start).concat(entries.slice(0, start)),
+      nav.open
+    );
+    if (!positions.length) {
+      intermission = 0.5;
+      return;
+    }
     wave++;
     intermission = 0;
-    const count = Math.min(3 + wave, roster.length);
-    let start = wave === 1 ? 0 : Math.floor(Math.random() * entries.length);
-    const positions = Array.from({ length: entries.length }, (_, i) => entries[(i + start) % entries.length]).filter(
-      ([x, z]) => range(player, { x, z }) > 5
-    );
-    for (let i = 0; i < count; i++) {
-      const a = roster[i],
-        [x, z] = positions[i] || entries[i];
+    for (const [i, { x, z }] of positions.entries()) {
+      const a = roster[i];
       Object.assign(a, {
         x,
         z,
@@ -88,6 +88,7 @@ export function mercenaries(game) {
         hp: a.w ? 142 : 88,
         alert: false,
         stagger: 0,
+        camp: 0,
         fall: 0,
         corpse: 0,
         kick: 0,
@@ -111,7 +112,6 @@ export function mercenaries(game) {
       a.rig.root.visible = false;
       a.hp = a.corpse = 0;
     }
-    spawn();
   }
   function seekCover(a) {
     let best = 6,
@@ -146,6 +146,7 @@ export function mercenaries(game) {
     a.think -= dt;
     a.hide -= dt;
     a.stagger = Math.max(0, a.stagger - dt * 1.75);
+    guardZone(a, dt, walls);
     const visible = sight(walls, a, player);
     if (!a.alert && (game.time > 6 || player.f > 0 || (visible && dist < 13))) {
       a.alert = true;
@@ -228,6 +229,7 @@ export function mercenaries(game) {
   return {
     roster,
     reset,
+    spawn,
     update,
     get wave() {
       return wave;

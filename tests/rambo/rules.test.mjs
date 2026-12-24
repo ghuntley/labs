@@ -67,20 +67,21 @@ test('real wire encoder wraps yaw and stays inside registry bounds', () => {
   });
   assert.equal(state.x, -1964);
   assert.equal(state.z, 1664);
-  const rules = registry.get('rambo').liveModes['yard-v1'];
+  const rules = registry.get('rambo').liveModes['yard-v2'];
   assert.ok(rules.validate(state));
   assert.ok(rules.validate({ ...state, hp: 100 }, state));
   assert.ok(Buffer.byteLength(JSON.stringify(state)) <= 256);
 });
 
 test('one distinct start per seat; late joins and respawns avoid live rivals and NPCs', () => {
-  assert.equal(spawns.length, 8);
-  assert.equal(new Set(spawns.map((_, i) => spawnPoint(i + 1, 0, []))).size, 8);
+  assert.equal(spawns.length, 16);
+  assert.equal(new Set(spawns.slice(0, 8).map((_, i) => spawnPoint(i + 1, 0, []))).size, 8);
+  assert.equal(new Set(spawns.map((_, i) => spawnPoint(i + 1, 0, []))).size, 16);
   const threats = [
     { x: 0, z: 12 },
     { x: -17, z: 2 },
   ];
-  assert.notEqual(spawnPoint(9, 0, threats), spawns[0]);
+  for (const seat of [1, 9, 17]) assert.notEqual(spawnPoint(seat, 0, threats), spawns[0]);
   const nearest = ([x, z]) => Math.min(...threats.map(t => range({ x, z }, t)));
   assert.equal(nearest(spawnPoint(1, 1, threats)), Math.max(...spawns.map(nearest)));
 });
@@ -89,7 +90,7 @@ test('shotgun carries each rival once, with life, damage cap, head and exact gor
   const close = hitTuple({ id: 2, state: { d: 3 } }, { distance: 5.99, damage: 212, head: true });
   const mid = hitTuple({ id: 7, state: { d: 0 } }, { distance: 6, damage: 23, head: false });
   const event = { shot: 42, w: 1, hits: [close, mid] };
-  assert.ok(registry.get('rambo').liveModes['yard-v1'].validateEvent(event));
+  assert.ok(registry.get('rambo').liveModes['yard-v2'].validateEvent(event));
   assert.equal(incomingHit(event, 1, 2, 4), null); // respawn
   assert.equal(incomingHit(event, 1, 8, 0), null); // new arrival
   const fatal = incomingHit(event, 1, 2, 3);

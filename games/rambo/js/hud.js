@@ -1,4 +1,4 @@
-import { guns } from './rules.js';
+import { guns, SAW, SHIELD_TIME } from './rules.js';
 
 export const $ = id => document.getElementById(id);
 export function text(id, value) {
@@ -33,7 +33,7 @@ function minimap(walls) {
     for (const a of targets) {
       c.beginPath();
       c.arc(a.x, a.z, a.id ? 0.88 : 0.73, 0, Math.PI * 2);
-      c.fillStyle = a.id ? '#ffa843' : a.wind ? '#ffffdb' : '#ff4935';
+      c.fillStyle = a.shield > 0 ? '#63ebff' : a.id ? '#ffa843' : a.wind ? '#ffffdb' : '#ff4935';
       c.fill();
     }
     c.translate(p.x, p.z);
@@ -60,7 +60,9 @@ export function hud(walls) {
     callUntil = 0,
     eventUntil = 0,
     markUntil = 0,
-    next = 0;
+    next = 0,
+    equipped,
+    protectedSpawn;
   function update(game) {
     const { player: p, record: r, npcs } = game,
       gun = guns[p.w],
@@ -70,8 +72,29 @@ export function hud(walls) {
     $('hitmark').style.opacity = now < markUntil ? '1' : '0';
     if (now > eventUntil) text('event', '');
     if (now > callUntil) text('callout', '');
+    const shield = p.shield > 0;
+    if (shield !== protectedSpawn) {
+      protectedSpawn = shield;
+      show('shield', shield);
+      show('buff', !shield);
+      next = 0;
+    }
+    const saw = p.w === SAW;
+    if (p.w !== equipped) {
+      equipped = p.w;
+      text('mag', saw ? '' : gun.mag);
+      text('weapon', gun.name);
+      show('capacity', !saw);
+      show('reload-hint', !saw);
+      show('rev-hint', saw);
+      $('pump').style.display = p.w === 1 ? '' : 'none';
+      $('lmg').style.display = p.w === 0 ? '' : 'none';
+      $('saw').style.display = $('teeth').style.display = saw ? '' : 'none';
+    }
+    text('ammo', saw ? (p.rev > 0 ? 'REV' : 'INF') : p.rounds[p.w]);
     if (now < next) return;
     next = now + 48;
+    if (shield) $('shield').style.setProperty('--remaining', `${(100 * p.shield) / SHIELD_TIME}%`);
     const targets = game.targets(),
       threat = targets.find(a => a.wind > 0);
     if (threat) {
@@ -90,11 +113,6 @@ export function hud(walls) {
     $('puff').disabled = p.puffTimer > 0;
     text('wave', `Wave ${String(npcs.wave).padStart(2, '0')}`);
     text('enemies', npcs.left ? `${npcs.left} hostiles` : 'Reinforcements');
-    text('ammo', p.rounds[p.w]);
-    text('mag', gun.mag);
-    text('weapon', gun.name);
-    $('pump').style.display = p.w ? '' : 'none';
-    $('lmg').style.display = p.w ? 'none' : '';
     text('life', p.life);
     text('streak', r.bestStreak);
     text('score', fmt(p.score));

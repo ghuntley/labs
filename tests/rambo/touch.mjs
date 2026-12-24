@@ -71,7 +71,7 @@ async function hold(page, path) {
   return gate.resolve;
 }
 
-async function combat({ page, open, tap, playing }) {
+async function combat({ page, open, tap, touch, center, playing }) {
   await open();
   await page.waitForSelector('#labs-open');
   await tap('#labs-open');
@@ -79,8 +79,11 @@ async function combat({ page, open, tap, playing }) {
   await page.waitForSelector('#labs-checkpoints');
   await tap('#labs-close');
   await tap('#help');
+  assert.match(await page.textContent('#guide'), /3 Chainsaw/);
   await tap('#guide .icon.close');
   await tap('#play');
+  await page.waitForSelector('#shield');
+  assert.equal(await page.textContent('#hp'), '100');
   await playing();
   await tap('#switch');
   await page.waitForFunction(() => document.getElementById('mag').textContent === '8');
@@ -88,6 +91,19 @@ async function combat({ page, open, tap, playing }) {
   await page.waitForSelector('#puff:disabled');
   await tap('#fire');
   await page.waitForFunction(() => Number(document.getElementById('ammo').textContent) < 8);
+  assert.ok(await page.isHidden('#shield'));
+  await tap('#switch');
+  await page.waitForFunction(() => document.getElementById('ammo').textContent === 'INF');
+  assert.equal(await page.textContent('#weapon'), 'Chainsaw');
+  assert.ok(await page.isVisible('#saw'));
+  assert.ok(await page.isHidden('#capacity'));
+  await touch('touchStart', await center('#fire'));
+  await page.waitForFunction(() => document.getElementById('ammo').textContent === 'REV');
+  await touch('touchEnd');
+  await page.waitForFunction(() => document.getElementById('ammo').textContent === 'INF');
+  await tap('#switch');
+  await page.waitForFunction(() => document.getElementById('mag').textContent === '100');
+  assert.equal(await page.textContent('#ammo'), '100');
   await tap('#pause');
   await page.waitForSelector('#paused');
   await tap('#resume');
@@ -121,6 +137,38 @@ try {
     await touch('touchCancel');
     await page.waitForSelector('#fire:not(.held)');
     assert.equal(await page.locator('#stick i').evaluate(el => el.style.transform), '');
+  });
+
+  await test('saw under a second thumb breaks protection, cancels and survives a checkpoint', async ({ page, open, tap, touch, center }) => {
+    await open();
+    await page.waitForSelector('#labs-open');
+    await tap('#play');
+    await page.waitForSelector('#shield');
+    await page.keyboard.press('3');
+    await page.waitForSelector('#saw');
+    // Measure before the restart so even slow software GL has the full
+    // shield window for the trusted simultaneous input.
+    const stick = { ...(await center('#stick')), id: 1 };
+    const fire = { ...(await center('#fire')), id: 2 };
+    await tap('#pause');
+    await tap('#quit');
+    await page.waitForSelector('#again');
+    await page.evaluate(() => {
+      document.getElementById('fire').addEventListener('pointerdown', e => {
+        window.protectedTap = e.isTrusted && !e.isPrimary && !document.getElementById('shield').hidden &&
+          document.getElementById('ammo').textContent === 'INF';
+      }, { once: true });
+    });
+    await tap('#again');
+    await page.waitForSelector('#shield');
+    await touch('touchStart', stick);
+    await touch('touchStart', stick, fire);
+    assert.ok(await page.evaluate(() => window.protectedTap));
+    await page.waitForFunction(() => document.getElementById('ammo').textContent === 'REV');
+    assert.ok(await page.isHidden('#shield'));
+    await touch('touchCancel');
+    await page.waitForFunction(() => document.getElementById('ammo').textContent === 'INF');
+    assert.equal(await page.textContent('#weapon'), 'Chainsaw');
   });
 
   await test('pinching the scene cannot zoom the page', async ({ page, open, tap, touch, playing }) => {
@@ -222,6 +270,10 @@ try {
     await open();
     await tap('#play');
     await playing();
+    await page.keyboard.press('3');
+    await page.waitForSelector('#saw');
+    await tap('#fire');
+    await page.waitForFunction(() => document.getElementById('ammo').textContent === 'REV');
     await tap('#pause');
     await tap('#quit');
     await page.waitForSelector('#results');

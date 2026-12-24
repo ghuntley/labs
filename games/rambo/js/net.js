@@ -24,7 +24,8 @@ export function liveYard({ receive, hit, clear }) {
     clearTimeout(timer);
     joining = true;
     try {
-      world = await client.joinLive('yard-v1', {
+      // v2 peers know about the saw and honor shielded motion samples.
+      world = await client.joinLive('yard-v2', {
         onView({ members }) {
           if (!wanted()) return;
           const online = members.filter(m => m.online);

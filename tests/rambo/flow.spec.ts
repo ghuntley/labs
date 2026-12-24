@@ -10,9 +10,13 @@ export const drop_in_swap_puff_fire_and_extract = actions(() => {
   if (u.play) {
     if (!u.live.startsWith('LIVE')) return ['Wait'];
     const key = (code: number) => [{ PressKey: { code } }, 'Wait'];
-    if (u.capacity !== 8) return key(50);
-    if (u.boost.includes('ready')) return key(70);
-    if (u.ammo === 8) return key(32);
+    if (u.boost.includes('ready')) {
+      if (u.weapon !== 'Chainsaw') return key(51);
+      if (u.ammo !== 'REV') return key(32);
+      return key(70);
+    }
+    if (u.capacity !== '8') return key(50);
+    if (u.ammo === '8') return key(32);
     return click('pause');
   }
   if (u.pause) return click('quit');
@@ -24,6 +28,10 @@ export const first_tap_reaches_local_play = eventually(
 export const live_with_mercenaries = eventually(
   () => ui.current.play && ui.current.live.startsWith('LIVE') && ui.current.enemies.endsWith('hostiles')
 ).within(35, 'seconds');
+export const starts_protected = eventually(() => ui.current.play && ui.current.shield).within(20, 'seconds');
+export const saw_breaks_shield = eventually(
+  () => ui.current.play && ui.current.weapon === 'Chainsaw' && ui.current.ammo === 'REV' && !ui.current.shield
+).within(35, 'seconds');
 export const completed_shotgun_run = eventually(
-  () => ui.current.results && ui.current.capacity === 8 && ui.current.ammo < 8
+  () => ui.current.results && ui.current.capacity === '8' && Number(ui.current.ammo) < 8
 ).within(45, 'seconds');

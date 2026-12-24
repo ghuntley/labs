@@ -97,10 +97,50 @@ test('a partially initialized prefixed audio context is discarded, including the
   const audio = sound(); // No HTMLAudioElement either.
   audio.unlock();
   audio.play(true);
+  audio.saw(true, true, true);
+  audio.grind();
   audio.shot();
   audio.play(false);
   audio.clearMusic();
   assert.equal(closed, 1);
+});
+
+test('the saw uses one continuous motor, changes pitch under load and stops on swap or pause', t => {
+  const sources = [];
+  const param = () => ({ setTargetAtTime(value) { this.value = value; } });
+  const node = props => ({ ...props, connect: next => next });
+  globalThis.window = {
+    AudioContext: class {
+      currentTime = 1;
+      sampleRate = 8000;
+      createGain() { return node({ gain: param() }); }
+      createBiquadFilter() { return node({ frequency: param() }); }
+      createDynamicsCompressor() { return node({}); }
+      createBuffer(_, n) { return { getChannelData: () => new Float32Array(n) }; }
+      createBufferSource() {
+        const src = node({ playbackRate: param(), start() {}, stop() { this.stopped = true; } });
+        sources.push(src);
+        return src;
+      }
+    },
+  };
+  t.after(() => delete globalThis.window);
+  const audio = sound();
+  audio.unlock();
+  audio.play(true);
+  audio.saw(true, false, false);
+  const motor = sources.at(-1);
+  const idle = motor.playbackRate.value;
+  for (let i = 0; i < 120; i++) audio.saw(true, true, false);
+  const rev = motor.playbackRate.value;
+  audio.saw(true, true, true);
+  assert.ok(motor.loop && rev > motor.playbackRate.value && motor.playbackRate.value > idle);
+  assert.equal(sources.length, 2); // wind and one engine
+  audio.saw(false);
+  assert.ok(motor.stopped);
+  audio.saw(true, true, false);
+  audio.play(false);
+  assert.ok(sources.at(-1).stopped);
 });
 
 test('a saved game can boot and checkpoint on WebViews without hasOwn or structuredClone', t => {

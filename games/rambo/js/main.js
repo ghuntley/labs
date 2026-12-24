@@ -1,6 +1,7 @@
 import { $, show, text, fmt } from './hud.js';
 import { controls } from './input.js';
 import { warmEngine } from './loader.js';
+import { guns } from './rules.js';
 
 const engine = warmEngine();
 // The local run never waits for sound, storage, a drawer or a live seat.
@@ -102,10 +103,10 @@ function lifeEnd() {
 }
 function frame(now) {
   if (!playing()) return;
-  const dt = Math.max(0.001, Math.min(0.085, (now - last) / 1000));
+  const elapsed = Math.max(0.001, (now - last) / 1000);
   last = now;
   try {
-    if (!document.hidden && !paused) game.update(dt);
+    if (!document.hidden && !paused) game.update(Math.min(0.085, elapsed), elapsed);
     if (playing()) frameId = requestAnimationFrame(frame);
   } catch (err) {
     // Three can compile a material for the first time after the first draw.
@@ -301,7 +302,7 @@ const drawer = {
   hosts: [$('play'), $('again')],
   boards: { 'streak-v1': 'Kills Before Death', 'score-v1': 'Total Score' },
   describe: r =>
-    `${r.bestStreak} best streak · ${fmt(r.bestScore)} best score · Kills: ${r.totalKills} · Gibs: ${r.totalGibs} · PvP: ${r.pvpKills} · ${r.weapon ? '12-gauge' : 'M60'}`,
+    `${r.bestStreak} best streak · ${fmt(r.bestScore)} best score · Kills: ${r.totalKills} · Gibs: ${r.totalGibs} · PvP: ${r.pvpKills} · ${guns[r.weapon].name}`,
   apply: records,
   ready(client, drawer) {
     panel = drawer;

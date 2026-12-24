@@ -61,7 +61,7 @@ export const formats = {
     initial: { bestStreak: 0, bestScore: 0, totalKills: 0, totalGibs: 0, pvpKills: 0, weapon: 0 },
     valid: d => exact(d, 'bestStreak', 'bestScore', 'totalKills', 'totalGibs', 'pvpKills', 'weapon') &&
       count(d.bestStreak, 999) && count(d.bestScore, 9_999_999) && count(d.totalKills, 1_000_000_000) &&
-      count(d.totalGibs, 1_000_000_000) && count(d.pvpKills, 1_000_000_000) && count(d.weapon, 1),
+      count(d.totalGibs, 1_000_000_000) && count(d.pvpKills, 1_000_000_000) && count(d.weapon, 2),
     legacy: () => null,
   },
   roo: {

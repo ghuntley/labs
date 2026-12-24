@@ -1,6 +1,6 @@
 import * as T from '../vendor/three-0.170.0.module.min.js';
 import { Kit, texture, vec } from './kit.js';
-import { tier, trace } from './rules.js';
+import { CLEAR_RADIUS, tier, trace } from './rules.js';
 
 const random = (a, b) => a + Math.random() * (b - a);
 const blood = 0x930410,
@@ -165,7 +165,10 @@ export function effects(scene, walls, audio) {
   const arms = new Pool(scene, 24, fragment('arm'), tissue),
     legs = new Pool(scene, 24, fragment('leg'), tissue);
   const dynamic = [cases, drops, chunks, limbs, heads, arms, legs, haze];
-  const pools = [...dynamic, stains];
+  const flare = () => new T.MeshBasicMaterial({ transparent: true, blending: T.AdditiveBlending, depthWrite: false });
+  const sparks = new Pool(scene, 128, new T.BoxGeometry(), flare(), true);
+  const rings = new Pool(scene, 8, new T.RingGeometry(0.94, 1, 64), flare(), true);
+  const pools = [...dynamic, stains, sparks, rings];
   const floor = (pos, size, color = wet) => {
     const p = stains.add(pos, color, 94, size);
     p.pos.y = 0.019 + Math.random() * 0.004;
@@ -187,6 +190,41 @@ export function effects(scene, walls, audio) {
     const p = haze.add(pos, 0xcad0ca, random(0.6, 1.4), puff ? 0.32 : 0.054);
     p.vel.set(random(-0.11, 0.19), random(0.28, 0.55), random(-0.12, 0.05));
     p.grow = puff ? 0.66 : 0.12;
+  }
+  function exhaust(pos, yaw, rev) {
+    const p = haze.add(pos, 0x8198ad, random(0.28, 0.51), rev ? 0.11 : 0.08);
+    p.vel.set(Math.cos(yaw) * 0.74, random(0.14, 0.31), Math.sin(yaw) * 0.74);
+    p.grow = rev ? 0.4 : 0.26;
+  }
+  function wave(a) {
+    const ring = rings.add(vec(a.x, 0.05, a.z), 0x49efff, 0.48, 0.1);
+    ring.rot.setFromAxisAngle(vec(1, 0, 0), -Math.PI / 2);
+  }
+  function spark(pos, shield = false) {
+    for (let i = 0; i < (shield ? 14 : 7); i++) {
+      const p = sparks.add(pos, shield ? 0x53efff : i % 2 ? 0xffba45 : 0xfff5cd, random(0.12, 0.29), 0.022);
+      p.vel.set(random(-4, 4), random(-1, 5), random(-4, 4));
+      p.scale.z = random(0.08, 0.22);
+      p.rot.setFromUnitVectors(axis, normal.copy(p.vel).normalize());
+    }
+  }
+  function grind(pos, dir) {
+    audio.grind?.();
+    spark(pos);
+    // A red fan thrown sideways off the returning chain, with bone chips.
+    const side = Math.random() < 0.5 ? -1 : 1;
+    for (let i = 0; i < 22; i++) {
+      const p = debris(drops, pos, i < 2 ? bone : i % 2 ? 0xe41119 : wet, random(0.015, 0.039), 1.15, dir);
+      const speed = side * random(1.7, 4.6);
+      p.vel.x += dir.z * speed;
+      p.vel.z -= dir.x * speed;
+      p.vel.y += random(1.3, 3.6);
+      p.scale.y *= 2.9;
+    }
+    const mist = haze.add(pos, blood, 0.34, 0.55);
+    mist.vel.set(dir.z * side, 0.9, -dir.x * side);
+    mist.grow = 1.3;
+    floor(pos, random(0.8, 1.42));
   }
   function debris(pool, pos, color, size, power, dir) {
     const p = pool.add(pos, color, pool === drops ? 1.4 : 12, size);
@@ -267,6 +305,11 @@ export function effects(scene, walls, audio) {
     audio.splat(full, lethal);
   }
   function update(dt, camera) {
+    rings.draw(dt, p => p.scale.setScalar(CLEAR_RADIUS * (1 - p.life / p.max)));
+    sparks.draw(dt, p => {
+      p.pos.addScaledVector(p.vel, dt);
+      p.vel.y -= dt * 11;
+    });
     stains.draw(dt, () => {});
     for (const pool of dynamic)
       pool.draw(dt, p => {
@@ -325,5 +368,5 @@ export function effects(scene, walls, audio) {
       for (const p of pool.list) p.life = 0;
     }
   };
-  return { burst, impact, smoke, eject, update, clear };
+  return { burst, impact, smoke, eject, exhaust, wave, spark, grind, update, clear };
 }

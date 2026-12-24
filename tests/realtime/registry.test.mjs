@@ -77,12 +77,13 @@ test('rambo: deathmatch accepts only bounded, compact, forward snapshots', () =>
   assert.deepEqual(limits, { min: 2, max: 4, durationMs: 180_000 });
   const start = { x: 0, z: 0, yaw: 0, w: 0, hp: 100, k: 0, d: 0, s: 0, f: 0, p: 0, ht: '', hd: 0, hr: 0, hs: 0 };
   const hit = { ...start, f: 1, hs: 1, ht: 'a'.repeat(32), hd: 34, hr: 123 };
-  const max = { x: -2000, z: -1700, yaw: -3142, w: 1, hp: 100, k: 99999, d: 99999, s: 9999999,
+  const max = { x: -2000, z: -1700, yaw: -3142, w: 2, hp: 100, k: 99999, d: 99999, s: 9999999,
     f: 99999, p: 99999, ht: 'b'.repeat(32), hd: 100, hr: 600, hs: 99999 };
   assert.ok(Buffer.byteLength(JSON.stringify(max)) <= 256);
   assert.ok(validate(start, null));
   assert.ok(validate(hit, start));
   assert.ok(validate({ ...hit, hp: 0, d: 1 }, hit));
+  assert.ok(validate({ ...max, w: 1 }, hit));
   assert.ok(validate(max, hit));
   for (const key of Object.keys(max)) {
     const { [key]: omit, ...partial } = max;
@@ -108,9 +109,10 @@ test('rambo: separate run and streak boards and identical closed auto/1 validato
   }
   assert.deepEqual(Object.keys(slots), ['auto']);
   assert.deepEqual(Object.keys(slots.auto), ['1']);
-  const max = { bestStreak: 999, bestScore: 9_999_999, totalKills: 1e9, totalGibs: 1e9, pvpKills: 1e9, weapon: 1 };
+  const max = { bestStreak: 999, bestScore: 9_999_999, totalKills: 1e9, totalGibs: 1e9, pvpKills: 1e9, weapon: 2 };
   for (const valid of [slots.auto[1], formats.rambo.valid]) {
     assert.ok(valid(createProgress('rambo').data));
+    assert.ok(valid({ ...max, weapon: 1 }));
     assert.ok(valid(max));
     for (const key of Object.keys(max)) for (const bad of [-1, 0.5, null, '1', max[key] + 1]) {
       assert.equal(valid({ ...max, [key]: bad }), false);
