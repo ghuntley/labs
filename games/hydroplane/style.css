@@ -1,0 +1,228 @@
+@font-face{font-family:Barlow;src:url(assets/barlow.woff2) format('woff2');font-weight:700;font-display:swap}
+:root {
+  --ink:#06162e; --panel:rgba(5,21,45,.94); --yellow:#ffdf0b; --aqua:#46eeff;
+  --t:env(safe-area-inset-top,0px); --b:env(safe-area-inset-bottom,0px);
+  --l:env(safe-area-inset-left,0px); --r:env(safe-area-inset-right,0px);
+  --face:Barlow,'Arial Narrow',sans-serif;
+}
+* { box-sizing:border-box }
+[hidden] { display:none!important }
+html,body,#game,#scene,#game>section { position:absolute; inset:0; width:100%; height:100%; margin:0; overflow:hidden; overscroll-behavior:none }
+body { color:white; background:linear-gradient(#1588de,#a2e9ff 38%,#2377a0 39%,#073f73); font:700 18px var(--face) }
+#game { user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; --pad:max(5vw,var(--l) + 15px); --foot:max(6vh,var(--b) + 13px); --col:clamp(277px,min(27vw,49vh),465px); --unit:clamp(1px,min(.092vw,.145vh),1.6px) }
+#scene,#drive,#drive * { touch-action:none }
+#game svg { width:1.2em; height:1.2em; fill:currentColor; flex:none; pointer-events:none; display:block }
+#game svg.left { transform:rotate(180deg) }
+#game button,.wallet { border:1px solid #9bbbd561; background:var(--panel); color:white; font:700 19px/1 var(--face); text-transform:uppercase; min-width:48px; min-height:48px; padding:0 12px; display:flex; align-items:center; justify-content:center; gap:.5em; border-radius:9px; box-shadow:0 4px 0 #021021c9,0 5px 16px #071a3940; touch-action:manipulation; cursor:pointer; transition:filter .12s,background .12s }
+#game button:focus-visible { outline:3px solid white; outline-offset:4px }
+#game button:disabled { opacity:.54; cursor:default }
+#game button:active,#game #drive button[aria-pressed=true] { filter:brightness(1.36); box-shadow:inset 0 3px 8px #0007 }
+@media (hover:hover) { #game button:enabled:hover { filter:brightness(1.14); border-color:#fff } }
+#title { pointer-events:none; background:linear-gradient(0deg,#011634a8,transparent 23%),linear-gradient(92deg,#03255643,transparent 45%) }
+#title button { pointer-events:auto }
+#title header { position:absolute; left:calc(var(--pad) - 1.8vw); top:max(6%,var(--t) + 10px); width:min(54vw,98vh); filter:drop-shadow(0 5px 3px #03235154); text-align:center }
+h1 { margin:0; line-height:0 }
+h1 img { width:100%; height:auto; display:block }
+#title header p { display:inline-flex; color:white; font-size:min(2.03vw,3.68vh); line-height:1.16; letter-spacing:.045em; text-transform:uppercase; transform:skewX(-10deg); margin:.05em 0 0 -2%; text-shadow:0 2px 1px #001330; -webkit-text-stroke:.15em var(--ink); paint-order:stroke fill; align-items:center; gap:.4em }
+#title header p:before,#title header p:after { content:""; width:1.7em; height:.15em; transform:skewX(-20deg); background:var(--yellow); box-shadow:0 2px var(--ink) }
+#utilities { position:absolute; right:max(3.5vw,var(--r) + 12px); top:max(4.6vh,var(--t) + 10px); display:flex; gap:clamp(7px,1vw,18px); --size:clamp(48px,min(4.4vw,7.6vh),74px) }
+#game #utilities button,.wallet { height:var(--size); font-size:calc(var(--size)*.41); border:1px solid #badbff66; box-shadow:0 3px 0 #01132ca1; background:#051833e8; border-radius:12px }
+#game #utilities button { width:var(--size); padding:0 }
+#game #utilities #help { font:900 calc(var(--size)*.55)/1 system-ui,sans-serif }
+.wallet { cursor:default; padding:0 .88em 0 .6em; letter-spacing:.03em; gap:.42em; min-width:calc(1.84 * var(--size)) }
+.wallet i { display:grid; place-items:center; background:#ffdc0a; color:#3a2a0c; font:900 .9em/1 system-ui,sans-serif; border-radius:50%; width:1.4em; height:1.4em; border:2px solid #fff590; box-shadow:inset 0 0 0 2px #f6a713,0 2px #d57800 }
+.rank { position:relative }
+#game .rank .labs-open { position:absolute; inset:0; margin:0; background:transparent; opacity:0; overflow:hidden; color:transparent; border:0 }
+#game .rank:has(.labs-open:focus-visible) { outline:3px solid white; border-radius:12px }
+#game .rank:has([data-save=conflict],[data-save=blocked]):after { content:'!'; color:var(--ink); background:var(--yellow); position:absolute; top:-5px; right:-6px; padding:0 6px; border-radius:50%; pointer-events:none }
+.rank .labs-offline { display:none }
+#modes { position:absolute; left:calc(var(--pad) + .4vw); top:39.6%; display:grid; gap:clamp(13px,2.3vh,28px); width:var(--col) }
+#game #title .mode,#game #play,#game #garage { transform:skewX(-9deg) }
+#game #title .mode { position:relative; gap:1.33vw; padding:0 1.85vw; height:clamp(76px,12.2vh,142px); justify-content:flex-start; text-align:left; border:2px solid #c1ddf466; font-size:calc(29 * var(--unit)); box-shadow:0 5px 0 #02142dba,0 8px 22px #04214133; background:linear-gradient(115deg,#0b2342f7,#071932ed); border-radius:10px }
+#game #title .mode svg { width:1.32em; height:1.32em; transform:skewX(9deg) }
+.mode span { display:grid; gap:.16em }
+#game strong { font-weight:700 }
+.mode strong,#garage strong,#play span { -webkit-text-stroke:.025em; letter-spacing:.012em }
+.mode small { display:block; color:#bdd4e9; text-transform:none; font:700 .475em/1.18 system-ui,sans-serif; transform:skewX(9deg) }
+#game #title .mode[aria-pressed=true] { border-color:var(--yellow); background:linear-gradient(108deg,#102e4c,#061832f5); box-shadow:inset .19em 0 var(--yellow),0 5px 0 #02142dc4,0 6px 18px #001a3b47 }
+.mode[aria-pressed=true] :is(svg,small) { color:var(--yellow) }
+#game button.primary,#game #gas { color:var(--ink); border:2px solid #fff268; background:linear-gradient(#ffeb27,#ffd400); box-shadow:0 5px 0 #dc8b00,0 9px 0 #051931,0 10px 19px #03152d70 }
+#game #play { isolation:isolate; overflow:hidden; position:absolute; left:var(--pad); bottom:var(--foot); width:var(--col); height:clamp(75px,12vh,138px); font-size:calc(50 * var(--unit)); gap:.35em; letter-spacing:.055em; border-radius:12px }
+#play:after { content:''; position:absolute; inset:0; background:repeating-conic-gradient(#ff9500 0 25%,transparent 25% 50%) 0/36px 36px; mask-image:linear-gradient(100deg,transparent 55%,#0009); z-index:-1 }
+#game #play svg { width:.98em; height:.9em }
+#game #play.buying { font-size:calc(32 * var(--unit)) }
+#picker { display:flex; position:absolute; align-items:center; justify-content:space-between; gap:1vw; right:max(21vw, var(--r) + 165px); bottom:var(--foot); text-align:center; width:clamp(315px,32vw,595px); height:clamp(60px,8.8vh,96px) }
+#picker button { width:clamp(48px,4vw,76px); height:clamp(48px,4vw,76px); font-size:calc(25 * var(--unit)); padding:0 }
+#carLabel { filter:drop-shadow(0 2px 0 #061631); line-height:1.12; text-transform:uppercase; transform:skewX(-8deg) }
+#carLabel strong,#carLabel small,#banner strong,#hint { -webkit-text-stroke:.17em var(--ink); paint-order:stroke fill }
+#carLabel strong { display:flex; gap:6px; align-items:center; font-size:clamp(23px,2.3vw,46px); white-space:nowrap }
+#carLabel small { display:inline-flex; align-items:center; gap:.6em; letter-spacing:.14em; color:var(--yellow); font-size:calc(16 * var(--unit)); margin-bottom:.17em }
+#carLabel small:before,#carLabel small:after { content:''; width:2.35em; height:3px; background:var(--yellow); border:1px solid var(--ink) }
+#game #locked { color:var(--yellow); width:.75em; height:.75em }
+#carLabel:has(#locked:not([hidden])) strong { font-size:min(2.08vw,38px) }
+#game #garage { position:absolute; right:max(4vw,var(--r) + 14px); bottom:var(--foot); width:clamp(131px,14vw,260px); height:clamp(60px,8.8vh,96px); font-size:calc(25 * var(--unit)); gap:.45em }
+#garage svg { color:var(--yellow); transform:skewX(9deg) }
+/* Run HUD */
+#hud { pointer-events:none; background:linear-gradient(#00173769,transparent 20%,transparent 78%,#04122691) }
+#hud button { pointer-events:auto }
+#pause { position:absolute; right:calc(var(--r) + 2vw); top:calc(var(--t) + 14px); z-index:2 }
+#telemetry { position:absolute; left:calc(var(--l) + 2vw); top:calc(var(--t) + 14px); display:flex; gap:20px; text-shadow:0 2px 3px #051125; text-transform:uppercase; font-size:16px; font-variant-numeric:tabular-nums }
+#telemetry>div { background:#061731e6; border-radius:9px; padding:4px 14px 8px; min-width:164px }
+#telemetry b { font-size:38px; letter-spacing:.015em }
+#telemetry small,#trim small { color:#cff0ff; font-size:14px; display:flex; align-items:center; gap:3px; margin-top:4px; letter-spacing:.05em }
+#telemetry #fuel+small { color:var(--aqua) }
+.bar,#trim>div { height:6px; border-radius:4px; overflow:hidden; background:#fff3 }
+.bar i { background:var(--yellow); display:block; width:100%; height:100%; transform-origin:left }
+#fuel i { background:var(--aqua) }
+#banner { position:absolute; inset:calc(var(--t) + 2.5vh) 0 auto; text-align:center; filter:drop-shadow(0 3px 0 #071226a6); font-size:clamp(30px,3.5vw,66px) }
+#banner strong,#hint { display:block; line-height:1.15 }
+#hint { color:#ffeb26; font-size:.54em; margin-top:.24em; -webkit-text-stroke:.21em var(--ink); text-transform:uppercase; letter-spacing:.03em }
+#trim { position:absolute; left:50%; transform:translateX(-50%); bottom:calc(var(--b) + 14vh + 15px); background:#061731e0; border-radius:8px; padding:9px 13px 6px; min-width:140px; text-transform:uppercase }
+#trim small { justify-content:center }
+#trim>div { background:linear-gradient(90deg,#ed575a 0 19%,#ddab5a 19% 35%,#6ef7ad 35% 65%,#ddab5a 65% 82%,#ed575a 82%); height:8px }
+#trim i { display:block; height:100%; width:4px; background:#fff; box-shadow:0 0 3px 1px #00132c; position:relative }
+#drive { display:flex; justify-content:space-between; align-items:flex-end; position:absolute; left:calc(var(--l) + 3vw); right:calc(var(--r) + 3vw); bottom:calc(var(--b) + 3vh) }
+.pair { display:flex; align-items:end; gap:clamp(6px,1vw,18px) }
+#game #drive button { border:2px solid #cff2ff7d; background:#041631ce; border-radius:17px; flex-direction:column; min-width:48px; width:clamp(75px,8vw,120px); height:clamp(70px,10vh,105px); font-size:clamp(18px,1.8vw,29px); padding:0; gap:.16em; touch-action:none }
+#game #drive button[aria-pressed=true] { background:#1a5070; border-color:#8cfaff }
+#game #drive #gas { background:var(--yellow); color:var(--ink); width:clamp(90px,10vw,144px); font-size:clamp(25px,2.6vw,42px); border-color:#fffd90 }
+#game #drive #boost { color:var(--aqua); border-color:var(--aqua); font-size:clamp(16px,1.38vw,25px) }
+#game #drive #boost.empty { opacity:.55 }
+#game #drive #gas[aria-pressed=true] { background:#ffac00 }
+#game #drive .pitch button { width:clamp(77px,7vw,112px); height:clamp(54px,8vh,80px); font-size:clamp(16px,1.37vw,23px) }
+kbd { font:700 12px system-ui,sans-serif; opacity:.82; border-radius:4px; padding:1px 6px; background:#94a5b848 }
+#stamp,#verdict { font:1000 clamp(85px,13vw,175px)/1 system-ui,sans-serif; color:#49ff97; -webkit-text-stroke:clamp(4px,.6vw,9px) #07152b; paint-order:stroke fill; text-shadow:0 6px #041128; transform:rotate(-9deg) }
+#stamp { position:absolute; top:calc(var(--t) + 14%); width:100%; text-align:center; animation:stamp .28s ease-out }
+#game .fail { color:#ff3448 }
+@keyframes stamp { from { scale:2.2; opacity:.2 } }
+/* Dialogs and results */
+.veil,#result { display:grid; place-items:center; padding:calc(var(--t) + 10px) calc(var(--r) + 10px) calc(var(--b) + 10px) calc(var(--l) + 10px); background:#020e24a1 }
+#result { background:linear-gradient(90deg,#041432af,transparent); justify-items:start; padding-left:max(5vw,var(--l) + 10px) }
+.sheet { text-align:center; color:white; background:linear-gradient(135deg,#142e4b,#05142b 78%); padding:24px; border:2px solid #a1dffa54; border-radius:19px; box-shadow:0 14px 50px #00102880; width:min(430px,100%); max-height:100%; overflow:auto; overscroll-behavior:contain; touch-action:pan-y }
+dialog.sheet { position:fixed; margin:auto; inset:calc(var(--t) + 9px) calc(var(--r) + 9px) calc(var(--b) + 9px) calc(var(--l) + 9px); max-width:calc(100vw - var(--l) - var(--r) - 18px); max-height:calc(100% - var(--t) - var(--b) - 18px) }
+dialog::backdrop { background:#020e247f }
+.sheet h2,.sheet h3 { font-weight:700; text-transform:uppercase; transform:skewX(-9deg); margin:0 0 8px; font-size:39px; line-height:1.1 }
+.sheet h3 { font-size:22px; margin:24px auto 10px }
+.sheet p,dl { font:550 15px/1.46 system-ui,sans-serif; color:#c8dcec; margin:12px auto }
+#game .sheet button { width:100%; margin:10px auto; background-color:#1d3a5c; flex-shrink:0 }
+#game .sheet button.primary { background:var(--yellow); padding:10px 8px; font-size:24px; margin:14px auto 18px; box-shadow:0 4px #d88a00 }
+#game .sheet .close { position:absolute; z-index:1; width:48px; right:11px; top:11px; margin:0; font-size:30px; background:transparent; border:0; box-shadow:none }
+.options,#stats,#card { display:flex; gap:8px; align-items:center; justify-content:center }
+#game .sheet .options button { flex:1; margin:0; padding:0 6px }
+#game #shop .options button { flex:none; width:48px }
+#shop .options { margin-top:16px; justify-content:space-between; font-size:24px }
+#game #shop .upgrade { font-size:17px; justify-content:space-between; gap:4px; margin:9px auto }
+#shop .upgrade i { height:7px; width:32%; border-radius:2px; background:repeating-linear-gradient(90deg,transparent 0 17%,#1d3a5c 17% 20%),linear-gradient(90deg,#44dff2 0 var(--level),#071a31 var(--level)) }
+#shop .upgrade span { min-width:74px; text-align:left }
+#shop .upgrade b,#balance,#earnings,#records { color:var(--yellow) }
+#shop .upgrade b { min-width:49px; text-align:right }
+#balance { font-size:22px }
+#guide { text-align:left }
+#guide h2 { margin:2px auto 20px }
+dl { display:grid; grid-template-columns:1fr auto; gap:6px; background:#04152c99; padding:12px 18px; border-radius:12px }
+dd { text-align:right; margin:0; color:var(--yellow) }
+#verdict { font-size:62px; -webkit-text-stroke:4px var(--ink); margin:0 0 8px }
+#stats { text-transform:uppercase; color:#b1cce0; font-size:15px; background:#0003; border-radius:9px; padding:12px 6px }
+#stats>div { flex:1 }
+#stats strong { display:block; font-size:24px; color:white }
+#card { margin-top:16px; gap:4px }
+#card i { font:900 15px/1.2 sans-serif; color:#76ffa6; background:#0004; border-radius:4px; padding:3px; flex:1 }
+#notice { position:absolute; bottom:calc(2% + var(--b)); left:50%; transform:translateX(-50%); padding:10px 20px; background:#04152bf5; max-width:85%; border-radius:9px; text-align:center; pointer-events:none }
+@media (pointer:coarse) { kbd { display:none } }
+@media (max-width:1100px) { #banner { top:calc(var(--t) + 112px) } }
+@media (max-aspect-ratio:1.03) {
+  #game { --pad:max(5vw,var(--l) + 10px); --foot:max(3.5vh,var(--b) + 10px); --row:clamp(55px,8vh,105px) }
+  #utilities { top:max(1.8vh,var(--t) + 6px); left:var(--pad); right:var(--pad); --size:clamp(48px,7vw,66px) }
+  .wallet { margin-right:auto }
+  #title header { top:max(11.2%,var(--t) + 62px); width:min(95%,85vh); left:50%; transform:translateX(-50%) }
+  #title header p { font-size:min(3.85vw,3.25vh) }
+  #modes { left:var(--pad); right:var(--pad); width:auto; top:auto; bottom:calc(var(--foot) + var(--row) + 2.2vh); gap:2vw; grid-template-columns:1.08fr 1fr }
+  #game #title .mode { font-size:clamp(16px,4.4vw,34px); height:var(--row); padding:0 1.8vw 0 2.3vw; gap:1.4vw; border-radius:7px }
+  #game #title .mode svg { width:1.3em }
+  .mode small { font-size:clamp(10px,2.57vw,18px) }
+  #game #play { width:52%; height:var(--row); font-size:min(9vw,6vh) }
+  #game #play.buying { font-size:min(5.4vw,4.2vh) }
+  #game #garage { right:var(--pad); width:35%; height:var(--row); font-size:min(5.5vw,4vh) }
+  #picker { bottom:calc(var(--foot) + 2 * var(--row) + 6vh); left:var(--pad); right:var(--pad); height:clamp(48px,6vh,83px); width:auto }
+  #carLabel strong { font-size:min(6.65vw,4.8vh) }
+  #carLabel:has(#locked:not([hidden])) strong { font-size:min(5.7vw,4vh) }
+  #carLabel small { font-size:min(4vw,2.5vh) }
+  #title { background:linear-gradient(0deg,#021432e0,#01213b4d 31%,transparent 42%) }
+  #result { justify-items:center; align-items:end; padding-left:calc(var(--l) + 10px) }
+}
+@media (max-width:700px), (max-height:530px) {
+  #telemetry { gap:5px; font-size:12px; left:calc(var(--l) + 8px); top:calc(var(--t) + 8px) }
+  #telemetry>div { padding:3px 9px 6px; min-width:min(29vw,138px) }
+  #telemetry b { font-size:26px }
+  #telemetry small { font-size:12px }
+  #pause { right:calc(var(--r) + 9px); top:calc(var(--t) + 8px) }
+  #banner { top:calc(var(--t) + 87px) }
+  #drive { left:calc(var(--l) + 10px); right:calc(var(--r) + 10px); bottom:calc(var(--b) + 14px) }
+  #game #drive button { border-radius:14px; height:clamp(56px,10vh,78px); width:clamp(52px,15vw,77px) }
+  #game #drive #gas { width:clamp(64px,19vw,96px) }
+  #game #drive .pitch button { font-size:15px; width:65px; height:52px }
+  #trim { bottom:calc(var(--b) + 105px) }
+  #game .sheet { padding:16px }
+  #game .sheet h2 { font-size:32px }
+  #stamp { top:calc(20% + var(--t)) }
+}
+@media (max-width:550px) and (orientation:portrait) {
+  .pitch { position:absolute; right:0; bottom:calc(100% + 14px) }
+  #trim { left:14px; transform:none; bottom:calc(var(--b) + 115px) }
+  #game #drive #boost,#game #drive .pitch button { width:clamp(54px,16vw,74px) }
+  #game #drive #gas { width:clamp(72px,21vw,100px) }
+}
+@media (min-aspect-ratio:1.03) and (max-height:600px) {
+  #game { --foot:max(5vh,var(--b) + 10px); --col:max(200px,28vw) }
+  #title header { top:max(4%,var(--t) + 5px); width:min(54vw,91vh) }
+  #title header p { font-size:min(2.2vw,3.42vh) }
+  #utilities { top:max(2vh,var(--t) + 5px) }
+  #modes { top:34%; gap:10px }
+  #game #title .mode { font-size:clamp(18px,5.3vh,26px); height:clamp(50px,15vh,76px) }
+  .mode small { font-size:.55em }
+  #game #play { height:clamp(50px,14.8vh,80px); font-size:clamp(28px,8vh,42px) }
+  #game #play.buying { font-size:22px }
+  #game #garage { height:48px; font-size:17px; width:105px; gap:6px }
+  #picker { height:48px; width:max(235px,34vw); right:max(20vw,var(--r) + 131px); gap:4px }
+  #carLabel strong { font-size:clamp(16px,2.6vw,26px) }
+  #carLabel:has(#locked:not([hidden])) strong { font-size:clamp(13px,2.32vw,23px) }
+  #carLabel small { font-size:13px }
+  #banner { top:calc(var(--t) + 6px); font-size:24px; left:30% }
+  #trim { bottom:calc(var(--b) + 80px); padding:5px 10px }
+  #trim small { font-size:12px }
+  #game #drive button { height:56px }
+  #stamp { top:calc(var(--t) + 10%); font-size:66px }
+  #result .sheet { width:min(420px,82vw) }
+  #verdict { float:left; margin:0; font-size:37px }
+  #result .sheet p { margin:7px 0; font-size:13px }
+  #stats { padding:4px }
+  #stats strong { font-size:18px }
+  #card { margin-top:5px }
+}
+@media (min-aspect-ratio:1.03) and (max-width:840px) {
+  #game { --col:30vw }
+  #game #garage { width:16vw; right:max(2.5vw,var(--r) + 7px); font-size:2.35vw; padding:0 3px }
+  #picker { width:36vw; right:max(21vw,var(--r) + 18vw); gap:2px }
+  #carLabel strong { font-size:2.55vw }
+  #carLabel small { font-size:1.9vw }
+  #game #title .mode { font-size:min(3vw,5.25vh) }
+  #game #play { font-size:min(6.6vw,8vh) }
+  #game #play.buying { font-size:3.35vw }
+}
+@media (min-aspect-ratio:1.03) and (max-width:650px) {
+  #game { --pad:3vw; --col:29vw }
+  #title header { width:49vw; top:max(6%,var(--t) + 5px) }
+  #utilities { gap:5px; right:10px }
+  .wallet { min-width:64px; padding:0 8px }
+  #picker { width:40vw; right:21vw }
+  #game #title .mode { padding-left:2.3vw }
+  #game #drive button,#game #drive .pitch button { width:11vw; min-width:48px }
+  #game #drive #gas { width:13vw }
+  #banner { font-size:19px; left:29% }
+}
+@media (max-height:725px) and (max-aspect-ratio:1.03) {
+  #game { --row:clamp(48px,7.9vh,58px); --foot:max(2.5vh,var(--b) + 8px) }
+  #picker { bottom:calc(var(--foot) + 2 * var(--row) + 4.7vh) }
+  #title header { top:max(11%,var(--t) + 60px) }
+}
+@media (max-width:365px) { #game #title .mode svg { width:1em } #game #title .mode { font-size:15px } #utilities { gap:5px } .mode small { font-size:9px;white-space:nowrap } }

@@ -52,6 +52,16 @@ export const formats = {
       return { best, pipe, wax, runway, extensions };
     },
   },
+  hydroplane: {
+    initial: { stage: 1, cash: 0, owned: 5, engine: 0, nitro: 0, aero: 0, distance: 0, score: 0, crossings: 0 },
+    valid: d => exact(d, 'stage', 'cash', 'owned', 'engine', 'nitro', 'aero', 'distance', 'score', 'crossings') &&
+      count(d.stage, 100_000, 1) && count(d.cash, 1_000_000_000) && count(d.owned, 2047) && (d.owned & 5) === 5 &&
+      count(d.engine, 5) && count(d.nitro, 5) && count(d.aero, 5) && count(d.distance, 1_000_000) &&
+      count(d.score, 20_000_000) && count(d.crossings, 11),
+    describe: d => `Stage ${d.stage} · $${d.cash} · ${d.owned.toString(2).split('1').length - 1}/11 cars · ` +
+      `Engine ${d.engine} / Nitro ${d.nitro} / Aero ${d.aero} · ${d.distance} m · ${d.score} pts · ${d.crossings}/11 showdown`,
+    legacy: () => null,
+  },
   ibis: {
     initial: { score: 0 },
     valid: d => exact(d, 'score') && count(d.score, 1_000_000),

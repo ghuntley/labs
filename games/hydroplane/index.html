@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#071a32">
+  <title>Hydroplane — Which car makes it across the water?</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%23071730'/%3E%3Cpath d='M17 10h12l-3 17h16l3-17h12l-9 44H36l4-17H24l-4 17H8Z' fill='%23ffdd00'/%3E%3C/svg%3E">
+  <link rel="preload" href="assets/barlow.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="style.css">
+  <link rel="modulepreload" href="vendor/three.module.min.js">
+</head>
+<body data-screen="title">
+  <svg style="display:none" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="boat" viewBox="0 0 32 32"><path d="M12 3h8v3h5v10l-3-1V9H10v6l-3 1V6h5zM3 19l12-5v12l-6-2-3 1zm26 0-3 6-3-1-6 2V14zM2 27l7-1 7 2 7-2 7 1v3l-7-1-7 2-7-2-7 1z"/></symbol>
+    <symbol id="flag" viewBox="0 0 32 32"><path d="M8 3h3L5 30H2zM13 4l5-1-1 5-5 1zM17 8l5 1-1 5-5-1zM21 14l5 1-1 5-5-1zM11 14l5-1-1 5-5 1zM23 4l5 1-1 5-5-1zM28 5l4-2-3 15-4 2 1-5 4-2 1-5-4 2z"/><path d="M12 4q5-2 10 0t9 0l-3 15q-3 2-9 0t-10 0Z" stroke="currentColor" stroke-width="1.9" fill="none"/></symbol>
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="M6 3h6l8 9-8 9H6l8-9z"/></symbol>
+    <symbol id="fast" viewBox="0 0 34 24"><path d="M0 2h8l7 10-7 10H0l7-10zm12 0h8l7 10-7 10h-8l7-10z"/></symbol>
+    <symbol id="wrench" viewBox="0 0 24 24"><path d="M14 12a7 7 0 0 0 8-9l-4 4-3-1-1-3 3-3a7 7 0 0 0-8 9L1 17a3.6 3.6 0 0 0 5 5zM3.3 19.5a1.3 1.3 0 1 1 2.6 0 1.3 1.3 0 1 1-2.6 0" fill-rule="evenodd"/></symbol>
+    <symbol id="cup" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M5 2h14v2h4v4q0 5-7 6l-2.6 2v3H18v3H6v-3h4.6v-3L8 14Q1 13 1 8V4h4zm0 4H3q0 5 4 5L5 7zm14 0v1l-2 4q4 0 4-5z"/></symbol>
+    <symbol id="audio" viewBox="0 0 24 24"><path d="M2 8h5l6-5v18l-6-5H2z"/><path d="M16 8q4 4 0 8m3-11q7 7 0 14" stroke="currentColor" stroke-width="2.4" fill="none"/></symbol>
+    <symbol id="muted" viewBox="0 0 24 24"><path d="M2 8h5l6-5v18l-6-5H2z"/><path d="m16 9 6 6m0-6-6 6" stroke="currentColor" stroke-width="2.5"/></symbol>
+    <symbol id="bolt" viewBox="0 0 24 24"><path d="M12 1h9l-8 9h7L5 24l5-11H3z"/></symbol>
+    <symbol id="lock" viewBox="0 0 24 24"><path d="M5 10V8a7 7 0 0 1 14 0v2h2v12H3V10zm3 0h8V8a4 4 0 0 0-8 0z" fill-rule="evenodd"/></symbol>
+    <symbol id="pauseIcon" viewBox="0 0 24 24"><path d="M4 3h6v18H4zm10 0h6v18h-6z"/></symbol>
+  </svg>
+  <main id="game">
+    <canvas id="scene" aria-label="Harbor race course"></canvas>
+    <section id="title">
+      <header>
+        <h1><img alt="Hydroplane" width="838" height="136" src="assets/hydroplane.svg"></h1>
+        <p>Which car makes it across the water?</p>
+      </header>
+      <div id="utilities">
+        <div class="wallet"><i>$</i><b id="cash">0</b></div>
+        <div class="rank"><button id="ranking" aria-label="Leaderboard and progress" title="Leaderboard and progress"><svg><use href="#cup"/></svg></button><span id="host" hidden></span></div>
+        <button id="sound" aria-label="Sound effects" aria-pressed="true" title="Sound effects"><svg><use href="#audio"/></svg></button>
+        <button id="help" aria-label="How to play" title="How to play">?</button>
+      </div>
+      <div id="modes">
+        <button class="mode" id="career" aria-pressed="true"><svg><use href="#boat"/></svg><span><strong>Ferry Crossing</strong><small id="stage">Stage 01 · 90 m gap</small></span></button>
+        <button class="mode" id="showdown" aria-pressed="false"><svg><use href="#flag"/></svg><span><strong>Showdown</strong><small>11-car gauntlet</small></span></button>
+      </div>
+      <div id="picker">
+        <button id="prev" aria-label="Previous car"><svg class="left"><use href="#arrow"/></svg></button>
+        <div id="carLabel"><small id="counter">01 / 11</small><strong><svg id="locked" hidden><use href="#lock"/></svg><span id="vehicle">Winged Coupe</span></strong></div>
+        <button id="next" aria-label="Next car"><svg><use href="#arrow"/></svg></button>
+      </div>
+      <button class="primary" id="play"><span>Play</span><svg><use href="#fast"/></svg></button>
+      <button id="garage"><svg><use href="#wrench"/></svg><strong>Garage</strong></button>
+    </section>
+    <section id="hud" hidden>
+      <div id="telemetry">
+        <div><b id="speed">0</b> km/h <div class="bar" id="fuel"><i></i></div><small><svg><use href="#bolt"/></svg> Nitro</small></div>
+        <div><b id="remaining">90</b> m to ferry <div class="bar" id="route"><i></i></div><small id="distance">0 m skimmed</small></div>
+      </div>
+      <button id="pause" aria-label="Pause"><svg><use href="#pauseIcon"/></svg></button>
+      <div id="banner"><strong id="carName"></strong><small id="hint"></small></div>
+      <div id="trim"><div><i></i></div><small>Nose <b id="angle">0°</b></small></div>
+      <div id="drive">
+        <div class="pair"><button id="left" aria-label="Steer left"><svg class="left"><use href="#arrow"/></svg><kbd>A</kbd></button><button id="right" aria-label="Steer right"><svg><use href="#arrow"/></svg><kbd>D</kbd></button></div>
+        <div class="pair pitch"><button id="up" aria-label="Trim nose up">Nose +<kbd>Q</kbd></button><button id="down" aria-label="Trim nose down">Nose −<kbd>E</kbd></button></div>
+        <div class="pair power"><button id="boost"><svg><use href="#bolt"/></svg>Nitro<kbd>Shift</kbd></button><button id="gas">Gas<kbd>W</kbd></button></div>
+      </div>
+      <div id="stamp" hidden></div>
+    </section>
+    <section id="paused" class="veil" hidden>
+      <div class="sheet"><h2>Paused</h2><button id="resume" class="primary">Resume</button><button id="restart">Retry</button><button id="quit">Main menu</button></div>
+    </section>
+    <section id="result" hidden>
+      <div class="sheet">
+        <div id="verdict"></div><h2 id="headline"></h2><p id="summary"></p>
+        <div id="stats"><div><strong id="metres"></strong>Skim</div><div><strong id="peak"></strong>km/h</div><div><strong id="wreck"></strong>Wreck</div><div><strong id="points"></strong>Score</div></div>
+        <div id="card" hidden></div><p id="earnings"></p>
+        <button class="primary" id="advance">Next stage</button>
+        <div class="options"><button id="retry">Retry</button><button id="swap">Next car</button><button id="home">Menu</button></div>
+      </div>
+    </section>
+    <div id="notice" role="status" hidden></div>
+    <dialog id="shop" class="sheet" aria-label="Garage">
+      <button class="close" id="closeShop" aria-label="Close garage">×</button>
+      <h2>Garage</h2><div id="balance"></div>
+      <div class="options"><button id="previousCar" aria-label="Previous garage car"><svg class="left"><use href="#arrow"/></svg></button><strong id="shopCar"></strong><button id="nextCar" aria-label="Next garage car"><svg><use href="#arrow"/></svg></button></div>
+      <p id="specs"></p><button id="buy" class="primary">Select</button>
+      <h3>Fleet upgrades</h3>
+      <button class="upgrade" id="engine">Engine</button><button class="upgrade" id="nitro">Nitro</button><button class="upgrade" id="aero">Hydro-Aero</button>
+      <p>Upgrades apply to all cars in Ferry Crossing.</p>
+    </dialog>
+    <dialog id="guide" class="sheet" aria-label="How to play">
+      <button class="close" id="closeGuide" aria-label="Close help">×</button>
+      <h2>How to play</h2>
+      <p>Hold gas down the pier. Hit nitro at the edge, skip the waves and aim for the striped ferry ramp. Hit the pillars for a wreck bonus!</p>
+      <dl>
+        <dt>Gas</dt><dd>W / ↑</dd><dt>Steer</dt><dd>A D / ← →</dd><dt>Nitro</dt><dd>Shift / Space</dd><dt>Nose up</dt><dd>Q</dd><dt>Nose down</dt><dd>E / S / ↓</dd><dt>Retry / Next car</dt><dd>R / N</dd><dt>Pause</dt><dd>Esc</dd>
+      </dl>
+      <p>Tap trim to keep the nose in the green, near +6°. Too low and you dive. Too high and you flip.</p>
+      <p><b>Ferry Crossing:</b> Earn cash for skims, skips, air and wrecks. Tune your fleet to clear wider gaps.</p>
+      <p><b>Showdown:</b> Which car makes it? Test all 11 stock cars over 175 m. One verdict per car.</p>
+      <p id="records"></p>
+    </dialog>
+  </main>
+  <script>
+    // Capture menu clicks even while the module graph or WebGL is loading.
+    const game = document.getElementById('game');
+    const queued = [];
+    game.addEventListener('click', e => {
+      const b = e.composedPath().find(node => node instanceof HTMLButtonElement);
+      if (!b || b.closest('#drive') || b.classList.contains('labs-open')) return;
+      if (game.press) game.press(b.id); else queued.push(b.id);
+    });
+    game.bind = press => { game.press = press; queued.splice(0).forEach(press); };
+  </script>
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>

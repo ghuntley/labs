@@ -23,6 +23,7 @@ packages/realtime.nix        packages services/realtime/ with Node 22 and ws
 packages/site.nix            packages srv/ as a derivation
 packages/games.nix           packages games/ (each game served at /games/<name>/)
 srv/                         static site content (index.html, art/, ...)
+games/hydroplane/            Hydroplane: skip across the harbor and wreck on the ferry in 11 cars (plain ES modules + local Three.js)
 games/sniper/                Sniper: Val d’Acier, a 3D WWII Alpine sniper valley with drop-in PvP, garrison patrols and replayable X-ray kill shots (ES modules + local Three.js)
 games/rambo/                 rambo: blood yard, third-person survival shooter with mercenary waves and live drop-in PvP for up to eight players (plain ES modules + three.js)
 games/surf/                  surf: music-driven track racer (plain ES modules + three.js)
@@ -59,6 +60,12 @@ nginx forwards `/realtime/` to `labs-realtime` on `127.0.0.1:8787` only. The
 private state directory holds `/var/lib/labs-realtime/labs.sqlite` and its WAL.
 Use SQLite online backup before migrations, not a copy of the live main file.
 The health path is `/realtime/v1/health`. Local harnesses use throwaway state.
+
+### Hydroplane
+
+Open `/games/hydroplane/` on `serve-realtime`. Hold W or ↑ for gas, A/D or ←/→ to steer, Shift or Space for nitro, Q/E for nose up/down (S or ↓ also lowers it). R retries, N changes cars and Esc pauses. Ferry Crossing ranks individual runs by distance and score, including upgrades. Showdown ranks crossings in one complete 11-car stock gauntlet. The optional auto/1 checkpoint stores stage, cash, owned cars, fleet upgrades and records, never a run in progress. No legacy import or automatic merge of purchases.
+
+Run `node --test tests/hydroplane/*.test.mjs tests/realtime/*.test.mjs` and both `tests/hydroplane/{spec,flow.spec}.ts` with Bombadil against `http://localhost:8766/games/hydroplane/`. Give the focused flow `--time-limit 3m` for the full gauntlet. See `tests/hydroplane/touch.mjs` for touch, offline and score publication checks.
 
 ### Sniper: Val d’Acier
 

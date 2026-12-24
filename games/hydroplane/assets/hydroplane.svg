@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 838 136">
+  <defs>
+    <path id="hydro" fill-rule="evenodd" d="M54 5H81V41H106V5H133V105H106V65H81V105H54V82H32L54 77V58H16L54 53V33H0L54 28Z M139 5H168L181 43L197 5H225L194 66V105H167V66Z M228 5H289L307 22V86L288 105H228Z M255 28V82H275L280 77V33L275 28Z M316 5H381L396 20V58L381 70L397 105H366L353 73H343V105H316Z M343 28V51H364L369 46V32L365 28Z M422 5H467L483 21V89L467 105H422L406 89V21Z M438 28L433 33V77L438 82H451L456 77V33L451 28Z"/>
+    <path id="plane" fill-rule="evenodd" d="M493 5H555L571 21V61L556 76H520V105H493Z M520 28V53H540L544 49V32L540 28Z M580 5H607V81H638L631 105H580Z M640 105L668 5H708L736 105H708L704 87H673L669 105Z M678 66H699L689 25Z M740 5H767L793 55V5H819V105H792L766 57V105H740Z M829 5H897V28H856V43H891V65H856V82H897V105H829Z"/>
+    <g id="both"><use href="#hydro"/><use href="#plane"/></g>
+    <linearGradient id="snow" x2="0" y2="1"><stop stop-color="#fff" offset=".54"/><stop stop-color="#d2e6ff" offset="1"/></linearGradient>
+    <linearGradient id="sun" x2="0" y2="1"><stop stop-color="#fff84b"/><stop stop-color="#ffce00" offset="1"/></linearGradient>
+  </defs>
+  <g transform="translate(31 6) skewX(-14) scale(.89 1)" stroke-linejoin="round">
+    <use href="#both" fill="#06152f" stroke="#06152f" stroke-width="17" y="10"/>
+    <use href="#both" fill="#081a32" stroke="#081a32" stroke-width="15"/>
+    <use href="#hydro" fill="url(#snow)"/><use href="#plane" fill="url(#sun)"/>
+  </g>
+</svg>
