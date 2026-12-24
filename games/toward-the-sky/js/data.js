@@ -74,7 +74,7 @@ export const FUEL_RECIPES = [
 export const FLIGHT_MODULES = [
   { id: "camera", name: "Camera Module", cost: 28, icon: "📷", desc: "Live onboard Rocket-Cam PiP + 30% bonus MyTube earnings." },
   { id: "ejection", name: "Ejection Module", cost: 40, icon: "🪂", desc: "Auto-deploys parachute at apogee for safe recovery." },
-  { id: "wings", name: "Wing Control Module", cost: 55, icon: "🎛️", desc: "Unlocks left/right flight steering & active fin stabilization." },
+  { id: "wings", name: "Wing Control Module", cost: 55, icon: "🎛️", desc: "Boosts pitch control and adds active fin stabilization." },
   { id: "autostage", name: "Auto-Stage Sequencer", cost: 110, icon: "⚡", desc: "Auto-decouples & ignites Stage 2 right at booster burnout." },
 ];
 

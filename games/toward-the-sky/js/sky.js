@@ -42,6 +42,7 @@ export function skyDome(parent) {
     field: { value: field },
     moon: { value: moon },
     alt: { value: 0 },
+    downrange: { value: 0 },
     clock: { value: 0 },
     aspect: { value: 1 },
   };
@@ -53,7 +54,7 @@ export function skyDome(parent) {
       void main(){dir=position; vec4 p=projectionMatrix*vec4(mat3(viewMatrix)*position,1.); gl_Position=p.xyww;}`,
     // Display-referred sky colours; the yard itself uses ACES.
     fragmentShader: `varying vec3 dir;
-      uniform float alt,clock,aspect; uniform sampler2D field,moon;
+      uniform float alt,downrange,clock,aspect; uniform sampler2D field,moon;
       float fb(vec2 p){return texture2D(field,p).r;}
       void main(){
         vec3 d=normalize(dir);
@@ -62,7 +63,7 @@ export function skyDome(parent) {
         col=mix(col,vec3(.064,.28,.70),smoothstep(.3,1.,d.y));
         col=mix(col,vec3(.045,.16,.39)+.19*max(0.,.35-d.y),high);
         if(d.y>0. && alt<3500.){
-          vec2 p=d.xz/(d.y+.068)*.088+vec2(.22+clock*.00038,.19);
+          vec2 p=d.xz/(d.y+.068)*.088+vec2(.22+clock*.00038+downrange*.00012,.19);
           float v=fb(p)*.78+fb(p*3.8)*.18+fb(p*10.)*.09;
           float l=fb(p+vec2(-.011,.012))*.78+fb(p*3.8-.028)*.18;
           float cover=smoothstep(.495,.648,v)*smoothstep(0.,.105,d.y);
@@ -87,6 +88,7 @@ export function skyDome(parent) {
           float curve=smoothstep(3500.,85000.,alt);
           float rim=d.y+.026+curve*.226+curve*d.x*d.x*.37;
           vec2 p=d.xz/(.08+abs(d.y))*(.25+curve*.37)+.036*log(1.+alt);
+          p.x+=downrange*.000002;
           float land=fb(p*.33)+fb(p*1.04)*.26+fb(p*3.1)*.115;
           float vapor=fb(p*.58)+.32*fb(p*2.3)+.17*fb(p*8.);
           vec3 earth=mix(vec3(.083,.31,.51),vec3(.40,.47,.308),smoothstep(.60,.66,land));
@@ -124,11 +126,14 @@ export function skyDome(parent) {
   }
   return (alt, time, aspect, x) => {
     uniforms.alt.value = alt;
+    uniforms.downrange.value = x;
     uniforms.clock.value = time;
     uniforms.aspect.value = aspect;
     clouds.visible = alt > 70 && alt < 6000;
     if (clouds.visible) {
-      clouds.position.x = x * 0.96;
+      clouds.position.set(-x, -alt, 0);
+      // Wrap individual banks only once they are outside the camera frustum.
+      for (const cloud of clouds.children) cloud.position.x += 2400 * Math.round((x - cloud.position.x) / 2400);
       mat.opacity = 0.92 * T.MathUtils.smoothstep(alt, 70, 230) * (1 - T.MathUtils.smoothstep(alt, 3000, 6000));
     }
   };

@@ -130,7 +130,7 @@ export class Plume {
         size: 0.37,
       });
   }
-  update(dt, origin, angle, mode, burning, r, speed, alt, height, x = 0) {
+  update(dt, origin, angle, mode, burning, r, speed, alt, height, x = 0, clearance = 0.36) {
     const water = mode === 'water',
       width = r * (water ? 0.68 : 1.12),
       speedFade = 1 - T.MathUtils.smoothstep(alt, 17000, 65000);
@@ -180,7 +180,7 @@ export class Plume {
         continue;
       }
       s.p.addScaledVector(s.v, dt);
-      s.p.y = Math.max(-alt - 0.27, s.p.y);
+      s.p.y = Math.max(-alt - clearance + 0.04, s.p.y);
       a.position.setXYZ(i, s.p.x, s.p.y, s.p.z);
       a.life.setX(i, s.life * 0.74 * speedFade);
       a.diameter.setX(i, s.size * (1 + (1 - s.life) * 5));
@@ -197,8 +197,12 @@ export class Plume {
     for (let i = 0; i < this.samples.length; i++) {
       const s = this.samples[i],
         w = (0.67 + Math.random() * 0.23 + i * 0.043) * width * speedFade;
-      vertices.setXYZ(i * 2, s.x - w, s.y, s.z);
-      vertices.setXYZ(i * 2 + 1, s.x + w, s.y, s.z);
+      // Span the trail normal, not world X: a horizontal burn has width too.
+      const before = this.samples[i - 1] ?? origin, after = this.samples[i + 1] ?? s;
+      const dx = before.x - after.x, dy = before.y - after.y;
+      const scale = w / (Math.hypot(dx, dy) || 1);
+      vertices.setXYZ(i * 2, s.x - dy * scale, s.y + dx * scale, s.z);
+      vertices.setXYZ(i * 2 + 1, s.x + dy * scale, s.y - dx * scale, s.z);
     }
     ribbon.setDrawRange(0, Math.max(0, this.samples.length - 1) * 6);
     vertices.needsUpdate = true;

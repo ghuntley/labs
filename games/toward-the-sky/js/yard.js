@@ -263,7 +263,7 @@ function patio(parent) {
   ao(car, 0, 0.012, 0, 3.3, 6, 0.8);
 }
 // Far lots, lake and roads are an aerial texture beyond the modeled street.
-function neighborhood(parent) {
+function aerialMap(parent) {
   const c = canvas(1536),
     rng = random(366);
   c.fillStyle = '#718148';
@@ -302,15 +302,35 @@ function neighborhood(parent) {
   const map = texture(c);
   map.repeat.set(4, 4);
   map.offset.set(0.5, 0.5);
-  plane(parent, new T.MeshLambertMaterial({ map }), 0, -0.045, 0, 3584, 3584).rotation.x = -Math.PI * 0.5;
+  const material = new T.MeshLambertMaterial({ map, transparent: true, depthWrite: false });
+  // Blend distant lots into the atmospheric dome well before the plane edge.
+  material.onBeforeCompile = shader => {
+    shader.fragmentShader = shader.fragmentShader.replace('#include <fog_fragment>', `
+      #include <fog_fragment>
+      gl_FragColor.a *= 1. - smoothstep(325., 790., vFogDepth);
+    `);
+  };
+  // Subdivide and lower the distant layer to avoid depth fighting with the
+  // local lawn at grazing angles (especially on mobile depth buffers).
+  const ground = mesh(parent, new T.PlaneGeometry(3584, 3584, 32, 32), material, 0, -1, 0, false);
+  ground.renderOrder = -80;
+  ground.rotation.x = -Math.PI * 0.5;
+  return ground;
+}
+
+// Nine 15 m lots per block. Leave an uninterrupted grassy landing strip
+// along z = 0, including room on the camera side for an open canopy.
+const blockWidth = 135;
+function neighborhood(parent) {
+  plane(parent, pbr('lawn', 0xacc48f, 45, 45), 0, 0, 0, blockWidth, 135).rotation.x = -Math.PI * 0.5;
   const driveway = pbr('concrete', 0xdacfc1),
     road = pbr('concrete', 0x69686b, 26, 2);
   for (let i = -4; i <= 4; i++)
-    for (const z of [-53, -36, -13, 3, 24, 39, 60]) {
+    for (const z of [-53, -36, -13, 24, 39, 60]) {
       const x = i * 15 + 3;
       if (Math.abs(x) < 19 && z >= -36 && z < 24) continue;
       const g = group(parent, x, 0, z);
-      if ([-13, 24, 60].includes(z)) g.rotation.y = Math.PI;
+      if (z === 24 || z === 60) g.rotation.y = Math.PI;
       const wall = pbr('siding', i % 2 === 0 ? 0xdadbd8 : 0xf3ddbc, 3, 3);
       box(g, wall, 0, 1.71, 0, 8.8, 3.42, 7.25);
       for (const k of [-1, 1]) {
@@ -341,10 +361,11 @@ function neighborhood(parent) {
       box(g, driveway, -5.53, 0.014, 2.29, 2.62, 0.052, 11.12);
       if (i % 2 === 0) box(g, pbr('brick', 0xffffff, 0.52, 2), 2.06, 4.52, 1.33, 0.81, 2.96, 0.89);
     }
+  for (const x of [-67.5, -35.5, 20.5, 51.5]) fence(parent, x, -7.5, 0, 6);
   for (const z of [-60, -23.5, 13, 49]) {
-    box(parent, road, 0, 0.014, z, 141, 0.055, 6.8);
+    box(parent, road, 0, 0.014, z, blockWidth, 0.055, 6.8);
     for (let i = -13; i <= 13; i++) box(parent, trim, i * 5, 0.047, z, 2.8, 0.019, 0.099);
-    for (const s of [-1, 1]) box(parent, driveway, 0, 0.017, z + s * 3.97, 141, 0.076, 1.14);
+    for (const s of [-1, 1]) box(parent, driveway, 0, 0.017, z + s * 3.97, blockWidth, 0.076, 1.14);
   }
 }
 export function launchPad(parent) {
@@ -365,8 +386,9 @@ export function launchPad(parent) {
   torus(pad, metal, 0, 0.331, 0, 0.32, 0.006);
   cyl(pad, dark, 0, 0.341, 0, 0.113, 0.018);
   cyl(pad, metal, 0, 0.357, 0, 0.069, 0.014);
-  cyl(pad, metal, -0.185, 1.11, -0.045, 0.006, 1.58, 0.006, 12);
-  cyl(pad, dark, -0.185, 0.381, -0.045, 0.016, 0.096);
+  const rail = group(parent, -0.185, 0.335, 0);
+  cyl(rail, metal, 0, 0.78, 0, 0.009, 1.58, 0.009, 12);
+  cyl(rail, dark, 0, 0.055, 0, 0.017, 0.12);
   ao(pad, 0, 0.015, 0, 1.31, 1.03, 0.85);
   const pump = group(pad, 0.665, 0, 0.131);
   pump.rotation.y = -0.35;
@@ -402,28 +424,42 @@ export function launchPad(parent) {
   beam(handle, rubber, [-0.18, 0.796, 0], [0.18, 0.796, 0], 0.023, 0.023, 18);
   for (const s of [-1, 1]) beam(handle, rubber, [s * 0.18, 0.796, 0], [s * 0.042, 0.796, 0], 0.03, 0.027, 20);
   batch(pad);
-  return { handle, needle };
+  return { handle, needle, rail };
 }
 export function backyard(parent, mobile) {
-  const backdrop = group(parent),
-    g = group(backdrop);
-  neighborhood(g);
-  plane(g, pbr('lawn', 0xacc48f, 47, 47), 0, 0, 0, 141, 136).rotation.x = -Math.PI * 0.5;
+  const backdrop = group(parent), g = group(backdrop), home = group(backdrop);
+  const ground = aerialMap(backdrop);
+  const street = group(backdrop);
+  neighborhood(street);
+  batch(street);
   fence(g, -4.2, -6.8, 0, 3);
-  fence(g, -4.2, -6.8, -Math.PI / 2, 6);
-  fence(g, -4.2, 7.6, 0, 3);
+  fence(home, -4.2, -6.8, -Math.PI / 2, 6);
+  fence(home, -4.2, 7.6, 0, 3);
   fence(g, -4.2, -21.2, -Math.PI / 2, 6);
-  house(g, 3, -3.46, -Math.PI / 2, true, 0xf4efe7, false);
+  house(home, 3, -3.46, -Math.PI / 2, true, 0xf4efe7, false);
   house(g, -11.27, -7.5, 0, false, 0xe6e5dc);
   house(g, 7.54, -14.9, -Math.PI / 2, false, 0xffefe0, false);
-  house(g, -10.94, 6.5, Math.PI / 2, false, 0xdeebf2, false);
+  house(home, -10.94, 6.5, Math.PI / 2, false, 0xdeebf2, false);
   house(g, -3, -28, 0, false, 0xd5e0ec);
   tower(g);
   patio(g);
   batch(g);
-  orchard(backdrop);
-  const moving = group(parent),
-    sway = grass(moving, mobile),
-    pump = launchPad(moving);
-  return { sway, ...pump, backdrop, moving };
+  batch(home);
+  orchard(home, street);
+  const blocks = [street, street.clone(), street.clone()];
+  backdrop.add(blocks[1], blocks[2]);
+  const moving = group(parent), lawn = group(moving), pad = group(moving);
+  const sway = grass(lawn, mobile), pump = launchPad(pad);
+  function track(x, alt, returning, impactX) {
+    // Move by whole repeats, never rescale or clamp the physical downrange.
+    ground.position.x = Math.round(x / 896) * 896;
+    const tile = Math.round(x / blockWidth);
+    blocks.forEach((block, i) => { block.position.x = (tile + i - 1) * blockWidth; });
+    // The side walls of the launch lot are foreground scenery, not terrain.
+    home.visible = !returning || x > 15 || x < -22;
+    pad.visible = !returning || Math.abs(x) > 1.5;
+    moving.visible = alt < 28;
+    if (!returning || alt > 12) lawn.position.x = returning ? impactX : 0;
+  }
+  return { sway, ...pump, backdrop, moving, track };
 }

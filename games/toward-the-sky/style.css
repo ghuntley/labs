@@ -113,11 +113,14 @@ svg {
   position: fixed;
   inset: 0;
 }
+canvas {
+  display: block;
+  touch-action: none;
+  overscroll-behavior: none;
+}
 #scene {
   width: 100%;
   height: 100%;
-  display: block;
-  touch-action: none;
 }
 body[data-screen='workshop'] #scene {
   cursor: grab;
@@ -425,12 +428,9 @@ h1 img {
 .drag-hint,
 .pad-top-bar,
 .pad-controls,
-.flight-telemetry,
-.flight-controls,
-.flight-bottom-left,
-.flight-tools,
-#pip-cam,
-#btn-retrieve,
+.flight-left,
+.flight-right,
+.flight-deck,
 #flight-toast {
   position: absolute;
 }
@@ -835,7 +835,9 @@ h1 img {
   background: var(--cyan);
   border-right: 2px solid white;
 }
-#btn-pump {
+#btn-pump,
+#btn-launch,
+#btn-ignite {
   touch-action: none;
 }
 #psi-advice {
@@ -852,95 +854,200 @@ h1 img {
   line-height: 1.7;
   font-weight: 650;
 }
-/* Chase and onboard cameras */
-.flight-telemetry,
-.flight-bottom-left {
-  left: var(--l);
-  top: var(--t);
-  font-weight: 650;
-  font-size: 17px;
-  line-height: 1.48;
-  text-shadow:
-    0 2px 5px #081525,
-    0 0 14px #0a1a3091;
+/* Flight instruments. Keep the middle clear for the chase camera. */
+#flight-ui {
+  --ball: 136px;
+  --gauge: 112px;
+  --telemetry: 222px;
+  --map: clamp(264px, 25vw, 334px);
+  --plot: 143px;
+  --panel: linear-gradient(145deg, #11283cf5, #081524ec);
 }
-#f-alt {
-  font-weight: 800;
-  font-size: clamp(27px, 4vw, 47px);
-  letter-spacing: -0.045em;
-  line-height: 1.15;
+.flight-left,
+.flight-right {
+  top: var(--t);
+  display: grid;
+  gap: 9px;
+}
+.flight-left {
+  left: var(--l);
+  width: var(--telemetry);
+}
+.flight-right {
+  right: var(--r);
+  width: var(--map);
+}
+.flight-telemetry,
+.flight-map,
+.attitude {
+  border-color: #cbecff54;
+  box-shadow: inset 0 1px #ffffff11, 0 5px 18px #05172c35;
+}
+.flight-telemetry {
+  padding: 14px 16px 12px;
+  font-size: 14px;
+}
+.instrument-head,
+.readout,
+.fuel-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+}
+.instrument-head,
+.attitude {
+  color: #c2d6e6;
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  font-weight: 750;
 }
 #f-zone,
-#flight-toast {
-  margin-top: 7px;
-  font-size: 11px;
-  letter-spacing: 0.07em;
-  color: var(--cyan);
-  background: #0d192bec;
-  display: inline-block;
-  padding: 6px 10px;
-  border-radius: 8px;
+#f-phase {
+  color: var(--green);
+  font-size: 10px;
+  letter-spacing: 0.055em;
 }
-.flight-bottom-left {
-  bottom: var(--b);
-  top: auto;
-  width: 126px;
-}
-.score-pill {
+#f-phase {
   display: flex;
   align-items: center;
-  gap: 7px;
-  font-size: 22px;
+  gap: 5px;
+}
+#f-phase::before {
+  content: '';
+  background: currentColor;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+}
+#f-alt {
+  display: block;
+  font-size: 36px;
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  margin: 3px 0 8px;
+  white-space: nowrap;
+}
+.readout {
+  color: var(--muted);
+  line-height: 1.7;
+  font-weight: 550;
+}
+.readout b {
+  color: white;
+}
+.readout.ap,
+.readout.ap b {
+  color: var(--cyan);
+  font-weight: 750;
+}
+.fuel-row {
+  border-top: var(--line);
+  margin-top: 9px;
+  padding-top: 10px;
+  color: var(--gold);
+}
+.fuel-row .track {
+  margin-right: 7px;
+}
+#f-fuel-fill {
+  transition: none;
+}
+.flight-map {
+  padding: 13px 0 6px;
+}
+.flight-map .instrument-head {
+  padding: 0 14px 10px;
+  border-bottom: var(--line);
   margin-bottom: 6px;
 }
-.flight-controls,
+#trajectory {
+  width: 100%;
+  height: var(--plot);
+}
+.flight-deck {
+  bottom: var(--b);
+  left: var(--l);
+  right: var(--r);
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: end;
+  column-gap: 10px;
+}
+.steering,
+.flight-actions,
 .flight-tools {
   display: flex;
   gap: 8px;
-  right: var(--r);
-  align-items: center;
-  bottom: var(--b);
 }
-.flight-controls button {
+.flight-tools,
+.flight-actions {
+  justify-content: flex-end;
+}
+#flight-ui button {
   touch-action: none;
+  white-space: nowrap;
 }
-.flight-tools {
-  bottom: auto;
-  top: var(--t);
+#flight-ui .flight-deck .btn {
+  min-height: 52px;
+}
+.steering .btn.held {
+  color: var(--ink);
+  background: var(--cyan);
+}
+.attitude {
+  display: grid;
+  grid-template-columns: var(--gauge) var(--ball) var(--gauge);
+  align-items: center;
+  text-align: center;
+  border-radius: 22px;
+  margin-block: calc(var(--ball) * 0.22);
+  height: calc(var(--ball) * 0.56);
+  grid-template-rows: 100%;
+}
+.attitude b {
+  display: block;
+  margin-top: 4px;
+  font-size: 17px;
+  color: white;
+  letter-spacing: -0.025em;
+  text-transform: none;
+}
+#navball {
+  width: var(--ball);
+  height: var(--ball);
+  filter: drop-shadow(0 3px 5px #010d20a3);
 }
 #pip-cam {
-  bottom: calc(var(--b) + 61px);
-  right: var(--r);
-  width: clamp(139px, 22vw, 307px);
-  aspect-ratio: 1.54;
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1.65;
   border: 2px solid #ffffffa6;
-  border-radius: 5px;
+  border-radius: 7px;
   box-shadow: var(--shade);
 }
 #pip-cam small {
   position: absolute;
-  top: 7px;
-  left: 8px;
+  top: 6px;
+  left: 6px;
   padding: 3px 6px;
   background: #080c14d9;
   color: #ff7476;
   font-size: 10px;
 }
-#btn-retrieve {
-  left: 50%;
-  bottom: var(--b);
-  translate: -50% 0;
-  background: #f9f9f9;
-  color: var(--ink);
-}
 #flight-toast {
   top: var(--t);
   left: 50%;
   translate: -50% 0;
-  font-size: 14px;
+  padding: 8px 14px;
+  border-radius: 9px;
+  font-size: 13px;
   font-weight: 750;
+  letter-spacing: 0.05em;
   color: var(--gold);
-  text-align: center;
+  background: #0d192be8;
+  white-space: nowrap;
 }
 /* Activity screens */
 .overlay {
@@ -1372,7 +1479,7 @@ body:has(#sim-modal.testing:not([hidden])) :is(#workshop-ui, #top-hud) {
     font-size: 14px;
   }
   .ws-drawer {
-    top: calc(var(--t) + 43px);
+    top: calc(var(--t) + 50px);
     bottom: var(--b);
     width: min(32vw, 284px);
     gap: 5px;
@@ -1499,19 +1606,6 @@ body:has(#sim-modal.testing:not([hidden])) :is(#workshop-ui, #top-hud) {
     font-size: 12px;
     padding: 7px;
     min-height: 36px;
-  }
-  .flight-telemetry {
-    font-size: 14px;
-  }
-  .flight-bottom-left {
-    width: 99px;
-  }
-  #pip-cam {
-    width: 138px;
-    bottom: calc(var(--b) + 48px);
-  }
-  .flight-tools .btn {
-    min-height: 34px;
   }
   #quest-box {
     max-height: calc(100dvh - var(--t) - var(--b) - 55px);
@@ -1796,35 +1890,6 @@ body:has(#sim-modal.testing:not([hidden])) :is(#workshop-ui, #top-hud) {
     left: var(--l);
     padding: 15px;
   }
-  .flight-telemetry {
-    font-size: 14px;
-  }
-  #flight-toast {
-    top: calc(var(--t) + 171px);
-    white-space: nowrap;
-    font-size: 12px;
-  }
-  .flight-bottom-left {
-    width: 94px;
-  }
-  .score-pill {
-    font-size: 17px;
-  }
-  #btn-retrieve {
-    bottom: calc(var(--b) + 54px);
-  }
-  .flight-tools {
-    flex-direction: column-reverse;
-    align-items: flex-end;
-  }
-  .flight-controls {
-    gap: 5px;
-  }
-  #pip-cam {
-    bottom: auto;
-    top: calc(var(--t) + 94px);
-    width: 108px;
-  }
   .modal-card {
     padding: 14px;
     gap: 12px;
@@ -1922,6 +1987,129 @@ body:has(#sim-modal.testing:not([hidden])) :is(#workshop-ui, #top-hud) {
   .hub-btn.primary {
     font-size: 9px;
   }
+}
+
+/* The compact cluster fits beside the map even across a phone's short edge. */
+@media (max-width: 950px), (max-height: 635px) {
+  #flight-ui {
+    --ball: 94px;
+    --gauge: 87px;
+    --telemetry: 176px;
+    --map: 220px;
+    --plot: 107px;
+  }
+  .flight-telemetry {
+    padding: 10px;
+    font-size: 12px;
+  }
+  .instrument-head,
+  .attitude {
+    font-size: 10px;
+    letter-spacing: 0.06em;
+  }
+  #f-zone,
+  #f-phase {
+    font-size: 9px;
+    letter-spacing: 0.02em;
+  }
+  #f-alt {
+    font-size: 27px;
+    margin: 2px 0 4px;
+  }
+  .fuel-row {
+    margin-top: 5px;
+    padding-top: 6px;
+    gap: 4px;
+  }
+  .flight-map {
+    padding: 10px 0 5px;
+  }
+  .flight-map .instrument-head {
+    padding: 0 10px 7px;
+    margin-bottom: 4px;
+  }
+  .attitude b {
+    font-size: 14px;
+    margin-top: 2px;
+  }
+  .flight-actions,
+  .steering,
+  .flight-left,
+  .flight-right,
+  .flight-tools {
+    gap: 6px;
+  }
+  #flight-ui .btn {
+    font-size: 12px;
+    padding: 6px 9px;
+    gap: 5px;
+  }
+  #pip-cam {
+    width: min(100%, 34vh);
+  }
+  #flight-toast {
+    padding: 7px 9px;
+    font-size: 11px;
+  }
+}
+@media (max-aspect-ratio: 1/1), (max-width: 710px) {
+  #flight-ui {
+    --telemetry: min(42vw, 186px);
+    --map: min(290px, calc(100vw - var(--telemetry) - var(--l) - var(--r) - 7px));
+  }
+  .flight-deck {
+    grid-template-columns: auto 1fr auto;
+    gap: 9px 4px;
+  }
+  .attitude {
+    grid-area: 1 / 1 / 2 / 4;
+    justify-self: center;
+  }
+  .steering {
+    display: contents;
+  }
+  #btn-steer-r {
+    grid-column: 3;
+    grid-row: 2;
+  }
+  .flight-actions {
+    grid-column: 2;
+    grid-row: 2;
+    justify-content: center;
+  }
+  #flight-toast {
+    top: calc(var(--t) + 215px);
+  }
+  .flight-left:has(#pip-cam:not([hidden])) ~ #flight-toast {
+    left: auto;
+    right: var(--r);
+    translate: none;
+  }
+  #flight-ui .flight-deck .btn {
+    font-size: 11px;
+    padding-inline: 7px;
+  }
+  #flight-ui .steering .btn {
+    flex-direction: column;
+    min-width: 68px;
+  }
+  #flight-ui .flight-deck .btn { min-height: 50px; }
+  #btn-steer-r i { order: -1; }
+  #pip-cam { width: min(100%, 122px); }
+  .pad-wind-pill {
+    padding-inline: 8px;
+    gap: 5px;
+    font-size: 12px;
+  }
+}
+@media (max-width: 380px) {
+  .flight-telemetry { padding: 8px; font-size: 11px; }
+  #f-zone { display: none; }
+  #f-alt { font-size: 23px; }
+  #flight-ui .flight-deck .btn { padding-inline: 4px; }
+  .flight-tools .btn span { display: none; }
+  .pad-top-bar .btn { padding-inline: 6px; }
+  .pad-wind-pill { font-size: 11px; padding-inline: 5px; }
 }
 
 /* Keep the launchers off the controls and clear of landscape cutouts. */

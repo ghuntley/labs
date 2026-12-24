@@ -1,5 +1,6 @@
 // Persistent game state, rocket physics summary (CM/CP/TWR), and progression helpers
 import { PARTS, PERKS, ALTITUDE_ZONES } from './data.js';
+import { estimateAltitude } from './flight.js';
 
 import { count, exact, read, storage } from '../../progress.js';
 
@@ -162,45 +163,8 @@ export function getZoneForAlt(alt) {
   return z;
 }
 
-// Use the same governor and drag in the workshop and in flight. The governor
-// keeps very light experimental builds below escape velocity in this sim.
-export function poweredAcceleration(force, mass, speed) {
-  return Math.min(force / mass, Math.max(0, (2130 - speed) * 0.55));
-}
-export function gravityAt(height) {
-  return 9.81 / (1 + height / 6371000) ** 2;
-}
-export function airDrag(speed, density, area, mass, dt) {
-  // A chute can bring drag above speed/dt. Never reverse velocity in one step.
-  return Math.min(speed / dt, (0.0085 * density * area * speed ** 2) / Math.max(0.15, mass));
-}
-function predictAltitude(dry, prop, drag, thrust, burn, staged) {
-  let alt = 0,
-    v = 0;
-  for (let i = 0; i < (staged ? 2 : 1); i++) {
-    const duration = burn * (i ? 0.72 : 1),
-      steps = Math.ceil(duration * 60),
-      dt = duration / steps;
-    for (let j = 0; j < steps; j++) {
-      const m = dry * (i ? 0.62 : 1) + (prop * (duration - (j + 1) * dt)) / burn;
-      v +=
-        dt *
-        (poweredAcceleration(thrust * (i ? 1.45 : 1), m, v) -
-          gravityAt(alt) -
-          airDrag(v, Math.exp(-alt / 16000), drag, m, dt));
-      alt += v * dt;
-    }
-  }
-  while (v > 0) {
-    const dt = v > 350 ? 0.15 : 0.03;
-    v -= dt * (gravityAt(alt) + airDrag(v, Math.exp(-alt / 16000), drag, dry * (staged ? 0.62 : 1), dt));
-    alt += dt * v;
-  }
-  return alt;
-}
-
 // Compute KSP-like mass, CM, CP, stability, thrust, burn time, and estimated apogee
-export function computeRocketStats(state) {
+export function computeRocketStats(state, launch) {
   const r = state.rocket;
   const nose = getPart('nose', r.nose);
   const body = getPart('body', r.body);
@@ -242,16 +206,8 @@ export function computeRocketStats(state) {
   const dragCoeff = Math.max(0.03, (nose.drag + fins.drag * r.finCount * 0.35) * dragMult);
   const twr = thrust / (wetMass * 9.81);
 
-  // Nominal fill/pressure, straight up, staging at burnout.
-  const stabPen = stability === 'UNSTABLE' ? 0.35 : stability === 'TWITCHY' ? 0.78 : 1;
-  const estAlt =
-    twr > 1
-      ? Math.round(predictAltitude(dryMass, propMass, dragCoeff, thrust, burnTime, body.hasStage) * stabPen)
-      : 0;
-
   const maxCap = body.tier === 1 ? 2.5 : body.tier === 2 ? 8.0 : 35.0;
-
-  return {
+  const stats = {
     nose,
     body,
     fins,
@@ -268,10 +224,16 @@ export function computeRocketStats(state) {
     thrust,
     burnTime,
     dragCoeff,
+    area: Math.PI * (0.0325 * body.radius / PARTS.body[0].radius) ** 2,
     twr,
-    estAlt,
     hasChute: nozzle.hasChute,
     hasStage: !!body.hasStage,
     mode: fuel.mode,
+    wings: state.modules.wings,
+    activeStab: state.modules.wings && state.fcRules.activeStab,
+    autoChute: state.modules.ejection && state.fcRules.autoChute,
+    autoStage: state.modules.autostage && state.fcRules.autoStage,
   };
+  stats.estAlt = estimateAltitude(stats, launch);
+  return stats;
 }

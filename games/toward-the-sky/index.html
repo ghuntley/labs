@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta
       name="viewport"
-      content="width=device-width, initial-scale=1, maximum-scale=1, minimum-scale=1, user-scalable=no, viewport-fit=cover"
+      content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover"
     />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -68,8 +68,19 @@
             <div>
               <h4>Head to the pad</h4>
               <p>
-                Start with 38% water. Pump into the green band, then launch. At 100 PSI the cork pops on its own.
-                Other motors use ignition instead.
+                The workshop estimate assumes 38% water and seven pumps (77 PSI). Launch in the green band.
+                At 100 PSI the cork pops on its own. Other motors use ignition instead.
+              </p>
+            </div>
+          </div>
+          <div class="sim-item">
+            <i data-icon="rotate"></i>
+            <div>
+              <h4>Fly the arc</h4>
+              <p>
+                Hold A / D, ← / → or the pitch buttons to steer. Pitch is measured from vertical. The green circle
+                shows your direction of travel, the crossed circle its opposite. The blue path predicts where you’ll
+                land if you release the controls. Ap marks the highest point.
               </p>
             </div>
           </div>
@@ -188,6 +199,7 @@
       <div class="pad-top-bar">
         <button id="btn-back-ws" class="btn ghost small"><i data-icon="back" data-size="16"></i> Workshop</button>
         <div class="pad-wind-pill glass">Wind <b id="pad-wind-val"></b></div>
+        <div class="pad-wind-pill glass">Ap <b id="pad-est"></b></div>
       </div>
       <div class="pad-controls glass">
         <div id="pad-water-panel" class="pad-card">
@@ -220,31 +232,53 @@
       </div>
     </section>
     <section id="flight-ui" hidden>
-      <div class="flight-telemetry">
-        <div id="f-alt">0 m</div>
-        <div>Max <span id="f-max">0 m</span></div>
-        <div id="f-vel">0 m/s</div>
-        <div><span id="f-wind">0 m/s</span> <span id="f-wind-arrow">→</span></div>
-        <div id="f-zone">Backyard</div>
+      <div class="flight-left">
+        <div class="flight-telemetry glass">
+          <div class="instrument-head">Altitude <span id="f-zone"></span></div>
+          <b id="f-alt">0 m</b>
+          <div class="readout ap"><span title="Apoapsis">Ap</span><b id="f-ap"></b></div>
+          <div class="readout">Downrange <b id="f-range"></b></div>
+          <div class="readout">Wind <b id="f-wind"></b></div>
+          <div class="fuel-row">
+            <i data-icon="fuel" data-size="16" aria-label="Fuel"></i>
+            <div class="track"><div id="f-fuel-fill"></div></div>
+            <i data-icon="rocket" data-size="16" aria-label="Score"></i><b id="f-score">0</b>
+          </div>
+        </div>
+        <button id="pip-cam" aria-label="Switch to onboard camera" hidden><small>● REC</small></button>
       </div>
-      <div class="flight-bottom-left">
-        <div class="score-pill"><i data-icon="rocket"></i><b id="f-score">0</b></div>
-        <div class="track"><div id="f-fuel-fill"></div></div>
+      <div class="flight-right">
+        <div class="flight-map glass">
+          <div class="instrument-head">Trajectory <span id="f-phase"></span></div>
+          <canvas id="trajectory" role="img" aria-label="Flight trajectory"></canvas>
+        </div>
+        <div class="flight-tools">
+          <button id="btn-speed" class="btn ghost small" title="Time warp" hidden>1×</button>
+          <button id="btn-cam" class="btn ghost small" title="Toggle camera (C)">
+            <i data-icon="camera" data-size="18"></i><span>Onboard</span>
+          </button>
+        </div>
       </div>
-      <div class="flight-tools">
-        <button id="btn-speed" class="btn ghost small" hidden>1×</button>
-        <button id="btn-cam" class="btn ghost small" title="Toggle camera (C)">
-          <i data-icon="camera"></i><span>Onboard</span>
-        </button>
+      <div class="flight-deck">
+        <div class="steering">
+          <button id="btn-steer-l" class="btn ghost" aria-label="Pitch left" title="Pitch left (A / ←)">
+            <i data-icon="back" data-size="17"></i>Pitch left
+          </button>
+          <button id="btn-steer-r" class="btn ghost" aria-label="Pitch right" title="Pitch right (D / →)">
+            Pitch right<i data-icon="arrow" data-size="17"></i>
+          </button>
+        </div>
+        <div class="attitude glass">
+          <div>Speed<b id="f-vel"></b></div>
+          <canvas id="navball" role="img" aria-label="Navball with prograde and retrograde markers"></canvas>
+          <div>Pitch<b id="f-pitch"></b></div>
+        </div>
+        <div class="flight-actions">
+          <button id="btn-stage" class="btn primary" hidden>Stage</button>
+          <button id="btn-retrieve" class="btn ghost" hidden>Retrieve</button>
+        </div>
       </div>
-      <button id="pip-cam" aria-label="Switch to onboard camera" hidden><small>● REC</small></button>
-      <div class="flight-controls">
-        <button id="btn-steer-l" class="icon-btn" hidden>◀</button>
-        <button id="btn-stage" class="btn primary" hidden>Stage</button>
-        <button id="btn-steer-r" class="icon-btn" hidden>▶</button>
-      </div>
-      <button id="btn-retrieve" class="btn" hidden>Retrieve</button>
-      <div id="flight-toast" hidden></div>
+      <div id="flight-toast" role="status" hidden></div>
     </section>
     <section id="results-modal" class="overlay" hidden>
       <div class="modal-card results-card">

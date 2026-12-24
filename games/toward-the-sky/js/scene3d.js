@@ -7,6 +7,7 @@ import { buildRocket, markers } from './rocket.js';
 import { skyDome } from './sky.js';
 import { Plume } from './plume.js';
 import { computeRocketStats } from './state.js';
+import { RAIL_PITCH } from './flight.js';
 
 const clamp = T.MathUtils.clamp,
   smooth = T.MathUtils.smoothstep;
@@ -145,9 +146,26 @@ export class RocketScene {
     } else if (this.mode === 'pad') {
       const card = document.querySelector('.pad-controls').getBoundingClientRect();
       const side = card.left > w * 0.55;
-      cx = side ? 0.407 : portrait ? 0.407 : 0.5;
-      cy = side ? 0.437 : (card.top + 56) / (2 * h);
+      cx = 0.407;
+      cy = 0.437;
       fov = 48;
+      this.padDistance = 2.86;
+      if (!side) {
+        // Frame the entire tilted rail and tripod between the wind readout
+        // and the pump/ignition card, accounting for both safe areas.
+        const top = document.querySelector('.pad-top-bar').getBoundingClientRect().bottom;
+        cy = (card.top + top) / (2 * h);
+        const span = Math.max(120, card.top - top) / h;
+        this.padDistance = Math.max(3.55, 2.08 / (2 * Math.tan(T.MathUtils.degToRad(fov / 2)) * span));
+      }
+    } else if (this.mode === 'flight') {
+      // Frame the ship between the top instruments and navball, even in
+      // landscape with a home indicator or portrait with the PiP enabled.
+      const left = document.querySelector('.flight-left').getBoundingClientRect();
+      const bottom = document.getElementById('navball').getBoundingClientRect().top;
+      const top = portrait || w <= 710 ? Math.max(left.bottom, left.top + 244) : left.top + 40;
+      cy = (top + bottom) / (2 * h);
+      this.flightFit = h / Math.max(h * 0.28, bottom - top);
     } else if (this.mode === 'lab') {
       cx = portrait ? 0.5 : 0.31;
       cy = portrait ? 0.33 : 0.5;
@@ -193,7 +211,10 @@ export class RocketScene {
     this.markerGroup.scale.setScalar(this.scale);
     this.markerGroup.position.y = 0.148;
     this.rocketGroup.position.set(0, shop ? 0.148 : this.mode === 'flight' ? 0 : 0.36, 0);
-    this.rocketGroup.rotation.set(0, shop ? this.yaw : 0, 0);
+    const angle = this.mode === 'pad' || this.mode === 'flight' ? -RAIL_PITCH : 0;
+    this.rocketGroup.rotation.set(0, shop ? this.yaw : 0, angle);
+    this.yard.rail.rotation.z = angle;
+    this.yard.rail.position.x = -1.34 * this.rocket.r * this.scale / Math.cos(angle);
     this.rocket.setLevel(title && stats.mode === 'water' ? 0.38 : 0);
     this.syncMarkers();
     this.layout();
@@ -226,7 +247,7 @@ export class RocketScene {
     this.drag = null;
     this.onboard = false;
     this.dropTime = null;
-    this.lastChute = null;
+    this.crashBurst = false;
     this.plume.reset();
     this.yardGroup.position.set(0, 0, 0);
     const shop = mode === 'workshop',
@@ -244,7 +265,8 @@ export class RocketScene {
     this.sun.visible = !inside;
     this.sun.castShadow = true;
     this.sky.visible = this.yardGroup.visible = !inside;
-    this.yard.backdrop.visible = this.yard.moving.visible = true;
+    this.yard.backdrop.visible = true;
+    this.yard.track(0, 0, false, 0);
     this.rocketGroup.visible = !lab;
     this.markerGroup.visible = shop;
     this.hemi.intensity = inside ? 0.26 : 1.15;
@@ -293,8 +315,8 @@ export class RocketScene {
   yardView() {
     const { camera, renderer, scene, aspect, yard } = this,
       title = this.mode === 'title';
-    const d = title ? (aspect < 0.98 ? 3.28 : 2.701) : aspect < 0.98 ? 3.81 : 2.86;
-    const target = title ? 1.006 : 1.012;
+    const d = title ? (aspect < 0.98 ? 3.28 : 2.701) : this.padDistance;
+    const target = title ? 1.006 : aspect < 1 ? 0.95 : 1.012;
     camera.position.set(-d * 0.218, title ? 0.724 : 1.154, d * 0.975);
     camera.lookAt(0, target, 0);
     if (this.dirty) {
@@ -316,24 +338,34 @@ export class RocketScene {
   }
   flightView(f, dt) {
     const { camera, rocket, rocketGroup, scale, yardGroup, aspect, pipCam } = this;
-    const { alt, tilt, x, speed } = f;
-    // Floating origin: retain millimetre details (and small near plane) at 100 km.
-    // Compress cross-range close to home so the landing camera doesn't enter
-    // a house, even on a long parachute drift. Physics retains the actual x.
-    const groundX = T.MathUtils.lerp(1.55 * Math.tanh(x / 2), clamp(x, -170, 170), smooth(alt, 3, 110));
-    yardGroup.position.set(-groundX, -alt - 0.36, 0);
-    yardGroup.visible = alt < 355;
-    this.yard.moving.visible = alt < 28;
-    this.scene.fog.density = 0.0058 + 0.002 * smooth(alt, 62, 265);
+    const { y: alt, pitch, x, speed } = f;
+    const split = f.staged ? rocket.split : 0;
+    const H = (rocket.H - split) * scale, r = rocket.r * scale;
+    const angle = -pitch;
+    rocketGroup.rotation.z = angle;
+    rocket.root.position.y = -split;
+    // Floating origin keeps the nozzle at (0,0) even at 100 km. At touchdown
+    // rest the lowest point of the rotated airframe on the lawn, ignoring the
+    // canopy and discarded booster. Only measure geometry near the ground.
+    let clearance = 0.36;
+    if (f.apogeeReached && alt < 5) {
+      rocketGroup.updateMatrixWorld(true);
+      const bounds = new T.Box3().setFromObject(rocket.upper, true);
+      if (!f.staged) bounds.expandByObject(rocket.lower, true);
+      clearance = T.MathUtils.lerp(-bounds.min.y, clearance, smooth(alt, 0, 5));
+    }
+    yardGroup.position.set(-x, -alt - clearance, 0);
+    yardGroup.visible = alt < 375;
+    if (yardGroup.visible) this.yard.track(x, alt, f.apogeeReached, f.prediction.impactX);
+    this.scene.fog.density = 0.0058 - 0.0028 * smooth(alt, 0, 90) + 0.005 * smooth(alt, 140, 355);
     this.atmosphere(alt, this.time, aspect, x);
     this.hemi.intensity = 1.42 - 1.22 * smooth(alt, 1600, 42000);
     this.scene.environmentIntensity = 0.67 - 0.35 * smooth(alt, 11000, 47000);
     this.sun.castShadow = alt < 155;
     if (this.sun.castShadow) {
-      this.shadowCamera(groundX, alt, 10 + 63 * smooth(alt, 0, 50));
+      this.shadowCamera(0, alt + clearance, 10 + 63 * smooth(alt, 0, 50));
       this.renderer.shadowMap.needsUpdate = true;
     } else this.shadowCamera(0, 0, 10);
-    const split = f.staged ? rocket.split : 0;
     if (f.staged) {
       if (this.dropTime === null) this.dropTime = f.time;
       const t = f.time - this.dropTime;
@@ -341,35 +373,37 @@ export class RocketScene {
       rocket.lower.rotation.z = t * 1.7;
       rocket.lower.visible = t < 2;
     }
-    rocket.root.position.y = -split;
+    const deployment = f.chuteOpen ? smooth(f.time - f.chuteTime, 0, 0.5) : 0;
     if (f.chuteOpen && rocket.chute) {
-      if (this.lastChute === null) this.lastChute = f.time;
       rocket.chute.visible = true;
-      rocket.chute.scale.setScalar(0.04 + 0.96 * smooth(f.time - this.lastChute, 0, 0.5));
+      rocket.chute.rotation.z = pitch; // Lines stay above the swinging airframe.
+      rocket.chute.scale.setScalar(0.04 + 0.96 * deployment);
     }
-    const H = (rocket.H - split) * scale,
-      r = rocket.r * scale;
-    const angle = f.chuteOpen ? 0.081 * Math.sin(this.time * 3) : -tilt;
-    rocketGroup.rotation.z = angle;
-    const aim = V(-Math.sin(angle) * H * 0.5, Math.cos(angle) * H * 0.5, 0);
-    const zoom = smooth(alt, 0, 70),
-      loft = smooth(alt, 1, 28),
-      orbit = smooth(alt, 170, 10800);
-    let dist = H * (2.08 + 1.23 * zoom + Math.min(0.65, speed * 0.0032) - 0.72 * orbit);
-    const deployment = f.chuteOpen ? smooth(f.time - this.lastChute, 0, 0.48) : 0;
+    // Track from the side with a level roll. Lead the actual velocity, not
+    // the nose: the skyline rises beneath the arc as we turn through Ap.
+    const aim = V(Math.sin(pitch) * H * 0.5, Math.cos(pitch) * H * 0.5, 0);
+    const loft = smooth(alt, 1, 28), orbit = smooth(alt, 170, 10800);
+    const across = f.vx / Math.max(speed, 8), climb = f.vy / Math.max(speed, 10);
+    let dist = H * (2.36 + 1.55 * smooth(alt, 0, 70) + Math.min(0.38, speed * 0.0032) - 0.8 * orbit);
+    dist = Math.max(dist, H * 1.5 * this.flightFit, H * (1.25 + 0.62 * Math.abs(Math.sin(pitch))) / aspect);
     if (deployment > 0) {
-      dist = T.MathUtils.lerp(dist, Math.max(H * 3.55, (r * 18) / Math.min(1, aspect)), deployment);
-      aim.y += r * 6.32 * deployment;
+      const open = Math.max((H + r * 14) * 1.5 * this.flightFit, r * 18 / aspect);
+      dist = T.MathUtils.lerp(dist, open, deployment);
+      aim.y += r * 6.65 * deployment;
     }
-    const pitch = 0.083 + loft * (0.78 - 0.3 * deployment) - orbit * (0.95 - 0.3 * deployment);
-    const yaw = -0.217 + 0.7 * loft - 0.483 * orbit;
+    aim.x += across * dist * 0.055 * Math.min(1, aspect);
+    aim.y += climb * dist * 0.06 * loft * (1 - deployment) / this.flightFit;
+    const crest = (1 - smooth(Math.abs(f.vy), 0, 25)) * (1 - deployment);
+    const elevation = 0.09 + loft * (0.21 - 0.29 * crest) * (1 - orbit) - 0.07 * orbit;
+    const yaw = -0.217 + loft * (0.22 + 0.12 * climb);
     const shake = (1 - smooth(f.time, 0, 0.73)) * 0.024;
     camera.position.set(
-      aim.x + Math.sin(yaw) * dist * Math.cos(pitch) + shake * Math.sin(this.time * 116),
-      aim.y + dist * Math.sin(pitch) + shake * Math.cos(this.time * 155),
-      Math.cos(yaw) * dist * Math.cos(pitch),
+      aim.x + Math.sin(yaw) * dist * Math.cos(elevation) + shake * Math.sin(this.time * 116),
+      aim.y + dist * Math.sin(elevation) + shake * Math.cos(this.time * 155),
+      Math.cos(yaw) * dist * Math.cos(elevation),
     );
     camera.lookAt(aim);
+    pipCam.up.set(Math.sin(pitch), Math.cos(pitch), 0);
     pipCam.position.copy(V(r * 1.47, H * 0.84, r * 1.91).applyAxisAngle(V(0, 0, 1), angle));
     pipCam.lookAt(V(r * 0.95, -H * 0.37, -H * 0.237).applyAxisAngle(V(0, 0, 1), angle));
     this.plume.update(
@@ -383,7 +417,12 @@ export class RocketScene {
       alt,
       this.canvas.height,
       x,
+      clearance,
     );
+    if (f.crashed && !this.crashBurst) {
+      this.crashBurst = true;
+      this.plume.burst(V(0, -clearance, 0));
+    }
   }
   renderFrame(dt, f, pictureInPicture) {
     this.time += dt;

@@ -50,7 +50,7 @@ function sprig() {
 }
 
 // True bifurcating branches ending in overlapping cut-out sprays, not hulls.
-export function orchard(parent) {
+export function orchard(parent, street) {
   const g = group(parent),
     rng = random(8271),
     bark = pbr('bark'),
@@ -137,13 +137,15 @@ export function orchard(parent) {
         1,
       ]);
   }
-  // A leaner crown is enough on the other side of the road.
-  for (const z of [-52, -31, -17, 7, 20, 45])
+  // A leaner crown is enough on the other side of the road. Only the
+  // streetside trees repeat with the blocks; leave the camera lane open.
+  const roadside = group(street), firstRoadTree = foliage.length;
+  for (const z of [-52, -31, -17, -6, 20, 45])
     for (let i = -4; i <= 4; i++) {
       const x = i * 15 + 8.62,
         h = 4.44 + 2.28 * rng();
       if (Math.abs(x) < 19 && z > -22 && z < 10) continue;
-      beam(g, bark, [x, 0, z], [x + 0.33, h * 0.73, z], 0.157, 0.061, 6);
+      beam(roadside, bark, [x, 0, z], [x + 0.33, h * 0.73, z], 0.157, 0.061, 6);
       for (let k = 0; k < 18; k++) {
         const angle = k * 2.4,
           d = 0.46 + rng() * 1.77;
@@ -159,11 +161,14 @@ export function orchard(parent) {
       }
     }
   batch(g);
+  batch(roadside);
   const leafMat = new T.MeshBasicMaterial({ map: sprig(), side: T.DoubleSide, alphaTest: 0.47, toneMapped: false });
-  const leaves = new T.InstancedMesh(new T.PlaneGeometry(), leafMat, foliage.length),
-    dummy = new T.Object3D();
-  const col = new T.Color();
-  foliage.forEach(([x, y, z, s, a, lit, hue], i) => {
+  const leaf = new T.PlaneGeometry(), dummy = new T.Object3D(), col = new T.Color();
+  const gardenLeaves = new T.InstancedMesh(leaf, leafMat, firstRoadTree);
+  const streetLeaves = new T.InstancedMesh(leaf, leafMat, foliage.length - firstRoadTree);
+  foliage.forEach(([x, y, z, s, a, lit, hue], index) => {
+    const leaves = index < firstRoadTree ? gardenLeaves : streetLeaves;
+    const i = index < firstRoadTree ? index : index - firstRoadTree;
     dummy.position.set(x, y, z);
     dummy.rotation.set(rng() - 0.5, a, rng() * 1.62 - 0.81);
     dummy.scale.set(s * 1.22, s, 1);
@@ -172,8 +177,9 @@ export function orchard(parent) {
     col.set(hue ? 0xb9bd86 : 0xecd386).multiplyScalar(0.046 + lit * lit * 1.04);
     leaves.setColorAt(i, col);
   });
-  leaves.castShadow = true;
-  g.add(leaves);
+  gardenLeaves.castShadow = streetLeaves.castShadow = true;
+  g.add(gardenLeaves);
+  roadside.add(streetLeaves);
 }
 
 function tuft(rng) {
