@@ -57,6 +57,13 @@ export const formats = {
     valid: d => exact(d, 'score') && count(d.score, 1_000_000),
     legacy: () => ({ score: read('ibis.best') }),
   },
+  sniper: {
+    initial: { bestScore: 0, longestShot: 0, bestStreak: 0, totalKills: 0 },
+    valid: d => exact(d, 'bestScore', 'longestShot', 'bestStreak', 'totalKills') &&
+      count(d.bestScore, 20_000_000) && count(d.longestShot, 400) && count(d.bestStreak, 999) &&
+      count(d.totalKills, 1_000_000_000),
+    legacy: () => null,
+  },
   rambo: {
     initial: { bestStreak: 0, bestScore: 0, totalKills: 0, totalGibs: 0, pvpKills: 0, weapon: 0 },
     valid: d => exact(d, 'bestStreak', 'bestScore', 'totalKills', 'totalGibs', 'pvpKills', 'weapon') &&

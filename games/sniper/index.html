@@ -1,0 +1,256 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#0b191e" />
+    <title>Sniper — Val d’Acier</title>
+    <link rel="icon" href="data:," />
+    <link rel="preload" href="./assets/valley.webp" as="image" />
+    <link rel="preload" href="./assets/barlow.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="./style.css" />
+    <link rel="modulepreload" href="./js/main.js" />
+    <link rel="modulepreload" href="./vendor/three-0.170.0.module.min.js" />
+  </head>
+  <body data-screen="title">
+    <svg width="0" height="0" style="position: absolute" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+      <symbol id="cross" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="8" />
+        <path d="M12 0v8m0 8v8M0 12h8m8 0h8" />
+        <circle cx="12" cy="12" r="1" />
+      </symbol>
+      <symbol id="pad" viewBox="0 0 24 24">
+        <path
+          d="M7 5H17Q21 5 22 12L23 17Q22 22 18 19L15 16H9L6 19Q2 22 1 17L2 12Q3 5 7 5Z M5 11H11M8 8V14M15 12h1m1-3h1"
+        />
+      </symbol>
+      <symbol id="cup" viewBox="0 0 24 24">
+        <path d="M6 3h12v6C18 19 6 19 6 9zM6 5H2q0 7 5 7m11-7h4q0 7-5 7m-5 4v5m-5 0h10" />
+      </symbol>
+      <symbol id="speaker" viewBox="0 0 24 24">
+        <path d="M2 9h5l5-5v16l-5-5H2z" fill="currentColor" />
+        <path d="M16 8q4 4 0 8m3-11q6 7 0 14" />
+      </symbol>
+      <symbol id="silent" viewBox="0 0 24 24">
+        <path d="M2 9h5l5-5v16l-5-5H2z" fill="currentColor" />
+        <path d="M16 9l6 6m0-6-6 6" />
+      </symbol>
+      <symbol id="expand" viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6" /></symbol>
+      <symbol id="rewind" viewBox="0 0 24 24">
+        <path d="M3 4v7h7M3 11a9 9 0 1 1 1 6" />
+        <path d="M11 10v6l5-3z" fill="currentColor" />
+      </symbol>
+      <symbol id="lung" viewBox="0 0 24 24">
+        <path d="M12 1v8l-4 4m4-4 4 4M9 6Q6 4 3 12T3 21Q10 21 10 16V8ZM15 6Q18 4 21 12T21 21Q14 21 14 16V8Z" />
+      </symbol>
+      <symbol id="stance" viewBox="0 0 24 24">
+        <circle cx="16" cy="4" r="2" />
+        <path d="M14 8l-6 6 9 1-2 7M14 8l3 3h5M9 14l-3 6H2" stroke-width="3" />
+      </symbol>
+      <symbol id="round" viewBox="0 0 24 24"><path d="M8 17V8q0-3 4-7 4 4 4 7v9zM7 21h10M8 10h8" /></symbol>
+      <symbol id="chev" viewBox="0 0 24 24"><path d="m3 6 9 6 9-6M3 12l9 6 9-6" stroke-width="3" /></symbol>
+    </svg>
+    <canvas id="scene" aria-label="Val d’Acier, French Alps"></canvas>
+    <main id="title">
+      <div id="art"></div>
+      <div id="embers"></div>
+      <a href="/games/" id="back"
+        ><svg viewBox="0 0 24 24"><path d="m15 5-7 7 7 7" /></svg>All games</a
+      >
+      <section class="brand">
+        <div class="insignia" aria-hidden="true">
+          <i></i><svg><use href="#cross" /></svg><i></i>
+        </div>
+        <h1><img src="./assets/sniper.webp" alt="Sniper" width="1317" height="384" /><span>Val d’Acier</span></h1>
+        <div id="actions">
+          <button class="primary" id="play">
+            <svg viewBox="0 0 20 24"><path d="M2 1L19 12 2 23Z" fill="currentColor" stroke="none" /></svg
+            ><span>Play</span>
+          </button>
+          <button id="help">
+            <svg><use href="#pad" /></svg>Controls
+          </button>
+        </div>
+      </section>
+      <footer>
+        <div class="records">
+          <span
+            ><svg><use href="#cup" /></svg>Best score <b id="best">0</b></span
+          ><span
+            ><svg><use href="#cross" /></svg>Longest shot <b id="longest">0 m</b></span
+          ><span
+            ><svg><use href="#chev" /></svg>Best streak <b id="bestStreak">0</b></span
+          >
+        </div>
+        <aside><i class="tricolor"></i>Occupied France <em>•</em> 1944</aside>
+      </footer>
+    </main>
+    <div id="tools">
+      <button class="icon" id="mute" aria-label="Mute" title="Sound (M)" aria-pressed="false">
+        <svg><use href="#speaker" /></svg>
+      </button>
+      <button class="icon" id="full" aria-label="Fullscreen" title="Fullscreen">
+        <svg><use href="#expand" /></svg>
+      </button>
+    </div>
+    <section id="hud" hidden>
+      <div id="status">
+        <b id="live">Offline</b>
+        <div id="totals"><strong id="score">0</strong> pts <em>/</em> <strong id="streak">0</strong> streak</div>
+        <div id="feed"></div>
+      </div>
+      <button id="pause" class="icon" aria-label="Pause">
+        <svg viewBox="0 0 24 24"><path stroke-width="5" d="M8 4v16M16 4v16" /></svg>
+      </button>
+      <button id="replay" class="replay" disabled>
+        <svg><use href="#rewind" /></svg>Replay <kbd>R</kbd>
+      </button>
+      <div class="vital">
+        <strong>+</strong> <b id="hp">100</b>
+        <div class="track"><i id="health"></i></div>
+        <span id="guard"></span>
+      </div>
+      <div class="ammo">
+        <svg><use href="#round" /></svg><strong id="ammo">5</strong> / 5
+        <div id="bolt">MAS 36</div>
+      </div>
+      <div id="prompts"><kbd>E</kbd> Scope <kbd>Shift</kbd> Focus <kbd>Q</kbd> Zoom <kbd>C</kbd> Crouch</div>
+      <div id="optic" hidden>
+        <div id="wind">
+          <div><i></i></div>
+          <span></span>
+        </div>
+        <div id="readout"><b id="zoomText">4×</b><span id="range">— m</span></div>
+        <div id="breath">
+          <svg><use href="#lung" /></svg>
+          <div class="track"><i id="oxygen"></i></div>
+          <b id="bpm">72 bpm</b>
+        </div>
+      </div>
+      <canvas id="reticle"></canvas>
+      <div id="cue"></div>
+      <div id="touch">
+        <div id="stick"><i></i></div>
+        <button id="scope">
+          <svg><use href="#cross" /></svg>Scope
+        </button>
+        <button id="focus">
+          <svg><use href="#lung" /></svg>Focus
+        </button>
+        <button id="zoom"><b>4×</b>Zoom</button>
+        <button id="crouch">
+          <svg><use href="#stance" /></svg>Crouch
+        </button>
+        <button id="fire">
+          <svg><use href="#round" /></svg>Fire
+        </button>
+      </div>
+      <div id="banner" hidden>
+        <b></b
+        ><button class="replay" id="postReplay">
+          <svg><use href="#rewind" /></svg>Replay <kbd>R</kbd>
+        </button>
+      </div>
+    </section>
+    <section id="cinema" hidden>
+      <div id="film"><i></i><span>Kill shot</span></div>
+      <h2 id="impact"></h2>
+      <button id="skip">Skip <kbd>Space</kbd> »</button>
+    </section>
+    <section id="dead" class="veil" hidden>
+      <div>
+        <div class="label" id="killer"></div>
+        <h2>Fallen</h2>
+        <p id="summary"></p>
+        <button id="deadReplay" class="replay">
+          <svg><use href="#rewind" /></svg> Replay <kbd>R</kbd>
+        </button>
+        <p id="respawn"></p>
+      </div>
+    </section>
+    <section id="paused" class="veil" hidden>
+      <div>
+        <div class="label">Val d’Acier</div>
+        <h2>Paused</h2>
+        <button class="primary" id="resume">Resume</button><button id="bindings">Controls</button
+        ><button id="quit">End run</button>
+      </div>
+    </section>
+    <dialog id="guide" aria-labelledby="guide-title">
+      <button class="icon" id="close" aria-label="Close">×</button>
+      <div class="label">Field manual</div>
+      <h2 id="guide-title">Controls</h2>
+      <p>
+        Hunt the garrison and rival snipers. A flash of glass gives an aiming sniper away. Look for red fuel drums near
+        patrols.
+      </p>
+      <dl>
+        <dt>Move</dt>
+        <dd>WASD · left stick</dd>
+        <dt>Aim</dt>
+        <dd>Mouse · drag the view</dd>
+        <dt>Scope</dt>
+        <dd>Right click / E · Scope</dd>
+        <dt>Zoom</dt>
+        <dd>Wheel / Q · Zoom</dd>
+        <dt>Hold breath</dt>
+        <dd>Hold Shift · hold Focus</dd>
+        <dt>Fire</dt>
+        <dd>Left click / Space · Fire</dd>
+        <dt>Crouch</dt>
+        <dd>C · Crouch</dd>
+        <dt>Replay</dt>
+        <dd>R · Replay</dd>
+        <dt>Skip</dt>
+        <dd>Space / Esc · Skip</dd>
+        <dt>Pause</dt>
+        <dd>Esc · pause button</dd>
+      </dl>
+      <p>
+        Hold your breath and place the diamond on your target to allow for wind and drop. Crouch to take cover. Your
+        shield ends when you fire.
+      </p>
+      <p>
+        Instant replay does not pause the battle. Taking damage interrupts a replay. You respawn automatically; each
+        life starts a new score and streak.
+      </p>
+      <button id="ok" class="primary">Got it</button>
+    </dialog>
+    <div id="notice" hidden role="status"></div>
+    <noscript>Enable JavaScript to play Sniper.</noscript>
+    <script>
+      // The first tap can arrive before any of the modules, even on a warm cache.
+      (() => {
+        const btn = document.getElementById('play'),
+          label = btn.querySelector('span');
+        let queued = false,
+          failed = false;
+        btn.onclick = () => {
+          queued = true;
+          btn.setAttribute('aria-busy', 'true');
+          label.textContent = 'Deploying…';
+        };
+        function retry() {
+          clearTimeout(timer);
+          failed = true;
+          btn.removeAttribute('aria-busy');
+          label.textContent = 'Reload';
+          btn.onclick = () => location.reload();
+          const note = document.getElementById('notice');
+          note.textContent = 'Game download interrupted. Check your connection and reload.';
+          note.hidden = false;
+        }
+        const timer = setTimeout(retry, 15000);
+        import('./js/main.js').then(({ play }) => {
+          if (failed) return;
+          clearTimeout(timer);
+          btn.onclick = play;
+          if (queued) play();
+        }, retry);
+      })();
+    </script>
+  </body>
+</html>

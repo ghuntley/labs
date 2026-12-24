@@ -1,0 +1,57 @@
+import { always } from '@antithesishq/bombadil';
+import { ui } from './cells.ts';
+
+export const catalogue_lists_sniper_once = always(() => ui.current.listed);
+export const exactly_one_view = always(() => {
+  const u = ui.current;
+  return !u.screen || u.view === (u.screen === 'play' ? 'hud' : u.screen);
+});
+export const play_is_single_and_direct = always(() => {
+  const u = ui.current;
+  return (
+    !u.screen || (!u.legacy && u.primary === 1 && u.play === (u.busy ? 'DEPLOYING…' : 'PLAY') && (!u.inert || u.busy))
+  );
+});
+export const no_blocked_start = always(() => {
+  const u = ui.current;
+  return (
+    !u.screen ||
+    (!/could not start|interrupted/i.test(u.notice) &&
+      (u.view !== 'title' || u.busy || u.panel || u.guide || !!u.clicks.play))
+  );
+});
+export const rendered_and_bounded = always(() => {
+  const u = ui.current;
+  return (
+    u.view !== 'hud' ||
+    (u.rendered &&
+      u.hp > 0 &&
+      u.hp <= 100 &&
+      u.ammo >= 0 &&
+      u.ammo <= 5 &&
+      u.streak >= 0 &&
+      u.streak <= 999 &&
+      u.score >= u.streak * 100 &&
+      u.scope === u.optic &&
+      (!u.optic || ([4, 8, 12].includes(u.zoom) && u.range >= 0 && u.range <= 400)))
+  );
+});
+export const public_roster_or_local_play = always(() => {
+  const u = ui.current;
+  return (
+    !u.screen ||
+    u.live === 'OFFLINE' ||
+    (!['title', 'paused'].includes(u.view) && /^LIVE · [1-8] SNIPERS?$/.test(u.live))
+  );
+});
+export const skippable_cinematic_and_replay_after_kill = always(() => {
+  const u = ui.current;
+  if (u.view === 'cinema')
+    return !!u.clicks.skip && ['Kill shot', 'Replay'].includes(u.film) && (!u.impact || /· \d+ m$/.test(u.impact));
+  if (u.view === 'dead') return u.deathReplay === u.replay;
+  return !u.banner || (u.replay && !!u.clicks.postReplay);
+});
+export const touch_safe_surfaces = always(() => !ui.current.screen || (ui.current.locked && ui.current.sized));
+export const all_three_metrics = always(
+  () => !ui.current.panel || ui.current.boards.join(',') === 'score-v1,longest-shot-v1,streak-v1'
+);

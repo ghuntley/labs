@@ -101,6 +101,29 @@ const bloodYard = {
   },
 };
 
+// Val d’Acier: cm, milliradians. The victim retains the last verdict through
+// respawn. No identities, clocks, arbitrary damage or free text on the wire.
+const shotId = count(99_999_999), range = count(400), zone = count(5);
+const fallen = shape({ by: shotId, shot: shotId, zone, m: range });
+const pose = shape({ x: count(12000, -12000), y: count(4000, -2000), z: count(13000, -13000),
+  yaw: count(3142, -3142), pitch: count(1450, -1450), hp: count(100), crouch: flag, scope: flag,
+  shield: flag, kills: shotId, life: shotId, death: d => d === null || fallen(d) });
+const bullet = shape({ shot: shotId, target: shotId, life: shotId, zone, m: range });
+const valley = {
+  max: 8,
+  validate(s, prev) {
+    if (!pose(s) || s.kills < (prev?.kills ?? 0) || s.life < (prev?.life ?? 0) ||
+        (!s.hp && (s.scope || s.shield))) return false;
+    if (!s.life) return s.hp > 0 && s.death === null;
+    const v = s.death;
+    if (!v || (v.by ? !v.shot || !v.zone || !v.m : v.shot || v.zone || v.m)) return false;
+    return s.life !== prev?.life || (s.hp > 0 || !prev.hp) && Object.keys(v).every(k => v[k] === prev.death[k]);
+  },
+  validateEvent(e, prev) {
+    return bullet(e) && e.shot > (prev?.shot ?? 0) && (e.target ? e.zone > 0 && e.m > 0 : !e.zone && !e.life);
+  },
+};
+
 // Public namespaces are opt-in. Keep old save decoders when adding schemas.
 export const registry = new Map([
   ['bunyip', game({ 'score-v1': board(points) }, shape({ score: points, depth: count(1_000) }))],
@@ -119,6 +142,11 @@ export const registry = new Map([
   ['trash-panda', game({ 'night-1-v1': board(loot), 'night-2-v1': board(loot), 'night-3-v1': board(loot),
     'night-4-v1': board(loot), 'endless-night-v1': board(count(99_999, 5)) }, den)],
   ['ute', game({ 'metres-v1': board(metres) }, shape({ metres }))],
+  ['sniper', {
+    liveModes: { 'valley-v1': valley },
+    ...game({ 'score-v1': board(points), 'longest-shot-v1': board(range), 'streak-v1': board(count(999)) },
+      shape({ bestScore: points, longestShot: range, bestStreak: count(999), totalKills: count(1_000_000_000) })),
+  }],
   ['rambo', {
     // Keep cached clients in separate worlds: they cannot render a saw or
     // respect a shield. Only v1 permits the original closed motion format.

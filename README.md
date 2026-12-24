@@ -23,6 +23,7 @@ packages/realtime.nix        packages services/realtime/ with Node 22 and ws
 packages/site.nix            packages srv/ as a derivation
 packages/games.nix           packages games/ (each game served at /games/<name>/)
 srv/                         static site content (index.html, art/, ...)
+games/sniper/                Sniper: Val d’Acier, a 3D WWII Alpine sniper valley with drop-in PvP, garrison patrols and replayable X-ray kill shots (ES modules + local Three.js)
 games/rambo/                 rambo: blood yard, third-person survival shooter with mercenary waves and live drop-in PvP for up to eight players (plain ES modules + three.js)
 games/surf/                  surf: music-driven track racer (plain ES modules + three.js)
 games/thongs/                thongs of thunder: pub-rock rhythm game (plain ES modules + canvas 2D)
@@ -58,6 +59,12 @@ nginx forwards `/realtime/` to `labs-realtime` on `127.0.0.1:8787` only. The
 private state directory holds `/var/lib/labs-realtime/labs.sqlite` and its WAL.
 Use SQLite online backup before migrations, not a copy of the live main file.
 The health path is `/realtime/v1/health`. Local harnesses use throwaway state.
+
+### Sniper: Val d’Acier
+
+Open `/games/sniper/` on `serve-realtime`. Play starts locally, then connects up to eight independent profiles in `valley-v1`. Garrison AI and fuel drums are local. PvP is casual: shooters report hits and victims confirm deaths. Replay is memory-only. The v1 auto slot keeps personal bests and total kills, with no legacy import or automatic merging. Each life is one optional score, longest-shot and streak submission.
+
+Run `node --test tests/realtime/*.test.mjs tests/sniper/*.test.mjs` and both `tests/sniper/{spec,flow.spec}.ts` with Bombadil against `http://localhost:8766/games/sniper/`. See `tests/sniper/touch.mjs` for touch and two-profile checks.
 
 ## Workflow
 
