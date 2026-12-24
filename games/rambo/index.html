@@ -23,10 +23,6 @@
         <path d="M12 0v7m0 10v7M0 12h7m10 0h7" />
         <circle cx="12" cy="12" r="1" />
       </symbol>
-      <symbol id="squad" viewBox="0 0 24 24">
-        <circle cx="9" cy="8" r="4" />
-        <path d="M2 21v-2q0-5 7-5t7 5v2M16 4a4 4 0 0 1 0 8m2 3q5 0 5 6" />
-      </symbol>
       <symbol id="trophy" viewBox="0 0 24 24">
         <path d="M6 3h12v6c0 8-12 8-12 0zM6 5H2q0 7 5 7m11-7h4q0 7-5 7m-5 3v6m-5 0h10" />
       </symbol>
@@ -63,11 +59,8 @@
       <section id="title" class="stack">
         <h1><img src="./assets/rambo.webp" alt="Rambo" draggable="false" /><span>Blood Yard</span></h1>
         <div class="actions">
-          <button id="solo" class="primary">
-            <svg><use href="#cross" /></svg>Play solo
-          </button>
-          <button id="multi">
-            <svg><use href="#squad" /></svg>Multiplayer
+          <button id="play" class="primary">
+            <svg><use href="#cross" /></svg>Play
           </button>
         </div>
       </section>
@@ -80,13 +73,9 @@
           <div>Total score<b id="r-score">0</b></div>
           <div>Best score<b id="r-record">0</b></div>
         </div>
-        <ol id="standings"></ol>
         <div class="actions">
           <button id="again" class="primary">
-            <svg><use href="#cross" /></svg><span id="again-label">Play again</span>
-          </button>
-          <button id="rematch">
-            <svg><use href="#squad" /></svg>Multiplayer
+            <svg><use href="#cross" /></svg>Play again
           </button>
         </div>
         <button class="plain" id="home">Main menu</button>
@@ -133,7 +122,11 @@
         </div>
         <div id="buff">Swagger ready</div>
       </div>
-      <div id="mode"><b id="wave">Wave 01</b><span id="enemies"></span></div>
+      <div id="mode">
+        <b id="wave">Wave 01</b><span id="enemies"></span>
+        <div id="live" role="status">Offline</div>
+        <div id="feed" aria-live="polite"></div>
+      </div>
       <div id="gun">
         <div><strong id="ammo">100</strong> / <span id="mag">100</span></div>
         <svg viewBox="0 0 120 26" class="silhouette" aria-hidden="true">
@@ -187,8 +180,8 @@
       <button class="close icon" aria-label="Close">×</button>
       <h2 id="guide-title">Controls</h2>
       <p>
-        Survive the waves. Close kills and headshots pay extra. In deathmatch, hunt other players for triple points.
-        Highest score wins.
+        Survive the mercenary waves. Rivals drop in live — watch for gold nameplates and dots on the map. Rival kills
+        pay triple base points. Get close or land a headshot for a bonus.
       </p>
       <dl>
         <dt>Move</dt>
@@ -209,39 +202,11 @@
         <dd>Esc · pause button</dd>
       </dl>
       <p>
-        Take a puff for five seconds of Swagger: more damage and faster reloads. Online matches keep running while menus
-        are open.
+        Take a puff for five seconds of Swagger: more damage and faster reloads. Death resets your streak, not your
+        score. You respawn automatically. Pause to drop out, resume to rejoin.
       </p>
       <p>Music loops a track you choose on this device. It stays local and is forgotten when you close the page.</p>
       <button class="primary close">Got it</button>
-    </dialog>
-    <dialog id="room" class="sheet" aria-labelledby="room-title">
-      <button class="icon close" id="room-close" aria-label="Close">×</button>
-      <h2 id="room-title">Multiplayer</h2>
-      <p>Deathmatch &nbsp; / &nbsp; 2–4 players &nbsp; / &nbsp; 3 minutes</p>
-      <div id="enter">
-        <button class="primary" id="create">Create room</button>
-        <form id="join-form">
-          <input
-            id="code"
-            aria-label="Invite code"
-            placeholder="Invite code"
-            maxlength="8"
-            autocomplete="off"
-            autocapitalize="characters"
-            spellcheck="false"
-            required
-          /><button id="join">Join room</button>
-        </form>
-      </div>
-      <div id="lobby" hidden>
-        <div class="row"><output id="invite"></output><button id="copy">Copy code</button></div>
-        <ol id="members"></ol>
-        <div class="row">
-          <button id="leave">Leave</button><button id="start" class="primary" disabled>Start match</button>
-        </div>
-      </div>
-      <p id="room-note" role="status"></p>
     </dialog>
     <div role="status" id="notice" hidden></div>
     <script type="module" src="./js/main.js"></script>

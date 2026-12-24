@@ -37,7 +37,7 @@ function browser(t, origin = 'https://example.test') {
   globalThis.location = new URL(origin);
   globalThis.indexedDB = storage();
   const env = { requests: [], sockets: [], clients: [], cookie: '',
-    open() { const client = createLabs({ game }); env.clients.push(client); return client; },
+    open(id = game) { const client = createLabs({ game: id }); env.clients.push(client); return client; },
     visible(show) { document.hidden = !show; document.dispatchEvent(new Event('visibilitychange')); },
   };
   globalThis.fetch = async (path, opts) => {
@@ -336,6 +336,45 @@ test('one HTTPS socket, heartbeat, latest sample throttling, hidden/BFCache resu
   await turn();
   assert.equal(env.sockets.length, 3);
   assert.equal(ended, 1);
+});
+
+test('joinLive uses the shared socket, emits only while attached, resumes and leaves without stopping the board', async t => {
+  const app = await fixture(t);
+  const peer = await (await app.guest('/realtime/v1/games/rambo')).socket();
+  const mode = 'yard-v1';
+  const { roomId } = (await peer.control('live.join', { mode })).view;
+  const env = browser(t, app.origin);
+  const c = env.open('rambo');
+  const stop = c.board('streak-v1').watch({}, () => {});
+  const incoming = Promise.withResolvers(), resumed = Promise.withResolvers();
+  let reason;
+  const world = await c.joinLive(mode, {
+    onEvent: (data, seat) => incoming.resolve({ data, seat }),
+    onClose: value => { reason = value; },
+    onView: view => { if (env.sockets.length === 2) resumed.resolve(view); },
+  });
+  assert.equal(world.view.roomId, roomId);
+  assert.equal(world.start, undefined);
+  assert.equal(env.sockets.length, 1);
+  await assert.rejects(c.joinLive(mode), code('already_seated'));
+  const event = { w: 0, shot: 1, hits: [[1, 0, 36, 403, 0]] };
+  assert.ok(world.emit(event));
+  assert.deepEqual((await peer.next('live.event')).event, event);
+  const reply = { ...event, hits: [[2, 0, 36, 403, 0]] };
+  peer.send({ t: 'live.event', roomId, event: reply });
+  assert.deepEqual(await incoming.promise, { data: reply, seat: 1 });
+  env.visible(false);
+  assert.equal(world.emit(event), false);
+  await peer.next('room.snapshot', m => !m.view.members[1].online);
+  env.visible(true);
+  assert.equal((await resumed.promise).members[1].seatId, 2);
+  world.leave();
+  assert.equal(reason, 'left');
+  assert.equal(world.send({}), false);
+  assert.equal(world.emit(event), false);
+  await peer.next('room.snapshot', m => m.view.members.length === 1);
+  assert.equal(env.sockets[1].readyState, 1);
+  stop();
 });
 
 test('HTTP deadline and real SDK board/room sharing one WebSocket', async t => {

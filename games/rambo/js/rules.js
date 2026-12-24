@@ -9,10 +9,43 @@ export const guns = [
 ];
 export const spawns = [
   [0, 12, 0],
-  [0, -6, Math.PI],
+  [0.64, -3, Math.PI],
   [-17, 2, 1.57],
   [17, 2, -1.57],
+  [-7, -12, 2.68],
+  [17, 13, -0.95],
+  [-13, 14, 0.78],
+  [9, -12, -2.56],
 ];
+
+// Seat numbers never shift when others leave. Avoid occupied starts on late
+// joins and choose the clearest of all eight points after a death.
+export function spawnPoint(seat, deaths, threats) {
+  const initial = spawns[(seat - 1 + deaths) % spawns.length];
+  const clearance = ([x, z]) => Math.min(...threats.map(a => range({ x, z }, a)));
+  if (!deaths && clearance(initial) >= 3) return initial;
+  return spawns.reduce((best, point) => (clearance(point) > clearance(best) ? point : best), initial);
+}
+
+export function hitTuple(target, { damage, distance, head }) {
+  return [target.id, target.state.d, Math.min(100, damage), Math.round(distance * 100), Number(head)];
+}
+
+// A delayed shot must never carry over to a respawn or a replacement seat.
+export function incomingHit(event, sender, seat, deaths) {
+  const hit = event.hits.find(([id, life]) => id === seat && life === deaths);
+  if (!hit) return null;
+  const [, , damage, cm, head] = hit;
+  return { damage, death: { by: sender, shot: event.shot, cm, w: event.w, head: !!head } };
+}
+
+export function confirmedKill(state, seat, shots) {
+  const v = state.death;
+  if (v?.by !== seat) return;
+  return shots.find(
+    s => s.shot === v.shot && s.targetLife === state.d - 1 && s.cm === v.cm && s.w === v.w && s.head === v.head
+  );
+}
 export const points = (distance, head, pvp) => (pvp ? 300 : 100) + tier(distance) * 50 + (head ? 50 : 0);
 export function snapshot(p) {
   return {
@@ -26,10 +59,7 @@ export function snapshot(p) {
     s: p.score,
     f: p.f,
     p: p.p,
-    ht: p.ht,
-    hd: p.hd,
-    hr: p.hr,
-    hs: p.hs,
+    death: p.death,
   };
 }
 export function move(actor, dx, dz, walls, radius = 0.36) {

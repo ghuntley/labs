@@ -24,10 +24,25 @@ export const records_include_this_run = always(() => {
   const u = ui.current;
   return !u.results || (u.kills >= 0 && u.kills <= u.record && u.result >= 0 && u.result <= u.resultHigh);
 });
-export const no_empty_match_or_overlay_in_combat = always(() => {
+export const one_play_button_no_lobbies_or_codes = always(() => {
   const u = ui.current;
-  return (!u.start || (u.lobby && u.peers >= 2 && u.peers <= 4)) && (!u.play || (!u.room && !u.panel));
+  return !u.screen || (!u.legacy && u.primary.join(',') === 'PLAY' && u.title === u.playButton);
 });
+export const continuous_waves_with_live_count_or_local_fallback = always(() => {
+  const u = ui.current;
+  return (
+    !u.play ||
+    (!u.panel &&
+      !u.guide &&
+      /^Wave \d+$/.test(u.wave) &&
+      /^([1-9] hostiles|Reinforcements)$/.test(u.enemies) &&
+      /^(LIVE · [1-8] IN YARD|OFFLINE)$/.test(u.live))
+  );
+});
+export const nobody_stays_connected_in_menus = always(
+  () => !ui.current.screen || ui.current.play || ui.current.live === 'OFFLINE'
+);
+export const game_surface_locks_zoom = always(() => !ui.current.screen || ui.current.zoomLocked);
 export const two_rankings_when_panel_installed = always(() => {
   const u = ui.current;
   return !u.panel || u.rankings.join(',') === 'streak-v1,score-v1';

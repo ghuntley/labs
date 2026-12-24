@@ -113,5 +113,10 @@ export function shoot(game, origin, aim) {
     const prev = hits.get(hit.actor);
     hits.set(hit.actor, { hit, distance, head: hit.head || !!prev?.head, damage: (prev?.damage ?? 0) + damage });
   }
-  for (const [actor, info] of hits) game.hit(actor, { ...info, damage: Math.ceil(info.damage) });
+  const rivals = [];
+  for (const [actor, info] of hits) {
+    const hit = game.hit(actor, { ...info, damage: Math.ceil(info.damage) });
+    if (hit) rivals.push(hit);
+  }
+  return rivals;
 }

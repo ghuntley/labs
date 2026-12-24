@@ -23,7 +23,7 @@ packages/realtime.nix        packages services/realtime/ with Node 22 and ws
 packages/site.nix            packages srv/ as a derivation
 packages/games.nix           packages games/ (each game served at /games/<name>/)
 srv/                         static site content (index.html, art/, ...)
-games/rambo/                 rambo: blood yard, third-person survival shooter & 2–4 player deathmatch (plain ES modules + three.js)
+games/rambo/                 rambo: blood yard, third-person survival shooter with mercenary waves and live drop-in PvP for up to eight players (plain ES modules + three.js)
 games/surf/                  surf: music-driven track racer (plain ES modules + three.js)
 games/thongs/                thongs of thunder: pub-rock rhythm game (plain ES modules + canvas 2D)
 games/ute/                   nullarbor night run: 3D ute drive across the Nullarbor (plain ES modules + three.js)
@@ -43,7 +43,9 @@ AGENTS.md                    rules for coding agents (Bombadil for property-base
 ## Games / realtime
 
 [Ten-second dash](https://labs.ghuntley.com/sdk/demo/) demonstrates invite races,
-live client-reported personal bests and optional private progress sync. Use the
+live client-reported personal bests and optional private progress sync.
+[Blood Yard](https://labs.ghuntley.com/games/rambo/) shows how to start local
+play immediately and join a live world in the background. Use the
 [SDK recipes](https://labs.ghuntley.com/sdk/skill.md) and
 [agent checklist](https://labs.ghuntley.com/sdk/agent.md) before integrating.
 `/sdk/labs.js` is a dependency-free browser module. Games register explicitly in

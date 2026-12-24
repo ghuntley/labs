@@ -2,11 +2,12 @@ import { actions, eventually } from '@antithesishq/bombadil';
 import { ui } from './cells.ts';
 export * from './properties.ts';
 
-export const deploy_swap_puff_fire_and_extract = actions(() => {
+export const drop_in_swap_puff_fire_and_extract = actions(() => {
   const u = ui.current,
     click = (id: string) => [u.clicks[id] ?? 'Wait'];
-  if (u.title) return click('solo');
+  if (u.title) return click('play');
   if (u.play) {
+    if (!u.live.startsWith('LIVE')) return ['Wait'];
     const key = (code: number) => [{ PressKey: { code } }, 'Wait'];
     if (u.capacity !== 8) return key(50);
     if (u.boost.includes('ready')) return key(70);
@@ -16,6 +17,9 @@ export const deploy_swap_puff_fire_and_extract = actions(() => {
   if (u.pause) return click('quit');
   return ['Wait'];
 });
+export const live_with_mercenaries = eventually(
+  () => ui.current.play && ui.current.live.startsWith('LIVE') && ui.current.enemies.endsWith('hostiles')
+).within(35, 'seconds');
 export const completed_shotgun_run = eventually(
   () => ui.current.results && ui.current.capacity === 8 && ui.current.ammo < 8
 ).within(45, 'seconds');

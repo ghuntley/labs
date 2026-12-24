@@ -1,14 +1,16 @@
 import { createProgress, lifecycle } from '../../progress.js';
 import { $, show, text, fmt } from './hud.js';
 import { controls } from './input.js';
-import { rooms } from './net.js';
+import { liveYard } from './net.js';
 import { sound } from './audio.js';
 
 const audio = sound(),
   progress = createProgress('rambo');
+// Warm the module graph while on the title. Losing connectivity after it
+// loads must not make the first PLAY depend on fetching more game code.
+const engine = import('./engine.js').catch(() => null);
 let game,
   panel,
-  loading,
   noticeTimer,
   frameId,
   last = 0,
@@ -50,18 +52,24 @@ function pause() {
   paused = !paused;
   input.clear();
   screen(paused ? 'paused' : 'play');
-  if (!paused) {
+  if (paused) {
+    net.leave();
+    game.save();
+  } else {
     audio.unlock();
     last = performance.now();
+    net.play();
   }
-  text('quit', game.online ? 'Leave match' : 'End run');
-  text('paused-title', game.online ? 'Match live' : 'Paused');
 }
 const input = controls({ active: () => playing() && !paused, pause, mute, unlock: audio.unlock });
-const net = rooms({ prepare, play, receive: (members, id) => game.receive(members, id), finish });
+const net = liveYard({
+  receive: (members, id) => game.receive(members, id),
+  hit: (event, sender) => game.incoming(event, sender),
+  clear: () => game?.releasePeers(),
+});
 
-// Each closure captures consent, profile and fresh run ID at life start. A
-// death and the final server close cannot publish the same life twice.
+// Each life captures its own consent, profile and run IDs. Leaving during
+// respawn must not publish a second time.
 function lifeStart() {
   const streak = panel?.begin('streak-v1'),
     score = panel?.begin('score-v1');
@@ -73,69 +81,47 @@ function lifeStart() {
 function lifeEnd() {
   const send = publish;
   publish = null;
-  if (!game.online || !net.interrupted) send?.(game.player);
-}
-async function prepare() {
-  audio.unlock();
-  if (game) return;
-  loading ??= import('./engine.js')
-    .then(({ Game }) => {
-      game = new Game({
-        canvas: $('scene'),
-        audio,
-        input,
-        net,
-        finish,
-        lifeStart,
-        lifeEnd,
-        checkpoint: progress.checkpoint,
-      });
-    })
-    .finally(() => {
-      loading = null;
-    });
-  return loading;
-}
-function play(seat) {
-  if (playing()) return;
-  progress.hold();
-  lifeStart();
-  input.clear();
-  paused = false;
-  screen('play');
-  game.start(progress.data, seat);
-  last = performance.now();
-  frameId = requestAnimationFrame(frame);
-  if (document.hidden) suspend();
+  send?.(game.player);
 }
 function frame(now) {
   if (!playing()) return;
   const dt = Math.max(0.001, Math.min(0.085, (now - last) / 1000));
   last = now;
-  if (!document.hidden && (!paused || game.online)) game.update(dt, paused);
+  if (!document.hidden && !paused) game.update(dt);
   if (playing()) frameId = requestAnimationFrame(frame);
 }
-async function solo() {
+async function play() {
   if (busy || playing()) return;
   busy = true;
+  audio.unlock();
   notice('Deploying…', 12000);
-  for (const id of ['solo', 'again', 'multi', 'rematch']) $(id).disabled = true;
   $('menu').inert = true;
   try {
-    await prepare();
-    play(null);
+    if (!game) {
+      const { Game } = (await engine) ?? (await import('./engine.js'));
+      game = new Game({ canvas: $('scene'), audio, input, net, lifeStart, lifeEnd, checkpoint: progress.checkpoint });
+    }
+    progress.hold();
+    input.clear();
+    game.start(progress.data);
+    lifeStart();
+    screen('play');
+    last = performance.now();
+    frameId = requestAnimationFrame(frame);
+    if (document.hidden) suspend();
+    else net.play();
   } catch (err) {
     if (game) game.running = false;
+    progress.menu();
     screen(document.body.dataset.screen === 'results' ? 'results' : 'title');
     notice('Could not start 3D. Check WebGL 2 and your connection, then reload.', 8000);
     console.error(err);
   } finally {
     busy = false;
     $('menu').inert = false;
-    for (const id of ['solo', 'again', 'multi', 'rematch']) $(id).disabled = false;
   }
 }
-function finish(practice = false) {
+function finish() {
   if (!playing()) return;
   game.running = false;
   cancelAnimationFrame(frameId);
@@ -144,47 +130,23 @@ function finish(practice = false) {
   $('guide').close();
   const { player: p, record: r } = game;
   game.save();
-  if (!practice) lifeEnd();
-  publish = null;
-  $('standings').replaceChildren();
-  if (game.online) {
-    const scores = net.members.map(m => ({
-      name: m.name + (m.playerId === net.id ? ' · you' : ''),
-      score: m.playerId === net.id ? p.score : (m.state?.s ?? 0),
-    }));
-    for (const m of scores.sort((a, b) => b.score - a.score)) {
-      const li = document.createElement('li'),
-        points = document.createElement('b');
-      points.textContent = fmt(m.score);
-      li.append(m.name, points);
-      $('standings').append(li);
-    }
-  }
-  text(
-    'outcome',
-    practice
-      ? 'Interrupted  /  Practice'
-      : game.online
-        ? 'Deathmatch'
-        : `Wave ${game.npcs.wave}  /  ${p.k} ${p.k === 1 ? 'kill' : 'kills'}`
-  );
-  text('result-title', game.online ? 'Match results' : p.hp ? 'Run ended' : 'Game over');
+  lifeEnd();
+  net.leave();
+  text('outcome', `Wave ${game.npcs.wave}  /  ${p.k} ${p.k === 1 ? 'kill' : 'kills'}`);
+  text('result-title', 'Run ended');
   text('r-life', p.life);
   text('r-best', r.bestStreak);
   text('r-score', fmt(p.score));
   text('r-record', fmt(r.bestScore));
-  text('again-label', game.online ? 'Play solo' : 'Play again');
   screen('results');
   $('results').scrollTop = 0;
   records(r);
   progress.menu();
-  game.releasePeers();
-  if (game.online) net.leave();
 }
-$('solo').onclick = $('again').onclick = solo;
+$('play').onclick = $('again').onclick = play;
 $('home').onclick = () => screen('title');
 $('resume').onclick = pause;
-$('quit').onclick = () => finish(game.online);
+$('quit').onclick = finish;
 $('mute').onclick = mute;
 let selected = false;
 function musicStatus(on) {
@@ -226,7 +188,6 @@ $('help').onclick = $('bindings').onclick = () => $('guide').showModal();
 for (const b of document.querySelectorAll('.close')) b.onclick = () => b.closest('dialog').close();
 function suspend() {
   input.clear();
-  net.interrupt();
   audio.play(false);
   audio.stopMusic();
   musicStatus(false);
@@ -246,7 +207,7 @@ for (let i = 0; i < 47; i++) {
 }
 records(progress.data);
 progress.mount({
-  hosts: [$('multi'), $('rematch')],
+  hosts: [$('play'), $('again')],
   boards: { 'streak-v1': 'Kills Before Death', 'score-v1': 'Total Score' },
   describe: r =>
     `${r.bestStreak} best streak · ${fmt(r.bestScore)} best score · Kills: ${r.totalKills} · Gibs: ${r.totalGibs} · PvP: ${r.pvpKills} · ${r.weapon ? '12-gauge' : 'M60'}`,
@@ -255,7 +216,7 @@ progress.mount({
     panel = drawer;
     net.ready(client);
     for (const id of ['labs-open', 'labs-results']) {
-      const svg = $('solo').firstElementChild.cloneNode(true);
+      const svg = $('play').firstElementChild.cloneNode(true);
       svg.querySelector('use').setAttribute('href', '#trophy');
       $(id).prepend(svg);
     }

@@ -8,6 +8,14 @@ Before integrating multiplayer, live leaderboards or saved progress, read both
 [srv/sdk/skill.md](srv/sdk/skill.md) and [srv/sdk/agent.md](srv/sdk/agent.md).
 Use `serve-realtime` for the local demo and `test-realtime` for the shared gates.
 
+## Mobile games: no zoom
+
+All games must disable pinch zoom and double-tap zoom, including on iPhone / iOS Safari.
+
+- Set the viewport to `width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover`.
+- Use `touch-action: none` on the canvas and gameplay controls, `touch-action: manipulation` on UI buttons, and `user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; overscroll-behavior: none` on the game surface.
+- Safari can ignore the viewport lock. Use non-passive JS listeners to prevent `gesturestart`, `gesturechange`, `gestureend`, multi-touch pinch and rapid double-tap zoom on game surfaces. Preserve normal button taps, simultaneous controls and menu scrolling.
+
 ## Testing: always use Bombadil for property-based testing
 
 We use [Bombadil](https://github.com/antithesishq/bombadil) (Antithesis) for

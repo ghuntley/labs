@@ -206,8 +206,8 @@ export function effects(scene, walls, audio) {
     decal(hit, 0.113, 0x211c1a);
     for (let i = 0; i < 4; i++) debris(drops, hit, i ? 0x978771 : 0xffb441, 0.023, 1.7, { x: hit.nx, z: hit.nz });
   }
-  function burst(pos, dir, distance, lethal, { head = false, shotgun = false, hero = false, detonate = false, rig } = {}) {
-    const level = detonate ? 2 : tier(distance),
+  function burst(pos, dir, distance, lethal, { head = false, shotgun = false, hero = false, rig } = {}) {
+    const level = tier(distance),
       full = lethal && level === 2,
       count = full ? 35 : level ? 11 : 4;
     for (let i = 0; i < count; i++) {

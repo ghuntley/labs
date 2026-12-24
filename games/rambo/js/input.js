@@ -1,6 +1,30 @@
 import { clamp } from './rules.js';
 
+// iOS Safari can ignore the viewport scale limits. Cancel zoom gestures, not
+// individual pointer events: steering, aiming and firing can happen together.
+function lockZoom() {
+  const options = { passive: false, capture: true };
+  const prevent = e => e.preventDefault();
+  for (const type of ['gesturestart', 'gesturechange', 'gestureend']) document.addEventListener(type, prevent, options);
+  // Real UI taps must still synthesize a click. Fire and the stick use pointer events.
+  const surface = e => e.target.closest?.('#scene, #stick, #fire');
+  function pinch(e) {
+    if (e.touches.length > 1 && (e.type === 'touchmove' || surface(e))) e.preventDefault();
+  }
+  document.addEventListener('touchstart', pinch, options);
+  document.addEventListener('touchmove', pinch, options);
+  let lastTap = -Infinity;
+  function tap(e) {
+    if (e.touches.length || !surface(e)) return;
+    if (e.timeStamp - lastTap < 320) e.preventDefault();
+    lastTap = e.timeStamp;
+  }
+  document.addEventListener('touchend', tap, options);
+  document.addEventListener('dblclick', prevent);
+}
+
 export function controls({ active, pause, mute, unlock }) {
+  lockZoom();
   const $ = id => document.getElementById(id);
   const canvas = $('scene'),
     stick = $('stick'),

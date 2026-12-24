@@ -9,10 +9,6 @@ export function show(id, visible) {
   $(id).hidden = !visible;
 }
 export const fmt = n => n.toLocaleString('en-US');
-export function clock(seconds) {
-  const t = Math.max(0, Math.ceil(seconds));
-  return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`;
-}
 export function hud(walls) {
   const c = $('map').getContext('2d');
   const plan = document.createElement('canvas');
@@ -54,25 +50,17 @@ export function hud(walls) {
     c.fill();
     c.restore();
   }
-  let callUntil = 0,
+  let feedUntil = 0,
+    callUntil = 0,
     eventUntil = 0,
     markUntil = 0,
     next = 0;
-  function update(game, remaining, wait) {
+  function update(game) {
     const { player: p, record: r, npcs } = game,
       gun = guns[p.w],
       now = performance.now();
-    const status =
-      wait > 0
-        ? `Deploy in ${Math.ceil(wait)}`
-        : p.hp <= 0
-          ? game.online
-            ? `Respawn ${Math.ceil(p.dead)}`
-            : ''
-          : p.reload > 0
-            ? 'Reloading'
-            : '';
-    text('status', status);
+    text('status', !p.hp ? `Respawn ${Math.ceil(p.dead)}` : p.reload > 0 ? 'Reloading' : '');
+    if (now > feedUntil) text('feed', '');
     $('hitmark').style.opacity = now < markUntil ? '1' : '0';
     if (now > eventUntil) text('event', '');
     if (now > callUntil) text('callout', '');
@@ -94,8 +82,8 @@ export function hud(walls) {
     text('buff', p.boost > 0 ? 'Swagger ×1.55' : p.puffTimer > 0 ? 'Recovering' : 'Swagger ready');
     text('boost', p.puffTimer > 0 ? Math.ceil(p.boost > 0 ? p.boost : p.puffTimer) : game.touch ? '' : 'F');
     $('puff').disabled = p.puffTimer > 0;
-    text('wave', game.online ? clock(remaining) : `Wave ${String(npcs.wave).padStart(2, '0')}`);
-    text('enemies', game.online ? `${p.k} K   /   ${p.d} D` : npcs.left ? `${npcs.left} hostiles` : 'Reinforcements');
+    text('wave', `Wave ${String(npcs.wave).padStart(2, '0')}`);
+    text('enemies', npcs.left ? `${npcs.left} hostiles` : 'Reinforcements');
     text('ammo', p.rounds[p.w]);
     text('mag', gun.mag);
     text('weapon', gun.name);
@@ -109,6 +97,15 @@ export function hud(walls) {
   }
   return {
     update,
+    live(count) {
+      text('live', count ? `LIVE · ${count} IN YARD` : 'OFFLINE');
+      $('live').classList.toggle('connected', !!count);
+      if (!count) text('feed', '');
+    },
+    feed(msg) {
+      text('feed', msg);
+      feedUntil = performance.now() + 2100;
+    },
     call(msg) {
       text('callout', msg);
       callUntil = performance.now() + 1570;
@@ -122,7 +119,7 @@ export function hud(walls) {
       eventUntil = performance.now() + 1200;
     },
     clear() {
-      callUntil = markUntil = eventUntil = next = 0;
+      feedUntil = callUntil = markUntil = eventUntil = next = 0;
     },
   };
 }

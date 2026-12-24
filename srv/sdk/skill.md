@@ -40,7 +40,37 @@ import('/sdk/labs.js').then(({ createLabs }) => {
 
 `client.playerId` is initially null. Online actions bootstrap automatically, or `await client.connect()` for `{playerId,name,expiresAt}`. The public guest ID and label aren't credentials. A host-only, Secure, HttpOnly, Strict device cookie authenticates one anonymous profile per game per browser. Tabs and people sharing a browser profile share progress. The device credential lasts one year, renewed at most daily on bootstrap. Use the canonical HTTPS origin; LAN HTTP stays local. Development: `devenv shell`, `serve-realtime`, then `http://localhost:8766/sdk/demo/` (not the numeric IP). The localhost cookie and database are throwaway.
 
-## Race a friend
+## Drop into a live world
+
+Use `liveModes` for public, ongoing play and `modes` for private invites. These are separate allowlists. For example, register `liveModes: { 'field-v1': { max: 8, validate: s => exact(s, 'x') && integer(s.x, -500, 500) } }` on a game. Use 1–8 seats. No minimum, host, start command, countdown or duration.
+
+```js
+// Start local simulation first. Attach in the background on PLAY or resume.
+let world, joining = false;
+async function attach() {
+  if (!playing || joining || world) return;
+  joining = true;
+  try {
+    const handle = await client.joinLive('field-v1', {
+      onView: view => { if (playing) drawPlayers(view.members.filter(m => m.online)); },
+      onClose: reason => { world = null; clearPeers(); if (reason === 'room_gone') retryWhilePlaying(); },
+    });
+    if (playing) world = handle;
+    else handle.leave(); // paused while the handshake was in flight
+  } catch (err) { retryWhilePlaying(err); }
+  finally { joining = false; }
+}
+function move(x) { world?.send({ x }); }
+function pause() { playing = false; world?.leave(); }
+```
+
+`live.join` uses the same authenticated WebSocket, rate limits, `room.snapshot` and state validation as invites. The service picks an open instance of this game + mode or starts one immediately. The first view is already `running`; `endsAt` is null, `code` and `ownerId` are absent. Treat `roomId` as opaque. Live members have a server-assigned numeric `seatId` stable until leave, not an array index. Take the first sample as a baseline, never replay old actions. Explicit leave releases capacity immediately. Disconnect hides the player (`online:false`) but reserves the seat for 30 s. A world is removed when the last seat is released. A fresh PLAY from a disconnected profile starts a new seat; automatic SDK resume retains the old one.
+
+Motion is latest-only (≤10 Hz, ≤256 bytes). For one-shot actions that cannot be coalesced, register a closed `validateEvent(event, previousEvent)` with strict bounds and a forward counter. Call `world.emit(event)` and handle `onEvent(event, senderSeatId)` on **other** clients. Events share the 20 messages/s state budget, are ≤256 bytes and are not replayed or guaranteed to reach slow/disconnected peers. The hub stamps the sender, not the outcome. Confirm outcomes in the next state. These are casual client-reported games, not authoritative physics. See [Blood Yard networking](/games/rambo/js/net.js) and its `yard-v1` contract.
+
+On `retrying` or `offline`, hide stale peers and continue local play. The SDK handles transport reconnect and resume. Retry **initial admission** and `room_gone` with backoff and `retryAfterMs` while still playing; allow only one attempt at a time. Stop on policy, replacement or profile change. Leave on pause, visibility loss and teardown; rejoin on resume. Never block play, reset progress or submit a result on a transport transition.
+
+## Race a friend (private invites)
 
 ```js
 async function playWithFriends(code) {
@@ -131,5 +161,5 @@ On a fresh device confirm switching, then `await client.linkDevice(code)` or `aw
 ## Failure and mobile checklist
 
 * `LabsError.code` and optional `retryAfterMs` are safe for UI. Allow for 5 s deadlines, proxy HTML, `rate_limited`, `player_changed` and blocked cookies. Show stale boards. The shared socket heartbeats, reconnects, resumes and rewatches; never replay create/join/start or motion. `onStatus` reports `idle`, `connecting`, `online`, `retrying`, `offline`, `closed` and returns unsubscribe, as does `saves.onChange`. Call `client.close()` on actual teardown.
-* On visibility loss or `pagehide`, pause solo, drop inputs, not saves. The SDK closes without leaving. On `pageshow`/foreground reset frame deltas; online clocks didn't pause. Resume audio by gesture. Never await network in the render loop.
+* On visibility loss or `pagehide`, pause solo, drop inputs, not saves. The SDK suspends the socket without leaving unless the game explicitly calls `leave()` first. On `pageshow`/foreground reset frame deltas; online clocks didn't pause. Resume audio by gesture. Never await network in the render loop.
 * Use `viewport-fit=cover`, all four safe-area insets, ≥44 px targets, pointer capture with cancel/lost-capture cleanup, keyboard equivalents, no scroll/selection/zoom during play. Leave code entry, copying and menu scrolling usable. Test Safari on an actual phone.

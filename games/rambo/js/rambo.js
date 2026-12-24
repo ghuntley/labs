@@ -381,25 +381,28 @@ export function soldier(scene, hero = true, heavy = false) {
 }
 
 export function nameplate(rig, name) {
-  const tex = texture(512, 80, c => {
-    c.fillStyle = '#210b0bca';
-    c.fillRect(0, 0, 512, 80);
-    c.fillStyle = '#ffcb97';
-    c.font = 'bold 50px Barlow,sans-serif';
+  const tex = texture(320, 80, c => {
+    c.fillStyle = '#210b0bd9';
+    c.fillRect(0, 0, 320, 80);
+    c.fillStyle = '#ffce8f';
+    c.font = 'bold 60px Barlow,sans-serif';
     c.textAlign = 'center';
-    c.fillText(name, 256, 57, 485);
+    c.fillText(name, 160, 60, 298);
   });
   const label = new T.Sprite(new T.SpriteMaterial({ map: tex, transparent: true, depthWrite: false, fog: false }));
   label.position.y = 2.35;
-  label.scale.set(2.26, 0.35, 1);
+  label.scale.set(2.26, 0.565, 1);
   rig.root.add(label);
   label.onBeforeRender = (_renderer, _scene, camera) => {
     const width = clamp(camera.position.distanceTo(rig.root.position) * 0.17, 1.56, 5.1);
-    label.scale.set(width, width * 0.156, 1);
+    label.scale.set(width, width * 0.25, 1);
   };
-  return () => {
-    rig.root.remove(label);
-    tex.dispose();
-    label.material.dispose();
+  return {
+    sprite: label,
+    dispose() {
+      rig.root.remove(label);
+      tex.dispose();
+      label.material.dispose();
+    },
   };
 }

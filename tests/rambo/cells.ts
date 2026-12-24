@@ -1,7 +1,12 @@
 import { extract } from '@antithesishq/bombadil';
 import { getFingerprint } from '@antithesishq/bombadil/browser';
 
-export const ui = extract(({ document: d }) => {
+export const ui = extract(({ document: d, window: w }) => {
+  const text = (id: string) => d.getElementById(id)?.textContent?.trim() ?? '';
+  const touch = (id: string) => {
+    const el = d.getElementById(id);
+    return el && w.getComputedStyle(el).touchAction;
+  };
   const shown = (id: string) => !!d.getElementById(id)?.getClientRects().length;
   const number = (id: string) => Number((d.getElementById(id)?.textContent ?? '').replace(/,/g, ''));
   const buttons = Array.from(d.querySelectorAll<HTMLButtonElement>('button[id]:enabled')).filter(
@@ -25,10 +30,20 @@ export const ui = extract(({ document: d }) => {
     kills: number('r-life'),
     record: number('r-best'),
     boost: d.getElementById('buff')?.textContent ?? '',
-    room: shown('room'),
-    lobby: shown('lobby'),
-    peers: d.querySelectorAll('#members li').length,
-    start: shown('start') && !d.querySelector('#start:disabled'),
+    primary: Array.from(d.querySelectorAll('#title button.primary'), b => b.textContent?.trim().toUpperCase()),
+    playButton: shown('play'),
+    legacy:
+      !!d.querySelector('#solo, #multi, #rematch, #room, #lobby, #invite, #code, #join-form, #create, #join, #start') ||
+      /play solo|multiplayer|invite code|create room|join room|start match|deathmatch/i.test(text('menu')),
+    wave: text('wave'),
+    enemies: text('enemies'),
+    live: text('live').toUpperCase(),
+    guide: shown('guide'),
+    zoomLocked:
+      d.querySelector('meta[name=viewport]')?.getAttribute('content') ===
+        'width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover' &&
+      ['scene', 'stick', 'fire', 'puff', 'switch'].every(id => touch(id) === 'none') &&
+      touch('play') === 'manipulation',
     panel: shown('labs-panel'),
     rankings: Array.from(d.querySelectorAll<HTMLOptionElement>('#labs-category option'), o => o.value),
     sized: buttons.every(b => {

@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { openDatabase, prune } from './db.mjs';
 import { check, fail, limiter, Problem, slug } from './protocol.mjs';
-import { registry } from './registry.mjs';
+import { integer, registry } from './registry.mjs';
 import { authenticate, bootstrap, codeRoute } from './sessions.mjs';
 import { saves } from './saves.mjs';
 import { selection, submit, views } from './boards.mjs';
@@ -73,6 +73,12 @@ function route(ctx, req, parts, query, body) {
 // The harness alone enables a localhost cookie/origin and serves static files.
 export function createService({ path = ':memory:', now = Date.now, local = false, staticHandler, games = registry } = {}) {
   for (const [game, rules] of games) {
+    for (const [mode, live] of Object.entries(rules.liveModes ?? {})) {
+      if (!slug(mode) || !integer(live.max, 1, 8) || typeof live.validate !== 'function' ||
+          (live.validateEvent !== undefined && typeof live.validateEvent !== 'function')) {
+        throw new Error('Invalid live mode');
+      }
+    }
     const slots = Object.keys(rules.slots ?? {});
     if (!slug(game) || slots.length > 3 || slots.some(k => !['auto', 'slot-1', 'slot-2'].includes(k))) {
       throw new Error('Invalid game registry');

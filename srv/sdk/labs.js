@@ -139,6 +139,7 @@ export function createLabs({ game, slots }) {
       if (!watch && !connectingRoom) disconnect();
     }
     if (m.t === 'room.snapshot' && room) update(m.view);
+    if (m.t === 'live.event' && room?.bound && room.view.roomId === m.roomId) room.onEvent?.(m.event, m.seatId);
     if (m.t === 'board.snapshot' && watch?.id === m.watchId) {
       stopPoll();
       watch.onView(m.view);
@@ -236,7 +237,7 @@ export function createLabs({ game, slots }) {
         heartbeat = setInterval(ping, 15000);
         if (room) {
           const target = room;
-          control('room.resume', { roomId: target.view.roomId }).catch(err => {
+          control('room.resume', { roomId: target.view.roomId, seatId: target.seatId }).catch(err => {
             if (target !== room || connection !== ws) return;
             if (['room_gone', 'forbidden'].includes(err.code)) {
               endRoom(err.code);
@@ -253,18 +254,18 @@ export function createLabs({ game, slots }) {
     });
     return opening;
   }
-  async function enter(t, { mode, code, onView, onClose }) {
+  async function enter(t, { mode, code, onView, onClose, onEvent }) {
     if (room || connectingRoom) throw error('already_seated');
     connectingRoom = true;
     try {
       await socket();
-      const { view } = await control(t, { mode, code });
+      const { view } = await control(t, t === 'live.join' ? { mode } : { mode, code });
       const { roomId } = view;
+      const running = () => handle === room && welcomed && handle.bound && handle.view.phase === 'running';
       const handle = room = {
         view, onView, onClose, seq: 0,
-        start: () => handle === room ? control('room.start', { roomId }) : Promise.reject(error('room_gone')),
         send(state) {
-          if (handle !== room || !welcomed || !handle.bound || handle.view.phase !== 'running') return false;
+          if (!running()) return false;
           latest = state;
           if (!sample) sample = setInterval(() => {
             if (!latest) return discard();
@@ -281,6 +282,17 @@ export function createLabs({ game, slots }) {
           });
         },
       };
+      if (t === 'live.join') {
+        handle.seatId = view.members.find(m => m.playerId === playerId).seatId;
+        handle.onEvent = onEvent;
+        handle.emit = event => {
+          if (!running() || ws.bufferedAmount >= 65536) return false;
+          ws.send(JSON.stringify({ t: 'live.event', roomId, event }));
+          return true;
+        };
+      } else {
+        handle.start = () => handle === room ? control('room.start', { roomId }) : Promise.reject(error('room_gone'));
+      }
       update(view);
       return handle;
     } finally {
@@ -334,6 +346,7 @@ export function createLabs({ game, slots }) {
     createRecoveryCode: () => http('recovery-codes', 'POST', {}),
     linkDevice: code => claim('device-codes', code),
     recover: code => claim('recovery-codes', code),
+    joinLive: (mode, opts) => enter('live.join', { ...opts, mode }),
     createRoom: opts => enter('room.create', opts),
     joinRoom: opts => enter('room.join', opts),
     close() {

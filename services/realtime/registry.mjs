@@ -60,6 +60,39 @@ const workshop = shape({
   modules: shape({ camera: flag, ejection: flag, wings: flag, autostage: flag }),
 });
 
+// Live combat is client-reported. A victim confirms the killing shot in its
+// own state; keep that verdict immutable until the next death, even on respawn.
+const yardLimit = 99_999_999;
+const verdict = shape({ by: count(yardLimit), shot: count(yardLimit), cm: count(6000), w: count(1), head: flag });
+const bloodYard = {
+  max: 8,
+  validate(s, prev) {
+    if (!exact(s, 'x', 'z', 'yaw', 'w', 'hp', 'k', 'd', 's', 'f', 'p', 'death') ||
+        !integer(s.x, -2000, 2000) || !integer(s.z, -1700, 1700) || !integer(s.yaw, -3142, 3142) ||
+        !integer(s.w, 0, 1) || !integer(s.hp, 0, 100) || !integer(s.s, prev?.s ?? 0, 9_999_999) ||
+        !['k', 'd', 'f', 'p'].every(key => integer(s[key], prev?.[key] ?? 0, yardLimit))) return false;
+    if (!s.d) return s.hp > 0 && s.death === null;
+    const v = s.death;
+    return verdict(v) && !!v.by === !!v.shot && (s.d !== prev?.d ||
+      Object.keys(v).every(key => v[key] === prev.death[key]) && (s.hp > 0 || !prev.hp));
+  },
+  // One event per trigger pull, including all shotgun victims. Tuple fields:
+  // target seat, target life (death count), damage, range in cm, headshot.
+  validateEvent(e, prev) {
+    if (!exact(e, 'shot', 'w', 'hits') || !integer(e.shot, (prev?.shot ?? 0) + 1, yardLimit) ||
+        !integer(e.w, 0, 1) || !Array.isArray(e.hits) || !integer(e.hits.length, 1, e.w ? 7 : 1)) return false;
+    const targets = new Set();
+    for (const hit of e.hits) {
+      if (!Array.isArray(hit) || hit.length !== 5) return false;
+      const [id, life, damage, cm, head] = hit;
+      if (targets.has(id) || !integer(id, 1, yardLimit) || !integer(life, 0, yardLimit) ||
+          !integer(damage, 1, e.w || head ? 100 : 56) || !integer(cm, 0, 6000) || !integer(head, 0, 1)) return false;
+      targets.add(id);
+    }
+    return true;
+  },
+};
+
 // Public namespaces are opt-in. Keep old save decoders when adding schemas.
 export const registry = new Map([
   ['bunyip', game({ 'score-v1': board(points) }, shape({ score: points, depth: count(1_000) }))],
@@ -79,6 +112,7 @@ export const registry = new Map([
     'night-4-v1': board(loot), 'endless-night-v1': board(count(99_999, 5)) }, den)],
   ['ute', game({ 'metres-v1': board(metres) }, shape({ metres }))],
   ['rambo', {
+    liveModes: { 'yard-v1': bloodYard },
     modes: { 'deathmatch-v1': {
       min: 2, max: 4, durationMs: 180_000,
       // Centimetres, milliradians and decimetres (hit range). A hit is

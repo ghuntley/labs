@@ -39,8 +39,8 @@ export function createHub({ now, db, take, report }) {
   }
   function snapshot(room, caller, id) {
     const { roomId, mode, code, ownerId, phase, rev, seed, startsAt, endsAt } = room;
-    const members = [...room.members.values()].map(({ playerId, client, seq, state }) =>
-      ({ playerId, name: name(playerId), online: !!client, seq, state }));
+    const members = [...room.members.values()].map(({ playerId, seatId, client, seq, state }) =>
+      ({ playerId, seatId, name: name(playerId), online: !!client, seq, state }));
     const view = { roomId, mode, code, ownerId, phase, rev, seed, startsAt, endsAt, members, serverMs: now() };
     for (const { client } of room.members.values()) {
       if (!client) continue;
@@ -57,7 +57,7 @@ export function createHub({ now, db, take, report }) {
   }
   function close(room, reason) {
     rooms.delete(room.roomId);
-    codes.delete(room.code);
+    if (room.code) codes.delete(room.code);
     for (const seat of room.members.values()) {
       send(seat.client, { t: 'room.closed', roomId: room.roomId, reason });
       release(seat);
@@ -67,7 +67,8 @@ export function createHub({ now, db, take, report }) {
     const { room, playerId } = seat;
     release(seat);
     if (room.phase === 'lobby' && room.ownerId === playerId) return close(room, 'owner_left');
-    if (room.phase !== 'lobby' && room.members.size < room.rules.min) return close(room, 'too_few');
+    if (room.live && !room.members.size) return close(room, 'empty');
+    if (!room.live && room.phase !== 'lobby' && room.members.size < room.rules.min) return close(room, 'too_few');
     room.rev++;
     snapshot(room);
   }
@@ -86,7 +87,7 @@ export function createHub({ now, db, take, report }) {
     const time = now();
     if (room.phase === 'lobby') {
       if (time >= room.expires) return close(room, 'expired');
-    } else if (time >= room.endsAt) return close(room, 'finished');
+    } else if (!room.live && time >= room.endsAt) return close(room, 'finished');
     else if (room.phase === 'countdown' && time >= room.startsAt) {
       room.phase = 'running';
       room.rev++;
@@ -94,16 +95,42 @@ export function createHub({ now, db, take, report }) {
     }
     for (const seat of room.members.values()) if (!seat.client && time >= seat.until) leave(seat);
   }
+  function liveWorld(c, mode, rules) {
+    // Prefer occupied worlds to ones entirely in disconnect grace. Reservations
+    // still count towards capacity; only their authenticated owner can reclaim one.
+    let best, online = -1;
+    for (const room of rooms.values()) {
+      if (!room.live || room.game !== c.game || room.mode !== mode) continue;
+      advance(room);
+      if (!rooms.has(room.roomId) || room.members.size >= rules.max) continue;
+      const present = [...room.members.values()].filter(s => s.client).length;
+      if (present > online) { best = room; online = present; }
+    }
+    if (best) return best;
+    check(rooms.size < 16, 503, 'busy');
+    const room = { game: c.game, roomId: random(), rules, mode, live: true, phase: 'running', rev: 0,
+      seed: randomInt(2 ** 32), startsAt: now(), endsAt: null, members: new Map(), nextSeat: 1 };
+    rooms.set(room.roomId, room);
+    return room;
+  }
   function enter(c, m) {
     const { t, id, mode, code } = m;
-    const create = t === 'room.create';
+    const live = t === 'live.join';
     take(`invite:${c.ip}`, 10);
     take(`invite-player:${key(c)}`, 10);
-    check(create ? exact(m, 't', 'id', 'mode') : exact(m, 't', 'id', 'mode', 'code'));
-    const rules = lookup(c.rules.modes, mode);
+    check(t === 'room.join' ? exact(m, 't', 'id', 'mode', 'code') : exact(m, 't', 'id', 'mode'));
+    const rules = lookup(live ? c.rules.liveModes : c.rules.modes, mode);
+    const previous = seats.get(key(c));
+    if (live && previous?.room.live && previous.room.mode === mode && !previous.client) {
+      // Fresh PLAY after a reload is not a resume. Retire the old state and
+      // seat ID so in-flight events cannot hit this new incarnation.
+      leave(previous);
+    }
     check(!seats.has(key(c)), 409, 'already_seated');
     let room;
-    if (create) {
+    if (live) {
+      room = liveWorld(c, mode, rules);
+    } else if (t === 'room.create') {
       check(rooms.size < 16, 503, 'busy');
       let code;
       do { code = invite(); } while (codes.has(code));
@@ -119,6 +146,7 @@ export function createHub({ now, db, take, report }) {
       check(room.members.size < rules.max, 409, 'full');
     }
     c.seat = { room, playerId: c.playerId, game: c.game, client: c, seq: 0, state: null };
+    if (live) c.seat.seatId = room.nextSeat++;
     room.members.set(c.playerId, c.seat);
     seats.set(key(c), c.seat);
     room.rev++;
@@ -143,8 +171,10 @@ export function createHub({ now, db, take, report }) {
       if (c.watch?.id === m.watchId) c.watch = null;
       return send(c, { t: 'ok', id });
     }
-    if (t === 'room.create' || t === 'room.join') return enter(c, m);
-    if (t === 'room.state') check(exact(m, 't', 'roomId', 'seq', 'state'));
+    if (t === 'room.create' || t === 'room.join' || t === 'live.join') return enter(c, m);
+    if (t === 'live.event') check(exact(m, 't', 'roomId', 'event'));
+    else if (t === 'room.resume' && m.seatId !== undefined) fields('roomId', 'seatId');
+    else if (t === 'room.state') check(exact(m, 't', 'roomId', 'seq', 'state'));
     else {
       check(['room.start', 'room.resume', 'room.leave'].includes(t));
       fields('roomId');
@@ -154,6 +184,9 @@ export function createHub({ now, db, take, report }) {
     const seat = seats.get(key(c));
     check(seat && seat.room === room, 404, 'room_gone');
     if (t === 'room.resume') {
+      // An old tab must not reclaim a fresh PLAY in the same ongoing world.
+      // Invite seats have no incarnation field on either side.
+      check(seat.seatId === m.seatId, 404, 'room_gone');
       if (seat.client && seat.client !== c) {
         seat.client.seat = null;
         send(seat.client, { t: 'room.closed', roomId, reason: 'replaced' });
@@ -165,6 +198,17 @@ export function createHub({ now, db, take, report }) {
       if (t === 'room.leave') {
         leave(seat);
         return send(c, { t: 'ok', id });
+      }
+      if (t === 'live.event') {
+        // Transient actions must not be coalesced like motion or replayed to
+        // late joiners. Only the hub stamps the authenticated sender.
+        check(room.live && Buffer.byteLength(JSON.stringify(m.event)) <= 256 &&
+          room.rules.validateEvent?.(m.event, seat.lastEvent));
+        seat.lastEvent = m.event;
+        for (const { client } of room.members.values()) {
+          if (client && client !== c && !blocked(client)) send(client, { t, roomId, seatId: seat.seatId, event: m.event });
+        }
+        return;
       }
       if (t === 'room.state') {
         check(room.phase === 'running', 409, 'wrong_phase');
@@ -195,7 +239,7 @@ export function createHub({ now, db, take, report }) {
       let id;
       try {
         const m = JSON.parse(data.toString());
-        if (m?.t === 'room.state') rate('state', 20, 1000);
+        if (m?.t === 'room.state' || m?.t === 'live.event') rate('state', 20, 1000);
         else {
           if (validId(m?.id)) id = m.id;
           rate('control', 5, 1000);

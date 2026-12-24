@@ -1,6 +1,19 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { cast, move, points, range, snapshot, tier, trace } from '../../games/rambo/js/rules.js';
+import {
+  cast,
+  move,
+  points,
+  range,
+  snapshot,
+  tier,
+  trace,
+  hitTuple,
+  incomingHit,
+  confirmedKill,
+  spawns,
+  spawnPoint,
+} from '../../games/rambo/js/rules.js';
 import { registry } from '../../services/realtime/registry.mjs';
 
 const north = { x: 0, y: 0, z: -1 };
@@ -50,13 +63,48 @@ test('real wire encoder wraps yaw and stays inside registry bounds', () => {
     score: 400,
     f: 10,
     p: 1,
-    hs: 1,
-    ht: 'b'.repeat(32),
-    hd: 100,
-    hr: 120,
+    death: { by: 2, shot: 13, cm: 1200, w: 0, head: true },
   });
   assert.equal(state.x, -1964);
   assert.equal(state.z, 1664);
-  assert.ok(registry.get('rambo').modes['deathmatch-v1'].validate(state));
+  const rules = registry.get('rambo').liveModes['yard-v1'];
+  assert.ok(rules.validate(state));
+  assert.ok(rules.validate({ ...state, hp: 100 }, state));
   assert.ok(Buffer.byteLength(JSON.stringify(state)) <= 256);
+});
+
+test('one distinct start per seat; late joins and respawns avoid live rivals and NPCs', () => {
+  assert.equal(spawns.length, 8);
+  assert.equal(new Set(spawns.map((_, i) => spawnPoint(i + 1, 0, []))).size, 8);
+  const threats = [
+    { x: 0, z: 12 },
+    { x: -17, z: 2 },
+  ];
+  assert.notEqual(spawnPoint(9, 0, threats), spawns[0]);
+  const nearest = ([x, z]) => Math.min(...threats.map(t => range({ x, z }, t)));
+  assert.equal(nearest(spawnPoint(1, 1, threats)), Math.max(...spawns.map(nearest)));
+});
+
+test('shotgun carries each rival once, with life, damage cap, head and exact gore range', () => {
+  const close = hitTuple({ id: 2, state: { d: 3 } }, { distance: 5.99, damage: 212, head: true });
+  const mid = hitTuple({ id: 7, state: { d: 0 } }, { distance: 6, damage: 23, head: false });
+  const event = { shot: 42, w: 1, hits: [close, mid] };
+  assert.ok(registry.get('rambo').liveModes['yard-v1'].validateEvent(event));
+  assert.equal(incomingHit(event, 1, 2, 4), null); // respawn
+  assert.equal(incomingHit(event, 1, 8, 0), null); // new arrival
+  const fatal = incomingHit(event, 1, 2, 3);
+  assert.equal(fatal.damage, 100);
+  assert.deepEqual(fatal.death, { by: 1, shot: 42, cm: 599, head: true, w: 1 });
+  assert.equal(tier(fatal.death.cm / 100), 2);
+  assert.equal(tier(incomingHit(event, 1, 7, 0).death.cm / 100), 1);
+});
+
+test('credit requires this shooter, the exact shot and victim life; never a nearby NPC or third-party kill', () => {
+  const death = { by: 4, shot: 9, head: false, cm: 1360, w: 0 };
+  const shots = [{ shot: 8 }, { ...death, targetLife: 2 }, { shot: 10 }];
+  assert.equal(confirmedKill({ death, d: 3 }, 4, shots), shots[1]);
+  assert.equal(confirmedKill({ death, d: 4 }, 4, shots), undefined);
+  for (const patch of [{ by: 0, shot: 0 }, { by: 3 }, { shot: 7 }, { cm: 30 }, { head: true }]) {
+    assert.equal(confirmedKill({ death: { ...death, ...patch }, d: 3 }, 4, shots), undefined);
+  }
 });
