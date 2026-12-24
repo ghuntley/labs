@@ -99,17 +99,53 @@
       <p id="records"></p>
     </dialog>
   </main>
-  <script>
-    // Capture menu clicks even while the module graph or WebGL is loading.
-    const game = document.getElementById('game');
-    const queued = [];
-    game.addEventListener('click', e => {
-      const b = e.composedPath().find(node => node instanceof HTMLButtonElement);
-      if (!b || b.closest('#drive') || b.classList.contains('labs-open')) return;
-      if (game.press) game.press(b.id); else queued.push(b.id);
-    });
-    game.bind = press => { game.press = press; queued.splice(0).forEach(press); };
+  <noscript>Enable JavaScript to play Hydroplane.</noscript>
+  <script data-cfasync="false">
+    // One Rocket Loader opt-out owns the native clicks and module downloads.
+    // No delegated click, global element hook or script ordering dependency.
+    (() => {
+      const play = document.getElementById('play'), label = play.querySelector('span');
+      const drive = document.getElementById('drive'), notice = document.getElementById('notice');
+      const queued = [];
+      let press, failed = false;
+      for (const button of document.querySelectorAll('#game button')) {
+        if (drive.contains(button)) continue;
+        button.onclick = () => {
+          if (failed) return;
+          if (press) return press(button.id);
+          if (queued.includes('play')) return;
+          queued.push(button.id);
+          play.setAttribute('aria-busy', 'true');
+          label.textContent = 'Loading…';
+        };
+      }
+      function unavailable(error) {
+        if (failed) return;
+        failed = true;
+        clearTimeout(timer);
+        document.getElementById('scene').removeAttribute('data-engine');
+        play.removeAttribute('aria-busy');
+        label.textContent = 'Reload';
+        play.onclick = () => location.reload();
+        notice.textContent = 'Could not start Hydroplane. Check your connection and WebGL 2, then reload.';
+        notice.hidden = false;
+        console.warn('Hydroplane unavailable', error);
+      }
+      const timer = setTimeout(() => unavailable('Download timed out'), 15000);
+      // Fetch the local save reader in parallel, not after a queued PLAY.
+      // Give a stalled reader a short grace period; never wait for the SDK.
+      const saves = import('../progress.js').catch(() => null);
+      Promise.all([import('./js/main.js'), import('./js/view.js')]).then(async ([game, graphics]) => {
+        const storage = await Promise.race([saves, new Promise(resolve => setTimeout(resolve, 500))]);
+        if (failed) return; // A late download must never undo Reload or start a run.
+        press = game.init(graphics.createView, unavailable, storage);
+        if (typeof press !== 'function') throw new Error('Missing game controls');
+        clearTimeout(timer);
+        play.removeAttribute('aria-busy');
+        for (const id of queued) press(id);
+        queued.length = 0;
+      }).catch(unavailable);
+    })();
   </script>
-  <script type="module" src="js/main.js"></script>
 </body>
 </html>

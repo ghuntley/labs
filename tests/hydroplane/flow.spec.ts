@@ -7,11 +7,13 @@ export * from './properties.ts';
 export const run_showdown = actions(() => {
   const u = ui.current;
   const click = (id: string) => [u.clicks[id] ?? 'Wait'];
+  if (u.busy) return ['Wait'];
   if (u.screen === 'title') return click(u.showdown ? 'play' : 'showdown');
   if (u.screen === 'paused') return click('resume');
   if (u.screen === 'result' && u.marks.includes('·')) return click('advance');
   return ['Wait'];
 });
+export const play_enters_showdown = eventually(() => ui.current.screen === 'hud' && ui.current.showdown && ui.current.ready).within(20, 'seconds');
 export const reaches_the_water = eventually(() => ui.current.screen === 'hud' && ui.current.distance > 0).within(30, 'seconds');
 export const watches_a_sink = eventually(() => ui.current.stamp === '✗').within(45, 'seconds');
 export const lands_on_deck = eventually(() => ui.current.stamp === '✓').within(80, 'seconds');

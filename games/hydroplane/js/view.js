@@ -7,7 +7,17 @@ import { effects, release, tumble } from './effects.js';
 import { clamp, deck, pierHeight, rad, ramp } from './physics.js';
 
 export function createView(canvas) {
-  const renderer = new T.WebGLRenderer({ canvas, antialias: true, alpha: false, powerPreference: 'high-performance' });
+  // Three r170 needs WebGL 2. Some phones can allocate the default framebuffer
+  // but not a multisampled one. Don't probe with a second canvas/context.
+  let gl;
+  try { gl = canvas.getContext('webgl2', { antialias: true }); } catch { /* retry without MSAA */ }
+  if (!gl) gl = canvas.getContext('webgl2', { antialias: false });
+  if (!gl || gl.isContextLost()) throw new Error('WebGL 2 unavailable');
+  const renderer = new T.WebGLRenderer({ canvas, context: gl });
+  // By default Three only logs link failures and keeps drawing a blank scene.
+  renderer.debug.onShaderError = (context, program) => {
+    throw new Error(context.getProgramInfoLog(program) || 'WebGL shader link failed');
+  };
   renderer.setClearColor(0, 0);
   const scene = new T.Scene(), camera = new T.PerspectiveCamera(45, 1, .08, 800);
   camera.layers.enable(1);
@@ -58,12 +68,18 @@ export function createView(canvas) {
   }
   // Keep the controls at native resolution. Back off only the 3D buffer if
   // sustained frame times show that a high-DPI device can't keep up.
+  const limit = gl.getParameter(gl.MAX_RENDERBUFFER_SIZE);
   let slow = 0, budget = 1800000;
-  function resize() {
-    w = canvas.clientWidth; h = canvas.clientHeight;
+  function resize(force) {
+    // Layout can be zero for a frame during rotation or BFCache restoration.
+    const width = canvas.clientWidth || window.innerWidth || 1;
+    const height = canvas.clientHeight || window.innerHeight || 1;
+    if (!force && width === w && height === h) return;
+    w = width; h = height;
     camera.aspect = w / h;
-    renderer.setPixelRatio(Math.min(2, devicePixelRatio, Math.sqrt(budget / (w * h))));
-    renderer.setSize(w, h, false);
+    const ratio = Math.min(2, window.devicePixelRatio || 1, limit / Math.max(w, h), Math.sqrt(budget / (w * h)));
+    renderer.setDrawingBufferSize(w, h, ratio);
+    if (!gl.drawingBufferWidth || !gl.drawingBufferHeight) throw new Error('WebGL drawing buffer unavailable');
   }
   function showcase(car, dt) {
     const a = camera.aspect, portrait = a <= 1.03;
@@ -143,11 +159,12 @@ export function createView(canvas) {
   }
   function draw(s, dt) {
     slow = dt > (s ? .052 : .075) ? slow + 1 : 0;
-    if (slow >= 10 && budget > 400000) {
+    const reduce = slow >= 10 && budget > 400000;
+    if (reduce) {
       slow = 0;
       budget = Math.max(400000, Math.floor(budget * .52));
-      resize();
-    } else if (canvas.clientWidth !== w || canvas.clientHeight !== h) resize();
+    }
+    resize(reduce);
     const menu = !s, car = model.root;
     t += dt;
     shadow.visible = false;

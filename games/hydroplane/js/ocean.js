@@ -106,7 +106,7 @@ export function ocean(scene, renderer) {
   const sky = make(new T.SphereGeometry(650, 24, 12), clouds, '');
   const sea = make(new T.PlaneGeometry(1000, 1000, 166, 166).rotateX(-Math.PI / 2), water,
     'world.y+=.09*sin(world.x*.43+time)+.105*sin(world.z*.32+time*2.)+.064*sin(world.z*.55-time*3.);');
-  let frame = 0;
+  let frame = 0, checked = false;
   return (camera, t, car, wake, menu, below) => {
     uniforms.time.value = t;
     uniforms.wake.value = wake;
@@ -114,7 +114,7 @@ export function ocean(scene, renderer) {
     uniforms.below.value = below;
     sky.position.copy(camera.position);
     sea.position.z = Math.round(camera.position.z / 12) * 12;
-    if (below || (menu && frame++ % 3)) return;
+    if (below || !uniforms.reflection.value || (menu && frame++ % 3)) return;
     reflected.copy(camera);
     camera.getWorldDirection(aim).add(camera.position);
     aim.y *= -1;
@@ -122,10 +122,24 @@ export function ocean(scene, renderer) {
     reflected.lookAt(aim);
     reflected.updateMatrixWorld();
     uniforms.mirror.value.multiplyMatrices(reflected.projectionMatrix, reflected.matrixWorldInverse);
-    sky.visible = sea.visible = false;
-    renderer.setRenderTarget(target);
-    renderer.render(scene, reflected);
-    renderer.setRenderTarget(null);
-    sky.visible = sea.visible = true;
+    // Reflections are optional. A phone under GPU memory pressure can still
+    // render the course even if the offscreen framebuffer is incomplete.
+    try {
+      renderer.setRenderTarget(target);
+      if (!checked) {
+        const gl = renderer.getContext();
+        if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE) {
+          uniforms.reflection.value = null;
+          return;
+        }
+        checked = true;
+      }
+      sky.visible = sea.visible = false;
+      renderer.render(scene, reflected);
+    } finally {
+      renderer.setRenderTarget(null);
+      if (!uniforms.reflection.value) target.dispose();
+      sky.visible = sea.visible = true;
+    }
   };
 }

@@ -10,7 +10,15 @@ export function surface(w, h, paint) {
   const c = document.createElement('canvas');
   c.width = w;
   c.height = h;
-  paint(c.getContext('2d'), w, h);
+  const ctx = c.getContext('2d');
+  // Safari may deny additional canvas backing stores. A plain surface is
+  // enough for the signs and pavement; keep the course playable.
+  if (!ctx) {
+    const plain = new T.DataTexture(new Uint8Array([150, 150, 150, 0]), 1, 1);
+    plain.needsUpdate = true;
+    return plain;
+  }
+  paint(ctx, w, h);
   const tex = new T.CanvasTexture(c);
   tex.colorSpace = T.SRGBColorSpace;
   tex.anisotropy = 4;

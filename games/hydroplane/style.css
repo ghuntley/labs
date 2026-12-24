@@ -11,6 +11,7 @@ html,body,#game,#scene,#game>section { position:absolute; inset:0; width:100%; h
 body { color:white; background:linear-gradient(#1588de,#a2e9ff 38%,#2377a0 39%,#073f73); font:700 18px var(--face) }
 #game { user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; --pad:max(5vw,var(--l) + 15px); --foot:max(6vh,var(--b) + 13px); --col:clamp(277px,min(27vw,49vh),465px); --unit:clamp(1px,min(.092vw,.145vh),1.6px) }
 #scene,#drive,#drive * { touch-action:none }
+#game > section { z-index:1 }
 #game svg { width:1.2em; height:1.2em; fill:currentColor; flex:none; pointer-events:none; display:block }
 #game svg.left { transform:rotate(180deg) }
 #game button,.wallet { border:1px solid #9bbbd561; background:var(--panel); color:white; font:700 19px/1 var(--face); text-transform:uppercase; min-width:48px; min-height:48px; padding:0 12px; display:flex; align-items:center; justify-content:center; gap:.5em; border-radius:9px; box-shadow:0 4px 0 #021021c9,0 5px 16px #071a3940; touch-action:manipulation; cursor:pointer; transition:filter .12s,background .12s }
@@ -20,6 +21,9 @@ body { color:white; background:linear-gradient(#1588de,#a2e9ff 38%,#2377a0 39%,#
 @media (hover:hover) { #game button:enabled:hover { filter:brightness(1.14); border-color:#fff } }
 #title { pointer-events:none; background:linear-gradient(0deg,#011634a8,transparent 23%),linear-gradient(92deg,#03255643,transparent 45%) }
 #title button { pointer-events:auto }
+#game button > *,#play:after { pointer-events:none }
+#game #play[aria-busy=true] span { font-size:.68em }
+#game #play[aria-busy=true] svg { display:none }
 #title header { position:absolute; left:calc(var(--pad) - 1.8vw); top:max(6%,var(--t) + 10px); width:min(54vw,98vh); filter:drop-shadow(0 5px 3px #03235154); text-align:center }
 h1 { margin:0; line-height:0 }
 h1 img { width:100%; height:auto; display:block }
@@ -99,7 +103,8 @@ kbd { font:700 12px system-ui,sans-serif; opacity:.82; border-radius:4px; paddin
 .veil,#result { display:grid; place-items:center; padding:calc(var(--t) + 10px) calc(var(--r) + 10px) calc(var(--b) + 10px) calc(var(--l) + 10px); background:#020e24a1 }
 #result { background:linear-gradient(90deg,#041432af,transparent); justify-items:start; padding-left:max(5vw,var(--l) + 10px) }
 .sheet { text-align:center; color:white; background:linear-gradient(135deg,#142e4b,#05142b 78%); padding:24px; border:2px solid #a1dffa54; border-radius:19px; box-shadow:0 14px 50px #00102880; width:min(430px,100%); max-height:100%; overflow:auto; overscroll-behavior:contain; touch-action:pan-y }
-dialog.sheet { position:fixed; margin:auto; inset:calc(var(--t) + 9px) calc(var(--r) + 9px) calc(var(--b) + 9px) calc(var(--l) + 9px); max-width:calc(100vw - var(--l) - var(--r) - 18px); max-height:calc(100% - var(--t) - var(--b) - 18px) }
+dialog:not([open]) { display:none }
+dialog.sheet { position:fixed; z-index:3; margin:auto; inset:calc(var(--t) + 9px) calc(var(--r) + 9px) calc(var(--b) + 9px) calc(var(--l) + 9px); max-width:calc(100vw - var(--l) - var(--r) - 18px); max-height:calc(100% - var(--t) - var(--b) - 18px) }
 dialog::backdrop { background:#020e247f }
 .sheet h2,.sheet h3 { font-weight:700; text-transform:uppercase; transform:skewX(-9deg); margin:0 0 8px; font-size:39px; line-height:1.1 }
 .sheet h3 { font-size:22px; margin:24px auto 10px }
@@ -127,10 +132,10 @@ dd { text-align:right; margin:0; color:var(--yellow) }
 #stats strong { display:block; font-size:24px; color:white }
 #card { margin-top:16px; gap:4px }
 #card i { font:900 15px/1.2 sans-serif; color:#76ffa6; background:#0004; border-radius:4px; padding:3px; flex:1 }
-#notice { position:absolute; bottom:calc(2% + var(--b)); left:50%; transform:translateX(-50%); padding:10px 20px; background:#04152bf5; max-width:85%; border-radius:9px; text-align:center; pointer-events:none }
+#notice,noscript { position:absolute; z-index:2; left:50%; top:50%; transform:translate(-50%,-50%); padding:10px 20px; background:#04152bf5; width:max-content; max-width:85%; border-radius:9px; text-align:center; pointer-events:none }
 @media (pointer:coarse) { kbd { display:none } }
 @media (max-width:1100px) { #banner { top:calc(var(--t) + 112px) } }
-@media (max-aspect-ratio:1.03) {
+@media (max-aspect-ratio:103/100) {
   #game { --pad:max(5vw,var(--l) + 10px); --foot:max(3.5vh,var(--b) + 10px); --row:clamp(55px,8vh,105px) }
   #utilities { top:max(1.8vh,var(--t) + 6px); left:var(--pad); right:var(--pad); --size:clamp(48px,7vw,66px) }
   .wallet { margin-right:auto }
@@ -172,7 +177,7 @@ dd { text-align:right; margin:0; color:var(--yellow) }
   #game #drive #boost,#game #drive .pitch button { width:clamp(54px,16vw,74px) }
   #game #drive #gas { width:clamp(72px,21vw,100px) }
 }
-@media (min-aspect-ratio:1.03) and (max-height:600px) {
+@media (min-aspect-ratio:103/100) and (max-height:600px) {
   #game { --foot:max(5vh,var(--b) + 10px); --col:max(200px,28vw) }
   #title header { top:max(4%,var(--t) + 5px); width:min(54vw,91vh) }
   #title header p { font-size:min(2.2vw,3.42vh) }
@@ -199,7 +204,7 @@ dd { text-align:right; margin:0; color:var(--yellow) }
   #stats strong { font-size:18px }
   #card { margin-top:5px }
 }
-@media (min-aspect-ratio:1.03) and (max-width:840px) {
+@media (min-aspect-ratio:103/100) and (max-width:840px) {
   #game { --col:30vw }
   #game #garage { width:16vw; right:max(2.5vw,var(--r) + 7px); font-size:2.35vw; padding:0 3px }
   #picker { width:36vw; right:max(21vw,var(--r) + 18vw); gap:2px }
@@ -209,7 +214,7 @@ dd { text-align:right; margin:0; color:var(--yellow) }
   #game #play { font-size:min(6.6vw,8vh) }
   #game #play.buying { font-size:3.35vw }
 }
-@media (min-aspect-ratio:1.03) and (max-width:650px) {
+@media (min-aspect-ratio:103/100) and (max-width:650px) {
   #game { --pad:3vw; --col:29vw }
   #title header { width:49vw; top:max(6%,var(--t) + 5px) }
   #utilities { gap:5px; right:10px }
@@ -220,7 +225,7 @@ dd { text-align:right; margin:0; color:var(--yellow) }
   #game #drive #gas { width:13vw }
   #banner { font-size:19px; left:29% }
 }
-@media (max-height:725px) and (max-aspect-ratio:1.03) {
+@media (max-height:725px) and (max-aspect-ratio:103/100) {
   #game { --row:clamp(48px,7.9vh,58px); --foot:max(2.5vh,var(--b) + 8px) }
   #picker { bottom:calc(var(--foot) + 2 * var(--row) + 4.7vh) }
   #title header { top:max(11%,var(--t) + 60px) }

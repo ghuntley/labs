@@ -1,25 +1,26 @@
-import { createProgress, formats, lifecycle } from '../../progress.js';
 import { cars, gapFor, tune, owned, buy, price, nextOwned, newCard, record, reward, resultOf, showdownGap } from './garage.js';
 import { launch, step, tick, clamp } from './physics.js';
 import { controls } from './input.js';
-import { audio } from './audio.js';
 
 const $ = id => document.getElementById(id);
 const text = (id, value) => { if ($(id).textContent !== String(value)) $(id).textContent = value; };
 const pad = i => String(i).padStart(2, '0');
 const money = value => '$' + value.toLocaleString('en-US');
-const progress = createProgress('hydroplane'), sound = audio();
-const input = controls(press, sound.resume);
-const fine = matchMedia('(pointer:fine)').matches;
+const fine = window.matchMedia?.('(pointer:fine)').matches;
+let input, progress, sound, stopped = false;
+import('./audio.js').then(({ audio }) => {
+  sound = audio();
+  if ($('sound').getAttribute('aria-pressed') === 'false') sound.set(false);
+}).catch(() => { $('sound').disabled = true; });
 let stage, index = 0, selected = 0, showdown = false, card, nextCard, result;
-let screen = 'title', run, view, panel, receipt, noticeTimer, loading;
+let screen = 'title', run, view, panel, receipt, noticeTimer;
 let clock = performance.now(), debt = 0;
 function display(name) {
   screen = document.body.dataset.screen = name;
   for (const id of ['title', 'hud', 'paused', 'result']) $(id).hidden = id !== name;
   input.clear();
-  document.activeElement?.blur();
-  if (name !== 'hud') sound.stop();
+  document.activeElement?.blur?.();
+  if (name !== 'hud') sound?.stop();
   clock = performance.now();
 }
 function notice(message) {
@@ -28,6 +29,26 @@ function notice(message) {
   text('notice', message);
   noticeTimer = setTimeout(() => $('notice').hidden = true, 2900);
 }
+function show(dialog) {
+  if (dialog.hasAttribute('open')) return;
+  try { dialog.showModal(); }
+  catch { dialog.setAttribute('open', ''); } // Safari before 15.4
+}
+function close(dialog) {
+  try { dialog.close(); }
+  catch { dialog.removeAttribute('open'); }
+}
+// Publishing (including generating a run ID) and saving are never prerequisites
+// for the local start, result or retry. The SDK owns its asynchronous receipts.
+function offline(error) { console.warn('Hydroplane progress unavailable', error); }
+function optional(action) {
+  try {
+    const value = action();
+    if (value?.catch) value.catch(offline);
+    else return value;
+  } catch (error) { offline(error); }
+}
+const begin = board => optional(() => panel?.begin(board));
 function refresh() {
   const save = progress.data, id = showdown ? 0 : selected;
   const locked = !showdown && !owned(save, id);
@@ -42,8 +63,8 @@ function refresh() {
   $('career').setAttribute('aria-pressed', String(!showdown));
   $('showdown').setAttribute('aria-pressed', String(showdown));
   text('records', `Bests: ${save.distance} m · ${save.score} pts · ${save.crossings}/11 showdown`);
-  if ($('shop').open) garage();
-  if (screen === 'title' && view && id !== index) view.change(id);
+  if ($('shop').hasAttribute('open')) garage();
+  if (screen === 'title' && id !== index) view.change(id);
   if (screen === 'title') index = id;
 }
 function garage() {
@@ -63,10 +84,10 @@ function garage() {
 function menu() {
   run = receipt = result = null;
   display('title');
-  progress.menu();
+  optional(() => progress.menu?.());
   if (!owned(progress.data, selected)) selected = 0;
   index = showdown ? 0 : selected;
-  view?.change(index);
+  view.change(index);
   refresh();
 }
 function start(id, course) {
@@ -75,25 +96,25 @@ function start(id, course) {
   result = nextCard = null;
   if (!showdown) {
     selected = id;
-    receipt = { score: panel?.begin('score-v1'), distance: panel?.begin('distance-v1') };
+    receipt = { score: begin('score-v1'), distance: begin('distance-v1') };
   }
-  progress.hold();
+  optional(() => progress.hold?.());
   run = launch(tune(id, showdown ? {} : progress.data), showdown ? showdownGap : gapFor(course));
-  view?.change(index);
-  sound.resume();
+  view.change(index);
   display('hud');
+  sound?.resume();
   debt = 0;
   text('carName', cars[id].name);
-  $('stamp').hidden = false;
   hud();
+  if (document.hidden) pause();
 }
 function play() {
   if (!showdown && !owned(progress.data, selected)) {
-    garage(); $('shop').showModal(); return;
+    garage(); show($('shop')); return;
   }
   if (showdown) {
     card = newCard();
-    receipt = { crossings: panel?.begin('crossings-v1') };
+    receipt = { crossings: begin('crossings-v1') };
   }
   start(showdown ? 0 : selected, progress.data.stage);
 }
@@ -105,13 +126,14 @@ function finish() {
     nextCard = record(card, index, result);
     if (nextCard.complete) {
       const save = progress.data;
-      progress.checkpoint({ ...save, crossings: Math.max(save.crossings, nextCard.wins) });
-      receipt?.crossings?.(nextCard.wins);
+      optional(() => progress.checkpoint({ ...save, crossings: Math.max(save.crossings, nextCard.wins) }));
+      optional(() => receipt?.crossings?.(nextCard.wins));
       receipt = null;
     }
   } else {
-    progress.checkpoint(reward(progress.data, result, stage));
-    receipt?.distance?.(metres); receipt?.score?.(score);
+    optional(() => progress.checkpoint(reward(progress.data, result, stage)));
+    optional(() => receipt?.distance?.(metres));
+    optional(() => receipt?.score?.(score));
     receipt = null;
   }
   const complete = nextCard?.complete;
@@ -152,6 +174,9 @@ function next() {
 }
 function pause() { if (screen === 'hud') display('paused'); }
 function press(id) {
+  // An earlier queued tap may already have opened a modal or disabled a car picker.
+  const dialog = document.querySelector('dialog[open]');
+  if (dialog && !dialog.contains($(id))) return;
   if (id === 'home' || id === 'quit') return menu();
   if (screen === 'title') {
     switch (id) {
@@ -160,30 +185,30 @@ function press(id) {
         if (showdown) return;
         selected = (selected + (id.startsWith('prev') ? -1 : 1) + cars.length) % cars.length;
         break;
-      case 'garage': showdown = false; garage(); $('shop').showModal(); break;
-      case 'closeShop': $('shop').close(); break;
-      case 'help': $('guide').showModal(); break;
-      case 'closeGuide': $('guide').close(); break;
+      case 'garage': showdown = false; garage(); show($('shop')); break;
+      case 'closeShop': close($('shop')); break;
+      case 'help': show($('guide')); break;
+      case 'closeGuide': close($('guide')); break;
       case 'ranking':
         if ($('labs-open')) $('labs-open').click(); else notice('Offline · local progress only');
         break;
       case 'engine': case 'nitro': case 'aero': case 'buy': {
-        progress.checkpoint(buy(progress.data, id === 'buy' ? selected : id));
-        if (id === 'buy' && owned(progress.data, selected)) $('shop').close();
+        optional(() => progress.checkpoint(buy(progress.data, id === 'buy' ? selected : id)));
+        if (id === 'buy' && owned(progress.data, selected)) close($('shop'));
         break;
       }
       case 'sound': {
         const on = $('sound').getAttribute('aria-pressed') !== 'true';
         $('sound').setAttribute('aria-pressed', String(on));
         $('sound').querySelector('use').setAttribute('href', on ? '#audio' : '#muted');
-        sound.set(on);
+        sound?.set(on);
         break;
       }
-      case 'play': if (!view && !loading) loadView(); return play();
+      case 'play': return play();
     }
     refresh();
   } else if (id === 'pause') pause();
-  else if (id === 'resume') { sound.resume(); display('hud'); }
+  else if (id === 'resume') { sound?.resume(); display('hud'); }
   else if (id === 'restart' || id === 'retry') {
     if (nextCard?.complete) play(); else start(index, stage);
   } else if (id === 'swap' || (id === 'advance' && showdown)) next();
@@ -210,8 +235,7 @@ function hud() {
     (s.pitch < 0 ? 'Nose up!' : s.pitch > 14 ? 'Nose down!' : s.boosting ? 'Nitro!' : `${s.skips} skips`) : 'Brace for impact!');
 }
 function frame(now) {
-  requestAnimationFrame(frame);
-  if (!view || document.hidden || (screen !== 'hud' && screen !== 'title')) return;
+  if (document.hidden || (screen !== 'hud' && screen !== 'title')) return;
   if (screen === 'title' && now - clock < 32) return;
   const dt = clamp((now - clock) / 1000, 0, .18);
   clock = now;
@@ -219,43 +243,75 @@ function frame(now) {
     const hits = run.hits, before = run.phase;
     debt += dt;
     while (debt >= step) { tick(run, input.state); debt -= step; }
-    sound.update(run, input.state.gas, hits !== run.hits, before !== 'sink' && run.phase === 'sink');
+    sound?.update(run, input.state.gas, hits !== run.hits, before !== 'sink' && run.phase === 'sink');
     hud();
   }
   view.draw(run, dt);
   if (run?.finished) finish();
 }
-async function loadView() {
-  loading = true;
-  try {
-    const { createView } = await import('./view.js');
-    view = createView($('scene'));
-    view.change(index);
-    $('scene').dataset.engine = 'three';
-    clock = performance.now();
-  } catch (error) {
-    console.warn('Hydroplane renderer unavailable', error);
-    menu(); notice('WebGL 2 is required. Tap Play to try again.');
-  } finally { loading = false; }
+function mount(format, fail) {
+  return progress.mount({
+    hosts: [$('host')],
+    boards: { 'distance-v1': 'Ferry · Skim distance', 'score-v1': 'Ferry · Run score', 'crossings-v1': 'Showdown · Crossings' },
+    describe: format.describe,
+    formatScore: (n, board) => board === 'crossings-v1' ? `${n} / 11` : `${n.toLocaleString()} ${board === 'distance-v1' ? 'm' : 'pts'}`,
+    ready(_, drawer) {
+      panel = drawer;
+      const launcher = $('labs-open'), open = launcher.onclick;
+      launcher.title = 'Leaderboard and progress';
+      launcher.onclick = () => {
+        if (stopped) return;
+        try { open(); } catch { notice('Leaderboard unavailable'); }
+      };
+      $('ranking').tabIndex = -1;
+      $('ranking').setAttribute('aria-hidden', 'true');
+    },
+    apply() {
+      if (stopped || screen !== 'title') return;
+      if (!owned(progress.data, selected)) selected = 0;
+      try { refresh(); } catch (error) { fail(error); }
+    },
+  });
 }
-refresh();
-loadView();
-$('game').bind(press);
-lifecycle(pause, () => { clock = performance.now(); });
-requestAnimationFrame(frame);
-progress.mount({
-  hosts: [$('host')],
-  boards: { 'distance-v1': 'Ferry · Skim distance', 'score-v1': 'Ferry · Run score', 'crossings-v1': 'Showdown · Crossings' },
-  describe: formats.hydroplane.describe,
-  formatScore: (n, board) => board === 'crossings-v1' ? `${n} / 11` : `${n.toLocaleString()} ${board === 'distance-v1' ? 'm' : 'pts'}`,
-  ready(_, drawer) {
-    panel = drawer;
-    $('ranking').tabIndex = -1;
-    $('ranking').setAttribute('aria-hidden', 'true');
-    $('labs-open').title = 'Leaderboard and progress';
-  },
-  apply() {
-    if (!owned(progress.data, selected)) selected = 0;
-    refresh();
-  },
-});
+
+export function init(createView, unavailable, storage) {
+  const canvas = $('scene');
+  function fail(error) {
+    if (stopped) return;
+    stopped = true;
+    clearTimeout(noticeTimer);
+    for (const dialog of document.querySelectorAll('dialog[open]')) close(dialog);
+    // Don't call menu(): rebuilding the car may be exactly what failed.
+    display('title');
+    unavailable(error);
+  }
+  function dispatch(id) {
+    if (stopped) return;
+    try { press(id); } catch (error) { fail(error); }
+  }
+  function animate(now) {
+    if (stopped) return;
+    try { frame(now); } catch (error) { return fail(error); }
+    requestAnimationFrame(animate);
+  }
+  // Three compiles shaders lazily. Don't release PLAY until a real frame works.
+  view = createView(canvas);
+  view.change(index);
+  view.draw(null, 0);
+  // Commit to one garage for this visit. A late module must not overwrite play.
+  progress = optional(() => storage?.createProgress('hydroplane')) ?? {
+    data: { stage: 1, cash: 0, owned: 5, engine: 0, nitro: 0, aero: 0, distance: 0, score: 0, crossings: 0 },
+    checkpoint(data) { this.data = data; },
+  };
+  refresh();
+  input = controls(dispatch, () => sound?.resume());
+  canvas.addEventListener('webglcontextlost', () => fail(new Error('WebGL context lost')));
+  canvas.dataset.engine = 'three';
+  const reset = () => { clock = performance.now(); };
+  addEventListener('pagehide', pause);
+  addEventListener('pageshow', reset);
+  document.addEventListener('visibilitychange', () => document.hidden ? pause() : reset());
+  requestAnimationFrame(animate);
+  if (progress.mount && $('guide').showModal) optional(() => mount(storage.formats.hydroplane, fail));
+  return dispatch;
+}

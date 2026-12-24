@@ -61,7 +61,7 @@ function loft(parent, mat, rings) {
   }
   patch(parent, mat, rings.flat(), faces);
   patch(parent, mat, rings[0]);
-  patch(parent, mat, [...rings.at(-1)].reverse());
+  patch(parent, mat, [...rings[rings.length - 1]].reverse());
 }
 function wheels(root, radius, width, axle, mud, accent, spokes) {
   const list = [];

@@ -8,7 +8,13 @@ export const menu_starts_a_valid_run = always(() => {
   const u = ui.current;
   return u.screen !== 'title' || (u.career !== u.showdown && u.cash >= 0 && u.cash <= 1e9 &&
     /^Stage \d+ · \d+ m gap$/.test(u.stage) && !!u.car && (u.panel || !!u.clicks.play) &&
-    (!u.notice || !/WebGL/.test(u.notice)) && (u.locked ? /^Unlock /.test(u.play) && u.career : u.play === 'Play'));
+    (u.busy ? u.play === 'Loading…' : u.locked ? /^Unlock /.test(u.play) && u.career : u.play === 'Play'));
+});
+export const play_waits_for_a_working_renderer = always(() => {
+  const u = ui.current;
+  if (!u.screen) return true;
+  if (u.busy) return !u.ready && u.screen === 'title' && !!u.clicks.play;
+  return u.screen === 'title' || u.ready;
 });
 export const three_categories = always(() => !ui.current.categories.length ||
   ui.current.categories.join(',') === 'distance-v1,score-v1,crossings-v1');

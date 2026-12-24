@@ -37,15 +37,23 @@ export function audio() {
     wash = gain(master, 0); hiss = filtered(wash, 'bandpass', 1800); white(hiss);
     sub = gain(master, 0); white(filtered(sub, 'lowpass', 190));
   }
+  function discard() {
+    // WebKit can fail halfway through graph construction or after an interruption.
+    enabled = false;
+    try { ctx?.close?.()?.catch(() => {}); } catch { /* already closed */ }
+    ctx = master = noise = engine = exhaust = rev = hiss = wash = sub = null;
+  }
   function resume() {
     if (!enabled) return;
     try {
       if (!ctx) init();
-      ctx.resume().catch(() => {});
-    } catch { enabled = false; }
+      // An early queued click can lack user activation. Retry on the next gesture.
+      ctx.resume()?.catch(() => {});
+    } catch { discard(); }
   }
   function stop() {
-    if (master) master.gain.setTargetAtTime(0, ctx.currentTime, .018);
+    try { if (master) master.gain.setTargetAtTime(0, ctx.currentTime, .018); }
+    catch { discard(); }
   }
   function burst(volume, seconds, frequency, end = 0) {
     const g = gain(master, volume), t = ctx.currentTime;
@@ -58,6 +66,9 @@ export function audio() {
   }
   function update(s, gas, impact, splash) {
     if (!enabled || !master) return;
+    try { mix(s, gas, impact, splash); } catch { discard(); }
+  }
+  function mix(s, gas, impact, splash) {
     const t = ctx.currentTime, car = s.car, wet = s.phase === 'skim', underwater = s.phase === 'sink' && s.age > .25;
     const on = s.phase === 'pier' || wet || s.phase === 'ramp';
     const ev = car.motor === 'EV';

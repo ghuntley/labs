@@ -18,11 +18,11 @@ export function controls(press, resumeAudio) {
   for (const b of buttons) {
     b.addEventListener('pointerdown', e => {
       if (e.button !== 0) return;
-      b.setPointerCapture(e.pointerId);
+      try { b.setPointerCapture(e.pointerId); } catch { /* implicit touch capture; release on window */ }
       held.set(e.pointerId, b.id); sync(); resumeAudio();
     });
-    for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(type, e => release(e.pointerId));
   }
+  for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) addEventListener(type, e => release(e.pointerId));
   addEventListener('keyup', e => release(e.code));
   addEventListener('blur', clear);
   addEventListener('keydown', e => {
@@ -49,26 +49,24 @@ export function controls(press, resumeAudio) {
   // Only pointer-driven surfaces own double taps. In particular a touch
   // beginning on a menu icon or its text must reach Safari's click synthesis.
   const prevent = e => e.preventDefault();
-  const surface = document.getElementById('game');
-  for (const type of ['gesturestart', 'gesturechange', 'gestureend'])
-    surface.addEventListener(type, prevent, { passive: false });
-  surface.addEventListener('touchmove', e => {
-    if (e.touches.length > 1) e.preventDefault();
+  const canvas = document.getElementById('scene'), game = document.getElementById('game');
+  // Releasing Gas after the HUD disappears can synthesize a click on the
+  // new button underneath. Ignore that click, not the touch or a fresh tap.
+  let fromDrive = false;
+  game.addEventListener('pointerdown', e => { fromDrive = drive.contains(e.target); });
+  for (const id of ['result', 'paused']) document.getElementById(id).addEventListener('click', e => {
+    if (fromDrive && e.detail) e.stopPropagation(); // keyboard/assistive clicks have detail 0
+  }, true);
+  const pinch = e => { if (e.touches.length > 1) e.preventDefault(); };
+  game.addEventListener('touchmove', pinch, { passive: false });
+  for (const type of ['gesturestart', 'gesturechange', 'gestureend', 'dblclick', 'contextmenu'])
+    canvas.addEventListener(type, prevent, { passive: false });
+  canvas.addEventListener('touchstart', pinch, { passive: false });
+  let last = -Infinity;
+  canvas.addEventListener('touchend', e => {
+    if (e.touches.length) return;
+    if (e.timeStamp - last < 340) e.preventDefault();
+    last = e.timeStamp;
   }, { passive: false });
-  // The throttle can disappear mid-hold. Don't let its delayed compatibility
-  // click land on Retry or Next car. No menu or pause button is in #drive.
-  drive.addEventListener('touchstart', prevent, { passive: false });
-  const canvas = document.getElementById('scene');
-  canvas.addEventListener('touchstart', e => {
-    if (e.touches.length > 1) e.preventDefault();
-  }, { passive: false });
-  for (const node of [drive, canvas]) {
-    let last = -Infinity;
-    node.addEventListener('touchend', e => {
-      if (e.timeStamp - last < 340) e.preventDefault();
-      last = e.timeStamp;
-    }, { passive: false });
-    for (const type of ['dblclick', 'contextmenu']) node.addEventListener(type, prevent, { passive: false });
-  }
   return { state, clear };
 }

@@ -18,6 +18,9 @@ export const ui = extract(({ document: d, window: w }) => {
     panel: !!d.querySelector('dialog[open]'), career: pressed('career'), showdown: pressed('showdown'),
     categories: Array.from(d.querySelectorAll<HTMLOptionElement>('#labs-category option'), opt => opt.value),
     cash: num('cash'), stage: text('stage'), car: text('vehicle'), locked: shown('locked'), play: text('play'),
+    busy: el('play')?.getAttribute('aria-busy') === 'true',
+    ready: el('scene')?.dataset.engine === 'three' && Number(el('scene')?.getAttribute('width')) > 0 &&
+      Number(el('scene')?.getAttribute('height')) > 0,
     notice: shown('notice') && text('notice'), drive: shown('drive'), stamp: shown('stamp') && text('stamp'),
     distance: num('distance'), remaining: num('remaining'), speed: num('speed'), angle: num('angle'),
     boost: Number(el('fuel')?.firstElementChild?.getAttribute('style')?.match(/scaleX\((.+?)\)/)?.[1] ?? 1),
