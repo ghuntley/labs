@@ -56,6 +56,13 @@ export const formats = {
     valid: d => exact(d, 'score') && count(d.score, 1_000_000),
     legacy: () => ({ score: read('ibis.best') }),
   },
+  rambo: {
+    initial: { bestStreak: 0, bestScore: 0, totalKills: 0, totalGibs: 0, pvpKills: 0, weapon: 0 },
+    valid: d => exact(d, 'bestStreak', 'bestScore', 'totalKills', 'totalGibs', 'pvpKills', 'weapon') &&
+      count(d.bestStreak, 999) && count(d.bestScore, 9_999_999) && count(d.totalKills, 1_000_000_000) &&
+      count(d.totalGibs, 1_000_000_000) && count(d.pvpKills, 1_000_000_000) && count(d.weapon, 1),
+    legacy: () => null,
+  },
   roo: {
     initial: { unlocked: 1 },
     valid: d => exact(d, 'unlocked') && count(d.unlocked, 5, 1),
@@ -211,6 +218,8 @@ export function createProgress(game, format = formats[game]) {
     } });
     saves.onChange(receive);
     receive(local);
+    // Games with rooms or multiple concurrent boards share this lazy client.
+    options.ready?.(client, panel);
     if (local.enabled && !playing) saves.sync().catch(panel.problem);
   }
   return {

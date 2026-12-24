@@ -70,6 +70,55 @@ for (const [id, data] of Object.entries(saves)) test(`${id}: closed auto/1 and b
   }
 });
 
+test('rambo: deathmatch accepts only bounded, compact, forward snapshots', () => {
+  const { modes } = registry.get('rambo');
+  assert.deepEqual(Object.keys(modes), ['deathmatch-v1']);
+  const { validate, ...limits } = modes['deathmatch-v1'];
+  assert.deepEqual(limits, { min: 2, max: 4, durationMs: 180_000 });
+  const start = { x: 0, z: 0, yaw: 0, w: 0, hp: 100, k: 0, d: 0, s: 0, f: 0, p: 0, ht: '', hd: 0, hr: 0, hs: 0 };
+  const hit = { ...start, f: 1, hs: 1, ht: 'a'.repeat(32), hd: 34, hr: 123 };
+  const max = { x: -2000, z: -1700, yaw: -3142, w: 1, hp: 100, k: 99999, d: 99999, s: 9999999,
+    f: 99999, p: 99999, ht: 'b'.repeat(32), hd: 100, hr: 600, hs: 99999 };
+  assert.ok(Buffer.byteLength(JSON.stringify(max)) <= 256);
+  assert.ok(validate(start, null));
+  assert.ok(validate(hit, start));
+  assert.ok(validate({ ...hit, hp: 0, d: 1 }, hit));
+  assert.ok(validate(max, hit));
+  for (const key of Object.keys(max)) {
+    const { [key]: omit, ...partial } = max;
+    assert.equal(validate(partial), false);
+    if (key !== 'ht') for (const value of [null, '0', 1.5, Infinity, Math.abs(max[key]) + 1]) {
+      assert.equal(validate({ ...max, [key]: value }), false, key);
+    }
+  }
+  for (const key of ['k', 'd', 'f', 'p', 'hs', 's']) assert.equal(validate({ ...max, [key]: max[key] - 1 }, max), false);
+  for (const patch of [{ hd: 101 }, { hr: -1 }, { ht: 'fake' }, { ht: '' }, { hs: 0 }, { hd: 80 },
+    { ht: 'b'.repeat(32) }, { x: -2001 }, { z: -1701 }, { yaw: -3143 }, { name: 'guest' }]) {
+    assert.equal(validate({ ...hit, ...patch }, hit), false);
+  }
+});
+
+test('rambo: separate run and streak boards and identical closed auto/1 validators', () => {
+  const { slots, boards } = registry.get('rambo');
+  assert.deepEqual(Object.keys(boards), ['streak-v1', 'score-v1']);
+  for (const [board, max] of [['streak-v1', 999], ['score-v1', 9_999_999]]) {
+    for (const score of [0, max]) assert.ok(boards[board]({ score, stats: {} }));
+    for (const score of [null, -1, .5, '1', max + 1]) assert.equal(boards[board]({ score, stats: {} }), false);
+    assert.equal(boards[board]({ score: 0, stats: { weapon: 0 } }), false);
+  }
+  assert.deepEqual(Object.keys(slots), ['auto']);
+  assert.deepEqual(Object.keys(slots.auto), ['1']);
+  const max = { bestStreak: 999, bestScore: 9_999_999, totalKills: 1e9, totalGibs: 1e9, pvpKills: 1e9, weapon: 1 };
+  for (const valid of [slots.auto[1], formats.rambo.valid]) {
+    assert.ok(valid(createProgress('rambo').data));
+    assert.ok(valid(max));
+    for (const key of Object.keys(max)) for (const bad of [-1, 0.5, null, '1', max[key] + 1]) {
+      assert.equal(valid({ ...max, [key]: bad }), false);
+    }
+    for (const bad of [[], {}, null, { ...max, mute: 1 }]) assert.equal(valid(bad), false);
+  }
+});
+
 test('fighters and charts have distinct boards; stock and built rails have distinct caps', () => {
   for (const [game, entries] of [['roo', FIGHTERS], ['thongs', SONGS]]) {
     assert.deepEqual(Object.keys(registry.get(game).boards), entries.map(e => `${e.id}-v1`));

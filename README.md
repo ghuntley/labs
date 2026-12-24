@@ -23,6 +23,7 @@ packages/realtime.nix        packages services/realtime/ with Node 22 and ws
 packages/site.nix            packages srv/ as a derivation
 packages/games.nix           packages games/ (each game served at /games/<name>/)
 srv/                         static site content (index.html, art/, ...)
+games/rambo/                 rambo: blood yard, third-person survival shooter & 2–4 player deathmatch (plain ES modules + three.js)
 games/surf/                  surf: music-driven track racer (plain ES modules + three.js)
 games/thongs/                thongs of thunder: pub-rock rhythm game (plain ES modules + canvas 2D)
 games/ute/                   nullarbor night run: 3D ute drive across the Nullarbor (plain ES modules + three.js)

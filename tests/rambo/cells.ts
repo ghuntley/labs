@@ -1,0 +1,47 @@
+import { extract } from '@antithesishq/bombadil';
+import { getFingerprint } from '@antithesishq/bombadil/browser';
+
+export const ui = extract(({ document: d }) => {
+  const shown = (id: string) => !!d.getElementById(id)?.getClientRects().length;
+  const number = (id: string) => Number((d.getElementById(id)?.textContent ?? '').replace(/,/g, ''));
+  const buttons = Array.from(d.querySelectorAll<HTMLButtonElement>('button[id]:enabled')).filter(
+    b => b.getClientRects().length
+  );
+  return {
+    screen: d.body?.dataset.screen,
+    play: shown('hud'),
+    pause: shown('paused'),
+    title: shown('title'),
+    results: shown('results'),
+    hp: number('hp'),
+    ammo: number('ammo'),
+    capacity: number('mag'),
+    score: number('score'),
+    life: number('life'),
+    high: number('high'),
+    streak: number('streak'),
+    result: number('r-score'),
+    resultHigh: number('r-record'),
+    kills: number('r-life'),
+    record: number('r-best'),
+    boost: d.getElementById('buff')?.textContent ?? '',
+    room: shown('room'),
+    lobby: shown('lobby'),
+    peers: d.querySelectorAll('#members li').length,
+    start: shown('start') && !d.querySelector('#start:disabled'),
+    panel: shown('labs-panel'),
+    rankings: Array.from(d.querySelectorAll<HTMLOptionElement>('#labs-category option'), o => o.value),
+    sized: buttons.every(b => {
+      const rect = b.getBoundingClientRect();
+      return rect.width >= 44 && rect.height >= 44;
+    }),
+    clicks: Object.fromEntries(
+      buttons.flatMap(b => {
+        const rect = b.getBoundingClientRect(),
+          point = { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 };
+        if (!b.contains(d.elementFromPoint(point.x, point.y))) return [];
+        return [[b.id, { Click: { fingerprint: getFingerprint(b), point } }]];
+      })
+    ),
+  };
+});

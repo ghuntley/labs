@@ -78,6 +78,23 @@ export const registry = new Map([
   ['trash-panda', game({ 'night-1-v1': board(loot), 'night-2-v1': board(loot), 'night-3-v1': board(loot),
     'night-4-v1': board(loot), 'endless-night-v1': board(count(99_999, 5)) }, den)],
   ['ute', game({ 'metres-v1': board(metres) }, shape({ metres }))],
+  ['rambo', {
+    modes: { 'deathmatch-v1': {
+      min: 2, max: 4, durationMs: 180_000,
+      // Centimetres, milliradians and decimetres (hit range). A hit is
+      // sticky across snapshots: only a new sequence can change its payload.
+      validate: (s, prev) => exact(s, 'x', 'z', 'yaw', 'w', 'hp', 'k', 'd', 's', 'f', 'p', 'ht', 'hd', 'hr', 'hs') &&
+        integer(s.x, -2000, 2000) && integer(s.z, -1700, 1700) && integer(s.yaw, -3142, 3142) &&
+        integer(s.w, 0, 1) && integer(s.hp, 0, 100) && integer(s.s, prev?.s ?? 0, 9_999_999) &&
+        ['k', 'd', 'f', 'p', 'hs'].every(key => integer(s[key], prev?.[key] ?? 0, 99_999)) &&
+        integer(s.hd, 0, 100) && integer(s.hr, 0, 600) && typeof s.ht === 'string' &&
+        (s.hs === 0 ? s.ht === '' && !s.hd && !s.hr : /^[a-f0-9]{32}$/.test(s.ht) && s.hd > 0) &&
+        (s.hs !== prev?.hs || (s.ht === prev.ht && s.hd === prev.hd && s.hr === prev.hr)),
+    } },
+    ...game({ 'streak-v1': board(count(999)), 'score-v1': board(count(9_999_999)) },
+      shape({ bestStreak: count(999), bestScore: count(9_999_999), totalKills: count(1_000_000_000),
+        totalGibs: count(1_000_000_000), pvpKills: count(1_000_000_000), weapon: count(1) })),
+  }],
   ['realtime-demo', {
     modes: {
       'dash-v1': {
