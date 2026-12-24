@@ -108,19 +108,22 @@ const fallen = shape({ by: shotId, shot: shotId, zone, m: range });
 const pose = shape({ x: count(12000, -12000), y: count(4000, -2000), z: count(13000, -13000),
   yaw: count(3142, -3142), pitch: count(1450, -1450), hp: count(100), crouch: flag, scope: flag,
   shield: flag, kills: shotId, life: shotId, death: d => d === null || fallen(d) });
-const bullet = shape({ shot: shotId, target: shotId, life: shotId, zone, m: range });
+const bullet = shape({ shot: shotId, target: shotId, life: shotId, zone, m: count(400, 1) });
 const valley = {
   max: 8,
   validate(s, prev) {
     if (!pose(s) || s.kills < (prev?.kills ?? 0) || s.life < (prev?.life ?? 0) ||
         (!s.hp && (s.scope || s.shield))) return false;
+    // After deployment, only a new kill can start a protected camera cut.
+    // A respawn or a coalesced death + respawn may also restore protection.
+    if (s.shield && prev?.hp && prev.life === s.life && !prev.shield && s.kills === prev.kills) return false;
     if (!s.life) return s.hp > 0 && s.death === null;
     const v = s.death;
     if (!v || (v.by ? !v.shot || !v.zone || !v.m : v.shot || v.zone || v.m)) return false;
     return s.life !== prev?.life || (s.hp > 0 || !prev.hp) && Object.keys(v).every(k => v[k] === prev.death[k]);
   },
   validateEvent(e, prev) {
-    return bullet(e) && e.shot > (prev?.shot ?? 0) && (e.target ? e.zone > 0 && e.m > 0 : !e.zone && !e.life);
+    return bullet(e) && e.shot > (prev?.shot ?? 0) && (e.target ? e.zone > 0 : !e.zone && !e.life);
   },
 };
 

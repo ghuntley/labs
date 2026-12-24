@@ -40,9 +40,13 @@ export const public_roster_or_local_play = always(() => {
   const u = ui.current;
   return (
     !u.screen ||
-    u.live === 'OFFLINE' ||
-    (!['title', 'paused'].includes(u.view) && /^LIVE · [1-8] SNIPERS?$/.test(u.live))
+    (u.live === 'OFFLINE' && !u.online) ||
+    (u.online && !['title', 'paused'].includes(u.view) && /^LIVE · (1 SNIPER|[2-8] SNIPERS)$/.test(u.live))
   );
+});
+export const shield_or_current_stance = always(() => {
+  const u = ui.current;
+  return u.view !== 'hud' || /^Shield [1-5]s$/.test(u.guard) || u.guard === (u.crouch ? 'Crouched' : '');
 });
 export const skippable_cinematic_and_replay_after_kill = always(() => {
   const u = ui.current;

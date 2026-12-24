@@ -9,7 +9,7 @@ export function liveValley(client, { receive, event, clear }) {
     generation = 0;
   const wanted = () => active && !stopped && !document.hidden && navigator.onLine;
   function retry({ code, retryAfterMs = 0 }) {
-    if (['policy', 'player_changed', 'replaced', 'closed', 'unauthorized'].includes(code)) stopped = true;
+    if (['policy', 'player_changed', 'replaced', 'closed', 'unauthorized', 'forbidden'].includes(code)) stopped = true;
     if (!wanted()) return;
     clearTimeout(timer);
     const delay = Math.min(15000, 750 * 2 ** Math.min(5, attempt++) + Math.random() * 350);
@@ -25,8 +25,12 @@ export function liveValley(client, { receive, event, clear }) {
   }
   async function join() {
     if (!wanted() || joining || room) return;
+    clearTimeout(timer);
     const epoch = generation;
-    const current = () => epoch === generation && wanted();
+    // A server close can race the admission promise or a later retry, even
+    // when the player hasn't explicitly left this run.
+    let closed = false;
+    const current = () => !closed && epoch === generation && wanted();
     joining = true;
     try {
       const handle = await client.joinLive('valley-v1', {
@@ -35,12 +39,14 @@ export function liveValley(client, { receive, event, clear }) {
           const members = view.members.filter((m) => m.online);
           const self = members.find((m) => m.playerId === client.playerId);
           if (self) receive(members, self.seatId);
+          else clear();
         },
         onEvent(e, sender) {
           if (current()) event(e, sender);
         },
         onClose(reason) {
-          if (epoch !== generation) return;
+          if (closed || epoch !== generation) return;
+          closed = true;
           room = null;
           clear();
           if (reason !== 'left') retry({ code: reason });
@@ -49,9 +55,12 @@ export function liveValley(client, { receive, event, clear }) {
       if (current()) {
         room = handle;
         attempt = 0;
-      } else handle.leave();
+      } else if (!closed) handle.leave();
     } catch (err) {
-      if (epoch === generation) retry(err);
+      if (!closed && epoch === generation) {
+        closed = true;
+        retry(err);
+      }
     } finally {
       joining = false;
       if (epoch !== generation && wanted()) join();
@@ -61,7 +70,9 @@ export function liveValley(client, { receive, event, clear }) {
     if (s === 'offline' || s === 'retrying') clear();
   });
   window.addEventListener('online', join);
-  window.addEventListener('offline', detach);
+  // Hide stale actors, but don't turn a transient loss into an explicit
+  // leave: the SDK can resume the same seat during the 30-second grace.
+  window.addEventListener('offline', clear);
   return {
     play() {
       active = true;
@@ -71,7 +82,7 @@ export function liveValley(client, { receive, event, clear }) {
       active = false;
       detach();
     },
-    send: (s) => room?.send(s),
-    emit: (e) => room?.emit(e),
+    send: (s) => wanted() && room?.send(s),
+    emit: (e) => wanted() && room?.emit(e),
   };
 }

@@ -15,12 +15,13 @@ import {
   recordShot,
   random,
   chooseSpawn,
+  aim,
   eye,
 } from '../../games/sniper/js/rules.js';
-import { resetPost, down, tickPost, patrol } from '../../games/sniper/js/actors.js';
-import { walk, spawns } from '../../games/sniper/js/world.js';
+import { soldier, resetPost, down, tickPost, patrol } from '../../games/sniper/js/actors.js';
+import { walk, spawns, posts } from '../../games/sniper/js/world.js';
 import { cinema, duration } from '../../games/sniper/js/cinema.js';
-import { Scene, PerspectiveCamera } from '../../games/sniper/vendor/three-0.170.0.module.min.js';
+import { Scene, PerspectiveCamera, Vector3 } from '../../games/sniper/vendor/three-0.170.0.module.min.js';
 
 const near = (actual, expected) => assert.ok(Math.abs(actual - expected) < 1e-8, `${actual} != ${expected}`);
 const shot = { origin: { x: 0, y: 1.45, z: 0 }, yaw: 0, pitch: 0, wind: 2, shotId: 3 };
@@ -182,6 +183,56 @@ test('spawn selection avoids nearby exposed posts, rotates with lives and ignore
     chooseSpawn([a, b], [{ ...target, z: 0, yaw: 0 }], 1, 0, [{ x1: -2, x2: 2, y1: -1, y2: 5, z1: -112, z2: -110 }]),
     b
   );
+});
+
+test('nine respawning posts cover the opening, tower, roofs, flanks, viaduct and spillway', () => {
+  const roster = posts.map(resetPost);
+  assert.equal(roster.length, 9);
+  assert.equal(roster.filter((a) => a.patrol).length, 4);
+  assert.equal(roster.filter((a) => a.z === -34 && a.patrol).length, 2);
+  assert.ok(roster.some((a) => a.x === 24 && a.y > 27 && a.sniper));
+  assert.ok(roster.some((a) => a.z < -100 && a.sniper));
+  for (const side of [-1, 1]) {
+    assert.ok(roster.some((a) => a.x * side > 50));
+    assert.ok(roster.some((a) => a.x * side > 0 && a.z > -4 && [13, 16].includes(a.y)));
+  }
+  const start = spawns[0];
+  for (const wind of [-4.6, 0, 4.6]) {
+    const hit = sweep({ ...start, origin: eye(start), wind }, 0, 400, roster, []);
+    assert.ok(hit.target.sniper && !hit.target.patrol);
+    assert.equal(Math.round(hit.range), 48);
+    assert.equal(damage(hit.zone, hit.range), 100);
+  }
+  for (const a of roster) {
+    down(a);
+    assert.equal(tickPost(a, 6.9), false);
+    assert.equal(tickPost(a, 4.2), true);
+    assert.deepEqual([a.hp, a.life, a.x], [100, 1, a.home]);
+  }
+});
+
+test('near and distant snipers share aim, stance and glass; protection is visible without scoping', () => {
+  const { root, tip, pose } = soldier(new Scene(), true, null);
+  const actor = { ...target, yaw: 1.2, pitch: 0.35, shield: true };
+  const glint = root.getObjectByProperty('isSprite', true);
+  const guard = root.children.find((n) => n.isMesh && n.material.transparent);
+  const dir = aim(actor.yaw, actor.pitch);
+  let standing;
+  for (const distant of [false, true]) {
+    for (const crouch of [false, true]) {
+      pose({ ...actor, crouch }, 0, 1, 1, distant);
+      const glass = glint.getWorldPosition(new Vector3());
+      standing ??= glass.y;
+      near(glass.y, standing - (crouch ? 0.52 : 0));
+      assert.ok(guard.visible && glint.visible);
+      const forward = new Vector3(0, 0, -1).transformDirection(tip.parent.matrixWorld);
+      for (const axis of ['x', 'y', 'z']) near(forward[axis], dir[axis]);
+    }
+    pose({ ...actor, scope: false }, 0, 1, 1, distant);
+    assert.ok(guard.visible && !glint.visible);
+    pose({ ...actor, shield: false }, 0, 1, 1, distant);
+    assert.ok(!guard.visible && glint.visible);
+  }
 });
 
 test('snipers acquire, glint, fire, take cover, die and return to their posts indefinitely', () => {

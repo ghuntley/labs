@@ -168,41 +168,51 @@ function model(allied) {
   gun.finish(false);
   const tip = group(arms);
   tip.position.set(0, 0.103, -1.428);
+  distantModel(allied, body, shoulder, arms);
   return body;
 }
-function distantModel(allied) {
-  const g = new T.Group(),
-    k = batch(g, cloths),
+// Share the detailed rig's pivots so changing zoom doesn't move the scope,
+// straighten a pitched rifle or put a crouched sniper's legs through a roof.
+function distantModel(allied, body, shoulder, arms) {
+  const k = batch(shoulder, cloths),
     coat = allied ? 0x805439 : 0x4a5546;
   k.add('c', cylinder, coat, 0, 1.144, 0, 0.263, 0.717, 0.171);
   k.add('c', low, skin, 0, 1.636, -0.02, 0.144, 0.175, 0.139);
   k.add('c', low, allied ? hair : 0x353f34, 0, 1.74, -0.038, 0.182, 0.122, 0.174);
   k.box('c', leather, 0, 1, 0, 0.542, 0.09, 0.357);
-  k.box('c', steel, 0.087, 1.438, -0.704, 0.055, 0.07, 1.34);
-  k.box('c', 0x86502e, 0.087, 1.388, -0.52, 0.087, 0.086, 1.01);
-  for (const s of [-1, 1]) {
-    k.box('c', 0x343a32, 0.134 * s, 0.438, 0, 0.185, 0.876, 0.223);
-    k.beam('c', coat, v(0.249 * s, 1.37, 0), v(0.04, 1.28, s < 0 ? -0.72 : -0.32), 0.176);
-  }
   k.finish(false);
-  return g.children[0];
+  const legs = batch(body, cloths),
+    gun = batch(arms, cloths);
+  gun.box('c', steel, 0, 0.097, -0.76, 0.055, 0.07, 1.34);
+  gun.box('c', 0x86502e, 0, 0.047, -0.52, 0.087, 0.086, 1.01);
+  for (const s of [-1, 1]) {
+    legs.box('c', 0x343a32, 0.134 * s, 0.438, 0, 0.185, 0.876, 0.223);
+    gun.beam('c', coat, v(0.249 * s - 0.12, 0, 0.071), v(0, -0.09, s < 0 ? -0.72 : -0.32), 0.176);
+  }
+  legs.finish(false);
+  gun.finish(false);
 }
-const bodies = new Map(),
-  lods = new Map();
+const bodies = new Map();
+const shield = new T.MeshBasicMaterial({
+  color: 0x77cfff,
+  transparent: true,
+  opacity: 0.32,
+  side: T.BackSide,
+  depthWrite: false,
+});
 export function soldier(scene, allied, glint) {
   if (!bodies.has(allied)) bodies.set(allied, model(allied));
   const root = bodies.get(allied).clone();
   scene.add(root);
-  const [shoulder, left, right] = root.children,
-    arms = shoulder.children[0];
-  const [bolt, , tip] = arms.children;
-  if (!lods.has(allied)) lods.set(allied, distantModel(allied));
-  const lod = lods.get(allied).clone();
-  root.add(lod);
+  const [shoulder, left, right, farLegs] = root.children,
+    [arms, torso, farTorso] = shoulder.children,
+    [bolt, gun, tip, farGun] = arms.children;
+  const guard = allied && mesh(root, low, shield, 0, 0, 0, 0.53, 1, 0.48);
   const shine = new T.Sprite(
     new T.SpriteMaterial({ map: glint, blending: T.AdditiveBlending, depthWrite: false, color: 0xffdfae, fog: false })
   );
-  root.add(shine);
+  shine.position.set(0, 0.188, -0.65);
+  arms.add(shine);
   return {
     root,
     tip,
@@ -211,22 +221,26 @@ export function soldier(scene, allied, glint) {
       root.rotation.y = -a.yaw;
       const h = a.crouch ? 0.52 : 0,
         step = Math.sin(t * 9) * stride;
+      if (guard) {
+        guard.visible = !!a.shield && size > 0;
+        guard.position.y = 0.92 - h / 2;
+        guard.scale.y = 1.04 - h / 2;
+      }
       shine.visible = !!a.scope && size > 0;
       if (shine.visible) {
         shine.material.color.set(a.shield ? 0x96d8ff : 0xffdfae);
-        shine.position.set(0.12, 1.608 - h + Math.sin(a.pitch) * 0.65, -0.784);
         const scale = size * (0.94 + 0.2 * Math.sin(t * 8));
         shine.scale.set(scale, scale, 1);
         shine.material.rotation = t * 0.48;
       }
-      lod.visible = distant;
-      shoulder.visible = left.visible = right.visible = !distant;
-      if (distant) {
-        lod.position.y = -h + Math.abs(step) * 0.026;
-        return;
-      }
+      farTorso.visible = farLegs.visible = farGun.visible = distant;
+      torso.visible = left.visible = right.visible = gun.visible = bolt.visible = !distant;
       shoulder.position.y = -h + Math.abs(step) * 0.026;
       arms.rotation.x = a.pitch + (a.kick || 0) * 0.17 - (a.scope ? 0 : 0.16);
+      if (distant) {
+        farLegs.scale.y = 1 - h / 0.876;
+        return;
+      }
       bolt.position.z = -0.24 + Math.max(0, Math.sin((a.cool || 0) * 5)) * 0.127;
       left.rotation.x = step * 0.51 - h;
       right.rotation.x = -step * 0.51 + h;

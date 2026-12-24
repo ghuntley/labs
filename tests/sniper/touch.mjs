@@ -165,8 +165,12 @@ try {
     assert.equal(await page.evaluate(() => !!document.pointerLockElement), false);
     const routes = await page.evaluate(async () => {
       const { walk, spawns } = await import('./js/world.js');
-      const map = window.valley.map;
+      const { blockFraction, eye } = await import('./js/rules.js');
+      const { map, npcs } = window.valley;
+      if (npcs.length !== 9 || npcs.filter((a) => !a.hp).length !== 1) throw Error('Unexpected garrison');
       for (const spawn of spawns) {
+        if (!map.posts.some((a) => blockFraction(eye(spawn), eye(a), map.solids) === 1))
+          throw Error(`No sightline at ${spawn.x},${spawn.z}`);
         const p = { ...spawn };
         walk(map, p, 0.1, 0.1);
         if (p.x === spawn.x || p.z === spawn.z) throw Error(`Blocked spawn at ${p.x},${p.z}`);
@@ -210,15 +214,38 @@ try {
     }
     for (const { page } of [a, b])
       await page.waitForFunction(() => document.querySelector('#live').textContent === 'Live · 2 snipers');
+    await a.page.waitForFunction(() => {
+      const [peer] = localGame.peers.values();
+      return peer?.shield && peer.rig.root.visible && !peer.scope;
+    });
     await a.page.evaluate(() => {
       Object.assign(localGame.player, { x: -4, y: 18, z: 65, yaw: Math.PI / 2, pitch: 0 });
     });
     await b.page.evaluate(() => {
-      Object.assign(localGame.player, { x: 4, y: 18, z: 65, yaw: Math.PI, pitch: 0 });
+      Object.assign(localGame.player, { x: 4, y: 18, z: 65, yaw: Math.PI, pitch: 0.1 });
     });
+    await b.tap('crouch');
     await b.tap('fire');
     await b.tap('scope');
-    await a.page.waitForFunction(() => [...localGame.peers.values()].some((a) => a.x === 4 && a.scope && !a.shield));
+    await a.page.waitForFunction(() => {
+      const [peer] = localGame.peers.values();
+      const { root } = peer.rig;
+      return (
+        peer.crouch &&
+        peer.scope &&
+        !peer.shield &&
+        peer.x === 4 &&
+        root.visible &&
+        root.position.equals({ x: 4, y: 18, z: 65 }) &&
+        Math.abs(Math.abs(root.rotation.y) - Math.PI) < 0.001 &&
+        peer.pitch === 0.1 &&
+        root.getObjectByProperty('isSprite', true).visible
+      );
+    });
+    await b.tap('crouch');
+    await a.page.waitForFunction(() =>
+      [...localGame.peers.values()].some((p) => p.hp && !p.crouch && p.scope && !p.shield)
+    );
     await a.tap('fire');
     await b.view('dead');
     await a.view('cinema');
@@ -229,6 +256,12 @@ try {
     await b.page.waitForFunction(() => document.querySelector('#live').textContent === 'Live · 1 sniper');
     await b.view('play');
     assert.equal(await b.page.textContent('#hp'), '100');
+    assert.match(await b.page.textContent('#guard'), /^Shield /);
+    await a.tap('resume');
+    await a.page.waitForFunction(() =>
+      [...localGame.peers.values()].some((p) => p.life === 1 && p.hp === 100 && p.shield)
+    );
+    assert.equal(await a.page.textContent('#streak'), '1');
     await a.page.close();
     await b.page.close();
     console.log('ok live duel, victim confirmation, leave and respawn');

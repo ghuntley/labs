@@ -43,6 +43,8 @@ const clock = (a, k, dt) => {
   a[k] = Math.max(0, a[k] - dt);
 };
 const zooms = [4, 8, 12];
+const runSpeed = 5.84;
+const belowEye = [0, 0, 0.35, 0.28, 0.65, 1.02]; // tracer endpoint by hit zone
 const rival = (seat) => `Sniper ${seat}`;
 
 export class Game {
@@ -134,7 +136,7 @@ export class Game {
       this.cue =
       this.threat =
         0;
-    this.relocated = false;
+    this.deploying = true;
     Object.assign(this.player, { life: 0, kills: 0, death: null, shot: 0 });
     this.npcs.forEach((a, i) => Object.assign(a, resetPost(this.map.posts[i], i)));
     for (const b of this.map.barrels) {
@@ -170,8 +172,6 @@ export class Game {
       exhausted: false,
       stride: 0,
     });
-    this.deployed = this.time;
-    this.deployedShot = p.shot;
     this.scope = 0;
     this.mark = 0;
     this.hurt = 0;
@@ -184,13 +184,16 @@ export class Game {
     this.view = view;
     this.screen(view);
   }
+  removePeer(a) {
+    a.rig.root.visible = false;
+    this.spares.push(a.rig);
+    this.peers.delete(a.seat);
+  }
   clearPeers() {
     if (!this.peers) return;
-    for (const a of this.peers.values()) {
-      a.rig.root.visible = false;
-      this.spares.push(a.rig);
-    }
-    this.peers.clear();
+    for (const a of this.peers.values()) this.removePeer(a);
+    // Local ballistics continue, but a round cannot cross room boundaries.
+    for (const shot of this.bullets ?? []) shot.live = false;
     this.seat = null;
     this.live(0);
   }
@@ -200,71 +203,88 @@ export class Game {
   }
   receive(members, seat) {
     const p = this.player;
-    const fresh = this.seat !== seat;
     this.seat = seat;
     this.live(members.length);
-    for (const [id, a] of this.peers)
-      if (!members.some((m) => m.seatId === id)) {
-        a.rig.root.visible = false;
-        this.spares.push(a.rig);
-        this.peers.delete(id);
-      }
-    for (const m of members) {
-      const id = m.seatId;
-      if (id === seat || !m.state) continue;
-      const next = decode(m.state);
+    for (const a of this.peers.values()) if (!members.some((m) => m.seatId === a.seat)) this.removePeer(a);
+    for (const { seatId: id, state, seq } of members) {
+      if (id === seat) continue;
       let a = this.peers.get(id);
       if (!a) {
-        a = {
-          seat: id,
-          rig: this.spares.pop() || soldier(this.scene, true, this.glint),
-          ...next,
-          goal: next,
-          pending: new Map(),
-        };
+        // Events are immediate; the first 10 Hz pose may arrive afterwards.
+        // Track the seat for hit deduplication but don't draw or target it yet.
+        const rig = this.spares.pop() || soldier(this.scene, true, this.glint);
+        rig.root.visible = false;
+        a = { seat: id, rig, hp: 0, seq: 0, seen: 0, pending: new Map() };
         this.peers.set(id, a);
-        continue; // baseline: no credit for an old corpse or a reconnected peer
       }
-      const prev = a.goal;
-      if (next.life > prev.life) {
+      if (!state || seq <= a.seq) continue;
+      a.seq = seq;
+      const prev = a.goal,
+        next = decode(state);
+      // The first pose is a baseline, never a replayed death.
+      if (prev && next.life > prev.life) {
         const v = next.death,
           s = a.pending.get(v.shot);
         if (confirms(prev, next, seat, s) && s.ownerLife === p.life && p.hp) {
           this.credit(s, rival(id));
         } else this.note(`${v.by ? rival(v.by) : 'Garrison'} › ${rival(id)}`);
         a.pending.clear();
+      } else if (prev && next.hp > 0 && next.hp < prev.hp) {
+        // A matching HP drop is only a hint. Another sniper could have dealt
+        // the same damage, so retain our shot for a later killing verdict.
+        const s = a.pending.get(p.shot);
+        if (
+          s &&
+          !s.marked &&
+          s.ownerLife === p.life &&
+          this.time - s.poseTime < 1.2 &&
+          prev.hp - next.hp === damage(s.zone, s.m)
+        ) {
+          this.hit = 0.3;
+          s.marked = true;
+        }
       }
-      if (next.hp < prev.hp && a.pending.size && next.hp > 0) this.hit = 0.3;
-      if (!prev.hp || next.life !== prev.life || distance(a, next) > 6) Object.assign(a, next);
+      if (!prev?.hp || next.life !== prev.life || distance(a, next) > 6) {
+        Object.assign(a, next, { kick: 0, stride: 0, blend: 0 });
+      } else {
+        for (const key of ['hp', 'shield', 'scope', 'crouch']) a[key] = next[key];
+        a.blend = 0.1;
+      }
       a.goal = next;
-      for (const key of ['hp', 'shield', 'scope', 'crouch', 'life']) a[key] = next[key];
+      if (!a.hp) a.rig.root.visible = false;
     }
-    // Admission is asynchronous: only relocate an untouched, just-deployed
-    // player. Never teleport on a background reconnect or resume.
-    if (
-      !this.relocated &&
-      fresh &&
-      members.length > 1 &&
-      p.shield &&
-      !p.stride &&
-      p.shot === this.deployedShot &&
-      this.time - this.deployed < 2.5 &&
-      !p.scope
-    ) {
-      this.relocated = true;
-      Object.assign(p, chooseSpawn(spawns, [...this.peers.values()], seat, p.life, this.map.solids));
+    // Only the first admission may move an untouched deployment. Reserve
+    // earlier arrivals' starts in seat order even before they send a pose.
+    if (!this.deploying) return;
+    this.deploying = false;
+    if (members.length < 2 || this.time >= 2.5 || p.life || !p.shield || this.trigger || p.shot || p.scope || p.crouch)
+      return;
+    const threats = [];
+    for (const a of this.peers.values()) {
+      if (a.goal) threats.push(a);
+      else if (a.seat < seat)
+        threats.push(threats.length ? chooseSpawn(spawns, threats, a.seat, 0, this.map.solids) : spawns[0]);
     }
+    Object.assign(p, chooseSpawn(spawns, threats, seat, 0, this.map.solids));
   }
   incoming(e, sender) {
     const p = this.player,
       a = this.peers.get(sender);
-    if (!a || e.shot <= (a.seen || 0)) return;
+    if (!a || e.shot <= a.seen) return;
     a.seen = e.shot;
+    a.shield = false;
     a.kick = 1;
-    const from = eye(a),
-      end = point({ origin: from, yaw: a.yaw, pitch: a.pitch, wind: 0 }, Math.max(3, e.m));
-    this.fx.fire(from);
-    this.fx.tracer(from, end);
+    if (a.goal) {
+      const from = a.rig.root.visible ? a.rig.tip.getWorldPosition(v()) : eye(a),
+        victim = e.target === this.seat ? p : this.peers.get(e.target);
+      let end;
+      if (victim?.hp && victim.life === e.life) {
+        end = eye(victim);
+        end.y -= belowEye[e.zone];
+      } else end = point({ origin: eye(a), yaw: a.goal.yaw, pitch: a.goal.pitch, wind: 0 }, e.m);
+      this.fx.fire(from);
+      this.fx.tracer(from, end);
+    }
     this.audio.distant?.();
     if (!acceptsHit(p, this.seat, e, sender)) return;
     this.audio.crack?.();
@@ -338,6 +358,7 @@ export class Game {
     p.death = verdict;
     p.life++;
     p.dead = 5;
+    this.net.send?.(snapshot(p)); // queue the verdict even between render frames
     this.scope = 0;
     this.note(`${killer} › You`);
     this.input.clear();
@@ -384,7 +405,16 @@ export class Game {
     p.shield = 0;
     p.cool = p.ammo ? 1.17 : 2.62;
     p.kick = 1;
-    this.bullets.push({ origin: eye(p), yaw: this.yaw, pitch: this.pitch, wind: this.wind, shotId: p.shot, range: 0 });
+    this.bullets.push({
+      origin: eye(p),
+      yaw: this.yaw,
+      pitch: this.pitch,
+      wind: this.wind,
+      shotId: p.shot,
+      ownerLife: p.life,
+      live: !!this.seat,
+      range: 0,
+    });
     this.fx.fire(p.rig.tip.getWorldPosition(v()));
     this.audio.shot?.();
     this.flash = 0.34;
@@ -394,13 +424,12 @@ export class Game {
       pos = point(shot, range),
       p = this.player;
     const event = { shot: shot.shotId, target: 0, life: 0, zone: 0, m: Math.max(1, Math.round(range)) };
-    if (t?.seat && !t.shield) {
+    if (t?.seat && !t.shield) Object.assign(event, { target: t.seat, life: t.life, zone });
+    if (shot.live && this.net.emit?.(event) && event.target) {
       const recorded = recordShot(shot, t, zone, range, this.time);
       if (t.pending.size >= 5) t.pending.delete(t.pending.keys().next().value);
-      t.pending.set(shot.shotId, { ...recorded, life: t.life, ownerLife: p.life });
-      Object.assign(event, { target: t.seat, life: t.life, zone });
+      t.pending.set(shot.shotId, { ...recorded, life: t.life, ownerLife: shot.ownerLife });
     }
-    this.net.emit?.(event);
     if (!t) {
       this.fx.dust(pos);
       return;
@@ -445,7 +474,8 @@ export class Game {
       }
     for (const shot of this.bullets) {
       const end = Math.min(maxRange, shot.range + speed * dt);
-      const hit = sweep(shot, shot.range, end, targets, this.map.solids);
+      const actors = !shot.live && this.peers.size ? targets.filter((t) => !t.seat) : targets;
+      const hit = sweep(shot, shot.range, end, actors, this.map.solids);
       const next = hit?.range ?? end;
       if (next > shot.range) this.fx.tracer(point(shot, shot.range), point(shot, next));
       shot.range = next;
@@ -481,9 +511,10 @@ export class Game {
     const p = this.player,
       input = this.input.sample(dt),
       zoom = p.scope ? zooms[p.zoom] : 1;
+    if (input.x || input.z || input.dx || input.dy || p.scope || p.crouch) this.deploying = false;
     p.yaw = angle(p.yaw + input.dx / zoom);
     p.pitch = clamp(p.pitch + input.dy / zoom, -1.32, 1.32);
-    const speed = ((p.scope ? 1.68 : p.crouch ? 2.68 : 5.84) * dt) / Math.max(1, Math.hypot(input.x, input.z));
+    const speed = ((p.scope ? 1.68 : p.crouch ? 2.68 : runSpeed) * dt) / Math.max(1, Math.hypot(input.x, input.z));
     const s = Math.sin(p.yaw),
       c = Math.cos(p.yaw);
     p.stride = Math.min(1, Math.hypot(input.x, input.z));
@@ -579,19 +610,24 @@ export class Game {
     for (const key of ['mark', 'hit', 'cue', 'hurt', 'threat']) clock(this, key, dt);
     this.flash = Math.max(0, this.flash - dt * 3.7);
     for (const a of this.peers.values()) {
-      const k = Math.min(1, dt * 10);
+      if (!a.hp) continue;
+      a.kick = Math.max(0, a.kick - dt * 5);
+      a.stride = 0;
+      if (!a.blend) continue;
+      // Finish each 10 Hz step in 100 ms, then hold the last reported pose.
+      const k = Math.min(1, dt / a.blend);
+      a.stride = Math.min(1, distance(a, a.goal) / (runSpeed * a.blend));
       for (const key of ['x', 'y', 'z', 'pitch']) a[key] += (a.goal[key] - a[key]) * k;
-      a.yaw += angle(a.goal.yaw - a.yaw) * k;
-      a.kick = Math.max(0, (a.kick || 0) - dt * 5);
-      a.stride = Math.min(1, distance(a, a.goal) * 3);
+      a.yaw = angle(a.yaw + angle(a.goal.yaw - a.yaw) * k);
+      clock(a, 'blend', dt);
     }
     // The automatic camera is protected. Manual replay is not a time-out:
     // enemies can still spot and hit you, and a hit immediately returns control.
     if (!this.movie || this.movie.replay) {
       this.time += dt;
       if (!this.movie) {
+        if (!p.hp && (p.dead -= dt) <= 0) this.spawn();
         if (p.hp) this.move(dt);
-        else if ((p.dead -= dt) <= 0) this.spawn();
       }
       if (p.hp && p.hp < 100 && this.time - this.lastDamage > 6) {
         p.hp = Math.min(100, p.hp + 1);

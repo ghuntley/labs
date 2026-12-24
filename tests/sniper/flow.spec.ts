@@ -21,6 +21,9 @@ export const scope_fire_inspect_replay_and_leave = actions(() => {
 export const starts_and_joins = eventually(
   () => ui.current.view === 'hud' && ui.current.rendered && ui.current.live.startsWith('LIVE')
 ).within(25, 'seconds');
+export const opening_marksman_in_sight = eventually(
+  () => ui.current.view === 'hud' && ui.current.optic && ui.current.range === 48
+).within(45, 'seconds');
 export const reaches_impact = eventually(() => ui.current.view === 'cinema' && !!ui.current.impact).within(
   55,
   'seconds'

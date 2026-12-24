@@ -14,6 +14,20 @@ export const spawns = [
   [23, 18, 68, -0.37, -0.13],
 ].map(([x, y, z, yaw, pitch]) => ({ x, y, z, yaw, pitch }));
 
+// One respawning soldier per row. Keep the roster independent of repeated
+// scenery: a roof, watchtower or fuel cache need not have its own guard.
+export const posts = [
+  [-29, 16, 25], // west rooftop
+  [48, 13, -2.5, 3.3], // east rooftop
+  [24, 27.2, -6], // clock tower
+  [-55, 6, 17, 3.6], // west lane, clear of the fuel drum
+  [57, 16, -23], // east watchtower
+  [-27, 17, -34, 5.7], // viaduct
+  [9, 17, -34, 5.7],
+  [0, 11, 16], // opening sightline; keep the delayed first volley
+  [-30, 24, -107], // spillway
+].map(([x, y, z, patrol = 0]) => ({ x, y, z, patrol, sniper: !patrol }));
+
 export function walk(map, p, dx, dz) {
   // Slide along edges instead of falling through the viaduct or climbing walls.
   for (const axis of ['x', 'z']) {
@@ -52,8 +66,7 @@ export function build(scene) {
   const sky = landscape(scene, mats, kit);
   const solids = [],
     floors = [],
-    barrels = [],
-    posts = [];
+    barrels = [];
   const white = 0xffffff,
     iron = 0x343b3d,
     red = 0xbf2218,
@@ -93,9 +106,6 @@ export function build(scene) {
       for (let i = 0; i < 10; i++)
         box('solid', iron, px, y1 + 0.4 + ((y2 - y1) * i) / 10, z1 + ((z2 - z1) * i) / 10, 0.08, 1.1, 0.08);
     }
-  }
-  function post(x, y, z, sniper = false, patrol = 0) {
-    posts.push({ x, y, z, sniper, patrol });
   }
   function flag(x, y, z, k = 1) {
     box('solid', red, x, y, z, 2 * k, 5.5 * k, 0.07);
@@ -211,9 +221,7 @@ export function build(scene) {
       landing(x, top, z, w, d);
       box('cobble', white, x, top, z, w, 0.12, d);
       bags(x, top, z + d / 2 - 0.65);
-      post(x, top, z, true);
       drum(x + 2, top, z);
-      post(x, top, z + 1.5, false, w * 0.3);
       crate(x - w * 0.34, top, z - 1);
     } else roof(x, top, z, w, d);
   }
@@ -236,7 +244,6 @@ export function build(scene) {
     }
     bags(x, h, z + (access > 0 ? -1.53 : 1.53));
     flag(x + 1.78, h - 1.9, z + 2.41, 0.56);
-    post(x, h, z, true);
   }
   function emplacement(x, y, z) {
     const green = 0x505644;
@@ -297,7 +304,7 @@ export function build(scene) {
     [4, 43, 9, 8, 5, true],
   ])
     house(...params);
-  // Stone stair runs meet the unguarded edges of the three occupied roofs.
+  // Stone stair runs meet the unguarded edges of the three flat roofs.
   ramp(-24.1, 2.6, 32, 45, 16, 6);
   ramp(49.5, 2.6, 1, 11.5, 13, 6);
   ramp(6.7, 2.6, 31, 39, 6, 11);
@@ -329,7 +336,6 @@ export function build(scene) {
   mesh(scene, new T.CircleGeometry(1.92, 32), new T.MeshLambertMaterial({ map: face }), cx, 24, cz + 3.53);
   for (let y of [21.5, 27]) box('stone', white, cx, y, cz, 7.6, 0.38, 7.6);
   flag(cx, 16, cz + 3.62, 1.58);
-  post(cx, 27.2, cz, true);
   bags(cx, 27.2, cz + 2.2);
   watch(0, 16, 11, -8);
   watch(-42, 10, 16, 12.5);
@@ -337,13 +343,10 @@ export function build(scene) {
   watch(-58, -60, 15, -13);
   for (let x of [-55, -31, -10, 12, 34, 55]) {
     const z = x % 2 ? 16 : 1;
-    post(x, 6, z, false, 3.6);
     bags(x, 6, z + 2.3);
     drum(x + 2.5, 6, z);
     crate(x - 2.8, 6, z - 2);
   }
-  post(-6, 6, 37, false, 3);
-  post(35, 6, 35, false, 4);
   drum(-4, 6, 37);
   bags(-6, 6, 39);
   // Rail viaduct, abutments and maintenance road to the spillway.
@@ -355,10 +358,7 @@ export function build(scene) {
     ramp(s * 66, 7, -60, -38.5, 6, 17);
     for (let x = -54; x <= 54; x += 18) parapet(x, 17, -34 + s * 4.35, 10, 0.39, 0.61);
     box('solid', iron, 0, 17.16, -34 + s * 0.93, 133, 0.15, 0.12);
-    for (let i = 0; i < 3; i++) {
-      post(s * (9 + i * 18), 17, -34, false, 5.7);
-      drum(s * (12 + i * 18), 17, -32);
-    }
+    for (let i = 0; i < 3; i++) drum(s * (12 + i * 18), 17, -32);
   }
   for (let x = -58; x <= 58; x += 1.1) box('timber', oak, x, 17.06, -34, 0.27, 0.09, 3);
   for (let x = -54; x <= 54; x += 18) {
@@ -376,7 +376,6 @@ export function build(scene) {
     if (i % 3 === 0) {
       box('concrete', white, x, 19, -103.9, 4.35, 9.8, 3);
       flag(x, 19, -102.36, 1.5);
-      post(x, 24, -107, true);
       bags(x, 24, -105.3);
     } else {
       parapet(x, 24, -105.4, 7, 0.6, 0.74);
@@ -421,7 +420,6 @@ export function build(scene) {
   for (const x of [-9, 8]) {
     for (const side of [-1, 1]) solid('stone', x + side * 3, 7.8, -10, 1, 3.6, 1);
     arch(x, 9.5, -10, 3, 1);
-    post(x, 6, -9, false, 1.5);
   }
   for (let s of [-1, 1]) {
     // Broken gate pillars and loose masonry left from the bombardment.
