@@ -75,8 +75,10 @@ function renderPlanSvg(nodes, edges, width, height) {
     const y1 = ay + uy * 24;
     const x2 = bx - ux * 66;
     const y2 = by - uy * 26;
+    const hasReverse = edges.some((o) => o.from === e.to && o.to === e.from);
+    const curve = hasReverse ? (dx >= 0 ? -24 : 24) : (Math.abs(dy) < 12 ? -12 : -4);
     const mx = (x1 + x2) / 2;
-    const my = (y1 + y2) / 2 - (Math.abs(dy) < 12 ? 12 : 4);
+    const my = (y1 + y2) / 2 + curve;
     const isCtrl = e.type === "ctrl";
     const isTrace = e.type === "trace";
     const stroke = isTrace ? "#bb422b" : isCtrl ? "#64748b" : "#244de0";
@@ -88,7 +90,7 @@ function renderPlanSvg(nodes, edges, width, height) {
     );
     if (e.label) {
       edgeParts.push(
-        '<text x="' + mx.toFixed(1) + '" y="' + (my - 4).toFixed(1) + '" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="10" fill="' + stroke + '">' + esc(e.label) + "</text>"
+        '<text x="' + mx.toFixed(1) + '" y="' + (my + (curve > 0 ? 13 : -4)).toFixed(1) + '" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="10" fill="' + stroke + '">' + esc(e.label) + "</text>"
       );
     }
   }
