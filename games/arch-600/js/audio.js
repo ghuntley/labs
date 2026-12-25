@@ -38,7 +38,7 @@ export class Sound {
     }
     return { volume: gain.gain, hz: filter.frequency };
   }
-  hit(event) {
+  hit(event, combo = 0) {
     if (!this.enabled || !this.master) return;
     const c = this.c;
     const pulse = (freq, to, duration, strength, delay = 0, type = 'sine') => {
@@ -49,15 +49,29 @@ export class Sound {
       env.gain.exponentialRampToValueAtTime(.0001, t + duration);
       osc.connect(env).connect(this.master); osc.start(t); osc.stop(t + duration);
     };
+    // Keep the impact low and tactile; only the ringing overtones climb.
+    const ring = 440 + 640 * combo / (combo + 12);
     if (event === 'grab') {
       this.hiss(1550, 'bandpass', .105, .34);
       pulse(197, 67, .13, .55, 0, 'triangle');
-      for (const ratio of [1, 2.41, 3.76]) pulse(601 * ratio, 596 * ratio, .34 / ratio, .13 / ratio);
-      pulse(283, 152, .13, .065, .074, 'triangle');
+      pulse(ring * 1.02, ring, .28, .19);
+      pulse(ring * 2, ring * 2, .13, .07);
+      if (combo >= 5) pulse(ring * 1.5, ring * 1.5, .21, .09, .025);
+    } else if (event === 'launch') {
+      this.hiss(990, 'bandpass', .2, .62);
+      pulse(190, 430, .12, .14, 0, 'triangle');
+    } else if (event === 'perfect') {
+      pulse(660, 990, .085, .18);
+      pulse(1320, 1320, .17, .13, .045);
+    } else if (event === 'dyno2' || event === 'dyno3') {
+      pulse(ring, ring * 1.5, .13, .16, .045, 'triangle');
+      if (event === 'dyno3') pulse(ring * 1.5, ring * 2, .15, .14, .105);
+    } else if (event === 'streak') {
+      for (const [i, ratio] of [1.25, 1.5, 2].entries()) pulse(ring * ratio, ring * ratio, .32, .14, .07 + i * .045);
     } else if (event === 'chalk') {
       this.hiss(1600, 'highpass', .34, .21, .13); this.hiss(2100, 'bandpass', .39, .3, .31);
-    } else if (event === 'slip' || event === 'launch') {
-      this.hiss(625, 'lowpass', event === 'slip' ? 1.17 : .5, .86);
+    } else if (event === 'slip') {
+      this.hiss(625, 'lowpass', 1.17, .86);
     } else if (event === 'impact') {
       pulse(164, 29, .52, .95, 0, 'triangle');
       this.hiss(2500, 'highpass', .16, .8);

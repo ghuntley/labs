@@ -19,7 +19,7 @@ function store(key, n) {
 const feedback = {
   100: '100 · Into the gorge', 300: 'That’s middle! · 300', 500: '500 · Last push', 600: '600 · Made it!',
   impact: 'Wipeout!',
-  chalk: 'Shake it out', fresh: 'Fresh grip', dyno2: 'Double dyno!', dyno3: 'Triple dyno!',
+  chalk: 'Shake it out', fresh: 'Fresh grip', perfect: 'Perfect!', dyno2: 'Dyno ×2', dyno3: 'Dyno ×3',
 };
 
 export function start() {
@@ -27,11 +27,12 @@ export function start() {
   const view = new View($('scene'), trailer);
   if (trailer) return import('./trailer.js').then(({ director }) => director(view));
   const sound = new Sound();
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   let screen = 'title', camera = 'pov', r = race(), world, client, unwatch, tornDown = false;
   let publish = false, submission, board = 'time-v2', boardGen = 0, scores = [];
   let best = read('bars-v2', 600), fastest = read('ms-v2', 86400000);
   let last = 0, accum = 0, now = 0, down = 0, look = false, apex = -10, ending = 0;
-  let until = 0, priority = 0, rank = 1, field = 1;
+  let until = 0, priority = 0, caught = -1, rank = 1, field = 1;
   const playing = () => screen === 'hud' && !r.finished;
   const reset = bind(() => playing() && !r.fall, name => {
     sound.unlock();
@@ -73,7 +74,7 @@ export function start() {
     if (document.hidden || screen === 'hud') return;
     r = race(); camera = 'pov';
     $('pause').disabled = $('camera').disabled = false;
-    rank = field = 1; accum = down = ending = until = priority = 0; apex = -10;
+    rank = field = 1; accum = down = ending = until = priority = 0; apex = -10; caught = -1;
     $('call').hidden = true;
     submission = publish && crypto.randomUUID ? crypto.randomUUID() : null;
     resume();
@@ -164,7 +165,7 @@ export function start() {
     const hud = $('hud');
     const state = r.finished ? 'finished' : fall?.impact ? 'impact' : fall ? 'fall' : r.chalk ? 'chalk' : r.move ? 'reach' : 'swing';
     Object.assign(hud.dataset, { camera, next, state, drop: Math.round(fall?.drop ?? 0), peers: peers.length,
-      ready: beat.ready, left: Math.round(r.grip[0]), right: Math.round(r.grip[1]) });
+      ready: beat.ready, perfect: beat.perfect, left: Math.round(r.grip[0]), right: Math.round(r.grip[1]) });
     hud.classList.toggle('critical', risk && !fall);
     $('bar').textContent = r.bar;
     $('phase').textContent = r.bar < 300 ? 'Ascent' : r.bar === 300 ? 'Middle' : r.finished ? 'Finish' : 'Descent';
@@ -202,20 +203,27 @@ export function start() {
     $('needle').style.left = `${clamp(beat.pos) * 100}%`;
     $('zone').style.left = `${beat.low * 100}%`;
     $('zone').style.width = `${(beat.high - beat.low) * 100}%`;
+    if (!r.move) {
+      $('sweet').style.left = `${beat.sweetLow * 100}%`;
+      $('sweet').style.width = `${(beat.sweetHigh - beat.sweetLow) * 100}%`;
+    }
     $('swing').classList.toggle('back', back || !!r.chalk);
     $('zone').classList.toggle('split', r.pump && r.bar <= 597);
     $('power').textContent = r.move ? 'In flight' : r.chalk ? 'Chalking' : back ? '‹ Backswing' :
-      beat.pos > beat.high ? 'Wait' : !r.pump ? 'Launch ›' : beat.ready ? `Release ×${beat.count}` : 'Hold dyno';
+      beat.pos > beat.high ? 'Wait' : r.pump ? (beat.ready ? `Release ×${beat.count}` : 'Hold dyno') :
+      beat.ready ? 'Tap now ›' : 'Swing ›';
     $('pump').classList.toggle('ready', r.pump && beat.ready);
     $('combo').hidden = r.combo < 2;
-    $('combo').textContent = `×${r.combo} chain`;
-    $('gust').hidden = !!fall || Math.abs(r.wind) < .35;
-    $('gust').textContent = r.wind > 0 ? 'Gust →' : '← Gust';
+    // Two thresholds keep a gust from flashing on and off near its peak.
+    const gust = $('gust');
+    gust.hidden = !!fall || r.finished || Math.abs(r.wind) < (gust.hidden ? .5 : .32);
+    if (!gust.hidden) gust.textContent = r.wind > 0 ? 'Wind gust →' : '← Wind gust';
+    const tip = r.bar < 3 ? ' · Auto-grab' : r.bar < 10 ? ' · Mint = Perfect' : '';
     $('prompt').textContent = r.finished || fall?.impact ? '' :
       fall ? `Freefall · ${Math.ceil(fall.depth - fall.drop)} m left · ${Math.round(fall.speed)} m/s` :
       r.chalk ? `${r.chalk.hand ? 'Right' : 'Left'} tape · ${Math.round(r.tape[r.chalk.hand])}%` :
       r.move ? `Auto-grab · Bar ${r.bar + r.move.count}` : r.pump ? 'Release dyno in gold' :
-      risk ? 'Low grip · Chalk now' : `Tap ${hand} in gold${r.bar < 3 ? ' · Auto-grab' : ''}`;
+      risk ? 'Low grip · Chalk now' : `Tap ${hand} in gold${tip}`;
     $('call').hidden = now >= until;
   }
   for (let i = 0; i < 7; i++) {
@@ -224,7 +232,15 @@ export function start() {
   }
   function events() {
     for (const event of r.events) {
-      sound.hit(event);
+      sound.hit(event, r.combo);
+      if (event === 'grab') {
+        caught = now;
+        $('combo').textContent = `Streak ×${r.combo}`;
+        $('combo').classList.remove('milestone');
+        if (!reduced.matches) $('bar').animate([{ transform: 'scale(1.25)', color: 'white' }, { transform: 'scale(1)' }],
+          { duration: 180, easing: 'ease-out' });
+      }
+      if (event === 'streak') $('combo').classList.add('milestone');
       if (event === 300) apex = now;
       if (event === 600) { ending = now; $('pause').disabled = true; }
       if (event === 'slip') $('camera').disabled = $('pause').disabled = true;
@@ -232,9 +248,15 @@ export function start() {
       if (!message) continue;
       const important = typeof event === 'number' || event === 'impact' || event === 'slip';
       if (!important && priority && now < until) continue;
-      $('call').textContent = message;
+      // One floating badge at a time. Streaks and gusts have their own HUD slots.
+      const life = typeof event === 'number' ? 1.78 : event === 'perfect' ? .5 : .69;
+      const badge = document.createElement('span');
+      badge.style.animationDuration = `${life}s`;
+      badge.textContent = message;
+      if (event === 'perfect') badge.className = 'perfect';
+      $('call').replaceChildren(badge);
       priority = important;
-      until = now + (typeof event === 'number' ? 1.78 : .69);
+      until = now + life;
     }
     r.events.length = 0;
   }
@@ -263,7 +285,7 @@ export function start() {
     const peers = world?.peers(timestamp) || [];
     world?.send(pose(r));
     const intro = r.started ? 0 : clamp((.42 - r.time) * 3);
-    const tags = view.render(r, peers, camera, now, { down, intro });
+    const tags = view.render(r, peers, camera, now, { down, intro, catchAge: now - caught, reduced: reduced.matches });
     updateHUD(peers, tags);
     if ((r.finished && now - ending > 2.15) || r.fall?.after >= IMPACT_TIME) complete();
   }

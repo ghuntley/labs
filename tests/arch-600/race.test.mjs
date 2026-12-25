@@ -65,12 +65,42 @@ test('no burn before departure; one timed tap auto-grabs each bar and switches h
   assert.deepEqual(r.grip, [100, 100]); assert.equal(r.elapsed, 0);
   swing(r); assert.equal(r.bar, 1); assert.equal(r.next, 1);
   swing(r); assert.equal(r.bar, 2); assert.equal(r.next, 0);
-  assert.deepEqual(r.events, ['launch', 'grab', 'launch', 'grab']);
+  assert.deepEqual(r.events, ['launch', 'perfect', 'grab', 'launch', 'perfect', 'grab']);
   assert.equal(r.combo, 2); assert.ok(r.omega > 0 && r.tape.every(n => n < 100));
-  advance(r, 2); assert.equal(r.combo, 0);
+  advance(r, 3); assert.equal(r.combo, 0);
 });
 
-test('the gold release window still narrows across the span and late taps plunge', () => {
+test('the first 60 bars support a steady, unchalked rhythm even at the edge of gold', () => {
+  const r = race(), milestones = [];
+  let last = 0;
+  for (let bar = 1; bar <= 60; bar++) {
+    waitFor(r, ready);
+    assert.ok(!timing(r).perfect && r.time - last < .7 && Math.abs(r.wind) < .1);
+    last = r.time;
+    input(r, r.next);
+    waitFor(r, s => !s.move);
+    assert.equal(r.bar, bar); assert.equal(r.combo, bar);
+    if (r.events.includes('streak')) milestones.push(bar);
+    r.events.length = 0;
+  }
+  assert.deepEqual(milestones, [5, 10, 25, 50]);
+  assert.ok(Math.min(...r.grip) > 25);
+});
+
+test('both bands tighten smoothly, with a readable opening and a tight finish', () => {
+  let width = .231;
+  for (let bar = 0; bar < 600; bar++) {
+    const { low, high, sweetLow, sweetHigh } = timing({ ...race(), bar });
+    assert.ok(low < sweetLow && sweetLow < sweetHigh && sweetHigh < high);
+    assert.ok(Math.abs(sweetLow + sweetHigh - low - high) < 1e-10);
+    assert.ok(high - low < width && width - (high - low) < .002);
+    width = high - low;
+    if (bar <= 100) assert.ok(width > .20);
+  }
+  assert.ok(width <= .105);
+});
+
+test('the gold release window narrows in real time and late taps plunge', () => {
   function windowAt(bar) {
     const r = { ...race(), bar };
     waitFor(r, ready);
@@ -80,22 +110,41 @@ test('the gold release window still narrows across the span and late taps plunge
     return r.time - start;
   }
   const early = windowAt(0), late = windowAt(590);
-  assert.ok(early < .17 && early > .09);
-  assert.ok(late < early && late > .05);
+  assert.ok(early >= .19 && early < .26);
+  assert.ok(late < .11 && late > .05);
 });
 
 test('pressing early, at the peak, on the return, or without momentum always drops', () => {
-  for (const [angle, omega] of [[-.2, 2], [.13, 2.1], [.47, 2], [.79, 0], [.3, -2], [.3, .4]]) {
+  for (const [angle, omega] of [[-.2, 2], [.065, 2.1], [.535, 2], [.79, 0], [.3, -2], [.3, .4]]) {
     for (const pump of [false, true]) {
       const r = { ...race(), angle, omega };
       if (pump) input(r, 'pump');
-      assert.equal(r.omega, omega);
+      assert.equal(r.omega, omega); assert.ok(!timing(r).ready && !timing(r).perfect);
       input(r, pump ? 'release' : 0);
       assert.ok(r.fall && !r.move && !r.pump);
       advance(r, .4); assert.ok(pose(r).drop > 0);
       if (omega < 0) assert.ok(pose(r).drift < 0);
     }
   }
+});
+
+test('the mint center gives a faster arc, carry, grip and chain time without requiring a perfect', () => {
+  function catchAt(angle, perfect) {
+    const r = { ...race(), angle, omega: 2 };
+    assert.ok(ready(r)); assert.equal(timing(r).perfect, perfect);
+    input(r, 0);
+    assert.equal(r.move.perfect, perfect); assert.equal(timing(r).perfect, false);
+    waitFor(r, s => !s.move);
+    assert.equal(r.bar, 1); assert.equal(r.fall, null);
+    assert.deepEqual(r.events, perfect ? ['launch', 'perfect', 'grab'] : ['launch', 'grab']);
+    return r;
+  }
+  const good = catchAt(.22, false), perfect = catchAt(.30, true);
+  catchAt(.13, false); catchAt(.47, false);
+  assert.ok(perfect.time < good.time && perfect.omega > good.omega);
+  assert.ok(perfect.grip[0] > good.grip[0] && perfect.grip[0] < 100);
+  advance(good, 2); advance(perfect, 2);
+  assert.equal(good.combo, 0); assert.equal(perfect.combo, 1);
 });
 
 test('a launch over 13 cm short of centre can still catch, but not one beyond reach', () => {
@@ -157,7 +206,21 @@ test('forward velocity determines arrival and dynos auto-grab the farthest reach
   input(weak, 'pump'); assert.equal(timing(weak).count, 3);
   input(weak, 'release'); waitFor(weak, s => !s.move);
   assert.equal(weak.bar, 2); assert.equal(weak.combo, 2);
-  assert.deepEqual(weak.events, ['launch', 'grab', 'dyno2']);
+  assert.deepEqual(weak.events, ['launch', 'perfect', 'grab', 'dyno2']);
+});
+
+test('a triple crossing a streak threshold celebrates once and credits only secured bars', () => {
+  for (const n of [5, 10, 25, 50, 75, 100]) {
+    const r = { ...race(), bar: n - 1, combo: n - 1, chain: 1.65, omega: 2.5 };
+    const { low, high } = timing(r);
+    r.angle = low + high - 1 + .01;
+    input(r, 'pump'); input(r, 'release');
+    assert.equal(r.combo, n - 1); assert.deepEqual(r.events, ['launch', 'perfect']);
+    waitFor(r, s => !s.move);
+    assert.equal(r.combo, n + 2); assert.ok(r.events.includes('dyno3'));
+    swing(r);
+    assert.equal(r.events.filter(e => e === 'streak').length, 1);
+  }
 });
 
 test('hesitation drains grip faster late in the crossing; chalk still loads the supporting hand', () => {
@@ -175,7 +238,7 @@ test('hesitation drains grip faster late in the crossing; chalk still loads the 
   const spent = { ...race(), angle: .3, omega: 2.1, grip: [.8, 100] };
   input(spent, 0); advance(spent, .6);
   assert.equal(spent.fall.reason, 'Grip lost'); assert.equal(spent.bar, 0);
-  assert.deepEqual(spent.events, ['launch', 'slip']);
+  assert.deepEqual(spent.events, ['launch', 'perfect', 'slip']);
 });
 
 test('freefall accelerates all 216 metres, hits once and cannot resume or score a finish', () => {

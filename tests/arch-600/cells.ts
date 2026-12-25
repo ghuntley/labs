@@ -42,6 +42,8 @@ export const ui = extract(({ document: d, window: w }) => {
     prompt: text('prompt'), litHand: !!d.querySelector('#controls .next'),
     marker: parseFloat(el('needle')?.style.left ?? ''), zone: parseFloat(el('zone')?.style.left ?? ''),
     width: parseFloat(el('zone')?.style.width ?? ''),
+    perfect: hud?.perfect === 'true', sweetVisible: shown('sweet'),
+    sweet: parseFloat(el('sweet')?.style.left ?? ''), sweetWidth: parseFloat(el('sweet')?.style.width ?? ''),
     freeSolo: !/tether|harness|back on|not your bar/i.test(text('game')),
     bar: Number(text('bar')), phase: text('phase'), combo: shown('combo') ? text('combo') : '',
     route: parseFloat(el('marker')?.style.left ?? ''), camera: hud?.camera, state: hud?.state, next: hud?.next,

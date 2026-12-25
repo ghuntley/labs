@@ -19,6 +19,18 @@ function burst(batch, at, age) {
   }
 }
 
+// A palm-sized spray anchored to the caught rung, using the existing cast batch.
+function chalkPop(batch, bar, x, t) {
+  const palm = frame(pivot(bar, x), slope(bar));
+  for (let i = 0; i < 12; i++) {
+    const a = i * 2.4, d = .066 + (.14 + i % 4 * .044) * Math.sqrt(t);
+    const pos = V(Math.cos(a) * d, Math.sin(a) * d * .8 - .11 * t * t, .085 + i % 4 * .02 * t);
+    const size = (.008 + i % 3 * .002) * (1 - t);
+    if (i % 3) batch.add('ball', 0xffffff, pos, size, size, size, null, palm);
+    else batch.add('box', 0xffd629, pos, size * 4, size, size, [0, 0, a], palm);
+  }
+}
+
 export class View {
   constructor(canvas, trailer) {
     const gl = canvas.getContext('webgl2', { alpha: false, antialias: trailer || devicePixelRatio < 1.6,
@@ -74,6 +86,7 @@ export class View {
     }
     cam.clearViewOffset();
     cam.rotation.order = 'YXZ';
+    const m = r.move, arcPulse = m ? Math.sin(Math.PI * flightProgress(m)) : 0;
     let fov = 55, roll = 0;
     if (title) {
       const motion = Math.sin(.31 * t);
@@ -105,8 +118,7 @@ export class View {
       const v = mode === 'vertigo' ? 1 : (opts.down || 0), s = slope(p.p);
       const sway = p.sway, bob = Math.sin(t * 2.7) * .012, a = p.a;
       const arc = frame(root, s);
-      const m = r.move;
-      const flight = m ? .36 * m.count * Math.sin(Math.PI * flightProgress(m)) : 0;
+      const flight = m ? .36 * m.count * arcPulse : 0;
       cam.position.copy(V(-.016, -.564 + .062 * a * a + bob - flight * .115, .606 - a * .18 + .066 * v).applyMatrix4(arc));
       const pitch = s + .23 - a * .05 - .13 * r.wind;
       cam.rotation.set(mix(pitch, -1.48, v), .076 + .21 * sway + v * .3, 0);
@@ -122,6 +134,16 @@ export class View {
       cam.position.copy(root).add(V(-Math.cos(az) * distance, lift, Math.sin(az) * distance));
       cam.lookAt(root.clone().add(V(overtake ? .6 : 0, -1.06, -.25)));
       fov = portrait ? 69 : 58;
+    }
+    if (!r.fall && !opts.reduced && (mode === 'pov' || mode === 'drone')) {
+      if (m) fov += arcPulse * ((pov ? 0 : 1.6 * m.count) + (m.perfect ? 2.5 : 0));
+      if (opts.catchAge < .24) {
+        const u = opts.catchAge / .24, kick = (1 - u) ** 3, side = r.next ? -1 : 1;
+        fov -= kick * (pov ? 2.4 : 1.6);
+        cam.rotation.x += kick * .018;
+        roll += side * kick * .012;
+        chalkPop(cast, r.bar, side * (pov && portrait ? .23 : .33), u);
+      }
     }
     if (opts.position) cam.position.fromArray(opts.position);
     if (opts.target) cam.lookAt(...opts.target);

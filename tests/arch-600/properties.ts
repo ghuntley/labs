@@ -29,6 +29,21 @@ export const ready_only_in_the_forward_band = always(() => {
   return u.view !== 'hud' || !u.ready || (u.forward && u.state === 'swing' &&
     u.marker >= u.zone - .01 && u.marker <= u.zone + u.width + .01);
 });
+export const perfect_glow_matches_the_inner_forward_band = always(() => {
+  const u = ui.current;
+  if (u.view !== 'hud') return true;
+  if (!u.forward || u.state !== 'swing') return !u.perfect && !u.sweetVisible;
+  const end = u.sweet + u.sweetWidth;
+  return u.sweetVisible && u.zone < u.sweet && u.sweet < end && end < u.zone + u.width &&
+    (u.perfect ? u.ready && u.marker >= u.sweet - .01 && u.marker <= end + .01 :
+      !u.ready || u.marker <= u.sweet + .01 || u.marker >= end - .01);
+});
+export const streak_cannot_exceed_secure_bars = always(() => {
+  const u = ui.current;
+  if (!u.combo) return true;
+  const n = Number(u.combo.split('×')[1]);
+  return Number.isInteger(n) && n >= 2 && n <= u.bar;
+});
 export const flight_shows_auto_grab_without_a_second_input = always(() => {
   const u = ui.current;
   return u.view !== 'hud' || u.state !== 'reach' || (!u.litHand && !u.ready && u.prompt.startsWith('Auto-grab'));

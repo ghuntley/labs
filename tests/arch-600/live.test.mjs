@@ -20,8 +20,8 @@ test('closed pose contract fits the motion budget; absolute progress cannot rewi
   assert.equal(validate(s, sample(311).state), false);
   assert.equal(validate(sample(600).state, s), true);
 });
-test('live progress waits for the automatic dyno catch, then freezes through a grip-loss plunge', () => {
-  const field = new Field(), r = { ...race(), bar: 297, angle: .38, omega: 2.6 };
+test('live progress waits for a perfect dyno catch, then freezes through a grip-loss plunge', () => {
+  const field = new Field(), r = { ...race(), bar: 297, angle: .35, omega: 2.6 };
   let seq = 0, last;
   function snapshot() {
     for (let i = 0; i < 12; i++) tick(r);
@@ -32,6 +32,7 @@ test('live progress waits for the automatic dyno catch, then freezes through a g
     return field.sample(now + 110)[0];
   }
   input(r, 'pump'); input(r, 'release');
+  assert.ok(r.move.perfect && r.move.count === 3);
   const flying = snapshot();
   assert.equal(flying.bar, 297); assert.ok(flying.p > 297 && flying.p < 300);
   input(r, 1); // An eager tap in flight must not transmit a slip.

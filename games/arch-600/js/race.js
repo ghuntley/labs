@@ -27,14 +27,18 @@ export function flightProgress(m) {
 export function timing(r) {
   if (r.move) {
     const pos = flightProgress(r.move);
-    return { pos, low: 0, high: pos, ready: false };
+    return { pos, low: 0, high: pos, ready: false, perfect: false };
   }
+  // Keep the early beat steady. Both bands use the same angles for input and HUD.
   const level = r.bar / 600;
-  const center = .30 + level * (.05 + .07 * Math.sin(r.bar * .73));
-  const half = .16 - .06 * level;
+  const center = .30 + ease(level) * (.05 + .07 * Math.sin(r.bar * .73));
+  const half = mix(.23, .10, level), sweet = half / 3;
+  const error = Math.abs(r.angle - center);
+  const ready = !r.finished && !r.fall && !r.chalk && r.omega > 1 && error <= half;
   const count = r.pump ? Math.min(600 - r.bar, r.angle < center ? 2 : 3) : 1;
   return { pos: .5 + r.angle * .5, low: .5 + (center - half) * .5, high: .5 + (center + half) * .5,
-    ready: !r.finished && !r.fall && !r.chalk && r.omega > 1 && Math.abs(r.angle - center) <= half, count };
+    sweetLow: .5 + (center - sweet) * .5, sweetHigh: .5 + (center + sweet) * .5,
+    ready, perfect: ready && error <= sweet, count };
 }
 
 function plunge(r, reason) {
@@ -49,40 +53,46 @@ function plunge(r, reason) {
 }
 
 function launch(r) {
-  const { ready, count } = timing(r);
+  const { ready, perfect, count } = timing(r);
   r.pump = false;
   if (!ready) return plunge(r, r.omega < 0 ? 'Backswing' : r.angle < .3 ? 'Early release' : 'Late release');
-  const speed = ARM * r.omega * Math.cos(r.angle) * (1 + .82 * (count - 1));
+  const speed = ARM * r.omega * Math.cos(r.angle) * (1 + .82 * (count - 1)) * (perfect ? 1.2 : 1);
   const start = ARM * Math.sin(r.angle), duration = .6 + .08 * (count - 1);
   // Aim past intervening bars on a dyno, but take a nearer one if the
   // launch lacks the range. Even the first bar still has to be reached.
   const range = start + speed * duration + CATCH_RADIUS;
   const bars = clamp(Math.floor(range / GAP), 1, count);
   r.move = { hand: r.next, count: bars, start, x: start, target: GAP * bars,
-    speed, radius: CATCH_RADIUS, age: 0, duration };
+    speed, perfect, radius: CATCH_RADIUS, age: 0, duration };
   r.events.push('launch');
+  if (perfect) r.events.push('perfect');
 }
 
 function grab(r) {
-  const { hand, count, speed } = r.move;
+  const { hand, count, speed, perfect } = r.move;
   r.grip[hand] = Math.max(0, r.grip[hand] - .8 * count);
   if (!r.grip[hand]) return plunge(r, 'Grip lost');
+  // Only a secure catch earns the rebate. It never rescues an empty hand.
+  if (perfect) r.grip[hand] += .55;
   const previous = r.bar;
   r.move = null;
   r.next = 1 - hand;
   r.bar += count;
   r.held = 0;
   r.combo += count;
-  r.chain = 1.65;
+  r.chain = perfect ? 2.75 : 1.65;
   r.best = Math.max(r.best, r.combo);
   r.dynos += +(count > 1);
   r.tape[hand] = Math.max(0, r.tape[hand] - 1.2 * count);
-  // Absorb excess speed at contact so even a one-step crossing leaves
-  // a playable forward swing rather than spinning over the new pivot.
+  // Absorb the extra speed of a dyno so the next beat stays readable.
   r.angle = CATCH_ANGLE;
-  r.omega = Math.min(8, speed / ARM * Math.cos(r.angle) + .32);
+  r.omega = Math.min(2.65 + 2 * r.bar / 600, speed / ARM * Math.cos(r.angle) + .32);
   r.events.push('grab');
   if (count > 1) r.events.push(`dyno${count}`);
+  // A triple can cross a milestone without landing on it.
+  for (let n = r.combo - count + 1; n <= r.combo; n++) {
+    if (n === 5 || n === 10 || n % 25 === 0) r.events.push('streak');
+  }
   for (const b of [100, 300, 500, 600]) if (previous < b && r.bar >= b) r.events.push(b);
   r.finished = r.bar === 600;
 }
@@ -126,7 +136,8 @@ export function tick(r, windTime) {
   }
   if (r.started) r.elapsed += STEP;
   const t = windTime ?? r.time, level = r.bar / 600;
-  r.wind = (.06 + .55 * exposure(r.bar) ** 3 + .58 * level) * (.64 * Math.sin(t * 1.74) + .36 * Math.sin(t * 4.1));
+  const gust = .03 + .87 * ease(level) + .55 * exposure(r.bar) ** 5;
+  r.wind = gust * (.64 * Math.sin(t * 1.74) + .36 * Math.sin(t * 4.1));
   r.sway += (r.wind * .21 - r.sway) * STEP * 3;
   r.chain = Math.max(0, r.chain - STEP);
   if (!r.chain) r.combo = 0;
@@ -142,22 +153,24 @@ export function tick(r, windTime) {
   }
   // Leg drive replaces lost energy, not direction. Pumping cannot reverse a
   // backswing. Faster spans and gusts change the instant of the next beat.
-  const k = 9.6 + level * (4 + 2.3 * Math.sin(r.bar * .49));
+  const k = 9.6 + ease(level) * (5 + 2.3 * Math.sin(r.bar * .49));
   const energy = .5 * r.omega ** 2 + k * (1 - Math.cos(r.angle));
   const drive = clamp(k * (1 - Math.cos(r.pump ? .98 : .78)) - energy, -6, 3);
   r.omega += (-k * Math.sin(r.angle) + drive * r.omega + 2.1 * r.wind) * STEP;
   r.angle += r.omega * STEP;
   if (!r.started) return;
   r.held += STEP;
-  const fatigue = Math.max(0, r.held - 1) ** 2 * (4.5 + 5 * level);
+  // Light opening loads reward a steady rhythm, not hanging indefinitely.
+  const wear = r.chalk ? 1 : .42 + .58 * ease(r.bar / 340);
+  const fatigue = Math.max(0, r.held - mix(1.35, 1, level)) ** 2 * (4.5 + 5 * level);
   for (let h = 0; h < 2; h++) {
     if (h === r.chalk?.hand) {
       r.grip[h] = Math.min(100, r.grip[h] + 115 * STEP);
       r.tape[h] = Math.min(100, r.tape[h] + 98 * STEP);
     } else {
       const load = (r.chalk ? 1.8 : 1) * (1 + Math.abs(r.wind) * .42 + (r.pump ? .32 : 0));
-      r.tape[h] = Math.max(0, r.tape[h] - load * 3 * STEP);
-      r.grip[h] = Math.max(0, r.grip[h] - load * (3.5 + (100 - r.tape[h]) * .024 + fatigue) * STEP);
+      r.tape[h] = Math.max(0, r.tape[h] - load * wear * 3 * STEP);
+      r.grip[h] = Math.max(0, r.grip[h] - load * (wear * (3.5 + (100 - r.tape[h]) * .024) + fatigue) * STEP);
       if (!r.grip[h]) return plunge(r, 'Grip lost');
     }
   }
