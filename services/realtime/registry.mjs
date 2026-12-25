@@ -159,6 +159,21 @@ const convoy = {
     (!s.crash || (!s.v && !s.air)) && (!prev || s.run > prev.run || (s.run === prev.run && s.s >= prev.s)),
 };
 
+// Million Jump: centimetres and hundredths of a pose. Only a new run can
+// rewind progress. Terminal poses keep animating on the same landing.
+const skater = shape({ run: count(99_999_999), style: count(3), count: count(8),
+  state: s => ['ready', 'roll', 'air', 'fall', 'win'].includes(s), x: count(1000, -1000),
+  s: count(6500), y: count(400), lean: count(100, -100), air: count(100), charge: count(100),
+  age: count(400), impact: count(100) });
+const basin = {
+  max: 8,
+  validate: (s, prev) => skater(s) && (s.count === 8) === (s.state === 'win') &&
+    (s.state !== 'ready' || !s.s && !s.count) && (s.state === 'air' || !s.air && !s.y) &&
+    (!prev || s.run > prev.run || s.run === prev.run && s.count >= prev.count && s.s >= prev.s &&
+      (prev.state === 'ready' || prev.style === s.style) &&
+      (!['win', 'fall'].includes(prev.state) || s.state === prev.state && s.age >= prev.age)),
+};
+
 // Public namespaces are opt-in. Keep old save decoders when adding schemas.
 export const registry = new Map([
   ['bunyip', game({ 'score-v1': board(points) }, shape({ score: points, depth: count(1_000) }))],
@@ -178,6 +193,12 @@ export const registry = new Map([
   ['hydroplane', game({ 'distance-v1': board(metres), 'score-v1': board(points), 'crossings-v1': board(count(11)) },
     shape({ stage: count(100_000, 1), cash: count(1_000_000_000), owned: n => integer(n, 5, 2047) && (n & 5) === 5,
       engine: count(5), nitro: count(5), aero: count(5), distance: metres, score: points, crossings: count(11) }))],
+  ['million-jump', {
+    liveModes: { 'basin-v1': basin },
+    // 30,000 minus elapsed milliseconds; only clean dock landings rank.
+    ...game({ 'clean-v1': board(count(23000, 10000)) }, d => exact(d, 'best', 'ms') &&
+      integer(d.best, 0, 8) && (d.best === 8 ? integer(d.ms, 7000, 20000) : d.ms === 0)),
+  }],
   ['ibis', game({ 'score-v1': board(haul) }, shape({ score: haul }))],
   ['roo', game({ 'kev-v1': punches, 'shazza-v1': punches, 'trev-v1': punches, 'gazza-v1': punches, 'rog-v1': punches },
     shape({ unlocked: count(5, 1) }))],

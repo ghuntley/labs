@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#101223">
+  <title>Million Jump — Floating skate challenge</title>
+  <link rel="icon" href="jump.svg">
+  <link rel="preload" href="../skyspine/assets/barlow.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="modulepreload" href="../skyspine/vendor/three.module.min.js">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body data-screen="title">
+  <svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" hidden>
+    <symbol id="cup" viewBox="0 0 24 24"><path d="M7 3h10v7a5 5 0 0 1-10 0zM7 5H3q0 6 4 6m10-6h4q0 6-4 6M12 15v5m-4 1h8"/></symbol>
+    <symbol id="volume" viewBox="0 0 24 24"><path d="M2 9h4l6-5v16l-6-5H2z" fill="currentColor"/><path d="M16 8q4 4 0 8m3-11q7 7 0 14"/></symbol>
+    <symbol id="quiet" viewBox="0 0 24 24"><path d="M2 9h4l6-5v16l-6-5H2z" fill="currentColor"/><path d="m16 9 6 6m0-6-6 6"/></symbol>
+    <symbol id="question" viewBox="0 0 24 24"><path stroke-width="3.3" d="M6 8C6 1 18 1 18 8c0 4-6 4-6 7m0 5v.1"/></symbol>
+    <symbol id="pauseIcon" viewBox="0 0 24 24"><path stroke-width="5" stroke-linecap="butt" d="M7 4v16M17 4v16"/></symbol>
+    <symbol id="retryIcon" viewBox="0 0 24 24"><path d="M4 10a8 8 0 1 1 1.5 7M4 4v6h6"/></symbol>
+    <symbol id="arrow" viewBox="0 0 32 24"><path fill="currentColor" stroke="none" d="M0 1h10l9 11-9 11H0l9-11zM13 1h10l9 11-9 11H13l9-11z"/></symbol>
+    <symbol id="face" viewBox="0 0 76 76">
+      <path d="M2 76Q5 60 23 58L28 41h22l-1 13 10 7 8 15" fill="var(--skin)"/>
+      <path d="M22 36Q24 10 47 16l12 10-2 10 5 8-6 2-4 12-14-2-10-8Z" fill="var(--skin)"/>
+      <path d="M36 55l14 3-3 7z" fill="#371624" stroke="none"/>
+      <path d="M10 44q7-7 6-15 4-26 34-16l7 14-17-2-6 13-7 9-12 5 1-7Z" fill="#31202a"/>
+      <path d="M32 39q-8-10-8 0 0 5 5 6m16-10 9-1m-5 4v2m1 9 5-1" fill="var(--skin)"/>
+      <path d="m12 63 22 8 21-12" fill="none" stroke="#fff6e4" stroke-width="1.75"/>
+    </symbol>
+    <symbol id="cap" viewBox="0 0 76 76"><path d="m19 20-16 6 1 4 27-5" fill="var(--hat)"/><path d="M15 25Q15 4 38 5q16 1 23 21L15 29Z" fill="var(--hat)"/><path d="M44 25q5-13 13-1" fill="var(--skin)"/><path d="m23 20 5-8m2 8 5-8" stroke="var(--accent)"/></symbol>
+    <symbol id="shirt" viewBox="0 0 76 76"><path d="M0 77q2-16 22-21l17 9 13-10q15 7 17 22" fill="var(--tee)"/></symbol>
+  </svg>
+  <main id="game">
+    <canvas id="scene" aria-label="Million Jump skate basin"></canvas>
+    <div id="labels"></div>
+    <div id="presence"><i></i><span id="live">Solo</span></div>
+    <nav id="tools" aria-label="Options">
+      <button id="rank" aria-label="Leaderboard and progress" title="Leaderboard and progress"><svg><use href="#cup"/></svg></button>
+      <button id="restart" hidden aria-label="Restart" title="Restart (R)"><svg><use href="#retryIcon"/></svg></button>
+      <button id="sound" aria-label="Sound effects" aria-pressed="true" title="Sound effects"><svg><use href="#volume"/></svg></button>
+      <button id="help" aria-label="How to play" title="How to play"><svg><use href="#question"/></svg></button>
+      <button id="pause" hidden aria-label="Pause" title="Pause (Esc)"><svg><use href="#pauseIcon"/></svg></button>
+    </nav>
+    <section id="title">
+      <h1><img id="logo" src="jump.svg" alt="Million Jump" width="540" height="306"></h1>
+      <div id="setup">
+        <div id="styles" role="group" aria-label="Choose a skater">
+          <button id="tie" aria-label="Tie-dye shorts, backwards cap" aria-pressed="true"><svg viewBox="0 0 76 76"><use href="#face"/><use href="#cap"/></svg></button>
+          <button id="beanie" aria-label="White tee, grey beanie" aria-pressed="false"><svg viewBox="0 0 76 76"><use href="#face"/><use href="#shirt"/><path d="M14 24Q17 0 37 4q19 0 23 22" fill="#6b7488"/><path d="m12 23 47-5 4 10-51 6Z" fill="#858da1"/><path d="M45 22h9v6h-9z" fill="white" stroke-width="1"/></svg></button>
+          <button id="brown" aria-label="Brown tee and cap" aria-pressed="false"><svg viewBox="0 0 76 76"><use href="#face"/><use href="#cap"/><use href="#shirt"/></svg></button>
+          <button id="stripe" aria-label="Black shorts, white side stripes" aria-pressed="false"><svg viewBox="0 0 76 76"><use href="#face"/><path d="M18 37Q7 37 13 27q-7-8 3-11-1-10 11-8 6-8 12-2 11-7 14 3 15 2 9 11 11 9-6 12l-4-5-19 3-6 6Z" fill="#201922"/></svg></button>
+        </div>
+        <button id="play" class="primary">Drop in <svg><use href="#arrow"/></svg></button>
+        <div id="record" hidden></div>
+      </div>
+      <footer><span><kbd>A</kbd><kbd>D</kbd> Steer</span><span><kbd>W</kbd><kbd>S</kbd> Speed</span><span><kbd>Space</kbd> Hold &amp; release to ollie</span><span><kbd>R</kbd> Retry</span></footer>
+      <span id="host" hidden></span>
+    </section>
+    <section id="hud" hidden>
+      <div id="score"><b>Obstacles</b><div><strong id="count">0</strong>/8</div><div id="ticks"></div><time id="timer">0.000</time></div>
+      <div id="speed"><strong>0</strong> km/h</div>
+      <div id="feedback"></div>
+      <div id="drive">
+        <div id="stick" aria-label="Drag to steer and pump"><span>▲</span><span>◀</span><span>▶</span><span>▼</span><i id="knob"></i></div>
+        <button id="ollie" aria-pressed="false" aria-label="Hold and release to ollie">Ollie</button>
+        <div id="meter"><b id="cue"></b><div id="track"><i id="zone"></i><i id="needle"></i></div><small id="tip"></small></div>
+      </div>
+    </section>
+    <section id="paused" class="overlay" hidden>
+      <div><h2>Paused</h2><p id="split"></p><button class="primary" id="resume">Resume <svg><use href="#arrow"/></svg></button>
+        <div class="row"><button id="retry">Restart</button><button id="quit">Menu</button></div>
+      </div>
+    </section>
+    <section id="result" class="overlay" hidden>
+      <div><h2 id="verdict"></h2><strong id="finish"></strong><p id="hint"></p>
+        <button id="again" class="primary">Try again <svg><use href="#retryIcon"/></svg></button>
+        <div class="row"><button id="scores">Leaderboard</button><button id="home">Menu</button></div>
+      </div>
+    </section>
+    <dialog id="guide" aria-label="How to play">
+      <button id="close" aria-label="Close guide">×</button>
+      <h2>How to ride</h2>
+      <p>Stick eight landings in a row. You roll automatically. Watch the marker at the bottom of the screen.</p>
+      <h3>Charge &amp; pop</h3><p>Hold Ollie or Space to crouch. Release in the green at each edge. A tap goes shorter. Start your next charge in the air on the tiny squares.</p>
+      <h3>Carve &amp; balance</h3><p>Drag the stick or use A / D or ← / →. Nudge into the bends, then let go before landing. Hit the centre with your weight level for a speed boost.</p>
+      <h3>Fastest clean run</h3><p>Push up to pump, down to slow (W / S or ↑ / ↓). Restart with R and pause with Esc. Up to eight skaters share the course without collisions. Opt in at the trophy before dropping in to post a time.</p>
+    </dialog>
+    <p id="notice" role="alert" hidden></p>
+  </main>
+  <script data-cfasync="false" type="module" src="js/main.js"></script>
+</body>
+</html>

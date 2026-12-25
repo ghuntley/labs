@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 540 306">
+  <defs>
+    <path id="million" fill-rule="evenodd" d="M0 94 2 0h32l11 41L61 0h31l-2 94H63l2-46-17 38H36L25 47l-1 47ZM99 0h29l-2 94H97Zm37 0h29l-2 70h27l-3 24h-53Zm63 0h29l-2 70h27l-4 24h-52Zm62 0h29l-2 94h-29Zm55 0h39l14 14-2 66-14 14h-40l-16-14 2-66Zm11 23-1 48h13l1-48Zm50-23h26l18 43 1-43h27l-2 94h-27l-17-42-2 42h-26Z"/>
+    <path id="jump" fill-rule="evenodd" d="M16 100h88l-2 104-18 20H15l-17-16 2-41 37-4v29h22l3-59H16Zm99 0h41l-2 92h21l2-92h40l-3 105-20 19h-65l-17-18Zm112 0h45l13 52 21-52h45l-4 124h-38l3-61-21 50h-19l-12-50-3 61h-34Zm134 0h79l16 18-2 50-18 18h-38l-2 38h-40Zm39 31-1 27h17l1-27Z"/>
+    <g id="letters"><use xlink:href="#million"/><use xlink:href="#jump"/></g>
+  </defs>
+  <g transform="translate(78 52) rotate(-5) skewX(-13)" stroke-linejoin="round">
+    <g fill="#ff3386">
+      <path d="M-74 134 135 91 0 147Zm9 63 180-43L3 212Zm51 54 160-42-15 17 293-13-322 40 28-14ZM337 56l132-28-38 24 48-1-77 31Z"/>
+      <path d="m-33-30 12 16L1-20-13-3l11 20-22-8-16 16 1-21-21-10 24-3Z"/>
+    </g>
+    <g stroke="#101223" fill="#101223" stroke-width="17">
+      <use xlink:href="#letters" transform="translate(-4 8)"/><use xlink:href="#letters"/>
+      <path d="M-24 67 25 54l-13 9 47-1-35 17ZM-48 161l78-16-20 6 18 4-42 6Zm380 62 89-22-66 24Z" stroke="none"/>
+    </g>
+    <use xlink:href="#million" fill="#fff"/>
+    <use xlink:href="#jump" fill="#d9ff15"/>
+    <path fill="#101223" d="m93 107 11-3v3l-17 4Zm77-16 19-6-1 3ZM17 223l44-7-12 4 20 1-57 8zm181-42 19-5v3Zm42-18-17 6v-4Zm141-26-23 4v-4Zm50-82 17-7v4ZM-2 35l26-3-27 8Z"/>
+    <path fill="#fff" d="M-27 99 51 98l-7 5zM-49 132l93-9-13 6zm144 106 91-9-44 8z"/>
+    <path fill="#ff3386" d="m452 182 6 15 19-3-14 11 5 15-15-8-16 12 7-18-14-9 18-1Z"/>
+  </g>
+</svg>

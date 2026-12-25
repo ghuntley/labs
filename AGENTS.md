@@ -4,6 +4,9 @@ Guidance for coding agents working in this repo. See README.md for the layout.
 
 ## Games / realtime
 
+All games on labs.ghuntley.com MUST have live multiplayer. Use the shared
+realtime server (`/realtime/v1/`) via `/sdk/labs.js`.
+
 Before integrating multiplayer, live leaderboards or saved progress, read both
 [srv/sdk/skill.md](srv/sdk/skill.md) and [srv/sdk/agent.md](srv/sdk/agent.md).
 Use `serve-realtime` for the local demo and `test-realtime` for the shared gates.

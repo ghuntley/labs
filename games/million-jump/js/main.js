@@ -1,0 +1,283 @@
+import { createProgress, lifecycle, storage } from '../../progress.js';
+import { rider, cue, step, clamp, course, STEP, bestOf, records, timeScore, timeLabel } from './course.js';
+import { controls } from './input.js';
+import { Effects } from './audio.js';
+import { basin } from './net.js';
+
+const $ = id => document.getElementById(id);
+const say = (id, str) => {
+  if ($(id).textContent !== str) $(id).textContent = str;
+};
+const audio = new Effects(storage.get('million-jump.muted') !== 'yes');
+const progress = createProgress('million-jump', records);
+const coarse = matchMedia('(pointer: coarse)');
+const choices = Array.from($('styles').children);
+const ticks = course.slice(1).map(() => $('ticks').appendChild(document.createElement('i')));
+const advice = {
+  late: 'Missed the edge. Release a little sooner.',
+  short: 'Came up short. Hold longer or pop later.',
+  long: 'Overshot it. Pop earlier or tap for less air.',
+  edge: 'Off the side. Steer toward the centre.',
+  balance: 'Too much lean. Let go of steer before landing.',
+};
+let view,
+  live,
+  screen,
+  run = 0,
+  me,
+  countdown,
+  last,
+  lastSent,
+  elapsed,
+  clock = 0,
+  noticeTimer;
+let pendingDrop = false;
+const input = controls(command, () => audio.unlock());
+function notice(message) {
+  say('notice', message);
+  $('notice').hidden = false;
+  clearTimeout(noticeTimer);
+  noticeTimer = setTimeout(() => {
+    $('notice').hidden = true;
+  }, 3200);
+}
+function soundIcon() {
+  $('sound').setAttribute('aria-pressed', String(audio.enabled));
+  $('sound')
+    .querySelector('use')
+    .setAttribute('href', audio.enabled ? '#volume' : '#quiet');
+}
+function record(data) {
+  $('record').hidden = !data.best;
+  say('record', records.describe(data));
+}
+function presence(n) {
+  if (!n) $('labels').replaceChildren();
+  $('presence').classList.toggle('online', !!n);
+  say('live', n ? `${n} live` : 'Solo');
+}
+function show(name) {
+  screen = document.body.dataset.screen = name;
+  for (const id of ['title', 'hud', 'paused', 'result']) $(id).hidden = id !== (name === 'play' ? 'hud' : name);
+  for (const id of ['rank', 'help']) $(id).hidden = name !== 'title';
+  for (const id of ['pause', 'restart']) $(id).hidden = name !== 'play';
+  last = 0;
+  input.clear();
+  audio.rolling(null);
+  if (name === 'paused') live?.leave();
+  else if (!document.hidden) live?.enter();
+}
+function menu(style) {
+  run++;
+  me = { ...rider(style), state: 'ready' };
+  choices.forEach((button, i) => button.setAttribute('aria-pressed', String(i === style)));
+  show('title');
+  progress.menu();
+  record(progress.data);
+}
+function drop(retry) {
+  run++;
+  me = rider(me.style);
+  countdown = retry ? 0.31 : 0.96;
+  elapsed = 0;
+  lastSent = -Infinity;
+  show('play');
+  progress.start('clean-v1');
+  audio.hit('tick');
+  hud();
+}
+function finish() {
+  const won = me.state === 'win',
+    ms = Math.round(me.time * 1000);
+  const best = bestOf(progress.data, me);
+  // The simulation can enter a terminal state only once. Network callbacks,
+  // re-opening the board and retries never finalize or republish a run.
+  progress.finish(won ? timeScore(ms) : null, best);
+  record(best);
+  $('result').classList.toggle('won', won);
+  say('verdict', won ? 'Stuck it!' : 'Wipeout!');
+  say('finish', `${me.count}/8  ·  ${timeLabel(ms)}`);
+  say('hint', won ? `Personal best  ·  ${timeLabel(best.ms)}` : advice[me.reason]);
+  input.clear();
+}
+function command(id) {
+  if (id === 'close') return $('guide').close();
+  if (document.querySelector('dialog[open]')) return;
+  if (id === 'sound') {
+    audio.toggle();
+    soundIcon();
+    storage.set('million-jump.muted', audio.enabled ? 'no' : 'yes');
+    return;
+  }
+  if (id === 'help') return $('guide').showModal();
+  if (id === 'rank' || id === 'scores') {
+    if ($('labs-open')) $('labs-open').click();
+    else notice('Leaderboard unavailable · Free skate is open');
+    return;
+  }
+  const style = choices.findIndex(b => b.id === id);
+  if (style !== -1 && screen === 'title') return menu(style);
+  if (!view) {
+    if (id === 'play' || id === 'restart') {
+      pendingDrop = true;
+      $('play').setAttribute('aria-busy', 'true');
+      $('play').firstChild.textContent = 'Loading…';
+    }
+    return;
+  }
+  if (id === 'home' || id === 'quit') return menu(me.style);
+  if (id === 'restart' || id === 'retry' || id === 'play' || id === 'again') return drop(screen !== 'title');
+  if (id === 'pause' && screen === 'play') {
+    say('split', `${me.count}/8  ·  ${timeLabel(Math.round(me.time * 1000))}`);
+    show('paused');
+  }
+  if (id === 'resume' && screen === 'paused') {
+    show('play');
+    hud();
+  }
+}
+function callout() {
+  if (countdown) return String(Math.ceil(countdown / 0.32));
+  if (me.state === 'win') return me.age < 0.95 ? 'Clean run!' : '';
+  if (me.time < 0.35) return 'Go!';
+  return me.impact > 0.15 && me.perfect ? 'Perfect!' : '';
+}
+function hud() {
+  const air = me.state === 'air',
+    done = me.state === 'win' || me.state === 'fall';
+  $('hud').dataset.state = me.state;
+  $('hud').dataset.run = String(run);
+  $('drive').hidden = done;
+  $('drive').style.setProperty('--charge', `${100 * me.charge}%`);
+  say('count', String(me.count));
+  ticks.forEach((tick, i) => tick.classList.toggle('lit', i < me.count));
+  say('timer', me.time.toFixed(3));
+  $('speed').firstElementChild.textContent = String(countdown || done ? 0 : Math.round(me.speed * 3.6));
+  say('feedback', callout());
+  if (done) return;
+  const { ready, left, dx, reach, latest } = cue(me);
+  const length = Math.min(6, course[me.count].length);
+  $('zone').style.left = air ? '33%' : `${100 * (1 - clamp((reach - 0.26) / length))}%`;
+  $('zone').style.right = air ? '33%' : `${(100 * latest) / length}%`;
+  $('needle').style.left = `${100 * (air ? 0.5 + me.lean * 0.49 : clamp(1 - left / length))}%`;
+  $('meter').classList.toggle('hot', air ? Math.abs(me.lean) < 0.35 : ready);
+  const carve = me.count === 2 && dx < -1.98;
+  if (air) {
+    const line = carve ? '← Steer left' : 'Balance';
+    say('cue', Math.abs(me.lean) > 0.55 ? 'Level out' : line);
+    say('tip', me.count === 4 || me.count === 5 ? 'Charge next ollie' : 'Centre your weight');
+  } else {
+    let prompt = coarse.matches ? 'Hold ollie' : 'Hold space';
+    if (input.keys.hold) prompt = me.charge === 1 ? 'Charged' : 'Charging';
+    if (ready) prompt = input.keys.hold ? 'Release!' : 'Tap now!';
+    say('cue', prompt);
+    say('tip', carve ? '← Left in the air' : ready ? 'Pop off the edge' : 'Release in green');
+  }
+}
+function tick() {
+  const keys = input.keys;
+  if (countdown) {
+    const before = Math.ceil(countdown / 0.32);
+    countdown = Math.max(0, countdown - STEP);
+    if (before !== Math.ceil(countdown / 0.32)) audio.hit(countdown ? 'tick' : 'go');
+    keys.release = false;
+    return;
+  }
+  const event = step(me, keys);
+  keys.release = false;
+  if (event) audio.hit(event);
+  if (event === 'slip' || event === 'win') finish();
+  if (me.state === 'win' && me.age >= 1.45 && me.age - STEP < 1.45) audio.hit('bump');
+  if (me.age >= (me.state === 'win' ? 2.9 : 1.42)) {
+    show('result');
+    progress.menu();
+  }
+}
+function field(now) {
+  const skaters = [];
+  const peers = live?.peers;
+  for (const tag of [...$('labels').children]) if (!peers?.has(Number(tag.dataset.seat))) tag.remove();
+  if (peers)
+    for (const [seat, peer] of peers) {
+      const pose = peer.sample(now);
+      if (!pose) continue;
+      if (!peer.tag) {
+        peer.tag = document.createElement('b');
+        peer.tag.dataset.seat = seat;
+        $('labels').append(peer.tag);
+      }
+      skaters.push({ name: peer.name, pose, tag: peer.tag });
+    }
+  return skaters;
+}
+function frame(now) {
+  requestAnimationFrame(frame);
+  if (document.hidden) return;
+  const dt = last ? clamp((now - last) / 1000, 0, 0.1) : 0;
+  if (screen !== 'play' && last && dt < 1 / 24) return;
+  last = now;
+  if (screen === 'paused') return;
+  clock += dt;
+  if (screen === 'play') {
+    elapsed += dt;
+    while (elapsed >= STEP && screen === 'play') {
+      tick();
+      elapsed -= STEP;
+    }
+    hud();
+    audio.rolling(countdown ? null : me);
+    view.adapt(dt);
+  }
+  if (now - lastSent >= 100 || !lastSent) {
+    lastSent = now;
+    live?.send(me, run);
+  }
+  view.frame(me, field(now), clock, screen === 'title');
+}
+function suspend() {
+  command('pause');
+  live?.leave();
+  input.clear();
+  audio.rolling(null);
+}
+function foreground() {
+  last = 0;
+  if (screen !== 'paused') live?.enter();
+}
+async function start() {
+  soundIcon();
+  menu(0);
+  const [{ View }] = await Promise.all([import('./view.js'), $('logo').decode()]);
+  view = new View($('scene'), $('logo'));
+  $('play').removeAttribute('aria-busy');
+  $('play').firstChild.textContent = 'Drop in ';
+  view.frame(me, [], 0, true);
+  $('scene').dataset.engine = 'webgl2';
+  window.addEventListener('resize', () => {
+    view.resize();
+    last = 0;
+    if (screen === 'paused') view.frame(me, [], clock, false);
+  });
+  $('scene').addEventListener('webglcontextlost', suspend);
+  lifecycle(suspend, foreground);
+  requestAnimationFrame(frame);
+  if (pendingDrop && !document.hidden) drop(false);
+  progress.mount({
+    hosts: [$('host')],
+    boards: { 'clean-v1': 'Fastest clean 8/8' },
+    describe: records.describe,
+    formatScore: score => timeLabel(timeScore(score)),
+    apply: record,
+    ready(client) {
+      live = basin(client, presence);
+      foreground();
+    },
+  });
+}
+start().catch(() => {
+  $('play').removeAttribute('aria-busy');
+  $('play').firstChild.textContent = 'Reload ';
+  $('play').onclick = () => location.reload();
+  say('notice', 'Unable to start. Check WebGL 2 and your connection, then reload.');
+  $('notice').hidden = false;
+});

@@ -23,6 +23,7 @@ packages/realtime.nix        packages services/realtime/ with Node 22 and ws
 packages/site.nix            packages srv/ as a derivation
 packages/games.nix           packages games/ (each game served at /games/<name>/)
 srv/                         static site content (index.html, art/, ...)
+games/million-jump/          Million Jump: floating skate course over an urban basin for up to eight live skaters (ES modules + local Three.js)
 games/decks-please/          Decks, Please: inspect pitch decks as the $5k Angel Investor (ES modules, pixel art + Web Audio)
 games/doof-screen/           DOOF SCREEN: bush-doof pole balancing, LED meme deck and shed upgrades (plain ES modules + Canvas 2D)
 games/hydroplane/            Hydroplane: skip across the harbor and wreck on the ferry in 11 cars (plain ES modules + local Three.js)
@@ -72,6 +73,14 @@ Open [Gapshift](https://labs.ghuntley.com/games/gapshift/) or `/games/gapshift/`
 The `convoy-v1` field seats eight. A fixed seed and the Labs server clock determine the moving windows. Standings are by distance; the trophy offers an optional casual `score-v1` board for finished runs. Best points stay local (`gapshift.best-v1`); no cloud saves. `?demo=1` runs the same course with a deterministic offline clock. The game uses the local Skyspine input, animation math, wire codec, [Barlow](games/skyspine/assets/OFL.txt) and [Three.js](games/skyspine/vendor/three.LICENSE.txt).
 
 Run `node --test tests/gapshift/*.test.mjs` and `test-realtime`. Against `serve-realtime`, use Bombadil with `tests/gapshift/{spec,flow.spec}.ts` on `/games/gapshift/?demo=1` for two minutes each. Run `node tests/gapshift/touch.mjs` and `node tests/gapshift/concurrent.mjs` separately with `CHROME` set and `playwright-core` on `NODE_PATH`.
+
+### Million Jump
+
+Open `/games/million-jump/` on `serve-realtime`. Pick a kit and Drop in. Hold Ollie or Space and release as the marker enters green. Drag the stick or use A/D or ←/→ to steer; lean left on the third jump and ease off before touchdown. Push up to pump, down to slow (W/S or ↑/↓). Preload in the air over the little squares. R retries, Esc pauses. The course, skaters, effects and sound are generated locally, using [Three.js r170](games/skyspine/vendor/three.LICENSE.txt) and [Barlow](games/skyspine/assets/OFL.txt) from Skyspine.
+
+`basin-v1` is an open, non-contact course for 1–8 live guests. The launch screen joins in the background; pause or leave to free the seat. Poses carry centimetres, outfit, progress and animation phase. Falling and splashing use the same pose age. Opt in at the trophy **before** a run to post a clean dock landing on the casual `clean-v1` board (30,000 minus elapsed milliseconds). The `auto/1` slot saves the most obstacles landed and fastest clean time only. No legacy import or automatic merge. Sound preference stays on the device.
+
+Run `node --test tests/million-jump/*.test.mjs` and `test-realtime`. With `serve-realtime` running, use Bombadil on `http://localhost:8766/games/million-jump/` with `tests/million-jump/{spec,flow.spec}.ts` for two minutes each. Run `node tests/million-jump/browser.mjs` separately on an empty basin with `CHROME` set and `playwright-core` on `NODE_PATH` for real touch input, two profiles, a clean run, score publication, and an offline retry.
 
 ### Skyspine
 
