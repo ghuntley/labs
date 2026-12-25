@@ -2,8 +2,12 @@
 export const WATER = -1.22,
   STEP = 1 / 120,
   AXLE = 0.324,
-  WHEEL = 0.15;
-const GRAVITY = 11.8;
+  WHEEL = 0.15,
+  MAX_CARVE = 4.7,
+  LAND_SPEED = 2.65;
+const GRAVITY = 11.8,
+  RIM = 0.055, // Roll inside the painted lip; land clear of its entire width.
+  LANDING = 0.105;
 export const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 export const mix = (a, b, t) => a + (b - a) * t;
 export const ease = t => clamp(t) ** 2 * (3 - 2 * clamp(t));
@@ -50,18 +54,17 @@ function pad(shape, x, gap, width, length, radius, top, wall, yaw = 0, pitch = 0
     s: start + half,
   });
 }
-// Frames 54–64: the arrows cross the two pink discs downhill. The long
-// edges of the green pair converge in plan; their OUTSIDE edges are high.
-// The apparent taper of the three purple boxes (65–76) is perspective.
+// The arrows cross the pink discs downhill. The long edges of the green
+// pair converge in plan; their outside edges are high.
 pad('ramp', 0, 0, 3.8, 12.2, 0, 'green', 'black');
 pad('circle', 1.35, 1.55, 5.4, 5.4, 2.7, 'pink', 'green', -33, -8, 13);
 pad('circle', -1.35, 1.65, 5.4, 5.4, 2.7, 'pink', 'green', 40, -9, -11);
 pad('pill', 1.54, 2.05, 2.48, 5.35, 1.04, 'green', 'purple', -16, -2, 15);
 pad('pill', -1.28, 1.93, 2.38, 5.2, 0.96, 'green', 'purple', 16, -2, -15);
-pad('rail', 0, 2.2, 1.65, 3.2, 0.055, 'purple', 'green');
-pad('rail', 0, 2.35, 1.46, 3.1, 0.055, 'purple', 'green');
-pad('rail', 0, 2.4, 1.28, 4.1, 0.055, 'purple', 'green');
-pad('dock', 0, 2.5, 10, 8, 0, 'black', 'black');
+pad('rail', 0, 2.44, 1.34, 2.96, 0.055, 'purple', 'green');
+pad('rail', 0, 2.59, 1.16, 2.86, 0.055, 'purple', 'green');
+pad('rail', 0, 2.64, 0.98, 3.86, 0.055, 'purple', 'green');
+pad('dock', 0, 2.74, 10, 8, 0, 'black', 'black');
 
 export function heightAt(p, x, s) {
   const n = p.normal;
@@ -104,17 +107,10 @@ export function clearance(p, x, s) {
   return margin(p, u, v);
 }
 
-// Follow the long axis on the green banks, cut across the discs. Neutral
-// steering gently recentres the rider, but never supplies a whole crossover.
-function track(p, r) {
-  const line = (p.forward.x / p.forward.s) * (p.shape === 'circle' ? 0.35 : 1);
-  const error = p.x + line * (r.s - p.s) - r.x;
-  return line + clamp(error * 0.43, -0.32, 0.32) * (1 - Math.abs(r.lean)) + r.lean * 0.58;
-}
-// Heading in the pad's tangent plane. The mesh and the contact patch use
-// this same turn, so even a steered board has all four wheels on the plane.
+// Project the actual velocity into the pad's frame, not the other way
+// around. The mesh, wheels and runout all use this same heading.
 export function turn(p, r) {
-  const dx = track(p, r);
+  const dx = r.heading ?? r.vx / r.speed;
   return Math.atan2(p.forward.s * dx - p.forward.x, p.right.x - p.right.s * dx);
 }
 function trucks(p, r) {
@@ -133,7 +129,7 @@ function wheelRoom(p, patch, distance = 0) {
   return room;
 }
 export function contact(p, r) {
-  return wheelRoom(p, trucks(p, r)) >= 0;
+  return wheelRoom(p, trucks(p, r)) >= RIM;
 }
 // Distance down the basin to the last supported position, including the
 // outside front wheel in a carve. The footprint is convex on every pad.
@@ -143,7 +139,7 @@ function runout(p, r) {
     high = p.length + p.width;
   for (let i = 0; i < 12; i++) {
     const d = (low + high) / 2;
-    if (wheelRoom(p, patch, d) >= 0) low = d;
+    if (wheelRoom(p, patch, d) >= RIM) low = d;
     else high = d;
   }
   return low * (p.forward.s * patch.cos + p.right.s * patch.sin);
@@ -163,7 +159,6 @@ export function rider(style = 0) {
     charge: 0,
     flight: 0,
     air: 0,
-    line: 0,
     age: 0,
     state: 'roll',
     reason: '',
@@ -193,23 +188,15 @@ export function bestOf(d, r) {
 // Nominal flat-ground range. The lip supplies the vertical component of
 // rolling velocity; lifting off into a lower bank buys more time in the air.
 export function range(r) {
-  const p = course[r.count + 1];
-  const base = p.shape === 'pill' ? 2.05 : p.shape === 'rail' ? 1.65 : 1.85;
-  return p.gap + base + 0.86 * r.charge + 0.21 * (r.speed - 5.3);
+  return 3.12 + 1.42 * r.charge + 0.2 * (r.speed - 5.3);
 }
 function launch(r) {
-  const p = course[r.count],
-    next = course[r.count + 1];
-  const vx = r.speed * track(p, r);
-  const vy = (GRAVITY * range(r)) / (2 * r.speed) - (vx * p.normal.x + r.speed * p.normal.s) / p.normal.y;
-  const assist = next.shape === 'pill' ? 1.14 : 1.4;
-  const line = clamp((next.x - r.x) * 0.8, -assist, assist);
-  // Estimate the descending intersection for the meter and animation only.
-  // Actual touchdown below uses the steered path, not a fixed timer.
-  const v = vy + (r.speed * next.normal.s) / next.normal.y;
-  const h = r.y - heightAt(next, r.x + line, r.s);
-  const flight = (v + Math.sqrt(Math.max(0, v * v + 2 * GRAVITY * h))) / GRAVITY;
-  return { vx, vy, line, flight };
+  const n = course[r.count].normal;
+  const vy = (GRAVITY * range(r)) / (2 * r.speed) - (r.vx * n.x + r.speed * n.s) / n.y;
+  // Estimate time back to course height for the meter and animation only.
+  // Nothing about the destination changes the takeoff impulse or trajectory.
+  const flight = (vy + Math.sqrt(Math.max(0, vy * vy + 2 * GRAVITY * r.y))) / GRAVITY;
+  return { vy, flight };
 }
 export function cue(r) {
   const p = course[r.count],
@@ -218,10 +205,10 @@ export function cue(r) {
   if (!next || r.state !== 'roll') return { left: 0, ready: false, dx, reach: 0, latest: 0 };
   const left = runout(p, r);
   const landing = r.s + left + launch(r).flight * r.speed;
-  const inset = next.shape === 'pill' ? 1.08 : next.shape === 'circle' ? 0.85 : 0.55;
+  const inset = next.shape === 'pill' ? 1.04 : next.shape === 'circle' ? 1.12 : 0.72;
   const reach = Math.max(0, landing - next.start - inset);
   const latest = Math.max(0, landing - next.end + 0.82);
-  return { left, ready: left <= reach && left >= latest, dx, reach, latest };
+  return { left, ready: reach > 0 && left <= reach && left >= latest, dx, reach, latest };
 }
 function pop(r) {
   Object.assign(r, launch(r));
@@ -236,27 +223,31 @@ function fall(r, reason) {
   r.lean = Math.sign(r.lean || r.x || 1);
   return 'slip';
 }
-function land(r, p) {
-  const patch = trucks(p, r);
-  const { u, v, sin, cos } = patch;
-  r.air = 0;
-  if (wheelRoom(p, patch) < 0) {
-    if (p.id === r.count || v < -p.length / 2 + AXLE) return fall(r, 'short');
-    if (v > p.length / 2 - AXLE) return fall(r, 'long');
-    return fall(r, 'edge');
-  }
+export function balance(p, r, { sin, cos } = trucks(p, r)) {
   // Project the rider's weight vertically back onto the bank. Standing
   // perpendicular to a steep face already puts weight downhill.
   const dx = 0.78 * p.normal.x + 0.4 * r.lean * (cos * p.right.x - sin * p.forward.x);
   const ds = 0.78 * p.normal.s + 0.4 * r.lean * (cos * p.right.s - sin * p.forward.s);
-  const balance = Math.hypot(dx, ds);
-  if (clearance(p, r.x + dx, r.s + ds) < 0 || balance > 0.39 || (Math.abs(r.lean) > 0.94 && Math.abs(r.vx) > 2.45))
-    return fall(r, 'balance');
+  const offset = Math.hypot(dx, ds);
+  const stable = offset <= 0.29 && Math.abs(r.lean) <= 0.72 && Math.abs(r.vx) <= LAND_SPEED;
+  return { dx, ds, offset, stable };
+}
+function land(r, p) {
+  const patch = trucks(p, r);
+  const { u, v } = patch;
+  r.air = 0;
+  if (wheelRoom(p, patch) < LANDING) {
+    if (p.id === r.count || v < -p.length / 2 + AXLE + LANDING) return fall(r, 'short');
+    if (v > p.length / 2 - AXLE - LANDING) return fall(r, 'long');
+    return fall(r, 'edge');
+  }
+  const { dx, ds, offset, stable } = balance(p, r, patch);
+  if (!stable || clearance(p, r.x + dx, r.s + ds) < LANDING) return fall(r, 'balance');
   r.state = 'roll';
   r.impact = 1;
   r.perfect = false;
   if (p.id === r.count) return 'land'; // early hop back onto the takeoff surface
-  r.perfect = Math.abs(u) < p.width * 0.26 && balance < 0.23 && v > -p.length / 2 + 0.5;
+  r.perfect = Math.abs(u) < p.width * 0.18 && offset < 0.22 && Math.abs(r.vx) < 1.6 && v > -p.length / 2 + 0.65;
   r.speed = clamp(r.speed + (r.perfect ? 0.23 : -0.25), 4.45, 6.65);
   r.count++;
   if (r.count === 8) {
@@ -291,26 +282,27 @@ export function step(r, { steer = 0, pump = 0, hold = false, release = false }) 
   const p = course[r.count];
   r.time += dt;
   r.charge = hold ? clamp(r.charge + dt * 2.65) : release ? r.charge : 0;
-  r.lean = mix(r.lean, steer, dt * 9);
+  r.lean = mix(r.lean, steer, dt * 14);
   if (r.state === 'roll') {
     r.speed = mix(r.speed, 5.32 + pump * 1.06 + r.charge * 0.23, dt * 2.15);
     if (release) return contact(p, r) ? pop(r) : fall(r, 'edge');
-    r.vx = r.speed * track(p, r);
+    // Amplify gravity's lateral component on the slick banks. Wheel grip
+    // bleeds velocity, never position; counter-carve to resist the slide.
+    const drift = 4.8 * GRAVITY * p.normal.y * p.normal.x;
+    r.vx = clamp(r.vx + (27 * steer + drift - 5 * r.vx) * dt, -MAX_CARVE, MAX_CARVE);
     r.x += r.vx * dt;
     r.s += r.speed * dt;
     r.y = heightAt(p, r.x, r.s);
-    if (!contact(p, r)) {
-      const { u, v } = local(p, r.x, r.s);
-      return fall(r, p.length / 2 - v < p.width / 2 - Math.abs(u) ? 'late' : 'edge');
-    }
+    if (!contact(p, r)) return fall(r, p.end - r.s < 0.7 ? 'late' : 'edge');
+    const downhill = Math.sign(drift);
+    if (r.lean * downhill > 0.8 && r.vx * downhill > 3.6) return fall(r, 'balance');
   } else {
-    const before = r.air,
-      x = r.x,
+    const x = r.x,
       s = r.s,
       was = r.y - floorAt(r.count, x, s);
-    r.air = clamp(before + dt / r.flight);
-    r.vx = mix(r.vx, steer * 2.96, dt * 7.5);
-    r.x += r.vx * dt + r.line * (ease(r.air) - ease(before));
+    r.air = clamp(r.air + dt / r.flight);
+    r.vx = clamp(r.vx + (20 * steer - 2.6 * r.vx) * dt, -MAX_CARVE, MAX_CARVE);
+    r.x += r.vx * dt;
     r.s += r.speed * dt;
     r.y += (r.vy - 0.5 * GRAVITY * dt) * dt;
     r.vy -= GRAVITY * dt;

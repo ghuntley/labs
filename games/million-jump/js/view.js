@@ -1,5 +1,5 @@
 import { T, canvas, mesh, random, TAU, vec } from './geometry.js';
-import { course, WATER, SPLASH, clamp, mix, ease, waterEntry } from './course.js';
+import { WATER, SPLASH, clamp, mix, ease, waterEntry } from './course.js';
 import { venue } from './venue.js';
 import { skater, cameraFist } from './skater.js';
 
@@ -271,8 +271,8 @@ export class View {
       fist.position.set(x + 0.67 - 0.46 * bump, 0.67 + 0.63 * bump, z - 0.96 + 0.14 * bump);
       fist.rotation.set(0.69, 0, 0.64);
     } else {
-      const next = course[Math.min(8, r.count + 1)];
-      const aim = clamp((next.x - r.x) * 0.44, -0.94, 0.94);
+      // Look into the rider's carve, not toward the next landing.
+      const aim = r.vx * 0.16;
       const to = (this.heading = mix(this.heading, aim, r.s ? 1 - Math.exp(-8 * (t - this.at)) : 1));
       const dip = fall ? ease(r.age * 1.55) : 0,
         entry = fall ? waterEntry(r) : r;

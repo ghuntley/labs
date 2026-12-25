@@ -37,13 +37,20 @@ export const pop_meter_tracks_supported_runout = always(() => {
   const u = ui.current;
   if (!u.ready || !u.drive) return true;
   if (!(0 <= u.start && u.start <= u.end && u.end <= 100 && 0 <= u.marker && u.marker <= 100)) return false;
-  if (u.phase === 'air') return u.start === 33 && u.end === 67;
+  const inside = u.marker >= u.start - 0.01 && u.marker <= u.end + 0.01;
+  if (u.phase === 'air') {
+    return Math.abs(u.start - 21.81) < 0.01 && Math.abs(u.start + u.end - 100) < 0.01 &&
+      (!u.hot || inside) && (u.cue !== 'balanced' || u.hot) && (u.cue !== 'ease off' || !u.hot);
+  }
   const pop = u.cue === 'tap now!' || u.cue === 'release!';
-  return u.hot === pop && (!pop || (u.marker >= u.start - 0.01 && u.marker <= u.end + 0.01));
+  return u.hot === pop && (!pop || inside);
 });
-export const only_the_green_banks_prompt_a_crossover = always(() => {
+export const banks_warn_of_alternating_downhill_pull = always(() => {
   const u = ui.current;
-  return !u.drive || !/[←→]/.test(u.tip + u.cue) || u.score === 2 || u.score === 3;
+  if (!u.drive) return true;
+  if (u.phase === 'air') return !/[←→]/.test(u.cue) || (u.score <= 4 && u.tip === 'steer across');
+  if (u.hot || u.score < 1 || u.score > 4) return !u.tip.includes('bank pulls');
+  return u.tip === (u.score % 2 ? '← bank pulls left' : 'bank pulls right →');
 });
 export const only_eight_wins = always(() => {
   const u = ui.current;

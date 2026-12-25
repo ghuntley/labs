@@ -19,9 +19,9 @@ export function controls(command, unlock) {
     dx = 0,
     dy = 0;
   function update() {
-    const axis = (a, b) => Number(held.has(a)) - Number(held.has(b));
-    keys.steer = axis('KeyD', 'KeyA') || axis('ArrowRight', 'ArrowLeft') || dx;
-    keys.pump = axis('KeyW', 'KeyS') || axis('ArrowUp', 'ArrowDown') || dy;
+    const pressed = (key, arrow) => Number(held.has(key) || held.has(arrow));
+    keys.steer = pressed('KeyD', 'ArrowRight') - pressed('KeyA', 'ArrowLeft') || dx;
+    keys.pump = pressed('KeyW', 'ArrowUp') - pressed('KeyS', 'ArrowDown') || dy;
     keys.hold = held.has('Space') || [...held].some(v => typeof v === 'number');
     ollie.setAttribute('aria-pressed', String(keys.hold));
   }
@@ -42,9 +42,10 @@ export function controls(command, unlock) {
       y = e.clientY - drag.y;
     const scale = drag.radius / Math.max(drag.radius, Math.hypot(x, y));
     knob.style.transform = `translate(${x * scale}px,${y * scale}px)`;
-    const axis = d => Math.sign(d) * Math.max(0, ((Math.abs(d) * scale) / drag.radius - 0.12) / 0.88);
-    dx = axis(x);
-    dy = -axis(y);
+    const axis = (d, dead) => Math.sign(d) * Math.max(0, ((Math.abs(d) * scale) / drag.radius - dead) / (1 - dead));
+    // Small thumb corrections should register without also changing speed.
+    dx = axis(x, 0.075);
+    dy = -axis(y, 0.12);
     update();
   }
   function release(id, intentional) {

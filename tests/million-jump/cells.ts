@@ -46,6 +46,7 @@ export const ui = extract(({ document: d, window: w }) => {
     held: el('ollie')?.getAttribute('aria-pressed') === 'true',
     result: text('verdict'),
     finish: text('finish'),
+    hint: text('hint'),
     cue: text('cue'),
     tip: text('tip'),
     hot: el('meter')?.classList.contains('hot'),

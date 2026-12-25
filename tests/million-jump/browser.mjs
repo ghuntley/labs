@@ -1,13 +1,15 @@
 // With serve-realtime running, CHROME from devenv, playwright-core on NODE_PATH.
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
+import { gestures } from './gestures.mjs';
 const { chromium } = createRequire(import.meta.url)('playwright-core');
 const url = process.env.JUMP_URL || 'http://localhost:8766/games/million-jump/';
 const browser = await chromium.launch({ executablePath: process.env.CHROME, args: ['--enable-unsafe-swiftshader'] });
 const errors = [],
   posts = [];
-async function phone(width, height, offline = false) {
-  const page = await browser.newPage({ viewport: { width, height }, isMobile: true, hasTouch: true });
+async function open(width, height, offline = false, mobile = true) {
+  const page = await browser.newPage({ viewport: { width, height }, isMobile: mobile, hasTouch: mobile });
+  await page.clock.install();
   page.on('pageerror', err => errors.push(err.message));
   page.on('request', req => {
     if (req.url().endsWith('/scores') && req.method() === 'POST') posts.push(req.postDataJSON().score);
@@ -31,10 +33,55 @@ async function phone(width, height, offline = false) {
   const wait = selector => page.waitForSelector(selector, { timeout: 60000 });
   await page.goto(url);
   await wait('#scene[data-engine]');
-  return { page, center, touch, tap, wait };
+  return { page, center, touch, tap, wait, mobile };
+}
+// Deliver the same timed inputs as the unit test, even on a software GPU.
+// Use the visible stopwatch and real browser events, not a game-state hook.
+async function ride({ page, center, touch, tap, wait, mobile }, moves = gestures) {
+  await page.clock.pauseAt(new Date(await page.evaluate(() => Date.now() + 500)));
+  if (mobile) await tap('again');
+  else await page.keyboard.press('r');
+  await wait('#hud');
+  const stick = mobile && await center('stick');
+  const ollie = mobile && await center('ollie');
+  const radius = mobile && await page.evaluate(() =>
+    (document.querySelector('#stick').offsetWidth - document.querySelector('#knob').offsetWidth) * 0.48,
+  );
+  let pressing = false, direction = 0, key;
+  for (let i = 0; i < 125; i++) {
+    const { state, time } = await page.evaluate(() => ({
+      state: document.querySelector('#hud').dataset.state,
+      time: Number(document.querySelector('#timer').textContent),
+    }));
+    if (state === 'win' || state === 'fall') break;
+    const { hold, steer } = moves(Math.round(time * 10));
+    if (mobile) {
+      if (!hold && pressing) await touch('touchEnd');
+      if (hold && (!pressing || direction !== steer)) {
+        await touch(pressing ? 'touchMove' : 'touchStart',
+          { id: 1, x: stick.x + steer * radius, y: stick.y }, { id: 2, ...ollie });
+      }
+    } else {
+      if (steer !== direction) {
+        if (key) await page.keyboard.up(key);
+        key = steer && (time < 3.7 ? (steer > 0 ? 'd' : 'a') : (steer > 0 ? 'ArrowRight' : 'ArrowLeft'));
+        if (key) await page.keyboard.down(key);
+      }
+      if (hold !== pressing) await page.keyboard[hold ? 'down' : 'up']('Space');
+    }
+    pressing = hold;
+    direction = steer;
+    await page.clock.fastForward(100);
+  }
+  if (key) await page.keyboard.up(key);
+  if (pressing) await page.keyboard.up('Space');
+  await page.clock.resume();
+  await wait('#result');
+  assert.equal(await page.evaluate(() => visualViewport.scale), 1);
+  return page.textContent('#finish');
 }
 try {
-  const p = await phone(390, 844);
+  const p = await open(390, 844);
   const { page, tap, wait, touch, center } = p;
   await wait('#presence.online');
   await tap('sound');
@@ -75,7 +122,7 @@ try {
     'ok: portrait / landscape, real touch, simultaneous steering + ollie, cancel, sound, help, pause and retry',
   );
 
-  const observer = await phone(640, 385);
+  const observer = await open(640, 385);
   const two = ({ page }) => page.waitForFunction(() => document.querySelector('#live').textContent === '2 live');
   await Promise.all([two(p), two(observer)]);
   await observer.page.evaluate(async () => {
@@ -100,35 +147,9 @@ try {
   await wait('#result');
   await observer.page.waitForFunction(() => seen.splash);
   assert.deepEqual(posts, []);
-  // Use the render frame to time keyboard gestures even at software GPU frame
-  // rates. Never mutate physics, the SDK, results, or the simulation clock.
-  await page.evaluate(async () => {
-    const { View } = await import('./js/view.js');
-    const { cue } = await import('./js/course.js');
-    const draw = View.prototype.frame;
-    let space = false,
-      steering = null;
-    function press(code, down) {
-      window.dispatchEvent(new KeyboardEvent(down ? 'keydown' : 'keyup', { code }));
-    }
-    View.prototype.frame = function (r, ...rest) {
-      draw.call(this, r, ...rest);
-      if (!['air', 'roll'].includes(r.state)) return;
-      const direction = r.count === 2 ? 'KeyD' : r.count === 3 ? 'KeyA' : null;
-      const turn = r.state === 'air' && r.air < 0.44 ? direction : null;
-      const hold = !cue(r).ready;
-      if (turn !== steering) {
-        if (steering) press(steering, false);
-        steering = turn;
-        if (turn) press(turn, true);
-      }
-      if (hold !== space) press('Space', (space = hold));
-    };
-  });
-  await tap('again');
-  await wait('#hud');
-  await wait('#result');
-  assert.match(await page.innerText('#finish'), /^8\/8/);
+  assert.match(await page.textContent('#finish'), /^0\/8/);
+  await page.setViewportSize({ width: 390, height: 844 });
+  assert.match(await ride(p), /^8\/8/);
   assert.deepEqual(await observer.page.evaluate(() => window.seen), { splash: true, ollie: true, dock: true });
   await tap('scores');
   await wait('#labs-rows li[data-mine="true"]');
@@ -149,7 +170,15 @@ try {
   );
   await page.close();
   await observer.page.close();
-  const solo = await phone(375, 667, true);
+  const desktop = await open(900, 540, true, false);
+  assert.match(await ride(desktop, t => ({ ...gestures(t), steer: 0 })), /^1\/8/);
+  assert.match(await desktop.page.textContent('#hint'), /Clipped the rim/);
+  assert.match(await ride(desktop, t => ({ ...gestures(t), steer: t >= 12 ? 1 : 0 })), /^0\/8/);
+  assert.match(await desktop.page.textContent('#hint'), /Slipped out/);
+  assert.match(await ride(desktop), /^8\/8/);
+  await desktop.page.close();
+  console.log('ok: desktop drift, off-balance wipeout and clean run with A/D, arrows and Space');
+  const solo = await open(375, 667, true);
   await solo.tap('play');
   await solo.wait('#hud');
   await solo.wait('#result');

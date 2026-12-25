@@ -25,6 +25,7 @@ import { Peer, encode } from '../../games/million-jump/js/net.js';
 import { T, vec, orientation } from '../../games/million-jump/js/geometry.js';
 import { skater } from '../../games/million-jump/js/skater.js';
 import { registry } from '../../services/realtime/registry.mjs';
+import { gestures } from './gestures.mjs';
 
 const rules = registry.get('million-jump');
 const mode = rules.liveModes['basin-v1'];
@@ -57,6 +58,7 @@ test('two downhill pink arrows, opposing green banks, three straight boxes and t
     }
   }
   assert.ok(course[5].width > course[6].width && course[6].width > course[7].width);
+  assert.ok(course[5].width < 1.4 && course[7].width < 1);
 });
 
 test('world heights, inverse coordinates, normals and rendered pad frames agree', () => {
@@ -85,10 +87,12 @@ test('posed wheels follow the same contact patch, even while turning across a ba
   const model = skater(new T.Scene(), 0);
   const deck = model.node.getObjectByName('deck');
   for (const p of course.slice(1, 8)) {
-    for (const lean of [-0.6, 0, 0.6]) {
-      const r = { ...rider(), ...pointOn(p, 0.1, -0.32), count: p.id, lean };
+    for (const vx of [-2, 0, 2]) {
+      const r = { ...rider(), ...pointOn(p, 0.05, -0.32), count: p.id, lean: -0.3, vx };
       model.pose(r, 0);
       assert.ok(contact(p, r));
+      const nose = deck.localToWorld(vec(0, 0, -1));
+      near((nose.x - r.x) / (-nose.z - r.s), vx / r.speed);
       for (const side of [-WHEEL, WHEEL])
         for (const axle of [-AXLE, AXLE]) {
           const w = deck.localToWorld(vec(side, 0, axle));
@@ -101,23 +105,14 @@ test('posed wheels follow the same contact patch, even while turning across a ba
 
 // Drive the ordinary controls, not checkpoints. Exercise every transmitted
 // pose including the terminal animation and all four kit/board pairs.
-function play(pump, steer = true, style = 0, delay = 0, tap = false) {
+function play(drive, style = 0) {
   const r = rider(style),
     events = [];
-  let prev, controls;
+  let prev, held = false;
   for (let i = 0; i < 2000; i++) {
-    if (i % (delay + 1) === 0) {
-      const release = cue(r).ready;
-      const turn = r.count === 2 ? 1 : r.count === 3 ? -1 : 0;
-      controls = {
-        release,
-        hold: !tap && !release,
-        pump,
-        steer: steer && r.state === 'air' && r.air < 0.44 ? turn : 0,
-      };
-    }
-    const event = step(r, controls);
-    controls.release = false;
+    const controls = drive(r, i);
+    const event = step(r, { ...controls, release: held && !controls.hold });
+    held = controls.hold;
     if (event) events.push(event);
     const state = encode(r, 1);
     assert.ok(mode.validate(state, prev));
@@ -135,9 +130,15 @@ function play(pump, steer = true, style = 0, delay = 0, tap = false) {
   assert.fail('did not finish');
 }
 
-test('eight pops, seven landings and a single clock-stopping dock celebration', () => {
-  for (const style of [0, 1, 2, 3]) {
-    const { r, events } = play(0, true, style, style * 3);
+const clean = tick => gestures(Math.floor(tick / 12));
+
+test('eight manual pops, seven landings and one clock-stopping dock celebration', () => {
+  // Digital steering and slightly shorter stick throws, with a few frames of timing variation.
+  for (const [style, strength, delay] of [[0, 1, 0], [1, 1, -4], [2, 0.96, 4], [3, 0.9, 0]]) {
+    const { r, events } = play((_, tick) => {
+      const { hold, steer } = clean(tick - delay);
+      return { hold, steer: steer * strength };
+    }, style);
     assert.deepEqual(events, [...Array(7).fill(['pop', 'land']).flat(), 'pop', 'win']);
     assert.equal(r.count, 8);
     assert.equal(r.style, style);
@@ -149,13 +150,10 @@ test('eight pops, seven landings and a single clock-stopping dock celebration', 
   }
 });
 
-test('a short tap at the green cue also clears all eight landings', () => {
-  assert.equal(play(0, true, 1, 1, true).r.count, 8);
-});
-
-test('pumping beats coasting and higher score means faster; a slower replay retains the best', () => {
-  const slow = play(-1).r,
-    fast = play(1).r;
+test('pumping on the home straight beats braking; a slower replay retains the best', () => {
+  const race = pump => play((r, tick) => r.count < 5 ? clean(tick) : { pump, hold: !cue(r).ready }).r;
+  const slow = race(-1),
+    fast = race(1);
   assert.equal(slow.count, 8);
   assert.equal(fast.count, 8);
   const best = bestOf(records.initial, fast),
@@ -163,18 +161,71 @@ test('pumping beats coasting and higher score means faster; a slower replay reta
   assert.ok(timeScore(best.ms) > timeScore(other.ms));
   assert.equal(timeScore(timeScore(other.ms)), other.ms);
   assert.deepEqual(bestOf(best, slow), best);
-  assert.deepEqual(bestOf(best, play(0, false).r), best);
+  assert.deepEqual(bestOf(best, play(() => ({})).r), best);
 });
 
-test('the offset third landing punishes a straight run with one slip and one splash', () => {
-  const { r, events } = play(0, false);
-  assert.equal(r.count, 2);
+test('hands off misses the ramp; even perfectly cued ollies alone drift off 01', () => {
+  const idle = play(() => ({}));
+  assert.deepEqual(idle.events, ['slip', 'splash']);
+  assert.equal(idle.r.count, 0);
+  assert.equal(idle.r.reason, 'late');
+  const { r, events } = play(r => ({ hold: !cue(r).ready }));
+  assert.equal(r.count, 1);
   assert.equal(r.state, 'fall');
   assert.equal(r.reason, 'edge');
-  assert.deepEqual(events.slice(4), ['pop', 'slip', 'splash']);
+  assert.ok(r.x < -0.5 && r.vx < -2);
+  assert.deepEqual(events, ['pop', 'land', 'slip', 'splash']);
   const entry = waterEntry(r);
   assert.ok(course.every(p => clearance(p, entry.x, entry.s) < 0));
-  assert.deepEqual(bestOf(records.initial, r), { best: 2, ms: 0 });
+  assert.deepEqual(bestOf(records.initial, r), { best: 1, ms: 0 });
+});
+
+test('holding the first carve into touchdown slips out instead of scoring 01', () => {
+  const { r, events } = play((_, tick) => ({ ...clean(tick), steer: tick >= 12 * 12 ? 1 : 0 }));
+  assert.deepEqual(events, ['pop', 'slip', 'splash']);
+  assert.equal(r.reason, 'balance');
+  assert.equal(r.count, 0);
+});
+
+test('no lane spring on flat ground or in the air; release coasts and a countersteer reverses it', () => {
+  for (const p of [course[0], ...course.slice(5, 8)]) {
+    const r = { ...rider(), ...pointOn(p, 0.17, -0.8), count: p.id };
+    for (let i = 0; i < 20; i++) step(r, {});
+    near(r.x, 0.17);
+    near(r.vx, 0);
+  }
+  const r = { ...rider(), x: -0.5, s: 5, charge: 1 };
+  assert.equal(step(r, { release: true }), 'pop');
+  for (let i = 0; i < 24; i++) step(r, {});
+  near(r.x, -0.5); // The next disc is to the right.
+  for (let i = 0; i < 12; i++) step(r, { steer: -1 });
+  const { x, vx } = r;
+  for (let i = 0; i < 12; i++) step(r, {});
+  assert.ok(vx < -1.5 && r.vx < -1 && r.x < x - 0.1);
+  for (let i = 0; i < 12; i++) step(r, { steer: 1 });
+  assert.ok(r.vx > 0);
+});
+
+test('all four banks pull downhill regardless of lane, and an uphill carve fights gravity', () => {
+  for (const p of course.slice(1, 5)) {
+    const downhill = Math.sign(p.normal.x);
+    const start = { ...rider(), count: p.id, x: p.x, s: p.start + 1.2, speed: 5.4 };
+    const drift = { ...start }, offLine = { ...start, x: p.x + 0.1 }, carve = { ...start };
+    for (let i = 0; i < 24; i++) {
+      step(drift, {});
+      step(offLine, {});
+      step(carve, { steer: -downhill * 0.8 });
+    }
+    assert.ok(drift.vx * downhill > 1.6 && carve.vx * downhill < -0.8);
+    near(drift.vx, offLine.vx);
+    near(offLine.x - drift.x, 0.1);
+    while (drift.state === 'roll') step(drift, {});
+    assert.equal(drift.reason, 'edge');
+    assert.ok(Math.abs(drift.x - start.x) > 1);
+    const slide = { ...start };
+    while (slide.state === 'roll') step(slide, { steer: downhill });
+    assert.equal(slide.reason, 'balance');
+  }
 });
 
 test('compression increases range; an early hop on concrete cannot score, a short jump hits water', () => {
@@ -198,8 +249,8 @@ test('compression increases range; an early hop on concrete cannot score, a shor
   assert.equal(rider().time, 0);
 });
 
-function approach(p, u, v, lean = 0) {
-  const r = { ...rider(), ...pointOn(p, u, v), count: p.id - 1, state: 'air', air: 0.84, flight: 0.76, lean, vy: -5 };
+function approach(p, u, v, lean = 0, vx = 0) {
+  const r = { ...rider(), ...pointOn(p, u, v), count: p.id - 1, state: 'air', air: 0.84, flight: 0.76, lean, vx, vy: -5 };
   r.y += 0.02;
   step(r, { steer: lean });
   return r;
@@ -207,7 +258,7 @@ function approach(p, u, v, lean = 0) {
 
 test('both sides touch down on the sloping plane, not at y=0 or the end of a timer', () => {
   const p = course[3];
-  for (const u of [-0.9, 0.9]) {
+  for (const u of [-0.8, 0.8]) {
     const r = approach(p, u, 0);
     assert.equal(r.count, 3);
     near(r.y, heightAt(p, r.x, r.s));
@@ -221,22 +272,23 @@ test('both sides touch down on the sloping plane, not at y=0 or the end of a tim
 
 test('an ollie carries the true height and tangent velocity of the takeoff bank', () => {
   const p = course[3];
-  const pop = lean => {
-    const r = { ...rider(), ...pointOn(p, 0.25, 1), count: 3, lean };
+  const pop = vx => {
+    const r = { ...rider(), ...pointOn(p, 0.25, 1), count: 3, vx };
     const start = r.y;
-    assert.equal(step(r, { steer: lean, release: true }), 'pop');
+    assert.equal(step(r, { release: true }), 'pop');
     near(r.y, start);
+    near(r.vx, vx);
     return r;
   };
-  const up = pop(0.7),
-    down = pop(-0.7);
+  const up = pop(2),
+    down = pop(-2);
   assert.ok(up.vy > down.vy);
   near(up.vy - down.vy, (-(up.vx - down.vx) * p.normal.x) / p.normal.y);
 });
 
 test('rotated patch accepts the projecting wing, rejects phantom corners and either unsupported axle', () => {
   const p = course[3];
-  const wing = approach(p, 0.96, -1.5);
+  const wing = approach(p, 0.86, -1.75);
   assert.ok(wing.x > p.x + p.width / 2);
   assert.equal(wing.count, 3);
   const outside = approach(p, 1.13, 1.5);
@@ -247,20 +299,44 @@ test('rotated patch accepts the projecting wing, rejects phantom corners and eit
   assert.equal(approach(course[5], 0, 1.5).count, 4);
 });
 
-test('downhill lean loses balance on opposite sides of the two banks', () => {
-  for (const p of course.slice(3, 5)) {
-    const down = Math.sign(p.normal.x) * 0.62;
+test('modest downhill lean, full uphill lean or too much sideways speed spills the landing', () => {
+  for (const p of course.slice(1, 5)) {
+    const down = Math.sign(p.normal.x) * 0.32;
     assert.equal(approach(p, 0, 0, down).reason, 'balance');
     assert.equal(approach(p, 0, 0, -down).count, p.id);
+    assert.equal(approach(p, 0, 0, -Math.sign(down)).reason, 'balance');
+    assert.equal(approach(p, 0, 0, 0, 3).reason, 'balance');
   }
-  assert.equal(approach(course[5], 0.52, 0, 0.85).reason, 'balance');
+  assert.equal(approach(course[5], 0, 0, 0.78).reason, 'balance');
+});
+
+test('purple pads require a clean contact patch and a charged, well-timed pop', () => {
+  for (const p of course.slice(5, 8)) {
+    for (const side of [-1, 1]) {
+      const x = side * (p.width / 2 - WHEEL - 0.08);
+      assert.ok(contact(p, { ...rider(), x, s: p.s })); // Can roll here, but not absorb a landing.
+      assert.equal(approach(p, x, 0).reason, 'edge');
+      assert.ok(!contact(p, { ...rider(), x: x + side * 0.04, s: p.s }));
+    }
+    const pop = (distance, charge) => {
+      const r = { ...rider(), s: p.end - distance, count: p.id, speed: 5.5, charge };
+      const c = cue(r);
+      if (charge) assert.ok(c.reach / r.speed > 0.11 && c.reach / r.speed < 0.18);
+      assert.equal(step(r, { release: true }), 'pop');
+      while (r.state === 'air') step(r, {});
+      return r;
+    };
+    assert.equal(pop(0.45, 0).reason, 'short');
+    assert.equal(pop(1.7, 1).reason, 'short');
+    assert.equal(pop(0.85, 1).count, p.id + 1);
+  }
 });
 
 test('the timing cue ends at the outside wheel; a side slip splashes clear of the bank', () => {
   const p = course[4];
-  const r = { ...rider(), ...pointOn(p, 0, 0), count: 4, lean: 1 };
-  assert.ok(cue(r).left < cue({ ...r, lean: 0 }).left);
-  while (r.state === 'roll') step(r, { steer: 1 });
+  const r = { ...rider(), ...pointOn(p, 0, 0), count: 4, vx: -2 };
+  assert.ok(cue(r).left < cue({ ...r, vx: 0 }).left);
+  while (r.state === 'roll') step(r, { steer: -1 });
   assert.equal(r.reason, 'edge');
   assert.ok(clearance(p, r.x, r.s) > 0 && !contact(p, r));
   const entry = waterEntry(r);
@@ -321,6 +397,7 @@ test('a remote board follows the bank through a negative world height with zero 
   }
   const pose = peer.sample(260);
   near(pose.y, heightAt(p, pose.x, pose.s));
+  near(peer.sample(500).heading, p.forward.x / p.forward.s, 0.02);
 });
 
 test('peer motion interpolates then freezes; instant retry discards the stale trajectory', () => {
@@ -334,5 +411,6 @@ test('peer motion interpolates then freezes; instant retry discards the stale tr
   assert.equal(peer.sample(700).s, 9);
   sample(0, 3, 2);
   assert.equal(peer.sample(320).s, 0);
+  assert.equal(peer.sample(320).heading, 0);
   assert.equal(peer.sample(700).style, 3);
 });

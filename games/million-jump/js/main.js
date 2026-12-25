@@ -1,5 +1,7 @@
 import { createProgress, lifecycle, storage } from '../../progress.js';
-import { rider, cue, step, clamp, course, STEP, bestOf, records, timeScore, timeLabel } from './course.js';
+import {
+  rider, cue, balance, step, clamp, course, STEP, MAX_CARVE, LAND_SPEED, bestOf, records, timeScore, timeLabel,
+} from './course.js';
 import { controls } from './input.js';
 import { Effects } from './audio.js';
 import { basin } from './net.js';
@@ -13,12 +15,13 @@ const progress = createProgress('million-jump', records);
 const coarse = matchMedia('(pointer: coarse)');
 const choices = Array.from($('styles').children);
 const ticks = course.slice(1).map(() => $('ticks').appendChild(document.createElement('i')));
+const airInset = `${50 * (1 - LAND_SPEED / MAX_CARVE)}%`;
 const advice = {
   late: 'Missed the edge. Release a little sooner.',
   short: 'Came up short. Hold longer or pop later.',
   long: 'Overshot it. Pop earlier or tap for less air.',
-  edge: 'Off the side. Steer toward the centre.',
-  balance: 'Too much lean. Let go of steer before landing.',
+  edge: 'Clipped the rim. Keep all four wheels inside.',
+  balance: 'Slipped out. Ease off early and avoid leaning downhill.',
 };
 let view,
   live,
@@ -156,27 +159,30 @@ function hud() {
   say('feedback', callout());
   if (done) return;
   const { ready, left, dx, reach, latest } = cue(me);
-  const length = Math.min(6, course[me.count].length);
-  $('zone').style.left = air ? '33%' : `${100 * (1 - clamp(reach / length))}%`;
-  $('zone').style.right = air ? '33%' : `${100 * clamp(latest / length)}%`;
-  $('needle').style.left = `${100 * (air ? 0.5 + me.lean * 0.49 : clamp(1 - left / length))}%`;
-  $('meter').classList.toggle('hot', air ? Math.abs(me.lean) < 0.35 : ready);
-  const carve = course[me.count + 1].shape === 'pill' && Math.abs(dx) > 0.85;
-  const direction = dx > 0 ? 'Right →' : '← Left';
   if (air) {
-    const steer = carve && me.air < 0.44;
-    say('cue', steer ? direction : Math.abs(me.lean) > 0.55 ? 'Level out' : 'Balance');
-    say('tip', steer ? 'Steer now' : me.count === 4 || me.count === 5 ? 'Charge next ollie' : 'Centre your weight');
-  } else {
-    let prompt = coarse.matches ? 'Hold ollie' : 'Hold space';
-    if (input.keys.hold) prompt = me.charge === 1 ? 'Charged' : 'Charging';
-    if (ready) prompt = input.keys.hold ? 'Release!' : 'Tap now!';
-    say('cue', prompt);
-    say(
-      'tip',
-      carve ? (dx > 0 ? 'Right in the air →' : '← Left in the air') : ready ? 'Pop off the edge' : 'Release in green',
-    );
+    // The needle shows lateral momentum, not stick position. A green label
+    // also requires a safe lean for the bank we're about to touch down on.
+    const { stable } = balance(course[me.count + 1], me);
+    $('zone').style.left = $('zone').style.right = airInset;
+    $('needle').style.left = `${50 * (1 + me.vx / MAX_CARVE)}%`;
+    $('meter').classList.toggle('hot', stable);
+    const cross = me.air < 0.45 && Math.abs(dx) > 0.65;
+    say('cue', cross ? (dx > 0 ? 'Right →' : '← Left') : stable ? 'Balanced' : 'Ease off');
+    say('tip', cross ? 'Steer across' : !stable ? 'Slow your slide' : me.count < 7 ? 'Charge next ollie' : 'Stick the dock');
+    return;
   }
+  const p = course[me.count],
+    length = Math.min(6, p.length);
+  $('zone').style.left = `${100 * (1 - clamp(reach / length))}%`;
+  $('zone').style.right = `${100 * clamp(latest / length)}%`;
+  $('needle').style.left = `${100 * clamp(1 - left / length)}%`;
+  $('meter').classList.toggle('hot', ready);
+  let prompt = coarse.matches ? 'Hold ollie' : 'Hold space';
+  if (input.keys.hold) prompt = me.charge === 1 ? 'Charged' : 'Charging';
+  if (ready) prompt = input.keys.hold ? 'Release!' : 'Tap now!';
+  say('cue', prompt);
+  const bank = p.normal.x < 0 ? '← Bank pulls left' : 'Bank pulls right →';
+  say('tip', ready ? 'Pop off the edge' : p.normal.x ? bank : 'Release in green');
 }
 function tick() {
   const keys = input.keys;

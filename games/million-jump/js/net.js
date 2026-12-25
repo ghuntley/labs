@@ -22,7 +22,10 @@ export class Peer {
     const pose = { ...state };
     for (const k of scaled) pose[k] /= 100;
     const last = this.frames.at(-1)?.pose;
+    // basin-v1 has no velocity fields. Recover dx/ds between samples instead
+    // of pointing a remote board down the pad or across a retry.
     if (last?.run !== pose.run || last.state === 'ready') this.frames.length = 0;
+    pose.heading = this.frames.length && pose.s > last.s ? (pose.x - last.x) / (pose.s - last.s) : 0;
     this.frames.push({ pose, now });
     if (this.frames.length > 5) this.frames.shift();
   }
@@ -35,6 +38,7 @@ export class Peer {
     if (b) {
       const t = clamp((now - a.now) / Math.max(1, b.now - a.now));
       for (const k of scaled) r[k] = mix(a.pose[k], b.pose[k], t);
+      r.heading = mix(a.pose.heading, b.pose.heading, t);
       if (r.state === 'roll' && b.pose.state === 'air' && t > 0) r.state = 'air';
       if (r.state === 'air' && b.pose.state !== 'air') r.air = mix(a.pose.air, 1, t);
     }
