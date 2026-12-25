@@ -16,7 +16,7 @@ export function texture(w, h, draw) {
 const unit = {
   box: new T.BoxGeometry(), rod: new T.CylinderGeometry(1, 1, 1, 12),
   taper: new T.CylinderGeometry(.72, 1, 1, 12), ball: new T.SphereGeometry(1, 12, 8),
-  disk: new T.CylinderGeometry(1, 1, 1, 24), ring: new T.TorusGeometry(1, .16, 6, 20),
+  disk: new T.CylinderGeometry(1, 1, 1, 24),
   rock: new T.DodecahedronGeometry(1), steel: new T.CylinderGeometry(1, 1, 1, 20),
 };
 const axis = V(0, 1, 0), tmp = new T.Object3D(), matrix = new T.Matrix4();

@@ -58,7 +58,7 @@ function banner(red, crest = false) {
 }
 // Extrude the same cross section along the physical grip curve. UVs follow
 // the formwork, so even the banner curves continuously around the crown.
-function strip(scene, material, a, b, repeats, start = 1, end = 600, steps = 150) {
+function strip(scene, material, a, b, repeats, start = 0, end = 600, steps = 150) {
   const xyz = [], uv = [], indices = [];
   for (let i = 0; i <= steps; i++) {
     const bar = start + i / steps * (end - start);
@@ -76,10 +76,12 @@ function strip(scene, material, a, b, repeats, start = 1, end = 600, steps = 150
 }
 
 function anchor(batch, end) {
-  const z = zAt(end ? 600 : 1), y = height(end ? 600 : 1), sign = end ? -1 : 1;
+  const sign = end ? -1 : 1;
+  const z = zAt(end ? 600 : 0) + sign * (end ? 2 : 3), y = height(end ? 600 : 0);
   const box = (color, x, h, s, w, d, l) => batch.add('box', color, V(x, y + h, z + s * sign), w, d, l);
-  box(0xa8a69b, 6, -24, 6, 16, 43, 14);
-  box(0xd9d4c0, 6, -3.2, 5, 18, 1.8, 12);
+  box(0xa8a69b, 6, -77, 19, 16, 150, 14);
+  box(0x7d8082, 6, -5, 10, 16, 6, 14);
+  box(0xd9d4c0, 6, -3.2, 6, 18, 1.8, 12);
   box(0x41495b, 1, -2.27, 2.7, 6, .1, 6);
   box(0xffb200, 1, -2.2, -.17, 6, .045, .17);
   for (let j = 0; j < 20; j++) box(j % 2 ? 0x151b26 : 0xf6f6ef, j * .3 - 2, -2.19, .09, .3, .04, .33);
@@ -90,8 +92,6 @@ function anchor(batch, end) {
     box(0x094fad, x, 1.4, 1.92, .85, 2.1, .16);
     for (let i = 0; i < 3; i++) box(0xffffff, x, 1.4 + i * .29, 1.92, .85, .11, .17);
   }
-  batch.add('box', 0xe7b62e, V(.56, y - .31, z + sign * .12), .15, .065, .19, [0, 0, -.16]);
-  batch.add('ring', 0xffb815, V(.49, y - .56, z), .115, .24, .11, [0, .5, .35]);
 }
 function crew(scene) {
   const cast = new Batch(scene), uniform = [0xff4f26, 0x1253c6, 0xf4eeea, 0x1a3746, 0xffc223];
@@ -99,7 +99,7 @@ function crew(scene) {
     cast.reset();
     if (!visible) return;
     for (let i = 0; i < 10; i++) {
-      const x = (i % 5 - 2) * 1.02 + (i < 5 ? .64 : 0), z = -158.2 - Math.floor(i / 5) * 1.13;
+      const x = (i % 5 - 2) * 1.02 + (i < 5 ? .64 : 0), z = -160.2 - Math.floor(i / 5) * 1.13;
       const y = height(600) - 2.22, wave = Math.sin(t * 7 + i * 17), hop = Math.max(0, wave * .21);
       const color = uniform[i % 5], skin = [0xb36238, 0xffad78, 0x7e4932][i % 3];
       const at = (a, b) => V(x + a, y + b + hop, z);
@@ -146,25 +146,19 @@ export function bridge(scene) {
     for (let i = -88; i <= 88; i++) work.add('box', 0x525d60, V(x, 233.72, i * 3), .13, 1.13, .14);
     work.add('box', cap, V(x, 234.21, 0), .18, .18, 530);
   }
-  for (let b = 1; b <= 600; b++) {
+  for (let b = 0; b <= 600; b++) {
     const y = height(b), z = zAt(b);
     work.link(0x171b25, V(-.87, y, z), V(8.2, y, z), .032, 'steel');
     work.link(0x919aa7, V(.538, y, z), V(.63, y, z), .05);
     work.add('box', 0x5a6373, V(.704, y + .051, z), .15, .28, .088, [slope(b), 0, 0]);
     if (b % 6 === 0) work.add('box', 0xa6a6a3, V(.694, y + 3.56, z), .053, 6.1, .06);
     if (b % 10 === 0) work.link(b % 100 ? 0xfc5530 : 0xffc322, V(-.87, y, z), V(-.815, y, z), .033);
-    if (b < 600 && b % 4 === 1) {
-      const u = Math.min(600, b + 4);
-      for (const [x, dy, color, radius] of [[.66, -.14, 0xbac2c4, .034], [.565, -.225, 0xffb419, .012]]) {
-        work.link(color, V(x, y + dy, z), V(x, height(u) + dy, zAt(u)), radius);
-      }
-    }
   }
   anchor(work, false); anchor(work, true); work.flush();
   const detail = new Batch(scene), finish = crew(scene);
   return (p, t) => {
     detail.reset();
-    for (let i = Math.max(1, Math.floor(p) - 15); i < Math.min(601, p + 17); i++) {
+    for (let i = Math.max(0, Math.floor(p) - 15); i < Math.min(601, p + 17); i++) {
       const y = height(i), z = zAt(i);
       detail.link(0x929a9e, V(.565, y + .042, z), V(.565, y - .094, z), .018, 'steel');
       detail.link(0xe5e6e5, V(.565, y - .061, z), V(.565, y - .082, z), .026, 'disk');

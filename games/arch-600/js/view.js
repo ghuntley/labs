@@ -1,9 +1,23 @@
 import * as T from '../vendor/three.module.min.js';
-import { pivot, athlete, hands } from './climber.js';
-import { gorge } from './gorge.js';
+import { pivot, athlete, hands, fallingHands } from './climber.js';
+import { gorge, onRiver } from './gorge.js';
 import { bridge } from './bridge.js';
 import { Batch, V, frame } from './shapes.js';
-import { pose, slope, clamp, mix } from './race.js';
+import { pose, slope, clamp, mix, ease } from './race.js';
+
+// A short radial burst of spray over the river, dust over the rock bed.
+function burst(batch, at, age) {
+  const wet = onRiver(at.x, at.z);
+  for (let i = 0; i < 64; i++) {
+    const a = i * 2.4, radius = (1.7 + i % 9) * age;
+    const y = .37 + age * (1.8 + i % 8 - 10 * age);
+    if (y < 0) continue;
+    const size = (.12 + (i % 5) * .064) * (1 - age);
+    const pos = V(at.x + radius * Math.cos(a), y, at.z + radius * Math.sin(a));
+    batch.add('ball', wet ? (i % 2 ? 0xffffff : 0x69e8ff) : (i % 2 ? 0xfad7aa : 0xa38c76),
+      pos, size, size * (wet ? 2.5 : 1), size);
+  }
+}
 
 export class View {
   constructor(canvas, trailer) {
@@ -48,15 +62,16 @@ export class View {
     cast.reset();
     const root = pivot(p.p, p.sway);
     root.y -= p.drop;
+    root.z -= p.drift;
     const tags = [];
-    if (pov) hands(cast, p, r, t, portrait, opts.intro || 0);
-    else athlete(cast, p, t, title);
+    if (r.fall?.impact) burst(cast, root, r.fall.after);
+    else if (!pov) athlete(cast, p, t, title);
+    else if (!r.fall) hands(cast, p, r, t, portrait, opts.intro || 0);
     for (const peer of peers) {
       const point = athlete(cast, peer, t);
       point.y += .45;
       tags.push({ ...peer, point });
     }
-    cast.flush();
     cam.clearViewOffset();
     cam.rotation.order = 'YXZ';
     let fov = 55, roll = 0;
@@ -68,18 +83,35 @@ export class View {
       fov = portrait ? 72 : 53;
       roll = portrait ? -.32 : -.235;
       cam.setViewOffset(this.w, this.h, this.w * (portrait ? -.099 : -.202), this.h * (portrait ? -.097 : -.042), this.w, this.h);
+    } else if (r.fall && mode !== 'wide') {
+      const { age, speed, impact, after } = r.fall;
+      const dive = ease(age / .78), rush = speed / 65;
+      const shake = impact ? .11 * Math.exp(-7 * after) : .011 * rush;
+      if (pov) {
+        cam.position.copy(root).add(V(0, -.55, .55 * (1 - dive)));
+        cam.position.y = Math.max(1.9, cam.position.y);
+        const pitch = mix(slope(p.p) + .2, -1.12 - .39 * rush, dive);
+        cam.rotation.set(pitch + .16 * Math.sin(age * 5) * dive, .08 + age * .79, 0);
+        fov = (portrait ? 107 : 94) + 18 * rush;
+      } else {
+        cam.position.copy(root).add(V(-4 * Math.cos(age * 2), .1 + 4 * dive, -4 * Math.sin(age * 2)));
+        cam.lookAt(root.x, root.y - .95, root.z);
+        fov = 62 + 18 * rush;
+      }
+      roll = .52 * Math.sin(age * 4.6) + shake * Math.cos(t * 59);
+      cam.rotation.x += shake * Math.sin(t * 73);
+      if (impact) fov -= 26 * Math.exp(-after * 6);
     } else if (pov) {
       const v = mode === 'vertigo' ? 1 : (opts.down || 0), s = slope(p.p);
       const sway = p.sway, bob = Math.sin(t * 2.7) * .012, a = p.a;
-      const shock = r.fall ? Math.sin((2.35 - r.fall) * 30) * .03 : 0;
-      const dropping = clamp(p.drop / 3);
       const arc = frame(root, s);
-      const flight = r.move ? .5 * (r.move.count - 1) * Math.sin(r.move.t * Math.PI) : 0;
-      cam.position.copy(V(-.016, -.564 + .062 * a * a + bob + shock - flight * .115, .606 - a * .095 + .066 * v).applyMatrix4(arc));
-      const pitch = s + .23 - a * .05 - .13 * r.wind - dropping * 1.14;
+      const m = r.move;
+      const flight = m ? .36 * m.count * Math.sin(Math.PI * (m.x - m.start) / (m.target - m.start)) : 0;
+      cam.position.copy(V(-.016, -.564 + .062 * a * a + bob - flight * .115, .606 - a * .18 + .066 * v).applyMatrix4(arc));
+      const pitch = s + .23 - a * .05 - .13 * r.wind;
       cam.rotation.set(mix(pitch, -1.48, v), .076 + .21 * sway + v * .3, 0);
-      roll = -.17 * sway + Math.sin(t * 3.1) * .014 + shock * 2 - .26 * v + flight * (r.move?.hand ? .09 : -.09);
-      fov = (portrait ? 111 : 96) + 3 * a + (r.pump ? 4 : 0) + 11 * dropping + 8 * flight;
+      roll = -.17 * sway + Math.sin(t * 3.1) * .014 - .26 * v + flight * (m?.hand ? .09 : -.09);
+      fov = (portrait ? 111 : 96) + 3 * a + (r.pump ? 4 : 0) + 8 * flight;
     } else if (mode === 'wide') {
       cam.position.set(-320, 255, 109); cam.lookAt(0, 191, 0); fov = 46;
     } else {
@@ -98,6 +130,11 @@ export class View {
     cam.rotation.z += roll + (opts.roll ?? 0);
     cam.fov = opts.fov ?? fov;
     cam.updateProjectionMatrix();
+    if (pov && r.fall && !r.fall.impact) {
+      cam.updateMatrixWorld();
+      fallingHands(cast, cam.matrixWorld, r, portrait);
+    }
+    cast.flush();
     this.renderer.render(this.scene, cam);
     for (const { point } of tags) point.project(cam);
     return tags;

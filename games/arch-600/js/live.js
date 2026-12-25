@@ -1,6 +1,6 @@
 import { clamp, mix } from './race.js';
 
-const factors = { p: 100, l: 100, r: 100, left: 100, right: 100, sway: 100, drop: 100, a: 1000 };
+const factors = { p: 100, l: 100, r: 100, left: 100, right: 100, sway: 100, drop: 100, drift: 100, a: 1000 };
 export function packet(p) {
   const s = { bar: p.bar };
   for (const k in factors) s[k] = Math.round(p[k] * factors[k]);
@@ -64,7 +64,7 @@ export function live(client) {
     let closed = false;
     const current = () => !closed && ticket === epoch;
     try {
-      const handle = await client.joinLive('crossing-v1', {
+      const handle = await client.joinLive('crossing-v2', {
         onView(view) {
           if (!current() || !wanted()) return;
           const me = view.members.find(m => m.playerId === client.playerId && m.online);

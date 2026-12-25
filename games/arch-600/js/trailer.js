@@ -1,25 +1,26 @@
-import { STEP, race, pose, tick, input, clamp } from './race.js';
+import { STEP, GAP, race, pose, tick, input, timing, clamp } from './race.js';
 
 // Capture is a local, clockless stage. It never creates the SDK, opens a
 // socket, writes bests, plays audio or uses requestAnimationFrame.
 export function director(view) {
   let r, time, remainder, rate, distance, rivals, mode, options;
   const canvas = view.renderer.domElement;
-  const state = () => ({ time, mode, bar: r.bar, angle: r.angle, finished: r.finished, pose: pose(r) });
+  const state = () => ({ time, mode, bar: r.bar, angle: r.angle, finished: r.finished, pose: pose(r),
+    timing: timing(r), impact: !!r.fall?.impact });
   function place(params = {}) {
     r = race();
-    distance = clamp(params.bar ?? 1, 1, 600);
+    distance = clamp(params.bar ?? 0, 0, 600);
     rate = params.rate ?? 0;
     r.bar = Math.floor(distance);
     r.time = time;
-    r.angle = params.angle ?? 0;
-    r.omega = params.omega ?? 0;
+    r.angle = params.angle ?? r.angle;
+    r.omega = params.omega ?? r.omega;
     r.next = params.hand === 'right' ? 1 : 0;
     r.grip = params.grip?.slice() ?? [100, 100];
     r.finished = r.bar === 600;
   }
   function putRivals(list) {
-    rivals = list.slice(0, 7).map((peer, i) => ({ x: 1.04 * (i + 1), rate: 0, bar: 1, ...peer, seatId: i + 1 }));
+    rivals = list.slice(0, 7).map((peer, i) => ({ x: 1.04 * (i + 1), rate: 0, bar: 0, ...peer, seatId: i + 1 }));
   }
   function camera(name, opts = {}) {
     mode = name;
@@ -34,13 +35,13 @@ export function director(view) {
     rig.bar = Math.floor(bar);
     rig.angle = .44 * Math.sin(time * 5.5 + phase);
     rig.sway = .08 * Math.cos(time * 2.5 + phase);
-    rig.move = speed && bar < 600 ? { t: bar % 1, hand: rig.bar % 2, count: 1 } : null;
+    rig.move = speed && bar < 600 ? { start: 0, x: (bar % 1) * GAP, target: GAP, radius: .065, hand: rig.bar % 2, count: 1 } : null;
     rig.finished = bar >= 600;
   }
   function render() {
     const peers = rivals.map(peer => {
       const rig = race();
-      animate(rig, clamp(peer.bar, 1, 600), peer.rate, peer.seatId);
+      animate(rig, clamp(peer.bar, 0, 600), peer.rate, peer.seatId);
       rig.angle = peer.angle ?? rig.angle;
       return { ...pose(rig), x: peer.x, seatId: peer.seatId };
     });
@@ -52,9 +53,9 @@ export function director(view) {
     remainder += dt;
     while (remainder + 1e-10 >= STEP) {
       remainder -= STEP; time += STEP;
-      for (const rival of rivals) rival.bar = clamp(rival.bar + rival.rate * STEP, 1, 600);
+      for (const rival of rivals) rival.bar = clamp(rival.bar + rival.rate * STEP, 0, 600);
       if (rate) {
-        distance = clamp(distance + rate * STEP, 1, 600);
+        distance = clamp(distance + rate * STEP, 0, 600);
         animate(r, distance, rate, 0);
       } else { tick(r); r.events.length = 0; }
     }

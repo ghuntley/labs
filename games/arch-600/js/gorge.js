@@ -51,6 +51,13 @@ function atmosphere(scene) {
 
 const river = x => 31 * Math.sin(x * .014) + 9 * Math.sin(x * .036) - 6 * Math.cos(x * .064);
 const bank = x => 7 + 4 * noise(x * .025, 13) + 2 * noise(x * .18, 7);
+const creek = z => 7 * Math.sin((z - 156) * .073) + 1.7 * Math.sin((z - 156) * .155);
+const widthAt = z => 3.6 + noise(z * .07, 89) * 2.8;
+export const onRiver = (x, z) => Math.abs(z - river(x)) <= bank(x) ||
+  (z >= 0 && z <= 166 && Math.abs(x - creek(z)) <= widthAt(z));
+// The span crosses a deep cut. Keep the rock floor and shoreline clear all
+// the way down, including at the launch platform and the last few bars.
+const channel = (x, z) => ease(1 - (Math.abs(x) - 13 - 6 * noise(z * .06, 42)) / 45) * ease((204 - Math.abs(z)) / 38);
 function ground(x, z) {
   const d = Math.abs(z - river(x)) - bank(x);
   const w = fbm(.017 * x, .012 * z) - .5;
@@ -60,8 +67,8 @@ function ground(x, z) {
   const main = Math.min(foothill, 111) + bluff + ease(d / 35) * (w * 39 + (noise(x * .19, z * .11) - .5) * 7);
   const mountain = ease((Math.hypot(x, z) - 280) / 500) * (12 + fbm(x / 280, z / 207) ** 2 * 345);
   // Keep a deep, unbroken channel all the way through the far mountains.
-  const pierCut = ease((29 - Math.abs(x)) / 17) * ease((25 - Math.abs(Math.abs(z) - 155)) / 10);
-  return Math.max(Math.min(1.4, d * .38), mix(main, Math.min(main, 125), pierCut) + mountain * ease(d / 205));
+  const y = Math.max(Math.min(1.4, d * .38), main + mountain * ease(d / 205));
+  return y * (1 - channel(x, z));
 }
 function mesh(scene, xyz, colors, indices, map = null) {
   const g = new T.BufferGeometry();
@@ -87,7 +94,7 @@ function hills(scene, rng) {
     const light = clamp((dx * .71 + dz * .51 + .45) / Math.hypot(dx, dz, 1));
     const cliff = ease((Math.abs(d) - 100) / 28) * ease((194 - Math.abs(d)) / 36) * ease((Math.hypot(dx, dz) - 1.18) * 1.1);
     const color = green.clone().lerp(sunny, .08 + noise(x * .049, z * .047) * .48).lerp(stone, cliff * .77);
-    if (Math.abs(d) < bank(x) + 5) color.copy(stone);
+    if (Math.abs(d) < bank(x) + 5 || channel(x, z) > .98) color.copy(stone);
     if (y > 209) color.lerp(new T.Color(0x455d68), .84);
     color.multiplyScalar((.19 + 1.12 * light) * (.45 + rng() * .48));
     colors.push(color.r, color.g, color.b);
@@ -128,7 +135,7 @@ function forest(scene, rng, compact) {
   }
   for (let i = 0; i < (compact ? 12500 : 23500); i++) {
     const x = (rng() - .5) * 790, z = (rng() - .5) * 560, d = Math.abs(z - river(x)) - bank(x);
-    if (d < 4 || (Math.abs(x - 4) < 21 && Math.abs(z) > 136 && Math.abs(z) < 182)) continue;
+    if (d < 4 || channel(x, z) > .98) continue;
     const y = ground(x, z), n = noise(x * .047, z * .046);
     const cliff = d > 105 && d < 167 && n < .34;
     const size = (2.2 + rng() * 3.9) * (compact ? 1.18 : 1);
@@ -161,6 +168,18 @@ function water(scene, rng) {
       c.lerp(foam, t === 1 || (rapid && rng() < .48) ? rng() : rng() * .07);
       colors.push(c.r, c.g, c.b);
       if (j > -4 && i >= 9) indices.push(i, i - 1, i - 9, i - 9, i - 1, i - 10);
+    }
+  }
+  // Narrow, broken water below the approach flows into the main river.
+  for (let z = 0; z <= 166; z++) {
+    const x = creek(z), w = widthAt(z);
+    for (let j = -3; j <= 3; j++) {
+      const i = xyz.length / 3;
+      xyz.push(x + w * j / 3, .41, z);
+      const c = deep.clone().lerp(turquoise, noise(j * .3, z * .12));
+      c.lerp(foam, (Math.abs(j) === 3 || rng() < .07) ? rng() : 0);
+      colors.push(c.r, c.g, c.b);
+      if (j > -3 && z) indices.push(i, i - 1, i - 7, i - 7, i - 1, i - 8);
     }
   }
   mesh(scene, xyz, colors, indices);

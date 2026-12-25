@@ -49,7 +49,7 @@ export class Sound {
       env.gain.exponentialRampToValueAtTime(.0001, t + duration);
       osc.connect(env).connect(this.master); osc.start(t); osc.stop(t + duration);
     };
-    if (event === 'grab' || event === 'reset') {
+    if (event === 'grab') {
       this.hiss(1550, 'bandpass', .105, .34);
       pulse(197, 67, .13, .55, 0, 'triangle');
       for (const ratio of [1, 2.41, 3.76]) pulse(601 * ratio, 596 * ratio, .34 / ratio, .13 / ratio);
@@ -58,8 +58,11 @@ export class Sound {
       this.hiss(1600, 'highpass', .34, .21, .13); this.hiss(2100, 'bandpass', .39, .3, .31);
     } else if (event === 'slip' || event === 'launch') {
       this.hiss(625, 'lowpass', event === 'slip' ? 1.17 : .5, .86);
-    } else if (event === 'arrest') {
-      pulse(140, 33, .52, .87, 0, 'triangle'); this.hiss(1700, 'bandpass', .24, .42);
+    } else if (event === 'impact') {
+      pulse(164, 29, .52, .95, 0, 'triangle');
+      this.hiss(2500, 'highpass', .16, .8);
+      this.hiss(980, 'lowpass', .68, 1.35, .03);
+      this.hiss(330, 'bandpass', .45, .9, .19);
     } else if (event === 'pulse') {
       pulse(85, 44, .18, .48); pulse(68, 38, .16, .41, .18);
     } else if (typeof event === 'number') {
@@ -76,11 +79,13 @@ export class Sound {
   }
   update(r) {
     if (!this.enabled || !this.wind) return;
-    const t = this.c.currentTime, rush = r && !r.finished ? .19 + .46 * exposure(r.bar) + Math.abs(r.wind) * .38 : 0;
-    this.wind.volume.setTargetAtTime(.55 * rush, t, .15);
+    const t = this.c.currentTime, dive = r.fall ? r.fall.speed / 65 : 0;
+    const rush = r.finished || r.fall?.impact ? 0 : r.fall ? .4 + 1.3 * dive :
+      .19 + .46 * exposure(r.bar) + Math.abs(r.wind) * .38;
+    this.wind.volume.setTargetAtTime(.55 * rush, t, r.fall ? .035 : .15);
     this.wind.hz.setTargetAtTime(190 + rush * 420, t, .18);
-    this.air.volume.setTargetAtTime(rush * (.027 + .044 * Math.abs(r?.omega || 0)), t, .07);
-    this.air.hz.setTargetAtTime(610 + 560 * rush, t, .18);
+    this.air.volume.setTargetAtTime(rush * (.027 + (r.fall ? .37 * dive : .044 * Math.abs(r.omega))), t, .05);
+    this.air.hz.setTargetAtTime(610 + 560 * rush + 1450 * dive, t, .1);
     if (rush && !r.fall && Math.min(...r.grip) < 22 && t >= (this.next || 0)) {
       this.hit('pulse'); this.next = t + .77;
     }

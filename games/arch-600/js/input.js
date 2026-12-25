@@ -49,6 +49,7 @@ export function bind(play, press, release) {
       const screen = document.body.dataset.screen;
       if (screen === 'paused' && ['Escape', 'Enter'].includes(e.code)) $('resume').click();
       if (screen === 'title' && e.code === 'Enter') $('play').click();
+      if (screen === 'result' && ['KeyR', 'Enter'].includes(e.code)) $('again').click();
       return;
     }
     if (!name) return;

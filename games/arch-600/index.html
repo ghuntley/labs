@@ -42,15 +42,16 @@
         <div class="start"><button class="primary" id="play"><span>Start climb</span><svg><use href="#ahead"/></svg></button>
           <small id="personal" hidden></small></div>
       </div>
-      <footer><span><kbd>A</kbd><kbd>D</kbd> Alternate hands</span><span><kbd>Space</kbd> Pump / Dyno</span><span><kbd>C</kbd> Chalk</span><span><kbd>V</kbd> Camera</span></footer>
+      <footer><span><kbd>A</kbd><kbd>D</kbd> Launch / Grab</span><span><kbd>Space</kbd> Pump / Dyno</span><span><kbd>C</kbd> Chalk</span><span><kbd>V</kbd> Camera</span></footer>
     </section>
     <section id="hud" hidden>
       <div id="labels"></div>
-      <div class="progress"><div><span>Bar</span> <b id="bar">1</b> / 600</div><small id="phase">Ascent</small></div>
+      <div class="progress"><div><span>Bar</span> <b id="bar">0</b> / 600</div><small id="phase">Ascent</small></div>
       <div class="track"><div id="trackFill"></div><i id="marker"></i><div id="dots"></div></div>
       <nav aria-label="Climb options"><button id="camera" title="Camera (V)" aria-label="Change camera"><svg><use href="#camera-icon"/></svg></button><button id="pause" title="Pause (Esc)" aria-label="Pause"><svg><use href="#pause-icon"/></svg></button></nav>
       <div class="race"><b id="timer">0:00.00</b><div><span id="position"></span><span id="online">Solo</span></div></div>
       <div id="combo" hidden></div>
+      <div id="gust" hidden></div>
       <div id="call" role="status" hidden></div>
       <div id="prompt"></div>
       <div id="controls">
@@ -60,7 +61,7 @@
         <button id="pump">Dyno <kbd>Space</kbd></button>
         <button id="look" aria-label="Look down" title="Hold to look down (S)"><svg><use href="#look-icon"/></svg></button>
       </div>
-      <div id="swing"><span id="power">Swing</span><div><i></i><b></b></div></div>
+      <div id="swing"><span id="power">Launch</span><div><i id="zone"></i><b id="needle"></b></div></div>
     </section>
     <section id="paused" class="veil" hidden><div class="panel">
       <small id="pauseInfo"></small><h2>Paused</h2>
@@ -71,23 +72,24 @@
     <section id="result" class="veil" hidden><div class="panel">
       <small id="runInfo"></small><h2 id="finish"></h2><div id="splits"></div>
       <p id="receipt"></p>
-      <button class="primary" id="again">Climb again <svg><use href="#ahead"/></svg></button>
+      <button class="primary" id="again">Retry · Bar 0 <svg><use href="#ahead"/></svg></button>
       <div class="row"><button id="board">Leaderboard</button><button id="home">Menu</button></div>
     </div></section>
     <dialog id="help" class="panel" aria-label="How to play">
       <button class="close" title="Close" aria-label="Close help"><svg><use href="#close-icon"/></svg></button>
-      <small>Arch 600</small><h2>Climb guide</h2>
+      <small>Free solo · One life</small><h2>Climb guide</h2>
       <dl>
-        <dt>Alternate hands <span>A / D · ← / → · J / L</span></dt><dd>Tap left, then right. Follow the yellow hand to keep your chain. The timer starts on your first reach.</dd>
-        <dt>Pump &amp; dyno <span>Space · W · ↑</span></dt><dd>Hold Dyno to pump. Release in gold for two bars, or at the forward peak for three. Release too early and you only swing.</dd>
-        <dt>Shake out <span>C · Shift</span></dt><dd>Tap Chalk before you slip. Your weaker hand recovers grip and tape while the other takes your weight. A fall costs time and your combo, not your bar.</dd>
+        <dt>Two taps per bar <span>A / D · ← / → · J / L</span></dt><dd>Watch the white needle. Moving right through gold? Tap Left to launch. Tap Left again in mint to grab. Then do the same with Right. Alternate after each catch. You can study the swing before your first move.</dd>
+        <dt>Pump &amp; dyno <span>Space · W · ↑</span></dt><dd>Hold Dyno to pump. Release it in gold instead of tapping to launch. The first half jumps two bars, the second jumps three. Tap the lit hand in mint to land.</dd>
+        <dt>Chalk <span>C · Shift</span></dt><dd>Chalk just after a catch. One hand rests while the other takes your weight. Wait for both hands before launching. Wind changes the beat and hanging on burns grip fast.</dd>
+        <dt>One mistake ends the run <span>R · Retry</span></dt><dd>Miss the beat, tap twice too fast or lose your grip and you fall into the gorge. Every retry starts at Bar 0.</dd>
         <dt>Camera <span>V · S · Esc</span></dt><dd>Switch to the drone with V. Hold the eye or S, or drag down on the gorge, to look below. Esc pauses.</dd>
       </dl>
       <p>Up to eight people share the arch. Live position follows bars, not start times. Pause → End run records a partial climb. Opt in at the trophy before starting to share your bests.</p>
     </dialog>
     <dialog id="boards" class="panel" aria-label="Leaderboard">
       <button class="close" aria-label="Close leaderboard"><svg><use href="#close-icon"/></svg></button>
-      <small>All time · Client-reported</small><h2>Leaderboard</h2>
+      <small>Free solo · Client-reported</small><h2>Leaderboard</h2>
       <div class="row"><button id="fast" aria-pressed="true">Fastest 600</button><button id="far" aria-pressed="false">Furthest bar</button></div>
       <ol id="rows"></ol><p id="status"></p>
       <button id="publish" aria-pressed="false">Publish new runs: Off</button>

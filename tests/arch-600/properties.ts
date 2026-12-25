@@ -10,22 +10,38 @@ export const no_zoom_and_full_size_targets = always(() => !ui.current.screen || 
 export const webgl_buffer_tracks_viewport = always(() => !ui.current.rendered || ui.current.valid);
 export const all_controls_reachable_from_both_views = always(() => {
   const u = ui.current;
-  return u.view !== 'hud' || (u.rendered && u.accessible && ['pov', 'drone'].includes(u.camera ?? ''));
+  const ended = ['impact', 'fall', 'finished'].includes(u.state ?? '');
+  return u.view !== 'hud' || (u.rendered && (ended ? !u.controls : u.accessible) && ['pov', 'drone'].includes(u.camera ?? ''));
 });
 export const bounded_grip_and_position = always(() => {
   const u = ui.current;
-  return u.view !== 'hud' || (u.grips.every(g => g >= 0 && g <= 100) && u.falls >= 0 && u.rank >= 1 &&
+  return u.view !== 'hud' || (u.grips.every(g => g >= 0 && g <= 100) && u.rank >= 1 &&
     u.count >= u.rank && u.count <= 8 && (u.live === 'Live' || (u.live === 'Solo' && u.count === 1)));
 });
 export const arch_and_progress_agree = always(() => {
   const u = ui.current;
-  return u.view !== 'hud' || (Number.isInteger(u.bar) && u.bar >= 1 && u.bar <= 600 && Math.abs(u.route * 6 - u.bar) < .01 &&
+  return u.view !== 'hud' || (Number.isInteger(u.bar) && u.bar >= 0 && u.bar <= 600 && Math.abs(u.route * 6 - u.bar) < .01 &&
     u.phase === (u.bar < 300 ? 'Ascent' : u.bar === 300 ? 'Middle' : u.bar === 600 ? 'Finish' : 'Descent'));
 });
-export const tether_breaks_the_chain = always(() => ui.current.state !== 'fall' || !ui.current.combo);
+export const free_solo_copy_only = always(() => ui.current.freeSolo);
+export const ready_only_in_the_forward_band = always(() => {
+  const u = ui.current;
+  return u.view !== 'hud' || !u.ready || (u.forward && (u.state === 'swing' || u.state === 'reach') &&
+    u.marker >= u.zone - .01 && u.marker <= u.zone + u.width + .01);
+});
+export const plunge_has_no_grab_or_chain = always(() => {
+  const u = ui.current;
+  if (u.view !== 'hud') return true;
+  return u.state === 'fall' || u.state === 'impact' ?
+    !u.combo && !u.controls && !u.ready && u.drop >= (u.state === 'impact' ? 149 : 0) && u.drop <= 216 : u.drop === 0;
+});
+export const wipeout_ends_at_last_secure_bar = always(() => {
+  const u = ui.current;
+  return u.view !== 'result' || !u.wipeout || (u.state === 'impact' && u.result === `Bar ${u.bar} / 600` && u.bar < 600);
+});
 export const pause_and_results_have_exits = always(() => {
   const u = ui.current;
-  return !!u.modal || (u.view === 'paused' ? !!(u.clicks.resume && u.clicks.bank && u.clicks.quit) :
+  return !!u.modal || (u.view === 'paused' ? !!(u.clicks.resume && (u.clicks.bank || !u.controls) && u.clicks.quit) :
     u.view !== 'result' || !!(u.clicks.home && u.clicks.again && u.result));
 });
 export const either_time_or_bars = always(() => ui.current.modal !== 'boards' || ui.current.speed !== ui.current.far);

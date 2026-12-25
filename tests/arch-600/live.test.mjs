@@ -4,7 +4,7 @@ import { registry } from '../../services/realtime/registry.mjs';
 import { Field, packet, live } from '../../games/arch-600/js/live.js';
 import { pose, race } from '../../games/arch-600/js/race.js';
 
-const rules = registry.get('arch-600'), mode = rules.liveModes['crossing-v1'];
+const rules = registry.get('arch-600'), mode = rules.liveModes['crossing-v2'];
 const sample = (bar, seq = 1, seatId = 98) => ({ seq, seatId, name: 'Guest', online: true, state: packet(pose({ ...race(), bar })) });
 
 test('closed pose contract fits the motion budget; absolute progress cannot rewind', () => {
@@ -12,15 +12,31 @@ test('closed pose contract fits the motion budget; absolute progress cannot rewi
   assert.equal(max, 8);
   const s = sample(310).state;
   assert.ok(Buffer.byteLength(JSON.stringify(s)) < 256 && validate(s));
-  for (const patch of [{ p: 31301 }, { l: 30999 }, { r: 50 }, { a: 1101 }, { sway: NaN }, { left: 101 },
-    { right: -1 }, { drop: 601 }, { bar: 601 }, { bar: 0 }, { clock: 21 }, { playerId: 'test' }]) {
+  assert.ok(validate(sample(0).state));
+  for (const patch of [{ p: 31341 }, { l: 30999 }, { r: 50 }, { a: 1201 }, { sway: NaN }, { left: 101 },
+    { right: -1 }, { drop: 21601 }, { drift: 801 }, { bar: 601 }, { bar: -1 }, { clock: 21 }, { playerId: 'test' }]) {
     assert.equal(validate({ ...s, ...patch }), false);
   }
   assert.equal(validate(s, sample(311).state), false);
   assert.equal(validate(sample(600).state, s), true);
 });
+test('peers see a one-way descent and drift, including a late join at impact', () => {
+  const falling = (drop, drift, seq) => {
+    const m = sample(300, seq);
+    Object.assign(m.state, { drop, drift, left: 100, right: 100 });
+    return m;
+  };
+  const a = falling(6500, 50, 2), b = falling(8100, 70, 3), c = falling(21600, 120, 4);
+  assert.ok(mode.validate(b.state, a.state) && mode.validate(c.state, b.state));
+  assert.ok(!mode.validate(a.state, b.state) && !mode.validate(sample(301).state, c.state));
+  const field = new Field(); field.update([a], 100); field.update([b], 200);
+  const peer = field.sample(260)[0];
+  assert.equal(peer.drop, 73); assert.equal(peer.drift, .6); assert.equal(peer.bar, 300);
+  field.update([c], 1200); assert.equal(field.sample(1201)[0].drop, 216);
+  field.update([], 1300); assert.equal(field.sample(1301).length, 0);
+});
 test('scores rank by furthest and inverse finish time and reject inconsistent stats', () => {
-  const bars = rules.boards['bars-v1'], time = rules.boards['time-v1'];
+  const bars = rules.boards['bars-v2'], time = rules.boards['time-v2'];
   assert.ok(bars({ score: 600, stats: {} }));
   for (const score of [0, 1.1, 601, '300']) assert.ok(!bars({ score, stats: {} }));
   assert.ok(time({ score: 86280000, stats: { ms: 120000 } }));
@@ -48,7 +64,7 @@ test('pause fences a late handshake; retrying clears stale seats and only the SD
     const client = {
       playerId: 'local', onStatus(fn) { status = fn; return () => {}; }, close() {},
       joinLive(mode, opts) {
-        assert.equal(mode, 'crossing-v1'); calls++;
+        assert.equal(mode, 'crossing-v2'); calls++;
         return new Promise(resolve => { pending = { ...opts, resolve: () => resolve({ leave() { left++; } }) }; });
       },
     };
