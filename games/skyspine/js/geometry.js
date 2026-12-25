@@ -89,19 +89,76 @@ export class Batch {
   build(parent, material, shadows) { return mesh(parent, this.geometry(), material, shadows); }
 }
 
-export function instances(parent, geometry, material, objects, shadows = false) {
-  if (!objects.length) return;
-  const m = new T.InstancedMesh(geometry, material, objects.length);
-  m.castShadow = m.receiveShadow = shadows;
+// Refill the same GPU buffers on each lap of the streaming window. Only a
+// new high-water mark grows a buffer; never retain a mesh per visited chunk.
+export function surface(parent, material, shadows = false) {
+  const m = mesh(parent, new T.BufferGeometry(), material, shadows);
+  m.layers.enable(1);
+  m.fill = b => {
+    m.visible = !!b.idx.length;
+    if (!m.visible) return;
+    let g = m.geometry;
+    const n = b.xyz.length / 3, size = value => 2 ** Math.ceil(Math.log2(value));
+    if (!g.index || g.index.array.length < b.idx.length || g.attributes.position.array.length < b.xyz.length) {
+      const vertices = Math.max(size(n), (g.attributes.position?.array.length || 0) / 3);
+      const indices = Math.max(size(b.idx.length), g.index?.array.length || 0);
+      g.dispose();
+      g = m.geometry = new T.BufferGeometry();
+      for (const name of ['position', 'normal', 'color', 'uv']) {
+        const width = name === 'uv' ? 2 : 3;
+        g.setAttribute(name, new T.BufferAttribute(new Float32Array(vertices * width), width).setUsage(T.DynamicDrawUsage));
+      }
+      const Index = vertices > 65535 ? Uint32Array : Uint16Array;
+      g.setIndex(new T.BufferAttribute(new Index(indices), 1).setUsage(T.DynamicDrawUsage));
+    }
+    function upload(attr, data, count) {
+      attr.count = count;
+      attr.array.set(data);
+      attr.needsUpdate = true;
+    }
+    upload(g.index, b.idx, b.idx.length);
+    upload(g.attributes.position, b.xyz, n);
+    upload(g.attributes.color, b.rgb, n);
+    upload(g.attributes.uv, b.uv, n);
+    if (b.normals.length === b.xyz.length) upload(g.attributes.normal, b.normals, n);
+    else { g.attributes.normal.count = n; g.computeVertexNormals(); }
+    g.computeBoundingSphere();
+  };
+  return m;
+}
+
+export function instances(parent, geometry, material, capacity) {
+  const m = new T.InstancedMesh(geometry, material, capacity);
   const o = new T.Object3D();
-  objects.forEach(({ p, scale, angle, color }, i) => {
-    o.position.copy(p);
-    o.rotation.set(...angle);
-    o.scale.set(...scale);
-    o.updateMatrix();
-    m.setMatrixAt(i, o.matrix);
-    if (color) m.setColorAt(i, tint.set(color));
-  });
+  m.layers.enable(1);
+  m.fill = objects => {
+    if (objects.length > capacity) throw Error('Instance pool overflow');
+    m.count = objects.length;
+    objects.forEach(({ p, scale, angle, color }, i) => {
+      o.position.copy(p);
+      o.rotation.set(...angle);
+      o.scale.set(...scale);
+      o.updateMatrix();
+      m.setMatrixAt(i, o.matrix);
+      if (color !== undefined) m.setColorAt(i, tint.set(color));
+    });
+    m.instanceMatrix.needsUpdate = true;
+    if (m.instanceColor) m.instanceColor.needsUpdate = true;
+    m.computeBoundingSphere();
+  };
   parent.add(m);
   return m;
+}
+
+// Direct-mapped ring. Handles a restart or a distant seek in exactly the
+// same bounded amount of work as initial fill, with no intermediate chunks.
+export function windowPool(behind, ahead, make) {
+  const slots = Array.from({ length: behind + ahead + 1 }, make);
+  return (center, ...args) => {
+    for (let id = center - behind; id <= center + ahead; id++) {
+      const slot = slots[(id % slots.length + slots.length) % slots.length];
+      if (slot.id !== id) { slot.fill(id); slot.id = id; }
+      slot.update(id, ...args);
+    }
+  };
 }

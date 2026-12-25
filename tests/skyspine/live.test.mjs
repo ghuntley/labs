@@ -1,8 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { registry } from '../../services/realtime/registry.mjs';
-import { formats } from '../../games/progress.js';
-import { racer } from '../../games/skyspine/js/race.js';
+import { createProgress, formats } from '../../games/progress.js';
+import { racer, records, score } from '../../games/skyspine/js/race.js';
+import { place, origin, sector } from '../../games/skyspine/js/course.js';
 import { encode, decode, Peer, interpolate, liveRidge } from '../../games/skyspine/js/net.js';
 
 const game = registry.get('skyspine'), { max, validate } = game.liveModes['ridge-v1'];
@@ -12,7 +13,7 @@ test('closed eight-seat mode: bounded compact state, no player data, clock or re
   assert.ok(validate(base));
   assert.ok(Buffer.byteLength(JSON.stringify(base)) < 256);
   assert.ok(validate({ ...base, s: 0, run: 2 }, base));
-  for (const changes of [{ s: 0 }, { s: 120001 }, { air: 901 }, { run: 0 }, { x: -801 }, { name: 'x' },
+  for (const changes of [{ s: 0 }, { s: -1 }, { s: 1.5 }, { s: Infinity }, { s: 2 ** 53 }, { air: 2501 }, { run: 0 }, { x: -801 }, { name: 'x' },
     { t: 12 }, { v: 3001 }, { crash: 100 }, { steer: 101 }, { pitch: 0.5 }, { tuck: 1 }, { dust: NaN }, { lean: -101 }]) {
     assert.ok(!validate({ ...base, ...changes }, base));
   }
@@ -20,6 +21,22 @@ test('closed eight-seat mode: bounded compact state, no player data, clock or re
     const partial = { ...base };
     delete partial[k];
     assert.ok(!validate(partial));
+  }
+});
+
+test('world centimetres, air and remote interpolation cross rebases and the old finish without clamping', () => {
+  for (const s of [1200, 10_000, 50_000, 1_234_567.89, 5e9]) {
+    const a = encode({ ...racer(s - 1), v: 20, air: 12 }, 1);
+    const b = encode({ ...racer(s + 1), v: 20, air: 14 }, 1);
+    assert.ok(validate(a, base) && validate(b, a) && !validate(a, b));
+    assert.ok(Buffer.byteLength(JSON.stringify(b)) < 256);
+    const peer = new Peer('Alta', 2);
+    peer.push({ seq: 10, state: a }, 200); peer.push({ seq: 11, state: b }, 300);
+    const r = peer.sample(360);
+    assert.ok(Math.abs(r.s - s) < 0.00001); assert.equal(r.air, 13);
+    const local = place(r.s, r.x, r.air, origin(sector(s)));
+    assert.ok(Math.abs(local.z) < 125 && Math.abs(local.y) < 60);
+    assert.ok(peer.sample(550).s > s + 2);
   }
 });
 
@@ -66,19 +83,38 @@ test('leave during handshake releases late admission, rejoins once and ignores o
   live.leave(); assert.deepEqual(peers, []); assert.equal(left, 2);
 });
 
-test('local and private checkpoint parity; bounded client-reported boards only', () => {
-  const format = formats.skyspine;
-  for (const check of [format.valid, game.slots.auto[1]]) {
-    assert.ok(check(format.initial));
-    assert.ok(check({ bestMs: 52100, bestScore: 83002, runs: 7 }));
-    for (const bad of [{ bestMs: -1 }, { bestMs: 600001 }, { runs: 1.4 }, { name: 'a' }, { sound: true }]) {
-      assert.ok(!check({ ...format.initial, ...bad }));
-    }
+test('kilometres preserve classic records without comparing sprint points or counting a completed run', t => {
+  const format = formats.skyspine, classic = { bestMs: 52100, bestScore: 83002, runs: 7 };
+  const mirror = new Map([['labs.skyspine.auto-v1', JSON.stringify({ data: classic, rev: 'local:3' })]]);
+  globalThis.localStorage = { getItem: key => mirror.get(key), setItem: (key, value) => mirror.set(key, value) };
+  t.after(() => { delete globalThis.localStorage; });
+  const progress = createProgress('skyspine');
+  assert.equal(format.version(progress.data), 1);
+  assert.ok(game.slots.auto[1](progress.data));
+  assert.ok(!game.slots.auto[2](progress.data));
+  const r = racer(1000.06);
+  progress.checkpoint(records(progress.data, r, false));
+  assert.deepEqual(progress.data, { bestDistance: 1000, bestScore: score(r), runs: 7, classic });
+  assert.equal(format.version(progress.data), 2);
+  const banked = records(progress.data, racer(50000.98), true);
+  progress.checkpoint(banked);
+  assert.equal(banked.bestDistance, 50000); assert.equal(banked.runs, 8);
+  assert.deepEqual(createProgress('skyspine').data, banked);
+  assert.equal(records(banked, racer(1300), true).bestDistance, 50000);
+  assert.ok(!game.slots.auto[1](banked));
+  for (const check of [format.valid, game.slots.auto[2]]) {
+    assert.ok(check(format.initial) && check(banked));
+    for (const bad of [{ bestDistance: -1 }, { bestScore: 2 ** 53 }, { classic: { ...classic, bestMs: 600001 } },
+      { runs: 1.4 }, { name: 'a' }, { sound: true }]) assert.ok(!check({ ...banked, ...bad }));
   }
-  assert.deepEqual(Object.keys(game.boards), ['time-v1', 'score-v1']);
-  for (const board of Object.values(game.boards)) {
-    assert.ok(board({ score: 12300, stats: {} }));
+});
+
+test('endless distance and score have separate closed boards from the cached sprint client', () => {
+  for (const id of ['distance-v1', 'score-v2']) {
+    const board = game.boards[id];
+    assert.ok(board({ score: 2 ** 32 + 17, stats: {} }));
     assert.ok(!board({ score: 1, stats: { x: 0 } }));
-    assert.ok(!board({ score: 1e10, stats: {} }));
+    for (const n of [-1, 1.5, 2 ** 53, NaN, Infinity, '12']) assert.ok(!board({ score: n, stats: {} }));
   }
+  assert.ok(game.boards['time-v1'] && game.boards['score-v1']);
 });

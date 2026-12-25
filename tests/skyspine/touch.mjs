@@ -30,12 +30,17 @@ try {
     await pinch('touchStart', 20); await pinch('touchMove', 67); await pinch('touchMove', 126); await touch('touchEnd');
     for (let i = 0; i < 2; i++) { await touch('touchStart', { x: w / 2, y: h / 2 }); await touch('touchEnd'); }
     assert.deepEqual(await page.evaluate(() => [visualViewport.scale, scrollX, scrollY]), [1, 0, 0]);
-    assert.ok(await page.evaluate(() => ['gesturestart', 'gesturechange', 'gestureend'].every(name =>
+    assert.ok(await page.evaluate(() => ['gesturestart', 'gesturechange', 'gestureend', 'dblclick'].every(name =>
       !document.getElementById('scene').dispatchEvent(new Event(name, { bubbles: true, cancelable: true })))));
     await tap('hop'); await tap('pause'); await view('paused');
     await tap('resume'); await view('play');
-    await tap('pause'); await view('paused'); await tap('quit'); await view('title');
+    await tap('pause'); await view('paused'); await tap('endRun'); await view('result');
+    assert.equal(await page.textContent('#total'), await page.textContent('#meters'));
+    assert.equal(await page.textContent('#score'), await page.textContent('#points'));
+    await tap('again'); await view('play'); await tap('pause'); await view('paused');
+    await tap('quit'); await view('title');
     await tap('ranking'); await page.waitForSelector('#labs-panel[open]');
+    assert.deepEqual(await page.locator('#labs-category option').evaluateAll(opts => opts.map(o => o.value)), ['distance-v1', 'score-v2']);
     await tap('labs-progress'); await page.waitForSelector('#labs-checkpoints'); await tap('labs-close');
     await page.close();
     console.log(`ok: ${w}x${h} native taps, simultaneous steer/tuck, cancel, pinch, double tap, pause/resume and progress`);
@@ -54,7 +59,7 @@ try {
     await page.waitForSelector('#play'); await tap('play');
     assert.equal(await page.textContent('#play'), 'Loading…');
     gate.resolve(); await view('play');
-    await page.waitForFunction(() => parseInt(document.getElementById('meters').textContent, 10) < 1180);
+    await page.waitForFunction(() => Number(document.getElementById('meters').dataset.metres) > 20);
     assert.equal(await page.textContent('#live'), 'AI pacers');
     assert.equal(await page.locator('#dots b:not([hidden])').count(), 4);
     await tap('pause'); await view('paused'); await page.close();
@@ -75,6 +80,62 @@ try {
     await tap('play'); await page.waitForSelector('#scene[data-engine]');
     await tap('play'); await page.waitForSelector('#hud'); await page.close();
     console.log('ok: unavailable WebGL 2, native Reload and first tap recovery');
+  }
+  {
+    const { page, open, tap, view } = await phone(browser, 390, 844);
+    const posts = [], external = [];
+    page.on('request', req => {
+      if (new URL(req.url()).origin !== new URL(url).origin) external.push(req.url());
+      if (req.method() === 'POST' && req.url().endsWith('/scores')) posts.push([req.url().split('/').slice(-2)[0], req.postDataJSON().score]);
+    });
+    await open(); await page.waitForSelector('#labs-open', { state: 'attached' });
+    await tap('ranking'); await page.waitForSelector('#labs-panel[open]');
+    await page.waitForFunction(() => document.getElementById('labs-feed').textContent === 'Live');
+    await page.locator('#labs-publish').check(); await tap('labs-close');
+    await page.evaluate(async () => {
+      const { Race } = await import('./js/main.js');
+      const start = Race.prototype.start;
+      Race.prototype.start = function () { window.race = this; return start.call(this); };
+    });
+    await tap('play'); await view('play');
+    await page.waitForFunction(() => Number(document.getElementById('meters').dataset.metres) > 60);
+    await page.waitForFunction(() => document.getElementById('callout').textContent.includes('Big air'));
+    // Seek through the real renderer, including very distant and negative
+    // (behind the start) slots. Recycled buffers must have bounded residency.
+    const info = await page.evaluate(async () => {
+      const { racer } = await import('./js/race.js');
+      const v = race.view, media = new Set(), result = [];
+      // A slot can grow on the first pass, and its previously hidden meshes
+      // upload on first visibility. All later passes must reuse the buffers.
+      for (let pass = 0; pass < 3; pass++) {
+        for (const s of [250, 2500, 10000, 50000]) v.draw(racer(s), [], false, 0);
+        const ids = [];
+        v.scene.traverse(m => {
+          if (m.material?.map?.isCanvasTexture) media.add(m.material.map);
+          if (m.geometry) ids.push(m.geometry.id);
+        });
+        result.push([v.renderer.info.memory.geometries, v.renderer.info.memory.textures, ids]);
+      }
+      race.r = racer(50001);
+      return { result, media: media.size, height: v.camera.position.y, z: v.camera.position.z };
+    });
+    assert.ok(info.media >= 7 && Math.abs(info.z) < 2 && Math.abs(info.height) < 4);
+    assert.deepEqual(info.result[1], info.result[2]);
+    await page.waitForFunction(() => document.getElementById('meters').textContent.includes('50.') && !document.getElementById('record').hidden);
+    assert.equal(posts.length, 0);
+    await tap('pause'); await view('paused'); await tap('endRun'); await view('result');
+    const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('labs.skyspine.auto-v1')).data);
+    assert.ok(saved.bestDistance >= 50000 && saved.bestScore >= 500000 && saved.runs === 1);
+    await tap('boards'); await page.waitForSelector('#labs-panel[open]');
+    // This sheet is bottom anchored. Wait for the live rows to arrive (and
+    // move its header) before measuring the native close target.
+    await page.waitForSelector(`#labs-rows li[data-mine="true"][data-score="${saved.bestDistance}"]`);
+    await page.waitForFunction(() => document.getElementById('labs-receipt').textContent === 'Run recorded');
+    await tap('labs-close'); await page.waitForSelector('#labs-panel', { state: 'hidden' });
+    await tap('home'); await view('title');
+    assert.deepEqual(posts.sort(), [['distance-v1', saved.bestDistance], ['score-v2', saved.bestScore]]);
+    assert.deepEqual(external, []);
+    await page.close(); console.log('ok: procedural maps, bounded GPU buffers, far rebase, private split and one publish per endless board');
   }
   assert.deepEqual(errors, []);
   console.log('zero page or console errors');

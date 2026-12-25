@@ -1,6 +1,6 @@
 import * as T from '../vendor/three.module.min.js';
 import { Batch, group, paint } from './geometry.js';
-import { clamp, place, track, flock, scatter, random } from './course.js';
+import { CHUNK, chunk, clamp, place, track, scatter, random } from './course.js';
 
 const wool = 0xfff8de, nose = 0x4a3840, eye = 0x171315;
 function sheep() {
@@ -22,18 +22,16 @@ function sheep() {
 }
 export function valley(scene) {
   const plain = paint(), crowd = [], m = new T.Object3D();
-  const herd = new T.InstancedMesh(sheep(), plain, flock.length);
+  const herd = new T.InstancedMesh(sheep(), plain, 12);
   herd.frustumCulled = false;
   herd.instanceMatrix.setUsage(T.DynamicDrawUsage);
   herd.castShadow = herd.receiveShadow = true;
   scene.add(herd);
   const skin = 0xc47b4b;
-  for (const [i, s] of [18, 20, 21.6, 643, 645, 648, 649.8].entries()) {
+  for (const [i, s] of [16, 18.1, 19.8, 21.4].entries()) {
     const person = group(scene), b = new Batch(true), arm = new Batch(true);
-    const jersey = [0xe63112, 0x143e72, 0xfffff1, 0x1f96cc, 0xf7eee5, 0xffc200, 0xfc5a29][i];
-    person.position.copy(place(s, -2.87 - Math.sin(i * 8) * 0.4, -0.09));
-    person.rotation.y = 1.05 - track(s).yaw;
-    person.scale.setScalar(i === 2 || i === 5 ? 0.7 : 1);
+    const jersey = [0xe63112, 0x143e72, 0xfffff1, 0xffc200][i];
+    person.scale.setScalar(i === 2 ? 0.7 : 1);
     for (const d of [-1, 1]) {
       b.tube(skin, [d * 0.163, 0.07, 0], [d * 0.12, 0.66, 0], 0.064, 0.091);
       b.tube(0x2d3141, [d * 0.13, 0.57, 0], [d * 0.098, 0.97, 0], 0.119, 0.14);
@@ -54,17 +52,25 @@ export function valley(scene) {
     hand.position.set(0.205, 1.36, 0);
     crowd.push({ person, hand, s });
   }
-  return (s, time) => {
+  return (s, time, base) => {
+    // Spacing exceeds the visible range: one set of animated rigs suffices.
+    const overlook = chunk(Math.round(s / (CHUNK * 3)) * 3);
     for (const p of crowd) {
-      p.person.visible = p.s > s - 15 && p.s < s + 118;
+      const at = overlook.start + p.s;
+      p.person.visible = !overlook.wall && at > s - 15 && at < s + 118 && (!overlook.wood || at < overlook.bridge - 2);
+      if (!p.person.visible) continue;
+      p.person.position.copy(place(at, -2.58 + Math.sin(p.s) * 0.33, -0.09, base));
+      p.person.rotation.y = 1.05 - track(at).yaw;
       p.hand.rotation.z = Math.sin(time * 6 + p.s) * 0.61;
     }
-    herd.visible = s > 720 && s < 958;
+    const { flock, start } = chunk(4 + 6 * Math.round((s / CHUNK - 4) / 6));
+    herd.visible = !!flock.length && s > start - 112 && s < start + 44;
     if (!herd.visible) return;
+    herd.count = flock.length;
     flock.forEach((a, i) => {
       const d = scatter(a, s);
       m.scale.setScalar(a.size);
-      m.position.copy(place(a.s, a.x + d, -0.046 + Math.abs(d * Math.sin(7 * d)) * 0.26));
+      m.position.copy(place(a.s, a.x + d, -0.046 + Math.abs(d * Math.sin(7 * d)) * 0.26, base));
       m.rotation.y = Math.sign(a.x) * (1.85 - Math.abs(d) * 3.21) - track(a.s).yaw + Math.sin(a.s) * 0.57;
       m.rotation.z = 0.059 * Math.sin(a.s + time * 2.83);
       m.updateMatrix();
@@ -76,7 +82,8 @@ export function valley(scene) {
 
 // One dynamic buffer for suspended dust and thrown gravel, including drifts.
 export function dust(scene) {
-  const count = 256, rand = random(62), particles = [];
+  const count = 320, rand = random(62), particles = Array.from({ length: count }, () => ({ life: 0 }));
+  let cursor = 0;
   const g = new T.BufferGeometry(), xyz = new Float32Array(count * 3), data = new Float32Array(count * 3);
   g.setAttribute('position', new T.BufferAttribute(xyz, 3).setUsage(T.DynamicDrawUsage));
   g.setAttribute('puff', new T.BufferAttribute(data, 3).setUsage(T.DynamicDrawUsage));
@@ -94,42 +101,42 @@ export function dust(scene) {
   const cloud = new T.Points(g, m);
   cloud.frustumCulled = false;
   scene.add(cloud);
-  function spawn(r, stamp) {
-    const rock = rand() < 0.21, drift = r.lean * (r.drift ? 3.7 : 1.2);
+  function spawn(r, stamp, burst) {
+    const a = particles[cursor++ % count];
     const age = stamp ? rand() : 0;
-    const s = stamp ? r.s - age * 3.7 : r.s;
-    const p = place(s - 0.74, r.x + (rand() - 0.5) * 0.29, 0.09);
-    const vx = rand() * 1.15 - 0.58 - drift, vy = 0.36 + rand() * (rock ? 4.4 : 1.4);
-    if (stamp) { p.x += age * vx; p.y += age * vy; }
-    particles.push({ p, vx, vy, rock, life: (1 - age) * (0.4 + rand() * 0.49), size: rand(), strength: r.dust });
-    if (particles.length > count) particles.shift();
+    const s = r.s - age * 3.7 + (burst ? 0.76 : -0.74);
+    a.p = place(s, r.x + (rand() - 0.5) * (burst ? 1.23 : 0.29), 0.09);
+    a.rock = rand() < 0.21;
+    a.vx = (rand() - 0.5) * (burst ? 7 : 1.15) - r.lean * (r.drift ? 3.7 : 1.2);
+    a.vy = 0.36 + rand() * (a.rock ? 4.4 : burst ? 2.9 : 1.4);
+    a.p.x += age * a.vx; a.p.y += age * a.vy;
+    a.life = (1 - age) * (0.4 + rand() * 0.49);
+    a.size = rand(); a.strength = burst ? 1 : r.dust;
   }
-  return function update(riders, dt, scale, title) {
+  return function update(riders, dt, scale, title, base) {
     if (title) {
-      if (!particles.length) for (let i = 0; i < 92; ++i) spawn(riders[0], true);
-      dt = 0;
+      if (!g.drawRange.count) for (let i = 0; i < 92; ++i) spawn(riders[0], true);
     } else for (const r of riders) {
-      if (r.dust && !r.air && !r.crash && !r.finished) {
+      if (r.burst) for (let i = 0; i < 28; i++) spawn(r, false, true);
+      if (r.dust && !r.air && !r.crash) {
         const rate = dt * (21 + r.dust * 65);
         for (let i = rand(); i < rate; ++i) spawn(r, false);
       }
     }
-    for (let i = particles.length - 1; i >= 0; i--) {
-      const a = particles[i];
-      a.life -= dt;
-      if (a.life < 0) { particles.splice(i, 1); continue; }
-      a.p.x += a.vx * dt;
-      a.p.y += a.vy * dt;
+    let i = 0;
+    for (const a of particles) {
+      if (a.life <= 0 || (a.life -= dt) <= 0) continue;
+      a.p.x += a.vx * dt; a.p.y += a.vy * dt;
       if (a.rock) a.vy -= 9.81 * dt;
-    }
-    particles.forEach(({ p, rock, life, size, strength }, i) => {
-      xyz[3 * i] = p.x; xyz[3 * i + 1] = p.y; xyz[3 * i + 2] = p.z;
+      const { p, rock, life, size, strength } = a;
+      xyz[3 * i] = p.x; xyz[3 * i + 1] = p.y - base.y; xyz[3 * i + 2] = p.z - base.z;
       data[3 * i] = rock ? 0.066 * size : (1.2 + size - life * 1.21) * (0.35 + strength);
       data[3 * i + 1] = rock ? 0.89 : clamp(life * 0.83) * (strength * 0.72 + 0.24);
       data[3 * i + 2] = rock ? -0.68 : size;
-    });
+      i++;
+    }
     g.attributes.position.needsUpdate = g.attributes.puff.needsUpdate = true;
-    g.setDrawRange(0, particles.length);
+    g.setDrawRange(0, i);
     m.uniforms.scale.value = scale;
   };
 }

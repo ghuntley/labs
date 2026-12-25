@@ -1,216 +1,213 @@
 import * as T from '../vendor/three.module.min.js';
-import { clamp, random, rise, place, rocks, track, smooth, LENGTH } from './course.js';
-import { Batch, mesh, instances, texture, paint, group } from './geometry.js';
-
-function groundMap(rand, grass) {
-  return texture(512, 512, (c, w, h) => {
-    c.fillStyle = grass ? '#79a842' : '#dfa86d'; c.fillRect(0, 0, w, h);
-    // Tileable moss, aggregate and grit. Darker twin grooves on the packed line.
-    for (let j = 0; j < 1100; ++j) {
-      const x = rand() * w, y = rand() * h, r = 6 + rand() * 32;
-      const ink = rand() < 0.5 ? (grass ? '9,72,24' : '118,57,13') : '255,246,187';
-      const g = c.createRadialGradient(x, y, 0, x, y, r);
-      g.addColorStop(0, `rgba(${ink},0.17)`); g.addColorStop(1, `rgba(${ink},0)`);
-      c.fillStyle = g; c.fillRect(x - r, y - r, 2 * r, r * 2);
-    }
-    if (!grass) {
-      const g = c.createLinearGradient(0, 0, w, 0);
-      for (const [off, a] of [[0, 0.49], [0.22, 0.02], [0.39, 0.21], [0.47, 0], [0.58, 0.22], [0.66, 0], [1, 0.54]]) {
-        g.addColorStop(off, `rgba(93,41,10,${a})`);
-      }
-      c.fillStyle = g; c.fillRect(0, 0, w, h);
-    }
-    for (let j = 0; j < 34000; ++j) {
-      const x = rand() * w, y = rand() * h, r = rand() ** 4;
-      const dark = rand() < 0.52;
-      c.fillStyle = dark ? (grass ? '#143e275c' : '#642c103b') : '#fff6bd55';
-      if (grass) {
-        c.beginPath(); c.moveTo(x, y); c.lineTo(x + 1.6, y); c.lineTo(x + r * 7 - 2, y - 6); c.fill();
-      } else {
-        const size = 0.6 + r * (0.8 + Math.abs(x - 256) / 85);
-        if (size > 2) { c.fillStyle = '#75390e80'; c.fillRect(x, y + 1, size, size); c.fillStyle = '#ffe4acbf'; }
-        c.fillRect(x, y, size * 1.45, size);
-      }
-    }
-    const im = c.getImageData(0, 0, w, h);
-    for (let i = 0; i < im.data.length; i += 4) {
-      const grit = (rand() - 0.5) * (grass ? 65 : 43);
-      for (let k = i; k < i + 3; ++k) im.data[k] += grit;
-    }
-    c.putImageData(im, 0, 0);
-  });
-}
+import { CHUNK, chunk, sector, origin, stream, rise, place, track, smooth } from './course.js';
+import { Batch, surface, instances, paint, group, windowPool } from './geometry.js';
+import { granite, groundMap, timber, gateMap } from './materials.js';
 
 function firGeometry() {
-  const b = new Batch().tube(0x5c3c28, [0, 0, 0], [0, 0.38, 0], 0.026, 0.018, 4);
-  for (let j = 0; j < 4; ++j) {
-    const r = 0.249 - j * 0.04;
-    const cone = new T.ConeGeometry(r, 0.49 - 0.035 * j, 10, 1, true);
-    const a = cone.attributes.position;
-    for (let i = 0; i < a.count; i++) {
-      if (a.getY(i) < 0 && i % 2 === 0) a.setXYZ(i, a.getX(i) * 0.68, a.getY(i) + 0.058, a.getZ(i) * 0.68);
+  const b = new Batch().box(0x523526, 0, 0.19, 0, 0.041, 0.38, 0.041), rand = stream(0, 713);
+  // Folded boughs with dark undersides and sunlit tips. Share a single
+  // indexed silhouette across the forest; vary its size, azimuth and tint.
+  for (let j = 0; j < 6; ++j) {
+    const y = 0.12 + j * 0.127, radius = 0.236 - j * 0.029;
+    const top = b.vertex({ x: 0, y: y + 0.42 - 0.027 * j, z: 0 }, j === 5 ? 0x91b855 : 0x143727);
+    for (let i = 0; i < 12; i++) {
+      const a = j * 2.4 + i * Math.PI / 6, r = radius * (i % 2 ? 0.46 : 0.85 + rand() * 0.27);
+      b.vertex({ x: Math.sin(a) * r, y: y + (i % 2 ? 0.13 : rand() * 0.072), z: Math.cos(a) * r },
+        i % 2 ? 0x10392b : j > 3 ? 0x649b45 : rand() > 0.5 ? 0x287246 : 0x447d3a);
+      b.idx.push(top, top + 1 + i, top + 1 + (i + 1) % 12);
     }
-    b.part(cone, [0x123d31, 0x1a5036, 0x1c5737, 0x276739, 0x347138][j], 0, 0.38 + j * 0.146, 0, 1, 1, 1, [0, j * 2.34, 0]);
   }
   return b.geometry();
 }
 
-function scenery(parent, start, end, materials, rand) {
-  const { chalk, plain, pine, stone, grass, dirt } = materials;
-  const turf = new Batch(), trail = new Batch(), herbs = new Batch(), posts = new Batch();
-  const trees = [], rubble = [], cliffs = [];
+// Orient a piece of joinery in the sloping trail frame. Weathering, end
+// grain and steel straps are shared; the board edges and gaps are physical.
+function joinery(c, base, boards, posts, signs) {
+  const rand = stream(c.id, 328), { lip } = c;
+  function beam(batch, s, x, h, color, w, y, d, slant = 0) {
+    const p = place(s, x, h, base), ground = track(s);
+    if (!slant) batch.box(color, p.x, p.y, p.z, w, y, d, [Math.atan(ground.grade), -ground.yaw, 0, 'YXZ']);
+    if (slant) {
+      // Rotate just the marking in the plane of the ramp.
+      const a = new T.Quaternion().setFromEuler(new T.Euler(Math.atan(ground.grade), -ground.yaw, 0, 'YXZ'));
+      a.multiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 1, 0), slant));
+      batch.box(color, p.x, p.y, p.z, w, y, d, a);
+    }
+  }
+  if (c.wood) {
+    for (let s = c.bridge + 0.125; s < lip; s += 0.25) {
+      const slope = track(s).grade;
+      beam(boards, s, 0, -0.075, [0xffffff, 0xdacabc, 0xe8dfcc][Math.floor(rand() * 3)],
+        2.78 + rand() * 0.06, 0.14, 0.245 * Math.hypot(1, slope));
+      if (s % 1 !== 0.125) continue;
+      for (const dir of [-1, 1]) {
+        beam(boards, s + 0.375, dir * 0.99, -0.27, 0x9c826b, 0.21, 0.32, 1.33);
+        if (Math.floor(s) % 4) continue;
+        const a = place(s, dir * 1.03, -0.2, base);
+        posts.box(0x49362b, a.x, a.y - 3.4, a.z, 0.2, 7, 0.2);
+        posts.box(0x525d63, a.x, a.y - 0.38, a.z, 0.24, 0.4, 0.24);
+        posts.box(0x76503a, a.x, a.y - 1.56, a.z, 0.14, 3.3, 0.15, [0.57, -track(s).yaw, 0, 'YXZ']);
+      }
+      beam(boards, s, 0, -0.29, 0xb5a18b, 2.7, 0.19, 0.19);
+    }
+  }
+  for (const dir of [-1, 1]) {
+    for (let j = 0; j < 3; j++) {
+      beam(posts, lip - 1.4 - j * 1.65, dir * 0.51, 0.036, j === 1 ? 0xff501b : 0xfff5cf, 1.26, 0.024, 0.29, dir * -0.53);
+    }
+  }
+  beam(posts, lip - 0.24, 0, 0.034, 0xff3714, 2.75, 0.035, 0.29);
+  for (const dist of [0, 20, 40, 60]) {
+    const s = lip + dist, p = track(s);
+    for (const dir of [-1, 1]) {
+      const a = place(s, dir * (p.width + (dist ? 0.32 : 0.055)), -0.16, base);
+      const h = dist ? 1.25 : 2.24;
+      posts.box(0x26313a, a.x, a.y + h / 2, a.z, 0.071, h, 0.071);
+      for (let j = 0; j < 4; j++) posts.box(j % 2 ? 0xff3615 : 0xfff7dc, a.x, a.y + h - j * 0.2, a.z, 0.1, 0.2, 0.1);
+      if (!dist || dir > 0) {
+        const v = 1 - dist / 80;
+        for (const [u, dy] of [[0, 0], [1, 0], [1, 1], [0, 1]]) {
+          const x = u * 0.91 - 0.455 + dir * 0.41;
+          signs.vertex({ x: a.x + x * p.rightX, y: a.y + h - 0.37 + dy * 0.455, z: a.z + x * p.rightZ }, 0xffffff, u, v - (1 - dy) * 0.25);
+        }
+        const k = signs.xyz.length / 3;
+        signs.quad(k - 4, k - 3, k - 2, k - 1);
+      }
+    }
+  }
+  // A pair of tall, striped checkpoint pennants every kilometre.
+  if (c.id % 8 === 0 && c.id > 0) for (const dir of [-1, 1]) {
+    const a = place(c.start, dir * 1.98, 0, base);
+    posts.box(0x17202a, a.x, a.y + 2, a.z, 0.12, 4.5, 0.12);
+    posts.box(0xd3ff29, a.x + dir * 0.36, a.y + 2.9, a.z, 0.71, 2.7, 0.055);
+    for (let j = 0; j < 4; j++) posts.box(0x17202a, a.x + dir * 0.36, a.y + 2.1 + j * 0.45, a.z, 0.76, 0.21, 0.066, [0, 0, dir * 0.36]);
+  }
+}
+
+function scenery(c, base, parts) {
+  const { start } = c, end = start + CHUNK, rand = stream(c.id, 783);
+  const turf = new Batch(), trail = new Batch(), cliff = new Batch(), herbs = new Batch();
+  const posts = new Batch(), boards = new Batch(), signs = new Batch();
+  const trees = [], rubble = [], faces = [];
   const color = new T.Color();
-  // Shared edge samples keep the narrow dirt ribbon welded to the ledges.
+  // Use exactly the same local cross section at BOTH copies of a seam.
+  // All UVs wrap at integral periods, never pass huge UVs to the GPU.
   for (let s = start; s <= end; s++) {
-    const p = track(s), w = p.width;
-    const land = (u, h = 0) => ({ x: p.x + p.rightX * u, y: p.y + rise(p, u) + h, z: p.z + p.rightZ * u });
-    const shade = 0.89 + 0.074 * Math.cos(s * 0.45) + 0.05 * Math.sin(s * 0.251);
+    const p = track(s), w = p.width, v = s - start;
+    if (p.gap || p.timber && s !== c.bridge && s !== c.lip) continue;
+    const connect = s > start && !(c.wood && s === c.lip) && !(c.gap && s === c.lip + c.gap);
+    const land = (u, h = 0) => ({ x: p.x + p.rightX * u, y: p.y - base.y + rise(p, u) + h, z: p.z - base.z + p.rightZ * u });
+    const shade = 0.94 + 0.074 * Math.cos(s * 0.45) + 0.05 * Math.sin(s * 0.251);
     for (let i = 0; i <= 8; ++i) {
-      const u = (i - 4) / 4;
-      const b = shade * (1.16 - 0.28 * u * u + 0.05 * Math.cos(12.56 * u + s));
-      const k = trail.vertex(land(w * u), color.setRGB(b, b, b), i / 8, s / 3.5);
-      if (i && s > start) trail.quad(k - 10, k - 9, k, k - 1);
+      const u = (i - 4) / 4, b = shade * (1.15 - 0.23 * u * u + 0.058 * Math.cos(12.56 * u + s));
+      const k = trail.vertex(land(w * u), color.setRGB(b, b, b), i / 8, v * 0.288);
+      if (i && connect) trail.quad(k - 10, k - 9, k, k - 1);
     }
     for (const dir of [-1, 1]) {
-      const cliff = dir === -1 || s > 320 && s < 810;
-      const edge = Math.max(w + 0.82, p.edge + (dir < 0 ? Math.sin(s * 0.13) * 0.6 : 0.75));
-      const offsets = [w, w + 0.2, w + 0.55, (w + 0.55 + edge) / 2, edge, edge + 1.6, edge + 6, edge + 12];
+      const edge = Math.max(w + 0.28, p.edge + dir * 0.36 * Math.sin(s * 0.13));
+      const offsets = [w, w + 0.13, w + (edge - w) * 0.42, edge, edge + 1.2];
       for (let i = 0; i < offsets.length; ++i) {
         const u = offsets[i] * dir;
-        const point = land(u);
-        if (i >= 5) point.y = p.y + rise(p, dir * edge) - (cliff ? [1.8, 14, 54] : [1.1, 4.8, 15])[i - 5] + Math.sin(s * 0.84);
-        const b = (0.88 + Math.cos(s * 2.7 + u) * 0.076 + 0.069 * Math.sin(s * 0.23 + u * 0.3)) * (1 - i * 0.059);
-        color.setRGB(b * 0.86, b, b * 0.68);
-        if (i === 0) color.setHex(0xc89d61);
-        if (cliff && i > 4) color.setHex(0x868574);
-        const k = turf.vertex(point, color, u / 4, s / 4);
-        if (i && s > start) turf.quad(k - 17, k - 16, k, k - 1);
-      }
-      if (s === end) continue;
-      if (cliff && s % 2 === 0) {
-        const at = land(dir * (edge - 0.22));
-        at.y -= 8.9 + rand() * 1.8;
-        cliffs.push({ p: at, angle: [rand() * 0.11, -p.yaw, dir * 0.14], scale: [2.5 + rand(), 9.3, 2.6] });
-      }
-      if (!cliff || rand() < 0.29) {
-        for (let j = 0; j < (cliff ? 1 : 2); ++j) {
-          const d = 0.2 + rand() * (cliff ? 2.8 : 9), u = (edge + d) * dir, at = land(u);
-          at.y = p.y + rise(p, dir * edge) - d * (cliff ? 1.72 : 0.9) - 1;
-          const size = (2.6 + rand() * 7.1) * smooth(-1, 4, d);
-          trees.push({ p: at, angle: [0.04, rand() * 5, 0.06], scale: [size, size, size], color: rand() < 0.5 ? 0xd1dfdb : 0xffffff });
+        const point = land(u, i === 4 ? -0.62 + 0.17 * Math.sin(s * 0.84) : 0);
+        const b = (0.95 + Math.cos(s * 2.7 + u) * 0.084 + 0.129 * Math.sin(s * 0.23 + u * 0.3)) * (1 - i * 0.079);
+        color.setRGB(b * 0.85, b, b * 0.69);
+        if (i === 0) color.setHex(0xc8a366);
+        const k = turf.vertex(point, color, u / 4, v * 0.248);
+        if (i && connect) turf.quad(k - 11, k - 10, k, k - 1);
+        if (i !== 4) continue;
+        for (let j = 0; j < 5; j++) {
+          const reach = j * (1.37 + 0.41 * Math.sin(s * 0.35 + j)), y = [0, 2.4, 8, 27, 94][j];
+          const at = { x: point.x + p.rightX * dir * reach, z: point.z + p.rightZ * dir * reach,
+            y: point.y - y + (j ? Math.sin(j + s * 0.74) : 0) };
+          const ix = cliff.vertex(at, [0x8c9b55, 0xfff6e5, 0xc5cad3, 0x8694ab, 0x667e97][j], v * 0.2, -y / 9);
+          if (j && connect) cliff.quad(ix - 11, ix - 10, ix, ix - 1);
         }
       }
-      // An abrupt wall on the left of the chute, broken into tilted strata.
-      if (dir < 0 && s >= 343 && s <= 506) {
-        const height = 1 + (6 + rand() * 6) * smooth(343, 355, s) * smooth(506, 492, s);
-        cliffs.push({ p: land(-4.65 - rand() * 0.55, height * 0.31), angle: [rand() * 0.28, -p.yaw, 0.11], scale: [3.2, height, 2.9] });
-        for (let j = 0; j < 3; ++j) {
-          const u = -3.02 - rand() * 0.43, size = 0.6 + rand() * 0.7;
-          cliffs.push({ p: land(u, j * height * 0.24 + 0.4), angle: [rand(), -p.yaw + rand(), rand() * 0.4], scale: [size, size * 1.26, size * 1.37] });
-        }
+      if (s === end || p.timber) continue;
+      if (s % 3 === 0) faces.push({ p: land(dir * edge, -8.6), angle: [rand() * 0.18, -p.yaw, dir * 0.14], scale: [3.2, 9.1, 3.1] });
+      if (c.wall && dir < 0 && v >= 2 && v <= 37) {
+        const height = 1 + (6 + rand() * 7) * smooth(2, 7, v) * smooth(37, 30, v);
+        faces.push({ p: land(-4.84 - rand() * 0.58, height * 0.31), angle: [rand() * 0.25, -p.yaw, 0.085], scale: [3.3, height, 2.8] });
+      } else if (rand() < (dir > 0 ? 0.71 : 0.33)) {
+        const d = 0.4 + rand() * 2.1, u = (edge + d) * dir, size = 2.2 + rand() * 6.4;
+        const at = land(u, -d * 0.91 - 0.7);
+        trees.push({ p: at, angle: [0.04, rand() * 5, 0.06], scale: [size, size, size], color: rand() < 0.5 ? 0xb6d6cf : 0xffffff });
       }
-      for (let j = 0; j < 4; j++) {
-        const u = dir * (w * 0.64 + rand() ** 2 * 2.65);
-        const size = (0.018 + 0.144 * rand() ** 3) * (Math.abs(u) > w + 0.16 ? 1.2 : 0.47);
-        rubble.push({ p: place(s + rand(), u, -0.018), angle: [rand(), rand(), rand()], scale: [size, size * 0.65, size * 1.3], color: j % 2 ? 0xddd3b7 : 0x97846b });
+      if (v % 23 === 8) {
+        const a = land(dir * (w + 0.41));
+        posts.box(0x242a31, a.x, a.y + 0.39, a.z, 0.06, 0.91, 0.06);
+        posts.box(0xff4525, a.x, a.y + 0.75, a.z, 0.083, 0.37, 0.083);
+        posts.box(0xfff9d2, a.x, a.y + 0.77, a.z, 0.09, 0.105, 0.09);
+        const k = posts.vertex({ ...a, y: a.y + 0.9 }, 0xf53514);
+        posts.vertex({ ...a, y: a.y + 0.61 }, 0xff6020);
+        posts.vertex({ x: a.x + dir * 0.52, y: a.y + 0.73, z: a.z - 0.16 }, 0xff3c15);
+        posts.idx.push(k, k + 1, k + 2);
       }
-      for (let j = 0; j < 26; ++j) {
-        const u = dir * (w + rand() ** 1.42 * (edge - w));
-        const at = place(s + rand(), u, -0.066);
-        const h = 0.056 + rand() * 0.19, reach = 0.012 + rand() * 0.024;
-        const k = herbs.vertex(at, 0x34541a);
-        at.x += reach; at.z += reach * 0.7;
+      for (let j = 0; j < 3; j++) {
+        const u = dir * (w * 0.61 + rand() ** 2 * 2.6), size = (0.022 + 0.17 * rand() ** 3) * (Math.abs(u) > w + 0.16 ? 1.3 : 0.43);
+        rubble.push({ p: land(u, -0.012), angle: [rand(), rand(), rand()], scale: [size, size * 0.65, size * 1.3], color: j % 2 ? 0xddd3b7 : 0x97846b });
+      }
+      for (let j = 0; j < 16; ++j) {
+        const u = dir * (w + rand() ** 1.42 * (edge - w)), at = land(u, -0.063);
+        at.z -= rand() * 0.43; at.y -= (p.z - base.z + p.rightZ * u - at.z) * 0.33;
+        const h = 0.085 + rand() * 0.22, k = herbs.vertex(at, 0x34541a);
+        at.x += 0.027; at.z += 0.021;
         herbs.vertex(at, 0x70932c);
         at.x += rand() * 0.14 - 0.07; at.y += h;
         herbs.vertex(at, j % 3 === 0 ? 0xd2d55a : 0x9fc13c);
         herbs.idx.push(k, k + 1, k + 2);
-        if (rand() < 0.067 && Math.abs(u) > w + 0.35) {
+        if (rand() < 0.11 && Math.abs(u) > w + 0.32) {
           const bloom = rand() < 0.72 ? 0xfff9e3 : 0xffbd16;
-          for (let n = 0; n < 4; n++) {
-            at.x += rand() * 0.2 - 0.09; at.z += rand() * 0.09;
-            const v = herbs.vertex(at, bloom);
-            herbs.vertex({ x: at.x + 0.065, y: at.y, z: at.z }, bloom);
-            herbs.vertex({ x: at.x + 0.033, y: at.y + 0.055, z: at.z - 0.015 }, bloom);
-            herbs.idx.push(v, v + 1, v + 2);
-          }
+          const n = herbs.vertex(at, bloom);
+          herbs.vertex({ x: at.x + 0.069, y: at.y, z: at.z }, bloom);
+          herbs.vertex({ x: at.x + 0.033, y: at.y + 0.059, z: at.z - 0.023 }, bloom);
+          herbs.idx.push(n, n + 1, n + 2);
         }
       }
-      if (s > 0 && (s % 65 === 0 || (Math.abs(p.bank) > 0.58 && dir * p.bank < 0 && s % 7 === 0))) {
-        const a = land(dir * (w + 0.42));
-        posts.box(0x242a31, a.x, a.y + 0.39, a.z, 0.06, 0.91, 0.06);
-        posts.box(0xff5225, a.x, a.y + 0.75, a.z, 0.083, 0.27, 0.083);
-        posts.box(0xfff9c2, a.x, a.y + 0.77, a.z, 0.09, 0.075, 0.09);
-      }
     }
   }
-  const near = group(parent);
-  const ground = [trail.build(parent, dirt), turf.build(parent, grass)];
-  ground.forEach(m => { m.receiveShadow = true; m.layers.enable(1); });
-  herbs.build(near, plain).receiveShadow = true;
-  if (posts.idx.length) posts.build(parent, plain, true);
-  instances(near, materials.grit, materials.rock, rubble);
-  const forest = instances(parent, pine, plain, trees);
-  const face = instances(parent, stone, chalk, cliffs);
-  return { near, forest, face };
-}
-
-function finish(scene, mat) {
-  const gate = group(scene);
-  gate.position.copy(track(LENGTH));
-  const b = new Batch();
-  for (const dir of [-1, 1]) {
-    b.box(0x111e29, dir * 2.43, 2, 0, 0.52, 5, 0.6);
-    for (let i = 0; i < 4; i++) b.box(0xd3ff0f, dir * 2.43, 0.55 + i * 0.38, 0, 0.525, 0.17, 0.61, [0, 0, -0.27]);
+  // Close the cut ends, never draw an invisible dirt strip over the canyon.
+  const cuts = c.wood ? [c.bridge] : [];
+  if (c.gap) cuts.push(c.lip + c.gap);
+  if (!!c.wood !== !!c.gap) cuts.push(c.lip);
+  for (const s of cuts) {
+    const p = track(s);
+    faces.push({ p: place(s, 0, -6.9, base), angle: [0, -p.yaw, 0], scale: [p.edge + 0.6, 7, 1.4] });
   }
-  b.box(0x121a28, 0, 4.1, 0, 5.4, 1, 0.6);
-  b.build(gate, mat, true);
-  const flag = texture(1024, 192, (c, w, h) => {
-    c.fillStyle = '#d0ff25'; c.fillRect(0, 0, w, h);
-    c.fillStyle = '#101725'; c.font = 'italic 1000 161px sans-serif'; c.textAlign = 'center'; c.fillText('FINISH', w / 2, 155);
-    for (let i = 0; i < 4; i++) for (let j = 0; j < 4; ++j) if ((j + i) % 2) {
-      c.fillRect(i * 48, j * 48, 48, 48); c.fillRect(w - (4 - i) * 48, j * 48, 48, 48);
-    }
-  });
-  mesh(gate, new T.PlaneGeometry(5.4, 1), new T.MeshBasicMaterial({ map: flag })).position.set(0, 4.1, 0.31);
+  for (const [s, x] of c.rocks) faces.push({ p: place(s, x, 0.11, base), scale: [0.36, 0.45, 0.41], angle: [0.46, x, 0.26] });
+  joinery(c, base, boards, posts, signs);
+  for (const [key, data] of Object.entries({ trail, turf, cliff, herbs, posts, boards, signs, trees, rubble, faces })) parts[key].fill(data);
 }
 
 export function terrain(scene) {
-  const rand = random(8), plain = paint();
-  const stone = new T.DodecahedronGeometry(1);
-  const limestone = texture(512, 512, (ctx, size) => {
-    ctx.fillStyle = '#e2d9c1'; ctx.fillRect(0, 0, size, size);
-    for (let i = 0; i < 14000; i++) {
-      const x = rand() * size, y = rand() * size, r = 1 + 26 * rand() ** 6;
-      ctx.fillStyle = i % 2 ? '#76665042' : '#fffcec88';
-      ctx.beginPath(); ctx.moveTo(x - r, y); ctx.lineTo(x + r, y - r * rand());
-      ctx.lineTo(x + r * 0.33, y + r * 0.32); ctx.fill();
-    }
-    const im = ctx.getImageData(0, 0, size, size);
-    for (let i = 0; i < im.data.length; i += 4) {
-      const grit = (rand() - 0.5) * 47;
-      for (let j = 0; j < 3; ++j) im.data[i + j] += grit;
-    }
-    ctx.putImageData(im, 0, 0);
+  const pine = firGeometry(), stone = new T.DodecahedronGeometry(1), pebble = new T.OctahedronGeometry(1);
+  const plain = paint(), grass = paint(groundMap(true)), dirt = paint(groundMap(false)), wood = paint(timber());
+  const gate = new T.MeshBasicMaterial({ map: gateMap(), side: T.DoubleSide });
+  const slate = granite(), rock = new T.MeshLambertMaterial(), chalk = new T.MeshLambertMaterial({ map: slate });
+  const cliffs = paint(slate);
+  const pool = windowPool(1, 3, () => {
+    const parent = group(scene), close = group(parent);
+    const parts = {
+      trail: surface(parent, dirt), turf: surface(parent, grass), cliff: surface(parent, cliffs),
+      posts: surface(parent, plain, true), boards: surface(parent, wood, true), signs: surface(parent, gate),
+      trees: instances(parent, pine, plain, CHUNK * 2), faces: instances(parent, stone, chalk, CHUNK + 4),
+      rubble: instances(close, pebble, rock, CHUNK * 6), herbs: surface(close, plain),
+    };
+    parts.turf.receiveShadow = parts.trail.receiveShadow = parts.herbs.receiveShadow = true;
+    let anchor;
+    return {
+      fill(id) { anchor = origin(id); scenery(chunk(id), anchor, parts); },
+      update(id, s, base, rear) {
+        const ds = id * CHUNK - s;
+        parent.position.set(0, anchor.y - base.y, anchor.z - base.z);
+        parent.visible = ds >= -CHUNK - (rear ? 70 : 10) && ds < 344;
+        close.visible = ds < 44 && ds > -CHUNK - 7;
+        parts.trees.visible = ds < 165;
+        parts.faces.visible = ds < 185;
+        parts.signs.visible = ds < 110;
+        parts.trees.castShadow = parts.faces.castShadow = close.visible;
+      },
+    };
   });
-  limestone.repeat.set(4, 6);
-  const materials = { stone, pine: firGeometry(), plain, grit: new T.OctahedronGeometry(1),
-    rock: new T.MeshLambertMaterial(), chalk: new T.MeshLambertMaterial({ map: limestone, flatShading: true }),
-    grass: paint(groundMap(rand, true)), dirt: paint(groundMap(rand, false)) };
-  const chunks = [];
-  for (let s = -16; s < LENGTH + 32; s += 64) {
-    const parent = group(scene);
-    chunks.push({ s, parent, ...scenery(parent, s, s + 64, materials, rand) });
-  }
-  instances(scene, stone, materials.rock, rocks.map(([s, x]) => ({ p: place(s, x, 0.11), scale: [0.31, 0.38, 0.34], angle: [0.46, x, 0.26], color: 0x928b7d })), true);
-  finish(scene, plain);
-  return s => {
-    for (const part of chunks) {
-      part.parent.visible = part.s >= s - 100 && part.s < s + 227;
-      const close = part.s < s + 40 && part.s > s - 80;
-      part.near.visible = close;
-      part.forest.castShadow = close;
-      part.forest.visible = part.s < s + 173;
-      if (part.face) part.face.castShadow = close;
-    }
-  };
+  return (s, base, rear) => pool(sector(s), s, base, rear);
 }

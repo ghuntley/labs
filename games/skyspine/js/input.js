@@ -32,6 +32,7 @@ export function controls(press, unlock) {
   for (const surface of [$('scene'), ...$('drive').querySelectorAll('button')]) {
     let last = -Infinity;
     surface.addEventListener('contextmenu', cancel);
+    surface.addEventListener('dblclick', cancel, raw);
     for (const type of ['touchstart', 'touchmove']) surface.addEventListener(type, e => {
       if (e.touches.length > 1) e.preventDefault();
     }, raw);

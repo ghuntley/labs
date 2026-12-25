@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
   <meta name="theme-color" content="#10182a">
-  <title>Skyspine — Downhill MTB</title>
+  <title>Skyspine — Endless Downhill MTB</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' rx='9' fill='%2310182a'/%3E%3Cpath fill='%23d3ff29' d='M2 36 23 9l5 8-5 6-1-2-11 15zm13 0 17-22 14 22H28l5-6h2l-4-5-8 11z'/%3E%3C/svg%3E">
   <link rel="preload" href="assets/barlow.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="style.css">
@@ -22,7 +22,6 @@
     <symbol id="question" viewBox="0 0 24 24"><path stroke-width="2.7" d="M7.5 7.5C8 1 20 2 16 9c-1 2-4 2-4 5m0 5v.5"/></symbol>
     <symbol id="route" viewBox="0 0 24 24"><circle cx="5" cy="18" r="2.3"/><circle cx="19" cy="6" r="2.3"/><path d="M7.5 18h9.7a3 3 0 1 0 0-6H7a3 3 0 0 1 0-6h9.7"/></symbol>
     <symbol id="drop" viewBox="0 0 24 24"><path d="M2 5 14 19H2Zm16-2v12m-4-4 4 4 4-4"/></symbol>
-    <symbol id="clockIcon" viewBox="0 0 24 24"><circle cx="12" cy="14" r="8"/><path d="M10 2h4m5 5 1-1m-8 4v4l2 1"/></symbol>
     <symbol id="pausedIcon" viewBox="0 0 24 24"><path stroke-width="4" stroke-linecap="butt" d="M8 4v16m8-16v16"/></symbol>
     <symbol id="cameraIcon" viewBox="0 0 24 24"><path d="M3 6h12v12H3zm12 4 6-3v10l-6-3"/></symbol>
     <symbol id="people" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2 20a7 6 0 0 1 14 0M16 5a3.5 3.5 0 0 1 0 6.5m2 3c3 1 4 3 4 5"/></symbol>
@@ -39,8 +38,8 @@
       <div class="brand">
         <div class="sport"><svg><use href="#peak"/></svg>Downhill MTB</div>
         <h1><img src="assets/skyspine.svg" width="615" height="120" alt="Skyspine"></h1>
-        <div class="facts"><span><svg><use href="#route"/></svg>1.2 km</span><span><svg><use href="#drop"/></svg>401 m drop</span><span><svg><use href="#flag"/></svg>7 sectors</span></div>
-        <div id="go"><button id="play" class="primary"><span>Play</span><svg><use href="#chevrons"/></svg></button><small id="record" hidden><svg><use href="#clockIcon"/></svg>Best <b id="best"></b></small></div>
+        <div class="facts"><span><svg><use href="#route"/></svg>Endless ridge</span><span><svg><use href="#drop"/></svg>Big air</span><span><svg><use href="#flag"/></svg>1 km splits</span></div>
+        <div id="go"><button id="play" class="primary"><span>Play</span><svg><use href="#chevrons"/></svg></button><small id="record" hidden><svg><use href="#route"/></svg>Best <b id="best"></b></small></div>
       </div>
       <footer><div id="keys"><span><kbd>A</kbd><kbd>D</kbd> Steer</span><span><kbd>W</kbd> Tuck</span><span><kbd>S</kbd> Drift</span><span><kbd>Space</kbd> Hop</span></div><div class="players"><svg><use href="#people"/></svg>1–8 riders</div></footer>
       <span id="host" hidden></span>
@@ -54,7 +53,7 @@
       </div>
       <nav class="tools"><button id="camera" aria-label="Switch camera" title="Switch camera (C)"><svg><use href="#cameraIcon"/></svg></button><button id="pause" aria-label="Pause" title="Pause (Esc)"><svg><use href="#pausedIcon"/></svg></button></nav>
       <div id="speedo"><div><strong id="speed">0</strong> km/h</div><div id="rev"><i></i></div></div>
-      <div id="timer"><svg><use href="#clockIcon"/></svg><span id="time">0:00.00</span></div>
+      <div id="timer"><strong><span id="score">0</span> pts</strong><small><svg><use href="#drop"/></svg><span id="dropMetres">0 m</span></small></div>
       <div id="rear" hidden><span id="trailing"></span></div>
       <div id="callout" hidden></div>
       <div id="drive">
@@ -64,8 +63,9 @@
     </section>
     <section id="paused" class="veil" hidden>
       <div class="sheet"><div class="sport"><svg><use href="#peak"/></svg>Skyspine</div><h2>Paused</h2>
+        <p id="pauseStats"></p>
         <button class="primary" id="resume">Resume <svg><use href="#chevrons"/></svg></button>
-        <div class="options"><button id="restart">Restart</button><button id="quit">Menu</button></div>
+        <div class="options"><button id="restart">Restart</button><button id="quit">Menu</button><button id="endRun">End run</button></div>
       </div>
     </section>
     <section id="result" class="veil" hidden>
@@ -80,8 +80,9 @@
       <button id="closeHelp" aria-label="Close help"><svg><use href="#closeIcon"/></svg></button>
       <h2>Ride guide</h2><p>Gravity gets you moving. Hold a tight line on the dirt, lean into banked turns and brake to drift. Watch for rocks on the shoulders!</p>
       <dl><dt>Steer</dt><dd>A D / ← →</dd><dt>Tuck &amp; pedal</dt><dd>W / ↑</dd><dt>Brake &amp; drift</dt><dd>S / ↓</dd><dt>Pump &amp; hop</dt><dd>Space</dd><dt>Camera</dt><dd>C</dd><dt>Restart / Pause</dt><dd>R / Esc</dd></dl>
-      <p>Hop at a lip to pump for speed. Steer in the air for a whip. Every second under 2:15 earns 1,000 points, plus style for airtime, whips and drifts.</p>
-      <p>Play joins the live ridge. Pass riders to climb the field. AI pacers fill empty spots; only humans count toward Live. The leaderboard compares full runs.</p>
+      <p>Every 125 m brings a new jump. Follow the red and white flags. Kickers launch automatically. Hop on the chevrons for extra lift. In flight, brake to pull up, tuck to pitch down and steer to whip.</p>
+      <p>Earn 10 points per metre, plus speed, big air, whips and drifts. The bar tracks each kilometre. Bests save at kilometre gates. Pause → End run banks the exact distance and score. Restart or Menu discards the last partial split.</p>
+      <p>Everyone rides the same endless ridge. Pass riders to climb the field. AI pacers fill empty spots; only humans count toward Live. Opt into publishing runs from the trophy menu.</p>
     </dialog>
     <div id="notice" hidden role="status"></div>
   </main>
@@ -117,10 +118,9 @@
       }
       const timer = setTimeout(() => unavailable('Download timed out'), 15000);
       const saves = import('../progress.js').catch(() => null);
-      import('./js/main.js').then(async game => {
-        const storage = await Promise.race([saves, new Promise(resolve => setTimeout(resolve, 400))]);
+      import('./js/main.js').then(game => {
         if (failed) return;
-        press = game.init(storage, unavailable);
+        press = game.init(saves, unavailable);
         if (typeof press !== 'function') throw Error('Missing controls');
         clearTimeout(timer);
         play.removeAttribute('aria-busy');

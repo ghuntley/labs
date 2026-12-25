@@ -23,6 +23,8 @@ export async function phone(browser, width, height) {
     await page.goto(url);
     await page.waitForSelector('#scene[data-engine]');
     assert.equal(await page.locator('#title .primary').count(), 1);
+    assert.match(await page.textContent('#title .facts'), /Endless ridge.*Big air.*1 km splits/);
+    assert.equal(await page.locator('#endRun').count(), 1);
     assert.equal(await page.locator('#room,#solo,#multi,#invite,#code').count(), 0);
   }
   return { page, center, touch, tap, view, open };

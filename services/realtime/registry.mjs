@@ -127,10 +127,12 @@ const valley = {
   },
 };
 
-// Skyspine: centimetres along/across the 1.2 km course. Restarts advance
-// the run serial within a seat. A fall stops the rider, never rewinds them.
-const rider = shape({ run: count(99_999_999, 1), s: count(120_000), x: count(800, -800), v: count(3000),
-  air: count(900), lean: count(100, -100), pitch: count(80, -80), crash: count(112), steer: count(100, -100),
+// Skyspine: world chainage in cm, air in cm above the seeded surface (not
+// absolute altitude). Only a newer run in the same seat may rewind chainage.
+const endless = count(Number.MAX_SAFE_INTEGER);
+const classicRide = shape({ bestMs: count(600_000), bestScore: points, runs: count(1_000_000) });
+const rider = shape({ run: count(99_999_999, 1), s: endless, x: count(800, -800), v: count(3000),
+  air: count(2500), lean: count(100, -100), pitch: count(80, -80), crash: count(112), steer: count(100, -100),
   dust: count(100), drift: flag, tuck: flag });
 const ridge = {
   max: 8,
@@ -163,8 +165,10 @@ export const registry = new Map([
   ['skycat', game({ 'stock-v1': board(drop), 'open-v1': board(drop) }, skycat)],
   ['skyspine', {
     liveModes: { 'ridge-v1': ridge },
-    ...game({ 'time-v1': board(count(600_000)), 'score-v1': board(points) },
-      shape({ bestMs: count(600_000), bestScore: points, runs: count(1_000_000) })),
+    boards: { 'distance-v1': board(endless), 'score-v2': board(endless),
+      'time-v1': board(count(600_000)), 'score-v1': board(points) },
+    slots: { auto: { 1: classicRide, 2: shape({ bestDistance: endless, bestScore: endless,
+      runs: count(1_000_000), classic: d => d === null || classicRide(d) }) } },
   }],
   // Only the fixed 64-second demo. No filenames, URLs, media IDs or arbitrary track keys.
   ['surf', game({ 'demo-64-v1': board(groove) }, shape({ demo64: groove }))],

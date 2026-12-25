@@ -75,9 +75,11 @@ function body(jersey, shell, compact = false) {
   b.oval(jersey, 0, 1.416, -0.187, 0.504, 0.273, 0.343, back);
   b.oval(dark, 0, 1.33, 0.101, 0.39, 0.47, 0.156, back);
   b.oval(jersey, 0, 1.364, 0.118, 0.338, 0.423, 0.122, back);
-  // White racing chevron on the pack.
+  // Reflective racing chevrons and lower binding on the hydration pack.
   for (const d of [-1, 1]) {
-    b.tube(white, [d * 0.108, 1.456, 0.105], [0, 1.39, 0.17], 0.017);
+    b.tube(white, [d * 0.136, 1.456, 0.124], [0, 1.39, 0.19], 0.023);
+    b.tube(shell, [d * 0.125, 1.38, 0.185], [0, 1.33, 0.233], 0.022);
+    b.tube(black, [d * 0.12, 1.265, 0.253], [0, 1.24, 0.281], 0.014);
     b.tube(black, [d * 0.145, 1.55, -0.18], [d * 0.132, 1.28, 0.233], 0.023);
     const shoulder = [d * 0.2, 1.432, -0.184], elbow = [d * 0.427, 1.23, -0.158], wrist = [d * 0.35, 1.078, -0.431];
     b.tube(jersey, shoulder, elbow, 0.111, 0.076).oval(jersey, ...shoulder, 0.2, 0.218, 0.21);
@@ -136,17 +138,18 @@ export function rider(parent) {
   const torso = mesh(hips, frame, material, true);
   torso.position.set(0, -1, -0.16);
   const legs = [leg(bike, 1), leg(bike, -1)];
-  function update(r, color, hero = false) {
+  function update(r, color, base, hero = false) {
     root.visible = true;
     const index = hero ? 8 : color;
     torso.geometry = torsos[index] ?? (torsos[index] = body(...kits[color], !hero));
     const ground = track(r.s);
-    root.position.copy(place(r.s, r.x, r.air + 0.02));
+    root.position.copy(place(r.s, r.x, r.air + 0.02, base));
     root.rotation.order = 'YXZ';
     root.rotation.y = -ground.yaw - (r.air ? r.steer * 0.63 : r.drift ? r.lean * 0.39 : r.lean * 0.11);
-    root.rotation.x = Math.atan(ground.grade) + r.pitch;
+    root.rotation.x = mix(Math.atan(ground.grade), -0.32, smooth(0, 0.8, r.air)) + r.pitch;
     bike.rotation.z = r.crash ? 1.46 : -r.lean;
     bike.position.y = r.crash ? 0.39 : 0;
+    hips.position.y = 1 - (r.land || 0) * 0.12;
     hips.rotation.x = (r.tuck ? -0.136 : 0) + r.pitch * 0.23;
     hips.rotation.z = r.lean * 0.34;
     for (const m of wheels) {
@@ -166,9 +169,9 @@ export function cockpit() {
   const sun = new T.DirectionalLight(0xffedd0, 2.46);
   sun.position.set(-4, 9, 2);
   scene.add(sun, new T.HemisphereLight(0xe7f5ff, 0xffcaaf, 1.94));
-  const tyre = mesh(bars, tread, material);
+  const sliders = group(bars), tyre = mesh(sliders, tread, material);
   tyre.position.set(0, -0.59, -0.325);
-  const b = new Batch();
+  const b = new Batch(), lowers = new Batch();
   const crown = [0, -0.072, 0.044];
   b.tube(white, crown, [0, -0.306, 0.474], 0.042, 0.033, 24);
   b.tube(white, crown, [0, -0.187, 0.002], 0.049, 0.046, 20);
@@ -183,7 +186,14 @@ export function cockpit() {
     const pt = (x, y, z) => [d * x, y, z];
     b.tube(black, pt(0.001, -0.109, 0.022), pt(0.077, -0.115, 0.013), 0.034, 0.029);
     b.tube(gold, pt(0.077, -0.115, 0.013), pt(0.077, -0.59, -0.325), 0.023);
-    b.tube(white, pt(0.077, -0.245, -0.077), pt(0.077, -0.59, -0.325), 0.033);
+    lowers.tube(white, pt(0.077, -0.245, -0.077), pt(0.077, -0.59, -0.325), 0.033);
+    lowers.tube(black, pt(0.077, -0.24, -0.074), pt(0.077, -0.256, -0.085), 0.035);
+    lowers.tube(0x2475cd, pt(0.077, -0.271, -0.095), pt(0.077, -0.33, -0.138), 0.034);
+    for (let i = 0; i < 6; i++) {
+      const theta = i * Math.PI / 3;
+      b.box(steel, ...pt(0.077 + 0.015 * Math.sin(theta), -0.08, 0.036 + 0.014 * Math.cos(theta)), 0.004, 0.006, 0.005);
+      b.box(i < 2 ? 0x3484ee : 0xcad4d9, ...pt(0.046 + i * 0.006, 0.02, 0.002), 0.003, 0.002, 0.008);
+    }
     b.tube(0x2567df, pt(0.077, -0.1, 0.022), pt(0.077, -0.079, 0.036), 0.021, 0.02, 16);
     b.tube(0x71c1ff, pt(0.077, -0.078, 0.036), pt(0.077, -0.076, 0.038), 0.009);
     b.box(0x0d60c9, ...pt(0.011, -0.18, 0.161), 0.009, 0.018, 0.063, [0.49, d * 0.35, 0]);
@@ -193,8 +203,9 @@ export function cockpit() {
     b.tube(rubber, pt(0.307, 0.033, 0.033), pt(0.447, 0.039, 0.06), 0.021);
     for (const x of [0.23, 0.27, 0.305]) b.tube(rim, pt(x, 0.032, 0.027), pt(x + 0.01, 0.032, 0.027), 0.021);
     b.box(black, ...pt(0.268, 0.024, -0.008), 0.064, 0.028, 0.061, [0.34, 0, 0]);
-    b.tube(black, pt(0.266, 0.024, -0.037), pt(0.371, -0.001, -0.061), 0.008, 0.006);
-    b.oval(rim, ...pt(0.373, -0.001, -0.061), 0.018, 0.017, 0.018);
+    b.tube(rim, pt(0.26, 0.033, -0.033), pt(0.29, 0.018, -0.052), 0.011, 0.009);
+    b.tube(steel, pt(0.288, 0.019, -0.052), pt(0.389, -0.001, -0.067), 0.008, 0.005);
+    b.oval(rim, ...pt(0.39, -0.001, -0.067), 0.018, 0.017, 0.018);
     b.tube(steel, pt(0.255, 0.037, -0.012), pt(0.255, 0.041, -0.012), 0.005, 0.005, 6);
     b.box(0x434950, ...pt(0.272, 0.039, -0.019), 0.018, 0.004, 0.014, [0.34, 0, 0]);
     b.tube(black, pt(0.274, 0.026, 0.024), pt(0.274, -0.022, 0.058), 0.009);
@@ -213,6 +224,7 @@ export function cockpit() {
     }
   }
   b.build(bars, material);
+  lowers.build(sliders, material);
   const paddles = [-1, 1].map(d => {
     const lever = new Batch();
     lever.tube(0x343942, [0, 0, 0], [d * 0.022, -0.022, 0.022], 0.007);
@@ -234,7 +246,9 @@ export function cockpit() {
     rig.rotation.z = -r.lean * 0.15 - r.steer * 0.045;
     rig.rotation.x = lift * 0.42;
     bars.rotation.y = -r.steer * (r.air ? 0.31 : 0.132);
-    for (const paddle of paddles) paddle.rotation.x = r.drift ? -0.88 : 0;
+    const travel = 0.078 * r.land + shake * 0.73 - smooth(0, 0.9, r.air) * 0.029;
+    sliders.position.set(0, travel, travel * 0.711);
+    for (const paddle of paddles) paddle.rotation.x = r.brake ? -0.88 : 0;
     tyre.rotation.x = -r.s / 0.376;
     renderer.clearDepth();
     renderer.render(scene, camera);

@@ -13,7 +13,8 @@ export const ui = extract(({ document: d, window: w }) => {
   };
   const controls = Array.from(d.querySelectorAll<HTMLButtonElement>('#game button[id]:enabled')).filter(b => shown(b.id));
   return {
-    listed: !['/', '/games/'].includes(w.location.pathname) || d.querySelectorAll('a[href="/games/skyspine/"]').length === 1,
+    listed: !['/', '/games/'].includes(w.location.pathname) || (d.querySelectorAll('a[href="/games/skyspine/"]').length === 1 &&
+      !!d.querySelector('a[href="/games/skyspine/"]')?.parentElement?.textContent?.includes('endless alpine ridge')),
     screen: here && d.body?.dataset.screen,
     view: ['title', 'hud', 'paused', 'result'].filter(id => here && shown(id)).join(','),
     modal: !!d.querySelector('dialog[open]'),
@@ -22,10 +23,12 @@ export const ui = extract(({ document: d, window: w }) => {
     buttons: d.querySelectorAll('#title .primary').length,
     rendered: el('scene')?.dataset.engine === 'webgl2',
     camera: el('hud')?.dataset.camera,
-    live: text('live'), rank: num('rank'), field: num('field'), speed: num('speed'), meters: num('meters'),
-    course: text('sector'), dots: d.querySelectorAll('#dots b:not([hidden])').length,
+    live: text('live'), rank: num('rank'), field: num('field'), speed: num('speed'),
+    meters: Number(el('meters')?.dataset.metres), distance: text('meters'), score: num('score'), drop: text('dropMetres'),
+    split: parseFloat(el('distance')?.style.width || '0'), endless: d.querySelector('.facts')?.textContent?.includes('Endless ridge'),
+    course: text('sector'), callout: text('callout'), dots: d.querySelectorAll('#dots b:not([hidden])').length,
     record: !!el('record') && !el('record')?.hidden && !!text('best'),
-    total: text('total'), points: num('points'), peak: num('peakSpeed'), air: num('air'),
+    total: text('total'), points: num('points'), peak: num('peakSpeed'), air: num('air'), place: text('place'),
     boards: Array.from(d.querySelectorAll<HTMLOptionElement>('#labs-category option'), o => o.value),
     locked: d.querySelector('meta[name=viewport]')?.getAttribute('content') ===
       'width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover' &&

@@ -3,7 +3,7 @@ import { city } from './city.js';
 import { terrain } from './terrain.js';
 import { valley, dust } from './valley.js';
 import { rider, kits, cockpit } from './bike.js';
-import { track, place, clamp, mix, smooth } from './course.js';
+import { track, place, clamp, mix, smooth, origin, sector } from './course.js';
 export class View {
   constructor(canvas) {
     const gl = canvas.getContext('webgl2', { alpha: false, antialias: devicePixelRatio < 1.7, powerPreference: 'high-performance' });
@@ -14,13 +14,16 @@ export class View {
     renderer.shadowMap.type = devicePixelRatio > 1.5 ? T.BasicShadowMap : T.PCFShadowMap;
     const scene = this.scene = new T.Scene();
     scene.background = new T.Color(0xb4d6ec);
-    scene.fog = new T.FogExp2(0x91c5e4, 0.00208);
-    const sun = this.sun = new T.DirectionalLight(0xffedd1, 2.39);
-    const fill = new T.HemisphereLight(0xe2f2ff, 0xb3afb0, 1.81);
-    scene.add(sun, sun.target, fill);
+    scene.fog = new T.FogExp2(0x9fc7de, 0.00232);
+    const sun = this.sun = new T.DirectionalLight(0xffdfac, 2.46);
+    const fill = new T.HemisphereLight(0xdaf0ff, 0xb6ac9c, 1.68);
+    const rim = new T.DirectionalLight(0xfff1cf, 0.78);
+    rim.position.set(-3, 2, -6);
+    scene.add(sun, sun.target, fill, rim);
+    this.base = origin(0);
     fill.layers.enable(1);
     sun.layers.enable(1);
-    this.rear = new T.PerspectiveCamera(36, 2.35, 0.14, 95);
+    this.rear = new T.PerspectiveCamera(44, 2.35, 0.14, 95);
     this.rear.layers.set(1);
     sun.castShadow = true;
     sun.shadow.mapSize.set(1024, 1024);
@@ -46,12 +49,15 @@ export class View {
     const ratio = Math.min(devicePixelRatio || 1, 2, Math.sqrt(1420000 / (this.w * this.h)));
     this.renderer.setSize(Math.round(this.w * ratio * this.quality), Math.round(this.h * ratio * this.quality), false);
     this.camera.aspect = this.aspect;
-    this.mirrorBox = null;
+    this.mirrorBox = this.hintBox = null;
   }
   start() {
     this.frames = this.slow = 0;
     // A zero-rider step drains the static title roost and any previous run.
-    this.plume([], 2, 1, false);
+    this.plume([], 2, 1, false, this.base);
+    this.pitch = undefined;
+    this.self.airborne = false;
+    for (const rig of this.rivals) rig.airborne = false;
   }
   adapt(dt) {
     if (dt > 0.021) this.slow++;
@@ -61,25 +67,26 @@ export class View {
       this.frames = this.slow = 0;
     }
   }
-  lighting(s, time, title) {
-    this.trail(s);
-    this.herd(s, time);
-    const p = track(s + (title ? 2 : 8));
+  lighting(s, time, title, rear = false) {
+    this.trail(s, this.base, rear);
+    this.herd(s, time, this.base);
+    const p = place(s + (title ? 2 : 8), 0, 0, this.base);
     this.sun.target.position.copy(p);
-    this.sun.position.set(p.x + 21, p.y + 35, p.z + 19);
-    this.sky(this.camera);
+    this.sun.position.set(p.x + 27, p.y + 32, p.z + 11);
+    this.sky(this.camera, s, time, this.base);
   }
   render(riders, dt, title) {
     const { camera, renderer } = this;
     camera.updateProjectionMatrix();
     camera.updateMatrixWorld();
-    this.plume(riders, dt, renderer.domElement.height * 0.5 * camera.projectionMatrix.elements[5], title);
+    this.plume(riders, dt, renderer.domElement.height * 0.5 * camera.projectionMatrix.elements[5], title, this.base);
     renderer.clear();
     renderer.render(this.scene, camera);
   }
   title(t) {
     const { camera, aspect } = this, portrait = aspect < 0.92;
     this.hideTags();
+    this.base = origin(0);
     const r = { s: 2.8, x: 0.24, air: 0.07, pitch: 0.12, lean: -0.36, steer: -0.76, drift: true, dust: 0.84 };
     this.local(r, true, true);
     camera.fov = portrait ? 68 : 52;
@@ -90,8 +97,10 @@ export class View {
     this.render([r], 0, true);
   }
   local(r, visible, hero = false) {
-    this.self.update(r, hero ? 0 : 1, hero);
+    this.self.update(r, hero ? 0 : 1, this.base, hero);
     // In first person only the player's shadow should land on the trail.
+    if (this.self.shown === visible) return;
+    this.self.shown = visible;
     this.self.root.traverse(m => {
       if (!m.isMesh) return;
       if (!m.userData.original) m.userData.original = m.material;
@@ -101,27 +110,28 @@ export class View {
   hideTags() {
     for (const rig of this.rivals) { rig.root.visible = false; rig.tag.hidden = true; }
   }
-  // A small follow camera lets the leader see the closest human too. Only
-  // render that rider, the trail and lights; reuse the main pass shadow map.
+  // One scissored pass for the entire pursuing pack, not one per rider.
+  // Exclude the cockpit, local shadow caster, pacers and distant city.
   rearView(r, riders) {
     const { renderer, rear, scene } = this, panel = document.getElementById('rear');
-    let index = -1;
-    riders.forEach((o, i) => {
-      if (o.live && r.s - o.s > -1.45 && r.s - o.s < 60 && (index < 0 || riders[index].s < o.s)) index = i;
-    });
-    if (!panel) return;
-    if (index < 0) { panel.hidden = true; return; }
+    const pack = riders.filter(o => o.live && r.s - o.s >= -1.45 && r.s - o.s < 60).sort((a, b) => b.s - a.s);
+    if (!pack.length) { panel.hidden = true; return; }
     panel.hidden = false;
-    const o = riders[index], rig = this.rivals[index];
+    const o = pack[0], rig = this.rivals[riders.indexOf(o)];
     const caption = document.getElementById('trailing');
-    const label = `${o.name} · ${Math.max(0, Math.round(r.s - o.s))} m`;
+    const label = `${o.name} · ${Math.max(0, Math.round(r.s - o.s))} m${pack.length > 1 ? ` +${pack.length - 1}` : ''}`;
     if (caption.textContent !== label) caption.textContent = label;
     const rect = this.mirrorBox ?? (this.mirrorBox = panel.getBoundingClientRect());
     const sx = renderer.domElement.width / this.w, sy = renderer.domElement.height / this.h;
-    rear.position.copy(place(o.s + 4.4, o.x * 0.5 + 0.71, 2.64 + o.air));
-    const focus = rig.root.position.clone(); focus.y += 0.98;
+    const p = track(o.s), span = pack.length > 1 ? 6.7 : 4.7;
+    const focus = rig.root.position.clone(); focus.y += 1.01;
+    rear.position.set(focus.x + p.rightZ * span + p.rightX * 1.22, focus.y + 0.7,
+      focus.z - p.rightX * span + p.rightZ * 1.22);
+    if (pack.length > 1) {
+      const far = this.rivals[riders.indexOf(pack[pack.length - 1])].root.position;
+      focus.lerp(far, Math.min(0.31, 2.3 / Math.max(1, focus.distanceTo(far))));
+    }
     rear.lookAt(focus);
-    rig.root.traverse(m => m.layers.enable(1));
     renderer.setScissorTest(true);
     renderer.setViewport(rect.left * sx, (this.h - rect.bottom) * sy, rect.width * sx, rect.height * sy);
     renderer.setScissor(renderer.getViewport(new T.Vector4()));
@@ -131,31 +141,35 @@ export class View {
     renderer.shadowMap.autoUpdate = true;
     renderer.setScissorTest(false);
     renderer.setViewport(0, 0, renderer.domElement.width, renderer.domElement.height);
-    rig.root.traverse(m => m.layers.disable(1));
   }
   draw(r, riders, chase, dt) {
     const { camera, renderer, aspect } = this;
+    const base = this.base = origin(sector(r.s));
     const p = track(r.s), near = track(r.s + 2), far = track(r.s + 15);
     const kick = smooth(17, 29, r.v), shake = r.air ? 0 : 0.009 * Math.sin(r.s * 2.7) + 0.006 * Math.cos(r.s * 5.1);
     const fall = r.crash ? smooth(1.12, 0.45, r.crash) : 0;
-    const pitch = Math.atan((far.y - near.y) / 13);
-    camera.fov = (aspect < 1 ? 91 : 67) + kick * 9 + r.air * 0.67;
+    const target = Math.atan((far.y - near.y) / 13);
+    this.pitch = mix(this.pitch ?? target, target, 1 - Math.exp(-dt * 9));
+    const flight = smooth(0, 8, r.air);
+    camera.fov = (aspect < 1 ? 89 : 66) + kick * 12 + flight * 7 - r.land * 3;
     camera.rotation.order = 'YXZ';
     if (chase) {
       const behind = track(r.s - 4.66);
-      camera.position.copy(place(r.s - 4.66, r.x * 0.69, 2.62 + r.air * 0.7));
-      camera.lookAt(new T.Vector3().copy(place(r.s + 3.8, r.x * 0.56, 1.37 + r.air * 0.52)));
+      camera.position.copy(place(r.s - 4.66, r.x * 0.69, 2.62 + r.air * 0.92, base));
+      camera.lookAt(new T.Vector3().copy(place(r.s + 3.8, r.x * 0.56, 1.37 + r.air * 0.88, base)));
       camera.rotation.z = -r.lean * 0.11 + behind.bank * 0.03;
     } else {
-      camera.position.copy(place(r.s, r.x, 1.61 + r.air + shake - 0.186 * r.land - (r.tuck ? 0.135 : 0) - fall * 0.85));
-      camera.rotation.x = pitch * 0.72 - 0.069 + r.pitch * 0.14 - r.air * 0.029 + shake * 0.29 + r.land * 0.043;
+      camera.position.copy(place(r.s, r.x, 1.61 + r.air + shake - 0.21 * r.land - (r.tuck ? 0.135 : 0) - fall * 0.85, base));
+      camera.rotation.x = mix(this.pitch * 0.74 - 0.08, -0.57, flight) + r.pitch * 0.14 - r.air * 0.009 + shake * 0.29 + r.land * 0.043;
       camera.rotation.y = -mix(p.yaw, track(r.s + 7).yaw, 0.72) - r.steer * 0.072 + r.x * 0.06;
       camera.rotation.z = -r.lean * 0.365 - r.steer * 0.032 - fall * 1.07;
     }
     this.local(r, chase);
-    this.lighting(r.s, r.time, false);
+    this.lighting(r.s, r.time, false, riders.some(o => o.live && o.s <= r.s + 1.45 && o.s > r.s - 60));
     this.hideTags();
-    const shown = [];
+    const shown = [r];
+    r.burst = this.self.airborne !== !!r.air;
+    this.self.airborne = !!r.air;
     riders.forEach((o, i) => {
       if (!this.rivals[i]) {
         const tag = document.createElement('span');
@@ -166,16 +180,37 @@ export class View {
       const rig = this.rivals[i], gap = o.s - r.s;
       rig.remote = !!o.live;
       if (gap > 125 || gap < -60) return;
-      rig.update(o, o.color);
-      if (!chase && gap < 1.27 && gap > -1.18 && Math.abs(o.x - r.x) < 0.84) {
-        rig.root.position.copy(place(o.s, r.x + (r.x > 0 ? -0.93 : 0.93), o.air + 0.02));
+      const trailing = o.live && gap <= 1.45;
+      if (rig.trailing !== trailing) {
+        rig.trailing = trailing;
+        rig.root.traverse(m => trailing ? m.layers.enable(1) : m.layers.disable(1));
       }
+      rig.update(o, o.color, base);
+      // Fan co-located drop-ins out visually, without perturbing wire poses.
+      const overlaps = riders.slice(0, i).filter(other => Math.abs(other.s - o.s) < 1.55 && Math.abs(other.x - o.x) < 0.8).length;
+      const beside = Math.abs(gap) < 1.27 && Math.abs(o.x - r.x) < 0.84;
+      if (overlaps || beside) {
+        const n = overlaps + Number(beside);
+        rig.root.position.copy(place(o.s, o.x + (n % 2 ? 1 : -1) * Math.ceil(n / 2) * 0.93, o.air + 0.02, base));
+      }
+      o.burst = rig.airborne !== undefined && rig.airborne !== !!o.air;
+      rig.airborne = !!o.air;
       if (gap > -1.7 && gap < 42) shown.push(o);
     });
     this.render(shown, dt, false);
     if (!chase) this.cockpit(renderer, r, aspect, shake);
     this.rearView(r, riders);
     const placed = [];
+    // Keep the jump prompt clear. Measure once per viewport/panel change,
+    // not on every frame or every time the air timer changes its text.
+    const callout = document.getElementById('callout');
+    if (!callout.hidden) {
+      if (this.hintMirror !== document.getElementById('rear').hidden || !this.hintBox) {
+        this.hintMirror = document.getElementById('rear').hidden;
+        this.hintBox = callout.getBoundingClientRect();
+      }
+      placed.push({ x: this.w / 2, y: this.hintBox.bottom, prompt: true });
+    }
     riders.forEach((o, i) => {
       const { root, tag } = this.rivals[i];
       if (!root.visible) return;
@@ -185,7 +220,14 @@ export class View {
       if (gap > 63 || pos.z > 1 || pos.z < -1 || Math.abs(pos.x) > 0.97 || Math.abs(pos.y) > 0.87) return;
       const x = clamp((1 + pos.x) * this.w / 2, 58, this.w - 58);
       let y = (1 - pos.y) * this.h / 2;
-      for (const other of placed) if (Math.abs(other.x - x) < 112 && Math.abs(other.y - y) < 30) y = other.y - 30;
+      for (const other of placed) {
+        if (other.prompt) {
+          if (Math.abs(other.x - x) < 192 && y > this.hintBox.top && y < other.y + 27) {
+            if (o.bot) return;
+            y = this.hintBox.top - 8;
+          }
+        } else if (Math.abs(other.x - x) < 112 && Math.abs(other.y - y) < 30) y = other.y - 30;
+      }
       placed.push({ x, y });
       tag.hidden = false;
       const name = `${o.bot ? 'AI · ' : ''}${o.name}  ${Math.abs(Math.round(gap))} m`;

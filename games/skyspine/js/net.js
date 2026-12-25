@@ -1,14 +1,15 @@
-import { clamp, mix, LENGTH } from './course.js';
+import { clamp, mix } from './course.js';
 
 const fields = ['s', 'x', 'v', 'air', 'lean', 'pitch', 'crash', 'steer', 'dust'];
-// Centimetres, centiseconds and hundredths of a radian. No identity, points or clock.
+// Safe integer centimetres along the endless ridge; absolute altitude is
+// track(s).y + rise + air on every peer. Never transmit a rebased coordinate.
 export function encode(r, run) {
   const state = { run, drift: r.drift, tuck: r.tuck };
   for (const key of fields) state[key] = Math.round(r[key] * 100);
   return state;
 }
 export function decode(state) {
-  const r = { run: state.run, drift: state.drift, tuck: state.tuck, finished: state.s === LENGTH * 100 };
+  const r = { run: state.run, drift: state.drift, tuck: state.tuck };
   for (const key of fields) r[key] = state[key] / 100;
   return r;
 }
@@ -38,7 +39,7 @@ export class Peer {
     if (!a) return;
     const r = b ? interpolate(a.pose, b.pose, (time - a.now) / Math.max(1, b.now - a.now)) : { ...a.pose };
     // Coast through a single dropped snapshot, then freeze, not a catch-up burst.
-    if (!b) r.s = Math.min(LENGTH, r.s + r.v * clamp(time - a.now, 0, 110) / 1000);
+    if (!b) r.s += r.v * clamp(time - a.now, 0, 110) / 1000;
     return Object.assign(r, { name: this.name, color: this.color, live: true });
   }
 }

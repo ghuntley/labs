@@ -23,7 +23,10 @@ const levels = (upgrades, limits) => exact(upgrades, ...Object.keys(limits)) &&
   Object.entries(limits).every(([id, max]) => count(upgrades[id], max));
 const upgrades = (old, defaults) => Object.fromEntries(Object.keys(defaults).map(id => [id, old?.[id] ?? 0]));
 
-// Mirror auto/1 in services/realtime/registry.mjs. Only these named keys are
+const classicRide = d => exact(d, 'bestMs', 'bestScore', 'runs') && count(d.bestMs, 600_000) &&
+  count(d.bestScore, 20_000_000) && count(d.runs, 1_000_000);
+
+// Mirror auto slots in services/realtime/registry.mjs. Only these named keys are
 // legacy inputs. Never edit them, even on cloud restore or intentional reset.
 export const formats = {
   bunyip: {
@@ -105,10 +108,13 @@ export const formats = {
     legacy: () => ({ unlocked: read('roo.unlocked') }),
   },
   skyspine: {
-    initial: { bestMs: 0, bestScore: 0, runs: 0 },
-    valid: d => exact(d, 'bestMs', 'bestScore', 'runs') && count(d.bestMs, 600_000) &&
-      count(d.bestScore, 20_000_000) && count(d.runs, 1_000_000),
-    describe: d => `${d.runs} runs · ${d.bestMs ? (d.bestMs / 1000).toFixed(2) + ' s' : 'No time'} · ${d.bestScore} pts`,
+    initial: { bestDistance: 0, bestScore: 0, runs: 0, classic: null },
+    version: d => classicRide(d) ? 1 : 2,
+    valid: d => classicRide(d) || (exact(d, 'bestDistance', 'bestScore', 'runs', 'classic') &&
+      count(d.bestDistance, Number.MAX_SAFE_INTEGER) && count(d.bestScore, Number.MAX_SAFE_INTEGER) &&
+      count(d.runs, 1_000_000) && (d.classic === null || classicRide(d.classic))),
+    describe: d => `${d.runs} runs · ` + (classicRide(d) ? `Classic: ${d.bestMs / 1000} s · ${d.bestScore} pts` :
+      `${d.bestDistance} m · ${d.bestScore} pts` + (d.classic ? ` · Classic: ${d.classic.bestMs / 1000} s · ${d.classic.bestScore} pts` : '')),
     legacy: () => null,
   },
   skycat: {
@@ -166,7 +172,7 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 const guarded = v => v.status === 'conflict' || v.status === 'blocked';
 
 export function createProgress(game, format = formats[game]) {
-  const { initial, valid } = format;
+  const { initial, valid, version = () => 1 } = format;
   // This small local mirror doubles as the import marker. If the SDK itself
   // fails to load, an improved offline record can only replace its original
   // revision, never a later edit, another owner's slot or a tombstone.
@@ -188,7 +194,7 @@ export function createProgress(game, format = formats[game]) {
     for (;;) {
       const saving = data;
       const next = saving === null ? await saves.delete('auto', { ifRev })
-        : await saves.save('auto', { schemaVersion: 1, data: saving }, { ifRev });
+        : await saves.save('auto', { schemaVersion: version(saving), data: saving }, { ifRev });
       if (guarded(next) || !same(next.data, saving)) return next;
       rev = ifRev = next.rev;
       if (saving === data) dirty = false;
@@ -241,7 +247,7 @@ export function createProgress(game, format = formats[game]) {
   }
   async function attach(options) {
     const [{ createLabs }, { mountPanel }] = await Promise.all([import('/sdk/labs.js'), import('./labs-panel.js')]);
-    const client = createLabs({ game, slots: { auto: (schema, d) => schema === 1 && valid(d) } });
+    const client = createLabs({ game, slots: { auto: (schema, d) => valid(d) && schema === version(d) } });
     window.addEventListener('pagehide', e => { if (!e.persisted) client.close(); });
     saves = client.saves;
     let local = await saves.load('auto');

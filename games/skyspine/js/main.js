@@ -2,8 +2,8 @@ import { View } from './view.js';
 import { kits } from './bike.js';
 import { controls } from './input.js';
 import { Effects } from './audio.js';
-import { LENGTH, SECTORS, KICKER, sector, clamp, track } from './course.js';
-import { racer, pacers, step, pace, clock, score, rank, ordinal } from './race.js';
+import { chunk, sector, clamp, track, place } from './course.js';
+import { racer, pacers, step, pace, distance, score, rank, ordinal, records } from './race.js';
 import { encode, liveRidge, Peer } from './net.js';
 
 const $ = id => document.getElementById(id);
@@ -15,8 +15,7 @@ function optional(fn) {
   try { return fn(); } catch { /* Local riding never depends on storage or the service. */ }
 }
 const TICK = 1 / 120;
-const deadline = 600000; // Highest integer wins: invert elapsed milliseconds for the time board.
-const blank = { bestMs: 0, bestScore: 0, runs: 0 };
+const blank = { bestDistance: 0, bestScore: 0, runs: 0, classic: null };
 
 export class Race {
   constructor(storage, unavailable) {
@@ -24,9 +23,7 @@ export class Race {
     this.audio = new Effects();
     this.press = this.press.bind(this);
     this.input = controls(this.press, () => this.audio.unlock());
-    this.progress = optional(() => storage?.createProgress('skyspine')) || { data: blank };
-    this.storage = storage?.storage;
-    this.audio.enabled = this.storage?.get('skyspine.muted') !== 'yes';
+    this.progress = { data: blank };
     this.soundIcon();
     this.peers = new Map();
     this.chase = false;
@@ -71,21 +68,34 @@ export class Race {
       } catch (err) { fail(err); }
     };
     requestAnimationFrame(frame);
-    optional(() => this.progress.mount({
-      hosts: [$('host')], boards: { 'time-v1': 'Fastest descent', 'score-v1': 'Run score' },
+    // The local frame loop and gesture handlers are ready before optional
+    // storage, IndexedDB, guest bootstrap or the WebSocket can delay play.
+    Promise.resolve(storage).then(module => this.attach(module)).catch(() => {});
+  }
+  attach(storage) {
+    if (!storage || this.stopped || this.progress.data !== blank) return;
+    this.storage = storage.storage;
+    this.audio.enabled = this.storage.get('skyspine.muted') !== 'yes';
+    if (!this.audio.enabled) this.audio.mute();
+    this.soundIcon();
+    this.progress = storage.createProgress('skyspine');
+    if (this.screen !== 'title') this.progress.hold();
+    this.record(this.progress.data);
+    this.progress.mount({
+      hosts: [$('host')], boards: { 'distance-v1': 'Longest descent', 'score-v2': 'Endless score' },
       describe: storage.formats.skyspine.describe,
-      formatScore: (n, id) => id === 'time-v1' ? clock(deadline - n) : `${n.toLocaleString()} pts`,
+      formatScore: (n, id) => id === 'distance-v1' ? distance(n) : `${n.toLocaleString()} pts`,
       apply: data => this.record(data),
       ready: (client, panel) => {
         this.panel = panel;
         this.live = liveRidge(client, members => this.receive(members), () => this.clearPeers());
         if (this.screen === 'play') this.live.play();
       },
-    }));
+    });
   }
   record(data) {
-    $('record').hidden = !data.bestMs;
-    text('best', clock(data.bestMs));
+    $('record').hidden = !data.bestDistance;
+    text('best', distance(data.bestDistance || 0));
   }
   soundIcon() {
     $('sound').setAttribute('aria-pressed', String(this.audio.enabled));
@@ -130,20 +140,20 @@ export class Race {
     return riders;
   }
   stopLive() {
-    clearTimeout(this.leaveTimer);
     optional(() => this.live?.leave());
   }
   start() {
-    clearTimeout(this.leaveTimer);
     this.run++;
+    this.split = this.milestone = 0;
+    this.personalBest = this.progress.data.bestDistance || 0;
     this.r = racer();
     this.bots = pacers();
     this.accumulator = 0;
     this.lastSent = -1000;
     this.view.start();
     optional(() => this.progress.hold?.());
-    this.timeReceipt = optional(() => this.panel?.begin('time-v1'));
-    this.scoreReceipt = optional(() => this.panel?.begin('score-v1'));
+    this.scoreReceipt = optional(() => this.panel?.begin('score-v2'));
+    this.distanceReceipt = optional(() => this.panel?.begin('distance-v1'));
     this.resume();
   }
   resume() {
@@ -153,31 +163,34 @@ export class Race {
     if (document.hidden) return this.press('pause');
     optional(() => this.live?.play());
   }
-  finish(riders) {
-    if (this.screen !== 'play') return;
-    const r = this.r, value = score(r), old = this.progress.data;
-    const elapsed = Math.round(r.time * 1000), quicker = !old.bestMs || elapsed < old.bestMs;
-    const bestMs = quicker && elapsed <= deadline ? elapsed : old.bestMs;
-    const save = { bestMs, bestScore: Math.max(value, old.bestScore), runs: Math.min(1000000, old.runs + 1) };
+  checkpoint(ended) {
+    const save = records(this.progress.data, this.r, ended);
+    this.record(save);
+    if (!this.progress.checkpoint) this.progress.data = save;
+    else optional(() => this.progress.checkpoint(save));
+    return save;
+  }
+  finish() {
+    if (this.screen !== 'paused') return;
+    const r = this.r, value = score(r), metres = Math.floor(r.s);
     this.show('result');
-    this.audio.update(null);
+    const save = this.checkpoint(true);
     this.audio.hit('finish');
-    text('place', `${ordinal(rank(r, riders))} of ${riders.length + 1} · Finish`);
-    text('total', clock(elapsed));
+    text('place', `${r.jumps} jumps · ${distance(this.drop())} drop`);
+    text('total', distance(metres));
     text('points', value.toLocaleString());
     text('peakSpeed', Math.round(r.peak * 3.6));
     text('air', `${r.airtime.toFixed(1)}s`);
     text('falls', r.falls);
-    text('resultBest', bestMs === elapsed && quicker ? 'New personal best' : bestMs ? `Best ${clock(bestMs)}` : 'Descent complete');
-    this.record(save);
-    if (!this.progress.checkpoint) this.progress.data = save;
-    optional(() => this.live?.send(encode(r, this.run)));
-    this.leaveTimer = setTimeout(() => this.stopLive(), 1800);
-    optional(() => this.progress.checkpoint?.(save));
-    if (elapsed <= deadline) optional(() => this.timeReceipt?.(deadline - elapsed));
-    optional(() => this.scoreReceipt?.(value));
-    this.timeReceipt = this.scoreReceipt = null;
+    text('resultBest', metres > this.personalBest ? 'New longest descent' : `Best ${distance(save.bestDistance)}`);
+    // Only an explicit End run can consume the opt-in captured on Play.
+    if (metres) {
+      optional(() => this.distanceReceipt?.(metres));
+      optional(() => this.scoreReceipt?.(value));
+    }
+    this.distanceReceipt = this.scoreReceipt = null;
   }
+  drop() { return Math.max(0, -place(this.r.s, this.r.x, this.r.air).y); }
   press(id) {
     if (id === 'closeHelp') return $('guide').close();
     if (document.querySelector('dialog[open]')) return;
@@ -203,7 +216,9 @@ export class Race {
       this.view.start();
       optional(() => this.progress.menu?.());
     }
+    if (id === 'endRun') return this.finish();
     if (id === 'pause' && this.screen === 'play') {
+      text('pauseStats', `${distance(this.r.s)} · ${score(this.r).toLocaleString()} pts`);
       this.show('paused');
       this.stopLive();
       this.audio.update(null);
@@ -212,7 +227,7 @@ export class Race {
     if (id === 'camera' && this.screen === 'play') this.chase = !this.chase;
   }
   hud(riders) {
-    const r = this.r, sectorId = sector(r.s);
+    const r = this.r, c = chunk(sector(r.s)), start = this.split * 1000;
     text('rank', ordinal(rank(r, riders)));
     text('field', `/ ${1 + riders.length}`);
     text('live', this.online ? `Live · ${this.peers.size + 1} racer${this.peers.size ? 's' : ''}` : 'AI pacers');
@@ -220,26 +235,28 @@ export class Race {
     const closest = riders.reduce((a, b) => (!a || (b.live && !a.live) ||
       Boolean(a.live) === Boolean(b.live) && Math.abs(b.s - r.s) < Math.abs(a.s - r.s)) ? b : a, null);
     const gap = Math.abs(closest.s - r.s);
-    text('delta', gap < 0.5 ? 'Side by side' : `${Math.round(gap)} m ${r.s < closest.s ? 'behind' : 'ahead'}`);
-    text('sector', SECTORS[sectorId][1]);
-    text('meters', `${Math.ceil(LENGTH - r.s)} m`);
-    $('distance').style.width = `${100 * r.s / LENGTH}%`;
+    text('delta', gap < 0.5 ? 'Side by side' : `${distance(Math.round(gap))} ${r.s < closest.s ? 'behind' : 'ahead'}`);
+    text('sector', `${String(c.id + 1).padStart(2, '0')} · ${c.name}`);
+    text('meters', distance(r.s));
+    $('meters').dataset.metres = Math.floor(r.s);
+    $('distance').style.width = `${(r.s - start) / 10}%`;
     this.dots.forEach((dot, i) => {
       const rider = i === 0 ? r : riders[i - 1];
       dot.hidden = !rider;
       if (!rider) return;
-      dot.style.left = `${clamp(rider.s / LENGTH) * 100}%`;
+      dot.style.left = `${clamp((rider.s - start) / 1000) * 100}%`;
       if (i) dot.style.setProperty('--dot', `#${kits[rider.color][0].toString(16).padStart(6, '0')}`);
     });
     text('speed', Math.round(r.v * 3.6));
     $('rev').firstElementChild.style.width = `${r.v / 30 * 100}%`;
-    text('time', clock(r.time * 1000));
+    text('score', score(r).toLocaleString());
+    text('dropMetres', distance(this.drop()));
     $('hud').dataset.camera = this.chase ? 'chase' : 'pov';
-    $('lines').style.opacity = clamp((r.v - 19) * 0.048);
-    const hint = r.crash ? `${r.bonus} · Resetting` : r.air && r.flight > 0.33 ?
-      `${r.whip > 0.24 ? 'Whip' : 'Air'} · ${r.flight.toFixed(1)}s` : r.flash ? r.bonus :
-      r.drift ? 'Drift' : Math.abs(r.x) > track(r.s).width * 1.27 ? 'Back to trail' :
-      r.s > KICKER - 25 && r.s < KICKER ? 'Hop at the lip' : '';
+    $('lines').style.opacity = clamp((r.v - 17) * 0.059 + r.air * 0.031);
+    const hint = r.crash ? `${r.bonus} · Resetting` : this.milestone > r.time ? `${this.split} km · Checkpoint` :
+      r.air && r.flight > 0.33 ? `${r.whip > 0.24 ? 'Whip' : r.flight > 0.8 ? 'Big air' : 'Air'} · ${r.flight.toFixed(1)}s` :
+      r.flash ? r.bonus : r.drift ? 'Drift' : Math.abs(r.x) > track(r.s).width * 1.27 ? 'Back to trail' :
+      r.s > c.lip - 28 && r.s < c.lip ? `${c.kind} · ${c.lip - r.s <= 9 ? 'Hop!' : `${Math.ceil(c.lip - r.s)} m`}` : '';
     $('callout').classList.toggle('crash', !!r.crash);
     $('callout').hidden = !hint;
     text('callout', hint);
@@ -257,26 +274,31 @@ export class Race {
     this.last = now;
     const r = this.r, keys = this.input.keys;
     this.accumulator += dt;
-    while (this.accumulator >= TICK && !r.finished) {
+    while (this.accumulator >= TICK) {
       const prev = r.s, air = r.air, down = r.crash;
       step(r, keys, TICK);
       keys.hop = false;
       this.bots.forEach((b, i) => pace(b, i, r, TICK));
       if (!air && r.air) this.audio.hit('jump');
       if ((air && !r.air) || (!down && r.crash)) this.audio.hit('thud');
-      if (prev < 865 && r.s >= 865 || prev < 913 && r.s >= 913) this.audio.hit('sheep');
+      const c = chunk(sector(r.s));
+      if (c.flock.length && prev < c.start + 3 && r.s >= c.start + 3) this.audio.hit('sheep');
+      if (r.s >= (this.split + 1) * 1000) {
+        this.split = Math.floor(r.s / 1000);
+        this.milestone = r.time + 1.5;
+        this.checkpoint(false);
+      }
       this.accumulator -= TICK;
     }
     const riders = this.field(now);
     this.audio.update(r);
-    if (now - this.lastSent >= 100 && !r.finished) {
+    if (now - this.lastSent >= 100) {
       this.lastSent = now;
       optional(() => this.live?.send(encode(r, this.run)));
     }
     this.view.adapt(dt);
-    this.view.draw(r, riders, this.chase, Math.min(dt, 0.1));
     this.hud(riders);
-    if (r.finished) this.finish(riders);
+    this.view.draw(r, riders, this.chase, Math.min(dt, 0.1));
   }
 }
 export function init(storage, unavailable) { return new Race(storage, unavailable).press; }
