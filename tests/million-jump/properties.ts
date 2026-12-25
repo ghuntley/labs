@@ -27,6 +27,19 @@ export const progress_matches_landings = always(() => {
       u.time < 20)
   );
 });
+export const streak_matches_clean_ticks_and_resets_on_saves = always(() => {
+  const u = ui.current;
+  if (!u.ready || u.view !== 'hud') return true;
+  if (u.chain > u.score || (u.boost && (!u.drive || !u.chain))) return false;
+  if (u.call === 'edge' && (u.grade !== 'edge save!' || u.chain)) return false;
+  if ((u.call === 'perfect' || u.call === 'clean') && (!u.chain || u.grade !== `${u.call}!`)) return false;
+  if (u.call === 'combo' && u.chain !== 8) return false;
+  return u.streak === (u.call && u.chain > 1 ? `×${u.chain} streak!` : '');
+});
+export const immediate_retry_replaces_controls_on_wipeout_or_win = always(() => {
+  const u = ui.current;
+  return !u.ready || u.quick === (u.view === 'hud' && (u.phase === 'fall' || u.phase === 'win'));
+});
 export const controls_disarm_on_exit = always(() => {
   const u = ui.current;
   if (!u.ready) return true;

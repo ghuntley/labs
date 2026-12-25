@@ -1,5 +1,5 @@
-import { T, canvas, mesh, random, TAU, vec } from './geometry.js';
-import { WATER, SPLASH, clamp, mix, ease, waterEntry } from './course.js';
+import { T, canvas, mesh, orientation, random, TAU, vec } from './geometry.js';
+import { AXLE, WHEEL, WATER, SPLASH, clamp, mix, ease, course, turn, waterEntry } from './course.js';
 import { venue } from './venue.js';
 import { skater, cameraFist } from './skater.js';
 
@@ -144,6 +144,52 @@ function spray(scene) {
     drops.instanceMatrix.needsUpdate = true;
   };
 }
+// One local draw call. Anchor the spray to the landing patch, not the
+// moving skater: the next pop can happen before the last spark dies.
+function wheelSparks(scene) {
+  const rand = random(531), count = 48;
+  const shards = new T.InstancedMesh(new T.OctahedronGeometry(), new T.MeshBasicMaterial(), count);
+  shards.frustumCulled = false;
+  scene.add(shards);
+  const particle = new T.Object3D(), tint = new T.Color();
+  const paths = Array.from({ length: count }, () => ({
+    spread: 0.35 + rand() * 0.88, lift: 0.15 + rand() * 0.54, scatter: rand() - 0.6, size: 0.018 + rand() * 0.021,
+  }));
+  let last;
+  return r => {
+    const hit = r.landing, win = r.state === 'win';
+    const t = hit ? (r.time - hit.time + r.age) / (win ? 0.8 : 0.34) : 1;
+    shards.visible = t < 1;
+    if (!shards.visible) return;
+    if (last !== hit) {
+      last = hit;
+      const p = course[r.count];
+      shards.position.set(hit.x, hit.y + 0.04, -hit.s);
+      shards.quaternion.copy(orientation(p));
+      shards.rotateY(-turn(p, r));
+      shards.count = win ? count : (r.perfect ? 22 : 14) + r.streak;
+      const colors = win ? [0xff3386, 0xffffff, 0xd9ff15, 0x45ffff] :
+        hit.grade === 'edge' ? [0xff7632, 0xffd146] : [0xffffff, r.perfect ? 0xd9ff15 : 0x6fffff];
+      for (let i = 0; i < shards.count; i++) shards.setColorAt(i, tint.set(colors[i % colors.length]));
+      shards.instanceColor.needsUpdate = true;
+    }
+    const power = win ? 2.6 : 0.86 + r.streak * 0.06;
+    for (let i = 0; i < shards.count; i++) {
+      const { spread, lift, scatter, size } = paths[i];
+      const side = i % 2 ? 1 : -1, k = size * (1 - t * t) * (win ? 1.6 : 1);
+      particle.position.set(
+        side * (WHEEL + spread * t * power),
+        4 * lift * t * (1 - t) * power,
+        (i % 4 < 2 ? AXLE : -AXLE) + scatter * t * power,
+      );
+      particle.rotation.set(scatter, 0, -side * (0.5 + t * 1.8));
+      particle.scale.set(k, k * 4.4, k);
+      particle.updateMatrix();
+      shards.setMatrixAt(i, particle.matrix);
+    }
+    shards.instanceMatrix.needsUpdate = true;
+  };
+}
 const shadeMap = canvas(64, 64, c => {
   const gradient = c.createRadialGradient(32, 32, 1, 32, 32, 32);
   gradient.addColorStop(0, '#151028a0');
@@ -208,6 +254,8 @@ export class View {
     this.inside = outdoors(scene, renderer, compact);
     this.event = venue(scene, logo);
     this.hero = player(scene);
+    this.sparks = wheelSparks(scene);
+    this.reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
     this.others = [];
     this.fist = cameraFist(scene);
     this.quality = 1;
@@ -277,7 +325,11 @@ export class View {
       const dip = fall ? ease(r.age * 1.55) : 0,
         entry = fall ? waterEntry(r) : r;
       const zoom = ease((r.s - 29) / 24);
+      const pop = r.state === 'air' ? 1 - ease(r.air * 4) : 0;
+      const kick = win ? 4 : r.perfect ? 2.5 : r.streak ? 1.5 : -0.9;
+      const rush = clamp((r.speed - 5.35) / 1.75);
       camera.fov = (portrait ? 72 : 61) - zoom * 2;
+      if (!fall && !this.reducedMotion.matches) camera.fov += 1.6 * (pop + rush) + kick * r.impact;
       camera.position.set(
         mix(r.x, entry.x, dip) - (portrait ? 0.32 : 0.89) - to * 0.34,
         3.42 + r.y * 0.53 + dip * 0.38 - 0.13 * r.impact - 0.36 * zoom,
@@ -299,6 +351,7 @@ export class View {
     this.at = t;
     this.event(t, r.count);
     this.hero(r, t, title);
+    this.sparks(r);
     let trailing = 0;
     for (let i = 0; i < Math.max(peers.length, this.others.length); i++) {
       const peer = peers[i],

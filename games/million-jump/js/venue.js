@@ -1,5 +1,5 @@
 import { T, TAU, Batch, group, mesh, orientation, vec, random, canvas } from './geometry.js';
-import { course, pointOn, WATER } from './course.js';
+import { course, pointOn, sweetSpot, WATER } from './course.js';
 
 const ink = '#141525',
   lime = '#d9ff15',
@@ -161,7 +161,7 @@ function surface(p) {
           c.fillStyle = (i + j) % 2 ? ink : white;
           c.fillRect(-5 + i * 0.3125, 3.24 + j * 0.3125, 0.314, 0.314);
         }
-      text(c, 'FINISH', 0, 2.42, 1, white);
+      text(c, 'FINISH', 0, 2.12, 1, white);
     } else {
       rect(0.055, 0.085, p.shape === 'rail' ? colour.green : lime);
       rect(0.13, 0.041, ink);
@@ -174,6 +174,23 @@ function surface(p) {
         c.fillStyle = '#22202f10';
         c.fillRect(x, rand() * p.length - p.length / 2, 0.008, rand() * 0.8);
       }
+    }
+    if (p.id) {
+      // Leave the number and direction arrow clear between the corner marks.
+      const { halfWidth, halfLength, v } = sweetSpot(p);
+      const arm = Math.min(0.34, halfWidth * 0.62);
+      c.beginPath();
+      for (const x of [-1, 1]) for (const y of [-1, 1]) {
+        c.moveTo(x * (halfWidth - arm), y * halfLength - v);
+        c.lineTo(x * halfWidth, y * halfLength - v);
+        c.lineTo(x * halfWidth, y * (halfLength - arm) - v);
+      }
+      c.strokeStyle = ink;
+      c.lineWidth = arm * 0.52;
+      c.stroke();
+      c.strokeStyle = p.top === 'green' ? white : lime;
+      c.lineWidth = arm * 0.3;
+      c.stroke();
     }
     c.restore();
     grit(c, w, h, p.id === 8 ? 39 : 11);

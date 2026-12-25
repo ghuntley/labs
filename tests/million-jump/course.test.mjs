@@ -8,6 +8,7 @@ import {
   heightAt,
   floorAt,
   pointOn,
+  sweetSpot,
   local,
   clearance,
   contact,
@@ -150,6 +151,31 @@ test('eight manual pops, seven landings and one clock-stopping dock celebration'
   }
 });
 
+test('following the air arrows with short stick flicks chains both pink discs', () => {
+  for (const strength of [0.85, 1]) {
+    const r = rider();
+    while (r.count < 2 && r.state !== 'fall' && r.time < 5) {
+      const { ready, cross, dx } = cue(r);
+      step(r, { steer: cross ? strength * Math.sign(dx) : 0, hold: !ready, release: ready });
+    }
+    assert.equal(r.count, 2);
+    assert.equal(r.streak, 2);
+  }
+});
+
+test('the manual line chains all eight, accelerates into purple and keeps bonuses off the wire', () => {
+  const speeds = [];
+  const { r } = play((r, tick) => {
+    if (r.count > speeds.length) speeds.push(r.speed);
+    return clean(tick);
+  });
+  assert.equal(r.streak, 8);
+  assert.equal(r.bestStreak, 8);
+  assert.ok(speeds[6] > speeds[4] && speeds[4] > speeds[0]);
+  assert.deepEqual(encode(r, 2), encode({ ...r, landing: null, bestStreak: 0, streak: 0, perfect: false }, 2));
+  assert.deepEqual(bestOf(records.initial, r), { best: 8, ms: Math.round(r.time * 1000) });
+});
+
 test('pumping on the home straight beats braking; a slower replay retains the best', () => {
   const race = pump => play((r, tick) => r.count < 5 ? clean(tick) : { pump, hold: !cue(r).ready }).r;
   const slow = race(-1),
@@ -252,6 +278,8 @@ test('compression increases range; an early hop on concrete cannot score, a shor
   while (r.state === 'air') step(r, {});
   assert.equal(r.count, 0);
   assert.equal(r.state, 'roll');
+  assert.equal(r.landing, null);
+  assert.equal(r.streak, 0);
   const short = Object.assign(rider(), { s: 4.8, speed: 5.3 });
   step(short, { release: true });
   while (short.state === 'air') step(short, {});
@@ -263,12 +291,57 @@ test('compression increases range; an early hop on concrete cannot score, a shor
   assert.equal(rider().time, 0);
 });
 
-function approach(p, u, v, lean = 0, vx = 0) {
-  const r = { ...rider(), ...pointOn(p, u, v), count: p.id - 1, state: 'air', air: 0.84, flight: 0.76, lean, vx, vy: -5 };
+function approach(p, u, v, lean = 0, vx = 0, prior = {}) {
+  const r = {
+    ...rider(), ...prior, ...pointOn(p, u, v), count: p.id - 1, state: 'air', air: 0.84, flight: 0.76, lean, vx, vy: -5,
+  };
   r.y += 0.02;
   step(r, { steer: lean });
   return r;
 }
+
+test('the painted sweet spots reward centered, settled landings in each pad frame', () => {
+  for (const p of course.slice(1)) {
+    const { halfWidth, halfLength, v } = sweetSpot(p);
+    const center = approach(p, 0, v);
+    assert.equal(center.landing.grade, 'perfect');
+    assert.equal(center.streak, 1);
+    for (const off of [
+      approach(p, halfWidth + 0.06, v),
+      approach(p, 0, v + halfLength + 0.06),
+      approach(p, 0, v, 0, 2.5),
+    ]) {
+      assert.equal(off.landing.grade, 'clean');
+      assert.equal(off.streak, 1);
+      assert.ok(center.speed > off.speed && off.speed > rider().speed);
+    }
+  }
+});
+
+test('a streak kicks harder; a wheel skim banks the best chain but costs momentum', () => {
+  const p = course[6];
+  const prior = { speed: 5.4, streak: 5, bestStreak: 5 };
+  const first = approach(p, 0, 0, 0, 0, { speed: prior.speed }),
+    chained = approach(p, 0, 0, 0, 0, prior),
+    save = approach(p, p.width / 2 - WHEEL + 0.05, 0, 0, 0, prior);
+  assert.equal(chained.streak, 6);
+  assert.ok(chained.speed > first.speed);
+  assert.equal(save.landing.grade, 'edge');
+  assert.equal(save.streak, 0);
+  assert.equal(save.bestStreak, 5);
+  assert.ok(save.speed < prior.speed && save.state === 'roll');
+  const kick = chained.speed;
+  for (let i = 0; i < 18; i++) {
+    step(chained, {});
+    step(first, {});
+  }
+  assert.ok(chained.speed < kick && chained.s > first.s);
+  const coast = { ...chained };
+  while (coast.state === 'roll') step(coast, {});
+  assert.equal(coast.streak, 0);
+  assert.equal(coast.bestStreak, 6);
+  assert.equal(rider().bestStreak, 0);
+});
 
 test('both sides touch down on the sloping plane, not at y=0 or the end of a timer', () => {
   const p = course[3];

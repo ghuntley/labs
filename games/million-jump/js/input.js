@@ -118,7 +118,7 @@ export function controls(command, unlock) {
     if ((code === 'Enter' || code === 'Space') && !playing() && !e.repeat && e.target.tagName !== 'BUTTON') {
       e.preventDefault();
       if (screen === 'paused') return command('resume');
-      if (screen === 'title' || screen === 'result') command('play');
+      if (screen === 'title' || screen === 'result' || screen === 'play') command('play');
     }
     if (!playing() || !/^(Space|Arrow(Up|Down|Left|Right)|Key[WASD])$/.test(code)) return;
     e.preventDefault();

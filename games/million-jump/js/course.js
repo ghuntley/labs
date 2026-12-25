@@ -68,6 +68,13 @@ pad('rail', 0, 2.59, 1.16, 2.86, 0.055, 'purple', 'green');
 pad('rail', 0, 2.64, 0.98, 3.86, 0.055, 'purple', 'green');
 pad('dock', 0, 2.74, 10, 8, 0, 'black', 'black');
 
+// The brackets painted on the pad and the landing judge use the same
+// local coordinates. On the dock the target is the finish stripe.
+export function sweetSpot(p) {
+  if (p.shape === 'dock') return { halfWidth: 0.85, halfLength: 0.46, v: -3.16 };
+  const pink = p.shape === 'circle';
+  return { halfWidth: p.width * (pink ? 0.22 : 0.18), halfLength: p.length * (pink ? 0.33 : 0.3), v: 0 };
+}
 export function heightAt(p, x, s) {
   const n = p.normal;
   return -(n.x * (x - p.x) + n.s * (s - p.s)) / n.y;
@@ -166,6 +173,9 @@ export function rider(style = 0) {
     reason: '',
     impact: 0,
     perfect: false,
+    streak: 0,
+    bestStreak: 0,
+    landing: null,
   };
 }
 export const timeScore = ms => 30000 - ms; // Highest integer wins on the shared board.
@@ -190,7 +200,10 @@ export function bestOf(d, r) {
 // Nominal flat-ground range. The lip supplies the vertical component of
 // rolling velocity; lifting off into a lower bank buys more time in the air.
 export function range(r) {
-  return 3.12 + 1.42 * r.charge + 0.2 * (r.speed - 5.3);
+  // The first two gaps forgive a quick tap. A full charge always reaches
+  // the same distance, so the rhythm transfers to the harder banks.
+  const tap = r.count < 2 ? 3.32 : 3.12;
+  return mix(tap, 4.54, r.charge) + 0.2 * (r.speed - 5.3);
 }
 function launch(r) {
   const n = course[r.count].normal;
@@ -204,7 +217,10 @@ export function cue(r) {
   const p = course[r.count],
     next = course[r.count + 1];
   const dx = next ? next.x - r.x : 0;
-  if (!next || r.state !== 'roll') return { left: 0, ready: false, dx, reach: 0, latest: 0 };
+  if (!next || r.state !== 'roll') {
+    const cross = r.state === 'air' && r.air < 0.45 && Math.abs(dx) > 0.65;
+    return { left: 0, ready: false, dx, cross, reach: 0, latest: 0 };
+  }
   const left = runout(p, r);
   const landing = r.s + left + launch(r).flight * r.speed;
   const inset = next.shape === 'pill' ? 1.04 : next.shape === 'circle' ? 1.12 : 0.72;
@@ -221,6 +237,9 @@ function pop(r) {
 function fall(r, reason) {
   r.reason = reason;
   r.state = 'fall';
+  r.streak = 0;
+  r.landing = null;
+  r.perfect = false;
   r.charge = r.air = 0;
   r.lean = Math.sign(r.lean || r.x || 1);
   return 'slip';
@@ -237,20 +256,31 @@ export function balance(p, r, { sin, cos } = trucks(p, r)) {
 function land(r, p) {
   const patch = trucks(p, r);
   const { u, v } = patch;
+  const room = wheelRoom(p, patch);
   r.air = 0;
-  if (wheelRoom(p, patch) < LANDING) {
+  if (room < LANDING) {
     if (p.id === r.count || v < -p.length / 2 + AXLE + LANDING) return fall(r, 'short');
     if (v > p.length / 2 - AXLE - LANDING) return fall(r, 'long');
     return fall(r, 'edge');
   }
   const { dx, ds, offset, stable } = balance(p, r, patch);
-  if (!stable || clearance(p, r.x + dx, r.s + ds) < LANDING) return fall(r, 'balance');
+  const weight = clearance(p, r.x + dx, r.s + ds);
+  if (!stable || weight < LANDING) return fall(r, 'balance');
   r.state = 'roll';
   r.impact = 1;
   r.perfect = false;
+  r.landing = null;
   if (p.id === r.count) return 'land'; // early hop back onto the takeoff surface
-  r.perfect = Math.abs(u) < p.width * 0.18 && offset < 0.22 && Math.abs(r.vx) < 1.6 && v > -p.length / 2 + 0.65;
-  r.speed = clamp(r.speed + (r.perfect ? 0.23 : -0.25), 4.45, 6.65);
+  const target = sweetSpot(p);
+  const save = Math.min(room, weight) < 0.035;
+  r.perfect =
+    !save && Math.abs(u) <= target.halfWidth && Math.abs(v - target.v) <= target.halfLength &&
+    offset < 0.28 && Math.abs(r.vx) < 1.8;
+  r.streak = save ? 0 : r.streak + 1;
+  r.bestStreak = Math.max(r.bestStreak, r.streak);
+  r.landing = { x: r.x, y: r.y, s: r.s, time: r.time, grade: save ? 'edge' : r.perfect ? 'perfect' : 'clean' };
+  const kick = save ? -0.32 : 0.12 + 0.055 * r.streak + (r.perfect ? 0.24 : 0);
+  r.speed = clamp(r.speed + kick, 4, 7.1);
   r.count++;
   if (r.count === 8) {
     r.state = 'win';
@@ -283,14 +313,18 @@ export function step(r, { steer = 0, pump = 0, hold = false, release = false }) 
   }
   const p = course[r.count];
   r.time += dt;
-  r.charge = hold ? clamp(r.charge + dt * 2.65) : release ? r.charge : 0;
+  r.charge = hold ? clamp(r.charge + dt * (r.count < 2 ? 3.6 : 2.65)) : release ? r.charge : 0;
   r.lean = mix(r.lean, steer, dt * 14);
   if (r.state === 'roll') {
-    r.speed = mix(r.speed, 5.32 + pump * 1.06 + r.charge * 0.23, dt * 2.15);
+    // Settle the kick on the wheels. Pop quickly to carry it across the
+    // next gap. The pink discs give more breathing room than the boxes.
+    const pace = p.id ? 5.02 + p.id * 0.055 : 5.32;
+    r.speed = mix(r.speed, pace + pump * 1.06 + r.charge * 0.23, dt * (2.15 + 9 * r.impact));
     if (release) return contact(p, r) ? pop(r) : fall(r, 'edge');
     // Grip damps lateral speed, never position. A partial uphill carve
     // can hold a line against the bank; letting go still slides downhill.
-    const drift = 3.8 * GRAVITY * p.normal.y * p.normal.x;
+    const grip = p.shape === 'circle' ? 1 - 0.32 * r.impact : 1;
+    const drift = 3.8 * GRAVITY * p.normal.y * p.normal.x * grip;
     r.vx = clamp(r.vx + (27 * steer + drift - 6.4 * r.vx) * dt, -MAX_CARVE, MAX_CARVE);
     r.x += r.vx * dt;
     r.s += r.speed * dt;

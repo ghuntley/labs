@@ -16,6 +16,7 @@ const coarse = matchMedia('(pointer: coarse)');
 const choices = Array.from($('styles').children);
 const ticks = course.slice(1).map(() => $('ticks').appendChild(document.createElement('i')));
 const airInset = `${50 * (1 - LAND_SPEED / MAX_CARVE)}%`;
+const calls = { go: 'Go!', perfect: 'Perfect!', clean: 'Clean!', edge: 'Edge save!', win: 'Clean run!', combo: 'Full combo!' };
 const advice = {
   late: 'Missed the edge. Release a little sooner.',
   short: 'Came up short. Hold longer or pop later.',
@@ -81,12 +82,13 @@ function menu(style) {
 function drop(retry) {
   run++;
   me = rider(me.style);
-  countdown = retry ? 0.31 : 0.96;
+  countdown = retry ? 0 : 0.96;
   elapsed = 0;
   lastSent = -Infinity;
   show('play');
   progress.start('clean-v1');
-  audio.hit('tick');
+  audio.reset();
+  audio.hit(retry ? 'go' : 'tick');
   hud();
 }
 function finish() {
@@ -100,6 +102,8 @@ function finish() {
   $('result').classList.toggle('won', won);
   say('verdict', won ? 'Stuck it!' : 'Wipeout!');
   say('finish', `${me.count}/8  ·  ${timeLabel(ms)}`);
+  $('chainBest').hidden = me.bestStreak < 2;
+  say('chainBest', `Best streak ×${me.bestStreak}`);
   say('hint', won ? `Personal best  ·  ${timeLabel(best.ms)}` : advice[me.reason]);
   input.clear();
 }
@@ -129,7 +133,7 @@ function command(id) {
     return;
   }
   if (id === 'home' || id === 'quit') return menu(me.style);
-  if (id === 'restart' || id === 'retry' || id === 'play' || id === 'again') return drop(screen !== 'title');
+  if (['restart', 'retry', 'play', 'again', 'quick'].includes(id)) return drop(screen !== 'title');
   if (id === 'pause' && screen === 'play') {
     say('split', `${me.count}/8  ·  ${timeLabel(Math.round(me.time * 1000))}`);
     show('paused');
@@ -141,9 +145,9 @@ function command(id) {
 }
 function callout() {
   if (countdown) return String(Math.ceil(countdown / 0.32));
-  if (me.state === 'win') return me.age < 0.95 ? 'Clean run!' : '';
-  if (me.time < 0.35) return 'Go!';
-  return me.impact > 0.15 && me.perfect ? 'Perfect!' : '';
+  if (me.state === 'win') return me.age >= 0.92 ? '' : me.streak === 8 ? 'combo' : 'win';
+  if (me.time < 0.35) return 'go';
+  return me.landing && me.time - me.landing.time < 0.56 ? me.landing.grade : '';
 }
 function hud() {
   const air = me.state === 'air',
@@ -151,24 +155,32 @@ function hud() {
   $('hud').dataset.state = me.state;
   $('hud').dataset.run = String(run);
   $('drive').hidden = done;
+  $('quick').hidden = !done;
   $('drive').style.setProperty('--charge', `${100 * me.charge}%`);
   say('count', String(me.count));
-  ticks.forEach((tick, i) => tick.classList.toggle('lit', i < me.count));
+  ticks.forEach((tick, i) => {
+    tick.classList.toggle('lit', i < me.count);
+    tick.classList.toggle('chain', i < me.count && i >= me.count - me.streak);
+  });
   say('timer', me.time.toFixed(3));
-  $('speed').firstElementChild.textContent = String(countdown || done ? 0 : Math.round(me.speed * 3.6));
-  say('feedback', callout());
+  say('kmh', String(countdown || done ? 0 : Math.round(me.speed * 3.6)));
+  $('speed').classList.toggle('boost', !done && !!me.landing && me.streak > 0 && me.impact > 0);
+  const call = callout();
+  if ($('feedback').dataset.call !== call) $('feedback').dataset.call = call;
+  say('grade', calls[call] || call);
+  say('streak', call && me.streak > 1 ? `×${me.streak} streak!` : '');
   if (done) return;
-  const { ready, left, dx, reach, latest } = cue(me);
+  const { ready, left, dx, cross, reach, latest } = cue(me);
   if (air) {
     // The needle shows lateral momentum, not stick position. A green label
     // also requires a safe lean for the bank we're about to touch down on.
     const { stable } = balance(course[me.count + 1], me);
     $('zone').style.left = $('zone').style.right = airInset;
     $('needle').style.left = `${50 * (1 + me.vx / MAX_CARVE)}%`;
-    $('meter').classList.toggle('hot', stable);
-    const cross = me.air < 0.45 && Math.abs(dx) > 0.65;
-    say('cue', cross ? (dx > 0 ? 'Right →' : '← Left') : stable ? 'Balanced' : 'Ease off');
-    say('tip', cross ? 'Steer across' : !stable ? 'Slow your slide' : me.count < 7 ? 'Charge next ollie' : 'Stick the dock');
+    const easeOff = !stable || (me.count < 2 && Math.abs(input.keys.steer) > 0.4);
+    $('meter').classList.toggle('hot', !easeOff);
+    say('cue', cross ? (dx > 0 ? 'Right →' : '← Left') : easeOff ? 'Ease off' : 'Balanced');
+    say('tip', cross ? 'Steer across' : easeOff ? 'Slow your slide' : me.count < 7 ? 'Charge next ollie' : 'Stick the dock');
     return;
   }
   const p = course[me.count],
@@ -182,7 +194,8 @@ function hud() {
   if (ready) prompt = input.keys.hold ? 'Release!' : 'Tap now!';
   say('cue', prompt);
   const bank = p.normal.x < 0 ? '← Bank pulls left' : 'Bank pulls right →';
-  say('tip', ready ? 'Pop off the edge' : p.normal.x ? bank : 'Release in green');
+  const pop = me.count === 0 ? 'Then flick right' : me.count === 1 ? 'Then flick left' : 'Pop off the edge';
+  say('tip', ready ? pop : p.normal.x ? bank : 'Release in green');
 }
 function tick() {
   const keys = input.keys;
@@ -195,10 +208,10 @@ function tick() {
   }
   const event = step(me, keys);
   keys.release = false;
-  if (event) audio.hit(event);
+  if (event) audio.hit(event, me);
   if (event === 'slip' || event === 'win') finish();
   if (me.state === 'win' && me.age >= 1.45 && me.age - STEP < 1.45) audio.hit('bump');
-  if (me.age >= (me.state === 'win' ? 2.9 : 1.42)) {
+  if (me.age >= (me.state === 'win' ? 2.45 : 0.92)) {
     show('result');
     progress.menu();
   }

@@ -58,8 +58,9 @@
     </section>
     <section id="hud" hidden>
       <div id="score"><b>Obstacles</b><div><strong id="count">0</strong>/8</div><div id="ticks"></div><time id="timer">0.000</time></div>
-      <div id="speed"><strong>0</strong> km/h</div>
-      <div id="feedback"></div>
+      <div id="speed"><strong id="kmh">0</strong> km/h<svg aria-hidden="true"><use href="#arrow"/></svg></div>
+      <div id="feedback"><strong id="grade"></strong><span id="streak"></span></div>
+      <button id="quick" hidden>Retry <svg><use href="#retryIcon"/></svg></button>
       <div id="drive">
         <div id="stick" aria-label="Drag to steer and pump"><span>▲</span><span>◀</span><span>▶</span><span>▼</span><i id="knob"></i></div>
         <button id="ollie" aria-pressed="false" aria-label="Hold and release to ollie">Ollie</button>
@@ -72,7 +73,7 @@
       </div>
     </section>
     <section id="result" class="overlay" hidden>
-      <div><h2 id="verdict"></h2><strong id="finish"></strong><p id="hint"></p>
+      <div><h2 id="verdict"></h2><strong id="finish"></strong><span id="chainBest" hidden></span><p id="hint"></p>
         <button id="again" class="primary">Try again <svg><use href="#retryIcon"/></svg></button>
         <div class="row"><button id="scores">Leaderboard</button><button id="home">Menu</button></div>
       </div>
@@ -82,8 +83,9 @@
       <h2>How to ride</h2>
       <p>Stick eight landings in a row. You roll automatically. Watch the marker at the bottom of the screen.</p>
       <h3>Charge &amp; pop</h3><p>Hold Ollie or Space to crouch. Release in the green before the front wheels reach the rim. A tap goes shorter. Charge in the air for the narrow purple pads.</p>
-      <h3>Carve &amp; balance</h3><p>Drag the stick or use A / D or ← / →. Aim right for 01, then alternate sides. The banks pull left on 01 and 03, right on 02 and 04. Carve uphill to fight the slide.</p>
+      <h3>Carve &amp; balance</h3><p>Drag the stick or use A / D or ← / →. After you pop, flick right for 01, then left for 02. Let go as the arrow disappears. The banks pull left on 01 and 03, right on 02 and 04. Carve uphill to fight the slide.</p>
       <p>In the air the marker shows sideways speed. Ease off early to bring it back into green. Land without leaning downhill and keep all four wheels inside the rim.</p>
+      <h3>Build a streak</h3><p>Chain clean landings for a speed burst. Settle inside the corner marks for a bigger Perfect boost. Pop again quickly to carry that speed. An edge save keeps your run alive but breaks the streak.</p>
       <h3>Fastest clean run</h3><p>Push up to pump, down to slow (W / S or ↑ / ↓). Restart with R and pause with Esc. Up to eight skaters share the course without collisions. Opt in at the trophy before dropping in to post a time.</p>
     </dialog>
     <p id="notice" role="alert" hidden></p>

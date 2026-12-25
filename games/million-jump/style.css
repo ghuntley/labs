@@ -45,10 +45,13 @@ kbd:last-of-type{margin-right:5px}
 #score strong,#speed strong{color:var(--lime)}
 #ticks{display:flex;gap:3px;transform:skew(-9deg);margin:7px auto 3px}
 #ticks i{width:17px;height:9px;background:#fff9;border-radius:2px;border:2px solid var(--ink)}
-#ticks i.lit{background:var(--lime)}
+#ticks i.lit{background:white}
+#ticks i.chain{background:var(--lime)}
 #timer{display:block;letter-spacing:1px;font-size:22px}
 #speed{top:calc(var(--top) + 45px);left:var(--left);font-size:15px;gap:.25em;text-shadow:var(--outline);transform:skew(-7deg);align-items:baseline}
 #speed strong{font-size:32px}
+#speed svg{width:20px;height:16px;color:var(--lime);filter:drop-shadow(0 2px var(--ink));opacity:0}
+#speed.boost svg{opacity:1}#speed.boost strong{color:white}
 #labels b{position:absolute;transform:translate(-50%,-100%) skew(-6deg);padding:3px 9px;border-radius:4px;white-space:nowrap;background:var(--ink);font-size:14px;border-bottom:2px solid var(--pink)}
 #labels b.pinned{transform:skew(-6deg);font-size:13px;padding:2px 7px}
 #drive{--pad:clamp(102px,21vh,145px);position:absolute;bottom:calc(var(--bot) + 8px);left:calc(var(--left) + 15px);right:calc(var(--right) + 15px);display:flex;justify-content:space-between;align-items:center}
@@ -67,7 +70,18 @@ kbd:last-of-type{margin-right:5px}
 #zone{position:absolute;inset:0 0 0 70%;background:var(--lime)}
 #needle{position:absolute;top:-7px;background:white;border:2px solid var(--ink);border-radius:4px;width:10px;height:26px;transform:translateX(-50%)}
 #tip{font-size:17px;letter-spacing:.5px}
-#feedback{top:24%;color:var(--lime);font-size:clamp(30px,4.6vh,46px);white-space:nowrap}
+#feedback{top:max(20%,calc(var(--top) + 118px));transform:translateX(-50%) rotate(-4deg) skew(-9deg);color:var(--lime);font-size:clamp(30px,5.1vh,52px);line-height:1;white-space:nowrap}
+#feedback[data-call=clean]{color:white}#feedback[data-call=edge]{color:#ffbc42}
+#grade{display:block;paint-order:stroke fill;-webkit-text-stroke:.12em var(--ink);text-shadow:-.055em .1em var(--ink),-.095em .155em var(--pink)}
+#streak,#chainBest{display:inline-block;background:var(--lime);color:var(--ink);border:2px solid var(--ink);box-shadow:-2px 3px var(--ink);border-radius:3px;font-size:clamp(16px,2.5vh,24px);letter-spacing:.055em;line-height:1;padding:.12em .55em;text-shadow:none;-webkit-text-stroke:.025em}
+#streak{margin-top:.35em;transform:rotate(3deg)}#streak:empty{display:none}#chainBest{transform:skew(-8deg)}
+#game #quick{position:absolute;bottom:var(--bot);left:50%;transform:translateX(-50%) skew(-8deg);padding:0 23px;gap:10px;background:var(--lime);color:var(--ink);font-size:24px;height:54px;border:3px solid var(--ink);box-shadow:-2px 4px var(--ink)}
+@media(prefers-reduced-motion:no-preference){
+  #feedback:not([data-call=""]) #grade{animation:stamp .24s ease-out}#streak:not(:empty){animation:stamp .24s .06s ease-out backwards}
+  #speed.boost svg{animation:surge .25s ease-out}#ticks i.chain{animation:stamp .2s ease-out}
+}
+@keyframes stamp{0%{scale:.52;opacity:.2}48%{scale:1.16;opacity:1}100%{scale:1}}
+@keyframes surge{from{translate:-8px}to{translate:4px}}
 .overlay{display:grid;place-items:center;background:#0c10265c;text-align:center;backdrop-filter:blur(3px)}
 .overlay>div{width:min(82vw,360px);display:flex;flex-direction:column;align-items:center;gap:15px}
 h2{color:var(--lime);margin:0;font-size:clamp(46px,8vh,75px);line-height:1;transform:rotate(-5deg) skew(-9deg);white-space:nowrap;paint-order:stroke fill;-webkit-text-stroke:.11em var(--ink);text-shadow:-4px 7px var(--ink)}
@@ -95,6 +109,7 @@ h2{color:var(--lime);margin:0;font-size:clamp(46px,8vh,75px);line-height:1;trans
   #tools{gap:5px}#tools button{width:44px;height:44px}
   #presence{padding:7px 10px;font-size:15px}
   #score{font-size:35px}#score b{font-size:18px}#ticks{gap:2px}#ticks i{width:12px}#timer{font-size:18px}
+  #feedback{top:max(20%,calc(var(--top) + 100px));font-size:clamp(30px,10vw,46px)}
   body[data-screen="play"] #tools{display:grid}body[data-screen="play"] #sound{display:none}#pause{grid-row:1}
   #drive{--pad:clamp(102px,29vw,144px);left:var(--left);right:calc(var(--right) + 9px);bottom:calc(var(--bot) + 1.8vh)}
   #meter{bottom:calc(var(--pad) - 25px);width:50vw;left:calc(50% + 4px);font-size:23px}
@@ -112,6 +127,6 @@ h2{color:var(--lime);margin:0;font-size:clamp(46px,8vh,75px);line-height:1;trans
   #game .primary{height:50px;font-size:26px}#record{position:absolute;left:110%;bottom:6px;white-space:nowrap}
   #score{font-size:27px}#score b{font-size:17px}#ticks{margin:3px 0}#ticks i{width:12px;height:7px}#timer{font-size:16px}
   #meter{bottom:0;font-size:20px}#tip{font-size:14px}#track{margin:6px 0 1px}
-  #drive{--pad:100px;bottom:var(--bot)}#feedback{top:30%}
+  #drive{--pad:100px;bottom:var(--bot)}#feedback{top:calc(var(--top) + 81px);font-size:25px}
   .overlay>div{gap:10px}#verdict{font-size:48px}
 }
