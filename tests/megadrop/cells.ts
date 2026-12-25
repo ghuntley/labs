@@ -25,6 +25,11 @@ export const game = extract(({ document: d, window: w }) => {
       ['scene', 'steer', 'flip', 'trick', 'tuck', 'pump'].every(name => action(name) === 'none') && action('drop') === 'manipulation',
     sized: controls.every(b => { const box = b.getBoundingClientRect(); return box.width >= 43.99 && box.height >= 43.99; }),
     height: num('height'), score: num('score'), speed: num('speed'), live: text('live'), rivals: Number(canvas?.dataset.rivals),
+    frame: Number(d.body?.dataset.frame), ball: Number(d.body?.dataset.ball), gutter: d.body?.dataset.gutter === 'true',
+    standing: d.querySelectorAll('#rack i:not(.down)').length, rack: d.querySelectorAll('#rack i').length,
+    boxes: d.querySelectorAll('#frames > div').length, best: num('stat'), marks: Array.from(d.querySelectorAll('#frames b'), b => b.textContent),
+    total: Number(d.querySelector('#frames > div:last-child strong')?.textContent), recap: text('recap') === text('frames'),
+    aim: shown('line'), objective: text('objective'), turn: text('turn'),
     prompt: text('tip'), cue: text('callout'), pump: shown('pumpMeter'), stats: text('stats'), final: num('final'),
     clicks: Object.fromEntries(controls.flatMap(b => {
       const rect = b.getBoundingClientRect(), point = { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 };

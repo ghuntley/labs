@@ -5,7 +5,7 @@ import { fixture } from '../realtime/helpers.mjs';
 import { rider, step, release, PUMP } from '../../games/megadrop/physics.js';
 import { encode, decode } from '../../games/megadrop/net.js';
 
-test('eight profiles see the same ramp, airborne trick and final smash; a late join sees the result', async t => {
+test('eight profiles see the same ramp, trick, pinfall and reset; a late join sees series stats', async t => {
   const app = await fixture(t);
   const sockets = [], path = '/realtime/v1/games/megadrop';
   let roomId;
@@ -20,7 +20,7 @@ test('eight profiles see the same ramp, airborne trick and final smash; a late j
   }
   for (let i = 1; i <= 8; i++) assert.equal((await enter()).members.length, i);
   let seq = 0;
-  const r = rider(2);
+  let r = rider(2);
   async function broadcast() {
     const state = encode(r);
     sockets[0].send({ t: 'room.state', roomId, seq: ++seq, state });
@@ -38,14 +38,20 @@ test('eight profiles see the same ramp, airborne trick and final smash; a late j
   assert.ok(r.flip);
   await broadcast();
   while (r.phase === 'air') step(r, {}, 1 / 120);
-  assert.ok(r.boxes > 0);
+  assert.equal(r.phase, 'lane');
+  await broadcast();
+  while (r.phase !== 'result') step(r, {}, 1 / 120);
+  assert.ok(r.down > 0);
+  await broadcast();
+  r = rider(r.tier, r.run + 1, 0, r.game);
   await broadcast();
   const departing = sockets.pop();
   await departing.control('room.leave', { roomId });
   const closed = new Promise(resolve => departing.ws.once('close', resolve));
   departing.ws.close(); await closed;
   const view = await enter();
-  assert.equal(view.members[0].state.score, r.score);
+  const { score, frame, strikes, pins } = view.members[0].state;
+  assert.deepEqual([score, frame, strikes, pins], [r.game.score, r.frame, r.game.strikes, r.game.pins]);
   assert.equal(view.members.length, 8);
   for (const s of sockets) await s.control('room.leave', { roomId });
   assert.equal(app.hub.counts().rooms, 0);

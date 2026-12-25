@@ -1,8 +1,10 @@
 import { T, lens } from './gfx.js';
 import { city } from './city.js';
-import { ramp, Wall } from './ramp.js';
+import { ramp } from './ramp.js';
+import { Deck } from './deck.js';
+import { HEAD } from './pins.js';
 import { Skater, colors, shadow } from './rider.js';
-import { clamp, mix, smooth, track, courses, LAUNCH, WALL, DECK, timing } from './physics.js';
+import { clamp, mix, smooth, track, courses, DECK, timing } from './physics.js';
 
 const tau = Math.PI * 2;
 export class View {
@@ -25,7 +27,7 @@ export class View {
     scene.add(light, new T.HemisphereLight(0xe0f2ff, 0xb5c6e6, 1.98));
     this.sky = city(scene);
     this.ramp = ramp(scene);
-    this.wall = new Wall(scene);
+    this.deck = new Deck(scene);
     this.shadow = shadow(scene);
     this.local = new Skater(scene, colors[0]);
     this.rivals = [];
@@ -40,14 +42,14 @@ export class View {
     this.camera.aspect = w / h;
     this.portrait = clamp((1.52 - w / h) / .98);
   }
-  reset(tier) {
+  reset(r) {
     this.idleFrame = null;
-    if (tier !== this.tier) {
-      this.tier = tier;
-      this.ramp(tier);
+    if (r.tier !== this.tier || r.frame !== this.frame) {
+      this.tier = r.tier; this.frame = r.frame;
+      this.ramp(r);
       lens(this.scene, this.lens);
     }
-    this.wall.reset(tier);
+    this.deck.dust = null;
   }
   cameraPose(r, mode, t) {
     const c = this.camera, { x, y, d, a, v, s, lean, slam } = r;
@@ -58,20 +60,25 @@ export class View {
     const shakeX = Math.sin(t * 134) * shake, shakeY = Math.sin(t * 96) * shake;
     this.lens.value = .2;
     c.up.set(0, 1, 0);
-    if (mode === 'chase') {
+    if (mode === 'rack' || mode === 'impact' || r.phase === 'impact' || r.phase === 'result') {
+      const overview = mode === 'rack', pull = overview ? 1 : smooth(slam * 1.9);
+      this.lens.value = .09;
+      c.fov = 56 + p * 23;
+      c.position.set((overview ? 0 : -3.8 + pull * 4.9) + shakeX, DECK + (overview ? 14 : 6.7 + 5 * pull) + shakeY,
+        -HEAD + 5.6 + pull * 2.8 + p * 4.7);
+      c.lookAt(x * .1, DECK + 1.5, -HEAD - 2.3 - pull);
+    } else if (mode === 'chase') {
       c.fov = 69 + p * 12;
       const back = track(s - 4.45, r.tier), up = 2.25;
       c.position.set(x * .78 + 1.06, back.y + up * Math.cos(back.a), -back.d + up * Math.sin(back.a));
-      if (air || slam) c.position.set(x + 1.1, y + 1.8, -d + 4.5);
-      if (!air && !slam) c.up.set(0, Math.cos(a), Math.sin(a));
+      if (air || r.phase === 'lane') c.position.set(x + 1.1, y + 2.1, -d + 4.5);
+      else c.up.set(0, Math.cos(a), Math.sin(a));
       c.lookAt(x, y + 1.05, -d - .5);
       c.rotateZ(lean * -.06);
-    } else if (mode === 'kicker' || mode === 'impact' || (!this.capture && slam > .22)) {
-      const kicker = mode === 'kicker';
-      c.fov = kicker ? 51 : 63;
-      if (kicker) c.position.set(10.3, DECK + 1, -55);
-      else c.position.set(-7.8 + shakeX, Math.max(7, y + 3.2 + shakeY), -(r.missed ? d : WALL) + 9.7 + slam * 3);
-      c.lookAt(x * .81, y + .75 - 3 * slam, -d - slam * 2.5);
+    } else if (mode === 'kicker') {
+      c.fov = 51;
+      c.position.set(10.3, DECK + 1, -55);
+      c.lookAt(x * .81, y + .75, -d);
     } else {
       this.lens.value = .44;
       c.fov = 105 + p * 7 + speed * 3.8;
@@ -87,12 +94,15 @@ export class View {
         const look = mix(pitch, a * (.61 - .07 * drop) - .11, fromLip);
         c.rotation.set(look + bob * .13, -.06 * lean, -lean * .105 + bob * .18 + shakeX * .2, 'YXZ');
       } else {
-        c.position.set(x + shakeX, y + .92 + shakeY, -d + slam * (this.capture ? -4 : 12) + .32);
-        c.rotation.set(mix(.23, -.04, smooth((d - 47) / 29)) + r.flip * tau, r.spin * tau, .19 * Math.sin(r.grab * Math.PI) - lean * .1 + shakeX, 'YXZ');
+        const approach = smooth((d - 46) / 29);
+        c.fov = mix(c.fov, 69 + p * 23, approach) + smooth((d - 85) / 8) * 15;
+        c.position.set(x + shakeX, y + 1.48 + shakeY, -d + .32);
+        const look = Math.atan2(DECK - y + .1, HEAD - d + 3);
+        c.rotation.set(mix(.22, look, smooth((d - 46) / 14)) + r.flip * tau, r.spin * tau - r.vx * .016, .19 * Math.sin(r.grab * Math.PI) - lean * .1 + shakeX, 'YXZ');
       }
     }
     c.updateProjectionMatrix();
-    if (mode === 'pov' && (this.capture || slam <= .22)) c.projectionMatrix.elements[0] *= 1 + (1 - p) * .14;
+    if (mode === 'pov' && !slam) c.projectionMatrix.elements[0] *= 1 + (1 - p) * .14;
     c.updateMatrixWorld(); this.sky.position.copy(c.position);
   }
   project(point) {
@@ -110,14 +120,14 @@ export class View {
       if (quality !== this.quality) { this.quality = quality; this.resize(); }
     }
     const still = !this.capture && idle && Math.abs(r.lean) < .001 && others.every(p => p.phase === 'lip' || p.phase === 'result') &&
-      (!this.wall.dust || now - this.wall.dust.clock > 1.9);
+      (!this.deck.dust || now - this.deck.dust.clock > 1.9);
     const key = still ? [mode, r.run, r.phase, ...others.map(p => `${p.seat}:${p.run}:${p.phase}`)].join('/') : null;
     if (key && key === this.idleFrame) return;
     this.idleFrame = key;
     this.cameraPose(r, mode, now);
-    this.wall.update(now);
+    this.deck.update(r, now);
     this.shadow(r);
-    if (mode !== 'pov' || (!this.capture && r.slam > .22)) this.local.pose(r);
+    if (mode !== 'pov' || r.phase === 'impact') this.local.pose(r);
     else this.local.root.visible = false;
     for (let i = 0; i < Math.max(others.length, this.rivals.length); i++) {
       const peer = others[i];

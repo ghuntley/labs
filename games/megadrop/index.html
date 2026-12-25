@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
   <meta name="theme-color" content="#0960ca">
-  <title>MEGA DROP — Skyscraper Skate</title>
+  <title>MEGA DROP — Skyscraper Tenpin</title>
   <link rel="icon" href="helmet.svg">
   <link rel="preload" href="../skyspine/assets/barlow.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="modulepreload" href="../skyspine/vendor/three.module.min.js">
@@ -36,7 +36,7 @@
     </div>
     <div id="hud">
       <div id="labels"></div>
-      <aside id="rampRanks" aria-label="Live ramp best scores" hidden></aside>
+      <aside id="rampRanks" aria-label="Live bowling standings" hidden></aside>
       <header>
         <h1><img src="logo.svg" alt="MEGA DROP"></h1>
         <button id="tier" title="Drop height"><svg><use href="#mount"/></svg><b id="height">55 M</b><span id="tierName">Warmup</span><svg><use href="#chev"/></svg></button>
@@ -50,18 +50,29 @@
         <button id="pause" aria-label="Pause" title="Pause (Esc)" hidden><svg><use href="#bars"/></svg></button>
       </nav>
       <div id="speedo"><div><strong id="speed">0</strong> KM/H</div><div id="ticks"><i></i></div></div>
-      <div id="personal"><div><svg><use href="#cup"/></svg><span id="statLabel">Best score</span></div><strong id="score">0</strong><span> PTS</span></div>
+      <section id="card" aria-label="Tenpin scorecard">
+        <div id="rack" aria-label="Standing pins"></div>
+        <div id="frames"></div>
+        <div id="total">Total<strong id="score">0</strong></div>
+      </section>
+      <div id="personal"><div><svg><use href="#cup"/></svg><span id="statLabel">Best series</span></div><strong id="stat">0</strong><span id="unit"> PTS</span></div>
       <section id="launch">
+        <div id="brief"><b id="turn"></b><span id="objective"></span></div>
         <div class="meter" id="pushMeter"><div><i></i></div><b></b></div>
         <button class="primary" id="drop" disabled><svg><use href="#down"/></svg><span>Drop in</span><kbd>Space</kbd></button>
+      </section>
+      <section id="line" hidden>
+        <span id="wind"></span>
+        <div id="aim"><i></i><i></i><b></b></div>
+        <span id="spin"></span>
       </section>
       <section id="guide" hidden>
         <div id="callout"></div><div id="tip"></div>
         <div class="meter" id="pumpMeter" hidden><div><i></i></div><b></b></div>
       </section>
       <footer>
-        <span><kbd>A</kbd><kbd>D</kbd>Carve</span><span><kbd>W</kbd>Tuck</span><span><kbd>S</kbd>Pump</span>
-        <span><kbd>F</kbd>Flip</span><span><kbd>E</kbd>Trick</span><span><kbd>R</kbd>Retry</span>
+        <span><kbd>A</kbd><kbd>D</kbd>Carve</span><span><kbd>W</kbd>Tuck / Hook</span><span><kbd>S</kbd>Pump</span>
+        <span><kbd>F</kbd>Flip</span><span><kbd>E</kbd>Trick</span><span><kbd>R</kbd>Restart</span>
       </footer>
       <div id="controls" hidden>
         <div id="steer" role="group" aria-label="Drag to carve"><b>‹</b><i></i><b>›</b></div>
@@ -74,27 +85,28 @@
     <dialog id="sheet" aria-labelledby="heading">
       <button id="close" aria-label="Close"><svg><use href="#cross"/></svg></button>
       <small id="kicker"></small><h2 id="heading"></h2>
-      <section id="tiers" hidden><p>Beat the target score to unlock the next height.</p><div id="choices"></div></section>
+      <section id="tiers" hidden><p>Reach the target in three frames to unlock the next height. Higher ramps have stronger gusts, heavier pins and narrower boosts. Changing heights restarts the series.</p><div id="choices"></div></section>
       <section id="manual" hidden>
-        <p>Hit <b>Drop in</b> or Space when the white pointer crosses the yellow zone. A centred push gives you more speed. Drag across the view or use A / D to lean on the lip.</p>
-        <dl><dt>Carve · A / D</dt><dd>Drag the stick or use the arrow keys. Hold the centre line and stay off the rails.</dd>
-        <dt>Tuck · W</dt><dd>Hold to cut drag. Watch for the yellow chevrons.</dd>
+        <p>You’re the bowling ball. Clear ten pins in one drop for a strike (X), two for a spare (/). A strike adds the next two balls, a spare the next one. Earn fill balls in frame three for a perfect 90.</p>
+        <dl><dt>Drop in · Space</dt><dd>Start on yellow for speed. Drag the view or lean with A / D on the lip.</dd>
+        <dt>Carve · A / D</dt><dd>Drag the stick or use the arrow keys. Counter the wind. The white needle shows your line. Outside the rails is a gutter (G) worth zero.</dd>
+        <dt>Tuck + carve · W</dt><dd>Catch the cyan boosts. Start wide, then carve inward under tuck to build hook. Break into either green pocket (1–3 or 1–2) at speed.</dd>
         <dt>Pump · S</dt><dd>Tap once at the centre of the meter, or release Tuck there to boost.</dd>
         <dt>Flip · F</dt><dd>Backflip on takeoff, or carve + Flip for a 360.</dd>
-        <dt>Trick · E</dt><dd>Add a board grab to multiply your combo. Finish every move before impact!</dd></dl>
-        <p>Aim at the red target. Score for speed, height, push, pump, tricks, boxes and accuracy.</p>
-        <p>C · Camera　 R · Retry　 M · Sound　 Esc · Pause</p>
+        <dt>Trick · E</dt><dd>Grab for extra hook. Land upright before the pin deck or lose speed and style.</dd></dl>
+        <p>Speed and tricks multiply style points, not pinfall. Convert a baby split or 7–10 for an extra ×1.</p>
+        <p>C · Camera　 R · Restart series　 M · Sound　 Esc · Pause</p>
       </section>
-      <section id="paused" hidden><p id="pauseInfo"></p><button class="primary" id="resume">Resume</button><button class="secondary" id="retry">Return to lip</button></section>
+      <section id="paused" hidden><p id="pauseInfo"></p><button class="primary" id="resume">Resume</button><button class="secondary" id="retry">Restart series</button></section>
       <section id="result" hidden>
-        <h3 id="final"></h3><div id="stats"></div><p id="summary"></p>
+        <h3 id="final"></h3><div id="recap"></div><div id="stats"></div><p id="summary"></p>
         <button class="primary" id="again">Drop again</button>
         <div class="row"><button class="secondary" id="boardBtn">Leaderboard</button><button class="secondary" id="next">Next height</button></div>
       </section>
       <section id="boards" hidden>
         <div class="row"><button id="roomTab">Live ramp</button><button id="topTab">All time</button></div>
         <div id="standings"></div><p id="connection"></p>
-        <label><input id="publish" type="checkbox"> Publish future runs to the casual leaderboard</label>
+        <label><input id="publish" type="checkbox"> Publish future series to the casual leaderboard</label>
       </section>
     </dialog>
     <p id="error" role="alert" hidden>Could not start MEGA DROP. Check WebGL 2 and reload.</p>

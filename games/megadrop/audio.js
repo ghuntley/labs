@@ -35,8 +35,8 @@ export class Sound {
     const t = this.c.currentTime, speed = r.slam ? 0 : clamp(r.v / 43);
     this.wind.hz.setTargetAtTime(270 + speed * 1220, t, .14);
     this.wind.volume.setTargetAtTime(.028 + speed ** 2 * .48, t, .08);
-    this.wheels.volume.setTargetAtTime(r.phase === 'plunge' ? speed * (.76 + Math.random() * .36) : 0, t, .032);
-    const roar = r.phase === 'result' ? .07 : r.slam ? .67 : .056 + .22 * clamp(1 - r.y / 50);
+    this.wheels.volume.setTargetAtTime(['plunge', 'lane'].includes(r.phase) ? speed * (.76 + Math.random() * .36) : 0, t, .032);
+    const roar = r.phase === 'result' ? .07 : r.slam ? .09 + .075 * r.down + (r.result ? .28 : 0) : .056 + .22 * clamp(1 - r.y / 50);
     this.crowd.volume.setTargetAtTime(roar * (.87 + .12 * Math.sin(t * 3.6)), t, .13);
     this.crowd.hz.setTargetAtTime(594 + 108 * Math.sin(t * 2) + roar * 720, t, .15);
   }
@@ -56,20 +56,36 @@ export class Sound {
       g.gain.exponentialRampToValueAtTime(.0001, t + sec);
       f.connect(g).connect(this.master); src.start(t); src.stop(t + sec);
     };
-    if (id === 'smash') {
-      sound('sine', 142, 28, .85, 1.45); sound('noise', 3200, 92, 1.55, 1.85);
-      for (let i = 0; i < 24; i++) {
-        const delay = (i / 25) ** 1.55;
-        sound('noise', 410 + Math.random() * 4900, 110, .076 + Math.random() * .29, .92 - delay * .7, delay);
-        if (i % 3 === 0) sound('triangle', 82 + Math.random() * 145, 37, .21, .45, delay);
+    if (id === 'pin') {
+      // Let the actual contact sequence set the rhythm of the rack crash.
+      const wood = 435 + Math.random() * 240;
+      sound('sine', 127, 36, .39, .27 + r.down * .047);
+      sound('triangle', wood, wood * .83, .13, .41, 0, .002);
+      sound('noise', 4600, 315, .26, .78);
+      for (let i = 0; i < 3; i++) {
+        const t = .06 + i * .085 + Math.random() * .07, hz = wood * (2.5 + Math.random() * 2);
+        sound('sine', hz, hz * .95, .15, .11, t, .001);
+        sound('noise', hz, 520, .075, .58 - i * .13, t);
       }
+    } else if (id === 'strike' || id === 'spare') {
+      const strike = id === 'strike';
+      for (const hz of strike ? [196, 294, 392, 494, 587] : [784, 1175]) {
+        sound(strike ? 'triangle' : 'sine', hz * .99, hz, strike ? 1.24 : .92, .32, .115, .03);
+        sound('sine', hz * 2, hz * 2, .8, .08, .13);
+      }
+      sound('noise', 680, 1460, 1.66, strike ? 1 : .62, 0, .34);
+    } else if (id === 'boost') {
+      sound('sine', 275, 1040, .38, .23, 0, .095); sound('noise', 640, 3050, .55, .67, 0, .1);
     } else if (id === 'seam') {
       sound('noise', 740, 180, .07, r.v * .011); sound('sine', 165, 52, .11, r.v * .0037);
     } else if (id === 'combo') {
       const pitch = 725 + r.moves.length * 130;
       sound('sine', pitch, pitch * 1.22, .36, .31); sound('sine', pitch * 2.4, pitch * 2.2, .22, .11);
     } else if (id === 'bowl') sound('noise', 142, 1930, 1.34, 1.08, 0, .46);
-    else if (id === 'rail') { sound('noise', 4270, 215, .57, 1.14); sound('sawtooth', 137, 45, .28, .12); }
+    else if (id === 'gutter') {
+      sound('noise', 4270, 215, .57, 1.14); sound('sawtooth', 137, 45, .28, .12);
+      for (const hz of [334, 956, 2173]) sound('sine', hz, hz * .94, .71, .17);
+    }
     else if (id === 'pump' || id === 'drop' || id === 'bail') {
       sound('triangle', 183, 46, .34, .64); sound('noise', 460, 2233, .57, .71, 0, .1);
     } else if (id !== 'miss') sound('noise', 3240, 209, .56, .63, 0, .12);

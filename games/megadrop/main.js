@@ -1,5 +1,7 @@
 import { View } from './view.js';
-import { clamp, smooth, tiers, rider, release, timing, step, points, PUMP, WINDOW, LAUNCH } from './physics.js';
+import { clamp, smooth, tiers, rider, release, timing, step, multiplier, PUMP, WINDOW, LAUNCH } from './physics.js';
+import { leave } from './bowling.js';
+import { scorecard, guidance } from './scorecard.js';
 import { input } from './input.js';
 import { Sound } from './audio.js';
 import { multiplayer } from './net.js';
@@ -14,14 +16,14 @@ const trailer = body.classList.contains('trailer');
 const view = new View(scene, trailer);
 function gear(r, mode, time) {
   const helmet = $('gear'), air = r.phase === 'air';
-  helmet.hidden = mode !== 'pov' || r.slam > .18;
+  helmet.hidden = mode !== 'pov' || ['impact', 'result'].includes(r.phase);
   if (!helmet.hidden) {
     const s = helmet.style;
     s.setProperty('--lean', r.lean.toFixed(3));
     s.setProperty('--bob', Math.sin(time * 2.55).toFixed(3));
     s.setProperty('--tuck', (r.tuck + (r.phase === 'plunge' ? .52 * smooth(r.time * 2.5) : 0)).toFixed(3));
     s.setProperty('--grab', Math.sin(r.grab * Math.PI).toFixed(3));
-    s.setProperty('--raise', air ? '1' : smooth((r.s - LAUNCH + 9) / 9).toFixed(3));
+    s.setProperty('--raise', air ? '1' : r.phase === 'lane' ? '0' : smooth((r.s - LAUNCH + 9) / 9).toFixed(3));
     s.setProperty('--roll', (air ? Math.sin(r.flip * Math.PI) : 0).toFixed(3));
   }
   $('lines').style.opacity = r.slam ? 0 : clamp((r.v - 16) / 45) * (.75 + .24 * Math.sin(time * 58));
@@ -38,20 +40,20 @@ function play() {
   let r, run = 0, mode = 'pov', time = 0, last = 0, debt = 0, stopped = false, paused = false;
   let live, client, me, peers = [], watch, runId, tab, receipt = '', cue = '', until = 0;
   let showRanks, lastRanks;
-  const key = 'megadrop.records.v1';
+  const key = 'megadrop.bowling.v1';
   const records = tiers.map(() => ({ best: 0, peak: 0 }));
   try {
     const local = JSON.parse(localStorage.getItem(key));
     records.forEach((entry, i) => {
       for (const k of ['best', 'peak']) {
         const n = local?.[i]?.[k];
-        if (Number.isInteger(n) && n >= 0 && n <= (k === 'best' ? 100000 : 180)) entry[k] = n;
+        if (Number.isInteger(n) && n >= 0 && n <= (k === 'best' ? 90 : 180)) entry[k] = n;
       }
     });
     sound.enabled = localStorage.getItem('megadrop.mute') !== '1';
   } catch { /* Memory-only records. */ }
   const unlocked = i => !i || records[i - 1].best >= tiers[i - 1].goal;
-  const board = () => client.board(`drop-${tiers[r.tier].height}-v1`);
+  const board = () => client.board(`bowl-${tiers[r.tier].height}-v1`);
   const playing = () => !['lip', 'result'].includes(r.phase);
   const soundIcon = () => {
     $('sound').setAttribute('aria-pressed', sound.enabled);
@@ -64,19 +66,24 @@ function play() {
     if (tab === 'room') roomTable();
     updateRanks();
   }
+  function standingsRows() {
+    const row = (name, s) => [name, s?.frame ? s.score : 0, !s ? 'Joining' : s.frame ?
+      `${tiers[s.tier].height}m · F${s.frame} · ${s.strikes}X · ${s.pins} pins` : 'Classic ramp'];
+    const self = { ...r.game, tier: r.tier, frame: r.frame, pins: r.game.pins + (r.result ? 0 : r.down) };
+    return [row('You', self), ...peers.map(p => row(p.name, p.latest))].sort((a, b) => b[1] - a[1]);
+  }
   function updateRanks() {
     const panel = $('rampRanks');
     panel.hidden = !(showRanks ?? peers.length);
     if (panel.hidden) return;
-    const ranks = [['You', Math.max(r.score, records[r.tier].best), r.tier], ...peers.map(p =>
-      [p.name, Math.max(p.latest?.best || 0, p.latest?.score || 0), p.latest?.tier])].sort((a, b) => b[1] - a[1]);
+    const ranks = standingsRows();
     const key = JSON.stringify(ranks);
     if (key === lastRanks) return;
     lastRanks = key;
-    panel.replaceChildren(...ranks.map(([name, points, tier]) => {
+    panel.replaceChildren(...ranks.map(([name, points, detail]) => {
       const row = document.createElement('div'), value = document.createElement('b');
       value.textContent = fmt(points);
-      row.append(`${name} · ${tiers[tier]?.height ?? '–'}m`, value);
+      row.append(`${name} · ${detail}`, value);
       row.classList.toggle('own', name === 'You');
       return row;
     }));
@@ -90,14 +97,8 @@ function play() {
     }));
   }
   function roomTable() {
-    const own = records[r.tier];
-    const rows = [[me ? `${me.name} · You` : 'You', own.best, `${tiers[r.tier].height}m · ${Math.max(Math.round(r.peak), own.peak)} km/h`]];
-    for (const p of peers) {
-      const s = p.latest;
-      rows.push([p.name, s?.best || 0, s ? `${tiers[s.tier].height}m · ${s.peak} km/h` : 'Joining']);
-    }
-    table(rows.sort((a, b) => b[1] - a[1]));
-    text('connection', me ? 'Best scores at each rider’s current height. Up to 8 riders share the ramp.' : 'Solo for now. Your records stay on this device.');
+    table(standingsRows());
+    text('connection', me ? `You’re ${me.name}. Live series · F = frame · X = strikes.` : 'Solo for now. Your records stay on this device.');
   }
   function standings(next) {
     watch?.(); watch = null;
@@ -143,15 +144,17 @@ function play() {
       paused = false; last = 0; live?.play(); sound.unlock();
     }
   }
-  function reset(tier) {
+  function reset(tier, game) {
     dismiss();
     controls.clear();
-    r = rider(tier, ++run);
-    until = debt = last = 0; cue = receipt = ''; runId = null; showRanks = undefined;
-    view.reset(tier);
+    r = rider(tier, ++run, 0, game);
+    until = debt = last = 0; cue = '';
+    if (!game) { receipt = ''; runId = null; showRanks = undefined; }
+    view.reset(r);
     text('height', tiers[tier].height + ' M'); text('tierName', tiers[tier].name);
     updateRanks();
-    text('statLabel', 'Best score');
+    text('statLabel', 'Best series');
+    text('stat', records[tier].best); text('unit', ' PTS');
     body.classList.remove('riding');
     $('tier').disabled = $('launch').hidden = $('help').hidden = false;
     $('controls').hidden = $('pause').hidden = $('guide').hidden = true;
@@ -159,39 +162,43 @@ function play() {
   }
   function start() {
     if (r.phase !== 'lip') return;
-    runId = $('publish').checked && client && crypto.randomUUID ? crypto.randomUUID() : null;
+    if (r.frame === 1 && r.ball === 1) runId = $('publish').checked && client && crypto.randomUUID ? crypto.randomUUID() : null;
     release(r);
     body.classList.add('riding');
     $('tier').disabled = $('launch').hidden = $('help').hidden = true;
     $('controls').hidden = $('pause').hidden = $('guide').hidden = false;
-    text('statLabel', 'Run score');
+    text('unit', '');
     sound.hit('drop', r);
     message(r.push >= .96 ? 'Perfect push!' : r.push > .5 ? 'Clean push' : 'Off balance', .92);
     hud();
   }
   function results() {
-    modal('result', r.bull ? 'Bullseye!' : r.boxes ? 'Wall smashed' : 'Short landing');
-    text('final', fmt(r.score) + ' PTS');
-    const stats = [['Peak speed', `${r.peak.toFixed(1)} km/h`], ['Air height', `${r.air.toFixed(1)} m`],
-      ['Trick combo', r.busted ? 'Unfinished' : r.moves.length ? `×${r.moves.length}` : 'No tricks'], ['Boxes smashed', r.boxes]];
+    const { game } = r;
+    modal('result', game.score === 90 ? 'Perfect game!' : 'Series complete');
+    text('final', fmt(game.score) + ' PTS');
+    $('recap').replaceChildren(...$('frames').cloneNode(true).children);
+    const stats = [['Peak speed', `${game.peak.toFixed(1)} km/h`], ['Pins down', game.pins],
+      ['Strikes / Spares', `${game.strikes} / ${game.spares}`], ['Style points', fmt(game.style)]];
     $('stats').replaceChildren(...stats.map(([name, value]) => {
       const el = document.createElement('div'), b = document.createElement('b'); b.textContent = value; el.append(b, name); return el;
     }));
-    const next = tiers[r.tier + 1], cleared = r.score >= tiers[r.tier].goal;
-    text('summary', [r.moves.length && !r.busted ? r.moves.join(' + ') : '', r.record ? 'New personal best!' : `Best: ${fmt(records[r.tier].best)}`,
+    const next = tiers[r.tier + 1], cleared = game.score >= tiers[r.tier].goal;
+    text('summary', [r.record ? 'New personal best!' : `Best: ${fmt(records[r.tier].best)}`,
       cleared ? next ? `${next.height} m unlocked` : 'Apex cleared!' : `${fmt(tiers[r.tier].goal)} pts to clear`, receipt].filter(Boolean).join(' · '));
     text('next', next && unlocked(r.tier + 1) ? `Next · ${next.height} m` : 'Heights');
   }
   function finish() {
+    scorecard(r); updateRanks();
+    if (!r.game.done) return reset(r.tier, r.game);
     const entry = records[r.tier];
-    r.record = r.score > entry.best;
-    entry.peak = Math.max(entry.peak, Math.round(r.peak));
-    entry.best = Math.max(entry.best, r.score);
+    r.record = r.game.score > entry.best;
+    entry.peak = Math.max(entry.peak, Math.round(r.game.peak));
+    entry.best = Math.max(entry.best, r.game.score);
     try { localStorage.setItem(key, JSON.stringify(records)); } catch { /* storage denied */ }
     if (runId) {
       const current = r, id = runId;
       runId = null;
-      board().submit({ runId: id, score: r.score, stats: {} }).then(() => 'Published', () => 'Score unconfirmed').then(status => {
+      board().submit({ runId: id, score: r.game.score, stats: {} }).then(() => 'Published', () => 'Score unconfirmed').then(status => {
         if (r !== current) return;
         receipt = status;
         if (sheet.dataset.view === 'result') results();
@@ -229,7 +236,7 @@ function play() {
         soundIcon(); break;
       case 'pause':
         if (playing()) {
-          text('pauseInfo', `${Math.round(r.v * 3.6)} km/h · ${fmt(points(r))} pts`);
+          text('pauseInfo', `Frame ${r.frame} · Ball ${r.ball} · ${r.game.score} pts`);
           modal('paused', 'Paused');
         } else if (r.phase === 'lip') modal('manual', 'How to play');
         break;
@@ -245,36 +252,57 @@ function play() {
   function message(value, seconds) { cue = value; until = time + seconds; }
   function effect(event) {
     sound.hit(event, r);
-    if (event === 'smash') { view.wall.burst(r, time, true); message(r.bull ? 'Bullseye!' : 'Smash!', 1.66); }
-    if (event === 'bail') message('Short landing', 1.66);
+    if (event === 'pin' || event === 'strike' || event === 'spare') {
+      if (event !== 'pin' || r.down === 1) view.deck.burst(r, time);
+      updateRanks();
+    }
+    if (event === 'bail') message('Bail!', 4);
+    if (event === 'boost') message(`Boost +${r.boosts}`, .67);
     if (event === 'pump') message(r.pump > .96 ? 'Perfect pump!' : 'Pumped!', .73);
     if (event === 'miss') message('Missed pump', .43);
-    if (event === 'rail') message('Rail scrape!', .52);
     if (event === 'air') message('Big air', .2);
   }
   function marker(id, value) { $(id).style.setProperty('--mark', `${50 + 47 * clamp(value, -1, 1)}%`); }
   function hud() {
     body.dataset.phase = r.phase; body.dataset.camera = mode;
+    body.dataset.frame = r.frame; body.dataset.ball = r.ball;
+    body.dataset.gutter = r.gutter;
+    scorecard(r); guidance(r);
     const kmh = r.slam ? 0 : Math.round(r.v * 3.6);
     text('speed', kmh);
     $('ticks').firstElementChild.style.width = `${Math.min(100, 5 + kmh * .55)}%`;
-    text('score', fmt(r.phase === 'lip' ? records[r.tier].best : points(r)));
-    if (r.phase === 'lip') return marker('pushMeter', timing(r));
-    const zone = r.phase === 'plunge' && r.pump < 0 && r.s >= PUMP - WINDOW;
+    if (r.phase === 'lip') {
+      $('pumpMeter').hidden = true;
+      return marker('pushMeter', timing(r));
+    }
+    text('statLabel', `${fmt(r.game.style)} style`);
+    text('stat', `×${(r.result?.multiplier ?? multiplier(r)).toFixed(1)}`);
+    const zone = !r.gutter && r.phase === 'plunge' && r.pump < 0 && r.s >= PUMP - WINDOW;
     $('pumpMeter').hidden = !zone;
     $('pump').classList.toggle('ready', zone);
     if (zone) marker('pumpMeter', (r.s - PUMP) / WINDOW);
     let headline = time < until ? cue : '', tip = '';
-    if (r.slam) tip = `${r.boxes} boxes · ${fmt(r.score)} pts`;
-    else if (r.phase === 'air') {
+    if (r.gutter) {
+      headline = 'Gutter ball'; tip = 'G · 0 pins';
+    } else if (r.phase === 'impact' || r.phase === 'result') {
+      const left = r.pins.filter(p => !p.down).map(p => p.id);
+      const mark = r.result?.mark;
+      const open = r.ball === 2 && r.game.frames[r.frame - 1][0]?.mark !== 'X';
+      headline = mark === 'X' ? 'Strike!' : mark === '/' ? 'Spare!' : r.slam < .55 ? (r.pocket ? 'Pocket!' : `${r.down} down`) :
+        open ? 'Open frame' : leave(left) || `${left.length} standing`;
+      tip = r.result?.split ? 'Split conversion · +1×' : r.result ? `${r.down} pins · ${r.game.score} pts` : `${r.down} of ${r.pins.length} pins`;
+    } else if (r.phase === 'lane') {
+      headline = r.busted ? 'Bail!' : '';
+      tip = r.busted ? 'Lost momentum' : r.pins.length < 10 ? 'Clear the leave' : 'Hook into the green';
+    } else if (r.phase === 'air') {
       const active = [r.flip && 'Backflip', r.spin && '360 Spin', r.grab && 'Grab'].filter(Boolean);
       const moves = [...r.moves, ...active];
       headline = moves.length ? moves.join(' + ') : 'Flip + Trick';
-      tip = `${r.air.toFixed(1)} m air` + (moves.length ? ` · ×${moves.length}` : '');
+      tip = r.up < 0 ? 'Land upright!' : `${r.air.toFixed(1)} m air`;
     } else if (zone) {
       headline = 'Pump!'; tip = 'Hit the yellow zone';
     } else if (r.pump >= 0) tip = 'Flip + Trick on takeoff';
-    else if (r.s < -30) tip = r.tuck > .5 ? 'Tucked' : 'Hold tuck';
+    else if (r.s < -30) tip = r.tuck > .5 ? 'Carve to load hook' : 'Hold tuck';
     else tip = `Get ready to pump · ${(Math.cos(r.a) + r.v ** 2 / (25 * 9.81)).toFixed(1)} G`;
     text('callout', headline); text('tip', tip);
   }
@@ -288,7 +316,9 @@ function play() {
       // Fixed simulation steps. Brief time dilation gives aerial and crash
       // inputs room to read, without weakening gravity or changing scores.
       while (debt >= 1 / 120) {
-        const seconds = (r.phase === 'air' ? .63 : r.phase === 'impact' && r.slam < .38 ? .5 : 1) / 120;
+        const speed = r.phase === 'impact' ? (r.slam < .4 ? .38 : 1) :
+          r.phase === 'air' ? .63 : r.phase === 'lane' ? .57 : 1;
+        const seconds = (r.gutter && r.phase !== 'impact' ? 1.6 : speed) / 120;
         const previous = r.phase;
         time += seconds;
         step(r, controls.keys, seconds, effect);
@@ -296,7 +326,7 @@ function play() {
         debt -= 1 / 120;
         if (previous !== 'result' && r.phase === 'result') finish();
       }
-      const others = live?.sample(now, peer => view.wall.burst(peer, time, false)) || [];
+      const others = live?.sample(now, peer => view.deck.burst(peer, time, false)) || [];
       if (now - sent >= 100) { live?.send(r, records[r.tier]); sent = now; }
       sound.update(r);
       hud(); gear(r, mode, time);

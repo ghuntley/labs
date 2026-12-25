@@ -1,14 +1,16 @@
-import { PHASES, mix, clamp, track, WALL } from './physics.js';
+import { PHASES, mix, clamp, track } from './physics.js';
 
 const fields = ['s', 'x', 'y', 'd', 'a', 'v', 'lean', 'tuck', 'flip', 'spin', 'grab', 'slam'];
 export function encode(r, record = { best: 0, peak: 0 }) {
-  const data = { run: r.run, tier: r.tier, phase: PHASES.indexOf(r.phase), best: record.best,
-    peak: Math.max(record.peak, Math.round(r.peak)), score: r.score };
+  const lane = Number(r.phase === 'lane'), { game } = r;
+  const data = { run: r.run, tier: r.tier, phase: lane ? 2 : PHASES.indexOf(r.phase), lane, best: record.best,
+    peak: Math.max(record.peak, Math.round(r.peak)), score: game.score, frame: r.frame,
+    strikes: game.strikes, pins: game.pins + (r.result ? 0 : r.down) };
   for (const k of fields) data[k] = Math.round(r[k] * 100);
   return data;
 }
 export function decode(data) {
-  const pose = { ...data, phase: PHASES[data.phase] };
+  const pose = { ...data, phase: data.lane ? 'lane' : PHASES[data.phase] };
   for (const k of fields) pose[k] /= 100;
   return pose;
 }
@@ -34,7 +36,7 @@ class Peer {
     if (!m.state || this.seq === m.seq) return;
     this.seq = m.seq;
     this.latest = decode(m.state);
-    if (!this.samples.length && this.latest.d >= WALL) this.hit = this.latest.run;
+    if (this.samples.at(-1)?.r.run !== this.latest.run) this.baseline = this.latest.pins;
     this.samples.push({ now: performance.now(), r: this.latest });
     if (this.samples.length > 6) this.samples.shift();
   }
@@ -44,9 +46,9 @@ class Peer {
     const [a, b] = frames;
     if (!a) return [];
     const r = b ? interpolate(a.r, b.r, clamp((time - a.now) / Math.max(1, b.now - a.now))) : { ...a.r };
-    if (r.d >= WALL && this.hit !== r.run) {
+    if (r.phase === 'impact' && r.pins > this.baseline && this.hit !== r.run) {
       this.hit = r.run;
-      if (r.phase === 'impact') burst(r);
+      burst(r);
     }
     return [{ ...r, seat: this.seat, name: this.name, color: this.color }];
   }

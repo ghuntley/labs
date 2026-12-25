@@ -74,8 +74,9 @@ export class Skater {
     part(head[0], head[1] + .018, head[2] - .123, .179, .039, .175, 0x4eabbf);
     for (const m of [parts, blocks]) { m.instanceMatrix.needsUpdate = m.instanceColor.needsUpdate = true; }
     const centre = fly ? .83 : 0;
-    root.rotation.set(r.a + r.flip * 2 * Math.PI + r.slam * 4, r.spin * 2 * Math.PI, -.14 * r.lean + .35 * grab, 'XYZ');
-    root.position.set(r.x + offset, r.y + centre - r.slam ** 2 * 6, -r.d - r.slam * 7);
+    const tumble = r.busted ? -1.38 : -.76 * Math.sin(Math.min(1, r.slam * 2) * Math.PI);
+    root.rotation.set(r.a + r.flip * 2 * Math.PI + tumble, r.spin * 2 * Math.PI, -.14 * r.lean + .35 * grab, 'XYZ');
+    root.position.set(r.x + offset, r.y + centre + (r.busted ? .21 : 0), -r.d);
     root.translateY(-centre);
   }
 }

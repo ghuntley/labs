@@ -8,9 +8,17 @@ const browser = await chromium.launch({ executablePath: process.env.CHROME, args
 const errors = [];
 async function open(width, height, trailer = false) {
   const page = await browser.newPage({ viewport: { width, height }, hasTouch: true, isMobile: true });
-  page.setDefaultTimeout(20000);
+  page.setDefaultTimeout(45000);
   page.on('pageerror', e => errors.push(e.message));
-  page.on('console', msg => { if (msg.type() === 'error') errors.push(msg.text()); });
+  let offline = false;
+  page.on('console', msg => {
+    if (msg.type() !== 'error') return;
+    // A full offline series outlasts the SDK heartbeat. Only its session
+    // reconnects are expected to fail during the deliberate outage.
+    const source = msg.location().url;
+    if (offline && source.endsWith('/realtime/v1/games/megadrop/session') && msg.text().includes('net::ERR_INTERNET_DISCONNECTED')) return;
+    errors.push(`${source}: ${msg.text()}`);
+  });
   await page.goto(url + (trailer ? '?trailer=1' : ''));
   if (trailer) await page.waitForFunction(() => !!window.__MEGADROP_TRAILER__);
   else await page.waitForSelector('#scene[data-ready]');
@@ -25,7 +33,8 @@ async function open(width, height, trailer = false) {
   });
   const tap = async id => { await touch('touchStart', await point(id)); await touch('touchEnd'); };
   const ready = count => page.waitForFunction(n => document.getElementById('live').textContent === `${n}/8 Live`, count);
-  return { page, tap, touch, point, ready };
+  const disconnect = value => { offline = value; return page.context().setOffline(value); };
+  return { page, tap, touch, point, ready, disconnect };
 }
 try {
   const a = await open(390, 844), b = await open(844, 390);
@@ -34,10 +43,11 @@ try {
   await a.tap('camera'); await a.page.waitForSelector('body[data-camera=chase]');
   await a.tap('camera'); await a.page.waitForSelector('body[data-camera=pov]');
   await a.tap('presence'); await a.page.waitForSelector('#boards');
-  await a.page.waitForFunction(() => document.querySelectorAll('#standings div').length === 2);
+  await a.page.waitForFunction(() => document.querySelectorAll('#standings div').length === 2 &&
+    Array.from(document.querySelectorAll('#standings small')).every(el => el.textContent.includes('F1 · 0X · 0 pins')));
   await a.page.locator('#publish').tap(); await a.tap('close');
   let submitted = 0;
-  a.page.on('request', q => { if (q.url().endsWith('/drop-55-v1/scores')) submitted++; });
+  a.page.on('request', q => { if (q.url().endsWith('/bowl-55-v1/scores')) submitted++; });
   await b.tap('camera');
   await b.page.waitForSelector('#labels span:not([hidden])');
   await a.tap('drop'); await a.page.waitForSelector('#tuck');
@@ -51,29 +61,47 @@ try {
   assert.ok(await a.page.locator('#steer i').evaluate(el => el.style.transform.includes('translateX')));
   assert.equal(await a.page.evaluate(() => visualViewport.scale), 1);
   await a.touch('touchCancel');
-  await a.page.waitForSelector('#tuck:not(.held)');
-  await a.page.waitForSelector('#result');
+  await a.page.waitForSelector('#tuck:not(.held)', { state: 'attached' });
+  async function finishSeries(player) {
+    for (let i = 0; i < 7; i++) {
+      await player.page.waitForSelector('#launch:visible, #result:visible');
+      if (await player.page.isVisible('#result')) return;
+      const turn = await player.page.evaluate(() => ({ ...document.body.dataset,
+        standing: document.querySelectorAll('#rack i:not(.down)').length }));
+      assert.ok(Number(turn.frame) > 1 || turn.ball === '2');
+      if (turn.ball === '1') assert.equal(turn.standing, 10);
+      if (player === a) assert.equal(submitted, 0, 'no mid-series publication');
+      await player.tap('drop');
+      await player.page.waitForSelector('body[data-phase=plunge]');
+    }
+    assert.fail('series did not end');
+  }
+  await finishSeries(a);
+  await b.tap('presence');
+  await b.page.waitForFunction(() => document.querySelector('#standings').textContent.includes('F3'));
+  await b.tap('close');
   await a.tap('boardBtn'); await a.page.waitForSelector('#standings strong');
   assert.equal(submitted, 1);
   await a.tap('close'); await a.tap('again'); await a.page.waitForSelector('#launch');
-  assert.ok(Number((await a.page.textContent('#score')).replace(/,/g, '')) > 0);
+  assert.equal(await a.page.textContent('#score'), '0');
+  assert.ok(Number(await a.page.textContent('#stat')) > 0);
   await a.page.close(); await b.ready(1);
   await b.tap('drop'); await b.page.waitForSelector('#tuck');
   await Promise.all(['steer', 'tuck', 'pump', 'flip', 'trick'].map(b.point));
-  await b.page.context().setOffline(true);
-  await b.page.waitForSelector('#result');
+  await b.disconnect(true);
+  await finishSeries(b);
   await b.tap('again'); await b.page.waitForSelector('#launch');
-  await b.page.context().setOffline(false); await b.ready(1);
+  await b.disconnect(false); await b.ready(1);
   await b.page.close();
   console.log('Touch, cancellation, two live profiles, leave/rejoin, publication and offline ride passed');
   const { page } = await open(768, 432, true);
   assert.equal(await page.locator('#hud').isVisible(), false);
   const demo = () => page.evaluate(() => {
     const t = window.__MEGADROP_TRAILER__;
-    t.reset(2); t.spawnRivals(7); t.drop(); t.camera('chase'); t.frames(250);
-    t.camera('kicker'); t.frames(43); t.trick('flip'); t.trick('grab');
-    t.camera('pov'); t.step(1 / 240); t.frames(46); t.camera('impact');
-    const result = t.frames(27);
+    t.reset(2); t.camera('rack'); t.spawnRivals(7); t.drop(); t.camera('chase'); t.frames(250);
+    t.camera('kicker'); t.frames(36); t.trick('flip'); t.trick('grab');
+    t.camera('pov'); t.step(1 / 240); t.frames(66); t.camera('impact');
+    const result = t.frames(30);
     return { result, image: document.querySelector('canvas').toDataURL() };
   });
   const first = await demo(), second = await demo();
@@ -82,7 +110,9 @@ try {
   assert.equal(first.result.rivals.length, 7);
   assert.equal(first.result.rider.phase, 'impact');
   assert.equal(first.result.rider.moves.length, 2);
-  assert.ok(first.result.rider.boxes > 30);
+  assert.ok(first.result.rider.pocket && first.result.rider.boosts === 2);
+  assert.equal(first.result.rider.down, 10);
+  assert.equal(first.result.rider.result.mark, 'X');
   assert.deepEqual(errors, []);
-  console.log('Deterministic capture in all four cameras passed');
+  console.log('Deterministic strike capture in all five cameras passed');
 } finally { await browser.close(); }
