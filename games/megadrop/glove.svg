@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-270 0 690 730">
+ <defs>
+  <linearGradient id="leather" x1="0" y1="0" x2=".72" y2=".74">
+   <stop stop-color="#566581"/><stop offset=".21" stop-color="#232e46"/><stop offset=".47" stop-color="#131929"/><stop offset=".78" stop-color="#080e1b"/><stop offset="1" stop-color="#03060e"/>
+  </linearGradient>
+  <linearGradient id="rubber" x2="0" y2="1"><stop stop-color="#485571"/><stop offset=".36" stop-color="#252e43"/><stop offset="1" stop-color="#101422"/></linearGradient>
+  <linearGradient id="blue" x2=".9" y2=".61"><stop stop-color="#157aff"/><stop offset=".53" stop-color="#004dce"/><stop offset="1" stop-color="#0b1c68"/></linearGradient>
+  <pattern id="knit" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(35)"><path fill="#bccddd" fill-opacity=".12" d="M0 0h3v2H0zM3 3h3v2H3z"/></pattern>
+  <g id="finger" stroke-linejoin="round">
+   <path d="M1 4 6-36l-2-9 3-26 8-9 5-20q7-12 19-5 8 4 5 19l-4 19 1 12-6 39-1 28z" fill="url(#leather)" stroke="#030817" stroke-width="3"/>
+   <path d="m8-36 4-26 22 3-3 28zm9-39 4-18q4-10 13-7l6 5-5 22z" fill="url(#rubber)"/>
+   <path d="m14-71 23 3m-27 38 22 3m-22 4 21 3" stroke="#475169" fill="none" stroke-width="2"/>
+   <path d="m10-58 7-4-4 23-6 2z" fill="#a4b2c8" opacity=".54"/>
+  </g>
+ </defs>
+ <g transform="rotate(33 268 160)">
+  <path d="M187 195 176 169l-4-48 5-19 71-30 53 4 23 42-14 67-24 40-2 40-118-1z" fill="url(#leather)" stroke="#080e18" stroke-width="5"/>
+  <use href="#finger" transform="translate(172 122) rotate(-26) scale(.82 .61)"/>
+  <use href="#finger" transform="translate(207 99) rotate(-16) scale(.93 .8)"/>
+  <use href="#finger" transform="translate(245 92) rotate(-8) scale(1 .92)"/>
+  <use href="#finger" transform="translate(283 97) rotate(2) scale(.96 .91)"/>
+  <path d="M287 206q24-6 41-31l9-16 28-29q13-23-4-26-14-4-28 8l-18 10-17 4-17 45z" fill="url(#leather)" stroke="#090e1c" stroke-width="4"/>
+  <path d="m311 138 16-15 28-15 9 4-22 16-13 25-23 18z" fill="url(#rubber)"/>
+  <path d="m333 122 10 13m-38 28 19 6" stroke="#414c61" stroke-width="3"/>
+  <path d="M179 115q61-41 133-14l-6 37-16 60-20 30-76-1-17-60z" fill="url(#leather)"/>
+  <path d="m182 133 24 28 60-6 18-18 10 14-22 53-68 6-21-42z" fill="url(#knit)" stroke="#48526a" stroke-width="1.4"/>
+  <path d="M182 109q49-34 127-14l-5 39-53 14-58-1z" fill="#080c18" stroke="#333d4c" stroke-width="3"/>
+  <path d="m184 111 21-11 9 29-15 9-10-9zm26-13 25-6 5 29-20 9zm31-6 26-1 3 28-23 4zm32 0 29 5-4 28-22-6z" fill="url(#rubber)"/>
+  <path d="m186 115 16-10m12-4 18-6m13 1 17-1m14 1 20 4" stroke="#8491a6" stroke-width="2.5"/>
+  <path d="M218 168h40l-6 8h-26zm8 12h23l-8 9h-7z" fill="#f7fbff"/>
+  <path d="m190 202 12 6 66-7 22-16-9 26-77 18-22-8z" fill="url(#blue)"/>
+  <path d="m181 197 20 14 68-7-10 6-59 7-18-13z" fill="#ffdb15"/>
+  <path d="m169 216 117-7 12 37-3 49-20 480-274-30 138-457 3-22z" fill="url(#leather)" stroke="#020817" stroke-width="5"/>
+  <path d="m170 216 117-7 7 37-110 9-24-12z" fill="#050a14" stroke="#273448" stroke-width="3"/>
+  <path d="m173 225 73-7-4 22-76 5z" fill="url(#rubber)"/>
+  <path d="m249 216 30-1 3 21-31 3z" fill="none" stroke="#9aafc3" stroke-width="4"/>
+  <path d="M145 258q82 18 150-7l-2 29q-87 27-154 1z" fill="#080f20" stroke="#344360" stroke-width="2"/>
+  <path d="M143 263q65 13 144-4l-1 11q-74 21-144 5z" fill="url(#blue)"/>
+  <path d="m143 283 52 23-63 113-44 37z" fill="url(#knit)"/>
+  <path d="m143 285 76 21-33 12-50-18zm-11 23 57 16-58 1zm48 35 103-53-20 47-74 21z" fill="url(#rubber)"/>
+  <path d="m100 400 34-75 16 15-24 61zm60-35 79-11-58 11z" fill="url(#blue)"/>
+  <path d="m142 288 50 14m-55 13 31 7m56 5 53-27" stroke="#7182a3" stroke-width="2" opacity=".54"/>
+ </g>
+</svg>

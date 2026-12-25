@@ -184,6 +184,20 @@ const strip = { max: 8, validate: (s, prev) => pilot(s) &&
   (s.phase !== 'roll' || (!s.h && integer(s.x, -69, 69) && integer(s.s, 0, 9600))) &&
   (!prev || s.run > prev.run || (s.run === prev.run && s.passes >= prev.passes && s.score >= prev.score)) };
 
+// Mega Drop: signed arc length from the bowl, world position (cm),
+// radians and animation fractions in hundredths. Only a new run rewinds.
+const dropScore = count(100_000);
+const dropPose = shape({ run: count(99_999_999, 1), tier: count(3), phase: count(4),
+  s: count(4700, -12000), x: count(1500, -1500), y: count(9000), d: count(8000, -6000),
+  a: count(160, -160), v: count(5000), lean: count(100, -100), tuck: count(100),
+  flip: count(100), spin: count(100), grab: count(100), slam: count(170),
+  best: dropScore, score: dropScore, peak: count(180) });
+const megaRamp = {
+  max: 8,
+  validate: (s, prev) => dropPose(s) && (s.phase >= 3 || (!s.score && !s.slam)) &&
+    (!prev || s.run > prev.run || (s.run === prev.run && s.tier === prev.tier && s.phase >= prev.phase && s.s >= prev.s)),
+};
+
 // Public namespaces are opt-in. Keep old save decoders when adding schemas.
 export const registry = new Map([
   ['bunyip', game({ 'score-v1': board(points) }, shape({ score: points, depth: count(1_000) }))],
@@ -217,6 +231,10 @@ export const registry = new Map([
   ['railwing', {
     liveModes: { 'strip-v1': strip },
     ...game({ 'score-v1': board(endless) }, shape({ best: endless, chain: count(1_000_000) })),
+  }],
+  ['megadrop', {
+    liveModes: { 'ramp-v1': megaRamp },
+    boards: Object.fromEntries([55, 65, 70, 85].map(h => [`drop-${h}-v1`, board(dropScore)])),
   }],
   ['skyspine', {
     liveModes: { 'ridge-v1': ridge },

@@ -1,0 +1,147 @@
+import { T, lens } from './gfx.js';
+import { city } from './city.js';
+import { ramp, Wall } from './ramp.js';
+import { Skater, colors, shadow } from './rider.js';
+import { clamp, mix, smooth, track, courses, LAUNCH, WALL, DECK, timing } from './physics.js';
+
+const tau = Math.PI * 2;
+export class View {
+  constructor(canvas, trailer) {
+    const gl = canvas.getContext('webgl2', { alpha: false, antialias: devicePixelRatio < 1.6, powerPreference: 'high-performance', preserveDrawingBuffer: trailer });
+    if (!gl) throw Error('WebGL 2 unavailable');
+    const info = gl.getExtension('WEBGL_debug_renderer_info');
+    this.software = info && /swiftshader|software|llvmpipe/i.test(gl.getParameter(info.UNMASKED_RENDERER_WEBGL));
+    this.budget = trailer ? 4096000 : this.software ? 1450000 : 2080000;
+    this.capture = trailer;
+    this.quality = 1;
+    this.renderer = new T.WebGLRenderer({ canvas, context: gl, alpha: false });
+    this.camera = new T.PerspectiveCamera(84, 1, .044, 3000);
+    this.lens = { value: .52 };
+    const scene = this.scene = new T.Scene();
+    scene.background = new T.Color(0x92ceff);
+    scene.fog = new T.FogExp2(0xb3dcfa, .00183);
+    const light = new T.DirectionalLight(0xfff2df, 2.35);
+    light.position.set(8, 11, 4);
+    scene.add(light, new T.HemisphereLight(0xe0f2ff, 0xb5c6e6, 1.98));
+    this.sky = city(scene);
+    this.ramp = ramp(scene);
+    this.wall = new Wall(scene);
+    this.shadow = shadow(scene);
+    this.local = new Skater(scene, colors[0]);
+    this.rivals = [];
+    this.labels = document.getElementById('labels');
+    this.resize();
+  }
+  resize() {
+    const w = Math.max(1, innerWidth), h = Math.max(1, innerHeight);
+    this.idleFrame = null;
+    const ratio = Math.min(2, devicePixelRatio, Math.sqrt(this.budget / (w * h))) * this.quality;
+    this.renderer.setSize(Math.round(w * ratio), Math.round(h * ratio), false);
+    this.camera.aspect = w / h;
+    this.portrait = clamp((1.52 - w / h) / .98);
+  }
+  reset(tier) {
+    this.idleFrame = null;
+    if (tier !== this.tier) {
+      this.tier = tier;
+      this.ramp(tier);
+      lens(this.scene, this.lens);
+    }
+    this.wall.reset(tier);
+  }
+  cameraPose(r, mode, t) {
+    const c = this.camera, { x, y, d, a, v, s, lean, slam } = r;
+    const p = this.portrait, rolling = r.phase === 'plunge', ready = r.phase === 'lip';
+    const air = r.phase === 'air', run = courses[r.tier], fromLip = smooth((s - run.start + .75) / 10);
+    const speed = clamp(v / 42), bob = Math.sin(t * 2.24) * .017;
+    const shake = (r.scrape || 0) * .13 + .18 * Math.exp(-slam * 7) * Number(slam > 0);
+    const shakeX = Math.sin(t * 134) * shake, shakeY = Math.sin(t * 96) * shake;
+    this.lens.value = .2;
+    c.up.set(0, 1, 0);
+    if (mode === 'chase') {
+      c.fov = 69 + p * 12;
+      const back = track(s - 4.45, r.tier), up = 2.25;
+      c.position.set(x * .78 + 1.06, back.y + up * Math.cos(back.a), -back.d + up * Math.sin(back.a));
+      if (air || slam) c.position.set(x + 1.1, y + 1.8, -d + 4.5);
+      if (!air && !slam) c.up.set(0, Math.cos(a), Math.sin(a));
+      c.lookAt(x, y + 1.05, -d - .5);
+      c.rotateZ(lean * -.06);
+    } else if (mode === 'kicker' || mode === 'impact' || (!this.capture && slam > .22)) {
+      const kicker = mode === 'kicker';
+      c.fov = kicker ? 51 : 63;
+      if (kicker) c.position.set(10.3, DECK + 1, -55);
+      else c.position.set(-7.8 + shakeX, Math.max(7, y + 3.2 + shakeY), -(r.missed ? d : WALL) + 9.7 + slam * 3);
+      c.lookAt(x * .81, y + .75 - 3 * slam, -d - slam * 2.5);
+    } else {
+      this.lens.value = .44;
+      c.fov = 105 + p * 7 + speed * 3.8;
+      const onDeck = ready || rolling;
+      const pitch = -.751 + .016 * p;
+      const h = 1.78 - .45 * r.tuck + bob;
+      const leanIn = ready ? timing(r) * .13 : 0;
+      const movement = Math.sin(s * tau / 2.4) * speed * .009;
+      const drop = clamp(-a / 1.22);
+      if (onDeck) {
+        c.position.set(x + shakeX + lean * .32 + bob, y + h * Math.cos(a) + shakeY + movement,
+          mix(-run.topD - 4.05, -d + h * Math.sin(a), fromLip) - leanIn);
+        const look = mix(pitch, a * (.61 - .07 * drop) - .11, fromLip);
+        c.rotation.set(look + bob * .13, -.06 * lean, -lean * .105 + bob * .18 + shakeX * .2, 'YXZ');
+      } else {
+        c.position.set(x + shakeX, y + .92 + shakeY, -d + slam * (this.capture ? -4 : 12) + .32);
+        c.rotation.set(mix(.23, -.04, smooth((d - 47) / 29)) + r.flip * tau, r.spin * tau, .19 * Math.sin(r.grab * Math.PI) - lean * .1 + shakeX, 'YXZ');
+      }
+    }
+    c.updateProjectionMatrix();
+    if (mode === 'pov' && (this.capture || slam <= .22)) c.projectionMatrix.elements[0] *= 1 + (1 - p) * .14;
+    c.updateMatrixWorld(); this.sky.position.copy(c.position);
+  }
+  project(point) {
+    const c = this.camera, v = point.applyMatrix4(c.matrixWorldInverse);
+    const w = mix(-v.z, v.length(), this.lens.value);
+    if (w < .12 || v.z > 0) return null;
+    return [50 + 50 * v.x * c.projectionMatrix.elements[0] / w, 50 - 50 * v.y * c.projectionMatrix.elements[5] / w];
+  }
+  draw(r, mode, now, others) {
+    // Don't redraw the whole park for the timing needle or the rider's
+    // breathing. Invalidate on lean, camera, tier, resize or any live action.
+    const idle = r.phase === 'lip' || r.phase === 'result';
+    if (this.software && !this.capture) {
+      const quality = idle ? 1 : .69;
+      if (quality !== this.quality) { this.quality = quality; this.resize(); }
+    }
+    const still = !this.capture && idle && Math.abs(r.lean) < .001 && others.every(p => p.phase === 'lip' || p.phase === 'result') &&
+      (!this.wall.dust || now - this.wall.dust.clock > 1.9);
+    const key = still ? [mode, r.run, r.phase, ...others.map(p => `${p.seat}:${p.run}:${p.phase}`)].join('/') : null;
+    if (key && key === this.idleFrame) return;
+    this.idleFrame = key;
+    this.cameraPose(r, mode, now);
+    this.wall.update(now);
+    this.shadow(r);
+    if (mode !== 'pov' || (!this.capture && r.slam > .22)) this.local.pose(r);
+    else this.local.root.visible = false;
+    for (let i = 0; i < Math.max(others.length, this.rivals.length); i++) {
+      const peer = others[i];
+      if (!this.rivals[i]) {
+        const label = document.createElement('span'); this.labels.append(label);
+        this.rivals.push({ rig: new Skater(this.scene), label });
+        lens(this.scene, this.lens);
+      }
+      const { rig, label } = this.rivals[i];
+      rig.root.visible = false; label.hidden = true;
+      if (!peer) continue;
+      rig.color = colors[peer.color];
+      // Ease overlapping starts into adjacent lanes; never park another
+      // rider's helmet directly inside the local camera.
+      const offset = (i % 2 ? -1 : 1) * (1.23 + Math.floor(i / 2) * 1.07) *
+        (1 - smooth(Math.abs(peer.d - r.d) / 4)) * (1 - smooth(Math.abs(peer.x - r.x) / 1.35));
+      rig.pose(peer, offset);
+      if (!rig.root.visible) continue;
+      const hit = this.project(rig.root.position.clone().add(new T.Vector3(0, 2.26, 0)));
+      if (!hit || hit.some(n => n < 2 || n > 98)) continue;
+      label.hidden = false;
+      if (label.textContent !== peer.name) label.textContent = peer.name;
+      label.style.cssText = `left:${hit[0]}%;top:${hit[1]}%;--accent:#${rig.color.toString(16).padStart(6, '0')}`;
+    }
+    this.renderer.render(this.scene, this.camera);
+  }
+}

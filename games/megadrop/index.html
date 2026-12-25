@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#0960ca">
+  <title>MEGA DROP — Skyscraper Skate</title>
+  <link rel="icon" href="helmet.svg">
+  <link rel="preload" href="../skyspine/assets/barlow.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="modulepreload" href="../skyspine/vendor/three.module.min.js">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body data-phase="lip">
+  <svg width="0" height="0" hidden xmlns="http://www.w3.org/2000/svg">
+    <symbol id="cup" viewBox="0 0 24 24"><path d="M7 3h10v7a5 5 0 0 1-10 0zM7 5H3q0 7 5 6m9-6h4q0 7-5 6M12 15v5m-4 1h8"/></symbol>
+    <symbol id="video" viewBox="0 0 24 24"><rect x="2" y="5.5" width="14" height="13" rx="2"/><path d="m16 10 6-4v12l-6-4z"/></symbol>
+    <symbol id="audio" viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3z" fill="currentColor"/><path d="M16 9q3 3 0 6m3-10q7 7 0 14"/></symbol>
+    <symbol id="silent" viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3z" fill="currentColor"/><path d="m17 10 5 5m0-5-5 5"/></symbol>
+    <symbol id="question" viewBox="0 0 24 24"><path d="M7 8a5.1 4.5 0 1 1 8 3.5q-3 1.5-3 4M12 20v.1" stroke-width="3"/></symbol>
+    <symbol id="bars" viewBox="0 0 24 24"><path stroke-width="4" stroke-linecap="butt" d="M8 4v16m8-16v16"/></symbol>
+    <symbol id="riders" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2 20a7 6 0 0 1 14 0M16 5a3.5 3.5 0 0 1 0 6.5m2 3c3 1 4 3 4 5"/></symbol>
+    <symbol id="chev" viewBox="0 0 24 24"><path d="m5 9 7 7 7-7" stroke-width="3"/></symbol>
+    <symbol id="down" viewBox="0 0 24 24"><path stroke="none" fill="currentColor" d="M1 1 12 7 23 1v6l-11 6-11-6zm0 10 11 6 11-6v6l-11 6-11-6z"/></symbol>
+    <symbol id="mount" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M0 21 10 3l6 11 3-5 5 12H0zm6-6 4-2 4 2-4-7z"/></symbol>
+    <symbol id="cross" viewBox="0 0 24 24"><path d="m5 5 14 14M5 19 19 5"/></symbol>
+    <symbol id="loop" viewBox="0 0 24 24"><path d="M19 8a8 8 0 1 0 1 7m-7-7h6V2" stroke-width="2.5"/></symbol>
+    <symbol id="bolt" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M11 1 3 14h7l-2 9 13-14h-8l5-8z"/></symbol>
+  </svg>
+  <main id="game">
+    <canvas id="scene" aria-label="Mega ramp over the waterfront"></canvas>
+    <div id="fx"><div id="lines"></div></div>
+    <div id="gear" hidden>
+      <img id="deck" src="deck.svg" alt="">
+      <div class="glove left"><img src="glove.svg" alt=""></div><div class="glove right"><img src="glove.svg" alt=""></div>
+      <img id="helmet" src="helmet.svg" alt="">
+    </div>
+    <div id="hud">
+      <div id="labels"></div>
+      <aside id="rampRanks" aria-label="Live ramp best scores" hidden></aside>
+      <header>
+        <h1><img src="logo.svg" alt="MEGA DROP"></h1>
+        <button id="tier" title="Drop height"><svg><use href="#mount"/></svg><b id="height">55 M</b><span id="tierName">Warmup</span><svg><use href="#chev"/></svg></button>
+      </header>
+      <nav>
+        <button id="presence" title="Ramp standings"><i></i><svg><use href="#riders"/></svg><span id="live">Solo</span></button>
+        <button id="ranking" aria-label="Leaderboard" title="Leaderboard"><svg><use href="#cup"/></svg></button>
+        <button id="camera" aria-label="Switch camera" title="Switch camera (C)"><svg><use href="#video"/></svg></button>
+        <button id="sound" aria-label="Sound effects" title="Sound effects (M)" aria-pressed="true"><svg><use href="#audio"/></svg></button>
+        <button id="help" aria-label="How to play" title="How to play"><svg><use href="#question"/></svg></button>
+        <button id="pause" aria-label="Pause" title="Pause (Esc)" hidden><svg><use href="#bars"/></svg></button>
+      </nav>
+      <div id="speedo"><div><strong id="speed">0</strong> KM/H</div><div id="ticks"><i></i></div></div>
+      <div id="personal"><div><svg><use href="#cup"/></svg><span id="statLabel">Best score</span></div><strong id="score">0</strong><span> PTS</span></div>
+      <section id="launch">
+        <div class="meter" id="pushMeter"><div><i></i></div><b></b></div>
+        <button class="primary" id="drop" disabled><svg><use href="#down"/></svg><span>Drop in</span><kbd>Space</kbd></button>
+      </section>
+      <section id="guide" hidden>
+        <div id="callout"></div><div id="tip"></div>
+        <div class="meter" id="pumpMeter" hidden><div><i></i></div><b></b></div>
+      </section>
+      <footer>
+        <span><kbd>A</kbd><kbd>D</kbd>Carve</span><span><kbd>W</kbd>Tuck</span><span><kbd>S</kbd>Pump</span>
+        <span><kbd>F</kbd>Flip</span><span><kbd>E</kbd>Trick</span><span><kbd>R</kbd>Retry</span>
+      </footer>
+      <div id="controls" hidden>
+        <div id="steer" role="group" aria-label="Drag to carve"><b>‹</b><i></i><b>›</b></div>
+        <div id="actions">
+          <button id="flip"><svg><use href="#loop"/></svg>Flip</button><button id="trick"><svg><use href="#bolt"/></svg>Trick</button>
+          <button id="tuck"><svg><use href="#down"/></svg>Tuck</button><button id="pump">Pump</button>
+        </div>
+      </div>
+    </div>
+    <dialog id="sheet" aria-labelledby="heading">
+      <button id="close" aria-label="Close"><svg><use href="#cross"/></svg></button>
+      <small id="kicker"></small><h2 id="heading"></h2>
+      <section id="tiers" hidden><p>Beat the target score to unlock the next height.</p><div id="choices"></div></section>
+      <section id="manual" hidden>
+        <p>Hit <b>Drop in</b> or Space when the white pointer crosses the yellow zone. A centred push gives you more speed. Drag across the view or use A / D to lean on the lip.</p>
+        <dl><dt>Carve · A / D</dt><dd>Drag the stick or use the arrow keys. Hold the centre line and stay off the rails.</dd>
+        <dt>Tuck · W</dt><dd>Hold to cut drag. Watch for the yellow chevrons.</dd>
+        <dt>Pump · S</dt><dd>Tap once at the centre of the meter, or release Tuck there to boost.</dd>
+        <dt>Flip · F</dt><dd>Backflip on takeoff, or carve + Flip for a 360.</dd>
+        <dt>Trick · E</dt><dd>Add a board grab to multiply your combo. Finish every move before impact!</dd></dl>
+        <p>Aim at the red target. Score for speed, height, push, pump, tricks, boxes and accuracy.</p>
+        <p>C · Camera　 R · Retry　 M · Sound　 Esc · Pause</p>
+      </section>
+      <section id="paused" hidden><p id="pauseInfo"></p><button class="primary" id="resume">Resume</button><button class="secondary" id="retry">Return to lip</button></section>
+      <section id="result" hidden>
+        <h3 id="final"></h3><div id="stats"></div><p id="summary"></p>
+        <button class="primary" id="again">Drop again</button>
+        <div class="row"><button class="secondary" id="boardBtn">Leaderboard</button><button class="secondary" id="next">Next height</button></div>
+      </section>
+      <section id="boards" hidden>
+        <div class="row"><button id="roomTab">Live ramp</button><button id="topTab">All time</button></div>
+        <div id="standings"></div><p id="connection"></p>
+        <label><input id="publish" type="checkbox"> Publish future runs to the casual leaderboard</label>
+      </section>
+    </dialog>
+    <p id="error" role="alert" hidden>Could not start MEGA DROP. Check WebGL 2 and reload.</p>
+  </main>
+  <script data-cfasync="false" type="module">
+    if (new URLSearchParams(location.search).get('trailer') === '1') document.body.classList.add('trailer');
+    import('./main.js').catch(error => { document.querySelector('#error').hidden = false; console.error(error); });
+  </script>
+</body>
+</html>

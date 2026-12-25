@@ -24,6 +24,7 @@ packages/site.nix            packages srv/ as a derivation
 packages/games.nix           packages games/ (each game served at /games/<name>/)
 srv/                         static site content (index.html, art/, ...)
 games/million-jump/          Million Jump: floating skate course over an urban basin for up to eight live skaters (ES modules + local Three.js)
+games/megadrop/              MEGA DROP: fisheye skyscraper skate ramp, live riders and a cardboard bullseye (ES modules + local Three.js)
 games/decks-please/          Decks, Please: inspect pitch decks as the $5k Angel Investor (ES modules, pixel art + Web Audio)
 games/doof-screen/           DOOF SCREEN: bush-doof pole balancing, LED meme deck and shed upgrades (plain ES modules + Canvas 2D)
 games/hydroplane/            Hydroplane: skip across the harbor and wreck on the ferry in 11 cars (plain ES modules + local Three.js)
@@ -82,6 +83,33 @@ Open `/games/million-jump/` on `serve-realtime`. Pick a kit and Drop in. Hold Ol
 `basin-v1` is an open, non-contact course for 1–8 live guests. The launch screen joins in the background; pause or leave to free the seat. Poses carry centimetres, outfit, progress and animation phase. Falling and splashing use the same pose age. Opt in at the trophy **before** a run to post a clean dock landing on the casual `clean-v1` board (30,000 minus elapsed milliseconds). The `auto/1` slot saves the most obstacles landed and fastest clean time only. No legacy import or automatic merge. Sound preference stays on the device.
 
 Run `node --test tests/million-jump/*.test.mjs` and `test-realtime`. With `serve-realtime` running, use Bombadil on `http://localhost:8766/games/million-jump/` with `tests/million-jump/{spec,flow.spec}.ts` for two minutes each. Run `node tests/million-jump/browser.mjs` separately on an empty basin with `CHROME` set and `playwright-core` on `NODE_PATH` for real touch input, two profiles, a clean run, score publication, and an offline retry.
+### MEGA DROP
+
+Open `/games/megadrop/` on `serve-realtime`. Tap Drop in or Space when the pointer crosses yellow. Drag to lean, use the stick or A/D to carve, hold W to tuck, then release on the chevrons or tap S to pump. Flip (F) does a backflip or a 360 with steering; Trick (E) adds a grab. Finish before impact to keep the multiplier. R returns to the lip, C swaps views, M toggles audio and Esc pauses. Clear each target score to unlock 65, 70 and 85 m. The art and audio are generated locally, sharing Skyspine’s [Three.js](games/skyspine/vendor/three.LICENSE.txt) and [Barlow](games/skyspine/assets/OFL.txt).
+
+The public `ramp-v1` seats eight profiles. All heights meet on the same transition. Scores and peak speeds are per height, stored locally in `megadrop.records.v1`; `megadrop.mute` is a device preference. The trophy or live count opens standings. Optional publication sends one new result per run to the selected height’s casual `drop-<height>-v1` board. No network is required to ride.
+
+#### Capture
+
+Load `/games/megadrop/?trailer=1`, wait for `window.__MEGADROP_TRAILER__`, then screenshot the **page** after each `step()` to include the helmet overlay. No automatic clock, menus, network or persistence. Each step renders synchronously and returns `{time, mode, rider, rivals}`. For example, in the page:
+
+```js
+const t = window.__MEGADROP_TRAILER__;
+t.reset(0); // tier index 0–3
+t.spawnRivals([{ x: -2, delay: 0, stunt: 'spin' }, { x: 2, delay: 0.12, stunt: 'grab' }]);
+t.frames(24); // give the pack a head start
+t.drop(); // perfect push; use drop(false) to sample the timing needle
+t.frames(260); // approach the 55 m kicker
+while (t.state().rider.phase === 'plunge') t.step();
+t.camera('kicker'); t.trick('flip'); t.trick('grab');
+t.step(1 / 240); // quarter speed at 60 output frames/s
+```
+
+`step(dt = 1/60, keys = {})` applies one-shot controls; `setInput({steer, tuck, autoPump})` holds them (defaults: 0, true, true). `frames(n)` simulates n regular frames before drawing once. `camera` accepts `pov`, `chase`, `kicker`, `impact`. `spawnRivals` also accepts a count up to seven. `smash()` forces a centred hit; the normal flight collides automatically.
+
+#### Verification
+
+Run `node --test tests/megadrop/*.test.mjs`. For the eight-profile socket test, `pkg=$(nix build .#realtime --no-link --print-out-paths); REALTIME_ROOT="$pkg/lib/labs-realtime" "$pkg/bin/node" --test tests/megadrop/live.mjs`. Run both `tests/megadrop/{spec,flow.spec}.ts` with Bombadil against `http://localhost:8766/games/megadrop/` for two minutes each. Separately run `node tests/megadrop/browser.mjs` against an empty `serve-realtime` with `CHROME` set and `playwright-core` on `NODE_PATH` for touch, online/offline, board and deterministic capture checks.
 
 ### Railwing
 
