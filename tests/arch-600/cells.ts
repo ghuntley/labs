@@ -1,0 +1,47 @@
+import { extract } from '@antithesishq/bombadil';
+import { getFingerprint } from '@antithesishq/bombadil/browser';
+
+export const entry = extract(({ document }) => {
+  const a = document.querySelector('a[href="/games/arch-600/"]');
+  if (!a) return null;
+  const r = a.getBoundingClientRect();
+  return { Click: { fingerprint: getFingerprint(a), point: { x: r.x + r.width / 2, y: r.y + r.height / 2 } } };
+});
+
+export const ui = extract(({ document: d, window: w }) => {
+  const here = w.location.pathname.startsWith('/games/arch-600/');
+  const el = (id: string) => d.getElementById(id);
+  const text = (id: string) => el(id)?.textContent?.trim() ?? '';
+  const shown = (id: string) => !!el(id)?.getClientRects().length;
+  const canvas = d.querySelector<HTMLCanvasElement>('#scene');
+  const rendered = !!canvas?.dataset.engine;
+  const gl = rendered && canvas?.getContext('webgl2');
+  const hud = el('hud')?.dataset;
+  const buttons = Array.from(d.querySelectorAll<HTMLElement>('#game button:enabled')).filter(n => n.getClientRects().length);
+  const motion = ['left', 'right', 'pump', 'chalk', 'look'];
+  const clicks = Object.fromEntries(buttons.flatMap(n => {
+    const rect = n.getBoundingClientRect(), point = { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 };
+    if (!n.contains(d.elementFromPoint(point.x, point.y))) return [];
+    return [[n.id || 'close', { Click: { fingerprint: getFingerprint(n), point } }]];
+  }));
+  return {
+    listed: !['/', '/games/'].includes(w.location.pathname) || (d.querySelectorAll('a[href="/games/arch-600/"]').length === 1 &&
+      !!d.querySelector('a[href="/games/arch-600/"]')?.parentElement?.textContent?.includes('600 monkey bars')),
+    screen: here && d.body?.dataset.screen,
+    view: ['title', 'hud', 'paused', 'result'].filter(id => here && shown(id)).join(','),
+    modal: d.querySelector('dialog[open]')?.id, clicks, error: shown('error'), rendered,
+    valid: !!gl && !gl.isContextLost() && gl.drawingBufferWidth === canvas?.width && gl.drawingBufferHeight === canvas?.height,
+    locked: d.querySelector('meta[name=viewport]')?.getAttribute('content') === 'width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover' &&
+      ['scene', ...motion].every(id => el(id) && w.getComputedStyle(el(id)!).touchAction === 'none') &&
+      !!el('play') && w.getComputedStyle(el('play')!).touchAction === 'manipulation',
+    sized: buttons.every(b => { const r = b.getBoundingClientRect(); return r.width >= 44 && r.height >= 44; }),
+    accessible: motion.every(id => !!clicks[id]) && !!clicks.camera,
+    bar: Number(text('bar')), phase: text('phase'), combo: shown('combo') ? text('combo') : '',
+    route: parseFloat(el('marker')?.style.left ?? ''), camera: hud?.camera, state: hud?.state, next: hud?.next,
+    grips: [Number(hud?.left), Number(hud?.right)], falls: Number(hud?.falls),
+    live: text('online'), rank: Number(text('position').split('/')[0]), count: Number(text('position').split('/')[1]),
+    result: text('finish'), record: shown('personal'), receipt: text('receipt'), publish: el('publish')?.getAttribute('aria-pressed') === 'true',
+    far: el('far')?.getAttribute('aria-pressed') === 'true', speed: el('fast')?.getAttribute('aria-pressed') === 'true',
+    rows: text('rows'), saved: text('status').startsWith('Your rank:'),
+  };
+});

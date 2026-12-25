@@ -198,8 +198,25 @@ const megaRamp = {
     (!prev || s.run > prev.run || (s.run === prev.run && s.tier === prev.tier && s.phase >= prev.phase && s.s >= prev.s)),
 };
 
+// Arch 600: last secure rung and interpolated body / hand locations in
+// hundredths of a rung. A dyno can reach at most three bars ahead.
+const hanging = shape({ bar: count(600, 1), p: count(60000, 100), l: count(60000, 100), r: count(60000, 100),
+  a: count(1100, -1100), sway: count(100, -100), drop: count(600), left: count(100), right: count(100) });
+const arch = {
+  max: 8,
+  validate: (s, prev) => hanging(s) && s.bar >= (prev?.bar ?? 1) &&
+    [s.p, s.l, s.r].every(n => integer(n, s.bar * 100, s.bar * 100 + 300)),
+};
+
 // Public namespaces are opt-in. Keep old save decoders when adding schemas.
 export const registry = new Map([
+  ['arch-600', {
+    liveModes: { 'crossing-v1': arch },
+    boards: {
+      'bars-v1': board(count(600, 1)),
+      'time-v1': ({ score, stats }) => exact(stats, 'ms') && integer(stats.ms, 1, 86_400_000) && score === 86_400_000 - stats.ms,
+    },
+  }],
   ['bunyip', game({ 'score-v1': board(points) }, shape({ score: points, depth: count(1_000) }))],
   ['decks-please', game({
     ...Object.fromEntries([51, 52, 53, 54, 55].map(week => [`week-${week}-v1`, board(count(20_000, 0, 250))])),

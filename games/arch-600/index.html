@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#091927">
+  <title>Arch 600 — Bloukrans Bridge</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' rx='8' fill='%23ffce20'/%3E%3Cpath d='M5 36 17 10h19l4 26H28l-1-7h-8l-3 7zm16-13h6l-1-8h-2z' fill='%23091927'/%3E%3C/svg%3E">
+  <link rel="preload" href="assets/condensed.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="style.css">
+  <link rel="modulepreload" href="vendor/three.module.min.js">
+</head>
+<body data-screen="title">
+  <svg hidden width="0" height="0" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="cup" viewBox="0 0 24 24"><path d="M7 3h10v7a5 5 0 0 1-10 0zM7 5H3v1q0 6 4 6m10-7h4v1q0 6-4 6M12 15v5m-4 1h8"/></symbol>
+    <symbol id="volume" viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3z" fill="currentColor"/><path d="M16 8q4 4 0 8m3-11q7 7 0 14"/></symbol>
+    <symbol id="mute" viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3z" fill="currentColor"/><path d="m16 9 6 6m0-6-6 6"/></symbol>
+    <symbol id="question" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.4"/><path d="M9 9a3 3 0 1 1 4.4 2.5Q12 12 12 14m0 3v.1"/></symbol>
+    <symbol id="pause-icon" viewBox="0 0 24 24"><path d="M8 5v14m8-14v14" stroke-width="4.5" stroke-linecap="square"/></symbol>
+    <symbol id="camera-icon" viewBox="0 0 24 24"><path d="M3 6h12v12H3zm12 4 6-3v10l-6-3"/></symbol>
+    <symbol id="close-icon" viewBox="0 0 24 24"><path d="m5 5 14 14M19 5 5 19"/></symbol>
+    <symbol id="ahead" viewBox="0 0 32 24"><path fill="currentColor" stroke="none" d="M0 1h9l8 11-8 11H0l8-11zm14 0h9l8 11-8 11h-9l8-11z"/></symbol>
+    <symbol id="pin" viewBox="0 0 24 24"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.7"/></symbol>
+    <symbol id="people" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2 20a7 6 0 0 1 14 0M16 5a3.5 3.5 0 0 1 0 6.5m2 3a6 6 0 0 1 4 5"/></symbol>
+    <symbol id="drop" viewBox="0 0 24 24"><path d="M3 3h18M12 7v14m-5-5 5 5 5-5"/></symbol>
+    <symbol id="rungs" viewBox="0 0 24 24"><path d="M3 21 7 3m10 18 4-18M6.3 6h14M5 12h14M3.7 18h14"/></symbol>
+    <symbol id="hand" viewBox="0 0 30 30"><path d="M22 26H11l-8-9q-1-4 3-3l4 4V6a2 2 0 1 1 4 0v8-10a2 2 0 1 1 4 0v10-9a2 2 0 1 1 4 0v10-7a2 2 0 1 1 4 0v10q0 4-4 8Z"/></symbol>
+    <symbol id="look-icon" viewBox="0 0 24 24"><path d="M2 12Q12-2 22 12 12 26 2 12z"/><circle cx="12" cy="12" r="3.2"/></symbol>
+  </svg>
+  <main id="game">
+    <canvas id="scene" aria-label="The arch over Bloukrans Gorge. Drag down to look at the river."></canvas>
+    <section id="title">
+      <nav aria-label="Game options">
+        <button id="leaders" title="Leaderboard" aria-label="Leaderboard"><svg><use href="#cup"/></svg></button>
+        <button id="sound" title="Sound" aria-label="Sound" aria-pressed="true"><svg><use href="#volume"/></svg></button>
+        <button id="how" title="How to play" aria-label="How to play"><svg><use href="#question"/></svg></button>
+      </nav>
+      <div class="brand">
+        <div class="location"><svg><use href="#pin"/></svg>Bloukrans Bridge <i></i> South Africa</div>
+        <h1><img src="assets/arch.svg" width="373" height="228" alt="Arch 600"></h1>
+        <div class="facts"><span><svg><use href="#rungs"/></svg>600 bars</span><span><svg><use href="#drop"/></svg>216 m drop</span><span><svg><use href="#people"/></svg>1–8 live</span></div>
+        <div class="start"><button class="primary" id="play"><span>Start climb</span><svg><use href="#ahead"/></svg></button>
+          <small id="personal" hidden></small></div>
+      </div>
+      <footer><span><kbd>A</kbd><kbd>D</kbd> Alternate hands</span><span><kbd>Space</kbd> Pump / Dyno</span><span><kbd>C</kbd> Chalk</span><span><kbd>V</kbd> Camera</span></footer>
+    </section>
+    <section id="hud" hidden>
+      <div id="labels"></div>
+      <div class="progress"><div><span>Bar</span> <b id="bar">1</b> / 600</div><small id="phase">Ascent</small></div>
+      <div class="track"><div id="trackFill"></div><i id="marker"></i><div id="dots"></div></div>
+      <nav aria-label="Climb options"><button id="camera" title="Camera (V)" aria-label="Change camera"><svg><use href="#camera-icon"/></svg></button><button id="pause" title="Pause (Esc)" aria-label="Pause"><svg><use href="#pause-icon"/></svg></button></nav>
+      <div class="race"><b id="timer">0:00.00</b><div><span id="position"></span><span id="online">Solo</span></div></div>
+      <div id="combo" hidden></div>
+      <div id="call" role="status" hidden></div>
+      <div id="prompt"></div>
+      <div id="controls">
+        <button id="left" class="grab" aria-label="Left hand"><svg><use href="#hand"/></svg><span>Left <kbd>A</kbd></span><strong></strong><i></i></button>
+        <button id="right" class="grab" aria-label="Right hand"><svg><use href="#hand"/></svg><span>Right <kbd>D</kbd></span><strong></strong><i></i></button>
+        <button id="chalk">Chalk <kbd>C</kbd></button>
+        <button id="pump">Dyno <kbd>Space</kbd></button>
+        <button id="look" aria-label="Look down" title="Hold to look down (S)"><svg><use href="#look-icon"/></svg></button>
+      </div>
+      <div id="swing"><span id="power">Swing</span><div><i></i><b></b></div></div>
+    </section>
+    <section id="paused" class="veil" hidden><div class="panel">
+      <small id="pauseInfo"></small><h2>Paused</h2>
+      <button class="primary" id="resume">Resume <svg><use href="#ahead"/></svg></button>
+      <div class="row"><button id="guide">How to play</button><button id="effects">Sound on</button></div>
+      <div class="row"><button id="restart">Restart</button><button id="bank">End run</button><button id="quit">Menu</button></div>
+    </div></section>
+    <section id="result" class="veil" hidden><div class="panel">
+      <small id="runInfo"></small><h2 id="finish"></h2><div id="splits"></div>
+      <p id="receipt"></p>
+      <button class="primary" id="again">Climb again <svg><use href="#ahead"/></svg></button>
+      <div class="row"><button id="board">Leaderboard</button><button id="home">Menu</button></div>
+    </div></section>
+    <dialog id="help" class="panel" aria-label="How to play">
+      <button class="close" title="Close" aria-label="Close help"><svg><use href="#close-icon"/></svg></button>
+      <small>Arch 600</small><h2>Climb guide</h2>
+      <dl>
+        <dt>Alternate hands <span>A / D · ← / → · J / L</span></dt><dd>Tap left, then right. Follow the yellow hand to keep your chain. The timer starts on your first reach.</dd>
+        <dt>Pump &amp; dyno <span>Space · W · ↑</span></dt><dd>Hold Dyno to pump. Release in gold for two bars, or at the forward peak for three. Release too early and you only swing.</dd>
+        <dt>Shake out <span>C · Shift</span></dt><dd>Tap Chalk before you slip. Your weaker hand recovers grip and tape while the other takes your weight. A fall costs time and your combo, not your bar.</dd>
+        <dt>Camera <span>V · S · Esc</span></dt><dd>Switch to the drone with V. Hold the eye or S, or drag down on the gorge, to look below. Esc pauses.</dd>
+      </dl>
+      <p>Up to eight people share the arch. Live position follows bars, not start times. Pause → End run records a partial climb. Opt in at the trophy before starting to share your bests.</p>
+    </dialog>
+    <dialog id="boards" class="panel" aria-label="Leaderboard">
+      <button class="close" aria-label="Close leaderboard"><svg><use href="#close-icon"/></svg></button>
+      <small>All time · Client-reported</small><h2>Leaderboard</h2>
+      <div class="row"><button id="fast" aria-pressed="true">Fastest 600</button><button id="far" aria-pressed="false">Furthest bar</button></div>
+      <ol id="rows"></ol><p id="status"></p>
+      <button id="publish" aria-pressed="false">Publish new runs: Off</button>
+      <p>Opt in to share your results under your Labs guest name. Casual scores only.</p>
+    </dialog>
+    <div id="error" role="alert" hidden>Could not start. Check WebGL 2 and reload.</div>
+  </main>
+  <script data-cfasync="false">
+    if (new URLSearchParams(location.search).get('trailer') === '1') document.body.dataset.screen = 'trailer';
+    const play = document.getElementById('play');
+    let queued = false;
+    play.onclick = () => { queued = true; play.querySelector('span').textContent = 'Loading…'; };
+    import('./js/main.js').then(({ start }) => {
+      play.onclick = null;
+      play.querySelector('span').textContent = 'Start climb';
+      start();
+      if (queued) play.click();
+    }).catch(e => {
+      console.warn('Arch 600 unavailable', e);
+      document.getElementById('error').hidden = false;
+      play.querySelector('span').textContent = 'Reload'; play.onclick = () => location.reload();
+    });
+  </script>
+</body>
+</html>
