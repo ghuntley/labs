@@ -83,7 +83,7 @@ dl{display:grid;grid-template-columns:1fr 1.3fr;row-gap:5px;letter-spacing:.05em
 #align{height:9px;margin-top:6px}#align i{background:var(--blue);height:100%}
 #track b,#align b{background:white;box-shadow:0 0 0 1px var(--ink);height:100%;width:4px;margin-left:-2px}
 #callout{top:23%;left:50%;transform:translateX(-50%) skew(-9deg);max-width:94%;color:var(--sun);text-align:center;white-space:nowrap;padding:.32em .75em .38em;font-size:clamp(19px,2vw,39px);border-left:5px solid;animation:pop .16s ease-out}
-#callout[data-kind=go]{background:var(--mint);color:var(--ink)}#callout[data-kind=bank]{background:var(--sun);color:var(--ink)}#callout[data-kind=risk]{color:#ff8e69}
+#callout[data-kind=stop]{background:#99122bf2;color:white}#callout[data-kind=go]{background:var(--mint);color:var(--ink)}#callout[data-kind=bank]{background:var(--sun);color:var(--ink)}#callout[data-kind=risk]{color:#ff8e69}
 #detail:not(:empty){display:block;margin-top:.29em;font-size:.68em;letter-spacing:.075em;color:white}
 #callout:is([data-kind=bank],[data-kind=go]) #detail{color:var(--ink)}
 @keyframes pop{from{scale:.86;opacity:.55}}
@@ -97,7 +97,7 @@ dl{display:grid;grid-template-columns:1fr 1.3fr;row-gap:5px;letter-spacing:.05em
 #drive button{--accent:var(--blue);touch-action:none;flex-direction:column;gap:3px;line-height:1;height:var(--size);background:#09182bdf;border:2px solid var(--accent);color:var(--accent);border-radius:50%;box-shadow:0 3px 10px #0004;font-size:clamp(14px,3.9vmin,19px)}
 #drive #flip{--accent:#ffab5a}#drive button.ready,#drive button[aria-pressed=true]{background:var(--accent);color:var(--ink)}
 #drive #tuck{position:relative;overflow:hidden;grid-column:span 2;border-radius:15px;background:var(--sun);height:calc(var(--size)*.87);font-size:clamp(19px,5vmin,25px);color:var(--ink);border:0}
-#tuck small{font-size:.65em}#drive #tuck.go{background:var(--mint)}
+#tuck small{font-size:.65em}#drive #tuck.go{background:var(--mint);transition:none}
 #tuck:after{content:'';position:absolute;bottom:0;left:0;right:0;height:5px;background:var(--ink);transform-origin:left;transform:scaleX(var(--charge,0))}
 @media(pointer:coarse),(max-width:850px){#keys{display:none}#touchHint{display:block}#drive{display:flex}footer{font-size:clamp(13px,3.72vw,18px)}}
 @media(min-aspect-ratio:2/1){header{top:6%}#launch{bottom:14%}}

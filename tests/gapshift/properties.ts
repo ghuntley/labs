@@ -11,9 +11,17 @@ export const four_independent_zoom_locked_controls = always(() => {
   return !u.screen || (u.locked && u.sized && !u.brake && u.circle && u.pad === 'stick,flip,trick,tuck' &&
     (!u.touch || (u.separated && u.pad.split(',').every(k => !!u.clicks[k]))));
 });
-export const timing_tracks_both_trucks_and_a_sub_second_window = always(() => {
+export const timing_tracks_both_trucks_and_tightens_by_gap_four = always(() => {
   const u = ui.current;
-  return u.view !== 'hud' || (u.bars === 2 && u.width >= .4 && u.width <= .85 && /^(gap|double) \d+ · \d+ m$/.test(u.crossing));
+  if (u.view !== 'hud') return true;
+  const gap = Number(u.crossing.split(' ')[1]);
+  return u.bars === 2 && /^(gap|double) \d+ · \d+ m$/.test(u.crossing) && u.line >= 7.5 && u.line <= 11.25 &&
+    (gap <= 3 ? u.width === [.52, .44, .38][gap - 1] : u.width >= .32 && u.width <= .36 && u.line === 7.5);
+});
+export const release_signal_matches_tuck_and_timing_bars = always(() => {
+  const u = ui.current;
+  return u.view !== 'hud' || (u.green === u.release && u.green === (u.kind === 'go') &&
+    (!u.green || (u.charge === 1 && u.cue.includes('green'))) && (u.kind !== 'stop' || u.cue.includes('hold')));
 });
 export const valid_telemetry_and_cameras = always(() => {
   const u = ui.current;

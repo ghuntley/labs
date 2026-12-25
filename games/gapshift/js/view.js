@@ -1,7 +1,7 @@
 import * as T from '../../skyspine/vendor/three.module.min.js';
 import { mesh } from '../../skyspine/js/geometry.js';
 import { rider, cockpit, kits } from './bike.js';
-import { height, clamp, mix, smooth, upcoming, random } from './course.js';
+import { height, clamp, mix, smooth, upcoming, random, LIP, REACH } from './course.js';
 import { sky, glow } from './paint.js';
 import { roads } from './road.js';
 import { traffic } from './traffic.js';
@@ -51,7 +51,7 @@ export class View {
     const debug = gl.getExtension('WEBGL_debug_renderer_info');
     this.soft = debug && /swiftshader|llvmpipe|software/i.test(gl.getParameter(debug.UNMASKED_RENDERER_WEBGL));
     renderer.autoClear = false;
-    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.enabled = !this.soft;
     renderer.shadowMap.autoUpdate = false;
     renderer.shadowMap.type = T.PCFSoftShadowMap;
     this.camera = new T.PerspectiveCamera(55, 1, 0.052, 440);
@@ -80,7 +80,7 @@ export class View {
       transparent: true, depthWrite: false, opacity: 0.66, color: 0x090919 }));
     this.contact.rotation.x = -Math.PI / 2;
     this.shadow = new T.MeshBasicMaterial({ colorWrite: false, depthWrite: false });
-    this.quality = 1;
+    this.quality = this.soft ? 0.68 : 1;
     this.frames = this.lag = 0;
     this.resize();
   }
@@ -173,21 +173,27 @@ export class View {
     this.render(r, r.gate.offset - (13.61 - narrow * 1.72) / r.gate.speed, true, time);
   }
   draw(r, peers, clock, chase, fall = 0) {
-    const { camera, aspect } = this, y = height(r.s) + r.air;
+    const { camera, aspect } = this;
     const narrow = smooth(1.12, 0.43, aspect), surge = smooth(14, 29, r.v);
     const shake = r.flight ? 0 : 0.006 * Math.sin(r.s * 3.6) + 0.004 * Math.cos(r.s * 5.8);
     const dip = smooth(0, 0.59, fall), pose = this.local(r, chase);
-    if (fall) this.self.root.position.y += r.wreckY * (1 - dip);
-    const flight = smooth(0, 4, r.air);
+    const drop = (r.wreckY || 0) * (1 - dip);
+    this.self.root.position.y += drop;
+    const y = height(r.s) + r.air + drop, flight = smooth(0, 4, r.air);
     if (chase) {
       camera.fov = 58 + 16 * narrow + surge * 5;
-      camera.position.set(r.x * 0.69 + 2.27 * flight, y + 2.45 - flight * 0.96, 4.2 - flight * 1.58);
+      // Follow the bike through the jambs. The usual airborne side shot
+      // puts the chase camera on the wrong side of a solid trailer wall.
+      const d = r.s - r.gate.s;
+      const tunnel = smooth(-LIP, -REACH, d) * smooth(LIP + 2, REACH + 2, d);
+      camera.position.set(mix(r.x * 0.69 + 2.27 * flight, r.x, tunnel),
+        y + mix(2.45 - flight * 0.96, 1.68, tunnel), mix(4.2 - flight * 1.58, 2.3, tunnel));
       camera.lookAt(r.x, y + 1.12, -2.64 + flight * 2.58);
       camera.rotation.z = -r.lean * 0.11;
     } else {
       camera.fov = 61 + 27 * narrow + 8 * surge + flight * 6 - 2 * r.land;
       const bob = shake + 0.017 * Math.sin(r.s * 0.77) - r.charge * 0.15 - r.land * 0.12;
-      camera.position.set(r.x, y + 1.62 + bob - dip * 1.26 + (r.wreckY || 0) * (1 - dip), 0);
+      camera.position.set(r.x, y + 1.62 + bob - dip * 1.26, 0);
       const slope = (height(r.s + 14) - height(r.s)) / 14;
       camera.rotation.set(-0.115 - 0.14 * narrow + slope * 0.76 + r.pitch * 0.17 - flight * 0.38 + shake * 0.28 + pose.pitch,
         -r.steer * 0.052 + r.x * 0.039 + pose.yaw, -r.lean * 0.33 - dip * 1.16 + pose.roll + pose.table * 0.21);

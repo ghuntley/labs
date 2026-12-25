@@ -42,6 +42,8 @@ export const ui = extract(({ document: d, window: w }) => {
     distance: txt('meters'), score: parseInt(txt('score').replaceAll(',', '')), live: txt('live'),
     crossing: txt('crossing'), width: parseFloat(txt('window')), bars: d.querySelectorAll('#track i').length,
     cue: txt('cue'), detail: txt('detail'), kind: el('callout')?.dataset.kind,
+    green: el('track')?.classList.contains('open'), release: el('tuck')?.classList.contains('go'),
+    line: parseFloat(el('align')?.querySelector('i')?.style.width || ''), reason: txt('reason'),
     result: txt('distance'), points: Number(txt('points').replaceAll(',', '')), gaps: Number(txt('gates')),
     clicks: Object.fromEntries(buttons.flatMap(n => {
       const b = n.getBoundingClientRect(), point = {x:b.x + b.width / 2, y:b.y + b.height / 2};

@@ -2,19 +2,28 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { layout, block, height, ground, upcoming, overlap, contact, truckX, phase, LANE, LIP, HEIGHT,
-  OPEN, DECK, ROOF, PERIOD } from '../../games/gapshift/js/course.js';
+  OPEN, DECK, ROOF, GRIP, HALF, REACH, door } from '../../games/gapshift/js/course.js';
 import { racer, TICK, step, TOP, moveFor, comboName, unsafe, score } from '../../games/gapshift/js/race.js';
 import { encode, decode, interpolate } from '../../games/gapshift/js/net.js';
 import { registry } from '../../services/realtime/registry.mjs';
 
 const mode = registry.get('gapshift').liveModes['convoy-v1'];
 const approx = (a,b,epsilon = 1e-6) => assert.ok(Math.abs(a - b) < epsilon, `${a} ≠ ${b}`);
-function run(input, until, count = 1600, epoch = 0) {
-  const r = racer();
+function run(input, until, count = 1600, epoch = 0, start = {}) {
+  const r = Object.assign(racer(), start);
   for (let i = 1; i <= count && !r.crash && !until(r); i++) step(r, input(r,i), epoch + i * TICK);
   return r;
 }
-const tow = r => ({ tuck: !r.green && !r.launch, jump: r.green && !r.armed });
+const tow = r => ({ tuck: !r.green && !r.armed, jump: r.green });
+const truck = /^(Cab strike|Bulkhead|Deck strike|Side frame|Canopy strike|Wheel strike|Axle strike|Chassis strike)$/;
+function wreck(r) {
+  assert.equal(r.crash, 1);
+  assert.match(r.reason, truck);
+  assert.ok(Math.abs(r.s - r.gate.s) <= REACH + TOP*TICK, `contact at ${r.s}`);
+  assert.equal(r.v, 0);
+  assert.equal(r.cleared, 0);
+  assert.equal(r.points, 0);
+}
 test('seeded sectors are independent of seeks, seams, order and eviction', () => {
   const a = block(3);
   for (let i = 0; i < 60; i++) {
@@ -29,9 +38,18 @@ test('seeded sectors are independent of seeks, seams, order and eviction', () =>
       approx(ground(g.s - LIP - .000001, g.x), HEIGHT);
       approx(ground(g.s + LIP + .000001, g.x), HEIGHT);
       assert.equal(ground(g.s - LIP - .1, g.x + 1.4), 0);
-      assert.ok(g.width <= .85 && g.width >= .4);
-      if (g.index >= 10) assert.equal(g.width, .4);
+      if (g.index < 3) assert.equal(g.width, [.52,.44,.38][g.index]);
+      else assert.ok(g.width >= .32 && g.width <= .36);
+      assert.ok(g.speed > 21 && g.radius >= .30 && g.radius <= .45);
+      if (g.index >= 3) assert.equal(g.radius, .30);
     }
+  }
+  const openings = [0,1,2].flatMap(i => block(i).gates);
+  for (const [i, g] of openings.slice(1).entries()) {
+    assert.ok(g.speed > openings[i].speed);
+    assert.notEqual(g.period, openings[i].period);
+    assert.notEqual(g.tow, openings[i].tow);
+    assert.ok(Math.abs(g.x - openings[i].x) > .6);
   }
   assert.deepEqual(block(3), a);
   assert.deepEqual(layout(2 ** 32 + 43), block(2 ** 32 + 43));
@@ -39,39 +57,127 @@ test('seeded sectors are independent of seeks, seams, order and eviction', () =>
 });
 test('opposed moving interiors intersect for the analytic window, including off-axis and wrap', () => {
   for (const id of [0, 2, 4, 10, 48]) for (const g of block(id).gates) {
-    approx(phase(g, g.offset + 100 * PERIOD), 0);
+    approx(phase(g, g.offset + 100 * g.period), 0);
     approx(overlap(g,g.offset).width, g.width);
-    approx(truckX(g,g.offset+.2,1) + truckX(g,g.offset+.2,-1), g.x*2);
-    for (const dx of [-.71,0,.67]) for (let i = -55; i <= 55; i++) {
+    approx(truckX(g,g.offset+.2,1) - truckX(g,g.offset+.2,-1), .4*g.speed*g.direction);
+    assert.equal(overlap(g,g.offset,g.x+GRIP+g.radius+.01).width, 0);
+    for (const dx of [-.61,0,.67]) for (let i = -55; i <= 55; i++) {
       const t = g.offset + i * .0101, x = g.x + dx;
       const inside = [-1,1].every(l => Math.abs(x - truckX(g, t, l)) < OPEN/2);
       assert.equal(overlap(g,t,x).margin > 0, inside);
-      approx(overlap(g,t,x).width, g.width - 2*Math.abs(dx)/g.speed);
+      approx(overlap(g,t,x).width, OPEN/g.speed - 2*Math.abs(g.lead + g.direction*dx/g.speed));
     }
   }
 });
-test('both lanes reject cabs, bulkheads and vertical clipping, not open air', () => {
-  const g = upcoming(0);
-  for (const lane of [-1,1]) {
-    const r = { s: g.s + LANE * lane, x:g.x, air:1.8 };
-    assert.equal(contact(g,g.offset,r), '');
-    assert.equal(contact(g,g.offset-g.width/2-1/g.speed,r), 'Cab strike');
-    assert.equal(contact(g,g.offset+g.width/2,r), 'Bulkhead');
-    assert.equal(contact(g,g.offset,{...r,air:DECK}), 'Deck strike');
-    assert.equal(contact(g,g.offset,{...r,air:ROOF-1.89}), 'Canopy strike');
+test('each semi has solid ends, cab, sliding side frames, deck, roof and running gear, including across wrap', () => {
+  for (const g of [upcoming(0), block(2).gates[1]]) for (const lane of [-1,1]) {
+    const r = { s: g.s + LANE * lane, x:g.x, air:1.9 };
+    const at = u => g.offset + lane*g.lead - u/g.speed;
+    assert.equal(contact(g,at(0),r), '');
+    assert.equal(contact(g,at(10),r), 'Cab strike');
+    for (const side of [-1,1]) {
+      assert.equal(contact(g,at(side*7),r), 'Bulkhead');
+      const frame = { ...r, s:r.s + side*HALF, x:g.x + side*(g.radius+.01) };
+      assert.equal(contact(g,at(0),frame), 'Side frame');
+      assert.equal(contact(g,at(0),{ ...frame, x:g.x + side*(g.radius-.01) }), '');
+      approx(Math.abs(door(g,g.x,lane*g.direction,side)), GRIP + g.radius);
+    }
+    assert.equal(contact(g,at(0),{...r,air:DECK}), 'Deck strike');
+    assert.equal(contact(g,at(0),{...r,air:ROOF-1.92}), 'Canopy strike');
+    assert.equal(contact(g,at(-4),{...r,s:r.s+lane*2.2,air:0}), 'Wheel strike');
+    assert.equal(contact(g,at(-4),{...r,air:0}), 'Axle strike');
+    assert.equal(contact(g,at(0),{...r,air:0}), 'Chassis strike');
+    assert.equal(contact(g,at(0),{...r,air:5}), '');
+    assert.equal(contact(g,at(0),{...r,s:g.s-6}), '');
   }
 });
-test('no input misses, tow builds charge, releasing on green makes a clean boosted flight at any start phase', () => {
-  assert.match(run(() => ({}), () => false).reason, /Too slow/);
+test('a frame sweeping across the bike between two clear samples still hits', () => {
+  const g = upcoming(0), t = g.offset - g.lead;
+  const a = {s:g.s-5, x:g.x+.6, air:2}, b = {...a,s:g.s-LANE};
+  assert.equal(contact(g,t-.1,a), '');
+  assert.equal(contact(g,t,b), '');
+  assert.equal(contact(g,t,b,a,.1), 'Side frame');
+});
+test('held, wiggled or unpowered runs hit real trucks; the clock never pulls the bike to a slot', () => {
+  wreck(run(() => ({}), () => false));
+  const g = upcoming(0), speeds = new Set(), signals = new Set();
   for (let i = 0; i < 96; i++) {
-    let signalled = false, v = 0;
-    const r = run(p => {
-      if (p.green && !p.armed) { signalled = true; assert.equal(p.charge, 1); assert.ok(p.tow); v = p.v; }
-      return tow(p);
-    }, p => p.cleared, 1550, 1740000000 + (i * PERIOD / 96));
-    assert.ok(signalled && r.cleared === 1, `phase ${i}: ${r.reason}`);
+    const epoch = 1740000000 + i*g.period/96;
+    const held = run((p,n) => {
+      if (n === 260) speeds.add(`${p.s}:${p.v}`);
+      assert.ok(!p.armed);
+      return { tuck:true, steer:Math.sin(n/13)*.13 };
+    }, () => false, 1200, epoch);
+    wreck(held);
+    let v = 0, go;
+    const r = run((p,n) => {
+      if (p.green && !go) { go = n; signals.add(n); assert.equal(p.charge, 1); assert.ok(p.tow); }
+      if (p.launch) v = p.v;
+      const jump = n === go + 24; // react after 200 ms
+      return { tuck:!jump && !p.armed, jump };
+    }, p => p.cleared, 1550, epoch);
+    assert.ok(go && r.cleared === 1, `phase ${i}: ${r.reason}`);
     assert.ok(r.v > v && r.v <= TOP && r.boost && r.margin > 0 && r.bank > 0);
   }
+  assert.equal(speeds.size, 1);
+  assert.ok(signals.size > 60);
+});
+test('real release sweep: every green tick clears, red on either side hits the moving frame; no second shot', () => {
+  const gates = [0,1,2,3].flatMap(i => block(i).gates);
+  for (const g of gates) {
+    // Start just beyond the last bale in a double, under full tow.
+    const start = { gate:g, s:g.s - 54, x:g.x, v:g.tow, charge:1 };
+    const epoch = g.offset - 81/g.tow + .125 + .201;
+    const trail = [];
+    run((p,i) => { trail[i] = {...p,combo:[]}; return {tuck:true}; }, p => p.launch, 1200, epoch, start);
+    const first = trail.findIndex(p => p?.green), last = trail.findLastIndex(p => p?.green);
+    assert.ok(first > 1);
+    approx((last-first+1)*TICK,g.width,TICK);
+    const times = [];
+    for (let i = first-10; i <= last+10; i++) {
+      const green = i >= first && i <= last;
+      assert.equal(trail[i].green, green);
+      const r = run((p,j) => {
+        if (j > 1) assert.ok(!p.green && !p.tow);
+        if (p.s < g.s && p.s + p.v*TICK >= g.s) times.push((i+j-2)*TICK + (g.s-p.s)/p.v);
+        return { jump:j === 1 || j === 20, tuck:j > 1 && j < 20 };
+      }, p => p.cleared, 1200, epoch+(i-1)*TICK, trail[i]);
+      if (green) assert.equal(r.cleared, 1, `gap ${g.index+1} tick ${i}: ${r.reason}`);
+      else {
+        wreck(r);
+        assert.match(r.reason, /Bulkhead|Cab strike/);
+        assert.equal(Math.sign(r.s-g.s), i < first ? 1 : -1, 'early coasts into far rear, late meets near front');
+      }
+    }
+    approx(times[0] - times.at(-1), (times.length-1)*TICK/2);
+  }
+});
+test('centred and charged clears, lateral drift clips either jamb, bad height hits deck, roof or far lip', () => {
+  for (const x of [-.48, .48]) {
+    const r = run((p,i) => ({ ...tow(p), steer: i < 13 ? Math.sign(x) : 0 }), p => p.cleared);
+    wreck(r);
+    assert.equal(r.reason, 'Side frame');
+    assert.ok(Math.abs(r.x-x) < .01);
+  }
+  // The first truck is already behind the bars when this turn reaches
+  // the edge of the line. The far truck must still stop the rider.
+  let go;
+  const drift = run((p,i) => {
+    if (p.green) go ??= i;
+    const jump = i === go + 30;
+    return { jump, tuck:!jump && !p.armed, steer:p.s > p.gate.s-9.2 ? 1 : 0 };
+  }, p => p.cleared);
+  wreck(drift);
+  assert.equal(drift.reason, 'Side frame');
+  assert.ok(drift.s > drift.gate.s + LANE);
+  const g = upcoming(0), d = LIP + .01;
+  const fly = (v, pop) => run(() => ({}), p => p.cleared, 500, g.offset-d/v,
+    { s:g.s-d, v, armed:true, pop });
+  assert.equal(fly(18,1).cleared, 1);
+  assert.equal(fly(18,.15).reason, 'Deck strike');
+  assert.equal(fly(17,1).reason, 'Ramp lip');
+  assert.equal(fly(23,1).reason, 'Canopy strike');
+  wreck(run((p,i) => ({tuck:i < 50,jump:i === 50}), p => p.cleared, 2500));
 });
 test('no brake control, S and down mean flip; neither speed nor charge respond to a brake field', async () => {
   const input = await readFile(new URL('../../games/skyspine/js/input.js', import.meta.url), 'utf8');
@@ -84,7 +190,7 @@ test('no brake control, S and down mean flip; neither speed nor charge respond t
 });
 test('a release pops once and a full tuck increases jump height', () => {
   const tap = run((p,i) => ({jump:i === 1}), p => p.vy < 0);
-  const charged = run((p,i) => ({tuck:i < 100, jump:i === 100}), p => p.vy < 0);
+  const charged = run((p,i) => ({tuck:i < 100, jump:i === 100}), p => p.vy < 0, 400, 0, { s:195 });
   assert.ok(tap.flight && tap.air > .7 && charged.air > tap.air * 1.8);
   const miss = run((p,i) => ({tuck:true, steer:i < 60 ? 0 : 1}), () => false);
   assert.equal(miss.reason, 'Off the road');
@@ -113,10 +219,14 @@ test('a kicker supports double flips but a late committed flip bails without ban
   assert.equal(late.reason, 'Upside down');
   assert.equal(late.points,0);
 });
-test('the staggered convoys remain hittable down to 0.40s even with stunt boosts', () => {
-  const r = run(p => {
+test('100 changing lines and convoy rhythms remain reachable with human reaction time and stunt boosts', () => {
+  let cue;
+  const r = run((p,i) => {
     const d = p.gate.s - p.s;
-    return { ...tow(p), trick:true, steer:d < 49 && d > -11 ? (p.gate.x-p.x)*1.25 : -p.x*.75 };
+    if (!p.green) cue = null;
+    else cue ??= i;
+    const jump = cue && i - cue === 21;
+    return { jump, tuck:!jump && !p.armed, trick:true, steer:d < 55 && d > -10 ? (p.gate.x-p.x)*.92 : -p.x*.86 };
   }, p => p.cleared === 100, 180000);
   assert.equal(r.cleared,100, `${r.reason} at ${r.s}`);
   assert.ok(r.s > 18000);

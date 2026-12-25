@@ -1,6 +1,6 @@
 import * as T from '../../skyspine/vendor/three.module.min.js';
 import { Batch, group, mesh, paint, surface, windowPool } from '../../skyspine/js/geometry.js';
-import { block, sector, random, height, LENGTH, HEIGHT, LIP, RUN, KICK_HEIGHT } from './course.js';
+import { block, sector, random, height, LENGTH, HEIGHT, RAMP, LIP, RUN, KICK_HEIGHT } from './course.js';
 import { asphalt, crop, grasses, tree } from './paint.js';
 
 function quad(b, color, a, c, d, e, u = 1, v = 1) {
@@ -11,7 +11,7 @@ function card(b, color, x, y, z, w, h, angle = 0) {
   const u = Math.cos(angle) * w / 2, v = Math.sin(angle) * w / 2;
   quad(b, color, [x - u, y, z - v], [x + u, y, z + v], [x + u, y + h, z + v], [x - u, y + h, z - v]);
 }
-function ramp(b, x, y, z, width, h, run, side) {
+function ramp(b, x, y, z, width, h, run, side, line) {
   const blue = 0x035aff, edge = 0x02baff, ink = 0x042375;
   const tilt = Math.atan(h / run) * side, len = Math.hypot(run, h);
   function deck(c, dx, t, w, l, rot = 0, lift = 0.008) {
@@ -21,6 +21,7 @@ function ramp(b, x, y, z, width, h, run, side) {
   b.box(ink, x, y + h / 2, z, width, h, 0.13);
   for (const d of [-1, 1]) {
     const u = (width / 2 - 0.05) * d;
+    if (line) deck(0xffca0a, line * d, 0.5, 0.046, len, 0, 0.022);
     deck(edge, u, 0.5, 0.09, len);
     for (let j = 0; j < 8; j++) {
       const t = (j + 0.5) / 8;
@@ -97,7 +98,7 @@ export function roads(scene) {
           for (let i = -25; i < 26; i++) b.box(0xeee9d8, i * 6, y + 0.03, z, 3.5, 0.012, 0.1);
           for (const d of [-1, 1]) {
             b.box(0xf4eedb, 0, y + 0.04, z + 3.72 * d, 310, 0.01, 0.12);
-            ramp(b, g.x, y, z + d * LIP, g.radius * 2, HEIGHT, RUN, d);
+            ramp(b, g.x, y, z + d * LIP, RAMP * 2, HEIGHT, RUN, d, g.radius);
           }
         }
         if (model.kicker) ramp(b, 0, 0, start - model.kicker, 3.5, KICK_HEIGHT, 6, 1);

@@ -27,7 +27,7 @@ try {
           Math.abs(n.position.z - (r.s - r.gate.s - lane * LANE)) < .01 &&
           Math.abs(n.position.x - truckX(r.gate, clock, lane)) < .01));
         historyFrames.push({ s: r.s, t: clock, phase: phase(r.gate, clock), gap: r.gate.index, aligned,
-          skew: field.client.now() / 1000 - clock, green: r.green, stunt: r.trick, bonus: r.bonus,
+          skew: field.client.now() / 1000 - clock, green: r.green, released: r.armed && !r.tow, stunt: r.trick, bonus: r.bonus,
           mesh: !!rig?.root.visible, pose: !!(rig?.frame.rotation.y || rig?.fork.rotation.y || rig?.turn.rotation.x),
           name: !!rig?.tag.textContent, remote: samples.some(o => o.trick || o.flip),
           received: samples.some(o => o.s > 119.8), cleared: r.cleared, reason: r.reason });
@@ -37,20 +37,23 @@ try {
     requestAnimationFrame(observe);
   }));
   const g = upcoming(0);
-  while (Math.abs(phase(g, Date.now() / 1000 + 5.65)) > 0.29) await new Promise(done => setTimeout(done, 25));
+  while (Math.abs(phase(g, Date.now() / 1000 + 5.45)) > 0.04) await new Promise(done => setTimeout(done, 15));
   await both(async (p,i) => {
     await p.keyboard.press('r');
     await p.keyboard.down('w');
     await p.keyboard.down('e');
     if (i === 1) await p.keyboard.down('f');
     await p.keyboard.press('c');
+    await p.waitForFunction(() => ride.r.green || ride.r.crash);
+    await p.keyboard.up('w');
   });
   await both(p => p.waitForFunction(() => ride.r.crash || (ride.r.s > 138 && historyFrames.some(x => x.received)), null, { timeout: 22000 }));
   const runs = await both(p => p.evaluate(() => historyFrames));
   const centres = runs.map(frames => {
     const last = frames.at(-1);
     assert.equal(last.reason, '');
-    assert.ok(frames.some(f => f.green && f.gap === 0) && frames.some(f => f.cleared && f.bonus === 'Tunnel stunt'));
+    assert.ok(frames.some(f => f.green && f.gap === 0) && frames.some(f => f.released && f.s < 104));
+    assert.ok(frames.some(f => f.cleared && f.bonus === 'Tunnel stunt'));
     assert.ok(frames.some(f => f.remote && f.mesh) && frames.some(f => f.pose && f.mesh),
       `animated remote rig: ${JSON.stringify(frames.filter(f => f.s >= 95 && f.s <= 133))}`);
     assert.ok(frames.some(f => f.name) && frames.some(f => f.received), 'nameplate and landing snapshot');

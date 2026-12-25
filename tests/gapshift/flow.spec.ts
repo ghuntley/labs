@@ -1,10 +1,14 @@
 import { actions, eventually } from '@antithesishq/bombadil';
+import { registerCustomAction } from '@antithesishq/bombadil/browser';
 import { ui } from './cells.ts';
 export * from './properties.ts';
 
-// A long mouse drag keeps the actual Tuck pointer captured until green.
-// Use the same offline clock as the touch smoke test. Deliberately miss the
-// second tow to exercise crash, results, immediate retry and banking.
+// PressKey taps immediately. Split the edges so the release reacts to
+// the visible signal, not a guessed wall-clock duration on software WebGL.
+const tuck = registerCustomAction('tuck', async (_document, window, down: boolean) => {
+  window.dispatchEvent(new KeyboardEvent(down ? 'keydown' : 'keyup', { code:'Space', cancelable:true }));
+});
+// Miss the second tow to exercise impact, results, retry and banking.
 export const thread_kicker_miss_and_rematch = actions(() => {
   const u = ui.current, click = (id: string) => [u.clicks[id] ?? 'Wait'];
   if (!u.loaded || u.modal) return ['Wait'];
@@ -13,10 +17,8 @@ export const thread_kicker_miss_and_rematch = actions(() => {
   if (u.view === 'result') return click('again');
   if (u.view === 'paused') return click('quit');
   if (u.result) return click('pause');
-  if (u.meters < 32 && u.clicks.tuck) {
-    const from = u.clicks.tuck.Click.point;
-    return [{ MouseDrag: {from, to:{x:from.x - 13, y:from.y}, steps:10, delayMillis:470} }];
-  }
+  if (u.green) return [tuck(false)];
+  if (u.meters < 32 && u.cue === 'hold tuck') return [tuck(true)];
   if (u.meters >= 119 && u.camera === 'pov') return click('camera');
   if (u.air && u.meters > 163 && u.meters < 183 && !u.detail.includes('upright')) return click('trick');
   return ['Wait'];
@@ -24,6 +26,7 @@ export const thread_kicker_miss_and_rematch = actions(() => {
 export const takes_the_first_window = eventually(() => ui.current.cleared === 1 && ui.current.kind === 'bank').within(32,'seconds');
 export const switches_to_chase = eventually(() => ui.current.view === 'hud' && ui.current.camera === 'chase').within(36,'seconds');
 export const kicker_after_landing = eventually(() => ui.current.air && ui.current.meters >= 163).within(40,'seconds');
-export const shows_finished_run = eventually(() => ui.current.view === 'result' && ui.current.gaps === 1 && ui.current.points > 0).within(65,'seconds');
+export const second_truck_stops_an_unpowered_rider = eventually(() => ui.current.view === 'result' &&
+  ui.current.gaps === 1 && ui.current.points > 0 && /strike|bulkhead|side frame/.test(ui.current.reason)).within(65,'seconds');
 export const retries_immediately = eventually(() => ui.current.view === 'hud' && !!ui.current.result && ui.current.meters < 40).within(78,'seconds');
 export const banks_and_returns = eventually(() => ui.current.view === 'title' && !!ui.current.result).within(90,'seconds');

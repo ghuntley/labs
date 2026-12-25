@@ -1,6 +1,6 @@
 import * as T from '../../skyspine/vendor/three.module.min.js';
 import { Batch, mesh, group } from '../../skyspine/js/geometry.js';
-import { OPEN, LANE, HALF, ROOF, DECK, sector, block, height, truckX, smooth } from './course.js';
+import { OPEN, END, LANE, HALF, ROOF, DECK, AXLES, TYRE, DRAG_TIME, sector, block, height, truckX, door, smooth } from './course.js';
 import { decal, glow } from './paint.js';
 
 const silver = 0xb8c3c8, dark = 0x10151e, glass = 0x20374f, blue = 0x074aca, navy = 0x082775;
@@ -47,25 +47,36 @@ function label(parent, map, x, y, z, w, h, yaw = 0) {
 }
 function semi() {
   const tractor = new T.Group(), b = new Batch(true), end = OPEN / 2 + 0.12;
+  const mid = (DECK + ROOF) / 2, h = ROOF - DECK;
   tractor.name = 'semi';
   b.box(0x292933, 0.98, 0.687, 0, 19.5, 0.24, 1.7);
-  b.box(0x715849, 0, DECK - 0.079, 0, 14.78, 0.158, HALF * 2);
-  b.box(0xe7e1d3, 0, ROOF + 0.087, 0, 14.78, 0.14, HALF * 2);
+  b.box(0x715849, 0, DECK - 0.08, 0, END * 2, 0.16, HALF * 2);
+  b.box(0xe7e1d3, 0, ROOF + 0.11, 0, END * 2, 0.16, HALF * 2);
+  for (const x of AXLES) b.tube(dark, [x, TYRE, -1.09], [x, TYRE, 1.09], 0.095);
   for (let i = -9; i <= 9; i++) {
     b.box(0x423735, i * 0.77, DECK, 0, 0.019, 0.012, HALF * 2);
-    b.box(0x273343, i * 0.77, ROOF, 0, 0.054, 0.06, HALF * 2);
+    b.box(0x273343, i * 0.77, ROOF + 0.03, 0, 0.054, 0.06, HALF * 2);
   }
   for (const d of pair) {
-    b.box(navy, d * end, 2.68, 0, 0.24, 3.65, HALF * 2);
-    b.box(blue, d * end - 0.114 * d, 2.68, 0, 0.03, 3, HALF * 1.82);
-    b.box(0xd62a39, 0, DECK - 0.073, d * HALF, 14.9, 0.15, 0.07);
-    b.box(blue, 0, ROOF + 0.059, d * HALF, 14.9, 0.225, 0.11);
-    if (d === 1) b.box(0x25387b, 0, ROOF + 0.13, 0, 14.83, 0.09, HALF * 2);
+    b.box(navy, d * (END + OPEN / 2) / 2, mid, 0, END - OPEN / 2, h, HALF * 2);
+    b.box(0xd62a39, 0, DECK - 0.08, d * HALF, END * 2, 0.16, 0.11);
+    b.box(blue, 0, ROOF + 0.11, d * HALF, END * 2, 0.22, 0.11);
+    b.box(0x22324d, 0, 1.12, d * 0.75, 14.2, 0.69, 0.13);
+    // Two telescoping panels per side. Local x=0 is the bright moving
+    // jamb; stretch back to the fixed end post, leaving a real cut-out.
+    const shutter = new Batch(true);
+    for (const face of pair) {
+      shutter.box(blue, d * 0.5, mid, face * HALF, 1, h, 0.086);
+      for (let i = 1; i < 12; i++) shutter.box(navy, d * i / 12, mid, face * HALF, 0.009, h, 0.095);
+      shutter.box(0xffba09, d * 0.018, mid, face * HALF, 0.036, h, 0.11);
+      for (let i = 0; i < 5; i++) shutter.box(dark, d * 0.018, DECK + 0.2 + i * 0.57, face * HALF, 0.037, 0.22, 0.112);
+    }
+    shutter.build(tractor, paint, true).name = `door${d}`;
     b.box(0x92969b, 0, 0.61, d * 1.06, 5.6, 0.26, 0.16);
     for (const side of pair) {
-      b.box(0x0e2347, side * end, 2.76, d * HALF, 0.29, 3.54, 0.1);
-      b.box(silver, side * end, 2.76, d * 1.367, 0.073, 3.26, 0.022);
-      for (let i = 0; i < 6; i++) b.box(i % 2 ? 0xfaaaa0 : 0xffbe21, side * (end - 0.09), 1.3 + i * 0.55, d * 1.369, 0.07, 0.29, 0.02);
+      b.box(0x0e2347, side * end, mid, d * HALF, 0.24, h, 0.11);
+      b.box(silver, side * end, mid, d * 1.367, 0.073, h, 0.022);
+      for (let i = 0; i < 5; i++) b.box(i % 2 ? 0xfaaaa0 : 0xffbe21, side * (end - 0.08), DECK + 0.25 + i * 0.55, d * 1.369, 0.07, 0.29, 0.02);
     }
     for (let i = -7; i <= 7; i++) {
       b.box(i % 2 ? 0xffcf54 : white, i, 0.98, d * 1.36, 0.37, 0.043, 0.02);
@@ -73,7 +84,7 @@ function semi() {
     }
     b.box(dark, -7.32, 0.62, d * 1.05, 0.16, 0.39, 0.53);
     b.box(red, -7.41, 0.67, d * 1.07, 0.05, 0.16, 0.41);
-    for (const x of [-6.26, -5.13, -4, 6.7, 10.26]) wheel(b, x, 0.52, d * 1.09, true);
+    for (const x of AXLES) wheel(b, x, TYRE, d * 1.09, true);
     b.box(0x303c4a, 8.48, 0.61, d * 1.1, 1.79, 0.71, 0.29);
     b.box(0x324154, -3.25, 0.56, d * 1.05, 0.06, 0.72, 0.41);
     for (let k = 0; k < 4; k++) b.box(0x112d5e, 8.03, 2.85 + k * 0.145, d * 1.29, 0.36, 0.055, 0.08);
@@ -158,7 +169,7 @@ function suv(scene) {
   b.tube(0xffbb19, [0.62, 0.44, 2.42], [0.62, 0.42, 2.59], 0.056);
   b.build(obj, paint, true);
   label(obj, decal('GS • 007', '#191b22', '#ffbb22'), 0, 0.751, 2.49, 0.723, 0.185);
-  const screens = ['STOP', 'GREEN'].map((s, i) => label(obj, decal(s, 'white', i ? '#00cf53' : '#f20929', 115), 0, 1.42, 2.37, 1.25, 0.37));
+  const screens = ['STOP', 'JUMP'].map((s, i) => label(obj, decal(s, 'white', i ? '#00cf53' : '#f20929', 115), 0, 1.42, 2.37, 1.25, 0.37));
   const lens = new T.Sprite(new T.SpriteMaterial({ map: glow(), color: 0xff071e, blending: T.AdditiveBlending, opacity: 0.74, depthWrite: false }));
   lens.scale.set(2.26, 1.14, 1); lens.position.set(0, 1.42, 2.42); obj.add(lens);
   const rail = mesh(obj, new T.BoxGeometry(1.76, 0.073, 0.04), new T.MeshBasicMaterial());
@@ -177,9 +188,9 @@ export function traffic(scene) {
   const car = suv(scene), model = semi(), trucks = [], hitch = new T.Vector3();
   return function update(r, clock, title) {
     const g = r.gate, d = g.s - r.s;
-    const away = title ? 0 : smooth(26, 10, d), side = g.x < -0.9 ? -1 : 1;
+    const away = title ? 0 : Math.max(smooth(21, 10, d), r.armed ? smooth(DRAG_TIME, 0, r.coast) : 0), side = g.x < -0.9 ? -1 : 1;
     const obj = car.obj, lead = title ? 7.6 : 9.62 - 11.4 * away, centre = r.s + lead;
-    obj.visible = d > 5.2 && d < 149;
+    obj.visible = d > 5.2 && d < 149 && away < 1;
     obj.position.set(title ? r.carX : -side * (1.52 + away * 2.6), height(centre), -lead);
     obj.rotation.y = title ? 0.066 : side * away * 0.37;
     obj.rotation.x = (height(centre + 2) - height(centre - 2)) / 4;
@@ -191,13 +202,20 @@ export function traffic(scene) {
       const ahead = gate.s - r.s;
       if (ahead < -14 || ahead > 215) continue;
       for (const lane of pair) for (let j = -1; j <= 1; j++) {
-        if ((title || ahead > 76) && j !== 0) continue;
+        // The title frames the approaching cabs, not the preceding pair.
+        if (title && j !== -1) continue;
         const x = truckX(gate, clock, lane, j), dir = lane * gate.direction;
         if (Math.abs(x) > Math.max(34, ahead + 8)) continue;
         if (!trucks[count]) { trucks[count] = model.clone(); scene.add(trucks[count]); }
         const truck = trucks[count++]; truck.visible = true;
-        truck.position.set(x, height(gate.s) + 0.026, r.s - gate.s - lane * LANE);
+        truck.position.set(x, height(gate.s) + 0.02, r.s - gate.s - lane * LANE);
         truck.rotation.y = dir === 1 ? 0 : Math.PI;
+        for (const side of pair) {
+          const panel = truck.getObjectByName(`door${side}`);
+          panel.position.x = door(gate, x, dir, side);
+          panel.scale.x = OPEN / 2 - side * panel.position.x;
+          panel.visible = panel.scale.x > 0;
+        }
       }
     }
     for (let i = count; i < trucks.length; i++) trucks[i].visible = false;

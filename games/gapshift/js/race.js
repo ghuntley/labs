@@ -1,5 +1,5 @@
-import { clamp, mix, smooth, block, sector, upcoming, slotFor, overlap, contact, ground, height,
-  LIP, RUN, HEIGHT, KICK_HEIGHT, PERIOD, LANE, HALF, REACH, EDGE } from './course.js';
+import { clamp, mix, mod, block, sector, upcoming, phase, contact, ground, height,
+  LIP, HEIGHT, RAMP, KICK_HEIGHT, LANE, HALF, REACH, clearance, COAST, DRAG_TIME } from './course.js';
 import { tricks, rotation, unsafe, comboName, comboScore } from '../../skyspine/js/race.js';
 export { rotation, unsafe, comboName };
 export const TICK = 1 / 120, TOP = 29;
@@ -7,7 +7,8 @@ export const score = r => Math.min(Number.MAX_SAFE_INTEGER, Math.floor(r.s * 10)
 export function racer() {
   return { s: 0, x: 0, vx: 0, v: 13, steer: 0, lean: 0, pitch: 0, air: 0, vy: 0, flight: 0, land: 0,
     crash: 0, reason: '', dust: 0, charge: 0, tuck: false, tow: false, armed: false, green: false,
-    gate: upcoming(0), slot: null, launch: false, margin: 0, cleared: 0, slow: 0, flash: 0, boost: 0,
+    gate: upcoming(0), target: null, error: 0, pop: 0, coast: 0, drag: 0,
+    launch: false, margin: 0, cleared: 0, slow: 0, flash: 0, boost: 0,
     flip: '', flipPhase: 0, queuedFlip: '', trick: '', phase: 0, lastTrick: '', queuedTrick: '', combo: [],
     points: 0, bank: 0, chain: 0, bonus: '', tunnel: false, time: 0 };
 }
@@ -51,6 +52,8 @@ function clear(r) {
   r.phase = r.flipPhase = r.flight = r.vy = 0;
   r.combo.length = 0;
   r.launch = r.armed = r.tunnel = false;
+  r.target = null;
+  r.pop = r.coast = 0;
 }
 function bail(r, why) {
   r.crash = 1;
@@ -62,7 +65,7 @@ function bail(r, why) {
 }
 function land(r) {
   if (unsafe(r)) return bail(r, 'Upside down');
-  if (r.launch && Math.abs(r.x - r.gate.x) > r.gate.radius) return bail(r, 'Missed landing');
+  if (r.launch && Math.abs(r.x - r.gate.x) >= RAMP) return bail(r, 'Missed landing');
   if (r.flip && rotation(r.flipPhase) < 0.9) r.combo.splice(r.combo.lastIndexOf(r.flip), 1);
   if (r.trick && r.phase < 0.8) r.combo.splice(r.combo.lastIndexOf(r.trick), 1);
   const n = r.combo.length, stunt = r.tunnel && n;
@@ -79,36 +82,39 @@ function land(r) {
   r.land = 1;
   clear(r);
 }
-function approach(r, k, clock, dt, d) {
-  const g = r.gate;
-  const canTow = d > LIP && d < 133 && !r.flight && !r.armed;
-  r.tow = canTow && r.tuck;
-  // Pick a globally scheduled crossing, not a private time offset. A tow
-  // applies only positive power against the same passive rolling resistance.
-  if (d > 36 && r.tow) {
-    const eta = d / 22.5 + (22 - r.v) * 0.06;
-    if (!r.slot || (d > 76 && (r.slot - clock < d / 28.1 || r.slot - clock > d / 15.5))) {
-      r.slot = slotFor(g, clock, eta);
-      // Account for the acceleration distance from a late hook-up. Don't
-      // target an opening that requires instant terminal speed.
-      if (r.slot - clock < (d + 1.2 * Math.max(0, 27 - r.v)) / 27) r.slot += PERIOD;
-    }
+// Dropping out of the slipstream costs a third of the *actual* release
+// speed over half a second. No clock or target enters the speed integrator.
+function advance(r, dt) {
+  if (r.flight) return r.v * dt;
+  if (r.armed) {
+    const t = Math.min(dt, r.coast), loss = r.drag * t;
+    r.coast -= t;
+    r.v -= loss;
+    return r.v * dt + loss * t / 2;
   }
-  if (!r.armed && !r.flight) {
-    const need = d / Math.max(0.01, (r.slot ?? clock) - clock);
-    const drag = Math.max(0, (r.v - 12) * (r.boost && !r.tow ? 0.28 : 0.85));
-    const pull = clamp(drag + 3.3 * (clamp(need, 15.15, 27.8) - r.v), 0, 13.5);
-    const power = r.tow ? pull : r.tuck ? 6.4 : 0;
-    r.v = clamp(r.v + (power - drag) * dt, 12, TOP);
+  if (r.tow) r.v += clamp(r.gate.tow - r.v, -4 * dt, 13.5 * dt);
+  else {
+    const drag = (r.v - 12) * (r.boost ? 0.28 : 0.85);
+    r.v = clamp(r.v + ((r.tuck ? 6.4 : 0) - drag) * dt, 12, TOP);
   }
-  const arrival = overlap(g, clock + d / r.v, g.x);
-  const clearance = REACH / r.v + EDGE / g.speed;
-  r.green = (r.armed && !r.launch) || (canTow && d <= 15 + 19 * g.width && r.v >= 15 && arrival.margin > clearance);
-  const lined = Math.abs(g.x - r.x) < g.radius;
-  if (r.green && !r.armed && (k.jump || (r.tow && lined && (Math.abs(r.steer) > 0.045 || d < LIP + RUN)))) {
-    r.armed = true;
-    r.tow = false;
+  return r.v * dt;
+}
+// Last complete opening reachable before the lip. Standing up earlier
+// means more coasting, hence a *later* crossing. Forecast the two outer
+// frame contacts, not just the instant the rider reaches the centre line.
+function signal(r, clock) {
+  const g = r.gate, d = g.s - r.s;
+  r.green = false;
+  if (!r.tow || r.v !== g.tow || r.charge < 1) return;
+  const cruise = r.v * COAST, rollout = DRAG_TIME * (r.v + cruise) / 2;
+  const arrival = clock + DRAG_TIME + (d - rollout) / cruise;
+  const margin = clearance(g, cruise);
+  if (r.target === null) {
+    const last = clock + (d - LIP - rollout) / r.v + DRAG_TIME + LIP / cruise;
+    r.target = last + margin + mod(g.offset - last - margin, g.period);
   }
+  r.error = arrival - r.target;
+  r.green = Math.abs(r.error) < margin;
 }
 // clock is the shared end-of-tick time in seconds. The truck clock never
 // slows; only a rider who has exited the last slab gets a short landing hold.
@@ -121,26 +127,36 @@ export function step(r, k, clock) {
   r.boost = Math.max(0, r.boost - dt);
   r.land = Math.max(0, r.land - dt * 3.6);
   const prev = r.s, oldY = height(prev) + r.air, g = upcoming(prev);
-  if (g !== r.gate) { r.gate = g; r.slot = null; r.green = r.armed = false; }
+  const before = Math.abs(prev - g.s) < LIP ? { s: prev, x: r.x, air: r.air } : null;
+  if (g !== r.gate) { r.gate = g; r.target = null; r.green = r.armed = false; }
   const d = g.s - prev, c = block(sector(prev));
   r.tuck = !!k.tuck;
   r.steer = mix(r.steer, clamp(k.steer || 0, -1, 1), 12 * dt);
   r.lean = mix(r.lean, r.steer * 0.42, 8.5 * dt);
-  r.vx = mix(r.vx, r.steer * (r.flight ? 0.88 : 4.8) - r.x * (d < 42 ? 0.05 : 0.55), dt * (r.flight ? 4 : 7));
+  r.vx = mix(r.vx, r.steer * (r.flight ? 0.88 : 4.8) - r.x * (d < 133 ? 0 : 0.55), dt * (r.flight ? 4 : 7));
   r.x += r.vx * dt;
-  approach(r, k, clock - TICK, dt, d);
-  r.s += r.v * dt;
+  // One intentional release per tow, including on red. Only this convoy
+  // carries the loaded jump; even with a full pop, missing either moving
+  // frame is fatal. Steering, holding and re-pressing cannot fire or re-aim it.
+  if (k.jump && r.tow) {
+    r.armed = true;
+    r.pop = r.target !== null && Math.abs(r.error) < g.period / 2 ? r.charge : 0;
+    r.coast = DRAG_TIME;
+    r.drag = r.v * (1 - COAST) / DRAG_TIME;
+  }
+  r.tow = r.tuck && d > LIP && d < 133 && !r.flight && !r.armed;
+  r.s += advance(r, dt);
   if (Math.abs(r.x) > 3.64) return bail(r, 'Off the road');
   const kicker = c.kicker && prev < c.kicker && r.s >= c.kicker && Math.abs(r.x) < 1.75;
   if (kicker && !r.flight) {
     r.vy = 10.35 + r.charge * 0.7;
     r.air = KICK_HEIGHT;
   } else if (d > LIP && g.s - r.s <= LIP) {
-    if (Math.abs(r.x - g.x) > g.radius || r.flight) return bail(r, 'Missed ramp');
-    if (r.v < 15) return bail(r, 'Too slow · Hold tuck');
-    r.launch = true;
+    r.launch = Math.abs(r.x - g.x) < RAMP && !r.flight;
     r.green = r.tow = false;
-    r.margin = Infinity;
+    // An unpopped fork absorbs most of the ramp. A charged rider gets
+    // the ramp slope plus the stored spring impulse, not a fixed apex.
+    if (r.launch) r.vy = 0.04 * r.v + r.pop * (0.12 * r.v + 1.88);
   } else if (k.jump && !r.flight && !r.armed && !(c.kicker && c.kicker - prev > 0 && c.kicker - prev <= 7)) {
     // Inherit the rolling road's vertical velocity when leaving the ground.
     const grade = height(prev + 0.5) - height(prev - 0.5);
@@ -148,22 +164,14 @@ export function step(r, k, clock) {
   }
   const floor = ground(r.s, r.x);
   if (r.launch) {
-    // Solve the ballistic arc between matched ramp lips with a fixed apex
-    // below the canopy. dz/dt stays continuous across both lane boundaries.
-    const t = (r.s - g.s + LIP) / (2 * LIP);
-    r.air = HEIGHT + (r.armed ? 2.9 : 1.8) * t * (1 - t);
-    r.flight += dt;
-    r.pitch = (0.5 - t) * 0.41;
-    const hit = contact(g, clock, r);
-    if (hit) return bail(r, hit);
-    if (prev < g.s && r.s >= g.s) {
-      const at = clock - (r.s - g.s) / r.v;
-      r.margin = overlap(g, at, r.x).margin;
-      if (r.margin < 0) return bail(r, 'Missed window');
+    const t = r.flight = (r.s - g.s + LIP) / r.v;
+    r.air = Math.max(0, HEIGHT + r.vy * t - 5.4 * t * t);
+    r.pitch = Math.atan((r.vy - 10.8 * t) / r.v);
+    if (r.s >= g.s + LIP) {
+      const lipTime = 2 * LIP / r.v;
+      if (r.vy < 5.4 * lipTime) return bail(r, 'Ramp lip');
+      if (r.air <= floor) { r.air = floor; land(r); }
     }
-    const exit = g.s + REACH;
-    if (prev < exit && r.s >= exit) { r.slow = 0.46; r.flash = 0.36; }
-    if (t >= 1) { r.air = floor; land(r); }
   } else if (r.flight || r.vy) {
     r.flight += dt;
     r.tow = false;
@@ -174,13 +182,24 @@ export function step(r, k, clock) {
   } else {
     r.air = floor;
     r.pitch = mix(r.pitch, floor ? (d < 0 ? -0.15 : 0.16) : -r.land * 0.18, dt * 17);
-    if (d < LIP + RUN && d > LIP && !floor) return bail(r, 'Missed ramp');
   }
   if (r.crash) return;
+  // A missed ramp or a free hop still intersects both trucks. Never award
+  // slow motion before the rear tyre has passed the second moving frame.
+  if (before) {
+    const hit = contact(g, clock, r, before, TICK);
+    if (hit) return bail(r, hit);
+    if (r.launch && prev < g.s + REACH && r.s >= g.s + REACH) {
+      const at = clock - (r.s - g.s) / r.v;
+      r.margin = Math.max(0, clearance(g, r.v) - Math.abs(phase(g, at)));
+      r.slow = 0.46; r.flash = 0.36;
+    }
+  }
   for (const b of c.bales) {
     if (r.air < 1.16 && Math.abs(r.s - b.s) < 0.89 && Math.abs(r.x - b.x) < 0.95) return bail(r, 'Hay bale');
   }
   if (r.flight) freestyle(r, k, dt);
-  r.charge = r.tuck && !r.flight ? clamp(r.charge + dt / 0.7) : 0;
+  r.charge = r.tuck && !r.flight && !r.armed ? clamp(r.charge + dt / 0.7) : 0;
+  signal(r, clock);
   r.dust = r.flight ? 0 : clamp(0.09 + Math.abs(r.steer) * 0.2 + r.land);
 }

@@ -1,7 +1,7 @@
 import { controls } from '../../skyspine/js/input.js';
 import { View } from './view.js';
 import { racer, step, TICK, TOP, score, comboName, unsafe } from './race.js';
-import { clamp, overlap, block, sector, LIP, RUN } from './course.js';
+import { clamp, phase, block, sector, LIP, RUN, OPEN } from './course.js';
 import { Field } from './net.js';
 import { Effects } from './audio.js';
 
@@ -30,7 +30,7 @@ export class Game {
     this.input = controls(this.press, () => this.audio.unlock(), name => {
       const r = this.r;
       if (!r) return;
-      if (!name || name === 'tuck') { r.tow = r.tuck = false; r.charge = 0; }
+      if (!name || name === 'tuck') { r.tow = r.tuck = r.green = false; r.charge = 0; r.target = null; }
       if (!name || name === 'flip') r.queuedFlip = '';
       if (!name || name === 'trick') r.queuedTrick = '';
     });
@@ -151,17 +151,18 @@ export class Game {
       `${g.width.toFixed(2)}s window · ${r.margin.toFixed(2)}s spare${r.launch ? '' : ` · ×${r.chain}`}`];
     if (r.combo.length) return [unsafe(r) ? 'risk' : 'air', comboName(r.combo), `×${r.combo.length} · ${unsafe(r) ? 'Rotating' : 'Upright'}`];
     if (r.flight) return r.launch ? [] : ['air', 'Big air', `${r.flight.toFixed(2)}s`];
-    if (r.boost) return ['bank', r.bonus, `×${r.chain} · +${fmt(r.bank)} pts · Boost`];
-    if (r.armed) return near ? [] : ['risk', aim];
+    if (r.boost && !r.tow && !r.armed) return ['bank', r.bonus,
+      `×${r.chain} · +${fmt(r.bank)} pts · ${r.bonus === 'Threaded!' ? `${r.margin.toFixed(2)}s spare` : 'Boost'}`];
+    if (r.armed) return [near ? 'tow' : 'risk', aim, `${Math.max(0, Math.ceil(d - LIP))} m to lip`];
     if (r.green) return ['go', 'Green — Release!', aim];
     if (kicker && kicker - r.s > 0 && kicker - r.s < 27) return ['air', `Kicker · ${Math.ceil(kicker - r.s)} m`];
     if (d < 0 || d > 132) return [];
-    if (d < 45 && !near) return ['risk', aim, `${Math.ceil(d - LIP)} m to lip`];
     if (!r.tow) return ['tow', 'Hold Tuck', matchMedia('(pointer:coarse)').matches ? 'Release on green' : 'Space · Release on green'];
-    return ['tow', 'Towing', 'Release on green'];
+    if (r.target !== null && r.error < 0) return ['risk', 'Too late', 'Missed release'];
+    return ['stop', 'Red — Hold', near ? 'Release on green' : aim];
   }
   hud(peers) {
-    const r = this.r, g = r.gate, d = g.s - r.s, gap = overlap(g, this.clock, r.x);
+    const r = this.r, g = r.gate, d = g.s - r.s;
     const hud = $('hud');
     hud.dataset.camera = this.chase ? 'chase' : 'pov';
     hud.dataset.cleared = r.cleared;
@@ -184,11 +185,16 @@ export class Game {
     }
     text('crossing', `${g.double ? 'Double' : 'Gap'} ${String(g.index + 1).padStart(2, '0')} · ${Math.max(0, Math.ceil(d))} m`);
     text('window', `${g.width.toFixed(2)}s`);
-    const track = $('track');
-    track.classList.toggle('open', gap.margin >= 0);
+    // While under tension show the two predicted contacts in release
+    // seconds. After release follow the actual sides of the moving trucks.
+    const track = $('track'), predict = r.tow && r.target !== null;
+    const width = predict ? g.width : OPEN / g.speed;
+    track.classList.toggle('open', r.green);
     for (const [i, bar] of [...track.querySelectorAll('i')].entries()) {
-      const cx = 50 + 50 * clamp((i ? 1 : -1) * g.direction * gap.t - (r.x - g.x) / g.speed, -1, 1);
-      bar.style.width = `${50 * g.width}%`; bar.style.left = `${cx - 25 * g.width}%`;
+      const lane = i ? 1 : -1;
+      const shift = predict ? lane * g.direction * 2 * r.error :
+        lane * g.direction * (phase(g, this.clock) - lane * g.lead) - (r.x - g.x) / g.speed;
+      bar.style.width = `${50 * width}%`; bar.style.left = `${50 + 50 * clamp(shift, -1, 1) - 25 * width}%`;
     }
     $('align').firstElementChild.style.cssText = `left:${50 + (g.x - g.radius) * 12.5}%;width:${g.radius * 25}%`;
     $('align').lastElementChild.style.left = `${50 + r.x * 12.5}%`;

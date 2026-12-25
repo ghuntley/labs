@@ -71,12 +71,24 @@ try {
       await tap('restart'); await view('play');
       await touch('touchStart', points[1]);
       await page.waitForFunction(() => ride.r.tow && ride.r.charge === 1);
-      await page.waitForFunction(() => ride.r.green);
+      // Observe each rendered frame; selector polling can sleep through a
+      // large fraction of the actual release window.
+      const green = () => page.waitForFunction(() => ride.r.green && !!document.querySelector('#tuck.go'));
+      await green();
       await touch('touchEnd'); await touch('touchStart', points[3]);
       await page.waitForFunction(() => ride.r.cleared || ride.r.crash);
       await touch('touchEnd');
       const result = await page.evaluate(() => [ride.r.cleared,ride.r.bonus,ride.r.reason]);
       assert.deepEqual(result, [1, 'Tunnel stunt','']);
+      // The identical input without a release must stay on the rope, even
+      // after the cue expires. A held touch can no longer jump for us.
+      await tap('pause'); await view('paused'); await tap('restart'); await view('play');
+      await touch('touchStart', points[1]);
+      await green();
+      await page.waitForFunction(() => ride.r.tow && !ride.r.green && ride.r.error < 0 && !ride.r.armed);
+      await view('result'); await touch('touchEnd');
+      assert.equal(await page.textContent('#gates'), '0');
+      assert.match(await page.textContent('#reason'), /strike|Bulkhead/);
     }
     assert.deepEqual(errors, []);
     console.log(`${w}×${h} real four-touch start/move/end, cancellation, camera, menus, no zoom or errors`);
