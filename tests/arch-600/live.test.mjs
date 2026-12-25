@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { registry } from '../../services/realtime/registry.mjs';
 import { Field, packet, live } from '../../games/arch-600/js/live.js';
-import { input, pose, race, tick } from '../../games/arch-600/js/race.js';
+import { input, pose, race, tick, isRoped, ROPE_BARS, ROPE_DROP } from '../../games/arch-600/js/race.js';
 
 const rules = registry.get('arch-600'), mode = rules.liveModes['crossing-v2'];
 const sample = (bar, seq = 1, seatId = 98) => ({ seq, seatId, name: 'Guest', online: true, state: packet(pose({ ...race(), bar })) });
@@ -20,17 +20,65 @@ test('closed pose contract fits the motion budget; absolute progress cannot rewi
   assert.equal(validate(s, sample(311).state), false);
   assert.equal(validate(sample(600).state, s), true);
 });
-test('live progress waits for a perfect dyno catch, then freezes through a grip-loss plunge', () => {
-  const field = new Field(), r = { ...race(), bar: 297, angle: .35, omega: 2.6 };
+
+// Send the same 10 Hz stream as live play, then sample behind the interpolation delay.
+function observe(r) {
+  const field = new Field();
   let seq = 0, last;
-  function snapshot() {
+  return () => {
     for (let i = 0; i < 12; i++) tick(r);
     const state = packet(pose(r));
     assert.ok(mode.validate(state, last)); last = state;
     const now = ++seq * 100;
     field.update([{ seatId: 98, name: 'Guest', online: true, seq, state }], now);
     return field.sample(now + 110)[0];
+  };
+}
+
+test('a peer sees a short rope save on 30, the unclip at 31 and then a one-way plunge', () => {
+  const r = { ...race(), bar: ROPE_BARS, angle: .3, omega: 2.6, grip: [.5, 80] };
+  const snapshot = observe(r);
+  input(r, 0); // Reaches 31 but cannot hold it.
+  let peer, peak = 0;
+  for (let i = 0; i < 20 && (r.fall || r.move); i++) {
+    peer = snapshot();
+    assert.equal(peer.bar, ROPE_BARS); assert.ok(isRoped(peer.bar));
+    peak = Math.max(peak, peer.drop);
   }
+  assert.ok(peak > 2 && peak <= ROPE_DROP);
+  assert.deepEqual([peer.p, peer.l, peer.r, peer.drop, peer.drift], [ROPE_BARS, ROPE_BARS, ROPE_BARS, 0, 0]);
+  assert.deepEqual(r.events, ['launch', 'perfect', 'slip', 'ropeCatch']);
+  r.angle = .3; r.omega = 2.6; input(r, 0);
+  peer = snapshot(); assert.ok(isRoped(peer.bar) && peer.p > ROPE_BARS);
+  peer = snapshot(); assert.equal(peer.bar, ROPE_BARS + 1); assert.ok(!isRoped(peer.bar));
+  assert.equal(r.events.at(-1), 'ropeOff');
+  input(r, 0); // Wrong hand after a secure catch.
+  for (let i = 0; i < 40; i++) {
+    const next = snapshot();
+    assert.ok(next.drop >= peer.drop && next.bar === peer.bar);
+    peer = next;
+  }
+  assert.ok(peer.drop > 150 && r.fall.impact);
+  assert.deepEqual(r.events.slice(-2), ['slip', 'impact']);
+  assert.ok(!mode.validate(sample(0).state, packet(peer))); // Retry joins with a fresh seat.
+  assert.ok(mode.validate(packet(pose(race()))));
+});
+
+test('v2 allows coalesced saves only within rope reach, without rewinding secure progress', () => {
+  const caught = { ...sample(ROPE_BARS).state, drop: ROPE_DROP * 100 };
+  const solo = sample(ROPE_BARS + 1).state;
+  assert.ok(mode.validate(sample(ROPE_BARS).state, caught));
+  assert.ok(mode.validate(solo, caught));
+  assert.ok(!mode.validate(sample(ROPE_BARS - 1).state, caught));
+  assert.ok(!mode.validate(solo, { ...solo, drop: 1 }));
+  const legacy = { ...caught, drop: caught.drop + 1 };
+  assert.ok(mode.validate(legacy, caught));
+  assert.ok(!mode.validate(caught, legacy) && !mode.validate(solo, legacy));
+});
+
+test('live progress waits for a perfect dyno catch, then freezes through a grip-loss plunge', () => {
+  const r = { ...race(), bar: 297, angle: .35, omega: 2.6 };
+  const snapshot = observe(r);
   input(r, 'pump'); input(r, 'release');
   assert.ok(r.move.perfect && r.move.count === 3);
   const flying = snapshot();

@@ -1,5 +1,5 @@
 import * as T from '../vendor/three.module.min.js';
-import { height, zAt, slope } from './race.js';
+import { height, zAt, slope, laneX, ROPE_BARS } from './race.js';
 import { Batch, V, random, texture } from './shapes.js';
 
 function concrete() {
@@ -118,6 +118,22 @@ function crew(scene) {
     cast.flush();
   };
 }
+// Each lane has a guide cable just above the rungs. The sliding clip stops
+// at the last post even if the climber reaches out beyond it.
+export const ropeAnchor = (bar, x = 0) => V(x - .51, height(bar) + .1, zAt(bar));
+function safetyCables(work) {
+  for (let lane = 0; lane < 8; lane++) {
+    let previous;
+    for (let b = 0; b <= ROPE_BARS; b++) {
+      if (b % 5 && b !== ROPE_BARS) continue;
+      const post = ropeAnchor(b, laneX(lane));
+      if (previous) work.link(0x273e50, previous, post, .014, 'steel');
+      work.link(b === ROPE_BARS ? 0xff5124 : 0xffbe19, post, V(post.x, height(b), post.z), .031);
+      previous = post;
+    }
+  }
+}
+
 export function bridge(scene) {
   const work = new Batch(scene, 1600);
   const cement = new T.MeshLambertMaterial({ map: concrete(), side: T.DoubleSide });
@@ -154,6 +170,7 @@ export function bridge(scene) {
     if (b % 6 === 0) work.add('box', 0xa6a6a3, V(.694, y + 3.56, z), .053, 6.1, .06);
     if (b % 10 === 0) work.link(b % 100 ? 0xfc5530 : 0xffc322, V(-.87, y, z), V(-.815, y, z), .033);
   }
+  safetyCables(work);
   anchor(work, false); anchor(work, true); work.flush();
   const detail = new Batch(scene), finish = crew(scene);
   return (p, t) => {

@@ -1,10 +1,14 @@
 export const STEP = 1 / 120;
 export const IMPACT_TIME = .75;
+export const ROPE_BARS = 30;
+export const ROPE_DROP = 2.5;
+export const isRoped = bar => bar <= ROPE_BARS;
+export const laneX = lane => lane * 1.05;
 export const clamp = (n, lo = 0, hi = 1) => Math.max(lo, Math.min(hi, n));
 export const mix = (a, b, t) => a + (b - a) * t;
 export const ease = t => (t = clamp(t), t * t * (3 - 2 * t));
 export const GAP = .52;
-const ARM = .46, G = 9.81, CATCH_RADIUS = .16, CATCH_ANGLE = -.55;
+const ARM = .46, G = 9.81, CATCH_RADIUS = .16, CATCH_ANGLE = -.55, START_ANGLE = -.78;
 export const zAt = bar => (300 - bar) * GAP;
 export const height = bar => 216 - 66 * ((bar - 300) / 300) ** 2;
 export const slope = bar => Math.atan(132 * (300 - bar) / (300 * 156));
@@ -13,7 +17,7 @@ export const clock = ms => `${Math.floor(ms / 60000)}:${String(Math.floor(ms / 1
 
 export function race() {
   return { bar: 0, elapsed: 0, time: 0, held: 0, started: false, finished: false,
-    angle: -.78, omega: 0, pump: false, sway: 0, wind: 0, move: null,
+    angle: START_ANGLE, omega: 0, pump: false, sway: 0, wind: 0, move: null,
     next: 0, grip: [100, 100], tape: [100, 100], chalk: null, fall: null,
     combo: 0, chain: 0, best: 0, dynos: 0, events: [] };
 }
@@ -42,8 +46,9 @@ export function timing(r) {
 }
 
 function plunge(r, reason) {
-  const p = pose(r);
-  r.fall = { reason, at: p.p, depth: height(p.p), drop: 0, drift: 0, speed: 0,
+  // Only a secure catch moves the clip, even on a dyno past the last anchor.
+  const p = pose(r), roped = isRoped(r.bar);
+  r.fall = { reason, roped, at: p.p, depth: roped ? ROPE_DROP : height(p.p), drop: 0, drift: 0, speed: 0,
     forward: r.move?.speed ?? ARM * r.omega * Math.cos(r.angle), age: 0, impact: false, after: 0 };
   r.angle = p.a;
   r.combo = r.chain = 0;
@@ -93,6 +98,7 @@ function grab(r) {
   for (let n = r.combo - count + 1; n <= r.combo; n++) {
     if (n === 5 || n === 10 || n % 25 === 0) r.events.push('streak');
   }
+  if (isRoped(previous) && !isRoped(r.bar)) r.events.push('ropeOff');
   for (const b of [100, 300, 500, 600]) if (previous < b && r.bar >= b) r.events.push(b);
   r.finished = r.bar === 600;
 }
@@ -118,10 +124,26 @@ export function input(r, action) {
   launch(r);
 }
 
+function haulBack(r, f) {
+  f.after += STEP;
+  const t = ease(f.after / .72);
+  f.drop = f.depth * (1 - t);
+  f.drift = f.caught.drift * (1 - t);
+  f.at = mix(f.caught.at, r.bar, t);
+  r.angle = mix(f.caught.angle, START_ANGLE, t);
+  if (t < 1) return;
+  r.fall = null;
+  r.held = r.omega = 0;
+  r.grip = r.grip.map(g => Math.max(g, 65));
+}
+
 export function tick(r, windTime) {
   if (r.finished) return;
   if (r.fall?.impact) { r.fall.after = Math.min(IMPACT_TIME, r.fall.after + STEP); return; }
   r.time += STEP;
+  // Rope saves cost race time. Only a terminal plunge freezes the clock.
+  if (r.started && (!r.fall || r.fall.roped)) r.elapsed += STEP;
+  if (r.fall?.caught) return haulBack(r, r.fall);
   if (r.fall) {
     // Start at real speed, then compress the long descent. Integrate in
     // metres and seconds so impact and the remote pose use the same depth.
@@ -130,11 +152,18 @@ export function tick(r, windTime) {
     f.speed += G * dt;
     f.drop = Math.min(f.depth, f.drop + f.speed * dt);
     f.drift += f.forward * dt;
-    f.forward *= Math.exp(-.8 * dt);
-    if (f.drop === f.depth) { f.impact = true; r.events.push('impact'); }
+    f.forward *= Math.exp(-(f.roped ? 5 : .8) * dt);
+    if (f.drop < f.depth) return;
+    if (f.roped) {
+      f.speed = f.forward = 0;
+      f.caught = { drift: f.drift, at: f.at, angle: r.angle };
+      r.events.push('ropeCatch');
+    } else {
+      f.impact = true;
+      r.events.push('impact');
+    }
     return;
   }
-  if (r.started) r.elapsed += STEP;
   const t = windTime ?? r.time, level = r.bar / 600;
   const gust = .03 + .87 * ease(level) + .55 * exposure(r.bar) ** 5;
   r.wind = gust * (.64 * Math.sin(t * 1.74) + .36 * Math.sin(t * 4.1));
@@ -197,7 +226,7 @@ export function pose(r) {
     p.p = p.l = p.r = r.fall.at;
     p.drop = r.fall.drop;
     p.drift = r.fall.drift;
-    p.left = p.right = 1;
+    p.left = p.right = r.fall.roped ? ease(p.drop / .45) : 1;
   }
   return p;
 }

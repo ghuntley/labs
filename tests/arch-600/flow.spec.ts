@@ -2,9 +2,9 @@ import { actions, eventually } from '@antithesishq/bombadil';
 import { ui } from './cells.ts';
 export * from './properties.ts';
 
-// Release on the backswing in drone view. Retry from zero, tap once in
-// gold and wait for auto-grab before banking the first secure bar.
-export const plunge_then_climb_and_bank = actions(() => {
+// Try the wrong hand in drone view. Once the rope returns us to zero,
+// tap once in gold and wait for auto-grab before banking the first bar.
+export const rescue_then_climb_and_bank = actions(() => {
   const u = ui.current, click = (id: string) => [u.clicks[id] ?? 'Wait'];
   if (!u.rendered) return ['Wait'];
   if (u.modal === 'boards') {
@@ -18,18 +18,18 @@ export const plunge_then_climb_and_bank = actions(() => {
   if (u.view === 'paused') return click(u.saved ? 'quit' : 'bank');
   if (u.saved || u.bar) return click('pause');
   if (u.live !== 'Live' || u.state !== 'swing') return ['Wait'];
-  if (!u.result && u.camera !== 'drone') return click('camera');
-  return (u.result ? u.ready : !u.forward) ? click('left') : ['Wait'];
+  if (u.camera !== 'drone') return click('camera');
+  if (!u.started) return click('right');
+  return u.ready ? click('left') : ['Wait'];
 });
 export const joins_a_live_world = eventually(() => ui.current.view === 'hud' && ui.current.live === 'Live').within(30, 'seconds');
-export const drone_sees_a_deep_plunge = eventually(() => {
+export const drone_sees_the_rope_arrest = eventually(() => {
   const u = ui.current;
-  return u.view === 'hud' && u.camera === 'drone' && u.state === 'fall' && u.drop > 30;
+  return u.view === 'hud' && u.camera === 'drone' && u.state === 'rescue' && u.drop > 0;
 }).within(45, 'seconds');
-export const miss_ends_in_wipeout = eventually(() => ui.current.view === 'result' && ui.current.wipeout).within(55, 'seconds');
-export const retry_is_a_fresh_swing_at_zero = eventually(() => {
+export const rescue_returns_to_the_same_swing = eventually(() => {
   const u = ui.current;
-  return u.view === 'hud' && u.wipeout && u.state === 'swing' && !u.bar && !u.drop && u.grips.every(g => g === 100);
+  return u.view === 'hud' && u.started && u.state === 'swing' && !u.bar && !u.drop && u.next === '0' && u.accessible;
 }).within(65, 'seconds');
 export const banks_an_auto_grab = eventually(() => ui.current.view === 'result' && ui.current.bar === 1 && !ui.current.wipeout).within(95, 'seconds');
 export const confirms_the_score = eventually(() => ui.current.receipt === 'Result submitted' && ui.current.saved && ui.current.far).within(108, 'seconds');

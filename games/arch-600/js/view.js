@@ -1,9 +1,9 @@
 import * as T from '../vendor/three.module.min.js';
-import { pivot, athlete, hands, fallingHands } from './climber.js';
+import { pivot, athlete, hands, fallingHands, lanyard } from './climber.js';
 import { gorge, onRiver } from './gorge.js';
 import { bridge } from './bridge.js';
 import { Batch, V, frame } from './shapes.js';
-import { pose, slope, clamp, mix, ease, flightProgress } from './race.js';
+import { pose, slope, clamp, mix, ease, flightProgress, isRoped, ROPE_DROP } from './race.js';
 
 // A short radial burst of spray over the river, dust over the rock bed.
 function burst(batch, at, age) {
@@ -70,6 +70,7 @@ export class View {
     const { cast, camera: cam } = this, title = mode === 'title', pov = ['pov', 'vertigo', 'finish'].includes(mode);
     const portrait = cam.aspect < .86, p = pose(r);
     if (title) Object.assign(p, { bar: 312, l: 313, r: 311, p: 312, a: -.43 + .19 * Math.sin(t * 1.92) });
+    const roped = isRoped(p.bar), plunge = r.fall && !roped;
     this.sky(t); this.arch(p.p, t);
     cast.reset();
     const root = pivot(p.p, p.sway);
@@ -78,7 +79,7 @@ export class View {
     const tags = [];
     if (r.fall?.impact) burst(cast, root, r.fall.after);
     else if (!pov) athlete(cast, p, t, title);
-    else if (!r.fall) hands(cast, p, r, t, portrait, opts.intro || 0);
+    else if (!plunge) hands(cast, p, r, t, portrait, opts.intro || 0);
     for (const peer of peers) {
       const point = athlete(cast, peer, t);
       point.y += .45;
@@ -96,7 +97,7 @@ export class View {
       fov = portrait ? 72 : 53;
       roll = portrait ? -.32 : -.235;
       cam.setViewOffset(this.w, this.h, this.w * (portrait ? -.099 : -.202), this.h * (portrait ? -.097 : -.042), this.w, this.h);
-    } else if (r.fall && mode !== 'wide') {
+    } else if (plunge && mode !== 'wide') {
       const { age, speed, impact, after } = r.fall;
       const dive = ease(age / .78), rush = speed / 65;
       const shake = impact ? .11 * Math.exp(-7 * after) : .011 * rush;
@@ -135,6 +136,16 @@ export class View {
       cam.lookAt(root.clone().add(V(overtake ? .6 : 0, -1.06, -.25)));
       fov = portrait ? 69 : 58;
     }
+    if (r.fall?.roped && mode !== 'wide') {
+      // Keep the cable in sight instead of pitching into the freefall camera.
+      cam.rotation.x += (pov ? .4 : .14) * ease(p.drop / ROPE_DROP);
+      if (r.fall.caught && !opts.reduced) {
+        const kick = Math.exp(-15 * r.fall.after);
+        fov -= 9 * kick;
+        cam.rotation.x += .08 * kick;
+        roll += .055 * kick * Math.cos(r.fall.after * 58);
+      }
+    }
     if (!r.fall && !opts.reduced && (mode === 'pov' || mode === 'drone')) {
       if (m) fov += arcPulse * ((pov ? 0 : 1.6 * m.count) + (m.perfect ? 2.5 : 0));
       if (opts.catchAge < .24) {
@@ -152,7 +163,11 @@ export class View {
     cam.rotation.z += roll + (opts.roll ?? 0);
     cam.fov = opts.fov ?? fov;
     cam.updateProjectionMatrix();
-    if (pov && r.fall && !r.fall.impact) {
+    if (pov && roped) {
+      cam.updateMatrixWorld();
+      const clip = V(-Math.min(.46, cam.aspect * .44), -.76, -.46).applyMatrix4(cam.matrixWorld);
+      lanyard(cast, p, clip);
+    } else if (pov && plunge && !r.fall.impact) {
       cam.updateMatrixWorld();
       fallingHands(cast, cam.matrixWorld, r, portrait);
     }

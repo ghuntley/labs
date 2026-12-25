@@ -47,7 +47,7 @@
     <section id="hud" hidden>
       <div id="labels"></div>
       <div class="progress"><div><span>Bar</span> <b id="bar">0</b> / 600</div><small id="phase">Ascent</small></div>
-      <div class="track"><div id="trackFill"></div><i id="marker"></i><div id="dots"></div></div>
+      <div class="track"><div id="trackFill"></div><i id="marker"></i><div id="dots"></div><span id="safety"></span></div>
       <nav aria-label="Climb options"><button id="camera" title="Camera (V)" aria-label="Change camera"><svg><use href="#camera-icon"/></svg></button><button id="pause" title="Pause (Esc)" aria-label="Pause"><svg><use href="#pause-icon"/></svg></button></nav>
       <div class="race"><b id="timer">0:00.00</b><div><span id="position"></span><span id="online">Solo</span></div></div>
       <div id="combo" hidden></div>
@@ -77,20 +77,21 @@
     </div></section>
     <dialog id="help" class="panel" aria-label="How to play">
       <button class="close" title="Close" aria-label="Close help"><svg><use href="#close-icon"/></svg></button>
-      <small>Free solo · One life</small><h2>Climb guide</h2>
+      <small>Safety rope · First 30 bars</small><h2>Climb guide</h2>
       <dl>
         <dt>One tap · Auto-grab <span>A / D · ← / → · J / L</span></dt><dd>Watch the white needle. As it moves right through gold, tap Left once. Your hand grabs the next bar automatically. Tap Right on the next forward swing, then keep alternating. Take your time before the first tap.</dd>
         <dt>Perfect <span>Mint center</span></dt><dd>Anywhere in gold works. Hit the mint center for a faster arc, less grip loss and more time to keep your streak.</dd>
         <dt>Pump &amp; dyno <span>Space · W · ↑</span></dt><dd>Hold Dyno to pump. Release it in gold instead of tapping a hand. Aim for two bars in the first half or three in the second. Auto-grab takes the farthest bar you can reach up to that target.</dd>
         <dt>Chalk <span>C · Shift</span></dt><dd>Chalk just after a catch. One hand rests while the other takes your weight. Wait for both hands before launching. Wind changes the beat and hanging on burns grip fast.</dd>
-        <dt>One mistake ends the run <span>R · Retry</span></dt><dd>Launch outside gold, release on the backswing, use the wrong hand or run out of grip and you plunge into the gorge. Auto-grab only works within reach. Every retry starts at Bar 0.</dd>
+        <dt>Safety rope <span>Bars 0–30</span></dt><dd>Miss a swing, use the wrong hand or run out of grip and the rope pulls you back to your last bar. You get grip back but lose your streak. Even a missed launch from Bar 30 is safe.</dd>
+        <dt>Free solo <span>Bars 31–600</span></dt><dd>The rope unclips when you grab Bar 31 or higher. From there, a fall sends you into Bloukrans Gorge, up to 216 m below. Press R or tap Retry to start again at Bar 0.</dd>
         <dt>Camera <span>V · S · Esc</span></dt><dd>Switch to the drone with V. Hold the eye or S, or drag down on the gorge, to look below. Esc pauses.</dd>
       </dl>
       <p>Up to eight people share the arch. Live position follows bars, not start times. Pause → End run records a partial climb. Opt in at the trophy before starting to share your bests.</p>
     </dialog>
     <dialog id="boards" class="panel" aria-label="Leaderboard">
       <button class="close" aria-label="Close leaderboard"><svg><use href="#close-icon"/></svg></button>
-      <small>Free solo · Client-reported</small><h2>Leaderboard</h2>
+      <small>Arch 600 · Client-reported</small><h2>Leaderboard</h2>
       <div class="row"><button id="fast" aria-pressed="true">Fastest 600</button><button id="far" aria-pressed="false">Furthest bar</button></div>
       <ol id="rows"></ol><p id="status"></p>
       <button id="publish" aria-pressed="false">Publish new runs: Off</button>

@@ -1,7 +1,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, readdirSync } from 'node:fs';
-import { race, tick, pose, STEP, timing, exposure, height, zAt, slope, input, result, clock } from '../../games/arch-600/js/race.js';
+import { readFileSync } from 'node:fs';
+import { race, tick, pose, STEP, ROPE_BARS, ROPE_DROP, isRoped, laneX, timing, exposure, height, zAt, slope, input, result, clock } from '../../games/arch-600/js/race.js';
+import { PerspectiveCamera } from '../../games/arch-600/vendor/three.module.min.js';
+import { View } from '../../games/arch-600/js/view.js';
+import { ropeAnchor } from '../../games/arch-600/js/bridge.js';
 import { packet } from '../../games/arch-600/js/live.js';
 import { registry } from '../../services/realtime/registry.mjs';
 import { director } from '../../games/arch-600/js/trailer.js';
@@ -24,14 +27,10 @@ function swing(r) {
   assert.equal(r.fall, null);
 }
 
-test('no safety gear or recovery in the scene, sounds, controls or copy', () => {
-  const root = new URL('../../games/arch-600/', import.meta.url);
-  const modules = readdirSync(new URL('js/', root)).map(file => `js/${file}`);
-  for (const name of ['index.html', 'style.css', ...modules]) {
-    const text = readFileSync(new URL(name, root), 'utf8');
-    assert.doesNotMatch(text, /tether|harness|carabiner|beltClip|\b(rope|arrest|cable)\b|back on|not your bar/i, name);
-    if (name === 'index.html') assert.doesNotMatch(text, /<script\b(?![^>]*data-cfasync="false")/i);
-  }
+test('the climb guide matches the rope boundary and scripts bypass Rocket Loader', () => {
+  const html = readFileSync(new URL('../../games/arch-600/index.html', import.meta.url), 'utf8');
+  assert.ok(html.includes(`Bars 0–${ROPE_BARS}`) && html.includes(`Bars ${ROPE_BARS + 1}–600`));
+  assert.doesNotMatch(html, /<script\b(?![^>]*data-cfasync="false")/i);
 });
 
 test('one continuous arch rises from Bar 0 to the exposed 300th rung and descends to 600', () => {
@@ -241,6 +240,100 @@ test('hesitation drains grip faster late in the crossing; chalk still loads the 
   assert.deepEqual(spent.events, ['launch', 'perfect', 'slip']);
 });
 
+test('the rope arrests a slip on every bar from 0 through 30 and returns to the same hand and bar', () => {
+  assert.equal(ROPE_BARS, 30);
+  for (let bar = 0; bar <= ROPE_BARS; bar++) {
+    const next = bar % 2, r = { ...race(), bar, next, combo: bar, chain: 2, best: bar, held: 4 };
+    input(r, 1 - next);
+    assert.ok(r.fall.roped && !ready(r));
+    assert.equal(r.combo, 0); assert.equal(r.chain, 0);
+    waitFor(r, s => s.fall?.caught);
+    assert.ok(r.time > .2 && r.time < 1 && !r.fall.impact);
+    assert.equal(pose(r).drop, ROPE_DROP); assert.equal(r.fall.speed, 0);
+    input(r, next); input(r, 'chalk'); input(r, 'pump');
+    advance(r, .3);
+    assert.ok(pose(r).drop > 0 && pose(r).drop < ROPE_DROP);
+    waitFor(r, s => !s.fall);
+    assert.deepEqual(r.events, ['slip', 'ropeCatch']);
+    assert.equal(r.elapsed, r.time); assert.equal(r.best, bar);
+    assert.ok(!r.chalk && !r.pump && !r.move && !r.finished);
+    assert.equal(r.held, 0); assert.equal(r.next, next); assert.equal(r.bar, bar);
+    const p = pose(r);
+    assert.deepEqual([p.p, p.l, p.r, p.drop, p.drift], [bar, bar, bar, 0, 0]);
+    swing(r); assert.equal(r.bar, bar + 1); assert.equal(r.combo, 1);
+  }
+});
+
+test('a bad release, missed reach, exhausted grip or failed triple from the last roped bar is safe', () => {
+  const late = { ...race(), bar: ROPE_BARS, angle: .74, omega: 2 };
+  input(late, 'pump'); input(late, 'release');
+  const short = { ...race(), bar: ROPE_BARS, angle: .15, omega: 1.01 };
+  input(short, 0); waitFor(short, s => s.fall);
+  const tired = { ...race(), bar: ROPE_BARS, started: true, grip: [.001, 2] };
+  tick(tired);
+  const spent = { ...race(), bar: ROPE_BARS, angle: .35, omega: 2.5, grip: [1, 100] };
+  input(spent, 'pump'); input(spent, 'release'); waitFor(spent, s => s.fall);
+  assert.equal(pose(spent).p, ROPE_BARS + 3);
+  for (const [r, reason] of [[late, 'Late release'], [short, 'Fell short'], [tired, 'Grip lost'], [spent, 'Grip lost']]) {
+    assert.equal(r.fall.reason, reason);
+    waitFor(r, s => !s.fall);
+    assert.equal(r.bar, ROPE_BARS); assert.equal(r.next, 0);
+    assert.ok(r.grip.every(g => g >= 50 && g <= 100));
+    assert.ok(r.events.includes('ropeCatch') && !r.events.includes('ropeOff'));
+    swing(r); assert.equal(r.bar, ROPE_BARS + 1);
+  }
+});
+
+test('only a secure catch beyond 30 unclips once, including a dyno skipping the boundary', () => {
+  for (const dyno of [false, true]) {
+    const r = { ...race(), bar: ROPE_BARS - 1 };
+    if (dyno) {
+      input(r, 'pump'); waitFor(r, center); input(r, 'release');
+      assert.equal(r.move.count, 3);
+    } else {
+      swing(r); assert.equal(r.bar, ROPE_BARS);
+      waitFor(r, center); input(r, r.next);
+    }
+    waitFor(r, s => pose(s).p > ROPE_BARS);
+    assert.ok(r.move && isRoped(r.bar) && !r.events.includes('ropeOff'));
+    waitFor(r, s => !s.move);
+    assert.ok(!isRoped(r.bar)); assert.equal(r.events.at(-1), 'ropeOff');
+    swing(r);
+    assert.equal(r.events.filter(e => e === 'ropeOff').length, 1);
+  }
+});
+
+test('POV and drone draw the local and remote lanyards independently at the last post', () => {
+  // Record the world-space lines and project them with the real camera, without WebGL.
+  const camera = new PerspectiveCamera(65, 390 / 844, .027, 2700), links = [];
+  const cast = { reset() { links.length = 0; }, add() {}, link(color, a, b) { links.push([a, b]); }, flush() {} };
+  const view = { camera, cast, sky() {}, arch() {}, renderer: { render() { camera.updateMatrixWorld(); } } };
+  const tether = x => links.find(([a, b]) => a.equals(ropeAnchor(ROPE_BARS, x)) && a.distanceTo(b) > .2);
+  for (const mode of ['pov', 'drone']) {
+    for (const local of [true, false]) {
+      const r = { ...race(), bar: local ? ROPE_BARS : ROPE_BARS + 1 };
+      const peer = { ...pose({ ...race(), bar: local ? ROPE_BARS + 1 : ROPE_BARS }), seatId: 1, x: laneX(1) };
+      View.prototype.render.call(view, r, [peer], mode, 0);
+      assert.equal(!!tether(0), local);
+      assert.equal(!!tether(peer.x), !local);
+      if (local) {
+        const [a, b] = tether(0), point = a.clone().lerp(b, .5).project(camera);
+        assert.ok(point.toArray().every(n => Math.abs(n) < 1), `${mode}: tether outside the phone viewport`);
+      }
+    }
+  }
+});
+
+test('a slip at 31 plunges to the floor, keeps the last score and retries at zero', () => {
+  const r = { ...race(), bar: ROPE_BARS + 1, elapsed: 15 };
+  input(r, 1); advance(r, 4);
+  assert.ok(!r.fall.roped && r.fall.impact && !r.fall.caught);
+  assert.equal(pose(r).drop, height(r.bar)); assert.equal(r.elapsed, 15);
+  assert.deepEqual(r.events, ['slip', 'impact']);
+  assert.equal(result(r)[0].score, ROPE_BARS + 1);
+  const retry = race(); assert.equal(retry.bar, 0); assert.ok(isRoped(retry.bar) && !retry.fall);
+});
+
 test('freefall accelerates all 216 metres, hits once and cannot resume or score a finish', () => {
   const r = { ...race(), bar: 300, combo: 9, best: 9 };
   input(r, 0);
@@ -295,6 +388,7 @@ test('a complete crossing accepts every online pose and freezes both scores', ()
   }
   assert.ok(r.finished && r.bar === 600 && r.dynos > 50 && r.best > 10);
   assert.deepEqual(r.events.filter(Number.isInteger), [100, 300, 500, 600]);
+  assert.equal(r.events.filter(e => e === 'ropeOff').length, 1);
   const scores = result(r); assert.equal(scores.length, 2);
   input(r, 0); advance(r, 2); assert.deepEqual(result(r), scores);
   for (const s of scores) assert.ok(rules.boards[s.board](s));

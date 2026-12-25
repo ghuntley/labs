@@ -219,8 +219,10 @@ const arch = {
     [s.p, s.l, s.r].every(n => integer(n, s.bar * 100, s.bar * 100 + 300)),
 };
 
-// Free-solo runs start on the launch bar (0). Allow a few centimetres of
-// overshoot beyond a triple, then a one-way descent and horizontal drift (cm).
+// Keep the v2 packet, including one-way plunges from cached clients. Only a
+// short drop on a roped bar can reverse. Samples may skip the entire re-grab.
+// Mirror ROPE_BARS and ROPE_DROP (cm) from Arch 600's separately packaged race.js.
+const archRopeBars = 30, archRopeDrop = 250;
 const climber = shape({ bar: count(600), p: count(60040), l: count(60040), r: count(60040),
   a: count(1200, -1200), sway: count(100, -100), left: count(100), right: count(100),
   drop: count(21600), drift: count(800, -800) });
@@ -228,7 +230,8 @@ const crossing = {
   max: 8,
   validate: (s, prev) => climber(s) && s.bar >= (prev?.bar ?? 0) &&
     [s.p, s.l, s.r].every(n => integer(n, s.bar * 100, s.bar * 100 + 340)) &&
-    (!prev?.drop || (s.bar === prev.bar && s.drop >= prev.drop)),
+    (!prev?.drop || (prev.bar <= archRopeBars && prev.drop <= archRopeDrop) ||
+      (s.bar === prev.bar && s.drop >= prev.drop)),
 };
 const archTime = ({ score, stats }) => exact(stats, 'ms') && integer(stats.ms, 1, 86_400_000) && score === 86_400_000 - stats.ms;
 

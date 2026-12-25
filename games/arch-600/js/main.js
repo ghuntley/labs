@@ -2,7 +2,7 @@ import { View } from './view.js';
 import { Sound } from './audio.js';
 import { bind } from './input.js';
 import { live } from './live.js';
-import { STEP, IMPACT_TIME, race, tick, pose, input, timing, result, clock, clamp } from './race.js';
+import { STEP, IMPACT_TIME, ROPE_BARS, isRoped, race, tick, pose, input, timing, result, clock, clamp } from './race.js';
 
 const $ = id => document.getElementById(id);
 const number = n => Math.round(n * 1000);
@@ -18,7 +18,7 @@ function store(key, n) {
 }
 const feedback = {
   100: '100 · Into the gorge', 300: 'That’s middle! · 300', 500: '500 · Last push', 600: '600 · Made it!',
-  impact: 'Wipeout!',
+  impact: 'Wipeout!', ropeCatch: 'Rope catch!', ropeOff: 'Rope off · Free solo!',
   chalk: 'Shake it out', fresh: 'Fresh grip', perfect: 'Perfect!', dyno2: 'Dyno ×2', dyno3: 'Dyno ×3',
 };
 
@@ -61,7 +61,7 @@ export function start() {
     submission = null;
     release(); r = race(); change('title');
     $('personal').hidden = false;
-    $('personal').textContent = best ? `Free solo · Best ${fastest ? clock(fastest) : `bar ${best}`}` : 'Free solo · One life';
+    $('personal').textContent = best ? `Personal best · ${fastest ? clock(fastest) : `bar ${best}`}` : `Safety rope · First ${ROPE_BARS} bars`;
   }
   function resume() {
     if (document.hidden) return;
@@ -163,11 +163,14 @@ export function start() {
     const { next, fall } = r, beat = timing(r);
     const risk = Math.min(...r.grip) < 30;
     const hud = $('hud');
-    const state = r.finished ? 'finished' : fall?.impact ? 'impact' : fall ? 'fall' : r.chalk ? 'chalk' : r.move ? 'reach' : 'swing';
-    Object.assign(hud.dataset, { camera, next, state, drop: Math.round(fall?.drop ?? 0), peers: peers.length,
+    const roped = isRoped(r.bar);
+    const state = r.finished ? 'finished' : fall?.impact ? 'impact' : fall?.roped ? 'rescue' : fall ? 'fall' :
+      r.chalk ? 'chalk' : r.move ? 'reach' : 'swing';
+    Object.assign(hud.dataset, { camera, next, state, roped, drop: Math.round(fall?.drop ?? 0), peers: peers.length,
       ready: beat.ready, perfect: beat.perfect, left: Math.round(r.grip[0]), right: Math.round(r.grip[1]) });
     hud.classList.toggle('critical', risk && !fall);
     $('bar').textContent = r.bar;
+    $('safety').textContent = roped ? `Safety rope · 1–${ROPE_BARS}` : 'Free solo';
     $('phase').textContent = r.bar < 300 ? 'Ascent' : r.bar === 300 ? 'Middle' : r.finished ? 'Finish' : 'Descent';
     $('timer').textContent = clock(number(r.elapsed));
     $('trackFill').style.width = $('marker').style.left = `${r.bar / 6}%`;
@@ -218,8 +221,9 @@ export function start() {
     const gust = $('gust');
     gust.hidden = !!fall || r.finished || Math.abs(r.wind) < (gust.hidden ? .5 : .32);
     if (!gust.hidden) gust.textContent = r.wind > 0 ? 'Wind gust →' : '← Wind gust';
-    const tip = r.bar < 3 ? ' · Auto-grab' : r.bar < 10 ? ' · Mint = Perfect' : '';
+    const tip = r.bar < 3 ? ' · Auto-grab' : r.bar < 10 ? ' · Mint = Perfect' : r.bar === ROPE_BARS ? ' · Last roped bar' : '';
     $('prompt').textContent = r.finished || fall?.impact ? '' :
+      fall?.roped ? `Safety rope · Back to Bar ${r.bar}` :
       fall ? `Freefall · ${Math.ceil(fall.depth - fall.drop)} m left · ${Math.round(fall.speed)} m/s` :
       r.chalk ? `${r.chalk.hand ? 'Right' : 'Left'} tape · ${Math.round(r.tape[r.chalk.hand])}%` :
       r.move ? `Auto-grab · Bar ${r.bar + r.move.count}` : r.pump ? 'Release dyno in gold' :
@@ -243,17 +247,21 @@ export function start() {
       if (event === 'streak') $('combo').classList.add('milestone');
       if (event === 300) apex = now;
       if (event === 600) { ending = now; $('pause').disabled = true; }
-      if (event === 'slip') $('camera').disabled = $('pause').disabled = true;
+      if (event === 'slip') {
+        reset(); look = false;
+        if (!r.fall.roped) $('camera').disabled = $('pause').disabled = true;
+      }
       const message = event === 'slip' ? r.fall.reason : feedback[event];
       if (!message) continue;
-      const important = typeof event === 'number' || event === 'impact' || event === 'slip';
+      const milestone = typeof event === 'number' || event === 'ropeOff';
+      const important = milestone || event === 'impact' || event === 'slip' || event === 'ropeCatch';
       if (!important && priority && now < until) continue;
       // One floating badge at a time. Streaks and gusts have their own HUD slots.
-      const life = typeof event === 'number' ? 1.78 : event === 'perfect' ? .5 : .69;
+      const life = milestone ? 1.78 : event === 'perfect' ? .5 : .69;
       const badge = document.createElement('span');
       badge.style.animationDuration = `${life}s`;
       badge.textContent = message;
-      if (event === 'perfect') badge.className = 'perfect';
+      if (event === 'perfect' || event === 'ropeCatch' || event === 'ropeOff') badge.className = event;
       $('call').replaceChildren(badge);
       priority = important;
       until = now + life;
@@ -271,7 +279,7 @@ export function start() {
     now += dt;
     if (screen === 'title') { view.render(r, [], 'title', now); return; }
     view.adapt(elapsed);
-    if (elapsed > dt && playing() && r.started && !r.fall) r.elapsed += elapsed - dt;
+    if (elapsed > dt && playing() && r.started && (!r.fall || r.fall.roped)) r.elapsed += elapsed - dt;
     accum += dt;
     const wind = world?.windTime();
     while (accum >= STEP) {
@@ -287,7 +295,7 @@ export function start() {
     const intro = r.started ? 0 : clamp((.42 - r.time) * 3);
     const tags = view.render(r, peers, camera, now, { down, intro, catchAge: now - caught, reduced: reduced.matches });
     updateHUD(peers, tags);
-    if ((r.finished && now - ending > 2.15) || r.fall?.after >= IMPACT_TIME) complete();
+    if ((r.finished && now - ending > 2.15) || (r.fall?.impact && r.fall.after >= IMPACT_TIME)) complete();
   }
   function hide() { if (r.finished && screen === 'hud') complete(); else pause(); sound.sleep(); }
   document.addEventListener('visibilitychange', () => { if (document.hidden) hide(); last = 0; });

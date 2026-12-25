@@ -44,7 +44,7 @@ export const ui = extract(({ document: d, window: w }) => {
     width: parseFloat(el('zone')?.style.width ?? ''),
     perfect: hud?.perfect === 'true', sweetVisible: shown('sweet'),
     sweet: parseFloat(el('sweet')?.style.left ?? ''), sweetWidth: parseFloat(el('sweet')?.style.width ?? ''),
-    freeSolo: !/tether|harness|back on|not your bar/i.test(text('game')),
+    safety: shown('safety') ? text('safety') : '', roped: hud?.roped === 'true', started: text('timer') !== '0:00.00',
     bar: Number(text('bar')), phase: text('phase'), combo: shown('combo') ? text('combo') : '',
     route: parseFloat(el('marker')?.style.left ?? ''), camera: hud?.camera, state: hud?.state, next: hud?.next,
     grips: [Number(hud?.left), Number(hud?.right)],

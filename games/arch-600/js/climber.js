@@ -1,11 +1,26 @@
 import { V, frame } from './shapes.js';
-import { height, zAt, slope, clamp } from './race.js';
+import { height, zAt, slope, clamp, ease, isRoped, ROPE_BARS, ROPE_DROP } from './race.js';
+import { ropeAnchor } from './bridge.js';
 
 const skin = 0xd98457, ink = 0x141d2d, blue = 0x1455de, seam = 0x33465e, snow = 0xf5f2e9;
 const orange = 0xff9411, lime = 0xffcf24, rubber = 0x101522, teal = 0x20d5bd;
 const jerseys = [snow, 0xff4a20, 0x168dfa, 0x33d49f, 0xffc61e, 0xb559fb, 0xcdf226, 0xff3864];
 export const pivot = (p, x = 0) => V(x, height(p), zAt(p));
 const matrixAt = (base, ...args) => base.clone().multiply(frame(...args));
+
+// Same trolley and braided line for the POV chest clip and each athlete's belt.
+export function lanyard(batch, p, clip) {
+  const bar = Math.min(ROPE_BARS, p.p), top = ropeAnchor(bar, p.x);
+  const slack = 1 - ease(p.drop / ROPE_DROP);
+  const bend = top.clone().lerp(clip, .48).add(V(-.06 * slack, -.05 * slack, 0));
+  batch.add('box', ink, top, .072, .07, .14, [slope(bar), 0, 0]);
+  batch.add('box', teal, top, .078, .076, .068, [slope(bar), 0, 0]);
+  batch.link(lime, top, bend, .018);
+  batch.link(lime, bend, clip, .018);
+  batch.add('ball', lime, bend, .019, .019, .019);
+  batch.link(ink, top, top.clone().lerp(bend, .18), .026);
+  batch.link(teal, bend.clone().lerp(clip, .88), clip, .03);
+}
 
 // A small climbing rig in a torso-local frame. Both targets stay in world
 // space: arms plant on their own steel rungs even as the hips swing past.
@@ -16,7 +31,9 @@ export function athlete(batch, p, t, title = false) {
   const swing = p.a, bob = .028 * Math.sin(t * 3.7 + id);
   hang.y += -.766 + .119 * swing * swing - p.drop + bob;
   hang.z -= .39 * swing + p.drift;
-  const spin = Math.sqrt(p.drop) * .72;
+  // Cached v2 clients can still plunge beyond the reach of the rope.
+  const roped = isRoped(p.bar) && p.drop <= ROPE_DROP;
+  const spin = Math.sqrt(p.drop) * (roped ? .1 : .72);
   const base = frame(hang, -.16 + .28 * swing - spin, title ? 2.12 : .16 + spin * .42,
     .11 * swing + (title ? -.13 : 0) + .48 * Math.sin(spin));
   const ball = (c, pos, a, b, d, rot, world = base) => batch.add('ball', c, pos, a, b, d, rot, world);
@@ -30,6 +47,12 @@ export function athlete(batch, p, t, title = false) {
   link(skin, V(0, .13, 0), V(0, -.06, 0), .093);
   ball(ink, V(0, .011, 0), .133, .042, .127);
   ball(ink, V(0, -.579, .018), .216, .17, .159);
+  if (roped) {
+    batch.add('rod', orange, V(0, -.51, .018), .224, .064, .168, null, base);
+    const clip = V(-.222, -.51, .018).applyMatrix4(base);
+    batch.add('ball', ink, clip, .048, .061, .045);
+    lanyard(batch, p, clip);
+  }
   for (const side of [-1, 1]) {
     for (let i = -1; i <= 1; i++) {
       box(i ? suit : orange, V(i * .061, -.18, .161 * side), .04, .1, .012, [0, 0, -.31]);
@@ -65,9 +88,11 @@ export function athlete(batch, p, t, title = false) {
   for (const s of [-1, 1]) {
     const direction = title ? -s : s;
     const free = direction > 0 ? p.right : p.left;
-    const hand = p.drop ? V(.87 * s, -.03 + .23 * Math.sin(spin * 3 + s), -.22).applyMatrix4(base) :
-      pivot(direction > 0 ? p.r : p.l, x + direction * (title ? .393 : .334));
-    if (!p.drop) hand.y -= free * .15;
+    const hand = pivot(direction > 0 ? p.r : p.l, x + direction * (title ? .393 : .334));
+    if (p.drop) {
+      const loose = V(.87 * s, -.03 + .23 * Math.sin(spin * 3 + s), -.22).applyMatrix4(base);
+      hand.lerp(loose, free);
+    } else hand.y -= free * .15;
     const shoulder = V(.222 * s, -.064, 0).applyMatrix4(base);
     const elbow = shoulder.clone().lerp(hand, .486);
     const flex = clamp(.82 - shoulder.distanceTo(hand), 0, .28);
@@ -146,12 +171,13 @@ export function fallingHands(batch, eye, r, portrait) {
 }
 
 export function hands(batch, p, r, t, portrait, intro = 0) {
-  const arch = frame(pivot(p.p), slope(p.p));
+  const offset = V(0, -p.drop, -p.drift);
+  const arch = frame(pivot(p.p).add(offset), slope(p.p));
   const centers = [];
   for (const s of [-1, 1]) {
     const h = +(s > 0), b = h ? p.r : p.l;
     const open = Math.max(intro, h ? p.right : p.left), shake = r.chalk ? open : intro;
-    const target = pivot(b, s * (portrait ? .229 : .325));
+    const target = pivot(b, s * (portrait ? .229 : .325)).add(offset);
     const hand = frame(target, slope(b));
     const x = -s * (shake * (portrait ? .085 : .066) + open * .021) + Math.sin(t * 46) * shake * .019;
     const wrist = matrixAt(hand, V(x, -open * .171 - shake * .225, open * .081 + .06 * shake),

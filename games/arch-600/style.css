@@ -44,12 +44,13 @@ footer kbd:last-of-type{margin-right:5px}
 #hud[data-state=reach]{--beat:var(--mint)}
 #hud[data-state=reach] #prompt{color:var(--mint)}
 #hud[data-state=reach] :is(#needle,#sweet),#swing.back #sweet{display:none}
-#hud:is([data-state=fall],[data-state=impact],[data-state=finished]) :is(#controls,#swing,nav){display:none}
+#hud:is([data-state=rescue],[data-state=fall],[data-state=impact],[data-state=finished]) :is(#controls,#swing,nav){display:none}
+#hud[data-state=rescue]{box-shadow:inset 0 0 11vh #22deb75c}
 #hud[data-state=fall]{box-shadow:inset 0 0 14vh #07111ee0}
 #hud[data-state=impact]{animation:impact .72s ease-out both}
 @keyframes impact{from{background-color:#fff}25%{background-color:#f64a263d}to{background-color:#061524bb}}
 #hud:is([data-state=fall],[data-state=impact]) #call{color:white;text-shadow:0 3px 1px #a21d0c,0 4px 10px #000}
-#hud[data-state=fall] #prompt{bottom:calc(var(--bottom) + 6vh)}
+#hud:is([data-state=fall],[data-state=rescue]) #prompt{bottom:calc(var(--bottom) + 6vh)}
 #combo,#gust{position:absolute;left:var(--left);padding:4px 9px;background:var(--glass);border-radius:4px;transform-origin:left center;letter-spacing:.035em}
 #gust{top:calc(var(--top) + 112px);font:800 18px/1 Condensed,sans-serif;border-left:3px solid var(--mint)}
 #dots i.falling{background:#ff6044;z-index:3;top:14px}
@@ -59,6 +60,8 @@ footer kbd:last-of-type{margin-right:5px}
 .progress small{margin-top:6px;color:white;font:700 12px Barlow,sans-serif}
 .track{position:absolute;top:calc(var(--top) + 21px);left:50%;transform:translateX(-50%);height:8px;width:min(34vw,460px);border:2px solid #071825;border-radius:5px;background:linear-gradient(90deg,#ffffff42 48%,white 48% 50%,#ffffff42 50%),#061826ab;box-shadow:0 1px 6px #07172544}
 #trackFill{height:100%;background:var(--sun)}
+#safety{position:absolute;top:18px;left:50%;transform:translateX(-50%);white-space:nowrap;font:800 16px/1 Condensed,sans-serif;letter-spacing:.05em;color:var(--sun);background:var(--glass);padding:5px 10px;border-radius:4px;border-left:3px solid currentColor}
+#hud[data-roped=true] #safety{color:var(--mint)}
 #marker,#dots i{position:absolute;top:50%;transform:translate(-50%,-50%) rotate(45deg);width:15px;height:15px;border-radius:3px;background:var(--sun);border:2px solid #061825;z-index:2}
 #dots i{width:10px;height:10px;z-index:1;background:var(--mint)}
 .race{left:auto;right:calc(var(--right) + clamp(119px,9vw,160px));text-align:right;min-width:80px;font-variant-numeric:tabular-nums}
@@ -70,7 +73,8 @@ footer kbd:last-of-type{margin-right:5px}
 #call,#prompt,#swing{position:absolute;left:50%;transform:translateX(-50%);text-align:center}
 #call{top:36%;font:italic 800 clamp(22px,min(6.8vw,6vh),48px)/1 Condensed,sans-serif;letter-spacing:.035em;color:var(--sun);white-space:nowrap}
 #call span{display:block;padding:.17em .58em .23em;transform:skewX(-7deg);border-radius:4px;background:var(--glass);border-inline:4px solid currentColor;box-shadow:0 4px 12px #04121e55}
-#call .perfect{color:var(--ink);background:var(--mint);border-color:white;text-shadow:none;box-shadow:0 3px #117f77,0 0 22px #51f6cf66}
+#call .perfect,#call .ropeCatch{color:var(--ink);background:var(--mint);border-color:white;text-shadow:none;box-shadow:0 3px #117f77,0 0 22px #51f6cf66}
+#call .ropeOff{color:var(--ink);background:var(--sun);border-color:white;text-shadow:none;box-shadow:0 3px #bc7105,0 0 24px #ffcf2280}
 @media(prefers-reduced-motion:no-preference){
   #call span{animation-name:badge;animation-timing-function:ease-out;animation-fill-mode:both}
   #combo.milestone,#gust{animation:pop .32s ease-out}
@@ -155,6 +159,7 @@ dt span{color:var(--sun);font:700 13px Barlow,sans-serif}
 }
 @media(max-width:585px) and (orientation:portrait){
   .track{top:calc(var(--top) + 58px);left:50%;width:calc(100% - var(--left) - var(--right) - 8px)}
+  #safety{left:auto;right:0;transform:none;font-size:15px}
   #hud{--size:clamp(76px,23vw,105px);--base:calc(var(--bottom) + 8px)}
   #controls #pump,#controls #chalk{bottom:calc(var(--base) + var(--size) + 12px);width:var(--size);min-height:52px;font-size:19px}
   #chalk{left:var(--left)}#pump{right:var(--right)}

@@ -1,4 +1,4 @@
-import { clamp, mix } from './race.js';
+import { clamp, laneX, mix } from './race.js';
 
 const factors = { p: 100, l: 100, r: 100, left: 100, right: 100, sway: 100, drop: 100, drift: 100, a: 1000 };
 export function packet(p) {
@@ -39,7 +39,7 @@ export class Field {
     }
     // Everyone gets the outside view. Lane is cosmetic; rank and geometry
     // along the arch only depend on the shared absolute rung coordinates.
-    return peers.sort((a, b) => a.seatId - b.seatId).map((p, i) => ({ ...p, x: (i + 1) * 1.05 }));
+    return peers.sort((a, b) => a.seatId - b.seatId).map((p, i) => ({ ...p, x: laneX(i + 1) }));
   }
 }
 

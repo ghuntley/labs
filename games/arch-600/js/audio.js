@@ -72,6 +72,18 @@ export class Sound {
       this.hiss(1600, 'highpass', .34, .21, .13); this.hiss(2100, 'bandpass', .39, .3, .31);
     } else if (event === 'slip') {
       this.hiss(625, 'lowpass', 1.17, .86);
+    } else if (event === 'ropeCatch') {
+      // Sharp webbing snap, low arrest thump and a short tension twang.
+      this.hiss(3400, 'highpass', .075, .69);
+      pulse(223, 49, .22, .82, 0, 'triangle');
+      pulse(380, 770, .29, .27, .022);
+    } else if (event === 'ropeOff') {
+      // The gate clicks open, followed by an upward rush past the last anchor.
+      this.hiss(3800, 'highpass', .064, .53, .035);
+      pulse(1840, 1290, .11, .3, .045, 'triangle');
+      pulse(2440, 2440, .31, .19, .12);
+      this.hiss(1280, 'bandpass', .62, .54, .14);
+      pulse(370, 1480, .55, .37, .15, 'triangle');
     } else if (event === 'impact') {
       pulse(164, 29, .52, .95, 0, 'triangle');
       this.hiss(2500, 'highpass', .16, .8);

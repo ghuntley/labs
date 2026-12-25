@@ -1,6 +1,7 @@
 // Against an empty serve-realtime: CHROME=... NODE_PATH=... node tests/arch-600/browser.mjs
 import { createRequire } from 'node:module';
 import assert from 'node:assert/strict';
+import { ROPE_BARS, height } from '../../games/arch-600/js/race.js';
 const { chromium } = createRequire(import.meta.url)('playwright-core');
 const url = process.env.ARCH_URL || 'http://localhost:8766/games/arch-600/';
 const browser = await chromium.launch({ executablePath: process.env.CHROME, args: ['--no-sandbox', '--enable-unsafe-swiftshader'] });
@@ -50,15 +51,28 @@ try {
   assert.match(await b.page.locator('#labels div:visible').first().innerText(), /· 1/);
   await a.tap('#pause'); await a.screen('paused'); await b.peers(0);
   await a.tap('#resume'); await a.screen('hud'); await b.peers(1);
-  await a.tap('#left'); // Wrong hand after a real catch. No second chance.
+  await a.tap('#left'); // Wrong hand after a real catch. Keep the same live seat.
+  await a.page.waitForSelector('#hud[data-state=rescue][data-roped=true]');
+  assert.equal(await a.page.locator('#left').isVisible(), false);
+  await b.page.waitForFunction(() => document.querySelector('#dots .falling') &&
+    /↓ [1-3] m/.test(document.querySelector('#labels').textContent));
+  await a.page.waitForSelector('#hud[data-state=swing][data-next="1"]');
+  assert.equal(await a.page.textContent('#bar'), '1');
+  await a.inspect(); await b.peers(1);
+  for (let bar = 2; bar <= ROPE_BARS + 1; bar++) {
+    await a.climb(bar % 2 ? 'left' : 'right', bar, bar % 2 ? 'a' : 'd');
+  }
+  await a.page.waitForSelector('#hud[data-roped=false] #call .ropeOff');
+  assert.equal(await a.page.textContent('#safety'), 'Free solo');
+  await a.tap('#left'); // This time it is a free-solo fall.
   await a.page.waitForSelector('#hud[data-state=fall]');
   assert.equal(await a.page.locator('#left').isVisible(), false);
   await b.page.waitForFunction(() => document.querySelector('#dots .falling') &&
     /↓ (?:[5-9]\d|1\d\d) m/.test(document.querySelector('#labels').textContent));
   await a.screen('result'); await b.peers(0);
   assert.match(await a.page.textContent('#runInfo'), /Wipeout · Wrong hand/);
-  assert.equal(await a.page.textContent('#finish'), 'Bar 1 / 600');
-  assert.equal(await a.page.getAttribute('#hud', 'data-drop'), '150');
+  assert.equal(await a.page.textContent('#finish'), `Bar ${ROPE_BARS + 1} / 600`);
+  assert.equal(Number(await a.page.getAttribute('#hud', 'data-drop')), Math.round(height(ROPE_BARS + 1)));
   await a.page.waitForFunction(() => document.querySelector('#receipt').textContent === 'Result submitted');
   await a.tap('#board'); await a.tap('#far');
   await a.page.waitForFunction(() => document.querySelector('#status').textContent.startsWith('Your rank:'));
@@ -78,7 +92,7 @@ try {
   assert.equal(await a.page.evaluate(() => visualViewport.scale), 1);
   assert.equal(await a.page.textContent('#bar'), '1');
   await a.page.close();
-  console.log('OK: one-tap auto-grab, two live profiles, leave/rejoin, remote plunge, wipeout, publication, retry, multi-touch cancellation and rapid taps');
+  console.log('OK: one-tap auto-grab, two live profiles, leave/rejoin, rope save, unclip, remote plunge, wipeout, publication, retry, multi-touch cancellation and rapid taps');
 
   const solo = await phone(375, 667);
   await solo.page.addInitScript(() => Object.defineProperty(window, 'localStorage', { get() { throw Error('denied'); } }));
@@ -95,8 +109,11 @@ try {
   await solo.page.waitForFunction(() => document.querySelector('#online').textContent === 'Live');
   assert.equal(await solo.page.textContent('#bar'), '2');
   await solo.climb('left', 3, 'a');
-  await solo.screen('result'); // Hang on until grip is exhausted.
-  assert.match(await solo.page.textContent('#runInfo'), /Wipeout · Grip lost/);
+  await solo.page.waitForSelector('#hud[data-state=rescue]'); // Hang until grip is exhausted.
+  await solo.page.waitForSelector('#hud[data-state=swing][data-next="1"]');
+  assert.equal(await solo.page.textContent('#bar'), '3');
+  await solo.climb('right', 4, 'd');
+  await solo.tap('#pause'); await solo.tap('#bank'); await solo.screen('result');
   await solo.page.keyboard.press('r'); await solo.screen('hud');
   assert.equal(await solo.page.textContent('#bar'), '0');
   await solo.page.close();

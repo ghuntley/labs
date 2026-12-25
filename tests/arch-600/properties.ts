@@ -1,5 +1,6 @@
 import { always } from '@antithesishq/bombadil';
 import { ui } from './cells.ts';
+import { ROPE_BARS, ROPE_DROP } from '../../games/arch-600/js/race.js';
 
 export const catalogues_link_once = always(() => ui.current.listed);
 export const exactly_one_screen = always(() => {
@@ -10,7 +11,7 @@ export const no_zoom_and_full_size_targets = always(() => !ui.current.screen || 
 export const webgl_buffer_tracks_viewport = always(() => !ui.current.rendered || ui.current.valid);
 export const all_controls_reachable_from_both_views = always(() => {
   const u = ui.current;
-  const ended = ['impact', 'fall', 'finished'].includes(u.state ?? '');
+  const ended = ['rescue', 'impact', 'fall', 'finished'].includes(u.state ?? '');
   return u.view !== 'hud' || (u.rendered && (ended ? !u.controls : u.accessible) && ['pov', 'drone'].includes(u.camera ?? ''));
 });
 export const bounded_grip_and_position = always(() => {
@@ -23,7 +24,11 @@ export const arch_and_progress_agree = always(() => {
   return u.view !== 'hud' || (Number.isInteger(u.bar) && u.bar >= 0 && u.bar <= 600 && Math.abs(u.route * 6 - u.bar) < .01 &&
     u.phase === (u.bar < 300 ? 'Ascent' : u.bar === 300 ? 'Middle' : u.bar === 600 ? 'Finish' : 'Descent'));
 });
-export const free_solo_copy_only = always(() => ui.current.freeSolo);
+export const safety_badge_matches_last_secure_bar = always(() => {
+  const u = ui.current;
+  return u.view !== 'hud' || (u.roped === (u.bar <= ROPE_BARS) &&
+    u.safety === (u.roped ? `Safety rope · 1–${ROPE_BARS}` : 'Free solo'));
+});
 export const ready_only_in_the_forward_band = always(() => {
   const u = ui.current;
   return u.view !== 'hud' || !u.ready || (u.forward && u.state === 'swing' &&
@@ -51,12 +56,14 @@ export const flight_shows_auto_grab_without_a_second_input = always(() => {
 export const plunge_has_no_grab_or_chain = always(() => {
   const u = ui.current;
   if (u.view !== 'hud') return true;
+  if (u.state === 'rescue') return u.roped && !u.combo && !u.controls && !u.ready &&
+    u.drop >= 0 && u.drop <= Math.round(ROPE_DROP) && u.prompt.endsWith(`Back to Bar ${u.bar}`);
   return u.state === 'fall' || u.state === 'impact' ?
-    !u.combo && !u.controls && !u.ready && u.drop >= (u.state === 'impact' ? 149 : 0) && u.drop <= 216 : u.drop === 0;
+    !u.roped && !u.combo && !u.controls && !u.ready && u.drop >= (u.state === 'impact' ? 149 : 0) && u.drop <= 216 : u.drop === 0;
 });
 export const wipeout_ends_at_last_secure_bar = always(() => {
   const u = ui.current;
-  return u.view !== 'result' || !u.wipeout || (u.state === 'impact' && u.result === `Bar ${u.bar} / 600` && u.bar < 600);
+  return u.view !== 'result' || !u.wipeout || (u.state === 'impact' && u.result === `Bar ${u.bar} / 600` && u.bar > ROPE_BARS && u.bar < 600);
 });
 export const pause_and_results_have_exits = always(() => {
   const u = ui.current;
