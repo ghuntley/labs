@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Edit the plan · The Programmer's Apprentice (Waters, 1981)</title>
+  <meta name="description" content="Interactive exploration of Richard C. Waters' Knowledge-Based Program Editor: step through the 1981 DELETE session, compose temporal-sequence loop plans, and trace side effects.">
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="style.css">
+  <script data-cfasync="false" type="module" src="main.js"></script>
+</head>
+<body>
+  <header>
+    <a href="/" class="brand"><span>△</span> labs.ghuntley.com</a>
+    <span class="label">PLT / PROGRAMMER'S APPRENTICE</span>
+    <a href="https://ijcai.org/proceedings/1981/175" target="_blank" rel="noopener">IJCAI-81 paper ↗</a>
+  </header>
+
+  <main>
+    <div class="intro">
+      <div>
+        <div class="label blue">Experiment 02 &nbsp; / &nbsp; Plan Calculus · Waters (1981)</div>
+        <h1>Edit the plan<span>.</span></h1>
+      </div>
+      <p>Richard Waters' <strong>Programmer's Apprentice</strong> didn't edit characters or parse trees — it edited explicit data-flow and control-flow <em>plans</em>. Step through the 1981 <code>DELETE</code> session, compose loop fragments as streams, and trace side effects.</p>
+    </div>
+
+    <section class="lab" aria-label="1981 DELETE Scenario Workbench">
+      <div class="controls">
+        <div class="pills" id="frame-pills"></div>
+        <div class="actions">
+          <button id="prev-frame">← Prev</button>
+          <button id="next-frame" class="solid">Next frame →</button>
+        </div>
+      </div>
+      <div class="cmdbar" id="frame-cmd"></div>
+      <div class="stage" id="plan-stage"></div>
+      <div class="legend">
+        <span><i style="background:#244de0"></i>Data-flow arc</span>
+        <span><i style="background:#64748b"></i>Control-flow arc</span>
+        <span><i style="background:#ea580c"></i>Open port</span>
+        <span><i style="background:#08714f"></i>Shared / PBM segment</span>
+        <span><i style="background:#bb422b"></i>Side-effect trace</span>
+      </div>
+      <div class="bottom">
+        <div id="frame-summary" aria-live="polite"></div>
+        <span id="frame-delta" class="label"></span>
+      </div>
+    </section>
+
+    <div class="duo">
+      <section class="code">
+        <div class="codebar">
+          <b>Coder output (live from Plan)</b>
+          <div>
+            <button id="lang-lisp" aria-pressed="true">Lisp (1981)</button>
+            <button id="lang-js" aria-pressed="false">Modern JS</button>
+          </div>
+        </div>
+        <pre id="delete-code"></pre>
+        <div class="id" id="delete-focus"></div>
+      </section>
+
+      <section class="panel">
+        <div class="controls" style="padding:0 0 10px 0">
+          <span class="label blue">Figure 4 · Live Hash Table Simulator</span>
+          <button id="reset-buckets" class="pill">Reset TBL</button>
+        </div>
+        <p style="font-size:14px;margin-bottom:8px" id="frame-note"></p>
+        <div class="buckets" id="bucket-list"></div>
+        <div class="label" style="margin-top:10px">Run DELETE(symbol) on TBL</div>
+        <div class="sym-grid" id="sym-grid"></div>
+        <div class="trace-log" id="delete-trace" aria-live="polite"></div>
+      </section>
+    </div>
+
+    <section class="section" aria-label="Loop Fragment Composer">
+      <div class="label blue">02 &nbsp; / &nbsp; Section IV · Loops as Temporal Sequences</div>
+      <h2>Compose a loop without touching variables.</h2>
+      <p>Waters' Analyzer decomposes loops into four stream fragments — <strong>Generator</strong>, <strong>Terminator</strong>, <strong>Filter</strong>, and <strong>Accumulator</strong>. In the paper's example (Figure 2 &amp; 3), changing <em>"sum of positive elements"</em> into <em>"product of all elements"</em> takes two local plan edits: remove the filter, swap the accumulator. The Coder fuses the fragments back into a single loop automatically.</p>
+
+      <div class="lab">
+        <div class="controls">
+          <span class="label">Sample vector A = [3, -2, 5, 1, 4, -1] (N = 6)</span>
+          <div class="actions">
+            <button id="preset-waters-orig" class="pill">Paper original: sum positives</button>
+            <button id="preset-waters-edit" class="pill solid">Paper edit: product of all</button>
+          </div>
+        </div>
+        <div class="loop-controls">
+          <label>Generator
+            <select id="sel-gen">
+              <option value="index">Count 1, 2, 3…</option>
+              <option value="evens">Even indices 2, 4, 6…</option>
+            </select>
+          </label>
+          <label>Terminator
+            <select id="sel-term">
+              <option value="length">Stop at i &gt; N</option>
+              <option value="first4">Stop at i &gt; 4</option>
+              <option value="zero">Stop at A[i] == 0</option>
+            </select>
+          </label>
+          <label>Filter
+            <select id="sel-filt">
+              <option value="positive">A[i] &gt; 0 (positive)</option>
+              <option value="none">None (pass all)</option>
+              <option value="evenVal">A[i] % 2 == 0 (even)</option>
+            </select>
+          </label>
+          <label>Accumulator
+            <select id="sel-acc">
+              <option value="sum">Sum (+)</option>
+              <option value="product">Product (×)</option>
+              <option value="max">Maximum</option>
+              <option value="count">Count</option>
+            </select>
+          </label>
+        </div>
+        <div class="stage" id="loop-stage"></div>
+        <div class="stream-strip">
+          <div class="stream-col"><div class="label">1. Generated</div><div class="stream-val" id="stream-gen"></div></div>
+          <div class="stream-col"><div class="label">2. Truncated</div><div class="stream-val" id="stream-term"></div></div>
+          <div class="stream-col"><div class="label">3. Filtered</div><div class="stream-val" id="stream-filt"></div></div>
+          <div class="stream-col"><div class="label">4. Result</div><div class="stream-val" id="stream-res"></div></div>
+        </div>
+      </div>
+
+      <div class="duo" style="grid-template-columns:1fr;margin-top:16px">
+        <section class="code">
+          <div class="codebar">
+            <b>Fused loop emitted by Coder</b>
+            <div>
+              <button id="loop-lisp" aria-pressed="true">Lisp (1981)</button>
+              <button id="loop-js" aria-pressed="false">Modern JS</button>
+            </div>
+          </div>
+          <pre id="loop-code"></pre>
+        </section>
+      </div>
+    </section>
+
+    <section class="section" aria-label="Architecture and Editor Comparison">
+      <div class="label blue">03 &nbsp; / &nbsp; Sections II–VII · Architecture &amp; Comparison</div>
+      <h2>Why plans beat text and parse trees.</h2>
+      <p>The Programmer's Apprentice keeps <strong>two synchronized views</strong> of a program: surface text and its segmented plan. Click any module from Figure 1 to inspect how the four components collaborate.</p>
+
+      <div class="arch-grid" id="arch-grid"></div>
+      <div class="card arch-detail" id="arch-detail"></div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Dimension</th>
+              <th>Text Editor</th>
+              <th>Syntax / AST Editor (Mentor, Cornell, Gandalf)</th>
+              <th class="col-pa">Knowledge-Based Plan Editor (PA)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Representation</td>
+              <td>Flat character buffer</td>
+              <td>Language-specific parse tree</td>
+              <td class="col-pa">Language-independent data-flow &amp; control-flow graph</td>
+            </tr>
+            <tr>
+              <td>Prototypes</td>
+              <td>Snippets / raw copy-paste</td>
+              <td>Grammar productions (<code>if</code>, <code>while</code>)</td>
+              <td class="col-pa">Algorithmic clichés (<code>trailing-pointer-list-enumeration</code>, <code>splice-out</code>, <code>filter</code>)</td>
+            </tr>
+            <tr>
+              <td>Addressing</td>
+              <td>Line &amp; column offsets</td>
+              <td>Tree parent / child path</td>
+              <td class="col-pa">Algorithmic role (<em>"the test of the second terminator"</em>)</td>
+            </tr>
+            <tr>
+              <td>Non-local edits</td>
+              <td>Manual search &amp; pray</td>
+              <td>Add/delete single syntactic units</td>
+              <td class="col-pa">Verified graph rewrites like <code>share</code> across loop boundaries</td>
+            </tr>
+            <tr>
+              <td>Side-effect tracking</td>
+              <td>None</td>
+              <td>None</td>
+              <td class="col-pa">Traces mutations through data-flow chains (<code>RPLACD → PREV → HASH → TBL*</code>)</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="modern-note">
+        <div class="label blue">1981 → 2026 · Connection to AI Coding Agents</div>
+        <p style="margin-top:8px;margin-bottom:0">Waters positioned the Programmer's Apprentice <em>"midway between an improved programming methodology and an automatic programming system"</em> — a junior partner that tracks details, plans, and side effects while the programmer makes design decisions. Modern LLM coding agents have solved fluent surface-text synthesis, yet still edit flat text buffers without an explicit plan graph. Waters' core insight remains sharp: reliable non-local modification depends on making data flow, clichés, and invariants first-class objects.</p>
+      </div>
+    </section>
+
+    <footer>
+      <span>Grounded in Richard C. Waters, <em>"A Knowledge-Based Program Editor"</em>, IJCAI-81, pp. 920–925 (MIT AI Lab; expanded in IEEE TSE Vol. SE-8, No. 1, Jan. 1982).</span>
+      <a href="/">← labs.ghuntley.com</a>
+    </footer>
+  </main>
+</body>
+</html>
