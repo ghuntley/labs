@@ -159,7 +159,7 @@ function player(scene) {
     new T.MeshBasicMaterial({ map: shadeMap, transparent: true, depthWrite: false }),
     false,
   );
-  shade.rotation.x = -Math.PI / 2;
+  const flat = new T.Quaternion().setFromAxisAngle(vec(1, 0, 0), -Math.PI / 2);
   let model;
   return (pose, t, preview = false) => {
     if (pose && model?.style !== pose.style) {
@@ -170,8 +170,9 @@ function player(scene) {
     if (pose) model.pose(pose, t, preview);
     shade.visible = pose?.state === 'roll' || pose?.state === 'ready';
     if (shade.visible) {
-      shade.position.set(pose.x, 0.009, -pose.s);
-      shade.rotation.z = model.node.rotation.y;
+      shade.position.copy(model.node.position);
+      shade.position.y += 0.009;
+      shade.quaternion.copy(model.node.quaternion).multiply(flat);
     }
     burst(pose);
   };
@@ -271,7 +272,7 @@ export class View {
       fist.rotation.set(0.69, 0, 0.64);
     } else {
       const next = course[Math.min(8, r.count + 1)];
-      const aim = clamp((next.x - r.x) * 0.29, -0.61, 0.61);
+      const aim = clamp((next.x - r.x) * 0.44, -0.94, 0.94);
       const to = (this.heading = mix(this.heading, aim, r.s ? 1 - Math.exp(-8 * (t - this.at)) : 1));
       const dip = fall ? ease(r.age * 1.55) : 0,
         entry = fall ? waterEntry(r) : r;
@@ -279,7 +280,7 @@ export class View {
       camera.fov = (portrait ? 72 : 61) - zoom * 2;
       camera.position.set(
         mix(r.x, entry.x, dip) - (portrait ? 0.32 : 0.89) - to * 0.34,
-        2.91 + r.y * 0.53 + dip * 0.38 - 0.13 * r.impact,
+        3.42 + r.y * 0.53 + dip * 0.38 - 0.13 * r.impact - 0.36 * zoom,
         -mix(r.s, entry.s, dip) + (portrait ? 3.55 : 3.83) - dip * 1.51 - 0.32 * zoom,
       );
       const height = portrait ? 0.21 : innerHeight < 520 ? 0.31 : 0.56;
@@ -288,7 +289,8 @@ export class View {
         height + r.y * 0.18 - dip * 1.15 - 0.32 * zoom,
         -mix(r.s + 2.58, entry.s, dip),
       );
-      camera.rotateZ(-0.03 * r.lean + 0.041 * dip * r.lean);
+      // Keep the horizon nearly level so the alternating banks read clearly.
+      camera.rotateZ(-0.012 * r.lean + 0.041 * dip * r.lean);
     }
     camera.updateProjectionMatrix();
     camera.updateMatrixWorld();

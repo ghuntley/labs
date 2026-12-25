@@ -1,5 +1,5 @@
-import { T, TAU, Batch, mesh, vec, random, canvas } from './geometry.js';
-import { course, WATER } from './course.js';
+import { T, TAU, Batch, group, mesh, orientation, vec, random, canvas } from './geometry.js';
+import { course, pointOn, WATER } from './course.js';
 
 const ink = '#141525',
   lime = '#d9ff15',
@@ -135,29 +135,22 @@ function surface(p) {
       rect(0.225, 0.023, '#ffffffc0');
       for (let i = -5.3; i < 6; i += 2.42) arrow(i, 1.45, ink);
       for (const side of [-1, 1]) for (let i = -5.9; i < 6; i += 0.33) c.fillRect(side * 1.68 - 0.02, i, 0.04, 0.04);
-    } else if (p.id === 1) {
-      for (const [radius, color] of [
-        [2.84, white],
-        [2.8, colour.pink],
-        [2.04, ink],
-        [1.39, colour.green],
-      ]) {
-        c.fillStyle = color;
-        c.beginPath();
-        c.arc(0, 0, radius, 0, TAU);
-        c.fill();
-      }
+    } else if (p.shape === 'circle') {
+      rect(0.055, 0.085, lime);
+      rect(0.13, 0.042, ink);
+      // The rectangular inlay makes the downhill yaw readable even on a disc.
       c.fillStyle = ink;
-      c.fillRect(-0.216, -0.32, 0.432, 1.31);
-      arrow(-0.56, 1.08, ink);
-      for (let i = 0; i < 2; i++) {
-        c.rotate(Math.PI);
-        for (const side of [-1, 1]) {
-          c.fillStyle = lime;
-          c.fillRect(side * 1.56 - 0.1, -0.091, 0.2, 0.18);
-          c.fillStyle = white;
-          c.fillRect(side * 1.708 - 0.04, -0.091, 0.08, 0.18);
-        }
+      c.fillRect(-1.46, -1.71, 2.92, 3.42);
+      c.lineWidth = 0.04;
+      c.strokeStyle = white;
+      c.strokeRect(-1.38, -1.63, 2.76, 3.26);
+      c.fillStyle = colour.green;
+      c.fillRect(-0.21, -0.89, 0.42, 1.32);
+      arrow(-1.09, 1.06, colour.green);
+      text(c, `0${p.id}`, 0, 1.04, 1.14, white);
+      for (const side of [-1, 1]) {
+        c.fillStyle = lime;
+        c.fillRect(side * 1.01 - 0.18, 1.03, 0.36, 0.12);
       }
     } else if (p.id === 8) {
       c.fillStyle = '#0003';
@@ -170,9 +163,12 @@ function surface(p) {
         }
       text(c, 'FINISH', 0, 2.42, 1, white);
     } else {
-      rect(0.065, 0.028, '#ffffffb0');
-      arrow(-p.length / 2 + 0.4, Math.min(0.64, p.width * 0.29), '#191527a6');
-      text(c, `0${p.id}`, 0, 0.13, Math.min(p.width * 0.53, p.length * 0.36), '#1915274a');
+      rect(0.055, 0.085, p.shape === 'rail' ? colour.green : lime);
+      rect(0.13, 0.041, ink);
+      const size = Math.min(0.81, p.width * 0.31);
+      arrow(-p.length / 2 + 0.54, size, ink);
+      arrow(-p.length / 2 + 0.54 + size * 0.52, size, ink);
+      text(c, `0${p.id}`, 0, 0.33, p.width * 0.57, ink);
       for (let i = 0; i < 18; i++) {
         const x = rand() * p.width - p.width / 2;
         c.fillStyle = '#22202f10';
@@ -216,11 +212,13 @@ function platforms(scene, b) {
     const geo = new T.ShapeGeometry(shape, 16),
       uv = geo.attributes.uv;
     for (let j = 0; j < uv.count; j++) uv.setXY(j, uv.getX(j) / p.width + 0.5, uv.getY(j) / p.length + 0.5);
-    const top = mesh(scene, geo, new T.MeshLambertMaterial({ map: surface(p) }));
+    const pad = group(scene);
+    pad.position.set(p.x, 0, -p.s);
+    pad.quaternion.copy(orientation(p));
+    const top = mesh(pad, geo, new T.MeshLambertMaterial({ map: surface(p) }));
     top.rotation.x = -Math.PI / 2;
-    top.position.set(p.x, 0, -p.s);
     const wall = mesh(
-      scene,
+      pad,
       new T.ExtrudeGeometry(shape, {
         depth: r ? 0.37 : 1.4,
         bevelSize: 0.027,
@@ -231,24 +229,22 @@ function platforms(scene, b) {
       new T.MeshLambertMaterial({ color: colour[p.wall] }),
     );
     wall.rotation.x = -Math.PI / 2;
-    wall.position.set(p.x, r ? -0.401 : -1.431, -p.s);
+    wall.position.y = r ? -0.401 : -1.431;
     if (!r) continue;
-    b.rod([p.x, -1.65, -p.s], [p.x, -0.36, -p.s], 0.4, 0x191e2b, 12);
-    b.rod([p.x, -0.58, -p.s], [p.x, -0.4, -p.s], 0.59, ink, 12);
+    // The piles stay plumb; their braces meet the tilted underside.
+    b.rod([p.x, -1.65, -p.s], [p.x, -0.26, -p.s], 0.4, 0x191e2b, 12);
+    b.rod([p.x, -0.6, -p.s], [p.x, -0.36, -p.s], 0.56, ink, 12);
     for (const sx of [-1, 1])
       for (const sz of [-1, 1]) {
-        b.rod([p.x, -1.23, -p.s], [p.x + sx * a * 0.58, -0.39, -p.s + sz * l * 0.52], 0.046, 0x292a37);
+        const { x, y, s } = pointOn(p, sx * a * 0.58, sz * l * 0.52, -0.37);
+        b.rod([p.x, -1.23, -p.s], [x, y, -s], 0.046, 0x292a37);
       }
     const badge = canvas(256, 96, (c, w, h) => {
       c.fillStyle = ink;
       c.fillRect(0, 0, w, h);
       text(c, `// 0${p.id}`, 126, 51, 89, white);
     });
-    panel(scene, badge, 0.67, 0.248, p.x, -0.211, -p.start + 0.04);
-    for (let i = 0; i < 2; i++)
-      for (const side of [-1, 1]) {
-        b.box(p.x + 0.45 * side, -0.1 - i * 0.19, -p.start + 0.028, 0.046, 0.046, 0.037, silver);
-      }
+    panel(pad, badge, 0.76, 0.285, 0, -0.211, l + 0.034, 0, true);
   }
 }
 const silver = 0xadb3c3;

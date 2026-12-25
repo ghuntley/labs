@@ -2,7 +2,7 @@ import { actions, eventually } from '@antithesishq/bombadil';
 import { ui } from './cells.ts';
 export * from './properties.ts';
 
-// A deliberately missed lip, then a rematch, an early pop, pause and return.
+// A missed lip, then a rematch, a tap onto the first bank, pause and return.
 // No hidden inputs or game fixtures. Check a live seat before rolling away.
 export const drop_swim_retry = actions(() => {
   const u = ui.current,
@@ -15,8 +15,8 @@ export const drop_swim_retry = actions(() => {
   }
   if (u.view === 'result') return click('again');
   if (u.view === 'paused') return click('quit');
-  if (u.run >= 4 && u.phase === 'air') return click('pause');
-  if (u.run >= 4 && u.phase === 'roll' && u.time > 0.04) return [{ PressKey: { code: 32 } }];
+  if (u.run >= 4 && u.score === 1 && u.phase === 'roll') return click('pause');
+  if (u.run >= 4 && u.phase === 'roll' && u.time >= 1.18) return [{ PressKey: { code: 32 } }];
   return ['Wait'];
 });
 export const selects_kit_and_joins = eventually(
@@ -32,10 +32,9 @@ export const wipeout_has_retry = eventually(() => ui.current.view === 'result' &
 export const pops_on_the_retry = eventually(
   () => ui.current.view === 'hud' && ui.current.run >= 4 && ui.current.phase === 'air',
 ).within(85, 'seconds');
-export const pauses_above_water = eventually(() => ui.current.view === 'paused' && ui.current.phase === 'air').within(
-  95,
-  'seconds',
-);
+export const pauses_on_the_first_bank = eventually(
+  () => ui.current.view === 'paused' && ui.current.phase === 'roll' && ui.current.score === 1,
+).within(95, 'seconds');
 export const back_to_launch = eventually(
   () => ui.current.view === 'title' && ui.current.run >= 4 && ui.current.style === 'beanie',
 ).within(105, 'seconds');

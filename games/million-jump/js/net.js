@@ -1,9 +1,12 @@
-import { clamp, mix } from './course.js';
+import { clamp, floorAt, mix } from './course.js';
 
 const scaled = ['x', 's', 'y', 'lean', 'air', 'charge', 'age', 'impact'];
 export function encode(r, run) {
   const data = { run, style: r.style, count: r.count, state: r.state };
   for (const k of scaled) data[k] = Math.round(r[k] * 100);
+  // basin-v1 carries clearance, not world height. Grounded stays zero
+  // even at the low lip of a bank, where the actual y is negative.
+  data.y = r.state === 'air' ? Math.round((r.y - floorAt(r.count, r.x, r.s)) * 100) : 0;
   return data;
 }
 // Interpolate a tenth of a second behind, then freeze. Never tween back up
@@ -32,7 +35,10 @@ export class Peer {
     if (b) {
       const t = clamp((now - a.now) / Math.max(1, b.now - a.now));
       for (const k of scaled) r[k] = mix(a.pose[k], b.pose[k], t);
+      if (r.state === 'roll' && b.pose.state === 'air' && t > 0) r.state = 'air';
+      if (r.state === 'air' && b.pose.state !== 'air') r.air = mix(a.pose.air, 1, t);
     }
+    r.y += floorAt(r.count, r.x, r.s);
     return r;
   }
 }

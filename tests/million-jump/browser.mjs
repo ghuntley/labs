@@ -107,16 +107,21 @@ try {
     const { cue } = await import('./js/course.js');
     const draw = View.prototype.frame;
     let space = false,
-      left = false;
+      steering = null;
     function press(code, down) {
       window.dispatchEvent(new KeyboardEvent(down ? 'keydown' : 'keyup', { code }));
     }
     View.prototype.frame = function (r, ...rest) {
       draw.call(this, r, ...rest);
       if (!['air', 'roll'].includes(r.state)) return;
-      const turn = r.state === 'air' && r.count === 2 && r.air < 0.42;
-      const hold = r.state === 'air' || cue(r).left > 1.29;
-      if (turn !== left) press('KeyA', (left = turn));
+      const direction = r.count === 2 ? 'KeyD' : r.count === 3 ? 'KeyA' : null;
+      const turn = r.state === 'air' && r.air < 0.44 ? direction : null;
+      const hold = !cue(r).ready;
+      if (turn !== steering) {
+        if (steering) press(steering, false);
+        steering = turn;
+        if (turn) press(turn, true);
+      }
       if (hold !== space) press('Space', (space = hold));
     };
   });

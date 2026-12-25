@@ -2,6 +2,17 @@ import * as T from '../../skyspine/vendor/three.module.min.js';
 export { T };
 export const TAU = 2 * Math.PI;
 export const vec = (x, y, z) => new T.Vector3(x, y, z);
+// The course frame is in metres down the basin. Map it to Three once per
+// pad, then reuse the same rigid transform for the venue and all skaters.
+const frames = new Map();
+export function orientation(p) {
+  if (!frames.has(p)) {
+    const axis = v => vec(v.x, v.y, -v.s);
+    const basis = new T.Matrix4().makeBasis(axis(p.right), axis(p.normal), axis(p.forward).negate());
+    frames.set(p, new T.Quaternion().setFromRotationMatrix(basis));
+  }
+  return frames.get(p);
+}
 export function random(seed) {
   return () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
 }

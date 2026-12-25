@@ -1,5 +1,5 @@
-import { T, Batch, group, vec } from './geometry.js';
-import { clamp, ease, mix, SPLASH, WATER, waterEntry } from './course.js';
+import { T, Batch, group, orientation, vec } from './geometry.js';
+import { AXLE, WHEEL, clamp, course, ease, mix, SPLASH, turn, WATER, waterEntry } from './course.js';
 
 const ink = 0x161627,
   white = 0xfff9ea,
@@ -63,12 +63,12 @@ function deck(b, color) {
     if (i === 7) b.quad(d, h, j, e, color);
   }
   for (const s of [-1, 1]) {
-    const z = s * 0.324;
+    const z = s * AXLE;
     b.box(0, 0.071, z, 0.098, 0.04, 0.085, silver);
     b.rod([-0.133, 0.046, z], [0.133, 0.046, z], 0.018, silver);
     for (const side of [-1, 1]) {
-      b.rod([side * 0.096, 0.046, z], [side * 0.15, 0.046, z], 0.046, white, 12);
-      b.rod([side * 0.15, 0.046, z], [side * 0.154, 0.046, z], 0.022, 0xed4948, 8);
+      b.rod([side * 0.096, 0.046, z], [side * WHEEL, 0.046, z], 0.046, white, 12);
+      b.rod([side * WHEEL, 0.046, z], [side * (WHEEL + 0.004), 0.046, z], 0.022, 0xed4948, 8);
       for (const v of [-1, 1]) b.box(side * 0.065, 0.117, z + v * 0.026, 0.012, 0.004, 0.012, silver);
     }
   }
@@ -365,6 +365,11 @@ export function skater(parent, style) {
   const parts = {};
   node.traverse(m => (parts[m.name] = m));
   const { body, chest, head, deck } = parts;
+  const target = new T.Quaternion(),
+    steering = new T.Quaternion();
+  function align(q, p, r) {
+    q.copy(orientation(p)).multiply(steering.setFromAxisAngle(up, -turn(p, r)));
+  }
   parent.add(node);
   return {
     style,
@@ -384,10 +389,19 @@ export function skater(parent, style) {
       const kick = fly * (0.12 + 0.34 * Math.cos(r.air * 3.8));
       const pitch = Math.sin(hop * Math.PI) * 0.23;
       node.position.set(r.x, r.y, -r.s - (victory ? 2.3 * ease(age * 1.25) : 0));
-      node.rotation.y = wipe ? 0 : -0.21 * lean + (preview ? 0.28 : 0);
+      const here = course[r.count];
+      if (wipe || victory || preview) node.rotation.set(0, preview ? 0.28 : 0, 0);
+      else {
+        align(node.quaternion, here, r);
+        if (r.state === 'air' && r.s > here.end) {
+          const next = course[r.count + 1];
+          align(target, next, r);
+          node.quaternion.slerp(target, ease((r.s - here.end) / next.gap));
+        }
+      }
       body.position.set(
         wipe ? (entry.x - r.x) * fall : lean * 0.13 - 0.34 * hop,
-        0.987 - 0.33 * bend + pitch - 0.11 * hop - 2.38 * fall * fall,
+        0.987 - 0.33 * bend + pitch - 0.11 * hop - (2.38 + r.y) * fall * fall,
         wipe ? (r.s - entry.s) * fall : 0.033,
       );
       body.rotation.set(kick * 0.5 - fall * 2.16, 0, -lean * (0.105 + fall * 1.48));
@@ -436,17 +450,17 @@ export function skater(parent, style) {
       }
       deck.position.set(
         -lean * fall * 1.44 - 0.7 * hop,
-        fall * (1.58 - 2.8 * fall) + 0.98 * hop,
+        fall * (1.58 - (2.8 + r.y) * fall) + 0.98 * hop,
         -age * (wipe ? 3.6 : 0) - 0.31 * hop,
       );
       deck.rotation.set(
         kick + age * (wipe ? 6 : 0) + hop * 1.56,
         fall * 3.65 + 0.25 * hop,
-        -0.083 * lean + fall * 4 + 0.22 * hop,
+        -0.083 * lean * fly + fall * 4 + 0.22 * hop,
       );
       body.visible = !wipe || age < SPLASH + 0.07;
       deck.visible = !wipe || age < SPLASH + 0.31;
-      if (wipe && age >= SPLASH) deck.position.y = WATER + 0.025;
+      if (wipe && age >= SPLASH) deck.position.y = WATER - r.y + 0.025;
     },
   };
 }

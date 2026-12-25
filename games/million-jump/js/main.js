@@ -157,21 +157,25 @@ function hud() {
   if (done) return;
   const { ready, left, dx, reach, latest } = cue(me);
   const length = Math.min(6, course[me.count].length);
-  $('zone').style.left = air ? '33%' : `${100 * (1 - clamp((reach - 0.26) / length))}%`;
-  $('zone').style.right = air ? '33%' : `${(100 * latest) / length}%`;
+  $('zone').style.left = air ? '33%' : `${100 * (1 - clamp(reach / length))}%`;
+  $('zone').style.right = air ? '33%' : `${100 * clamp(latest / length)}%`;
   $('needle').style.left = `${100 * (air ? 0.5 + me.lean * 0.49 : clamp(1 - left / length))}%`;
   $('meter').classList.toggle('hot', air ? Math.abs(me.lean) < 0.35 : ready);
-  const carve = me.count === 2 && dx < -1.98;
+  const carve = course[me.count + 1].shape === 'pill' && Math.abs(dx) > 0.85;
+  const direction = dx > 0 ? 'Right →' : '← Left';
   if (air) {
-    const line = carve ? '← Steer left' : 'Balance';
-    say('cue', Math.abs(me.lean) > 0.55 ? 'Level out' : line);
-    say('tip', me.count === 4 || me.count === 5 ? 'Charge next ollie' : 'Centre your weight');
+    const steer = carve && me.air < 0.44;
+    say('cue', steer ? direction : Math.abs(me.lean) > 0.55 ? 'Level out' : 'Balance');
+    say('tip', steer ? 'Steer now' : me.count === 4 || me.count === 5 ? 'Charge next ollie' : 'Centre your weight');
   } else {
     let prompt = coarse.matches ? 'Hold ollie' : 'Hold space';
     if (input.keys.hold) prompt = me.charge === 1 ? 'Charged' : 'Charging';
     if (ready) prompt = input.keys.hold ? 'Release!' : 'Tap now!';
     say('cue', prompt);
-    say('tip', carve ? '← Left in the air' : ready ? 'Pop off the edge' : 'Release in green');
+    say(
+      'tip',
+      carve ? (dx > 0 ? 'Right in the air →' : '← Left in the air') : ready ? 'Pop off the edge' : 'Release in green',
+    );
   }
 }
 function tick() {
