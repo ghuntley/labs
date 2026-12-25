@@ -35,7 +35,7 @@ export function director(view) {
     rig.bar = Math.floor(bar);
     rig.angle = .44 * Math.sin(time * 5.5 + phase);
     rig.sway = .08 * Math.cos(time * 2.5 + phase);
-    rig.move = speed && bar < 600 ? { start: 0, x: (bar % 1) * GAP, target: GAP, radius: .065, hand: rig.bar % 2, count: 1 } : null;
+    rig.move = speed && bar < 600 ? { start: 0, x: (bar % 1) * GAP, target: GAP, radius: 0, hand: rig.bar % 2, count: 1 } : null;
     rig.finished = bar >= 600;
   }
   function render() {

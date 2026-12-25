@@ -4,7 +4,7 @@ export const clamp = (n, lo = 0, hi = 1) => Math.max(lo, Math.min(hi, n));
 export const mix = (a, b, t) => a + (b - a) * t;
 export const ease = t => (t = clamp(t), t * t * (3 - 2 * t));
 export const GAP = .52;
-const ARM = .46, G = 9.81;
+const ARM = .46, G = 9.81, CATCH_RADIUS = .16, CATCH_ANGLE = -.55;
 export const zAt = bar => (300 - bar) * GAP;
 export const height = bar => 216 - 66 * ((bar - 300) / 300) ** 2;
 export const slope = bar => Math.atan(132 * (300 - bar) / (300 * 156));
@@ -18,14 +18,16 @@ export function race() {
     combo: 0, chain: 0, best: 0, dynos: 0, events: [] };
 }
 
-// The display and both input edges use exactly the same intervals. During
-// flight the needle tracks distance travelled, not a tween to the next bar.
+// Extend the hand through the last few centimetres as it approaches the bar.
+// The camera, pose and flight meter all arrive at the near edge of the catch.
+export function flightProgress(m) {
+  return clamp((m.x - m.start) / (m.target - m.radius - m.start));
+}
+
 export function timing(r) {
-  const m = r.move;
-  if (m) {
-    const scale = .78 / (m.target - m.start), pos = (m.x - m.start) * scale;
-    const width = m.radius * scale;
-    return { pos, low: .78 - width, high: .78 + width, ready: Math.abs(m.target - m.x) <= m.radius };
+  if (r.move) {
+    const pos = flightProgress(r.move);
+    return { pos, low: 0, high: pos, ready: false };
   }
   const level = r.bar / 600;
   const center = .30 + level * (.05 + .07 * Math.sin(r.bar * .73));
@@ -50,18 +52,19 @@ function launch(r) {
   const { ready, count } = timing(r);
   r.pump = false;
   if (!ready) return plunge(r, r.omega < 0 ? 'Backswing' : r.angle < .3 ? 'Early release' : 'Late release');
-  // A pull multiplies the horizontal component of the departing pendulum.
-  // Nothing steers the outstretched hand once it has left the steel.
   const speed = ARM * r.omega * Math.cos(r.angle) * (1 + .82 * (count - 1));
-  const start = ARM * Math.sin(r.angle), target = GAP * count;
-  const radius = Math.min(.065 + .026 * (count - 1), speed * (.066 - .026 * r.bar / 600));
-  r.move = { hand: r.next, count, start, x: start, target, speed, radius, age: 0 };
+  const start = ARM * Math.sin(r.angle), duration = .6 + .08 * (count - 1);
+  // Aim past intervening bars on a dyno, but take a nearer one if the
+  // launch lacks the range. Even the first bar still has to be reached.
+  const range = start + speed * duration + CATCH_RADIUS;
+  const bars = clamp(Math.floor(range / GAP), 1, count);
+  r.move = { hand: r.next, count: bars, start, x: start, target: GAP * bars,
+    speed, radius: CATCH_RADIUS, age: 0, duration };
   r.events.push('launch');
 }
 
 function grab(r) {
-  const { hand, count, speed, x, target } = r.move;
-  if (!timing(r).ready) return plunge(r, 'Early grab');
+  const { hand, count, speed } = r.move;
   r.grip[hand] = Math.max(0, r.grip[hand] - .8 * count);
   if (!r.grip[hand]) return plunge(r, 'Grip lost');
   const previous = r.bar;
@@ -74,10 +77,10 @@ function grab(r) {
   r.best = Math.max(r.best, r.combo);
   r.dynos += +(count > 1);
   r.tape[hand] = Math.max(0, r.tape[hand] - 1.2 * count);
-  // The new pivot is ahead of the shoulders. A deeper reach trades more
-  // forward speed for height on the back side of the next swing.
-  r.angle = Math.asin((x - target - .24) / ARM);
-  r.omega = speed / ARM * Math.cos(r.angle) + .32;
+  // Absorb excess speed at contact so even a one-step crossing leaves
+  // a playable forward swing rather than spinning over the new pivot.
+  r.angle = CATCH_ANGLE;
+  r.omega = Math.min(8, speed / ARM * Math.cos(r.angle) + .32);
   r.events.push('grab');
   if (count > 1) r.events.push(`dyno${count}`);
   for (const b of [100, 300, 500, 600]) if (previous < b && r.bar >= b) r.events.push(b);
@@ -85,7 +88,7 @@ function grab(r) {
 }
 
 export function input(r, action) {
-  if (r.finished || r.fall) return;
+  if (r.finished || r.fall || r.move) return;
   if (action === 'release') {
     if (r.pump) launch(r);
     return;
@@ -95,7 +98,6 @@ export function input(r, action) {
   if (r.chalk) return plunge(r, 'Hand off bar');
   if (r.pump) return plunge(r, 'Release dyno first');
   if (action === 'chalk' || action === 'pump') {
-    if (r.move) return plunge(r, 'Missed reach');
     if (action === 'pump') { r.pump = true; return; }
     const hand = r.grip[0] === r.grip[1] ? r.next : +(r.grip[1] < r.grip[0]);
     r.chalk = { hand, t: 0 };
@@ -103,8 +105,7 @@ export function input(r, action) {
     return;
   }
   if (action !== r.next) return plunge(r, 'Wrong hand');
-  if (r.move) grab(r);
-  else launch(r);
+  launch(r);
 }
 
 export function tick(r, windTime) {
@@ -130,11 +131,13 @@ export function tick(r, windTime) {
   r.chain = Math.max(0, r.chain - STEP);
   if (!r.chain) r.combo = 0;
   if (r.move) {
-    const m = r.move;
-    m.age += STEP;
-    m.x += m.speed * STEP;
-    if (m.x > m.target + m.radius) plunge(r, 'Missed grab');
-    else if (m.age > .6 + .08 * (m.count - 1)) plunge(r, 'Fell short');
+    const m = r.move, prev = m.x, dt = Math.min(STEP, m.duration - m.age);
+    m.age += dt;
+    m.x += m.speed * dt;
+    // Sweep the entire forward step, even if both endpoints miss the bar.
+    if (prev <= m.target + m.radius && m.x >= m.target - m.radius) grab(r);
+    else if (prev > m.target + m.radius) plunge(r, 'Overshot');
+    else if (m.age >= m.duration) plunge(r, 'Fell short');
     return;
   }
   // Leg drive replaces lost energy, not direction. Pumping cannot reverse a
@@ -166,14 +169,14 @@ export function tick(r, windTime) {
 export function pose(r) {
   const p = { bar: r.bar, p: r.bar, l: r.bar, r: r.bar, a: r.angle, sway: r.sway, drop: 0, drift: 0, left: 0, right: 0 };
   if (r.move) {
-    const { hand, x, start, count, target } = r.move;
-    const t = (x - start) / (target - start);
+    const { hand, start, count } = r.move;
+    const t = flightProgress(r.move);
     p.p += count * t;
-    p.a = mix(r.angle, -.55, ease(t));
+    p.a = mix(r.angle, CATCH_ANGLE, ease(t));
     for (const h of [0, 1]) {
       const lead = h === hand;
-      p[h ? 'r' : 'l'] += lead ? x / GAP * ease(t * 5) : count * t * ease(t);
-      p[h ? 'right' : 'left'] = lead ? ease(t * 5) : Math.sin(Math.PI * clamp(t));
+      p[h ? 'r' : 'l'] += lead ? mix(start / GAP, count, t) * ease(t * 5) : count * t * ease(t);
+      p[h ? 'right' : 'left'] = lead ? ease(t * 5) : Math.sin(Math.PI * t);
     }
   }
   if (r.chalk) p[r.chalk.hand ? 'right' : 'left'] = Math.sin(Math.PI * r.chalk.t);

@@ -3,7 +3,7 @@ import { pivot, athlete, hands, fallingHands } from './climber.js';
 import { gorge, onRiver } from './gorge.js';
 import { bridge } from './bridge.js';
 import { Batch, V, frame } from './shapes.js';
-import { pose, slope, clamp, mix, ease } from './race.js';
+import { pose, slope, clamp, mix, ease, flightProgress } from './race.js';
 
 // A short radial burst of spray over the river, dust over the rock bed.
 function burst(batch, at, age) {
@@ -106,7 +106,7 @@ export class View {
       const sway = p.sway, bob = Math.sin(t * 2.7) * .012, a = p.a;
       const arc = frame(root, s);
       const m = r.move;
-      const flight = m ? .36 * m.count * Math.sin(Math.PI * (m.x - m.start) / (m.target - m.start)) : 0;
+      const flight = m ? .36 * m.count * Math.sin(Math.PI * flightProgress(m)) : 0;
       cam.position.copy(V(-.016, -.564 + .062 * a * a + bob - flight * .115, .606 - a * .18 + .066 * v).applyMatrix4(arc));
       const pitch = s + .23 - a * .05 - .13 * r.wind;
       cam.rotation.set(mix(pitch, -1.48, v), .076 + .21 * sway + v * .3, 0);

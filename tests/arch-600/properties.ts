@@ -26,8 +26,12 @@ export const arch_and_progress_agree = always(() => {
 export const free_solo_copy_only = always(() => ui.current.freeSolo);
 export const ready_only_in_the_forward_band = always(() => {
   const u = ui.current;
-  return u.view !== 'hud' || !u.ready || (u.forward && (u.state === 'swing' || u.state === 'reach') &&
+  return u.view !== 'hud' || !u.ready || (u.forward && u.state === 'swing' &&
     u.marker >= u.zone - .01 && u.marker <= u.zone + u.width + .01);
+});
+export const flight_shows_auto_grab_without_a_second_input = always(() => {
+  const u = ui.current;
+  return u.view !== 'hud' || u.state !== 'reach' || (!u.litHand && !u.ready && u.prompt.startsWith('Auto-grab'));
 });
 export const plunge_has_no_grab_or_chain = always(() => {
   const u = ui.current;

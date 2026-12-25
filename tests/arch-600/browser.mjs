@@ -17,17 +17,13 @@ async function phone(width, height) {
   const touch = (type, ...touchPoints) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints });
   const tap = async id => { await touch('touchStart', await center(id)); await touch('touchEnd'); };
   const screen = name => page.waitForSelector(`body[data-screen=${name}]`);
-  const beat = state => page.waitForFunction(s => {
-    const hud = document.querySelector('#hud');
-    return hud.dataset.state === s && hud.dataset.ready === 'true';
-  }, state, { timeout: 5500 });
+  const beat = () => page.waitForFunction(() => document.querySelector('#hud[data-state=swing][data-ready=true]') !== null,
+    null, { timeout: 5500 });
   async function climb(hand, bar, key) {
     const point = await center(`#${hand}`);
-    for (const state of ['swing', 'reach']) {
-      await beat(state);
-      if (key) await page.keyboard.press(key);
-      else { await touch('touchStart', point); await touch('touchEnd'); }
-    }
+    await beat();
+    if (key) await page.keyboard.press(key);
+    else { await touch('touchStart', point); await touch('touchEnd'); }
     await page.waitForFunction(b => document.querySelector('#bar').textContent === String(b), bar, { timeout: 2000 });
   }
   const peers = n => page.waitForSelector(`#hud[data-peers="${n}"]`);
@@ -76,13 +72,13 @@ try {
   await a.inspect(); await b.page.close();
   await a.tap('#pause'); await a.tap('#restart'); await a.screen('hud');
   const left = await a.center('#left');
-  await a.beat('swing');
+  await a.beat();
   for (let i = 0; i < 2; i++) { await a.touch('touchStart', left); await a.touch('touchEnd'); }
-  await a.screen('result');
+  await a.page.waitForSelector('#hud[data-state=swing][data-next="1"]');
   assert.equal(await a.page.evaluate(() => visualViewport.scale), 1);
-  assert.match(await a.page.textContent('#runInfo'), /Wipeout · Early grab/);
+  assert.equal(await a.page.textContent('#bar'), '1');
   await a.page.close();
-  console.log('OK: two-beat touch, two live profiles, leave/rejoin, remote plunge, wipeout, publication, retry, multi-touch cancellation and rapid taps');
+  console.log('OK: one-tap auto-grab, two live profiles, leave/rejoin, remote plunge, wipeout, publication, retry, multi-touch cancellation and rapid taps');
 
   const solo = await phone(375, 667);
   await solo.page.addInitScript(() => Object.defineProperty(window, 'localStorage', { get() { throw Error('denied'); } }));
@@ -98,13 +94,13 @@ try {
   await solo.climb('right', 2, 'l');
   await solo.page.waitForFunction(() => document.querySelector('#online').textContent === 'Live');
   assert.equal(await solo.page.textContent('#bar'), '2');
-  await solo.beat('swing'); await solo.page.keyboard.press('a'); // Do not grab.
-  await solo.screen('result');
-  assert.match(await solo.page.textContent('#runInfo'), /Wipeout · Missed grab/);
+  await solo.climb('left', 3, 'a');
+  await solo.screen('result'); // Hang on until grip is exhausted.
+  assert.match(await solo.page.textContent('#runInfo'), /Wipeout · Grip lost/);
   await solo.page.keyboard.press('r'); await solo.screen('hud');
   assert.equal(await solo.page.textContent('#bar'), '0');
   await solo.page.close();
-  console.log('OK: denied storage, dead API, local progress, automatic admission, orientation change, missed grab and keyboard restart');
+  console.log('OK: denied storage, dead API, local progress, automatic admission, orientation change, grip exhaustion and keyboard restart');
 
   const stage = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
   let requests = 0;
@@ -115,7 +111,7 @@ try {
     const d = window.__TRAILER__;
     const frame = () => {
       d.reset({ mode: 'pov', climber: { bar: 299, angle: .38, omega: 2.6 }, rivals: [{ bar: 302, rate: 1 }] });
-      d.action('pump'); d.action('release'); d.step(.475); d.action('left'); d.step(.025);
+      d.action('pump'); d.action('release'); d.step(.5);
       if (d.state().bar !== 302 || d.canvas.width !== 1920 || d.canvas.height !== 1080) throw Error('Capture setup failed');
       return d.canvas.toDataURL();
     };

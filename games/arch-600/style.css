@@ -42,6 +42,8 @@ footer kbd:last-of-type{margin-right:5px}
 #hud nav{right:var(--right);top:var(--top)}
 #hud.critical{box-shadow:inset 0 0 95px #f5321966}
 #hud[data-state=reach]{--beat:var(--mint)}
+#hud[data-state=reach] #prompt{color:var(--mint)}
+#hud[data-state=reach] #needle{display:none}
 #hud:is([data-state=fall],[data-state=impact],[data-state=finished]) :is(#controls,#swing,nav){display:none}
 #hud[data-state=fall]{box-shadow:inset 0 0 14vh #07111ee0}
 #hud[data-state=impact]{animation:impact .72s ease-out both}

@@ -39,6 +39,7 @@ export const ui = extract(({ document: d, window: w }) => {
     controls: shown('controls') || shown('swing'), ready: hud?.ready === 'true',
     drop: Number(hud?.drop), wipeout: text('runInfo').startsWith('Wipeout'),
     forward: !el('swing')?.classList.contains('back'),
+    prompt: text('prompt'), litHand: !!d.querySelector('#controls .next'),
     marker: parseFloat(el('needle')?.style.left ?? ''), zone: parseFloat(el('zone')?.style.left ?? ''),
     width: parseFloat(el('zone')?.style.width ?? ''),
     freeSolo: !/tether|harness|back on|not your bar/i.test(text('game')),

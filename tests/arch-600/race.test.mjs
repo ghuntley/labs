@@ -19,12 +19,12 @@ const center = r => {
 };
 function swing(r) {
   waitFor(r, center); input(r, r.next);
-  assert.ok(r.move);
-  waitFor(r, center); input(r, r.next);
-  assert.ok(!r.move && !r.fall);
+  assert.ok(r.move && !ready(r));
+  waitFor(r, s => !s.move);
+  assert.equal(r.fall, null);
 }
 
-test('no safety gear, catch or recovery in the scene, sounds, controls or copy', () => {
+test('no safety gear or recovery in the scene, sounds, controls or copy', () => {
   const root = new URL('../../games/arch-600/', import.meta.url);
   const modules = readdirSync(new URL('js/', root)).map(file => `js/${file}`);
   for (const name of ['index.html', 'style.css', ...modules]) {
@@ -60,34 +60,28 @@ test('hot joins share a gust; wind acts on angular momentum and tempo varies by 
   assert.notEqual(beats[1], beats[2]);
 });
 
-test('no burn before departure; two timed taps per bar, then change hands', () => {
+test('no burn before departure; one timed tap auto-grabs each bar and switches hands', () => {
   const r = race(); advance(r, 46);
   assert.deepEqual(r.grip, [100, 100]); assert.equal(r.elapsed, 0);
   swing(r); assert.equal(r.bar, 1); assert.equal(r.next, 1);
   swing(r); assert.equal(r.bar, 2); assert.equal(r.next, 0);
+  assert.deepEqual(r.events, ['launch', 'grab', 'launch', 'grab']);
   assert.equal(r.combo, 2); assert.ok(r.omega > 0 && r.tape.every(n => n < 100));
   advance(r, 2); assert.equal(r.combo, 0);
 });
 
-test('release and grab windows are narrow, shrink across the span, and are not buffered', () => {
-  function windows(bar) {
+test('the gold release window still narrows across the span and late taps plunge', () => {
+  function windowAt(bar) {
     const r = { ...race(), bar };
     waitFor(r, ready);
-    const start = r.time, late = structuredClone(r);
-    waitFor(late, s => !ready(s));
-    input(late, 0); assert.equal(late.fall.reason, 'Late release');
-    waitFor(r, center); input(r, 0); assert.equal(r.bar, bar);
-    waitFor(r, ready);
-    const open = r.time;
-    waitFor(r, s => !!s.fall);
-    input(r, 0); assert.equal(r.fall.reason, 'Missed grab'); assert.equal(r.bar, bar);
-    return [late.time - start, r.time - open];
+    const start = r.time;
+    waitFor(r, s => !ready(s));
+    input(r, 0); assert.equal(r.fall.reason, 'Late release');
+    return r.time - start;
   }
-  const early = windows(0), late = windows(590);
-  for (let i = 0; i < 2; i++) {
-    assert.ok(early[i] < .17 && early[i] > .09);
-    assert.ok(late[i] < early[i] && late[i] > .05);
-  }
+  const early = windowAt(0), late = windowAt(590);
+  assert.ok(early < .17 && early > .09);
+  assert.ok(late < early && late > .05);
 });
 
 test('pressing early, at the peak, on the return, or without momentum always drops', () => {
@@ -102,34 +96,68 @@ test('pressing early, at the peak, on the return, or without momentum always dro
       if (omega < 0) assert.ok(pose(r).drift < 0);
     }
   }
-  const slow = { ...race(), angle: .3, omega: 1.2 };
-  input(slow, 0); advance(slow, .7);
-  assert.equal(slow.fall.reason, 'Fell short');
 });
 
-test('no auto-grab, early second tap, wrong hand or queued chalk', () => {
-  for (const action of [0, 1, 'pump', 'chalk', null]) {
-    const r = race(); waitFor(r, center); input(r, 0);
-    if (action !== null) input(r, action);
-    else advance(r, .8);
-    assert.ok(r.fall && !r.move && !r.chalk); assert.equal(r.bar, 0);
+test('a launch over 13 cm short of centre can still catch, but not one beyond reach', () => {
+  const close = { ...race(), angle: .22, omega: 1.05 };
+  input(close, 0);
+  const m = close.move;
+  assert.ok(m.target - (m.start + m.speed * m.duration) > .13);
+  advance(close, .7);
+  assert.equal(close.bar, 1); assert.equal(close.fall, null);
+  const short = { ...race(), angle: .15, omega: 1.01 };
+  input(short, 0); assert.ok(short.move);
+  advance(short, .7);
+  assert.equal(short.fall.reason, 'Fell short'); assert.ok(short.fall.drop > 0);
+  assert.equal(short.bar, 0); assert.deepEqual(short.events, ['launch', 'slip']);
+});
+
+test('airborne taps on either hand and other inputs neither interrupt nor queue a move', () => {
+  const r = race(); waitFor(r, center); input(r, 0);
+  const clean = structuredClone(r);
+  for (let i = 0; i < 1 / STEP && r.move; i++) {
+    assert.equal(ready(r), false);
+    for (const action of [0, 1, 'pump', 'release', 'chalk']) input(r, action);
+    tick(r); tick(clean);
   }
-  const r = race(); swing(r); input(r, 0);
-  assert.equal(r.fall.reason, 'Wrong hand'); assert.equal(r.bar, 1);
+  assert.deepEqual(r, clean); assert.equal(r.bar, 1);
+  input(r, 0); assert.equal(r.fall.reason, 'Wrong hand');
 });
 
-test('real forward velocity determines arrival; dynos still require the correct catch', () => {
+test('a step spanning the entire catch envelope latches once, even on a triple', () => {
+  for (const [count, angle] of [[1, .3], [2, .25], [3, .35]]) {
+    const r = { ...race(), angle, omega: 2.5 };
+    if (count > 1) input(r, 'pump');
+    input(r, count > 1 ? 'release' : 0);
+    const m = r.move;
+    assert.equal(m.count, count); assert.ok(m.x < m.target - m.radius);
+    m.speed = (m.target + m.radius + .1 - m.x) / STEP;
+    tick(r);
+    assert.ok(m.x > m.target + m.radius);
+    assert.equal(r.bar, count); assert.equal(r.next, 1);
+    assert.ok(!r.move && !r.fall && validate(packet(pose(r))));
+    assert.equal(r.events.filter(e => e === 'grab').length, 1);
+    waitFor(r, ready); // The next swing still passes through gold.
+  }
+});
+
+test('forward velocity determines arrival and dynos auto-grab the farthest reachable target', () => {
   const flight = omega => {
     const r = { ...race(), angle: .3, omega };
-    input(r, 0); waitFor(r, center); return r.time;
+    input(r, 0); waitFor(r, s => s.bar === 1); return r.time;
   };
   assert.ok(flight(2.6) < flight(1.8));
   for (const count of [2, 3]) {
     const r = race(); input(r, 'pump'); waitFor(r, s => ready(s) && timing(s).count === count);
     input(r, 'release'); assert.equal(r.move.count, count);
-    assert.equal(r.bar, 0); waitFor(r, center); input(r, 0);
+    assert.equal(r.bar, 0); waitFor(r, s => !s.move);
     assert.equal(r.bar, count); assert.equal(r.dynos, 1); assert.equal(r.next, 1);
   }
+  const weak = { ...race(), angle: .3, omega: 1.1 };
+  input(weak, 'pump'); assert.equal(timing(weak).count, 3);
+  input(weak, 'release'); waitFor(weak, s => !s.move);
+  assert.equal(weak.bar, 2); assert.equal(weak.combo, 2);
+  assert.deepEqual(weak.events, ['launch', 'grab', 'dyno2']);
 });
 
 test('hesitation drains grip faster late in the crossing; chalk still loads the supporting hand', () => {
@@ -144,6 +172,10 @@ test('hesitation drains grip faster late in the crossing; chalk still loads the 
   assert.equal(early.fall.reason, 'Grip lost'); assert.equal(late.fall.reason, 'Grip lost');
   const weak = { ...race(), grip: [1, 2] }; input(weak, 'chalk'); advance(weak, .5);
   assert.equal(weak.fall.reason, 'Grip lost');
+  const spent = { ...race(), angle: .3, omega: 2.1, grip: [.8, 100] };
+  input(spent, 0); advance(spent, .6);
+  assert.equal(spent.fall.reason, 'Grip lost'); assert.equal(spent.bar, 0);
+  assert.deepEqual(spent.events, ['launch', 'slip']);
 });
 
 test('freefall accelerates all 216 metres, hits once and cannot resume or score a finish', () => {
@@ -172,12 +204,17 @@ test('overshooting the final bar is visible to peers but never counts as a finis
     const r = { ...race(), bar };
     input(r, 'pump'); waitFor(r, center); input(r, 'release');
     assert.equal(r.move.count, 600 - bar);
+    const clean = structuredClone(r); advance(clean, 1);
+    assert.ok(clean.finished && clean.bar === 600);
+    // Start the entire sweep past the last bar: no backwards rescue.
+    r.move.x = r.move.target + r.move.radius + .01;
     let prev;
     for (let i = 0; i < 4 / STEP; i++) {
       tick(r); const s = packet(pose(r));
       assert.ok(validate(s, prev)); prev = s;
     }
-    assert.ok(r.fall.impact && prev.p > 60000 && !r.finished);
+    assert.equal(r.fall.reason, 'Overshot');
+    assert.ok(r.fall.impact && prev.p === 60000 && prev.drift > 0 && !r.finished);
     assert.deepEqual(result(r), [{ board: 'bars-v2', score: bar, stats: {} }]);
   }
 });
@@ -201,14 +238,14 @@ test('a complete crossing accepts every online pose and freezes both scores', ()
   assert.equal(clock(123450), '2:03.45');
 });
 
-test('capture is fixed-step, handles a manual catch or a full plunge, and resets to zero', () => {
+test('capture is fixed-step, auto-grabs, shows a full plunge and resets to zero', () => {
   const view = { renderer: { domElement: {} }, render() {} };
   globalThis.window = {};
   try {
     director(view); const d = window.__TRAILER__;
     const run = fps => {
       d.reset({ climber: { bar: 298, angle: .38, omega: 2.6 }, mode: 'vertigo', rivals: [{ bar: 300, rate: 2 }] });
-      d.action('pump'); d.action('release'); d.step(.475); d.action('left');
+      d.action('pump'); d.action('release'); d.step(.5);
       for (let i = 0; i < fps; i++) d.step(1 / fps);
       return d.state();
     };

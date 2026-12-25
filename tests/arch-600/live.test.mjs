@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { registry } from '../../services/realtime/registry.mjs';
 import { Field, packet, live } from '../../games/arch-600/js/live.js';
-import { pose, race } from '../../games/arch-600/js/race.js';
+import { input, pose, race, tick } from '../../games/arch-600/js/race.js';
 
 const rules = registry.get('arch-600'), mode = rules.liveModes['crossing-v2'];
 const sample = (bar, seq = 1, seatId = 98) => ({ seq, seatId, name: 'Guest', online: true, state: packet(pose({ ...race(), bar })) });
@@ -19,6 +19,32 @@ test('closed pose contract fits the motion budget; absolute progress cannot rewi
   }
   assert.equal(validate(s, sample(311).state), false);
   assert.equal(validate(sample(600).state, s), true);
+});
+test('live progress waits for the automatic dyno catch, then freezes through a grip-loss plunge', () => {
+  const field = new Field(), r = { ...race(), bar: 297, angle: .38, omega: 2.6 };
+  let seq = 0, last;
+  function snapshot() {
+    for (let i = 0; i < 12; i++) tick(r);
+    const state = packet(pose(r));
+    assert.ok(mode.validate(state, last)); last = state;
+    const now = ++seq * 100;
+    field.update([{ seatId: 98, name: 'Guest', online: true, seq, state }], now);
+    return field.sample(now + 110)[0];
+  }
+  input(r, 'pump'); input(r, 'release');
+  const flying = snapshot();
+  assert.equal(flying.bar, 297); assert.ok(flying.p > 297 && flying.p < 300);
+  input(r, 1); // An eager tap in flight must not transmit a slip.
+  let peer = flying;
+  for (let i = 0; i < 5; i++) peer = snapshot();
+  assert.equal(peer.bar, 300); assert.equal(peer.p, 300);
+  assert.equal(peer.left, 0); assert.equal(peer.right, 0); assert.equal(peer.drop, 0);
+  r.grip[1] = .01;
+  for (let i = 0; i < 40; i++) {
+    peer = snapshot();
+    assert.equal(peer.bar, 300); assert.ok(peer.drop > 0);
+  }
+  assert.equal(r.fall.reason, 'Grip lost'); assert.equal(peer.drop, 216);
 });
 test('peers see a one-way descent and drift, including a late join at impact', () => {
   const falling = (drop, drift, seq) => {

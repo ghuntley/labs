@@ -103,7 +103,7 @@ export function start() {
     }));
     const receipt = $('receipt');
     receipt.textContent = `Personal best: ${fastest ? clock(fastest) : `bar ${best}`}`;
-    if (!r.bar) { receipt.textContent = 'Left in gold to launch. Left again in mint to grab.'; return; }
+    if (!r.bar) { receipt.textContent = 'Tap Left once as the needle moves right through gold. Auto-grab does the rest.'; return; }
     if (!runId) return;
     if (!client?.playerId || !navigator.onLine) { receipt.textContent = 'Offline · not submitted'; return; }
     receipt.textContent = 'Sending result…';
@@ -193,7 +193,7 @@ export function start() {
     }
     for (const h of [0, 1]) {
       const el = $(h ? 'right' : 'left'), g = Math.round(r.grip[h]);
-      el.classList.toggle('next', h === next && !r.chalk && !fall && !r.pump);
+      el.classList.toggle('next', h === next && state === 'swing' && !r.pump);
       el.style.setProperty('--grip', g < 24 ? '#ff5a37' : 'var(--mint)');
       el.style.setProperty('--pct', `${g}%`);
       el.querySelector('strong').textContent = `${g}%`;
@@ -204,7 +204,7 @@ export function start() {
     $('zone').style.width = `${(beat.high - beat.low) * 100}%`;
     $('swing').classList.toggle('back', back || !!r.chalk);
     $('zone').classList.toggle('split', r.pump && r.bar <= 597);
-    $('power').textContent = r.move ? 'Grab ›' : r.chalk ? 'Chalking' : back ? '‹ Backswing' :
+    $('power').textContent = r.move ? 'In flight' : r.chalk ? 'Chalking' : back ? '‹ Backswing' :
       beat.pos > beat.high ? 'Wait' : !r.pump ? 'Launch ›' : beat.ready ? `Release ×${beat.count}` : 'Hold dyno';
     $('pump').classList.toggle('ready', r.pump && beat.ready);
     $('combo').hidden = r.combo < 2;
@@ -214,8 +214,8 @@ export function start() {
     $('prompt').textContent = r.finished || fall?.impact ? '' :
       fall ? `Freefall · ${Math.ceil(fall.depth - fall.drop)} m left · ${Math.round(fall.speed)} m/s` :
       r.chalk ? `${r.chalk.hand ? 'Right' : 'Left'} tape · ${Math.round(r.tape[r.chalk.hand])}%` :
-      r.move ? `Tap ${hand} in mint to grab` : r.pump ? 'Release dyno in gold' :
-      risk ? 'Low grip · Chalk now' : `Tap ${hand} in gold${r.bar < 3 ? ' · again in mint' : ''}`;
+      r.move ? `Auto-grab · Bar ${r.bar + r.move.count}` : r.pump ? 'Release dyno in gold' :
+      risk ? 'Low grip · Chalk now' : `Tap ${hand} in gold${r.bar < 3 ? ' · Auto-grab' : ''}`;
     $('call').hidden = now >= until;
   }
   for (let i = 0; i < 7; i++) {
