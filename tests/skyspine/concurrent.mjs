@@ -25,8 +25,9 @@ try {
         const view = this.view;
         view.scene.onAfterRender = (renderer, scene, camera) => {
           if (camera !== view.camera && camera !== view.rear) return;
-          const count = view.rivals.filter(r => r.remote && r.root.visible && r.renderedBy === camera).length;
-          draws.push({ count, rear: camera === view.rear, s: this.r.s, origin: view.base.z,
+          const visible = view.rivals.filter(r => r.remote && r.root.visible && r.renderedBy === camera);
+          const flip = visible.some(r => Math.cos(r.turn.rotation.x) < -0.9);
+          draws.push({ count: visible.length, flip, rear: camera === view.rear, s: this.r.s, origin: view.base.z,
             z: view.camera.position.z, active: this.peers.size, sector: Math.floor(this.r.s / CHUNK) });
           for (const rig of view.rivals) rig.renderedBy = null;
         };
@@ -41,7 +42,7 @@ try {
         for (const rig of this.view.rivals) {
           // Count articulated frame meshes actually submitted to each camera,
           // not just received packets, markers or offscreen scene objects.
-          rig.bike.children[0].onAfterRender = (renderer, scene, camera) => {
+          rig.frame.onAfterRender = (renderer, scene, camera) => {
             if (!rig.remote || !rig.root.visible) return;
             const projected = rig.root.position.clone(); projected.y += 0.98; projected.project(camera);
             if (Math.abs(projected.x) < 1 && Math.abs(projected.y) < 1 && Math.abs(projected.z) < 1) rig.renderedBy = camera;
@@ -69,8 +70,18 @@ try {
     assert.ok(await page.evaluate(() => draws.every(d => Math.abs(d.z) < 130) &&
       race.r.v > 0 && race.r.s > 49950 && race.peers.size === 2));
   }
+  // Hold the middle rider at the apex of a real backflip long enough for
+  // even a software renderer to sample the live pose in both directions.
+  await middle.page.evaluate(async () => {
+    const { step } = await import('./js/race.js');
+    Object.assign(race.r, { air: 0.1, vy: 2, v: 5 });
+    for (let i = 0; i < 53; i++) step(race.r, { brake: true, trick: true }, 1 / 120);
+    if (race.r.trick !== 'backflip') throw Error('No active flip');
+  });
+  await Promise.all([leader.page.waitForFunction(() => draws.some(d => d.flip && d.rear)),
+    back.page.waitForFunction(() => draws.some(d => d.flip && !d.rear))]);
   await Promise.all(racers.map(({ page }) => page.evaluate(() => { window.free = true; })));
-  console.log('ok: two simultaneous live frame meshes ahead and in the rear camera, across 50 km');
+  console.log('ok: two simultaneous live frame meshes and an inverted remote rider ahead and in the rear camera, across 50 km');
   await leader.tap('pause'); await leader.view('paused');
   await middle.page.waitForFunction(() => race.peers.size === 1 && document.querySelector('#live').textContent === 'Live · 2 racers');
   assert.equal(await middle.page.locator('#dots b:not([hidden])').count(), 4);

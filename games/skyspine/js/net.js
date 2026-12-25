@@ -6,17 +6,30 @@ const fields = ['s', 'x', 'v', 'air', 'lean', 'pitch', 'crash', 'steer', 'dust']
 export function encode(r, run) {
   const state = { run, drift: r.drift, tuck: r.tuck };
   for (const key of fields) state[key] = Math.round(r[key] * 100);
+  if (state.air && r.trick) {
+    state.trick = r.trick;
+    state.phase = Math.round(r.phase * 1000);
+  }
   return state;
 }
 export function decode(state) {
-  const r = { run: state.run, drift: state.drift, tuck: state.tuck };
+  const r = { run: state.run, drift: state.drift, tuck: state.tuck, trick: state.trick || '', phase: (state.phase || 0) / 1000 };
   for (const key of fields) r[key] = state[key] / 100;
   return r;
 }
 export function interpolate(a, b, t) {
   if (a.run !== b.run || b.s - a.s > 12 || !!a.crash !== !!b.crash) return { ...b };
   const r = { ...b };
-  for (const key of fields) r[key] = mix(a[key], b[key], clamp(t));
+  t = clamp(t);
+  for (const key of fields) r[key] = mix(a[key], b[key], t);
+  if (a.trick === b.trick && a.phase <= b.phase) r.phase = mix(a.phase, b.phase, t);
+  else {
+    // Interpolate through upright at a chain boundary, including successive
+    // identical flips. Never rewind a rotation to get to the next snapshot.
+    const phase = mix(a.trick ? a.phase - 1 : 0, b.phase, t);
+    r.trick = phase < 0 ? a.trick : b.trick;
+    r.phase = phase < 0 ? phase + 1 : phase;
+  }
   return r;
 }
 export class Peer {

@@ -41,8 +41,9 @@ h1 img{width:100%;height:auto}
 #record{gap:6px;letter-spacing:.04em;font-size:clamp(14px,1.35vw,24px);text-shadow:0 1px 5px black}
 #record b{color:var(--lime)}
 footer{position:absolute;left:max(6.2vw,var(--left));bottom:var(--bottom);right:var(--right);justify-content:space-between;font-size:clamp(14px,1.14vw,21px);letter-spacing:.055em}
-#keys{gap:1.55em}
+#keys{gap:1.4em}
 #keys span{gap:.26em}
+@media(max-width:1000px){#keys{gap:1em;font-size:12px;letter-spacing:.025em}}
 kbd{font:inherit;min-width:1.8em;padding:0 .4em;border:1px solid #ffffff85;border-bottom-width:2px;border-radius:4px;text-align:center;line-height:1.62;background:#09172750}
 kbd:last-child{margin-right:.18em}
 .players{gap:.55em;text-shadow:0 1px 5px #000}
@@ -102,6 +103,10 @@ kbd:last-child{margin-right:.18em}
 #game #timer svg{width:1.08em;height:1em}
 #callout{top:26%;left:50%;transform:translateX(-50%) skewX(-10deg);background:var(--ink);border-left:5px solid var(--lime);color:var(--lime);font-size:clamp(17px,2vw,36px);padding:.28em .82em;letter-spacing:.07em;white-space:nowrap;border-radius:3px}
 #callout.crash{border-color:#ff5938;color:white}
+#callout.bank{color:var(--ink);background:var(--lime);border-color:white;text-shadow:none;animation:bank .24s ease-out}
+@keyframes bank{from{scale:.93}55%{scale:1.06}}
+#combo{display:block;color:white;text-align:center;white-space:pre;font-size:1.12em;letter-spacing:.04em;font-variant-numeric:tabular-nums}
+#speedo::after,#drive #tuck::after{content:'';position:absolute;height:4px;left:0;right:0;bottom:-6px;background:#6aeaff;transform-origin:left;transform:scaleX(var(--charge,0))}
 #rear{position:absolute;right:var(--right);top:calc(var(--top) + 72px);width:clamp(118px,18vw,230px);aspect-ratio:2.35;border:2px solid #e5f1ffb8;border-radius:4px;box-shadow:0 2px 7px #030c265c}
 #trailing{position:absolute;right:-2px;top:100%;font-size:12px;white-space:nowrap;letter-spacing:.03em;background:var(--glass);padding:3px 6px;border-radius:0 0 3px 3px}
 @media(pointer:coarse),(max-width:760px){#rear{top:calc(var(--top) + 125px)}}
@@ -111,14 +116,18 @@ kbd:last-child{margin-right:.18em}
 .marker::before{content:'';position:absolute;left:50%;bottom:-4px;transform:translateX(-50%);border-top:5px solid var(--kit);border-inline:5px solid transparent}
 #lines{background:repeating-conic-gradient(from 22deg,transparent 0 6.7deg,#fff8 6.74deg 6.88deg,transparent 6.95deg 12deg,#fff6 12.2deg 12.3deg,transparent 12.38deg 21deg);mask:radial-gradient(ellipse,transparent 53%,#000 98%);-webkit-mask:radial-gradient(ellipse,transparent 53%,#000 98%);opacity:0}
 #drive{position:absolute;display:none;bottom:var(--bottom);left:var(--left);right:var(--right);justify-content:space-between;align-items:flex-end}
-#drive>div{display:flex;gap:8px;position:relative}
+#drive>div{display:flex;gap:8px;position:relative;align-items:flex-end}
 #game #drive button{touch-action:none;color:white;width:clamp(56px,8.7vw,98px);height:clamp(58px,8.7vw,92px);background:#0a1526b3;border:1px solid #f7fbff96;border-radius:16px;box-shadow:0 4px 10px #070f2080;font-size:clamp(16px,2.3vw,22px)}
 #drive svg{width:1.85em;height:1.85em}
 #drive #right svg{transform:rotate(180deg)}
-#game #drive #tuck{background:var(--lime);color:var(--ink);flex-direction:column-reverse;gap:1px;font-size:clamp(18px,2.6vw,24px)}
-#drive #tuck svg{width:1.1em;height:1.1em;transform:rotate(-90deg)}
-#game #drive #hop{width:clamp(50px,7vw,78px);height:clamp(50px,7vw,78px);align-self:flex-end}
+#game #drive #tuck{position:relative;overflow:hidden;background:var(--lime);color:var(--ink);flex-direction:column;gap:2px;font-size:clamp(19px,2.6vw,24px);line-height:1}
+#drive #tuck small{display:flex;align-items:center;gap:2px;font-size:.64em}
+#drive #tuck svg{width:.94em;height:.94em;transform:rotate(-90deg)}
+#drive #tuck::after{bottom:0;height:7px;background:var(--ink)}
+#game #drive #trick{flex-direction:column;gap:2px;line-height:1;color:#bdf7ff;border-color:#77ecff;background:#082a42db;translate:0 -12px}
+#drive #trick svg{width:1.18em;height:1.18em}
 #game #drive button[aria-pressed=true]{border-color:var(--lime);background:#324d4d;box-shadow:0 0 12px #ccff475c}
+#game #drive #trick.ready{background:#77ecff;color:var(--ink);box-shadow:0 0 14px #49d7ff66}
 @media(hover:hover){#game button:hover{background:#485c78}#game .primary:hover,#game .tools button:hover{color:var(--ink);background:white}}
 @media(pointer:coarse),(max-width:760px){
   #keys{display:none}
@@ -140,7 +149,8 @@ kbd:last-child{margin-right:.18em}
   #course{top:var(--top);font-size:14px;width:40vw}#routeBar{margin-top:9px}
   #timer{top:calc(var(--top) + 41px);font-size:18px}
   #speedo{top:calc(var(--top) + 47px)}#speed{font-size:31px}#rev{height:5px;margin-top:2px}
-  #callout{top:23%;font-size:15px}
+  #callout{top:max(calc(var(--top) + 86px),23%);font-size:15px}
+  #combo{display:inline;margin-left:.72em;font-size:1em}
   .sheet{padding:14px 22px;max-height:calc(100vh - var(--top) - var(--bottom))}.sheet h2{margin:4px 0 12px}
   #stats{margin:8px 0 12px}#stats b{font-size:20px}.sheet p{margin:3px 0}
   #game .primary{height:49px;font-size:23px}.sheet .options{margin-top:6px}
@@ -165,9 +175,10 @@ kbd:last-child{margin-right:.18em}
   #position{font-size:13px}#rank{font-size:31px}
   #delta,#live{font-size:13px;padding:4px 7px}
   #speedo{top:calc(var(--top) + 49px)}#timer{top:calc(var(--top) + 6px);font-size:19px}
+  #speedo::after{display:none}
   #drive>div{gap:7px}
   #game #drive button{width:clamp(57px,16vw,98px);height:clamp(59px,16vw,95px)}
-  #game #drive #hop{position:absolute;bottom:calc(100% + 10px);right:2px;width:clamp(53px,14vw,74px);height:clamp(53px,14vw,74px)}
+  #game #drive #trick{position:absolute;bottom:calc(100% + 9px);right:50%;transform:translateX(50%);translate:none}
   .marker{font-size:11px}
 }
 @media(max-width:365px){

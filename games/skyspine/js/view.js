@@ -132,15 +132,16 @@ export class View {
     this.render([r], 0, true);
   }
   local(r, visible, hero = false) {
-    this.self.update(r, hero ? 0 : 1, this.base, hero);
+    const pose = this.self.update(r, hero ? 0 : 1, this.base, hero);
     // In first person only the player's shadow should land on the trail.
-    if (this.self.shown === visible) return;
+    if (this.self.shown === visible) return pose;
     this.self.shown = visible;
     this.self.root.traverse(m => {
       if (!m.isMesh) return;
       if (!m.userData.original) m.userData.original = m.material;
       m.material = visible ? m.userData.original : this.shadow;
     });
+    return pose;
   }
   hideTags() {
     for (const rig of this.rivals) { rig.root.visible = false; rig.tag.hidden = true; }
@@ -179,25 +180,28 @@ export class View {
     const { camera, renderer, aspect } = this;
     const base = this.base = origin(sector(r.s));
     const p = track(r.s), near = track(r.s + 2), far = track(r.s + 15);
-    const kick = smooth(17, 29, r.v), shake = r.air ? 0 : 0.009 * Math.sin(r.s * 2.7) + 0.006 * Math.cos(r.s * 5.1);
+    const kick = smooth(16, 25, r.v), shake = r.air ? 0 : 0.009 * Math.sin(r.s * 2.7) + 0.006 * Math.cos(r.s * 5.1);
     const fall = r.crash ? smooth(1.12, 0.45, r.crash) : 0;
     const target = Math.atan((far.y - near.y) / 13);
     this.pitch = mix(this.pitch ?? target, target, 1 - Math.exp(-dt * 9));
-    const flight = smooth(0, 8, r.air);
+    const flight = smooth(0, 8, r.air), pose = this.local(r, chase);
     camera.fov = (aspect < 1 ? 89 : 66) + kick * 12 + flight * 7 - r.land * 3;
     camera.rotation.order = 'YXZ';
     if (chase) {
       const behind = track(r.s - 4.66);
-      camera.position.copy(place(r.s - 4.66, r.x * 0.69, 2.62 + r.air * 0.92, base));
-      camera.lookAt(new T.Vector3().copy(place(r.s + 3.8, r.x * 0.56, 1.37 + r.air * 0.88, base)));
+      // Ease out to a three-quarter angle in flight so the legs and rear
+      // wheel read in silhouette. Don't inherit the rider's rotations.
+      camera.position.copy(place(r.s - 4.66 + flight * 1.8, r.x * 0.69 + flight * 2.35, 2.62 + r.air * 0.92, base));
+      camera.lookAt(new T.Vector3().copy(place(r.s + 3.8 - flight * 3.4, r.x * 0.56, 1.37 + r.air * 0.96, base)));
       camera.rotation.z = -r.lean * 0.11 + behind.bank * 0.03;
     } else {
-      camera.position.copy(place(r.s, r.x, 1.61 + r.air + shake - 0.21 * r.land - (r.tuck ? 0.135 : 0) - fall * 0.85, base));
-      camera.rotation.x = mix(this.pitch * 0.74 - 0.08, -0.57, flight) + r.pitch * 0.14 - r.air * 0.009 + shake * 0.29 + r.land * 0.043;
-      camera.rotation.y = -mix(p.yaw, track(r.s + 7).yaw, 0.72) - r.steer * 0.072 + r.x * 0.06;
-      camera.rotation.z = -r.lean * 0.365 - r.steer * 0.032 - fall * 1.07;
+      const crouch = r.tuck ? 0.11 + 0.1 * r.charge : 0;
+      camera.position.copy(place(r.s, r.x, 1.61 + r.air + shake - 0.21 * r.land - crouch - fall * 0.85, base));
+      camera.rotation.x = mix(this.pitch * 0.74 - 0.08, -0.57, flight) + r.pitch * 0.14 - r.air * 0.009 + shake * 0.29 + r.land * 0.043
+        + pose.pitch - pose.extend * 0.31;
+      camera.rotation.y = -mix(p.yaw, track(r.s + 7).yaw, 0.72) - r.steer * 0.072 + r.x * 0.06 + pose.yaw;
+      camera.rotation.z = -r.lean * 0.365 - r.steer * 0.032 - fall * 1.07 + pose.table * 0.22;
     }
-    this.local(r, chase);
     this.lighting(r.s, r.time, false, riders.some(o => o.live && o.s <= r.s + 1.45 && o.s > r.s - 60));
     this.hideTags();
     const shown = [r];
@@ -240,8 +244,10 @@ export class View {
     // not on every frame or every time the air timer changes its text.
     const callout = document.getElementById('callout');
     if (!callout.hidden) {
-      if (this.hintMirror !== document.getElementById('rear').hidden || !this.hintBox) {
+      const chain = !!r.combo.length;
+      if (this.hintMirror !== document.getElementById('rear').hidden || this.hintChain !== chain || !this.hintBox) {
         this.hintMirror = document.getElementById('rear').hidden;
+        this.hintChain = chain;
         this.hintBox = callout.getBoundingClientRect();
       }
       placed.push({ x: this.w / 2, y: this.hintBox.bottom, prompt: true });

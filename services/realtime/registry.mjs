@@ -131,12 +131,16 @@ const valley = {
 // absolute altitude). Only a newer run in the same seat may rewind chainage.
 const endless = count(Number.MAX_SAFE_INTEGER);
 const classicRide = shape({ bestMs: count(600_000), bestScore: points, runs: count(1_000_000) });
-const rider = shape({ run: count(99_999_999, 1), s: endless, x: count(800, -800), v: count(3000),
+const ride = { run: count(99_999_999, 1), s: endless, x: count(800, -800), v: count(3000),
   air: count(2500), lean: count(100, -100), pitch: count(80, -80), crash: count(112), steer: count(100, -100),
-  dust: count(100), drift: flag, tuck: flag });
+  dust: count(100), drift: flag, tuck: flag };
+// Cached ridge-v1 clients send only the base pose. An airborne trick adds
+// both its animation and its progress in thousandths, never score or input.
+const rider = shape(ride), stunt = shape({ ...ride, phase: count(1000),
+  trick: id => ['backflip', 'frontflip', 'spinLeft', 'spinRight', 'tailwhip', 'barspin', 'tabletop', 'superman'].includes(id) });
 const ridge = {
   max: 8,
-  validate: (s, prev) => rider(s) && (!s.crash || (!s.v && !s.air)) &&
+  validate: (s, prev) => (rider(s) || (stunt(s) && s.air > 0)) && (!s.crash || (!s.v && !s.air)) &&
     (!prev || s.run > prev.run || (s.run === prev.run && s.s >= prev.s)),
 };
 

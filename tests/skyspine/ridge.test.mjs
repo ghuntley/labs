@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { track, rise, place, sector, chunk, origin, scatter, CHUNK, STRIDE, DESCENT } from '../../games/skyspine/js/course.js';
-import { racer, step, pace, pacers, score, collision, rank, distance } from '../../games/skyspine/js/race.js';
+import { racer, step, pace, pacers, score, collision, rank, distance, comboScore, MAX_SPEED } from '../../games/skyspine/js/race.js';
 import { encode } from '../../games/skyspine/js/net.js';
 import { registry } from '../../services/realtime/registry.mjs';
 import { windowPool } from '../../games/skyspine/js/geometry.js';
@@ -75,36 +75,151 @@ test('berms bank uphill outside; countersteering, drifting and speed scoring res
   }
 });
 
+test('light centering leaves room to choose a line; acceleration and maximum speed stay controlled', () => {
+  const r = { ...racer(25), x: 0.9 }, start = racer();
+  for (let i = 0; i < 60; i++) {
+    step(r, {}, dt); step(start, {}, dt);
+  }
+  assert.ok(r.x > 0.68 && r.x < 0.9, r.x);
+  assert.ok(start.v > 10 && start.v < 13);
+  assert.equal(MAX_SPEED, 25);
+  const fast = { ...racer(chunk(1).lip - 0.01), v: 30, charge: 1 };
+  step(fast, { jump: true }, dt);
+  assert.equal(fast.v, MAX_SPEED);
+});
+
+test('hold preloads without leaving the trail; one release gives a smoothly graduated ollie, never a double jump', () => {
+  const peaks = [0, 21, 42, 63, 84, 120].map(ticks => {
+    const r = racer();
+    for (let i = 0; i < ticks; i++) step(r, { tuck: true }, dt);
+    assert.ok(!r.air && Math.abs(r.charge - Math.min(1, ticks / 84)) < 1e-9);
+    // Compare springs at exactly the same chainage and speed.
+    Object.assign(r, { s: 0, v: 10, x: 0, vx: 0 });
+    step(r, { jump: true }, dt);
+    assert.ok(r.air && !r.tuck && !r.charge);
+    const v = r.vy;
+    step(r, { jump: true }, dt);
+    assert.ok(r.vy < v);
+    let peak = r.air;
+    while (r.air) { step(r, {}, dt); peak = Math.max(peak, r.air); }
+    return peak;
+  });
+  assert.ok(peaks[0] > 0.7 && peaks[4] > peaks[0] * 2);
+  for (let i = 1; i <= 4; i++) assert.ok(peaks[i] > peaks[i - 1]);
+  assert.equal(peaks[4], peaks[5]);
+});
+
 test('pump, whip, in-flight brake/tuck pitch, hang time and landing compression', () => {
-  function jump(keys) {
-    const r = { ...racer(chunk(0).lip - 2), v: 23 };
+  function jump(keys, charge = -1) {
+    const r = { ...racer(chunk(0).lip - 2), v: 21, charge: Math.max(0, charge) };
     let high = 0, pitch = 0;
     for (let i = 0; !r.land && i < 400; i++) {
-      step(r, { ...keys, hop: keys.hop && !i, right: keys.hop && i > 54 && i < 104 }, dt);
+      step(r, { ...keys, jump: charge >= 0 && !i, right: charge > 0 && i > 54 && i < 104 }, dt);
+      if (!i && charge >= 0) assert.ok(r.pump && !r.air);
       high = Math.max(high, r.air); pitch = Math.max(pitch, r.pitch);
     }
     assert.equal(r.air, 0); assert.equal(r.falls, 0);
     assert.ok(r.land > 0.9 && r.airtime > 1.9 && high > 6);
     return { high, pitch, r };
   }
-  const plain = jump({}), pumped = jump({ hop: true });
-  assert.ok(pumped.high > plain.high && pumped.r.style > plain.r.style + 300);
+  const plain = jump({}), tapped = jump({}, 0), half = jump({}, 0.5), pumped = jump({}, 1);
+  assert.ok(pumped.high > half.high && half.high > tapped.high && tapped.high > plain.high);
+  assert.ok(pumped.r.v > tapped.r.v && tapped.r.v > plain.r.v && pumped.r.style > plain.r.style + 300);
   assert.match(pumped.r.bonus, /Big air · Whip/);
   assert.ok(jump({ brake: true }).pitch > jump({ tuck: true }).pitch + 0.28);
   for (let i = 0; i < 45; i++) step(plain.r, {}, dt);
   assert.equal(plain.r.land, 0);
 });
 
-test('even a slow roll clears a real canyon gap and step-down; no lost takeoffs at high speed', () => {
-  for (const id of [1, 2, 400, 401, 402, 1200]) for (const v of [5, 30]) {
+test('a buffered pump survives a full-brake approach and is consumed only once', () => {
+  const c = chunk(1), r = { ...racer(c.lip - 8.9), v: 5, charge: 1 };
+  step(r, { jump: true }, dt);
+  while (!r.air && r.time < 2) step(r, { brake: true }, dt);
+  assert.ok(r.air && !r.pump && r.time > 1.5 && r.jumps === 1);
+  assert.equal(r.style, 250);
+});
+
+test('every feature clears with metres to spare at the brake floor and speed cap, without tuck', () => {
+  for (const id of [...Array(120).keys(), 400, 401, 402, 1200, 8_000_000]) for (const v of [5, MAX_SPEED]) {
     const c = chunk(id), r = { ...racer(c.lip - 0.013), v };
     for (let i = 0; i < 420 && !r.land; i++) {
       step(r, { brake: v === 5 }, dt);
       if (track(r.s).gap) assert.ok(r.air > 0);
       assert.ok(r.air < 25 && !r.crash);
     }
-    assert.equal(r.jumps, 1); assert.ok(r.land && r.s > c.lip + c.gap);
+    assert.equal(r.jumps, 1); assert.ok(r.land && r.s > c.lip + c.gap + 6 && r.airtime > 1.5);
   }
+});
+
+test('tap selects either flip or spin direction, hold links all four classics and scores only on landing', () => {
+  for (const [direction, id] of [['brake', 'backflip'], ['tuck', 'frontflip'], ['left', 'spinLeft'], ['right', 'spinRight']]) {
+    const r = { ...racer(chunk(0).lip - 0.01), v: 18 };
+    step(r, { trick: true, [direction]: true }, dt);
+    assert.equal(r.trick, id);
+    for (let i = 0; i < 120; i++) step(r, {}, dt);
+    assert.ok(r.air && !r.trick && r.phase === 0 && !r.style);
+    assert.deepEqual(r.combo, [id]);
+    while (r.air) step(r, {}, dt);
+    assert.equal(r.bank, comboScore([id]));
+    assert.match(r.bonus, /Banked ×1/);
+    assert.ok(!r.crash && r.style > r.bank && !r.combo.length);
+  }
+  const r = { ...racer(chunk(0).lip - 0.01), v: 17, charge: 1 };
+  step(r, { jump: true, trick: true }, dt);
+  const moves = [], pump = r.style;
+  let speed;
+  while (r.air) {
+    if (r.trick && r.trick !== moves[moves.length - 1]) moves.push(r.trick);
+    assert.equal(r.style, pump);
+    assert.equal(score(r), Math.round(10 * r.s + r.speedPoints + pump));
+    speed = r.v;
+    step(r, { trick: true }, dt);
+  }
+  assert.deepEqual(moves, ['tailwhip', 'barspin', 'tabletop', 'superman']);
+  assert.equal(r.bank, (350 + 200 + 250 + 400) * 4);
+  assert.ok(r.style > r.bank + pump && r.v > speed + 1 && r.v <= MAX_SPEED);
+  assert.match(r.bonus, /Banked ×4/);
+  const banked = r.style;
+  for (let i = 0; i < 20; i++) step(r, { trick: true }, dt);
+  assert.equal(r.style, banked);
+  assert.ok(!r.trick && !r.combo.length);
+});
+
+test('holding stops at a safe double flip; tapping again late risks the whole chain', () => {
+  const safe = { ...racer(chunk(0).lip - 0.01), v: 18 }, held = { trick: true, brake: true };
+  for (let i = 0; i < 225; i++) step(safe, held, dt);
+  assert.ok(safe.air && !safe.trick && !safe.style);
+  assert.deepEqual(safe.combo, ['backflip', 'backflip']);
+  const late = structuredClone(safe);
+  step(late, { trickTap: { brake: true } }, dt);
+  assert.equal(late.trick, 'backflip');
+  while (safe.air) step(safe, held, dt);
+  while (late.air) step(late, {}, dt);
+  assert.equal(safe.bank, 2000);
+  assert.ok(!safe.crash && safe.style > safe.bank);
+  assert.equal(late.bonus, 'Bailed flip');
+  assert.ok(late.falls === 1 && !late.style && !late.bank && !late.combo.length);
+});
+
+test('late flips bail once, near-complete rotations auto-level, and a rock strike cannot bank a combo', () => {
+  function touchdown(phase, rock = false) {
+    const [s, x] = chunk(0).rocks[0];
+    const r = { ...racer(rock ? s : 86), x: rock ? x : 0, style: 720, flight: 2, air: 0.01, vy: -19,
+      combo: ['barspin', 'backflip'], trick: 'backflip', phase };
+    step(r, {}, dt);
+    assert.ok(!r.air && !r.combo.length && !r.trick && !r.phase);
+    return r;
+  }
+  const bail = touchdown(0.52);
+  assert.ok(bail.crash && !bail.bank && bail.style === 720);
+  assert.equal(bail.bonus, 'Bailed flip');
+  while (bail.crash) step(bail, {}, dt);
+  assert.equal(bail.falls, 1);
+  assert.equal(bail.style, 720);
+  assert.equal(touchdown(0.86).bank, (200 + 500) * 2);
+  assert.equal(touchdown(0.03).bank, 200);
+  const rock = touchdown(0.97, true);
+  assert.ok(rock.crash && !rock.bank && rock.style === 720 && rock.bonus === 'Rock strike');
 });
 
 test('rock, sheep, cliff wall and falls reset once at the same chainage, with immunity', () => {
@@ -128,8 +243,7 @@ test('uninterrupted 50 km descent sends valid snapshots and clears every automat
   const r = racer();
   let previous, splits = 0;
   for (let tick = 0; r.s < 50_000 && tick < 120 * 3300; tick++) {
-    const c = chunk(sector(r.s));
-    step(r, { hop: c.id % 3 === 2 && c.lip - r.s < 4 && c.lip > r.s }, dt);
+    step(r, {}, dt);
     if (r.s >= (splits + 1) * 1000) splits++;
     if (tick % 12) continue;
     const state = encode(r, 1);
@@ -137,6 +251,8 @@ test('uninterrupted 50 km descent sends valid snapshots and clears every automat
     previous = state;
   }
   assert.equal(splits, 50);
+  assert.equal(r.falls, 0);
+  assert.ok(r.peak < MAX_SPEED);
   assert.equal(r.jumps, 50_000 / CHUNK);
   assert.ok(r.airtime > 650 && r.style > 100_000 && score(r) > 650_000);
 });
@@ -156,7 +272,7 @@ test('repeatable real runs beyond the sprint, AI pack, valid wire poses, score a
       prev = state;
     }
     assert.ok(r.s >= 2500 && r.jumps === 20 && r.airtime > 30);
-    assert.ok(bots.every(b => Math.abs(b.s - r.s) < 50));
+    assert.ok(bots.every(b => Math.abs(b.s - r.s) < 50 && b.v <= MAX_SPEED));
     assert.ok(rank(r, bots) >= 1 && rank(r, bots) <= 4);
     return r;
   });

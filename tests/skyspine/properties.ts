@@ -8,11 +8,22 @@ export const one_view_and_one_drop_in = always(() => {
     u.play === (u.busy ? 'loading…' : 'play') && (u.view !== 'title' || u.modal || !!u.clicks.play));
 });
 export const reachable_touch_targets_and_locked_game = always(() => !ui.current.screen || (ui.current.sized && ui.current.locked));
+export const merged_controls_and_preload = always(() => {
+  const u = ui.current;
+  return u.view !== 'hud' || (u.drive === 'left,right,brake,trick,tuck' && u.charge >= 0 && u.charge <= 1 &&
+    (!u.airborne || u.charge === 0) && (!u.touch || u.drive.split(',').every(id => !!u.clicks[id])));
+});
+export const chains_are_pending_only_in_air = always(() => {
+  const u = ui.current;
+  return u.view !== 'hud' || ((!u.combo || (u.airborne && /^×[1-9]\d*\s+\+\d/.test(u.combo) &&
+    /flip|360|tailwhip|barspin|tabletop|superman/.test(u.callout))) &&
+    (!u.banked || (!u.airborne && !u.combo && /^banked ×\d+ \+\d+/.test(u.callout))));
+});
 export const bounded_webgl_surface_in_both_cameras = always(() => !ui.current.rendered || ui.current.framebuffer);
 export const valid_race_telemetry = always(() => {
   const u = ui.current;
   return u.view !== 'hud' || (u.rendered && !!u.clicks.camera && !!u.clicks.pause && ['pov', 'chase'].includes(u.camera || '') &&
-    u.speed >= 0 && u.speed <= 108 && u.meters >= 0 && u.score >= u.meters * 10 && !!u.course && u.rank >= 1 && u.rank <= u.field &&
+    u.speed >= 0 && u.speed <= 90 && u.meters >= 0 && u.score >= u.meters * 10 && !!u.course && u.rank >= 1 && u.rank <= u.field &&
     u.field >= 4 && u.field <= 8 && u.dots === u.field && /^(ai pacers|live · (1 racer|[2-8] racers))$/.test(u.live));
 });
 export const endless_sector_and_kilometre_bar_agree = always(() => {
@@ -25,7 +36,7 @@ export const can_resume_restart_or_bank = always(() => ui.current.view !== 'paus
   !!(ui.current.clicks.resume && ui.current.clicks.restart && ui.current.clicks.quit && ui.current.clicks.endRun));
 export const complete_run_can_rematch = always(() => {
   const u = ui.current;
-  return u.view !== 'result' || (u.total === u.distance && u.points === u.score && u.place.includes('jumps') && u.air >= 0 && u.peak >= 0 && u.peak <= 108 &&
+  return u.view !== 'result' || (u.total === u.distance && u.points === u.score && u.place.includes('jumps') && u.air >= 0 && u.peak >= 0 && u.peak <= 90 &&
     (u.modal || !!(u.clicks.again && u.clicks.home)));
 });
 export const only_endless_boards = always(() => !ui.current.boards.length || ui.current.boards.join() === 'distance-v1,score-v2');

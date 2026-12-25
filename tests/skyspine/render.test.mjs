@@ -7,6 +7,74 @@ import { field, normals, dataMap, enamel } from '../../games/skyspine/js/materia
 import { followSun, SUN } from '../../games/skyspine/js/light.js';
 import { basin, basinLevel, reflectCamera, tarns } from '../../games/skyspine/js/water.js';
 import { bloom } from '../../games/skyspine/js/bloom.js';
+import { cockpit, rider, trickPose } from '../../games/skyspine/js/bike.js';
+import { racer, tricks } from '../../games/skyspine/js/race.js';
+import { decode, encode } from '../../games/skyspine/js/net.js';
+
+test('local and wire rigs share a centred turn, independent headset pivots and articulated air poses', () => {
+  const scene = new T.Scene(), local = rider(scene), remote = rider(scene), base = origin(400);
+  const r = { ...racer(50055), air: 8, phase: 0.5 };
+  const update = trick => {
+    r.trick = trick;
+    local.update(r, 1, base);
+    remote.update(decode(encode(r, 1)), 4, base);
+    scene.updateMatrixWorld();
+    for (const part of ['turn', 'frame', 'fork', 'hips']) {
+      assert.deepEqual(local[part].matrixWorld.elements, remote[part].matrixWorld.elements);
+      assert.ok(local[part].matrixWorld.elements.every(Number.isFinite));
+    }
+  };
+  update('backflip');
+  assert.equal(local.turn.rotation.x, Math.PI);
+  const pivot = local.turn.getWorldPosition(new T.Vector3());
+  update('frontflip');
+  assert.equal(local.turn.rotation.x, -Math.PI);
+  for (const [id, sign] of [['spinLeft', 1], ['spinRight', -1]]) {
+    update(id);
+    assert.equal(local.turn.rotation.y, sign * Math.PI);
+    assert.deepEqual(local.turn.getWorldPosition(new T.Vector3()), pivot);
+  }
+  update('tailwhip');
+  assert.equal(local.frame.rotation.y, Math.PI); assert.equal(local.fork.rotation.y, 0);
+  update('barspin');
+  assert.equal(local.frame.rotation.y, 0); assert.equal(local.fork.rotation.y, Math.PI);
+  update('tabletop');
+  assert.ok(local.bike.rotation.z > 1.3 && local.hips.rotation.z < 0.5);
+  update('superman');
+  assert.ok(local.hips.position.y > 1.3 && local.hips.rotation.x < -0.6);
+  const leg = local.hips.parent.children.find(child => child.isMesh);
+  const foot = new T.Vector3(0, -0.37, 0.13).applyMatrix4(leg.children[0].matrixWorld);
+  assert.ok(local.hips.parent.worldToLocal(foot).z > 0.9);
+  r.phase = 0;
+  update('');
+  assert.ok(!local.turn.rotation.x && !local.bike.rotation.z && !local.frame.rotation.y && !local.fork.rotation.y);
+  assert.equal(local.hips.position.y, 1);
+});
+
+test('POV full turns and cockpit tricks move distinct assemblies without rebuilding the cockpit', () => {
+  const draw = cockpit(), r = { ...racer(66), air: 8, phase: 0.33 };
+  let cockpitScene, matrices;
+  const renderer = { clearDepth() {}, render(scene, camera) {
+    if (cockpitScene) assert.equal(scene, cockpitScene);
+    cockpitScene = scene;
+    scene.updateMatrixWorld();
+    matrices = [];
+    scene.traverse(m => { if (m.isMesh) matrices.push(...m.matrixWorld.elements); });
+    assert.ok([...matrices, ...camera.projectionMatrix.elements].every(Number.isFinite));
+  } };
+  for (const aspect of [390 / 844, 844 / 390]) {
+    const poses = new Set();
+    for (const trick of Object.keys(tricks)) {
+      r.trick = trick;
+      draw(renderer, r, aspect, 0);
+      const { pitch, yaw } = trickPose(r);
+      poses.add(JSON.stringify([pitch, yaw, matrices]));
+    }
+    assert.equal(poses.size, Object.keys(tricks).length);
+  }
+  assert.equal(trickPose({ trick: 'frontflip', phase: 1 }).pitch, -2 * Math.PI);
+  assert.equal(trickPose({ trick: 'spinLeft', phase: 1 }).yaw, 2 * Math.PI);
+});
 
 test('seeded relief is repeatable, wraps its central differences and stays in linear space', () => {
   const noise = field(128, 64, 11);

@@ -32,12 +32,16 @@ export const ui = extract(({ document: d, window: w }) => {
     meters: Number(el('meters')?.dataset.metres), distance: text('meters'), score: num('score'), drop: text('dropMetres'),
     split: parseFloat(el('distance')?.style.width || '0'), endless: d.querySelector('.facts')?.textContent?.includes('Endless ridge'),
     course: text('sector'), callout: text('callout'), dots: d.querySelectorAll('#dots b:not([hidden])').length,
+    drive: Array.from(d.querySelectorAll('#drive button'), b => b.id).join(),
+    touch: shown('drive'), charge: Number(el('hud')?.style.getPropertyValue('--charge')),
+    airborne: el('trick')?.classList.contains('ready'), combo: shown('combo') ? text('combo') : '',
+    banked: el('callout')?.classList.contains('bank'),
     record: !!el('record') && !el('record')?.hidden && !!text('best'),
     total: text('total'), points: num('points'), peak: num('peakSpeed'), air: num('air'), place: text('place'),
     boards: Array.from(d.querySelectorAll<HTMLOptionElement>('#labs-category option'), o => o.value),
     locked: d.querySelector('meta[name=viewport]')?.getAttribute('content') ===
       'width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover' &&
-      ['scene', 'left', 'right', 'tuck', 'brake', 'hop'].every(id => action(id) === 'none') && action('play') === 'manipulation',
+      ['scene', 'left', 'right', 'tuck', 'brake', 'trick'].every(id => action(id) === 'none') && action('play') === 'manipulation',
     sized: controls.every(b => {
       const r = b.getBoundingClientRect();
       return r.width >= 44 && r.height >= 44;

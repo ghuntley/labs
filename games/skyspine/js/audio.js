@@ -56,7 +56,7 @@ export class Effects {
       };
       if (kind === 'sheep') {
         pulse(397, 231, 0.64, 0.129, 'sawtooth'); pulse(790, 460, 0.51, 0.062, 'triangle');
-      } else if (kind === 'finish') {
+      } else if (kind === 'finish' || kind === 'bank') {
         for (const ratio of [1, 2.71, 4.12]) pulse(960 * ratio, 954 * ratio, 1 / ratio, 0.21 / ratio, 'sine');
       } else if (kind === 'thud') pulse(123, 34, 0.23, 0.48, 'triangle');
       else {
