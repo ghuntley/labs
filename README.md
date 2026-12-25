@@ -28,6 +28,7 @@ games/decks-please/          Decks, Please: inspect pitch decks as the $5k Angel
 games/doof-screen/           DOOF SCREEN: bush-doof pole balancing, LED meme deck and shed upgrades (plain ES modules + Canvas 2D)
 games/hydroplane/            Hydroplane: skip across the harbor and wreck on the ferry in 11 cars (plain ES modules + local Three.js)
 games/gapshift/              Gapshift: tow an MTB into a sub-second moving tunnel between two driverless trucks (ES modules + local Three.js)
+games/railwing/              Railwing: live prop-plane touch-and-go on a moving freight train (ES modules + local Three.js)
 games/skyspine/              Skyspine: endless downhill MTB, seeded alpine jumps and a streaming inverted city (ES modules + local Three.js)
 games/sniper/                Sniper: Val d’Acier, a 3D WWII Alpine sniper valley with drop-in PvP, garrison patrols and replayable X-ray kill shots (ES modules + local Three.js)
 games/rambo/                 rambo: blood yard, third-person survival shooter with mercenary waves and live drop-in PvP for up to eight players (plain ES modules + three.js)
@@ -81,6 +82,16 @@ Open `/games/million-jump/` on `serve-realtime`. Pick a kit and Drop in. Hold Ol
 `basin-v1` is an open, non-contact course for 1–8 live guests. The launch screen joins in the background; pause or leave to free the seat. Poses carry centimetres, outfit, progress and animation phase. Falling and splashing use the same pose age. Opt in at the trophy **before** a run to post a clean dock landing on the casual `clean-v1` board (30,000 minus elapsed milliseconds). The `auto/1` slot saves the most obstacles landed and fastest clean time only. No legacy import or automatic merge. Sound preference stays on the device.
 
 Run `node --test tests/million-jump/*.test.mjs` and `test-realtime`. With `serve-realtime` running, use Bombadil on `http://localhost:8766/games/million-jump/` with `tests/million-jump/{spec,flow.spec}.ts` for two minutes each. Run `node tests/million-jump/browser.mjs` separately on an empty basin with `CHROME` set and `playwright-core` on `NODE_PATH` for real touch input, two profiles, a clean run, score publication, and an offline retry.
+
+### Railwing
+
+Open `/games/railwing/` on `serve-realtime`. **Fly now** starts immediately and joins the shared `strip-v1` train (eight seats). The multiplayer selector also offers solo practice. Ghost wingmen fill an otherwise empty sky. Distances are relative to the rear of the 96 m runway; clients integrate the same 18-second speed steps from the room's `startsAt` using `client.now()`. Offline the train shifts up on each clean pass instead. Only pilots' poses, phase, pass count and points travel over the socket. Rivals are non-solid.
+
+Steer with A/D and climb/dive with W/S, the arrows or the left stick. Set throttle with Shift/Ctrl, E/Q or the right slider. The first glide is trimmed; on later passes reduce throttle into the green band and counter the wind. Flare with Space or the right button below 2 m. After 20 m of rollout the same button boosts into a climb, or use full throttle and pitch up. C switches cameras, Esc pauses, R retries. Each liftoff checkpoints best points and longest chain (`auto/1`, `labs.railwing.auto-v1`, no legacy import or automatic merge). Crashes or **Pause → End run** finish one run. Publishing to the casual `score-v1` board is opt-in via the trophy before play; cloud sync is separate.
+
+For silent fixed-step capture at 1920×1080, open `/games/railwing/?trailer=1` and wait for `window.__TRAILER__`. No menus, animation loop or network. Capture the canvas after each `step(1/60)` (seconds). `seek(t)` replays from zero at 120 Hz; `timeScale(0.25)` slows subsequent steps. `camera(name)` takes `chase`, `tail`, `wheel` (or `underbelly`), `side`, `deck` or `hero`. `spawnRivals(2)` flies an escort; pass `0` to clear or an array of `{x,h,s,bank}` offsets in metres right, above and ahead, and radians. All calls except `timeScale` redraw immediately. Try the wheel shot near 7.1 s, side at 8 s and chase at 11.4–14.6 s.
+
+Run `node --test tests/railwing/*.test.mjs`, plus Bombadil `tests/railwing/{spec,flow.spec}.ts` for two minutes each against `http://localhost:8766/games/railwing/`. `node tests/railwing/touch.mjs` uses an otherwise empty local train, `CHROME` and `playwright-core` on `NODE_PATH` for real touch events, independent profiles and deterministic trailer frames. Art is generated locally; the game reuses the site's vendored [Three.js and mesh helpers](games/hydroplane/) and [Barlow](games/skyspine/assets/OFL.txt).
 
 ### Skyspine
 

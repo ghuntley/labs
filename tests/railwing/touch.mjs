@@ -1,0 +1,97 @@
+// Run separately against an empty local serve-realtime, with CHROME and
+// NODE_PATH pointing at Chromium and an external playwright-core installation.
+import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+const { chromium }=createRequire(import.meta.url)('playwright-core');
+const browser=await chromium.launch({executablePath:process.env.CHROME,args:['--enable-unsafe-swiftshader']});
+const url=process.env.RAILWING_URL || 'http://localhost:8766/games/railwing/';
+const errors=[];
+async function device(viewport, offline=false) {
+  const page=await browser.newPage({viewport,hasTouch:true,isMobile:true,deviceScaleFactor:1});
+  page.on('pageerror',err=>errors.push(err.message));
+  const cdp=await page.context().newCDPSession(page);
+  const touch=(type,...touchPoints)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints});
+  const center=id=>page.evaluate(id=>{
+    const node=document.getElementById(id);
+    const r=node.getBoundingClientRect(), x=r.left+r.width/2, y=r.top+r.height/2;
+    if (r.width<44 || r.height<44 || !node.contains(document.elementFromPoint(x,y))) throw Error(`Unreachable ${node.id}: ${r.width}×${r.height}, ${document.body.dataset.screen}, ${document.elementFromPoint(x,y)?.id}`);
+    return {x,y};
+  },id);
+  async function tap(id) { await touch('touchStart',await center(id)); await touch('touchEnd'); }
+  let epoch;
+  page.on('websocket',socket=>socket.on('framereceived',({payload})=>{
+    const {view}=JSON.parse(payload);
+    if (view?.mode==='strip-v1') epoch=view.startsAt;
+  }));
+  if (offline) await page.route('**/sdk/labs.js',route=>route.abort());
+  await page.goto(url);
+  await page.waitForSelector('#scene[data-engine]');
+  return {page,tap,center,touch,epoch:()=>epoch};
+}
+try {
+  const small=await device({width:320,height:568},true);
+  const {page,tap,center,touch}=small;
+  await tap('help'); await page.waitForSelector('#helpSheet[open]');
+  await page.locator('#helpSheet .close').tap();
+  await tap('mode'); await tap('solo');
+  await tap('sound'); assert.equal(await page.getAttribute('#sound','aria-pressed'),'false');
+  await tap('play'); await page.waitForSelector('#hud:visible');
+  assert.match(await page.textContent('#live'),/Ghosts/);
+  await tap('pause'); await tap('resume');
+  for (const viewport of [{width:390,height:844},{width:844,height:390}]) {
+    await page.setViewportSize(viewport);
+    await page.waitForTimeout(150);
+    const [stick,boost]=await Promise.all([center('stick'),center('boost')]);
+    const lever=await page.evaluate(()=>{
+      const r=document.getElementById('track').getBoundingClientRect();
+      return {x:r.left+r.width/2,y:r.top+r.height*.45};
+    });
+    await touch('touchStart',{...stick,id:1});
+    const move={x:stick.x+8,y:stick.y-5,id:1};
+    await touch('touchMove',move);
+    await touch('touchStart',move,{...boost,id:2},{...lever,id:3});
+    await page.waitForFunction(()=>document.getElementById('boost').getAttribute('aria-pressed')==='true' &&
+      document.getElementById('knob').style.transform && Number(document.getElementById('lever').getAttribute('aria-valuenow'))>52);
+    await touch('touchCancel');
+    assert.ok(await page.evaluate(()=>visualViewport.scale===1 && !document.getElementById('knob').style.transform &&
+      document.getElementById('boost').getAttribute('aria-pressed')==='false'));
+    await tap('camera'); await tap('camera');
+    await page.waitForSelector('#hud[data-camera="wheel"]');
+    await tap('pause'); await tap('restart');
+  }
+  await tap('pause'); await tap('quit'); await page.close();
+  console.log('Portrait, landscape, offline, real multi-touch, cancellation and menu clicks passed');
+
+  const [a,b]=await Promise.all([device({width:390,height:844}),device({width:844,height:390})]);
+  await a.tap('play'); await a.page.waitForSelector('#live.online');
+  await a.page.waitForTimeout(1250);
+  await b.tap('play');
+  for (const d of [a,b]) await d.page.waitForFunction(()=>document.getElementById('live').textContent==='Live · 2 pilots' && document.querySelectorAll('#pilots li').length===2);
+  assert.ok(a.epoch()>0); assert.equal(a.epoch(),b.epoch());
+  assert.equal(await a.page.textContent('#train'),await b.page.textContent('#train'));
+  await b.page.waitForFunction(()=>Array.from(document.querySelectorAll('#labels span:not([hidden])')).some(s=>/Guest-.+ · (Touchdown|Rollout)/.test(s.textContent)));
+  await a.page.waitForSelector('#boost.ready'); await a.tap('boost');
+  await a.page.waitForSelector('#hud[data-phase="climb"]');
+  await b.page.waitForFunction(()=>document.querySelector('#pilots li:not(.me) b')?.textContent!=='0' && document.querySelector('#pilots li:not(.me) b'));
+  await b.tap('pause'); await a.page.waitForFunction(()=>document.getElementById('live').textContent==='Live · 1 pilot');
+  await a.tap('pause'); await a.tap('bank'); await a.page.waitForSelector('#result:visible');
+  assert.equal(await a.page.textContent('#chain'),'1');
+  await a.page.close(); await b.page.close();
+  console.log('Independent room seats, shared train clock, rival rollout, liftoff, score and pause passed');
+
+  const film=await browser.newPage({viewport:{width:1920,height:1080}});
+  await film.goto(url+'?trailer=1'); await film.waitForFunction(()=>!!window.__TRAILER__);
+  assert.equal(await film.locator('#game section:visible').count(),0);
+  const checks=await film.evaluate(()=>{
+    const api=window.__TRAILER__, c=document.querySelector('canvas');
+    api.spawnRivals(2); api.seek(5);
+    const shots=['chase','tail','underbelly','side-profile'].map(mode=>{
+      api.camera(mode); api.step(1/60); return c.toDataURL('image/jpeg',.62);
+    });
+    const replay=api.seek(5+4/60);
+    return [c.width,c.height,new Set(shots).size,shots[3]===c.toDataURL('image/jpeg',.62),replay.rivals,api.seek(12).phase];
+  });
+  assert.deepEqual(checks,[1920,1080,4,true,2,'climb']);
+  assert.deepEqual(errors,[]);
+  console.log('1080p deterministic film replay passed');
+} finally { await browser.close(); }

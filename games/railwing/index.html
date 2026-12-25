@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#0b2244">
+  <title>Railwing — Touch &amp; Go</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg viewBox='0 0 40 40' xmlns='http://www.w3.org/2000/svg'%3E%3Ccircle cx='20' cy='20' r='19' fill='%23eb2635'/%3E%3Cpath fill='white' d='m20 3 4 12h13l-11 8 4 12-10-7-10 7 4-12-11-8h13z'/%3E%3C/svg%3E">
+  <link rel="preload" href="../skyspine/assets/barlow.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="style.css">
+  <link rel="modulepreload" href="../hydroplane/vendor/three.module.min.js">
+</head>
+<body data-screen="title">
+  <svg hidden xmlns="http://www.w3.org/2000/svg">
+    <symbol id="cup" viewBox="0 0 24 24"><path d="M6 3h12v7a6 6 0 0 1-12 0zm0 2H2q0 7 4.5 7m11-7H22q0 7-4.5 7M12 16v5m-5 0h10"/></symbol>
+    <symbol id="audio" viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3z" fill="currentColor"/><path d="M16 8q4 4 0 8m3-11q7 7 0 14"/></symbol>
+    <symbol id="muted" viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3z" fill="currentColor"/><path d="m16 9 6 6m0-6-6 6"/></symbol>
+    <symbol id="book" viewBox="0 0 24 24"><path d="M12 6Q6 3 2 5v14q4-2 10 1 6-3 10-1V5q-4-2-10 1v14"/></symbol>
+    <symbol id="arrow" viewBox="0 0 38 28"><path fill="currentColor" stroke="none" d="M0 0h11l11 14-11 14H0l11-14zm16 0h11l11 14-11 14H16l11-14z"/></symbol>
+    <symbol id="people" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2 20a7 6 0 0 1 14 0M16 5a3.5 3.5 0 0 1 0 6.5m2 3a6 6 0 0 1 4 5"/></symbol>
+    <symbol id="down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6" stroke-width="3"/></symbol>
+    <symbol id="plane" viewBox="0 0 32 32"><path fill="currentColor" stroke="none" d="M14 4q2-7 4 0l1 6 13 5v4l-13-2-1 9 5 2v3l-7-1-7 1v-3l5-2-1-9-13 2v-4l13-5z"/></symbol>
+    <symbol id="pauseIcon" viewBox="0 0 24 24"><path stroke-width="4.4" stroke-linecap="butt" d="M8 4v16m8-16v16"/></symbol>
+    <symbol id="lens" viewBox="0 0 24 24"><path d="M4 6h3l2-3h6l2 3h3q2 0 2 2v10q0 2-2 2H4q-2 0-2-2V8q0-2 2-2Z"/><circle cx="12" cy="12.5" r="4.5"/></symbol>
+    <symbol id="close" viewBox="0 0 24 24"><path d="m5 5 14 14M19 5 5 19"/></symbol>
+  </svg>
+  <main id="game">
+    <canvas id="scene" aria-label="Fly over the blue runway on the freight train"></canvas>
+    <section id="title">
+      <button class="glass" id="mode" aria-haspopup="dialog"><svg><use href="#people"/></svg><span id="modeName">Multiplayer</span><svg><use href="#down"/></svg></button>
+      <nav aria-label="Options">
+        <button class="glass" id="ranking" title="Leaderboard and progress" aria-label="Leaderboard and progress"><svg><use href="#cup"/></svg></button>
+        <button class="glass" id="sound" title="Sound" aria-label="Sound" aria-pressed="true"><svg><use href="#audio"/></svg></button>
+      </nav>
+      <div class="brand">
+        <h1><img src="railwing.svg" alt="Railwing" width="660" height="200"><span>Touch &amp; Go</span></h1>
+        <div class="menu">
+          <button class="primary" id="play"><span>Fly now</span><svg><use href="#arrow"/></svg></button>
+          <button class="glass" id="help"><svg><use href="#book"/></svg>How to fly</button>
+        </div>
+      </div>
+      <div id="record" hidden><svg><use href="#cup"/></svg>Best <b id="best">0</b> pts</div>
+      <span hidden id="host"></span>
+    </section>
+    <section id="hud" hidden>
+      <div id="labels"></div>
+      <div class="scorebox"><div>Pass <strong id="pass">01</strong></div><div><b id="score">0</b> pts</div></div>
+      <div id="field"><span id="live">Ghosts</span><ol id="pilots"></ol></div>
+      <div id="guideRail"><div class="bar"><i id="progress"></i><svg id="marker"><use href="#plane"/></svg></div><span id="distance"></span></div>
+      <nav aria-label="Flight controls">
+        <button class="glass" id="camera" aria-label="Switch camera" title="Switch camera (C)"><svg><use href="#lens"/></svg></button>
+        <button class="glass" id="pause" aria-label="Pause" title="Pause (Esc)"><svg><use href="#pauseIcon"/></svg></button>
+      </nav>
+      <div id="cameraName" hidden></div><div id="wind" hidden></div>
+      <div id="cue"><strong id="callout"></strong><span id="hint"></span></div>
+      <div class="instruments">
+        <div><span>Airspeed</span><strong id="speed"></strong><small>km/h</small><p>Train <b id="train"></b></p></div>
+        <div id="axis"><span>Alignment</span><div id="tape"><i></i><svg id="needle"><use href="#plane"/></svg></div><p id="offset"></p></div>
+        <div><span>Height</span><strong id="alt"></strong><small>m</small><p id="sink"></p></div>
+      </div>
+      <div id="drive">
+        <div id="stick" role="group" aria-label="Steer and pitch"><svg viewBox="0 0 100 100"><path d="m45 12 5-5 5 5m0 76-5 5-5-5M15 43l-7 7 7 7m70 0 7-7-7-7"/></svg><div id="knob"></div></div>
+        <div id="lever" role="slider" aria-label="Throttle" aria-valuemin="0" aria-valuemax="100" aria-orientation="vertical">
+          <div id="track"><i id="power"></i><i id="zone"></i><span id="handle"></span></div><span id="pct">50%</span>
+        </div>
+        <button id="boost" aria-pressed="false"><svg><use href="#arrow"/></svg><span id="action">Flare</span></button>
+      </div>
+      <div id="keys"><span><kbd>W</kbd><kbd>S</kbd> Pitch</span><span><kbd>A</kbd><kbd>D</kbd> Steer</span><span><kbd>Shift</kbd><kbd>Ctrl</kbd> Throttle</span><span><kbd>Space</kbd> Flare / Boost</span><span><kbd>C</kbd> Camera</span></div>
+    </section>
+    <section id="paused" class="veil" hidden>
+      <div class="sheet"><h2>Paused</h2><p id="pauseStats"></p>
+        <button class="primary" id="resume">Resume <svg><use href="#arrow"/></svg></button>
+        <div class="row"><button id="restart">Restart</button><button id="guide">Guide</button><button id="bank">End run</button></div>
+        <button id="quit">Main menu</button>
+      </div>
+    </section>
+    <section id="result" class="veil" hidden>
+      <div class="sheet"><div class="eyebrow" id="reason"></div><h2 id="total"></h2><p id="tip"></p>
+        <div id="stats"><div><b id="chain"></b>Clean passes</div><div><b id="roll"></b>Rollout</div><div><b id="pb"></b>Best score</div></div>
+        <button class="primary" id="again">Fly again <svg><use href="#arrow"/></svg></button>
+        <div class="row"><button id="boards">Leaderboard</button><button id="home">Main menu</button></div>
+      </div>
+    </section>
+    <dialog id="modes" class="sheet" aria-label="Flight mode">
+      <button class="close" aria-label="Close"><svg><use href="#close"/></svg></button>
+      <h2>Flight mode</h2>
+      <button id="multi">Multiplayer <small>Join a live train with up to 8 pilots. Fly with ghosts if offline.</small></button>
+      <button id="solo">Solo <small>Practise with ghost wingmen, without joining a live room.</small></button>
+    </dialog>
+    <dialog id="helpSheet" class="sheet" aria-label="How to fly">
+      <button class="close" aria-label="Close"><svg><use href="#close"/></svg></button>
+      <h2>How to fly</h2>
+      <p>Land on the moving train, roll at least 20 m, then take off before the blue strip ends.</p>
+      <dl><dt>Steer</dt><dd>Stick ↔ · A D / ← →</dd><dt>Climb / dive</dt><dd>Stick ↕ · W S / ↑ ↓</dd><dt>Throttle + / −</dt><dd>Slider · Shift Ctrl / E Q</dd><dt>Flare / Boost</dt><dd>Hold button · Space</dd><dt>Camera</dt><dd>Camera button · C</dd><dt>Restart / Pause</dt><dd>R / Esc</dd></dl>
+      <p><b>Approach.</b> The first glide is trimmed for you. Keep the throttle in the green, 8–34 km/h faster than the train. Stay above the rear doors. Dodge drones on later runs.</p>
+      <p><b>Touchdown.</b> Centre the plane to within 69 cm. Release the stick for a gentle descent or hold Flare in the last 2 m to soften it.</p>
+      <p><b>Rollout.</b> Keep both wheels on the strip. Longer, straighter rolls multiply your points. When Boost lights up, hold it to power up and climb, or use full throttle and pitch up. Only liftoff banks points.</p>
+      <p>Each pass adds wind. Live pilots share one accelerating train; rivals cannot hit you. Use the trophy to opt into the casual leaderboard before takeoff.</p>
+      <button id="gotIt">Got it</button>
+    </dialog>
+    <p id="notice" hidden role="status"></p>
+  </main>
+  <noscript>Enable JavaScript to fly Railwing.</noscript>
+  <script data-cfasync="false">
+    (() => {
+      const film = new URLSearchParams(location.search).get('trailer') === '1';
+      if (film) document.body.dataset.screen = 'film';
+      const play = document.getElementById('play'), notice = document.getElementById('notice');
+      function error(e) {
+        console.warn('Railwing unavailable',e);
+        notice.textContent = 'Could not start Railwing. Check WebGL 2 and your connection, then reload.';
+        notice.hidden = false;
+        document.body.dataset.screen = 'title';
+        for (const id of ['hud','paused','result']) document.getElementById(id).hidden = true;
+        document.getElementById('title').hidden = false;
+        play.querySelector('span').textContent = 'Reload';
+        play.onclick = () => location.reload();
+      }
+      let action;
+      for (const button of document.querySelectorAll('#game button:not(#boost)')) {
+        button.onclick = () => {
+          action = button;
+          play.setAttribute('aria-busy','true');
+          play.querySelector('span').textContent = 'Loading…';
+        };
+      }
+      import('./js/main.js').then(({ init }) => {
+        const press = init(film,error);
+        play.removeAttribute('aria-busy');
+        play.querySelector('span').textContent = 'Fly now';
+        if (!film) {
+          for (const button of document.querySelectorAll('#game button:not(#boost)')) button.onclick = () => press(button);
+          if (action) press(action);
+        }
+      }).catch(error);
+    })();
+  </script>
+</body>
+</html>

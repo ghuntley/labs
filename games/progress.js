@@ -107,6 +107,12 @@ export const formats = {
     valid: d => exact(d, 'unlocked') && count(d.unlocked, 5, 1),
     legacy: () => ({ unlocked: read('roo.unlocked') }),
   },
+  railwing: {
+    initial: { best: 0, chain: 0 },
+    valid: d => exact(d, 'best', 'chain') && count(d.best, Number.MAX_SAFE_INTEGER) && count(d.chain, 1_000_000),
+    describe: d => `${d.best} points · ${d.chain} clean passes`,
+    legacy: () => null,
+  },
   skyspine: {
     initial: { bestDistance: 0, bestScore: 0, runs: 0, classic: null },
     version: d => classicRide(d) ? 1 : 2,

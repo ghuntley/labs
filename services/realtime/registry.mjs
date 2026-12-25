@@ -174,6 +174,16 @@ const basin = {
       (!['win', 'fall'].includes(prev.state) || s.state === prev.state && s.age >= prev.age)),
 };
 
+// Railwing: centimetres relative to the moving threshold, centimetres/sec
+// and milliradians. Room startsAt is the sole origin of the train clock.
+const pilot = shape({ run: count(99_999_999, 1), score: endless, passes: count(1_000_000),
+  phase: v => ['air', 'roll', 'climb'].includes(v), s: count(20000, -4500), x: count(4000, -4000),
+  h: count(4000), v: count(2700, -500), vx: count(1100, -1100), vy: count(1100, -600),
+  pitch: count(500, -500), bank: count(700, -700) });
+const strip = { max: 8, validate: (s, prev) => pilot(s) &&
+  (s.phase !== 'roll' || (!s.h && integer(s.x, -69, 69) && integer(s.s, 0, 9600))) &&
+  (!prev || s.run > prev.run || (s.run === prev.run && s.passes >= prev.passes && s.score >= prev.score)) };
+
 // Public namespaces are opt-in. Keep old save decoders when adding schemas.
 export const registry = new Map([
   ['bunyip', game({ 'score-v1': board(points) }, shape({ score: points, depth: count(1_000) }))],
@@ -204,6 +214,10 @@ export const registry = new Map([
     shape({ unlocked: count(5, 1) }))],
   ['skycat', game({ 'stock-v1': board(drop), 'open-v1': board(drop) }, skycat)],
   ['gapshift', { liveModes: { 'convoy-v1': convoy }, boards: { 'score-v1': board(endless) } }],
+  ['railwing', {
+    liveModes: { 'strip-v1': strip },
+    ...game({ 'score-v1': board(endless) }, shape({ best: endless, chain: count(1_000_000) })),
+  }],
   ['skyspine', {
     liveModes: { 'ridge-v1': ridge },
     boards: { 'distance-v1': board(endless), 'score-v2': board(endless),

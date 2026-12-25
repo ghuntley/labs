@@ -1,0 +1,181 @@
+import { approach, CAMS, clamp, STEP, step } from './flight.js';
+import { createView, hero } from './view.js';
+import { el, text, points, instruments, presence, showResult } from './hud.js';
+import { controls } from './input.js';
+import { Cockpit } from './audio.js';
+import { FlightRoom, formation, wingmen, distantWingmen } from './network.js';
+import { trailer } from './trailer.js';
+
+export function init(film, unavailable) {
+  const canvas=el('scene'), view=createView(canvas,film);
+  if (film) {
+    window.__TRAILER__=trailer(view);
+    return;
+  }
+  const audio=new Cockpit(), input=controls(press,()=>audio.unlock());
+  let room, progress, storage, solo=false, screen, last, stopped=false, run=0;
+  let f, train, cam, accumulator, elapsed, lastSent, cameraUntil;
+  let record={best:0,chain:0};
+  const optional=fn=>{ try { return fn(); } catch { /* Offline play is independent of Labs. */ } };
+  function updateRecord(data) {
+    record=data; el('record').hidden=!data.best; text('best',points(data.best));
+  }
+  function checkpoint() {
+    if (f.score<=record.best && f.passes<=record.chain) return;
+    updateRecord({ best:Math.max(record.best,f.score),chain:Math.max(record.chain,f.passes) });
+    optional(()=>progress?.checkpoint(record));
+  }
+  function attach(module) {
+    if (stopped) return;
+    storage=module.storage;
+    audio.enabled=storage.get('railwing.muted')!=='yes'; soundIcon();
+    progress=module.createProgress('railwing');
+    if (screen!=='title') progress.hold();
+    updateRecord(progress.data);
+    progress.mount({hosts:[el('host')],boards:{'score-v1':'Touch & Go'},
+      describe:module.formats.railwing.describe,apply:updateRecord,
+      formatScore:n=>`${points(n)} pts`,ready:client=>{
+        room=new FlightRoom(client);
+        if (screen==='play' && !solo) room.play();
+      },
+    });
+  }
+  function soundIcon() {
+    el('sound').setAttribute('aria-pressed',String(audio.enabled));
+    el('sound').querySelector('use').setAttribute('href',audio.enabled?'#audio':'#muted');
+  }
+  function show(next) {
+    for (const id of ['title','hud','result','paused']) el(id).hidden=id!==(next==='play'?'hud':next);
+    screen=document.body.dataset.screen=next;
+    input.clear(); last=0;
+    el('notice').hidden=true;
+    if (next!=='play') {
+      optional(()=>room?.leave()); audio.mute();
+    }
+  }
+  function resume() {
+    show('play'); audio.unlock();
+    if (document.hidden) return pause();
+    draw(performance.now(),0);
+    if (!solo) optional(()=>room?.play());
+  }
+  function start() {
+    run++; cam=0; elapsed=accumulator=cameraUntil=0; lastSent=-Infinity;
+    train={distance:0,speed:27}; f=approach();
+    optional(()=>progress?.start('score-v1'));
+    resume();
+  }
+  function pause() {
+    if (screen!=='play') return;
+    show('paused');
+    text('pauseStats',`${f.passes} clean passes · ${points(f.score)} points`);
+  }
+  function finish() {
+    if (screen!=='play' && screen!=='paused') return;
+    show('result'); checkpoint();
+    showResult(f,record.best);
+    optional(()=>progress?.finish(f.score||null));
+  }
+  function press(button) {
+    const id=typeof button==='string'?button:button.id;
+    if (button.classList?.contains('close')) return button.closest('dialog').close();
+    if (id==='gotIt') return el('helpSheet').close();
+    if (id==='mode') {
+      el('solo').setAttribute('aria-pressed',String(solo));
+      el('multi').setAttribute('aria-pressed',String(!solo));
+      return el('modes').showModal();
+    }
+    if (id==='solo'||id==='multi') {
+      solo=id==='solo'; text('modeName',solo?'Solo':'Multiplayer');
+      el('mode').querySelector('use').setAttribute('href',solo?'#plane':'#people');
+      return el('modes').close();
+    }
+    if (id==='sound') {
+      audio.enabled=!audio.enabled;
+      if (audio.enabled) audio.unlock(); else audio.mute();
+      soundIcon(); storage?.set('railwing.muted',audio.enabled?'no':'yes');
+    }
+    if (id==='help'||id==='guide') return el('helpSheet').showModal();
+    if (id==='ranking'||id==='boards') {
+      if (el('labs-open')) return el('labs-open').click();
+      text('notice','Leaderboard unavailable · Try again later'); el('notice').hidden=false;
+      setTimeout(()=>{el('notice').hidden=true;},2400);
+    }
+    if (['play','restart','again'].includes(id)) start();
+    if (id==='pause') pause();
+    if (id==='resume'&&screen==='paused') resume();
+    if (id==='bank') finish();
+    if (id==='home'||id==='quit') { show('title'); optional(()=>progress?.menu()); }
+    if (id==='camera'&&screen==='play') {
+      cam=(cam+1)%CAMS.length; cameraUntil=elapsed+1.24;
+    }
+  }
+  function draw(now,dt) {
+    const live=optional(()=>room?.field(now));
+    const rivals=live?.length ? live : formation(f,elapsed,canvas.width<canvas.height?distantWingmen:wingmen);
+    const labels=view.draw(f,CAMS[cam],elapsed,train.distance,rivals,dt);
+    instruments(f,train,CAMS[cam]); presence(f,room,rivals,labels);
+    el('cameraName').hidden=elapsed>=cameraUntil;
+  }
+  function frame(now) {
+    // A GPU stall must not spend half the landing window on one old input.
+    const dt=last?clamp((now-last)*.001,0,.15):0;
+    if (screen==='title') {
+      if (!last || (dt>=1/30 && !document.querySelector('dialog[open]'))) {
+        last=now;
+        const t=now*.001;
+        view.draw(hero(t),'hero',t,t*27);
+      }
+      return;
+    }
+    if (screen!=='play') {
+      if (!last) { last=now; draw(now,0); }
+      return;
+    }
+    last=now;
+    accumulator+=dt;
+    while (accumulator>=STEP) {
+      const event=step(f,input.read());
+      if (event) audio.hit(event);
+      if (event==='lift') checkpoint();
+      if (event==='next') input.clear();
+      if (event==='out') return finish();
+      elapsed+=STEP; accumulator-=STEP;
+      train.distance+=train.speed*STEP;
+    }
+    // Train position is evaluated from the shared room epoch every frame;
+    // network lag never integrates into a growing error between pilots.
+    const shared=optional(()=>room?.train());
+    if (shared) train=shared;
+    else train.speed=Math.max(train.speed,27+Math.min(8,f.passes)*2);
+    if (now-lastSent>=100) {
+      lastSent=now;
+      optional(()=>room?.send(f,run));
+    }
+    audio.update(f,train);
+    draw(now,dt);
+  }
+  function fail(err) {
+    if (stopped) return;
+    stopped=true; pause(); unavailable(err);
+  }
+  function loop(now) {
+    if (stopped) return;
+    try { if (!document.hidden) frame(now); }
+    catch (err) { fail(err); return; }
+    requestAnimationFrame(loop);
+  }
+  window.addEventListener('pagehide',event=>{
+    pause();
+    if (!event.persisted) { stopped=true; view.dispose(); }
+  });
+  const resetClock=()=>{last=0;};
+  window.addEventListener('resize',resetClock);
+  window.addEventListener('pageshow',resetClock);
+  document.addEventListener('visibilitychange',()=>document.hidden?pause():resetClock());
+  canvas.addEventListener('webglcontextlost',()=>fail(Error('WebGL context lost')));
+  show('title'); frame(performance.now()); canvas.dataset.engine='webgl2';
+  requestAnimationFrame(loop);
+  import('../../progress.js').then(attach).catch(()=>{});
+  return press;
+}

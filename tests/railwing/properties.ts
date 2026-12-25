@@ -1,0 +1,36 @@
+import { always } from '@antithesishq/bombadil';
+import { ui } from './cells.ts';
+
+export const one_link_on_each_catalogue = always(()=>ui.current.listed);
+export const only_one_screen = always(()=>{
+  const u=ui.current;
+  return !u.screen || (!u.reload && u.view===(u.screen==='play'?'hud':u.screen));
+});
+export const zoom_lock_and_large_independent_touch_targets = always(()=>{
+  const u=ui.current;
+  return !u.screen || (u.locked && u.round && u.reachable && u.pads);
+});
+export const flight_survives_camera_switches = always(()=>{
+  const u=ui.current;
+  return u.view!=='hud' || (u.ready && u.surface && !!u.clicks.pause && !!u.clicks.camera &&
+    ['chase','tail','wheel','side'].includes(u.camera||'') && ['air','roll','climb'].includes(u.phase||''));
+});
+export const bounded_flight_instruments = always(()=>{
+  const u=ui.current;
+  return u.view!=='hud' || (u.air>0 && u.air<=250 && u.train>=97 && u.train<=155 && u.height>=0 && u.height<=35 &&
+    u.throttle>=0 && u.throttle<=100 && u.score>=0 && u.pass>=1 && u.route>=0 && u.route<=100 && !!u.cue &&
+    /^(solo · ghosts|live · (1 pilot|[2-8] pilots))$/.test(u.live));
+});
+export const tyres_stay_on_deck_during_rollout = always(()=>ui.current.view!=='hud'||ui.current.phase!=='roll'||ui.current.height===0);
+export const first_liftoff_banks_first_points = always(()=>{
+  const u=ui.current;
+  return u.view!=='hud'|| (u.score>0)===(u.pass>1 || u.phase==='climb');
+});
+export const rematch_or_menu_after_a_run = always(()=>{
+  const u=ui.current;
+  return u.view!=='result'||(u.best>=u.banked && u.banked>=0 && !!u.reason && (u.modal || !!(u.clicks.again && u.clicks.home)));
+});
+export const can_pause_without_banking = always(()=>{
+  const u=ui.current;
+  return u.view!=='paused'||u.modal||!!(u.clicks.resume && u.clicks.restart && u.clicks.bank && u.clicks.quit);
+});

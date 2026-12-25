@@ -1,0 +1,41 @@
+import { extract } from '@antithesishq/bombadil';
+import { getFingerprint } from '@antithesishq/bombadil/browser';
+
+export const ui = extract(({document:d,window:w}) => {
+  const text = (id:string) => d.getElementById(id)?.textContent?.trim().toLowerCase() ?? '';
+  const number = (id:string) => Number(text(id).replace(/[^0-9.-]/g,''));
+  const visible = (id:string) => !!d.getElementById(id)?.getClientRects().length;
+  const style = (id:string) => w.getComputedStyle(d.getElementById(id)!);
+  const canvas = d.querySelector<HTMLCanvasElement>('#scene');
+  const buttons = Array.from(d.querySelectorAll<HTMLElement>('#game button[id],#lever,#stick')).filter(b=>visible(b.id));
+  const controls = buttons.filter(b=>b.closest('#drive'));
+  const screen = w.location.pathname.startsWith('/games/railwing/') && d.body?.dataset.screen;
+  const hud = d.getElementById('hud')?.dataset;
+  return {
+    listed: !['/','/games/'].includes(w.location.pathname) || d.querySelectorAll('a[href="/games/railwing/"]').length===1,
+    screen, modal: !!d.querySelector('dialog[open]'),
+    view: ['title','hud','paused','result'].filter(id=>visible(id)).join(','),
+    ready: canvas?.dataset.engine==='webgl2', reload: text('play')==='reload',
+    surface: !canvas || (canvas.width>0 && canvas.height>0 && canvas.width*canvas.height<=1760000),
+    locked: !screen || (d.querySelector('meta[name=viewport]')?.getAttribute('content') ===
+      'width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover' &&
+      ['scene','stick','lever','boost'].every(id=>style(id).touchAction==='none') && style('play').touchAction==='manipulation'),
+    reachable: buttons.every(b=>b.offsetWidth>=44 && b.offsetHeight>=44),
+    round: !visible('stick') || style('stick').borderRadius==='50%' && style('knob').borderRadius==='50%',
+    pads: controls.every((b,i)=>{
+      const r=b.getBoundingClientRect();
+      return r.left>=0 && r.top>=0 && r.bottom<=w.innerHeight && r.right<=w.innerWidth && controls.slice(i+1).every(c=>{
+        const a=c.getBoundingClientRect(); return a.right<=r.left || a.left>=r.right || a.top>=r.bottom || a.bottom<=r.top;
+      });
+    }),
+    clicks:Object.fromEntries(buttons.flatMap(b=>{
+      const r=b.getBoundingClientRect(), point={x:r.x+r.width/2,y:r.y+r.height/2};
+      return b.contains(d.elementFromPoint(point.x,point.y)) ? [[b.id,{Click:{fingerprint:getFingerprint(b),point}}]] : [];
+    })),
+    camera:hud?.camera, phase:hud?.phase, air:number('speed'), train:number('train'), height:number('alt'),
+    throttle:number('pct'), pass:number('pass'), score:number('score'), cue:text('callout'), live:text('live'),
+    banked:number('total'), chain:number('chain'), best:number('best'), reason:text('reason'),
+    rollReady:d.getElementById('boost')?.classList.contains('ready'),
+    route:parseFloat(d.getElementById('progress')?.style.width || '0'),
+  };
+});
