@@ -1,11 +1,16 @@
 import { clamp, mix } from './course.js';
 
 const fields = ['s', 'x', 'v', 'air', 'lean', 'pitch', 'crash', 'steer', 'dust'];
+const legacyFlips = { backflip: 'backflip', frontflip: 'frontflip', spinLeft: 'corkLeft', spinRight: 'corkRight' };
 // Safe integer centimetres along the endless ridge; absolute altitude is
 // track(s).y + rise + air on every peer. Never transmit a rebased coordinate.
 export function encode(r, run) {
-  const state = { run, drift: r.drift, tuck: r.tuck };
+  const state = { run, tuck: r.tuck };
   for (const key of fields) state[key] = Math.round(r[key] * 100);
+  if (state.air && r.flip) {
+    state.flip = r.flip;
+    state.flipPhase = Math.round(r.flipPhase * 1000);
+  }
   if (state.air && r.trick) {
     state.trick = r.trick;
     state.phase = Math.round(r.phase * 1000);
@@ -13,7 +18,11 @@ export function encode(r, run) {
   return state;
 }
 export function decode(state) {
-  const r = { run: state.run, drift: state.drift, tuck: state.tuck, trick: state.trick || '', phase: (state.phase || 0) / 1000 };
+  // Older seats used the stunt channel for every kind of rotation.
+  const legacy = legacyFlips[state.trick];
+  const r = { run: state.run, tuck: state.tuck,
+    flip: legacy || state.flip || '', flipPhase: (legacy ? state.phase : state.flipPhase || 0) / 1000,
+    trick: legacy ? '' : state.trick || '', phase: legacy ? 0 : (state.phase || 0) / 1000 };
   for (const key of fields) r[key] = state[key] / 100;
   return r;
 }
@@ -22,15 +31,16 @@ export function interpolate(a, b, t) {
   const r = { ...b };
   t = clamp(t);
   for (const key of fields) r[key] = mix(a[key], b[key], t);
-  if (a.trick === b.trick && a.phase <= b.phase) r.phase = mix(a.phase, b.phase, t);
-  else {
-    // Interpolate through upright at a chain boundary, including successive
-    // identical flips. Never rewind a rotation to get to the next snapshot.
-    const phase = mix(a.trick ? a.phase - 1 : 0, b.phase, t);
-    r.trick = phase < 0 ? a.trick : b.trick;
-    r.phase = phase < 0 ? phase + 1 : phase;
-  }
+  interpolateMove(r, a, b, t, 'flip', 'flipPhase');
+  interpolateMove(r, a, b, t, 'trick', 'phase');
   return r;
+}
+function interpolateMove(r, a, b, t, move, key) {
+  // Cross upright at chain boundaries, even between identical rotations.
+  const wrap = a[move] && (a[move] !== b[move] || a[key] > b[key]);
+  const phase = mix(wrap ? a[key] - 1 : a[key], b[key], t);
+  r[move] = phase < 0 ? a[move] : b[move];
+  r[key] = phase < 0 ? phase + 1 : phase;
 }
 export class Peer {
   constructor(name, color) {

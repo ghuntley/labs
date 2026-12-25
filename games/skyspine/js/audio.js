@@ -16,7 +16,6 @@ export class Effects {
         for (let i = 0; i < wave.length; i++) wave[i] = Math.random() * 2 - 1;
         this.wind = this.layer('lowpass', 850);
         this.dirt = this.layer('bandpass', 270);
-        this.skid = this.layer('bandpass', 1550);
         this.hub = this.layer('highpass', 1800, true);
       }
       this.context.resume().catch(() => {});
@@ -58,11 +57,14 @@ export class Effects {
         pulse(397, 231, 0.64, 0.129, 'sawtooth'); pulse(790, 460, 0.51, 0.062, 'triangle');
       } else if (kind === 'finish' || kind === 'bank') {
         for (const ratio of [1, 2.71, 4.12]) pulse(960 * ratio, 954 * ratio, 1 / ratio, 0.21 / ratio, 'sine');
+      } else if (kind === 'catch') {
+        pulse(1580, 1260, 0.23, 0.15, 'sine'); pulse(3050, 2900, 0.12, 0.07, 'sine');
       } else if (kind === 'thud') pulse(123, 34, 0.23, 0.48, 'triangle');
       else {
         const o = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain();
         o.buffer = this.noise; f.type = 'bandpass';
-        f.frequency.setValueAtTime(360, t); f.frequency.exponentialRampToValueAtTime(1950, t + 0.39);
+        f.frequency.setValueAtTime(kind === 'spin' ? 2350 : 360, t);
+        f.frequency.exponentialRampToValueAtTime(kind === 'spin' ? 420 : 1950, t + 0.39);
         g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.65, t + 0.12); g.gain.exponentialRampToValueAtTime(0.001, t + 0.59);
         o.connect(f).connect(g).connect(this.output); o.start(t); o.stop(t + 0.6);
       }
@@ -75,7 +77,6 @@ export class Effects {
       this.wind.filter.frequency.setTargetAtTime(230 + speed * 1190, t, 0.16);
       this.wind.gain.setTargetAtTime(speed ** 2 * 0.38, t, 0.1);
       this.dirt.gain.setTargetAtTime(contact * (0.26 + Math.random() * 0.57), t, 0.02);
-      this.skid.gain.setTargetAtTime(contact * (r?.drift ? 0.56 : 0.11 * (r?.dust || 0)), t, 0.045);
       this.hub.source.playbackRate.setTargetAtTime(0.41 + speed, t, 0.07);
       this.hub.gain.setTargetAtTime(r?.tuck ? 0 : speed * 0.3, t, 0.03);
     } catch { this.mute(); }

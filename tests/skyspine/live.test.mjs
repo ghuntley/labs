@@ -24,43 +24,57 @@ test('closed eight-seat mode: bounded compact state, no player data, clock or re
   }
 });
 
-test('ridge-v1 accepts legacy poses or a bounded airborne animation pair, never combo or score data', () => {
-  const legacy = { ...base, air: 800, v: 3000 };
+test('ridge-v1 accepts cached seats and two bounded airborne animations, never input, combo or score data', () => {
+  assert.ok(!('brake' in base) && !('drift' in base));
+  const legacy = { ...base, air: 800, v: 3000, drift: false };
   assert.ok(validate(legacy));
   assert.equal(decode(legacy).trick, '');
   assert.equal(decode(legacy).phase, 0);
-  for (const trick of Object.keys(tricks)) {
-    const r = { ...racer(5e9), air: 12.7, trick, phase: 0.1234, combo: [trick], style: 4000 };
-    const state = encode(r, 99_999_999);
+  const old = { ...legacy, trick: 'frontflip', phase: 530 };
+  assert.ok(validate(old, legacy) && validate(legacy, old));
+  assert.equal(decode(old).flip, 'frontflip');
+  assert.equal(decode(old).flipPhase, 0.53);
+  assert.equal(decode({ ...old, trick: 'spinLeft' }).flip, 'corkLeft');
+  const ids = Object.keys(tricks);
+  for (const flip of ['', ...ids.filter(id => tricks[id].flip)]) for (const trick of ['', ...ids.filter(id => !tricks[id].flip)]) {
+    const r = { ...racer(5e9), air: 12.7, trick, phase: 0.1234, flip, flipPhase: 0.7159, combo: [flip, trick], style: 4000 };
+    const state = encode(r, 99_999_999), remote = decode(state);
     assert.ok(validate(state, legacy) && Buffer.byteLength(JSON.stringify(state)) <= 256);
-    assert.equal(decode(state).trick, trick);
-    assert.equal(decode(state).phase, 0.123);
+    assert.equal(remote.trick, trick); assert.equal(remote.phase, trick ? 0.123 : 0);
+    assert.equal(remote.flip, flip); assert.equal(remote.flipPhase, flip ? 0.716 : 0);
     assert.ok(!('combo' in state) && !('style' in state));
   }
-  const active = { ...legacy, trick: 'frontflip', phase: 530 };
-  assert.ok(validate(active, legacy) && validate(legacy, active));
-  for (const bad of [{ phase: 0 }, { trick: 'frontflip' }, { ...active, phase: 1001 }, { ...active, phase: -1 },
-    { ...active, phase: 0.4 }, { ...active, trick: 'constructor' }, { ...active, air: 0 }, { ...active, points: 50 }]) {
-    assert.equal(validate({ ...legacy, ...bad }), false);
+  const active = { ...base, air: 1000, flip: 'corkRight', flipPhase: 910, trick: 'noHander', phase: 290 };
+  for (const key of ['flip', 'flipPhase', 'trick', 'phase']) {
+    const partial = { ...active };
+    delete partial[key];
+    assert.equal(validate(partial), false);
+  }
+  for (const bad of [{ flipPhase: 1001 }, { flipPhase: -1 }, { flipPhase: 0.4 }, { phase: 1001 }, { phase: -1 },
+    { phase: 0.4 }, { trick: 'constructor' }, { flip: 'barspin' }, { trick: 'frontflip' }, { air: 0 }, { points: 50 }, { drift: true }]) {
+    assert.equal(validate({ ...active, ...bad }), false);
   }
 });
 
-test('remote progress advances through upright rather than reversing a chained flip', () => {
-  const pose = (trick, phase) => decode(encode({ ...racer(500), air: 7, trick, phase }, 1));
+test('a double flip crosses upright without reversing or resetting an overlapping stunt', () => {
+  const pose = (flip, flipPhase, trick = 'tailwhip', phase = 0.4) => decode(encode({ ...racer(500), air: 7, flip, flipPhase, trick, phase }, 1));
   const early = pose('backflip', 0.1), late = pose('backflip', 0.9), level = pose('', 0);
-  assert.equal(interpolate(early, late, 0.5).phase, 0.5);
-  assert.equal(interpolate(level, early, 0.5).phase, 0.05);
-  assert.equal(interpolate(late, level, 0.5).phase, 0.95);
-  for (const id of ['backflip', 'tailwhip']) {
-    const after = pose(id, 0.1), beforeCatch = interpolate(late, after, 0.25), afterCatch = interpolate(late, after, 0.75);
-    assert.equal(beforeCatch.trick, 'backflip'); assert.ok(beforeCatch.phase > 0.94);
-    assert.equal(afterCatch.trick, id); assert.ok(afterCatch.phase < 0.06);
+  assert.equal(interpolate(early, late, 0.5).flipPhase, 0.5);
+  assert.equal(interpolate(level, early, 0.5).flipPhase, 0.05);
+  assert.equal(interpolate(late, level, 0.5).flipPhase, 0.95);
+  for (const id of ['backflip', 'corkRight']) {
+    const after = pose(id, 0.1, 'tailwhip', 0.6);
+    const beforeCatch = interpolate(late, after, 0.25), afterCatch = interpolate(late, after, 0.75);
+    assert.equal(beforeCatch.flip, 'backflip'); assert.ok(beforeCatch.flipPhase > 0.94);
+    assert.equal(afterCatch.flip, id); assert.ok(afterCatch.flipPhase < 0.06);
+    assert.equal(beforeCatch.phase, 0.45); assert.equal(afterCatch.phase, 0.55);
   }
   const peer = new Peer('Whistler', 3);
-  peer.push({ seq: 1, state: encode(early, 1) }, 100);
-  peer.push({ seq: 2, state: encode({ ...early, phase: 0.3 }, 1) }, 200);
+  peer.push({ seq: 1, state: encode({ ...early, phase: 0.95 }, 1) }, 100);
+  peer.push({ seq: 2, state: encode(pose('backflip', 0.3, 'barspin', 0.15), 1) }, 200);
   const remote = peer.sample(260);
-  assert.ok(remote.live && remote.trick === 'backflip' && remote.phase === 0.2);
+  assert.ok(remote.live && remote.flip === 'backflip' && remote.flipPhase === 0.2);
+  assert.equal(remote.trick, 'barspin'); assert.ok(Math.abs(remote.phase - 0.05) < 1e-8);
 });
 
 test('world centimetres, air and remote interpolation cross rebases and the old finish without clamping', () => {

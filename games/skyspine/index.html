@@ -14,8 +14,8 @@
   <svg hidden width="0" height="0" xmlns="http://www.w3.org/2000/svg">
     <symbol id="peak" viewBox="0 0 56 32"><path fill="currentColor" stroke="none" d="M0 31 25 0l6 9-5 6-2-3L9 31Zm14 0L35 5l18 26H30l5-7h5l-6-8-12 15Z"/></symbol>
     <symbol id="chevrons" viewBox="0 0 34 24"><path fill="currentColor" stroke="none" d="M1 1h9l9 11-9 11H1l9-11zM15 1h9l9 11-9 11h-9l9-11z"/></symbol>
-    <symbol id="arrow" viewBox="0 0 24 24"><path d="M15 4l-8 8 8 8" stroke-width="3.6"/></symbol>
-    <symbol id="flip" viewBox="0 0 24 24"><path d="M19 7a9 9 0 1 0 1.6 8M19 2v6h-6" stroke-width="2.8"/></symbol>
+    <symbol id="trickIcon" viewBox="0 0 24 24"><path d="m12 2 3 6.5 7 .8-5.2 5 1.4 7-6.2-3.5-6.2 3.5 1.4-7-5.2-5 7-.8Z"/></symbol>
+    <symbol id="flipIcon" viewBox="0 0 24 24"><path d="M19 7a9 9 0 1 0 1.6 8M19 2v6h-6" stroke-width="2.8"/></symbol>
     <symbol id="cup" viewBox="0 0 24 24"><path d="M7 3h10v7a5 5 0 0 1-10 0zM7 5H3q0 6 4 6m10-6h4q0 6-4 6M12 15v5m-4 1h8"/></symbol>
     <symbol id="flag" viewBox="0 0 24 24"><path d="M4 21V3c7-4 10 5 17 1v10c-7 4-10-5-17-1"/></symbol>
     <symbol id="audio" viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3z" fill="currentColor"/><path d="M16 8q4 4 0 8m3-11q7 7 0 14"/></symbol>
@@ -42,7 +42,7 @@
         <div class="facts"><span><svg><use href="#route"/></svg>Endless ridge</span><span><svg><use href="#drop"/></svg>Big air</span><span><svg><use href="#flag"/></svg>1 km splits</span></div>
         <div id="go"><button id="play" class="primary"><span>Play</span><svg><use href="#chevrons"/></svg></button><small id="record" hidden><svg><use href="#route"/></svg>Best <b id="best"></b></small></div>
       </div>
-      <footer><div id="keys"><span><kbd>A</kbd><kbd>D</kbd> Steer</span><span><kbd>W</kbd><kbd>↑</kbd><kbd>Space</kbd> Hold tuck · Release jump</span><span><kbd>S</kbd> Drift</span><span><kbd>J</kbd> Trick</span></div><div class="players"><svg><use href="#people"/></svg>1–8 riders</div></footer>
+      <footer><div id="keys"><span><kbd>A</kbd><kbd>D</kbd> Steer</span><span><kbd>W</kbd><kbd>↑</kbd><kbd>Space</kbd> Hold tuck · Release jump</span><span><kbd>S</kbd><kbd>↓</kbd><kbd>F</kbd> Flip</span><span><kbd>E</kbd><kbd>J</kbd><kbd>Shift</kbd> Trick</span></div><div class="players"><svg><use href="#people"/></svg>1–8 riders</div></footer>
       <span id="host" hidden></span>
     </section>
     <section id="hud" hidden>
@@ -56,11 +56,15 @@
       <div id="speedo"><div><strong id="speed">0</strong> km/h</div><div id="rev"><i></i></div></div>
       <div id="timer"><strong><span id="score">0</span> pts</strong><small><svg><use href="#drop"/></svg><span id="dropMetres">0 m</span></small></div>
       <div id="rear" hidden><span id="trailing"></span></div>
-      <div id="callout" hidden><span id="cue"></span><strong id="combo" hidden></strong></div>
+      <div id="callout" hidden><span id="cue"></span><strong id="combo" hidden><span id="value"></span><small id="catch"></small></strong></div>
       <div id="drive">
-        <div><button id="left" aria-label="Steer left"><svg><use href="#arrow"/></svg></button><button id="right" aria-label="Steer right"><svg><use href="#arrow"/></svg></button></div>
-        <div><button id="brake">Brake</button>
-          <button id="trick" aria-label="Trick or flip"><svg><use href="#flip"/></svg>Trick</button>
+        <div id="stick" role="group" aria-label="Drag to steer and choose aerial moves">
+          <svg viewBox="0 0 100 100" aria-hidden="true"><path d="m45 12 5-5 5 5m0 76-5 5-5-5M15 43l-7 7 7 7m70 0 7-7-7-7"/></svg>
+          <span id="knob"></span>
+        </div>
+        <div id="actions">
+          <button id="flip"><svg><use href="#flipIcon"/></svg>Flip</button>
+          <button id="trick"><svg><use href="#trickIcon"/></svg>Trick</button>
           <button id="tuck" aria-label="Hold to tuck, release to jump">Tuck<small><svg><use href="#chevrons"/></svg>Jump</small></button>
         </div>
       </div>
@@ -82,13 +86,14 @@
     </section>
     <dialog id="guide" class="sheet" aria-label="How to play">
       <button id="closeHelp" aria-label="Close help"><svg><use href="#closeIcon"/></svg></button>
-      <h2>Ride guide</h2><p>Gravity gets you moving. Hold a tight line on the dirt, lean into banked turns and brake to drift. Watch for rocks on the shoulders!</p>
-      <dl><dt>Steer</dt><dd>A D / ← →</dd><dt>Tuck / Jump</dt><dd>W / ↑ / Space</dd><dt>Brake &amp; drift</dt><dd>S / ↓</dd><dt>Trick / Flip</dt><dd>J</dd><dt>Camera</dt><dd>C</dd><dt>Restart / Pause</dt><dd>R / Esc</dd></dl>
+      <h2>Ride guide</h2><p>Drag the stick to carve. Push further to turn harder. Keep your left thumb on the stick and use your right for jumps and aerials.</p>
+      <dl><dt>Steer</dt><dd>A D / ← →</dd><dt>Tuck / Jump</dt><dd>W / ↑ / Space</dd><dt>Flip</dt><dd>S / ↓ / F</dd><dt>Trick</dt><dd>E / J / Either Shift</dd><dt>Camera</dt><dd>C</dd><dt>Restart / Pause</dt><dd>R / Esc</dd></dl>
       <p>Hold to tuck, release to jump. Tap for a quick hop or charge for a higher ollie. Every 125 m brings a new jump. Kickers launch automatically. Release on the chevrons for an extra pump.</p>
-      <p>In the air, tap Trick for a tailwhip, barspin, tabletop or superman. Hold to chain them. For a flip or spin, hold a direction first:</p>
-      <dl><dt>Brake + Trick</dt><dd>Backflip</dd><dt>Tuck + Trick</dt><dd>Frontflip</dd><dt>← / → + Trick</dt><dd>360 spin</dd></dl>
-      <p>Land upright to bank the chain and get a speed boost. Land mid-flip and you lose the whole combo. Steer to whip, brake to pull up or tuck to nose down.</p>
-      <p>Earn 10 points per metre, plus speed, big air, tricks and drifts. Bests save at kilometre gates. Pause → End run banks the exact distance and score. Restart or Menu discards the last partial split.</p>
+      <p>In the air, tap Flip to throw a Backflip. Hold or tap again in big air for a Double Backflip. Pick a direction before you press:</p>
+      <dl><dt>Stick ↑ or Tuck</dt><dd>Frontflip</dd><dt>← + Flip</dt><dd>360 Cork</dd><dt>→ + Flip</dt><dd>Barrel Roll</dd></dl>
+      <p>Tap Trick for a Tailwhip, then tap again or hold to cycle stunts. Stick up picks Barspin, down picks No-Hander. Steer left for Tabletop or Nac-Nac, right for Superman or No-Hander.</p>
+      <p>Throw a Trick during a Flip! Each move multiplies your points. Hold to chain moves while there’s time, or risk a late tap. Land upright to bank the combo and boost speed. Touch down mid-flip and you lose it all.</p>
+      <p>Earn 10 points per metre, plus speed, big air and tricks. Bests save at kilometre gates. Pause → End run banks the exact distance and score. Restart or Menu discards the last partial split.</p>
       <p>Everyone rides the same endless ridge. Pass riders to climb the field. AI pacers fill empty spots; only humans count toward Live. Opt into publishing runs from the trophy menu.</p>
     </dialog>
     <div id="notice" hidden role="status"></div>

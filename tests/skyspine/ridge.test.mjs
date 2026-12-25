@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { track, rise, place, sector, chunk, origin, scatter, CHUNK, STRIDE, DESCENT } from '../../games/skyspine/js/course.js';
-import { racer, step, pace, pacers, score, collision, rank, distance, comboScore, MAX_SPEED } from '../../games/skyspine/js/race.js';
+import { racer, step, pace, pacers, score, collision, rank, distance, comboName, comboScore, MAX_SPEED } from '../../games/skyspine/js/race.js';
 import { encode } from '../../games/skyspine/js/net.js';
 import { registry } from '../../services/realtime/registry.mjs';
 import { windowPool } from '../../games/skyspine/js/geometry.js';
@@ -59,19 +59,22 @@ test('streaming ring only builds entering chunks and immediately recycles on see
   assert.equal(loaded.length, 17);
 });
 
-test('berms bank uphill outside; countersteering, drifting and speed scoring respond', () => {
+test('berms bank uphill outside; analogue countersteering progressively changes line, grip and speed', () => {
   for (const s of [7, 19]) {
     const p = track(s), dir = Math.sign(p.curve);
     assert.ok(Math.abs(p.bank) > 0.4);
     assert.ok(rise(p, -dir * p.width) - rise(p, dir * p.width) > 0.51);
-    const r = { ...racer(s), v: 23 }, coasting = { ...r }, drift = { ...r };
-    const keys = dir > 0 ? { right: true } : { left: true };
-    for (let i = 0; i < 17; i++) {
-      step(r, keys, dt); step(coasting, {}, dt); step(drift, { ...keys, brake: true }, dt);
+    let previous;
+    for (const amount of [0, 0.125, 0.35, 0.65, 1]) {
+      const r = { ...racer(s), v: 23 };
+      for (let i = 0; i < 17; i++) step(r, { steer: dir * amount }, dt);
+      assert.ok(score(r) > 10 * r.s && !r.style);
+      if (previous) {
+        assert.ok(r.steer * dir > previous.steer * dir && r.x * dir > previous.x * dir);
+        assert.ok(r.v > previous.v);
+      }
+      previous = r;
     }
-    assert.ok(r.v > coasting.v && r.x * dir > coasting.x * dir);
-    assert.ok(drift.drift && drift.dust === 1 && drift.v < r.v && drift.style > 0);
-    assert.ok(score(r) > 10 * r.s);
   }
 });
 
@@ -109,12 +112,12 @@ test('hold preloads without leaving the trail; one release gives a smoothly grad
   assert.equal(peaks[4], peaks[5]);
 });
 
-test('pump, whip, in-flight brake/tuck pitch, hang time and landing compression', () => {
+test('pump, whip, in-flight tuck pitch, hang time and landing compression', () => {
   function jump(keys, charge = -1) {
     const r = { ...racer(chunk(0).lip - 2), v: 21, charge: Math.max(0, charge) };
     let high = 0, pitch = 0;
     for (let i = 0; !r.land && i < 400; i++) {
-      step(r, { ...keys, jump: charge >= 0 && !i, right: charge > 0 && i > 54 && i < 104 }, dt);
+      step(r, { ...keys, jump: charge >= 0 && !i, steer: charge > 0 && i > 54 && i < 104 ? 1 : 0 }, dt);
       if (!i && charge >= 0) assert.ok(r.pump && !r.air);
       high = Math.max(high, r.air); pitch = Math.max(pitch, r.pitch);
     }
@@ -126,24 +129,24 @@ test('pump, whip, in-flight brake/tuck pitch, hang time and landing compression'
   assert.ok(pumped.high > half.high && half.high > tapped.high && tapped.high > plain.high);
   assert.ok(pumped.r.v > tapped.r.v && tapped.r.v > plain.r.v && pumped.r.style > plain.r.style + 300);
   assert.match(pumped.r.bonus, /Big air · Whip/);
-  assert.ok(jump({ brake: true }).pitch > jump({ tuck: true }).pitch + 0.28);
+  assert.ok(plain.pitch > jump({ tuck: true }).pitch + 0.15);
   for (let i = 0; i < 45; i++) step(plain.r, {}, dt);
   assert.equal(plain.r.land, 0);
 });
 
-test('a buffered pump survives a full-brake approach and is consumed only once', () => {
+test('a buffered pump survives a slow approach and is consumed only once', () => {
   const c = chunk(1), r = { ...racer(c.lip - 8.9), v: 5, charge: 1 };
   step(r, { jump: true }, dt);
-  while (!r.air && r.time < 2) step(r, { brake: true }, dt);
-  assert.ok(r.air && !r.pump && r.time > 1.5 && r.jumps === 1);
+  while (!r.air && r.time < 2) step(r, {}, dt);
+  assert.ok(r.air && !r.pump && r.time > 1 && r.jumps === 1);
   assert.equal(r.style, 250);
 });
 
-test('every feature clears with metres to spare at the brake floor and speed cap, without tuck', () => {
+test('every feature clears with metres to spare at minimum speed and speed cap, without tuck', () => {
   for (const id of [...Array(120).keys(), 400, 401, 402, 1200, 8_000_000]) for (const v of [5, MAX_SPEED]) {
     const c = chunk(id), r = { ...racer(c.lip - 0.013), v };
     for (let i = 0; i < 420 && !r.land; i++) {
-      step(r, { brake: v === 5 }, dt);
+      step(r, {}, dt);
       if (track(r.s).gap) assert.ok(r.air > 0);
       assert.ok(r.air < 25 && !r.crash);
     }
@@ -151,19 +154,41 @@ test('every feature clears with metres to spare at the brake floor and speed cap
   }
 });
 
-test('tap selects either flip or spin direction, hold links all four classics and scores only on landing', () => {
-  for (const [direction, id] of [['brake', 'backflip'], ['tuck', 'frontflip'], ['left', 'spinLeft'], ['right', 'spinRight']]) {
+test('a combined tap selects two independent moves by dominant axis and banks only on landing', () => {
+  for (const [direction, flip, stunt] of [
+    [{}, 'backflip', 'tailwhip'], [{ steer: -0.25 }, 'backflip', 'tailwhip'],
+    [{ tuck: true }, 'frontflip', 'tailwhip'], [{ stickY: -1 }, 'frontflip', 'barspin'],
+    [{ steer: -0.5, stickY: 0.8 }, 'backflip', 'noHander'],
+    [{ steer: -1 }, 'corkLeft', 'tabletop'], [{ steer: 0.7, stickY: -0.4 }, 'corkRight', 'superman'],
+  ]) {
     const r = { ...racer(chunk(0).lip - 0.01), v: 18 };
-    step(r, { trick: true, [direction]: true }, dt);
-    assert.equal(r.trick, id);
-    for (let i = 0; i < 120; i++) step(r, {}, dt);
-    assert.ok(r.air && !r.trick && r.phase === 0 && !r.style);
-    assert.deepEqual(r.combo, [id]);
+    step(r, { flipTap: direction, trickTap: direction }, dt);
+    assert.equal(r.flip, flip); assert.equal(r.trick, stunt);
+    for (let i = 0; i < 84; i++) step(r, {}, dt);
+    assert.ok(r.air && r.flip && !r.trick && r.phase === 0 && r.flipPhase > 0.6 && !r.style);
+    assert.deepEqual(r.combo, [flip, stunt]);
     while (r.air) step(r, {}, dt);
-    assert.equal(r.bank, comboScore([id]));
-    assert.match(r.bonus, /Banked ×1/);
-    assert.ok(!r.crash && r.style > r.bank && !r.combo.length);
+    assert.equal(r.bank, comboScore([flip, stunt]));
+    assert.equal(r.bonus, comboName([flip, stunt]));
+    assert.ok(!r.crash && r.style > r.bank && !r.combo.length && !r.flip && !r.trick);
   }
+  assert.equal(comboName(['backflip', 'tailwhip']), 'Backflip + Tailwhip');
+});
+
+test('re-taps queue a second rotation and an alternate directional stunt without interrupting either', () => {
+  const r = { ...racer(chunk(0).lip - 0.01), v: 18 };
+  for (let i = 0; i < 50; i++) step(r, { flip: true, trick: true, steer: 0, trickTap: i === 0 && { steer: -1 } }, dt);
+  step(r, { flipTap: {}, trickTap: { steer: -1 } }, dt);
+  assert.equal(r.trick, 'tabletop'); assert.ok(r.flipPhase > 0.4);
+  for (let i = 0; i < 65; i++) step(r, {}, dt);
+  assert.ok(r.flip === 'backflip' && r.flipPhase < 0.1 && r.trick === 'nacNac');
+  assert.deepEqual(r.combo, ['backflip', 'tabletop', 'nacNac', 'backflip']);
+  while (r.air) step(r, {}, dt);
+  assert.equal(r.bank, (500 + 250 + 325 + 500) * 4);
+  assert.match(r.bonus, /Double Backflip/);
+});
+
+test('holding links stunts without banking points early', () => {
   const r = { ...racer(chunk(0).lip - 0.01), v: 17, charge: 1 };
   step(r, { jump: true, trick: true }, dt);
   const moves = [], pump = r.style;
@@ -178,7 +203,8 @@ test('tap selects either flip or spin direction, hold links all four classics an
   assert.deepEqual(moves, ['tailwhip', 'barspin', 'tabletop', 'superman']);
   assert.equal(r.bank, (350 + 200 + 250 + 400) * 4);
   assert.ok(r.style > r.bank + pump && r.v > speed + 1 && r.v <= MAX_SPEED);
-  assert.match(r.bonus, /Banked ×4/);
+  assert.equal(r.bankCount, 4);
+  assert.equal(r.bonus, 'Tabletop + Superman');
   const banked = r.style;
   for (let i = 0; i < 20; i++) step(r, { trick: true }, dt);
   assert.equal(r.style, banked);
@@ -186,16 +212,17 @@ test('tap selects either flip or spin direction, hold links all four classics an
 });
 
 test('holding stops at a safe double flip; tapping again late risks the whole chain', () => {
-  const safe = { ...racer(chunk(0).lip - 0.01), v: 18 }, held = { trick: true, brake: true };
+  const safe = { ...racer(chunk(0).lip - 0.01), v: 18 }, held = { flip: true };
   for (let i = 0; i < 225; i++) step(safe, held, dt);
-  assert.ok(safe.air && !safe.trick && !safe.style);
+  assert.ok(safe.air && !safe.flip && !safe.style);
   assert.deepEqual(safe.combo, ['backflip', 'backflip']);
   const late = structuredClone(safe);
-  step(late, { trickTap: { brake: true } }, dt);
-  assert.equal(late.trick, 'backflip');
+  step(late, { flipTap: {} }, dt);
+  assert.equal(late.flip, 'backflip');
   while (safe.air) step(safe, held, dt);
   while (late.air) step(late, {}, dt);
   assert.equal(safe.bank, 2000);
+  assert.equal(safe.bonus, 'Double Backflip');
   assert.ok(!safe.crash && safe.style > safe.bank);
   assert.equal(late.bonus, 'Bailed flip');
   assert.ok(late.falls === 1 && !late.style && !late.bank && !late.combo.length);
@@ -205,9 +232,9 @@ test('late flips bail once, near-complete rotations auto-level, and a rock strik
   function touchdown(phase, rock = false) {
     const [s, x] = chunk(0).rocks[0];
     const r = { ...racer(rock ? s : 86), x: rock ? x : 0, style: 720, flight: 2, air: 0.01, vy: -19,
-      combo: ['barspin', 'backflip'], trick: 'backflip', phase };
+      combo: ['barspin', 'backflip', 'noHander'], flip: 'backflip', flipPhase: phase, trick: 'noHander', phase: 0.2 };
     step(r, {}, dt);
-    assert.ok(!r.air && !r.combo.length && !r.trick && !r.phase);
+    assert.ok(!r.air && !r.combo.length && !r.trick && !r.phase && !r.flip && !r.flipPhase);
     return r;
   }
   const bail = touchdown(0.52);

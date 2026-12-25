@@ -2,6 +2,7 @@ import * as T from '../vendor/three.module.min.js';
 import { Batch, group, mesh } from './geometry.js';
 import { clamp, mix, place, track, smooth } from './course.js';
 import { enamel } from './materials.js';
+import { rotation } from './race.js';
 
 export const kits = [
   [0xff2518, 0x0865ff], [0xffca0a, 0x181e36], [0x04deea, 0xfd5722], [0xaa50ff, 0xedff35],
@@ -84,13 +85,7 @@ function body(jersey, shell, compact = false) {
     b.tube(shell, [d * 0.125, 1.38, 0.185], [0, 1.33, 0.233], 0.022);
     b.tube(tail, [d * 0.12, 1.265, 0.253], [0, 1.24, 0.281], 0.014);
     b.tube(black, [d * 0.145, 1.55, -0.18], [d * 0.132, 1.28, 0.233], 0.023);
-    const shoulder = [d * 0.2, 1.432, -0.184], elbow = [d * 0.427, 1.23, -0.158], wrist = [d * 0.35, 1.078, -0.431];
-    b.tube(jersey, shoulder, elbow, 0.111, 0.076).oval(jersey, ...shoulder, 0.2, 0.218, 0.21);
-    b.tube(white, [d * 0.346, 1.306, -0.17], [d * 0.38, 1.279, -0.166], 0.098, 0.091);
-    b.oval(black, ...elbow, 0.157, 0.155, 0.158);
-    b.tube(black, elbow, wrist, 0.074, 0.044).tube(jersey, [d * 0.4, 1.177, -0.26], wrist, 0.071, 0.05);
-    b.oval(black, ...wrist, 0.142, 0.121, 0.128);
-    b.oval(jersey, d * 0.35, 1.117, -0.443, 0.11, 0.061, 0.113);
+    b.oval(jersey, d * 0.2, 1.432, -0.184, 0.2, 0.218, 0.21);
   }
   b.tube(black, [0, 1.445, -0.2], [0, 1.55, -0.316], 0.118);
   b.oval(black, 0, 1.643, -0.348, 0.397, 0.426, 0.441, [-0.27, 0, 0]);
@@ -109,26 +104,71 @@ function body(jersey, shell, compact = false) {
   return b.geometry();
 }
 
-// One eased phase drives both cameras and remote rigs. Spin through a full
-// turn; use the bell-shaped envelope for poses that return the way they came.
+// Compose the rider's rotation with a completely independent bike/body pose.
+// Hold extensions briefly at full reach, but keep spinning parts in motion.
 export function trickPose(r) {
-  const t = smooth(0, 1, r.phase || 0), turn = 2 * Math.PI * t, reach = Math.sin(Math.PI * t);
-  const id = r.trick;
+  const turn = 2 * Math.PI * rotation(r.flipPhase || 0);
+  const phase = r.phase || 0, spin = 2 * Math.PI * rotation(phase);
+  const reach = smooth(0, 0.42, Math.min(phase, 1 - phase)), id = r.trick;
+  const cork = r.flip === 'corkLeft', barrel = r.flip === 'corkRight';
   return {
-    pitch: id === 'backflip' ? turn : id === 'frontflip' ? -turn : 0,
-    yaw: id === 'spinLeft' ? turn : id === 'spinRight' ? -turn : 0,
-    whip: id === 'tailwhip' ? turn : 0, bars: id === 'barspin' ? turn : 0,
-    table: id === 'tabletop' ? reach : 0, extend: id === 'superman' ? reach : 0, reach,
+    pitch: r.flip === 'backflip' ? turn : r.flip === 'frontflip' ? -turn : 0,
+    yaw: cork ? turn : barrel ? -0.62 * Math.sin(turn * 0.5) : 0,
+    roll: cork ? turn : barrel ? -turn : 0,
+    whip: id === 'tailwhip' ? spin : 0, bars: id === 'barspin' ? spin : 0,
+    table: id === 'tabletop' ? reach : 0, extend: id === 'superman' ? reach : 0,
+    hands: id === 'noHander' ? reach : 0, kick: id === 'nacNac' ? reach : 0, reach,
   };
 }
 
-const [chassisFrame, steering] = chassis(0xfd5b18), torsos = [];
+const [chassisFrame, steering] = chassis(0xfd5b18), torsos = [], sleeves = [];
+const up = new T.Vector3(0, 1, 0);
+function sleeve(jersey) {
+  const upper = new Batch(true), lower = new Batch(true);
+  upper.tube(jersey, [0, 0, 0], [0, 0.32, 0], 0.11, 0.076);
+  upper.tube(white, [0, 0.2, 0], [0, 0.24, 0], 0.094, 0.089);
+  upper.oval(black, 0, 0.32, 0, 0.16, 0.16, 0.16);
+  lower.tube(black, [0, 0, 0], [0, 0.32, 0], 0.074, 0.044);
+  lower.tube(jersey, [0, 0.1, 0], [0, 0.27, 0], 0.071, 0.054);
+  lower.oval(black, 0, 0.32, 0, 0.14, 0.13, 0.13);
+  lower.oval(jersey, 0, 0.31, 0.044, 0.11, 0.09, 0.065);
+  return [upper.geometry(), lower.geometry()];
+}
+const axis = new T.Vector3();
+function fit(part, start, end) {
+  part.position.copy(start);
+  axis.subVectors(end, start);
+  part.scale.y = axis.length() / 0.32;
+  part.quaternion.setFromUnitVectors(up, axis.normalize());
+}
+// Work in the lean group's space so both shoulders follow the moving torso
+// and each hand stays on its grip, even in a Superman or a steep tabletop.
+function arm(parent, d) {
+  const shoulder = new T.Vector3(), elbow = new T.Vector3(), wrist = new T.Vector3();
+  const upper = mesh(parent, chassisFrame, material, true), lower = mesh(parent, chassisFrame, material, true);
+  function update(hips, bike, color, pose) {
+    [upper.geometry, lower.geometry] = sleeves[color] ?? (sleeves[color] = sleeve(kits[color][0]));
+    shoulder.set(d * 0.2, 0.432, -0.344).applyMatrix4(hips.matrix);
+    wrist.set(d * 0.35, 0.198, -0.021).applyMatrix4(bike.matrix);
+    const release = pose.bars ? pose.reach : 0;
+    wrist.x += d * (0.13 * release + 0.42 * pose.hands);
+    wrist.y += 0.21 * release + 0.66 * pose.hands;
+    wrist.z += 0.1 * release + 0.43 * pose.hands;
+    elbow.lerpVectors(shoulder, wrist, 0.5);
+    const bend = 1 - 0.84 * (pose.hands + pose.extend);
+    elbow.x += d * 0.15 * bend;
+    elbow.z += 0.14 * bend;
+    elbow.y -= 0.06 * pose.hands;
+    fit(upper, shoulder, elbow);
+    fit(lower, elbow, wrist);
+  }
+  return { wrist, update };
+}
 function leg(parent, d) {
   const b = new Batch(true), knee = [0.036 * d, -0.272, -0.29];
   b.tube(0xb59465, [0, 0, 0], knee, 0.119, 0.097);
   b.oval(black, ...knee, 0.201, 0.218, 0.235);
   const thigh = b.build(parent, material, true);
-  thigh.position.set(d * 0.113, 1.02, 0.18);
   const lower = new Batch(true);
   lower.tube(black, [0, 0, 0], [0, -0.372, 0.19], 0.077, 0.047);
   lower.tube(0x505563, [0, -0.049, 0.025], [0, -0.202, 0.1], 0.079, 0.068);
@@ -137,14 +177,16 @@ function leg(parent, d) {
   lower.box(black, 0, -0.44, 0.12, 0.16, 0.029, 0.16);
   const calf = lower.build(thigh, material, true);
   calf.position.set(...knee);
-  return (phase, lift, pose) => {
-    const kick = pose.whip ? pose.reach : 0;
-    thigh.position.y = 1.02 + lift;
-    thigh.rotation.x = mix(d * Math.sin(phase) * 0.32 - 0.19 - kick * 0.82, -2.48, pose.extend);
-    thigh.rotation.y = d * (0.3 * pose.extend + 0.92 * kick);
-    thigh.rotation.z = 1.13 * pose.table;
-    calf.rotation.x = mix(-thigh.rotation.x * 1.7 + d * Math.cos(phase) * 0.28, 1.31, pose.extend);
-  };
+  function update(phase, pose, hips) {
+    const whip = pose.whip ? pose.reach : 0, across = d > 0 ? pose.kick : 0;
+    thigh.position.set(d * 0.113, 0.02, 0.02);
+    if (hips) thigh.position.applyMatrix4(hips.matrix);
+    const pedal = d * Math.sin(phase) * 0.32 - 0.19;
+    thigh.rotation.set(mix(pedal - whip * 1.4, -2.48, pose.extend + across),
+      d * (0.2 * pose.extend + 1.2 * whip) - 1.14 * across, 1.13 * pose.table, 'YXZ');
+    calf.rotation.x = mix(-thigh.rotation.x * 1.7 + d * Math.cos(phase) * 0.28, 1.31, pose.extend + across + whip);
+  }
+  return { thigh, calf, update };
 }
 export function rider(parent) {
   const root = group(parent), turn = group(root, 0, 0.94), lean = group(turn, 0, -0.94);
@@ -158,7 +200,7 @@ export function rider(parent) {
   const hips = group(lean, 0, 1, 0.16);
   const torso = mesh(hips, chassisFrame, material, true);
   torso.position.set(0, -1, -0.16);
-  const legs = [leg(lean, 1), leg(lean, -1)];
+  const legs = [leg(lean, 1), leg(lean, -1)], arms = [arm(lean, 1), arm(lean, -1)];
   function update(r, color, base, hero = false) {
     root.visible = true;
     const index = hero ? 8 : color;
@@ -166,28 +208,31 @@ export function rider(parent) {
     const ground = track(r.s);
     root.position.copy(place(r.s, r.x, r.air + 0.02, base));
     root.rotation.order = 'YXZ';
-    root.rotation.y = -ground.yaw - (r.air ? r.steer * 0.63 : r.drift ? r.lean * 0.39 : r.lean * 0.11);
+    root.rotation.y = -ground.yaw - (r.air ? r.steer * 0.63 : r.lean * 0.11);
     root.rotation.x = mix(Math.atan(ground.grade), -0.32, smooth(0, 0.8, r.air)) + r.pitch;
     const pose = trickPose(r);
-    turn.rotation.set(pose.pitch, pose.yaw, 0);
+    turn.rotation.set(pose.pitch, pose.yaw, pose.roll, 'YXZ');
     lean.rotation.z = r.crash ? 1.46 : -r.lean;
     lean.position.y = -0.94 + (r.crash ? 0.39 : 0);
-    bike.rotation.z = pose.table * 1.38;
+    bike.rotation.z = pose.table * 1.23;
     frame.rotation.y = pose.whip;
     fork.rotation.y = pose.bars;
-    const lift = 0.37 * pose.extend + (pose.bars || pose.whip ? 0.13 * pose.reach : 0)
+    const lift = 0.39 * pose.extend + 0.14 * pose.kick + (pose.bars || pose.whip ? 0.13 * pose.reach : 0)
       - (r.land || 0) * 0.12 - (r.charge || 0) * 0.09;
-    hips.position.y = 1 + lift;
-    hips.rotation.x = (r.tuck ? -0.136 : 0) + r.pitch * 0.23 - 0.73 * pose.extend;
+    hips.position.set(-0.1 * pose.kick, 1 + lift, 0.16 + 0.43 * pose.extend);
+    hips.rotation.x = mix((r.tuck ? -0.136 : 0) + r.pitch * 0.23 + 0.32 * pose.hands, -0.89, pose.extend);
     hips.rotation.z = r.lean * 0.34 + 0.38 * pose.table;
+    hips.updateMatrix();
+    bike.updateMatrix();
+    for (const arm of arms) arm.update(hips, bike, color, pose);
     for (const m of wheels) {
       m.geometry = hero ? tread : hoops;
       m.rotation.x = -r.s / 0.376;
     }
-    for (const animate of legs) animate(hero || r.air || r.drift ? 0.68 : r.s * 0.35, lift, pose);
+    for (const leg of legs) leg.update(hero || r.air ? 0.68 : r.s * 0.35, pose, hips);
     return pose;
   }
-  return { root, turn, bike, frame, fork, hips, update };
+  return { root, turn, bike, frame, fork, hips, arms, legs, update };
 }
 
 // The cockpit has a short private frustum. An off-axis projection keeps the
@@ -200,9 +245,8 @@ export function cockpit() {
   scene.add(sun, new T.HemisphereLight(0xc2e4ff, 0xffc39f, 1.86));
   const sliders = group(bars), tyre = mesh(sliders, tread, material);
   tyre.position.set(0, -0.59, -0.325);
-  const b = new Batch(), lowers = new Batch(), arms = new Batch(), frame = new Batch();
+  const b = new Batch(), lowers = new Batch(), arms = new Batch();
   const crown = [0, -0.072, 0.044];
-  frame.tube(white, crown, [0, -0.306, 0.474], 0.042, 0.033, 24);
   b.tube(white, crown, [0, -0.187, 0.002], 0.049, 0.046, 20);
   b.tube(black, [0, -0.063, 0.047], [0, 0.008, 0.073], 0.032, 0.03, 20);
   b.box(rim, 0, -0.007, 0.038, 0.054, 0.039, 0.08, [0.18, 0, 0]);
@@ -241,8 +285,7 @@ export function cockpit() {
     b.box(black, ...pt(0.274, -0.022, 0.058), 0.041, 0.013, 0.039, [0.3, 0, d * 0.28]);
     cable(b, pt(0.239, 0.025, -0.022), pt(0.115, 0.008, -0.113), pt(0.023, -0.054, -0.091), pt(0.028, -0.22, 0.023));
     cable(b, pt(0.26, 0.004, -0.002), pt(0.176, -0.049, -0.06), pt(0.092, -0.072, -0.027), pt(0.04, -0.198, 0.036));
-    // Curled fingers, thumb, knuckles and tapered bare forearms.
-    arms.tube(skin, pt(0.387, 0.065, 0.095), pt(0.634, 0.105, 0.48), 0.041, 0.083, 18);
+    // Curled fingers, thumb and knuckles.
     arms.oval(skin, ...pt(0.378, 0.066, 0.075), 0.123, 0.072, 0.112, [-0.22, d * 0.32, d * 0.13]);
     arms.oval(0xd27c51, ...pt(0.335, 0.036, 0.08), 0.048, 0.074, 0.089, [0.3, d * 0.34, 0]);
     for (let i = 0; i < 4; i++) {
@@ -254,22 +297,23 @@ export function cockpit() {
   }
   b.build(bars, material);
   lowers.build(sliders, material);
-  const hands = arms.build(stem, material), tube = frame.build(stem, material);
-  tube.geometry.translate(0, -crown[1], -crown[2]);
-  tube.position.set(...crown);
-  const paddles = [-1, 1].map(d => {
-    const lever = new Batch();
-    lever.tube(0x343942, [0, 0, 0], [d * 0.022, -0.022, 0.022], 0.007);
-    lever.tube(black, [d * 0.022, -0.022, 0.022], [d * 0.088, -0.021, 0.024], 0.006);
-    lever.oval(0x312f34, d * 0.087, -0.022, 0.024, 0.016, 0.017, 0.017);
-    const handle = lever.build(bars, material);
-    handle.position.set(0.286 * d, -0.007, 0.055);
-    return handle;
-  });
+  const hands = arms.build(stem, material);
+  const forearm = new Batch().tube(skin, [0, 0, 0], [0, 0.32, 0], 0.04, 0.084, 18).geometry();
+  const wrists = [-1, 1].map(d => ({ d, arm: mesh(scene, forearm, material), elbow: new T.Vector3(d * 0.51, 0.23, 0.56) }));
+  const grip = new T.Vector3();
+  // Use the actual rear triangle and wheel, not a rotating top-tube decal.
+  const frame = mesh(stem, chassisFrame, material), rear = mesh(frame, hoops, material);
+  frame.position.set(...crown);
+  rear.position.set(0, -0.5, 1.01);
+  scene.add(camera);
+  // The right boot crosses the lower field of view as we look down over
+  // the saddle. Anchor the hip outside the cockpit's off-axis frustum.
+  const swing = group(camera), foot = leg(swing, 1);
+  swing.rotation.set(0.74, -1.28, 0);
   camera.position.set(0, 0.56, 0.51);
   camera.lookAt(0, 0, 0);
   return function draw(renderer, r, aspect, shake, pose = trickPose(r)) {
-    const width = mix(0.98, 1.22, clamp((aspect - 0.62) * 0.82));
+    const wide = clamp((aspect - 0.62) * 0.82), width = mix(1.04, 1.47, wide);
     camera.aspect = aspect;
     camera.fov = 2 * Math.atan(width / (1.515 * aspect)) * 180 / Math.PI;
     camera.updateProjectionMatrix();
@@ -277,19 +321,30 @@ export function cockpit() {
     camera.projectionMatrix.elements[9] = (aspect < 0.85 ? 0.697 : 0.668) - lift * 0.43 + shake + r.land * 0.088 + (r.tuck ? 0.04 : 0);
     // Release the grips for a barspin; the frame, hands and spinning fork
     // are separate assemblies even in the short first-person frustum.
-    const release = pose.bars ? pose.reach : 0;
-    hands.position.set(0, 0.115 * release, 0.085 * release);
-    tube.rotation.y = pose.whip;
+    const release = pose.bars ? pose.reach : 0, whip = pose.whip ? pose.reach : 0;
+    hands.position.set(0, 0.125 * release + 0.23 * pose.hands, 0.06 * release);
+    hands.scale.x = 1 - 0.12 * pose.hands;
+    frame.rotation.y = pose.whip;
     bars.rotation.y = pose.bars;
-    stem.rotation.y = -r.steer * (r.air ? 0.31 : 0.132) - Math.sin(pose.whip) * 0.34;
-    rig.rotation.z = -r.lean * 0.15 - r.steer * 0.045 + pose.table * 0.99;
-    rig.rotation.x = lift * 0.42 - pose.extend * 0.4;
-    rig.position.y = -0.16 * pose.table - 0.12 * pose.extend;
-    rig.position.z = -0.25 * pose.extend - 0.18 * pose.table - 0.12 * pose.reach;
+    swing.visible = !!pose.kick;
+    if (pose.kick) {
+      swing.position.set(0.36, -0.32 + 0.05 * wide, -0.4);
+      foot.update(0, pose);
+    }
+    stem.rotation.y = -r.steer * (r.air ? 0.31 : 0.132) - Math.sin(pose.whip) * 0.22 - 0.6 * pose.kick;
+    rig.rotation.z = -r.lean * 0.15 - r.steer * 0.045 + pose.table * 1.18;
+    rig.rotation.x = lift * 0.42 - pose.extend * 0.4 - pose.kick * 0.31;
+    rig.position.set(0.23 * pose.kick, -0.21 * pose.table - 0.12 * pose.extend - 0.34 * pose.kick - wide * 0.12 * pose.reach,
+      -0.12 * pose.reach - 0.25 * pose.extend - 0.18 * pose.table - 0.1 * pose.hands - 0.16 * whip - 0.48 * pose.kick);
+    // The elbows stay outside the frustum as the bike turns underneath them.
+    hands.updateWorldMatrix(true, false);
+    for (const { d, arm, elbow } of wrists) {
+      grip.set(d * 0.384, 0.065, 0.088).applyMatrix4(hands.matrixWorld);
+      fit(arm, grip, elbow);
+    }
     const travel = 0.078 * r.land + shake * 0.73 - smooth(0, 0.9, r.air) * 0.029;
     sliders.position.set(0, travel, travel * 0.711);
-    for (const paddle of paddles) paddle.rotation.x = r.brake ? -0.88 : 0;
-    tyre.rotation.x = -r.s / 0.376;
+    rear.rotation.x = tyre.rotation.x = -r.s / 0.376;
     renderer.clearDepth();
     renderer.render(scene, camera);
   };

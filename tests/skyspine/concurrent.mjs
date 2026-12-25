@@ -26,8 +26,11 @@ try {
         view.scene.onAfterRender = (renderer, scene, camera) => {
           if (camera !== view.camera && camera !== view.rear) return;
           const visible = view.rivals.filter(r => r.remote && r.root.visible && r.renderedBy === camera);
-          const flip = visible.some(r => Math.cos(r.turn.rotation.x) < -0.9);
-          draws.push({ count: visible.length, flip, rear: camera === view.rear, s: this.r.s, origin: view.base.z,
+          const combo = visible.some(r => Math.cos(r.turn.rotation.x) < -0.95 && Math.cos(r.frame.rotation.y) < -0.95 &&
+            !r.fork.rotation.y && r.frame.children[0].parent === r.frame);
+          const cork = visible.some(r => Math.cos(r.turn.rotation.z) < -0.95 && Math.cos(r.turn.rotation.y) < -0.95 &&
+            r.arms.every(arm => arm.wrist.y > 1.6));
+          draws.push({ count: visible.length, combo, cork, rear: camera === view.rear, s: this.r.s, origin: view.base.z,
             z: view.camera.position.z, active: this.peers.size, sector: Math.floor(this.r.s / CHUNK) });
           for (const rig of view.rivals) rig.renderedBy = null;
         };
@@ -70,18 +73,26 @@ try {
     assert.ok(await page.evaluate(() => draws.every(d => Math.abs(d.z) < 130) &&
       race.r.v > 0 && race.r.s > 49950 && race.peers.size === 2));
   }
-  // Hold the middle rider at the apex of a real backflip long enough for
-  // even a software renderer to sample the live pose in both directions.
-  await middle.page.evaluate(async () => {
-    const { step } = await import('./js/race.js');
-    Object.assign(race.r, { air: 0.1, vy: 2, v: 5 });
-    for (let i = 0; i < 53; i++) step(race.r, { brake: true, trick: true }, 1 / 120);
-    if (race.r.trick !== 'backflip') throw Error('No active flip');
-  });
-  await Promise.all([leader.page.waitForFunction(() => draws.some(d => d.flip && d.rear)),
-    back.page.waitForFunction(() => draws.some(d => d.flip && !d.rear))]);
+  // Start each move at a different tick so the two animations peak together.
+  // Freeze the test clock there until both observers submit the actual meshes.
+  for (const kind of ['combo', 'cork']) {
+    if (kind === 'cork') await leader.page.evaluate(() => { race.r.s += 4; });
+    await middle.page.evaluate(async kind => {
+      const { racer, step, tricks } = await import('./js/race.js');
+      const flip = kind === 'combo' ? 'backflip' : 'corkLeft', stunt = kind === 'combo' ? 'tailwhip' : 'noHander';
+      const r = race.r = Object.assign(racer(race.r.s), { air: 0.1, vy: 2, v: 5 });
+      const ticks = Math.round(tricks[flip].duration * 60), delay = ticks - Math.round(tricks[stunt].duration * 60);
+      for (let i = 0; i < ticks; i++) step(r, {
+        flipTap: !i && { steer: kind === 'cork' ? -1 : 0 },
+        trickTap: i === delay && { stickY: kind === 'cork' ? 1 : 0 },
+      }, 1 / 120);
+      if (r.flip !== flip || r.trick !== stunt) throw Error('Missing aerial combo');
+    }, kind);
+    await Promise.all([leader.page.waitForFunction(k => draws.some(d => d[k] && d.rear), kind),
+      back.page.waitForFunction(k => draws.some(d => d[k] && !d.rear), kind)]);
+  }
   await Promise.all(racers.map(({ page }) => page.evaluate(() => { window.free = true; })));
-  console.log('ok: two simultaneous live frame meshes and an inverted remote rider ahead and in the rear camera, across 50 km');
+  console.log('ok: live Backflip + Tailwhip and 360 Cork + No-Hander ahead and in the rear camera across 50 km');
   await leader.tap('pause'); await leader.view('paused');
   await middle.page.waitForFunction(() => race.peers.size === 1 && document.querySelector('#live').textContent === 'Live · 2 racers');
   assert.equal(await middle.page.locator('#dots b:not([hidden])').count(), 4);

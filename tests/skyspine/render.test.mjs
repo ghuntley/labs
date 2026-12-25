@@ -13,13 +13,13 @@ import { decode, encode } from '../../games/skyspine/js/net.js';
 
 test('local and wire rigs share a centred turn, independent headset pivots and articulated air poses', () => {
   const scene = new T.Scene(), local = rider(scene), remote = rider(scene), base = origin(400);
-  const r = { ...racer(50055), air: 8, phase: 0.5 };
-  const update = trick => {
-    r.trick = trick;
+  const r = { ...racer(50055), air: 8 };
+  const update = (flip, trick = '', phase = 0.5) => {
+    Object.assign(r, { flip, flipPhase: flip ? phase : 0, trick, phase: trick ? phase : 0 });
     local.update(r, 1, base);
     remote.update(decode(encode(r, 1)), 4, base);
     scene.updateMatrixWorld();
-    for (const part of ['turn', 'frame', 'fork', 'hips']) {
+    for (const part of ['turn', 'bike', 'frame', 'fork', 'hips']) {
       assert.deepEqual(local[part].matrixWorld.elements, remote[part].matrixWorld.elements);
       assert.ok(local[part].matrixWorld.elements.every(Number.isFinite));
     }
@@ -29,51 +29,76 @@ test('local and wire rigs share a centred turn, independent headset pivots and a
   const pivot = local.turn.getWorldPosition(new T.Vector3());
   update('frontflip');
   assert.equal(local.turn.rotation.x, -Math.PI);
-  for (const [id, sign] of [['spinLeft', 1], ['spinRight', -1]]) {
+  for (const [id, sign] of [['corkLeft', 1], ['corkRight', -1]]) {
     update(id);
-    assert.equal(local.turn.rotation.y, sign * Math.PI);
+    assert.equal(local.turn.rotation.z, sign * Math.PI);
+    assert.ok(local.turn.rotation.y * sign > 0.5);
     assert.deepEqual(local.turn.getWorldPosition(new T.Vector3()), pivot);
   }
-  update('tailwhip');
+  // The rear hub actually travels around the headset while the front hub
+  // stays on the fork, even with the entire rider inverted.
+  const hub = part => local.bike.worldToLocal(part.children[0].getWorldPosition(new T.Vector3()));
+  update('backflip', 'tailwhip');
+  assert.equal(local.turn.rotation.x, Math.PI);
+  assert.ok(hub(local.frame).z < -1 && hub(local.fork).z < -0.2);
   assert.equal(local.frame.rotation.y, Math.PI); assert.equal(local.fork.rotation.y, 0);
-  update('barspin');
+  update('corkLeft', 'barspin');
+  assert.ok(hub(local.frame).z > 1 && hub(local.fork).z > 0.2);
   assert.equal(local.frame.rotation.y, 0); assert.equal(local.fork.rotation.y, Math.PI);
-  update('tabletop');
-  assert.ok(local.bike.rotation.z > 1.3 && local.hips.rotation.z < 0.5);
-  update('superman');
-  assert.ok(local.hips.position.y > 1.3 && local.hips.rotation.x < -0.6);
-  const leg = local.hips.parent.children.find(child => child.isMesh);
-  const foot = new T.Vector3(0, -0.37, 0.13).applyMatrix4(leg.children[0].matrixWorld);
-  assert.ok(local.hips.parent.worldToLocal(foot).z > 0.9);
-  r.phase = 0;
+  update('', 'tabletop');
+  assert.ok(Math.abs(T.MathUtils.radToDeg(local.bike.rotation.z) - 70) < 1 && local.hips.rotation.z < 0.5);
+  const foot = (rig, i) => rig.hips.parent.worldToLocal(new T.Vector3(0, -0.37, 0.13).applyMatrix4(rig.legs[i].calf.matrixWorld));
+  update('', 'superman');
+  assert.ok(local.hips.position.y > 1.3 && local.hips.rotation.x < -0.8);
+  for (let i = 0; i < 2; i++) {
+    const boot = foot(local, i);
+    assert.ok(boot.z > 1.27 && Math.abs(boot.y - local.hips.position.y) < 0.15);
+    const grip = new T.Vector3(i ? -0.35 : 0.35, 1.078, -0.431);
+    assert.ok(local.arms[i].wrist.distanceTo(grip) < 0.001);
+  }
+  update('frontflip', 'noHander');
+  for (const rig of [local, remote]) for (const { wrist } of rig.arms) {
+    assert.ok(wrist.y > 1.65 && Math.abs(wrist.x) > 0.7);
+  }
+  update('', 'nacNac');
+  for (const rig of [local, remote]) assert.ok(foot(rig, 0).x < -0.5 && foot(rig, 0).y > foot(rig, 1).y + 0.4);
   update('');
   assert.ok(!local.turn.rotation.x && !local.bike.rotation.z && !local.frame.rotation.y && !local.fork.rotation.y);
   assert.equal(local.hips.position.y, 1);
 });
 
 test('POV full turns and cockpit tricks move distinct assemblies without rebuilding the cockpit', () => {
-  const draw = cockpit(), r = { ...racer(66), air: 8, phase: 0.33 };
+  const draw = cockpit(), r = { ...racer(66), air: 8 };
   let cockpitScene, matrices;
   const renderer = { clearDepth() {}, render(scene, camera) {
     if (cockpitScene) assert.equal(scene, cockpitScene);
     cockpitScene = scene;
     scene.updateMatrixWorld();
     matrices = [];
-    scene.traverse(m => { if (m.isMesh) matrices.push(...m.matrixWorld.elements); });
+    scene.traverseVisible(m => { if (m.isMesh) matrices.push(...m.matrixWorld.elements); });
     assert.ok([...matrices, ...camera.projectionMatrix.elements].every(Number.isFinite));
   } };
-  for (const aspect of [390 / 844, 844 / 390]) {
+  for (const aspect of [390 / 844, 844 / 390, 320 / 568]) {
     const poses = new Set();
-    for (const trick of Object.keys(tricks)) {
-      r.trick = trick;
+    for (const [id, move] of Object.entries(tricks)) {
+      Object.assign(r, move.flip ? { flip: id, flipPhase: 0.33, trick: '', phase: 0 } :
+        { flip: '', flipPhase: 0, trick: id, phase: 0.33 });
       draw(renderer, r, aspect, 0);
-      const { pitch, yaw } = trickPose(r);
-      poses.add(JSON.stringify([pitch, yaw, matrices]));
+      const { pitch, yaw, roll } = trickPose(r);
+      poses.add(JSON.stringify([pitch, yaw, roll, matrices]));
     }
     assert.equal(poses.size, Object.keys(tricks).length);
   }
-  assert.equal(trickPose({ trick: 'frontflip', phase: 1 }).pitch, -2 * Math.PI);
-  assert.equal(trickPose({ trick: 'spinLeft', phase: 1 }).yaw, 2 * Math.PI);
+  for (const [id, axis, sign] of [['frontflip', 'pitch', -1], ['backflip', 'pitch', 1], ['corkLeft', 'roll', 1],
+    ['corkRight', 'roll', -1], ['tailwhip', 'whip', 1], ['barspin', 'bars', 1]]) {
+    let angle = 0;
+    for (let i = 1; i <= 100; i++) {
+      const pose = trickPose({ flip: id, flipPhase: i / 100, trick: id, phase: i / 100 });
+      assert.ok(sign * pose[axis] > angle);
+      angle = sign * pose[axis];
+    }
+    assert.equal(angle, 2 * Math.PI);
+  }
 });
 
 test('seeded relief is repeatable, wraps its central differences and stays in linear space', () => {

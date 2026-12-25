@@ -6,13 +6,16 @@ try {
   for (const [w, h] of [[390, 844], [844, 390], [320, 568]]) {
     const { page, open, tap, center, touch, view } = await phone(browser, w, h);
     await open();
-    // A software GPU can take longer than a whole turn to deliver two CDP
-    // events. Don't ride off the ridge while checking simultaneous presses.
+    // Freeze physics and draw only on a screen/camera change for the layout
+    // and capture checks. The next test advances the actual fixed-step loop.
     await page.evaluate(async () => {
       const { Race } = await import('./js/main.js');
       const frame = Race.prototype.frame;
       Race.prototype.frame = function (now) {
-        if (this.screen === 'play' && this.last) this.last = Math.max(this.last, now - 50);
+        window.controls = this.input.keys;
+        if (this.last && this.chase === this.drawnCamera) return;
+        this.drawnCamera = this.chase;
+        this.last = 0;
         frame.call(this, now);
       };
     });
@@ -30,23 +33,67 @@ try {
         return rect.width >= 48 && rect.height >= 48 && getComputedStyle(b).touchAction === 'none';
       }));
     }
-    assert.ok(await page.locator('#drive button').evaluateAll(buttons => {
+    assert.ok(await page.locator('#stick,#drive button').evaluateAll(buttons => {
       const boxes = buttons.map(b => b.getBoundingClientRect());
       return boxes.every((r, i) => r.left >= 0 && r.right <= innerWidth && r.bottom <= innerHeight &&
         boxes.slice(i + 1).every(b => b.top >= r.bottom || b.bottom <= r.top || b.left >= r.right || b.right <= r.left));
     }), 'thumb targets fit and do not overlap');
-    const left = { ...await center('left'), id: 7 }, tuck = { ...await center('tuck'), id: 9 };
-    await touch('touchStart', left);
-    await touch('touchStart', left, tuck);
-    for (const key of ['left', 'tuck']) assert.equal(await page.getAttribute('#' + key, 'aria-pressed'), 'true');
+    const stick = await center('stick'), point = (dx = 0, dy = 0) => ({ id: 7, x: stick.x + dx, y: stick.y + dy });
+    const readStick = () => page.evaluate(() => {
+      const [ring, knob] = ['stick', 'knob'].map(id => document.getElementById(id));
+      const a = ring.getBoundingClientRect(), b = knob.getBoundingClientRect();
+      const x = b.x + b.width / 2 - a.x - a.width / 2, y = b.y + b.height / 2 - a.y - a.height / 2;
+      return { ...window.controls, offset: Math.hypot(x, y), radius: (a.width - b.width) / 2,
+        round: [a, b].every(r => Math.abs(r.width - r.height) < 0.1) &&
+          [ring, knob].every(n => getComputedStyle(n).borderRadius === '50%') };
+    });
+    if (w === 320) await page.evaluate(() => {
+      document.getElementById('stick').setPointerCapture = () => { throw Error('capture unavailable'); };
+    });
+    const { radius, round } = await readStick();
+    assert.ok(round && radius > 28);
+    await touch('touchStart', point());
+    for (const [dx, dy] of [[0.05, 0], [0.4, 0], [0.8, 0], [-1, 0], [0, -1], [0, 1], [2.5, 0]]) {
+      await touch('touchMove', point(dx * radius, dy * radius));
+      // Chromium coalesces moves until the next frame on a busy GPU.
+      const axis = n => Math.sign(n) * Math.min(1, Math.max(0, (Math.abs(n) - 0.12) / 0.88));
+      await page.waitForFunction(([x, y]) => Math.abs(window.controls.steer - x) < 0.05 &&
+        Math.abs(window.controls.stickY - y) < 0.05, [axis(dx), axis(dy)]);
+      const { offset } = await readStick();
+      assert.ok(Math.abs(offset - radius * Math.min(1, Math.hypot(dx, dy))) < 1, `knob clamped: ${offset}`);
+    }
+    await touch('touchEnd');
+    const centered = async () => {
+      await page.waitForFunction(() => !document.getElementById('stick').classList.contains('active') &&
+        getComputedStyle(document.getElementById('knob')).transform === 'none');
+      const { steer, stickY, offset } = await readStick();
+      assert.ok(!steer && !stickY && offset < 0.1);
+    };
+    await centered();
+    const active = [point(-radius)];
+    await touch('touchStart', ...active);
+    for (const name of ['tuck', 'flip', 'trick']) {
+      active.push({ ...await center(name), id: active.length });
+      await touch('touchStart', ...active);
+    }
+    const together = await readStick();
+    assert.ok(together.steer < -0.95 && together.tuck && together.flip && together.trick, JSON.stringify(together));
+    active[0] = point(0, -radius);
+    await touch('touchMove', ...active);
+    await page.waitForFunction(() => window.controls.stickY < -0.95);
     await touch('touchCancel');
-    for (const key of ['left', 'tuck']) assert.equal(await page.getAttribute('#' + key, 'aria-pressed'), 'false');
+    await centered();
+    for (const name of ['tuck', 'flip', 'trick']) assert.equal(await page.getAttribute('#' + name, 'aria-pressed'), 'false');
     const pinch = (type, x) => touch(type, { id: 1, x: w / 2 - x, y: h / 2 }, { id: 2, x: w / 2 + x, y: h / 2 });
     await pinch('touchStart', 20); await pinch('touchMove', 67); await pinch('touchMove', 126); await touch('touchEnd');
     for (let i = 0; i < 2; i++) { await touch('touchStart', { x: w / 2, y: h / 2 }); await touch('touchEnd'); }
     assert.deepEqual(await page.evaluate(() => [visualViewport.scale, scrollX, scrollY]), [1, 0, 0]);
     assert.ok(await page.evaluate(() => ['gesturestart', 'gesturechange', 'gestureend', 'dblclick'].every(name =>
       !document.getElementById('scene').dispatchEvent(new Event(name, { bubbles: true, cancelable: true })))));
+    await touch('touchStart', point(radius));
+    await page.keyboard.press('Escape'); await view('paused');
+    await touch('touchEnd');
+    await tap('resume'); await view('play'); await centered();
     await tap('tuck'); await tap('trick'); await tap('pause'); await view('paused');
     await tap('resume'); await view('play');
     await tap('pause'); await view('paused'); await tap('endRun'); await view('result');
@@ -56,9 +103,11 @@ try {
     await tap('quit'); await view('title');
     await tap('ranking'); await page.waitForSelector('#labs-panel[open]');
     assert.deepEqual(await page.locator('#labs-category option').evaluateAll(opts => opts.map(o => o.value)), ['distance-v1', 'score-v2']);
+    // The bottom-anchored sheet moves its header as live scores arrive.
+    await page.waitForFunction(() => document.getElementById('labs-feed').textContent === 'Live');
     await tap('labs-progress'); await page.waitForSelector('#labs-checkpoints'); await tap('labs-close');
     await page.close();
-    console.log(`ok: ${w}x${h} native taps, simultaneous steer/tuck, cancel, pinch, double tap, pause/resume and progress`);
+    console.log(`ok: ${w}x${h} circular analogue stick, four simultaneous controls, cancel, pinch, double tap, pause/resume and progress`);
   }
   {
     const { page, open, tap, touch, center, view } = await phone(browser, 390, 844);
@@ -67,10 +116,13 @@ try {
     // software GPU speed. Touch and key events still go through the browser.
     await page.evaluate(async () => {
       const { Race } = await import('./js/main.js');
+      const { chunk } = await import('./js/course.js');
       const { start, frame } = Race.prototype;
       Race.prototype.start = function () {
         start.call(this);
+        if (window.advance) return;
         this.frame = () => {};
+        window.lineUp = () => { this.r.s = chunk(0).lip - 0.01; this.r.v = 18; };
         const hits = [], hit = this.audio.hit.bind(this.audio);
         this.audio.hit = kind => { hits.push(kind); hit(kind); };
         window.advance = ms => {
@@ -80,13 +132,18 @@ try {
             frame.call(this, now);
             ms -= dt;
           }
-          return { ...this.r, hits };
+          const { camera, self } = this.view;
+          return { ...this.r, hits, up: camera.matrixWorld.elements[5], pitchAngle: self.turn.rotation.x,
+            rollAngle: self.turn.rotation.z, whipAngle: self.frame.rotation.y, barAngle: self.fork.rotation.y,
+            tableAngle: self.bike.rotation.z, hands: self.arms.map(arm => arm.wrist.y),
+            extension: self.hips.position.z, kick: self.legs[0].thigh.rotation.y };
         };
       };
     });
     const advance = ms => page.evaluate(ms => window.advance(ms), ms);
     await tap('play'); await view('play');
     const tuck = { ...await center('tuck'), id: 3 }, trick = { ...await center('trick'), id: 5 };
+    const flip = { ...await center('flip'), id: 4 }, stick = { ...await center('stick'), id: 7 };
     await touch('touchStart', tuck);
     assert.ok((await advance(350)).charge > 0.48);
     await touch('touchCancel');
@@ -103,22 +160,77 @@ try {
     await touch('touchEnd');
     const bank = await advance(870);
     assert.ok(!bank.air && bank.bank === 1100 && bank.hits.filter(k => k === 'bank').length === 1);
-    assert.match(await page.textContent('#callout'), /Banked ×2/);
+    assert.match(await page.textContent('#callout'), /Tailwhip \+ Barspin×2\s+\+1,100Boost/);
+    assert.ok(bank.hits.includes('spin') && bank.hits.includes('catch'));
     await page.keyboard.down('Space'); await advance(50);
     await tap('pause'); await view('paused'); await tap('resume'); await view('play');
     await page.keyboard.up('Space');
     const resume = await advance(50);
     assert.ok(!resume.charge && !resume.air && !resume.pump && !resume.tuck);
     await advance(550); // automatic timber takeoff
-    await touch('touchStart', tuck); await touch('touchStart', tuck, trick);
-    assert.equal((await advance(440)).trick, 'frontflip');
+    await touch('touchStart', tuck); await touch('touchStart', tuck, flip);
+    const front = await advance(460);
+    assert.ok(front.flip === 'frontflip' && front.pitchAngle < -3 && front.up < 0);
     assert.match(await page.textContent('#cue'), /Frontflip/);
     await touch('touchEnd');
     const caught = await advance(1800);
     assert.ok(caught.bank === 550 && !caught.crash && !caught.combo.length);
+    const takeoff = async () => {
+      await page.keyboard.press('r');
+      await page.evaluate(() => window.lineUp());
+      assert.ok((await advance(25)).air);
+    };
+    for (const [x, y, rotation, stunt] of [[0, -44, 'frontflip', 'barspin'], [0, 44, 'backflip', 'noHander'],
+      [-44, 0, 'corkLeft', 'tabletop'], [44, 0, 'corkRight', 'superman']]) {
+      await takeoff();
+      const dir = { ...stick, x: stick.x + x, y: stick.y + y };
+      await touch('touchStart', dir);
+      await touch('touchStart', dir, flip);
+      await touch('touchStart', dir, flip, trick);
+      await touch('touchEnd'); // release everything before the next frame
+      const pose = await advance(240);
+      assert.equal(pose.flip, rotation); assert.equal(pose.trick, stunt);
+      assert.deepEqual(pose.combo, [rotation, stunt]);
+      if (stunt === 'barspin') assert.ok(pose.barAngle > 3);
+      if (stunt === 'noHander') assert.ok(pose.hands.every(y => y > 1.65));
+      if (stunt === 'superman') assert.ok(pose.extension > 0.5);
+      if (x) assert.ok(Math.abs(pose.rollAngle) > 0.8);
+      assert.equal(await page.textContent('#catch'), 'Rotating');
+      if (stunt === 'tabletop') {
+        assert.ok(pose.tableAngle > 1.2);
+        await touch('touchStart', dir); await touch('touchStart', dir, trick); await touch('touchEnd');
+        const queued = await advance(615);
+        assert.ok(queued.trick === 'nacNac' && queued.kick < -1);
+        assert.deepEqual(queued.combo, ['corkLeft', 'tabletop', 'nacNac']);
+      }
+    }
+    await takeoff();
+    await tap('flip'); await tap('trick');
+    const both = await advance(310);
+    assert.ok(both.whipAngle > 3 && both.pitchAngle > 1.6);
+    assert.match(await page.textContent('#callout'), /Backflip \+ Tailwhip×2/);
+    const level = await advance(1800);
+    assert.equal(await page.textContent('#catch'), 'Upright');
+    const boost = await advance(180);
+    assert.ok(boost.bank === 1700 && boost.v > level.v + 1 && !boost.crash);
+    await takeoff();
+    await touch('touchStart', flip);
+    assert.ok((await advance(460)).up < 0);
+    assert.ok((await advance(930)).up < 0);
+    await touch('touchEnd');
+    assert.equal(await page.textContent('#cue'), 'Double Backflip');
+    assert.equal((await advance(950)).bank, 2000);
+    await takeoff();
+    await page.keyboard.down('d'); await page.keyboard.press('f'); await page.keyboard.press('ShiftLeft'); await page.keyboard.up('d');
+    assert.deepEqual((await advance(450)).combo, ['corkRight', 'superman']);
+    await advance(1350);
+    await page.keyboard.press('ArrowDown');
+    const bail = await advance(500);
+    assert.ok(bail.crash && bail.falls === 1 && !bail.bank && !bail.combo.length);
+    assert.match(await page.textContent('#cue'), /Bailed flip/);
     assert.equal(await page.evaluate(() => visualViewport.scale), 1);
     await page.close();
-    console.log('ok: native preload, cancel, release, held trick chain, bank cue, paused Space and two-finger frontflip');
+    console.log('ok: native preload, pause, directional combos, double inversion, boost and late flip bail');
   }
   {
     const { page, tap, view } = await phone(browser, 375, 667);
@@ -192,6 +304,15 @@ try {
       const { racer } = await import('./js/race.js');
       const T = await import('./vendor/three.module.min.js');
       const v = race.view, media = new Set(), mapped = new Set(), result = [];
+      // A whipped rear tyre sweeps furthest sideways partway into the
+      // portrait chase orbit. Check its actual mesh, not just its hub.
+      v.draw({ ...racer(429), air: 2.72, v: 17.2, pitch: 0.47, flip: 'frontflip', flipPhase: 0.4,
+        trick: 'tailwhip', phase: 0.64 }, [], true, 0);
+      const wheel = v.self.frame.children[0], positions = wheel.geometry.attributes.position, point = new T.Vector3();
+      for (let i = 0; i < positions.count; i++) {
+        point.fromBufferAttribute(positions, i).applyMatrix4(wheel.matrixWorld).project(v.camera);
+        if (Math.abs(point.x) > 1 || Math.abs(point.y) > 1) throw Error('Chase camera clipped the rear wheel');
+      }
       const renderer = v.renderer, gl = renderer.getContext();
       v.draw(racer(33), [], true, 0);
       const lake = v.water.target, hdr = v.bloom.main;

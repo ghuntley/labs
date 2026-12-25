@@ -122,7 +122,7 @@ export class View {
     const { camera, aspect } = this, portrait = aspect < 0.92;
     this.hideTags();
     this.base = origin(0);
-    const r = { s: 2.8, x: 0.24, air: 0.07, pitch: 0.12, lean: -0.36, steer: -0.76, drift: true, dust: 0.84 };
+    const r = { s: 2.8, x: 0.24, air: 0.07, pitch: 0.12, lean: -0.36, steer: -0.76, dust: 0.84 };
     this.local(r, true, true);
     camera.fov = portrait ? 68 : 52;
     camera.position.copy(place(portrait ? -0.48 : -0.03, portrait ? -1.63 : -1.59, 1.38 + Math.sin(t * 0.46) * 0.025));
@@ -188,19 +188,28 @@ export class View {
     camera.fov = (aspect < 1 ? 89 : 66) + kick * 12 + flight * 7 - r.land * 3;
     camera.rotation.order = 'YXZ';
     if (chase) {
-      const behind = track(r.s - 4.66);
-      // Ease out to a three-quarter angle in flight so the legs and rear
-      // wheel read in silhouette. Don't inherit the rider's rotations.
-      camera.position.copy(place(r.s - 4.66 + flight * 1.8, r.x * 0.69 + flight * 2.35, 2.62 + r.air * 0.92, base));
-      camera.lookAt(new T.Vector3().copy(place(r.s + 3.8 - flight * 3.4, r.x * 0.56, 1.37 + r.air * 0.96, base)));
+      const behind = track(r.s - 4.66), orbit = smooth(0, 4, r.air);
+      // Orbit the pivot in flight, not the spinning bike. Leave room for a
+      // whipped rear wheel or extended legs on narrow portrait screens.
+      const narrow = smooth(0.76, 0.42, aspect);
+      const aim = new T.Vector3().copy(place(r.s + 3.8, r.x * 0.56, 1.37 + r.air, base));
+      if (orbit) {
+        const pivot = this.self.turn.getWorldPosition(new T.Vector3());
+        pivot.y += 0.35;
+        aim.lerp(pivot, orbit);
+      }
+      camera.fov -= orbit * (aspect < 1 ? 7 - 6 * narrow : 14);
+      camera.position.copy(place(r.s - 4.66 + orbit * 2.6, r.x * 0.69 + orbit * 2.67, 2.62 + r.air - orbit * 1.42, base));
+      camera.position.lerp(aim, -0.34 * narrow * smooth(0, 2.5, r.air));
+      camera.lookAt(aim);
       camera.rotation.z = -r.lean * 0.11 + behind.bank * 0.03;
     } else {
       const crouch = r.tuck ? 0.11 + 0.1 * r.charge : 0;
       camera.position.copy(place(r.s, r.x, 1.61 + r.air + shake - 0.21 * r.land - crouch - fall * 0.85, base));
       camera.rotation.x = mix(this.pitch * 0.74 - 0.08, -0.57, flight) + r.pitch * 0.14 - r.air * 0.009 + shake * 0.29 + r.land * 0.043
-        + pose.pitch - pose.extend * 0.31;
+        + pose.pitch - pose.extend * 0.31 - pose.kick * 0.4;
       camera.rotation.y = -mix(p.yaw, track(r.s + 7).yaw, 0.72) - r.steer * 0.072 + r.x * 0.06 + pose.yaw;
-      camera.rotation.z = -r.lean * 0.365 - r.steer * 0.032 - fall * 1.07 + pose.table * 0.22;
+      camera.rotation.z = -r.lean * 0.365 - r.steer * 0.032 - fall * 1.07 + pose.roll + pose.table * 0.22;
     }
     this.lighting(r.s, r.time, false, riders.some(o => o.live && o.s <= r.s + 1.45 && o.s > r.s - 60));
     this.hideTags();
@@ -237,14 +246,14 @@ export class View {
       if (gap > -1.7 && gap < 42) shown.push(x === o.x ? o : { ...o, x });
     });
     this.render(shown, dt, false);
-    if (!chase) this.cockpit(renderer, r, aspect, shake);
+    if (!chase) this.cockpit(renderer, r, aspect, shake, pose);
     this.rearView(r, riders);
     const placed = [];
     // Keep the jump prompt clear. Measure once per viewport/panel change,
     // not on every frame or every time the air timer changes its text.
     const callout = document.getElementById('callout');
     if (!callout.hidden) {
-      const chain = !!r.combo.length;
+      const chain = !!(r.combo.length || r.bank);
       if (this.hintMirror !== document.getElementById('rear').hidden || this.hintChain !== chain || !this.hintBox) {
         this.hintMirror = document.getElementById('rear').hidden;
         this.hintChain = chain;

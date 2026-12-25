@@ -133,14 +133,21 @@ const endless = count(Number.MAX_SAFE_INTEGER);
 const classicRide = shape({ bestMs: count(600_000), bestScore: points, runs: count(1_000_000) });
 const ride = { run: count(99_999_999, 1), s: endless, x: count(800, -800), v: count(3000),
   air: count(2500), lean: count(100, -100), pitch: count(80, -80), crash: count(112), steer: count(100, -100),
-  dust: count(100), drift: flag, tuck: flag };
-// Cached ridge-v1 clients send only the base pose. An airborne trick adds
-// both its animation and its progress in thousandths, never score or input.
-const rider = shape(ride), stunt = shape({ ...ride, phase: count(1000),
-  trick: id => ['backflip', 'frontflip', 'spinLeft', 'spinRight', 'tailwhip', 'barspin', 'tabletop', 'superman'].includes(id) });
+  dust: count(100), tuck: flag };
+// Each airborne animation travels with its phase in thousandths. Keep the
+// two original closed shapes for cached ridge-v1 clients during rollout.
+const classicMoves = ['tailwhip', 'barspin', 'tabletop', 'superman'];
+const legacyRide = { ...ride, drift: flag };
+const legacyRider = shape(legacyRide), legacyStunt = shape({ ...legacyRide, phase: count(1000),
+  trick: id => ['backflip', 'frontflip', 'spinLeft', 'spinRight', ...classicMoves].includes(id) });
+const flipPose = { flip: id => ['backflip', 'frontflip', 'corkLeft', 'corkRight'].includes(id), flipPhase: count(1000) };
+const trickPose = { trick: id => [...classicMoves, 'noHander', 'nacNac'].includes(id), phase: count(1000) };
+const rider = shape(ride), flipping = shape({ ...ride, ...flipPose }), stunt = shape({ ...ride, ...trickPose });
+const combined = shape({ ...ride, ...flipPose, ...trickPose });
 const ridge = {
   max: 8,
-  validate: (s, prev) => (rider(s) || (stunt(s) && s.air > 0)) && (!s.crash || (!s.v && !s.air)) &&
+  validate: (s, prev) => (rider(s) || legacyRider(s) ||
+    ((flipping(s) || stunt(s) || combined(s) || legacyStunt(s)) && s.air > 0)) && (!s.crash || (!s.v && !s.air)) &&
     (!prev || s.run > prev.run || (s.run === prev.run && s.s >= prev.s)),
 };
 

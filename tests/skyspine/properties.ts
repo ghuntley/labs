@@ -8,16 +8,21 @@ export const one_view_and_one_drop_in = always(() => {
     u.play === (u.busy ? 'loading…' : 'play') && (u.view !== 'title' || u.modal || !!u.clicks.play));
 });
 export const reachable_touch_targets_and_locked_game = always(() => !ui.current.screen || (ui.current.sized && ui.current.locked));
-export const merged_controls_and_preload = always(() => {
+export const circular_stick_and_three_independent_actions = always(() => {
   const u = ui.current;
-  return u.view !== 'hud' || (u.drive === 'left,right,brake,trick,tuck' && u.charge >= 0 && u.charge <= 1 &&
-    (!u.airborne || u.charge === 0) && (!u.touch || u.drive.split(',').every(id => !!u.clicks[id])));
+  return !u.screen || (!u.retired && u.uniqueFlip && u.drive === 'stick,flip,trick,tuck' && u.circle &&
+    (!u.touch || (u.separated && u.drive.split(',').every(id => !!u.clicks[id]))));
 });
-export const chains_are_pending_only_in_air = always(() => {
+export const merged_preload_and_air_controls = always(() => {
   const u = ui.current;
-  return u.view !== 'hud' || ((!u.combo || (u.airborne && /^×[1-9]\d*\s+\+\d/.test(u.combo) &&
-    /flip|360|tailwhip|barspin|tabletop|superman/.test(u.callout))) &&
-    (!u.banked || (!u.airborne && !u.combo && /^banked ×\d+ \+\d+/.test(u.callout))));
+  return u.view !== 'hud' || (u.charge >= 0 && u.charge <= 1 && u.airborne === u.flipReady && (!u.airborne || u.charge === 0));
+});
+export const aerial_points_are_pending_until_a_clean_landing = always(() => {
+  const u = ui.current;
+  if (u.view !== 'hud') return true;
+  if (!u.combo) return !u.banked && !u.risk && !u.landing;
+  return /^×[1-9]\d*\s+\+\d/.test(u.combo) && /flip|360|barrel|tailwhip|barspin|tabletop|superman|no-hander|nac-nac/.test(u.cue) &&
+    (u.banked ? !u.airborne && !u.risk && u.landing === 'boost' : u.airborne && u.landing === (u.risk ? 'rotating' : 'upright'));
 });
 export const bounded_webgl_surface_in_both_cameras = always(() => !ui.current.rendered || ui.current.framebuffer);
 export const valid_race_telemetry = always(() => {

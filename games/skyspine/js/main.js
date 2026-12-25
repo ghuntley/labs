@@ -3,7 +3,7 @@ import { kits } from './bike.js';
 import { controls } from './input.js';
 import { Effects } from './audio.js';
 import { chunk, sector, clamp, track, place } from './course.js';
-import { racer, pacers, step, pace, distance, score, rank, ordinal, records, tricks, comboScore, MAX_SPEED, PUMP_ZONE } from './race.js';
+import { racer, pacers, step, pace, distance, score, rank, ordinal, records, unsafe, comboName, comboScore, MAX_SPEED, PUMP_ZONE } from './race.js';
 import { encode, liveRidge, Peer } from './net.js';
 
 const $ = id => document.getElementById(id);
@@ -22,8 +22,12 @@ export class Race {
     this.view = new View($('scene'));
     this.audio = new Effects();
     this.press = this.press.bind(this);
-    this.input = controls(this.press, () => this.audio.unlock(), () => {
-      if (this.r) { this.r.tuck = false; this.r.charge = this.r.pump = 0; }
+    this.input = controls(this.press, () => this.audio.unlock(), name => {
+      const r = this.r;
+      if (!r) return;
+      if (!name || name === 'tuck') { r.tuck = false; r.charge = r.pump = 0; }
+      if (!name || name === 'flip') r.queuedFlip = '';
+      if (!name || name === 'trick') r.queuedTrick = '';
     });
     this.progress = { data: blank };
     this.soundIcon();
@@ -259,25 +263,29 @@ export class Race {
     text('speed', Math.round(r.v * 3.6));
     $('rev').firstElementChild.style.width = `${r.v / MAX_SPEED * 100}%`;
     $('hud').style.setProperty('--charge', r.charge);
+    $('flip').classList.toggle('ready', !!r.air);
     $('trick').classList.toggle('ready', !!r.air);
     text('score', score(r).toLocaleString());
     text('dropMetres', distance(this.drop()));
     $('hud').dataset.camera = this.chase ? 'chase' : 'pov';
-    $('lines').style.opacity = clamp((r.v - 16) * 0.078 + r.air * 0.031);
-    const count = r.combo.length, toLip = c.lip - r.s;
+    $('lines').style.opacity = clamp((r.v - 16) * 0.078 + r.air * 0.031 + (r.bank ? r.land * 0.65 : 0));
+    const count = r.combo.length || r.bankCount, risk = unsafe(r), toLip = c.lip - r.s;
     const prompt = toLip > PUMP_ZONE ? `${Math.ceil(toLip)} m` : r.tuck ? 'Release!' : 'Tap tuck!';
     const hint = r.crash ? `${r.bonus} · Resetting` :
-      count ? r.combo.slice(-2).map(id => tricks[id].name).join(' + ') :
-      r.bank ? r.bonus : this.milestone > r.time ? `${this.split} km · Checkpoint` :
+      r.bank ? r.bonus : count ? comboName(r.combo) :
+      this.milestone > r.time ? `${this.split} km · Checkpoint` :
       r.air && r.flight > 0.33 ? `${r.whip > 0.24 ? 'Whip' : r.flight > 0.8 ? 'Big air' : 'Air'} · ${r.flight.toFixed(1)}s` :
-      r.flash ? r.bonus : r.drift ? 'Drift' : Math.abs(r.x) > track(r.s).width * 1.27 ? 'Back to trail' :
+      r.flash ? r.bonus : Math.abs(r.x) > track(r.s).width * 1.27 ? 'Back to trail' :
       r.pump ? 'Pump ready' : toLip < 28 && toLip > 0 ? `${c.kind} · ${prompt}` : '';
     $('callout').classList.toggle('crash', !!r.crash);
     $('callout').classList.toggle('bank', !!r.bank);
+    $('callout').classList.toggle('chain', !!count);
+    $('callout').classList.toggle('risk', risk);
     $('callout').hidden = !hint;
     text('cue', hint);
     $('combo').hidden = !count;
-    text('combo', count ? `×${count}   +${comboScore(r.combo).toLocaleString()}` : '');
+    text('value', count ? `×${count}   +${(r.bank || comboScore(r.combo)).toLocaleString()}` : '');
+    text('catch', !count ? '' : r.bank ? 'Boost' : risk ? 'Rotating' : 'Upright');
   }
   frame(now) {
     const dt = this.last ? clamp((now - this.last) / 1000, 0, 0.5) : 0;
@@ -293,12 +301,14 @@ export class Race {
     const r = this.r, keys = this.input.keys;
     this.accumulator += dt;
     while (this.accumulator >= TICK) {
-      const prev = r.s, air = r.air, down = r.crash;
+      const prev = r.s, air = r.air, down = r.crash, flip = r.flip, trick = r.trick;
       step(r, keys, TICK);
-      keys.jump = keys.trickTap = false;
+      keys.jump = keys.flipTap = keys.trickTap = false;
       if (!!down !== !!r.crash) this.input.clear();
       this.bots.forEach((b, i) => pace(b, i, r, TICK));
       if (!air && r.air) this.audio.hit('jump');
+      if ((!flip && r.flip) || (!trick && r.trick)) this.audio.hit('spin');
+      if (r.air && ((flip && !r.flip) || (trick && !r.trick))) this.audio.hit('catch');
       if ((air && !r.air) || (!down && r.crash)) this.audio.hit('thud');
       if (air && !r.air && r.bank) this.audio.hit('bank');
       const c = chunk(sector(r.s));

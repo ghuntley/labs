@@ -12,15 +12,23 @@ export const endless_descent_and_rematch = actions(() => {
   if (u.view === 'paused') return click(u.total ? 'quit' : 'endRun');
   if (u.total || u.meters >= 1350) return click('pause');
   if (u.meters < 9 && !u.airborne) return [u.clicks.tuck ?? { PressKey: { code: 32 } }];
-  if (u.airborne && !u.combo && u.meters < 325) return [u.clicks.trick ?? { PressKey: { code: 74 } }];
+  // Start early on a kicker, then layer a stunt over the still-running
+  // rotation. Keep the short opening ollie free of risky rotations.
+  if (u.airborne && u.meters >= 52 && u.meters < 325) {
+    if (!u.combo && u.meters % 125 < 71) return [u.clicks.flip ?? { PressKey: { code: 70 } }];
+    if (u.cue === 'backflip') return [u.clicks.trick ?? { PressKey: { code: 69 } }];
+  }
   if (u.meters >= 108 && u.meters < 325 && u.camera === 'pov') return click('camera');
   if (u.meters >= 325 && u.camera === 'chase') return click('camera');
   return ['Wait'];
 });
 export const immediate_live_start = eventually(() => ui.current.view === 'hud' && ui.current.live.startsWith('live')).within(30, 'seconds');
 export const chase_over_canyon = eventually(() => ui.current.camera === 'chase' && ui.current.course.startsWith('02 ·')).within(55, 'seconds');
-export const tricks_show_pending_points = eventually(() => !!ui.current.combo).within(45, 'seconds');
-export const lands_a_combo = eventually(() => ui.current.view === 'hud' && !!ui.current.banked).within(55, 'seconds');
+export const turns_upside_down = eventually(() => !!ui.current.risk && ui.current.cue.includes('backflip')).within(45, 'seconds');
+export const layers_a_stunt_over_a_flip = eventually(() => ui.current.airborne && ui.current.cue.includes('backflip + ') &&
+  ui.current.combo.startsWith('×2')).within(45, 'seconds');
+export const lands_a_combo = eventually(() => ui.current.view === 'hud' && !!ui.current.banked &&
+  ui.current.combo.startsWith('×2') && ui.current.landing === 'boost').within(55, 'seconds');
 export const big_air_feedback = eventually(() => ui.current.callout.includes('big air')).within(65, 'seconds');
 export const kilometre_checkpoint = eventually(() => ui.current.view === 'hud' && ui.current.meters >= 1000 && ui.current.record).within(125, 'seconds');
 export const still_riding_past_old_finish = eventually(() => ui.current.view === 'hud' && ui.current.camera === 'pov' && ui.current.meters > 1200).within(145, 'seconds');

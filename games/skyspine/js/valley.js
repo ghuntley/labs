@@ -143,7 +143,7 @@ export function contacts(scene) {
   };
 }
 
-// One dynamic buffer for suspended dust and thrown gravel, including drifts.
+// One dynamic buffer for suspended dust and thrown gravel.
 export function dust(scene) {
   const count = 320, rand = random(62), particles = Array.from({ length: count }, () => ({ life: 0 }));
   let cursor = 0;
@@ -185,7 +185,7 @@ export function dust(scene) {
     const s = r.s - age * 3.7 + (burst ? 0.76 : -0.74);
     a.p = place(s, r.x + (rand() - 0.5) * (burst ? 1.23 : 0.29), 0.09);
     a.rock = rand() < 0.21;
-    a.vx = (rand() - 0.5) * (burst ? 7 : 1.15) - r.lean * (r.drift ? 3.7 : 1.2);
+    a.vx = (rand() - 0.5) * (burst ? 7 : 1.15) - r.lean * 1.2;
     a.vy = 0.36 + rand() * (a.rock ? 4.4 : burst ? 2.9 : 1.4);
     a.p.x += age * a.vx; a.p.y += age * a.vy;
     a.life = (1 - age) * (0.4 + rand() * 0.49);
