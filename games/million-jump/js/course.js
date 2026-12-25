@@ -4,10 +4,12 @@ export const WATER = -1.22,
   AXLE = 0.324,
   WHEEL = 0.15,
   MAX_CARVE = 4.7,
-  LAND_SPEED = 2.65;
+  LAND_SPEED = 3.6;
 const GRAVITY = 11.8,
-  RIM = 0.055, // Roll inside the painted lip; land clear of its entire width.
-  LANDING = 0.105;
+  // Signed wheel clearance: let the outside wheels skim the lip, with a
+  // little extra room to steer back onto the pad after touchdown.
+  RIM = -0.09,
+  LANDING = -0.06;
 export const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 export const mix = (a, b, t) => a + (b - a) * t;
 export const ease = t => clamp(t) ** 2 * (3 - 2 * clamp(t));
@@ -229,7 +231,7 @@ export function balance(p, r, { sin, cos } = trucks(p, r)) {
   const dx = 0.78 * p.normal.x + 0.4 * r.lean * (cos * p.right.x - sin * p.forward.x);
   const ds = 0.78 * p.normal.s + 0.4 * r.lean * (cos * p.right.s - sin * p.forward.s);
   const offset = Math.hypot(dx, ds);
-  const stable = offset <= 0.29 && Math.abs(r.lean) <= 0.72 && Math.abs(r.vx) <= LAND_SPEED;
+  const stable = offset <= 0.44 && Math.abs(r.lean) <= 0.9 && Math.abs(r.vx) <= LAND_SPEED;
   return { dx, ds, offset, stable };
 }
 function land(r, p) {
@@ -286,22 +288,26 @@ export function step(r, { steer = 0, pump = 0, hold = false, release = false }) 
   if (r.state === 'roll') {
     r.speed = mix(r.speed, 5.32 + pump * 1.06 + r.charge * 0.23, dt * 2.15);
     if (release) return contact(p, r) ? pop(r) : fall(r, 'edge');
-    // Amplify gravity's lateral component on the slick banks. Wheel grip
-    // bleeds velocity, never position; counter-carve to resist the slide.
-    const drift = 4.8 * GRAVITY * p.normal.y * p.normal.x;
-    r.vx = clamp(r.vx + (27 * steer + drift - 5 * r.vx) * dt, -MAX_CARVE, MAX_CARVE);
+    // Grip damps lateral speed, never position. A partial uphill carve
+    // can hold a line against the bank; letting go still slides downhill.
+    const drift = 3.8 * GRAVITY * p.normal.y * p.normal.x;
+    r.vx = clamp(r.vx + (27 * steer + drift - 6.4 * r.vx) * dt, -MAX_CARVE, MAX_CARVE);
     r.x += r.vx * dt;
     r.s += r.speed * dt;
     r.y = heightAt(p, r.x, r.s);
     if (!contact(p, r)) return fall(r, p.end - r.s < 0.7 ? 'late' : 'edge');
     const downhill = Math.sign(drift);
-    if (r.lean * downhill > 0.8 && r.vx * downhill > 3.6) return fall(r, 'balance');
+    if (r.lean * downhill > 0.92 && r.vx * downhill > 4.1) return fall(r, 'balance');
   } else {
     const x = r.x,
       s = r.s,
       was = r.y - floorAt(r.count, x, s);
     r.air = clamp(r.air + dt / r.flight);
-    r.vx = clamp(r.vx + (20 * steer - 2.6 * r.vx) * dt, -MAX_CARVE, MAX_CARVE);
+    // Ease into smaller nudges as the board descends toward the actual
+    // surface. The flight timer alone can't account for a high or low bank.
+    const settle = ease(-r.vy / 2) * ease(1 - was / 0.6);
+    const nudge = mix(20, 17, settle) * steer - mix(2.6, 4.8, settle) * r.vx;
+    r.vx = clamp(r.vx + nudge * dt, -MAX_CARVE, MAX_CARVE);
     r.x += r.vx * dt;
     r.s += r.speed * dt;
     r.y += (r.vy - 0.5 * GRAVITY * dt) * dt;

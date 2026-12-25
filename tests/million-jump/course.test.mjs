@@ -173,7 +173,7 @@ test('hands off misses the ramp; even perfectly cued ollies alone drift off 01',
   assert.equal(r.count, 1);
   assert.equal(r.state, 'fall');
   assert.equal(r.reason, 'edge');
-  assert.ok(r.x < -0.5 && r.vx < -2);
+  assert.ok(r.x < -0.5 && r.vx < -1.3);
   assert.deepEqual(events, ['pop', 'land', 'slip', 'splash']);
   const entry = waterEntry(r);
   assert.ok(course.every(p => clearance(p, entry.x, entry.s) < 0));
@@ -206,7 +206,20 @@ test('no lane spring on flat ground or in the air; release coasts and a counters
   assert.ok(r.vx > 0);
 });
 
-test('all four banks pull downhill regardless of lane, and an uphill carve fights gravity', () => {
+test('flat pad grip settles a short carve without snapping back to center', () => {
+  for (const p of course.slice(5, 8)) {
+    const r = { ...rider(), ...pointOn(p, 0, -0.8), count: p.id };
+    for (let i = 0; i < 12; i++) step(r, { steer: 1 });
+    const { vx, x } = r;
+    assert.ok(vx > 1.9 && vx < 2.15);
+    for (let i = 0; i < 18; i++) step(r, {});
+    assert.ok(r.x > x && r.vx > 0 && r.vx < 0.4 * vx);
+    for (let i = 0; i < 12; i++) step(r, { steer: -0.5 });
+    assert.ok(r.vx < 0 && r.state === 'roll');
+  }
+});
+
+test('all four banks still pull downhill, but a partial uphill carve beats the slide', () => {
   for (const p of course.slice(1, 5)) {
     const downhill = Math.sign(p.normal.x);
     const start = { ...rider(), count: p.id, x: p.x, s: p.start + 1.2, speed: 5.4 };
@@ -214,14 +227,15 @@ test('all four banks pull downhill regardless of lane, and an uphill carve fight
     for (let i = 0; i < 24; i++) {
       step(drift, {});
       step(offLine, {});
-      step(carve, { steer: -downhill * 0.8 });
+      step(carve, { steer: -downhill * 0.65 });
     }
-    assert.ok(drift.vx * downhill > 1.6 && carve.vx * downhill < -0.8);
+    assert.ok(drift.vx * downhill > 1 && drift.vx * downhill < 1.5);
+    assert.ok(carve.vx * downhill < -0.6 && carve.state === 'roll');
     near(drift.vx, offLine.vx);
     near(offLine.x - drift.x, 0.1);
     while (drift.state === 'roll') step(drift, {});
-    assert.equal(drift.reason, 'edge');
-    assert.ok(Math.abs(drift.x - start.x) > 1);
+    assert.equal(drift.state, 'fall');
+    assert.ok((drift.x - start.x) * downhill > 0.75);
     const slide = { ...start };
     while (slide.state === 'roll') step(slide, { steer: downhill });
     assert.equal(slide.reason, 'balance');
@@ -291,6 +305,10 @@ test('rotated patch accepts the projecting wing, rejects phantom corners and eit
   const wing = approach(p, 0.86, -1.75);
   assert.ok(wing.x > p.x + p.width / 2);
   assert.equal(wing.count, 3);
+  // The front outside wheel just overhangs the high side of the bank.
+  const skim = approach(p, 1.04, 0);
+  assert.equal(skim.count, p.id);
+  assert.ok(contact(p, skim));
   const outside = approach(p, 1.13, 1.5);
   assert.ok(Math.abs(outside.x - p.x) < p.width / 2 && clearance(p, outside.x, outside.s) > 0);
   assert.equal(outside.reason, 'edge');
@@ -299,35 +317,71 @@ test('rotated patch accepts the projecting wing, rejects phantom corners and eit
   assert.equal(approach(course[5], 0, 1.5).count, 4);
 });
 
-test('modest downhill lean, full uphill lean or too much sideways speed spills the landing', () => {
-  for (const p of course.slice(1, 5)) {
-    const down = Math.sign(p.normal.x) * 0.32;
-    assert.equal(approach(p, 0, 0, down).reason, 'balance');
-    assert.equal(approach(p, 0, 0, -down).count, p.id);
-    assert.equal(approach(p, 0, 0, -Math.sign(down)).reason, 'balance');
-    assert.equal(approach(p, 0, 0, 0, 3).reason, 'balance');
-  }
-  assert.equal(approach(course[5], 0, 0, 0.78).reason, 'balance');
+test('late air nudges can trim a fast slide before touchdown without steering for you', () => {
+  const p = course[5];
+  const land = steer => {
+    const r = { ...rider(), count: 4, state: 'air', x: -0.34, s: p.s - 0.5, y: 0.34, vy: -3, vx: 4.5, flight: 0.8 };
+    while (r.state === 'air') step(r, { steer });
+    assert.equal(r.state, 'roll');
+    assert.equal(r.count, 5);
+    return r;
+  };
+  const left = land(-0.3),
+    coast = land(0),
+    right = land(0.3);
+  assert.ok(left.x < coast.x && coast.x < right.x);
+  assert.ok(left.vx > 2 && left.vx < coast.vx && coast.vx < right.vx && right.vx < 3.6);
 });
 
-test('purple pads require a clean contact patch and a charged, well-timed pop', () => {
+test('imperfect landings recover; extreme lean or speed still spills the rider', () => {
+  for (const p of course.slice(1, 5)) {
+    const down = Math.sign(p.normal.x);
+    const r = approach(p, 0, 0, down * 0.45, down * 3.2);
+    assert.equal(r.count, p.id);
+    assert.equal(r.perfect, false);
+    for (let i = 0; i < 18; i++) step(r, { steer: -down * 0.6 });
+    assert.ok(r.state === 'roll' && Math.abs(r.vx) < 1);
+    assert.equal(approach(p, 0, 0, -down * 0.8).count, p.id);
+    assert.equal(approach(p, 0, 0, down * 0.8).reason, 'balance');
+    assert.equal(approach(p, 0, 0, -down).reason, 'balance');
+    assert.equal(approach(p, 0, 0, 0, 4.2).reason, 'balance');
+  }
+  assert.equal(approach(course[5], 0, 0, 0.8).count, 5);
+});
+
+test('both purple lips allow a wheel to skim on landing and a carve back to safety', () => {
   for (const p of course.slice(5, 8)) {
     for (const side of [-1, 1]) {
-      const x = side * (p.width / 2 - WHEEL - 0.08);
-      assert.ok(contact(p, { ...rider(), x, s: p.s })); // Can roll here, but not absorb a landing.
-      assert.equal(approach(p, x, 0).reason, 'edge');
-      assert.ok(!contact(p, { ...rider(), x: x + side * 0.04, s: p.s }));
+      const x = side * (p.width / 2 - WHEEL + 0.05);
+      const r = approach(p, x, 0);
+      assert.equal(r.count, p.id);
+      for (let i = 0; i < 16; i++) step(r, { steer: -side * 0.4 });
+      assert.ok(r.state === 'roll' && Math.abs(r.x) < Math.abs(x));
+      assert.ok(contact(p, { ...rider(), x: x + side * 0.03, s: p.s }));
+      const miss = side * (p.width / 2 + 0.01);
+      assert.equal(approach(p, miss, 0).reason, 'edge');
+      assert.ok(!contact(p, { ...rider(), x: miss, s: p.s }));
     }
+    const coast = approach(p, 0, 0);
+    while (coast.state === 'roll') step(coast, {});
+    assert.equal(coast.reason, 'late');
+  }
+});
+
+test('purple pads forgive a rear wheel on the lip but still require a charged, well-timed pop', () => {
+  for (const p of course.slice(5, 8)) {
+    assert.equal(approach(p, 0, -p.length / 2 + AXLE - 0.06).count, p.id);
+    assert.equal(approach(p, 0, -p.length / 2 + AXLE - 0.13).reason, 'short');
     const pop = (distance, charge) => {
       const r = { ...rider(), s: p.end - distance, count: p.id, speed: 5.5, charge };
       const c = cue(r);
-      if (charge) assert.ok(c.reach / r.speed > 0.11 && c.reach / r.speed < 0.18);
+      if (charge) assert.ok(c.reach / r.speed > 0.15 && c.reach / r.speed < 0.2);
       assert.equal(step(r, { release: true }), 'pop');
       while (r.state === 'air') step(r, {});
       return r;
     };
     assert.equal(pop(0.45, 0).reason, 'short');
-    assert.equal(pop(1.7, 1).reason, 'short');
+    assert.equal(pop(1.8, 1).reason, 'short');
     assert.equal(pop(0.85, 1).count, p.id + 1);
   }
 });
