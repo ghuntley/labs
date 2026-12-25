@@ -34,6 +34,8 @@ export const ui = extract(({document:d,window:w}) => {
     })),
     camera:hud?.camera, phase:hud?.phase, air:number('speed'), train:number('train'), height:number('alt'),
     throttle:number('pct'), pass:number('pass'), score:number('score'), cue:text('callout'), live:text('live'),
+    combo:visible('combo')?text('combo'):'', bonus:visible('bonus')?text('bonus'):'',
+    hint:text('hint'), wind:visible('wind')?text('wind'):'',
     banked:number('total'), chain:number('chain'), best:number('best'), reason:text('reason'),
     rollReady:d.getElementById('boost')?.classList.contains('ready'),
     route:parseFloat(d.getElementById('progress')?.style.width || '0'),

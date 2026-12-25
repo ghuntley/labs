@@ -175,8 +175,9 @@ export function aircraft(scene, team = 0) {
   const flaps = [-1,1].map(s => [root.getObjectByName('aileron' + s), root.getObjectByName('elevator' + s), s]);
   return { root, pose(f, time, z = 0) {
     root.position.set(f.x, f.h + Math.sin(f.pitch)*(-.73) + Math.abs(f.bank)*.73, z);
-    root.rotation.set(f.pitch, -.017 * f.vx, f.bank, 'YXZ');
-    prop.rotation.z = time * 48;
+    const yaw = -.017 * f.vx - .059 * (f.kick || 0) + .038 * (f.wind || 0);
+    root.rotation.set(f.pitch, yaw, f.bank, 'YXZ');
+    prop.rotation.z = f.phase==='out' ? 1.3 : time * 48 + (f.sputter || 0) * 32;
     for (const [aileron, elevator, side] of flaps) {
       aileron.rotation.x = side * f.bank * .76 + (f.phase === 'roll' ? .11 : 0);
       elevator.rotation.x = -f.pitch * 1.15;

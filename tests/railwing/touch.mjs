@@ -37,6 +37,7 @@ try {
   await tap('sound'); assert.equal(await page.getAttribute('#sound','aria-pressed'),'false');
   await tap('play'); await page.waitForSelector('#hud:visible');
   assert.match(await page.textContent('#live'),/Ghosts/);
+  assert.match(await page.textContent('#callout'),/Bird flock ahead/i);
   await tap('pause'); await tap('resume');
   for (const viewport of [{width:390,height:844},{width:844,height:390}]) {
     await page.setViewportSize(viewport);
@@ -89,9 +90,16 @@ try {
       api.camera(mode); api.step(1/60); return c.toDataURL('image/jpeg',.62);
     });
     const replay=api.seek(5+4/60);
-    return [c.width,c.height,new Set(shots).size,shots[3]===c.toDataURL('image/jpeg',.62),replay.rivals,api.seek(12).phase];
+    const matched=shots[3]===c.toDataURL('image/jpeg',.62);
+    api.camera('chase');
+    const ring=api.seek(1.5), burst=c.toDataURL('image/jpeg',.62);
+    const second=api.seek(18).course;
+    api.seek(1); api.step(.5);
+    const burstMatch=burst===c.toDataURL('image/jpeg',.62);
+    return [c.width,c.height,new Set(shots).size,matched,replay.rivals,api.seek(12).phase,
+      ring.gates[0],ring.course.flocks[0].birds.length>4,!!second.gantry && !!second.cargo && !!second.devils.length,burstMatch];
   });
-  assert.deepEqual(checks,[1920,1080,4,true,2,'climb']);
+  assert.deepEqual(checks,[1920,1080,4,true,2,'climb',true,true,true,true]);
   assert.deepEqual(errors,[]);
   console.log('1080p deterministic film replay passed');
 } finally { await browser.close(); }

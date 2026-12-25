@@ -44,7 +44,7 @@
     </section>
     <section id="hud" hidden>
       <div id="labels"></div>
-      <div class="scorebox"><div>Pass <strong id="pass">01</strong></div><div><b id="score">0</b> pts</div></div>
+      <div class="scorebox"><div>Pass <strong id="pass">01</strong></div><div><b id="score">0</b> pts</div><span id="combo" hidden></span></div>
       <div id="field"><span id="live">Ghosts</span><ol id="pilots"></ol></div>
       <div id="guideRail"><div class="bar"><i id="progress"></i><svg id="marker"><use href="#plane"/></svg></div><span id="distance"></span></div>
       <nav aria-label="Flight controls">
@@ -53,6 +53,7 @@
       </nav>
       <div id="cameraName" hidden></div><div id="wind" hidden></div>
       <div id="cue"><strong id="callout"></strong><span id="hint"></span></div>
+      <div id="bonus" hidden></div>
       <div class="instruments">
         <div><span>Airspeed</span><strong id="speed"></strong><small>km/h</small><p>Train <b id="train"></b></p></div>
         <div id="axis"><span>Alignment</span><div id="tape"><i></i><svg id="needle"><use href="#plane"/></svg></div><p id="offset"></p></div>
@@ -92,10 +93,12 @@
       <h2>How to fly</h2>
       <p>Land on the moving train, roll at least 20 m, then take off before the blue strip ends.</p>
       <dl><dt>Steer</dt><dd>Stick ↔ · A D / ← →</dd><dt>Climb / dive</dt><dd>Stick ↕ · W S / ↑ ↓</dd><dt>Throttle + / −</dt><dd>Slider · Shift Ctrl / E Q</dd><dt>Flare / Boost</dt><dd>Hold button · Space</dd><dt>Camera</dt><dd>Camera button · C</dd><dt>Restart / Pause</dt><dd>R / Esc</dd></dl>
-      <p><b>Approach.</b> The first glide is trimmed for you. Keep the throttle in the green, 8–34 km/h faster than the train. Stay above the rear doors. Dodge drones on later runs.</p>
+      <p><b>Approach.</b> The first glide takes you through the gold ring and under the geese. Skim past a flock for +150. After a wing hit, countersteer and add power. A low prop strike cuts the engine.</p>
+      <p><b>From Pass 2.</b> Trim into the green, 8–34 km/h faster than the train. Steer against the wind arrow. Dodge drones and fly under or over the flashing signal bridge.</p>
       <p><b>Touchdown.</b> Centre the plane to within 69 cm. Release the stick for a gentle descent or hold Flare in the last 2 m to soften it.</p>
-      <p><b>Rollout.</b> Keep both wheels on the strip. Longer, straighter rolls multiply your points. When Boost lights up, hold it to power up and climb, or use full throttle and pitch up. Only liftoff banks points.</p>
-      <p>Each pass adds wind. Live pilots share one accelerating train; rivals cannot hit you. Use the trophy to opt into the casual leaderboard before takeoff.</p>
+      <p><b>Rollout.</b> Straight rolls multiply your points. When Boost lights up, hold it or use full throttle and pitch up. Rotate early to clear the orange high car!</p>
+      <p><b>Style.</b> Liftoff banks approach and landing bonuses. Steer through climb rings for extra points. Hit rings fast and dead centre for more. Miss a gate, bounce or hit a bird and your style multiplier resets.</p>
+      <p>Live pilots share one accelerating train; rivals cannot hit you. Use the trophy to opt into the casual leaderboard before takeoff.</p>
       <button id="gotIt">Got it</button>
     </dialog>
     <p id="notice" hidden role="status"></p>

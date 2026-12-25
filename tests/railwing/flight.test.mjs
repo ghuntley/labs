@@ -37,7 +37,7 @@ test('trimmed pass: mains then tail then rollout, boost through spool up, cut to
   assert.ok(f.h>0 && f.score>0); assert.equal(f.phase,'climb');
   const points=f.score;
   assert.deepEqual(fly(f,3),['next']); assert.equal(f.passes,1);
-  assert.equal(f.score,points); assert.ok(f.throttle>trim(f));
+  assert.ok(f.score>points,'climb gates add to the banked pass'); assert.ok(f.throttle>trim(f));
   assert.ok(drones(f).length && f.wind!==0);
 });
 
@@ -96,5 +96,12 @@ test('film seek, 60 Hz stepping and slow motion are frame-identical and independ
     assert.deepEqual(film.seek(12),sample);
     film.timeScale(0); assert.deepEqual(film.step(12),{...sample,timeScale:0});
     assert.throws(()=>film.step(NaN)); assert.throws(()=>film.camera('unknown'));
+    film.strike(); film.timeScale(1);
+    const burst=film.seek(3.2);
+    assert.equal(burst.effects.at(-1).kind,'strike');
+    assert.ok(burst.sputter>0);
+    film.reset(); assert.deepEqual(film.step(3.2),burst);
+    assert.equal(film.seek(8).phase,'roll');
+    film.strike(false); assert.equal(film.seek(3.2).sputter,0);
   } finally { delete globalThis.addEventListener; }
 });

@@ -3,6 +3,8 @@ import { aircraft, quadcopter } from './aircraft.js';
 import { prairie } from './prairie.js';
 import { freight, aircraftShadow } from './freight.js';
 import { clamp, drones } from './flight.js';
+import { corridor } from './corridor.js';
+import { bursts, obstacles } from './obstacles.js';
 
 function trails(scene, color) {
   const count = 28;
@@ -21,7 +23,7 @@ function trails(scene, color) {
   return (root,side,f,time) => {
     tip.set(side*4.61,1.17,-.08).applyQuaternion(root.quaternion).add(root.position);
     for (let i=0;i<count;i++) {
-      const t = i/count, w = .04 + .29*t;
+      const t = i/count, w = (.059 + .36*t) * (f.phase==='climb' ? 1.6 : 1);
       const x = tip.x - f.vx*t + t*Math.sin(t*17+time*4)*.26;
       const y = tip.y - (f.vy || 0)*t*.76 + t*Math.cos(t*16+time*5)*.36;
       for (let j=0;j<2;j++) pos.setXYZ(i*2+j,x+(j-.5)*w,y+(j-.5)*w*1.53,tip.z+t*35);
@@ -67,18 +69,26 @@ function tyreSmoke(scene) {
   });
   return f=>{
     for (let i=0;i<clouds.length;i++) {
-      const m=clouds[i], age=f.age-Math.floor(i/2)*.034;
-      m.visible=f.phase==='roll' && age>=0 && age<.75;
+      const m=clouds[i], age=(f.phase==='roll'?f.age:.85-f.bounce)-Math.floor(i/2)*.034;
+      m.visible=(f.phase==='roll'||f.bounce>0) && age>=0 && age<.85;
       if (!m.visible) continue;
       const side=i%2?1:-1;
-      m.position.set(f.x+side*(.9+age*.37),.09+age*(.49+i*.05),-.72+age*(6+i*.58));
-      m.scale.setScalar(.38+age*1.42);
-      m.material.opacity=.58*(1-age/.75)**2;
+      m.position.set(f.x+side*(.9+age*1.26),.09+age*(.65+i*.08),-.72+age*(6+i*.58));
+      m.scale.setScalar(.74+age*2.59);
+      m.material.opacity=.9*(1-age/.85)**1.4;
     }
   };
 }
 export function hero(t) {
-  return { x:1.53 + .22*Math.sin(t*.49), s:10+Math.sin(t*.26)*1.65, h:1.62+.143*Math.sin(t*.83),
+  // An escort above the far fields, clear of the wordmark and pilot.
+  const course=corridor(0,t);
+  course.rings=[];
+  for (const b of course.flocks[0].birds) {
+    const x=b.x, z=b.s+6;
+    b.x=-32+.58*x-.82*z; b.s=33+.82*x+.58*z;
+    b.h+=2.7; b.heading+=.95;
+  }
+  return { course, effects:[], x:1.53 + .22*Math.sin(t*.49), s:10+Math.sin(t*.26)*1.65, h:1.62+.143*Math.sin(t*.83),
     vx:0, pitch:.13+Math.sin(t*.73)*.022, bank:-.34+Math.sin(t*.55)*.052, phase:'air' };
 }
 export function createView(canvas, film) {
@@ -98,6 +108,7 @@ export function createView(canvas, film) {
   scene.add(sun, new T.HemisphereLight(0xf1f6ff,0xd9c1bb,1.92));
   const land = prairie(scene), train = freight(scene), shadow = aircraftShadow(scene), contact = tyreSmoke(scene);
   const pilot = planeRig(scene,-1), others = [], hazards = [], vector = new T.Vector3();
+  const crossing=obstacles(scene), particles=bursts(scene);
   const limit = gl.getParameter(gl.MAX_RENDERBUFFER_SIZE);
   let w, h, budget=1760000, slow=0;
   function resize(dt) {
@@ -136,10 +147,20 @@ export function createView(canvas, film) {
     } else {
       const lift=f.phase==='climb' ? clamp(f.age/2) : 0;
       const reach=Math.max(13,9.9/a)+lift*5;
-      const high=clamp(f.h/8), angle=.217+high*.069-.188*lift;
-      cy=narrow ? .538 : .592;
-      look(x*.81-f.vx*.22,y+reach*angle,reach,x*.97,y,0,narrow?69:49);
+      const high=clamp(f.h/8), angle=.23+high*.103-.39*lift;
+      cy=narrow ? .54 : .62;
+      look(x*.81-f.vx*.22,y+reach*angle,reach,x*.97,y,0,(narrow?69:49)+lift*9);
       camera.rotateZ(-f.bank*.095);
+    }
+    if (mode!=='hero') {
+      const strike=f.effects.findLast(e=>e.kind==='strike');
+      const hit=strike ? clamp(1-(f.time-strike.at)/.66) : 0;
+      const bump=f.phase==='roll' ? Math.exp(-f.age*9) : f.phase==='out' ? .85 : 0;
+      const shake=.23*hit+.106*bump+.009*Math.abs(f.wind);
+      camera.position.x+=shake*Math.sin(t*81);
+      camera.position.y+=shake*Math.cos(t*64);
+      camera.rotateZ(shake*.24*Math.sin(t*49));
+      if (f.phase==='climb') camera.fov+=6*Math.sin(Math.PI*clamp(f.age/.95));
     }
     camera.updateProjectionMatrix();
     camera.projectionMatrix.elements[8]=1-cx*2;
@@ -152,7 +173,7 @@ export function createView(canvas, film) {
   }
   function draw(f,mode,time,distance,rivals=[],dt=0) {
     resize(dt); frame(f,mode,time);
-    pilot.draw(f,time,0,f.phase==='climb');
+    pilot.draw(f,time,0,f.phase==='climb'||!!f.sputter||Math.abs(f.bank)>.18||f.flaring);
     shadow(f); contact(f); train.position.z=f.s;
     land(distance+f.s,camera,time);
     others.forEach(o=>o.p.visible=false);
@@ -171,6 +192,7 @@ export function createView(canvas, film) {
       const m=hazards[i] ??= quadcopter(scene);
       m.visible=true; m.position.set(r.x,r.h,f.s-r.s); m.rotation.z=.19*Math.sin(time*4);
     });
+    crossing(f,distance,camera); particles(f,camera);
     renderer.render(scene,camera);
     if (film) return;
     return [ ...rivals.map((r,i)=>others[i].p.visible && project(r.x,r.h+2.94,f.s-r.s)),

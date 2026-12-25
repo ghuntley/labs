@@ -80,6 +80,10 @@ h1 span:before{left:.61em}h1 span:after{right:.61em}
 .scorebox div{padding:.4em .88em;height:100%;display:flex;align-items:center;gap:.44em}
 .scorebox div:first-child{background:var(--gold);color:var(--navy);transform:skew(-9deg);margin-left:-5px;padding-left:1.16em}
 .scorebox b,.scorebox strong{font-size:1.65em}
+#combo{color:var(--green);background:#214776;padding:.38em .55em;margin-right:.62em;border-radius:6px;white-space:nowrap}
+#bonus{bottom:23%;left:20%;transform:translateX(-50%) skew(-10deg);padding:.23em .75em .28em;color:var(--navy);background:linear-gradient(#ffed82,#ffbf08);border:2px solid var(--navy);border-radius:7px;box-shadow:0 .15em var(--navy);font-size:clamp(17px,1.84vw,31px);white-space:nowrap;letter-spacing:.025em}
+#bonus[data-trick=near],#bonus[data-trick=greaser]{background:linear-gradient(#caffdc,var(--green))}
+#hud[data-phase=out]{box-shadow:inset 0 0 17vmin #e53230b3}
 #field{left:var(--left);top:calc(var(--top) + clamp(55px,5vw,84px));padding:.54em .85em;min-width:12em;font-size:.86em}
 #field #live{display:block;color:#d2eafa;letter-spacing:.09em}
 #live:before{content:'';display:inline-block;background:currentColor;width:.57em;height:.57em;border-radius:50%;margin-right:.5em}
@@ -88,13 +92,14 @@ h1 span:before{left:.61em}h1 span:after{right:.61em}
 #pilots li{display:flex;gap:1em;justify-content:space-between;color:#dce9f7;line-height:1.5}
 #pilots li.me{color:var(--gold)}
 #guideRail{left:50%;top:var(--top);transform:translateX(-50%);width:min(33%,540px);padding:.64em 1.4em .45em;display:flex;align-items:center;gap:1em}
-.bar{flex:1;height:.44em;border-radius:6px;background:#647ca2;position:relative}
+.bar{flex:1;height:.44em;border-radius:6px;background:linear-gradient(90deg,#647ca2 var(--limit),#ff6941 var(--limit));position:relative}
 #progress{background:var(--gold);display:block;height:100%;border-radius:6px}
 #game #marker{position:absolute;top:50%;transform:translate(-50%,-50%) rotate(90deg);width:1.46em;height:1.46em}
 #distance{white-space:nowrap;min-width:6em;text-align:right}
 #cameraName,#wind{right:var(--right);top:calc(var(--top) + clamp(55px,5vw,84px));padding:.45em .84em}
 #wind{background:var(--glass);border-radius:8px;color:#fff;font-size:.9em}
-#cameraName:not([hidden])+#wind{display:none}
+#wind.shear{background:#b61e31;box-shadow:0 0 0 2px #ffca56}
+#cameraName:not([hidden])+#wind:not(.shear),#cameraName:has(+#wind.shear:not([hidden])){display:none}
 #cue{left:50%;top:calc(var(--top) + clamp(47px,4.5vw,86px));transform:translateX(-50%);text-align:center;white-space:nowrap;line-height:1.14}
 #callout{display:block;transform:skew(-9deg);color:var(--gold);font-size:clamp(27px,2.84vw,58px);letter-spacing:.024em;-webkit-text-stroke:.118em var(--navy);paint-order:stroke fill;text-shadow:0 .112em var(--navy)}
 #cue[data-kind=warn] #callout{color:#ff6661}#cue[data-kind=good] #callout{color:var(--green)}
@@ -131,6 +136,7 @@ kbd{display:inline-block;font:inherit;font-size:.92em;min-width:1.62em;text-alig
 @media(pointer:coarse),(max-width:800px){
   #game #stick,#game #boost{display:flex}#keys{display:none}
   .instruments{bottom:var(--bottom)}
+  #bonus{bottom:30%;left:18%}
   #lever{height:calc(var(--size)*1.3);bottom:var(--bottom);width:48px}
   #field{min-width:0}
   #pilots li:nth-child(n+4){display:none}
@@ -153,6 +159,10 @@ kbd{display:inline-block;font:inherit;font-size:.92em;min-width:1.62em;text-alig
   #cameraName,#wind{top:auto;bottom:calc(var(--bottom) + var(--band) + 82px)}
   .instruments{bottom:calc(var(--bottom) + var(--band));padding:.43em 0;font-size:clamp(11px,3.05vw,15px)}
   #hud{--band:clamp(137px,37.5vmin,196px)}
+  #bonus{left:50%;bottom:calc(var(--bottom) + var(--band) + 84px)}
+  #wind{bottom:calc(var(--bottom) + var(--band) + 128px)}
+  #combo{font-size:11px;padding:.3em .45em}
+  #cue{max-width:96%}#callout{font-size:clamp(21px,6.8vw,30px)}
   #drive{--size:clamp(108px,29vmin,154px)}
   #game #boost{right:calc(var(--right) + 53px);width:calc(var(--size)*.63);height:calc(var(--size)*.63)}
   #lever{height:calc(var(--size)*1.19)}
@@ -165,6 +175,7 @@ kbd{display:inline-block;font:inherit;font-size:.92em;min-width:1.62em;text-alig
   #hud{font-size:12px}#hud nav{gap:6px}
   #guideRail{top:var(--top);left:50%;width:31%;padding:.6em 1.1em}
   #cue{top:calc(var(--top) + 38px)}#callout{font-size:24px}
+  #bonus{font-size:15px;bottom:35%;left:17%}
   #pilots li:nth-child(n+3){display:none}
   .instruments{font-size:11px;padding:.33em 0}
   #keys{display:none}#lever{height:calc(var(--size)*1.22)}
@@ -173,6 +184,8 @@ kbd{display:inline-block;font:inherit;font-size:.92em;min-width:1.62em;text-alig
   .sheet h2{font-size:32px}.sheet p{margin:.5em 0;font-size:14px}
   #game .sheet .primary{height:48px;margin:14px 0 0;font-size:22px}
 }
+@media(max-width:380px){.scorebox{font-size:11px}.scorebox div{gap:.24em}#combo{font-size:10px;margin-right:.3em}}
 @media(max-width:355px){#game #mode{font-size:14px}#guideRail{width:51%;padding-inline:.74em}#field{font-size:11px}#pilots li{font-size:10px}}
+@media(max-height:700px) and (orientation:portrait){#bonus{top:30%;bottom:auto;font-size:15px}}
 @media(max-height:625px) and (orientation:portrait){#cue{top:calc(var(--top) + 88px)}#game #boost{font-size:14px}.instruments{font-size:10px}#game #play{height:1.88em}}
 @media(max-width:580px) and (orientation:landscape){#guideRail{display:none}#cue{top:var(--top)}#hud .instruments{font-size:10px}}

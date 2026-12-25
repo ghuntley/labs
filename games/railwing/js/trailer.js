@@ -5,19 +5,29 @@ import { hero } from './view.js';
 // No rAF, transport, storage, audio or implicit time in capture mode.
 // step(1/60) advances exactly two ticks at normal speed, then draws once.
 export function trailer(view) {
-  let f=approach(), ticks=0, carry=0, speed=1, mode='chase', slots=[];
+  let f=approach(), ticks=0, carry=0, speed=1, mode='chase', slots=[], strike=false;
   function advance(dt) {
     if (!Number.isFinite(dt) || dt<0 || dt>300) throw RangeError('Expected 0–300 seconds');
     carry+=dt/STEP;
     const n=Math.floor(carry+1e-8);
     carry-=n;
-    for (let i=0;i<n;i++) { step(f,director(f)); ticks++; }
+    for (let i=0;i<n;i++) {
+      const stick=director(f);
+      // Optional stunt take: pitch into the V, then recover with opposite
+      // stick and extra power. No scripted contact or particle injection.
+      if (strike && ticks*STEP<.5) stick.pitch=1;
+      if (f.sputter>0) {
+        stick.throttle=65;
+        stick.steer=clamp((-f.kick-f.x)/4,-.5,.5);
+      }
+      step(f,stick); ticks++;
+    }
     return draw();
   }
   function draw() {
     const t=ticks*STEP, p=mode==='hero'?hero(t):f;
     view.draw(p,mode,t,timetable(t).distance,formation(p,t,slots));
-    return { ...p, time:t, camera:mode, timeScale:speed, rivals:slots.length };
+    return { ...structuredClone(p), time:t, camera:mode, timeScale:speed, rivals:slots.length };
   }
   function seek(seconds=0) {
     f=approach(); carry=ticks=0;
@@ -46,5 +56,6 @@ export function trailer(view) {
   addEventListener('resize',draw);
   draw();
   return Object.freeze({step:dt=>advance((dt??1/60)*speed),seek,reset:()=>seek(),camera,setCamera:camera,
+    strike(on=true) { strike=!!on; return seek(); },
     spawnRivals,formation:spawnRivals,timeScale,setTimeScale:timeScale});
 }

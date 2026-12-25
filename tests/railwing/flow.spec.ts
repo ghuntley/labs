@@ -21,6 +21,11 @@ export const land_launch_and_retry = actions(()=>{
   return ['Wait'];
 });
 export const joined_a_moving_train = eventually(()=>ui.current.view==='hud' && ui.current.live.startsWith('live')).within(30,'seconds');
+export const opening_flock_is_announced = eventually(()=>ui.current.cue==='bird flock ahead' && ui.current.hint.endsWith('glide under')).within(30,'seconds');
+export const gold_ring_starts_the_chain = eventually(()=>ui.current.combo==='+100 ×2' && ui.current.bonus==='+100 ring!').within(36,'seconds');
+export const skim_the_flock = eventually(()=>ui.current.combo==='+250 ×3' && ui.current.bonus==='+150 near miss!').within(42,'seconds');
+export const centreline_rewards_precision = eventually(()=>ui.current.bonus.includes('centerline!')).within(50,'seconds');
+export const second_leg_has_crosswinds = eventually(()=>!!ui.current.wind && ui.current.pass===2).within(58,'seconds');
 export const tail_camera_on_final = eventually(()=>ui.current.camera==='tail' && ui.current.phase==='air').within(36,'seconds');
 export const wheel_camera_rollout = eventually(()=>ui.current.camera==='wheel' && ui.current.phase==='roll').within(45,'seconds');
 export const clean_liftoff_in_profile = eventually(()=>ui.current.camera==='side' && ui.current.phase==='climb' && ui.current.score>0).within(52,'seconds');

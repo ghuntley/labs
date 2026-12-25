@@ -12,15 +12,25 @@ const phaseName=f=>f.phase==='roll'?(f.pitch<.163?'Touchdown':'Rollout'):f.phase
 const two=n=>String(n).padStart(2,'0');
 const touch=()=>matchMedia('(pointer:coarse),(max-width:800px)').matches;
 const cameraNames={chase:'Chase',tail:'Tail',wheel:'Underbelly',side:'Side profile'};
+const tricks={ring:'Ring!',speed:'Speed ring!',near:'Near miss!',skim:'Deck skim!',greaser:'Greaser!',
+  centerline:'Centerline!',climb:'Climb ring!'};
 export function instruction(f) {
-  if (f.phase==='climb') return [f.age<1.16?'Liftoff!':`Clean pass ×${f.passes}`,`+${points(f.award)} pts`,'good'];
+  const {cargo,gantry,flocks}=f.course;
+  if (f.phase==='out') return [f.reason,f.reason==='Bird strike'?'Engine out':'Impact!','warn'];
+  if (f.phase==='climb') return [f.age<1.16?'Liftoff!':`Clean pass ×${f.passes}`,`+${points(f.award)} pts · Aim for gold`,'good'];
+  if (f.sputter>0) return ['Bird strike',`Add power · Steer ${f.kick>0?'left':'right'}`,'warn'];
   if (f.phase==='roll') {
     if (f.age<.87) return ['Touchdown!','Hold the centreline','good'];
     if (f.v<1.7) return ['Power up','Increase throttle','warn'];
-    if (ready(f)) return [f.s>74?'Runway end!':'Lift off',touch()?'Hold boost to climb':'Hold Space to climb',f.s>74?'warn':'good'];
+    if (ready(f)) {
+      const urgent=cargo ? cargo.s-f.s<29 : f.s>74;
+      return [urgent?cargo?'High car!':'Runway end!':'Lift off',touch()?'Hold boost to climb':'Hold Space to climb',urgent?'warn':'good'];
+    }
     return ['Rollout',`${Math.floor(f.roll)} / ${MIN_ROLL} m  ·  Precision ×${multiplier(f)}`];
   }
   if (f.bounce>0) return ['Bounce!','Reduce speed · Flare','warn'];
+  const flock=flocks.filter((g,i)=>!f.encounters[i] && g.s>=f.s && g.s-f.s<=27).sort((a,b)=>a.s-b.s)[0];
+  if (flock && !f.passes) return ['Bird flock ahead',`${Math.ceil(flock.s-f.s)} m · Glide under`,'warn'];
   if (!matched(f)) {
     if (f.throttle > trim(f)+9 || f.throttle < trim(f)-14) {
       return ['Match speed',`${f.v>9.5?'Reduce':'Raise'} throttle to ${trim(f)}%`,'warn'];
@@ -33,6 +43,12 @@ export function instruction(f) {
     }
   }
   if (f.s<0 && f.h<1.9) return ['Pull up!',touch()?'Stick up':'W or ↑','warn'];
+  if (flock && flock.s<0) return ['Bird flock ahead',`${Math.ceil(flock.s-f.s)} m · Duck under`,'warn'];
+  if (gantry && f.s<=gantry.s && gantry.s-f.s<23) {
+    const under=f.h<gantry.bottom-2.7;
+    return ['Signal bridge',`${Math.ceil(gantry.s-f.s)} m · ${under?'Hold low':'Dive under or climb over'}`,under?'good':'warn'];
+  }
+  if (flock && f.h>2.4) return ['Bird flock ahead',`${Math.ceil(flock.s-f.s)} m · Drop to the deck`,'warn'];
   if (f.h<2.7 && Math.abs(f.x)>CLEARANCE) return [f.x>0?'Steer left':'Steer right','Line up both wheels','warn'];
   if (f.h<2.4) return [f.flaring?'Flaring':'Flare',f.flaring?'Ease onto the deck':touch()?'Hold flare for a soft landing':'Hold Space for a soft landing'];
   return ['On approach',Math.abs(f.x)>CLEARANCE ? 'Line up with the strip' : 'Glide onto the blue strip'];
@@ -41,14 +57,27 @@ export function instruments(f,train,cam) {
   el('hud').dataset.phase=f.phase;
   el('hud').dataset.camera=cam;
   text('cameraName',cameraNames[cam]);
-  text('pass',two(f.passes+(f.phase==='climb'?0:1)));
+  text('pass',two(f.course.leg+1));
   text('score',points(f.score));
+  el('combo').hidden=!f.style && f.combo===1;
+  text('combo',`${f.style?'+'+points(f.style)+' ':''}×${f.combo}`);
+  const fx=f.effects.findLast(e=>e.points && f.time-e.at<1.18);
+  const badge=el('bonus');
+  badge.hidden=!fx || f.phase==='out' || f.sputter>0;
+  if (!badge.hidden) text('bonus',`+${fx.points} ${tricks[fx.kind]}`);
+  if (!badge.hidden && badge.dataset.trick!==fx.kind) {
+    badge.dataset.trick=fx.kind;
+    badge.animate?.([{scale:'.53',opacity:0},{scale:'1.17',offset:.55},{scale:'1',opacity:1}],{duration:230});
+  }
+  if (!fx) delete badge.dataset.trick;
   text('speed',Math.round(3.6*(train.speed+f.v)));
   text('train',Math.round(train.speed*3.6));
   text('alt',f.h.toFixed(1));
   text('sink',f.phase==='roll'?`${Math.floor(f.roll)} m · ×${multiplier(f)}`:`${f.vy>0?'+':''}${f.vy.toFixed(1)} m/s`);
-  el('wind').hidden=!f.passes || f.phase==='climb';
-  if (!el('wind').hidden) text('wind',`Wind ${f.wind<0?'←':'→'} ${Math.abs(f.wind).toFixed(1)} m/s`);
+  const wind=el('wind'), shear=Math.abs(f.wind)>.85;
+  wind.hidden=!f.passes || f.phase==='climb' || f.phase==='out';
+  wind.classList.toggle('shear',shear);
+  if (!wind.hidden) text('wind',`${shear?'Shear':'Wind'} ${f.wind<0?'←':'→'} ${Math.abs(f.wind).toFixed(1)} m/s`);
   text('offset',f.phase==='climb'?`×${multiplier(f)} precision`:
     Math.abs(f.x)<.05?'Centred':`${Math.abs(f.x).toFixed(2)} m ${f.x<0?'left':'right'}`);
   el('speed').classList.toggle('warn',!matched(f) && f.phase==='air');
@@ -58,7 +87,10 @@ export function instruments(f,train,cam) {
   el('needle').style.rotate=`${-f.bank}rad`;
   const pct=`${100*clamp(f.s/LENGTH)}%`;
   el('progress').style.width=el('marker').style.left=pct;
-  text('distance',f.phase==='climb'?'Clear':f.s<0?`Deck in ${Math.ceil(-f.s)} m`:`${Math.ceil(LENGTH-f.s)} m left`);
+  const cargo=f.course.cargo;
+  el('guideRail').style.setProperty('--limit',`${100*(cargo?.s??LENGTH)/LENGTH}%`);
+  text('distance',f.phase==='climb'?'Climb':f.s<0?`Deck in ${Math.ceil(-f.s)} m`:
+    cargo?`High car ${Math.max(0,Math.ceil(cargo.s-f.s))} m`:`${Math.max(0,Math.ceil(LENGTH-f.s))} m left`);
   text('action',f.phase==='air'?'Flare':'Boost');
   el('boost').classList.toggle('ready',ready(f) || (f.phase==='air'&&f.h<2.4));
   el('lever').setAttribute('aria-valuenow',Math.round(f.throttle));
@@ -113,6 +145,9 @@ export function showResult(f,best) {
     'Missed the runway':'Release the stick to descend. Aim for the white stripes at the back of the train.',
     'Hard landing':'Level the wings and hold Flare or Space below 2 m to slow your descent.',
     'Too fast on contact':'Move the throttle into the green and hold Flare just before touchdown.',
+    'Bird strike':'Engine out! Let the plane glide below the V. Keep the propeller and canopy clear.',
+    'High car strike':'Touch down near the rear stripes and boost as soon as you’ve rolled 20 m. Leave room to climb!',
+    'Gantry strike':'Dive under the flashing lights with level wings or climb right over the truss.',
     'Drone strike':'Watch for drones. Climb or dive to keep your wings clear.',
     'Off course':'Steer gently, then release to level the wings.',
   };

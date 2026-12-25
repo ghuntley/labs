@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { registry } from '../../services/realtime/registry.mjs';
 import { formats } from '../../games/progress.js';
-import { approach, director, step, timetable } from '../../games/railwing/js/flight.js';
+import { approach, director, drones, step, STEP, timetable } from '../../games/railwing/js/flight.js';
 import { encode, decode, FlightRoom, Peer } from '../../games/railwing/js/network.js';
 
 const game=registry.get('railwing'), mode=game.liveModes['strip-v1'];
@@ -61,6 +61,14 @@ test('different admission times share a train, stale seats disappear, paused joi
     now=64000;
     const b=new FlightRoom(service); b.play(); await Promise.resolve(); opts[1].onView(view);
     assert.deepEqual(b.train(),a.train()); assert.deepEqual(a.train(),timetable(63));
+    // Same leg and dispatch time, but very different local flight ages.
+    const late=approach(4), early=approach(4,2870,28);
+    early.age=3.8; early.s=3;
+    step(early,{},STEP,a.clock()); step(late,{},STEP,b.clock());
+    assert.equal(late.course.clock,63);
+    assert.deepEqual(early.course,late.course);
+    assert.deepEqual(drones(early),drones(late));
+    assert.ok(mode.validate(encode(late,1)));
     service.status('retrying'); assert.equal(b.field(0).length,0); assert.equal(b.train(),undefined);
     opts[1].onView(view); assert.deepEqual(b.train(),a.train());
     view.members[1].online=false; opts[1].onView(view); assert.equal(b.peers.size,0);

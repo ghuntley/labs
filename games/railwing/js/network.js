@@ -48,8 +48,11 @@ export class FlightRoom {
   }
   clear() { this.start=null; this.peers.clear(); }
   get online() { return this.start!=null; }
-  train() {
-    if (this.online) return timetable((this.client.now()-this.start)/1000);
+  clock() {
+    if (this.online) return Math.max(0,(this.client.now()-this.start)/1000);
+  }
+  train(clock=this.clock()) {
+    if (clock!=null) return timetable(clock);
   }
   receive(view) {
     const others=new Set(), now=performance.now();

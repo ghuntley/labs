@@ -134,21 +134,24 @@ export function init(film, unavailable) {
     }
     last=now;
     accumulator+=dt;
+    // Sample the room only once. Back-date substeps from this same instant
+    // so the view never shows a different flock from the collision test.
+    const clock=optional(()=>room?.clock());
     while (accumulator>=STEP) {
-      const event=step(f,input.read());
+      accumulator-=STEP;
+      const event=step(f,input.read(),STEP,clock==null?undefined:Math.max(0,clock-accumulator));
+      for (const fx of f.effects) if (fx.at===f.time) audio.hit(fx.kind);
       if (event) audio.hit(event);
-      if (event==='lift') checkpoint();
+      if (event==='lift'||event==='next') checkpoint();
       if (event==='next') input.clear();
-      if (event==='out') return finish();
-      elapsed+=STEP; accumulator-=STEP;
+      if (f.phase==='out' && (!f.impact||f.age>=.94)) return finish();
+      elapsed+=STEP;
       train.distance+=train.speed*STEP;
     }
-    // Train position is evaluated from the shared room epoch every frame;
-    // network lag never integrates into a growing error between pilots.
-    const shared=optional(()=>room?.train());
+    const shared=optional(()=>room?.train(clock));
     if (shared) train=shared;
     else train.speed=Math.max(train.speed,27+Math.min(8,f.passes)*2);
-    if (now-lastSent>=100) {
+    if (f.phase!=='out' && now-lastSent>=100) {
       lastSent=now;
       optional(()=>room?.send(f,run));
     }
