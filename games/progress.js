@@ -104,6 +104,13 @@ export const formats = {
     valid: d => exact(d, 'unlocked') && count(d.unlocked, 5, 1),
     legacy: () => ({ unlocked: read('roo.unlocked') }),
   },
+  skyspine: {
+    initial: { bestMs: 0, bestScore: 0, runs: 0 },
+    valid: d => exact(d, 'bestMs', 'bestScore', 'runs') && count(d.bestMs, 600_000) &&
+      count(d.bestScore, 20_000_000) && count(d.runs, 1_000_000),
+    describe: d => `${d.runs} runs · ${d.bestMs ? (d.bestMs / 1000).toFixed(2) + ' s' : 'No time'} · ${d.bestScore} pts`,
+    legacy: () => null,
+  },
   skycat: {
     initial: { bestScore: 0, bestCombo: 0, bucks: 200, runs: 0, pityCounter: 0, canopyIdx: 0,
       upgrades: { harness: 0, canopy: 0, magnet: 0, plush: 0 }, consumables: { catnip: 0 } },

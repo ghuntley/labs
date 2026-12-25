@@ -127,6 +127,17 @@ const valley = {
   },
 };
 
+// Skyspine: centimetres along/across the 1.2 km course. Restarts advance
+// the run serial within a seat. A fall stops the rider, never rewinds them.
+const rider = shape({ run: count(99_999_999, 1), s: count(120_000), x: count(800, -800), v: count(3000),
+  air: count(900), lean: count(100, -100), pitch: count(80, -80), crash: count(112), steer: count(100, -100),
+  dust: count(100), drift: flag, tuck: flag });
+const ridge = {
+  max: 8,
+  validate: (s, prev) => rider(s) && (!s.crash || (!s.v && !s.air)) &&
+    (!prev || s.run > prev.run || (s.run === prev.run && s.s >= prev.s)),
+};
+
 // Public namespaces are opt-in. Keep old save decoders when adding schemas.
 export const registry = new Map([
   ['bunyip', game({ 'score-v1': board(points) }, shape({ score: points, depth: count(1_000) }))],
@@ -150,6 +161,11 @@ export const registry = new Map([
   ['roo', game({ 'kev-v1': punches, 'shazza-v1': punches, 'trev-v1': punches, 'gazza-v1': punches, 'rog-v1': punches },
     shape({ unlocked: count(5, 1) }))],
   ['skycat', game({ 'stock-v1': board(drop), 'open-v1': board(drop) }, skycat)],
+  ['skyspine', {
+    liveModes: { 'ridge-v1': ridge },
+    ...game({ 'time-v1': board(count(600_000)), 'score-v1': board(points) },
+      shape({ bestMs: count(600_000), bestScore: points, runs: count(1_000_000) })),
+  }],
   // Only the fixed 64-second demo. No filenames, URLs, media IDs or arbitrary track keys.
   ['surf', game({ 'demo-64-v1': board(groove) }, shape({ demo64: groove }))],
   ['thongs', game(Object.fromEntries(songs.map(id => [`${id}-v1`, board(song)])), setList)],

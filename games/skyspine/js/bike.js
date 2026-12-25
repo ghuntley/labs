@@ -1,0 +1,242 @@
+import * as T from '../vendor/three.module.min.js';
+import { Batch, group, mesh } from './geometry.js';
+import { clamp, mix, place, track, smooth } from './course.js';
+
+export const kits = [
+  [0xff2518, 0x0865ff], [0xffca0a, 0x181e36], [0x04deea, 0xfd5722], [0xaa50ff, 0xedff35],
+  [0xff348c, 0xecfcff], [0x19e780, 0x3244ca], [0xff741b, 0x27eac4], [0xf7f9ff, 0xff1952],
+];
+const black = 0x10131c, rubber = 0x1e2022, steel = 0x9aa4ad, rim = 0x323942, white = 0xfaf8ed;
+const skin = 0xde885b, gold = 0xf1a629;
+const material = new T.MeshPhongMaterial({ vertexColors: true, shininess: 22, specular: 0x23282b });
+const ring = (b, c, x, y, z, r, thickness, sides = 40) =>
+  b.part(new T.TorusGeometry(r, thickness, 7, sides), c, x, y, z, 1, 1, 1, [0, Math.PI / 2, 0]);
+function cable(b, ...points) {
+  const path = new T.CatmullRomCurve3(points.map(p => new T.Vector3(...p)));
+  b.part(new T.TubeGeometry(path, 22, 0.0029, 6, false), black, 0, 0, 0);
+}
+function wheel(detail) {
+  const b = new Batch(), n = detail ? 54 : 24;
+  ring(b, rubber, 0, 0, 0, 0.337, 0.036, n);
+  ring(b, black, 0, 0, 0, 0.302, 0.017, n);
+  if (detail) ring(b, 0x525557, 0, 0, 0, 0.318, 0.004, n);
+  b.tube(rim, [-0.078, 0, 0], [0.078, 0, 0], 0.029);
+  ring(b, steel, 0.04, 0, 0, 0.09, 0.009, detail ? 24 : 10);
+  for (let i = 0; i < n; i++) {
+    const a = i * Math.PI * 2 / n, y = Math.cos(a), z = Math.sin(a);
+    if (i % 2 === 0) b.tube(rim, [i % 4 ? -0.036 : 0.036, 0, 0], [0, y * 0.302, z * 0.302], 0.0025, 0.0025, 3);
+    if (i % 6 === 0) b.tube(steel, [0.04, 0, 0], [0.04, y * 0.083, z * 0.083], 0.006, 0.006, 4);
+    if (detail) b.box(0x292c30, 0, y * 0.373, z * 0.373, 0.042, 0.011, 0.024, [a, i % 2 ? 0.23 : -0.23, 0]);
+    for (const side of [-1, 1]) {
+      if (detail) b.box(rubber, side * 0.028, y * 0.36, z * 0.36, 0.018, 0.016, 0.026, [a, 0.13 * side, -side * 0.6]);
+      if (i % 18 < 3) b.box(i % 18 ? 0xe9c84f : white, side * 0.034, y * 0.334, z * 0.334, 0.004, 0.015, 0.047, [a, 0, 0]);
+    }
+  }
+  return b.geometry();
+}
+const hoops = wheel(false), tread = wheel(true);
+
+function chassis(accent) {
+  const b = new Batch();
+  const head = [0, 0.88, -0.41], crank = [0, 0.39, 0.1], seat = [0, 0.83, 0.23];
+  b.tube(black, crank, head, 0.054, 0.044).tube(accent, seat, head, 0.028, 0.039);
+  b.tube(accent, [0, 0.68, -0.2], [0, 0.83, -0.36], 0.052, 0.049);
+  b.tube(rim, seat, crank, 0.032).tube(black, seat, [0, 0.94, 0.256], 0.018);
+  b.oval(black, 0, 0.95, 0.266, 0.155, 0.065, 0.31, [-0.057, 0, 0]);
+  b.tube(steel, [0, 0.6, 0.21], [0, 0.81, -0.063], 0.025);
+  for (let i = 0; i < 7; i++) b.tube(gold, [0, 0.61 + i * 0.021, 0.2 - i * 0.027], [0, 0.62 + i * 0.021, 0.187 - i * 0.027], 0.043);
+  b.tube(black, [0, 0.8, -0.44], [0, 1.003, -0.36], 0.047);
+  b.tube(black, [0, 0.99, -0.36], [0, 1.02, -0.465], 0.034);
+  b.tube(rim, [-0.1, 1.02, -0.465], [0.1, 1.02, -0.465], 0.021);
+  for (const d of [-1, 1]) {
+    const axle = [d * 0.072, 0.38, 0.6], lower = [d * 0.068, 0.38, -0.626];
+    b.tube(black, crank, axle, 0.021).tube(rim, axle, [d * 0.05, 0.63, 0.18], 0.018);
+    b.tube(accent, [d * 0.05, 0.63, 0.18], crank, 0.021);
+    b.tube(gold, lower, [d * 0.068, 0.9, -0.41], 0.021);
+    b.tube(black, lower, [d * 0.068, 0.67, -0.505], 0.032);
+    b.tube(accent, [d * 0.068, 0.44, -0.6], [d * 0.068, 0.57, -0.544], 0.034);
+    b.tube(rim, [0, 0.88, -0.41], [d * 0.068, 0.89, -0.41], 0.033);
+    b.tube(black, [d * 0.092, 1.02, -0.465], [d * 0.386, 1.07, -0.431], 0.016);
+    cable(b, [d * 0.26, 1.07, -0.44], [d * 0.095, 0.93, -0.63], [0, 0.83, -0.57], [0, 0.78, -0.38]);
+  }
+  ring(b, black, 0.076, 0.39, 0.1, 0.084, 0.013, 22);
+  ring(b, steel, 0.064, 0.38, 0.6, 0.099, 0.012, 22);
+  for (const y of [0.3, 0.47]) b.tube(steel, [0.07, y, 0.6], [0.07, y, 0.1], 0.005);
+  return b.geometry();
+}
+
+// Upper body in attack position, jersey panels, vented full face helmet, visor,
+// goggles and knuckle guards. The root faces down local -Z on both cameras.
+function body(jersey, shell, compact = false) {
+  const b = new Batch(compact), dark = new T.Color(jersey).multiplyScalar(0.47);
+  const back = [-0.74, 0, 0];
+  b.oval(0x292c32, 0, 1.025, 0.183, 0.407, 0.27, 0.33, back);
+  b.tube(jersey, [0, 1.04, 0.178], [0, 1.44, -0.18], 0.176, 0.228, 16);
+  b.oval(jersey, 0, 1.416, -0.187, 0.504, 0.273, 0.343, back);
+  b.oval(dark, 0, 1.33, 0.101, 0.39, 0.47, 0.156, back);
+  b.oval(jersey, 0, 1.364, 0.118, 0.338, 0.423, 0.122, back);
+  // White racing chevron on the pack.
+  for (const d of [-1, 1]) {
+    b.tube(white, [d * 0.108, 1.456, 0.105], [0, 1.39, 0.17], 0.017);
+    b.tube(black, [d * 0.145, 1.55, -0.18], [d * 0.132, 1.28, 0.233], 0.023);
+    const shoulder = [d * 0.2, 1.432, -0.184], elbow = [d * 0.427, 1.23, -0.158], wrist = [d * 0.35, 1.078, -0.431];
+    b.tube(jersey, shoulder, elbow, 0.111, 0.076).oval(jersey, ...shoulder, 0.2, 0.218, 0.21);
+    b.tube(white, [d * 0.346, 1.306, -0.17], [d * 0.38, 1.279, -0.166], 0.098, 0.091);
+    b.oval(black, ...elbow, 0.157, 0.155, 0.158);
+    b.tube(black, elbow, wrist, 0.074, 0.044).tube(jersey, [d * 0.4, 1.177, -0.26], wrist, 0.071, 0.05);
+    b.oval(black, ...wrist, 0.142, 0.121, 0.128);
+    b.oval(jersey, d * 0.35, 1.117, -0.443, 0.11, 0.061, 0.113);
+  }
+  b.tube(black, [0, 1.445, -0.2], [0, 1.55, -0.316], 0.118);
+  b.oval(black, 0, 1.643, -0.348, 0.397, 0.426, 0.441, [-0.27, 0, 0]);
+  b.oval(shell, 0, 1.693, -0.33, 0.42, 0.39, 0.467, [-0.26, 0, 0]);
+  b.oval(0x173578, 0, 1.747, -0.35, 0.109, 0.305, 0.453, [-0.26, 0, 0]);
+  b.oval(0x161e31, 0, 1.687, -0.34, 0.429, 0.098, 0.478, [0.1, 0, 0]);
+  b.oval(0xff940d, 0, 1.642, -0.495, 0.342, 0.133, 0.181);
+  b.oval(black, 0, 1.514, -0.479, 0.302, 0.14, 0.307, [0.28, 0, 0]);
+  b.oval(shell, 0, 1.786, -0.512, 0.404, 0.059, 0.365, [-0.08, 0, 0]);
+  for (const d of [-1, 1]) {
+    b.oval(black, d * 0.068, 1.849, -0.325, 0.043, 0.051, 0.217, [-0.17, 0, 0]);
+    b.oval(shell, d * 0.147, 1.563, -0.448, 0.084, 0.104, 0.322, [-0.54, 0, 0]);
+    b.oval(white, d * 0.186, 1.675, -0.372, 0.07, 0.038, 0.146, [-0.32, 0, 0]);
+    b.oval(black, d * 0.085, 1.755, -0.14, 0.078, 0.04, 0.05, [0, 0, d * 0.5]);
+  }
+  return b.geometry();
+}
+
+const frame = chassis(0xfd5b18), torsos = [];
+function leg(parent, d) {
+  const b = new Batch(true), knee = [0.036 * d, -0.272, -0.29];
+  b.tube(0xb59465, [0, 0, 0], knee, 0.119, 0.097);
+  b.oval(black, ...knee, 0.201, 0.218, 0.235);
+  const thigh = b.build(parent, material, true);
+  thigh.position.set(d * 0.113, 1.02, 0.18);
+  const lower = new Batch(true);
+  lower.tube(black, [0, 0, 0], [0, -0.372, 0.19], 0.077, 0.047);
+  lower.tube(0x505563, [0, -0.049, 0.025], [0, -0.202, 0.1], 0.079, 0.068);
+  lower.oval(rubber, 0, -0.371, 0.127, 0.14, 0.126, 0.278);
+  lower.box(0xc4b9a8, 0, -0.412, 0.12, 0.133, 0.027, 0.221);
+  lower.box(black, 0, -0.44, 0.12, 0.16, 0.029, 0.16);
+  const calf = lower.build(thigh, material, true);
+  calf.position.set(...knee);
+  return phase => {
+    thigh.rotation.x = d * Math.sin(phase) * 0.32 - 0.19;
+    calf.rotation.x = -thigh.rotation.x * 1.7 + d * Math.cos(phase) * 0.28;
+  };
+}
+export function rider(parent) {
+  const root = group(parent), bike = group(root);
+  mesh(bike, frame, material, true);
+  const wheels = [0.6, -0.626].map(z => {
+    const tyre = mesh(bike, hoops, material, true);
+    tyre.position.set(0, 0.38, z);
+    return tyre;
+  });
+  const hips = group(bike, 0, 1, 0.16);
+  const torso = mesh(hips, frame, material, true);
+  torso.position.set(0, -1, -0.16);
+  const legs = [leg(bike, 1), leg(bike, -1)];
+  function update(r, color, hero = false) {
+    root.visible = true;
+    const index = hero ? 8 : color;
+    torso.geometry = torsos[index] ?? (torsos[index] = body(...kits[color], !hero));
+    const ground = track(r.s);
+    root.position.copy(place(r.s, r.x, r.air + 0.02));
+    root.rotation.order = 'YXZ';
+    root.rotation.y = -ground.yaw - (r.air ? r.steer * 0.63 : r.drift ? r.lean * 0.39 : r.lean * 0.11);
+    root.rotation.x = Math.atan(ground.grade) + r.pitch;
+    bike.rotation.z = r.crash ? 1.46 : -r.lean;
+    bike.position.y = r.crash ? 0.39 : 0;
+    hips.rotation.x = (r.tuck ? -0.136 : 0) + r.pitch * 0.23;
+    hips.rotation.z = r.lean * 0.34;
+    for (const m of wheels) {
+      m.geometry = hero ? tread : hoops;
+      m.rotation.x = -r.s / 0.376;
+    }
+    for (const animate of legs) animate(hero || r.air || r.drift ? 0.68 : r.s * 0.35);
+  }
+  return { root, bike, update };
+}
+
+// The cockpit has a short private frustum. An off-axis projection keeps the
+// grips in reach in either orientation without stretching the headset or wheel.
+export function cockpit() {
+  const scene = new T.Scene(), camera = new T.PerspectiveCamera(58, 1, 0.015, 4);
+  const rig = group(scene), bars = group(rig);
+  const sun = new T.DirectionalLight(0xffedd0, 2.46);
+  sun.position.set(-4, 9, 2);
+  scene.add(sun, new T.HemisphereLight(0xe7f5ff, 0xffcaaf, 1.94));
+  const tyre = mesh(bars, tread, material);
+  tyre.position.set(0, -0.59, -0.325);
+  const b = new Batch();
+  const crown = [0, -0.072, 0.044];
+  b.tube(white, crown, [0, -0.306, 0.474], 0.042, 0.033, 24);
+  b.tube(white, crown, [0, -0.187, 0.002], 0.049, 0.046, 20);
+  b.tube(black, [0, -0.063, 0.047], [0, 0.008, 0.073], 0.032, 0.03, 20);
+  b.box(rim, 0, -0.007, 0.038, 0.054, 0.039, 0.08, [0.18, 0, 0]);
+  b.tube(black, [0, 0.006, 0.069], [0, 0.021, 0.075], 0.026, 0.026, 22);
+  b.tube(steel, [0, 0.02, 0.075], [0, 0.023, 0.076], 0.012);
+  b.tube(rubber, [0, 0.023, 0.076], [0, 0.024, 0.077], 0.006, 0.006, 6);
+  b.tube(black, [-0.094, 0, 0], [0.094, 0, 0], 0.02, 0.02, 24);
+  b.tube(rim, [-0.029, 0, 0], [0.029, 0, 0], 0.026, 0.026, 16);
+  for (const d of [-1, 1]) {
+    const pt = (x, y, z) => [d * x, y, z];
+    b.tube(black, pt(0.001, -0.109, 0.022), pt(0.077, -0.115, 0.013), 0.034, 0.029);
+    b.tube(gold, pt(0.077, -0.115, 0.013), pt(0.077, -0.59, -0.325), 0.023);
+    b.tube(white, pt(0.077, -0.245, -0.077), pt(0.077, -0.59, -0.325), 0.033);
+    b.tube(0x2567df, pt(0.077, -0.1, 0.022), pt(0.077, -0.079, 0.036), 0.021, 0.02, 16);
+    b.tube(0x71c1ff, pt(0.077, -0.078, 0.036), pt(0.077, -0.076, 0.038), 0.009);
+    b.box(0x0d60c9, ...pt(0.011, -0.18, 0.161), 0.009, 0.018, 0.063, [0.49, d * 0.35, 0]);
+    for (const z of [-0.014, 0.014]) b.tube(steel, pt(0.018, 0.016, z), pt(0.018, 0.026, z), 0.0045, 0.0045, 6);
+    b.tube(black, pt(0.088, 0, 0), pt(0.186, 0.028, 0.012), 0.02, 0.014, 20);
+    b.tube(black, pt(0.18, 0.027, 0.012), pt(0.44, 0.039, 0.057), 0.014, 0.012, 20);
+    b.tube(rubber, pt(0.307, 0.033, 0.033), pt(0.447, 0.039, 0.06), 0.021);
+    for (const x of [0.23, 0.27, 0.305]) b.tube(rim, pt(x, 0.032, 0.027), pt(x + 0.01, 0.032, 0.027), 0.021);
+    b.box(black, ...pt(0.268, 0.024, -0.008), 0.064, 0.028, 0.061, [0.34, 0, 0]);
+    b.tube(black, pt(0.266, 0.024, -0.037), pt(0.371, -0.001, -0.061), 0.008, 0.006);
+    b.oval(rim, ...pt(0.373, -0.001, -0.061), 0.018, 0.017, 0.018);
+    b.tube(steel, pt(0.255, 0.037, -0.012), pt(0.255, 0.041, -0.012), 0.005, 0.005, 6);
+    b.box(0x434950, ...pt(0.272, 0.039, -0.019), 0.018, 0.004, 0.014, [0.34, 0, 0]);
+    b.tube(black, pt(0.274, 0.026, 0.024), pt(0.274, -0.022, 0.058), 0.009);
+    b.box(black, ...pt(0.274, -0.022, 0.058), 0.041, 0.013, 0.039, [0.3, 0, d * 0.28]);
+    cable(b, pt(0.239, 0.025, -0.022), pt(0.115, 0.008, -0.113), pt(0.023, -0.054, -0.091), pt(0.028, -0.22, 0.023));
+    cable(b, pt(0.26, 0.004, -0.002), pt(0.176, -0.049, -0.06), pt(0.092, -0.072, -0.027), pt(0.04, -0.198, 0.036));
+    // Curled fingers, thumb, knuckles and tapered bare forearms.
+    b.tube(skin, pt(0.387, 0.065, 0.095), pt(0.634, 0.105, 0.48), 0.041, 0.083, 18);
+    b.oval(skin, ...pt(0.378, 0.066, 0.075), 0.123, 0.072, 0.112, [-0.22, d * 0.32, d * 0.13]);
+    b.oval(0xd27c51, ...pt(0.335, 0.036, 0.08), 0.048, 0.074, 0.089, [0.3, d * 0.34, 0]);
+    for (let i = 0; i < 4; i++) {
+      const u = 0.331 + i * 0.026, f = i === 0 ? -0.03 : 0.002 + i * 0.003;
+      b.oval(i < 2 ? 0xe38b5e : skin, ...pt(u, 0.073 - i * 0.002, 0.041 + i * 0.003), 0.031, 0.045, 0.082, [-0.18, 0, 0]);
+      b.tube(0xd87e51, pt(u, 0.076, 0.035 + i * 0.002), pt(u, 0.049, f), 0.0148, 0.0125);
+      b.oval(0xd57a50, ...pt(u, 0.037, f), 0.026, 0.052, 0.026, [0.19, 0, 0]);
+    }
+  }
+  b.build(bars, material);
+  const paddles = [-1, 1].map(d => {
+    const lever = new Batch();
+    lever.tube(0x343942, [0, 0, 0], [d * 0.022, -0.022, 0.022], 0.007);
+    lever.tube(black, [d * 0.022, -0.022, 0.022], [d * 0.088, -0.021, 0.024], 0.006);
+    lever.oval(0x312f34, d * 0.087, -0.022, 0.024, 0.016, 0.017, 0.017);
+    const handle = lever.build(bars, material);
+    handle.position.set(0.286 * d, -0.007, 0.055);
+    return handle;
+  });
+  camera.position.set(0, 0.56, 0.51);
+  camera.lookAt(0, 0, 0);
+  return function draw(renderer, r, aspect, shake) {
+    const width = mix(0.98, 1.22, clamp((aspect - 0.62) * 0.82));
+    camera.aspect = aspect;
+    camera.fov = 2 * Math.atan(width / (1.515 * aspect)) * 180 / Math.PI;
+    camera.updateProjectionMatrix();
+    const lift = clamp(r.pitch * 0.8 + smooth(0, 2, r.air) * 0.32, -0.16, 0.8);
+    camera.projectionMatrix.elements[9] = (aspect < 0.85 ? 0.697 : 0.668) - lift * 0.43 + shake + r.land * 0.088 + (r.tuck ? 0.04 : 0);
+    rig.rotation.z = -r.lean * 0.15 - r.steer * 0.045;
+    rig.rotation.x = lift * 0.42;
+    bars.rotation.y = -r.steer * (r.air ? 0.31 : 0.132);
+    for (const paddle of paddles) paddle.rotation.x = r.drift ? -0.88 : 0;
+    tyre.rotation.x = -r.s / 0.376;
+    renderer.clearDepth();
+    renderer.render(scene, camera);
+  };
+}

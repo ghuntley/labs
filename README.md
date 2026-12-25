@@ -26,6 +26,7 @@ srv/                         static site content (index.html, art/, ...)
 games/decks-please/          Decks, Please: inspect pitch decks as the $5k Angel Investor (ES modules, pixel art + Web Audio)
 games/doof-screen/           DOOF SCREEN: bush-doof pole balancing, LED meme deck and shed upgrades (plain ES modules + Canvas 2D)
 games/hydroplane/            Hydroplane: skip across the harbor and wreck on the ferry in 11 cars (plain ES modules + local Three.js)
+games/skyspine/              Skyspine: first-person downhill MTB racing on a cliffside ridge inside an inverted city (ES modules + local Three.js)
 games/sniper/                Sniper: Val d’Acier, a 3D WWII Alpine sniper valley with drop-in PvP, garrison patrols and replayable X-ray kill shots (ES modules + local Three.js)
 games/rambo/                 rambo: blood yard, third-person survival shooter with mercenary waves and live drop-in PvP for up to eight players (plain ES modules + three.js)
 games/surf/                  surf: music-driven track racer (plain ES modules + three.js)
@@ -62,6 +63,16 @@ nginx forwards `/realtime/` to `labs-realtime` on `127.0.0.1:8787` only. The
 private state directory holds `/var/lib/labs-realtime/labs.sqlite` and its WAL.
 Use SQLite online backup before migrations, not a copy of the live main file.
 The health path is `/realtime/v1/health`. Local harnesses use throwaway state.
+
+### Skyspine
+
+Open [Skyspine](https://labs.ghuntley.com/games/skyspine/) or `/games/skyspine/` on `serve-realtime`. Play starts a local downhill run immediately, then joins the public `ridge-v1` course with up to eight live riders. AI pacers fill the field to four, including offline. Live counts humans only; position is by distance down the ridge, not synchronized start time. A rear camera shows the nearest trailing human.
+
+Ride 1.2 km through seven sectors with 401 m of descent. Steer with A/D or ←/→, tuck with W/↑, brake and drift with S/↓, and hop with Space. Pump at the lip, then steer in the air for a whip. C switches between the bars and chase cam, R restarts, Esc pauses. Touch controls support steering and braking or tucking together.
+
+The trophy opens the optional Labs leaderboard and progress controls. Each finish can publish one casual, client-reported time and score if opted in at the start. `time-v1` ranks by 600,000 minus elapsed milliseconds (ten-minute limit); `score-v1` rewards speed and style. The `auto/1` checkpoint stores best time, best score and completed runs, mirrored at `labs.skyspine.auto-v1`. Sound preference stays local. No mid-run saves, legacy import or automatic merge. Bundled [Barlow](games/skyspine/assets/OFL.txt) and [Three.js r170](games/skyspine/vendor/three.LICENSE.txt) are served locally.
+
+Run `node --test tests/skyspine/*.test.mjs` and `test-realtime`. With `serve-realtime` running, use Bombadil at `http://localhost:8766/games/skyspine/` with `tests/skyspine/spec.ts` (2m) and `tests/skyspine/flow.spec.ts` (3m). Run `node tests/skyspine/touch.mjs` and `node tests/skyspine/concurrent.mjs` separately against an otherwise empty course with `CHROME` set and `playwright-core` on `NODE_PATH`. They exercise real touch events and two independent browser profiles, including projected remote meshes.
 
 ### Decks, Please
 

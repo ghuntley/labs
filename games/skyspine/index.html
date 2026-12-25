@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#10182a">
+  <title>Skyspine — Downhill MTB</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' rx='9' fill='%2310182a'/%3E%3Cpath fill='%23d3ff29' d='M2 36 23 9l5 8-5 6-1-2-11 15zm13 0 17-22 14 22H28l5-6h2l-4-5-8 11z'/%3E%3C/svg%3E">
+  <link rel="preload" href="assets/barlow.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="style.css">
+  <link rel="modulepreload" href="vendor/three.module.min.js">
+</head>
+<body data-screen="title">
+  <svg hidden width="0" height="0" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="peak" viewBox="0 0 56 32"><path fill="currentColor" stroke="none" d="M0 31 25 0l6 9-5 6-2-3L9 31Zm14 0L35 5l18 26H30l5-7h5l-6-8-12 15Z"/></symbol>
+    <symbol id="chevrons" viewBox="0 0 34 24"><path fill="currentColor" stroke="none" d="M1 1h9l9 11-9 11H1l9-11zM15 1h9l9 11-9 11h-9l9-11z"/></symbol>
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="M15 4l-8 8 8 8" stroke-width="3.6"/></symbol>
+    <symbol id="cup" viewBox="0 0 24 24"><path d="M7 3h10v7a5 5 0 0 1-10 0zM7 5H3q0 6 4 6m10-6h4q0 6-4 6M12 15v5m-4 1h8"/></symbol>
+    <symbol id="flag" viewBox="0 0 24 24"><path d="M4 21V3c7-4 10 5 17 1v10c-7 4-10-5-17-1"/></symbol>
+    <symbol id="audio" viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3z" fill="currentColor"/><path d="M16 8q4 4 0 8m3-11q7 7 0 14"/></symbol>
+    <symbol id="muted" viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3z" fill="currentColor"/><path d="m16 9 6 6m0-6-6 6"/></symbol>
+    <symbol id="question" viewBox="0 0 24 24"><path stroke-width="2.7" d="M7.5 7.5C8 1 20 2 16 9c-1 2-4 2-4 5m0 5v.5"/></symbol>
+    <symbol id="route" viewBox="0 0 24 24"><circle cx="5" cy="18" r="2.3"/><circle cx="19" cy="6" r="2.3"/><path d="M7.5 18h9.7a3 3 0 1 0 0-6H7a3 3 0 0 1 0-6h9.7"/></symbol>
+    <symbol id="drop" viewBox="0 0 24 24"><path d="M2 5 14 19H2Zm16-2v12m-4-4 4 4 4-4"/></symbol>
+    <symbol id="clockIcon" viewBox="0 0 24 24"><circle cx="12" cy="14" r="8"/><path d="M10 2h4m5 5 1-1m-8 4v4l2 1"/></symbol>
+    <symbol id="pausedIcon" viewBox="0 0 24 24"><path stroke-width="4" stroke-linecap="butt" d="M8 4v16m8-16v16"/></symbol>
+    <symbol id="cameraIcon" viewBox="0 0 24 24"><path d="M3 6h12v12H3zm12 4 6-3v10l-6-3"/></symbol>
+    <symbol id="people" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2 20a7 6 0 0 1 14 0M16 5a3.5 3.5 0 0 1 0 6.5m2 3c3 1 4 3 4 5"/></symbol>
+    <symbol id="closeIcon" viewBox="0 0 24 24"><path d="m5 5 14 14M19 5 5 19"/></symbol>
+  </svg>
+  <main id="game">
+    <canvas id="scene" aria-label="Skyspine downhill course"></canvas>
+    <section id="title">
+      <nav class="tools" aria-label="Options">
+        <button id="ranking" aria-label="Leaderboard and progress" title="Leaderboard and progress"><svg><use href="#cup"/></svg></button>
+        <button id="sound" aria-label="Sound effects" aria-pressed="true" title="Sound effects"><svg><use href="#audio"/></svg></button>
+        <button id="help" aria-label="How to play" title="How to play"><svg><use href="#question"/></svg></button>
+      </nav>
+      <div class="brand">
+        <div class="sport"><svg><use href="#peak"/></svg>Downhill MTB</div>
+        <h1><img src="assets/skyspine.svg" width="615" height="120" alt="Skyspine"></h1>
+        <div class="facts"><span><svg><use href="#route"/></svg>1.2 km</span><span><svg><use href="#drop"/></svg>401 m drop</span><span><svg><use href="#flag"/></svg>7 sectors</span></div>
+        <div id="go"><button id="play" class="primary"><span>Play</span><svg><use href="#chevrons"/></svg></button><small id="record" hidden><svg><use href="#clockIcon"/></svg>Best <b id="best"></b></small></div>
+      </div>
+      <footer><div id="keys"><span><kbd>A</kbd><kbd>D</kbd> Steer</span><span><kbd>W</kbd> Tuck</span><span><kbd>S</kbd> Drift</span><span><kbd>Space</kbd> Hop</span></div><div class="players"><svg><use href="#people"/></svg>1–8 riders</div></footer>
+      <span id="host" hidden></span>
+    </section>
+    <section id="hud" hidden>
+      <div id="lines"></div><div id="labels"></div>
+      <div id="position"><div><strong id="rank">1st</strong><span id="field">/ 4</span></div><span id="live">Pacers</span><small id="delta"></small></div>
+      <div id="course">
+        <div><strong id="sector"></strong><span id="meters"></span></div>
+        <div id="routeBar"><i id="distance"></i><div id="dots"></div><svg><use href="#flag"/></svg></div>
+      </div>
+      <nav class="tools"><button id="camera" aria-label="Switch camera" title="Switch camera (C)"><svg><use href="#cameraIcon"/></svg></button><button id="pause" aria-label="Pause" title="Pause (Esc)"><svg><use href="#pausedIcon"/></svg></button></nav>
+      <div id="speedo"><div><strong id="speed">0</strong> km/h</div><div id="rev"><i></i></div></div>
+      <div id="timer"><svg><use href="#clockIcon"/></svg><span id="time">0:00.00</span></div>
+      <div id="rear" hidden><span id="trailing"></span></div>
+      <div id="callout" hidden></div>
+      <div id="drive">
+        <div><button id="left" aria-label="Steer left"><svg><use href="#arrow"/></svg></button><button id="right" aria-label="Steer right"><svg><use href="#arrow"/></svg></button></div>
+        <div><button id="hop">Hop</button><button id="brake">Brake</button><button id="tuck">Tuck<svg><use href="#chevrons"/></svg></button></div>
+      </div>
+    </section>
+    <section id="paused" class="veil" hidden>
+      <div class="sheet"><div class="sport"><svg><use href="#peak"/></svg>Skyspine</div><h2>Paused</h2>
+        <button class="primary" id="resume">Resume <svg><use href="#chevrons"/></svg></button>
+        <div class="options"><button id="restart">Restart</button><button id="quit">Menu</button></div>
+      </div>
+    </section>
+    <section id="result" class="veil" hidden>
+      <div class="sheet"><div class="sport"><svg><use href="#flag"/></svg><span id="place"></span></div>
+        <h2 id="total"></h2><p id="resultBest"></p>
+        <div id="stats"><div><b id="points"></b>Score</div><div><b id="peakSpeed"></b>km/h</div><div><b id="air"></b>Air</div><div><b id="falls"></b>Falls</div></div>
+        <button class="primary" id="again">Ride again <svg><use href="#chevrons"/></svg></button>
+        <div class="options"><button id="boards">Leaderboard</button><button id="home">Menu</button></div>
+      </div>
+    </section>
+    <dialog id="guide" class="sheet" aria-label="How to play">
+      <button id="closeHelp" aria-label="Close help"><svg><use href="#closeIcon"/></svg></button>
+      <h2>Ride guide</h2><p>Gravity gets you moving. Hold a tight line on the dirt, lean into banked turns and brake to drift. Watch for rocks on the shoulders!</p>
+      <dl><dt>Steer</dt><dd>A D / ← →</dd><dt>Tuck &amp; pedal</dt><dd>W / ↑</dd><dt>Brake &amp; drift</dt><dd>S / ↓</dd><dt>Pump &amp; hop</dt><dd>Space</dd><dt>Camera</dt><dd>C</dd><dt>Restart / Pause</dt><dd>R / Esc</dd></dl>
+      <p>Hop at a lip to pump for speed. Steer in the air for a whip. Every second under 2:15 earns 1,000 points, plus style for airtime, whips and drifts.</p>
+      <p>Play joins the live ridge. Pass riders to climb the field. AI pacers fill empty spots; only humans count toward Live. The leaderboard compares full runs.</p>
+    </dialog>
+    <div id="notice" hidden role="status"></div>
+  </main>
+  <noscript>Enable JavaScript to ride Skyspine.</noscript>
+  <script data-cfasync="false">
+    (() => {
+      const play = document.getElementById('play'), label = play.querySelector('span');
+      const notice = document.getElementById('notice'), pending = [];
+      let press, failed = false;
+      for (const button of document.querySelectorAll('#game button')) {
+        if (document.getElementById('drive').contains(button)) continue;
+        button.onclick = () => {
+          if (failed) return;
+          if (press) return press(button.id);
+          if (!pending.includes('play')) pending.push(button.id);
+          label.textContent = 'Loading…';
+          play.setAttribute('aria-busy', 'true');
+        };
+      }
+      function unavailable(error) {
+        if (failed) return;
+        failed = true;
+        clearTimeout(timer);
+        document.body.dataset.screen = 'title';
+        for (const id of ['hud', 'paused', 'result']) document.getElementById(id).hidden = true;
+        document.getElementById('title').hidden = false;
+        play.removeAttribute('aria-busy');
+        label.textContent = 'Reload';
+        play.onclick = () => location.reload();
+        notice.textContent = 'Could not start Skyspine. Check WebGL 2 and your connection, then reload.';
+        notice.hidden = false;
+        console.warn('Skyspine unavailable', error);
+      }
+      const timer = setTimeout(() => unavailable('Download timed out'), 15000);
+      const saves = import('../progress.js').catch(() => null);
+      import('./js/main.js').then(async game => {
+        const storage = await Promise.race([saves, new Promise(resolve => setTimeout(resolve, 400))]);
+        if (failed) return;
+        press = game.init(storage, unavailable);
+        if (typeof press !== 'function') throw Error('Missing controls');
+        clearTimeout(timer);
+        play.removeAttribute('aria-busy');
+        label.textContent = 'Play';
+        for (const id of pending) press(id);
+      }).catch(unavailable);
+    })();
+  </script>
+</body>
+</html>

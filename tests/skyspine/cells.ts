@@ -1,0 +1,43 @@
+import { extract } from '@antithesishq/bombadil';
+import { getFingerprint } from '@antithesishq/bombadil/browser';
+
+export const ui = extract(({ document: d, window: w }) => {
+  const here = w.location.pathname.startsWith('/games/skyspine/');
+  const el = (id: string) => d.getElementById(id);
+  const shown = (id: string) => !!el(id)?.getClientRects().length;
+  const text = (id: string) => el(id)?.textContent?.trim().toLowerCase() ?? '';
+  const num = (id: string) => Number(text(id).replace(/[^0-9.-]/g, ''));
+  const action = (id: string) => {
+    const node = el(id);
+    return node && w.getComputedStyle(node).touchAction;
+  };
+  const controls = Array.from(d.querySelectorAll<HTMLButtonElement>('#game button[id]:enabled')).filter(b => shown(b.id));
+  return {
+    listed: !['/', '/games/'].includes(w.location.pathname) || d.querySelectorAll('a[href="/games/skyspine/"]').length === 1,
+    screen: here && d.body?.dataset.screen,
+    view: ['title', 'hud', 'paused', 'result'].filter(id => here && shown(id)).join(','),
+    modal: !!d.querySelector('dialog[open]'),
+    play: text('play'), busy: el('play')?.getAttribute('aria-busy') === 'true',
+    error: shown('notice') && text('notice').includes('reload'),
+    buttons: d.querySelectorAll('#title .primary').length,
+    rendered: el('scene')?.dataset.engine === 'webgl2',
+    camera: el('hud')?.dataset.camera,
+    live: text('live'), rank: num('rank'), field: num('field'), speed: num('speed'), meters: num('meters'),
+    course: text('sector'), dots: d.querySelectorAll('#dots b:not([hidden])').length,
+    record: !!el('record') && !el('record')?.hidden && !!text('best'),
+    total: text('total'), points: num('points'), peak: num('peakSpeed'), air: num('air'),
+    boards: Array.from(d.querySelectorAll<HTMLOptionElement>('#labs-category option'), o => o.value),
+    locked: d.querySelector('meta[name=viewport]')?.getAttribute('content') ===
+      'width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover' &&
+      ['scene', 'left', 'right', 'tuck', 'brake', 'hop'].every(id => action(id) === 'none') && action('play') === 'manipulation',
+    sized: controls.every(b => {
+      const r = b.getBoundingClientRect();
+      return r.width >= 44 && r.height >= 44;
+    }),
+    clicks: Object.fromEntries(controls.flatMap(b => {
+      const rect = b.getBoundingClientRect(), point = { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 };
+      if (!b.contains(d.elementFromPoint(point.x, point.y))) return [];
+      return [[b.id, { Click: { fingerprint: getFingerprint(b), point } }]];
+    })),
+  };
+});
