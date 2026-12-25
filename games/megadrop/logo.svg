@@ -1,13 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 553 93">
- <defs>
-  <g id="word" fill-rule="evenodd" stroke-linejoin="round">
-   <path d="M5 73V7h24l12 30L53 7h24v66H56V39L43 68h-5L26 39v34zm77 0V7h57v16h-35v9h30v15h-30v10h35v16zm73 0-11-10V17l11-10h47v17h-35v32h15v-9h-8V33h29v40zm49 0 20-66h34l19 66h-23l-2-11h-24l-2 11zm28-26h16l-8-26z"/>
-   <path d="M292 73V7h50l12 11v44l-12 11zm22-17h17V24h-17zm45 17V7h50l11 11v23l-10 8 14 24h-25l-11-21h-7v21zm22-36h17V23h-17zm55 36-11-11V18l11-11h41l11 11v44l-11 11zm12-17h17V24h-17zm45 17V7h48l11 11v27l-11 11h-26v17zm22-32h15V23h-15z" fill="#ffdc05"/>
-  </g>
- </defs>
- <g transform="translate(22 1) skewX(-13) scale(.951 1)">
-  <use href="#word" y="7" fill="#07172d" stroke="#07172d" stroke-width="13"/>
-  <use href="#word" fill="#07172d" stroke="#07172d" stroke-width="11"/>
-  <use href="#word" fill="white"/>
- </g>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 553 93"><defs><g id="word" fill-rule="evenodd" stroke-linejoin="round"><path d="M5 73V7h24l12 30L53 7h24v66H56V39L43 68h-5L26 39v34zm77 0V7h57v16h-35v9h30v15h-30v10h35v16zm73 0-11-10V17l11-10h47v17h-35v32h15v-9h-8V33h29v40zm49 0 20-66h34l19 66h-23l-2-11h-24l-2 11zm28-26h16l-8-26z"/><path fill="#ffdc05" d="M292 73V7h50l12 11v44l-12 11zm22-17h17V24h-17zm45 17V7h50l11 11v23l-10 8 14 24h-25l-11-21h-7v21zm22-36h17V23h-17zm55 36-11-11V18l11-11h41l11 11v44l-11 11zm12-17h17V24h-17zm45 17V7h48l11 11v27l-11 11h-26v17zm22-32h15V23h-15z"/></g></defs><g transform="translate(22 1) skewX(-13) scale(.951 1)"><use y="7" fill="#07172d" stroke="#07172d" stroke-width="13" href="#word"/><use fill="#07172d" stroke="#07172d" stroke-width="11" href="#word"/><use fill="#fff" href="#word"/></g></svg>

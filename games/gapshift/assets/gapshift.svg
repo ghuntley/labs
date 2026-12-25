@@ -1,13 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 827 149">
-  <defs>
-    <path id="gap" fill-rule="evenodd" d="M20 0h93v28H37l-4 4v59l4 4h43V74H51V49h62v57l-18 17H17L0 106V20ZM120 123V19l19-19h76l17 17v106h-34V83h-44v40Zm34-68h44V32l-4-4h-36l-4 4ZM241 123V0h96l17 17v52l-18 18h-61v36Zm34-64h41l4-4V32l-4-4h-41Z"/>
-    <path id="shift" d="M381 0h91v28h-72l-4 4v11l4 4h55l17 17v41l-18 18h-92V95h72l4-4V79l-4-4h-55l-17-17V19ZM481 0h34v46h40V0h34v123h-34V76h-40v47h-34ZM598 0h34v123h-34ZM641 0h86v28h-52v20h46v28h-46v47h-34ZM734 0h95v28h-30v95h-34V28h-31Z"/>
-    <linearGradient id="ice" x2="0" y2="1"><stop stop-color="#fff"/><stop offset=".7" stop-color="#fff"/><stop offset="1" stop-color="#dcf2ff"/></linearGradient>
-    <linearGradient id="sun" x2="0" y2="1"><stop stop-color="#fff132"/><stop offset=".64" stop-color="#ffda07"/><stop offset="1" stop-color="#ffb500"/></linearGradient>
-  </defs>
-  <g transform="translate(39 6) skewX(-14) scale(.94 1)">
-    <g fill="#09172c" stroke="#09172c" stroke-width="10" stroke-linejoin="round"><g transform="translate(0 11)"><use href="#gap"/><use href="#shift"/></g><use href="#gap"/><use href="#shift"/></g>
-    <use href="#gap" fill="url(#ice)"/><use href="#shift" fill="url(#sun)"/>
-    <path fill="#09172c" d="M-3 37h30l-30 5zm0 9h16l-16 3zm365 41h36l-36 4zm0-5h17l-17 3zm468-64h-26l26-5z"/>
-  </g>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 827 149"><defs><path id="gap" fill-rule="evenodd" d="M20 0h93v28H37l-4 4v59l4 4h43V74H51V49h62v57l-18 17H17L0 106V20ZM120 123V19l19-19h76l17 17v106h-34V83h-44v40Zm34-68h44V32l-4-4h-36l-4 4ZM241 123V0h96l17 17v52l-18 18h-61v36Zm34-64h41l4-4V32l-4-4h-41Z"/><path id="shift" d="M381 0h91v28h-72l-4 4v11l4 4h55l17 17v41l-18 18h-92V95h72l4-4V79l-4-4h-55l-17-17V19ZM481 0h34v46h40V0h34v123h-34V76h-40v47h-34ZM598 0h34v123h-34ZM641 0h86v28h-52v20h46v28h-46v47h-34ZM734 0h95v28h-30v95h-34V28h-31Z"/><linearGradient id="ice" x2="0" y2="1"><stop stop-color="#fff"/><stop offset=".7" stop-color="#fff"/><stop offset="1" stop-color="#dcf2ff"/></linearGradient><linearGradient id="sun" x2="0" y2="1"><stop stop-color="#fff132"/><stop offset=".64" stop-color="#ffda07"/><stop offset="1" stop-color="#ffb500"/></linearGradient></defs><g transform="translate(39 6) skewX(-14) scale(.94 1)"><g fill="#09172c" stroke="#09172c" stroke-linejoin="round" stroke-width="10"><g transform="translate(0 11)"><use href="#gap"/><use href="#shift"/></g><use href="#gap"/><use href="#shift"/></g><use fill="url(#ice)" href="#gap"/><use fill="url(#sun)" href="#shift"/><path fill="#09172c" d="M-3 37h30l-30 5zm0 9h16l-16 3zm365 41h36l-36 4zm0-5h17l-17 3zm468-64h-26l26-5z"/></g></svg>
