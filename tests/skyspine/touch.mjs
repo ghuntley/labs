@@ -54,6 +54,11 @@ try {
       Object.defineProperty(window, 'localStorage', { get() { throw Error('No storage'); } });
       AudioContext.prototype.resume = () => { throw Error('Audio unavailable'); };
       Array.prototype.at = undefined;
+      // WebGL2 without float colour attachments must use the direct ACES path.
+      const extension = WebGL2RenderingContext.prototype.getExtension;
+      WebGL2RenderingContext.prototype.getExtension = function (name) {
+        return name.startsWith('EXT_color_buffer') ? null : extension.call(this, name);
+      };
     });
     await page.goto(url, { waitUntil: 'commit' });
     await page.waitForSelector('#play'); await tap('play');
@@ -63,7 +68,7 @@ try {
     assert.equal(await page.textContent('#live'), 'AI pacers');
     assert.equal(await page.locator('#dots b:not([hidden])').count(), 4);
     await tap('pause'); await view('paused'); await page.close();
-    console.log('ok: early PLAY offline with denied audio and storage, no Array.at, moving pacers');
+    console.log('ok: early PLAY offline without float targets, audio, storage or Array.at, moving pacers');
   }
   {
     const { page, tap } = await phone(browser, 390, 844);
@@ -78,8 +83,14 @@ try {
     await page.goto(url); await page.waitForSelector('#notice');
     assert.equal(await page.textContent('#play'), 'Reload');
     await tap('play'); await page.waitForSelector('#scene[data-engine]');
-    await tap('play'); await page.waitForSelector('#hud'); await page.close();
-    console.log('ok: unavailable WebGL 2, native Reload and first tap recovery');
+    await tap('play'); await page.waitForSelector('#hud');
+    await page.evaluate(() => document.getElementById('scene').getContext('webgl2').getExtension('WEBGL_lose_context').loseContext());
+    await page.waitForSelector('#notice');
+    assert.equal(await page.textContent('#play'), 'Reload');
+    await Promise.all([page.waitForEvent('load'), tap('play')]);
+    await page.waitForSelector('#scene[data-engine]'); await tap('play'); await page.waitForSelector('#hud');
+    await page.close();
+    console.log('ok: unavailable WebGL 2 and context loss during play, native Reload and first tap recovery');
   }
   {
     const { page, open, tap, view } = await phone(browser, 390, 844);
@@ -104,7 +115,19 @@ try {
     // (behind the start) slots. Recycled buffers must have bounded residency.
     const info = await page.evaluate(async () => {
       const { racer } = await import('./js/race.js');
-      const v = race.view, media = new Set(), result = [];
+      const T = await import('./vendor/three.module.min.js');
+      const v = race.view, media = new Set(), mapped = new Set(), result = [];
+      const renderer = v.renderer, gl = renderer.getContext();
+      v.draw(racer(33), [], true, 0);
+      const lake = v.water.target, hdr = v.bloom.main;
+      const pixels = new Uint8Array(lake.width * lake.height * 4);
+      renderer.readRenderTargetPixels(lake, 0, 0, lake.width, lake.height, pixels);
+      const reflected = new Set();
+      for (let i = 0; i < pixels.length; i += 4) reflected.add(pixels[i]);
+      const pipeline = renderer.shadowMap.type === T.PCFSoftShadowMap && !!v.sun.shadow.map &&
+        renderer.toneMapping === T.ACESFilmicToneMapping && renderer.outputColorSpace === T.SRGBColorSpace &&
+        hdr.texture.type === T.HalfFloatType && hdr.width === gl.drawingBufferWidth && hdr.height === gl.drawingBufferHeight &&
+        Math.max(lake.width, lake.height) <= 384 && reflected.size > 32;
       // A slot can grow on the first pass, and its previously hidden meshes
       // upload on first visibility. All later passes must reuse the buffers.
       for (let pass = 0; pass < 3; pass++) {
@@ -112,13 +135,18 @@ try {
         const ids = [];
         v.scene.traverse(m => {
           if (m.material?.map?.isCanvasTexture) media.add(m.material.map);
+          if (m.material?.normalMap?.isDataTexture && m.material.normalMap.colorSpace === T.NoColorSpace &&
+            m.material.roughnessMap === m.material.aoMap && m.material.aoMap?.isDataTexture) mapped.add(m.material.map);
           if (m.geometry) ids.push(m.geometry.id);
         });
-        result.push([v.renderer.info.memory.geometries, v.renderer.info.memory.textures, ids]);
+        result.push([renderer.info.memory.geometries, renderer.info.memory.textures, ids,
+          v.water.target.texture.uuid, v.bloom.main.texture.uuid, v.sun.shadow.map.texture.uuid]);
       }
       race.r = racer(50001);
-      return { result, media: media.size, height: v.camera.position.y, z: v.camera.position.z };
+      return { result, media: media.size, height: v.camera.position.y, z: v.camera.position.z,
+        mapped: mapped.size, pipeline, restored: renderer.getRenderTarget() === null && gl.getError() === gl.NO_ERROR };
     });
+    assert.ok(info.mapped >= 6 && info.pipeline && info.restored, 'linear relief maps, HDR/PCF, populated mirror and restored display');
     assert.ok(info.media >= 7 && Math.abs(info.z) < 2 && Math.abs(info.height) < 4);
     assert.deepEqual(info.result[1], info.result[2]);
     await page.waitForFunction(() => document.getElementById('meters').textContent.includes('50.') && !document.getElementById('record').hidden);

@@ -11,6 +11,9 @@ export const ui = extract(({ document: d, window: w }) => {
     const node = el(id);
     return node && w.getComputedStyle(node).touchAction;
   };
+  const canvas = d.querySelector<HTMLCanvasElement>('#scene');
+  const rendered = canvas?.dataset.engine === 'webgl2';
+  const gl = rendered && canvas?.getContext('webgl2');
   const controls = Array.from(d.querySelectorAll<HTMLButtonElement>('#game button[id]:enabled')).filter(b => shown(b.id));
   return {
     listed: !['/', '/games/'].includes(w.location.pathname) || (d.querySelectorAll('a[href="/games/skyspine/"]').length === 1 &&
@@ -21,7 +24,9 @@ export const ui = extract(({ document: d, window: w }) => {
     play: text('play'), busy: el('play')?.getAttribute('aria-busy') === 'true',
     error: shown('notice') && text('notice').includes('reload'),
     buttons: d.querySelectorAll('#title .primary').length,
-    rendered: el('scene')?.dataset.engine === 'webgl2',
+    rendered,
+    framebuffer: !!(gl && canvas && !gl.isContextLost() && gl.drawingBufferWidth === canvas.width &&
+      gl.drawingBufferHeight === canvas.height && canvas.width * canvas.height > 0 && canvas.width * canvas.height <= 1224000),
     camera: el('hud')?.dataset.camera,
     live: text('live'), rank: num('rank'), field: num('field'), speed: num('speed'),
     meters: Number(el('meters')?.dataset.metres), distance: text('meters'), score: num('score'), drop: text('dropMetres'),

@@ -8,6 +8,7 @@ export const one_view_and_one_drop_in = always(() => {
     u.play === (u.busy ? 'loading…' : 'play') && (u.view !== 'title' || u.modal || !!u.clicks.play));
 });
 export const reachable_touch_targets_and_locked_game = always(() => !ui.current.screen || (ui.current.sized && ui.current.locked));
+export const bounded_webgl_surface_in_both_cameras = always(() => !ui.current.rendered || ui.current.framebuffer);
 export const valid_race_telemetry = always(() => {
   const u = ui.current;
   return u.view !== 'hud' || (u.rendered && !!u.clicks.camera && !!u.clicks.pause && ['pov', 'chase'].includes(u.camera || '') &&

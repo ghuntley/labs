@@ -1,7 +1,10 @@
 import * as T from '../vendor/three.module.min.js';
 import { city } from './city.js';
 import { terrain } from './terrain.js';
-import { valley, dust } from './valley.js';
+import { valley, dust, contacts } from './valley.js';
+import { followSun } from './light.js';
+import { bloom } from './bloom.js';
+import { tarns } from './water.js';
 import { rider, kits, cockpit } from './bike.js';
 import { track, place, clamp, mix, smooth, origin, sector } from './course.js';
 export class View {
@@ -10,31 +13,43 @@ export class View {
     if (!gl) throw Error('WebGL 2 unavailable');
     const renderer = this.renderer = new T.WebGLRenderer({ canvas, context: gl, alpha: false });
     renderer.autoClear = false;
+    renderer.outputColorSpace = T.SRGBColorSpace;
+    renderer.toneMapping = T.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = .94;
     renderer.shadowMap.enabled = true;
-    renderer.shadowMap.type = devicePixelRatio > 1.5 ? T.BasicShadowMap : T.PCFShadowMap;
+    renderer.shadowMap.type = T.PCFSoftShadowMap;
+    renderer.shadowMap.autoUpdate = false;
+    const debug = gl.getExtension('WEBGL_debug_renderer_info');
+    const software = debug && /swiftshader|llvmpipe|software/i.test(gl.getParameter(debug.UNMASKED_RENDERER_WEBGL));
+    const compact = software || (navigator.deviceMemory || 8) <= 2;
+    this.pixelBudget = compact ? 560000 : 1220000;
     const scene = this.scene = new T.Scene();
     scene.background = new T.Color(0xb4d6ec);
-    scene.fog = new T.FogExp2(0x9fc7de, 0.00232);
-    const sun = this.sun = new T.DirectionalLight(0xffdfac, 2.46);
-    const fill = new T.HemisphereLight(0xdaf0ff, 0xb6ac9c, 1.68);
-    const rim = new T.DirectionalLight(0xfff1cf, 0.78);
-    rim.position.set(-3, 2, -6);
+    const sun = this.sun = new T.DirectionalLight(0xffe2ba, 4.36);
+    const fill = new T.HemisphereLight(0xc0e1ff, 0x9c8991, 1.68);
+    const rim = new T.DirectionalLight(0xc5ddff, .63);
+    rim.position.set(-3, 2, 6);
     scene.add(sun, sun.target, fill, rim);
     this.base = origin(0);
-    fill.layers.enable(1);
-    sun.layers.enable(1);
+    for (const light of [sun, fill, rim]) {
+      light.layers.enable(1);
+      light.layers.enable(2);
+    }
     this.rear = new T.PerspectiveCamera(44, 2.35, 0.14, 95);
     this.rear.layers.set(1);
     sun.castShadow = true;
-    sun.shadow.mapSize.set(1024, 1024);
-    Object.assign(sun.shadow.camera, { left: -16, right: 16, bottom: -16, top: 16, near: 1, far: 94 });
+    sun.shadow.mapSize.setScalar(compact ? 512 : 1024);
+    Object.assign(sun.shadow.camera, { left: -18, right: 18, bottom: -18, top: 18, near: 1, far: 108 });
     sun.shadow.camera.updateProjectionMatrix();
-    sun.shadow.normalBias = 0.018;
-    sun.shadow.bias = -0.00033;
+    sun.shadow.normalBias = compact ? .033 : .019;
+    sun.shadow.bias = -.00026;
     this.camera = new T.PerspectiveCamera(68, 1, 0.075, 3000);
+    this.bloom = bloom(renderer, compact);
+    this.water = tarns(renderer, scene, compact);
     this.sky = city(scene);
-    this.trail = terrain(scene);
+    this.trail = terrain(scene, this.water);
     this.herd = valley(scene);
+    this.contact = contacts(scene);
     this.cockpit = cockpit();
     this.plume = dust(scene);
     this.self = rider(scene);
@@ -44,15 +59,24 @@ export class View {
     this.resize();
   }
   resize() {
-    this.w = innerWidth; this.h = innerHeight;
+    this.w = Math.max(1, innerWidth); this.h = Math.max(1, innerHeight);
     this.aspect = this.w / this.h;
-    const ratio = Math.min(devicePixelRatio || 1, 2, Math.sqrt(1420000 / (this.w * this.h)));
-    this.renderer.setSize(Math.round(this.w * ratio * this.quality), Math.round(this.h * ratio * this.quality), false);
+    const ratio = Math.min(devicePixelRatio || 1, 2, Math.sqrt(this.pixelBudget / (this.w * this.h))) * this.quality;
+    const w = Math.max(1, Math.round(this.w * ratio)), h = Math.max(1, Math.round(this.h * ratio));
+    this.renderer.setSize(w, h, false);
+    this.bloom?.resize(w, h);
+    this.water.resize(w, h);
     this.camera.aspect = this.aspect;
     this.mirrorBox = this.hintBox = null;
   }
+  dispose() {
+    this.bloom?.dispose();
+    this.water.dispose();
+    this.sun.shadow.dispose();
+    this.renderer.dispose();
+  }
   start() {
-    this.frames = this.slow = 0;
+    this.frames = this.slow = this.fast = 0;
     // A zero-rider step drains the static title roost and any previous run.
     this.plume([], 2, 1, false, this.base);
     this.pitch = undefined;
@@ -62,17 +86,21 @@ export class View {
   adapt(dt) {
     if (dt > 0.021) this.slow++;
     if (++this.frames === 30) {
-      const q = this.slow >= 10 ? Math.max(0.57, this.quality - 0.15) : this.slow < 2 ? Math.min(1, this.quality + 0.05) : this.quality;
+      // Recover more slowly than we shed pixels; don't repeatedly resize
+      // the HDR/depth attachments on borderline devices.
+      this.fast = this.slow < 2 ? this.fast + 1 : 0;
+      const q = this.slow >= 10 ? Math.max(0.57, this.quality - 0.15) : this.fast >= 3 ? Math.min(1, this.quality + 0.05) : this.quality;
+      if (this.fast >= 3) this.fast = 0;
       if (this.quality !== q) { this.quality = q; this.resize(); }
       this.frames = this.slow = 0;
     }
   }
   lighting(s, time, title, rear = false) {
     this.trail(s, this.base, rear);
-    this.herd(s, time, this.base);
+    this.feet = this.herd(s, time, this.base);
     const p = place(s + (title ? 2 : 8), 0, 0, this.base);
-    this.sun.target.position.copy(p);
-    this.sun.position.set(p.x + 27, p.y + 32, p.z + 11);
+    followSun(this.sun, p, this.base);
+    this.time = time;
     this.sky(this.camera, s, time, this.base);
   }
   render(riders, dt, title) {
@@ -80,8 +108,15 @@ export class View {
     camera.updateProjectionMatrix();
     camera.updateMatrixWorld();
     this.plume(riders, dt, renderer.domElement.height * 0.5 * camera.projectionMatrix.elements[5], title, this.base);
+    this.contact(riders, this.base, this.feet);
+    this.water.render(camera, riders[0].s, this.time, this.base, this.quality);
+    // Only the main view updates the sun. Three leaves offscreen targets
+    // linear; composite through ACES once, before the cockpit, mirror & DOM.
+    renderer.shadowMap.needsUpdate = true;
+    renderer.setRenderTarget(this.bloom?.main ?? null);
     renderer.clear();
     renderer.render(this.scene, camera);
+    this.bloom?.finish();
   }
   title(t) {
     const { camera, aspect } = this, portrait = aspect < 0.92;
@@ -136,9 +171,7 @@ export class View {
     renderer.setViewport(rect.left * sx, (this.h - rect.bottom) * sy, rect.width * sx, rect.height * sy);
     renderer.setScissor(renderer.getViewport(new T.Vector4()));
     renderer.clear();
-    renderer.shadowMap.autoUpdate = false;
     renderer.render(scene, rear);
-    renderer.shadowMap.autoUpdate = true;
     renderer.setScissorTest(false);
     renderer.setViewport(0, 0, renderer.domElement.width, renderer.domElement.height);
   }
@@ -189,13 +222,15 @@ export class View {
       // Fan co-located drop-ins out visually, without perturbing wire poses.
       const overlaps = riders.slice(0, i).filter(other => Math.abs(other.s - o.s) < 1.55 && Math.abs(other.x - o.x) < 0.8).length;
       const beside = Math.abs(gap) < 1.27 && Math.abs(o.x - r.x) < 0.84;
+      let x = o.x;
       if (overlaps || beside) {
         const n = overlaps + Number(beside);
-        rig.root.position.copy(place(o.s, o.x + (n % 2 ? 1 : -1) * Math.ceil(n / 2) * 0.93, o.air + 0.02, base));
+        x += (n % 2 ? 1 : -1) * Math.ceil(n / 2) * 0.93;
+        rig.root.position.copy(place(o.s, x, o.air + 0.02, base));
       }
       o.burst = rig.airborne !== undefined && rig.airborne !== !!o.air;
       rig.airborne = !!o.air;
-      if (gap > -1.7 && gap < 42) shown.push(o);
+      if (gap > -1.7 && gap < 42) shown.push(x === o.x ? o : { ...o, x });
     });
     this.render(shown, dt, false);
     if (!chase) this.cockpit(renderer, r, aspect, shake);

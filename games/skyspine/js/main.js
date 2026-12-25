@@ -52,7 +52,14 @@ export class Race {
       unavailable(err);
     };
     // Register before the SDK's pagehide listener to free seats on BFCache.
-    window.addEventListener('pagehide', suspend);
+    window.addEventListener('pagehide', event => {
+      suspend();
+      // A BFCache restore reuses the same context, scene and targets.
+      if (!event.persisted) {
+        this.stopped = true;
+        this.view.dispose();
+      }
+    });
     window.addEventListener('pageshow', () => { this.last = 0; });
     document.addEventListener('visibilitychange', () => {
       if (document.hidden) suspend();

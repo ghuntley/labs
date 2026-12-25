@@ -10,7 +10,7 @@ export function texture(w, h, paint) {
   const canvas = document.createElement('canvas');
   canvas.width = w;
   canvas.height = h;
-  paint(canvas.getContext('2d'), w, h);
+  paint(canvas.getContext('2d', { willReadFrequently: true }), w, h);
   const map = new T.CanvasTexture(canvas);
   map.wrapS = map.wrapT = T.RepeatWrapping;
   map.colorSpace = T.SRGBColorSpace;

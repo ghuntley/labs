@@ -1,19 +1,23 @@
 import * as T from '../vendor/three.module.min.js';
 import { CHUNK, chunk, sector, origin, stream, rise, place, track, smooth } from './course.js';
 import { Batch, surface, instances, paint, group, windowPool } from './geometry.js';
-import { granite, groundMap, timber, gateMap } from './materials.js';
+import { granite, groundMap, timber, gateMap, relief } from './materials.js';
+import { alpine } from './light.js';
+import { basin } from './water.js';
+
+const ember = new T.Color(4.3, .31, .032), honey = new T.Color(3.15, 2.28, .82);
 
 function firGeometry() {
   const b = new Batch().box(0x523526, 0, 0.19, 0, 0.041, 0.38, 0.041), rand = stream(0, 713);
   // Folded boughs with dark undersides and sunlit tips. Share a single
   // indexed silhouette across the forest; vary its size, azimuth and tint.
-  for (let j = 0; j < 6; ++j) {
-    const y = 0.12 + j * 0.127, radius = 0.236 - j * 0.029;
-    const top = b.vertex({ x: 0, y: y + 0.42 - 0.027 * j, z: 0 }, j === 5 ? 0x91b855 : 0x143727);
+  for (let j = 0; j < 7; ++j) {
+    const y = 0.12 + j * 0.111, radius = 0.24 - j * 0.029;
+    const top = b.vertex({ x: 0, y: y + 0.385 - 0.024 * j, z: 0 }, j === 6 ? 0xb5d774 : 0x143727);
     for (let i = 0; i < 12; i++) {
       const a = j * 2.4 + i * Math.PI / 6, r = radius * (i % 2 ? 0.46 : 0.85 + rand() * 0.27);
-      b.vertex({ x: Math.sin(a) * r, y: y + (i % 2 ? 0.13 : rand() * 0.072), z: Math.cos(a) * r },
-        i % 2 ? 0x10392b : j > 3 ? 0x649b45 : rand() > 0.5 ? 0x287246 : 0x447d3a);
+      b.vertex({ x: Math.sin(a) * r, y: y + (i % 2 ? 0.11 : rand() * 0.072), z: Math.cos(a) * r },
+        i % 2 ? 0x10392b : j > 4 ? 0x7cac52 : rand() > 0.5 ? 0x36846b : 0x518837);
       b.idx.push(top, top + 1 + i, top + 1 + (i + 1) % 12);
     }
   }
@@ -53,10 +57,10 @@ function joinery(c, base, boards, posts, signs) {
   }
   for (const dir of [-1, 1]) {
     for (let j = 0; j < 3; j++) {
-      beam(posts, lip - 1.4 - j * 1.65, dir * 0.51, 0.036, j === 1 ? 0xff501b : 0xfff5cf, 1.26, 0.024, 0.29, dir * -0.53);
+      beam(posts, lip - 1.4 - j * 1.65, dir * 0.51, 0.036, j === 1 ? ember : honey, 1.26, 0.024, 0.29, dir * -0.53);
     }
   }
-  beam(posts, lip - 0.24, 0, 0.034, 0xff3714, 2.75, 0.035, 0.29);
+  beam(posts, lip - 0.24, 0, 0.034, ember, 2.75, 0.035, 0.29);
   for (const dist of [0, 20, 40, 60]) {
     const s = lip + dist, p = track(s);
     for (const dir of [-1, 1]) {
@@ -97,7 +101,8 @@ function scenery(c, base, parts) {
     if (p.gap || p.timber && s !== c.bridge && s !== c.lip) continue;
     const connect = s > start && !(c.wood && s === c.lip) && !(c.gap && s === c.lip + c.gap);
     const land = (u, h = 0) => ({ x: p.x + p.rightX * u, y: p.y - base.y + rise(p, u) + h, z: p.z - base.z + p.rightZ * u });
-    const shade = 0.94 + 0.074 * Math.cos(s * 0.45) + 0.05 * Math.sin(s * 0.251);
+    const cut = c.wood ? Math.min(Math.abs(s - c.bridge), Math.abs(s - c.lip)) : 10;
+    const shade = (0.94 + 0.074 * Math.cos(s * 0.45) + 0.05 * Math.sin(s * 0.251)) * (1 - .52 * smooth(1.6, 0, cut));
     for (let i = 0; i <= 8; ++i) {
       const u = (i - 4) / 4, b = shade * (1.15 - 0.23 * u * u + 0.058 * Math.cos(12.56 * u + s));
       const k = trail.vertex(land(w * u), color.setRGB(b, b, b), i / 8, v * 0.288);
@@ -176,24 +181,34 @@ function scenery(c, base, parts) {
   }
   for (const [s, x] of c.rocks) faces.push({ p: place(s, x, 0.11, base), scale: [0.36, 0.45, 0.41], angle: [0.46, x, 0.26] });
   joinery(c, base, boards, posts, signs);
-  for (const [key, data] of Object.entries({ trail, turf, cliff, herbs, posts, boards, signs, trees, rubble, faces })) parts[key].fill(data);
+  const { bed, water, level } = basin(c, base, cliff, trees, faces);
+  parts.bed.position.y = parts.water.position.y = level;
+  for (const [key, data] of Object.entries({ trail, turf, cliff, herbs, posts, boards, signs, trees, rubble, faces, bed, water })) parts[key].fill(data);
 }
 
-export function terrain(scene) {
+export function terrain(scene, tarns) {
   const pine = firGeometry(), stone = new T.DodecahedronGeometry(1), pebble = new T.OctahedronGeometry(1);
-  const plain = paint(), grass = paint(groundMap(true)), dirt = paint(groundMap(false)), wood = paint(timber());
+  const plain = alpine(paint(), .12, .78, 'markers'), foliage = alpine(paint(), .21, 1.3);
+  const grass = relief(groundMap(true), 'grass', 1.5, .04), dirt = relief(groundMap(false), 'dirt', 2.1, .025);
+  const wood = relief(timber(), 'wood', 2.5, .045);
   const gate = new T.MeshBasicMaterial({ map: gateMap(), side: T.DoubleSide });
-  const slate = granite(), rock = new T.MeshLambertMaterial(), chalk = new T.MeshLambertMaterial({ map: slate });
-  const cliffs = paint(slate);
+  const rock = alpine(new T.MeshLambertMaterial(), .08);
+  const cliffs = relief(granite(), 'rock', 2.6, .19);
+  const chalk = new T.MeshStandardMaterial().copy(cliffs);
+  chalk.vertexColors = false;
+  chalk.side = T.FrontSide;
+  alpine(chalk, .19);
   const pool = windowPool(1, 3, () => {
     const parent = group(scene), close = group(parent);
     const parts = {
       trail: surface(parent, dirt), turf: surface(parent, grass), cliff: surface(parent, cliffs),
       posts: surface(parent, plain, true), boards: surface(parent, wood, true), signs: surface(parent, gate),
-      trees: instances(parent, pine, plain, CHUNK * 2), faces: instances(parent, stone, chalk, CHUNK + 4),
-      rubble: instances(close, pebble, rock, CHUNK * 6), herbs: surface(close, plain),
+      bed: surface(parent, tarns.bed), water: surface(parent, tarns.water),
+      trees: instances(parent, pine, foliage, CHUNK * 2 + 64), faces: instances(parent, stone, chalk, CHUNK + 68),
+      rubble: instances(close, pebble, rock, CHUNK * 6), herbs: surface(close, foliage),
     };
-    parts.turf.receiveShadow = parts.trail.receiveShadow = parts.herbs.receiveShadow = true;
+    for (const m of Object.values(parts)) m.receiveShadow = m !== parts.signs;
+    for (const m of [parts.trees, parts.faces, parts.cliff, parts.boards, parts.posts]) m.layers.enable(2);
     let anchor;
     return {
       fill(id) { anchor = origin(id); scenery(chunk(id), anchor, parts); },
@@ -202,10 +217,13 @@ export function terrain(scene) {
         parent.position.set(0, anchor.y - base.y, anchor.z - base.z);
         parent.visible = ds >= -CHUNK - (rear ? 70 : 10) && ds < 344;
         close.visible = ds < 44 && ds > -CHUNK - 7;
+        parts.bed.visible = parts.water.visible = ds < 165 && ds > -98;
         parts.trees.visible = ds < 165;
         parts.faces.visible = ds < 185;
         parts.signs.visible = ds < 110;
-        parts.trees.castShadow = parts.faces.castShadow = close.visible;
+        for (const m of [parts.trees, parts.faces, parts.trail, parts.turf, parts.cliff, parts.posts, parts.boards]) {
+          m.castShadow = ds < 48 && ds > -CHUNK - 20;
+        }
       },
     };
   });

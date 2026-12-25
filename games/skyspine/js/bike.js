@@ -1,6 +1,7 @@
 import * as T from '../vendor/three.module.min.js';
 import { Batch, group, mesh } from './geometry.js';
 import { clamp, mix, place, track, smooth } from './course.js';
+import { enamel } from './materials.js';
 
 export const kits = [
   [0xff2518, 0x0865ff], [0xffca0a, 0x181e36], [0x04deea, 0xfd5722], [0xaa50ff, 0xedff35],
@@ -8,7 +9,7 @@ export const kits = [
 ];
 const black = 0x10131c, rubber = 0x1e2022, steel = 0x9aa4ad, rim = 0x323942, white = 0xfaf8ed;
 const skin = 0xde885b, gold = 0xf1a629;
-const material = new T.MeshPhongMaterial({ vertexColors: true, shininess: 22, specular: 0x23282b });
+const material = enamel(), tail = new T.Color(5.8, .105, .021), reflector = new T.Color(2.21, 1.19, .13);
 const ring = (b, c, x, y, z, r, thickness, sides = 40) =>
   b.part(new T.TorusGeometry(r, thickness, 7, sides), c, x, y, z, 1, 1, 1, [0, Math.PI / 2, 0]);
 function cable(b, ...points) {
@@ -29,7 +30,7 @@ function wheel(detail) {
     if (detail) b.box(0x292c30, 0, y * 0.373, z * 0.373, 0.042, 0.011, 0.024, [a, i % 2 ? 0.23 : -0.23, 0]);
     for (const side of [-1, 1]) {
       if (detail) b.box(rubber, side * 0.028, y * 0.36, z * 0.36, 0.018, 0.016, 0.026, [a, 0.13 * side, -side * 0.6]);
-      if (i % 18 < 3) b.box(i % 18 ? 0xe9c84f : white, side * 0.034, y * 0.334, z * 0.334, 0.004, 0.015, 0.047, [a, 0, 0]);
+      if (i % 18 < 3) b.box(i % 18 ? reflector : white, side * 0.034, y * 0.334, z * 0.334, 0.004, 0.015, 0.047, [a, 0, 0]);
     }
   }
   return b.geometry();
@@ -43,6 +44,7 @@ function chassis(accent) {
   b.tube(accent, [0, 0.68, -0.2], [0, 0.83, -0.36], 0.052, 0.049);
   b.tube(rim, seat, crank, 0.032).tube(black, seat, [0, 0.94, 0.256], 0.018);
   b.oval(black, 0, 0.95, 0.266, 0.155, 0.065, 0.31, [-0.057, 0, 0]);
+  b.box(tail, 0, .905, .36, .122, .038, .041);
   b.tube(steel, [0, 0.6, 0.21], [0, 0.81, -0.063], 0.025);
   for (let i = 0; i < 7; i++) b.tube(gold, [0, 0.61 + i * 0.021, 0.2 - i * 0.027], [0, 0.62 + i * 0.021, 0.187 - i * 0.027], 0.043);
   b.tube(black, [0, 0.8, -0.44], [0, 1.003, -0.36], 0.047);
@@ -79,7 +81,7 @@ function body(jersey, shell, compact = false) {
   for (const d of [-1, 1]) {
     b.tube(white, [d * 0.136, 1.456, 0.124], [0, 1.39, 0.19], 0.023);
     b.tube(shell, [d * 0.125, 1.38, 0.185], [0, 1.33, 0.233], 0.022);
-    b.tube(black, [d * 0.12, 1.265, 0.253], [0, 1.24, 0.281], 0.014);
+    b.tube(tail, [d * 0.12, 1.265, 0.253], [0, 1.24, 0.281], 0.014);
     b.tube(black, [d * 0.145, 1.55, -0.18], [d * 0.132, 1.28, 0.233], 0.023);
     const shoulder = [d * 0.2, 1.432, -0.184], elbow = [d * 0.427, 1.23, -0.158], wrist = [d * 0.35, 1.078, -0.431];
     b.tube(jersey, shoulder, elbow, 0.111, 0.076).oval(jersey, ...shoulder, 0.2, 0.218, 0.21);
@@ -166,9 +168,9 @@ export function rider(parent) {
 export function cockpit() {
   const scene = new T.Scene(), camera = new T.PerspectiveCamera(58, 1, 0.015, 4);
   const rig = group(scene), bars = group(rig);
-  const sun = new T.DirectionalLight(0xffedd0, 2.46);
-  sun.position.set(-4, 9, 2);
-  scene.add(sun, new T.HemisphereLight(0xe7f5ff, 0xffcaaf, 1.94));
+  const sun = new T.DirectionalLight(0xffe3bf, 3.45);
+  sun.position.set(6, 8, -5);
+  scene.add(sun, new T.HemisphereLight(0xc2e4ff, 0xffc39f, 1.86));
   const sliders = group(bars), tyre = mesh(sliders, tread, material);
   tyre.position.set(0, -0.59, -0.325);
   const b = new Batch(), lowers = new Batch();

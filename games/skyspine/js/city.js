@@ -1,6 +1,8 @@
 import * as T from '../vendor/three.module.min.js';
 import { random, stream, smooth, sector, origin, STRIDE, DESCENT } from './course.js';
-import { Batch, group, mesh, paint, texture, windowPool } from './geometry.js';
+import { Batch, group, mesh, texture, windowPool } from './geometry.js';
+import { relief } from './materials.js';
+import { alpine, SUN } from './light.js';
 
 // Billows and a high blue zenith baked once, not a noise shader on every pixel.
 function atmosphere(scene, rand) {
@@ -30,43 +32,47 @@ function atmosphere(scene, rand) {
   const dome = mesh(scene, new T.SphereGeometry(2450, 48, 32), new T.MeshBasicMaterial({
     map: sky, side: T.BackSide, fog: false, depthWrite: false,
   }));
-  dome.renderOrder = -5;
+  // Fill only the sky pixels left uncovered by opaque geometry.
+  dome.renderOrder = 5;
   // Shear the upper and lower cloud belts at different wind speeds. The sun
   // stays fixed to the horizon instead of drifting with the painted billows.
   const wind = { value: 0 };
   dome.material.onBeforeCompile = shader => {
     shader.uniforms.wind = wind;
     shader.vertexShader = 'uniform float wind;\n' + shader.vertexShader.replace('#include <uv_vertex>',
-      '#include <uv_vertex>\n vMapUv.x += wind * (1.0 + smoothstep(.52,.7,uv.y));');
+      '#include <uv_vertex>\n vMapUv.x += wind + .012*sin(18.849556*wind)*smoothstep(.52,.7,uv.y);');
   };
   dome.userData.wind = wind;
   const glow = texture(512, 512, (ctx, w) => {
     const g = ctx.createRadialGradient(256, 256, 0, 256, 256, 256);
-    for (const [stop, color] of [[0, '#ffffff'], [0.064, '#ffffec'], [0.069, '#fff3bcce'], [0.24, '#ffd47e5c'], [1, '#ffbb6600']]) g.addColorStop(stop, color);
+    for (const [stop, color] of [[0, '#ffffff'], [0.064, '#ffffec'], [0.069, '#fff3bcbe'], [0.2, '#ffd47e48'], [0.54, '#ffbb6615'], [1, '#ffbb6600']]) g.addColorStop(stop, color);
     ctx.fillStyle = g; ctx.fillRect(0, 0, w, w);
   });
   const disc = new T.Sprite(new T.SpriteMaterial({ map: glow, fog: false, depthWrite: false }));
-  disc.scale.setScalar(1620); disc.position.set(940, 420, -1790); dome.add(disc);
+  disc.material.color.setRGB(5.3, 3.8, 2.13);
+  disc.scale.setScalar(1510); disc.position.copy(SUN).multiplyScalar(2070); dome.add(disc);
+  const ice = alpine(new T.MeshLambertMaterial({ vertexColors: true, flatShading: true, side: T.DoubleSide }), .21, 1.13, 'snow');
   // Three overlapping ranges of jagged snow and forest against the bright haze.
+  const b = new Batch();
   for (let layer = 0; layer < 3; layer++) {
-    const b = new Batch();
     const r = 1520 - 150 * layer;
     for (let i = 0; i <= 600; i += 2) {
       const a = i * Math.PI / 300;
       const peak = noise(0.018 * i, layer * 5) * 230 + noise(0.071 * i, layer + 2) * 75 + rand() * 18;
-      const y = peak - 202 - 104 * layer;
+      const y = peak * 1.69 - 245 - 133 * layer + 13*Math.sin(i*3.5);
       for (let j = 0; j < 5; j++) {
         const d = r - j * 22;
-        const snow = j <= 1 && peak > 162 + layer * 37 + j * 48 + 33 * rand();
-        const color = new T.Color(snow ? 0xe6f4ff : [0x9fcdf0, 0x85b7d2, 0x6899ad][layer]);
+        const snow = j <= 1 && peak > 131 + layer * 31 + j * 32 + 33 * rand();
+        const color = new T.Color(snow ? 0xe6f4ff : [0x79a9ca, 0x5382a1, 0x376284][layer]);
         color.multiplyScalar((0.92 + rand() * 0.16) * (1 - j * 0.031));
-        if (j >= 3) color.setHex(0x94c2de);
+        if (j >= 3) color.setHex(0x649abb);
         const k = b.vertex({ x: Math.cos(a + j * 0.028) * d, y: j === 4 ? -1650 : y - j * (35 + rand() * 25), z: Math.sin(a + j * 0.028) * d }, color);
         if (i && j) b.quad(k - 6, k - 1, k, k - 5);
       }
     }
-    b.build(dome, new T.MeshBasicMaterial({ vertexColors: true, fog: false, side: T.DoubleSide })).renderOrder = -4;
   }
+  b.build(dome, ice).renderOrder = 4;
+  dome.traverse(m => m.layers.enable(2));
   return dome;
 }
 
@@ -83,7 +89,7 @@ function facade(rand) {
       c.fillStyle = '#fff4df'; c.fillRect(x - 43, y, 86, 4);
       c.fillStyle = '#958c7c'; c.fillRect(x - 43, y + 9, 8, 119);
       c.fillStyle = '#fff4df'; c.fillRect(x - 42, y + 9, 4, 119);
-      for (const [r, col] of [[32, '#776755'], [29, '#c9af91'], [26, '#fff6e3'], [23, '#353537'], [17, rand() < 0.21 ? '#ffd179' : '#202f42']]) {
+      for (const [r, col] of [[32, '#776755'], [29, '#c9af91'], [26, '#fff6e3'], [23, '#353537'], [17, rand() < 0.16 ? '#ffd179' : '#202f42']]) {
         c.fillStyle = col; c.beginPath(); c.arc(x, y + 48, r, Math.PI, 2 * Math.PI);
         c.lineTo(x + r, y + 100); c.lineTo(x - r, y + 100); c.fill();
       }
@@ -101,6 +107,44 @@ function facade(rand) {
   });
 }
 
+// Translucent slices through the mist, attached to the open vault. Extrude
+// in world space so that differently rotated spans cast parallel sunbeams.
+function shafts() {
+  const b = new Batch();
+  for (const [x, y, width, length] of [[-54,-10,11,118], [-39,-8,4,122], [-26,-9,18,165],
+    [8,-6,4,142], [19,-7,8,126], [48,-10,19,165], [65,-14,5,132], [80,-24,10,117]]) {
+    const i = b.xyz.length / 3;
+    for (const [u,v] of [[0,0],[1,0],[1,1],[0,1]]) {
+      b.vertex({ x: x + (u - .5) * width * (1 + v), y, z: 7 }, 0xffffff, u, v * length);
+    }
+    b.quad(i,i+1,i+2,i+3);
+  }
+  const material = new T.ShaderMaterial({
+    transparent: true, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide,
+    uniforms: { sun: { value: SUN } },
+    vertexShader: `uniform vec3 sun; varying vec2 beam;
+      void main() {
+        vec4 p = modelMatrix * vec4(position,1.);
+        p.xyz -= uv.y * sun;
+        gl_Position = projectionMatrix * viewMatrix * p;
+        beam = uv;
+      }`,
+    fragmentShader: `varying vec2 beam;
+      void main() {
+        float a = smoothstep(0.,.44,min(beam.x,1.-beam.x)) * smoothstep(0.,16.,beam.y)
+          * (1.-smoothstep(23.,114.,beam.y)) * smoothstep(9.,54.,1./gl_FragCoord.w);
+        gl_FragColor = vec4(1.,.67,.27,.089*a);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }`,
+  });
+  const rays = new T.Mesh(b.geometry(), material);
+  rays.frustumCulled = false;
+  rays.renderOrder = 2;
+  return rays;
+}
+
+const beacon = new T.Color(6.7, 1.72, .22);
 // Each bay is a genuine open vault. The voussoirs, inverted roof lines and
 // buttresses are solid geometry, the little arcades are tiled masonry.
 function viaduct(stone, plain, rand, distant = false) {
@@ -116,7 +160,10 @@ function viaduct(stone, plain, rand, distant = false) {
     walls.box(hues[Math.floor(rand() * hues.length)], cx, cy + sign * h / 2, cz, width, h, width, null, width / 18, sign * h / 16);
     trims.box(0xd7d1bc, cx, cy + sign * h, cz, width * 1.06, 0.52, width * 1.06);
     trims.part(cap, roof, cx, cy + sign * (h + tip / 2), cz, width * 0.79, tip, width * 0.79, [sign < 0 ? Math.PI : 0, 0.785, 0]);
-    if (spire) trims.box(0x625849, cx, cy + sign * (h + tip), cz, 0.32, width, 0.32);
+    if (spire) {
+      trims.box(0x625849, cx, cy + sign * (h + tip), cz, 0.32, width, 0.32);
+      trims.box(beacon, cx, cy + sign * (h + tip + .5*width), cz, .67, 1.23, .67);
+    }
   }
   for (const side of [-1, 1]) {
     const px = side * 139;
@@ -168,14 +215,15 @@ function viaduct(stone, plain, rand, distant = false) {
   // are textured, but the light actually shines through these arches.
   for (let i = -13; !distant && i <= 13; ++i) {
     const cx = i * 11.6;
-    trims.box(0xd8c7a9, cx, 28, 19, 2.5, 17, 5);
+    trims.box(0xb4a38f, cx, 28, 19, 2.5, 17, 5);
+    trims.box(0x756c60, cx, 20, 19, 3.6, 2.4, 5.4);
     trims.box(0xf1debf, cx, 35, 19, 4.8, 2, 5.6);
     if (i === 13) continue;
     for (const side of [-1, 1]) trims.box(0xc9bda7, cx + 5.8 + side * 2.9, 33, 19, 7.6, 2.4, 5, [0, 0, -side * 0.62]);
   }
   trims.box(0x9f866b, 0, 37, 19, 314, 2.7, 5.9);
-  walls.build(span, stone);
-  trims.build(span, plain);
+  walls.build(span, stone).layers.enable(2);
+  trims.build(span, plain).layers.enable(2);
   return span;
 }
 
@@ -219,8 +267,8 @@ function lattice(stone, plain, rand, distant = false) {
 
 export function city(scene) {
   const rand = random(2617), sky = atmosphere(scene, rand);
-  const stone = paint(facade(rand));
-  const plain = paint(texture(256, 256, (c, w, h) => {
+  const stone = relief(facade(rand), 'windows', 2.3, .14);
+  const plain = relief(texture(256, 256, (c, w, h) => {
     const weather = random(216);
     c.fillStyle = '#fcfaf4'; c.fillRect(0, 0, w, h);
     for (let i = 0; i < 4200; i++) {
@@ -229,14 +277,17 @@ export function city(scene) {
     }
     c.strokeStyle = '#574f4777'; c.lineWidth = 4; c.strokeRect(0, 0, w, h);
     c.strokeStyle = '#ffffffcc'; c.strokeRect(5, 5, w - 10, h - 10);
-  }));
-  stone.color.setHex(0xd1d3d6); plain.color.setHex(0xe1daca);
+  }), 'stone', 1.75, .12);
+  stone.color.setHex(0xe0e1e3); plain.color.setHex(0xefe3d3);
   // Share the expensive arch masonry, not a fixed sequence of world chunks.
   const arches = [viaduct(stone, plain, rand), viaduct(stone, plain, rand)];
   const streets = [lattice(stone, plain, rand), lattice(stone, plain, rand)];
   const skyline = viaduct(stone, plain, rand, true), grid = lattice(stone, plain, rand, true);
+  const beams = shafts();
   const pool = windowPool(1, 4, () => {
-    const root = group(scene), arch = group(root), city = group(root);
+    const root = group(scene), arch = group(root), city = group(root), bays = group(arch);
+    const rays = beams.clone();
+    arch.add(rays);
     let anchor, span, street;
     function install(parent, source) {
       if (!parent.children.length) for (const piece of source.children) parent.add(piece.clone());
@@ -258,7 +309,8 @@ export function city(scene) {
         const depth = cameraZ - root.position.z;
         arch.visible = depth + STRIDE > -124 && depth + STRIDE < 830;
         city.visible = depth > -335 && depth < 830;
-        install(arch, depth + STRIDE > 415 ? skyline : span);
+        rays.visible = depth + STRIDE > 5 && depth + STRIDE < 390;
+        install(bays, depth + STRIDE > 415 ? skyline : span);
         install(city, Math.abs(depth) > 355 ? grid : street);
       },
     };

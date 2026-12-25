@@ -1,5 +1,123 @@
-import { random } from './course.js';
+import * as T from '../vendor/three.module.min.js';
+import { clamp, random, smooth } from './course.js';
 import { texture } from './geometry.js';
+import { alpine } from './light.js';
+
+// Periodic value-noise octaves. Bake once at material creation, never on a
+// chunk refill. Anisotropic grids stretch the fibres and mineral bedding.
+export function field(w, h, seed, nx = 5, ny = 5) {
+  const rand = random(seed), result = new Float32Array(w * h);
+  for (let i = 0, gain = .55; i < 5; i++, nx *= 2, ny *= 2, gain *= .52) {
+    const grid = Float32Array.from({ length: nx * ny }, () => (rand() * 2 - 1) * gain);
+    for (let y = 0; y < h; y++) {
+      const t = y * ny / h, j = Math.floor(t), v = smooth(0, 1, t - j);
+      const a = j * nx, b = ((j + 1) % ny) * nx;
+      for (let x = 0; x < w; x++) {
+        const s = x * nx / w, k = Math.floor(s), l = (k + 1) % nx, u = smooth(0, 1, s - k);
+        result[y * w + x] += (grid[a + k] * (1 - u) + grid[a + l] * u) * (1 - v) +
+          (grid[b + k] * (1 - u) + grid[b + l] * u) * v;
+      }
+    }
+  }
+  return result;
+}
+
+export function dataMap(bytes, w, h) {
+  const map = new T.DataTexture(bytes, w, h);
+  map.wrapS = map.wrapT = T.RepeatWrapping;
+  map.generateMipmaps = map.flipY = true;
+  map.minFilter = T.LinearMipmapLinearFilter;
+  map.magFilter = T.LinearFilter;
+  map.anisotropy = 2;
+  map.needsUpdate = true;
+  return map;
+}
+
+// Central differences wrap over both tile seams. Canvas rows run downwards
+// (toward -V), hence the opposite sign on the green channel.
+export function normals(height, w, h, scale) {
+  const bytes = new Uint8Array(w * h * 4);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const i = y * w + x;
+    const dx = (height[y*w + (x+w-1)%w] - height[y*w + (x+1)%w]) * scale;
+    const dy = (height[((y+1)%h)*w + x] - height[((y+h-1)%h)*w + x]) * scale;
+    const k = 127.5 / Math.sqrt(1 + dx*dx + dy*dy);
+    bytes[i*4] = 128 + k * dx; bytes[i*4+1] = 128 + k * dy;
+    bytes[i*4+2] = 128 + k; bytes[i*4+3] = 255;
+  }
+  return bytes;
+}
+
+// Derive relief from the actual painted cuts, straps, mortar and glazing,
+// not an unrelated noise tile. R = occlusion, G = roughness, B = metal/light.
+export function relief(map, kind, strength, rim) {
+  const canvas = map.image, w = canvas.width, h = canvas.height;
+  const ctx = canvas.getContext('2d'), image = ctx.getImageData(0, 0, w, h), pixels = image.data;
+  const wood = kind === 'wood', rock = kind === 'rock';
+  const noise = field(w, h, kind.charCodeAt(0) * 17, wood ? 2 : 6, wood ? 17 : rock ? 14 : 6);
+  const height = new Float32Array(w * h), mask = new Uint8Array(w * h * 4);
+  for (let y = 0; y < h; y++) {
+    const bend = Math.sin(y * Math.PI / 128) * 7 + Math.sin(y * Math.PI / 256) * 12;
+    for (let x = 0; x < w; x++) {
+      const i = y * w + x, k = 4 * i, n = noise[i];
+      const luma = (pixels[k] + 2 * pixels[k+1] + pixels[k+2]) / 1020;
+      let z = luma * .54 + n * .48, ao = .96 + n * .13, rough = .87 - .13*n, extra = 0, stain = n * 37;
+      if (kind === 'dirt') {
+        const d = Math.min(Math.abs(x - 204 - bend), Math.abs(x - 316 - bend));
+        const rut = 1 - smooth(4, 19, d + n * 6), worn = smooth(198, 44, Math.abs(x - 256));
+        z -= rut * .27;
+        ao -= rut * .42 + .16 * (1 - worn);
+        rough -= worn * .16 + rut * .41;
+        stain -= rut * 15;
+      } else if (rock) {
+        const vein = 1 - smooth(.012,.065,Math.abs(n + .19));
+        const crack = smooth(.58,.32,luma);
+        z += vein * .15 - crack * .25;
+        ao -= crack * .58;
+        rough -= vein * .57 + .21 * smooth(.22,.62,n);
+        stain = n * 57 + vein * 34;
+      } else if (wood) {
+        const strap = Math.abs(Math.abs(x - w/2) - (w/2 - 36)) < 10;
+        if (strap) { z = .43 + luma * .36; rough = .22 + .1*n; extra = .71; stain = 0; }
+        else if (y < 5 || y >= h - 3) { z -= .25; ao = .24; }
+        else rough -= .29 * smooth(.29,.73,luma);
+      } else if (kind === 'windows') {
+        const dx = Math.abs((x + .5) * 6 / w % 1 - .5) * w / 6, dy = y % 128;
+        const arch = Math.hypot(dx, Math.max(0,48-dy));
+        const pane = arch < 17 && dy < 99 && dx > 2 && (dy < 57 || dy > 60);
+        if (arch < 23 && dy < 101) { z = .07; ao = .38; stain = 0; }
+        if (pane) {
+          rough = .14 + .07*n;
+          extra = pixels[k] > 145 && pixels[k+2] < 145 ? 1 : 0;
+        }
+        if (dy < 30) ao *= .56 + .44 * smooth(8,30,dy);
+      } else if (kind === 'stone') {
+        const seam = Math.min(x,y,w-x,h-y) < 4;
+        if (seam) { z -= .23; ao = .52; }
+      }
+      for (let j = 0; j < 3; ++j) pixels[k+j] += stain;
+      height[i] = z;
+      mask[k] = 255 * clamp(ao); mask[k+1] = 255 * clamp(rough); mask[k+2] = 255 * extra; mask[k+3] = 255;
+    }
+  }
+  ctx.putImageData(image, 0, 0);
+  const packed = dataMap(mask, w, h);
+  const finish = kind === 'windows' ? 'windows' : kind === 'stone' ? 'markers' : '';
+  return alpine(new T.MeshStandardMaterial({ map, vertexColors: true, side: T.DoubleSide,
+    normalMap: dataMap(normals(height, w, h, strength), w, h), roughnessMap: packed, aoMap: packed,
+    metalnessMap: wood ? packed : null, metalness: wood ? 1 : 0,
+  }), rim, 0, finish);
+}
+
+export function enamel() {
+  const noise = field(64, 64, 286), rand = random(733);
+  const bytes = new Uint8Array(64 * 64 * 4);
+  for (let i = 0; i < noise.length; i++) {
+    bytes[i*4+1] = 78 + 43*noise[i] + rand()*24;
+    bytes[i*4+3] = 255;
+  }
+  return alpine(new T.MeshStandardMaterial({ vertexColors: true, roughnessMap: dataMap(bytes, 64, 64), metalness: .13 }), .48, .39, 'kit');
+}
 
 function grain(ctx, size, rand, amount) {
   const image = ctx.getImageData(0, 0, size, size);
