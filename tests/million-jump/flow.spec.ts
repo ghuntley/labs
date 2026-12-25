@@ -2,8 +2,8 @@ import { actions, eventually } from '@antithesishq/bombadil';
 import { ui } from './cells.ts';
 export * from './properties.ts';
 
-// Miss the lip, then tap onto 01 without steering. The bank should carry
-// the board off the left edge. Pause the next retry and return to the menu.
+// Miss the lip, then tap onto 01 without steering. Even with extra grip
+// and lip grace, coasting without another jump must end in the water.
 export const drop_swim_retry = actions(() => {
   const u = ui.current,
     click = (id: string) => [u.clicks[id] ?? 'Wait'];
@@ -32,10 +32,10 @@ export const wipeout_has_retry = eventually(() => ui.current.view === 'result' &
 export const pops_on_the_retry = eventually(
   () => ui.current.view === 'hud' && ui.current.run >= 4 && ui.current.phase === 'air',
 ).within(85, 'seconds');
-export const unsteered_ollie_drifts_off_the_first_disc = eventually(
-  () => ui.current.view === 'result' && ui.current.score === 1 && ui.current.hint.startsWith('clipped the rim'),
+export const coasting_past_the_first_disc_exhausts_lip_grace = eventually(
+  () => ui.current.view === 'result' && ui.current.score === 1 && ui.current.hint.startsWith('missed the edge'),
 ).within(95, 'seconds');
-export const pauses_after_the_drift = eventually(
+export const pauses_after_the_missed_pop = eventually(
   () => ui.current.view === 'paused' && ui.current.finish.startsWith('1/8'),
 ).within(100, 'seconds');
 export const back_to_launch = eventually(

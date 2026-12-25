@@ -52,7 +52,8 @@ export const pop_meter_tracks_supported_runout = always(() => {
   if (!(0 <= u.start && u.start <= u.end && u.end <= 100 && 0 <= u.marker && u.marker <= 100)) return false;
   const inside = u.marker >= u.start - 0.01 && u.marker <= u.end + 0.01;
   if (u.phase === 'air') {
-    return Math.abs(u.start - 21.81) < 0.01 && Math.abs(u.start + u.end - 100) < 0.01 &&
+    // The safe band now covers over 90% of the carve range, centered on zero.
+    return u.start > 0 && u.start < 5 && Math.abs(u.start + u.end - 100) < 0.01 &&
       (!u.hot || inside) && (u.cue !== 'balanced' || u.hot) && (u.cue !== 'ease off' || !u.hot);
   }
   const pop = u.cue === 'tap now!' || u.cue === 'release!';

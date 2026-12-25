@@ -171,13 +171,13 @@ try {
   await page.close();
   await observer.page.close();
   const desktop = await open(900, 540, true, false);
-  assert.match(await ride(desktop, t => ({ ...gestures(t), steer: 0 })), /^1\/8/);
+  assert.match(await ride(desktop, t => ({ ...gestures(t), steer: 0 })), /^2\/8/);
   assert.match(await desktop.page.textContent('#hint'), /Clipped the rim/);
-  assert.match(await ride(desktop, t => ({ ...gestures(t), steer: t >= 12 ? 1 : 0 })), /^0\/8/);
-  assert.match(await desktop.page.textContent('#hint'), /Slipped out/);
+  assert.match(await ride(desktop, t => ({ ...gestures(t), steer: t >= 12 ? 1 : 0 })), /^1\/8/);
+  assert.match(await desktop.page.textContent('#hint'), /Clipped the rim/);
   assert.match(await ride(desktop), /^8\/8/);
   await desktop.page.close();
-  console.log('ok: desktop drift, off-balance wipeout and clean run with A/D, arrows and Space');
+  console.log('ok: desktop drift, full-carve landing and clean run with A/D, arrows and Space');
   const solo = await open(375, 667, true);
   await solo.tap('play');
   await solo.wait('#hud');
