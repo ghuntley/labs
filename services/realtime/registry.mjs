@@ -151,6 +151,14 @@ const ridge = {
     (!prev || s.run > prev.run || (s.run === prev.run && s.s >= prev.s)),
 };
 
+// Gapshift shares the current two-channel rider codec, not the legacy shapes.
+// The convoy is clock-driven; clients never publish truck positions or times.
+const convoy = {
+  max: 8,
+  validate: (s, prev) => (rider(s) || ((flipping(s) || stunt(s) || combined(s)) && s.air > 0)) &&
+    (!s.crash || (!s.v && !s.air)) && (!prev || s.run > prev.run || (s.run === prev.run && s.s >= prev.s)),
+};
+
 // Public namespaces are opt-in. Keep old save decoders when adding schemas.
 export const registry = new Map([
   ['bunyip', game({ 'score-v1': board(points) }, shape({ score: points, depth: count(1_000) }))],
@@ -174,6 +182,7 @@ export const registry = new Map([
   ['roo', game({ 'kev-v1': punches, 'shazza-v1': punches, 'trev-v1': punches, 'gazza-v1': punches, 'rog-v1': punches },
     shape({ unlocked: count(5, 1) }))],
   ['skycat', game({ 'stock-v1': board(drop), 'open-v1': board(drop) }, skycat)],
+  ['gapshift', { liveModes: { 'convoy-v1': convoy }, boards: { 'score-v1': board(endless) } }],
   ['skyspine', {
     liveModes: { 'ridge-v1': ridge },
     boards: { 'distance-v1': board(endless), 'score-v2': board(endless),

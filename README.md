@@ -26,6 +26,7 @@ srv/                         static site content (index.html, art/, ...)
 games/decks-please/          Decks, Please: inspect pitch decks as the $5k Angel Investor (ES modules, pixel art + Web Audio)
 games/doof-screen/           DOOF SCREEN: bush-doof pole balancing, LED meme deck and shed upgrades (plain ES modules + Canvas 2D)
 games/hydroplane/            Hydroplane: skip across the harbor and wreck on the ferry in 11 cars (plain ES modules + local Three.js)
+games/gapshift/              Gapshift: tow an MTB into a sub-second moving tunnel between two driverless trucks (ES modules + local Three.js)
 games/skyspine/              Skyspine: endless downhill MTB, seeded alpine jumps and a streaming inverted city (ES modules + local Three.js)
 games/sniper/                Sniper: Val d’Acier, a 3D WWII Alpine sniper valley with drop-in PvP, garrison patrols and replayable X-ray kill shots (ES modules + local Three.js)
 games/rambo/                 rambo: blood yard, third-person survival shooter with mercenary waves and live drop-in PvP for up to eight players (plain ES modules + three.js)
@@ -63,6 +64,14 @@ nginx forwards `/realtime/` to `labs-realtime` on `127.0.0.1:8787` only. The
 private state directory holds `/var/lib/labs-realtime/labs.sqlite` and its WAL.
 Use SQLite online backup before migrations, not a copy of the live main file.
 The health path is `/realtime/v1/health`. Local harnesses use throwaway state.
+
+### Gapshift
+
+Open [Gapshift](https://labs.ghuntley.com/games/gapshift/) or `/games/gapshift/` on `serve-realtime`. Hold Tuck (W, ↑ or Space) to take the tow. Release on green and steer onto the blue ramp. The two gold bars represent the moving trailers, the lower blue strip your landing line. Carve with A/D, ←/→ or the stick. Use Skyspine’s Flip (S, ↓, F) and Trick (E, J, Shift) controls below, including simultaneous moves and double flips on kickers. Land a tunnel stunt for 8×. C changes camera, Esc pauses and R retries.
+
+The `convoy-v1` field seats eight. A fixed seed and the Labs server clock determine the moving windows. Standings are by distance; the trophy offers an optional casual `score-v1` board for finished runs. Best points stay local (`gapshift.best-v1`); no cloud saves. `?demo=1` runs the same course with a deterministic offline clock. The game uses the local Skyspine input, animation math, wire codec, [Barlow](games/skyspine/assets/OFL.txt) and [Three.js](games/skyspine/vendor/three.LICENSE.txt).
+
+Run `node --test tests/gapshift/*.test.mjs` and `test-realtime`. Against `serve-realtime`, use Bombadil with `tests/gapshift/{spec,flow.spec}.ts` on `/games/gapshift/?demo=1` for two minutes each. Run `node tests/gapshift/touch.mjs` and `node tests/gapshift/concurrent.mjs` separately with `CHROME` set and `playwright-core` on `NODE_PATH`.
 
 ### Skyspine
 

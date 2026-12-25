@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#0c1828">
+  <title>Gapshift — Twin-truck MTB stunt racing</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'%3E%3Crect width='36' height='36' rx='6' fill='%230c1828'/%3E%3Cpath fill='%23ffda00' d='M4 8h8l6 10-10 10H0l10-10zm13 0h8l6 10-10 10h-8l10-10Z'/%3E%3C/svg%3E">
+  <link rel="preload" href="../skyspine/assets/barlow.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="modulepreload" href="../skyspine/vendor/three.module.min.js">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body data-screen="title">
+  <svg hidden xmlns="http://www.w3.org/2000/svg">
+    <symbol id="cup" viewBox="0 0 24 24"><path d="M6.5 3h11v6a5.5 6 0 0 1-11 0zM6 5H2q0 7 6 7M18 5h4q0 7-6 7M12 16v5m-4 0h8"/></symbol>
+    <symbol id="people" viewBox="0 0 24 24"><circle cx="8.5" cy="7" r="3.6"/><path d="M2 20v-1a6.5 5.5 0 0 1 13 0v1zM16 4q6 3 0 6.5m2 4q4 1 4 5.5h-3"/></symbol>
+    <symbol id="speaker" viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3z" fill="currentColor"/><path d="M16 8q4 4 0 8m3-11q7 7 0 14"/></symbol>
+    <symbol id="silent" viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3z" fill="currentColor"/><path d="m16 9 6 6m0-6-6 6"/></symbol>
+    <symbol id="question" viewBox="0 0 24 24"><path stroke-width="2.9" d="M7.5 7.5C8.2.6 21 2.7 16 9.3c-1.2 1.5-4 2-4 5m0 4.5v.7"/></symbol>
+    <symbol id="next" viewBox="0 0 38 28"><path stroke="none" fill="currentColor" d="M0 1h10l10 13-10 13H0l10-13zm15 0h10l10 13-10 13H15l10-13z"/></symbol>
+    <symbol id="close" viewBox="0 0 24 24"><path d="m5 5 14 14M19 5 5 19"/></symbol>
+    <symbol id="pauseIcon" viewBox="0 0 24 24"><path stroke-width="5" stroke-linecap="butt" d="M8 4v16m8-16v16"/></symbol>
+    <symbol id="cam" viewBox="0 0 24 24"><path d="M2 6h13v12H2zm13 4 7-4v12l-7-4"/></symbol>
+    <symbol id="rotate" viewBox="0 0 24 24"><path d="M19 7a8.6 8.6 0 1 0 1.6 8M19 2v6h-6" stroke-width="2.7"/></symbol>
+    <symbol id="star" viewBox="0 0 24 24"><path d="m12 2 3 6.5 7 .8-5.2 5 1.4 7-6.2-3.5-6.2 3.5 1.4-7-5.2-5 7-.8Z"/></symbol>
+    <symbol id="clock" viewBox="0 0 24 24"><circle cx="12" cy="14" r="8"/><path d="M10 2h4m-2 1v2m6 2 2-2m-8 5v4l3 1"/></symbol>
+  </svg>
+  <main id="game">
+    <canvas id="scene" aria-label="Gapshift 3D country road"></canvas>
+    <section id="title">
+      <div class="riders"><svg><use href="#people"/></svg> 1–8 Riders</div>
+      <nav class="tools" aria-label="Options">
+        <button id="ranking" title="Leaderboard" aria-label="Leaderboard"><svg><use href="#cup"/></svg></button>
+        <button id="sound" title="Sound" aria-label="Sound" aria-pressed="true"><svg><use href="#speaker"/></svg></button>
+        <button id="help" title="How to play" aria-label="How to play"><svg><use href="#question"/></svg></button>
+      </nav>
+      <header><h1><img src="assets/gapshift.svg" width="827" height="149" alt="Gapshift"></h1><div class="subtitle">MTB Stunt Racing</div></header>
+      <div id="launch"><div id="record" hidden></div><button class="primary" id="play"><span>Play</span><svg><use href="#next"/></svg></button></div>
+      <footer><div id="keys"><span><kbd>A</kbd><kbd>D</kbd> Steer</span><span><kbd>Space</kbd> Hold to tow · Release on green</span><span><kbd>F</kbd> Flip</span><span><kbd>E</kbd> Trick</span><span><kbd>C</kbd> Camera</span></div><div id="touchHint">Hold Tuck to tow <b>•</b> Release on green</div></footer>
+    </section>
+    <section id="hud" hidden>
+      <div id="wind"></div><div id="flash"></div><div id="labels"></div>
+      <div id="stats"><div><strong id="speed">0</strong> km/h</div><div id="rev"><i></i></div><span id="meters"></span> <b id="score"></b></div>
+      <button id="live" aria-label="Live standings"></button><ol id="standings" hidden></ol>
+      <div id="timing"><div><span id="crossing"></span><svg><use href="#clock"/></svg><strong id="window"></strong></div>
+        <div id="track"><i></i><i></i><b></b></div><div id="align"><i></i><b></b></div>
+      </div>
+      <nav class="tools"><button id="camera" aria-label="Switch camera" title="Switch camera (C)"><svg><use href="#cam"/></svg></button><button id="pause" aria-label="Pause" title="Pause (Esc)"><svg><use href="#pauseIcon"/></svg></button></nav>
+      <div id="callout" hidden><strong id="cue"></strong><span id="detail"></span></div>
+      <div id="drive">
+        <div id="stick" role="group" aria-label="Drag to steer and select aerials"><svg viewBox="0 0 100 100"><path d="m45 12 5-5 5 5m0 76-5 5-5-5M15 43l-7 7 7 7m70 0 7-7-7-7"/></svg><span id="knob"></span></div>
+        <div id="actions">
+          <button id="flip"><svg><use href="#rotate"/></svg>Flip</button>
+          <button id="trick"><svg><use href="#star"/></svg>Trick</button>
+          <button id="tuck" aria-label="Hold to tuck, release to jump">Tuck<small>Jump ↑</small></button>
+        </div>
+      </div>
+    </section>
+    <section id="paused" class="veil" hidden><div class="sheet">
+      <div class="subtitle">Gapshift</div><h2>Paused</h2><p id="pauseStats"></p>
+      <button class="primary" id="resume">Resume <svg><use href="#next"/></svg></button>
+      <div class="options"><button id="restart">Restart</button><button id="quit">End run</button></div>
+    </div></section>
+    <section id="result" class="veil" hidden><div class="sheet">
+      <div class="subtitle" id="reason"></div><h2>Bailed!</h2>
+      <div id="totals"><div><b id="distance"></b>Distance</div><div><b id="gates"></b>Gaps</div><div><b id="points"></b>Points</div></div>
+      <p id="best"></p><button class="primary" id="again">Ride again <svg><use href="#next"/></svg></button>
+      <div class="options"><button id="boards">Leaderboard</button><button id="home">Menu</button></div>
+    </div></section>
+    <dialog id="guide" class="sheet" aria-labelledby="guideHeading">
+      <button id="closeHelp" aria-label="Close help"><svg><use href="#close"/></svg></button>
+      <h2 id="guideHeading">How to ride</h2>
+      <p>Two driverless trucks. One moving tunnel. Hold <b>Tuck</b> behind the SUV while the light is red. On <b>green</b>, release and aim for the blue ramp.</p>
+      <p>The top bars show the two trailer openings. The lower tick is your bike: steer into the blue zone. Hit the lip straight, clear both decks and catch the far ramp.</p>
+      <dl><dt>Steer</dt><dd>Stick · A D · ← →</dd><dt>Tuck / Jump</dt><dd>W · ↑ · Space</dd><dt>Flip</dt><dd>S · ↓ · F</dd><dt>Trick</dt><dd>E · J · Shift</dd><dt>Camera</dt><dd>C</dd><dt>Restart / Pause</dt><dd>R / Esc</dd></dl>
+      <p>Release Tuck to hop. Kickers launch automatically. Tap Flip for a backflip, hold for a double. Push up or hold Tuck for a frontflip, left for a 360 cork, right for a barrel roll.</p>
+      <p>Hold Trick to chain moves, starting with a tailwhip. Push up for a barspin, down for a no-hander, left for a tabletop or nac-nac, right for a superman or no-hander.</p>
+      <p>Mix flips and tricks in the same jump. Land upright to bank your combo and boost. A tunnel stunt pays 8×. Tap your rider count for live standings.</p>
+    </dialog>
+    <dialog id="board" class="sheet" aria-labelledby="boardTitle">
+      <button id="closeBoard" aria-label="Close leaderboard"><svg><use href="#close"/></svg></button>
+      <h2 id="boardTitle">Top riders</h2><div class="sub">All-time · Casual points</div><ol id="leaders"></ol><p id="boardStatus"></p>
+      <label><input id="publish" type="checkbox"> Publish my next runs with my guest name</label>
+      <p>Only bails and End run submit a score. Scores are client-reported.</p>
+    </dialog>
+    <div id="notice" role="status" hidden></div>
+  </main>
+  <script data-cfasync="false">
+    (() => {
+      const play = document.getElementById('play'), notice = document.getElementById('notice');
+      let press, pending;
+      for (const b of document.querySelectorAll('#game button')) {
+        if (!b.closest('#drive')) b.onclick = () => {
+          if (press) return press(b.id);
+          pending = b.id;
+          play.querySelector('span').textContent = 'Loading…';
+        };
+      }
+      function fail(error) {
+        notice.hidden = false;
+        notice.textContent = 'WebGL 2 required. Tap to reload.';
+        notice.onclick = () => location.reload();
+        console.warn('Gapshift unavailable', error);
+      }
+      import('./js/main.js').then(({ init }) => {
+        press = init(fail);
+        play.querySelector('span').textContent = 'Play';
+        if (pending) press(pending);
+      }).catch(fail);
+    })();
+  </script>
+</body>
+</html>
