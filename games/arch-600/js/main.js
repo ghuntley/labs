@@ -2,7 +2,7 @@ import { View } from './view.js';
 import { Sound } from './audio.js';
 import { bind } from './input.js';
 import { live } from './live.js';
-import { STEP, IMPACT_TIME, ROPE_BARS, isRoped, race, tick, pose, input, timing, result, clock, clamp } from './race.js';
+import { STEP, IMPACT_TIME, ROPE_BARS, isRoped, race, tick, pose, input, timing, result, clock, clamp, limbs } from './race.js';
 
 const $ = id => document.getElementById(id);
 const number = n => Math.round(n * 1000);
@@ -28,22 +28,19 @@ export function start() {
   if (trailer) return import('./trailer.js').then(({ director }) => director(view));
   const sound = new Sound();
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-  let screen = 'title', camera = 'pov', r = race(), world, client, unwatch, tornDown = false;
-  let publish = false, submission, board = 'time-v2', boardGen = 0, scores = [];
-  let best = read('bars-v2', 600), fastest = read('ms-v2', 86400000);
+  let screen = 'title', camera = 'drone', r = race(), world, client, unwatch, tornDown = false;
+  let publish = false, submission, board = 'time-v3', boardGen = 0, scores = [];
+  let best = Math.max(read('bars-v2', 600), read('bars-v3', 600)), fastest = read('ms-v3', 86400000);
   let last = 0, accum = 0, now = 0, down = 0, look = false, apex = -10, ending = 0;
   let until = 0, priority = 0, caught = -1, rank = 1, field = 1;
   const playing = () => screen === 'hud' && !r.finished;
   const reset = bind(() => playing() && !r.fall, name => {
     sound.unlock();
     if (name === 'look') look = true;
-    else input(r, name === 'left' ? 0 : name === 'right' ? 1 : name);
-  }, (name, cancelled) => {
+    else input(r, name);
+  }, name => {
     if (name === 'look') look = false;
-    if (name === 'pump' && playing()) {
-      if (cancelled) r.pump = false;
-      else input(r, 'release');
-    }
+    else input(r, name, false);
   });
   const change = to => {
     document.activeElement?.blur();
@@ -53,7 +50,7 @@ export function start() {
     last = 0;
   };
   function release() {
-    r.pump = false; look = false; reset();
+    look = false; reset();
     world?.leave();
     sound.sleep();
   }
@@ -71,8 +68,12 @@ export function start() {
     world?.play();
   }
   function play() {
-    if (document.hidden || screen === 'hud') return;
-    r = race(); camera = 'pov';
+    if (document.hidden) return;
+    if (screen === 'hud') {
+      if (r.finished || (r.fall && !r.fall.roped)) complete();
+      else release();
+    }
+    r = race(); camera = 'drone';
     $('pause').disabled = $('camera').disabled = false;
     rank = field = 1; accum = down = ending = until = priority = 0; apex = -10; caught = -1;
     $('call').hidden = true;
@@ -91,10 +92,10 @@ export function start() {
     const runId = submission;
     release(); change('result');
     const ms = number(r.elapsed);
-    best = Math.max(best, r.bar, read('bars-v2', 600)); store('bars-v2', best);
+    best = Math.max(best, r.bar, read('bars-v3', 600)); store('bars-v3', best);
     if (r.finished) {
-      fastest = Math.min(ms, fastest || Infinity, read('ms-v2', 86400000) || Infinity);
-      store('ms-v2', fastest);
+      fastest = Math.min(ms, fastest || Infinity, read('ms-v3', 86400000) || Infinity);
+      store('ms-v3', fastest);
     }
     $('finish').textContent = r.finished ? clock(ms) : `Bar ${r.bar} / 600`;
     $('runInfo').textContent = r.finished ? `600 bars · ${field > 1 ? `Place ${rank} of ${field}` : 'Across the gorge'}` :
@@ -104,7 +105,7 @@ export function start() {
     }));
     const receipt = $('receipt');
     receipt.textContent = `Personal best: ${fastest ? clock(fastest) : `bar ${best}`}`;
-    if (!r.bar) { receipt.textContent = 'Tap Left once as the needle moves right through gold. Auto-grab does the rest.'; return; }
+    if (!r.bar) { receipt.textContent = 'Hold Q + P to reach. Switch to W + O when you catch the bar.'; return; }
     if (!runId) return;
     if (!client?.playerId || !navigator.onLine) { receipt.textContent = 'Offline · not submitted'; return; }
     receipt.textContent = 'Sending result…';
@@ -126,7 +127,7 @@ export function start() {
     unwatch?.();
     const gen = ++boardGen;
     board = key; scores = [];
-    const speed = key === 'time-v2';
+    const speed = key === 'time-v3';
     $('fast').setAttribute('aria-pressed', String(speed)); $('far').setAttribute('aria-pressed', String(!speed));
     $('rows').replaceChildren();
     $('status').textContent = client ? 'Fetching records…' : 'Offline · play solo';
@@ -149,7 +150,7 @@ export function start() {
   const guide = () => $('help').showModal();
   for (const [key, handler] of Object.entries({ play, pause, resume, restart: play, again: play, quit: menu, home: menu,
     sound: toggle, effects: toggle, guide, how: guide, leaders: openBoard, board: openBoard, bank: complete,
-    fast: () => watch('time-v2'), far: () => watch('bars-v2'),
+    fast: () => watch('time-v3'), far: () => watch('bars-v3'),
     publish: () => {
       publish = !publish;
       $('publish').setAttribute('aria-pressed', String(publish));
@@ -170,7 +171,7 @@ export function start() {
       ready: beat.ready, perfect: beat.perfect, left: Math.round(r.grip[0]), right: Math.round(r.grip[1]) });
     hud.classList.toggle('critical', risk && !fall);
     $('bar').textContent = r.bar;
-    $('safety').textContent = roped ? `Safety rope · 1–${ROPE_BARS}` : 'Free solo';
+    $('safety').textContent = roped ? `Safety rope · 0–${ROPE_BARS}` : 'Free solo';
     $('phase').textContent = r.bar < 300 ? 'Ascent' : r.bar === 300 ? 'Middle' : r.finished ? 'Finish' : 'Descent';
     $('timer').textContent = clock(number(r.elapsed));
     $('trackFill').style.width = $('marker').style.left = `${r.bar / 6}%`;
@@ -195,14 +196,15 @@ export function start() {
       if (i >= tags.length) $('labels').children[i].hidden = true;
       $('dots').children[i].hidden = i >= tags.length;
     }
+    const pair = next ? 'wo' : 'qp';
+    for (const key of limbs) $(key).classList.toggle('next', state === 'swing' && pair.includes(key));
     for (const h of [0, 1]) {
-      const el = $(h ? 'right' : 'left'), g = Math.round(r.grip[h]);
-      el.classList.toggle('next', h === next && state === 'swing' && !r.pump);
+      const el = $(limbs[h]), g = Math.round(r.grip[h]);
       el.style.setProperty('--grip', g < 24 ? '#ff5a37' : 'var(--mint)');
       el.style.setProperty('--pct', `${g}%`);
       el.querySelector('strong').textContent = `${g}%`;
     }
-    const back = !r.move && r.omega < 0, hand = next ? 'Right' : 'Left';
+    const back = !r.move && r.omega < 0;
     $('needle').style.left = `${clamp(beat.pos) * 100}%`;
     $('zone').style.left = `${beat.low * 100}%`;
     $('zone').style.width = `${(beat.high - beat.low) * 100}%`;
@@ -211,23 +213,23 @@ export function start() {
       $('sweet').style.width = `${(beat.sweetHigh - beat.sweetLow) * 100}%`;
     }
     $('swing').classList.toggle('back', back || !!r.chalk);
-    $('zone').classList.toggle('split', r.pump && r.bar <= 597);
-    $('power').textContent = r.move ? 'In flight' : r.chalk ? 'Chalking' : back ? '‹ Backswing' :
-      beat.pos > beat.high ? 'Wait' : r.pump ? (beat.ready ? `Release ×${beat.count}` : 'Hold dyno') :
-      beat.ready ? 'Tap now ›' : 'Swing ›';
-    $('pump').classList.toggle('ready', r.pump && beat.ready);
+    $('power').textContent = r.move ? `Dyno ×${r.move.count}` : r.chalk ? 'Chalking' :
+      r.strain > .15 ? 'Untangle!' : `${next ? 'W + O' : 'Q + P'} · ${back ? 'Backswing' : 'Reach'}`;
     $('combo').hidden = r.combo < 2;
     // Two thresholds keep a gust from flashing on and off near its peak.
     const gust = $('gust');
     gust.hidden = !!fall || r.finished || Math.abs(r.wind) < (gust.hidden ? .5 : .32);
     if (!gust.hidden) gust.textContent = r.wind > 0 ? 'Wind gust →' : '← Wind gust';
-    const tip = r.bar < 3 ? ' · Auto-grab' : r.bar < 10 ? ' · Mint = Perfect' : r.bar === ROPE_BARS ? ' · Last roped bar' : '';
+    const tip = r.bar < 4 ? 'Hold the lit pair · Switch on catch' : r.bar < 7 ? 'Kick both legs for a dyno' :
+      r.bar === ROPE_BARS ? 'Last roped bar' : '';
     $('prompt').textContent = r.finished || fall?.impact ? '' :
       fall?.roped ? `Safety rope · Back to Bar ${r.bar}` :
       fall ? `Freefall · ${Math.ceil(fall.depth - fall.drop)} m left · ${Math.round(fall.speed)} m/s` :
       r.chalk ? `${r.chalk.hand ? 'Right' : 'Left'} tape · ${Math.round(r.tape[r.chalk.hand])}%` :
-      r.move ? `Auto-grab · Bar ${r.bar + r.move.count}` : r.pump ? 'Release dyno in gold' :
-      risk ? 'Low grip · Chalk now' : `Tap ${hand} in gold${tip}`;
+      r.move ? `Keep ${next ? 'W' : 'Q'} extended · Bar ${r.bar + r.move.count}` :
+      r.strain > .15 ? 'Release one arm' : r.grip[1 - next] < 30 ? 'Grip slipping · Reach now' :
+      risk ? 'Low grip · Chalk the free hand' :
+      r.held > 1.3 ? `Kick ${next ? 'O' : 'P'} again on the forward swing` : tip;
     $('call').hidden = now >= until;
   }
   for (let i = 0; i < 7; i++) {
@@ -273,9 +275,10 @@ export function start() {
     if (document.hidden || (screen !== 'title' && screen !== 'hud')) return;
     const elapsed = last ? (timestamp - last) / 1000 : 0;
     last = timestamp;
-    // Never skip a whole timing band on a slow frame. The race clock still
-    // charges wall time, including any simulation time lost to a stall.
-    const dt = Math.min(screen === 'hud' && !r.fall && !r.finished ? .05 : .5, elapsed);
+    // Keep short swings and rope arrests visible even on a slow frame. The
+    // race clock still charges wall time lost to a stall.
+    const limit = r.fall?.roped ? .1 : playing() && !r.fall ? .05 : .5;
+    const dt = Math.min(limit, elapsed);
     now += dt;
     if (screen === 'title') { view.render(r, [], 'title', now); return; }
     view.adapt(elapsed);
@@ -304,7 +307,7 @@ export function start() {
     if (!e.persisted) { tornDown = true; world?.close(); }
   });
   window.addEventListener('pageshow', () => { last = 0; });
-  window.addEventListener('blur', () => { reset(); look = false; r.pump = false; });
+  window.addEventListener('blur', reset);
   window.addEventListener('resize', () => view.resize());
   $('scene').addEventListener('webglcontextlost', e => { e.preventDefault(); pause(); });
   audio(!read('mute', 1)); menu();

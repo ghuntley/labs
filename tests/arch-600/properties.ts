@@ -27,7 +27,7 @@ export const arch_and_progress_agree = always(() => {
 export const safety_badge_matches_last_secure_bar = always(() => {
   const u = ui.current;
   return u.view !== 'hud' || (u.roped === (u.bar <= ROPE_BARS) &&
-    u.safety === (u.roped ? `Safety rope · 1–${ROPE_BARS}` : 'Free solo'));
+    u.safety === (u.roped ? `Safety rope · 0–${ROPE_BARS}` : 'Free solo'));
 });
 export const ready_only_in_the_forward_band = always(() => {
   const u = ui.current;
@@ -49,9 +49,15 @@ export const streak_cannot_exceed_secure_bars = always(() => {
   const n = Number(u.combo.split('×')[1]);
   return Number.isInteger(n) && n >= 2 && n <= u.bar;
 });
-export const flight_shows_auto_grab_without_a_second_input = always(() => {
+export const live_pads_show_cross_body_rhythm_and_pressed_state = always(() => {
   const u = ui.current;
-  return u.view !== 'hud' || u.state !== 'reach' || (!u.litHand && !u.ready && u.prompt.startsWith('Auto-grab'));
+  return !u.screen || (u.marked && (u.view === 'hud' ?
+    u.lit === (u.state !== 'swing' ? '' : u.next === '0' ? 'qp' : 'wo') : !u.keys));
+});
+export const dyno_shows_the_airborne_hand_until_contact = always(() => {
+  const u = ui.current;
+  return u.view !== 'hud' || u.state !== 'reach' || (!u.lit && !u.ready && u.power.startsWith('Dyno') &&
+    u.prompt.startsWith(u.next === '0' ? 'Keep Q' : 'Keep W'));
 });
 export const plunge_has_no_grab_or_chain = always(() => {
   const u = ui.current;

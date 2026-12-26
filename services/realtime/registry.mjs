@@ -256,15 +256,29 @@ const crossing = {
     (!prev?.drop || (prev.bar <= archRopeBars && prev.drop <= archRopeDrop) ||
       (s.bar === prev.bar && s.drop >= prev.drop)),
 };
+// Articulated crossing. Angles in centiradians, lengths in cm. The clip
+// follows the secure bar, not the airborne position or either extending arm.
+const jointAngle = count(260, -260);
+const articulated = shape({ bar: count(600), p: count(60050), a: count(155, -155), pitch: count(250, -350),
+  armL: jointAngle, armR: jointAngle, legL: jointAngle, legR: jointAngle, left: count(1), right: count(1),
+  length: count(78, 62), lift: count(100, -100), sway: count(100, -100), drop: count(21600), drift: count(1200, -1200) });
+const crossingV3 = {
+  max: 8,
+  validate: (s, prev) => articulated(s) && s.bar >= (prev?.bar ?? 0) &&
+    integer(s.p, s.bar * 100, s.bar * 100 + 350) && (s.bar > archRopeBars || s.drop <= archRopeDrop) &&
+    (!s.drop || (s.left === 1 && s.right === 1)) &&
+    (!prev?.drop || prev.bar <= archRopeBars || (s.bar === prev.bar && s.drop >= prev.drop)),
+};
 const archTime = ({ score, stats }) => exact(stats, 'ms') && integer(stats.ms, 1, 86_400_000) && score === 86_400_000 - stats.ms;
 
 // Public namespaces are opt-in. Keep old save decoders when adding schemas.
 export const registry = new Map([
   ['arch-600', {
-    liveModes: { 'crossing-v1': arch, 'crossing-v2': crossing },
+    liveModes: { 'crossing-v1': arch, 'crossing-v2': crossing, 'crossing-v3': crossingV3 },
     boards: {
       'bars-v1': board(count(600, 1)), 'time-v1': archTime,
       'bars-v2': board(count(600, 1)), 'time-v2': archTime,
+      'bars-v3': board(count(600, 1)), 'time-v3': archTime,
     },
   }],
   ['bunyip', game({ 'score-v1': board(points) }, shape({ score: points, depth: count(1_000) }))],

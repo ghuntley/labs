@@ -18,7 +18,8 @@ export const ui = extract(({ document: d, window: w }) => {
   const gl = rendered && canvas?.getContext('webgl2');
   const hud = el('hud')?.dataset;
   const buttons = Array.from(d.querySelectorAll<HTMLElement>('#game button:enabled')).filter(n => n.getClientRects().length);
-  const motion = ['left', 'right', 'pump', 'chalk', 'look'];
+  const pads = ['q', 'w', 'o', 'p'];
+  const motion = [...pads, 'chalk', 'look'];
   const clicks = Object.fromEntries(buttons.flatMap(n => {
     const rect = n.getBoundingClientRect(), point = { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 };
     if (!n.contains(d.elementFromPoint(point.x, point.y))) return [];
@@ -26,20 +27,25 @@ export const ui = extract(({ document: d, window: w }) => {
   }));
   return {
     listed: !['/', '/games/'].includes(w.location.pathname) || (d.querySelectorAll('a[href="/games/arch-600/"]').length === 1 &&
-      !!d.querySelector('a[href="/games/arch-600/"]')?.parentElement?.textContent?.includes('600 monkey bars')),
+      !!d.querySelector('a[href="/games/arch-600/"]')?.parentElement?.textContent?.includes('600 monkey bars') &&
+      !!d.querySelector('a[href="/games/arch-600/"]')?.parentElement?.textContent?.includes('QWOP')),
     screen: here && d.body?.dataset.screen,
     view: ['title', 'hud', 'paused', 'result'].filter(id => here && shown(id)).join(','),
     modal: d.querySelector('dialog[open]')?.id, clicks, error: shown('error'), rendered,
     valid: !!gl && !gl.isContextLost() && gl.drawingBufferWidth === canvas?.width && gl.drawingBufferHeight === canvas?.height,
     locked: d.querySelector('meta[name=viewport]')?.getAttribute('content') === 'width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover' &&
-      ['scene', ...motion].every(id => el(id) && w.getComputedStyle(el(id)!).touchAction === 'none') &&
+      ['scene', ...motion].every(id => el(id) && w.getComputedStyle(el(id)!).touchAction === 'none' &&
+        w.getComputedStyle(el(id)!).userSelect === 'none') && d.documentElement.scrollWidth === w.innerWidth &&
       !!el('play') && w.getComputedStyle(el('play')!).touchAction === 'manipulation',
     sized: buttons.every(b => { const r = b.getBoundingClientRect(); return r.width >= 44 && r.height >= 44; }),
     accessible: motion.every(id => !!clicks[id]) && !!clicks.camera,
     controls: shown('controls') || shown('swing'), ready: hud?.ready === 'true',
     drop: Number(hud?.drop), wipeout: text('runInfo').startsWith('Wipeout'),
     forward: !el('swing')?.classList.contains('back'),
-    prompt: text('prompt'), litHand: !!d.querySelector('#controls .next'),
+    prompt: text('prompt'), power: text('power'), lit: pads.filter(k => el(k)?.classList.contains('next')).join(''),
+    keys: pads.filter(k => el(k)?.classList.contains('down')).join(''),
+    marked: pads.every(k => text(k).toLowerCase().startsWith(k) &&
+      (el(k)?.getAttribute('aria-pressed') === 'true') === el(k)?.classList.contains('down')),
     marker: parseFloat(el('needle')?.style.left ?? ''), zone: parseFloat(el('zone')?.style.left ?? ''),
     width: parseFloat(el('zone')?.style.width ?? ''),
     perfect: hud?.perfect === 'true', sweetVisible: shown('sweet'),

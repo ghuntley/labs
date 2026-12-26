@@ -77,6 +77,15 @@ export class View {
     root.y -= p.drop;
     root.z -= p.drift;
     const tags = [];
+    if (!title && !r.fall && !r.finished && mode !== 'wide') {
+      const target = r.bar + (r.move?.count ?? 1), side = r.next ? 1 : -1;
+      const x = side * (pov && portrait ? .23 : .334);
+      cast.link(0xffbe0f, pivot(target, x - .154), pivot(target, x + .154), .038);
+      for (const end of [-1, 1]) {
+        const edge = x + .13 * end;
+        cast.link(0x10283a, pivot(target, edge - .009), pivot(target, edge + .009), .04);
+      }
+    }
     if (r.fall?.impact) burst(cast, root, r.fall.after);
     else if (!pov) athlete(cast, p, t, title);
     else if (!plunge) hands(cast, p, r, t, portrait, opts.intro || 0);
@@ -124,14 +133,21 @@ export class View {
       const pitch = s + .23 - a * .05 - .13 * r.wind;
       cam.rotation.set(mix(pitch, -1.48, v), .076 + .21 * sway + v * .3, 0);
       roll = -.17 * sway + Math.sin(t * 3.1) * .014 - .26 * v + flight * (m?.hand ? .09 : -.09);
-      fov = (portrait ? 111 : 96) + 3 * a + (r.pump ? 4 : 0) + 8 * flight;
+      fov = (portrait ? 111 : 96) + 3 * a + 2 * Math.abs(p.pitch) + 8 * flight;
     } else if (mode === 'wide') {
       cam.position.set(-320, 255, 109); cam.lookAt(0, 191, 0); fov = 46;
     } else {
       const overtake = mode === 'overtake';
-      const distance = opts.distance ?? (portrait ? 5.6 : 4.25) - (opts.down || 0) * 2;
-      const az = opts.azimuth ?? (overtake ? -.98 : -.43);
-      const lift = opts.lift ?? (overtake ? -.62 : .15 + 3 * (opts.down || 0));
+      const distance = opts.distance ?? (portrait ? 4.6 : 3.92) - (opts.down || 0) * 1.65;
+      const az = opts.azimuth ?? (overtake ? -.98 : .52);
+      const lift = opts.lift ?? (overtake ? -.62 : -.3 + 3 * (opts.down || 0));
+      // Ease the tracking trolley onto a new grip instead of snapping the
+      // camera by a whole rung at contact. The climber stays world locked.
+      if (mode === 'drone' && !r.fall && opts.catchAge < .24) {
+        const trail = (1 - ease(opts.catchAge / .24)) * .38;
+        root.y -= Math.tan(slope(p.p)) * trail;
+        root.z += trail;
+      }
       cam.position.copy(root).add(V(-Math.cos(az) * distance, lift, Math.sin(az) * distance));
       cam.lookAt(root.clone().add(V(overtake ? .6 : 0, -1.06, -.25)));
       fov = portrait ? 69 : 58;

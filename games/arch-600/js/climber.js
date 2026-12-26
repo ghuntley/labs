@@ -1,5 +1,5 @@
 import { V, frame } from './shapes.js';
-import { height, zAt, slope, clamp, ease, isRoped, ROPE_BARS, ROPE_DROP } from './race.js';
+import { height, zAt, slope, clamp, ease, isRoped, joints, ROPE_BARS, ROPE_DROP } from './race.js';
 import { ropeAnchor } from './bridge.js';
 
 const skin = 0xd98457, ink = 0x141d2d, blue = 0x1455de, seam = 0x33465e, snow = 0xf5f2e9;
@@ -27,15 +27,15 @@ export function lanyard(batch, p, clip) {
 export function athlete(batch, p, t, title = false) {
   const x = p.x || 0, id = p.seatId || 0, shirt = jerseys[id ? (id - 1) % 7 + 1 : 0];
   const suit = id ? 0x212d44 : blue, helmet = id ? shirt : 0xff7715;
-  const hang = pivot(p.p, x + p.sway);
-  const swing = p.a, bob = .028 * Math.sin(t * 3.7 + id);
-  hang.y += -.766 + .119 * swing * swing - p.drop + bob;
-  hang.z -= .39 * swing + p.drift;
-  // Cached v2 clients can still plunge beyond the reach of the rope.
-  const roped = isRoped(p.bar) && p.drop <= ROPE_DROP;
-  const spin = Math.sqrt(p.drop) * (roped ? .1 : .72);
-  const base = frame(hang, -.16 + .28 * swing - spin, title ? 2.12 : .16 + spin * .42,
-    .11 * swing + (title ? -.13 : 0) + .48 * Math.sin(spin));
+  const swing = p.a, rig = joints(p), origin = pivot(p.p, x).add(V(0, -p.drop, -p.drift));
+  const arc = frame(origin, slope(p.p));
+  const hang = title ? origin.clone().add(V(0, -.766 + .119 * swing * swing + .028 * Math.sin(t * 3.7), -.39 * swing)) :
+    V(p.sway, rig.y, -rig.x).applyMatrix4(arc);
+  const roped = isRoped(p.bar), spin = Math.sqrt(p.drop) * (roped ? .1 : .72);
+  const twist = .17 * (p.armR - p.armL) + .12 * (p.legL - p.legR);
+  const base = frame(hang, title ? -.16 + .28 * swing : p.pitch - spin,
+    title ? 2.12 : .12 + twist + spin * .42,
+    .11 * swing + (title ? -.13 : .45 * p.sway + .14 * (p.right - p.left)) + .48 * Math.sin(spin));
   const ball = (c, pos, a, b, d, rot, world = base) => batch.add('ball', c, pos, a, b, d, rot, world);
   const box = (c, pos, a, b, d, rot, world = base) => batch.add('box', c, pos, a, b, d, rot, world);
   const link = (c, a, b, w, type = 'rod', world = base) => batch.link(c, a, b, w, type, world);
@@ -58,7 +58,8 @@ export function athlete(batch, p, t, title = false) {
       box(i ? suit : orange, V(i * .061, -.18, .161 * side), .04, .1, .012, [0, 0, -.31]);
     }
   }
-  const head = matrixAt(base, V(0, .174, -.025), title ? .19 : -.06, title ? -.51 : .15, -.06);
+  const head = matrixAt(base, V(0, .174, -.025), title ? .19 : .22 - .34 * p.pitch,
+    title ? -.51 : .18 * (p.left - p.right) - .58 * twist, -.06 - .45 * p.sway);
   ball(0x5c3024, V(0, .015, .032), .139, .165, .132, null, head);
   ball(skin, V(0, -.006, -.015), .136, .166, .142, null, head);
   ball(0x9c4e31, V(0, -.075, -.065), .106, .093, .095, null, head);
@@ -87,17 +88,20 @@ export function athlete(batch, p, t, title = false) {
   }
   for (const s of [-1, 1]) {
     const direction = title ? -s : s;
-    const free = direction > 0 ? p.right : p.left;
-    const hand = pivot(direction > 0 ? p.r : p.l, x + direction * (title ? .393 : .334));
-    if (p.drop) {
-      const loose = V(.87 * s, -.03 + .23 * Math.sin(spin * 3 + s), -.22).applyMatrix4(base);
-      hand.lerp(loose, free);
-    } else hand.y -= free * .15;
+    const free = title ? 0 : direction > 0 ? p.right : p.left;
+    const wrist = rig.hands[+(direction > 0)], arm = direction > 0 ? p.armR : p.armL;
+    const hand = title ? pivot(direction > 0 ? p.r : p.l, x + direction * .393) :
+      V(direction * (.334 + .09 * free) + free * p.sway, wrist.y, -wrist.x).applyMatrix4(arc);
     const shoulder = V(.222 * s, -.064, 0).applyMatrix4(base);
+    if (p.drop) {
+      const loose = V(.68 * s, .42 * Math.cos(arm * 2), -.41 * Math.sin(arm * 2)).applyMatrix4(base);
+      hand.lerp(loose, ease(p.drop / .45));
+    }
     const elbow = shoulder.clone().lerp(hand, .486);
-    const flex = clamp(.82 - shoulder.distanceTo(hand), 0, .28);
-    elbow.x += direction * (.076 + flex * .59);
-    elbow.z += (title ? -1 : 1) * (.088 + flex * .45);
+    const flex = clamp(.88 - shoulder.distanceTo(hand), 0, .44);
+    elbow.x += direction * (.045 + flex * .65);
+    elbow.z += (title ? -1 : 1) * (.062 + flex * .42);
+    elbow.y -= free * .14 * Math.cos(arm);
     const sleeve = s > 0 ? suit : skin;
     const cuff = shoulder.clone().lerp(elbow, .5);
     batch.link(sleeve, shoulder, elbow, .083, 'taper');
@@ -110,8 +114,12 @@ export function athlete(batch, p, t, title = false) {
     batch.link(teal, V(hand.x - .048, hand.y + .042, hand.z), V(hand.x + .048, hand.y + .042, hand.z), .027);
     const kick = Math.sin(t * 3.5 + id) * .086 + .22 * swing;
     const hip = V(.123 * s, -.606, 0);
-    const knee = V(s * (.188 + (s < 0 ? .08 : 0)), -.99 + s * kick * .41, -.14 - s * kick - (title && s > 0 ? .16 : 0));
-    const ankle = V(knee.x + .044 * s, knee.y - .29 - s * kick * .4, knee.z + .33 - s * kick + (title ? .12 : 0));
+    const hipAngle = (s < 0 ? p.legL : p.legR) + .32;
+    const shin = hipAngle - .86 - .54 * Math.sin(hipAngle * 2);
+    const knee = title ? V(s * (.188 + (s < 0 ? .08 : 0)), -.99 + s * kick * .41, -.14 - s * kick - (s > 0 ? .16 : 0)) :
+      hip.clone().add(V(s * (.072 + .066 * Math.abs(Math.sin(hipAngle))), -.434 * Math.cos(hipAngle), -.434 * Math.sin(hipAngle)));
+    const ankle = title ? V(knee.x + .044 * s, knee.y - .29 - s * kick * .4, knee.z + .45 - s * kick) :
+      knee.clone().add(V(.047 * s, -.438 * Math.cos(shin), -.438 * Math.sin(shin)));
     if (title && s < 0) { ankle.y -= .17; ankle.z -= .28; }
     link(skin, hip, knee, .106, 'taper');
     link(ink, hip, hip.clone().lerp(knee, .74), .139, 'taper');
@@ -119,7 +127,7 @@ export function athlete(batch, p, t, title = false) {
     ball(skin, knee, .08, .083, .082);
     link(skin, knee, ankle, .079, 'taper');
     link(snow, knee.clone().lerp(ankle, .6), ankle, .067);
-    const shoe = matrixAt(base, ankle, -.53, -.17 * s);
+    const shoe = matrixAt(base, ankle, title ? -.53 : .68 * shin, -.17 * s);
     ball(ink, V(0, -.034, -.044), .091, .082, .15, null, shoe);
     ball(snow, V(0, -.092, -.05), .097, .043, .162, null, shoe);
     ball(0x223044, V(0, -.116, -.046), .091, .028, .156, null, shoe);
@@ -173,18 +181,18 @@ export function fallingHands(batch, eye, r, portrait) {
 export function hands(batch, p, r, t, portrait, intro = 0) {
   const offset = V(0, -p.drop, -p.drift);
   const arch = frame(pivot(p.p).add(offset), slope(p.p));
-  const centers = [];
+  const centers = [], rig = joints(p);
   for (const s of [-1, 1]) {
-    const h = +(s > 0), b = h ? p.r : p.l;
+    const h = +(s > 0), b = p.p, tip = rig.hands[h];
     const open = Math.max(intro, h ? p.right : p.left), shake = r.chalk ? open : intro;
-    const target = pivot(b, s * (portrait ? .229 : .325)).add(offset);
-    const hand = frame(target, slope(b));
+    // Compress the trailing arm into the helmet camera's near field.
+    const hand = matrixAt(arch, V(s * (portrait ? .229 : .325), Math.max(-.64, tip.y), -Math.max(-.07, tip.x)));
     const x = -s * (shake * (portrait ? .085 : .066) + open * .021) + Math.sin(t * 46) * shake * .019;
-    const wrist = matrixAt(hand, V(x, -open * .171 - shake * .225, open * .081 + .06 * shake),
+    const wrist = matrixAt(hand, V(x, -open * .055 - shake * .08, open * .04 + .06 * shake),
       open * .19 + shake * .45, s * (.1 + open * .29 + shake * 2.45), s * (.06 + open * .235 + shake * .19));
     glove(batch, wrist, s, open, r.tape[h]);
     const a = V(0, -.103, .052).applyMatrix4(wrist);
-    const elbow = V(s * (portrait ? .328 : .55), -.647, .415).applyMatrix4(arch);
+    const elbow = V(s * (portrait ? .328 : .55), -.58 - p.length * .13 + tip.y * .32, .415 - tip.x * .32).applyMatrix4(arch);
     // Continue behind the eye even at the widest lunge.
     const upper = V(s * .44, -.846, 1.06).applyMatrix4(arch);
     const arm = h ? blue : skin;

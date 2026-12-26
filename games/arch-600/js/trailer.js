@@ -1,4 +1,4 @@
-import { STEP, GAP, laneX, race, pose, tick, input, timing, clamp } from './race.js';
+import { STEP, GAP, laneX, race, pose, tick, input, timing, clamp, slope } from './race.js';
 
 // Capture is a local, clockless stage. It never creates the SDK, opens a
 // socket, writes bests, plays audio or uses requestAnimationFrame.
@@ -35,7 +35,15 @@ export function director(view) {
     rig.bar = Math.floor(bar);
     rig.angle = .44 * Math.sin(time * 5.5 + phase);
     rig.sway = .08 * Math.cos(time * 2.5 + phase);
-    rig.move = speed && bar < 600 ? { start: 0, x: (bar % 1) * GAP, target: GAP, radius: 0, hand: rig.bar % 2, count: 1 } : null;
+    rig.next = rig.bar % 2;
+    const u = bar % 1, cycle = Math.sin(time * 5.5 + phase);
+    rig.pitch = .35 * cycle;
+    for (const h of [0, 1]) {
+      rig.legs[h].angle = .44 + (h ? cycle : -cycle);
+      rig.arms[h].angle = h === rig.next ? -1.25 + 1.7 * u : -.4;
+    }
+    rig.move = speed && bar < 600 ? { age: u, duration: 1, length: .77, y: 0,
+      x: u * GAP / Math.cos(slope(bar)), hand: rig.next, count: 1 } : null;
     rig.finished = bar >= 600;
   }
   function render() {
@@ -61,9 +69,9 @@ export function director(view) {
     }
     render(); return state();
   }
-  function action(name) {
+  function action(name, pressed = true) {
     if (rate) { rate = 0; r.move = null; r.time = time; }
-    input(r, name === 'left' ? 0 : name === 'right' ? 1 : name);
+    input(r, name.toLowerCase(), pressed);
   }
   reset();
   window.__TRAILER__ = { reset, step, render, state, camera, climber: place, rivals: putRivals, action, canvas,

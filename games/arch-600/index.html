@@ -42,7 +42,7 @@
         <div class="start"><button class="primary" id="play"><span>Start climb</span><svg><use href="#ahead"/></svg></button>
           <small id="personal" hidden></small></div>
       </div>
-      <footer><span><kbd>A</kbd><kbd>D</kbd> Launch · Auto-grab</span><span><kbd>Space</kbd> Pump / Dyno</span><span><kbd>C</kbd> Chalk</span><span><kbd>V</kbd> Camera</span></footer>
+      <footer><span><kbd>Q</kbd><kbd>W</kbd> Arms</span><span><kbd>O</kbd><kbd>P</kbd> Legs</span><span><kbd>C</kbd> Chalk</span><span><kbd>V</kbd> Camera</span><span><kbd>R</kbd> Retry</span></footer>
     </section>
     <section id="hud" hidden>
       <div id="labels"></div>
@@ -55,10 +55,11 @@
       <div id="call" role="status" hidden></div>
       <div id="prompt"></div>
       <div id="controls">
-        <button id="left" class="grab" aria-label="Left hand"><svg><use href="#hand"/></svg><span>Left <kbd>A</kbd></span><strong></strong><i></i></button>
-        <button id="right" class="grab" aria-label="Right hand"><svg><use href="#hand"/></svg><span>Right <kbd>D</kbd></span><strong></strong><i></i></button>
-        <button id="chalk">Chalk <kbd>C</kbd></button>
-        <button id="pump">Dyno <kbd>Space</kbd></button>
+        <button id="q" class="pad" aria-label="Q · Left arm" aria-pressed="false"><b>Q</b>L Arm<strong></strong><i></i></button>
+        <button id="w" class="pad" aria-label="W · Right arm" aria-pressed="false"><b>W</b>R Arm<strong></strong><i></i></button>
+        <button id="o" class="pad" aria-label="O · Left leg" aria-pressed="false"><b>O</b>L Leg</button>
+        <button id="p" class="pad" aria-label="P · Right leg" aria-pressed="false"><b>P</b>R Leg</button>
+        <button id="chalk" aria-label="Chalk free hand" title="Chalk free hand (C)"><svg><use href="#hand"/></svg>Chalk</button>
         <button id="look" aria-label="Look down" title="Hold to look down (S)"><svg><use href="#look-icon"/></svg></button>
       </div>
       <div id="swing"><span id="power">Launch</span><div><i id="zone"></i><i id="sweet"></i><b id="needle"></b></div></div>
@@ -79,13 +80,13 @@
       <button class="close" title="Close" aria-label="Close help"><svg><use href="#close-icon"/></svg></button>
       <small>Safety rope · First 30 bars</small><h2>Climb guide</h2>
       <dl>
-        <dt>One tap · Auto-grab <span>A / D · ← / → · J / L</span></dt><dd>Watch the white needle. As it moves right through gold, tap Left once. Your hand grabs the next bar automatically. Tap Right on the next forward swing, then keep alternating. Take your time before the first tap.</dd>
-        <dt>Perfect <span>Mint center</span></dt><dd>Anywhere in gold works. Hit the mint center for a faster arc, less grip loss and more time to keep your streak.</dd>
-        <dt>Pump &amp; dyno <span>Space · W · ↑</span></dt><dd>Hold Dyno to pump. Release it in gold instead of tapping a hand. Aim for two bars in the first half or three in the second. Auto-grab takes the farthest bar you can reach up to that target.</dd>
-        <dt>Chalk <span>C · Shift</span></dt><dd>Chalk just after a catch. One hand rests while the other takes your weight. Wait for both hands before launching. Wind changes the beat and hanging on burns grip fast.</dd>
-        <dt>Safety rope <span>Bars 0–30</span></dt><dd>Miss a swing, use the wrong hand or run out of grip and the rope pulls you back to your last bar. You get grip back but lose your streak. Even a missed launch from Bar 30 is safe.</dd>
+        <dt>Find the rhythm <span>Q + P → W + O</span></dt><dd>Hold Q (left arm) and P (right leg) together until your hand catches the gold bar. Let go and switch to W (right arm) and O (left leg). Keep alternating. On a phone, use both thumbs.</dd>
+        <dt>Reach &amp; kick <span>Arms Q / W · Legs O / P</span></dt><dd>The free arm reaches, the hanging arm curls. Kick the opposite leg to swing your hand through the bar. Missed it? Relax the leg, then kick again. Holding both arms tangles you up.</dd>
+        <dt>Perfect &amp; dyno <span>O + P</span></dt><dd>Catch on the forward swing in mint for a grip bonus and a longer streak. Kick both legs with the reaching arm to launch a two- or three-bar dyno. Keep reaching in flight!</dd>
+        <dt>Chalk <span>C · Shift</span></dt><dd>Chalk the free hand to restore grip and tape. The other hand takes all your weight. Switch before it gives out.</dd>
+        <dt>Safety rope <span>Bars 0–30</span></dt><dd>Tangle up, miss a dyno or run out of grip and the rope pulls you back to your last bar. You get grip back but lose your streak. Even a missed launch from Bar 30 is safe.</dd>
         <dt>Free solo <span>Bars 31–600</span></dt><dd>The rope unclips when you grab Bar 31 or higher. From there, a fall sends you into Bloukrans Gorge, up to 216 m below. Press R or tap Retry to start again at Bar 0.</dd>
-        <dt>Camera <span>V · S · Esc</span></dt><dd>Switch to the drone with V. Hold the eye or S, or drag down on the gorge, to look below. Esc pauses.</dd>
+        <dt>Camera &amp; shortcuts <span>V · S · Esc</span></dt><dd>V switches between drone and helmet. Hold the eye or S, or drag down to look below. Esc pauses, M mutes and R restarts at Bar 0.</dd>
       </dl>
       <p>Up to eight people share the arch. Live position follows bars, not start times. Pause → End run records a partial climb. Opt in at the trophy before starting to share your bests.</p>
     </dialog>

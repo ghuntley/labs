@@ -57,6 +57,16 @@ export class Sound {
       pulse(ring * 1.02, ring, .28, .19);
       pulse(ring * 2, ring * 2, .13, .07);
       if (combo >= 5) pulse(ring * 1.5, ring * 1.5, .21, .09, .025);
+    } else if (event === 'reach') {
+      this.hiss(2100, 'bandpass', .092, .19);
+      pulse(275, 146, .09, .13, 0, 'triangle');
+    } else if (event === 'kick') {
+      this.hiss(540, 'lowpass', .18, .35);
+      pulse(125, 58, .124, .24);
+    } else if (event === 'flail') {
+      this.hiss(840, 'bandpass', .38, .46);
+      pulse(430, 96, .37, .19, 0, 'triangle');
+      pulse(260, 73, .24, .18, .09);
     } else if (event === 'launch') {
       this.hiss(990, 'bandpass', .2, .62);
       pulse(190, 430, .12, .14, 0, 'triangle');
