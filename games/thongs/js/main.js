@@ -2,6 +2,9 @@ import { Sound } from "./audio.js";
 import { createProgress, lifecycle, storage } from "../../progress.js";
 import { SONGS, build } from "./songs.js";
 import { pick } from "./lines.js";
+import { tuning } from "./tuning.js";
+import { Rhythm, eventSongSec, laneAt } from "./rhythm.js";
+import { travelRatio, laneCall } from "./highway.js";
 
 const $ = (id) => document.getElementById(id);
 const rnd = (a, b) => a + Math.random() * (b - a);
@@ -9,12 +12,17 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const TAU = Math.PI * 2;
 const sound = new Sound();
 
-const PERFECT = 0.05, GOOD = 0.11; // Seconds either side of the note.
+const { stage, timingCalls } = tuning;
 const LANES = ["#3ddc84", "#ffd23a", "#ff4b3e", "#3aa0ff"]; // Green, gold, red, blue.
 const KEYS = { KeyD: 0, KeyF: 1, KeyJ: 2, KeyK: 3, ArrowLeft: 0, ArrowDown: 1, ArrowUp: 2, ArrowRight: 3 };
 
 const canvas = $("game");
 const g = canvas.getContext("2d");
+const calls = LANES.map(() => {
+  const el = document.createElement("span");
+  $("calls").append(el);
+  return { el, untilSec: null };
+});
 let W = 0, H = 0, L = null, bg = null;
 let mode = "menu", run = null;
 const progress = createProgress("thongs");
@@ -39,14 +47,20 @@ function resize() {
     bottom, top: bottom * 0.3,
     floorY: portrait ? H * 0.3 : H * 0.42,
   };
+  // Reserve a row below the pads when possible; on short screens use the
+  // space above them. Calls stay in their own lanes through rotation.
+  const gap = bottom * stage.padRadiusRatio + timingCalls.padGapPx;
+  const below = L.hitY + gap;
+  const above = L.hitY - gap - timingCalls.labelHeightPx;
+  $("calls").style.width = `${bottom}px`;
+  $("calls").style.top = `${below + timingCalls.labelHeightPx < H ? below : above}px`;
   bg = backdrop(dpr);
 }
 addEventListener("resize", resize);
 
 // Perspective along the highway: d = 0 at the hit line, 1 at the far end.
-const PERSP = 2.4, PN = 1 - 1 / (1 + PERSP);
 function project(d) {
-  const f = d >= 0 ? (1 - 1 / (1 + PERSP * d)) / PN : d * 0.9;
+  const f = travelRatio(d);
   return { y: L.hitY - (L.hitY - L.farY) * f, s: 1 - (1 - L.top / L.bottom) * Math.min(1, f) };
 }
 const laneX = (lane, s) => L.cx + (lane - 1.5) * (L.bottom / 4) * s;
@@ -129,40 +143,55 @@ function backdrop(dpr) {
 
 // Input ---------------------------------------------------------------------------
 
-const pointers = new Map();
-function laneAt(x) {
-  return clamp(Math.floor((x - (L.cx - L.bottom / 2)) / (L.bottom / 4)), 0, 3);
+let inputSinceSec = 0;
+const xLanes = x => (x - L.cx) / (L.bottom / 4) + 2;
+function inputTime(e) {
+  if (mode !== "play" || !run.active) return null;
+  return eventSongSec(songTime(), performance.now() / 1000, e.timeStamp / 1000, inputSinceSec);
 }
 canvas.addEventListener("pointerdown", (e) => {
-  if (mode !== "play") return;
+  const t = inputTime(e);
+  if (t === null) return;
   e.preventDefault();
-  const lane = laneAt(e.clientX);
   canvas.setPointerCapture(e.pointerId);
-  pointers.set(e.pointerId, lane);
-  press(lane);
+  run.press(e.pointerId, laneAt(xLanes(e.clientX)), t);
+});
+canvas.addEventListener("pointermove", (e) => {
+  if (!run?.sources.has(e.pointerId)) return;
+  const t = inputTime(e);
+  if (t !== null) run.slide(e.pointerId, xLanes(e.clientX), t);
 });
 const lift = (e) => {
-  const lane = pointers.get(e.pointerId);
-  if (lane === undefined) return;
-  pointers.delete(e.pointerId);
-  if (![...pointers.values()].includes(lane)) release(lane);
+  const t = inputTime(e);
+  if (t !== null) run.release(e.pointerId, t, e.type !== "pointerup");
 };
 canvas.addEventListener("pointerup", lift);
 canvas.addEventListener("pointercancel", lift);
 canvas.addEventListener("lostpointercapture", lift);
+function releaseCaptures() {
+  for (const source of run.sources.keys()) {
+    if (typeof source === "number" && canvas.hasPointerCapture(source)) canvas.releasePointerCapture(source);
+  }
+}
 addEventListener("keydown", (e) => {
-  if (e.code === "KeyM") return setMute(!sound.muted);
-  if (e.code === "KeyP" || e.code === "Escape" || e.code === "Space") {
+  if (e.composedPath().some(node => node.matches?.('dialog, input, textarea, select, [contenteditable="true"]'))) return;
+  if (e.code === "KeyM" && !e.repeat) return setMute(!sound.muted);
+  if ((mode === "play" || mode === "paused") && ["KeyP", "Escape", "Space"].includes(e.code)) {
     e.preventDefault();
-    if (mode === "play") return pause(true);
-    if (mode === "paused") return pause(false);
+    if (!e.repeat) pause(mode === "play");
+    return;
   }
   const lane = KEYS[e.code];
   if (lane === undefined || mode !== "play") return;
   e.preventDefault();
-  if (!e.repeat) press(lane);
+  const t = inputTime(e);
+  if (!e.repeat && t !== null) run.press(e.code, lane, t);
 });
-addEventListener("keyup", (e) => { if (KEYS[e.code] !== undefined && mode === "play") release(KEYS[e.code]); });
+addEventListener("keyup", (e) => {
+  if (KEYS[e.code] === undefined) return;
+  const t = inputTime(e);
+  if (t !== null) run.release(e.code, t);
+});
 lifecycle(() => { if (mode === "play") pause(true); }, () => { last = performance.now(); });
 
 // Menu ---------------------------------------------------------------------------
@@ -190,6 +219,8 @@ function jam() {
   sound.play(s, ev.map((e) => ({ ...e, b: e.b - 8 })), sound.now + 0.1, 16);
 }
 function setMode(m) {
+  if (m === "play") inputSinceSec = performance.now() / 1000;
+  else clearCalls();
   mode = m;
   document.body.dataset.state = m;
   if (m === "menu" || m === "results") progress.menu();
@@ -199,6 +230,26 @@ function setMute(m) {
   $("mute").textContent = sound.muted ? "🔇 Unmute (M)" : "🔊 Mute (M)";
 }
 $("mute").onclick = () => setMute(!sound.muted);
+const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)");
+let effectsOn;
+function setEffects(on) {
+  effectsOn = on;
+  document.body.dataset.effects = on ? "on" : "off";
+  $("motion").setAttribute("aria-pressed", String(on));
+  $("motion").textContent = `Stage FX: ${on ? "on" : "off"}`;
+}
+function syncMotion() {
+  const saved = storage.get("thongs.effects");
+  setEffects(saved === null ? !reduceMotion.matches : saved === "1");
+}
+syncMotion();
+reduceMotion.addEventListener("change", syncMotion);
+$("motion").onclick = () => {
+  setEffects(!effectsOn);
+  storage.set("thongs.effects", effectsOn ? "1" : "0");
+};
+$("slide-hint").hidden = !tuning.slideStrum.enabled;
+if (tuning.holdGrace.enabled) $("grace").textContent = ` (lift up to ${Math.round(tuning.holdGrace.releaseGraceSec * 1000)} ms early)`;
 for (const bus of ["music", "sfx"]) {
   const el = $(`vol-${bus}`);
   el.value = sound.vol[bus];
@@ -213,7 +264,9 @@ for (const [id, d] of [["off-down", -10], ["off-up", 10]]) $(id).onclick = () =>
 };
 showOffset();
 setMute(sound.muted);
-sound.onState((st) => { $("unmute").hidden = st === "running" || sound.held; });
+// Any first gesture unlocks audio. Only show the retry chip after an actual
+// attempt, so it can't intercept the first tap on a setting on short screens.
+sound.onState((st) => { $("unmute").hidden = !sound.ctx || st === "running" || sound.held; });
 $("unmute").onclick = () => sound.start();
 $("resume").onclick = () => pause(false);
 $("pause-btn").onclick = () => pause(true);
@@ -232,72 +285,68 @@ function say(text) {
 function startSong(index) {
   sound.start();
   const song = SONGS[index];
-  pointers.clear();
   progress.start(`${song.id}-v1`);
   const { events, chart, beats } = build(song);
   const spb = 60 / song.bpm;
-  const t0 = sound.now + 0.6;
-  run = {
-    index, song, spb, t0, length: beats * spb,
-    notes: chart.map((n) => ({ t: n.b * spb, lane: n.lane, end: n.b * spb + n.hold * spb, hold: n.hold > 0, state: 0, holding: false })),
-    next: 0, score: 0, combo: 0, maxCombo: 0, crowd: 0.55, counts: { perfect: 0, good: 0, miss: 0 },
-    pads: [0, 0, 0, 0], held: [false, false, false, false], pops: [], flying: [], sparks: [], surfer: null, shout: null,
-    lastHigh: 0, done: false,
-  };
+  const t0 = sound.now + stage.leadInSec;
+  run = Object.assign(new Rhythm(chart, spb, judge), {
+    index, song, t0, length: beats * spb, lastDampSec: -Infinity,
+    flying: [], sparks: [], surfer: null, shout: null, lastHigh: 0,
+  });
   sound.play(song, events, t0);
   setMode("play");
   $("song-name").textContent = song.title;
+  hud();
   say(pick("start"));
 }
 
 // Song clock: the audio clock, minus output latency and the player's calibration.
 const songTime = () => sound.now - run.t0 - sound.latency - offset / 1000;
-const mult = () => 1 + Math.min(3, Math.floor(run.combo / 10));
 
-function press(lane) {
-  run.held[lane] = true;
-  run.pads[lane] = 1;
-  const t = songTime();
-  let best = null;
-  for (let i = run.next; i < run.notes.length; i++) {
-    const n = run.notes[i];
-    if (n.t - t > GOOD) break;
-    if (n.state === 0 && n.lane === lane && Math.abs(n.t - t) <= GOOD) { best = n; break; }
+function clearCalls(t = Infinity) {
+  for (const call of calls) {
+    if (call.untilSec === null || t < call.untilSec) continue;
+    call.untilSec = null;
+    call.el.textContent = "";
+    delete call.el.dataset.grade;
   }
-  if (!best) { run.crowd = Math.max(0, run.crowd - 0.008); return; }
-  const err = Math.abs(best.t - t);
-  const perfect = err <= PERFECT;
-  best.state = 1;
-  best.holding = best.hold;
-  run.combo++;
-  run.maxCombo = Math.max(run.maxCombo, run.combo);
-  run.counts[perfect ? "perfect" : "good"]++;
-  run.score += (perfect ? 100 : 50) * mult();
-  run.crowd = Math.min(1, run.crowd + (perfect ? 0.02 : 0.01));
+}
+
+function judge(grade, lane, errorSec) {
+  const t = songTime();
+  const { text, untilSec, damp } = laneCall(grade, errorSec, t, run.lastDampSec);
+  if (text) {
+    const call = calls[lane];
+    call.el.dataset.grade = grade;
+    call.el.textContent = text;
+    call.untilSec = untilSec;
+  }
+  if (grade === "stray") {
+    if (damp) {
+      run.lastDampSec = t;
+      sound.fx("damp");
+    }
+    return;
+  }
+  if (grade === "miss") {
+    sound.guitar(false);
+    sound.fx("miss");
+    if (effectsOn && Math.random() < 0.45 + (1 - run.crowd) * 0.4) throwThing();
+    if (Math.random() < 0.25) say(pick(run.crowd < 0.3 ? "low" : "miss"));
+    return;
+  }
+  if (grade !== "perfect" && grade !== "good") return;
   sound.guitar(true);
-  const p = project(0);
-  run.pops.push({ x: laneX(lane, 1), y: p.y - 40, text: perfect ? "PERFECT" : "GOOD", color: perfect ? "#ffd23a" : "#9be37a", life: 0.6 });
-  for (let i = 0; i < (perfect ? 14 : 7); i++) run.sparks.push({ x: laneX(lane, 1), y: p.y, vx: rnd(-160, 160), vy: rnd(-320, -80), life: rnd(0.3, 0.6), color: LANES[lane] });
+  if (effectsOn) {
+    const count = grade === "perfect" ? stage.perfectSparkCount : stage.goodSparkCount;
+    for (let i = 0; i < count; i++) run.sparks.push({
+      x: laneX(lane, 1), y: L.hitY, color: LANES[lane],
+      vx: rnd(-stage.sparkSpeedXPxPerSec, stage.sparkSpeedXPxPerSec),
+      vy: -rnd(stage.sparkRiseMinPxPerSec, stage.sparkRiseMaxPxPerSec),
+      life: rnd(stage.sparkLifeMinSec, stage.sparkLifeMaxSec),
+    });
+  }
   if (run.combo % 25 === 0) { say(pick("combo", { n: run.combo })); sound.fx("cheer", 1.2); run.surfer = { x: -40, t: 0 }; }
-}
-
-function release(lane) {
-  run.held[lane] = false;
-  for (const n of run.notes) if (n.holding && n.lane === lane) n.holding = false;
-}
-
-function miss(n) {
-  n.state = 2;
-  run.combo = 0;
-  run.counts.miss++;
-  run.crowd = Math.max(0, run.crowd - 0.05);
-  sound.guitar(false);
-  sound.fx("miss");
-  const p = project(0);
-  run.pops.push({ x: laneX(n.lane, 1), y: p.y - 40, text: "MISS", color: "#ff4b3e", life: 0.6 });
-  // A disappointed punter lets fly.
-  if (Math.random() < 0.45 + (1 - run.crowd) * 0.4) throwThing();
-  if (Math.random() < 0.25) say(pick(run.crowd < 0.3 ? "low" : "miss"));
 }
 
 function throwThing() {
@@ -310,7 +359,9 @@ function throwThing() {
 
 function finish(failed) {
   if (run.done) return;
-  run.done = true;
+  releaseCaptures();
+  run.finish();
+  hud();
   const { perfect, good, miss: missed } = run.counts;
   const total = run.notes.length;
   const acc = (perfect + good * 0.6) / total;
@@ -332,28 +383,22 @@ function finish(failed) {
 async function pause(on) {
   if (!run || run.done) return;
   if (on) {
-    pointers.clear();
-    for (let lane = 0; lane < 4; lane++) release(lane);
+    releaseCaptures();
+    run.lastDampSec = -Infinity;
   }
+  run.pause(on, songTime());
+  if (run.crowd <= 0) return finish(true);
+  hud();
   setMode(on ? "paused" : "play");
   await sound.hold(on);
 }
 
 function update(dt) {
   const t = songTime();
-  // Misses: anything that slid past the window unhit.
-  while (run.next < run.notes.length && run.notes[run.next].state !== 0) run.next++;
-  for (let i = run.next; i < run.notes.length; i++) {
-    const n = run.notes[i];
-    if (n.t - t > 0) break;
-    if (n.state === 0 && t - n.t > GOOD) miss(n);
-  }
-  // Holds score while you keep your thumb down.
-  for (const n of run.notes) {
-    if (!n.holding) continue;
-    if (t >= n.end) { n.holding = false; run.score += 50 * mult(); run.pops.push({ x: laneX(n.lane, 1), y: L.hitY - 70, text: "HELD!", color: "#ff6fae", life: 0.6 }); continue; }
-    run.score += Math.round(dt * 120 * mult());
-    if (Math.random() < dt * 30) run.sparks.push({ x: laneX(n.lane, 1), y: L.hitY, vx: rnd(-60, 60), vy: rnd(-200, -60), life: 0.3, color: LANES[n.lane] });
+  run.tick(t);
+  clearCalls(t);
+  if (effectsOn) for (const n of run.holds) {
+    if (Math.random() < dt * stage.holdSparksPerSec) run.sparks.push({ x: laneX(n.lane, 1), y: L.hitY, vx: rnd(-60, 60), vy: rnd(-200, -60), life: 0.3, color: LANES[n.lane] });
   }
   if (run.crowd > 0.85 && t - run.lastHigh > 12) {
     run.lastHigh = t;
@@ -362,7 +407,7 @@ function update(dt) {
     if (Math.random() < 0.5) say(pick("high"));
   }
   if (run.crowd <= 0) return finish(true);
-  if (t > run.length + 0.5) finish(false);
+  if (t > run.length + stage.outroSec) return finish(false);
 
   for (const f of run.flying) {
     f.t += dt;
@@ -374,20 +419,18 @@ function update(dt) {
   run.flying = run.flying.filter((f) => f.t < f.dur + 1.2);
   for (const s of run.sparks) { s.life -= dt; s.x += s.vx * dt; s.y += s.vy * dt; s.vy += 600 * dt; }
   run.sparks = run.sparks.filter((s) => s.life > 0);
-  for (const p of run.pops) { p.life -= dt; p.y -= 50 * dt; }
-  run.pops = run.pops.filter((p) => p.life > 0);
-  for (let i = 0; i < 4; i++) run.pads[i] = Math.max(run.held[i] ? 0.5 : 0, run.pads[i] - dt * 5);
   if (run.surfer && (run.surfer.t += dt) > 4) run.surfer = null;
   if (run.shout && (run.shout.life -= dt) <= 0) run.shout = null;
 }
 
 // Render -------------------------------------------------------------------------------
 
-function render(dt) {
-  const t = run && mode !== "menu" ? songTime() : sound.now;
+function render() {
+  const songSec = run ? songTime() : sound.now;
+  const t = effectsOn ? songSec : 0;
   const spb = run ? run.spb : 60 / SONGS[0].bpm;
   const beat = ((t / spb) % 1 + 1) % 1;
-  const pulse = Math.max(0, 1 - beat * 3);
+  const pulse = effectsOn ? Math.max(0, 1 - beat * 3) : 0;
   const energy = run ? run.crowd : 0.6;
   g.drawImage(bg, 0, 0, W, H);
 
@@ -409,9 +452,9 @@ function render(dt) {
   }
   g.globalCompositeOperation = "source-over";
   band(t, beat, pulse);
-  highway(t);
+  highway(songSec);
   crowd(t, beat, energy);
-  if (run) effects(t);
+  if (run && effectsOn) effects(t);
 }
 
 function band(t, beat, pulse) {
@@ -489,17 +532,18 @@ function highway(t) {
   // Pads at the hit line.
   const hp = project(0);
   for (let i = 0; i < 4; i++) {
-    const x = laneX(i, 1), r = L.bottom / 9.5;
+    const x = laneX(i, 1), r = L.bottom * stage.padRadiusRatio;
     g.fillStyle = `rgba(0,0,0,0.5)`;
     g.beginPath(); g.arc(x, hp.y, r, 0, TAU); g.fill();
-    g.lineWidth = 4;
+    const strength = effectsOn ? run.padStrength(i, t) : 0;
+    g.lineWidth = !effectsOn && run.held[i] ? stage.pressedStrokePx : stage.padStrokePx;
     g.strokeStyle = LANES[i];
-    g.globalAlpha = 0.5 + run.pads[i] * 0.5;
+    g.globalAlpha = effectsOn ? 0.5 + strength * 0.5 : 1;
     g.beginPath(); g.arc(x, hp.y, r, 0, TAU); g.stroke();
-    if (run.pads[i] > 0) {
+    if (strength > 0) {
       g.fillStyle = LANES[i];
-      g.globalAlpha = run.pads[i] * 0.6;
-      g.beginPath(); g.arc(x, hp.y, r * (1 + (1 - run.pads[i]) * 0.3), 0, TAU); g.fill();
+      g.globalAlpha = strength * 0.6;
+      g.beginPath(); g.arc(x, hp.y, r * (1 + (1 - strength) * 0.3), 0, TAU); g.fill();
     }
     g.globalAlpha = 1;
   }
@@ -508,10 +552,10 @@ function highway(t) {
     const n = run.notes[i];
     const d = (n.t - t) / ap;
     if (d > 1.02) continue;
-    if (n.state === 1 && !n.hold) continue;
+    if (n.state === 1 && (!n.hold || n.completed)) continue;
     if (n.hold && (n.state !== 2)) {
       const d1 = clamp((n.end - t) / ap, -0.1, 1);
-      const d0 = clamp(n.state === 1 ? Math.max(0, d) : d, -0.1, 1);
+      const d0 = n.holding ? 0 : clamp(n.state === 1 ? Math.max(0, d) : d, -0.1, 1);
       if (d1 > d0 && (n.state === 0 || n.holding || t < n.end)) {
         const a = project(d0), b = project(d1);
         const w = L.bottom / 28;
@@ -589,15 +633,6 @@ function effects(t) {
   }
   g.globalAlpha = 1;
   g.textAlign = "center";
-  for (const p of run.pops) {
-    g.globalAlpha = Math.min(1, p.life * 3);
-    g.font = "900 20px system-ui, sans-serif";
-    g.fillStyle = "#000";
-    g.fillText(p.text, p.x + 2, p.y + 2);
-    g.fillStyle = p.color;
-    g.fillText(p.text, p.x, p.y);
-  }
-  g.globalAlpha = 1;
   if (run.shout) {
     const s = run.shout, y = H - 110;
     g.font = "900 18px system-ui, sans-serif";
@@ -644,18 +679,18 @@ function hud() {
   hudKey = k;
   $("score").textContent = run.score.toLocaleString("en-AU");
   $("combo").textContent = run.combo > 1 ? run.combo : "";
-  $("mult").textContent = run.combo > 1 ? `combo${mult() > 1 ? ` ×${mult()}` : ""}` : "";
+  $("mult").textContent = run.combo > 1 ? `combo${run.multiplier > 1 ? ` ×${run.multiplier}` : ""}` : "";
   $("crowd").firstElementChild.style.width = `${run.crowd * 100}%`;
   $("progress").firstElementChild.style.width = `${clamp(songTime() / run.length, 0, 1) * 100}%`;
 }
 
 let last = performance.now();
 function frame(now) {
-  const dt = Math.min(0.05, (now - last) / 1000);
+  const dt = clamp((now - last) / 1000, 0, stage.maxEffectStepSec);
   last = now;
   if (mode === "play" && run && !run.done) { update(dt); hud(); }
   if ((capT -= dt) <= 0) $("caption").style.opacity = 0;
-  render(dt);
+  render();
   requestAnimationFrame(frame);
 }
 

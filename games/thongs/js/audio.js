@@ -1,4 +1,5 @@
 import { storage } from '../../progress.js';
+import { tuning } from './tuning.js';
 
 // Web Audio, all synthesised: a pub band, a crowd and flying thongs. Unlocks on the
 // first gesture and keeps trying until the context is really running.
@@ -233,6 +234,11 @@ export class Sound {
     if (!c || c.state !== "running") return;
     const t = c.currentTime + 0.005, r = (a, b) => a + Math.random() * (b - a);
     switch (name) {
+      case "damp": {
+        const { dampSec, dampGainRatio, dampHz } = tuning.timingCalls;
+        this.noise(t, dampSec, dampGainRatio, { f: dampHz });
+        break;
+      }
       case "miss": this.noise(t, 0.12, 0.5, { f: 300, q: 4 }); this.tone("sawtooth", r(70, 90), t, 0.15, 0.25, { to: 50 }); break;
       case "cheer": this.crowd(t, 1.2 * k, 0.6 * k, true); break;
       case "boo": this.crowd(t, 1.4, 0.7, false); break;

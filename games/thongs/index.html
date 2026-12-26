@@ -12,7 +12,7 @@
   <script type="module" data-cfasync="false" src="js/main.js"></script>
 </head>
 <body data-state="menu">
-  <canvas id="game" aria-label="Pub stage"></canvas>
+  <canvas id="game" data-game-controls aria-label="Pub stage"></canvas>
   <button id="unmute" type="button" hidden>🔊 Tap for sound</button>
 
   <section id="hud" aria-live="polite">
@@ -23,18 +23,20 @@
     </div>
     <div id="progress"><i></i></div>
     <div id="caption"></div>
+    <div id="calls" aria-live="off"></div>
     <button id="pause-btn" type="button" aria-label="Pause">❚❚</button>
   </section>
 
   <section id="menu" class="panel">
     <h1>Thongs of Thunder</h1>
     <p class="sub">Live at the Royal Hotel · Saturday night</p>
-    <p class="how"><span class="touch-only">Tap the lanes as the notes hit the line. Hold the long ones.</span><span class="keys-only">Hit <kbd>D</kbd><kbd>F</kbd><kbd>J</kbd><kbd>K</kbd> (or <kbd>←</kbd><kbd>↓</kbd><kbd>↑</kbd><kbd>→</kbd>) as notes hit the line. Hold the long ones.</span> Keep the crowd happy or cop a thong.</p>
+    <p class="how"><span class="touch-only">Tap<span id="slide-hint"> or slide into</span> a lane</span><span class="keys-only">Hit <kbd>D</kbd><kbd>F</kbd><kbd>J</kbd><kbd>K</kbd> (or <kbd>←</kbd><kbd>↓</kbd><kbd>↑</kbd><kbd>→</kbd>)</span> as notes hit the line. Hold the long ones<span id="grace"></span>. Keep the crowd happy or cop a thong.</p>
     <div id="songs"></div>
     <div class="vol">
       <label>Music <input id="vol-music" type="range" min="0" max="1" step="0.05"></label>
       <label>SFX <input id="vol-sfx" type="range" min="0" max="1" step="0.05"></label>
       <button id="mute" type="button"></button>
+      <button id="motion" type="button" aria-pressed="true">Stage FX: on</button>
     </div>
     <div class="offset">Timing <button id="off-down" type="button">−</button><b id="offset">0 ms</b><button id="off-up" type="button">+</button><small>Notes feel late? Go +. Early? Go −.</small></div>
     <p><a href="/games/">← more games</a></p>

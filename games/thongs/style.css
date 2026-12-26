@@ -6,7 +6,7 @@ button:active { transform: scale(0.96); }
 kbd { display: inline-block; border: 1px solid #fff3e088; border-radius: 4px; padding: 0 0.35em; margin: 0 1px; font-size: 0.85em; }
 a { color: #ff6fae; }
 
-.panel { position: fixed; inset: 0; margin: auto; width: min(560px, 92vw); height: fit-content; max-height: calc(100% - 20px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); overflow: auto; padding: 1em 1.4em; background: rgba(24, 8, 18, 0.9); border: 2px solid #ff3d8b; border-radius: 16px; text-align: center; display: none; box-shadow: 0 0 30px #ff3d8b55; }
+.panel { position: fixed; inset: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); margin: auto; width: min(560px, 92vw, calc(100% - env(safe-area-inset-left) - env(safe-area-inset-right))); height: fit-content; max-height: calc(100% - 20px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); overflow: auto; padding: 1em 1.4em; background: rgba(24, 8, 18, 0.9); border: 2px solid #ff3d8b; border-radius: 16px; text-align: center; display: none; box-shadow: 0 0 30px #ff3d8b55; }
 .panel h1 { font-size: 2.3em; margin: 0; color: #ffd23a; text-shadow: 0 0 12px #ff8a00aa; letter-spacing: 0.02em; }
 .panel h2 { color: #ffd23a; margin: 0.2em 0; }
 .panel .sub { margin: 0; opacity: 0.75; font-style: italic; }
@@ -20,8 +20,12 @@ a { color: #ff6fae; }
 #songs small { opacity: 0.75; }
 #songs .st { color: #ffd23a; white-space: nowrap; margin-left: 8px; }
 .vol, .offset { display: flex; gap: 0.8em; justify-content: center; align-items: center; flex-wrap: wrap; margin: 0.5em 0; }
-.vol input { vertical-align: middle; width: 100px; }
+.vol input { vertical-align: middle; width: 100px; font-size: 16px; }
+.panel button, #pause-btn { min-width: 44px; min-height: 44px; }
 .offset button { padding: 0.1em 0.8em; }
+#motion[aria-pressed="true"] { border-color: #ffd23a; color: #ffd23a; }
+body[data-effects="off"] button:active:not(#unmute) { transform: none; }
+body[data-effects="off"] #caption { transition: none; }
 .offset b { min-width: 4.5em; }
 .offset small { width: 100%; opacity: 0.6; font-size: 0.75em; }
 .touch-only { display: none; }
@@ -42,12 +46,20 @@ body[data-state="play"] #hud, body[data-state="paused"] #hud { display: block; }
 #progress { position: fixed; left: 0; right: 0; top: 0; height: 3px; pointer-events: none; }
 #progress i { display: block; height: 100%; width: 0; background: #ff3d8b; }
 #caption { position: fixed; left: 50%; top: calc(max(8px, env(safe-area-inset-top)) + 48px); transform: translateX(-50%); width: min(600px, 88vw); text-align: center; font-weight: bold; font-size: 0.95em; text-shadow: 0 2px 4px #000; pointer-events: none; transition: opacity 0.4s; }
+#calls { position: fixed; left: 50%; transform: translateX(-50%); display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); container-type: inline-size; pointer-events: none; text-align: center; }
+#calls span { white-space: pre; color: #fff3e0; font-size: clamp(10px, 3.1cqw, 14px); letter-spacing: -0.04em; font-weight: 700; line-height: 1.15; text-shadow: 0 1px 3px #000, 0 0 6px #000; }
+#calls span::first-line { font-size: clamp(11px, 3.8cqw, 18px); font-weight: 900; letter-spacing: normal; }
+#calls [data-grade="perfect"] { color: #ffd23a; }
+#calls [data-grade="good"] { color: #9be37a; }
+#calls [data-grade="held"] { color: #ff87bc; }
+#calls [data-grade="miss"], #calls [data-grade="drop"] { color: #ff766a; }
 #pause-btn { position: fixed; top: max(8px, env(safe-area-inset-top)); right: max(10px, env(safe-area-inset-right)); padding: 0.2em 0.6em; }
 #unmute { position: fixed; bottom: max(14px, env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%); z-index: 9; background: #c41f5f; border-radius: 999px; }
 @media (max-height: 500px) {
   .panel { padding: 0.6em 1em; }
   .panel h1 { font-size: 1.6em; }
-  .panel .sub, .panel .how { display: none; }
+  .panel .sub { display: none; }
+  .panel .how { margin: 0.3em 0; }
   #songs { grid-template-columns: repeat(3, 1fr); }
   #songs button { flex-direction: column; align-items: flex-start; }
   #songs .st { margin: 0; }
