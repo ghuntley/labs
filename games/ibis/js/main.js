@@ -1,5 +1,8 @@
 import { Sound } from "./audio.js";
-import { createProgress, lifecycle } from "../../progress.js";
+import { createProgress, lifecycle, storage } from "../../progress.js";
+import { Controls } from "./controls.js";
+import { advance, createIbis, stepIbis } from "./player.js";
+import { tuning } from "./tuning.js";
 import { pick } from "./lines.js";
 import * as D from "./draw.js";
 
@@ -11,52 +14,108 @@ const sound = new Sound();
 const rand = (a, b) => a + Math.random() * (b - a);
 const any = (a) => a[Math.floor(Math.random() * a.length)];
 const DAY = 70;
+const quotaFor = day => 120 + 80 * (day - 1);
 const MAX_CARRY = 4;
 const FOODS = ["chips", "chips", "scallop", "sanga", "snag", "pie"];
 
 const progress = createProgress("ibis");
 let W = 960, scale = 1, oy = 0, cam = 0, t = 0, mode = "menu", best = progress.data.score;
 let s; // Current run.
+let last = performance.now(), lagSec = 0, prevX = 0, prevY = 0, prevCam = 0;
+
+function snapshot() {
+  prevX = s.b.x;
+  prevY = s.b.y;
+  prevCam = cam;
+}
+
+function resetClock() {
+  last = performance.now();
+  lagSec = 0;
+  if (s) snapshot();
+}
 
 // Input ----------------------------------------------------------------------
 
-const held = new Set();
+const controls = new Controls();
+const buttons = document.querySelectorAll("#touch button");
 const KEYS = {
   ArrowLeft: "left", KeyA: "left", ArrowRight: "right", KeyD: "right",
   ArrowUp: "flap", KeyW: "flap", Space: "flap", ArrowDown: "tuck", KeyS: "tuck",
   KeyJ: "peck", KeyK: "honk",
 };
-const press = (act) => {
-  if (mode !== "play") return;
-  if (act === "peck") peck();
-  if (act === "honk") honk();
-};
+function showHeld() {
+  for (const b of buttons) b.classList.toggle("on", controls.held(b.dataset.act));
+}
+function resetInput() {
+  controls.reset(s?.b);
+  showHeld();
+}
+function keyCode(e) {
+  // Some virtual keyboards report a key but no physical code.
+  if (e.code && e.code !== "Unidentified") return e.code;
+  if (/^[a-z]$/i.test(e.key)) return "Key" + e.key.toUpperCase();
+  return e.key === " " ? "Space" : e.key;
+}
 addEventListener("keydown", (e) => {
-  if (e.code === "KeyM") return setMute(!sound.muted && true);
-  if (e.code === "Escape" || e.code === "KeyP") return mode === "play" ? setMode("paused") : mode === "paused" && setMode("play");
-  if (e.code === "Enter" && (mode === "menu" || mode === "over")) return newGame();
-  const act = KEYS[e.code];
-  if (!act) return;
-  e.preventDefault();
-  if (!e.repeat) press(act);
-  held.add(act);
+  if (e.defaultPrevented || e.ctrlKey || e.altKey || e.metaKey || document.querySelector("dialog[open]")) return;
+  const code = keyCode(e);
+  const act = KEYS[code];
+  if (mode === "play" && act) e.preventDefault();
+  if (e.repeat) return;
+  if (code === "KeyM") return setMute(!sound.muted);
+  if (code === "Escape" || code === "KeyP") return mode === "play" ? setMode("paused") : mode === "paused" && setMode("play");
+  if (code === "Enter" && !e.target.matches?.("button, a, input") && (mode === "menu" || mode === "over")) return newGame();
+  if (mode !== "play" || !act) return;
+  controls.down(code, act);
+  showHeld();
 });
-addEventListener("keyup", (e) => held.delete(KEYS[e.code]));
-addEventListener("blur", () => { held.clear(); if (mode === "play") setMode("paused"); });
-lifecycle(() => {
-  held.clear();
-  for (const b of document.querySelectorAll("#touch .on")) b.classList.remove("on");
-  if (mode === "play") setMode("paused");
-}, () => { last = performance.now(); });
-canvas.addEventListener("pointerdown", (e) => { if (e.pointerType === "mouse") press("peck"); });
-for (const b of document.querySelectorAll("#touch button")) {
-  const act = b.dataset.act;
-  const down = (e) => { e.preventDefault(); b.setPointerCapture?.(e.pointerId); b.classList.add("on"); held.add(act); press(act); };
-  const up = () => { b.classList.remove("on"); held.delete(act); };
-  b.addEventListener("pointerdown", down);
-  b.addEventListener("pointerup", up);
-  b.addEventListener("pointercancel", up);
-  b.addEventListener("lostpointercapture", up);
+addEventListener("keyup", (e) => {
+  const code = keyCode(e);
+  if (!KEYS[code]) return;
+  controls.up(code);
+  showHeld();
+});
+const suspend = () => { if (mode === "play") setMode("paused"); };
+addEventListener("blur", suspend);
+lifecycle(suspend, resetClock);
+canvas.addEventListener("pointerdown", (e) => {
+  if (mode !== "play" || e.pointerType !== "mouse") return;
+  controls.down(e.pointerId, "peck");
+  controls.up(e.pointerId);
+});
+for (const b of buttons) {
+  b.addEventListener("pointerdown", (e) => {
+    if (mode !== "play") return;
+    e.preventDefault();
+    b.setPointerCapture?.(e.pointerId);
+    controls.down(e.pointerId, b.dataset.act);
+    showHeld();
+  });
+  const up = (e) => {
+    controls.up(e.pointerId, e.type !== "pointerup");
+    showHeld();
+  };
+  for (const type of ["pointerup", "pointercancel", "lostpointercapture"]) b.addEventListener(type, up);
+}
+
+// iOS can ignore the viewport lock. Never cancel a menu button's touchend:
+// unlike the game surface it needs Safari's synthesised click.
+const prevent = (e) => e.preventDefault();
+for (const type of ["gesturestart", "gesturechange", "gestureend"]) document.addEventListener(type, prevent, { passive: false });
+document.addEventListener("touchmove", (e) => {
+  if (e.touches.length > 1) e.preventDefault();
+}, { passive: false });
+let lastTapSec = -Infinity;
+for (const surface of [canvas, $("touch")]) {
+  surface.addEventListener("touchstart", (e) => {
+    if (e.touches.length > 1) e.preventDefault();
+  }, { passive: false });
+  surface.addEventListener("touchend", (e) => {
+    const nowSec = e.timeStamp / 1000;
+    if (nowSec - lastTapSec < tuning.doubleTapSec) e.preventDefault();
+    lastTapSec = nowSec;
+  }, { passive: false });
 }
 
 // UI ---------------------------------------------------------------------------
@@ -67,8 +126,29 @@ function setMode(m) {
   if (m === "menu" || m === "over") progress.menu();
   if (m === "menu") sound.setSong("menu");
   if (m === "play") sound.setSong("game");
-  held.clear();
+  resetInput();
+  resetClock();
 }
+
+const motionQuery = matchMedia("(prefers-reduced-motion: reduce)");
+const motionSwitches = document.querySelectorAll(".motion input");
+let reducePreference = storage.get("ibis.reduceMotion") === "1";
+let reduced;
+function syncMotion() {
+  reduced = motionQuery.matches || reducePreference;
+  document.body.dataset.reduced = String(reduced);
+  for (const box of motionSwitches) {
+    box.checked = reduced;
+    box.disabled = motionQuery.matches;
+  }
+}
+for (const box of motionSwitches) box.onchange = () => {
+  reducePreference = box.checked;
+  storage.set("ibis.reduceMotion", reducePreference ? "1" : "0");
+  syncMotion();
+};
+motionQuery.addEventListener("change", syncMotion);
+syncMotion();
 
 function setMute(m) {
   if (m !== sound.muted) sound.toggleMute();
@@ -102,6 +182,8 @@ function pop(x, y, text, color = "#fff") { s.pops.push({ x, y, text, color, life
 function newGame() {
   progress.start();
   sound.start();
+  cam = 0;
+  $("warn").textContent = "";
   const tables = [];
   for (let tx = 520, i = 0; tx < WORLD - 120; tx += rand(250, 330), i++) {
     const side = i % 2 ? -1 : 1;
@@ -109,7 +191,7 @@ function newGame() {
   }
   s = {
     score: 0, day: 1, timeLeft: DAY, banked: 0, lives: 3, streak: 0,
-    b: { x: 150, y: NEST.y, vx: 0, vy: 0, face: 1, ground: true, walk: 0, flapT: 0, flapCd: 0, glide: false, peckT: 0, tuck: false, stun: 0, blink: 0, carry: [], honkCd: 0 },
+    b: createIbis(),
     tables,
     bins: [420, 1180, 1880, 2560].map((x) => ({ x, hits: 0, tipped: false, wobble: 0, refill: 0 })),
     scraps: [], gulls: [], pops: [],
@@ -120,13 +202,14 @@ function newGame() {
   };
   sound.play("start");
   setMode("play");
+  hudCache = "";
+  hud();
   say("start");
 }
 
 // Actions ---------------------------------------------------------------------
 
 const mult = () => 1 + Math.min(4, Math.floor(s.streak / 3));
-const beak = () => ({ x: s.b.x + s.b.face * 48, y: s.b.y - 52 });
 
 function gain(kind, x, y, line) {
   const before = mult();
@@ -147,23 +230,15 @@ function lose(n, why) {
   if (why) say(why);
 }
 
-function peck() {
-  const b = s.b;
-  if (b.stun > 0 || b.peckT > 0 || b.tuck) return;
-  b.peckT = 0.25;
-  sound.play("peck");
-  const p = beak();
-  const near = (x, y, rx = 40, ry = 50) => Math.abs(x - p.x) < rx && Math.abs(y - p.y) < ry;
-  for (const gl of s.gulls) if (gl.state !== "flee" && near(gl.x, gl.y, 45, 45)) return scareGull(gl, true);
-  const full = b.carry.length >= MAX_CARRY;
-  const sc = s.scraps.find((c) => c.vy === 0 && near(c.x, c.y));
+function peck({ gull, scrap: sc, table: tb, bin: bn }) {
+  if (gull) return scareGull(gull, true);
+  const full = s.b.carry.length >= MAX_CARRY;
   if (sc) {
     if (full) return say("full");
     s.scraps.splice(s.scraps.indexOf(sc), 1);
     return gain(sc.kind, sc.x, sc.y);
   }
-  for (const tb of s.tables) {
-    if (!tb.food || !near(tb.tx - tb.side * 18, 424)) continue;
+  if (tb) {
     if (tb.state === "alert") return swat(tb, true);
     if (full) return say("full");
     const k = tb.food;
@@ -174,9 +249,8 @@ function peck() {
     sound.play("squawk");
     return gain(k, tb.tx, 424, ITEMS[k].value >= 25 ? "bigsteal" : "steal");
   }
-  for (const bn of s.bins) {
-    if (bn.tipped || !near(bn.x, GROUND - 40, 40, 60)) continue;
-    bn.wobble = 0.25;
+  if (bn) {
+    bn.wobble = tuning.peckSec;
     sound.play("bin", 0.5);
     if (++bn.hits >= 3) {
       bn.tipped = true;
@@ -185,14 +259,11 @@ function peck() {
       for (let i = 0; i < 3; i++) s.scraps.push({ x: bn.x + 20 + i * 18, y: GROUND - 30, vy: -150, kind: any(["chips", "chips", "scallop", "snag"]) });
       say("bin");
     }
-    return;
   }
 }
 
 function honk() {
   const b = s.b;
-  if (b.honkCd > 0 || b.stun > 0) return;
-  b.honkCd = 2.5;
   sound.play("honk");
   pop(b.x, b.y - 100, "HONK!", "#fff");
   for (const gl of s.gulls) if (Math.hypot(gl.x - b.x, gl.y - b.y) < 340) scareGull(gl);
@@ -255,7 +326,10 @@ function caught() {
   s.ranger.state = "patrol";
   s.ranger.cool = 5;
   if (s.lives <= 0) return gameOver("over");
-  Object.assign(b, { x: 150, y: NEST.y, vx: 0, vy: 0, stun: 0, blink: 2.5 });
+  resetInput();
+  Object.assign(b, createIbis(tuning.respawnShieldSec));
+  cam = 0;
+  snapshot();
 }
 
 function gameOver(key) {
@@ -276,9 +350,8 @@ function gameOver(key) {
 function update(dt) {
   const b = s.b;
   s.timeLeft -= dt;
-  const quota = 120 + 80 * (s.day - 1);
   if (s.timeLeft <= 0) {
-    if (s.banked < quota) return gameOver("quota");
+    if (s.banked < quotaFor(s.day)) return gameOver("quota");
     s.score += 50 * s.day;
     s.day++;
     s.timeLeft = DAY;
@@ -288,37 +361,13 @@ function update(dt) {
   }
 
   // Ibis.
-  for (const k of ["stun", "blink", "peckT", "honkCd", "flapCd"]) b[k] = Math.max(0, b[k] - dt);
-  const ctl = b.stun <= 0;
-  const dir = ctl ? (held.has("right") ? 1 : 0) - (held.has("left") ? 1 : 0) : 0;
-  b.tuck = ctl && b.ground && held.has("tuck");
-  if (dir) b.face = dir;
-  const target = b.tuck ? 0 : dir * (b.ground ? 190 : 230);
-  b.vx += (target - b.vx) * Math.min(1, dt * (b.ground ? 10 : 4));
-  if (ctl && held.has("flap") && b.flapCd <= 0 && (b.ground || b.vy > -120)) {
-    b.vy = -360;
-    b.flapCd = 0.22;
-    b.flapT = 0;
-    b.ground = false;
-    sound.play("flap", 0.7);
-  }
-  b.glide = !b.ground && held.has("flap") && b.vy > 0;
-  if (!b.ground) {
-    b.flapT += dt;
-    b.vy += (b.glide ? 320 : 1100) * dt;
-    if (b.glide) b.vy = Math.min(b.vy, 70);
-    if (held.has("tuck")) b.vy += 900 * dt;
-  }
-  const prevY = b.y;
-  b.x = Math.max(30, Math.min(WORLD - 30, b.x + b.vx * dt));
-  b.y += b.vy * dt;
-  if (b.y < 70) (b.y = 70), (b.vy = Math.max(0, b.vy));
-  const onNest = b.x > NEST.x0 && b.x < NEST.x1;
-  if (b.vy >= 0 && onNest && prevY <= NEST.y && b.y >= NEST.y) land(NEST.y);
-  else if (b.y >= GROUND) land(GROUND);
-  else if (b.ground && b.y === NEST.y && !onNest) b.ground = false;
-  if (b.ground && Math.abs(b.vx) > 10) b.walk += dt * Math.abs(b.vx) * 0.07;
-  if (b.ground && b.y === NEST.y && onNest && b.carry.length) bank();
+  const { act, target, flap, hardLanding } = stepIbis(s, controls, dt);
+  if (flap) sound.play("flap", 0.7);
+  if (act === "peck") sound.play("peck");
+  if (target) peck(target);
+  if (act === "honk") honk();
+  if (hardLanding) sound.play("peck");
+  if (b.ground && b.y === NEST.y && b.carry.length) bank();
 
   // Tourists.
   for (const tb of s.tables) {
@@ -350,6 +399,7 @@ function update(dt) {
 
   updateGulls(dt);
   updateRanger(dt);
+  if (mode !== "play") return;
 
   // Ferry horn.
   for (const f of s.ferries) {
@@ -383,21 +433,16 @@ function update(dt) {
     for (const tb of s.tables) if (Math.abs(tb.x - b.x) < 380) alert(tb, 2.5);
   }
 
-  for (const p of s.pops) (p.life -= dt), (p.y -= 40 * dt);
+  for (const p of s.pops) {
+    p.life -= dt;
+    if (!reduced) p.y -= 40 * dt;
+  }
   s.pops = s.pops.filter((p) => p.life > 0);
-  if ((tickerT -= dt) <= 0) $("ticker").style.opacity = 0;
+  if (tickerT > 0 && (tickerT -= dt) <= 0) $("ticker").style.opacity = 0;
 
   sound.heat = s.ranger.state === "chase" ? 2 : s.timeLeft < 15 ? 3 : b.carry.length >= 3 ? 1 : 0;
-  cam += (Math.max(0, Math.min(WORLD - W, b.x - W * 0.4)) - cam) * Math.min(1, dt * 5);
-  hud(quota);
-}
-
-function land(y) {
-  const b = s.b;
-  if (!b.ground && b.vy > 200) sound.play("peck");
-  b.y = y;
-  b.vy = 0;
-  b.ground = true;
+  const follow = Math.max(0, Math.min(WORLD - W, b.x - W * 0.4));
+  cam += (follow - cam) * (1 - Math.exp(-tuning.cameraRatePerSec * dt));
 }
 
 function bank() {
@@ -488,11 +533,13 @@ function updateRanger(dt) {
 }
 
 let hudCache = "";
-function hud(quota) {
+function hud() {
   const b = s.b;
-  const key = [s.score, s.day, Math.ceil(s.timeLeft), s.banked, s.lives, mult(), b.carry.join()].join();
+  const honkSec = Math.ceil(b.honkCd);
+  const key = [s.score, s.day, Math.ceil(s.timeLeft), s.banked, s.lives, mult(), b.carry.join(), honkSec].join();
   if (key === hudCache) return;
   hudCache = key;
+  const quota = quotaFor(s.day);
   $("score").textContent = s.score;
   $("best").textContent = Math.max(best, s.score);
   $("day").textContent = `Day ${s.day}`;
@@ -500,6 +547,7 @@ function hud(quota) {
   $("quota").firstElementChild.style.width = `${Math.min(100, (s.banked / quota) * 100)}%`;
   $("quota").lastElementChild.textContent = `nest ${s.banked}/${quota}`;
   $("lives").textContent = "🪶".repeat(Math.max(0, s.lives));
+  $("honk-state").textContent = honkSec ? `Honk ${honkSec}s` : "";
   $("mult").textContent = mult() > 1 ? `x${mult()}` : "";
   $("carry").textContent = b.carry.length ? `Beak: ${b.carry.map((k) => ITEMS[k].name.toLowerCase()).join(", ")} (${b.carry.length}/${MAX_CARRY})` : "";
 }
@@ -527,22 +575,26 @@ function render() {
     g.fillStyle = "#8c6c55";
     g.fillRect(0, H - 1, W, canvas.height / scale);
   }
-  D.drawSky(g, W, t);
-  D.drawSkyline(g, W, cam);
-  D.drawWater(g, W, cam, t, s ? s.ferries : demoFerries);
+  const back = mode === "play" ? 1 - lagSec / tuning.stepSec : 0;
+  const view = cam + (prevCam - cam) * back;
+  const ambient = reduced ? 0 : t;
+  D.drawSky(g, W, ambient);
+  D.drawSkyline(g, W, view);
+  D.drawWater(g, W, view, ambient, s ? s.ferries : demoFerries, reduced);
   g.save();
-  g.translate(-cam, 0);
-  D.drawPromenade(g, cam, W);
+  g.translate(-view, 0);
+  D.drawPromenade(g, view, W);
   D.drawFig(g);
   for (const x of [700, 1500, 2300]) D.drawLamp(g, x, 330);
   if (s) {
-    for (const bn of s.bins) D.drawBin(g, bn);
-    for (const tb of s.tables) { D.drawTable(g, tb.tx); D.drawTourist(g, tb, t); }
+    for (const bn of s.bins) D.drawBin(g, bn, reduced);
+    for (const tb of s.tables) { D.drawTable(g, tb.tx); D.drawTourist(g, tb, ambient, reduced); }
     for (const c of s.scraps) D.drawItem(g, c.kind, c.x, c.y);
     D.drawRanger(g, s.ranger, t);
-    D.drawIbis(g, s.b, t);
+    const b = s.b;
+    D.drawIbis(g, { ...b, x: b.x + (prevX - b.x) * back, y: b.y + (prevY - b.y) * back }, ambient, reduced);
     for (const gl of s.gulls) D.drawGull(g, gl, t);
-    D.drawCockatoo(g, s.cocky, t);
+    D.drawCockatoo(g, s.cocky, ambient);
     if (s.cocky.shout > 0) bubble(s.cocky.x, s.cocky.y - 50, s.cocky.text);
     g.textAlign = "center";
     g.font = "bold 16px system-ui, sans-serif";
@@ -555,7 +607,7 @@ function render() {
     }
     g.globalAlpha = 1;
   } else {
-    D.drawIbis(g, demoIbis, t);
+    D.drawIbis(g, demoIbis, ambient, reduced);
   }
   g.restore();
   // Golden-hour wash.
@@ -590,20 +642,28 @@ function demo(dt) {
   b.face = Math.sign(b.vx);
   b.walk += dt * 4;
   b.peckT = Math.max(0, b.peckT - dt);
-  if (Math.random() < dt * 0.5) b.peckT = 0.25;
+  if (Math.random() < dt * 0.5) b.peckT = tuning.peckSec;
   demoFerries[0].x += 20 * dt;
   if (demoFerries[0].x > 1400) demoFerries[0].x = -200;
-  cam = 0;
 }
 
-let last = performance.now();
-function frame(now) {
-  const dt = Math.min(0.05, (now - last) / 1000);
-  last = now;
+function tick(dt) {
+  snapshot();
   t += dt;
-  if (mode === "play") update(dt);
-  else if (mode === "menu") demo(dt);
-  if (mode === "menu") s = null;
+  update(dt);
+  return mode === "play";
+}
+function frame(now) {
+  const dt = Math.max(0, Math.min(tuning.maxCatchUpSec, (now - last) / 1000));
+  last = now;
+  if (mode === "play") {
+    lagSec = advance(lagSec, dt, tick);
+    if (mode === "play") hud();
+  } else if (mode === "menu") {
+    s = null;
+    cam = 0;
+    if (!reduced) { t += dt; demo(dt); }
+  }
   render();
   requestAnimationFrame(frame);
 }

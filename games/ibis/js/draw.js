@@ -1,4 +1,6 @@
 // Procedural canvas art: golden-hour Circular Quay and its residents.
+import { tuning } from "./tuning.js";
+
 export const H = 540;
 export const GROUND = 470;
 export const WORLD = 2800;
@@ -96,7 +98,7 @@ export function drawSkyline(g, W, cam) {
   g.restore();
 }
 
-export function drawWater(g, W, cam, t, ferries) {
+export function drawWater(g, W, cam, t, ferries, reduced) {
   const wg = g.createLinearGradient(0, 320, 0, 430);
   wg.addColorStop(0, "#d88a6b");
   wg.addColorStop(1, "#2f5871");
@@ -113,7 +115,7 @@ export function drawWater(g, W, cam, t, ferries) {
     g.lineTo(x + w, y);
     g.stroke();
   }
-  for (const f of ferries) drawFerry(g, f.x - cam * 0.3, 372, f.dir, f.flash, t);
+  for (const f of ferries) drawFerry(g, f.x - cam * 0.3, 372, f.dir, reduced ? 0 : f.flash, t);
 }
 
 function drawFerry(g, x, y, dir, flash, t) {
@@ -222,11 +224,11 @@ export function drawLamp(g, x, top) {
   g.fill();
 }
 
-export function drawBin(g, b) {
+export function drawBin(g, b, reduced) {
   g.save();
   g.translate(b.x, GROUND);
   if (b.tipped) g.rotate(-1.35);
-  else g.rotate(Math.sin(b.wobble * 30) * b.wobble * 0.6);
+  else if (!reduced) g.rotate(Math.sin(b.wobble * 30) * b.wobble * 0.6);
   g.fillStyle = "#2e6b3e";
   g.fillRect(-16, -50, 32, 50);
   g.fillStyle = "#c33";
@@ -314,7 +316,7 @@ export function drawTable(g, x) {
   g.fill();
 }
 
-export function drawTourist(g, p, t) {
+export function drawTourist(g, p, t, reduced) {
   const x = p.x, y = GROUND, d = p.side;
   g.save();
   g.translate(x, y);
@@ -370,7 +372,7 @@ export function drawTourist(g, p, t) {
     g.stroke();
     g.fillStyle = "#222";
     g.fillRect(-36, -132, 12, 18);
-    if (Math.sin(t * 9 + p.look) > 0.92) {
+    if (!reduced && Math.sin(t * 9 + p.look) > 0.92) {
       g.fillStyle = "rgba(255,255,255,0.9)";
       ell(g, -30, -126, 12, 12);
       g.fill();
@@ -511,14 +513,17 @@ export function drawCockatoo(g, c, t) {
 
 const RAG = Array.from({ length: 22 }, (_, i) => 0.75 + ((i * 7919) % 13) / 30);
 
-export function drawIbis(g, b, t) {
+export function drawIbis(g, b, t, reduced) {
   g.save();
   g.translate(b.x, b.y);
   g.scale(b.face, 1);
-  if (b.blink > 0 && Math.floor(t * 20) % 2) g.globalAlpha = 0.4;
+  if (b.blink > 0) {
+    const pulse = reduced ? 0 : Math.cos(t * TAU * Math.min(3, tuning.shieldPulseHz));
+    g.globalAlpha = tuning.shieldOpacityRatio + tuning.shieldPulseDepthRatio * pulse;
+  }
   const air = !b.ground;
   const ph = b.walk;
-  const moving = Math.abs(b.vx) > 10 && !air;
+  const moving = Math.abs(b.vx) > tuning.walkThresholdPxPerSec && !air;
   const sway = moving ? Math.sin(ph * 2) * 2 : 0;
   const bob = moving ? Math.abs(Math.sin(ph)) * -3 : 0;
 
@@ -619,7 +624,7 @@ export function drawIbis(g, b, t) {
   g.restore();
 
   // Neck and head. Peck lunges forward and down; tuck curls the head back.
-  const pk = b.peckT > 0 ? Math.sin((1 - b.peckT / 0.25) * Math.PI) : 0;
+  const pk = b.peckT > 0 ? Math.sin((1 - b.peckT / tuning.peckSec) * Math.PI) : 0;
   const nod = moving ? Math.sin(ph * 2) * 4 : Math.sin(t * 1.7) * 1.5;
   let hx = 22 + nod + pk * 22, hy = -80 + pk * 30;
   if (tuck) (hx = -2), (hy = -58);
