@@ -9,7 +9,7 @@
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="../touch-lock.css">
   <script data-cfasync="false" type="importmap">
-    { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js" } }
+    { "imports": { "three": "../skyspine/vendor/three.module.min.js" } }
   </script>
   <script data-cfasync="false" type="module" src="../touch-lock.js"></script>
   <script type="module" data-cfasync="false" src="js/main.js"></script>
@@ -59,7 +59,7 @@
     <p class="sub">Eyre Highway · 90 Mile Straight · 11:47 pm</p>
     <p>Get the ute as far west as you can. Roos come out of the dark, road trains own the road, and wombats are basically bricks. Pull into a roadhouse before the tank runs dry.</p>
     <ul>
-      <li>Roo bar saves you from one roo. Servos fix it.</li>
+      <li>Tap the horn to scatter nearby roos. The roo bar saves you once; servos fix it.</li>
       <li>Road trains come at you in the right lane. Keep left.</li>
       <li>Pull onto the forecourt on the left and stop to refuel. Pies heal, a Chiko roll gives you a boost.</li>
     </ul>
@@ -68,6 +68,7 @@
       <label>Music <input id="vol-music" type="range" min="0" max="1" step="0.05"></label>
       <label>SFX <input id="vol-sfx" type="range" min="0" max="1" step="0.05"></label>
       <button id="mute" type="button"></button>
+      <label class="comfort"><input id="reduce-motion" type="checkbox" data-reduce-motion> Reduce motion &amp; flashes</label>
     </div>
     <button id="play" class="go" type="button">Turn the key</button>
     <p class="best">Furthest: <span id="menu-best">0.0</span> km</p>
@@ -76,6 +77,7 @@
 
   <section id="paused" class="panel">
     <h2>Pulled over</h2>
+    <label class="comfort"><input type="checkbox" data-reduce-motion> Reduce motion &amp; flashes</label>
     <button id="resume" class="go" type="button">Back on the road</button>
     <button id="quit" type="button">Menu</button>
   </section>

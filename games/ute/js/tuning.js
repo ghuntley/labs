@@ -1,0 +1,71 @@
+// Live A/B: (await import('./js/tuning.js')).tuning.steering.enabled = false
+// Seconds and metres throughout. Ratios are dimensionless.
+export const tuning = {
+  newestDirection: { enabled: true },
+  thumb: {
+    enabled: true,
+    travelWidthRatio: 0.32,
+    deadZoneRatio: 0.15,
+    curveExponentRatio: 1.6,
+  },
+  fixedStep: {
+    enabled: true,
+    stepSec: 1 / 120,
+    maxCatchUpSec: 0.1,
+  },
+  horn: {
+    enabled: true,
+    bufferSec: 0.2,
+    rangeM: 70,
+    boltMps: 9,
+  },
+  steering: {
+    enabled: true,
+    movingMps: 0.5,
+    fullTurnMps: 6,
+    crawlYawRadPerSec: 0.25,
+    movingYawRadPerSec: 0.9,
+    speedYawLossRatio: 0.6,
+    handbrakeYawRatio: 1.8,
+    lockSec: 0.12,             // Centre to full lock
+    releaseSec: 0.07,          // Full lock to centre
+    countersteerSec: 0.055,    // Through centre when reversing lock
+    straightenPerSec: 3.6,
+    lateralGripPerSec: 10,
+    roadGripPerSec: 7,
+    dirtGripLossPerSec: 3,
+    handbrakeGripPerSec: 1.2,
+    surfaceBlendPerSec: 8,
+    legacyLockPerSec: 4,
+    legacyReleasePerSec: 7,
+    legacyStraightenPerSec: 1.2,
+  },
+  run: {
+    topSpeedMps: 44,
+    boostSpeedMps: 54,
+    serviceSec: 2.6,
+    snackAtSec: 1.3,
+    resultsDelaySec: 0.9,
+  },
+  motion: {
+    chasePerSec: 6,
+    dustMaxPerSec: 180,
+    roadDustRatio: 0.3,
+    dirtDustRatio: 2.5,
+    fullDustMps: 15,
+    dustDragPerSec: 1.83,
+    wildlifeDragPerSec: 1.21,
+    dirtBobRadPerSec: 22,
+    dirtBobM: 0.04,
+    roadBobRadPerM: 0.9,
+    roadBobM: 0.006,
+    buffetShakeRatio: 0.5,
+    shakePeakM: 0.16,
+    shakeXHz: 11,
+    shakeYHz: 8,
+    shakeDecayPerSec: 2.5,
+    flashOpacityRatio: 0.35,
+    flashFadeSec: 0.5,
+    minFlashIntervalSec: 0.35,
+  },
+};

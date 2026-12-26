@@ -1,5 +1,6 @@
 // The Nullarbor at night, built from primitives and canvas textures.
 import * as THREE from "three";
+import { tuning } from "./tuning.js";
 
 const TAU = Math.PI * 2;
 const rnd = (a, b) => a + Math.random() * (b - a);
@@ -649,13 +650,14 @@ export function dust() {
       life[i] = 1.6;
     },
     update(dt) {
+      const drag = Math.exp(-tuning.motion.dustDragPerSec * dt);
       for (let i = 0; i < N; i++) {
         if (life[i] <= 0) { pos[i * 3 + 1] = -50; continue; }
         life[i] -= dt;
         for (let k = 0; k < 3; k++) pos[i * 3 + k] += vel[i * 3 + k] * dt;
         vel[i * 3 + 1] += 0.4 * dt;
-        vel[i * 3] *= 0.97;
-        vel[i * 3 + 2] *= 0.97;
+        vel[i * 3] *= drag;
+        vel[i * 3 + 2] *= drag;
       }
       geo.attributes.position.needsUpdate = true;
     },

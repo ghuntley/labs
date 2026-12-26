@@ -1,6 +1,9 @@
 import * as THREE from "three";
 import { Sound } from "./audio.js";
-import { createProgress, lifecycle } from "../../progress.js";
+import { createProgress, lifecycle, storage } from "../../progress.js";
+import { tuning } from "./tuning.js";
+import { Controls } from "./controls.js";
+import { advance, honk, resetDriver, steer, updateHorn } from "./drive.js";
 import { pick } from "./lines.js";
 import * as W from "./world.js";
 
@@ -9,8 +12,6 @@ const rnd = (a, b) => a + Math.random() * (b - a);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const sound = new Sound();
 
-const MAX = 44; // m/s, about 158 km/h.
-const BOOST = 54;
 const LANE = 2; // Keep left: you drive at x = -2, oncoming traffic at +2.
 const SERVO_EVERY = [7000, 9500];
 const TANK = 11000; // Metres on a full tank at a steady cruise.
@@ -57,55 +58,83 @@ resize();
 
 // Input ---------------------------------------------------------------------------
 
-const held = new Set();
+const controls = new Controls();
+const pads = Object.fromEntries([...document.querySelectorAll("#touch button")].map(b => [b.dataset.act, b]));
 const KEYS = {
   KeyW: "gas", ArrowUp: "gas", KeyS: "brake", ArrowDown: "brake", KeyA: "left", ArrowLeft: "left", KeyD: "right", ArrowRight: "right",
   Space: "hand", KeyH: "horn", KeyB: "beam", KeyC: "cam", KeyR: "radio",
 };
-const ONESHOT = { horn: honk, beam: toggleBeam, cam: () => (s.cam = (s.cam + 1) % 2), radio: radio };
-function press(act) { if (mode === "play" && ONESHOT[act]) ONESHOT[act](); }
+const ONESHOT = {
+  horn: () => { sound.play("horn"); honk(s); },
+  beam: toggleBeam, cam: () => (s.cam = (s.cam + 1) % 2), radio,
+};
+function press(id, act) {
+  if (!controls.press(id, act)) return;
+  pads[act]?.classList.add("on");
+  ONESHOT[act]?.();
+}
+function release(id) {
+  const act = controls.release(id);
+  if (act && !controls.has(act)) pads[act]?.classList.remove("on");
+}
 addEventListener("keydown", (e) => {
+  if (e.repeat || e.composedPath().some(n => n.matches?.('input, textarea, select, [contenteditable="true"]'))) return;
   if (e.code === "KeyM") return setMute(!sound.muted);
   if (e.code === "KeyP" || e.code === "Escape") return mode === "play" ? setMode("paused") : mode === "paused" && setMode("play");
-  if (e.code === "Enter" && (mode === "menu" || mode === "over")) return newGame();
+  if (e.code === "Enter" && ["menu", "ending", "over"].includes(mode) && !e.composedPath().some(n => n.matches?.("button, a"))) return newGame();
   const act = KEYS[e.code];
-  if (!act) return;
+  if (!act || mode !== "play") return;
   e.preventDefault();
-  if (!e.repeat) press(act);
-  held.add(act);
+  press(e.code, act);
 });
-addEventListener("keyup", (e) => held.delete(KEYS[e.code]));
-addEventListener("blur", () => { held.clear(); thumb = 0; if (mode === "play") setMode("paused"); });
-lifecycle(() => {
-  held.clear();
-  release();
-  for (const b of document.querySelectorAll("#touch .on")) b.classList.remove("on");
-  if (mode === "play") setMode("paused");
-}, () => { frame.prev = last = performance.now(); });
-// Thumb steering: drag anywhere in the zone; the knob follows, centre is straight.
-let thumb = 0;
+addEventListener("keyup", (e) => release(e.code));
+function pause() { if (mode === "play") setMode("paused"); }
+addEventListener("blur", pause);
+lifecycle(pause, () => { last = performance.now(); });
+
+// A second finger may work the pedals, but can't steal or release the wheel.
 const wheel = $("wheel");
 let wheelId = null, wheelX = 0;
-wheel.addEventListener("pointerdown", (e) => { e.preventDefault(); wheelId = e.pointerId; wheelX = e.clientX; wheel.setPointerCapture(e.pointerId); });
+wheel.addEventListener("pointerdown", (e) => {
+  if (mode !== "play" || wheelId !== null) return;
+  e.preventDefault();
+  wheelId = e.pointerId;
+  wheelX = e.clientX;
+  wheel.setPointerCapture(wheelId);
+});
 wheel.addEventListener("pointermove", (e) => {
   if (e.pointerId !== wheelId) return;
-  const range = wheel.clientWidth * 0.32;
-  thumb = clamp((e.clientX - wheelX) / range, -1, 1);
-  wheel.style.setProperty("--k", `${thumb * range}px`);
+  const range = wheel.clientWidth * tuning.thumb.travelWidthRatio;
+  const raw = clamp((e.clientX - wheelX) / range, -1, 1);
+  controls.drag(raw);
+  wheel.style.setProperty("--k", `${raw * range}px`);
 });
-const release = () => { wheelId = null; thumb = 0; wheel.style.setProperty("--k", "0px"); };
-wheel.addEventListener("pointerup", release);
-wheel.addEventListener("pointercancel", release);
-wheel.addEventListener("lostpointercapture", release);
-
-for (const b of document.querySelectorAll("#touch button")) {
-  const act = b.dataset.act;
-  const down = (e) => { e.preventDefault(); b.setPointerCapture?.(e.pointerId); b.classList.add("on"); held.add(act); press(act); };
-  const up = () => { b.classList.remove("on"); held.delete(act); };
-  b.addEventListener("pointerdown", down);
-  b.addEventListener("pointerup", up);
-  b.addEventListener("pointercancel", up);
-  b.addEventListener("lostpointercapture", up);
+function centreWheel() {
+  wheelId = null;
+  controls.drag(0);
+  wheel.style.removeProperty("--k");
+}
+for (const [act, b] of Object.entries(pads)) {
+  b.addEventListener("pointerdown", (e) => {
+    if (mode !== "play") return;
+    e.preventDefault();
+    b.setPointerCapture(e.pointerId);
+    press(e.pointerId, act);
+  });
+}
+for (const type of ["pointerup", "pointercancel", "lostpointercapture"]) {
+  wheel.addEventListener(type, e => { if (wheelId === e.pointerId) centreWheel(); });
+  for (const b of Object.values(pads)) b.addEventListener(type, e => release(e.pointerId));
+}
+function dropInputs() {
+  if (wheelId !== null && wheel.hasPointerCapture(wheelId)) wheel.releasePointerCapture(wheelId);
+  centreWheel();
+  for (const [id, act] of controls.held) {
+    const b = pads[act];
+    if (typeof id === "number" && b.hasPointerCapture(id)) b.releasePointerCapture(id);
+    b?.classList.remove("on");
+  }
+  resetDriver(s, controls);
 }
 
 // UI --------------------------------------------------------------------------------
@@ -116,9 +145,10 @@ function setMode(m) {
   mode = m;
   document.body.dataset.state = m;
   if (m === "menu" || m === "over") progress.menu();
-  held.clear();
+  dropInputs();
+  stopEffects();
   if (m === "menu") { sound.setSong("menu"); clearRun(); }
-  if (m === "play") sound.setSong(sound.radio);
+  if (m === "play") { last = performance.now(); sound.setSong(sound.radio); }
   if (m !== "play") sound.idle();
 }
 function setMute(m) {
@@ -136,7 +166,7 @@ sound.onState((st) => { $("unmute").hidden = st === "running"; });
 $("unmute").onclick = () => sound.start();
 $("play").onclick = $("again").onclick = () => newGame();
 $("resume").onclick = () => setMode("play");
-$("pause-btn").onclick = () => setMode("paused");
+$("pause-btn").onclick = pause;
 $("quit").onclick = $("to-menu").onclick = () => setMode("menu");
 $("menu-best").textContent = best.toFixed(1);
 
@@ -146,12 +176,36 @@ function say(key, vars) {
   $("caption").style.opacity = 1;
   capT = 3.2;
 }
-function flash(color = "#fff", a = 0.6) {
-  const f = $("flash");
-  f.style.transition = "none";
-  f.style.background = color;
-  f.style.opacity = a;
-  requestAnimationFrame(() => { f.style.transition = "opacity 0.5s"; f.style.opacity = 0; });
+
+const systemMotion = matchMedia("(prefers-reduced-motion: reduce)");
+const motionOptions = document.querySelectorAll("[data-reduce-motion]");
+let userReduced = storage.get("ute.reduceMotion") === "1";
+let reducedMotion = false, flashAnimation;
+function stopEffects() {
+  flashAnimation?.cancel();
+  if (s) s.shake = 0;
+}
+function applyMotion() {
+  reducedMotion = systemMotion.matches || userReduced;
+  for (const option of motionOptions) {
+    option.checked = reducedMotion;
+    option.disabled = systemMotion.matches;
+  }
+  if (reducedMotion) stopEffects();
+}
+for (const option of motionOptions) option.onchange = () => {
+  userReduced = option.checked;
+  storage.set("ute.reduceMotion", userReduced ? "1" : "0");
+  applyMotion();
+};
+systemMotion.addEventListener("change", applyMotion);
+applyMotion();
+function flash() {
+  const t = tuning.motion;
+  if (reducedMotion || !t.flashOpacityRatio || s.flashWaitSec > 0) return;
+  s.flashWaitSec = t.minFlashIntervalSec;
+  flashAnimation?.cancel();
+  flashAnimation = $("flash").animate([{ opacity: t.flashOpacityRatio }, { opacity: 0 }], t.flashFadeSec * 1000);
 }
 
 // Run ---------------------------------------------------------------------------------
@@ -170,6 +224,7 @@ function newGame() {
   clearRun();
   s = {
     x: -LANE, z: 0, heading: 0, vx: 0, vz: 0, speed: 0, steer: 0, yaw: 0,
+    elapsedSec: 0, flashWaitSec: 0, dustCredit: 0,
     hp: 100, fuel: 100, bar: true, chiko: 0, boostT: 0, beam: false, cam: 0, misses: 0,
     pitch: 0, pv: 0, roll: 0, rv: 0, bob: 0, shake: 0, offroad: 0,
     animals: [], trains: [], servo: null, nextServo: rnd(...SERVO_EVERY) * 0.7, servicing: 0,
@@ -178,23 +233,15 @@ function newGame() {
   };
   sound.play("start");
   setMode("play");
+  hudKey = "";
+  hud();
   say("start");
-}
-
-function honk() {
-  sound.play("horn");
-  // Roos freeze or bolt, emus panic, wombats don't care.
-  for (const a of s.animals) {
-    if (Math.abs(a.g.position.z - s.z) > 70) continue;
-    if (a.kind === "roo" && a.state !== "gone") a.vx = Math.sign(a.g.position.x || 1) * 9, (a.state = "cross");
-    if (a.kind === "emu") a.vx = -a.vx;
-  }
 }
 
 function toggleBeam() {
   s.beam = !s.beam;
   sound.play("beam");
-  if (s.beam && s.trains.some((t) => s.z - t.g.position.z < 300 && t.g.position.z < s.z)) say("beam");
+  if (s.beam && s.trains.some((t) => s.z - t.pos.z < 300 && t.pos.z < s.z)) say("beam");
 }
 
 function radio() {
@@ -221,6 +268,8 @@ function spawnAnimal() {
       a.state = "cross";
       a.vx = rnd(0.5, 1) * (Math.random() < 0.5 ? -1 : 1);
     }
+    a.pos = g.position.clone();
+    a.prev = a.pos.clone();
     g.rotation.y = Math.PI / 2 * -side;
     scene.add(g);
     s.animals.push(a);
@@ -231,7 +280,7 @@ function spawnTrain() {
   const g = W.roadTrain();
   g.position.set(LANE, 0, s.z - 520);
   scene.add(g);
-  s.trains.push({ g, v: rnd(26, 30), horned: false, passed: false, minDx: 99 });
+  s.trains.push({ g, pos: g.position.clone(), prev: g.position.clone(), v: rnd(26, 30), horned: false, passed: false, minDx: 99 });
   if (Math.random() < 0.6) { sound.play("cb"); say("cb"); }
 }
 
@@ -249,7 +298,7 @@ function spawnServo() {
 
 function hit(kind, a) {
   const hard = { roo: 34, emu: 25, wombat: 55, camel: 100, train: 100 }[kind];
-  s.shake = 1;
+  if (!reducedMotion) s.shake = 1;
   if (kind === "roo" && s.bar) {
     s.bar = false;
     car.bar.rotation.x = 0.35;
@@ -262,12 +311,12 @@ function hit(kind, a) {
     sound.play(kind === "camel" || kind === "train" ? "crash" : "thud");
     s.speed *= kind === "wombat" ? 0.35 : kind === "camel" ? 0.1 : 0.7;
     say(kind === "wombat" ? "wombat" : kind === "camel" ? "camel" : "hurt");
-    flash("#ff3a1a", 0.5);
+    flash();
   }
   if (a) {
     a.hit = true;
     a.state = "gone";
-    a.vx = (a.g.position.x - s.x || 1) * 3;
+    a.vx = (a.pos.x - s.x || 1) * 3;
     a.vz = -s.speed * 0.6;
   }
   if (s.hp <= 0) end("over");
@@ -276,6 +325,7 @@ function hit(kind, a) {
 function end(key) {
   if (s.ended) return;
   s.ended = true;
+  dropInputs();
   sound.sting("over");
   sound.idle();
   const km = -s.z / 1000;
@@ -289,24 +339,26 @@ function end(key) {
   $("over-misses").textContent = s.misses;
   $("over-best").textContent = isBest ? "New personal best!" : `Furthest: ${best.toFixed(1)} km`;
   $("menu-best").textContent = best.toFixed(1);
-  mode = "over";
-  const ended = s;
-  setTimeout(() => { if (s === ended) setMode("over"); }, 900);
+  mode = "ending";
+  s.resultsDelaySec = tuning.run.resultsDelaySec;
 }
 
 function update(dt) {
-  const gas = held.has("gas") ? 1 : 0, brake = held.has("brake") ? 1 : 0, hand = held.has("hand");
-  const steerIn = clamp((held.has("left") ? 1 : 0) - (held.has("right") ? 1 : 0) - thumb, -1, 1);
-  s.steer += (steerIn - s.steer) * Math.min(1, dt * (steerIn ? 4 : 7));
+  s.prevX = s.x;
+  s.prevZ = s.z;
+  s.prevHeading = s.heading;
+  s.elapsedSec += dt;
+  s.flashWaitSec = Math.max(0, s.flashWaitSec - dt);
+  const gas = Number(controls.has("gas")), brake = Number(controls.has("brake")), hand = controls.has("hand");
   const off = Math.abs(s.x) > W.ROAD_HALF + 0.6;
-  s.offroad += ((off ? 1 : 0) - s.offroad) * Math.min(1, dt * 8);
+  s.offroad += (Number(off) - s.offroad) * (1 - Math.exp(-tuning.steering.surfaceBlendPerSec * dt));
   if (s.offroad > 0.5 && !s.wasOff) say("offroad");
   s.wasOff = s.offroad > 0.5;
 
   // Longitudinal.
   const boosting = s.boostT > 0;
   s.boostT = Math.max(0, s.boostT - dt);
-  const top = boosting ? BOOST : MAX;
+  const top = boosting ? tuning.run.boostSpeedMps : tuning.run.topSpeedMps;
   const fuelOk = s.fuel > 0;
   let acc = fuelOk ? gas * (boosting ? 14 : 8.5) * (1 - s.speed / top) : 0;
   acc -= brake * 16 + (hand ? 7 : 0) + 0.25 + s.speed * 0.012 + s.offroad * (2 + s.speed * 0.05);
@@ -319,16 +371,7 @@ function update(dt) {
   if (!fuelOk && s.speed < 0.3) return end("empty");
 
   // Steering and slip: velocity chases heading; the handbrake lets it go.
-  const k = s.speed / MAX;
-  s.yaw = s.steer * (0.25 + 0.9 * Math.min(1, s.speed / 6)) * (1 - 0.6 * k) * (hand ? 1.8 : 1);
-  s.heading += s.yaw * dt * (s.speed > 0.5 ? 1 : 0);
-  // Let go of the wheel and she tracks straight again (arcade mercy).
-  if (!steerIn && !hand) s.heading *= 1 - Math.min(1, dt * 1.2);
-  const fx = -Math.sin(s.heading), fz = -Math.cos(s.heading);
-  const grip = hand ? 1.2 : 7 - s.offroad * 3;
-  s.vx += (fx * s.speed - s.vx) * Math.min(1, dt * grip);
-  s.vz += (fz * s.speed - s.vz) * Math.min(1, dt * grip);
-  const slip = Math.abs(fx * s.vz - fz * s.vx);
+  const slip = steer(s, controls.steer, hand, dt);
   if (hand && slip > 4 && s.speed > 12) {
     if (Math.random() < dt * 4) sound.play("skid", 0.6);
     if ((s.driftSaid -= dt) <= 0) { s.driftSaid = 12; say("drift"); }
@@ -344,7 +387,9 @@ function update(dt) {
   s.pitch += s.pv * dt;
   s.rv += (latAcc * 0.006 - s.roll) * 50 * dt - s.rv * 7 * dt;
   s.roll += s.rv * dt;
-  s.bob = s.offroad * Math.sin(performance.now() / 45) * 0.04 * k + Math.sin(-s.z * 0.9) * 0.006 * k;
+  const motion = tuning.motion;
+  s.bob = s.speed / tuning.run.topSpeedMps * (s.offroad * Math.sin(s.elapsedSec * motion.dirtBobRadPerSec) * motion.dirtBobM +
+    Math.sin(-s.z * motion.roadBobRadPerM) * motion.roadBobM);
 
   if ((-s.z / 1000 | 0) > s.lastKm) {
     s.lastKm = -s.z / 1000 | 0;
@@ -360,24 +405,28 @@ function update(dt) {
   if (!s.servo && -s.z > s.nextServo - 560) spawnServo();
   if ((s.cbT -= dt) <= 0) { s.cbT = rnd(35, 60); sound.play("cb"); say("cb"); }
 
+  updateHorn(s, dt);
   updateAnimals(dt);
+  if (s.ended) return;
   updateTrains(dt);
+  if (s.ended) return;
   updateServo(dt);
 
-  // Engine and dust.
-  sound.engine(Math.min(1, s.speed / MAX), gas, s.offroad);
-  const dustRate = (0.3 + s.offroad * 2.5) * Math.min(1, s.speed / 15);
-  for (let i = 0; i < 3; i++) {
-    if (Math.random() > dustRate) continue;
+  const { roadDustRatio, dirtDustRatio, fullDustMps, dustMaxPerSec } = motion;
+  const dustRate = (roadDustRatio + s.offroad * dirtDustRatio) * Math.min(1, s.speed / fullDustMps);
+  s.dustCredit += Math.min(1, dustRate) * dustMaxPerSec * dt;
+  while (s.dustCredit >= 1) {
+    s.dustCredit--;
+    const fx = -Math.sin(s.heading), fz = -Math.cos(s.heading);
     const side = Math.random() < 0.5 ? -0.85 : 0.85;
     dust.emit(s.x + side - fx * 2.4, 0.3, s.z - fz * 2.4, rnd(-1, 1) + s.vx * 0.3, rnd(0.5, 1.5), s.vz * 0.3 + rnd(-1, 1));
   }
-  hud();
 }
 
 function updateAnimals(dt) {
   for (const a of s.animals) {
-    const p = a.g.position;
+    const p = a.pos;
+    a.prev.copy(p);
     const dz = s.z - p.z;
     a.phase += dt * (a.kind === "roo" ? 9 : a.kind === "emu" ? 14 : 4);
     if (a.state === "lurk" && dz < a.trigger) {
@@ -387,13 +436,17 @@ function updateAnimals(dt) {
       if (a.kind === "roo") say("roo");
       if (a.kind === "emu") { say("emu"); sound.play("emu"); a.vz = -rnd(6, 12); }
     }
-    if (a.state === "cross") {
+    if (a.state === "cross" && !(s.horn && a.lastHorn === s.horn)) {
       // Dumb roos sometimes stop dead in the lane, or double back.
       if (a.kind === "roo" && Math.abs(p.x) < 4 && Math.random() < dt * 0.6) a.vx *= Math.random() < 0.5 ? -1 : 0.2;
       if (a.kind === "roo" && Math.abs(a.vx) < 2 && Math.random() < dt) a.vx = (Math.random() < 0.5 ? -1 : 1) * 9;
       if (a.kind === "emu" && Math.random() < dt * 0.8) a.vx = -a.vx;
     }
-    if (a.state === "gone") a.vx *= 0.98, a.vz *= 0.98;
+    if (a.state === "gone") {
+      const drag = Math.exp(-tuning.motion.wildlifeDragPerSec * dt);
+      a.vx *= drag;
+      a.vz *= drag;
+    }
     p.x += a.vx * dt;
     p.z += a.vz * dt;
     if (a.vx || a.vz) a.g.rotation.y = Math.atan2(-a.vx, -a.vz);
@@ -409,6 +462,7 @@ function updateAnimals(dt) {
     // Collision and near misses against the ute's footprint.
     const dx = Math.abs(p.x - s.x), r = a.g.userData.r;
     if (!a.hit && Math.abs(dz) < 2.4 + r && dx < 0.95 + r) hit(a.kind, a);
+    if (s.ended) return;
     if (Math.abs(dz) < 3) a.minDx = Math.min(a.minDx, dx);
     if (!a.passed && dz < -3) {
       a.passed = true;
@@ -416,7 +470,7 @@ function updateAnimals(dt) {
     }
   }
   s.animals = s.animals.filter((a) => {
-    const keep = a.g.position.z < s.z + 40 && Math.abs(a.g.position.x) < 60;
+    const keep = a.pos.z < s.z + 40 && Math.abs(a.pos.x) < 60;
     if (!keep) scene.remove(a.g);
     return keep;
   });
@@ -430,7 +484,8 @@ function nearMiss() {
 
 function updateTrains(dt) {
   for (const t of s.trains) {
-    const p = t.g.position;
+    const p = t.pos;
+    t.prev.copy(p);
     p.z += t.v * dt;
     const front = p.z + 4.8, back = p.z - 45;
     const gap = s.z - front;
@@ -444,7 +499,12 @@ function updateTrains(dt) {
     if (s.z < front + 2.4 && s.z > back - 2.4) {
       t.minDx = Math.min(t.minDx, dx);
       if (dx < 2.2) { hit("train"); return; }
-      if (!t.buffet && dx < 5) { t.buffet = true; sound.play("buffet"); s.vx -= Math.sign(p.x - s.x) * 4; s.shake = 0.5; }
+      if (!t.buffet && dx < 5) {
+        t.buffet = true;
+        sound.play("buffet");
+        s.vx -= Math.sign(p.x - s.x) * 4;
+        if (!reducedMotion) s.shake = tuning.motion.buffetShakeRatio;
+      }
     }
     if (!t.passed && s.z > back) {
       t.passed = true;
@@ -452,7 +512,7 @@ function updateTrains(dt) {
     }
   }
   s.trains = s.trains.filter((t) => {
-    const keep = t.g.position.z - 60 < s.z + 60;
+    const keep = t.pos.z - 60 < s.z + 60;
     if (!keep) scene.remove(t.g);
     return keep;
   });
@@ -464,12 +524,13 @@ function updateServo(dt) {
   const dz = s.z - sv.g.position.z;
   if (!sv.done && Math.abs(dz) < 20 && s.x < -7 && s.speed < 2.5) {
     sv.done = true;
-    s.servicing = 2.6;
+    s.servicing = tuning.run.serviceSec;
     sound.play("bell");
     sound.play("pump");
-    setTimeout(() => sound.play("munch"), 1300);
   }
   if (s.servicing > 0) {
+    const snackAtSec = tuning.run.serviceSec - tuning.run.snackAtSec;
+    if (s.servicing > snackAtSec && s.servicing - dt <= snackAtSec) sound.play("munch");
     s.servicing -= dt;
     s.fuel = Math.min(100, s.fuel + dt * 45);
     if (s.servicing <= 0) {
@@ -519,13 +580,21 @@ function hud() {
 
 // Render ------------------------------------------------------------------------------
 
-const camPos = new THREE.Vector3(0, 4, 10), look = new THREE.Vector3();
-let demoT = 0;
-function place(dt, t) {
-  const st = s ?? { x: -LANE, z: -demoT * 22, heading: 0, steer: Math.sin(t * 0.4) * 0.2, speed: 22, pitch: 0, roll: 0, bob: 0, beam: true, cam: 0, shake: 0, offroad: 0 };
-  car.root.position.set(st.x, 0, st.z);
-  car.root.rotation.y = st.heading;
-  car.body.position.y = st.bob;
+const camPos = new THREE.Vector3(), chase = new THREE.Vector3(), look = new THREE.Vector3();
+let demoT = 0, cameraRun, cameraMode;
+function place(dt, alpha) {
+  const st = s ?? { x: -LANE, z: -demoT * 22, heading: 0, steer: Math.sin(demoT * 0.4) * 0.2, speed: 22, pitch: 0, roll: 0, bob: 0, beam: true, cam: 0, shake: 0 };
+  const x = THREE.MathUtils.lerp(st.prevX ?? st.x, st.x, alpha);
+  const z = THREE.MathUtils.lerp(st.prevZ ?? st.z, st.z, alpha);
+  const heading = THREE.MathUtils.lerp(st.prevHeading ?? st.heading, st.heading, alpha);
+  const bob = reducedMotion ? 0 : st.bob;
+  if (s) {
+    for (const a of s.animals) a.g.position.lerpVectors(a.prev, a.pos, alpha);
+    for (const t of s.trains) t.g.position.lerpVectors(t.prev, t.pos, alpha);
+  }
+  car.root.position.set(x, 0, z);
+  car.root.rotation.y = heading;
+  car.body.position.y = bob;
   car.body.rotation.set(st.pitch, 0, st.roll);
   const spin = st.speed / 0.4;
   for (const w of car.wheels) {
@@ -536,33 +605,40 @@ function place(dt, t) {
   car.beam.distance = st.beam ? 170 : 80;
   car.beam.angle = st.beam ? 0.42 : 0.55;
   car.beam.target.position.set(0, st.beam ? 0.6 : 0.2, st.beam ? -60 : -35);
-  const braking = held.has("brake") && mode === "play";
+  const braking = controls.has("brake") && mode === "play";
   car.tailMat.emissiveIntensity = braking ? 3 : 0.8;
 
-  const fx = -Math.sin(st.heading), fz = -Math.cos(st.heading);
+  const fx = -Math.sin(heading), fz = -Math.cos(heading);
   car.bar.visible = st.cam !== 1;
   if (st.cam === 1) {
-    camPos.set(st.x + fx * 1.9, 1.5 + st.bob, st.z + fz * 1.9);
-    camera.position.copy(camPos);
-    look.set(st.x + fx * 40, 1.2, st.z + fz * 40);
+    camPos.set(x + fx * 1.9, 1.5 + bob, z + fz * 1.9);
+    look.set(x + fx * 40, 1.2, z + fz * 40);
   } else {
     const back = 7.5 + st.speed * 0.04;
-    camPos.lerp(new THREE.Vector3(st.x - fx * back, 3 + st.speed * 0.015, st.z - fz * back), Math.min(1, dt * 6));
-    camera.position.copy(camPos);
-    look.set(st.x + fx * 8, 1.3, st.z + fz * 8);
+    chase.set(x - fx * back, 3 + st.speed * 0.015, z - fz * back);
+    // A menu drive, retry or camera cut is a teleport, not a long pan.
+    if (cameraRun !== s || cameraMode !== st.cam) camPos.copy(chase);
+    else camPos.lerp(chase, 1 - Math.exp(-tuning.motion.chasePerSec * dt));
+    look.set(x + fx * 8, 1.3, z + fz * 8);
   }
-  if (st.shake > 0) {
-    camera.position.x += (Math.random() - 0.5) * st.shake * 0.4;
-    camera.position.y += (Math.random() - 0.5) * st.shake * 0.4;
-    st.shake = Math.max(0, st.shake - dt * 2.5);
+  cameraRun = s;
+  cameraMode = st.cam;
+  camera.position.copy(camPos);
+  if (!reducedMotion && st.shake > 0) {
+    const { shakePeakM, shakeDecayPerSec, shakeXHz, shakeYHz } = tuning.motion;
+    const remainingSec = st.shake / shakeDecayPerSec;
+    const amplitude = st.shake ** 2 * shakePeakM;
+    camera.position.x += amplitude * Math.sin(2 * Math.PI * shakeXHz * remainingSec);
+    camera.position.y += amplitude * Math.sin(2 * Math.PI * shakeYHz * remainingSec);
+    st.shake = Math.max(0, st.shake - dt * shakeDecayPerSec);
   }
   camera.lookAt(look);
   skyMesh.position.copy(camera.position);
-  moon.target.position.set(st.x, 0, st.z);
+  moon.target.position.set(x, 0, z);
   moon.position.copy(moonDir).multiplyScalar(100).add(moon.target.position);
-  ground.follow(st.z);
-  scatter.update(st.z);
-  signs.update(st.z);
+  ground.follow(z);
+  scatter.update(z);
+  signs.update(z);
   dust.update(dt);
 }
 
@@ -578,17 +654,25 @@ function adapt(dt) {
   }
 }
 
-let last = performance.now(), t = 0;
+let last = performance.now();
 function frame(now) {
-  const dt = Math.min(0.05, (now - last) / 1000);
+  const elapsedSec = Math.max(0, (now - last) / 1000);
   last = now;
-  if (!document.hidden) adapt((now - (frame.prev ?? now)) / 1000);
-  frame.prev = now;
-  t += dt;
-  if (mode === "play" && !s.ended) update(dt);
+  if (!document.hidden) adapt(elapsedSec);
+  const stopped = mode === "paused" || (mode === "menu" && reducedMotion);
+  const dt = stopped ? 0 : Math.min(tuning.fixedStep.maxCatchUpSec, elapsedSec);
+  let alpha = 1;
+  if (mode === "play") {
+    alpha = advance(s, dt, update);
+    if (!s.ended) sound.engine(Math.min(1, s.speed / tuning.run.topSpeedMps), Number(controls.has("gas")), s.offroad);
+    hud();
+  } else if (mode === "ending") {
+    s.resultsDelaySec -= dt;
+    if (s.resultsDelaySec <= 0) setMode("over");
+  }
   if (mode === "menu") demoT += dt;
   if ((capT -= dt) <= 0) $("caption").style.opacity = 0;
-  place(dt, t);
+  place(dt, alpha);
   renderer.render(scene, camera);
   requestAnimationFrame(frame);
 }
