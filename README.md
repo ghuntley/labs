@@ -15,12 +15,13 @@ nixos/users.nix              users, SSH keys, sudo
 nixos/nix.nix                nix settings, allowUnfree
 nixos/packages.nix           system packages, neovim, tmux
 nixos/dev.nix                nix-ld, vscode-server
-nixos/web.nix                nginx: serves srv/ over http on port 80 (LAN, Tailscale, tunnel)
+nixos/web.nix                nginx: serves srv/ and noyaml.com over http on port 80 (LAN, Tailscale, tunnel)
 nixos/realtime.nix           loopback-only game service with persistent SQLite
-nixos/tunnel.nix             Cloudflare Tunnel: https://labs.ghuntley.com -> nginx (ISP is CGNAT)
+nixos/tunnel.nix             Cloudflare Tunnel: labs.ghuntley.com, noyaml.com and www.noyaml.com -> nginx (ISP is CGNAT)
 nixos/modules/auto-update.nix  pull-based auto-deploy (systemd timer)
 packages/realtime.nix        packages services/realtime/ with Node 22 and ws
 packages/site.nix            packages srv/ as a derivation
+packages/noyaml.nix          packages the static site from github:ghuntley/noyaml
 packages/games.nix           packages games/ (each game served at /games/<name>/)
 srv/                         static site content (index.html, art/, ...)
 games/maker-drift/           Maker Drift: live sandworm cutoff battles on Arrakis (ES modules + WebGL 2 + Web Audio)

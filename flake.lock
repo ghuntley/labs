@@ -49,9 +49,26 @@
         "type": "github"
       }
     },
+    "noyaml": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1788211274,
+        "narHash": "sha256-kjRW7LWUxsSp2WOkhoN2XrGGgpAGkuoMpn4S/ZVJDAc=",
+        "owner": "ghuntley",
+        "repo": "noyaml",
+        "rev": "87e530cc72ef750ca02c15e82d4e5496f7049131",
+        "type": "github"
+      },
+      "original": {
+        "owner": "ghuntley",
+        "repo": "noyaml",
+        "type": "github"
+      }
+    },
     "root": {
       "inputs": {
         "nixpkgs": "nixpkgs",
+        "noyaml": "noyaml",
         "vscode-server": "vscode-server"
       }
     },

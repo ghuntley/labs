@@ -1,16 +1,38 @@
-# nginx serving the static site from srv/ over plain http on port 80.
-#   https://labs.ghuntley.com  via Cloudflare Tunnel (see tunnel.nix);
-#                              Cloudflare terminates TLS at its edge
-#   http://<LAN/Tailscale IP>  directly
-{ lib, pkgs, ... }:
+# nginx serves labs.ghuntley.com and noyaml.com over plain http on port 80.
+# Cloudflare terminates TLS at its edge (see tunnel.nix). LAN and Tailscale
+# clients reach the labs site directly.
+{
+  lib,
+  pkgs,
+  inputs,
+  ...
+}:
 
 let
   site = pkgs.callPackage ../packages/site.nix { };
   games = pkgs.callPackage ../packages/games.nix { };
+  noyaml = pkgs.callPackage ../packages/noyaml.nix { inherit (inputs) noyaml; };
+
   # Every directory under games/ is a game, served at /games/<name>/.
   names = lib.concatStringsSep "|" (
     lib.attrNames (lib.filterAttrs (_: type: type == "directory") (builtins.readDir ../games))
   );
+
+  # Caching. ETags already change on every deploy: NixOS's nginx derives
+  # them from the Nix store path hash (mtimes in the store are all 1970),
+  # and drops the meaningless Last-Modified. Cloudflare weakens them to
+  # W/"..." when it compresses, which nginx still matches for 304s.
+  #
+  # Browsers: "no-cache" = keep a copy but revalidate every load, so a
+  # cheap 304 normally and never a stale mix of old and new ES modules.
+  # This also stops Cloudflare inventing a long browser max-age.
+  # add_header without `always` skips errors, so 404s are not cached.
+  staticConfig = ''
+    add_header Cache-Control "public, no-cache";
+    add_header Cloudflare-CDN-Cache-Control $cf_cdn_cache_control;
+    # Relative Location headers: nginx only sees http from the tunnel.
+    absolute_redirect off;
+  '';
 in
 {
   services.nginx = {
@@ -42,25 +64,10 @@ in
       }
     '';
 
-    # Caching. ETags already change on every deploy: NixOS's nginx derives
-    # them from the Nix store path hash (mtimes in the store are all 1970),
-    # and drops the meaningless Last-Modified. Cloudflare weakens them to
-    # W/"..." when it compresses, which nginx still matches for 304s.
-    #
-    # Browsers: "no-cache" = keep a copy but revalidate every load, so a
-    # cheap 304 normally and never a stale mix of old and new ES modules.
-    # This also stops Cloudflare inventing a long browser max-age.
-    # add_header without `always` skips errors, so 404s are not cached.
-    virtualHosts.default.extraConfig = ''
-      add_header Cache-Control "public, no-cache";
-      add_header Cloudflare-CDN-Cache-Control $cf_cdn_cache_control;
-      # Relative Location headers: nginx only sees http from the tunnel.
-      absolute_redirect off;
-    '';
-
     virtualHosts.default = {
       default = true;
       root = site;
+      extraConfig = staticConfig;
       locations."~ ^/sdk/.*\\.md$".extraConfig = "types { text/markdown md; }";
       locations."^~ /realtime/" = {
         proxyPass = "http://127.0.0.1:8787";
@@ -96,6 +103,13 @@ in
       # Old top-level game paths, subpath and query kept.
       locations."~ ^/(${names})(?:/([^\\r\\n]*))?$".return = "302 /games/$1/$2$is_args$args";
     };
+
+    virtualHosts."noyaml.com" = {
+      root = noyaml;
+      extraConfig = staticConfig;
+    };
+
+    virtualHosts."www.noyaml.com".locations."/".return = "301 https://noyaml.com$request_uri";
   };
 
   # LAN and Tailscale only; the ISP uses CGNAT, so nothing reaches this
