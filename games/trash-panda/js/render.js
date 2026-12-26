@@ -1,6 +1,7 @@
 import { pens, random, TAU, clamp, INK as K, CREAM as F, MINT, SUN, buffer } from './ink.js';
 import { Lighting } from './lighting.js';
 import { LOOT } from './levels.js';
+import { tuning } from './tuning.js';
 
 const labelFont=(size,weight=900)=>`${weight} ${size}px 'Trebuchet MS',Arial,sans-serif`;
 function text(c,str,x,y,size,color=F,outline=3.5){
@@ -260,7 +261,7 @@ function car(c,b){
   r(-87,-13,5,24,1,'#8489a2',K,1);l([54,-24,68,-21,70,-15],'#ffffff6b',2.5);
   o(67,0,4.5,3,'#aecedb');
 }
-function bin(c,b,t,near){
+function bin(c,b,t,near,reduced){
   const {box:r,oval:o,grad,line:l,path:p,glow,star}=pens(c);
   const big=b.kind==='dumpster',metal=b.kind==='can',gold=b.kind==='gold',w=big?50:21;
   const [top,front,side]=gold?['#ffdd73','#c7872e','#754830']:metal?['#d0dee3','#8599b1','#465778']:big?['#52bd8d','#277b65','#124953']:['#57baa5','#227776','#13415a'];
@@ -276,7 +277,7 @@ function bin(c,b,t,near){
     }c.restore();
   }
   if(metal)o(0,-25,w+1,10,K,front,3);else r(-w-1,-39,w*2+2,21,5,K,front,3);
-  if(!b.open||b.wobble){
+  if(!b.open||(b.wobble&&!reduced)){
     c.save();const jump=b.wobble/.62;
     c.translate(0,-29-Math.sin(jump*Math.PI)*53);c.rotate(jump?(1-jump)*4:Math.sin(t*60)*b.pry*.24);
     if(metal){o(0,3,w+3,9,side,K,3);o(0,-1,w+3,9,top,K,2);o(0,-1,16,6,front);r(-6,-6,12,5,1,side,K,1.6);}
@@ -326,7 +327,7 @@ function streetLight(c,l){
   c.restore();
 }
 
-function raccoon(c,a,t,rival=false){
+function raccoon(c,a,t,rival=false,reduced=false){
   const {oval:o,box:b,path:p,line:l,glow,star}=pens(c);
   const dir=Math.cos(a.angle)<-.05?-1:1, stride=a.speed>0||rival?Math.sin(a.walk):0;
   const gray=rival?'#b389a6':'#98adbf', scarf=rival?'#bd73ff':'#ff5246';
@@ -339,8 +340,11 @@ function raccoon(c,a,t,rival=false){
     text(c,'HIDDEN',0,-25,11,MINT);c.restore();return;
   }
   c.translate(a.x,a.y);if(!rival)c.scale(1.11,1.11);shadow(c,0,4,24,11);
-  if(a.inv&&Math.sin(t*35)<0)c.globalAlpha=.53;
-  if(a.dash){c.translate(0,-Math.sin(a.dash/.21*Math.PI)*16);c.rotate(-a.dash/.21*TAU*dir);}
+  if(a.inv&&(reduced||Math.sin(t*TAU*tuning.invulnerablePulseHz)<0))c.globalAlpha=.53;
+  if(a.dash&&!reduced){
+    const roll=a.dash/tuning.dashDurationSec;
+    c.translate(0,-Math.sin(roll*Math.PI)*16);c.rotate(-roll*TAU*dir);
+  }
   c.save();c.translate(0,0);c.rotate((a.tail??a.angle+Math.PI)+.12*Math.sin(t*5));c.scale(1,Math.cos(a.tail??a.angle)>0?-1:1);
   const tail=p('M5 -5Q17 -10 29 1Q39 10 51 2Q54 18 44 25Q32 34 17 21L3 9Z',gray,K,3);
   c.clip(tail);p('M6 3Q21 -9 27 -3Q16 10 18 24L7 18ZM26 29Q23 14 35 1L42 2Q33 16 37 30ZM43 26Q46 12 45 1L57 -4V22Z','#101931');
@@ -435,7 +439,7 @@ function indicators(c,world,cam,zoom){
     b(a.x-29,a.y-59,58,9,5,K,'#ffd5ac',1.3);b(a.x-27,a.y-57,a.seen*54,5,3,a.seen>.55?'#ff515d':'#ffc644');
     text(c,'!',a.x,a.y-72,21,'#ff7f5c');
   }
-  if(a.cd&&!a.hidden){b(a.x-17,a.y+19,34,5,3,K);b(a.x-16,a.y+20,32*(1-a.cd/1.28),3,2,MINT);}
+  if(a.cd&&!a.hidden){b(a.x-17,a.y+19,34,5,3,K);b(a.x-16,a.y+20,32*(1-a.cd/tuning.dashCooldownSec),3,2,MINT);}
   if(a.load&&!world.nearDen&&!a.hidden){
     const angle=Math.atan2(l.den.y-a.y,l.den.x-a.x);
     c.save();c.translate(a.x,a.y);c.rotate(angle);c.translate(60+Math.sin(t*5)*4,0);
@@ -493,8 +497,10 @@ export class Renderer {
     }
     this.lighting.resize(w,h,dpr);
   }
-  draw(c,world,dt){
-    const {scale:z,w,h,level:l}=this,{player:a,time:t}=world;
+  draw(c,world,dt,reduced=false){
+    const {scale:z,w,h,level:l}=this,{player:a}=world;
+    // Freeze incidental motion, never the raid clock, noise or detection cues.
+    const t=reduced?0:world.time;
     const vw=w/z,vh=h/z,small=h>w;
     const mobile=document.body.classList.contains('touch');
     const lower=mobile?Math.min(325,vh*.415):54;
@@ -502,34 +508,34 @@ export class Renderer {
     if(!this.cam)this.cam=dest;
     for(const key of ['x','y'])this.cam[key]+=(dest[key]-this.cam[key])*(1-Math.exp(-dt*8.5));
     const cam={x:this.cam.x,y:this.cam.y,w:vw,h:vh};
-    if(world.shake){cam.x+=(Math.random()-.5)*world.shake*32;cam.y+=(Math.random()-.5)*world.shake*32;}
+    if(!reduced&&world.shake){cam.x+=(Math.random()-.5)*world.shake*32;cam.y+=(Math.random()-.5)*world.shake*32;}
     const {box,oval,glow,star}=pens(c);
     c.fillStyle='#0b182e';c.fillRect(0,0,w,h);
     function transform(){c.save();c.scale(z,z);c.translate(-cam.x,-cam.y);}
     transform();c.drawImage(this.ground,0,-145,l.width,l.height+470);c.restore();
-    this.lighting.draw(c,world,cam,w,h,z);
+    this.lighting.draw(c,world,cam,w,h,z,reduced);
     transform();
     for(const s of l.lights)streetLight(c,s);
     for(const z of l.zones)if(z.kind==='puddle'){
       c.globalAlpha=.29+.27*Math.sin(t*2+z.x);star(z.x+z.w*.2,z.y,5);c.globalAlpha=1;
     }
     drain(c,l.den,t,a.load);
-    for(const b of l.bins)bin(c,b,t,world.bin===b&&!a.hidden);
+    for(const b of l.bins)bin(c,b,t,world.bin===b&&!a.hidden,reduced);
     for(const obj of world.loose){
       shadow(c,obj.x,obj.y,12,6);glow(obj.x,obj.y,35,'#ffda5b68');
       c.save();c.translate(obj.x,obj.y-14+Math.sin(t*4)*4);loot(c,obj.id);c.restore();
       text(c,LOOT[obj.id].name,obj.x,obj.y+12,11,SUN);
     }
     for(const e of world.actors)enemy(c,e,t);
-    for(const u of world.trails){c.globalAlpha=u.life*1.65;oval(u.x,u.y-8,24,13,'#b2fff6',null,0,u.angle);c.globalAlpha=1;}
-    raccoon(c,a,t);
+    if(!reduced)for(const u of world.trails){c.globalAlpha=u.life*1.65;oval(u.x,u.y-8,24,13,'#b2fff6',null,0,u.angle);c.globalAlpha=1;}
+    raccoon(c,a,t,false,reduced);
     for(const obj of world.cans){shadow(c,obj.x,obj.y,8,4);c.save();c.translate(obj.x,obj.y-14-obj.z);c.rotate(obj.t*22);canIcon(c);c.restore();}
     for(let i=0;i<56;i++){
       const x=(349*i%1437)+18+Math.sin(i+t)*16,y=(97*i%993)+28+Math.cos(t*.7+i*3)*8;
       c.globalAlpha=.33+.3*Math.sin(t*2+i);glow(x,y,9,'#efff7a94');oval(x,y,1.8,1.8,'#efff92');c.globalAlpha=1;
     }
     indicators(c,world,cam,z);c.restore();
-    if(a.seen||world.flash){
+    if(!reduced&&(a.seen||world.flash)){
       const red=c.createRadialGradient(w/2,h/2,h*.1,w/2,h/2,Math.hypot(w,h)*.55);
       red.addColorStop(0,'#ff264500');red.addColorStop(1,'#ff2645f5');c.globalAlpha=clamp(a.seen*.85+world.flash*2,0,1);box(0,0,w,h,0,red);c.globalAlpha=1;
     }

@@ -70,6 +70,10 @@ header{text-align:center}.eyebrow{font-size:.79em;text-transform:uppercase;lette
 #title-nav{flex-wrap:wrap}
 #dialog{overflow-y:auto;overscroll-behavior:contain}
 #dialog>*{flex-shrink:0}
+.motion{justify-content:space-between;gap:.75em;background:#09153099;border-radius:.81em;padding:.55em .82em}
+.motion b{color:var(--gold)}.motion[aria-pressed=true] b{color:var(--aqua)}
+.reduced #game :is(button,a,#dialog,#hint,#announcement){transition:none;animation:none}
+.reduced #game #touch button.held{filter:none;scale:1;border-color:var(--milk)}
 body:not([data-state='results']) #dialog :is(.labs-open,.labs-offline){display:none}
 @media(max-width:600px){
   #title-nav{gap:6px}

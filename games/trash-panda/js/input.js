@@ -1,11 +1,37 @@
+import { tuning } from './tuning.js';
+
 const keyMap={KeyW:'up',ArrowUp:'up',KeyS:'down',ArrowDown:'down',KeyA:'left',ArrowLeft:'left',KeyD:'right',ArrowRight:'right',
   ShiftLeft:'quiet',ShiftRight:'quiet',KeyE:'rummage',Space:'rummage',KeyF:'dash',KeyK:'dash',KeyQ:'toss',KeyP:'pause',Escape:'pause',KeyM:'mute',Enter:'enter'};
 
+// Keep physical keys in press order. Releasing D must not release ArrowRight.
+export function keyboardVector(codes){
+  const order=Array.from(codes,code=>keyMap[code]);
+  const axis=(negative,positive)=>{
+    const a=order.lastIndexOf(negative),b=order.lastIndexOf(positive);
+    return tuning.newestDirectionEnabled?Math.sign(b-a):Number(b>=0)-Number(a>=0);
+  };
+  const x=axis('left','right'),y=axis('up','down');
+  const scale=(order.includes('quiet')?tuning.sneakSpeedRatio:1)/(Math.hypot(x,y)||1);
+  return {x:x*scale,y:y*scale};
+}
+
+// x and y are fractions of full travel. Map the radius, never the axes.
+export function stickVector(x,y){
+  const radius=Math.hypot(x,y);
+  const curved=tuning.stickCurveEnabled;
+  const dead=curved?tuning.stickDeadZoneRatio:tuning.linearDeadZoneRatio;
+  if(radius<=dead)return {x:0,y:0};
+  const tilt=Math.min(1,radius);
+  const speed=curved?((tilt-dead)/(1-dead))**tuning.stickPowerRatio:tilt;
+  return {x:x/radius*speed,y:y/radius*speed};
+}
+
 export class Input {
   constructor(command,active){
-    this.command=command;this.active=active;this.keys=new Set();this.pending=new Set();
+    this.keys=new Set();
     this.stick=document.getElementById('stick');this.knob=document.getElementById('knob');
     this.buttons=[...document.querySelectorAll('[data-key]')];
+    this.rummage=document.getElementById('rummage');
     this.clear();
     const coarse=matchMedia('(pointer:coarse)');
     const touch=()=>document.body.classList.toggle('touch',navigator.maxTouchPoints>0||coarse.matches||innerWidth<=600);
@@ -17,20 +43,25 @@ export class Input {
       if(e.target.tagName==='INPUT'&&!active()&&e.code.startsWith('Arrow'))return;
       e.preventDefault();if(e.repeat)return;
       if(['pause','mute','enter'].includes(key)){command(key);return;}
-      if(active()){this.keys.add(key);this.pending.add(key);}
+      if(active()){
+        this.keys.add(e.code);
+        if(key==='rummage'||key==='dash'||key==='toss')this.press(key);
+      }
       else if(e.code==='Space')command('enter');
     });
-    window.addEventListener('keyup',e=>this.keys.delete(keyMap[e.code]));
+    window.addEventListener('keyup',e=>this.keys.delete(e.code));
     const stick=this.stick;
     const move=e=>{
       if(this.pointer!==e.pointerId)return;
       const b=stick.getBoundingClientRect(),x=e.clientX-b.left-b.width*.5,y=e.clientY-b.top-b.height*.5;
-      const limit=b.width*.35,dist=Math.hypot(x,y),norm=Math.max(limit,dist);
-      this.x=dist<limit*.09?0:x/norm;this.y=dist<limit*.09?0:y/norm;
-      this.knob.style.transform=`translate(${this.x*limit}px,${this.y*limit}px)`;
+      const limit=b.width*tuning.stickTravelRatio;
+      const scale=limit/Math.max(limit,Math.hypot(x,y));
+      // Keep the knob under the thumb even where movement is very fine.
+      this.knob.style.transform=`translate(${x*scale}px,${y*scale}px)`;
+      this.tilt=stickVector(x/limit,y/limit);
     };
     stick.addEventListener('pointerdown',e=>{
-      if(this.pointer!==null)return;
+      if(!active()||this.pointer!==null)return;
       e.preventDefault();this.pointer=e.pointerId;stick.setPointerCapture(e.pointerId);move(e);
     });
     stick.addEventListener('pointermove',move);
@@ -38,22 +69,19 @@ export class Input {
     for(const button of this.buttons){
       button.addEventListener('pointerdown',e=>{
         if(!active())return;e.preventDefault();button.setPointerCapture(e.pointerId);
-        button.classList.add('held');this.pending.add(button.dataset.key);
+        button.classList.add('held');this.press(button.dataset.key);
       });
       for(const name of ['pointerup','pointercancel','lostpointercapture'])button.addEventListener(name,()=>button.classList.remove('held'));
     }
   }
-  center(){this.pointer=null;this.x=0;this.y=0;this.knob.style.transform='';}
-  clear(){this.center();this.keys.clear();this.pending.clear();this.usedHold=false;for(const b of this.buttons)b.classList.remove('held');}
-  sample(world){
-    const k=this.keys;
-    let x=Number(k.has('right'))-Number(k.has('left')),y=Number(k.has('down'))-Number(k.has('up'));
-    if(x||y){const divisor=Math.hypot(x,y)*(k.has('quiet')?2.5:1);x/=divisor;y/=divisor;}
-    else {x=this.x;y=this.y;}
-    const hold=k.has('rummage')||document.getElementById('rummage').classList.contains('held');
-    const target=world.item||world.bin;
-    const rummage=this.pending.has('rummage')||(hold&&target&&this.usedHold!==target);
-    this.usedHold=hold?target:null;
-    const input={x,y,rummage,dash:this.pending.has('dash'),toss:this.pending.has('toss')};this.pending.clear();return input;
+  center(){this.pointer=null;this.tilt={x:0,y:0};this.knob.style.transform='';}
+  clear(){this.center();this.keys.clear();this.pending={};for(const b of this.buttons)b.classList.remove('held');}
+  press(key){this.pending[key]=true;this.pending.latest=key;}
+  sample(){
+    const keys=this.keys.size?keyboardVector(this.keys):this.tilt;
+    const rummageHeld=this.keys.has('KeyE')||this.keys.has('Space')||this.rummage.classList.contains('held');
+    const input={...(keys.x||keys.y?keys:this.tilt),...this.pending,rummageHeld};
+    this.pending={};
+    return input;
   }
 }

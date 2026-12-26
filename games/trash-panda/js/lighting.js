@@ -1,4 +1,5 @@
 import { buffer, TAU } from './ink.js';
+import { tuning } from './tuning.js';
 
 export const angleDiff=(a,b)=>Math.atan2(Math.sin(a-b),Math.cos(a-b));
 // Slab intersection with the same rectangles used by the movement solver.
@@ -49,7 +50,7 @@ export class Lighting {
     this.vignette=c.createRadialGradient(w*.5,h*.5,Math.min(w,h)*.21,w*.5,h*.5,Math.hypot(w,h)*.54);
     this.vignette.addColorStop(0,'#01071a00');this.vignette.addColorStop(1,'#010721c9');
   }
-  draw(target,world,cam,w,h,scale) {
+  draw(target,world,cam,w,h,scale,reduced=false) {
     const c=this.layer;
     c.clearRect(0,0,w,h);c.fillStyle='#080e2d47';c.fillRect(0,0,w,h);
     c.save();c.scale(scale,scale);c.translate(-cam.x,-cam.y);
@@ -65,7 +66,14 @@ export class Lighting {
       c.fillStyle=g;c.fill(path);
       if(!lamp){c.strokeStyle=flood?'#d9f7ff61':'#ffea8936';c.lineWidth=1.5;c.stroke(path);}
     };
-    for(const {l,polygon} of this.fixed)if(l.on && (l.kind!=='flood'||l.timer<3.55||Math.sin(l.timer*60)>-.1))beam(l,polygon);
+    for(const {l,polygon} of this.fixed){
+      if(!l.on)continue;
+      // Keep an active floodlight visible even as it warms up.
+      if(!reduced&&l.kind==='flood'&&l.timer>=tuning.floodWarmupEndSec&&Math.sin(l.timer*TAU*tuning.floodPulseHz)<0){
+        c.globalAlpha=tuning.floodWarmupAlphaRatio;
+      }
+      beam(l,polygon);c.globalAlpha=1;
+    }
     for(const a of world.actors)if(a.beam)beam(a.beam,visibility(this.blocks,a.beam));
     c.restore();c.fillStyle=this.vignette;c.fillRect(0,0,w,h);
     target.drawImage(c.canvas,0,0,w,h);

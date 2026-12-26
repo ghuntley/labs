@@ -1,5 +1,6 @@
 import { AudioEngine } from './audio.js';
 import { Input } from './input.js';
+import { tuning } from './tuning.js';
 import { World } from './world.js';
 import { Renderer } from './render.js';
 import { TitleScene, titleLayout } from './title.js';
@@ -24,6 +25,23 @@ let state='title',returnTo='title',selectedNight=save.night;
 let width,height,dpr,world,renderer,poster=new TitleScene(),dirty=true;
 const audio=new AudioEngine(prefs,asleep=>{$('unlock').hidden=!asleep;});
 const input=new Input(command,()=>state==='playing');
+const systemMotion=matchMedia('(prefers-reduced-motion: reduce)');
+const motionKey='trash-panda:reduce-motion';
+const motionOption='<button class="motion" data-action="motion">Reduce motion &amp; flashes <b aria-hidden="true"></b></button>';
+let preferReduced=read(motionKey)===true,reduced=false;
+function updateMotion(){
+  const next=systemMotion.matches||preferReduced;
+  if(reduced!==next)dirty=true;
+  reduced=next;
+  document.body.classList.toggle('reduced',reduced);
+  const option=document.querySelector('[data-action="motion"]');
+  if(option){
+    option.disabled=systemMotion.matches;
+    option.setAttribute('aria-pressed',String(reduced));
+    option.lastElementChild.textContent=systemMotion.matches?'On (system)':reduced?'On':'Off';
+  }
+}
+systemMotion.addEventListener('change',updateMotion);
 function updateAudioUI(){
   document.querySelectorAll('[data-action="mute"]').forEach(el=>{
     el.setAttribute('aria-label',prefs.muted?'Unmute':'Mute');el.setAttribute('aria-pressed',String(prefs.muted));
@@ -51,17 +69,19 @@ function updateStats(){
   $('night-pick').disabled=save.night<2;$('night-pick').title='Change starting night';
   for(const el of document.querySelectorAll('[data-caps]'))el.textContent=save.caps;
 }
+function clearControls(){input.clear();world?.clearInput();}
 function resize(){
   width=$('game').clientWidth;height=$('game').clientHeight;dpr=Math.min(2,window.devicePixelRatio||1);
   canvas.width=Math.round(width*dpr);canvas.height=Math.round(height*dpr);c.setTransform(dpr,0,0,dpr,0,0);
   if(world)renderer.resize(width,height,dpr);
   else poster.resize(titleLayout(width,height),dpr);
-  input.clear();dirty=true;
+  clearControls();dirty=true;
 }
 window.addEventListener('resize',resize);
 window.addEventListener('pageshow',()=>{if(audio.ctx)audio.stateChanged();});
 function transition(next){
-  state=next;document.body.dataset.state=next;input.clear();
+  state=next;document.body.dataset.state=next;clearControls();
+  if(next==='playing'){prev=performance.now();accumulator=0;}
   if(!document.activeElement?.closest('#labs-panel'))document.activeElement?.blur();
   $('title').hidden=!!world;$('title').inert=state!=='title';
   $('hud').hidden=state!=='playing';$('overlay').hidden=state==='playing'||state==='title';
@@ -85,12 +105,12 @@ function start(night){
 }
 function dialog(newState,caption,title,content,buttons){
   transition(newState);$('eyebrow').textContent=caption;$('heading').textContent=title;
-  $('content').innerHTML=content;$('buttons').innerHTML=buttons;icons();updateAudioUI();
+  $('content').innerHTML=content;$('buttons').innerHTML=buttons;icons();updateAudioUI();updateMotion();
 }
 function pause(){
   if(!world||world.result)return;
   dialog('paused',`Night ${world.level.night} · ${world.level.name}`,'Raid paused',
-    row('Loot banked',`${world.banked} / ${world.level.goal}`)+$('title-footer').querySelector('.mixer').outerHTML,
+    row('Loot banked',`${world.banked} / ${world.level.goal}`)+$('title-footer').querySelector('.mixer').outerHTML+motionOption,
     button('Resume','resume','gold')+button('How to play','help')+button('Mute','mute','text')+button('End raid','quit','text'));
 }
 function help(){
@@ -99,11 +119,11 @@ function help(){
   const tip=(name,msg)=>`<div class="help-line">${icon(name)}<span>${msg}</span></div>`;
   dialog('help','Midnight field guide','How to play',
     tip('paw',touch?'<b>Tilt the stick</b> to sneak. Push to scurry. Avoid gravel and the light!':'<b>WASD / Arrows</b> to scurry. Hold <b>Shift</b> to sneak. Avoid gravel and the light!')+
-    tip('bag',`<b>${touch?'Tap Rummage':'E / Space'}</b> beside sparkling bins or loose loot. Heavy snacks use two slots.`)+
+    tip('bag',`<b>${touch?'Tap Rummage':'E / Space'}</b> as you reach a sparkling bin or loose loot. Heavy snacks use two slots.`)+
     tip('moon',`Return to the glowing <b>DEN</b> to bank loot. Meet your goal before <b>5 AM</b>. Quick returns boost your score.`)+
-    tip('dash',`<b>${touch?'Dash / Hide':'F / K'}</b> to roll or hide at a bush, car or open dumpster. Move to leave.`)+
+    tip('dash',`<b>${touch?'Dash / Hide':'F / K'}</b> to roll or hide by a bush, car or open dumpster. Turn, move again or tap again to leave.`)+
     tip('can',`<b>${touch?'Toss':'Q'}</b> throws a can ahead to distract patrols. Get spotted three times and the raid ends.`)+
-    (touch?'':tip('speaker','<b>P / Esc</b> to pause. <b>M</b> to mute.')),
+    (touch?'':tip('speaker','<b>P / Esc</b> to pause. <b>M</b> to mute.'))+motionOption,
     button('Got it','back','gold'));
 }
 function shop(){
@@ -133,6 +153,9 @@ function result(){
 }
 function command(action){
   if(action==='unlock'){audio.unlock();return;}
+  if(action==='motion'){
+    preferReduced=!preferReduced;storage.set(motionKey,JSON.stringify(preferReduced));updateMotion();return;
+  }
   if(action==='mute'){
     prefs.muted=!prefs.muted;if(!prefs.muted)audio.unlock();audio.mix();updateAudioUI();saveAudio();return;
   }
@@ -163,7 +186,7 @@ function command(action){
     case 'quit':menu();break;
   }
 }
-for(const event of ['blur','pagehide'])window.addEventListener(event,()=>{input.clear();if(state==='playing')pause();});
+for(const event of ['blur','pagehide'])window.addEventListener(event,()=>{clearControls();if(state==='playing')pause();});
 window.addEventListener('pageshow',()=>{prev=performance.now();});
 document.addEventListener('visibilitychange',()=>{
   if(document.hidden&&state==='playing')pause();audio.mix();
@@ -189,7 +212,7 @@ function hud(){
   $('dash').classList.toggle('ready',!!world.hideout);$('dash').classList.toggle('cool',p.cd>0&&!world.hideout);
   $('toss').classList.toggle('cool',!p.cans||p.canCD>0);
   let hint='<b>WASD</b> Move　 <b>Shift</b> Sneak　 <b>E</b> Rummage　 <b>F</b> Dash / Hide　 <b>Q</b> Toss';
-  if(p.hidden)hint='Safe in the shadows · <b>Move</b> to leave';
+  if(p.hidden)hint='Safe in the shadows · <b>Turn</b>, <b>move again</b> or press <b>F</b> to leave';
   else if(p.seen>.05)hint='<b>Spotted!</b> Break line of sight or hide';
   else if(p.prying)hint='Prying the lid…';
   else if(p.load)hint='<b>Follow the teal arrow</b> to bank loot at the den';
@@ -204,7 +227,7 @@ function snapshot(){
   const p=world?.player,l=world?.level;
   const point=({x,y})=>({x:+x.toFixed(2),y:+y.toFixed(2)});
   return Object.freeze({state,night:l?.night??selectedNight,score:world?.score??0,best:save.best,highestNight:save.night,
-    caps:save.caps,totalLoot:save.total,upgrades:{...save.upgrades},...prefs,audio:audio.ctx?.state??'locked',
+    caps:save.caps,totalLoot:save.total,upgrades:{...save.upgrades},...prefs,reducedMotion:reduced,audio:audio.ctx?.state??'locked',
     remaining:world?.left,banked:world?.banked,goal:l?.goal,den:l&&point(l.den),result:world?.result,
     player:p?{...point(p),angle:p.angle,load:p.load,capacity:p.max,bag:[...p.bag],hearts:p.hearts,cans:p.cans,
       detection:p.seen,hidden:!!p.hidden,dashing:!!p.dash,rummaging:!!p.prying,nearBin:!!world.bin,hideout:world.hideout?.kind??null}:null,
@@ -212,21 +235,21 @@ function snapshot(){
     loose:world?.loose.map(o=>({...o})),time:world?.time});
 }
 Object.defineProperty(window,'__trashPanda',{get:snapshot});
-icons();updateStats();updateAudioUI();resize();
+icons();updateStats();updateAudioUI();updateMotion();resize();
 let prev=performance.now(),accumulator=0,posterTime=0;
-const tick=1/60;
 function frame(now){
-  const dt=clamp((now-prev)/1000,0,.08);prev=now;
+  const dt=clamp((now-prev)/1000,0,tuning.maxCatchUpSec);prev=now;
   if(state==='playing'){
     const previous=world.result;
     accumulator+=dt;
-    while(accumulator>=tick){world.step(tick,input.sample(world));accumulator-=tick;}
+    const tick=tuning.stepSec;
+    while(accumulator>=tick){world.step(tick,input.sample());accumulator-=tick;}
     if(world.result&&!previous)settle();
-    renderer.draw(c,world,dt);hud();
+    renderer.draw(c,world,dt,reduced);hud();
     if(world.result&&!world.ending){result();progress.menu();}
-  }else if(state==='title'||dirty){
-    if(world)renderer.draw(c,world,0);
-    else {posterTime+=dt;poster.draw(c,posterTime);}
+  }else if((state==='title'&&!reduced)||dirty){
+    if(world)renderer.draw(c,world,0,reduced);
+    else {if(!reduced)posterTime+=dt;poster.draw(c,posterTime);}
   }
   dirty=false;
   requestAnimationFrame(frame);

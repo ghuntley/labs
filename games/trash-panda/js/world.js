@@ -1,6 +1,7 @@
 import { makeLevel, LOOT } from './levels.js';
 import { clamp, TAU } from './ink.js';
 import { sight, litBy, angleDiff } from './lighting.js';
+import { tuning } from './tuning.js';
 
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 const towards=(a,b)=>Math.atan2(b.y-a.y,b.x-a.x);
@@ -66,18 +67,26 @@ export class World {
     this.actors=this.level.patrols.map(actor);this.paths=new Paths(this.level);
     this.highBlocks=this.level.blocks.filter(b=>!b.stock); // A lob can clear a low bin.
     this.rings=[];this.bits=[];this.trails=[];this.texts=[];this.cans=[];this.loose=[];
+    this.clearInput();
     this.context();
+  }
+  clearInput(){
+    this.queued=null;
+    this.rummageHeld=false;
+    this.heldTarget=null;
+    this.coverAngle=null;
   }
   context(){
     const p=this.player,blocks=this.level.blocks;
     // Check the nearest point on the footprint instead of the center, so walls
     // block a reach without the bin itself occluding the player's hands.
-    const reachable=b=>edge(p,b)<=48&&sight(blocks,p,{
+    const reachable=(b,range)=>edge(p,b)<=range&&sight(blocks,p,{
       x:clamp(p.x,b.x-b.w/2,b.x+b.w/2),y:clamp(p.y,b.y-b.h/2,b.y+b.h/2)
     });
-    this.hideout=closest(p,blocks.filter(b=>b.hide&&reachable(b)),43,edge);
-    this.bin=closest(p,this.level.bins.filter(b=>!b.open&&reachable(b)),48,edge);
-    this.item=closest(p,this.loose.filter(item=>sight(blocks,p,item)),48);
+    const {coverReachPx,rummageReachPx}=tuning;
+    this.hideout=closest(p,blocks.filter(b=>b.hide&&reachable(b,coverReachPx)),coverReachPx,edge);
+    this.bin=closest(p,this.level.bins.filter(b=>!b.open&&reachable(b,rummageReachPx)),rummageReachPx,edge);
+    this.item=closest(p,this.loose.filter(item=>sight(blocks,p,item)),rummageReachPx);
     this.nearDen=dist(p,this.level.den)<65;
   }
   label(at,text,color='#ffde60',height=52,life=1.32,icon=null){
@@ -108,9 +117,13 @@ export class World {
     this.label(origin,`+$${this.value(id)} ${food.name.toUpperCase()}!`,'#ffdf5a',76,1.42,id);
     this.bitsAt(origin,11,'spark');return true;
   }
+  missRummage(){
+    if(!this.nearDen)this.label(this.player,'MOVE CLOSER','#f6ecc9',tuning.missLabelHeightPx,tuning.missLabelSec);
+  }
   rummage(dt,pressed){
     const p=this.player;
     if(pressed&&!p.prying){
+      this.heldTarget=this.item||this.bin;
       if(this.item){
         if(this.grab(this.item.id,this.item))this.loose.splice(this.loose.indexOf(this.item),1);
         else this.label(p,'BANK AT THE DEN','#67ffda');
@@ -119,11 +132,11 @@ export class World {
       if(this.bin){
         if(p.load===p.max){this.label(p,'POUCH FULL!','#67ffda');return;}
         p.prying=this.bin;this.sound('rattle');
-      }else if(!this.nearDen)this.label(p,'MOVE CLOSER','#f6ecc9',47,.72);
+      }else this.missRummage();
     }
     const b=p.prying;
     if(!b)return;
-    if(edge(p,b)>51){b.pry=0;p.prying=null;return;}
+    if(edge(p,b)>tuning.pryReleasePx){b.pry=0;p.prying=null;return;}
     p.angle=towards(p,b);
     b.pry+=dt*(1+.2*(this.up.claws||0))/(b.kind==='dumpster'?.95:.66);
     if(b.pry<1)return;
@@ -153,23 +166,58 @@ export class World {
     p.bag=[];p.load=0;
     if(this.banked>=this.level.goal)this.finish('clear');
   }
+  // Only the newest *blocked* command can survive this step. Simultaneous
+  // legal actions (e.g. moving, rolling and tossing) still work together.
+  actionsForStep(dt,input){
+    const p=this.player;
+    // Only a fresh press can arm a hold after getting caught or pausing.
+    this.rummageHeld=!!(input.rummageHeld&&(input.rummage||this.rummageHeld));
+    const press=input.latest||(input.dash?'dash':input.toss?'toss':input.rummage?'rummage':null);
+    const queued=press?null:this.queued;
+    this.queued=null;
+    const key=press||queued?.key;
+    if(!key||p.hidden)return input;
+
+    let waitSec,windowSec;
+    if(key==='rummage'){
+      if(!tuning.rummageBufferEnabled||p.prying)return input;
+      windowSec=tuning.rummageBufferSec;
+      waitSec=this.item||this.bin?p.dash:Infinity;
+    }else{
+      if(!tuning.actionBufferEnabled||(key==='toss'&&!p.cans))return input;
+      // A buffered roll must never turn into a hide or vice versa.
+      if(key==='dash'&&queued&&queued.cover!==this.hideout)return input;
+      windowSec=tuning.actionBufferSec;
+      waitSec=key==='toss'?p.canCD:Math.max(p.dash,this.hideout?0:p.cd);
+    }
+    // Cooldowns tick down before the move. Compare the actual time to
+    // readiness, not a rounded number of simulation steps.
+    const leftSec=queued?.leftSec??windowSec;
+    if(!this.hitstop&&waitSec<=Math.min(dt,leftSec))return queued?{...input,[key]:true}:input;
+    if(leftSec>=dt)this.queued={key,leftSec:leftSec-dt,cover:this.hideout};
+    else if(key==='rummage'&&!p.dash)this.missRummage();
+    return press?{...input,[key]:false}:input;
+  }
   action(input){
     const p=this.player;
     if(input.dash&&!p.dash){
       if(this.hideout){
-        p.hidden=this.hideout;p.hideLock=.3;this.sound('dash');this.bitsAt(p,5,'leaves');
+        this.clearInput();
+        p.hidden=this.hideout;p.hideLock=tuning.coverLatchEnabled?0:tuning.legacyHideLockSec;
+        if(Math.hypot(input.x,input.y)>tuning.coverExitRatio)this.coverAngle=Math.atan2(input.y,input.x);
+        this.sound('dash');this.bitsAt(p,5,'leaves');
         if(p.prying){p.prying.pry=0;p.prying=null;}
         return;
       }
       if(!p.cd){
         if(p.prying){p.prying.pry=0;p.prying=null;}
-        p.dash=.21;p.cd=1.28;this.sound('dash');
+        p.dash=tuning.dashDurationSec;p.cd=tuning.dashCooldownSec;this.sound('dash');
         if(p.seen>.6){this.hitstop=.048;this.shake=.095;this.label(p,'CLOSE CALL!','#ffcc4d');}
       }
     }
     if(input.toss&&!p.canCD){
       if(!p.cans){this.label(p,'OUT OF CANS','#ffc979');return;}
-      p.cans--;p.canCD=.56;this.sound('dash');
+      p.cans--;p.canCD=tuning.tossCooldownSec;this.sound('dash');
       this.cans.push({x:p.x,y:p.y,vx:Math.cos(p.angle)*461,vy:Math.sin(p.angle)*461,t:0,z:10,bounces:0});
     }
   }
@@ -178,15 +226,24 @@ export class World {
     for(const key of ['inv','cd','dash','canCD','hideLock','step'])p[key]=decay(p[key],dt);
     const strength=Math.min(1,Math.hypot(input.x,input.y));
     if(p.hidden){
-      if(input.dash||(!p.hideLock&&strength>.16)){p.hidden=null;this.sound('dash');this.bitsAt(p,5,'leaves');}
-      else return;
+      // Holding the approach direction is not an order to leave cover.
+      const moving=strength>tuning.coverExitRatio;
+      if(!moving)this.coverAngle=null;
+      const turned=this.coverAngle===null||Math.abs(angleDiff(Math.atan2(input.y,input.x),this.coverAngle))>=tuning.coverTurnRad;
+      const leave=moving&&(tuning.coverLatchEnabled?turned:!p.hideLock);
+      if(!input.dash&&!leave)return;
+      p.hidden=null;this.coverAngle=null;this.sound('dash');this.bitsAt(p,5,'leaves');
       input={...input,dash:false};
     }
     if(strength&&!p.dash)p.angle=Math.atan2(input.y,input.x);
     this.action(input);if(p.hidden)return;
-    if(!p.dash)this.rummage(dt,input.rummage);
+    const target=this.item||this.bin;
+    if(!this.rummageHeld||!target)this.heldTarget=null;
+    const hold=this.rummageHeld&&target&&this.heldTarget!==target;
+    if(!p.dash)this.rummage(dt,input.rummage||hold);
     const x=p.x,y=p.y;
-    const speed=p.dash?514:p.prying?0:strength*184*(1-p.load*.035);
+    const speed=p.dash?tuning.dashSpeedPxPerSec:p.prying?0:
+      strength*tuning.scurrySpeedPxPerSec*(1-p.load*tuning.loadPenaltyRatioPerSlot);
     move(p,Math.cos(p.angle)*speed*dt,Math.sin(p.angle)*speed*dt,this.level.blocks);
     p.speed=Math.hypot(p.x-x,p.y-y)/dt;p.walk+=p.speed*dt*.091;
     const delta=angleDiff(p.angle+Math.PI+.24*Math.sin(this.time*4+p.walk*.16),p.tail);
@@ -195,13 +252,19 @@ export class World {
       this.trails.push({x,y,angle:p.angle,life:.2});
     }else if(p.speed>3 && !p.step){
       const zone=this.level.zones.find(b=>edge(p,b)<2);
-      const gravel=zone?.kind==='gravel',water=zone?.kind==='puddle',fast=strength>.53;
+      const gravel=zone?.kind==='gravel',water=zone?.kind==='puddle',fast=strength>tuning.scurryThresholdRatio;
       const r=(gravel?(fast?241:111):water?102:fast?71:18)*(1+p.load*.085)*(1-.22*(this.up.paws||0));
       if(gravel||water||fast)this.ring(p,r,gravel?'#ffca79':water?'#8ae8ff':'#adbcd9',gravel);
       if(gravel||water)this.sound(gravel?'gravel':'splash');
       p.step=fast?(gravel?.26:.21):.44;
     }
     this.context();
+    // A tap just outside reach can land on this move. Start the pry now,
+    // without crediting it for time spent walking up to the bin.
+    if(this.queued?.key==='rummage'&&!p.dash&&(this.bin||this.item)){
+      this.queued=null;
+      this.rummage(0,true);
+    }
     if(this.nearDen&&p.bag.length)this.deposit();
   }
   projectiles(dt){
@@ -305,6 +368,7 @@ export class World {
     if(p.seen>=1)this.caught();
   }
   caught(){
+    this.clearInput();
     const p=this.player;
     p.hearts--;p.inv=2.3;p.seen=0;this.shake=.36;this.hitstop=.115;this.flash=.43;this.streakLeft=0;
     if(p.prying){p.prying.pry=0;p.prying=null;}
@@ -316,6 +380,7 @@ export class World {
     if(!p.hearts)this.finish('caught');
   }
   finish(reason){
+    this.clearInput();
     this.result=reason;this.ending=reason==='clear'?1.55:.95;
     if(reason==='clear')this.player.seen=0;
     if(reason!=='caught')this.sound('sunrise');
@@ -330,6 +395,7 @@ export class World {
     for(const key of ['bits','rings','texts','trails'])this[key]=this[key].filter(o=>o.life>0);
   }
   step(dt,input){
+    if(!this.result&&!this.knock)input=this.actionsForStep(dt,input);
     if(this.hitstop){this.hitstop=decay(this.hitstop,dt);return;}
     this.time+=dt;this.updateEffects(dt);
     if(this.result){this.ending=decay(this.ending,dt);return;}
