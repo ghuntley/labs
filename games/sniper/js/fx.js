@@ -59,12 +59,13 @@ export function particles(scene) {
       for (let i = 0; i < 9; i++)
         puff(pos, v(Math.random() - 0.5, Math.random(), Math.random() - 0.5), 0.52, 0xbca887, 0.65, true);
     },
-    update(dt) {
-      lamp.intensity *= Math.exp(-dt * 16);
+    update(dt, reducedMotion = false) {
+      lamp.intensity = reducedMotion ? 0 : lamp.intensity * Math.exp(-dt * 16);
       for (const obj of pool) {
         obj.life -= dt;
         const s = obj.s;
-        s.visible = obj.life > 0;
+        // Keep smoke, dust and tracer information, not the additive flare.
+        s.visible = obj.life > 0 && (!reducedMotion || obj.smoke);
         if (!s.visible) continue;
         const k = obj.life / obj.total;
         s.position.addScaledVector(obj.vel, dt);

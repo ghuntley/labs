@@ -1,4 +1,5 @@
 import { controls } from './input.js';
+import { tuning } from './tuning.js';
 
 const $ = (id) => document.getElementById(id);
 const audio = {},
@@ -47,20 +48,23 @@ function mute() {
     .setAttribute('href', muted ? '#silent' : '#speaker');
   if (running && !paused) game.prompt(muted ? 'Sound off' : 'Sound on');
 }
-function command(key) {
+// DOM input and rAF timestamps share a time origin. Use the same cap for
+// both so a stalled tab can't advance the trigger past the simulation.
+const elapsedSec = (nowMs) => Math.max(0, Math.min(tuning.maxStepSec, (nowMs - last) / 1000));
+function command(key, atMs = performance.now()) {
   if (key === 'mute') return mute();
   if (!running) return;
   if (key === 'pause' && (paused || !game.movie)) return pause();
   if (!paused) {
     audio.unlock?.();
-    game.action(key);
+    game.action(key, elapsedSec(atMs));
   }
 }
 const input = controls(command, () => audio.unlock?.());
 function pause() {
   if (!running) return;
   paused = !paused;
-  input.clear();
+  game.clearInput();
   if (paused) {
     screen('paused');
     net.leave?.();
@@ -94,7 +98,7 @@ function lifeEnd(p) {
 function quit() {
   running = paused = false;
   cancelAnimationFrame(raf);
-  input.clear();
+  game.clearInput();
   net.leave?.();
   game.save();
   lifeEnd(game.player);
@@ -104,7 +108,7 @@ function quit() {
 }
 function frame(now) {
   if (!running) return;
-  const dt = Math.max(0.001, Math.min(0.15, (now - last) / 1000));
+  const dt = elapsedSec(now);
   last = now;
   try {
     if (!paused && !document.hidden) game.update(dt);
@@ -117,7 +121,7 @@ function fail(download) {
   running = paused = false;
   cancelAnimationFrame(raf);
   publish = null;
-  input.clear();
+  game?.clearInput();
   net.leave?.();
   screen('title');
   progress.menu?.();
@@ -160,6 +164,7 @@ export async function play() {
       });
     });
     game ??= new Game({ screen, input, audio, net, lifeStart, lifeEnd });
+    game.reducedMotion = reducedMotion;
     progress.hold?.();
     // Keep the same store for the whole run: if a slow local mirror arrives
     // after deployment, never write over a revision we did not start from.
@@ -181,6 +186,18 @@ export async function play() {
     if (retries <= 1) label.textContent = 'Play';
   }
 }
+const motion = matchMedia('(prefers-reduced-motion: reduce)');
+let reducedMotion = motion.matches;
+function setReducedMotion(on) {
+  reducedMotion = on;
+  if (game) game.reducedMotion = on;
+  document.body.classList.toggle('reduced', on);
+  $('motion').setAttribute('aria-pressed', String(on));
+  $('motion').querySelector('b').textContent = on ? 'On' : 'Off';
+}
+setReducedMotion(reducedMotion);
+motion.onchange = (e) => setReducedMotion(e.matches);
+$('motion').onclick = () => setReducedMotion(!reducedMotion);
 $('resume').onclick = pause;
 $('quit').onclick = quit;
 $('mute').onclick = mute;
@@ -206,7 +223,7 @@ addEventListener('pagehide', suspend);
 addEventListener('pageshow', () => {
   last = performance.now();
 });
-addEventListener('blur', () => input.clear());
+addEventListener('blur', () => game?.clearInput());
 addEventListener('resize', () => {
   if (game) game.resizePending = true;
 });

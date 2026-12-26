@@ -1,4 +1,17 @@
+import { tuning } from './tuning.js';
+
 const $ = (id) => document.getElementById(id);
+
+// Leave the knob under the thumb; shape only the velocity, never each axis.
+export function shapeStick(x, z) {
+  const r = Math.hypot(x, z);
+  if (!tuning.precisionStickEnabled) return { x, z };
+  if (r <= tuning.stickDeadZoneRatio) return { x: 0, z: 0 };
+  const travel = (Math.min(1, r) - tuning.stickDeadZoneRatio) / (1 - tuning.stickDeadZoneRatio);
+  const gain = travel ** tuning.stickCurvePower / r;
+  return { x: x * gain, z: z * gain };
+}
+
 export function controls(command, unlock) {
   const canvas = $('scene'),
     stick = $('stick'),
@@ -50,8 +63,9 @@ export function controls(command, unlock) {
     }[k];
     if (!action && !/^(Key[WASD]|Arrow\w+|Shift\w*)$/.test(k)) return;
     e.preventDefault();
+    if (e.repeat) return; // Don't resurrect a held key after clear().
     keys.add(k);
-    if (!e.repeat && action) command(action);
+    if (action) command(action, e.timeStamp);
   });
   document.addEventListener('keyup', (e) => keys.delete(code(e)));
   canvas.onwheel = (e) => {
@@ -59,7 +73,7 @@ export function controls(command, unlock) {
     if (playing()) command(e.deltaY > 0 ? 'less' : 'zoom');
   };
   canvas.onpointerdown = (e) => {
-    if (!playing()) return;
+    if (!playing() || (aiming !== null && aiming !== e.pointerId)) return;
     unlock();
     aiming = e.pointerId;
     lastX = e.clientX;
@@ -67,7 +81,7 @@ export function controls(command, unlock) {
     canvas.setPointerCapture(e.pointerId);
     if (e.pointerType === 'mouse') {
       if (e.button === 2) command('scope');
-      if (e.button === 0) command('fire');
+      if (e.button === 0) command('fire', e.timeStamp);
       if (!document.pointerLockElement)
         try {
           canvas.requestPointerLock?.()?.catch(() => {});
@@ -82,7 +96,7 @@ export function controls(command, unlock) {
       dx += e.movementX;
       dy += e.movementY;
     } else if (e.pointerId === aiming) {
-      const mult = e.pointerType === 'touch' ? 1.58 : 1;
+      const mult = e.pointerType === 'touch' ? tuning.touchGainRatio : 1;
       dx += (e.clientX - lastX) * mult;
       dy += (e.clientY - lastY) * mult;
       lastX = e.clientX;
@@ -101,13 +115,14 @@ export function controls(command, unlock) {
     const r = stick.getBoundingClientRect(),
       a = e.clientX - r.x - r.width / 2,
       b = e.clientY - r.y - r.height / 2;
-    const radius = r.width * 0.32,
+    const radius = r.width * tuning.stickTravelWidthRatio,
       length = Math.max(radius, Math.hypot(a, b));
     x = a / length;
     z = -b / length;
     stick.firstElementChild.style.transform = `translate(${x * radius}px,${-z * radius}px)`;
   }
   stick.onpointerdown = (e) => {
+    if (joystick !== null) return;
     joystick = e.pointerId;
     stick.setPointerCapture(joystick);
     steer(e);
@@ -116,6 +131,7 @@ export function controls(command, unlock) {
     if (e.pointerId === joystick) steer(e);
   };
   focus.onpointerdown = (e) => {
+    if (finger !== null) return;
     finger = e.pointerId;
     focus.setPointerCapture(finger);
   };
@@ -130,29 +146,32 @@ export function controls(command, unlock) {
       if (e.pointerId === aiming) aiming = null;
     });
   for (const id of ['scope', 'zoom', 'fire', 'crouch', 'replay', 'postReplay', 'deadReplay', 'skip', 'pause']) {
-    const node = $(id);
-    let handled = -Infinity;
-    // Secondary touches during steering may not produce a click. Retain native
-    // primary taps and keyboard activation, coalescing any secondary click.
+    const node = $(id),
+      combat = ['scope', 'zoom', 'fire', 'crouch'].includes(id);
+    let handled = false;
+    // Secondary touches may never click; a long press may click much later.
+    // Pair the click with its press, not a time threshold. Keep native UI taps.
     node.onpointerdown = (e) => {
-      if (!node.disabled && e.pointerType === 'touch' && !e.isPrimary) {
-        handled = e.timeStamp;
-        command(id);
-      }
+      if (node.disabled || e.button !== 0) return;
+      handled = (combat && tuning.pressActionsEnabled) || (e.pointerType === 'touch' && !e.isPrimary);
+      if (!handled) return;
+      if (combat) node.setPointerCapture(e.pointerId);
+      command(id, e.timeStamp);
     };
     node.onclick = (e) => {
-      if (!e.detail || e.timeStamp - handled > 360) command(id);
+      if (!handled || !e.detail) command(id, e.timeStamp);
     };
   }
   return {
     clear,
     sample(dt) {
-      const held = (k) => +keys.has(k);
+      const held = (k) => +keys.has(k),
+        move = shapeStick(x, z);
       const state = {
-        x: x + held('KeyD') - held('KeyA'),
-        z: z + held('KeyW') - held('KeyS'),
-        dx: dx * 0.0021 + (held('ArrowRight') - held('ArrowLeft')) * dt * 1.31,
-        dy: -dy * 0.0021 + (held('ArrowUp') - held('ArrowDown')) * dt * 0.87,
+        x: move.x + held('KeyD') - held('KeyA'),
+        z: move.z + held('KeyW') - held('KeyS'),
+        dx: dx * tuning.lookRadPerPx + (held('ArrowRight') - held('ArrowLeft')) * dt * tuning.yawRadPerSec,
+        dy: -dy * tuning.lookRadPerPx + (held('ArrowUp') - held('ArrowDown')) * dt * tuning.pitchRadPerSec,
         focus: finger !== null || held('ShiftLeft') || held('ShiftRight') || held('Shift'),
       };
       dx = dy = 0;

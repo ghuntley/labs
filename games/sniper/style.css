@@ -608,6 +608,21 @@ body #labs-panel header button[aria-pressed='true'] {
   overflow-y: auto;
   padding: 26px 22px;
 }
+#motion {
+  width: 100%;
+  padding: 0 12px;
+  justify-content: space-between;
+  border: 1px solid #9b7d59;
+  font-size: 14px;
+  letter-spacing: 0.045em;
+}
+#motion b {
+  color: var(--gold);
+}
+#motion[aria-pressed='true'] {
+  background: #443323;
+  border-color: var(--gold);
+}
 #guide::backdrop,
 body #labs-panel::backdrop {
   background: #030d14c9;
@@ -1143,6 +1158,9 @@ kbd:first-child {
     width: 70px;
     height: 70px;
   }
+}
+body.reduced #embers i {
+  animation: none;
 }
 @media (prefers-reduced-motion: reduce) {
   #embers i {

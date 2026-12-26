@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 const { chromium } = createRequire(import.meta.url)('playwright-core');
-const url = 'http://localhost:8766/games/sniper/';
+const url = process.env.SNIPER_URL || 'http://localhost:8766/games/sniper/';
 const browser = await chromium.launch({ executablePath: process.env.CHROME, args: ['--enable-unsafe-swiftshader'] });
 const errors = [];
 async function phone(width = 390, height = 844) {
@@ -47,7 +47,17 @@ try {
     await page.goto(url, { waitUntil: 'domcontentloaded' });
     await tap('help');
     await page.waitForSelector('#guide[open]');
-    await tap('close');
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.waitForSelector('#motion[aria-pressed=true]');
+    await tap('motion');
+    await page.waitForSelector('#motion[aria-pressed=false]');
+    if (w > h) {
+      await touch('touchStart', { x: w / 2, y: h - 75 });
+      for (const y of [240, 160, 85]) await touch('touchMove', { x: w / 2, y });
+      await touch('touchEnd');
+      await page.waitForFunction(() => document.getElementById('guide').scrollTop > 0);
+      await page.locator('#ok').tap();
+    } else await tap('close');
     const point = await center('play');
     await touch('touchStart', point);
     gate.resolve();
@@ -55,15 +65,17 @@ try {
     assert.deepEqual(await center('play'), point);
     await touch('touchEnd');
     await view('play');
-    await tap('scope');
-    await page.waitForSelector('#readout');
+    await touch('touchStart', await center('scope'));
+    await page.waitForSelector('#readout'); // before lifting the finger
+    await touch('touchEnd');
     await tap('zoom');
     await page.waitForFunction(() => document.querySelector('#zoomText').textContent === '8×');
     await touch('touchStart', await center('focus'));
     await page.waitForSelector('#focus[aria-pressed=true]');
     await touch('touchEnd');
-    await tap('fire');
+    await touch('touchStart', await center('fire'));
     await view('cinema');
+    await touch('touchEnd');
     await tap('skip');
     await view('play');
     await tap('postReplay');
@@ -73,8 +85,9 @@ try {
     await tap('crouch');
     await page.waitForSelector('#crouch[aria-pressed=true]');
     const stick = { ...(await center('stick')), id: 1 };
-    stick.x += 22;
     await touch('touchStart', stick);
+    stick.x += 22;
+    await touch('touchMove', stick);
     await touch('touchStart', stick, { ...(await center('scope')), id: 2 });
     await page.waitForSelector('#readout');
     await touch('touchCancel');
@@ -95,6 +108,13 @@ try {
     await tap('labs-open');
     await tap('labs-progress');
     await page.waitForSelector('#labs-checkpoints');
+    await page.locator('#labs-devices summary').tap();
+    const field = page.locator('#labs-code');
+    await field.tap();
+    await page.keyboard.type('wasd');
+    assert.equal(await field.inputValue(), 'wasd');
+    assert.ok(await field.evaluate((node) => parseFloat(getComputedStyle(node).fontSize) >= 16));
+    assert.equal(await page.evaluate(() => visualViewport.scale), 1);
     await tap('labs-close');
     assert.ok(Number(await page.textContent('#best')) > 0);
     await page.close();
@@ -246,9 +266,8 @@ try {
     await a.page.waitForFunction(() =>
       [...localGame.peers.values()].some((p) => p.hp && !p.crouch && p.scope && !p.shield)
     );
-    await a.tap('fire');
-    await b.view('dead');
-    await a.view('cinema');
+    // Both views are transient; start observing before the press, not after release.
+    await Promise.all([b.view('dead'), a.view('cinema'), a.tap('fire')]);
     await a.tap('skip');
     await a.view('play');
     assert.match(await a.page.textContent('#banner'), /Sniper duel/);

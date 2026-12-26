@@ -163,9 +163,23 @@ test('cinema evaluates the same flight, cutaway, and impact across frame rates a
   const first = run(30);
   film.start(recordShot({ ...shot, shotId: 11 }, target, 1, 20));
   film.frame(3.5, camera, {});
-  const second = run(60);
-  assert.equal(first.length, second.length);
-  first.forEach((n, i) => near(n, second[i]));
+  for (const hz of [60, 144]) {
+    const next = run(hz);
+    assert.equal(first.length, next.length);
+    first.forEach((n, i) => near(n, next[i]));
+  }
+  for (const reduced of [false, true]) {
+    film.start(buffer.read());
+    const { flash, banner } = film.frame(2.9, camera, {}, reduced);
+    assert.equal(banner, true);
+    assert.equal(flash > 0, !reduced);
+    film.overlay({
+      clearDepth() {},
+      render(scene) {
+        assert.equal(scene.children.find((n) => n.isPointLight).visible, !reduced);
+      },
+    });
+  }
   film.dispose();
 });
 

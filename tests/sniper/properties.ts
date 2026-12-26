@@ -36,6 +36,24 @@ export const rendered_and_bounded = always(() => {
       (!u.optic || ([4, 8, 12].includes(u.zoom) && u.range >= 0 && u.range <= 400)))
   );
 });
+export const comfort_setting_matches_the_display = always(() => {
+  const u = ui.current;
+  return !u.screen || (u.motionPressed === String(u.reduced) && u.motionLabel === (u.reduced ? 'On' : 'Off'));
+});
+export const bolt_reports_a_real_wait_or_a_loaded_rifle = always(() => {
+  const u = ui.current;
+  if (u.view !== 'hud') return true;
+  if (u.bolt === 'MAS 36') return u.ammo > 0;
+  const match = /^(Cycling|Reloading|Wait|Queued) · (\d\.\d) s$/.exec(u.bolt);
+  if (!match) return false;
+  const [, action, seconds] = match;
+  return (
+    Number(seconds) > 0 &&
+    Number(seconds) <= (action === 'Queued' ? 0.2 : u.ammo ? 1.2 : 2.7) &&
+    (action !== 'Cycling' || u.ammo > 0) &&
+    (action !== 'Reloading' || u.ammo === 0)
+  );
+});
 export const public_roster_or_local_play = always(() => {
   const u = ui.current;
   return (

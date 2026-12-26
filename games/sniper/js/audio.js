@@ -1,3 +1,5 @@
+import { tuning } from './tuning.js';
+
 // Non-musical Web Audio foley. A blocked or interrupted context is never a
 // dependency of simulation, including the synchronous unlock on first PLAY.
 export function effects() {
@@ -94,6 +96,9 @@ export function effects() {
   const fx = {
     unlock,
     shot,
+    blocked() {
+      burst(0, tuning.clickSec, tuning.clickGainRatio, tuning.clickStartHz, tuning.clickEndHz, 'bandpass');
+    },
     impact,
     toggle() {
       muted = !muted;

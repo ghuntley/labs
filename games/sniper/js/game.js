@@ -1,5 +1,6 @@
 import * as T from '../vendor/three-0.170.0.module.min.js';
 import { glowTexture, v } from './kit.js';
+import { tuning } from './tuning.js';
 import { build, walk, spawns } from './world.js';
 import { soldier, resetPost, patrol, down } from './actors.js';
 import { sunlight, lens, reticle } from './lens.js';
@@ -42,8 +43,23 @@ const toggle = (id, on) => {
 const clock = (a, k, dt) => {
   a[k] = Math.max(0, a[k] - dt);
 };
-const zooms = [4, 8, 12];
-const runSpeed = 5.84;
+const zooms = tuning.zoomRatios;
+const magnification = (scope, zoom) => 1 + scope * (zoom - 1);
+
+// The lens moves linearly in magnification, not sensitivity. Average 1/zoom
+// over just the moving part of this step so a steady pan covers the same angle
+// at 30 and 144 Hz, even when the lens stops partway through the step.
+function aimGain(before, after, p, dt) {
+  const zoom = zooms[p.zoom];
+  if (!tuning.zoomMatchedAimEnabled) return p.scope ? 1 / zoom : 1;
+  const start = magnification(before, zoom),
+    end = magnification(after, zoom);
+  if (start === end) return 1 / end;
+  const moving = Math.min(1, (Math.abs(after - before) * tuning.scopeTravelSec) / dt);
+  const gain = Math.log1p((end - start) / start) / (end - start);
+  return moving * gain + (1 - moving) / end;
+}
+
 const belowEye = [0, 0, 0.35, 0.28, 0.65, 1.02]; // tracer endpoint by hit zone
 const rival = (seat) => `Sniper ${seat}`;
 
@@ -130,8 +146,8 @@ export class Game {
       this.hurt =
       this.hit =
       this.lastDamage =
-      this.cost =
-      this.frames =
+      this.resolutionElapsedSec =
+      this.meanStepSec =
       this.mark =
       this.cue =
       this.threat =
@@ -174,8 +190,8 @@ export class Game {
     });
     this.scope = 0;
     this.mark = 0;
-    this.hurt = 0;
-    this.trigger = false;
+    this.hurt = this.flash = 0;
+    this.clearInput();
     this.bullets.length = 0;
     this.lifeStart();
     this.show('play');
@@ -298,7 +314,12 @@ export class Game {
     text('cue', message);
     this.cue = 1.2;
   }
-  action(key) {
+  clearInput() {
+    this.input.clear();
+    this.trigger = false;
+    this.refusalSec = 0;
+  }
+  action(key, sinceUpdateSec = 0) {
     const p = this.player;
     if (this.movie) {
       if (['skip', 'pause', 'fire'].includes(key)) this.endFilm();
@@ -312,17 +333,26 @@ export class Game {
     if (!p.hp) return;
     if (key === 'scope') p.scope = !p.scope;
     if (key === 'less' || key === 'zoom') {
-      p.zoom = (p.zoom + (key === 'less' ? 2 : 1)) % 3;
+      p.zoom = (p.zoom + (key === 'less' ? zooms.length - 1 : 1)) % zooms.length;
       p.scope = true;
     }
     if (key === 'crouch') p.crouch = !p.crouch;
-    if (key === 'fire' && !p.cool) this.trigger = true;
+    if (key === 'fire') {
+      // The bolt has a known deadline. Compare at the press timestamp, not
+      // the next draw (which may cross the deadline). A tap commits one shot;
+      // neither release nor more taps can turn that into automatic fire.
+      const windowSec = tuning.fireBufferEnabled ? tuning.fireBufferSec : 0;
+      if (p.cool <= sinceUpdateSec + windowSec) this.trigger = true;
+      else if (!this.refusalSec) {
+        this.refusalSec = tuning.refusalSec;
+        this.audio.blocked?.();
+      }
+    }
   }
   watch(shot, replay) {
     if (this.movie) return;
     this.movie = { shot, replay };
-    this.trigger = false;
-    this.input.clear();
+    this.clearInput();
     this.player.scope = false;
     this.player.focus = false;
     this.scope = 0;
@@ -341,7 +371,7 @@ export class Game {
       this.mark = 3.25;
     }
     this.movie = null;
-    this.input.clear();
+    this.clearInput();
     this.show(this.player.hp ? 'play' : 'dead');
     this.hud();
   }
@@ -361,8 +391,7 @@ export class Game {
     this.net.send?.(snapshot(p)); // queue the verdict even between render frames
     this.scope = 0;
     this.note(`${killer} › You`);
-    this.input.clear();
-    this.trigger = false;
+    this.clearInput();
     this.lifeEnd(p);
     this.save();
     text('killer', `Taken out by ${killer}`);
@@ -403,8 +432,9 @@ export class Game {
     p.shot++;
     p.ammo--;
     p.shield = 0;
-    p.cool = p.ammo ? 1.17 : 2.62;
-    p.kick = 1;
+    p.cool = p.ammo ? tuning.cycleSec : tuning.reloadSec;
+    p.kick = tuning.recoilEnabled && !this.reducedMotion ? 1 : 0;
+    this.refusalSec = 0;
     this.bullets.push({
       origin: eye(p),
       yaw: this.yaw,
@@ -417,7 +447,7 @@ export class Game {
     });
     this.fx.fire(p.rig.tip.getWorldPosition(v()));
     this.audio.shot?.();
-    this.flash = 0.34;
+    this.flash = this.reducedMotion ? 0 : tuning.shotFlashRatio;
   }
   resolve(shot, result) {
     const { target: t, range, zone } = result,
@@ -510,18 +540,23 @@ export class Game {
   move(dt) {
     const p = this.player,
       input = this.input.sample(dt),
-      zoom = p.scope ? zooms[p.zoom] : 1;
+      before = this.scope,
+      travel = dt / tuning.scopeTravelSec;
+    this.scope += clamp(+p.scope - before, -travel, travel);
+    const gain = aimGain(before, this.scope, p, dt);
     if (input.x || input.z || input.dx || input.dy || p.scope || p.crouch) this.deploying = false;
-    p.yaw = angle(p.yaw + input.dx / zoom);
-    p.pitch = clamp(p.pitch + input.dy / zoom, -1.32, 1.32);
-    const speed = ((p.scope ? 1.68 : p.crouch ? 2.68 : runSpeed) * dt) / Math.max(1, Math.hypot(input.x, input.z));
-    const s = Math.sin(p.yaw),
-      c = Math.cos(p.yaw);
-    p.stride = Math.min(1, Math.hypot(input.x, input.z));
+    p.yaw = angle(p.yaw + input.dx * gain);
+    p.pitch = clamp(p.pitch + input.dy * gain, -tuning.pitchLimitRad, tuning.pitchLimitRad);
+    const length = Math.hypot(input.x, input.z);
+    p.stride = Math.min(1, length);
     if (p.stride) {
-      const steps = Math.max(1, Math.ceil(speed / 0.24));
+      const speed = p.scope ? tuning.scopeMPerSec : p.crouch ? tuning.crouchMPerSec : tuning.runMPerSec;
+      const steps = Math.max(1, Math.ceil((speed * p.stride * dt) / tuning.walkStepM));
+      const scale = (speed * dt) / (Math.max(1, length) * steps);
+      const s = Math.sin(p.yaw),
+        c = Math.cos(p.yaw);
       for (let i = 0; i < steps; i++)
-        walk(this.map, p, ((s * input.z + c * input.x) * speed) / steps, ((s * input.x - c * input.z) * speed) / steps);
+        walk(this.map, p, (s * input.z + c * input.x) * scale, (s * input.x - c * input.z) * scale);
     }
     p.focus = !!(input.focus && p.scope && !p.exhausted);
     p.breath = clamp(p.breath + dt * (p.focus ? -0.175 : 0.105), 0, 1);
@@ -536,37 +571,38 @@ export class Game {
       this.audio.beat?.();
       p.beat = 60 / p.bpm;
     }
-    this.scope += clamp(+p.scope - this.scope, -dt * 6.5, dt * 6.5);
     this.wind = 2.7 * Math.cos(this.time * 0.36) + 1.9 * Math.sin(this.time * 0.81);
     const sway = (p.focus ? 0.000095 : 0.00208) * (p.crouch ? 0.59 : 1) * (p.scope ? 1 : 0.4) * (1 + p.stride * 0.76);
     this.yaw = p.yaw + sway * Math.sin(this.time * 1.15);
-    this.pitch = p.pitch + sway * Math.cos(this.time * 2.3) + 0.036 * p.kick;
+    this.pitch = p.pitch + sway * Math.cos(this.time * 2.3);
     p.rig.pose(p, p.stride, this.time);
-    if (this.trigger) this.shoot();
+    if (this.trigger && !p.cool) this.shoot();
   }
   follow(targets) {
     const p = this.player,
       camera = this.camera;
+    // Follow-through starts on the shot, after recording the untouched ray.
+    // Dividing by optical gain keeps the same small screen kick even at 12×.
+    const zoom = magnification(this.scope, zooms[p.zoom]);
+    const kick = this.reducedMotion ? 0 : (tuning.recoilPeakRad * p.kick ** 2) / zoom;
+    const bob = this.reducedMotion
+      ? 0
+      : Math.sin(this.time * tuning.shoulderBobRadPerSec) * tuning.shoulderBobM * p.stride;
     const start = eye(p),
-      dir = aim(this.yaw, this.pitch);
+      dir = aim(this.yaw, this.pitch + kick);
     const blend = 1 - this.scope,
       shoulder = clamp(camera.aspect * 0.6, 0.43, 0.82);
     const origin = v(start.x, start.y, start.z);
-    const offset = v(
-      Math.cos(this.yaw) * shoulder,
-      0.22 + Math.sin(this.time * 10) * 0.025 * p.stride,
-      Math.sin(this.yaw) * shoulder
-    )
+    const offset = v(Math.cos(this.yaw) * shoulder, 0.22 + bob, Math.sin(this.yaw) * shoulder)
       .addScaledVector(dir, -2.13)
       .multiplyScalar(blend);
     const k = blockFraction(start, origin.clone().add(offset), this.map.solids, 0.14);
     camera.position.copy(origin).addScaledVector(offset, k * 0.97);
     camera.lookAt(origin.addScaledVector(dir, 50));
     p.rig.root.visible = p.hp > 0 && k * blend > 0.42;
-    const zoom = 1 + this.scope * (zooms[p.zoom] - 1);
     camera.fov = (Math.atan(Math.tan((this.baseFov * Math.PI) / 360) / zoom) * 360) / Math.PI;
     camera.updateProjectionMatrix();
-    this.range = sightRange(start, this.yaw, this.pitch, targets, this.map.solids);
+    this.range = sightRange(start, this.yaw, this.pitch + kick, targets, this.map.solids);
   }
   hud() {
     const p = this.player;
@@ -577,7 +613,8 @@ export class Game {
     text('guard', p.shield ? `Shield ${Math.ceil(p.shield)}s` : p.crouch ? 'Crouched' : '');
     $('health').style.transform = `scaleX(${p.hp * 0.01})`;
     $('health').style.background = p.hp < 35 ? '#e74834' : '';
-    text('bolt', p.cool ? (p.ammo ? 'Cycling' : 'Reloading') : 'MAS 36');
+    const status = this.trigger ? 'Queued' : this.refusalSec ? 'Wait' : p.ammo ? 'Cycling' : 'Reloading';
+    text('bolt', p.cool ? `${status} · ${(Math.ceil(p.cool * 10) / 10).toFixed(1)} s` : 'MAS 36');
     text(
       'feed',
       this.feed
@@ -605,10 +642,13 @@ export class Game {
   update(dt) {
     if (this.resizePending) this.resize();
     const p = this.player;
-    for (const key of ['shield', 'cool', 'kick']) clock(p, key, dt * (key === 'kick' ? 4 : 1));
+    clock(p, 'shield', dt);
+    clock(p, 'cool', dt);
+    clock(p, 'kick', dt / tuning.recoilReturnSec);
+    clock(this, 'refusalSec', dt);
     if (!p.cool && !p.ammo) p.ammo = 5;
     for (const key of ['mark', 'hit', 'cue', 'hurt', 'threat']) clock(this, key, dt);
-    this.flash = Math.max(0, this.flash - dt * 3.7);
+    clock(this, 'flash', (dt * tuning.shotFlashRatio) / tuning.shotFlashSec);
     for (const a of this.peers.values()) {
       if (!a.hp) continue;
       a.kick = Math.max(0, a.kick - dt * 5);
@@ -616,7 +656,7 @@ export class Game {
       if (!a.blend) continue;
       // Finish each 10 Hz step in 100 ms, then hold the last reported pose.
       const k = Math.min(1, dt / a.blend);
-      a.stride = Math.min(1, distance(a, a.goal) / (runSpeed * a.blend));
+      a.stride = Math.min(1, distance(a, a.goal) / (tuning.runMPerSec * a.blend));
       for (const key of ['x', 'y', 'z', 'pitch']) a[key] += (a.goal[key] - a[key]) * k;
       a.yaw = angle(a.yaw + angle(a.goal.yaw - a.yaw) * k);
       clock(a, 'blend', dt);
@@ -639,7 +679,7 @@ export class Game {
       this.simulate(dt, targets);
       if (!this.movie || !this.movie.replay) this.hud();
     }
-    this.fx.update(dt);
+    this.fx.update(dt, this.reducedMotion);
     for (const a of [...this.npcs, ...this.peers.values()]) {
       a.rig.root.visible = !!a.hp && !this.movie;
       if (!a.rig.root.visible) continue;
@@ -652,7 +692,7 @@ export class Game {
       flash = this.flash;
     if (this.movie) {
       p.rig.root.visible = false;
-      const frame = this.film.frame(dt, this.camera, this.audio);
+      const frame = this.film.frame(dt, this.camera, this.audio, this.reducedMotion);
       cut = frame.cut;
       flash = frame.flash;
       if (frame.banner) text('impact', caption(this.movie.shot));
@@ -662,24 +702,25 @@ export class Game {
       }
     }
     this.map.sky.position.copy(this.camera.position);
-    this.lens.draw(this.scene, this.camera, this.time, this.scope, this.hurt, cut, flash);
+    const hurt = this.reducedMotion ? 0 : this.hurt;
+    this.lens.draw(this.scene, this.camera, this.time, this.scope, hurt, cut, this.reducedMotion ? 0 : flash);
     if (cut) this.film.overlay(this.renderer);
     this.net.send?.(snapshot(p));
     this.audio.wind?.(this.wind);
     // Frame-time hysteresis prevents resolution oscillation on mobile GPUs.
-    this.cost += dt;
-    if (++this.frames === 50) {
-      const frame = this.cost / this.frames;
-      const next = clamp(
-        this.ratio * (frame > 0.022 ? 0.83 : frame < 0.0174 ? 1.09 : 1),
-        Math.min(0.65, this.max),
-        this.max
-      );
-      if (Math.abs(next - this.ratio) > 0.03) {
+    this.resolutionElapsedSec += dt;
+    const prev = this.meanStepSec || dt;
+    this.meanStepSec = prev + (dt - prev) * (1 - Math.exp(-dt / tuning.frameSmoothingSec));
+    if (this.resolutionElapsedSec >= tuning.resolutionCheckSec) {
+      let scale = 1;
+      if (this.meanStepSec > tuning.slowStepSec) scale = tuning.downscaleRatio;
+      else if (this.meanStepSec < tuning.fastStepSec) scale = tuning.upscaleRatio;
+      const next = clamp(this.ratio * scale, Math.min(tuning.resolutionMinRatio, this.max), this.max);
+      if (Math.abs(next - this.ratio) > tuning.resolutionThresholdRatio) {
         this.ratio = next;
         this.resizePending = true;
       }
-      this.frames = this.cost = 0;
+      this.resolutionElapsedSec %= tuning.resolutionCheckSec;
     }
   }
   dispose() {

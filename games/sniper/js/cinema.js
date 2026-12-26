@@ -319,7 +319,7 @@ export function cinema(scene, glint) {
       });
       pieces.instanceColor.needsUpdate = true;
     },
-    frame(dt, camera, audio) {
+    frame(dt, camera, audio, reducedMotion = false) {
       t += dt;
       const cut = t >= arrival,
         hit = Math.max(0, t - fracture),
@@ -368,6 +368,7 @@ export function cinema(scene, glint) {
           .copy(focus)
           .addScaledVector(v(Math.sin(a), 0.095, Math.cos(a)), dist / Math.min(1, cam.aspect * 1.32));
         cam.lookAt(focus);
+        hitLight.visible = pulse.visible = !reducedMotion;
         hitLight.position.copy(local);
         hitLight.position.z += 0.15;
         hitLight.intensity = hit > 0 ? 0.19 * Math.exp(-hit * 4) : 0.006;
@@ -409,7 +410,7 @@ export function cinema(scene, glint) {
         done: t >= duration,
         cut: cut ? 1 : 0,
         banner: hit > 0,
-        flash: hit > 0 ? Math.max(0, 0.72 - hit * 4) : 0,
+        flash: !reducedMotion && hit > 0 ? Math.max(0, 0.72 - hit * 4) : 0,
       };
     },
     overlay(renderer) {
