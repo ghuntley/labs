@@ -34,6 +34,11 @@ export const safety_badge_matches_last_secure_bar = always(() => {
   return u.view !== 'hud' || (u.roped === (u.bar <= ROPE_BARS) &&
     u.safety === (u.roped ? `Safety rope · 0–${ROPE_BARS}` : 'Free solo'));
 });
+export const resting_hand_is_secure_and_the_next_pair_is_clear = always(() => {
+  const u = ui.current;
+  return u.view !== 'hud' || !u.hanging || (u.state === 'swing' && !u.drop && !u.ready && !u.perfect &&
+    u.power === `Hanging · ${u.next === '0' ? 'Q + P' : 'W + O'}`);
+});
 export const ready_only_in_the_forward_band = always(() => {
   const u = ui.current;
   return u.view !== 'hud' || !u.ready || (u.forward && u.state === 'swing' &&

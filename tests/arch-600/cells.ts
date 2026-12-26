@@ -48,7 +48,7 @@ export const ui = extract(({ document: d, window: w }) => {
     sized: buttons.every(b => { const r = b.getBoundingClientRect(); return r.width >= 44 && r.height >= 44; }),
     accessible: [...motion, 'camera', 'pause'].every(id => !!clicks[id] && inView(id)),
     passThrough: instruments.every(id => el(id) && w.getComputedStyle(el(id)!).pointerEvents === 'none'),
-    controls: shown('controls') || shown('swing'), ready: hud?.ready === 'true',
+    controls: shown('controls') || shown('swing'), ready: hud?.ready === 'true', hanging: hud?.hanging === 'true',
     limbControls: Array.from(d.querySelectorAll('#controls button'), b => b.id).join(',') === motion.join(',') &&
       pads.every((id, i) => el(id)?.classList.contains('pad') && text(id) === ['QL Arm', 'WR Arm', 'OL Leg', 'PR Leg'][i]) &&
       !d.querySelector('.pad :not(b), #hud[data-left], #hud[data-right]'),

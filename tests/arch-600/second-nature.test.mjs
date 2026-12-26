@@ -73,14 +73,45 @@ test('brief finger overlap bridges contact, but holding all four still tangles',
   assert.equal(r.fall.reason, 'Tangled up'); assert.equal(r.handoff, null);
 });
 
-test('swinging over the balance limit still causes a physical fall', () => {
-  const { maxSwingRad } = tuning.balance;
-  const r = { ...race(), bar: 31, started: true, angle: maxSwingRad - .01, omega: 2 };
-  const returning = { ...structuredClone(r), omega: -2 };
-  tick(r); tick(returning);
-  assert.ok(r.angle > maxSwingRad && returning.angle < maxSwingRad);
-  assert.equal(r.fall.reason, 'Overbalanced'); assert.equal(returning.fall, null);
-  advance(returning, 60); assert.equal(returning.fall, null);
+test('only a live throw can overbalance; letting go or losing focus keeps the pivot', () => {
+  const { maxSwingRad, tumblePitchRad } = tuning.balance;
+  for (const bar of [0, 30, 31, 599]) {
+    const r = { ...race(), bar, angle: maxSwingRad - .01, omega: 2 };
+    press(r, 'qop');
+    const returning = { ...structuredClone(r), omega: -2 };
+    const idle = { ...structuredClone(r), pitch: tumblePitchRad + .01, spin: -5 };
+    clearInput(idle);
+    tick(r); tick(returning); tick(idle);
+    assert.equal(r.fall.reason, 'Overbalanced'); assert.equal(returning.fall, null);
+    assert.equal(idle.fall, null); assert.equal(pose(idle).right, 0);
+    advance(idle, 60);
+    assert.equal(idle.fall, null); assert.equal(idle.bar, bar);
+    assert.ok(!idle.events.includes('fall') && !idle.events.includes('ropeCatch'));
+  }
+});
+
+test('a Bar 1 counter-swing cannot throw the player off after the last touch ends', () => {
+  const r = race(); press(r, 'qp'); advance(r, .35); press(r, 'qp', false);
+  assert.equal(r.bar, 1);
+  advance(r, .35); press(r, 'qop'); advance(r, 1.2); press(r, 'qop', false);
+  assert.ok(r.omega < -2 && !r.move && !r.fall);
+  advance(r, 16);
+  assert.equal(r.bar, 1); assert.equal(r.next, 1); assert.equal(pose(r).left, 0);
+  assert.ok(!r.events.includes('fall') && !r.events.includes('ropeCatch'));
+  press(r, 'wo'); until(r, () => r.bar === 2);
+});
+
+test('the rope reaches full tension for a slow frame and hands control back on time', () => {
+  const r = race(), { arrestSec, recoverySec } = tuning.rope;
+  press(r, 'qwop'); until(r, () => r.fall?.caught);
+  const { depth } = r.fall;
+  advance(r, arrestSec); assert.equal(r.fall.drop, depth);
+  tick(r); assert.ok(r.fall.drop < depth);
+  advance(r, recoverySec - r.fall.after);
+  assert.ok(r.fall && r.fall.drop > 0);
+  tick(r); assert.equal(r.fall, null); assert.equal(pose(r).right, 0);
+  advance(r, 61); assert.deepEqual(r.events.slice(-2), ['fall', 'ropeCatch']);
+  press(r, 'qp'); until(r, () => r.bar === 1);
 });
 
 test('releasing the incoming arm or pausing cancels the transfer, even between ticks', () => {
@@ -133,7 +164,7 @@ test('a mid-flight pause clears all pads; rescue, wipeout and finish ignore furt
 
 test('recovery coaching waits for a stalled stroke, reacts to release and clears on a new kick or pause', () => {
   const r = race(), { stallSec } = tuning.recoveryCue;
-  advance(r, .55); press(r, 'qp');
+  press(r, 'p'); advance(r, .25); press(r, 'q');
   advance(r, stallSec - STEP); assert.equal(recoveryHint(r), '');
   advance(r, 2 * STEP); assert.equal(recoveryHint(r), 'Hold Q · Release P');
   input(r, 'p', false);

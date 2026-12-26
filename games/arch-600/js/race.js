@@ -10,7 +10,7 @@ export const clamp = (n, lo = 0, hi = 1) => Math.max(lo, Math.min(hi, n));
 export const mix = (a, b, t) => a + (b - a) * t;
 export const ease = t => (t = clamp(t), t * t * (3 - 2 * t));
 export const GAP = .52;
-const G = 9.81, START_ANGLE = -.42;
+const G = 9.81;
 export const zAt = bar => (300 - bar) * GAP;
 export const height = bar => 216 - 66 * ((bar - 300) / 300) ** 2;
 export const slope = bar => Math.atan(132 * (300 - bar) / (300 * 156));
@@ -20,7 +20,7 @@ export const limbs = ['q', 'w', 'o', 'p'];
 const spacing = bar => GAP / Math.cos(slope(bar));
 const joint = angle => ({ angle, velocity: 0 });
 function body() {
-  return { angle: START_ANGLE, omega: 0, pitch: -.16, spin: 0,
+  return { angle: tuning.hang.angleRad, omega: 0, pitch: tuning.hang.pitchRad, spin: 0,
     arms: [joint(-1.25), joint(-1.25)], legs: [joint(-.45), joint(-.45)],
     keys: { q: false, w: false, o: false, p: false }, handoff: null };
 }
@@ -73,6 +73,7 @@ export function input(r, key, pressed = true) {
   r.events.push(i < 2 ? 'reach' : 'kick');
 }
 
+export const resting = r => !r.move && !r.fall && !r.finished && !r.keys.q && !r.keys.w && !r.keys.o && !r.keys.p;
 export const flightProgress = m => clamp(m.age / m.duration);
 export function timing(r) {
   if (r.move) {
@@ -82,7 +83,7 @@ export function timing(r) {
   // The meter describes the moving shoulder, not a button-press deadline.
   const center = .32 - .11 * exposure(r.bar), half = mix(.26, .16, r.bar / 600);
   const error = Math.abs(r.angle - center);
-  const ready = !r.finished && !r.fall && !opposed(r) && r.omega > 0 && error <= half;
+  const ready = !r.finished && !r.fall && !resting(r) && !opposed(r) && r.omega > 0 && error <= half;
   return { pos: .5 + r.angle * .5, low: .5 + (center - half) * .5, high: .5 + (center + half) * .5,
     sweetLow: .5 + (center - half / 3) * .5, sweetHigh: .5 + (center + half / 3) * .5,
     ready, perfect: ready && error <= half / 3 };
@@ -190,14 +191,17 @@ function fallStep(r) {
   const f = r.fall;
   if (f.caught) {
     f.after += STEP;
-    const t = ease(f.after / .72);
+    // Show the line taut for one slow render without delaying the re-grab.
+    const { arrestSec, recoverySec } = tuning.rope;
+    const t = ease((f.after - arrestSec) / (recoverySec - arrestSec));
     f.drop = f.depth * (1 - t);
     f.drift = f.caught.drift * (1 - t);
     f.at = mix(f.caught.at, r.bar, t);
-    r.angle = mix(f.caught.angle, START_ANGLE, t);
-    r.pitch = mix(f.caught.pitch, -.16, t);
+    r.angle = mix(f.caught.angle, tuning.hang.angleRad, t);
+    r.pitch = mix(f.caught.pitch, tuning.hang.pitchRad, t);
     if (t < 1) return;
     Object.assign(r, body());
+    r.sway = 0;
     r.fall = null;
     r.cueSinceSec = r.time;
     return;
@@ -229,7 +233,7 @@ function drive(j, target, spring, damping) {
   j.angle = clamp(j.angle + j.velocity * STEP, -2.6, 2.6);
   return torque;
 }
-function articulate(r) {
+function articulate(r, idle = false) {
   const { keys, next, arms, legs, fall } = r;
   if (r.handoff && (r.time > r.handoff.untilSec || r.omega <= 0)) r.handoff = null;
   const { kickRad, foldRad, warningPitchRad } = tuning.balance;
@@ -242,7 +246,7 @@ function articulate(r) {
     drive(arms[h], mix(arm, 2 * Math.sin(phase), panic), 108, 16);
     hipTorque += drive(legs[h], mix(leg, 2.3 * Math.cos(phase), panic), 86, 9.5);
   }
-  if (fall) return;
+  if (fall || idle) return;
   // Opposing arms brace the pivot. Driving both knees up against that
   // brace can flip the torso; the actual pose, not time on the bar, matters.
   const tuck = opposed(r) && keys.o && keys.p ? ease(Math.min(legs[0].angle, legs[1].angle) / kickRad) : 0;
@@ -251,6 +255,16 @@ function articulate(r) {
   r.spin += STEP * (35 * (lean - pitch) - 6.8 * r.spin - .13 * hipTorque);
   r.pitch = clamp(pitch + STEP * r.spin, -3.5, 2.5);
   if (tuck && pitch > warningPitchRad && r.pitch <= warningPitchRad) r.events.push('flail');
+}
+// With a planted wrist and no input, absorb the last stroke instead of
+// running another swing. A fresh press takes over immediately, even mid-settle.
+function settle(r) {
+  const { angleRad, pitchRad, settlePerSec: k } = tuning.hang;
+  const { maxSwingRad, tumblePitchRad } = tuning.balance;
+  r.omega += STEP * (k * k * (angleRad - r.angle) - 2 * k * r.omega);
+  r.spin += STEP * (k * k * (pitchRad - r.pitch) - 2 * k * r.spin);
+  r.angle = clamp(r.angle + STEP * r.omega, -maxSwingRad, maxSwingRad);
+  r.pitch = clamp(r.pitch + STEP * r.spin, tumblePitchRad, 2.5);
 }
 function swing(r) {
   const { legs, arms, next, angle, omega } = r;
@@ -277,13 +291,20 @@ export function tick(r, windTime) {
   const t = windTime ?? r.time, level = r.bar / 600;
   const gust = .03 + .87 * ease(level) + .55 * exposure(r.bar) ** 5;
   r.wind = gust * (.64 * Math.sin(t * 1.74) + .36 * Math.sin(t * 4.1));
+  if (!r.started) return; // Start climb is a hang, never a kick.
+  const idle = resting(r);
   const twist = r.legs[0].angle - r.legs[1].angle + r.arms[1].angle - r.arms[0].angle;
-  r.sway += (r.wind * .17 + twist * .041 - r.sway) * STEP * 4;
+  const sway = idle ? 0 : r.wind * .17 + twist * .041;
+  r.sway += (sway - r.sway) * STEP * 4;
   r.chain = Math.max(0, r.chain - STEP);
   if (!r.chain) r.combo = 0;
-  const before = tip(r);
-  articulate(r);
-  if (r.pitch < tuning.balance.tumblePitchRad) return plunge(r, 'Tangled up');
+  const before = idle ? null : tip(r);
+  articulate(r, idle);
+  if (idle) return settle(r);
+  // Only a deliberate two-leg throw with the reaching arm can lose the
+  // pivot. A trailing wrist still extended after a catch isn't a new throw.
+  const throwing = r.keys.o && r.keys.p && r.keys[limbs[r.next]] && !r.handoff;
+  if (throwing && opposed(r) && r.pitch < tuning.balance.tumblePitchRad) return plunge(r, 'Tangled up');
   const m = r.move;
   if (m) {
     m.age += STEP;
@@ -291,10 +312,13 @@ export function tick(r, windTime) {
     m.y = m.vy * m.age - .5 * G * m.age ** 2;
   } else {
     swing(r);
-    if (!r.started) return;
-    if (Math.abs(r.angle) > tuning.balance.maxSwingRad) return plunge(r, 'Overbalanced');
-    if (opposed(r)) return;
-    if (!r.handoff && r.keys.o && r.keys.p && r.legs.every(j => j.angle > .45) && r.arms[r.next].angle > .18) {
+    if (Math.abs(r.angle) > tuning.balance.maxSwingRad) {
+      if (throwing) return plunge(r, 'Overbalanced');
+      r.angle = Math.sign(r.angle) * tuning.balance.maxSwingRad;
+      r.omega = 0;
+    }
+    if (opposed(r) || !pulling(r, r.next)) return;
+    if (throwing && r.legs.every(j => j.angle > .45) && r.arms[r.next].angle > .18) {
       if (r.omega < -.9) return plunge(r, 'Backwards dyno');
       if (r.angle > .18 && r.angle < .68 && r.omega > 1.1) return launch(r);
     }

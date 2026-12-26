@@ -7,8 +7,24 @@
   <title>Arch 600 — Bloukrans Bridge</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' rx='8' fill='%23ffce20'/%3E%3Cpath d='M5 36 17 10h19l4 26H28l-1-7h-8l-3 7zm16-13h6l-1-8h-2z' fill='%23091927'/%3E%3C/svg%3E">
   <link rel="preload" href="assets/condensed.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="style.css?v=hang1">
   <link rel="stylesheet" href="../touch-lock.css">
+  <!-- The edge can serve older JS with fresh HTML. Keep the climb and HUD
+       together, including transitive imports of the physics and tuning. -->
+  <script data-cfasync="false" type="importmap">
+    {"imports": {
+      "./js/audio.js": "./js/audio.js?v=hang1",
+      "./js/bridge.js": "./js/bridge.js?v=hang1",
+      "./js/climber.js": "./js/climber.js?v=hang1",
+      "./js/input.js": "./js/input.js?v=hang1",
+      "./js/live.js": "./js/live.js?v=hang1",
+      "./js/race.js": "./js/race.js?v=hang1",
+      "./js/trailer.js": "./js/trailer.js?v=hang1",
+      "./js/tuning.js": "./js/tuning.js?v=hang1",
+      "./js/view.js": "./js/view.js?v=hang1"
+    }}
+  </script>
+  <link rel="modulepreload" href="js/main.js?v=hang1">
   <link rel="modulepreload" href="vendor/three.module.min.js">
 </head>
 <body data-screen="title">
@@ -30,6 +46,51 @@
   <main id="game">
     <canvas id="scene" data-game-controls aria-label="The arch over Bloukrans Gorge. Drag down to look at the river."></canvas>
     <section id="title">
+      <script data-cfasync="false">
+        import('../touch-lock.js');
+        if (new URLSearchParams(location.search).get('trailer') === '1') document.body.dataset.screen = 'trailer';
+        // Install before the button can paint, even on a streamed response.
+        // One handler owns both cold and warm starts. WebKit can omit click
+        // after a little thumb travel, even with the finger still on Start.
+        const title = document.currentScript.parentElement;
+        let pending, climb, fallback;
+        function activate(event) {
+          const play = event.composedPath().find(node => node.id === 'play');
+          if (!play || title.hidden) return;
+          if (event.type === 'touchstart') {
+            play.classList.toggle('pressed', event.touches.length === 1);
+            return;
+          }
+          if (event.type !== 'click') {
+            const pressed = play.classList.contains('pressed');
+            play.classList.remove('pressed');
+            const t = event.changedTouches[0];
+            if (!pressed || event.type === 'touchcancel' || event.touches.length ||
+                !play.contains(document.elementFromPoint(t.clientX, t.clientY))) return;
+          }
+          if (pending) return;
+          if (climb) {
+            // Leave the native click on Start, not on the pad underneath.
+            // If WebKit skips it, commit on the very next paint instead.
+            cancelAnimationFrame(fallback);
+            if (event.type === 'click') return climb.play();
+            climb.unlock();
+            fallback = requestAnimationFrame(() => { if (!title.hidden) climb.play(); });
+            return;
+          }
+          pending = {};
+          play.querySelector('span').textContent = 'Loading…';
+          // Unlock in the trusted gesture, not a replay after import().
+          try { if (localStorage.getItem('labs.arch-600.mute') === '1') return; } catch { /* private browsing */ }
+          try {
+            pending.context = new (window.AudioContext || window.webkitAudioContext)();
+            pending.context.resume()?.catch(() => {});
+          } catch { /* Play without audio if necessary. */ }
+        }
+        for (const type of ['click', 'touchstart', 'touchend', 'touchcancel']) {
+          title.addEventListener(type, activate, { passive: true });
+        }
+      </script>
       <nav aria-label="Game options">
         <button id="leaders" title="Leaderboard" aria-label="Leaderboard"><svg><use href="#cup"/></svg></button>
         <button id="sound" title="Sound" aria-label="Sound" aria-pressed="true"><svg><use href="#volume"/></svg></button>
@@ -39,7 +100,7 @@
         <div class="location"><svg><use href="#pin"/></svg>Bloukrans Bridge <i></i> South Africa</div>
         <h1><img src="assets/arch.svg" width="373" height="228" alt="Arch 600"></h1>
         <div class="facts"><span><svg><use href="#rungs"/></svg>600 bars</span><span><svg><use href="#drop"/></svg>216 m drop</span><span><svg><use href="#people"/></svg>1–8 live</span></div>
-        <div class="start"><button class="primary" id="play"><span>Start climb</span><svg><use href="#ahead"/></svg></button>
+        <div class="start"><button class="primary" id="play" type="button"><span>Start climb</span><svg><use href="#ahead"/></svg></button>
           <small id="personal" hidden></small></div>
       </div>
       <footer><span><kbd>Q</kbd><kbd>W</kbd> Arms</span><span><kbd>O</kbd><kbd>P</kbd> Legs</span><span><kbd>V</kbd> Camera</span><span><kbd>R</kbd> Retry</span></footer>
@@ -61,7 +122,7 @@
         <button id="p" class="pad" aria-label="P · Right leg" aria-pressed="false"><b>P</b>R Leg</button>
         <button id="look" aria-label="Look down" aria-pressed="false" title="Hold to look down (S)"><svg><use href="#look-icon"/></svg></button>
       </div>
-      <div id="swing"><span id="power">Launch</span><div><i id="zone"></i><i id="sweet"></i><b id="needle"></b></div></div>
+      <div id="swing"><span id="power">Hanging · Q + P</span><div><i id="zone"></i><i id="sweet"></i><b id="needle"></b></div></div>
     </section>
     <section id="paused" class="veil" hidden><div class="panel">
       <small id="pauseInfo"></small><h2>Paused</h2>
@@ -80,7 +141,7 @@
       <small>Safety rope · First 30 bars</small><h2>Climb guide</h2>
       <dl>
         <dt>Find the rhythm <span>Q + P → W + O</span></dt><dd>Hold Q (left arm) and P (right leg) together until your hand catches the gold bar. Switch to W (right arm) and O (left leg). Keep alternating. On a phone, slide both thumbs to the next lit pair or lift and press again.</dd>
-        <dt>Reach &amp; kick <span>Arms Q / W · Legs O / P</span></dt><dd>Once you catch a bar, you can rest there as long as you like. The free arm reaches, the planted arm curls. Missed a reach? Keep reaching, relax the opposite leg, then kick again.</dd>
+        <dt>Reach &amp; kick <span>Arms Q / W · Legs O / P</span></dt><dd>Lift both thumbs to rest on any bar. Your planted hand stays put. The free arm reaches, the planted arm curls. Missed a reach? Keep reaching, relax the opposite leg, then kick again.</dd>
         <dt>Perfect &amp; dyno <span>O + P</span></dt><dd>Catch in the mint band on the forward swing to extend your streak. Kick both legs with one arm reaching to launch a two- or three-bar dyno. Keep reaching in flight! Kicking with both arms locked can flip you over.</dd>
         <dt>Safety rope <span>Bars 0–30</span></dt><dd>If you fall, the rope pulls you back to your last bar. You lose your streak, but even a missed launch from Bar 30 is safe.</dd>
         <dt>Free solo <span>Bars 31–600</span></dt><dd>The rope unclips when you grab Bar 31 or higher. From there, a fall sends you into Bloukrans Gorge, up to 216 m below. Press R or tap Retry to start again at Bar 0.</dd>
@@ -99,30 +160,18 @@
     <div id="error" role="alert" hidden>Could not start. Check WebGL 2 and reload.</div>
   </main>
   <script data-cfasync="false">
-    import('../touch-lock.js');
-    if (new URLSearchParams(location.search).get('trailer') === '1') document.body.dataset.screen = 'trailer';
     const play = document.getElementById('play');
-    let pending;
-    play.onclick = () => {
-      if (pending) return;
-      pending = {};
-      play.querySelector('span').textContent = 'Loading…';
-      // A replayed click after import() no longer has Safari's user activation.
-      try { if (localStorage.getItem('labs.arch-600.mute') === '1') return; } catch { /* private browsing */ }
-      try {
-        pending.context = new (window.AudioContext || window.webkitAudioContext)();
-        pending.context.resume()?.catch(() => {});
-      } catch { /* Play without audio if necessary. */ }
-    };
-    import('./js/main.js').then(({ start }) => {
-      play.onclick = null;
+    import('./js/main.js?v=hang1').then(async ({ start }) => {
+      climb = await start(pending);
+      pending = null;
       play.querySelector('span').textContent = 'Start climb';
-      return start(pending);
     }).catch(e => {
       try { pending?.context?.close()?.catch(() => {}); } catch { /* interrupted */ }
       console.warn('Arch 600 unavailable', e);
       document.getElementById('error').hidden = false;
-      play.querySelector('span').textContent = 'Reload'; play.onclick = () => location.reload();
+      pending = null;
+      play.querySelector('span').textContent = 'Reload';
+      climb = { play: () => location.reload(), unlock() {} };
     });
   </script>
 </body>

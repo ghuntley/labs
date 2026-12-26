@@ -3,7 +3,7 @@ import { Sound } from './audio.js';
 import { bind } from './input.js';
 import { live } from './live.js';
 import { tuning } from './tuning.js';
-import { STEP, IMPACT_TIME, ROPE_BARS, isRoped, race, tick, pose, input, clearInput, opposed,
+import { STEP, IMPACT_TIME, ROPE_BARS, isRoped, race, tick, pose, input, clearInput, opposed, resting,
   timing, result, clock, clamp, limbs } from './race.js';
 
 const $ = id => document.getElementById(id);
@@ -42,7 +42,7 @@ export function start(pending) {
   const view = new View($('scene'), trailer);
   if (trailer) return import('./trailer.js').then(({ director }) => director(view));
   const sound = new Sound(pending?.context);
-  let resized = false, lost = false;
+  let resized = false, lost = false, queuedStart = false;
   const motionPref = matchMedia('(prefers-reduced-motion: reduce)');
   let alwaysReduce = !!read('reduceMotion', 1), reduced;
   let screen = 'title', camera = 'drone', r = race(), world, client, unwatch, tornDown = false;
@@ -90,7 +90,12 @@ export function start(pending) {
     world?.play();
   }
   function play() {
-    if (document.hidden || lost) return;
+    if (document.hidden || lost) {
+      // Keep a first tap through a backgrounded import or a lost title canvas.
+      queuedStart = screen === 'title';
+      return;
+    }
+    queuedStart = false;
     if (screen === 'hud') {
       if (r.finished || (r.fall && !r.fall.roped)) complete();
       else release();
@@ -185,7 +190,7 @@ export function start(pending) {
   function openBoard() { show($('boards')); watch(board); }
   $('boards').onclose = () => { boardGen++; unwatch?.(); };
   const guide = () => show($('help'));
-  for (const [key, handler] of Object.entries({ play, pause, resume, restart: play, again: play, quit: menu, home: menu,
+  for (const [key, handler] of Object.entries({ pause, resume, restart: play, again: play, quit: menu, home: menu,
     sound: toggle, effects: toggle, guide, how: guide, leaders: openBoard, board: openBoard, bank: complete,
     fast: () => watch('time-v3'), far: () => watch('bars-v3'),
     motion: () => { alwaysReduce = !alwaysReduce; store('reduceMotion', +alwaysReduce); syncMotion(); },
@@ -207,12 +212,12 @@ export function start(pending) {
 
   function updateHUD(peers, tags) {
     const { next, fall } = r, beat = timing(r);
-    const braced = opposed(r);
+    const braced = opposed(r), hanging = resting(r);
     const hud = $('hud');
     const roped = isRoped(r.bar);
     const state = r.finished ? 'finished' : fall?.impact ? 'impact' : fall?.roped ? 'rescue' : fall ? 'fall' :
       r.move ? 'reach' : 'swing';
-    Object.assign(hud.dataset, { camera, next, state, roped, drop: Math.round(fall?.drop ?? 0), peers: peers.length,
+    Object.assign(hud.dataset, { camera, next, state, roped, hanging, drop: Math.round(fall?.drop ?? 0), peers: peers.length,
       ready: beat.ready, perfect: beat.perfect });
     $('bar').textContent = r.bar;
     $('safety').textContent = roped ? `Safety rope · 0–${ROPE_BARS}` : 'Free solo';
@@ -242,7 +247,7 @@ export function start(pending) {
     }
     const pair = next ? 'wo' : 'qp';
     for (const key of limbs) $(key).classList.toggle('next', state === 'swing' && pair.includes(key));
-    const back = !r.move && r.omega < 0;
+    const back = !hanging && !r.move && r.omega < 0;
     $('needle').style.left = `${clamp(beat.pos) * 100}%`;
     $('zone').style.left = `${beat.low * 100}%`;
     $('zone').style.width = `${(beat.high - beat.low) * 100}%`;
@@ -251,14 +256,16 @@ export function start(pending) {
       $('sweet').style.width = `${(beat.sweetHigh - beat.sweetLow) * 100}%`;
     }
     $('swing').classList.toggle('back', back);
+    const stroke = next ? 'W + O' : 'Q + P';
     $('power').textContent = r.move ? `Dyno ×${r.move.count}` : braced ? 'Arms locked' :
-      `${next ? 'W + O' : 'Q + P'} · ${back ? 'Backswing' : 'Reach'}`;
+      hanging ? `Hanging · ${stroke}` : `${stroke} · ${back ? 'Backswing' : 'Reach'}`;
     $('combo').hidden = r.combo < 2;
     // Two thresholds keep a gust from flashing on and off near its peak.
     const gust = $('gust');
     gust.hidden = !!fall || r.finished || Math.abs(r.wind) < (gust.hidden ? .5 : .32);
     if (!gust.hidden) gust.textContent = r.wind > 0 ? 'Wind gust →' : '← Wind gust';
-    const tip = r.bar < 4 ? 'Hold the lit pair · Switch on catch' : r.bar < 7 ? 'Kick both legs for a dyno' :
+    const tip = !r.started ? `Hold ${stroke} together` : r.bar < 4 ? 'Hold the lit pair · Switch on catch' :
+      r.bar < 7 ? 'Kick both legs for a dyno' :
       r.bar === ROPE_BARS ? 'Last roped bar' : '';
     $('prompt').textContent = r.finished || fall?.impact ? '' :
       fall?.roped ? `Safety rope · Back to Bar ${r.bar}` :
@@ -337,7 +344,10 @@ export function start(pending) {
     if ((r.finished && now - ending > 2.15) || (r.fall?.impact && r.fall.after >= IMPACT_TIME)) complete();
   }
   function hide() { if (r.finished && screen === 'hud') complete(); else pause(); sound.sleep(); }
-  document.addEventListener('visibilitychange', () => { if (document.hidden) hide(); last = 0; });
+  document.addEventListener('visibilitychange', () => {
+    last = 0;
+    if (document.hidden) hide(); else if (queuedStart) play();
+  });
   window.addEventListener('pagehide', e => {
     hide();
     if (!e.persisted) { tornDown = true; world?.close(); }
@@ -362,10 +372,11 @@ export function start(pending) {
   });
   $('scene').addEventListener('webglcontextrestored', () => {
     lost = false; last = 0; fit(); $('error').hidden = true;
+    if (queuedStart) play();
   });
   fit();
   audio(!read('mute', 1));
-  if (pending && !document.hidden) play(); else menu();
+  if (pending) play(); else menu();
   requestAnimationFrame(frame);
   // No API, credentials, IDB or storage are on the critical path to play.
   import('/sdk/labs.js').then(({ createLabs }) => {
@@ -376,4 +387,5 @@ export function start(pending) {
     if ($('boards').hasAttribute('open')) watch(board);
     if (playing()) world.play();
   }).catch(() => { if ($('boards').hasAttribute('open')) stale(); });
+  return { play, unlock: () => sound.unlock() };
 }

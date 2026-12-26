@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { race, tick, pose, STEP, ROPE_BARS, ROPE_DROP, isRoped, laneX, timing, exposure, height, zAt, slope,
-  input, result, clock, limbs, joints, miss } from '../../games/arch-600/js/race.js';
+  input, result, clock, limbs, joints, miss, resting } from '../../games/arch-600/js/race.js';
 import { PerspectiveCamera } from '../../games/arch-600/vendor/three.module.min.js';
 import { View } from '../../games/arch-600/js/view.js';
 import { ropeAnchor } from '../../games/arch-600/js/bridge.js';
@@ -47,14 +47,17 @@ test('one continuous arch rises from Bar 0 to the exposed 300th rung and descend
   }
 });
 
-test('hot joins share a gust; wind acts on angular momentum without starting the clock', () => {
+test('hot joins share a gust, but it only drives the pendulum on a stroke', () => {
   const a = race(), b = race(), foot = race(), calm = race();
   a.bar = b.bar = calm.bar = 300; b.time = 170;
   tick(a, 5); tick(b, 5); tick(foot, 5); tick(calm, 0);
   assert.equal(a.wind, b.wind); assert.equal(a.omega, b.omega);
-  assert.notEqual(a.omega, calm.omega); assert.ok(Math.abs(a.wind) > 8 * Math.abs(foot.wind));
-  advance(a, 46); assert.equal(a.elapsed, 0);
-  assert.equal(a.bar, 300); assert.equal(a.fall, null);
+  assert.equal(a.omega, 0); assert.ok(Math.abs(a.wind) > 8 * Math.abs(foot.wind));
+  const initial = pose(a);
+  advance(a, 61); assert.equal(a.elapsed, 0);
+  assert.deepEqual(pose(a), initial);
+  hold(a, 'qp'); hold(calm, 'qp'); tick(a, 5); tick(calm, 0);
+  assert.notEqual(a.omega, calm.omega);
 });
 
 test('each actuator applies its own torque, retains inertia, and releases independently', () => {
@@ -123,6 +126,7 @@ test('gold and mint indicate the forward swing; catches are geometric, not a rel
   let width = 1;
   for (let bar = 0; bar < 600; bar++) {
     const r = { ...race(), bar, omega: 2 };
+    hold(r, 'qp');
     const { low, high, sweetLow, sweetHigh } = timing(r);
     assert.ok(low < sweetLow && sweetLow < sweetHigh && sweetHigh < high);
     assert.ok(high - low < width); width = high - low;
@@ -136,7 +140,9 @@ test('gold and mint indicate the forward swing; catches are geometric, not a rel
 
 test('a two-leg throw carries real speed; releasing the lead hand early loses the dyno', () => {
   for (const count of [2, 3]) {
-    const r = race(); if (count === 2) advance(r, 1.2);
+    const r = race();
+    // A staggered kick carries less speed. Waiting without input never pumps.
+    if (count === 2) { input(r, 'p'); advance(r, .225); }
     hold(r, 'qop'); waitFor(r, s => s.move);
     assert.equal(r.move.count, count); assert.equal(r.bar, 0);
     assert.equal(timing(r).ready, false);
@@ -158,6 +164,28 @@ test('a mistimed double kick can launch backwards; mash folds the torso and whip
   assert.ok(r.events.includes('flail')); assert.ok(!Object.values(r.keys).some(Boolean));
   const p = pose(r); advance(r, .17); const flailing = pose(r);
   for (const key of ['armL', 'armR', 'legL', 'legR']) assert.notEqual(p[key], flailing[key]);
+});
+
+test('Start and every catch through 599 stay latched for 61 seconds hands off, then climb from rest', () => {
+  const r = race();
+  for (let bar = 0; bar < 600; bar++) {
+    assert.equal(r.bar, bar);
+    const hand = 1 - r.next, start = r.elapsed;
+    r.events.length = 0;
+    for (let i = 0; i < 61 / STEP; i++) {
+      tick(r, i * STEP + bar);
+      // Check every step: a rope rescue could finish between observations.
+      if (!resting(r) || r.bar !== bar || r.next === hand || r.events.length) {
+        assert.fail(`Bar ${bar} at ${i * STEP}s: ${r.events} ${r.fall?.reason ?? ''}`);
+      }
+    }
+    assert.deepEqual(joints(pose(r)).hands[hand], { x: 0, y: 0 });
+    assert.ok(Math.abs(r.omega) < 1e-10 && Math.abs(r.spin) < 1e-10);
+    assert.equal(Math.round(r.elapsed - start), bar ? 61 : 0);
+    assert.equal(r.combo, 0);
+    swing(r);
+  }
+  assert.ok(r.finished);
 });
 
 test('a caught wrist stays pinned through 75 seconds of gusts, with pads held or released, then transfers normally', () => {

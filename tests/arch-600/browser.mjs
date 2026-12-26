@@ -99,7 +99,7 @@ async function phoneBoot() {
   // a dropped second pointer in Safari must not affect either thumb.
   let load;
   const gate = new Promise(resolve => { load = resolve; });
-  await page.route('**/js/main.js', async route => { await gate; await route.continue(); });
+  await page.route('**/js/main.js*', async route => { await gate; await route.continue(); });
   await page.addInitScript(() => {
     window.contexts = [];
     window.webkitAudioContext = class extends AudioContext {

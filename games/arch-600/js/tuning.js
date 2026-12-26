@@ -13,6 +13,8 @@ export const tuning = {
     minReachRad: .1,
     minKickRad: .45,
   },
+  hang: { angleRad: -.42, pitchRad: -.16, settlePerSec: 7 },
+  rope: { arrestSec: .1, recoverySec: .72 },
   balance: { kickRad: 1.55, foldRad: 3.9, warningPitchRad: -.8, tumblePitchRad: -2.75, maxSwingRad: 1.45 },
   recoveryCue: { enabled: true, stallSec: .55 },
   catchCamera: { enabled: true, settleSec: .18, pulseSec: .24, counterPopSec: .18 },
