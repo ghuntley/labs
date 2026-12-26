@@ -1,3 +1,5 @@
+import { tuning } from './tuning.js';
+
 // Filtered noise for wheels, urethane, spray and spectators. Nothing loads
 // from the network or creates an audio graph before a user gesture.
 const chimes = [392, 494, 587, 659, 784, 988, 1175, 1568];
@@ -88,10 +90,13 @@ export class Effects {
   hit(event, r) {
     if (!this.enabled) return;
     const fx = (...args) => this.sound(...args);
+    const vibrate = patternMs => {
+      if (!this.reducedMotion) navigator.vibrate?.(patternMs);
+    };
     if (event === 'tick') fx('sine', 635, 590, 0.23, 0.14);
     if (event === 'go') fx('triangle', 1010, 1280, 0.32, 0.28);
     if (event === 'pop') {
-      navigator.vibrate?.(9);
+      vibrate(tuning.vibration.popMs);
       fx('sine', 122, 62, 0.5, 0.12);
       fx('noise', 3900, 1700, 0.61, 0.089);
       fx('triangle', 472, 89, 0.48, 0.113);
@@ -104,14 +109,14 @@ export class Effects {
     }
     if (event === 'land' && r.landing) {
       if (!r.streak) {
-        navigator.vibrate?.([14, 20, 18]);
+        vibrate(tuning.vibration.edgeMs);
         fx('noise', 4400, 680, 0.47, 0.26);
         fx('triangle', 176, 352, 0.27, 0.18, 0.06);
       } else {
         const f = chimes[r.streak - 1];
         fx('sine', f, f, 0.33, 0.38, 0.016);
         if (r.perfect) {
-          navigator.vibrate?.(13);
+          vibrate(tuning.vibration.perfectMs);
           fx('triangle', f * 1.5, f * 1.5, 0.18, 0.28, 0.07);
         }
       }
@@ -127,7 +132,7 @@ export class Effects {
     }
     if (event === 'bump') fx('triangle', 202, 44, 0.77, 0.256);
     if (event === 'win') {
-      navigator.vibrate?.([25, 36, 40]);
+      vibrate(tuning.vibration.winMs);
       fx('sine', 195, 48, 0.53, 0.33, 0.065);
       fx('noise', 456, 1612, 0.97, 1.97, 0, 0.37);
       fx('noise', 1562, 622, 0.54, 1.94, 0.58, 0.46);

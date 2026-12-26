@@ -1,0 +1,58 @@
+// Compare one switch at a time. Times are seconds on the simulation clock;
+// the Vibration API takes milliseconds. None of these settings are sent to peers.
+export const tuning = {
+  timedInput: { enabled: true, stepSec: 1 / 120, maxCatchUpSec: 0.1, boundaryEpsilonSec: 1e-9 },
+  newestDirection: { enabled: true },
+  stick: {
+    enabled: true,
+    deadZoneRatio: 0.15,
+    curveExponent: 1.5,
+    steerSlopRatio: 0.075,
+    pumpSlopRatio: 0.12,
+  },
+  landingBuffer: { enabled: true, windowSec: 0.16 },
+  counterCarve: { enabled: true, brakeGainRatio: 1.85, fullBrakeMps: 1.2 },
+
+  // Keep the existing course, arc and coasting line. Only active reversals
+  // get extra braking; releasing the stick never steers towards a target.
+  lipGrace: { enabled: true, windowSec: 0.15, frontBandM: 0.85 },
+  ride: {
+    initialChargePerSec: 3.6,
+    chargePerSec: 2.65,
+    leanPerSec: 14,
+    gravityMps2: 11.8,
+    tapRangeM: 4.15,
+    fullRangeM: 4.9,
+    referenceSpeedMps: 5.3,
+    rangePerSpeedSec: 0.14,
+    pumpSpeedMps: 1.06,
+    chargeSpeedMps: 0.23,
+    paceResponsePerSec: 2.15,
+    impactResponsePerSec: 9,
+    bankPullRatio: 1.65,
+    rimNudgeMps2: 30,
+    maxCarveMps: 4.7,
+    maxLandingMps: 4.5,
+    groundCarveMps2: 32,
+    groundGripPerSec: 8.8,
+    impactGripPerSec: 7,
+    airCarveMps2: 26,
+    settleCarveMps2: 20,
+    airDragPerSec: 4.6,
+    settleDragPerSec: 6.2,
+    settleDescentMps: 2,
+    settleHeightM: 0.6,
+  },
+  render: {
+    reflectionSec: 1 / 30,
+    compactReflectionSec: 1 / 12,
+    qualityWindowSec: 0.7,
+    slowDrawSec: 0.021,
+    reduceAtRatio: 1 / 3,
+    raiseAtRatio: 0.07,
+    minimumRatio: 0.6,
+    downStepRatio: 0.14,
+    upStepRatio: 0.04,
+  },
+  vibration: { popMs: 9, edgeMs: [14, 20, 18], perfectMs: 13, winMs: [25, 36, 40] },
+};

@@ -1,8 +1,10 @@
 import { createProgress, lifecycle, storage } from '../../progress.js';
 import {
-  rider, cue, balance, step, clamp, course, STEP, MAX_CARVE, LAND_SPEED, bestOf, records, timeScore, timeLabel,
+  rider, cue, balance, step, cancelOllie, olliePower, clamp, course, STEP, MAX_CARVE, LAND_SPEED,
+  bestOf, records, timeScore, timeLabel,
 } from './course.js';
 import { controls } from './input.js';
+import { tuning } from './tuning.js';
 import { Effects } from './audio.js';
 import { basin } from './net.js';
 
@@ -13,6 +15,8 @@ const say = (id, str) => {
 const audio = new Effects(storage.get('million-jump.muted') !== 'yes');
 const progress = createProgress('million-jump', records);
 const coarse = matchMedia('(pointer: coarse)');
+const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+let effectsOn = storage.get('million-jump.effects') !== 'off';
 const choices = Array.from($('styles').children);
 const ticks = course.slice(1).map(() => $('ticks').appendChild(document.createElement('i')));
 const airInset = `${50 * (1 - LAND_SPEED / MAX_CARVE)}%`;
@@ -36,7 +40,7 @@ let view,
   clock = 0,
   noticeTimer;
 let pendingDrop = false;
-const input = controls(command, () => audio.unlock());
+const input = controls(command, () => audio.unlock(), () => cancelOllie(me));
 function notice(message) {
   say('notice', message);
   $('notice').hidden = false;
@@ -50,6 +54,16 @@ function soundIcon() {
   $('sound')
     .querySelector('use')
     .setAttribute('href', audio.enabled ? '#volume' : '#quiet');
+}
+function syncEffects() {
+  const enabled = effectsOn && !reducedMotion.matches;
+  document.body.dataset.effects = enabled ? 'on' : 'off';
+  const button = $('effects');
+  button.setAttribute('aria-pressed', String(enabled));
+  button.disabled = reducedMotion.matches;
+  button.title = button.disabled ? 'FX off · System reduced motion' : button.getAttribute('aria-label');
+  audio.reducedMotion = !enabled;
+  if (view) view.reducedMotion = !enabled;
 }
 function record(data) {
   $('record').hidden = !data.best;
@@ -65,6 +79,7 @@ function show(name) {
   for (const id of ['title', 'hud', 'paused', 'result']) $(id).hidden = id !== (name === 'play' ? 'hud' : name);
   for (const id of ['rank', 'help']) $(id).hidden = name !== 'title';
   for (const id of ['pause', 'restart']) $(id).hidden = name !== 'play';
+  $('effects').hidden = name === 'play';
   last = 0;
   input.clear();
   audio.rolling(null);
@@ -116,6 +131,12 @@ function command(id) {
     storage.set('million-jump.muted', audio.enabled ? 'no' : 'yes');
     return;
   }
+  if (id === 'effects') {
+    effectsOn = !effectsOn;
+    storage.set('million-jump.effects', effectsOn ? 'on' : 'off');
+    syncEffects();
+    return;
+  }
   if (id === 'help') return $('guide').showModal();
   if (id === 'rank' || id === 'scores') {
     if ($('labs-open')) $('labs-open').click();
@@ -156,7 +177,8 @@ function hud() {
   $('hud').dataset.run = String(run);
   $('drive').hidden = done;
   $('quick').hidden = !done;
-  $('drive').style.setProperty('--charge', `${100 * me.charge}%`);
+  const power = olliePower(me);
+  $('drive').style.setProperty('--charge', `${100 * power}%`);
   say('count', String(me.count));
   ticks.forEach((tick, i) => {
     tick.classList.toggle('lit', i < me.count);
@@ -180,7 +202,8 @@ function hud() {
     const easeOff = !stable || (me.count < 2 && Math.abs(input.keys.steer) > 0.4);
     $('meter').classList.toggle('hot', !easeOff);
     say('cue', cross ? (dx > 0 ? 'Right →' : '← Left') : easeOff ? 'Ease off' : 'Balanced');
-    say('tip', cross ? 'Steer across' : easeOff ? 'Slow your slide' : me.count < 7 ? 'Charge next ollie' : 'Stick the dock');
+    const next = me.buffer ? 'Ollie queued' : power === 1 ? 'Ollie charged' : 'Charge next ollie';
+    say('tip', cross ? 'Steer across' : easeOff ? 'Slow your slide' : me.count < 7 ? next : 'Stick the dock');
     return;
   }
   const p = course[me.count],
@@ -197,20 +220,17 @@ function hud() {
   const pop = me.count === 0 ? 'Then flick right' : me.count === 1 ? 'Then flick left' : 'Pop off the edge';
   say('tip', ready ? pop : p.normal.x ? bank : 'Release in green');
 }
-function tick() {
-  const keys = input.keys;
+function tick(keys) {
   if (countdown) {
     const before = Math.ceil(countdown / 0.32);
     countdown = Math.max(0, countdown - STEP);
     if (before !== Math.ceil(countdown / 0.32)) audio.hit(countdown ? 'tick' : 'go');
-    keys.release = false;
     return;
   }
   const event = step(me, keys);
-  keys.release = false;
   if (event) audio.hit(event, me);
   if (event === 'slip' || event === 'win') finish();
-  if (me.state === 'win' && me.age >= 1.45 && me.age - STEP < 1.45) audio.hit('bump');
+  if (!audio.reducedMotion && me.state === 'win' && me.age >= 1.45 && me.age - STEP < 1.45) audio.hit('bump');
   if (me.age >= (me.state === 'win' ? 2.45 : 0.92)) {
     show('result');
     progress.menu();
@@ -236,7 +256,7 @@ function field(now) {
 function frame(now) {
   requestAnimationFrame(frame);
   if (document.hidden) return;
-  const dt = last ? clamp((now - last) / 1000, 0, 0.1) : 0;
+  const dt = last ? clamp((now - last) / 1000, 0, tuning.timedInput.maxCatchUpSec) : 0;
   if (screen !== 'play' && last && dt < 1 / 24) return;
   last = now;
   if (screen === 'paused') return;
@@ -244,8 +264,8 @@ function frame(now) {
   if (screen === 'play') {
     elapsed += dt;
     while (elapsed >= STEP && screen === 'play') {
-      tick();
       elapsed -= STEP;
+      tick(input.sample(now / 1000 - elapsed));
     }
     hud();
     audio.rolling(countdown ? null : me);
@@ -272,6 +292,8 @@ async function start() {
   menu(0);
   const [{ View }] = await Promise.all([import('./view.js'), $('logo').decode()]);
   view = new View($('scene'), $('logo'));
+  syncEffects();
+  reducedMotion.addEventListener('change', syncEffects);
   $('play').removeAttribute('aria-busy');
   $('play').firstChild.textContent = 'Drop in ';
   view.frame(me, [], 0, true);

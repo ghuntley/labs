@@ -10,6 +10,19 @@ export const playable_webgl_and_touch_targets = always(() => {
   const u = ui.current;
   return !u.ready || (u.ok && u.locked && u.sized);
 });
+export const effects_respect_system_and_match_the_button = always(() => {
+  const u = ui.current;
+  if (!u.ready) return true;
+  return u.fxButton === (u.mode !== 'play') && (u.effects === 'off'
+    ? u.fxPressed === 'false'
+    : !u.reduced && u.effects === 'on' && u.fxPressed === 'true');
+});
+export const airborne_charge_cues_match_the_ollie_ring = always(() => {
+  const u = ui.current;
+  if (!u.ready || !u.drive || !['ollie queued', 'ollie charged'].includes(u.tip)) return true;
+  return u.phase === 'air' && u.score < 7 && u.cue === 'balanced' &&
+    (u.tip === 'ollie queued' || u.charge === 100);
+});
 export const human_seats_and_clean_board = always(() => {
   const u = ui.current;
   return !u.ready || (/^(solo|[1-8] live)$/.test(u.live) && (!u.board || u.board === 'clean-v1'));

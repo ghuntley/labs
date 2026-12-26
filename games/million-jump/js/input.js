@@ -1,3 +1,5 @@
+import { tuning } from './tuning.js';
+
 const $ = id => document.getElementById(id);
 const physical = e =>
   e.code && e.code !== 'Unidentified'
@@ -8,8 +10,78 @@ const physical = e =>
         ? 'Key' + e.key.toUpperCase()
         : e.key;
 
-export function controls(command, unlock) {
-  const keys = { steer: 0, pump: 0, hold: false, release: false };
+// The HUD sees physical input immediately. Physics sees each change only in
+// its own time interval, not retroactively over a whole slow draw.
+export function inputTimeline() {
+  const neutral = { steer: 0, pump: 0, hold: false };
+  const keys = { ...neutral }, pending = [];
+  let current = { ...neutral, release: false };
+  function set(atSec, steer, pump, hold, intentional = true) {
+    if (keys.steer === steer && keys.pump === pump && keys.hold === hold) return;
+    const release = intentional && keys.hold && !hold;
+    Object.assign(keys, { steer, pump, hold });
+    pending.push({ atSec, ...keys, release });
+  }
+  function sample(untilSec) {
+    const { enabled, stepSec, boundaryEpsilonSec } = tuning.timedInput;
+    // A change right on the boundary belongs to the next interval, even
+    // when subtraction in the render accumulator rounds a little high.
+    let releaseSec;
+    while (pending.length && (!enabled || pending[0].atSec < untilSec - boundaryEpsilonSec)) {
+      current = pending.shift();
+      if (current.release) releaseSec = current.atSec;
+    }
+    current.release = releaseSec !== undefined;
+    current.releaseOffsetSec = enabled && current.release ? Math.max(0, releaseSec - untilSec + stepSec) : 0;
+    return current;
+  }
+  function clear() {
+    pending.length = 0;
+    Object.assign(keys, neutral);
+    current = { ...neutral, release: false };
+  }
+  return { keys, set, sample, clear };
+}
+
+const horizontal = { KeyA: -1, ArrowLeft: -1, KeyD: 1, ArrowRight: 1 };
+const vertical = { KeyS: -1, ArrowDown: -1, KeyW: 1, ArrowUp: 1 };
+
+// Set iteration follows press order. Releasing the newest alias uncovers
+// the previous one; key repeats and Ollie pointers don't change priority.
+export function directions(held, dx = 0, dy = 0) {
+  function axis(mapping, stick) {
+    let latest = 0, opposite = false;
+    for (const code of held) {
+      const sign = mapping[code];
+      if (!sign) continue;
+      if (latest === -sign) opposite = true;
+      latest = sign;
+    }
+    return !tuning.newestDirection.enabled && opposite ? stick : latest || stick;
+  }
+  return { steer: axis(horizontal, dx), pump: axis(vertical, dy) };
+}
+
+// Inputs in stick radii, positive up. Shape the length, not each axis:
+// a small diagonal nudge has the same strength as a straight one.
+export function stickInput(x, y) {
+  const { enabled, deadZoneRatio, curveExponent, steerSlopRatio, pumpSlopRatio } = tuning.stick;
+  const length = Math.hypot(x, y);
+  const trim = (v, slop) => Math.sign(v) * Math.max(0, (Math.abs(v) - slop) / (1 - slop));
+  if (!enabled) {
+    const radius = Math.max(1, length);
+    return { steer: trim(x / radius, steerSlopRatio), pump: trim(y / radius, pumpSlopRatio) };
+  }
+  if (length <= deadZoneRatio) return { steer: 0, pump: 0 };
+  const strength = trim(Math.min(1, length), deadZoneRatio) ** curveExponent;
+  // Allow a little angular error on pure carves without also pumping.
+  const steer = trim(x / length, steerSlopRatio), pump = trim(y / length, pumpSlopRatio);
+  const scale = strength / Math.hypot(steer, pump);
+  return { steer: steer * scale, pump: pump * scale };
+}
+
+export function controls(command, unlock, disarm) {
+  const timeline = inputTimeline();
   const stick = $('stick'),
     knob = $('knob'),
     ollie = $('ollie');
@@ -18,23 +90,27 @@ export function controls(command, unlock) {
   let drag = null,
     dx = 0,
     dy = 0;
-  function update() {
-    const pressed = (key, arrow) => Number(held.has(key) || held.has(arrow));
-    keys.steer = pressed('KeyD', 'ArrowRight') - pressed('KeyA', 'ArrowLeft') || dx;
-    keys.pump = pressed('KeyW', 'ArrowUp') - pressed('KeyS', 'ArrowDown') || dy;
-    keys.hold = held.has('Space') || [...held].some(v => typeof v === 'number');
-    ollie.setAttribute('aria-pressed', String(keys.hold));
+  function update(event, intentional = false) {
+    const { steer, pump } = directions(held, dx, dy);
+    const hold = held.has('Space') || [...held].some(v => typeof v === 'number');
+    // Prefer the device event time over handler arrival after a busy draw.
+    // Older Safari can supply an epoch timestamp instead of a page timestamp.
+    const nowMs = performance.now();
+    const atSec = Math.min(event?.timeStamp ?? nowMs, nowMs) / 1000;
+    timeline.set(atSec, steer, pump, hold, intentional);
+    ollie.setAttribute('aria-pressed', String(hold));
   }
-  function center() {
+  function center(event) {
     drag = null;
     dx = dy = 0;
     knob.style.transform = '';
-    update();
+    update(event);
   }
   function clear() {
     held.clear();
-    keys.release = false;
     center();
+    timeline.clear();
+    disarm();
   }
   function move(e) {
     if (drag?.id !== e.pointerId) return;
@@ -42,18 +118,17 @@ export function controls(command, unlock) {
       y = e.clientY - drag.y;
     const scale = drag.radius / Math.max(drag.radius, Math.hypot(x, y));
     knob.style.transform = `translate(${x * scale}px,${y * scale}px)`;
-    const axis = (d, dead) => Math.sign(d) * Math.max(0, ((Math.abs(d) * scale) / drag.radius - dead) / (1 - dead));
-    // Small thumb corrections should register without also changing speed.
-    dx = axis(x, 0.075);
-    dy = -axis(y, 0.12);
-    update();
+    const { steer, pump } = stickInput(x / drag.radius, -y / drag.radius);
+    dx = steer;
+    dy = pump;
+    update(e);
   }
-  function release(id, intentional) {
-    if (id === drag?.id) return center();
+  function release(e, id, intentional) {
+    if (id === drag?.id) return center(e);
     if (!held.delete(id)) return;
-    const was = keys.hold;
-    update();
-    if (was && !keys.hold) keys.release = intentional && playing();
+    const wasHolding = timeline.keys.hold;
+    update(e, intentional && playing());
+    if (!intentional && wasHolding && !timeline.keys.hold) disarm();
   }
   const cancel = e => e.preventDefault(),
     raw = { passive: false };
@@ -89,7 +164,7 @@ export function controls(command, unlock) {
       }
       if (el === ollie) {
         held.add(e.pointerId);
-        update();
+        update(e);
         return;
       }
       const rect = stick.getBoundingClientRect();
@@ -101,12 +176,12 @@ export function controls(command, unlock) {
       };
       move(e);
     });
-    el.addEventListener('lostpointercapture', e => release(e.pointerId, false));
+    el.addEventListener('lostpointercapture', e => release(e, e.pointerId, false));
   }
   window.addEventListener('pointerdown', unlock, true);
   window.addEventListener('pointermove', move, true);
-  window.addEventListener('pointerup', e => release(e.pointerId, true), true);
-  window.addEventListener('pointercancel', e => release(e.pointerId, false), true);
+  window.addEventListener('pointerup', e => release(e, e.pointerId, true), true);
+  window.addEventListener('pointercancel', e => release(e, e.pointerId, false), true);
   window.addEventListener('keydown', e => {
     if (e.metaKey || e.altKey || e.ctrlKey || document.querySelector('dialog[open]')) return;
     const code = physical(e),
@@ -124,12 +199,12 @@ export function controls(command, unlock) {
     e.preventDefault();
     if (!e.repeat) {
       held.add(code);
-      update();
+      update(e);
     }
   });
-  window.addEventListener('keyup', e => release(physical(e), true));
+  window.addEventListener('keyup', e => release(e, physical(e), true));
   window.addEventListener('blur', clear);
   window.addEventListener('resize', center);
   for (const b of $('game').querySelectorAll('button:not(#ollie)')) b.onclick = () => command(b.id);
-  return { keys, clear };
+  return { keys: timeline.keys, sample: timeline.sample, clear };
 }

@@ -1,6 +1,7 @@
 import { T, canvas, mesh, orientation, random, TAU, vec } from './geometry.js';
 import { AXLE, WHEEL, WATER, SPLASH, clamp, mix, ease, course, turn, waterEntry } from './course.js';
 import { venue } from './venue.js';
+import { tuning } from './tuning.js';
 import { skater, cameraFist } from './skater.js';
 
 // Low-frequency gradients shared by the sky and the two moving water normals.
@@ -72,18 +73,19 @@ function outdoors(scene, renderer, compact) {
   water.position.set(0, WATER, -30);
   const aim = vec(),
     last = vec();
-  let skip = 0;
+  const intervalSec = compact ? tuning.render.compactReflectionSec : tuning.render.reflectionSec;
+  let lastReflectionSec = -Infinity;
   return {
     resize(w, h) {
       const scale = (compact ? 232 : 512) / Math.max(w, h);
       target.setSize(Math.ceil(w * scale), Math.ceil(h * scale));
-      skip = 0;
+      lastReflectionSec = -Infinity;
     },
     render(camera, time) {
       sky.position.copy(camera.position);
       uniforms.t.value = time;
-      if (skip-- > 0 && last.distanceToSquared(camera.position) < 2) return;
-      skip = compact ? 4 : 1;
+      if (time - lastReflectionSec < intervalSec && last.distanceToSquared(camera.position) < 2) return;
+      lastReflectionSec = time;
       last.copy(camera.position);
       mirror.position.copy(camera.position);
       mirror.position.y = 2 * WATER - camera.position.y;
@@ -157,7 +159,7 @@ function wheelSparks(scene) {
   }));
   let last;
   return r => {
-    const hit = r.landing, win = r.state === 'win';
+    const hit = r?.landing, win = r?.state === 'win';
     const t = hit ? (r.time - hit.time + r.age) / (win ? 0.8 : 0.34) : 1;
     shards.visible = t < 1;
     if (!shards.visible) return;
@@ -207,7 +209,7 @@ function player(scene) {
   );
   const flat = new T.Quaternion().setFromAxisAngle(vec(1, 0, 0), -Math.PI / 2);
   let model;
-  return (pose, t, preview = false) => {
+  return (pose, t, preview, reducedMotion) => {
     if (pose && model?.style !== pose.style) {
       model?.node.removeFromParent();
       model = skater(scene, pose.style);
@@ -220,7 +222,7 @@ function player(scene) {
       shade.position.y += 0.009;
       shade.quaternion.copy(model.node.quaternion).multiply(flat);
     }
-    burst(pose);
+    burst(reducedMotion ? null : pose);
   };
 }
 export class View {
@@ -255,11 +257,11 @@ export class View {
     this.event = venue(scene, logo);
     this.hero = player(scene);
     this.sparks = wheelSparks(scene);
-    this.reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+    this.reducedMotion = false;
     this.others = [];
     this.fist = cameraFist(scene);
     this.quality = 1;
-    this.frames = this.slow = 0;
+    this.sampleSec = this.slowSec = 0;
     this.heading = 0;
     this.at = 0;
     this.resize();
@@ -273,28 +275,29 @@ export class View {
     this.inside.resize(w, h);
   }
   adapt(dt) {
-    if (dt > 0.021) this.slow++;
-    if (++this.frames < 42) return;
-    const q =
-      this.slow > 14
-        ? Math.max(0.6, this.quality - 0.14)
-        : this.slow < 3
-          ? Math.min(1, this.quality + 0.04)
-          : this.quality;
-    this.frames = this.slow = 0;
+    const budget = tuning.render;
+    this.sampleSec += dt;
+    if (dt > budget.slowDrawSec) this.slowSec += dt;
+    if (this.sampleSec < budget.qualityWindowSec) return;
+    const slowRatio = this.slowSec / this.sampleSec;
+    const q = slowRatio > budget.reduceAtRatio
+      ? Math.max(budget.minimumRatio, this.quality - budget.downStepRatio)
+      : slowRatio < budget.raiseAtRatio ? Math.min(1, this.quality + budget.upStepRatio) : this.quality;
+    this.sampleSec = this.slowSec = 0;
     if (this.quality !== q) {
       this.quality = q;
       this.resize();
     }
   }
   frame(me, peers, t, title) {
-    const { camera, renderer, scene, sun, fist } = this;
+    const { camera, renderer, scene, sun, fist, reducedMotion } = this;
+    const ambientSec = reducedMotion ? 0 : t;
     const portrait = camera.aspect < 0.95,
       win = me.state === 'win',
       fall = me.state === 'fall';
     const r = title ? { ...me, s: 5.25, x: 0.22 } : me;
-    const cut = win && r.age > 0.92;
-    const sway = Math.sin(t * 0.56);
+    const cut = !reducedMotion && win && r.age > 0.92;
+    const sway = Math.sin(ambientSec * 0.56);
     fist.visible = cut;
     if (title) {
       camera.fov = portrait ? (innerHeight < 700 ? 68 : 64) : 48;
@@ -321,18 +324,19 @@ export class View {
     } else {
       // Look into the rider's carve, not toward the next landing.
       const aim = r.vx * 0.16;
-      const to = (this.heading = mix(this.heading, aim, r.s ? 1 - Math.exp(-8 * (t - this.at)) : 1));
-      const dip = fall ? ease(r.age * 1.55) : 0,
+      this.heading = reducedMotion ? 0 : mix(this.heading, aim, r.s ? 1 - Math.exp(-8 * (t - this.at)) : 1);
+      const to = this.heading;
+      const dip = fall && !reducedMotion ? ease(r.age * 1.55) : 0,
         entry = fall ? waterEntry(r) : r;
-      const zoom = ease((r.s - 29) / 24);
+      const zoom = reducedMotion ? 0 : ease((r.s - 29) / 24);
       const pop = r.state === 'air' ? 1 - ease(r.air * 4) : 0;
       const kick = win ? 4 : r.perfect ? 2.5 : r.streak ? 1.5 : -0.9;
       const rush = clamp((r.speed - 5.35) / 1.75);
       camera.fov = (portrait ? 72 : 61) - zoom * 2;
-      if (!fall && !this.reducedMotion.matches) camera.fov += 1.6 * (pop + rush) + kick * r.impact;
+      if (!fall && !reducedMotion) camera.fov += 1.6 * (pop + rush) + kick * r.impact;
       camera.position.set(
         mix(r.x, entry.x, dip) - (portrait ? 0.32 : 0.89) - to * 0.34,
-        3.42 + r.y * 0.53 + dip * 0.38 - 0.13 * r.impact - 0.36 * zoom,
+        3.42 + r.y * 0.53 + dip * 0.38 - (reducedMotion ? 0 : 0.13 * r.impact) - 0.36 * zoom,
         -mix(r.s, entry.s, dip) + (portrait ? 3.55 : 3.83) - dip * 1.51 - 0.32 * zoom,
       );
       const height = portrait ? 0.21 : innerHeight < 520 ? 0.31 : 0.56;
@@ -342,16 +346,16 @@ export class View {
         -mix(r.s + 2.58, entry.s, dip),
       );
       // Keep the horizon nearly level so the alternating banks read clearly.
-      camera.rotateZ(-0.012 * r.lean + 0.041 * dip * r.lean);
+      if (!reducedMotion) camera.rotateZ(-0.012 * r.lean + 0.041 * dip * r.lean);
     }
     camera.updateProjectionMatrix();
     camera.updateMatrixWorld();
     sun.position.set(-19, 24, -r.s - 7);
     sun.target.position.set(0, 0, -r.s - 3);
     this.at = t;
-    this.event(t, r.count);
-    this.hero(r, t, title);
-    this.sparks(r);
+    this.event(ambientSec, r.count);
+    this.hero(r, ambientSec, title, reducedMotion);
+    this.sparks(reducedMotion ? null : r);
     let trailing = 0;
     for (let i = 0; i < Math.max(peers.length, this.others.length); i++) {
       const peer = peers[i],
@@ -359,7 +363,7 @@ export class View {
       if (!this.others[i]) this.others.push(player(scene));
       // Do not occlude the player's own board at a shared start or overtake.
       const hide = !o || o.state === 'ready' || (Math.abs(o.s - r.s) < 0.76 && Math.abs(o.x - r.x) < 0.52);
-      this.others[i](hide ? null : o, t);
+      this.others[i](hide ? null : o, ambientSec, false, reducedMotion);
       if (!peer) continue;
       const pos = vec(o.x, 2.06 + o.y, -o.s).project(camera);
       const tag = peer.tag;

@@ -23,13 +23,17 @@ export const ui = extract(({ document: d, window: w }) => {
     here: path.startsWith('/games/million-jump/'),
     ready,
     mode,
+    effects: d.body?.dataset.effects,
+    fxButton: shown('effects'),
+    fxPressed: el('effects')?.getAttribute('aria-pressed'),
+    reduced: w.matchMedia('(prefers-reduced-motion: reduce)').matches,
     ok: !!gl && !gl.isContextLost() && gl.drawingBufferWidth > 0 && gl.drawingBufferHeight > 0,
     view: ['title', 'hud', 'paused', 'result'].filter(shown).join(),
     locked:
       d.querySelector('meta[name=viewport]')?.getAttribute('content') ===
         'width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover' &&
       ['scene', 'stick', 'ollie'].every(id => touch(id) === 'none') &&
-      touch('play') === 'manipulation',
+      touch('play') === 'manipulation' && touch('effects') === 'manipulation',
     sized: targets.every(b => {
       const box = b.getBoundingClientRect();
       return box.width >= 44 && box.height >= 44;

@@ -1,13 +1,14 @@
+import { tuning } from './tuning.js';
+
 // Metres: x right, y up, s down the basin (Three's -Z).
 export const WATER = -1.22,
-  STEP = 1 / 120,
+  STEP = tuning.timedInput.stepSec,
   AXLE = 0.324,
   WHEEL = 0.15,
-  MAX_CARVE = 4.7,
-  LAND_SPEED = 4.5;
-const GRAVITY = 11.8,
-  COYOTE = 0.15,
-  BUFFER = 0.16,
+  MAX_CARVE = tuning.ride.maxCarveMps,
+  LAND_SPEED = tuning.ride.maxLandingMps;
+const { ride, lipGrace, landingBuffer, counterCarve } = tuning;
+const GRAVITY = ride.gravityMps2,
   // Signed outside-wheel clearance. Catch a truck straddling the lip,
   // with a little more room to roll back in as the suspension settles.
   RIM = -0.34,
@@ -169,7 +170,7 @@ export function rider(style = 0) {
     count: 0,
     charge: 0,
     grace: 0,
-    buffer: 0,
+    buffer: null,
     flight: 0,
     air: 0,
     age: 0,
@@ -201,10 +202,12 @@ export function bestOf(d, r) {
   return { best: Math.max(d.best, r.count), ms: d.ms };
 }
 
+export const olliePower = r => r.buffer?.charge ?? r.charge;
+
 // Nominal flat-ground range. The lip supplies the vertical component of
 // rolling velocity; lifting off into a lower bank buys more time in the air.
 export function range(r) {
-  return mix(4.15, 4.9, r.charge) + 0.14 * (r.speed - 5.3);
+  return mix(ride.tapRangeM, ride.fullRangeM, olliePower(r)) + ride.rangePerSpeedSec * (r.speed - ride.referenceSpeedMps);
 }
 function launch(r) {
   const n = course[r.count].normal;
@@ -234,10 +237,17 @@ export function cue(r) {
   const latest = Math.max(0, landing - next.end + 0.28);
   return { left, ready: reach > 0 && left <= reach && left >= latest, dx, reach, latest };
 }
+// Disarming input must not refill the time left to coast off the lip.
+export function cancelOllie(r) {
+  r.charge = 0;
+  r.buffer = null;
+}
 function pop(r) {
   Object.assign(r, launch(r));
   r.state = 'air';
-  r.air = r.charge = r.grace = r.buffer = 0;
+  r.air = r.grace = 0;
+  if (!r.buffer) r.charge = 0; // A fresh hold after a queued pop belongs to the next ollie.
+  r.buffer = null;
   return 'pop';
 }
 function fall(r, reason) {
@@ -246,7 +256,8 @@ function fall(r, reason) {
   r.streak = 0;
   r.landing = null;
   r.perfect = false;
-  r.charge = r.air = r.grace = r.buffer = 0;
+  r.air = r.grace = 0;
+  cancelOllie(r);
   r.lean = Math.sign(r.lean || r.x || 1);
   return 'slip';
 }
@@ -295,7 +306,7 @@ function land(r, p) {
   r.count++;
   if (r.count === 8) {
     r.state = 'win';
-    r.charge = r.buffer = 0;
+    cancelOllie(r);
     return 'win';
   }
   return 'land';
@@ -313,8 +324,19 @@ export function waterEntry(r) {
   const entry = pointOn(p, side * (Math.max(p.width / 2, Math.abs(u)) + 0.7), v + 0.3);
   return { x: entry.x, s: entry.s };
 }
+function carve(vx, steer, acceleration, grip, dt, drift = 0) {
+  const push = acceleration * steer;
+  let next = vx + (push + drift - grip * vx) * dt;
+  if (counterCarve.enabled && vx * steer < 0 && vx * next > 0) {
+    // Brake only the old slide, never boost the new one. Fade near zero so
+    // fine uphill corrections still balance against the bank's pull.
+    const gain = (counterCarve.brakeGainRatio - 1) * clamp(Math.abs(vx) / counterCarve.fullBrakeMps);
+    next += Math.sign(steer) * Math.min(Math.abs(next), Math.abs(push) * gain * dt);
+  }
+  return clamp(next, -MAX_CARVE, MAX_CARVE);
+}
 // Fixed ticks; caller consumes a release exactly once, even between frames.
-export function step(r, { steer = 0, pump = 0, hold = false, release = false }) {
+export function step(r, { steer = 0, pump = 0, hold = false, release = false, releaseOffsetSec = 0 }) {
   const dt = STEP;
   r.impact = Math.max(0, r.impact - dt * 4);
   if (r.state === 'fall' || r.state === 'win') {
@@ -323,37 +345,46 @@ export function step(r, { steer = 0, pump = 0, hold = false, release = false }) 
     return splash ? 'splash' : null;
   }
   const p = course[r.count];
+  // Store one release, not a held button. A second release replaces it;
+  // a second hold can start charging without lengthening that first jump.
+  if (release) {
+    r.buffer = null;
+    if (r.state === 'air') {
+      if (landingBuffer.enabled) {
+        r.buffer = { charge: r.charge, untilSec: r.time + releaseOffsetSec + landingBuffer.windowSec };
+      }
+      r.charge = 0;
+    }
+  } else if (hold) {
+    r.charge = clamp(r.charge + dt * (r.count < 2 ? ride.initialChargePerSec : ride.chargePerSec));
+  } else r.charge = 0;
   r.time += dt;
-  // Keep a release (including a tap between frames) and its charge through
-  // the last few frames of flight. Pop once on the first grounded tick.
-  if (r.state === 'air') r.buffer = release ? BUFFER : Math.max(0, r.buffer - dt);
-  if (hold) r.charge = clamp(r.charge + dt * (r.count < 2 ? 3.6 : 2.65));
-  else if (!release && !r.buffer) r.charge = 0;
-  r.lean = mix(r.lean, steer, dt * 14);
+  r.lean = mix(r.lean, steer, dt * ride.leanPerSec);
   if (r.state === 'roll') {
     // Settle the kick on the wheels. Pop quickly to carry it across the
     // next gap. The pink discs give more breathing room than the boxes.
     const pace = p.id ? 5.02 + p.id * 0.055 : 5.32;
-    r.speed = mix(r.speed, pace + pump * 1.06 + r.charge * 0.23, dt * (2.15 + 9 * r.impact));
+    const target = pace + pump * ride.pumpSpeedMps + olliePower(r) * ride.chargeSpeedMps;
+    r.speed = mix(r.speed, target, dt * (ride.paceResponsePerSec + ride.impactResponsePerSec * r.impact));
     if (release || r.buffer) {
       if (!r.grace && !contact(p, r)) return fall(r, 'edge');
       return pop(r);
     }
     // Extra grip and a brief inward impulse on a save fade with compression.
     // Otherwise only the stick and downhill gravity change the rider's line.
-    const drift = 1.65 * GRAVITY * p.normal.y * p.normal.x;
-    const nudge = 30 * r.impact * (r.landing?.nudge || 0);
-    const grip = 8.8 + 7 * r.impact;
-    r.vx = clamp(r.vx + (32 * steer + drift + nudge - grip * r.vx) * dt, -MAX_CARVE, MAX_CARVE);
+    const drift = ride.bankPullRatio * GRAVITY * p.normal.y * p.normal.x;
+    const nudge = ride.rimNudgeMps2 * r.impact * (r.landing?.nudge || 0);
+    const grip = ride.groundGripPerSec + ride.impactGripPerSec * r.impact;
+    r.vx = carve(r.vx, steer, ride.groundCarveMps2, grip, dt, drift + nudge);
     r.x += r.vx * dt;
     r.s += r.speed * dt;
     r.y = floorAt(r.count, r.x, r.s);
     if (!contact(p, r)) {
       // Coast through the front lip only. Never turn a side exit into a
       // second runway, rewind the board or add a new network pose.
-      if (p.end - r.s > 0.85) return fall(r, 'edge');
+      if (p.end - r.s > lipGrace.frontBandM) return fall(r, 'edge');
       r.grace += dt;
-      if (r.grace > COYOTE) return fall(r, 'late');
+      if (!lipGrace.enabled || r.grace > lipGrace.windowSec) return fall(r, 'late');
     } else r.grace = 0;
   } else {
     const x = r.x,
@@ -362,17 +393,20 @@ export function step(r, { steer = 0, pump = 0, hold = false, release = false }) 
     r.air = clamp(r.air + dt / r.flight);
     // Ease into smaller nudges as the board descends toward the actual
     // surface. The flight timer alone can't account for a high or low bank.
-    const settle = ease(-r.vy / 2) * ease(1 - was / 0.6);
-    const nudge = mix(26, 20, settle) * steer - mix(4.6, 6.2, settle) * r.vx;
-    r.vx = clamp(r.vx + nudge * dt, -MAX_CARVE, MAX_CARVE);
+    const settle = ease(-r.vy / ride.settleDescentMps) * ease(1 - was / ride.settleHeightM);
+    const push = mix(ride.airCarveMps2, ride.settleCarveMps2, settle);
+    const drag = mix(ride.airDragPerSec, ride.settleDragPerSec, settle);
+    r.vx = carve(r.vx, steer, push, drag, dt);
     r.x += r.vx * dt;
     r.s += r.speed * dt;
     r.y += (r.vy - 0.5 * GRAVITY * dt) * dt;
     r.vy -= GRAVITY * dt;
     const above = r.y - floorAt(r.count, r.x, r.s);
+    // Check expiry at the swept contact time, not at the end of the step.
+    // A valid release survives until the first grounded step, exactly once.
+    const t = above > 0 ? 1 : was > 0 ? was / (was - above) : 0;
+    if (r.buffer && r.time - (1 - t) * dt > r.buffer.untilSec) r.buffer = null;
     if (above <= 0) {
-      // Sweep the last tick so a fast truck cannot skip a rounded lip.
-      const t = was > 0 ? was / (was - above) : 0;
       r.x = mix(x, r.x, t);
       r.s = mix(s, r.s, t);
       r.y = floorAt(r.count, r.x, r.s);

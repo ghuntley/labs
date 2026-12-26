@@ -18,6 +18,11 @@ body,html{width:100%;height:100%;margin:0;overflow:hidden;overscroll-behavior:no
 #tools button{width:48px;height:46px;box-shadow:0 2px 0 #fff4,inset 0 1px 0 #ffffff26}
 #tools svg{transform:skewX(8deg)}
 #tools #rank{color:var(--lime)}
+#tools #effects{position:relative;font-size:21px}
+#effects[aria-pressed=false]:after{content:'';position:absolute;width:70%;height:3px;background:var(--pink);box-shadow:0 1px var(--ink);transform:rotate(-48deg)}
+#game #effects:disabled{cursor:default}
+body[data-effects=off] #game button{transition:none;translate:none}
+body[data-effects=off] #game #ollie[aria-pressed=true]{background:var(--lime);box-shadow:inset 0 0 0 4px var(--ink)}
 #presence{top:calc(var(--top) + 6px);left:var(--left);padding:6px 14px;gap:9px;color:white;background:var(--ink);border-radius:5px;transform:skew(-8deg);font-size:17px;letter-spacing:1px}
 #presence i{width:9px;height:9px;background:#a3b0ca;border-radius:50%}
 #presence.online i{background:var(--lime);box-shadow:0 0 9px #d9ff1599}
@@ -77,8 +82,8 @@ kbd:last-of-type{margin-right:5px}
 #streak{margin-top:.35em;transform:rotate(3deg)}#streak:empty{display:none}#chainBest{transform:skew(-8deg)}
 #game #quick{position:absolute;bottom:var(--bot);left:50%;transform:translateX(-50%) skew(-8deg);padding:0 23px;gap:10px;background:var(--lime);color:var(--ink);font-size:24px;height:54px;border:3px solid var(--ink);box-shadow:-2px 4px var(--ink)}
 @media(prefers-reduced-motion:no-preference){
-  #feedback:not([data-call=""]) #grade{animation:stamp .24s ease-out}#streak:not(:empty){animation:stamp .24s .06s ease-out backwards}
-  #speed.boost svg{animation:surge .25s ease-out}#ticks i.chain{animation:stamp .2s ease-out}
+  [data-effects=on] #feedback:not([data-call=""]) #grade{animation:stamp .24s ease-out}[data-effects=on] #streak:not(:empty){animation:stamp .24s .06s ease-out backwards}
+  [data-effects=on] #speed.boost svg{animation:surge .25s ease-out}[data-effects=on] #ticks i.chain{animation:stamp .2s ease-out}
 }
 @keyframes stamp{0%{scale:.52;opacity:.2}48%{scale:1.16;opacity:1}100%{scale:1}}
 @keyframes surge{from{translate:-8px}to{translate:4px}}

@@ -84,6 +84,14 @@ try {
   const p = await open(390, 844);
   const { page, tap, wait, touch, center } = p;
   await wait('#presence.online');
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await wait('body[data-effects="off"] #effects:disabled[aria-pressed="false"]');
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await wait('#effects:enabled[aria-pressed="true"]');
+  await tap('effects');
+  await page.reload();
+  await wait('#scene[data-engine]');
+  await wait('body[data-effects="off"] #effects:enabled[aria-pressed="false"]');
   await tap('sound');
   assert.equal(await page.getAttribute('#sound', 'aria-pressed'), 'false');
   await tap('sound');
@@ -107,6 +115,8 @@ try {
   assert.equal(await page.evaluate(() => visualViewport.scale), 1);
   await tap('pause');
   await wait('#paused');
+  await tap('effects');
+  assert.equal(await page.getAttribute('#effects', 'aria-pressed'), 'true');
   await page.setViewportSize({ width: 844, height: 390 });
   await tap('resume');
   await wait('#hud');
@@ -119,7 +129,7 @@ try {
   await page.locator('#labs-publish').check();
   await tap('labs-close');
   console.log(
-    'ok: portrait / landscape, real touch, simultaneous steering + ollie, cancel, sound, help, pause and retry',
+    'ok: portrait / landscape, real touch, simultaneous steering + ollie, cancel, sound, reduced motion, FX persistence, help, pause and retry',
   );
 
   const observer = await open(640, 385);
@@ -183,14 +193,37 @@ try {
   await solo.wait('#hud');
   await solo.wait('#result');
   assert.equal(await solo.page.textContent('#live'), 'Solo');
+  await solo.tap('effects');
+  await solo.page.evaluate(() => {
+    window.pulses = [];
+    navigator.vibrate = ms => window.pulses.push(ms);
+  });
+  const clock = solo.page.clock;
+  await clock.pauseAt(new Date(await solo.page.evaluate(() => Date.now() + 500)));
+  const advance = async seconds => {
+    // Respect the game's catch-up cap when fast-forwarding the browser.
+    for (let ms = seconds * 1000; ms > 0; ms -= 100) await clock.fastForward(Math.min(100, ms));
+  };
   await solo.tap('again');
   await solo.wait('#hud');
-  await solo.page.waitForFunction(() => Number(document.querySelector('#timer').textContent) > 0.05);
+  await advance(0.2);
   await solo.tap('ollie');
+  // A practice hop on the ramp. Release a second tap just before touchdown,
+  // then pause without touching Ollie again. Resume must not auto-pop.
+  await advance(0.8);
   await solo.wait('#hud[data-state="air"]');
+  await solo.tap('ollie');
+  await advance(0.025);
+  assert.equal(await solo.page.textContent('#tip'), 'Ollie queued');
+  await solo.tap('pause');
+  await solo.tap('resume');
+  assert.equal(await solo.page.textContent('#tip'), 'Charge next ollie');
+  await advance(0.3);
+  assert.equal(await solo.page.getAttribute('#hud', 'data-state'), 'roll');
+  assert.deepEqual(await solo.page.evaluate(() => window.pulses), []);
   assert.equal(await solo.page.evaluate(() => visualViewport.scale), 1);
   assert.deepEqual(errors, []);
-  console.log('ok: dead API leaves solo and instant rematch playable');
+  console.log('ok: offline rematch, cancelled buffered tap after pause, vibration off, no zoom');
 } finally {
   await browser.close();
 }
