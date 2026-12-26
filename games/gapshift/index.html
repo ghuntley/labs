@@ -58,11 +58,12 @@
     </section>
     <section id="paused" class="veil" hidden><div class="sheet">
       <div class="subtitle">Gapshift</div><h2>Paused</h2><p id="pauseStats"></p>
+      <label class="motion"><input id="pauseMotion" type="checkbox"> Reduce motion &amp; flashes</label>
       <button class="primary" id="resume">Resume <svg><use href="#next"/></svg></button>
       <div class="options"><button id="restart">Restart</button><button id="quit">End run</button></div>
     </div></section>
     <section id="result" class="veil" hidden><div class="sheet">
-      <div class="subtitle" id="reason"></div><h2>Bailed!</h2>
+      <div class="subtitle" id="reason"></div><span id="releaseNote"></span><h2>Bailed!</h2>
       <div id="totals"><div><b id="distance"></b>Distance</div><div><b id="gates"></b>Gaps</div><div><b id="points"></b>Points</div></div>
       <p id="best"></p><button class="primary" id="again">Ride again <svg><use href="#next"/></svg></button>
       <div class="options"><button id="boards">Leaderboard</button><button id="home">Menu</button></div>
@@ -70,10 +71,11 @@
     <dialog id="guide" class="sheet" aria-labelledby="guideHeading">
       <button id="closeHelp" aria-label="Close help"><svg><use href="#close"/></svg></button>
       <h2 id="guideHeading">How to ride</h2>
+      <label class="motion"><input id="reduceMotion" type="checkbox"> Reduce motion &amp; flashes</label>
       <p>Two blue trucks pass in opposite directions. Their trailers line up just once. Hold <b>Tuck</b> behind the SUV through red <b>STOP</b>. When the two bars meet and the SUV flashes green <b>JUMP</b>, release.</p>
-      <p>Letting go early slows you down sooner. Aim for the middle of green. Steer the lower tick into the blue zone and keep the bike between the yellow lines to clear both trailer frames.</p>
+      <p>Letting go early slows you down sooner. Aim for the middle of green for a <b>Perfect release</b>. If you miss, the time shown is how far you were outside green. Steer the lower tick into the blue zone and keep the bike between the yellow lines to clear both trailer frames.</p>
       <dl><dt>Steer</dt><dd>Stick · A D · ← →</dd><dt>Tuck / Jump</dt><dd>W · ↑ · Space</dd><dt>Flip</dt><dd>S · ↓ · F</dd><dt>Trick</dt><dd>E · J · Shift</dd><dt>Camera</dt><dd>C</dd><dt>Restart / Pause</dt><dd>R / Esc</dd></dl>
-      <p>Release Tuck to hop. Kickers launch automatically. Tap Flip for a backflip, hold for a double. Push up or hold Tuck for a frontflip, left for a 360 cork, right for a barrel roll.</p>
+      <p>Release Tuck to hop. Kickers launch automatically. Tap Flip or Trick just before liftoff to start in the air. Tap Flip for a backflip, hold for a double. Push up or hold Tuck for a frontflip, left for a 360 cork, right for a barrel roll.</p>
       <p>Hold Trick to chain moves, starting with a tailwhip. Push up for a barspin, down for a no-hander, left for a tabletop or nac-nac, right for a superman or no-hander.</p>
       <p>Mix flips and tricks in the same jump. Land upright to bank your combo and boost. A tunnel stunt pays 8×. Tap your rider count for live standings.</p>
     </dialog>

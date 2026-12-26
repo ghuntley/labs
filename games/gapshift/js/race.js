@@ -1,15 +1,16 @@
 import { clamp, mix, passAt, block, sector, upcoming, phase, contact, ground, height,
   LIP, HEIGHT, RAMP, KICK_HEIGHT, LANE, HALF, REACH, OPEN, clearance, COAST, DRAG_TIME } from './course.js';
 import { tricks, rotation, unsafe, comboName, comboScore } from '../../skyspine/js/race.js';
+import { tuning } from './tuning.js';
 export { rotation, unsafe, comboName };
-export const TICK = 1 / 120, TOP = 29;
+export const TICK = tuning.stepSec, TOP = 29;
 export const score = r => Math.min(Number.MAX_SAFE_INTEGER, Math.floor(r.s * 10) + r.points);
 export function racer(clock = 0) {
   return { s: 0, x: 0, vx: 0, v: 13, steer: 0, lean: 0, pitch: 0, air: 0, vy: 0, flight: 0, land: 0,
     crash: 0, reason: '', dust: 0, charge: 0, tuck: false, tow: false, armed: false, green: false,
     gate: approach(upcoming(0), clock, 0, 13, false), target: null, error: 0, pop: 0, coast: 0, drag: 0,
     launch: false, margin: 0, cleared: 0, slow: 0, flash: 0, boost: 0,
-    flip: '', flipPhase: 0, queuedFlip: '', trick: '', phase: 0, lastTrick: '', queuedTrick: '', combo: [],
+    flip: '', flipPhase: 0, queuedFlip: null, trick: '', phase: 0, lastTrick: '', queuedTrick: null, combo: [], release: null,
     points: 0, bank: 0, chain: 0, bonus: '', tunnel: false, time: 0 };
 }
 export function moveFor(r, k, flip) {
@@ -23,20 +24,33 @@ export function moveFor(r, k, flip) {
     ['tailwhip', 'barspin', 'tabletop', 'superman', 'noHander', 'nacNac'];
   return moves[(moves.indexOf(r.lastTrick) + 1) % moves.length];
 }
-// Short, flat launches need a tighter rotation than a high kicker. The two
-// channels still have independent queues, held repeats and risky late taps.
+// Pause, blur and pointer cancellation discard wishes, not committed moves.
+export function disarm(r, name) {
+  if (!name || name === 'tuck') { r.tow = r.tuck = r.green = false; r.charge = 0; r.target = null; }
+  if (!name || name === 'flip') r.queuedFlip = null;
+  if (!name || name === 'trick') r.queuedTrick = null;
+}
+
+// Each channel can remember one tap through takeoff or recovery. Age it in
+// real seconds even during the slow landing; only the move itself slows.
 function freestyle(r, k, dt) {
+  if (!r.flight && !k.flipTap && !k.trickTap && !r.queuedFlip && !r.queuedTrick) return;
   const left = r.launch ? (r.gate.s + LIP - r.s) / r.v : (r.vy + Math.sqrt(r.vy ** 2 + 21.6 * r.air)) / 10.8;
   for (const flip of [true, false]) {
     const id = flip ? 'flip' : 'trick', queued = flip ? 'queuedFlip' : 'queuedTrick', p = flip ? 'flipPhase' : 'phase';
     const duration = name => tricks[name].duration * (r.launch ? Math.min(0.79, 12 / r.v) : 1);
     const tap = k[id + 'Tap'];
-    if (tap) r[queued] = moveFor(r, tap === true ? k : tap, flip);
-    if (!r[id] && (r[queued] || k[id])) {
-      const next = r[queued] || moveFor(r, k, flip);
-      if (r[queued] || left > duration(next)) {
+    let wish = tuning.aerialBufferEnabled ? r[queued] : null;
+    if (tap) wish = { move: moveFor(r, tap === true ? k : tap, flip), remainingSec: tuning.aerialBufferSec };
+    else if (wish && (wish.remainingSec -= TICK) <= tuning.clockToleranceSec) wish = null;
+    r[queued] = tuning.aerialBufferEnabled ? wish : null;
+    if (!r.flight) continue;
+    if (!r[id] && (wish || k[id])) {
+      const next = wish?.move || moveFor(r, k, flip);
+      // A deliberate tap commits; a hold only repeats with room to land.
+      if (wish || left > duration(next)) {
         r[id] = next;
-        r[queued] = '';
+        r[queued] = null;
         r.combo.push(next);
         if (!flip) r.lastTrick = next;
       }
@@ -48,7 +62,8 @@ function freestyle(r, k, dt) {
   }
 }
 function clear(r) {
-  r.flip = r.trick = r.queuedFlip = r.queuedTrick = '';
+  r.flip = r.trick = '';
+  r.queuedFlip = r.queuedTrick = null;
   r.phase = r.flipPhase = r.flight = r.vy = 0;
   r.combo.length = 0;
   r.launch = r.armed = r.tunnel = false;
@@ -80,6 +95,7 @@ function land(r) {
     r.v = Math.min(TOP, r.v + 2.7 + n * 0.65);
   }
   r.land = 1;
+  r.release = null;
   clear(r);
 }
 // Dropping out of the slipstream costs a third of the *actual* release
@@ -126,6 +142,38 @@ function signal(r, clock) {
   r.error = arrival - r.target;
   r.green = Math.abs(r.error) < margin;
 }
+// A single rate-limited steering response replaces two cascaded filters.
+// Keep the pose separate from traction: a hard carve on the ramp shouldn't
+// carry road-speed lateral drift through the narrow airborne corridor.
+function steer(r, input, d, dt) {
+  const center = d < tuning.towRangeM ? 0 : r.x * tuning.recenterPerSec;
+  if (tuning.quickSteeringEnabled) {
+    const reverse = r.steer * input < 0, easeOff = Math.abs(input) < Math.abs(r.steer);
+    const sec = reverse ? tuning.steerReverseToZeroSec : easeOff ? tuning.steerStopSec : tuning.steerStartSec;
+    r.steer += clamp(input - r.steer, -dt / sec, dt / sec);
+    const speed = !r.flight ? tuning.steerSpeedMps : r.launch ? tuning.tunnelSteerSpeedMps : tuning.airSteerSpeedMps;
+    r.vx = r.steer * speed - center;
+  } else {
+    r.steer = mix(r.steer, input, tuning.legacySteerPerSec * dt);
+    const speed = r.flight ? tuning.airSteerSpeedMps : tuning.legacySteerMps;
+    r.vx = mix(r.vx, r.steer * speed - center, dt * (r.flight ? tuning.legacyAirPerSec : tuning.legacyGroundPerSec));
+  }
+  r.lean = mix(r.lean, r.steer * tuning.leanRad, 1 - Math.exp(-tuning.leanResponsePerSec * dt));
+  r.x += r.vx * dt;
+}
+
+// error is arrival time, not release time. Holding longer replaces coasting
+// with faster towing, so a positive error means an EARLY release. Grade the
+// actual signal once; this never changes the pass, impulse or collision test.
+export function releaseVerdict(r) {
+  if (!tuning.releaseFeedbackEnabled) return null;
+  if (r.target === null) return { missed: true, label: 'Tow not ready' };
+  const offsetSec = Math.abs(r.error) / (1 / COAST - 1);
+  if (r.green) return { missed: false, label: offsetSec <= tuning.perfectReleaseHalfWidthSec ? 'Perfect release' : 'On time' };
+  const missMs = Math.max(1, Math.round((offsetSec - r.gate.width / 2) * 1000));
+  return { missed: true, label: `${missMs} ms ${r.error > 0 ? 'early' : 'late'}` };
+}
+
 // clock is the shared end-of-tick time in seconds. The truck clock never
 // slows; only a rider who has exited the last slab gets a short landing hold.
 export function step(r, k, clock) {
@@ -136,27 +184,25 @@ export function step(r, k, clock) {
   r.flash = Math.max(0, r.flash - TICK);
   r.boost = Math.max(0, r.boost - dt);
   r.land = Math.max(0, r.land - dt * 3.6);
-  const prev = r.s, oldY = height(prev) + r.air, next = upcoming(prev);
+  const prev = r.s, oldY = height(prev) + r.air, next = upcoming(prev), wasFlying = !!r.flight;
   if (next.index !== r.gate.index) {
     r.gate = approach(next, clock - TICK, prev, r.v, false);
-    r.target = null; r.green = r.armed = false;
+    r.target = r.release = null; r.green = r.armed = false;
   }
   const d = next.s - prev, c = block(sector(prev));
   const before = Math.abs(d) < LIP ? { s: prev, x: r.x, air: r.air } : null;
   r.tuck = !!k.tuck;
-  r.steer = mix(r.steer, clamp(k.steer || 0, -1, 1), 12 * dt);
-  r.lean = mix(r.lean, r.steer * 0.42, 8.5 * dt);
-  r.vx = mix(r.vx, r.steer * (r.flight ? 0.88 : 4.8) - r.x * (d < 133 ? 0 : 0.55), dt * (r.flight ? 4 : 7));
-  r.x += r.vx * dt;
+  steer(r, clamp(k.steer || 0, -1, 1), d, dt);
   // One intentional release per tow, including on red. A full pop still
   // has to clear both frames; holding and re-pressing cannot re-aim it.
   if (k.jump && r.tow) {
+    r.release = releaseVerdict(r);
     r.armed = true;
     r.pop = r.target !== null && Math.abs(r.error) < OPEN / (2 * next.speed) ? r.charge : 0;
     r.coast = DRAG_TIME;
     r.drag = r.v * (1 - COAST) / DRAG_TIME;
   }
-  const towing = r.tuck && d > LIP && d < 133 && !r.flight && !r.armed;
+  const towing = r.tuck && d > LIP && d < tuning.towRangeM && !r.flight && !r.armed;
   if (towing && !r.tow) r.gate = approach(next, clock - TICK, prev, r.v, true);
   r.tow = towing;
   const g = r.gate;
@@ -171,6 +217,7 @@ export function step(r, k, clock) {
     r.air = KICK_HEIGHT;
   } else if (d > LIP && g.s - r.s <= LIP) {
     r.launch = Math.abs(r.x - g.x) < RAMP && !r.flight;
+    if (r.tow && tuning.releaseFeedbackEnabled) r.release = { missed: true, label: 'Held past the lip' };
     r.green = r.tow = false;
     // An unpopped fork absorbs most of the ramp. A charged rider gets
     // the ramp slope plus the stored spring impulse, not a fixed apex.
@@ -212,13 +259,13 @@ export function step(r, k, clock) {
       const at = clock - (r.s - g.s) / r.v, error = Math.abs(phase(g, at));
       if (error > OPEN / (2 * g.speed)) return bail(r, 'Missed window');
       r.margin = Math.max(0, clearance(g, r.v) - error);
-      r.slow = 0.46; r.flash = 0.36;
+      r.slow = 0.46; r.flash = tuning.flashSec;
     }
   }
   for (const b of c.bales) {
     if (r.air < 1.16 && Math.abs(r.s - b.s) < 0.89 && Math.abs(r.x - b.x) < 0.95) return bail(r, 'Hay bale');
   }
-  if (r.flight) freestyle(r, k, dt);
+  if (r.flight || !wasFlying) freestyle(r, k, dt);
   r.charge = r.tuck && !r.flight && !r.armed ? clamp(r.charge + dt / 0.7) : 0;
   signal(r, clock);
   r.dust = r.flight ? 0 : clamp(0.09 + Math.abs(r.steer) * 0.2 + r.land);

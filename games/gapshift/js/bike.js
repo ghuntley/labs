@@ -348,13 +348,14 @@ export function cockpit() {
   swing.rotation.set(0.74, -1.28, 0);
   camera.position.set(0, 0.56, 0.51);
   camera.lookAt(0, 0, 0);
-  return function draw(renderer, r, aspect, shake, pose, hitch) {
+  return function draw(renderer, r, aspect, shake, pose, hitch, reduced) {
     const wide = clamp((aspect - 0.62) * 0.82), width = mix(1.16, 1.72, wide);
     camera.aspect = aspect;
     camera.fov = 2 * Math.atan(width / (1.515 * aspect)) * 180 / Math.PI;
     camera.updateProjectionMatrix();
     const lift = clamp(r.pitch * 0.8 + smooth(0, 2, r.air) * 0.32, -0.16, 0.8);
-    camera.projectionMatrix.elements[9] = (aspect < 0.85 ? 0.365 : 0.558) - lift * 0.43 + shake + r.land * 0.088 + (r.tuck ? 0.04 : 0);
+    const bob = reduced ? 0 : -lift * 0.43 + shake + r.land * 0.088 + (r.tuck ? 0.04 : 0);
+    camera.projectionMatrix.elements[9] = (aspect < 0.85 ? 0.365 : 0.558) + bob;
     // Release the grips for a barspin; the frame, hands and spinning fork
     // are separate assemblies even in the short first-person frustum.
     const release = pose.bars ? pose.reach : 0, whip = pose.whip ? pose.reach : 0;

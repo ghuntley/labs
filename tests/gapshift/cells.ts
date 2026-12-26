@@ -6,6 +6,8 @@ export const ui = extract(({ document: d, window: w }) => {
   const shown = (id: string) => !!el(id)?.getClientRects().length;
   const txt = (id: string) => el(id)?.textContent?.trim().toLowerCase() || '';
   const buttons = Array.from(d.querySelectorAll<HTMLElement>('#game button:enabled,#stick')).filter(n => shown(n.id));
+  const settings = Array.from(d.querySelectorAll<HTMLInputElement>('.motion input'));
+  const reduced = d.body?.dataset.motion === 'reduced';
   const surface = d.querySelector<HTMLCanvasElement>('#scene');
   const loaded = surface?.dataset.engine === 'webgl2';
   const gl = loaded && surface?.getContext('webgl2');
@@ -27,6 +29,11 @@ export const ui = extract(({ document: d, window: w }) => {
     here, loaded, widthPx: w.innerWidth, frame: !!(gl && !gl.isContextLost() && surface && gl.drawingBufferWidth === surface.width &&
       gl.drawingBufferHeight === surface.height && surface.width * surface.height > 0), error: shown('notice'),
     screen: here && d.body?.dataset.screen, modal: !!d.querySelector('dialog[open]'),
+    reduced, settingsMatch: settings.length === 2 && settings.every(n => n.checked === reduced &&
+      (!shown(n.id) || (n.labels?.[0]?.getBoundingClientRect().height ?? 0) >= 44)),
+    systemReduced: w.matchMedia('(prefers-reduced-motion: reduce)').matches,
+    quiet: ['flash','wind'].every(id => Number(el(id)?.style.opacity) === 0) &&
+      !!el('callout') && w.getComputedStyle(el('callout')!).animationName === 'none',
     view: ['title','hud','paused','result'].filter(shown).join(),
     pad: pad.map(n => n.id).join(), circle: circle(), touch: shown('stick'),
     separated: boxes.every((a,i) => a.left >= 0 && a.right <= w.innerWidth && a.bottom <= w.innerHeight &&
@@ -45,7 +52,8 @@ export const ui = extract(({ document: d, window: w }) => {
     green: el('track')?.classList.contains('open'), release: el('tuck')?.classList.contains('go'),
     line: parseFloat(el('align')?.querySelector('i')?.style.width || ''), reason: txt('reason'),
     result: txt('distance'), points: Number(txt('points').replaceAll(',', '')), gaps: Number(txt('gates')),
-    clicks: Object.fromEntries(buttons.flatMap(n => {
+    note: txt('releaseNote'),
+    clicks: Object.fromEntries([...buttons, ...settings.filter(n => shown(n.id) && !n.disabled)].flatMap(n => {
       const b = n.getBoundingClientRect(), point = {x:b.x + b.width / 2, y:b.y + b.height / 2};
       if (!n.contains(d.elementFromPoint(point.x, point.y))) return [];
       return [[n.id, { Click: { fingerprint: getFingerprint(n), point } }]];

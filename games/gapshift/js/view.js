@@ -5,6 +5,7 @@ import { height, clamp, mix, smooth, upcoming, random, LIP, REACH } from './cour
 import { sky, glow } from './paint.js';
 import { roads } from './road.js';
 import { traffic } from './traffic.js';
+import { tuning } from './tuning.js';
 
 // A small, fixed pool of sunlit dust and incandescent fragments. World-space
 // motion is reconstructed from the moving origin instead of accumulating Z.
@@ -81,7 +82,7 @@ export class View {
     this.contact.rotation.x = -Math.PI / 2;
     this.shadow = new T.MeshBasicMaterial({ colorWrite: false, depthWrite: false });
     this.quality = this.soft ? 0.68 : 1;
-    this.frames = this.lag = 0;
+    this.sampleSec = this.slowSec = 0;
     this.resize();
   }
   resize() {
@@ -92,11 +93,14 @@ export class View {
     this.renderer.setSize(Math.round(this.w * ratio), Math.round(this.h * ratio), false);
   }
   adapt(dt) {
-    if (dt > 0.023) this.lag++;
-    if (++this.frames < 38) return;
-    const quality = clamp(this.quality + (this.lag > 9 ? -0.13 : !this.lag ? 0.04 : 0), 0.57, 1);
+    this.sampleSec += dt;
+    if (dt > tuning.slowRenderSec) this.slowSec += dt;
+    if (this.sampleSec < tuning.qualitySampleSec) return;
+    const overBudget = this.slowSec > tuning.slowBudgetRatio * this.sampleSec;
+    const change = overBudget ? -tuning.qualityDropRatio : !this.slowSec ? tuning.qualityRiseRatio : 0;
+    const quality = clamp(this.quality + change, tuning.minQualityRatio, 1);
     if (quality !== this.quality) { this.quality = quality; this.resize(); }
-    this.lag = this.frames = 0;
+    this.sampleSec = this.slowSec = 0;
   }
   local(r, visible) {
     const pose = this.self.update(r, 7, r.s, true);
@@ -151,7 +155,7 @@ export class View {
       this.rope.scale.y = hand.distanceTo(hitch);
       this.rope.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), hand.sub(hitch).normalize());
     }
-    this.roost(r, title, time, hitch, fall);
+    this.roost(r, title, time, hitch, this.reduced ? 0 : fall);
     sun.position.set(-34, 39, 7); sun.target.position.set(0, 0, -8);
     renderer.shadowMap.needsUpdate = true;
     renderer.clear(); renderer.render(this.scene, camera);
@@ -177,32 +181,35 @@ export class View {
   draw(r, peers, clock, chase, fall = 0) {
     const { camera, aspect } = this;
     const narrow = smooth(1.12, 0.43, aspect), surge = smooth(14, 29, r.v);
-    const shake = r.flight ? 0 : 0.006 * Math.sin(r.s * 3.6) + 0.004 * Math.cos(r.s * 5.8);
+    const motion = this.reduced ? 0 : 1;
+    const shake = this.reduced || r.flight ? 0 : tuning.roadShakeM * Math.sin(r.s * 3.6) + tuning.roadRattleM * Math.cos(r.s * 5.8);
     const dip = smooth(0, 0.59, fall), pose = this.local(r, chase);
     const drop = (r.wreckY || 0) * (1 - dip);
     this.self.root.position.y += drop;
     const y = height(r.s) + r.air + drop, flight = smooth(0, 4, r.air);
     if (chase) {
-      camera.fov = 58 + 16 * narrow + surge * 5;
+      camera.fov = 58 + 16 * narrow + motion * surge * 5;
       // Follow the bike through the jambs. The usual airborne side shot
       // puts the chase camera on the wrong side of a solid trailer wall.
       const d = r.s - r.gate.s;
       const tunnel = smooth(-LIP, -REACH, d) * smooth(LIP + 2, REACH + 2, d);
-      camera.position.set(mix(r.x * 0.69 + 2.27 * flight, r.x, tunnel),
-        y + mix(2.45 - flight * 0.96, 1.68, tunnel), mix(4.2 - flight * 1.58, 2.3, tunnel));
-      camera.lookAt(r.x, y + 1.12, -2.64 + flight * 2.58);
-      camera.rotation.z = -r.lean * 0.11;
+      const orbit = flight * motion;
+      camera.position.set(mix(r.x * 0.69 + 2.27 * orbit, r.x, tunnel),
+        y + mix(2.45 - orbit * 0.96, 1.68, tunnel), mix(4.2 - orbit * 1.58, 2.3, tunnel));
+      camera.lookAt(r.x, y + 1.12, -2.64 + orbit * 2.58);
+      camera.rotation.z = -r.lean * 0.11 * motion;
     } else {
-      camera.fov = 61 + 27 * narrow + 8 * surge + flight * 6 - 2 * r.land;
+      camera.fov = 61 + 27 * narrow + motion * (8 * surge + flight * 6 - 2 * r.land);
       const bob = shake + 0.017 * Math.sin(r.s * 0.77) - r.charge * 0.15 - r.land * 0.12;
-      camera.position.set(r.x, y + 1.62 + bob - dip * 1.26, 0);
+      camera.position.set(r.x, y + 1.62 + motion * (bob - dip * 1.26), 0);
       const slope = (height(r.s + 14) - height(r.s)) / 14;
-      camera.rotation.set(-0.115 - 0.14 * narrow + slope * 0.76 + r.pitch * 0.17 - flight * 0.38 + shake * 0.28 + pose.pitch,
-        -r.steer * 0.052 + r.x * 0.039 + pose.yaw, -r.lean * 0.33 - dip * 1.16 + pose.roll + pose.table * 0.21);
+      // Keep the horizon steady without changing the rider's actual pose.
+      camera.rotation.set(-0.115 - 0.14 * narrow + slope * 0.76 + motion * (r.pitch * 0.17 - flight * 0.38 + shake * 0.28 + pose.pitch),
+        motion * (-r.steer * 0.052 + r.x * 0.039 + pose.yaw), motion * (-r.lean * 0.33 - dip * 1.16 + pose.roll + pose.table * 0.21));
     }
     camera.updateProjectionMatrix(); camera.updateMatrixWorld();
     this.opponents(r, peers, chase);
     const hitch = this.render(r, clock, false, r.time + fall, fall);
-    if (!chase && !fall) this.cockpit(this.renderer, r, aspect, shake, pose, hitch?.project(camera));
+    if (!chase && !fall) this.cockpit(this.renderer, r, aspect, shake, pose, hitch?.project(camera), this.reduced);
   }
 }

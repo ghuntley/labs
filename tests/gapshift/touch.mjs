@@ -23,7 +23,15 @@ try {
         if (target) events.push([target.id, t, e.defaultPrevented]);
       });
     });
-    await tap('help'); await page.waitForSelector('#guide[open]'); await tap('closeHelp');
+    await tap('help'); await page.waitForSelector('#guide[open]');
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.waitForSelector('body[data-motion=reduced]');
+    assert.ok(await page.isChecked('#reduceMotion') && await page.isDisabled('#reduceMotion'));
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await page.waitForSelector('body[data-motion=full]');
+    await page.locator('#guide .motion').tap();
+    await page.waitForSelector('body[data-motion=reduced]');
+    await tap('closeHelp');
     await tap('ranking'); await page.waitForSelector('#board[open]'); await tap('closeBoard');
     await tap('sound'); assert.equal(await page.getAttribute('#sound','aria-pressed'), 'false');
     await tap('sound'); await tap('play'); await view('play');
@@ -48,7 +56,12 @@ try {
       !ride.input.keys.tuck && !ride.input.keys.flip && !ride.input.keys.trick && !document.getElementById('knob').style.transform));
     await touch('touchStart', points[0]); await touch('touchCancel');
     await tap('camera'); await page.waitForSelector('#hud[data-camera=chase]');
-    await tap('pause'); await view('paused'); await tap('resume'); await view('play');
+    await tap('pause'); await view('paused');
+    assert.ok(await page.isChecked('#pauseMotion'));
+    await page.locator('#paused .motion').tap();
+    await page.waitForSelector('body[data-motion=full]');
+    assert.equal(await page.isChecked('#reduceMotion'), false);
+    await tap('resume'); await view('play');
     const events = await page.evaluate(() => window.events);
     for (const id of ids) for (const type of ['touchstart','touchmove','touchend']) {
       assert.ok(events.some(([key,t]) => key === id && t === type), `${id} ${type}`);
@@ -88,6 +101,7 @@ try {
       await page.waitForFunction(() => ride.r.tow && !ride.r.green && ride.r.error < 0 && !ride.r.armed);
       await view('result'); await touch('touchEnd');
       assert.equal(await page.textContent('#gates'), '0');
+      assert.equal(await page.textContent('#releaseNote'), 'Held past the lip');
       assert.match(await page.textContent('#reason'), /strike|Bulkhead/);
     }
     assert.deepEqual(errors, []);

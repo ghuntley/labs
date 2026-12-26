@@ -37,6 +37,17 @@ export const shot_and_trick_feedback = always(() => {
   return u.view !== 'hud' || ((!u.cue.includes('threaded') || u.detail.includes('spare')) &&
     (u.kind !== 'go' || (u.cue.includes('release') && !u.air)) && (!u.detail.includes('rotating') || u.air));
 });
+export const motion_switches_agree_and_reduced_rides_never_flash = always(() => {
+  const u = ui.current;
+  return !u.loaded || (u.settingsMatch && (!u.systemReduced || u.reduced) && (!u.reduced || u.view !== 'hud' || u.quiet));
+});
+export const release_grades_leave_steering_visible_and_keep_the_physical_bail_reason = always(() => {
+  const u = ui.current;
+  if (u.view === 'result' && u.note) return !!u.reason && /^(tow not ready|held past the lip|[1-9]\d* ms (early|late))$/.test(u.note);
+  if (u.view !== 'hud' || !u.detail.endsWith('m to lip')) return true;
+  return !u.air && !u.green && /hold line|steer/.test(u.cue) &&
+    /^(perfect release|on time|tow not ready|[1-9]\d* ms (early|late)) · \d+ m to lip$/.test(u.detail);
+});
 export const can_resume_or_bank = always(() => ui.current.view !== 'paused' ||
   !!(ui.current.clicks.resume && ui.current.clicks.restart && ui.current.clicks.quit));
 export const bail_keeps_exact_result_and_retry = always(() => {

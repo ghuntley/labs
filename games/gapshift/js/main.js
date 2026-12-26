@@ -1,6 +1,7 @@
-import { controls } from '../../skyspine/js/input.js';
+import { rideControls } from './input.js';
+import { tuning } from './tuning.js';
 import { View } from './view.js';
-import { racer, step, TICK, TOP, score, comboName, unsafe } from './race.js';
+import { racer, step, disarm, TICK, TOP, score, comboName, unsafe } from './race.js';
 import { clamp, truckX, block, sector, LIP, RUN, OPEN, LANES } from './course.js';
 import { Field } from './net.js';
 import { Effects } from './audio.js';
@@ -27,13 +28,10 @@ export class Game {
     this.run = this.best = 0;
     this.chase = false;
     try { this.best = Math.max(0, Number(localStorage.getItem('gapshift.best-v1')) || 0); } catch { /* memory only */ }
-    this.input = controls(this.press, () => this.audio.unlock(), name => {
-      const r = this.r;
-      if (!r) return;
-      if (!name || name === 'tuck') { r.tow = r.tuck = r.green = false; r.charge = 0; r.target = null; }
-      if (!name || name === 'flip') r.queuedFlip = '';
-      if (!name || name === 'trick') r.queuedTrick = '';
+    this.input = rideControls(this.press, () => this.audio.unlock(), name => {
+      if (this.r) disarm(this.r, name);
     });
+    this.motionSettings();
     this.show('title');
     this.view.title(0);
     $('scene').dataset.engine = 'webgl2';
@@ -64,6 +62,27 @@ export class Game {
       if (this.screen === 'play') this.field.play();
       if ($('board').open) this.watch();
     }).catch(() => {});
+  }
+  motionSettings() {
+    const system = matchMedia('(prefers-reduced-motion: reduce)');
+    const switches = [$('reduceMotion'), $('pauseMotion')];
+    const key = 'gapshift.reduce-motion';
+    let requested = false;
+    try { requested = localStorage.getItem(key) === 'true'; } catch { /* memory only */ }
+    const apply = () => {
+      const forced = system.matches || !tuning.motionEffectsEnabled;
+      this.view.reduced = forced || requested;
+      document.body.dataset.motion = this.view.reduced ? 'reduced' : 'full';
+      for (const input of switches) { input.checked = this.view.reduced; input.disabled = forced; }
+      if (this.screen === 'title') this.last = 0;
+    };
+    for (const input of switches) input.addEventListener('change', () => {
+      requested = input.checked;
+      try { localStorage.setItem(key, String(requested)); } catch { /* memory only */ }
+      apply();
+    });
+    system.addEventListener('change', apply);
+    apply();
   }
   watch() {
     rows('leaders', []);
@@ -113,6 +132,7 @@ export class Game {
     this.show(crash ? 'result' : 'title');
     if (!crash) return;
     text('reason', r.reason); text('points', fmt(total)); text('distance', distance(r.s)); text('gates', r.cleared);
+    text('releaseNote', r.release?.missed ? r.release.label : '');
     text('best', record ? 'New personal best' : `Best · ${fmt(this.best)} pts`);
   }
   press(id) {
@@ -146,14 +166,17 @@ export class Game {
     const g = r.gate, left = g.x - r.x, near = Math.abs(left) < g.radius;
     const kicker = block(sector(r.s)).kicker;
     const aim = near ? 'Hold line' : left < 0 ? '← Steer left' : 'Steer right →';
-    if (r.crash) return ['risk', r.reason];
+    if (r.crash) return ['risk', r.reason, r.release?.missed ? r.release.label : ''];
     if (r.slow || (r.boost && r.cleared && d < 0 && d > -LIP - RUN)) return ['bank', r.tunnel ? 'Tunnel stunt' : r.launch ? 'Threaded!' : r.bonus,
       `${g.width.toFixed(2)}s window · ${r.margin.toFixed(2)}s spare${r.launch ? '' : ` · ×${r.chain}`}`];
     if (r.combo.length) return [unsafe(r) ? 'risk' : 'air', comboName(r.combo), `×${r.combo.length} · ${unsafe(r) ? 'Rotating' : 'Upright'}`];
     if (r.flight) return r.launch ? [] : ['air', 'Big air', `${r.flight.toFixed(2)}s`];
     if (r.boost && !r.tow && !r.armed) return ['bank', r.bonus,
       `×${r.chain} · +${fmt(r.bank)} pts · ${r.bonus === 'Threaded!' ? `${r.margin.toFixed(2)}s spare` : 'Boost'}`];
-    if (r.armed) return [near ? 'tow' : 'risk', aim, `${Math.max(0, Math.ceil(d - LIP))} m to lip`];
+    if (r.armed) {
+      const lip = `${Math.max(0, Math.ceil(d - LIP))} m to lip`;
+      return [near && !r.release?.missed ? 'tow' : 'risk', aim, r.release ? `${r.release.label} · ${lip}` : lip];
+    }
     if (r.green) return ['go', 'Green — Release!', aim];
     if (kicker && kicker - r.s > 0 && kicker - r.s < 27) return ['air', `Kicker · ${Math.ceil(kicker - r.s)} m`];
     if (d < 0 || d > 132) return [];
@@ -173,8 +196,8 @@ export class Game {
     text('speed', Math.round(r.v * 3.6)); text('meters', distance(r.s)); text('score', `${fmt(score(r))} pts`);
     $('meters').dataset.m = Math.floor(r.s);
     $('rev').firstElementChild.style.width = `${100 * r.v / TOP}%`;
-    $('flash').style.opacity = r.flash * 1.51;
-    $('wind').style.opacity = clamp((r.v - 17) / 21 + (r.boost ? 0.38 : 0));
+    $('flash').style.opacity = !this.view.reduced && tuning.flashSec > 0 ? tuning.flashOpacityRatio * r.flash / tuning.flashSec : 0;
+    $('wind').style.opacity = this.view.reduced ? 0 : clamp((r.v - 17) / 21 + (r.boost ? 0.38 : 0));
     const online = this.field?.online, size = online ? this.field.peers.size + 1 : 1;
     const rank = peers.filter(p => p.s > r.s).length + 1;
     text('live', online ? `Live · ${rank}/${size}` : 'Solo');
@@ -201,12 +224,11 @@ export class Game {
     $('callout').hidden = !kind; $('callout').dataset.kind = kind || '';
     text('cue', cue || ''); text('detail', detail || '');
   }
-  tick() {
-    const r = this.r, k = this.input.keys;
+  tick(endSec) {
+    const r = this.r, k = this.input.sample(endSec);
     const { flight, green, flip, trick, s, gate, slow } = r;
     this.clock += TICK;
     step(r, k, this.clock);
-    k.jump = k.flipTap = k.trickTap = false;
     if (r.crash) { this.input.clear(); this.audio.hit('bail'); this.fall = 0.001; return; }
     if (!green && r.green) this.audio.hit('green');
     if (!flight && r.flight) this.audio.hit('ramp');
@@ -217,9 +239,11 @@ export class Game {
     if (s < gate.s - 9 && r.s >= gate.s - 9) this.audio.hit('horn');
   }
   frame(now) {
-    const dt = this.last ? clamp((now - this.last) / 1000, 0, 0.75) : 0;
+    const dt = this.last ? clamp((now - this.last) / 1000, 0, tuning.maxCatchUpSec) : 0;
     if (this.screen === 'title') {
-      if (!this.last || dt > 1 / (this.view.soft ? 7 : 28)) { this.last = now; this.view.title(now / 1000); }
+      if (!this.last || (!this.view.reduced && dt > 1 / (this.view.soft ? 7 : 28))) {
+        this.last = now; this.view.title(this.view.reduced ? 0 : now / 1000);
+      }
       return;
     }
     if (this.screen !== 'play') return;
@@ -233,7 +257,10 @@ export class Game {
       // Backdate individual physics samples from the server's frame-end
       // clock. A slow render must not move the window or skip either lane.
       if (!demo) this.clock = this.now() - this.accumulator;
-      while (this.accumulator >= TICK && !r.crash) { this.tick(); this.accumulator -= TICK; }
+      while (this.accumulator + tuning.clockToleranceSec >= TICK && !r.crash) {
+        this.accumulator -= TICK;
+        this.tick(now / 1000 - this.accumulator); // input uses the local DOM clock
+      }
     }
     if (now - this.lastSent >= 100) {
       this.lastSent = now; this.field?.send(r, this.run);
