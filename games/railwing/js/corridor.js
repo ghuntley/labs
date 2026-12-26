@@ -16,8 +16,9 @@ function flock(s, h, rows, phase, clock) {
 
 export function corridor(leg, clock) {
   const side = leg % 2 ? -1 : 1, level = Math.min(leg, 6), t = clock + leg * 3.71;
-  const flocks = [flock(-6, leg ? 8.15 : 8.85, leg ? 5 : 4, leg * 2.4, clock)];
-  if (leg) flocks.push(flock(19, 4.15, 3 + Math.floor(level / 3), 3 + leg, clock));
+  const flocks = [flock(-6, leg < 3 ? 8.85 : 8.15, leg ? 5 : 4, leg * 2.4, clock)];
+  // Leave headroom for a flare after the first signal bridges.
+  if (leg) flocks.push(flock(19, leg < 3 ? 4.8 : 4.15, 3 + Math.floor(level / 3), 3 + leg, clock));
   if (leg >= 3) flocks.push(flock(-15, 10.6, 3, 5 - leg, clock));
   const rings = [
     { s: -19, x: side * (1.2 + level * .38), h: 9.15, radius: 5.1 },
@@ -31,7 +32,9 @@ export function corridor(leg, clock) {
   const columns = leg >= 3 ? [-12, 33, 6] : leg ? [-12, 33] : [];
   const devils = columns.map((s, i) => {
     const a = t * (.83 + i * .11) + i * 3.1;
-    return { s, x: 13 * Math.sin(a), push: (1.2 + level * .27) * Math.cos(a) };
+    // Keep the rollout column beside the strip on the introductory legs.
+    const x = i === 1 && leg < 3 ? side * 9 + 3.5 * Math.sin(a) : 13 * Math.sin(a);
+    return { s, x, push: (1.2 + level * .27) * Math.cos(a) };
   });
   const breeze = (.23 + level * .11) * (Math.sin(t * 1.74) + .48 * Math.sin(t * 3));
   return { leg, clock, rings, flocks, gantry, cargo, devils, breeze: leg ? breeze : 0 };
@@ -59,17 +62,24 @@ export function birdContact(f, bird) {
   if (Math.abs(ds) < 1 && Math.abs(dx) < 6.3 && (wing < 2.72 || nose && Math.abs(dy - 1.5) < 2.5)) return 'near';
 }
 
-export function obstruction(f, course) {
-  const { gantry, cargo } = course;
-  const x = Math.abs(f.x), span = 4.72, tilt = span * Math.abs(f.bank);
-  const top = f.h + Math.max(2.62, 1.16 + tilt);
-  if (gantry && Math.abs(f.s - gantry.s) < 1.55 && x < gantry.span + span) {
-    const under = top < gantry.bottom && x + span < gantry.span - .25;
-    const over = f.h + Math.min(0, 1.16 - tilt) > gantry.bottom + gantry.depth;
-    if (!under && !over) return 'Gantry strike';
-  }
-  if (cargo && f.s > cargo.s - 1.2 && f.s < cargo.s + cargo.length + 1.2 && x < 1.7 + span) {
-    const low = f.h + (x < 2.55 ? 0 : 1.16 - Math.sign(f.x) * f.bank * Math.min(span, x + 1.7));
-    if (low < cargo.height) return 'High car strike';
-  }
+const span = 4.72;
+export const GANTRY_REACH = 1.55;
+export function underBridge(f, gantry, h = f.h) {
+  const top = h + Math.max(2.62, 1.16 + span * Math.abs(f.bank));
+  return top < gantry.bottom && Math.abs(f.x) + span < gantry.span - .25;
+}
+// Only the part of the banked wing over the obstacle can hit it. Include
+// the mains when either tyre overlaps; don't test an outboard low wingtip.
+function lowest(f, halfWidth) {
+  const x = Math.abs(f.x);
+  if (x >= halfWidth + span) return Infinity;
+  const reach = Math.min(span, halfWidth + Math.sign(f.bank) * f.x);
+  const wing = 1.16 - Math.abs(f.bank) * reach;
+  return f.h + (x < halfWidth + 1 ? Math.min(0, wing) : wing);
+}
+export function obstruction(f, { gantry, cargo }) {
+  if (gantry && Math.abs(f.s - gantry.s) < GANTRY_REACH && !underBridge(f, gantry) &&
+      lowest(f, gantry.span + .25) <= gantry.bottom + gantry.depth) return 'Gantry strike';
+  if (cargo && f.s > cargo.s - 1.2 && f.s < cargo.s + cargo.length + 1.2 &&
+      lowest(f, 1.7) < cargo.height) return 'High car strike';
 }

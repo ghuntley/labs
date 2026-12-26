@@ -33,6 +33,11 @@ export const first_liftoff_banks_first_points = always(()=>{
   const u=ui.current;
   return u.view!=='hud'|| (u.score>0)===(u.pass>1 || u.phase==='climb');
 });
+export const strip_and_wind_match_the_current_pass = always(()=>{
+  const u=ui.current;
+  return u.view!=='hud' || (u.clearHud && u.limit===(u.pass===1?100:u.pass<=3?87.5:u.pass<=5?75:62.5) &&
+    (u.pass===1 || !['air','roll'].includes(u.phase||'') || !!u.wind || u.cameraNotice));
+});
 export const rematch_or_menu_after_a_run = always(()=>{
   const u=ui.current;
   return u.view!=='result'||(u.best>=u.banked && u.banked>=0 && !!u.reason && (u.modal || !!(u.clicks.again && u.clicks.home)));

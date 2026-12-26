@@ -12,9 +12,9 @@ export function decode(state) {
   return pose;
 }
 export class Peer {
-  constructor(name) { this.name=name; this.samples=[]; }
+  constructor(name) { this.name=name; this.seq=-1; this.samples=[]; }
   push(member, now) {
-    if (!member.state || this.seq===member.seq) return;
+    if (!member.state || member.seq<=this.seq) return;
     this.seq=member.seq;
     this.samples.push({ pose:decode(member.state), now });
     if (this.samples.length>6) this.samples.shift();
@@ -25,8 +25,10 @@ export class Peer {
     const [a,b]=frames;
     if (!a) return;
     const p={ ...a.pose, name:this.name, live:true };
-    // Don't interpolate through the train on a retry or a cut back to final.
-    if (b && p.run===b.pose.run && Math.abs(p.s-b.pose.s)<12) {
+    // A climb still flies the old corridor. Keep rollout samples on deck
+    // and cut, rather than blend, on takeoff, retry and the next final.
+    p.leg=p.passes-(p.phase==='climb' ? 1 : 0);
+    if (b && p.run===b.pose.run && p.passes===b.pose.passes && p.phase===b.pose.phase && Math.abs(p.s-b.pose.s)<12) {
       const u=clamp((t-a.now)/Math.max(1,b.now-a.now));
       for (const k of axes) p[k]=mix(p[k],b.pose[k],u);
     }
@@ -111,12 +113,20 @@ export class FlightRoom {
 // Offsets are relative to the hero aircraft, positive s is ahead. The same
 // parametric formation works when the film clock is scrubbed backwards.
 export function formation(f, time, offsets) {
-  return offsets.map(({ x, s, h, bank=0, name },i)=>{
-    const a=time*1.2+i*3;
-    return { ...f, name:name || `Wing ${i+1}`, x:f.x+x+Math.sin(a)*.56, s:f.s+s+Math.sin(a*.53)*2,
+  return offsets.map(({ x, s, h, bank=0, name, escort },i)=>{
+    const a=time*1.2+i*3, along=f.s+s+Math.sin(a*.53)*2;
+    let lateral=f.x+x+Math.sin(a)*.56;
+    // The default escorts fan out around the uprights. Custom film slots
+    // and live pilots retain their exact positions.
+    const bridge=escort && f.course.gantry;
+    if (bridge) {
+      const side=Math.sign(x), clear=bridge.span+6;
+      lateral+=side*Math.max(0,clear-side*lateral)*clamp((16-Math.abs(along-bridge.s))/12);
+    }
+    return { ...f, name:name || `Wing ${i+1}`, x:lateral, s:along,
       h:Math.max(.2,f.h+h+Math.sin(a*.82)*.42), bank:f.bank*.66+bank+.11*Math.cos(a),
       phase:'air',score:0 };
   });
 }
-export const wingmen=[{name:'Echo', x:-10.5,h:1.4,s:12},{name:'Piper',x:11,h:2.1,s:18}];
+export const wingmen=[{name:'Echo',x:-10.5,h:1.4,s:12,escort:true},{name:'Piper',x:11,h:2.1,s:18,escort:true}];
 export const distantWingmen=wingmen.map(o=>({...o,s:o.s+17}));

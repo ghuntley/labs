@@ -3,7 +3,8 @@ import test from 'node:test';
 import { registry } from '../../services/realtime/registry.mjs';
 import { formats } from '../../games/progress.js';
 import { approach, director, drones, step, STEP, timetable } from '../../games/railwing/js/flight.js';
-import { encode, decode, FlightRoom, Peer } from '../../games/railwing/js/network.js';
+import { encode, decode, FlightRoom, Peer, formation, wingmen, distantWingmen } from '../../games/railwing/js/network.js';
+import { obstruction } from '../../games/railwing/js/corridor.js';
 
 const game=registry.get('railwing'), mode=game.liveModes['strip-v1'];
 test('bounded train-frame poses, fresh run resets, no client identities or timestamps',()=>{
@@ -41,6 +42,34 @@ test('snapshot interpolation ignores duplicate sequences, freezes when stale and
   assert.equal(p.sample(160).s,11); assert.equal(p.sample(5000).s,12);
   send(3,-32,2,5200);
   assert.equal(p.sample(5250).s,12); assert.equal(p.sample(5310).s,-32);
+});
+test('portrait and landscape ghosts clear both sides of the pass 2 bridge',()=>{
+  const f=approach(1);
+  while (f.s<0 && f.phase==='air') {
+    step(f);
+    for (const offsets of [wingmen,distantWingmen]) for (const ghost of formation(f,f.time,offsets)) {
+      assert.equal(obstruction(ghost,f.course),undefined,ghost.name);
+    }
+  }
+  assert.ok(f.s>=0);
+});
+test('remote rollout stays grounded, climb stays on its leg and stale samples cannot undo a retry',()=>{
+  const peer=new Peer('Echo');
+  const roll={...approach(1,800),phase:'roll',s:38,x:0,h:0};
+  const climb={...roll,phase:'climb',s:39,h:.6,passes:2,score:1700};
+  const send=(seq,f,run=1)=>peer.push({seq,state:encode(f,run)},seq*100);
+  send(1,roll); send(2,climb);
+  const ground=peer.sample(260);
+  assert.deepEqual([ground.phase,ground.h,ground.leg],['roll',0,1]);
+  send(3,approach(2,1700));
+  const rotating=peer.sample(360);
+  assert.deepEqual([rotating.phase,rotating.s,rotating.leg],['climb',39,1]);
+  assert.equal(peer.sample(410).leg,2);
+  const restart=approach(1,800);
+  assert.ok(mode.validate(encode(restart,2),encode(climb,1)));
+  send(4,restart,2); send(2,climb);
+  const fresh=peer.sample(550);
+  assert.deepEqual([fresh.run,fresh.leg,fresh.score,fresh.s],[2,1,800,-32]);
 });
 test('different admission times share a train, stale seats disappear, paused joins release capacity',async()=>{
   globalThis.window={addEventListener(){}}; globalThis.document={hidden:false};

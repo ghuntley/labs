@@ -1,8 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { birdContact, corridor, obstruction, windAt } from '../../games/railwing/js/corridor.js';
-import { approach, director, ready, step, STEP } from '../../games/railwing/js/flight.js';
+import { approach, director, FLARE_HEIGHT, LENGTH, ready, retry, step, STEP, trim } from '../../games/railwing/js/flight.js';
 import { instruction } from '../../games/railwing/js/hud.js';
+import { T } from '../../games/railwing/js/art.js';
+import { aircraft } from '../../games/railwing/js/aircraft.js';
+import { freight } from '../../games/railwing/js/freight.js';
 import { encode } from '../../games/railwing/js/network.js';
 import { registry } from '../../services/realtime/registry.mjs';
 
@@ -30,6 +33,37 @@ test('the first glide always threads gold and skims the V, even joining at diffe
     assert.ok(!fly(f,2).some(e=>e.kind==='near'));
     assert.equal(f.phase,'roll');
   }
+});
+
+test('pass 2 leaves a flyable glide, flare and rollout across dispatcher phases',()=>{
+  for (let i=0;i<48;i++) for (const control of [
+    f=>({action:ready(f)}), f=>({throttle:trim(f),action:ready(f)}), ()=>({action:true}),
+  ]) {
+    const f=approach(1,1200,i*2.713);
+    const {cargo,gantry,devils}=f.course;
+    assert.equal(cargo.s,7*12); assert.equal(cargo.s+cargo.length,LENGTH);
+    assert.equal(f.wind,windAt(f.course,f.x,f.s));
+    assert.ok(Math.abs(devils[1].x)>5);
+    const cues=fly(f,12,control);
+    assert.equal(f.phase,'climb',`${i}: ${f.reason}`);
+    assert.equal(cues.filter(e=>e.kind==='gantry').length,1);
+    assert.ok(!cues.some(e=>e.kind==='strike'));
+    assert.deepEqual(f.encounters,['clear','clear']);
+    assert.ok(f.gates[0] && f.roll>=20 && f.s>gantry.s);
+  }
+});
+
+test('drone and bridge cues account for descent; flare only engages inside the lit band',()=>{
+  const f=approach(1);
+  fly(f,1.7);
+  assert.equal(instruction(f)[0],'Bird flock ahead','the glide already clears the drone');
+  fly(f,1.9);
+  assert.ok(f.h+2.62>f.course.gantry.bottom);
+  assert.deepEqual(instruction(f),['Signal bridge','15 m · Hold low','good']);
+  f.h=FLARE_HEIGHT+.1;
+  step(f,{action:true}); assert.equal(f.flaring,false);
+  f.h=FLARE_HEIGHT-.1;
+  step(f,{action:true}); assert.equal(f.flaring,true);
 });
 
 test('a low centreline prop strike is fatal, even after a close call in the same flock',()=>{
@@ -123,6 +157,47 @@ test('high cars shorten the strip and still collide during a late rotation',()=>
   fly(late,.3);
   assert.equal(late.reason,'High car strike');
   assert.equal(obstruction({s:car.s+1,x:0,h:car.height+1,bank:0},late.course),undefined);
+});
+
+test('rendered tyres and departure paint meet the deck at each usable strip end',()=>{
+  // Exercise the real transforms with the no-canvas texture fallback.
+  globalThis.document={createElement:()=>({getContext:()=>null})};
+  try {
+    const scene=new T.Scene(), draw=freight(scene), plane=aircraft(scene);
+    const train=scene.children[0], arrows=train.children.find(m=>m.isMesh);
+    for (const leg of [0,1,2,0]) {
+      const f=approach(leg);
+      Object.assign(f,{s:18,h:0,x:0,pitch:.09});
+      draw(f); plane.pose(f,0);
+      const edge=arrows.localToWorld(new T.Vector3(0,.5,0));
+      assert.equal(edge.z,f.s-(leg?84:LENGTH));
+      const tyre=plane.root.localToWorld(new T.Vector3(-Math.sign(f.bank)*.983,0,-.73));
+      assert.ok(Math.abs(edge.y)<1e-9 && Math.abs(tyre.y)<1e-9);
+    }
+  } finally { delete globalThis.document; }
+});
+
+test('banked clearances use only the overlapping wing and include the outer tyre',()=>{
+  const course=corridor(1,0), {cargo,gantry}=course;
+  for (const side of [-1,1]) {
+    const car={s:cargo.s,x:side*3,h:2.5,bank:-side*.3};
+    assert.equal(obstruction(car,course),'High car strike','raised tip clears but wing root clips');
+    assert.equal(obstruction({...car,h:3},course),undefined);
+    assert.equal(obstruction({...car,x:side*2.65,h:4},course),'High car strike');
+    const arch={s:gantry.s,x:side*11,h:6.6,bank:-side*.3};
+    assert.equal(obstruction(arch,course),undefined,'low wing is outside the truss');
+    assert.equal(obstruction({...arch,bank:side*.3},course),'Gantry strike');
+  }
+});
+
+test('a late pass 2 rotation into the stack is not a second clean pass',()=>{
+  const f=approach(1,870);
+  Object.assign(f,{phase:'roll',h:0,x:0,vx:0,v:12,roll:23,s:81,age:3,style:450});
+  assert.equal(step(f,{action:true}),'lift');
+  fly(f,.3);
+  assert.equal(f.reason,'High car strike');
+  assert.deepEqual([f.passes,f.score,f.award],[1,870,0]);
+  assert.deepEqual(retry(f),approach(1,870));
 });
 
 test('timed flare, precision rollout and climb rings bank a combo into the next leg',()=>{

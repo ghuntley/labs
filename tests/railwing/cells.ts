@@ -11,6 +11,10 @@ export const ui = extract(({document:d,window:w}) => {
   const controls = buttons.filter(b=>b.closest('#drive'));
   const screen = w.location.pathname.startsWith('/games/railwing/') && d.body?.dataset.screen;
   const hud = d.getElementById('hud')?.dataset;
+  const separate = (a:string,b:string) => {
+    const r=d.querySelector(a)?.getBoundingClientRect(), s=d.querySelector(b)?.getBoundingClientRect();
+    return !r?.width || !s?.width || r.bottom<=s.top || s.bottom<=r.top || r.right<=s.left || s.right<=r.left;
+  };
   return {
     listed: !['/','/games/'].includes(w.location.pathname) || d.querySelectorAll('a[href="/games/railwing/"]').length===1,
     screen, modal: !!d.querySelector('dialog[open]'),
@@ -37,6 +41,9 @@ export const ui = extract(({document:d,window:w}) => {
     combo:visible('combo')?text('combo'):'', bonus:visible('bonus')?text('bonus'):'',
     hint:text('hint'), wind:visible('wind')?text('wind'):'',
     banked:number('total'), chain:number('chain'), best:number('best'), reason:text('reason'),
+    retry:text('againLabel'), distance:text('distance'), cameraNotice:visible('cameraName'),
+    limit:parseFloat(d.getElementById('guideRail')?.style.getPropertyValue('--limit') || '0'),
+    clearHud:separate('#field','#cue') && separate('.scorebox','#guideRail'),
     rollReady:d.getElementById('boost')?.classList.contains('ready'),
     route:parseFloat(d.getElementById('progress')?.style.width || '0'),
   };

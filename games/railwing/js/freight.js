@@ -112,9 +112,13 @@ export function freight(scene) {
     }
     panel(bed,shade,1.79,-DECK+.062,z-1.16,5.25,12.04).rotation.x=-Math.PI/2;
   }
-  for (let i=0;i<4;i++) {
-    panel(bed,paint[i===0?1:i===3?2:0],0,0,-12-i*24,WIDTH,24).rotation.x=-Math.PI/2;
+  for (let i=0;i<LENGTH/24;i++) {
+    panel(bed,paint[i===0?1:0],0,0,-12-i*24,WIDTH,24).rotation.x=-Math.PI/2;
   }
+  // The departure arrows belong on the last clear car, not under the stack.
+  paint[2].polygonOffset=true; paint[2].polygonOffsetUnits=-2;
+  const end = panel(train,paint[2],0,0,-LENGTH+12,WIDTH,24);
+  end.rotation.x=-Math.PI/2;
   // End doors, locking rods and rear stop lamps.
   for (const s of [-1,1]) {
     box(bed,0x123688,.81*s,-1.348,.007,1.54,2.34,.069);
@@ -134,7 +138,10 @@ export function freight(scene) {
   box(bed,0xffb418,0,-.65,-length-15,3.28,2.44,4);
   box(bed,0x17334a,0,.05,-length-15,3.31,.62,4.02);
   bake(bed);
-  return train;
+  return f=>{
+    train.position.z=f.s;
+    end.position.z=12-(f.course.cargo?.s ?? LENGTH);
+  };
 }
 
 // Two receivers for the same projected silhouette. A wing can shade the

@@ -1,4 +1,4 @@
-import { approach, CAMS, clamp, STEP, step } from './flight.js';
+import { approach, CAMS, clamp, retry, soloSpeed, STEP, step } from './flight.js';
 import { createView, hero } from './view.js';
 import { el, text, points, instruments, presence, showResult } from './hud.js';
 import { controls } from './input.js';
@@ -14,7 +14,7 @@ export function init(film, unavailable) {
   }
   const audio=new Cockpit(), input=controls(press,()=>audio.unlock());
   let room, progress, storage, solo=false, screen, last, stopped=false, run=0;
-  let f, train, cam, accumulator, elapsed, lastSent, cameraUntil;
+  let f, train, cam, accumulator, elapsed, lastSent, cameraUntil, startScore;
   let record={best:0,chain:0};
   const optional=fn=>{ try { return fn(); } catch { /* Offline play is independent of Labs. */ } };
   function updateRecord(data) {
@@ -59,9 +59,15 @@ export function init(film, unavailable) {
     draw(performance.now(),0);
     if (!solo) optional(()=>room?.play());
   }
-  function start() {
-    run++; cam=0; elapsed=accumulator=cameraUntil=0; lastSent=-Infinity;
-    train={distance:0,speed:27}; f=approach();
+  function resetApproach() {
+    input.clear(); cam=0; cameraUntil=0; lastSent=-Infinity;
+  }
+  function start(repeat) {
+    run++; elapsed=accumulator=0; resetApproach();
+    const clock=optional(()=>room?.clock());
+    f=repeat ? retry(f,clock) : approach();
+    startScore=f.score;
+    train=optional(()=>room?.train(clock)) ?? {distance:0,speed:soloSpeed(f.course.leg)};
     optional(()=>progress?.start('score-v1'));
     resume();
   }
@@ -74,7 +80,8 @@ export function init(film, unavailable) {
     if (screen!=='play' && screen!=='paused') return;
     show('result'); checkpoint();
     showResult(f,record.best);
-    optional(()=>progress?.finish(f.score||null));
+    // A failed retry must not publish the preceding run's bank again.
+    optional(()=>progress?.finish(f.score>startScore ? f.score : null));
   }
   function press(button) {
     const id=typeof button==='string'?button:button.id;
@@ -101,7 +108,8 @@ export function init(film, unavailable) {
       text('notice','Leaderboard unavailable · Try again later'); el('notice').hidden=false;
       setTimeout(()=>{el('notice').hidden=true;},2400);
     }
-    if (['play','restart','again'].includes(id)) start();
+    if (id==='play') start(false);
+    if (id==='restart'||id==='again') start(id==='restart'||!!f.reason);
     if (id==='pause') pause();
     if (id==='resume'&&screen==='paused') resume();
     if (id==='bank') finish();
@@ -111,10 +119,11 @@ export function init(film, unavailable) {
     }
   }
   function draw(now,dt) {
-    const live=optional(()=>room?.field(now));
-    const rivals=live?.length ? live : formation(f,elapsed,canvas.width<canvas.height?distantWingmen:wingmen);
+    const live=optional(()=>room?.field(now)) ?? [];
+    const same=live.filter(p=>p.leg===f.course.leg);
+    const rivals=same.length ? same : formation(f,elapsed,canvas.width<canvas.height?distantWingmen:wingmen);
     const labels=view.draw(f,CAMS[cam],elapsed,train.distance,rivals,dt);
-    instruments(f,train,CAMS[cam]); presence(f,room,rivals,labels);
+    instruments(f,train,CAMS[cam]); presence(f,room,rivals,labels,live);
     el('cameraName').hidden=elapsed>=cameraUntil;
   }
   function frame(now) {
@@ -142,15 +151,17 @@ export function init(film, unavailable) {
       const event=step(f,input.read(),STEP,clock==null?undefined:Math.max(0,clock-accumulator));
       for (const fx of f.effects) if (fx.at===f.time) audio.hit(fx.kind);
       if (event) audio.hit(event);
-      if (event==='lift'||event==='next') checkpoint();
-      if (event==='next') input.clear();
+      // A late rotation can still clip the stack during climb-out.
+      if (event==='next'||(event==='lift'&&!f.course.cargo)) checkpoint();
+      if (event==='next') resetApproach();
       if (f.phase==='out' && (!f.impact||f.age>=.94)) return finish();
       elapsed+=STEP;
-      train.distance+=train.speed*STEP;
+      if (clock==null) {
+        train.speed=soloSpeed(f.course.leg);
+        train.distance+=train.speed*STEP;
+      }
     }
-    const shared=optional(()=>room?.train(clock));
-    if (shared) train=shared;
-    else train.speed=Math.max(train.speed,27+Math.min(8,f.passes)*2);
+    train=optional(()=>room?.train(clock)) ?? train;
     if (f.phase!=='out' && now-lastSent>=100) {
       lastSent=now;
       optional(()=>room?.send(f,run));

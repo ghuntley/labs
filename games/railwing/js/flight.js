@@ -3,7 +3,7 @@ import { birdContact, corridor, obstruction, windAt } from './corridor.js';
 // Metres, seconds, radians. s is measured *on the train*, from its rear sill,
 // h from the tyres to the deck. No wall time or render coordinates in a pose.
 export const STEP = 1 / 120, LENGTH = 96, WIDTH = 3.4, DECK = 4.12, CLEARANCE = .69;
-export const MIN_ROLL = 20, CAMS = ['chase', 'tail', 'wheel', 'side'];
+export const MIN_ROLL = 20, FLARE_HEIGHT = 2.4, CAMS = ['chase', 'tail', 'wheel', 'side'];
 export const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(v, b));
 export const mix = (a, b, t) => a + (b - a) * t;
 const ease = t => t * t * (3 - 2 * t);
@@ -15,19 +15,28 @@ export function timetable(seconds) {
   const speed = 27 + 2 * wave;
   return { speed, distance: 18 * wave * (26 + wave) + (t - wave * 18) * speed };
 }
+export const soloSpeed = leg => 27 + 2 * Math.min(8, leg);
 export const trim = f => 50 + Math.min(16, f.passes * 2);
 export const matched = f => f.v >= 2 && f.v <= 9.5;
 export const ready = f => f.phase === 'roll' && f.roll >= MIN_ROLL && f.age >= .75;
 export const multiplier = f => 1 + Math.min(4, Math.floor(f.precision / 12));
 export function approach(passes = 0, score = 0, clock = 0, combo = 1) {
-  const sign = passes % 2 ? -1 : 1;
-  return { phase: 'air', passes, score, age: 0, s: -32, h: 9.6, x: sign * 3.3,
-    v: 13, vx: -sign * .8, vy: -1.15, bank: sign * .15, pitch: -.04,
-    throttle: passes ? 69 + Math.min(16, passes * 2) : 50,
-    roll: 0, precision: 0, wind: 0, bounce: 0, bounces: 0, reason: '',
+  const sign = passes % 2 ? -1 : 1, x = sign * 3.3, s = -32;
+  const course = corridor(passes, clock);
+  // Introduce the bridge on a matched glide. At 13 m/s even an immediate
+  // throttle cut to trim could put the prop in the first V.
+  const entry = passes === 1 || passes === 2;
+  return { phase: 'air', passes, score, age: 0, s, h: 9.6, x,
+    v: entry ? 8 : 13, vx: -sign * .8, vy: -1.15, bank: sign * .15, pitch: -.04,
+    throttle: trim({ passes }) + (entry ? 2 : passes ? 19 : 0),
+    roll: 0, precision: 0, wind: windAt(course, x, s), bounce: 0, bounces: 0, reason: '', impact: false,
     award: 0, flaring: false, boost: 0, skim: 0, sputter: 0, kick: 0,
-    course: corridor(passes, clock), encounters: [], gates: [], combo, style: 0,
-    time: 0, effects: [] };
+    course, encounters: [], gates: [], combo, style: 0, time: 0, effects: [] };
+}
+// Only the bank from previous passes survives a retry, never this pass's
+// provisional climb award, style chain, controls or collision history.
+export function retry(f, clock = 0) {
+  return approach(f.course.leg, f.phase === 'climb' ? f.score - f.award : f.score, clock);
 }
 export function drones(f) {
   if (!f.passes || f.phase !== 'air') return [];
@@ -38,6 +47,9 @@ export function drones(f) {
   return list;
 }
 function fail(f, reason, impact = false) {
+  if (f.phase === 'climb') {
+    f.score -= f.award; f.award = 0; f.passes = f.course.leg;
+  }
   f.phase = 'out'; f.reason = reason; f.age = 0; f.impact = impact;
   return 'out';
 }
@@ -147,11 +159,11 @@ export function step(f, input = {}, dt = STEP, clock = f.course.clock + dt) {
     }
     return;
   }
-  const rolling = f.phase === 'roll', canLift = ready(f);
+  const rolling = f.phase === 'roll', wasReady = ready(f);
   f.throttle = clamp((input.throttle ?? f.throttle) + power * dt * 38, 0, 100);
   // Latch a short boost tap through engine spool-up, even on a slow frame.
-  f.boost = action && canLift ? .55 : Math.max(0, f.boost - dt);
-  if (f.boost) f.throttle = 100;
+  f.boost = Math.max(0, f.boost - dt);
+  if (f.boost || (action && wasReady)) f.throttle = 100;
   f.sputter = Math.max(0, f.sputter - dt);
   f.kick *= Math.exp(-dt * 3);
   const loss = clamp(f.sputter) * (6.5 + Math.sin(f.time * 42));
@@ -163,9 +175,9 @@ export function step(f, input = {}, dt = STEP, clock = f.course.clock + dt) {
 
   const t = f.age;
   f.wind = windAt(f.course, f.x, f.s);
-  // Hands-off first approach is trimmed to the centreline. On later passes
-  // the pilot has to finish the intercept and counter-steer through gusts.
-  const trimX = f.passes ? (rolling ? 0 : t < 3 ? .39 : .095) : rolling ? .35 : .8;
+  // Ease out the centreline assist as the wind and obstacle count grow.
+  const glide = !f.passes ? .8 : f.passes < 3 ? .5 : t < 3 ? .39 : .095;
+  const trimX = rolling ? (f.passes < 3 ? .35 : 0) : glide;
   const rudder = steer * (rolling ? 1.55 : mix(1.8, 4, clamp(f.h / 5)));
   const drift = f.wind * (rolling ? .28 : 1) - (steer ? 0 : f.x * trimX);
   f.vx = mix(f.vx, rudder + drift + f.kick, dt * (rolling ? 8 : 4.8));
@@ -180,13 +192,15 @@ export function step(f, input = {}, dt = STEP, clock = f.course.clock + dt) {
     f.roll += f.v * dt;
     f.precision += f.v * dt * clamp(1 - Math.abs(f.x) / CLEARANCE);
     if (f.roll >= 10 && f.roll - f.v * dt < 10 && f.precision > 8) bonus(f, 'centerline', 50);
+    const canLift = ready(f);
+    if (canLift && action) f.boost = .55;
     if (canLift && (f.boost || pitch > .32) && f.v > 10) {
       f.phase = 'climb'; f.age = 0; f.wind = 0; f.passes++;
       f.award += Math.floor(f.roll * 10 * multiplier(f)) + 100 * f.passes + f.style;
       f.score += f.award; f.style = 0;
       return 'lift';
     }
-    if (!canLift && ready(f)) return 'ready';
+    if (!wasReady && canLift) return 'ready';
     return;
   }
   if (Math.abs(f.x) > 14) return fail(f, 'Off course');
@@ -197,7 +211,7 @@ export function step(f, input = {}, dt = STEP, clock = f.course.clock + dt) {
       return fail(f, 'Drone strike');
     }
   }
-  f.flaring = action && f.h < 3.5;
+  f.flaring = action && f.h < FLARE_HEIGHT;
   f.bounce = Math.max(0, f.bounce - dt);
   const sink = -1.52 + .56 * clamp(1 - f.h / 2) + .046 * (f.v - 6.6);
   const climb = f.flaring ? -.54 + pitch * 1.6 : sink + pitch * 3.6;

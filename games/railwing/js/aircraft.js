@@ -174,7 +174,9 @@ export function aircraft(scene, team = 0) {
   const prop = root.getObjectByName('prop');
   const flaps = [-1,1].map(s => [root.getObjectByName('aileron' + s), root.getObjectByName('elevator' + s), s]);
   return { root, pose(f, time, z = 0) {
-    root.position.set(f.x, f.h + Math.sin(f.pitch)*(-.73) + Math.abs(f.bank)*.73, z);
+    // The mains sit .73 m forward, with tyre edges .983 m either side.
+    const lift = .983 * Math.abs(Math.sin(f.bank)) * Math.cos(f.pitch) - .73 * Math.sin(f.pitch);
+    root.position.set(f.x, f.h + lift, z);
     const yaw = -.017 * f.vx - .059 * (f.kick || 0) + .038 * (f.wind || 0);
     root.rotation.set(f.pitch, yaw, f.bank, 'YXZ');
     prop.rotation.z = f.phase==='out' ? 1.3 : time * 48 + (f.sputter || 0) * 32;

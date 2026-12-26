@@ -174,7 +174,7 @@ export function createView(canvas, film) {
   function draw(f,mode,time,distance,rivals=[],dt=0) {
     resize(dt); frame(f,mode,time);
     pilot.draw(f,time,0,f.phase==='climb'||!!f.sputter||Math.abs(f.bank)>.18||f.flaring);
-    shadow(f); contact(f); train.position.z=f.s;
+    shadow(f); contact(f); train(f);
     land(distance+f.s,camera,time);
     others.forEach(o=>o.p.visible=false);
     rivals.forEach((r,i)=>{

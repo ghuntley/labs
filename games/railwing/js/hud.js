@@ -1,4 +1,5 @@
-import { clamp, LENGTH, CLEARANCE, MIN_ROLL, matched, ready, trim, multiplier, drones } from './flight.js';
+import { clamp, LENGTH, CLEARANCE, FLARE_HEIGHT, MIN_ROLL, matched, ready, trim, multiplier, drones } from './flight.js';
+import { GANTRY_REACH, underBridge } from './corridor.js';
 
 export const el=id=>document.getElementById(id);
 export function text(id,value) {
@@ -37,20 +38,22 @@ export function instruction(f) {
     }
     return ['Match speed','Keep throttle in green'];
   }
+  // Warn about the intercept, not the altitude several metres before it.
+  const heightAt=s=>f.h+f.vy*Math.max(0,s-f.s)/f.v;
   for (const d of drones(f)) {
-    if (d.s-f.s<15 && d.s>=f.s && Math.abs(f.x-d.x)<5 && Math.abs(d.h-f.h-1.16)<1.4) {
-      return ['Drone!',d.h>=f.h+1.16?'Dive below':'Climb above','warn'];
+    if (d.s-f.s<15 && d.s>=f.s && Math.abs(f.x-d.x)<5 && Math.abs(d.h-heightAt(d.s)-1.16)<1.4) {
+      return ['Drone!',d.h>=heightAt(d.s)+1.16?'Dive below':'Climb above','warn'];
     }
   }
   if (f.s<0 && f.h<1.9) return ['Pull up!',touch()?'Stick up':'W or ↑','warn'];
-  if (flock && flock.s<0) return ['Bird flock ahead',`${Math.ceil(flock.s-f.s)} m · Duck under`,'warn'];
+  if (flock && flock.s<0) return ['Bird flock ahead',`${Math.ceil(flock.s-f.s)} m · Glide under`,'warn'];
   if (gantry && f.s<=gantry.s && gantry.s-f.s<23) {
-    const under=f.h<gantry.bottom-2.7;
+    const under=underBridge(f,gantry,heightAt(gantry.s-GANTRY_REACH));
     return ['Signal bridge',`${Math.ceil(gantry.s-f.s)} m · ${under?'Hold low':'Dive under or climb over'}`,under?'good':'warn'];
   }
-  if (flock && f.h>2.4) return ['Bird flock ahead',`${Math.ceil(flock.s-f.s)} m · Drop to the deck`,'warn'];
+  if (flock && f.h>FLARE_HEIGHT) return ['Bird flock ahead',`${Math.ceil(flock.s-f.s)} m · Drop to the deck`,'warn'];
   if (f.h<2.7 && Math.abs(f.x)>CLEARANCE) return [f.x>0?'Steer left':'Steer right','Line up both wheels','warn'];
-  if (f.h<2.4) return [f.flaring?'Flaring':'Flare',f.flaring?'Ease onto the deck':touch()?'Hold flare for a soft landing':'Hold Space for a soft landing'];
+  if (f.h<FLARE_HEIGHT) return [f.flaring?'Flaring':'Flare',f.flaring?'Ease onto the deck':touch()?'Hold flare for a soft landing':'Hold Space for a soft landing'];
   return ['On approach',Math.abs(f.x)>CLEARANCE ? 'Line up with the strip' : 'Glide onto the blue strip'];
 }
 export function instruments(f,train,cam) {
@@ -92,7 +95,7 @@ export function instruments(f,train,cam) {
   text('distance',f.phase==='climb'?'Climb':f.s<0?`Deck in ${Math.ceil(-f.s)} m`:
     cargo?`High car ${Math.max(0,Math.ceil(cargo.s-f.s))} m`:`${Math.max(0,Math.ceil(LENGTH-f.s))} m left`);
   text('action',f.phase==='air'?'Flare':'Boost');
-  el('boost').classList.toggle('ready',ready(f) || (f.phase==='air'&&f.h<2.4));
+  el('boost').classList.toggle('ready',ready(f) || (f.phase==='air'&&f.h<FLARE_HEIGHT));
   el('lever').setAttribute('aria-valuenow',Math.round(f.throttle));
   el('handle').style.bottom=el('power').style.height=`${f.throttle}%`;
   el('zone').style.bottom=`${trim(f)-14}%`;
@@ -104,11 +107,11 @@ export function instruments(f,train,cam) {
   }
   text('hint',hint); el('cue').dataset.kind=kind;
 }
-export function presence(f,room,rivals,labels) {
+export function presence(f,room,rivals,labels,live) {
   const count=room?.online ? room.peers.size+1 : 0;
   text('live',count ? `Live · ${count} ${count===1?'pilot':'pilots'}`:'Solo · Ghosts');
   el('live').classList.toggle('online',!!count);
-  const board=[{...f,name:'You'},...rivals.filter(p=>p.live)].sort((a,b)=>b.score-a.score);
+  const board=[{...f,name:'You'},...live].sort((a,b)=>b.score-a.score);
   const pilots=el('pilots');
   while (pilots.childElementCount>board.length) pilots.lastChild.remove();
   board.forEach((p,i)=>{
@@ -135,6 +138,7 @@ export function presence(f,room,rivals,labels) {
   });
 }
 export function showResult(f,best) {
+  text('againLabel',f.reason && f.course.leg ? `Retry pass ${f.course.leg+1}` : 'Fly again');
   text('reason',f.reason||'Flight complete'); text('total',`${points(f.score)} pts`);
   text('chain',f.passes); text('pb',points(best)); text('roll',`${Math.floor(f.roll)} m`);
   const hints={

@@ -169,6 +169,7 @@ kbd{display:inline-block;font:inherit;font-size:.92em;min-width:1.62em;text-alig
   #labels span{font-size:10px}
   #pilots{display:block}#pilots li:only-child{display:none}#pilots:not(:has(li+li)){margin:0}
   #pilots li{gap:.45em;font-size:11px}
+  #field:has(li+li)~#cue{top:calc(var(--top) + 142px)}
   #guideRail{width:53%}
 }
 @media(orientation:landscape) and (max-height:540px){
@@ -186,6 +187,7 @@ kbd{display:inline-block;font:inherit;font-size:.92em;min-width:1.62em;text-alig
 }
 @media(max-width:380px){.scorebox{font-size:11px}.scorebox div{gap:.24em}#combo{font-size:10px;margin-right:.3em}}
 @media(max-width:355px){#game #mode{font-size:14px}#guideRail{width:51%;padding-inline:.74em}#field{font-size:11px}#pilots li{font-size:10px}}
-@media(max-height:700px) and (orientation:portrait){#bonus{top:30%;bottom:auto;font-size:15px}}
+@media(max-height:700px) and (orientation:portrait){#bonus{top:30%;bottom:auto;font-size:15px}#field:has(li+li)~#bonus{top:calc(var(--top) + 208px)}}
 @media(max-height:625px) and (orientation:portrait){#cue{top:calc(var(--top) + 88px)}#game #boost{font-size:14px}.instruments{font-size:10px}#game #play{height:1.88em}}
+@media(max-width:740px) and (orientation:landscape){#guideRail{left:56%}}
 @media(max-width:580px) and (orientation:landscape){#guideRail{display:none}#cue{top:var(--top)}#hud .instruments{font-size:10px}}

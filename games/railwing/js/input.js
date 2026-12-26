@@ -79,7 +79,7 @@ export function controls(press, unlock) {
       if (k==='KeyR' && screen!=='title') return press('restart');
       if (k==='KeyC' && playing()) return press('camera');
       if ((k==='Enter'||k==='Space') && (screen==='title'||screen==='result')) {
-        e.preventDefault(); return press('play');
+        e.preventDefault(); return press(screen==='result'?'again':'play');
       }
     }
     if (playing() && flightKeys.includes(k)) {

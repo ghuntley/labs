@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { approach, CLEARANCE, director, drones, LENGTH, MIN_ROLL, multiplier, ready, step, STEP, timetable, trim } from '../../games/railwing/js/flight.js';
+import { approach, CLEARANCE, director, drones, LENGTH, matched, MIN_ROLL, multiplier, ready, retry, soloSpeed, step, STEP, timetable, trim } from '../../games/railwing/js/flight.js';
 import { trailer } from '../../games/railwing/js/trailer.js';
 
 function fly(f, seconds, control=()=>({})) {
@@ -39,6 +39,67 @@ test('trimmed pass: mains then tail then rollout, boost through spool up, cut to
   assert.deepEqual(fly(f,3),['next']); assert.equal(f.passes,1);
   assert.ok(f.score>points,'climb gates add to the banked pass'); assert.ok(f.throttle>trim(f));
   assert.ok(drones(f).length && f.wind!==0);
+});
+
+test('boost alone flies 1 → 2 → 3, with fresh mirrored finals and no double banking',()=>{
+  for (const epoch of [null,17.8,139]) {
+    const f=approach(0,0,epoch??0);
+    let ticks=0;
+    for (const leg of [0,1]) {
+      const bank=f.score, events=[];
+      let touchdown;
+      while (f.course.leg===leg && ++ticks<4000) {
+        const event=step(f,{action:ready(f)},STEP,epoch===null?undefined:epoch+ticks*STEP);
+        assert.notEqual(f.phase,'out',f.reason);
+        if (event) events.push(event);
+        if (event==='touch') touchdown=f.s;
+        if (f.phase==='roll') {
+          assert.equal(f.h,0); assert.ok(Math.abs(f.x)<=CLEARANCE);
+          assert.ok(Math.abs(f.s-touchdown-f.roll)<1e-9);
+          assert.equal(f.score,bank);
+        }
+        if (event==='lift') {
+          assert.equal(f.course.leg,leg); assert.equal(f.passes,leg+1);
+          assert.ok(f.roll>=MIN_ROLL && f.s<(f.course.cargo?.s??LENGTH)-20);
+        }
+        if (f.phase==='climb') {
+          assert.equal(f.score,bank+f.award);
+          if (f.s>=90) assert.deepEqual(f.gates,[true,true,true]);
+        }
+      }
+      assert.deepEqual(events,['touch','ready','lift','next']);
+      assert.ok(f.score>bank && f.combo>1);
+      assert.deepEqual(f,approach(leg+1,f.score,f.course.clock,f.combo));
+      assert.deepEqual([f.s,f.h,f.x,f.pitch],[-32,9.6,leg?3.3:-3.3,-.04]);
+      assert.ok(f.x*f.vx<0 && f.x*f.bank>0 && f.vy<0 && matched(f));
+      assert.equal(soloSpeed(f.course.leg),leg?31:29);
+      assert.ok(Math.abs(f.course.clock-((epoch??0)+ticks*STEP))<1e-8);
+    }
+  }
+});
+
+test('retry restores only completed passes, even during a crash or climb, then reaches pass 3',()=>{
+  const bank=2310, f=approach(1,bank,41,5);
+  assert.deepEqual(fly(f,18),['touch','ready','out']);
+  assert.equal(f.reason,'High car strike'); assert.ok(f.impact && f.roll>20 && f.style);
+  const again=retry(f);
+  assert.deepEqual(again,approach(1,bank));
+  assert.deepEqual(fly(again,10,p=>({action:ready(p)})),['touch','ready','lift']);
+  assert.deepEqual(retry(again,73),approach(1,bank,73));
+  assert.deepEqual(fly(again,4),['next']);
+  assert.equal(again.course.leg,2); assert.ok(again.score>bank);
+  const missed=approach(1,bank);
+  fly(missed,4,()=>({pitch:-1}));
+  assert.equal(missed.reason,'Short of the deck');
+  assert.deepEqual(retry(missed),approach(1,bank));
+});
+
+test('a single boost tap on the tick crossing 20 m survives spool-up',()=>{
+  const f=approach(1);
+  Object.assign(f,{phase:'roll',age:3,roll:MIN_ROLL-.01,x:0,vx:0,h:0,s:39,v:7});
+  assert.equal(step(f,{action:true}),'ready');
+  assert.deepEqual(fly(f,.5),['lift']);
+  assert.equal(f.passes,2);
 });
 
 test('intentional full power and pitch also rotate; throttle alone will overrun',()=>{

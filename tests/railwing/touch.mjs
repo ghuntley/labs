@@ -26,7 +26,17 @@ async function device(viewport, offline=false) {
   if (offline) await page.route('**/sdk/labs.js',route=>route.abort());
   await page.goto(url);
   await page.waitForSelector('#scene[data-engine]');
-  return {page,tap,center,touch,epoch:()=>epoch};
+  async function final(pass) {
+    await page.waitForFunction(n=>document.body.dataset.screen==='play' &&
+      Number(document.getElementById('pass').textContent)===n && document.getElementById('hud').dataset.phase==='air',pass);
+    assert.equal(await page.getAttribute('#hud','data-camera'),'chase');
+    assert.equal(await page.getAttribute('#boost','aria-pressed'),'false');
+  }
+  async function launch() {
+    await page.waitForSelector('#hud[data-phase="roll"] #boost.ready');
+    await tap('boost'); await page.waitForSelector('#hud[data-phase="climb"]');
+  }
+  return {page,tap,center,touch,final,launch,epoch:()=>epoch};
 }
 try {
   const small=await device({width:320,height:568},true);
@@ -60,8 +70,18 @@ try {
     await page.waitForSelector('#hud[data-camera="wheel"]');
     await tap('pause'); await tap('restart');
   }
+  await tap('camera'); await small.launch(); await small.final(2);
+  const bank=await page.textContent('#score');
+  await tap('camera'); await tap('pause'); await tap('restart'); await small.final(2);
+  assert.equal(await page.textContent('#train'),'104');
+  await page.keyboard.down('s'); await page.waitForSelector('#result:visible'); await page.keyboard.up('s');
+  assert.equal(await page.textContent('#againLabel'),'Retry pass 2');
+  await tap('again'); await small.final(2);
+  assert.equal(await page.textContent('#score'),bank);
+  await small.launch(); await small.final(3);
+  assert.equal(await page.textContent('#train'),'112');
   await tap('pause'); await tap('quit'); await page.close();
-  console.log('Portrait, landscape, offline, real multi-touch, cancellation and menu clicks passed');
+  console.log('Portrait, landscape, offline touch, cancellation, pass 2 restart, crash, retry and pass 3 passed');
 
   const [a,b]=await Promise.all([device({width:390,height:844}),device({width:844,height:390})]);
   await a.tap('play'); await a.page.waitForSelector('#live.online');
@@ -71,12 +91,17 @@ try {
   assert.ok(a.epoch()>0); assert.equal(a.epoch(),b.epoch());
   assert.equal(await a.page.textContent('#train'),await b.page.textContent('#train'));
   await b.page.waitForFunction(()=>Array.from(document.querySelectorAll('#labels span:not([hidden])')).some(s=>/Guest-.+ · (Touchdown|Rollout)/.test(s.textContent)));
-  await a.page.waitForSelector('#boost.ready'); await a.tap('boost');
-  await a.page.waitForSelector('#hud[data-phase="climb"]');
+  await a.launch();
   await b.page.waitForFunction(()=>document.querySelector('#pilots li:not(.me) b')?.textContent!=='0' && document.querySelector('#pilots li:not(.me) b'));
+  await a.final(2);
+  assert.equal(await a.page.locator('#pilots li').count(),2);
+  assert.equal(await a.page.locator('#labels span:visible').filter({hasText:'Guest-'}).count(),0);
   await b.tap('pause'); await a.page.waitForFunction(()=>document.getElementById('live').textContent==='Live · 1 pilot');
+  await a.tap('camera'); await a.page.keyboard.press('r'); await a.final(2);
+  assert.equal(a.epoch(),b.epoch());
+  await a.launch(); await a.final(3);
   await a.tap('pause'); await a.tap('bank'); await a.page.waitForSelector('#result:visible');
-  assert.equal(await a.page.textContent('#chain'),'1');
+  assert.equal(await a.page.textContent('#chain'),'2');
   await a.page.close(); await b.page.close();
   console.log('Independent room seats, shared train clock, rival rollout, liftoff, score and pause passed');
 
