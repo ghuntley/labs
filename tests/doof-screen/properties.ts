@@ -24,6 +24,23 @@ export const one_live_display_and_correct_telegraph = always(() => {
     (u.hint === 'Perfect!' || u.hint === 'Good!' || u.hint === 'Tap ' + ['Pokies','Crying','Floss dog','Toast'][u.target]) &&
     ['m0','m1','m2','m3','left','right','pause'].every(id => !!u.clicks[id]);
 });
+export const motion_preference_is_consistent_and_quiets_the_pulse = always(() => {
+  const u = ui.current;
+  return !u.screen || !u.motion || u.motionButtons && (u.screen !== 'hud' || u.motion === 'on' || u.pulse === '0');
+});
+export const leaving_play_drops_all_held_controls = always(() => ui.current.screen === 'hud' || !ui.current.held);
+export const preview_is_for_one_different_pad_after_a_hit = always(() => {
+  const u = ui.current;
+  if (u.screen !== 'hud') return true;
+  if (u.hint.startsWith('Tap ')) return !u.preview && u.activePad === `m${u.target}`;
+  return !u.activePad && (!u.preview || (u.finalBeat && /^m[0-3]$/.test(u.preview) && u.preview !== `m${u.target}` &&
+    ['Next','Tap','Queued'].includes(u.badge ?? '') && (u.badge !== 'Queued' || u.live === u.preview)));
+});
+export const brace_has_one_direction_and_never_obscures_save_it = always(() => {
+  const u = ui.current;
+  return u.screen !== 'hud' || !u.warning || (!u.danger && (u.lean === 'left' || u.lean === 'right') &&
+    ['Gust','Bass drop','Surge'].includes(u.force));
+});
 export const valid_live_instruments = always(() => {
   const u = ui.current;
   return u.screen !== 'hud' || (u.charge > 0 && u.charge <= 100 && u.hearts > 0 && u.hearts <= 3 &&

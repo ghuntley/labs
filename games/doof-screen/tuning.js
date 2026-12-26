@@ -1,0 +1,63 @@
+// Tilt is measured from centre to the red line (one unit). Times are seconds
+// on the set clock, independent of the display, audio and scenery refresh rates.
+export const tuning = {
+  simulationHz: 120,
+  maxCatchUpSec: .1,
+  beatSec: .5,
+  perfectWindowSec: .1,
+
+  newestInputEnabled: true,
+  tapTiltPerSec: .51,
+  tapLimitTiltPerSec: 2.2,
+  edgeTapWidthRatio: .22,
+  doubleTapSec: .33,
+
+  shapedDragEnabled: true,
+  dragTravelWidthRatio: .14,
+  dragTravelPx: 68,
+  dragDeadZoneRatio: .15,
+  dragExponentUnitless: 1.6,
+
+  callBufferEnabled: true,
+  callPreviewSec: .5,
+  callBufferSec: .1,
+
+  countersteerEnabled: true,
+  counterTorqueRatio: 2,
+  driveTiltPerSec2: 5.5,
+  tapeDriveTiltPerSec2: .4,
+  dampingPerSec: 3.1,
+  tapeDampingPerSec: .6,
+  gravityPerSec2: .91,
+
+  warningEnabled: true,
+  warningLeadSec: .6,
+  shoveLabelSec: 1,
+  phaseForceRatio: .17,
+  tapeResistanceRatio: .12,
+  bassKickTiltPerSec: 1.05,
+  surgeKickTiltPerSec: .73,
+  gustKickTiltPerSec: .22,
+  gustPeakTiltPerSec2: 1.38,
+  windTiltPerSec2: .35,
+  warmupWindTiltPerSec2: .16,
+  beatKickTiltPerSec: .16,
+  beatSwayRadPerSec: 5,
+  swayTiltPerSec2: .26,
+  swayRadPerSec: 3.1,
+
+  saveTilt: .78,
+  sweetTilt: .28,
+  bonkTilt: 1,
+  crashTilt: 1.28,
+  packReachTilt: .13,
+  bonkRecoverySec: .28,
+  bonkSpeedRatio: .32,
+  reboundTiltRatio: .47,
+  reboundTiltPerSec: .85,
+
+  reactionSec: .93,
+  reactionEaseSec: .17,
+  pulseDecayPerSec: 10,
+  bonkFlashOpacityRatio: .14,
+};

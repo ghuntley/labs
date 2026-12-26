@@ -62,7 +62,7 @@ test('one red excursion costs one heart, breaks a combo, rebounds and grants rec
     s.tilt = RED; s.speed = 0;
     step(s); assert.equal(s.bonks, n); assert.equal(s.streak, 0); assert.equal(s.longest, 1);
     if (n < 3) {
-      assert.ok(!s.end); run(s, () => 0, s.recovery);
+      assert.ok(!s.end); run(s, () => 0, Math.ceil(s.recoverySec * HZ));
       assert.equal(s.bonks, n); assert.ok(s.tilt < .7 && s.speed < 0);
     }
   }

@@ -61,7 +61,11 @@
       <div id="hudRig" class="rig"></div>
       <div id="reaction" hidden><strong id="verdict"></strong><span id="quip"></span></div>
       <div id="controls">
-        <div id="tally"><span><b id="streak">0</b> streak</span><span><b id="mates">0</b> mates</span></div>
+        <div id="tally">
+          <span><b id="streak">0</b> streak</span>
+          <span id="warning" hidden><svg aria-hidden="true"><use href="#arrow"/></svg>Brace</span>
+          <span><b id="mates">0</b> mates</span>
+        </div>
         <div id="balance">
           <button class="key pad" id="left" aria-label="Lean left"><svg><use href="#arrow"/></svg><kbd>A</kbd></button>
           <div id="level">
@@ -71,7 +75,7 @@
           <button class="key pad" id="right" aria-label="Lean right"><svg><use href="#arrow"/></svg><kbd>D</kbd></button>
         </div>
         <div id="deck">
-          <button id="m0" class="key pad"><kbd>1</kbd><canvas width="16" height="16"></canvas>Pokies</button>
+          <button id="m0" class="key pad"><kbd>1</kbd><canvas width="16" height="16"></canvas>Pokies<span id="next" hidden></span></button>
           <button id="m1" class="key pad"><kbd>2</kbd><canvas width="16" height="16"></canvas>Crying</button>
           <button id="m2" class="key pad"><kbd>3</kbd><canvas width="16" height="16"></canvas>Floss dog</button>
           <button id="m3" class="key pad"><kbd>4</kbd><canvas width="16" height="16"></canvas>Toast</button>
@@ -82,7 +86,8 @@
       <div class="panel">
         <h2>Paused</h2><p>Hydrate, mate.</p>
         <button class="key primary" id="resume">Resume</button>
-        <div class="row"><button id="effects" class="key">Sound on</button><button id="quit" class="key">Quit set</button></div>
+        <div class="row"><button id="effects" class="key">Sound on</button><button id="motion" class="key" aria-label="Motion and flashes">Motion on</button></div>
+        <button id="quit" class="key">Quit set</button>
       </div>
     </section>
     <section id="result" class="overlay" hidden>
@@ -107,10 +112,10 @@
     <section id="guide" class="overlay" hidden>
       <div class="panel">
         <h2>How to play</h2>
-        <p><b>Keep it upright.</b> Drag the pole or tap left/right (A/D or arrows). Green doubles hype. Red bonks a raver. Steer back fast or crash!</p>
-        <p><b>Match the call.</b> Tap the glowing meme (1–4) once per call. Time it to the flashing ring for Perfect. Chain hits for a multiplier and bring your mates home.</p>
+        <p><b>Keep it upright.</b> Drag the pole or use left/right (A/D or arrows). Brace in the arrow direction before a shove. Green doubles hype. Red bonks a raver!</p>
+        <p><b>Match the call.</b> Tap the lit meme (1–4) on a beat for Perfect. Chain hits for a multiplier. After a hit, watch for NEXT. When it says TAP, you can press a little early.</p>
         <p><b>Last 60 seconds.</b> Perfects and catching green + packs with the balance needle recharge you. Three bonks or a flat battery ends the set. Esc pauses.</p>
-        <button id="gotIt" class="key primary">Got it</button>
+        <div class="row"><button id="guideMotion" class="key" aria-label="Motion and flashes">Motion on</button><button id="gotIt" class="key primary">Got it</button></div>
       </div>
     </section>
     <section id="offline" class="overlay" hidden>

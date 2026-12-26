@@ -12,6 +12,9 @@ export const ui = extract(({ document: d, window: w }) => {
   const buttons = Array.from(d.querySelectorAll<HTMLButtonElement>('#game button[id]')).filter(b => visible(b.id));
   const controls = ['left','right','m0','m1','m2','m3'];
   const pressed = (id: string) => node(id)?.getAttribute('aria-pressed') === 'true';
+  const motion = d.body?.dataset.motion;
+  const badge = visible('next') ? node('next') : null;
+  const warning = visible('warning') ? node('warning') : null;
   return {
     screen, listed: !['/', '/games/'].includes(path) || d.querySelectorAll('a[href="/games/doof-screen/"]').length === 1,
     visible: ['title','guide','offline','hud','paused','result','shed'].filter(visible).join(','),
@@ -22,7 +25,13 @@ export const ui = extract(({ document: d, window: w }) => {
     dialog: !!d.querySelector('dialog[open]'), boards: Array.from(d.querySelectorAll<HTMLOptionElement>('#labs-category option'), o => o.value),
     charge: number('charge'), score: number('score'), streak: number('streak'), mates: number('mates'),
     hearts: d.querySelectorAll('#health svg:not(.lost)').length, multi: number('multi'),
-    target: Number(node('cue')?.dataset.target), call: text('call'), hint: text('instruction'),
+    target: Number(node('cue')?.dataset.target), call: text('call'), hint: text('instruction'), clock: text('clock'),
+    motion, motionButtons: ['motion','guideMotion'].every(id =>
+      pressed(id) === (motion === 'on') && text(id) === `Motion ${motion}` && touch(id) === 'manipulation'),
+    pulse: node('cue')?.style.getPropertyValue('--pulse'), held: controls.some(id => node(id)?.dataset.held === 'true'),
+    preview: badge?.parentElement?.id, badge: badge?.textContent, finalBeat: !!d.querySelector('#beats i:last-child.lit'),
+    activePad: d.querySelector('#deck .target')?.id, force: text('force'), lean: warning?.dataset.lean,
+    warning: !!warning, danger: node('level')?.classList.contains('danger'),
     live: controls.slice(2).filter(pressed).join(','), tilt: parseFloat(node('needle')?.style.left ?? ''),
     best: number('best'), total: number('total'), longest: number('longest'), reason: node('result')?.dataset.reason,
     credits: number('credits'), earned: number('earned'), levels: Array.from(d.querySelectorAll<HTMLElement>('.part'), b => Number(b.dataset.level)),

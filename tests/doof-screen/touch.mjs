@@ -3,7 +3,7 @@
 import { createRequire } from 'node:module';
 import assert from 'node:assert/strict';
 const { chromium, webkit } = createRequire(import.meta.url)('playwright-core');
-const origin = 'http://localhost:8766/games/doof-screen/';
+const origin = process.env.DOOF_URL ?? 'http://localhost:8766/games/doof-screen/';
 const errors = [];
 async function exercise(browser, width, height, cdp) {
   const phone = width < 1000;
@@ -55,9 +55,14 @@ async function exercise(browser, width, height, cdp) {
     await tap(id);
     if(id.startsWith('m')) await page.waitForSelector(`#${id}[aria-pressed=true]`);
   }
-  await tap('pause'); await screen('paused'); await tap('effects'); await tap('resume'); await screen('hud');
+  await tap('pause'); await screen('paused'); await tap('effects');
+  const originalMotion = await page.getAttribute('body','data-motion');
+  await tap('motion'); assert.notEqual(await page.getAttribute('body','data-motion'),originalMotion);
+  await tap('resume'); await screen('hud');
   await tap('pause'); await tap('quit'); await screen('title');
-  await tap('help'); await screen('guide'); await tap('gotIt');
+  await tap('help'); await screen('guide'); await tap('guideMotion');
+  assert.equal(await page.getAttribute('body','data-motion'),originalMotion);
+  await tap('gotIt');
   await tap('workshop'); await screen('shed');
   for (const id of ['pole','panels','bank','tape','again']) await centre(id);
   await tap('back'); await screen('title');
@@ -69,6 +74,47 @@ async function exercise(browser, width, height, cdp) {
   assert.equal(await page.getAttribute('#pole','data-level'),'1');
   await tap('again'); await screen('hud');
   await page.close(); console.log(browser.browserType().name(), width, height, 'first tap, controls, shed, replay OK');
+}
+// Real touch start/end with a controlled browser clock, so the downbeat
+// cannot slip between a test observation and the next dispatched tap.
+async function timing(browser) {
+  const page = await browser.newPage({ viewport:{width:390,height:844}, hasTouch:true, isMobile:true, reducedMotion:'reduce' });
+  page.on('pageerror', e => errors.push(e.message));
+  await page.clock.install({ time:new Date('2026-01-01T00:00:00Z') });
+  await page.clock.pauseAt(new Date('2026-01-01T00:00:01Z'));
+  await page.goto(origin, { waitUntil:'domcontentloaded' });
+  const tap = async id => {
+    const { x,y,width,height } = await page.locator('#'+id).boundingBox();
+    await page.touchscreen.tap(x+width/2,y+height/2);
+  };
+  const elapse = async ms => {
+    // Keep each simulated interval below the game's background catch-up cap.
+    while (ms > 0) { await page.clock.fastForward(Math.min(ms,50)); ms -= 50; }
+  };
+  assert.equal(await page.getAttribute('body','data-motion'),'off');
+  await tap('play'); await tap('m2'); await elapse(1550);
+  assert.equal(await page.textContent('#m0 #next'),'Next');
+  await elapse(400);
+  assert.equal(await page.textContent('#next'),'Tap');
+  await tap('m0');
+  assert.equal(await page.getAttribute('#m0','data-held'),'false');
+  assert.equal(await page.textContent('#next'),'Queued');
+  await elapse(100);
+  assert.equal(await page.textContent('#streak'),'2');
+  assert.equal(await page.textContent('#instruction'),'Perfect!');
+  assert.equal(await page.evaluate(() => document.getAnimations().length),0);
+  await elapse(1900);
+  assert.ok(await page.isVisible('#warning'));
+  assert.equal(await page.textContent('#force'),'Gust');
+  await tap('m1'); assert.equal(await page.textContent('#next'),'Queued');
+  await page.keyboard.down('KeyA'); await tap('pause'); await elapse(200);
+  await tap('resume'); await page.keyboard.down('KeyA'); // OS auto-repeat, not a fresh press
+  assert.equal(await page.getAttribute('#left','data-held'),'false');
+  await page.keyboard.up('KeyA'); await elapse(100);
+  assert.equal(await page.textContent('#instruction'),'Tap Crying');
+  assert.equal(await page.textContent('#streak'),'2');
+  assert.equal(await page.isVisible('#warning'),false);
+  await page.close(); console.log('Reduced motion, early touch release, brace, pause and held key reset OK');
 }
 async function saves(browser) {
   const page = await browser.newPage({ viewport:{width:390,height:844}, hasTouch:true,isMobile:true });
@@ -105,7 +151,7 @@ for (const engine of process.env.WEBKIT ? [chromium,webkit] : [chromium]) {
   const browser = await engine.launch(engine === chromium ? { executablePath:process.env.CHROME } : {});
   try {
     for (const [w,h] of [[390,844],[375,667],[844,390],[667,375],[1280,800]]) await exercise(browser,w,h,engine===chromium);
-    if (engine === chromium) await saves(browser);
+    if (engine === chromium) { await timing(browser); await saves(browser); }
   } finally { await browser.close(); }
 }
 assert.deepEqual(errors, []);

@@ -1,6 +1,7 @@
 import { matrix, box as b, surface } from './pixels.js';
 import { venue, glow } from './venue.js';
-import { beatPhase, deck } from './set.js';
+import { deck, pulse } from './set.js';
+import { tuning } from './tuning.js';
 
 // The two boards share the same screw pattern, but have independent edge
 // connectors. Draw the case in LED-pitch units at the matrix raster scale.
@@ -92,13 +93,16 @@ export function createScene(canvas) {
     const ground=view==='title' ? Math.min(.69*h,menu.y-(w<h?.069:.046)*h) : floor-.105*h;
     background=venue(w,h,ground,view);
   }
-  function draw(time,s,upgrades) {
+  function draw(time,s,upgrades,reduced) {
     if (!w || !h) return;
+    // Freeze only decorative movement. Live tilt and meme selection still
+    // use the current set, never a snapshot of it.
+    if (reduced) time = 0;
     const title=mode==='title', shed=mode==='shed', playing=mode==='hud';
     const id=title?4:shed?2:s.live, color=title?'#20caff':deck[id].color;
-    const beat=playing?Math.exp(-beatPhase(s)*5):Math.exp(-(time*2%1)*5);
+    const beat=reduced ? 0 : pulse(time);
     c.imageSmoothingEnabled=false;
-    c.drawImage(background(time,beat,playing?s:null),0,0,w,h);
+    c.drawImage(background(time,beat,playing?s:null,reduced),0,0,w,h);
     const {x,floor,top}=rig;
     const length=floor-rig.y;
     const tilt=playing?s.tilt:0;
@@ -143,12 +147,15 @@ export function createScene(canvas) {
         c.globalCompositeOperation='source-over'; c.globalAlpha=1;
       }
     }
+    if (playing && !reduced && s.recoverySec > 0) {
+      const alpha = tuning.bonkFlashOpacityRatio * s.recoverySec / tuning.bonkRecoverySec;
+      b(c,-54*u,-24*u,width,48*u,`rgba(255,20,75,${alpha})`);
+    }
     c.restore();
     if (playing) {
       const fade=c.createLinearGradient(0,floor+16,0,floor+50);
       fade.addColorStop(0,'#09071e00'); fade.addColorStop(1,'#09071e');
       b(c,0,floor,w,h-floor,fade);
-      if (s.recovery) b(c,0,0,w,h,`rgba(255,20,75,${s.recovery/240})`);
     }
   }
   return {resize,draw};

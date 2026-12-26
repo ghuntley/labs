@@ -1,5 +1,5 @@
 import { box as b, line, oval, star, surface } from './pixels.js';
-import { HZ, END } from './set.js';
+import { HZ, END, timeSec } from './set.js';
 
 const dark = '#09071e', mint = '#44ffed', violet = '#ac65ff', pink = '#ff37be', lemon = '#ffe541';
 const lights = [mint, pink, lemon, violet];
@@ -197,10 +197,10 @@ function dancer(c,p,t,beat,layer) {
   c.restore();
 }
 
-function punters(c,m,g,w,s) {
-  const mateAge=(s.tick-s.lastMate)/HZ, bonkAge=(s.tick-s.lastBonk)/HZ;
+function punters(c,m,g,w,s,reduced) {
+  const now=timeSec(s), mateAge=now-s.lastMateSec, bonkAge=now-s.lastBonkSec;
   for (let i=0;i<s.mates;i++) {
-    const d=i%2?1:-1, newest=i===s.mates-1, a=s.tick/HZ*8+i;
+    const d=i%2?1:-1, newest=!reduced && i===s.mates-1, a=(reduced?0:now*8)+i;
     const x=m+d*(16+10*Math.floor(i/2)+(newest?w*.36*Math.max(0,1-mateAge)**2:0));
     const y=g+26+sin(a)*3;
     oval(c,x,y,5,6,'#120b25'); b(c,x-5,y,10,2,lights[i%4]);
@@ -211,6 +211,7 @@ function punters(c,m,g,w,s) {
       for(let k=0;k<4;k++) b(c,x-3+k,z+2+k,7-k*2,1,pink);
     }
   }
+  if(reduced) return;
   if(bonkAge<1) {
     const x=m+s.victim*w*.32, y=g+25-round(17*sin(Math.PI*bonkAge));
     oval(c,x,y,9,10,dark); oval(c,x,y,7,8,'#ef825a');
@@ -222,7 +223,7 @@ function punters(c,m,g,w,s) {
     b(c,x-1,y+4,3,3,dark);
     for(let k=0;k<3;k++) star(c,x+10*sin(bonkAge*9+k*2.1),y-12+cos(bonkAge*9+k*2.1)*2,2,lemon);
   }
-  const age=(s.tick-s.lastHit)/HZ;
+  const age=now-s.lastHitSec;
   if(age<.76) for(let i=0;i<26;i++) {
     const x=m+(i%2?1:-1)*(age+.2)*w*(.14+i*.01);
     const y=g-(16+i*2)*sin(age*4)+age*18;
@@ -323,15 +324,15 @@ export function venue(width,height,ground,mode) {
   });
   const confetti=Array.from({length:round(w/4)},()=>({x:rand()*w,y:rand()*g,v:4+rand()*12,a:rand()*8}));
   let lastFrame=-1;
-  return (t,beat,s) => {
-    // Pixel scenery updates at 30 Hz; the pole and gesture feedback are
-    // composited independently at display rate. The workshop is static.
-    const frame=inside ? 0 : Math.floor(t*30);
+  return (t,beat,s,reduced) => {
+    // Pixel scenery updates at 30 Hz; with motion off only a new mate
+    // invalidates the static scene. The rig is composited independently.
+    const frame=inside ? 0 : reduced ? (s?.mates ?? 0) : Math.floor(t*30);
     if (frame===lastFrame) return c.canvas;
     lastFrame=frame;
     c.drawImage(scene.canvas,0,0);
     if(!inside) {
-      if(s?.tick>END-8*HZ) b(c,0,0,w,g,gradient(c,0,g,['#ff4a7a00',`rgba(255,167,64,${.57*(1-(END-s.tick)/(8*HZ))})`]));
+      if(!reduced && s?.tick>END-8*HZ) b(c,0,0,w,g,gradient(c,0,g,['#ff4a7a00',`rgba(255,167,64,${.57*(1-(END-s.tick)/(8*HZ))})`]));
       lasers(c,w,m,g,r,t,beat);
       for(const d of [-1,1]) {
         const size=round(r*.57);
@@ -340,7 +341,7 @@ export function venue(width,height,ground,mode) {
       }
       b(c,0,g+27,w,h,dark);
       for(const p of crowd[0]) dancer(c,p,t,beat,0);
-      const age=s?(s.tick-s.lastHit)/HZ:10, droop=Math.max(0,1-age/1.6);
+      const age=s && !reduced ? t-s.lastHitSec : Infinity, droop=Math.max(0,1-age/1.6);
       for(const d of [-1,1]) {
         const side=round(Math.min(w*.368,r*3.48));
         const a=.13+sin(2*t+d)*.077+droop*.97;
@@ -354,7 +355,7 @@ export function venue(width,height,ground,mode) {
         const x=m+d*round(w*.326)+sin(t*3.2)*4, y=g+43+4*sin(t*6+d);
         hand(c,x,y,d,1.93,d<0?mint:pink,d<0?2:1);
       }
-      if (s) punters(c,m,g,w,s);
+      if (s) punters(c,m,g,w,s,reduced);
       for(let i=0;i<confetti.length;i++) {
         const p=confetti[i], x=(p.x+sin(t+p.a)*9+w)%w, y=((p.y+p.v*t)%(g*.96))+g*.1;
         c.globalAlpha=.52+.45*sin(t*2+p.a);
