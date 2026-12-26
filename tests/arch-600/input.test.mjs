@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { bind } from '../../games/arch-600/js/input.js';
-import { input, limbs, race, tick } from '../../games/arch-600/js/race.js';
+import { input, limbs, race, STEP, tick } from '../../games/arch-600/js/race.js';
 
 // Model the TouchList delivered to the two surfaces, without any pointer
 // events. browser.mjs exercises the browser's actual event dispatch/hit tests.
@@ -56,6 +56,19 @@ test('two native thumbs slide between lit pairs through eight catches, including
   touch('touchend', [pair[1]]); check('w');
   touch('touchcancel', [pair[0]]); check('');
   assert.equal(edges.length, 8 * 4);
+});
+
+test('a slightly early two-thumb slide finishes the old sweep without latching its pads', t => {
+  const { r, touch, finger, check } = rig(t);
+  touch('touchstart', [finger(1, 'q'), finger(2, 'p')]);
+  while (r.time < .25 - STEP / 2) tick(r);
+  const w = finger(1, 'q', 'w'), o = finger(2, 'p', 'o');
+  touch('touchmove', [w]); check('wp');
+  touch('touchmove', [w, o]); check('wo');
+  assert.equal(r.bar, 0); assert.equal(r.handoff.to, 1);
+  while (r.time < .35) tick(r);
+  assert.equal(r.bar, 1); assert.equal(r.handoff, null); check('wo');
+  touch('touchcancel', [w, o]); check('');
 });
 
 test('rapid taps, staggered fingers, shared ownership, gaps and lost touch capture do not drop or latch pads', t => {

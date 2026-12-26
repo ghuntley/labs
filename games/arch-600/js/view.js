@@ -1,4 +1,5 @@
 import * as T from '../vendor/three.module.min.js';
+import { tuning } from './tuning.js';
 import { pivot, athlete, hands, fallingHands, lanyard } from './climber.js';
 import { gorge, onRiver } from './gorge.js';
 import { bridge } from './bridge.js';
@@ -71,11 +72,15 @@ export class View {
     this.camera.aspect = this.w / this.h;
   }
   adapt(seconds) {
-    this.avg = (this.avg || .017) * .94 + .06 * Math.min(seconds, .1);
-    this.frames = ((this.frames || 0) + 1) % 36;
-    if (this.frames) return;
-    const scale = clamp(this.scale + (this.avg > .024 ? -.12 : this.avg < .0175 ? .06 : 0), .64, 1);
-    if (Math.abs(this.scale - scale) > .025) { this.scale = scale; this.resize(); }
+    const budget = tuning.resolution, dt = Math.min(seconds, budget.maxSampleSec);
+    this.avgSec ??= budget.fastSec;
+    this.avgSec += (dt - this.avgSec) * (1 - Math.exp(-budget.responsePerSec * dt));
+    this.sampleSec = (this.sampleSec ?? 0) + dt;
+    if (this.sampleSec < budget.intervalSec) return;
+    this.sampleSec -= budget.intervalSec;
+    const delta = this.avgSec > budget.slowSec ? -budget.cutRatio : this.avgSec < budget.fastSec ? budget.restoreRatio : 0;
+    const scale = clamp(this.scale + delta, budget.minScaleRatio, 1);
+    if (this.scale !== scale) { this.scale = scale; this.resize(); }
   }
   render(r, peers, mode, t, opts = {}) {
     const { cast, camera: cam } = this, title = mode === 'title', pov = ['pov', 'vertigo', 'finish'].includes(mode);
@@ -84,7 +89,13 @@ export class View {
     const roped = isRoped(p.bar), plunge = r.fall && !roped;
     this.sky(t); this.arch(p.p, t);
     cast.reset();
-    const root = pivot(p.p, p.sway);
+    // Follow the actual distance left at contact, not a fixed fraction of a
+    // rung. Only the camera eases: hands, target steel and peer poses stay live.
+    const track = tuning.catchCamera;
+    const following = track.enabled && r.contact && !r.fall && (mode === 'drone' || mode === 'pov');
+    const trail = following && opts.catchAge < track.settleSec ? 1 - ease(opts.catchAge / track.settleSec) : 0;
+    const cameraBar = trail ? mix(p.p, r.contact.fromBar, trail) : p.p;
+    const root = pivot(cameraBar, opts.reduced ? 0 : p.sway);
     root.y -= p.drop;
     root.z -= p.drift;
     const tags = [];
@@ -97,9 +108,10 @@ export class View {
         cast.link(0x10283a, pivot(target, edge - .009), pivot(target, edge + .009), .04);
       }
     }
-    if (r.fall?.impact) burst(cast, root, r.fall.after);
-    else if (!pov) athlete(cast, p, t, title);
-    else if (!plunge) hands(cast, p, r, t, portrait, opts.intro || 0);
+    if (r.fall?.impact) {
+      if (!opts.reduced) burst(cast, root, r.fall.after);
+    } else if (!pov) athlete(cast, p, t, title);
+    else if (!plunge) hands(cast, p, r, t, portrait, opts.intro || 0, opts.reduced);
     for (const peer of peers) {
       const point = athlete(cast, peer, t);
       point.y += .45;
@@ -119,32 +131,34 @@ export class View {
       cam.setViewOffset(this.w, this.h, this.w * (portrait ? -.099 : -.202), this.h * (portrait ? -.097 : -.042), this.w, this.h);
     } else if (plunge && mode !== 'wide') {
       const { age, speed, impact, after } = r.fall;
-      const dive = ease(age / .78), rush = speed / 65;
-      const shake = impact ? .11 * Math.exp(-7 * after) : .011 * rush;
+      const dive = ease(age / .78), rush = opts.reduced ? 0 : speed / 65;
+      const spin = opts.reduced ? 0 : age;
+      const shake = opts.reduced ? 0 : impact ? .11 * Math.exp(-7 * after) : .011 * rush;
       if (pov) {
         cam.position.copy(root).add(V(0, -.55, .55 * (1 - dive)));
         cam.position.y = Math.max(1.9, cam.position.y);
         const pitch = mix(slope(p.p) + .2, -1.12 - .39 * rush, dive);
-        cam.rotation.set(pitch + .16 * Math.sin(age * 5) * dive, .08 + age * .79, 0);
+        cam.rotation.set(pitch + .16 * Math.sin(spin * 5) * dive, .08 + spin * .79, 0);
         fov = (portrait ? 107 : 94) + 18 * rush;
       } else {
-        cam.position.copy(root).add(V(-4 * Math.cos(age * 2), .1 + 4 * dive, -4 * Math.sin(age * 2)));
+        cam.position.copy(root).add(V(-4 * Math.cos(spin * 2), .1 + 4 * dive, -4 * Math.sin(spin * 2)));
         cam.lookAt(root.x, root.y - .95, root.z);
         fov = 62 + 18 * rush;
       }
-      roll = .52 * Math.sin(age * 4.6) + shake * Math.cos(t * 59);
+      roll = .52 * Math.sin(spin * 4.6) + shake * Math.cos(t * 59);
       cam.rotation.x += shake * Math.sin(t * 73);
-      if (impact) fov -= 26 * Math.exp(-after * 6);
+      if (impact && !opts.reduced) fov -= 26 * Math.exp(-after * 6);
     } else if (pov) {
-      const v = mode === 'vertigo' ? 1 : (opts.down || 0), s = slope(p.p);
-      const sway = p.sway, bob = Math.sin(t * 2.7) * .012, a = p.a;
+      const v = mode === 'vertigo' ? 1 : (opts.down || 0), s = slope(cameraBar);
+      const a = opts.reduced ? 0 : trail ? mix(p.a, r.contact.angleRad, trail) : p.a;
+      const bob = opts.reduced ? 0 : Math.sin(t * 2.7) * .012;
+      const flight = m && !opts.reduced ? .36 * m.count * arcPulse : 0;
       const arc = frame(root, s);
-      const flight = m ? .36 * m.count * arcPulse : 0;
       cam.position.copy(V(-.016, -.564 + .062 * a * a + bob - flight * .115, .606 - a * .18 + .066 * v).applyMatrix4(arc));
-      const pitch = s + .23 - a * .05 - .13 * r.wind;
-      cam.rotation.set(mix(pitch, -1.48, v), .076 + .21 * sway + v * .3, 0);
-      roll = -.17 * sway + Math.sin(t * 3.1) * .014 - .26 * v + flight * (m?.hand ? .09 : -.09);
-      fov = (portrait ? 111 : 96) + 3 * a + 2 * Math.abs(p.pitch) + 8 * flight;
+      const pitch = s + .23 - a * .05 - (opts.reduced ? 0 : .13 * r.wind);
+      cam.rotation.set(mix(pitch, -1.48, v), .076 + .21 * root.x + v * .3, 0);
+      if (!opts.reduced) roll = -.17 * p.sway + Math.sin(t * 3.1) * .014 - .26 * v + flight * (m?.hand ? .09 : -.09);
+      fov = (portrait ? 111 : 96) + (opts.reduced ? 0 : 3 * a + 2 * Math.abs(p.pitch) + 8 * flight);
     } else if (mode === 'wide') {
       cam.position.set(-320, 255, 109); cam.lookAt(0, 191, 0); fov = 46;
     } else {
@@ -152,13 +166,6 @@ export class View {
       const distance = opts.distance ?? (portrait ? 4.6 : 3.92) - (opts.down || 0) * 1.65;
       const az = opts.azimuth ?? (overtake ? -.98 : .52);
       const lift = opts.lift ?? (overtake ? -.62 : -.3 + 3 * (opts.down || 0));
-      // Ease the tracking trolley onto a new grip instead of snapping the
-      // camera by a whole rung at contact. The climber stays world locked.
-      if (mode === 'drone' && !r.fall && opts.catchAge < .24) {
-        const trail = (1 - ease(opts.catchAge / .24)) * .38;
-        root.y -= Math.tan(slope(p.p)) * trail;
-        root.z += trail;
-      }
       cam.position.copy(root).add(V(-Math.cos(az) * distance, lift, Math.sin(az) * distance));
       cam.lookAt(root.clone().add(V(overtake ? .6 : 0, -1.06, -.25)));
       fov = portrait ? 69 : 58;
@@ -182,8 +189,8 @@ export class View {
     }
     if (!r.fall && !opts.reduced && (mode === 'pov' || mode === 'drone')) {
       if (m) fov += arcPulse * ((pov ? 0 : 1.6 * m.count) + (m.perfect ? 2.5 : 0));
-      if (opts.catchAge < .24) {
-        const u = opts.catchAge / .24, kick = (1 - u) ** 3, side = r.next ? -1 : 1;
+      if (opts.catchAge < track.pulseSec) {
+        const u = opts.catchAge / track.pulseSec, kick = (1 - u) ** 3, side = r.next ? -1 : 1;
         fov -= kick * (pov ? 2.4 : 1.6);
         cam.rotation.x += kick * .018;
         roll += side * kick * .012;
@@ -201,7 +208,7 @@ export class View {
       cam.updateMatrixWorld();
       const clip = V(-Math.min(.46, cam.aspect * .44), -.76, -.46).applyMatrix4(cam.matrixWorld);
       lanyard(cast, p, clip);
-    } else if (pov && plunge && !r.fall.impact) {
+    } else if (pov && plunge && !r.fall.impact && !opts.reduced) {
       cam.updateMatrixWorld();
       fallingHands(cast, cam.matrixWorld, r, portrait);
     }

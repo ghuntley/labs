@@ -54,8 +54,8 @@ footer kbd:last-of-type{margin-right:5px}
 #hud:is([data-state=rescue],[data-state=fall],[data-state=impact],[data-state=finished]) :is(#controls,#swing,nav){display:none}
 #hud[data-state=rescue]{box-shadow:inset 0 0 11vh #22deb75c}
 #hud[data-state=fall]{box-shadow:inset 0 0 14vh #07111ee0}
-#hud[data-state=impact]{animation:impact .72s ease-out both}
-@keyframes impact{from{background-color:#fff}25%{background-color:#f64a263d}to{background-color:#061524bb}}
+#hud[data-state=impact]{background-color:#061524bb}
+@keyframes impact{from{box-shadow:inset 0 0 14vh #f64a2675;background-color:transparent}to{box-shadow:inset 0 0 0 transparent;background-color:#061524bb}}
 #hud:is([data-state=fall],[data-state=impact]) #call{color:white;text-shadow:0 3px 1px #a21d0c,0 4px 10px #000}
 #hud:is([data-state=fall],[data-state=rescue]) #prompt{bottom:calc(var(--bottom) + 6vh)}
 #combo,#gust{position:absolute;left:var(--left);padding:4px 9px;background:var(--glass);border-radius:4px;transform-origin:left center;letter-spacing:.035em}
@@ -83,10 +83,12 @@ footer kbd:last-of-type{margin-right:5px}
 #call .perfect,#call .ropeCatch{color:var(--ink);background:var(--mint);border-color:white;text-shadow:none;box-shadow:0 3px #117f77,0 0 22px #51f6cf66}
 #call .ropeOff{color:var(--ink);background:var(--sun);border-color:white;text-shadow:none;box-shadow:0 3px #bc7105,0 0 24px #ffcf2280}
 @media(prefers-reduced-motion:no-preference){
-  #call span{animation-name:badge;animation-timing-function:ease-out;animation-fill-mode:both}
-  #combo.milestone,#gust{animation:pop .32s ease-out}
-  #hud[data-perfect=true] #swing div{animation:beat .12s ease-out}
+  body[data-motion=full] #hud[data-state=impact]{animation:impact .72s ease-out both}
+  body[data-motion=full] #call span{animation-name:badge;animation-timing-function:ease-out;animation-fill-mode:both}
+  body[data-motion=full] :is(#combo.milestone,#gust){animation:pop .32s ease-out}
+  body[data-motion=full] #hud[data-perfect=true] #swing div{animation:beat .12s ease-out}
 }
+body[data-motion=reduced] button{transition:none;filter:none}
 @keyframes badge{from{opacity:.5;transform:translateY(.4em) scale(.76) skewX(-7deg)}14%{opacity:1;transform:scale(1.1) skewX(-7deg)}32%{transform:skewX(-7deg)}78%{opacity:1;transform:translateY(-.15em) skewX(-7deg)}to{opacity:0;transform:translateY(-.65em) skewX(-7deg)}}
 @keyframes pop{from{transform:scale(.8)}32%{transform:scale(1.16)}to{transform:scale(1)}}
 @keyframes beat{from{transform:scaleY(1.16)}to{transform:scaleY(1)}}
@@ -99,11 +101,11 @@ footer kbd:last-of-type{margin-right:5px}
 #sweet{position:absolute;top:-3px;bottom:-3px;background:var(--mint);border-radius:2px;box-shadow:0 0 0 1.5px var(--ink)}
 #swing.back #zone{background:#526472}
 #hud[data-ready=true] #power{color:var(--sun)}
-#hud[data-ready=true] #zone{box-shadow:0 0 14px 2px var(--sun)}
-#hud[data-ready=true] #swing div{box-shadow:0 0 0 2px var(--sun),0 0 15px var(--sun)}
+body[data-motion=full] #hud[data-ready=true] #zone{box-shadow:0 0 14px 2px var(--sun)}
+body[data-motion=full] #hud[data-ready=true] #swing div{box-shadow:0 0 0 2px var(--sun),0 0 15px var(--sun)}
 #hud[data-perfect=true] #power{color:var(--mint)}
-#hud[data-perfect=true] #sweet{background:white;box-shadow:0 0 0 2px var(--mint),0 0 16px 5px var(--mint)}
-#hud[data-perfect=true] #swing div{box-shadow:0 0 0 2px white,0 0 20px 3px var(--mint)}
+body[data-motion=full] #hud[data-perfect=true] #sweet{background:white;box-shadow:0 0 0 2px var(--mint),0 0 16px 5px var(--mint)}
+body[data-motion=full] #hud[data-perfect=true] #swing div{box-shadow:0 0 0 2px white,0 0 20px 3px var(--mint)}
 #hud{--size:clamp(90px,8.4vw,120px);--gap:12px;--base:calc(var(--bottom) + 12px)}
 #controls button{touch-action:none;transition:none;position:absolute;bottom:var(--base);background:#071824cf;border:1px solid #ffffff82;box-shadow:0 3px 10px #02152350}
 #controls .pad{width:var(--size);height:calc(var(--size) * 1.08);flex-direction:column;border-radius:16px;gap:3px;font:800 clamp(15px,1.42vw,19px)/1 Condensed,sans-serif;letter-spacing:.07em;box-shadow:inset 0 -4px #0003,0 4px 10px #02152350}
@@ -118,6 +120,7 @@ footer kbd:last-of-type{margin-right:5px}
 .pad.down i{background:linear-gradient(90deg,var(--ink) var(--pct),#09172538 var(--pct))}
 #controls :is(#look,#chalk){bottom:calc(50% - 25px);border-radius:50%;width:50px;height:50px}
 #controls #chalk{font-size:12px;gap:1px;flex-direction:column}
+#chalk.queued:not(.down){border:2px solid var(--mint);color:var(--mint)}
 #chalk svg{width:20px;height:20px}
 #labels div{position:absolute;top:0;left:0;white-space:nowrap;border-radius:5px;background:#071929da;padding:3px 8px;font-size:13px;border-bottom:2px solid var(--mint)}
 /* Menus are scrollable even on a short notched display. */

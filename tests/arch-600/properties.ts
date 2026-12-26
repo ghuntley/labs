@@ -64,6 +64,21 @@ export const dyno_shows_the_airborne_hand_until_contact = always(() => {
   return u.view !== 'hud' || u.state !== 'reach' || (!u.lit && !u.ready && u.power.startsWith('Dyno') &&
     u.prompt.startsWith(u.next === '0' ? 'Keep Q' : 'Keep W'));
 });
+export const queued_chalk_only_belongs_to_a_flight = always(() => {
+  const u = ui.current;
+  return u.view !== 'hud' || (u.queued ? u.chalk === 'Queued' && u.chalkAction === 'Chalk queued' && u.state === 'reach' :
+    u.chalk === 'Chalk' && u.chalkAction === 'Chalk free hand');
+});
+export const recovery_cues_name_the_free_arm_and_opposite_leg = always(() => {
+  const u = ui.current;
+  if (u.view !== 'hud' || !/^(Hold|Switch to) [QW] /.test(u.prompt)) return true;
+  return u.state === 'swing' && (u.next === '0' ? / Q .*P/ : / W .*O/).test(u.prompt);
+});
+export const motion_preference_honours_device_and_pause_setting = always(() => {
+  const u = ui.current;
+  return !u.screen || !u.rendered || (u.reduced === (u.forceReduce || u.systemReduce) && (!u.reduced || u.still) &&
+    u.motion === (u.forceReduce ? 'Motion low' : 'Motion auto') && (u.view !== 'paused' || !!u.modal || !!u.clicks.motion));
+});
 export const plunge_has_no_grab_or_chain = always(() => {
   const u = ui.current;
   if (u.view !== 'hud') return true;

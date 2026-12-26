@@ -178,13 +178,13 @@ export function fallingHands(batch, eye, r, portrait) {
   }
 }
 
-export function hands(batch, p, r, t, portrait, intro = 0) {
+export function hands(batch, p, r, t, portrait, intro = 0, reduced = false) {
   const offset = V(0, -p.drop, -p.drift);
   const arch = frame(pivot(p.p).add(offset), slope(p.p));
   const centers = [], rig = joints(p);
   for (const s of [-1, 1]) {
     const h = +(s > 0), b = p.p, tip = rig.hands[h];
-    const open = Math.max(intro, h ? p.right : p.left), shake = r.chalk ? open : intro;
+    const open = Math.max(intro, h ? p.right : p.left), shake = reduced ? 0 : r.chalk ? open : intro;
     // Compress the trailing arm into the helmet camera's near field.
     const hand = matrixAt(arch, V(s * (portrait ? .229 : .325), Math.max(-.64, tip.y), -Math.max(-.07, tip.x)));
     const x = -s * (shake * (portrait ? .085 : .066) + open * .021) + Math.sin(t * 46) * shake * .019;
@@ -219,7 +219,7 @@ export function hands(batch, p, r, t, portrait, intro = 0) {
     }
     centers.push(V(0, .035, .076).applyMatrix4(wrist));
   }
-  if (r.chalk) {
+  if (r.chalk && !reduced) {
     const u = r.chalk.t, center = centers[r.chalk.hand];
     for (let i = 1; i <= 35; i++) {
       const a = i * 7.13, size = (.003 + (i % 7) * .0016) * Math.sin(Math.PI * u);

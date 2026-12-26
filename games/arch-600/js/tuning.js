@@ -1,0 +1,25 @@
+// Local feel only. Flip each pattern independently to compare the same climb.
+export const tuning = {
+  reversal: {
+    enabled: true,
+    armImpulseRadPerSec: 3,
+    legImpulseRadPerSec: 5,
+    maxImpulseRadPerSec: 10,
+    minForwardRadPerSec: .5,
+  },
+  handoff: {
+    enabled: true,
+    graceSec: .08,
+    minReachRad: .1,
+    minKickRad: .45,
+  },
+  chalkBuffer: { enabled: true, windowSec: .16 },
+  recoveryCue: { enabled: true, stallSec: .55, legacyDelaySec: 1.3 },
+  catchCamera: { enabled: true, settleSec: .18, pulseSec: .24, counterPopSec: .18 },
+
+  // Existing automatic resolution budget, sampled in seconds even at 144 Hz.
+  resolution: {
+    intervalSec: .6, responsePerSec: 3.7, maxSampleSec: .1,
+    slowSec: .024, fastSec: .0175, minScaleRatio: .64, cutRatio: .12, restoreRatio: .06,
+  },
+};

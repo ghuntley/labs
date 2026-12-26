@@ -59,7 +59,7 @@
         <button id="w" class="pad" aria-label="W · Right arm" aria-pressed="false"><b>W</b>R Arm<strong></strong><i></i></button>
         <button id="o" class="pad" aria-label="O · Left leg" aria-pressed="false"><b>O</b>L Leg</button>
         <button id="p" class="pad" aria-label="P · Right leg" aria-pressed="false"><b>P</b>R Leg</button>
-        <button id="chalk" aria-label="Chalk free hand" title="Chalk free hand (C)"><svg><use href="#hand"/></svg>Chalk</button>
+        <button id="chalk" aria-label="Chalk free hand" title="Chalk free hand (C)"><svg><use href="#hand"/></svg><span id="chalkLabel">Chalk</span></button>
         <button id="look" aria-label="Look down" title="Hold to look down (S)"><svg><use href="#look-icon"/></svg></button>
       </div>
       <div id="swing"><span id="power">Launch</span><div><i id="zone"></i><i id="sweet"></i><b id="needle"></b></div></div>
@@ -67,7 +67,7 @@
     <section id="paused" class="veil" hidden><div class="panel">
       <small id="pauseInfo"></small><h2>Paused</h2>
       <button class="primary" id="resume">Resume <svg><use href="#ahead"/></svg></button>
-      <div class="row"><button id="guide">How to play</button><button id="effects">Sound on</button></div>
+      <div class="row"><button id="guide">How to play</button><button id="effects">Sound on</button><button id="motion" aria-label="Always reduce motion" aria-pressed="false">Motion auto</button></div>
       <div class="row"><button id="restart">Restart</button><button id="bank">End run</button><button id="quit">Menu</button></div>
     </div></section>
     <section id="result" class="veil" hidden><div class="panel">
@@ -81,12 +81,12 @@
       <small>Safety rope · First 30 bars</small><h2>Climb guide</h2>
       <dl>
         <dt>Find the rhythm <span>Q + P → W + O</span></dt><dd>Hold Q (left arm) and P (right leg) together until your hand catches the gold bar. Switch to W (right arm) and O (left leg). Keep alternating. On a phone, slide both thumbs to the next lit pair or lift and press again.</dd>
-        <dt>Reach &amp; kick <span>Arms Q / W · Legs O / P</span></dt><dd>The free arm reaches, the hanging arm curls. Kick the opposite leg to swing your hand through the bar. Missed it? Relax the leg, then kick again. Holding both arms tangles you up.</dd>
+        <dt>Reach &amp; kick <span>Arms Q / W · Legs O / P</span></dt><dd>The free arm reaches, the hanging arm curls. Kick the opposite leg to swing your hand through the bar. Missed it? Keep reaching, relax the leg, then kick again. You can briefly overlap arms as you switch, but holding both tangles you up.</dd>
         <dt>Perfect &amp; dyno <span>O + P</span></dt><dd>Catch on the forward swing in mint for a grip bonus and a longer streak. Kick both legs with the reaching arm to launch a two- or three-bar dyno. Keep reaching in flight!</dd>
-        <dt>Chalk <span>C · Shift</span></dt><dd>Chalk the free hand to restore grip and tape. The other hand takes all your weight. Switch before it gives out.</dd>
+        <dt>Chalk <span>C · Shift</span></dt><dd>Chalk the free hand to restore grip and tape. Tap just before a dyno lands to chalk the hand that comes free. The other hand takes all your weight. Switch before it gives out.</dd>
         <dt>Safety rope <span>Bars 0–30</span></dt><dd>Tangle up, miss a dyno or run out of grip and the rope pulls you back to your last bar. You get grip back but lose your streak. Even a missed launch from Bar 30 is safe.</dd>
         <dt>Free solo <span>Bars 31–600</span></dt><dd>The rope unclips when you grab Bar 31 or higher. From there, a fall sends you into Bloukrans Gorge, up to 216 m below. Press R or tap Retry to start again at Bar 0.</dd>
-        <dt>Camera &amp; shortcuts <span>V · S · Esc</span></dt><dd>V switches between drone and helmet. Hold the eye or S, or drag down to look below. Esc pauses, M mutes and R restarts at Bar 0.</dd>
+        <dt>Camera &amp; shortcuts <span>V · S · Esc</span></dt><dd>V switches between drone and helmet. Hold the eye or S, or drag down to look below. Esc pauses, M mutes and R restarts at Bar 0. Pause → Motion switches between your device setting and reduced motion without shake or flashes.</dd>
       </dl>
       <p>Up to eight people share the arch. Live position follows bars, not start times. Pause → End run records a partial climb. Opt in at the trophy before starting to share your bests.</p>
     </dialog>

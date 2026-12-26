@@ -123,7 +123,13 @@ async function phoneBoot() {
     await page.waitForFunction(n => Number(document.querySelector('#bar').textContent) === n, bar, { timeout: 6500 });
   }
   await touch('touchCancel'); await pressed('');
-  await tap('#pause'); await screen('paused'); await tap('#restart'); await screen('hud');
+  await tap('#pause'); await screen('paused');
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.waitForSelector('body[data-motion=reduced] #motion[aria-pressed=false]');
+  await tap('#motion');
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.waitForSelector('body[data-motion=reduced] #motion[aria-pressed=true]');
+  await tap('#restart'); await screen('hud');
   // Real, timestamped TouchEvents, not .click() or emulated keyboard edges.
   await page.evaluate(() => {
     window.taps = [];
@@ -170,8 +176,11 @@ async function phoneBoot() {
   await page.evaluate(() => window.loss.restoreContext());
   await page.waitForSelector('#error', { state: 'hidden' });
   await tap('#resume'); await screen('hud'); await inspect();
+  await page.reload(); await page.waitForSelector('body[data-motion=reduced] #play');
+  await tap('#play'); await tap('#pause'); await tap('#motion');
+  await page.waitForSelector('body[data-motion=full] #motion[aria-pressed=false]');
   await page.close();
-  console.log('OK: queued start, gesture audio, six two-thumb slide catches without touch pointers, rapid pairs, camera/drag, chalk, safe areas and toolbar');
+  console.log('OK: queued start, gesture audio, six two-thumb slide catches, rapid pairs, camera/drag, chalk, safe areas, toolbar and motion settings');
 }
 try {
   await phoneBoot();

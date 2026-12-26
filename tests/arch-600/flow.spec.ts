@@ -29,10 +29,17 @@ export const rescue_then_climb_and_bank = actions(() => {
   }
   if (u.view === 'title') return u.record ? ['Wait'] : click(u.publish ? 'play' : 'leaders');
   if (u.view === 'result') return click(u.saved || !u.bar ? 'again' : 'board');
-  if (u.view === 'paused') return click(u.saved ? 'quit' : 'bank');
-  if (u.saved || u.bar >= 3) return click('pause');
+  if (u.view === 'paused') return click(!u.forceReduce ? 'motion' : u.saved ? 'quit' : 'bank');
+  // On retry throw a dyno and tap chalk in the last half of the flight.
+  if (u.saved) {
+    if (!u.started && !u.keys) return [chord('qop')];
+    if (u.state === 'reach' && u.marker >= 50 && !u.queued) return click('chalk');
+    return u.bar ? click('pause') : ['Wait'];
+  }
+  if (u.bar >= 3) return click('pause');
   if (u.live !== 'Live' || u.state !== 'swing' || u.keys === 'qwop') return ['Wait'];
   if (!u.started) return [chord('qwop')];
+  if (!u.bar && !u.keys && !u.prompt.endsWith('together')) return ['Wait'];
   return u.keys === u.lit ? ['Wait'] : [chord(u.lit)];
 });
 export const joins_a_live_world = eventually(() => ui.current.view === 'hud' && ui.current.live === 'Live').within(30, 'seconds');
@@ -45,7 +52,16 @@ export const rescue_returns_to_the_same_swing = eventually(() => {
   return u.view === 'hud' && u.started && u.state === 'swing' && !u.bar && !u.drop && !u.keys &&
     u.next === '0' && u.accessible && u.grips.every(g => g >= 65);
 }).within(65, 'seconds');
+export const idle_after_rescue_shows_the_pair = eventually(() => ui.current.prompt === 'Hold Q + P together').within(75, 'seconds');
 export const alternates_free_hands = eventually(() => ui.current.bar === 1 && ui.current.keys === 'wo').within(80, 'seconds');
 export const banks_three_catches = eventually(() => ui.current.view === 'result' && ui.current.bar === 3 && !ui.current.wipeout).within(95, 'seconds');
 export const confirms_the_score = eventually(() => ui.current.receipt === 'Result submitted' && ui.current.saved && ui.current.far).within(108, 'seconds');
+export const retry_remembers_reduced_motion = eventually(() => {
+  const u = ui.current;
+  return u.view === 'hud' && u.bar === 0 && u.forceReduce && u.reduced && u.still;
+}).within(115, 'seconds');
+export const chalk_after_a_dyno_restores_the_new_free_hand = eventually(() => {
+  const u = ui.current;
+  return u.view === 'hud' && u.forceReduce && u.bar >= 2 && u.state === 'chalk' && u.prompt.startsWith('Right tape');
+}).within(115, 'seconds');
 export const menu_keeps_the_personal_best = eventually(() => ui.current.record).within(115, 'seconds');

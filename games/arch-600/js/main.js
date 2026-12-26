@@ -2,7 +2,9 @@ import { View } from './view.js';
 import { Sound } from './audio.js';
 import { bind } from './input.js';
 import { live } from './live.js';
-import { STEP, IMPACT_TIME, ROPE_BARS, isRoped, race, tick, pose, input, timing, result, clock, clamp, limbs } from './race.js';
+import { tuning } from './tuning.js';
+import { STEP, IMPACT_TIME, ROPE_BARS, isRoped, race, tick, pose, input, clearInput, chalkQueued,
+  timing, result, clock, clamp, limbs } from './race.js';
 
 const $ = id => document.getElementById(id);
 const number = n => Math.round(n * 1000);
@@ -22,20 +24,36 @@ const feedback = {
   chalk: 'Shake it out', fresh: 'Fresh grip', perfect: 'Perfect!', dyno2: 'Dyno ×2', dyno3: 'Dyno ×3',
 };
 
+// Don't tell a player to kick again while they're still holding that leg.
+// Give every new stroke a chance to connect before coaching the recovery.
+export function recoveryHint(r) {
+  if (!r.started || r.finished || r.fall || r.move || r.chalk || r.handoff) return '';
+  const { enabled, stallSec, legacyDelaySec } = tuning.recoveryCue;
+  const [arm, leg] = r.next ? 'WO' : 'QP';
+  if (!enabled) return r.held > legacyDelaySec ? `Kick ${leg} again on the forward swing` : '';
+  if (Math.min(r.held, r.time - r.lastPushSec) < stallSec) return '';
+  if (r.keys[limbs[1 - r.next]]) return `Switch to ${arm} + ${leg}`;
+  if (!r.keys[limbs[r.next]]) return `Hold ${arm} + ${leg} together`;
+  if (r.keys[limbs[3 - r.next]]) return `Hold ${arm} · Release ${leg}`;
+  if (r.keys[limbs[2 + r.next]]) return `Hold ${arm} · Switch legs to ${leg}`;
+  return `Hold ${arm} · Kick ${leg} ${r.omega > 0 ? 'now' : 'on the upswing'}`;
+}
+
 export function start(pending) {
   const trailer = document.body.dataset.screen === 'trailer';
   const view = new View($('scene'), trailer);
   if (trailer) return import('./trailer.js').then(({ director }) => director(view));
   const sound = new Sound(pending?.context);
   let resized = false, lost = false;
-  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  const motionPref = matchMedia('(prefers-reduced-motion: reduce)');
+  let alwaysReduce = !!read('reduceMotion', 1), reduced;
   let screen = 'title', camera = 'drone', r = race(), world, client, unwatch, tornDown = false;
   let publish = false, submission, board = 'time-v3', boardGen = 0, scores = [];
   let best = Math.max(read('bars-v2', 600), read('bars-v3', 600)), fastest = read('ms-v3', 86400000);
   let last = 0, accum = 0, now = 0, down = 0, look = false, apex = -10, ending = 0;
-  let until = 0, priority = 0, caught = -1, rank = 1, field = 1;
+  let until = 0, priority = 0, rank = 1, field = 1;
   const playing = () => screen === 'hud' && !r.finished;
-  const reset = bind(() => playing() && !r.fall, name => {
+  const releasePads = bind(() => playing() && !r.fall, name => {
     sound.unlock();
     if (name === 'look') look = true;
     else input(r, name);
@@ -50,8 +68,13 @@ export function start(pending) {
     document.body.dataset.screen = screen = to;
     last = 0;
   };
+  function reset() {
+    releasePads();
+    clearInput(r);
+    look = false;
+  }
   function release() {
-    look = false; reset();
+    reset();
     world?.leave();
     sound.sleep();
   }
@@ -76,7 +99,7 @@ export function start(pending) {
     }
     r = race(); camera = 'drone';
     $('pause').disabled = $('camera').disabled = false;
-    rank = field = 1; accum = down = ending = until = priority = 0; apex = -10; caught = -1;
+    rank = field = 1; accum = down = ending = until = priority = 0; apex = -10;
     $('call').hidden = true;
     submission = publish && crypto.randomUUID ? crypto.randomUUID() : null;
     resume();
@@ -114,6 +137,15 @@ export function start(pending) {
       .then(() => { if (submission === runId) receipt.textContent = 'Result submitted'; })
       .catch(() => { if (submission === runId) receipt.textContent = 'Submission unconfirmed'; });
   }
+  function syncMotion() {
+    reduced = alwaysReduce || motionPref.matches;
+    document.body.dataset.motion = reduced ? 'reduced' : 'full';
+    $('motion').setAttribute('aria-pressed', String(alwaysReduce));
+    $('motion').textContent = alwaysReduce ? 'Motion low' : 'Motion auto';
+    if (reduced) $('bar').getAnimations?.().forEach(animation => animation.cancel());
+  }
+  motionPref.addEventListener('change', syncMotion);
+  syncMotion();
   function audio(enabled) {
     sound.enabled = enabled;
     $('sound').setAttribute('aria-pressed', String(enabled));
@@ -158,6 +190,7 @@ export function start(pending) {
   for (const [key, handler] of Object.entries({ play, pause, resume, restart: play, again: play, quit: menu, home: menu,
     sound: toggle, effects: toggle, guide, how: guide, leaders: openBoard, board: openBoard, bank: complete,
     fast: () => watch('time-v3'), far: () => watch('bars-v3'),
+    motion: () => { alwaysReduce = !alwaysReduce; store('reduceMotion', +alwaysReduce); syncMotion(); },
     publish: () => {
       publish = !publish;
       $('publish').setAttribute('aria-pressed', String(publish));
@@ -210,6 +243,12 @@ export function start(pending) {
       if (i >= tags.length) $('labels').children[i].hidden = true;
       $('dots').children[i].hidden = i >= tags.length;
     }
+    const queued = chalkQueued(r);
+    if (queued !== $('chalk').classList.contains('queued')) {
+      $('chalk').classList.toggle('queued', queued);
+      $('chalk').setAttribute('aria-label', queued ? 'Chalk queued' : 'Chalk free hand');
+      $('chalkLabel').textContent = queued ? 'Queued' : 'Chalk';
+    }
     const pair = next ? 'wo' : 'qp';
     for (const key of limbs) $(key).classList.toggle('next', state === 'swing' && pair.includes(key));
     for (const h of [0, 1]) {
@@ -243,7 +282,7 @@ export function start(pending) {
       r.move ? `Keep ${next ? 'W' : 'Q'} extended · Bar ${r.bar + r.move.count}` :
       r.strain > .15 ? 'Release one arm' : r.grip[1 - next] < 30 ? 'Grip slipping · Reach now' :
       risk ? 'Low grip · Chalk the free hand' :
-      r.held > 1.3 ? `Kick ${next ? 'O' : 'P'} again on the forward swing` : tip;
+      recoveryHint(r) || tip;
     $('call').hidden = now >= until;
   }
   for (let i = 0; i < 7; i++) {
@@ -254,21 +293,20 @@ export function start(pending) {
     for (const event of r.events) {
       sound.hit(event, r.combo);
       if (event === 'grab') {
-        caught = now;
         $('combo').textContent = `Streak ×${r.combo}`;
         $('combo').classList.remove('milestone');
-        if (!reduced.matches) $('bar').animate([{ transform: 'scale(1.25)', color: 'white' }, { transform: 'scale(1)' }],
-          { duration: 180, easing: 'ease-out' });
+        if (!reduced) $('bar').animate([{ transform: 'scale(1.25)' }, { transform: 'scale(1)' }],
+          { duration: tuning.catchCamera.counterPopSec * 1000, easing: 'ease-out' });
       }
       if (event === 'streak') $('combo').classList.add('milestone');
       if (event === 300) apex = now;
-      if (event === 600) { ending = now; $('pause').disabled = true; }
+      if (event === 600) { ending = now; reset(); $('pause').disabled = true; }
       if (event === 'slip') {
-        reset(); look = false;
+        reset();
         if (!r.fall.roped) $('camera').disabled = $('pause').disabled = true;
       }
       const message = event === 'slip' ? r.fall.reason : feedback[event];
-      if (!message) continue;
+      if (!message || (event === 'chalk' && r.events.includes('grab'))) continue;
       const milestone = typeof event === 'number' || event === 'ropeOff';
       const important = milestone || event === 'impact' || event === 'slip' || event === 'ropeCatch';
       if (!important && priority && now < until) continue;
@@ -295,7 +333,7 @@ export function start(pending) {
     const limit = r.fall?.roped ? .1 : playing() && !r.fall ? .05 : .5;
     const dt = Math.min(limit, elapsed);
     now += dt;
-    if (screen === 'title') { view.render(r, [], 'title', now); return; }
+    if (screen === 'title') { view.render(r, [], 'title', reduced ? 0 : now); return; }
     view.adapt(elapsed);
     if (elapsed > dt && playing() && r.started && (!r.fall || r.fall.roped)) r.elapsed += elapsed - dt;
     accum += dt;
@@ -306,12 +344,14 @@ export function start(pending) {
     }
     events();
     sound.update(r);
-    const target = look ? 1 : now - apex < .78 ? .72 : 0;
+    const target = look ? 1 : !reduced && now - apex < .78 ? .72 : 0;
     down += (target - down) * (1 - Math.exp(-dt * 6));
     const peers = world?.peers(timestamp) || [];
     world?.send(pose(r));
-    const intro = r.started ? 0 : clamp((.42 - r.time) * 3);
-    const tags = view.render(r, peers, camera, now, { down, intro, catchAge: now - caught, reduced: reduced.matches });
+    const intro = r.started || reduced ? 0 : clamp((.42 - r.time) * 3);
+    // Age from the physics contact, not from the first render after it.
+    const catchAge = !r.contact ? Infinity : r.finished ? now - ending : r.time - r.contact.timeSec;
+    const tags = view.render(r, peers, camera, now, { down, intro, catchAge, reduced });
     updateHUD(peers, tags);
     if ((r.finished && now - ending > 2.15) || (r.fall?.impact && r.fall.after >= IMPACT_TIME)) complete();
   }
