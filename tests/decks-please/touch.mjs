@@ -17,7 +17,8 @@ async function device(width, height) {
     const r = button.getBoundingClientRect();
     const x = r.left + r.width / 2, y = r.top + r.height / 2;
     if (r.height < 44 || r.width < 44 || !button.contains(document.elementFromPoint(x, y))) {
-      throw Error(`Unreachable button: ${button.outerHTML.slice(0, 100)}`);
+      const hit = document.elementFromPoint(x, y);
+      throw Error(`Unreachable button: ${button.outerHTML.slice(0, 100)} ${JSON.stringify(r)} hit ${hit?.outerHTML.slice(0, 90)}`);
     }
     return { x, y };
   });
@@ -77,14 +78,36 @@ try {
     assert.equal(await page.evaluate(() => visualViewport.scale), 1);
     await tap('#inspect');
     await tap('[data-field=stage]');
+    const swipe = async (selector, dx) => {
+      const { x, y } = await center(selector);
+      await touch('touchStart', { x, y });
+      await touch('touchMove', { x: x + dx / 2, y });
+      await touch('touchMove', { x: x + dx, y });
+      await touch('touchEnd');
+    };
+    await swipe('[data-field=stage]', -80);
+    assert.equal(await page.textContent('#deck [data-page][aria-pressed=true]'), 'Round');
+    assert.equal(await page.textContent('#deck [data-pinned]'), 'Overview');
+    assert.equal(await page.getAttribute('#game', 'data-picked'), '1');
+    await swipe('[data-field=round]', 80);
+    assert.equal(await page.getAttribute('[data-field=stage]', 'aria-pressed'), 'true');
     if (w < 1000) await tap('[data-doc="2"]');
+    await tap('[data-field=r2]');
+    assert.match(await page.textContent('#status'), /Stage still pinned/);
     await tap('[data-field=r1]');
     assert.equal(await page.textContent('#inspect'), 'Interrogate');
     await audit();
     await tap('#inspect');
     assert.match(await page.textContent('#pitch'), /26 chips/);
-    await tap('#pass');
+    const passPoint = await center('#pass');
+    await touch('touchStart', passPoint); await touch('touchEnd');
+    if (w < 1000) {
+      // Next now occupies that same spot. A bouncing thumb must not skip the receipt.
+      await touch('touchStart', passPoint); await touch('touchEnd');
+      assert.equal(await page.evaluate(() => visualViewport.scale), 1);
+    }
     await view('verdict');
+    assert.match(await page.textContent('#status'), /Correct · \+\$500/);
     await audit();
     await tap('#next');
     await tap('#deck [data-page="1"]');
@@ -118,6 +141,33 @@ try {
     assert.equal(await page.textContent('#week'), 'Week 51');
     await page.close();
     console.log('ok touch', w, h);
+  }
+  {
+    const { page, tap, view } = await device(390, 844);
+    await page.goto(url); await tap('#play');
+    const keys = page.keyboard;
+    await keys.press('1'); await keys.down('ArrowRight'); await keys.press('Escape');
+    await page.waitForSelector('#info[open]');
+    await tap('#motion'); await tap('#resume');
+    await page.waitForTimeout(320);
+    await keys.up('ArrowRight');
+    assert.equal(await page.textContent('#deck [aria-pressed=true]'), 'Round', 'no repeats after pause');
+    await keys.press('ArrowLeft'); await keys.press('ArrowDown'); await keys.press('ArrowDown');
+    await keys.press('Enter');
+    assert.equal(await page.getAttribute('[data-field=stage]', 'aria-pressed'), 'true');
+    await keys.press('3'); await keys.press('Enter'); await keys.press('i'); await keys.press('p');
+    await view('verdict');
+    assert.equal(await page.evaluate(() => document.getAnimations().length), 0);
+    assert.match(await page.textContent('.receipt'), /\$500/);
+    await page.reload(); await view('title'); await tap('#help');
+    assert.equal(await page.getAttribute('#motion', 'aria-pressed'), 'true');
+    await tap('#motion');
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.waitForSelector('#motion:disabled[aria-pressed=true]');
+    await tap('#close'); await tap('#play'); await tap('#wire');
+    assert.equal(await page.evaluate(() => document.getAnimations().length), 0);
+    await page.close();
+    console.log('ok keyboard, pause and reduced motion');
   }
   {
     const { page, view, tap } = await device(375, 667);

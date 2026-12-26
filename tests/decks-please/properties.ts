@@ -7,6 +7,10 @@ export const only_one_surface = always(() => {
   return !u.screen || u.views === (['review', 'verdict'].includes(u.screen) ? 'desk' : u.screen);
 });
 export const zoom_locked_and_controls_touch_sized = always(() => !ui.current.screen || ui.current.locked && ui.current.targets);
+export const reduced_motion_stops_all_paper_and_stamp_motion = always(() => {
+  const u = ui.current;
+  return !u.screen || (u.reduced === u.motionPressed && (!u.reduced || !u.animating));
+});
 export const both_modes_available_immediately = always(() => {
   const u = ui.current;
   return u.screen !== 'title' || u.dialog || !!(u.clicks.play && u.clicks.endless);
@@ -30,6 +34,17 @@ export const two_pieces_of_evidence_to_interrogate = always(() => {
   if (u.screen !== 'review') return true;
   return (u.inspecting === 'found' ? u.picked === 2 && /Discrepancy|FBI verified/.test(u.tip) :
     u.inspecting === 'search' ? [0, 1].includes(u.picked) : u.picked === 0) && u.interrogated >= 0 && u.interrogated <= 12;
+});
+export const evidence_has_a_way_back_even_when_the_field_is_hidden = always(() => {
+  const u = ui.current;
+  if (u.screen !== 'review') return true;
+  return u.picked === 0 ? !u.pinnedDocs && !u.pinnedPages :
+    u.pinnedDocs > 0 && u.pinnedDocs <= u.picked && u.pinnedPages <= u.picked &&
+    (u.week === 51 || u.pinnedPages >= u.pinnedDocs);
+});
+export const verdict_shows_the_final_amount_without_waiting_for_print = always(() => {
+  const u = ui.current;
+  return u.screen !== 'verdict' || (!!u.payout && u.tip.includes(u.payout) && u.tip.startsWith(u.citation ? 'Citation' : 'Correct'));
 });
 export const ink_is_final_and_citations_are_fined = always(() => {
   const u = ui.current;

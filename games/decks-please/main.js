@@ -1,9 +1,12 @@
-import { createProgress, formats, lifecycle } from '../progress.js';
+import { createProgress, formats, lifecycle, storage } from '../progress.js';
 import { drawOffice, drawAngel, drawFounder } from './studio.js';
 import { dealFlow, remark } from './deals.js';
-import { pages, labels, fieldText, rules, compare, adjudicate, ledger, closeWeek, target,
+import { pages, labels, fieldText, rules, adjudicate, ledger, closeWeek, target,
   boardFor, CHECK, RENT, PODS, BONUS } from './rules.js';
-import { audible, toggle, sound, silence } from './audio.js';
+import { audible, toggle, sound, silence, stopEffects } from './audio.js';
+import { bindDeskInput, clickedButton } from './input.js';
+import { locations, selectEvidence } from './inspection.js';
+import { tuning, verdictTiming } from './tuning.js';
 import { icon } from './icons.js';
 
 const $ = id => document.getElementById(id);
@@ -22,11 +25,32 @@ const set = (id, text) => { $(id).textContent = text; };
 const press = (button, yes) => button.setAttribute('aria-pressed', String(yes));
 for (const el of game.querySelectorAll('[data-icon]')) el.innerHTML = icon(el.dataset.icon);
 
+const motionQuery = matchMedia('(prefers-reduced-motion: reduce)');
+let motionOff = storage.get('decks-please:motion') === 'off';
+function syncMotion() {
+  const reduced = motionOff || motionQuery.matches;
+  game.classList.toggle('still', reduced);
+  press($('motion'), reduced);
+  $('motion').disabled = motionQuery.matches;
+  set('motion', `Reduce motion: ${motionQuery.matches ? 'On (system)' : reduced ? 'On' : 'Off'}`);
+  if (reduced) stopTalking();
+}
+const timing = verdictTiming();
+game.style.setProperty('--strike', `${timing.strikeSec}s`);
+game.style.setProperty('--recoil', `${timing.recoilPx}px`);
+game.style.setProperty('--print', `${timing.printSec}s`);
+game.style.setProperty('--print-delay', `${timing.printDelaySec}s`);
+game.style.setProperty('--turn', `${tuning.pageTurnSec}s`);
+game.style.setProperty('--paper-offset', `${tuning.pageTravelPx}px`);
+game.style.setProperty('--reveal', `${tuning.ledgerRevealSec}s`);
+
 function screen(name) {
+  // Only the same-spot guard crosses the tray ↔ Next handoff.
+  resetInput(name === 'verdict' || (at('verdict') && name !== 'title'));
+  stopEffects(); stopTalking();
   game.dataset.screen = name;
   visible('title', name === 'title'); visible('ledger', name === 'ledger'); visible('desk', playing());
   game.classList.toggle('at-desk', playing());
-  clearTimeout(talkTimer);
 }
 function savedMenu() {
   const d = progress.data;
@@ -51,6 +75,7 @@ function entries(rows) {
   return `<dl>${rows.map(([label, value]) => `<div><dt>${label}</dt><dd>${value}</dd></div>`).join('')}</dl>`;
 }
 function showInfo(records = false) {
+  resetInput(); stopEffects(); stopTalking();
   set('info-title', records ? 'Records' : playing() ? 'Desk menu' : 'How to play');
   visible('stats', records); visible('guide', !records);
   visible('resume', playing()); visible('quit', playing());
@@ -58,11 +83,18 @@ function showInfo(records = false) {
   $('info').showModal();
   $('info').querySelector('.dialog-body').scrollTop = 0;
 }
+function stopTalking() {
+  if (!talkTimer) return;
+  clearTimeout(talkTimer);
+  talkTimer = null;
+  drawFounder($('founder'), deal.face, false);
+}
 function speaker(text) {
   set('pitch', text);
   clearTimeout(talkTimer);
-  drawFounder($('founder'), deal.face, true);
-  talkTimer = setTimeout(() => drawFounder($('founder'), deal.face, false), 480);
+  const talking = !game.classList.contains('still');
+  drawFounder($('founder'), deal.face, talking);
+  if (talking) talkTimer = setTimeout(stopTalking, tuning.founderTalkSec * 1000);
 }
 function investor(text, mood = 'idle') {
   set('response', text);
@@ -144,13 +176,54 @@ function openDoc(i) {
   for (const btn of $('documents').children) press(btn, Number(btn.dataset.doc) === i);
   documents.forEach((paper, index) => paper.classList.toggle('active', i === index));
 }
+function focusPage(paper) {
+  (paper.querySelector('[data-page][aria-pressed=true]') || paper.querySelector('.field')).focus();
+}
+function turn(paper, direction, focus = false) {
+  const i = documents.indexOf(paper);
+  const page = tabs[i] + direction;
+  if (!direction || !paper.querySelector(`[data-page="${page}"]`)) return false;
+  tabs[i] = page;
+  openDoc(i);
+  renderDoc(i);
+  if (direction < 0) paper.querySelector('.leaf').style.setProperty('--paper-offset', `${-tuning.pageTravelPx}px`);
+  syncInspect($('status').textContent);
+  if (focus) focusPage(paper);
+  sound('paper');
+  return true;
+}
+function navigate(key) {
+  const paper = documents.find(doc => doc.contains(document.activeElement)) || $('papers').querySelector('.active');
+  const direction = key === 'ArrowLeft' || key === 'ArrowUp' ? -1 : 1;
+  if (key === 'ArrowLeft' || key === 'ArrowRight') return turn(paper, direction, true);
+  const fields = [...paper.querySelectorAll('.field')];
+  const i = fields.indexOf(document.activeElement);
+  const next = i < 0 ? (direction > 0 ? 0 : fields.length - 1) : i + direction;
+  if (!fields[next]) return false;
+  fields[next].focus();
+  return true;
+}
 function defaultTip() {
   if (questioned.length) return `On record: ${money(questioned.length * BONUS)} bonus if correct.`;
   if (endless) return 'All five memos apply. One mistake resets your streak.';
   return week === 51 ? 'Read the memo. Pass if any rule fails.' : `Check W${week} + earlier memos. Get ${target(deals.length)} right to advance.`;
 }
+function markPin(btn, pinned) {
+  btn.toggleAttribute('data-pinned', pinned);
+  if (pinned) btn.setAttribute('aria-description', 'Contains selected evidence');
+  else btn.removeAttribute('aria-description');
+}
 function syncInspect(message) {
   const mode = finding ? 'found' : inspecting ? 'search' : 'off';
+  if (tuning.evidencePins.enabled) {
+    const pins = picked.map(field => locations.get(field));
+    documents.forEach((doc, i) => {
+      markPin($('documents').children[i], pins.some(pin => pin.doc === i));
+      for (const btn of doc.querySelectorAll('[data-page]')) {
+        markPin(btn, pins.some(pin => pin.doc === i && pin.page === Number(btn.dataset.page)));
+      }
+    });
+  }
   game.dataset.inspect = mode;
   game.dataset.picked = picked.length;
   game.dataset.interrogated = questioned.length;
@@ -169,24 +242,23 @@ function fieldName(field) {
   return labels[field] ? fieldText(deal, field) : `Rule ${field.slice(1)}`;
 }
 function pick(field) {
-  if (!inspecting) inspecting = true;
-  if (finding || picked.includes(field)) { picked = []; finding = null; syncInspect(); return; }
-  picked.push(field);
-  if (picked.length === 1) {
-    syncInspect(`“${fieldName(field)}” · Pick a field or rule.`);
+  inspecting = true;
+  const evidence = selectEvidence(deal, week, picked, field, questioned);
+  picked = evidence.picked;
+  finding = evidence.finding;
+  const { kind } = evidence;
+  if (finding) {
+    syncInspect(`${kind === 'verified' ? 'FBI verified' : `Discrepancy §${finding.id}`} · ${picked.map(fieldName).join(' / ')}`);
+    sound('bell');
+  } else if (kind) {
+    const reason = kind === 'recorded' ? 'Already on record' : kind === 'match' ? 'No conflict' : 'Unrelated';
+    const tip = picked.length ? `${labels[picked[0]] || fieldName(picked[0])} still pinned.` : 'Pick another pair.';
+    syncInspect(`${reason} · ${tip}`);
+    sound('refuse');
+  } else {
+    syncInspect(picked.length ? `“${fieldName(picked[0])}” · Pick a field or rule.` : null);
     sound('tap');
-    return;
   }
-  const { rule, kind } = compare(deal, week, ...picked);
-  if (!rule || questioned.includes(rule.id)) {
-    picked = [];
-    syncInspect(rule ? 'Already on record. Pick another pair.' : kind === 'match' ? 'No conflict. Pick another pair.' : 'Unrelated fields. Try a memo rule.');
-    sound('tap');
-    return;
-  }
-  finding = rule;
-  syncInspect(`${kind === 'verified' ? 'FBI verified' : `Discrepancy §${rule.id}`} · ${picked.map(fieldName).join(' / ')}`);
-  sound('bell');
 }
 function inspect() {
   if (finding) {
@@ -219,7 +291,8 @@ function stamp(wire) {
     <div class="printer"><div class="slip ${correct ? 'receipt' : 'citation'}">
       <h2>${correct ? 'Syndicate receipt' : 'Syndicate citation'}</h2>
       <p>${detail}</p><strong>${footer}</strong></div></div>`;
-  set('status', correct ? 'Filed with the syndicate.' : 'Citation issued. No appeals from the couch.');
+  set('status', tuning.quickVerdict.enabled ? `${correct ? 'Correct' : 'Citation'} · ${footer}` :
+    correct ? 'Filed with the syndicate.' : 'Citation issued. No appeals from the couch.');
   $('next').innerHTML = `${last ? 'Week ledger' : 'Next deck'}${icon('arrow')}`;
   set('speaker', `${deal.founder} · ${wire ? 'Funded' : 'Passed'}`);
   if (week !== 51) set('pitch', wire ? 'Can we put your name on the slide before the money clears?' : 'Is that a no, or should I keep you on the updates?');
@@ -267,6 +340,12 @@ $('endless').onclick = () => start(55, true);
 $('earlier').onclick = () => { selection--; savedMenu(); sound('tap'); };
 $('later').onclick = () => { selection++; savedMenu(); sound('tap'); };
 $('audio').onclick = () => { toggle(); audioButton(); };
+$('motion').onclick = () => {
+  motionOff = !motionOff;
+  storage.set('decks-please:motion', motionOff ? 'off' : 'on');
+  syncMotion(); sound('tap');
+};
+motionQuery.addEventListener('change', syncMotion);
 $('help').onclick = $('menu').onclick = () => showInfo();
 $('records').onclick = () => showInfo(true);
 $('close').onclick = $('resume').onclick = () => { $('info').close(); sound('tap'); };
@@ -277,7 +356,6 @@ $('next').onclick = next;
 $('wire').onclick = () => stamp(true);
 $('pass').onclick = () => stamp(false);
 $('inspect').onclick = inspect;
-const clickedButton = e => e.composedPath().find(node => node instanceof HTMLButtonElement);
 $('documents').onclick = e => {
   const btn = clickedButton(e);
   if (btn) { openDoc(Number(btn.dataset.doc)); sound('paper'); }
@@ -286,17 +364,16 @@ documents.forEach((paper, i) => {
   paper.onclick = e => {
     const btn = clickedButton(e);
     if (!btn || !at('review')) return;
-    if (btn.dataset.field) return pick(btn.dataset.field);
-    tabs[i] = Number(btn.dataset.page);
-    const tip = $('status').textContent;
-    renderDoc(i); syncInspect(tip); sound('paper');
-    if (e.detail === 0) paper.querySelector('[data-page][aria-pressed=true]').focus();
+    if (btn.dataset.field) { openDoc(i); pick(btn.dataset.field); }
+    else turn(paper, Number(btn.dataset.page) - tabs[i], e.detail === 0);
   };
 });
-window.addEventListener('keydown', e => {
-  if (e.repeat || e.altKey || e.ctrlKey || e.metaKey || document.querySelector('dialog[open]')) return;
-  const key = e.key.toLowerCase();
-  if (key === 'escape' && playing()) showInfo();
+const resetInput = bindDeskInput(game, { navigate, turn, shortcut, refuse: () => sound('refuse') });
+function shortcut(key, event) {
+  if (key === 'escape' && playing()) {
+    event.preventDefault(); // Don't dismiss the menu on the same Escape that opens it.
+    return showInfo();
+  }
   if (at('title') && key === 'p') start(selection, false);
   else if (at('review')) {
     if (key === 'w' || key === 'p') stamp(key === 'w');
@@ -304,22 +381,22 @@ window.addEventListener('keydown', e => {
     else if (['1','2','3'].includes(key)) {
       const index = Number(key) - 1;
       openDoc(index);
-      documents[index].querySelector('button').focus();
+      focusPage(documents[index]);
+      sound('paper');
     }
   } else if (key === 'n' && at('verdict')) next();
   else if (key === 'n' && at('ledger')) advance();
-});
+}
 
 const nonPassive = { passive: false };
 for (const event of ['gesturestart', 'gesturechange', 'gestureend']) game.addEventListener(event, e => e.preventDefault(), nonPassive);
-game.addEventListener('touchmove', e => { if (e.touches.length > 1) e.preventDefault(); }, nonPassive);
 // Only canvas surfaces need an extra Safari double-tap guard. Never cancel
 // touchstart/end on a button, its SVG/text descendants, or scrolling menus.
 for (const surface of game.querySelectorAll('canvas')) {
   let last = -Infinity;
   surface.addEventListener('touchstart', e => { if (e.touches.length > 1) e.preventDefault(); }, nonPassive);
   surface.addEventListener('touchend', e => {
-    if (e.timeStamp - last < 320) e.preventDefault();
+    if ((e.timeStamp - last) / 1000 < tuning.doubleTapZoomSec) e.preventDefault();
     last = e.timeStamp;
   }, nonPassive);
 }
@@ -330,10 +407,10 @@ function redraw() {
 }
 new ResizeObserver(redraw).observe(game);
 lifecycle(() => {
-  silence();
+  resetInput(); silence();
   if (playing() && !$('info').open) showInfo();
 }, redraw);
-audioButton(); title();
+syncMotion(); audioButton(); title();
 const boards = Object.fromEntries(weekIds.map(w => [boardFor(w, false), `Week ${w} · net carry`]));
 boards['streak-v1'] = 'Endless · best streak';
 progress.mount({ hosts: [$('labs')], boards, describe: formats['decks-please'].describe,

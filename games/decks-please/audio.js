@@ -1,11 +1,19 @@
 import { storage } from '../progress.js';
+import { tuning, verdictTiming } from './tuning.js';
 
 // Foley only. One filtered noise buffer supplies the fan, paper, printer and
 // stamp pad. Opening the desk never awaits audio permission or resume().
 let context, noise, master;
 let enabled = storage.get('decks-please:sound') !== 'off';
 export const audible = () => enabled;
-export function silence() { context?.suspend().catch(() => {}); }
+// Cancel scheduled one-shots too: no printer from the last citation after
+// Next, resume or unmute. The looping room fan has its own lifetime.
+const effects = new Set();
+export function stopEffects() {
+  for (const source of effects) source.stop();
+  effects.clear();
+}
+export function silence() { stopEffects(); context?.suspend().catch(() => {}); }
 export function toggle() {
   enabled = !enabled;
   storage.set('decks-please:sound', enabled ? 'on' : 'off');
@@ -35,6 +43,8 @@ function hit(time, duration, volume, frequency, end, type = 'noise') {
   }
   source.start(time);
   source.stop(time + duration);
+  effects.add(source);
+  source.onended = () => effects.delete(source);
 }
 function boot() {
   context = new (window.AudioContext || window.webkitAudioContext)();
@@ -53,16 +63,23 @@ export function sound(effect) {
     if (context.state !== 'running') context.resume().catch(() => {});
     const t = context.currentTime;
     if (effect === 'print') {
-      for (let i = 0; i < 15; i++) {
-        const start = t + .28 + i * .039;
+      const { printDelaySec, printSec } = verdictTiming();
+      const { printerTickSec } = tuning.quickVerdict;
+      for (let i = 0; i * printerTickSec < printSec; i++) {
+        const start = t + printDelaySec + i * printerTickSec;
         hit(start, .029, .055, 1240 + (i % 3) * 105, 720, 'sawtooth');
         hit(start, .047, .22, 2900, 880);
       }
     } else if (effect === 'stamp') {
-      hit(t, .115, .28, 800, 2600);
-      hit(t + .103, .24, .95, 168, 42, 'sine');
-      hit(t + .105, .175, .9, 1500, 135);
-      hit(t + .15, .09, .37, 920, 280);
+      const { contactSec } = verdictTiming();
+      const contact = t + contactSec;
+      hit(t, contactSec, .28, 800, 2600);
+      hit(contact, .24, .95, 168, 42, 'sine');
+      hit(contact, .175, .9, 1500, 135);
+      hit(contact + tuning.quickVerdict.stampReturnSec, .09, .37, 920, 280);
+    } else if (effect === 'refuse') {
+      const { durationSec, gainRatio, startHz, endHz } = tuning.refusal;
+      hit(t, durationSec, gainRatio, startHz, endHz, 'triangle');
     } else if (effect === 'paper') {
       for (let i = 0; i < 5; i++) hit(t + i * .026, .105, .14, 1400 + i * 460, 570);
     } else if (effect === 'bell') {
