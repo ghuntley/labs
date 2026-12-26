@@ -1,5 +1,5 @@
 import { angle, clamp, height, mix } from './desert.js';
-import { breach, confirm, place, rider, trace } from './arena.js';
+import { breach, confirm, place, RECHARGE, rider, STEP, trace } from './arena.js';
 import { exact, count } from '../../progress.js';
 
 export const records = {
@@ -8,7 +8,7 @@ export const records = {
   describe: d => `${d.score} points · best streak ×${d.streak}`,
 };
 
-// Decimetres, milliradians, air above sand, flags, rings, score, deaths,
+// Decimetres (±5120), milliradians, air above sand, flags, rings, score, deaths,
 // killer seat (negative for a bot), killer life, breach counter. 253 B max.
 export function pose(w) {
   const flags = w.dead ? 1 : (w.dive ? 2 : w.boost ? 4 : 0) | (w.shield ? 8 : 0);
@@ -57,12 +57,17 @@ export class Stream {
     w.x = x; w.z = z; w.yaw = yaw;
     w.air = (f ? mix(p[3], q[3], f) : p[3]) / 10;
     w.y = height(x, z) + w.air;
-    w.dead = p[4] & 1; w.dive = p[4] & 2; w.boost = !!(p[4] & 4); w.shield = p[4] & 8;
+    // A bot can become locally piloted on the very next frame. Flag bits
+    // aren't elapsed seconds (an 8 s shield or an instant breach on handoff).
+    if (!w.dive && (p[4] & 2)) this.submerged = world.time;
+    w.dead = p[4] & 1; w.boost = !!(p[4] & 4);
+    w.dive = p[4] & 2 ? world.time - this.submerged + STEP : 0;
+    w.shield = p[4] & 8 ? .72 : 0;
     w.depth = mix(w.depth, w.dive ? 7 : 0, 0.24);
     w.length = p[5]; w.score = p[6]; w.life = p[7]; w.by = p[8]; w.killerLife = p[9]; w.rises = p[10];
     w.age = 1;
     if (died) confirm(world, w);
-    if (rose) breach(world, w);
+    if (rose) { w.cooldown = RECHARGE; breach(world, w); }
     if (!w.dead) trace(w, world.time);
     this.last = p;
   }
@@ -98,10 +103,12 @@ export class Field {
     const leader = live[0], next = [world.me], keep = new Set();
     // Stagger simultaneous starts before either the camera or the wire
     // has committed to a long trail. Never reposition on a later resume.
-    if (!world.me.seat && world.time < .36 && leader !== self) {
+    if (!world.admitted && world.time < .36 && leader !== self) {
       const lane = live.indexOf(self);
-      place(world.me, (lane % 2 ? 1 : -1) * Math.ceil(lane / 2) * 12, world.me.z, world.me.yaw);
+      const x = (lane % 2 ? 1 : -1) * Math.ceil(lane / 2) * 24;
+      place(world.me, x, world.me.z - Math.abs(x) * .28, world.me.yaw - Math.atan2(x, 150));
     }
+    world.admitted = true;
     world.me.seat = self.seatId;
     if (this.pilot !== leader.seatId) {
       this.pilot = leader.seatId;
@@ -165,7 +172,7 @@ export class Field {
       this.timer = setTimeout(() => this.join(), Math.max(after, delay));
     };
     try {
-      const room = await this.client.joinLive('erg-v1', {
+      const room = await this.client.joinLive('erg-v2', {
         onView: view => { if (valid()) this.receive(view); }, onClose: reason => retry(reason),
       });
       if (valid()) { this.room = room; this.errors = 0; }

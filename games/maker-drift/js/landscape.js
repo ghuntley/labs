@@ -1,5 +1,11 @@
 import * as T from '../../skyspine/vendor/three.module.min.js';
-import { height, random, rocks, TAU, WALL } from './desert.js';
+import { clamp, CONTACT, height, random, rocks, TAU, WALL } from './desert.js';
+
+// Nested grids, from contact detail to the horizon. The camera can sit
+// behind the Shield Wall in high view, so keep a full-detail apron too.
+const CELL = 1.5, HALF = 64, LEVELS = 5, SNAP = CELL * 2 ** (LEVELS - 1);
+const APRON = WALL + 64, SKIRT = 144, EXTENT = APRON + SKIRT;
+export const FAR = HALF * SNAP + 320;
 
 // Tileable value noise at three scales plus raw grain. One shared, mipmapped
 // fetch replaces a stack of hashes in the sand, rock, shell and spray shaders.
@@ -33,13 +39,16 @@ uniform float time, poster;
 float sat(float v){return clamp(v,0.,1.);}
 float fbm(vec4 v){return dot(v,vec4(.065,.135,.28,.52));}
 float film(){return fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))-.5;}
+vec3 horizon(float warmth){
+  return vec3(1.036,.708,.412)+vec3(.37,.35,.25)*pow(warmth,5.);
+}
 vec3 mist(vec3 col,vec3 p){
   vec3 dir=p-cameraPosition;
   float d=length(dir), warmth=max(0.,dot(dir/d,sun));
-  float dust=1.-exp(-max(d-6.,0.)*(.0047+.003*poster)*(.68+.38*sat(1.-p.y*.025)));
+  float dust=1.-exp(-max(d-9.,0.)*(.00215+.0055*poster)*(.68+.38*sat(1.-p.y*.025)));
   vec3 air=mix(vec3(.945,.605,.372),vec3(1.04,.84,.535),pow(warmth,5.));
-  vec3 lit=mix(col,air,dust)+vec3(.23,.094,.024)*pow(warmth,14.)*smoothstep(4.,100.,d);
-  return lit+film()*.021;
+  vec3 lit=mix(col,air,dust)+vec3(.23,.094,.024)*pow(warmth,14.)*smoothstep(8.,185.,d);
+  return mix(lit,horizon(warmth),smoothstep(640.,1100.,d))+film()*.021;
 }`;
 export function lighting() {
   return { grit: { value: grain() }, sun: { value: new T.Vector3(-0.45, 0.36, -1).normalize() },
@@ -73,9 +82,10 @@ function sky(scene, uniforms) {
       color+=vec3(.33,.34,.205)*glow+vec3(.4,.34,.22)*exp(-abs(a-s)*8.);
       color+=vec3(.44,.48,.52)*(1.-smoothstep(s-.001,s+.002,a));
       color+=vec3(.28,.21,.174)*(1.-smoothstep(-.06,.125,h));
-      gl_FragColor=vec4(color+film()*.019,1.);
+      color=mix(horizon(max(0.,dot(r,sun))),color,smoothstep(.025,.135,h));
+      gl_FragColor=vec4(color+film()*.021,1.);
     }` });
-  const dome = new T.Mesh(new T.SphereGeometry(780, 36, 18), material);
+  const dome = new T.Mesh(new T.SphereGeometry(FAR - 64, 36, 18), material);
   dome.frustumCulled = false; dome.renderOrder = 9;
   scene.add(dome);
 }
@@ -83,14 +93,37 @@ function sky(scene, uniforms) {
 const vertex = `
 varying vec3 pos, norm;
 varying float shade;
-attribute float occlusion;
 uniform float time, poster;
+#ifdef DUNES
+uniform sampler2D terrain;
+#endif
 void main(){
-  pos=position; norm=normal; shade=occlusion;
+  #ifdef DUNES
+  // Snap all levels together. Across each transition, odd vertices slide
+  // onto their coarse neighbours *before* the grid advances. The two
+  // levels then share identical world positions, even on a diagonal seam.
+  float cell=position.y;
+  vec2 origin=floor(cameraPosition.xz/${SNAP}.+.5)*${SNAP}.;
+  vec2 grid=position.xz;
+  vec2 offset=abs(grid+(origin-cameraPosition.xz)/cell);
+  float morph=cell<${SNAP}. ? smoothstep(38.,54.,max(offset.x,offset.y)) : 0.;
+  pos.xz=origin+(grid-mod(grid,2.)*morph)*cell;
+  // Stretch only the unplayable skirt out to infinity. All ridable
+  // contacts sample the same fixed 1.5 m lattice as the baked heightfield.
+  vec2 extra=max(abs(pos.xz)-${APRON}.,vec2(0.));
+  vec2 scale=${SKIRT}./(${SKIRT}.+extra);
+  vec2 sampleAt=pos.xz-sign(pos.xz)*extra*(1.-scale);
+  vec4 field=texture2D(terrain,.5+sampleAt/${2 * EXTENT + CELL});
+  pos.y=field.r*32.-16.;
+  vec2 slope=(field.gb-.5)*4.*scale*scale;
+  norm=normalize(vec3(slope.x,1.,slope.y)); shade=field.a;
+  #else
+  pos=position;
+  #endif
   pos.y-=poster*max(0.,pos.y)*.66*smoothstep(70.,160.,length(pos.xz));
   vec4 view=viewMatrix*vec4(pos,1.);
   // Refraction is confined to the far horizon; it never moves contacts.
-  view.y+=smoothstep(94.,310.,-view.z)*.31*sin(view.x*1.65+pos.y*2.+time*3.1);
+  view.y+=smoothstep(158.,620.,-view.z)*.45*sin(view.x*1.65+pos.y*2.+time*3.1);
   gl_Position=projectionMatrix*view;
 }`;
 const sand = `${atmosphere}
@@ -117,70 +150,82 @@ void main(){
   color+=vec3(1.,.81,.46)*shade*(.32*glint*(.55+fres)+.1*fres);
   float flake=texture2D(grit,p*.054+vec2(.0,.011*sin(time*2.3+p.y))).r;
   color+=vec3(1.,.87,.47)*3.*smoothstep(.932,1.,flake)*smoothstep(.45,.8,warp.a);
-  float edge=smoothstep(${WALL - 22}.,${WALL}.,length(p))*(1.-poster);
-  color=mix(color,vec3(1.,.305,.03),edge*(.36+.28*sin(length(p)*2.4+time*4.)));
+  float wall=${WALL}.-length(p);
+  float edge=(1.-smoothstep(0.,42.,abs(wall)))*(1.-poster);
+  float pulse=.5+.5*cos(wall*.95-time*3.6)*(1.-smoothstep(1.,4.,fwidth(wall)));
+  color=mix(color,vec3(1.07,.267,.036),edge*(.29+.48*pulse));
+  color+=vec3(1.,.63,.18)*edge*(1.-smoothstep(.5,2.2,abs(wall-${CONTACT})));
   float scud=fbm(texture2D(grit,p*vec2(.004,.029)-time*.015));
   color=mix(color,vec3(1.,.755,.437),(.12+gust*.42)*smoothstep(.51,.86,scud));
   gl_FragColor=vec4(mist(color,pos),1.);
 }`;
 
-function dunes(scene, uniforms) {
-  const mat = new T.ShaderMaterial({ uniforms, vertexShader: vertex, fragmentShader: sand });
-  const half = 184, width = 2 * half + 1;
-  const pos = new Float32Array(width * width * 3), shade = new Float32Array(width * width);
-  const index = new Uint32Array(half * half * 24);
-  const coord = x => x * 1.52 + Math.sign(x) * Math.max(0, Math.abs(x) - 164) ** 2 * 0.78;
-  let k = 0;
+// One RGBA8 vertex fetch: elevation, surface gradient and soft shadow. Bake
+// once at load, not per tile or frame. No float texture extensions needed.
+function heightfield() {
+  const width = 2 * EXTENT / CELL + 1;
+  const y = new Float32Array(width * width), data = new Uint8Array(y.length * 4);
   for (let v = 0; v < width; v++) for (let u = 0; u < width; u++) {
-    const i = v * width + u, x = coord(u - half), z = coord(v - half);
-    pos[3 * i] = x; pos[3 * i + 1] = height(x, z); pos[3 * i + 2] = z;
-    if (u && v) {
+    y[v * width + u] = height(u * CELL - EXTENT, v * CELL - EXTENT);
+  }
+  for (let v = 0; v < width; v++) for (let u = 0; u < width; u++) {
+    const i = v * width + u;
+    let shade = 1;
+    for (let j = 2; j < 46 && j <= v && u >= j * .45 && shade > 0; j += 2) {
+      const rise = y[i - j * width - Math.round(.45 * j)] - y[i];
+      shade = Math.min(shade, .5 - (rise - j * .45) / (.62 + .09 * j));
+    }
+    data[i * 4] = Math.round((y[i] + 16) * 255 / 32);
+    const dx = u && u < width - 1 ? y[i - 1] - y[i + 1] : 0;
+    const dz = v && v < width - 1 ? y[i - width] - y[i + width] : 0;
+    data[i * 4 + 1] = Math.round(255 * clamp(.5 + dx / (8 * CELL)));
+    data[i * 4 + 2] = Math.round(255 * clamp(.5 + dz / (8 * CELL)));
+    data[i * 4 + 3] = 255 * clamp(shade);
+  }
+  // Stamp only the shadow footprint of each outcrop.
+  for (const rock of rocks) {
+    for (let v = Math.ceil((rock.z + EXTENT) / CELL); v * CELL - EXTENT < rock.z + rock.h * 1.45; v++) {
+      const dz = v * CELL - EXTENT - rock.z, center = rock.x + dz * .45;
+      const r = rock.r * (1 - dz / (rock.h * 1.9));
+      for (let u = Math.floor((center - r - 3 + EXTENT) / CELL); u * CELL - EXTENT < center + r + 3; u++) {
+        const i = (v * width + u) * 4 + 3;
+        data[i] = Math.min(data[i], 255 * clamp((Math.abs(u * CELL - EXTENT - center) - r) / 3));
+      }
+    }
+  }
+  const map = new T.DataTexture(data, width, width);
+  map.minFilter = map.magFilter = T.LinearFilter; map.needsUpdate = true;
+  return map;
+}
+
+function dunes(scene, uniforms) {
+  const mat = new T.ShaderMaterial({ defines: { DUNES: 1 }, vertexShader: vertex, fragmentShader: sand,
+    uniforms: { ...uniforms, terrain: { value: heightfield() } } });
+  // A solid centre and four hollow rings, in a single fixed-cost draw.
+  const width = HALF * 2 + 1, pos = new Float32Array(LEVELS * width * width * 3);
+  const index = new Uint32Array((4 + 3 * (LEVELS - 1)) * HALF * HALF * 6);
+  let i = 0, k = 0;
+  for (let level = 0; level < LEVELS; level++) {
+    for (let z = -HALF; z <= HALF; z++) for (let x = -HALF; x <= HALF; x++, i++) {
+      pos[i * 3] = x; pos[i * 3 + 1] = CELL * 2 ** level; pos[i * 3 + 2] = z;
+      if (x === -HALF || z === -HALF) continue;
+      if (level && x > -HALF / 2 && x <= HALF / 2 && z > -HALF / 2 && z <= HALF / 2) continue;
       index[k++] = i - width - 1; index[k++] = i - 1; index[k++] = i - width;
       index[k++] = i; index[k++] = i - width; index[k++] = i - 1;
     }
   }
-  // Bake soft self-shadow by marching towards the sun once, over the
-  // height buffer. No per-light depth pass on mobile.
-  for (let i = 0; i < shade.length; i++) {
-    let s = 1;
-    for (let j = 2; j < 46 && i > j * (width + 1); j += 2) {
-      const y = pos[(i - j * width - Math.round(0.45 * j)) * 3 + 1] - pos[3 * i + 1];
-      s = Math.min(s, 0.5 - (y - j * 0.47) / (0.62 + 0.09 * j));
-    }
-    for (const rock of rocks) {
-      const dz = pos[3 * i + 2] - rock.z, dx = pos[3 * i] - rock.x - Math.max(0, dz) * 0.45;
-      if (dz > 0 && dz < rock.h * 1.45) s = Math.min(s, (Math.abs(dx) - rock.r * (1 - dz / (rock.h * 1.9))) / 3);
-    }
-    shade[i] = Math.max(0, s);
-  }
   const geo = new T.BufferGeometry();
   geo.setAttribute('position', new T.BufferAttribute(pos, 3));
-  geo.setAttribute('occlusion', new T.BufferAttribute(shade, 1));
-  geo.setIndex(new T.BufferAttribute(index, 1)); geo.computeVertexNormals();
-  // Share positions and smooth edge normals. Only submit tiles inside the
-  // camera frustum, rather than shading the entire hemisphere behind us.
-  const tile = half / 4;
-  for (let row = 0; row < 8; row++) for (let col = 0; col < 8; col++) {
-    const patch = new T.BufferGeometry(), faces = new Uint32Array(tile * tile * 6);
-    const x = col * tile, z = row * tile;
-    for (let i = 0; i < tile; i++) {
-      const start = 6 * ((z + i) * (width - 1) + x);
-      faces.set(index.subarray(start, start + tile * 6), i * tile * 6);
-    }
-    patch.attributes = geo.attributes;
-    patch.setIndex(new T.BufferAttribute(faces, 1));
-    patch.boundingSphere = new T.Box3(
-      new T.Vector3(coord(x - half), -24, coord(z - half)),
-      new T.Vector3(coord(x + tile - half), 24, coord(z + tile - half)),
-    ).getBoundingSphere(new T.Sphere());
-    scene.add(new T.Mesh(patch, mat));
-  }
+  geo.setIndex(new T.BufferAttribute(index, 1));
+  const mesh = new T.Mesh(geo, mat);
+  mesh.frustumCulled = false;
+  scene.add(mesh);
 }
 
 function mesas(scene, uniforms) {
   const rand = random(4129), positions = [], index = [];
-  function spire(x, z, y, r, h, lean) {
-    const sides = 10, base = positions.length / 3, start = rand() * 2;
+  function spire(x, z, y, r, h, lean, sides = 10) {
+    const base = positions.length / 3, start = rand() * 2;
     for (let j = 0; j < 6; j++) {
       const f = [0, 0.3, 0.45, 0.88, 0.96, 1][j], scale = [1.5, 0.89, 0.76, 0.69, 0.59, 0][j];
       for (let i = 0; i < sides; i++) {
@@ -192,15 +237,19 @@ function mesas(scene, uniforms) {
       }
     }
   }
-  for (let i = 0; i < 88; i++) {
-    const a = i * TAU / 88, r = 253 + 160 * rand(), l = 24 + 43 * rand();
-    const x = Math.cos(a) * r, z = Math.sin(a) * r, h = 27 + 65 * rand() ** 2;
-    for (let j = 0; j < 5; j++) spire(x + rand() * l, z + rand() * l, -23, l * (0.19 + rand() * 0.48), h * (.4 + rand() * .61), -h * .16);
+  // Tangential clusters beyond the kill line never obstruct a playable pass.
+  for (let i = 0; i < 116; i++) {
+    const a = i * TAU / 116, r = WALL + 120 + 246 * rand(), l = 32 + 54 * rand();
+    const dx = Math.cos(a), dz = Math.sin(a), h = 44 + 104 * rand() ** 2;
+    for (let j = 0; j < 4; j++) {
+      const offset = (rand() - .5) * l;
+      spire(dx * r - dz * offset, dz * r + dx * offset, -26, l * (.19 + rand() * .46), h * (.46 + rand() * .55), -h * .16, 7);
+    }
   }
   for (const p of rocks) {
     const y = height(p.x, p.z) - 9;
     spire(p.x, p.z, y, p.r, p.h, -p.h * .14);
-    for (let i = 0; i < 15; i++) {
+    for (let i = 0; i < 10; i++) {
       const a = TAU * rand(), d = p.r * 0.75;
       spire(p.x + d * Math.sin(a), p.z + d * Math.cos(a), y, p.r * (.19 + .31 * rand()), p.h * (.35 + .49 * rand()), -3);
     }

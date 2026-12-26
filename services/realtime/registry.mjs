@@ -163,24 +163,24 @@ const convoy = {
 // points, deaths, last cutter (negative = bot), cutter life, breach count.
 // The pilot can change on any snapshot; only the sender's own tuple has a
 // persistent history. Keep the last verdict through respawn.
-function worm(p) {
-  return Array.isArray(p) && p.length === 11 && integer(p[0], -2150, 2150) && integer(p[1], -2150, 2150) &&
-    p[0] ** 2 + p[1] ** 2 <= 2150 ** 2 && integer(p[2], -3142, 3142) && integer(p[3], 0, 500) &&
+function worm(p, radius) {
+  return Array.isArray(p) && p.length === 11 && integer(p[0], -radius, radius) && integer(p[1], -radius, radius) &&
+    p[0] ** 2 + p[1] ** 2 <= radius ** 2 && integer(p[2], -3142, 3142) && integer(p[3], 0, 500) &&
     [0, 1, 2, 4, 8, 10, 12].includes(p[4]) && (!(p[4] & 3) || !p[3]) &&
     integer(p[5], 24, 40) && integer(p[6], 0, 999999) && integer(p[7], 0, 9999) &&
     integer(p[8], -7, 999999) && integer(p[9], 0, 9999) && integer(p[10], 0, 9999) &&
     (!!p[7] || (!p[8] && p[4] !== 1)) && (!!p[8] || !p[9]);
 }
-const erg = {
+const erg = radius => ({
   max: 8,
   validate(s, prev) {
-    if (!exact(s, 'p', 'g', 'b') || !integer(s.g, 0, 1) || !worm(s.p) ||
-        !Array.isArray(s.b) || s.b.length > 3 || !s.b.every(worm)) return false;
+    if (!exact(s, 'p', 'g', 'b') || !integer(s.g, 0, 1) || !worm(s.p, radius) ||
+        !Array.isArray(s.b) || s.b.length > 3 || !s.b.every(p => worm(p, radius))) return false;
     const p = s.p, q = prev?.p;
     return !q || (p[6] >= q[6] && p[7] >= q[7] && p[10] >= q[10] &&
       (p[7] !== q[7] || (p[8] === q[8] && p[9] === q[9] && (q[4] === 1 || p[4] !== 1 && p[5] >= q[5]))));
   },
-};
+});
 
 // Million Jump: centimetres and hundredths of a pose. Only a new run can
 // rewind progress. Terminal poses keep animating on the same landing.
@@ -285,7 +285,9 @@ export const registry = new Map([
     shape({ stage: count(100_000, 1), cash: count(1_000_000_000), owned: n => integer(n, 5, 2047) && (n & 5) === 5,
       engine: count(5), nitro: count(5), aero: count(5), distance: metres, score: points, crossings: count(11) }))],
   ['maker-drift', {
-    liveModes: { 'erg-v1': erg },
+    // WALL in maker-drift/js/desert.js, in dm. Never mix pilots with
+    // cached clients that still see the old Shield Wall and thumper sites.
+    liveModes: { 'erg-v2': erg(5120), 'erg-v1': erg(2150) },
     ...game({ 'score-v1': board(count(999999)) }, shape({ score: count(999999), streak: count(999) })),
   }],
   ['million-jump', {

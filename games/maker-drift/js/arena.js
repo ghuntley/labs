@@ -1,10 +1,12 @@
-import { angle, clamp, clearance, dist2, height, mix, random, slope, spiceField, TAU } from './desert.js';
+import { angle, clamp, clearance, CONTACT, dist2, height, mix, random, slope, spiceField, TAU, WALL } from './desert.js';
 
 export const STEP = 1 / 60, ROUND = 90, PITCH = 2.72, RECHARGE = 4.5, RESPAWN = 1.85;
 export const WAKE = 4.6, BREACH = 22, RADIUS = 3.7;
 export const callsigns = ['Kadir', 'Safra', 'Zafir', 'Omri', 'Nahara', 'Tali', 'Azhar'];
 export const SAMPLE = 1.45;
 const HISTORY = 160;
+// Only a human carving across a bot gets the extra shoulder of hot sand.
+const CUT = 4.5, BOT_CUT = 5.7, BOT_SHOVE = 26, BOT_UNSEAT = 12;
 
 // A distance-sampled spine doubles as the history of charged sand. Ring
 // buffers avoid both per-tick allocations and stretching the worm on surge.
@@ -12,7 +14,7 @@ export function rider(name, bot = 0) {
   return {
     name, bot, seat: -bot, remote: false, score: 0, kills: 0, streak: 0, best: 0,
     length: 24, life: 0, by: 0, killerLife: 0, rises: 0, distance: 0, harvest: 0,
-    brain: { steer: 0, dive: false, surge: false, next: 0 },
+    brain: {},
     track: Array.from({ length: HISTORY }, () => ({})),
   };
 }
@@ -26,7 +28,8 @@ function write(w, x, y, z, time, hot) {
 export function place(w, x, z, yaw, grace = 2.7) {
   Object.assign(w, { x, z, yaw, y: height(x, z), speed: 24, vy: 0, air: 0, dead: 0,
     dive: 0, depth: 0, cooldown: 0, boost: false, energy: 1, bank: 0, shield: grace,
-    shock: 0, kick: 0, index: 0, count: 0, offset: 0, jam: false, age: 0 });
+    shock: 0, kick: 0, shover: null, index: 0, count: 0, offset: 0, jam: false, age: 0 });
+  Object.assign(w.brain, { steer: 0, dive: false, surge: false, next: 0, react: 0 });
   for (let n = 80; n >= 0; n--) {
     const px = x - Math.sin(yaw) * n * SAMPLE, pz = z + Math.cos(yaw) * n * SAMPLE;
     write(w, px, height(px, pz), pz, -100, false);
@@ -46,20 +49,22 @@ export function trace(w, time) {
   w.offset = d;
 }
 export function hotPoint(p, now) { return p.hot && now - p.time < WAKE; }
-export function cutoff(world, w, x = w.x, z = w.z, radius = 4.5) {
+export function cutoff(world, w, x = w.x, z = w.z, radius) {
   for (let i = 0; i < world.riders.length; i++) {
     const other = world.riders[i];
     if (other === w || other.dead || dist2(x, z, other) > 210 ** 2) continue;
+    const reach = radius ?? (w.bot && !other.bot ? BOT_CUT : CUT);
     for (let n = 3; n < other.count; n++) {
       const p = point(other, n);
       if (world.time - p.time >= WAKE) break;
-      if (p.hot && dist2(x, z, p) < radius * radius) return other;
+      if (p.hot && dist2(x, z, p) < reach * reach) return other;
     }
   }
   return null;
 }
 function award(world, w, target) {
-  if (!w || w.dead || w.remote || w.life !== target.killerLife) return;
+  // Seat zero is local-only: the wire verdict cannot encode its life count.
+  if (!w || w.dead || w.remote || (w.seat && w.life !== target.killerLife)) return;
   w.kills++; w.streak++; w.best = Math.max(w.best, w.streak);
   const points = 200 + 50 * Math.min(w.streak - 1, 4);
   w.score += points;
@@ -81,6 +86,12 @@ export function confirm(world, other) {
   world.event('down', other, killer);
   award(world, killer, other);
 }
+// The HUD and the elected pilot use the same exposed-bot test. Remote
+// targets may be highlighted, but only their pilot can award a knockout.
+export function breachTarget(w, other) {
+  return !w.bot && other.bot && !other.dead && !other.shield && !other.dive &&
+    other.air < 2.6 && dist2(w.x, w.z, other) < BOT_UNSEAT ** 2;
+}
 export function breach(world, w) {
   w.shock = 0.85; w.blastX = w.x; w.blastZ = w.z;
   let broken = 0;
@@ -96,12 +107,18 @@ export function breach(world, w) {
       }
     }
     if (hit) broken++;
-    const d = Math.sqrt(dist2(w.x, w.z, other));
-    if (!other.remote && !other.dive && !other.shield && d < BREACH) {
-      const side = Math.cos(other.yaw) * (other.x - w.x) + Math.sin(other.yaw) * (other.z - w.z);
-      other.kick = (side < 0 ? -1 : 1) * (4.6 - d * 0.13);
-      other.vy = Math.max(other.vy, 9); other.air = Math.max(0.1, other.air);
+    // Only the victim's pilot resolves the shove. Human riders keep the
+    // original non-lethal impulse and wake-breaking radius on every client.
+    if (other.remote || other.dive || other.shield) continue;
+    const assist = other.bot && !w.bot, d = Math.sqrt(dist2(w.x, w.z, other));
+    if (d >= (assist ? BOT_SHOVE : BREACH)) continue;
+    if (assist) {
+      other.shover = w; other.shoveLife = w.life; other.shoveUntil = world.time + 1.1;
+      if (breachTarget(w, other)) { down(world, other, w); continue; }
     }
+    const side = Math.cos(other.yaw) * (other.x - w.x) + Math.sin(other.yaw) * (other.z - w.z);
+    other.kick = (side < 0 ? -1 : 1) * ((assist ? 5.9 : 4.6) - d * 0.13);
+    other.vy = Math.max(other.vy, 9); other.air = Math.max(0.1, other.air);
   }
   if (!w.remote) w.score += broken * 50;
   world.event('breach', w, null, broken * 50);
@@ -155,77 +172,117 @@ export function move(world, w, input) {
 }
 
 function spawn(world, w) {
-  let best = -1, x, z;
-  for (let t = 0; t < 12; t++) {
-    const a = world.rand() * TAU, r = 70 + world.rand() * 97;
-    const px = Math.cos(a) * r, pz = Math.sin(a) * r;
-    let room = clearance(px, pz);
-    for (const o of world.riders) if (o !== w && !o.dead) room = Math.min(room, Math.sqrt(dist2(px, pz, o)));
+  // Rejoin the action, not a random empty kilometre of desert. Check both
+  // the landing and the first 2.5 seconds of the approach for solid rock.
+  const active = world.riders.filter(o => o !== w && !o.dead);
+  const humans = active.filter(o => !o.bot), pack = humans.length ? humans : active;
+  const focus = pack[Math.floor(world.rand() * pack.length)];
+  const cx = focus ? focus.x * .8 : 0, cz = focus ? focus.z * .8 : 0;
+  const start = world.rand() * TAU;
+  let best = -Infinity, x, z;
+  for (let t = 0; t < 16; t++) {
+    const a = start + TAU * t / 16, r = 110 + world.rand() * 85;
+    const dx = Math.cos(a), dz = Math.sin(a), px = cx + dx * r, pz = cz + dz * r;
+    let room = Math.min(clearance(px, pz), clearance(px - dx * 30, pz - dz * 30), clearance(px - dx * 60, pz - dz * 60));
+    for (const o of active) room = Math.min(room, Math.sqrt(dist2(px, pz, o)));
     if (room > best) { best = room; x = px; z = pz; }
   }
   w.length = 24;
-  place(w, x, z, Math.atan2(-x, z));
+  place(w, x, z, Math.atan2(cx - x, z - cz));
   world.event('spawn', w);
 }
 
-// Foragers favour low basins, interceptors aim ahead of another head, flankers
-// offset the intercept. All three consider the turning radius and the next wake.
-export function pilot(world, w) {
-  const b = w.brain;
-  if (world.time < b.next) return b;
-  b.next = world.time + 0.115 + 0.025 * (w.bot % 4);
-  const role = w.bot % 3, dx = Math.sin(w.yaw), dz = -Math.cos(w.yaw);
-  let x = 0, z = 0, cost = 230;
-  const lookX = w.x + 18 * dx, lookZ = w.z + 18 * dz;
+// Interceptors seek human riders; flankers also take nearby fights. Use
+// thumpers as waypoints en route, allowing foragers the biggest detours.
+function pursuit(world, w, dx, dz) {
+  const role = w.bot % 3, lookX = w.x + 12 * dx, lookZ = w.z + 12 * dz;
+  const preference = role === 1 ? WALL : role === 2 ? 60 : 25;
+  let target, cost = Infinity;
   for (const o of world.riders) {
-    if (o === w || o.dead || o.dive || o.shield > 1.8) continue;
-    const lead = role === 1 ? 34 : 24, flank = role === 2 ? 18 : -4;
-    const px = o.x + Math.sin(o.yaw) * lead + Math.cos(o.yaw) * flank;
-    const pz = o.z - Math.cos(o.yaw) * lead + Math.sin(o.yaw) * flank;
-    const d = Math.hypot(lookX - px, lookZ - pz) * (role ? 0.78 : 1.3) * (o.bot ? 1.09 : 0.86);
-    if (d < cost) { cost = d; x = px; z = pz; }
+    if (o === w || o.dead || o.shield) continue;
+    const d = Math.sqrt(dist2(lookX, lookZ, o)) + (o.bot ? preference : 0) + (o.dive ? 30 : 0);
+    if (d < cost) { cost = d; target = o; }
   }
-  if (!role || w.energy < 0.42 || cost > 95) {
+  const b = w.brain;
+  b.x = b.z = 0;
+  if (target) {
+    // Approach alongside a fleeing rider instead of chasing its tail.
+    const sin = Math.sin(target.yaw), cos = Math.cos(target.yaw);
+    const side = (w.x - target.x) * cos + (w.z - target.z) * sin;
+    const behind = (w.x - target.x) * sin - (w.z - target.z) * cos < -8;
+    const lead = role === 1 ? 24 : 13, flank = (side < 0 ? -1 : 1) * (role === 2 ? 19 : behind ? 12 : -4);
+    b.x = target.x + sin * lead + cos * flank;
+    b.z = target.z - cos * lead + sin * flank;
+  }
+  const x = b.x, z = b.z, range = Math.hypot(x - lookX, z - lookZ);
+  if (!role || w.energy < .42 || range > 95 || !target) {
+    const bias = Math.hypot(w.x, w.z) > WALL - 85 ? .96 : role ? .82 : .58;
+    let best = role ? 23 : 43;
     for (const p of world.spice) {
       if (p.ready > world.time) continue;
-      const d = Math.sqrt(dist2(lookX, lookZ, p)) * (role ? 1.45 : 0.85);
-      if (d < cost) { cost = d; x = p.x; z = p.z; }
+      const d = dist2(lookX, lookZ, p);
+      if (d > 105 ** 2) continue;
+      const detour = Math.sqrt(d) + bias * (Math.sqrt(dist2(x, z, p)) - range);
+      if (detour < best) { best = detour; b.x = p.x; b.z = p.z; }
     }
   }
-  let turn = angle(Math.atan2(x - w.x, w.z - z) - w.yaw);
-  const danger = clearance(w.x + 31 * dx, w.z + 31 * dz) < 15 || clearance(lookX, lookZ) < 10;
-  const wake = !w.dive && !w.shield && cutoff(world, w, w.x + dx * 14, w.z + dz * 14, 7);
-  if (danger || (wake && w.cooldown)) {
+}
+
+// Perception and input are separate: a rider must finish reacting to the
+// last glimpse of the field, even when a new wake appears under its nose.
+export function pilot(world, w) {
+  const b = w.brain, now = world.time;
+  if (b.react && now >= b.react) {
+    b.steer = b.turn; b.surge = b.push; b.dive = b.duck; b.react = 0;
+  }
+  if (now < b.next) return b;
+  const dx = Math.sin(w.yaw), dz = -Math.cos(w.yaw);
+  pursuit(world, w, dx, dz);
+  let turn = angle(Math.atan2(b.x - w.x, w.z - b.z) - w.yaw);
+  const range = Math.hypot(b.x - w.x, b.z - w.z);
+  const lookX = w.x + 19 * dx, lookZ = w.z + 19 * dz, ahead = 25 + .45 * w.speed;
+  const danger = clearance(lookX, lookZ) < 12 || clearance(w.x + ahead * dx, w.z + ahead * dz) < 16;
+  const committed = !danger && !w.dive && range < 95 && Math.abs(turn) < .5 && world.rand() < .26;
+  const wake = !danger && !committed && !w.dive && !w.shield && cutoff(world, w, w.x + dx * 10, w.z + dz * 10, 4.7);
+  b.duck = w.dive ? w.dive < .56 : !!wake && !w.cooldown && world.rand() < .32;
+  if (danger || (wake && !b.duck)) {
     const left = clearance(lookX + dz * 23, lookZ - dx * 23);
     const right = clearance(lookX - dz * 23, lookZ + dx * 23);
-    turn = left > right ? -1.4 : 1.4;
+    turn = left > right ? -1 : 1;
   }
-  b.dive = !!(w.dive ? w.dive < 0.7 + w.bot * 0.057 : wake && !w.cooldown && world.rand() < 0.74);
-  b.surge = !danger && cost > 30 && Math.abs(turn) < 0.36 && w.energy > (w.boost ? 0.15 : 0.74);
-  b.steer = clamp(turn * 1.65 + 0.12 * Math.sin(2 * world.time + w.bot), -1, 1);
+  b.turn = clamp(turn * 1.08 + .13 * Math.sin(2 * now + w.bot), -.79, .79);
+  b.push = !danger && !wake && range > 36 && Math.abs(turn) < .36 && w.energy > (w.boost ? .15 : .74);
+  b.react = now + .17 + .1 * world.rand();
+  b.next = b.react + .12 + .09 * world.rand() + (committed ? .36 : 0);
   return b;
 }
 
 export function arena(event = () => {}, seed = 10191) {
   const me = place(rider('You'), 0, 98, 0);
-  const start = [[28, 31, -1.37], [-52, 18, 1.23], [60, 63, -0.83], [-88, 105, 0.5],
-    [84, -98, -2.3], [-25, -90, 2.9], [-150, -24, 1.68]];
+  const start = [[43, 20, -1.37], [-62, 23, 1.23], [94, 27, -0.83], [-174, 118, 0.94],
+    [172, -138, -2.3], [-31, -202, 2.9], [-193, -49, 1.85]];
   const bots = start.map((p, i) => place(rider(callsigns[i], i + 1), ...p, 1.5));
   return { me, bots, riders: [me, ...bots], spice: spiceField(), rand: random(seed), time: 0, event };
 }
 export function tick(world, keys) {
   world.time += STEP;
   for (const w of world.riders) {
-    if (w.remote) { w.shock = Math.max(w.shock - STEP, 0); continue; }
+    if (w.remote) {
+      w.shock = Math.max(w.shock - STEP, 0);
+      w.cooldown = Math.max(w.cooldown - STEP, 0);
+      continue;
+    }
     if (w.dead) {
       if ((w.dead -= STEP) <= 0) spawn(world, w);
       continue;
     }
     move(world, w, w.bot ? pilot(world, w) : keys);
-    if (clearance(w.x, w.z) < 1.7) {
+    if (clearance(w.x, w.z) < CONTACT) {
       // Rock extends underground. Protection is against cutoffs, not stone.
       w.shield = 0;
-      down(world, w, null);
+      const o = w.shover;
+      const shoved = o && world.time < w.shoveUntil && o.life === w.shoveLife && world.riders.includes(o);
+      down(world, w, shoved ? o : null);
       continue;
     }
     if (w.dive) continue;

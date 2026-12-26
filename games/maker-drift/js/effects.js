@@ -1,5 +1,5 @@
 import * as T from '../../skyspine/vendor/three.module.min.js';
-import { clamp, height, random, TAU } from './desert.js';
+import { clamp, dist2, height, random, TAU } from './desert.js';
 import { BREACH, hotPoint, PITCH, point, SAMPLE, WAKE } from './arena.js';
 import { atmosphere } from './landscape.js';
 
@@ -162,6 +162,8 @@ export class Effects {
     for (const w of world.riders) {
       if (w.dead) continue;
       this.trails.draw(w,now,w===world.me);
+      const plume=clamp((390-Math.sqrt(dist2(world.me.x,world.me.z,w)))/160);
+      if (!plume) continue;
       const hard=Math.abs(w.bank)+(w.boost?.55:0);
       for (let i=0;i<62;i++) {
         const [u,b,c,k]=this.dust[i];
@@ -172,10 +174,10 @@ export class Effects {
         const x=p.x+wind*Math.cos(w.yaw), z=p.z+wind*Math.sin(w.yaw);
         const y=h+.34+f*(7+hard*6)*c;
         const size=(3.1+f*7)*(w.dive?.6:1);
-        s.put(x,y,z,size,size*1.3,(1-f)*.85,0,k);
-        if (i<18) s.put(x,y+2*c,z,.115,.23,1-f,2,b);
+        s.put(x,y,z,size,size*1.3,plume*(1-f)*.85,0,k);
+        if (i<18) s.put(x,y+2*c,z,.115,.23,plume*(1-f),2,b);
       }
-      if (w.dive) s.put(w.x,w.y+.87,w.z,4.6,3.4,1,1,.9);
+      if (w.dive) s.put(w.x,w.y+.87,w.z,4.6,3.4,plume,1,.9);
     }
     this.trails.end();
     for (const p of this.pool) {
@@ -189,11 +191,18 @@ export class Effects {
     for (let i=0;i<world.spice.length;i++) {
       const p=world.spice[i];
       if (now<p.ready) continue;
-      s.put(p.x,p.y+1.3,p.z,13,9,1.1,1,i);
-      s.put(p.x,p.y+3.7+.3*Math.sin(now*2+i),p.z,2.33,3.22,1,3,i);
+      // Keep the diamond readable out to radar range; only nearby blows
+      // spend twelve extra sprites. Both tiers fade before being culled.
+      const d=Math.sqrt(dist2(world.me.x,world.me.z,p));
+      if (d>=285) continue;
+      const alpha=clamp((285-d)/105), size=1+d*.006;
+      s.put(p.x,p.y+1.3,p.z,13,9,1.1*alpha,1,i);
+      s.put(p.x,p.y+3.7+.3*Math.sin(now*2+i),p.z,2.33*size,3.22*size,alpha,3,i);
+      const glints=clamp((94-d)/42);
+      if (!glints) continue;
       for (let j=0;j<12;j++) {
-        const [a,b,c,k]=this.dust[i*12+j], f=(now*b+c)%1;
-        s.put(p.x+6*a-3,p.y+f*4,p.z+6*k-3,1.47,2,1.8*(1-f),1,a);
+        const [a,b,c,k]=this.dust[(i*12+j)%this.dust.length], f=(now*b+c)%1;
+        s.put(p.x+6*a-3,p.y+f*4,p.z+6*k-3,1.47,2,glints*1.8*(1-f),1,a);
       }
     }
     s.end();

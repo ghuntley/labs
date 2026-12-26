@@ -8,7 +8,8 @@ body{font:600 16px Barlow,system-ui,sans-serif}
 #scene,#stick,#actions button{touch-action:none;pointer-events:auto}
 button{cursor:pointer;color:inherit;border:none;background:none;display:inline-flex;justify-content:center;align-items:center;font:750 15px Barlow,system-ui,sans-serif;min-width:44px;min-height:44px;touch-action:manipulation;pointer-events:auto;gap:9px;padding:0;transition:background-color .16s,color .16s,transform .16s}
 button:focus-visible{outline:2px solid white;outline-offset:4px}
-button:active{transform:scale(.953)}
+button:active{filter:brightness(1.2)}
+button.primary:active,#actions button:active{transform:scale(.953)}
 #game svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.84;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
 #shade{background:linear-gradient(180deg,#1b0b0266,transparent 22%,transparent 71%,#180b0366),radial-gradient(ellipse,#16050000 46%,#18050042 100%)}
 [data-screen=title] #shade{background:linear-gradient(180deg,#130c0c4d,transparent 25%,transparent 72%,#140c0bb0),linear-gradient(90deg,#1c1010f2 0%,#251414b8 32%,#2514146b 43%,#23111100 51%),radial-gradient(ellipse at 58% 43%,transparent 42%,#270e0b60)}
@@ -115,7 +116,7 @@ footer{bottom:var(--bottom);letter-spacing:.16em;font-size:12px;color:#f8e7ccdc;
   #stats{font-size:11px}#stats i{margin:0 2px 2px}#stats strong{font-size:26px}
   #timer{font-size:22px}#ranking{font-size:11px;padding:0;letter-spacing:.03em;gap:2px}#ranking span{padding:4px 5px}
   #clock{left:43%}#feed{font-size:11px;top:calc(var(--top) + 58px)}
-  #map{width:88px;top:calc(var(--top) + 72px)}
+  #map{width:clamp(88px,25vw,110px);top:calc(var(--top) + 72px)}
   #energy{bottom:calc(var(--bottom) + 135px);font-size:14px;width:116px;gap:4px}#energy small{font-size:9px}
   #actions button{width:clamp(68px,20vw,85px);height:clamp(68px,20vw,85px);font-size:11px}
   #stick{width:106px;height:106px}#assist{bottom:calc(var(--bottom) + 190px)}
@@ -129,7 +130,7 @@ footer{bottom:var(--bottom);letter-spacing:.16em;font-size:12px;color:#f8e7ccdc;
   #launch p{font-size:clamp(11px,1.47vw,14px);margin:12px 0 17px}#launch .row{gap:18px}
   #launch .primary{width:150px;height:46px;font-size:14px;padding:0 1em}#help{font-size:13px;gap:4px}
   footer{font-size:10px;gap:10px}
-  #stats strong{font-size:25px}#stats{font-size:11px}#map{top:calc(var(--top) + 66px);width:74px}
+  #stats strong{font-size:25px}#stats{font-size:11px}#map{top:calc(var(--top) + 66px);width:88px}
   #message{top:24%}#assist{bottom:calc(var(--bottom) + 55px)}#assist:not(:empty),#detail{font-size:12px}
   #actions #surge{margin-bottom:24px}#actions button{width:70px;height:70px}#stick{width:98px;height:98px}
   #energy{font-size:13px;bottom:var(--bottom);gap:3px}#game #assist{top:41%}#timer{font-size:21px}

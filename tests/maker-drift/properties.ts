@@ -12,6 +12,10 @@ export const no_zoom_and_separate_thumb_targets = always(()=>{
 });
 export const input_released_on_leaving_the_desert = always(()=>!ui.current.ready || ui.current.view==='hud' || !ui.current.held);
 export const only_real_seats_count_as_live = always(()=>!ui.current.ready || /^(Solo|[1-8] live)$/.test(ui.current.live));
+export const radar_always_has_a_visible_spice_blow = always(()=>{
+  const u=ui.current;
+  return !u.ready || u.view!=='hud' || !u.phase || u.spice;
+});
 export const ride_telemetry_is_bounded = always(()=>{
   const u=ui.current;
   if (!u.ready || u.view!=='hud') return true;

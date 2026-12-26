@@ -1,5 +1,5 @@
 import { clamp, clearance, dist2, rocks, WALL } from './desert.js';
-import { cutoff, hotPoint, PITCH, point, RECHARGE, ROUND } from './arena.js';
+import { breachTarget, cutoff, hotPoint, PITCH, point, RECHARGE, ROUND } from './arena.js';
 
 export const $ = id => document.getElementById(id);
 export function text(id,value) {
@@ -10,18 +10,22 @@ export function clock(t) {
   const s = Math.max(0, Math.ceil(ROUND - t));
   return `${Math.floor(s/60)}:${String(s % 60).padStart(2,'0')}`;
 }
+const RANGE = 220;
 function radar(world, ctx) {
-  const w = world.me;
+  const w = world.me, scale = 133 / RANGE;
   ctx.clearRect(0,0,272,272);
   ctx.save(); ctx.translate(136,136);
   const dot = (x,z,r,color) => {
     ctx.beginPath(); ctx.arc(x,z,r,0,Math.PI*2); ctx.fillStyle = color; ctx.fill();
   };
   dot(0,0,133,'#21100fb3'); ctx.strokeStyle = '#ffe1aa99'; ctx.lineWidth = 2; ctx.stroke();
-  ctx.clip(); ctx.rotate(-w.yaw); ctx.scale(1.23,1.23); ctx.translate(-w.x,-w.z);
-  ctx.beginPath(); ctx.arc(0,0,WALL,0,2*Math.PI); ctx.strokeStyle = '#f8914b'; ctx.lineWidth = 6; ctx.stroke();
+  ctx.clip(); ctx.rotate(-w.yaw); ctx.scale(scale,scale); ctx.translate(-w.x,-w.z);
+  ctx.beginPath(); ctx.arc(0,0,WALL,0,2*Math.PI); ctx.strokeStyle = '#f8914b'; ctx.lineWidth = 8; ctx.stroke();
   for (const r of rocks) dot(r.x,r.z,r.r,'#ae8060');
-  for (const p of world.spice) if (p.ready <= world.time && dist2(w.x,w.z,p)<114**2) dot(p.x,p.z,2.9,'#ffdf79');
+  for (const p of world.spice) {
+    const d = dist2(w.x,w.z,p);
+    if (p.ready <= world.time && d < RANGE**2) dot(p.x,p.z,d<95**2 ? 5 : 3.5,'#ffdf79');
+  }
   for (const o of world.riders) {
     if (o.dead) continue;
     ctx.beginPath();
@@ -32,8 +36,22 @@ function radar(world, ctx) {
       if (start) ctx.moveTo(p.x,p.z); else ctx.lineTo(p.x,p.z);
       start = false;
     }
-    ctx.strokeStyle = o === w ? '#ffce6975' : '#ff633a'; ctx.lineWidth = 3; ctx.stroke();
-    if (o !== w) dot(o.x,o.z,5,o.bot ? '#ff9d5a' : '#a5ffff');
+    ctx.strokeStyle = o === w ? '#ffce6975' : '#ff633a'; ctx.lineWidth = 5; ctx.stroke();
+  }
+  // Keep local wake geometry to scale. Off-scope riders become bearings
+  // instead of disappearing or forcing a full-kilometre map onto a phone.
+  for (const o of world.riders) {
+    if (o === w || o.dead) continue;
+    const color = o.bot ? '#ff954e' : '#a5ffff';
+    ctx.strokeStyle = '#2f120e'; ctx.lineWidth = 2.5;
+    if (dist2(w.x,w.z,o) < (RANGE-10)**2) {
+      dot(o.x,o.z,10,color); ctx.stroke();
+    } else {
+      ctx.save(); ctx.translate(w.x,w.z); ctx.rotate(Math.atan2(o.z-w.z,o.x-w.x));
+      ctx.beginPath(); ctx.moveTo(RANGE-2,0); ctx.lineTo(RANGE-24,-14);
+      ctx.lineTo(RANGE-19,0); ctx.lineTo(RANGE-24,14); ctx.closePath();
+      ctx.fillStyle = color; ctx.fill(); ctx.stroke(); ctx.restore();
+    }
   }
   ctx.restore();
   ctx.fillStyle = '#fff5e1'; ctx.beginPath(); ctx.moveTo(136,119); ctx.lineTo(125,148); ctx.lineTo(136,143); ctx.lineTo(147,148); ctx.fill();
@@ -49,7 +67,7 @@ export class Hud {
     this.reset();
   }
   reset() {
-    this.until = this.ticker = this.flash = 0; this.next = this.list = -1;
+    this.until = this.ticker = this.flash = 0; this.next = this.list = this.lastKO = -1;
     this.online = 0; this.previous = null;
     $('places').hidden = true;
     text('call',''); text('detail',''); text('assist',''); text('feed',''); text('live','Solo');
@@ -66,13 +84,18 @@ export class Hud {
   event(world, type, w, other, points) {
     const t = world.time;
     if (type === 'down') {
-      text('feed',other ? `${other.name} cut off ${w.name}` : `${w.name} · Shield Wall`);
+      text('feed',other ? `${other.name} unseated ${w.name}` : `${w.name} · Shield Wall`);
       this.ticker = t + 2.3;
     }
     if (w !== world.me) return;
     if (type === 'down') this.say(t,'Unseated',other ? `Cut off by ${other.name}` : 'Shield Wall',1.82);
-    if (type === 'cut') this.say(t,`Cutoff +${points}`,`${other.name} · ${w.streak} KO streak`,1.58);
-    if (type === 'breach') this.say(t,'Breach',points ? `Wake shattered +${points}` : 'Shockwave',.86);
+    if (type === 'cut') {
+      this.lastKO = t;
+      const shove = other.shover === w && t < other.shoveUntil;
+      const call = shove ? 'Breach KO' : other.remote && other.bot ? 'Knockout' : 'Cutoff';
+      this.say(t,`${call} +${points}`,`${other.name} · ${w.streak} KO streak`,1.58);
+    }
+    if (type === 'breach' && this.lastKO !== t) this.say(t,'Breach',points ? `Wake shattered +${points}` : 'Shockwave',.86);
     if (type === 'spice' && this.until <= t) this.say(t,'Spice +25','',.51);
     if (type === 'spawn') this.say(t,'Ride again','Stillsuit protected',.94);
     if (['down','cut','breach','surge'].includes(type)) this.flash = 1;
@@ -81,7 +104,8 @@ export class Hud {
     const m = world.me;
     let i = 0;
     for (const w of world.riders) {
-      if (w===m || w.dead || w.dive || dist2(m.x,m.z,w)>205**2) continue;
+      const distance = Math.sqrt(dist2(m.x,m.z,w));
+      if (w===m || w.dead || w.dive || distance>=340) continue;
       const p = view.projected.set(w.x,w.y+8.3,w.z).project(view.camera);
       if (p.z<0 || p.z>1 || Math.abs(p.x)>.96 || Math.abs(p.y)>.92) continue;
       const tag = this.names[i], el = tag.el;
@@ -94,6 +118,7 @@ export class Hud {
       if (tag.y<73) continue;
       if (el.textContent!==w.name) el.textContent=w.name;
       el.classList.toggle('human',!w.bot); el.hidden=false;
+      el.style.opacity=clamp((340-distance)/90);
       el.style.transform=`translate(${tag.x|0}px,${tag.y|0}px) translate(-50%,-100%)`;
       i++;
     }
@@ -104,11 +129,12 @@ export class Hud {
     this.flash = Math.max(0,this.flash-dt*2.25);
     $('flash').style.opacity=this.flash;
     this.tags(world,view);
-    if (t<this.next && !w.dead && this.previous===w.dive) return;
-    this.previous=w.dive; this.next=t+.071;
+    const state=w.dead?'down':w.dive?'dive':w.shock?'breach':w.boost?'surge':'ride';
+    if (t<this.next && this.previous===state) return;
+    this.previous=state; this.next=t+.071;
     radar(world,this.map);
     const hud=$('hud');
-    hud.dataset.state=w.dead?'down':w.dive?'dive':w.shock?'breach':w.boost?'surge':'ride';
+    hud.dataset.state=state;
     hud.dataset.camera=high?'high':'chase';
     hud.dataset.life=w.life; hud.dataset.rises=w.rises;
     text('points',w.score); text('length',`${Math.round(w.length*PITCH)} m`);
@@ -122,9 +148,10 @@ export class Hud {
     if(t>this.until) { text('call',''); text('detail',''); }
     if(t>this.ticker) text('feed','');
     const dx=Math.sin(w.yaw), dz=-Math.cos(w.yaw);
-    const danger = clearance(w.x+dx*23,w.z+dz*23)<10;
+    const danger = clearance(w.x+dx*w.speed,w.z+dz*w.speed)<10 || clearance(w.x+dx*18,w.z+dz*18)<8;
+    const ready = w.dive>=.55 && world.riders.some(o=>breachTarget(w,o));
     const wake = !w.dive && !w.shield && cutoff(world,w,w.x+dx*16,w.z+dz*16,7.5);
-    text('assist',w.dead ? '' : danger ? 'Shield Wall · Turn!' : w.dive ? 'Release to breach' :
+    text('assist',w.dead ? '' : danger ? 'Shield Wall · Turn!' : ready ? 'Breach now!' : w.dive ? 'Release to breach' :
       wake ? w.cooldown ? 'Wake · Turn!' : 'Wake · Dive!' : w.shield>0.75 ? 'Protected' : w.boost ? 'Spice surge' :
       w.air>3 ? 'Airborne' : view.uniforms.gust.value>.92 ? 'Coriolis gust' : '');
     if (this.list>t) return;

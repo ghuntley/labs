@@ -1,6 +1,6 @@
 import * as T from '../../skyspine/vendor/three.module.min.js';
 import { angle, clamp, height, mix } from './desert.js';
-import { landscape, lighting } from './landscape.js';
+import { FAR, landscape, lighting } from './landscape.js';
 import { Makers } from './maker.js';
 import { Effects } from './effects.js';
 
@@ -11,7 +11,7 @@ export class View {
     const debug=gl.getExtension('WEBGL_debug_renderer_info');
     this.soft=debug && /swiftshader|llvmpipe|software/i.test(gl.getParameter(debug.UNMASKED_RENDERER_WEBGL));
     this.renderer=new T.WebGLRenderer({canvas,context:gl});
-    this.scene=new T.Scene(); this.camera=new T.PerspectiveCamera(45,1,.14,975);
+    this.scene=new T.Scene(); this.camera=new T.PerspectiveCamera(45,1,.14,FAR);
     this.camera.rotation.order='YXZ';
     this.uniforms=lighting();
     landscape(this.scene,this.uniforms);
@@ -29,7 +29,7 @@ export class View {
     this.renderer.setSize(Math.round(this.w*ratio),Math.round(this.h*ratio),false);
   }
   adapt(dt) {
-    if(dt>.024) this.slow++;
+    if(dt>.020) this.slow++;
     if(++this.frames<38) return;
     const q=clamp(this.quality+(this.slow>10?-.12:!this.slow?.047:0),.6,1);
     if(q!==this.quality) { this.quality=q; this.resize(); }

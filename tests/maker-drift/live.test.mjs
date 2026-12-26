@@ -2,10 +2,12 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { registry } from '../../services/realtime/registry.mjs';
 import { arena, down, place, rider, tick, ROUND, STEP, point } from '../../games/maker-drift/js/arena.js';
+import { WALL, clearance } from '../../games/maker-drift/js/desert.js';
 import { Field, packet, pose, records, Stream } from '../../games/maker-drift/js/live.js';
 import { createProgress } from '../../games/progress.js';
 
-const rules=registry.get('maker-drift'), mode=rules.liveModes['erg-v1'];
+const rules=registry.get('maker-drift'), mode=rules.liveModes['erg-v2'];
+const limit=WALL*10;
 const photo=()=>packet(arena(),false,0);
 const change=(s,i,value)=>{
   const p=s.p.slice(); p[i]=value; return {...s,p};
@@ -13,18 +15,30 @@ const change=(s,i,value)=>{
 
 test('closed, bounded pose and both three-bot banks fit the 256-byte live limit',()=>{
   assert.equal(mode.max,8);
-  const worst=[-1500,-1500,-3142,500,12,40,999999,9999,999999,9999,9999];
+  const worst=[-3600,-3600,-3142,500,12,40,999999,9999,999999,9999,9999];
   const s={p:worst,g:1,b:[worst,worst,worst]};
   assert.ok(mode.validate(s)); assert.ok(Buffer.byteLength(JSON.stringify(s))<=256);
   for(const bad of [null,[],{...s,g:2},{...s,b:[...s.b,worst]},{...s,b:[null]},
     {...s,name:'nobody'},{...s,p:[...worst,0]},{...s,p:worst.slice(1)}]) assert.ok(!mode.validate(bad));
-  for (const [i,max] of [2150,2150,3142,500,12,40,999999,9999,999999,9999,9999].entries()) {
+  for (const [i,max] of [limit,limit,3142,500,12,40,999999,9999,999999,9999,9999].entries()) {
     for (const n of [max+1,-max-1,1.5,'1',false,null,NaN]) assert.ok(!mode.validate(change(s,i,n)),`field ${i}`);
   }
   for (const flags of [1,2,3,6,9,10]) assert.ok(!mode.validate(change(s,4,flags)));
   assert.ok(!mode.validate(change(photo(),5,23)));
   assert.ok(!mode.validate(change(photo(),8,-8)));
   assert.ok(!mode.validate(change(photo(),4,1)));
+});
+
+test('the wire circle matches the Shield Wall for both humans and bots; cached worlds stay separate',()=>{
+  const classic=rules.liveModes['erg-v1'];
+  assert.ok(classic.validate(photo()));
+  for (const sign of [-1,1]) for (const axis of [0,1]) {
+    const edge=change(change(photo(),axis,sign*limit),1-axis,0);
+    assert.ok(mode.validate({...edge,b:[edge.p]})); assert.ok(!classic.validate(edge));
+    for (const bad of [change(edge,1-axis,1),change(edge,axis,sign*(limit+1))]) {
+      assert.ok(!mode.validate(bad)); assert.ok(!mode.validate({...photo(),b:[bad.p]}));
+    }
+  }
 });
 
 test('only a newer life may change a verdict or shrink; counters and points do not rewind',()=>{
@@ -64,8 +78,8 @@ test('interpolation crosses north/south seam without spinning, freezes stale pos
   assert.ok(Math.abs(remote.yaw)>3.13); assert.equal(remote.x,5);
   s.sample(a,320); assert.equal(remote.x,10); assert.ok(point(remote,0).hot);
   s.sample(a,1500); assert.equal(remote.x,10);
-  s.push([1100,...p.slice(1)],1900); s.sample(a,2110);
-  assert.equal(remote.x,110); assert.ok(!point(remote,0).hot);
+  s.push([4600,...p.slice(1)],1900); s.sample(a,2110);
+  assert.equal(remote.x,460); assert.ok(!point(remote,0).hot);
 });
 
 test('hot join baselines past cuts and breaches; duplicate verdicts, stale lives and departures never pay',()=>{
@@ -83,10 +97,52 @@ test('hot join baselines past cuts and breaches; duplicate verdicts, stale lives
   assert.equal(pulses,1);
 });
 
+test('a remote breach near the outer dunes is resolved only by the bot pilot and paid once on confirmation',()=>{
+  const lead=arena(), peer=arena();
+  const human=place(peer.me,420,20,0,0); human.seat=12; human.life=3;
+  const victim=place(lead.bots[0],429,20,0,0), remote=rider('Peer'); remote.seat=human.seat;
+  const sender=new Stream(remote), report=new Stream(peer.bots[0]);
+  lead.riders=[lead.me,remote,victim]; peer.riders=[human,report.w];
+  const sample=(time)=>{
+    sender.push(pose(human),time); sender.sample(lead,time+120);
+    const state=packet(lead,true,0); assert.ok(mode.validate(state));
+    report.push(state.b[0],time); report.sample(peer,time+225);
+  };
+  sample(0); assert.equal(human.kills,0);
+  human.rises++; sample(200); sample(400);
+  assert.ok(victim.dead); assert.equal(victim.by,human.seat); assert.equal(victim.killerLife,3);
+  assert.equal(human.kills,1); assert.equal(human.score,200); assert.equal(remote.kills,0);
+});
+
+test('handoff treats shield and dive bits as flags, not extra seconds of immunity or an instant rise',()=>{
+  const a=arena(), b=a.bots[0], stream=new Stream(b);
+  const p=pose(b); p[4]=10;
+  stream.push(p,0); stream.sample(a,0);
+  b.remote=false; tick(a,{steer:0});
+  assert.ok(b.dive>0 && b.dive<.1 && b.shield<1); assert.equal(b.rises,0);
+});
+
 function environment(t) {
   globalThis.window={ addEventListener() {} }; globalThis.document={hidden:false};
   t.after(()=>{ delete globalThis.window; delete globalThis.document; });
 }
+test('all eight admission lanes are separated with a clear run towards the opening blows',t=>{
+  environment(t);
+  const members=Array.from({length:8},(_,i)=>({playerId:String(i),seatId:i+1,online:true}));
+  const starts=[];
+  for (const m of members) {
+    const f=new Field({playerId:m.playerId,onStatus(){}},()=>{});
+    f.world=arena(); f.receive({members},0);
+    const w=f.world.me;
+    for (const o of starts) assert.ok(Math.hypot(o.x-w.x,o.z-w.z)>=24);
+    for (let d=0;d<65;d++) assert.ok(clearance(w.x+d*Math.sin(w.yaw),w.z-d*Math.cos(w.yaw))>10);
+    const initial=[w.x,w.z,w.yaw];
+    f.clear(); f.receive({members},100);
+    assert.deepEqual([w.x,w.z,w.yaw],initial,'a quick rejoin must not apply the stagger twice');
+    starts.push(w);
+  }
+});
+
 test('two independent worlds receive human trails and the same six bots, then transfer pilot on leave',t=>{
   environment(t);
   const a=arena(), b=arena();
@@ -118,7 +174,7 @@ test('late admission releases the seat; terminal replacement stops retries and l
   environment(t);
   let pending, opts, joins=0, leaves=0;
   const client={onStatus(){},joinLive(mode,callbacks){
-    assert.equal(mode,'erg-v1'); opts=callbacks; joins++;
+    assert.equal(mode,'erg-v2'); opts=callbacks; joins++;
     return new Promise(resolve=>{pending=resolve;});
   }};
   const a=arena(), f=new Field(client,()=>{});

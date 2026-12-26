@@ -44,7 +44,18 @@ try {
   assert.equal(await page.evaluate(()=>document.querySelector('#knob').style.transform),'');
   await wait('#live.online');
   await page.waitForFunction(()=>+document.querySelector('#points').textContent>0);
-  await tap('dive'); await page.waitForFunction(()=>+document.querySelector('#hud').dataset.rises>0);
+  // A cutoff while reaching for Dive clears that touch. Try again only
+  // after an actual lost life, not to mask an unresponsive control.
+  for (;;) {
+    await wait('#hud[data-state=ride]');
+    const life=await page.getAttribute('#hud','data-life');
+    await tap('dive');
+    await page.waitForFunction(l=>{
+      const {life,rises}=document.querySelector('#hud').dataset;
+      return +rises>0 || life!==l;
+    },life);
+    if (+await page.getAttribute('#hud','data-rises')) break;
+  }
   await tap('camera'); await wait('#hud[data-camera=high]');
   await touch('touchStart',{x:134,y:390,id:4},{x:202,y:430,id:5});
   await touch('touchMove',{x:65,y:320,id:4},{x:272,y:500,id:5}); await touch('touchEnd');

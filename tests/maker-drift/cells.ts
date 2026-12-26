@@ -11,6 +11,13 @@ export const ui = extract(({document:d, window:w}) => {
   const pad = ['stick','dive','surge'].map(el);
   const boxes = pad.filter(n=>n && shown(n.id)).map(n=>n!.getBoundingClientRect());
   const hud = el('hud')?.dataset;
+  const map = d.querySelector<HTMLCanvasElement>('#map');
+  const pixels = shown('map') && map?.getContext('2d')?.getImageData(0,0,map.width,map.height).data;
+  let spice=false;
+  if (pixels) for (let i=0;i<pixels.length;i+=4) {
+    // The gold of a spice blip, not the warmer orange of a bot bearing.
+    if (pixels[i]>250 && pixels[i+1]>215 && pixels[i+2]>=115 && pixels[i+2]<130) { spice=true; break; }
+  }
   const links = d.querySelectorAll<HTMLElement>('a[href="/games/maker-drift/"]');
   const click = (n:HTMLElement) => {
     const r=n.getBoundingClientRect(), point={x:r.x+r.width/2,y:r.y+r.height/2};
@@ -32,7 +39,7 @@ export const ui = extract(({document:d, window:w}) => {
     held:pad.some(n=>n?.getAttribute('aria-pressed')==='true') || !!el('knob')?.style.transform,
     live:txt('live'), score:Number(txt('points')), timer:txt('timer'), length:parseInt(txt('length')),
     kills:parseInt(txt('kills')), charge:parseFloat(el('surge')?.style.getPropertyValue('--fill') || '100'),
-    phase:hud?.state, camera:hud?.camera, life:Number(hud?.life), rises:Number(hud?.rises),
+    phase:hud?.state, camera:hud?.camera, life:Number(hud?.life), rises:Number(hud?.rises), spice,
     board:(el('labs-category') as HTMLSelectElement|null)?.value,
     result:txt('total'), summary:txt('summary'), duplicate:shown('labs-open'),
   };
