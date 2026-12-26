@@ -23,6 +23,7 @@ packages/realtime.nix        packages services/realtime/ with Node 22 and ws
 packages/site.nix            packages srv/ as a derivation
 packages/games.nix           packages games/ (each game served at /games/<name>/)
 srv/                         static site content (index.html, art/, ...)
+games/maker-drift/           Maker Drift: live sandworm cutoff battles on Arrakis (ES modules + WebGL 2 + Web Audio)
 games/million-jump/          Million Jump: floating skate course over an urban basin for up to eight live skaters (ES modules + local Three.js)
 games/megadrop/              MEGA DROP: fisheye skyscraper skate ramp and live three-frame tenpin bowling (ES modules + local Three.js)
 games/arch-600/              Arch 600: first-person monkey bar crossing under Bloukrans Bridge (ES modules + local Three.js)
@@ -68,6 +69,16 @@ nginx forwards `/realtime/` to `labs-realtime` on `127.0.0.1:8787` only. The
 private state directory holds `/var/lib/labs-realtime/labs.sqlite` and its WAL.
 Use SQLite online backup before migrations, not a copy of the live main file.
 The health path is `/realtime/v1/health`. Local harnesses use throwaway state.
+
+### Maker Drift
+
+Open `/games/maker-drift/` on `serve-realtime`. **Ride now** starts a 90-second ride immediately. Drag to steer or pull the maker hooks with A/D or ←/→. Hold Surge (Shift, W or ↑) to burn melange for speed. Hold Dive (Space, S or ↓) to slip under a wake and release to breach. C switches between rider and high views, M toggles effects and Esc pauses. Tap your rank for the current field.
+
+Cut across another rider’s line to unseat them with your wake. The first cutoff pays 200 points. Each consecutive knockout adds 50 to that reward, up to 400. A breach pushes nearby riders off course and opens gaps worth 50 points per broken wake. Spice blows replenish surge, add a ring and pay 25. Rock is solid even underground. Respawns reset length and streak but keep points.
+
+The `erg-v1` world seats eight. The lowest online seat pilots the remaining AI riders; alternating groups of three travel alongside the pilot’s own pose. Riders rebuild wakes from motion history. Victims report their own knockouts; the room validates packets, not physics. Each ride has its own timer. The trophy offers opt-in publication to the casual `score-v1` board before a ride. Time up or **Pause → End ride** banks once. The `auto/1` slot and `labs.maker-drift.auto-v1` mirror keep best points and streak only, with no legacy import or automatic merge. Mute stays local. Procedural art and effects use Skyspine’s [Three.js](games/skyspine/vendor/three.LICENSE.txt) and [Barlow Condensed](games/skyspine/assets/OFL.txt).
+
+Run `node --test tests/maker-drift/*.test.mjs` and `test-realtime`. With `serve-realtime` running, use headless Bombadil (`--instrument-javascript inline --exit-on-violation`) on `http://localhost:8766/games/maker-drift/` with `tests/maker-drift/{spec,flow.spec}.ts` for two minutes each. Run `tests/maker-drift/catalog.spec.ts` from `/` and `/games/` for 25 seconds each at 1024×1024. Separately run `node tests/maker-drift/browser.mjs` on an empty local server with `CHROME` and `playwright-core` on `NODE_PATH` for real touch events, two independent profiles, score publication and offline play.
 
 ### Gapshift
 

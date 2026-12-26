@@ -1,0 +1,12 @@
+import { actions } from '@antithesishq/bombadil';
+import { ui } from './cells.ts';
+export * from '@antithesishq/bombadil/browser/defaults';
+export * from './properties.ts';
+
+export const hook_dive_and_surge = actions(()=>{
+  const u=ui.current;
+  if (!u.ready || u.modal) return ['Wait'];
+  if (u.view==='title') return [u.clicks.play ?? 'Wait'];
+  if (u.view==='result') return [u.clicks.again ?? 'Wait'];
+  return ['Wait',...[32,37,39,65,68,87,83,67,77,27].map(code=>({PressKey:{code}}))];
+});

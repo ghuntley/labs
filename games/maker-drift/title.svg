@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 566 212" fill-rule="evenodd">
+ <defs><linearGradient id="gold" x2="0" y2="1"><stop stop-color="#ffe69b"/><stop offset="1" stop-color="#ffa630"/></linearGradient></defs>
+ <g fill="#fff8e6">
+  <path d="M0 94V0h27l33 44L93 0h27v94H93V41L60 84 27 41v53Z"/>
+  <path d="M126 94 180 0h23l54 94h-32l-34-62-34 62Z"/>
+  <path d="m178 84 13-24 13 24Z"/>
+  <path d="M264 0h28v36h12l35-36h34l-46 46 49 48h-38l-35-36h-11v36h-28Z"/>
+  <path d="M382 0h86v21h-86Zm0 36h78v21h-51v16h59v21h-86Z"/>
+  <path d="M481 0h56q26 0 26 26v10q0 18-18 22l21 36h-31l-20-33h-7v33h-27V39h46q9 0 9-8t-9-9h-46Z"/>
+ </g>
+ <g fill="url(#gold)">
+  <path d="M0 116h69q45 0 45 47 0 49-45 49H0v-60h29v37h36q20 0 20-25t-20-25H0Z"/>
+  <path d="M140 116h69q31 0 31 27v8q0 19-19 25l29 36h-36l-25-33h-20v33h-29v-55h60q11 0 11-9t-11-9h-60Z"/>
+  <path d="M275 116h30v96h-30Z"/>
+  <path d="M336 116h98v23h-98Zm0 39h85v23h-56v34h-29Z"/>
+  <path d="M454 116h112v23h-41v73h-30v-73h-41Z"/>
+ </g>
+</svg>
