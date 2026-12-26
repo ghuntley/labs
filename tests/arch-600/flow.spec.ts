@@ -3,13 +3,18 @@ import { registerCustomAction } from '@antithesishq/bombadil/browser';
 import { ui } from './cells.ts';
 export * from './properties.ts';
 
-// Play the actual keyboard edges. Hold the pair until we see the catch, not
-// for a fixed number of wall-clock milliseconds on a software renderer.
+// Touch Events keep their starting targets when the thumbs slide. Switch
+// pairs on the catch, not after a fixed delay on a software renderer.
 const chord = registerCustomAction('chord', async (document, _window, keys: string) => {
-  for (const key of 'qwop') {
-    const down = keys.includes(key);
-    document.dispatchEvent(new KeyboardEvent(down ? 'keydown' : 'keyup', {
-      code: `Key${key.toUpperCase()}`, bubbles: true, cancelable: true,
+  const move = !!document.querySelector('.pad.down');
+  const touches = Array.from(keys, (key, i) => {
+    const target = document.getElementById(move ? 'qp'[i] : key)!;
+    const r = document.getElementById(key)!.getBoundingClientRect();
+    return new Touch({ identifier: i, target, clientX: r.left + r.width / 2, clientY: r.top + r.height / 2 });
+  });
+  for (const t of touches) {
+    t.target.dispatchEvent(new TouchEvent(move ? 'touchmove' : 'touchstart', {
+      touches, changedTouches: touches, bubbles: true, cancelable: true,
     }));
   }
 });

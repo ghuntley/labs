@@ -1,13 +1,13 @@
 // Against an empty serve-realtime: CHROME=... NODE_PATH=... node tests/arch-600/browser.mjs
 import { createRequire } from 'node:module';
 import assert from 'node:assert/strict';
-import { ROPE_BARS, height, limbs } from '../../games/arch-600/js/race.js';
+import { ROPE_BARS, height } from '../../games/arch-600/js/race.js';
 const { chromium } = createRequire(import.meta.url)('playwright-core');
 const url = process.env.ARCH_URL || 'http://localhost:8766/games/arch-600/';
 const browser = await chromium.launch({ executablePath: process.env.CHROME, args: ['--no-sandbox', '--enable-unsafe-swiftshader'] });
 const errors = [];
 async function player(width, height, phone = true) {
-  const page = await browser.newPage({ viewport: { width, height }, isMobile: phone, hasTouch: phone, deviceScaleFactor: phone ? 2 : 1 });
+  const page = await browser.newPage({ viewport: { width, height }, isMobile: phone, hasTouch: phone, deviceScaleFactor: phone ? 3 : 1 });
   page.on('pageerror', err => errors.push(err.message));
   const samples = [];
   page.on('websocket', socket => socket.on('framereceived', ({ payload }) => {
@@ -39,24 +39,34 @@ async function player(width, height, phone = true) {
   async function chord(keys, down) {
     for (const key of keys) await page.keyboard[down ? 'down' : 'up'](key);
   }
-  async function climb(bar, useTouch = false) {
+  async function climb(bar) {
     const keys = bar % 2 ? 'qp' : 'wo';
     assert.equal(await page.locator('#controls .next').evaluateAll(nodes => nodes.map(n => n.id).join('')), keys);
-    if (useTouch) await touch('touchStart', ...await points(keys)); else await chord(keys, true);
+    if (phone) await touch('touchStart', ...await points(keys)); else await chord(keys, true);
     await pressed(keys);
     await page.waitForFunction(b => document.querySelector('#bar').textContent === String(b), bar, { timeout: 6500 });
-    if (useTouch) await touch('touchEnd'); else await chord(keys, false);
+    if (phone) await touch('touchEnd'); else await chord(keys, false);
     await pressed('');
   }
-  const inspect = async () => {
+  const inspect = async (insets = {}) => {
     for (const id of ['#q', '#w', '#o', '#p', '#chalk', '#camera', '#pause', '#look']) await center(id);
-    const report = await page.evaluate(() => {
-      const problems = [];
-      const rects = [];
+    await page.waitForFunction(() => {
+      const c = document.querySelector('#scene');
+      return c.clientHeight === Math.floor(visualViewport.height) && Math.abs(c.width / c.height - c.clientWidth / c.clientHeight) < .01;
+    });
+    const report = await page.evaluate(({ left = 0, right = 0, top = 0, bottom = 0 }) => {
+      const problems = [], rects = [];
+      const canvas = document.querySelector('#scene'), gl = canvas.getContext('webgl2');
+      if (!gl.drawingBufferWidth || !gl.drawingBufferHeight || gl.isContextLost() ||
+        canvas.width > canvas.clientWidth * 2 || canvas.height > canvas.clientHeight * 2) problems.push('GL buffer');
+      for (const el of document.querySelectorAll('#hud, #prompt, #swing, #combo, #call, #labels')) {
+        if (getComputedStyle(el).pointerEvents !== 'none') problems.push(`${el.id} eats hits`);
+      }
       for (const el of document.querySelectorAll('.pad, #swing, #prompt, #hud nav, #chalk, #look, .race, .progress, #safety, .track, #combo, #gust')) {
         if (!el.getClientRects().length) continue;
         const rect = el.getBoundingClientRect(), name = el.id || el.className;
-        if (rect.left < 0 || rect.right > innerWidth || rect.top < 0 || rect.bottom > innerHeight) problems.push(`${name} clipped`);
+        if (rect.left < left || rect.right > visualViewport.width - right || rect.top < top || rect.bottom > visualViewport.height - bottom) problems.push(`${name} clipped`);
+        if (el.matches('.pad') && (rect.width < 62 || rect.height < 66)) problems.push(`${name} too small`);
         for (const [other, b] of rects) if (b.left < rect.right && b.right > rect.left && b.top < rect.bottom && b.bottom > rect.top) problems.push(`${other} overlaps ${name}`);
         rects.push([name, rect]);
       }
@@ -70,12 +80,101 @@ async function player(width, height, phone = true) {
       if (getComputedStyle(document.querySelector('#pause')).touchAction !== 'manipulation') problems.push('UI touch action');
       if (document.documentElement.scrollWidth !== innerWidth || document.body.scrollWidth !== innerWidth || visualViewport.scale !== 1) problems.push('overflow or zoom');
       return problems;
-    });
+    }, insets);
     assert.deepEqual(report, []);
   };
-  return { page, touch, tap, open, screen, peers, inspect, climb, pressed, points, chord, samples };
+  return { page, cdp, center, touch, tap, open, screen, peers, inspect, climb, pressed, points, chord, samples };
+}
+
+async function phoneBoot() {
+  const { page, cdp, center, tap, screen, touch, points, pressed, inspect } = await player(390, 844);
+  // Hold the module past the trusted click. Remove all gameplay touch pointers:
+  // a dropped second pointer in Safari must not affect either thumb.
+  let load;
+  const gate = new Promise(resolve => { load = resolve; });
+  await page.route('**/js/main.js', async route => { await gate; await route.continue(); });
+  await page.addInitScript(() => {
+    window.contexts = [];
+    window.webkitAudioContext = class extends AudioContext {
+      constructor() { super(); window.contexts.push(this); }
+      resume() { this.unlocked = navigator.userActivation.isActive; return super.resume(); }
+    };
+    window.AudioContext = undefined;
+    for (const type of ['pointerdown', 'pointermove', 'pointerup', 'pointercancel']) {
+      window.addEventListener(type, e => {
+        if (e.pointerType === 'touch' && e.target.closest('#controls, #scene')) e.stopImmediatePropagation();
+      }, true);
+    }
+  });
+  const portrait = { top: 47, bottom: 34 }, landscape = { left: 47, right: 47, bottom: 21 };
+  const safe = insets => cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: { top: 0, left: 0, right: 0, bottom: 0, ...insets } });
+  await safe(portrait);
+  await page.goto(url, { waitUntil: 'domcontentloaded' });
+  await tap('#play');
+  assert.equal(await page.textContent('#play span'), 'Loading…');
+  assert.ok(await page.evaluate(() => window.contexts[0]?.unlocked));
+  load(); await screen('hud'); await inspect(portrait);
+  await page.waitForFunction(() => window.contexts[0].state === 'running');
+  assert.equal(await page.evaluate(() => window.contexts.length), 1);
+  const qp = await points('qp'), wo = await points('wo');
+  for (let bar = 1; bar <= 6; bar++) {
+    await touch(bar === 1 ? 'touchStart' : 'touchMove', ...(bar % 2 ? qp : wo));
+    await pressed(bar % 2 ? 'qp' : 'wo');
+    await page.waitForFunction(n => Number(document.querySelector('#bar').textContent) === n, bar, { timeout: 6500 });
+  }
+  await touch('touchCancel'); await pressed('');
+  await tap('#pause'); await screen('paused'); await tap('#restart'); await screen('hud');
+  // Real, timestamped TouchEvents, not .click() or emulated keyboard edges.
+  await page.evaluate(() => {
+    window.taps = [];
+    document.addEventListener('touchend', e => {
+      if (e.isTrusted && e.defaultPrevented) window.taps.push(e.timeStamp);
+    });
+  });
+  const time = Date.now() / 1000;
+  for (const [i, pair] of [qp, wo, qp, wo].entries()) {
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: pair, timestamp: time + i * .07 });
+    await pressed(i % 2 ? 'wo' : 'qp');
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [], timestamp: time + i * .07 + .03 });
+    await pressed('');
+  }
+  const taps = await page.evaluate(() => window.taps);
+  assert.ok(taps.length >= 4 && taps.at(-1) - taps[0] < 350);
+  await tap('#camera'); await page.waitForSelector('#hud[data-camera=pov]');
+  const drag = { x: 195, y: 300, id: 8 };
+  await touch('touchStart', qp[0], drag); await touch('touchMove', qp[0], { ...drag, y: 400 });
+  await pressed('q'); await page.waitForSelector('#look.down');
+  await touch('touchEnd'); await pressed(''); await page.waitForSelector('#look:not(.down)');
+  await touch('touchStart', await center('#look')); await page.waitForSelector('#look.down'); await touch('touchCancel');
+  await tap('#chalk'); await page.waitForSelector('#hud[data-state=chalk]');
+  await tap('#pause'); await tap('#restart');
+  // Safari's toolbar can shrink only the visual viewport, without rotation.
+  await page.evaluate(() => {
+    Object.defineProperty(visualViewport, 'height', { value: 664, configurable: true });
+    visualViewport.dispatchEvent(new Event('resize'));
+  });
+  await inspect(portrait);
+  await page.evaluate(() => { delete visualViewport.height; });
+  await safe(landscape);
+  await page.setViewportSize({ width: 844, height: 300 }); await inspect(landscape);
+  await safe({});
+  await page.setViewportSize({ width: 320, height: 460 }); await inspect();
+  // iOS can evict the GL context on a backgrounded tab. Resume only after
+  // the renderer is usable again, with no inherited touches.
+  await touch('touchStart', ...await points('qp'));
+  await page.evaluate(() => {
+    window.loss = document.querySelector('#scene').getContext('webgl2').getExtension('WEBGL_lose_context');
+    window.loss.loseContext();
+  });
+  await screen('paused'); await touch('touchEnd'); await pressed('');
+  await page.evaluate(() => window.loss.restoreContext());
+  await page.waitForSelector('#error', { state: 'hidden' });
+  await tap('#resume'); await screen('hud'); await inspect();
+  await page.close();
+  console.log('OK: queued start, gesture audio, six two-thumb slide catches without touch pointers, rapid pairs, camera/drag, chalk, safe areas and toolbar');
 }
 try {
+  await phoneBoot();
   const a = await player(390, 844), b = await player(1280, 720, false);
   await a.open(); await a.tap('#how'); await a.tap('#help .close'); await a.tap('#sound'); await a.tap('#leaders');
   await a.tap('#publish'); await a.tap('#boards .close'); await a.tap('#play'); await a.screen('hud'); await a.inspect();
@@ -84,7 +183,7 @@ try {
   await Promise.all([a.peers(1), b.peers(1)]);
   await b.tap('#camera'); await b.page.waitForSelector('#hud[data-camera=pov]'); await b.page.keyboard.press('v');
   await b.page.waitForSelector('#hud[data-camera=drone]');
-  await a.climb(1, true);
+  await a.climb(1);
   await b.page.waitForFunction(() => document.querySelector('#position').textContent === '2/2');
   assert.match(await b.page.locator('#labels div:visible').first().innerText(), /· 1/);
   await a.tap('#pause'); await a.screen('paused'); await b.peers(0);
@@ -96,8 +195,8 @@ try {
   await a.touch('touchEnd'); await a.pressed(''); await remoteCatch;
   await a.page.waitForSelector('#hud[data-state=swing][data-next="1"]');
   assert.equal(await a.page.textContent('#bar'), '1');
-  await a.inspect(); await b.peers(1); await a.climb(2, true);
-  for (let bar = 3; bar <= ROPE_BARS + 1; bar++) await a.climb(bar);
+  await a.inspect(); await b.peers(1);
+  for (let bar = 2; bar <= ROPE_BARS + 1; bar++) await a.climb(bar);
   await a.page.waitForSelector('#hud[data-roped=false] #call .ropeOff');
   assert.equal(await a.page.textContent('#safety'), 'Free solo'); await a.inspect();
   const remoteDive = b.page.waitForFunction(() => document.querySelector('#dots .falling') && /↓ (?:[5-9]\d|1\d\d) m/.test(document.querySelector('#labels').textContent));
@@ -119,8 +218,14 @@ try {
   await a.page.waitForFunction(() => document.querySelector('#status').textContent.startsWith('Your rank:'));
   await a.tap('#boards .close'); await a.tap('#again'); await a.screen('hud'); await b.peers(1);
   assert.equal(await a.page.textContent('#bar'), '0'); assert.equal(await a.page.getAttribute('#hud', 'data-drop'), '0');
+  await b.climb(1);
+  const w = await b.center('#w');
+  await b.page.mouse.move(w.x, w.y); await b.page.mouse.down(); await b.page.keyboard.down('o');
+  await b.pressed('wo'); await b.page.mouse.move(640, 360);
+  await b.page.waitForFunction(() => document.querySelector('#bar').textContent === '2');
+  await b.page.mouse.up(); await b.pressed('o'); await b.page.keyboard.up('o'); await b.pressed('');
   await b.page.close();
-  console.log('OK: 31 transfers, desktop and phone layouts, two live profiles, articulated snapshots, rope rescue, unclip, plunge, publication and retry');
+  console.log('OK: 31 touch transfers, desktop keyboard and mouse, two live profiles, articulated snapshots, rope rescue, unclip, plunge, publication and retry');
 
   // IDs survive extra fingers, drags off the pad, cancellation and a second
   // owner (keyboard) of a still-held touch control.
@@ -141,16 +246,22 @@ try {
   for (let i = 0; i < 2; i++) { await a.touch('touchStart', { x: 195, y: 380 }); await a.touch('touchEnd'); }
   await a.inspect();
   await a.chord('wo', true); await a.page.evaluate(() => window.dispatchEvent(new Event('blur'))); await a.pressed(''); await a.chord('wo', false);
-  await a.page.keyboard.press('r'); await a.climb(1, true); await a.page.keyboard.press('r'); await a.peers(0);
+  await a.page.keyboard.press('r'); await a.climb(1); await a.page.keyboard.press('r'); await a.peers(0);
   assert.equal(await a.page.textContent('#bar'), '0');
   await a.page.keyboard.press('m'); assert.equal(await a.page.getAttribute('#sound', 'aria-pressed'), 'true');
   await a.page.close();
   console.log('OK: four concurrent touches, mixed keyboard/pointer ownership, capture, cancel, blur, pinch, rapid taps, mute and quick restart');
 
   const solo = await player(375, 667);
-  await solo.page.addInitScript(() => Object.defineProperty(window, 'localStorage', { get() { throw Error('denied'); } }));
+  await solo.page.addInitScript(() => {
+    Object.defineProperty(window, 'localStorage', { get() { throw Error('denied'); } });
+    window.AudioContext = class { constructor() { throw Error('denied'); } };
+    window.ResizeObserver = undefined;
+    HTMLDialogElement.prototype.showModal = HTMLDialogElement.prototype.close = undefined;
+  });
   await solo.page.route('**/realtime/**', route => route.abort());
-  await solo.open(); await solo.tap('#play'); await solo.screen('hud'); await solo.inspect();
+  await solo.open(); await solo.tap('#how'); await solo.tap('#help .close');
+  await solo.tap('#play'); await solo.screen('hud'); await solo.inspect();
   await solo.page.setViewportSize({ width: 844, height: 390 });
   await solo.page.waitForFunction(() => innerWidth === 844); await solo.inspect();
   await solo.climb(1); assert.equal(await solo.page.innerText('#online'), 'SOLO');

@@ -4,11 +4,12 @@ import { exposure } from './race.js';
 // AudioContext permission or on an interrupted iOS audio session.
 export class Sound {
   enabled = true;
+  constructor(context) { this.c = context; }
   unlock() {
     if (!this.enabled) return;
     try {
-      if (!this.c) {
-        const c = this.c = new (window.AudioContext || window.webkitAudioContext)();
+      if (!this.air) {
+        const c = this.c ??= new (window.AudioContext || window.webkitAudioContext)();
         this.master = c.createGain();
         this.master.gain.value = .52;
         this.master.connect(c.destination);
@@ -18,10 +19,16 @@ export class Sound {
         this.wind = this.hiss(230, 'lowpass');
         this.air = this.hiss(580, 'bandpass');
       }
-      this.c.resume().catch(() => {});
-    } catch { this.enabled = false; }
+    } catch { this.enabled = false; return; }
+    // iOS can also report 'interrupted' after a phone call. Retry on the
+    // next gesture, without scheduling sounds against a stopped clock.
+    if (this.c.state !== 'running') {
+      try { this.c.resume()?.catch(() => {}); } catch { /* unavailable for now */ }
+    }
   }
-  sleep() { this.c?.suspend().catch(() => {}); }
+  sleep() {
+    try { this.c?.suspend()?.catch(() => {}); } catch { /* already interrupted */ }
+  }
   hiss(hz, type = 'bandpass', duration, level, delay = 0) {
     const c = this.c, source = c.createBufferSource(), filter = c.createBiquadFilter(), gain = c.createGain();
     source.buffer = this.noise;
@@ -39,7 +46,7 @@ export class Sound {
     return { volume: gain.gain, hz: filter.frequency };
   }
   hit(event, combo = 0) {
-    if (!this.enabled || !this.master) return;
+    if (!this.enabled || !this.air || this.c.state !== 'running') return;
     const c = this.c;
     const pulse = (freq, to, duration, strength, delay = 0, type = 'sine') => {
       const osc = c.createOscillator(), env = c.createGain(), t = c.currentTime + delay;
@@ -114,7 +121,7 @@ export class Sound {
     }
   }
   update(r) {
-    if (!this.enabled || !this.wind) return;
+    if (!this.enabled || !this.air || this.c.state !== 'running') return;
     const t = this.c.currentTime, dive = r.fall ? r.fall.speed / 65 : 0;
     const rush = r.finished || r.fall?.impact ? 0 : r.fall ? .4 + 1.3 * dive :
       .19 + .46 * exposure(r.bar) + Math.abs(r.wind) * .38;

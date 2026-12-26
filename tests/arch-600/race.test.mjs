@@ -214,6 +214,25 @@ test('only a secure catch beyond 30 unclips, even if flight crosses three bars a
   }
 });
 
+test('retina resizing follows the visible canvas, caps DPR and ignores zero and duplicate rotation frames', t => {
+  globalThis.devicePixelRatio = 3;
+  t.after(() => { delete globalThis.devicePixelRatio; });
+  const canvas = { clientWidth: 390, clientHeight: 844 }, sizes = [];
+  const view = Object.assign(Object.create(View.prototype), {
+    scale: 1, budget: 1900000, camera: {}, renderer: { domElement: canvas, setSize(width, height, css) {
+      assert.equal(css, false);
+      Object.assign(canvas, { width, height }); sizes.push([width, height]);
+    } },
+  });
+  view.resize(); view.resize(); view.resize(0, 390); view.resize(0, 0);
+  assert.deepEqual(sizes, [[780, 1688]]);
+  assert.equal(view.camera.aspect, 390 / 844);
+  Object.assign(canvas, { clientWidth: 844, clientHeight: 300 });
+  view.resize();
+  assert.deepEqual(sizes[1], [1688, 600]);
+  assert.equal(view.camera.aspect, 844 / 300);
+});
+
 test('POV and drone draw the local and remote lanyards independently at the last post', () => {
   const camera = new PerspectiveCamera(65, 390 / 844, .027, 2700), links = [];
   const cast = { reset() { links.length = 0; }, add() {}, link(color, a, b) { links.push([a, b]); }, flush() {} };

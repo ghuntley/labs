@@ -16,10 +16,11 @@ export class Field {
     for (const { seatId, name, seq, online, state } of members) {
       if (!online) continue;
       const samples = this.seats.get(seatId) ?? [];
-      if (state && seq !== samples.at(-1)?.seq) {
+      const last = samples[samples.length - 1];
+      if (state && seq !== last?.seq) {
         const p = { bar: state.bar, name, seatId };
         for (const k in factors) p[k] = state[k] / factors[k];
-        if (now - samples.at(-1)?.now > 500) samples.length = 0;
+        if (now - last?.now > 500) samples.length = 0;
         samples.push({ seq, now, p });
         if (samples.length > 6) samples.shift();
       }

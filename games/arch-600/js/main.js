@@ -22,11 +22,12 @@ const feedback = {
   chalk: 'Shake it out', fresh: 'Fresh grip', perfect: 'Perfect!', dyno2: 'Dyno ×2', dyno3: 'Dyno ×3',
 };
 
-export function start() {
+export function start(pending) {
   const trailer = document.body.dataset.screen === 'trailer';
   const view = new View($('scene'), trailer);
   if (trailer) return import('./trailer.js').then(({ director }) => director(view));
-  const sound = new Sound();
+  const sound = new Sound(pending?.context);
+  let resized = false, lost = false;
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   let screen = 'title', camera = 'drone', r = race(), world, client, unwatch, tornDown = false;
   let publish = false, submission, board = 'time-v3', boardGen = 0, scores = [];
@@ -61,14 +62,14 @@ export function start() {
     $('personal').textContent = best ? `Personal best · ${fastest ? clock(fastest) : `bar ${best}`}` : `Safety rope · First ${ROPE_BARS} bars`;
   }
   function resume() {
-    if (document.hidden) return;
+    if (document.hidden || lost) return;
     change('hud');
     sound.unlock();
     updateHUD([], []);
     world?.play();
   }
   function play() {
-    if (document.hidden) return;
+    if (document.hidden || lost) return;
     if (screen === 'hud') {
       if (r.finished || (r.fall && !r.fall.roped)) complete();
       else release();
@@ -145,9 +146,15 @@ export function start() {
     }, () => { if (gen === boardGen) stale(); });
   }
   function stale() { $('status').textContent = scores.length ? 'Offline · last known results' : 'Records unavailable · play solo'; }
-  function openBoard() { $('boards').showModal(); watch(board); }
+  function show(dialog) {
+    if (dialog.showModal) return dialog.showModal();
+    // iOS 15.0–15.3 has WebGL 2 but no native modal dialog.
+    $(screen).hidden = true;
+    dialog.setAttribute('open', '');
+  }
+  function openBoard() { show($('boards')); watch(board); }
   $('boards').onclose = () => { boardGen++; unwatch?.(); };
-  const guide = () => $('help').showModal();
+  const guide = () => show($('help'));
   for (const [key, handler] of Object.entries({ play, pause, resume, restart: play, again: play, quit: menu, home: menu,
     sound: toggle, effects: toggle, guide, how: guide, leaders: openBoard, board: openBoard, bank: complete,
     fast: () => watch('time-v3'), far: () => watch('bars-v3'),
@@ -158,7 +165,14 @@ export function start() {
     },
     camera: () => { if (playing()) camera = camera === 'pov' ? 'drone' : 'pov'; },
   })) $(key).onclick = handler;
-  for (const dialog of document.querySelectorAll('dialog')) dialog.querySelector('.close').onclick = () => dialog.close();
+  for (const dialog of document.querySelectorAll('dialog')) {
+    dialog.querySelector('.close').onclick = () => {
+      if (dialog.close) return dialog.close();
+      dialog.removeAttribute('open');
+      $(screen).hidden = false;
+      dialog.onclose?.();
+    };
+  }
 
   function updateHUD(peers, tags) {
     const { next, fall } = r, beat = timing(r);
@@ -272,7 +286,8 @@ export function start() {
   }
   function frame(timestamp) {
     requestAnimationFrame(frame);
-    if (document.hidden || (screen !== 'title' && screen !== 'hud')) return;
+    if (document.hidden || lost || (screen !== 'title' && screen !== 'hud')) return;
+    if (resized) { view.resize(); resized = false; }
     const elapsed = last ? (timestamp - last) / 1000 : 0;
     last = timestamp;
     // Keep short swings and rope arrests visible even on a slow frame. The
@@ -306,19 +321,38 @@ export function start() {
     hide();
     if (!e.persisted) { tornDown = true; world?.close(); }
   });
-  window.addEventListener('pageshow', () => { last = 0; });
   window.addEventListener('blur', reset);
-  window.addEventListener('resize', () => view.resize());
-  $('scene').addEventListener('webglcontextlost', e => { e.preventDefault(); pause(); });
-  audio(!read('mute', 1)); menu();
+  // The toolbar may change the visual viewport without a window resize.
+  // Cap even the 100vh fallback and resize GL only just before a draw.
+  function fit() {
+    const height = Math.floor(window.visualViewport?.height || innerHeight);
+    if (height > 0) document.documentElement.style.setProperty('--visible-height', `${height}px`);
+    resized = true;
+  }
+  window.addEventListener('pageshow', () => { last = 0; fit(); });
+  window.addEventListener('resize', fit);
+  window.addEventListener('orientationchange', fit);
+  window.visualViewport?.addEventListener('resize', fit);
+  if (window.ResizeObserver) new ResizeObserver(() => { resized = true; }).observe($('scene'));
+  $('scene').addEventListener('webglcontextlost', e => {
+    e.preventDefault(); lost = true; pause();
+    $('error').textContent = 'Restoring graphics… Reload if this persists.';
+    $('error').hidden = false;
+  });
+  $('scene').addEventListener('webglcontextrestored', () => {
+    lost = false; last = 0; fit(); $('error').hidden = true;
+  });
+  fit();
+  audio(!read('mute', 1));
+  if (pending && !document.hidden) play(); else menu();
   requestAnimationFrame(frame);
   // No API, credentials, IDB or storage are on the critical path to play.
   import('/sdk/labs.js').then(({ createLabs }) => {
     if (tornDown) return;
     client = createLabs({ game: 'arch-600' });
     world = live(client);
-    client.onStatus(s => { if ($('boards').open && ['retrying', 'offline'].includes(s)) stale(); });
-    if ($('boards').open) watch(board);
+    client.onStatus(s => { if ($('boards').hasAttribute('open') && ['retrying', 'offline'].includes(s)) stale(); });
+    if ($('boards').hasAttribute('open')) watch(board);
     if (playing()) world.play();
-  }).catch(() => { if ($('boards').open) stale(); });
+  }).catch(() => { if ($('boards').hasAttribute('open')) stale(); });
 }

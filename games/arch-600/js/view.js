@@ -33,8 +33,11 @@ function chalkPop(batch, bar, x, t) {
 
 export class View {
   constructor(canvas, trailer) {
-    const gl = canvas.getContext('webgl2', { alpha: false, antialias: trailer || devicePixelRatio < 1.6,
-      powerPreference: 'high-performance', preserveDrawingBuffer: trailer });
+    // Safari doesn't report deviceMemory. Bound geometry and framebuffer
+    // costs on phones from the very first frame (before adaptation kicks in).
+    const mobile = !trailer && matchMedia('(pointer: coarse)').matches;
+    const gl = canvas.getContext('webgl2', { alpha: false, antialias: trailer || (!mobile && devicePixelRatio < 1.6),
+      powerPreference: mobile ? 'default' : 'high-performance', preserveDrawingBuffer: trailer });
     if (!gl) throw Error('WebGL 2 required');
     const gpu = gl.getExtension('WEBGL_debug_renderer_info');
     this.software = gpu && /swiftshader|llvmpipe|software/i.test(gl.getParameter(gpu.UNMASKED_RENDERER_WEBGL));
@@ -45,18 +48,26 @@ export class View {
     const sun = new T.DirectionalLight(0xffebc3, 2.33); sun.position.set(-8, 7, -5);
     const bounce = new T.DirectionalLight(0xffefe2, .87); bounce.position.set(-3, -1, 5);
     scene.add(sun, bounce, new T.HemisphereLight(0xd0eaff, 0xa1a8aa, 1.68));
-    this.sky = gorge(scene, compact);
+    this.sky = gorge(scene, compact || mobile);
     this.arch = bridge(scene);
     this.cast = new Batch(scene, 512);
     this.trailer = trailer;
-    this.budget = compact ? 610000 : 1900000;
+    this.budget = compact ? 610000 : mobile ? 1000000 : 1900000;
     this.scale = 1;
     this.resize();
   }
-  resize(w = this.trailer ? 1920 : innerWidth, h = this.trailer ? 1080 : innerHeight) {
-    this.w = Math.max(w, 1); this.h = Math.max(h, 1);
-    const ratio = this.trailer ? 1 : this.scale * Math.min(2.25, devicePixelRatio, Math.sqrt(this.budget / (w * h)));
-    this.renderer.setSize(Math.round(w * ratio), Math.round(h * ratio), false);
+  resize(w, h) {
+    const canvas = this.renderer.domElement;
+    // During rotation WebKit can briefly report an empty viewport. Keep
+    // the last good buffer until the CSS canvas has its new dimensions.
+    w ??= this.trailer ? 1920 : canvas.clientWidth;
+    h ??= this.trailer ? 1080 : canvas.clientHeight;
+    if (this.w && (!w || !h)) return;
+    this.w = Math.max(1, w || innerWidth);
+    this.h = Math.max(1, h || innerHeight);
+    const ratio = this.trailer ? 1 : this.scale * Math.min(2, devicePixelRatio || 1, Math.sqrt(this.budget / (this.w * this.h)));
+    const width = Math.max(1, Math.round(this.w * ratio)), height = Math.max(1, Math.round(this.h * ratio));
+    if (width !== canvas.width || height !== canvas.height) this.renderer.setSize(width, height, false);
     this.camera.aspect = this.w / this.h;
   }
   adapt(seconds) {
@@ -151,6 +162,13 @@ export class View {
       cam.position.copy(root).add(V(-Math.cos(az) * distance, lift, Math.sin(az) * distance));
       cam.lookAt(root.clone().add(V(overtake ? .6 : 0, -1.06, -.25)));
       fov = portrait ? 69 : 58;
+      // Keep the climber between the safety badge and the meter when the
+      // browser bars shrink the playfield, especially in landscape.
+      if (mode === 'drone' && !this.trailer) {
+        const short = portrait ? clamp((760 - this.h) / 160) : clamp((480 - this.h) / 120);
+        if (!portrait) fov += 10 * short;
+        if (short) cam.setViewOffset(this.w, this.h, 0, this.h * .06 * short, this.w, this.h);
+      }
     }
     if (r.fall?.roped && mode !== 'wide') {
       // Keep the cable in sight instead of pitching into the freefall camera.

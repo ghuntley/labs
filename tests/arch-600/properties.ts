@@ -9,6 +9,11 @@ export const exactly_one_screen = always(() => {
 });
 export const no_zoom_and_full_size_targets = always(() => !ui.current.screen || (ui.current.locked && ui.current.sized));
 export const webgl_buffer_tracks_viewport = always(() => !ui.current.rendered || ui.current.valid);
+export const instruments_never_steal_touches = always(() => !ui.current.screen || ui.current.passThrough);
+export const no_stuck_input_after_interruptions = always(() => {
+  const u = ui.current;
+  return !u.held || (u.view === 'hud' && !['rescue', 'fall', 'impact'].includes(u.state ?? ''));
+});
 export const all_controls_reachable_from_both_views = always(() => {
   const u = ui.current;
   const ended = ['rescue', 'impact', 'fall', 'finished'].includes(u.state ?? '');

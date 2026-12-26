@@ -80,7 +80,7 @@
       <button class="close" title="Close" aria-label="Close help"><svg><use href="#close-icon"/></svg></button>
       <small>Safety rope · First 30 bars</small><h2>Climb guide</h2>
       <dl>
-        <dt>Find the rhythm <span>Q + P → W + O</span></dt><dd>Hold Q (left arm) and P (right leg) together until your hand catches the gold bar. Let go and switch to W (right arm) and O (left leg). Keep alternating. On a phone, use both thumbs.</dd>
+        <dt>Find the rhythm <span>Q + P → W + O</span></dt><dd>Hold Q (left arm) and P (right leg) together until your hand catches the gold bar. Switch to W (right arm) and O (left leg). Keep alternating. On a phone, slide both thumbs to the next lit pair or lift and press again.</dd>
         <dt>Reach &amp; kick <span>Arms Q / W · Legs O / P</span></dt><dd>The free arm reaches, the hanging arm curls. Kick the opposite leg to swing your hand through the bar. Missed it? Relax the leg, then kick again. Holding both arms tangles you up.</dd>
         <dt>Perfect &amp; dyno <span>O + P</span></dt><dd>Catch on the forward swing in mint for a grip bonus and a longer streak. Kick both legs with the reaching arm to launch a two- or three-bar dyno. Keep reaching in flight!</dd>
         <dt>Chalk <span>C · Shift</span></dt><dd>Chalk the free hand to restore grip and tape. The other hand takes all your weight. Switch before it gives out.</dd>
@@ -103,14 +103,24 @@
   <script data-cfasync="false">
     if (new URLSearchParams(location.search).get('trailer') === '1') document.body.dataset.screen = 'trailer';
     const play = document.getElementById('play');
-    let queued = false;
-    play.onclick = () => { queued = true; play.querySelector('span').textContent = 'Loading…'; };
+    let pending;
+    play.onclick = () => {
+      if (pending) return;
+      pending = {};
+      play.querySelector('span').textContent = 'Loading…';
+      // A replayed click after import() no longer has Safari's user activation.
+      try { if (localStorage.getItem('labs.arch-600.mute') === '1') return; } catch { /* private browsing */ }
+      try {
+        pending.context = new (window.AudioContext || window.webkitAudioContext)();
+        pending.context.resume()?.catch(() => {});
+      } catch { /* Play without audio if necessary. */ }
+    };
     import('./js/main.js').then(({ start }) => {
       play.onclick = null;
       play.querySelector('span').textContent = 'Start climb';
-      start();
-      if (queued) play.click();
+      return start(pending);
     }).catch(e => {
+      try { pending?.context?.close()?.catch(() => {}); } catch { /* interrupted */ }
       console.warn('Arch 600 unavailable', e);
       document.getElementById('error').hidden = false;
       play.querySelector('span').textContent = 'Reload'; play.onclick = () => location.reload();
