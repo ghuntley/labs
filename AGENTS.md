@@ -11,6 +11,23 @@ Before integrating multiplayer, live leaderboards or saved progress, read both
 [srv/sdk/skill.md](srv/sdk/skill.md) and [srv/sdk/agent.md](srv/sdk/agent.md).
 Use `serve-realtime` for the local demo and `test-realtime` for the shared gates.
 
+## Game feel: always use `second-nature`
+
+When building, updating, reviewing, or polishing any game in this repo
+(including via Pi), ALWAYS load and follow the vendored
+[`.agents/skills/second-nature/SKILL.md`](.agents/skills/second-nature/SKILL.md)
+skill (`second-nature`, vendored from `threepointone/second-nature`).
+
+- Apply its review method and starting values across Forgiveness, Movement,
+  Response, Impact, Animation, Camera, Sound, Fair fights, Teaching, Mastery,
+  Reward, Interface, Everyone can play, and Making it good — skipping only
+  patterns that fight the game's core feeling.
+- Put feel tuning values in a dedicated tuning object/file with units in the
+  names (e.g. `coyoteTimeMs`), work in seconds (`dt`) not frames, and verify
+  timing rules in code.
+- Do not add visual effects to hide slow input response; keep shake/flash
+  settings configurable down to zero.
+
 ## Mobile games: no zoom
 
 All games must disable pinch zoom and double-tap zoom, including on iPhone / iOS Safari.
