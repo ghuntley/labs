@@ -3,13 +3,17 @@ import * as THREE from "three";
 import { Roo, POSES } from "./roo.js";
 import { Arena } from "./arena.js";
 import { Sound } from "./audio.js";
+import { tuning } from "./tuning.js";
+import { Boxer, slip } from "./boxer.js";
+import { FightClock } from "./clock.js";
+import { bindFightInput, inputCode } from "./input.js";
 import { FIGHTERS, pick } from "./lines.js";
 import { createProgress, lifecycle, storage } from "../../progress.js";
 
 const $ = (s) => document.querySelector(s);
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 const rand = (a, b) => a + Math.random() * (b - a);
-const ease = (t) => Math.sin(Math.PI * clamp(t, 0, 1));
+const { effects } = tuning;
 const coarse = matchMedia("(pointer: coarse)").matches;
 const lowEnd = coarse || Math.min(innerWidth, innerHeight) < 600;
 
@@ -93,6 +97,7 @@ points.frustumCulled = false;
 scene.add(points);
 let pNext = 0;
 function burst(pos, n, color, speed = 3, up = 1) {
+  if (reducedMotion) return;
   const c = new THREE.Color(color);
   for (let i = 0; i < n; i++) {
     const k = pNext++ % MAXP;
@@ -184,8 +189,10 @@ let unlocked = progress.data.unlocked;
 let selected = 0;
 let arena = null, roo = null, arenaKind = null;
 let mode = "menu", paused = false;
-let time = 0, slowT = 0, hitstop = 0, shake = 0, flashT = 0;
-const P = {}, R = {};
+let time = 0, shake = 0, flashT = 0, flashCooldown = 0, guardPose = 0;
+const clock = new FightClock();
+const P = new Boxer(() => audio.play("whoosh")), R = {};
+const playing = () => mode === "fight" && !paused && !P.finished;
 const events = [];
 
 function later(delay, fn) { events.push({ t: delay, fn }); }
@@ -227,9 +234,36 @@ function pop(text, pos3, cls = "") {
   $("#pops").appendChild(el);
   setTimeout(() => el.remove(), 900);
 }
-function flash(color = "rgba(200,0,0,0.45)") {
-  hud.flash.style.background = color;
-  flashT = 0.25;
+const motionQuery = matchMedia("(prefers-reduced-motion: reduce)");
+const motionControls = document.querySelectorAll("[data-reduce]");
+let requestedReduction = storage.get("roo.reduceMotion") === "1";
+let reducedMotion;
+function clearEffects() {
+  shake = flashT = flashCooldown = 0;
+  hud.flash.style.opacity = "0";
+}
+function applyMotion() {
+  reducedMotion = motionQuery.matches || requestedReduction;
+  document.body.classList.toggle("reduced", reducedMotion);
+  points.visible = !reducedMotion;
+  if (reducedMotion) clearEffects();
+  for (const input of motionControls) {
+    input.checked = reducedMotion;
+    input.disabled = motionQuery.matches;
+  }
+}
+for (const input of motionControls) input.addEventListener("change", () => {
+  requestedReduction = input.checked;
+  storage.set("roo.reduceMotion", requestedReduction ? "1" : "0");
+  applyMotion();
+});
+motionQuery.addEventListener("change", applyMotion);
+applyMotion();
+
+function flash() {
+  if (reducedMotion || flashCooldown > 0 || !effects.flashRatio) return;
+  flashT = effects.flashSec;
+  flashCooldown = effects.flashIntervalSec;
 }
 function updateItems() {
   for (const k of Object.keys(ITEMS)) {
@@ -257,23 +291,34 @@ function loadFighter(i) {
   return f;
 }
 
+function clearRing() {
+  guardPose = 0;
+  magpie.visible = dropbear.visible = thongMesh.visible = pieMesh.visible = eskyMesh.visible = false;
+  magpie.userData.done = false;
+  stars.visible = false;
+  updatePads();
+}
+
 function startFight(i) {
   if (i >= unlocked) return;
   events.length = 0;
+  P.reset();
+  clearRing();
+  clearEffects();
+  clock.reset();
+  resetTime();
   selected = i;
   const f = loadFighter(i);
   progress.start(`${f.id}-v1`);
   Object.assign(P, {
-    finished: false,
-    hp: 100, st: 100, act: null, actT: 0, block: false, dodge: 0, dodgeT: 0, duckT: 0, grabbed: false, mash: 0,
-    inv: { pie: 1, vegemite: 1, thong: 3, esky: 1 }, eskyT: 0, vegT: 0, comboN: 0, comboT: 0, knock: 0, ko: false,
+    hp: 100, mash: 0,
+    inv: { pie: 1, vegemite: 1, thong: 3, esky: 1 }, eskyT: 0, comboN: 0, comboT: 0, knock: 0,
     camX: 0, camY: 0, landed: 0, taken: 0, koT: 0,
   });
   Object.assign(R, {
     f, lvl: i, hp: f.hp, max: f.hp, dist: 7, x: 0, state: "hopIn", t: 0, dur: 0, wait: 1, target: 2.2, swipes: 0,
     stagger: 0, enraged: false, air: 0, hopPhase: 0, side: 1, hit: false, dropped: false, nextHazard: rand(18, 26), nextGift: rand(20, 30),
   });
-  R.dist = 7;
   time = 0;
   P.round = 1;
   P.timer = ROUND_TIME;
@@ -287,7 +332,7 @@ function startFight(i) {
   callout(`${f.name.toUpperCase()}`, "big", 2.4);
   hud.warn.textContent = arena.name;
   hud.warn.className = "show";
-  setTimeout(() => (hud.warn.className = ""), 2400);
+  later(2.4, () => (hud.warn.className = ""));
   audio.start();
   audio.setSong("fight");
   audio.setIntensity(1);
@@ -309,8 +354,9 @@ function endRound() {
   mode = "break";
   P.round++;
   P.hp = Math.min(100, P.hp + 15);
-  P.st = 100;
-  P.grabbed = false;
+  P.st = tuning.stamina.maxStamina;
+  P.stop();
+  clearRing();
   P.inv.pie++;
   setRoo("hopOut");
   R.target = 2.6;
@@ -333,7 +379,8 @@ function endRound() {
 
 function finish(win, key, title) {
   if (P.finished) return;
-  P.finished = true;
+  P.finish();
+  magpie.visible = dropbear.visible = thongMesh.visible = false;
   mode = "over";
   say(key, {}, { force: true });
   const last = selected === FIGHTERS.length - 1;
@@ -355,47 +402,16 @@ function finish(win, key, title) {
 }
 
 // ---------- player actions ----------
-const COST = { jab: 11, hook: 20, shove: 12, dodge: 10 };
-function act(kind) {
-  if (mode !== "fight" || paused || P.ko) return;
-  if (kind === "dodgeL" || kind === "dodgeR") {
-    if (P.dodgeT > 0 || P.grabbed) return;
-    P.dodge = kind === "dodgeL" ? -1 : 1;
-    P.dodgeT = 0.45;
-    spend(COST.dodge);
-    audio.play("whoosh");
-    return;
-  }
-  if (kind === "duck") {
-    if (P.duckT > 0 || P.grabbed) return;
-    P.duckT = 0.55;
-    audio.play("whoosh");
-    return;
-  }
-  if (P.act) return;
-  if (P.grabbed && kind !== "shove") return;
-  const dur = P.grabbed ? 0.2 : { jab: 0.26, hook: 0.48, shove: 0.4, eat: 0.8 }[kind];
-  const tired = P.st < (COST[kind] ?? 0) && P.vegT <= 0;
-  P.act = kind;
-  P.actT = 0;
-  P.actDur = dur * (tired ? 1.5 : 1);
-  P.weak = tired;
-  P.landedThis = false;
-  if (kind !== "eat") { spend(COST[kind]); audio.play("whoosh"); }
-}
-function spend(n) { if (P.vegT <= 0) P.st = Math.max(0, P.st - n); }
-
-function useItem(k) {
-  if (mode !== "fight" || paused || !(P.inv[k] > 0) || P.ko) return;
+function useItem(k, offsetSec) {
+  if (!(P.inv[k] > 0)) return;
   if (k === "pie") {
-    if (P.act) return;
+    if (!P.press("eat", offsetSec)) return;
     P.inv.pie--;
-    act("eat");
     audio.play("nom");
     say("pie", {}, { force: true });
   } else if (k === "vegemite") {
     P.inv.vegemite--;
-    P.st = 100; P.vegT = 6;
+    P.st = tuning.stamina.maxStamina; P.vegT = 6;
     audio.play("slurp");
     callout("VEGEMITE RUSH", "gold", 1.2);
     say("vegemite", {}, { force: true });
@@ -437,7 +453,7 @@ function strike(kind) {
     return;
   }
   const guarded = R.state === "idle" && !vulnerable;
-  let dmg = { jab: 4, hook: 10, shove: 2 }[kind] * (P.weak ? 0.5 : 1);
+  let dmg = { jab: 4, hook: 10, shove: 2 }[kind] * (P.move.weak ? 0.5 : 1);
   let stag = { jab: 8, hook: 22, shove: 18 }[kind];
   if (guarded) {
     dmg *= kind === "hook" ? 0.6 : 0.3;
@@ -460,12 +476,12 @@ function strike(kind) {
   const at = rooPoint(kind === "shove" ? "chest" : "head");
   burst(at, kind === "hook" ? 40 : 18, 0xfff2b0, kind === "hook" ? 3.5 : 2);
   burst(at, 12, f.fur, 1.5);
-  audio.play(kind, P.weak ? 0.6 : 1);
+  audio.play(kind, P.move.weak ? 0.6 : 1);
   if (!guarded) audio.play("grunt", kind === "hook" ? 1.2 : 0.7);
   if (!guarded && kind === "hook") audio.play("crowd", 0.5);
   if (!guarded) pop(kind === "hook" ? "WHACK!" : kind === "shove" ? "SHOVE!" : "POP", at, kind === "hook" ? "big" : "");
-  hitstop = kind === "hook" ? 0.085 : 0.045;
-  shake = Math.max(shake, kind === "hook" ? 0.35 : 0.15);
+  clock.hitstopSec = kind === "hook" ? tuning.clock.hookHitstopSec : tuning.clock.hitstopSec;
+  shake = Math.max(shake, kind === "hook" ? effects.hookShakeRatio : effects.lightShakeRatio);
   if (!guarded) {
     P.comboN = P.comboT > 0 ? P.comboN + 1 : 1;
     P.comboT = 1.3;
@@ -479,8 +495,8 @@ function strike(kind) {
   if (kind === "shove") {
     R.dist = Math.min(R.dist + 0.9, 3);
     if (R.state === "lean" || R.state === "grabReach") {
-      setRoo("stun", 1.6);
       callout(R.state === "lean" ? "TIPPED HIM OVER!" : "SHOVED OFF!", "gold");
+      setRoo("stun", 1.6);
     }
   }
   if (R.state === "lean" && kind !== "jab") {
@@ -508,9 +524,8 @@ function strike(kind) {
 
 function knockout() {
   setRoo("ko", 99);
-  slowT = 1.8;
-  shake = 0.8;
-  P.grabbed = false;
+  clock.slowSec = tuning.clock.winSlowSec;
+  shake = effects.knockoutShakeRatio;
   audio.play("ko");
   audio.sting("ko");
   arena.scare(1);
@@ -523,7 +538,7 @@ function knockout() {
 }
 
 function hurt(dmg, { kind = "hit", push = 0 } = {}) {
-  if (P.ko) return;
+  if (!playing() || P.ko) return false;
   if (P.eskyT > 0 && dmg >= 6) {
     P.eskyT = 0;
     audio.play("smash");
@@ -536,14 +551,14 @@ function hurt(dmg, { kind = "hit", push = 0 } = {}) {
   P.taken += dmg;
   P.knock = Math.max(P.knock, push);
   P.comboT = 0;
-  shake = Math.max(shake, 0.25 + dmg / 40);
+  shake = Math.max(shake, effects.hurtShakeRatio + dmg * effects.hurtShakePerHp);
   flash();
   audio.play("hurt");
-  if (P.act === "eat") { P.act = null; pieMesh.visible = false; }
+  if (P.move?.kind === "eat") P.move = null;
   if (P.hp <= 0) {
     P.ko = true;
     mode = "ko";
-    slowT = 1.4;
+    clock.slowSec = tuning.clock.lossSlowSec;
     audio.play("ko");
     callout("YOU'RE COOKED", "huge red", 3);
     document.body.classList.add("dead");
@@ -642,7 +657,7 @@ function updateRoo(dt) {
       R.air = Math.sin(clamp(R.t / R.dur, 0, 1) * Math.PI) * 0.15;
       if (!R.hit && R.t >= R.dur) {
         R.hit = true;
-        if (P.dodgeT > 0.03 || P.duckT > 0.05) { pop("DODGED", rooPoint("head"), "miss"); }
+        if (P.avoids("cheap")) { pop("DODGED", rooPoint("head"), "miss"); }
         else hurt(11 + R.lvl, { push: 0.4 });
         setRoo("recover", 0.5);
       }
@@ -657,7 +672,7 @@ function updateRoo(dt) {
         R.hit = true;
         audio.play("whoosh");
         if (R.dist > REACH + 0.1) pop("MISSED", rooPoint("head"), "miss");
-        else if (P.dodgeT > 0.03 || P.duckT > 0.05) pop("DODGED", rooPoint("head"), "miss");
+        else if (P.avoids("swipe")) pop("DODGED", rooPoint("head"), "miss");
         else if (P.block) { hurt((6 + R.lvl) * 0.15); audio.play("block"); }
         else { hurt(6 + R.lvl, { push: 0.15 }); if (Math.random() < 0.4) say("swipe"); }
       }
@@ -670,11 +685,10 @@ function updateRoo(dt) {
     case "grabReach":
       pose = POSES.grab; rate = 10;
       if (R.t > R.dur) {
-        if (R.dist < REACH && !(P.dodgeT > 0.03)) {
+        if (R.dist < REACH && !P.avoids("grab")) {
           setRoo("clinch", 3.2);
-          P.grabbed = true;
+          P.clinch(true);
           P.mash = 0;
-          P.act = null;
           say("grab", {}, { force: true });
           audio.play("hiss", 1.2);
           audio.play("grunt");
@@ -689,13 +703,11 @@ function updateRoo(dt) {
       roo.cur.head[0] = POSES.grab.head[0] + (nib < 0.5 ? 0.25 : 0);
       if (Math.floor(R.t / 0.7) !== Math.floor((R.t - dt) / 0.7)) { hurt(3 + R.lvl * 0.5); audio.play("nom"); }
       if (P.mash >= 3 + Math.floor(R.lvl / 2)) {
-        P.grabbed = false;
         R.dist = Math.min(R.dist + 1, 2.6);
         setRoo("stagger", 0.7);
         say("grabEscape", {}, { force: true });
         callout("BROKE FREE!", "gold");
       } else if (R.t > R.dur) {
-        P.grabbed = false;
         if (R.lvl >= 2) { setRoo("lean", 0.45); say("telegraph", {}, { force: true }); callout("POINT BLANK KICK — DODGE!", "red", 0.45); }
         else setRoo("recover", 0.5);
       }
@@ -703,7 +715,7 @@ function updateRoo(dt) {
     }
     case "lean":
       pose = POSES.lean; rate = 7; breathe = 0;
-      roo.cur.hips[2] = Math.sin(time * 40) * 0.02;
+      if (!reducedMotion) roo.cur.hips[2] = Math.sin(time * 40) * 0.02;
       if (R.t > R.dur) { setRoo("kick", 0.22); audio.play("kick"); }
       break;
     case "kick":
@@ -712,7 +724,7 @@ function updateRoo(dt) {
         R.hit = true;
         const dmg = 24 + R.lvl * 2;
         if (R.dist > 1.9) { pop("TOO FAR", rooPoint("chest"), "miss"); }
-        else if (P.dodgeT > 0.03 && P.dodgeT < 0.42) { pop("DODGED!", rooPoint("chest"), "gold"); say("kickDodge", {}, { force: true }); audio.play("crowd", 0.6); }
+        else if (P.avoids("kick")) { pop("DODGED!", rooPoint("chest"), "gold"); say("kickDodge", {}, { force: true }); audio.play("crowd", 0.6); }
         else if (P.block) { hurt(dmg * 0.45, { push: 0.6 }); P.st = Math.max(0, P.st - 30); say("kickBlocked", {}, { force: true }); }
         else if (hurt(dmg, { push: 1.2 })) { say("kickHit", {}, { force: true }); arena.scare(0.4); audio.play("crowd", 0.8); }
       }
@@ -744,7 +756,7 @@ function updateRoo(dt) {
       roo.fall.rotation.x += (-1.45 - roo.fall.rotation.x) * Math.min(1, dt * 3);
       break;
   }
-  if (P.grabbed && R.state !== "clinch") P.grabbed = false;
+  if (P.grabbed && R.state !== "clinch") P.clinch(false);
   R.dist = clamp(R.dist, 0.85, 8);
   roo.pose(pose, dt, rate);
   roo.root.position.set(R.x, 0, -R.dist);
@@ -816,7 +828,7 @@ function updateProps(dt) {
     if (k >= 1 && !u.done) {
       u.done = true;
       audio.play("whoosh", 1.5);
-      if (P.duckT > 0) { say("magpieMiss"); callout("DUCKED IT!", "gold"); }
+      if (P.avoids("magpie")) { say("magpieMiss"); callout("DUCKED IT!", "gold"); }
       else { hurt(5); say("magpieHit", {}, { force: true }); }
     }
     if (k > 1.5) { magpie.visible = false; u.done = false; }
@@ -872,68 +884,73 @@ function updateProps(dt) {
 }
 
 // ---------- player update / camera ----------
-function updatePlayer(dt, dtReal) {
-  const regen = P.block ? 8 : 24;
-  if (P.vegT > 0) { P.vegT -= dt; P.st = 100; }
-  else P.st = Math.min(100, P.st + regen * dt);
-  P.dodgeT = Math.max(0, P.dodgeT - dt);
-  P.duckT = Math.max(0, P.duckT - dt);
-  P.eskyT = Math.max(0, P.eskyT - dt);
-  P.comboT -= dt;
-  if (P.comboT <= 0) hud.combo.className = "";
-  P.knock = Math.max(0, P.knock - dt * 3);
-  if (P.act) {
-    P.actT += dt;
-    const impact = P.actDur * (P.act === "hook" ? 0.5 : 0.4);
-    if (!P.landedThis && P.actT >= impact) {
-      P.landedThis = true;
-      if (P.act === "eat") { P.hp = Math.min(100, P.hp + 35); pieMesh.visible = false; burst(camera.localToWorld(new THREE.Vector3(0, -0.15, -0.3)), 20, 0xb71c1c, 1); }
-      else if (P.grabbed && P.act === "shove") { P.mash++; roo.hit(0, 0.3); audio.play("jab", 0.5); }
-      else strike(P.act);
-    }
-    if (P.act === "eat") pieMesh.visible = P.actT < impact;
-    if (P.actT >= P.actDur) P.act = null;
-  }
-  // Camera: dodge, duck, knockback, shake, and death.
-  const dodgeK = P.dodgeT > 0 ? ease(1 - P.dodgeT / 0.45) : 0;
-  const duckK = P.duckT > 0 ? ease(1 - P.duckT / 0.55) : 0;
-  P.camX += (P.dodge * 0.6 * dodgeK - P.camX) * Math.min(1, dtReal * 20);
-  P.camY += (-0.42 * duckK - P.camY) * Math.min(1, dtReal * 20);
-  shake = Math.max(0, shake - dtReal * 1.6);
-  const sh = shake * shake;
-  camera.position.set(P.camX + rand(-1, 1) * sh * 0.12, 1.62 + P.camY + rand(-1, 1) * sh * 0.1, P.knock * 0.4);
+function contact(kind) {
+  if (kind === "eat") {
+    P.hp = Math.min(100, P.hp + 35);
+    burst(camera.localToWorld(new THREE.Vector3(0, -0.15, -0.3)), 20, 0xb71c1c, 1);
+  } else if (P.grabbed && kind === "shove") {
+    P.mash++;
+    roo.hit(0, 0.3);
+    audio.play("jab", 0.5);
+  } else strike(kind);
+}
+
+function drawPlayer(dtReal) {
+  // Sample the fractional step for display only, never for collision tests.
+  const e = tuning.evade, preview = clock.previewSec;
+  const travel = reducedMotion ? effects.reducedTravelRatio : 1;
+  P.camX = travel * P.dodge * (e.enabled ? e.slideM : e.originalSlideM) * slip(P.dodgeT - preview, e.dodgeSec);
+  P.camY = -travel * (e.enabled ? e.dipM : e.originalDipM) * slip(P.duckT - preview, e.duckSec);
+  shake = reducedMotion ? 0 : Math.max(0, shake - dtReal * effects.shakeDecayPerSec);
+  const sh = shake * shake * effects.shakeRatio;
+  const knock = reducedMotion ? 0 : P.knock;
+  camera.position.set(P.camX + rand(-1, 1) * sh * effects.shakeXM, 1.62 + P.camY + rand(-1, 1) * sh * effects.shakeYM, knock * 0.4);
   const look = new THREE.Vector3(R.x * 0.5, 1.3 + P.camY * 0.5, -Math.max(R.dist, 1));
   camera.lookAt(look);
-  camera.rotateZ(-P.camX * 0.12 + rand(-1, 1) * sh * 0.03);
-  camera.rotateX(-P.knock * 0.15);
-  if (P.ko) {
+  if (!reducedMotion) camera.rotateZ(-P.camX * e.rollRadPerM + rand(-1, 1) * sh * effects.shakeRollRad);
+  camera.rotateX(-knock * 0.15);
+  if (P.ko && !reducedMotion) {
     P.koT = (P.koT ?? 0) + dtReal;
     camera.position.y = Math.max(0.35, 1.62 - P.koT * 1.2);
     camera.rotateZ(Math.min(1.2, P.koT * 0.9));
   }
-  // Gloves.
+  // Smooth the idle guard only. A strike must not trail its own impact.
+  guardPose += (Number(P.block) - guardPose) * (1 - Math.exp(-tuning.punch.guardRatePerSec * dtReal));
+  const act = P.move?.kind, k = P.extension(preview, clock.hitstopSec > 0);
+  pieMesh.visible = act === "eat" && !P.move.contacted;
   for (let i = 0; i < 2; i++) {
     const g = gloves[i], target = REST[i].clone(), side = i ? 1 : -1;
     let rx = 0, ry = 0, rz = 0;
-    const bob = Math.sin(time * 6 + i * 1.7) * 0.008;
-    target.y += bob;
-    if (P.block) { target.set(side * 0.09, -0.1, -0.36); rz = side * -0.3; }
-    if (P.grabbed) { target.set(side * 0.06, -0.12, -0.62); target.x += Math.sin(time * 30) * 0.01; }
-    if (P.act) {
-      const k = ease(P.actT / P.actDur);
-      if (P.act === "jab" && i === 0) target.lerp(new THREE.Vector3(-0.04, -0.06, -0.78), k);
-      if (P.act === "hook" && i === 1) { target.lerp(new THREE.Vector3(-0.05, -0.02, -0.68), k); ry = k * 0.9; rz = k * -1.1; }
-      if (P.act === "shove") target.lerp(new THREE.Vector3(side * 0.12, -0.1, -0.74), k);
-      if (P.act === "eat" && i === 1) { target.lerp(new THREE.Vector3(0.03, -0.14, -0.22), k); rx = -k * 0.8; }
+    if (!reducedMotion) target.y += Math.sin(time * 6 + i * 1.7) * 0.008;
+    target.lerp(new THREE.Vector3(side * 0.09, -0.1, -0.36), guardPose);
+    rz = side * -0.3 * guardPose;
+    if (P.grabbed) {
+      target.set(side * 0.06, -0.12, -0.62);
+      if (!reducedMotion) target.x += Math.sin(time * 30) * 0.01;
     }
-    g.position.lerp(target, Math.min(1, dtReal * 28));
+    if (act === "jab" && i === 0) target.lerp(new THREE.Vector3(-0.04, -0.06, -0.78), k);
+    if (act === "hook" && i === 1) { target.lerp(new THREE.Vector3(-0.05, -0.02, -0.68), k); ry = k * 0.9; rz = k * -1.1; }
+    if (act === "shove") target.lerp(new THREE.Vector3(side * 0.12, -0.1, -0.74), k);
+    if (act === "eat" && i === 1) { target.lerp(new THREE.Vector3(0.03, -0.14, -0.22), k); rx = -k * 0.8; }
+    g.position.copy(target);
     g.rotation.set(rx, ry, rz);
   }
   eskyMesh.visible = P.eskyT > 0;
 }
 
 // ---------- HUD update ----------
+const pads = document.querySelectorAll("[data-act]");
+function updatePads() {
+  const dodge = P.dodgeT > 0 && (P.dodge < 0 ? "dodgeL" : "dodgeR");
+  for (const pad of pads) {
+    const a = pad.dataset.act;
+    const active = a === "block" ? P.block : a === dodge || (a === "duck" && P.duckT > 0) || a === P.move?.kind;
+    pad.classList.toggle("active", playing() && active);
+  }
+}
 function updateHud(dtReal) {
+  updatePads();
+  if (P.comboT <= 0) hud.combo.className = "";
   hud.php.style.width = P.hp + "%";
   hud.pst.style.width = P.st + "%";
   hud.pst.parentElement.classList.toggle("veg", P.vegT > 0);
@@ -943,8 +960,9 @@ function updateHud(dtReal) {
   if (calloutTimer <= 0) hud.callout.className = "";
   tickerTimer -= dtReal;
   if (tickerTimer <= 0) hud.ticker.classList.remove("show");
-  flashT -= dtReal;
-  hud.flash.style.opacity = Math.max(0, flashT * 4);
+  flashT = Math.max(0, flashT - dtReal);
+  flashCooldown = Math.max(0, flashCooldown - dtReal);
+  hud.flash.style.opacity = flashT > 0 ? effects.flashRatio * flashT / effects.flashSec : 0;
 }
 
 // ---------- menu ----------
@@ -974,7 +992,7 @@ function showcase(dt) {
   roo.root.rotation.y = Math.sin(time * 0.3) * 0.6;
   roo.fall.rotation.x = 0;
   roo.update(dt, time, { glow: 0.6 });
-  const a = time * 0.12;
+  const a = reducedMotion ? 0 : time * 0.12;
   const narrow = innerWidth < innerHeight;
   camera.position.set(Math.sin(a) * 0.6 + (narrow ? 0 : -0.7), 1.35, narrow ? 4 : 3.2);
   camera.lookAt(narrow ? 0 : -0.7, narrow ? 0.45 : 1.05, 0);
@@ -986,60 +1004,38 @@ function toMenu() {
   progress.menu();
   selected = Math.min(selected, unlocked - 1);
   paused = false;
-  speechSynthesis?.cancel?.();
+  window.speechSynthesis?.cancel();
   document.body.dataset.state = "menu";
   document.body.classList.remove("dead", "paused");
   audio.setSong("menu");
-  P.ko = false; P.koT = 0;
-  magpie.visible = dropbear.visible = thongMesh.visible = stars.visible = false;
+  P.stop();
+  clearRing();
+  clearEffects();
+  clock.reset();
   loadFighter(selected);
   renderMenu();
 }
 
 // ---------- input ----------
-const KEYS = {
-  KeyJ: "jab", KeyZ: "jab", KeyK: "hook", KeyX: "hook", KeyL: "shove", KeyC: "shove", KeyE: "shove",
-  KeyA: "dodgeL", ArrowLeft: "dodgeL", KeyD: "dodgeR", ArrowRight: "dodgeR", KeyS: "duck", ArrowDown: "duck",
-};
-const ITEM_KEYS = { Digit1: "pie", Digit2: "vegemite", Digit3: "thong", Digit4: "esky" };
-addEventListener("keydown", (e) => {
-  if (e.repeat && !["Space", "ShiftLeft", "ShiftRight"].includes(e.code)) return;
-  if (e.code === "KeyM") { audio.toggleMute(); renderMenu(); return; }
-  if (e.code === "KeyV") { $("#voice").click(); return; }
-  if (mode === "menu" && (e.code === "Enter" || e.code === "Space")) { e.preventDefault(); startFight(selected); return; }
-  if (e.code === "Escape" || e.code === "KeyP") { togglePause(); return; }
-  if (e.code === "Space" || e.code.startsWith("Shift")) { P.block = mode === "fight"; e.preventDefault(); return; }
-  if (KEYS[e.code]) { act(KEYS[e.code]); e.preventDefault(); }
-  if (ITEM_KEYS[e.code]) useItem(ITEM_KEYS[e.code]);
-});
-addEventListener("keyup", (e) => { if (e.code === "Space" || e.code.startsWith("Shift")) P.block = false; });
-canvas.addEventListener("pointerdown", (e) => {
-  if (mode !== "fight" || e.pointerType !== "mouse") return;
-  act(e.button === 0 ? "jab" : e.button === 2 ? "hook" : "shove");
-});
-// Touch on the canvas: tap to jab, swipe left/right to dodge, down to duck, up to hook.
-let touchStart = null;
-canvas.addEventListener("touchcancel", () => { touchStart = null; });
-canvas.addEventListener("touchstart", (e) => { const t = e.changedTouches[0]; touchStart = { x: t.clientX, y: t.clientY, t: performance.now() }; }, { passive: true });
-canvas.addEventListener("touchend", (e) => {
-  if (!touchStart) return;
-  const t = e.changedTouches[0], dx = t.clientX - touchStart.x, dy = t.clientY - touchStart.y;
-  touchStart = null;
-  if (Math.hypot(dx, dy) < 30) return act("jab");
-  if (Math.abs(dx) > Math.abs(dy)) act(dx < 0 ? "dodgeL" : "dodgeR");
-  else act(dy > 0 ? "duck" : "hook");
-}, { passive: true });
-for (const b of document.querySelectorAll("[data-act]")) {
-  const a = b.dataset.act;
-  b.addEventListener("pointerdown", (e) => {
-    e.preventDefault();
-    b.setPointerCapture(e.pointerId);
-    if (a === "block") P.block = mode === "fight";
-    else act(a);
-  });
-  if (a === "block") for (const ev of ["pointerup", "pointerleave", "pointercancel", "lostpointercapture"]) b.addEventListener(ev, () => (P.block = false));
+// Bring combat up to the press before testing a window. Otherwise a tap
+// just before the next repaint could be judged up to 33 ms early at 30 Hz.
+function sampleInput() {
+  if (!playing()) return null;
+  advanceFightTo(performance.now() / 1000);
+  return playing() ? clock.previewSec : null; // The bell may have just rung.
 }
-for (const b of document.querySelectorAll("[data-item]")) b.addEventListener("pointerdown", (e) => { e.preventDefault(); useItem(b.dataset.item); });
+bindFightInput(canvas, P, sampleInput, useItem);
+addEventListener("keydown", (e) => {
+  if (e.repeat || document.querySelector("dialog[open]")) return;
+  const code = inputCode(e);
+  if (code === "KeyM") { audio.toggleMute(); renderMenu(); return; }
+  if (code === "KeyV") { $("#voice").click(); return; }
+  if (mode === "menu" && e.target === document.body && (code === "Enter" || code === "Space")) {
+    e.preventDefault(); startFight(selected); return;
+  }
+  if (code === "Escape" || code === "KeyP") togglePause();
+
+});
 $("#start").addEventListener("click", () => startFight(selected));
 $("#again").addEventListener("click", () => { document.body.classList.remove("dead"); P.koT = 0; startFight(selected); });
 $("#next").addEventListener("click", () => { document.body.classList.remove("dead"); startFight(Math.min(selected + 1, FIGHTERS.length - 1)); });
@@ -1062,44 +1058,60 @@ function togglePause() {
   if (mode === "menu" || P.finished) return;
   paused = !paused;
   document.body.classList.toggle("paused", paused);
-  if (paused) speechSynthesis?.cancel?.();
+  P.clearInput();
+  updatePads();
+  resetTime();
+  if (paused) window.speechSynthesis?.cancel();
 }
 lifecycle(() => {
-  P.block = false;
-  touchStart = null;
   if (!paused && !P.finished) togglePause();
-}, () => { last = performance.now(); });
+}, resetTime);
 
 // ---------- main loop ----------
-let last = performance.now();
-function frame(now) {
-  requestAnimationFrame(frame);
-  const dtReal = clamp((now - last) / 1000, 0, 0.05);
-  last = now;
-  if (paused) { renderer.render(scene, camera); return; }
-  let dt = dtReal;
-  if (slowT > 0) { slowT -= dtReal; dt *= 0.25; }
-  if (hitstop > 0) { hitstop -= dtReal; dt *= 0.05; }
+function fightStep(dt) {
   time += dt;
+  if (mode === "fight") {
+    P.timer -= dt;
+    if (P.timer <= 0) endRound();
+  }
+  P.eskyT = Math.max(0, P.eskyT - dt);
+  P.comboT -= dt;
+  P.knock = Math.max(0, P.knock - dt * 3);
+  P.step(dt, contact);
+  if (!P.finished || R.state === "ko") updateRoo(dt);
+  if (mode === "fight") {
+    updateHazards(dt);
+    updateProps(dt);
+  }
+}
+
+let lastDrawSec, lastFightSec;
+function resetTime() { lastDrawSec = lastFightSec = performance.now() / 1000; }
+function advanceFightTo(nowSec) {
+  clock.advance(nowSec - lastFightSec, fightStep);
+  lastFightSec = nowSec;
+}
+function frame() {
+  requestAnimationFrame(frame);
+  if (paused) return;
+  const nowSec = performance.now() / 1000;
+  const dtReal = Math.min(nowSec - lastDrawSec, tuning.clock.maxCatchUpSec);
+  lastDrawSec = nowSec;
   for (let i = events.length - 1; i >= 0; i--) {
     events[i].t -= dtReal;
     if (events[i].t <= 0) { const e = events.splice(i, 1)[0]; e.fn(); }
   }
   audio.tick();
-  arena?.update(dt, time);
-  if (mode === "menu") showcase(dt);
-  else {
-    if (mode === "fight") {
-      P.timer -= dt;
-      if (P.timer <= 0) endRound();
-    }
-    updateRoo(dt);
-    updateHazards(dt);
-    updateProps(dt);
-    updatePlayer(dt, dtReal);
+  if (mode === "menu") {
+    time += dtReal;
+    showcase(dtReal);
+  } else {
+    advanceFightTo(nowSec);
+    drawPlayer(dtReal);
     updateHud(dtReal);
   }
-  updateParticles(dt);
+  arena.update(dtReal, time);
+  updateParticles(dtReal);
   renderer.render(scene, camera);
 }
 
@@ -1107,6 +1119,7 @@ loadFighter(0);
 Object.assign(R, { state: "showcase" });
 renderMenu();
 document.body.dataset.state = "menu";
+resetTime();
 requestAnimationFrame(frame);
 if ("speechSynthesis" in window) speechSynthesis.getVoices();
 progress.mount({

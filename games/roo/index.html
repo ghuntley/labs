@@ -9,7 +9,7 @@
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="../touch-lock.css">
   <script data-cfasync="false" type="importmap">
-    { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js" } }
+    { "imports": { "three": "../skyspine/vendor/three.module.min.js" } }
   </script>
   <script data-cfasync="false" type="module" src="../touch-lock.js"></script>
   <script type="module" data-cfasync="false" src="js/main.js"></script>
@@ -49,12 +49,12 @@
     </div>
     <div id="touch" data-game-controls>
       <div class="pad left">
-        <button type="button" data-act="dodgeL">◀</button>
-        <button type="button" data-act="duck">▼</button>
-        <button type="button" data-act="dodgeR">▶</button>
+        <button type="button" data-act="dodgeL" aria-label="Dodge left">◀</button>
+        <button type="button" data-act="duck" aria-label="Duck">▼</button>
+        <button type="button" data-act="dodgeR" aria-label="Dodge right">▶</button>
       </div>
       <div class="pad right">
-        <button type="button" data-act="block" class="wide">BLOCK</button>
+        <button type="button" data-act="block">BLOCK</button>
         <button type="button" data-act="shove">SHOVE</button>
         <button type="button" data-act="jab">JAB</button>
         <button type="button" data-act="hook">HOOK</button>
@@ -65,8 +65,8 @@
   <main id="menu" class="panel">
     <h1>Box the Roo</h1>
     <p class="tag">Kangaroos don't muck around. They're here to <b>destroy you</b>.</p>
-    <div id="fighters"></div>
     <button id="start" type="button" class="go">Get in the ring, ya galah</button>
+    <div id="fighters"></div>
     <div class="vol">
       <label>Music <input id="vol-music" type="range" min="0" max="1" step="0.05"></label>
       <label>SFX <input id="vol-sfx" type="range" min="0" max="1" step="0.05"></label>
@@ -75,10 +75,12 @@
       <button id="voice" type="button" class="ghost">Commentary voice: on</button>
       <button id="mute" type="button" class="ghost">Sound: on</button>
     </div>
+    <label class="motion"><input type="checkbox" data-reduce> Reduce motion · no shake or flashes</label>
     <details>
       <summary>How to not get rooted</summary>
       <ul>
         <li><b>Jab</b> J / Z / left click / tap. <b>Hook</b> K / X / right click / swipe up.</li>
+        <li>Tap your next punch or shove as the glove comes back. Only the last tap is queued.</li>
         <li><b>Shove</b> L / C / E / middle click: push him off the chest, break clinches, tip him over mid-lean.</li>
         <li><b>Block</b> hold Space or Shift. <b>Dodge</b> A / D / ← → / swipe. <b>Duck</b> S / ↓ / swipe down.</li>
         <li>When he leans back on the <b>tail</b>, that's the double-footed kick. Dodge sideways. Don't block it unless you like hospital food.</li>
@@ -103,6 +105,7 @@
   <section id="pause" class="panel">
     <h2>Smoko</h2>
     <p>Have a durry, have a think. Then get back in there.</p>
+    <label class="motion"><input type="checkbox" data-reduce> Reduce motion · no shake or flashes</label>
     <div class="row">
       <button id="resume" type="button" class="go">Back in it</button>
       <button id="quit" type="button" class="ghost">Chuck it in</button>
