@@ -136,11 +136,19 @@ body[data-screen='workshop'] #vignette {
   background: radial-gradient(ellipse 64% 78% at 41% 45%, transparent 28%, #0c0b0b81 100%);
 }
 #fx-flash {
-  background: white;
+  background: radial-gradient(ellipse at center, transparent 40%, var(--flash, transparent));
   opacity: 0;
   pointer-events: none;
   z-index: 35;
-  transition: opacity 0.16s;
+}
+.reduced-motion #fx-flash {
+  display: none;
+}
+.reduced-motion :is(button, .track > *, #psi-fill) {
+  transition: none;
+}
+.reduced-motion button:active:not(:disabled) {
+  transform: none;
 }
 .glass,
 .btn.ghost,
@@ -819,17 +827,16 @@ h1 img {
   bottom: 0;
 }
 .psi-sweet {
-  left: 72%;
-  width: 18%;
+  left: var(--green-start);
+  width: calc(var(--danger-start) - var(--green-start));
   background: #46e09d91;
 }
 .psi-danger {
-  left: 90%;
+  left: var(--danger-start);
   right: 0;
   background: #ff5d70c4;
 }
 #psi-fill {
-  transition: width 0.1s;
   background: var(--cyan);
   border-right: 2px solid white;
 }
@@ -983,6 +990,9 @@ h1 img {
 }
 #flight-ui .flight-deck .btn {
   min-height: 52px;
+}
+.steering .btn {
+  transition: none;
 }
 .steering .btn.held {
   color: var(--ink);

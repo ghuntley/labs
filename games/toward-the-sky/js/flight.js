@@ -1,17 +1,21 @@
+import { tuning } from './tuning.js';
+
 // Metres, seconds, radians. +x is downrange, +y is up, pitch is clockwise
 // from vertical. The rail, simulator, workshop and map share these conventions.
 export const RAIL_PITCH = 11 * Math.PI / 180;
 export const STEP = 1 / 120;
-export const NOMINAL_PSI = 77; // Seven pumps, in the green band.
+export const NOMINAL_PSI = tuning.pump.targetPsi; // Seven pumps, in the green band.
 
 export function createFlight(stats, { waterPct = 38, psi = NOMINAL_PSI, wind = 0 } = {}) {
   const powerScale = stats.mode === 'water'
-    ? Math.max(0.45, 1 - Math.abs(waterPct - 38) / 55) * (0.35 + psi * 0.0085) * (psi >= 100 ? 0.95 : 1)
+    ? Math.max(0.45, 1 - Math.abs(waterPct - 38) / 55) * (0.35 + psi * 0.0085) * (psi >= tuning.pump.popPsi ? 0.95 : 1)
     : 1;
   return {
     stats, wind, airWind: 0, powerScale,
     x: 0, y: 0, vx: 0, vy: 0, pitch: RAIL_PITCH, omega: 0, onRail: true,
     time: 0, speed: 0, maxSpeed: 0, maxAlt: 0, apX: 0,
+    accumulator: 0, warp: 1, trail: [],
+    pitchTap: null, lastPitchDir: 0, brakeUntilSec: 0,
     fuelLeft: stats.burnTime, fuelMax: stats.burnTime, staged: false,
     chuteOpen: false, chuteTime: 0, apogeeReached: false, landed: false, crashed: false,
   };
@@ -30,6 +34,7 @@ export function activate(f) {
     f.staged = true;
     f.fuelLeft = Math.min(f.fuelMax, f.fuelLeft + f.fuelMax * 0.72);
   } else if (action === 'chute') {
+    clearPitch(f);
     f.chuteOpen = true;
     f.chuteTime = f.time;
     f.onRail = false;
@@ -39,6 +44,38 @@ export function activate(f) {
 
 export function gravityAt(height) {
   return 9.81 / (1 + height / 6371000) ** 2;
+}
+
+export function clearPitch(f) {
+  f.pitchTap = null;
+  f.lastPitchDir = 0;
+  f.brakeUntilSec = 0;
+}
+
+// Only fresh presses arm a nudge, never key repeat or an old held direction.
+// Replace, don't mutate: the map flies a shallow copy with controls released.
+export function bufferPitch(f, direction) {
+  const tap = tuning.pitchTap;
+  if (!tap.enabled || !direction || f.landed || f.chuteOpen) {
+    f.pitchTap = null;
+    return;
+  }
+  // Include time since the last full physics tick in the rail press timestamp.
+  const untilSec = f.onRail ? f.time + f.accumulator + tap.railBufferSec : f.time + tap.minTapSec;
+  f.pitchTap = { direction, pending: f.onRail, untilSec };
+}
+
+function pitchInput(f, steer) {
+  const tap = f.pitchTap;
+  if (!tap) return steer;
+  if (!tuning.pitchTap.enabled || f.time + 1e-9 >= tap.untilSec || (steer && steer !== tap.direction)) {
+    f.pitchTap = null;
+    return steer;
+  }
+  if (tap.pending) {
+    f.pitchTap = { direction: tap.direction, untilSec: f.time + tuning.pitchTap.minTapSec };
+  }
+  return tap.direction;
 }
 
 function rotate(f, dt, steer, flow, sinAlpha) {
@@ -54,6 +91,22 @@ function rotate(f, dt, steer, flow, sinAlpha) {
     const { margin, activeStab, wings } = f.stats;
     const stiffness = 340 * flow * (margin / 0.07 + (activeStab ? 1.6 : 0));
     const damping = 1.4 + (stiffness < 0 ? 0.32 : 1.1) * Math.sqrt(Math.abs(stiffness));
+    steer = pitchInput(f, steer);
+    const brake = tuning.pitchBrake;
+    // Bleed off spin in the commanded direction, not the fins' return swing.
+    // No extra stability on an unstable build, a passive arc or under canopy.
+    if (brake.enabled && stiffness > 0) {
+      if (steer * f.omega < 0) {
+        f.omega *= Math.exp(-brake.reverseDampingPerSec * flow * dt);
+      } else if (!steer && f.omega * f.lastPitchDir > 0 && f.time < f.brakeUntilSec) {
+        const brakingSec = Math.min(dt, f.brakeUntilSec - f.time);
+        f.omega *= Math.exp(-brake.releaseDampingPerSec * flow * brakingSec);
+      }
+      if (steer) {
+        f.lastPitchDir = steer;
+        f.brakeUntilSec = f.time + dt + brake.releaseWindowSec;
+      }
+    }
     const control = steer * (9 + 68 * flow) * (wings ? 1.9 : 1);
     f.omega = (f.omega + dt * (stiffness * sinAlpha + control)) / (1 + damping * dt);
   }
@@ -127,11 +180,22 @@ export function stepFlight(f, steer = 0, dt = STEP) {
   if (fraction < 1 || (f.y === 0 && (f.time > 0.6 || vy < 0))) {
     f.landed = true;
     f.crashed = f.speed > 13;
+    clearPitch(f);
   } else if (!f.apogeeReached && vy < 0) {
     f.apogeeReached = true;
     if (s.hasChute && s.autoChute) activate(f);
   } else if (!f.fuelLeft && s.hasStage && !f.staged && !f.apogeeReached && s.autoStage) {
     activate(f);
+  }
+}
+
+// The real-time controller and its tests share the same fixed-step clock.
+export function advancePhysics(f, steer, dt) {
+  f.accumulator += dt * f.warp;
+  while (f.accumulator + 1e-9 >= STEP && !f.landed) {
+    f.accumulator = Math.max(0, f.accumulator - STEP);
+    stepFlight(f, steer);
+    samplePath(f.trail, f);
   }
 }
 

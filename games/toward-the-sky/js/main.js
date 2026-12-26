@@ -5,7 +5,10 @@ import {
   workshopFormat, workshopData, restoreWorkshop, saveLocal, decimetres,
   computeRocketStats, getZoneForAlt,
 } from './state.js';
-import { STEP, NOMINAL_PSI, createFlight, stepFlight, nextAction, activate, samplePath, predictTrajectory } from './flight.js';
+import { NOMINAL_PSI, createFlight, advancePhysics, nextAction, activate, samplePath, predictTrajectory } from './flight.js';
+import { Controls, takeControl } from './controls.js';
+import { tuning } from './tuning.js';
+import { motionSettings } from './motion.js';
 import { drawInstruments, fmtAlt } from './instruments.js';
 import { RocketAudio } from './audio.js';
 import { RocketScene } from './scene3d.js';
@@ -29,10 +32,12 @@ const audio = new RocketAudio($('unmute'), $('btn-audio'));
 const scene3d = new RocketScene($('scene'), $('pip-cam'));
 
 // Pad & Flight runtime state
-const padState = { waterPct: 38, psi: 0, maxPsi: 100, wind: 0 };
+const padState = { waterPct: 38, psi: 0, wind: 0 };
 let flight = null;
-const steering = new Map();
-let steer = 0;
+const controls = new Controls();
+const motion = motionSettings(scene3d);
+const clockSec = () => performance.now() / 1000;
+let lastUpdateSec = clockSec();
 const replay = document.createElement('canvas');
 replay.width = 320;
 replay.height = 180;
@@ -54,15 +59,6 @@ function openActivity(name) {
 function pushUndo() {
   undoStack.push(JSON.stringify(state.rocket));
   if (undoStack.length > 20) undoStack.shift();
-}
-
-function flash(color = 'rgba(255,255,255,0.45)') {
-  const el = $('fx-flash');
-  el.style.background = color;
-  el.style.opacity = '1';
-  setTimeout(() => {
-    el.style.opacity = '0';
-  }, 120);
 }
 
 function showFlightToast(msg) {
@@ -230,7 +226,9 @@ function renderPartDrawer() {
 function setScreen(next) {
   screen = next;
   document.body.dataset.screen = next;
-  clearSteering();
+  clearControls();
+  motion.clear();
+  lastUpdateSec = clockSec();
   $('title-screen').hidden = next !== 'title';
   $('top-hud').hidden = next === 'title' || next === 'flight';
   $('workshop-ui').hidden = next !== 'workshop';
@@ -282,6 +280,10 @@ function enterPad() {
   $('pad-water-panel').hidden = !isWater;
   $('pad-motor-panel').hidden = isWater;
   if (isWater) {
+    const { greenPsi, dangerPsi, popPsi } = tuning.pump;
+    const gauge = $('pad-water-panel').style;
+    gauge.setProperty('--green-start', `${100 * greenPsi / popPsi}%`);
+    gauge.setProperty('--danger-start', `${100 * dangerPsi / popPsi}%`);
     syncPressure();
   } else {
     $('motor-summary').textContent =
@@ -290,30 +292,28 @@ function enterPad() {
 }
 
 function syncPressure() {
-  const { psi, maxPsi } = padState;
-  $('psi-val').textContent = `${psi} / ${maxPsi} PSI`;
-  $('psi-fill').style.width = `${Math.min(100, psi)}%`;
-  $('btn-launch').disabled = psi < 18;
-  $('pad-est').textContent = psi < 18 ? '—' : fmtAlt(computeRocketStats(state, padState).estAlt);
+  const { psi } = padState;
+  const { enabled, popPsi, minLaunchPsi, greenPsi, dangerPsi } = tuning.pump;
+  $('psi-val').textContent = `${psi} / ${popPsi} PSI`;
+  $('psi-fill').style.width = `${100 * psi / popPsi}%`;
+  $('btn-launch').disabled = psi < minLaunchPsi;
+  $('pad-est').textContent = psi < minLaunchPsi ? '—' : fmtAlt(computeRocketStats(state, padState).estAlt);
   const hint = $('psi-advice');
-  hint.className = psi >= 90 ? 'risk' : psi >= 72 ? 'ready' : '';
-  hint.textContent =
-    psi >= 90
-      ? 'One more pump will pop the cork!'
-      : psi >= 72
-        ? 'In the green · Ready to launch'
-        : 'Aim for green. The cork pops at 100 PSI.';
+  hint.className = psi >= dangerPsi ? 'risk' : psi >= greenPsi ? 'ready' : '';
+  hint.textContent = psi >= dangerPsi ? 'One more pump will pop the cork!'
+    : psi >= greenPsi ? 'In the green · Ready to launch'
+    : enabled ? `Tap or hold Pump to reach ${NOMINAL_PSI} PSI.` : `Aim for green. The cork pops at ${popPsi} PSI.`;
 }
 
 function pumpAirOnce() {
   if (screen !== 'pad' || $('pad-water-panel').hidden) return;
-  padState.psi = Math.min(padState.maxPsi, padState.psi + 11);
+  const { popPsi, strokePsi } = tuning.pump;
+  padState.psi = Math.min(popPsi, padState.psi + strokePsi);
   scene3d.pump(padState.psi);
-  audio.sfxPump(padState.psi / 100);
+  audio.sfxPump(padState.psi / popPsi);
   syncPressure();
   // Over-pressurize cork pop!
-  if (padState.psi >= padState.maxPsi) {
-    flash('rgba(53,197,255,0.45)');
+  if (padState.psi >= popPsi) {
     startFlight();
     showFlightToast('Cork popped!');
   }
@@ -326,8 +326,7 @@ function startFlight() {
   flight = {
     ...createFlight(stats, padState),
     get alt() { return this.y; },
-    score: 0, warp: 1, accumulator: 0,
-    trail: [], frames: [], nextCapture: 0, nextPrediction: 0,
+    score: 0, frames: [], nextCapture: 0, nextPrediction: 0,
   };
   samplePath(flight.trail, flight);
   setScreen('flight');
@@ -336,12 +335,17 @@ function startFlight() {
 
   audio.sfxPop();
   audio.startThrust(stats.mode);
-  flash('rgba(255,210,120,0.4)');
+  motion.flash('#ffd278');
   showFlightToast('LIFTOFF!');
 }
 
 function triggerStageOrChute() {
-  if (!flight || !nextAction(flight)) return;
+  const action = screen === 'flight' && nextAction(flight);
+  if (!action) return;
+  updateSimulation();
+  // A stage fired automatically during catch-up must not turn this press into a chute.
+  if (nextAction(flight) !== action) return;
+  takeControl(flight);
   activate(flight);
   onDeployment();
 }
@@ -349,6 +353,7 @@ function triggerStageOrChute() {
 function onDeployment() {
   flight.nextPrediction = 0;
   if (flight.chuteOpen) {
+    clearControls();
     audio.sfxChute();
     showFlightToast('PARACHUTE DEPLOYED!');
   } else {
@@ -356,20 +361,14 @@ function onDeployment() {
     $('btn-speed').textContent = '1×';
     $('btn-speed').hidden = true;
     audio.sfxStage();
-    flash('rgba(255,150,50,0.4)');
+    motion.flash('#ff9632');
     showFlightToast('STAGE 2 IGNITION!');
   }
 }
 
 function advanceFlight(dt) {
   const { staged, chuteOpen, apogeeReached } = flight;
-  // Fixed ticks keep the workshop, prediction, time warp and slow phones in sync.
-  flight.accumulator += dt * flight.warp;
-  while (flight.accumulator >= STEP && !flight.landed) {
-    flight.accumulator -= STEP;
-    stepFlight(flight, steer);
-    samplePath(flight.trail, flight);
-  }
+  advancePhysics(flight, controls.steer, dt);
   if (!apogeeReached && flight.apogeeReached) {
     showFlightToast(`APOAPSIS ${fmtAlt(flight.maxAlt)}`);
     $('btn-retrieve').hidden = false;
@@ -381,7 +380,7 @@ function advanceFlight(dt) {
     flight._spaceToast = true;
     showFlightToast('Outer space · 100 km!');
     $('btn-retrieve').hidden = false;
-    flash('rgba(53,197,255,0.45)');
+    motion.flash('#35c5ff');
   }
 
   // Rocket score climbing live
@@ -389,11 +388,13 @@ function advanceFlight(dt) {
 
   // Ground touchdown / crash
   if (flight.landed) {
+    clearControls();
+    flightHUD();
     audio.stopThrust();
     $('btn-retrieve').hidden = true;
     if (flight.crashed) {
       audio.sfxCrash();
-      flash('rgba(255,80,60,0.55)');
+      motion.flash('#ff503c');
       showFlightToast('Crash landing!');
     } else {
       audio.sfxCash();
@@ -413,7 +414,7 @@ function flightHUD() {
   $('btn-stage').textContent = action === 'stage' ? 'Stage 2' : 'Deploy chute';
   if (flight.landed || flight.time >= flight.nextPrediction) {
     flight.prediction = predictTrajectory(flight);
-    flight.nextPrediction = flight.time + 0.1 * flight.warp;
+    flight.nextPrediction = flight.time + tuning.forecastIntervalSec * flight.warp;
   }
   if (flight.stats.mode === 'water') scene3d.setWater(padState.waterPct * fuelFrac);
   audio.setMode(flight.alt > 25000 ? 'space' : 'flight');
@@ -427,6 +428,7 @@ function finishFlight() {
   flight.finished = true;
   audio.stopThrust();
   flight.landed = true;
+  clearControls();
 
   const dm = decimetres(flight.maxAlt);
   const isRecord = dm > decimetres(state.bestAlt);
@@ -593,11 +595,44 @@ $('water-slider').addEventListener('input', (e) => {
   scene3d.setWater(padState.waterPct);
   syncPressure();
 });
-$('btn-pump').addEventListener('click', pumpAirOnce);
-$('btn-launch').addEventListener('click', () => {
-  if (padState.psi >= 18) startFlight();
+// Act on contact, including a second thumb. Keyboard/assistive clicks have
+// no preceding pointerdown; don't count the synthesized pointer click twice.
+function bindControl(id, down, up) {
+  const button = $(id);
+  button.addEventListener('pointerdown', e => {
+    if (e.button !== 0 || button.disabled || document.hidden) return;
+    button.setPointerCapture(e.pointerId);
+    down(e.pointerId);
+  });
+  if (up) {
+    for (const event of ['pointerup', 'pointercancel', 'lostpointercapture']) {
+      button.addEventListener(event, e => up(e.pointerId, event !== 'pointerup'));
+    }
+  }
+  // Native Enter repeats generate new clicks, even after a stage becomes a chute.
+  button.addEventListener('keydown', e => {
+    if (e.key === 'Enter' && e.repeat) e.preventDefault();
+  });
+  button.addEventListener('click', e => {
+    if (e.detail !== 0 || document.hidden) return;
+    down(id);
+    up?.(id, false);
+  });
+}
+function pressPump(id) {
+  updateSimulation();
+  if (controls.pressPump(id)) pumpAirOnce();
+}
+function releasePump(id, cancelled = false) {
+  if (!controls.pumps.has(id)) return;
+  if (!cancelled) updateSimulation();
+  controls.releasePump(id);
+}
+bindControl('btn-pump', pressPump, releasePump);
+bindControl('btn-launch', () => {
+  if (padState.psi >= tuning.pump.minLaunchPsi) startFlight();
 });
-$('btn-ignite').addEventListener('click', startFlight);
+bindControl('btn-ignite', startFlight);
 
 $('btn-cam').onclick = $('pip-cam').onclick = () => {
   scene3d.onboard = !scene3d.onboard;
@@ -605,39 +640,40 @@ $('btn-cam').onclick = $('pip-cam').onclick = () => {
   $('pip-cam').hidden = scene3d.onboard || !state.modules.camera;
 };
 $('btn-speed').onclick = () => {
+  updateSimulation();
+  if (flight.landed) return;
   flight.warp = flight.warp === 1 ? 5 : flight.warp === 5 ? 25 : 1;
   flight.nextPrediction = 0;
   $('btn-speed').textContent = `${flight.warp}×`;
 };
-$('btn-stage').addEventListener('click', triggerStageOrChute);
+bindControl('btn-stage', triggerStageOrChute);
 $('btn-retrieve').addEventListener('click', finishFlight);
 
-// Track each finger and key separately so releasing one cannot clear another.
-function clearSteering() {
-  steering.clear();
+function clearControls() {
+  controls.reset(flight);
   syncSteering();
 }
-function setSteering(id, direction) {
-  if (direction) steering.set(id, direction);
-  else steering.delete(id);
+function setSteering(id, direction, cancelled = false) {
+  if (screen !== 'flight' || flight.landed || document.hidden) return;
+  if (!direction && !controls.pitches.has(id)) return;
+  updateSimulation();
+  if (direction) controls.pressPitch(flight, id, direction);
+  else controls.releasePitch(flight, id, cancelled);
   syncSteering();
 }
 function syncSteering() {
-  const inputs = new Set(steering.values());
-  steer = Number(inputs.has(1)) - Number(inputs.has(-1));
-  $('btn-steer-l').classList.toggle('held', inputs.has(-1));
-  $('btn-steer-r').classList.toggle('held', inputs.has(1));
+  const steer = controls.steer;
+  $('btn-steer-l').classList.toggle('held', steer === -1);
+  $('btn-steer-r').classList.toggle('held', steer === 1);
+  if (!flight) return;
+  $('btn-steer-l').disabled = $('btn-steer-r').disabled = flight.chuteOpen || flight.landed;
+  $('btn-speed').textContent = `${flight.warp}×`;
+  $('btn-speed').disabled = flight.landed || (tuning.manualWarpExit.enabled && steer !== 0);
 }
-for (const [el, direction] of [[$('btn-steer-l'), -1], [$('btn-steer-r'), 1]]) {
-  el.addEventListener('pointerdown', e => {
-    el.setPointerCapture(e.pointerId);
-    setSteering(e.pointerId, direction);
-  });
-  for (const event of ['pointerup', 'pointercancel', 'lostpointercapture']) {
-    el.addEventListener(event, e => setSteering(e.pointerId, 0));
-  }
+for (const [button, direction] of [['btn-steer-l', -1], ['btn-steer-r', 1]]) {
+  bindControl(button, id => setSteering(id, direction), (id, cancelled) => setSteering(id, 0, cancelled));
 }
-window.addEventListener('blur', clearSteering);
+window.addEventListener('blur', clearControls);
 const pitchKeys = { ArrowLeft: -1, KeyA: -1, ArrowRight: 1, KeyD: 1 };
 
 // Results modal actions
@@ -650,6 +686,7 @@ $('btn-res-ws').addEventListener('click', () => setScreen('workshop'));
 
 // Keyboard shortcuts
 window.addEventListener('keydown', (e) => {
+  if (document.hidden) return;
   if (e.code === 'Escape') {
     if (!$('sim-modal').hidden) $('btn-sim-close').click();
     else if (!$('guide').hidden) $('close-guide').click();
@@ -666,7 +703,7 @@ window.addEventListener('keydown', (e) => {
     e.preventDefault();
     if (e.repeat) return;
     if (screen === 'pad') {
-      if (scene3d.rocket.stats.mode === 'water') pumpAirOnce();
+      if (scene3d.rocket.stats.mode === 'water') pressPump(e.code);
       else startFlight();
     } else if (screen === 'flight') {
       triggerStageOrChute();
@@ -677,6 +714,7 @@ window.addEventListener('keydown', (e) => {
   }
 });
 window.addEventListener('keyup', (e) => {
+  if (e.code === 'Space') releasePump(e.code);
   if (pitchKeys[e.code]) setSteering(e.code, 0);
 });
 
@@ -692,16 +730,25 @@ function updateTitle() {
 setScreen('title');
 syncHUD();
 
-// Main 60fps loop
-let lastFrame = performance.now();
-function loop(now) {
-  const dt = Math.max(0, Math.min(0.125, (now - lastFrame) / 1000));
-  lastFrame = now;
+// Settle elapsed time with the old input before each edge. A release or
+// reversal between renders shouldn't be applied to the entire previous dt.
+function updateSimulation(now = clockSec()) {
+  const dt = Math.min(tuning.maxDeltaSec, now - lastUpdateSec);
+  lastUpdateSec = now;
+  if (document.hidden) return;
+  if (screen === 'pad' && controls.repeatPump(dt, padState.psi)) pumpAirOnce();
+  if (screen === 'flight' && !flight.landed) advanceFlight(dt);
+}
+
+let lastFrameSec = clockSec();
+function loop() {
+  const now = clockSec();
+  const dt = Math.min(tuning.maxDeltaSec, now - lastFrameSec);
+  lastFrameSec = now;
   audio.tick();
-  if (screen === 'flight' && !flight.landed && !document.hidden) {
-    advanceFlight(dt);
-    flightHUD();
-  }
+  motion.tick(dt);
+  updateSimulation(now);
+  if (screen === 'flight' && !flight.landed && !document.hidden) flightHUD();
   if (screen !== 'flight' || !flight.finished)
     scene3d.renderFrame(dt, flight, screen === 'flight' && state.modules.camera);
   if (screen === 'flight' && !flight.landed && flight.time >= flight.nextCapture && flight.frames.length < 16) {
@@ -717,7 +764,10 @@ function loop(now) {
   }
   requestAnimationFrame(loop);
 }
-lifecycle(clearSteering, () => { lastFrame = performance.now(); });
+lifecycle(() => {
+  clearControls();
+  motion.clear();
+}, () => { lastFrameSec = lastUpdateSec = clockSec(); });
 requestAnimationFrame(loop);
 progress.mount({
   hosts: [$('btn-help'), document.querySelector('#results-modal .btn-row')],

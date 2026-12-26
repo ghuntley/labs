@@ -8,6 +8,7 @@ import { skyDome } from './sky.js';
 import { Plume } from './plume.js';
 import { computeRocketStats } from './state.js';
 import { RAIL_PITCH } from './flight.js';
+import { tuning } from './tuning.js';
 
 const clamp = T.MathUtils.clamp,
   smooth = T.MathUtils.smoothstep;
@@ -333,8 +334,9 @@ export class RocketScene {
       this.rocketGroup.visible = yard.moving.visible = this.photo.plane.visible = true;
       this.sky.visible = yard.backdrop.visible = false;
     }
-    yard.sway(this.time);
-    yard.handle.position.y = -0.166 * Math.sin(Math.PI * clamp((this.time - this.pumpTime) * 3.7, 0, 1));
+    if (!this.reducedMotion) yard.sway(this.time);
+    const stroke = clamp((this.time - this.pumpTime) / tuning.pump.strokeSec, 0, 1);
+    yard.handle.position.y = -0.166 * Math.sin(Math.PI * stroke);
   }
   flightView(f, dt) {
     const { camera, rocket, rocketGroup, scale, yardGroup, aspect, pipCam } = this;
@@ -396,10 +398,11 @@ export class RocketScene {
     const crest = (1 - smooth(Math.abs(f.vy), 0, 25)) * (1 - deployment);
     const elevation = 0.09 + loft * (0.21 - 0.29 * crest) * (1 - orbit) - 0.07 * orbit;
     const yaw = -0.217 + loft * (0.22 + 0.12 * climb);
-    const shake = (1 - smooth(f.time, 0, 0.73)) * 0.024;
+    const fx = tuning.effects;
+    const shake = this.reducedMotion ? 0 : (1 - smooth(f.time, 0, fx.launchShakeSec)) * fx.launchShakeM;
     camera.position.set(
-      aim.x + Math.sin(yaw) * dist * Math.cos(elevation) + shake * Math.sin(this.time * 116),
-      aim.y + dist * Math.sin(elevation) + shake * Math.cos(this.time * 155),
+      aim.x + Math.sin(yaw) * dist * Math.cos(elevation) + shake * Math.sin(this.time * fx.shakeXRadPerSec),
+      aim.y + dist * Math.sin(elevation) + shake * Math.cos(this.time * fx.shakeYRadPerSec),
       Math.cos(yaw) * dist * Math.cos(elevation),
     );
     camera.lookAt(aim);

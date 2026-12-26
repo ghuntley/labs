@@ -14,7 +14,7 @@
     <link rel="stylesheet" href="./style.css" />
     <link rel="stylesheet" href="../touch-lock.css" />
     <script data-cfasync="false" type="importmap">
-      { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js" } }
+      { "imports": { "three": "../skyspine/vendor/three.module.min.js" } }
     </script>
     <script data-cfasync="false" type="module" src="../touch-lock.js"></script>
   </head>
@@ -55,6 +55,10 @@
           <button id="close-guide" class="icon-btn" data-icon="close" aria-label="Close"></button>
         </div>
         <div class="sim-body">
+          <label class="toggle-chip">
+            <input id="reduce-motion" type="checkbox" /> Reduce motion &amp; flashes
+            <small id="motion-system" hidden>(System)</small>
+          </label>
           <div class="sim-item">
             <i data-icon="nose"></i>
             <div>
@@ -70,8 +74,8 @@
             <div>
               <h4>Head to the pad</h4>
               <p>
-                The workshop estimate assumes 38% water and seven pumps (77 PSI). Launch in the green band.
-                At 100 PSI the cork pops on its own. Other motors use ignition instead.
+                Start with 38% water. Hold Pump or Space to reach 77 PSI, then tap Launch. Each tap adds one stroke.
+                Extra taps raise pressure until the cork pops at 100 PSI. Other motors use ignition instead.
               </p>
             </div>
           </div>
@@ -80,7 +84,9 @@
             <div>
               <h4>Fly the arc</h4>
               <p>
-                Hold A / D, ← / → or the pitch buttons to steer. Pitch is measured from vertical. The green circle
+                Tap A / D, ← / → or the pitch buttons for a nudge, or hold to turn. A tap just before leaving the
+                rail counts. The last direction pressed wins. Steering or deploying returns time to 1×.
+                Pitch is measured from vertical. The green circle
                 shows your direction of travel, the crossed circle its opposite. The blue path predicts where you’ll
                 land if you release the controls. Ap marks the highest point.
               </p>

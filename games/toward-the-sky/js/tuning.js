@@ -1,0 +1,36 @@
+// Switch one pattern at a time for comparisons. Timers use seconds, never renders.
+export const tuning = {
+  maxDeltaSec: 0.125,
+  forecastIntervalSec: 0.1,
+  pump: {
+    enabled: true,
+    firstRepeatSec: 0.3,
+    repeatIntervalSec: 0.22,
+    strokeSec: 0.21,
+    strokePsi: 11,
+    minLaunchPsi: 18,
+    greenPsi: 72,
+    targetPsi: 77,
+    dangerPsi: 90,
+    popPsi: 100,
+  },
+  newestPitch: { enabled: true },
+  pitchTap: { enabled: true, railBufferSec: 0.12, minTapSec: 0.05 },
+  pitchBrake: {
+    enabled: true,
+    releaseWindowSec: 0.06,
+    releaseDampingPerSec: 22,
+    reverseDampingPerSec: 36,
+  },
+  manualWarpExit: { enabled: true },
+  effects: {
+    enabled: true,
+    launchShakeM: 0.024,
+    launchShakeSec: 0.73,
+    shakeXRadPerSec: 116,
+    shakeYRadPerSec: 155,
+    flashOpacityRatio: 0.35,
+    flashFadeSec: 0.22,
+    flashSpacingSec: 0.35,
+  },
+};
