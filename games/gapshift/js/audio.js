@@ -1,4 +1,4 @@
-import { clamp, phase, truckX } from './course.js';
+import { clamp, phase, truckX, LANES } from './course.js';
 
 // Non-musical effects. No downloaded buffers and no dependency on the audio
 // clock for simulation. A pair of oppositely panned diesels passes the helmet.
@@ -74,7 +74,7 @@ export class Effects {
     this.car(d < 142 && d > 10 ? v * (r.tow ? 0.22 : 0.12) : 0, 36 + 69 * v, -0.31);
     this.trucks.forEach((engine, i) => {
       if (!r || Math.abs(d) > 56) return engine(0, 55);
-      const x = truckX(r.gate, clock, i ? 1 : -1), range = Math.hypot(d, x - r.x);
+      const x = truckX(r.gate, clock, LANES[i]), range = Math.hypot(d, x - r.x);
       const doppler = clamp(phase(r.gate, clock) * 4, -1, 1);
       engine(0.31 / (1 + range * 0.16), 52 + i * 7 - doppler * 9, clamp(x * 0.13, -1, 1));
     });

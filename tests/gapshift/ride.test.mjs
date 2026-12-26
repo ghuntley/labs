@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { layout, block, height, ground, upcoming, overlap, contact, truckX, phase, LANE, LIP, HEIGHT,
+import { layout, block, height, ground, upcoming, overlap, contact, truckX, passAt, phase, LANES, LANE, LIP, HEIGHT,
   OPEN, DECK, ROOF, GRIP, HALF, REACH, door } from '../../games/gapshift/js/course.js';
 import { racer, TICK, step, TOP, moveFor, comboName, unsafe, score } from '../../games/gapshift/js/race.js';
 import { encode, decode, interpolate } from '../../games/gapshift/js/net.js';
@@ -10,7 +10,7 @@ import { registry } from '../../services/realtime/registry.mjs';
 const mode = registry.get('gapshift').liveModes['convoy-v1'];
 const approx = (a,b,epsilon = 1e-6) => assert.ok(Math.abs(a - b) < epsilon, `${a} ≠ ${b}`);
 function run(input, until, count = 1600, epoch = 0, start = {}) {
-  const r = Object.assign(racer(), start);
+  const r = Object.assign(racer(epoch), start);
   for (let i = 1; i <= count && !r.crash && !until(r); i++) step(r, input(r,i), epoch + i * TICK);
   return r;
 }
@@ -47,7 +47,7 @@ test('seeded sectors are independent of seeks, seams, order and eviction', () =>
   const openings = [0,1,2].flatMap(i => block(i).gates);
   for (const [i, g] of openings.slice(1).entries()) {
     assert.ok(g.speed > openings[i].speed);
-    assert.notEqual(g.period, openings[i].period);
+    assert.notEqual(g.beat, openings[i].beat);
     assert.notEqual(g.tow, openings[i].tow);
     assert.ok(Math.abs(g.x - openings[i].x) > .6);
   }
@@ -55,9 +55,10 @@ test('seeded sectors are independent of seeks, seams, order and eviction', () =>
   assert.deepEqual(layout(2 ** 32 + 43), block(2 ** 32 + 43));
   assert.notEqual(layout(2 ** 32 + 43).gates[0].offset, layout(43).gates[0].offset);
 });
-test('opposed moving interiors intersect for the analytic window, including off-axis and wrap', () => {
+test('opposed moving interiors intersect once for the analytic window, including off-axis', () => {
+  assert.deepEqual(LANES, [-1,1]);
   for (const id of [0, 2, 4, 10, 48]) for (const g of block(id).gates) {
-    approx(phase(g, g.offset + 100 * g.period), 0);
+    approx(phase(g, g.offset + 100 * g.beat), 100 * g.beat);
     approx(overlap(g,g.offset).width, g.width);
     approx(truckX(g,g.offset+.2,1) - truckX(g,g.offset+.2,-1), .4*g.speed*g.direction);
     assert.equal(overlap(g,g.offset,g.x+GRIP+g.radius+.01).width, 0);
@@ -69,7 +70,7 @@ test('opposed moving interiors intersect for the analytic window, including off-
     }
   }
 });
-test('each semi has solid ends, cab, sliding side frames, deck, roof and running gear, including across wrap', () => {
+test('each semi has solid ends, cab, sliding side frames, deck, roof and running gear', () => {
   for (const g of [upcoming(0), block(2).gates[1]]) for (const lane of [-1,1]) {
     const r = { s: g.s + LANE * lane, x:g.x, air:1.9 };
     const at = u => g.offset + lane*g.lead - u/g.speed;
@@ -91,6 +92,38 @@ test('each semi has solid ends, cab, sliding side frames, deck, roof and running
     assert.equal(contact(g,at(0),{...r,s:g.s-6}), '');
   }
 });
+test('one server-clock pass has no leading or trailing trucks, even at the former cab spacing', () => {
+  const g = upcoming(0), epoch = 1740000000;
+  const at = passAt(g, epoch);
+  approx(passAt(g, at - .01), at);
+  for (const lane of LANES) {
+    const gate = { ...g, at }, r = { s: g.s + LANE * lane, x: g.x, air: 0 };
+    const centre = at + lane * g.lead;
+    assert.equal(contact(gate, centre, r), 'Chassis strike');
+    for (const dx of [-19.5, 19.5, 60]) {
+      const t = centre + dx / g.speed;
+      approx(truckX(gate, t, lane), g.x + lane * g.direction * dx, 1e-5);
+      assert.equal(contact(gate, t, r), '');
+    }
+  }
+});
+test('riders on the same clock beat see one continuous pass regardless of release or steering', () => {
+  const epoch = 1740000000, a = racer(epoch), b = racer(epoch);
+  let at, last;
+  for (let i = 1; !b.crash && i < 800; i++) {
+    const t = epoch + i*TICK;
+    step(a, tow(a), t);
+    step(b, { tuck:true, steer:Math.sin(i/13)*.1 }, t);
+    at ??= a.gate.at;
+    approx(a.gate.at, at);
+    approx(b.gate.at, at);
+    const pos = LANES.map(lane => truckX(a.gate, t, lane));
+    if (last) assert.ok(pos[0] >= last[0] && pos[1] <= last[1]);
+    last = pos;
+  }
+  assert.ok(a.armed && !a.crash);
+  wreck(b);
+});
 test('a frame sweeping across the bike between two clear samples still hits', () => {
   const g = upcoming(0), t = g.offset - g.lead;
   const a = {s:g.s-5, x:g.x+.6, air:2}, b = {...a,s:g.s-LANE};
@@ -102,7 +135,7 @@ test('held, wiggled or unpowered runs hit real trucks; the clock never pulls the
   wreck(run(() => ({}), () => false));
   const g = upcoming(0), speeds = new Set(), signals = new Set();
   for (let i = 0; i < 96; i++) {
-    const epoch = 1740000000 + i*g.period/96;
+    const epoch = 1740000000 + i*g.beat/96;
     const held = run((p,n) => {
       if (n === 260) speeds.add(`${p.s}:${p.v}`);
       assert.ok(!p.armed);
@@ -125,7 +158,7 @@ test('held, wiggled or unpowered runs hit real trucks; the clock never pulls the
 test('real release sweep: every green tick clears, red on either side hits the moving frame; no second shot', () => {
   const gates = [0,1,2,3].flatMap(i => block(i).gates);
   for (const g of gates) {
-    // Start just beyond the last bale in a double, under full tow.
+    // Start under full tow, beyond any bales on a short approach.
     const start = { gate:g, s:g.s - 54, x:g.x, v:g.tow, charge:1 };
     const epoch = g.offset - 81/g.tow + .125 + .201;
     const trail = [];
@@ -165,19 +198,30 @@ test('centred and charged clears, lateral drift clips either jamb, bad height hi
   const drift = run((p,i) => {
     if (p.green) go ??= i;
     const jump = i === go + 30;
-    return { jump, tuck:!jump && !p.armed, steer:p.s > p.gate.s-9.2 ? 1 : 0 };
+    return { jump, tuck:!jump && !p.armed, steer:p.s > p.gate.s-9 ? 1 : 0 };
   }, p => p.cleared);
   wreck(drift);
   assert.equal(drift.reason, 'Side frame');
   assert.ok(drift.s > drift.gate.s + LANE);
   const g = upcoming(0), d = LIP + .01;
   const fly = (v, pop) => run(() => ({}), p => p.cleared, 500, g.offset-d/v,
-    { s:g.s-d, v, armed:true, pop });
+    { gate:g, s:g.s-d, v, armed:true, pop });
   assert.equal(fly(18,1).cleared, 1);
   assert.equal(fly(18,.15).reason, 'Deck strike');
   assert.equal(fly(17,1).reason, 'Ramp lip');
   assert.equal(fly(23,1).reason, 'Canopy strike');
-  wreck(run((p,i) => ({tuck:i < 50,jump:i === 50}), p => p.cleared, 2500));
+  // Dropping the tow before charging arrives long after both trucks have
+  // left. No invisible following cab, and no credit for an empty road.
+  const late = run((p,i) => ({tuck:i < 50,jump:i === 50}), p => p.cleared, 2500);
+  assert.equal(late.reason, 'Missed window');
+  assert.equal(late.cleared, 0);
+  assert.equal(late.points, 0);
+});
+test('missing the next tow after the kicker meets a real truck on the second crossing', () => {
+  const r = run(p => p.cleared ? {} : tow(p), () => false, 5000);
+  assert.equal(r.cleared, 1);
+  assert.equal(r.gate.index, 1);
+  assert.match(r.reason, truck);
 });
 test('no brake control, S and down mean flip; neither speed nor charge respond to a brake field', async () => {
   const input = await readFile(new URL('../../games/skyspine/js/input.js', import.meta.url), 'utf8');
@@ -219,7 +263,7 @@ test('a kicker supports double flips but a late committed flip bails without ban
   assert.equal(late.reason, 'Upside down');
   assert.equal(late.points,0);
 });
-test('100 changing lines and convoy rhythms remain reachable with human reaction time and stunt boosts', () => {
+test('100 changing lines and release rhythms remain reachable with human reaction time and stunt boosts', () => {
   let cue;
   const r = run((p,i) => {
     const d = p.gate.s - p.s;

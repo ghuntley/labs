@@ -1,6 +1,6 @@
 import * as T from '../../skyspine/vendor/three.module.min.js';
 import { Batch, mesh, group } from '../../skyspine/js/geometry.js';
-import { OPEN, END, LANE, HALF, ROOF, DECK, AXLES, TYRE, DRAG_TIME, sector, block, height, truckX, door, smooth } from './course.js';
+import { OPEN, END, LANES, LANE, HALF, ROOF, DECK, AXLES, TYRE, DRAG_TIME, height, truckX, door, smooth } from './course.js';
 import { decal, glow } from './paint.js';
 
 const silver = 0xb8c3c8, dark = 0x10151e, glass = 0x20374f, blue = 0x074aca, navy = 0x082775;
@@ -185,7 +185,8 @@ function suv(scene) {
   } };
 }
 export function traffic(scene) {
-  const car = suv(scene), model = semi(), trucks = [], hitch = new T.Vector3();
+  const car = suv(scene), near = semi(), trucks = [near, near.clone()], hitch = new T.Vector3();
+  scene.add(...trucks);
   return function update(r, clock, title) {
     const g = r.gate, d = g.s - r.s;
     const away = title ? 0 : Math.max(smooth(21, 10, d), r.armed ? smooth(DRAG_TIME, 0, r.coast) : 0), side = g.x < -0.9 ? -1 : 1;
@@ -196,29 +197,18 @@ export function traffic(scene) {
     obj.rotation.x = (height(centre + 2) - height(centre - 2)) / 4;
     car.set(r.green);
     hitch.set(0.62, 0.42, 2.58); obj.localToWorld(hitch);
-    let count = 0;
-    const current = sector(r.s);
-    for (let id = current - 1; id <= current + 1; id++) for (const gate of block(id).gates) {
-      const ahead = gate.s - r.s;
-      if (ahead < -14 || ahead > 215) continue;
-      for (const lane of pair) for (let j = -1; j <= 1; j++) {
-        // The title frames the approaching cabs, not the preceding pair.
-        if (title && j !== -1) continue;
-        const x = truckX(gate, clock, lane, j), dir = lane * gate.direction;
-        if (Math.abs(x) > Math.max(34, ahead + 8)) continue;
-        if (!trucks[count]) { trucks[count] = model.clone(); scene.add(trucks[count]); }
-        const truck = trucks[count++]; truck.visible = true;
-        truck.position.set(x, height(gate.s) + 0.02, r.s - gate.s - lane * LANE);
-        truck.rotation.y = dir === 1 ? 0 : Math.PI;
-        for (const side of pair) {
-          const panel = truck.getObjectByName(`door${side}`);
-          panel.position.x = door(gate, x, dir, side);
-          panel.scale.x = OPEN / 2 - side * panel.position.x;
-          panel.visible = panel.scale.x > 0;
-        }
+    // One persistent rig per lane, including the title and short approaches.
+    for (const [i, lane] of LANES.entries()) {
+      const truck = trucks[i], x = truckX(g, clock, lane), dir = lane * g.direction;
+      truck.position.set(x, height(g.s) + 0.02, -d - lane * LANE);
+      truck.rotation.y = dir === 1 ? 0 : Math.PI;
+      for (const side of pair) {
+        const panel = truck.getObjectByName(`door${side}`);
+        panel.position.x = door(g, x, dir, side);
+        panel.scale.x = OPEN / 2 - side * panel.position.x;
+        panel.visible = panel.scale.x > 0;
       }
     }
-    for (let i = count; i < trucks.length; i++) trucks[i].visible = false;
     return obj.visible ? hitch : null;
   };
 }

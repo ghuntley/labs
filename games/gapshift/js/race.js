@@ -1,13 +1,13 @@
-import { clamp, mix, mod, block, sector, upcoming, phase, contact, ground, height,
-  LIP, HEIGHT, RAMP, KICK_HEIGHT, LANE, HALF, REACH, clearance, COAST, DRAG_TIME } from './course.js';
+import { clamp, mix, passAt, block, sector, upcoming, phase, contact, ground, height,
+  LIP, HEIGHT, RAMP, KICK_HEIGHT, LANE, HALF, REACH, OPEN, clearance, COAST, DRAG_TIME } from './course.js';
 import { tricks, rotation, unsafe, comboName, comboScore } from '../../skyspine/js/race.js';
 export { rotation, unsafe, comboName };
 export const TICK = 1 / 120, TOP = 29;
 export const score = r => Math.min(Number.MAX_SAFE_INTEGER, Math.floor(r.s * 10) + r.points);
-export function racer() {
+export function racer(clock = 0) {
   return { s: 0, x: 0, vx: 0, v: 13, steer: 0, lean: 0, pitch: 0, air: 0, vy: 0, flight: 0, land: 0,
     crash: 0, reason: '', dust: 0, charge: 0, tuck: false, tow: false, armed: false, green: false,
-    gate: upcoming(0), target: null, error: 0, pop: 0, coast: 0, drag: 0,
+    gate: approach(upcoming(0), clock, 0, 13, false), target: null, error: 0, pop: 0, coast: 0, drag: 0,
     launch: false, margin: 0, cleared: 0, slow: 0, flash: 0, boost: 0,
     flip: '', flipPhase: 0, queuedFlip: '', trick: '', phase: 0, lastTrick: '', queuedTrick: '', combo: [],
     points: 0, bank: 0, chain: 0, bonus: '', tunnel: false, time: 0 };
@@ -99,9 +99,22 @@ function advance(r, dt) {
   }
   return r.v * dt;
 }
-// Last complete opening reachable before the lip. Standing up earlier
-// means more coasting, hence a *later* crossing. Forecast the two outer
-// frame contacts, not just the instant the rider reaches the centre line.
+// Pick a single server-clock pass on approach, before the release. Account
+// for the run-up to tow speed and leave room for a full coast before the lip.
+// Never move the trucks in response to steering, releasing or missing green.
+function approach(g, clock, s, v, tow) {
+  const d = g.s - s;
+  if (!tow) {
+    const coast = (d - (v - 12) / 0.85) / 12;
+    return { ...g, at: passAt(g, clock + coast - g.beat / 2) };
+  }
+  const dv = g.tow - v, runup = dv * Math.abs(dv) / (2 * (dv < 0 ? 4 : 13.5));
+  const cruise = g.tow * COAST, rollout = DRAG_TIME * (g.tow + cruise) / 2;
+  const last = clock + (d + runup - LIP - rollout) / g.tow + DRAG_TIME + LIP / cruise;
+  return { ...g, at: passAt(g, last + clearance(g, cruise)) };
+}
+// Standing up earlier means more coasting, hence a *later* crossing.
+// Forecast the full sweep of the bike through the two outer frames.
 function signal(r, clock) {
   const g = r.gate, d = g.s - r.s;
   r.green = false;
@@ -109,10 +122,7 @@ function signal(r, clock) {
   const cruise = r.v * COAST, rollout = DRAG_TIME * (r.v + cruise) / 2;
   const arrival = clock + DRAG_TIME + (d - rollout) / cruise;
   const margin = clearance(g, cruise);
-  if (r.target === null) {
-    const last = clock + (d - LIP - rollout) / r.v + DRAG_TIME + LIP / cruise;
-    r.target = last + margin + mod(g.offset - last - margin, g.period);
-  }
+  r.target = g.at;
   r.error = arrival - r.target;
   r.green = Math.abs(r.error) < margin;
 }
@@ -126,27 +136,35 @@ export function step(r, k, clock) {
   r.flash = Math.max(0, r.flash - TICK);
   r.boost = Math.max(0, r.boost - dt);
   r.land = Math.max(0, r.land - dt * 3.6);
-  const prev = r.s, oldY = height(prev) + r.air, g = upcoming(prev);
-  const before = Math.abs(prev - g.s) < LIP ? { s: prev, x: r.x, air: r.air } : null;
-  if (g !== r.gate) { r.gate = g; r.target = null; r.green = r.armed = false; }
-  const d = g.s - prev, c = block(sector(prev));
+  const prev = r.s, oldY = height(prev) + r.air, next = upcoming(prev);
+  if (next.index !== r.gate.index) {
+    r.gate = approach(next, clock - TICK, prev, r.v, false);
+    r.target = null; r.green = r.armed = false;
+  }
+  const d = next.s - prev, c = block(sector(prev));
+  const before = Math.abs(d) < LIP ? { s: prev, x: r.x, air: r.air } : null;
   r.tuck = !!k.tuck;
   r.steer = mix(r.steer, clamp(k.steer || 0, -1, 1), 12 * dt);
   r.lean = mix(r.lean, r.steer * 0.42, 8.5 * dt);
   r.vx = mix(r.vx, r.steer * (r.flight ? 0.88 : 4.8) - r.x * (d < 133 ? 0 : 0.55), dt * (r.flight ? 4 : 7));
   r.x += r.vx * dt;
-  // One intentional release per tow, including on red. Only this convoy
-  // carries the loaded jump; even with a full pop, missing either moving
-  // frame is fatal. Steering, holding and re-pressing cannot fire or re-aim it.
+  // One intentional release per tow, including on red. A full pop still
+  // has to clear both frames; holding and re-pressing cannot re-aim it.
   if (k.jump && r.tow) {
     r.armed = true;
-    r.pop = r.target !== null && Math.abs(r.error) < g.period / 2 ? r.charge : 0;
+    r.pop = r.target !== null && Math.abs(r.error) < OPEN / (2 * next.speed) ? r.charge : 0;
     r.coast = DRAG_TIME;
     r.drag = r.v * (1 - COAST) / DRAG_TIME;
   }
-  r.tow = r.tuck && d > LIP && d < 133 && !r.flight && !r.armed;
+  const towing = r.tuck && d > LIP && d < 133 && !r.flight && !r.armed;
+  if (towing && !r.tow) r.gate = approach(next, clock - TICK, prev, r.v, true);
+  r.tow = towing;
+  const g = r.gate;
   r.s += advance(r, dt);
   if (Math.abs(r.x) > 3.64) return bail(r, 'Off the road');
+  // On a free roll the preceding kicker and stunt boost can change the
+  // approach time. Settle the pass once those are behind the rider.
+  if (!r.armed && !r.tow && d > 60 && g.s - r.s <= 60) r.gate = approach(next, clock, r.s, r.v, false);
   const kicker = c.kicker && prev < c.kicker && r.s >= c.kicker && Math.abs(r.x) < 1.75;
   if (kicker && !r.flight) {
     r.vy = 10.35 + r.charge * 0.7;
@@ -189,9 +207,11 @@ export function step(r, k, clock) {
   if (before) {
     const hit = contact(g, clock, r, before, TICK);
     if (hit) return bail(r, hit);
-    if (r.launch && prev < g.s + REACH && r.s >= g.s + REACH) {
-      const at = clock - (r.s - g.s) / r.v;
-      r.margin = Math.max(0, clearance(g, r.v) - Math.abs(phase(g, at)));
+    if (prev < g.s + REACH && r.s >= g.s + REACH) {
+      if (!r.launch) return bail(r, 'Missed ramp');
+      const at = clock - (r.s - g.s) / r.v, error = Math.abs(phase(g, at));
+      if (error > OPEN / (2 * g.speed)) return bail(r, 'Missed window');
+      r.margin = Math.max(0, clearance(g, r.v) - error);
       r.slow = 0.46; r.flash = 0.36;
     }
   }

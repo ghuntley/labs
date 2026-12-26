@@ -26,7 +26,7 @@ export const thread_kicker_miss_and_rematch = actions(() => {
 export const takes_the_first_window = eventually(() => ui.current.cleared === 1 && ui.current.kind === 'bank').within(32,'seconds');
 export const switches_to_chase = eventually(() => ui.current.view === 'hud' && ui.current.camera === 'chase').within(36,'seconds');
 export const kicker_after_landing = eventually(() => ui.current.air && ui.current.meters >= 163).within(40,'seconds');
-export const second_truck_stops_an_unpowered_rider = eventually(() => ui.current.view === 'result' &&
+export const second_crossing_stops_an_unpowered_rider = eventually(() => ui.current.view === 'result' &&
   ui.current.gaps === 1 && ui.current.points > 0 && /strike|bulkhead|side frame/.test(ui.current.reason)).within(65,'seconds');
 export const retries_immediately = eventually(() => ui.current.view === 'hud' && !!ui.current.result && ui.current.meters < 40).within(78,'seconds');
 export const banks_and_returns = eventually(() => ui.current.view === 'title' && !!ui.current.result).within(90,'seconds');

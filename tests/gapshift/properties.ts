@@ -15,7 +15,7 @@ export const timing_tracks_both_trucks_and_tightens_by_gap_four = always(() => {
   const u = ui.current;
   if (u.view !== 'hud') return true;
   const gap = Number(u.crossing.split(' ')[1]);
-  return u.bars === 2 && /^(gap|double) \d+ · \d+ m$/.test(u.crossing) && u.line >= 7.5 && u.line <= 11.25 &&
+  return u.bars === 2 && /^gap \d+ · \d+ m$/.test(u.crossing) && u.line >= 7.5 && u.line <= 11.25 &&
     (gap <= 3 ? u.width === [.52, .44, .38][gap - 1] : u.width >= .32 && u.width <= .36 && u.line === 7.5);
 });
 export const release_signal_matches_tuck_and_timing_bars = always(() => {

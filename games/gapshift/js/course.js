@@ -4,7 +4,7 @@ import { clamp, mix, smooth, stream } from '../../skyspine/js/course.js';
 export { clamp, mix, smooth };
 export const SEED = 0x71c506;
 export const random = (id, salt = 0) => stream(id, SEED ^ salt);
-export const LENGTH = 248, LANE = 1.72, HALF = 1.31;
+export const LENGTH = 248, LANES = [-1, 1], LANE = 1.72, HALF = 1.31;
 export const OPEN = 13.2, END = 7.45, FACE = HALF + 0.055, DECK = 1.62, ROOF = 4.42;
 export const AXLES = [-6.26, -5.13, -4, 6.7, 10.26], TYRE = 0.52;
 export const GRIP = 0.39, WHEEL = 0.06, REACH = LANE + FACE + 1;
@@ -14,25 +14,26 @@ export const KICK = 50, KICK_HEIGHT = 1.14;
 export const sector = s => Math.floor((s - 66) / LENGTH);
 export const mod = (n, m) => (n % m + m) % m;
 export function layout(id) {
-  const rng = random(id), s = id * LENGTH + 112, double = mod(id, 3) === 2;
-  const first = id + Math.floor(id / 3);
-  const gates = Array.from({ length: double ? 2 : 1 }, (_, i) => {
+  const rng = random(id), s = id * LENGTH + 112;
+  // Every third sector trades the kicker for another independent crossing 96 m later.
+  const first = id + Math.floor(id / 3), count = mod(id, 3) === 2 ? 2 : 1;
+  const gates = Array.from({ length: count }, (_, i) => {
     const index = first + i, direction = (index & 1) ? 1 : -1;
     const width = [0.52, 0.44, 0.38][index] ?? (32 + Math.floor(rng() * 5)) / 100;
     const x = index ? direction * (0.65 + rng() * 0.78) : 0;
     const tow = index ? 27 + rng() * 2 : 27;
-    // Stagger the two openings slightly along the convoy, not per rider.
+    // The near trailer reaches the ramp line slightly before the far one.
     // Their simultaneous overlap is OPEN/speed - 2*lead. A bike at 2/3
     // tow speed must also spend 2*REACH/v inside the moving walls. Leave
     // half the overlap for arrival error (1s later release = .5s earlier
     // arrival). Thus the *playable release interval* is also width seconds.
     const lead = (REACH / (tow * COAST) - width / 4 + WHEEL * width / OPEN) / (2 - 2 * WHEEL / OPEN);
-    const speed = OPEN / (width + 2 * lead), period = (19.3 + rng() * 0.55) / speed;
-    return { index, s: s + 96 * i, x, direction, width, tow, speed, lead, period,
-      offset: index ? rng() * period : 0.72, radius: Math.max(0.30, 0.45 - index * 0.05), double, second: !!i };
+    const speed = OPEN / (width + 2 * lead), beat = width / 2;
+    return { index, s: s + 96 * i, x, direction, width, tow, speed, lead, beat,
+      offset: index ? rng() * beat : 0.72, radius: Math.max(0.30, 0.45 - index * 0.05) };
   });
   const bales = [1, -1, 1].map((side, i) => ({ s: s + 24 + i * 8, x: side * (1.85 + rng() * 0.7) }));
-  return { id, s, gates, bales, kicker: double ? null : s + KICK };
+  return { id, s, gates, bales, kicker: count === 1 ? s + KICK : null };
 }
 const ring = [];
 export function block(id) {
@@ -59,11 +60,17 @@ export function ground(s, x) {
   }
   return 0;
 }
-// Always evaluate the same convoy on the shared clock, including its
-// neighbours: at wrap the next cab can already be in the lane.
-export const phase = (g, clock) => mod(clock - g.offset + g.period / 2, g.period) - g.period / 2;
-export const truckX = (g, clock, lane, pair = 0) =>
-  g.x + lane * g.direction * (phase(g, clock) + pair * g.period - lane * g.lead) * g.speed;
+// Snap the opening to one beat of the shared clock. Truck motion itself
+// never wraps, so neither cab can reappear behind its own trailer.
+export const passAt = (g, earliest) => earliest + mod(g.offset - earliest, g.beat);
+export const phase = (g, clock) => clock - (g.at ?? g.offset);
+export function truckX(g, clock, lane) {
+  const u = (phase(g, clock) - lane * g.lead) * g.speed;
+  // Ease in from the shoulders so both cabs are in the approach shot on
+  // narrow screens. Full speed well before any solid can reach the road.
+  const travel = u < -20 ? -20 + 14 * Math.tanh((u + 20) / 14) : Math.min(u, 170);
+  return g.x + lane * g.direction * travel;
+}
 export function overlap(g, clock, x = g.x) {
   const half = Math.abs(x - g.x) >= GRIP + g.radius ? 0 :
     OPEN / (2 * g.speed) - Math.abs(g.lead + g.direction * (x - g.x) / g.speed);
@@ -131,16 +138,14 @@ function strike(g, lane, centre, r, prev, dt, w, length, bottom, top) {
   return '';
 }
 export function contact(g, clock, r, prev = r, dt = 0) {
-  for (const lane of [-1, 1]) {
+  for (const lane of LANES) {
     if (Math.abs(r.s - g.s - lane * LANE) > 1 + 1.61 + Math.abs(r.s - prev.s)) continue;
-    for (let pair = -1; pair <= 1; pair++) {
-      const centre = truckX(g, clock, lane, pair);
-      if (Math.abs(centre - r.x) > 12 + g.speed * dt) continue;
-      // The 2 m tyre envelope reaches the frame before the wider bars.
-      const hit = strike(g, lane, centre, r, prev, dt, WHEEL, 1, 0, 0.76) ||
-        strike(g, lane, centre, r, prev, dt, GRIP, 0.53, 0.76, 1.92);
-      if (hit) return hit;
-    }
+    const centre = truckX(g, clock, lane);
+    if (Math.abs(centre - r.x) > 12 + g.speed * dt) continue;
+    // The 2 m tyre envelope reaches the frame before the wider bars.
+    const hit = strike(g, lane, centre, r, prev, dt, WHEEL, 1, 0, 0.76) ||
+      strike(g, lane, centre, r, prev, dt, GRIP, 0.53, 0.76, 1.92);
+    if (hit) return hit;
   }
   return '';
 }

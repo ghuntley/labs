@@ -170,7 +170,9 @@ export class View {
     camera.rotation.set(0.006 - 0.042 * narrow, -0.163 + narrow * 0.176, -0.024);
     camera.updateProjectionMatrix(); camera.updateMatrixWorld();
     this.opponents(r, [], true);
-    this.render(r, r.gate.offset - (13.61 - narrow * 1.72) / r.gate.speed, true, time);
+    // Frame both approaching cabs just outside the ramp line, even in portrait.
+    const approach = mix(13.61, 11.89, narrow);
+    this.render(r, r.gate.offset - approach / r.gate.speed, true, time);
   }
   draw(r, peers, clock, chase, fall = 0) {
     const { camera, aspect } = this;

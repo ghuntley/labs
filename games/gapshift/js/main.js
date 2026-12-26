@@ -1,7 +1,7 @@
 import { controls } from '../../skyspine/js/input.js';
 import { View } from './view.js';
 import { racer, step, TICK, TOP, score, comboName, unsafe } from './race.js';
-import { clamp, phase, block, sector, LIP, RUN, OPEN } from './course.js';
+import { clamp, truckX, block, sector, LIP, RUN, OPEN, LANES } from './course.js';
 import { Field } from './net.js';
 import { Effects } from './audio.js';
 
@@ -87,10 +87,10 @@ export class Game {
   }
   now() { return (this.field?.client.now() ?? Date.now()) / 1000; }
   start() {
-    this.r = racer(); this.run++;
+    this.clock = demo ? 0 : this.now();
+    this.r = racer(this.clock); this.run++;
     this.submitId = this.field && $('publish').checked ? crypto.randomUUID?.() : null;
     this.fall = this.accumulator = 0;
-    this.clock = demo ? 0 : this.now();
     this.lastSent = this.lastBoard = -1000;
     this.resume();
   }
@@ -183,17 +183,16 @@ export class Game {
       this.lastBoard = performance.now();
       rows('standings', [r, ...peers].sort((a,b) => b.s - a.s).map(p => [p.name || 'You', p === r ? distance(r.s) : `${p.s < r.s ? '−' : '+'}${distance(Math.abs(p.s - r.s))}`]));
     }
-    text('crossing', `${g.double ? 'Double' : 'Gap'} ${String(g.index + 1).padStart(2, '0')} · ${Math.max(0, Math.ceil(d))} m`);
+    text('crossing', `Gap ${String(g.index + 1).padStart(2, '0')} · ${Math.max(0, Math.ceil(d))} m`);
     text('window', `${g.width.toFixed(2)}s`);
     // While under tension show the two predicted contacts in release
     // seconds. After release follow the actual sides of the moving trucks.
     const track = $('track'), predict = r.tow && r.target !== null;
     const width = predict ? g.width : OPEN / g.speed;
     track.classList.toggle('open', r.green);
-    for (const [i, bar] of [...track.querySelectorAll('i')].entries()) {
-      const lane = i ? 1 : -1;
-      const shift = predict ? lane * g.direction * 2 * r.error :
-        lane * g.direction * (phase(g, this.clock) - lane * g.lead) - (r.x - g.x) / g.speed;
+    for (const [i, lane] of LANES.entries()) {
+      const bar = track.children[i];
+      const shift = predict ? lane * g.direction * 2 * r.error : (truckX(g, this.clock, lane) - r.x) / g.speed;
       bar.style.width = `${50 * width}%`; bar.style.left = `${50 + 50 * clamp(shift, -1, 1) - 25 * width}%`;
     }
     $('align').firstElementChild.style.cssText = `left:${50 + (g.x - g.radius) * 12.5}%;width:${g.radius * 25}%`;
