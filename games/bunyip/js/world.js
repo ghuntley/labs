@@ -1,3 +1,5 @@
+import { tuning } from './tuning.js';
+
 // Dungeon generation: rooms joined by L-shaped corridors, billabongs, and
 // the cast of the billabong placed by depth.
 export const W = 48, H = 34;
@@ -18,6 +20,27 @@ const pick = (a) => a[rnd(a.length)];
 
 export const idx = (x, y) => y * W + x;
 export const inside = (x, y) => x >= 0 && y >= 0 && x < W && y < H;
+
+// Repeats are for exploration, not auto-combat. Don't even bump a wall
+// repeatedly, and give the player the next decision on spotting a critter.
+export function canKeepWalking({ level, vis, p, throwAim }, dx, dy) {
+  const x = p.x + dx, y = p.y + dy;
+  if (throwAim || !inside(x, y) || ![FLOOR, STAIRS].includes(level.m[idx(x, y)])) return false;
+  return !level.monsters.some(m => m.hp > 0 && (vis[idx(m.x, m.y)] || (m.x === x && m.y === y)));
+}
+
+// The guide and the throw must agree about water, range and the first hit.
+export function traceThrow(level, p, dx, dy) {
+  const path = [];
+  for (let s = 1; s <= tuning.throwRangeTiles; s++) {
+    const x = p.x + dx * s, y = p.y + dy * s;
+    if (!inside(x, y) || level.m[idx(x, y)] === WALL) break;
+    path.push([x, y]);
+    const hit = level.monsters.find(m => m.hp > 0 && m.x === x && m.y === y);
+    if (hit) return { path, hit };
+  }
+  return { path, hit: null };
+}
 
 function carveRoom(m, r) {
   for (let y = r.y; y < r.y + r.h; y++) for (let x = r.x; x < r.x + r.w; x++) m[idx(x, y)] = FLOOR;
@@ -137,5 +160,5 @@ function attempt(depth) {
 
 export function makeMonster(kind, x, y) {
   const k = KINDS[kind];
-  return { kind, x, y, px: x, py: y, hp: k.hp, max: k.hp, awake: kind !== "dropbear", asleep: kind === "dropbear", turn: 0, flash: 0, stun: 0, windup: 0 };
+  return { kind, x, y, px: x, py: y, hp: k.hp, max: k.hp, awake: kind !== "dropbear", asleep: kind === "dropbear", turn: 0, flash: -Infinity, stun: 0, windup: 0 };
 }

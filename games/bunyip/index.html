@@ -2,18 +2,18 @@
 <html lang="en-AU">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
   <title>Bunyip Below</title>
   <meta name="description" content="ASCII roguelike. Climb down into the billabong, past drop bears, hoop snakes and dingoes, and find out what the Bunyip wants.">
   <meta name="theme-color" content="#020603">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <link rel="stylesheet" href="style.css">
-  <script type="module" src="js/main.js"></script>
+  <script type="module" data-cfasync="false" src="js/main.js"></script>
 </head>
 <body data-state="menu">
   <canvas id="game" aria-label="The billabong depths"></canvas>
   <div id="crt" aria-hidden="true"></div>
-  <button id="unmute" type="button" hidden>🔊 Tap for sound</button>
+  <button id="unmute" type="button" aria-label="Tap for sound" hidden>🔊<span> Tap for sound</span></button>
 
   <section id="hud" aria-live="polite">
     <div class="top">
@@ -22,7 +22,7 @@
     </div>
     <button id="pause-btn" type="button" aria-label="Pause">❚❚</button>
     <div id="log"></div>
-    <button id="down" type="button" hidden>▼ Climb down</button>
+    <button id="down" type="button" data-act="stairs" hidden>▼ Climb down</button>
     <div id="touch">
       <div class="dpad">
         <button type="button" data-dx="-1" data-dy="-1" aria-label="Up left">↖</button>
@@ -37,7 +37,7 @@
       </div>
       <div class="acts">
         <button type="button" data-act="tea" id="tea">TEA <small>×<span id="tea-n">1</span></small></button>
-        <button type="button" data-act="rang" id="rang">CHUCK <small>×<span id="rang-n">1</span></small></button>
+        <button type="button" data-act="rang" id="rang" aria-pressed="false">CHUCK <small>×<span id="rang-n">1</span></small></button>
       </div>
     </div>
   </section>
@@ -51,6 +51,8 @@
     <h1>BUNYIP BELOW</h1>
     <p class="sub">An ASCII roguelike from the bottom of the billabong</p>
     <p>Something's been taking the sheep. You've gone down to have a word with it.</p>
+    <button id="play" class="go" type="button">Go down the billabong</button>
+    <p class="best" id="menu-best"></p>
     <ul>
       <li><b>@</b> is you. Bump critters to clobber them. Turns only pass when you act.</li>
       <li><b class="c1">b</b> drop bears sleep until you're close, then drop. <b class="c2">S</b> hoop snakes roll at you. Dingoes <b class="c3">d</b> hunt in packs.</li>
@@ -59,13 +61,13 @@
     </ul>
     <p class="keys"><kbd>Arrows</kbd>/<kbd>WASD</kbd>/numpad move (diagonals too, or <kbd>Q</kbd><kbd>E</kbd><kbd>Z</kbd><kbd>C</kbd>) · <kbd>Space</kbd> wait · <kbd>T</kbd> tea · <kbd>F</kbd> chuck boomerang · <kbd>&gt;</kbd> climb down · <kbd>M</kbd> mute · <kbd>P</kbd> pause</p>
     <p class="touch-hint">Swipe or tap the map to move, or use the pad. Tap yourself to wait.</p>
+    <p class="walk-hint">Hold a direction to walk. Stops at loot, stairs or the sight of a critter.</p>
     <div class="vol">
       <label>Music <input class="vol-music" type="range" min="0" max="1" step="0.05"></label>
       <label>SFX <input class="vol-sfx" type="range" min="0" max="1" step="0.05"></label>
       <button class="mute" type="button"></button>
     </div>
-    <button id="play" class="go" type="button">Go down the billabong</button>
-    <p class="best" id="menu-best"></p>
+    <label class="comfort"><input type="checkbox" class="reduce-motion"> Reduce motion &amp; flashes</label>
     <p><a href="/games/">← more games</a></p>
   </section>
 
@@ -76,6 +78,7 @@
       <label>SFX <input class="vol-sfx" type="range" min="0" max="1" step="0.05"></label>
       <button class="mute" type="button"></button>
     </div>
+    <label class="comfort"><input type="checkbox" class="reduce-motion"> Reduce motion &amp; flashes</label>
     <button id="resume" class="go" type="button">Back down</button>
     <button id="quit" type="button">Quit to menu</button>
   </section>

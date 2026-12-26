@@ -1,6 +1,9 @@
 import { Sound } from "./audio.js";
-import { createProgress, lifecycle } from "../../progress.js";
-import { W, H, WALL, FLOOR, WATER, STAIRS, KINDS, idx, inside, generate } from "./world.js";
+import { createProgress, lifecycle, storage } from "../../progress.js";
+import { W, H, WALL, WATER, STAIRS, KINDS, idx, inside, generate, canKeepWalking, traceThrow } from "./world.js";
+import { TurnInput, direction, mapGesture } from "./controls.js";
+import { stepTo, position } from "./motion.js";
+import { tuning } from "./tuning.js";
 
 const $ = (id) => document.getElementById(id);
 const canvas = $("game");
@@ -25,7 +28,20 @@ let mode = "menu";
 const progress = createProgress("bunyip");
 let { score: best, depth: bestDepth } = progress.data;
 let run = null;
-let T = 0; // Wall clock for animation, seconds.
+const input = new TurnInput();
+const padPointers = new Map();
+let touch = null;
+let T = 0, lastSec = performance.now() / 1000;
+
+// Sample on input as well as draw. A tap between paints shouldn't be dated
+// to the previous paint, nor should time on the pause screen count.
+function syncClock() {
+  const nowSec = performance.now() / 1000;
+  const dt = nowSec - lastSec;
+  lastSec = nowSec;
+  if (mode !== "paused") T += dt;
+  return dt;
+}
 
 // ---------- run ----------
 
@@ -34,15 +50,21 @@ function newRun() {
   sound.start();
   sound.play("start");
   run = {
-    p: { x: 0, y: 0, px: 0, py: 0, hp: 24, max: 24, atk: 4, def: 0, lvl: 1, xp: 0, gold: 0, tea: 1, rang: 1, kills: 0, face: 1, hurt: -9, bump: null },
-    depth: 0, turn: 0, score: 0, log: [], fx: [], pops: [], shake: 0, flash: 0, throwAim: false, dead: null, won: false,
+    p: { x: 0, y: 0, px: 0, py: 0, hp: 24, max: 24, atk: 4, def: 0, lvl: 1, xp: 0, gold: 0, tea: 1, rang: 1, kills: 0, face: 1, hurt: -Infinity, bump: null },
+    depth: 0, turn: 0, score: 0, log: [], fx: [], pops: [], shakeUntilSec: 0, flashAtSec: -Infinity, throwAim: false, dead: false, won: false,
   };
   descend();
   setMode("play");
 }
 
 function descend() {
+  clearInput();
   const r = run;
+  r.throwAim = false;
+  r.p.bump = null;
+  r.p.moveAtSec = null;
+  r.p.hurt = r.flashAtSec = -Infinity;
+  r.shakeUntilSec = 0;
   r.depth++;
   r.level = generate(r.depth);
   const L = r.level;
@@ -60,7 +82,7 @@ function descend() {
 }
 
 const log = (s) => { run.log.push(s); if (run.log.length > 40) run.log.shift(); hudLog(); };
-const pop = (x, y, text, color = "#fff") => run.pops.push({ x, y, text, color, life: 1.1 });
+const pop = (x, y, text, color = "#fff") => run.pops.push({ x, y, text, color, t: T });
 
 // ---------- field of view ----------
 
@@ -87,28 +109,52 @@ function fov() {
     }
 }
 
+const onStairs = () => run.p.x === run.level.stairs.x && run.p.y === run.level.stairs.y;
 const monsterAt = (x, y) => run.level.monsters.find((m) => m.hp > 0 && m.x === x && m.y === y);
 const walkable = (x, y) => inside(x, y) && run.level.m[idx(x, y)] !== WALL && run.level.m[idx(x, y)] !== WATER;
 
 // ---------- player turns ----------
 
-function busy() { return mode !== "play" || !run || run.dead || run.anim > T; }
+const playing = () => mode === "play" && run && !run.dead;
+
+function request(action, source) {
+  if (!playing()) return;
+  syncClock();
+  // Aiming and cancelling are free. Answer immediately, even in recovery,
+  // so a quick CHUCK + direction cannot turn into a walk (or vice versa).
+  if (action.kind === "rang" || (run.throwAim && ["wait", "tea"].includes(action.kind))) {
+    input.stop();
+    return aimRang();
+  }
+  perform(input.press(action, T, source));
+}
+
+function perform(action) {
+  if (!action) return;
+  const { kind, dx, dy, repeat } = action;
+  if (repeat && !canKeepWalking(run, dx, dy)) return input.stop();
+  if (kind === "move") move(dx, dy);
+  else if (kind === "wait") endTurn();
+  else if (kind === "tea") drink();
+  else if (kind === "stairs") takeStairs();
+}
 
 function move(dx, dy) {
-  if (busy()) return;
   const p = run.p, nx = p.x + dx, ny = p.y + dy;
   if (dx) p.face = Math.sign(dx);
   if (run.throwAim) return throwRang(dx, dy);
   const mon = monsterAt(nx, ny);
-  if (mon) return attack(mon);
+  if (mon) { input.stop(); return attack(mon); }
   if (!walkable(nx, ny)) {
+    input.stop();
     if (inside(nx, ny) && run.level.m[idx(nx, ny)] === WATER) log("That's billabong. Bunyip country. You stay on dry land.");
     p.bump = { dx, dy, t: T };
     sound.play("bump");
     return;
   }
-  p.px = p.x; p.py = p.y;
-  p.x = nx; p.y = ny;
+  stepTo(p, nx, ny, T);
+  p.bump = null;
+  if (onStairs()) input.stop();
   sound.play("step");
   pickup();
   endTurn();
@@ -119,6 +165,7 @@ function pickup() {
   for (let i = items.length - 1; i >= 0; i--) {
     const it = items[i];
     if (it.x !== p.x || it.y !== p.y) continue;
+    input.stop();
     items.splice(i, 1);
     switch (it.kind) {
       case "gold": { const n = ri(4, 10) + run.depth * 2; p.gold += n; run.score += n; sound.play("gold"); log(`You pocket ${n} gold in nuggets.`); pop(p.x, p.y, `+${n}`, "#ffd24a"); break; }
@@ -134,7 +181,7 @@ function pickup() {
 
 function burst() {
   sound.play("zap");
-  run.flash = 0.6;
+  flash("200,240,255", tuning.scrollFlashSec);
   let n = 0;
   for (const m of run.level.monsters) {
     if (m.hp <= 0 || !run.vis[idx(m.x, m.y)]) continue;
@@ -159,7 +206,7 @@ function attack(m) {
 
 function hurtMonster(m, dmg, how) {
   m.hp -= dmg;
-  m.flash = T;
+  if (!reduced && T - m.flash >= tuning.flashSpacingSec) m.flash = T;
   pop(m.x, m.y, `-${dmg}`, how === "zap" ? "#c8f0ff" : "#ffea9a");
   burstFx(m.x, m.y, MCOLOR[m.kind], 8);
   if (m.hp <= 0) {
@@ -188,12 +235,8 @@ function levelUp() {
   pop(p.x, p.y, "LEVEL UP", "#7dff9a");
 }
 
-function wait() { if (!busy() && !run.throwAim) endTurn(); }
-
 function drink() {
-  if (busy()) return;
   const p = run.p;
-  if (run.throwAim) { run.throwAim = false; hud(); return; }
   if (!p.tea) return log("No billy tea left. Tragic.");
   if (p.hp === p.max) return log("You're already full as a goog.");
   p.tea--;
@@ -206,41 +249,39 @@ function drink() {
 }
 
 function aimRang() {
-  if (busy()) return;
   if (run.throwAim) { run.throwAim = false; log("You tuck the boomerang away."); hud(); return; }
   if (!run.p.rang) return log("No boomerangs. Chuck a rock? No, don't chuck a rock.");
   run.throwAim = true;
-  log("Chuck the boomerang: pick a direction.");
+  log("Pick a direction to chuck. Wait to cancel.");
   hud();
 }
 
 function throwRang(dx, dy) {
   const r = run, p = r.p;
+  input.stop();
+  const { path, hit } = traceThrow(r.level, p, dx, dy);
+  if (!path.length) {
+    sound.play("bump");
+    return log("No room to chuck that way. Pick another direction.");
+  }
   r.throwAim = false;
   p.rang--;
   sound.play("throw");
-  let x = p.x, y = p.y, hit = null;
-  const path = [];
-  for (let i = 0; i < 7; i++) {
-    x += dx; y += dy;
-    if (!inside(x, y) || r.level.m[idx(x, y)] === WALL) break;
-    path.push([x, y]);
-    const m = monsterAt(x, y);
-    if (m) { hit = m; break; }
-  }
-  r.fx.push({ kind: "rang", path, t: T, dur: 0.35 });
+  // Resolve contact like a melee hit, before critters act. Only the return
+  // flight is cosmetic; no timer can hit a dead target or change a paused run.
+  r.fx.push({ kind: "rang", path, t: T, dur: tuning.returnDurationSec });
   if (hit) {
     hit.asleep = false;
     const dmg = ri(3, 6) + p.lvl;
-    setTimeout(() => { if (run === r && !r.dead) { sound.play("hit"); hurtMonster(hit, dmg, "rang"); log(`The boomerang clocks the ${KINDS[hit.kind].name} for ${dmg} and comes back.`); hud(); } }, 180);
+    sound.play("hit");
+    hurtMonster(hit, dmg, "rang");
+    log(`The boomerang clocks the ${KINDS[hit.kind].name} for ${dmg} and comes back.`);
   } else log("The boomerang whistles off and comes back. Show-off.");
   endTurn();
 }
 
 function takeStairs() {
-  if (busy()) return;
-  const L = run.level;
-  if (run.p.x !== L.stairs.x || run.p.y !== L.stairs.y) return log("No way down here.");
+  if (!onStairs()) return log("No way down here.");
   run.score += 25 * run.depth;
   descend();
 }
@@ -251,7 +292,7 @@ function endTurn() {
   const r = run;
   r.turn++;
   fov();
-  r.anim = T + 0.09;
+  input.endTurn(T);
   monstersAct();
   fov();
   hud();
@@ -266,7 +307,7 @@ function stepToward(m, tx, ty, steps = 1) {
       .sort((a, b) => Math.hypot(a[0] - tx, a[1] - ty) - Math.hypot(b[0] - tx, b[1] - ty));
     const b = opts[0];
     if (!b || Math.hypot(b[0] - tx, b[1] - ty) >= Math.hypot(m.x - tx, m.y - ty)) return;
-    m.px = m.x; m.py = m.y; m.x = b[0]; m.y = b[1];
+    stepTo(m, b[0], b[1], T);
   }
 }
 
@@ -292,7 +333,6 @@ function monstersAct() {
         break;
       case "hoopsnake": // Rolls into a hoop and bowls along in a straight line.
         if (sees && dist <= 5 && dist > 2 && (dx === 0 || dy === 0 || Math.abs(dx) === Math.abs(dy)) && clearLine(m, p)) {
-          m.px = m.x; m.py = m.y;
           stepToward(m, p.x, p.y, 2);
           if (Math.max(Math.abs(p.x - m.x), Math.abs(p.y - m.y)) <= 1) monsterHit(m, 1.5);
         } else stepToward(m, p.x, p.y);
@@ -302,7 +342,7 @@ function monstersAct() {
           m.windup = 1; log("The Bunyip gulps a lungful of billabong water..."); sound.play("croak");
         } else if (m.windup) {
           m.windup = 0;
-          r.fx.push({ kind: "spit", x0: m.x, y0: m.y, x1: p.x, y1: p.y, t: T, dur: 0.3 });
+          r.fx.push({ kind: "spit", x0: m.x, y0: m.y, x1: p.x, y1: p.y, t: T, dur: tuning.spitDurationSec });
           hurtPlayer(ri(4, 7), "The Bunyip spits a torrent of black water at you");
         } else stepToward(m, p.x, p.y);
         break;
@@ -310,7 +350,7 @@ function monstersAct() {
         if (sees || m.awake && dist < 12) stepToward(m, p.x, p.y);
         else if (Math.random() < 0.3) {
           const [a, b] = DIRS[ri(0, 7)];
-          if (walkable(m.x + a, m.y + b) && !monsterAt(m.x + a, m.y + b)) { m.px = m.x; m.py = m.y; m.x += a; m.y += b; }
+          if (walkable(m.x + a, m.y + b) && !monsterAt(m.x + a, m.y + b)) stepTo(m, m.x + a, m.y + b, T);
         }
     }
   }
@@ -324,7 +364,7 @@ function clearLine(m, p) {
 
 function dropBear(m) {
   sound.play("drop");
-  run.shake = 0.3;
+  if (!reduced) run.shakeUntilSec = T + tuning.dropShakeDurationSec;
   log("A drop bear drops on you from the gum tree!");
   monsterHit(m, 1.5);
 }
@@ -343,11 +383,20 @@ function monsterHit(m, mult = 1) {
   hurtPlayer(dmg, `The ${k.name} hits you`);
 }
 
+function flash(rgb, durationSec) {
+  if (reduced || T - run.flashAtSec < tuning.flashSpacingSec) return;
+  run.flashAtSec = T;
+  run.flashRgb = rgb;
+  run.flashDurationSec = durationSec;
+}
+
 function hurtPlayer(dmg, what) {
+  input.stop();
   const p = run.p;
   p.hp -= dmg;
-  p.hurt = T;
-  run.shake = Math.max(run.shake, 0.25);
+  if (!reduced && T - p.hurt >= tuning.flashSpacingSec) p.hurt = T;
+  if (!reduced) run.shakeUntilSec = Math.max(run.shakeUntilSec, T + tuning.shakeDurationSec);
+  flash("255,40,30", tuning.hurtTintSec);
   sound.play("hurt");
   pop(p.x, p.y, `-${dmg}`, "#ff6a5a");
   log(`${what} for ${dmg}.`);
@@ -356,21 +405,19 @@ function hurtPlayer(dmg, what) {
 function die() {
   const r = run;
   r.dead = true;
+  clearInput();
   sound.sting("over");
   const isBest = r.score > best;
   if (isBest) best = r.score;
   bestDepth = Math.max(bestDepth, r.depth);
   progress.finish(r.score, { score: best, depth: bestDepth });
-  setTimeout(() => {
-    if (run !== r) return;
-    $("over-title").textContent = r.won ? "The billabong is quiet again" : "You're cactus";
-    $("over-line").textContent = r.won ? "You beat the Bunyip, then something else got you." : pickDeath();
-    $("over-score").textContent = r.score;
-    $("over-detail").textContent = `Level ${r.depth} · ${r.p.kills} critters dealt with · ${r.p.gold} gold`;
-    $("over-best").textContent = isBest ? "New best!" : `Best: ${best} · deepest: level ${bestDepth}`;
-    $("menu-best").textContent = bestLine();
-    setMode("over");
-  }, 1100);
+  $("over-title").textContent = r.won ? "The billabong is quiet again" : "You're cactus";
+  $("over-line").textContent = r.won ? "You beat the Bunyip, then something else got you." : pickDeath();
+  $("over-score").textContent = r.score;
+  $("over-detail").textContent = `Level ${r.depth} · ${r.p.kills} critters dealt with · ${r.p.gold} gold`;
+  $("over-best").textContent = isBest ? "New best!" : `Best: ${best} · deepest: level ${bestDepth}`;
+  $("menu-best").textContent = bestLine();
+  r.overAtSec = T + tuning.resultDelaySec;
 }
 
 const pickDeath = () => { const a = ["The bush always wins.", "Tell 'em you were wrestling a croc.", "Should've stayed at the servo.", "Gone walkabout. Permanently."]; return a[ri(0, a.length - 1)]; };
@@ -379,19 +426,44 @@ const bestLine = () => (best || bestDepth ? `Best: ${best}${bestDepth ? ` · dee
 function burstFx(x, y, color, n) {
   for (let i = 0; i < n; i++) {
     const a = Math.random() * Math.PI * 2, s = 1 + Math.random() * 3;
-    run.fx.push({ kind: "bit", x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, ch: ["*", ".", "'", "+"][ri(0, 3)], color, t: T, dur: 0.5 + Math.random() * 0.3 });
+    run.fx.push({ kind: "bit", x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, ch: ["*", ".", "'", "+"][ri(0, 3)], color, t: T, dur: tuning.particleDurationSec + Math.random() * tuning.particleVariationSec });
   }
 }
 
 // ---------- UI ----------
 
 function setMode(m) {
+  if (m === "paused" && !playing()) return;
+  syncClock();
+  clearInput();
+  if (m === "paused" && run.throwAim) aimRang();
   mode = m;
   document.body.dataset.state = m;
   if (m === "menu" || m === "over") progress.menu();
   if (m === "menu") sound.setSong("menu");
   if (m === "play") sound.setSong("game");
 }
+
+const motionQuery = matchMedia("(prefers-reduced-motion: reduce)");
+let reduceByChoice = storage.get("bunyip.reduceMotion") === "1";
+let reduced;
+function syncMotion() {
+  reduced = motionQuery.matches || reduceByChoice;
+  document.body.dataset.reduced = reduced;
+  for (const toggle of document.querySelectorAll(".reduce-motion")) {
+    toggle.checked = reduced;
+    toggle.disabled = motionQuery.matches;
+  }
+}
+for (const toggle of document.querySelectorAll(".reduce-motion")) {
+  toggle.onchange = () => {
+    reduceByChoice = toggle.checked;
+    storage.set("bunyip.reduceMotion", reduceByChoice ? "1" : "0");
+    syncMotion();
+  };
+}
+motionQuery.addEventListener("change", syncMotion);
+syncMotion();
 
 function setMute(m) {
   if (m !== sound.muted) sound.toggleMute();
@@ -427,8 +499,9 @@ function hud() {
   $("stats").textContent = `bushie ${p.lvl} · atk ${p.atk} · def ${p.def} · $${p.gold}`;
   $("tea-n").textContent = p.tea;
   $("rang-n").textContent = p.rang;
-  $("down").hidden = !(p.x === run.level.stairs.x && p.y === run.level.stairs.y);
-  $("rang").classList.toggle("on", run.throwAim);
+  $("down").hidden = !onStairs();
+  $("rang").setAttribute("aria-pressed", run.throwAim);
+  $("hud").dataset.turn = run.turn;
   hudLog();
 }
 function hudLog() {
@@ -444,68 +517,102 @@ const KEYS = {
   Numpad7: [-1, -1], Numpad9: [1, -1], Numpad1: [-1, 1], Numpad3: [1, 1],
   KeyQ: [-1, -1], KeyE: [1, -1], KeyZ: [-1, 1], KeyC: [1, 1],
 };
-addEventListener("keydown", (e) => {
-  if (e.code === "KeyM") return setMute(!sound.muted);
-  if (e.code === "Escape" || e.code === "KeyP") return mode === "play" ? setMode("paused") : mode === "paused" && setMode("play");
-  if (e.code === "Enter" && (mode === "menu" || mode === "over")) return newRun();
-  if (mode !== "play") return;
-  if (KEYS[e.code]) { e.preventDefault(); return move(...KEYS[e.code]); }
-  if (e.code === "Space" || e.code === "Numpad5") { e.preventDefault(); return wait(); }
-  if (e.code === "Period" || (e.code === "Comma" && e.shiftKey) || e.code === "Enter") return takeStairs();
-  if (e.code === "KeyT" || e.code === "KeyH") return drink();
-  if (e.code === "KeyF" || e.code === "KeyB") return aimRang();
-});
-addEventListener("blur", () => { if (mode === "play") setMode("paused"); });
-lifecycle(() => {
+function clearInput() {
+  input.reset();
   touch = null;
-  for (const b of document.querySelectorAll("#touch .on")) b.classList.remove("on");
-  if (mode === "play") setMode("paused");
-}, () => { last = performance.now(); });
-document.addEventListener("gesturestart", (e) => e.preventDefault());
+  for (const b of padPointers.values()) b.classList.remove("on");
+  padPointers.clear();
+}
 
-for (const b of document.querySelectorAll("#touch button")) {
-  b.addEventListener("pointerdown", (e) => {
+const step = (dx, dy, source) => request({ kind: "move", dx, dy }, source);
+const ACTIONS = { Space: "wait", Numpad5: "wait", Period: "stairs", Enter: "stairs", KeyT: "tea", KeyH: "tea", KeyF: "rang", KeyB: "rang" };
+// Some keyboards only report the printable key, not a physical Key* code.
+function keyCode(e) {
+  if (/^[a-z]$/i.test(e.key) && !e.code?.startsWith("Key")) return "Key" + e.key.toUpperCase();
+  return e.key === " " ? "Space" : e.code;
+}
+addEventListener("keydown", (e) => {
+  if (e.repeat) return;
+  const code = keyCode(e);
+  if (code === "KeyM") return setMute(!sound.muted);
+  if (code === "Escape" || code === "KeyP") return mode === "play" ? setMode("paused") : mode === "paused" && setMode("play");
+  if (code === "Enter" && (mode === "menu" || mode === "over")) {
+    if (!e.target.matches?.("button, input, a")) newRun();
+    return;
+  }
+  if (!playing()) return;
+  const kind = code === "Comma" && e.shiftKey ? "stairs" : ACTIONS[code];
+  if (!KEYS[code] && !kind) return;
+  e.preventDefault();
+  if (kind) request({ kind }, code);
+  else step(...KEYS[code], code);
+});
+addEventListener("keyup", e => { syncClock(); input.release(keyCode(e), T); });
+const suspend = () => { if (mode === "play") setMode("paused"); };
+addEventListener("blur", suspend);
+lifecycle(suspend, () => { lastSec = performance.now() / 1000; });
+
+// Safari may ignore the viewport lock. Keep native button clicks and panel
+// scrolling: only the pointer-driven surfaces suppress a second touchend.
+const prevent = e => e.preventDefault();
+for (const type of ["gesturestart", "gesturechange", "gestureend"]) {
+  document.addEventListener(type, prevent, { passive: false });
+}
+document.addEventListener("touchmove", e => {
+  if (e.touches.length > 1) e.preventDefault();
+}, { passive: false });
+let lastTapSec = -Infinity;
+for (const surface of [canvas, $("touch"), $("down")]) {
+  surface.addEventListener("touchend", e => {
+    const nowSec = e.timeStamp / 1000;
+    if (nowSec - lastTapSec < tuning.doubleTapSec) e.preventDefault();
+    lastTapSec = nowSec;
+  }, { passive: false });
+}
+
+for (const b of document.querySelectorAll("#touch button, #down")) {
+  b.addEventListener("pointerdown", e => {
+    if (!playing() || e.button !== 0) return;
     e.preventDefault();
     b.setPointerCapture(e.pointerId);
+    padPointers.set(e.pointerId, b);
     b.classList.add("on");
-    const a = b.dataset.act;
-    if (a === "wait") wait();
-    else if (a === "tea") drink();
-    else if (a === "rang") aimRang();
-    else move(+b.dataset.dx, +b.dataset.dy);
+    if (b.dataset.act) request({ kind: b.dataset.act }, e.pointerId);
+    else step(+b.dataset.dx, +b.dataset.dy, e.pointerId);
   });
-  const up = () => b.classList.remove("on");
-  b.addEventListener("pointerup", up);
-  b.addEventListener("pointercancel", up);
-  b.addEventListener("lostpointercapture", up);
+  const up = e => {
+    // lostpointercapture also follows a successful pointerup.
+    if (!padPointers.delete(e.pointerId)) return;
+    if (![...padPointers.values()].includes(b)) b.classList.remove("on");
+    syncClock();
+    input.release(e.pointerId, T, e.type !== "pointerup");
+  };
+  for (const type of ["pointerup", "pointercancel", "lostpointercapture"]) b.addEventListener(type, up);
 }
-$("down").addEventListener("pointerdown", (e) => { e.preventDefault(); takeStairs(); });
 
-// Swipe or tap on the map.
-let touch = null;
-canvas.addEventListener("pointerdown", (e) => { canvas.setPointerCapture(e.pointerId); touch = { x: e.clientX, y: e.clientY, id: e.pointerId, t: T }; });
-canvas.addEventListener("pointerup", (e) => {
-  if (!touch || touch.id !== e.pointerId || !run) return;
-  const dx = e.clientX - touch.x, dy = e.clientY - touch.y, t0 = touch;
-  touch = null;
-  if (mode !== "play") return;
-  if (Math.hypot(dx, dy) > 22) {
-    if (Math.abs(dx) > Math.abs(dy) * 2) return move(Math.sign(dx), 0);
-    if (Math.abs(dy) > Math.abs(dx) * 2) return move(0, Math.sign(dy));
-    return move(Math.sign(dx), Math.sign(dy));
-  }
-  if (T - t0.t > 0.6) return;
-  // Tap: step toward the tapped tile; tap yourself to wait or to climb down.
-  const p = run.p, L = run.level;
-  const [tx, ty] = screenToTile(e.clientX, e.clientY);
-  const ax = tx - p.x, ay = ty - p.y;
-  if (ax === 0 && ay === 0) return p.x === L.stairs.x && p.y === L.stairs.y ? takeStairs() : wait();
-  if (run.throwAim) {
-    const len = Math.hypot(ax, ay);
-    return move(Math.round(ax / len), Math.round(ay / len));
-  }
-  move(Math.sign(ax), Math.sign(ay));
+canvas.addEventListener("pointerdown", e => {
+  if (!playing() || e.button !== 0) return;
+  if (touch) { touch = null; return; } // Pinch, not a second map order.
+  canvas.setPointerCapture(e.pointerId);
+  touch = { x: e.clientX, y: e.clientY, id: e.pointerId, startSec: e.timeStamp / 1000 };
 });
+function onMap(e) {
+  if (touch?.id !== e.pointerId || !playing()) return;
+  const released = e.type === "pointerup";
+  const gesture = mapGesture(e.clientX - touch.x, e.clientY - touch.y, e.timeStamp / 1000 - touch.startSec, released);
+  if (released || gesture) touch = null; // One step per swipe, even before lift.
+  if (!gesture) return;
+  if (gesture !== "tap") return step(...gesture);
+  // @ stays at the view centre, even mid-step. Don't aim from the logical
+  // destination while the camera is still crossing a tile.
+  const ax = Math.round((e.clientX - view.x - view.w / 2) / cw);
+  const ay = Math.round((e.clientY - view.y - view.h / 2) / chh);
+  if (!ax && !ay) return request({ kind: onStairs() ? "stairs" : "wait" });
+  if (tuning.directMapEnabled || run.throwAim) step(...direction(ax, ay));
+  else step(Math.sign(ax), Math.sign(ay));
+}
+canvas.addEventListener("pointermove", onMap);
+canvas.addEventListener("pointerup", onMap);
 for (const event of ["pointercancel", "lostpointercapture"]) canvas.addEventListener(event, e => {
   if (touch?.id === e.pointerId) touch = null;
 });
@@ -536,9 +643,6 @@ resize();
 
 const tileX = (x) => view.x + view.w / 2 + (x + 0.5 - cam.x) * cw;
 const tileY = (y) => view.y + view.h / 2 + (y + 0.5 - cam.y) * chh;
-function screenToTile(sx, sy) {
-  return [Math.floor(cam.x + (sx - view.x - view.w / 2) / cw), Math.floor(cam.y + (sy - view.y - view.h / 2) / chh)];
-}
 
 function glyph(ch, x, y, color, { glow = 0, alpha = 1, size = 1 } = {}) {
   g.globalAlpha = alpha;
@@ -551,28 +655,26 @@ function glyph(ch, x, y, color, { glow = 0, alpha = 1, size = 1 } = {}) {
 }
 
 const lerp = (a, b, t) => a + (b - a) * t;
-function anim(e, dur = 0.1) {
-  const k = clamp((T - (e.moveT ?? -1)) / dur, 0, 1);
-  return [lerp(e.px, e.x, k), lerp(e.py, e.y, k)];
-}
-
-function render() {
+function render(dt) {
   g.setTransform(dpr, 0, 0, dpr, 0, 0);
   g.fillStyle = "#020603";
   g.fillRect(0, 0, innerWidth, innerHeight);
   g.textAlign = "center";
   g.textBaseline = "middle";
-  if (!run) return ambient();
+  if (!run) return ambient(dt);
 
   const p = run.p;
-  const [ppx, ppy] = anim(p);
+  const [ppx, ppy] = position(p, T, reduced);
   cam.x = ppx + 0.5; cam.y = ppy + 0.5;
-  if (run.shake > 0) g.translate((Math.random() - 0.5) * run.shake * 30, (Math.random() - 0.5) * run.shake * 30);
+  const shakePx = (run.shakeUntilSec - T) * tuning.shakeSpeedPxPerSec;
+  if (!reduced && shakePx > 0 && mode === "play") {
+    g.translate(Math.sin(T * tuning.shakeXRadPerSec) * shakePx, Math.cos(T * tuning.shakeYRadPerSec) * shakePx);
+  }
 
   const m = run.level.m;
   const x0 = Math.max(0, Math.floor(cam.x - view.w / cw / 2) - 1), x1 = Math.min(W - 1, Math.ceil(cam.x + view.w / cw / 2) + 1);
   const y0 = Math.max(0, Math.floor(cam.y - view.h / chh / 2) - 1), y1 = Math.min(H - 1, Math.ceil(cam.y + view.h / chh / 2) + 1);
-  const waterFrame = Math.floor(T * 2);
+  const waterFrame = reduced ? 0 : Math.floor(T * 2);
 
   for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
     const i = idx(x, y);
@@ -594,21 +696,21 @@ function render() {
   for (const it of run.level.items) {
     const i = idx(it.x, it.y);
     if (!run.seen[i]) continue;
-    const I = ITEMS[it.kind], bob = run.vis[i] ? Math.sin(T * 3 + it.x) * 0.06 : 0;
+    const I = ITEMS[it.kind], bob = !reduced && run.vis[i] ? Math.sin(T * 3 + it.x) * 0.06 : 0;
     glyph(I.ch, it.x, it.y + bob, I.color, { alpha: run.vis[i] ? 1 : 0.35, glow: run.vis[i] ? 8 : 0 });
   }
 
   for (const mo of run.level.monsters) {
     if (mo.hp <= 0 || !run.vis[idx(mo.x, mo.y)]) continue;
     const k = KINDS[mo.kind];
-    const [mx, my] = anim(mo, 0.12);
+    const [mx, my] = position(mo, T, reduced);
     if (mo.asleep) {
       glyph("b", mx, my, "#7a8a70", { alpha: 0.8 });
-      glyph("z", mx + 0.45, my - 0.45 + Math.sin(T * 2) * 0.08, "#9fb89a", { size: 0.6 });
+      glyph("z", mx + 0.45, my - 0.45 + (reduced ? 0 : Math.sin(T * 2) * 0.08), "#9fb89a", { size: 0.6 });
       continue;
     }
-    const flash = T - mo.flash < 0.12;
-    const jig = mo.kind === "bunyip" ? Math.sin(T * 4) * 0.05 : 0;
+    const flash = !reduced && T - mo.flash < tuning.hitTintSec;
+    const jig = !reduced && mo.kind === "bunyip" ? Math.sin(T * 4) * 0.05 : 0;
     glyph(k.ch, mx, my + jig, flash ? "#ffffff" : MCOLOR[mo.kind], { glow: mo.kind === "bunyip" ? 18 : 8, size: mo.kind === "bunyip" ? 1.25 : 1 });
     if (mo.windup) glyph("!", mx, my - 0.8, "#ff5a4a", { glow: 10 });
     if (mo.hp < mo.max) {
@@ -619,40 +721,45 @@ function render() {
   }
 
   let ox = 0, oy = 0;
-  if (p.bump && T - p.bump.t < 0.16) { const k = Math.sin(((T - p.bump.t) / 0.16) * Math.PI) * 0.3; ox = p.bump.dx * k; oy = p.bump.dy * k; }
-  const hurt = T - p.hurt < 0.2;
+  if (!reduced && p.bump && T - p.bump.t < tuning.bumpDurationSec) {
+    const k = Math.sin((T - p.bump.t) / tuning.bumpDurationSec * Math.PI) * tuning.bumpDistanceTiles;
+    ox = p.bump.dx * k; oy = p.bump.dy * k;
+  }
+  const hurt = !reduced && T - p.hurt < tuning.hurtTintSec;
   glyph("@", ppx + ox, ppy + oy, hurt ? "#ff6a5a" : run.dead ? "#446644" : "#ffe9a0", { glow: 16, size: 1.1 });
-  if (run.throwAim) {
-    for (const [dx, dy] of DIRS) for (let s = 1; s <= 3; s++) {
-      const x = p.x + dx * s, y = p.y + dy * s;
-      if (!inside(x, y) || m[idx(x, y)] === WALL) break;
-      glyph("•", x, y, "#ffd24a", { alpha: 0.5 + 0.4 * Math.sin(T * 6 - s), size: 0.6 });
+  if (run.throwAim && tuning.throwGuideEnabled) {
+    for (const [dx, dy] of DIRS) {
+      const { path, hit } = traceThrow(run.level, p, dx, dy);
+      for (const [x, y] of path) {
+        if (!run.vis[idx(x, y)]) break;
+        if (hit && x === hit.x && y === hit.y) {
+          g.strokeStyle = "#ffd24a";
+          g.strokeRect(tileX(x) - cw / 2, tileY(y) - chh / 2, cw, chh);
+        } else glyph("•", x, y, "#ffd24a", { alpha: 0.7, size: 0.6 });
+      }
     }
   }
 
   for (let i = run.fx.length - 1; i >= 0; i--) {
     const f = run.fx[i], a = (T - f.t) / f.dur;
+    if (reduced || a >= 1) { run.fx.splice(i, 1); continue; }
     if (f.kind === "bit") {
-      if (a >= 1) { run.fx.splice(i, 1); continue; }
       glyph(f.ch, f.x + f.vx * a * 0.6, f.y + f.vy * a * 0.6 + a * a * 0.5, f.color, { alpha: 1 - a, size: 0.8 });
     } else if (f.kind === "rang") {
-      if (a >= 2 || !f.path.length) { run.fx.splice(i, 1); continue; }
-      const k = a < 1 ? a : 2 - a;
-      const [x, y] = f.path[Math.min(f.path.length - 1, Math.floor(k * f.path.length))];
-      glyph(["(", "∩", ")", "∪"][Math.floor(T * 20) % 4], x, y, "#ffd9a0", { glow: 10 });
+      const [x, y] = f.path[f.path.length - 1 - Math.floor(a * f.path.length)];
+      glyph(["(", "∩", ")", "∪"][Math.floor(T * tuning.spinRateHz) % 4], x, y, "#ffd9a0", { glow: 10 });
     } else if (f.kind === "spit") {
-      if (a >= 1) { run.fx.splice(i, 1); continue; }
       glyph("~", lerp(f.x0, f.x1, a), lerp(f.y0, f.y1, a), "#60ffd0", { glow: 12, size: 1.3 });
     }
   }
   for (let i = run.pops.length - 1; i >= 0; i--) {
     const q = run.pops[i];
-    q.life -= 1 / 60;
-    if (q.life <= 0) { run.pops.splice(i, 1); continue; }
-    g.globalAlpha = Math.min(1, q.life * 2);
+    const ageSec = T - q.t, leftSec = tuning.popDurationSec - ageSec;
+    if (leftSec <= 0) { run.pops.splice(i, 1); continue; }
+    g.globalAlpha = Math.min(1, leftSec / tuning.popFadeSec);
     g.fillStyle = q.color;
     g.font = `bold ${Math.round(chh * 0.5)}px ${FONT}`;
-    g.fillText(q.text, tileX(q.x), tileY(q.y) - chh * (1.1 - q.life * 0.6));
+    g.fillText(q.text, tileX(q.x), tileY(q.y) - chh * (0.5 + (reduced ? 0 : ageSec * tuning.popRiseTilesPerSec)));
     g.globalAlpha = 1;
   }
 
@@ -663,37 +770,32 @@ function render() {
   grad.addColorStop(1, "rgba(2,6,3,0.7)");
   g.fillStyle = grad;
   g.fillRect(-50, -50, innerWidth + 100, innerHeight + 100);
-  if (hurt) { g.fillStyle = `rgba(255,40,30,${0.25 * (1 - (T - p.hurt) / 0.2)})`; g.fillRect(-50, -50, innerWidth + 100, innerHeight + 100); }
-  if (run.flash > 0) { g.fillStyle = `rgba(200,240,255,${run.flash * 0.5})`; g.fillRect(-50, -50, innerWidth + 100, innerHeight + 100); }
+  const flashAgeSec = T - run.flashAtSec;
+  if (!reduced && flashAgeSec < run.flashDurationSec) {
+    g.fillStyle = `rgba(${run.flashRgb},${tuning.flashOpacityRatio * (1 - flashAgeSec / run.flashDurationSec)})`;
+    g.fillRect(-50, -50, innerWidth + 100, innerHeight + 100);
+  }
 }
 
 // Menu background: drifting glyphs in the dark.
 const ambientBits = Array.from({ length: 40 }, () => ({ x: Math.random(), y: Math.random(), ch: ["·", "≈", "b", "s", "d", "▓", "$"][ri(0, 6)], s: 0.01 + Math.random() * 0.02 }));
-function ambient() {
+function ambient(dt) {
   g.font = `bold ${Math.round(Math.min(innerWidth, innerHeight) / 22)}px ${FONT}`;
   for (const b of ambientBits) {
-    b.y -= b.s / 60;
+    if (!reduced) b.y -= b.s * dt;
     if (b.y < -0.05) { b.y = 1.05; b.x = Math.random(); }
     g.fillStyle = "#1f7a3a";
-    g.globalAlpha = 0.35 + 0.2 * Math.sin(T * 2 + b.x * 10);
+    g.globalAlpha = reduced ? 0.35 : 0.35 + 0.2 * Math.sin(T * 2 + b.x * 10);
     g.fillText(b.ch, b.x * innerWidth, b.y * innerHeight);
   }
   g.globalAlpha = 1;
 }
 
-let last = performance.now();
-function frame(now) {
-  const dt = Math.min(0.05, (now - last) / 1000);
-  last = now;
-  T += dt;
-  if (run) {
-    run.shake = Math.max(0, run.shake - dt);
-    run.flash = Math.max(0, run.flash - dt * 1.5);
-    for (const e of [run.p, ...run.level.monsters]) {
-      if (e.lx !== e.x || e.ly !== e.y) { e.moveT = T; e.lx = e.x; e.ly = e.y; }
-    }
-  }
-  render();
+function frame() {
+  const dt = syncClock();
+  if (playing()) perform(input.poll(T));
+  if (mode === "play" && run.dead && T >= run.overAtSec) setMode("over");
+  render(dt);
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
@@ -708,4 +810,4 @@ progress.mount({
 });
 
 // Smoke-test hook.
-window.__bunyip = { get run() { return run; }, get mode() { return mode; }, get audio() { return sound.state; }, move, newRun };
+window.__bunyip = { get run() { return run; }, get mode() { return mode; }, get audio() { return sound.state; }, move: step, newRun };
