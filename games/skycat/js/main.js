@@ -8,7 +8,11 @@ import {
   dropBoard, shopItemCost, buyShopItem,
   rollLoot, ComboEngine, AIDirector, encumbranceStats, buildTelemetry
 } from "./systems.js";
-import { createProgress, lifecycle } from "../../progress.js";
+import { createProgress, lifecycle, storage } from "../../progress.js";
+import { tuning } from "./tuning.js";
+import { FlightControls, sampleStick, trickIndex } from "./controls.js";
+import { FlightClock, steer, fly, thermalStep } from "./flight.js";
+import { ChaseCamera } from "./camera.js";
 
 
 const $ = (id) => document.getElementById(id);
@@ -65,7 +69,8 @@ let resScale = 1.0;
 const maxDpr = Math.min(window.devicePixelRatio || 1, 2);
 
 const scene = new THREE.Scene();
-const camera = new THREE.PerspectiveCamera(64, window.innerWidth / window.innerHeight, 0.2, 5200);
+const camera = new THREE.PerspectiveCamera(tuning.camera.baseFovDeg, window.innerWidth / window.innerHeight, 0.2, 5200);
+const rig = new ChaseCamera(camera);
 
 const world = new SkyWorld(scene);
 const cat = new RagdollCat(save.canopyIdx);
@@ -83,14 +88,9 @@ window.addEventListener("resize", resize);
 resize();
 
 // --- Game State ---
-const TRICKS = [
-  { name: "BARREL ROLL",  pts: 240, axis: "z", dir: 1,  dur: 0.56 },
-  { name: "BACKFLIP",     pts: 280, axis: "x", dir: -1, dur: 0.62 },
-  { name: "FRONTFLIP",    pts: 260, axis: "x", dir: 1,  dur: 0.60 },
-  { name: "TUCK SPIN",    pts: 300, axis: "y", dir: 1,  dur: 0.58 },
-  { name: "TAIL WHIP",    pts: 270, axis: "y", dir: -1, dur: 0.54 },
-  { name: "SUPERMAN ARCH",pts: 220, axis: "z", dir: -1, dur: 0.52 }
-];
+const clock = new FlightClock();
+const controls = new FlightControls(startTrick, fireSwat);
+const previousPos = new THREE.Vector3();
 
 const G = {
   state: "menu", // menu | playing | paused | results
@@ -107,29 +107,20 @@ const G = {
   maxShield: 100,
   ospReady: true,
   invulnTimer: 0,
-  hitstopTimer: 0,
   shakeTimer: 0,
-  shakeMag: 0,
+  flashSec: 0,
+  flashCooldownSec: 0,
   inCloud: false,
   cloudSkimCool: 0,
   inThermal: false,
-  flaring: false,
-  grabbing: false,
-  grabTick: 0,
-  trick: null, // { name, axis, dir, elapsed, dur }
   trickIdx: 0,
-  trickRotX: 0,
-  trickRotY: 0,
-  trickRotZ: 0,
   momentum: 0, // 0..1 preserved kinetic energy
   altBeepCool: 0,
-  swatCool: 0,
 
   // Coyote Time & Input Buffering
   coyoteThermal: 0,
   coyotePull: 0,
   coyoteSaves: 0,
-  inputBuffer: null, // { action, expires }
   bufferedExecs: 0,
 
   // Telemetry counters
@@ -150,13 +141,33 @@ const G = {
   balloonsPopped: 0
 };
 
-// --- Input (Keyboard + iPhone Touch Stick & Thumb Buttons) ---
-const keys = new Set();
-const stick = { active: false, id: null, x: 0, y: 0, cx: 0, cy: 0 };
-
-function queueInput(action) {
-  G.inputBuffer = { action, expires: performance.now() + 165 };
+// Device-only comfort setting, never sent with the progress slot.
+const motion = matchMedia("(prefers-reduced-motion: reduce)");
+const effectsKey = "skycat.reduce-effects";
+const comfortBoxes = [$("reduce-effects"), $("p-reduce-effects")];
+let preferReduced = storage.get(effectsKey) === "true";
+let reduced;
+function clearFeedback() {
+  G.shakeTimer = G.flashSec = G.hitmarkerTimer = 0;
+  fxFlash.style.opacity = "0";
+  hitmarker.classList.remove("active");
 }
+function syncEffects() {
+  reduced = !tuning.effects.enabled || motion.matches || preferReduced;
+  document.body.dataset.reduced = String(reduced);
+  for (const box of comfortBoxes) {
+    box.checked = reduced;
+    box.disabled = motion.matches || !tuning.effects.enabled;
+  }
+  if (reduced) clearFeedback();
+}
+for (const box of comfortBoxes) box.onchange = () => {
+  preferReduced = box.checked;
+  storage.set(effectsKey, String(preferReduced));
+  syncEffects();
+};
+motion.addEventListener("change", syncEffects);
+syncEffects();
 
 function showCallout(text, color = "#ffffff") {
   calloutEl.textContent = text;
@@ -165,24 +176,28 @@ function showCallout(text, color = "#ffffff") {
   G.calloutTimer = 1.45;
 }
 
-function flashScreen(rgba, durMs = 150) {
+function flashScreen(rgba, durationSec) {
+  if (reduced || G.flashCooldownSec > 0 || durationSec <= 0) return;
+  G.flashSec = durationSec;
+  G.flashCooldownSec = tuning.effects.flashSpacingSec;
   fxFlash.style.background = rgba;
-  fxFlash.style.opacity = "1";
-  setTimeout(() => { fxFlash.style.opacity = "0"; }, durMs);
+  fxFlash.style.opacity = String(tuning.effects.flashOpacityRatio);
 }
 
 function triggerHitConfirm(pos, colorHex, label) {
   G.hitConfirms++;
-  G.hitstopTimer = 0.036; // Crisp 36ms micro-hitstop
-  G.shakeTimer = 0.16;
-  G.shakeMag = 0.55;
-  hitmarker.classList.add("active");
-  G.hitmarkerTimer = 0.14;
+  const fx = tuning.effects;
+  clock.hitstopSec = fx.hitstopSec;
+  if (!reduced) {
+    G.shakeTimer = fx.shakeSec;
+    hitmarker.classList.add("active");
+    G.hitmarkerTimer = fx.hitmarkerSec;
+    if (fx.vibrationMs > 0) try { navigator.vibrate?.(fx.vibrationMs); } catch {}
+  }
   world.spawnBurst(pos, colorHex, 16);
   audio.playHitConfirm(combo.mult);
   director.noteHit();
   if (label) showCallout(label, "#ffbe3b");
-  if (navigator.vibrate) try { navigator.vibrate(14); } catch {}
 }
 
 // --- Gameplay Actions ---
@@ -200,44 +215,35 @@ function leapFromPlane() {
   showCallout("GERONIMEOW! 14,000 FT", "#38e0ff");
 }
 
-function doTrick() {
+function press(action) {
   if (G.state !== "playing") return;
   if (G.phase === "ramp") { leapFromPlane(); return; }
+  // Capture the intended move now, not the lagging pose or a later release.
+  action.press(tuning.input.pressDirectionEnabled ? controls.direction : { x: G.steerX, y: G.steerY });
+}
+
+function startTrick(intent) {
+  const cfg = tuning.buffer;
   if (G.phase === "canopy") {
-    // Canopy spiral / stall trick
-    if (G.trick) { queueInput("trick"); return; }
-    G.trick = { name: "CANOPY SPIRAL", axis: "z", dir: G.steerX >= 0 ? 1 : -1, elapsed: 0, dur: 0.65 };
     audio.playTrick(combo.mult);
     combo.add("CANOPY SPIRAL", 220);
     showCallout("CANOPY SPIRAL!", "#4ef29e");
-    return;
+    return { axis: "z", dir: intent.x >= 0 ? 1 : -1, durationSec: cfg.spiralDurationSec };
   }
-  if (G.trick) { queueInput("trick"); return; }
-
-  // Pick directional trick
-  let idx = G.trickIdx++ % TRICKS.length;
-  if (Math.abs(G.steerX) > 0.45) idx = G.steerX > 0 ? 0 : 5;
-  else if (G.steerY > 0.45) idx = 2;
-  else if (G.steerY < -0.45) idx = 1;
-  const spec = TRICKS[idx];
-
-  const harnessBoost = 1 + (save.upgrades.harness || 0) * 0.14;
-  const momBoost = 1 + G.momentum * 0.35; // Momentum preservation speeds up spin!
-  G.trick = { ...spec, elapsed: 0, dur: spec.dur / (harnessBoost * momBoost) };
+  const idx = trickIndex(intent, G.trickIdx++ % cfg.tricks.length);
+  const spec = cfg.tricks[idx];
+  const harnessBoost = 1 + (save.upgrades.harness || 0) * cfg.harnessSpinRatioPerLevel;
+  const momBoost = 1 + G.momentum * cfg.momentumSpinRatio;
 
   const enc = encumbranceStats(G.haulWeight);
   const res = combo.add(spec.name, Math.round(spec.pts * enc.diveBonus));
   audio.playTrick(combo.mult);
   if (Math.random() < 0.32) audio.playMeow(true);
   showCallout(res.stale ? `${spec.name} (STALE)` : `${spec.name} +${res.gained}`, "#ffbe3b");
+  return { ...spec, durationSec: spec.durationSec / (harnessBoost * momBoost) };
 }
 
-function doSwat() {
-  if (G.state !== "playing") return;
-  if (G.phase === "ramp") { leapFromPlane(); return; }
-  if (G.swatCool > 0) { queueInput("swat"); return; }
-  G.swatCool = 0.24;
-
+function fireSwat(intent) {
   // Bullet Magnetism + Favor the Shooter: find best drone or balloon in a generous cone below/ahead
   const magLevel = save.upgrades.magnet || 0;
   const maxDist = 115 + magLevel * 22;
@@ -253,16 +259,17 @@ function doSwat() {
   for (const d of world.drones) if (d.alive) consider(d, "drone");
   for (const b of world.balloons) if (!b.popped) consider(b, "balloon");
 
-  const dir = new THREE.Vector3(G.steerX * 0.35, -0.88, 0.35).normalize();
+  const dir = new THREE.Vector3(-intent.x * 0.35, -0.88, 0.35).normalize();
   if (bestTarget) {
     dir.copy(bestTarget.obj.mesh.position).sub(G.pos).normalize();
     G.magnetPulls++;
   }
   world.spawnYarnBolt(G.pos.clone().add(new THREE.Vector3(0, -0.5, 0.6)), dir, bestTarget);
   audio.playSwat();
+  return { durationSec: tuning.buffer.swatCooldownSec };
 }
 
-function doChuteOrFlare() {
+function doChuteOrFlare(source) {
   if (G.state !== "playing") return;
   if (G.phase === "ramp") { leapFromPlane(); return; }
   if (G.phase === "freefall") {
@@ -272,8 +279,7 @@ function doChuteOrFlare() {
       showCallout("COYOTE PULL SAVE!", "#4ef29e");
     }
     G.phase = "canopy";
-    G.trick = null;
-    G.trickRotX = G.trickRotY = G.trickRotZ = 0;
+    controls.deploy();
     G.vel.y = Math.max(G.vel.y, -16);
     btnChute.innerHTML = "<b>FLARE</b><small>HOLD</small>";
     audio.playChuteCrack();
@@ -287,14 +293,13 @@ function doChuteOrFlare() {
       showCallout("CANOPY DEPLOYED!", "#4ef29e");
     }
   } else if (G.phase === "canopy") {
-    G.flaring = true;
+    controls.flares.add(source);
   }
 }
 
 // --- Keyboard Listeners ---
 window.addEventListener("keydown", (e) => {
-  if (["ArrowUp","ArrowDown","ArrowLeft","ArrowRight","Space"].includes(e.code)) e.preventDefault();
-  keys.add(e.code);
+  if (G.state === "playing" && ["ArrowUp","ArrowDown","ArrowLeft","ArrowRight","Space","Enter"].includes(e.code)) e.preventDefault();
   if (e.repeat) return;
   if (e.code === "KeyM") {
     const m = audio.toggleMute();
@@ -303,39 +308,34 @@ window.addEventListener("keydown", (e) => {
     if (G.state === "playing") setPaused(true);
     else if (G.state === "paused") setPaused(false);
   } else if (G.state === "playing") {
-    if (e.code === "Space" || e.code === "ShiftLeft" || e.code === "ShiftRight") doTrick();
-    else if (e.code === "KeyE" || e.code === "KeyF") G.grabbing = true;
-    else if (e.code === "KeyJ") doSwat();
-    else if (e.code === "KeyC" || e.code === "Enter") doChuteOrFlare();
+    controls.keys.add(e.code);
+    if (e.code === "Space" || e.code === "ShiftLeft" || e.code === "ShiftRight") press(controls.trick);
+    else if (e.code === "KeyE" || e.code === "KeyF") controls.grabs.add(e.code);
+    else if (e.code === "KeyJ") press(controls.swat);
+    else if (e.code === "KeyC" || e.code === "Enter") doChuteOrFlare(e.code);
   }
 });
 
-window.addEventListener("keyup", (e) => {
-  keys.delete(e.code);
-  if (e.code === "KeyE" || e.code === "KeyF") G.grabbing = false;
-  if (e.code === "KeyC" || e.code === "Enter") G.flaring = false;
-});
+window.addEventListener("keyup", (e) => controls.release(e.code));
+window.addEventListener("blur", () => { if (G.state === "playing") setPaused(true); });
 
 canvas.addEventListener("pointerdown", (e) => {
-  if (G.state === "playing" && e.pointerType === "mouse") doSwat();
+  if (e.pointerType === "mouse") press(controls.swat);
 });
 
 // --- iPhone Touch Joystick & Thumb Buttons ---
+const stick = { id: null, cx: 0, cy: 0 };
+const pressed = new Map();
 function updateStick(clientX, clientY) {
-  const maxR = 44;
-  let dx = clientX - stick.cx;
-  let dy = clientY - stick.cy;
-  const dist = Math.hypot(dx, dy);
-  if (dist > maxR) { dx = (dx / dist) * maxR; dy = (dy / dist) * maxR; }
-  stick.x = dx / maxR;
-  stick.y = dy / maxR;
-  stickKnob.style.transform = `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px))`;
+  controls.stick = sampleStick(clientX - stick.cx, clientY - stick.cy);
+  const { dxPx, dyPx } = controls.stick;
+  stickKnob.style.transform = `translate(calc(-50% + ${dxPx}px), calc(-50% + ${dyPx}px))`;
 }
 
 stickZone.addEventListener("pointerdown", (e) => {
   e.preventDefault();
-  const rect = stickZone.getBoundingClientRect();
-  stick.active = true;
+  if (stick.id !== null || G.state !== "playing") return;
+  const rect = $("stick-base").getBoundingClientRect();
   stick.id = e.pointerId;
   stick.cx = rect.left + rect.width / 2;
   stick.cy = rect.top + rect.height / 2;
@@ -343,36 +343,55 @@ stickZone.addEventListener("pointerdown", (e) => {
   updateStick(e.clientX, e.clientY);
 });
 stickZone.addEventListener("pointermove", (e) => {
-  if (!stick.active || e.pointerId !== stick.id) return;
+  if (e.pointerId !== stick.id) return;
   e.preventDefault();
   updateStick(e.clientX, e.clientY);
 });
 const endStick = (e) => {
-  if (!stick.active || e.pointerId !== stick.id) return;
-  stick.active = false;
-  stick.x = 0; stick.y = 0;
-  stickKnob.style.transform = "translate(-50%, -50%)";
+  if (e.pointerId !== stick.id) return;
+  stick.id = null;
+  controls.stick = { x: 0, y: 0 };
+  stickKnob.style.transform = "";
 };
 stickZone.addEventListener("pointerup", endStick);
 stickZone.addEventListener("pointercancel", endStick);
 stickZone.addEventListener("lostpointercapture", endStick);
 
-function bindTouchBtn(el, onDown, onUp) {
+function bindTouchBtn(el, onDown) {
   el.addEventListener("pointerdown", (e) => {
     e.preventDefault();
+    if (G.state !== "playing") return;
     el.setPointerCapture(e.pointerId);
+    pressed.set(e.pointerId, el);
     el.classList.add("pressed");
-    onDown();
+    onDown(e.pointerId);
   });
-  const rel = () => { el.classList.remove("pressed"); if (onUp) onUp(); };
+  const rel = (e) => {
+    if (pressed.get(e.pointerId) !== el) return;
+    pressed.delete(e.pointerId);
+    controls.release(e.pointerId);
+    if (![...pressed.values()].includes(el)) el.classList.remove("pressed");
+  };
   el.addEventListener("pointerup", rel);
   el.addEventListener("pointercancel", rel);
   el.addEventListener("lostpointercapture", rel);
 }
-bindTouchBtn(btnTrick, doTrick);
-bindTouchBtn(btnSwat, doSwat);
-bindTouchBtn(btnGrab, () => { G.grabbing = true; }, () => { G.grabbing = false; });
-bindTouchBtn(btnChute, doChuteOrFlare, () => { G.flaring = false; });
+bindTouchBtn(btnTrick, () => press(controls.trick));
+bindTouchBtn(btnSwat, () => press(controls.swat));
+bindTouchBtn(btnGrab, id => controls.grabs.add(id));
+bindTouchBtn(btnChute, doChuteOrFlare);
+
+function releasePointers() {
+  if (stick.id !== null) {
+    if (stickZone.hasPointerCapture(stick.id)) stickZone.releasePointerCapture(stick.id);
+    endStick({ pointerId: stick.id });
+  }
+  for (const [id, el] of pressed) {
+    el.classList.remove("pressed");
+    if (el.hasPointerCapture(id)) el.releasePointerCapture(id);
+  }
+  pressed.clear();
+}
 
 // --- Menu, Hangar Shop, Pause & Results UI ---
 function renderTelemetry(container) {
@@ -458,6 +477,12 @@ function renderShop() {
 
 function setState(st) {
   G.state = st;
+  if (st !== "playing") {
+    releasePointers();
+    if (st === "paused") controls.pause();
+    else controls.reset();
+    clearFeedback();
+  }
   document.body.dataset.state = st;
   menuEl.hidden = st !== "menu";
   pauseEl.hidden = st !== "paused";
@@ -468,13 +493,10 @@ function setState(st) {
 
 function setPaused(p) {
   if (p) {
-    keys.clear();
-    endStick({ pointerId: stick.id });
-    G.inputBuffer = null;
-    G.flaring = G.grabbing = false;
     renderTelemetry($("p-sys-grid"));
     setState("paused");
   } else {
+    lastTime = performance.now();
     setState("playing");
   }
 }
@@ -496,19 +518,21 @@ function startRun() {
   G.maxShield = 100 + (save.upgrades.plush || 0) * 25;
   G.shield = G.maxShield;
   G.ospReady = true;
-  G.invulnTimer = 0;
-  G.hitstopTimer = 0;
-  G.inCloud = false;
-  G.inThermal = false;
-  G.flaring = false;
-  G.grabbing = false;
-  G.trick = null;
-  G.trickRotX = G.trickRotY = G.trickRotZ = 0;
+  controls.reset();
+  clock.reset();
+  previousPos.copy(G.pos);
+  rig.ramp(G.pos);
+  clearFeedback();
+  G.flashCooldownSec = G.calloutTimer = 0;
+  calloutEl.classList.remove("show");
+  G.invulnTimer = G.altBeepCool = G.cloudSkimCool = 0;
+  G.inCloud = G.inThermal = false;
+  G.trickIdx = 0;
+  cat.ragdollTimer = 0;
   G.momentum = 0;
   G.coyoteThermal = 0;
   G.coyotePull = 0;
   G.coyoteSaves = 0;
-  G.inputBuffer = null;
   G.bufferedExecs = 0;
   G.magnetPulls = 0;
   G.hitConfirms = 0;
@@ -535,6 +559,7 @@ function startRun() {
   btnChute.innerHTML = "<b>JUMP</b><small>14K FT</small>";
   rampPrompt.hidden = false;
   fxCloud.style.opacity = "0";
+  updateHud();
   setState("playing");
 }
 
@@ -553,7 +578,7 @@ function finishRun() {
   let finalBank = 0;
   if (safeChute) {
     finalBank = combo.bank();
-    G.score += finalBank + landPts + (G.flaring ? 600 : 0);
+    G.score += finalBank + landPts + (controls.flaring ? 600 : 0);
     audio.playComboBank(true);
     audio.playMeow(false);
   } else {
@@ -633,7 +658,7 @@ function takeHazardHit(dmg, reason) {
     G.invulnTimer = 1.9;
     cat.triggerRagdollImpulse(1.0, 14);
     audio.playOneshotSave();
-    flashScreen("rgba(56, 224, 255, 0.45)", 240);
+    flashScreen("rgba(56, 224, 255, 0.45)", tuning.effects.protectionFlashSec);
     showCallout("ONESHOT PROTECTION SAVED YOU!", "#38e0ff");
     return;
   }
@@ -642,7 +667,7 @@ function takeHazardHit(dmg, reason) {
   cat.triggerRagdollImpulse(0.85, 13);
   combo.bail();
   audio.playBalloonPop();
-  flashScreen("rgba(255, 59, 92, 0.45)", 200);
+  flashScreen("rgba(255, 59, 92, 0.45)", tuning.effects.damageFlashSec);
   showCallout(`${reason}! COMBO BAILED`, "#ff5b7e");
 }
 
@@ -650,72 +675,27 @@ function takeHazardHit(dmg, reason) {
 function stepGameplay(dt) {
   G.runTime += dt;
   if (G.invulnTimer > 0) G.invulnTimer -= dt;
-  if (G.swatCool > 0) G.swatCool -= dt;
   if (G.cloudSkimCool > 0) G.cloudSkimCool -= dt;
   if (G.altBeepCool > 0) G.altBeepCool -= dt;
 
-  // Read combined Touch Stick + Keyboard input
-  let inX = stick.active ? stick.x : 0;
-  let inY = stick.active ? stick.y : 0;
-  if (keys.has("KeyA") || keys.has("ArrowLeft")) inX -= 1;
-  if (keys.has("KeyD") || keys.has("ArrowRight")) inX += 1;
-  if (keys.has("KeyW") || keys.has("ArrowUp")) inY -= 1;
-  if (keys.has("KeyS") || keys.has("ArrowDown")) inY += 1;
-  inX = Math.max(-1, Math.min(1, inX));
-  inY = Math.max(-1, Math.min(1, inY));
-
-  // Weight Transfer & Drift Forgiveness (smooth spring-lagged steering + gentle auto-level)
-  const resp = Math.abs(inX) > 0.05 ? 7.5 : 5.2;
-  G.steerX += (inX - G.steerX) * Math.min(1, dt * resp);
-  G.steerY += (inY - G.steerY) * Math.min(1, dt * 6.5);
-  G.bankAngle += (-G.steerX * 0.62 - G.bankAngle) * Math.min(1, dt * 6.0);
-
-  // Process Input Buffer when ready
-  if (G.inputBuffer) {
-    if (performance.now() > G.inputBuffer.expires) {
-      G.inputBuffer = null;
-    } else if (G.inputBuffer.action === "trick" && !G.trick) {
-      G.inputBuffer = null;
-      G.bufferedExecs++;
-      doTrick();
-    } else if (G.inputBuffer.action === "swat" && G.swatCool <= 0) {
-      G.inputBuffer = null;
-      G.bufferedExecs++;
-      doSwat();
-    }
-  }
+  const intent = controls.direction;
+  steer(G, intent, dt);
+  if (controls.trick.advance(dt)) G.bufferedExecs++;
+  if (controls.swat.advance(dt)) G.bufferedExecs++;
 
   // On-ramp waiting state
   if (G.phase === "ramp") {
     audio.setOcclusion(0.82); // Muffled inside plane cabin!
     G.pos.set(0, 1399.6 + Math.sin(G.runTime * 4) * 0.08, 5.2);
-    cat.root.position.copy(G.pos);
     return;
   }
 
   const enc = encumbranceStats(G.haulWeight);
-  const harnessLvl = save.upgrades.harness || 0;
-  const canopyLvl = save.upgrades.canopy || 0;
   const magLvl = save.upgrades.magnet || 0;
 
-  // --- Freefall / Canopy Aerodynamics (Air Strafing + Momentum Preservation + Encumbrance) ---
+  fly(G, intent, controls.flaring, enc, save.upgrades, dt);
   if (G.phase === "freefall") {
-    const diving = Math.max(0, G.steerY);
-    const gliding = Math.max(0, -G.steerY);
-    if (diving > 0.15) G.momentum = Math.min(1, G.momentum + dt * 0.65 * diving);
-    else G.momentum = Math.max(0, G.momentum - dt * 0.22);
-
-    const termVel = -(34 + diving * 24 - gliding * 10) * enc.fallMult;
-    G.vel.y += (termVel - G.vel.y) * Math.min(1, dt * 2.4);
-
-    // Air Strafing + Momentum-Preserved Glide Lift
-    // Chase camera looks down +Z, so world +X is screen-left: negate steerX.
-    const strafePow = (48 + harnessLvl * 7 + G.momentum * 24) * enc.liftMult;
-    G.vel.x += (-G.steerX * strafePow - G.vel.x) * Math.min(1, dt * 4.2);
-    G.vel.z += ((-G.steerY * strafePow * 0.85) - G.vel.z) * Math.min(1, dt * 3.8);
-
-    // Coyote time on safe chute-pull altitude (around 500-900 ft)
-    if (G.pos.y > 46 && G.pos.y < 95) G.coyotePull = 0.18;
+    if (G.pos.y > 46 && G.pos.y < 95) G.coyotePull = tuning.timing.pullGraceSec;
     else if (G.coyotePull > 0) G.coyotePull -= dt;
 
     // Low altitude warning beep
@@ -723,38 +703,7 @@ function stepGameplay(dt) {
       audio.playAltBeep(G.pos.y < 120);
       G.altBeepCool = G.pos.y < 120 ? 0.35 : 0.75;
     }
-  } else if (G.phase === "canopy") {
-    const lift = (1 + canopyLvl * 0.15) * enc.liftMult;
-    const targetVy = G.flaring ? -6.5 / lift : -13.5 / lift;
-    G.vel.y += (targetVy - G.vel.y) * Math.min(1, dt * 3.5);
-    const glideSpd = (38 + canopyLvl * 5) * (G.flaring ? 0.55 : 1.0);
-    G.vel.x += (-G.steerX * glideSpd - G.vel.x) * Math.min(1, dt * 3.2);
-    G.vel.z += ((-G.steerY * glideSpd) - G.vel.z) * Math.min(1, dt * 3.2);
-  }
-
-  // Systemic: Paw Grab hold ticks bonus points
-  if (G.grabbing && G.phase === "freefall") {
-    G.grabTick += dt;
-    if (G.grabTick >= 0.48) {
-      G.grabTick = 0;
-      combo.add("PAW GRAB", 140, 2.8);
-    }
-  } else {
-    G.grabTick = 0;
-  }
-
-  // Advance trick animation
-  if (G.trick) {
-    G.trick.elapsed += dt;
-    const p = Math.min(1, G.trick.elapsed / G.trick.dur);
-    const ang = p * Math.PI * 2 * G.trick.dir;
-    G.trickRotX = G.trick.axis === "x" ? ang : 0;
-    G.trickRotY = G.trick.axis === "y" ? ang : 0;
-    G.trickRotZ = G.trick.axis === "z" ? ang : 0;
-    if (p >= 1) {
-      G.trick = null;
-      G.trickRotX = G.trickRotY = G.trickRotZ = 0;
-    }
+    if (controls.grabDue(dt)) combo.add("PAW GRAB", 140, 2.8);
   }
 
   // Integrate position
@@ -762,7 +711,6 @@ function stepGameplay(dt) {
   // Keep within scenic coastal airspace
   G.pos.x = Math.max(-420, Math.min(420, G.pos.x));
   G.pos.z = Math.max(-420, Math.min(420, G.pos.z));
-  cat.root.position.copy(G.pos);
 
   // --- Systemic Interactions: Clouds, Thermals, Rings, Balloons, Drones, Loot, Hazards ---
   // 1. Cumulus Clouds (Sound Occlusion + Condensation Mist + Cloud Skim bonus)
@@ -771,8 +719,8 @@ function stepGameplay(dt) {
     const dx = G.pos.x - cz.x, dy = G.pos.y - cz.y, dz = G.pos.z - cz.z;
     if (dx * dx + dy * dy + dz * dz < cz.r * cz.r) { inCloudNow = true; break; }
   }
+  if (G.inCloud !== inCloudNow) fxCloud.style.opacity = inCloudNow ? "1" : "0";
   G.inCloud = inCloudNow;
-  fxCloud.style.opacity = inCloudNow ? "1" : "0";
   if (inCloudNow && G.cloudSkimCool <= 0) {
     G.cloudSkimCool = 1.8;
     G.systemicTriggers++;
@@ -794,20 +742,13 @@ function stepGameplay(dt) {
       inTherm = true; break;
     }
   }
-  if (inTherm) G.coyoteThermal = 0.16;
-  else if (G.coyoteThermal > 0) G.coyoteThermal -= dt;
-
-  if (inTherm || G.coyoteThermal > 0) {
-    const boost = G.phase === "canopy" ? 28 : 15;
-    G.vel.y = Math.min(10, G.vel.y + boost * dt);
-    combo.extend(dt * 1.4);
-    if (!G.inThermal) {
-      G.systemicTriggers++;
-      combo.add(G.phase === "canopy" ? "CHUTE THERMAL LIFT" : "THERMAL RIDE", 260);
-      showCallout("THERMAL UPDRAFT!", "#4ef29e");
-    }
+  const thermal = thermalStep(G, inTherm, dt);
+  if (thermal.liftSec > 0) combo.extend(thermal.liftSec * tuning.timing.comboExtensionRatio);
+  if (thermal.entered) {
+    G.systemicTriggers++;
+    combo.add(G.phase === "canopy" ? "CHUTE THERMAL LIFT" : "THERMAL RIDE", 260);
+    showCallout("THERMAL UPDRAFT!", "#4ef29e");
   }
-  G.inThermal = inTherm;
 
   // 3. Sky-Rings & Storm Supercharge Rings (Favor the Shooter +25% radius)
   const favorMult = 1.25 + magLvl * 0.06;
@@ -825,7 +766,7 @@ function stepGameplay(dt) {
         G.systemicTriggers++;
         combo.add("STORM RING 2×", 500);
         triggerHitConfirm(r.pos, 0xc06bff, "STORM SUPERCHARGE 2×!");
-        flashScreen("rgba(192, 107, 255, 0.35)", 160);
+        flashScreen("rgba(192, 107, 255, 0.35)", tuning.effects.stormFlashSec);
       } else {
         combo.add("RING THREAD", 350);
         triggerHitConfirm(r.pos, 0xffbe3b, "RING THREAD!");
@@ -991,12 +932,27 @@ function updateHud() {
   }
 }
 
+// The world (including drones and hazard cooldowns) shares the player's clock.
+function stepFlight(dt) {
+  previousPos.copy(G.pos);
+  stepGameplay(dt);
+  if (G.phase !== "ramp") world.plane.position.z -= dt * 42;
+  G.rivalGap = world.update(dt, G.pos, combo.mult);
+  return G.state === "playing";
+}
+
 // --- Main Animation Loop ---
 let lastTime = performance.now();
 function loop(now) {
   requestAnimationFrame(loop);
-  let dt = Math.min(0.05, (now - lastTime) / 1000);
+  const dt = Math.max(0, Math.min(tuning.timing.maxCatchUpSec, (now - lastTime) / 1000));
   lastTime = now;
+
+  if (G.state === "paused") {
+    // Keep the audio scheduler current without advancing flight or the world.
+    audio.update(dt, { mode: "menu" });
+    return;
+  }
 
   // Adaptive resolution step-down if FPS dips on mobile
   G.fpsAccum += dt;
@@ -1008,6 +964,11 @@ function loop(now) {
     G.fpsAccum = 0; G.fpsFrames = 0;
   }
 
+  G.flashCooldownSec = Math.max(0, G.flashCooldownSec - dt);
+  if (G.flashSec > 0) {
+    G.flashSec -= dt;
+    if (G.flashSec <= 0) fxFlash.style.opacity = "0";
+  }
   if (G.calloutTimer > 0) {
     G.calloutTimer -= dt;
     if (G.calloutTimer <= 0) calloutEl.classList.remove("show");
@@ -1017,70 +978,36 @@ function loop(now) {
     if (G.hitmarkerTimer <= 0) hitmarker.classList.remove("active");
   }
 
-  // Micro-hitstop freeze-frame on Hit Confirmation
-  const simDt = G.hitstopTimer > 0 ? dt * 0.12 : dt;
-  if (G.hitstopTimer > 0) G.hitstopTimer = Math.max(0, G.hitstopTimer - dt);
-
+  let simDt = dt;
   if (G.state === "playing") {
-    stepGameplay(simDt);
+    simDt = clock.advance(dt, stepFlight);
+    cat.root.position.lerpVectors(previousPos, G.pos, G.state === "playing" ? clock.alpha : 1);
     updateHud();
+  } else {
+    G.rivalGap = world.update(dt, G.pos, combo.mult);
   }
-
-  if (G.state === "playing" && G.phase !== "ramp") {
-    world.plane.position.z -= simDt * 42;
-  }
-  const speed01 = Math.min(1, G.vel.length() / 65);
-  G.rivalGap = world.update(simDt, G.pos, combo.mult);
+  const speed01 = Math.min(1, G.vel.length() / tuning.camera.fullSpeedMps);
+  const trick = controls.trick.current;
+  const angle = trick ? (1 - controls.trick.remainingSec / trick.durationSec) * Math.PI * 2 * trick.dir : 0;
 
   cat.update(simDt, {
     speed01,
     steerX: G.steerX,
     steerY: G.steerY,
-    grabbing: G.grabbing,
+    grabbing: controls.grabbing,
+    reduced,
     canopyOpen: G.phase === "canopy",
     onRamp: G.phase === "ramp" || G.state === "menu",
-    flaring: G.flaring,
+    flaring: controls.flaring,
     altFt: G.pos.y * 10,
     comboMult: combo.mult,
     supercharged: combo.supercharge > 1,
-    trickRotX: G.trickRotX,
-    trickRotY: G.trickRotY,
-    trickRotZ: G.trickRotZ
+    trickRotX: trick?.axis === "x" ? angle : 0,
+    trickRotY: trick?.axis === "y" ? angle : 0,
+    trickRotZ: trick?.axis === "z" ? angle : 0
   });
 
-  // Dynamic Camera Rig
-  if (G.state === "menu") {
-    const a = now * 0.0004;
-    camera.position.set(Math.sin(a) * 2.4 + 1.2, 1400.6, 8.8 + Math.cos(a) * 0.8);
-    camera.lookAt(0, 1399.7, 5.0);
-    camera.fov = 54;
-    camera.updateProjectionMatrix();
-  } else if (G.phase === "ramp") {
-    camera.position.set(0.6, 1400.7, 2.6);
-    camera.lookAt(0, 1399.3, 10.5);
-  } else {
-    const isChute = G.phase === "canopy";
-    const camOff = new THREE.Vector3(
-      -G.steerX * 1.5,
-      isChute ? 3.8 : 4.2 + speed01 * 1.4,
-      isChute ? -9.8 : -5.6
-    );
-    const desired = G.pos.clone().add(camOff);
-    camera.position.lerp(desired, Math.min(1, dt * 9.0));
-    const lookTarget = G.pos.clone().add(new THREE.Vector3(G.steerX * 1.6, isChute ? 1.4 : -2.2, isChute ? 4.5 : 2.5));
-    camera.lookAt(lookTarget);
-    camera.rotation.z += G.bankAngle * 0.22;
-
-    if (G.shakeTimer > 0) {
-      G.shakeTimer -= dt;
-      camera.position.x += (Math.random() - 0.5) * G.shakeMag;
-      camera.position.y += (Math.random() - 0.5) * G.shakeMag;
-    }
-
-    const targetFov = isChute ? 62 : 64 + speed01 * 16 + G.momentum * 8;
-    camera.fov += (targetFov - camera.fov) * Math.min(1, dt * 5);
-    camera.updateProjectionMatrix();
-  }
+  rig.update(dt, G, cat.root.position, speed01, reduced);
 
   audio.update(dt, {
     mode: G.state === "menu" ? "menu" : G.phase,

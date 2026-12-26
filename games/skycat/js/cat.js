@@ -2,6 +2,7 @@
 // + Diegetic Altimeter Collar + Wingtip Combo Ribbons + Multi-Cell Parachute Canopy
 import * as THREE from "three";
 import { CANOPY_PALETTES } from "./systems.js";
+import { tuning } from "./tuning.js";
 
 function makeFurTexture(baseHex, tipHex, streakHex) {
   const cv = document.createElement("canvas");
@@ -401,7 +402,8 @@ export class RagdollCat {
       });
       const line = new THREE.Line(geo, mat);
       line.frustumCulled = false;
-      this.ribbons.push({ line, mat, pts: arr, count: maxPts, history: [] });
+      this.ribbons.push({ line, mat, pts: arr, lastPaw: new THREE.Vector3(), sampleSec: 0,
+        history: Array.from({ length: maxPts - 1 }, () => new THREE.Vector3()) });
     }
 
     this.ragdollTimer = 0; // >0 = floppy ragdoll tumble!
@@ -431,8 +433,9 @@ export class RagdollCat {
 
   resetTrails(worldPos) {
     for (const r of this.ribbons) {
-      r.history.length = 0;
-      for (let i = 0; i < r.count; i++) r.history.push(worldPos.clone());
+      r.sampleSec = 0;
+      r.lastPaw.copy(worldPos);
+      for (const p of r.history) p.copy(worldPos);
     }
   }
 
@@ -452,6 +455,11 @@ export class RagdollCat {
     const grabbing = !!state.grabbing;
     const canopy = !!state.canopyOpen;
     const onRamp = !!state.onRamp;
+
+    // Frame the paws on the ramp floor without changing the launch altitude.
+    const { rampPawClearanceM, exitSettleSec } = tuning.camera;
+    this.bodyPivot.position.y = onRamp ? rampPawClearanceM :
+      Math.max(0, this.bodyPivot.position.y - rampPawClearanceM * dt / exitSettleSec);
 
     // Body trick spin & weight-transfer banking
     this.bodyPivot.rotation.set(
@@ -532,6 +540,8 @@ export class RagdollCat {
       this.collarState = canopy ? "CHUTE OK" : "PULL!";
     }
 
+    if (state.reduced) this.collarMat.emissiveIntensity = 1.8;
+
     // Parachute inflation & billowing animation
     this.chuteGroup.visible = canopy;
     if (canopy) {
@@ -553,14 +563,16 @@ export class RagdollCat {
       rib.mat.color.setHex(ribbonCol);
       rib.mat.opacity = onRamp ? 0 : Math.min(0.92, 0.28 + comboMult * 0.12 + wind * 0.2);
       this.limbs[r].paw.getWorldPosition(pawWorld);
-      rib.history.unshift(pawWorld.clone());
-      if (rib.history.length > rib.count) rib.history.pop();
-      for (let i = 0; i < rib.count; i++) {
-        const p = rib.history[Math.min(i, rib.history.length - 1)] || pawWorld;
-        rib.pts[i * 3] = p.x;
-        rib.pts[i * 3 + 1] = p.y;
-        rib.pts[i * 3 + 2] = p.z;
+      // Sample a fixed length of flight time, not a history of display frames.
+      rib.sampleSec += dt;
+      while (rib.sampleSec >= tuning.timing.trailSampleSec) {
+        rib.sampleSec -= tuning.timing.trailSampleSec;
+        const p = rib.history.pop();
+        rib.history.unshift(p.lerpVectors(rib.lastPaw, pawWorld, 1 - rib.sampleSec / dt));
       }
+      rib.lastPaw.copy(pawWorld);
+      pawWorld.toArray(rib.pts);
+      rib.history.forEach((p, i) => p.toArray(rib.pts, (i + 1) * 3));
       rib.line.geometry.attributes.position.needsUpdate = true;
     }
   }

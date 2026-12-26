@@ -175,6 +175,16 @@ body[data-state="results"] #hud {
   cursor: pointer;
 }
 
+/* Two bars remain readable even without a pause glyph in the system font. */
+#btn-pause::before {
+  content: "";
+  display: block;
+  margin: auto;
+  width: 14px;
+  height: 16px;
+  border-inline: 5px solid currentColor;
+}
+
 #hud-sub {
   margin-top: 6px;
   width: 100%;
@@ -353,6 +363,8 @@ body:not([data-state="playing"]) #touch-ui {
   transform: scale(0.92);
   background: rgba(56, 224, 255, 0.42);
 }
+/* Keep touchend on the captured surface even as JUMP changes to CHUTE. */
+.tbtn > * { pointer-events: none; }
 .tbtn b { font-size: 13px; font-weight: 900; letter-spacing: 0.03em; }
 .tbtn small { font-size: 9px; color: var(--muted); font-weight: 700; margin-top: 1px; }
 .tbtn-trick { border-color: rgba(255, 190, 59, 0.72); }
@@ -399,6 +411,7 @@ body:not([data-state="playing"]) #touch-ui {
 .card-wide { width: min(100%, 540px); }
 .card :is(button, summary, input), #unmute { min-height: 44px; }
 .card button { min-width: 44px; }
+.card :is(button, summary, a, .comfort, .comfort *) { touch-action: manipulation; }
 
 .card-head {
   display: flex;
@@ -482,6 +495,21 @@ h2 { margin: 0 0 8px; font-size: 24px; font-weight: 900; }
 .audio-row label { display: flex; flex-direction: column; gap: 4px; font-weight: 700; }
 .audio-row input[type="range"] { width: 100%; accent-color: var(--accent); touch-action: pan-x; }
 input, select, textarea { font-size: 16px; touch-action: manipulation; }
+
+.comfort {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.comfort input { flex: none; width: 20px; margin: 0; accent-color: var(--accent); }
+.comfort small { margin-left: auto; text-align: right; color: var(--muted); }
+body[data-reduced="true"] :is(#fx-cloud, #fx-flash, #hitmarker) { display: none; }
+body[data-reduced="true"] :is(#alt-pill, #callout, .tbtn) { animation: none; transition: none; }
+body[data-reduced="true"] .tbtn { transform: none; }
 
 .sys-details {
   margin-top: 12px;

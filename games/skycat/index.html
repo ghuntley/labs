@@ -11,7 +11,7 @@
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="../touch-lock.css">
   <script data-cfasync="false" type="importmap">
-    { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js" } }
+    { "imports": { "three": "../skyspine/vendor/three.module.min.js" } }
   </script>
   <script data-cfasync="false" type="module" src="../touch-lock.js"></script>
   <script type="module" data-cfasync="false" src="js/main.js"></script>
@@ -38,7 +38,7 @@
       </div>
       <div id="hud-actions">
         <button id="btn-mute" type="button" aria-label="Mute">🔊</button>
-        <button id="btn-pause" type="button" aria-label="Pause">⏸</button>
+        <button id="btn-pause" type="button" aria-label="Pause"></button>
       </div>
     </div>
 
@@ -99,6 +99,8 @@
         <label>SFX <input id="vol-sfx" type="range" min="0" max="1" step="0.05" value="0.85"></label>
       </div>
 
+      <label class="comfort"><input id="reduce-effects" type="checkbox"> Reduce effects <small>No shake, flashes or vibration</small></label>
+
       <details class="sys-details">
         <summary>27 Game-Feel Systems · Live Status</summary>
         <div id="sys-grid" class="sys-grid"></div>
@@ -135,6 +137,7 @@
         <label>Music <input id="p-vol-music" type="range" min="0" max="1" step="0.05" value="0.55"></label>
         <label>SFX <input id="p-vol-sfx" type="range" min="0" max="1" step="0.05" value="0.85"></label>
       </div>
+      <label class="comfort"><input id="p-reduce-effects" type="checkbox"> Reduce effects <small>No shake, flashes or vibration</small></label>
       <details class="sys-details" open>
         <summary>27 Systems Live Telemetry</summary>
         <div id="p-sys-grid" class="sys-grid"></div>
