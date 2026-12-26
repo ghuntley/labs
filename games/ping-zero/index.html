@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#031413">
+  <title>Ping Zero · Mariana Trench</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="../touch-lock.css">
+  <script data-cfasync="false" type="module" src="../touch-lock.js"></script>
+  <script data-cfasync="false" type="module" src="js/main.js"></script>
+</head>
+<body data-screen="title">
+  <svg class="icons" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="speaker" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3zM16 8q4 4 0 8m3-11q7 7 0 14"/></symbol>
+    <symbol id="silent" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3zM16 10l5 5m0-5-5 5"/></symbol>
+    <symbol id="gear" viewBox="0 0 24 24"><path d="M10 2h4l.7 2.4 2.4 1.1 2.4-1 2 3.5-1.8 1.8v4.4l1.8 1.8-2 3.5-2.4-1-2.4 1.1L14 22h-4l-.7-2.4-2.4-1.1-2.4 1-2-3.5 1.8-1.8V9.8L2.5 8l2-3.5 2.4 1 2.4-1.1z"/><circle cx="12" cy="12" r="3.5"/></symbol>
+    <symbol id="dive" viewBox="0 0 24 24"><path stroke-width="2.8" d="m4 5 8 6 8-6M4 13l8 6 8-6"/></symbol>
+    <symbol id="book" viewBox="0 0 24 24"><path d="M12 6Q8 3 2 5v14q6-2 10 1 4-3 10-1V5q-6-2-10 1v14"/></symbol>
+    <symbol id="cup" viewBox="0 0 24 24"><path d="M6 3h12v6a6 6 0 0 1-12 0zm0 2H2q0 7 5 7M18 5h4q0 7-5 7m-5 3v5m-5 1h10"/></symbol>
+    <symbol id="phones" viewBox="0 0 24 24"><path d="M3 16v-4a9 9 0 0 1 18 0v4M3 13h4v8H5a2 2 0 0 1-2-2zm18 0h-4v8h2a2 2 0 0 0 2-2z"/></symbol>
+    <symbol id="radar" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><circle cx="12" cy="12" r="5"/><path d="m12 12 7-7"/></symbol>
+    <symbol id="target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 1v6m0 10v6M1 12h6m10 0h6"/></symbol>
+    <symbol id="dash" viewBox="0 0 24 24"><path stroke-width="2.4" d="m6 4 7 8-7 8m8-16 7 8-7 8"/></symbol>
+    <symbol id="box" viewBox="0 0 24 24"><path d="m12 2 10 10-10 10L2 12zM9 9h6v6H9z"/></symbol>
+    <symbol id="close" viewBox="0 0 24 24"><path d="M5 5l14 14M5 19 19 5"/></symbol>
+  </svg>
+  <canvas id="chart" aria-hidden="true"></canvas>
+  <div id="station">
+    <header id="bar">
+      <div id="sector">
+        <svg viewBox="0 0 60 38" aria-hidden="true"><path fill="currentColor" stroke="none" d="M4 10h4l4 6 9-2h6V9h3V5h5v2h-3v2h5l3 5h7q9 0 10 5-1 5-10 5H24L11 21l-4 3H4l2-6z"/><path d="M3 28h54m-47 5h40"/></svg>
+        <span>Mariana Trench</span><small>Sector 07</small>
+      </div>
+      <div id="instruments" hidden>
+        <div class="integrity"><label>Hull <b id="hp">100%</b></label><div id="gauge"><i></i><i></i></div></div>
+        <div class="score">Score <b id="score">0</b></div>
+        <span class="tally"><svg><use href="#target"/></svg><b id="kills">0</b></span>
+        <span class="tally"><svg><use href="#box"/></svg><b id="salvage">0</b></span>
+      </div>
+      <nav>
+        <button id="sound" aria-label="Tap for sound"><svg><use href="#speaker"/></svg><span>Tap for sound</span></button>
+        <button id="settings" aria-label="Settings" title="Settings"><svg><use href="#gear"/></svg></button>
+        <button id="pause" aria-label="Pause" title="Pause (P)" hidden><svg viewBox="0 0 24 24"><path d="M8 5v14m8-14v14" stroke-width="4"/></svg></button>
+      </nav>
+    </header>
+
+    <main id="deck">
+      <section id="title">
+        <div id="intro">
+          <p class="eyebrow">Tactical submarine hunt</p>
+          <h1 aria-label="Ping Zero"><canvas id="logo" aria-hidden="true"></canvas></h1>
+          <p id="tagline">Hunt by sound. Survive by silence.</p>
+        </div>
+        <div id="orders">
+          <button id="play" class="primary"><svg><use href="#dive"/></svg>Dive in<kbd>Enter ↵</kbd></button>
+          <div class="links">
+            <button id="help"><svg><use href="#book"/></svg>How to play</button>
+            <button id="board"><svg><use href="#cup"/></svg>Leaderboard</button>
+          </div>
+          <small id="record"></small>
+        </div>
+      </section>
+      <div id="glass"><canvas id="scope" aria-label="Sonar scope. Tap a bearing to fire." data-game-controls></canvas></div>
+      <div id="hud" hidden>
+        <div id="telemetry">
+          <div id="signature"><span class="led"></span><span id="noise">Silent</span></div>
+          <div id="heading">HDG 045°</div>
+          <div id="chain"></div>
+        </div>
+        <div id="roster">
+          <button id="live" aria-expanded="false">Solo</button>
+          <ol id="standings"></ol>
+        </div>
+        <div id="hint" role="status"></div>
+        <div id="controls" data-game-controls>
+          <div id="stick" aria-label="Helm" data-game-controls><div id="knob"></div></div>
+          <div id="weapons" data-game-controls>
+            <button id="ping"><svg><use href="#radar"/></svg>Ping<kbd>Space</kbd></button>
+            <button id="fire"><svg><use href="#target"/></svg>Fire<kbd>F / J</kbd></button>
+            <button id="boost"><svg><use href="#dash"/></svg>Boost<kbd>Shift</kbd></button>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <footer>
+      <div id="hydro"><svg><use href="#phones"/></svg><div>Hydrophone<small><i class="led"></i>Passive</small></div></div>
+      <canvas id="wave" aria-label="Passive hydrophone waveform"></canvas>
+      <div id="depth"><small>Depth</small><b>3,840 <span>m</span></b></div>
+    </footer>
+  </div>
+
+  <section id="overlay" hidden>
+    <div class="panel" id="paused" hidden>
+      <p class="eyebrow">Dive suspended</p><h2>Paused</h2>
+      <p id="split"></p>
+      <button id="resume" class="primary">Resume hunt</button>
+      <button id="surface" class="secondary">Surface &amp; bank score</button>
+      <div class="links"><button id="guide"><svg><use href="#book"/></svg>How to play</button><button id="options"><svg><use href="#gear"/></svg>Settings</button></div>
+    </div>
+    <div class="panel" id="result" hidden>
+      <p class="eyebrow" id="cause"></p><h2 id="ending"></h2>
+      <div class="summary"><span>Score<b id="total"></b></span><span>Kills<b id="sunk"></b></span><span>Salvage<b id="boxes"></b></span></div>
+      <p id="best"></p>
+      <button id="retry" class="primary">Dive again <kbd>R</kbd></button>
+      <div class="links"><button id="home">Main menu</button><button id="scores"><svg><use href="#cup"/></svg>Leaderboard</button></div>
+    </div>
+  </section>
+
+  <dialog id="manual" class="panel" aria-labelledby="manualTitle">
+    <button class="close" aria-label="Close"><svg><use href="#close"/></svg></button>
+    <p class="eyebrow">Field manual</p><h2 id="manualTitle">How to play</h2>
+    <p>Hunt five patrols and up to seven live rivals. Stay alive or surface from Pause to bank your score.</p>
+    <dl>
+      <dt>Helm · Stick / WASD / Arrows</dt><dd>Steer the white sub. Let go to drift quietly. Faint ticks point to movement. Vents mask drifting subs, not pings.</dd>
+      <dt>Ping · Space</dt><dd>Light up the trench. Amber contacts are targets. Your ping also reveals you to every hunter.</dd>
+      <dt>Fire · F / J</dt><dd>Fire along your heading or tap a bearing. Brackets indicate a lead lock. Chain kills for up to ×5.</dd>
+      <dt>Boost · Shift</dt><dd>Dash across the dashed attack line. A boost is loud. Hide behind wrecks to stop torpedoes.</dd>
+      <dt>Salvage · Cyan diamonds</dt><dd>Shoot a wreck or sink a sub. Steer to its black box for 250 points and 10 hull.</dd>
+    </dl>
+    <p>M: mute · P / Esc: pause · R: restart without banking</p>
+    <button class="primary close">Got it</button>
+  </dialog>
+  <dialog id="preferences" class="panel" aria-labelledby="prefsTitle">
+    <button class="close" aria-label="Close"><svg><use href="#close"/></svg></button>
+    <p class="eyebrow">Console</p><h2 id="prefsTitle">Settings</h2>
+    <label>Music<input id="music" type="range" min="0" max="100"></label>
+    <label>SFX<input id="sfx" type="range" min="0" max="100"></label>
+    <label>Screen shake<input id="shake" type="range" min="0" max="100"></label>
+    <label>Impact flash<input id="flash" type="range" min="0" max="100"></label>
+    <label>Lead assist<input id="assist" type="checkbox"></label>
+    <label>Mute all<input id="muted" type="checkbox"></label>
+    <button class="primary close">Done</button>
+  </dialog>
+  <div id="online" hidden><span id="host"></span></div>
+  <div id="message" role="status" hidden></div>
+</body>
+</html>

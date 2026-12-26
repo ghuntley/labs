@@ -287,6 +287,29 @@ const gulf = {
       s.h <= prev.h && s.open >= prev.open && s.gates >= prev.gates && s.score >= prev.score)),
 };
 
+// Ping Zero: chart pixels, milliradians, px/s. A seat lasts at most one
+// hunt. Launch events carry no target or damage; victims report their hull.
+const trenchScore = count(20_000_000, 0, 50);
+const chart = { x: count(400, -400), y: count(400, -400) };
+const torpedo = { ...chart, vx: count(460, -460), vy: count(460, -460) };
+const onChart = p => p.x ** 2 + p.y ** 2 <= 401 ** 2;
+const underway = t => onChart(t) && Math.abs(Math.hypot(t.vx, t.vy) - 460) < 1;
+const launch = shape({ shot: shotId, ...torpedo });
+const sub = shape({ ...chart, heading: count(3142, -3142), pingAgeMs: count(9999), pingSeq: shotId,
+  loud: flag, shot: shotId, torpedo: shape({ ...torpedo, active: flag }), score: trenchScore,
+  hull: count(100), alive: flag, by: shotId, hit: shotId });
+const trench = {
+  max: 8,
+  validate(s, prev) {
+    if (!sub(s) || !onChart(s) || s.alive !== !!s.hull || !!s.by !== !!s.hit ||
+        (!s.pingSeq && s.pingAgeMs !== 9999) || (prev && (!prev.alive || s.score < prev.score ||
+          s.shot < prev.shot || s.pingSeq < prev.pingSeq || (s.pingSeq === prev.pingSeq && s.pingAgeMs < prev.pingAgeMs)))) return false;
+    const t = s.torpedo;
+    return t.active ? s.alive && s.shot > 0 && underway(t) : !t.x && !t.y && !t.vx && !t.vy;
+  },
+  validateEvent: (e, prev) => launch(e) && e.shot > (prev?.shot ?? 0) && underway(e),
+};
+
 // Public namespaces are opt-in. Keep old save decoders when adding schemas.
 export const registry = new Map([
   ['arch-600', {
@@ -331,6 +354,10 @@ export const registry = new Map([
     shape({ unlocked: count(5, 1) }))],
   ['skycat', game({ 'stock-v1': board(drop), 'open-v1': board(drop) }, skycat)],
   ['gapshift', { liveModes: { 'convoy-v1': convoy }, boards: { 'score-v1': board(endless) } }],
+  ['ping-zero', {
+    liveModes: { 'trench-v1': trench },
+    ...game({ 'score-v1': board(trenchScore) }, shape({ best: trenchScore })),
+  }],
   ['wingline', {
     liveModes: { 'gulf-v1': gulf },
     ...game({ 'score-v1': board(count(26840, 10, 10)) }, shape({ score: flightScore, streak: count(18) })),

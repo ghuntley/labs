@@ -24,6 +24,7 @@ packages/site.nix            packages srv/ as a derivation
 packages/noyaml.nix          packages the static site from github:ghuntley/noyaml
 packages/games.nix           packages games/ (each game served at /games/<name>/)
 srv/                         static site content (index.html, art/, ...)
+games/ping-zero/             Ping Zero: stealth sonar hunt in the Mariana Trench (plain ES modules, Canvas 2D + Web Audio)
 games/wingline/              Wingline: Dubai BASE jump, 18 wingsuit gates and a precision parachute landing (ES modules + local Three.js)
 games/maker-drift/           Maker Drift: live sandworm cutoff battles on Arrakis (ES modules + WebGL 2 + Web Audio)
 games/million-jump/          Million Jump: floating skate course over an urban basin for up to eight live skaters (ES modules + local Three.js)
@@ -71,6 +72,12 @@ nginx forwards `/realtime/` to `labs-realtime` on `127.0.0.1:8787` only. The
 private state directory holds `/var/lib/labs-realtime/labs.sqlite` and its WAL.
 Use SQLite online backup before migrations, not a copy of the live main file.
 The health path is `/realtime/v1/health`. Local harnesses use throwaway state.
+
+### Ping Zero
+
+Open `/games/ping-zero/` on `serve-realtime`. **Dive in** starts locally against five patrol subs. Steer with the helm, WASD or arrows. Drift to go quiet. Ping (Space) reveals contacts but broadcasts your position. Tap or click a bearing to fire, or use Fire (F/J) along your heading. Boost (Shift) to dodge. Wrecks block torpedoes, vents mask movement and black boxes pay 250 points and repair 10 hull. Chain kills within 5.5 seconds for up to ×5. M mutes, P/Esc pauses and R discards the hunt and retries.
+
+The `trench-v1` scope seats eight live captains. Patrols and salvage are local; captains report hits on their own hulls. Opt in under Leaderboard before a dive to publish a casual `score-v1` on hull loss or **Pause → Surface**. Optional sync is separate. The `auto/1` slot and `labs.ping-zero.auto-v1` mirror keep only the best score, with no legacy import or automatic merge. Settings stay on the device. All visuals and sound are generated locally.
 
 ### Wingline
 
