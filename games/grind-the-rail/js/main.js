@@ -4,6 +4,8 @@ import { AudioFX } from './audio.js';
 import { Rail, parts } from './rail.js';
 import { createProgress, railLimit, read, storage } from '../../progress.js';
 import { Ride } from './ride.js';
+import { Controls } from './controls.js';
+import { effects, timing } from './tuning.js';
 import { initUI, refresh, show, hud, jobStep, fabrication, $ } from './ui.js';
 
 const progress = createProgress('grind-the-rail');
@@ -18,25 +20,47 @@ let rail = new Rail(data.extensions),
 let attempt = 0,
   time = 0,
   clock = 0,
+  rideClockSec = 0,
   paint = true;
-const keys = new Set();
-let pointer = null,
-  consumeClick = false;
+const controls = new Controls();
+let consumeClick = false;
 const pushKeys = ['Space', 'ArrowUp'];
-const holding = () => pointer?.mode === 'work' || pushKeys.some((code) => keys.has(code));
-const steering = () => {
-  if (pointer?.mode === 'balance') return pointer.value;
-  const right = keys.has('ArrowRight') || keys.has('KeyD');
-  const left = keys.has('ArrowLeft') || keys.has('KeyA');
-  return Number(right) - Number(left);
-};
+const directions = { ArrowLeft: -1, KeyA: -1, ArrowRight: 1, KeyD: 1 };
+const bindings = new Set([...pushKeys, ...Object.keys(directions), 'KeyR', 'KeyW', 'Escape', 'Enter', 'KeyM']);
+const holding = () => controls.holding('work');
+const nowSec = () => performance.now() / 1000;
+// Integrate up to each input edge with the *old* controls. A release near
+// the runway lip shouldn't be judged at the previous display refresh.
+function syncRide(now) {
+  if (screen !== 'play') return;
+  ride.update(now - rideClockSec);
+  rideClockSec = now;
+  if (ride.over && !result) record();
+}
+function syncInput(event) {
+  // A delayed event may predate the last draw; never rewind the simulation.
+  syncRide(clamp(event.timeStamp / 1000, rideClockSec, nowSec()));
+}
+const motionQuery = matchMedia('(prefers-reduced-motion: reduce)');
+const motionKey = 'grind-the-rail:reducedMotion';
+let reduceMotion = read(motionKey) === true;
+function refreshMotion() {
+  effects.reduced = motionQuery.matches || reduceMotion;
+  $('game').dataset.reducedMotion = effects.reduced;
+  const button = $('motion');
+  button.disabled = motionQuery.matches;
+  button.setAttribute('aria-pressed', effects.reduced);
+  button.textContent = `Reduce motion & flashes: ${motionQuery.matches ? 'On (system)' : reduceMotion ? 'On' : 'Off'}`;
+  paint = true;
+}
+motionQuery.addEventListener('change', refreshMotion);
 function workshop() {
   const { pipe, best, wax, runway, extensions } = data;
   return { pipe, best, wax, runway, extensions };
 }
 function change(next) {
-  keys.clear();
-  pointer = null;
+  controls.reset(next === 'play' ? ride : null);
+  if (next === 'play') rideClockSec = nowSec();
   screen = next;
   paint = true;
   if (next !== 'fabrication') job = null;
@@ -55,7 +79,6 @@ function start() {
 }
 function pause() {
   if (ride.over) return;
-  ride.pushing = false;
   change('paused');
 }
 function record() {
@@ -108,10 +131,7 @@ function work(dt) {
   if (job.progress >= 1) {
     job.progress = job.age = 0;
     job.phase = job.phase === 'cut' ? 'weld' : 'install';
-    if (job.phase === 'install') {
-      keys.clear();
-      pointer = null;
-    }
+    if (job.phase === 'install') controls.reset();
     sound.clank();
     jobStep(job);
   }
@@ -126,6 +146,11 @@ const actions = {
   start,
   buy,
   install,
+  motion: () => {
+    reduceMotion = !reduceMotion;
+    storage.set(motionKey, JSON.stringify(reduceMotion));
+    refreshMotion();
+  },
   sound: () => {
     data.muted = !data.muted;
     sound.mute(data.muted);
@@ -133,8 +158,9 @@ const actions = {
     refresh(data, rail);
   },
 };
+const eventButton = (event) => event.composedPath().find((node) => node instanceof HTMLButtonElement);
 document.addEventListener('click', (event) => {
-  const button = event.target.closest('button[data-action]');
+  const button = eventButton(event);
   // iOS and Chromium may retarget a synthesized tap to the new button
   // underneath a completed hold, even with pointer capture.
   if (!button || button.disabled || (event.detail && consumeClick)) return;
@@ -148,71 +174,66 @@ document.addEventListener('click', (event) => {
 });
 
 function down(event) {
-  if (pointer || event.button !== 0 || !event.isPrimary) return;
+  if (event.button !== 0) return;
   consumeClick = false;
-  sound.unlock();
-  const button = event.target.closest('button');
+  const button = eventButton(event);
   let mode;
   if (screen === 'fabrication' && (button?.dataset.action === 'hold' || event.target.id === 'bench')) {
     if (!['cut', 'weld'].includes(job.phase)) return;
     mode = 'work';
-  } else if (screen === 'play' && !button && !ride.over) {
-    if (ride.phase === 'runway') {
-      mode = 'push';
-      ride.push();
-    } else mode = 'balance';
+  } else if (screen === 'play' && !button) {
+    syncInput(event);
+    if (ride.over) return;
+    mode = ride.phase === 'runway' && !controls.holding('push') ? 'push' : 'balance';
   } else return;
   event.preventDefault();
   consumeClick = true;
-  pointer = {
-    id: event.pointerId,
-    mode,
-    start: event.clientX,
-    value: event.clientX < scene.w / 2 ? -1 : 1,
-    drag: false,
-    age: 0,
-  };
+  sound.unlock();
+  controls.press(event.pointerId, mode, event.clientX < scene.w / 2 ? -1 : 1, event.clientX);
   $('game').setPointerCapture(event.pointerId);
 }
 function move(event) {
-  if (pointer?.id !== event.pointerId || pointer.mode !== 'balance') return;
-  const dx = event.clientX - pointer.start;
-  if (Math.abs(dx) > 6) pointer.drag = true;
-  if (pointer.drag) pointer.value = clamp(dx / Math.min(70, scene.w * 0.135), -1, 1);
+  if (!controls.held.has(event.pointerId)) return;
+  syncInput(event);
+  controls.move(event.pointerId, event.clientX, scene.w);
 }
 function up(event) {
-  if (pointer?.id !== event.pointerId) return;
-  if (pointer.mode === 'push' && screen === 'play') ride.release();
-  // Even a quick tap imparts a small but perceptible corrective impulse.
-  if (pointer.mode === 'balance' && pointer.age < 0.08 && ride.phase === 'grind') {
-    ride.velocity += pointer.value * (0.08 - pointer.age) * 8.5;
-  }
-  pointer = null;
+  if (!controls.held.has(event.pointerId)) return;
+  syncInput(event);
+  controls.release(event.pointerId, event.type !== 'pointerup');
 }
 document.addEventListener('pointerdown', down);
 document.addEventListener('pointermove', move);
 document.addEventListener('pointerup', up);
 document.addEventListener('pointercancel', up);
 document.addEventListener('lostpointercapture', up);
-for (const type of ['contextmenu', 'gesturestart', 'gesturechange', 'gestureend', 'dblclick', 'touchmove']) {
-  document.addEventListener(type, (e) => {
-    if (type === 'touchmove' && e.touches.length === 1 && e.target.closest('.card')) return;
-    e.preventDefault();
+const game = $('game');
+for (const type of ['contextmenu', 'gesturestart', 'gesturechange', 'gestureend', 'dblclick']) {
+  game.addEventListener(type, (e) => e.preventDefault(), { passive: false });
+}
+// iOS can ignore the viewport lock. Keep single-finger card scrolling and
+// synthesized button clicks, including taps on their nested SVG paths.
+for (const type of ['touchstart', 'touchmove']) {
+  game.addEventListener(type, (e) => {
+    if (e.touches.length > 1 && (type === 'touchmove' || !eventButton(e))) e.preventDefault();
   }, { passive: false });
 }
+let lastTapSec = -Infinity;
+game.addEventListener('touchend', (event) => {
+  if (eventButton(event) || !event.composedPath().some((el) => el.id === 'hud' || el.id === 'bench')) return;
+  const now = nowSec();
+  if (now - lastTapSec <= timing.doubleTapSec) event.preventDefault();
+  lastTapSec = now;
+}, { passive: false });
 window.addEventListener('keydown', (event) => {
   const code = event.code;
   if (event.metaKey || event.ctrlKey || event.altKey) return;
-  const focused = event.target.closest?.('button');
+  const focused = eventButton(event);
   if (focused && focused.dataset.action !== 'hold' && (code === 'Enter' || code === 'Space')) return;
-  if (
-    ![...pushKeys, 'ArrowLeft', 'ArrowRight', 'KeyA', 'KeyD', 'KeyR', 'KeyW', 'Escape', 'Enter', 'KeyM'].includes(
-      code
-    )
-  )
-    return;
+  if (!bindings.has(code)) return;
   event.preventDefault();
   if (event.repeat) return;
+  syncInput(event);
   sound.unlock();
   if (code === 'KeyM') {
     actions.sound();
@@ -245,17 +266,18 @@ window.addEventListener('keydown', (event) => {
       start();
       if (code === 'Enter') return;
     }
-    if (screen === 'play' && pushKeys.includes(code)) ride.push();
-  }
-  keys.add(code);
+    if (!pushKeys.includes(code)) return;
+    if (screen === 'fabrication') controls.press(code, 'work');
+    if (screen === 'play' && ride.phase === 'runway') controls.press(code, 'push');
+  } else if (screen === 'play' && !ride.over) controls.press(code, 'balance', directions[code]);
 });
 window.addEventListener('keyup', (event) => {
-  keys.delete(event.code);
-  if (screen === 'play' && pushKeys.includes(event.code) && !holding()) ride.release();
+  if (!controls.held.has(event.code)) return;
+  syncInput(event);
+  controls.release(event.code);
 });
 function interrupt() {
-  pointer = null;
-  keys.clear();
+  controls.reset(screen === 'play' ? ride : null);
   clock = 0;
   if (screen === 'play' && ride.moving) pause();
 }
@@ -273,25 +295,22 @@ window.addEventListener('resize', () => {
   paint = true;
 });
 
-function frame(now) {
-  const dt = clock ? clamp((now - clock) * 0.001, 0, 0.08) : 0;
+function frame() {
+  const now = nowSec();
+  const dt = clock ? clamp(now - clock, 0, timing.maxCatchUpSec) : 0;
   clock = now;
   time += dt;
   let mode = '',
     speed = 0;
-  if (pointer) pointer.age += dt;
   if (screen === 'play') {
-    // Substep steering at up to 120 Hz; never simulate a tab's hidden time.
-    const count = Math.max(1, Math.ceil(dt * 120));
-    for (let i = 0; i < count; i++) ride.update(dt / count, steering());
-    if (ride.over && !result) record();
+    syncRide(now);
     mode = ride.phase;
     speed = ride.speed;
-    scene.play(ride, time);
+    scene.play(ride, time, dt);
     hud(ride);
     if (ride.finished) change('summary');
   } else {
-    if (paint || screen === 'title') {
+    if (paint || (screen === 'title' && !effects.reduced)) {
       if (ride) scene.play(ride, time);
       else scene.title(time);
     }
@@ -326,6 +345,7 @@ Object.defineProperty(window, '__GRIND_GAME__', {
     }),
 });
 initUI();
+refreshMotion();
 change('title');
 requestAnimationFrame(frame);
 progress.mount({

@@ -1,4 +1,5 @@
 import { TAU, clamp, random, poly, line, oval, glow, gradient, star } from './art.js';
+import { effects } from './tuning.js';
 
 const edge = '#0c1b25',
   steel = ['#243440', '#a4b5b7', '#f2e5c6', '#7c939a', '#273746', '#536576'];
@@ -53,6 +54,7 @@ function vise(c) {
   screw(c, 119, 153, 9);
 }
 function sparkShower(c, t, x, y, weld) {
+  if (effects.reduced) return;
   const r = random(37);
   const tint = weld ? '#6ceaff' : '#ffb016';
   c.save();
@@ -67,7 +69,7 @@ function sparkShower(c, t, x, y, weld) {
       d = y + p * dy + p * p * 56;
     line(c, i % 4 ? tint : '#fffae3', 1 + r(), b, d, b - dx * 0.13, d - dy * 0.13 - p * 6);
   }
-  star(c, x, y, 25 + Math.sin(105 * t) * 14, '#fff');
+  star(c, x, y, 25 + Math.sin(TAU * effects.sparkPulseHz * t) * 14, '#fff');
   c.restore();
 }
 function cut(c, p, active, t) {
@@ -83,7 +85,7 @@ function cut(c, p, active, t) {
   oval(c, '#94a0a2', 0, 0, 71);
   oval(c, '#445260', 0, 0, 66);
   c.save();
-  c.rotate(p * 63);
+  if (!effects.reduced) c.rotate(p * 63);
   for (let i = 0; i < 40; i++) {
     c.rotate(TAU / 40);
     poly(c, '#c1c3b5', -2, -70, 6, -75, 5, -68);
@@ -181,7 +183,7 @@ function blueprint(c, job) {
     c.textAlign = 'center';
     c.fillText(z + ' FT', Math.min(a, 432), b + 38);
   }
-  if (progress > 0 && progress < 1) {
+  if (!effects.reduced && progress > 0 && progress < 1) {
     const z = start + progress * part.length;
     glow(c, x(z), y(z), 48, ['#ffeb5588', '#ffc41800']);
     star(c, x(z), y(z), 22);

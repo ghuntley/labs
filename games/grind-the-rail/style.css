@@ -1,7 +1,6 @@
 * {
   box-sizing: border-box;
   -webkit-tap-highlight-color: transparent;
-  touch-action: none;
   user-select: none;
   -webkit-user-select: none;
   -webkit-touch-callout: none;
@@ -27,6 +26,7 @@ body,
   height: 100%;
   overflow: hidden;
   overscroll-behavior: none;
+  touch-action: manipulation;
   position: fixed;
   inset: 0;
   background: #192c31;
@@ -48,6 +48,7 @@ p {
   margin: 0;
 }
 button {
+  touch-action: manipulation;
   border: none;
   background: none;
   color: inherit;
@@ -528,7 +529,12 @@ h1 {
   );
 }
 #guide.launch #gauge {
-  background: linear-gradient(90deg, #ffc218 0 72%, #62ed84 72% 93%, #ff461b 93%);
+  background: linear-gradient(
+    90deg,
+    #ffc218 0 var(--green-start),
+    #62ed84 var(--green-start) var(--green-end),
+    #ff461b var(--green-end)
+  );
 }
 #needle {
   position: absolute;
@@ -1068,6 +1074,22 @@ h3:after {
   .rules {
     gap: 0.8em 1.6em;
   }
+  /* Keep Play and the comfort setting reachable together on a short phone. */
+  .card.help {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    align-items: center;
+  }
+  .help #card-content {
+    display: contents;
+  }
+  .help :is(.heading, .rules) {
+    grid-column: 1 / -1;
+  }
+  .help #motion {
+    margin: 0 auto;
+    max-width: 94%;
+  }
   .rules h3 {
     margin: 0.36em 0;
   }
@@ -1148,7 +1170,19 @@ h3:after {
   }
 }
 #game button { min-height: 44px; min-width: 44px; }
-.card, .card :not(#bench, [data-action='hold'], [data-action='hold'] *) { touch-action: pan-y; }
+.card { touch-action: pan-y; }
+canvas, #hud, #steer, [data-action='hold'] { touch-action: none; }
+#motion {
+  display: block;
+  margin: 1em auto 0;
+  padding: 0.5em 0.9em;
+  border: 1px solid #fff5da70;
+  border-radius: 8px;
+  background: #07172170;
+  font-size: max(14px, 0.85em);
+}
+#motion[aria-pressed='true'] { color: var(--yellow); border-color: currentColor; }
+#game[data-reduced-motion='true'] * { animation: none; transition: none; }
 #panel .card:not(.summary) :is(.labs-open, .labs-offline) { display: none; }
 #title .labs-open, #oversize, #title .labs-offline {
   margin: 0; padding: 8px 12px; border-radius: 20px; background: #0a1a23ed; font-size: 14px;

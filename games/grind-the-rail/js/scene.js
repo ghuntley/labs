@@ -1,6 +1,7 @@
 import { atlas, surface, random } from './art.js';
 import { breeze, cover, coverRider } from './forest.js';
 import { Trail } from './trail.js';
+import { effects, timing } from './tuning.js';
 
 function grain() {
   const texture = surface(192, 192),
@@ -34,12 +35,12 @@ export class Scene {
     this.resolution(this.fg, dpr);
     this.resolution(this.bg, dpr);
     this.trailDpr = dpr;
-    this.slowFrames = 0;
+    this.slowSec = 0;
     this.cam = null;
     this.dpr = dpr;
     this.trail = null;
   }
-  play(ride, time) {
+  play(ride, time, dt = 0) {
     if (!this.trail) {
       this.trail = new Trail(this.atlas);
       this.trail.resize(this.w, this.h, this.dpr);
@@ -47,15 +48,13 @@ export class Scene {
     // Adapt only the moving scenery on high-DPI displays. The skater, steel
     // sparks, lettering and controls stay at their original resolution.
     if (ride.moving && this.trailDpr > 1) {
-      const slow = time - this.lastFrame > 0.021;
-      this.slowFrames = Math.max(0, this.slowFrames + (slow ? 1 : -1));
-      if (this.slowFrames >= 12) {
-        this.slowFrames = 0;
-        this.trailDpr = Math.max(1, this.trailDpr * 0.74);
+      this.slowSec = Math.max(0, this.slowSec + (dt > timing.slowDrawSec ? dt : -dt));
+      if (this.slowSec >= timing.slowBudgetSec) {
+        this.slowSec = 0;
+        this.trailDpr = Math.max(1, this.trailDpr * timing.sceneryScaleRatio);
         this.resolution(this.bg, this.trailDpr);
       }
     }
-    this.lastFrame = time;
     if (this.cam) this.resolution(this.bg, this.trailDpr);
     this.cam = null;
     this.trail.draw(this.bg, this.fg, ride, ride.rail, time);
@@ -67,7 +66,7 @@ export class Scene {
     }
     const c = this.fg;
     c.clearRect(0, 0, this.w, this.h);
-    coverRider(c, this.cam, time);
-    breeze(c, this.w, this.h, time);
+    coverRider(c, this.cam, effects.reduced ? 0 : time);
+    if (!effects.reduced) breeze(c, this.w, this.h, time);
   }
 }

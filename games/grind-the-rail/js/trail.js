@@ -1,6 +1,7 @@
 import { surface, random, clamp, poly, oval, line, gradient, glow, leaf, leafColors, star, pine } from './art.js';
 import { skyline, sunlight, stamp, sign, steel, support, breeze, sparks } from './forest.js';
 import { drawRider } from './rider.js';
+import { effects } from './tuning.js';
 
 // A handful of overlapping patches, scattered in world space, keep the trail
 // detailed without drawing thousands of individual leaves on each animation frame.
@@ -124,22 +125,27 @@ export class Trail {
   }
   draw(c, fg, run, rail, time) {
     const { w, h, lag } = this;
-    const { z, tilt } = run;
+    const pose = run.pose;
+    const { z, tilt } = pose;
     this.rail = rail;
     this.z = z;
     this.cam = z - lag;
     this.anchor = rail.x(z);
     this.yaw = rail.slope(z) * 0.56 + ((rail.x(z + 21) - rail.x(z)) * 0.44) / 21;
     this.aim = Math.min(0.168 * h, 0.237 * w);
-    this.cx = w * 0.46 - tilt * h * 0.013;
+    this.cx = w * 0.46;
     const rise = clamp((z + 7) / 7) * clamp(1 - (z - rail.length) / 9);
-    this.height = 6.58 + 0.69 * rise + (run.moving ? Math.sin(time * 5.4) * 0.027 : 0) + run.bump * 0.052;
+    this.height = 6.58 + 0.69 * rise;
+    if (!effects.reduced && run.moving) {
+      this.cx -= tilt * h * effects.lateralSwayHeightRatio;
+      this.height += Math.sin(time * effects.cameraBobRadPerSec) * effects.cameraBobFt + run.bump * effects.contactKickFt;
+    }
     // A stationary player still idles, but the scene behind them can be reused.
     if (this.parked !== run || run.moving) {
       this.parked = run.moving ? null : run;
       this.terrain(c, run);
     }
-    this.rider(fg, run, time);
+    this.rider(fg, run, time, pose);
   }
   terrain(c, run) {
     const { w, h, f, top, extra, z, rail } = this;
@@ -213,22 +219,23 @@ export class Trail {
       );
     }
   }
-  rider(fg, run, time) {
-    const { z, phase, age, tilt } = run;
+  rider(fg, run, time, { z, tilt, altitude }) {
+    const { phase, age } = run;
     const { w, h, s, rail } = this;
     fg.clearRect(0, 0, w, h);
     const base = this.project(z);
+    if (effects.reduced && phase === 'grind') altitude = deckHeight;
     let x = this.cx,
-      y = base.y - s * run.altitude;
+      y = base.y - s * altitude;
     const bank = clamp(rail.curve(z) * 10, -0.38, 0.38);
     const lean = tilt * 0.87 + run.input * 0.19 + bank;
     // Match the deck's tangent to the pipe even while the camera is panning.
-    const tangent = (this.aim + (rail.slope(z) - this.yaw) * this.f) / (s * (this.height - run.altitude));
+    const tangent = (this.aim + (rail.slope(z) - this.yaw) * this.f) / (s * (this.height - altitude));
     const shear = clamp((0.51 - tangent) / 0.77, -0.38, 0.42);
     const pose = {
       lean,
       crouch: run.crouch,
-      wave: Math.sin(time * 3.4) * 0.49,
+      wave: effects.reduced ? 0 : Math.sin(time * 3.4) * 0.49,
       kick: run.kick,
       deck: -0.16,
       shear,
@@ -243,12 +250,12 @@ export class Trail {
       pose.loose = { x: -sign * 633 * t, y: -Math.sin(t * Math.PI) * 236 - t * 321, rot: t * 8 };
       pose.lean = 0;
       pose.crouch = 0.55;
-      this.debris(fg, age, x, base.y, s);
+      if (!effects.reduced) this.debris(fg, age, x, base.y, s);
     }
     oval(fg, '#34172466', x - s * 0.83, base.y, s * 2.19, s * 0.34, -0.13);
     oval(fg, '#36161ea3', x - s * 0.31, base.y, s * 1.29, s * 0.2, -0.13);
-    if (run.altitude < 0.12) oval(fg, '#230e1a9c', x, base.y, s * 1.19, s * 0.18, -1.04);
-    if (phase === 'grind' || (phase === 'clear' && age < 0.14)) {
+    if (altitude < 0.12) oval(fg, '#230e1a9c', x, base.y, s * 1.19, s * 0.18, -1.04);
+    if (!effects.reduced && (phase === 'grind' || (phase === 'clear' && age < 0.14))) {
       const hot = run.segment.id === 'bend';
       sparks(fg, x - s * 0.33, y + s * 0.55, s * (hot ? 2.2 : 1.5), time, hot ? 55 : 22);
       if (run.bump > 0.28) star(fg, x - s * 0.35, y + s * 0.52, s * run.bump * 0.82);
@@ -258,7 +265,7 @@ export class Trail {
     fg.scale(0.77, 1);
     drawRider(fg, 0, 0, s * 0.0109, pose);
     fg.restore();
-    breeze(fg, w, h, time, z + 44);
+    if (!effects.reduced) breeze(fg, w, h, time, z + 44);
   }
   scenery(c, horizon) {
     const { w, h, near, end, atlas } = this;
@@ -365,7 +372,7 @@ export class Trail {
       const { x, y, s } = this.project(z);
       line(c, '#352938', s * 0.083, x - s * 0.17, y - s * 1.33, x + s * 0.17, y - s * 1.21);
       line(c, '#ffe296', s * 0.03, x - s * 0.17, y - s * 1.28, x + s * 0.17, y - s * 1.16);
-      if (z % 32 === 0) star(c, x - s * 0.1, y - s * 1.34, s * 0.29);
+      if (!effects.reduced && z % 32 === 0) star(c, x - s * 0.1, y - s * 1.34, s * 0.29);
       if (z === 0) oval(c, '#17222a', x, y - s * deckHeight, s * 0.17, s * 0.12);
     }
   }

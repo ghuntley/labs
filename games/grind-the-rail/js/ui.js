@@ -2,6 +2,7 @@ import { lettering, logo } from './lettering.js';
 import { parts } from './rail.js';
 import { railLimit } from '../../progress.js';
 import { sweet } from './ride.js';
+import { lean } from './tuning.js';
 import { drawGarage } from './garage.js';
 
 export const $ = (id) => document.getElementById(id);
@@ -61,7 +62,7 @@ function help() {
   return `${title('How to play', 'home')}
     <div class="rules">
       ${section('01 · Push & ollie', 'Hold the screen or <b>Space / ↑</b> to push. Release in the green zone to jump onto the rail with a speed boost.')}
-      ${section('02 · Balance', 'Drag sideways, hold either side, or press <b>← → / A D</b> to keep the needle centered. Lean into turns.')}
+      ${section('02 · Balance', 'Tap either side or <b>← → / A D</b> for a nudge, even just before landing. Hold or drag to lean into turns. Keep the needle centered.')}
       ${section('03 · Extend the trail', 'Grind for Pipe. Clear the rail for a bonus. In the workshop, hold to cut and weld, then install your new section.')}
       <p><b>R</b> Retry &nbsp; · &nbsp; <b>W</b> Workshop &nbsp; · &nbsp; <b>Esc</b> Pause</p>
     </div>${button('start', 'Play', 'play', true)}`;
@@ -70,6 +71,8 @@ function paused() {
   return `${title('Paused', 'resume')}<div class="choices">${button('resume', 'Resume', 'play', true)}${button('start', 'Retry', 'retry')}${button('workshop', 'Workshop', 'tools')}</div><button class="link" data-action="home">Back to title</button>`;
 }
 export function initUI() {
+  $('gauge').style.setProperty('--green-start', `${sweet[0] * 100}%`);
+  $('gauge').style.setProperty('--green-end', `${sweet[1] * 100}%`);
   document.querySelector('h1').innerHTML = logo();
   document.querySelectorAll('[data-text]').forEach((el) => {
     el.innerHTML = lettering(el.dataset.text);
@@ -93,6 +96,7 @@ export function show(screen, data, rail, job, result) {
   $('help').hidden = !titleScreen;
   $('stock').hidden = play;
   $('pauseGame').hidden = !play;
+  $('motion').hidden = screen !== 'help' && screen !== 'paused';
   $('hud').hidden = !play;
   $('panel').hidden = $('scrim').hidden = !panel;
   $('total').textContent = '/ ' + rail.length + ' FT';
@@ -159,20 +163,19 @@ export function hud(run) {
     runway ? 'Runway' : grind ? (segment.multiplier > 1 ? segment.multiplier + '× Pipe' : '50-50 grind') : ''
   );
   $('covered').style.transform = `scaleX(${ft / run.rail.length})`;
-  $('steer').hidden = !grind;
+  $('steer').hidden = !grind && !run.acceptingLean;
   const arrows = $('steer').children;
-  arrows[0].classList.toggle('on', run.input < -0.12);
-  arrows[1].classList.toggle('on', run.input > 0.12);
+  arrows[0].classList.toggle('on', run.input < -lean.arrowThresholdRatio);
+  arrows[1].classList.toggle('on', run.input > lean.arrowThresholdRatio);
   $('guide').hidden = !runway && !grind;
   $('guide').classList.toggle('launch', runway);
-  $('guide').classList.toggle('danger', grind && Math.abs(tilt) > 0.72);
-  const green = run.progress >= sweet[0] && run.progress <= sweet[1];
+  $('guide').classList.toggle('danger', grind && Math.abs(tilt) > lean.dangerTiltRatio);
   let prompt = 'Balance';
   if (runway) {
-    prompt = green ? 'Release!' : run.pushing ? 'Get ready' : 'Hold to push';
+    prompt = !run.pushing ? 'Hold to push' : run.inGreen ? 'Release!' : 'Get ready';
   } else if (grind) {
-    const curve = run.rail.curve(ft + speed * 0.22);
-    if (Math.abs(curve) > 0.009) prompt = curve > 0 ? 'Right turn' : 'Left turn';
+    const curve = run.rail.curve(ft + speed * lean.turnPreviewSec);
+    if (Math.abs(curve) > lean.turnThresholdPerFt) prompt = curve > 0 ? 'Right turn' : 'Left turn';
   }
   label('prompt', prompt);
   $('needle').style.left = (runway ? run.progress : 0.5 + 0.5 * tilt) * 100 + '%';
@@ -180,10 +183,8 @@ export function hud(run) {
     'hint',
     runway
       ? (touch.matches ? 'Hold anywhere' : 'Hold Space or ↑') + ' · Release on green'
-      : (touch.matches ? 'Drag or hold either side' : '← → or A / D') + ' to balance'
+      : (touch.matches ? 'Tap, drag or hold' : '← → or A / D') + ' to balance'
   );
-  label(
-    'cue',
-    phase === 'bail' ? 'Bailed!' : phase === 'clear' ? 'Rail cleared!' : run.noticeTime > 0 ? run.notice : ''
-  );
+  const cue = phase === 'ollie' || run.noticeTime > 0 ? run.notice : '';
+  label('cue', phase === 'bail' ? 'Bailed!' : phase === 'clear' ? 'Rail cleared!' : cue);
 }

@@ -14,6 +14,7 @@ import {
   star,
 } from './art.js';
 import { drawRider } from './rider.js';
+import { effects } from './tuning.js';
 
 // Layers of mountains and pines, progressively cooler and darker out of the haze.
 export function skyline(c, w, h, sunX, horizon, unit) {
@@ -496,7 +497,7 @@ export function coverRider(c, cam, t) {
   sparks(c, x - u * 0.065, y + u * 0.049, u * 0.122, t, 59);
   sparks(c, x + u * 0.049, y - u * 0.039, u * 0.065, t, 23);
   drawRider(c, x, y, u * 0.001077, { wave: Math.sin(t * 1.95) * 0.24, lean: -0.042 + Math.sin(t * 1.37) * 0.02 });
-  star(c, x - u * 0.064, y + u * 0.047, u * (0.017 + Math.sin(t * 19) * 0.006));
+  star(c, x - u * 0.064, y + u * 0.047, u * (0.017 + Math.sin(t * effects.sparkPulseHz * 2 * Math.PI) * 0.006));
 }
 export function breeze(c, w, h, t, velocity = 0) {
   const r = random(599);
