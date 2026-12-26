@@ -1,5 +1,7 @@
 import { Sound } from "./audio.js";
-import { createProgress, lifecycle } from "../../progress.js";
+import { tuning } from "./tuning.js";
+import { advanceThong, blend, hitFlash, impactsAllowed, lawnCell, shakeOffset, shotPose, smokeCount, WaveInput } from "./feel.js";
+import { createProgress, lifecycle, storage } from "../../progress.js";
 import { T, COLS, ROWS, PATH_LEN, ESKY_AT, pathAt, tileAt, paintBackground } from "./map.js";
 import * as S from "./sprites.js";
 
@@ -13,7 +15,7 @@ const sound = new Sound();
 const rand = (a, b) => a + Math.random() * (b - a);
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const TAU = Math.PI * 2;
-const STEP = 1 / 60;
+const STEP = tuning.simStepSec;
 
 // Towers: per-level stats (index 0..2).
 const TOWERS = {
@@ -35,11 +37,13 @@ const QUIPS = [
   "They've brought mates.", "Who left the screen door open?", "Hide the snags.", "It's a plague, mate.", "DROP BEAR. Again.",
 ];
 
-let mode = "menu", s = null, sel = null, hover = null;
+let mode = "menu", s = null, sel = null, hover = null, preview = null;
+let drag = null;
+const waveInput = new WaveInput();
 const progress = createProgress("esky");
 let best = progress.data;
 let land = false, scale = 1, dpr = 1, bw = 0, bh = 0, ox = 0, oy = 0;
-let shake = 0, flash = 0, tod = 0;
+let impacts = true, shake = 0, shakeX = 0, shakeY = 0, tod = 0;
 const tmp = { x: 0, y: 0, dx: 0, dy: 0 };
 
 // Layout --------------------------------------------------------------------------
@@ -52,6 +56,8 @@ document.body.append(probe);
 const scr = (x, y) => (land ? [ox + y * T, oy + x * T] : [ox + x * T, oy + y * T]);
 
 function layout() {
+  cancelDrag();
+  hover = null;
   dpr = Math.min(window.devicePixelRatio || 1, 2);
   const vw = innerWidth, vh = innerHeight, cs = getComputedStyle(probe);
   const safe = { t: parseFloat(cs.paddingTop) || 0, r: parseFloat(cs.paddingRight) || 0, b: parseFloat(cs.paddingBottom) || 0, l: parseFloat(cs.paddingLeft) || 0 };
@@ -89,11 +95,13 @@ addEventListener("orientationchange", () => setTimeout(layout, 200));
 function newGame() {
   progress.start();
   acc = 0;
+  shake = shakeX = shakeY = tod = 0;
   s = { wave: 0, lives: 20, cash: 100, score: 0, kills: 0, enemies: [], towers: new Map(), shots: [], bolts: [], parts: [], floats: [], rings: [], queue: [], clock: 0, countdown: -1, cleared: true, speed: 1, lidPop: 0 };
   sel = null;
   layout();
   setMode("play");
   sound.setSong("build");
+  showSpeed();
   banner("Defend the Esky", "Tap the lawn to build");
   hud();
 }
@@ -128,6 +136,13 @@ function makeWave(n) {
   return out;
 }
 
+function requestWave() {
+  if (mode !== "play") return;
+  if (waveInput.press(s)) return sendWave();
+  if (waveInput.queued) { sound.play("click"); hudWave(); }
+  else sound.play("deny");
+}
+
 function sendWave() {
   if (mode !== "play" || s.queue.length) return;
   const early = s.countdown > 0 ? Math.ceil(s.countdown) : 0;
@@ -146,8 +161,8 @@ function sendWave() {
 
 function spawn(type, wave) {
   const p = PESTS[type], hp = Math.round(p.hp * hpMul(wave));
-  s.enemies.push({ type, hp, max: hp, d: -Math.random() * 0.3, speed: p.speed * rand(0.95, 1.05), slow: 1, slowT: 0, flash: 0, t: Math.random() * 10, x: 0, y: 0, face: 1, wob: rand(0, TAU), bounty: Math.round(p.bounty * (1 + 0.04 * (wave - 1))) });
-  if (type === "dropbear") { sound.play("roar"); shake = Math.max(shake, 4); }
+  s.enemies.push({ type, hp, max: hp, d: -Math.random() * 0.3, speed: p.speed * rand(0.95, 1.05), slow: 1, slowT: 0, t: Math.random() * 10, x: null, y: null, face: 1, wob: rand(0, TAU), bounty: Math.round(p.bounty * (1 + 0.04 * (wave - 1))) });
+  if (type === "dropbear") { sound.play("roar"); kick(tuning.bossEntryShakePx); }
 }
 
 // Towers -------------------------------------------------------------------------
@@ -165,7 +180,7 @@ function build(type, x, y) {
   sound.play("build");
   const [px, py] = scr(x + 0.5, y + 0.5);
   burst(px, py + 5, ["#e0bf85", "#b58a55", "#f4f4f4"], 12, 30);
-  shake = Math.max(shake, 1.5);
+  kick(tuning.buildShakePx);
   sel = { x, y };
   hud();
   sheet();
@@ -218,7 +233,7 @@ function fire(t, dt) {
       hit = true;
       e.slow = Math.min(e.slow, 1 - def.slow[L]);
       e.slowT = 0.7;
-      damage(e, def.dmg[L], true);
+      damage(e, def.dmg[L]);
     }
     if (!hit) { t.cd = 0.1; return; }
     t.cd = 1 / def.rate[L];
@@ -226,6 +241,7 @@ function fire(t, dt) {
     sound.play("spray");
     const [px, py] = scr(t.x, t.y);
     s.rings.push({ x: px, y: py - 6, r: 2, max: r * T, life: 0.35, col: "#f4f4f4" });
+    if (!impacts) return;
     for (let i = 0; i < 6; i++) {
       const a = rand(0, TAU), v = rand(10, r * T * 1.6);
       s.parts.push({ x: px, y: py - 10, vx: Math.cos(a) * v, vy: Math.sin(a) * v * 0.8, g: -4, life: 0.6, max: 0.6, col: Math.random() < 0.5 ? "#f4f4f4" : "#c8f0ff", size: 2, drag: 3 });
@@ -236,9 +252,9 @@ function fire(t, dt) {
   if (!e) { t.cd = 0.1; return; }
   t.cd = 1 / def.rate[L];
   t.recoil = 1;
-  t.aim = e.x < t.x ? -1 : 1;
+  t.aim = (land ? e.y < t.y : e.x < t.x) ? -1 : 1;
   if (t.type === "thong") {
-    s.shots.push({ kind: "thong", x: t.x, y: t.y - 0.3, e, dmg: def.dmg[L], spin: 0 });
+    s.shots.push({ kind: "thong", x: t.x, y: t.y, liftTiles: tuning.thongLaunchTiles, e, dmg: def.dmg[L], spin: 0 });
     sound.play("thong");
   } else if (t.type === "zap") {
     const hits = [e];
@@ -253,19 +269,19 @@ function fire(t, dt) {
       if (!next) break;
       hits.push(next);
     }
-    const pts = [scr(t.x, t.y - 0.55)];
+    const [px, py] = scr(t.x, t.y);
+    const pts = [[px, py - tuning.zapLaunchTiles * T]];
     for (const h of hits) {
       pts.push(enemyPx(h));
       damage(h, def.dmg[L] * (PESTS[h.type].fly ? 2 : 1));
     }
-    s.bolts.push({ pts, life: 0.14 });
-    flash = Math.max(flash, 0.12);
+    s.bolts.push({ pts, life: tuning.boltLifeSec });
     sound.play("zap");
   } else if (t.type === "snag") {
     // Lead the target: aim where it'll be when the snag lands.
-    const dur = 0.7;
+    const dur = tuning.snagFlightSec;
     pathAt(e.d + e.speed * e.slow * dur, tmp);
-    s.shots.push({ kind: "snag", sx: t.x, sy: t.y - 0.4, tx: tmp.x, ty: tmp.y, t: 0, dur, dmg: def.dmg[L], splash: def.splash[L] });
+    s.shots.push({ kind: "snag", sx: t.x, sy: t.y, tx: tmp.x, ty: tmp.y, t: 0, dur, dmg: def.dmg[L], splash: def.splash[L] });
     sound.play("lob");
   }
 }
@@ -277,11 +293,13 @@ function enemyPx(e) {
   return [px, py - (PESTS[e.type].fly ? 9 : 3)];
 }
 
-function damage(e, dmg, quiet) {
+function damage(e, dmg) {
   if (e.hp <= 0) return;
   e.hp -= dmg;
-  e.flash = 0.07;
-  if (e.hp > 0) return;
+  if (e.hp > 0) {
+    if (impacts) hitFlash(e, fxSec);
+    return;
+  }
   const p = PESTS[e.type];
   s.cash += e.bounty;
   s.score += e.bounty * 10;
@@ -289,23 +307,21 @@ function damage(e, dmg, quiet) {
   const [px, py] = enemyPx(e);
   burst(px, py, p.col, e.type === "dropbear" ? 50 : 14, e.type === "dropbear" ? 70 : 40);
   float(px, py - 6, "+$" + e.bounty, "#ffcd75");
-  s.rings.push({ x: px, y: py, r: 1, max: e.type === "dropbear" ? 24 : 7, life: 0.25, col: "#f4f4f4" });
+  if (impacts) s.rings.push({ x: px, y: py, r: 1, max: e.type === "dropbear" ? 24 : 7, life: 0.25, col: "#f4f4f4" });
   sound.play(p.sfx);
   sound.play("coin");
-  if (e.type === "dropbear") { shake = 8; flash = 0.3; }
-  if (!quiet) hud();
+  if (e.type === "dropbear") kick(tuning.bossKillShakePx);
 }
 
 function leak(e) {
   const p = PESTS[e.type];
   e.hp = 0;
   s.lives = Math.max(0, s.lives - p.lives);
-  s.lidPop = 1;
-  shake = Math.max(shake, 5);
-  s.hurt = 0.4;
+  kick(tuning.leakShakePx);
+  if (impacts) { s.lidPop = 1; s.hurt = tuning.leakBorderSec; }
   sound.play("leak");
   const [px, py] = scr(ESKY_AT[0], ESKY_AT[1]);
-  for (let i = 0; i < p.lives; i++) s.parts.push({ x: px, y: py - 10, vx: rand(-40, 40), vy: rand(-110, -70), g: 260, life: 1.1, max: 1.1, sprite: S.TINNY });
+  if (impacts) for (let i = 0; i < p.lives; i++) s.parts.push({ x: px, y: py - 10, vx: rand(-40, 40), vy: rand(-110, -70), g: 260, life: 1.1, max: 1.1, sprite: S.TINNY });
   float(px, py - 16, "-" + p.lives, "#e43b44");
   hud();
   if (s.lives <= 0) gameOver();
@@ -326,7 +342,9 @@ function gameOver() {
 
 // Juice ----------------------------------------------------------------------------
 
+function kick(px) { if (impacts) shake = Math.max(shake, px); }
 function burst(x, y, cols, n, v, up = 0) {
+  if (!impacts) return;
   for (let i = 0; i < n; i++) {
     const a = rand(0, TAU), sp = rand(v * 0.3, v);
     s.parts.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp + up, g: 120, life: rand(0.3, 0.7), max: 0.7, col: cols[i % cols.length], size: Math.random() < 0.3 ? 2 : 1, drag: 2 });
@@ -338,19 +356,23 @@ function float(x, y, txt, col) { s.floats.push({ x, y, txt, col, life: 0.9 }); }
 
 function update(dt) {
   s.clock += dt;
+  const incoming = s.queue.length;
   while (s.queue.length && s.queue[0].at <= s.clock) { const q = s.queue.shift(); spawn(q.type, q.wave); }
-  if (!s.queue.length && s.wave > 0 && s.countdown < 0) s.countdown = s.wave < 4 ? 20 : 14;
+  if (!s.queue.length && s.wave > 0 && s.countdown < 0) {
+    s.countdown = s.wave < 4 ? 20 : 14;
+    if (waveInput.take(s)) sendWave();
+    else hudWave();
+  } else if (s.queue.length && (incoming !== s.queue.length || shownGate !== waveInput.state(s))) hudWave();
   if (s.countdown > 0) {
     const before = Math.ceil(s.countdown);
     s.countdown -= dt;
-    if (Math.ceil(s.countdown) !== before) hudWave();
     if (s.countdown <= 0) sendWave();
+    else if (Math.ceil(s.countdown) !== before) hudWave();
   }
 
   for (const e of s.enemies) {
     if (e.hp <= 0) continue;
     e.t += dt;
-    e.flash = Math.max(0, e.flash - dt);
     if ((e.slowT -= dt) <= 0) e.slow = 1;
     e.d += e.speed * e.slow * dt;
     if (e.d >= PATH_LEN) { leak(e); continue; }
@@ -362,35 +384,37 @@ function update(dt) {
     wy += tmp.dx * w;
     const sdx = land ? tmp.dy : tmp.dx;
     if (Math.abs(sdx) > 0.1) e.face = sdx > 0 ? 1 : -1;
+    e.prevX = e.x;
+    e.prevY = e.y;
     e.x = wx;
     e.y = wy;
   }
   if (s.enemies.some((e) => e.hp <= 0)) s.enemies = s.enemies.filter((e) => e.hp > 0);
   if (mode !== "play") return;
 
+  // Refresh the wallet once per combat step, including spray and chain kills.
+  const killsBefore = s.kills;
   for (const t of s.towers.values()) fire(t, dt);
 
   for (const sh of s.shots) {
     if (sh.kind === "thong") {
-      const tx = sh.e.x, ty = sh.e.y - (PESTS[sh.e.type].fly ? 0.5 : 0.15);
-      const dx = tx - sh.x, dy = ty - sh.y, d = Math.hypot(dx, dy), v = 9 * dt;
-      sh.spin += dt * 20;
-      if (d <= v) {
+      const lift = PESTS[sh.e.type].fly ? tuning.thongFlyerTiles : tuning.thongGroundTiles;
+      if (advanceThong(sh, lift, dt)) {
         sh.dead = true;
         if (sh.e.hp > 0) { damage(sh.e, sh.dmg); sound.play("slap"); const [px, py] = enemyPx(sh.e); burst(px, py, ["#41a6f6", "#f4f4f4"], 4, 25); }
-      } else { sh.x += (dx / d) * v; sh.y += (dy / d) * v; }
+      }
     } else {
+      sh.prevT = sh.t;
       sh.t += dt;
       if (sh.t >= sh.dur) {
         sh.dead = true;
         for (const e of s.enemies) if (e.hp > 0 && !PESTS[e.type].fly && (e.x - sh.tx) ** 2 + (e.y - sh.ty) ** 2 <= sh.splash ** 2) damage(e, sh.dmg);
         const [px, py] = scr(sh.tx, sh.ty);
         burst(px, py, ["#ef7d57", "#ffcd75", "#b13e53", "#333c57"], 22, 55, -30);
-        for (let i = 0; i < 5; i++) s.parts.push({ x: px + rand(-4, 4), y: py, vx: rand(-6, 6), vy: rand(-20, -10), g: -6, life: 1.2, max: 1.2, col: "#566c86", size: 3, drag: 1 });
+        if (impacts) for (let i = 0; i < 5; i++) s.parts.push({ x: px + rand(-4, 4), y: py, vx: rand(-6, 6), vy: rand(-20, -10), g: -6, life: 1.2, max: 1.2, col: "#566c86", size: 3, drag: 1 });
         s.rings.push({ x: px, y: py, r: 2, max: sh.splash * T, life: 0.3, col: "#ffcd75" });
         scorch(px, py);
-        shake = Math.max(shake, 2.5);
-        flash = Math.max(flash, 0.15);
+        kick(tuning.snagShakePx);
         sound.play("boom", 0.8);
       }
     }
@@ -405,7 +429,7 @@ function update(dt) {
     sound.sting("clear", "build");
     banner("Sorted", `Wave ${s.wave} cleared · +$${bonus}`);
     hud();
-  }
+  } else if (s.kills !== killsBefore) hud();
 }
 
 function scorch(px, py) {
@@ -416,7 +440,23 @@ function scorch(px, py) {
   }
 }
 
+function smoke(dt) {
+  for (const t of s.towers.values()) {
+    if (t.type !== "snag" || !smokeCount(t, dt, tuning.grillPuffsPerSec)) continue;
+    const [x, y] = scr(t.x, t.y);
+    s.parts.push({ x: x + rand(-3, 3), y: y + 8 - S.TOWER_ART.snag.height, vx: rand(-3, 3), vy: -10, g: -3, life: 1.2, max: 1.2, col: "#94b0c2", size: 1, drag: 0.5 });
+  }
+  for (const sh of s.shots) {
+    if (sh.kind !== "snag") continue;
+    const count = smokeCount(sh, dt, tuning.trailPuffsPerSec);
+    if (!count) continue;
+    const pose = shotPose(sh, 1, T), [x, y] = scr(pose.x, pose.y);
+    for (let i = 0; i < count; i++) s.parts.push({ x, y: y - pose.liftPx, vx: rand(-5, 5), vy: -8, g: -4, life: 0.5, max: 0.5, col: "#94b0c2", size: 1, drag: 1 });
+  }
+}
+
 function updateFx(dt) {
+  if (impacts) smoke(dt);
   for (const p of s.parts) {
     p.life -= dt;
     p.vy += p.g * dt;
@@ -425,16 +465,16 @@ function updateFx(dt) {
     p.y += p.vy * dt;
   }
   s.parts = s.parts.filter((p) => p.life > 0);
-  for (const f of s.floats) { f.life -= dt; f.y -= 18 * dt; }
+  for (const f of s.floats) { f.life -= dt; if (impacts) f.y -= 18 * dt; }
   s.floats = s.floats.filter((f) => f.life > 0);
   for (const b of s.bolts) b.life -= dt;
   s.bolts = s.bolts.filter((b) => b.life > 0);
-  for (const r of s.rings) { r.life -= dt; r.r += (r.max - r.r) * Math.min(1, dt * 14); }
+  const ringBlend = impacts ? 1 - Math.exp(-tuning.ringEasePerSec * dt) : 1;
+  for (const r of s.rings) { r.life -= dt; r.r += (r.max - r.r) * ringBlend; }
   s.rings = s.rings.filter((r) => r.life > 0);
   s.lidPop = Math.max(0, s.lidPop - dt * 2.5);
   s.hurt = Math.max(0, (s.hurt || 0) - dt);
-  shake = Math.max(0, shake - dt * 20);
-  flash = Math.max(0, flash - dt);
+  shake = Math.max(0, shake - dt * tuning.shakeDecayPxPerSec);
   // Time of day drifts with the waves: arvo, golden hour, dusk, night, dawn.
   const goal = (s.wave % 8) / 8;
   let diff = goal - (tod % 1);
@@ -472,13 +512,20 @@ function light(x, y, r, col, a = 1) {
   g.globalAlpha = 1;
 }
 
-function circleDots(cx, cy, r, col, t) {
+function circleDots(cx, cy, r, col, t, guide = false) {
+  const n = Math.max(16, Math.floor(r * (guide ? tuning.rangeDotsPerPx : 1.5)));
   g.fillStyle = col;
-  const n = Math.max(16, Math.floor(r * 1.5));
   for (let i = 0; i < n; i++) {
     if ((i + Math.floor(t * 8)) % 3 === 0) continue;
     const a = (i / n) * TAU;
-    g.fillRect(Math.round(cx + Math.cos(a) * r), Math.round(cy + Math.sin(a) * r), 1, 1);
+    const x = Math.round(cx + Math.cos(a) * r), y = Math.round(cy + Math.sin(a) * r);
+    if (guide) {
+      // A dark edge keeps the preview legible over sand as well as grass.
+      g.fillStyle = "#1a1c2c";
+      g.fillRect(x, y + 1, 1, 1);
+      g.fillStyle = col;
+    }
+    g.fillRect(x, y, 1, 1);
   }
 }
 
@@ -496,14 +543,16 @@ function lightingTint() {
   return { night, gold };
 }
 
-function render(time) {
+function render(now) {
   g.globalCompositeOperation = "source-over";
   g.drawImage(bg, 0, 0);
   if (!s) { present(); return; }
-  const now = time / 1000;
+  if (!impacts) now = 0; // static range dashes, idle animation and lights
+  const alpha = tuning.smoothMotionEnabled && (mode === "play" || mode === "paused") ? acc / STEP : 1;
 
   // Selection / hover.
-  const focus = sel || hover;
+  // The highlighted tile must be the one the keyboard shortcuts will act on.
+  const focus = preview ? sel : hover || sel;
   if (focus && mode === "play") {
     const [px, py] = scr(focus.x, focus.y);
     const t = s.towers.get(key(focus.x, focus.y));
@@ -513,35 +562,35 @@ function render(time) {
     g.fillStyle = "#f4f4f4";
     for (const [cx, cy] of [[0, 0], [T - 3, 0], [0, T - 1], [T - 3, T - 1]]) g.fillRect(px + cx, py + cy, 3, 1);
     for (const [cx, cy] of [[0, 0], [T - 1, 0], [0, T - 3], [T - 1, T - 3]]) g.fillRect(px + cx, py + cy, 1, 3);
-    if (t) circleDots(px + T / 2, py + T / 2, TOWERS[t.type].range[t.lvl] * T, "#f4f4f4", now);
+    if (t) circleDots(px + T / 2, py + T / 2, TOWERS[t.type].range[t.lvl] * T, "#f4f4f4", now, true);
+    if (preview) circleDots(px + T / 2, py + T / 2, preview.rangeTiles * T, tuning.previewColorHex, now, true);
   }
 
   // Depth-sorted sprites.
   const items = [];
   for (const t of s.towers.values()) items.push({ y: scr(t.x, t.y)[1], t });
-  for (const e of s.enemies) if (e.d > -0.2) items.push({ y: scr(e.x, e.y)[1] + (PESTS[e.type].fly ? 6 : 0), e });
+  for (const e of s.enemies) if (e.d > -0.2 && e.hp > 0) {
+    const [px, py] = scr(blend(e.prevX, e.x, alpha), blend(e.prevY, e.y, alpha));
+    items.push({ y: py + (PESTS[e.type].fly ? 6 : 0), px, py, e });
+  }
   items.push({ y: scr(ESKY_AT[0], ESKY_AT[1])[1] + 2, esky: true });
   items.sort((a, b) => a.y - b.y);
 
   for (const it of items) {
     if (it.t) drawTower(it.t, now);
-    else if (it.e) drawPest(it.e);
+    else if (it.e) drawPest(it.e, it.px, it.py);
     else drawEsky(now);
   }
 
-  // Shots.
+  // Project the ground point first: height is vertical on both phone axes.
   for (const sh of s.shots) {
+    const pose = shotPose(sh, alpha, T), [px, py] = scr(pose.x, pose.y);
     if (sh.kind === "thong") {
-      const [px, py] = scr(sh.x, sh.y);
-      const fr = S.THONG_FRAMES[Math.floor(sh.spin) % 4];
-      g.drawImage(fr, Math.round(px - fr.width / 2), Math.round(py - fr.height / 2));
+      const fr = S.THONG_FRAMES[Math.floor((sh.spin % 1) * S.THONG_FRAMES.length)];
+      g.drawImage(fr, Math.round(px - fr.width / 2), Math.round(py - pose.liftPx - fr.height / 2));
     } else {
-      const u = sh.t / sh.dur, x = sh.sx + (sh.tx - sh.sx) * u, y = sh.sy + (sh.ty - sh.sy) * u;
-      const [px, py] = scr(x, y), [gx, gy] = scr(sh.sx + (sh.tx - sh.sx) * u, sh.sy + (sh.ty - sh.sy) * u + 0.4);
-      shadow(gx, gy, 4);
-      const h = Math.sin(u * Math.PI) * 26;
-      g.drawImage(S.SNAG, Math.round(px - 3), Math.round(py - h - 1));
-      if (Math.random() < 0.5) s.parts.push({ x: px, y: py - h, vx: rand(-5, 5), vy: -8, g: -4, life: 0.5, max: 0.5, col: "#94b0c2", size: 1, drag: 1 });
+      shadow(px, py, 4);
+      g.drawImage(S.SNAG, Math.round(px - 3), Math.round(py - pose.liftPx - 1));
     }
   }
 
@@ -585,20 +634,18 @@ function render(time) {
     const [ex, ey] = scr(ESKY_AT[0], ESKY_AT[1]);
     light(ex, ey - 4, 26, "#ffcd75", night * 0.35);
   }
-  for (const b of s.bolts) {
+  if (impacts) for (const b of s.bolts) {
     for (let i = 1; i < b.pts.length; i++) light(b.pts[i][0], b.pts[i][1], 10, "#73eff7", 0.8);
   }
-  for (const r of s.rings) if (r.col === "#ffcd75") light(r.x, r.y, 24, "#ef7d57", r.life * 2);
+  if (impacts) for (const r of s.rings) if (r.col === "#ffcd75") light(r.x, r.y, 24, "#ef7d57", r.life * 2);
   g.globalCompositeOperation = "source-over";
   for (const b of s.bolts) drawBolt(b);
 
   // Floating numbers.
   for (const f of s.floats) {
-    if (f.life < 0.2 && Math.floor(f.life * 40) % 2) continue;
     S.text(g, f.txt, f.x, f.y, f.col);
   }
-  if (flash > 0) { g.fillStyle = `rgba(255,255,255,${Math.min(0.25, flash)})`; g.fillRect(0, 0, bw, bh); }
-  if (s.hurt > 0) {
+  if (impacts && s.hurt > 0) {
     g.fillStyle = `rgba(228,59,68,${s.hurt * 0.5})`;
     g.fillRect(0, 0, bw, 3); g.fillRect(0, bh - 3, bw, 3); g.fillRect(0, 0, 3, bh); g.fillRect(bw - 3, 0, 3, bh);
   }
@@ -606,8 +653,9 @@ function render(time) {
 }
 
 function present() {
-  const sx = shake > 0 ? Math.round(rand(-shake, shake)) : 0, sy = shake > 0 ? Math.round(rand(-shake, shake)) : 0;
-  ctx.drawImage(buf, sx * scale, sy * scale, bw * scale, bh * scale);
+  if (impacts && shake > 0) [shakeX, shakeY] = shakeOffset(shake, fxSec);
+  else shakeX = shakeY = 0;
+  ctx.drawImage(buf, shakeX * scale, shakeY * scale, bw * scale, bh * scale);
 }
 
 function drawBolt(b) {
@@ -616,10 +664,11 @@ function drawBolt(b) {
     const n = Math.max(2, Math.floor(Math.hypot(bx - ax, by - ay) / 4));
     let px = ax, py = ay;
     for (let j = 1; j <= n; j++) {
-      const u = j / n, jit = j === n ? 0 : 2.5;
-      const x = ax + (bx - ax) * u + rand(-jit, jit), y = ay + (by - ay) * u + rand(-jit, jit);
+      const u = j / n, jit = !impacts || j === n ? 0 : tuning.boltJitterPx;
+      const phase = (fxSec * tuning.boltJitterHz + u) * TAU + j;
+      const x = ax + (bx - ax) * u + Math.sin(phase) * jit, y = ay + (by - ay) * u + Math.cos(phase) * jit;
       line(px, py, x, y, "#3b5dc9", 1);
-      line(px, py, x, y, b.life > 0.07 ? "#f4f4f4" : "#73eff7", 0);
+      line(px, py, x, y, impacts && b.life > tuning.boltLifeSec - tuning.boltBrightSec ? "#f4f4f4" : "#73eff7", 0);
       px = x; py = y;
     }
   }
@@ -643,8 +692,8 @@ function line(x0, y0, x1, y1, col, thick) {
 function drawTower(t, now) {
   const [px, py] = scr(t.x, t.y);
   const art = S.TOWER_ART[t.type];
-  const bounce = t.drop > 0 ? -Math.round(Math.abs(Math.sin(t.drop * 7)) * t.drop * 10) : 0;
-  const x = Math.round(px - art.width / 2), y = Math.round(py + 7 - art.height) + bounce + (t.recoil > 0.5 ? 1 : 0);
+  const bounce = impacts && t.drop > 0 ? -Math.round(Math.abs(Math.sin(t.drop * 7)) * t.drop * 10) : 0;
+  const x = Math.round(px - art.width / 2), y = Math.round(py + 7 - art.height) + bounce + (impacts && t.recoil > 0.5 ? 1 : 0);
   // Paver base, upgraded to sandstone then brick.
   g.fillStyle = ["#94b0c2", "#ffcd75", "#b13e53"][t.lvl];
   g.fillRect(Math.round(px - 7), Math.round(py + 3), 14, 4);
@@ -655,17 +704,15 @@ function drawTower(t, now) {
   else g.drawImage(art, x, y);
   // Level pips.
   for (let i = 0; i <= t.lvl; i++) { g.fillStyle = "#1a1c2c"; g.fillRect(Math.round(px - 5 + i * 4), Math.round(py + 4), 3, 2); g.fillStyle = "#ffcd75"; g.fillRect(Math.round(px - 4 + i * 4), Math.round(py + 4), 1, 1); }
-  if (t.type === "snag" && Math.random() < 0.06) s.parts.push({ x: px + rand(-3, 3), y: y + 1, vx: rand(-3, 3), vy: -10, g: -3, life: 1.2, max: 1.2, col: "#94b0c2", size: 1, drag: 0.5 });
-  if (t.type === "zap" && Math.sin(now * 23 + t.x * 9) > 0.7) { g.fillStyle = "#f4f4f4"; g.fillRect(x + 3 + Math.floor(now * 30) % 4, y + 5, 1, 1); }
+  if (impacts && t.type === "zap" && Math.sin(now * TAU * tuning.zapSparkHz + t.x * 9) > 0.7) { g.fillStyle = "#f4f4f4"; g.fillRect(x + 3 + Math.floor(now * 30) % 4, y + 5, 1, 1); }
 }
 
-function drawPest(e) {
+function drawPest(e, px, py) {
   const p = PESTS[e.type], spr = S.PESTS[e.type];
-  const [px, py] = scr(e.x, e.y);
-  const frame = Math.floor(e.t * (p.fly ? 14 : 5)) % 2;
-  const set = e.flash > 0 ? (e.face > 0 ? spr.flash : spr.flashL) : (e.face > 0 ? spr.r : spr.l);
-  const hop = e.type === "toad" ? Math.round(Math.abs(Math.sin(e.t * 5)) * 3) : 0;
-  const lift = p.fly ? 9 + Math.round(Math.sin(e.t * 6 + e.wob)) : 0;
+  const frame = impacts ? Math.floor(e.t * (p.fly ? 14 : 5)) % 2 : 0;
+  const set = impacts && e.flashUntilSec > fxSec ? (e.face > 0 ? spr.flash : spr.flashL) : (e.face > 0 ? spr.r : spr.l);
+  const hop = impacts && e.type === "toad" ? Math.round(Math.abs(Math.sin(e.t * 5)) * 3) : 0;
+  const lift = p.fly ? 9 + (impacts ? Math.round(Math.sin(e.t * 6 + e.wob)) : 0) : 0;
   shadow(px, py + 3, Math.max(4, spr.w - 4));
   const x = Math.round(px - spr.w / 2), y = Math.round(py + 4 - spr.h - lift - hop);
   g.drawImage(set[frame], x, y);
@@ -684,7 +731,7 @@ function drawEsky(now) {
   const x = Math.round(px - S.ESKY.width / 2), y = Math.round(py + 6 - S.ESKY.height);
   shadow(px, py + 5, S.ESKY.width);
   g.drawImage(S.ESKY, x, y);
-  const pop = s.lidPop > 0 ? Math.round(Math.sin(s.lidPop * Math.PI) * 6) : 0;
+  const pop = impacts && s.lidPop > 0 ? Math.round(Math.sin(s.lidPop * Math.PI) * 6) : 0;
   g.drawImage(S.ESKY_LID, x, y - pop);
   // Condensation sparkle.
   if (Math.sin(now * 2) > 0.95) { g.fillStyle = "#f4f4f4"; g.fillRect(x + 3, y + 6, 1, 1); }
@@ -694,10 +741,13 @@ function drawEsky(now) {
 
 function setMode(m) {
   mode = m;
+  last = performance.now();
   document.body.dataset.state = m;
   if (m === "menu" || m === "over") progress.menu();
   if (m === "menu") sound.setSong("menu");
-  if (m !== "play") { sel = null; sheet(); }
+  waveInput.reset();
+  if (m !== "play") { drag = hover = sel = null; sheet(); }
+  if (s && s.queue.length) hudWave();
 }
 
 function hud() {
@@ -709,11 +759,20 @@ function hud() {
   if (sel) refreshSheet();
 }
 
+let shownGate, shownLabel;
 function hudWave() {
-  $("wave").textContent = s.wave ? "Wave " + s.wave : "Ready";
-  const b = $("send");
-  b.disabled = s.queue.length > 0;
-  b.innerHTML = s.wave === 0 ? "Let 'em come <small>Space</small>" : s.queue.length ? "Incoming…" : `Next wave <small>${Math.ceil(s.countdown)}s · +$${Math.ceil(s.countdown)}</small>`;
+  const wave = s.wave ? "Wave " + s.wave : "Ready";
+  if ($("wave").textContent !== wave) $("wave").textContent = wave;
+  const b = $("send"), gate = waveInput.state(s);
+  if (gate !== shownGate) {
+    b.dataset.gate = shownGate = gate;
+    b.disabled = gate === "locked" || gate === "queued";
+  }
+  const seconds = Math.ceil(s.countdown);
+  const label = gate === "queued" ? "Wave queued" : gate === "open" ? "Queue next wave" :
+    gate === "locked" ? `Incoming… <small>${s.queue.length} to spawn</small>` : s.wave === 0 ? "Let 'em come <small>Space</small>" :
+    `Next wave <small>${seconds}s · +$${seconds}</small>`;
+  if (label !== shownLabel) b.innerHTML = shownLabel = label;
 }
 
 let bannerTimer = 0;
@@ -724,11 +783,12 @@ function banner(title, sub) {
   void el.offsetWidth;
   el.classList.add("show");
   clearTimeout(bannerTimer);
-  bannerTimer = setTimeout(() => el.classList.remove("show"), 2200);
+  bannerTimer = setTimeout(() => el.classList.remove("show"), tuning.bannerSec * 1000);
 }
 
 function deny(what) {
   const btn = what === "up" ? document.querySelector('#sheet [data-act="up"]') : document.querySelector(`#sheet [data-type="${what}"]`);
+  if (!impacts) { if (btn) previewRange(btn); return; }
   btn?.classList.remove("nope");
   void btn?.offsetWidth;
   btn?.classList.add("nope");
@@ -745,6 +805,7 @@ $("i-lives").src = S.icon(S.TINNY, 4);
 $("i-cash").src = S.icon(S.COIN, 4);
 
 function sheet() {
+  preview = null;
   const el = $("sheet");
   if (!sel || mode !== "play") { el.hidden = true; return; }
   const t = s.towers.get(key(sel.x, sel.y));
@@ -761,6 +822,13 @@ function sheet() {
       return `<button data-type="${k}" type="button"><img src="${ICONS[k]}" alt=""><b>${d.name}</b><span>$${d.cost[0]}</span><small>${d.blurb}</small><kbd>${i + 1}</kbd></button>`;
     }).join("")}</div>`;
   } else { el.hidden = true; return; }
+  if (!s.wave) $("banner").classList.remove("show");
+  if (tuning.previewEnabled && (!t || t.lvl < 2)) {
+    const plan = document.createElement("div");
+    plan.id = "plan";
+    plan.textContent = rangeHint();
+    el.append(plan);
+  }
   el.hidden = false;
   refreshSheet();
   placeSheet();
@@ -772,7 +840,46 @@ function refreshSheet() {
   for (const b of el.querySelectorAll("[data-type]")) b.classList.toggle("poor", s.cash < TOWERS[b.dataset.type].cost[0]);
   const t = s.towers.get(key(sel.x, sel.y)), up = el.querySelector('[data-act="up"]');
   if (t && up) up.classList.toggle("poor", s.cash < TOWERS[t.type].cost[t.lvl + 1]);
+  if (preview) {
+    const short = preview.cost - s.cash;
+    $("plan").textContent = `Range ${preview.rangeTiles} tiles` + (short > 0 ? ` · Need $${short} more` : "");
+  }
 }
+
+// A press previews immediately. Only a native button click spends money.
+const rangeHint = () => matchMedia("(pointer: coarse)").matches ? "Hold for range" : "Hover for range";
+function previewRange(button) {
+  const plan = $("plan");
+  if (!plan || mode !== "play" || !sel || preview?.button === button) return;
+  preview?.button.classList.remove("preview");
+  preview = null;
+  if (!button) {
+    plan.textContent = rangeHint();
+    return;
+  }
+  const t = s.towers.get(key(sel.x, sel.y));
+  const def = TOWERS[button.dataset.type || t.type], level = t ? t.lvl + 1 : 0;
+  preview = { button, rangeTiles: def.range[level], cost: def.cost[level] };
+  button.classList.add("preview");
+  refreshSheet();
+}
+
+const options = $("sheet");
+const option = (e) => e.target.closest('button[data-type], button[data-act="up"]');
+options.addEventListener("pointerover", (e) => { if (e.pointerType === "mouse") previewRange(option(e)); });
+options.addEventListener("pointerdown", (e) => previewRange(option(e)));
+options.addEventListener("pointerout", (e) => { if (!option(e)?.contains(e.relatedTarget)) previewRange(null); });
+options.addEventListener("pointercancel", () => previewRange(null));
+// A sideways slide off a card cancels the purchase. Don't let the browser
+// interpret it as a fling and consume the next tap to stop that fling.
+options.addEventListener("touchmove", (e) => {
+  if (!preview || !e.cancelable || e.touches.length !== 1) return;
+  const { clientX, clientY } = e.touches[0];
+  const r = preview.button.getBoundingClientRect();
+  if (clientY >= r.top && clientY <= r.bottom && (clientX < r.left || clientX > r.right)) e.preventDefault();
+}, { passive: false });
+options.addEventListener("focusin", (e) => { if (e.target.matches(":focus-visible")) previewRange(option(e)); });
+options.addEventListener("focusout", () => previewRange(null));
 
 // Dock the sheet on the side of the screen away from the selected tile.
 function placeSheet() {
@@ -783,32 +890,111 @@ function placeSheet() {
   el.className = document.body.classList.contains("compact") ? (cx > innerWidth / 2 ? "left" : "right") : (cy > innerHeight / 2 ? "top" : "bottom");
 }
 
-$("sheet").addEventListener("click", (e) => {
+options.addEventListener("click", (e) => {
   const b = e.target.closest("button");
   if (!b || !sel || mode !== "play") return;
+  // A finger can slide off to cancel even under implicit pointer capture.
+  if (e.detail && !b.contains(document.elementFromPoint(e.clientX, e.clientY))) return;
   const t = s.towers.get(key(sel.x, sel.y));
   if (b.dataset.type) build(b.dataset.type, sel.x, sel.y);
   else if (b.dataset.act === "up" && t) upgrade(t);
   else if (b.dataset.act === "sell" && t) sell(t);
 });
 
-function tileFromEvent(e) {
-  const k = dpr / scale, bx = e.clientX * k, by = e.clientY * k;
-  const a = Math.floor((bx - ox) / T), b = Math.floor((by - oy) / T);
+function tileFromEvent(e, previous) {
+  const k = dpr / scale;
+  const a = (e.clientX * k - ox - shakeX) / T, b = (e.clientY * k - oy - shakeY) / T;
   const x = land ? b : a, y = land ? a : b;
-  return x >= 0 && y >= 0 && x < COLS && y < ROWS ? { x, y } : null;
+  if (e.pointerType !== "mouse") return lawnCell(x, y, tileAt, previous);
+  return x >= 0 && y >= 0 && x < COLS && y < ROWS ? { x: Math.floor(x), y: Math.floor(y) } : null;
 }
 
+const sameCell = (a, b) => a?.x === b?.x && a?.y === b?.y;
+function moveDrag(e) {
+  if (drag?.id !== e.pointerId) return;
+  const at = tileFromEvent(e, drag.at);
+  if (sameCell(at, drag.at)) return;
+  sel = drag.at = at;
+  sheet();
+}
+function cancelDrag(e) {
+  if (!drag || (e && drag.id !== e.pointerId)) return;
+  sel = drag.before;
+  drag = null;
+  sheet();
+}
 canvas.addEventListener("pointerdown", (e) => {
-  if (mode !== "play") return;
+  if (mode !== "play" || !e.isPrimary || e.button !== 0 || drag) return;
   e.preventDefault();
-  const t = tileFromEvent(e);
-  if (!t || (sel && sel.x === t.x && sel.y === t.y) || (tileAt(t.x, t.y) !== 0 && !s.towers.has(key(t.x, t.y)))) sel = null;
-  else { sel = t; sound.play("click"); }
+  hover = null;
+  const at = tileFromEvent(e);
+  if (e.pointerType !== "mouse" && tuning.placementEnabled) {
+    drag = { id: e.pointerId, before: sel, at };
+    canvas.setPointerCapture(e.pointerId);
+  }
+  sel = at && !sameCell(sel, at) && tileAt(at.x, at.y) === 0 ? at : null;
+  if (sel) sound.play("click");
   sheet();
 });
-canvas.addEventListener("pointermove", (e) => { hover = e.pointerType === "mouse" ? tileFromEvent(e) : null; });
+canvas.addEventListener("pointermove", (e) => {
+  if (mode !== "play") return;
+  if (drag) moveDrag(e);
+  else hover = e.pointerType === "mouse" ? tileFromEvent(e) : null;
+});
+canvas.addEventListener("pointerup", (e) => {
+  if (drag?.id !== e.pointerId) return;
+  moveDrag(e);
+  drag = null;
+});
+canvas.addEventListener("pointercancel", cancelDrag);
+canvas.addEventListener("lostpointercapture", cancelDrag);
 canvas.addEventListener("pointerleave", () => { hover = null; });
+
+// Safari can ignore viewport restrictions. Only the pointer-driven yard
+// cancels touch boundaries: buttons still need their native click, panels scroll.
+const blockPinch = (e) => { if (e.cancelable && e.touches.length > 1) e.preventDefault(); };
+for (const type of ["gesturestart", "gesturechange", "gestureend"]) {
+  addEventListener(type, (e) => e.preventDefault(), { passive: false });
+}
+canvas.addEventListener("touchstart", blockPinch, { passive: false });
+addEventListener("touchmove", blockPinch, { passive: false });
+let lastTapSec = -Infinity;
+canvas.addEventListener("touchend", (e) => {
+  const nowSec = performance.now() / 1000;
+  if (e.cancelable && nowSec - lastTapSec < tuning.doubleTapSec) e.preventDefault();
+  lastTapSec = nowSec;
+}, { passive: false });
+
+const motionQuery = matchMedia("(prefers-reduced-motion: reduce)");
+let userReduced = storage.get("esky.reduceMotion") === "1";
+function syncMotion() {
+  impacts = impactsAllowed(motionQuery.matches, userReduced);
+  document.body.dataset.motion = impacts ? "full" : "reduced";
+  for (const button of document.querySelectorAll(".motion")) {
+    button.disabled = motionQuery.matches || !tuning.impactsEnabled;
+    button.setAttribute("aria-pressed", String(!impacts));
+    button.textContent = "Reduce motion: " + (motionQuery.matches ? "System" : impacts ? "Off" : "On");
+  }
+  if (!impacts) {
+    shake = shakeX = shakeY = 0;
+    for (const el of document.querySelectorAll(".nope")) el.classList.remove("nope");
+    if (s) {
+      s.parts.length = s.rings.length = 0;
+      s.lidPop = s.hurt = 0;
+      for (const e of s.enemies) e.flashUntilSec = 0;
+    }
+  }
+}
+for (const button of document.querySelectorAll(".motion")) button.onclick = () => {
+  userReduced = !userReduced;
+  storage.set("esky.reduceMotion", userReduced ? "1" : "0");
+  syncMotion();
+};
+motionQuery.addEventListener("change", syncMotion);
+document.body.style.setProperty("--banner-duration", tuning.bannerSec + "s");
+document.body.style.setProperty("--denial-duration", tuning.denialSec + "s");
+document.body.style.setProperty("--denial-shake", tuning.denialShakePx + "px");
+syncMotion();
 
 function setMute(m) {
   if (m !== sound.muted) sound.toggleMute();
@@ -832,7 +1018,7 @@ $("play").onclick = $("again").onclick = () => newGame();
 $("resume").onclick = () => { setMode("play"); sound.setSong(s.queue.length || s.enemies.length ? (s.wave % 5 ? "wave" : "boss") : "build"); };
 $("quit").onclick = $("to-menu").onclick = () => { setMode("menu"); showBest(); };
 $("pause-btn").onclick = () => pause();
-$("send").onclick = () => sendWave();
+$("send").onclick = requestWave;
 $("speed").onclick = () => toggleSpeed();
 
 function pause() {
@@ -840,17 +1026,23 @@ function pause() {
   setMode("paused");
   sound.setSong("menu");
 }
-function toggleSpeed() {
-  if (!s) return;
-  s.speed = s.speed === 1 ? 2 : 1;
+function showSpeed() {
   $("speed").textContent = s.speed === 1 ? "▶ 1×" : "⏩ 2×";
   $("speed").classList.toggle("on", s.speed > 1);
+}
+function toggleSpeed() {
+  if (mode !== "play") return;
+  s.speed = s.speed === 1 ? 2 : 1;
+  hudWave();
+  showSpeed();
   sound.play("click");
 }
 function showBest() { $("best").textContent = best.score ? `Best: ${best.score.toLocaleString()} · wave ${best.wave}` : ""; }
 showBest();
 
 addEventListener("keydown", (e) => {
+  if (e.repeat) { if (e.code === "Space" && mode === "play") e.preventDefault(); return; }
+  if (e.code === "Enter" && e.target.matches?.("button, input, a")) return;
   if (e.code === "KeyM") return setMute(!sound.muted);
   if (e.code === "Enter" && (mode === "menu" || mode === "over")) return newGame();
   if (e.code === "Escape" || e.code === "KeyP") {
@@ -859,9 +1051,9 @@ addEventListener("keydown", (e) => {
     if (mode === "paused") return $("resume").click();
   }
   if (mode !== "play") return;
-  const at = hover || sel;
+  const at = preview ? sel : hover || sel;
   const t = at && s.towers.get(key(at.x, at.y));
-  if (e.code === "Space") { e.preventDefault(); sendWave(); }
+  if (e.code === "Space") { e.preventDefault(); requestWave(); }
   else if (e.code === "KeyF") toggleSpeed();
   else if (/^Digit[1-4]$/.test(e.code) && at && !t) build(ORDER[+e.code.slice(5) - 1], at.x, at.y);
   else if (e.code === "KeyU" && t) upgrade(t);
@@ -872,17 +1064,25 @@ lifecycle(() => { hover = null; pause(); }, () => { last = performance.now(); ac
 
 // Loop -----------------------------------------------------------------------------
 
-let last = performance.now(), acc = 0;
+let last = performance.now(), acc = 0, fxSec = 0;
 function frame(now) {
-  const dt = clamp((now - last) / 1000, 0, 0.1);
+  const dt = clamp((now - last) / 1000, 0, tuning.maxCatchupSec);
   last = now;
+  if (mode !== "paused") fxSec += dt;
   if (s && mode === "play") {
     acc += dt * s.speed;
     while (mode === "play" && acc >= STEP) { update(STEP); acc -= STEP; }
   }
-  if (s && mode === "menu") for (const e of s.enemies) { e.t += dt; e.d = (e.d + dt * 0.4) % PATH_LEN; pathAt(e.d, tmp); e.x = tmp.x; e.y = tmp.y; const sdx = land ? tmp.dy : tmp.dx; if (Math.abs(sdx) > 0.1) e.face = sdx > 0 ? 1 : -1; }
+  if (s && mode === "menu") for (const e of s.enemies) {
+    if (impacts) { e.t += dt; e.d = (e.d + dt * 0.4) % PATH_LEN; }
+    pathAt(e.d, tmp);
+    e.x = tmp.x;
+    e.y = tmp.y;
+    const sdx = land ? tmp.dy : tmp.dx;
+    if (Math.abs(sdx) > 0.1) e.face = sdx > 0 ? 1 : -1;
+  }
   if (s && mode !== "paused") updateFx(dt);
-  render(now);
+  render(fxSec);
   requestAnimationFrame(frame);
 }
 
@@ -892,7 +1092,7 @@ s = { wave: 0, enemies: [], towers: new Map(), shots: [], bolts: [], parts: [], 
 for (const [type, x, y, lvl] of [["thong", 3, 3, 0], ["zap", 5, 6, 1], ["snag", 0, 7, 2], ["spray", 6, 9, 0]]) s.towers.set(key(x, y), { type, lvl, x: x + 0.5, y: y + 0.5, tx: x, ty: y, cd: 0, recoil: 0, drop: 0, aim: 1 });
 for (let i = 0; i < 9; i++) spawnDemo(["fly", "mozzie", "toad", "magpie"][i % 4], i * 3.6 + 1);
 function spawnDemo(type, d) {
-  s.enemies.push({ type, hp: 1, max: 1, d, speed: 0, slow: 1, slowT: 0, flash: 0, t: Math.random() * 9, x: 0, y: 0, face: 1, wob: 0 });
+  s.enemies.push({ type, hp: 1, max: 1, d, speed: 0, slow: 1, slowT: 0, t: Math.random() * 9, x: 0, y: 0, face: 1, wob: 0 });
 }
 requestAnimationFrame(frame);
 progress.mount({

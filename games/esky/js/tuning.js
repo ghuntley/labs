@@ -1,0 +1,51 @@
+// Flip one switch at a time for the comparisons in tests/esky/FEEL.md.
+export const tuning = {
+  previewEnabled: true,
+  previewColorHex: "#ffcd75",
+  rangeDotsPerPx: 3,
+
+  placementEnabled: true,
+  edgeGraceTiles: 0.22,
+  dragSlopTiles: 0.1,
+  doubleTapSec: 0.32,
+
+  waveBufferEnabled: true,
+  waveBufferSec: 0.2, // real seconds at either play speed
+
+  smoothMotionEnabled: true,
+  simStepSec: 1 / 60,
+  maxCatchupSec: 0.1,
+  thongSpeedTilesPerSec: 9,
+  thongSpinHz: 5,
+  thongLaunchTiles: 0.3,
+  thongFlyerTiles: 0.5,
+  thongGroundTiles: 0.15,
+  snagFlightSec: 0.7,
+  snagLaunchTiles: 0.4,
+  snagArcPx: 26,
+  zapLaunchTiles: 0.55,
+  grillPuffsPerSec: 3.6,
+  trailPuffsPerSec: 30,
+
+  impactsEnabled: true, // Reduce motion or the system preference always wins.
+  buildShakePx: 1,
+  snagShakePx: 1.5,
+  bossEntryShakePx: 2,
+  bossKillShakePx: 3,
+  leakShakePx: 2.5,
+  shakeDecayPxPerSec: 12,
+  shakeXHz: 12,
+  shakeYHz: 9,
+  boltLifeSec: 0.14,
+  boltBrightSec: 0.07,
+  boltJitterPx: 2.5,
+  boltJitterHz: 12,
+  zapSparkHz: 2,
+  ringEasePerSec: 14,
+  hitFlashSec: 0.07,
+  flashGapSec: 0.35,
+  leakBorderSec: 0.4,
+  denialShakePx: 4,
+  denialSec: 0.35,
+  bannerSec: 2.2,
+};
