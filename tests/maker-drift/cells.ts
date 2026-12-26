@@ -28,7 +28,11 @@ export const ui = extract(({document:d, window:w}) => {
     entry: links.length && click(links[0]), ready, width:w.innerWidth,
     ok: !!(gl && !gl.isContextLost() && gl.drawingBufferWidth && gl.drawingBufferHeight),
     screen: d.body?.dataset.screen, view:['title','hud','paused','result'].filter(shown).join(),
-    modal: !!d.querySelector('dialog[open]'), locked: d.querySelector('meta[name=viewport]')?.getAttribute('content') ===
+    modal: !!d.querySelector('dialog[open]'), guide: shown('guide'),
+    reduced: d.body?.dataset.motion==='reduced', prefersReduced:w.matchMedia('(prefers-reduced-motion: reduce)').matches,
+    motionPressed:el('motion')?.getAttribute('aria-pressed')==='true', flash:shown('flash'),
+    diveLabel:txt('diveLabel'), below:el('dive')?.classList.contains('below'),
+    locked: d.querySelector('meta[name=viewport]')?.getAttribute('content') ===
       'width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover' &&
       [scene,...pad].every(n=>n && w.getComputedStyle(n).touchAction==='none') &&
       !!el('play') && w.getComputedStyle(el('play')!).touchAction==='manipulation',

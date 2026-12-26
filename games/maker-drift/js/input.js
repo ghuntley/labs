@@ -1,43 +1,65 @@
 import { clamp } from './desert.js';
+import { tuning } from './tuning.js';
 
-export function controls(command, unlock) {
+// Map order is press order. Releasing an alias restores the newest direction
+// still held, without a neutral tick or cancelling a simultaneous thumb drag.
+export function readHeld(keys, held, axis) {
+  let left = false, right = false, turn = 0, below = false, boost = false;
+  for (const action of held.values()) {
+    if (action === 'left') { left = true; turn = -1; }
+    if (action === 'right') { right = true; turn = 1; }
+    if (action === 'dive') below = true;
+    if (action === 'surge') boost = true;
+  }
+  if (below && !keys.dive) keys.divePressed = true;
+  if (boost && !keys.surge) keys.surgePressed = true;
+  keys.steer = (tuning.newestDirectionEnabled ? turn : Number(right) - Number(left)) || axis;
+  keys.dive = below; keys.surge = boost;
+}
+
+// A maker hook has only one axis. Keep the knob under the thumb; shape
+// the pull, not the pointer position. Full travel still gives a full carve.
+export function hookPull(offset) {
+  const curved = tuning.touchCurveEnabled;
+  const dead = curved ? tuning.touchDeadZoneRatio : tuning.linearDeadZoneRatio;
+  const pull = clamp((Math.abs(offset) - dead) / (1 - dead));
+  return pull ? Math.sign(offset) * (curved ? pull ** tuning.touchCurvePower : pull) : 0;
+}
+
+export function controls(command, unlock, cancelAction) {
   const $ = id => document.getElementById(id), stick = $('stick'), knob = $('knob');
   const surface = $('scene'), dive = $('dive'), surge = $('surge');
-  const keys = { steer: 0, dive: false, surge: false, tap: false };
+  const keys = { steer: 0, dive: false, surge: false, divePressed: false, surgePressed: false };
   const held = new Map();
   let drag, axis = 0;
   const playing = () => document.body.dataset.screen === 'play';
   function update() {
-    let left = false, right = false, below = false, boost = false;
-    for (const action of held.values()) {
-      if (action === 'left') left = true;
-      if (action === 'right') right = true;
-      if (action === 'dive') below = true;
-      if (action === 'surge') boost = true;
-    }
-    if (below && !keys.dive) keys.tap = true;
-    keys.steer = Number(right) - Number(left) || axis;
-    keys.dive = below; keys.surge = boost;
-    surge.setAttribute('aria-pressed', String(boost)); dive.setAttribute('aria-pressed', String(below));
+    readHeld(keys, held, axis);
+    surge.setAttribute('aria-pressed', String(keys.surge)); dive.setAttribute('aria-pressed', String(keys.dive));
   }
   function center() {
     axis = 0; drag = null; knob.style.transform = '';
   }
   function clear() {
-    center(); held.clear(); keys.tap = false; update();
+    center(); held.clear(); keys.divePressed = keys.surgePressed = false; update();
+    cancelAction();
   }
   function move(e) {
     if (drag?.id !== e.pointerId) return;
     const offset = clamp((e.clientX - drag.x) / drag.range, -1, 1);
-    axis = Math.sign(offset) * clamp((Math.abs(offset) - 0.053) / .947);
+    axis = hookPull(offset);
     knob.style.transform = `translateX(${offset * drag.radius}px)`;
     update();
   }
   function release(id, cancel) {
+    const action = held.get(id);
     if (id === drag?.id) center();
     else if (!held.delete(id)) return;
-    if (cancel) keys.tap = false;
     update();
+    if (cancel && action && !keys[action]) {
+      keys[`${action}Pressed`] = false;
+      cancelAction(action);
+    }
   }
   // Leave native taps on menu buttons (including their SVG children) alone.
   const raw = { passive: false }, cancel = e => e.preventDefault();
@@ -48,7 +70,7 @@ export function controls(command, unlock) {
       if (e.touches.length > 1) e.preventDefault();
     }, raw);
     el.addEventListener('touchend', e => {
-      if (e.timeStamp - last < 340) e.preventDefault();
+      if ((e.timeStamp - last) / 1000 < tuning.doubleTapGuardSec) e.preventDefault();
       last = e.timeStamp;
     }, raw);
     el.addEventListener('contextmenu', cancel); el.addEventListener('dblclick', cancel, raw);
@@ -60,7 +82,7 @@ export function controls(command, unlock) {
       } else if (!drag) {
         const box = stick.getBoundingClientRect(), radius = Math.max(1, (box.width - knob.offsetWidth) / 2);
         drag = { id: e.pointerId, radius, x: el === stick ? box.left + box.width / 2 : e.clientX,
-          range: el === stick ? radius : Math.min(112, innerWidth * .16) };
+          range: el === stick ? radius : Math.min(tuning.dragMaxPx, innerWidth * tuning.dragWidthRatio) };
         move(e);
       }
     });

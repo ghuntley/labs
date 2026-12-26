@@ -11,6 +11,16 @@ export const no_zoom_and_separate_thumb_targets = always(()=>{
   return !u.ready || (u.locked && u.sized && u.clear);
 });
 export const input_released_on_leaving_the_desert = always(()=>!ui.current.ready || ui.current.view==='hud' || !ui.current.held);
+export const motion_setting_matches_the_guide_and_suppresses_flashes = always(()=>{
+  const u=ui.current;
+  return !u.ready || (u.motionPressed===u.reduced && (!u.prefersReduced || u.reduced) && (!u.reduced || !u.flash));
+});
+export const a_queued_dive_is_not_a_breach = always(()=>{
+  const u=ui.current;
+  if (!u.ready || u.view!=='hud' || !u.phase) return true;
+  return (u.diveLabel==='Breach')===(u.phase==='dive') && u.below===(u.phase==='dive') &&
+    (u.diveLabel!=='Queued' || (u.phase==='ride' || u.phase==='surge'));
+});
 export const only_real_seats_count_as_live = always(()=>!ui.current.ready || /^(Solo|[1-8] live)$/.test(ui.current.live));
 export const radar_always_has_a_visible_spice_blow = always(()=>{
   const u=ui.current;

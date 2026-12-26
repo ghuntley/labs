@@ -1,10 +1,34 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { Scene } from '../../games/skyspine/vendor/three.module.min.js';
+import { PerspectiveCamera, Scene } from '../../games/skyspine/vendor/three.module.min.js';
 import { arena, place, STEP } from '../../games/maker-drift/js/arena.js';
 import { dist2, height, WALL } from '../../games/maker-drift/js/desert.js';
 import { FAR, landscape, lighting } from '../../games/maker-drift/js/landscape.js';
 import { Effects } from '../../games/maker-drift/js/effects.js';
+import { Makers } from '../../games/maker-drift/js/maker.js';
+import { View } from '../../games/maker-drift/js/view.js';
+import { tuning } from '../../games/maker-drift/js/tuning.js';
+
+test('reduced motion removes shake, roll and speed zoom immediately without changing the ride', () => {
+  const world=arena(), w=world.me, scene=new Scene(), uniforms=lighting();
+  const camera=new PerspectiveCamera(45, 16/9, .14, FAR);
+  const view=Object.assign(Object.create(View.prototype), {
+    camera, scene, uniforms, makers:new Makers(scene, uniforms), fx:{draw(){}}, renderer:{render(){}},
+  });
+  world.riders=[w];
+  view.draw(world, STEP, false, true, false);
+  const baseFov=camera.fov;
+  w.bank=1; w.speed=tuning.surgeSpeedMPerSec;
+  world.time=.1; view.draw(world, STEP, false, false, false);
+  assert.ok(camera.fov>baseFov && camera.rotation.z!==0);
+  view.draw(world, STEP, false, false, true);
+  const y=camera.position.y;
+  world.time=.2; view.draw(world, STEP, false, false, true);
+  assert.equal(camera.position.y,y);
+  assert.equal(camera.rotation.z,0);
+  assert.equal(camera.fov,baseFov);
+  assert.equal(w.bank,1); assert.equal(w.speed,tuning.surgeSpeedMPerSec);
+});
 
 test('one bounded dune draw covers the far wall from either rim, with full resolution under the chase camera',()=>{
   const scene=new Scene();

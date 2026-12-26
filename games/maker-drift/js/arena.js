@@ -1,6 +1,7 @@
 import { angle, clamp, clearance, CONTACT, dist2, height, mix, random, slope, spiceField, TAU, WALL } from './desert.js';
+import { tuning } from './tuning.js';
 
-export const STEP = 1 / 60, ROUND = 90, PITCH = 2.72, RECHARGE = 4.5, RESPAWN = 1.85;
+export const STEP = tuning.stepSec, ROUND = 90, PITCH = 2.72, RECHARGE = tuning.diveRechargeSec, RESPAWN = 1.85;
 export const WAKE = 4.6, BREACH = 22, RADIUS = 3.7;
 export const callsigns = ['Kadir', 'Safra', 'Zafir', 'Omri', 'Nahara', 'Tali', 'Azhar'];
 export const SAMPLE = 1.45;
@@ -25,10 +26,16 @@ function write(w, x, y, z, time, hot) {
   const p = w.track[w.index];
   p.x = x; p.y = y; p.z = z; p.time = time; p.hot = hot; p.bank = w.bank;
 }
+// A cancelled pointer must not cancel an action on the other thumb.
+export function clearActions(w, action) {
+  if (!action || action === 'dive') w.diveHeld = w.diveQueued = w.jam = false;
+  if (!action || action === 'surge') { w.surgeLeftSec = 0; w.boost = false; }
+}
 export function place(w, x, z, yaw, grace = 2.7) {
-  Object.assign(w, { x, z, yaw, y: height(x, z), speed: 24, vy: 0, air: 0, dead: 0,
-    dive: 0, depth: 0, cooldown: 0, boost: false, energy: 1, bank: 0, shield: grace,
-    shock: 0, kick: 0, shover: null, index: 0, count: 0, offset: 0, jam: false, age: 0 });
+  clearActions(w);
+  Object.assign(w, { x, z, yaw, y: height(x, z), speed: tuning.rideSpeedMPerSec, vy: 0, air: 0, dead: 0,
+    dive: 0, depth: 0, cooldown: 0, energy: 1, bank: 0, shield: grace,
+    shock: 0, kick: 0, shover: null, index: 0, count: 0, offset: 0, age: 0 });
   Object.assign(w.brain, { steer: 0, dive: false, surge: false, next: 0, react: 0 });
   for (let n = 80; n >= 0; n--) {
     const px = x - Math.sin(yaw) * n * SAMPLE, pz = z + Math.cos(yaw) * n * SAMPLE;
@@ -75,7 +82,8 @@ function award(world, w, target) {
 export function down(world, w, killer) {
   if (w.dead || w.shield || w.remote) return;
   w.life++; w.by = killer?.seat || 0; w.killerLife = w.by ? killer.life : 0;
-  w.dead = RESPAWN; w.dive = w.shock = w.air = w.streak = 0; w.boost = false;
+  w.dead = RESPAWN; w.dive = w.shock = w.air = w.streak = 0;
+  clearActions(w);
   world.event('down', w, killer);
   award(world, killer, w);
 }
@@ -124,37 +132,82 @@ export function breach(world, w) {
   world.event('breach', w, null, broken * 50);
 }
 
+// Split a reversal at neutral. Only the time left after unloading the
+// outside hook can build the next bank, even on a long step.
+export function carve(bank, target, dt, bot = false) {
+  if (bot || !tuning.quickCarveEnabled) return mix(bank, target, 1 - Math.exp(-tuning.classicBankRatePerSec * dt));
+  if (bank * target < 0) {
+    const unload = Math.abs(bank) * tuning.bankReverseToCenterSec;
+    if (dt < unload) return bank - Math.sign(bank) * dt / tuning.bankReverseToCenterSec;
+    dt -= unload;
+    bank = 0;
+  }
+  const duration = Math.abs(target) < Math.abs(bank) ? tuning.bankReleaseSec : tuning.bankStartSec;
+  const step = dt / duration;
+  return bank + clamp(target - bank, -step, step);
+}
+
+// Do not let subtraction residue cost an extra simulation step.
+function remaining(seconds, dt) {
+  return seconds <= dt + tuning.timeEpsilonSec ? 0 : seconds - dt;
+}
+
+function dive(world, w, input, dt) {
+  // Cooldown is the queue's clock: admit one edge against the remaining
+  // time *before* this step. A held button is still live intent, not a tap.
+  const pressed = input.divePressed || (input.dive && !w.diveHeld);
+  w.diveHeld = !!input.dive;
+  if (pressed || !w.diveHeld) w.jam = false;
+  if (pressed && !w.dive) {
+    w.diveQueued = !w.bot && tuning.diveBufferEnabled && w.cooldown <= tuning.diveBufferSec + tuning.timeEpsilonSec;
+  }
+  w.cooldown = remaining(w.cooldown, dt);
+  if (!w.dive && !w.cooldown && (pressed || w.diveQueued || (w.diveHeld && !w.jam))) {
+    w.diveQueued = false;
+    w.dive = dt;
+    world.event('dive', w);
+  } else if (w.dive) w.dive += dt;
+  if (w.dive) {
+    w.jam = w.diveHeld; // holding through an automatic breach cannot repeat
+    if (w.dive + tuning.timeEpsilonSec >= (w.diveHeld ? tuning.diveMaxSec : tuning.diveMinSec)) {
+      w.dive = 0; w.rises++; w.cooldown = RECHARGE;
+      w.air = 0.2; w.vy = 19; w.shield = Math.max(w.shield, 0.72);
+      breach(world, w);
+    }
+  }
+  const depthRate = w.dive ? tuning.submergeRatePerSec : tuning.surfaceRatePerSec;
+  w.depth = mix(w.depth, w.dive ? tuning.diveDepthM : 0, 1 - Math.exp(-depthRate * dt));
+}
+
+function surge(world, w, input, dt) {
+  // A tap buys a short pulse at the normal burn rate. Never bank a denied
+  // press, extend a pulse on repeat, or carry it through a dive.
+  const ready = !w.dive && w.energy > (w.boost ? 0 : tuning.surgeStartChargeRatio);
+  if (!ready || !tuning.surgeTapEnabled) w.surgeLeftSec = 0;
+  else if (!w.bot && !w.boost && (input.surgePressed || input.surge)) w.surgeLeftSec = tuning.surgeMinSec;
+  const boosting = ready && (!!input.surge || w.surgeLeftSec > 0);
+  if (boosting && !w.boost) world.event('surge', w);
+  w.boost = boosting;
+  w.surgeLeftSec = remaining(w.surgeLeftSec, dt);
+  w.energy = clamp(w.energy + dt * (boosting ? -tuning.surgeBurnRatioPerSec : tuning.surgeRefillRatioPerSec));
+}
+
 // At contact inherit the tangent velocity. If the dune falls away faster
 // than free fall, the head and then each following ring leave the surface.
 export function move(world, w, input) {
   const dt = STEP;
   w.age += dt;
   w.shield = Math.max(0, w.shield - dt);
-  w.cooldown = Math.max(0, w.cooldown - dt);
   w.shock = Math.max(0, w.shock - dt);
-  if (!input.dive) w.jam = false;
-  if (input.dive && !w.dive && !w.cooldown && !w.jam) {
-    w.dive = dt; w.jam = true;
-    world.event('dive', w);
-  }
-  if (w.dive) {
-    w.dive += dt;
-    if (w.dive >= 1.7 || (!input.dive && w.dive >= 0.58)) {
-      w.dive = 0; w.rises++; w.cooldown = RECHARGE;
-      w.air = 0.2; w.vy = 19; w.shield = Math.max(w.shield, 0.72);
-      breach(world, w);
-    }
-  }
-  w.depth = mix(w.depth, w.dive ? 7 : 0, w.dive ? 0.15 : 0.26);
-  const boosting = !w.dive && !!input.surge && w.energy > (w.boost ? 0 : 0.16);
-  if (boosting && !w.boost) world.event('surge', w);
-  w.boost = boosting;
-  w.energy = clamp(w.energy + dt * (w.boost ? -0.34 : 0.078));
-  w.speed = mix(w.speed, w.boost ? 42 : w.dive ? 31 : 24, 0.084);
-  w.bank = mix(w.bank, clamp(input.steer, -1, 1), 0.115);
-  const grip = w.dive ? 1.68 : w.air > 1 ? 0.75 : w.boost ? 1.21 : 1.51;
+  dive(world, w, input, dt);
+  surge(world, w, input, dt);
+  const speed = w.boost ? tuning.surgeSpeedMPerSec : w.dive ? tuning.diveSpeedMPerSec : tuning.rideSpeedMPerSec;
+  w.speed = mix(w.speed, speed, 1 - Math.exp(-tuning.speedRatePerSec * dt));
+  w.bank = carve(w.bank, clamp(input.steer, -1, 1), dt, w.bot);
+  const grip = w.dive ? tuning.diveTurnRadPerSec : w.air > 1 ? tuning.airTurnRadPerSec :
+    w.boost ? tuning.surgeTurnRadPerSec : tuning.rideTurnRadPerSec;
   w.yaw = angle(w.yaw + (w.bank * grip * (0.76 + 0.24 * Math.abs(w.bank)) + w.kick) * dt);
-  w.kick *= 0.92;
+  w.kick *= Math.exp(-tuning.kickDecayPerSec * dt);
   const dx = Math.sin(w.yaw), dz = -Math.cos(w.yaw), travel = w.speed * dt;
   w.distance += travel;
   w.x += travel * dx; w.z += travel * dz;
@@ -262,7 +315,18 @@ export function arena(event = () => {}, seed = 10191) {
   const start = [[43, 20, -1.37], [-62, 23, 1.23], [94, 27, -0.83], [-174, 118, 0.94],
     [172, -138, -2.3], [-31, -202, 2.9], [-193, -49, 1.85]];
   const bots = start.map((p, i) => place(rider(callsigns[i], i + 1), ...p, 1.5));
-  return { me, bots, riders: [me, ...bots], spice: spiceField(), rand: random(seed), time: 0, event };
+  return { me, bots, riders: [me, ...bots], spice: spiceField(), rand: random(seed), time: 0, remainderSec: 0, event };
+}
+
+// A fast display may draw before a step; a slow one may need several.
+// Consume edges only on the first simulated step, never on a draw.
+export function advance(world, keys, dt) {
+  world.remainderSec += dt;
+  while (world.remainderSec + tuning.timeEpsilonSec >= STEP && world.time < ROUND) {
+    tick(world, keys);
+    keys.divePressed = keys.surgePressed = false;
+    world.remainderSec = Math.max(0, world.remainderSec - STEP);
+  }
 }
 export function tick(world, keys) {
   world.time += STEP;

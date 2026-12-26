@@ -31,7 +31,13 @@ try {
   const a=await open(390,844), {page,tap,wait,touch,center}=a;
   await tap('sound'); await wait('#sound[aria-pressed=false]');
   await tap('sound'); await wait('#sound[aria-pressed=true]');
-  await tap('help'); await wait('#guide[open]'); await tap('close');
+  await tap('help'); await wait('#guide[open]');
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await wait('body[data-motion=reduced] #motion[aria-pressed=true]:disabled');
+  await page.emulateMedia({reducedMotion:'no-preference'});
+  await wait('body[data-motion=full] #motion[aria-pressed=false]:enabled');
+  await tap('motion'); await wait('body[data-motion=reduced] #motion[aria-pressed=true]');
+  await tap('close');
   await tap('records'); await wait('#labs-panel[open]'); await wait('#labs-feed:text("Live")');
   await page.locator('#labs-publish').check(); await tap('labs-close');
   await tap('play');
@@ -56,7 +62,11 @@ try {
     },life);
     if (+await page.getAttribute('#hud','data-rises')) break;
   }
+  assert.equal(await page.locator('#flash').isVisible(), false);
   await tap('camera'); await wait('#hud[data-camera=high]');
+  for (const id of [6,7]) {
+    await touch('touchStart',{x:170,y:410,id}); await touch('touchEnd');
+  }
   await touch('touchStart',{x:134,y:390,id:4},{x:202,y:430,id:5});
   await touch('touchMove',{x:65,y:320,id:4},{x:272,y:500,id:5}); await touch('touchEnd');
   assert.equal(await page.evaluate(()=>visualViewport.scale),1);
@@ -66,14 +76,15 @@ try {
   assert.match(await b.page.textContent('#places'),/Kadir/);
   await b.tap('ranking');
   await b.tap('pause'); await wait('#live:text("1 live")');
-  await b.tap('resume'); await wait('#live:text("2 live")');
+  await b.tap('guidePlay'); await b.tap('motion'); await b.wait('body[data-motion=reduced] #motion');
+  await b.tap('close'); await b.tap('resume'); await wait('#live:text("2 live")');
   await tap('pause'); await tap('end'); await wait('#result');
   const points=parseInt(await page.textContent('#total'));
   assert.ok(points>0);
   await tap('scores'); await wait('#labs-panel[open]'); await wait('#labs-rows li[data-mine=true]');
   assert.deepEqual(posts,[points]);
   await tap('labs-close'); await tap('home');
-  await page.reload(); await wait('#scene[data-engine]');
+  await page.reload(); await wait('body[data-motion=reduced] #scene[data-engine]');
   assert.match(await page.textContent('#record'),new RegExp(`Best ${points} pts`));
   await page.close(); await b.page.close();
   const c=await open(375,667,true);

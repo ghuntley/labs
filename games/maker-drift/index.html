@@ -60,7 +60,7 @@
       <div id="energy"><span id="speed"></span><div id="gauge"><div></div></div><small>Spice</small></div>
       <div id="actions">
         <button id="dive" aria-label="Hold to dive, release to breach" aria-pressed="false"><svg><use href="#below"/></svg><span id="diveLabel">Dive</span><kbd>Space</kbd></button>
-        <button id="surge" aria-label="Hold for Spice Surge" aria-pressed="false"><svg><use href="#bolt"/></svg>Surge<kbd>Shift</kbd></button>
+        <button id="surge" aria-label="Tap for a burst or hold for Spice Surge" aria-pressed="false"><svg><use href="#bolt"/></svg>Surge<kbd>Shift</kbd></button>
       </div>
       <div id="steer"><kbd>A</kbd><kbd>D</kbd> Steer</div>
     </section>
@@ -80,13 +80,14 @@
     <dialog id="guide" aria-label="How to play">
       <button id="close" aria-label="Close guide">×</button>
       <div class="eyebrow">Field guide</div><h2>How to play</h2>
+      <button id="motion" aria-pressed="false" title="Turn off camera shake, roll, speed zoom and screen flashes">Reduce motion <span id="motionState" aria-hidden="true">Off</span></button>
       <p>Ride Shai-Hulud for 90 seconds. Cut across a rival’s path so their head crosses your golden wake. Each knockout earns 200 points, plus 50 per streak step up to 400. Get unseated? You return in two seconds.</p>
       <h3>Steer · Maker hooks</h3>
       <p>Drag left or right, or use A / D or ← / →. Pull hard to carve. Red wakes are lethal. Jump them off a crest or dive underneath. Even underground, avoid the Shield Wall rocks.</p>
       <h3>Dive · Space / S / ↓</h3>
-      <p>Hold to go under. Release to breach, shove nearby riders and break wakes for 50 points each. Breach within 12 m of an exposed bot to unseat it, or shove it into rock. Dive lasts up to 1.7 seconds and recharges in 4.5.</p>
+      <p>Hold to go under. Release to breach, shove nearby riders and break wakes for 50 points each. Breach within 12 m of an exposed bot to unseat it, or shove it into rock. Dive lasts up to 1.7 seconds and recharges in 4.5. Tap just before it’s ready to queue a short dive.</p>
       <h3>Surge · Shift / W / ↑</h3>
-      <p>Hold to burn spice for speed. Ride through the glowing diamonds at spice blows for 25 points, a longer worm and a fresh charge of melange.</p>
+      <p>Tap for a short burst or hold to keep burning spice for speed. Ride through the glowing diamonds at spice blows for 25 points, a longer worm and a fresh charge of melange.</p>
       <h3>The field</h3>
       <p>The desert stretches over a kilometre across. Your radar shows 220 m around you: spice in gold, Fremen bots in orange and live riders in cyan. Arrows on the rim point to distant rivals.</p>
       <p>Tap the rank under the clock for standings. Switch to the high camera with C, mute with M and pause with Esc. Opt in at the trophy before riding to publish a casual score.</p>

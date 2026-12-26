@@ -1,4 +1,5 @@
 import { clamp, clearance, dist2, rocks, WALL } from './desert.js';
+import { tuning } from './tuning.js';
 import { breachTarget, cutoff, hotPoint, PITCH, point, RECHARGE, ROUND } from './arena.js';
 
 export const $ = id => document.getElementById(id);
@@ -68,7 +69,7 @@ export class Hud {
   }
   reset() {
     this.until = this.ticker = this.flash = 0; this.next = this.list = this.lastKO = -1;
-    this.online = 0; this.previous = null;
+    this.online = 0; this.previous = null; this.nextFlash = 0;
     $('places').hidden = true;
     text('call',''); text('detail',''); text('assist',''); text('feed',''); text('live','Solo');
   }
@@ -98,7 +99,10 @@ export class Hud {
     if (type === 'breach' && this.lastKO !== t) this.say(t,'Breach',points ? `Wake shattered +${points}` : 'Shockwave',.86);
     if (type === 'spice' && this.until <= t) this.say(t,'Spice +25','',.51);
     if (type === 'spawn') this.say(t,'Ride again','Stillsuit protected',.94);
-    if (['down','cut','breach','surge'].includes(type)) this.flash = 1;
+    if (t >= this.nextFlash && ['down','cut','breach','surge'].includes(type)) {
+      this.flash = tuning.flashPeakRatio;
+      this.nextFlash = t + tuning.flashGapSec;
+    }
   }
   tags(world,view) {
     const m = world.me;
@@ -124,12 +128,14 @@ export class Hud {
     }
     for (;i<7;i++) this.names[i].el.hidden=true;
   }
-  draw(world,view,high,dt) {
+  draw(world,view,high,dt,reduced) {
     const w=world.me, t=world.time;
-    this.flash = Math.max(0,this.flash-dt*2.25);
+    this.flash = reduced ? 0 : Math.max(0,this.flash-dt*tuning.flashDecayPerSec);
     $('flash').style.opacity=this.flash;
     this.tags(world,view);
     const state=w.dead?'down':w.dive?'dive':w.shock?'breach':w.boost?'surge':'ride';
+    const label=w.dive?'Breach':w.diveQueued?'Queued':w.cooldown ? `${w.cooldown.toFixed(1)}s` : 'Dive';
+    text('diveLabel',label);
     if (t<this.next && this.previous===state) return;
     this.previous=state; this.next=t+.071;
     radar(world,this.map);
@@ -142,9 +148,8 @@ export class Hud {
     text('timer',clock(t)); $('timer').classList.toggle('ending',t>=ROUND-10);
     $('gauge').firstElementChild.style.transform=`scaleX(${w.energy})`;
     $('surge').style.setProperty('--fill',`${100*w.energy}%`);
-    $('dive').style.setProperty('--fill',`${100*clamp(1-(w.dive ? w.dive/1.7 : w.cooldown/RECHARGE))}%`);
+    $('dive').style.setProperty('--fill',`${100*clamp(1-(w.dive ? w.dive/tuning.diveMaxSec : w.cooldown/RECHARGE))}%`);
     $('dive').classList.toggle('below',!!w.dive);
-    text('diveLabel',w.dive?'Breach':w.cooldown ? `${w.cooldown.toFixed(1)}s` : 'Dive');
     if(t>this.until) { text('call',''); text('detail',''); }
     if(t>this.ticker) text('feed','');
     const dx=Math.sin(w.yaw), dz=-Math.cos(w.yaw);

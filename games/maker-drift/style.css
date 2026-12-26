@@ -86,6 +86,11 @@ footer{bottom:var(--bottom);letter-spacing:.16em;font-size:12px;color:#f8e7ccdc;
 #guide{width:min(540px,92vw);max-height:81dvh;pointer-events:auto}
 #guide::backdrop{background:#1306009c}#close{position:absolute;top:10px;right:10px;font-size:26px}
 #guide h3{font-size:15px;letter-spacing:.06em;text-transform:uppercase;color:var(--gold);margin:24px 0 0}
+#motion{justify-content:space-between;width:100%;border:1px solid var(--edge);border-radius:5px;padding:0 13px}
+#motionState{color:var(--gold);text-transform:uppercase;letter-spacing:.08em;font-size:13px}
+#motion:disabled{cursor:default}
+[data-motion=reduced] #game button{transition:none;transform:none}
+[data-motion=reduced] #flash{display:none}
 #game .labs-offline,#game #labs-open{display:none}
 #launch p,.panel p,#guide p{font-family:system-ui,sans-serif;font-weight:450}
 #launch p{font-size:clamp(14px,1.22vw,20px);letter-spacing:.003em}

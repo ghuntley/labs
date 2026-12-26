@@ -1,6 +1,7 @@
 import { angle, clamp, height, mix } from './desert.js';
 import { breach, confirm, place, RECHARGE, rider, STEP, trace } from './arena.js';
 import { exact, count } from '../../progress.js';
+import { tuning } from './tuning.js';
 
 export const records = {
   initial: { score: 0, streak: 0 }, legacy: () => null,
@@ -52,8 +53,15 @@ export class Stream {
     const reset = !this.last || w.life !== p[7] || !!w.dead !== !!(p[4] & 1) || Math.hypot(w.x - x, w.z - z) > 19;
     const died = this.last && w.life < p[7];
     const rose = !reset && w.rises < p[10];
+    // The wire carries heading, not hook position. Estimate the pull from
+    // angular speed rather than how far the head moved in one display frame.
+    const dt = Math.max(0, (now - (this.sampledMs ?? now)) / 1000);
+    this.sampledMs = now;
     if (reset) place(w, x, z, yaw, 0);
-    w.bank = mix(w.bank, clamp(angle(yaw - w.yaw) * 38, -1, 1), 0.14);
+    else if (dt) {
+      const pull = clamp(angle(yaw - w.yaw) / (dt * tuning.peerTurnRadPerSec), -1, 1);
+      w.bank = mix(w.bank, pull, 1 - Math.exp(-tuning.peerBankRatePerSec * dt));
+    }
     w.x = x; w.z = z; w.yaw = yaw;
     w.air = (f ? mix(p[3], q[3], f) : p[3]) / 10;
     w.y = height(x, z) + w.air;
@@ -63,7 +71,8 @@ export class Stream {
     w.dead = p[4] & 1; w.boost = !!(p[4] & 4);
     w.dive = p[4] & 2 ? world.time - this.submerged + STEP : 0;
     w.shield = p[4] & 8 ? .72 : 0;
-    w.depth = mix(w.depth, w.dive ? 7 : 0, 0.24);
+    const depth = w.dive ? tuning.diveDepthM : 0;
+    w.depth = reset ? depth : mix(w.depth, depth, 1 - Math.exp(-tuning.peerDepthRatePerSec * dt));
     w.length = p[5]; w.score = p[6]; w.life = p[7]; w.by = p[8]; w.killerLife = p[9]; w.rises = p[10];
     w.age = 1;
     if (died) confirm(world, w);

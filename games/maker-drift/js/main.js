@@ -1,5 +1,6 @@
 import { createProgress, lifecycle, storage } from '../../progress.js';
-import { arena, tick, ROUND, STEP } from './arena.js';
+import { advance, arena, clearActions, ROUND } from './arena.js';
+import { tuning } from './tuning.js';
 import { Field, records } from './live.js';
 import { Audio } from './audio.js';
 import { controls } from './input.js';
@@ -7,11 +8,23 @@ import { $, clock, Hud, text } from './hud.js';
 
 const progress = createProgress('maker-drift', records);
 const audio = new Audio(storage.get('maker-drift.mute') !== 'yes');
-const input = controls(command, () => audio.unlock());
+const input = controls(command, () => audio.unlock(), action => {
+  if (world) clearActions(world.me, action);
+});
 const hud = new Hud();
-let view, world, field, screen, last, lastSend, accumulated, reset, high = false;
+let view, world, field, screen, last, lastSend, reset, high = false;
 let queued = false, stopped = false, banner;
+const motionPreference = matchMedia('(prefers-reduced-motion: reduce)');
+let reduceMotion = storage.get('maker-drift.reduceMotion') === 'yes', reduced;
 
+function applyMotion() {
+  reduced = motionPreference.matches || reduceMotion;
+  document.body.dataset.motion = reduced ? 'reduced' : 'full';
+  $('motion').disabled = motionPreference.matches;
+  $('motion').setAttribute('aria-pressed',String(reduced));
+  text('motionState',motionPreference.matches ? 'On · System' : reduced ? 'On' : 'Off');
+  if (screen === 'title') last = 0;
+}
 function soundIcon() {
   $('sound').setAttribute('aria-pressed',String(audio.enabled));
   $('sound').querySelector('use').setAttribute('href',audio.enabled ? '#volume' : '#muted');
@@ -33,14 +46,14 @@ function event(type, w, other, points) {
   else if (type==='land' || type==='spice') view.fx.burst(w,.38);
   if (w!==world.me) return;
   if (type==='spawn') reset = true;
-  if (type==='down') input.clear();
+  if (type==='down' || type==='spawn') input.clear();
   audio.hit(type);
 }
 function start() {
   if (!view) { queued = true; $('play').setAttribute('aria-busy','true'); return; }
   world = arena(event,Math.floor(Math.random()*4294967296));
   for (const p of view.fx.pool) p.life = 0;
-  hud.reset(); accumulated = 0; lastSend = -Infinity; reset = true;
+  hud.reset(); lastSend = -Infinity; reset = true;
   progress.start('score-v1');
   show('play'); audio.hit('spawn');
   if (document.hidden) suspend();
@@ -57,6 +70,11 @@ function finish() {
 }
 function command(id) {
   if (id==='close') return $('guide').close();
+  if (id==='motion') {
+    reduceMotion = !reduceMotion;
+    storage.set('maker-drift.reduceMotion',reduceMotion ? 'yes' : 'no');
+    return applyMotion();
+  }
   if (document.querySelector('dialog[open]') || stopped) return;
   if (id==='sound') {
     audio.toggle(); storage.set('maker-drift.mute',audio.enabled?'no':'yes'); soundIcon();
@@ -82,25 +100,18 @@ function suspend() {
 }
 function frame(now) {
   if (screen==='title') {
-    if (!last || now-last>(view.soft?164:33)) { view.poster(now/1000); last=now; }
+    if (!last || (!reduced && now-last>(view.soft?164:33))) { view.poster(reduced ? 0 : now/1000); last=now; }
     return;
   }
   if (screen!=='play') return;
-  const dt = last ? Math.min(.4,(now-last)/1000) : 0;
+  const dt = last ? Math.min(tuning.maxCatchUpSec,(now-last)/1000) : 0;
   last = now;
   field?.sample(now);
-  accumulated += dt;
-  while (accumulated>=STEP) {
-    const keys = input.keys, held = keys.dive;
-    if (keys.tap) keys.dive=true;
-    tick(world,keys);
-    keys.tap=false; keys.dive=held && !world.me.dead;
-    if (world.time>=ROUND) { finish(); return; }
-    accumulated -= STEP;
-  }
+  advance(world,input.keys,dt);
+  if (world.time>=ROUND) { finish(); return; }
   if (now-lastSend>=100) { field?.send(); lastSend=now; }
-  view.adapt(dt); view.draw(world,dt,high,reset); reset=false;
-  audio.drive(world.me); hud.draw(world,view,high,dt);
+  view.adapt(dt); view.draw(world,dt,high,reset,reduced); reset=false;
+  audio.drive(world.me); hud.draw(world,view,high,dt,reduced);
 }
 function fail(err) {
   stopped=true; suspend();
@@ -109,7 +120,8 @@ function fail(err) {
   show('title'); $('play').onclick=()=>location.reload();
 }
 async function init() {
-  show('title'); soundIcon();
+  show('title'); soundIcon(); applyMotion();
+  motionPreference.addEventListener('change',applyMotion);
   const { View } = await import('./view.js');
   view = new View($('scene')); view.poster(0);
   $('scene').dataset.engine='webgl2'; $('play').removeAttribute('aria-busy');
@@ -118,7 +130,7 @@ async function init() {
   lifecycle(suspend,()=>{last=0;});
   window.addEventListener('resize',()=>{
     view.resize(); last=0;
-    if (screen==='paused' || screen==='result') view.draw(world,0,high,true);
+    if (screen==='paused' || screen==='result') view.draw(world,0,high,true,reduced);
   });
   function loop(now) {
     if (stopped) return;
