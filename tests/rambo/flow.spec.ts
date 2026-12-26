@@ -6,7 +6,8 @@ export const drop_in_swap_puff_fire_and_extract = actions(() => {
   const u = ui.current,
     click = (id: string) => [u.clicks[id] ?? 'Wait'];
   if (u.starting) return ['Wait'];
-  if (u.title) return click('play');
+  if (u.guide) return click(u.reduced === 'true' ? 'close-guide' : 'reduce');
+  if (u.title) return click(u.reduced === 'true' ? 'play' : 'help');
   if (u.play) {
     if (!u.live.startsWith('LIVE')) return ['Wait'];
     const key = (code: number) => [{ PressKey: { code } }, 'Wait'];
@@ -24,6 +25,9 @@ export const drop_in_swap_puff_fire_and_extract = actions(() => {
 });
 export const first_tap_reaches_local_play = eventually(
   () => ui.current.play && ui.current.rendered && !ui.current.inert
+).within(20, 'seconds');
+export const reduced_effects_survive_deployment = eventually(
+  () => ui.current.play && ui.current.reduced === 'true' && !ui.current.effectsVisible
 ).within(20, 'seconds');
 export const live_with_mercenaries = eventually(
   () => ui.current.play && ui.current.live.startsWith('LIVE') && ui.current.enemies.endsWith('hostiles')

@@ -1,4 +1,5 @@
 import { clamp } from './rules.js';
+import { tuning } from './tuning.js';
 
 // iOS Safari can ignore the viewport scale limits. Cancel zoom gestures, not
 // individual pointer events: steering, aiming and firing can happen together.
@@ -32,7 +33,17 @@ export function controls({ active, pause, mute, unlock }) {
     fire = $('fire');
   lockZoom(canvas);
   const keys = new Set();
-  const state = { x: 0, z: 0, dx: 0, dy: 0, shoot: false, trigger: false, puff: false, swap: null, reload: false };
+  const state = { dx: 0, dy: 0, trigger: false, cancelFire: false, puff: false, swap: null, reload: false };
+  // Set iteration is press order. Releasing the winner reveals the older key.
+  function axis(negative, positive) {
+    if (!tuning.newestDirectionEnabled) return keys.has(positive) - keys.has(negative);
+    let value = 0;
+    for (const key of keys) {
+      if (key === negative) value = -1;
+      if (key === positive) value = 1;
+    }
+    return value;
+  }
   let joystick = null,
     aim = null,
     firing = null,
@@ -43,7 +54,7 @@ export function controls({ active, pause, mute, unlock }) {
     sz = 0;
   let fireX = 0,
     fireY = 0;
-  function clear() {
+  function clear(releaseLock = true) {
     keys.clear();
     joystick = aim = firing = null;
     mouse = false;
@@ -51,22 +62,14 @@ export function controls({ active, pause, mute, unlock }) {
     lastX = lastY = undefined;
     stick.firstElementChild.style.transform = '';
     fire.classList.remove('held');
-    Object.assign(state, {
-      x: 0,
-      z: 0,
-      dx: 0,
-      dy: 0,
-      shoot: false,
-      trigger: false,
-      puff: false,
-      swap: null,
-      reload: false,
-    });
-    if (document.pointerLockElement === canvas) document.exitPointerLock();
+    state.dx = state.dy = 0;
+    state.puff = state.trigger = state.cancelFire = state.reload = false;
+    state.swap = null;
+    if (releaseLock && document.pointerLockElement === canvas) document.exitPointerLock();
   }
   function drag(x, y, mult = 1) {
-    state.dx += clamp(x, -140, 140) * 0.00325 * mult;
-    state.dy -= clamp(y, -100, 100) * 0.00235 * mult;
+    state.dx += clamp(x, -tuning.maxDragXPx, tuning.maxDragXPx) * tuning.yawRadPerPx * mult;
+    state.dy -= clamp(y, -tuning.maxDragYPx, tuning.maxDragYPx) * tuning.pitchRadPerPx * mult;
   }
   function physicalKey(e) {
     if (/^(Key[A-Z]|Digit[0-9]|Arrow\w+|Escape|Space)$/.test(e.code)) return e.code;
@@ -101,8 +104,8 @@ export function controls({ active, pause, mute, unlock }) {
     )
       return;
     e.preventDefault();
+    if (e.repeat) return; // Also ignore repeats from before pause or respawn.
     keys.add(code);
-    if (e.repeat) return;
     if (code === 'Space') state.trigger = true;
     if (code === 'KeyF') state.puff = true;
     if (code === 'KeyR') state.reload = true;
@@ -144,12 +147,12 @@ export function controls({ active, pause, mute, unlock }) {
         return;
       }
     } else if (e.pointerId === firing) {
-      if (aim === null) drag(e.clientX - fireX, e.clientY - fireY, 1.66);
+      if (aim === null) drag(e.clientX - fireX, e.clientY - fireY, tuning.touchAimRatio);
       fireX = e.clientX;
       fireY = e.clientY;
       return;
     } else if (e.pointerId !== aim) return;
-    if (lastX !== undefined) drag(e.clientX - lastX, e.clientY - lastY, e.pointerType === 'mouse' ? 1 : 1.66);
+    if (lastX !== undefined) drag(e.clientX - lastX, e.clientY - lastY, e.pointerType === 'mouse' ? 1 : tuning.touchAimRatio);
     lastX = e.clientX;
     lastY = e.clientY;
   });
@@ -162,11 +165,19 @@ export function controls({ active, pause, mute, unlock }) {
     const r = stick.getBoundingClientRect(),
       dx = e.clientX - r.left - r.width * 0.5,
       dy = e.clientY - r.top - r.height * 0.5;
-    const limit = r.width * 0.32,
-      len = Math.max(limit, Math.hypot(dx, dy));
-    sx = dx / len;
-    sz = -dy / len;
-    stick.firstElementChild.style.transform = `translate(${sx * limit}px,${-sz * limit}px)`;
+    const limit = r.width * tuning.stickTravelWidthRatio;
+    const distance = Math.hypot(dx, dy);
+    const travel = limit ? Math.min(1, distance / limit) : 0;
+    const dead = tuning.stickDeadZoneRatio;
+    const speed = tuning.precisionStickEnabled
+      ? Math.pow(Math.max(0, travel - dead) / (1 - dead), tuning.stickCurveExponent)
+      : travel;
+    // The knob follows the thumb even inside the dead zone. Shape only speed,
+    // never bearing, so a diagonal reaches the same top speed as straight ahead.
+    const x = dx / (distance || 1), y = dy / (distance || 1);
+    sx = x * speed;
+    sz = -y * speed;
+    stick.firstElementChild.style.transform = `translate(${x * travel * limit}px,${y * travel * limit}px)`;
   }
   stick.onpointerdown = e => {
     if (active()) {
@@ -194,6 +205,11 @@ export function controls({ active, pause, mute, unlock }) {
   };
   for (const type of ['pointerup', 'pointercancel', 'lostpointercapture'])
     window.addEventListener(type, e => {
+      const cancelledMouse = mouse && e.pointerType === 'mouse' && type === 'pointercancel';
+      if (cancelledMouse || (e.pointerId === firing && type !== 'pointerup')) {
+        state.trigger = false;
+        state.cancelFire = true;
+      }
       if (e.pointerType === 'mouse' && type !== 'lostpointercapture') mouse = false;
       if (e.pointerId === joystick) {
         joystick = null;
@@ -222,17 +238,24 @@ export function controls({ active, pause, mute, unlock }) {
     state.swap = -1;
   });
   command('pause', pause);
-  function sample(dt) {
-    state.x = sx + keys.has('KeyD') - keys.has('KeyA');
-    state.z = sz + keys.has('KeyW') - keys.has('KeyS');
-    state.dx += (keys.has('ArrowRight') - keys.has('ArrowLeft')) * dt * 2;
-    state.dy += (keys.has('ArrowUp') - keys.has('ArrowDown')) * dt * 0.92;
-    state.shoot = mouse || firing !== null || keys.has('Space') || state.trigger;
-    const result = { ...state };
+  // Hit stop can consume look without taking a tap, swap or reload with it.
+  function sampleAim(dt) {
+    const dx = state.dx + axis('ArrowLeft', 'ArrowRight') * dt * tuning.keyYawRadPerSec;
+    const dy = state.dy + axis('ArrowDown', 'ArrowUp') * dt * tuning.keyPitchRadPerSec;
     state.dx = state.dy = 0;
-    state.puff = state.trigger = state.reload = false;
+    return { dx, dy };
+  }
+  function sample(dt) {
+    const result = {
+      ...state,
+      ...sampleAim(dt),
+      x: sx + axis('KeyA', 'KeyD'),
+      z: sz + axis('KeyS', 'KeyW'),
+      shoot: mouse || firing !== null || keys.has('Space') || state.trigger,
+    };
+    state.puff = state.trigger = state.cancelFire = state.reload = false;
     state.swap = null;
     return result;
   }
-  return { sample, clear };
+  return { sample, sampleAim, clear };
 }

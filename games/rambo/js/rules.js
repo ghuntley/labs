@@ -1,3 +1,5 @@
+import { tuning } from './tuning.js';
+
 // Metres, seconds, radians. Zero yaw faces north (-Z), clockwise is positive.
 export const clamp = (n, lo, hi) => Math.min(hi, Math.max(lo, n));
 export const angle = a => Math.atan2(Math.sin(a), Math.cos(a));
@@ -7,10 +9,10 @@ export const SAW = 2;
 export const SHIELD_TIME = 2.8;
 export const CLEAR_RADIUS = 4.5;
 export const guns = [
-  { name: 'M60', mag: 100, reload: 2.65, interval: 0.12, pellets: 1, damage: 36, spread: 0.014 },
-  { name: '12-Gauge', mag: 8, reload: 2.1, interval: 0.86, pellets: 12, damage: 23, spread: 0.093 },
+  { name: 'M60', mag: 100, reload: 2.65, interval: tuning.m60IntervalSec, pellets: 1, damage: 36, spread: 0.014 },
+  { name: '12-Gauge', mag: 8, reload: 2.1, interval: tuning.pumpIntervalSec, pellets: 12, damage: 23, spread: 0.093 },
   // One event per sweep, leaving room for the SDK's 10 motion samples/s.
-  { name: 'Chainsaw', mag: Infinity, interval: 0.11, damage: 28, reach: 2.25, cone: 0.72 },
+  { name: 'Chainsaw', mag: Infinity, interval: tuning.sawIntervalSec, damage: 28, reach: 2.25, cone: 0.72 },
 ];
 export function weaponIndex(current, command) {
   if (command >= 0) return command;

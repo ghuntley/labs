@@ -53,6 +53,10 @@ export const ui = extract(({ document: d, window: w }) => {
     enemies: text('enemies'),
     live: text('live').toUpperCase(),
     guide: shown('guide'),
+    reduced: d.body?.dataset.reduced,
+    reducePressed: d.getElementById('reduce')?.getAttribute('aria-pressed'),
+    reduceLabel: text('reduce-state'),
+    effectsVisible: shown('embers') || shown('hitmark'),
     controls: text('guide'),
     listing: d.querySelector('li > a[href="/games/rambo/"]')?.parentElement?.textContent,
     zoomLocked:

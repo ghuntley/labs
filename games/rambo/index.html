@@ -182,8 +182,12 @@
       </div>
     </section>
     <dialog id="guide" class="sheet" aria-labelledby="guide-title">
-      <button class="close icon" aria-label="Close">×</button>
+      <button id="close-guide" class="close icon" aria-label="Close">×</button>
       <h2 id="guide-title">Controls</h2>
+      <button id="reduce" aria-pressed="false" aria-describedby="reduce-help">
+        Reduce effects <span id="reduce-state" aria-hidden="true">Off</span>
+      </button>
+      <p id="reduce-help">Turns off camera shake, muzzle flashes and damage pulses.</p>
       <p>
         Survive the mercenary waves. Rivals drop in live — watch for gold nameplates and dots on the map. Rival kills
         pay triple base points. Get close or land a headshot for a bonus.
@@ -206,7 +210,7 @@
         <dt>Pause</dt>
         <dd>Esc · pause button</dd>
       </dl>
-      <p>1 M60 · 2 Pump shotgun · 3 Chainsaw. Hold Fire to shred nearby enemies with the saw. No ammo needed.</p>
+      <p>1 M60 · 2 Pump shotgun · 3 Chainsaw. Tap Fire just before a gun is ready to queue one shot. Hold Fire to shred nearby enemies with the saw. No ammo needed.</p>
       <p>The blue spawn shield lasts 2.8 seconds or until you attack. Give new arrivals room: camping a drop zone or hitting a shield knocks you back.</p>
       <p>
         Take a puff for five seconds of Swagger: more damage and faster reloads. Death resets your streak, not your

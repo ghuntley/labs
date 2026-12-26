@@ -1,6 +1,7 @@
 import * as T from '../vendor/three-0.170.0.module.min.js';
 import { Kit, texture, vec } from './kit.js';
 import { CLEAR_RADIUS, tier, trace } from './rules.js';
+import { tuning } from './tuning.js';
 
 const random = (a, b) => a + Math.random() * (b - a);
 const blood = 0x930410,
@@ -306,6 +307,7 @@ export function effects(scene, walls, audio) {
   }
   function update(dt, camera) {
     rings.draw(dt, p => p.scale.setScalar(CLEAR_RADIUS * (1 - p.life / p.max)));
+    sparks.mesh.visible = !tuning.reducedEffects;
     sparks.draw(dt, p => {
       p.pos.addScaledVector(p.vel, dt);
       p.vel.y -= dt * 11;

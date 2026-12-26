@@ -199,9 +199,13 @@ body[data-screen='results'] #art:after {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  #embers {
+  body:not([data-reduced='false']) #embers {
     display: none;
   }
+}
+body[data-reduced='true'] #embers,
+body[data-reduced='true'] #hitmark {
+  display: none;
 }
 .top,
 footer,
@@ -453,6 +457,17 @@ button.primary,
 .sheet button:not(.icon) {
   width: 100%;
   min-height: 50px;
+}
+#reduce {
+  justify-content: space-between;
+  margin-top: 1em;
+  font-size: 16px;
+}
+#reduce-state {
+  color: #ffb485;
+}
+#reduce[aria-pressed='true'] #reduce-state {
+  color: #90f7cf;
 }
 dl {
   display: grid;

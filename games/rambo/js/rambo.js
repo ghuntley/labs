@@ -2,6 +2,7 @@ import * as T from '../vendor/three-0.170.0.module.min.js';
 import { Kit, group, surface, iron, bright, texture, randomStream } from './kit.js';
 import { gun, flash, glow, chainsaw } from './weapons.js';
 import { clamp, SAW } from './rules.js';
+import { tuning } from './tuning.js';
 
 const skin = surface({ roughness: 0.34, metalness: 0.03 });
 // Subtle pores and warm highlights in object space. Darken the belt line
@@ -403,7 +404,8 @@ export function soldier(scene, hero = true, heavy = false) {
       arms[0].rotation.x += 0.22;
       arms[0].rotation.y = a.rev > 0 ? -0.08 : -0.21;
     } else arms[0].rotation.y = 0;
-    flame.visible = w !== SAW && a.flash > 0;
+    // Keep the flash timer for spawn risk even when rendering it is disabled.
+    flame.visible = !tuning.reducedEffects && w !== SAW && a.flash > 0;
     flame.rotation.z = time * 86;
     flame.scale.setScalar(w ? 1.44 : 1);
   }

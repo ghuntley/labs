@@ -27,13 +27,17 @@ import {
 } from './rules.js';
 import { shoot, shred } from './weapons.js';
 import { hud } from './hud.js';
+import { tuning } from './tuning.js';
 import { vec } from './kit.js';
 
 const rival = id => `RAMBO-${id}`;
 const shotDir = (from, to) => vec(to.x - from.x, 0, to.z - from.z).normalize();
 const atChest = a => vec(a.x, 1.28, a.z);
+// A sum of small steps can leave a sub-nanosecond remainder at the boundary.
+const epsilonSec = 1e-9;
 const timer = (a, key, dt) => {
-  a[key] = Math.max(0, a[key] - dt);
+  const left = a[key] - dt;
+  a[key] = left > epsilonSec ? left : 0;
 };
 
 export class Game {
@@ -111,7 +115,9 @@ export class Game {
     if (this.resizePending) this.resize();
     this.deploying = true;
     this.record = { ...record };
-    this.time = this.hitstop = this.stride = this.trauma = this.red = this.frame = this.cost = this.smokeTimer = 0;
+    this.time = this.hitstop = this.stride = this.trauma = this.red = this.smokeTimer = 0;
+    this.reflectionSec = this.resolutionSec = 0;
+    this.costSec = tuning.renderBudgetSec;
     this.boom = 2.4;
     this.running = true;
     this.hud.clear();
@@ -131,7 +137,13 @@ export class Game {
     const error = gl.getError();
     if (error !== gl.NO_ERROR || gl.isContextLost()) throw new Error(`WebGL first frame failed (${error})`);
   }
+  clearControls(releaseLock = true) {
+    this.fireBufferSec = 0;
+    this.input.clear(releaseLock);
+  }
   spawn() {
+    // Discard presses made while down without exiting pointer lock (which pauses).
+    this.clearControls(false);
     const p = this.player;
     const [x, z, yaw] = spawnPoint(this.seat || 1, p.d, this.targets(), this.walls, p.d ? p : null);
     Object.assign(p, {
@@ -180,7 +192,7 @@ export class Game {
   }
   light(pos, strength) {
     this.lamp.position.copy(pos);
-    this.lamp.intensity = 24 * strength;
+    this.lamp.intensity = tuning.reducedEffects ? 0 : 24 * strength;
   }
   targets() {
     return [...this.peers.values(), ...this.npcs.roster].filter(a => a.hp > 0 && a.rig.root.visible);
@@ -191,12 +203,12 @@ export class Game {
       front = Math.sin(p.yaw),
       step = Math.sin(this.stride),
       walk = Math.min(1, p.speed * 0.3);
-    const shoulder = clamp(camera.aspect * 0.53, 0.425, 0.738) + step * 0.039 * walk;
-    const back = 1.91 + Math.min(0.42, Math.max(0, 1 - camera.aspect)) - 0.14 * p.kick;
+    const shoulder = clamp(camera.aspect * 0.53, 0.425, 0.738);
+    const back = 1.91 + Math.min(0.42, Math.max(0, 1 - camera.aspect));
     const start = vec(p.x, 1.63, p.z);
     const arm = vec(
       right * shoulder - front * back,
-      0.146 - p.pitch * 1.16 + 0.031 * Math.abs(step) * walk + 0.008 * Math.sin(this.time * 2),
+      0.146 - p.pitch * 1.16,
       front * shoulder + right * back
     );
     const len = arm.length();
@@ -205,21 +217,20 @@ export class Game {
     this.boom = Math.min(max, this.boom + (max - this.boom) * (1 - Math.exp(-dt * 13)));
     camera.position.copy(start).addScaledVector(arm, this.boom);
     p.rig.root.visible = p.hp > 0 && this.boom > 0.81;
-    const wobble = () => this.trauma * (Math.random() - 0.5);
-    camera.rotation.set(
-      p.pitch + p.kick * 0.041 + wobble() * 0.058,
-      -p.yaw + wobble() * 0.053,
-      step * 0.012 * walk + wobble() * 0.072,
-      'YXZ'
-    );
+    // Shoot through the same centre ray with or without effects. Keep recoil
+    // on the rig and put camera feedback on roll, never random pitch or yaw.
+    const roll = step * walk * tuning.strideRollRad +
+      this.trauma * Math.sin(this.time * tuning.impactRollRadPerSec) * tuning.impactRollRad;
+    camera.rotation.set(p.pitch, -p.yaw, tuning.reducedEffects ? 0 : roll, 'YXZ');
     camera.updateMatrixWorld();
   }
-  fire() {
+  fire(carrySec = 0) {
     const { player: p } = this,
       gun = guns[p.w];
     p.shield = 0; // Even a miss or a free-running saw breaks protection.
     p.f++;
-    p.cool = gun.interval;
+    p.cool = gun.interval - carrySec;
+    this.fireBufferSec = 0;
     let hits;
     if (p.w === SAW) {
       p.rev = 0.21;
@@ -287,7 +298,7 @@ export class Game {
     for (const key of ['totalKills', ...(full ? ['totalGibs'] : []), ...(pvp ? ['pvpKills'] : [])])
       r[key] = Math.min(1e9, r[key] + 1);
     if (full) {
-      this.hitstop = 0.066;
+      this.hitstop = tuning.killStopSec;
       this.trauma = 1.25;
     }
     if (currentLife && p.life % 5 === 0) {
@@ -331,6 +342,7 @@ export class Game {
     if (!p.hp) {
       p.death = verdict ?? { by: 0, shot: 0, cm: Math.round(distance * 100), w: from.w, head: false };
       p.d++;
+      this.clearControls(false);
       p.dead = 2.5;
       p.rev = p.grind = 0;
       this.audio.saw?.(false);
@@ -444,7 +456,7 @@ export class Game {
       this.deploying = false;
     }
   }
-  peersTick(dt, elapsed) {
+  peersTick(dt) {
     for (const a of this.peers.values()) {
       const s = a.state,
         f = Math.min(1, (this.time - a.sample) / 0.1);
@@ -455,7 +467,6 @@ export class Game {
       a.kick *= Math.exp(-10 * dt);
       a.flash -= dt;
       a.boost -= dt;
-      timer(a, 'shield', elapsed);
       timer(a, 'rev', dt);
       if (!a.rig.root.visible) continue;
       if (!s.hp) topple(a, dt);
@@ -466,11 +477,17 @@ export class Game {
       if (a.boost > 4 || Math.random() < dt * 6) this.fx.smoke(a.rig.ember.getWorldPosition(this.tracer), a.boost > 4);
     }
   }
+  aim({ dx, dy }) {
+    const p = this.player;
+    if (dx || dy) this.deploying = false;
+    p.yaw = angle(p.yaw + dx);
+    p.pitch = clamp(p.pitch + dy, tuning.minPitchRad, tuning.maxPitchRad);
+  }
   control(dt, i) {
     const p = this.player;
-    if (i.x || i.z || i.dx || i.dy || i.shoot) this.deploying = false;
-    p.yaw = angle(p.yaw + i.dx);
-    p.pitch = clamp(p.pitch + i.dy, -0.69, 0.39);
+    if (i.x || i.z || i.shoot) this.deploying = false;
+    this.aim(i);
+    if (p.stagger || i.cancelFire || !tuning.fireBufferEnabled) this.fireBufferSec = 0;
     timer(p, 'stagger', dt);
     timer(p, 'rev', dt);
     timer(p, 'grind', dt);
@@ -496,8 +513,9 @@ export class Game {
       const w = weaponIndex(p.w, i.swap);
       if (w !== p.w) {
         p.w = w;
+        this.fireBufferSec = 0;
         p.reload = p.flash = p.kick = p.rev = p.grind = 0;
-        p.cool = w === SAW ? Math.min(p.cool, guns[SAW].interval) : 0.18;
+        p.cool = w === SAW ? Math.min(p.cool, guns[SAW].interval) : tuning.equipSec;
         if (w !== SAW) this.audio.rack();
       }
     }
@@ -508,20 +526,32 @@ export class Game {
       this.audio.inhale();
       this.hud.event('Swagger  /  Damage + reload ↑');
     }
+    const reloadRate = p.boost > 0 ? tuning.boostedReloadRatio : 1;
+    const reloadSec = p.reload / reloadRate;
     if (p.reload > 0) {
-      timer(p, 'reload', dt * (p.boost > 0 ? 1.8 : 1));
+      timer(p, 'reload', dt * reloadRate);
       if (!p.reload) {
         p.rounds[p.w] = guns[p.w].mag;
         this.audio.rack();
       }
     } else if (p.w !== SAW && (i.reload || !p.rounds[p.w]) && p.rounds[p.w] < guns[p.w].mag) {
+      this.fireBufferSec = 0;
       p.reload = guns[p.w].reload;
       this.audio.rack();
     }
+    // Compare the two deadlines *before* subtracting dt: recovery and expiry
+    // can fall in the same step. Only a fresh gun press queues a single shot.
+    const queued = this.fireBufferSec > 0 && Math.max(prev, reloadSec) <= this.fireBufferSec + epsilonSec;
+    timer(this, 'fireBufferSec', dt);
+    if (i.trigger && tuning.fireBufferEnabled && p.w !== SAW && !p.stagger) this.fireBufferSec = tuning.fireBufferSec;
     this.follow(dt);
     p.rig.pose(p, dt, this.time);
-    if (i.shoot && !p.cool && !p.reload && !p.stagger) {
-      this.fire();
+    if ((i.shoot || queued) && !p.cool && !p.reload && !p.stagger) {
+      // Preserve only the fraction of an interval overshot during a hold.
+      // Never bank idle time, replay missed shots or accelerate a fresh tap.
+      const repeat = tuning.steadyCadenceEnabled && i.shoot && !i.trigger && prev > 0 && !reloadSec &&
+        i.swap == null && dt <= tuning.maxCadenceStepSec;
+      this.fire(repeat ? Math.max(0, dt - prev) : 0);
       p.rig.pose(p, 0, this.time);
     }
     this.audio.saw?.(p.w === SAW, p.rev > 0, p.grind > 0);
@@ -541,16 +571,26 @@ export class Game {
     // Use real playing time, not capped physics steps: low FPS and kill
     // freezes must not buy extra protection against live players.
     timer(p, 'shield', elapsed);
+    for (const a of this.peers.values()) timer(a, 'shield', elapsed);
     this.red = Math.max(0, this.red - dt * 1.77);
     this.trauma *= Math.exp(-dt * 11);
-    this.lamp.intensity *= Math.exp(-dt * 24);
+    this.lamp.intensity = tuning.reducedEffects ? 0 : this.lamp.intensity * Math.exp(-dt * 24);
+    const renderSec = dt;
     if (this.hitstop > 0) {
-      this.hitstop -= dt;
-      this.draw(dt);
-      return;
+      const stoppedSec = Math.min(this.hitstop, dt);
+      timer(this, 'hitstop', stoppedSec);
+      dt -= stoppedSec;
+      if (p.hp && tuning.liveAimEnabled) {
+        this.aim(this.input.sampleAim(stoppedSec));
+        if (!dt) {
+          this.follow(stoppedSec);
+          p.rig.pose(p, 0, this.time);
+        }
+      }
+      if (!dt) return this.draw(renderSec);
     }
     this.time += dt;
-    if (this.seat) this.peersTick(dt, elapsed);
+    if (this.seat) this.peersTick(dt);
     if (p.hp > 0) {
       this.control(dt, this.input.sample(dt));
       this.npcs.update(dt);
@@ -569,25 +609,34 @@ export class Game {
     }
     if (this.seat) this.net.send(snapshot(p));
     this.fx.update(dt, this.camera);
-    this.draw(dt);
+    this.draw(renderSec);
   }
   draw(dt) {
     const p = this.player;
     this.hud.update(this);
-    // Static shadow map; low-resolution planar reflection every few frames.
-    if (this.frame % (this.touch ? 5 : 3) === 0) this.reflect(this.renderer, this.camera);
+    // Don't raise reflection work on high-refresh displays. Back off further
+    // on a slow GPU, before lowering the whole scene's resolution.
+    this.costSec += (dt - this.costSec) * (1 - Math.exp(-dt / tuning.costSmoothingSec));
+    this.reflectionSec -= dt;
+    if (this.reflectionSec <= epsilonSec) {
+      this.reflect(this.renderer, this.camera);
+      const period = this.touch ? tuning.touchReflectionPeriodSec : tuning.reflectionPeriodSec;
+      const load = Math.max(1, this.costSec / tuning.renderBudgetSec);
+      this.reflectionSec = Math.max(0, this.reflectionSec + period * load);
+    }
     const pulse = p.hp < 31 ? 0.24 + 0.19 * Math.sin(this.time * 6) : 0;
-    this.post.draw(this.time, Math.max(this.red, pulse), this.trauma);
-    this.cost += dt;
-    if (++this.frame % 48 === 0) {
+    if (tuning.reducedEffects) this.post.draw(this.time, 0, 0);
+    else this.post.draw(this.time, Math.max(this.red, pulse), this.trauma);
+    this.resolutionSec += dt;
+    if (this.resolutionSec + epsilonSec >= tuning.resolutionCheckSec) {
+      this.resolutionSec -= tuning.resolutionCheckSec;
       const last = this.ratio;
       this.ratio = clamp(
-        last + (this.cost > 1.04 ? -0.13 : this.cost < 0.834 ? 0.06 : 0),
+        last + (this.costSec > tuning.scaleDownAboveSec ? -0.13 : this.costSec < tuning.scaleUpBelowSec ? 0.06 : 0),
         Math.min(this.cap, 0.57),
         this.cap
       );
       if (Math.abs(last - this.ratio) > 0.01) this.resizePending = true;
-      this.cost = 0;
     }
   }
 }

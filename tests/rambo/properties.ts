@@ -35,6 +35,13 @@ export const controls_and_game_listings_cover_the_full_loadout = always(() => {
   return (!u.guide || (loadout.test(u.controls) && /spawn shield/i.test(u.controls))) &&
     (!u.listing || loadout.test(u.listing));
 });
+export const reduced_effects_match_the_setting_in_menus_and_combat = always(() => {
+  const u = ui.current;
+  if (!u.screen || u.reduced == null) return true; // Entry module still loading.
+  return u.reduced === u.reducePressed && (u.reduced === 'true'
+    ? u.reduceLabel === 'On' && !u.effectsVisible
+    : u.reduceLabel === 'Off');
+});
 export const records_include_this_run = always(() => {
   const u = ui.current;
   return !u.results || (u.kills >= 0 && u.kills <= u.record && u.result >= 0 && u.result <= u.resultHigh);

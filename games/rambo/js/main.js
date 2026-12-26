@@ -2,6 +2,7 @@ import { $, show, text, fmt } from './hud.js';
 import { controls } from './input.js';
 import { warmEngine } from './loader.js';
 import { guns } from './rules.js';
+import { tuning } from './tuning.js';
 
 const engine = warmEngine();
 // The local run never waits for sound, storage, a drawer or a live seat.
@@ -66,7 +67,7 @@ function mute() {
 function pause() {
   if (!playing()) return;
   paused = !paused;
-  input.clear();
+  game.clearControls();
   screen(paused ? 'paused' : 'play');
   if (paused) {
     net.leave?.();
@@ -106,7 +107,7 @@ function frame(now) {
   const elapsed = Math.max(0.001, (now - last) / 1000);
   last = now;
   try {
-    if (!document.hidden && !paused) game.update(Math.min(0.085, elapsed), elapsed);
+    if (!document.hidden && !paused) game.update(Math.min(tuning.maxStepSec, elapsed), elapsed);
     if (playing()) frameId = requestAnimationFrame(frame);
   } catch (err) {
     // Three can compile a material for the first time after the first draw.
@@ -194,7 +195,7 @@ function finish() {
   game.running = false;
   cancelAnimationFrame(frameId);
   paused = false;
-  input.clear();
+  game.clearControls();
   if ($('guide').open) $('guide').close();
   const { player: p, record: r } = game;
   game.save();
@@ -216,6 +217,34 @@ $('home').onclick = () => screen('title');
 $('resume').onclick = pause;
 $('quit').onclick = finish;
 $('mute').onclick = mute;
+
+// This device preference never enters a checkpoint or a live snapshot.
+const motion = window.matchMedia?.('(prefers-reduced-motion: reduce)');
+const effectsKey = 'rambo.reducedEffects';
+let override = null;
+try {
+  const saved = localStorage.getItem(effectsKey);
+  if (saved === 'true' || saved === 'false') override = saved === 'true';
+} catch { /* Storage is optional. */ }
+function syncEffects() {
+  const reduced = override ?? !!motion?.matches;
+  tuning.reducedEffects = reduced;
+  document.body.dataset.reduced = String(reduced);
+  $('reduce').setAttribute('aria-pressed', String(reduced));
+  text('reduce-state', reduced ? 'On' : 'Off');
+}
+$('reduce').onclick = () => {
+  const reduced = !tuning.reducedEffects;
+  override = reduced === !!motion?.matches ? null : reduced;
+  syncEffects();
+  try {
+    if (override == null) localStorage.removeItem(effectsKey);
+    else localStorage.setItem(effectsKey, String(override));
+  } catch { /* Keep the in-memory choice. */ }
+};
+motion?.addEventListener?.('change', syncEffects);
+syncEffects();
+
 let selected = false;
 function musicStatus(on) {
   const b = $('music');
@@ -278,7 +307,7 @@ addEventListener('pagehide', suspend);
 addEventListener('pageshow', resetClock);
 document.addEventListener('visibilitychange', () => (document.hidden ? suspend() : resetClock()));
 addEventListener('blur', () => {
-  if (playing()) input.clear();
+  if (playing()) game.clearControls();
 });
 for (let i = 0; i < 47; i++) {
   const spark = document.createElement('i'),

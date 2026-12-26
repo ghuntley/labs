@@ -120,6 +120,32 @@ try {
     await test(`${w}x${h} menus, play and combat`, combat, w, h);
   }
 
+  await test('motion follows the system until changed by touch, including from pause', async ({ page, open, tap, playing }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await open();
+    await page.waitForSelector('body[data-reduced=true]');
+    await tap('#help');
+    assert.equal(await page.getAttribute('#reduce', 'aria-pressed'), 'true');
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await page.waitForSelector('#reduce[aria-pressed=false]');
+    await tap('#reduce');
+    assert.equal(await page.textContent('#reduce-state'), 'On');
+    await page.reload();
+    await page.waitForSelector('body[data-reduced=true]');
+    assert.ok(await page.isHidden('#embers'));
+    await tap('#play');
+    await playing();
+    assert.ok(await page.isHidden('#hitmark'));
+    await tap('#pause');
+    await tap('#bindings');
+    await tap('#reduce');
+    assert.equal(await page.textContent('#reduce-state'), 'Off');
+    await tap('#close-guide');
+    await tap('#resume');
+    await playing();
+    assert.ok(await page.isVisible('#hitmark'));
+  });
+
   await test('swap and fire while steering, then cancel', async ({ page, open, tap, touch, center, playing }) => {
     await open();
     await tap('#play');
