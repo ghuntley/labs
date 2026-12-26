@@ -18,6 +18,21 @@ export const stationary_drop_in_reachable = always(() => {
   const g = game.current;
   return !g.active || !g.ready || g.speed === 0 && (!!g.menu || !!g.clicks.drop);
 });
+export const comfort_control_in_help_and_pause = always(() => {
+  const g = game.current;
+  return !g.active || g.motionControl === (g.menu === 'manual' || g.menu === 'paused') &&
+    g.motionChecked === g.reduced && (!g.systemReduced || g.reduced);
+});
+export const steady_view_suppresses_lines_bob_and_roll = always(() => {
+  const g = game.current;
+  return !g.active || !g.reduced || !g.lines && (!g.gear || g.idleBob === 0 && g.roll === 0);
+});
+export const carve_stays_on_axis = always(() => !game.current.active || Math.abs(game.current.lean) <= 1);
+export const queued_trick_hint_only_on_approach = always(() => {
+  const g = game.current;
+  return !g.active || !g.riding || !g.prompt.includes('queued') ||
+    g.phase === 'plunge' && !g.gutter && !g.pump && /^(backflip|360 spin|grab)( \+ grab)? queued$/.test(g.prompt);
+});
 export const pump_on_the_track_only = always(() => !game.current.active || !game.current.pump || game.current.phase === 'plunge');
 export const pause_and_resume = always(() => game.current.menu !== 'paused' || !!game.current.clicks.resume && !!game.current.clicks.retry);
 export const tenpin_rack_and_regulation_boxes = always(() => {

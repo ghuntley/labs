@@ -1,5 +1,6 @@
 import { View } from './view.js';
-import { clamp, smooth, tiers, rider, release, timing, step, multiplier, PUMP, WINDOW, LAUNCH } from './physics.js';
+import { clamp, smooth, tiers, rider, release, timing, step, clearActions, stuntNames, multiplier, PUMP, WINDOW, LAUNCH } from './physics.js';
+import { tuning } from './tuning.js';
 import { leave } from './bowling.js';
 import { scorecard, guidance } from './scorecard.js';
 import { input } from './input.js';
@@ -20,14 +21,16 @@ function gear(r, mode, time) {
   if (!helmet.hidden) {
     const s = helmet.style;
     s.setProperty('--lean', r.lean.toFixed(3));
-    s.setProperty('--bob', Math.sin(time * 2.55).toFixed(3));
+    s.setProperty('--bob', view.reducedMotion ? '0' : Math.sin(time * 2.55).toFixed(3));
     s.setProperty('--tuck', (r.tuck + (r.phase === 'plunge' ? .52 * smooth(r.time * 2.5) : 0)).toFixed(3));
     s.setProperty('--grab', Math.sin(r.grab * Math.PI).toFixed(3));
     s.setProperty('--raise', air ? '1' : r.phase === 'lane' ? '0' : smooth((r.s - LAUNCH + 9) / 9).toFixed(3));
-    s.setProperty('--roll', (air ? Math.sin(r.flip * Math.PI) : 0).toFixed(3));
+    s.setProperty('--roll', (air && !view.reducedMotion ? Math.sin(r.flip * Math.PI) : 0).toFixed(3));
   }
-  $('lines').style.opacity = r.slam ? 0 : clamp((r.v - 16) / 45) * (.75 + .24 * Math.sin(time * 58));
-  $('lines').style.transform = `scale(${1 + .065 * Math.cos(time * 38)})`;
+  // Tie the peripheral lines to speed, not a high-frequency flash.
+  const m = tuning.motion;
+  $('lines').style.opacity = view.reducedMotion || r.slam ? 0 :
+    clamp((r.v - m.speedLinesStartMps) / m.speedLinesRangeMps) * m.speedLinesOpacityRatio;
 }
 if (trailer) {
   window.addEventListener('resize', () => view.resize());
@@ -36,8 +39,11 @@ if (trailer) {
 } else play();
 
 function play() {
-  const sound = new Sound(), controls = input(press, () => sound.unlock(), () => r.phase);
   let r, run = 0, mode = 'pov', time = 0, last = 0, debt = 0, stopped = false, paused = false;
+  const sound = new Sound();
+  const controls = input(press, () => sound.unlock(), () => r.phase, action => { if (r) clearActions(r, action); });
+  const systemMotion = matchMedia('(prefers-reduced-motion: reduce)'), motion = $('reduceMotion');
+  let reduceMotion = false;
   let live, client, me, peers = [], watch, runId, tab, receipt = '', cue = '', until = 0;
   let showRanks, lastRanks;
   const key = 'megadrop.bowling.v1';
@@ -51,7 +57,22 @@ function play() {
       }
     });
     sound.enabled = localStorage.getItem('megadrop.mute') !== '1';
+    reduceMotion = localStorage.getItem('megadrop.reduceMotion') === '1';
   } catch { /* Memory-only records. */ }
+  function syncMotion() {
+    motion.disabled = systemMotion.matches || !tuning.motion.enabled;
+    view.reducedMotion = motion.checked = motion.disabled || reduceMotion;
+    body.classList.toggle('reduced', view.reducedMotion);
+    $('lines').hidden = view.reducedMotion;
+    if (r) gear(r, mode, time);
+  }
+  motion.onchange = () => {
+    reduceMotion = motion.checked;
+    try { localStorage.setItem('megadrop.reduceMotion', reduceMotion ? '1' : '0'); } catch { /* session only */ }
+    syncMotion();
+  };
+  systemMotion.addEventListener('change', syncMotion);
+  syncMotion();
   const unlocked = i => !i || records[i - 1].best >= tiers[i - 1].goal;
   const board = () => client.board(`bowl-${tiers[r.tier].height}-v1`);
   const playing = () => !['lip', 'result'].includes(r.phase);
@@ -123,6 +144,7 @@ function play() {
     controls.clear();
     if (playing()) pause();
     for (const section of sheet.querySelectorAll('section')) section.hidden = section.id !== id;
+    $('motion').hidden = id !== 'manual' && id !== 'paused';
     text('kicker', `Mega Drop  /  ${tiers[r.tier].height} m`);
     text('heading', title);
     sheet.dataset.view = id;
@@ -251,6 +273,7 @@ function play() {
   }
   function message(value, seconds) { cue = value; until = time + seconds; }
   function effect(event) {
+    if (event === 'earlyPump') return message('Too early to pump', tuning.pump.earlyHintSec);
     sound.hit(event, r);
     if (event === 'pin' || event === 'strike' || event === 'spare') {
       if (event !== 'pin' || r.down === 1) view.deck.burst(r, time);
@@ -295,14 +318,16 @@ function play() {
       headline = r.busted ? 'Bail!' : '';
       tip = r.busted ? 'Lost momentum' : r.pins.length < 10 ? 'Clear the leave' : 'Hook into the green';
     } else if (r.phase === 'air') {
-      const active = [r.flip && 'Backflip', r.spin && '360 Spin', r.grab && 'Grab'].filter(Boolean);
+      const active = Object.keys(stuntNames).filter(move => r[move]).map(move => stuntNames[move]);
       const moves = [...r.moves, ...active];
       headline = moves.length ? moves.join(' + ') : 'Flip + Trick';
       tip = r.up < 0 ? 'Land upright!' : `${r.air.toFixed(1)} m air`;
     } else if (zone) {
       headline = 'Pump!'; tip = 'Hit the yellow zone';
-    } else if (r.pump >= 0) tip = 'Flip + Trick on takeoff';
-    else if (r.s < -30) tip = r.tuck > .5 ? 'Carve to load hook' : 'Hold tuck';
+    } else if (r.pump >= 0) {
+      const queued = [r.queue.rotation, r.queue.grab].filter(Boolean).map(request => stuntNames[request.move]);
+      tip = queued.length ? `${queued.join(' + ')} queued` : 'Flip + Trick on takeoff';
+    } else if (r.s < -30) tip = r.tuck > .5 ? 'Carve to load hook' : 'Hold tuck';
     else tip = `Get ready to pump · ${(Math.cos(r.a) + r.v ** 2 / (25 * 9.81)).toFixed(1)} G`;
     text('callout', headline); text('tip', tip);
   }

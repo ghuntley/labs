@@ -1,0 +1,26 @@
+# Mega Drop · second-nature review
+
+Megadrop should feel like a stomach-dropping plunge you can steer with fingertip precision, from the first carve to the last hook into the pins.
+
+Baseline: `f760e61`, paths under `games/megadrop/`. Three.js, a 120 Hz accumulator and phase-dependent simulation time (`main.js:310–336`). One ball is a timed push, continuous steering and tuck, one pump, optional aerial taps and a short roll into the rack. Rivals share the ramp, not collisions. The review below groups related patterns; **bold** marks the five changes to try.
+
+| Category | Present / partly present | Missing / unsuitable here |
+| --- | --- | --- |
+| Response | Immediate drop, fixed steps, idle render caching, few verbs (`main.js:163,310`, `view.js:114`). Stick has only a threshold. | **Newest direction wins**: opposite keys cancel. **Shaped stick**: first nonzero value jumps past 11% (`input.js:14–23`). Auto-repeat and aim smoothing fight deliberate taps. |
+| Forgiveness | Tap survives release. Stunts use the last 13 m, then wait indefinitely, even through pause (`input.js:31–51`, `physics.js:111–133`, `main.js:116`). | **Pump buffer**: early tap or Tuck release disappears (`physics.js:196–201`). **Timed stunt buffer**: need one replaceable rotation plus independent grab. No jump button, walls, pickups, grids or health to forgive. |
+| Movement | Slope tracking, boost, air control, conserved launch speed, hook changes on dry boards, combo landing (`physics.js:30,136–151,168–222`). | **Quick lean, quicker release and reversal**: same 8/s filter in both directions before another 5.8/s or 2.6/s filter (`physics.js:144,158`). Changing jump height, hang time, adding dash or cancelling committed moves would change the course. |
+| Impact | Recoil, scattering pins, layered crash, slow motion and larger strike bursts (`pins.js:87`, `deck.js:129`, `main.js:253,318`, `audio.js:43`). Shake is time-based, not adjustable (`view.js:59`). | No need for hit stop, muzzle or hit flash, kills or lasting debris; contacts must stay legible. |
+| Animation | Lean, poses, tuck, idle breathing and easing (`rider.js:18–81`, `main.js:17–30`). | No secondary motion, landing dust or background animation. Squash and eye tracking don't suit a rigid deck and helmet. |
+| Camera | Track look-ahead, approach framing, chase and rack shots; speed changes FOV (`view.js:54–107`). | No motion switch. Dead zones, platform snap, extra smoothing and repeated reveals fight direct POV. |
+| Sound | Wheel variation, wind, bowl cue, escalating combo pitch, strike/spare signatures; missing early refusal (`audio.js:33–97`). | No music bed to sync, duck or silence; no vibration to add or mute. |
+| Fair fights | Visible wind, strips, gutters and pocket targets. Risky tricks earn more hook (`scorecard.js:54`, `ramp.js:132`, `physics.js:181`). | No attacks or opponents affecting the rack (`net.js:4–26`). Avoid magnetism, adaptive odds, rubber banding and hidden scoring help. |
+| Teaching | Safe lip, chevrons, labelled pockets, escalating heights, help and contextual prompts (`ramp.js:79`, `deck.js:86`, `main.js:266–307`, `index.html:89–98`). | No demo or late hints. Map shortcuts, locks and exploration aren't part of the run. |
+| Mastery | Deterministic wind, push/pump precision, trick risk, gutter/bail reasons, immediate retry, personal bests (`physics.js:53,70,180,196`, `main.js:147,175,220,266`). | No ghost. Bowling frames already give rhythm, spares and a breather; arbitrary checkpoints or takebacks would change a series. |
+| Reward | Per-ball, series and unlock goals, instant tally, split bonus, proportional celebrations and recap (`bowling.js:18–55`, `main.js:175–207`, `deck.js:129–147`). | Delayed totals, loot, secrets, power-ups and builds don't suit regulation scoring. |
+| Interface | One-click start, strong silhouettes/contrast, touch targets, pose and aim telemetry; pause and local records but no mid-series save (`index.html:37–85`, `style.css:19,86`, `scorecard.js:54`, `main.js:116,190`). | No health bars, undo or mandatory scenes. Keep menus out of the steering area. |
+| Everyone can play | Keyboard aliases, touch, audio toggle, text alongside cues and pin numbers (`input.js:1–8`, `index.html:48,73–82`, `scorecard.js:19`). | Missing reduced motion for shake, POV tricks and speed-line flicker (`view.js:59–104`, `main.js:17–30`). No remapping, toggle tuck, speed assists or text scaling. No speech. |
+| Making it good | Pure controller and deterministic, step-able trailer (`physics.js:153`, `trailer.js:44–94`) allow comparisons without rendering. | Scattered tuning and no A/B switches. Focus on steering throughout each ball and the two tap windows, not extra effects. Human playtesting still needed. |
+
+## Hand checks
+
+Change one switch at a time in `games/megadrop/tuning.js`. Roll A → D → release D; try a tiny thumb adjustment then full lock. Reverse under Tuck before a strip and check that the loaded hook survives letting go. Tap Pump just before the meter appears, then compare with a centred tap. Tap Flip while steering, centre the stick and add Trick just before takeoff. Pause while queued and resume: no surprise rotation. Try the same combo with reduced motion in Help or Pause.

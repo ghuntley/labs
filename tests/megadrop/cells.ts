@@ -6,7 +6,8 @@ export const game = extract(({ document: d, window: w }) => {
   const shown = (name: string) => !!id(name)?.getClientRects().length;
   const text = (name: string) => id(name)?.textContent?.trim().toLowerCase() ?? '';
   const num = (name: string) => Number(text(name).replace(/[^0-9.-]/g, ''));
-  const controls = Array.from(d.querySelectorAll<HTMLElement>('button[id]:enabled,#steer')).filter(b => shown(b.id));
+  const controls = Array.from(d.querySelectorAll<HTMLElement>('button[id]:enabled,#steer,#motion')).filter(b => shown(b.id));
+  const gear = id('gear')?.style;
   const canvas = d.querySelector<HTMLCanvasElement>('#scene');
   const here = w.location.pathname.startsWith('/games/megadrop/');
   const active = here && canvas?.dataset.ready === 'true';
@@ -20,6 +21,11 @@ export const game = extract(({ document: d, window: w }) => {
     active, here, failed: here && shown('error'), phase: d.body?.dataset.phase, mode: d.body?.dataset.camera,
     ready: shown('launch'), riding: shown('guide'), menu: modal ? id('sheet')?.dataset.view : '',
     modalCount: ['manual', 'tiers', 'boards', 'result', 'paused'].filter(shown).length,
+    motionControl: shown('motion'), reduced: d.body?.classList.contains('reduced'), lines: shown('lines'),
+    systemReduced: w.matchMedia('(prefers-reduced-motion: reduce)').matches,
+    motionChecked: d.querySelector<HTMLInputElement>('#reduceMotion')?.checked,
+    lean: Number(gear?.getPropertyValue('--lean')), idleBob: Number(gear?.getPropertyValue('--bob')),
+    roll: Number(gear?.getPropertyValue('--roll')), gear: shown('gear'),
     surface: !!(gl && canvas && !gl.isContextLost() && gl.drawingBufferWidth === canvas.width && gl.drawingBufferHeight === canvas.height && canvas.height * canvas.width > 0),
     zoom: d.querySelector('meta[name=viewport]')?.getAttribute('content') === 'width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover' &&
       ['scene', 'steer', 'flip', 'trick', 'tuck', 'pump'].every(name => action(name) === 'none') && action('drop') === 'manipulation',

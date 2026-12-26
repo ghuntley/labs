@@ -1,4 +1,5 @@
 import { series, recordBall } from './bowling.js';
+import { tuning } from './tuning.js';
 import { EDGE, CHANNEL, ENTRY, WALL, pocket, rack, scatter } from './pins.js';
 
 // Metres, seconds. s is arc length measured from the bottom of the plunge.
@@ -19,7 +20,7 @@ const { sin, cos, PI } = Math;
 const slope = 70 * PI / 180, lip = 2.7, bowl = 25, kick = 32, angle = 32 * PI / 180;
 export const WIDTH = 12, FLAT = 29, LAUNCH = FLAT + angle * kick, BASE = 3;
 export const DECK = BASE + kick * (1 - cos(angle));
-export const PUMP = 5, WINDOW = 15;
+export const PUMP = tuning.pump.centerM, WINDOW = tuning.pump.halfWindowM;
 export const courses = tiers.map(({ height }) => {
   const straight = (height - (bowl + lip) * (1 - cos(slope))) / sin(slope);
   const edge = -bowl * slope - straight;
@@ -106,30 +107,89 @@ function impact(r, dt, cue) {
   }
   if (r.slam >= 1.55) r.phase = 'result';
 }
-const duration = { flip: 0.66, spin: 0.52, grab: 0.38 };
-const label = { flip: 'Backflip', spin: '360 Spin', grab: 'Grab' };
-// Buffer requests over the last shoulder of the kicker. A tap commits;
-// holding a button doesn't restart a move as it finishes.
-function stunt(r, keys, dt, cue) {
-  if (r.s < LAUNCH - 13) return;
-  if (keys.flip) r.queue[Math.abs(keys.steer) > 0.3 ? 'spin' : 'flip'] = true;
-  if (keys.trick) r.queue.grab = true;
-  if (r.phase !== 'air') return;
-  for (const move of ['flip', 'spin', 'grab']) {
-    if (!r[move] && r.queue[move]) {
-      if (move === 'spin' && r.flip || move === 'flip' && r.spin) continue;
-      delete r.queue[move];
-      r[move] = 0.0001;
-      cue(label[move]);
-    }
-    if (!r[move]) continue;
-    r[move] += dt / duration[move];
-    if (r[move] >= 1) {
-      r[move] = 0;
-      r.moves.push(label[move]);
-      cue('combo');
-    }
+// A cancelled touch drops just its request. Pause drops all requests but
+// never lets the rider cancel an already committed stunt.
+export function clearActions(r, action) {
+  if (action === 'flip') delete r.queue.rotation;
+  else if (action === 'trick') delete r.queue.grab;
+  else if (action === 'pump') delete r.queue.pumpUntilSec;
+  else r.queue = {};
+}
+
+// Integrate up to the opening before applying a buffered impulse. It earns
+// the edge value, never the value of a later (possibly perfect) sample.
+function roll(r, tap, nowSec, dt, cue) {
+  const distance = r.v * dt;
+  if (r.gutter || r.pump !== -1) return distance;
+  const p = tuning.pump;
+  if (tap) r.queue.pumpUntilSec = nowSec + (p.enabled ? p.bufferSec : 0);
+  const untilSec = r.queue.pumpUntilSec;
+  if (untilSec === undefined) return distance;
+  const waitSec = Math.max(0, (PUMP - WINDOW - r.s) / r.v);
+  if (waitSec <= dt && nowSec + waitSec <= untilSec && r.s <= PUMP + WINDOW) {
+    delete r.queue.pumpUntilSec;
+    const offset = Math.abs(Math.max(PUMP - WINDOW, r.s) - PUMP) / WINDOW;
+    r.pump = clamp(p.peakRatio - offset * p.falloffRatio);
+    const boost = p.maxBoostMps * r.pump;
+    r.v += boost;
+    cue('pump');
+    return distance + boost * (dt - waitSec);
   }
+  if (untilSec <= r.time) { delete r.queue.pumpUntilSec; cue('earlyPump'); }
+  return distance;
+}
+
+export const stuntNames = { flip: 'Backflip', spin: '360 Spin', grab: 'Grab' };
+function queueStunts(r, keys, nowSec) {
+  const t = tuning.stunts, air = r.phase === 'air';
+  if (!air && !t.enabled) return;
+  const windowSec = air ? t.chainBufferSec : t.takeoffBufferSec;
+  const untilSec = nowSec + (t.enabled ? windowSec : 0);
+  if (keys.flip) {
+    const move = Math.abs(keys.flipSteer ?? keys.steer ?? 0) > t.spinThresholdRatio ? 'spin' : 'flip';
+    r.queue.rotation = { move, untilSec };
+  }
+  if (keys.trick) r.queue.grab = { move: 'grab', untilSec };
+}
+// Rotations replace each other; grabs can overlap. At takeoff dt is zero:
+// commit immediately but don't advance a trick using time spent on the ramp.
+function stunts(r, nowSec, dt, cue) {
+  const t = tuning.stunts;
+  for (const slot of ['rotation', 'grab']) {
+    const active = slot === 'grab' ? 'grab' : r.spin ? 'spin' : 'flip';
+    let waitSec = 0;
+    if (r[active]) {
+      const durationSec = t[active + 'Sec'];
+      waitSec = (1 - r[active]) * durationSec;
+      if (waitSec > dt) r[active] += dt / durationSec;
+      else {
+        r[active] = 0;
+        r.moves.push(stuntNames[active]);
+        cue('combo');
+      }
+    }
+    const next = r.queue[slot];
+    if (!next) continue;
+    if (r.phase === 'air' && waitSec <= dt && nowSec + waitSec <= next.untilSec) {
+      delete r.queue[slot];
+      r[next.move] = Math.max(Number.EPSILON, (dt - waitSec) / t[next.move + 'Sec']);
+      cue(stuntNames[next.move]);
+    } else if (next.untilSec <= nowSec + dt) delete r.queue[slot];
+  }
+}
+
+function lean(value, target, dt) {
+  const c = tuning.carve;
+  if (!c.enabled) return mix(value, target, 1 - Math.exp(-dt * c.legacyLeanPerSec));
+  // Spend only the time it takes to cross neutral at the faster turn rate.
+  if (value * target < 0) {
+    const brakingSec = Math.abs(value) * c.reverseToCenterSec;
+    if (dt < brakingSec) return value - Math.sign(value) * dt / c.reverseToCenterSec;
+    dt -= brakingSec;
+    value = 0;
+  }
+  const travel = dt / (Math.abs(target) < Math.abs(value) ? c.centerSec : c.leanInSec);
+  return value + clamp(target - value, -travel, travel);
 }
 // Hold a carve under tuck to load spin. The slick plunge barely bites;
 // the dry boards on the rollout convert stored spin into a late break.
@@ -141,21 +201,24 @@ function carve(r, dt, cue) {
     r.hook = clamp(r.hook + dt * (load - r.hook * (air ? .27 : .72)), -1, 1);
     const bite = lane ? 4.2 + r.moves.length * .6 : air ? .72 : .43;
     const line = r.lean * (air ? 3.4 : lane ? 5 : 6.6 - r.tuck * .9);
-    r.vx = mix(r.vx, line + r.wind + r.hook * bite, 1 - Math.exp(-dt * (air ? 2.6 : 5.8)));
+    const rate = air ? tuning.carve.airBitePerSec : tuning.carve.groundBitePerSec;
+    r.vx = mix(r.vx, line + r.wind + r.hook * bite, 1 - Math.exp(-dt * rate));
     r.x += r.vx * dt;
   }
   if (!r.gutter && Math.abs(r.x) >= EDGE) {
-    r.gutter = true; r.scrape = .47; r.hook = 0; r.vx = 0;
+    r.gutter = true; r.scrape = tuning.motion.scrapeSec; r.hook = 0; r.vx = 0;
+    clearActions(r);
     cue('gutter');
   }
   if (r.gutter) r.x = mix(r.x, Math.sign(r.x) * CHANNEL, 1 - Math.exp(-dt * 14));
 }
 export function step(r, keys, dt, cue = () => {}) {
   if (r.phase === 'result') return;
+  const nowSec = r.time;
   r.time += dt;
   if (r.phase === 'impact') return impact(r, dt, cue);
   const steer = clamp(keys.steer || 0, -1, 1);
-  r.lean = mix(r.lean, steer, 1 - Math.exp(-dt * 8));
+  r.lean = lean(r.lean, steer, dt);
   if (r.phase === 'lip') return;
   r.scrape = Math.max(0, r.scrape - dt);
   const flying = r.phase === 'air';
@@ -167,8 +230,9 @@ export function step(r, keys, dt, cue = () => {}) {
     if (r.d >= ENTRY) smash(r);
     return;
   }
-  if (!r.gutter) stunt(r, keys, dt, cue);
+  if (!r.gutter && (keys.flip || keys.trick)) queueStunts(r, keys, nowSec);
   if (flying) {
+    if (!r.gutter) stunts(r, nowSec, dt, cue);
     r.airtime += dt;
     r.d += r.forward * dt;
     r.y += (r.up - .5 * r.gravity * dt) * dt;
@@ -180,6 +244,7 @@ export function step(r, keys, dt, cue = () => {}) {
       r.y = floor; r.a = 0; r.phase = 'lane';
       r.busted = !!(r.flip || r.spin || r.grab);
       r.flip = r.spin = r.grab = 0;
+      clearActions(r);
       if (r.busted && !r.gutter) {
         r.v = 9; r.hook = r.vx = 0;
         cue('bail');
@@ -193,12 +258,8 @@ export function step(r, keys, dt, cue = () => {}) {
   const old = r.s;
   const drag = (0.00225 - 0.00182 * r.tuck) * r.v ** 2 + Math.abs(r.x) * 0.15 + Math.abs(r.lean) * 0.6;
   r.v = Math.max(3, r.v + (-9.81 * sin(r.a) - drag) * dt);
-  if (r.pump === -1 && keys.pump && Math.abs(r.s - PUMP) <= WINDOW) {
-    r.pump = clamp(1.24 - Math.abs(r.s - PUMP) / WINDOW * 1.2);
-    r.v += 5.6 * r.pump;
-    cue('pump');
-  }
-  r.s = Math.min(LAUNCH, old + r.v * dt);
+  const distance = roll(r, keys.pump, nowSec, dt, cue);
+  r.s = Math.min(LAUNCH, old + distance);
   for (const strip of r.strips) {
     if (old < strip.s && r.s >= strip.s && Math.abs(strip.x - r.x) <= strip.width) {
       r.boosts++;
@@ -220,5 +281,10 @@ export function step(r, keys, dt, cue = () => {}) {
     // Speed-dependent downforce brings even an Apex boost back onto the lane.
     r.gravity = 9.81 + .02 * r.v ** 2;
     cue('air');
+  }
+  if (r.queue.rotation || r.queue.grab) {
+    // Judge expiry at the crossing, not the end of a tick that overshot it.
+    const elapsed = r.s === LAUNCH ? dt * (LAUNCH - old) / distance : dt;
+    stunts(r, nowSec + elapsed, 0, cue);
   }
 }

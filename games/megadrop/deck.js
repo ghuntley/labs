@@ -160,7 +160,7 @@ export class Deck {
     }
     mesh.instanceMatrix.needsUpdate = true;
   }
-  update(r, clock) {
+  update(r, clock, steady) {
     for (const { mesh, shadow } of this.pins) mesh.visible = shadow.visible = false;
     for (const p of r.pins) {
       const { mesh, shadow } = this.pins[p.id - 1];
@@ -174,7 +174,11 @@ export class Deck {
     for (const marker of this.targets) {
       marker.visible = !r.gutter && !r.slam && r.pins.length === 10;
       marker.scale.x = .66 + pocketWidth(r.tier, r.frame);
-      marker.material.opacity = .91 + .09 * Math.sin(clock * 9);
+      marker.material.opacity = steady ? 1 : .91 + .09 * Math.sin(clock * 9);
+    }
+    if (steady) {
+      this.streaks.visible = this.bits.visible = false;
+      return;
     }
     this.gusts(r, clock); this.particles(clock);
   }

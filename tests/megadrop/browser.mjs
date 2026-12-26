@@ -39,7 +39,15 @@ async function open(width, height, trailer = false) {
 try {
   const a = await open(390, 844), b = await open(844, 390);
   await Promise.all([a.ready(2), b.ready(2)]);
-  await a.tap('help'); await a.page.waitForSelector('#manual'); await a.tap('close');
+  await b.page.emulateMedia({ reducedMotion: 'reduce' });
+  await b.page.waitForSelector('body.reduced #lines[hidden]', { state: 'attached' });
+  await b.page.emulateMedia({ reducedMotion: 'no-preference' });
+  await b.page.waitForSelector('body:not(.reduced) #lines');
+  await a.tap('help'); await a.page.waitForSelector('#manual');
+  await a.tap('motion'); await a.page.waitForSelector('body.reduced #reduceMotion:checked');
+  await a.tap('close');
+  await a.page.waitForFunction(() => document.getElementById('gear').style.getPropertyValue('--bob') === '0');
+  assert.equal(await a.page.evaluate(() => localStorage.getItem('megadrop.reduceMotion')), '1');
   await a.tap('camera'); await a.page.waitForSelector('body[data-camera=chase]');
   await a.tap('camera'); await a.page.waitForSelector('body[data-camera=pov]');
   await a.tap('presence'); await a.page.waitForSelector('#boards');
@@ -52,6 +60,7 @@ try {
   await b.page.waitForSelector('#labels span:not([hidden])');
   await a.tap('drop'); await a.page.waitForSelector('#tuck');
   await a.tap('pause'); await a.page.waitForSelector('#paused'); await b.ready(1);
+  await a.tap('motion'); await a.page.waitForSelector('body:not(.reduced) #reduceMotion:not(:checked)');
   await a.tap('resume'); await b.ready(2);
   const [steer, tuck] = await Promise.all([a.point('steer'), a.point('tuck')]);
   steer.x += 28;

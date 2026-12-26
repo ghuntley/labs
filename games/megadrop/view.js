@@ -1,4 +1,5 @@
 import { T, lens } from './gfx.js';
+import { tuning } from './tuning.js';
 import { city } from './city.js';
 import { ramp } from './ramp.js';
 import { Deck } from './deck.js';
@@ -52,16 +53,18 @@ export class View {
     this.deck.dust = null;
   }
   cameraPose(r, mode, t) {
-    const c = this.camera, { x, y, d, a, v, s, lean, slam } = r;
+    const c = this.camera, { x, y, d, a, v, s, slam } = r;
+    const steady = this.reducedMotion, lean = steady ? 0 : r.lean, m = tuning.motion;
     const p = this.portrait, rolling = r.phase === 'plunge', ready = r.phase === 'lip';
     const air = r.phase === 'air', run = courses[r.tier], fromLip = smooth((s - run.start + .75) / 10);
-    const speed = clamp(v / 42), bob = Math.sin(t * 2.24) * .017;
-    const shake = (r.scrape || 0) * .13 + .18 * Math.exp(-slam * 7) * Number(slam > 0);
-    const shakeX = Math.sin(t * 134) * shake, shakeY = Math.sin(t * 96) * shake;
+    const speed = steady ? 0 : clamp(v / 42), bob = steady ? 0 : Math.sin(t * 2.24) * .017;
+    const shake = steady ? 0 : (r.scrape || 0) * m.scrapeShakeMPerSec +
+      (slam > 0 ? m.impactShakeM * Math.exp(-slam * m.shakeDecayPerSec) : 0);
+    const shakeX = Math.sin(t * m.shakeXRadPerSec) * shake, shakeY = Math.sin(t * m.shakeYRadPerSec) * shake;
     this.lens.value = .2;
     c.up.set(0, 1, 0);
     if (mode === 'rack' || mode === 'impact' || r.phase === 'impact' || r.phase === 'result') {
-      const overview = mode === 'rack', pull = overview ? 1 : smooth(slam * 1.9);
+      const overview = mode === 'rack', pull = overview || steady ? 1 : smooth(slam * 1.9);
       this.lens.value = .09;
       c.fov = 56 + p * 23;
       c.position.set((overview ? 0 : -3.8 + pull * 4.9) + shakeX, DECK + (overview ? 14 : 6.7 + 5 * pull) + shakeY,
@@ -85,7 +88,7 @@ export class View {
       const onDeck = ready || rolling;
       const pitch = -.751 + .016 * p;
       const h = 1.78 - .45 * r.tuck + bob;
-      const leanIn = ready ? timing(r) * .13 : 0;
+      const leanIn = ready && !steady ? timing(r) * .13 : 0;
       const movement = Math.sin(s * tau / 2.4) * speed * .009;
       const drop = clamp(-a / 1.22);
       if (onDeck) {
@@ -94,11 +97,12 @@ export class View {
         const look = mix(pitch, a * (.61 - .07 * drop) - .11, fromLip);
         c.rotation.set(look + bob * .13, -.06 * lean, -lean * .105 + bob * .18 + shakeX * .2, 'YXZ');
       } else {
-        const approach = smooth((d - 46) / 29);
-        c.fov = mix(c.fov, 69 + p * 23, approach) + smooth((d - 85) / 8) * 15;
+        if (!steady) c.fov = mix(c.fov, 69 + p * 23, smooth((d - 46) / 29)) + smooth((d - 85) / 8) * 15;
         c.position.set(x + shakeX, y + 1.48 + shakeY, -d + .32);
         const look = Math.atan2(DECK - y + .1, HEAD - d + 3);
-        c.rotation.set(mix(.22, look, smooth((d - 46) / 14)) + r.flip * tau, r.spin * tau - r.vx * .016, .19 * Math.sin(r.grab * Math.PI) - lean * .1 + shakeX, 'YXZ');
+        const pitch = mix(.22, look, smooth((d - 46) / 14));
+        if (steady) c.rotation.set(pitch, 0, 0, 'YXZ');
+        else c.rotation.set(pitch + r.flip * tau, r.spin * tau - r.vx * .016, .19 * Math.sin(r.grab * Math.PI) - lean * .1 + shakeX, 'YXZ');
       }
     }
     c.updateProjectionMatrix();
@@ -121,11 +125,11 @@ export class View {
     }
     const still = !this.capture && idle && Math.abs(r.lean) < .001 && others.every(p => p.phase === 'lip' || p.phase === 'result') &&
       (!this.deck.dust || now - this.deck.dust.clock > 1.9);
-    const key = still ? [mode, r.run, r.phase, ...others.map(p => `${p.seat}:${p.run}:${p.phase}`)].join('/') : null;
+    const key = still ? [mode, this.reducedMotion, r.run, r.phase, ...others.map(p => `${p.seat}:${p.run}:${p.phase}`)].join('/') : null;
     if (key && key === this.idleFrame) return;
     this.idleFrame = key;
     this.cameraPose(r, mode, now);
-    this.deck.update(r, now);
+    this.deck.update(r, now, this.reducedMotion);
     this.shadow(r);
     if (mode !== 'pov' || r.phase === 'impact') this.local.pose(r);
     else this.local.root.visible = false;

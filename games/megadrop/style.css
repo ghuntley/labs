@@ -88,6 +88,8 @@ footer span{display:flex;gap:6px;align-items:center;white-space:nowrap}footer kb
 #steer i{position:absolute;left:calc(50% - 28px);width:56px;height:56px;background:#ffffffd9;box-shadow:0 2px 8px #061737ad;border-radius:50%}
 #actions{display:grid;grid-template-columns:repeat(2,74px);gap:7px;position:absolute;right:var(--right);bottom:var(--bottom)}#actions button{min-height:59px;flex-direction:column;gap:1px;font-size:15px;border-radius:17px}#actions button.held,#actions #tuck,#actions #pump.ready{background:var(--gold);border-color:#fff4ab;color:var(--ink)}#actions #tuck.held{background:#fff}
 #sheet{width:min(448px,92vw);max-height:calc(100% - var(--top) - var(--bottom));overflow:auto;overscroll-behavior:contain;touch-action:pan-y;border:1px solid #6b8fbf7a;border-top:5px solid var(--gold);border-radius:14px;background:#091933f7;color:#fff;box-shadow:0 20px 80px #0107167d;padding:31px 30px 32px;margin:auto}
+#sheet #motion{display:flex;gap:10px;align-items:center;min-height:44px;cursor:pointer;touch-action:manipulation}
+.reduced button{transition:none}.reduced button:is(:active,.held){scale:none;translate:none}
 #sheet::backdrop{background:#0614377a;backdrop-filter:blur(5px)}#sheet small{color:var(--gold);font-size:14px;letter-spacing:.13em}
 #sheet h2,#final{margin:7px 0 20px;transform:skew(-10deg);font-size:41px;line-height:1;letter-spacing:-.015em;-webkit-text-stroke:.025em}#sheet h2{margin-right:26px}
 #close{position:absolute;right:13px;top:12px;width:44px;background:#28405e}#sheet p,#sheet dd,#sheet label{font:500 15px/1.45 system-ui,sans-serif;text-transform:none;color:#d5e6fe;margin:12px 0}
