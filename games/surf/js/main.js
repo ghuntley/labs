@@ -9,6 +9,8 @@ import { TrackBuilder, buildFromAnalysis, buildFromTempo, DT } from './track/gen
 import { LiveFeeder } from './track/stream.js';
 import { Game, multiplier } from './game/play.js';
 import { attachInput } from './input.js';
+import { tuning } from './tuning.js';
+import { motionAt } from './render/motion.js';
 import { hashString } from './rng.js';
 import { makeDemoBuffer } from './demo.js';
 import { createProgress, storage } from '../../progress.js';
@@ -22,6 +24,7 @@ let View = null; // three.js is loaded lazily so the menu appears instantly
 let view = null;
 let audioCtx = null;
 let session = null; // the current ride; see ride()
+let reducedMotion = false;
 
 function setState(s) {
   document.body.dataset.state = s;
@@ -264,8 +267,11 @@ async function playYouTubeTempo(id, ctx) {
   const bpm = Math.max(40, Math.min(240, Number($('bpm').value) || 120));
   const duration = player.duration() || 240;
   const builder = buildFromTempo(bpm, duration, hashString(songKey));
-  let startAtMs = 0;
+  let startSec = 0;
+  let pausedSec = 0;
+  let requested = false;
   let playing = false;
+  const nowSec = () => performance.now() / 1000;
   ride({
     mode: 'tempo',
     badge: `Tempo · ${bpm} BPM`,
@@ -274,18 +280,18 @@ async function playYouTubeTempo(id, ctx) {
     builder,
     ahead: 4,
     duration: () => duration,
-    clock: () => (playing ? player.time() : (performance.now() - startAtMs) / 1000 - COUNTDOWN),
-    start: () => {
-      startAtMs = performance.now();
-      setTimeout(() => {
-        if (!session) return;
-        player.play();
-        waitForPlayback(player, () => (playing = true));
-      }, COUNTDOWN * 1000);
+    // Never judge a beat on the countdown clock while waiting for playback.
+    clock: () => playing ? player.time() : Math.min(0, nowSec() - startSec),
+    start: () => { startSec = nowSec() + COUNTDOWN; },
+    tick: () => {
+      if (requested || nowSec() < startSec) return;
+      requested = true;
+      player.play();
+      waitForPlayback(player, () => (playing = true));
     },
     isOver: (t) => player.isEnded() || t > duration + 1,
-    pause: () => player.pause(),
-    resume: () => player.play(),
+    pause: () => { pausedSec = nowSec(); if (requested) player.pause(); },
+    resume: () => { startSec += nowSec() - pausedSec; if (requested) player.play(); },
     stop: () => player.destroy(),
   });
 }
@@ -293,9 +299,15 @@ async function playYouTubeTempo(id, ctx) {
 // Browsers may block autoplay; if the video has not started after a moment,
 // show a button that starts it from a fresh click.
 function waitForPlayback(player, onPlaying) {
+  const owner = session;
   const started = performance.now();
   const check = () => {
-    if (!session) return;
+    if (session !== owner) return;
+    if (owner.paused) {
+      $('tap-start').hidden = true;
+      requestAnimationFrame(check);
+      return;
+    }
     if (player.isPlaying()) {
       $('tap-start').hidden = true;
       onPlaying();
@@ -317,12 +329,12 @@ function ride(opts) {
   const game = new Game(opts.builder);
   view.setTrack(opts.builder);
   view.resize();
-  const detach = attachInput($('game'), {
-    move: (d) => session && !session.paused && game.move(d),
-    setLane: (l) => session && !session.paused && game.setLane(l),
+  const input = attachInput($('game'), {
+    move: (d) => game.move(d, session.clock()),
+    setLane: (l) => game.setLane(l, session.clock()),
     pause: () => togglePause(),
   });
-  session = { ...opts, game, detach, paused: false, raf: 0 };
+  session = { ...opts, game, input, paused: false, raf: 0, shardAtSec: -Infinity };
   if (opts.demo64) progress.start('demo-64-v1');
   else progress.hold();
   $('song-title').textContent = opts.title;
@@ -338,21 +350,27 @@ function ride(opts) {
     s.raf = requestAnimationFrame(frame);
     if (s.paused) return;
     if (s.tick) s.tick();
-    const t = s.clock();
+    // Coarse media clocks can briefly correct backwards. Keep drawing,
+    // contact and feedback on the same monotonic song time.
+    const t = Math.max(game.lastT ?? -Infinity, s.clock());
     const fr = s.builder.frameAt(t);
     if (t >= 0 && document.body.dataset.state === 'countdown') setState('ride');
     if (t < 0) $('countdown').textContent = String(Math.min(COUNTDOWN, Math.ceil(-t)));
-    game.update(t, fr.surge);
+    game.update(t);
     for (const e of game.drainEvents()) {
-      if (e.kind === 'collect') view.burst(view.itemPos(e.item), fr.surge ? 0xffd34d : 0x7ffcff, 22, 9);
-      else if (e.kind === 'shard') {
-        view.burst(view.itemPos(e.item), 0xff2d55, 40, 14);
-        view.shake = 1.2;
-        flash();
+      if (reducedMotion) continue;
+      const m = tuning.motion;
+      if (e.kind === 'collect') {
+        view.burst(view.itemPos(e.item), e.surge ? 0xffd34d : 0x7ffcff, m.pulseBurstCount, m.pulseBurstUnitsPerSec);
+      } else if (e.kind === 'shard') {
+        view.burst(view.itemPos(e.item), 0xff2d55, m.shardBurstCount, m.shardBurstUnitsPerSec);
+        s.shardAtSec = e.item.t;
       }
     }
+    const fx = motionAt(t - s.shardAtSec, reducedMotion);
+    $('flash').style.opacity = fx.flashRatio;
     updateHud(game, fr, t, s.duration());
-    view.render(t, game, s.ahead);
+    view.render(t, game, s.ahead, fx);
     const over = s.isOver ? s.isOver(t) : t > s.duration() + 1;
     if (over) finish();
   };
@@ -361,9 +379,10 @@ function ride(opts) {
 
 let lastHud = '';
 function updateHud(game, fr, t, duration) {
-  const key = `${game.score}|${game.flow}|${fr.surge}`;
+  const key = `${game.score}|${game.flow}|${fr.surge}|${game.lane}`;
   if (key !== lastHud) {
     lastHud = key;
+    $('game').setAttribute('aria-label', `Surf · ${['left', 'centre', 'right'][game.lane]} lane`);
     $('score').textContent = game.score.toLocaleString();
     $('flow').textContent = String(game.flow);
     $('mult').textContent = `×${(multiplier(game.flow) * (fr.surge ? 2 : 1)).toFixed(2).replace(/\.?0+$/, '')}`;
@@ -372,11 +391,39 @@ function updateHud(game, fr, t, duration) {
   $('progress-bar').style.width = `${duration > 0 ? Math.max(0, Math.min(100, (t / duration) * 100)) : 0}%`;
 }
 
-function flash() {
-  const el = $('flash');
-  el.classList.remove('on');
-  void el.offsetWidth;
-  el.classList.add('on');
+function clearFeedback() {
+  if (session) {
+    session.shardAtSec = -Infinity;
+    // An input may have judged a beat since the last draw. Keep the score,
+    // but never replay its cue on resume or when re-enabling effects.
+    session.game.drainEvents();
+  }
+  $('flash').style.opacity = 0;
+  view?.clearEffects();
+}
+
+function initMotion() {
+  const system = matchMedia('(prefers-reduced-motion: reduce)');
+  const boxes = [$('motion-menu'), $('motion-pause')];
+  const key = 'surf:reduce-motion';
+  let preference = storage.get(key) === '1';
+  const apply = () => {
+    const forced = system.matches || !tuning.motion.enabled;
+    reducedMotion = forced || preference;
+    document.body.dataset.reducedMotion = String(reducedMotion);
+    for (const box of boxes) {
+      box.checked = reducedMotion;
+      box.disabled = forced;
+    }
+    if (reducedMotion) clearFeedback();
+  };
+  for (const box of boxes) box.addEventListener('change', () => {
+    preference = box.checked;
+    storage.set(key, preference ? '1' : '0');
+    apply();
+  });
+  system.addEventListener('change', apply);
+  apply();
 }
 
 function togglePause(force) {
@@ -387,7 +434,9 @@ function togglePause(force) {
   const pause = force ?? !s.paused;
   if (pause === s.paused) return;
   s.paused = pause;
+  s.input.setPaused(pause);
   if (pause) {
+    clearFeedback();
     s.stateBeforePause = st;
     s.pause();
     setState('paused');
@@ -402,7 +451,8 @@ function endSession() {
   if (!s) return;
   session = null;
   cancelAnimationFrame(s.raf);
-  s.detach();
+  clearFeedback();
+  s.input.detach();
   try { s.stop(); } catch (e) { console.warn(e); }
   if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
   $('tap-start').hidden = true;
@@ -504,6 +554,7 @@ function initMenu() {
   setState('menu');
 }
 
+initMotion();
 initMenu();
 demoBest(progress.data);
 progress.mount({

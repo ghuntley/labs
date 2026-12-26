@@ -8,13 +8,13 @@
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="../touch-lock.css">
   <script data-cfasync="false" type="importmap">
-    { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js" } }
+    { "imports": { "three": "../skyspine/vendor/three.module.min.js" } }
   </script>
   <script data-cfasync="false" type="module" src="../touch-lock.js"></script>
   <script type="module" data-cfasync="false" src="js/main.js"></script>
 </head>
 <body data-state="boot">
-  <canvas id="game" aria-label="Game view"></canvas>
+  <canvas id="game" data-game-controls aria-label="Surf · centre lane"></canvas>
   <div id="flash"></div>
 
   <main id="menu" class="panel">
@@ -50,9 +50,10 @@
       </details>
     </section>
 
+    <label class="motion"><input type="checkbox" id="motion-menu"> Reduce motion and flashes</label>
     <section class="help">
-      <p><kbd>←</kbd> <kbd>→</kbd> or <kbd>A</kbd> <kbd>D</kbd> to change lane · mouse to steer · swipe or tap on touch · <kbd>P</kbd> to pause</p>
-      <p>Catch <b class="c-pulse">pulses</b> to build flow. Dodge <b class="c-shard">shards</b>. Loud stretches <b class="c-surge">surge</b> for double points.</p>
+      <p><kbd>←</kbd> <kbd>→</kbd> or <kbd>A</kbd> <kbd>D</kbd> to change lane · mouse to steer · swipe or tap either half · <kbd>P</kbd> to pause</p>
+      <p>Brush a <b class="c-pulse">pulse</b> to build flow. Miss one or hit a <b class="c-shard">shard’s core</b> and flow resets. Loud stretches <b class="c-surge">surge</b> for double points.</p>
     </section>
   </main>
 
@@ -92,6 +93,7 @@
 
   <div id="paused" class="panel center">
     <h2>Paused</h2>
+    <label class="motion"><input type="checkbox" id="motion-pause"> Reduce motion and flashes</label>
     <button id="resume" type="button">Resume</button>
     <button id="quit" type="button" class="ghost">Quit to menu</button>
   </div>

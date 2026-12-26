@@ -4,11 +4,11 @@
 // Run against /games/surf/?demo=8 so each ride is short.
 
 import { actions } from "@antithesishq/bombadil";
-import { state, focused } from "./cells.ts";
+import { state, focused, buttons } from "./cells.ts";
 export * from "./properties.ts";
 
 
-const TAB = 9, ENTER = 13, LEFT = 37, RIGHT = 39, P = 80;
+const TAB = 9, ENTER = 13, LEFT = 37, RIGHT = 39;
 
 export const ride = actions(() => {
   switch (state.current) {
@@ -22,10 +22,10 @@ export const ride = actions(() => {
         { PressKey: { code: LEFT } }, { PressKey: { code: RIGHT } },
         { PressKey: { code: LEFT } }, { PressKey: { code: RIGHT } },
         "Wait", "Wait", "Wait",
-        { PressKey: { code: P } },
+        buttons.current.pause,
       ];
     case "paused":
-      return [{ PressKey: { code: P } }];
+      return [buttons.current.motion, buttons.current.resume, "Wait"];
     default:
       return ["Wait"];
   }

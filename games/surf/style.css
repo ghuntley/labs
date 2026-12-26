@@ -96,6 +96,8 @@ summary { cursor: pointer; color: var(--muted); }
 .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 8px; }
 .row label { display: flex; gap: 6px; align-items: center; }
 .check { font-size: 14px; color: var(--muted); }
+.motion { display: flex; align-items: center; gap: 8px; cursor: pointer; font-size: 16px; }
+.motion input { width: 20px; height: 20px; margin: 0; accent-color: var(--cyan); }
 
 .help { max-width: 560px; color: var(--muted); font-size: 14px; text-align: center; }
 kbd { border: 1px solid var(--line); border-radius: 4px; padding: 0 5px; font: 12px ui-monospace, monospace; color: var(--text); }
@@ -140,9 +142,10 @@ kbd { border: 1px solid var(--line); border-radius: 4px; padding: 0 5px; font: 1
 }
 body[data-state="countdown"] #countdown { display: block; }
 
-#flash { position: fixed; inset: 0; z-index: 4; pointer-events: none; background: var(--red); opacity: 0; }
-#flash.on { animation: flash 0.35s ease-out; }
-@keyframes flash { from { opacity: 0.35; } to { opacity: 0; } }
+#flash {
+  position: fixed; inset: 0; z-index: 4; pointer-events: none; opacity: 0;
+  background: radial-gradient(ellipse, transparent 55%, var(--red));
+}
 
 /* Results / pause */
 #results .big { font-size: clamp(48px, 12vw, 84px); font-weight: 900; text-shadow: 0 0 24px rgba(56, 232, 255, 0.6); }
@@ -178,9 +181,11 @@ body[data-state="results"] #yt, body[data-state="menu"] #yt { display: none; }
   #yt, #yt-player { width: 200px; }
   .hud-right { right: 60px; }
 }
+body[data-reduced-motion="true"] :is(#surge, .spinner) { animation: none; }
+body[data-reduced-motion="true"] #flash { display: none; }
 @media (prefers-reduced-motion: reduce) {
-  #surge { animation: none; }
-  #flash.on { animation-duration: 0.01s; }
+  #surge, .spinner { animation: none; }
+  #flash { display: none; }
 }
 
 /* Share step (YouTube, beat-locked) */

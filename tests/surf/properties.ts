@@ -28,6 +28,37 @@ const resultsShown = visible("results");
 const pausedShown = visible("paused");
 const shareShown = visible("share");
 
+const controls = extract(({ document: d, window: w }) => {
+  const menu = d.querySelector<HTMLInputElement>("#motion-menu");
+  const pause = d.querySelector<HTMLInputElement>("#motion-pause");
+  const game = d.getElementById("game");
+  const flash = d.getElementById("flash");
+  const surge = d.getElementById("surge");
+  if (!menu || !pause || !game || !flash || !surge) return null;
+  const reduced = d.body.dataset.reducedMotion === "true";
+  const system = w.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  return {
+    target: game.getAttribute("aria-label") ?? "",
+    locked: game.hasAttribute("data-game-controls") && w.getComputedStyle(game).touchAction === "none",
+    consistent: menu.checked === reduced && pause.checked === reduced && (!system || reduced),
+    quiet: !reduced || (w.getComputedStyle(flash).display === "none" && w.getComputedStyle(surge).animationName === "none"),
+    flash: Number(w.getComputedStyle(flash).opacity),
+  };
+});
+
+export const steering_stays_on_one_of_three_lanes = always(() => {
+  if (!hudShown.current) return true;
+  const c = controls.current;
+  return !!c && c.locked && /^Surf · (left|centre|right) lane$/.test(c.target);
+});
+
+export const motion_settings_agree_and_suppress_flashes = always(() => {
+  if (state.current === "boot") return true;
+  const c = controls.current;
+  return !!c && c.consistent && c.quiet && c.flash >= 0 && c.flash <= 0.32 &&
+    (state.current === "ride" || c.flash === 0);
+});
+
 const num = (s: string) => Number(s.replace(/[^0-9.-]/g, ""));
 
 export const state_is_known = always(() => STATES.includes(state.current));

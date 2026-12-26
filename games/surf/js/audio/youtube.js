@@ -91,7 +91,11 @@ export async function createPlayer(container, videoId) {
   };
 
   return {
-    play: () => player.playVideo(),
+    play: () => {
+      // The first sample after resume must not interpolate across the pause.
+      lastRaw = -1;
+      player.playVideo();
+    },
     pause: () => player.pauseVideo(),
     stop: () => player.stopVideo(),
     time,

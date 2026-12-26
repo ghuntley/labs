@@ -3,6 +3,8 @@
 
 import * as THREE from 'three';
 import { DT, basis, laneOffset } from '../track/generate.js';
+import { tuning } from '../tuning.js';
+import { blend } from './motion.js';
 
 const CHUNK = 15; // track samples per mesh chunk
 const HALF_WIDTH = 4.6;
@@ -17,6 +19,11 @@ const STRIPS = [
 
 const tmpColor = new THREE.Color();
 const tmpM = new THREE.Matrix4();
+
+function baseFovDeg(aspect) {
+  const { portraitAspectRatio, portraitFovDeg, landscapeFovDeg } = tuning.motion;
+  return aspect < portraitAspectRatio ? portraitFovDeg : landscapeFovDeg;
+}
 
 function hueFor(intensity, surge) {
   return surge ? 0.12 : 0.56 + 0.32 * intensity; // cyan -> violet -> magenta; gold in a surge
@@ -38,7 +45,7 @@ export class View {
     this.scene = new THREE.Scene();
     this.scene.background = new THREE.Color(0x05040c);
     this.scene.fog = new THREE.Fog(0x05040c, 60, 280);
-    this.camera = new THREE.PerspectiveCamera(70, 1, 0.1, 1200);
+    this.camera = new THREE.PerspectiveCamera(baseFovDeg(1), 1, 0.1, 1200);
     this.chunks = new Map();
     this.trackMat = new THREE.MeshBasicMaterial({
       vertexColors: true, side: THREE.DoubleSide, transparent: true,
@@ -50,7 +57,6 @@ export class View {
     this._makeRings();
     this._makeParticles();
     this.camPos = null;
-    this.shake = 0;
     this.lastT = null;
     this.resize();
   }
@@ -62,7 +68,7 @@ export class View {
     this.renderer.setSize(w, h, false);
     this.camera.aspect = w / h;
     // Keep the track readable on tall phone screens.
-    this.camera.fov = w / h < 0.8 ? 88 : 70;
+    this.camera.fov = baseFovDeg(this.camera.aspect);
     this.camera.updateProjectionMatrix();
   }
 
@@ -75,6 +81,13 @@ export class View {
     this.b = builder;
     this.camPos = null;
     this.lastT = null;
+    this.clearEffects();
+  }
+
+  clearEffects() {
+    this.pLife.fill(0);
+    this.pCol.fill(0);
+    this.particles.geometry.attributes.color.needsUpdate = true;
   }
 
   // --- construction -------------------------------------------------------
@@ -199,7 +212,7 @@ export class View {
     this.scene.add(this.particles);
   }
 
-  burst(pos, color, count = 24, speed = 9) {
+  burst(pos, color, count, speed) {
     tmpColor.set(color);
     for (let k = 0; k < count; k++) {
       const i = this.pNext;
@@ -259,10 +272,11 @@ export class View {
     return m;
   }
 
-  render(t, game, ahead) {
+  render(t, game, ahead, fx) {
     const b = this.b;
     if (!b) return;
-    const dt = this.lastT == null ? 1 / 60 : Math.max(0, Math.min(0.1, t - this.lastT));
+    const motion = tuning.motion;
+    const dt = this.lastT == null ? 0 : Math.max(0, t - this.lastT);
     this.lastT = t;
 
     // Track chunks in view.
@@ -291,14 +305,17 @@ export class View {
     ];
     this.board.position.set(...bp);
     orient(this.board, bs);
-    const lean = (game.lane - game.lanePos) * -0.35;
-    this.board.rotateZ(lean);
-    this.board.position.addScaledVector(new THREE.Vector3(...bs.u), Math.sin(t * 6) * 0.06);
+    if (!fx.reduced) {
+      this.board.rotateZ((game.lanePos - game.lane) * motion.boardLeanRadPerLane);
+      const bob = Math.sin(t * motion.boardBobRadPerSec) * motion.boardBobUnits;
+      this.board.position.addScaledVector(new THREE.Vector3(...bs.u), bob);
+    }
     const surgeHue = hueFor(fr.intensity, fr.surge);
     tmpColor.setHSL(surgeHue, 1, 0.6);
     this.boardThrust.material.color.copy(tmpColor);
     this.boardGlow.material.color.copy(tmpColor);
-    this.boardThrust.scale.set(1, 0.7 + fr.intensity * 1.2 + Math.random() * 0.15, 1);
+    const flutter = fx.reduced ? 0 : Math.sin(t * 2 * Math.PI * motion.thrustHz) * motion.thrustDepthRatio;
+    this.boardThrust.scale.set(1, 0.7 + fr.intensity * 1.2 + flutter, 1);
 
     // Items in view (items are sorted by t; binary search the first one).
     const items = b.items;
@@ -318,14 +335,14 @@ export class View {
       const f2 = b.frameAt(it.t, tmpFr);
       const b2 = basis(f2);
       const off = laneOffset(it.lane);
-      const lift = it.kind === 'pulse' ? 1.0 + Math.sin(it.t * 7 + t * 3) * 0.15 : 0.9;
+      const lift = it.kind === 'pulse' ? 1 + (fx.reduced ? 0 : Math.sin(it.t * 7 + t * 3) * 0.15) : 0.9;
       m.position.set(
         f2.x + b2.r[0] * off + b2.u[0] * lift,
         f2.y + b2.r[1] * off + b2.u[1] * lift,
         f2.z + b2.r[2] * off + b2.u[2] * lift,
       );
       orient(m, b2);
-      m.rotateY(t * (it.kind === 'pulse' ? 2.5 : 1.2) + it.t);
+      if (!fx.reduced) m.rotateY(t * (it.kind === 'pulse' ? 2.5 : 1.2) + it.t);
       // Fade in at the horizon.
       const near = Math.min(1, (t + ahead - it.t) / 0.6);
       m.scale.setScalar(Math.max(0.05, near));
@@ -349,14 +366,17 @@ export class View {
     }
     for (let i = ri; i < this.rings.length; i++) this.rings[i].visible = false;
 
-    // Particles.
+    // Integrate exponential drag over the elapsed seconds, not once per draw.
+    const drag = blend(motion.particleDragPerSec, dt);
+    const travelSec = motion.particleDragPerSec ? drag / motion.particleDragPerSec : dt;
+    this.particles.visible = !fx.reduced;
     for (let i = 0; i < this.pN; i++) {
       if (this.pLife[i] <= 0) continue;
-      this.pLife[i] -= dt * 1.6;
+      this.pLife[i] -= dt / motion.particleLifeSec;
       const l = Math.max(0, this.pLife[i]);
       for (let a = 0; a < 3; a++) {
-        this.pPos[i * 3 + a] += this.pVel[i * 3 + a] * dt;
-        this.pVel[i * 3 + a] *= 0.96;
+        this.pPos[i * 3 + a] += this.pVel[i * 3 + a] * travelSec;
+        this.pVel[i * 3 + a] *= 1 - drag;
         this.pCol[i * 3 + a] = this.pBase[i * 3 + a] * l;
       }
     }
@@ -370,27 +390,24 @@ export class View {
       bp[2] - bs.f[2] * 9 + bs.u[2] * 3.6 - bs.r[2] * lo * 0.35,
     );
     if (!this.camPos) this.camPos = want.clone();
-    this.camPos.lerp(want, 1 - Math.exp(-dt * 10));
+    this.camPos.lerp(want, blend(motion.chasePerSec, dt));
     this.camera.position.copy(this.camPos);
-    if (this.shake > 0) {
-      this.camera.position.x += (Math.random() - 0.5) * this.shake;
-      this.camera.position.y += (Math.random() - 0.5) * this.shake;
-      this.shake = Math.max(0, this.shake - dt * 3);
-    }
+    this.camera.position.x += fx.xUnits;
+    this.camera.position.y += fx.yUnits;
     const look = b.frameAt(t + 0.6, tmpFr);
     const lb = basis(look);
     this.camera.up.set(...bs.u);
     this.camera.lookAt(look.x + lb.u[0] * 1.2, look.y + lb.u[1] * 1.2, look.z + lb.u[2] * 1.2);
-    const fov0 = this.camera.aspect < 0.8 ? 88 : 70;
-    const fov = fov0 + fr.intensity * 8;
-    if (Math.abs(this.camera.fov - fov) > 0.1) {
-      this.camera.fov += (fov - this.camera.fov) * 0.1;
+    const fov0 = baseFovDeg(this.camera.aspect);
+    const fov = fx.reduced ? fov0 : fov0 + fr.intensity * motion.lensDeg;
+    if (this.camera.fov !== fov) {
+      this.camera.fov += (fov - this.camera.fov) * (fx.reduced ? 1 : blend(motion.lensPerSec, dt));
       this.camera.updateProjectionMatrix();
     }
 
     // Sky follows the music.
     tmpColor.setHSL(surgeHue, 0.7, fr.surge ? 0.07 : 0.015 + 0.035 * fr.intensity);
-    this.scene.background.lerp(tmpColor, 0.08);
+    this.scene.background.lerp(tmpColor, blend(motion.skyPerSec, dt));
     this.scene.fog.color.copy(this.scene.background);
     this.stars.position.copy(this.camera.position);
 
