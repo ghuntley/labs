@@ -2,12 +2,14 @@
 <html lang="en-AU">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
   <title>Thongs of Thunder</title>
   <meta name="description" content="Pub-rock rhythm game. Play it right and the pub goes off. Play it wrong and you'll cop a thong.">
   <meta name="theme-color" content="#1a0d10">
   <link rel="stylesheet" href="style.css">
-  <script type="module" src="js/main.js"></script>
+  <link rel="stylesheet" href="../touch-lock.css">
+  <script data-cfasync="false" type="module" src="../touch-lock.js"></script>
+  <script type="module" data-cfasync="false" src="js/main.js"></script>
 </head>
 <body data-state="menu">
   <canvas id="game" aria-label="Pub stage"></canvas>

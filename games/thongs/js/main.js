@@ -163,7 +163,6 @@ addEventListener("keydown", (e) => {
   if (!e.repeat) press(lane);
 });
 addEventListener("keyup", (e) => { if (KEYS[e.code] !== undefined && mode === "play") release(KEYS[e.code]); });
-for (const ev of ["dblclick", "gesturestart"]) document.addEventListener(ev, (e) => e.preventDefault(), { passive: false });
 lifecycle(() => { if (mode === "play") pause(true); }, () => { last = performance.now(); });
 
 // Menu ---------------------------------------------------------------------------

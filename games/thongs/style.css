@@ -6,7 +6,7 @@ button:active { transform: scale(0.96); }
 kbd { display: inline-block; border: 1px solid #fff3e088; border-radius: 4px; padding: 0 0.35em; margin: 0 1px; font-size: 0.85em; }
 a { color: #ff6fae; }
 
-.panel { position: fixed; inset: 0; margin: auto; width: min(560px, 92vw); height: fit-content; max-height: calc(100% - 20px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); overflow: auto; padding: 1em 1.4em; background: rgba(24, 8, 18, 0.9); border: 2px solid #ff3d8b; border-radius: 16px; text-align: center; display: none; touch-action: pan-y; box-shadow: 0 0 30px #ff3d8b55; }
+.panel { position: fixed; inset: 0; margin: auto; width: min(560px, 92vw); height: fit-content; max-height: calc(100% - 20px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); overflow: auto; padding: 1em 1.4em; background: rgba(24, 8, 18, 0.9); border: 2px solid #ff3d8b; border-radius: 16px; text-align: center; display: none; box-shadow: 0 0 30px #ff3d8b55; }
 .panel h1 { font-size: 2.3em; margin: 0; color: #ffd23a; text-shadow: 0 0 12px #ff8a00aa; letter-spacing: 0.02em; }
 .panel h2 { color: #ffd23a; margin: 0.2em 0; }
 .panel .sub { margin: 0; opacity: 0.75; font-style: italic; }

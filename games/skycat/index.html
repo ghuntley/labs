@@ -2,17 +2,19 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover, minimum-scale=1.0">
   <title>Skycat — Ragdoll Skydiving</title>
   <meta name="description" content="Jump from 14,000 ft as a plush Ragdoll cat. Chain Tony Hawk combos, thread sky-rings, swat balloon piñatas, and stick the coastal bullseye.">
   <meta name="theme-color" content="#102542">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <link rel="stylesheet" href="style.css">
-  <script type="importmap">
+  <link rel="stylesheet" href="../touch-lock.css">
+  <script data-cfasync="false" type="importmap">
     { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js" } }
   </script>
-  <script type="module" src="js/main.js"></script>
+  <script data-cfasync="false" type="module" src="../touch-lock.js"></script>
+  <script type="module" data-cfasync="false" src="js/main.js"></script>
 </head>
 <body data-state="menu">
   <canvas id="game" aria-label="Skycat 3D skydiving"></canvas>
@@ -61,7 +63,7 @@
   </section>
 
   <!-- Touch controls (iPhone-first, hidden on pure desktop until touch or toggle) -->
-  <div id="touch-ui" aria-hidden="false">
+  <div id="touch-ui" data-game-controls aria-hidden="false">
     <div id="stick-zone" aria-label="Air strafe and dive pitch">
       <div id="stick-base"><div id="stick-knob"></div></div>
       <span class="stick-hint">CARVE / DIVE</span>

@@ -42,6 +42,7 @@ function loadApi() {
       resolve(window.YT);
     };
     const tag = document.createElement('script');
+    tag.dataset.cfasync = 'false';
     tag.src = 'https://www.youtube.com/iframe_api';
     tag.onerror = () => reject(new Error('Could not load the YouTube player'));
     document.head.appendChild(tag);

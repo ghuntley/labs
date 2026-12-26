@@ -97,8 +97,6 @@ const release = () => { wheelId = null; thumb = 0; wheel.style.setProperty("--k"
 wheel.addEventListener("pointerup", release);
 wheel.addEventListener("pointercancel", release);
 wheel.addEventListener("lostpointercapture", release);
-// No double-tap or pinch zoom.
-for (const ev of ["dblclick", "gesturestart"]) document.addEventListener(ev, (e) => e.preventDefault(), { passive: false });
 
 for (const b of document.querySelectorAll("#touch button")) {
   const act = b.dataset.act;

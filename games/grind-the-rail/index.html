@@ -12,6 +12,8 @@
     <title>Grind the Rail</title>
     <link rel="icon" href="data:," />
     <link rel="stylesheet" href="./style.css" />
+    <link rel="stylesheet" href="../touch-lock.css" />
+    <script data-cfasync="false" type="module" src="../touch-lock.js"></script>
   </head>
   <body>
     <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -80,7 +82,7 @@
           <button id="oversize" hidden>Over 256 extensions · local only · Reset…</button>
         </div>
       </section>
-      <section id="hud" class="screen" aria-label="Skate" hidden>
+      <section id="hud" class="screen" data-game-controls aria-label="Skate" hidden>
         <div id="rideStats" class="plate">
           <div class="distance"><b id="distance">0</b> FT <span id="total"></span></div>
           <div class="track"><i id="covered"></i></div>

@@ -2,7 +2,8 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <link rel="stylesheet" href="../touch-lock.css">
   <title>surf · music (share this tab)</title>
   <style>
     :root { color-scheme: dark; }
@@ -13,7 +14,8 @@
     p { margin: 0; padding: 8px 12px; color: #8fa3c0; }
     b { color: #38e8ff; }
   </style>
-  <script type="module" src="js/player.js"></script>
+  <script data-cfasync="false" type="module" src="../touch-lock.js"></script>
+  <script data-cfasync="false" type="module" src="js/player.js"></script>
 </head>
 <body>
   <div id="player"></div>

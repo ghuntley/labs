@@ -1,11 +1,9 @@
 export function controls(press, unlock) {
-  const el=id=>document.getElementById(id), raw={passive:false};
+  const el=id=>document.getElementById(id);
   const stick=el('stick'), knob=el('knob'), boost=el('boost'), lever=el('lever');
   const keys=new Set(), fingers=new Map();
   let sx=0, sy=0, throttle, tap=false;
   const playing=()=>document.body.dataset.screen==='play';
-  const cancel=e=>e.preventDefault();
-  for (const name of ['gesturestart','gesturechange','gestureend']) el('game').addEventListener(name,cancel,raw);
   const held=(...codes)=>codes.some(k=>keys.has(k));
   const boosting=()=>held('Space') || fingers.has(boost);
   function mark() { boost.setAttribute('aria-pressed',String(boosting())); }
@@ -36,18 +34,7 @@ export function controls(press, unlock) {
       mark();
     }
   }
-  // Never cancel synthesized clicks on the menu, camera or pause buttons.
-  for (const surface of [el('scene'),stick,lever,boost]) {
-    let last=-Infinity;
-    for (const type of ['contextmenu','dblclick']) surface.addEventListener(type,cancel,raw);
-    for (const type of ['touchstart','touchmove']) surface.addEventListener(type,e=>{
-      if (e.touches.length>1) e.preventDefault();
-    },raw);
-    surface.addEventListener('touchend',e=>{
-      if (e.timeStamp-last<325) e.preventDefault();
-      last=e.timeStamp;
-    },raw);
-    if (surface===el('scene')) continue;
+  for (const surface of [stick,lever,boost]) {
     surface.addEventListener('pointerdown',e=>{
       if (!playing() || fingers.has(surface)) return;
       unlock();

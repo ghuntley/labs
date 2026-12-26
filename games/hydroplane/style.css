@@ -106,7 +106,7 @@ kbd { font:700 12px system-ui,sans-serif; opacity:.82; border-radius:4px; paddin
 /* Dialogs and results */
 .veil,#result { display:grid; place-items:center; padding:calc(var(--t) + 10px) calc(var(--r) + 10px) calc(var(--b) + 10px) calc(var(--l) + 10px); background:#020e24a1 }
 #result { background:linear-gradient(90deg,#041432af,transparent); justify-items:start; padding-left:max(5vw,var(--l) + 10px) }
-.sheet { text-align:center; color:white; background:linear-gradient(135deg,#142e4b,#05142b 78%); padding:24px; border:2px solid #a1dffa54; border-radius:19px; box-shadow:0 14px 50px #00102880; width:min(430px,100%); max-height:100%; overflow:auto; overscroll-behavior:contain; touch-action:pan-y }
+.sheet { text-align:center; color:white; background:linear-gradient(135deg,#142e4b,#05142b 78%); padding:24px; border:2px solid #a1dffa54; border-radius:19px; box-shadow:0 14px 50px #00102880; width:min(430px,100%); max-height:100%; overflow:auto; overscroll-behavior:contain }
 dialog:not([open]) { display:none }
 dialog.sheet { position:fixed; z-index:3; margin:auto; inset:calc(var(--t) + 9px) calc(var(--r) + 9px) calc(var(--b) + 9px) calc(var(--l) + 9px); max-width:calc(100vw - var(--l) - var(--r) - 18px); max-height:calc(100% - var(--t) - var(--b) - 18px) }
 dialog::backdrop { background:#020e247f }

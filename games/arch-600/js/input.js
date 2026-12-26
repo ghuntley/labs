@@ -100,10 +100,6 @@ export function bind(play, press, release) {
     if (!e.repeat) down(e.code, name);
   });
   document.addEventListener('keyup', e => up(e.code));
-  // UI clicks (including SVG targets in the menu) are never touch-cancelled.
-  const prevent = e => e.preventDefault();
-  for (const type of ['gesturestart', 'gesturechange', 'gestureend']) $('game').addEventListener(type, prevent, { passive: false });
-  $('game').addEventListener('touchmove', e => { if (e.touches.length > 1) prevent(e); }, { passive: false });
   return () => {
     for (const token of held.keys()) up(token);
     drags.clear();

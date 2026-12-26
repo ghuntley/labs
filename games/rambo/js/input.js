@@ -21,7 +21,7 @@ export function lockZoom(...surfaces) {
   for (const surface of surfaces) {
     surface.addEventListener('touchstart', pinch, options);
     surface.addEventListener('touchend', tap, options);
-    surface.addEventListener('dblclick', prevent);
+    surface.addEventListener('dblclick', prevent, options);
   }
 }
 
@@ -30,7 +30,7 @@ export function controls({ active, pause, mute, unlock }) {
   const canvas = $('scene'),
     stick = $('stick'),
     fire = $('fire');
-  lockZoom(canvas, stick, fire);
+  lockZoom(canvas);
   const keys = new Set();
   const state = { x: 0, z: 0, dx: 0, dy: 0, shoot: false, trigger: false, puff: false, swap: null, reload: false };
   let joystick = null,
@@ -110,7 +110,6 @@ export function controls({ active, pause, mute, unlock }) {
     if (code.startsWith('Digit')) state.swap = Number(code[5]) - 1;
   });
   document.addEventListener('keyup', e => keys.delete(physicalKey(e)));
-  canvas.oncontextmenu = e => e.preventDefault();
   canvas.onwheel = e => {
     if (active()) {
       e.preventDefault();

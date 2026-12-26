@@ -9,6 +9,7 @@
   <link rel="preload" href="../skyspine/assets/barlow.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="modulepreload" href="../skyspine/vendor/three.module.min.js">
   <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="../touch-lock.css">
 </head>
 <body data-screen="title">
   <svg hidden xmlns="http://www.w3.org/2000/svg">
@@ -47,7 +48,7 @@
       </div>
       <nav class="tools"><button id="camera" aria-label="Switch camera" title="Switch camera (C)"><svg><use href="#cam"/></svg></button><button id="pause" aria-label="Pause" title="Pause (Esc)"><svg><use href="#pauseIcon"/></svg></button></nav>
       <div id="callout" hidden><strong id="cue"></strong><span id="detail"></span></div>
-      <div id="drive">
+      <div id="drive" data-game-controls>
         <div id="stick" role="group" aria-label="Drag to steer and select aerials"><svg viewBox="0 0 100 100"><path d="m45 12 5-5 5 5m0 76-5 5-5-5M15 43l-7 7 7 7m70 0 7-7-7-7"/></svg><span id="knob"></span></div>
         <div id="actions">
           <button id="flip"><svg><use href="#rotate"/></svg>Flip</button>
@@ -88,6 +89,7 @@
     <div id="notice" role="status" hidden></div>
   </main>
   <script data-cfasync="false">
+    import('../touch-lock.js');
     (() => {
       const play = document.getElementById('play'), notice = document.getElementById('notice');
       let press, pending;

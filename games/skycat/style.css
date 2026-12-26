@@ -16,11 +16,6 @@
 
 *, *::before, *::after {
   box-sizing: border-box;
-  -webkit-tap-highlight-color: transparent;
-  -webkit-touch-callout: none;
-  -webkit-user-select: none;
-  user-select: none;
-  touch-action: none;
 }
 
 html, body {
@@ -115,9 +110,6 @@ html, body {
 }
 
 /* HUD */
-#hud, #touch-ui, #stick-zone, .tbtn, #hud-actions, #hud-actions button, #unmute {
-  touch-action: none;
-}
 #hud {
   position: fixed;
   inset: 0;
@@ -380,7 +372,6 @@ body:not([data-state="playing"]) #touch-ui {
 
 /* Overlays */
 .overlay {
-  touch-action: pan-y;
   position: fixed;
   inset: 0;
   z-index: 30;
@@ -390,12 +381,10 @@ body:not([data-state="playing"]) #touch-ui {
   padding: calc(var(--safe-t) + 16px) calc(var(--safe-r) + 16px) calc(var(--safe-b) + 16px) calc(var(--safe-l) + 16px);
   background: radial-gradient(circle at 50% 35%, rgba(12, 26, 48, 0.45), rgba(6, 12, 24, 0.84));
   overflow-y: auto;
-  touch-action: pan-y;
 }
 .overlay[hidden] { display: none; }
 
 .card {
-  touch-action: pan-y;
   width: min(100%, 440px);
   max-height: 100%;
   overflow-y: auto;
@@ -408,7 +397,6 @@ body:not([data-state="playing"]) #touch-ui {
   box-shadow: 0 24px 64px rgba(0, 0, 0, 0.55);
 }
 .card-wide { width: min(100%, 540px); }
-.card :where(*) { touch-action: pan-y; }
 .card :is(button, summary, input), #unmute { min-height: 44px; }
 .card button { min-width: 44px; }
 
@@ -505,7 +493,6 @@ input, select, textarea { font-size: 16px; touch-action: manipulation; }
 }
 .sys-details summary { cursor: pointer; font-weight: 800; color: var(--accent); }
 .sys-grid {
-  touch-action: pan-y;
   margin-top: 8px;
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

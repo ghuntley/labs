@@ -8,6 +8,7 @@
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' rx='9' fill='%2310182a'/%3E%3Cpath fill='%23d3ff29' d='M2 36 23 9l5 8-5 6-1-2-11 15zm13 0 17-22 14 22H28l5-6h2l-4-5-8 11z'/%3E%3C/svg%3E">
   <link rel="preload" href="assets/barlow.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="../touch-lock.css">
   <link rel="modulepreload" href="vendor/three.module.min.js">
 </head>
 <body data-screen="title">
@@ -57,7 +58,7 @@
       <div id="timer"><strong><span id="score">0</span> pts</strong><small><svg><use href="#drop"/></svg><span id="dropMetres">0 m</span></small></div>
       <div id="rear" hidden><span id="trailing"></span></div>
       <div id="callout" hidden><span id="cue"></span><strong id="combo" hidden><span id="value"></span><small id="catch"></small></strong></div>
-      <div id="drive">
+      <div id="drive" data-game-controls>
         <div id="stick" role="group" aria-label="Drag to steer and choose aerial moves">
           <svg viewBox="0 0 100 100" aria-hidden="true"><path d="m45 12 5-5 5 5m0 76-5 5-5-5M15 43l-7 7 7 7m70 0 7-7-7-7"/></svg>
           <span id="knob"></span>
@@ -100,6 +101,7 @@
   </main>
   <noscript>Enable JavaScript to ride Skyspine.</noscript>
   <script data-cfasync="false">
+    import('../touch-lock.js');
     (() => {
       const play = document.getElementById('play'), label = play.querySelector('span');
       const notice = document.getElementById('notice'), pending = [];

@@ -9,6 +9,8 @@
   <link rel="preload" href="../skyspine/assets/barlow.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="modulepreload" href="../skyspine/vendor/three.module.min.js">
   <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="../touch-lock.css">
+  <script data-cfasync="false" type="module" src="../touch-lock.js"></script>
 </head>
 <body data-screen="title">
   <svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" hidden>
@@ -62,7 +64,7 @@
       <div id="speed"><strong id="kmh">0</strong> km/h<svg aria-hidden="true"><use href="#arrow"/></svg></div>
       <div id="feedback"><strong id="grade"></strong><span id="streak"></span></div>
       <button id="quick" hidden>Retry <svg><use href="#retryIcon"/></svg></button>
-      <div id="drive">
+      <div id="drive" data-game-controls>
         <div id="stick" aria-label="Drag to steer and pump"><span>▲</span><span>◀</span><span>▶</span><span>▼</span><i id="knob"></i></div>
         <button id="ollie" aria-pressed="false" aria-label="Hold and release to ollie">Ollie</button>
         <div id="meter"><b id="cue"></b><div id="track"><i id="zone"></i><i id="needle"></i></div><small id="tip"></small></div>

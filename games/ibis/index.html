@@ -7,6 +7,8 @@
   <meta name="description" content="You're an ibis. The Quay is full of tourists with hot chips. Do what you were born to do.">
   <meta name="theme-color" content="#3b2d5c">
   <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="../touch-lock.css">
+  <script data-cfasync="false" type="module" src="../touch-lock.js"></script>
   <script type="module" data-cfasync="false" src="js/main.js"></script>
 </head>
 <body data-state="menu">
@@ -25,7 +27,7 @@
     <div id="ticker"></div>
     <div id="warn"></div>
     <button id="pause-btn" type="button" aria-label="Pause">❚❚</button>
-    <div id="touch">
+    <div id="touch" data-game-controls>
       <div class="pad">
         <button type="button" data-act="left" aria-label="Left">◀</button>
         <button type="button" data-act="right" aria-label="Right">▶</button>

@@ -40,20 +40,7 @@ export function controls(command,unlock) {
     x=axis(dx); y=-axis(dy);
     knob.style.transform=`translate(${leg*dx}px,${leg*dy}px)`; update();
   }
-  const raw={passive:false}, cancel=e=>e.preventDefault();
-  for(const name of ['gesturestart','gesturechange','gestureend']) document.addEventListener(name,cancel,raw);
-  // These four surfaces are pointer-driven. Never suppress touch events on
-  // the menu, dialogs, or a UI button's text/icon: iOS needs a native click.
   for(const node of [$('scene'),stick,$('boost'),$('pull')]) {
-    let last=-Infinity;
-    for(const name of ['touchstart','touchmove']) node.addEventListener(name,e=>{
-      if(e.touches.length>1) e.preventDefault();
-    },raw);
-    node.addEventListener('touchend',e=>{
-      if(e.timeStamp-last<340) e.preventDefault();
-      last=e.timeStamp;
-    },raw);
-    node.addEventListener('contextmenu',cancel); node.addEventListener('dblclick',cancel,raw);
     node.addEventListener('pointerdown',e=>{
       if(!playing() || e.button!==0) return;
       try { node.setPointerCapture(e.pointerId); } catch { /* global release below */ }

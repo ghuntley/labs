@@ -1,19 +1,6 @@
 const keyMap={KeyW:'up',ArrowUp:'up',KeyS:'down',ArrowDown:'down',KeyA:'left',ArrowLeft:'left',KeyD:'right',ArrowRight:'right',
   ShiftLeft:'quiet',ShiftRight:'quiet',KeyE:'rummage',Space:'rummage',KeyF:'dash',KeyK:'dash',KeyQ:'toss',KeyP:'pause',Escape:'pause',KeyM:'mute',Enter:'enter'};
 
-export function lockGestures(){
-  const block=e=>e.preventDefault(),opts={passive:false};
-  for(const name of ['gesturestart','gesturechange','gestureend','contextmenu','dblclick','selectstart','dragstart'])document.addEventListener(name,block,opts);
-  document.addEventListener('touchmove',e=>{if(e.touches.length>1||e.scale&&e.scale!==1)block(e);},opts);
-  let last=0;
-  document.addEventListener('touchend',e=>{
-    const t=performance.now();
-    if(t-last<310&&!e.target.closest('button, a, input'))e.preventDefault();
-    last=t;
-  },opts);
-  document.addEventListener('wheel',e=>{if(e.ctrlKey)block(e);},opts);
-}
-
 export class Input {
   constructor(command,active){
     this.command=command;this.active=active;this.keys=new Set();this.pending=new Set();
@@ -26,7 +13,7 @@ export class Input {
     window.addEventListener('pointerdown',e=>{if(e.pointerType==='touch')document.body.classList.add('touch');},true);
     window.addEventListener('keydown',e=>{
       const key=keyMap[e.code];if(!key||e.metaKey||e.altKey||e.ctrlKey)return;
-      if((e.code==='Space'||key==='enter')&&!active()&&e.target.closest('a,button'))return;
+      if((e.code==='Space'||key==='enter')&&!active()&&e.composedPath().some(n=>n.matches?.('a,button')))return;
       if(e.target.tagName==='INPUT'&&!active()&&e.code.startsWith('Arrow'))return;
       e.preventDefault();if(e.repeat)return;
       if(['pause','mute','enter'].includes(key)){command(key);return;}

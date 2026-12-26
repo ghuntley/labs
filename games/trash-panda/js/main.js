@@ -1,5 +1,5 @@
 import { AudioEngine } from './audio.js';
-import { Input, lockGestures } from './input.js';
+import { Input } from './input.js';
 import { World } from './world.js';
 import { Renderer } from './render.js';
 import { TitleScene, titleLayout } from './title.js';
@@ -23,7 +23,6 @@ function icons(){document.querySelectorAll('[data-icon]').forEach(el=>paintIcon(
 let state='title',returnTo='title',selectedNight=save.night;
 let width,height,dpr,world,renderer,poster=new TitleScene(),dirty=true;
 const audio=new AudioEngine(prefs,asleep=>{$('unlock').hidden=!asleep;});
-lockGestures();
 const input=new Input(command,()=>state==='playing');
 function updateAudioUI(){
   document.querySelectorAll('[data-action="mute"]').forEach(el=>{
@@ -44,7 +43,7 @@ document.addEventListener('input',e=>{
 });
 document.addEventListener('change',e=>{if(e.target.dataset.level==='sfx')audio.play('loot');});
 document.addEventListener('click',e=>{
-  const btn=e.target.closest('[data-action]');if(!btn||btn.disabled)return;
+  const btn=e.composedPath().find(n=>n.matches?.('[data-action]'));if(!btn||btn.disabled)return;
   if(btn.dataset.action!=='mute')audio.play('ui');command(btn.dataset.action);
 });
 function updateStats(){

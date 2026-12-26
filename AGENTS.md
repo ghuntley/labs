@@ -28,14 +28,19 @@ skill (`second-nature`, vendored from `threepointone/second-nature`).
 - Do not add visual effects to hide slow input response; keep shake/flash
   settings configurable down to zero.
 
-## Mobile games: no zoom
+## Mobile games: no zoom, text selection or iOS callouts
 
-All games must disable pinch zoom and double-tap zoom, including on iPhone / iOS Safari.
+Every existing and future game under `games/`, including its menus, HUD and
+shared panels, must disable touch zoom (pinch, double-tap and Safari gestures),
+text selection, drag and long-press callouts outside intentional text entry.
 
-- Set the viewport to `width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover`.
-- Use `touch-action: none` on the canvas and gameplay controls, `touch-action: manipulation` on UI buttons, and `user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; overscroll-behavior: none` on the game surface.
-- Safari can ignore the viewport lock. Use non-passive JS listeners to prevent `gesturestart`, `gesturechange`, `gestureend`, multi-touch pinch and rapid double-tap zoom on game surfaces. Preserve simultaneous controls and menu scrolling.
-- Scope double-tap cancellation to pointer-driven surfaces. Never cancel a UI button’s `touchstart` or `touchend` to block zoom: Safari may suppress its synthesized `click`. Prefer listeners on the surface itself; for delegation use the event path, not an assumed `event.target.closest()` (text and SVG targets). Verify with real touch start/end input, not just `.click()`.
+- Set `width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover` in the viewport meta tag. Preserve extra flags such as `interactive-widget`.
+- Link `../touch-lock.css` after game styles and load `../touch-lock.js` once as a module (after any import map), or import it from the existing inline bootstrap. Put `data-cfasync="false"` before `src` on **every** script, including inline scripts and import maps. Keep the shared lock independent of gameplay, the SDK and online availability.
+- Use `touch-action: none; overscroll-behavior: none` on `html`, `body`, canvases and game surfaces. Mark pointer-driven pads, sticks and their button groups with `data-game-controls`. Keep `touch-action: manipulation` on UI buttons, links and scrollable overlays. Preserve native single-finger menu and leaderboard scrolling.
+- Safari can ignore viewport limits. Use non-passive listeners to prevent `gesturestart`, `gesturechange`, `gestureend`, pinch on `touchstart`/`touchmove` (scale changes or multiple touches outside controls), and rapid double taps on non-interactive surfaces. Never cancel UI `touchstart` or `touchend`: Safari may drop the synthesized `click`. Preserve simultaneous pointer controls, capture and release (e.g. steer + jump/boost/dive).
+- Apply `user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent` throughout. Restore `user-select: text; -webkit-user-select: text; -webkit-touch-callout: default` for `input`, `textarea` and `[contenteditable="true"]`. Keep text fields at least 16px to avoid iOS focus zoom.
+- Suppress `selectstart`, `contextmenu` and `dragstart` except within those fields or `select`. Use `event.composedPath()` for all these exceptions and UI taps, not `event.target.closest()` (targets can be text nodes or nested SVG).
+- Run `node --test tests/games-touch-lock.test.mjs`. Also verify real touch start/move/end, simultaneous controls, scrolling and text entry; `.click()` alone misses lost taps.
 
 ## Testing: always use Bombadil for property-based testing
 

@@ -81,20 +81,21 @@ export function controls(press, unlock, disarm) {
     keys.jump = keys.flipTap = keys.trickTap = false;
     disarm();
   }
-  // Only pointer-driven surfaces cancel touch defaults. UI controls keep
-  // native Safari clicks, including on nested SVG paths and text nodes.
+  // A four-finger chord can move all pads together. Suppress native motion
+  // without cancelling the start or release of any of those controls.
+  const pinch = e => { if (e.touches.length > 1) e.preventDefault(); };
   for (const surface of [$('scene'), stick, ...$('drive').querySelectorAll('button')]) {
-    let last = -Infinity;
-    surface.addEventListener('contextmenu', cancel);
-    surface.addEventListener('dblclick', cancel, raw);
-    for (const type of ['touchstart', 'touchmove']) surface.addEventListener(type, e => {
-      if (e.touches.length > 1) e.preventDefault();
-    }, raw);
-    surface.addEventListener('touchend', e => {
-      if (e.timeStamp - last < 320) e.preventDefault();
-      last = e.timeStamp;
-    }, raw);
-    if (surface === $('scene')) continue;
+    surface.addEventListener('touchmove', pinch, raw);
+    if (surface === $('scene')) {
+      let last = -Infinity;
+      surface.addEventListener('dblclick', cancel, raw);
+      surface.addEventListener('touchstart', pinch, raw);
+      surface.addEventListener('touchend', e => {
+        if (e.timeStamp - last < 320) e.preventDefault();
+        last = e.timeStamp;
+      }, raw);
+      continue;
+    }
     surface.addEventListener('pointerdown', e => {
       if (!playing() || (surface === stick && drag)) return;
       unlock();

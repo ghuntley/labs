@@ -8,6 +8,7 @@
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%23071730'/%3E%3Cpath d='M17 10h12l-3 17h16l3-17h12l-9 44H36l4-17H24l-4 17H8Z' fill='%23ffdd00'/%3E%3C/svg%3E">
   <link rel="preload" href="assets/barlow.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="../touch-lock.css">
   <link rel="modulepreload" href="vendor/three.module.min.js">
 </head>
 <body data-screen="title">
@@ -57,7 +58,7 @@
       <button id="pause" aria-label="Pause"><svg><use href="#pauseIcon"/></svg></button>
       <div id="banner"><strong id="carName"></strong><small id="hint"></small></div>
       <div id="trim"><div><i></i></div><small>Nose <b id="angle">0°</b></small></div>
-      <div id="drive">
+      <div id="drive" data-game-controls>
         <div class="pair"><button id="left" aria-label="Steer left"><svg class="left"><use href="#arrow"/></svg><kbd>A</kbd></button><button id="right" aria-label="Steer right"><svg><use href="#arrow"/></svg><kbd>D</kbd></button></div>
         <div class="pair pitch"><button id="up" aria-label="Trim nose up">Nose +<kbd>Q</kbd></button><button id="down" aria-label="Trim nose down">Nose −<kbd>E</kbd></button></div>
         <div class="pair power"><button id="boost"><svg><use href="#bolt"/></svg>Nitro<kbd>Shift</kbd></button><button id="gas">Gas<kbd>W</kbd></button></div>
@@ -107,6 +108,7 @@
   </main>
   <noscript>Enable JavaScript to play Hydroplane.</noscript>
   <script data-cfasync="false">
+    import('../touch-lock.js');
     // One Rocket Loader opt-out owns the native clicks and module downloads.
     // No delegated click, global element hook or script ordering dependency.
     (() => {

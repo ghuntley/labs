@@ -7,6 +7,8 @@
   <title>Maker Drift — Sandworm Arena</title>
   <link rel="icon" href="mark.svg">
   <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="../touch-lock.css">
+  <script data-cfasync="false" type="module" src="../touch-lock.js"></script>
   <link rel="preload" href="../skyspine/assets/barlow.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="modulepreload" href="../skyspine/vendor/three.module.min.js">
 </head>
@@ -56,9 +58,9 @@
       <div id="feed"></div>
       <div id="message" role="status"><b id="call"></b><span id="detail"></span></div>
       <div id="assist"></div>
-      <div id="stick" aria-label="Drag to steer"><b>‹</b><b>›</b><span id="knob"></span></div>
+      <div id="stick" data-game-controls aria-label="Drag to steer"><b>‹</b><b>›</b><span id="knob"></span></div>
       <div id="energy"><span id="speed"></span><div id="gauge"><div></div></div><small>Spice</small></div>
-      <div id="actions">
+      <div id="actions" data-game-controls>
         <button id="dive" aria-label="Hold to dive, release to breach" aria-pressed="false"><svg><use href="#below"/></svg><span id="diveLabel">Dive</span><kbd>Space</kbd></button>
         <button id="surge" aria-label="Tap for a burst or hold for Spice Surge" aria-pressed="false"><svg><use href="#bolt"/></svg>Surge<kbd>Shift</kbd></button>
       </div>

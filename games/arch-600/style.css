@@ -7,7 +7,7 @@ body,html,#game,#scene,section{position:absolute;inset:0;width:100%;height:100%;
 html,body,#game{height:100vh;height:-webkit-fill-available;height:100dvh;max-height:var(--visible-height,none)}
 html{-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent}
 body{font:700 16px Barlow,sans-serif;color:white;background:#112737}
-#game{touch-action:pan-y;isolation:isolate}
+#game{isolation:isolate}
 #scene,#controls{touch-action:none;display:block}
 #scene{z-index:0}
 #title,.veil{z-index:2}
@@ -126,7 +126,7 @@ body[data-motion=full] #hud[data-perfect=true] #swing div{box-shadow:0 0 0 2px w
 /* Menus are scrollable even on a short notched display. */
 .veil,dialog::backdrop{background:#04121eb5;backdrop-filter:blur(6px)}
 .veil{display:grid;grid-template-rows:minmax(0,1fr);place-items:center;padding:var(--top) var(--right) var(--bottom) var(--left)}
-.panel{color:white;background:linear-gradient(145deg,#142f46,#061523 93%);border:1px solid #ffffff38;box-shadow:0 18px 62px #0005;border-radius:18px;padding:clamp(20px,4vw,34px);width:min(440px,100%);max-height:100%;overflow:auto;overscroll-behavior:contain;touch-action:pan-y}
+.panel{color:white;background:linear-gradient(145deg,#142f46,#061523 93%);border:1px solid #ffffff38;box-shadow:0 18px 62px #0005;border-radius:18px;padding:clamp(20px,4vw,34px);width:min(440px,100%);max-height:100%;overflow:auto;overscroll-behavior:contain}
 dialog:not([open]){display:none}
 dialog.panel{position:fixed;z-index:3;width:min(488px,100vw - var(--left) - var(--right));max-height:calc(var(--visible-height,100%) - var(--top) - var(--bottom));inset:var(--top) var(--right) var(--bottom) var(--left);margin:auto}
 .panel .close{position:absolute;right:12px;top:12px;border:none;background:transparent}

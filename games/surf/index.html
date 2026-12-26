@@ -6,10 +6,12 @@
   <title>surf</title>
   <meta name="description" content="Ride a neon track built from your music. Local audio files or YouTube links.">
   <link rel="stylesheet" href="style.css">
-  <script type="importmap">
+  <link rel="stylesheet" href="../touch-lock.css">
+  <script data-cfasync="false" type="importmap">
     { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js" } }
   </script>
-  <script type="module" src="js/main.js"></script>
+  <script data-cfasync="false" type="module" src="../touch-lock.js"></script>
+  <script type="module" data-cfasync="false" src="js/main.js"></script>
 </head>
 <body data-state="boot">
   <canvas id="game" aria-label="Game view"></canvas>

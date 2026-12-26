@@ -2,15 +2,17 @@
 <html lang="en-AU">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
   <title>Nullarbor Night Run</title>
   <meta name="description" content="Drive a ute across the Nullarbor at night. Roos, road trains, wombats, and the next servo is a long way off.">
   <meta name="theme-color" content="#05060d">
   <link rel="stylesheet" href="style.css">
-  <script type="importmap">
+  <link rel="stylesheet" href="../touch-lock.css">
+  <script data-cfasync="false" type="importmap">
     { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js" } }
   </script>
-  <script type="module" src="js/main.js"></script>
+  <script data-cfasync="false" type="module" src="../touch-lock.js"></script>
+  <script type="module" data-cfasync="false" src="js/main.js"></script>
 </head>
 <body data-state="menu">
   <canvas id="game" aria-label="The Eyre Highway at night"></canvas>
@@ -36,7 +38,7 @@
       <div class="card">Near misses <b id="misses">0</b><br><small>📻 <span id="station">—</span></small></div>
     </div>
     <button id="pause-btn" type="button" aria-label="Pause">❚❚</button>
-    <div id="touch">
+    <div id="touch" data-game-controls>
       <div id="wheel" aria-label="Steer: drag left or right"><i></i><span>◀ steer ▶</span></div>
       <div class="pad small">
         <button type="button" data-act="beam">BEAM</button>

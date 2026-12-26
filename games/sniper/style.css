@@ -602,7 +602,6 @@ body #labs-panel header button[aria-pressed='true'] {
   background: var(--gold);
 }
 #guide {
-  touch-action: pan-y;
   width: min(420px, 100vw - var(--x) - var(--right));
   max-height: calc(100% - var(--y) - var(--bot));
   overscroll-behavior: contain;

@@ -8,6 +8,8 @@
   <meta name="theme-color" content="#020603">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="../touch-lock.css">
+  <script data-cfasync="false" type="module" src="../touch-lock.js"></script>
   <script type="module" data-cfasync="false" src="js/main.js"></script>
 </head>
 <body data-state="menu">
@@ -22,8 +24,8 @@
     </div>
     <button id="pause-btn" type="button" aria-label="Pause">❚❚</button>
     <div id="log"></div>
-    <button id="down" type="button" data-act="stairs" hidden>▼ Climb down</button>
-    <div id="touch">
+    <button id="down" type="button" data-act="stairs" data-game-controls hidden>▼ Climb down</button>
+    <div id="touch" data-game-controls>
       <div class="dpad">
         <button type="button" data-dx="-1" data-dy="-1" aria-label="Up left">↖</button>
         <button type="button" data-dx="0" data-dy="-1" aria-label="Up">▲</button>

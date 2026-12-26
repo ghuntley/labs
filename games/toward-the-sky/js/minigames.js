@@ -63,7 +63,7 @@ export function openSimModal(kind, ctx) {
     const symbol = icon(chore.id, 28);
     body.innerHTML = `
       <p style="margin:0;font-size:13px"><b>${chore.name}</b> — Tap or swipe across all ${count} spots. (<span id="ch-rem">${remaining}</span> left)</p>
-      <div class="lawn-grid" id="ch-grid"></div>
+      <div class="lawn-grid" id="ch-grid" data-game-controls></div>
       <button class="btn ghost small" id="ch-back" type="button">← Back to Chores</button>
     `;
     const grid = body.querySelector('#ch-grid');
@@ -242,7 +242,7 @@ export function openSimModal(kind, ctx) {
         <div id="fl-step" style="font-size:13px;font-weight:800">Step 1: Hold to pour ${recipe.ingredientA}</div>
         <div class="scale-lcd" id="fl-lcd">0.0 g</div>
         <div class="btn-row" style="width:100%">
-          <button class="btn accent big" id="fl-pour" type="button">Hold to pour</button>
+          <button class="btn accent big" id="fl-pour" type="button" data-game-controls>Hold to pour</button>
           <button class="btn good" id="fl-next" type="button" disabled>Next →</button>
         </div>
       </div>

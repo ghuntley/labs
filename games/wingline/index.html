@@ -7,6 +7,8 @@
   <title>Wingline — Dubai Wingsuit Racing</title>
   <link rel="icon" href="mark.svg">
   <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="../touch-lock.css">
+  <script data-cfasync="false" type="module" src="../touch-lock.js"></script>
   <link rel="preload" href="../skyspine/assets/barlow.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="modulepreload" href="../skyspine/vendor/three.module.min.js">
 </head>
@@ -27,7 +29,7 @@
     <symbol id="retryIcon" viewBox="0 0 24 24"><path d="M3 10a9 9 0 1 1 2 8M3 4v6h6"/></symbol>
   </svg>
   <main id="game">
-    <canvas id="scene" aria-label="Wingsuit pilots above Dubai Marina"></canvas>
+    <canvas id="scene" data-game-controls aria-label="Wingsuit pilots above Dubai Marina"></canvas>
     <div id="shade"></div>
     <nav id="tools" aria-label="Game options">
       <button id="records" title="Leaderboard and progress" aria-label="Leaderboard and progress"><svg><use href="#cup"/></svg></button>
@@ -54,9 +56,9 @@
       <div id="callout" role="status"><b id="note"></b><span id="award"></span></div>
       <div id="prompt"></div>
       <div id="instruments"><div><strong id="speed">0</strong> km/h</div><div><strong id="alt">1200</strong> m</div></div>
-      <div id="stick" aria-label="Drag to steer"><div id="knob"></div></div>
+      <div id="stick" data-game-controls aria-label="Drag to steer"><div id="knob"></div></div>
       <div id="keys"><span><kbd>A</kbd><kbd>D</kbd> Bank</span><span><kbd>W</kbd><kbd>S</kbd> Pitch</span></div>
-      <div id="powers">
+      <div id="powers" data-game-controls>
         <button id="pull" aria-pressed="false"><svg><use href="#chuteIcon"/></svg><span id="pullLabel">Chute</span><kbd>Space</kbd></button>
         <button id="boost" aria-pressed="false"><svg><use href="#bolt"/></svg>Tuck<kbd>Shift</kbd></button>
       </div>

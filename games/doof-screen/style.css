@@ -144,9 +144,9 @@ kbd { font:inherit; font-size:.9em; opacity:.72; }
 #deck kbd { position:absolute; left:6px; top:8px; }
 @media (pointer:coarse) { kbd { display:none; } }
 /* Menus do not inherit any gesture locks from pointer-driven play surfaces. */
-#game :is(.overlay,#shed) { display:flex; align-items:center; justify-content:center; padding:12px; pointer-events:auto; touch-action:pan-y; }
+#game :is(.overlay,#shed) { display:flex; align-items:center; justify-content:center; padding:12px; pointer-events:auto; }
 .overlay { background:#09071eb5; box-shadow:0 0 0 100vmax #09071eb5; }
-.panel { position:relative; max-height:100%; overflow:auto; overscroll-behavior:contain; touch-action:pan-y; width:min(100%,420px); text-align:center; background:#15102bf7; border:3px solid #897ac1; box-shadow:0 0 0 5px var(--ink),0 8px 0 5px var(--ink); padding:clamp(14px,3.2dvh,26px); display:grid; gap:clamp(12px,2dvh,18px); }
+.panel { position:relative; max-height:100%; overflow:auto; overscroll-behavior:contain; width:min(100%,420px); text-align:center; background:#15102bf7; border:3px solid #897ac1; box-shadow:0 0 0 5px var(--ink),0 8px 0 5px var(--ink); padding:clamp(14px,3.2dvh,26px); display:grid; gap:clamp(12px,2dvh,18px); }
 .panel h2 { margin:0; font-size:clamp(20px,5.8vw,29px); color:var(--gold); text-shadow:0 3px #a84425; }
 .panel p { font:600 16px/1.4 system-ui,sans-serif; text-transform:none; margin:0; }
 #guide p { text-align:left; }

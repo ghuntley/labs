@@ -2,15 +2,17 @@
 <html lang="en-AU">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
   <title>Box the Roo</title>
   <meta name="description" content="Box a kangaroo. Kangaroos don't muck around. They're here to destroy you.">
   <meta name="theme-color" content="#1a0f0a">
   <link rel="stylesheet" href="style.css">
-  <script type="importmap">
+  <link rel="stylesheet" href="../touch-lock.css">
+  <script data-cfasync="false" type="importmap">
     { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js" } }
   </script>
-  <script type="module" src="js/main.js"></script>
+  <script data-cfasync="false" type="module" src="../touch-lock.js"></script>
+  <script type="module" data-cfasync="false" src="js/main.js"></script>
 </head>
 <body data-state="boot">
   <canvas id="game" aria-label="Boxing ring"></canvas>
@@ -39,13 +41,13 @@
     <div id="callout"></div>
     <div id="warn"></div>
     <div id="ticker"></div>
-    <div id="items">
+    <div id="items" data-game-controls>
       <button type="button" data-item="pie" title="Meat pie: +35 health (1)">🥧<em>1</em></button>
       <button type="button" data-item="vegemite" title="Vegemite: full stamina rush (2)">🫙<em>1</em></button>
       <button type="button" data-item="thong" title="Throw a thong (3)">🩴<em>3</em></button>
       <button type="button" data-item="esky" title="Esky shield: eats one big hit (4)">🧊<em>1</em></button>
     </div>
-    <div id="touch">
+    <div id="touch" data-game-controls>
       <div class="pad left">
         <button type="button" data-act="dodgeL">◀</button>
         <button type="button" data-act="duck">▼</button>

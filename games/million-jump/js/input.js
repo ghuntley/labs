@@ -130,31 +130,7 @@ export function controls(command, unlock, disarm) {
     update(e, intentional && playing());
     if (!intentional && wasHolding && !timeline.keys.hold) disarm();
   }
-  const cancel = e => e.preventDefault(),
-    raw = { passive: false };
-  for (const type of ['gesturestart', 'gesturechange', 'gestureend']) $('game').addEventListener(type, cancel, raw);
-  // Never swallow a native menu tap (including a nested SVG use on Safari).
-  for (const el of [$('scene'), stick, ollie]) {
-    let last = -Infinity;
-    el.addEventListener('contextmenu', cancel);
-    el.addEventListener('dblclick', cancel, raw);
-    for (const type of ['touchstart', 'touchmove'])
-      el.addEventListener(
-        type,
-        e => {
-          if (e.touches.length > 1) e.preventDefault();
-        },
-        raw,
-      );
-    el.addEventListener(
-      'touchend',
-      e => {
-        if (e.timeStamp - last < 330) e.preventDefault();
-        last = e.timeStamp;
-      },
-      raw,
-    );
-    if (el === $('scene')) continue;
+  for (const el of [stick, ollie]) {
     el.addEventListener('pointerdown', e => {
       if (!playing() || (el === stick && drag)) return;
       try {

@@ -282,7 +282,7 @@ export function mountPanel({ client, hosts, boards, describe, refresh, reset, fo
   action('hide', forget);
   action('copy', async () => {
     try { await navigator.clipboard.writeText($('secret').textContent); text('copy', 'Copied'); }
-    catch { text('copy', 'Select text to copy'); }
+    catch { window.prompt('Copy your private code:', $('secret').textContent); }
   });
   for (const id of ['link', 'recover']) action(id, () => {
     const code = $('code').value.trim();
@@ -316,9 +316,9 @@ export function mountPanel({ client, hosts, boards, describe, refresh, reset, fo
   $('progress').onclick = () => select(true);
   $('close').onclick = () => dialog.close();
   dialog.addEventListener('close', clear);
-  // Isolate code entry, selection/copy and native scrolling from game-wide
-  // keyboard shortcuts and touch/gesture locks.
-  for (const type of ['keydown', 'keyup', 'dblclick', 'gesturestart', 'selectstart', 'contextmenu', 'touchend', 'touchmove']) {
+  // Keep game shortcuts out of code entry. The shared touch lock already
+  // preserves native editing and one-finger scrolling inside the dialog.
+  for (const type of ['keydown', 'keyup']) {
     dialog.addEventListener(type, e => e.stopPropagation());
   }
   document.addEventListener('visibilitychange', () => {

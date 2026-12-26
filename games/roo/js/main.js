@@ -1013,7 +1013,6 @@ addEventListener("keydown", (e) => {
   if (ITEM_KEYS[e.code]) useItem(ITEM_KEYS[e.code]);
 });
 addEventListener("keyup", (e) => { if (e.code === "Space" || e.code.startsWith("Shift")) P.block = false; });
-canvas.addEventListener("contextmenu", (e) => e.preventDefault());
 canvas.addEventListener("pointerdown", (e) => {
   if (mode !== "fight" || e.pointerType !== "mouse") return;
   act(e.button === 0 ? "jab" : e.button === 2 ? "hook" : "shove");

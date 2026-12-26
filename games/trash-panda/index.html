@@ -2,11 +2,13 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover, minimum-scale=1.0">
   <meta name="theme-color" content="#0a102a">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <title>TRASH PANDA • Midnight Raids</title>
   <link rel="stylesheet" href="./style.css">
+  <link rel="stylesheet" href="../touch-lock.css">
+  <script data-cfasync="false" type="module" src="../touch-lock.js"></script>
 </head>
 <body>
   <main id="game">
@@ -59,7 +61,7 @@
       </div>
       <div id="announcement"><b id="night-name"></b><span id="objective"></span></div>
       <div id="hint" class="desktop"></div>
-      <div id="touch" class="mobile">
+      <div id="touch" data-game-controls class="mobile">
         <div id="stick" aria-label="Move"><div id="knob"></div></div>
         <div id="actions">
           <button id="toss" data-key="toss"><canvas data-icon="can"></canvas><span>Toss <b id="can-count">3</b></span></button>
@@ -77,6 +79,6 @@
     </div>
     <button id="unlock" hidden data-action="unlock">Tap for sound</button>
   </main>
-  <script type="module" src="./js/main.js"></script>
+  <script type="module" data-cfasync="false" src="./js/main.js"></script>
 </body>
 </html>

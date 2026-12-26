@@ -388,18 +388,6 @@ function shortcut(key, event) {
   else if (key === 'n' && at('ledger')) advance();
 }
 
-const nonPassive = { passive: false };
-for (const event of ['gesturestart', 'gesturechange', 'gestureend']) game.addEventListener(event, e => e.preventDefault(), nonPassive);
-// Only canvas surfaces need an extra Safari double-tap guard. Never cancel
-// touchstart/end on a button, its SVG/text descendants, or scrolling menus.
-for (const surface of game.querySelectorAll('canvas')) {
-  let last = -Infinity;
-  surface.addEventListener('touchstart', e => { if (e.touches.length > 1) e.preventDefault(); }, nonPassive);
-  surface.addEventListener('touchend', e => {
-    if ((e.timeStamp - last) / 1000 < tuning.doubleTapZoomSec) e.preventDefault();
-    last = e.timeStamp;
-  }, nonPassive);
-}
 function redraw() {
   if (playing()) {
     drawFounder($('founder'), deal.face, false); drawAngel($('angel'), reaction);

@@ -865,7 +865,7 @@ function previewRange(button) {
 }
 
 const options = $("sheet");
-const option = (e) => e.target.closest('button[data-type], button[data-act="up"]');
+const option = (e) => e.composedPath().find(node => node.matches?.('button[data-type], button[data-act="up"]'));
 options.addEventListener("pointerover", (e) => { if (e.pointerType === "mouse") previewRange(option(e)); });
 options.addEventListener("pointerdown", (e) => previewRange(option(e)));
 options.addEventListener("pointerout", (e) => { if (!option(e)?.contains(e.relatedTarget)) previewRange(null); });
@@ -891,7 +891,7 @@ function placeSheet() {
 }
 
 options.addEventListener("click", (e) => {
-  const b = e.target.closest("button");
+  const b = e.composedPath().find(node => node instanceof HTMLButtonElement);
   if (!b || !sel || mode !== "play") return;
   // A finger can slide off to cancel even under implicit pointer capture.
   if (e.detail && !b.contains(document.elementFromPoint(e.clientX, e.clientY))) return;
@@ -949,21 +949,6 @@ canvas.addEventListener("pointerup", (e) => {
 canvas.addEventListener("pointercancel", cancelDrag);
 canvas.addEventListener("lostpointercapture", cancelDrag);
 canvas.addEventListener("pointerleave", () => { hover = null; });
-
-// Safari can ignore viewport restrictions. Only the pointer-driven yard
-// cancels touch boundaries: buttons still need their native click, panels scroll.
-const blockPinch = (e) => { if (e.cancelable && e.touches.length > 1) e.preventDefault(); };
-for (const type of ["gesturestart", "gesturechange", "gestureend"]) {
-  addEventListener(type, (e) => e.preventDefault(), { passive: false });
-}
-canvas.addEventListener("touchstart", blockPinch, { passive: false });
-addEventListener("touchmove", blockPinch, { passive: false });
-let lastTapSec = -Infinity;
-canvas.addEventListener("touchend", (e) => {
-  const nowSec = performance.now() / 1000;
-  if (e.cancelable && nowSec - lastTapSec < tuning.doubleTapSec) e.preventDefault();
-  lastTapSec = nowSec;
-}, { passive: false });
 
 const motionQuery = matchMedia("(prefers-reduced-motion: reduce)");
 let userReduced = storage.get("esky.reduceMotion") === "1";

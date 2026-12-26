@@ -54,7 +54,7 @@ h1 span:before{left:.61em}h1 span:after{right:.61em}
 }
 .veil,dialog::backdrop{background:#031a3a85;backdrop-filter:blur(5px)}
 .veil{display:grid;place-items:center;padding:var(--top) var(--right) var(--bottom) var(--left)}
-.sheet{width:min(430px,95vw);max-width:100%;max-height:calc(100dvh - var(--top) - var(--bottom));overflow:auto;overscroll-behavior:contain;touch-action:pan-y;background:linear-gradient(153deg,#163865,#091d3b 88%);color:white;border:2px solid #d6eeffb0;border-radius:24px;padding:clamp(18px,3.1vh,34px);text-align:center;box-shadow:0 8px 36px #00163377}
+.sheet{width:min(430px,95vw);max-width:100%;max-height:calc(100dvh - var(--top) - var(--bottom));overflow:auto;overscroll-behavior:contain;background:linear-gradient(153deg,#163865,#091d3b 88%);color:white;border:2px solid #d6eeffb0;border-radius:24px;padding:clamp(18px,3.1vh,34px);text-align:center;box-shadow:0 8px 36px #00163377}
 .sheet h2{font-size:clamp(36px,6vh,54px);transform:skewX(-9deg);line-height:1;margin:0 0 .3em}
 .sheet p,.sheet small{font:500 15px/1.46 system-ui,sans-serif;text-transform:none;letter-spacing:0;color:#d7e9ff}
 .sheet p b,.eyebrow{color:var(--gold)}

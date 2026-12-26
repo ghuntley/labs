@@ -69,7 +69,7 @@ body[data-state="play"] #unmute { bottom: auto; top: 38%; }
   #warn { top: 30%; }
 }
 @media (max-width: 520px) { .lamps { display: none; } }
-.panel { touch-action: pan-y; -webkit-overflow-scrolling: touch; }
+.panel { -webkit-overflow-scrolling: touch; }
 @media (max-height: 500px) {
   .panel { padding: 0.6em 1em; }
   .panel h1 { font-size: 1.6em; }

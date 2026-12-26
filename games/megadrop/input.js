@@ -18,8 +18,6 @@ export function input(press, unlock, phase, clearPending) {
   const $ = id => document.getElementById(id);
   const held = new Map(), keys = { steer: 0 }, stick = $('steer'), knob = stick.querySelector('i');
   let drag, stickValue = 0;
-  const raw = { passive: false }, cancel = e => e.preventDefault();
-  for (const kind of ['gesturestart', 'gesturechange', 'gestureend']) $('game').addEventListener(kind, cancel, raw);
   function steer() {
     // Map insertion order tracks each physical key, including A + ArrowLeft.
     let axis = 0;
@@ -77,18 +75,7 @@ export function input(press, unlock, phase, clearPending) {
     consume();
     clearPending();
   }
-  // Safari's synthesized clicks on menu buttons must never be cancelled.
   for (const surface of [$('scene'), stick, ...$('actions').children]) {
-    let last = -Infinity;
-    surface.addEventListener('contextmenu', cancel);
-    surface.addEventListener('dblclick', cancel, raw);
-    for (const kind of ['touchstart', 'touchmove']) surface.addEventListener(kind, e => {
-      if (e.touches.length > 1) cancel(e);
-    }, raw);
-    surface.addEventListener('touchend', e => {
-      if (e.timeStamp - last < 320) cancel(e);
-      last = e.timeStamp;
-    }, raw);
     surface.addEventListener('pointerdown', e => {
       const lean = surface.id === 'scene';
       if (lean && phase() !== 'lip' || (lean || surface === stick) && drag) return;

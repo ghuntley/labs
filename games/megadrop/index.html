@@ -9,6 +9,8 @@
   <link rel="preload" href="../skyspine/assets/barlow.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="modulepreload" href="../skyspine/vendor/three.module.min.js">
   <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="../touch-lock.css">
+  <script data-cfasync="false" type="module" src="../touch-lock.js"></script>
 </head>
 <body data-phase="lip">
   <svg width="0" height="0" hidden xmlns="http://www.w3.org/2000/svg">
@@ -74,7 +76,7 @@
         <span><kbd>A</kbd><kbd>D</kbd>Carve</span><span><kbd>W</kbd>Tuck / Hook</span><span><kbd>S</kbd>Pump</span>
         <span><kbd>F</kbd>Flip</span><span><kbd>E</kbd>Trick</span><span><kbd>R</kbd>Restart</span>
       </footer>
-      <div id="controls" hidden>
+      <div id="controls" data-game-controls hidden>
         <div id="steer" role="group" aria-label="Drag to carve"><b>‹</b><i></i><b>›</b></div>
         <div id="actions">
           <button id="flip"><svg><use href="#loop"/></svg>Flip</button><button id="trick"><svg><use href="#bolt"/></svg>Trick</button>

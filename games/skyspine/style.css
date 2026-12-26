@@ -49,7 +49,7 @@ kbd:last-child{margin-right:.18em}
 .players{gap:.55em;text-shadow:0 1px 5px #000}
 .players svg{color:var(--lime)}
 #game .veil{display:grid;place-items:center;pointer-events:auto;background:#050e20aa;padding:var(--top) var(--right) var(--bottom) var(--left)}
-.sheet{color:white;width:min(415px,95%);padding:28px;background:linear-gradient(145deg,#18283d,#0a1322);border:1px solid #a5c4ed42;border-top:4px solid var(--lime);border-radius:8px;text-align:center;box-shadow:0 15px 60px #01070e77;overflow:auto;max-height:100%;overscroll-behavior:contain;touch-action:pan-y}
+.sheet{color:white;width:min(415px,95%);padding:28px;background:linear-gradient(145deg,#18283d,#0a1322);border:1px solid #a5c4ed42;border-top:4px solid var(--lime);border-radius:8px;text-align:center;box-shadow:0 15px 60px #01070e77;overflow:auto;max-height:100%;overscroll-behavior:contain}
 .sheet h2{font-size:clamp(40px,7vh,68px);line-height:1;margin:10px 0 23px;transform:skewX(-10deg)}
 .sheet .sport{font-size:15px;justify-content:center;letter-spacing:.18em}
 .sheet p{margin:10px 0 18px;color:#d1e2f9}

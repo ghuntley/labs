@@ -1,34 +1,8 @@
 const $ = (id) => document.getElementById(id);
-function noZoom(...surfaces) {
-  const options = { passive: false, capture: true };
-  const prevent = (e) => e.preventDefault();
-  const pinch = (e) => {
-    if (e.touches.length > 1) prevent(e);
-  };
-  for (const gesture of ['gesturestart', 'gesturechange', 'gestureend'])
-    document.addEventListener(gesture, prevent, options);
-  document.addEventListener('touchmove', pinch, options);
-  // Never suppress the synthesized click of a button (including SVG targets).
-  let last = -Infinity;
-  for (const node of surfaces) {
-    node.addEventListener('touchstart', pinch, options);
-    node.addEventListener(
-      'touchend',
-      (e) => {
-        if (e.touches.length) return;
-        if (e.timeStamp - last < 320) prevent(e);
-        last = e.timeStamp;
-      },
-      options
-    );
-    node.addEventListener('dblclick', prevent);
-  }
-}
 export function controls(command, unlock) {
   const canvas = $('scene'),
     stick = $('stick'),
     focus = $('focus');
-  noZoom(canvas, stick);
   const keys = new Set();
   const screen = () => document.body.dataset.screen;
   const playing = () => screen() === 'play';
@@ -80,7 +54,6 @@ export function controls(command, unlock) {
     if (!e.repeat && action) command(action);
   });
   document.addEventListener('keyup', (e) => keys.delete(code(e)));
-  canvas.oncontextmenu = (e) => e.preventDefault();
   canvas.onwheel = (e) => {
     e.preventDefault();
     if (playing()) command(e.deltaY > 0 ? 'less' : 'zoom');

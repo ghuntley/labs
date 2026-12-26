@@ -590,7 +590,6 @@ h1 img {
 .sim-body,
 .results-card,
 #quest-box {
-  touch-action: pan-y;
   overscroll-behavior: contain;
   -webkit-overflow-scrolling: touch;
 }
@@ -607,7 +606,6 @@ h1 img {
   flex-shrink: 0;
   font-size: 14px;
   line-height: 1.16;
-  touch-action: pan-y;
 }
 .part-preview {
   width: 46px;
@@ -835,11 +833,6 @@ h1 img {
   background: var(--cyan);
   border-right: 2px solid white;
 }
-#btn-pump,
-#btn-launch,
-#btn-ignite {
-  touch-action: none;
-}
 #psi-advice {
   color: var(--muted);
   font-size: 12px;
@@ -986,7 +979,6 @@ h1 img {
   justify-content: flex-end;
 }
 #flight-ui button {
-  touch-action: none;
   white-space: nowrap;
 }
 #flight-ui .flight-deck .btn {
@@ -1156,7 +1148,6 @@ h2 {
   display: grid;
   grid-template-columns: repeat(5, 1fr);
   gap: 6px;
-  touch-action: none;
 }
 .lawn-tile {
   aspect-ratio: 1;
@@ -1165,7 +1156,6 @@ h2 {
   background: #467952;
   border: var(--line);
   border-radius: 9px;
-  touch-action: none;
 }
 .lawn-tile.mowed {
   background: #4cb78161;
@@ -1231,9 +1221,6 @@ body:has(#sim-modal.testing:not([hidden])) :is(#workshop-ui, #top-hud) {
 .sim-body > *,
 #lap-content > * {
   flex-shrink: 0;
-}
-#fl-pour {
-  touch-action: none;
 }
 .testing .modal-card {
   width: min(390px, 40vw);
@@ -1787,12 +1774,10 @@ body:has(#sim-modal.testing:not([hidden])) :is(#workshop-ui, #top-hud) {
     overflow-x: auto;
     overflow-y: hidden;
     gap: 6px;
-    touch-action: pan-x;
     flex: 1;
     scrollbar-width: none;
   }
   .part-card {
-    touch-action: pan-x;
     width: 141px;
     font-size: 12px;
     padding: 7px;
@@ -2121,10 +2106,10 @@ body:has(#sim-modal.testing:not([hidden])) :is(#workshop-ui, #top-hud) {
 #top-hud button, #sim-modal button, #guide button, #quest-box button, #workshop-ui button {
   min-height: 44px; min-width: 44px;
 }
-.sim-tabs, .fin-sym-row, .fin-controls { overflow-x: auto; touch-action: pan-x; }
+.sim-tabs, .fin-sym-row, .fin-controls { overflow-x: auto; }
 .sim-tabs button, .fin-controls, .fin-sym-row, .fin-sym-row button { flex-shrink: 0; }
 .fin-sym-row, .fin-pos-row, .ws-cat-tabs, .toggle-chip, #water-slider { min-height: 44px; }
-.ws-cat-tabs, .paint-controls { overflow-y: auto; touch-action: pan-y; }
+.ws-cat-tabs, .paint-controls { overflow-y: auto; }
 @media (orientation: landscape) and (max-height: 635px) {
   #title-screen :is(.labs-open, .labs-offline) {
     position: fixed; right: var(--r); bottom: var(--b);

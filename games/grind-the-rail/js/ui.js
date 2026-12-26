@@ -39,7 +39,7 @@ function workshop(data) {
 function garage(job) {
   return `${title(job.part.name)}
     <div class="steps"><b>1 · Cut</b><b>2 · Weld</b><b>3 · Install</b></div>
-    <div class="workArea"><canvas id="bench" width="960" height="500" aria-label="Fabrication bench"></canvas>
+    <div class="workArea"><canvas id="bench" data-game-controls width="960" height="500" aria-label="Fabrication bench"></canvas>
     <div class="operation"><div id="caption"></div><div class="track"><i id="workDone"></i></div>
     <div id="operate"></div></div></div>`;
 }
@@ -122,7 +122,10 @@ export function jobStep(job) {
   const caption = $('caption');
   if (index < 2) {
     caption.innerHTML = phase === 'cut' ? 'Cut the steel pipe' : 'Weld the feet & joint';
-    if (!buttons.children.length) buttons.innerHTML = button('hold', 'Hold to cut', 'bolt', true);
+    if (!buttons.children.length) {
+      buttons.innerHTML = button('hold', 'Hold to cut', 'bolt', true);
+      buttons.firstElementChild.setAttribute('data-game-controls', '');
+    }
     const label = phase === 'cut' ? 'Hold to cut' : 'Hold to weld';
     buttons.firstElementChild.setAttribute('aria-label', label);
     buttons.querySelector('span').innerHTML = lettering(label);

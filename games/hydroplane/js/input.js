@@ -1,5 +1,4 @@
 import { driver } from './driver.js';
-import { tuning } from './tuning.js';
 
 const keys = { KeyW: 'gas', ArrowUp: 'gas', ShiftLeft: 'boost', ShiftRight: 'boost', Space: 'boost',
   KeyA: 'left', ArrowLeft: 'left', KeyD: 'right', ArrowRight: 'right', KeyQ: 'up', KeyE: 'down', KeyS: 'down', ArrowDown: 'down' };
@@ -59,10 +58,7 @@ export function controls(press, resumeAudio) {
       id = { title: 'play', paused: 'resume', result: 'advance' }[screen];
     if (id) { e.preventDefault(); press(id); }
   });
-  // Only pointer-driven surfaces own double taps. In particular a touch
-  // beginning on a menu icon or its text must reach Safari's click synthesis.
-  const prevent = e => e.preventDefault();
-  const canvas = document.getElementById('scene'), game = document.getElementById('game');
+  const game = document.getElementById('game');
   // Releasing Gas after the HUD disappears can synthesize a click on the
   // new button underneath. Ignore that click, not the touch or a fresh tap.
   let fromDrive = false;
@@ -70,19 +66,5 @@ export function controls(press, resumeAudio) {
   for (const id of ['result', 'paused']) document.getElementById(id).addEventListener('click', e => {
     if (fromDrive && e.detail) e.stopPropagation(); // keyboard/assistive clicks have detail 0
   }, true);
-  const pinch = e => { if (e.touches.length > 1) e.preventDefault(); };
-  game.addEventListener('touchmove', pinch, { passive: false });
-  for (const surface of [canvas, drive]) {
-    for (const type of ['gesturestart', 'gesturechange', 'gestureend', 'dblclick', 'contextmenu'])
-      surface.addEventListener(type, prevent, { passive: false });
-  }
-  canvas.addEventListener('touchstart', pinch, { passive: false });
-  let lastTapSec = -Infinity;
-  canvas.addEventListener('touchend', e => {
-    if (e.touches.length) return;
-    const nowSec = seconds(e);
-    if (nowSec - lastTapSec < tuning.doubleTapSec) e.preventDefault();
-    lastTapSec = nowSec;
-  }, { passive: false });
   return { get state() { return input.state; }, clear, advance: input.advance };
 }

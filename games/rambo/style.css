@@ -431,7 +431,6 @@ button.primary,
   color: var(--cream);
   overflow: auto;
   overscroll-behavior: contain;
-  touch-action: pan-y;
 }
 .sheet::backdrop {
   background: #04090ee0;

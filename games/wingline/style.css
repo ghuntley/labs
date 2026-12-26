@@ -4,11 +4,9 @@
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 html,body,#game,#title,#hud,#scene,#shade,.overlay,#labels,#flash{position:absolute;inset:0;margin:0;width:100%;height:100%;overflow:hidden}
-html,body,#game,#game *{overscroll-behavior:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 #game *{pointer-events:none}
 #game #labs-open,#game .labs-offline{display:none}
 #game button,#game dialog,#game #scene,#game #stick{pointer-events:auto}
-#scene,#stick,#powers button{touch-action:none}
 button{background:none;border:none;min-height:44px;min-width:44px;color:inherit;font:700 16px Barlow,system-ui,sans-serif;cursor:pointer;padding:0;touch-action:manipulation;transition:color .14s,background .14s,scale .14s}
 button:active{scale:.96}
 button:focus-visible{outline:3px solid white;outline-offset:4px}
@@ -84,8 +82,7 @@ kbd{font:700 12px Barlow,sans-serif;text-transform:uppercase;border:1px solid #f
 .overlay{display:grid;place-items:center}
 .panel,dialog{margin:auto;background:#071e35f7;border:1px solid #ffffff47;border-radius:16px;width:min(90vw,442px);padding:clamp(24px,4.5vh,46px);max-height:90%;overflow-y:auto;color:white}
 #game .panel{pointer-events:auto}
-#game :is(.panel,dialog),#game :is(.panel,dialog) *{touch-action:pan-y}
-#game :is(.panel,dialog) button{touch-action:manipulation}
+.panel,dialog{overscroll-behavior:contain}
 .panel{text-align:center}
 .panel .eyebrow{justify-content:center}
 .panel .primary{width:100%;margin:22px auto 8px;font-size:22px}

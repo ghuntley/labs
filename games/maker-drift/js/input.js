@@ -61,19 +61,7 @@ export function controls(command, unlock, cancelAction) {
       cancelAction(action);
     }
   }
-  // Leave native taps on menu buttons (including their SVG children) alone.
-  const raw = { passive: false }, cancel = e => e.preventDefault();
-  for (const type of ['gesturestart','gesturechange','gestureend']) document.addEventListener(type, cancel, raw);
   for (const el of [surface, stick, dive, surge]) {
-    let last = -Infinity;
-    for (const type of ['touchstart','touchmove']) el.addEventListener(type, e => {
-      if (e.touches.length > 1) e.preventDefault();
-    }, raw);
-    el.addEventListener('touchend', e => {
-      if ((e.timeStamp - last) / 1000 < tuning.doubleTapGuardSec) e.preventDefault();
-      last = e.timeStamp;
-    }, raw);
-    el.addEventListener('contextmenu', cancel); el.addEventListener('dblclick', cancel, raw);
     el.addEventListener('pointerdown', e => {
       if (!playing() || e.button !== 0) return;
       try { el.setPointerCapture(e.pointerId); } catch { /* window also handles release */ }

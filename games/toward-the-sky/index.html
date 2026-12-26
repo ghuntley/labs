@@ -12,9 +12,11 @@
     <title>Toward the Sky — Backyard Rocket Sim</title>
     <link rel="icon" href="data:," />
     <link rel="stylesheet" href="./style.css" />
-    <script type="importmap">
+    <link rel="stylesheet" href="../touch-lock.css" />
+    <script data-cfasync="false" type="importmap">
       { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js" } }
     </script>
+    <script data-cfasync="false" type="module" src="../touch-lock.js"></script>
   </head>
   <body data-screen="title">
     <canvas id="scene" aria-label="Rocket simulator"></canvas>
@@ -220,14 +222,14 @@
             </div>
             <small id="psi-advice" role="status"></small>
           </div>
-          <div class="pad-btn-row">
+          <div class="pad-btn-row" data-game-controls>
             <button id="btn-pump" class="btn accent"><i data-icon="pump"></i> Pump</button>
             <button id="btn-launch" class="btn primary" disabled><i data-icon="rocket"></i> Launch</button>
           </div>
         </div>
         <div id="pad-motor-panel" class="pad-card" hidden>
           <div id="motor-summary"></div>
-          <button id="btn-ignite" class="btn primary big"><i data-icon="fuel"></i> Ignite rocket</button>
+          <button id="btn-ignite" class="btn primary big" data-game-controls><i data-icon="fuel"></i> Ignite rocket</button>
         </div>
       </div>
     </section>
@@ -260,7 +262,7 @@
         </div>
       </div>
       <div class="flight-deck">
-        <div class="steering">
+        <div class="steering" data-game-controls>
           <button id="btn-steer-l" class="btn ghost" aria-label="Pitch left" title="Pitch left (A / ←)">
             <i data-icon="back" data-size="17"></i>Pitch left
           </button>
@@ -274,7 +276,7 @@
           <div>Pitch<b id="f-pitch"></b></div>
         </div>
         <div class="flight-actions">
-          <button id="btn-stage" class="btn primary" hidden>Stage</button>
+          <button id="btn-stage" class="btn primary" data-game-controls hidden>Stage</button>
           <button id="btn-retrieve" class="btn ghost" hidden>Retrieve</button>
         </div>
       </div>
@@ -307,6 +309,6 @@
         <div id="sim-body" class="sim-body"></div>
       </div>
     </section>
-    <script type="module" src="./js/main.js"></script>
+    <script type="module" data-cfasync="false" src="./js/main.js"></script>
   </body>
 </html>

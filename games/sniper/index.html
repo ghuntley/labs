@@ -12,6 +12,7 @@
     <link rel="preload" href="./assets/valley.webp" as="image" />
     <link rel="preload" href="./assets/barlow.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="./style.css" />
+    <link rel="stylesheet" href="../touch-lock.css" />
     <link rel="modulepreload" href="./js/main.js" />
     <link rel="modulepreload" href="./vendor/three-0.170.0.module.min.js" />
   </head>
@@ -132,7 +133,7 @@
       </div>
       <canvas id="reticle"></canvas>
       <div id="cue"></div>
-      <div id="touch">
+      <div id="touch" data-game-controls>
         <div id="stick"><i></i></div>
         <button id="scope">
           <svg><use href="#cross" /></svg>Scope
@@ -221,7 +222,8 @@
     </dialog>
     <div id="notice" hidden role="status"></div>
     <noscript>Enable JavaScript to play Sniper.</noscript>
-    <script>
+    <script data-cfasync="false">
+      import('../touch-lock.js');
       // The first tap can arrive before any of the modules, even on a warm cache.
       (() => {
         const btn = document.getElementById('play'),

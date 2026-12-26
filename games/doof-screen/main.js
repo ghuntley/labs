@@ -184,16 +184,8 @@ function press(id, detail) {
   } else menu();
 }
 
-// Only the canvas and pointer controls suppress Safari gestures. Menus and
-// native UI buttons retain their synthesized click, scroll and accessibility.
 const surface = $('scene');
 for (const target of [surface, ...pads]) {
-  for (const type of ['gesturestart','gesturechange','gestureend','touchmove']) {
-    target.addEventListener(type, e => {
-      if (type !== 'touchmove' || e.touches.length > 1) e.preventDefault();
-    }, { passive: false });
-  }
-  target.addEventListener('contextmenu', e => e.preventDefault());
   target.addEventListener('pointerdown', e => {
     if (view !== 'hud' || e.button !== 0) return;
     try { target.setPointerCapture(e.pointerId); } catch {}
@@ -203,13 +195,6 @@ for (const target of [surface, ...pads]) {
     target.addEventListener(type, e => up(e.pointerId, e));
   }
 }
-let lastTapSec = -Infinity;
-surface.addEventListener('touchstart', e => { if (e.touches.length > 1) e.preventDefault(); }, { passive: false });
-surface.addEventListener('touchend', e => {
-  const nowSec = e.timeStamp / 1000;
-  if (nowSec - lastTapSec < tuning.doubleTapSec) e.preventDefault();
-  lastTapSec = nowSec;
-}, { passive: false });
 surface.addEventListener('pointermove', e => {
   if (controls.has(e.pointerId) && sync(e.timeStamp)) controls.drag(e.pointerId, e.clientX, innerWidth);
 });

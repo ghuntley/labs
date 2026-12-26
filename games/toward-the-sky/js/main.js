@@ -13,28 +13,6 @@ import { openSimModal } from './minigames.js';
 import { icon, initIcons, partPreview } from './icons.js';
 initIcons();
 
-// Safari may ignore the viewport lock. Never cancel a control's touchend:
-// that would discard its click (notably repeated pumps and stage taps).
-(function lockMobileZoom() {
-  const opts = { passive: false };
-  const controls = 'button, input, label, select, a, summary, #labs-panel';
-  for (const ev of ['gesturestart', 'gesturechange', 'gestureend', 'dblclick']) {
-    document.addEventListener(ev, (e) => e.preventDefault(), opts);
-  }
-  for (const ev of ['touchstart', 'touchmove']) {
-    document.addEventListener(ev, (e) => {
-      if (e.touches.length < 2) return;
-      if (ev === 'touchmove' || !e.target.closest(controls)) e.preventDefault();
-    }, opts);
-  }
-  let lastTap = -Infinity;
-  document.addEventListener('touchend', (e) => {
-    if (e.touches.length || e.target.closest(controls)) return;
-    if (e.timeStamp - lastTap < 320) e.preventDefault();
-    lastTap = e.timeStamp;
-  }, opts);
-})();
-
 const $ = (id) => document.getElementById(id);
 
 const progress = createProgress('toward-the-sky', workshopFormat);

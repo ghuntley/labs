@@ -42,7 +42,7 @@ kbd:last-child{margin-right:.35em}
 #touchHint{display:none}#touchHint b{color:var(--sun);padding:0 5px}
 @media(hover:hover){.tools button:hover,.sheet button:hover{background:white;color:var(--ink)}.primary:hover{filter:brightness(1.1);scale:1.04}}
 .veil{display:grid;place-items:center;pointer-events:auto;background:#0814278a;padding:var(--t) var(--r) var(--b) var(--l)}
-.sheet{pointer-events:auto;background:linear-gradient(145deg,#142941,#070e1d);color:white;border:1px solid #c4dfff55;border-top:4px solid var(--sun);box-shadow:0 16px 88px #0009;padding:32px;width:min(410px,100%);max-height:100%;overflow:auto;overscroll-behavior:contain;touch-action:pan-y;text-align:center;border-radius:12px}
+.sheet{pointer-events:auto;background:linear-gradient(145deg,#142941,#070e1d);color:white;border:1px solid #c4dfff55;border-top:4px solid var(--sun);box-shadow:0 16px 88px #0009;padding:32px;width:min(410px,100%);max-height:100%;overflow:auto;overscroll-behavior:contain;text-align:center;border-radius:12px}
 .sheet h2{font-size:clamp(48px,7.8vh,84px);letter-spacing:-.025em;line-height:1;transform:skew(-10deg);margin:12px 0 16px}
 .sheet p{color:#c6dfef;margin:12px 0 20px}
 .sheet .subtitle{font-size:17px;letter-spacing:.095em}

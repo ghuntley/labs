@@ -1,0 +1,19 @@
+/* Default to tappable UI, including nested icons and scrollable menus. */
+* {
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html, body, #game, canvas, [data-game-controls], [data-game-controls] * {
+  touch-action: none;
+  overscroll-behavior: none;
+}
+
+input, textarea, select, [contenteditable="true"], [contenteditable="true"] * {
+  user-select: text;
+  -webkit-user-select: text;
+  -webkit-touch-callout: default;
+}

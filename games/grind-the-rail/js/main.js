@@ -163,7 +163,7 @@ document.addEventListener('click', (event) => {
   const button = eventButton(event);
   // iOS and Chromium may retarget a synthesized tap to the new button
   // underneath a completed hold, even with pointer capture.
-  if (!button || button.disabled || (event.detail && consumeClick)) return;
+  if (!button?.dataset.action || button.disabled || (event.detail && consumeClick)) return;
   const { action, id } = button.dataset;
   if (actions[action]) {
     sound.unlock();
@@ -207,24 +207,6 @@ document.addEventListener('pointermove', move);
 document.addEventListener('pointerup', up);
 document.addEventListener('pointercancel', up);
 document.addEventListener('lostpointercapture', up);
-const game = $('game');
-for (const type of ['contextmenu', 'gesturestart', 'gesturechange', 'gestureend', 'dblclick']) {
-  game.addEventListener(type, (e) => e.preventDefault(), { passive: false });
-}
-// iOS can ignore the viewport lock. Keep single-finger card scrolling and
-// synthesized button clicks, including taps on their nested SVG paths.
-for (const type of ['touchstart', 'touchmove']) {
-  game.addEventListener(type, (e) => {
-    if (e.touches.length > 1 && (type === 'touchmove' || !eventButton(e))) e.preventDefault();
-  }, { passive: false });
-}
-let lastTapSec = -Infinity;
-game.addEventListener('touchend', (event) => {
-  if (eventButton(event) || !event.composedPath().some((el) => el.id === 'hud' || el.id === 'bench')) return;
-  const now = nowSec();
-  if (now - lastTapSec <= timing.doubleTapSec) event.preventDefault();
-  lastTapSec = now;
-}, { passive: false });
 window.addEventListener('keydown', (event) => {
   const code = event.code;
   if (event.metaKey || event.ctrlKey || event.altKey) return;

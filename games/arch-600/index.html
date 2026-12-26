@@ -8,6 +8,7 @@
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' rx='8' fill='%23ffce20'/%3E%3Cpath d='M5 36 17 10h19l4 26H28l-1-7h-8l-3 7zm16-13h6l-1-8h-2z' fill='%23091927'/%3E%3C/svg%3E">
   <link rel="preload" href="assets/condensed.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="../touch-lock.css">
   <link rel="modulepreload" href="vendor/three.module.min.js">
 </head>
 <body data-screen="title">
@@ -28,7 +29,7 @@
     <symbol id="look-icon" viewBox="0 0 24 24"><path d="M2 12Q12-2 22 12 12 26 2 12z"/><circle cx="12" cy="12" r="3.2"/></symbol>
   </svg>
   <main id="game">
-    <canvas id="scene" aria-label="The arch over Bloukrans Gorge. Drag down to look at the river."></canvas>
+    <canvas id="scene" data-game-controls aria-label="The arch over Bloukrans Gorge. Drag down to look at the river."></canvas>
     <section id="title">
       <nav aria-label="Game options">
         <button id="leaders" title="Leaderboard" aria-label="Leaderboard"><svg><use href="#cup"/></svg></button>
@@ -54,7 +55,7 @@
       <div id="gust" hidden></div>
       <div id="call" role="status" hidden></div>
       <div id="prompt"></div>
-      <div id="controls">
+      <div id="controls" data-game-controls>
         <button id="q" class="pad" aria-label="Q · Left arm" aria-pressed="false"><b>Q</b>L Arm<strong></strong><i></i></button>
         <button id="w" class="pad" aria-label="W · Right arm" aria-pressed="false"><b>W</b>R Arm<strong></strong><i></i></button>
         <button id="o" class="pad" aria-label="O · Left leg" aria-pressed="false"><b>O</b>L Leg</button>
@@ -101,6 +102,7 @@
     <div id="error" role="alert" hidden>Could not start. Check WebGL 2 and reload.</div>
   </main>
   <script data-cfasync="false">
+    import('../touch-lock.js');
     if (new URLSearchParams(location.search).get('trailer') === '1') document.body.dataset.screen = 'trailer';
     const play = document.getElementById('play');
     let pending;

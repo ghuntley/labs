@@ -552,24 +552,6 @@ const suspend = () => { if (mode === "play") setMode("paused"); };
 addEventListener("blur", suspend);
 lifecycle(suspend, () => { lastSec = performance.now() / 1000; });
 
-// Safari may ignore the viewport lock. Keep native button clicks and panel
-// scrolling: only the pointer-driven surfaces suppress a second touchend.
-const prevent = e => e.preventDefault();
-for (const type of ["gesturestart", "gesturechange", "gestureend"]) {
-  document.addEventListener(type, prevent, { passive: false });
-}
-document.addEventListener("touchmove", e => {
-  if (e.touches.length > 1) e.preventDefault();
-}, { passive: false });
-let lastTapSec = -Infinity;
-for (const surface of [canvas, $("touch"), $("down")]) {
-  surface.addEventListener("touchend", e => {
-    const nowSec = e.timeStamp / 1000;
-    if (nowSec - lastTapSec < tuning.doubleTapSec) e.preventDefault();
-    lastTapSec = nowSec;
-  }, { passive: false });
-}
-
 for (const b of document.querySelectorAll("#touch button, #down")) {
   b.addEventListener("pointerdown", e => {
     if (!playing() || e.button !== 0) return;
