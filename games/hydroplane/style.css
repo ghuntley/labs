@@ -99,6 +99,10 @@ kbd { font:700 12px system-ui,sans-serif; opacity:.82; border-radius:4px; paddin
 #stamp { position:absolute; top:calc(var(--t) + 14%); width:100%; text-align:center; animation:stamp .28s ease-out }
 #game .fail { color:#ff3448 }
 @keyframes stamp { from { scale:2.2; opacity:.2 } }
+[data-motion=reduced] #stamp { animation:none }
+[data-motion=reduced] #game button { transition:none }
+[data-motion=reduced] #game button:active,[data-motion=reduced] #game #drive button[aria-pressed=true] { filter:none }
+#game :is(#motion,#pauseMotion)[aria-pressed=true] { color:var(--aqua); border-color:currentColor }
 /* Dialogs and results */
 .veil,#result { display:grid; place-items:center; padding:calc(var(--t) + 10px) calc(var(--r) + 10px) calc(var(--b) + 10px) calc(var(--l) + 10px); background:#020e24a1 }
 #result { background:linear-gradient(90deg,#041432af,transparent); justify-items:start; padding-left:max(5vw,var(--l) + 10px) }

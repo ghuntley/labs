@@ -1,29 +1,42 @@
+import { driver } from './driver.js';
+import { tuning } from './tuning.js';
+
 const keys = { KeyW: 'gas', ArrowUp: 'gas', ShiftLeft: 'boost', ShiftRight: 'boost', Space: 'boost',
   KeyA: 'left', ArrowLeft: 'left', KeyD: 'right', ArrowRight: 'right', KeyQ: 'up', KeyE: 'down', KeyS: 'down', ArrowDown: 'down' };
 
 export function controls(press, resumeAudio) {
   const drive = document.getElementById('drive');
-  const buttons = [...drive.querySelectorAll('button')], held = new Map();
-  const state = {};
+  const buttons = [...drive.querySelectorAll('button')], input = driver();
+  // Old WebKit can stamp events with epoch time rather than the RAF clock.
+  const seconds = e => Math.min(e.timeStamp, performance.now()) / 1000;
   function sync() {
-    const down = new Set(held.values());
-    for (const b of buttons) b.setAttribute('aria-pressed', String(down.has(b.id)));
-    state.steer = Number(down.has('right')) - Number(down.has('left'));
-    state.trim = Number(down.has('up')) - Number(down.has('down'));
-    state.gas = down.has('gas'); state.boost = down.has('boost');
+    const { gas, boost, steer, trim } = input.state;
+    const down = { gas, boost, left: steer < 0, right: steer > 0, up: trim > 0, down: trim < 0 };
+    for (const b of buttons) b.setAttribute('aria-pressed', String(down[b.id]));
   }
-  function release(id) { if (held.delete(id)) sync(); }
-  function clear() { held.clear(); sync(); }
+  function change(e, action) {
+    if (input.change(e.pointerId ?? e.code, action, seconds(e))) sync();
+  }
+  function clear() { input.clear(); sync(); }
   clear();
   for (const b of buttons) {
     b.addEventListener('pointerdown', e => {
       if (e.button !== 0) return;
       try { b.setPointerCapture(e.pointerId); } catch { /* implicit touch capture; release on window */ }
-      held.set(e.pointerId, b.id); sync(); resumeAudio();
+      change(e, b.id); resumeAudio();
     });
   }
-  for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) addEventListener(type, e => release(e.pointerId));
-  addEventListener('keyup', e => release(e.code));
+  const boost = document.getElementById('boost');
+  addEventListener('pointermove', e => {
+    if (!e.buttons || !input.state.gas) return;
+    // Capture keeps the event target on Gas, not the button under the thumb.
+    const overBoost = boost.contains(document.elementFromPoint(e.clientX, e.clientY));
+    if (input.slide(e.pointerId, overBoost, seconds(e))) sync();
+  });
+  for (const type of ['pointerup', 'keyup']) addEventListener(type, e => change(e));
+  for (const type of ['pointercancel', 'lostpointercapture']) addEventListener(type, e => {
+    if (input.cancel(e.pointerId)) sync();
+  });
   addEventListener('blur', clear);
   addEventListener('keydown', e => {
     if (e.altKey || e.ctrlKey || e.metaKey || document.querySelector('dialog[open]')) return;
@@ -31,7 +44,7 @@ export function controls(press, resumeAudio) {
     const playing = screen === 'hud';
     if (playing && keys[e.code]) {
       e.preventDefault();
-      if (!e.repeat) { held.set(e.code, keys[e.code]); sync(); resumeAudio(); }
+      if (!e.repeat && !drive.hidden) { change(e, keys[e.code]); resumeAudio(); }
       return;
     }
     if (e.repeat) return;
@@ -59,14 +72,17 @@ export function controls(press, resumeAudio) {
   }, true);
   const pinch = e => { if (e.touches.length > 1) e.preventDefault(); };
   game.addEventListener('touchmove', pinch, { passive: false });
-  for (const type of ['gesturestart', 'gesturechange', 'gestureend', 'dblclick', 'contextmenu'])
-    canvas.addEventListener(type, prevent, { passive: false });
+  for (const surface of [canvas, drive]) {
+    for (const type of ['gesturestart', 'gesturechange', 'gestureend', 'dblclick', 'contextmenu'])
+      surface.addEventListener(type, prevent, { passive: false });
+  }
   canvas.addEventListener('touchstart', pinch, { passive: false });
-  let last = -Infinity;
+  let lastTapSec = -Infinity;
   canvas.addEventListener('touchend', e => {
     if (e.touches.length) return;
-    if (e.timeStamp - last < 340) e.preventDefault();
-    last = e.timeStamp;
+    const nowSec = seconds(e);
+    if (nowSec - lastTapSec < tuning.doubleTapSec) e.preventDefault();
+    lastTapSec = nowSec;
   }, { passive: false });
-  return { state, clear };
+  return { get state() { return input.state; }, clear, advance: input.advance };
 }

@@ -1,5 +1,7 @@
-// Fixed 120 Hz. d increases down-course; y is tyre clearance above mean sea level.
-export const step = 1 / 120;
+import { tuning } from './tuning.js';
+
+// Fixed step. d increases down-course; y is tyre clearance above mean sea level.
+export const step = tuning.stepSec;
 export const pier = 140, pierHeight = .65, ramp = 12, deck = 2.55, halfWidth = 8;
 export const pillars = [[-5, 12], [0, 12], [5, 12], [-3, 27], [3, 27]];
 export const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
@@ -7,7 +9,7 @@ export const rad = Math.PI / 180;
 export const wave = (d, t) => .115 * Math.sin(d * .32 - 2 * t) + .075 * Math.sin(d * .55 + 3 * t);
 export function launch(car, gap) {
   return { car, gap, phase: 'pier', time: 0, age: 0, x: 0, y: pierHeight, d: -pier, speed: 12, peak: 12,
-    vx: 0, vy: 0, pitch: 0, torque: 0, roll: 0, yaw: 0, spin: 0, boost: car.boostTime, boosting: false,
+    vx: 0, vy: 0, currentMps: 0, pitch: 0, torque: 0, roll: 0, yaw: 0, spin: 0, boost: car.boostTime, boosting: false,
     distance: 0, air: 0, skips: 0, contact: false, lastSkip: -1, wet: 0, reason: '',
     impact: 0, parts: 0, flips: 0, turn: 0, hits: 0, finished: false };
 }
@@ -137,6 +139,29 @@ function aftermath(s, dt) {
   s.finished = s.age >= 2.45;
 }
 export const wreckRate = age => age < .075 ? 0 : age < 1.55 ? .36 : .86;
+
+function steerCar(s, steer, land, dt) {
+  const { steering } = tuning;
+  const surface = land ? steering.pier : steering.water;
+  const { accelMps2, dragPerSec, startSec, stopSec, reverseSec } = surface;
+  // Brake only the part the driver controls. Let cross-current keep pushing
+  // even when the wheel is centred, including during an airborne skip.
+  let lateral = s.vx - s.currentMps;
+  const drift = land ? 0 : (1.8 + Math.sin(s.d * .1) * 4) / s.car.stability;
+  s.currentMps += (drift - s.currentMps * dragPerSec) * dt;
+  if (!steering.enabled) {
+    s.vx += (steer * accelMps2 + drift - s.vx * dragPerSec) * dt;
+    return;
+  }
+  const maxMps = accelMps2 / dragPerSec;
+  if (steer * lateral < 0) {
+    const brakeSec = Math.min(dt, Math.abs(lateral) / maxMps * reverseSec);
+    lateral += steer * maxMps * brakeSec / reverseSec;
+    dt -= brakeSec;
+  }
+  const changeMps = maxMps * dt / (steer ? startSec : stopSec);
+  s.vx = s.currentMps + lateral + clamp(steer * maxMps - lateral, -changeMps, changeMps);
+}
 export function tick(s, input, dt = step) {
   if (s.finished) return;
   s.time += dt;
@@ -156,8 +181,7 @@ export function tick(s, input, dt = step) {
   }
   s.speed = Math.min(s.speed, car.top * (s.boosting ? 1.25 : 1.15));
   s.peak = Math.max(s.peak, s.speed);
-  const drift = land ? 0 : (1.8 + Math.sin(s.d * .1) * 4) / car.stability;
-  s.vx += (steer * (land ? 28 : 21) + drift - s.vx * (land ? 4.1 : 2.35)) * dt;
+  steerCar(s, steer, land, dt);
   s.x += s.vx * dt;
   s.roll = -s.vx * .014;
   s.yaw = -Math.atan2(s.vx, s.speed);
@@ -167,7 +191,7 @@ export function tick(s, input, dt = step) {
     if (s.d < 0) return;
     phase(s, 'skim');
     s.pitch = 3;
-    s.torque = 6;
+    s.torque = 6 + (input.launchTrim ?? 0) * tuning.launchTrim.tapDegPerSec;
   }
   if (s.phase === 'skim') {
     s.distance = clamp(s.d, 0, s.gap);

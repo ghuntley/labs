@@ -1,6 +1,7 @@
 import * as T from '../vendor/three.module.min.js';
 import { rng, surface } from './mesh.js';
 import { deck, ramp, wreckRate } from './physics.js';
+import { tuning } from './tuning.js';
 
 const random = rng(460);
 const mist = surface(128, 128, c => {
@@ -39,7 +40,7 @@ export function effects(scene) {
   points.layers.set(1);
   scene.add(points);
   const cloud = Array.from({ length: size }, () => ({ life: 0 }));
-  let next = 0, emitted = 0;
+  let next = 0, emitted = 0, nitro = 0, smoke = 0;
   function add(x, y, z, vx, vy, vz, life, radius, tint, alpha, gravity = 0, kind = 0) {
     Object.assign(cloud[next], { x, y, z, vx, vy, vz, life, max: life, radius, tint, alpha, gravity, kind });
     next = (next + 1) % size;
@@ -87,7 +88,7 @@ export function effects(scene) {
   }
   function clear() {
     for (const p of cloud) p.life = 0;
-    emitted = 0;
+    emitted = nitro = smoke = 0;
     geo.setDrawRange(0, 0);
   }
   function update(dt, s, car, below, scale) {
@@ -102,12 +103,18 @@ export function effects(scene) {
         random() - .5, 2 + random() * 2, 0, 1.7, random() ** 2 * .15 + .02, sea, .71, 0, 2);
     } else if (count) spray(car.position.x, car.position.z, car.rotation.y, count, menu,
       menu ? .94 : 1.69 + .98 * Math.exp((s.lastSkip - s.time) * 6), s?.speed);
-    if (s?.boosting) for (const side of [-1, 1]) {
-      for (let i = 0; i < 12; i++) add(s.x + side * .63, s.y + .29, -s.d + 2.24, 0, 0, 8,
-        .04 + random() * .03, .32, i < 6 ? [.1, .55, 1] : sea, .87);
+    if (s?.boosting) {
+      nitro += dt * tuning.render.nitroPerSidePerSec;
+      const jets = Math.floor(nitro);
+      nitro -= jets;
+      for (const side of [-1, 1]) for (let i = 0; i < jets; i++) add(s.x + side * .63, s.y + .29, -s.d + 2.24, 0, 0, 8,
+        .04 + random() * .03, .32, i < jets / 2 ? [.1, .55, 1] : sea, .87);
     }
-    if (s?.phase === 'wreck') for (let i = 0; i < 3; i++) add(s.x + random() - .5, s.y + .7, -s.d,
-      random() - .5, 1.5 + random() * 1.8, random(), 1.35, 1.6, [.27, .32, .4], .16);
+    if (s?.phase === 'wreck') {
+      smoke += dt * tuning.render.smokePerSec;
+      for (; smoke >= 1; smoke--) add(s.x + random() - .5, s.y + .7, -s.d,
+        random() - .5, 1.5 + random() * 1.8, random(), 1.35, 1.6, [.27, .32, .4], .16);
+    }
     advance(dt * (menu ? .34 : s.phase === 'wreck' ? wreckRate(s.age) : 1));
   }
   return { update, clear, burst };

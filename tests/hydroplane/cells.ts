@@ -22,6 +22,10 @@ export const ui = extract(({ document: d, window: w }) => {
     ready: el('scene')?.dataset.engine === 'three' && Number(el('scene')?.getAttribute('width')) > 0 &&
       Number(el('scene')?.getAttribute('height')) > 0,
     notice: shown('notice') && text('notice'), drive: shown('drive'), stamp: shown('stamp') && text('stamp'),
+    driver: text('carName'), held: ['gas','boost','left','right','up','down'].filter(pressed),
+    guide: shown('guide'), reduced: d.body?.dataset.motion === 'reduced',
+    systemReduced: w.matchMedia('(prefers-reduced-motion: reduce)').matches,
+    motion: pressed('motion'), pauseMotion: pressed('pauseMotion'), stampAnimation: style('stamp')?.animationName,
     distance: num('distance'), remaining: num('remaining'), speed: num('speed'), angle: num('angle'),
     boost: Number(el('fuel')?.firstElementChild?.getAttribute('style')?.match(/scaleX\((.+?)\)/)?.[1] ?? 1),
     marks: shown('card') ? text('card') : '', verdict: text('verdict'), metres: num('metres'),

@@ -1,5 +1,6 @@
 import * as T from '../vendor/three.module.min.js';
 import { rng } from './mesh.js';
+import { tuning } from './tuning.js';
 
 // A tile of value noise plus its periodic gradients. Reuse it at several
 // scales instead of dozens of hash operations per fragment on phones.
@@ -106,7 +107,7 @@ export function ocean(scene, renderer) {
   const sky = make(new T.SphereGeometry(650, 24, 12), clouds, '');
   const sea = make(new T.PlaneGeometry(1000, 1000, 166, 166).rotateX(-Math.PI / 2), water,
     'world.y+=.09*sin(world.x*.43+time)+.105*sin(world.z*.32+time*2.)+.064*sin(world.z*.55-time*3.);');
-  let frame = 0, checked = false;
+  let reflectedAtSec = -Infinity, checked = false;
   return (camera, t, car, wake, menu, below) => {
     uniforms.time.value = t;
     uniforms.wake.value = wake;
@@ -114,7 +115,9 @@ export function ocean(scene, renderer) {
     uniforms.below.value = below;
     sky.position.copy(camera.position);
     sea.position.z = Math.round(camera.position.z / 12) * 12;
-    if (below || !uniforms.reflection.value || (menu && frame++ % 3)) return;
+    if (below || !uniforms.reflection.value) return;
+    if (menu && t > reflectedAtSec && t - reflectedAtSec < tuning.render.titleReflectionSec) return;
+    reflectedAtSec = menu ? t : -Infinity;
     reflected.copy(camera);
     camera.getWorldDirection(aim).add(camera.position);
     aim.y *= -1;

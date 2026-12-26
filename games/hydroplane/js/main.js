@@ -1,5 +1,6 @@
 import { cars, gapFor, tune, owned, buy, price, nextOwned, newCard, record, reward, resultOf, showdownGap } from './garage.js';
-import { launch, step, tick, clamp } from './physics.js';
+import { launch, clamp } from './physics.js';
+import { tuning } from './tuning.js';
 import { controls } from './input.js';
 
 const $ = id => document.getElementById(id);
@@ -14,14 +15,38 @@ import('./audio.js').then(({ audio }) => {
 }).catch(() => { $('sound').disabled = true; });
 let stage, index = 0, selected = 0, showdown = false, card, nextCard, result;
 let screen = 'title', run, view, panel, receipt, noticeTimer;
-let clock = performance.now(), debt = 0;
+let clock = performance.now() / 1000, reducedMotion = false, toggleMotion;
+
+// Device preference only; never part of the garage checkpoint or a score.
+function motionSettings(store) {
+  const key = 'hydroplane:reduce-motion';
+  const system = window.matchMedia?.('(prefers-reduced-motion: reduce)');
+  let requested = store?.get(key) === '1';
+  function sync() {
+    reducedMotion = requested || !!system?.matches;
+    document.body.dataset.motion = reducedMotion ? 'reduced' : 'full';
+    for (const id of ['motion', 'pauseMotion']) {
+      $(id).disabled = !!system?.matches;
+      $(id).setAttribute('aria-pressed', String(reducedMotion));
+      text(id, `Reduce motion: ${system?.matches ? 'On (system)' : requested ? 'On' : 'Off'}`);
+    }
+  }
+  sync();
+  if (system?.addEventListener) system.addEventListener('change', sync);
+  else system?.addListener?.(sync);
+  return () => {
+    requested = !requested;
+    store?.set(key, requested ? '1' : '0');
+    sync();
+  };
+}
 function display(name) {
   screen = document.body.dataset.screen = name;
   for (const id of ['title', 'hud', 'paused', 'result']) $(id).hidden = id !== name;
   input.clear();
   document.activeElement?.blur?.();
   if (name !== 'hud') sound?.stop();
-  clock = performance.now();
+  clock = performance.now() / 1000;
 }
 function notice(message) {
   clearTimeout(noticeTimer);
@@ -103,7 +128,6 @@ function start(id, course) {
   view.change(index);
   display('hud');
   sound?.resume();
-  debt = 0;
   text('carName', cars[id].name);
   hud();
   if (document.hidden) pause();
@@ -177,6 +201,7 @@ function press(id) {
   // An earlier queued tap may already have opened a modal or disabled a car picker.
   const dialog = document.querySelector('dialog[open]');
   if (dialog && !dialog.contains($(id))) return;
+  if (id === 'motion' || id === 'pauseMotion') return toggleMotion();
   if (id === 'home' || id === 'quit') return menu();
   if (screen === 'title') {
     switch (id) {
@@ -229,24 +254,28 @@ function hud() {
   $('stamp').hidden = !end;
   $('stamp').classList.toggle('fail', !success);
   if (end) text('stamp', success ? '✓' : '✗');
-  const prompt = !input.state.gas ? fine ? 'Hold W or ↑ for gas' : 'Hold gas' :
-    s.d < -45 ? (showdown ? `Showdown · ${pad(index + 1)} / 11` : `Stage ${pad(stage)}`) : fine ? 'Shift to boost!' : 'Hit nitro!';
+  let prompt = showdown ? `Showdown · ${pad(index + 1)} / 11` : `Stage ${pad(stage)}`;
+  if (!input.state.gas) prompt = fine ? 'Hold W or ↑ for gas' : 'Hold gas';
+  else if (s.boosting) prompt = 'Nitro!';
+  else if (s.boost && s.d >= -tuning.nitroCueM)
+    prompt = fine ? 'Shift to boost!' : tuning.gasSlide.enabled ? 'Slide to Nitro!' : 'Hit Nitro!';
   text('hint', s.phase === 'pier' ? prompt : s.phase === 'skim' ?
     (s.pitch < 0 ? 'Nose up!' : s.pitch > 14 ? 'Nose down!' : s.boosting ? 'Nitro!' : `${s.skips} skips`) : 'Brace for impact!');
 }
 function frame(now) {
   if (document.hidden || (screen !== 'hud' && screen !== 'title')) return;
-  if (screen === 'title' && now - clock < 32) return;
-  const dt = clamp((now - clock) / 1000, 0, .18);
-  clock = now;
+  const nowSec = now / 1000;
+  if (screen === 'title' && nowSec - clock < tuning.titleIntervalSec) return;
+  const dt = clamp(nowSec - clock, 0, tuning.maxCatchUpSec);
+  clock = nowSec;
   if (screen === 'hud') {
     const hits = run.hits, before = run.phase;
-    debt += dt;
-    while (debt >= step) { tick(run, input.state); debt -= step; }
+    input.advance(run, nowSec, dt);
+    if (before !== run.phase && (run.phase === 'sink' || run.phase === 'wreck')) input.clear();
     sound?.update(run, input.state.gas, hits !== run.hits, before !== 'sink' && run.phase === 'sink');
     hud();
   }
-  view.draw(run, dt);
+  view.draw(run, dt, reducedMotion);
   if (run?.finished) finish();
 }
 function mount(format, fail) {
@@ -295,9 +324,10 @@ export function init(createView, unavailable, storage) {
     requestAnimationFrame(animate);
   }
   // Three compiles shaders lazily. Don't release PLAY until a real frame works.
+  toggleMotion = motionSettings(storage?.storage);
   view = createView(canvas);
   view.change(index);
-  view.draw(null, 0);
+  view.draw(null, 0, reducedMotion);
   // Commit to one garage for this visit. A late module must not overwrite play.
   progress = optional(() => storage?.createProgress('hydroplane')) ?? {
     data: { stage: 1, cash: 0, owned: 5, engine: 0, nitro: 0, aero: 0, distance: 0, score: 0, crossings: 0 },
@@ -307,7 +337,7 @@ export function init(createView, unavailable, storage) {
   input = controls(dispatch, () => sound?.resume());
   canvas.addEventListener('webglcontextlost', () => fail(new Error('WebGL context lost')));
   canvas.dataset.engine = 'three';
-  const reset = () => { clock = performance.now(); };
+  const reset = () => { clock = performance.now() / 1000; };
   addEventListener('pagehide', pause);
   addEventListener('pageshow', reset);
   document.addEventListener('visibilitychange', () => document.hidden ? pause() : reset());

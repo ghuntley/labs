@@ -35,8 +35,10 @@ try {
     const gate = Promise.withResolvers();
     await page.route('**/sdk/labs.js', async route => { await gate.promise; await route.continue(); });
     await page.goto(url, { waitUntil: 'domcontentloaded' });
-    await tap('help'); await page.waitForSelector('#guide[open]'); await tap('closeGuide');
-    await tap('next'); await page.waitForSelector('#locked'); await tap('prev');
+    await tap('help'); await page.waitForSelector('#guide[open]');
+    await tap('motion'); await page.waitForSelector('body[data-motion=reduced]');
+    assert.equal(await page.getAttribute('#pauseMotion', 'aria-pressed'), 'true');
+    await tap('closeGuide'); await tap('next'); await page.waitForSelector('#locked'); await tap('prev');
     await tap('garage'); await page.waitForSelector('#shop[open]');
     await tap('nextCar'); await tap('previousCar'); await tap('closeShop');
     await tap('showdown'); await tap('career'); await tap('sound');
@@ -52,16 +54,39 @@ try {
     await page.waitForSelector('#labs-open');
     assert.deepEqual(await centre('play'), play, 'no movement while loading the SDK');
     await send('touchEnd'); await screen('hud');
-    const fingers = [];
-    for (const key of ['gas','boost','left']) {
-      fingers.push(await centre(key, fingers.length + 1));
-      await send('touchStart', ...fingers);
-    }
-    for (const key of ['gas','boost','left']) assert.equal(await page.getAttribute('#' + key, 'aria-pressed'), 'true');
+    const [gas, nitro, left] = await Promise.all([centre('gas', 1), centre('boost', 1), centre('left', 3)]);
+    await send('touchStart', gas); await send('touchMove', nitro);
+    await page.waitForSelector('#boost[aria-pressed=true]');
+    assert.equal(await page.getAttribute('#gas', 'aria-pressed'), 'true');
+    await send('touchMove', gas); await page.waitForSelector('#boost[aria-pressed=false]');
+    assert.equal(await page.getAttribute('#gas', 'aria-pressed'), 'true');
+    await send('touchEnd'); await page.waitForSelector('#gas[aria-pressed=false]');
+    // Each gesture gets a fresh pier: software WebGL can spend a whole
+    // crossing dispatching the preceding CDP sequence on a loaded machine.
+    await page.keyboard.press('r');
+    const fingers = [gas, { ...nitro, id: 2 }, left];
+    for (let i = 1; i <= fingers.length; i++) await send('touchStart', ...fingers.slice(0, i));
+    assert.deepEqual(await page.locator('#drive [aria-pressed=true]').evaluateAll(list => list.map(b => b.id).sort()),
+      ['boost', 'gas', 'left']);
     await send('touchCancel');
     await page.waitForSelector('#gas[aria-pressed=false]');
-    await tap('pause'); await screen('paused'); await tap('resume'); await screen('hud');
+    await page.keyboard.press('r');
+    await page.keyboard.down('q'); await page.keyboard.down('e');
+    assert.equal(await page.getAttribute('#up', 'aria-pressed'), 'false');
+    assert.equal(await page.getAttribute('#down', 'aria-pressed'), 'true');
+    await page.keyboard.up('e');
+    assert.equal(await page.getAttribute('#up', 'aria-pressed'), 'true');
+    await tap('pause'); await screen('paused');
+    await tap('pauseMotion'); await page.waitForSelector('body[data-motion=full]');
+    await tap('resume'); await screen('hud');
+    assert.equal(await page.locator('#drive [aria-pressed=true]').count(), 0);
+    await page.keyboard.up('q');
     await tap('pause'); await tap('quit'); await screen('title');
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.waitForSelector('body[data-motion=reduced]');
+    assert.equal(await page.locator('#stamp').evaluate(el => getComputedStyle(el).animationName), 'none');
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await page.waitForSelector('body[data-motion=full]');
     await tap('labs-open'); await tap('labs-progress'); await tap('labs-close');
     await page.close();
     console.log('Multi-touch, zoom, menu, garage, pause and progress OK:', width, height);

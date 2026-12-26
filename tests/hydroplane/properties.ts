@@ -4,6 +4,17 @@ import { ui } from './cells.ts';
 export const listed_first = always(() => ui.current.listed);
 export const only_one_screen = always(() => !ui.current.screen || ui.current.screen === ui.current.visible);
 export const touch_safe = always(() => !ui.current.screen || ui.current.zoom && ui.current.sized);
+export const directions_are_unambiguous_and_release_outside_play = always(() => {
+  const { ready, drive, held } = ui.current;
+  if (!ready) return true;
+  return (drive || !held.length) && !(held.includes('left') && held.includes('right')) &&
+    !(held.includes('up') && held.includes('down'));
+});
+export const both_motion_controls_match_the_display = always(() => {
+  const u = ui.current;
+  return !u.ready || (u.motion === u.reduced && u.pauseMotion === u.reduced &&
+    (!u.systemReduced || u.reduced) && (!u.reduced || u.stampAnimation === 'none'));
+});
 export const menu_starts_a_valid_run = always(() => {
   const u = ui.current;
   return u.screen !== 'title' || (u.career !== u.showdown && u.cash >= 0 && u.cash <= 1e9 &&

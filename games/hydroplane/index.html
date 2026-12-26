@@ -65,7 +65,11 @@
       <div id="stamp" hidden></div>
     </section>
     <section id="paused" class="veil" hidden>
-      <div class="sheet"><h2>Paused</h2><button id="resume" class="primary">Resume</button><button id="restart">Retry</button><button id="quit">Main menu</button></div>
+      <div class="sheet">
+        <h2>Paused</h2><button id="resume" class="primary">Resume</button><button id="restart">Retry</button>
+        <button id="pauseMotion" aria-label="Reduce motion" aria-pressed="false">Reduce motion: Off</button>
+        <button id="quit">Main menu</button>
+      </div>
     </section>
     <section id="result" hidden>
       <div class="sheet">
@@ -89,11 +93,13 @@
     <dialog id="guide" class="sheet" aria-label="How to play">
       <button class="close" id="closeGuide" aria-label="Close help">×</button>
       <h2>How to play</h2>
+      <button id="motion" aria-label="Reduce motion" aria-pressed="false">Reduce motion: Off</button>
       <p>Hold gas down the pier. Hit nitro at the edge, skip the waves and aim for the striped ferry ramp. Hit the pillars for a wreck bonus!</p>
       <dl>
         <dt>Gas</dt><dd>W / ↑</dd><dt>Steer</dt><dd>A D / ← →</dd><dt>Nitro</dt><dd>Shift / Space</dd><dt>Nose up</dt><dd>Q</dd><dt>Nose down</dt><dd>E / S / ↓</dd><dt>Retry / Next car</dt><dd>R / N</dd><dt>Pause</dt><dd>Esc</dd>
       </dl>
-      <p>Tap trim to keep the nose in the green, near +6°. Too low and you dive. Too high and you flip.</p>
+      <p>On touch, slide from Gas to Nitro and back without lifting to keep the throttle open.</p>
+      <p>Tap trim at the pier edge or on the water to aim for +6°. A tap just before launch gives a small nudge. Too low and you dive. Too high and you flip.</p>
       <p><b>Ferry Crossing:</b> Earn cash for skims, skips, air and wrecks. Tune your fleet to clear wider gaps.</p>
       <p><b>Showdown:</b> Which car makes it? Test all 11 stock cars over 175 m. One verdict per car.</p>
       <p id="records"></p>

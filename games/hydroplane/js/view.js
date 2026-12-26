@@ -5,6 +5,7 @@ import { ocean } from './ocean.js';
 import { makeCar, crumple } from './cars.js';
 import { effects, release, tumble } from './effects.js';
 import { clamp, deck, pierHeight, rad, ramp } from './physics.js';
+import { tuning } from './tuning.js';
 
 export function createView(canvas) {
   // Three r170 needs WebGL 2. Some phones can allocate the default framebuffer
@@ -46,7 +47,9 @@ export function createView(canvas) {
   }
   const aim = new T.Vector3(), follow = new T.Vector3(), debris = [];
   let model, carId, wasHit = 0, dunk = false, burst = false, t = 0, lastPhase = '', targetFov, w, h;
+  let staticTitle = false;
   function change(i) {
+    staticTitle = false;
     if (i !== carId || wasHit) {
       for (const { part } of debris) {
         part.traverse(m => m.geometry?.dispose());
@@ -69,7 +72,7 @@ export function createView(canvas) {
   // Keep the controls at native resolution. Back off only the 3D buffer if
   // sustained frame times show that a high-DPI device can't keep up.
   const limit = gl.getParameter(gl.MAX_RENDERBUFFER_SIZE);
-  let slow = 0, budget = 1800000;
+  let slowSec = 0, budget = 1800000, reduced = false;
   function resize(force) {
     // Layout can be zero for a frame during rotation or BFCache restoration.
     const width = canvas.clientWidth || window.innerWidth || 1;
@@ -80,6 +83,7 @@ export function createView(canvas) {
     const ratio = Math.min(2, window.devicePixelRatio || 1, limit / Math.max(w, h), Math.sqrt(budget / (w * h)));
     renderer.setDrawingBufferSize(w, h, ratio);
     if (!gl.drawingBufferWidth || !gl.drawingBufferHeight) throw new Error('WebGL drawing buffer unavailable');
+    staticTitle = false;
   }
   function showcase(car, dt) {
     const a = camera.aspect, portrait = a <= 1.03;
@@ -119,34 +123,40 @@ export function createView(canvas) {
       car.position.sub(centre); car.position.y += .69;
     }
     for (const wheel of model.wheels) if (wheel.parent === car) wheel.rotation.x -= dt * s.speed / model.radius;
-    if (wet && !burst) { fx.burst(s, false); burst = true; }
+    if (wet && !burst) {
+      if (!reduced) fx.burst(s, false);
+      burst = true;
+    }
     if (below !== dunk) { fx.clear(); dunk = below; }
     if (s.hits > wasHit) {
       crumple(model, s.impact / s.hits, Math.sign(x));
       release(scene, model, debris, s);
-      fx.burst(s, true);
+      if (!reduced) fx.burst(s, true);
       wasHit = s.hits;
     }
     if (wreck) tumble(debris, s, dt);
-    targetFov = (portrait ? 72 : 50) + Math.min(8, s.speed * .082) + (s.boosting ? 6 : 0);
+    const lens = tuning.camera;
+    targetFov = portrait ? 72 : 50;
+    if (!reduced) targetFov += Math.min(lens.maxSpeedFovDeg, s.speed * lens.speedFovDegPerMps) + (s.boosting ? lens.boostFovDeg : 0);
     const reach = portrait ? Math.max(7.2, 3.18 / camera.aspect) : 7.45;
     if (dunk) {
-      targetFov = portrait ? 74 : 50;
+      if (!reduced) targetFov = portrait ? 74 : 50;
       follow.set(x + reach * .58, Math.min(-.6, y + 3.2), z + reach * .87);
       aim.set(x, y + .73, z);
     } else if (wreck) {
-      const shake = Math.sin(t * 75) * Math.exp(-s.age * 6) * .4;
+      const shake = reduced ? 0 : Math.sin(t * lens.shakeRadPerSec) * Math.exp(-s.age * lens.shakeDecayPerSec) * lens.shakeM;
       follow.set(clamp(x - Math.sign(x || 1) * (1 + s.age * 1.4), -6, 6),
         clamp(y + 2.5 + shake, deck + 2, deck + 6.9), z + reach * .84);
       aim.set(x, y + .6, z);
     } else {
       const pier = s.phase === 'pier', air = s.phase === 'fly' || s.phase === 'ramp';
       const base = air ? clamp(y, 0, deck + 3.5) : pier ? pierHeight : 0;
-      follow.set(x - s.vx * .22, base + (portrait ? 3.22 : 3.05) + (air ? .44 : 0), z + reach);
-      aim.set(x + s.vx * .12, base + (portrait ? 1.65 : .99), z - 2.95);
+      const sway = reduced ? 0 : s.vx;
+      follow.set(x - sway * lens.trailSec, base + (portrait ? 3.22 : 3.05) + (air ? .44 : 0), z + reach);
+      aim.set(x + sway * lens.leadSec, base + (portrait ? 1.65 : .99), z - 2.95);
     }
     const cut = !lastPhase || (dunk && lastPhase !== 'below');
-    const f = cut ? 1 : 1 - Math.exp(-9 * dt);
+    const f = cut ? 1 : 1 - Math.exp(-lens.followPerSec * dt);
     camera.position.lerp(follow, f);
     // Follow longitudinal motion without introducing a speed-dependent lag.
     if (!wreck && !wet) camera.position.z = follow.z;
@@ -157,15 +167,21 @@ export function createView(canvas) {
     shade.opacity = clamp(1 - (s.y - shadow.position.y) / 6, .16, .96);
     seabed.position.set(x, -11, z);
   }
-  function draw(s, dt) {
-    slow = dt > (s ? .052 : .075) ? slow + 1 : 0;
-    const reduce = slow >= 10 && budget > 400000;
-    if (reduce) {
-      slow = 0;
+  function draw(s, dt, reduceMotion = false) {
+    const { slowRunSec, slowTitleSec, reduceBudgetAfterSec } = tuning.render;
+    slowSec = dt > (s ? slowRunSec : slowTitleSec) ? slowSec + dt : 0;
+    const downscale = slowSec >= reduceBudgetAfterSec && budget > 400000;
+    if (downscale) {
+      slowSec = 0;
       budget = Math.max(400000, Math.floor(budget * .52));
     }
-    resize(reduce);
+    resize(downscale);
     const menu = !s, car = model.root;
+    if (staticTitle && menu && reduceMotion) return;
+    if (reduced !== reduceMotion) fx.clear();
+    reduced = reduceMotion;
+    staticTitle = reduced && menu;
+    if (staticTitle) dt = 0;
     t += dt;
     shadow.visible = false;
     if (menu) showcase(car, dt); else chase(car, s, dt);
@@ -178,9 +194,9 @@ export function createView(canvas) {
     boat.visible = quay.visible = tugboat.visible = gulls.visible = !dunk;
     sun.intensity = dunk ? .19 : 2.15;
     ambient.intensity = dunk ? .47 : 1.96;
-    camera.fov += (targetFov - camera.fov) * (menu || dunk ? 1 : 1 - Math.exp(-dt * 9));
+    camera.fov += (targetFov - camera.fov) * (menu || dunk || reduced ? 1 : 1 - Math.exp(-dt * tuning.camera.followPerSec));
     camera.updateProjectionMatrix();
-    fx.update(dt, s, car, dunk, renderer.domElement.height * camera.projectionMatrix.elements[5] * .5);
+    if (!reduced) fx.update(dt, s, car, dunk, renderer.domElement.height * camera.projectionMatrix.elements[5] * .5);
     water(camera, t, car, menu || s.phase === 'skim' ? 1 : 0, menu, dunk);
     renderer.render(scene, camera);
   }
