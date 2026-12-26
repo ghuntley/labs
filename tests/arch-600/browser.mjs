@@ -49,7 +49,8 @@ async function player(width, height, phone = true) {
     await pressed('');
   }
   const inspect = async (insets = {}) => {
-    for (const id of ['#q', '#w', '#o', '#p', '#chalk', '#camera', '#pause', '#look']) await center(id);
+    assert.deepEqual(await page.locator('#controls button').evaluateAll(buttons => buttons.map(b => b.id)), ['q', 'w', 'o', 'p', 'look']);
+    for (const id of ['#q', '#w', '#o', '#p', '#camera', '#pause', '#look']) await center(id);
     await page.waitForFunction(() => {
       const c = document.querySelector('#scene');
       return c.clientHeight === Math.floor(visualViewport.height) && Math.abs(c.width / c.height - c.clientWidth / c.clientHeight) < .01;
@@ -62,7 +63,13 @@ async function player(width, height, phone = true) {
       for (const el of document.querySelectorAll('#hud, #prompt, #swing, #combo, #call, #labels')) {
         if (getComputedStyle(el).pointerEvents !== 'none') problems.push(`${el.id} eats hits`);
       }
-      for (const el of document.querySelectorAll('.pad, #swing, #prompt, #hud nav, #chalk, #look, .race, .progress, #safety, .track, #combo, #gust')) {
+      const [q, w, o, p] = Array.from(document.querySelectorAll('.pad'), el => el.getBoundingClientRect());
+      const eye = document.querySelector('#look').getBoundingClientRect();
+      if ([w, o, p].some(r => r.top !== q.top || r.width !== q.width || r.height !== q.height) ||
+        Math.abs((w.left - q.right) - (p.left - o.right)) > 1) problems.push('uneven thumb pairs');
+      if (eye.bottom >= p.top || Math.abs(eye.left + eye.right - p.left - p.right) > 1) problems.push('Look not above right thumb');
+      if (document.querySelector('.pad :not(b), #hud[data-left], #hud[data-right]')) problems.push('extra hand indicators');
+      for (const el of document.querySelectorAll('.pad, #swing, #prompt, #hud nav, #look, .race, .progress, #safety, .track, #combo, #gust')) {
         if (!el.getClientRects().length) continue;
         const rect = el.getBoundingClientRect(), name = el.id || el.className;
         if (rect.left < left || rect.right > visualViewport.width - right || rect.top < top || rect.bottom > visualViewport.height - bottom) problems.push(`${name} clipped`);
@@ -102,7 +109,7 @@ async function phoneBoot() {
     window.AudioContext = undefined;
     for (const type of ['pointerdown', 'pointermove', 'pointerup', 'pointercancel']) {
       window.addEventListener(type, e => {
-        if (e.pointerType === 'touch' && e.target.closest('#controls, #scene')) e.stopImmediatePropagation();
+        if (e.pointerType === 'touch' && e.composedPath().some(n => n.matches?.('#controls, #scene'))) e.stopImmediatePropagation();
       }, true);
     }
   });
@@ -151,8 +158,11 @@ async function phoneBoot() {
   await touch('touchStart', qp[0], drag); await touch('touchMove', qp[0], { ...drag, y: 400 });
   await pressed('q'); await page.waitForSelector('#look.down');
   await touch('touchEnd'); await pressed(''); await page.waitForSelector('#look:not(.down)');
-  await touch('touchStart', await center('#look')); await page.waitForSelector('#look.down'); await touch('touchCancel');
-  await tap('#chalk'); await page.waitForSelector('#hud[data-state=chalk]');
+  const eye = { ...await center('#look'), id: 7 };
+  await touch('touchStart', qp[1], eye); await page.waitForSelector('#look.down');
+  await touch('touchMove', { ...eye, id: qp[1].id }, { ...qp[1], id: eye.id });
+  await pressed('p'); await page.waitForSelector('#look.down');
+  await touch('touchCancel'); await pressed(''); await page.waitForSelector('#look:not(.down)');
   await tap('#pause'); await tap('#restart');
   // Safari's toolbar can shrink only the visual viewport, without rotation.
   await page.evaluate(() => {
@@ -180,16 +190,24 @@ async function phoneBoot() {
   await tap('#play'); await tap('#pause'); await tap('#motion');
   await page.waitForSelector('body[data-motion=full] #motion[aria-pressed=false]');
   await page.close();
-  console.log('OK: queued start, gesture audio, six two-thumb slide catches, rapid pairs, camera/drag, chalk, safe areas, toolbar and motion settings');
+  console.log('OK: deferred start, gesture audio, six two-thumb slide catches, rapid pairs, camera/drag, independent Look, safe areas, toolbar and motion settings');
 }
 try {
   await phoneBoot();
   const a = await player(390, 844), b = await player(1280, 720, false);
-  await a.open(); await a.tap('#how'); await a.tap('#help .close'); await a.tap('#sound'); await a.tap('#leaders');
+  await a.open(); await a.tap('#how');
+  await a.touch('touchStart', { x: 195, y: 540 });
+  for (const y of [510, 450, 370, 300]) await a.touch('touchMove', { x: 195, y });
+  await a.touch('touchEnd');
+  await a.page.waitForFunction(() => document.querySelector('#help').scrollTop > 0);
+  await a.page.locator('#help .close').scrollIntoViewIfNeeded();
+  await a.tap('#help .close'); await a.tap('#sound'); await a.tap('#leaders');
   await a.tap('#publish'); await a.tap('#boards .close'); await a.tap('#play'); await a.screen('hud'); await a.inspect();
   assert.equal(await a.page.textContent('#bar'), '0');
   await b.open(); await b.tap('#play'); await b.screen('hud'); await b.inspect();
   await Promise.all([a.peers(1), b.peers(1)]);
+  await b.page.keyboard.press('c'); await b.page.keyboard.press('Shift');
+  assert.equal(await b.page.textContent('#timer'), '0:00.00'); await b.pressed('');
   await b.tap('#camera'); await b.page.waitForSelector('#hud[data-camera=pov]'); await b.page.keyboard.press('v');
   await b.page.waitForSelector('#hud[data-camera=drone]');
   await a.climb(1);
@@ -213,7 +231,8 @@ try {
   await a.page.waitForFunction(() => document.querySelector('#hud[data-state=fall]') && !document.querySelector('#q').getClientRects().length);
   await a.chord('qwop', false); await remoteDive;
   await a.screen('result'); await b.peers(0);
-  assert.match(await a.page.textContent('#runInfo'), /Wipeout · Tangled up/);
+  // Depending on the swing phase, either the torso or the pendulum tips first.
+  assert.match(await a.page.textContent('#runInfo'), /^Wipeout · (Tangled up|Overbalanced)$/);
   assert.equal(await a.page.textContent('#finish'), `Bar ${ROPE_BARS + 1} / 600`);
   assert.equal(Number(await a.page.getAttribute('#hud', 'data-drop')), Math.round(height(ROPE_BARS + 1)));
   assert.equal(await a.page.evaluate(() => localStorage.getItem('labs.arch-600.bars-v3')), '31');
@@ -277,13 +296,18 @@ try {
   await solo.page.context().setOffline(true); await solo.page.unroute('**/realtime/**'); await solo.page.context().setOffline(false);
   await solo.climb(2); await solo.page.waitForFunction(() => document.querySelector('#online').textContent === 'Live');
   assert.equal(await solo.page.textContent('#bar'), '2'); await solo.climb(3);
-  await solo.page.waitForSelector('#hud[data-state=rescue]'); // Hang until grip is exhausted.
-  await solo.page.waitForSelector('#hud[data-state=swing][data-next="1"]');
+  // The streak ends, but the planted hand stays put through the entire rest.
+  const restStart = await solo.page.evaluate(() => performance.now());
+  await solo.page.waitForFunction(start => {
+    const { state, next, drop } = document.querySelector('#hud').dataset;
+    if (state !== 'swing' || next !== '1' || drop !== '0') throw Error(`Unexpected ${state} while resting`);
+    return performance.now() - start >= 6000 && document.querySelector('#combo').hidden;
+  }, restStart);
   assert.equal(await solo.page.textContent('#bar'), '3'); await solo.climb(4);
   await solo.tap('#pause'); await solo.tap('#bank'); await solo.screen('result');
   await solo.page.keyboard.press('r'); await solo.screen('hud'); assert.equal(await solo.page.textContent('#bar'), '0');
   await solo.page.close();
-  console.log('OK: denied storage, dead API, local progress, automatic admission, orientation change, grip exhaustion and banking');
+  console.log('OK: denied storage, dead API, local progress, automatic admission, orientation change, rest and banking');
 
   const stage = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
   let requests = 0;

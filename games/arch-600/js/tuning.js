@@ -13,8 +13,8 @@ export const tuning = {
     minReachRad: .1,
     minKickRad: .45,
   },
-  chalkBuffer: { enabled: true, windowSec: .16 },
-  recoveryCue: { enabled: true, stallSec: .55, legacyDelaySec: 1.3 },
+  balance: { kickRad: 1.55, foldRad: 3.9, warningPitchRad: -.8, tumblePitchRad: -2.75, maxSwingRad: 1.45 },
+  recoveryCue: { enabled: true, stallSec: .55 },
   catchCamera: { enabled: true, settleSec: .18, pulseSec: .24, counterPopSec: .18 },
 
   // Existing automatic resolution budget, sampled in seconds even at 144 Hz.

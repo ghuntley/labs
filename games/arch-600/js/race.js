@@ -20,28 +20,27 @@ export const limbs = ['q', 'w', 'o', 'p'];
 const spacing = bar => GAP / Math.cos(slope(bar));
 const joint = angle => ({ angle, velocity: 0 });
 function body() {
-  return { angle: START_ANGLE, omega: 0, pitch: -.16, spin: 0, strain: 0,
+  return { angle: START_ANGLE, omega: 0, pitch: -.16, spin: 0,
     arms: [joint(-1.25), joint(-1.25)], legs: [joint(-.45), joint(-.45)],
-    keys: { q: false, w: false, o: false, p: false }, handoff: null, lastPushSec: 0 };
+    keys: { q: false, w: false, o: false, p: false }, handoff: null };
 }
 export function race() {
-  return { bar: 0, elapsed: 0, time: 0, held: 0, started: false, finished: false,
-    ...body(), sway: 0, wind: 0, move: null, contact: null, next: 0,
-    grip: [100, 100], tape: [100, 100], chalk: null, fall: null,
+  return { bar: 0, elapsed: 0, time: 0, cueSinceSec: 0, started: false, finished: false,
+    ...body(), sway: 0, wind: 0, move: null, contact: null, next: 0, fall: null,
     combo: 0, chain: 0, best: 0, dynos: 0, events: [] };
 }
 
 export function clearInput(r) {
   for (const k of limbs) r.keys[k] = false;
   r.handoff = null;
-  r.lastPushSec = r.time;
-  if (r.move) delete r.move.chalkUntilSec;
+  r.cueSinceSec = r.time;
 }
 
 // Only a switch from an extended cross-body stroke can bridge a catch.
 // The pads always report real fingers; the outgoing wrist finishes its sweep
 // only while the incoming arm is held. No extra reach or snap to the bar.
 const pulling = (r, h) => r.keys[limbs[h]] || (h === r.next && !!r.handoff);
+export const opposed = r => r.keys.q && r.keys.w && !r.handoff;
 function switchArm(r, hand, pressed) {
   if (!pressed) {
     // Only the outgoing hand can lift early. After contact either lift ends the overlap.
@@ -49,37 +48,22 @@ function switchArm(r, hand, pressed) {
     return;
   }
   const { enabled, graceSec, minReachRad, minKickRad } = tuning.handoff;
-  if (!enabled || r.handoff || r.move || r.chalk || r.strain || r.omega <= 0) return;
+  if (!enabled || r.handoff || r.move || r.omega <= 0) return;
   if (hand === r.next && !r.keys[limbs[1 - hand]]) return;
   if (r.arms[1 - hand].angle > minReachRad && r.legs[hand].angle > minKickRad) {
     r.handoff = { to: hand, untilSec: r.time + graceSec };
   }
 }
 
-function chalk(r) {
-  r.started = true;
-  r.handoff = null;
-  r.chalk = { hand: r.next, t: 0 };
-  r.events.push('chalk');
-}
-
-// Chalk is a tap, not a hold. A queued tap belongs only to this flight.
-export const chalkQueued = r => r.move?.chalkUntilSec != null && r.time <= r.move.chalkUntilSec;
-
 export function input(r, key, pressed = true) {
   if (r.finished || r.fall) return;
-  if (key === 'chalk' && pressed && !r.chalk) {
-    if (!r.move) chalk(r);
-    else if (tuning.chalkBuffer.enabled) r.move.chalkUntilSec = r.time + tuning.chalkBuffer.windowSec;
-    return;
-  }
   const i = limbs.indexOf(key);
   if (i < 0 || r.keys[key] === pressed) return;
   r.keys[key] = pressed;
   if (i < 2) switchArm(r, i, pressed);
   if (!pressed) return;
   r.started = true;
-  r.lastPushSec = r.time;
+  r.cueSinceSec = r.time;
   // A fresh reach or re-kick brakes the returning limb immediately. Keep
   // positive momentum and leave the spring (not the press) to set the pose.
   const j = i < 2 ? r.arms[i] : r.legs[i - 2], response = tuning.reversal;
@@ -98,7 +82,7 @@ export function timing(r) {
   // The meter describes the moving shoulder, not a button-press deadline.
   const center = .32 - .11 * exposure(r.bar), half = mix(.26, .16, r.bar / 600);
   const error = Math.abs(r.angle - center);
-  const ready = !r.finished && !r.fall && !r.chalk && r.omega > 0 && error <= half;
+  const ready = !r.finished && !r.fall && !opposed(r) && r.omega > 0 && error <= half;
   return { pos: .5 + r.angle * .5, low: .5 + (center - half) * .5, high: .5 + (center + half) * .5,
     sweetLow: .5 + (center - half / 3) * .5, sweetHigh: .5 + (center + half / 3) * .5,
     ready, perfect: ready && error <= half / 3 };
@@ -146,9 +130,9 @@ function plunge(r, reason) {
   r.fall = { reason, roped, at: p.p, depth: roped ? ROPE_DROP : height(p.p), drop: 0, drift: 0, speed: 0,
     forward: r.move?.speed ?? p.length * r.omega * Math.cos(r.angle), age: 0, impact: false, after: 0 };
   r.combo = r.chain = 0;
-  r.move = r.chalk = r.contact = null;
+  r.move = r.contact = null;
   clearInput(r);
-  r.events.push('slip');
+  r.events.push('fall');
 }
 
 function launch(r) {
@@ -168,11 +152,6 @@ function launch(r) {
 
 function grab(r, count, perfect) {
   const hand = r.next, previous = r.bar, p = pose(r), { x, y } = joints(p);
-  const grip = r.grip[hand] - (perfect ? .45 : 1.1) * count;
-  if (grip <= 0) return plunge(r, 'Grip lost');
-  r.grip[hand] = grip;
-  // Unloading a hand lets the fingers recover, especially on a clean swing.
-  r.grip[1 - hand] = Math.min(100, r.grip[1 - hand] + (perfect ? 3 : 1.45));
   // Constrain the newly caught wrist. Project the old shoulder velocity onto
   // the new tangent instead of starting a canned swing at every transfer.
   const angle = Math.atan2(x + (r.move?.x ?? 0) - spacing(previous) * count, -y);
@@ -186,17 +165,15 @@ function grab(r, count, perfect) {
   // Local camera reference, before the wrist changes pivot. A dyno may
   // already have travelled most of the way to its new secure bar.
   r.contact = { fromBar: p.p, angleRad: r.angle, timeSec: r.time };
-  const queued = chalkQueued(r);
   r.angle = angle;
   r.move = null;
   r.next = 1 - hand;
   r.bar += count;
-  r.held = 0;
+  r.cueSinceSec = r.time;
   r.combo += count;
   r.chain = perfect ? 2.75 : 1.75;
   r.best = Math.max(r.best, r.combo);
   r.dynos += +(count > 1);
-  r.tape[hand] = Math.max(0, r.tape[hand] - 1.2 * count);
   r.events.push('grab');
   if (perfect) r.events.push('perfect');
   if (count > 1) r.events.push(`dyno${count}`);
@@ -207,7 +184,6 @@ function grab(r, count, perfect) {
   for (const b of [100, 300, 500, 600]) if (previous < b && r.bar >= b) r.events.push(b);
   r.finished = r.bar === 600;
   if (r.finished) clearInput(r);
-  else if (queued) chalk(r);
 }
 
 function fallStep(r) {
@@ -223,8 +199,7 @@ function fallStep(r) {
     if (t < 1) return;
     Object.assign(r, body());
     r.fall = null;
-    r.held = 0;
-    r.grip = r.grip.map(g => Math.max(g, 65));
+    r.cueSinceSec = r.time;
     return;
   }
   // Start at real speed, then compress the long descent. Both peers see
@@ -257,30 +232,30 @@ function drive(j, target, spring, damping) {
 function articulate(r) {
   const { keys, next, arms, legs, fall } = r;
   if (r.handoff && (r.time > r.handoff.untilSec || r.omega <= 0)) r.handoff = null;
-  const fighting = keys.q && keys.w && !r.handoff;
-  const oldStrain = r.strain;
-  r.strain = clamp(oldStrain + STEP * (fighting ? (keys.o && keys.p ? 1.75 : 1) : -3.2));
-  if (oldStrain < .44 && r.strain >= .44) r.events.push('flail');
-  const panic = fall ? 1 - ease(fall.after / .65) : ease((r.strain - .12) * 2);
+  const { kickRad, foldRad, warningPitchRad } = tuning.balance;
+  const panic = fall ? 1 - ease(fall.after / .65) : 0;
   let hipTorque = 0;
   for (let h = 0; h < 2; h++) {
     const phase = r.time * 13 + Math.PI * h;
-    const arm = r.chalk?.hand === h ? -1.6 + .48 * Math.sin(r.time * 33) :
-      pulling(r, h) ? (next === h ? .46 : 1.1) : -1.25;
-    const leg = keys[limbs[h + 2]] ? 1.55 : -.45;
+    const arm = pulling(r, h) ? (next === h ? .46 : 1.1) : -1.25;
+    const leg = keys[limbs[h + 2]] ? kickRad : -.45;
     drive(arms[h], mix(arm, 2 * Math.sin(phase), panic), 108, 16);
     hipTorque += drive(legs[h], mix(leg, 2.3 * Math.cos(phase), panic), 86, 9.5);
   }
   if (fall) return;
-  // Torso reacts to the hip motors. Opposed pulls fold it over the bar.
-  const lean = .42 * r.angle + .17 * (legs[0].angle + legs[1].angle) - 3.1 * panic;
-  r.spin += STEP * (35 * (lean - r.pitch) - 6.8 * r.spin - .13 * hipTorque);
-  r.pitch = clamp(r.pitch + STEP * r.spin, -3.5, 2.5);
+  // Opposing arms brace the pivot. Driving both knees up against that
+  // brace can flip the torso; the actual pose, not time on the bar, matters.
+  const tuck = opposed(r) && keys.o && keys.p ? ease(Math.min(legs[0].angle, legs[1].angle) / kickRad) : 0;
+  const lean = .42 * r.angle + .17 * (legs[0].angle + legs[1].angle) - foldRad * tuck;
+  const pitch = r.pitch;
+  r.spin += STEP * (35 * (lean - pitch) - 6.8 * r.spin - .13 * hipTorque);
+  r.pitch = clamp(pitch + STEP * r.spin, -3.5, 2.5);
+  if (tuck && pitch > warningPitchRad && r.pitch <= warningPitchRad) r.events.push('flail');
 }
 function swing(r) {
   const { legs, arms, next, angle, omega } = r;
   // Gravity acts on the displaced centre of mass. Cross-body kicks have a
-  // longer moment arm about the gripping shoulder than same-side kicks.
+  // longer moment arm about the planted shoulder than same-side kicks.
   let com = .16 * Math.sin(r.pitch), pump = 0;
   for (const [h, leg] of legs.entries()) {
     com += .077 * Math.sin(r.pitch + leg.angle);
@@ -291,20 +266,6 @@ function swing(r) {
   r.omega += STEP * (pump + pull - gravity * (Math.sin(angle) + com) - .81 * omega + 1.5 * r.wind);
   r.omega = clamp(r.omega, -5.5, 5.5);
   r.angle += STEP * r.omega;
-}
-function fatigue(r) {
-  const level = r.bar / 600, support = 1 - r.next;
-  const wear = .5 + .5 * ease(r.bar / 340);
-  const load = (r.chalk ? 1.8 : 1) + Math.abs(r.wind) * .42 + 3 * r.strain + .12 * r.omega ** 2;
-  const burn = Math.max(0, r.held - mix(1.65, 1, level)) ** 2 * (4.5 + 5 * level);
-  r.tape[support] = Math.max(0, r.tape[support] - load * wear * 3 * STEP);
-  r.grip[support] = Math.max(0, r.grip[support] - (load * wear * (4 + (100 - r.tape[support]) * .024) + burn) * STEP);
-  const rest = r.chalk ? 125 : pulling(r, r.next) ? 0 : 11;
-  r.grip[r.next] = Math.min(100, r.grip[r.next] + rest * STEP);
-  if (r.chalk) {
-    r.tape[r.next] = Math.min(100, r.tape[r.next] + 130 * STEP);
-    if ((r.chalk.t += STEP / .68) >= 1) { r.chalk = null; r.events.push('fresh'); }
-  }
 }
 
 export function tick(r, windTime) {
@@ -322,7 +283,7 @@ export function tick(r, windTime) {
   if (!r.chain) r.combo = 0;
   const before = tip(r);
   articulate(r);
-  if (r.strain >= 1 || r.pitch < -2.75) return plunge(r, 'Tangled up');
+  if (r.pitch < tuning.balance.tumblePitchRad) return plunge(r, 'Tangled up');
   const m = r.move;
   if (m) {
     m.age += STEP;
@@ -331,11 +292,8 @@ export function tick(r, windTime) {
   } else {
     swing(r);
     if (!r.started) return;
-    r.held += STEP;
-    fatigue(r);
-    if (!r.grip[1 - r.next]) return plunge(r, 'Grip lost');
-    if (Math.abs(r.angle) > 1.45) return plunge(r, 'Overbalanced');
-    if (r.chalk || r.strain) return;
+    if (Math.abs(r.angle) > tuning.balance.maxSwingRad) return plunge(r, 'Overbalanced');
+    if (opposed(r)) return;
     if (!r.handoff && r.keys.o && r.keys.p && r.legs.every(j => j.angle > .45) && r.arms[r.next].angle > .18) {
       if (r.omega < -.9) return plunge(r, 'Backwards dyno');
       if (r.angle > .18 && r.angle < .68 && r.omega > 1.1) return launch(r);

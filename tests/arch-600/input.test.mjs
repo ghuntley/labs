@@ -7,7 +7,7 @@ import { input, limbs, race, STEP, tick } from '../../games/arch-600/js/race.js'
 // events. browser.mjs exercises the browser's actual event dispatch/hit tests.
 function rig(t) {
   const nodes = {};
-  for (const id of ['controls', 'scene', 'game', ...limbs, 'chalk', 'look']) {
+  for (const id of ['controls', 'scene', 'game', ...limbs, 'look']) {
     const classes = new Set();
     nodes[id] = Object.assign(new EventTarget(), {
       id, children: [], contains(el) { return el === this || this.children.includes(el); },
@@ -16,7 +16,7 @@ function rig(t) {
     });
   }
   const { controls, scene } = nodes;
-  controls.children = [...limbs, 'chalk', 'look'].map(key => nodes[key]);
+  controls.children = [...limbs, 'look'].map(key => nodes[key]);
   globalThis.window = new EventTarget();
   globalThis.document = Object.assign(new EventTarget(), {
     getElementById: id => nodes[id], elementFromPoint: x => controls.children[x] ?? scene,
@@ -40,6 +40,31 @@ function rig(t) {
   }
   return { r, reset, edges, nodes, check, touch, finger };
 }
+
+test('only QWOP drive the climber; C and either Shift pass through without starting a run or acting in flight', t => {
+  const { r, check, edges } = rig(t);
+  const send = (type, code) => {
+    const event = Object.assign(new Event(type, { cancelable: true }), { code });
+    document.dispatchEvent(event);
+    return event.defaultPrevented;
+  };
+  const ignored = () => {
+    const before = structuredClone(r), count = edges.length;
+    for (const code of ['KeyC', 'ShiftLeft', 'ShiftRight']) {
+      assert.equal(send('keydown', code), false); send('keyup', code);
+    }
+    assert.equal(edges.length, count); assert.deepEqual(r, before);
+  };
+  ignored(); assert.equal(r.started, false);
+  for (const key of 'QOP') assert.ok(send('keydown', `Key${key}`));
+  check('qop');
+  for (let i = 0; i < 1 / STEP && !r.move; i++) tick(r);
+  assert.ok(r.move); ignored();
+  for (let i = 0; i < 1 / STEP && r.move; i++) tick(r);
+  assert.equal(r.bar, 3); ignored();
+  for (const key of 'QOP') send('keyup', `Key${key}`);
+  assert.ok(send('keydown', 'KeyW')); check('w'); send('keyup', 'KeyW'); check('');
+});
 
 test('two native thumbs slide between lit pairs through eight catches, including repeated WebKit change lists', t => {
   const { r, touch, finger, check, edges } = rig(t);
@@ -90,6 +115,16 @@ test('rapid taps, staggered fingers, shared ownership, gaps and lost touch captu
   touch('touchmove', [finger(2, 'p', 'o')]); check('');
   document.body.dataset.screen = 'paused';
   touch('touchend', [p]); touch('touchstart', [q]); check('');
+});
+
+test('sliding through Look does not steal a leg and a Look finger cannot kick', t => {
+  const { touch, finger, nodes, check, edges } = rig(t);
+  touch('touchstart', [finger(1, 'p'), finger(2, 'look')]);
+  touch('touchmove', [finger(1, 'p', 'look'), finger(2, 'look', 'o')]);
+  check('p'); assert.ok(nodes.look.pressed);
+  touch('touchend', [finger(2, 'look', 'o')]); check('p');
+  touch('touchcancel', [finger(1, 'p', 'look')]); check('');
+  assert.deepEqual(edges, ['+p', '+look', '-look', '-p']);
 });
 
 test('scene drags and pads own different fingers even when WebKit reports them together', t => {

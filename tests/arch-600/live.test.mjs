@@ -39,9 +39,9 @@ function observe(r) {
 }
 
 test('a peer sees a short rope save on 30, the unclip at 31 and then a one-way plunge', () => {
-  const r = { ...race(), bar: ROPE_BARS, grip: [.1, 80] };
+  const r = { ...race(), bar: ROPE_BARS };
   const snapshot = observe(r);
-  hold(r, 'qp'); // Reaches 31 but cannot hold it.
+  hold(r, 'qwop'); // Both legs kick against locked arms.
   let peer, peak = 0;
   for (let i = 0; i < 22 && (!peak || r.fall); i++) {
     peer = snapshot();
@@ -50,7 +50,7 @@ test('a peer sees a short rope save on 30, the unclip at 31 and then a one-way p
   }
   assert.ok(peak > 2 && peak <= ROPE_DROP);
   assert.deepEqual([peer.p, peer.drop, peer.drift], [ROPE_BARS, 0, 0]);
-  assert.deepEqual(r.events.slice(-2), ['slip', 'ropeCatch']);
+  assert.deepEqual(r.events.slice(-2), ['fall', 'ropeCatch']);
   hold(r, 'qp');
   peer = snapshot(); assert.ok(isRoped(peer.bar) && peer.left && !peer.right);
   for (let i = 0; i < 8 && peer.bar === ROPE_BARS; i++) peer = snapshot();
@@ -63,7 +63,7 @@ test('a peer sees a short rope save on 30, the unclip at 31 and then a one-way p
     peer = next;
   }
   assert.ok(peer.drop > 150 && r.fall.impact);
-  assert.deepEqual(r.events.slice(-2), ['slip', 'impact']);
+  assert.deepEqual(r.events.slice(-2), ['fall', 'impact']);
   assert.ok(!mode.validate(sample(0).state, packet(peer))); // Retry joins with a fresh seat.
   assert.ok(mode.validate(packet(pose(race()))));
 });
@@ -81,7 +81,7 @@ test('only a bounded rope save may reverse, cached v2 clients keep their own mod
   assert.ok(rules.liveModes['crossing-v2'].validate(old) && !mode.validate(old));
 });
 
-test('all four joint angles, torso pitch, grip and flailing round trip at 10 Hz', () => {
+test('all four joint angles, torso pitch, wrist contacts and flailing round trip at 10 Hz', () => {
   const r = race(), snapshot = observe(r);
   const keys = ['armL', 'armR', 'legL', 'legR', 'pitch', 'a', 'length', 'lift', 'sway', 'left', 'right'];
   const check = () => {
@@ -101,7 +101,7 @@ test('all four joint angles, torso pitch, grip and flailing round trip at 10 Hz'
   assert.notEqual(check().legL, flail.legL);
 });
 
-test('live progress waits for a perfect dyno catch, then freezes through a grip-loss plunge', () => {
+test('live progress waits for a perfect dyno catch and keeps the same wrist planted through a long rest', () => {
   const r = { ...race(), bar: 297 };
   const snapshot = observe(r);
   hold(r, 'qop'); snapshot(); snapshot();
@@ -112,12 +112,12 @@ test('live progress waits for a perfect dyno catch, then freezes through a grip-
   snapshot(); let peer = snapshot();
   assert.equal(peer.bar, 300); assert.equal(peer.p, 300);
   assert.equal(peer.left, 0); assert.equal(peer.right, 1); assert.equal(peer.drop, 0);
-  r.grip[0] = .01;
-  for (let i = 0; i < 40; i++) {
+  hold(r, 'qop', false);
+  for (let i = 0; i < 750; i++) {
     peer = snapshot();
-    assert.equal(peer.bar, 300); assert.ok(peer.drop > 0);
+    assert.deepEqual([peer.bar, peer.p, peer.left, peer.right, peer.drop], [300, 300, 0, 1, 0]);
   }
-  assert.equal(r.fall.reason, 'Grip lost'); assert.equal(peer.drop, 216);
+  assert.ok(r.elapsed > 75 && !r.fall);
 });
 test('peers see a one-way descent and drift, including a late join at impact', () => {
   const falling = (drop, drift, seq) => {

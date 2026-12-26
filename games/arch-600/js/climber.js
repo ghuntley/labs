@@ -111,7 +111,6 @@ export function athlete(batch, p, t, title = false) {
     batch.link(sleeve, elbow, hand, .067, 'taper');
     batch.link(ink, elbow.clone().lerp(hand, .72), hand, .061);
     batch.add('ball', ink, hand, .071, .069, .074);
-    batch.link(teal, V(hand.x - .048, hand.y + .042, hand.z), V(hand.x + .048, hand.y + .042, hand.z), .027);
     const kick = Math.sin(t * 3.5 + id) * .086 + .22 * swing;
     const hip = V(.123 * s, -.606, 0);
     const hipAngle = (s < 0 ? p.legL : p.legR) + .32;
@@ -136,7 +135,7 @@ export function athlete(batch, p, t, title = false) {
   return hang;
 }
 
-function glove(batch, wrist, side, open, wear) {
+function glove(batch, wrist, side, open) {
   const add = (type, color, pos, x, y, z, rot, base = wrist) => batch.add(type, color, pos, x, y, z, rot, base);
   const leather = 0x19222c, panel = 0x394551;
   add('ball', skin, V(0, -.054, .035), .077, .076, .042);
@@ -153,8 +152,7 @@ function glove(batch, wrist, side, open, wear) {
     add('ball', skin, V(0, .034, -.009), r, .031, r, [.1, 0, 0], knuckle);
     add('ball', skin, V(0, .032, 0), r, .051, r, null, digit);
     add('rod', 0xc37852, V(0, .043, 0), r, .003, r, null, digit);
-    add('rod', wear < 24 ? 0x628e88 : teal, V(0, .056, 0), r * 1.07, .026, r * 1.07, null, digit);
-    add('ball', teal, V(0, .024, 0), r, .045, r, null, tip);
+    add('ball', skin, V(0, .024, 0), r, .045, r, null, tip);
     add('ball', skin, V(0, .057, 0), r * .88, .02, r * .91, null, tip);
     add('ball', 0xffbf9f, V(0, .058, .013), .012, .013, .004, null, tip);
   }
@@ -170,7 +168,7 @@ export function fallingHands(batch, eye, r, portrait) {
   for (const s of [-1, 1]) {
     const wrist = matrixAt(eye, V(s * (spread + .05 * Math.sin(9 * t)), -.22 + .12 * Math.sin(t * 8 + s), -.57),
       -.53, s * .3, -s * .45);
-    glove(batch, wrist, s, 1, r.tape[+(s > 0)]);
+    glove(batch, wrist, s, 1);
     const hand = V(0, -.11, .05).applyMatrix4(wrist);
     const arm = V(s * (spread + .13), -.75, -.14).applyMatrix4(eye);
     batch.link(s > 0 ? blue : skin, arm, hand, .106, 'taper');
@@ -178,19 +176,18 @@ export function fallingHands(batch, eye, r, portrait) {
   }
 }
 
-export function hands(batch, p, r, t, portrait, intro = 0, reduced = false) {
+export function hands(batch, p, t, portrait) {
   const offset = V(0, -p.drop, -p.drift);
   const arch = frame(pivot(p.p).add(offset), slope(p.p));
-  const centers = [], rig = joints(p);
+  const rig = joints(p);
   for (const s of [-1, 1]) {
     const h = +(s > 0), b = p.p, tip = rig.hands[h];
-    const open = Math.max(intro, h ? p.right : p.left), shake = reduced ? 0 : r.chalk ? open : intro;
+    const open = h ? p.right : p.left;
     // Compress the trailing arm into the helmet camera's near field.
     const hand = matrixAt(arch, V(s * (portrait ? .229 : .325), Math.max(-.64, tip.y), -Math.max(-.07, tip.x)));
-    const x = -s * (shake * (portrait ? .085 : .066) + open * .021) + Math.sin(t * 46) * shake * .019;
-    const wrist = matrixAt(hand, V(x, -open * .055 - shake * .08, open * .04 + .06 * shake),
-      open * .19 + shake * .45, s * (.1 + open * .29 + shake * 2.45), s * (.06 + open * .235 + shake * .19));
-    glove(batch, wrist, s, open, r.tape[h]);
+    const wrist = matrixAt(hand, V(-s * open * .021, -open * .055, open * .04),
+      open * .19, s * (.1 + open * .29), s * (.06 + open * .235));
+    glove(batch, wrist, s, open);
     const a = V(0, -.103, .052).applyMatrix4(wrist);
     const elbow = V(s * (portrait ? .328 : .55), -.58 - p.length * .13 + tip.y * .32, .415 - tip.x * .32).applyMatrix4(arch);
     // Continue behind the eye even at the widest lunge.
@@ -216,15 +213,6 @@ export function hands(batch, p, r, t, portrait, intro = 0, reduced = false) {
       for (const a of [t * .5, 1.2]) batch.link(a === 1.2 ? snow : orange, V(0, 0, .028), V(.036 * Math.cos(a), .036 * Math.sin(a), .028), .003, 'rod', watch);
     } else {
       for (const f of [.268, .34]) batch.link(f === .268 ? 0x278cf9 : 0x0933a6, at(f), at(f + .043), .091);
-    }
-    centers.push(V(0, .035, .076).applyMatrix4(wrist));
-  }
-  if (r.chalk && !reduced) {
-    const u = r.chalk.t, center = centers[r.chalk.hand];
-    for (let i = 1; i <= 35; i++) {
-      const a = i * 7.13, size = (.003 + (i % 7) * .0016) * Math.sin(Math.PI * u);
-      const pos = center.clone().add(V(Math.cos(a) * u * .33, Math.sin(a) * u * .29, (i % 4) * u * .049));
-      batch.add('ball', snow, pos, size, size, size);
     }
   }
 }

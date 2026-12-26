@@ -85,9 +85,7 @@ export class Sound {
       if (event === 'dyno3') pulse(ring * 1.5, ring * 2, .15, .14, .105);
     } else if (event === 'streak') {
       for (const [i, ratio] of [1.25, 1.5, 2].entries()) pulse(ring * ratio, ring * ratio, .32, .14, .07 + i * .045);
-    } else if (event === 'chalk') {
-      this.hiss(1600, 'highpass', .34, .21, .13); this.hiss(2100, 'bandpass', .39, .3, .31);
-    } else if (event === 'slip') {
+    } else if (event === 'fall') {
       this.hiss(625, 'lowpass', 1.17, .86);
     } else if (event === 'ropeCatch') {
       // Sharp webbing snap, low arrest thump and a short tension twang.
@@ -106,8 +104,6 @@ export class Sound {
       this.hiss(2500, 'highpass', .16, .8);
       this.hiss(980, 'lowpass', .68, 1.35, .03);
       this.hiss(330, 'bandpass', .45, .9, .19);
-    } else if (event === 'pulse') {
-      pulse(85, 44, .18, .48); pulse(68, 38, .16, .41, .18);
     } else if (typeof event === 'number') {
       const f = 700 + event * .5;
       for (const ratio of [1, 2.16, 3.78]) pulse(f * ratio, f * ratio, 1.55 / ratio, .31 / ratio, .07);
@@ -129,8 +125,5 @@ export class Sound {
     this.wind.hz.setTargetAtTime(190 + rush * 420, t, .18);
     this.air.volume.setTargetAtTime(rush * (.027 + (r.fall ? .37 * dive : .044 * Math.abs(r.omega))), t, .05);
     this.air.hz.setTargetAtTime(610 + 560 * rush + 1450 * dive, t, .1);
-    if (rush && !r.fall && Math.min(...r.grip) < 22 && t >= (this.next || 0)) {
-      this.hit('pulse'); this.next = t + .77;
-    }
   }
 }

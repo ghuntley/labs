@@ -1,5 +1,4 @@
 const keys = { KeyQ: 'q', KeyW: 'w', KeyO: 'o', KeyP: 'p',
-  ShiftLeft: 'chalk', ShiftRight: 'chalk', KeyC: 'chalk',
   KeyS: 'look', ArrowDown: 'look', KeyV: 'camera', Escape: 'pause' };
 const $ = id => document.getElementById(id);
 export function bind(play, press, release) {
@@ -44,12 +43,13 @@ export function bind(play, press, release) {
         if (e.type === 'touchstart') drags.set(token, t.clientY);
         else drag(token, t.clientY);
       } else {
-        // A reset (pause, blur, slip) disowns even fingers still on glass.
+        // A reset (pause, blur, fall) disowns even fingers still on glass.
         if (e.type === 'touchmove' && !held.has(token)) continue;
         let pad = document.elementFromPoint(t.clientX, t.clientY)?.closest('button');
         if (e.type === 'touchstart' && !controls.contains(pad)) pad = target.closest?.('button');
-        // Keep the old pad through the gap, switch as soon as we enter another.
+        // Slide between limbs, but never trade a live leg for Look (or vice versa).
         if (!pad || !controls.contains(pad) || held.get(token) === pad.id) continue;
+        if (e.type === 'touchmove' && (held.get(token) === 'look' || pad.id === 'look')) continue;
         up(token);
         down(token, pad.id);
       }

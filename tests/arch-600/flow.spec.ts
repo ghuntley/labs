@@ -30,11 +30,10 @@ export const rescue_then_climb_and_bank = actions(() => {
   if (u.view === 'title') return u.record ? ['Wait'] : click(u.publish ? 'play' : 'leaders');
   if (u.view === 'result') return click(u.saved || !u.bar ? 'again' : 'board');
   if (u.view === 'paused') return click(!u.forceReduce ? 'motion' : u.saved ? 'quit' : 'bank');
-  // On retry throw a dyno and tap chalk in the last half of the flight.
+  // On retry keep the launch pads down long after the dyno streak expires.
   if (u.saved) {
     if (!u.started && !u.keys) return [chord('qop')];
-    if (u.state === 'reach' && u.marker >= 50 && !u.queued) return click('chalk');
-    return u.bar ? click('pause') : ['Wait'];
+    return u.bar >= 2 && !u.combo && u.elapsedSec >= 8 ? click('pause') : ['Wait'];
   }
   if (u.bar >= 3) return click('pause');
   if (u.live !== 'Live' || u.state !== 'swing' || u.keys === 'qwop') return ['Wait'];
@@ -50,7 +49,7 @@ export const drone_sees_the_rope_arrest = eventually(() => {
 export const rescue_returns_to_the_same_swing = eventually(() => {
   const u = ui.current;
   return u.view === 'hud' && u.started && u.state === 'swing' && !u.bar && !u.drop && !u.keys &&
-    u.next === '0' && u.accessible && u.grips.every(g => g >= 65);
+    u.next === '0' && u.accessible && u.lit === 'qp';
 }).within(65, 'seconds');
 export const idle_after_rescue_shows_the_pair = eventually(() => ui.current.prompt === 'Hold Q + P together').within(75, 'seconds');
 export const alternates_free_hands = eventually(() => ui.current.bar === 1 && ui.current.keys === 'wo').within(80, 'seconds');
@@ -60,8 +59,9 @@ export const retry_remembers_reduced_motion = eventually(() => {
   const u = ui.current;
   return u.view === 'hud' && u.bar === 0 && u.forceReduce && u.reduced && u.still;
 }).within(115, 'seconds');
-export const chalk_after_a_dyno_restores_the_new_free_hand = eventually(() => {
+export const dyno_stays_secure_after_the_streak_expires = eventually(() => {
   const u = ui.current;
-  return u.view === 'hud' && u.forceReduce && u.bar >= 2 && u.state === 'chalk' && u.prompt.startsWith('Right tape');
+  return u.view === 'hud' && u.forceReduce && u.bar >= 2 && u.state === 'swing' && !u.drop && !u.combo &&
+    u.elapsedSec >= 8 && u.keys === 'qop' && u.lit === 'wo' && u.prompt === 'Switch to W + O';
 }).within(115, 'seconds');
 export const menu_keeps_the_personal_best = eventually(() => ui.current.record).within(115, 'seconds');

@@ -19,9 +19,9 @@ export const all_controls_reachable_from_both_views = always(() => {
   const ended = ['rescue', 'impact', 'fall', 'finished'].includes(u.state ?? '');
   return u.view !== 'hud' || (u.rendered && (ended ? !u.controls : u.accessible) && ['pov', 'drone'].includes(u.camera ?? ''));
 });
-export const bounded_grip_and_position = always(() => {
+export const bounded_live_position = always(() => {
   const u = ui.current;
-  return u.view !== 'hud' || (u.grips.every(g => g >= 0 && g <= 100) && u.rank >= 1 &&
+  return u.view !== 'hud' || (u.rank >= 1 &&
     u.count >= u.rank && u.count <= 8 && (u.live === 'Live' || (u.live === 'Solo' && u.count === 1)));
 });
 export const arch_and_progress_agree = always(() => {
@@ -64,10 +64,10 @@ export const dyno_shows_the_airborne_hand_until_contact = always(() => {
   return u.view !== 'hud' || u.state !== 'reach' || (!u.lit && !u.ready && u.power.startsWith('Dyno') &&
     u.prompt.startsWith(u.next === '0' ? 'Keep Q' : 'Keep W'));
 });
-export const queued_chalk_only_belongs_to_a_flight = always(() => {
+export const only_four_limb_pads_and_look = always(() => !ui.current.screen || ui.current.limbControls);
+export const climbing_is_either_a_swing_or_a_dyno = always(() => {
   const u = ui.current;
-  return u.view !== 'hud' || (u.queued ? u.chalk === 'Queued' && u.chalkAction === 'Chalk queued' && u.state === 'reach' :
-    u.chalk === 'Chalk' && u.chalkAction === 'Chalk free hand');
+  return u.view !== 'hud' || !u.controls || (u.state === 'swing' || u.state === 'reach');
 });
 export const recovery_cues_name_the_free_arm_and_opposite_leg = always(() => {
   const u = ui.current;

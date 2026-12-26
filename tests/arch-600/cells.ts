@@ -19,7 +19,8 @@ export const ui = extract(({ document: d, window: w }) => {
   const hud = el('hud')?.dataset;
   const buttons = Array.from(d.querySelectorAll<HTMLElement>('#game button:enabled')).filter(n => n.getClientRects().length);
   const pads = ['q', 'w', 'o', 'p'];
-  const motion = [...pads, 'chalk', 'look'];
+  const motion = [...pads, 'look'];
+  const [minutes, seconds] = text('timer').split(':').map(Number);
   const instruments = ['prompt', 'swing', 'call', 'labels', 'combo', 'gust'];
   const inView = (id: string) => {
     const r = el(id)?.getBoundingClientRect();
@@ -48,8 +49,9 @@ export const ui = extract(({ document: d, window: w }) => {
     accessible: [...motion, 'camera', 'pause'].every(id => !!clicks[id] && inView(id)),
     passThrough: instruments.every(id => el(id) && w.getComputedStyle(el(id)!).pointerEvents === 'none'),
     controls: shown('controls') || shown('swing'), ready: hud?.ready === 'true',
-    chalk: text('chalkLabel'), queued: !!el('chalk')?.classList.contains('queued'),
-    chalkAction: el('chalk')?.getAttribute('aria-label'),
+    limbControls: Array.from(d.querySelectorAll('#controls button'), b => b.id).join(',') === motion.join(',') &&
+      pads.every((id, i) => el(id)?.classList.contains('pad') && text(id) === ['QL Arm', 'WR Arm', 'OL Leg', 'PR Leg'][i]) &&
+      !d.querySelector('.pad :not(b), #hud[data-left], #hud[data-right]'),
     reduced: d.body?.dataset.motion === 'reduced', systemReduce: w.matchMedia('(prefers-reduced-motion: reduce)').matches,
     forceReduce: el('motion')?.getAttribute('aria-pressed') === 'true', motion: text('motion'),
     still: !el('hud')?.getAnimations({ subtree: true }).length,
@@ -57,7 +59,7 @@ export const ui = extract(({ document: d, window: w }) => {
     forward: !el('swing')?.classList.contains('back'),
     prompt: text('prompt'), power: text('power'), lit: pads.filter(k => el(k)?.classList.contains('next')).join(''),
     keys: pads.filter(k => el(k)?.classList.contains('down')).join(''),
-    marked: pads.every(k => text(k).toLowerCase().startsWith(k)) && motion.every(k =>
+    marked: motion.every(k =>
       (el(k)?.getAttribute('aria-pressed') === 'true') === el(k)?.classList.contains('down')),
     held: motion.some(k => el(k)?.classList.contains('down')),
     marker: parseFloat(el('needle')?.style.left ?? ''), zone: parseFloat(el('zone')?.style.left ?? ''),
@@ -67,7 +69,7 @@ export const ui = extract(({ document: d, window: w }) => {
     safety: shown('safety') ? text('safety') : '', roped: hud?.roped === 'true', started: text('timer') !== '0:00.00',
     bar: Number(text('bar')), phase: text('phase'), combo: shown('combo') ? text('combo') : '',
     route: parseFloat(el('marker')?.style.left ?? ''), camera: hud?.camera, state: hud?.state, next: hud?.next,
-    grips: [Number(hud?.left), Number(hud?.right)],
+    elapsedSec: minutes * 60 + seconds,
     live: text('online'), rank: Number(text('position').split('/')[0]), count: Number(text('position').split('/')[1]),
     result: text('finish'), record: shown('personal') && /best/i.test(text('personal')), receipt: text('receipt'), publish: el('publish')?.getAttribute('aria-pressed') === 'true',
     far: el('far')?.getAttribute('aria-pressed') === 'true', speed: el('fast')?.getAttribute('aria-pressed') === 'true',

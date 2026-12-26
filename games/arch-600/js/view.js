@@ -20,18 +20,6 @@ function burst(batch, at, age) {
   }
 }
 
-// A palm-sized spray anchored to the caught rung, using the existing cast batch.
-function chalkPop(batch, bar, x, t) {
-  const palm = frame(pivot(bar, x), slope(bar));
-  for (let i = 0; i < 12; i++) {
-    const a = i * 2.4, d = .066 + (.14 + i % 4 * .044) * Math.sqrt(t);
-    const pos = V(Math.cos(a) * d, Math.sin(a) * d * .8 - .11 * t * t, .085 + i % 4 * .02 * t);
-    const size = (.008 + i % 3 * .002) * (1 - t);
-    if (i % 3) batch.add('ball', 0xffffff, pos, size, size, size, null, palm);
-    else batch.add('box', 0xffd629, pos, size * 4, size, size, [0, 0, a], palm);
-  }
-}
-
 export class View {
   constructor(canvas, trailer) {
     // Safari doesn't report deviceMemory. Bound geometry and framebuffer
@@ -111,7 +99,7 @@ export class View {
     if (r.fall?.impact) {
       if (!opts.reduced) burst(cast, root, r.fall.after);
     } else if (!pov) athlete(cast, p, t, title);
-    else if (!plunge) hands(cast, p, r, t, portrait, opts.intro || 0, opts.reduced);
+    else if (!plunge) hands(cast, p, t, portrait);
     for (const peer of peers) {
       const point = athlete(cast, peer, t);
       point.y += .45;
@@ -194,7 +182,6 @@ export class View {
         fov -= kick * (pov ? 2.4 : 1.6);
         cam.rotation.x += kick * .018;
         roll += side * kick * .012;
-        chalkPop(cast, r.bar, side * (pov && portrait ? .23 : .33), u);
       }
     }
     if (opts.position) cam.position.fromArray(opts.position);

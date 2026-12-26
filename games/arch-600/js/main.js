@@ -3,7 +3,7 @@ import { Sound } from './audio.js';
 import { bind } from './input.js';
 import { live } from './live.js';
 import { tuning } from './tuning.js';
-import { STEP, IMPACT_TIME, ROPE_BARS, isRoped, race, tick, pose, input, clearInput, chalkQueued,
+import { STEP, IMPACT_TIME, ROPE_BARS, isRoped, race, tick, pose, input, clearInput, opposed,
   timing, result, clock, clamp, limbs } from './race.js';
 
 const $ = id => document.getElementById(id);
@@ -21,17 +21,15 @@ function store(key, n) {
 const feedback = {
   100: '100 · Into the gorge', 300: 'That’s middle! · 300', 500: '500 · Last push', 600: '600 · Made it!',
   impact: 'Wipeout!', ropeCatch: 'Rope catch!', ropeOff: 'Rope off · Free solo!',
-  chalk: 'Shake it out', fresh: 'Fresh grip', perfect: 'Perfect!', dyno2: 'Dyno ×2', dyno3: 'Dyno ×3',
+  perfect: 'Perfect!', dyno2: 'Dyno ×2', dyno3: 'Dyno ×3',
 };
 
 // Don't tell a player to kick again while they're still holding that leg.
 // Give every new stroke a chance to connect before coaching the recovery.
 export function recoveryHint(r) {
-  if (!r.started || r.finished || r.fall || r.move || r.chalk || r.handoff) return '';
-  const { enabled, stallSec, legacyDelaySec } = tuning.recoveryCue;
+  const { enabled, stallSec } = tuning.recoveryCue;
+  if (!enabled || !r.started || r.finished || r.fall || r.move || r.handoff || r.time - r.cueSinceSec < stallSec) return '';
   const [arm, leg] = r.next ? 'WO' : 'QP';
-  if (!enabled) return r.held > legacyDelaySec ? `Kick ${leg} again on the forward swing` : '';
-  if (Math.min(r.held, r.time - r.lastPushSec) < stallSec) return '';
   if (r.keys[limbs[1 - r.next]]) return `Switch to ${arm} + ${leg}`;
   if (!r.keys[limbs[r.next]]) return `Hold ${arm} + ${leg} together`;
   if (r.keys[limbs[3 - r.next]]) return `Hold ${arm} · Release ${leg}`;
@@ -209,14 +207,13 @@ export function start(pending) {
 
   function updateHUD(peers, tags) {
     const { next, fall } = r, beat = timing(r);
-    const risk = Math.min(...r.grip) < 30;
+    const braced = opposed(r);
     const hud = $('hud');
     const roped = isRoped(r.bar);
     const state = r.finished ? 'finished' : fall?.impact ? 'impact' : fall?.roped ? 'rescue' : fall ? 'fall' :
-      r.chalk ? 'chalk' : r.move ? 'reach' : 'swing';
+      r.move ? 'reach' : 'swing';
     Object.assign(hud.dataset, { camera, next, state, roped, drop: Math.round(fall?.drop ?? 0), peers: peers.length,
-      ready: beat.ready, perfect: beat.perfect, left: Math.round(r.grip[0]), right: Math.round(r.grip[1]) });
-    hud.classList.toggle('critical', risk && !fall);
+      ready: beat.ready, perfect: beat.perfect });
     $('bar').textContent = r.bar;
     $('safety').textContent = roped ? `Safety rope · 0–${ROPE_BARS}` : 'Free solo';
     $('phase').textContent = r.bar < 300 ? 'Ascent' : r.bar === 300 ? 'Middle' : r.finished ? 'Finish' : 'Descent';
@@ -243,20 +240,8 @@ export function start(pending) {
       if (i >= tags.length) $('labels').children[i].hidden = true;
       $('dots').children[i].hidden = i >= tags.length;
     }
-    const queued = chalkQueued(r);
-    if (queued !== $('chalk').classList.contains('queued')) {
-      $('chalk').classList.toggle('queued', queued);
-      $('chalk').setAttribute('aria-label', queued ? 'Chalk queued' : 'Chalk free hand');
-      $('chalkLabel').textContent = queued ? 'Queued' : 'Chalk';
-    }
     const pair = next ? 'wo' : 'qp';
     for (const key of limbs) $(key).classList.toggle('next', state === 'swing' && pair.includes(key));
-    for (const h of [0, 1]) {
-      const el = $(limbs[h]), g = Math.round(r.grip[h]);
-      el.style.setProperty('--grip', g < 24 ? '#ff5a37' : 'var(--mint)');
-      el.style.setProperty('--pct', `${g}%`);
-      el.querySelector('strong').textContent = `${g}%`;
-    }
     const back = !r.move && r.omega < 0;
     $('needle').style.left = `${clamp(beat.pos) * 100}%`;
     $('zone').style.left = `${beat.low * 100}%`;
@@ -265,9 +250,9 @@ export function start(pending) {
       $('sweet').style.left = `${beat.sweetLow * 100}%`;
       $('sweet').style.width = `${(beat.sweetHigh - beat.sweetLow) * 100}%`;
     }
-    $('swing').classList.toggle('back', back || !!r.chalk);
-    $('power').textContent = r.move ? `Dyno ×${r.move.count}` : r.chalk ? 'Chalking' :
-      r.strain > .15 ? 'Untangle!' : `${next ? 'W + O' : 'Q + P'} · ${back ? 'Backswing' : 'Reach'}`;
+    $('swing').classList.toggle('back', back);
+    $('power').textContent = r.move ? `Dyno ×${r.move.count}` : braced ? 'Arms locked' :
+      `${next ? 'W + O' : 'Q + P'} · ${back ? 'Backswing' : 'Reach'}`;
     $('combo').hidden = r.combo < 2;
     // Two thresholds keep a gust from flashing on and off near its peak.
     const gust = $('gust');
@@ -278,11 +263,8 @@ export function start(pending) {
     $('prompt').textContent = r.finished || fall?.impact ? '' :
       fall?.roped ? `Safety rope · Back to Bar ${r.bar}` :
       fall ? `Freefall · ${Math.ceil(fall.depth - fall.drop)} m left · ${Math.round(fall.speed)} m/s` :
-      r.chalk ? `${r.chalk.hand ? 'Right' : 'Left'} tape · ${Math.round(r.tape[r.chalk.hand])}%` :
       r.move ? `Keep ${next ? 'W' : 'Q'} extended · Bar ${r.bar + r.move.count}` :
-      r.strain > .15 ? 'Release one arm' : r.grip[1 - next] < 30 ? 'Grip slipping · Reach now' :
-      risk ? 'Low grip · Chalk the free hand' :
-      recoveryHint(r) || tip;
+      braced ? 'Release one arm' : recoveryHint(r) || tip;
     $('call').hidden = now >= until;
   }
   for (let i = 0; i < 7; i++) {
@@ -301,14 +283,14 @@ export function start(pending) {
       if (event === 'streak') $('combo').classList.add('milestone');
       if (event === 300) apex = now;
       if (event === 600) { ending = now; reset(); $('pause').disabled = true; }
-      if (event === 'slip') {
+      if (event === 'fall') {
         reset();
         if (!r.fall.roped) $('camera').disabled = $('pause').disabled = true;
       }
-      const message = event === 'slip' ? r.fall.reason : feedback[event];
-      if (!message || (event === 'chalk' && r.events.includes('grab'))) continue;
+      const message = event === 'fall' ? r.fall.reason : feedback[event];
+      if (!message) continue;
       const milestone = typeof event === 'number' || event === 'ropeOff';
-      const important = milestone || event === 'impact' || event === 'slip' || event === 'ropeCatch';
+      const important = milestone || event === 'impact' || event === 'fall' || event === 'ropeCatch';
       if (!important && priority && now < until) continue;
       // One floating badge at a time. Streaks and gusts have their own HUD slots.
       const life = milestone ? 1.78 : event === 'perfect' ? .5 : .69;
@@ -348,10 +330,9 @@ export function start(pending) {
     down += (target - down) * (1 - Math.exp(-dt * 6));
     const peers = world?.peers(timestamp) || [];
     world?.send(pose(r));
-    const intro = r.started || reduced ? 0 : clamp((.42 - r.time) * 3);
     // Age from the physics contact, not from the first render after it.
     const catchAge = !r.contact ? Infinity : r.finished ? now - ending : r.time - r.contact.timeSec;
-    const tags = view.render(r, peers, camera, now, { down, intro, catchAge, reduced });
+    const tags = view.render(r, peers, camera, now, { down, catchAge, reduced });
     updateHUD(peers, tags);
     if ((r.finished && now - ending > 2.15) || (r.fall?.impact && r.fall.after >= IMPACT_TIME)) complete();
   }

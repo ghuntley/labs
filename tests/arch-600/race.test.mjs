@@ -29,7 +29,11 @@ test('guide, QWOP pads, rope boundary and Cloudflare script attributes agree', (
   const html = readFileSync(new URL('../../games/arch-600/index.html', import.meta.url), 'utf8');
   assert.ok(html.includes(`Bars 0–${ROPE_BARS}`) && html.includes(`Bars ${ROPE_BARS + 1}–600`));
   assert.doesNotMatch(html, /<script\b(?![^>]*data-cfasync="false")/i);
-  assert.deepEqual(Array.from(html.matchAll(/id="(.)" class="pad"/g), m => m[1]), limbs);
+  const controls = html.match(/<div id="controls"[^>]*>([\s\S]*?)<\/div>/)[1];
+  assert.deepEqual(Array.from(controls.matchAll(/<button id="([^"]+)"/g), m => m[1]), ['q', 'w', 'o', 'p', 'look']);
+  assert.deepEqual(Array.from(controls.matchAll(/id="(.)" class="pad"/g), m => m[1]), limbs);
+  assert.doesNotMatch(controls, /<(?:strong|i|meter|progress)\b|%/);
+  assert.deepEqual(Array.from(html.matchAll(/<kbd>(.)<\/kbd>/g), m => m[1]), [...'QWOPVR']);
   assert.doesNotMatch(html, /one tap|tap left|id="pump"/i);
 });
 
@@ -43,13 +47,13 @@ test('one continuous arch rises from Bar 0 to the exposed 300th rung and descend
   }
 });
 
-test('hot joins share a gust; wind acts on angular momentum, no clock or burn before departure', () => {
+test('hot joins share a gust; wind acts on angular momentum without starting the clock', () => {
   const a = race(), b = race(), foot = race(), calm = race();
   a.bar = b.bar = calm.bar = 300; b.time = 170;
   tick(a, 5); tick(b, 5); tick(foot, 5); tick(calm, 0);
   assert.equal(a.wind, b.wind); assert.equal(a.omega, b.omega);
   assert.notEqual(a.omega, calm.omega); assert.ok(Math.abs(a.wind) > 8 * Math.abs(foot.wind));
-  advance(a, 46); assert.deepEqual(a.grip, [100, 100]); assert.equal(a.elapsed, 0);
+  advance(a, 46); assert.equal(a.elapsed, 0);
   assert.equal(a.bar, 300); assert.equal(a.fall, null);
 });
 
@@ -87,7 +91,7 @@ test('a tap cannot teleport a hand; cross-body extension and pumping beat a limp
   advance(cross, .1); advance(limp, .1);
   assert.equal(cross.bar, 1); assert.equal(limp.bar, 0);
   assert.equal(cross.next, 1); assert.ok(cross.events.includes('perfect'));
-  assert.ok(cross.grip[0] < 100 && cross.chain > 2);
+  assert.ok(cross.chain > 2);
   advance(cross, 1); assert.equal(cross.bar, 1); // holding one pair will not keep climbing
 });
 
@@ -109,7 +113,6 @@ test('alternating cross-body strokes are deterministic through 60 transfers, unc
       r.events.length = 0;
     }
     assert.deepEqual(milestones, [5, 10, 25, 50]);
-    assert.ok(Math.min(...r.grip) > 40 && r.tape.every(g => g < 100));
     advance(r, 3); assert.equal(r.combo, 0); assert.equal(r.best, 60);
     return r;
   }
@@ -157,38 +160,55 @@ test('a mistimed double kick can launch backwards; mash folds the torso and whip
   for (const key of ['armL', 'armR', 'legL', 'legR']) assert.notEqual(p[key], flailing[key]);
 });
 
-test('chalk restores the free hand, loads the support, and hesitation drains grip faster late', () => {
-  const r = race(); swing(r); r.grip = [48, 18]; r.tape = [80, 30];
-  input(r, 'chalk'); advance(r, .34); assert.equal(r.chalk.hand, 1);
-  advance(r, .36); assert.ok(!r.chalk && r.grip[1] > 95 && r.grip[0] < 47 && r.tape[1] > 90 && r.tape[0] < 80);
-  const early = race(), late = { ...race(), bar: 580 };
-  for (const rig of [early, late]) { input(rig, 'w'); advance(rig, 3); }
-  assert.ok(late.grip[1] < early.grip[1]);
-  for (const rig of [early, late]) {
-    waitFor(rig, s => s.fall); assert.equal(rig.fall.reason, 'Grip lost'); assert.equal(rig.grip[1], 0);
+test('a caught wrist stays pinned through 75 seconds of gusts, with pads held or released, then transfers normally', () => {
+  for (const bar of [0, 1, 29, 30, 299, 580, 597, 598]) for (const keepPressed of [true, false]) {
+    const hand = bar % 2, pair = hand ? 'wo' : 'qp';
+    const r = { ...race(), bar, next: hand };
+    hold(r, pair); waitFor(r, s => s.bar === bar + 1);
+    if (!keepPressed) hold(r, pair, false);
+    const start = r.elapsed;
+    r.events.length = 0;
+    for (let i = 0; i < 75 / STEP; i++) {
+      tick(r);
+      assert.equal(r.fall, null); // Also catches a brief rescue between samples.
+      assert.equal(r.bar, bar + 1);
+      assert.equal(r.next, 1 - hand);
+      assert.deepEqual(joints(pose(r)).hands[hand], { x: 0, y: 0 });
+    }
+    assert.ok(r.elapsed - start > 74.99);
+    assert.deepEqual(r.events, []);
+    assert.equal(r.combo, 0); // Only the streak expires.
+    hold(r, pair, false); swing(r);
   }
-  const weak = { ...race(), grip: [1, 2] }; input(weak, 'chalk'); advance(weak, .6);
-  assert.equal(weak.fall.reason, 'Grip lost');
 });
 
-test('the rope arrests a slip on every bar 0–30, restores grip, then allows the same hand to try again', () => {
+test('neither one nor both arm controls alone can force a fall, even at the last bar', () => {
+  for (const bar of [0, 30, 31, 300, 599]) for (const keys of ['w', 'qw']) {
+    const r = { ...race(), bar };
+    hold(r, keys); advance(r, 90);
+    assert.equal(r.bar, bar); assert.equal(r.fall, null);
+    assert.equal(pose(r).right, 0); assert.equal(pose(r).drop, 0);
+    assert.ok(r.events.every(event => event === 'reach'));
+  }
+});
+
+test('the rope arrests a fall on every bar 0–30, then allows the same hand to try again', () => {
   assert.equal(ROPE_BARS, 30);
   for (let bar = 0; bar <= ROPE_BARS; bar++) {
-    const next = bar % 2, r = { ...race(), bar, next, grip: [18, 51], combo: bar, chain: 2, best: bar };
+    const next = bar % 2, r = { ...race(), bar, next, combo: bar, chain: 2, best: bar };
     hold(r, 'qwop'); waitFor(r, s => s.fall);
     assert.ok(r.fall.roped && !timing(r).ready);
     assert.equal(r.combo, 0); assert.equal(r.chain, 0);
     waitFor(r, s => s.fall?.caught);
     assert.ok(r.fall.age > .2 && r.fall.age < 1 && !r.fall.impact);
     assert.equal(pose(r).drop, ROPE_DROP); assert.equal(r.fall.speed, 0);
-    hold(r, 'qwop'); input(r, 'chalk'); advance(r, .3);
+    hold(r, 'qwop'); advance(r, .3);
     assert.ok(pose(r).drop > 0 && pose(r).drop < ROPE_DROP);
     waitFor(r, s => !s.fall);
-    assert.deepEqual(r.events.slice(-2), ['slip', 'ropeCatch']);
+    assert.deepEqual(r.events.slice(-2), ['fall', 'ropeCatch']);
     assert.equal(r.elapsed, r.time); assert.equal(r.best, bar);
-    assert.ok(!r.chalk && !r.move && !r.finished && !Object.values(r.keys).some(Boolean));
-    assert.equal(r.held, 0); assert.equal(r.next, next); assert.equal(r.bar, bar);
-    assert.ok(r.grip.every(g => g >= 65 && g <= 100));
+    assert.ok(!r.move && !r.finished && !Object.values(r.keys).some(Boolean));
+    assert.equal(r.cueSinceSec, r.time); assert.equal(r.next, next); assert.equal(r.bar, bar);
     assert.equal(pose(r).p, bar); assert.equal(pose(r).drop, 0);
     swing(r); assert.equal(r.combo, 1);
   }
@@ -258,7 +278,7 @@ test('from 31 onward the plunge accelerates to impact once, freezes the score an
     assert.equal(r.combo, 0); assert.equal(r.best, 9); assert.ok(!r.fall.roped);
     let prev, speed = 0, drop = 0;
     for (let i = 0; i < 4 / STEP && !r.fall.impact; i++) {
-      hold(r, 'qp'); input(r, 'chalk'); tick(r);
+      hold(r, 'qp'); tick(r);
       const p = pose(r), s = packet(p);
       assert.ok(r.fall.speed > speed && p.drop > drop && p.drop <= 216);
       assert.ok(validate(s, prev)); assert.equal(p.left, 1); assert.equal(p.right, 1);
@@ -267,7 +287,7 @@ test('from 31 onward the plunge accelerates to impact once, freezes the score an
     assert.equal(drop, height(bar)); if (bar === 300) assert.ok(speed > 64 && speed < 66);
     advance(r, 15); assert.equal(r.elapsed, elapsed);
     assert.ok(r.fall.impact && !r.finished && !r.move); assert.equal(pose(r).drop, height(bar));
-    assert.deepEqual(r.events.slice(-2), ['slip', 'impact']);
+    assert.deepEqual(r.events.slice(-2), ['fall', 'impact']);
     assert.deepEqual(result(r), [{ board: 'bars-v3', score: bar, stats: {} }]);
     const fresh = race(); assert.equal(fresh.bar, 0); assert.equal(fresh.fall, null); assert.deepEqual(result(fresh), []);
   }
@@ -292,19 +312,18 @@ test('dynos trim to the finish, but an airborne miss never counts as finishing',
 });
 
 test('an entire 600-bar run accepts every online pose and freezes both scores', () => {
-  const r = race(); let last, keys = '', chalks = 0;
-  for (let n = 0; n < 90000 && !r.finished; n++) {
-    if (!r.chalk && !keys) {
-      if (r.grip[r.next] < 48) { input(r, 'chalk'); chalks++; }
-      else { keys = r.next ? 'wo' : 'qp'; hold(r, keys); }
+  const r = race(); let last;
+  for (let bar = 1; bar <= 600; bar++) {
+    const keys = r.next ? 'wo' : 'qp';
+    hold(r, keys);
+    for (let i = 0; i < 3 / STEP && r.bar < bar; i++) {
+      tick(r);
+      const s = packet(pose(r)); assert.ok(validate(s, last)); last = s;
+      assert.equal(r.fall, null);
     }
-    const bar = r.bar;
-    tick(r);
-    if (bar !== r.bar) { hold(r, keys, false); keys = ''; }
-    const s = packet(pose(r)); assert.ok(validate(s, last)); last = s;
-    assert.ok(!r.fall && r.grip.every(g => g >= 0 && g <= 100));
+    assert.equal(r.bar, bar); hold(r, keys, false);
   }
-  assert.ok(r.finished && r.bar === 600 && chalks > 0 && r.best > 100);
+  assert.ok(r.finished && r.best === 600);
   assert.deepEqual(r.events.filter(Number.isInteger), [100, 300, 500, 600]);
   assert.equal(r.events.filter(e => e === 'ropeOff').length, 1);
   const scores = result(r); assert.equal(scores.length, 2);
@@ -329,7 +348,7 @@ test('capture replays actuators at fixed step, shows a full plunge and resets to
     for (const key of limbs) d.action(key);
     assert.ok(d.step(4).impact); assert.ok(d.state().pose.drop > 215);
     d.reset(); assert.equal(d.state().bar, 0); assert.equal(d.state().pose.drop, 0);
-    d.climber({ bar: 595, rate: 6 }); d.camera('finish'); assert.ok(d.step(1).finished);
+    d.climber({ bar: 595, rate: 6 }); d.camera('finish'); d.action('c'); assert.ok(d.step(1).finished);
     assert.throws(() => d.step(-1));
   } finally { delete globalThis.window; }
 });

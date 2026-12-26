@@ -1,36 +1,38 @@
 # Arch 600 · feel review and hand checks
 
-Arch 600 should feel like a hand-over-hand rhythm you can trust, with enough weight in each swing to make the drop matter.
+A catch should feel solid enough to rest on, with just enough weight in the next swing to make the drop matter.
 
-## Before tuning
+## The climb
 
-Evidence is relative to `games/arch-600/` at `f760e61`. The repeat loop is reach + kick, catch, switch, recover. Three.js draws a 120 Hz articulated pendulum; the HUD, wrist sweep and remote pose share that simulation. The 600 bars and the rope boundary are fixed.
+Reach and kick, catch, switch or rest. Three.js draws a 120 Hz articulated pendulum. The HUD, fingertip sweep and remote poses follow the same joints. The planted wrist is the pivot: the clock and wind keep running while the player rests, but only the streak expires.
 
-| Area | Present | Partial or missing | Evidence |
+Evidence is relative to `games/arch-600/`.
+
+| Area | Present | Partial or not suitable | Evidence |
 | --- | --- | --- | --- |
-| Forgiveness | Swept fingertip, generous early catches, safety rope | No handoff grace or chalk buffer. Switching 25 ms early missed the opening catch. | `js/race.js:32,96,163,287` |
-| Movement | Motor-driven limbs, carried angular speed, airborne wrist, chainable dynos | Slow reversals: a returning leg at −11 rad/s was still retreating after the +5 impulse. | `js/race.js:44,113,136,201,229` |
-| Response | Immediate pad state, distinct press edges, capped fixed step, few verbs | Two-arm overlap blocked the sweep immediately; in-flight C disappeared. Resolution adjusted by frame count. | `js/input.js:9,34`, `js/main.js:287`, `js/race.js:34,211,287`, `js/view.js:73` |
-| Impact | Local chalk spray, grip kick, distinct rope arrest and wipeout, layered audio | Full-screen white impact flash; no player override. Hit stop would interrupt the swing. | `js/view.js:23,123,176,183`, `style.css:57` |
-| Animation | Articulated poses, lean, flailing, follow-through, idle climber, moving sky | A pose must not get ahead of a physical catch. No squash or foot dust on steel. | `js/climber.js:27,103,181`, `js/gorge.js:16` |
-| Camera | Forward framing, eased look, drone follow, helmet view, speed lens | Fixed drone lag regardless of landing distance; helmet snapped a whole pivot. Fall spin ignored motion preferences. | `js/view.js:120,138,155`, `js/main.js:309` |
-| Sound | Reach, kick, contact, rising streak pitch, varying noise, wind, low-grip pulse | No refusal for lost chalk. Music and rumble aren't needed to read the swing. | `js/audio.js:48,60,124` |
-| Fair fights | Shared gust phase, wind direction, grip warning, non-contact riders | Wind indicators describe the current gust, not a forecast. No aim assist, rubber banding or hidden odds in a race. | `js/live.js:101`, `js/main.js:233`, `js/race.js:265` |
-| Teaching | Lit pairs, gold target, safe practice then free solo, landmark at the crown | Late hint always said to kick, even with the leg still held. | `index.html:83`, `js/main.js:213,237`, `js/view.js:91` |
-| Mastery | Repeatable strokes, instant retry, perfect band, rope checkpoint, bests, failure reason | Physical timing should remain learnable; don't award a bar on intent alone. | `js/race.js:52,128,294`, `js/main.js:71,91` |
-| Reward | Streaks, grip bonus, milestones, riskier dyno route, finish celebration | No random rewards or upgrades: the same crossing must remain comparable. | `js/race.js:128,148`, `js/audio.js:109` |
-| Interface | Quick start, progress, grip, visible target, pause and bank | No queued-action indication. Undo and lengthy reward counters would break live rhythm. | `index.html:43,55,67`, `js/main.js:177` |
-| Everyone can play | Touch and keyboard, mute, grip numerals, visual danger cues | Partial reduced motion; no remapping or hold modes. Preserve simultaneous fingers and scrollable menus. | `js/input.js:1,34`, `js/main.js:31,260`, `style.css:85,106` |
-| Making it good | Clockless trailer stepping, deterministic runs and real touch tests | No central feel values or A/B switches. A human comparison is still needed. | `js/trailer.js:48`, `tests/arch-600/{race.test,browser}.mjs` (repo root) |
+| Forgiveness | Swept fingertips, 80 ms handoff, wider early catches and rope saves | No automatic alternate strokes or mid-flight catch after a clear miss. | `js/race.js:44,121,189,303`, `js/tuning.js:10` |
+| Movement | Independent spring-driven limbs, quick reversal, carried angular speed, two-leg dynos | Opposing pulls brace the pivot. A double kick against that brace can tip the torso over. | `js/race.js:58,138,153,232,255` |
+| Response | Immediate pad edges, per-finger sliding, capped fixed step, adaptive resolution | Frame pacing and physical input latency still need hands-on checks. | `js/input.js:4,33`, `js/main.js:307`, `js/view.js:61` |
+| Impact | Catch counter and lens kick, distinct rope arrest and ground or water impact | Hit stop would interrupt the next swing. | `js/main.js:274`, `js/view.js:9,168,180`, `style.css:85` |
+| Animation | Planted and reaching wrists, torso lean, falls, idle movement and moving sky | Do not move the planted hand for a cosmetic pose. | `js/climber.js:27,138,179`, `js/gorge.js:49` |
+| Camera | Drone by default, helmet view, eased Look, distance-aware catch settling | No forced camera change during a transfer. | `js/main.js:92,329`, `js/view.js:82,155` |
+| Sound | Reach, kick, rising contact pitch, launch, gusts and impact | No music or vibration needed to time the next move. | `js/audio.js:60,73,90,119` |
+| Fair fights | Non-contact peers, shared gust phase, visible direction, explicit rope boundary | Wind shows the current gust, not a forecast. No hidden catch bonuses. | `js/live.js:12,108`, `js/main.js:258`, `js/race.js:277` |
+| Teaching | Lit pairs, gold target, stalled-stroke cues, safe practice through Bar 30 | No modal tutorial between attempts. | `index.html:82`, `js/main.js:29,242`, `js/view.js:91` |
+| Mastery | Repeatable strokes, perfect band, instant retry, failure reason and bests | The hand still has to cross the target, even on a perfect swing. | `js/race.js:77,121,303`, `js/main.js:92,112` |
+| Reward | Perfect extends the streak, dynos skip bars, milestones and finish celebration | Random rewards or upgrades would make runs incomparable. | `js/race.js:174,183`, `js/audio.js:107` |
+| Interface | Four equal pads, Look above the right thumb, swing guide, progress, pause and bank | Keep instruments out of the touch path. | `index.html:57`, `style.css:110,116,173`, `js/main.js:208` |
+| Everyone can play | Keyboard, independent touches, visible key labels, mute and reduced motion | No remapping. Verify simultaneous fingers, scrollable help and safe areas on a physical phone. | `js/input.js:4,33`, `js/main.js:138`, `style.css:85,110` |
+| Making it good | Clockless trailer, switchable feel tuning, fixed-step and real touch tests | Automated checks do not measure thumb comfort. | `js/trailer.js:58`, `js/tuning.js:1`, `tests/arch-600/` (repo root) |
 
-Other patterns are not suitable here: there is no jumping from terrain, grid, enemy combat, loot economy or branching level map. In particular, don't widen the rung sweep, automate alternate arms or preserve a released dyno wrist.
+Terrain jumps, grid turns, combat, loot and branching routes don't fit this crossing.
 
 ## Compare by hand
 
-In `games/arch-600/js/tuning.js`, flip one group's `enabled` flag at a time and reload. Try the same sequence with keys and with two sliding thumbs.
+Try the same sequence with keys and two sliding thumbs. Change one value or `enabled` flag in `games/arch-600/js/tuning.js` at a time and reload.
 
-1. Lift P halfway through a missed reach and kick again. Lower `reversal.minForwardRadPerSec` if the reversal feels too sharp.
-2. Roll Q+P into W+O a little before contact. Shorten `handoff.graceSec` if the outgoing arm feels sticky. Hold all four to verify that a genuine tangle still costs the streak.
-3. Hold Q+O+P and tap C near the end of flight. Check the queued label, then the free hand. Shorten `chalkBuffer.windowSec` if an old tap surprises you.
-4. Hang on one pair after catching. Follow the switch or release cue. Raise `recoveryCue.stallSec` if it interrupts deliberate rests.
-5. Compare normal and multi-bar catches in both cameras. Shorten `catchCamera.settleSec` if the camera trails the hands. Compare Pause → Motion low with the system preference, including during a rope arrest and a free-solo fall.
+1. Catch with Q + P. Stay on the pair, then lift both thumbs and watch the wind swing the body around the same wrist. Try this on both sides of Bar 30. Raise `recoveryCue.stallSec` if the switch hint comes too soon.
+2. Slide to W + O just before contact. Shorten `handoff.graceSec` if the outgoing arm feels sticky. A new touch on Look should never kick a leg, even if you slide back across P.
+3. Lift P halfway through a missed reach and kick again. Lower `reversal.minForwardRadPerSec` if the reversal feels too sharp.
+4. Launch with Q + O + P, keep Q extended, then rest on the landing. Try again with both arms locked: watch the knees rise and the torso fold. Compare `balance.foldRad` if the turn feels too abrupt.
+5. Compare single and multi-bar catches in both cameras. Shorten `catchCamera.settleSec` if the camera trails the hands. Compare Pause → Motion low with the system preference during a rope arrest and a free-solo fall.

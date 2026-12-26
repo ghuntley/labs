@@ -1,7 +1,7 @@
 import { clamp, laneX, mix } from './race.js';
 
-// Centiradians and centimetres. Grip flags interpolate the wrist between
-// planted and free; the secure bar (and therefore rope status) never blends.
+// Centiradians and centimetres. Left/right are wrist poses (0 planted,
+// 1 free). Only the pose interpolates; the secure bar and rope status do not.
 const factors = { p: 100, a: 100, pitch: 100, armL: 100, armR: 100, legL: 100, legR: 100,
   left: 1, right: 1, length: 100, lift: 100, sway: 100, drop: 100, drift: 100 };
 export function packet(p) {

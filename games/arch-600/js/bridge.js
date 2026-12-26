@@ -56,7 +56,7 @@ function banner(red, crest = false) {
     g.fillStyle = '#fff8'; g.fillRect(0, 1, w, 2); g.fillRect(0, h - 4, w, 1);
   });
 }
-// Extrude the same cross section along the physical grip curve. UVs follow
+// Extrude the same cross section along the curve of the bars. UVs follow
 // the formwork, so even the banner curves continuously around the crown.
 function strip(scene, material, a, b, repeats, start = 0, end = 600, steps = 150) {
   const xyz = [], uv = [], indices = [];

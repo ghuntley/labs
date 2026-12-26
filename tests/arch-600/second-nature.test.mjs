@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { STEP, race, tick, input, clearInput, chalkQueued, pose, GAP } from '../../games/arch-600/js/race.js';
+import { STEP, race, tick, input, clearInput, opposed, pose, GAP } from '../../games/arch-600/js/race.js';
 import { tuning } from '../../games/arch-600/js/tuning.js';
 import { recoveryHint } from '../../games/arch-600/js/main.js';
 import { director } from '../../games/arch-600/js/trailer.js';
@@ -8,7 +8,6 @@ import { View } from '../../games/arch-600/js/view.js';
 import { PerspectiveCamera } from '../../games/arch-600/vendor/three.module.min.js';
 
 const press = (r, keys, down = true) => { for (const key of keys) input(r, key, down); };
-const tapChalk = r => { input(r, 'chalk'); input(r, 'chalk', false); };
 function advance(r, seconds) {
   for (let t = STEP; t <= seconds + 1e-10; t += STEP) tick(r);
 }
@@ -16,13 +15,12 @@ function until(r, done, limitSec = 2) {
   for (let t = 0; t < limitSec && !done(); t += STEP) tick(r);
   assert.ok(done(), `unexpected state at bar ${r.bar}: ${r.fall?.reason ?? r.time}`);
 }
-// Measure real contact rather than assuming a fixed wrist or flight duration.
-// Stop on the simulation instant immediately inside/outside the requested window.
-function approach(keys, windowSec, inside, bar = 0) {
-  const r = { ...race(), bar };
-  press(r, keys);
+// Stop one simulation instant inside/outside the handoff window at real contact.
+function approach(inside) {
+  const r = race(), windowSec = tuning.handoff.graceSec;
+  press(r, 'qp');
   const reference = structuredClone(r);
-  until(reference, () => reference.bar > bar);
+  until(reference, () => reference.bar > 0);
   advance(r, reference.time - windowSec + (inside ? STEP : 0));
   const remaining = reference.time - r.time;
   assert.equal(remaining <= windowSec, inside);
@@ -49,7 +47,7 @@ test('a returning arm and re-kicked leg reverse immediately without snapping or 
 
 test('an early cross-body switch still needs a swept catch inside the handoff window', () => {
   for (const inside of [true, false]) {
-    const { r, remaining } = approach('qp', tuning.handoff.graceSec, inside);
+    const { r, remaining } = approach(inside);
     press(r, 'qp', false); press(r, 'wo');
     assert.equal(r.handoff.to, 1);
     assert.deepEqual(r.keys, { q: false, w: true, o: true, p: false });
@@ -66,17 +64,28 @@ test('an early cross-body switch still needs a swept catch inside the handoff wi
 });
 
 test('brief finger overlap bridges contact, but holding all four still tangles', () => {
-  const { r, remaining } = approach('qp', tuning.handoff.graceSec, true);
+  const { r, remaining } = approach(true);
   press(r, 'wo'); advance(r, remaining);
-  assert.equal(r.bar, 1); assert.equal(r.strain, 0); assert.equal(r.move, null);
-  tick(r); assert.ok(r.strain > 0);
+  assert.equal(r.bar, 1); assert.equal(opposed(r), false); assert.equal(r.move, null);
+  tick(r); assert.ok(opposed(r));
   until(r, () => r.fall);
+  assert.ok(r.pitch < tuning.balance.tumblePitchRad);
   assert.equal(r.fall.reason, 'Tangled up'); assert.equal(r.handoff, null);
+});
+
+test('swinging over the balance limit still causes a physical fall', () => {
+  const { maxSwingRad } = tuning.balance;
+  const r = { ...race(), bar: 31, started: true, angle: maxSwingRad - .01, omega: 2 };
+  const returning = { ...structuredClone(r), omega: -2 };
+  tick(r); tick(returning);
+  assert.ok(r.angle > maxSwingRad && returning.angle < maxSwingRad);
+  assert.equal(r.fall.reason, 'Overbalanced'); assert.equal(returning.fall, null);
+  advance(returning, 60); assert.equal(returning.fall, null);
 });
 
 test('releasing the incoming arm or pausing cancels the transfer, even between ticks', () => {
   for (const pause of [true, false]) {
-    const { r, remaining } = approach('qp', tuning.handoff.graceSec, true);
+    const { r, remaining } = approach(true);
     press(r, 'qp', false); press(r, 'wo');
     if (pause) clearInput(r); else press(r, 'wo', false);
     assert.equal(r.handoff, null);
@@ -85,40 +94,41 @@ test('releasing the incoming arm or pausing cancels the transfer, even between t
   }
 });
 
-test('an already released chalk tap fires once on the newly free hand, not on an expired order', () => {
-  for (const inside of [true, false]) {
-    const { r, remaining } = approach('qop', tuning.chalkBuffer.windowSec, inside);
-    tapChalk(r);
-    assert.ok(chalkQueued(r) && !r.chalk);
-    advance(r, remaining);
-    assert.equal(r.bar, 3); assert.equal(chalkQueued(r), false);
-    assert.deepEqual(r.chalk, inside ? { hand: 1, t: 0 } : null);
-    advance(r, .8);
-    assert.equal(r.events.filter(e => e === 'chalk').length, +inside);
-  }
+test('the only hand state is pose and input: no consumables or extra actions on the bar or in flight', () => {
+  const r = race();
+  const fields = new Set(['bar', 'elapsed', 'time', 'cueSinceSec', 'started', 'finished', 'angle', 'omega', 'pitch',
+    'spin', 'arms', 'legs', 'keys', 'handoff', 'sway', 'wind', 'move', 'contact', 'next', 'fall', 'combo', 'chain',
+    'best', 'dynos', 'events']);
+  const check = () => {
+    assert.deepEqual(new Set(Object.keys(r)), fields);
+    for (const arm of r.arms) assert.deepEqual(Object.keys(arm), ['angle', 'velocity']);
+    const before = structuredClone(r);
+    for (const key of ['c', 'shift', 'look', 'unknown']) { input(r, key); input(r, key, false); }
+    assert.deepEqual(r, before);
+  };
+  check(); press(r, 'qop'); until(r, () => r.move); check();
+  assert.deepEqual(new Set(Object.keys(r.move)), new Set(['hand', 'count', 'speed', 'length', 'x', 'y', 'vy', 'duration', 'age', 'perfect']));
+  until(r, () => !r.move); check();
+  assert.equal(r.bar, 3); assert.equal(r.next, 1);
+  press(r, 'qop', false); press(r, 'wo'); until(r, () => r.bar === 4);
 });
 
-test('a newer chalk press replaces the old one; pause, slip, rescue, reset and finish discard it', () => {
-  const { r } = approach('qop', tuning.chalkBuffer.windowSec, false);
-  tapChalk(r); advance(r, .05); tapChalk(r);
-  const paused = structuredClone(r);
-  clearInput(paused); assert.ok(!chalkQueued(paused));
-  press(paused, 'qop'); until(paused, () => !paused.move);
-  assert.equal(paused.bar, 3); assert.ok(!paused.chalk);
-  until(r, () => !r.move); assert.equal(r.chalk.hand, 1);
+test('a mid-flight pause clears all pads; rescue, wipeout and finish ignore further presses', () => {
   for (const bar of [0, 31, 597]) {
-    const { r } = approach('qop', tuning.chalkBuffer.windowSec, true, bar);
-    tapChalk(r); assert.ok(chalkQueued(r));
-    if (bar !== 597) r.grip[r.next] = 0;
+    const r = { ...race(), bar };
+    press(r, 'qop'); until(r, () => r.move);
+    clearInput(r); assert.ok(!Object.values(r.keys).some(Boolean));
+    if (bar === 597) press(r, 'qop');
     until(r, () => !r.move);
     if (bar === 597) assert.ok(r.finished);
-    else {
-      assert.equal(r.fall.reason, 'Grip lost');
-      if (!bar) until(r, () => !r.fall);
+    else assert.equal(r.fall.reason, 'Missed dyno');
+    press(r, 'qwop'); assert.ok(!Object.values(r.keys).some(Boolean));
+    assert.equal(r.handoff, null);
+    if (!bar) {
+      until(r, () => !r.fall);
+      assert.equal(r.contact, null); assert.equal(recoveryHint(r), '');
     }
-    assert.ok(!r.chalk && !chalkQueued(r) && !r.events.includes('chalk'));
   }
-  const fresh = race(); assert.ok(!fresh.handoff && !chalkQueued(fresh) && !fresh.contact);
 });
 
 test('recovery coaching waits for a stalled stroke, reacts to release and clears on a new kick or pause', () => {
@@ -131,7 +141,7 @@ test('recovery coaching waits for a stalled stroke, reacts to release and clears
   input(r, 'p'); assert.equal(recoveryHint(r), '');
   clearInput(r); assert.equal(recoveryHint(r), '');
   advance(r, stallSec + STEP); assert.match(recoveryHint(r), /^Hold (Q \+ P|W \+ O) together$/);
-  input(r, 'chalk'); assert.equal(recoveryHint(r), '');
+  input(r, r.next ? 'w' : 'q'); assert.equal(recoveryHint(r), '');
   const late = race(); press(late, 'qp'); until(late, () => late.bar === 1);
   advance(late, stallSec + STEP); assert.equal(recoveryHint(late), 'Switch to W + O');
 });
@@ -176,7 +186,7 @@ test('reduced motion removes camera kick, helmet bob, fall shake and impact zoom
   }
 });
 
-test('30, 60 and 144 Hz presentation give identical strokes, dynos and chalk timing', t => {
+test('30, 60 and 144 Hz presentation give identical strokes, dynos and resting poses', t => {
   globalThis.window = {};
   t.after(() => { delete globalThis.window; });
   let rig;
@@ -189,9 +199,12 @@ test('30, 60 and 144 Hz presentation give identical strokes, dynos and chalk tim
     d.reset(); press(rig, 'qp'); show(.25);
     press(rig, 'qp', false); press(rig, 'wo'); show(.5);
     const hands = d.state(); assert.equal(hands.bar, 2);
-    d.reset(); press(rig, 'qop'); show(.5); tapChalk(rig); show(.25);
-    assert.equal(rig.bar, 3); assert.equal(rig.chalk.hand, 1);
-    return [hands, d.state(), rig.chalk.t];
+    d.reset(); press(rig, 'qop'); show(.75);
+    assert.equal(rig.bar, 3); assert.equal(rig.next, 1);
+    const dyno = d.state();
+    press(rig, 'qop', false); show(6);
+    assert.equal(rig.bar, 3); assert.equal(rig.fall, null);
+    return [hands, dyno, d.state()];
   }
   const reference = run(60);
   for (const hz of [30, 144]) assert.deepEqual(run(hz), reference);
@@ -216,13 +229,10 @@ test('each feel switch can be disabled for comparison without disabling the core
     t.after(() => { pattern.enabled = previous; });
   };
   disable(tuning.handoff);
-  const { r, remaining } = approach('qp', tuning.handoff.graceSec, true);
+  const { r, remaining } = approach(true);
   press(r, 'qp', false); press(r, 'wo'); advance(r, remaining);
   assert.equal(r.handoff, null); assert.equal(r.bar, 0);
-  disable(tuning.chalkBuffer);
-  const flight = approach('qop', tuning.chalkBuffer.windowSec, true).r;
-  tapChalk(flight); assert.ok(!chalkQueued(flight));
-  until(flight, () => !flight.move); assert.ok(!flight.chalk && flight.bar === 3);
+  const flight = race(); press(flight, 'qop'); until(flight, () => flight.bar === 3);
   disable(tuning.catchCamera);
   assert.deepEqual(camera(flight, 'drone', 0), camera(flight, 'drone', Infinity));
   disable(tuning.reversal);

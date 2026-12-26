@@ -1,4 +1,4 @@
-import { STEP, GAP, laneX, race, pose, tick, input, timing, clamp, slope } from './race.js';
+import { STEP, GAP, laneX, race, pose, tick, input, limbs, timing, clamp, slope } from './race.js';
 
 // Capture is a local, clockless stage. It never creates the SDK, opens a
 // socket, writes bests, plays audio or uses requestAnimationFrame.
@@ -16,7 +16,6 @@ export function director(view) {
     r.angle = params.angle ?? r.angle;
     r.omega = params.omega ?? r.omega;
     r.next = params.hand === 'right' ? 1 : 0;
-    r.grip = params.grip?.slice() ?? [100, 100];
     r.finished = r.bar === 600;
   }
   function putRivals(list) {
@@ -70,8 +69,10 @@ export function director(view) {
     render(); return state();
   }
   function action(name, pressed = true) {
+    const key = name.toLowerCase();
+    if (!limbs.includes(key)) return;
     if (rate) { rate = 0; r.move = null; r.time = time; }
-    input(r, name.toLowerCase(), pressed);
+    input(r, key, pressed);
   }
   reset();
   window.__TRAILER__ = { reset, step, render, state, camera, climber: place, rivals: putRivals, action, canvas,
