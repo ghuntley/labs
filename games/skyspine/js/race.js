@@ -1,6 +1,7 @@
 import { chunk, sector, track, scatter, clamp, mix, smooth, DESCENT, CHUNK } from './course.js';
+import { tuning } from './tuning.js';
 
-export const MAX_SPEED = 25, PUMP_ZONE = 9;
+export const MAX_SPEED = 25, PUMP_ZONE = tuning.pumpZoneM;
 const GRAVITY = 10.8, AIR_ACCEL = 0.55;
 export const tricks = {
   backflip: { name: 'Backflip', duration: 0.92, points: 500, flip: true },
@@ -55,9 +56,20 @@ export function comboName(combo) {
 export function racer(s = 0) {
   return { s, x: 0, vx: 0, v: 10, lean: 0, pitch: 0, air: 0, vy: 0, crash: 0, immunity: 0,
     steer: 0, tuck: false, charge: 0, pump: 0, flight: 0, whip: 0, dust: 0, land: 0, peak: 0,
-    flip: '', flipPhase: 0, queuedFlip: '', trick: '', phase: 0, queuedTrick: '', lastTrick: '',
+    flip: '', flipPhase: 0, queuedFlip: null, trick: '', phase: 0, queuedTrick: null, lastTrick: '', pumpGrace: null,
     combo: [], bank: 0, bankCount: 0,
     time: 0, style: 0, speedPoints: 0, falls: 0, jumps: 0, airtime: 0, bonus: '', flash: 0 };
+}
+// A cancelled touch disarms just its channel. Pause, blur and a fall drop
+// all pending orders, but pausing never rewinds a move already in progress.
+export function disarm(r, name) {
+  if (!name || name === 'tuck') {
+    r.tuck = false;
+    r.charge = r.pump = 0;
+    r.pumpGrace = null;
+  }
+  if (!name || name === 'flip') r.queuedFlip = null;
+  if (!name || name === 'trick') r.queuedTrick = null;
 }
 export const pacers = () => [9, 22, -5].map((s, i) => Object.assign(racer(s), {
   name: ['Rook', 'Echo', 'Pip'][i], bot: true, color: [0, 2, 3][i],
@@ -86,23 +98,31 @@ function roomFor(r, id, dt) {
   const travel = Math.min(MAX_SPEED * t, r.v * t + 0.5 * AIR_ACCEL * t * (t + dt));
   return track(r.s).y + r.air + r.vy * t - 0.5 * GRAVITY * t * (t + dt) > track(r.s + travel).y + 0.1;
 }
+// Only pre-launch orders expire on a clock. An explicit in-air re-tap
+// still commits to the next move in that channel until touchdown.
+function queueMove(r, previous, id) {
+  if (!r.air && !tuning.aerialBufferEnabled) return null;
+  if (id) return { id, untilSec: r.air ? Infinity : r.time + tuning.aerialBufferSec };
+  return previous && r.time <= previous.untilSec + tuning.clockToleranceSec ? previous : null;
+}
 function freestyle(r, keys, dt) {
-  // Separate channels let the rider throw a stunt *during* a rotation.
-  if (keys.flipTap) r.queuedFlip = flipFor(keys.flipTap);
-  if (keys.trickTap) r.queuedTrick = trickFor(r, keys.trickTap);
+  // Resolve the direction on press, not at takeoff or when a thumb lifts.
+  r.queuedFlip = queueMove(r, r.queuedFlip, keys.flipTap && flipFor(keys.flipTap));
+  r.queuedTrick = queueMove(r, r.queuedTrick, keys.trickTap && trickFor(r, keys.trickTap));
+  if (!r.air) return;
   if (!r.flip && (r.queuedFlip || keys.flip)) {
-    const id = r.queuedFlip || flipFor(keys);
+    const id = r.queuedFlip?.id || flipFor(keys);
     if (r.queuedFlip || !r.combo.length || roomFor(r, id, dt)) {
       r.flip = id;
-      r.queuedFlip = '';
+      r.queuedFlip = null;
       r.combo.push(id);
     }
   }
   if (!r.trick && (r.queuedTrick || keys.trick)) {
-    const id = r.queuedTrick || trickFor(r, keys);
+    const id = r.queuedTrick?.id || trickFor(r, keys);
     if (r.queuedTrick || !r.combo.length || roomFor(r, id, dt)) {
       r.trick = r.lastTrick = id;
-      r.queuedTrick = '';
+      r.queuedTrick = null;
       r.combo.push(id);
     }
   }
@@ -116,7 +136,8 @@ function freestyle(r, keys, dt) {
   }
 }
 function clearMoves(r) {
-  r.flip = r.trick = r.queuedFlip = r.queuedTrick = '';
+  r.flip = r.trick = '';
+  r.queuedFlip = r.queuedTrick = null;
   r.flipPhase = r.phase = 0;
   r.combo.length = 0;
 }
@@ -140,20 +161,33 @@ function land(r) {
   clearMoves(r);
   r.flight = r.vy = r.whip = 0;
 }
+const pumpStrength = charge => mix(tuning.minPumpRatio, 1, smooth(0, 1, charge));
 function suspension(r, prev, ground, next, jump, dt) {
   const c = chunk(sector(prev)), lip = c.lip;
   r.land = Math.max(0, r.land - dt * 3.2);
-  // Only a real release produces a jump. Buffer by distance, not time.
+  // An early release still waits by distance, even on a slow approach.
   if (jump && !r.air) {
-    const pop = smooth(0, 1, r.charge);
-    if (prev < lip && lip - prev <= PUMP_ZONE) r.pump = Math.max(r.pump, 0.35 + 0.65 * pop);
-    else r.vy = ground.grade * r.v + 4.4 + 2.4 * pop;
+    if (prev < lip && lip - prev <= PUMP_ZONE) r.pump = Math.max(r.pump, pumpStrength(r.charge));
+    else r.vy = ground.grade * r.v + 4.4 + 2.4 * smooth(0, 1, r.charge);
+  } else if (jump && r.pumpGrace && tuning.latePumpEnabled) {
+    // Add only the missed impulse. Never restart the arc, the combo or the
+    // airtime clock. Grace is measured from the actual lip crossing below.
+    r.v = Math.min(MAX_SPEED, r.v + r.pumpGrace.boostMps);
+    r.vy += r.pumpGrace.liftMps;
+    award(r, 'Perfect pump', tuning.pumpPoints);
   }
+  if (jump || !r.tuck) r.pumpGrace = null;
   if (prev < lip && r.s >= lip) {
-    if (r.pump) award(r, 'Perfect pump', 250);
+    if (r.pump) award(r, 'Perfect pump', tuning.pumpPoints);
     // A minimum roll-out clears the open deck even after a slow approach.
-    r.v = clamp(r.v + r.pump * 2.6, c.gap ? 13 : 10.5, MAX_SPEED);
-    r.vy = 7.35 + c.height * 0.56 + r.pump * 2.1 - r.v * DESCENT / CHUNK;
+    const minSpeed = c.gap ? tuning.minGapRolloutMps : tuning.minRolloutMps;
+    if (tuning.latePumpEnabled && r.tuck && !r.air && !r.pump) {
+      const strength = pumpStrength(r.charge);
+      const boostMps = clamp(r.v + strength * tuning.pumpBoostMps, minSpeed, MAX_SPEED) - Math.max(minSpeed, r.v);
+      r.pumpGrace = { boostMps, liftMps: strength * tuning.pumpLiftMps - boostMps * DESCENT / CHUNK };
+    }
+    r.v = clamp(r.v + r.pump * tuning.pumpBoostMps, minSpeed, MAX_SPEED);
+    r.vy = 7.35 + c.height * 0.56 + r.pump * tuning.pumpLiftMps - r.v * DESCENT / CHUNK;
     r.pump = 0;
     // Only the fraction past the lip is in free flight. A small initial
     // clearance keeps the last centimetres of uphill from eating the jump.
@@ -172,7 +206,8 @@ function suspension(r, prev, ground, next, jump, dt) {
     r.whip += Math.abs(r.steer) * dt;
     if (r.bank) r.flash = r.bank = r.bankCount = 0;
   }
-  r.charge = r.tuck && !r.air && !jump ? clamp(r.charge + dt / 0.7) : 0;
+  if (!r.air || r.flight > tuning.pumpGraceSec + tuning.clockToleranceSec) r.pumpGrace = null;
+  r.charge = r.tuck && !r.air && !jump ? clamp(r.charge + dt / tuning.tuckChargeSec) : 0;
   const target = r.air ? clamp(0.19 + (r.vy + r.v * 0.36) * 0.047 + (r.tuck ? -0.21 : 0), -0.38, 0.77) : -r.land * 0.25;
   r.pitch = mix(r.pitch, target, dt * 11);
 }
@@ -194,31 +229,39 @@ export function step(r, keys, dt) {
   const steer = clamp(keys.steer || 0, -1, 1);
   const rough = smooth(p.width * 0.85, p.width * 1.42, Math.abs(r.x));
   const curve = Math.abs(p.bank), carve = Math.sign(p.bank) * steer;
-  r.steer = mix(r.steer, steer, 12 * dt);
+  // On dirt and timber, drive the bars and tyres in parallel. Filtering the
+  // bars and then filtering their output again made the bike coast sideways.
+  const direct = tuning.quickCarveEnabled && !r.air;
+  const responseSec = r.steer * steer < 0 ? tuning.carveReverseSec :
+    Math.abs(steer) <= Math.abs(r.steer) ? tuning.carveStopSec : tuning.carveStartSec;
+  const response = direct ? 1 - Math.exp(-Math.LN10 * dt / responseSec) : tuning.barResponsePerSec * dt;
+  r.steer = mix(r.steer, steer, response);
   r.tuck = !!keys.tuck;
   const power = 3.8 - p.grade * 9.3 + (r.tuck ? 4.5 : 0);
   const grip = curve * mix(-4.3, 2.7, clamp(carve)) - rough * 12;
   const accel = r.air ? AIR_ACCEL : power + grip - r.v * r.v * 0.016;
   r.v = clamp(r.v + accel * dt, 5, MAX_SPEED);
   const force = clamp(p.curve, -0.072, 0.072) * r.v ** 2 * 0.31 * (1 - p.deck);
-  const lateral = r.air ? r.steer * (r.flip || r.trick ? 0.7 : 2.1) : r.steer * 4.8 - force * 0.12;
-  r.vx = mix(r.vx, lateral - r.x * mix(0.55, 0.08, Math.abs(steer)), dt * (r.air ? 3 : 7));
+  const lateral = r.air ? r.steer * (r.flip || r.trick ? tuning.stuntSteerMps : tuning.airSteerMps) :
+    (direct ? steer : r.steer) * tuning.carveSpeedMps - force * 0.12;
+  const gripResponse = direct ? response : dt * (r.air ? tuning.airResponsePerSec : tuning.groundResponsePerSec);
+  r.vx = mix(r.vx, lateral - r.x * mix(0.55, 0.08, Math.abs(steer)), gripResponse);
   r.x = clamp(r.x + r.vx * dt, -8, 8);
   r.s += r.v * dt;
   r.speedPoints += r.v * dt * smooth(13, MAX_SPEED, r.v) * 6;
   r.lean = mix(r.lean, clamp(p.bank * 0.8 + r.steer * 0.42, -0.88, 0.88), 8.5 * dt);
   const next = track(r.s);
   suspension(r, prev, p, next, keys.jump, dt);
-  if (r.air) freestyle(r, keys, dt);
+  freestyle(r, keys, dt);
   // Check the actual landing surface before awarding any flight points.
   const bail = !r.air && unsafe(r);
   const hit = bail ? 'Bailed flip' : !r.immunity && collision(r, next);
   if (hit) {
     r.crash = 1.12;
     r.falls++;
-    r.tuck = false;
+    disarm(r);
     clearMoves(r);
-    r.v = r.air = r.charge = r.pump = r.bank = r.bankCount = 0;
+    r.v = r.air = r.bank = r.bankCount = 0;
     r.bonus = hit;
   } else if (!r.air && r.flight) land(r);
   r.peak = Math.max(r.peak, r.v);

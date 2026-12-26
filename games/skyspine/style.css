@@ -12,7 +12,7 @@ body,html{width:100%;height:100%;margin:0;overflow:hidden;overscroll-behavior:no
 #game svg{width:1.45em;height:1.45em;fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round;stroke-width:2;flex:none;pointer-events:none}
 #game button{border:0;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:.4em;min-width:46px;min-height:46px;font:inherit;letter-spacing:.04em;text-transform:uppercase;color:inherit;touch-action:manipulation;background:#253145;border-radius:4px;transition:background .14s,color .14s,scale .14s}
 #game button:focus-visible{outline:3px solid #fff;outline-offset:2px}
-#game button:active,#game button[aria-pressed=true]:not(#sound){scale:.94}
+#game button:active,#game #drive button[aria-pressed=true]{scale:.94}
 #scene,#game section,#lines,#labels{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 #scene{display:block;touch-action:none;pointer-events:auto}
 #game button{pointer-events:auto}
@@ -57,6 +57,10 @@ kbd:last-child{margin-right:.18em}
 .sheet .options button{flex:1;white-space:nowrap}
 #game #endRun{color:var(--lime);border:1px solid #d3ff2988}
 #pauseStats{letter-spacing:.04em}
+#game .motion{width:100%;justify-content:space-between;padding:0 1em}
+#paused .motion{margin-top:10px}
+.motion::after{content:'Off';color:#d1e2f9}
+.motion[aria-pressed=true]::after{content:'On';color:var(--lime)}
 #stats b,#total{overflow-wrap:anywhere}
 #stats{display:flex;justify-content:space-between;margin:20px 0 28px;color:#bfcde2;letter-spacing:.05em;font-size:14px}
 #stats b{display:block;color:var(--lime);font-size:25px}
@@ -121,6 +125,13 @@ kbd:last-child{margin-right:.18em}
 .marker{position:absolute;top:0;left:0;font-size:13px;padding:3px 7px;background:#0c1421e3;border-radius:3px;white-space:pre;letter-spacing:.035em;box-shadow:inset 3px 0 var(--kit)}
 .marker::before{content:'';position:absolute;left:50%;bottom:-4px;transform:translateX(-50%);border-top:5px solid var(--kit);border-inline:5px solid transparent}
 #lines{background:repeating-conic-gradient(from 22deg,transparent 0 6.7deg,#fff8 6.74deg 6.88deg,transparent 6.95deg 12deg,#fff6 12.2deg 12.3deg,transparent 12.38deg 21deg);mask:radial-gradient(ellipse,transparent 53%,#000 98%);-webkit-mask:radial-gradient(ellipse,transparent 53%,#000 98%);opacity:0}
+/* Keep the text, multiplier and upright warning without the bright bank
+   pulse, streaks or button movement. The same setting steadies both views. */
+[data-motion=reduced] #lines{display:none}
+[data-motion=reduced] #callout.bank{animation:none;background:var(--ink);color:var(--lime);border-color:var(--lime)}
+[data-motion=reduced] .bank #combo{color:white}
+[data-motion=reduced] #game button,[data-motion=reduced] #knob{transition:none;scale:none}
+[data-motion=reduced] #game #drive button[aria-pressed=true]{scale:none;filter:none;box-shadow:none}
 #drive{position:absolute;display:none;bottom:var(--bottom);left:var(--left);right:var(--right);justify-content:space-between;align-items:flex-end}
 /* Scale both thumb zones with the short edge, not the landscape width. */
 #stick{

@@ -24,6 +24,13 @@ export const aerial_points_are_pending_until_a_clean_landing = always(() => {
   return /^×[1-9]\d*\s+\+\d/.test(u.combo) && /flip|360|barrel|tailwhip|barspin|tabletop|superman|no-hander|nac-nac/.test(u.cue) &&
     (u.banked ? !u.airborne && !u.risk && u.landing === 'boost' : u.airborne && u.landing === (u.risk ? 'rotating' : 'upright'));
 });
+export const motion_switches_agree_and_reduction_removes_streaks_and_bank_pulse = always(() => {
+  const u = ui.current;
+  if (!u.rendered) return true;
+  const reduced = u.motion === 'reduced';
+  return (reduced || u.motion === 'full') && u.motionButtons.every(value => value === String(reduced)) &&
+    (!reduced || (!u.streaks && u.bankAnimation === 'none'));
+});
 export const bounded_webgl_surface_in_both_cameras = always(() => !ui.current.rendered || ui.current.framebuffer);
 export const valid_race_telemetry = always(() => {
   const u = ui.current;

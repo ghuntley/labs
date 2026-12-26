@@ -119,6 +119,7 @@ export class View {
     this.bloom?.finish();
   }
   title(t) {
+    if (this.steady) t = 0;
     const { camera, aspect } = this, portrait = aspect < 0.92;
     this.hideTags();
     this.base = origin(0);
@@ -176,19 +177,19 @@ export class View {
     renderer.setScissorTest(false);
     renderer.setViewport(0, 0, renderer.domElement.width, renderer.domElement.height);
   }
-  draw(r, riders, chase, dt) {
-    const { camera, renderer, aspect } = this;
-    const base = this.base = origin(sector(r.s));
+  follow(r, pose, chase, dt) {
+    const { camera, aspect, base, steady } = this;
     const p = track(r.s), near = track(r.s + 2), far = track(r.s + 15);
-    const kick = smooth(16, 25, r.v), shake = r.air ? 0 : 0.009 * Math.sin(r.s * 2.7) + 0.006 * Math.cos(r.s * 5.1);
+    const kick = smooth(16, 25, r.v);
+    const shake = steady || r.air ? 0 : 0.009 * Math.sin(r.s * 2.7) + 0.006 * Math.cos(r.s * 5.1);
     const fall = r.crash ? smooth(1.12, 0.45, r.crash) : 0;
     const target = Math.atan((far.y - near.y) / 13);
     this.pitch = mix(this.pitch ?? target, target, 1 - Math.exp(-dt * 9));
-    const flight = smooth(0, 8, r.air), pose = this.local(r, chase);
-    camera.fov = (aspect < 1 ? 89 : 66) + kick * 12 + flight * 7 - r.land * 3;
+    const flight = smooth(0, 8, r.air);
+    camera.fov = (aspect < 1 ? 89 : 66) + (steady ? 0 : kick * 12 + flight * 7 - r.land * 3);
     camera.rotation.order = 'YXZ';
     if (chase) {
-      const behind = track(r.s - 4.66), orbit = smooth(0, 4, r.air);
+      const behind = track(r.s - 4.66), orbit = steady ? 0 : smooth(0, 4, r.air);
       // Orbit the pivot in flight, not the spinning bike. Leave room for a
       // whipped rear wheel or extended legs on narrow portrait screens.
       const narrow = smooth(0.76, 0.42, aspect);
@@ -202,15 +203,29 @@ export class View {
       camera.position.copy(place(r.s - 4.66 + orbit * 2.6, r.x * 0.69 + orbit * 2.67, 2.62 + r.air - orbit * 1.42, base));
       camera.position.lerp(aim, -0.34 * narrow * smooth(0, 2.5, r.air));
       camera.lookAt(aim);
-      camera.rotation.z = -r.lean * 0.11 + behind.bank * 0.03;
+      camera.rotation.z = steady ? 0 : -r.lean * 0.11 + behind.bank * 0.03;
     } else {
       const crouch = r.tuck ? 0.11 + 0.1 * r.charge : 0;
-      camera.position.copy(place(r.s, r.x, 1.61 + r.air + shake - 0.21 * r.land - crouch - fall * 0.85, base));
-      camera.rotation.x = mix(this.pitch * 0.74 - 0.08, -0.57, flight) + r.pitch * 0.14 - r.air * 0.009 + shake * 0.29 + r.land * 0.043
-        + pose.pitch - pose.extend * 0.31 - pose.kick * 0.4;
-      camera.rotation.y = -mix(p.yaw, track(r.s + 7).yaw, 0.72) - r.steer * 0.072 + r.x * 0.06 + pose.yaw;
-      camera.rotation.z = -r.lean * 0.365 - r.steer * 0.032 - fall * 1.07 + pose.roll + pose.table * 0.22;
+      const bob = steady ? 0 : shake - 0.21 * r.land - crouch - fall * 0.85;
+      camera.position.copy(place(r.s, r.x, 1.61 + r.air + bob, base));
+      // Keep looking down the trail even when the rider is upside down.
+      const pitch = mix(this.pitch * 0.74 - 0.08, -0.57, flight);
+      const yaw = -mix(p.yaw, track(r.s + 7).yaw, 0.72) + r.x * 0.06;
+      camera.rotation.set(pitch, yaw, 0);
+      if (!steady) {
+        camera.rotation.x += r.pitch * 0.14 - r.air * 0.009 + shake * 0.29 + r.land * 0.043
+          + pose.pitch - pose.extend * 0.31 - pose.kick * 0.4;
+        camera.rotation.y += pose.yaw - r.steer * 0.072;
+        camera.rotation.z = -r.lean * 0.365 - r.steer * 0.032 - fall * 1.07 + pose.roll + pose.table * 0.22;
+      }
     }
+    return shake;
+  }
+  draw(r, riders, chase, dt) {
+    const { camera, renderer, aspect } = this;
+    const base = this.base = origin(sector(r.s));
+    const pose = this.local(r, chase);
+    const shake = this.follow(r, pose, chase, dt);
     this.lighting(r.s, r.time, false, riders.some(o => o.live && o.s <= r.s + 1.45 && o.s > r.s - 60));
     this.hideTags();
     const shown = [r];

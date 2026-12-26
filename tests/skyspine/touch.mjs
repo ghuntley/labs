@@ -5,7 +5,11 @@ const browser = await launch();
 try {
   for (const [w, h] of [[390, 844], [844, 390], [320, 568]]) {
     const { page, open, tap, center, touch, view } = await phone(browser, w, h);
+    await page.emulateMedia({ reducedMotion: 'reduce' });
     await open();
+    assert.equal(await page.getAttribute('#motion', 'aria-pressed'), 'true');
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await page.waitForSelector('body[data-motion=full]');
     // Freeze physics and draw only on a screen/camera change for the layout
     // and capture checks. The next test advances the actual fixed-step loop.
     await page.evaluate(async () => {
@@ -19,7 +23,17 @@ try {
         frame.call(this, now);
       };
     });
-    await tap('help'); await page.waitForSelector('#guide[open]'); await tap('closeHelp');
+    await tap('help'); await page.waitForSelector('#guide[open]');
+    await tap('motion'); await page.waitForSelector('body[data-motion=reduced]');
+    assert.equal(await page.getAttribute('#pauseMotion', 'aria-pressed'), 'true');
+    if (w === 390) {
+      await touch('touchStart', { x: w / 2, y: h * 0.7 });
+      for (const y of [0.65, 0.55, 0.45, 0.35]) await touch('touchMove', { x: w / 2, y: h * y });
+      await touch('touchEnd');
+      await page.waitForFunction(() => document.getElementById('guide').scrollTop > 0);
+      await page.locator('#closeHelp').scrollIntoViewIfNeeded();
+    }
+    await tap('closeHelp');
     await tap('sound');
     assert.equal(await page.getAttribute('#sound', 'aria-pressed'), 'false');
     await tap('sound'); await tap('play'); await view('play');
@@ -93,6 +107,8 @@ try {
     await touch('touchStart', point(radius));
     await page.keyboard.press('Escape'); await view('paused');
     await touch('touchEnd');
+    await tap('pauseMotion'); await page.waitForSelector('body[data-motion=full]');
+    assert.equal(await page.getAttribute('#motion', 'aria-pressed'), 'false');
     await tap('resume'); await view('play'); await centered();
     await tap('tuck'); await tap('trick'); await tap('pause'); await view('paused');
     await tap('resume'); await view('play');
@@ -105,7 +121,15 @@ try {
     assert.deepEqual(await page.locator('#labs-category option').evaluateAll(opts => opts.map(o => o.value)), ['distance-v1', 'score-v2']);
     // The bottom-anchored sheet moves its header as live scores arrive.
     await page.waitForFunction(() => document.getElementById('labs-feed').textContent === 'Live');
-    await tap('labs-progress'); await page.waitForSelector('#labs-checkpoints'); await tap('labs-close');
+    await tap('labs-progress'); await page.waitForSelector('#labs-checkpoints');
+    if (w === 390) {
+      await page.locator('#labs-devices summary').tap();
+      await page.locator('#labs-code').tap();
+      await page.keyboard.type('sample');
+      assert.equal(await page.inputValue('#labs-code'), 'sample');
+      assert.equal(await page.evaluate(() => visualViewport.scale), 1);
+    }
+    await tap('labs-close');
     await page.close();
     console.log(`ok: ${w}x${h} circular analogue stick, four simultaneous controls, cancel, pinch, double tap, pause/resume and progress`);
   }
@@ -122,7 +146,7 @@ try {
         start.call(this);
         if (window.advance) return;
         this.frame = () => {};
-        window.lineUp = () => { this.r.s = chunk(0).lip - 0.01; this.r.v = 18; };
+        window.lineUp = (distance = 0.01) => { this.r.s = chunk(0).lip - distance; this.r.v = 18; };
         const hits = [], hit = this.audio.hit.bind(this.audio);
         this.audio.hit = kind => { hits.push(kind); hit(kind); };
         window.advance = ms => {
@@ -228,6 +252,27 @@ try {
     const bail = await advance(500);
     assert.ok(bail.crash && bail.falls === 1 && !bail.bank && !bail.combo.length);
     assert.match(await page.textContent('#cue'), /Bailed flip/);
+    // Release both touch buttons before takeoff, but keep the preload held
+    // through the lip. A pause before launch must discard all three orders.
+    for (const pause of [true, false]) {
+      await page.keyboard.press('r');
+      await page.evaluate(() => window.lineUp(1.8));
+      await page.keyboard.down('Space'); await tap('flip'); await tap('trick');
+      assert.ok(!(await advance(50)).air);
+      if (pause) {
+        await tap('pause'); await view('paused'); await tap('pauseMotion');
+        await tap('resume'); await view('play');
+      }
+      assert.ok((await advance(100)).air);
+      await page.keyboard.up('Space');
+      const roll = await advance(25);
+      assert.deepEqual(roll.combo, pause ? [] : ['frontflip', 'tailwhip']);
+      assert.equal(roll.style, pause ? 0 : 250);
+    }
+    const steady = await advance(390);
+    assert.ok(steady.up > 0 && steady.pitchAngle < -3);
+    assert.equal(await page.textContent('#catch'), 'Rotating');
+    assert.equal(await page.isVisible('#lines'), false);
     assert.equal(await page.evaluate(() => visualViewport.scale), 1);
     await page.close();
     console.log('ok: native preload, pause, directional combos, double inversion, boost and late flip bail');

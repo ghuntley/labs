@@ -3,7 +3,8 @@ import { kits } from './bike.js';
 import { controls } from './input.js';
 import { Effects } from './audio.js';
 import { chunk, sector, clamp, track, place } from './course.js';
-import { racer, pacers, step, pace, distance, score, rank, ordinal, records, unsafe, comboName, comboScore, MAX_SPEED, PUMP_ZONE } from './race.js';
+import { racer, pacers, disarm, step, pace, distance, score, rank, ordinal, records, unsafe, comboName, comboScore, MAX_SPEED, PUMP_ZONE } from './race.js';
+import { tuning } from './tuning.js';
 import { encode, liveRidge, Peer } from './net.js';
 
 const $ = id => document.getElementById(id);
@@ -14,7 +15,7 @@ function text(id, value) {
 function optional(fn) {
   try { return fn(); } catch { /* Local riding never depends on storage or the service. */ }
 }
-const TICK = 1 / 120;
+const motionKey = 'skyspine.reduceMotion';
 const blank = { bestDistance: 0, bestScore: 0, runs: 0, classic: null };
 
 export class Race {
@@ -23,12 +24,13 @@ export class Race {
     this.audio = new Effects();
     this.press = this.press.bind(this);
     this.input = controls(this.press, () => this.audio.unlock(), name => {
-      const r = this.r;
-      if (!r) return;
-      if (!name || name === 'tuck') { r.tuck = false; r.charge = r.pump = 0; }
-      if (!name || name === 'flip') r.queuedFlip = '';
-      if (!name || name === 'trick') r.queuedTrick = '';
-    });
+      if (this.r) disarm(this.r, name);
+    }, tuning);
+    // Apply before the first title draw, even if progress never loads.
+    this.motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+    this.motionChoice = optional(() => localStorage.getItem(motionKey));
+    this.motionQuery.addEventListener('change', () => this.syncMotion());
+    this.syncMotion();
     this.progress = { data: blank };
     this.soundIcon();
     this.peers = new Map();
@@ -109,6 +111,13 @@ export class Race {
   record(data) {
     $('record').hidden = !data.bestDistance;
     text('best', distance(data.bestDistance || 0));
+  }
+  syncMotion() {
+    const reduced = this.motionChoice == null ? this.motionQuery.matches || tuning.steadyCameraEnabled : this.motionChoice === 'yes';
+    this.view.steady = reduced;
+    document.body.dataset.motion = reduced ? 'reduced' : 'full';
+    for (const id of ['motion', 'pauseMotion']) $(id).setAttribute('aria-pressed', String(reduced));
+    if (this.screen !== 'play') this.last = 0;
   }
   soundIcon() {
     $('sound').setAttribute('aria-pressed', String(this.audio.enabled));
@@ -206,6 +215,11 @@ export class Race {
   drop() { return Math.max(0, -place(this.r.s, this.r.x, this.r.air).y); }
   press(id) {
     if (id === 'closeHelp') return $('guide').close();
+    if (id === 'motion' || id === 'pauseMotion') {
+      this.motionChoice = this.view.steady ? 'no' : 'yes';
+      optional(() => localStorage.setItem(motionKey, this.motionChoice));
+      return this.syncMotion();
+    }
     if (document.querySelector('dialog[open]')) return;
     if (id === 'ranking' || id === 'boards') {
       if ($('labs-open')) return $('labs-open').click();
@@ -288,9 +302,9 @@ export class Race {
     text('catch', !count ? '' : r.bank ? 'Boost' : risk ? 'Rotating' : 'Upright');
   }
   frame(now) {
-    const dt = this.last ? clamp((now - this.last) / 1000, 0, 0.5) : 0;
+    const dt = this.last ? clamp((now - this.last) / 1000, 0, tuning.maxCatchUpSec) : 0;
     if (this.screen === 'title') {
-      if (!this.last || dt > 1 / 24) { this.last = now; this.view.title(now / 1000); }
+      if (!this.last || (!this.view.steady && dt > 1 / 24)) { this.last = now; this.view.title(now / 1000); }
       return;
     }
     if (this.screen !== 'play') {
@@ -300,12 +314,15 @@ export class Race {
     this.last = now;
     const r = this.r, keys = this.input.keys;
     this.accumulator += dt;
-    while (this.accumulator >= TICK) {
+    // A fractional remainder one rounding error below a whole step must
+    // not delay an edge until the next render (notably at exactly 60 Hz).
+    const { stepSec, clockToleranceSec } = tuning;
+    while (this.accumulator + clockToleranceSec >= stepSec) {
       const prev = r.s, air = r.air, down = r.crash, flip = r.flip, trick = r.trick;
-      step(r, keys, TICK);
+      step(r, keys, stepSec);
       keys.jump = keys.flipTap = keys.trickTap = false;
       if (!!down !== !!r.crash) this.input.clear();
-      this.bots.forEach((b, i) => pace(b, i, r, TICK));
+      this.bots.forEach((b, i) => pace(b, i, r, stepSec));
       if (!air && r.air) this.audio.hit('jump');
       if ((!flip && r.flip) || (!trick && r.trick)) this.audio.hit('spin');
       if (r.air && ((flip && !r.flip) || (trick && !r.trick))) this.audio.hit('catch');
@@ -318,7 +335,7 @@ export class Race {
         this.milestone = r.time + 1.5;
         this.checkpoint(false);
       }
-      this.accumulator -= TICK;
+      this.accumulator -= stepSec;
     }
     const riders = this.field(now);
     this.audio.update(r);

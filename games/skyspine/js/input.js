@@ -10,7 +10,8 @@ function physicalKey({ code, key, location }) {
   if (/^[a-z]$/i.test(key)) return 'Key' + key.toUpperCase();
   return key === ' ' ? 'Space' : key;
 }
-export function controls(press, unlock, disarm) {
+// Other games share this adapter. Keep their original opposite-key policy.
+export function controls(press, unlock, disarm, options = {}) {
   const $ = id => document.getElementById(id);
   const stick = $('stick'), knob = $('knob');
   const held = new Map(), keys = { steer: 0, stickY: 0 };
@@ -20,12 +21,18 @@ export function controls(press, unlock, disarm) {
   const raw = { passive: false };
   for (const type of ['gesturestart', 'gesturechange', 'gestureend']) $('game').addEventListener(type, cancel, raw);
   function steer() {
-    let left = false, right = false;
+    // Map order is physical press order. Removing the newest key restores
+    // the previous alias, or the still-captured stick if no keys remain.
+    let direction;
     for (const control of held.values()) {
-      if (control === -1) left = true;
-      if (control === 1) right = true;
+      if (typeof control !== 'number') continue;
+      if (!options.newestDirectionEnabled && direction && direction !== control) {
+        direction = 0;
+        break;
+      }
+      direction = control;
     }
-    keys.steer = left || right ? Number(right) - Number(left) : stickX;
+    keys.steer = direction ?? stickX;
   }
   function move(e) {
     if (!drag || drag.id !== e.pointerId) return;

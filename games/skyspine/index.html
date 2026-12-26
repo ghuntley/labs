@@ -75,6 +75,7 @@
         <p id="pauseStats"></p>
         <button class="primary" id="resume">Resume <svg><use href="#chevrons"/></svg></button>
         <div class="options"><button id="restart">Restart</button><button id="quit">Menu</button><button id="endRun">End run</button></div>
+        <button id="pauseMotion" class="motion" aria-pressed="false">Reduce motion</button>
       </div>
     </section>
     <section id="result" class="veil" hidden>
@@ -87,10 +88,12 @@
     </section>
     <dialog id="guide" class="sheet" aria-label="How to play">
       <button id="closeHelp" aria-label="Close help"><svg><use href="#closeIcon"/></svg></button>
-      <h2>Ride guide</h2><p>Drag the stick to carve. Push further to turn harder. Keep your left thumb on the stick and use your right for jumps and aerials.</p>
+      <h2>Ride guide</h2>
+      <button id="motion" class="motion" aria-pressed="false">Reduce motion</button>
+      <p>Drag the stick to carve. Push further to turn harder. Keep your left thumb on the stick and use your right for jumps and aerials.</p>
       <dl><dt>Steer</dt><dd>A D / ← →</dd><dt>Tuck / Jump</dt><dd>W / ↑ / Space</dd><dt>Flip</dt><dd>S / ↓ / F</dd><dt>Trick</dt><dd>E / J / Either Shift</dd><dt>Camera</dt><dd>C</dd><dt>Restart / Pause</dt><dd>R / Esc</dd></dl>
-      <p>Hold to tuck, release to jump. Tap for a quick hop or charge for a higher ollie. Every 125 m brings a new jump. Kickers launch automatically. Release on the chevrons for an extra pump.</p>
-      <p>In the air, tap Flip to throw a Backflip. Hold or tap again in big air for a Double Backflip. Pick a direction before you press:</p>
+      <p>Hold to tuck, release to jump. Tap for a quick hop or charge for a higher ollie. Every 125 m brings a new jump. Kickers launch automatically. Release on the chevrons for an extra pump. If you’re still tucked at the lip, you have a moment to release after takeoff.</p>
+      <p>Tap Flip or Trick just before takeoff to start the move as you leave the ground. In the air, tap Flip to throw a Backflip. Hold or tap again in big air for a Double Backflip. Pick a direction before you press:</p>
       <dl><dt>Stick ↑ or Tuck</dt><dd>Frontflip</dd><dt>← + Flip</dt><dd>360 Cork</dd><dt>→ + Flip</dt><dd>Barrel Roll</dd></dl>
       <p>Tap Trick for a Tailwhip, then tap again or hold to cycle stunts. Stick up picks Barspin, down picks No-Hander. Steer left for Tabletop or Nac-Nac, right for Superman or No-Hander.</p>
       <p>Throw a Trick during a Flip! Each move multiplies your points. Hold to chain moves while there’s time, or risk a late tap. Land upright to bank the combo and boost speed. Touch down mid-flip and you lose it all.</p>

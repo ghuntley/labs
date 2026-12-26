@@ -3,7 +3,8 @@ import test from 'node:test';
 import { readFile, readdir } from 'node:fs/promises';
 import { CHUNK } from '../../games/skyspine/js/course.js';
 import { controls } from '../../games/skyspine/js/input.js';
-import { racer, step } from '../../games/skyspine/js/race.js';
+import { disarm, racer, step } from '../../games/skyspine/js/race.js';
+import { tuning } from '../../games/skyspine/js/tuning.js';
 const read = path => readFile(new URL(`../../games/skyspine/${path}`, import.meta.url), 'utf8');
 const html = await read('index.html');
 
@@ -38,7 +39,7 @@ test('one stick and three distinct actions, documented for touch and keyboard', 
   }
 });
 
-function setup(t) {
+function setup(t, options = tuning) {
   const buttons = ['tuck', 'flip', 'trick'];
   const nodes = Object.fromEntries([...buttons, 'scene', 'game', 'drive', 'stick', 'knob'].map(id => [id, Object.assign(new EventTarget(), {
     id, style: {}, offsetWidth: 60, classList: { add() {}, remove() {} },
@@ -50,9 +51,7 @@ function setup(t) {
   globalThis.document = { getElementById: id => nodes[id], querySelector: () => null, body: { dataset: { screen: 'play' } } };
   t.after(() => { delete globalThis.window; delete globalThis.document; });
   const r = racer(), commands = [];
-  const input = controls(id => commands.push(id), () => {}, name => {
-    if (!name || name === 'tuck') r.charge = r.pump = 0;
-  });
+  const input = controls(id => commands.push(id), () => {}, name => disarm(r, name), options);
   const key = (type, code) => window.dispatchEvent(Object.assign(new Event(type), { code }));
   const pointer = (type, name = 'tuck', pointerId = 1, x = 0, y = 0) => {
     const target = type === 'pointerdown' || type === 'lostpointercapture' ? nodes[name] : window;
@@ -89,10 +88,14 @@ test('all keyboard aliases share analogue steering, preserve tap direction and n
     const rider = racer(), coast = racer();
     key('keydown', code);
     assert.ok(keys.flip && !('brake' in keys));
-    for (let i = 0; i < 65; i++) { step(rider, keys, 1 / 120); step(coast, {}, 1 / 120); }
+    while (rider.time < 0.54) {
+      step(rider, keys, tuning.stepSec); step(coast, {}, tuning.stepSec);
+      keys.flipTap = false; // Race.frame consumes one press, not a new tap on every step.
+    }
     assert.deepEqual(rider, coast);
     key('keyup', code);
-    step(rider, { ...keys, jump: true }, 1 / 120);
+    key('keydown', code); key('keyup', code);
+    step(rider, { ...keys, jump: true }, tuning.stepSec);
     assert.equal(rider.flip, 'backflip');
     clear();
   }
@@ -113,6 +116,30 @@ test('all keyboard aliases share analogue steering, preserve tap direction and n
   }
   for (const code of ['KeyC', 'KeyR', 'Escape']) key('keydown', code);
   assert.deepEqual(commands, ['camera', 'restart', 'pause']);
+});
+
+test('newest physical direction wins through overlaps and restores aliases, then the captured stick', t => {
+  const { key, pointer, keys, clear } = setup(t);
+  pointer('pointerdown', 'stick', 7, -28);
+  assert.ok(Math.abs(keys.steer + 0.5) < 1e-9);
+  key('keydown', 'KeyA'); key('keydown', 'ArrowRight');
+  window.dispatchEvent(Object.assign(new Event('keydown'), { code: 'KeyA', repeat: true }));
+  assert.equal(keys.steer, 1);
+  key('keydown', 'KeyF'); key('keyup', 'KeyF');
+  key('keydown', 'ArrowLeft');
+  assert.equal(keys.steer, -1);
+  assert.equal(keys.flipTap.steer, 1);
+  key('keyup', 'ArrowLeft'); assert.equal(keys.steer, 1);
+  key('keyup', 'ArrowRight'); assert.equal(keys.steer, -1);
+  key('keyup', 'KeyA'); assert.ok(Math.abs(keys.steer + 0.5) < 1e-9);
+  key('keydown', 'KeyD'); clear(); key('keyup', 'KeyD');
+  assert.equal(keys.steer, 0);
+});
+
+test('the shared input adapter retains neutral overlap without the Skyspine switch', t => {
+  const { key, keys } = setup(t, {});
+  key('keydown', 'KeyD'); key('keydown', 'KeyA');
+  assert.equal(keys.steer, 0);
 });
 
 test('radial stick has a dead zone, continuous throw and independent capture, even when capture fails', t => {
