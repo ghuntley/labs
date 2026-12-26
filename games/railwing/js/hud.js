@@ -1,5 +1,6 @@
 import { clamp, LENGTH, CLEARANCE, FLARE_HEIGHT, MIN_ROLL, matched, ready, trim, multiplier, drones } from './flight.js';
 import { GANTRY_REACH, underBridge } from './corridor.js';
+import { tuning } from './tuning.js';
 
 export const el=id=>document.getElementById(id);
 export function text(id,value) {
@@ -25,7 +26,8 @@ export function instruction(f) {
     if (f.v<1.7) return ['Power up','Increase throttle','warn'];
     if (ready(f)) {
       const urgent=cargo ? cargo.s-f.s<29 : f.s>74;
-      return [urgent?cargo?'High car!':'Runway end!':'Lift off',touch()?'Hold boost to climb':'Hold Space to climb',urgent?'warn':'good'];
+      const hint=f.boost?'Boosting · Hold the centreline':touch()?'Tap Boost to climb':'Tap Space to climb';
+      return [urgent?cargo?'High car!':'Runway end!':'Lift off',hint,urgent?'warn':'good'];
     }
     return ['Rollout',`${Math.floor(f.roll)} / ${MIN_ROLL} m  ·  Precision ×${multiplier(f)}`];
   }
@@ -56,7 +58,7 @@ export function instruction(f) {
   if (f.h<FLARE_HEIGHT) return [f.flaring?'Flaring':'Flare',f.flaring?'Ease onto the deck':touch()?'Hold flare for a soft landing':'Hold Space for a soft landing'];
   return ['On approach',Math.abs(f.x)>CLEARANCE ? 'Line up with the strip' : 'Glide onto the blue strip'];
 }
-export function instruments(f,train,cam) {
+export function instruments(f,train,cam,reduced) {
   el('hud').dataset.phase=f.phase;
   el('hud').dataset.camera=cam;
   text('cameraName',cameraNames[cam]);
@@ -70,7 +72,7 @@ export function instruments(f,train,cam) {
   if (!badge.hidden) text('bonus',`+${fx.points} ${tricks[fx.kind]}`);
   if (!badge.hidden && badge.dataset.trick!==fx.kind) {
     badge.dataset.trick=fx.kind;
-    badge.animate?.([{scale:'.53',opacity:0},{scale:'1.17',offset:.55},{scale:'1',opacity:1}],{duration:230});
+    if (!reduced) badge.animate?.([{scale:'.53',opacity:0},{scale:'1.17',offset:.55},{scale:'1',opacity:1}],{duration:1000*tuning.motion.bonusPopSec});
   }
   if (!fx) delete badge.dataset.trick;
   text('speed',Math.round(3.6*(train.speed+f.v)));
@@ -103,7 +105,7 @@ export function instruments(f,train,cam) {
   const [callout,hint,kind='']=instruction(f);
   if (el('callout').textContent!==callout) {
     text('callout',callout);
-    el('callout').animate?.([{scale:'.84',opacity:.52},{scale:'1.07',offset:.6},{scale:'1',opacity:1}],{duration:215});
+    if (!reduced) el('callout').animate?.([{scale:'.84',opacity:.52},{scale:'1.07',offset:.6},{scale:'1',opacity:1}],{duration:1000*tuning.motion.cuePopSec});
   }
   text('hint',hint); el('cue').dataset.kind=kind;
 }
@@ -145,13 +147,13 @@ export function showResult(f,best) {
     'Train outran you':'Add throttle. The green band gives you a little extra speed over the train.',
     'Short of the deck':'Climb slightly to clear the back of the train before descending.',
     'Wheel off the edge':'Keep your alignment within 69 cm of centre until liftoff.',
-    'Ran out of runway':'Hold Boost or Space once you’ve rolled 20 m. Take off before the yellow arrows end.',
+    'Ran out of runway':'Tap Boost or Space as you reach 20 m. Take off before the yellow arrows end.',
     'Missed the runway':'Release the stick to descend. Aim for the white stripes at the back of the train.',
-    'Hard landing':'Level the wings and hold Flare or Space below 2 m to slow your descent.',
+    'Hard landing':`Level the wings and hold Flare or Space below ${FLARE_HEIGHT} m to slow your descent.`,
     'Too fast on contact':'Move the throttle into the green and hold Flare just before touchdown.',
     'Bird strike':'Engine out! Let the plane glide below the V. Keep the propeller and canopy clear.',
     'High car strike':'Touch down near the rear stripes and boost as soon as you’ve rolled 20 m. Leave room to climb!',
-    'Gantry strike':'Dive under the flashing lights with level wings or climb right over the truss.',
+    'Gantry strike':'Dive under the signal lights with level wings or climb right over the truss.',
     'Drone strike':'Watch for drones. Climb or dive to keep your wings clear.',
     'Off course':'Steer gently, then release to level the wings.',
   };

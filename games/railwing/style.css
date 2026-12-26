@@ -66,6 +66,10 @@ h1 span:before{left:.61em}h1 span:after{right:.61em}
 #game #modes button:not(.close){display:block;padding:16px;font-size:22px;letter-spacing:.04em}
 #modes small{display:block;margin-top:6px}
 #helpSheet{text-align:left;width:min(485px,94vw)}
+#game #helpSheet #motion{justify-content:space-between;padding:0 .8em;font-size:clamp(13px,3.8vw,16px)}
+#motionState{color:var(--gold)}
+body[data-motion=reduced] #game button{transition:none;translate:none}
+body[data-motion=reduced] #hud[data-phase=out]{box-shadow:none}
 #helpSheet h2,#modes h2{font-size:clamp(26px,8.5vw,34px);padding-right:46px}
 .sheet dl{display:grid;grid-template-columns:1fr auto;column-gap:6px;font-size:clamp(13px,4vw,15px);line-height:1.7}
 .sheet dd{color:#a2d9ff;margin:0}

@@ -1,6 +1,7 @@
 import { T, TAU, bake, beam, box, cyl, grid, group, mesh, oval, panel, polygon, surface } from './art.js';
 import { clamp, DECK } from './flight.js';
 import { windAt } from './corridor.js';
+import { tuning } from './tuning.js';
 
 // Reuse geometry and one instance buffer per moving part, including when
 // several formations, dust columns and a particle burst are on screen.
@@ -98,15 +99,16 @@ function hoop(scene,map) {
   panel(ring,face,0,0,0,2.38,2.38);
   const rim = new T.MeshBasicMaterial({color:0xffaf03, transparent:true, depthWrite:false});
   mesh(ring,new T.TorusGeometry(1,.036,6,64),rim,0,0,-.045);
-  return (f, gate, i)=>{
+  return (f, gate, i, reduced)=>{
     if (!gate) { ring.visible=false; return; }
     const burst = f.effects.find(e=>e.s===gate.s && e.points), age = burst ? f.time-burst.at : 0;
     const distance = gate.s-f.s;
     ring.visible = (burst ? age<.56 : distance>-3) && (!gate.climb || f.phase==='climb' || f.phase==='roll');
     if (!ring.visible) return;
     ring.position.set(gate.x,gate.h,-distance);
-    ring.scale.setScalar(gate.radius*(1+age*1.65));
-    ring.rotation.z = .19*f.course.clock*(i%2?-1:1)+age*.87;
+    const motion=tuning.motion;
+    ring.scale.setScalar(gate.radius*(reduced ? 1 : 1+age*motion.ringGrowthPerSec));
+    ring.rotation.z = reduced ? 0 : motion.ringSpinRadPerSec*f.course.clock*(i%2?-1:1)+age*motion.ringBurstRadPerSec;
     face.opacity = rim.opacity = burst ? (1-age/.56)**2 : clamp(1+distance/3);
   };
 }
@@ -147,10 +149,12 @@ function infrastructure(scene) {
     cyl(crate,red,1.38*s,4.62,5.74,.17,.31);
   }
   bake(legs); bake(truss); bake(crate);
-  return f=>{
+  return (f,reduced)=>{
     const {gantry,cargo,clock}=f.course;
-    const flash=Math.sin(clock*12)>0;
-    red.color.set(flash?0xff3020:0x9f1118); amber.color.set(flash?0xb45000:0xffef39);
+    // Cap each lamp at three flashes per second even when tuning live.
+    const flash=Math.sin(clock*Math.min(3*TAU,tuning.motion.signalRadPerSec))>0;
+    red.color.set(reduced||flash?0xff3020:0x9f1118);
+    amber.color.set(reduced||!flash?0xffef39:0xb45000);
     arch.visible=!!gantry && f.s<gantry.s+9;
     if (arch.visible) {
       arch.position.z=f.s-gantry.s;
@@ -205,10 +209,10 @@ function weather(scene) {
 export function obstacles(scene) {
   const birds=geese(scene), paint=hoopPaint(), rings=Array.from({length:3},()=>hoop(scene,paint));
   const steel=infrastructure(scene), wind=weather(scene);
-  return (f,distance,camera)=>{
+  return (f,distance,camera,reduced)=>{
     birds(f,f.course.flocks);
-    rings.forEach((draw,i)=>draw(f,f.course.rings[i],i));
-    steel(f); wind(f,distance,camera);
+    rings.forEach((draw,i)=>draw(f,f.course.rings[i],i,reduced));
+    steel(f,reduced); wind(f,distance,camera);
   };
 }
 
@@ -220,8 +224,9 @@ export function bursts(scene) {
   const feathers=batch(scene,new T.PlaneGeometry(.42,1),new T.MeshBasicMaterial({map:quill,side:T.DoubleSide,alphaTest:.4}),72*3);
   const sparks=batch(scene,new T.OctahedronGeometry(1),new T.MeshBasicMaterial(),80);
   const p=new T.Object3D(), color=new T.Color();
-  return (f,camera)=>{
+  return (f,camera,reduced)=>{
     feathers.count=sparks.count=0;
+    if (reduced) return upload(feathers,sparks);
     for (const fx of f.effects) {
       const t=f.time-fx.at;
       if (fx.kind==='strike' && t<1.32) {

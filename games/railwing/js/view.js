@@ -5,6 +5,7 @@ import { freight, aircraftShadow } from './freight.js';
 import { clamp, drones } from './flight.js';
 import { corridor } from './corridor.js';
 import { bursts, obstacles } from './obstacles.js';
+import { tuning } from './tuning.js';
 
 function trails(scene, color) {
   const count = 28;
@@ -67,10 +68,10 @@ function tyreSmoke(scene) {
     const m=new T.Sprite(new T.SpriteMaterial({map,transparent:true,depthWrite:false}));
     scene.add(m); return m;
   });
-  return f=>{
+  return (f,reduced)=>{
     for (let i=0;i<clouds.length;i++) {
       const m=clouds[i], age=(f.phase==='roll'?f.age:.85-f.bounce)-Math.floor(i/2)*.034;
-      m.visible=(f.phase==='roll'||f.bounce>0) && age>=0 && age<.85;
+      m.visible=!reduced && (f.phase==='roll'||f.bounce>0) && age>=0 && age<.85;
       if (!m.visible) continue;
       const side=i%2?1:-1;
       m.position.set(f.x+side*(.9+age*1.26),.09+age*(.65+i*.08),-.72+age*(6+i*.58));
@@ -110,19 +111,21 @@ export function createView(canvas, film) {
   const pilot = planeRig(scene,-1), others = [], hazards = [], vector = new T.Vector3();
   const crossing=obstacles(scene), particles=bursts(scene);
   const limit = gl.getParameter(gl.MAX_RENDERBUFFER_SIZE);
-  let w, h, budget=1760000, slow=0;
+  let w, h, budget=1760000, slowSec=0;
   function resize(dt) {
     const width=canvas.clientWidth || 1, height=canvas.clientHeight || 1;
-    slow = dt>.031 ? slow+(dt>.09?4:1) : Math.max(0,slow-1);
-    const reduce = !film && slow>=16 && budget>420000;
+    const {slowStepSec,stallStepSec,resizeDelaySec}=tuning.rendering;
+    slowSec = Math.max(0,slowSec+(dt>slowStepSec ? dt : -dt));
+    const reduce = !film && tuning.rendering.enabled && slowSec>=resizeDelaySec && budget>420000;
     if (!reduce && width===w && height===h) return;
-    if (reduce) { budget=Math.max(420000,budget*(dt>.09 ? .5 : .72)); slow=0; }
+    if (reduce) { budget=Math.max(420000,budget*(dt>stallStepSec ? .5 : .72)); slowSec=0; }
     w=width; h=height;
     const ratio = Math.min(film ? 1 : Math.min(devicePixelRatio,2,Math.sqrt(budget/w/h)),limit/Math.max(w,h));
     renderer.setDrawingBufferSize(w,h,ratio);
     camera.aspect=w/h;
   }
-  function frame(f,mode,t) {
+  function frame(f,mode,t,reduced) {
+    const motion=tuning.motion;
     const a = camera.aspect, narrow=a<1, x=f.x, y=f.h+1.38;
     let cx=.5, cy=.5;
     const look = (px,py,pz,tx,ty,tz,fov) => {
@@ -145,22 +148,22 @@ export function createView(canvas, film) {
     } else if (mode==='deck') {
       look(.66,.31,-7,x,y-.14,0,narrow?83:56);
     } else {
-      const lift=f.phase==='climb' ? clamp(f.age/2) : 0;
-      const reach=Math.max(13,9.9/a)+lift*5;
+      const lift=f.phase==='climb' ? clamp(f.age/motion.pullbackSec) : 0;
+      const reach=Math.max(13,9.9/a)+(reduced?0:lift*motion.pullbackM);
       const high=clamp(f.h/8), angle=.23+high*.103-.39*lift;
       cy=narrow ? .54 : .62;
-      look(x*.81-f.vx*.22,y+reach*angle,reach,x*.97,y,0,(narrow?69:49)+lift*9);
-      camera.rotateZ(-f.bank*.095);
+      look(x*.81-f.vx*.22,y+reach*angle,reach,x*.97,y,0,(narrow?69:49)+(reduced?0:lift*motion.climbFovDeg));
+      if (!reduced) camera.rotateZ(-f.bank*motion.bankRatio);
     }
-    if (mode!=='hero') {
+    if (mode!=='hero' && !reduced) {
       const strike=f.effects.findLast(e=>e.kind==='strike');
-      const hit=strike ? clamp(1-(f.time-strike.at)/.66) : 0;
-      const bump=f.phase==='roll' ? Math.exp(-f.age*9) : f.phase==='out' ? .85 : 0;
-      const shake=.23*hit+.106*bump+.009*Math.abs(f.wind);
-      camera.position.x+=shake*Math.sin(t*81);
-      camera.position.y+=shake*Math.cos(t*64);
-      camera.rotateZ(shake*.24*Math.sin(t*49));
-      if (f.phase==='climb') camera.fov+=6*Math.sin(Math.PI*clamp(f.age/.95));
+      const hit=strike ? clamp(1-(f.time-strike.at)/motion.strikeDecaySec) : 0;
+      const bump=f.phase==='roll' ? Math.exp(-f.age*motion.touchdownDecayPerSec) : f.phase==='out' ? motion.crashRatio : 0;
+      const shake=motion.strikeShakeM*hit+motion.touchdownShakeM*bump+motion.windShakeSec*Math.abs(f.wind);
+      camera.position.x+=shake*Math.sin(t*motion.shakeXRadPerSec);
+      camera.position.y+=shake*Math.cos(t*motion.shakeYRadPerSec);
+      camera.rotateZ(shake*motion.rollRadPerM*Math.sin(t*motion.shakeRollRadPerSec));
+      if (f.phase==='climb') camera.fov+=motion.liftKickDeg*Math.sin(Math.PI*clamp(f.age/motion.liftKickSec));
     }
     camera.updateProjectionMatrix();
     camera.projectionMatrix.elements[8]=1-cx*2;
@@ -171,10 +174,10 @@ export function createView(canvas, film) {
     return vector.z<1 && vector.z>0 && Math.abs(vector.x)<1-80/w && Math.abs(vector.y)<1 ?
       { x:(vector.x+1)*w/2, y:(1-vector.y)*h/2 } : null;
   }
-  function draw(f,mode,time,distance,rivals=[],dt=0) {
-    resize(dt); frame(f,mode,time);
-    pilot.draw(f,time,0,f.phase==='climb'||!!f.sputter||Math.abs(f.bank)>.18||f.flaring);
-    shadow(f); contact(f); train(f);
+  function draw(f,mode,time,distance,rivals=[],dt=0,reduced=!tuning.motion.enabled) {
+    resize(dt); frame(f,mode,time,reduced);
+    pilot.draw(f,time,0,!reduced && (f.phase==='climb'||!!f.sputter||Math.abs(f.bank)>.18||f.flaring));
+    shadow(f); contact(f,reduced); train(f);
     land(distance+f.s,camera,time);
     others.forEach(o=>o.p.visible=false);
     rivals.forEach((r,i)=>{
@@ -184,7 +187,7 @@ export function createView(canvas, film) {
       const inLens=mode==='chase' && z>1 && Math.abs(r.x-f.x)<4.5 && Math.abs(r.h-f.h)<5;
       const fade=!r.live ? 1 : inLens ? .12 : clamp((near-1.3)/1.7,.11,1);
       o.p.visible=true;
-      o.draw(r,time,z,fade>.5,fade);
+      o.draw(r,time,z,!reduced && fade>.5,fade);
     });
     hazards.forEach(m=>m.visible=false);
     const obstacles=drones(f);
@@ -192,7 +195,7 @@ export function createView(canvas, film) {
       const m=hazards[i] ??= quadcopter(scene);
       m.visible=true; m.position.set(r.x,r.h,f.s-r.s); m.rotation.z=.19*Math.sin(time*4);
     });
-    crossing(f,distance,camera); particles(f,camera);
+    crossing(f,distance,camera,reduced); particles(f,camera,reduced);
     renderer.render(scene,camera);
     if (film) return;
     return [ ...rivals.map((r,i)=>others[i].p.visible && project(r.x,r.h+2.94,f.s-r.s)),

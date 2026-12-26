@@ -1,14 +1,34 @@
-export function controls(press, unlock) {
+import { tuning } from './tuning.js';
+
+const steer = { KeyA:-1, ArrowLeft:-1, KeyD:1, ArrowRight:1 };
+const pitch = { KeyS:-1, ArrowDown:-1, KeyW:1, ArrowUp:1 };
+const power = { ControlLeft:-1, ControlRight:-1, KeyQ:-1, ShiftLeft:1, ShiftRight:1, KeyE:1 };
+const flightKeys = ['Space', ...Object.keys(steer), ...Object.keys(pitch), ...Object.keys(power)];
+
+// Set iteration is press order. Releasing an override restores the previous
+// physical key, including when two bindings for one direction are held.
+function axis(keys, bindings) {
+  let value = 0;
+  for (const key of keys) {
+    const next = bindings[key];
+    if (!next) continue;
+    if (!tuning.newestDirection.enabled && value === -next) return 0;
+    value = next;
+  }
+  return value;
+}
+
+export function controls(press, unlock, cancelAction = ()=>{}) {
   const el=id=>document.getElementById(id);
   const stick=el('stick'), knob=el('knob'), boost=el('boost'), lever=el('lever');
   const keys=new Set(), fingers=new Map();
   let sx=0, sy=0, throttle, tap=false;
   const playing=()=>document.body.dataset.screen==='play';
-  const held=(...codes)=>codes.some(k=>keys.has(k));
-  const boosting=()=>held('Space') || fingers.has(boost);
+  const boosting=()=>keys.has('Space') || fingers.has(boost);
   function mark() { boost.setAttribute('aria-pressed',String(boosting())); }
   function clear() {
     keys.clear(); fingers.clear(); tap=false; throttle=undefined;
+    cancelAction();
     sx=sy=0; knob.style.transform=''; mark();
   }
   function move(e) {
@@ -29,7 +49,7 @@ export function controls(press, unlock) {
       if (id!==e.pointerId) continue;
       fingers.delete(pad);
       if (pad===stick) { sx=sy=0; knob.style.transform=''; }
-      if (pad===boost && e.type!=='pointerup') tap=false;
+      if (pad===boost && e.type!=='pointerup' && !boosting()) { tap=false; cancelAction(); }
       if (pad===lever && e.type!=='pointerup') throttle=undefined;
       mark();
     }
@@ -49,8 +69,6 @@ export function controls(press, unlock) {
   for (const type of ['pointercancel','pointerup']) window.addEventListener(type,release,true);
   window.addEventListener('blur',clear);
   window.addEventListener('resize',clear);
-  const flightKeys=['KeyA','KeyD','KeyW','KeyS','KeyE','KeyQ','ArrowUp','ArrowDown','ArrowLeft','ArrowRight',
-    'Space','ShiftLeft','ShiftRight','ControlLeft','ControlRight'];
   function physicalKey(e) {
     if (e.code && e.code!=='Unidentified') return e.code;
     if (e.key===' ' || e.keyCode===32) return 'Space';
@@ -79,10 +97,10 @@ export function controls(press, unlock) {
   window.addEventListener('keyup',e=>{ keys.delete(physicalKey(e)); mark(); });
   return { clear, read() {
     const values={
-      steer:held('KeyD','ArrowRight')-held('KeyA','ArrowLeft') || sx,
-      pitch:held('KeyW','ArrowUp')-held('KeyS','ArrowDown') || sy,
-      power:held('ShiftLeft','ShiftRight','KeyE')-held('ControlLeft','ControlRight','KeyQ'),
-      action:tap||boosting(), throttle,
+      steer:axis(keys,steer) || sx,
+      pitch:axis(keys,pitch) || sy,
+      power:axis(keys,power),
+      action:boosting(), actionPressed:tap, throttle,
     };
     tap=false;
     if (!fingers.has(lever)) throttle=undefined;

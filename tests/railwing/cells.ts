@@ -17,7 +17,10 @@ export const ui = extract(({document:d,window:w}) => {
   };
   return {
     listed: !['/','/games/'].includes(w.location.pathname) || d.querySelectorAll('a[href="/games/railwing/"]').length===1,
-    screen, modal: !!d.querySelector('dialog[open]'),
+    screen, modal: !!d.querySelector('dialog[open]'), help:!!d.querySelector('#helpSheet[open]'),
+    reduced:d.body?.dataset.motion==='reduced', systemReduced:w.matchMedia('(prefers-reduced-motion: reduce)').matches,
+    motionChecked:d.getElementById('motion')?.getAttribute('aria-pressed')==='true',
+    popping:['bonus','callout'].some(id=>!!d.getElementById(id)?.getAnimations().length),
     view: ['title','hud','paused','result'].filter(id=>visible(id)).join(','),
     ready: canvas?.dataset.engine==='webgl2', reload: text('play')==='reload',
     surface: !canvas || (canvas.width>0 && canvas.height>0 && canvas.width*canvas.height<=1760000),
@@ -45,6 +48,7 @@ export const ui = extract(({document:d,window:w}) => {
     limit:parseFloat(d.getElementById('guideRail')?.style.getPropertyValue('--limit') || '0'),
     clearHud:separate('#field','#cue') && separate('.scorebox','#guideRail'),
     rollReady:d.getElementById('boost')?.classList.contains('ready'),
+    action:text('action'), rolled:parseInt(text('sink'),10),
     route:parseFloat(d.getElementById('progress')?.style.width || '0'),
   };
 });

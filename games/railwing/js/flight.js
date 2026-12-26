@@ -1,9 +1,11 @@
 import { birdContact, corridor, obstruction, windAt } from './corridor.js';
+import { tuning } from './tuning.js';
 
 // Metres, seconds, radians. s is measured *on the train*, from its rear sill,
 // h from the tyres to the deck. No wall time or render coordinates in a pose.
 export const STEP = 1 / 120, LENGTH = 96, WIDTH = 3.4, DECK = 4.12, CLEARANCE = .69;
-export const MIN_ROLL = 20, FLARE_HEIGHT = 2.4, CAMS = ['chase', 'tail', 'wheel', 'side'];
+export const MIN_ROLL = tuning.boost.minRollM, FLARE_HEIGHT = tuning.flare.heightM;
+export const CAMS = ['chase', 'tail', 'wheel', 'side'];
 export const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(v, b));
 export const mix = (a, b, t) => a + (b - a) * t;
 const ease = t => t * t * (3 - 2 * t);
@@ -18,7 +20,7 @@ export function timetable(seconds) {
 export const soloSpeed = leg => 27 + 2 * Math.min(8, leg);
 export const trim = f => 50 + Math.min(16, f.passes * 2);
 export const matched = f => f.v >= 2 && f.v <= 9.5;
-export const ready = f => f.phase === 'roll' && f.roll >= MIN_ROLL && f.age >= .75;
+export const ready = f => f.phase === 'roll' && f.roll >= MIN_ROLL && f.age >= tuning.boost.settleSec;
 export const multiplier = f => 1 + Math.min(4, Math.floor(f.precision / 12));
 export function approach(passes = 0, score = 0, clock = 0, combo = 1) {
   const sign = passes % 2 ? -1 : 1, x = sign * 3.3, s = -32;
@@ -31,6 +33,7 @@ export function approach(passes = 0, score = 0, clock = 0, combo = 1) {
     throttle: trim({ passes }) + (entry ? 2 : passes ? 19 : 0),
     roll: 0, precision: 0, wind: windAt(course, x, s), bounce: 0, bounces: 0, reason: '', impact: false,
     award: 0, flaring: false, boost: 0, skim: 0, sputter: 0, kick: 0,
+    actionHeld: false, bufferUntilSec: 0, flareUntilSec: 0, rudderMps: 0,
     course, encounters: [], gates: [], combo, style: 0, time: 0, effects: [] };
 }
 // Only the bank from previous passes survives a retry, never this pass's
@@ -46,7 +49,24 @@ export function drones(f) {
   if (f.passes >= 6) list.push({ x: 2 * Math.sin(t * 1.8), h: 4.6, s: 14 });
   return list;
 }
+export function clearActions(f) {
+  f.actionHeld = f.flaring = false;
+  f.bufferUntilSec = f.flareUntilSec = f.boost = 0;
+}
+// Only a new press can extend the window. A held button still works after
+// it expires, but releasing a long hold doesn't leave a fresh tap behind.
+function sampleTap(f, input, startSec, wasReady) {
+  const pressed = input.actionPressed || (input.action && !f.actionHeld);
+  f.actionHeld = !!input.action;
+  const rolling = f.phase === 'roll', pattern = rolling ? tuning.boost : tuning.flare;
+  if (pressed) f.bufferUntilSec = startSec + pattern.bufferSec;
+  // Flare checks height before integration; roll distance crosses at the end.
+  const checkSec = rolling && !wasReady ? f.time : startSec;
+  if (!pattern.enabled || checkSec > f.bufferUntilSec) f.bufferUntilSec = 0;
+  return pressed || f.bufferUntilSec > 0;
+}
 function fail(f, reason, impact = false) {
+  clearActions(f);
   if (f.phase === 'climb') {
     f.score -= f.award; f.award = 0; f.passes = f.course.leg;
   }
@@ -114,6 +134,8 @@ function crossings(f, lastS) {
   if (f.phase !== 'climb') return birds(f, lastS);
 }
 function land(f) {
+  // Don't replay a flare on the rebound or turn it into a boost request.
+  f.bufferUntilSec = f.flareUntilSec = 0;
   if (f.s < 0) return fail(f, 'Short of the deck');
   if (Math.abs(f.x) > CLEARANCE) return fail(f, 'Wheel off the edge');
   if (f.v < 2) return fail(f, 'Train outran you');
@@ -128,6 +150,26 @@ function land(f) {
   f.phase = 'roll'; f.age = f.h = f.vy = 0; f.flaring = false;
   return 'touch';
 }
+function rudderLimit(f) {
+  const tune = tuning.steering;
+  return f.phase === 'roll' ? tune.deckMaxMps : mix(tune.lowMaxMps, tune.airMaxMps, clamp(f.h / tune.fullAuthorityM));
+}
+// Separate the pilot's lateral velocity from wind, trim and impact. Quicker
+// countersteering must not strengthen the hands-off glide or tame a gust.
+function steerPlane(f, targetMps, driftMps, rolling, dt) {
+  const tune = tuning.steering, blend = dt * (rolling ? tune.deckDriftPerSec : tune.airDriftPerSec);
+  if (!tune.enabled) {
+    f.rudderMps = 0;
+    return mix(f.vx, targetMps + driftMps, blend);
+  }
+  const drift = mix(f.vx - f.rudderMps, driftMps, blend);
+  const startSec = rolling ? tune.deckStartSec : tune.airStartSec;
+  const stopSec = rolling ? tune.deckStopSec : tune.airStopSec;
+  const reversing = f.rudderMps * targetMps < 0;
+  const responseSec = reversing ? startSec / tune.reverseRateRatio : targetMps ? startSec : stopSec;
+  f.rudderMps = mix(f.rudderMps, targetMps, 1 - Math.exp(-dt / responseSec));
+  return drift + f.rudderMps;
+}
 function climbOut(f, steer, pitch, dt) {
   const side = f.passes % 2 ? 1 : -1;
   f.pitch = clamp(.21 + .2 * Math.sin(f.age * .92) + .15 * pitch, .08, .48);
@@ -140,6 +182,7 @@ function climbOut(f, steer, pitch, dt) {
 export function step(f, input = {}, dt = STEP, clock = f.course.clock + dt) {
   const { steer = 0, pitch = 0, power = 0, action = false } = input;
   if (f.phase === 'out' && !f.impact) return;
+  const startSec = f.time, wasReady = ready(f);
   f.age += dt; f.time += dt;
   f.course = corridor(f.course.leg, clock);
   if (f.effects.length && f.time - f.effects[0].at > 1.5) f.effects = f.effects.slice(1);
@@ -159,11 +202,10 @@ export function step(f, input = {}, dt = STEP, clock = f.course.clock + dt) {
     }
     return;
   }
-  const rolling = f.phase === 'roll', wasReady = ready(f);
+  const rolling = f.phase === 'roll', tap = sampleTap(f, input, startSec, wasReady);
   f.throttle = clamp((input.throttle ?? f.throttle) + power * dt * 38, 0, 100);
-  // Latch a short boost tap through engine spool-up, even on a slow frame.
   f.boost = Math.max(0, f.boost - dt);
-  if (f.boost || (action && wasReady)) f.throttle = 100;
+  if (f.boost || (wasReady && (action || tap))) f.throttle = 100;
   f.sputter = Math.max(0, f.sputter - dt);
   f.kick *= Math.exp(-dt * 3);
   const loss = clamp(f.sputter) * (6.5 + Math.sin(f.time * 42));
@@ -178,9 +220,8 @@ export function step(f, input = {}, dt = STEP, clock = f.course.clock + dt) {
   // Ease out the centreline assist as the wind and obstacle count grow.
   const glide = !f.passes ? .8 : f.passes < 3 ? .5 : t < 3 ? .39 : .095;
   const trimX = rolling ? (f.passes < 3 ? .35 : 0) : glide;
-  const rudder = steer * (rolling ? 1.55 : mix(1.8, 4, clamp(f.h / 5)));
-  const drift = f.wind * (rolling ? .28 : 1) - (steer ? 0 : f.x * trimX);
-  f.vx = mix(f.vx, rudder + drift + f.kick, dt * (rolling ? 8 : 4.8));
+  const drift = f.wind * (rolling ? tuning.steering.deckWindRatio : 1) - (steer ? 0 : f.x * trimX);
+  f.vx = steerPlane(f, steer * rudderLimit(f), drift + f.kick, rolling, dt);
   f.x += f.vx * dt;
   f.bank = mix(f.bank, rolling ? 0 : clamp(-.098 * f.vx, -.49, .49), dt * 5);
   if (rolling) {
@@ -188,13 +229,18 @@ export function step(f, input = {}, dt = STEP, clock = f.course.clock + dt) {
     if (Math.abs(f.x) > CLEARANCE) return fail(f, 'Wheel off the edge');
     if (f.s < 0 || f.v < 0) return fail(f, 'Train outran you');
     // The mains touch first; the tailwheel settles as the elevator unloads.
-    f.pitch = mix(.036, .165, ease(clamp(t / .75))) + .016 * Math.sin(t * 24) * Math.exp(-t * 5);
+    f.pitch = mix(.036, .165, ease(clamp(t / tuning.boost.settleSec))) + .016 * Math.sin(t * 24) * Math.exp(-t * 5);
     f.roll += f.v * dt;
     f.precision += f.v * dt * clamp(1 - Math.abs(f.x) / CLEARANCE);
     if (f.roll >= 10 && f.roll - f.v * dt < 10 && f.precision > 8) bonus(f, 'centerline', 50);
     const canLift = ready(f);
-    if (canLift && action) f.boost = .55;
-    if (canLift && (f.boost || pitch > .32) && f.v > 10) {
+    if (canLift && (action || tap)) {
+      f.bufferUntilSec = 0;
+      f.throttle = 100;
+      f.boost = tuning.boost.spoolSec;
+    }
+    if (canLift && (f.boost || pitch > tuning.boost.manualPitchRatio) && f.v > tuning.boost.rotationMps) {
+      clearActions(f);
       f.phase = 'climb'; f.age = 0; f.wind = 0; f.passes++;
       f.award += Math.floor(f.roll * 10 * multiplier(f)) + 100 * f.passes + f.style;
       f.score += f.award; f.style = 0;
@@ -211,13 +257,19 @@ export function step(f, input = {}, dt = STEP, clock = f.course.clock + dt) {
       return fail(f, 'Drone strike');
     }
   }
-  f.flaring = action && f.h < FLARE_HEIGHT;
+  const inBand = f.h < FLARE_HEIGHT;
+  if (!inBand || !tuning.flare.enabled) f.flareUntilSec = 0;
+  if (inBand && tap) {
+    f.bufferUntilSec = 0;
+    if (tuning.flare.enabled) f.flareUntilSec = startSec + tuning.flare.tapSec;
+  }
+  f.flaring = inBand && (action || tap || startSec < f.flareUntilSec);
   f.bounce = Math.max(0, f.bounce - dt);
   const sink = -1.52 + .56 * clamp(1 - f.h / 2) + .046 * (f.v - 6.6);
-  const climb = f.flaring ? -.54 + pitch * 1.6 : sink + pitch * 3.6;
+  const climb = f.flaring ? tuning.flare.sinkMps + pitch * tuning.flare.elevatorMps : sink + pitch * 3.6;
   f.vy = mix(f.vy, clamp(climb - loss * .11, -5, 4), dt * (f.bounce ? 1.25 : 4));
   f.h = Math.min(35, f.h + dt * f.vy);
-  f.pitch = mix(f.pitch, f.flaring ? .09 : .03 + .044 * f.vy + .08 * pitch, dt * 5);
+  f.pitch = mix(f.pitch, f.flaring ? tuning.flare.pitchRad : .03 + .044 * f.vy + .08 * pitch, dt * 5);
   if (crossings(f, lastS)) return 'out';
   if (f.s > 0 && f.h < .65 && f.h > .08 && Math.abs(f.x) < CLEARANCE && f.v >= 6 && f.skim < 3) {
     f.skim += f.v * dt;
@@ -233,8 +285,7 @@ export function director(f) {
     pitch: f.course.leg ? 0 : .31 };
   const duck = f.passes && f.phase === 'air' ? (f.age < 2.5 ? -.16 : f.age < 5 ? .12 : 0) : 0;
   const rolling = f.phase === 'roll';
-  const rudder = rolling ? 1.55 : mix(1.8, 4, clamp(f.h / 5));
-  const steer = (-f.x * 1.06 - f.wind * (rolling ? .28 : 1)) / rudder;
+  const steer = (-f.x * 1.06 - f.wind * (rolling ? tuning.steering.deckWindRatio : 1)) / rudderLimit(f);
   return { pitch: duck, throttle: trim(f), steer: f.passes ? clamp(steer, -1, 1) : 0,
     action: rolling ? f.roll >= (f.passes ? 24 : 27) : f.h < .72 };
 }

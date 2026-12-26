@@ -10,6 +10,17 @@ export const zoom_lock_and_large_independent_touch_targets = always(()=>{
   const u=ui.current;
   return !u.screen || (u.locked && u.round && u.reachable && u.pads);
 });
+export const reduced_motion_matches_the_control_and_stops_hud_pops = always(()=>{
+  const u=ui.current;
+  return !u.ready || (u.reduced===u.motionChecked && (!u.systemReduced || u.reduced) && (!u.reduced || !u.popping));
+});
+export const flare_and_boost_respect_height_roll_and_power = always(()=>{
+  const u=ui.current;
+  return u.view!=='hud' || ((u.action==='flare')===(u.phase==='air') &&
+    (u.cue!=='flaring' || (u.phase==='air' && u.height<=2.4)) &&
+    (u.phase!=='roll' || !u.rollReady || u.rolled>=20) &&
+    (!u.hint.startsWith('boosting') || (u.phase==='roll' && u.rollReady && u.throttle===100)));
+});
 export const flight_survives_camera_switches = always(()=>{
   const u=ui.current;
   return u.view!=='hud' || (u.ready && u.surface && !!u.clicks.pause && !!u.clicks.camera &&

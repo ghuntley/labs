@@ -1,10 +1,11 @@
-import { approach, CAMS, clamp, retry, soloSpeed, STEP, step } from './flight.js';
+import { approach, CAMS, clamp, clearActions, retry, soloSpeed, STEP, step } from './flight.js';
 import { createView, hero } from './view.js';
 import { el, text, points, instruments, presence, showResult } from './hud.js';
 import { controls } from './input.js';
 import { Cockpit } from './audio.js';
 import { FlightRoom, formation, wingmen, distantWingmen } from './network.js';
 import { trailer } from './trailer.js';
+import { tuning } from './tuning.js';
 
 export function init(film, unavailable) {
   const canvas=el('scene'), view=createView(canvas,film);
@@ -12,9 +13,23 @@ export function init(film, unavailable) {
     window.__TRAILER__=trailer(view);
     return;
   }
-  const audio=new Cockpit(), input=controls(press,()=>audio.unlock());
   let room, progress, storage, solo=false, screen, last, stopped=false, run=0;
   let f, train, cam, accumulator, elapsed, lastSent, cameraUntil, startScore;
+  const audio=new Cockpit(), input=controls(press,()=>audio.unlock(),()=>{ if (f) clearActions(f); });
+  const motionQuery=matchMedia('(prefers-reduced-motion: reduce)');
+  let reduceByChoice=false, reduced=false;
+  function updateMotion() {
+    const forced=motionQuery.matches || !tuning.motion.enabled;
+    reduced=forced || reduceByChoice;
+    document.body.dataset.motion=reduced?'reduced':'full';
+    el('motion').disabled=forced;
+    el('motion').setAttribute('aria-pressed',String(reduced));
+    text('motionState',forced?'On (system)':reduced?'On':'Off');
+    if (reduced) for (const id of ['callout','bonus']) el(id).getAnimations?.().forEach(a=>a.cancel());
+    if (screen!=='play') last=0;
+  }
+  motionQuery.addEventListener('change',updateMotion);
+  updateMotion();
   let record={best:0,chain:0};
   const optional=fn=>{ try { return fn(); } catch { /* Offline play is independent of Labs. */ } };
   function updateRecord(data) {
@@ -28,6 +43,7 @@ export function init(film, unavailable) {
   function attach(module) {
     if (stopped) return;
     storage=module.storage;
+    reduceByChoice ||= storage.get('railwing.reducedMotion')==='yes'; updateMotion();
     audio.enabled=storage.get('railwing.muted')!=='yes'; soundIcon();
     progress=module.createProgress('railwing');
     if (screen!=='title') progress.hold();
@@ -97,6 +113,10 @@ export function init(film, unavailable) {
       el('mode').querySelector('use').setAttribute('href',solo?'#plane':'#people');
       return el('modes').close();
     }
+    if (id==='motion') {
+      reduceByChoice=!reduceByChoice; updateMotion();
+      storage?.set('railwing.reducedMotion',reduceByChoice?'yes':'no');
+    }
     if (id==='sound') {
       audio.enabled=!audio.enabled;
       if (audio.enabled) audio.unlock(); else audio.mute();
@@ -122,17 +142,17 @@ export function init(film, unavailable) {
     const live=optional(()=>room?.field(now)) ?? [];
     const same=live.filter(p=>p.leg===f.course.leg);
     const rivals=same.length ? same : formation(f,elapsed,canvas.width<canvas.height?distantWingmen:wingmen);
-    const labels=view.draw(f,CAMS[cam],elapsed,train.distance,rivals,dt);
-    instruments(f,train,CAMS[cam]); presence(f,room,rivals,labels,live);
+    const labels=view.draw(f,CAMS[cam],elapsed,train.distance,rivals,dt,reduced);
+    instruments(f,train,CAMS[cam],reduced); presence(f,room,rivals,labels,live);
     el('cameraName').hidden=elapsed>=cameraUntil;
   }
   function frame(now) {
     // A GPU stall must not spend half the landing window on one old input.
     const dt=last?clamp((now-last)*.001,0,.15):0;
     if (screen==='title') {
-      if (!last || (dt>=1/30 && !document.querySelector('dialog[open]'))) {
+      if (!last || (!reduced && dt>=1/30 && !document.querySelector('dialog[open]'))) {
         last=now;
-        const t=now*.001;
+        const t=reduced?0:now*.001;
         view.draw(hero(t),'hero',t,t*27);
       }
       return;

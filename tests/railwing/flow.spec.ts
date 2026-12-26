@@ -6,8 +6,10 @@ export * from './properties.ts';
 // then leave a fresh flight unpowered to test the first strip's overrun.
 export const land_launch_and_retry = actions(()=>{
   const u=ui.current, click=(id:string)=>[u.clicks[id]??'Wait'];
-  if (!u.ready || u.modal) return ['Wait'];
-  if (u.view==='title') return u.best ? ['Wait'] : click('play');
+  if (!u.ready) return ['Wait'];
+  if (u.help) return click(u.reduced?'closeHelp':'motion');
+  if (u.modal) return ['Wait'];
+  if (u.view==='title') return u.best ? ['Wait'] : click(u.reduced?'play':'help');
   if (u.view==='paused') return click('bank');
   if (u.view==='result') return click(u.banked?'again':'home');
   if (u.chain===2 || (u.pass===2 && !u.chain)) return ['Wait'];
@@ -15,11 +17,12 @@ export const land_launch_and_retry = actions(()=>{
   if (u.pass===1 && u.phase==='air' && u.camera==='chase') return click('camera');
   if (u.phase==='roll') {
     if (u.camera==='tail') return click('camera');
-    if (u.rollReady) return [u.clicks.boost??{PressKey:{code:32}}];
+    if ((u.rolled===19 || u.rollReady) && !u.hint.startsWith('boosting')) return [u.clicks.boost??{PressKey:{code:32}}];
   }
   if (u.phase==='climb' && u.camera==='wheel') return click('camera');
   return ['Wait'];
 });
+export const fly_with_reduced_motion = eventually(()=>ui.current.view==='hud' && ui.current.reduced).within(30,'seconds');
 export const joined_a_moving_train = eventually(()=>ui.current.view==='hud' && ui.current.live.startsWith('live')).within(30,'seconds');
 export const opening_flock_is_announced = eventually(()=>ui.current.cue==='bird flock ahead' && ui.current.hint.endsWith('glide under')).within(30,'seconds');
 export const gold_ring_starts_the_chain = eventually(()=>ui.current.combo==='+100 ×2' && ui.current.bonus==='+100 ring!').within(36,'seconds');

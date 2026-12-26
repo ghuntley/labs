@@ -42,13 +42,23 @@ try {
   const small=await device({width:320,height:568},true);
   const {page,tap,center,touch}=small;
   await tap('help'); await page.waitForSelector('#helpSheet[open]');
-  await page.locator('#helpSheet .close').tap();
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await page.waitForSelector('body[data-motion="reduced"] #motion[aria-pressed="true"]:disabled');
+  await page.emulateMedia({reducedMotion:'no-preference'});
+  await page.waitForSelector('body[data-motion="full"] #motion:enabled');
+  await tap('motion');
+  await page.waitForFunction(()=>localStorage.getItem('railwing.reducedMotion')==='yes');
+  await page.reload();
+  await page.waitForSelector('body[data-motion="reduced"] #scene[data-engine]');
   await tap('mode'); await tap('solo');
   await tap('sound'); assert.equal(await page.getAttribute('#sound','aria-pressed'),'false');
   await tap('play'); await page.waitForSelector('#hud:visible');
   assert.match(await page.textContent('#live'),/Ghosts/);
   assert.match(await page.textContent('#callout'),/Bird flock ahead/i);
-  await tap('pause'); await tap('resume');
+  assert.equal(await page.evaluate(()=>document.getElementById('callout').getAnimations().length),0);
+  await tap('pause'); await tap('guide'); await tap('motion');
+  assert.equal(await page.getAttribute('#motion','aria-pressed'),'false');
+  await tap('closeHelp'); await tap('resume');
   for (const viewport of [{width:390,height:844},{width:844,height:390}]) {
     await page.setViewportSize(viewport);
     await page.waitForTimeout(150);
