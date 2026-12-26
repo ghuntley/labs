@@ -271,6 +271,22 @@ const crossingV3 = {
 };
 const archTime = ({ score, stats }) => exact(stats, 'ms') && integer(stats.ms, 1, 86_400_000) && score === 86_400_000 - stats.ms;
 
+// Wingline: centimetres, milliradians, tuck/canopy in hundredths. A new
+// launch can rewind the course; skipped packets can span whole phases.
+const flightScore = count(26840, 0, 10);
+const wing = shape({ run: count(99_999_999, 1), phase: count(3), x: count(14000, -14000),
+  h: count(120000), s: count(370000), bank: count(850, -850), pitch: count(1100, -1100),
+  tuck: count(100), open: count(100), gates: count(18), score: flightScore });
+const gulf = {
+  max: 8,
+  validate: (s, prev) => wing(s) &&
+    (s.phase === 3 ? s.h === 0 && s.open === 100 : s.h > 0) &&
+    (s.phase < 2 ? !s.open && s.s <= 310100 && Math.abs(s.x) <= 8500 : !s.tuck && s.s >= 291000 && s.h <= 20700) &&
+    (s.phase !== 0 || (s.s <= 2400 && s.h === 120000 && !s.gates && !s.score)) &&
+    (!prev || s.run > prev.run || (s.run === prev.run && s.phase >= prev.phase && s.s >= prev.s &&
+      s.h <= prev.h && s.open >= prev.open && s.gates >= prev.gates && s.score >= prev.score)),
+};
+
 // Public namespaces are opt-in. Keep old save decoders when adding schemas.
 export const registry = new Map([
   ['arch-600', {
@@ -315,6 +331,10 @@ export const registry = new Map([
     shape({ unlocked: count(5, 1) }))],
   ['skycat', game({ 'stock-v1': board(drop), 'open-v1': board(drop) }, skycat)],
   ['gapshift', { liveModes: { 'convoy-v1': convoy }, boards: { 'score-v1': board(endless) } }],
+  ['wingline', {
+    liveModes: { 'gulf-v1': gulf },
+    ...game({ 'score-v1': board(count(26840, 10, 10)) }, shape({ score: flightScore, streak: count(18) })),
+  }],
   ['railwing', {
     liveModes: { 'strip-v1': strip },
     ...game({ 'score-v1': board(endless) }, shape({ best: endless, chain: count(1_000_000) })),

@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#082442">
+  <title>Wingline — Dubai Wingsuit Racing</title>
+  <link rel="icon" href="mark.svg">
+  <link rel="stylesheet" href="style.css">
+  <link rel="preload" href="../skyspine/assets/barlow.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="modulepreload" href="../skyspine/vendor/three.module.min.js">
+</head>
+<body data-screen="title">
+  <svg hidden xmlns="http://www.w3.org/2000/svg">
+    <symbol id="cup" viewBox="0 0 24 24"><path d="M7 4h10v6a5 5 0 1 1-10 0ZM7 6H3q0 6 5 6m9-6h4q0 6-5 6M12 15v5m-4 0h8"/></symbol>
+    <symbol id="volume" viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3ZM16 8q4 4 0 8m3-11q7 7 0 14"/></symbol>
+    <symbol id="muted" viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3ZM16 9l6 6m0-6-6 6"/></symbol>
+    <symbol id="pin" viewBox="0 0 24 24"><path d="M20 10q0 5-8 12Q4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.6"/></symbol>
+    <symbol id="pauseIcon" viewBox="0 0 24 24"><path stroke-width="3.7" d="M8 5v14m8-14v14"/></symbol>
+    <symbol id="chevron" viewBox="0 0 24 24"><path stroke-width="3.6" stroke-linejoin="miter" stroke-linecap="square" d="m4 5 6 7-6 7m10-14 6 7-6 7"/></symbol>
+    <symbol id="altIcon" viewBox="0 0 24 24"><path d="M6 4h12M6 20h12M12 7v9m-4-4 4 4 4-4"/></symbol>
+    <symbol id="ringIcon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/></symbol>
+    <symbol id="crew" viewBox="0 0 24 24"><circle cx="9" cy="7" r="3.3"/><path d="M2 20v-2a7 5 0 0 1 14 0v2zm13-16a3 3 0 0 1 0 6m2 3q5 1 5 6h-2"/></symbol>
+    <symbol id="book" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.4 9a2.7 2.7 0 1 1 4 2.3q-1.4.8-1.4 2.1m0 3.2v.15"/></symbol>
+    <symbol id="chuteIcon" viewBox="0 0 24 24"><path d="M2 11a10 9 0 0 1 20 0H2Zm0 0 10 11 10-11M12 2q-9 7 0 20 9-13 0-20Z"/></symbol>
+    <symbol id="bolt" viewBox="0 0 24 24"><path fill="currentColor" d="m14 2-10 12h7l-1 8L20 9h-7z"/></symbol>
+    <symbol id="retryIcon" viewBox="0 0 24 24"><path d="M3 10a9 9 0 1 1 2 8M3 4v6h6"/></symbol>
+  </svg>
+  <main id="game">
+    <canvas id="scene" aria-label="Wingsuit pilots above Dubai Marina"></canvas>
+    <div id="shade"></div>
+    <nav id="tools" aria-label="Game options">
+      <button id="records" title="Leaderboard and progress" aria-label="Leaderboard and progress"><svg><use href="#cup"/></svg></button>
+      <button id="sound" title="Sound (M)" aria-label="Sound" aria-pressed="true"><svg><use href="#volume"/></svg></button>
+      <button id="retry" hidden title="Retry (R)" aria-label="Retry"><svg><use href="#retryIcon"/></svg></button>
+      <button id="pause" hidden title="Pause (Esc)" aria-label="Pause"><svg><use href="#pauseIcon"/></svg></button>
+    </nav>
+    <section id="title">
+      <div id="brand"><img src="mark.svg" alt="" width="59" height="34"><span>Wingsuit racing</span></div>
+      <div id="menu">
+        <div class="eyebrow"><svg><use href="#pin"/></svg> Dubai, UAE</div>
+        <h1><img src="title.svg" width="540" height="273" alt="Wingline"></h1>
+        <div id="course"><span><svg><use href="#altIcon"/></svg>1,200 m drop</span><i></i><span><svg><use href="#ringIcon"/></svg>18 gates</span><i></i><span><svg><use href="#crew"/></svg>1–8 pilots</span></div>
+        <div class="row"><button class="primary" id="play">Jump in <svg><use href="#chevron"/></svg></button><button id="help"><svg><use href="#book"/></svg>How to play</button></div>
+      </div>
+      <footer><b></b>Live multiplayer<span id="record"></span></footer>
+      <span id="host" hidden></span>
+    </section>
+    <section id="hud" hidden>
+      <div id="labels"></div><div id="flash"></div>
+      <div id="score"><strong id="points">0</strong> <span id="multi">×1</span><span id="live">Solo</span></div>
+      <div id="route"><div><span id="section">Exit ramp</span> <span id="count">01 / 18</span></div><div id="ticks"></div></div>
+      <div id="target"><span id="range"></span></div>
+      <div id="callout" role="status"><b id="note"></b><span id="award"></span></div>
+      <div id="prompt"></div>
+      <div id="instruments"><div><strong id="speed">0</strong> km/h</div><div><strong id="alt">1200</strong> m</div></div>
+      <div id="stick" aria-label="Drag to steer"><div id="knob"></div></div>
+      <div id="keys"><span><kbd>A</kbd><kbd>D</kbd> Bank</span><span><kbd>W</kbd><kbd>S</kbd> Pitch</span></div>
+      <div id="powers">
+        <button id="pull" aria-pressed="false"><svg><use href="#chuteIcon"/></svg><span id="pullLabel">Chute</span><kbd>Space</kbd></button>
+        <button id="boost" aria-pressed="false"><svg><use href="#bolt"/></svg>Tuck<kbd>Shift</kbd></button>
+      </div>
+    </section>
+    <section id="paused" class="overlay" hidden>
+      <div class="panel"><div class="eyebrow">Wingline</div><h2>Paused</h2><p id="split"></p>
+        <button class="primary" id="resume">Resume <svg><use href="#chevron"/></svg></button>
+        <div class="row"><button id="guidePlay">How to play</button><button id="quit">Menu</button></div>
+      </div>
+    </section>
+    <section id="result" class="overlay" hidden>
+      <div class="panel"><div class="eyebrow" id="resultLabel"></div><h2 id="total"></h2>
+        <p id="summary"></p><p id="best"></p>
+        <button class="primary" id="again">Jump again <svg><use href="#chevron"/></svg></button>
+        <div class="row"><button id="scores">Leaderboard</button><button id="home">Menu</button></div>
+      </div>
+    </section>
+    <dialog id="guide" aria-label="How to play">
+      <button id="close" aria-label="Close guide">×</button>
+      <div class="eyebrow">Flight briefing</div><h2>How to play</h2>
+      <p>Thread all 18 gates over Dubai. Follow the distance marker, then land on the floating target.</p>
+      <h3>Fly · WASD / Arrows</h3><p>Drag or use the stick. Bank left and right. Up pulls up for range, down dives for speed. Release to glide. Other pilots can’t hit you.</p>
+      <h3>Tuck · Shift</h3><p>Hold to accelerate and earn 60 extra per gate. Passing gates refills your charge. Aim dead centre for Perfect, skim the edge for Proximity, or fly just inside a jet’s wingtip for 370. Three clean gates raise the next multiplier, up to ×5. A miss or clip breaks the chain.</p>
+      <h3>Chute & flare · Space</h3><p>Pull after gate 18. Wait for the late prompt to earn 800, or let the safety chute open automatically. Steer toward the bullseye. Up flies farther, down brakes. Hold Flare below 16 m for a soft landing and 600 extra.</p>
+      <p>R retries, Esc pauses, M toggles sound. Use the trophy before jumping to publish a casual score or sync your best.</p>
+    </dialog>
+    <div id="notice" role="alert" hidden></div>
+  </main>
+  <script data-cfasync="false" type="module" src="js/main.js"></script>
+</body>
+</html>

@@ -24,6 +24,7 @@ packages/site.nix            packages srv/ as a derivation
 packages/noyaml.nix          packages the static site from github:ghuntley/noyaml
 packages/games.nix           packages games/ (each game served at /games/<name>/)
 srv/                         static site content (index.html, art/, ...)
+games/wingline/              Wingline: Dubai BASE jump, 18 wingsuit gates and a precision parachute landing (ES modules + local Three.js)
 games/maker-drift/           Maker Drift: live sandworm cutoff battles on Arrakis (ES modules + WebGL 2 + Web Audio)
 games/million-jump/          Million Jump: floating skate course over an urban basin for up to eight live skaters (ES modules + local Three.js)
 games/megadrop/              MEGA DROP: fisheye skyscraper skate ramp and live three-frame tenpin bowling (ES modules + local Three.js)
@@ -70,6 +71,16 @@ nginx forwards `/realtime/` to `labs-realtime` on `127.0.0.1:8787` only. The
 private state directory holds `/var/lib/labs-realtime/labs.sqlite` and its WAL.
 Use SQLite online backup before migrations, not a copy of the live main file.
 The health path is `/realtime/v1/health`. Local harnesses use throwaway state.
+
+### Wingline
+
+Open `/games/wingline/` on `serve-realtime`. **Jump in** launches straight from the rooftop catapult. Drag or use the stick, WASD or arrows. Bank left/right, pull up to stretch your glide and dive down for speed. Hold Tuck (Shift) for faster passes. After gate 18, tap Chute (Space) or wait for the reserve. A manual pull earns 300, or 800 in the late window. Under canopy, counter the crosswind, push up for distance or down to brake. Hold Flare (Space) below 16 m to soften touchdown. R retries, M toggles sound and Esc pauses.
+
+The white arcs mark Perfect. Skim the inside rim for Proximity or fly near a jet wingtip for a Flyby. Tuck adds 60 per gate before the multiplier. The multiplier rises after every three consecutive passes, up to ×5. A clip breaks the streak and costs speed. The barge pays up to 3,000 inside 4 m, plus 600 for a flare.
+
+The `gulf-v1` course has eight live seats with independent starts, shared poses and non-contact pilots. Four local AI pilots pace each descent. Offline play needs no SDK. Use the trophy **before** a jump to publish a casual, client-reported `score-v1` on touchdown. Retries and returns to the menu discard unfinished jumps. Optional progress sync is separate. The `auto/1` slot and `labs.wingline.auto-v1` mirror store best score and longest streak only, with no legacy import or automatic merge. `wingline.mute` is local. Graphics and effects are generated locally using Skyspine’s [Three.js r170](games/skyspine/vendor/three.LICENSE.txt) and [Barlow](games/skyspine/assets/OFL.txt), plus Arch 600’s [Barlow Condensed](games/arch-600/assets/OFL.txt).
+
+Run `node --test tests/wingline/*.test.mjs` and `test-realtime`. Against `serve-realtime`, run headless Bombadil (`--instrument-javascript inline --exit-on-violation`) at `http://localhost:8766/games/wingline/` with `tests/wingline/{spec,flow.spec}.ts` for two minutes each. Run `tests/wingline/catalog.spec.ts` from `/` and `/games/` for 25 seconds each at 1024×1100. Separately run `node tests/wingline/browser.mjs` with `CHROME` set and `playwright-core` on `NODE_PATH` against an empty room for real touch input, independent profiles, leaderboard, local best and offline checks. Set `WINGLINE_URL` for a different local port.
 
 ### Maker Drift
 
