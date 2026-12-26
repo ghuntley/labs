@@ -77,7 +77,9 @@ kbd{font:700 12px Barlow,sans-serif;text-transform:uppercase;border:1px solid #f
 #stick:after{transform:rotate(90deg)}
 #knob{position:absolute;inset:30%;z-index:1;border:2px solid white;background:#bde6ff99;border-radius:50%}
 #labels span{font-size:11px;letter-spacing:.06em;padding:3px 6px;background:#021932b5;border-left:3px solid;white-space:nowrap}
-#flash{box-shadow:inset 0 0 15vh #ff5522}
+#flash{opacity:0;box-shadow:inset 0 0 15vh #ff5522}
+body[data-reduced-motion=true] #flash{display:none}
+body[data-reduced-motion=true] #game button{transition:none;scale:1}
 .overlay,.panel,dialog{background:#001c36a6;backdrop-filter:blur(10px)}
 .overlay{display:grid;place-items:center}
 .panel,dialog{margin:auto;background:#071e35f7;border:1px solid #ffffff47;border-radius:16px;width:min(90vw,442px);padding:clamp(24px,4.5vh,46px);max-height:90%;overflow-y:auto;color:white}
@@ -90,6 +92,8 @@ kbd{font:700 12px Barlow,sans-serif;text-transform:uppercase;border:1px solid #f
 h2{text-transform:uppercase;margin:8px 0 0;font-size:clamp(36px,6vh,64px)}
 #guide{width:min(92vw,530px)}
 #guide::backdrop{background:#07183199}
+#motion{margin:14px 0;width:100%;justify-content:space-between;padding:6px 12px;text-align:left;border:1px solid #ffffff47;border-radius:8px;background:#ffffff0a}
+#motionState{color:var(--lime);text-transform:uppercase;font-size:14px;letter-spacing:.08em;white-space:nowrap}
 #close{position:absolute;right:13px;top:13px;font-size:28px}
 h3{color:var(--lime);letter-spacing:.08em;font-size:15px;text-transform:uppercase;margin:21px 0 0}
 p{font-weight:500;line-height:1.42;color:#d9eafa;margin:.58em 0 0}

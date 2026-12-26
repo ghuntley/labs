@@ -1,5 +1,7 @@
+import { tuning } from './tuning.js';
+
 // Metres, seconds, radians. s increases along the coast (world -Z), h above deck.
-export const STEP = 1 / 120, ALT = 1200, SLOPE = .36;
+export const STEP = tuning.clock.stepSec, ALT = 1200, SLOPE = .36;
 export const PAD = { s: 3290, x: 16, radius: 24 };
 export const clamp = (n, a = 0, b = 1) => Math.max(a, Math.min(b, n));
 export const mix = (a, b, t) => a + (b - a) * t;
@@ -29,7 +31,7 @@ export const canPull = p => p.phase === 'fly' && p.s >= EXIT;
 export const late = p => p.h <= 106 || p.s >= 3050;
 export function pilot() {
   return { phase: 'exit', s: 0, x: 0, h: ALT, v: 5, vx: 0, vy: 0, bank: 0, pitch: 0, tuck: 0,
-    time: 0, open: 0, energy: 1, spent: false, flash: 0, hit: 0, flare: false, manual: false,
+    time: 0, open: 0, energy: 1, spent: false, flash: 0, hit: 0, flare: false, manual: false, steering: false,
     next: 0, score: 0, gates: 0, perfect: 0, streak: 0, best: 0, peak: 0, impact: -1, jet: -1,
     landing: '', error: 0, points: 0, note: '', stamp: -10, boost: false, pullHeight: 0 };
 }
@@ -90,6 +92,25 @@ export function touchdown(p) {
   const pts = p.error <= 4 ? 3000 : p.error <= 12 ? 1800 : p.error <= PAD.radius ? 800 : 0;
   award(p, p.landing, pts && p.flare ? pts + 600 : pts);
 }
+// Rate-limit corrections, not the glide computer. Once a released bank has
+// settled back to trim, leave the original hands-off flight path alone.
+function bank(p, steer, trimVx, maxVx, windVx = 0) {
+  const b = tuning.bankResponse, canopy = p.phase === 'chute';
+  const target = windVx + steer * maxVx + trimVx * (1 - Math.abs(steer));
+  if (!b.enabled || (!steer && !p.steering)) {
+    const rate = canopy ? b.canopyTrimRatePerSec : b.flightTrimRatePerSec;
+    p.vx = mix(p.vx, target, rate * STEP);
+    return;
+  }
+  const reversing = steer && target * p.vx < 0;
+  const easingOff = !steer || Math.abs(target) < Math.abs(p.vx);
+  const timeSec = reversing ? b.reverseSec : easingOff ? b.releaseSec : b.startSec;
+  const change = maxVx * STEP / (timeSec * (canopy ? b.canopyTimeScaleRatio : 1));
+  const delta = target - p.vx;
+  p.vx = Math.abs(delta) <= change ? target : p.vx + Math.sign(delta) * change;
+  p.steering = !!steer || p.vx !== target;
+}
+
 // Glide computer trims the downrange speed. Input changes the projected
 // landing point; below 30 m there is no more automatic lateral correction.
 function glide(p, steer, pitch, brake) {
@@ -99,7 +120,7 @@ function glide(p, steer, pitch, brake) {
   const aim = (PAD.s - p.s) / Math.max(1, p.h);
   const drift = clamp((PAD.x - p.x) * .14, -6, 6) * clamp((p.h - 30) / 12);
   const wind = -1.25 * clamp(p.h / 17);
-  p.vx = mix(p.vx, wind + steer * 16 + drift * (1 - Math.abs(steer)), STEP * 4);
+  bank(p, steer, drift, tuning.bankResponse.canopySpeedMps, wind);
   p.vy = mix(p.vy, -sink, STEP * 5);
   p.v = mix(p.v, clamp(aim * sink + pitch * 17, 0, 54), STEP * 4);
   p.x = clamp(p.x + p.vx * STEP, -140, 140);
@@ -128,9 +149,9 @@ export function step(p, input = neutral) {
   p.v = mix(p.v, v, STEP * (v > p.v ? 2.4 : 1.55));
   const dx = (g?.x ?? PAD.x) - p.x, dh = trim(p.s) + (g?.lift ?? 0) - p.h;
   // Weak trim on released axes. Pull up for range, dive for kinetic energy.
-  const bank = clamp(dx * .2, -10, 10) * (1 - Math.abs(steer)) + steer * (31 - p.tuck * 5);
+  const { flightSpeedMps, tuckPenaltyMps } = tuning.bankResponse;
+  bank(p, steer, clamp(dx * .2, -10, 10), flightSpeedMps - p.tuck * tuckPenaltyMps);
   const lift = clamp(dh * .56, -15, 15) * (1 - Math.abs(pitch)) + pitch * 20;
-  p.vx = mix(p.vx, bank, 6.8 * STEP);
   p.vy = mix(p.vy, Math.min(-1.6, -SLOPE * p.v + lift), 6.4 * STEP);
   p.s += p.v * STEP;
   p.x = clamp(p.x + p.vx * STEP, -85, 85);

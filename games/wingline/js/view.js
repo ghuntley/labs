@@ -4,6 +4,7 @@ import { gulf } from './gulf.js';
 import { Ribbon, slipstream } from './effects.js';
 import { suit } from './suit.js';
 import { course } from './course.js';
+import { tuning } from './tuning.js';
 
 function flyer(parent, i) {
   const color = colors[i], root=group(parent);
@@ -39,7 +40,7 @@ export class View {
     this.pilots=Array.from({length:12},(_,i)=>flyer(scene,i));
     this.world=course(scene);
     this.point=V(); this.aim=0; this.offset=V();
-    this.quality=1; this.frames=0; this.slow=0; this.resize();
+    this.quality=1; this.sampleSec=0; this.slowSec=0; this.resize();
   }
   resize() {
     this.w=innerWidth; this.h=innerHeight;
@@ -49,11 +50,15 @@ export class View {
     this.renderer.setDrawingBufferSize(this.w,this.h,ratio);
   }
   adapt(dt) {
-    if (dt>.021) this.slow++;
-    if (++this.frames<35) return;
-    const q=clamp(this.quality+(this.slow>=9 ? -.13 : this.slow===0 ? .05 : 0),.58,1);
-    if (q!==this.quality) {this.quality=q; this.resize();}
-    this.frames=this.slow=0;
+    const clock=tuning.clock;
+    this.sampleSec+=dt;
+    if(dt>clock.slowRenderSec) this.slowSec+=dt;
+    if(this.sampleSec<clock.qualityWindowSec) return;
+    const slow=this.slowSec/this.sampleSec;
+    const change=slow>=clock.slowShareRatio ? -clock.qualityDropRatio : slow===0 ? clock.qualityRecoveryRatio : 0;
+    const q=clamp(this.quality+change,clock.minQualityRatio,1);
+    if(q!==this.quality) {this.quality=q; this.resize();}
+    this.sampleSec=this.slowSec=0;
   }
   project(x,h,s) {
     return this.point.set(x,h,-s).project(this.camera);
@@ -101,25 +106,38 @@ export class View {
     }
     this.sky(cam,t); this.renderer.render(this.scene,cam);
   }
-  draw(p,peers,dt,reset) {
-    const cam=this.camera, t=p.time, aspect=cam.aspect;
-    const narrow=clamp((1.14-aspect)*1.37), shake=(p.hit*.117+p.tuck*.018+p.flash*.036)*Math.sin(t*83);
-    const launch=clamp((p.s-17)/48), dive=clamp((p.v-49)/52), open=p.open;
-    const lens=54+17*narrow+14*dive+4*p.flash-5*open;
+  chase(p,dt,reset,reducedMotion) {
+    const cam=this.camera, c=tuning.steadyCamera, open=p.open;
+    const narrow=clamp((1.14-cam.aspect)*1.37), launch=clamp((p.s-17)/48);
+    // Let speed widen the view. The next gate stays steady through a clean
+    // pass or sustained tuck; only a collision kicks the camera.
+    const amplitude=c.enabled ? p.hit*c.hitShakeM :
+      p.hit*c.legacyHitShakeM+p.tuck*c.legacyTuckShakeM+p.flash*c.legacyGateShakeM;
+    const shake=reducedMotion ? 0 : amplitude*Math.sin(p.time*c.shakeRadPerSec);
+    const roll=reducedMotion ? 0 : -p.bank*(c.enabled ? c.rollRatio : c.legacyRollRatio);
+    const dive=reducedMotion ? c.reducedSpeedRatio : clamp((p.v-49)/52);
+    const kick=c.enabled || reducedMotion ? 0 : p.flash*c.legacyGateKickDeg;
+    const lens=54+17*narrow+c.speedFovDeg*dive+kick-(reducedMotion ? 0 : c.canopyFovCutDeg*open);
     const target=clamp(p.pitch*.24-.288,-.46,-.25);
-    this.aim=reset ? 0 : mix(this.aim,target,1-Math.exp(-5*dt));
+    this.aim=reset ? 0 : mix(this.aim,target,1-Math.exp(-c.aimRatePerSec*dt));
     // Look over the opening canopy, then lower the lens to see the flare.
     const approach=clamp((p.h-4)/32)*open;
     const glideAngle=Math.atan2(Math.max(5,p.h),Math.max(11,PAD.s-p.s));
     const pitch=mix(mix(-.072,this.aim,launch),-clamp(glideAngle+.12+.064*approach,.36,.87),open);
     const dist=(3.45+1.68*narrow+.49*dive)*(1-open)+(11+4*narrow)*open;
     const height=dist*(Math.tan(-pitch)+.23+.075*narrow+open*.23+.28*approach);
-    cam.position.set(p.x-p.vx*.013+shake,p.h+height+shake,-p.s+dist);
-    cam.rotation.set(pitch,-.044*p.vx/31,-p.bank*.143+shake*.025);
+    const lead=reducedMotion ? 0 : p.vx;
+    cam.position.set(p.x-lead*c.leadSec+shake,p.h+height+shake,-p.s+dist);
+    cam.rotation.set(pitch,-c.yawRad*lead/tuning.bankResponse.flightSpeedMps,roll+shake*c.shakeRollRadPerM);
     cam.fov=lens;
     cam.updateProjectionMatrix();cam.updateMatrixWorld();
+    return dist;
+  }
+  draw(p,peers,dt,reset,reducedMotion) {
+    const cam=this.camera, t=p.time, open=p.open;
+    const dist=this.chase(p,dt,reset,reducedMotion);
     this.world.root.visible=true; this.world.draw(p,cam);
-    this.sky(cam,t); this.stream(p);
+    this.sky(cam,t); this.stream(reducedMotion ? null : p);
     for(let i=0;i<this.pilots.length;i++) {
       const unit=this.pilots[i];
       if(reset) { unit.rig.root.scale.setScalar(1); for(const trail of unit.trails) trail.mesh.visible=false; }

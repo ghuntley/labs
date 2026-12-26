@@ -20,7 +20,9 @@ export const ui = extract(({document:d,window:w})=>{
     listed:!['/','/games/'].includes(w.location.pathname)||(links.length===1 && links[0].textContent==='Wingline'),
     entry:links.length && click(links[0]), ready, engine:!!gl && !gl.isContextLost() && gl.drawingBufferWidth>0 && gl.drawingBufferHeight>0,
     screen:d.body?.dataset.screen, view:['title','hud','paused','result'].filter(visible).join(),
-    modal:!!d.querySelector('dialog[open]'), width:w.innerWidth, duplicate:visible('labs-open'),
+    modal:!!d.querySelector('dialog[open]'), guide:visible('guide'), width:w.innerWidth, duplicate:visible('labs-open'),
+    reduced:d.body?.dataset.reducedMotion==='true', systemReduced:w.matchMedia('(prefers-reduced-motion: reduce)').matches,
+    motion:el('motion')?.getAttribute('aria-pressed'), flashHidden:!!el('flash') && w.getComputedStyle(el('flash')!).display==='none',
     locked:d.querySelector('meta[name=viewport]')?.getAttribute('content')==='width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover' &&
       [canvas,...pad].every(n=>n && w.getComputedStyle(n).touchAction==='none') && !!el('play') && w.getComputedStyle(el('play')!).touchAction==='manipulation',
     sized:buttons.every(n=>{const r=n.getBoundingClientRect();return r.width>=44 && r.height>=44;}),

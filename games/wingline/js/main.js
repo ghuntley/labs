@@ -3,6 +3,7 @@ import { Field, records } from './live.js';
 import { GATES, TITLES, PAD, colors, pilot, step, canPull, late, speed, multiplier, STEP, clamp } from './flight.js';
 import { controls } from './input.js';
 import { Audio } from './audio.js';
+import { tuning } from './tuning.js';
 
 const $=id=>document.getElementById(id);
 const text=(id,s)=>{const node=$(id); if(node.textContent!==s) node.textContent=s;};
@@ -17,7 +18,18 @@ const labels=Array.from({length:7},(_,i)=>{
 const nobody=[];
 let p,view,field,screen,last,elapsed,lastSend,reset,lastHud,notice;
 let run=0,queued=false,stopped=false;
+const motionQuery=matchMedia('(prefers-reduced-motion: reduce)');
+let motionOff=storage.get('wingline.reduceMotion')==='1', reducedMotion;
 
+function motionSetting() {
+  reducedMotion=motionQuery.matches || motionOff;
+  document.body.dataset.reducedMotion=String(reducedMotion);
+  $('motion').setAttribute('aria-pressed',String(reducedMotion));
+  $('motion').disabled=motionQuery.matches;
+  text('motionState',motionQuery.matches?'On (system)':reducedMotion?'On':'Off');
+  if(screen==='title') last=0;
+  if(screen==='paused'||screen==='result') view.draw(p,nobody,0,false,reducedMotion);
+}
 function soundIcon() {
   $('sound').setAttribute('aria-pressed',String(audio.enabled));
   $('sound').querySelector('use').setAttribute('href',audio.enabled?'#volume':'#muted');
@@ -57,6 +69,11 @@ function finish() {
 }
 function command(id) {
   if(id==='close') return $('guide').close();
+  if(id==='motion' && $('guide').open && !motionQuery.matches) {
+    motionOff=!motionOff;
+    storage.set('wingline.reduceMotion',motionOff?'1':'0');
+    return motionSetting();
+  }
   if(stopped || document.querySelector('dialog[open]')) return;
   if(id==='sound') { audio.toggle();storage.set('wingline.mute',audio.enabled?'0':'1');soundIcon(); }
   if(id==='help'||id==='guidePlay') $('guide').showModal();
@@ -75,7 +92,7 @@ function command(id) {
 }
 function suspend() {command('pause');clear();audio.drive(null);last=0;}
 function position(node,x,y) { node.style.transform=`translate(${Math.round(x)}px,${Math.round(y)}px) translate(-50%,-50%)`; }
-function hud(peers) {
+function hud(peers,nowSec) {
   const g=GATES[p.next], chute=p.phase==='chute', w=view.w, h=view.h;
   const target=$('target');
   const point=g?view.project(g.x,g.h+g.r+3,g.s):view.project(PAD.x,3,PAD.s);
@@ -103,7 +120,7 @@ function hud(peers) {
       position(label,clamp((at.x+1)*w/2,58,w-58),(1-at.y)*h/2-14);
     }
   }
-  $('flash').style.opacity=p.hit;
+  $('flash').style.opacity=reducedMotion?0:p.hit;
   const age=p.time-p.stamp;
   $('callout').hidden=age>1.18;
   if(age<1.19) $('callout').style.opacity=clamp((1.18-age)*4);
@@ -126,32 +143,36 @@ function hud(peers) {
   else if(chute) {
     const dx=PAD.x-p.x;
     prompt=p.h<=16?p.flare?'Flaring':'Hold flare!':Math.abs(dx)>2?`${dx<0?'← Left':'Right →'} · ${Math.round(Math.abs(dx))} m`:'On line';
-  } else if(input.pull) prompt='Chute unlocks after gate 18';
+  } else if(input.pullHeld || nowSec-input.pullAtSec<tuning.chuteBuffer.lockedHintSec) prompt='Chute unlocks after gate 18';
   else if(p.spent) prompt='Recharging';
   if(canPull(p) && !late(p) && $('stick').offsetWidth) prompt='Tap Chute to deploy';
   text('prompt',prompt);
 }
-function frame(now) {
+function frame(nowMs) {
+  const nowSec=nowMs/1000;
   if(screen==='title') {
-    if(!last || now-last>(view.soft?165:32)) {view.poster(now/1000);last=now;}
+    const intervalSec=view.soft ? tuning.clock.softwarePosterIntervalSec : tuning.clock.posterIntervalSec;
+    if(!last || (!reducedMotion && nowSec-last>intervalSec)) {
+      view.poster(reducedMotion?0:nowSec); last=nowSec;
+    }
     return;
   }
   if(screen!=='play') return;
-  const dt=last?Math.min(.5,(now-last)/1000):0; last=now;
-  const peers=field?.sample(now)??nobody;
+  const dt=last?Math.min(tuning.clock.maxCatchUpSec,nowSec-last):0; last=nowSec;
+  const peers=field?.sample(nowMs)??nobody;
   elapsed+=dt;
   while(elapsed>=STEP) {
-    const held=input.pull, prev=p.next, jet=p.jet;
-    if(input.tap) input.pull=true;
-    step(p,input);input.pull=held;input.tap=false;elapsed-=STEP;
+    const prev=p.next, jet=p.jet;
+    elapsed-=STEP;
+    step(p,input.sample(p.phase,nowSec-elapsed));
     if(p.jet!==jet) audio.jet();
     if(p.next!==prev) ticks[prev].className=p.streak?'made':'miss';
     if(p.time===p.stamp) {audio.event(p);lastHud=-Infinity;}
     if(p.phase==='done') break;
   }
-  if(now-lastSend>=100 || p.phase==='done') {field?.send(p,run);lastSend=now;}
-  view.adapt(dt);view.draw(p,peers,dt,reset);reset=false;
-  hud(peers);audio.drive(p);
+  if(nowMs-lastSend>=100 || p.phase==='done') {field?.send(p,run);lastSend=nowMs;}
+  view.adapt(dt);view.draw(p,peers,dt,reset,reducedMotion);reset=false;
+  hud(peers,nowSec);audio.drive(p);
   if(p.phase==='done') finish();
 }
 function fail(error) {
@@ -160,7 +181,8 @@ function fail(error) {
   $('play').onclick=()=>location.reload();
 }
 async function init() {
-  show('title');soundIcon();status(0);
+  show('title');soundIcon();motionSetting();status(0);
+  motionQuery.addEventListener('change',motionSetting);
   const {View}=await import('./view.js');
   view=new View($('scene'));view.poster(0);
   $('scene').dataset.engine='webgl2';$('play').removeAttribute('aria-busy');
@@ -169,7 +191,7 @@ async function init() {
   lifecycle(suspend,()=>{last=0;});
   window.addEventListener('resize',()=>{
     view.resize();last=0;
-    if(screen==='result'||screen==='paused') view.draw(p,nobody,0,false);
+    if(screen==='result'||screen==='paused') view.draw(p,nobody,0,false,reducedMotion);
   });
   function loop(now) {
     try {if(!document.hidden) frame(now);} catch(e) {fail(e);return;}

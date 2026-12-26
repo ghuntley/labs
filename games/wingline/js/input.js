@@ -1,55 +1,101 @@
-import { clamp } from './flight.js';
+import { clamp, STEP } from './flight.js';
+import { tuning } from './tuning.js';
+
+// A circular throw keeps the same heading and authority at every angle.
+export function stickAxes(x,y) {
+  const {enabled,deadZoneRatio,responsePower,legacyAxisDeadZoneRatio:zone}=tuning.stick;
+  if(!enabled) {
+    const axis=v=>Math.sign(v)*clamp((Math.abs(v)-zone)/(1-zone));
+    return [axis(x),axis(y)];
+  }
+  const radius=Math.hypot(x,y);
+  if(radius<=deadZoneRatio) return [0,0];
+  const gain=clamp((radius-deadZoneRatio)/(1-deadZoneRatio))**responsePower/radius;
+  return [x*gain,y*gain];
+}
+
+export class FlightInput {
+  held=new Map();
+  axes={};
+  constructor() { this.clear(); }
+  clear() {
+    this.held.clear(); this.pullAtSec=-Infinity; this.axes.pull=false;
+    this.stick(0,0);
+  }
+  stick(x,y) {
+    [this.x,this.y]=stickAxes(x,y);
+    this.update();
+  }
+  press(id,action,atSec) {
+    if(action==='pull') this.pullAtSec=atSec;
+    this.held.set(id,action); this.update();
+  }
+  release(id,cancel=false) {
+    if(cancel && this.held.get(id)==='pull') this.pullAtSec=-Infinity;
+    this.held.delete(id); this.update();
+  }
+  update() {
+    // Map iteration is physical press order, including WASD/arrow aliases.
+    let left=0,right=0,up=0,down=0,order=0;
+    this.axes.boost=this.pullHeld=false;
+    for(const action of this.held.values()) {
+      const priority=tuning.newestDirection.enabled ? ++order : 1;
+      if(action==='left') left=priority;
+      if(action==='right') right=priority;
+      if(action==='up') up=priority;
+      if(action==='down') down=priority;
+      if(action==='boost') this.axes.boost=true;
+      if(action==='pull') this.pullHeld=true;
+    }
+    this.axes.steer=Math.sign(right-left)||this.x;
+    this.axes.pitch=Math.sign(up-down)||this.y;
+  }
+  sample(phase,atSec) {
+    // Event and simulation-step end times share the performance clock. Don't
+    // backdate a press across catch-up steps or replay a tap as a held flare.
+    const buffer=tuning.chuteBuffer;
+    const expiresSec=this.pullAtSec+(buffer.enabled ? buffer.windowSec : STEP);
+    const tap=phase==='fly' && atSec<=expiresSec;
+    this.axes.pull=atSec>=this.pullAtSec && (this.pullHeld || tap);
+    return this.axes;
+  }
+}
 
 const keys = { KeyA:'left',ArrowLeft:'left',KeyD:'right',ArrowRight:'right',KeyW:'up',ArrowUp:'up',
   KeyS:'down',ArrowDown:'down',ShiftLeft:'boost',ShiftRight:'boost',Space:'pull' };
 export function controls(command,unlock) {
   const $=id=>document.getElementById(id), stick=$('stick'), knob=$('knob');
-  const input={steer:0,pitch:0,boost:false,pull:false,tap:false};
-  const held=new Map(), playing=()=>document.body.dataset.screen==='play';
-  let drag, x=0, y=0;
-  function update() {
-    let left=false,right=false,up=false,down=false,boost=false,pull=false;
-    for(const action of held.values()) {
-      if(action==='left') left=true;
-      if(action==='right') right=true;
-      if(action==='up') up=true;
-      if(action==='down') down=true;
-      if(action==='boost') boost=true;
-      if(action==='pull') pull=true;
-    }
-    if (pull && !input.pull) input.tap=true;
-    input.steer=Number(right)-Number(left)||x;
-    input.pitch=Number(up)-Number(down)||y;
-    input.boost=boost; input.pull=pull;
-    $('boost').setAttribute('aria-pressed',String(boost));
-    $('pull').setAttribute('aria-pressed',String(pull));
+  const input=new FlightInput(), playing=()=>document.body.dataset.screen==='play';
+  let drag;
+  function buttons() {
+    $('boost').setAttribute('aria-pressed',String(input.axes.boost));
+    $('pull').setAttribute('aria-pressed',String(input.pullHeld));
   }
-  function center() { x=y=0; drag=null; knob.style.transform=''; }
-  function clear() { center(); held.clear(); input.tap=false; update(); }
+  function press(id,action,e) { input.press(id,action,e.timeStamp/1000); buttons(); }
+  function center() { drag=null; knob.style.transform=''; }
+  function clear() { center(); input.clear(); buttons(); }
   function release(id,cancel) {
-    if(drag?.id===id) center();
-    else if(!held.delete(id)) return;
-    if(cancel) input.tap=false;
-    update();
+    if(drag?.id===id) { center(); input.stick(0,0); }
+    else if(input.held.has(id)) { input.release(id,cancel); buttons(); }
   }
-  const axis=v=>Math.sign(v)*clamp((Math.abs(v)-.064)/.936);
   function move(e) {
     if(drag?.id!==e.pointerId) return;
     const dx=(e.clientX-drag.x)/drag.range, dy=(e.clientY-drag.y)/drag.range;
     const leg=drag.radius/Math.max(1,Math.hypot(dx,dy));
-    x=axis(dx); y=-axis(dy);
-    knob.style.transform=`translate(${leg*dx}px,${leg*dy}px)`; update();
+    input.stick(dx,-dy);
+    knob.style.transform=`translate(${leg*dx}px,${leg*dy}px)`;
   }
   for(const node of [$('scene'),stick,$('boost'),$('pull')]) {
     node.addEventListener('pointerdown',e=>{
       if(!playing() || e.button!==0) return;
       try { node.setPointerCapture(e.pointerId); } catch { /* global release below */ }
       if(node.id==='boost'||node.id==='pull') {
-        held.set(e.pointerId,node.id); update();
+        press(e.pointerId,node.id,e);
       } else if(!drag) {
         const r=stick.getBoundingClientRect(), radius=Math.max(1,(r.width-knob.offsetWidth)/2);
+        const {dragWidthRatio,dragHeightRatio,maxDragPx}=tuning.stick;
         drag={id:e.pointerId,radius,x:node===stick?r.x+r.width/2:e.clientX,y:node===stick?r.y+r.height/2:e.clientY,
-          range:node===stick?radius:Math.min(innerWidth*.16,innerHeight*.18,112)};
+          range:node===stick?radius:Math.min(innerWidth*dragWidthRatio,innerHeight*dragHeightRatio,maxDragPx)};
         move(e);
       }
     });
@@ -64,7 +110,7 @@ export function controls(command,unlock) {
     if(!e.repeat) unlock();
     if(playing() && keys[e.code]) {
       e.preventDefault();
-      if(!e.repeat) {held.set(e.code,keys[e.code]);update();}
+      if(!e.repeat) press(e.code,keys[e.code],e);
       return;
     }
     if(e.repeat) return;

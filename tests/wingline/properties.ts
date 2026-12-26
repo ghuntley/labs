@@ -9,6 +9,10 @@ export const exactly_one_scene_with_live_webgl = always(()=>{
 export const zoom_locked_and_thumbs_clear = always(()=>{
   const u=ui.current; return !u.ready || (u.locked && u.sized && u.separated);
 });
+export const motion_preference_matches_control_and_suppresses_flashes = always(()=>{
+  const u=ui.current;
+  return !u.ready || (u.motion===String(u.reduced) && (!u.systemReduced || u.reduced) && (!u.reduced || u.flashHidden));
+});
 export const releases_controls_off_course = always(()=>!ui.current.ready || ui.current.view==='hud' || !ui.current.held);
 export const live_means_human_seats_only = always(()=>!ui.current.ready || /^(Solo|[1-8] live)$/.test(ui.current.live));
 export const bounded_flight_instruments = always(()=>{
