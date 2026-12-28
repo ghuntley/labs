@@ -1,0 +1,3 @@
+c06a75929452e930a5a8534246aa703f606ef2da36c2597b9fe1c53712305fb9  ../.agents/skills/incremental-development/SKILL.md
+0ec117dd8a02272f32e1a35d74a922baf64b2d43d50875a83f004524f0ad12c5  ../.agents/skills/seed-engineering/SKILL.md
+f32b0969d0516538a33f91a92f9fd58367b83312ecbed3b6919d071a26f14da6  ../.agents/skills/develop-mathematical-law/SKILL.md

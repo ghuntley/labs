@@ -1,0 +1,7 @@
+fn paint(x : Tree) -> Tree {
+    x
+}
+
+fn main(value : Tree) -> Tree {
+    paint value
+}

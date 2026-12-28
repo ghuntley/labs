@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>The Counterexample Lab · Tree Lab</title>
+<meta name="description" content="Explore a Seed compiler mutation and learn how to turn a failed hypothesis into a reusable regression test.">
+<link rel="stylesheet" href="style.css"><script defer src="app.js"></script></head>
+<body>
+<header><nav class="wrap"><a class="brand" href="#home"><svg viewBox="0 0 36 34" width="36" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M18 31V18L6 7M18 18L30 7M18 26L5 20M18 26L31 20M18 18V4"/><g fill="currentColor"><circle cx="6" cy="7" r="2.8"/><circle cx="30" cy="7" r="2.8"/><circle cx="18" cy="4" r="2.8"/><circle cx="5" cy="20" r="2.8"/><circle cx="31" cy="20" r="2.8"/></g></svg>Tree Lab</a><div class="links"><a href="#experiment">Experiment</a><a href="#method">Method</a><a href="#findings">Findings</a></div><a class="download" href="evidence/playbook.md" download>Get worksheet <svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M10 2v11m-4-4 4 4 4-4M3 13v4h14v-4"/></svg></a></nav></header>
+<main id="home">
+<section class="wrap hero"><div class="intro"><div class="label"><i></i>Seed engineering field guide</div>
+<h1>Finding bugs by<br><em>breaking code.</em></h1>
+<p>Tree Lab agents deliberately break a copy of the Seed compiler, then search for the smallest example that exposes the mistake.</p>
+<div class="actions"><a href="#experiment" class="primary"><svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M3 1L15 8 3 15Z"/></svg> Try the experiment</a><a class="under" href="#method">How it works</a></div></div>
+<figure><svg id="tree" viewBox="0 0 570 424" role="img" aria-label="Illustration of a branching search. One orange path isolates a failing input among many blue test cases."></svg><figcaption><span>Test case</span><span>Counterexample</span></figcaption></figure></section>
+<div class="tint" id="experiment"><section class="wrap block">
+<div class="label"><i></i>Interactive experiment</div>
+<h2>Can we skip a dependency check?</h2>
+<p class="lead">The function <code>paint</code> used to take one argument. Now it takes two. If the caller’s text stays the same, can we reuse its compiled code?</p>
+<div class="lab"><div class="toolbar"><span class="mono">StateDelta.seed</span><div class="tabs" id="cases" aria-label="Select input" role="group"><button aria-pressed="true">Real dependency</button><button aria-pressed="false">Shadowed name</button><button aria-pressed="false">Reduced witness</button></div></div>
+<div class="compare"><div class="source"><div id="code"></div><div class="files"><a href="evidence/Reference.seed" download>Reference source</a><a href="evidence/Mutant.seed" download>Mutant source</a></div></div><div class="output" aria-live="polite"><div class="label" id="verdict"></div><dl><dt>Clean compiler</dt><dd id="clean"></dd><dt>Check removed</dt><dd id="mutant"></dd></dl><p id="why"></p></div></div></div>
+<p class="note">Explore recorded comparisons from Tree Lab. The browser shows source excerpts and saved outcomes. It never executes a faulty compiler. <a href="evidence/stdlw.txt">Read the comparison</a></p>
+</section></div>
+<section class="wrap block" id="method"><div class="label"><i></i>The method</div><h2>How to challenge a change</h2>
+<div class="method"><div><p class="lead">Start with a claim that could be wrong. In this study the claim was that unchanged callers could always reuse their previous results.</p><p>Mutation testing asks whether the tests can detect a deliberate mistake. Differential testing compares the candidate with a reference. Shrinking removes distractions until the reason for the disagreement is clear.</p><a class="under" href="evidence/playbook.md" download>Download the agent prompt and worksheet</a></div>
+<ol><li><b>Define what must stay true</b>Pin a clean compiler and its inputs. Require matching output bytes on success and the same first error with no artifact on failure.</li>
+<li><b>Break one assumption</b>In a separate copy, remove the check for changed names. Keep the checks for an unchanged signature and body. Never install the mutant.</li>
+<li><b>Test both sides of the boundary</b>Try a local parameter named paint, then a call to the global paint. A passing example alone would make the shortcut look safe.</li>
+<li><b>Keep the first disagreement</b>Save the inputs, outputs, tool versions, exit status and diagnostic. Check that the harness worked before blaming the compiler.</li>
+<li><b>Shrink without changing the question</b>Delete unrelated definitions. Keep a deletion only if the clean compiler still reports a type mismatch and the mutant still skips the caller.</li>
+<li><b>Replay and retain the witness</b>Check both inputs independently. Test the repair on unaffected examples too. Link the witness to its law and record the limits of the search.</li></ol></div>
+<details><summary>Which instructions guided the agents?</summary><p>The study recorded three skills. <strong>develop-mathematical-law</strong> calls for a faulty alternative and a reduced witness. <strong>incremental-development</strong> requires comparison with clean work. <strong>seed-engineering</strong> requires preserved evidence and negative cases. The records establish which versions were cited. Measuring their effect on agent performance would require a separate controlled comparison.</p><a href="evidence/skills.txt">View the recorded skill versions</a></details>
+</section>
+<div class="tint" id="findings"><section class="block wrap"><div class="label"><i></i>Findings</div><h2>What the tests exposed</h2><p class="lead">Two defects occurred in development tools. Four other studies deliberately introduced faults to discover which tests could catch them.</p>
+<div class="tabs filters" role="group" aria-label="Filter findings"><button aria-pressed="true">All cases</button><button aria-pressed="false">Development defects</button><button aria-pressed="false">Deliberate mutations</button></div><div id="records"></div>
+<p class="note">Evidence excerpts come from the Tree Lab workspace. Paths inside the records refer to the original experiment directories. These bounded observations leave general compiler correctness open.</p></section></div>
+</main><footer class="wrap"><strong>Tree Lab</strong><span>The Counterexample Lab</span><a href="#home">Back to top</a></footer></body></html>

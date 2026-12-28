@@ -1,0 +1,85 @@
+import DeltaCore
+-- Rows are in reverse slot order. A changed layout discards even the
+-- changes collected so far, forcing a complete pass against fresh globals.
+fn stateChanges(old : Tree, fresh : Tree, changed : Tree) -> Tree {
+    choose old
+        (choose fresh
+            (choose
+                (same (left (left old)) (left (left fresh)))
+                (stateChanges
+                (right old)
+                (right fresh)
+                (choose
+                (same (deltaSignature (left old)) (deltaSignature (left fresh))) changed
+                (fork (left (left fresh)) changed))) leaf) leaf)
+        (choose fresh leaf changed)
+}
+
+fn stateDifferent(name : Tree, token : Tree) -> Tree {
+    not (same name token)
+}
+
+-- A shadowed occurrence may cause extra work but cannot hide a use.
+fn stateIndependent(changed : Tree, tokens : Tree) -> Tree {
+    choose changed
+        (choose
+            (drop (stateDifferent (left changed)) tokens) leaf
+            (stateIndependent (right changed) tokens)) yes
+}
+
+fn stateReusable(changed : Tree, old : Tree, fresh : Tree) -> Tree {
+    both
+        (same (deltaSignature old) (deltaSignature fresh))
+        (both (same (deltaBody old) (deltaBody fresh)) yes)
+}
+
+fn stateEmit(
+    ctors : Tree,
+    env : Tree,
+    changed : Tree,
+    old : Tree,
+    fresh : Tree,
+    acc : Tree
+) -> Tree {
+    choose fresh
+        (stateEmit ctors env changed
+            (right old)
+            (right fresh)
+            (cat
+                (choose
+                (stateReusable changed (left old) (left fresh))
+                (line "=")
+                (forwardBody ctors env (left fresh))) acc)) acc
+}
+
+fn stateSelective(constructors : Tree, old : Tree, fresh : Tree, changed : Tree) -> Tree {
+    choose changed
+        (cat
+            (line "SEED1")
+            (cat
+                (right constructors)
+                (stateEmit
+                (left constructors)
+                (left fresh) changed old
+                (right fresh) leaf)))
+        (forwardProgram (left constructors) (right constructors) fresh)
+}
+
+fn stateDelta(prior : Tree, fresh : Tree) -> Tree {
+    choose prior
+        (choose
+            (deltaCompatible prior fresh)
+            (deltaProgram yes (right (left fresh)) (right prior) (right fresh))
+            (stateSelective
+                (right (left fresh))
+                (right (right prior))
+                (right fresh)
+                (choose
+                (same (left prior) (left fresh))
+                (stateChanges (right (right prior)) (right (right fresh)) leaf) leaf)))
+        (deltaProgram leaf (right (left fresh)) leaf (right fresh))
+}
+
+fn main(input : Tree) -> Tree {
+    stateDelta (left input) (right input)
+}

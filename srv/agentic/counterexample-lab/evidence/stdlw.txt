@@ -1,0 +1,4 @@
+Return to checked U after V refusal agrees with fresh IR, graph and execution
+UV mismatch preserved, mutant skipped caller
+PQ mismatch preserved, mutant skipped caller
+Shadow reuse changes the marker but reconstructs identical IR

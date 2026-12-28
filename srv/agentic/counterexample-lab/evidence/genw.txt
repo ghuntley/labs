@@ -1,0 +1,1 @@
+4 ordered pairs, 2 implementations, 2 inputs. Shared stamps lose both mixed orders. Split domains admit both casts. All three reject the mismatched repeated parameter.
