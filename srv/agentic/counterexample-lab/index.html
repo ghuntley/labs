@@ -1,34 +1,56 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>The Counterexample Lab · Tree Lab</title>
-<meta name="description" content="Explore a Seed compiler mutation and learn how to turn a failed hypothesis into a reusable regression test.">
-<link rel="stylesheet" href="style.css"><script defer src="app.js"></script></head>
+<meta name="description" content="Use mutation testing to find blind spots in your own project. Try a live example, then download the test and agent prompt.">
+<link rel="stylesheet" href="style.css"><script defer src="app.js"></script><script defer src="challenge.js"></script></head>
 <body>
 <header><nav class="wrap"><a class="brand" href="#home"><svg viewBox="0 0 36 34" width="36" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M18 31V18L6 7M18 18L30 7M18 26L5 20M18 26L31 20M18 18V4"/><g fill="currentColor"><circle cx="6" cy="7" r="2.8"/><circle cx="30" cy="7" r="2.8"/><circle cx="18" cy="4" r="2.8"/><circle cx="5" cy="20" r="2.8"/><circle cx="31" cy="20" r="2.8"/></g></svg>Tree Lab</a><div class="links"><a href="#experiment">Experiment</a><a href="#method">Method</a><a href="#findings">Findings</a></div><a class="download" href="evidence/playbook.md" download>Get worksheet <svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M10 2v11m-4-4 4 4 4-4M3 13v4h14v-4"/></svg></a></nav></header>
 <main id="home">
-<section class="wrap hero"><div class="intro"><div class="label"><i></i>Seed engineering field guide</div>
+<section class="wrap hero"><div class="intro"><div class="label"><i></i>Mutation testing field guide</div>
 <h1>Finding bugs by<br><em>breaking code.</em></h1>
-<p>Tree Lab agents deliberately break a copy of the Seed compiler, then search for the smallest example that exposes the mistake.</p>
+<p>Would your tests catch a plausible mistake? Change one rule in a safe copy, find the input that exposes it, and turn that example into a regression test.</p>
 <div class="actions"><a href="#experiment" class="primary"><svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M3 1L15 8 3 15Z"/></svg> Try the experiment</a><a class="under" href="#method">How it works</a></div></div>
 <figure><svg id="tree" viewBox="0 0 570 424" role="img" aria-label="Illustration of a branching search. One orange path isolates a failing input among many blue test cases."></svg><figcaption><span>Test case</span><span>Counterexample</span></figcaption></figure></section>
+
 <div class="tint" id="experiment"><section class="wrap block">
-<div class="label"><i></i>Interactive experiment</div>
+<div class="label"><i></i>Live experiment</div><h2>Can a cache forget quantity?</h2>
+<p class="lead">A tea costs 300 cents. A developer speeds up repeat quotes by remembering the last total for each item. Try the four steps to see exactly when the shortcut fails.</p>
+<div class="lab">
+<div class="toolbar"><strong>Quote calculator</strong><div id="trials" class="tabs" role="group" aria-label="Experiment stage"><button>Passing control</button><button>Expose the bug</button><button>Shrink the input</button><button>Repair the key</button></div></div>
+<div class="compare"><div class="source"><div><span class="label light">Cache key · JavaScript</span><pre id="key"></pre></div><p id="explanation" aria-live="polite"></p></div>
+<div class="output"><table><caption>Price in cents · fresh cache per trial</caption><thead><tr><th>Order</th><th>Fresh</th><th>Cached</th><th>Check</th></tr></thead><tbody id="quotes"></tbody></table></div></div></div>
+<p class="lead" id="counts"></p><p class="measure">Your browser tested every ordered pair of requests for three items at quantities 1–3. There are nine possible requests and nine choices for the next request. A direct multiplication supplies the expected total. Prices stay fixed throughout.</p>
+<details open><summary>Run the same test locally</summary>
+<p><a href="challenge.js" download>Download challenge.js</a> and run the following in that directory with Node.js 18 or newer. No project checkout, dependencies or agent required.</p><pre class="command">node challenge.js</pre>
+<p>Look for 18 failing pairs with the broken key, zero with the repair, and a final PASS. PASS means the test detected the planted fault and confirmed the repair over this finite set. Open the file and change <code>broken</code> to use the complete key. The demonstration should now refuse to shrink the passing history.</p></details>
+</section></div>
+<section class="wrap block" id="method"><div class="label"><i></i>The method</div><h2>Try it in your own project</h2>
+<div class="method"><div><p class="lead">Choose a decision that would matter if it went wrong. You need a test runner, a trusted way to predict the result and a disposable copy of the code.</p><p>A <b>mutant</b> is the copy with one deliberate mistake. A <b>counterexample</b> is an input that disproves the rule you are testing. The saved example and its expected outcome form a <b>witness</b> you can replay.</p>
+<p>Use your normal testing tools. An agent can propose inputs and simplify failures. You decide what correct means and which effects are safe to simulate.</p>
+<a class="under" href="evidence/playbook.md" download>Download the agent prompt and worksheet</a></div>
+<ol>
+<li><b>Write a rule you can disprove</b>“Every cached quote equals a fresh quote.” Spell out the inputs, assumptions, outputs, errors and side effects that matter.</li>
+<li><b>Establish a baseline</b>Run your existing tests first. Cross-check the expected result by hand or with a simpler implementation. Two copies of the same mistake can agree.</li>
+<li><b>Plant one plausible mistake</b>Remove a cache key field, flip a boundary comparison or skip a validation. Keep the original tests and expected answers unchanged. Use fixtures for external services.</li>
+<li><b>Find the disagreement</b>Run the same suite on both versions. If the mutant survives, try inputs on both sides of the boundary. Reset state between trials. Save the first disagreement.</li>
+<li><b>Make the failure smaller</b>Delete one input at a time and replay. Keep a deletion only if the same fault remains. In the example, two tea orders are enough. The mug and bag were distractions.</li>
+<li><b>Keep the test, remove the fault</b>Make the reduced example a permanent regression test. Confirm it catches the mutant and passes on the correct version. Replay the original input and unaffected controls too.</li></ol></div>
+<details><summary>Pick a mutation for your codebase</summary>
+<p><b>API parser.</b> Ignore trailing input. Compare a valid request with the same request followed by another line. Require the correct first error and no response body on refusal.</p>
+<p><b>Billing.</b> Replace “at least 10 items” with “more than 10.” Try 9, 10 and 11 with a hand-calculated discount. Use a local function and never issue a charge.</p>
+<p><b>Data pipeline.</b> Drop duplicate rows. Feed it two equal purchases and verify totals against a direct sum. Check whether duplicates represent separate events under your contract.</p>
+<p><b>Build system.</b> Ignore a dependency when deciding what to rebuild. Compare a cached build with a clean one after changing only that dependency. Check refusals as well as successful outputs.</p></details>
+<details><summary>Give a coding agent a bounded assignment</summary><p>Replace the bracketed terms. Keep the reference and acceptance criteria under your control.</p><blockquote>In an isolated copy, challenge [rule] in [function]. Run [baseline command] first. Mutate only [one decision]. Compare against [trusted reference] over [inputs] within [budget]. Use no live services. Preserve the first disagreement. Reduce it while keeping [specific failure]. Return a regression test, exact commands, expected and actual outputs, unaffected controls and open questions. Do not ship the mutant or change the oracle.</blockquote><a href="evidence/playbook.md" download>Save prompt and evidence template</a></details>
+<details><summary>What if the mutant survives?</summary><p>First confirm the test executed the changed code. Then ask whether the change could affect a permitted input. If it can, write a test for that boundary. If it cannot, document the assumption. A timeout or setup failure leaves the result unresolved. A passing finite search cannot prove two implementations equivalent.</p></details>
+</section>
+<div class="tint" id="compiler"><section class="wrap block">
+<div class="label"><i></i>Field study · Tree Lab</div>
 <h2>Can we skip a dependency check?</h2>
-<p class="lead">The function <code>paint</code> used to take one argument. Now it takes two. If the caller’s text stays the same, can we reuse its compiled code?</p>
+<p class="lead">Tree Lab builds a programming language called Seed. Its compiler can save work by reusing unchanged functions. The function <code>paint</code> used to take one argument. Now it takes two. If the caller’s text stays the same, can we reuse its compiled code?</p>
 <div class="lab"><div class="toolbar"><span class="mono">StateDelta.seed</span><div class="tabs" id="cases" aria-label="Select input" role="group"><button aria-pressed="true">Real dependency</button><button aria-pressed="false">Shadowed name</button><button aria-pressed="false">Reduced witness</button></div></div>
 <div class="compare"><div class="source"><div id="code"></div><div class="files"><a href="evidence/Reference.seed" download>Reference source</a><a href="evidence/Mutant.seed" download>Mutant source</a></div></div><div class="output" aria-live="polite"><div class="label" id="verdict"></div><dl><dt>Clean compiler</dt><dd id="clean"></dd><dt>Check removed</dt><dd id="mutant"></dd></dl><p id="why"></p></div></div></div>
-<p class="note">Explore recorded comparisons from Tree Lab. The browser shows source excerpts and saved outcomes. It never executes a faulty compiler. <a href="evidence/stdlw.txt">Read the comparison</a></p>
-</section></div>
-<section class="wrap block" id="method"><div class="label"><i></i>The method</div><h2>How to challenge a change</h2>
-<div class="method"><div><p class="lead">Start with a claim that could be wrong. In this study the claim was that unchanged callers could always reuse their previous results.</p><p>Mutation testing asks whether the tests can detect a deliberate mistake. Differential testing compares the candidate with a reference. Shrinking removes distractions until the reason for the disagreement is clear.</p><a class="under" href="evidence/playbook.md" download>Download the agent prompt and worksheet</a></div>
-<ol><li><b>Define what must stay true</b>Pin a clean compiler and its inputs. Require matching output bytes on success and the same first error with no artifact on failure.</li>
-<li><b>Break one assumption</b>In a separate copy, remove the check for changed names. Keep the checks for an unchanged signature and body. Never install the mutant.</li>
-<li><b>Test both sides of the boundary</b>Try a local parameter named paint, then a call to the global paint. A passing example alone would make the shortcut look safe.</li>
-<li><b>Keep the first disagreement</b>Save the inputs, outputs, tool versions, exit status and diagnostic. Check that the harness worked before blaming the compiler.</li>
-<li><b>Shrink without changing the question</b>Delete unrelated definitions. Keep a deletion only if the clean compiler still reports a type mismatch and the mutant still skips the caller.</li>
-<li><b>Replay and retain the witness</b>Check both inputs independently. Test the repair on unaffected examples too. Link the witness to its law and record the limits of the search.</li></ol></div>
-<details><summary>Which instructions guided the agents?</summary><p>The study recorded three skills. <strong>develop-mathematical-law</strong> calls for a faulty alternative and a reduced witness. <strong>incremental-development</strong> requires comparison with clean work. <strong>seed-engineering</strong> requires preserved evidence and negative cases. The records establish which versions were cited. Measuring their effect on agent performance would require a separate controlled comparison.</p><a href="evidence/skills.txt">View the recorded skill versions</a></details>
-</section>
-<div class="tint" id="findings"><section class="block wrap"><div class="label"><i></i>Findings</div><h2>What the tests exposed</h2><p class="lead">Two defects occurred in development tools. Four other studies deliberately introduced faults to discover which tests could catch them.</p>
+<p class="note">Explore recorded comparisons from Tree Lab. The browser shows source excerpts and saved outcomes. It never executes a faulty compiler. <a href="evidence/stdlw.txt">Read the comparison</a> · <a href="evidence/Old.seed" download>Before edit</a> · <a href="evidence/New.seed" download>After edit</a> · <a href="evidence/station.txt">Clean controls</a></p>
+<details><summary>Which instructions guided the agents?</summary><p>The study recorded three skills. <strong>develop-mathematical-law</strong> calls for a faulty alternative and a reduced witness. <strong>incremental-development</strong> requires comparison with clean work. <strong>seed-engineering</strong> requires preserved evidence and negative cases. The records establish which versions were cited. Measuring their effect on agent performance would require a separate controlled comparison.</p><a href="evidence/skills.txt">View the recorded skill versions</a></details></section></div>
+<div id="findings"><section class="block wrap"><div class="label"><i></i>Findings</div><h2>What the tests exposed</h2><p class="lead">These cases come from Tree Lab’s own development. Two defects occurred in development tools. Four other studies deliberately introduced faults to discover which tests could catch them.</p>
 <div class="tabs filters" role="group" aria-label="Filter findings"><button aria-pressed="true">All cases</button><button aria-pressed="false">Development defects</button><button aria-pressed="false">Deliberate mutations</button></div><div id="records"></div>
-<p class="note">Evidence excerpts come from the Tree Lab workspace. Paths inside the records refer to the original experiment directories. These bounded observations leave general compiler correctness open.</p></section></div>
+<p class="note">Each case above can be understood on its own. The optional evidence excerpts are historical records, not standalone test scripts. Paths inside the records refer to the original experiment directories. These bounded observations leave general compiler correctness open.</p></section></div>
 </main><footer class="wrap"><strong>Tree Lab</strong><span>The Counterexample Lab</span><a href="#home">Back to top</a></footer></body></html>

@@ -1,4 +1,4 @@
-// Use --height 3700 to bring both groups into view.
+// Use --height 5600 to bring all groups into view.
 import { actions } from "@antithesishq/bombadil";
 import { next } from "./cells.ts";
 export * from "./properties.ts";
