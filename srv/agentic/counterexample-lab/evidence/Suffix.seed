@@ -1,0 +1,21 @@
+-- Keep the real member query fixed. Generate a second selector and
+-- shrink only the appended line, preserving its terminator.
+data Trial = Legal | Second | Blank | Field;
+fn append(xs : Tree, ys : Tree) -> Tree {
+  choose xs (fork (left xs) (append (right xs) ys)) ys
+}
+fn fixture(mode : Trial, base : Tree) -> Tree {
+  match mode
+    | Legal => base
+    | Second => append base (append "attempt" (fork tab
+        (append "341b71da63aac5dcfd1d07b99631cbf16929d1961f14d8ec9379e05415ff0f4a" (fork lf leaf))))
+    | Blank => append base (fork lf leaf)
+    | Field => append base (fork tab (fork lf leaf))
+}
+fn main(mode : Tree) -> Tree {
+  let base = append "member" (fork tab (append "ResultOps.bindResult.implementation.fn.bindResult" (fork lf leaf)));
+  let choice = choose (same mode "valid") Legal
+    (choose (same mode "original") Second (choose (same mode "reduced") Field
+      (choose (same mode "blank") Blank (abort "unknown case"))));
+  fixture choice base
+}

@@ -1,55 +1,86 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>The Counterexample Lab · Tree Lab</title>
-<meta name="description" content="Use mutation testing to find blind spots in your own project. Try a live example, then download the test and agent prompt.">
+<meta name="description" content="How a coding agent reduced a real parser defect to a tab and a newline. Inspect the evidence and try it against your code.">
 <link rel="stylesheet" href="style.css"><script defer src="app.js"></script><script defer src="challenge.js"></script></head>
 <body>
-<header><nav class="wrap"><a class="brand" href="#home"><svg viewBox="0 0 36 34" width="36" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M18 31V18L6 7M18 18L30 7M18 26L5 20M18 26L31 20M18 18V4"/><g fill="currentColor"><circle cx="6" cy="7" r="2.8"/><circle cx="30" cy="7" r="2.8"/><circle cx="18" cy="4" r="2.8"/><circle cx="5" cy="20" r="2.8"/><circle cx="31" cy="20" r="2.8"/></g></svg>Tree Lab</a><div class="links"><a href="#experiment">Experiment</a><a href="#method">Method</a><a href="#findings">Findings</a></div><a class="download" href="evidence/playbook.md" download>Get worksheet <svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M10 2v11m-4-4 4 4 4-4M3 13v4h14v-4"/></svg></a></nav></header>
+<header><nav class="wrap"><a class="brand" href="#home"><svg viewBox="0 0 36 34" width="36" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M18 31V18L6 7M18 18L30 7M18 26L5 20M18 26L31 20M18 18V4"/><g fill="currentColor"><circle cx="6" cy="7" r="2.8"/><circle cx="30" cy="7" r="2.8"/><circle cx="18" cy="4" r="2.8"/><circle cx="5" cy="20" r="2.8"/><circle cx="31" cy="20" r="2.8"/></g></svg>Tree Lab</a><div class="links"><a href="#experiment">Experiment</a><a href="#method">Method</a><a href="#findings">Findings</a></div><a class="download" href="evidence/playbook.md" download>Get the playbook <svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M10 2v11m-4-4 4 4 4-4M3 13v4h14v-4"/></svg></a></nav></header>
 <main id="home">
-<section class="wrap hero"><div class="intro"><div class="label"><i></i>Mutation testing field guide</div>
-<h1>Finding bugs by<br><em>breaking code.</em></h1>
-<p>Would your tests catch a plausible mistake? Change one rule in a safe copy, find the input that exposes it, and turn that example into a regression test.</p>
-<div class="actions"><a href="#experiment" class="primary"><svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M3 1L15 8 3 15Z"/></svg> Try the experiment</a><a class="under" href="#method">How it works</a></div></div>
+<section class="wrap hero"><div class="intro"><div class="label"><i></i>Agent field notes · Falsification</div>
+<h1>The bug that fit<br>in <em>two bytes.</em></h1>
+<p>A coding agent cut a 73-byte extra line down to a tab and a newline. Here’s how to get your agent to find the mistake, prove what triggers it and leave a test behind.</p>
+<div class="actions"><a href="#experiment" class="primary"><svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M3 1L15 8 3 15Z"/></svg> Replay the failure</a><a class="under" href="#method">Get the agent prompt</a></div></div>
 <figure><svg id="tree" viewBox="0 0 570 424" role="img" aria-label="Illustration of a branching search. One orange path isolates a failing input among many blue test cases."></svg><figcaption><span>Test case</span><span>Counterexample</span></figcaption></figure></section>
 
 <div class="tint" id="experiment"><section class="wrap block">
-<div class="label"><i></i>Live experiment</div><h2>Can a cache forget quantity?</h2>
-<p class="lead">A tea costs 300 cents. A developer speeds up repeat quotes by remembering the last total for each item. Try the four steps to see exactly when the shortcut fails.</p>
-<div class="lab">
-<div class="toolbar"><strong>Quote calculator</strong><div id="trials" class="tabs" role="group" aria-label="Experiment stage"><button>Passing control</button><button>Expose the bug</button><button>Shrink the input</button><button>Repair the key</button></div></div>
-<div class="compare"><div class="source"><div><span class="label light">Cache key · JavaScript</span><pre id="key"></pre></div><p id="explanation" aria-live="polite"></p></div>
-<div class="output"><table><caption>Price in cents · fresh cache per trial</caption><thead><tr><th>Order</th><th>Fresh</th><th>Cached</th><th>Check</th></tr></thead><tbody id="quotes"></tbody></table></div></div></div>
-<p class="lead" id="counts"></p><p class="measure">Your browser tested every ordered pair of requests for three items at quantities 1–3. There are nine possible requests and nine choices for the next request. A direct multiplication supplies the expected total. Prices stay fixed throughout.</p>
-<details open><summary>Run the same test locally</summary>
-<p><a href="challenge.js" download>Download challenge.js</a> and run the following in that directory with Node.js 18 or newer. No project checkout, dependencies or agent required.</p><pre class="command">node challenge.js</pre>
-<p>Look for 18 failing pairs with the broken key, zero with the repair, and a final PASS. PASS means the test detected the planted fault and confirmed the repair over this finite set. Open the file and change <code>broken</code> to use the complete key. The demonstration should now refuse to shrink the passing history.</p></details>
+<div class="label"><i></i>Real defect · Navigate.main</div>
+<h2>The answer was right. Accepting it was wrong.</h2>
+<p class="lead">A developer asked for the test history of a function called <code>bindResult</code>. The reader should accept exactly one request. When given two, it returned the same 628-byte answer as before. A test that only compared answers would pass.</p>
+<p class="measure">The investigation kept the first 57 bytes fixed and changed only the extra line. Switch between the four inputs. Watch what happens when you remove the tab from the shortest failing case.</p>
+<div class="lab"><div class="toolbar"><span class="mono">Request editor</span><div id="trials" class="tabs" role="group" aria-label="Request suffix"><button>Valid request</button><button>Second request</button><button>Newline only</button><button>Tab + newline</button></div></div>
+<div class="compare"><div class="source packet">
+<span class="label light">Fixed request · 57 bytes</span>
+<code>member\tResultOps.bindResult.implementation.fn.bindResult\n</code>
+<span class="label light">Appended bytes</span><code id="suffix"></code>
+<div class="raw"><b>HEX</b> <span id="hex"></span></div><span id="size"></span>
+</div><div class="output" aria-live="polite"><table><caption>Should this input produce an answer?</caption><tbody id="results"></tbody></table><p id="reason"></p></div></div></div>
+<p class="note">The browser runs a small JavaScript reconstruction of the reader over one matching history row. The four inputs are exact. Compare the model with <a href="evidence/traces.json">eight recorded Seed outcomes</a>, including response digests, errors and completion flags.</p>
+<div class="method"><div><h3>Why two bytes?</h3><p>The reader expected tab-separated records. An empty line had no tab, so it was rejected. A tab and a newline looked like a row with an empty first field. The reader skipped it and found the real answer further down.</p>
+<p>That failed attempt to shrink the input to one byte matters. A newline is the only one-byte line ending in a newline. So two bytes is a proven minimum <em class="plain">within this input family</em>.</p></div>
+<div><h3>The repair changed both ends</h3><p>The program had joined the request and history directly. The writer now inserts a zero byte between them. The reader requires that boundary immediately after the first line.</p>
+<pre class="patch"><del>− @request @run/history</del>
+<ins>+ @request nul @run/history</ins></pre>
+<p>The repaired reader refused the extra input with <code>invalid nested query</code>, returned exit code 1 and wrote no answer or completion marker.</p></div></div>
+<details><summary>Inspect the original Seed files and witness</summary>
+<p>The incident belongs to <code>Navigate.main</code>. The name <code>bindResult</code> was simply the subject of the query. The exact rule is <code>Navigate.main.exactlyOneRequest.v1</code>.</p>
+<p>Reader · <a download href="evidence/Navigate-before.seed">Before</a> / <a download href="evidence/Navigate-after.seed">After</a><br>Writer · <a download href="evidence/Lookup-before.seed">Before</a> / <a download href="evidence/Lookup-after.seed">After</a><br><a download href="evidence/Suffix.seed">Input generator</a> · <a href="evidence/navigate.txt">Original witness record</a></p></details>
 </section></div>
-<section class="wrap block" id="method"><div class="label"><i></i>The method</div><h2>Try it in your own project</h2>
-<div class="method"><div><p class="lead">Choose a decision that would matter if it went wrong. You need a test runner, a trusted way to predict the result and a disposable copy of the code.</p><p>A <b>mutant</b> is the copy with one deliberate mistake. A <b>counterexample</b> is an input that disproves the rule you are testing. The saved example and its expected outcome form a <b>witness</b> you can replay.</p>
-<p>Use your normal testing tools. An agent can propose inputs and simplify failures. You decide what correct means and which effects are safe to simulate.</p>
-<a class="under" href="evidence/playbook.md" download>Download the agent prompt and worksheet</a></div>
-<ol>
-<li><b>Write a rule you can disprove</b>“Every cached quote equals a fresh quote.” Spell out the inputs, assumptions, outputs, errors and side effects that matter.</li>
-<li><b>Establish a baseline</b>Run your existing tests first. Cross-check the expected result by hand or with a simpler implementation. Two copies of the same mistake can agree.</li>
-<li><b>Plant one plausible mistake</b>Remove a cache key field, flip a boundary comparison or skip a validation. Keep the original tests and expected answers unchanged. Use fixtures for external services.</li>
-<li><b>Find the disagreement</b>Run the same suite on both versions. If the mutant survives, try inputs on both sides of the boundary. Reset state between trials. Save the first disagreement.</li>
-<li><b>Make the failure smaller</b>Delete one input at a time and replay. Keep a deletion only if the same fault remains. In the example, two tea orders are enough. The mug and bag were distractions.</li>
-<li><b>Keep the test, remove the fault</b>Make the reduced example a permanent regression test. Confirm it catches the mutant and passes on the correct version. Replay the original input and unaffected controls too.</li></ol></div>
-<details><summary>Pick a mutation for your codebase</summary>
-<p><b>API parser.</b> Ignore trailing input. Compare a valid request with the same request followed by another line. Require the correct first error and no response body on refusal.</p>
-<p><b>Billing.</b> Replace “at least 10 items” with “more than 10.” Try 9, 10 and 11 with a hand-calculated discount. Use a local function and never issue a charge.</p>
-<p><b>Data pipeline.</b> Drop duplicate rows. Feed it two equal purchases and verify totals against a direct sum. Check whether duplicates represent separate events under your contract.</p>
-<p><b>Build system.</b> Ignore a dependency when deciding what to rebuild. Compare a cached build with a clean one after changing only that dependency. Check refusals as well as successful outputs.</p></details>
-<details><summary>Give a coding agent a bounded assignment</summary><p>Replace the bracketed terms. Keep the reference and acceptance criteria under your control.</p><blockquote>In an isolated copy, challenge [rule] in [function]. Run [baseline command] first. Mutate only [one decision]. Compare against [trusted reference] over [inputs] within [budget]. Use no live services. Preserve the first disagreement. Reduce it while keeping [specific failure]. Return a regression test, exact commands, expected and actual outputs, unaffected controls and open questions. Do not ship the mutant or change the oracle.</blockquote><a href="evidence/playbook.md" download>Save prompt and evidence template</a></details>
-<details><summary>What if the mutant survives?</summary><p>First confirm the test executed the changed code. Then ask whether the change could affect a permitted input. If it can, write a test for that boundary. If it cannot, document the assumption. A timeout or setup failure leaves the result unresolved. A passing finite search cannot prove two implementations equivalent.</p></details>
+<section class="wrap block" id="method"><div class="label"><i></i>Agent instructions · worked example</div>
+<h2>Give the agent a claim to break.</h2>
+<p class="lead">“Add tests for this parser” leaves the agent free to copy whatever the parser already does. Give it an expected refusal, a passing control and one kind of mistake to hunt for.</p>
+<div class="brief"><div class="toolbar"><strong>Assignment for a coding agent</strong><button id="copy">Copy prompt</button></div><blockquote id="prompt">Find the entry point that reads one request. Work in an isolated copy with a local fixture. Run the existing tests first. Keep the normal successful input and its answer fixed.
+
+Append a second valid request. Require a refusal, no answer and no completion marker. If the original accepts it, save the exact input before changing any code. If it refuses, remove just the end-of-request check in a test variant. Which existing test catches that edit?
+
+Shrink only the extra line. Keep its final newline. Preserve an incorrect acceptance with the original answer. A different error or a crash does not count. Show one deletion that loses the failure.
+
+Replay both inputs and the valid control on the original, the faulty version and the repair where applicable. Report the exact diff, first diagnostic, exit status and output files. Give me a regression test. Never ship the mutant.</blockquote></div>
+<p class="note">This is a reusable assignment reconstructed from the investigation. The original agent conversation is not required. <a href="evidence/playbook.md" download>Download both assignments and the evidence template</a>.</p>
+<div class="method"><div><h3>Run it against your own reader</h3><p>Save <a href="challenge.js" download>challenge.js</a> and <a href="evidence/reader.cjs" download>reader.cjs</a> together. You need Node.js 18 or newer and no packages. Run the first command to reproduce the two-byte example. The second calls a deliberately broken sample reader.</p>
+<pre class="command">node challenge.js
+node challenge.js ./reader.cjs</pre>
+<p>The first prints <code>090a</code> and exits 0. The second should exit 1. Its toy parser ignores all trailing input, so a single newline exposes <em class="plain">that</em> bug. Apply the one-line repair in <code>reader.cjs</code> and rerun it.</p>
+</div><div><h3>Replace the adapter</h3><p>For a synchronous parser that accepts one ASCII line, change these three exports. Use an actual valid request from your suite. Replace the function name and refusal type with your project’s own.</p>
+<pre class="patch">exports.valid = "get tea\n";
+exports.suffix = "get mug\n";
+exports.accepts = input => {
+  try {
+    parseOne(input);
+    return true;
+  } catch (error) {
+    if (error instanceof ParseError)
+      return false;
+    throw error;
+  }
+};</pre>
+<p>The runner deletes bytes and retests from the start. It checks acceptance only. If the wrong answer matters too, add an assertion for its bytes. Let setup errors escape. They should fail the investigation.</p></div></div>
+<details><summary>How do I apply this to a different codebase?</summary>
+<p>Choose an optimization your team is considering. Write down the single check it would remove. Start with <b>two inputs that look equivalent to that shortcut</b> but must produce different outcomes.</p>
+<p><b>Permissions.</b> Two users, the same object ID and different rights. Stub the store locally. Drop the user from the cache key in a disposable copy. Read as the owner, then as the other user. Check both the refusal and the absence of a response body. Reverse the order with an empty cache.</p>
+<p><b>Payments.</b> In a fake ledger, submit one purchase twice with the same request ID, then two equal purchases with different IDs. Change deduplication to use amount alone. The first pair should produce one posting and the second two. Preserve the actual postings, since checking only the final response can miss the bug.</p>
+<p><b>Builds.</b> Keep a caller’s source unchanged and change a function it depends on. Compare clean and incremental builds. The compiler study below shows exactly how to do it.</p></details>
 </section>
 <div class="tint" id="compiler"><section class="wrap block">
-<div class="label"><i></i>Field study · Tree Lab</div>
+<div class="label"><i></i>Deliberate mutation · StateDelta</div>
 <h2>Can we skip a dependency check?</h2>
-<p class="lead">Tree Lab builds a programming language called Seed. Its compiler can save work by reusing unchanged functions. The function <code>paint</code> used to take one argument. Now it takes two. If the caller’s text stays the same, can we reuse its compiled code?</p>
-<div class="lab"><div class="toolbar"><span class="mono">StateDelta.seed</span><div class="tabs" id="cases" aria-label="Select input" role="group"><button aria-pressed="true">Real dependency</button><button aria-pressed="false">Shadowed name</button><button aria-pressed="false">Reduced witness</button></div></div>
+<p class="lead">Tree Lab builds a programming language called Seed. Its compiler can save work by reusing unchanged functions. An agent tested that shortcut by replacing exactly one dependency check with an unconditional yes. The function <code>paint</code> used to take one argument. Now it takes two. If the caller’s text stays the same, can we reuse its compiled code?</p>
+<pre class="patch"><del>− (stateIndependent changed (deltaBody fresh))</del>
+<ins>+ yes</ins></pre><p class="measure">The rest of the reuse rule still checked the caller’s signature and body. Start with <b>Shadowed name</b>. Then try <b>Real dependency</b>. The word paint occurs in both, but only one is a call to the changed function.</p><div class="lab"><div class="toolbar"><span class="mono">StateDelta.seed</span><div class="tabs" id="cases" aria-label="Select input" role="group"><button aria-pressed="true">Real dependency</button><button aria-pressed="false">Shadowed name</button><button aria-pressed="false">Reduced witness</button></div></div>
 <div class="compare"><div class="source"><div id="code"></div><div class="files"><a href="evidence/Reference.seed" download>Reference source</a><a href="evidence/Mutant.seed" download>Mutant source</a></div></div><div class="output" aria-live="polite"><div class="label" id="verdict"></div><dl><dt>Clean compiler</dt><dd id="clean"></dd><dt>Check removed</dt><dd id="mutant"></dd></dl><p id="why"></p></div></div></div>
 <p class="note">Explore recorded comparisons from Tree Lab. The browser shows source excerpts and saved outcomes. It never executes a faulty compiler. <a href="evidence/stdlw.txt">Read the comparison</a> · <a href="evidence/Old.seed" download>Before edit</a> · <a href="evidence/New.seed" download>After edit</a> · <a href="evidence/station.txt">Clean controls</a></p>
-<details><summary>Which instructions guided the agents?</summary><p>The study recorded three skills. <strong>develop-mathematical-law</strong> calls for a faulty alternative and a reduced witness. <strong>incremental-development</strong> requires comparison with clean work. <strong>seed-engineering</strong> requires preserved evidence and negative cases. The records establish which versions were cited. Measuring their effect on agent performance would require a separate controlled comparison.</p><a href="evidence/skills.txt">View the recorded skill versions</a></details></section></div>
+<h3>The telltale equals sign</h3><p class="measure">In the reduced case the clean compiler reported <code>type mismatch</code>. The faulty compiler emitted the following four lines instead. The final <code>=</code> tells the next stage to reuse the caller. The caller was exactly the function that needed checking.</p><pre class="patch">SEED1
+:++
+v+
+<ins>=</ins></pre><p class="measure">The independent checker compared the source after removing whitespace, verified the other modules were identical and checked the exact output. The team kept the bad result as data and never ran it. This is a planted mistake, unlike the reader defect above.</p><a href="evidence/Dependency.lean" download>Inspect the independent checker</a><details><summary>Which instructions guided the agents?</summary><p>The study recorded three skills. <strong>develop-mathematical-law</strong> calls for a faulty alternative and a reduced witness. <strong>incremental-development</strong> requires comparison with clean work. <strong>seed-engineering</strong> requires preserved evidence and negative cases. The records establish which versions were cited. Measuring their effect on agent performance would require a separate controlled comparison.</p><a href="evidence/skills.txt">View the recorded skill versions</a></details></section></div>
 <div id="findings"><section class="block wrap"><div class="label"><i></i>Findings</div><h2>What the tests exposed</h2><p class="lead">These cases come from Tree Lab’s own development. Two defects occurred in development tools. Four other studies deliberately introduced faults to discover which tests could catch them.</p>
 <div class="tabs filters" role="group" aria-label="Filter findings"><button aria-pressed="true">All cases</button><button aria-pressed="false">Development defects</button><button aria-pressed="false">Deliberate mutations</button></div><div id="records"></div>
 <p class="note">Each case above can be understood on its own. The optional evidence excerpts are historical records, not standalone test scripts. Paths inside the records refer to the original experiment directories. These bounded observations leave general compiler correctness open.</p></section></div>

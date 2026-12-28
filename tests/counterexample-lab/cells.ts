@@ -20,9 +20,9 @@ export const next = extract(({document: d}) => {
   const buttons = Array.from(d.querySelectorAll("#trials button, #cases button, .filters button"));
   const pressed = (i: number) => buttons[i]?.getAttribute("aria-pressed") === "true";
   // Exercise every observation, then restore the initial inputs and repeat.
-  const i = pressed(9) ? (!pressed(4) ? 4 : !pressed(1) ? 1 : 7)
+  const i = pressed(9) ? (!pressed(4) ? 4 : !pressed(3) ? 3 : 7)
     : pressed(8) ? 9 : pressed(6) ? 8 : pressed(5) ? 6
-    : pressed(1) ? 2 : pressed(2) ? 3 : pressed(3) ? 0 : 5;
+    : pressed(3) ? 0 : pressed(0) ? 1 : pressed(1) ? 2 : 5;
   const el = buttons[i];
   if (!el) return "Wait";
   const r = el.getBoundingClientRect();
@@ -31,12 +31,12 @@ export const next = extract(({document: d}) => {
     ? {Click:{point, fingerprint:getFingerprint(el)}} : "Wait";
 });
 
-export const quote = extract(({document: d}) => {
+export const reader = extract(({document: d}) => {
   if (!d.querySelector("#trials")) return null;
   return {
     selected: Array.from(d.querySelectorAll("#trials button")).map(b => b.getAttribute("aria-pressed")),
-    rows: Array.from(d.querySelectorAll("#quotes tr"), tr => Array.from(tr.querySelectorAll("td"), td => td.textContent).join("|")),
-    summary: d.querySelector("#counts")?.textContent,
-    key: d.querySelector("#key")?.textContent,
+    size: d.querySelector("#size")?.textContent,
+    results: Array.from(d.querySelectorAll("#results td"), e => e.textContent),
+    hex: d.querySelector("#hex")?.textContent,
   };
 });

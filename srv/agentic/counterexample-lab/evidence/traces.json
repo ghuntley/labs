@@ -1,0 +1,82 @@
+[
+  {
+    "name": "valid",
+    "request": "member\tResultOps.bindResult.implementation.fn.bindResult\n",
+    "bytes": 57,
+    "sha256": "97c6bb584b3ed58753a30c821b631c2711aee841fea520a8c94aa52fb5ca8c92",
+    "before": {
+      "exit": 0,
+      "stderr": "",
+      "answerBytes": 628,
+      "answerSHA256": "e8b1630c5ee7d785a16e1a8fd84b6acffb4b758138c227bae8e9a7755bfb3d17",
+      "complete": true
+    },
+    "after": {
+      "exit": 0,
+      "stderr": "",
+      "answerBytes": 628,
+      "answerSHA256": "e8b1630c5ee7d785a16e1a8fd84b6acffb4b758138c227bae8e9a7755bfb3d17",
+      "complete": true
+    }
+  },
+  {
+    "name": "original",
+    "request": "member\tResultOps.bindResult.implementation.fn.bindResult\nattempt\t341b71da63aac5dcfd1d07b99631cbf16929d1961f14d8ec9379e05415ff0f4a\n",
+    "bytes": 130,
+    "sha256": "d95433ef6d02cab1704b7499dcb597bd518e7b7348ce9960c60b3777cd65aa7a",
+    "before": {
+      "exit": 0,
+      "stderr": "",
+      "answerBytes": 628,
+      "answerSHA256": "e8b1630c5ee7d785a16e1a8fd84b6acffb4b758138c227bae8e9a7755bfb3d17",
+      "complete": true
+    },
+    "after": {
+      "exit": 1,
+      "stderr": "uncaught exception: invalid nested query\n",
+      "answerBytes": null,
+      "answerSHA256": null,
+      "complete": false
+    }
+  },
+  {
+    "name": "blank",
+    "request": "member\tResultOps.bindResult.implementation.fn.bindResult\n\n",
+    "bytes": 58,
+    "sha256": "b88c6c60edbd4e1bd0feb9ae944077f5740ac29c34b018e7b7e75cd88d0da180",
+    "before": {
+      "exit": 1,
+      "stderr": "uncaught exception: invalid nested query\n",
+      "answerBytes": null,
+      "answerSHA256": null,
+      "complete": false
+    },
+    "after": {
+      "exit": 1,
+      "stderr": "uncaught exception: invalid nested query\n",
+      "answerBytes": null,
+      "answerSHA256": null,
+      "complete": false
+    }
+  },
+  {
+    "name": "reduced",
+    "request": "member\tResultOps.bindResult.implementation.fn.bindResult\n\t\n",
+    "bytes": 59,
+    "sha256": "1ddf40aa769b3cce49cc102c3c73c225857968d98795057b51ec8a3c9b9206a1",
+    "before": {
+      "exit": 0,
+      "stderr": "",
+      "answerBytes": 628,
+      "answerSHA256": "e8b1630c5ee7d785a16e1a8fd84b6acffb4b758138c227bae8e9a7755bfb3d17",
+      "complete": true
+    },
+    "after": {
+      "exit": 1,
+      "stderr": "uncaught exception: invalid nested query\n",
+      "answerBytes": null,
+      "answerSHA256": null,
+      "complete": false
+    }
+  }
+]

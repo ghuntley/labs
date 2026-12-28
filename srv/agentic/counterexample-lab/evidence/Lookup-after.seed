@@ -1,0 +1,15 @@
+-- Always measure the full view before answering a question about a subset.
+fn cat(xs : Tree, tail : Tree) -> Tree {
+  choose xs (fork (left xs) (cat (right xs) tail)) tail
+}
+fn step(t : Tree, cmd : Tree, tail : Tree) -> Tree { cat t (cat cmd (fork lf tail)) }
+fn plan(t : Tree) -> Tree {
+  let answer = step t "apply Navigate.tdag +input answer" leaf;
+  let input = step t "join input @request nul @run/history" answer;
+  let compare = step t "equal +references trusted" input;
+  step t "digestpack references #run/history lf #run/COMPLETE lf #Navigate.tdag lf" compare
+}
+fn main(xs : Tree) -> Tree {
+  choose (same xs "sequence") (plan leaf)
+    (choose (same xs (plan "ok ")) "done" (abort "invalid nested lookup"))
+}

@@ -33,3 +33,18 @@ const records=[
 [2,'Filtering too early hid malformed offers','A tool chooses among competing implementations. A modified version discarded ineligible offers before validating the full list. All 65 well-formed cases passed.','M alone exposed unexpected success. Keeping AM preserved the stronger observation that the faulty version actually selected A in the presence of a malformed offer. A is a valid candidate and M is a malformed one.','Across 80 trials the early filter turned five refusals into successes and changed the first error in two more.','calw'],
 [2,'Skipped definitions changed a name','The compiler assigns each definition a name based on its position. A modified version counted only definitions selected for output. Skipped slots still occupy positions.','Mask 01 skips the first slot and emits the second. The correct name is g+ and the mutant emits g. Reducing 0010 to 01 preserves this positional disagreement.','32 of 60 generated layouts distinguished the mutant. These checks cover fragment generation. Complete linking and physical restart require their own evidence.','masks']];
 tabs(document.querySelector('.filters'),i=>{get('records').innerHTML=records.filter(r=>!i||r[0]===i).map(([type,title,what,witness,result,path],j)=>'<details '+(j?'':'open')+'><summary><span class="badge '+(type===1?'defect':'')+'">'+(type===1?'Development defect':'Deliberate mutation')+'</span>'+title+'</summary><div><p>'+what+'</p><p><b>Witness.</b> '+witness+'</p><p><b>Finding.</b> '+result+'</p><a href="evidence/'+path+'.txt">Read the evidence</a></div></details>').join('')})
+
+const copyButton = get("copy");
+copyButton.onclick = async () => {
+  try {
+    await navigator.clipboard.writeText(get("prompt").innerText);
+    copyButton.textContent = "Prompt copied";
+  } catch {
+    const selection = window.getSelection();
+    const range = document.createRange();
+    range.selectNodeContents(get("prompt"));
+    selection.removeAllRanges();
+    selection.addRange(range);
+    copyButton.textContent = "Selected for copying";
+  }
+};

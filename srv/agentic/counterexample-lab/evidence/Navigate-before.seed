@@ -1,0 +1,35 @@
+-- Projection only. The enclosing plan checks the exact history digest.
+data Select = Member(Tree) | Attempt(Tree);
+fn invalid() -> Tree { abort "invalid nested query" }
+fn cat(xs : Tree, rest : Tree) -> Tree {
+  choose xs (fork (left xs) (cat (right xs) rest)) rest
+}
+fn word(xs : Tree, stop : Tree) -> Tree {
+  let c = left xs;
+  choose xs (choose (same c stop) leaf
+    (choose (before c (left "!")) invalid (fork c (word (right xs) stop)))) invalid
+}
+fn after(xs : Tree, stop : Tree) -> Tree {
+  choose xs (choose (same (left xs) stop) (right xs) (after (right xs) stop)) invalid
+}
+fn pick(q : Select, row : Tree) -> Tree {
+  match q
+    | Member(key) => same key (word row tab)
+    | Attempt(id) => same id (word (after (after (after row tab) tab) tab) tab)
+}
+fn line(xs : Tree, tail : Tree) -> Tree {
+  fork (left xs) (choose (same (left xs) lf) tail (line (right xs) tail))
+}
+fn query(q : Select, xs : Tree) -> Tree {
+  let more = query q (after xs lf);
+  choose xs (choose (pick q xs) (line xs more) more) leaf
+}
+fn main(input : Tree) -> Tree {
+  let mode = word input tab;
+  let rest = after input tab;
+  let key = word rest lf;
+  let history = after rest lf;
+  let select = choose (same mode "member") (Member key)
+    (choose (same mode "attempt") (Attempt key) (abort "invalid nested query"));
+  choose key (choose history (query select history) invalid) invalid
+}

@@ -1,42 +1,69 @@
-# Find a counterexample in your own project
+# Make an agent try to disprove one change
 
-No Tree Lab tools required. Start with your usual test runner, an isolated working copy and a small, deterministic operation. Work without an agent by following the same steps.
+Copy the assignment below into a coding agent. Supply the bracketed terms yourself.
+Keep your normal tests, a disposable checkout and a local test runner. No Tree Lab code required.
 
-## A first exercise
-Download challenge.js alongside this guide. Run node challenge.js with Node.js 18 or newer. Expect 18 failing request pairs out of 81 for the deliberately broken cache, then zero for the repair. The script exits successfully when it detects the mutation and checks the repair. The two tea requests are the regression fixture.
+## Assignment
 
-## Adapt the method
-1. Pick a decision your code makes. Write the rule in one sentence. What observable difference would prove the change wrong?
-2. Pick a reference. Use a simple trusted implementation, a specification with explicit expected values, or an independently reviewed fixture. Check it on hand-calculated examples. If comparing old and new code, shared mistakes can pass.
-3. Run existing tests unmodified first. Record the revision and environment. If the baseline fails, isolate that failure before continuing.
-4. In a disposable copy or injected test implementation, change one decision only. Never modify production, weaken live permissions or trigger real external effects.
-5. Run the same tests. A failing test for the intended reason catches the mutant. If all pass, look for a missing boundary test, an equivalent change or unreachable code. A crash in setup is inconclusive.
-6. Generate a bounded set of inputs. Use fresh state for each run. Preserve sequence order, repeated values, exact errors and relevant side effects. For time or randomness, supply a fixed clock or recorded choices.
-7. Save the original input and both outcomes. Delete one row, character or operation and rerun from scratch. Accept the deletion only if the same failure persists. Repeat. Local irreducibility does not prove global minimality.
-8. Add the reduced test to your normal suite. Confirm it fails on the mutant. Remove the mutant, or repair the real defect. Replay the original and reduced cases plus unaffected controls and fresh inputs. Keep the test and evidence. Discard the experimental variant from the product.
+Investigate [one function, exact revision] in a disposable local copy.
+The rule is [explicit precondition and required result including first error and side effects].
+Use [trusted command or independent fixture] as the oracle. Keep it unchanged.
+Start with [known success] and [known refusal]. Record exact bytes, exit code,
+output files and diagnostics. Stop if the baseline fails or you cannot isolate effects.
 
-## Copy this request into your coding agent
-Investigate [operation and revision] in a disposable copy. The contract is [rule].
-Use [independent oracle] and compare [specific outputs, errors and effects].
-Run [baseline command] first. Change only [one assumption] in an isolated test
-variant. Do not change the oracle or existing tests. Use [input domain] within
-[time/case limit]. No external writes or live services. If the baseline fails
-or the harness breaks, stop and explain. Preserve the first disagreement and
-minimize it while keeping [failure predicate]. Replay both examples on the
-control, variant and repair with fresh state. Return a regression test, exact
-commands, observations and remaining gaps. Do not ship the mutant. If no
-difference is found, report the tested scope and possible explanations.
+Before editing, predict which existing test will fail if you remove [one guard].
+Make only that mutation in a private test variant. Show me the diff. Run the
+original suite unchanged. Distinguish a caught mutant, surviving mutant,
+equivalent variant, real defect in the original and broken test harness.
 
-## Evidence template
-- Subject, revision, environment and command:
-- Rule, domain, independent reference and assumptions:
-- Actual project defect / deliberate mutant / harness failure:
-- Single change and diff:
-- Cases, budget, generator and random seed if used:
-- Unaffected control and result:
-- Original failing input, expected result and actual result:
-- Reduced input, retained failure and rejected reductions:
-- Repair, regression test and fresh replay:
-- Limits and unanswered questions:
+Generate [finite domain] within [budget]. Save the first concrete disagreement
+before minimizing it. Recreate state for each trial. Retain a simplification
+only when [precise discrepancy] still holds. Report a failed simplification too.
+Do not count a crash, timeout, different error or missing fixture as the same failure.
 
-Store a redacted fixture and the regression test with the project. Keep sensitive traces in approved restricted storage. Never copy credentials or customer data into a report.
+Replay the original and reduced inputs on reference, candidate and repair.
+Keep an unaffected control and add one fresh case. Report the first disagreement,
+the smallest observed input and the scope of minimality. Return a regression test
+that fails on the faulty version and passes on the reference or independently
+confirmed repair. Remove the experimental fault from the deliverable.
+Do not commit, publish, access live services or change acceptance criteria.
+
+## Concrete assignment for an incremental build
+
+Pick a function used by one caller. Change its required arguments without
+editing the caller. Compare a cold build with a warm build from the last good
+revision. The warm build must fail with the same first type error and cannot
+supply an old artifact as a successful result. In an isolated variant remove
+the dependency check only. Keep the caller text and signature checks.
+
+Control: give another caller a local parameter with the same name as the
+changed function. That caller must still work. Compare outputs, not just how
+many functions were skipped.
+
+Reduce to the changed function and one direct caller. Keep the warm/cold
+history intact. Restore the last valid revision explicitly and compare a
+fresh build. If you needed to choose the recovery checkpoint by hand, say so.
+
+## Concrete assignment for a parser
+
+Check exactly-one-request handling. Freeze one valid, LF-terminated request.
+Append another valid line. The reference must refuse without an answer or
+completion. Try an empty line and a line containing a tab. Then delete one
+byte at a time from the extra line, keeping the LF and the first request fixed.
+Use node challenge.js ./reader.cjs for a synchronous local ASCII adapter.
+A false acceptance exits 1. A rejected suffix alone is not proof of safety.
+
+## Keep a small evidence directory
+
+    cases/<rule>/contract.md       # rules, assumptions, exact scope
+    cases/<rule>/control.bin       # known good
+    cases/<rule>/original.bin      # failing input before shrinking
+    cases/<rule>/reduced.bin       # smallest observed failure
+    cases/<rule>/change.diff       # experimental change only
+    cases/<rule>/observations.json # version, command, exit, stdout, stderr, effects
+    cases/<rule>/regression.test   # executable assertion in your test runner
+
+Keep original bytes. Do not trim whitespace. Redact or restrict sensitive data.
+The filename alone does not establish what was run. Record exact source and
+dependency revisions plus the comparison rule. Link the incident to the
+responsible implementation, not just the fixture named by the failing input.
