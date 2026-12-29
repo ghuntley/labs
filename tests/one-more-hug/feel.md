@@ -1,31 +1,32 @@
 # One More Hug · hand checks
 
-**Feeling:** you can barely keep your eyes open, but when those little arms reach up you’re wide awake.
+**Feeling:** Dad is barely awake, the nursery is getting louder, and for one long squeeze everything else can wait.
 
-The five priorities are a next-frame pat, a forgiving beat, a hug you actually hold, a quilt that follows your hand and a few seconds where doing nothing is exactly right. The shot stays put. Missing a note never costs the chance to hug the cub. No combat, travel, camera chase, hit stop, vibration or music: they would get in the way of the small gestures.
+Five priorities: answer each press on its own audio timestamp, catch a fumbled pat or grip, keep the hand and quilt in time, make the next star readable at full tempo, and let the hug and hush interrupt even the busiest arrangement. The fixed shot, one-button controls, first 20 stars and “Dad?” stay. No travel, combat, camera chase, hit stop or vibration: none of those should interrupt the pulse.
 
 Evidence relative to `games/one-more-hug/js/`:
 
-| Area | Present / limits | Evidence |
+| Area | Review | Evidence |
 | --- | --- | --- |
-| Forgiveness | First-beat bonus, early buffer, late grace, re-grip, a shared star on missed pats and tucks | `night.js:21–26,38–56,63–99` |
-| Movement | Instant arm action, eased embrace and blanket pull; no locomotion | `night.js:101–118`, `family.js:163–235` |
-| Response | Captured pointers and keyboard edges, capped 120 Hz simulation, lane interpolated between ticks | `main.js:141–174,203–220`, `view.js:11–53` |
-| Impact | Local glow, directional hearts/stars, little ring compression, gesture-specific feedback | `view.js:110–194` |
-| Animation | Breathing, rub, head turns, lift and squash, tail, feet and facepalm | `family.js:81,111,163` |
-| Camera | Fixed nursery monitor, safe-area framing; shake is optional | `view.js:71–98,131` |
-| Sound | Cloth, taps, warning tick, squeak, kiss, pitch variation and streak lift | `audio.js:17–58` |
-| Fair play | Visible cues, identical score chart, no loss of control on miss, only new peer Perfects can help | `night.js:3,38`, `live.js:9` |
-| Teaching | Slow opening, moving stars, distinct linked hearts, dynamic verb and optional guide | `view.js:11`, `night.js:27`, `main.js:176–200` |
-| Mastery | Broad catches, narrow Perfect, immediate R or Play again, no waiting for the network | `tuning.js:3–18`, `main.js:105–120,158–174` |
-| Reward | Quilt advances by sixths, nuzzle, eye glint after the quiet bonus, local best | `family.js:163`, `night.js:38,101`, `main.js:113` |
-| Interface | One play surface; pause on app switch; menus outside pointer capture | `main.js:122,141,222`, `../index.html` |
-| Everyone can play | Tap toggle, slower tempo, mute, visual cues, independent shake/flash to zero, reduced motion. Fixed alternate keys, no key editor. | `main.js:17–50,176`, `../index.html` |
-| Making it good | Cached room, adaptive foreground resolution, 30/60/144 Hz tests and touch tests. Desktop browser emulation doesn’t measure a real phone’s latency. | `view.js:71–109`, `tests/one-more-hug/` in repo root |
+| Forgiveness | Present: first-beat bonus, early buffer, late grace, re-grip, shared Good. Neighbouring windows split at the midpoint. | `night.js:31–44,56–90,91–130` |
+| Movement | Present: instant pats fit the gap; exponential ease for the hug and quilt. Locomotion not suitable. | `night.js:75–82,132–151`, `family.js:163–185` |
+| Response | Present: captured pointers and keyboard sample the same transport as rendering. Absolute deadlines replace frame accumulation; no physics to step. | `main.js:205–235,275–290`, `audio.js:35–83` |
+| Impact | Present: ring compression, early/late words, stars, hearts and rate-limited local glow. No hit stop. | `view.js:10–65,129–166,206–219` |
+| Animation | Present: breathing, rub, gaze, lift, squash, tail, feet, nuzzle and facepalm. Key poses follow the score. | `family.js:81,111,163`, `songs.js:71–83` |
+| Camera | Present: fixed safe-area nursery monitor, optional shake. Follow camera not suitable. | `view.js:84–114,165–168` |
+| Sound | Present: count-in, five original hooks, tempo changes, layered percussion, held-chord break, modulation, stutters, hush. Cloth, kiss and in-key streak sounds answer immediately. | `songs.js:3–28,93–142`, `audio.js:69–168` |
+| Fair play | Present: identical chart on replay, no loss of control on miss. No gifts from initial snapshots, old retries or shared stars. | `songs.js:30–83`, `live.js:3–32` |
+| Teaching | Present: easy opener, beat marks, approaching stars, linked hearts, changing verb and optional guide. | `view.js:10–65`, `night.js:44–55`, `main.js:240–272` |
+| Mastery | Present: four timing profiles, ×4 ceiling, letter grades, personal bests and instant Replay/R. | `tuning.js:1–15`, `night.js:5–43`, `main.js:122–166` |
+| Reward | Present: quilt advances by earned tucks, stillness bonus, next night at 60% unmultiplied accuracy. Independent bests per night and difficulty, no public ranking. | `night.js:56–81`, `progress.js:14–56` |
+| Interface | Present: one play surface; safe pause on app switch; quick setlist, next and replay. | `main.js:93–202,287–301`, `../index.html` |
+| Everyone can play | Partial: tap toggle, 70% tempo, mute, shape and text cues, independent shake/flash to zero, reduced motion. Fixed alternate keys, no key editor. | `main.js:13–58,205–272`, `../index.html` |
+| Making it good | Present: cached background, adaptive foreground resolution, 30/60/144 Hz and gesture tests. Browser emulation does not measure phone latency. | `view.js:84–128`, `tests/one-more-hug/` in repo root |
 
 ## Try by hand
 
-1. Press a little before the first star and lift immediately. Compare an early pat to a centred one. Tune `bufferSec`, `lateGraceSec` and `perfectSec` one at a time in `tuning.js`.
-2. Start a hug, slide off the lane, lift briefly and grab again. Change `regripSec` if it breaks too readily. Try again with the two-tap option.
-3. Play on two devices: centre a star on one and miss the next pat on the other. Watch for **Shared star!** and check that it doesn’t bounce back.
-4. After the final tuck, take your hands off. Compare the last pose with the first. Try a tap during the hush instead, then retry with reduced motion and sound off.
+1. Play Moonlit Lullaby with and without sound. Tap just before the ring, then right in the middle. Compare against Expert; tune `bufferSec`, `greatSec` or `perfectSec` one at a time in `tuning.js`.
+2. Slide off the lane during a hug, briefly lift, grab again and release on the second heart. Try the two-tap option. Tune `regripSec` if needed.
+3. Use two devices on different nights. Centre a star on one and miss the next pat on the other. Look for **Shared star!**, no bounce-back, and continued gifts past star 20.
+4. Try Bedtime Bedlam with 70% tempo, pause during the build, switch back to full speed and resume. Check that the music, ring and hand agree through the lift. Try the last tucks on mute; adjust `leadSec` if they are hard to read.
+5. Keep still, then try tapping during the hush. Check the breakdown, play the newly opened night and reload. Switch difficulty: unlocks travel, personal bests stay separate. Local-only keys: `one-more-hug.setlist-v1`, `one-more-hug.settings-v1` and the opener’s `one-more-hug.best-v1`.

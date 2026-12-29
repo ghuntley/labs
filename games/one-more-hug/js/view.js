@@ -1,7 +1,6 @@
 import { cot, family } from './family.js';
 import { Paint, cream, glint, gold, heart, ink, star } from './paint.js';
 import { room } from './room.js';
-import { cues } from './night.js';
 import { clamp, T } from './tuning.js';
 
 const $ = id => document.getElementById(id);
@@ -12,14 +11,15 @@ function lane(p, w, h, game, t, pressed, motion, color) {
   p.clear();
   p.begin(w / 2, h / 2);
   const c = p.c, half = w / 2, r = Math.min(h * .32, w * .081);
-  const speed = half / T.leadSec;
+  const { cues, level, poses, steps } = game.chart;
+  const speed = half / level.leadSec;
   const ring = game.hugging ? pink : gold;
   const track = c.createLinearGradient(-half, 0, half, 0);
   ['#16163400', '#171636b0', '#171636e6', '#171636b0', '#16163400'].forEach((v, i) => track.addColorStop(i / 4, v));
   p.box(-half, -r, w, r * 2, r, track);
   c.setLineDash([3, 9]); p.line(`M${-half + 15} 0H${half - 15}`, '#b8bbeb6b', 3); c.setLineDash([]);
-  if (t >= T.hushSec) {
-    const f = clamp((t - T.hushSec) / (T.stillSec - T.hushSec));
+  if (t >= poses.hushSec) {
+    const f = clamp((t - poses.hushSec) / (poses.stillSec - poses.hushSec));
     const path = new Path2D();
     path.arc(0, 0, r, -Math.PI / 2, Math.PI * (2 * f - .5));
     p.oval(0, 0, r, r, ink, '#736b98', 4);
@@ -27,11 +27,18 @@ function lane(p, w, h, game, t, pressed, motion, color) {
     p.stamp(star, 0, 0, r / 34, game.noisy ? '#aa93ba' : cream);
   } else {
     const push = 1 - clamp((t - game.pressAt) / T.pressSec);
-    const hit = push || Math.abs(game.delta) < T.perfectSec;
-    p.glow(0, 0, r * 2.1, hit ? '#ffcf6e91' : '#ffbd562c');
+    const hit = push || Math.abs(game.delta) < level.perfectSec;
+    // Downbeats and quarters pass under the same ring as the playable notes.
+    for (let i = game.stepIndex - game.step.tick % 4; i < steps.length; i += 4) {
+      const x = (steps[i].at - t) * speed;
+      if (x > half) break;
+      const size = steps[i].tick === 0 ? 7 : 4;
+      p.line(`M${x} ${-r + 3}v${size}M${x} ${r - 3}v${-size}`, '#d4dcff9e', 2);
+    }
+    p.glow(0, 0, r * 2.1, '#ffbd5640');
     p.oval(0, 0, r, r, pressed ? '#97576a' : ink);
-    if (t >= T.hugSec - T.leadSec && t <= T.releaseSec && game.cue?.kind !== 'tuck') {
-      const left = Math.max(0, (T.hugSec - t) * speed), right = Math.min(half, (T.releaseSec - t) * speed);
+    if (t >= poses.hugSec - level.leadSec && t <= poses.releaseSec && game.cue?.kind !== 'tuck') {
+      const left = Math.max(0, (poses.hugSec - t) * speed), right = Math.min(half, (poses.releaseSec - t) * speed);
       p.box(left, -6, right - left, 12, 6, game.hugging ? pink : '#a76482');
       p.box(left, -3, right - left, 4, 2, '#ffcbc1');
     }
@@ -40,10 +47,16 @@ function lane(p, w, h, game, t, pressed, motion, color) {
       const x = (at - t) * speed;
       if (x > half + r || kind === 'quiet') break;
       const isHeart = kind === 'hug' || kind === 'release';
+      const gap = Math.min((cues[i + 1]?.at ?? Infinity) - at, at - (cues[i - 1]?.at ?? -Infinity));
+      const size = Math.min(r, gap * speed * .55);
       c.globalAlpha = clamp((half + r - x) / (2 * r));
-      p.stamp(isHeart ? heart : star, x, 0, r / 27, isHeart ? pink : gold, 0, ink, 3);
-      p.oval(x - r * .26, -r * .25, 2, 2, cream);
+      p.stamp(isHeart ? heart : star, x, 0, size / 27, isHeart ? pink : gold, 0, ink, 3);
+      p.oval(x - size * .26, -size * .25, 2, 2, cream);
       c.globalAlpha = 1;
+    }
+    if (motion && game.delta > 0 && game.delta < T.approachSec && game.cue.kind !== 'quiet') {
+      const approach = r * (1 + .58 * game.delta / T.approachSec);
+      p.oval(0, 0, approach, approach, null, '#fff1c896', 2);
     }
     const radius = r * (1 - motion * push * .12);
     p.oval(0, 0, radius, radius, null, hit ? cream : ring, pressed || hit ? 5 : 3.5);
@@ -75,12 +88,14 @@ export class View {
     const playing = !$('hud').hidden;
     const compact = safe.height < 550 && safe.width > safe.height;
     const cover = !$('title').hidden;
-    const bottom = $(playing ? 'prompt' : cover ? 'play' : 'retry').getBoundingClientRect().top;
-    const top = playing ? safe.top + (compact ? .17 : .185) * safe.height :
-      cover ? $('title').querySelector('h1').getBoundingClientRect().bottom : $('best').getBoundingClientRect().bottom + 8;
-    const scale = Math.max(.1, Math.min(safe.width / 820, (bottom - top) / 580));
-    const y = (top + bottom) / 2 + scale * 4;
-    const x = safe.left + safe.width / 2;
+    const bottom = (playing ? $('prompt') : document.querySelector(cover ? '#title .menu' : '#result .menu')).getBoundingClientRect().top;
+    const top = playing ? safe.top + (compact ? .17 : .22) * safe.height :
+      cover ? $('title').querySelector('h1').getBoundingClientRect().bottom : document.querySelector('.report').getBoundingClientRect().bottom + 8;
+    const beside = compact && !playing && !cover;
+    const artTop = beside ? safe.top + safe.height * .17 : top;
+    const scale = Math.max(.1, Math.min(safe.width * (beside ? .47 : 1) / 820, (bottom - artTop) / 580));
+    const y = (artTop + bottom) / 2 + scale * 4;
+    const x = safe.left + safe.width * (beside ? .74 : .5);
     this.bg.size(w, h, x, y, scale);
     room(this.bg, w / scale, h / scale);
     cot(this.bg);
@@ -112,14 +127,17 @@ export class View {
     this.elapsed = this.frames = 0;
   }
   event(game, prefs, kind, grade) {
-    if (kind === 'tick' || kind === 'press') return;
+    if (kind === 'press') return;
     const success = grade && grade !== 'miss';
     const love = kind === 'hug' || kind === 'release' || kind === 'reach';
     let message = { wait: 'A little early…', letgo: 'Hold a little longer', shh: 'Shhh…', reach: 'Big squeeze!' }[kind];
-    if (grade) message = { perfect: 'Perfect!', early: 'Early · +1', late: 'Late · +1', shared: 'Shared star!', miss: 'Missed it' }[grade];
-    if (success && love) message = kind === 'hug' ? 'Big squeeze!' : 'Mwah!';
-    if (kind === 'quiet') message = game.noisy ? 'Oops…' : 'Asleep!';
-    this.color = grade === 'shared' ? mint : love ? pink : grade === 'perfect' ? gold : cream;
+    if (grade) {
+      const timing = game.earlyHit ? 'Early' : 'Late';
+      message = { perfect: 'Perfect!', great: `Great · ${timing}`, good: `Good · ${timing}`, shared: 'Shared star!', miss: 'Miss' }[grade];
+      if (success && love) message = `${kind === 'hug' ? 'Big squeeze' : 'Mwah'} · ${message}`;
+      if (kind === 'quiet') message = game.noisy ? 'Miss · Shhh…' : 'Asleep!';
+    }
+    this.color = grade === 'shared' || grade === 'great' ? mint : love || grade === 'miss' ? pink : grade === 'perfect' ? gold : cream;
     this.messageAt = game.t;
     $('feedback').textContent = message;
     $('feedback').style.color = this.color;
@@ -132,9 +150,9 @@ export class View {
       size: .22 + Math.random() * .61, shape: i % 2 ? glint : love ? heart : star,
     }));
   }
-  draw(game, prefs, clock, screen, pressed, extra) {
+  draw(game, prefs, clock, screen, pressed) {
     const p = this.art, title = screen === 'title', motion = prefs.reduced ? 0 : 1;
-    const t = game.t + extra;
+    const t = game.t, poses = game.chart.poses;
     if (screen === 'play' || screen === 'paused') {
       if (t - this.messageAt >= T.feedbackSec && $('feedback').textContent) $('feedback').textContent = '';
       lane(this.track, this.laneW, this.laneH, game, t, pressed, motion, this.color);
@@ -171,7 +189,7 @@ export class View {
       }
       p.c.globalAlpha = 1;
     }
-    if (!title && (t < T.stirSec || (t > T.hushSec && t < T.peekSec))) {
+    if (!title && (t < poses.stirSec || (t > poses.hushSec && t < poses.peekSec))) {
       for (let i = 0; i < 3; i++) {
         const f = (clock * motion / T.breathSec + (i + .5) / 3) % 1;
         p.c.globalAlpha = Math.sin(Math.PI * f) * .85;
@@ -180,7 +198,7 @@ export class View {
       }
       p.c.globalAlpha = 1;
     }
-    if (!title && (t >= T.peekSec || (t > T.turnSec && t < T.hugSec && !warmth))) {
+    if (!title && (t >= poses.peekSec || (t > poses.turnSec && t < poses.hugSec && !warmth))) {
       p.begin(pos.x - 38, pos.y - 136, -.1);
       p.box(-57, -35, 114, 66, 28, cream, ink, 5);
       p.path('M8 27l20 26 4 -26', cream);

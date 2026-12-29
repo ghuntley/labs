@@ -1,6 +1,7 @@
 // Run on an empty local nursery with CHROME set and playwright-core on NODE_PATH.
 import { createRequire } from 'node:module';
 import assert from 'node:assert/strict';
+import { chart } from '../../games/one-more-hug/js/songs.js';
 const { chromium } = createRequire(import.meta.url)('playwright-core');
 const url = process.env.HUG_URL ?? 'http://localhost:8766/games/one-more-hug/';
 const browser = await chromium.launch({ executablePath: process.env.CHROME });
@@ -10,6 +11,13 @@ async function open(offline = false) {
   const page = await browser.newPage({ viewport: phone, isMobile: true, hasTouch: true, deviceScaleFactor: 2 });
   page.setDefaultTimeout(6000);
   page.on('pageerror', error => errors.push(error.message));
+  await page.addInitScript(() => {
+    // Observe real Web Audio without replacing its clock or oscillators.
+    window.AudioContext = class extends AudioContext {
+      constructor(options) { super(options); window.audioCtx = this; window.tones = 0; }
+      createOscillator() { window.tones++; return super.createOscillator(); }
+    };
+  });
   if (offline) {
     await page.route('**/sdk/labs.js', route => route.abort());
     await page.addInitScript(() => Object.defineProperty(window, 'localStorage', { get() { throw new Error('Unavailable'); } }));
@@ -29,7 +37,9 @@ try {
   const a = await open(), b = await open();
   const session = await a.context().newCDPSession(a);
   await a.setViewportSize(landscape);
+  assert.equal(await a.evaluate(() => !!window.audioCtx), false);
   await a.tap('#help');
+  await a.waitForFunction(() => window.audioCtx?.state === 'running');
   await touch(session, 'touchStart', points([421, 280]));
   for (let y = 264; y > 63; y -= 16) await touch(session, 'touchMove', points([421, y]));
   await touch(session, 'touchEnd');
@@ -44,6 +54,7 @@ try {
   await live(a, 1);
   await b.keyboard.press('Enter');
   await Promise.all([live(a, 2), live(b, 2)]);
+  await b.waitForFunction(() => window.audioCtx?.state === 'running');
   // A real Perfect earns the other player's next missed pat, not a second hit for us.
   await beat(a, 'pat');
   await a.waitForTimeout(175);
@@ -82,6 +93,12 @@ try {
   await p.waitForSelector('#prompt:text-is("Shhh… don’t tap")');
   await screen(p, 'result');
   assert.equal(await p.textContent('#total'), '20 / 20');
+  assert.equal(await p.textContent('#max-combo'), '20');
+  assert.equal(await p.textContent('#miss'), '0 Miss');
+  assert.ok(parseFloat(await p.textContent('#final-accuracy')) >= 60);
+  assert.match(await p.textContent('#unlock'), /Unlocked: Rabbit on the Run/);
+  assert.ok(await p.isVisible('#next'));
+  assert.ok(await p.evaluate(() => window.tones > 100));
   assert.equal(await p.textContent('#live'), 'Solo');
   await p.tap('#retry');
   assert.equal(await p.textContent('#stars'), '0');
@@ -89,6 +106,55 @@ try {
   await screen(p, 'paused');
   await p.tap('#quit');
   await screen(p, 'title');
-  assert.deepEqual(errors, []);
+  await p.close();
   console.log('Blocked SDK and storage: 20/20 via touch, captured hug, rotation, retry and quit OK');
+
+  const k = await open();
+  await k.tap('#setlist');
+  assert.deepEqual(await k.locator('#levels button').allTextContents(), ['Easy', 'Medium', 'Hard', 'Expert']);
+  assert.equal(await k.locator('#tracks :disabled').count(), 4);
+  await k.tap('#levels button:text-is("Expert")');
+  await k.reload();
+  assert.equal(await k.textContent('#difficulty'), 'Expert');
+  await k.keyboard.press('Enter');
+  await live(k, 1);
+  const score = chart(0, 3);
+  assert.equal(await k.textContent('#target'), String(score.cues.length));
+  const partner = await open();
+  await partner.tap('#play');
+  await Promise.all([live(k, 2), live(partner, 2)]);
+  for (const [i, { kind }] of score.cues.entries()) {
+    if (kind === 'quiet') break;
+    await beat(k, kind, i);
+    if (kind === 'hug') await k.keyboard.down('f');
+    else if (kind === 'release') await k.keyboard.up('f');
+    else await k.keyboard.press('f');
+    if (i === 20) {
+      await partner.waitForFunction(() => document.querySelector('#peers').textContent === '★21');
+      assert.equal(await k.textContent('#multiplier'), '×4');
+    }
+  }
+  await screen(k, 'result');
+  await partner.close();
+  assert.equal(await k.textContent('#max-combo'), String(score.cues.length));
+  const best = await k.evaluate(() => JSON.parse(localStorage.getItem('one-more-hug.setlist-v1')).bests['0:3']);
+  assert.equal(best.score, Number(await k.textContent('#final-score')));
+  assert.equal(best.grade, await k.textContent('#grade'));
+  assert.ok(Math.abs(best.accuracy - parseFloat(await k.textContent('#final-accuracy'))) < .101);
+  await k.tap('#next');
+  await k.waitForSelector('#playing-song:text-is("Rabbit on the Run · Expert")');
+  await k.tap('#sound');
+  await k.reload();
+  await k.tap('#setlist');
+  assert.equal(await k.locator('#tracks :disabled').count(), 3);
+  assert.ok((await k.textContent('#song-0')).includes(`${best.score} pts`));
+  await k.tap('#levels button:text-is("Easy")');
+  assert.ok(await k.isEnabled('#song-1'));
+  await k.tap('#song-1');
+  await beat(k, 'pat');
+  await k.touchscreen.tap(130, 450);
+  await k.waitForSelector('#stars:text-is("1")');
+  await k.close();
+  assert.deepEqual(errors, []);
+  console.log('Expert keyboard run, live verse rollover, saved bests, Next Song and muted Easy touch OK');
 } finally { await browser.close(); }

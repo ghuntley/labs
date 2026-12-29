@@ -1,17 +1,17 @@
-// One fixed monitor shot. The score, the actors and the lane use the same clock.
+// Windows are +/- song seconds. Slower tempo stretches the whole score, windows included.
+export const levels = [
+  { name: 'Easy', tempoRatio: 1, heat: 0, leadSec: 1.85, perfectSec: .075, greatSec: .15, goodSec: .21, bufferSec: .11 },
+  { name: 'Medium', tempoRatio: 1.09, heat: .11, leadSec: 1.5, perfectSec: .061, greatSec: .115, goodSec: .17, bufferSec: .055 },
+  { name: 'Hard', tempoRatio: 1.19, heat: .23, leadSec: 1.2, perfectSec: .047, greatSec: .09, goodSec: .135, bufferSec: .03 },
+  { name: 'Expert', tempoRatio: 1.31, heat: .36, leadSec: .95, perfectSec: .034, greatSec: .067, goodSec: .105, bufferSec: .015 },
+];
+
 export const T = {
-  stepSec: 1 / 120, maxSteps: 12, durationSec: 31 + 1 / 3, slowRatio: .7,
-  patsSec: [1.75, 2.75, 3.75, 5.25, 6.25, 7.25, 8.25, 9.75, 10.75, 11.75, 12.75],
-  stirSec: 12.2, sitSec: 13.25, turnSec: 14.45, hugSec: 15.75, releaseSec: 19,
-  tucksSec: [20.75, 21.75, 22.75, 24.25, 25.25, 26.25],
-  hushSec: 27.25, stillSec: 29.9, peekSec: 30.55,
-  // Key poses: ease in, hold, ease out. Absolute monitor seconds.
-  sitEndSec: 14.5, lieSec: 19.36, lieEndSec: 20.5, turnEndSec: 15.15,
-  nuzzleSec: [17.62, 18.38, 18.95, 19.34], leanSec: [20.2, 22.4, 25.9, 27.05],
-  feetSec: [20, 21, 26.5, 27.5], sitBackSec: [26.77, 27.85], facepalmSec: [27.8, 28.65],
+  maxFrameSec: .1, slowRatio: .7, firstBonusSec: .09, regripSec: .2, minHugSec: .65,
+  feedbackSec: .62, approachSec: .65, comboStepHits: 5, maxMultiplier: 4,
+  points: { perfect: 100, great: 80, good: 60, miss: 0 }, clearPercent: 60,
+  lookaheadSec: .15, schedulerMs: 25, startLeadSec: .045, maxLatencySec: .25,
   blinkLengthSec: .13, rubPeriodSec: 4.25, rubLengthSec: .8, rubHeightPx: 15,
-  windowSec: .21, perfectSec: .075, bufferSec: .11, lateGraceSec: .11, firstBonusSec: .09,
-  regripSec: .2, minHugSec: .65, leadSec: 1.85, tellSec: .55, feedbackSec: .62,
   patSec: .34, pressSec: .15, squashRatio: .105, hugPerSec: 10, tuckPerSec: 6,
   breathSec: 3.7, swaySec: 5, blinkSec: 4.5, popSec: .28, sparkleSec: .6, heartSec: 1.2,
   shakePx: 2, glowSec: .45, minFlashSec: .4, maxDpr: 2, maxPixels: 3_000_000,

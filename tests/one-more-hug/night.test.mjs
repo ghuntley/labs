@@ -1,87 +1,117 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { Night, cues } from '../../games/one-more-hug/js/night.js';
-import { T } from '../../games/one-more-hug/js/tuning.js';
+import { Night, letter } from '../../games/one-more-hug/js/night.js';
+import { chart, songs } from '../../games/one-more-hug/js/songs.js';
+import { levels, T } from '../../games/one-more-hug/js/tuning.js';
 
-function until(game, seconds) {
-  assert.ok(!game.paused && seconds <= T.durationSec);
-  while (game.t + 1e-8 < seconds) game.step();
-}
 function tap(game) { game.press(); game.lift(); }
+const opener = chart();
+const { cues, poses } = opener;
 
-for (const fps of [30, 60, 144]) test(`same 20-star night at ${fps} fps`, () => {
-  const events = [];
-  const game = new Night((kind, grade) => { if (grade) events.push([kind, grade]); });
-  let next = 0, acc = 0;
-  for (let frame = 0; frame <= Math.ceil(T.durationSec * fps); frame++) {
-    const cue = cues[next];
-    if (cue && game.t + 1e-8 >= cue.at) {
-      if (cue.kind === 'hug') game.press();
-      else if (cue.kind === 'release') game.lift();
-      else if (cue.kind !== 'quiet') tap(game);
-      next++;
+for (const fps of [30, 60, 144]) test(`every arrangement at ${fps} fps: no cumulative drift or duplicate hits`, () => {
+  for (const i of songs.keys()) for (const d of levels.keys()) {
+    const score = chart(i, d), events = [];
+    const game = new Night((kind, grade) => { if (grade) events.push([kind, grade]); }, score);
+    for (let frame = 0; frame <= Math.ceil(score.durationSec * fps); frame++) {
+      game.advanceTo(frame / fps);
+      if (game.delta <= 0) {
+        if (game.cue.kind === 'hug') game.press();
+        else if (game.cue.kind === 'release') game.lift();
+        else if (game.cue.kind !== 'quiet') tap(game);
+      }
     }
-    acc += 1 / fps;
-    while (acc >= T.stepSec) { game.step(); acc -= T.stepSec; }
+    const n = score.cues.length;
+    assert.equal(game.stars, n);
+    assert.equal(game.perfect, n);
+    assert.equal(game.tucks, score.tuckCount);
+    assert.ok(game.quilt > .999 && game.kiss);
+    assert.ok(game.done && game.cleared);
+    assert.deepEqual([game.maxCombo, game.accuracy, game.grade], [n, 100, 'S']);
+    assert.deepEqual(events, score.cues.map(c => [c.kind, 'perfect']));
+    tap(game); game.advanceTo(100);
+    assert.equal(game.t, score.durationSec);
+    assert.equal(events.length, n);
+    assert.equal(new Night().stars, 0);
   }
-  assert.equal(game.stars, 20);
-  assert.equal(game.perfect, 20);
-  assert.equal(game.tucks, 6);
-  assert.ok(game.quilt > .999 && game.kiss);
-  assert.equal(game.done, true);
-  assert.equal(game.ticks, 3760);
-  assert.deepEqual(events, cues.map(c => [c.kind, 'perfect']));
-  tap(game); game.step();
-  assert.equal(game.ticks, 3760);
-  assert.equal(events.length, 20);
-  assert.equal(new Night().stars, 0);
 });
 
 test('early buffer survives a released pat, not a pause or a cancelled gesture', () => {
   for (const stop of ['lift', 'pause', 'cancel']) {
     const g = new Night();
-    until(g, cues[1].at - T.windowSec - T.bufferSec);
+    g.advanceTo(cues[1].at - opener.level.goodSec - opener.level.bufferSec);
     g.press(); g[stop]();
     assert.equal(g.stars, 0);
     if (stop === 'pause') {
       const time = g.t;
-      g.step(); tap(g);
+      g.advanceTo(90); tap(g);
       assert.equal(g.t, time);
       g.paused = false;
     }
-    until(g, cues[1].at);
+    g.advanceTo(cues[1].at);
     assert.equal(g.stars, Number(stop === 'lift'));
     assert.equal(g.perfect, 0);
   }
 });
 
-test('both edges of the ordinary window, including one tick outside, and perfect boundaries', () => {
-  for (const [offset, stars, perfect] of [
-    [-.325, 0, 0], [-.316, 1, 0], [-.075, 1, 1], [.075, 1, 1], [.083, 1, 0], [.315, 1, 0], [.325, 0, 0],
+for (const [d, level] of levels.entries()) test(`${level.name}: both edges of every window and 1 ms outside`, () => {
+  const score = chart(0, d), target = score.cues[1].at;
+  const { perfectSec, greatSec, goodSec, bufferSec } = level;
+  for (const sign of [-1, 1]) for (const [offset, rating] of [
+    [perfectSec, 'perfect'], [perfectSec + .001, 'great'], [greatSec, 'great'], [greatSec + .001, 'good'],
+    [goodSec, 'good'], [goodSec + bufferSec, 'good'], [goodSec + bufferSec + .001, 'miss'],
   ]) {
-    const g = new Night();
-    until(g, cues[1].at + offset);
+    const grades = [];
+    const g = new Night((_, grade) => { if (grade) grades.push(grade); }, score);
+    g.advanceTo(target + sign * offset);
     tap(g);
-    until(g, cues[1].at + .5);
-    assert.deepEqual([g.stars, g.perfect], [stars, perfect], String(offset));
+    g.advanceTo(target + goodSec + bufferSec + .002);
+    assert.equal(grades[1], rating, `offset ${sign * offset}`);
   }
 });
 
+test('perfect, great, good and miss: multiplier rewards a chain, not accuracy; recovery is immediate', () => {
+  const g = new Night();
+  for (let i = 0; i < 5; i++) { g.advanceTo(cues[i].at); tap(g); }
+  assert.equal(g.multiplier, 2);
+  assert.equal(g.score, 600);
+  g.advanceTo(cues[5].at - .1); tap(g);
+  g.advanceTo(cues[6].at + .2); tap(g);
+  g.advanceTo(cues[7].at + .33);
+  assert.deepEqual(g.counts, { perfect: 5, great: 1, good: 1, miss: 1 });
+  assert.deepEqual([g.streak, g.maxCombo, g.multiplier, g.score, g.accuracy], [0, 7, 1, 880, 80]);
+  g.advanceTo(cues[8].at); tap(g);
+  assert.deepEqual([g.streak, g.score], [1, 980]);
+  assert.deepEqual([100, 95, 94, 87, 86, 75, 74, 60, 59, 0].map(letter), ['S','S','A','A','B','B','C','C','D','D']);
+});
+
+test('a dropped frame advances over every miss without taking the next hit', () => {
+  const score = chart(4, 3), g = new Night(undefined, score);
+  const finalTuck = score.cues.at(-2);
+  g.advanceTo(finalTuck.at);
+  tap(g);
+  assert.equal(g.counts.miss, score.cues.length - 2);
+  assert.equal(g.perfect, 1);
+  g.advanceTo(score.durationSec);
+  assert.equal(g.stars, 2);
+  assert.equal(g.grade, 'D');
+  assert.equal(g.cleared, false);
+});
+
 test('tapping through the hug does not release on its own; re-grip up to 200 ms later', () => {
-  for (const gap of [T.regripSec, T.regripSec + T.stepSec]) {
+  for (const gap of [T.regripSec, T.regripSec + .001]) {
     const g = new Night();
-    until(g, T.hugSec); g.press();
-    until(g, T.releaseSec - .5);
+    g.advanceTo(poses.hugSec); g.press();
+    g.advanceTo(poses.releaseSec - .5);
     assert.ok(g.hug > .99);
     g.lift();
-    until(g, T.releaseSec - .5 + gap);
+    g.advanceTo(poses.releaseSec - .5 + gap);
     g.press();
-    until(g, T.releaseSec); g.lift();
+    g.advanceTo(poses.releaseSec); g.lift();
     assert.equal(g.kiss, gap === T.regripSec);
   }
   const g = new Night();
-  until(g, T.hugSec - .25); tap(g);
-  until(g, T.hugSec + .5);
+  g.advanceTo(poses.hugSec - .25); tap(g);
+  g.advanceTo(poses.hugSec + .5);
   assert.equal(g.stars, 0);
   assert.equal(g.hugging, false);
   g.press();
@@ -89,31 +119,30 @@ test('tapping through the hug does not release on its own; re-grip up to 200 ms 
   g.pause();
   assert.equal(g.hugging, false);
   g.paused = false;
-  until(g, T.releaseSec + .4);
+  g.advanceTo(poses.releaseSec + .4);
   assert.equal(g.kiss, false);
 });
 
-test('a shared star covers one pat or tuck, never a hug or the stillness test', () => {
+test('a shared star covers one pat or tuck as Good, never a hug or the stillness test', () => {
   const g = new Night();
   g.spare = true;
-  until(g, 14);
-  assert.deepEqual([g.saved, g.stars, g.perfect, g.spare], [1, 1, 0, false]);
+  g.advanceTo(poses.sitSec);
+  assert.deepEqual([g.saved, g.stars, g.perfect, g.spare, g.counts.good], [1, 1, 0, false, 1]);
   g.spare = true;
-  until(g, 20);
+  g.advanceTo(poses.lieEndSec);
   assert.ok(g.spare && !g.kiss);
-  until(g, 27);
+  g.advanceTo(poses.hushSec); tap(g);
   assert.deepEqual([g.tucks, g.saved, g.stars, g.spare], [1, 2, 2, false]);
   g.spare = true;
-  until(g, T.hushSec); tap(g);
-  until(g, T.durationSec);
+  g.advanceTo(opener.durationSec);
   assert.equal(g.stars, 2);
   assert.equal(g.hugging, false);
 });
 
 test('quiet starts at the cue, not while releasing the last pat', () => {
   const g = new Night();
-  until(g, T.hushSec - T.stepSec); tap(g);
-  until(g, T.peekSec); tap(g);
+  g.advanceTo(poses.hushSec - .001); tap(g);
+  g.advanceTo(poses.peekSec); tap(g);
   assert.equal(g.noisy, false);
   assert.equal(g.stars, 1);
 });

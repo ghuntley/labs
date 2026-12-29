@@ -19,6 +19,8 @@ export const ui = extract(({ document: d, window: w }) => {
   const screen = d.body?.dataset.screen ?? '';
   const canvas = d.querySelector<HTMLCanvasElement>('#scene');
   const modal = Array.from(d.querySelectorAll('dialog[open]')).map(n => n.id);
+  const levels = Array.from(d.querySelectorAll('#levels button'));
+  const songs = Array.from(d.querySelectorAll<HTMLButtonElement>('#tracks button'));
   return {
     ready, screen, modal, entry: click(link),
     listed: !['/', '/games/'].includes(w.location.pathname) || d.readyState !== 'complete' ||
@@ -28,9 +30,15 @@ export const ui = extract(({ document: d, window: w }) => {
     locked: !!pad && w.getComputedStyle(pad).touchAction === 'none' && w.getComputedStyle(pad).userSelect === 'none' &&
       d.documentElement.scrollWidth === w.innerWidth && d.documentElement.scrollHeight === w.innerHeight,
     play: click(el('play')), retry: click(el('retry')), pad: click(pad), pause: click(el('pause')),
+    next: click(el('next')), setlist: click(el('setlist')), choose: [...levels, ...songs.filter(s => !s.disabled)].map(click).filter(Boolean),
+    levels: levels.map(n => n.textContent).join(','), selected: levels.filter(n => n.getAttribute('aria-pressed') === 'true').length,
+    locks: songs.map(n => n.disabled ? 'L' : 'O').join(''), unlock: text('unlock'), difficulty: text('difficulty'),
     onBeat: pad?.classList.contains('on-beat'), cue: pad?.dataset.cue, held: pad?.getAttribute('aria-pressed') === 'true',
     prompt: text('prompt'), live: text('live'), peers: el('peers')?.childElementCount ?? 0,
-    stars: Number(text('stars')), total: parseInt(text('total')), perfect: parseInt(text('perfect')),
+    stars: Number(text('stars')), total: parseInt(text('total')), target: Number(text('target')), score: Number(text('score')),
+    combo: Number(text('streak')), multiplier: Number(text('multiplier').slice(1)), accuracy: parseFloat(text('accuracy')),
+    results: ['perfect', 'great', 'good', 'miss'].map(id => parseInt(text(id))), grade: text('grade'),
+    maxCombo: Number(text('max-combo')), finalScore: Number(text('final-score')), finalAccuracy: parseFloat(text('final-accuracy')),
     reduced: d.querySelector<HTMLInputElement>('#reduced')?.checked,
     effectsOff: ['shake', 'flash'].every(id => d.querySelector<HTMLInputElement>('#' + id)?.disabled),
   };

@@ -164,24 +164,25 @@ export function family(p, game, clock, motion, title) {
   const t = game.t, wave = Math.sin(clock * 2 * Math.PI / T.breathSec) * motion;
   const breath = wave * 3.3;
   const blink = clock % T.blinkSec < T.blinkLengthSec && motion;
-  const rub = !title && t < T.stirSec ? Math.sin(Math.PI * clamp(t % T.rubPeriodSec / T.rubLengthSec)) * motion : 0;
+  const times = game.chart.poses;
+  const rub = !title && t < times.stirSec ? Math.sin(Math.PI * clamp(t % T.rubPeriodSec / T.rubLengthSec)) * motion : 0;
   const pose = ([start, up, down, end]) => ease(t, start, up) - ease(t, down, end);
-  const sit = title ? 1 : ease(t, T.sitSec, T.sitEndSec) - ease(t, T.lieSec, T.lieEndSec);
-  const turn = title ? 1 : ease(t, T.turnSec, T.turnEndSec) - ease(t, ...T.sitBackSec);
+  const sit = title ? 1 : ease(t, times.sitSec, times.sitEndSec) - ease(t, times.lieSec, times.lieEndSec);
+  const turn = title ? 1 : ease(t, times.turnSec, times.turnEndSec) - ease(t, ...times.sitBackSec);
   const hug = title ? .96 : game.hug;
-  const nuzzle = title ? .15 : pose(T.nuzzleSec);
-  const tuck = pose(T.leanSec);
-  const tired = ease(t, ...T.facepalmSec);
-  const pat = Math.sin(Math.PI * clamp((t - game.patAt) / T.patSec)) * (motion || .45);
-  const stretch = motion * (Math.sin((t - T.sitSec) * 9) * sit * (1 - sit) * 3 + pat * .4) * T.squashRatio;
+  const nuzzle = title ? .15 : pose(times.nuzzleSec);
+  const tuck = pose(times.leanSec);
+  const tired = ease(t, ...times.facepalmSec);
+  const pat = Math.sin(Math.PI * clamp((t - game.patAt) / game.patSec)) * (motion || .45);
+  const stretch = motion * (Math.sin((t - times.sitSec) * 9) * sit * (1 - sit) * 3 + pat * .4) * T.squashRatio;
   const slump = tired * 24 + (1 - turn) * (wave * 4 + 4);
   const dadX = 190 - turn * 29 - hug * 67 - tuck * 43 + nuzzle * hug * 14;
   const dadY = -111 - turn * 21 - hug * 9 + slump - nuzzle * 17 + breath + tuck * 38;
   const kidX = -225 + sit * 143 + hug * 57 - hug * nuzzle * 14;
   const kidY = -20 - sit * 107 - hug * 10 - nuzzle * 12 + breath - pat * 3;
-  const fold = title ? 0 : 1 - ease(t, T.stirSec, T.sitEndSec) + game.quilt;
+  const fold = title ? 0 : 1 - ease(t, times.stirSec, times.sitEndSec) + game.quilt;
   const shoulder = dadX + 48;
-  tailAndFeet(p, pose(T.feetSec), wave);
+  tailAndFeet(p, pose(times.feetSec), wave);
   // Curved hoodie, the rim of the hood and the drawstrings.
   p.path(`M${dadX - 43} ${dadY + 45}Q${dadX - 82} 35 153 101Q231 151 334 116Q342 32 ${shoulder + 40} ${dadY + 61}Z`,
     p.grad(-42, 112, '#739ddd', '#435fa9'), ink, 8);
@@ -208,7 +209,7 @@ export function family(p, game, clock, motion, title) {
   fox(p, dadX, dadY, -.13 + turn * .09 - hug * .22 + tired * -.16, 1,
     blink || hug > .25 || tired ? 0 : turn || pat > .15 ? .86 : 0, turn > .5 || hug > .25, false);
   fox(p, kidX, kidY, .3 * (1 - sit) + hug * .13, .636 * (1 + stretch),
-    blink || hug > .4 ? 0 : sit > .5 || t >= T.peekSec || t > T.stirSec && t < T.sitSec + 1 ? 1 : 0, hug > .2 || sit > .6, true);
+    blink || hug > .4 ? 0 : sit > .5 || t >= times.peekSec || t > times.stirSec && t < times.sitEndSec ? 1 : 0, hug > .2 || sit > .6, true);
   if (sit > .1) {
     const reach = mix(kidX + 34, dadX + 36, hug);
     const y = kidY + 83 - sit * 15;

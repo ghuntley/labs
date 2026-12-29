@@ -1,7 +1,17 @@
 import { T } from './tuning.js';
 
+// nursery-v1 accepts runs of up to 20 earned stars. Keep the same room and
+// start a fresh run for each full verse, reserving ten verses per attempt.
+// Reserve a high range so old one-verse clients still display as-is. A
+// retry starts at verse zero; late joiners can read the full star total.
+const verseSize = 20, verses = 10, firstSet = 1_000_000;
+const verseOf = state => state.run < firstSet ? 0 : state.run % verses;
+export function cribStars(state) { return state ? verseOf(state) * verseSize + state.stars : 0; }
 export function packet(game, run) {
-  return { run, stars: game.stars, perfect: game.perfect, hugging: game.hugging };
+  const verse = Math.max(0, Math.ceil(game.stars / verseSize) - 1);
+  const earned = game.earned.slice(verse * verseSize);
+  return { run: firstSet + run * verses + verse, stars: earned.length,
+    perfect: earned.filter(grade => grade === 'perfect').length, hugging: game.hugging };
 }
 
 // Only a new Perfect in an already visible crib gives a spare. A snapshot
@@ -12,7 +22,10 @@ export function neighbors(previous, members, self) {
   for (const { playerId, seatId, state, online } of members) {
     if (!online || playerId === self) continue;
     const before = previous.get(seatId);
-    if (state && before?.run === state.run && state.perfect > before.perfect) gift = true;
+    if (state && before) {
+      const newVerse = state.run === before.run + 1 && verseOf(state) > 0;
+      if (newVerse ? state.perfect > 0 : state.run === before.run && state.perfect > before.perfect) gift = true;
+    }
     peers.set(seatId, state);
   }
   return { peers, gift };
