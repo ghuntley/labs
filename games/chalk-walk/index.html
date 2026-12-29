@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#404652">
+  <title>Chalk Walk · Labs</title>
+  <link rel="icon" href="data:,">
+  <link rel="preload" href="../skyspine/assets/barlow.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="../touch-lock.css">
+  <script data-cfasync="false" type="module" src="../touch-lock.js"></script>
+  <script data-cfasync="false" type="module" src="js/main.js"></script>
+</head>
+<body>
+  <main id="game">
+    <canvas id="paving" aria-hidden="true"></canvas>
+    <canvas id="shade" aria-hidden="true"></canvas>
+    <canvas id="street" tabindex="0" aria-label="Sidewalk. Tap or drag to chalk the bricks. Use the arrows and Space on a keyboard." data-game-controls></canvas>
+    <div id="neighbours"></div>
+    <canvas id="hint" aria-label="Drag to colour"></canvas>
+    <aside id="hud" aria-label="Your walk">
+      <h1 aria-label="Chalk Walk"><canvas id="logo" aria-hidden="true"></canvas></h1>
+      <div id="tally">
+        <div class="stat">
+          <svg viewBox="0 0 52 48" aria-hidden="true"><g stroke-width="2.5" stroke="#fff9de" stroke-linejoin="round">
+            <path fill="#dd664a" d="M4 23 29 11 48 19V31L23 43 4 35Z"/>
+            <path fill="#ffad7a" d="M4 23 29 11 48 19 23 31Z"/><path fill="#ff8863" d="M4 23 23 31V43L4 35Z"/>
+            <path stroke="#9f4739" stroke-width="2" d="M16 23 22 20M25 24 31 21"/></g></svg>
+          <div><b id="bricks">0</b>Bricks</div>
+        </div>
+        <div class="stat">
+          <svg viewBox="0 0 52 52" aria-hidden="true"><path stroke="#fff7d4" stroke-linejoin="round" stroke-width="2.5" fill="#ff8354" d="M24 3C25 14 8 17 8 32C8 55 44 53 44 31Q44 24 38 16Q39 23 35 25Q37 12 24 3Z"/><path fill="#ffe274" d="M27 22C27 30 17 32 17 39C17 51 36 50 35 38Q35 31 27 22Z"/></svg>
+          <div><b id="streak">0</b>Streak</div>
+        </div>
+      </div>
+      <button id="live" title="Walkers on this street" aria-expanded="false" aria-controls="walkers">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2 20a7 6 0 0 1 14 0M16 5a3.5 3.5 0 0 1 0 6.5m2 3a6 6 0 0 1 4 5"/></svg>
+        <span id="seats">Solo</span><i></i>
+      </button>
+    </aside>
+    <section id="walkers" hidden aria-label="Live walks">
+      <h2>On this street</h2>
+      <ol id="roster"></ol>
+      <p>Everyone colours the same sidewalk. Fill a band together to move up. Repainting changes the colour for everyone.</p>
+      <button id="dismiss">Close</button>
+    </section>
+    <div id="options">
+      <button id="sound" aria-label="Sound" title="Sound (M)" aria-pressed="true">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9H7L12 5V19L7 15H3Z" fill="currentColor"/><path class="on" d="M16 9Q19 12 16 15M19 5.5Q25 12 19 18.5"/><path class="off" d="M16 10L21 15M16 15L21 10"/></svg>
+      </button>
+      <button id="pause" aria-label="Pause and settings" title="Pause and settings (Esc)">
+        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="5" y="4" width="5" height="16" rx="2"/><rect x="14" y="4" width="5" height="16" rx="2"/></svg>
+      </button>
+    </div>
+    <div id="tray" role="group" data-game-controls aria-label="Pick a chalk, 1 to 7">
+      <canvas id="box" aria-hidden="true"></canvas>
+      <canvas id="rays" aria-hidden="true"></canvas>
+    </div>
+  </main>
+  <dialog id="menu" aria-labelledby="heading">
+    <h2 id="heading">Walk paused</h2>
+    <div id="record"></div>
+    <button id="resume">Keep chalking</button>
+    <p>Tap or drag across bare bricks. Fill the gaps along the bottom to move up the street. Change your mind? Chalk over any colour.</p>
+    <p>Chain fresh bricks within 1¼ seconds for a streak, or take your time. The striped stick changes colour with every brick.</p>
+    <p><strong>Keyboard:</strong> 1–7 pick chalk. Arrows move, Space colours. Hold Space to keep going. M toggles sound. Esc pauses.</p>
+    <label>Camera shake<input id="shake" type="range" min="0" max="100"></label>
+    <label>Chalk flash<input id="flash" type="range" min="0" max="100"></label>
+    <label>Reduce motion<input type="checkbox" id="reduced"></label>
+    <button id="restart">Restart my streak &amp; count</button>
+  </dialog>
+</body>
+</html>

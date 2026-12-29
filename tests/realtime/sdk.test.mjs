@@ -377,6 +377,22 @@ test('joinLive uses the shared socket, emits only while attached, resumes and le
   stop();
 });
 
+test('explicit shared-room leave flushes only the latest pending sample before releasing the seat', async t => {
+  const app = await fixture(t);
+  const peer = await (await app.guest('/realtime/v1/games/chalk-walk')).socket();
+  const mode = 'pavement-v2';
+  await peer.control('live.join', { mode });
+  const client = browser(t, app.origin).open('chalk-walk');
+  const room = await client.joinLive(mode);
+  const state = { n: 1, base: 0, p: [2], tip: null, bricks: 1, ink: '0' };
+  assert.ok(room.send(state));
+  assert.ok(room.send({ ...state, p: [3] }));
+  room.leave({ flush: true });
+  const last = await peer.next('room.snapshot', m => m.view.members.length === 1);
+  assert.equal(last.view.shared.paint[100], 'D');
+  assert.equal(room.send(state), false);
+});
+
 test('HTTP deadline and real SDK board/room sharing one WebSocket', async t => {
   const app = await fixture(t);
   const env = browser(t, app.origin);

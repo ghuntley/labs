@@ -50,6 +50,34 @@ test('PLAY starts a live world immediately; late joins, first player leaving and
   assert.equal(app.hub.counts().rooms, 0);
 });
 
+test('shared paint is ordered by the hub, survives the painter leaving and dies with the world', async t => {
+  const app = await fixture(t);
+  const enter = async () => {
+    const socket = await (await app.guest('/realtime/v1/games/chalk-walk')).socket();
+    const { view } = await socket.control('live.join', { mode: 'pavement-v2' });
+    return { ...socket, view };
+  };
+  const a = await enter(), b = await enter(), { roomId } = a.view;
+  const paint = async (socket, seq, n, p) => {
+    socket.send({ t: 'room.state', roomId, seq, state: { n, base: 0, p, tip: null, bricks: 0, ink: '' } });
+    await socket.control('ping');
+  };
+  await paint(a, 1, 2, [1, 64 + 2]);
+  await paint(b, 1, 1, [3]);
+  // A still hasn't seen an acknowledgement. Its repeated prefix cannot undo B.
+  await paint(a, 2, 3, [1, 64 + 2, 128 + 4]);
+  await a.control('room.leave', { roomId });
+  const remaining = await b.next('room.snapshot', m => m.view.members.length === 1);
+  assert.equal(remaining.view.shared.paint.slice(100, 103), 'DCE');
+  const c = await enter();
+  assert.deepEqual(c.view.shared, remaining.view.shared);
+  await b.control('room.leave', { roomId });
+  await c.control('room.leave', { roomId });
+  const fresh = await enter();
+  assert.notEqual(fresh.view.roomId, roomId);
+  assert.deepEqual(fresh.view.shared, a.view.shared);
+});
+
 test('eight live seats including grace, overflow, then fill a vacancy before allocating another world', async t => {
   const app = await fixture(t);
   const sockets = [];

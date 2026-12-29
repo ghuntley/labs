@@ -42,6 +42,7 @@ export function createHub({ now, db, take, report }) {
     const members = [...room.members.values()].map(({ playerId, seatId, client, seq, state }) =>
       ({ playerId, seatId, name: name(playerId), online: !!client, seq, state }));
     const view = { roomId, mode, code, ownerId, phase, rev, seed, startsAt, endsAt, members, serverMs: now() };
+    if (room.shared !== undefined) view.shared = room.shared;
     for (const { client } of room.members.values()) {
       if (!client) continue;
       client.dirty = blocked(client);
@@ -109,7 +110,8 @@ export function createHub({ now, db, take, report }) {
     if (best) return best;
     check(rooms.size < 16, 503, 'busy');
     const room = { game: c.game, roomId: random(), rules, mode, live: true, phase: 'running', rev: 0,
-      seed: randomInt(2 ** 32), startsAt: now(), endsAt: null, members: new Map(), nextSeat: 1 };
+      seed: randomInt(2 ** 32), startsAt: now(), endsAt: null, members: new Map(), nextSeat: 1,
+      shared: rules.shared?.initial() };
     rooms.set(room.roomId, room);
     return room;
   }
@@ -213,6 +215,9 @@ export function createHub({ now, db, take, report }) {
       if (t === 'room.state') {
         check(room.phase === 'running', 409, 'wrong_phase');
         check(integer(m.seq, seat.seq + 1) && Buffer.byteLength(JSON.stringify(m.state)) <= 256 && room.rules.validate(m.state, seat.state));
+        // Opt-in live reducers own their bounded world, not the sending seat.
+        // Fold validated input in hub receive order, before snapshot coalescing.
+        if (room.live && room.rules.shared) room.shared = room.rules.shared.reduce(room.shared, m.state, seat.state);
         seat.seq = m.seq;
         seat.state = m.state;
         room.rev++;

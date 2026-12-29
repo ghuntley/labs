@@ -320,6 +320,60 @@ const nursery = {
       s.perfect - prev.perfect <= s.stars - prev.stars),
 };
 
+// Chalk Walk: one walk per seat. The latest paver and short swatch survive
+// coalescing. Recolouring changes the swatch but earns no extra bricks.
+const pavement = {
+  max: 8,
+  validate(s, prev) {
+    if (!exact(s, 'bricks', 'streak', 'stroke', 'tile', 'ink') ||
+        !integer(s.stroke, prev?.stroke ?? 0, 99_999_999) || !integer(s.bricks, prev?.bricks ?? 0, s.stroke) ||
+        !integer(s.streak, 0, s.bricks) || !integer(s.tile, -500, s.bricks + 500) ||
+        typeof s.ink !== 'string' || s.ink.length !== Math.min(s.stroke, 12) || !/^[0-5]*$/.test(s.ink)) return false;
+    return !prev || (s.stroke === prev.stroke ? s.bricks === prev.bricks && s.tile === prev.tile &&
+      s.ink === prev.ink && s.streak <= prev.streak : s.bricks - prev.bricks <= s.stroke - prev.stroke);
+  },
+};
+
+// Chalk Walk v2. The 200-character strip starts 20 five-paver rows behind
+// front. Each mark is one of six colours × nine brush origins, '.' is bare.
+// Never take the strip or the scroll position from a client. Match the codec
+// in games/chalk-walk/js/walk.js (the two trees are packaged separately).
+const pigments = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz01';
+const sharedPavement = {
+  max: 8,
+  validate(s, prev) {
+    const ack = prev?.n ?? 0;
+    return exact(s, 'n', 'base', 'p', 'tip', 'bricks', 'ink') &&
+      integer(s.base, -100, 999_999_999) && Array.isArray(s.p) && s.p.length <= 24 &&
+      integer(s.n, ack, Math.min(99_999_999, ack + s.p.length)) && s.n >= s.p.length &&
+      s.p.every(v => integer(v, 0, 199 * 64 + 53) && v % 64 < pigments.length) &&
+      (s.tip === null || (Array.isArray(s.tip) && s.tip.length === 3 && integer(s.tip[0], 0, 352) &&
+        integer(s.tip[1], -13_000_000_000, 1280) && integer(s.tip[2], 0, 11))) &&
+      integer(s.bricks, prev?.bricks ?? 0, 99_999_999) && typeof s.ink === 'string' && /^[0-5]{0,12}$/.test(s.ink);
+  },
+  shared: {
+    initial: () => ({ front: 0, paint: '.'.repeat(200) }),
+    reduce(board, s, prev) {
+      // A newer latest-only packet can repeat an unacknowledged prefix. Do
+      // not replay it over a neighbour's subsequent stroke on the same tile.
+      const count = s.n - (prev?.n ?? 0);
+      if (!count) return board;
+      let { front, paint } = board;
+      const strip = paint.split('');
+      for (let i = s.p.length - count; i < s.p.length; i++) {
+        const word = s.p[i], index = s.base + (word >> 6) - front * 5 + 100;
+        if (index >= 0 && index < strip.length) strip[index] = pigments[word % 64];
+      }
+      paint = strip.join('');
+      while (!paint.slice(100, 105).includes('.')) {
+        front++;
+        paint = paint.slice(5) + '.....';
+      }
+      return { front, paint };
+    },
+  },
+};
+
 // Public namespaces are opt-in. Keep old save decoders when adding schemas.
 export const registry = new Map([
   ['one-more-hug', { liveModes: { 'nursery-v1': nursery } }],
@@ -332,6 +386,7 @@ export const registry = new Map([
     },
   }],
   ['bunyip', game({ 'score-v1': board(points) }, shape({ score: points, depth: count(1_000) }))],
+  ['chalk-walk', { liveModes: { 'pavement-v1': pavement, 'pavement-v2': sharedPavement } }],
   ['decks-please', game({
     ...Object.fromEntries([51, 52, 53, 54, 55].map(week => [`week-${week}-v1`, board(count(20_000, 0, 250))])),
     'streak-v1': board(count(999_999)),

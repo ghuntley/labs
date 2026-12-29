@@ -24,6 +24,7 @@ packages/site.nix            packages srv/ as a derivation
 packages/noyaml.nix          packages the static site from github:ghuntley/noyaml
 packages/games.nix           packages games/ (each game served at /games/<name>/)
 srv/                         static site content (index.html, art/, ...)
+games/chalk-walk/            Chalk Walk: colour an endless herringbone sidewalk with live neighbours (plain ES modules, Canvas 2D + Web Audio)
 games/one-more-hug/          One More Hug: a 31-second cooperative bedtime rhythm game (ES modules, Canvas 2D + Web Audio)
 games/ping-zero/             Ping Zero: stealth sonar hunt in the Mariana Trench (plain ES modules, Canvas 2D + Web Audio)
 games/wingline/              Wingline: Dubai BASE jump, 18 wingsuit gates and a precision parachute landing (ES modules + local Three.js)
@@ -73,6 +74,16 @@ nginx forwards `/realtime/` to `labs-realtime` on `127.0.0.1:8787` only. The
 private state directory holds `/var/lib/labs-realtime/labs.sqlite` and its WAL.
 Use SQLite online backup before migrations, not a copy of the live main file.
 The health path is `/realtime/v1/health`. Local harnesses use throwaway state.
+
+### Chalk Walk
+
+Open `/games/chalk-walk/` on `serve-realtime`. Pick a stick (1–7) and tap or drag across bricks. A swipe starting on bare clay skips finished bricks. Start on a coloured one to repaint. The striped stick cycles through six pastels. Finish the lowest band of five to scroll. Each new brick counts once; link them within 1.25 seconds for a streak. There's no time limit. Arrows aim, Space colours and advances, M toggles sound and Esc pauses for settings or to restart your own count.
+
+Up to eight walkers paint the same `pavement-v2` street. Named chalk tips show where neighbours are drawing. Filling a band moves everyone forward; counts and streaks are personal. Tap the live count for brick totals and recent colours. Play starts locally and continues offline. Only the best streak and preferences stay on this device (`chalk-walk.v1`). No public score submissions or cloud saves.
+
+The hub keeps 20 rows behind and 20 from the first unfinished band, one character per brick (bare or one of six colours × nine rub origins). It applies edits in receive order, last repaint wins. Clients draw immediately and include unacknowledged dabs in 10 Hz samples, up to 24 per packet. Each seat's counter prevents duplicate application. Joiners get the whole strip, not a replay. Paint stays when a painter leaves, until the last seat expires or leaves. An empty room can pick up a solo walk; an occupied room takes precedence over old local artwork. The game generates the street, chalk, lettering and sounds locally and uses Skyspine's [Barlow](games/skyspine/assets/OFL.txt) for the HUD.
+
+Run `node --test tests/chalk-walk/*.test.mjs tests/games-touch-lock.test.mjs` and `test-realtime`. Against `serve-realtime`, run headless Bombadil (`--instrument-javascript inline --exit-on-violation`) on `http://localhost:8766/games/chalk-walk/` with `tests/chalk-walk/{spec,flow.spec}.ts` for two minutes each. Run `tests/chalk-walk/catalog.spec.ts` from `/` and `/games/` at 1024×1100 for 25 seconds each. Separately, `node tests/chalk-walk/browser.mjs` uses `CHROME`, `playwright-core` on `NODE_PATH` and an empty local room for touch, live cursor motion, pixel comparisons across three independent browser profiles (including a late join) and offline checks. Override `CHALK_URL` for another local port.
 
 ### One More Hug
 

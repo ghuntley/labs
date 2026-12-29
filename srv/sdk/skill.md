@@ -68,6 +68,8 @@ function pause() { playing = false; world?.leave(); }
 
 Motion is latest-only (≤10 Hz, ≤256 bytes). For one-shot actions that cannot be coalesced, register a closed `validateEvent(event, previousEvent)` with strict bounds and a forward counter. Call `world.emit(event)` and handle `onEvent(event, senderSeatId)` on **other** clients. Events share the 20 messages/s state budget, are ≤256 bytes and are not replayed or guaranteed to reach slow/disconnected peers. The hub stamps the sender, not the outcome. Confirm outcomes in the next state. These are casual client-reported games, not authoritative physics. See [Blood Yard networking](/games/rambo/js/net.js) and its `yard-v1` contract.
 
+For a bounded shared canvas, a registered live mode can also define `shared: { initial(), reduce(world, state, previousSeatState) }`. The hub folds each validated state into the room in receive order before coalescing snapshots. `view.shared` includes the result even on the first view. Keep it small, handle repeated samples idempotently and never accept a client replacement for the world. `world.leave({ flush: true })` makes a best-effort send of the last pending sample before leaving such a room. See [Chalk Walk](/games/chalk-walk/js/live.js).
+
 On `retrying` or `offline`, hide stale peers and continue local play. The SDK handles transport reconnect and resume. Retry **initial admission** and `room_gone` with backoff and `retryAfterMs` while still playing; allow only one attempt at a time. Stop on policy, replacement or profile change. Leave on pause, visibility loss and teardown; rejoin on resume. Never block play, reset progress or submit a result on a transport transition.
 
 ## Race a friend (private invites)

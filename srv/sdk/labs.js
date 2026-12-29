@@ -262,6 +262,10 @@ export function createLabs({ game, slots }) {
       const { view } = await control(t, t === 'live.join' ? { mode } : { mode, code });
       const { roomId } = view;
       const running = () => handle === room && welcomed && handle.bound && handle.view.phase === 'running';
+      function transmit() {
+        if (ws.bufferedAmount < 65536) ws.send(JSON.stringify({ t: 'room.state', roomId, seq: ++handle.seq, state: latest }));
+        latest = null;
+      }
       const handle = room = {
         view, onView, onClose, seq: 0,
         send(state) {
@@ -269,13 +273,14 @@ export function createLabs({ game, slots }) {
           latest = state;
           if (!sample) sample = setInterval(() => {
             if (!latest) return discard();
-            if (ws.bufferedAmount < 65536) ws.send(JSON.stringify({ t: 'room.state', roomId, seq: ++handle.seq, state: latest }));
-            latest = null;
+            transmit();
           }, 100);
           return true;
         },
-        leave() {
+        leave({ flush = false } = {}) {
           if (handle !== room) return;
+          // Only a shared world can outlive this seat's last pending edit.
+          if (flush && handle.view.shared && latest && running()) transmit();
           endRoom('left');
           control('room.leave', { roomId }).catch(() => {}).finally(() => {
             if (!watch && !room && !connectingRoom) disconnect();
