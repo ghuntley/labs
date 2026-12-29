@@ -43,13 +43,25 @@ export function createHub({ now, db, take, report }) {
       ({ playerId, seatId, name: name(playerId), online: !!client, seq, state }));
     const view = { roomId, mode, code, ownerId, phase, rev, seed, startsAt, endsAt, members, serverMs: now() };
     if (room.shared !== undefined) view.shared = room.shared;
-    for (const { client } of room.members.values()) {
+    for (const seat of room.members.values()) {
+      const { client } = seat;
       if (!client) continue;
       client.dirty = blocked(client);
-      if (!client.dirty) send(client, { t: 'room.snapshot', id: client === caller ? id : undefined, view });
+      if (client.dirty) continue;
+      send(client, { t: 'room.snapshot', id: client === caller ? id : undefined, view });
+      if (room.shared !== undefined) seat.published = seat.state;
     }
     room.sent = rev;
     room.lastPush = now();
+  }
+  // Membership changes are inputs too. A reserved seat isn't an active player.
+  function presence(room, caller, id) {
+    if (room.live && room.rules.shared?.presence) {
+      const seats = [...room.members.values()].map(s => ({ seatId: s.seatId, online: !!s.client }));
+      room.rules.shared.presence(room.shared, seats, now());
+    }
+    room.rev++;
+    snapshot(room, caller, id);
   }
   function release(seat) {
     seats.delete(key(seat));
@@ -70,8 +82,7 @@ export function createHub({ now, db, take, report }) {
     if (room.phase === 'lobby' && room.ownerId === playerId) return close(room, 'owner_left');
     if (room.live && !room.members.size) return close(room, 'empty');
     if (!room.live && room.phase !== 'lobby' && room.members.size < room.rules.min) return close(room, 'too_few');
-    room.rev++;
-    snapshot(room);
+    presence(room);
   }
   function detach(c) {
     clients.delete(c);
@@ -81,8 +92,7 @@ export function createHub({ now, db, take, report }) {
     c.seat.client = null;
     c.seat.until = now() + 30_000;
     c.seat = null;
-    room.rev++;
-    snapshot(room);
+    presence(room);
   }
   function advance(room) {
     const time = now();
@@ -95,6 +105,7 @@ export function createHub({ now, db, take, report }) {
       snapshot(room);
     }
     for (const seat of room.members.values()) if (!seat.client && time >= seat.until) leave(seat);
+    if (room.live && room.rules.shared?.tick?.(room.shared, time)) room.rev++;
   }
   function liveWorld(c, mode, rules) {
     // Prefer occupied worlds to ones entirely in disconnect grace. Reservations
@@ -151,8 +162,7 @@ export function createHub({ now, db, take, report }) {
     if (live) c.seat.seatId = room.nextSeat++;
     room.members.set(c.playerId, c.seat);
     seats.set(key(c), c.seat);
-    room.rev++;
-    snapshot(room, c, id);
+    presence(room, c, id);
   }
   function control(c, m) {
     const { t, id, roomId } = m;
@@ -195,6 +205,7 @@ export function createHub({ now, db, take, report }) {
       }
       seat.client = c;
       c.seat = seat;
+      return presence(room, c, id);
     } else {
       check(c === seat.client, 403, 'forbidden');
       if (t === 'room.leave') {
@@ -217,7 +228,12 @@ export function createHub({ now, db, take, report }) {
         check(integer(m.seq, seat.seq + 1) && Buffer.byteLength(JSON.stringify(m.state)) <= 256 && room.rules.validate(m.state, seat.state));
         // Opt-in live reducers own their bounded world, not the sending seat.
         // Fold validated input in hub receive order, before snapshot coalescing.
-        if (room.live && room.rules.shared) room.shared = room.rules.shared.reduce(room.shared, m.state, seat.state);
+        if (room.live && room.rules.shared) {
+          const next = room.rules.shared.reduce(room.shared, m.state, seat.state,
+            { seatId: seat.seatId, now: now(), published: seat.published });
+          if (next === null) return; // Dropped input: don't advance the acknowledgement.
+          room.shared = next;
+        }
         seat.seq = m.seq;
         seat.state = m.state;
         room.rev++;

@@ -1,5 +1,5 @@
-import { T, chalk, clamp } from './tuning.js';
-import { columns, fromId, ink, origin, span } from './walk.js';
+import { T, teams, clamp } from './tuning.js';
+import { columns, fromId, origin, span } from './walk.js';
 
 // The SDK samples the *latest* state at 10 Hz. Include every edit since the
 // last server acknowledgement, not just the paver under the last pointermove.
@@ -8,10 +8,14 @@ const batchSize = 24, windowSize = 2 * columns * T.historyRows;
 export class Brush {
   ack = 0;
   pending = [];
+  constructor(epoch = 0, competing = false) {
+    this.epoch = epoch;
+    this.limit = competing ? columns : batchSize;
+  }
   add(id, stamp) {
-    const prior = this.pending.findIndex((m, i) => i >= batchSize && m.id === id);
+    const prior = this.pending.findIndex((m, i) => i >= this.limit && m.id === id);
     if (prior >= 0) this.pending.splice(prior, 1);
-    if (this.pending.length >= batchSize + windowSize) this.pending.splice(batchSize, 1);
+    if (this.pending.length >= this.limit + windowSize) this.pending.splice(this.limit, 1);
     this.pending.push({ id, stamp });
   }
   confirm(n) {
@@ -19,14 +23,14 @@ export class Brush {
     this.pending.splice(0, n - this.ack);
     this.ack = n;
   }
-  packet({ bricks, ink }, tip = null) {
+  packet(tip = null) {
     let base = this.pending[0]?.id ?? 0, high = base, count = 0;
     for (const { id } of this.pending) {
-      if (count === batchSize || Math.max(id, high) - Math.min(id, base) >= windowSize) break;
+      if (count === this.limit || Math.max(id, high) - Math.min(id, base) >= windowSize) break;
       base = Math.min(base, id); high = Math.max(high, id); count++;
     }
-    const p = this.pending.slice(0, count).map(m => (m.id - base) * 64 + m.stamp);
-    return { n: this.ack + p.length, base, p, tip, bricks, ink };
+    const p = this.pending.slice(0, count).map(m => (m.id - base) * 128 + m.stamp);
+    return { epoch: this.epoch, n: this.ack + p.length, base, p, tip };
   }
 }
 
@@ -35,12 +39,12 @@ export class Brush {
 function pointer(s, painted) {
   if (s.tip) {
     const [x, y, tool] = s.tip;
-    return { x: x / 32, y: y / 32, colour: tool % chalk.length, down: tool >= chalk.length };
+    return { x: x / 32, y: y / 32, down: tool >= teams.length };
   }
   if (!painted || !s.p.length) return null;
-  const word = s.p.at(-1), t = fromId(s.base + (word >> 6));
-  const d = origin(word % 64) / Math.SQRT2;
-  return { x: t.x + d, y: t.y + d * t.dir, colour: ink(word % 64), down: true };
+  const word = s.p.at(-1), t = fromId(s.base + (word >> 7));
+  const d = origin(word % 128) / Math.SQRT2;
+  return { x: t.x + d, y: t.y + d * t.dir, down: true };
 }
 
 export function live(client, game, roster, cursor, apply) {
@@ -52,11 +56,15 @@ export function live(client, game, roster, cursor, apply) {
   const wanted = () => active && !stopped && !document.hidden && navigator.onLine;
   function clear() {
     clearTimeout(resend);
-    online = false; others.clear(); roster(others, false);
+    if (game().match) {
+      game().solo();
+      brush = new Brush(); tip = null;
+    }
+    online = false; others.clear(); roster(others, false, []);
   }
   function send() {
     if (!online || !room) return;
-    room.send(brush.packet(game(), tip));
+    room.send(brush.packet(tip));
     clearTimeout(resend);
     if (brush.pending.length) resend = setTimeout(send, T.resendMs);
   }
@@ -66,45 +74,44 @@ export function live(client, game, roster, cursor, apply) {
     const here = members.filter(m => m.online);
     const me = here.find(m => m.playerId === client.playerId);
     if (!me) return clear();
-    const baseline = !online;
-    if (roomId !== view.roomId || seatId !== me.seatId) {
-      const g = game(), newBrush = new Brush();
-      // If the last seat left, the previous room no longer exists. Carry the
-      // visible solo strip into the empty room, aligned to its row zero. A
-      // populated street always wins over old local history on a hot join.
-      if (!shared.front && /^\.+$/.test(shared.paint) && here.length === 1) {
-        for (const [id, stamp] of g.marks) newBrush.add(id - g.front * columns, stamp);
-      } else {
-        for (const { id, stamp } of brush.pending) {
-          const index = id - (shared.front - T.historyRows) * columns;
-          if (shared.paint[index] === '.') newBrush.add(id, stamp);
-        }
+    const g = game(), { epoch, match, players } = shared;
+    const newSeat = roomId !== view.roomId || seatId !== me.seatId;
+    const baseline = !online || newSeat;
+    const switched = brush.epoch !== epoch;
+    if (newSeat || switched || (baseline && match)) {
+      const fresh = new Brush(epoch, !!match);
+      // A new, empty solo room can pick up the visible walk. Never replay
+      // offline or pre-join artwork as attacks on another player's street.
+      if (newSeat && !match && !shared.front && /^\.+$/.test(shared.paint)) {
+        for (const [id, stamp] of g.marks) fresh.add(id - g.front * columns, stamp);
       }
-      brush = newBrush; roomId = view.roomId; seatId = me.seatId;
+      brush = fresh; tip = null; roomId = view.roomId; seatId = me.seatId;
     }
-    const ack = me.state?.n ?? 0, advanced = ack > brush.ack;
+    const ack = me.state?.epoch === epoch ? me.state.n : 0, advanced = ack > brush.ack;
     brush.confirm(ack);
-    if (baseline || advanced || shared.front !== lastBoard.front || shared.paint !== lastBoard.paint) {
-      const g = game(), before = g.camera;
-      const changes = g.reconcile(shared, brush.pending, baseline);
+    const events = !baseline && match ? match.log.filter(e => e.seq > (lastBoard.match?.seq ?? 0)) : [];
+    if (baseline || switched || advanced || events.length || shared.front !== lastBoard.front || shared.paint !== lastBoard.paint) {
+      const before = g.camera;
+      const changes = g.reconcile(shared, brush.pending, baseline, seatId);
       const shift = 2 * (before - g.camera);
       if (shift && tip) tip[1] = Math.round(tip[1] + shift * 32);
       apply(changes, baseline, shift);
-      lastBoard = shared;
     }
+    lastBoard = shared;
     const next = new Map();
     for (const m of here) {
       if (m === me) continue;
-      const prev = others.get(m.seatId);
-      if (prev && m.state && m.seq > prev.seq) {
-        const point = pointer(m.state, m.state.n > (prev.state?.n ?? 0));
-        if (point) cursor(m.seatId, m.name, m.state.bricks, point);
-        else if (prev.state?.tip) cursor(m.seatId, m.name, m.state.bricks, { ...pointer(prev.state), down: false });
+      const prev = others.get(m.seatId), player = players.find(p => p.seatId === m.seatId);
+      if (prev && m.state?.epoch === epoch && m.seq > prev.seq) {
+        const painted = prev.state?.epoch !== epoch ? m.state.n > 0 : m.state.n > prev.state.n;
+        let point = pointer(m.state, painted);
+        if (!point && prev.state?.epoch === epoch && prev.state.tip) point = { ...pointer(prev.state), down: false };
+        if (point) cursor(m.seatId, m.name, player.score, { ...point, colour: player.colour });
       }
-      next.set(m.seatId, m);
+      next.set(m.seatId, { ...m, ...player });
     }
     others = next; online = true;
-    roster(others, true);
+    roster(others, true, events);
     if (!brush.pending.length) clearTimeout(resend);
     if (baseline || (advanced && brush.pending.length)) send();
   }
@@ -123,7 +130,7 @@ export function live(client, game, roster, cursor, apply) {
       timer = setTimeout(join, Math.max(after, delay));
     }
     try {
-      const handle = await client.joinLive('pavement-v2', {
+      const handle = await client.joinLive('pavement-v3', {
         onView: view => { if (current()) sync(view); }, onClose: retry,
       });
       if (current() && wanted()) { room = handle; failures = 0; send(); }
@@ -144,19 +151,20 @@ export function live(client, game, roster, cursor, apply) {
   });
   function resume() {
     if (!room) join();
-    else if (room.send(brush.packet(game(), tip))) sync(room.view);
+    else if (room.send(brush.packet(tip))) sync(room.view);
   }
   window.addEventListener('online', resume);
   window.addEventListener('offline', clear);
   return {
     play() { active = true; join(); }, leave,
+    now: () => client.now(),
     paint(move) {
       brush.add(move.t.id, move.stamp);
-      if (tip) tip[2] = move.colour + chalk.length;
+      if (tip) tip[2] = move.colour + teams.length;
       send();
     },
     point(p, down, colour, force = false) {
-      const pos = p ? [Math.round(clamp(p.x, 0, span) * 32), Math.round(Math.min(40, p.y) * 32), colour + (down ? chalk.length : 0)] : null;
+      const pos = p ? [Math.round(clamp(p.x, 0, span) * 32), Math.round(Math.min(40, p.y) * 32), colour + (down ? teams.length : 0)] : null;
       if (!force && pos?.[0] === tip?.[0] && pos?.[1] === tip?.[1] && pos?.[2] === tip?.[2]) return;
       tip = pos; send();
     },

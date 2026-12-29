@@ -78,6 +78,97 @@ test('shared paint is ordered by the hub, survives the painter leaving and dies 
   assert.deepEqual(fresh.view.shared, a.view.shared);
 });
 
+test('Chalk Walk v3: a live seat changes the rules; only the hub can award an intact triple', async t => {
+  const app = await fixture(t), mode = 'pavement-v3';
+  const join = async () => {
+    const guest = await app.guest('/realtime/v1/games/chalk-walk');
+    const socket = await guest.socket();
+    const { view } = await socket.control('live.join', { mode });
+    return { ...socket, guest, view, seq: 0 };
+  };
+  const a = await join(), { roomId } = a.view;
+  const state = (socket, data) => socket.send({ t: 'room.state', roomId, seq: ++socket.seq, state: data });
+  const paint = async (s, epoch, n, base, p) => {
+    state(s, { epoch, n, base, p, tip: null });
+    await s.control('ping');
+    app.advance(300);
+    const { view } = await a.next('room.snapshot', m => m.view.members.some(x => x.playerId === s.guest.playerId && x.seq === s.seq));
+    return view.shared;
+  };
+  const row = [4, 128 + 13, 256 + 22, 384 + 31, 512 + 40];
+  assert.equal((await paint(a, 0, 5, 0, row)).front, 1); // any five when alone
+  const b = await join();
+  const { epoch, players, match } = b.view.shared;
+  assert.equal(epoch, 1);
+  assert.deepEqual(players.map(p => p.colour), [0, 4]);
+  assert.equal(match.log[0].type, 'start');
+  // Neither a delayed palette stroke nor a client-supplied score is an attack.
+  state(a, { epoch: 0, n: 10, base: 5, p: row, tip: null });
+  for (const field of [{ score: 90 }, { seatId: 2 }, { match: { ward: true } }, { front: 8 }]) {
+    state(b, { epoch, n: 0, base: 0, p: [], tip: null, ...field });
+    assert.equal((await b.next('error')).code, 'invalid');
+  }
+  state(a, { epoch, n: 5, base: 5, p: row, tip: null });
+  state(a, { epoch, n: 10, base: 10, p: row, tip: null }); // same unpublished burst
+  await a.control('ping'); app.advance(300);
+  const first = (await a.next('room.snapshot', m => m.view.members[0].state?.epoch === epoch)).view.shared;
+  assert.equal(first.paint.slice(105, 110), '.....', 'even multiple packets cannot bypass the per-view budget');
+  assert.equal(first.paint.slice(100, 105), 'EEEEE'); // ignores supplied hues
+  assert.equal(first.front, 1);
+  await paint(a, epoch, 10, 10, row);
+  const cut = await paint(b, epoch, 1, 11, [4]);
+  assert.equal(cut.match.log.at(-1).type, 'cut');
+  assert.equal(cut.paint[106], 'o');
+  const blocked = await paint(a, epoch, 15, 10, [...row, ...row.map(v => v + 5 * 128)]);
+  assert.equal(blocked.front, 1, 'retransmitted prefix must not undo sabotage');
+  assert.equal(blocked.players[0].score, 0);
+  const push = await paint(a, epoch, 16, 11, [4]);
+  assert.equal(push.front, 4);
+  assert.equal(push.players[0].score, 1);
+  assert.equal(push.match.log.at(-1).type, 'push');
+  assert.deepEqual((await b.next('room.snapshot', m => m.view.shared.front === 4)).view.shared, push);
+  await paint(a, epoch, 21, 20, row);
+  b.ws.close();
+  const alone = (await a.next('room.snapshot', m => !m.view.members[1]?.online && m.view.shared.epoch > epoch)).view;
+  assert.equal(alone.shared.match, null, 'disconnect grace is not an active rival');
+  assert.equal(alone.shared.front, 5, 'bank the full band on return to solo');
+  const resumed = await b.guest.socket();
+  const back = (await resumed.control('room.resume', { roomId, seatId: 2 })).view;
+  assert.equal(back.shared.match.log[0].type, 'start');
+  assert.equal(back.shared.players[0].score, 1);
+  await resumed.control('room.leave', { roomId });
+  assert.equal((await a.next('room.snapshot', m => m.view.members.length === 1 && m.view.shared.epoch > 2)).view.shared.match, null);
+});
+
+test('Chalk Walk v3: seat-bound loot and idle pigeon deadlines reach both sockets without client ticks', async t => {
+  const app = await fixture(t), mode = 'pavement-v3';
+  const enter = async () => {
+    const s = await (await app.guest('/realtime/v1/games/chalk-walk')).socket();
+    const { view } = await s.control('live.join', { mode });
+    return { ...s, view };
+  };
+  const a = await enter(), b = await enter(), { roomId, shared } = b.view;
+  const mark = (s, seq, base) => s.send({ t: 'room.state', seq, roomId,
+    state: { epoch: shared.epoch, n: seq, p: [4], tip: null, base } });
+  const event = async type => {
+    const [one, two] = await Promise.all([a, b].map(s => s.next('room.snapshot', m => m.view.shared.match?.log.at(-1).type === type)));
+    assert.deepEqual(one.view.shared, two.view.shared);
+    return one.view.shared;
+  };
+  mark(a, 1, shared.match.engraving); await a.control('ping'); app.advance(100);
+  const ward = await event('ward');
+  mark(b, 1, shared.match.engraving); mark(b, 2, shared.match.mystery);
+  await b.control('ping'); app.advance(100);
+  const loot = await event('bucket');
+  assert.equal(loot.paint[100 + shared.match.engraving], 'E');
+  assert.equal(loot.paint.slice(120, 125), 'ooooo');
+  app.advance(ward.match.ward.until - app.now()); await event('fade');
+  app.advance(shared.match.visitAt - app.now());
+  const bird = (await event('pigeon')).match.pigeon;
+  app.advance(bird.at - app.now());
+  assert.equal((await event('peck')).paint[100 + bird.id], '.');
+});
+
 test('eight live seats including grace, overflow, then fill a vacancy before allocating another world', async t => {
   const app = await fixture(t);
   const sockets = [];

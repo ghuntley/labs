@@ -374,6 +374,194 @@ const sharedPavement = {
   },
 };
 
+// Chalk Walk v3. Clients submit brush contacts, never ownership, clocks,
+// scores or loot. Two extra pigments give all eight seats distinct chalk.
+const powders = pigments + '23456789!$%&()*+,-';
+const street = { width: 5, rows: 5, goal: 3, origin: 100, wardMs: 3200, blessedStrokes: 3,
+  pigeonIntervalMs: 12000, peckDelayMs: 3000, logEntries: 6 };
+const signatures = [0, 4, 2, 3, 5, 1, 6, 7];
+const owner = mark => Math.floor(powders.indexOf(mark) / 9); // bare = -1
+const offset = (b, id) => street.origin + id - b.front * street.width;
+function scroll(b, rows) {
+  const n = rows * street.width;
+  b.front += rows;
+  b.paint = b.paint.slice(n) + '.'.repeat(n);
+}
+function walkOn(b) {
+  while (!b.paint.slice(street.origin, street.origin + street.width).includes('.')) scroll(b, 1);
+}
+function news(m, type, fields) {
+  // A swipe through one enemy line is one message, not five identical ones.
+  const last = m.log.at(-1);
+  if (type === 'cut' && last?.type === type && last.line === fields.line &&
+      last.colour === fields.colour && last.victim === fields.victim) m.log.pop();
+  m.log.push({ seq: ++m.seq, type, ...fields });
+  if (m.log.length > street.logEntries) m.log.shift();
+}
+function scatter(b) {
+  const m = b.match;
+  // Always leave a plain three-line route. Risk a detour uphill for loot.
+  m.engraving = (b.front + 3) * street.width + 1;
+  m.mystery = (b.front + 4) * street.width + 3;
+}
+function guarded(m, id, colour) {
+  return m.ward?.colour === colour && m.ward.row === Math.floor(id / street.width);
+}
+function pigeonAway(m, now) {
+  m.pigeon = null;
+  m.visitAt = now + street.pigeonIntervalMs;
+}
+function streetClock(b, now) {
+  const m = b.match;
+  if (!m) return false;
+  let changed = false;
+  if (m.ward && now >= m.ward.until) {
+    news(m, 'fade', { colour: m.ward.colour });
+    m.ward = null;
+    changed = true;
+  }
+  if (m.pigeon && now >= m.pigeon.at) {
+    const { id } = m.pigeon, i = offset(b, id), colour = owner(b.paint[i]);
+    if (colour >= 0 && !guarded(m, id, colour)) {
+      b.paint = b.paint.slice(0, i) + '.' + b.paint.slice(i + 1);
+      news(m, 'peck', { colour, id });
+    }
+    pigeonAway(m, now);
+    changed = true;
+  } else if (!m.pigeon && now >= m.visitAt) {
+    // No invisible or catch-up strikes after an idle period or a slow tick.
+    for (let j = 0; j < street.rows * street.width; j++) {
+      const id = b.front * street.width + j, colour = owner(b.paint[street.origin + j]);
+      if (colour < 0 || guarded(m, id, colour)) continue;
+      m.pigeon = { id, at: now + street.peckDelayMs };
+      news(m, 'pigeon', { colour, id });
+      changed = true;
+      break;
+    }
+  }
+  return changed;
+}
+function streetPresence(b, seats, now) {
+  const active = seats.filter(s => s.online).length >= 2;
+  // Reserve colours and scores through transport grace. On actual release,
+  // don't let a new owner inherit their predecessor's unfinished attack.
+  for (const p of b.players) {
+    if (!active || !b.match || seats.some(s => s.seatId === p.seatId)) continue;
+    const i = street.origin;
+    b.paint = b.paint.slice(0, i) + [...b.paint.slice(i)].map(c => owner(c) === p.colour ? '.' : c).join('');
+    if (b.match.ward?.colour === p.colour) b.match.ward = null;
+    const bird = b.match.pigeon;
+    if (bird && b.paint[offset(b, bird.id)] === '.') pigeonAway(b.match, now);
+  }
+  b.players = b.players.filter(p => seats.some(s => s.seatId === p.seatId));
+  for (const { seatId } of seats) if (!b.players.some(p => p.seatId === seatId)) {
+    const colour = signatures.find(c => !b.players.some(p => p.colour === c));
+    b.players.push({ seatId, colour, score: 0, blessed: 0 });
+  }
+  if (active === !!b.match) return;
+  b.epoch++; // never reinterpret queued solo edits as competitive attacks or vice versa
+  for (const p of b.players) p.blessed = 0;
+  if (!active) {
+    b.match = null;
+    walkOn(b);
+    return;
+  }
+  // Bank finished artwork, but nobody can pre-paint the arena in solo.
+  b.paint = b.paint.slice(0, street.origin) + '.'.repeat(street.origin);
+  b.match = { seq: 0, log: [], finds: 0, ward: null };
+  scatter(b);
+  pigeonAway(b.match, now);
+  news(b.match, 'start');
+}
+function contest(b, player, id, groove, now) {
+  const m = b.match, { colour } = player, { width, rows, origin, goal } = street;
+  const row = Math.floor(id / width), line = row - b.front + 1;
+  if (line < 1 || line > rows) return;
+  const first = row * width, strip = [...b.paint];
+  let victim = -1, hit;
+  function dab(at, rub = 4) {
+    const i = offset(b, at), old = owner(strip[i]);
+    if (old !== colour && guarded(m, at, old)) return false;
+    if (old >= 0 && old !== colour && victim < 0) { victim = old; hit = at; }
+    strip[i] = powders[colour * 9 + rub];
+    if (at === m.pigeon?.id) {
+      news(m, 'shoo', { colour, id: at });
+      pigeonAway(m, now);
+    }
+    return true;
+  }
+  if (!dab(id, groove)) return;
+  if (player.blessed) {
+    player.blessed--;
+    dab(first + (id + 1) % width);
+  }
+  if (id === m.engraving) {
+    m.engraving = null;
+    m.ward = { row, colour, until: now + street.wardMs };
+    news(m, 'ward', { colour, line, id });
+  } else if (id === m.mystery) {
+    m.mystery = null;
+    // A two-item bag, one draw per frontier. No client-supplied roll.
+    if (m.finds++ % 2) {
+      player.blessed = street.blessedStrokes;
+      news(m, 'bless', { colour, id });
+    } else {
+      for (let j = 0; j < width; j++) dab(first + j);
+      news(m, 'bucket', { colour, line, id });
+    }
+  }
+  if (victim >= 0) news(m, 'cut', { colour, victim, line, id: hit });
+  b.paint = strip.join('');
+  // Judge the actual strip after each contact, not a cached count of rows
+  // ever completed. A single mismatched brick resets the contiguous run.
+  let run = 0;
+  for (let r = 0; r < rows; r++) {
+    const i = origin + r * width;
+    run = strip.slice(i, i + width).every(c => owner(c) === colour) ? run + 1 : 0;
+    if (run !== goal) continue;
+    player.score++;
+    b.players.sort((a, b) => b.score - a.score || a.seatId - b.seatId);
+    scroll(b, r + 1); // consume the whole triple, including any bypassed lower rows
+    news(m, 'push', { colour, front: b.front });
+    if (m.ward?.row < b.front) m.ward = null;
+    if (m.pigeon?.id < b.front * width) pigeonAway(m, now);
+    scatter(b);
+    break;
+  }
+}
+const competitivePavement = {
+  max: signatures.length,
+  validate(s, prev) {
+    if (!exact(s, 'epoch', 'n', 'base', 'p', 'tip') || !integer(s.epoch, 0)) return false;
+    const ack = prev?.epoch === s.epoch ? prev.n : 0;
+    return integer(s.base, -100, 999_999_999) && Array.isArray(s.p) && s.p.length <= 24 &&
+      integer(s.n, Math.max(ack, s.p.length), Math.min(99_999_999, ack + s.p.length)) &&
+      s.p.every(v => integer(v, 0, 199 * 128 + 71) && v % 128 < powders.length) &&
+      (s.tip === null || (Array.isArray(s.tip) && s.tip.length === 3 && integer(s.tip[0], 0, 352) &&
+        integer(s.tip[1], -13_000_000_000, 1280) && integer(s.tip[2], 0, 15)));
+  },
+  shared: {
+    initial: () => ({ ...sharedPavement.shared.initial(), epoch: 0, players: [], match: null }),
+    presence: streetPresence, tick: streetClock,
+    reduce(b, s, prev, { seatId, now, published = prev } = {}) {
+      if (s.epoch !== b.epoch) return null;
+      const count = s.n - (prev?.epoch === s.epoch ? prev.n : 0);
+      const player = b.players.find(p => p.seatId === seatId);
+      // Five contacts per published view, not per packet. Even a burst of
+      // packets cannot build a triple before rivals see a single brick.
+      const seen = published?.epoch === s.epoch ? published.n : 0;
+      if (b.match && (!player || s.n - seen > street.width)) return null;
+      for (const word of s.p.slice(s.p.length - count)) {
+        const id = s.base + (word >> 7), i = offset(b, id);
+        if (b.match) contest(b, player, id, word % 128 % 9, now);
+        else if (i >= 0 && i < b.paint.length) b.paint = b.paint.slice(0, i) + powders[word % 128] + b.paint.slice(i + 1);
+      }
+      if (!b.match && count) walkOn(b);
+      return b;
+    },
+  },
+};
+
 // Public namespaces are opt-in. Keep old save decoders when adding schemas.
 export const registry = new Map([
   ['one-more-hug', { liveModes: { 'nursery-v1': nursery } }],
@@ -386,7 +574,7 @@ export const registry = new Map([
     },
   }],
   ['bunyip', game({ 'score-v1': board(points) }, shape({ score: points, depth: count(1_000) }))],
-  ['chalk-walk', { liveModes: { 'pavement-v1': pavement, 'pavement-v2': sharedPavement } }],
+  ['chalk-walk', { liveModes: { 'pavement-v1': pavement, 'pavement-v2': sharedPavement, 'pavement-v3': competitivePavement } }],
   ['decks-please', game({
     ...Object.fromEntries([51, 52, 53, 54, 55].map(week => [`week-${week}-v1`, board(count(20_000, 0, 250))])),
     'streak-v1': board(count(999_999)),

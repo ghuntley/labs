@@ -42,9 +42,9 @@ export function sweep(a, b, visit) {
   }
 }
 
-// One character per filled paver: six colours × nine starting points along
+// One character per filled paver: eight colours × nine starting points along
 // its long axis. The same code drives the wipe and the permanent rub texture.
-export const pigments = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz01';
+export const pigments = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!$%&()*+,-';
 export const origin = stamp => (stamp % 9 - 4) * 1.1 / 4;
 export const ink = stamp => stamp === undefined ? undefined : Math.floor(stamp / 9);
 function imprint(t, point, colour) {
@@ -63,32 +63,54 @@ export class Walk {
     this.best = best;
     this.ink = '';
     this.paused = false;
+    this.match = this.me = null;
+    this.lines = [];
   }
   stamp(t) {
     return this.marks.get(t.id) ?? (t.row < 0 ? Number(start[(-t.row - 1) % start.length][t.col]) * 9 + 4 : undefined);
   }
   colour(t) { return ink(this.stamp(t)); }
-  next() {
-    for (const col of [2, 1, 3, 0, 4]) {
-      const t = tile(this.front, col);
-      if (!this.marks.has(t.id)) return t;
+  get tool() { return this.me?.colour ?? (this.choice === chalk.length ? this.rainbow : this.choice); }
+  guarded(t) {
+    const ward = this.match?.ward;
+    return ward?.row === t.row && ward.colour !== this.tool && ward.colour === this.colour(t);
+  }
+  next(preferred = this.front) {
+    const rows = this.match ? T.arenaRows : 1;
+    for (let i = 0; i < rows; i++) {
+      const row = this.front + (preferred - this.front + i) % rows;
+      for (const col of [2, 1, 3, 0, 4]) {
+        const t = tile(row, col);
+        if (this.match ? this.colour(t) !== this.tool && !this.guarded(t) : !this.marks.has(t.id)) return t;
+      }
     }
+    // A full optimistic board still waits for the hub, never scroll locally.
+    if (this.match) return tile(this.front, 2);
+  }
+  solo() {
+    this.match = this.me = null;
+    this.lines = [];
+    this.advance();
   }
   advance() {
-    while (!this.next()) {
+    while (!this.match && !this.next()) {
       for (let c = 0; c < columns; c++) this.marks.delete(tileId(this.front - T.historyRows, c));
       this.front++;
     }
   }
   paint(t, point = t) {
     if (!t || this.paused || t.row < this.front - T.historyRows || t.row >= this.front + T.historyRows) return;
-    const previous = this.stamp(t), fresh = previous === undefined && t.row >= this.front;
-    const cycle = this.choice === chalk.length;
-    const colour = cycle ? this.rainbow : this.choice;
-    if (cycle) this.rainbow = (colour + 1) % chalk.length;
+    const previous = this.stamp(t), colour = this.tool;
+    if (this.match) {
+      if (t.row < this.front || t.row >= this.front + T.arenaRows || this.guarded(t)) return;
+      if (ink(previous) === colour && t.id !== this.match.pigeon?.id &&
+          t.id !== this.match.engraving && t.id !== this.match.mystery) return;
+    }
+    const fresh = !this.match && previous === undefined && t.row >= this.front;
+    if (!this.match && this.choice === chalk.length) this.rainbow = (colour + 1) % chalk.length;
     const stamp = imprint(t, point, colour);
     this.marks.set(t.id, stamp);
-    this.ink = (this.ink + colour).slice(-12);
+    if (!this.match) this.ink = (this.ink + colour).slice(-12);
     const before = this.front;
     if (fresh) {
       this.bricks++;
@@ -108,15 +130,27 @@ export class Walk {
     if (reduced || gap < T.settleRows) this.camera = this.front;
     else this.camera += gap * (1 - Math.exp(-T.cameraPerSec * dt));
   }
-  // Server art plus only our unconfirmed edits. A neighbour can finish a
-  // band, but can never inflate our local combo or change the selected chalk.
-  reconcile({ front, paint }, pending, baseline) {
+  // Draw my rub immediately, but light the 1–2–3 rail only from confirmed
+  // colours. Never use the local fresh-brick combo as a competitive score.
+  reconcile({ front, paint, match, players }, pending, baseline, seatId) {
+    this.match = match;
+    this.me = match ? players.find(p => p.seatId === seatId) : null;
     const startId = (front - T.historyRows) * columns;
     const marks = new Map();
     for (let i = 0; i < paint.length; i++) {
       if (paint[i] !== '.') marks.set(startId + i, pigments.indexOf(paint[i]));
     }
+    this.lines = [];
+    if (match) for (let r = 0; r < T.arenaRows; r++) {
+      const first = tileId(front + r, 0);
+      let colour = ink(marks.get(first));
+      for (let c = 1; c < columns; c++) if (ink(marks.get(first + c)) !== colour) colour = undefined;
+      const prev = this.lines.at(-1);
+      const run = colour === undefined ? 0 : prev?.colour === colour ? prev.run + 1 : 1;
+      this.lines.push({ colour, run });
+    }
     for (const { id, stamp } of pending) {
+      if (match && (id < front * columns || id >= (front + T.arenaRows) * columns)) continue;
       if (id >= startId && id < startId + paint.length) marks.set(id, stamp);
     }
     const changes = [];
@@ -124,6 +158,10 @@ export class Walk {
       if (this.marks.get(id) === stamp) continue;
       const t = fromId(id);
       changes.push({ t, previous: this.stamp(t), stamp, colour: ink(stamp) });
+    }
+    // A peck, contested ward or abandoned seat can also restore bare clay.
+    if (!baseline) for (const id of this.marks.keys()) {
+      if (!marks.has(id) && id >= startId && id < startId + paint.length) changes.push({ t: fromId(id) });
     }
     this.marks = marks;
     this.front = front;

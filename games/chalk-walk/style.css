@@ -91,4 +91,57 @@ li i { width: min(2vw, 8px); height: 16px; transform: skew(-14deg); border: 1px 
   .stat svg { display: none; }
 }
 @media (max-height: 325px) and (orientation: landscape) { #tally { margin: 0; } }
+/* All match readouts live outside the five-row playing area. The tray is
+   only for free drawing; the hub supplies a single chalk for each rival. */
+body[data-mode=competitive] :is(#tally, #tray) { display: none; }
+#duel, #scores, #ticker, #notice { pointer-events: none; }
+#duel, #ticker, #notice {
+  position: absolute; background: #282835f5; border: 1px solid #fff3ce66;
+  box-shadow: 0 4px 0 #1715266e, inset 0 0 0 3px #fff7d70b; border-radius: 18px;
+}
+#scores { display: grid; gap: .55em; margin: 4vh auto 0; font-size: clamp(15px, 1.7vw, 24px); }
+#scores div { display: flex; align-items: center; gap: .4em; background: #242332dc; border: 1px solid #ffffff52; padding: .35em .65em; border-radius: 30px; color: var(--team); }
+#scores strong { margin-left: auto; color: var(--cream); }
+#duel { top: 50%; transform: translateY(-50%); right: var(--right); width: min(19vw - var(--right), 270px); padding: clamp(10px, 1.3vw, 22px); }
+#duel h2 { font-size: clamp(14px, 1.45vw, 21px); margin: 0; }
+#identity { display: block; color: var(--team); font-size: 1.25em; }
+#progress { display: flex; align-items: center; gap: 5px; margin: .35em 0; }
+#run { font-variant-numeric: tabular-nums; margin-right: .25em; }
+#progress i { height: .49em; border-radius: .22em; flex: 1; background: #ffffff38; transform: skew(-16deg); }
+#progress i.lit { background: var(--team); box-shadow: 0 0 6px var(--team); }
+#duel p { margin: 0; font: inherit; font-size: clamp(14px, 1.2vw, 18px); line-height: 1.23; }
+#loot { margin-top: .7em; font-size: clamp(13px, 1.1vw, 16px); color: #ffe499; }
+#loot b { display: inline-block; padding: 1px 5px; border: 1px solid; border-radius: 5px; }
+#loot b + b { margin-left: .5em; }
+#ticker, #notice { bottom: var(--bottom); width: max-content; left: 50%; transform: translateX(-50%); max-width: 96%; padding: .5em 1em; }
+#ticker { border-left: 4px solid var(--team); width: min(95%, 440px); font: bold clamp(13px, 1.1vw, 16px)/1.4 ui-monospace, monospace; }
+#ticker div { white-space: nowrap; }
+#ticker div::before { content: '› '; color: var(--team); }
+#ticker div:first-child:not(:only-child) { color: #d5d5e3; }
+#notice { font-size: 15px; bottom: 24%; }
+#walkers #dismiss { position: sticky; top: 0; float: right; width: 62px; margin: -5px -6px 0 0; font-size: 16px; }
+#walkers h2 { font-size: 1.4em; }
+#roster strong { display: grid; place-items: center; width: 1.65em; height: 1.65em; background: var(--team); border-radius: 50%; }
+@media (min-aspect-ratio: 23/20) and (max-height: 550px) {
+  #duel { top: calc(var(--top) + 56px); right: max(8px, env(safe-area-inset-right)); width: min(28vw - env(safe-area-inset-right), 212px); transform: none; padding: 9px; }
+  #duel p { font-size: 13px; } #progress { margin: 3px 0; font-size: 15px; }
+  #scores { margin-top: 1vh; gap: 5px; font-size: 14px; }
+  #ticker { font-size: 12px; padding: 4px 10px; line-height: 1.25; width: min(370px, 65vw); border-radius: 12px; }
+}
+@media (max-aspect-ratio: 23/20) {
+  #scores { display: flex; gap: 4px; margin: 0 auto; align-items: center; font-size: clamp(12px, 3.5vw, 19px); }
+  #scores div { flex-direction: column; line-height: 1.1; gap: 2px; padding: .32em .55em; border-radius: 15px; white-space: nowrap; }
+  #scores strong { font-size: 1.26em; margin: 0; }
+  body[data-mode=competitive] #live { top: calc(var(--top) + min(18vw, 103px) + 4px); }
+  #duel { top: calc(var(--top) + min(18vw, 103px) + 4px); right: var(--right); width: min(100% - var(--right) - var(--left) - 101px, 440px); padding: 9px 13px; transform: none; }
+  #duel h2 { display: flex; justify-content: space-between; align-items: center; font-size: clamp(14px, 4vw, 19px); }
+  #progress { font-size: 15px; margin: 4px 0; }
+  #loot { margin-top: 5px; }
+  #ticker { bottom: max(var(--bottom), 5%); width: min(95%, 440px); font-size: clamp(11px, 3.4vw, 15px); }
+}
+@media (max-aspect-ratio: 23/20) and (max-height: 740px), (max-aspect-ratio: 23/20) and (min-aspect-ratio: 2/3) {
+  #duel { padding: 5px 10px; } #duel p { font-size: 13px; }
+  #loot { display: none; }
+  #ticker { bottom: var(--bottom); }
+}
 body[data-reduced=true] * { transition: none !important; }

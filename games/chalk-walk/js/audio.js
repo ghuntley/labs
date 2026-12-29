@@ -39,6 +39,21 @@ export class Sound {
     this.unlock();
     if (this.ctx && this.prefs.sound) this.pop(T.popHz + T.pickStepHz * i, T.popHz * .55, T.popSec, T.pickGain);
   }
+  event(type, run = 0) {
+    const c = this.ctx;
+    if (!c || !this.prefs.sound || (type !== 'push' && c.currentTime - this.eventAt < T.eventGapSec)) return;
+    this.eventAt = c.currentTime;
+    switch (type) {
+      case 'cut': case 'peck': return this.pop(T.cutHz, T.cutEndHz, T.cutSec, T.eventGain);
+      case 'blocked': return this.pop(T.lockedHz, T.lockedHz, T.popSec, T.chimeGain);
+      case 'pigeon': return this.pop(T.alertHz, T.alertHz * 2, T.chimeSec, T.eventGain);
+      case 'line': return this.pop(T.popHz, T.popHz * (1 + run / 2), T.chimeSec, T.completeGain);
+      case 'push':
+        this.pop(T.pushHz, T.pushHz * 2, T.ringSec, T.completeGain);
+        return this.pop(T.pushHz * 1.5, T.pushHz * 1.5, T.ringSec, T.ringGain);
+      default: return this.pop(T.pickupHz, T.pickupHz * 1.5, T.chimeSec, T.completeGain);
+    }
+  }
   rub(streak, move) {
     const c = this.ctx;
     if (!this.prefs.sound || !c || (!move.advanced && c.currentTime - this.last < T.audioGapSec)) return;

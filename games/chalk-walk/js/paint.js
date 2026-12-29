@@ -1,4 +1,4 @@
-import { chalk, clamp, random, TAU } from './tuning.js';
+import { teams, clamp, random, TAU } from './tuning.js';
 
 export function surface(w, h) {
   const canvas = document.createElement('canvas');
@@ -125,7 +125,7 @@ export function materials() {
   const bricks = Array.from({ length: clays.length * 2 }, (_, i) => clay(i, n, r));
   const powders = Array.from({ length: 5 }, (_, i) => {
     const mask = rub(i, n, r);
-    return chalk.map(([, colour]) => pigment(mask, colour));
+    return teams.map(([, colour]) => pigment(mask, colour));
   });
   return {
     clay: (seed, dir) => bricks[seed % clays.length + (dir > 0 ? 0 : clays.length)],

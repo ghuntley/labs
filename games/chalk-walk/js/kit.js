@@ -1,4 +1,4 @@
-import { chalk, random } from './tuning.js';
+import { chalk, teams, random } from './tuning.js';
 import { grain, oval, ramp, surface } from './paint.js';
 
 // Single-line signwriting. Build up a broken edge from repeated light passes,
@@ -90,16 +90,16 @@ export function kit() {
     button.id = `chalk${i}`; button.title = `${name} (${i + 1})`;
     button.setAttribute('aria-label', name);
     button.style.setProperty('--tilt', `${[-7, 4, -3, 6, -5, 3, 8][i]}deg`);
-    const stick = makeStick(i, r);
+    const stick = makeStick(i, r, i === chalk.length);
     stick.setAttribute('aria-hidden', 'true');
     button.append(stick);
     el('tray').append(button);
   }
 }
 
-function makeStick(i, r) {
-  const c = surface(132, 240), rainbow = i === chalk.length;
-  const colour = chalk[i]?.[1] ?? pink;
+export function makeStick(i, r, rainbow = false) {
+  const c = surface(132, 240);
+  const colour = rainbow ? pink : teams[i][1];
   c.save();
   c.beginPath(); c.moveTo(9, 31);
   for (let y = 35; y < 203; y += 4) c.lineTo(10 + r() * 2, y);
