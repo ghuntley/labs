@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#201f1b">
+  <meta name="description" content="An architectural walk through a two-storey home. Explore each room in daylight or at dusk.">
+  <meta property="og:title" content="House">
+  <meta property="og:image" content="/house/views/living.webp">
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="house.css">
+  <link rel="preload" as="fetch" href="ground.svg" crossorigin>
+  <title>House</title>
+</head>
+<body>
+  <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="mark" viewBox="0 0 32 28"><path d="M2 24V10l11-6 10 6v14H2Zm11 0V13l8-4 9 5v10h-7M13 4v9"/></symbol>
+    <symbol id="floorplan" viewBox="0 0 24 24"><path d="M3 3h18v18H3zM3 11h6V3m0 8h5m3 0h4m-8 0v3m0 4v3"/></symbol>
+    <symbol id="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></symbol>
+    <symbol id="moon" viewBox="0 0 24 24"><path d="M20.8 14.1A9 9 0 0 1 10 3.2a9 9 0 1 0 10.8 10.9Z"/></symbol>
+    <symbol id="question" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.3 9.6a2.8 2.8 0 1 1 4 2.4q-1.3.7-1.3 2.1m0 2.6v.1"/></symbol>
+    <symbol id="widen" viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5M4 15v5h5m6 0h5v-5"/></symbol>
+    <symbol id="narrow" viewBox="0 0 24 24"><path d="M9 4v5H4m11-5v5h5M4 15h5v5m6 0v-5h5"/></symbol>
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+    <symbol id="tiles" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.4"/><rect x="14" y="3" width="7" height="7" rx="1.4"/><rect x="3" y="14" width="7" height="7" rx="1.4"/><rect x="14" y="14" width="7" height="7" rx="1.4"/></symbol>
+    <symbol id="close" viewBox="0 0 24 24"><path d="M6 6l12 12M6 18 18 6"/></symbol>
+  </svg>
+  <canvas id="view" data-game-controls aria-label="House, interactive 3D walkthrough"></canvas>
+  <div id="shade"></div>
+  <div id="target" hidden></div>
+  <main id="hud" inert>
+    <header>
+      <button id="home" class="glass" title="Return to living room" aria-label="House — return to living room"><svg><use href="#mark"/></svg>House</button>
+      <nav aria-label="Walkthrough tools">
+        <button id="plans" class="glass" aria-label="Plans" aria-controls="sheet" aria-expanded="false"><svg><use href="#floorplan"/></svg><span>Plans</span></button>
+        <button id="light" class="glass" title="Switch to dusk" aria-label="Day / Dusk" aria-pressed="false"><svg><use href="#sun"/></svg><span>Day</span></button>
+        <button id="help" class="glass" title="Help" aria-label="Help" aria-controls="guide" aria-expanded="false"><svg><use href="#question"/></svg></button>
+        <button id="full" class="glass" title="Fullscreen" aria-label="Fullscreen" aria-pressed="false"><svg><use href="#widen"/></svg></button>
+      </nav>
+    </header>
+    <div id="where" aria-live="polite" aria-atomic="true"><div id="level"></div><h1 id="room"></h1></div>
+    <div id="stick" data-game-controls aria-hidden="true"><i></i></div>
+    <nav id="tour" class="glass" aria-label="Tour">
+      <button id="prev" aria-label="Previous place" title="Previous place"><svg class="back"><use href="#arrow"/></svg></button>
+      <button id="places" aria-expanded="false" aria-controls="picker"><svg><use href="#tiles"/></svg>Places<svg class="up"><use href="#arrow"/></svg></button>
+      <button id="next" aria-label="Next place" title="Next place"><svg><use href="#arrow"/></svg></button>
+    </nav>
+    <aside id="guide" class="glass panel" aria-label="How to explore" hidden>
+      <div class="row"><h2>How to explore</h2><button aria-label="Close help" data-close><svg><use href="#close"/></svg></button></div>
+      <dl class="mouse">
+        <dt>Look around</dt><dd>Drag</dd><dt>Walk</dt><dd>W A S D &nbsp; / &nbsp; Arrows</dd>
+        <dt>Walk faster</dt><dd>Hold Shift</dd><dt>Go to a point</dt><dd>Click the floor</dd>
+        <dt>Zoom</dt><dd>Scroll</dd><dt>Close panel</dt><dd>Esc</dd>
+      </dl>
+      <dl class="touch"><dt>Look around</dt><dd>Swipe</dd><dt>Walk</dt><dd>Use the stick</dd><dt>Go to a point</dt><dd>Tap the floor</dd></dl>
+      <p>Take the stairs, or choose a room in Plans or Places. Select House to return to the living room.</p>
+    </aside>
+    <section id="sheet" class="panel" aria-label="Floor plans" hidden>
+      <div class="row">
+        <h2>Floor plans</h2>
+        <button id="expand" title="Expand plan" aria-label="Expand plan" aria-pressed="false"><svg><use href="#widen"/></svg></button>
+        <button aria-label="Close plans" data-close><svg><use href="#close"/></svg></button>
+      </div>
+      <div class="tabs" role="group" aria-label="Plan level"></div>
+      <div id="paper">
+        <div id="drawing">
+          <img alt="" draggable="false"><div id="pins"></div>
+          <div id="person"><i></i></div>
+        </div>
+      </div>
+      <div id="legend"></div>
+    </section>
+    <section id="picker" class="panel glass" aria-label="Choose a place" hidden>
+      <div class="row">
+        <h2>Places</h2>
+        <div class="tabs" role="group" aria-label="Place group"></div>
+        <div id="browse"><button aria-label="Earlier places"><svg class="back"><use href="#arrow"/></svg></button><button aria-label="More places"><svg><use href="#arrow"/></svg></button></div>
+        <button aria-label="Close places" data-close><svg><use href="#close"/></svg></button>
+      </div>
+      <div id="cards"></div>
+    </section>
+    <div id="tip" class="glass" hidden>
+      <span class="mouse">Drag to look <b>·</b> WASD to walk <b>·</b> Click the floor to move</span>
+      <span class="touch">Swipe to look <b>·</b> Tap the floor to walk</span>
+    </div>
+  </main>
+  <div id="loading">
+    <div id="sketch"></div>
+    <div role="status"><span id="status">Opening House</span><span id="percent">0%</span></div>
+    <small class="touch">Best viewed on a larger screen</small>
+    <button id="retry" class="glass" hidden>Try again</button>
+  </div>
+  <script data-cfasync="false" type="module" src="house.js"></script>
+</body>
+</html>
