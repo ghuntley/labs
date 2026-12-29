@@ -24,6 +24,7 @@ packages/site.nix            packages srv/ as a derivation
 packages/noyaml.nix          packages the static site from github:ghuntley/noyaml
 packages/games.nix           packages games/ (each game served at /games/<name>/)
 srv/                         static site content (index.html, art/, ...)
+games/one-more-hug/          One More Hug: a 31-second cooperative bedtime rhythm game (ES modules, Canvas 2D + Web Audio)
 games/ping-zero/             Ping Zero: stealth sonar hunt in the Mariana Trench (plain ES modules, Canvas 2D + Web Audio)
 games/wingline/              Wingline: Dubai BASE jump, 18 wingsuit gates and a precision parachute landing (ES modules + local Three.js)
 games/maker-drift/           Maker Drift: live sandworm cutoff battles on Arrakis (ES modules + WebGL 2 + Web Audio)
@@ -72,6 +73,14 @@ nginx forwards `/realtime/` to `labs-realtime` on `127.0.0.1:8787` only. The
 private state directory holds `/var/lib/labs-realtime/labs.sqlite` and its WAL.
 Use SQLite online backup before migrations, not a copy of the live main file.
 The health path is `/realtime/v1/health`. Local harnesses use throwaway state.
+
+### One More Hug
+
+Open `/games/one-more-hug/` on `serve-realtime`. Tap anywhere, click, or press Space or F when a star reaches the ring. Hold from the first heart to the second for a hug, release for a kiss, tap six times to tuck the cub in, then stay still. Esc/P pauses, R retries and M toggles sound. Settings include tap-to-toggle hugs, 70% tempo, effects and solo play. The illustration and effects are local, using [Barlow](games/skyspine/assets/OFL.txt) from Skyspine.
+
+Play starts before the SDK loads. Up to four players share `nursery-v1` with independent starts. Each Perfect gives the other players one spare star to cover a missed pat or tuck. Spares do not stack or award Perfect. Scores are casual; only best stars (`one-more-hug.best-v1`) and preferences (`one-more-hug.settings-v1`) are stored locally. No score submissions or cloud saves.
+
+Run `node --test tests/one-more-hug/*.test.mjs` and `test-realtime`. Against `serve-realtime`, run headless Bombadil with `--instrument-javascript inline --exit-on-violation` on `/games/one-more-hug/` with `tests/one-more-hug/{spec,flow.spec}.ts` for two minutes each and `catalog.spec.ts` from `/` and `/games/` at 1024×1100 for 25 seconds each. Run `node tests/one-more-hug/browser.mjs` separately with `CHROME` and `playwright-core` on `NODE_PATH` for two independent profiles and a full offline touch run. Set `HUG_URL` to use another local port.
 
 ### Ping Zero
 

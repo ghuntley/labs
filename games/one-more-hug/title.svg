@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 440 244" fill="none" stroke-linecap="round" stroke-linejoin="round">
+  <defs>
+    <path id="one" d="M56 34C25 36 32 96 61 90C92 86 83 30 56 34ZM104 83L99 48M102 61C103 47 128 31 132 56L136 79M161 61C178 59 200 52 185 38C165 24 148 56 162 69Q173 83 194 66M234 66L239 19L261 52L282 22L284 68M322 39C301 34 292 69 315 73C335 78 347 44 322 39ZM356 79L362 47M361 60Q369 43 383 51M394 72Q435 75 422 58C405 40 386 63 394 81Q401 95 423 87"/>
+    <path id="hug" d="M99 116L109 201M163 107L167 192M110 158L157 151M209 128C205 182 210 194 231 190Q258 184 257 136L258 191M347 151C325 119 278 144 299 179Q317 199 345 174M352 140L340 207Q327 234 292 218"/>
+    <path id="spark" d="M0 -21Q3 -3 15 0Q3 2 0 21Q-3 2 -15 0Q-3 -3 0 -21Z"/>
+    <linearGradient id="peach" gradientUnits="userSpaceOnUse" x2="0" y1="106" y2="223"><stop stop-color="#ffbf85"/><stop offset=".65" stop-color="#ff8b79"/><stop offset="1" stop-color="#ff7781"/></linearGradient>
+  </defs>
+  <g transform="rotate(-3 220 130)">
+    <use href="#one" stroke="#191739" stroke-width="25" y="6"/>
+    <use href="#one" stroke="#191739" stroke-width="25"/>
+    <use href="#one" stroke="#df947c" stroke-width="14" y="3"/>
+    <use href="#one" stroke="#fff0cb" stroke-width="14"/>
+    <use href="#hug" stroke="#191739" stroke-width="45" y="6"/>
+    <use href="#hug" stroke="#191739" stroke-width="45"/>
+    <use href="#hug" stroke="#ac4661" stroke-width="29" y="4"/>
+    <use href="#hug" stroke="#ffe0a5" stroke-width="28" y="-2"/>
+    <use href="#hug" stroke="url(#peach)" stroke-width="28"/>
+    <path stroke="#ffe2af" stroke-width="5" d="M90 124Q88 109 98 109M154 111Q154 101 162 100M200 139L201 129M248 142L248 136M289 158Q295 142 310 141"/>
+    <path d="M30 133C-2 99 -15 153 45 176C80 117 29 104 30 133Z" fill="#ff8180" stroke="#211d43" stroke-width="5"/>
+    <path stroke="#ffc590" stroke-width="4" d="M15 132q-4 5 2 12"/>
+    <g fill="#ffdf87"><use href="#spark" x="215" y="20"/><use href="#spark" x="403" y="144"/><use href="#spark" x="64" y="198"/></g>
+    <path d="M42 110l-5 2M381 125l-5 -8M398 105l-2 13M414 122l9 -6" stroke="#ffd47d" stroke-width="5"/>
+  </g>
+</svg>

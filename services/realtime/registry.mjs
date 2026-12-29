@@ -310,8 +310,19 @@ const trench = {
   validateEvent: (e, prev) => launch(e) && e.shot > (prev?.shot ?? 0) && underway(e),
 };
 
+// One More Hug: the perfect counter gives other cribs a spare star. Only
+// retries reset the counters. No input times, identities or event replay.
+const bedtime = shape({ run: count(99_999_999, 1), stars: count(20), perfect: count(20), hugging: flag });
+const nursery = {
+  max: 4,
+  validate: (s, prev) => bedtime(s) && s.perfect <= s.stars && (!prev || s.run > prev.run ||
+    s.run === prev.run && s.stars >= prev.stars && s.perfect >= prev.perfect &&
+      s.perfect - prev.perfect <= s.stars - prev.stars),
+};
+
 // Public namespaces are opt-in. Keep old save decoders when adding schemas.
 export const registry = new Map([
+  ['one-more-hug', { liveModes: { 'nursery-v1': nursery } }],
   ['arch-600', {
     liveModes: { 'crossing-v1': arch, 'crossing-v2': crossing, 'crossing-v3': crossingV3 },
     boards: {
