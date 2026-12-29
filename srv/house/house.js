@@ -1,4 +1,4 @@
-import { clamp, floorY, levels, move, places, roomAt, route } from './walk.js';
+import { clamp, floorY, levels, move, places, roomAt, route, stride, tuning } from './walk.js?v=nav2';
 
 const $ = selector => document.querySelector(selector);
 const body = document.body;
@@ -13,31 +13,11 @@ const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const planKey = place => String.fromCharCode(65 + place.id);
 const player = { ...places[0], storey: 0 };
 const held = new Set();
+const velocity = { right: 0, forward: 0 };
 let scene, panel, current, planLevel, planBox, drag, thumb;
 let path = [];
 let walking = false, dirty = true, lastTime, movingUntil = 0, zoom = 1, eye = 0;
 let stickX = 0, stickY = 0, quality = 1, smoothFrames = 0, frame;
-
-// Keep native clicks and one-finger scrolling inside the panels. Safari can
-// otherwise turn a simultaneous stick and look gesture into page zoom.
-const capture = { capture: true, passive: false };
-const onPath = (event, selector) => event.composedPath().some(n => n.matches?.(selector));
-for (const type of ['gesturestart', 'gesturechange', 'gestureend', 'dragstart', 'selectstart', 'contextmenu']) {
-  document.addEventListener(type, event => event.preventDefault(), capture);
-}
-for (const type of ['touchstart', 'touchmove']) {
-  document.addEventListener(type, e => {
-    if (type === 'touchstart' && onPath(e, 'button')) return;
-    if ((e.scale && e.scale !== 1) || (e.touches.length > 1 && !onPath(e, '[data-game-controls]'))) e.preventDefault();
-  }, capture);
-}
-let tapTime = -Infinity;
-document.addEventListener('touchend', e => {
-  if (e.touches.length || onPath(e, 'button')) return;
-  if (e.timeStamp - tapTime < 350) e.preventDefault();
-  tapTime = e.timeStamp;
-}, capture);
-document.addEventListener('dblclick', e => { if (!onPath(e, 'button')) e.preventDefault(); }, capture);
 
 function press(button, state, symbol) {
   button.setAttribute('aria-pressed', state);
@@ -138,18 +118,27 @@ cards.onscroll = updateBrowse;
 // Plan extents correspond to the two SVG viewBoxes, in metres.
 function locate(element, x, z) {
   const [left, top, w, h] = planBox;
-  element.style.left = `${clamp((x - left) / w, .01, .99) * 100}%`;
-  element.style.top = `${clamp((z - top) / h, .04, .96) * 100}%`;
+  element.style.left = `${(x - left) / w * 100}%`;
+  element.style.top = `${(z - top) / h * 100}%`;
 }
 function positionDot() {
   person.hidden = player.storey !== planLevel;
+  // Keep the SVG and marker on the same scale outdoors instead of pinning
+  // the visitor to the edge of the house. CSS margins use the parent width.
+  const [left, top, w, h] = planBox;
+  const x = player.x - left, z = player.z - top;
+  const margin = [1 - z, x + 1 - w, z + 1 - h, 1 - x].map(n => Math.max(0, n));
+  const width = w + margin[1] + margin[3];
+  $('#footprint').style.margin = person.hidden ? '' : margin.map(m => `${100 * m / width}%`).join(' ');
   locate(person, player.x, player.z);
+  // The drawing has +X right, +Z down. CSS rotates clockwise from -Z.
   person.style.transform = `rotate(${-player.yaw}rad)`;
 }
 function centerPlan() {
   const paper = $('#paper');
-  const fraction = player.storey === planLevel ? (player.x - planBox[0]) / planBox[2] : .62;
-  paper.scrollLeft = paper.scrollWidth * fraction - paper.clientWidth / 2;
+  const target = person.hidden ? paper.scrollWidth * .62 :
+    person.offsetLeft + $('#footprint').offsetLeft - paper.offsetLeft;
+  paper.scrollLeft = target - paper.clientWidth / 2;
 }
 function plan(index) {
   planLevel = index;
@@ -224,10 +213,14 @@ $('#full').onclick = async () => {
 };
 for (const type of ['fullscreenchange','webkitfullscreenchange']) document.addEventListener(type, fullscreen);
 
+function cancelWalk() {
+  path.length = 0;
+  velocity.right = velocity.forward = 0;
+}
 function startMotion() {
   tip.hidden = true;
   if (panel && panel !== sheet) closePanel();
-  path.length = 0;
+  if (path.length) cancelWalk();
   refresh(true);
 }
 function releaseStick() {
@@ -237,18 +230,22 @@ function releaseStick() {
 }
 function stop() {
   held.clear();
-  path.length = 0;
+  cancelWalk();
   drag = null;
+  if (document.pointerLockElement === canvas) document.exitPointerLock();
   releaseStick();
 }
 function steer(e) {
   if (thumb !== e.pointerId) return;
   const r = stick.getBoundingClientRect();
   const x = e.clientX - r.left - r.width / 2, y = e.clientY - r.top - r.height / 2;
-  const range = r.width * .32, length = Math.hypot(x, y);
-  stickX = length > 3 ? x / Math.max(length, range) : 0;
-  stickY = length > 3 ? y / Math.max(length, range) : 0;
-  stick.firstElementChild.style.transform = `translate(${stickX * range}px,${stickY * range}px)`;
+  const range = r.width * tuning.stickTravelRatio;
+  const length = Math.hypot(x, y), dead = tuning.stickDeadZoneRatio;
+  const tilt = clamp((length / range - dead) / (1 - dead), 0, 1) ** tuning.stickPower;
+  stickX = length ? x / length * tilt : 0;
+  stickY = length ? y / length * tilt : 0;
+  const travel = range / Math.max(length, range);
+  stick.firstElementChild.style.transform = `translate(${x * travel}px,${y * travel}px)`;
   refresh(true);
 }
 stick.onpointerdown = e => {
@@ -262,22 +259,36 @@ stick.onpointermove = steer;
 stick.onpointerup = stick.onpointercancel = stick.onlostpointercapture = e => {
   if (e.pointerId === thumb) releaseStick();
 };
+// In YXZ, positive yaw turns left and positive pitch looks up. Screen
+// deltas are right and down. Apply each delta once, without time scaling.
+function look(dx, dy) {
+  const scale = Math.min(tuning.maxRadPerPx, tuning.lookRadPerScreen / Math.max(innerWidth, innerHeight)) / zoom;
+  player.yaw -= dx * scale;
+  player.pitch = clamp(player.pitch - dy * scale, -tuning.maxPitchRad, tuning.maxPitchRad);
+  startMotion();
+}
+document.addEventListener('mousemove', e => {
+  if (document.pointerLockElement === canvas) look(e.movementX, e.movementY);
+});
+document.addEventListener('pointerlockchange', () => {
+  drag = null;
+  if (!document.pointerLockElement) stop();
+});
 canvas.onpointerdown = e => {
-  if (!scene || drag || e.button !== 0) return;
+  if (!scene || drag || e.button !== 0 || document.pointerLockElement === canvas) return;
   if (panel === picker) { closePanel(); return; }
   if (panel && panel !== sheet) closePanel();
-  drag = { id: e.pointerId, x: e.clientX, y: e.clientY, yaw: player.yaw, pitch: player.pitch, moved: false };
+  drag = { id: e.pointerId, x: e.clientX, y: e.clientY, moved: false };
   canvas.setPointerCapture(e.pointerId);
 };
 canvas.onpointermove = e => {
   if (drag?.id !== e.pointerId) return;
   const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
-  if (!drag.moved && Math.hypot(dx, dy) < 4) return;
+  if (!drag.moved && Math.hypot(dx, dy) < tuning.dragThresholdPx) return;
   drag.moved = true;
-  const scale = Math.min(.0065, 3.64 / Math.max(innerWidth, innerHeight)) / zoom;
-  player.yaw = drag.yaw + dx * scale;
-  player.pitch = clamp(drag.pitch + dy * scale, -1.39, 1.39);
-  startMotion();
+  drag.x = e.clientX;
+  drag.y = e.clientY;
+  look(dx, dy);
 };
 canvas.onpointerup = e => {
   if (drag?.id !== e.pointerId) return;
@@ -286,6 +297,7 @@ canvas.onpointerup = e => {
     if (hit && Math.abs(hit.x) <= 32 && Math.abs(hit.z) <= 21 &&
         Math.abs(hit.y - floorY(hit.x, hit.z, player.storey)) < .24) {
       startMotion();
+      cancelWalk();
       path = route(player, hit);
       const target = $('#target');
       target.hidden = false;
@@ -312,7 +324,16 @@ window.addEventListener('keydown', e => {
     closePanel();
     stop();
   }
-  if (!scene || !keys.includes(e.code) || e.ctrlKey || e.altKey || e.metaKey || sheet.classList.contains('large')) return;
+  if (!scene || e.ctrlKey || e.altKey || e.metaKey || sheet.classList.contains('large')) return;
+  if (e.code === 'KeyL' && !e.repeat && canvas.requestPointerLock) {
+    if (document.pointerLockElement === canvas) document.exitPointerLock();
+    else {
+      startMotion();
+      canvas.requestPointerLock()?.catch(() => {}); // Drag still works if permission is denied.
+    }
+    return;
+  }
+  if (!keys.includes(e.code)) return;
   if (!e.code.startsWith('Shift')) { e.preventDefault(); startMotion(); }
   held.add(e.code);
 });
@@ -327,25 +348,29 @@ window.addEventListener('resize', () => {
 
 function step(dt) {
   const down = (a,b) => Number(held.has(a) || held.has(b));
-  const forward = down('KeyW','ArrowUp') - down('KeyS','ArrowDown') - stickY;
-  const right = down('KeyD','ArrowRight') - down('KeyA','ArrowLeft') + stickX;
-  const s = Math.sin(player.yaw), c = Math.cos(player.yaw);
-  let dx = c * right - s * forward, dz = -s * right - c * forward;
-  let stride = (down('ShiftLeft','ShiftRight') ? 3.75 : 1.83) * dt;
-  if (path.length) {
-    dx = path[0].x - player.x;
-    dz = path[0].z - player.z;
-    const distance = Math.hypot(dx, dz);
-    if (distance < .025) { path.shift(); return path.length > 0; }
-    const ease = path.length === 1 ? 1 - Math.exp(-dt * 7) : 1;
-    stride = Math.min(stride / distance, ease);
-  } else {
-    if (dx === 0 && dz === 0) return false;
-    stride /= Math.max(1, Math.hypot(dx,dz));
-  }
+  const fast = down('ShiftLeft', 'ShiftRight');
   const { x, z, storey } = player;
-  move(player, dx * stride, dz * stride);
-  if (path.length && Math.hypot(player.x-x, player.z-z) < .0001) path.length = 0;
+  if (path.length) {
+    const dx = path[0].x - x, dz = path[0].z - z;
+    const distance = Math.hypot(dx, dz);
+    if (distance < tuning.arrivalMeters) {
+      path.shift();
+      if (!path.length) cancelWalk();
+      return path.length > 0;
+    }
+    const ease = path.length === 1 ? 1 - Math.exp(-dt * tuning.arrivalRatePerSecond) : 1;
+    const fraction = Math.min(stride(velocity, 0, 1, fast, dt).forward / distance, ease);
+    move(player, dx * fraction, dz * fraction);
+    if (Math.hypot(player.x - x, player.z - z) < .0001) cancelWalk();
+  } else {
+    const right = down('KeyD','ArrowRight') - down('KeyA','ArrowLeft') + stickX;
+    const forward = down('KeyW','ArrowUp') - down('KeyS','ArrowDown') - stickY;
+    const step = stride(velocity, right, forward, fast, dt);
+    if (!step.right && !step.forward) return false;
+    // Camera forward is rotated -Z; right is forward cross world up.
+    const s = Math.sin(player.yaw), c = Math.cos(player.yaw);
+    move(player, c * step.right - s * step.forward, -s * step.right - c * step.forward);
+  }
   if (panel === sheet && storey !== player.storey) plan(player.storey);
   return true;
 }

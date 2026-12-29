@@ -1,7 +1,7 @@
 import { extract } from '@antithesishq/bombadil';
 import { getFingerprint } from '@antithesishq/bombadil/browser';
 
-export const house = extract(({ document: d }) => {
+export const house = extract(({ document: d, window: w }) => {
   const find = (s: string) => d.querySelector<HTMLElement>(s);
   const panel = find('.panel:not([hidden])')?.id;
   const room = find('#room')?.textContent;
@@ -28,13 +28,22 @@ export const house = extract(({ document: d }) => {
     else if (level === 'Exterior') target = '#home';
     else target = '#plans';
   }
+  const marker = find('#person:not([hidden])');
+  const dot = marker?.getBoundingClientRect();
+  const plan = find('#drawing')?.getBoundingClientRect();
   return {
     ready, room, level, panel, dusk, map, group, target: click(target),
     failed: !!find('#retry:not([hidden])'),
     panels: d.querySelectorAll('.panel:not([hidden])').length,
     open: find('[aria-controls][aria-expanded=true]')?.getAttribute('aria-controls'),
     label: find('#light span')?.textContent,
-    dot: !!find('#person:not([hidden])'),
+    dot: !!marker,
+    located: !!(dot && plan && dot.x >= plan.left && dot.x <= plan.right &&
+      dot.y >= plan.top && dot.y <= plan.bottom && marker?.style.transform.startsWith('rotate(')),
+    controlsLocked: ['#view', '#stick'].every(selector => {
+      const el = find(selector);
+      return el && w.getComputedStyle(el).touchAction === 'none' && w.getComputedStyle(el).userSelect === 'none';
+    }),
     pins: names('#pins button'), legend: names('#legend button'),
     cards: names('#cards button'), images: d.querySelectorAll('#cards img[src$=".webp"]').length,
   };

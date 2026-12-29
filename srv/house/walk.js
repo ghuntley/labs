@@ -29,6 +29,34 @@ export const places = [
 }));
 
 export const clamp = (n, lo, hi) => Math.max(lo, Math.min(hi, n));
+export const tuning = {
+  walkMps: 1.65, briskMps: 3.2,
+  accelerateSeconds: .09, brakeSeconds: .06, reverseSeconds: .045,
+  stickTravelRatio: .32, stickDeadZoneRatio: .15, stickPower: 1.5,
+  dragThresholdPx: 4, lookRadPerScreen: 3.64, maxRadPerPx: .0065, maxPitchRad: 1.39,
+  arrivalMeters: .025, arrivalRatePerSecond: 7,
+};
+
+// Accelerate in camera space so turning the head never lags the mouse or
+// makes forward input drift sideways. Integrate the ramp and any time left
+// at full speed separately, including when a short stop ends mid-step.
+export function stride(velocity, right, forward, fast, dt) {
+  const speed = fast ? tuning.briskMps : tuning.walkMps;
+  const scale = speed / Math.max(1, Math.hypot(right, forward));
+  const r = velocity.right, f = velocity.forward;
+  const dr = right * scale - r, df = forward * scale - f;
+  const seconds = !right && !forward ? tuning.brakeSeconds :
+    right * r + forward * f < 0 ? tuning.reverseSeconds : tuning.accelerateSeconds;
+  const ramp = seconds * Math.hypot(dr, df) / speed;
+  velocity.right = ramp > dt ? r + dr * dt / ramp : right * scale;
+  velocity.forward = ramp > dt ? f + df * dt / ramp : forward * scale;
+  const half = Math.min(dt, ramp) / 2;
+  return {
+    right: r * half + velocity.right * (dt - half),
+    forward: f * half + velocity.forward * (dt - half),
+  };
+}
+
 const height = 3.422;
 const radius = .18;
 

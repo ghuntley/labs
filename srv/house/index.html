@@ -8,7 +8,8 @@
   <meta property="og:title" content="House">
   <meta property="og:image" content="/house/views/living.webp">
   <link rel="icon" href="data:,">
-  <link rel="stylesheet" href="house.css">
+  <link rel="stylesheet" href="house.css?v=nav2">
+  <link rel="stylesheet" href="/games/touch-lock.css">
   <link rel="preload" as="fetch" href="ground.svg" crossorigin>
   <title>House</title>
 </head>
@@ -50,7 +51,8 @@
       <dl class="mouse">
         <dt>Look around</dt><dd>Drag</dd><dt>Walk</dt><dd>W A S D &nbsp; / &nbsp; Arrows</dd>
         <dt>Walk faster</dt><dd>Hold Shift</dd><dt>Go to a point</dt><dd>Click the floor</dd>
-        <dt>Zoom</dt><dd>Scroll</dd><dt>Close panel</dt><dd>Esc</dd>
+        <dt>Zoom</dt><dd>Scroll</dd><dt>Lock mouse</dt><dd>L</dd>
+        <dt>Unlock or close</dt><dd>Esc</dd>
       </dl>
       <dl class="touch"><dt>Look around</dt><dd>Swipe</dd><dt>Walk</dt><dd>Use the stick</dd><dt>Go to a point</dt><dd>Tap the floor</dd></dl>
       <p>Take the stairs, or choose a room in Plans or Places. Select House to return to the living room.</p>
@@ -64,8 +66,10 @@
       <div class="tabs" role="group" aria-label="Plan level"></div>
       <div id="paper">
         <div id="drawing">
-          <img alt="" draggable="false"><div id="pins"></div>
-          <div id="person"><i></i></div>
+          <div id="footprint">
+            <img alt="" draggable="false"><div id="pins"></div>
+            <div id="person"><i></i></div>
+          </div>
         </div>
       </div>
       <div id="legend"></div>
@@ -90,6 +94,7 @@
     <small class="touch">Best viewed on a larger screen</small>
     <button id="retry" class="glass" hidden>Try again</button>
   </div>
-  <script data-cfasync="false" type="module" src="house.js"></script>
+  <script data-cfasync="false" type="module" src="/games/touch-lock.js"></script>
+  <script data-cfasync="false" type="module" src="house.js?v=nav2"></script>
 </body>
 </html>

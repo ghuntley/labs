@@ -1,8 +1,45 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { floorY, move, places, roomAt, route } from '../../srv/house/walk.js';
+import { floorY, move, places, roomAt, route, stride, tuning } from '../../srv/house/walk.js';
 
 const start = place => ({ x: place.x, z: place.z, storey: Number(place.level === 1) });
+
+test('walking and fast diagonals accelerate and stop consistently at 30, 60 and 144 Hz', () => {
+  for (const fps of [30, 60, 144]) for (const fast of [false, true]) {
+    const v = { right: 0, forward: 0 };
+    const speed = fast ? tuning.briskMps : tuning.walkMps;
+    let distance = 0;
+    for (let i = 0; i < 2 * fps; i++) {
+      const held = i < fps ? 1 : 0;
+      const d = stride(v, held, held, fast, 1 / fps);
+      assert.equal(d.forward, d.right);
+      distance += Math.hypot(d.right, d.forward);
+      if (!i) assert.ok(d.forward > 0 && Math.hypot(v.right, v.forward) < speed);
+      if (i === fps - 1) assert.ok(Math.abs(Math.hypot(v.right, v.forward) - speed) < 1e-9);
+      if (i + 1 >= fps * (1 + tuning.brakeSeconds)) assert.equal(v.forward, 0);
+    }
+    const expected = speed * (1 - tuning.accelerateSeconds / 2 + tuning.brakeSeconds / 2);
+    assert.ok(Math.abs(distance - expected) < 1e-9);
+  }
+});
+
+test('release and reversal brake faster than starting, without lingering motion', () => {
+  const v = { right: 0, forward: 0 };
+  const { walkMps, accelerateSeconds, brakeSeconds, reverseSeconds } = tuning;
+  stride(v, 0, 1, false, accelerateSeconds - .001);
+  assert.ok(v.forward < walkMps);
+  stride(v, 0, 1, false, .002);
+  assert.equal(v.forward, walkMps);
+  stride(v, 0, 0, false, brakeSeconds - .001);
+  assert.ok(v.forward > 0);
+  stride(v, 0, 0, false, .002);
+  assert.equal(stride(v, 0, 0, false, 1).forward, 0);
+  stride(v, 0, 1, false, accelerateSeconds);
+  stride(v, 0, -1, false, reverseSeconds - .001);
+  assert.ok(v.forward > 0);
+  stride(v, 0, -1, false, .002);
+  assert.ok(v.forward < 0);
+});
 
 test('every place starts in its named room and clear of obstacles', () => {
   for (const place of places) {
