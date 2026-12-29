@@ -42,6 +42,13 @@ text selection, drag and long-press callouts outside intentional text entry.
 - Suppress `selectstart`, `contextmenu` and `dragstart` except within those fields or `select`. Use `event.composedPath()` for all these exceptions and UI taps, not `event.target.closest()` (targets can be text nodes or nested SVG).
 - Run `node --test tests/games-touch-lock.test.mjs`. Also verify real touch start/move/end, simultaneous controls, scrolling and text entry; `.click()` alone misses lost taps.
 
+## New games: Steam Store trailers
+
+Once each new game is deployed, make a 15-second 1080p 60fps Steam Store
+trailer from real gameplay using the vendored
+[`.agents/skills/steam-store-15s-game-trailer/SKILL.md`](.agents/skills/steam-store-15s-game-trailer/SKILL.md)
+skill. Never commit the MP4 or frames.
+
 ## Testing: always use Bombadil for property-based testing
 
 We use [Bombadil](https://github.com/antithesishq/bombadil) (Antithesis) for
