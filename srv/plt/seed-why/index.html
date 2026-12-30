@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Seed Why · One unit, two warehouses</title>
+<meta name="description" content="A proposed Seed CLI for asking a web app why it made a decision. Trace a reservation to its law, edit the scenario and find a counterexample.">
+<link rel="stylesheet" href="style.css">
+<header><a href="#top" class="brand"><svg width="32" height="36" viewBox="0 0 32 36" aria-hidden="true"><path fill="currentColor" d="M0 9 16 0l16 9v18l-16 9-16-9Z"/><path stroke="white" fill="none" stroke-width="2" d="M4 11l12 7 12-7M16 18v14M9 6l14 8v9"/></svg> Seed Why</a><nav><a href="#console">CLI</a><a href="#source">Source</a><a href="#trace">Trace</a></nav></header>
+<main id="top">
+<section class="hero">
+<div><small>PLT / Interactive proposal</small>
+<h1>One unit.<br>Two orders.</h1>
+<p>Sydney and Melbourne are offline. Both see the last unit in stock. Why can only one customer get a confirmation?</p>
+<p class="intro">Explore a proposed Seed command that explains a web app’s decisions through the laws its author wrote.</p>
+<a class="cta" href="#console">Try the CLI</a></div>
+<figure>
+<svg viewBox="0 0 510 300" role="img" aria-labelledby="diagram">
+<title id="diagram">The two offline depots see the same unit. The orange key marks who can promise it.</title>
+<defs>
+<pattern id="grid" width="44" height="24" patternUnits="userSpaceOnUse"><path d="M0 12 22 0 44 12 22 24Z" fill="none" stroke="#c8d6ef" stroke-width=".7"/></pattern>
+<g id="box" stroke="#163fa6" stroke-width="1.5" stroke-linejoin="round"><path fill="#f4f8ff" d="M0 0 27-15 54 0 27 15Z"/><path fill="#bdd3ff" d="M0 0v30l27 15V15Z"/><path fill="#87afff" d="M27 15v30l27-15V0Z"/><path fill="#fff" d="M10 6 37-9l7 4-27 15v10l-7-4Z"/><path d="m33 30 14-8m-14 12 10-6"/></g>
+<g id="shed" stroke="#153d9f" stroke-width="1.7" stroke-linejoin="round">
+<path fill="#bdd1f8" stroke="none" d="m0 83 85 47 102-55-82-43Z"/>
+<path fill="#e7efff" d="M0 10v70l83 46V56L42 6Z"/>
+<path fill="#87afff" d="M83 56v70l83-45V11Z"/>
+<path fill="#fff" d="m-6 12 46-10 84-45-45 9Z"/>
+<path fill="#d2e3ff" d="m40 2 84-45 49 55-84 46Z"/>
+<path fill="none" d="m51-4 49 55m-39-60 49 55m-38-61 49 55m-39-60 49 55m-38-61 49 55m-39-60 49 55m-38-61 49 55M90 57v64m9-69v64m9-69v64m9-69v64m9-69v64m9-69v64m9-69v64m9-69v64m8-69v64"/>
+<path fill="#234bac" d="M14 88V40l54 30v48Z"/>
+<path fill="none" stroke="#94baff" d="m15 48 52 29m-52-21 52 29m-52-21 52 29m-52-21 52 29"/>
+<path fill="#fff" d="m27 23 27 15v11L27 34Z"/>
+<use href="#box" transform="translate(-9 80) scale(.6)"/></g>
+<g id="key" fill="#ff632c" stroke="#8c2d0d" stroke-width="1.5"><path fill-rule="evenodd" d="M-4-3a14 14 0 1 0 0 8h12v7h7V5h6v5h7V-3ZM-14 1a4 4 0 1 1-8 0 4 4 0 1 1 8 0"/></g>
+</defs>
+<rect y="65" width="510" height="235" fill="url(#grid)"/>
+<path stroke="#254fc7" stroke-width="2" stroke-dasharray="5 6" fill="none" d="M255 72 105 152M255 72l150 80"/>
+<use href="#box" x="228" y="28"/>
+<use href="#shed" x="38" y="148"/><use href="#shed" x="308" y="148"/>
+<use id="sKey" href="#key" x="86" y="70"/><use id="mKey" href="#key" x="404" y="70" hidden=""/>
+</svg>
+<div class="depots" aria-live="polite"><div>Sydney<strong id="sResult">Confirmed</strong></div><div>Melbourne<strong id="mResult">Pending</strong></div></div>
+<figcaption>Who holds the exclusive right?</figcaption>
+<div id="choices"><button aria-pressed="true" data-mode="sydney">Sydney</button><button aria-pressed="false" data-mode="melbourne">Melbourne</button><button aria-pressed="false" data-mode="neither">Neither</button><button aria-pressed="false" data-mode="both">Both (fault)</button></div>
+<p id="verdict" role="status">1 promise for 1 unit. Melbourne must wait.</p>
+</figure>
+</section>
+<section id="console"><small>Interactive shell / fictional records</small><h2>Ask the application.</h2>
+<p>Run an example or type a command. The shell follows the scenario above. Everything runs in your browser.</p>
+<div class="shell">
+<div class="bar"><b>warehouse.example.com</b><span>Simulation</span></div>
+<div class="commands"><button data-cmd="why warehouse.example.com">Domain</button><button data-cmd="why reservation/8421">Decision</button><button data-cmd="query stock">Stock</button><button data-cmd="check ExclusiveAllocation">Check law</button><button data-cmd="simulate melbourne">What if?</button><button data-cmd="invoke reserve">Invoke</button></div>
+<pre id="out" aria-live="polite"></pre>
+<form><label for="prompt">$</label><input autocomplete="off" spellcheck="false" id="prompt" aria-label="Command" value="seed why reservation/8421"><button>Run</button></form>
+</div>
+<p class="note">Type <code>help</code> for commands. Simulations leave the original decision intact. This session has read access only.</p>
+</section>
+<section id="source"><small>Reservations.seed / proposed syntax</small><h2>Write the promise once.</h2>
+<p>A human names the requirement, states the law and connects it to the operation. Each right belongs to one depot and covers one unit.</p>
+<div class="source">
+<pre><em>requirement</em> REQ17 {
+  <i>"Never promise a unit twice."</i>
+}
+
+<em>law</em> ExclusiveAllocation
+  <em>supports</em> REQ17 {
+  <em>forall</em> u <em>in</em> units {
+    count(activePromises u) &lt;= 1
+  }
+}
+
+<em>data</em> Decision = Pending | Confirmed;
+
+<em>fn</em> reserve(d : Depot, u : Unit)
+  -> Decision <em>under</em> ExclusiveAllocation {
+  <em>match</em> spendRight d u
+    | Spent => Confirmed
+    | Missing => Pending
+}
+
+<em>domain</em> Warehouse {
+  <em>expose</em> reserve
+  <em>explain</em> reserve <em>via</em> REQ17
+}</pre>
+<div><h3>What the author supplies</h3><p>The law counts active promises for each physical unit. A stock count alone cannot tell a disconnected depot who may sell it.</p><h3>What the runtime owes</h3><p><code>spendRight</code> must consume a right once and save the promise atomically. Issuance must prevent two depots from receiving the same right. Try <button class="inline" id="fault">giving both a right</button> to see why the local check alone falls short.</p><h3>What’s proposed</h3><p>The declarations linking intent, laws and explanations are a language sketch. This page models two simultaneous requests in JavaScript. It does not compile this listing or verify a real inventory.</p></div>
+</div>
+</section>
+<section id="trace"><small>Decision trace / Melbourne</small><h2>Follow the evidence.</h2>
+<p>Read down from the customer promise to the decision, or start at the receipt and follow the links back up.</p>
+<ol>
+<li><b>Requirement</b><span>REQ17 · Never promise a unit twice.</span></li>
+<li><b>Law</b><span>ExclusiveAllocation · At most one active promise per unit.</span></li>
+<li><b>Policy</b><span>Preallocate rights so a depot can confirm offline. A central lock would require a connection.</span></li>
+<li><b>Observation</b><span id="observed"></span></li>
+<li><b>Decision</b><span id="decision"></span></li>
+</ol>
+<h3>One domain, several clients</h3>
+<div class="clients"><span>Web app</span><span>CLI</span><span>API</span><span>Agent</span></div>
+<div class="shared">Warehouse · reserve · reconcile · release</div>
+<p>The server would bind the hostname to a specific deployment, then check access to each operation and record. A historical explanation needs the original policy, inputs and execution receipt. Missing evidence should produce “unknown”.</p>
+</section>
+<section><small>Today / Tree Lab prototypes</small><h2>What exists already?</h2>
+<p><code>./tree knowledge why sort</code> follows recorded dependencies. <code>./tree intent inspect discovery/pending.json</code> exposes an unresolved choice about keeping duplicates. <code>./tree worlds compare worlds/example.json keep dedup</code> compares alternative histories.</p>
+<p>The next step is connecting those questions to an authorized deployment and its business records. The <code>seed why</code> shell above illustrates that proposal.</p></section>
+</main>
+<footer>Seed Why · Programming languages <a href="#top">Back to top</a></footer>
+<script data-cfasync="false" type="module" src="app.js"></script>
+</html>

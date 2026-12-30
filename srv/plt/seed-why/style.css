@@ -1,0 +1,72 @@
+*{box-sizing:border-box}
+:root{--ink:#102141;--blue:#174cd3;--rule:#ccd6e5;--mono:ui-monospace,Menlo,Consolas,monospace}
+body{margin:auto;background:#fafbfe;color:var(--ink);width:min(1120px,90%);font:1.125rem/1.58 system-ui,sans-serif}
+header,footer,nav,.brand,.bar,form{display:flex;align-items:center;justify-content:space-between;gap:1.5rem}
+header,footer{padding:24px 0;font-size:1rem}
+a{color:inherit;text-underline-offset:.26em}
+header a{text-decoration:none}nav a:hover,.inline:hover{color:var(--blue);text-decoration:underline}
+.brand{gap:.6rem;font-weight:700;font-size:1.3rem;letter-spacing:-.04em}
+svg,small,code,.inline{color:var(--blue)}
+section,footer{border-top:1px solid var(--rule)}
+section{padding:clamp(44px,6vw,80px) 0}
+.hero,.source{display:grid;grid-template-columns:1fr 1.1fr;gap:6%;align-items:center}
+small,.bar,figcaption{font:600 .82rem/1.5 var(--mono);text-transform:uppercase;letter-spacing:.065em}
+h1,h2{font:normal clamp(4rem,7.7vw,6.65rem)/.98 Georgia,serif;letter-spacing:-.064em;margin:25px 0}
+h2{font-size:clamp(2.5rem,5vw,4.2rem)}
+h3{letter-spacing:-.03em;font-size:1.35rem;margin:1.5em 0 .45em}
+p{margin:0 0 1em;max-width:69ch}
+.hero p{font-size:1.28rem;line-height:1.48}
+.hero .intro,.note,footer{color:#50617b;font-size:1rem}
+button,input,.cta{font:inherit;border:none;border-radius:5px}
+button,.cta{cursor:pointer;background:transparent;color:inherit;padding:.6em .85em;font-weight:550}
+:focus-visible{outline:3px solid #fa6928;outline-offset:3px}
+.cta,form button{display:inline-block;text-decoration:none;background:var(--blue);color:white;padding:.72em 1.35em;margin-top:10px;font-size:1rem}
+.cta:hover,form button:hover{background:#143a99}
+figure{margin:0;text-align:center;min-width:0}
+figure svg{display:block;width:100%}
+[hidden]{display:none}
+.depots{display:flex;justify-content:space-around;margin:10px 0 24px;font-size:1rem}
+strong{display:block;font:1.12rem var(--mono);color:var(--blue)}
+#choices,.commands{display:flex;justify-content:center;flex-wrap:wrap;margin:10px 0;font-size:.92rem;gap:4px}
+#choices button{border:1px solid var(--rule)}
+button:hover{background:#e7efff}
+#choices [aria-pressed=true]{background:var(--blue);color:white}
+.hero #verdict{font-size:1rem;min-height:3em;margin:12px 0 0}
+[data-mode=both] #verdict{color:#aa3000}
+.shell,.source pre{background:#0c1d39;color:#f2f7ff;border-radius:12px;overflow:hidden}
+.shell{margin:32px 0 16px}
+.bar,form{padding:18px 26px;border-bottom:1px solid #354764}
+.bar span,.shell label,em{color:#ffa36f;font-style:normal}
+.commands{justify-content:start;padding:0 16px}
+.commands button:hover,.commands [aria-pressed=true]{background:#263f68;color:#bed6ff}
+pre,code,input{font-family:var(--mono);font-size:1rem;overflow-wrap:anywhere;white-space:pre-wrap}
+pre{padding:24px;margin:0;line-height:1.6}
+#out{min-height:18em;color:#daeaff}
+form{border-top:1px solid #354764;gap:12px}
+input{min-width:0;flex:1;background:none;color:white}
+form button{margin:0}
+.source{margin-top:32px;grid-template-columns:1.2fr 1fr}
+.source pre{font-size:clamp(.84rem,1.4vw,1rem)}
+i{color:#94edc4;font-style:normal}
+.inline{display:inline;padding:0;text-decoration:underline}
+ol{list-style:none;padding:0;margin:36px 0}
+li{padding:16px 0 16px 36px;position:relative;display:grid;grid-template-columns:24% auto}
+li:before{content:"";position:absolute;border-left:2px solid var(--blue);left:7px;top:0;bottom:0}
+li:first-child:before{top:30px}li:last-child:before{bottom:auto;height:30px}
+li:after{position:absolute;content:"";left:0;top:22px;border:4px solid var(--blue);background:#fafbfe;border-radius:50%;width:8px;height:8px}
+.clients{display:flex;text-align:center;gap:8px;margin:24px 0 26px}
+.clients span{flex:1;padding:14px 0;background:#e5edff;position:relative}
+.clients span:after{position:absolute;left:50%;bottom:-26px;height:26px;content:"";border-left:2px solid var(--blue)}
+.shared{background:var(--blue);color:white;padding:18px;text-align:center;margin-bottom:24px}
+@media(max-width:820px){
+.hero,.source{grid-template-columns:1fr;gap:22px}
+figure{max-width:540px;margin:auto;width:100%}
+nav{gap:12px}header,footer{font-size:.88rem;gap:6px}
+.brand{font-size:1.05rem}.brand svg{width:24px}
+li{grid-template-columns:1fr}
+.bar,pre,form{padding:16px}.bar{font-size:.72rem;gap:4px}
+#choices button,.commands button{font-size:.86rem;padding:.55em}
+.hero p{font-size:1.12rem}
+.clients,.shared{font-size:.9rem}
+.source pre{padding:12px;font-size:clamp(.75rem,3.2vw,.9rem)}
+}
