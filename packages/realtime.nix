@@ -37,6 +37,10 @@ buildNpmPackage {
     cp ${../games/raccoon-sudoku/js/battle.js} "$paw/battle.js"
     cp ${../games/raccoon-sudoku/js/sudoku.js} "$paw/sudoku.js"
     cp ${../games/raccoon-sudoku/js/tuning.js} "$paw/tuning.js"
+    # One copy of the deterministic crew rules for prediction and the live hub.
+    mkdir -p $out/games/grand-theft-raccoon
+    cp ${../games/grand-theft-raccoon/rules.js} $out/games/grand-theft-raccoon/rules.js
+    cp ${../games/grand-theft-raccoon/tuning.js} $out/games/grand-theft-raccoon/tuning.js
     ln -s ${nodejs_22}/bin/node $out/bin/node
     runHook postInstall
   '';

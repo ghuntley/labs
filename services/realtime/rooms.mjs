@@ -151,9 +151,10 @@ export function createHub({ now, db, take, report }) {
     }
     if (best) return best;
     check(rooms.size < 16, 503, 'busy');
+    const seed = randomInt(2 ** 32);
     const room = { game: c.game, roomId: random(), rules, mode, live: true, phase: 'running', rev: 0,
-      seed: randomInt(2 ** 32), startsAt: now(), endsAt: null, members: new Map(), nextSeat: 1,
-      shared: rules.shared?.initial() };
+      seed, startsAt: now(), endsAt: null, members: new Map(), nextSeat: 1,
+      shared: rules.shared?.initial(seed) };
     rooms.set(room.roomId, room);
     return room;
   }

@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <title>Grand Theft Raccoon · Sunset Keys</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Ctext y='34' font-size='34'%3E🦝%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="../touch-lock.css">
+  <script data-cfasync="false" type="importmap">{"imports":{"three":"../skyspine/vendor/three.module.min.js"}}</script>
+  <script data-cfasync="false" type="module" src="../touch-lock.js"></script>
+</head>
+<body data-screen="title">
+<svg width="0" height="0" class="symbols" aria-hidden="true"><defs>
+  <symbol id="paw" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M12 10c-3.6 0-9.5 6.4-8 10 1.5 3.6 5.2.6 8 .6s6.5 3 8-.6c1.5-3.6-4.4-10-8-10ZM4 6c-3.8-.3-3.1 8.5.4 8C8 13.5 7.7 6.3 4 6Zm16 0c3.8-.3 3.1 8.5-.4 8-3.6-.5-3.3-7.7.4-8ZM9 1C5 1 6 9.2 9.1 9 13 8.8 12.4 1 9 1Zm6 0c4 0 3 8.2-.1 8-3.9-.2-3.3-8-.1-8Z"/></symbol>
+  <symbol id="audio" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3zM16 8q4 4 0 8M19 5q7 7 0 14"/></symbol>
+  <symbol id="tune" viewBox="0 0 24 24"><path d="M3 7h4m5 0h9M3 17h9m5 0h4"/><circle cx="9.5" cy="7" r="2.5"/><circle cx="14.5" cy="17" r="2.5"/></symbol>
+  <symbol id="playIcon" viewBox="0 0 24 24"><path fill="currentColor" d="M6 3l14 9-14 9z"/></symbol>
+  <symbol id="crew" viewBox="0 0 24 24"><circle cx="9" cy="8" r="4"/><path d="M2 21v-2q0-4 4-4h6q4 0 4 4v2M16 4q7 4 0 8m2 3q4 1 4 6"/></symbol>
+  <symbol id="diamond" viewBox="0 0 24 24"><path d="M2 9l5-6h10l5 6-10 12zM2 9h20M12 3L8 9l4 12 4-12z"/></symbol>
+  <symbol id="hand" viewBox="0 0 24 24"><path d="M5 14V5a1.8 1.8 0 013.6 0v6-8a1.8 1.8 0 013.6 0v8-7a1.8 1.8 0 013.6 0v7-5a1.8 1.8 0 013.6 0v8q0 8-7 8H9q-2 0-4-3l-4-6q1-3 4 1Z"/></symbol>
+  <symbol id="car" viewBox="0 0 24 24"><path d="M3 17v-5l2-2 2-5h10l2 5 2 2v5zM5 10h14M6 14h2m8 0h2M5 17v3m14-3v3"/></symbol>
+  <symbol id="up" viewBox="0 0 24 24"><path d="M4 11l8-8 8 8M12 3v14M5 21h14"/></symbol>
+  <symbol id="horn" viewBox="0 0 24 24"><path d="M2 10h4l10-5v14L6 14H2zM7 15l2 6h3l-2-5M20 9l2-2m-2 5h3m-3 3 2 2"/></symbol>
+  <symbol id="burger" viewBox="0 0 24 24"><path d="M3 10q1-7 9-7t9 7zM3 17h18q0 4-4 4H7q-4 0-4-4ZM2 13h7l3 2 3-2h7"/></symbol>
+</defs></svg>
+<main id="game">
+  <canvas id="scene" aria-label="Sunset Keys, a live 3D town. Drag to orbit."></canvas>
+  <div id="title">
+    <section id="cover">
+      <h1 aria-label="Grand Theft Raccoon"><svg viewBox="0 0 636 299" aria-hidden="true">
+        <defs>
+          <linearGradient id="gold" x1="0" x2="0" y1="0" y2="1"><stop stop-color="#fff49c"/><stop offset=".49" stop-color="#ffcf3d"/><stop offset="1" stop-color="#ff8329"/></linearGradient>
+          <g id="words" stroke-linejoin="round" paint-order="stroke">
+            <text x="38" y="132" font-size="156" textLength="549" lengthAdjust="spacingAndGlyphs">GRAND THEFT</text>
+            <text x="19" y="265" font-size="182" textLength="583" lengthAdjust="spacingAndGlyphs" fill="url(#gold)">RACCOON</text>
+          </g>
+        </defs>
+        <g transform="translate(25,0) skewX(-6)">
+          <use href="#words" stroke="#120e20" stroke-width="27" y="11"/>
+          <use href="#words" stroke="#ff5062" stroke-width="17" y="8"/>
+          <use href="#words" stroke="#120e20" stroke-width="18" fill="#fff8df"/>
+        </g>
+      </svg></h1>
+      <div class="start"><button class="primary" id="play" disabled><svg><use href="#playIcon"/></svg>Hit the streets</button>
+        <div class="online"><svg><use href="#crew"/></svg><span id="mode">Solo or live co-op · 1–6 players</span></div>
+      </div>
+    </section>
+    <aside id="place"><i></i>Sunset Keys</aside>
+  </div>
+  <div id="hud" hidden>
+    <section id="objective"><span class="badge"><svg><use href="#diamond"/></svg></span><div><b id="job"></b><div id="task"></div></div></section>
+    <div id="wallet"><div id="cash">$0</div><div id="loot"><svg><use href="#burger"/></svg><span id="snacks">0</span><span id="hot"></span></div>
+      <div id="heat" aria-label="Wanted level"></div><span id="cool"></span></div>
+    <div id="waypoint"><svg><use href="#diamond"/></svg><b id="distance"></b></div>
+    <div id="tags"></div>
+    <div id="navigation"><canvas id="map" width="364" height="364"></canvas><div id="location"></div><div id="lives"></div></div>
+    <div id="crewLabel"><svg><use href="#crew"/></svg><span id="live">Solo</span></div>
+    <div id="toast"></div><div id="caption"></div>
+    <section id="banner" hidden><b></b><span></span></section>
+    <div id="mission"><div id="chain"></div><div id="prompt"></div><div id="speed"></div></div>
+    <section id="keys"></section>
+    <div id="controls" data-game-controls>
+      <div id="stick" role="application" aria-label="Move or steer"><i></i></div>
+      <div id="pad">
+        <button id="jump"><svg><use href="#up"/></svg><span>Jump</span></button>
+        <button id="grab"><svg><use href="#hand"/></svg><span>Grab</span></button>
+        <button id="ride"><svg><use href="#car"/></svg><span>Ride</span></button>
+        <button id="honk"><svg><use href="#horn"/></svg><span>Honk</span></button>
+      </div>
+    </div>
+  </div>
+  <nav><button id="sound" class="icon" aria-label="Sound" aria-pressed="true"><svg><use href="#audio"/></svg></button>
+    <button id="settings" class="icon" aria-label="Settings and controls"><svg><use href="#tune"/></svg></button>
+    <button id="pause" class="icon" aria-label="Pause" hidden><svg viewBox="0 0 24 24"><path stroke-width="4" d="M8 5v14M16 5v14"/></svg></button>
+  </nav>
+  <dialog id="panel" aria-labelledby="heading">
+    <div class="panelHead"><h2 id="heading">Settings</h2><button class="primary" id="resume">Back</button></div>
+    <div id="options">
+      <p id="brief"></p>
+      <button id="home">Return to title</button>
+      <div class="row"><label for="quality">Graphics</label><select id="quality"><option>Ultra</option><option>High</option><option>Mobile-60</option></select></div>
+      <div id="switches"></div>
+      <details id="help"><summary>Controls &amp; heist guide</summary>
+        <p>Drag to look around. Push the stick to its edge to sprint or boost. In a ride, up is gas, down is reverse and left / right steer. Ollie the skateboard over a bin for a speed burst. Mowers shred hedges and trucks plough through bins. Hold Jump to handbrake in either.</p>
+        <p>Raid food within reach. A chain pays more for every hit. Break sight around corners or stop inside a bush, alley or raided dumpster. Lose all five paws to bank your hot cash. If caught, recover your yellow bag.</p>
+        <p>Approach a gold dumpster. Crack it, honk nearby to distract the guards or shake the crew’s heat, then collect the haul. Have one raccoon distract and another carry for 25% extra. The carrier delivers at the mint ring. Follow the diamond.</p>
+        <p>Radar: diamonds are jobs, squares are rides, dots are food. Crosses are pursuers. Friends have a ring. Tap a key below, then press a new key to rebind.</p>
+        <div id="binds"></div>
+      </details>
+    </div>
+  </dialog>
+  <div id="error" hidden></div>
+</main>
+<script data-cfasync="false" type="module" src="main.js"></script>
+</body>
+</html>

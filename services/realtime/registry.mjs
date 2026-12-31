@@ -1,6 +1,7 @@
 import { randomInt } from 'node:crypto';
 import { act, battle, forfeit, validCommand, view } from '../../games/raccoon-sudoku/js/battle.js';
 import { rules as paw } from '../../games/raccoon-sudoku/js/tuning.js';
+import * as keys from '../../games/grand-theft-raccoon/rules.js';
 
 export const integer = (n, min, max = Number.MAX_SAFE_INTEGER) => Number.isSafeInteger(n) && n >= min && n <= max;
 export const exact = (value, ...keys) => value !== null && typeof value === 'object' && !Array.isArray(value) &&
@@ -577,12 +578,28 @@ const pawBattle = {
   },
 };
 
+// Sunset Keys: absolute cm, milliradians, speed, ride and pose bits. The hub
+// derives every pickup and job from its seed; no client wallet or world edits.
+const coast = {
+  max: 6,
+  validate(s, prev) {
+    return exact(s, 'x', 'z', 'y', 'a', 's', 'v', 'f', 'n', 'q') &&
+      integer(s.x, -1e14, 1e14) && integer(s.z, -1e14, 1e14) && integer(s.y, 0, 800) &&
+      integer(s.a, -3142, 3142) && integer(s.s, 0, 4000) && integer(s.v, 0, 4) && integer(s.f, 0, 31) &&
+      Array.isArray(s.q) && s.q.length <= 3 && integer(s.n, Math.max(prev?.n ?? 0, s.q.length), (prev?.n ?? 0) + s.q.length) &&
+      s.q.every(q => Array.isArray(q) && q.length === 3 && integer(q[0], -5, 23) &&
+        integer(q[1], -2e8, 2e8) && integer(q[2], -2e8, 2e8) && (q[0] >= 0 || (!q[1] && !q[2])));
+  },
+  shared: { initial: keys.initial, presence: keys.presence, reduce: keys.reduce, tick: keys.tick },
+};
+
 // Public namespaces are opt-in. Keep old save decoders when adding schemas.
 export const registry = new Map([
   ['raccoon-sudoku', { modes: {
     'battle-v1': pawBattle,
     'quick-v1': { ...pawBattle, matchmaking: { waitMs: paw.searchMs, gatherMs: paw.gatherMs } },
   } }],
+  ['grand-theft-raccoon', { liveModes: { 'keys-v1': coast } }],
   ['one-more-hug', { liveModes: { 'nursery-v1': nursery } }],
   ['arch-600', {
     liveModes: { 'crossing-v1': arch, 'crossing-v2': crossing, 'crossing-v3': crossingV3 },
