@@ -1,0 +1,68 @@
+{
+  "version": "pilot-4",
+  "title": "Blood -> Lua -> JavaScript -> Brainfuck -> Blood",
+  "seedUrl": "./data/pilot4.blood",
+  "seedBytes": 2955,
+  "seedSha256": "bbcccdcd957d374140d6bc1a9060985b2df16874303c298dd0c1ab7c2a889080",
+  "stages": [
+    {
+      "id": "blood",
+      "name": "Blood",
+      "vm": "./pilot4_guests/bloodc.wasm",
+      "args": [],
+      "kind": "blood",
+      "lang": "Blood 0.0.24 subset (Wasm)"
+    },
+    {
+      "id": "lua",
+      "name": "Lua",
+      "vm": "./pilot4_guests/lua.wasm",
+      "args": [
+        "-"
+      ],
+      "kind": "stdio",
+      "lang": "Lua 5.4.8 (wasixcc)"
+    },
+    {
+      "id": "js",
+      "name": "JavaScript",
+      "vm": "./pilot4_guests/qjs.wasm",
+      "args": [
+        "--std",
+        "-"
+      ],
+      "kind": "stdio",
+      "lang": "QuickJS (WASI)"
+    },
+    {
+      "id": "brainfuck",
+      "name": "Brainfuck",
+      "vm": "./pilot4_guests/brainfuck.wasm",
+      "args": [],
+      "kind": "stdio",
+      "lang": "Brainfuck (wasixcc)"
+    }
+  ],
+  "guests": [
+    {
+      "name": "bloodc.wasm",
+      "bytes": 60879,
+      "sha256": "9dc7a65ca31c0a498163580b909fc120d6513be3596751dd56941df93ed643f5"
+    },
+    {
+      "name": "lua.wasm",
+      "bytes": 340184,
+      "sha256": "5a2199a7607c0f20c1c6fceea9cfd3b92c53f37ce897ab96bc8fbdf0e713468e"
+    },
+    {
+      "name": "qjs.wasm",
+      "bytes": 1585697,
+      "sha256": "bfc10fe54bea5428cc25c90284eefa06e91f48ec57c4c5c2407f838da61d4f22"
+    },
+    {
+      "name": "brainfuck.wasm",
+      "bytes": 55486,
+      "sha256": "72ed79a088b23541b8afe9fee620f48605452880e427c12c52695710d5a2e645"
+    }
+  ]
+}

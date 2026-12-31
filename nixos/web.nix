@@ -94,6 +94,17 @@ in
         '';
       };
 
+      # Blood Ouroboros 9,502-language quine relay (/art/quine/).
+      # COOP/COEP enable SharedArrayBuffer for the bundled wasixcc Wasm guests (Lua, Brainfuck).
+      locations."= /art/quine".return = "302 /art/quine/";
+      locations."^~ /art/quine/".extraConfig = ''
+        add_header Cross-Origin-Opener-Policy "same-origin" always;
+        add_header Cross-Origin-Embedder-Policy "require-corp" always;
+        add_header Cross-Origin-Resource-Policy "same-origin" always;
+        add_header Cache-Control "public, no-cache";
+        add_header Cloudflare-CDN-Cache-Control $cf_cdn_cache_control;
+      '';
+
       # games/ (packages/games.nix). Redirects are 302s so browsers don't
       # cache them, and the explicit slash redirects pre-empt nginx's own
       # 301 for directories.
