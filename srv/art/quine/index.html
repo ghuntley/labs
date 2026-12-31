@@ -1143,7 +1143,7 @@
   window.addEventListener("pointermove", updateGlobalParallax, { passive: true });
   window.addEventListener("mousemove", updateGlobalParallax, { passive: true });
   const sid = new SidSynth();
-  const worker = new Worker("./worker/relay_worker.js?v=net1", { type: "module" });
+  const worker = new Worker("./worker/relay_worker_net.js", { type: "module" });
 
   let manifestStages = [];
   let filteredStages = [];
