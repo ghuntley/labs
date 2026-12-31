@@ -48,14 +48,35 @@ export function createHub({ now, db, take, report }) {
       if (!client) continue;
       client.dirty = blocked(client);
       if (client.dirty) continue;
-      send(client, { t: 'room.snapshot', id: client === caller ? id : undefined, view });
+      // Private matches project a new view per recipient. Neither raw inputs
+      // nor the referee's internal state belong in the common snapshot.
+      const personal = room.match ? { ...view, match: room.rules.match.view(room.match, seat.playerId) } : view;
+      send(client, { t: 'room.snapshot', id: client === caller ? id : undefined, view: personal });
       if (room.shared !== undefined) seat.published = seat.state;
     }
     room.sent = rev;
     room.lastPush = now();
   }
+  function ready(room) {
+    return room.members.size >= room.rules.min && [...room.members.values()].every(s => s.client);
+  }
+  function countdown(room) {
+    room.phase = 'countdown';
+    room.startsAt = now() + 3000;
+    room.endsAt = room.startsAt + room.rules.durationMs;
+  }
+  function settle(room) {
+    if (room.phase === 'running' && room.rules.match.finished(room.match)) {
+      room.phase = 'finished';
+      room.endsAt = now() + 30_000; // allow a disconnected player to resume into the result
+    }
+  }
   // Membership changes are inputs too. A reserved seat isn't an active player.
   function presence(room, caller, id) {
+    if (room.phase === 'lobby' && room.rules.matchmaking) {
+      if (ready(room)) room.gatherAt ??= now() + room.rules.matchmaking.gatherMs;
+      else room.gatherAt = null;
+    }
     if (room.live && room.rules.shared?.presence) {
       const seats = [...room.members.values()].map(s => ({ seatId: s.seatId, online: !!s.client }));
       room.rules.shared.presence(room.shared, seats, now());
@@ -80,8 +101,11 @@ export function createHub({ now, db, take, report }) {
     const { room, playerId } = seat;
     release(seat);
     if (room.phase === 'lobby' && room.ownerId === playerId) return close(room, 'owner_left');
-    if (room.live && !room.members.size) return close(room, 'empty');
-    if (!room.live && room.phase !== 'lobby' && room.members.size < room.rules.min) return close(room, 'too_few');
+    if (!room.members.size) return close(room, 'empty');
+    if (room.match) {
+      room.rules.match.forfeit(room.match, playerId);
+      settle(room);
+    } else if (!room.live && room.phase !== 'lobby' && room.members.size < room.rules.min) return close(room, 'too_few');
     presence(room);
   }
   function detach(c) {
@@ -97,9 +121,16 @@ export function createHub({ now, db, take, report }) {
   function advance(room) {
     const time = now();
     if (room.phase === 'lobby') {
-      if (time >= room.expires) return close(room, 'expired');
+      if (room.gatherAt != null) {
+        if (time >= room.gatherAt) {
+          countdown(room);
+          room.rev++;
+          snapshot(room);
+        }
+      } else if (time >= room.expires) return close(room, 'expired');
     } else if (!room.live && time >= room.endsAt) return close(room, 'finished');
     else if (room.phase === 'countdown' && time >= room.startsAt) {
+      room.match = room.rules.match?.initial([...room.members.keys()]);
       room.phase = 'running';
       room.rev++;
       snapshot(room);
@@ -143,6 +174,21 @@ export function createHub({ now, db, take, report }) {
     let room;
     if (live) {
       room = liveWorld(c, mode, rules);
+    } else if (t === 'room.create' && rules.matchmaking) {
+      // Only a queue of the same game and mode can be matched. Invite lobbies
+      // are never discoverable. No owner, start permission or code here.
+      for (const candidate of rooms.values()) {
+        if (candidate.game !== c.game || candidate.mode !== mode || candidate.live) continue;
+        advance(candidate);
+        if (rooms.has(candidate.roomId) && candidate.phase === 'lobby' && candidate.members.size < rules.max &&
+            [...candidate.members.values()].every(s => s.client)) { room = candidate; break; }
+      }
+      if (!room) {
+        check(rooms.size < 16, 503, 'busy');
+        room = { game: c.game, roomId: random(), rules, mode, phase: 'lobby', rev: 0,
+          seed: randomInt(2 ** 32), startsAt: null, endsAt: null, expires: now() + rules.matchmaking.waitMs, members: new Map() };
+        rooms.set(room.roomId, room);
+      }
     } else if (t === 'room.create') {
       check(rooms.size < 16, 503, 'busy');
       let code;
@@ -234,16 +280,17 @@ export function createHub({ now, db, take, report }) {
           if (next === null) return; // Dropped input: don't advance the acknowledgement.
           room.shared = next;
         }
+        if (room.match) {
+          room.rules.match.act(room.match, seat.playerId, m.state, now());
+          settle(room);
+        } else seat.state = m.state;
         seat.seq = m.seq;
-        seat.state = m.state;
         room.rev++;
         return;
       }
       check(c.playerId === room.ownerId, 403, 'forbidden');
-      check(room.phase === 'lobby' && room.members.size >= room.rules.min && [...room.members.values()].every(s => s.client), 409, 'wrong_phase');
-      room.phase = 'countdown';
-      room.startsAt = now() + 3000;
-      room.endsAt = room.startsAt + room.rules.durationMs;
+      check(room.phase === 'lobby' && ready(room), 409, 'wrong_phase');
+      countdown(room);
     }
     room.rev++;
     snapshot(room, c, id);

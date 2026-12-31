@@ -1,0 +1,267 @@
+@font-face { font-family: Fredoka; src: url(assets/fredoka.woff2) format('woff2'); font-weight: 300 700; font-display: swap }
+@font-face { font-family: Nunito; src: url(assets/nunito.woff2) format('woff2'); font-weight: 200 1000; font-display: swap }
+:root {
+  --ink: #513549; --pink: #ff89a8; --gold: #ffda79; --paper: #fff8e7; --mint: #8fe7d7;
+  --round: Fredoka, 'Arial Rounded MT Bold', sans-serif;
+  font: 800 16px/1.35 Nunito, sans-serif; color: var(--ink); background: #a8e9fb;
+}
+* { box-sizing: border-box }
+[hidden] { display: none !important }
+body, html { margin: 0; width: 100%; height: 100%; overflow: hidden }
+svg { display: block; width: 100%; overflow: visible; pointer-events: none }
+.icon { flex: none; width: 1.12em; height: 1.12em }
+button, select, input { font: 600 17px var(--round); color: inherit; accent-color: #eb597e }
+button, select {
+  --paint: #fff9e8; --shade: #e8c6a5;
+  display: flex; align-items: center; justify-content: center; gap: .34em; cursor: pointer;
+  background: var(--paint); border: 2.5px solid var(--ink); border-radius: 22px; min-height: 44px;
+  box-shadow: inset 0 3px #ffffff91, inset 0 -4px var(--shade), 0 3px var(--ink), 0 6px #62466022;
+  padding: 0 .7em 2px; transition: transform .12s, filter .12s;
+}
+button:disabled { cursor: default; opacity: .55 }
+button:focus-visible, select:focus-visible, input:focus-visible { outline: 3px solid #3561e6; outline-offset: 2px; z-index: 2 }
+@media (hover:hover) {
+  button:not(:disabled):hover { transform: translateY(-2px); filter: brightness(1.04) }
+}
+button:not(:disabled):active { transform: translateY(2px) scale(.975); filter: brightness(.98) }
+.primary, button[aria-pressed=true]:not(#sound) { --paint: var(--pink); --shade: #ea638b }
+.gold { --paint: var(--gold); --shade: #f5ad50 }
+#game { position: absolute; inset: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); container-type: size }
+header { display: flex; align-items: center; justify-content: space-between; position: absolute; top: clamp(6px, 2.2cqh, 22px); left: clamp(8px, 2.2cqw, 28px); right: clamp(8px, 2.2cqw, 28px); z-index: 2 }
+nav { display: flex; gap: 10px }
+nav button, .close, #help { font-size: 22px; width: 48px; height: 48px; padding: 0 0 2px; border-radius: 50% }
+#help { width: auto; font-size: 18px; padding: 0 16px 2px; border-radius: 26px }
+#help .icon { width: 24px; height: 24px }
+#clock { display: flex; align-items: center; gap: 12px; font: 600 17px var(--round); background: #fff9e8f5; border: 2px solid; border-radius: 22px; padding: 7px 15px; box-shadow: 0 3px #61415033; white-space: nowrap }
+#peek { display: none }
+#clock time { font-family: Nunito; font-weight: 1000; font-variant-numeric: tabular-nums; font-size: .9em }
+/* The bay is one continuous horizon, with independent foreground branches. */
+#bay { position: absolute; inset: 0; background: #9ae2ff url(assets/bay.svg) center / max(100%, 107vh) 100% no-repeat; overflow: hidden }
+#bay svg { position: absolute; width: min(25vw, 46vh); top: -2px; left: -3px }
+#bay svg:nth-child(even) { left: auto; right: -3px; transform: scaleX(-1) }
+#bay svg:nth-child(n+3) { top: auto; bottom: -5px; width: min(21vw, 36vh) }
+#bay i { position: absolute; display: block; background: #ffacc6; width: 17px; height: 10px; border-radius: 90% 20%; box-shadow: inset 1px 3px #ffe2e7; animation: drift 9s linear infinite }
+#bay i:nth-of-type(even) { width: 11px; height: 7px; animation-duration: 6s }
+@keyframes drift { 0% { transform: translate(0,-8vh) rotate(110deg); opacity: 0 } 20%,80% { opacity: 1 } 45% { transform: translate(3vw,1vh) rotate(305deg) } 100% { transform: translate(-1vw,12vh) rotate(550deg); opacity: 0 } }
+#title { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100%; --art: min(96cqw, 91cqh, 1020px) }
+h1 { z-index: 1; margin: 0 0 calc(var(--art) * .002); width: calc(var(--art) * .72); font-family: var(--round); transform: rotate(-3deg) }
+#scene { width: var(--art); font: 600 16px var(--round) }
+#modes { z-index: 1; width: clamp(282px, 42cqh, 450px); display: grid; gap: clamp(12px, 1.66cqh, 20px); margin-top: min(2.3cqh, 25px) }
+.big { display: grid; grid-template-columns: 1.3em 1fr 1.3em; height: clamp(52px, 7.5cqh, 80px); border: 3px solid; border-radius: 2em; font-size: clamp(21px, 3cqh, 32px); font-weight: 650; padding-inline: .96em; box-shadow: inset 0 5px #ffffff87, inset 0 -6px var(--shade), 0 4px var(--ink), 0 9px #3c727d45; position: relative }
+.big .icon:last-child { justify-self: end; width: .78em }
+.big .icon:first-child { width: 1.25em; height: 1.25em }
+.big.primary { height: clamp(59px, 8.5cqh, 90px); font-size: clamp(24px, 3.5cqh, 37px); padding-inline: .8em }
+.big::after { content: ''; position: absolute; width: 10%; top: 8%; left: 14%; border-radius: 10px; height: 4px; background: #fff9 }
+@media (max-aspect-ratio: 9/10) {
+  #bay { background-size: max(100%,89vh) 100% }
+  #bay svg { width: 43vw } #bay svg:nth-child(n+3) { width: 34vw }
+  #title { --art: min(100cqw, 77cqh); padding-top: 5cqh }
+  h1 { width: calc(var(--art) * .92); margin-bottom: 2cqh }
+  #modes { width: min(81cqw, 41cqh, 400px); margin-top: 3.6cqh; gap: 1.9cqh }
+  .big { font-size: min(5.9cqw, 2.85cqh); height: min(7.5cqh, 74px) }
+  .big.primary { height: min(8.6cqh, 82px); font-size: min(7cqw, 3.32cqh) }
+}
+@media (max-height: 565px) and (min-aspect-ratio: 6/5) {
+  #title { display: grid; grid-template-columns: min(48cqw, 105cqh) min(38cqw, 77cqh); gap: 0 3cqw; --art: min(48cqw, 105cqh); align-content: center; padding-top: 11cqh }
+  h1 { margin: 0 auto; width: 79% } #scene { grid-column: 1 }
+  #modes { grid-column: 2; grid-row: 1/3; width: 100%; margin-top: 0 }
+  .big, .big.primary { font-size: min(3.3cqw, 5.8cqh); height: 15cqh }
+}
+.shine, .sweat, .smile-eyes, .smug-eyes, .shock-eyes, .gasp { display: none }
+[data-pose="smug"] :is(.smug-eyes, .shine) { display: block }
+[data-pose="smug"] .regular-eyes { display: none }
+[data-pose="hit"] :is(.sweat, .shock-eyes, .gasp), [data-pose="yay"] :is(.smile-eyes, .shine) { display: block }
+[data-pose="hit"] :is(.regular-eyes, .mouth), [data-pose="yay"] .regular-eyes { display: none }
+.float { animation: bob 3.3s ease-in-out infinite }
+.tile { animation: bob 2.8s ease-in-out -.8s infinite }
+.float.rival { animation-delay: -1.2s }
+.ear, .tail, .regular-eyes, .portrait svg { transform-box: fill-box; transform-origin: center bottom }
+.ear { animation: twitch 5.8s ease-in-out infinite }
+.tail { transform-origin: bottom right; animation: wag 2.1s ease-in-out infinite alternate }
+.regular-eyes { transform-origin: center; animation: blink 6s linear infinite }
+.rival :is(.ear, .regular-eyes), #rival .regular-eyes { animation-delay: -2.25s }
+[data-pose] svg { animation: bounce .35s ease-out }
+@keyframes bob { 50% { transform: translateY(-10px) } }
+@keyframes twitch { 45%,56% { transform: rotate(0) } 48%,54% { transform: rotate(-14deg) } 51% { transform: rotate(5deg) } }
+@keyframes wag { to { transform: rotate(-13deg) } }
+@keyframes blink { 0%,43%,47%,100% { transform: scaleY(1) } 45% { transform: scaleY(.05) } }
+@keyframes bounce { 20% { transform: scale(1.12,.85) } 55% { transform: scale(.91,1.13) translateY(-7%) } }
+/* Game boards. Keep all 81 cells stable; decorations never take pointer hits. */
+#play {
+  --size: min(46cqw, 100cqh - 327px, 565px); --target: calc(var(--size) * .84);
+  height: 100%; padding-top: min(8.3cqh, 78px); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px;
+}
+#arena { display: flex; gap: min(2.4cqw,36px); align-items: stretch }
+.panel { padding: 0 13px 15px; background: #fff6df; border-radius: 30px; border: 3px solid var(--ink); box-shadow: inset 0 5px #fff, inset 0 -6px #f4ce9e, 0 4px var(--ink), 0 12px #35436c29; display: flex; flex-direction: column; align-items: stretch; gap: 9px; justify-content: space-between }
+.player { display: flex; align-items: center; height: clamp(60px, 8cqh, 81px); gap: 10px; padding: 5px 3px 0 }
+.identity { flex: 1; display: grid; gap: 3px }
+.identity strong, .progress b { font: 600 21px var(--round) }
+.progress { margin-left: auto; text-align: right; display: grid; gap: 2px; font-size: 14px; line-height: 1.18; color: #805461 }
+.progress b { font-size: 17px; color: #be3c65 }
+.portrait { width: clamp(58px,8.2cqh,91px); flex: none }
+.health { display: flex; color: #ff6986; gap: 1px; font-size: clamp(14px, 1.9cqh, 20px) }
+.health .lost { color: #dac7bf; opacity: .65 }
+#prev, #next { border-radius: 50%; padding: 0; width: 44px }
+#prev .icon { transform: scaleX(-1) }
+.grid { display: grid; grid-template: repeat(9,1fr) / repeat(9,1fr); aspect-ratio: 1; width: var(--size); border: 3px solid var(--ink); border-radius: 13px; overflow: hidden; container-type: inline-size; background-color: #fffcf4; touch-action: none; overscroll-behavior: none }
+.grid button {
+  padding: 0; min-height: 0; border: none; border-radius: 0; font: 550 7.2cqw var(--round); background: transparent; position: relative;
+  box-shadow: none; border-right: 1px solid #dac6bb; border-bottom: 1px solid #dac6bb; transition: none;
+}
+#board button:nth-child(3n) { border-right: 2.5px solid #795462 }
+#board button:nth-child(n+19):nth-child(-n+27), #board button:nth-child(n+46):nth-child(-n+54) { border-bottom: 2.5px solid #795462 }
+.grid button:nth-child(n+73) { border-bottom: none }
+.grid button:nth-child(9n) { border-right: none !important }
+.grid button:focus-visible { outline-offset: -4px }
+.grid button:not(:disabled):is(:hover,:active) { transform: none; filter: none }
+#board .peer { background: #ffeed7 }
+#board .placed { color: #0d7f84; font-weight: 650 }
+#board .placed::before { content: ''; position: absolute; bottom: 4%; width: 35%; height: 2px; border-radius: 4px; background: #3cbab1 }
+#board .same { background: #b4efe5 }
+#board .chosen { background: #ffc5cf; box-shadow: inset 0 0 0 2.5px #de547e }
+#board .wrong { background: #ffa08c; color: #ae1944 }
+#board .pending { color: #bd4772 }
+#board .ink::after { content: ''; position: absolute; inset: 3%; border-radius: 48% 36% 47% 37%; background: #635687; box-shadow: inset 2px 4px #8d7aaf; transform: rotate(-6deg) }
+#board .ink:nth-child(even)::after { transform: rotate(71deg) }
+#board .jots i { font-style: normal }
+#board .jots { position: absolute; inset: 1px; display: grid; grid-template-columns: repeat(3,1fr); font: 600 3.1cqw/1 var(--round); color: #6c5687; align-items: center }
+#numbers { display: grid; grid-template-columns: repeat(10,1fr); gap: clamp(3px,.37cqw,7px); padding: 3px 0; width: var(--size) }
+#numbers button { min-width: 0; font-size: clamp(22px,3.35cqh,34px); border-radius: 14px; height: clamp(48px,7.1cqh,70px); padding: 0 0 3px; --paint: #b4f2e2; --shade: #64d8c3; border-width: 2px; font-weight: 600 }
+#numbers .done { color: #508d82; --paint: #e1f4e9; --shade: #bbded1 }
+#numbers #notes { --paint: #ffe09a; --shade: #ffb95e; flex-direction: column; font-size: clamp(10px,1.2cqw,14px); gap: 1px }
+#numbers #notes[aria-pressed=true] { --paint: var(--pink); --shade: #e45888 }
+#notes .icon { width: 19px; height: 19px }
+#rival-side { background: #fff6ed; box-shadow: inset 0 5px white, inset 0 -6px #ffc6c4, 0 4px var(--ink), 0 12px #35436c29 }
+#scope { position: relative; align-self: center; padding: 17px 0 0 17px }
+#letters, #rows { position: absolute; top: 0; left: 17px; right: 0; display: flex; justify-content: space-around; font: 600 14px var(--round); color: #795462 }
+#rows { top: 17px; left: 0; right: auto; bottom: 0; flex-direction: column }
+#radar { width: var(--target); background: repeating-radial-gradient(circle, transparent 0 12%, #9de1ef38 12.2% 12.7%, transparent 13% 23%), radial-gradient(#4ba8c3, #447ba4 80%); border-color: #3c4c6e }
+#radar button { border-color: #e8ffff73; color: #cbf6ff; text-shadow: 0 2px #3e7293; font: 600 6.6cqw var(--round) }
+#radar .fog::after { content: ''; width: 13%; height: 13%; border-radius: 50%; background: #b7efffa6 }
+#radar [data-mark="!"] { background: #ffe08a; color: var(--ink); text-shadow: none }
+#radar [data-mark=x] { background: #ff99b1; color: var(--ink); text-shadow: none }
+#radar [data-mark="."] { background: #33577d96; font-size: 4cqw }
+#radar [data-mark=o] { background: #33577d96; color: #fff }
+#radar button.aim { box-shadow: inset 0 0 0 2px #fff9c5; background-color: #f7bfa263 }
+#legend { display: flex; justify-content: space-evenly; font-size: 14px; align-items: center }
+#legend b { display: inline-grid; place-items: center; border-radius: 7px; width: 21px; height: 21px; font: 600 17px/1 var(--round); background: #ffe08a }
+#legend span:nth-child(2) b { background: #427298; color: white }
+#legend span:last-child b { background: #ff99b1 }
+#ammo, #weapons, #tabs, #notice { display: flex; align-items: center; justify-content: center; gap: 8px }
+#ammo { font: 600 17px var(--round); min-height: 24px }
+#meter { display: flex; gap: 3px; flex: 1 }
+#meter i { flex: 1; border: 1.8px solid #84555c; border-radius: 6px; height: 17px; background: #e6d8d5 }
+#meter .on { background: #ffce4e; box-shadow: inset 0 3px #fff3b4 }
+#weapons { padding-bottom: 3px }
+#weapons button { font-size: clamp(14px,1.64cqw,20px); padding: 0 .2em 3px; height: clamp(47px,6.6cqh,68px); flex: 1; border-radius: 17px; white-space: nowrap }
+#weapons #splash { flex: 1.4 }
+#weapons em { font: 900 .8em Nunito; background: var(--gold); border: 1.5px solid; padding: 0 6px; border-radius: 12px }
+#tabs { display: none }
+#notice { padding: 0 18px; min-height: 38px; background: #fff8dc; border: 2px solid var(--ink); border-radius: 24px; box-shadow: 0 3px var(--ink); text-align: center; max-width: 98cqw; color: #613f52; line-height: 1.12 }
+#notice[data-tone=good] { background: #baf6dd }
+#notice[data-tone=bad] { background: #ffc5c8 }
+@media (max-width: 799px) and (min-height: 541px), (max-aspect-ratio: 9/10) {
+  #play { --size: min(100cqw - 32px, 100cqh - 387px, 510px); --target: calc(var(--size) - 17px); gap: 13px; padding-top: 64px }
+  #tabs { display: flex; width: calc(var(--size) + 20px) }
+  #tabs button { flex: 1; height: 52px; border-radius: 18px; font-size: 18px }
+  #tabs #to-radar { flex: 1.28 }
+  #tabs #to-radar.ready[aria-pressed=false] { --paint: var(--gold); --shade: #f5ad50 }
+  #tabs svg:nth-child(2) { margin: 0 -.23em 0 .07em }
+  [data-side=board] #rival-side, [data-side=radar] #home-side { display: none }
+  .panel { padding: 0 8px 12px; border-radius: 21px; gap: 7px }
+  #numbers { grid-template-columns: repeat(5,1fr); gap: 8px 6px }
+  #numbers button { height: 49px; font-size: 26px }
+  #numbers #notes { font-size: 12px }
+  #weapons button { font-size: 17px; height: 49px }
+  #weapons { padding-bottom: 2px }
+  #arena { height: calc(var(--size) + 211px) }
+  #notice { font-size: 14px; min-height: 34px; padding-inline: 10px }
+  .player { height: 62px; padding: 2px 0 0; gap: 7px }
+  .portrait { width: 61px }
+  .identity strong { font-size: 18px }
+  .progress, .progress b { font-size: 13px }
+  .health { font-size: 14px }
+  .player:has(#next:not([hidden])) .portrait { display: none }
+  .player:has(#next:not([hidden])) .health { font-size: 12px }
+  #clock { display: grid; grid-template-columns: auto auto; gap: 0 8px; padding: 3px 15px; font-size: 14px; line-height: 1.15; position: absolute; left: 50%; transform: translateX(-50%); border-radius: 15px }
+  #peek { grid-column: 1/3; display: block; font: 900 12px Nunito; text-align: center; color: #a2405d }
+}
+@media (max-width: 799px), (max-height: 740px) {
+  header { top: 8px }
+  nav { gap: 6px }
+  nav button, #help { width: 44px; height: 44px; padding: 0 0 2px }
+  #help span { display: none }
+  [data-screen=play] #options { display: none }
+}
+@container (max-width: 799px) and (max-height: 740px) and (min-height: 500px) {
+  #play { --size: min(100cqw - 30px, 100cqh - 349px); padding-top: 58px; gap: 9px }
+  #arena { height: calc(var(--size) + 185px) }
+  .player { height: 49px }
+  .portrait { width: 49px }
+  #numbers button, #tabs button, #weapons button { height: 44px }
+  #tabs { min-width: min(92cqw, 288px) }
+  #numbers { padding: 0; gap: 7px }
+  #notice { font-size: 13px; min-height: 30px }
+  .panel { gap: 5px }
+}
+@media (max-height: 680px) and (min-width: 800px), (max-height: 540px) and (orientation: landscape) {
+  #play { --size: min(44cqw, 100cqh - 198px); --target: calc(var(--size) - 40px); gap: 8px; padding-top: 55px }
+  .panel { gap: 4px; padding: 0 6px 9px; border-radius: 16px }
+  #arena { gap: 12px } .player { height: 39px; gap: 5px } .portrait { width: 41px }
+  .identity strong, .progress b { font-size: 14px } .health, .progress { font-size: 11px }
+  #numbers { gap: 2px } #numbers button, #weapons button { border-radius: 9px; font-size: 18px; height: 40px; min-height: 34px }
+  #numbers #notes { font-size: 0 }
+  #legend, #meter, .player:has(#next:not([hidden])) .portrait { display: none }
+  #weapons button { font-size: 14px; gap: 2px } #weapons .icon { display: none }
+  #ammo { font-size: 14px; min-height: 14px } #prev, #next { min-height: 32px; width: 32px }
+  #notice { min-height: 24px; font-size: 13px }
+  [data-screen=play] header { top: 3px; justify-content: center; gap: 14px }
+  [data-screen=play] header button { width: 35px; height: 35px; min-height: 35px; font-size: 17px; padding: 0 }
+  #help span { display: none } #clock { padding-block: 2px; font-size: 14px }
+}
+@media (max-height: 540px) and (orientation: landscape) {
+  #play { --size: min(100cqh - 123px, 39cqw); --target: max(124px, var(--size) - 76px); padding-top: 49px }
+  #home-side { display: grid; grid-template-columns: var(--size) auto; column-gap: 7px }
+  #home-side .player { grid-column: 1/3 }
+  #numbers { width: min(16cqw, 115px); grid-template-columns: 1fr 1fr; padding: 0 0 3px; gap: 6px 4px }
+  #numbers button { height: 100%; min-height: 0; font-size: 22px }
+  #weapons button { padding: 0 6px 2px }
+  #rival-side { min-width: min(36cqw, var(--size)) }
+  [data-screen=play] header { left: 5px; right: 5px; justify-content: flex-start; gap: 6px }
+  nav { margin-left: auto }
+  #notice { position: absolute; top: 8px; left: 30%; right: 17%; padding: 1px 3px; min-height: 28px; font-size: 12px }
+  #clock { font-size: 12px; padding: 6px; gap: 4px }
+  .health { font-size: 10px }
+  #enemy-solved { font-size: 10px }
+}
+@media (max-width: 365px) {
+  #clock { left: 44%; padding-inline: 9px }
+  .health { font-size: 11px }
+  .progress, .progress b { font-size: 11px }
+  .identity strong { font-size: 15px }
+  #weapons button { font-size: 14px }
+  #tabs button { font-size: 15px }
+}
+/* Native modal semantics, including scroll and focus for short viewports. */
+dialog { color: var(--ink); width: min(92vw, 394px); text-align: center; background: var(--paper); border: 3px solid; border-radius: 30px; padding: 24px 21px; max-height: calc(95dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom)); overflow: auto; overscroll-behavior: contain; touch-action: manipulation; box-shadow: inset 0 5px white, inset 0 -6px #f5d9b0, 0 5px var(--ink), 0 20px 40px #462b4840 }
+dialog::backdrop { background: #3923426e }
+dialog[open] { animation: arrive .15s ease-out }
+@keyframes arrive { from { transform: translateY(10px) scale(.97); opacity: .6 } }
+h2 { font: 650 30px/1.1 var(--round); margin: 4px 0 18px }
+dialog .portrait { margin: auto; width: 115px }
+.close { position: absolute; top: 12px; right: 12px; height: 44px; width: 44px }
+.wide { width: 100%; font-size: 20px; margin: 11px auto 4px; height: 50px }
+#manual { width: min(95vw, 500px) }
+#manual p { text-align: left; font-size: 15px; font-weight: 700 }
+#manual b { font-weight: 1000; color: #b43859 }
+label { display: flex; align-items: center; justify-content: space-between; min-height: 53px; gap: 10px; margin-top: 6px }
+select { display: block; padding: 2px 13px; min-width: 120px }
+input { min-height: 36px; min-width: 36px }
+#code { font-size: 23px; text-align: center; border: 2px solid var(--ink); border-radius: 15px; width: 100%; height: 54px; letter-spacing: .14em; text-transform: uppercase }
+#copy { justify-content: space-around; background: #b8f1dc }
+#copy b { letter-spacing: .09em }
+#roster { text-align: left; padding: 0 6px; list-style: none }
+#roster li { padding: 4px 0; border-bottom: 2px dashed #efcfae }
+#stats { padding: 12px 4px; background: #ffebcb; border-radius: 14px }
+.spark { position: fixed; pointer-events: none; z-index: 10; border-radius: 2px }
+.reduced *, .reduced *::before, .reduced *::after { animation: none !important; transition: none !important }

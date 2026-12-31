@@ -30,6 +30,13 @@ buildNpmPackage {
     runHook preInstall
     mkdir -p $out/lib/labs-realtime $out/bin
     cp -r *.mjs package.json node_modules $out/lib/labs-realtime/
+    # Preserve the referee's relative imports. Ship only the pure rules, not
+    # the browser client, and use the same source as the offline opponent.
+    paw=$out/games/raccoon-sudoku/js
+    mkdir -p "$paw"
+    cp ${../games/raccoon-sudoku/js/battle.js} "$paw/battle.js"
+    cp ${../games/raccoon-sudoku/js/sudoku.js} "$paw/sudoku.js"
+    cp ${../games/raccoon-sudoku/js/tuning.js} "$paw/tuning.js"
     ln -s ${nodejs_22}/bin/node $out/bin/node
     runHook postInstall
   '';

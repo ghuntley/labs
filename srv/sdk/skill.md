@@ -91,6 +91,12 @@ Catch failed creation/join and leave solo playable. Joining is ready; no matchma
 
 The server owns timing and seats, **not** physics. Lobbies expire after 5 minutes. On disconnect seats stay reserved for 30 s; time continues. One seat per profile, including linked devices. A replacement, missing room after restart, owner leaving a lobby or too few racers can end the race early. Make interrupted results practice only. Don't submit twice on a final snapshot and a close event.
 
+### Opt-in refereed matches
+
+[Paw Pop Sudoku](/games/raccoon-sudoku/) uses two extensions to `modes` that ordinary invite races do **not** enable. With `matchmaking: { waitMs, gatherMs }`, call `createRoom` to enter an automatic queue, not `joinRoom` or `start`. The hub groups guests of that game and mode in an ownerless, codeless lobby. It counts down after the gathering window with enough connected guests. An unmatched lobby closes with `expired`.
+
+With `match: { initial, act, view, forfeit, finished }`, the hub initializes a private game at the start of play. `send` carries one validated command, not a state replacement. Keep only one command in flight until your member’s `seq` advances; drop unconfirmed inputs on loss. Member `state` stays null. `view.match` is projected per recipient and the `finished` phase carries the result. Use independent server-only randomness for hidden information, never the public `view.seed`. The game defines forfeiture on actual release, not on a transient disconnect. See `services/realtime/registry.mjs` and the [browser adapter](/games/raccoon-sudoku/js/live.js).
+
 ## Live personal bests
 
 ```js

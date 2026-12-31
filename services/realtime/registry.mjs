@@ -1,3 +1,7 @@
+import { randomInt } from 'node:crypto';
+import { act, battle, forfeit, validCommand, view } from '../../games/raccoon-sudoku/js/battle.js';
+import { rules as paw } from '../../games/raccoon-sudoku/js/tuning.js';
+
 export const integer = (n, min, max = Number.MAX_SAFE_INTEGER) => Number.isSafeInteger(n) && n >= min && n <= max;
 export const exact = (value, ...keys) => value !== null && typeof value === 'object' && !Array.isArray(value) &&
   Object.keys(value).length === keys.length && keys.every(k => Object.hasOwn(value, k));
@@ -562,8 +566,23 @@ const competitivePavement = {
   },
 };
 
+// Paw Pop Sudoku. The public room seed is NOT a puzzle seed. Draw the
+// private problem and independent permutations only when play actually starts.
+const pawSeed = () => randomInt(2 ** 32);
+const pawBattle = {
+  min: 2, max: 8, durationMs: paw.roundLimitMs, validate: validCommand,
+  match: {
+    initial: ids => battle(ids, pawSeed(), ids.map(pawSeed)),
+    act, view, forfeit, finished: b => b.winner !== null,
+  },
+};
+
 // Public namespaces are opt-in. Keep old save decoders when adding schemas.
 export const registry = new Map([
+  ['raccoon-sudoku', { modes: {
+    'battle-v1': pawBattle,
+    'quick-v1': { ...pawBattle, matchmaking: { waitMs: paw.searchMs, gatherMs: paw.gatherMs } },
+  } }],
   ['one-more-hug', { liveModes: { 'nursery-v1': nursery } }],
   ['arch-600', {
     liveModes: { 'crossing-v1': arch, 'crossing-v2': crossing, 'crossing-v3': crossingV3 },

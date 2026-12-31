@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover, interactive-widget=resizes-content">
+  <meta name="theme-color" content="#9ee2ff">
+  <title>Paw Pop Sudoku · Raccoon battles</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 50 50'%3E%3Ctext y='40' font-size='42'%3E🦝%3C/text%3E%3C/svg%3E">
+  <link rel="preload" href="assets/fredoka.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="../touch-lock.css">
+  <script data-cfasync="false" type="module" src="../touch-lock.js"></script>
+  <script data-cfasync="false" type="module" src="js/main.js"></script>
+</head>
+<body data-screen="title" data-side="board">
+  <div id="bay" aria-hidden="true"></div>
+  <main id="game">
+    <header>
+      <button id="help" aria-label="How to play"><i data-icon="help"></i><span>How to play</span></button>
+      <div id="clock" hidden><span id="mode"></span><time>0:00</time><span id="peek"></span></div>
+      <nav aria-label="Options">
+        <button id="sound" aria-label="Sound" title="Sound (M)"></button>
+        <button id="options" aria-label="Settings" title="Settings"><i data-icon="settings"></i></button>
+        <button id="pause" hidden aria-label="Game menu" title="Game menu (Esc)"><i data-icon="pause"></i></button>
+      </nav>
+    </header>
+    <section id="title">
+      <h1 aria-label="Paw Pop Sudoku"></h1>
+      <div id="scene"></div>
+      <div id="modes">
+        <button id="quick" class="big primary"><i data-icon="battle"></i>Quick battle<i data-icon="arrow"></i></button>
+        <button id="solo" class="big gold"><i data-icon="bot"></i>Solo vs AI<i data-icon="arrow"></i></button>
+        <button id="friends" class="big"><i data-icon="friends"></i>Play with friends<i data-icon="arrow"></i></button>
+      </div>
+    </section>
+    <section id="play" hidden aria-label="Sudoku battle">
+      <div id="arena">
+        <section class="panel" id="home-side" aria-label="Your Sudoku">
+          <div class="player">
+            <div class="portrait" id="self"></div>
+            <div class="identity"><strong id="my-name">You</strong><b class="health" id="hearts"></b></div>
+            <div class="progress"><b id="combo"></b><span id="solved"></span></div>
+          </div>
+          <div class="grid" id="board" data-game-controls role="group" aria-label="Sudoku board"></div>
+          <div id="numbers" data-game-controls role="group" aria-label="Number pad">
+            <button id="notes" title="Toggle pencil notes (N)" aria-pressed="false"><i data-icon="pencil"></i>Notes</button>
+          </div>
+        </section>
+        <section class="panel" id="rival-side" aria-label="Rival radar">
+          <div class="player">
+            <button id="prev" aria-label="Previous rival"><i data-icon="arrow"></i></button>
+            <div class="portrait" id="rival"></div>
+            <div class="identity"><strong id="name"></strong><b class="health" id="enemy-hearts"></b></div>
+            <div class="progress"><b id="guard"></b><span id="enemy-solved"></span></div>
+            <button id="next" aria-label="Next rival"><i data-icon="arrow"></i></button>
+          </div>
+          <div id="scope"><div id="letters" aria-hidden="true"></div><div id="rows" aria-hidden="true"></div>
+            <div class="grid" id="radar" role="group" data-game-controls aria-label="Fogged radar. Tap a coordinate to fire."></div>
+          </div>
+          <div id="legend"><span><b>!</b> Found</span><span><b>○</b> Miss</span><span><b>×</b> Hit</span></div>
+          <div id="ammo"><i data-icon="bolt"></i>Charge <span id="meter"></span><strong id="energy"></strong></div>
+          <div id="weapons">
+            <button id="shot" aria-pressed="true"><i data-icon="radar"></i>Shot <em>2</em></button>
+            <button id="splash" aria-pressed="false"><i data-icon="paw"></i>3×3 Splash <em>5</em></button>
+          </div>
+        </section>
+      </div>
+      <div id="notice" role="status"></div>
+      <div id="tabs">
+        <button id="to-board" aria-pressed="true"><i data-icon="grid"></i>Sudoku</button>
+        <button id="to-radar" aria-pressed="false"><i data-icon="radar"></i>Radar<i data-icon="bolt"></i><span id="bank"></span></button>
+      </div>
+    </section>
+  </main>
+  <dialog id="manual" aria-labelledby="help-title">
+    <button class="close" aria-label="Close"><i data-icon="close"></i></button>
+    <h2 id="help-title">How to play</h2>
+    <p><b>Race your rivals.</b> Finish your Sudoku first or be the last raccoon with a heart. Each player has a different grid.</p>
+    <p><b>Start with an empty square.</b> Use 1–9 exactly once in each row, column and outlined box. Tap a number to place it. Toggle Notes to pencil in possibilities; tap again to erase. A wrong guess breaks your combo and costs 1½ seconds.</p>
+    <p><b>Charge up.</b> Each correct digit earns 1 bolt. Get an extra bolt every third digit in a combo (under 12 seconds apart) and for each row, column or box you complete. Spend before you hit 7!</p>
+    <p><b>Hunt on radar.</b> Choose a rival and tap a coordinate. A Shot costs 2. Spend 5 on a 3×3 Paw Splash to pop up to two hearts. Aim away from the edges for the biggest splash.</p>
+    <p><b>Hit!</b> Any filled square, even a clue, costs a heart. Popped squares (×) can’t hurt twice. Ink hides numbers for 4 seconds, but you’re shielded too. Place a digit to wash it off early.</p>
+    <p><b>Miss?</b> Sonar reveals nearby bubbles (!) to shoot next. Dots and rings were empty at the last ping, but might fill later.</p>
+    <p><b>Keyboard:</b> arrows or WASD to move, 1–9 to enter, N for notes, Backspace to clear notes. R swaps radar and Sudoku. Q/E cycle rivals, Space switches shot size, Enter fires. M toggles sound, Esc opens the menu.</p>
+    <button class="wide primary close-manual">Got it!</button>
+  </dialog>
+  <dialog id="settings" aria-labelledby="settings-title">
+    <button class="close" aria-label="Close"><i data-icon="close"></i></button>
+    <h2 id="settings-title">Settings</h2>
+    <label>Sound effects<input type="checkbox" id="sfx"></label>
+    <label>Music<select id="music"><option value="0">Off</option><option value="1">Chill</option><option value="2">Upbeat</option></select></label>
+    <label>Solo rival<select id="pace"><option value="0">Sleepy</option><option value="1">Playful</option><option value="2">Speedy</option></select></label>
+    <label>Auto-clear notes<input type="checkbox" id="prune"></label>
+    <label>Reduce motion<input type="checkbox" id="reduced"></label>
+    <label>Shake<input type="range" min="0" max="100" id="shake"></label>
+    <label>Flash<input type="range" min="0" max="100" id="flash"></label>
+  </dialog>
+  <dialog id="invite" aria-labelledby="invite-title">
+    <button class="close" aria-label="Close"><i data-icon="close"></i></button>
+    <h2 id="invite-title">Friends</h2>
+    <p>Start a private battle for 2–8 raccoons.</p>
+    <button id="host" class="primary wide">Create room</button>
+    <form id="join-form">
+      <label for="code">Or enter a room code</label>
+      <input id="code" placeholder="8 characters" maxlength="8" pattern="[a-zA-Z2-9]{8}" required autocomplete="off" autocapitalize="characters" spellcheck="false">
+      <button id="join" class="gold wide">Join room</button>
+    </form>
+  </dialog>
+  <dialog id="lobby" aria-labelledby="lobby-title">
+    <div class="portrait"></div><h2 id="lobby-title">Connecting…</h2>
+    <div id="private" hidden>
+      <button class="wide" id="copy" aria-label="Copy invitation link"><b id="room-code"></b><small>Copy link</small></button>
+      <ol id="roster"></ol>
+    </div>
+    <p id="waiting" role="status"></p>
+    <button class="wide primary" id="start" hidden>Start battle</button>
+    <button class="wide gold" id="fallback">Play AI now</button>
+    <button class="wide" id="cancel">Back</button>
+  </dialog>
+  <dialog id="menu" aria-labelledby="menu-title">
+    <h2 id="menu-title">Paused</h2>
+    <p id="resume-note"></p>
+    <button class="wide primary" id="resume">Keep playing</button>
+    <button class="wide" id="guide">How to play</button>
+    <button class="wide" id="prefs">Settings</button>
+    <button class="wide gold" id="restart">New puzzle</button>
+    <button class="wide" id="quit">Main menu</button>
+  </dialog>
+  <dialog id="result" aria-labelledby="result-title">
+    <div class="portrait"></div><h2 id="result-title"></h2>
+    <p id="outcome"></p><div id="stats"></div>
+    <button id="retry" class="primary wide">Play again</button>
+    <button id="home" class="wide">Main menu</button>
+  </dialog>
+</body>
+</html>

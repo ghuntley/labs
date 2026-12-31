@@ -24,6 +24,7 @@ packages/site.nix            packages srv/ as a derivation
 packages/noyaml.nix          packages the static site from github:ghuntley/noyaml
 packages/games.nix           packages games/ (each game served at /games/<name>/)
 srv/                         static site content (index.html, art/, ...)
+games/raccoon-sudoku/        Paw Pop Sudoku: 2–8 raccoons race private grids and fire ink at rival radars (ES modules, SVG + Web Audio)
 games/chalk-walk/            Chalk Walk: relaxed solo chalking and live three-row sidewalk battles (plain ES modules, Canvas 2D + Web Audio)
 games/one-more-hug/          One More Hug: a 31-second cooperative bedtime rhythm game (ES modules, Canvas 2D + Web Audio)
 games/ping-zero/             Ping Zero: stealth sonar hunt in the Mariana Trench (plain ES modules, Canvas 2D + Web Audio)
@@ -74,6 +75,18 @@ nginx forwards `/realtime/` to `labs-realtime` on `127.0.0.1:8787` only. The
 private state directory holds `/var/lib/labs-realtime/labs.sqlite` and its WAL.
 Use SQLite online backup before migrations, not a copy of the live main file.
 The health path is `/realtime/v1/health`. Local harnesses use throwaway state.
+
+### Paw Pop Sudoku
+
+Open `/games/raccoon-sudoku/` on `serve-realtime`. **Quick battle** searches for up to eight seconds, then starts against Mochi if no one joins. **Solo vs AI** starts immediately, including offline. **Play with friends** creates or joins a private 2–8 player room. Share its eight-character invite or link. The host starts once everyone is present.
+
+Finish your own grid first or pop every rival’s seven hearts. Tap a cell and a number; toggle Notes to pencil in candidates. A correct digit gives one charge, plus one per completed row, column or box and every third placement less than 12 seconds apart. Wrong guesses break the combo and lock placement for 1½ seconds. Spend up to seven banked charges on radar: a **Shot** costs two, a **3×3 Paw Splash** costs five and can take two hearts. A hit on any filled square splashes ink and grants four seconds of shielding; solve another square to clear ink early. A miss scans the neighbourhood: aim at `!`, avoid popped `×`. Empty readings can go stale.
+
+Keyboard: arrows or WASD, 1–9, N for notes, Backspace to erase notes, R for radar, Q/E for rival, Space for shot size and Enter to fire. M mutes; Esc pauses solo or opens the online menu without stopping the clock. Settings include three AI speeds, music, effects and motion. Only preferences (`paw-pop.preferences-v1`) stay on device. No score submissions or saved puzzles. Original SVG art and synthesized sound; bundled [Fredoka](games/raccoon-sudoku/assets/fredoka-OFL.txt) and [Nunito](games/raccoon-sudoku/assets/nunito-OFL.txt).
+
+`battle-v1` (invite) and `quick-v1` (automatic queue) use the SDK’s room API. The hub starts a private referee after countdown. A server-only seed and per-seat transformations produce equally difficult puzzles solvable by forced singles. Only commands travel upstream; each player receives their own view, never a solution, rival grid or rival command. The service and local AI use the same rules. Leaving or losing a seat after the 30-second reconnect grace forfeits; the 30-minute room limit ends stalled games without a win.
+
+Run `node --test tests/raccoon-sudoku/*.test.mjs tests/games-touch-lock.test.mjs` and `test-realtime`. Against an empty `serve-realtime`, run `node --test tests/raccoon-sudoku/browser.mjs` with `CHROME` and `playwright-core` on `NODE_PATH` (override `PAW_URL` for another localhost port). Run headless Bombadil with `--instrument-javascript inline --exit-on-violation` on `/games/raccoon-sudoku/` using `tests/raccoon-sudoku/spec.ts` at 1024×768 and `flow.spec.ts` at 390×844 for two minutes each; run `catalog.spec.ts` from `/` and `/games/` at 1024×1100 for 25 seconds each. See [feel checks](tests/raccoon-sudoku/feel.md).
 
 ### Chalk Walk
 
