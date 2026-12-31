@@ -108,7 +108,7 @@ in
         add_header Cache-Control "public, max-age=300, stale-while-revalidate=86400";
         add_header Cloudflare-CDN-Cache-Control "public, max-age=300, stale-while-revalidate=86400, stale-if-error=604800";
       '';
-      locations."~ ^/art/quine/.*\\.(json|txt|blood|js|css)$".extraConfig = ''
+      locations."~ ^/art/quine/.*\\.(json|txt|blood|js|css|png|jpg|webp|svg)$".extraConfig = ''
         etag on;
         add_header Cross-Origin-Opener-Policy "same-origin" always;
         add_header Cross-Origin-Embedder-Policy "require-corp" always;

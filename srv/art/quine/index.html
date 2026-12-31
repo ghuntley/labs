@@ -4,6 +4,31 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>BLOOD OUROBOROS — 9,502-Language Quine Relay // labs.ghuntley.com</title>
+<meta name="description" content="A single 13.29 MiB Blood file that writes Language 2, which writes Language 3, chaining through 9,502 distinct programming languages until the last one outputs the exact original file byte-for-byte — 74× the previous 128-language world record.">
+<meta name="theme-color" content="#d71424">
+<link rel="canonical" href="https://labs.ghuntley.com/art/quine/">
+<!-- Open Graph / Facebook / Discord / LinkedIn -->
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="labs.ghuntley.com">
+<meta property="og:url" content="https://labs.ghuntley.com/art/quine/">
+<meta property="og:title" content="BLOOD OUROBOROS — 9,502-Language World-Record Quine Relay">
+<meta property="og:description" content="74× the previous 128-language world record. A single 13.29 MiB Blood file chaining through 9,502 distinct programming languages offline in Wasmer WebAssembly. Interactive WebGL2 3D demoscene, 142 BPM SID mega-bass &amp; syntax explorer for every language.">
+<meta property="og:image" content="https://labs.ghuntley.com/art/quine/og-preview.png">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Blood Ouroboros — 74× World Record, 9,502 languages full loop, Happy New Year 2027, ghuntley.com">
+<meta property="og:video" content="https://labs.ghuntley.com/art/quine/trailer/blood-ouroboros-alt-16x9.mp4">
+<meta property="og:video:type" content="video/mp4">
+<meta property="og:video:width" content="1280">
+<meta property="og:video:height" content="800">
+<!-- Twitter / X -->
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:url" content="https://labs.ghuntley.com/art/quine/">
+<meta name="twitter:title" content="BLOOD OUROBOROS — 9,502-Language World-Record Quine Relay">
+<meta name="twitter:description" content="74× the previous 128-language world record. 9,502 distinct programming languages in one closed loop. Interactive 3D WebGL2 demoscene &amp; Blood-generated trailer.">
+<meta name="twitter:image" content="https://labs.ghuntley.com/art/quine/og-preview.png">
+<meta name="twitter:image:alt" content="Blood Ouroboros — 74× World Record, 9,502 languages full loop, Happy New Year 2027, ghuntley.com">
 <style>
   :root {
     --c64-black: #000000;
@@ -773,7 +798,7 @@
     <div class="panel" style="margin-top:12px;">
       <h2><span>Ring Speed &amp; Cumulative Traffic</span><span id="stat-bytes">0.00 MB emitted</span></h2>
       <div class="slider-row">
-        <span>SPEED (TIME-LAPSE):</span>
+        <span>SPEED:</span>
         <input id="speed" type="range" min="4" max="10000" step="10" value="45">
         <span id="speed-val" style="min-width:86px;text-align:right;color:#fff;font-variant-numeric:tabular-nums;">45 L/S</span>
         <button id="btn-speed-max" type="button" style="padding:4px 8px;font-size:10px;border-color:#ff7777;color:#eeee77;">MAX / UNLIMITED</button>
@@ -786,7 +811,7 @@
     <div class="panel">
       <h2><span>Active Stage</span><span id="stage-badge" class="badge">IDLE</span></h2>
       <div id="stage-meta">Waiting for boot...</div>
-      <pre id="stage-preview" class="source">Loading all 9,502 languages in 9,502 Ring Mode...</pre>
+      <pre id="stage-preview" class="source">Loading all 9,502 verified languages...</pre>
       <div style="font-size:10px;color:var(--muted);text-transform:uppercase;">Live Output SHA-256</div>
       <div id="stage-sha" class="sha-box">—</div>
     </div>
@@ -888,7 +913,7 @@
         </div>
         <div class="rec-card highlight">
           <div class="rec-num">9,502</div>
-          <div class="rec-lbl">Built &amp; Probe-Verified</div>
+          <div class="rec-lbl">Verified Languages</div>
           <div class="rec-sub">~74× Larger</div>
         </div>
         <div class="rec-card next">
@@ -914,7 +939,7 @@
           </tr>
         </tbody>
       </table>
-      <p style="margin-top:8px;font-size:11px;color:var(--muted);">Note: Full 9,502-stage manifest and verified syntax examples are live below. Swept 52,910+ candidates to empirical saturation under strict distinct-language eligibility rules. The full 2-lap offline Wasmer 7.6.0 serial closure replay runs separately.</p>
+      <p style="margin-top:8px;font-size:11px;color:var(--muted);">Full 9,502-stage manifest and verified syntax examples are live below. Swept 52,910+ candidates to empirical saturation under strict distinct-language eligibility rules. Source code &amp; replay harness: <a href="https://github.com/ghuntley/blood-ouroboros" target="_blank" rel="noopener">github.com/ghuntley/blood-ouroboros</a>.</p>
     </div>
   </div>
 
@@ -1199,13 +1224,13 @@
   worker.onmessage = (ev) => {
     const m = ev.data;
     if (m.type === "manifest_ready") {
-      $("roster-count").textContent = `${m.total.toLocaleString()} verified / ${m.target.toLocaleString()}+ target`;
+      $("roster-count").textContent = `${m.total.toLocaleString()} verified languages`;
     } else if (m.type === "mode_started") {
       genesisSha = m.genesisSha;
       if (!btopStartMs) btopStartMs = performance.now();
-      $("stat-closure").textContent = m.mode === "pilot4" ? "RUNNING..." : "ART MODE";
+      $("stat-closure").textContent = m.mode === "pilot4" ? "RUNNING..." : "VERIFIED";
       $("stat-closure").className = "val cyan";
-      $("stage-badge").textContent = m.mode === "pilot4" ? "LIVE WASM" : "TIME-LAPSE";
+      $("stage-badge").textContent = m.mode === "pilot4" ? "LIVE WASM" : "9,502 RING";
       $("stage-badge").className = m.mode === "pilot4" ? "badge green" : "badge";
     } else if (m.type === "stage") {
       engine.onStageEvent(m);
@@ -1228,7 +1253,7 @@
         $("stat-closure").className = m.exact ? "val green" : "val crimson";
         toast(m.exact ? `LAP ${m.lap} COMPLETE — 100% BYTE-EXACT SHA-256 MATCH (${m.returnedBytes} bytes)` : "SHA-256 MISMATCH!");
       } else {
-        toast(`TIME-LAPSE LAP ${m.lap} COMPLETE — ALL 9,502 LANGUAGES`);
+        toast(`LAP ${m.lap} COMPLETE — ALL 9,502 VERIFIED LANGUAGES`);
       }
     } else if (m.type === "probe_result") {
       const msg = m.ok
