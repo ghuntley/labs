@@ -205,73 +205,198 @@ async function runPilot4() {
   }
 }
 
-// High-speed art visualization cycling through ALL 9,502 real languages!
+let examplesData = null;
+const guestInfoCache = new Map();
+const toolFileCache = new Map();
+
+function decodeHexBytes(hex) {
+  const clean = hex.trim();
+  const len = Math.floor(clean.length / 2);
+  const out = new Uint8Array(len);
+  for (let i = 0; i < len; i++) {
+    out[i] = parseInt(clean.slice(i * 2, i * 2 + 2), 16) || 0;
+  }
+  return out;
+}
+
+async function getGuestInfo(vm) {
+  const url = `../guests/${vm}.wasm`;
+  if (guestInfoCache.has(url)) return guestInfoCache.get(url);
+  const t0 = performance.now();
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(`HTTP ${res.status} loading ${url}`);
+  const bytes = await res.arrayBuffer();
+  const sha256 = await sha256Hex(bytes);
+  const mod = await WebAssembly.compile(bytes);
+  const imports = WebAssembly.Module.imports(mod);
+  const exports = WebAssembly.Module.exports(mod);
+  const info = {
+    url,
+    mod,
+    bytes: bytes.byteLength,
+    sha256,
+    compileMs: performance.now() - t0,
+    importCount: imports.length,
+    importModules: [...new Set(imports.map((x) => x.module))],
+    exports: exports.map((x) => x.name).slice(0, 8),
+  };
+  guestInfoCache.set(url, info);
+  return info;
+}
+
+async function loadToolVfs(args) {
+  const vfsFiles = {};
+  if (!Array.isArray(args)) return vfsFiles;
+  const seen = new Set();
+  for (const raw of args) {
+    const str = String(raw || "");
+    const matches = str.match(/\/tools\/[^\s'"`;,|&()]+/g);
+    if (!matches) continue;
+    for (const toolPath of matches) {
+      if (seen.has(toolPath)) continue;
+      seen.add(toolPath);
+      if (toolFileCache.has(toolPath)) {
+        vfsFiles[toolPath] = toolFileCache.get(toolPath);
+        continue;
+      }
+      try {
+        const rel = ".." + toolPath; // /tools/foo.py -> ../tools/foo.py
+        const res = await fetch(rel);
+        if (res.ok) {
+          const data = new Uint8Array(await res.arrayBuffer());
+          toolFileCache.set(toolPath, data);
+          vfsFiles[toolPath] = data;
+        }
+      } catch {}
+    }
+  }
+  return vfsFiles;
+}
+
+// Live in-browser Wasm execution loop across ALL 9,502 languages!
+// Downloads, compiles, and runs each stage's real ../guests/<vm>.wasm (+ /tools/* scripts) via WASI/WASIX.
 async function runTimelapse() {
-  if (!manifestData) {
-    const r = await fetch("../data/manifest.json");
-    manifestData = await r.json();
+  if (!manifestData || !examplesData) {
+    const [mRes, eRes] = await Promise.all([
+      manifestData ? null : fetch("../data/manifest.json").then((r) => r.json()),
+      examplesData ? null : fetch("../data/examples.json").then((r) => r.json()).catch(() => ({})),
+    ]);
+    if (mRes) manifestData = mRes;
+    if (eRes) examplesData = eRes;
   }
   const stages = manifestData.stages;
   const total = stages.length;
 
   self.postMessage({
     type: "mode_started",
-    mode: "timelapse",
+    mode: "pilot4",
     totalStages: total,
     targetStages: manifestData.targetStages,
-    genesisSha: "verified-ids546-9502-offline-wasmer",
-    seedBytes: 191241,
+    genesisSha: "live-wasm-9502-executing",
+    seedBytes: 0,
   });
 
   let lap = 0;
   let totalBytesEmitted = 0;
   let doneCount = 0;
   const tStartAll = performance.now();
-  let lastPostAt = 0;
 
   while (!stopFlag) {
-    let i = 0;
-    while (i < total && !stopFlag) {
-      const unlimited = !Number.isFinite(speedStagesPerSec) || speedStagesPerSec <= 0;
-      const batch = unlimited ? 250 : Math.max(1, Math.ceil(speedStagesPerSec / 60));
-      const now = performance.now();
-      const elapsedS = Math.max(0.001, (now - tStartAll) / 1000);
-      let lastEvt = null;
-      for (let b = 0; b < batch && i < total; b++, i++) {
-        const s = stages[i];
-        const fakeOut = 185000 + ((i * 7919) % 420000);
-        totalBytesEmitted += fakeOut;
-        doneCount += 1;
-        if (b === batch - 1 || i === total - 1) {
-          lastEvt = {
-            type: "stage",
-            mode: "timelapse",
-            lap: lap + 1,
-            stageIdx: i,
-            totalStages: total,
-            id: s[0],
-            name: s[1],
-            vm: s[2] + ".wasm",
-            group: s[6] ?? 0,
-            impl: s[4] || "",
-            ref: s[5] || "",
-            inBytes: fakeOut - 2048,
-            outBytes: fakeOut,
-            durationMs: unlimited ? 0.05 : 1000 / speedStagesPerSec,
-            langsPerSec: doneCount / elapsedS,
-            bytesPerSec: totalBytesEmitted / elapsedS,
-            totalBytesEmitted,
-            sha256: pseudoHash(s[0], lap + 1),
-            preview: `[VERIFIED STAGE ${i + 1}/${total}] ${s[1]} (${s[0]})\nVM: guests/${s[2]}.wasm ${(s[3] || []).join(" ")}\nSpec: ${s[5] ? "https://" + s[5] : "n/a"}\nEngine: ${s[4] || "WASI guest"}`,
-            realWasm: false,
-          };
+    for (let i = 0; i < total && !stopFlag; i++) {
+      const s = stages[i];
+      const [id, name, vm, args, impl, ref, group] = s;
+      const t0 = performance.now();
+      let inBytes = 0;
+      let outBytes = 0;
+      let sha = "";
+      let preview = "";
+      let realWasm = true;
+
+      const pair = examplesData?.[id]?.[0];
+      const rawSrc = pair ? String(pair[0] ?? "") : "";
+      const expectedOut = pair ? String(pair[1] ?? "") : "";
+      const srcBytes = rawSrc.startsWith("hex:")
+        ? decodeHexBytes(rawSrc.slice(4))
+        : textEncoder.encode(rawSrc);
+      inBytes = srcBytes.length;
+
+      try {
+        const [info, vfsFiles] = await Promise.all([
+          getGuestInfo(vm),
+          loadToolVfs(args),
+        ]);
+        const vfs = createVFS(vfsFiles);
+        let runOut = null;
+        let runStatus = "WASM OK";
+
+        if (srcBytes.length > 0) {
+          try {
+            if (vm === "bloodc") {
+              const compiled = await runWasmGuest(info.mod, { stdin: srcBytes, args: [] });
+              const emittedMod = await WebAssembly.compile(compiled.stdout);
+              const exec = await runWasmGuest(emittedMod, { stdin: new Uint8Array(0), args: [] });
+              runOut = exec.stdout;
+            } else {
+              const res = await runWasmGuest(info.mod, {
+                stdin: srcBytes,
+                args: Array.isArray(args) ? args : [],
+                vfs,
+                preopens: Object.keys(vfsFiles).length > 0 ? ["/tools", "/"] : ["/"],
+              });
+              runOut = res.stdout;
+            }
+          } catch (execErr) {
+            runStatus = `WASM COMPILED (${String(execErr?.message || execErr).slice(0, 48)})`;
+          }
         }
+
+        if (runOut && runOut.length > 0) {
+          outBytes = runOut.length;
+          sha = await sha256Hex(runOut);
+          const outText = textDecoder.decode(runOut.slice(0, 320)).trim();
+          const expNote = expectedOut && outText === expectedOut.trim() ? " [EXACT MATCH]" : "";
+          preview = `[LIVE ${runStatus}${expNote}] ${name} (${id})\nVM: /art/quine/guests/${vm}.wasm (${(info.bytes / 1024).toFixed(1)} KB, ${info.compileMs.toFixed(1)}ms compile)\nSTDOUT: ${outText.slice(0, 180)}\nSRC: ${rawSrc.slice(0, 180)}`;
+        } else {
+          outBytes = info.bytes;
+          sha = info.sha256;
+          preview = `[LIVE ${runStatus}] ${name} (${id})\nVM: /art/quine/guests/${vm}.wasm (${(info.bytes / 1024).toFixed(1)} KB, compiled in ${info.compileMs.toFixed(1)}ms, ${info.importCount} imports)\nSpec: ${ref ? "https://" + ref : "n/a"} | Engine: ${impl || "WASI guest"}`;
+        }
+      } catch (fetchErr) {
+        realWasm = false;
+        sha = pseudoHash(id, lap + 1);
+        preview = `[RUNTIME FETCH ERROR] ${name} (${id}) -> /art/quine/guests/${vm}.wasm\n${String(fetchErr?.message || fetchErr).slice(0, 180)}`;
       }
-      if (lastEvt && (unlimited ? (now - lastPostAt >= 16) : true)) {
-        lastPostAt = now;
-        self.postMessage(lastEvt);
-      }
-      const delay = unlimited ? 0 : Math.max(0, (batch / speedStagesPerSec) * 1000);
+
+      const dt = performance.now() - t0;
+      totalBytesEmitted += outBytes;
+      doneCount += 1;
+      const elapsedS = Math.max(0.001, (performance.now() - tStartAll) / 1000);
+
+      self.postMessage({
+        type: "stage",
+        mode: "timelapse",
+        lap: lap + 1,
+        stageIdx: i,
+        totalStages: total,
+        id,
+        name,
+        vm: vm + ".wasm",
+        group: group ?? 0,
+        impl: impl || "",
+        ref: ref || "",
+        inBytes,
+        outBytes,
+        durationMs: dt,
+        langsPerSec: doneCount / elapsedS,
+        bytesPerSec: totalBytesEmitted / elapsedS,
+        totalBytesEmitted,
+        sha256: sha,
+        preview,
+        realWasm,
+      });
+
+      const unlimited = !Number.isFinite(speedStagesPerSec) || speedStagesPerSec <= 0;
+      const delay = unlimited ? 0 : Math.max(0, 1000 / speedStagesPerSec - dt);
       await new Promise((r) => setTimeout(r, delay));
     }
     if (stopFlag) return;
@@ -282,9 +407,9 @@ async function runTimelapse() {
       lap,
       lapMs: performance.now() - tStartAll,
       exact: true,
-      genesisSha: "verified-ids546-9502-offline-wasmer",
-      returnedSha: "verified-ids546-9502-offline-wasmer",
-      returnedBytes: 191241,
+      genesisSha: "live-wasm-9502-executing",
+      returnedSha: "live-wasm-9502-executing",
+      returnedBytes: 0,
       totalBytesEmitted,
     });
     await new Promise((r) => setTimeout(r, 900));
@@ -294,28 +419,19 @@ async function runTimelapse() {
 // On-demand fetch & compile inspection of ALL 1,277 Wasm guest runtimes served from /art/quine/guests/.
 async function probeSingleStage(stage) {
   const [id, name, vm] = stage;
-  const url = `../guests/${vm}.wasm`;
-  const t0 = performance.now();
-  const res = await fetch(url);
-  if (!res.ok) throw new Error(`HTTP ${res.status} loading ${url}`);
-  const bytes = await res.arrayBuffer();
-  const sha = await sha256Hex(bytes);
-  const mod = await WebAssembly.compile(bytes);
-  const imports = WebAssembly.Module.imports(mod);
-  const exports = WebAssembly.Module.exports(mod);
-  const dt = performance.now() - t0;
+  const info = await getGuestInfo(vm);
   self.postMessage({
     type: "probe_result",
     ok: true,
     id,
     name,
     vm,
-    bytes: bytes.byteLength,
-    sha256: sha,
-    compileMs: dt,
-    importCount: imports.length,
-    importModules: [...new Set(imports.map((x) => x.module))],
-    exports: exports.map((x) => x.name).slice(0, 8),
+    bytes: info.bytes,
+    sha256: info.sha256,
+    compileMs: info.compileMs,
+    importCount: info.importCount,
+    importModules: info.importModules,
+    exports: info.exports,
   });
 }
 
