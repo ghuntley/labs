@@ -66,8 +66,8 @@ self.onmessage = async (ev) => {
   }
   if (msg.cmd === "load_manifest") {
     try {
-      const r = await fetch("../data/manifest.json");
-      manifestData = await r.json();
+      const buf = await fetchWithProgress("../data/manifest.json", "data", "/art/quine/data/manifest.json");
+      manifestData = JSON.parse(textDecoder.decode(buf));
       self.postMessage({ type: "manifest_ready", total: manifestData.totalStages, target: manifestData.targetStages, groups: manifestData.groupCount });
     } catch (e) {
       self.postMessage({ type: "error", message: String(e) });
@@ -208,6 +208,138 @@ async function runPilot4() {
 let examplesData = null;
 const guestInfoCache = new Map();
 const toolFileCache = new Map();
+let netBytesDownloaded = 0;
+let netRequests = 0;
+let netCacheHits = 0;
+let lastNetStatsAt = 0;
+
+function getNetStats() {
+  return {
+    rxBytes: netBytesDownloaded,
+    requests: netRequests,
+    cacheHits: netCacheHits,
+    wasmCount: guestInfoCache.size,
+    toolCount: toolFileCache.size,
+  };
+}
+
+function postNetStats(force = false) {
+  const now = performance.now();
+  if (!force && now - lastNetStatsAt < 180) return;
+  lastNetStatsAt = now;
+  self.postMessage({ type: "net_stats", ...getNetStats() });
+}
+
+async function fetchWithProgress(url, kind, label) {
+  const t0 = performance.now();
+  netRequests += 1;
+  self.postMessage({
+    type: "net",
+    phase: "start",
+    kind,
+    url,
+    label,
+    loaded: 0,
+    total: 0,
+    ms: 0,
+    mbps: 0,
+    status: "FETCHING",
+    ...getNetStats(),
+  });
+  let res;
+  try {
+    res = await fetch(url);
+  } catch (err) {
+    self.postMessage({
+      type: "net",
+      phase: "error",
+      kind,
+      url,
+      label,
+      loaded: 0,
+      total: 0,
+      ms: performance.now() - t0,
+      mbps: 0,
+      status: "NET ERR",
+      ...getNetStats(),
+    });
+    throw err;
+  }
+  if (!res.ok) {
+    self.postMessage({
+      type: "net",
+      phase: "error",
+      kind,
+      url,
+      label,
+      loaded: 0,
+      total: 0,
+      ms: performance.now() - t0,
+      mbps: 0,
+      status: `HTTP ${res.status}`,
+      ...getNetStats(),
+    });
+    throw new Error(`HTTP ${res.status} loading ${url}`);
+  }
+  const total = parseInt(res.headers.get("content-length") || "0", 10) || 0;
+  let bytes;
+  if (res.body && typeof res.body.getReader === "function") {
+    const reader = res.body.getReader();
+    const chunks = [];
+    let loaded = 0;
+    let lastProgAt = 0;
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      chunks.push(value);
+      loaded += value.byteLength;
+      const now = performance.now();
+      if (now - lastProgAt >= 75) {
+        lastProgAt = now;
+        const ms = Math.max(1, now - t0);
+        const mbps = (loaded / 1e6) / (ms / 1000);
+        self.postMessage({
+          type: "net",
+          phase: "progress",
+          kind,
+          url,
+          label,
+          loaded,
+          total: total || loaded,
+          ms,
+          mbps,
+          status: "FETCHING",
+          ...getNetStats(),
+        });
+      }
+    }
+    bytes = new Uint8Array(loaded);
+    let off = 0;
+    for (const c of chunks) {
+      bytes.set(c, off);
+      off += c.byteLength;
+    }
+  } else {
+    bytes = new Uint8Array(await res.arrayBuffer());
+  }
+  netBytesDownloaded += bytes.byteLength;
+  const ms = Math.max(1, performance.now() - t0);
+  const mbps = (bytes.byteLength / 1e6) / (ms / 1000);
+  self.postMessage({
+    type: "net",
+    phase: "done",
+    kind,
+    url,
+    label,
+    loaded: bytes.byteLength,
+    total: bytes.byteLength,
+    ms,
+    mbps,
+    status: `${res.status} OK`,
+    ...getNetStats(),
+  });
+  return bytes;
+}
 
 function decodeHexBytes(hex) {
   const clean = hex.trim();
@@ -221,13 +353,19 @@ function decodeHexBytes(hex) {
 
 async function getGuestInfo(vm) {
   const url = `../guests/${vm}.wasm`;
-  if (guestInfoCache.has(url)) return guestInfoCache.get(url);
+  if (guestInfoCache.has(url)) {
+    netCacheHits += 1;
+    postNetStats();
+    return guestInfoCache.get(url);
+  }
+  const label = `/art/quine/guests/${vm}.wasm`;
   const t0 = performance.now();
-  const res = await fetch(url);
-  if (!res.ok) throw new Error(`HTTP ${res.status} loading ${url}`);
-  const bytes = await res.arrayBuffer();
+  const bytes = await fetchWithProgress(url, "wasm", label);
+  const dlMs = performance.now() - t0;
   const sha256 = await sha256Hex(bytes);
+  const c0 = performance.now();
   const mod = await WebAssembly.compile(bytes);
+  const compileOnlyMs = performance.now() - c0;
   const imports = WebAssembly.Module.imports(mod);
   const exports = WebAssembly.Module.exports(mod);
   const info = {
@@ -241,6 +379,20 @@ async function getGuestInfo(vm) {
     exports: exports.map((x) => x.name).slice(0, 8),
   };
   guestInfoCache.set(url, info);
+  self.postMessage({
+    type: "net",
+    phase: "done",
+    kind: "wasm",
+    url,
+    label,
+    loaded: bytes.byteLength,
+    total: bytes.byteLength,
+    ms: dlMs,
+    compileMs: compileOnlyMs,
+    mbps: (bytes.byteLength / 1e6) / (Math.max(1, dlMs) / 1000),
+    status: "200 OK",
+    ...getNetStats(),
+  });
   return info;
 }
 
@@ -256,17 +408,16 @@ async function loadToolVfs(args) {
       if (seen.has(toolPath)) continue;
       seen.add(toolPath);
       if (toolFileCache.has(toolPath)) {
+        netCacheHits += 1;
+        postNetStats();
         vfsFiles[toolPath] = toolFileCache.get(toolPath);
         continue;
       }
       try {
         const rel = ".." + toolPath; // /tools/foo.py -> ../tools/foo.py
-        const res = await fetch(rel);
-        if (res.ok) {
-          const data = new Uint8Array(await res.arrayBuffer());
-          toolFileCache.set(toolPath, data);
-          vfsFiles[toolPath] = data;
-        }
+        const data = await fetchWithProgress(rel, "tool", `/art/quine${toolPath}`);
+        toolFileCache.set(toolPath, data);
+        vfsFiles[toolPath] = data;
       } catch {}
     }
   }
@@ -277,12 +428,13 @@ async function loadToolVfs(args) {
 // Downloads, compiles, and runs each stage's real ../guests/<vm>.wasm (+ /tools/* scripts) via WASI/WASIX.
 async function runTimelapse() {
   if (!manifestData || !examplesData) {
-    const [mRes, eRes] = await Promise.all([
-      manifestData ? null : fetch("../data/manifest.json").then((r) => r.json()),
-      examplesData ? null : fetch("../data/examples.json").then((r) => r.json()).catch(() => ({})),
+    const [mBuf, eBuf] = await Promise.all([
+      manifestData ? null : fetchWithProgress("../data/manifest.json", "data", "/art/quine/data/manifest.json"),
+      examplesData ? null : fetchWithProgress("../data/examples.json", "data", "/art/quine/data/examples.json").catch(() => null),
     ]);
-    if (mRes) manifestData = mRes;
-    if (eRes) examplesData = eRes;
+    if (mBuf) manifestData = JSON.parse(textDecoder.decode(mBuf));
+    if (eBuf) examplesData = JSON.parse(textDecoder.decode(eBuf));
+    else if (!examplesData) examplesData = {};
   }
   const stages = manifestData.stages;
   const total = stages.length;

@@ -781,7 +781,41 @@
   table.htop-table tr.active-row { background: #1d0710; color: #fff; }
   table.htop-table td.st-run { color: var(--c64-green); font-weight: 700; }
   table.htop-table td.st-art { color: var(--c64-yellow); font-weight: 700; }
+  table.htop-table td.st-err { color: var(--c64-lred); font-weight: 700; }
   table.htop-table td.num { text-align: right; }
+  .net-panel {
+    margin-top: 12px;
+    border-top: 1px solid #35101a;
+    padding-top: 10px;
+  }
+  .net-active {
+    display: grid;
+    grid-template-columns: minmax(140px, 280px) 1fr 165px;
+    align-items: center;
+    gap: 10px;
+    height: 22px;
+    font-size: 11px;
+    margin-bottom: 8px;
+  }
+  @media (max-width: 720px) {
+    .net-active { grid-template-columns: 1fr 120px; }
+    #net-active-lbl { display: none; }
+  }
+  #net-active-lbl {
+    color: var(--c64-cyan);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  #net-active-val {
+    text-align: right;
+    color: #fff;
+    white-space: nowrap;
+    overflow: hidden;
+  }
+  .net-kind-wasm { color: var(--c64-lred); font-weight: 700; }
+  .net-kind-tool { color: var(--c64-yellow); font-weight: 700; }
+  .net-kind-data { color: var(--c64-cyan); font-weight: 700; }
 </style>
 </head>
 <body>
@@ -936,6 +970,39 @@
           <tr><td>—</td><td>—</td><td>—</td><td>—</td><td class="num">—</td><td class="num">—</td><td>—</td></tr>
         </tbody>
       </table>
+    </div>
+    <div class="net-panel">
+      <div class="btop-head" style="margin-bottom:8px;">
+        <span>net stream · wasm &amp; tool downloads</span>
+        <span id="net-stats-line" style="color:var(--c64-cyan);">RX 0.0 MB · WASM 0/1,277 · TOOLS 0 · HTTP 0 · CACHED 0</span>
+      </div>
+      <div class="net-active">
+        <span id="net-active-lbl">IDLE — waiting for fetch...</span>
+        <div class="meter-bar"><div id="net-bar-fill" class="meter-fill cyan"></div></div>
+        <span id="net-active-val">IDLE</span>
+      </div>
+      <div class="htop-procs" style="margin-top:0;">
+        <table class="htop-table">
+          <thead>
+            <tr>
+              <th style="width:66px;">TYPE</th>
+              <th style="width:44%;">RESOURCE</th>
+              <th style="width:94px;text-align:right;">SIZE</th>
+              <th style="width:128px;text-align:right;">DL / COMPILE</th>
+              <th style="width:92px;text-align:right;">SPEED</th>
+              <th style="width:92px;">STATUS</th>
+            </tr>
+          </thead>
+          <tbody id="net-tbody">
+            <tr><td>—</td><td>Waiting for Wasm &amp; tool downloads...</td><td class="num">—</td><td class="num">—</td><td class="num">—</td><td>WAIT</td></tr>
+            <tr><td>—</td><td>—</td><td class="num">—</td><td class="num">—</td><td class="num">—</td><td>—</td></tr>
+            <tr><td>—</td><td>—</td><td class="num">—</td><td class="num">—</td><td class="num">—</td><td>—</td></tr>
+            <tr><td>—</td><td>—</td><td class="num">—</td><td class="num">—</td><td class="num">—</td><td>—</td></tr>
+            <tr><td>—</td><td>—</td><td class="num">—</td><td class="num">—</td><td class="num">—</td><td>—</td></tr>
+            <tr><td>—</td><td>—</td><td class="num">—</td><td class="num">—</td><td class="num">—</td><td>—</td></tr>
+          </tbody>
+        </table>
+      </div>
     </div>
   </div>
 </section>
@@ -1266,10 +1333,94 @@
     drawBtopGraph();
   }
 
+  // Live Wasm & Tool Network Stream Monitor (fixed 6-row table — zero layout shift!)
+  const netRows = [];
+  function fmtMB(bytes) {
+    if (bytes >= 1048576) return `${(bytes / 1048576).toFixed(2)} MB`;
+    if (bytes >= 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+    return `${bytes} B`;
+  }
+  function updateNetStatsLine(m) {
+    $("net-stats-line").textContent =
+      `RX ${((m.rxBytes || 0) / 1048576).toFixed(1)} MB · WASM ${(m.wasmCount || 0).toLocaleString()}/1,277 · TOOLS ${(m.toolCount || 0).toLocaleString()} · HTTP ${(m.requests || 0).toLocaleString()} · CACHED ${(m.cacheHits || 0).toLocaleString()}`;
+  }
+  function renderNetTable() {
+    const tbody = $("net-tbody");
+    for (let i = 0; i < 6; i++) {
+      const tr = tbody.rows[i];
+      const r = netRows[i];
+      if (!r) {
+        tr.className = "";
+        for (let c = 0; c < 6; c++) {
+          tr.cells[c].textContent = "—";
+          if (c === 0 || c === 5) tr.cells[c].className = "";
+        }
+        continue;
+      }
+      tr.className = i === 0 ? "active-row" : "";
+      tr.cells[0].textContent = r.kind.toUpperCase();
+      tr.cells[0].className = `net-kind-${r.kind}`;
+      tr.cells[1].textContent = r.label;
+      tr.cells[2].textContent = r.loaded > 0 ? fmtMB(r.loaded) : "—";
+      const dlText = r.ms > 0 ? `${r.ms >= 1000 ? (r.ms / 1000).toFixed(2) + "s" : Math.round(r.ms) + "ms"}` : "—";
+      tr.cells[3].textContent = r.compileMs != null
+        ? `${dlText} + ${Math.round(r.compileMs)}ms`
+        : dlText;
+      tr.cells[4].textContent = r.mbps > 0 ? `${r.mbps.toFixed(1)} MB/s` : "—";
+      tr.cells[5].textContent = r.status;
+      tr.cells[5].className = r.phase === "done" ? "st-run" : r.phase === "error" ? "st-err" : "st-art";
+    }
+  }
+  function updateNetMonitor(m) {
+    updateNetStatsLine(m);
+    if (m.phase === "start" || m.phase === "progress") {
+      const pct = m.total > 0 ? Math.min(100, (m.loaded / m.total) * 100) : 12;
+      $("net-active-lbl").textContent = `DL ${m.label}`;
+      $("net-bar-fill").style.width = `${pct.toFixed(1)}%`;
+      $("net-bar-fill").className = "meter-fill yellow";
+      $("net-active-val").textContent = m.total > 0
+        ? `${(m.loaded / 1048576).toFixed(1)}/${(m.total / 1048576).toFixed(1)}M · ${m.mbps.toFixed(1)} MB/s`
+        : "FETCHING...";
+    } else if (m.phase === "done") {
+      $("net-active-lbl").textContent = `READY ${m.label}`;
+      $("net-bar-fill").style.width = "100%";
+      $("net-bar-fill").className = "meter-fill";
+      $("net-active-val").textContent = `${fmtMB(m.loaded)} · ${m.mbps.toFixed(1)} MB/s`;
+    } else {
+      $("net-active-lbl").textContent = `ERR ${m.label}`;
+      $("net-bar-fill").style.width = "100%";
+      $("net-bar-fill").className = "meter-fill crimson";
+      $("net-active-val").textContent = m.status;
+    }
+
+    const existingIdx = netRows.findIndex((r) => r.url === m.url);
+    const entry = {
+      url: m.url,
+      kind: m.kind || "data",
+      label: m.label || m.url,
+      loaded: m.loaded || 0,
+      ms: m.ms || 0,
+      compileMs: m.compileMs ?? (existingIdx >= 0 ? netRows[existingIdx].compileMs : null),
+      mbps: m.mbps || 0,
+      status: m.status || "—",
+      phase: m.phase,
+    };
+    if (existingIdx >= 0) {
+      netRows.splice(existingIdx, 1);
+    }
+    netRows.unshift(entry);
+    if (netRows.length > 6) netRows.length = 6;
+    renderNetTable();
+  }
+
   // Worker telemetry handler
   worker.onmessage = (ev) => {
     const m = ev.data;
-    if (m.type === "manifest_ready") {
+    if (m.type === "net") {
+      updateNetMonitor(m);
+    } else if (m.type === "net_stats") {
+      updateNetStatsLine(m);
+    } else if (m.type === "manifest_ready") {
       $("roster-count").textContent = `${m.total.toLocaleString()} verified languages`;
     } else if (m.type === "mode_started") {
       genesisSha = m.genesisSha;
