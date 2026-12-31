@@ -716,7 +716,7 @@
 </head>
 <body>
 
-<div id="boot">
+<div id="boot" class="hidden">
   <div class="c64-screen">
     <div class="white">*** BLOOD OUROBOROS // GHUNTLEY.COM ***</div>
     <div>WEBGL2 RAYMARCHED 3D + PARALLAX + 142 BPM SID 6581</div>
@@ -746,8 +746,8 @@
     </div>
   </div>
   <div class="controls">
-    <button id="btn-pilot" class="primary">Live 4-Lang Wasm</button>
-    <button id="btn-timelapse">9,502 Ring Mode</button>
+    <button id="btn-pilot">Live 4-Lang Wasm</button>
+    <button id="btn-timelapse" class="primary">9,502 Ring Mode</button>
     <button id="btn-stop">Stop</button>
     <button id="btn-crt" class="active">CRT: ON</button>
     <button id="btn-audio" class="active">SID: ON</button>
@@ -1351,6 +1351,17 @@
     renderDirectory();
   });
   worker.postMessage({ cmd: "load_manifest" });
+
+  // Auto-start visualizing all 9,502 languages immediately on load!
+  // Unlock Web Audio SID bass synth seamlessly on the first user gesture.
+  const unlockSidOnce = () => {
+    window.removeEventListener("pointerdown", unlockSidOnce);
+    window.removeEventListener("keydown", unlockSidOnce);
+    if (audioOn) sid.unlock();
+  };
+  window.addEventListener("pointerdown", unlockSidOnce, { passive: true });
+  window.addEventListener("keydown", unlockSidOnce, { passive: true });
+  setTimeout(() => worker.postMessage({ cmd: "start_timelapse" }), 60);
 
   function renderList(q) {
     const term = q.trim().toLowerCase();
