@@ -729,7 +729,6 @@
       <div class="green">HAPPY NEW YEAR 2027! · PRESS PLAY ON PAIN</div>
     </div>
     <div class="boot-actions">
-      <button id="btn-boot-pilot">RUN LIVE 4-LANG WASM QUINE</button>
       <button id="btn-boot-timelapse" class="alt">VISUALIZE ALL 9,502 LANGUAGES</button>
       <button id="btn-boot-trailer" class="alt">WATCH 30s HYPE TRAILER</button>
     </div>
@@ -746,7 +745,6 @@
     </div>
   </div>
   <div class="controls">
-    <button id="btn-pilot">Live 4-Lang Wasm</button>
     <button id="btn-timelapse" class="primary">9,502 Ring Mode</button>
     <button id="btn-stop">Stop</button>
     <button id="btn-crt" class="active">CRT: ON</button>
@@ -795,7 +793,7 @@
     <div class="panel">
       <h2><span>Active Stage</span><span id="stage-badge" class="badge">IDLE</span></h2>
       <div id="stage-meta">Waiting for boot...</div>
-      <pre id="stage-preview" class="source">Click RUN LIVE 4-LANG WASM QUINE to execute real Blood -&gt; Lua -&gt; JS -&gt; Brainfuck -&gt; Blood byte-for-byte in your browser, or switch to 9,502 Ring Mode.</pre>
+      <pre id="stage-preview" class="source">Loading all 9,502 languages in 9,502 Ring Mode...</pre>
       <div style="font-size:10px;color:var(--muted);text-transform:uppercase;">Live Output SHA-256</div>
       <div id="stage-sha" class="sha-box">—</div>
     </div>
@@ -921,14 +919,9 @@
             <td><strong>9,502</strong> languages</td>
             <td>Blood start; offline Wasmer 7.6.0 Wasm guests only</td>
           </tr>
-          <tr>
-            <td><strong>Browser Live Pilot</strong></td>
-            <td><strong>4</strong> live Wasm</td>
-            <td>Blood → Lua → JS → Brainfuck → Blood in-browser</td>
-          </tr>
         </tbody>
       </table>
-      <p style="margin-top:8px;font-size:11px;color:var(--muted);">Note: Full 9,502-stage manifest and verified syntax examples are live below. Swept 52,910+ candidates to empirical saturation under strict distinct-language eligibility rules. The full 2-lap offline Wasmer 7.6.0 serial closure replay runs separately; the interactive browser pilot executes the 4-language Blood → Lua → JS → Brainfuck → Blood loop live via WASI/WASIX WebAssembly.</p>
+      <p style="margin-top:8px;font-size:11px;color:var(--muted);">Note: Full 9,502-stage manifest and verified syntax examples are live below. Swept 52,910+ candidates to empirical saturation under strict distinct-language eligibility rules. The full 2-lap offline Wasmer 7.6.0 serial closure replay runs separately.</p>
     </div>
   </div>
 
@@ -1530,12 +1523,6 @@
     }
   });
 
-  function startPilot() {
-    $("boot").classList.add("hidden");
-    if (audioOn) sid.unlock();
-    worker.postMessage({ cmd: "stop" });
-    setTimeout(() => worker.postMessage({ cmd: "start_pilot4" }), 40);
-  }
   function startTimelapse() {
     $("boot").classList.add("hidden");
     if (audioOn) sid.unlock();
@@ -1555,10 +1542,8 @@
     if (audioOn) sid.setMuted(false);
   }
 
-  $("btn-boot-pilot").onclick = startPilot;
   $("btn-boot-timelapse").onclick = startTimelapse;
   $("btn-boot-trailer").onclick = openTrailer;
-  $("btn-pilot").onclick = startPilot;
   $("btn-timelapse").onclick = startTimelapse;
   $("btn-stop").onclick = () => worker.postMessage({ cmd: "stop" });
   $("btn-trailer").onclick = openTrailer;
