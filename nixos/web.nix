@@ -95,14 +95,35 @@ in
       };
 
       # Blood Ouroboros 9,502-language quine relay (/art/quine/).
-      # COOP/COEP enable SharedArrayBuffer for the bundled wasixcc Wasm guests (Lua, Brainfuck).
+      # COOP/COEP/CORP enable SharedArrayBuffer for bundled wasixcc Wasm guests (Lua, Brainfuck).
+      # Use non-^~ prefix so asset regex locations below apply stronger caching tiers.
+      # NixOS nginx computes ETags from the content-addressed Nix store path hash, so ETags
+      # automatically rotate whenever any deployed file changes.
       locations."= /art/quine".return = "302 /art/quine/";
-      locations."^~ /art/quine/".extraConfig = ''
+      locations."/art/quine/".extraConfig = ''
+        etag on;
         add_header Cross-Origin-Opener-Policy "same-origin" always;
         add_header Cross-Origin-Embedder-Policy "require-corp" always;
         add_header Cross-Origin-Resource-Policy "same-origin" always;
-        add_header Cache-Control "public, no-cache";
-        add_header Cloudflare-CDN-Cache-Control $cf_cdn_cache_control;
+        add_header Cache-Control "public, max-age=300, stale-while-revalidate=86400";
+        add_header Cloudflare-CDN-Cache-Control "public, max-age=300, stale-while-revalidate=86400, stale-if-error=604800";
+      '';
+      locations."~ ^/art/quine/.*\\.(json|txt|blood|js|css)$".extraConfig = ''
+        etag on;
+        add_header Cross-Origin-Opener-Policy "same-origin" always;
+        add_header Cross-Origin-Embedder-Policy "require-corp" always;
+        add_header Cross-Origin-Resource-Policy "same-origin" always;
+        add_header Cache-Control "public, max-age=3600, stale-while-revalidate=86400, stale-if-error=604800";
+        add_header Cloudflare-CDN-Cache-Control "public, max-age=86400, stale-while-revalidate=86400, stale-if-error=604800";
+      '';
+      locations."~ ^/art/quine/.*\\.(mp4|wasm)$".extraConfig = ''
+        etag on;
+        add_header Cross-Origin-Opener-Policy "same-origin" always;
+        add_header Cross-Origin-Embedder-Policy "require-corp" always;
+        add_header Cross-Origin-Resource-Policy "same-origin" always;
+        add_header Cache-Control "public, max-age=604800, stale-while-revalidate=86400, stale-if-error=2592000";
+        add_header Cloudflare-CDN-Cache-Control "public, max-age=2592000, stale-while-revalidate=86400, stale-if-error=2592000";
+        add_header Accept-Ranges "bytes";
       '';
 
       # games/ (packages/games.nix). Redirects are 302s so browsers don't
