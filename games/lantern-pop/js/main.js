@@ -12,8 +12,12 @@ const trailer = new URL(location.href).searchParams.get('trailer') === '1';
 root.dataset.trailer = trailer;
 const system = matchMedia('(prefers-reduced-motion: reduce)');
 const prefs = { mute: false, music: true, sfx: true, shake: 50, flash: 70, reduced: system.matches };
-const audio = sound(prefs),
-  play = new Play(audio.cue),
+const audio = trailer
+  ? { mix() {}, cue() {} }
+  : sound(prefs, playing => {
+      root.dataset.audio = playing;
+    });
+const play = new Play(audio.cue),
   clock = new Clock();
 const input = { touch: matchMedia('(pointer: coarse)').matches, drag: null, cancel: false };
 let net,
@@ -27,6 +31,7 @@ function mix() {
     .querySelector('use')
     .setAttribute('href', prefs.mute ? '#silent' : '#volume');
   $('track').setAttribute('aria-pressed', prefs.music);
+  $('track').title = prefs.music ? 'Turn off River at Dusk' : 'Turn on River at Dusk';
   root.dataset.reduced = prefs.reduced;
   for (const id of ['reduced', 'music', 'sfx']) $(id).checked = prefs[id];
   for (const id of ['shake', 'flash']) {
@@ -38,14 +43,8 @@ function mix() {
 function mute() {
   prefs.mute = !prefs.mute;
   mix();
+  if (!prefs.mute) audio.cue('ui');
 }
-function unlock() {
-  if (trailer) return;
-  audio.unlock();
-  root.dataset.audio = true;
-}
-for (const type of ['pointerdown', 'keydown', 'touchend'])
-  window.addEventListener(type, unlock, { capture: true, passive: true });
 $('mute').onclick = mute;
 $('track').onclick = () => {
   prefs.music = !prefs.music;
@@ -199,11 +198,8 @@ function visibility(hide) {
   hidden = hide;
   stop();
   last = performance.now();
-  if (hide) {
-    net?.leave();
-    audio.suspend();
-    root.dataset.audio = false;
-  } else net?.resume();
+  if (hide) net?.leave();
+  else net?.resume();
 }
 document.addEventListener('visibilitychange', () => visibility(document.hidden));
 window.addEventListener('pageshow', () => visibility(document.hidden));

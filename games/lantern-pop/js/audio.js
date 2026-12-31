@@ -1,23 +1,30 @@
+import { audioSession } from '../../audio-session.js';
+
 const scale = [293.66, 329.63, 369.99, 440, 493.88, 587.33, 659.25, 739.99, 880, 987.77, 1174.66];
-export function sound(prefs) {
+export function sound(prefs, onPlaying) {
   let ctx,
-    master,
     music,
     effects,
     hiss,
     worker,
     playing = false;
+  const session = audioSession({ gain: 0.81, connect, onState: report });
+  function report() {
+    onPlaying?.(playing && ctx.state === 'running' && !prefs.mute && prefs.music);
+  }
   function load() {
     if (worker || playing || !prefs.music || prefs.mute) return;
-    worker = new Worker(new URL('./studio.js', import.meta.url), { type: 'module' });
+    // Only synthesis is asynchronous. The context and SFX are already live.
+    try {
+      worker = new Worker(new URL('./studio.js', import.meta.url), { type: 'module' });
+    } catch { return; } // A blocked worker must not disable the effects.
     worker.onmessage = ({ data: { channels, rate } }) => {
       const buf = ctx.createBuffer(2, channels[0].length, rate);
-      channels.forEach((a, i) => buf.copyToChannel(a, i));
+      channels.forEach((a, i) => buf.getChannelData(i).set(a));
       const tape = ctx.createBufferSource();
       tape.buffer = buf;
       tape.loop = true;
       tape.connect(music);
-      music.gain.value = 0;
       tape.start();
       playing = true;
       worker.terminate();
@@ -30,38 +37,33 @@ export function sound(prefs) {
     };
   }
   function mix() {
+    session.mute(prefs.mute || (!prefs.music && !prefs.sfx));
+    report();
     if (!ctx) return;
     const set = (node, v) => {
       node.gain.cancelScheduledValues(ctx.currentTime);
       node.gain.setTargetAtTime(v, ctx.currentTime, 0.025);
     };
-    set(master, prefs.mute ? 0 : 0.81);
-    set(music, prefs.music ? 0.65 : 0);
+    set(music, playing && prefs.music ? 0.65 : 0);
     set(effects, prefs.sfx ? 0.74 : 0);
     load();
   }
-  function unlock() {
-    if (!ctx) {
-      const Audio = window.AudioContext || window.webkitAudioContext;
-      if (!Audio) return;
-      ctx = new Audio();
-      master = ctx.createGain();
-      music = ctx.createGain();
-      effects = ctx.createGain();
-      music.connect(master);
-      effects.connect(master);
-      master.connect(ctx.destination);
-      const delay = ctx.createDelay(),
-        send = ctx.createGain();
-      delay.delayTime.value = 0.145;
-      send.gain.value = 0.116;
-      effects.connect(delay).connect(send).connect(master);
-      hiss = ctx.createBuffer(1, Math.ceil(ctx.sampleRate * 0.24), ctx.sampleRate);
-      const a = hiss.getChannelData(0);
-      for (let i = 0; i < a.length; i++) a[i] = Math.random() * 2 - 1;
-      mix();
-    }
-    if (ctx.state !== 'running') ctx.resume().catch(() => {});
+  function connect(context, master) {
+    ctx = context;
+    music = ctx.createGain();
+    music.gain.value = 0;
+    effects = ctx.createGain();
+    music.connect(master);
+    effects.connect(master);
+    const delay = ctx.createDelay(),
+      send = ctx.createGain();
+    delay.delayTime.value = 0.145;
+    send.gain.value = 0.116;
+    effects.connect(delay).connect(send).connect(master);
+    hiss = ctx.createBuffer(1, Math.ceil(ctx.sampleRate * 0.24), ctx.sampleRate);
+    const a = hiss.getChannelData(0);
+    for (let i = 0; i < a.length; i++) a[i] = Math.random() * 2 - 1;
+    mix();
   }
   function note(freq, vol, len, offset = 0, end = freq) {
     const start = ctx.currentTime + offset;
@@ -83,7 +85,9 @@ export function sound(prefs) {
     note(f * 3.01, amp * 0.12, len * 0.23, t);
   }
   function cue(type, count = 0, streak = 0) {
-    if (!ctx || ctx.state !== 'running' || !prefs.sfx || prefs.mute) return;
+    // The first action can precede the 'running' event. Schedule it on the
+    // context clock now so it plays as soon as the gesture takes effect.
+    if (!ctx || document.hidden || !prefs.sfx || prefs.mute) return;
     const at = ctx.currentTime;
     switch (type) {
       case 'launch': {
@@ -107,7 +111,7 @@ export function sound(prefs) {
           n = Math.min(6, Math.ceil(count / 2));
         for (let i = 0; i < n; i++) chime(base + i, i * 0.055, 0.12 - i * 0.01);
         note(146.83, 0.11, 0.35);
-        if (prefs.music) {
+        if (playing && prefs.music) {
           music.gain.setTargetAtTime(0.4, at, 0.026);
           music.gain.setTargetAtTime(0.65, at + 0.18, 0.19);
         }
@@ -142,12 +146,5 @@ export function sound(prefs) {
         chime(1, 0, 0.043, 0.14);
     }
   }
-  return {
-    unlock,
-    mix,
-    cue,
-    suspend() {
-      ctx?.suspend().catch(() => {});
-    },
-  };
+  return { mix, cue };
 }

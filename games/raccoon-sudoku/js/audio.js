@@ -1,3 +1,4 @@
+import { audioSession } from '../../audio-session.js';
 import { feel } from './tuning.js';
 
 // Two soft mallets, a swept bubble and a tiny procedural rhythm section.
@@ -6,19 +7,28 @@ const hz = n => 261.63 * 2 ** (n / 12);
 export class Audio {
   step = 0;
   next = 0;
-  constructor(prefs) { this.prefs = prefs; }
-  unlock() {
-    try {
-      if (!this.ctx) {
-        this.ctx = new (window.AudioContext || window.webkitAudioContext)();
-        this.music = this.ctx.createGain();
-        this.music.connect(this.ctx.destination);
-      }
-      if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
-    } catch { /* Audio is optional. */ }
+  constructor(prefs) {
+    this.prefs = prefs;
+    this.session = audioSession({ muted: prefs.mute, connect: this.connect.bind(this) });
   }
-  pause() { this.ctx?.suspend().catch(() => {}); }
-  tone(from, to, delayS, durationS, volume, shape = 'sine', bus = this.ctx.destination) {
+  connect(ctx, master) {
+    this.ctx = ctx;
+    this.music = ctx.createGain();
+    this.effects = ctx.createGain();
+    this.music.connect(master);
+    this.effects.connect(master);
+    this.mix();
+  }
+  mix() {
+    const { mute, music, sfx } = this.prefs;
+    this.session.mute(mute || (!music && !sfx));
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    this.music.gain.cancelScheduledValues(t);
+    this.music.gain.setValueAtTime(music ? 1 : 0, t);
+    this.effects.gain.setValueAtTime(sfx ? 1 : 0, t);
+  }
+  tone(from, to, delayS, durationS, volume, shape = 'sine', bus = this.effects) {
     const osc = this.ctx.createOscillator(), gain = this.ctx.createGain();
     const start = this.ctx.currentTime + delayS, end = start + durationS;
     osc.type = shape;
@@ -31,14 +41,14 @@ export class Audio {
     osc.start(start); osc.stop(end);
   }
   play(kind, combo = 1) {
-    if (!this.ctx || this.prefs.mute || !this.prefs.sfx) return;
+    if (!this.ctx || document.hidden || this.prefs.mute || !this.prefs.sfx) return;
     const pitch = .97 + Math.random() * .06;
     const arp = (notes, spacing = .07) => notes.forEach((n, i) => {
       const f = hz(n);
       this.tone(f * 1.02, f, spacing * i, .32, .09);
       this.tone(f * 3, f * 2.99, spacing * i, .08, .021);
     });
-    if (kind === 'win' || kind === 'hit' || kind === 'ouch') {
+    if (this.prefs.music && (kind === 'win' || kind === 'hit' || kind === 'ouch')) {
       const t = this.ctx.currentTime, g = this.music.gain;
       g.cancelScheduledValues(t); g.setTargetAtTime(.45, t, .025); g.setTargetAtTime(1, t + .3, .11);
     }

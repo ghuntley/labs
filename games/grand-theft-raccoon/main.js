@@ -66,15 +66,17 @@ function save() {
     /* Memory only. */
   }
   $('sound').setAttribute('aria-pressed', String(settings.sound));
+  $('sound').setAttribute('aria-label', settings.sound ? 'Mute sound' : 'Unmute sound');
+  $('set-sound').setAttribute('aria-pressed', String(settings.sound));
+  text($('set-sound'), settings.sound ? 'On' : 'Off');
   text($('mode'), settings.crew ? 'Solo or live co-op · 1–6 players' : 'Solo play · Offline');
-  audio.volume();
+  audio.volume(paused);
   hud.keys();
 }
 function toggleSound() {
   settings.sound = !settings.sound;
-  audio.unlock();
   save();
-  audio.fx('ui');
+  if (!paused) audio.fx('ui');
 }
 function setGame() {
   game = new Game(1271, fx);
@@ -88,10 +90,9 @@ function start() {
   if (!view || playing || paused) return;
   playing = true;
   screen();
-  audio.unlock();
   audio.fx('ui');
   input.reset();
-  $('title').hidden = $('sound').hidden = $('settings').hidden = true;
+  $('title').hidden = $('settings').hidden = true;
   $('hud').hidden = $('pause').hidden = false;
   view.entrance = T.entranceSec;
   last = carry = 0;
@@ -106,7 +107,7 @@ function pause() {
   input.clear();
   game.clearInput();
   network.leave();
-  audio.pause();
+  audio.volume(paused);
   $('home').hidden = !playing;
   text($('heading'), playing ? 'Paused' : 'Settings');
   text($('resume'), playing ? 'Resume' : 'Back');
@@ -121,7 +122,7 @@ function resume() {
   screen();
   last = carry = 0;
   input.clear();
-  audio.unlock();
+  audio.volume(paused);
   audio.fx('ui');
   if (playing && settings.crew) network.play();
   document.activeElement?.blur();
@@ -131,7 +132,7 @@ function home() {
   playing = false;
   setGame();
   input.reset();
-  $('title').hidden = $('sound').hidden = $('settings').hidden = false;
+  $('title').hidden = $('settings').hidden = false;
   $('hud').hidden = $('pause').hidden = true;
   resume();
 }
@@ -161,7 +162,7 @@ $('quality').onchange = (e) => {
 };
 for (const [k, name] of Object.entries({
   crew: 'Join live crew',
-  sound: 'Sound effects',
+  sound: 'Game sound',
   music: 'Night radio',
   captions: 'Captions',
   sprint: 'Auto sprint / boost',
@@ -186,6 +187,8 @@ for (const [k, name] of Object.entries({
       settings[k] = el.valueAsNumber;
       save();
     };
+  } else if (k === 'sound') {
+    el.onclick = toggleSound;
   } else {
     const update = () => {
       el.setAttribute('aria-pressed', String(settings[k]));
@@ -204,7 +207,6 @@ function suspend() {
   else {
     input.clear();
     game?.clearInput();
-    audio.pause();
   }
   last = 0;
 }

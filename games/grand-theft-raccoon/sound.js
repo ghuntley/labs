@@ -1,3 +1,4 @@
+import { audioSession } from '../audio-session.js';
 import { T, RIDES, clamp } from './tuning.js';
 import { street } from './world.js';
 
@@ -9,43 +10,33 @@ export class Sound {
   next = 0;
   constructor(settings) {
     this.settings = settings;
+    this.session = audioSession({ gain: 0.52, muted: !settings.sound, connect: this.connect.bind(this) });
   }
-  unlock() {
-    try {
-      if (!this.ctx) {
-        const c = (this.ctx = new AudioContext());
-        this.out = c.createGain();
-        this.out.connect(c.destination);
-        this.radio = c.createGain();
-        this.radio.connect(this.out);
-        this.motor = c.createOscillator();
-        this.motor.type = 'sawtooth';
-        this.throttle = c.createGain();
-        this.throttle.gain.value = 0;
-        const filter = c.createBiquadFilter();
-        filter.frequency.value = 291;
-        this.motor.connect(filter).connect(this.throttle).connect(this.out);
-        this.motor.start();
-        this.noise = c.createBuffer(1, c.sampleRate, c.sampleRate);
-        const data = this.noise.getChannelData(0);
-        for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
-      }
-      this.ctx.resume().catch(() => {});
-      this.volume();
-    } catch {
-      /* Audio is optional in embedded browsers. */
-    }
+  connect(c, master) {
+    this.ctx = c;
+    this.out = master;
+    this.radio = c.createGain();
+    this.radio.connect(master);
+    this.motor = c.createOscillator();
+    this.motor.type = 'sawtooth';
+    this.throttle = c.createGain();
+    this.throttle.gain.value = 0;
+    const filter = c.createBiquadFilter();
+    filter.frequency.value = 291;
+    this.motor.connect(filter).connect(this.throttle).connect(master);
+    this.motor.start();
+    this.noise = c.createBuffer(1, c.sampleRate, c.sampleRate);
+    const data = this.noise.getChannelData(0);
+    for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
   }
-  volume() {
-    if (this.out) this.out.gain.setTargetAtTime(this.settings.sound ? 0.52 : 0, this.ctx.currentTime, 0.01);
-  }
-  pause() {
-    if (!this.ctx) return;
+  volume(paused) {
+    // Restoring the browser audio session must not unpause a heist.
+    this.session.mute(paused || !this.settings.sound);
+    if (!paused || !this.ctx) return;
     for (const node of [this.throttle, this.radio]) {
       node.gain.cancelScheduledValues(this.ctx.currentTime);
       node.gain.setValueAtTime(0, this.ctx.currentTime);
     }
-    this.ctx.suspend().catch(() => {});
   }
   note(hz, end, sec, volume, shape = 'sine', delay = 0, bus = this.out) {
     const c = this.ctx;
@@ -145,7 +136,7 @@ export class Sound {
     if (ride) this.motor.frequency.setTargetAtTime(ride.pitchHz * (1 + (p.speed / ride.speedMps) * 1.85), now, 0.065);
     this.throttle.gain.setTargetAtTime(ride ? (p.ride > 2 ? 0.176 : 0.035 * clamp(p.speed / 9, 0, 1)) : 0, now, 0.096);
     this.radio.gain.setTargetAtTime(!this.settings.music ? 0 : now < this.duck ? 0.18 : 0.62, now, 0.23);
-    if (!this.settings.music) return;
+    if (!this.settings.music || !this.settings.sound) return;
     const eighth = 30 / T.musicBpm;
     if (this.next < now) this.next = now;
     while (this.next < now + 0.15) {

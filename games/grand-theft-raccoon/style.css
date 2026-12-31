@@ -240,6 +240,9 @@ nav {
   display: flex;
   gap: 10px;
 }
+[data-screen='play'] nav {
+  flex-direction: column-reverse;
+}
 .icon {
   border-radius: 50%;
   background: var(--smoke);
@@ -902,8 +905,11 @@ summary {
     top: calc(var(--top) + 54px);
     width: 88px;
   }
+  [data-screen='play'] nav {
+    flex-direction: row;
+  }
   #wallet {
-    right: calc(var(--right) + 102px);
+    right: calc(var(--right) + 112px);
   }
   #mission {
     bottom: var(--bottom);

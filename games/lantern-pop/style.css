@@ -165,6 +165,7 @@ nav button,
   display: block;
 }
 .bars {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 2px;
@@ -193,11 +194,16 @@ nav button,
 .bars i:nth-child(5) {
   animation-delay: -0.3s;
 }
-#track[aria-pressed='false'] i,
-[data-audio='false'] .bars i,
-body:has(#mute[aria-pressed='true']) .bars i {
+[data-audio='false'] .bars i {
   animation: none;
-  height: 4px;
+}
+#track[aria-pressed='false'] .bars::after {
+  content: '';
+  position: absolute;
+  inset: 9px -3px;
+  background: var(--paper);
+  box-shadow: 0 0 0 1px var(--night);
+  transform: rotate(-45deg);
 }
 #track[aria-pressed='false'] {
   color: #c7a991;
@@ -497,7 +503,7 @@ label input {
   );
 }
 [data-compact='true'] h1 {
-  width: min(43vw, 205px);
+  width: min(43vw, 205px, calc(100vw - var(--l) - var(--r) - 244px));
   left: calc(var(--l) + 12px);
   top: calc(var(--t) + 8px);
 }
@@ -506,12 +512,19 @@ label input {
   top: calc(var(--t) + 9px);
   gap: 6px;
 }
-[data-compact='true'] :is(#help, #track) {
+[data-compact='true'] :is(#help, .track-name) {
   display: none;
+}
+[data-compact='true'] #track {
+  top: calc(var(--t) + 9px);
+  bottom: auto;
+  right: calc(var(--r) + 109px);
+  width: 44px;
+  padding: 0;
 }
 [data-compact='true'] #party {
   left: auto;
-  right: calc(var(--r) + 109px);
+  right: calc(var(--r) + 159px);
   bottom: auto;
   top: calc(var(--t) + 9px);
   padding: 0 12px;
@@ -584,7 +597,7 @@ label input {
 [data-trailer='true'] :is(nav, h1, #track, #party, #hint, #roster) {
   display: none;
 }
-@media (max-width: 385px) {
+@media (max-width: 480px) {
   [data-compact='true'] #party {
     padding: 0 6px;
   }
@@ -594,6 +607,10 @@ label input {
 }
 @media (max-height: 510px) and (orientation: landscape) {
   #track {
+    width: 44px;
+    padding: 0;
+  }
+  .track-name {
     display: none;
   }
   #roster {

@@ -34,7 +34,10 @@ const pointers = new Map();
 prepare();
 function settings() {
   document.body.classList.toggle('reduced', prefs.reduced);
+  sound.mix();
   pressed('sound', !prefs.mute);
+  $('sound').setAttribute('aria-label', prefs.mute ? 'Unmute sound' : 'Mute sound');
+  $('sound').title = prefs.mute ? 'Unmute (M)' : 'Mute (M)';
   $('sound').innerHTML = icon(prefs.mute ? 'mute' : 'sound');
   try { localStorage.setItem(storageKey, JSON.stringify(prefs)); } catch { /* Private browsing. */ }
 }
@@ -49,9 +52,9 @@ for (const input of $('settings').querySelectorAll('input, select')) {
   };
 }
 on('sound', () => { prefs.mute = !prefs.mute; settings(); sound.play('note'); });
-document.addEventListener('pointerdown', () => sound.unlock(), { capture: true });
 document.addEventListener('click', e => {
-  if (e.composedPath().some(el => el.tagName === 'BUTTON') && !e.composedPath().some(el => el.hasAttribute?.('data-game-controls'))) sound.play('pick');
+  const path = e.composedPath();
+  if (path.some(el => el.tagName === 'BUTTON') && !path.some(el => el.id === 'sound' || el.hasAttribute?.('data-game-controls'))) sound.play('pick');
 });
 for (const btn of document.querySelectorAll('.close, .close-manual')) btn.onclick = () => btn.closest('dialog').close();
 for (const [id, dialog] of [['help', 'manual'], ['options', 'settings'], ['guide', 'manual'], ['prefs', 'settings'], ['friends', 'invite']]) {
@@ -413,7 +416,6 @@ $('radar').onpointerleave = () => { if (playing() && !ui.radar) { ui.cursor = nu
 
 document.addEventListener('keydown', e => {
   if (e.altKey || e.ctrlKey || e.metaKey || modal() || document.hidden) return;
-  sound.unlock();
   const key = e.key.toLowerCase();
   if (key === 'm' && !e.repeat) return $('sound').click();
   if (!playing()) return;
@@ -472,7 +474,6 @@ function suspend() {
   lastFrame = undefined;
   dropInput();
   if (solo && !finished && !modal()) pause();
-  sound.pause();
 }
 document.addEventListener('visibilitychange', () => { if (document.hidden) suspend(); else lastFrame = undefined; });
 window.addEventListener('pagehide', e => { suspend(); if (!e.persisted) live.client?.close(); });
