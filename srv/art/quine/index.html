@@ -848,6 +848,7 @@
       <small>WEBGL2 RAYMARCHED 3D SHADER &amp; PARALLAX · 9,502 LANGUAGES · 74X RECORD · HAPPY NEW YEAR 2027</small>
     </div>
   </div>
+  <a href="https://github.com/ghuntley/blood-ouroboros" target="_blank" rel="noopener" style="text-decoration:none;"><button type="button" style="border-color:var(--c64-cyan);color:var(--c64-cyan);">Source Code (GitHub) ↗</button></a>
 </header>
 
 <main>
@@ -1142,7 +1143,7 @@
   window.addEventListener("pointermove", updateGlobalParallax, { passive: true });
   window.addEventListener("mousemove", updateGlobalParallax, { passive: true });
   const sid = new SidSynth();
-  const worker = new Worker("./worker/relay_worker.js", { type: "module" });
+  const worker = new Worker("./worker/relay_worker.js?v=net1", { type: "module" });
 
   let manifestStages = [];
   let filteredStages = [];
