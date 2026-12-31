@@ -12,6 +12,7 @@ let
   site = pkgs.callPackage ../packages/site.nix { };
   games = pkgs.callPackage ../packages/games.nix { };
   noyaml = pkgs.callPackage ../packages/noyaml.nix { inherit (inputs) noyaml; };
+  quineRuntimes = pkgs.callPackage ../packages/quine-runtimes.nix { };
 
   # Every directory under games/ is a game, served at /games/<name>/.
   names = lib.concatStringsSep "|" (
@@ -101,7 +102,7 @@ in
       # automatically rotate whenever any deployed file changes.
       locations."= /art/quine".return = "302 /art/quine/";
       locations."^~ /art/quine/guests/" = {
-        alias = "/var/lib/quine-runtimes/guests/";
+        alias = "${quineRuntimes}/guests/";
         extraConfig = ''
           etag on;
           add_header Cross-Origin-Opener-Policy "same-origin" always;
@@ -112,7 +113,7 @@ in
         '';
       };
       locations."^~ /art/quine/tools/" = {
-        alias = "/var/lib/quine-runtimes/tools/";
+        alias = "${quineRuntimes}/tools/";
         extraConfig = ''
           etag on;
           add_header Cross-Origin-Opener-Policy "same-origin" always;
