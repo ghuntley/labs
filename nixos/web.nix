@@ -149,6 +149,46 @@ in
         add_header Accept-Ranges "bytes";
       '';
 
+      # Multiquine (mqc) — O(N) General Multiquine DSL Compiler & live 5-way Wasm Pentaquine (/art/multiquine/).
+      # Reuses the immutable Blood Ouroboros Wasm guest runtimes in the Nix store via ^~ alias (zero duplicate blobs in git).
+      locations."= /art/multiquine".return = "302 /art/multiquine/";
+      locations."^~ /art/multiquine/runtimes/" = {
+        alias = "${quineRuntimes}/guests/";
+        extraConfig = ''
+          etag on;
+          add_header Cross-Origin-Opener-Policy "same-origin" always;
+          add_header Cross-Origin-Embedder-Policy "require-corp" always;
+          add_header Cross-Origin-Resource-Policy "same-origin" always;
+          add_header Cache-Control "public, max-age=2592000, immutable";
+          add_header Cloudflare-CDN-Cache-Control "public, max-age=2592000, immutable";
+        '';
+      };
+      locations."/art/multiquine/".extraConfig = ''
+        etag on;
+        add_header Cross-Origin-Opener-Policy "same-origin" always;
+        add_header Cross-Origin-Embedder-Policy "require-corp" always;
+        add_header Cross-Origin-Resource-Policy "same-origin" always;
+        add_header Cache-Control "public, max-age=300, stale-while-revalidate=86400";
+        add_header Cloudflare-CDN-Cache-Control "public, max-age=300, stale-while-revalidate=86400, stale-if-error=604800";
+      '';
+      locations."~ ^/art/multiquine/.*\\.(json|txt|js|css|png|jpg|webp|svg)$".extraConfig = ''
+        etag on;
+        add_header Cross-Origin-Opener-Policy "same-origin" always;
+        add_header Cross-Origin-Embedder-Policy "require-corp" always;
+        add_header Cross-Origin-Resource-Policy "same-origin" always;
+        add_header Cache-Control "public, max-age=3600, stale-while-revalidate=86400, stale-if-error=604800";
+        add_header Cloudflare-CDN-Cache-Control "public, max-age=86400, stale-while-revalidate=86400, stale-if-error=604800";
+      '';
+      locations."~ ^/art/multiquine/.*\\.(mp4|wasm)$".extraConfig = ''
+        etag on;
+        add_header Cross-Origin-Opener-Policy "same-origin" always;
+        add_header Cross-Origin-Embedder-Policy "require-corp" always;
+        add_header Cross-Origin-Resource-Policy "same-origin" always;
+        add_header Cache-Control "public, max-age=604800, stale-while-revalidate=86400, stale-if-error=2592000";
+        add_header Cloudflare-CDN-Cache-Control "public, max-age=2592000, stale-while-revalidate=86400, stale-if-error=2592000";
+        add_header Accept-Ranges "bytes";
+      '';
+
       # games/ (packages/games.nix). Redirects are 302s so browsers don't
       # cache them, and the explicit slash redirects pre-empt nginx's own
       # 301 for directories.

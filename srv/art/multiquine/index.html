@@ -1,0 +1,1636 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MULTIQUINE (mqc) — 3D Pentagram &amp; K_N Live WebAssembly Visualiser</title>
+<meta name="description" content="Real in-browser WebAssembly 5-way pentaquine and general O(N) K_N multiquine compiler (mqc). Execute all 25 directed edges live in Wasm with byte-for-byte SHA-256 verification.">
+
+<!-- Open Graph -->
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="GHUNTLEY.COM">
+<meta property="og:title" content="MULTIQUINE (mqc) — 5-Way Pentaquine → K_N General DSL">
+<meta property="og:description" content="Execute a complete K_5 directed multiquine live inside your browser via WebAssembly, and scale from Θ(N²) hand-crafted spaghetti to Θ(N) declarative .mq specs.">
+<meta property="og:url" content="https://labs.ghuntley.com/art/multiquine/">
+<meta property="og:image" content="https://labs.ghuntley.com/art/multiquine/og-preview.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+
+<!-- Twitter Card -->
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="MULTIQUINE (mqc) — 5-Way Pentaquine → K_N General DSL">
+<meta name="twitter:description" content="Interactive 3D pentagram executing real Ruby, Python, Lua, JavaScript (QuickJS), and PHP WebAssembly runtimes across all 25 directed edges.">
+<meta name="twitter:image" content="https://labs.ghuntley.com/art/multiquine/og-preview.png">
+
+<style>
+  :root {
+    --bg: #070104;
+    --bg-elev: #110309;
+    --panel: #14040a;
+    --panel-2: #1a060e;
+    --border: #481322;
+    --border-bright: #7d1e38;
+    --text: #efe9ec;
+    --muted: #ab8f99;
+    --crimson: #e01834;
+    --lred: #ff6e80;
+    --emerald: #00e676;
+    --emerald-bg: #07331d;
+    --cyan: #38d6ff;
+    --gold: #ffd94a;
+    --purple: #b072ff;
+    --mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
+  }
+
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: radial-gradient(circle at 50% -10%, #2a0410 0%, var(--bg) 52%, #030106 100%);
+    color: var(--text);
+    font-family: var(--mono);
+    line-height: 1.5;
+    overflow-x: hidden;
+    min-height: 100vh;
+  }
+
+  a { color: var(--cyan); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+
+  /* Subtle full-page CRT scanline layer when enabled */
+  body.crt-on::after {
+    content: "";
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 900;
+    background: repeating-linear-gradient(
+      to bottom,
+      rgba(0, 0, 0, 0) 0px,
+      rgba(0, 0, 0, 0) 2px,
+      rgba(0, 0, 0, 0.16) 3px,
+      rgba(0, 0, 0, 0.16) 4px
+    );
+    opacity: 0.55;
+  }
+
+  /* Header */
+  header {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 18px;
+    background: rgba(9, 2, 6, 0.94);
+    backdrop-filter: blur(8px);
+    border-bottom: 2px solid var(--border);
+    flex-wrap: wrap;
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+  }
+
+  .brand-pill {
+    background: var(--crimson);
+    border: 1px solid var(--lred);
+    color: #fff;
+    padding: 3px 8px;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.1em;
+    white-space: nowrap;
+  }
+
+  .brand-title h1 {
+    margin: 0;
+    font-size: 15px;
+    letter-spacing: 0.11em;
+    color: #fff;
+    line-height: 1.15;
+  }
+
+  .brand-title span {
+    font-size: 10px;
+    color: var(--lred);
+    letter-spacing: 0.08em;
+    display: block;
+  }
+
+  .header-nav {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    flex-wrap: wrap;
+  }
+
+  .btn, .nav-link {
+    font-family: inherit;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 6px 10px;
+    border: 1px solid var(--border-bright);
+    background: #1b050d;
+    color: var(--text);
+    cursor: pointer;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    transition: border-color 0.12s, background 0.12s, color 0.12s;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    white-space: nowrap;
+  }
+  .btn:hover, .nav-link:hover {
+    border-color: #fff;
+    color: #fff;
+    text-decoration: none;
+    background: #2b0916;
+  }
+  .btn.active {
+    background: var(--emerald-bg);
+    border-color: var(--emerald);
+    color: #b4ffd8;
+  }
+  .btn.primary {
+    background: linear-gradient(180deg, #e31c3a 0%, #9b0c22 100%);
+    border-color: #ff7c8f;
+    color: #fff;
+  }
+  .btn.primary:hover {
+    background: linear-gradient(180deg, #ff2b4a 0%, #b5112a 100%);
+  }
+  .btn.cyan {
+    background: #062133;
+    border-color: var(--cyan);
+    color: #c2f2ff;
+  }
+  .btn.gold {
+    background: #2e2404;
+    border-color: var(--gold);
+    color: #ffea94;
+  }
+  .btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+
+  .shell {
+    max-width: 1520px;
+    margin: 0 auto;
+    padding: 14px 18px 48px;
+  }
+
+  /* Hero Grid */
+  .hero-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.32fr) minmax(350px, 0.92fr);
+    gap: 14px;
+    align-items: stretch;
+  }
+  @media (max-width: 1060px) {
+    .hero-grid { grid-template-columns: 1fr; }
+  }
+
+  /* 3D Pentagram Stage */
+  .stage-card {
+    position: relative;
+    background: #050003;
+    border: 2px solid var(--border-bright);
+    box-shadow: 0 0 44px rgba(224, 24, 52, 0.18), inset 0 0 30px rgba(0, 0, 0, 0.75);
+    min-height: 490px;
+    height: 520px;
+    overflow: hidden;
+    border-radius: 4px;
+  }
+  @media (max-width: 680px) {
+    .stage-card { height: 380px; min-height: 360px; }
+  }
+  .stage-card:fullscreen {
+    width: 100vw;
+    height: 100vh;
+    border-radius: 0;
+    border: none;
+  }
+
+  .stage-card canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+  #overlay-canvas {
+    cursor: grab;
+  }
+  #overlay-canvas:active {
+    cursor: grabbing;
+  }
+
+  .stage-hud-top {
+    position: absolute;
+    top: 10px;
+    left: 12px;
+    right: 12px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    pointer-events: none;
+    z-index: 10;
+    flex-wrap: wrap;
+  }
+  .stage-hud-top > * { pointer-events: auto; }
+
+  .mode-switch {
+    display: inline-flex;
+    border: 1px solid var(--border-bright);
+    background: rgba(10, 2, 6, 0.85);
+  }
+  .mode-switch button {
+    border: none;
+    background: transparent;
+    color: var(--muted);
+    font-family: inherit;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 5px 10px;
+    cursor: pointer;
+    letter-spacing: 0.06em;
+  }
+  .mode-switch button.selected {
+    background: var(--crimson);
+    color: #fff;
+  }
+  .mode-switch button.selected.kn {
+    background: #0d4b7a;
+    color: #c7f0ff;
+  }
+
+  .hud-chip {
+    background: rgba(10, 2, 6, 0.84);
+    border: 1px solid var(--border-bright);
+    padding: 4px 9px;
+    font-size: 11px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.05em;
+    color: var(--text);
+  }
+  .hud-chip.ok { border-color: var(--emerald); color: #a7ffd2; }
+
+  .stage-hud-bottom {
+    position: absolute;
+    bottom: 10px;
+    right: 12px;
+    display: flex;
+    gap: 6px;
+    align-items: center;
+    pointer-events: none;
+    z-index: 10;
+  }
+  .hint-pill {
+    background: rgba(8, 2, 6, 0.78);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    color: rgba(239, 233, 236, 0.75);
+    font-size: 10px;
+    padding: 3px 7px;
+    letter-spacing: 0.04em;
+  }
+
+  /* Right Control Panel */
+  .control-card {
+    background: linear-gradient(180deg, rgba(22, 5, 12, 0.96), rgba(11, 2, 7, 0.98));
+    border: 2px solid var(--border);
+    border-radius: 4px;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    height: 520px;
+    overflow: hidden;
+  }
+  @media (max-width: 1060px) {
+    .control-card { height: auto; }
+  }
+
+  .panel-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 6px;
+    gap: 8px;
+  }
+  .panel-header h2 {
+    margin: 0;
+    font-size: 12px;
+    letter-spacing: 0.1em;
+    color: #fff;
+    text-transform: uppercase;
+  }
+  .panel-header .meta {
+    font-size: 11px;
+    color: var(--emerald);
+    font-variant-numeric: tabular-nums;
+    font-weight: 700;
+  }
+
+  /* 5x5 Matrix */
+  .matrix-wrap {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
+  .matrix-grid {
+    display: grid;
+    grid-template-columns: 44px repeat(5, minmax(0, 1fr));
+    gap: 4px;
+    font-variant-numeric: tabular-nums;
+  }
+  .m-corner, .m-col-hdr, .m-row-hdr {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 0.05em;
+    color: var(--muted);
+    padding: 4px 2px;
+    user-select: none;
+  }
+  .m-corner {
+    font-size: 9px;
+    color: var(--lred);
+  }
+  .m-row-hdr, .m-col-hdr {
+    cursor: pointer;
+    border: 1px solid transparent;
+    border-radius: 2px;
+    transition: border-color 0.12s, background 0.12s;
+  }
+  .m-row-hdr:hover, .m-col-hdr:hover {
+    border-color: var(--border-bright);
+    background: rgba(255, 255, 255, 0.04);
+    color: #fff;
+  }
+  .dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    display: inline-block;
+    margin-right: 4px;
+    flex-shrink: 0;
+  }
+
+  .m-cell {
+    position: relative;
+    height: 44px;
+    border: 1px solid var(--border);
+    background: #14050b;
+    color: var(--muted);
+    font-family: inherit;
+    font-size: 10px;
+    padding: 3px 2px;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 1px;
+    border-radius: 2px;
+    transition: border-color 0.12s, background 0.12s, transform 0.08s;
+  }
+  .m-cell:hover {
+    border-color: var(--cyan);
+    background: #1e0a16;
+    color: #fff;
+    z-index: 2;
+  }
+  .m-cell.diag {
+    border-color: #6b2940;
+    background: #1d0710;
+  }
+  .m-cell.running {
+    border-color: #fff;
+    background: #3d1224;
+    color: #fff;
+    box-shadow: 0 0 12px rgba(255, 255, 255, 0.35);
+    animation: cellPulse 0.45s infinite alternate;
+  }
+  .m-cell.ok {
+    background: linear-gradient(180deg, #0b4a2b 0%, #062b19 100%);
+    border-color: var(--emerald);
+    color: #d6ffea;
+  }
+  .m-cell.fail {
+    background: #4d0d16;
+    border-color: #ff4757;
+    color: #ffd0d4;
+  }
+  .m-cell .c-edge {
+    font-size: 9px;
+    font-weight: 800;
+    letter-spacing: 0.02em;
+    opacity: 0.85;
+  }
+  .m-cell .c-time {
+    font-size: 10px;
+    font-weight: 700;
+    color: inherit;
+  }
+  .m-cell .c-bytes {
+    font-size: 8.5px;
+    opacity: 0.72;
+  }
+  @keyframes cellPulse {
+    from { transform: scale(1); }
+    to { transform: scale(1.04); }
+  }
+
+  /* Mode Action Bar */
+  .action-row {
+    display: grid;
+    grid-template-columns: 1.4fr 1fr;
+    gap: 6px;
+  }
+  .action-row-2 {
+    display: grid;
+    grid-template-columns: 1fr 0.7fr;
+    gap: 6px;
+  }
+  .action-row button, .action-row-2 button {
+    justify-content: center;
+    padding: 8px 6px;
+    font-size: 10.5px;
+  }
+
+  /* Runtime Chips */
+  .runtime-strip {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 4px;
+    border-top: 1px solid var(--border);
+    padding-top: 8px;
+  }
+  .rt-chip {
+    background: #0d0307;
+    border: 1px solid var(--border);
+    padding: 4px 3px;
+    font-size: 9px;
+    text-align: center;
+    cursor: pointer;
+    border-radius: 2px;
+    font-variant-numeric: tabular-nums;
+    position: relative;
+    overflow: hidden;
+  }
+  .rt-chip .rt-bar {
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    height: 2px;
+    background: var(--cyan);
+    width: 0%;
+    transition: width 0.08s linear;
+  }
+  .rt-chip.ready { border-color: var(--emerald); color: #b5ffda; }
+  .rt-chip.ready .rt-bar { width: 100%; background: var(--emerald); }
+  .rt-chip.lazy { border-color: var(--gold); color: #ffe899; }
+  .rt-chip.err { border-color: #ff4757; color: #ffabb4; }
+  .rt-chip b { display: block; font-size: 10px; }
+
+  /* FIXED-HEIGHT Telemetry / Live NET STREAM Bar (Zero vertical bounce!) */
+  .telemetry-bar {
+    margin-top: 12px;
+    height: 86px;
+    min-height: 86px;
+    max-height: 86px;
+    background: linear-gradient(90deg, #0d0207 0%, #14050c 50%, #0d0207 100%);
+    border: 2px solid var(--border);
+    border-radius: 4px;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(120px, 0.8fr)) minmax(260px, 1.8fr);
+    gap: 10px;
+    padding: 8px 14px;
+    align-items: center;
+    overflow: hidden;
+    font-variant-numeric: tabular-nums;
+  }
+  @media (max-width: 960px) {
+    .telemetry-bar {
+      height: auto;
+      max-height: none;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  .tel-box {
+    border-right: 1px solid rgba(255, 255, 255, 0.08);
+    padding-right: 10px;
+    overflow: hidden;
+    white-space: nowrap;
+  }
+  .tel-box:last-child { border-right: none; padding-right: 0; }
+  .tel-label {
+    font-size: 9.5px;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.09em;
+  }
+  .tel-val {
+    font-size: 19px;
+    font-weight: 800;
+    color: #fff;
+    line-height: 1.25;
+  }
+  .tel-val.emerald { color: var(--emerald); }
+  .tel-val.cyan { color: var(--cyan); }
+  .tel-val.gold { color: var(--gold); }
+  .tel-sub {
+    font-size: 10px;
+    color: var(--muted);
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .net-stream {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 3px;
+    height: 100%;
+    overflow: hidden;
+  }
+  .net-line {
+    font-size: 10.5px;
+    color: #d6cdd1;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .net-line .tag {
+    color: var(--emerald);
+    font-weight: 800;
+    margin-right: 6px;
+  }
+  .net-line .tag.warn { color: var(--gold); }
+  .net-line .tag.err { color: #ff5b6b; }
+  .net-line .tag.info { color: var(--cyan); }
+  .net-progress-track {
+    height: 5px;
+    width: 100%;
+    background: #230912;
+    border-radius: 2px;
+    overflow: hidden;
+  }
+  .net-progress-fill {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, var(--cyan), var(--emerald));
+    transition: width 0.08s linear;
+  }
+
+  /* Below-the-fold sections */
+  .sections {
+    margin-top: 26px;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+  }
+
+  .card {
+    background: linear-gradient(180deg, rgba(20, 5, 11, 0.94), rgba(10, 2, 7, 0.96));
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 20px 22px;
+  }
+  .card h2 {
+    margin: 0 0 10px;
+    font-size: 16px;
+    letter-spacing: 0.08em;
+    color: #fff;
+    text-transform: uppercase;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .card h2 .kicker {
+    font-size: 10px;
+    background: var(--crimson);
+    color: #fff;
+    padding: 2px 7px;
+    letter-spacing: 0.1em;
+  }
+  .card p {
+    margin: 8px 0;
+    font-size: 13px;
+    color: #ddd3d7;
+    max-width: 92ch;
+  }
+  .card code {
+    background: #240914;
+    border: 1px solid #4d192b;
+    padding: 1px 5px;
+    color: #ffd1dc;
+    font-size: 12px;
+  }
+
+  .two-col {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+    margin-top: 12px;
+  }
+  @media (max-width: 860px) {
+    .two-col { grid-template-columns: 1fr; }
+  }
+
+  .sub-box {
+    background: #0c0206;
+    border: 1px solid var(--border);
+    padding: 14px;
+    border-radius: 3px;
+  }
+  .sub-box h3 {
+    margin: 0 0 8px;
+    font-size: 12px;
+    letter-spacing: 0.08em;
+    color: var(--cyan);
+    text-transform: uppercase;
+  }
+  .sub-box.crimson h3 { color: var(--lred); }
+  .sub-box.emerald h3 { color: var(--emerald); }
+
+  table.compare {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 12px;
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+  }
+  table.compare th, table.compare td {
+    border: 1px solid var(--border);
+    padding: 8px 10px;
+    text-align: left;
+  }
+  table.compare th {
+    background: #1f0610;
+    color: #fff;
+    font-size: 11px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+  table.compare td.good { color: #a7ffd2; font-weight: 700; }
+  table.compare td.bad { color: #ff9ba6; }
+
+  .payload-banner {
+    margin-top: 14px;
+    padding: 12px 14px;
+    background: #080205;
+    border: 1px dashed var(--gold);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+  }
+  .payload-banner .seg {
+    padding: 3px 8px;
+    border-radius: 2px;
+    font-weight: 700;
+  }
+  .seg.id { background: #3b1020; color: #ff8ea0; border: 1px solid #ff2a55; }
+  .seg.pfx { background: #0c2638; color: #8ee5ff; border: 1px solid #38b6ff; }
+  .seg.sfx { background: #261440; color: #d8b8ff; border: 1px solid #b072ff; }
+  .seg.body { background: #08301b; color: #9effc8; border: 1px solid #00e676; }
+
+  /* Corpus Coverage Bar */
+  .corpus-stats {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+    margin: 14px 0;
+  }
+  @media (max-width: 680px) {
+    .corpus-stats { grid-template-columns: 1fr; }
+  }
+  .stat-tile {
+    background: #0c0206;
+    border: 1px solid var(--border);
+    padding: 12px 14px;
+  }
+  .stat-tile .n {
+    font-size: 28px;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.15;
+  }
+  .stat-tile .l {
+    font-size: 11px;
+    color: var(--muted);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    margin-top: 3px;
+  }
+
+  .coverage-bar {
+    height: 22px;
+    width: 100%;
+    background: #170812;
+    border: 1px solid var(--border-bright);
+    display: flex;
+    overflow: hidden;
+    border-radius: 2px;
+  }
+  .cov-a {
+    background: linear-gradient(90deg, #00c864, #38d6ff);
+    height: 100%;
+    min-width: 2%;
+    transition: width 0.6s ease;
+  }
+  .cov-b {
+    background: linear-gradient(90deg, #701933, #c41838);
+    height: 100%;
+    flex: 1;
+  }
+  .cov-legend {
+    display: flex;
+    justify-content: space-between;
+    font-size: 11px;
+    color: var(--muted);
+    margin-top: 6px;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  /* Trailer */
+  .trailer-frame {
+    margin-top: 12px;
+    border: 2px solid var(--border-bright);
+    background: #000;
+    border-radius: 4px;
+    overflow: hidden;
+    aspect-ratio: 16 / 9;
+    max-width: 960px;
+  }
+  .trailer-frame video {
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+
+  /* Inspector Modal / Slide-Over Drawer */
+  .drawer-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.72);
+    z-index: 500;
+    display: none;
+    justify-content: flex-end;
+  }
+  .drawer-backdrop.open { display: flex; }
+  .drawer {
+    width: min(740px, 96vw);
+    height: 100%;
+    background: #0f0308;
+    border-left: 2px solid var(--crimson);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    box-shadow: -12px 0 40px rgba(0, 0, 0, 0.7);
+  }
+  .drawer-head {
+    padding: 14px 16px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    background: #17050c;
+  }
+  .drawer-head h3 {
+    margin: 0;
+    font-size: 15px;
+    color: #fff;
+    letter-spacing: 0.08em;
+  }
+  .drawer-tabs {
+    display: flex;
+    gap: 4px;
+    padding: 8px 16px;
+    border-bottom: 1px solid var(--border);
+    background: #12040a;
+    flex-wrap: wrap;
+  }
+  .drawer-body {
+    flex: 1;
+    overflow: auto;
+    padding: 14px 16px;
+    font-size: 12px;
+  }
+  .sha-box {
+    background: #070104;
+    border: 1px solid var(--border);
+    padding: 10px 12px;
+    margin-bottom: 12px;
+    font-size: 11px;
+    word-break: break-all;
+  }
+  .sha-box.match { border-color: var(--emerald); }
+  .sha-box .lbl { color: var(--muted); font-size: 10px; letter-spacing: 0.07em; }
+  .code-pre {
+    background: #050103;
+    border: 1px solid var(--border);
+    padding: 12px;
+    overflow: auto;
+    max-height: 460px;
+    white-space: pre-wrap;
+    word-break: break-all;
+    font-size: 11px;
+    color: #c8f7df;
+    margin: 0;
+  }
+
+  footer {
+    margin-top: 28px;
+    padding-top: 16px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+    font-size: 11px;
+    color: var(--muted);
+  }
+</style>
+</head>
+<body class="crt-on">
+
+<header>
+  <div class="brand">
+    <span class="brand-pill">GHUNTLEY.COM · MULTIQUINE</span>
+    <div class="brand-title">
+      <h1>MQC // PENTAQUINE → K<sub>N</sub></h1>
+      <span>5-WAY LIVE WEBASSEMBLY MULTISWITCH &amp; O(N) QUINE COMPILER</span>
+    </div>
+  </div>
+  <nav class="header-nav">
+    <a class="nav-link" href="https://labs.ghuntley.com/art/quine/" target="_blank" rel="noopener">Blood Ouroboros 9,502 ↗</a>
+    <a class="nav-link" href="https://github.com/ghuntley/multiquine" target="_blank" rel="noopener">Source Code (GitHub) ↗</a>
+    <button class="btn" id="btn-sid" type="button">SID: OFF</button>
+    <button class="btn active" id="btn-crt" type="button">CRT: ON</button>
+    <button class="btn active" id="btn-drip" type="button">DRIP: ON</button>
+    <button class="btn" id="btn-fs" type="button">[ ] FULLSCREEN</button>
+  </nav>
+</header>
+
+<div class="shell">
+  <!-- HERO STAGE -->
+  <section class="hero-grid">
+    <!-- 3D Pentagram / KN Hypergraph -->
+    <div class="stage-card" id="stage-card">
+      <canvas id="gl-canvas"></canvas>
+      <canvas id="overlay-canvas"></canvas>
+
+      <div class="stage-hud-top">
+        <div class="mode-switch" role="group" aria-label="Graph topology view">
+          <button type="button" id="btn-mode-k5" class="selected">K5 PENTAGRAM</button>
+          <button type="button" id="btn-mode-kn">KN HYPERGRAPH</button>
+        </div>
+        <div class="hud-chip ok" id="hud-verified">VERIFIED: 0 / 25</div>
+      </div>
+
+      <div class="stage-hud-bottom">
+        <span class="hint-pill">MOVE MOUSE: PARALLAX</span>
+        <span class="hint-pill">DRAG: ORBIT</span>
+        <span class="hint-pill">CLICK NODE: INSPECT .MQ</span>
+        <span class="hint-pill">KEY F: FULLSCREEN</span>
+      </div>
+    </div>
+
+    <!-- Live 5x5 Matrix & Controls -->
+    <aside class="control-card">
+      <div class="panel-header">
+        <h2>Live 5×5 Transition Matrix</h2>
+        <span class="meta" id="matrix-meta">25 DIRECTED EDGES</span>
+      </div>
+
+      <div class="matrix-wrap">
+        <div class="matrix-grid" id="matrix-grid"></div>
+      </div>
+
+      <div class="action-row">
+        <button class="btn primary" id="btn-eulerian" type="button">▶ EULERIAN 25-EDGE TOUR</button>
+        <button class="btn cyan" id="btn-self" type="button">◎ SELF-QUINE BURST</button>
+      </div>
+      <div class="action-row-2">
+        <button class="btn gold" id="btn-walk" type="button">∞ RANDOM WALK</button>
+        <button class="btn" id="btn-stop" type="button">■ STOP</button>
+      </div>
+
+      <div class="runtime-strip" id="runtime-strip"></div>
+    </aside>
+  </section>
+
+  <!-- FIXED-HEIGHT TELEMETRY & LIVE NET STREAM BAR -->
+  <section class="telemetry-bar" aria-live="polite">
+    <div class="tel-box">
+      <div class="tel-label">Active Transition</div>
+      <div class="tel-val cyan" id="tel-edge">IDLE</div>
+      <div class="tel-sub" id="tel-mode">Click any cell or launch tour</div>
+    </div>
+    <div class="tel-box">
+      <div class="tel-label">Last Wasm Exec</div>
+      <div class="tel-val" id="tel-ms">— ms</div>
+      <div class="tel-sub" id="tel-bytes">0 bytes emitted</div>
+    </div>
+    <div class="tel-box">
+      <div class="tel-label">Verified Edges</div>
+      <div class="tel-val emerald" id="tel-verified">0 / 25</div>
+      <div class="tel-sub" id="tel-sha">SHA-256 exact match oracle</div>
+    </div>
+    <div class="tel-box">
+      <div class="tel-label">Corpus Coverage</div>
+      <div class="tel-val gold" id="tel-tier">—</div>
+      <div class="tel-sub" id="tel-corpus-sub">Tier A K<sub>N</sub> / 9,502 total</div>
+    </div>
+    <div class="net-stream">
+      <div class="net-line" id="net-line-1"><span class="tag info">NET STREAM</span> Initializing Wasm worker…</div>
+      <div class="net-line" id="net-line-2"><span class="tag">WASM</span> Ready to execute Ruby · Python · Lua · QuickJS · PHP in-browser</div>
+      <div class="net-progress-track"><div class="net-progress-fill" id="net-progress"></div></div>
+    </div>
+  </section>
+
+  <!-- BELOW THE FOLD DEEP DIVE -->
+  <div class="sections">
+    <!-- 1. Quine Relay vs Multiquine -->
+    <section class="card">
+      <h2><span class="kicker">CONCEPT</span> Quine Relay vs. Multiquine</h2>
+      <p>
+        A classic <strong>quine relay</strong> — popularized by Yusuke Endoh (<code>@mametter</code>) with
+        <a href="https://github.com/mame/quine-relay" target="_blank" rel="noopener"><code>quine-relay</code></a>
+        and pushed to 9,502 stages in <a href="https://labs.ghuntley.com/art/quine/" target="_blank" rel="noopener">Blood Ouroboros</a> —
+        is a giant <em>one-way ring</em>: language 1 prints language 2, which prints language 3, all the way back to language 1.
+        Each program only ever knows how to emit <em>one</em> fixed successor.
+      </p>
+      <p>
+        A <strong>multiquine</strong> (formalized by <strong>David Madore</strong> and brought back to the timeline by
+        Rijnard van Tonder <code>@rvtond</code> in
+        <a href="https://github.com/rvantonder/pentaquine" target="_blank" rel="noopener"><code>rvantonder/pentaquine</code></a>
+        and the <a href="https://x.com/rvtond/status/2138641195903619506" target="_blank" rel="noopener">challenge tweet</a>)
+        is a <em>complete directed graph</em> <i>K<sub>N</sub></i>: every program accepts a command-line target argument and prints the exact
+        source code of <strong>any</strong> language in the clique — including itself (<i>i</i> → <i>i</i>, a true self-quine) and every
+        cross-language edge (<i>i</i> → <i>j</i>) across all <i>N</i><sup>2</sup> transitions.
+      </p>
+      <div class="two-col">
+        <div class="sub-box crimson">
+          <h3>Quine Relay (Cycle C<sub>N</sub>)</h3>
+          <p style="font-size:12px;margin:0;">
+            1 outgoing edge per language (<i>N</i> total edges).<br>
+            Takes zero arguments. Always follows the single fixed ring
+            <code>A → B → C → … → A</code>. Great for massive chains like <code>@mametter/quine-relay</code> and Blood Ouroboros (9,502 stages).
+          </p>
+        </div>
+        <div class="sub-box emerald">
+          <h3>Multiquine (Complete Digraph K<sub>N</sub>)</h3>
+          <p style="font-size:12px;margin:0;">
+            <i>N</i> outgoing edges per language (<i>N</i><sup>2</sup> total edges).<br>
+            Pass any target id on the CLI (e.g. <code>lua prog.lua php</code>) and it emits the exact canonical program for that target.
+            Any closed Eulerian circuit visits all 25 edges in a single unbroken run.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. O(N^2) Legacy vs O(N) mqc General DSL -->
+    <section class="card">
+      <h2><span class="kicker">ARCHITECTURE</span> &Theta;(N<sup>2</sup>) Legacy vs. &Theta;(N) <code>mqc</code> General Multiquine DSL</h2>
+      <p>
+        Naive multiquines require writing a custom quoter/escaper for every ordered pair of languages — <strong><i>N</i>(<i>N</i> − 1) brittle escaping routines</strong>.
+        At <i>N</i> = 5, that is 20 escape functions. At <i>N</i> = 100, that is 9,900.
+        <code>mqc</code> collapses that quadratic cliff to <strong>strictly linear &Theta;(<i>N</i>)</strong>: each language needs only
+        <em>one</em> declarative <code>.mq</code> spec describing how to decode hex and print a single universal payload array.
+      </p>
+
+      <div class="payload-banner">
+        <span style="color:var(--gold);font-weight:800;">PURE-ASCII PAYLOAD TRICK:</span>
+        <span class="seg id">id</span>:
+        <span class="seg pfx">prefix_hex</span>:
+        <span class="seg sfx">suffix_hex</span>:
+        <span class="seg body">body_hex</span>
+        <span style="color:var(--muted);font-size:11px;">(Zero quote/backslash escaping across every language on earth — only <code>[0-9a-f:]</code>!)</span>
+      </div>
+
+      <div class="two-col" style="align-items:center;">
+        <div>
+          <table class="compare">
+            <thead>
+              <tr>
+                <th>Metric</th>
+                <th>Naive Hand-Coded</th>
+                <th><code>mqc</code> General DSL</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Escaping rules needed</td>
+                <td class="bad">&Theta;(N<sup>2</sup>) — N(N−1) pairs</td>
+                <td class="good">&Theta;(N) — 1 .mq spec / lang</td>
+              </tr>
+              <tr>
+                <td>Adding language N+1</td>
+                <td class="bad">Rewrite all N existing langs</td>
+                <td class="good">Add 1 .mq file, rebuild</td>
+              </tr>
+              <tr>
+                <td>At N = 5 (Pentaquine)</td>
+                <td class="bad">20 pair escapers</td>
+                <td class="good">5 specs</td>
+              </tr>
+              <tr>
+                <td>At N = 50</td>
+                <td class="bad">2,450 pair escapers</td>
+                <td class="good">50 specs</td>
+              </tr>
+              <tr>
+                <td>At N = 500</td>
+                <td class="bad">249,500 pair escapers</td>
+                <td class="good">500 specs</td>
+              </tr>
+              <tr>
+                <td>Self-loop &amp; cross-edge</td>
+                <td>Ad-hoc per pair</td>
+                <td class="good">Identical O(1) dispatch loop</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Inline SVG scaling chart -->
+        <div class="sub-box" style="padding:12px;">
+          <svg viewBox="0 0 420 220" width="100%" height="220" role="img" aria-label="Quadratic vs Linear scaling chart">
+            <rect x="0" y="0" width="420" height="220" fill="#070104"/>
+            <!-- Grid lines -->
+            <g stroke="#2a0d18" stroke-width="1">
+              <line x1="52" y1="30" x2="395" y2="30"/>
+              <line x1="52" y1="70" x2="395" y2="70"/>
+              <line x1="52" y1="110" x2="395" y2="110"/>
+              <line x1="52" y1="150" x2="395" y2="150"/>
+              <line x1="52" y1="184" x2="395" y2="184"/>
+            </g>
+            <!-- Axes -->
+            <line x1="52" y1="22" x2="52" y2="184" stroke="#7d1e38" stroke-width="1.5"/>
+            <line x1="52" y1="184" x2="395" y2="184" stroke="#7d1e38" stroke-width="1.5"/>
+            <!-- O(N^2) curve -->
+            <path d="M52,184 Q165,180 245,142 T392,26" fill="none" stroke="#ff2a55" stroke-width="3"/>
+            <path d="M52,184 Q165,180 245,142 T392,26 L392,184 Z" fill="rgba(255,42,85,0.12)"/>
+            <!-- O(N) mqc line -->
+            <line x1="52" y1="184" x2="392" y2="164" stroke="#00e676" stroke-width="3"/>
+            <!-- Labels -->
+            <text x="278" y="48" fill="#ff7c8f" font-family="monospace" font-size="11" font-weight="700">Θ(N²) LEGACY</text>
+            <text x="278" y="62" fill="#c99ca4" font-family="monospace" font-size="9">249,500 rules @ N=500</text>
+            <text x="266" y="154" fill="#00e676" font-family="monospace" font-size="11" font-weight="700">Θ(N) mqc DSL</text>
+            <text x="266" y="177" fill="#9becc0" font-family="monospace" font-size="9">500 .mq specs @ N=500</text>
+            <text x="12" y="34" fill="#ab8f99" font-family="monospace" font-size="9">250k</text>
+            <text x="18" y="114" fill="#ab8f99" font-family="monospace" font-size="9">125k</text>
+            <text x="36" y="187" fill="#ab8f99" font-family="monospace" font-size="9">0</text>
+            <text x="52" y="202" fill="#ab8f99" font-family="monospace" font-size="9">N=5</text>
+            <text x="208" y="202" fill="#ab8f99" font-family="monospace" font-size="9">N=250</text>
+            <text x="366" y="202" fill="#ab8f99" font-family="monospace" font-size="9">N=500</text>
+          </svg>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. 9,502-Language Corpus Coverage Panel -->
+    <section class="card">
+      <h2><span class="kicker">CORPUS</span> 9,502-Language Corpus Coverage Panel</h2>
+      <p>
+        Across the full 9,502-language Blood Ouroboros corpus, languages divide cleanly into
+        <strong>Tier A</strong> (full multiquine nodes supporting CLI args, hex decoding, loops, and dynamic dispatch) and
+        <strong>Tier B</strong> (print-only relay leaves suitable for one-way chain stages).
+        The counts below update directly from <code>./data/multiquine_manifest.json</code>.
+      </p>
+      <div class="corpus-stats">
+        <div class="stat-tile">
+          <div class="n" style="color:var(--emerald);" id="stat-tier-a">—</div>
+          <div class="l">Tier A — Full Multiquine Nodes (K<sub>N</sub>)</div>
+        </div>
+        <div class="stat-tile">
+          <div class="n" style="color:var(--lred);" id="stat-tier-b">—</div>
+          <div class="l">Tier B — Print-Only Relay Leaves</div>
+        </div>
+        <div class="stat-tile">
+          <div class="n" style="color:var(--gold);" id="stat-total">9,502</div>
+          <div class="l">Total Corpus Languages</div>
+        </div>
+      </div>
+      <div class="coverage-bar" role="progressbar" aria-label="Tier A vs Tier B corpus coverage">
+        <div class="cov-a" id="cov-a-bar" style="width:5%;"></div>
+        <div class="cov-b" id="cov-b-bar"></div>
+      </div>
+      <div class="cov-legend">
+        <span><span class="dot" style="background:var(--emerald);"></span>Tier A: Programmable K<sub>N</sub> multiquine nodes (<span id="cov-a-pct">—</span>)</span>
+        <span><span class="dot" style="background:var(--crimson);"></span>Tier B: Print-only relay leaves (<span id="cov-b-pct">—</span>)</span>
+      </div>
+    </section>
+
+    <!-- 4. 30-Second Announcement Trailer -->
+    <section class="card">
+      <h2><span class="kicker">TRAILER</span> 30-Second Announcement Trailer</h2>
+      <p>
+        Watch the 16:9 widescreen demoscene hype reel for <code>mqc</code> — built for the launch of the 5-way live Wasm
+        pentaquine and &Theta;(<i>N</i>) general multiquine compiler.
+      </p>
+      <div class="trailer-frame">
+        <video controls playsinline preload="metadata" poster="./og-preview.png">
+          <source src="./trailer/multiquine-16x9.mp4" type="video/mp4">
+          Your browser does not support HTML5 video.
+          <a href="./trailer/multiquine-16x9.mp4">Download multiquine-16x9.mp4</a>.
+        </video>
+      </div>
+    </section>
+  </div>
+
+  <footer>
+    <span>GHUNTLEY.COM · MULTIQUINE (<code>mqc</code>) · ZERO-DEPENDENCY BROWSER WASI/WASIX</span>
+    <span>Prior art: David Madore · <a href="https://github.com/rvantonder/pentaquine" target="_blank" rel="noopener">@rvtond pentaquine</a> · <a href="https://github.com/mame/quine-relay" target="_blank" rel="noopener">@mametter quine-relay</a></span>
+  </footer>
+</div>
+
+<!-- Click-to-Inspect Drawer -->
+<div class="drawer-backdrop" id="drawer-backdrop" aria-hidden="true">
+  <div class="drawer" role="dialog" aria-modal="true" aria-labelledby="drawer-title">
+    <div class="drawer-head">
+      <h3 id="drawer-title">INSPECT LANGUAGE</h3>
+      <div style="display:flex;gap:6px;">
+        <button class="btn cyan" id="drawer-run-self" type="button">▶ RUN i → i</button>
+        <button class="btn" id="drawer-copy" type="button">COPY</button>
+        <button class="btn" id="drawer-close" type="button">✕ CLOSE</button>
+      </div>
+    </div>
+    <div class="drawer-tabs">
+      <button class="btn active" data-tab="output" type="button">LIVE OUTPUT</button>
+      <button class="btn" data-tab="source" type="button">CANONICAL SOURCE</button>
+      <button class="btn" data-tab="spec" type="button">.MQ DSL SPEC</button>
+      <button class="btn" data-tab="body" type="button">O(1) UNIVERSAL BODY</button>
+    </div>
+    <div class="drawer-body">
+      <div class="sha-box" id="drawer-sha">
+        <div class="lbl">SHA-256 BYTE-FOR-BYTE ORACLE</div>
+        <div id="drawer-sha-expected">Expected: —</div>
+        <div id="drawer-sha-actual">Last run: —</div>
+      </div>
+      <pre class="code-pre" id="drawer-code"></pre>
+    </div>
+  </div>
+</div>
+
+<script type="module">
+  import { Pentagram3D } from "./js/pentagram3d.js";
+  import { SidAudio } from "./js/sid_audio.js";
+
+  const FALLBACK_CORE = [
+    { index: 0, id: "ruby", name: "Ruby", short: "RB", ext: ".rb", color: "#ff2a55", runtimeFile: "ruby.wasm", sizeHint: 8240000, lazy: false },
+    { index: 1, id: "python", name: "Python", short: "PY", ext: ".py", color: "#ffd94a", runtimeFile: "python.wasm", sizeHint: 26270000, lazy: true },
+    { index: 2, id: "lua", name: "Lua", short: "LUA", ext: ".lua", color: "#38b6ff", runtimeFile: "lua.wasm", sizeHint: 340000, lazy: false },
+    { index: 3, id: "js", name: "JavaScript", short: "QJS", ext: ".js", color: "#00e676", runtimeFile: "qjs.wasm", sizeHint: 1590000, lazy: false },
+    { index: 4, id: "php", name: "PHP", short: "PHP", ext: ".php", color: "#b072ff", runtimeFile: "php.wasm", sizeHint: 6260000, lazy: false },
+  ];
+
+  const state = {
+    core: FALLBACK_CORE.slice(),
+    verified: new Set(),
+    cells: new Map(), // "f:t" -> { ok, execMs, bytes, sha256, output }
+    lastOutputByNode: new Map(),
+    runtimes: new Map(), // runtimeFile -> { phase, bytes, totalBytes, mbps, compileMs, error }
+    drawerNode: 0,
+    drawerTab: "output",
+    mode: "idle",
+    hasData: false,
+  };
+
+  const $ = (id) => document.getElementById(id);
+  const fmtBytes = (b) => {
+    if (!b) return "0 B";
+    if (b >= 1024 * 1024) return `${(b / (1024 * 1024)).toFixed(2)} MB`;
+    if (b >= 1024) return `${(b / 1024).toFixed(1)} KB`;
+    return `${b} B`;
+  };
+  const fmtInt = (n) => Number(n || 0).toLocaleString("en-US");
+
+  const sid = new SidAudio();
+  const glCanvas = $("gl-canvas");
+  const ovCanvas = $("overlay-canvas");
+  const stageCard = $("stage-card");
+
+  const penta = new Pentagram3D(glCanvas, ovCanvas, {
+    onSelectNode: (idx) => openDrawer(idx),
+  });
+
+  function setNetLine(slot, tag, tagClass, text) {
+    const el = $(slot);
+    el.innerHTML = "";
+    const span = document.createElement("span");
+    span.className = `tag ${tagClass}`;
+    span.textContent = tag;
+    el.appendChild(span);
+    el.appendChild(document.createTextNode(text));
+  }
+
+  function renderMatrix() {
+    const grid = $("matrix-grid");
+    grid.innerHTML = "";
+
+    const corner = document.createElement("div");
+    corner.className = "m-corner";
+    corner.textContent = "FR\\TO";
+    grid.appendChild(corner);
+
+    // Column headers
+    state.core.forEach((col, j) => {
+      const h = document.createElement("div");
+      h.className = "m-col-hdr";
+      h.innerHTML = `<span class="dot" style="background:${col.color}"></span>${col.short}`;
+      h.title = `Inspect ${col.name} (.mq spec & output)`;
+      h.addEventListener("click", () => openDrawer(j));
+      grid.appendChild(h);
+    });
+
+    // Rows
+    state.core.forEach((row, i) => {
+      const rh = document.createElement("div");
+      rh.className = "m-row-hdr";
+      rh.innerHTML = `<span class="dot" style="background:${row.color}"></span>${row.short}`;
+      rh.title = `Inspect ${row.name} (.mq spec & output)`;
+      rh.addEventListener("click", () => openDrawer(i));
+      grid.appendChild(rh);
+
+      state.core.forEach((col, j) => {
+        const key = `${i}:${j}`;
+        const cell = document.createElement("button");
+        cell.type = "button";
+        cell.id = `cell-${i}-${j}`;
+        cell.className = "m-cell" + (i === j ? " diag" : "");
+        const st = state.cells.get(key);
+        if (st?.ok) cell.classList.add("ok");
+        else if (st && !st.ok) cell.classList.add("fail");
+
+        cell.innerHTML = st
+          ? `<span class="c-edge">${i === j ? "SELF" : `${row.short}→${col.short}`}</span><span class="c-time">${Math.round(st.execMs)}ms</span><span class="c-bytes">${fmtBytes(st.bytes)}</span>`
+          : `<span class="c-edge">${i === j ? "◎" : "→"}</span><span class="c-time">${row.short}→${col.short}</span>`;
+
+        cell.title = `Execute ${row.name} → ${col.name} live in WebAssembly`;
+        cell.addEventListener("mouseenter", () => penta.setHoveredEdge({ from: i, to: j }));
+        cell.addEventListener("mouseleave", () => penta.setHoveredEdge(null));
+        cell.addEventListener("click", () => {
+          worker.postMessage({ cmd: "run_edge", from: i, to: j });
+        });
+        grid.appendChild(cell);
+      });
+    });
+  }
+
+  function renderRuntimeStrip() {
+    const strip = $("runtime-strip");
+    strip.innerHTML = "";
+    state.core.forEach((lang) => {
+      const st = state.runtimes.get(lang.runtimeFile);
+      const chip = document.createElement("button");
+      chip.type = "button";
+      chip.className = "rt-chip";
+      let sub = fmtBytes(lang.sizeHint);
+      let pct = 0;
+
+      if (st?.phase === "ready") {
+        chip.classList.add("ready");
+        sub = `${Math.round(st.compileMs || 0)}ms`;
+        pct = 100;
+      } else if (st?.phase === "downloading" || st?.phase === "compiling") {
+        pct = st.totalBytes ? Math.min(99, (st.bytes / st.totalBytes) * 100) : 50;
+        sub = st.phase === "compiling" ? "COMPILE" : `${Math.round(pct)}%`;
+      } else if (st?.phase === "error") {
+        chip.classList.add("err");
+        sub = "ERR";
+      } else if (lang.lazy) {
+        chip.classList.add("lazy");
+        sub = "LAZY 25M";
+      }
+
+      chip.innerHTML = `<b>${lang.short}</b><span>${sub}</span><span class="rt-bar" style="width:${pct}%"></span>`;
+      chip.title = st?.phase === "ready"
+        ? `${lang.runtimeFile} compiled & cached (${fmtBytes(st.bytes)}) — click to inspect`
+        : `Click to preload ${lang.runtimeFile}`;
+      chip.addEventListener("click", () => {
+        if (!st || st.phase === "error") {
+          worker.postMessage({ cmd: "preload_runtime", index: lang.index, id: lang.id });
+        } else {
+          openDrawer(lang.index);
+        }
+      });
+      strip.appendChild(chip);
+    });
+  }
+
+  function updateVerifiedCounters() {
+    const count = state.verified.size;
+    const total = state.core.length * state.core.length;
+    $("hud-verified").textContent = `VERIFIED: ${count} / ${total}`;
+    $("tel-verified").textContent = `${count} / ${total}`;
+  }
+
+  function updateCorpusPanel(tierA, tierB, total) {
+    const t = Math.max(1, Number(total) || 9502);
+    const a = Math.max(0, Number(tierA) || 0);
+    const b = Math.max(0, Number(tierB) ?? Math.max(0, t - a));
+    const pctA = (a / t) * 100;
+    const pctB = (b / t) * 100;
+
+    $("stat-tier-a").textContent = fmtInt(a);
+    $("stat-tier-b").textContent = fmtInt(b);
+    $("stat-total").textContent = fmtInt(t);
+    $("tel-tier").textContent = `${fmtInt(a)} / ${fmtInt(t)}`;
+    $("cov-a-bar").style.width = `${Math.max(1.5, Math.min(100, pctA)).toFixed(2)}%`;
+    $("cov-a-pct").textContent = `${pctA.toFixed(1)}%`;
+    $("cov-b-pct").textContent = `${pctB.toFixed(1)}%`;
+  }
+
+  // Inspector Drawer
+  function openDrawer(idx) {
+    state.drawerNode = idx;
+    const backdrop = $("drawer-backdrop");
+    backdrop.classList.add("open");
+    backdrop.setAttribute("aria-hidden", "false");
+    renderDrawer();
+  }
+
+  function closeDrawer() {
+    const backdrop = $("drawer-backdrop");
+    backdrop.classList.remove("open");
+    backdrop.setAttribute("aria-hidden", "true");
+  }
+
+  function renderDrawer() {
+    const lang = state.core[state.drawerNode];
+    if (!lang) return;
+    $("drawer-title").textContent = `${lang.name.toUpperCase()} (${lang.short}) — NODE ${lang.index}`;
+
+    document.querySelectorAll(".drawer-tabs button").forEach((b) => {
+      b.classList.toggle("active", b.dataset.tab === state.drawerTab);
+    });
+
+    const last = state.lastOutputByNode.get(lang.index);
+    const shaBox = $("drawer-sha");
+    shaBox.classList.toggle("match", Boolean(last && lang.sha256 && last.sha256 === lang.sha256));
+    $("drawer-sha-expected").textContent = `Oracle:   ${lang.sha256 || "loaded from penta5.json"}`;
+    $("drawer-sha-actual").textContent = last
+      ? `Last run: ${last.sha256} (${last.ok ? "EXACT MATCH" : "MISMATCH"} · ${Math.round(last.execMs)}ms · ${fmtBytes(last.bytes)})`
+      : "Last run: click RUN i → i or any matrix cell targeting this language";
+
+    let content = "";
+    if (state.drawerTab === "output") {
+      content = last?.outputPreview || lang.source || "// Run this language from the matrix or tour to inspect its live Wasm stdout.";
+    } else if (state.drawerTab === "source") {
+      content = lang.source || "// Canonical source loaded from ./data/penta5.json";
+    } else if (state.drawerTab === "spec") {
+      const sp = lang.mqSpec;
+      content = sp
+        ? (typeof sp === "object" ? JSON.stringify(sp, null, 2) : String(sp))
+        : `// Declarative .mq spec for ${lang.name}\n// Loaded automatically when ./data/penta5.json includes spec.`;
+    } else if (state.drawerTab === "body") {
+      content = lang.universalBody || "// O(1) universal_body payload shared across all K_N nodes.";
+    }
+    $("drawer-code").textContent = content;
+  }
+
+  // Spawn real Wasm Worker
+  const worker = new Worker("./worker/penta_worker.js", { type: "module" });
+
+  worker.onmessage = (ev) => {
+    const msg = ev.data || {};
+    if (msg.type === "manifest_ready") {
+      state.hasData = msg.hasData;
+      if (Array.isArray(msg.core) && msg.core.length > 0) {
+        state.core = msg.core;
+        penta.setNodes(state.core);
+      }
+      penta.setHypergraphData(msg.tierACount, msg.tierANodes);
+      updateCorpusPanel(msg.tierACount, msg.tierBCount, msg.totalCorpus);
+      renderMatrix();
+      renderRuntimeStrip();
+      updateVerifiedCounters();
+
+      if (msg.hasData) {
+        setNetLine("net-line-1", "MANIFEST", "info", `${msg.sourceFile} loaded · ${state.core.length} Wasm nodes · ${msg.tierACount} Tier A`);
+      } else {
+        setNetLine("net-line-1", "READY", "warn", `Awaiting ./data/penta5.json — preloading Wasm runtimes in background`);
+      }
+      return;
+    }
+
+    if (msg.type === "net_stream") {
+      state.runtimes.set(msg.runtime, {
+        phase: msg.phase,
+        bytes: msg.bytes,
+        totalBytes: msg.totalBytes,
+        mbps: msg.mbps,
+        compileMs: msg.compileMs,
+        error: msg.error,
+      });
+      renderRuntimeStrip();
+
+      const pct = msg.totalBytes ? Math.min(100, (msg.bytes / msg.totalBytes) * 100) : 0;
+      $("net-progress").style.width = `${msg.phase === "ready" ? 100 : pct}%`;
+
+      if (msg.phase === "ready") {
+        setNetLine(
+          "net-line-2",
+          "WASM OK",
+          "",
+          `${msg.runtime} · ${fmtBytes(msg.bytes)} · ${(msg.mbps || 0).toFixed(1)} MB/s · compile ${Math.round(msg.compileMs || 0)}ms`
+        );
+      } else if (msg.phase === "downloading") {
+        setNetLine(
+          "net-line-2",
+          msg.status || "200 OK",
+          "info",
+          `${msg.runtime} · ${fmtBytes(msg.bytes)} / ${fmtBytes(msg.totalBytes)} (${Math.round(pct)}%) · ${(msg.mbps || 0).toFixed(1)} MB/s`
+        );
+      } else if (msg.phase === "compiling") {
+        setNetLine("net-line-2", "COMPILE", "info", `Compiling ${msg.runtime} (${fmtBytes(msg.bytes)})…`);
+      } else if (msg.phase === "error") {
+        setNetLine("net-line-2", "ERR", "err", `${msg.runtime}: ${msg.error}`);
+      }
+      return;
+    }
+
+    if (msg.type === "mode_start") {
+      state.mode = msg.mode;
+      const labels = {
+        eulerian: "EULERIAN 25-EDGE TOUR",
+        self_burst: "SELF-QUINE BURST",
+        random_walk: "RANDOM WALK",
+      };
+      $("tel-mode").textContent = labels[msg.mode] || msg.mode;
+      return;
+    }
+
+    if (msg.type === "edge_start") {
+      document.querySelectorAll(".m-cell.running").forEach((el) => el.classList.remove("running"));
+      const cell = $(`cell-${msg.from}-${msg.to}`);
+      if (cell) cell.classList.add("running");
+      const fromShort = state.core[msg.from]?.short || msg.from;
+      const toShort = state.core[msg.to]?.short || msg.to;
+      $("tel-edge").textContent = `${fromShort} → ${toShort}`;
+      if (msg.totalSteps) {
+        $("tel-mode").textContent = `${msg.mode.toUpperCase()} · STEP ${msg.step}/${msg.totalSteps}`;
+      }
+      penta.markEdgeStart(msg.from, msg.to);
+      return;
+    }
+
+    if (msg.type === "edge_result") {
+      const key = `${msg.from}:${msg.to}`;
+      state.cells.set(key, msg);
+      state.lastOutputByNode.set(msg.to, msg);
+      if (msg.ok) state.verified.add(key);
+
+      const cell = $(`cell-${msg.from}-${msg.to}`);
+      if (cell) {
+        cell.classList.remove("running", "ok", "fail");
+        cell.classList.add(msg.ok ? "ok" : "fail");
+        const fromShort = state.core[msg.from]?.short || msg.from;
+        const toShort = state.core[msg.to]?.short || msg.to;
+        cell.innerHTML = `<span class="c-edge">${msg.from === msg.to ? "SELF" : `${fromShort}→${toShort}`}</span><span class="c-time">${Math.round(msg.execMs)}ms</span><span class="c-bytes">${fmtBytes(msg.bytes)}</span>`;
+      }
+
+      $("tel-ms").textContent = `${msg.execMs.toFixed(1)} ms`;
+      $("tel-bytes").textContent = `${fmtInt(msg.bytes)} bytes emitted`;
+      $("tel-sha").textContent = msg.ok
+        ? `SHA-256 ✓ ${msg.sha256.slice(0, 16)}…`
+        : `MISMATCH ${msg.sha256.slice(0, 16)}…`;
+
+      penta.markEdgeResult(msg.from, msg.to, msg.ok, msg.execMs, msg.bytes);
+      sid.playTransition(msg.from, msg.to, msg.ok);
+      updateVerifiedCounters();
+      setNetLine(
+        "net-line-1",
+        msg.ok ? "EXACT OK" : "MISMATCH",
+        msg.ok ? "" : "err",
+        `${state.core[msg.from]?.short} → ${state.core[msg.to]?.short} · ${msg.execMs.toFixed(1)}ms · ${fmtInt(msg.bytes)} B · ${msg.sha256.slice(0, 14)}…`
+      );
+
+      if ($("drawer-backdrop").classList.contains("open") && state.drawerNode === msg.to) {
+        renderDrawer();
+      }
+      return;
+    }
+
+    if (msg.type === "mode_done") {
+      document.querySelectorAll(".m-cell.running").forEach((el) => el.classList.remove("running"));
+      if (msg.mode === "eulerian" && !msg.stopped && msg.passed === msg.total) {
+        sid.playTourFanfare();
+        setNetLine("net-line-1", "TOUR DONE", "", `All ${msg.passed}/${msg.total} directed edges verified in ${(msg.totalMs / 1000).toFixed(2)}s!`);
+      } else {
+        setNetLine("net-line-1", msg.stopped ? "STOPPED" : "DONE", "info", `${msg.mode}: ${msg.passed}/${msg.total} exact SHA-256 matches`);
+      }
+      $("tel-mode").textContent = msg.stopped ? "Stopped" : `Complete (${msg.passed}/${msg.total})`;
+      return;
+    }
+
+    if (msg.type === "error") {
+      document.querySelectorAll(".m-cell.running").forEach((el) => el.classList.remove("running"));
+      setNetLine("net-line-1", "WASM ERR", "err", msg.message);
+      $("tel-mode").textContent = "Error — see NET STREAM";
+    }
+  };
+
+  // Wire UI Controls
+  $("btn-mode-k5").addEventListener("click", () => {
+    penta.setMode("k5");
+    $("btn-mode-k5").classList.add("selected");
+    $("btn-mode-kn").classList.remove("selected", "kn");
+  });
+  $("btn-mode-kn").addEventListener("click", () => {
+    penta.setMode("kn");
+    $("btn-mode-kn").classList.add("selected", "kn");
+    $("btn-mode-k5").classList.remove("selected");
+  });
+
+  $("btn-eulerian").addEventListener("click", () => worker.postMessage({ cmd: "run_eulerian" }));
+  $("btn-self").addEventListener("click", () => worker.postMessage({ cmd: "run_self_burst" }));
+  $("btn-walk").addEventListener("click", () => worker.postMessage({ cmd: "start_random_walk" }));
+  $("btn-stop").addEventListener("click", () => worker.postMessage({ cmd: "stop" }));
+
+  $("btn-sid").addEventListener("click", () => {
+    const on = sid.toggle();
+    $("btn-sid").textContent = `SID: ${on ? "ON" : "OFF"}`;
+    $("btn-sid").classList.toggle("active", on);
+  });
+
+  $("btn-crt").addEventListener("click", () => {
+    const on = document.body.classList.toggle("crt-on");
+    $("btn-crt").textContent = `CRT: ${on ? "ON" : "OFF"}`;
+    $("btn-crt").classList.toggle("active", on);
+  });
+
+  let dripsOn = true;
+  $("btn-drip").addEventListener("click", () => {
+    dripsOn = !dripsOn;
+    penta.setDrips(dripsOn);
+    $("btn-drip").textContent = `DRIP: ${dripsOn ? "ON" : "OFF"}`;
+    $("btn-drip").classList.toggle("active", dripsOn);
+  });
+
+  function toggleFullscreen() {
+    if (!document.fullscreenElement) {
+      (stageCard.requestFullscreen || document.documentElement.requestFullscreen)?.call(stageCard);
+    } else {
+      document.exitFullscreen?.();
+    }
+  }
+  $("btn-fs").addEventListener("click", toggleFullscreen);
+
+  window.addEventListener("keydown", (ev) => {
+    if (ev.target && /INPUT|TEXTAREA|SELECT/.test(ev.target.tagName)) return;
+    if (ev.key === "f" || ev.key === "F") toggleFullscreen();
+    if (ev.key === "Escape") closeDrawer();
+  });
+
+  // Drawer controls
+  $("drawer-close").addEventListener("click", closeDrawer);
+  $("drawer-backdrop").addEventListener("click", (ev) => {
+    if (ev.target === $("drawer-backdrop")) closeDrawer();
+  });
+  $("drawer-run-self").addEventListener("click", () => {
+    worker.postMessage({ cmd: "run_edge", from: state.drawerNode, to: state.drawerNode });
+  });
+  $("drawer-copy").addEventListener("click", () => {
+    const text = $("drawer-code").textContent;
+    navigator.clipboard?.writeText(text).then(() => {
+      $("drawer-copy").textContent = "COPIED!";
+      setTimeout(() => { $("drawer-copy").textContent = "COPY"; }, 1100);
+    }).catch(() => {});
+  });
+  document.querySelectorAll(".drawer-tabs button").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      state.drawerTab = btn.dataset.tab;
+      renderDrawer();
+    });
+  });
+
+  // Initial render + boot worker
+  renderMatrix();
+  renderRuntimeStrip();
+  worker.postMessage({ cmd: "init" });
+</script>
+</body>
+</html>

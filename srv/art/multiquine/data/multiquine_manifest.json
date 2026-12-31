@@ -1,0 +1,824 @@
+{
+  "title": "Multiquine (mqc) \u2014 O(N) General Multiquine DSL",
+  "challenge": "https://x.com/rvtond/status/2138641195903619506",
+  "totalCorpus": 9502,
+  "distinctGuests": 1272,
+  "tierACount": 7,
+  "tierBCount": 9495,
+  "coreBrowserLangs": 5,
+  "coreProofs": 125,
+  "coreProofsPassed": 125,
+  "verifiedTransitions": 260,
+  "dslSizeFormula": "O(N)",
+  "legacyFormula": "O(N^2)",
+  "payloadAlphabet": "[0-9a-z:,]",
+  "corePayloadSizeBytes": 2493,
+  "heptaPayloadSizeBytes": 11459,
+  "bytesPerLang": 2739.2,
+  "bytesPerLangK7": 12273.7,
+  "core": [
+    {
+      "id": "lua",
+      "name": "Lua 5.4.8",
+      "ext": ".lua",
+      "guest": "lua",
+      "args": [],
+      "selectorMode": "argv",
+      "sizeBytes": 2777,
+      "sha256": "a832f5466a1937d3495788afb82a1484d39f49349195b62bdf9c8b1f2cdae32c",
+      "source": "local P=\"lua:6c6f63616c20503d22:220a:6c6f63616c20743d286172675b315d20616e64206172675b315d7e3d22222920616e64206172675b315d206f7220226c7561220a6c6f63616c2066756e6374696f6e20682873292072657475726e2028733a6773756228222e2e222c66756e6374696f6e2878292072657475726e20737472696e672e6368617228746f6e756d62657228782c3136292920656e64292920656e640a666f722069642c702c732c6220696e20503a676d617463682822285b5e3a2c5d2b293a285b5e3a2c5d2a293a285b5e3a2c5d2a293a285b5e3a2c5d2a29222920646f0a202069662069643d3d74207468656e20696f2e777269746528682870292c502c682873292c682862292920627265616b20656e640a656e640a,js:636f6e737420503d22:223b0a:636f6e737420743d28747970656f662073637269707441726773213d3d22756e646566696e6564222626736372697074417267735b315d293f736372697074417267735b315d3a226a73223b0a636f6e737420683d733d3e7b6c657420723d22223b666f72286c657420693d303b693c732e6c656e6774683b692b3d3229722b3d537472696e672e66726f6d43686172436f6465287061727365496e7428732e736c69636528692c692b32292c313629293b72657475726e20723b7d3b0a666f7228636f6e73742065206f6620502e73706c697428222c2229297b0a2020636f6e73745b69642c702c732c625d3d652e73706c697428223a22293b0a202069662869643d3d3d74297b7374642e6f75742e7075747328682870292b502b682873292b68286229293b627265616b3b7d0a7d0a,rb:503d22:220a:743d28415247565b305d2626415247565b305d213d2222293f415247565b305d3a227262220a502e73706c697428222c22292e6561636820646f207c657c0a202069642c702c732c623d652e73706c697428223a222c2d31290a202069662069643d3d740a20202020247374646f75742e7772697465285b705d2e7061636b2822482a22292b502b5b735d2e7061636b2822482a22292b5b625d2e7061636b2822482a2229290a20202020627265616b0a2020656e640a656e640a,php:3c3f7068700a24503d22:223b0a:24743d2869737365742824617267765b315d29262624617267765b315d213d3d2222293f24617267765b315d3a22706870223b0a666f7265616368286578706c6f646528222c222c245029206173202465297b0a20206c697374282469642c24702c24732c2462293d6578706c6f646528223a222c2465293b0a20206966282469643d3d3d2474297b6563686f206865783262696e282470292e24502e6865783262696e282473292e6865783262696e282462293b627265616b3b7d0a7d0a,py:503d22:220a:696d706f7274207379730a743d7379732e617267765b315d206966206c656e287379732e61726776293e3120616e64207379732e617267765b315d20656c736520227079220a666f72206520696e20502e73706c697428222c22293a0a2020692c702c732c623d652e73706c697428223a22290a2020696620693d3d743a0a202020207379732e7374646f75742e6275666665722e77726974652862797465732e66726f6d6865782870292b502e656e636f646528292b62797465732e66726f6d6865782873292b62797465732e66726f6d686578286229290a20202020627265616b0a\"\nlocal t=(arg[1] and arg[1]~=\"\") and arg[1] or \"lua\"\nlocal function h(s) return (s:gsub(\"..\",function(x) return string.char(tonumber(x,16)) end)) end\nfor id,p,s,b in P:gmatch(\"([^:,]+):([^:,]*):([^:,]*):([^:,]*)\") do\n  if id==t then io.write(h(p),P,h(s),h(b)) break end\nend\n",
+      "universalBody": "local t=(arg[1] and arg[1]~=\"\") and arg[1] or \"lua\"\nlocal function h(s) return (s:gsub(\"..\",function(x) return string.char(tonumber(x,16)) end)) end\nfor id,p,s,b in P:gmatch(\"([^:,]+):([^:,]*):([^:,]*):([^:,]*)\") do\n  if id==t then io.write(h(p),P,h(s),h(b)) break end\nend\n",
+      "prefix": "local P=\"",
+      "suffix": "\"\n",
+      "category": "core",
+      "spec": {
+        "id": "lua",
+        "name": "Lua 5.4.8",
+        "ext": ".lua",
+        "guest": "lua",
+        "args": [],
+        "selector_mode": "argv",
+        "prefix": "local P=\"",
+        "suffix": "\"\n",
+        "body": "local t=(arg[1] and arg[1]~=\"\") and arg[1] or \"{{SELF}}\"\nlocal function h(s) return (s:gsub(\"..\",function(x) return string.char(tonumber(x,16)) end)) end\nfor id,p,s,b in P:gmatch(\"([^:,]+):([^:,]*):([^:,]*):([^:,]*)\") do\n  if id==t then io.write(h(p),P,h(s),h(b)) break end\nend\n",
+        "category": "core",
+        "notes": "Standalone Lua 5.4.8 WASI runtime (arg[1], defaults to self)"
+      }
+    },
+    {
+      "id": "js",
+      "name": "JavaScript (QuickJS)",
+      "ext": ".js",
+      "guest": "qjs",
+      "args": [
+        "--std"
+      ],
+      "selectorMode": "argv",
+      "sizeBytes": 2811,
+      "sha256": "2566e922e67018ced4b22f41973f06791a91ccc84b1b4c035cb8c8664bf4937d",
+      "source": "const P=\"lua:6c6f63616c20503d22:220a:6c6f63616c20743d286172675b315d20616e64206172675b315d7e3d22222920616e64206172675b315d206f7220226c7561220a6c6f63616c2066756e6374696f6e20682873292072657475726e2028733a6773756228222e2e222c66756e6374696f6e2878292072657475726e20737472696e672e6368617228746f6e756d62657228782c3136292920656e64292920656e640a666f722069642c702c732c6220696e20503a676d617463682822285b5e3a2c5d2b293a285b5e3a2c5d2a293a285b5e3a2c5d2a293a285b5e3a2c5d2a29222920646f0a202069662069643d3d74207468656e20696f2e777269746528682870292c502c682873292c682862292920627265616b20656e640a656e640a,js:636f6e737420503d22:223b0a:636f6e737420743d28747970656f662073637269707441726773213d3d22756e646566696e6564222626736372697074417267735b315d293f736372697074417267735b315d3a226a73223b0a636f6e737420683d733d3e7b6c657420723d22223b666f72286c657420693d303b693c732e6c656e6774683b692b3d3229722b3d537472696e672e66726f6d43686172436f6465287061727365496e7428732e736c69636528692c692b32292c313629293b72657475726e20723b7d3b0a666f7228636f6e73742065206f6620502e73706c697428222c2229297b0a2020636f6e73745b69642c702c732c625d3d652e73706c697428223a22293b0a202069662869643d3d3d74297b7374642e6f75742e7075747328682870292b502b682873292b68286229293b627265616b3b7d0a7d0a,rb:503d22:220a:743d28415247565b305d2626415247565b305d213d2222293f415247565b305d3a227262220a502e73706c697428222c22292e6561636820646f207c657c0a202069642c702c732c623d652e73706c697428223a222c2d31290a202069662069643d3d740a20202020247374646f75742e7772697465285b705d2e7061636b2822482a22292b502b5b735d2e7061636b2822482a22292b5b625d2e7061636b2822482a2229290a20202020627265616b0a2020656e640a656e640a,php:3c3f7068700a24503d22:223b0a:24743d2869737365742824617267765b315d29262624617267765b315d213d3d2222293f24617267765b315d3a22706870223b0a666f7265616368286578706c6f646528222c222c245029206173202465297b0a20206c697374282469642c24702c24732c2462293d6578706c6f646528223a222c2465293b0a20206966282469643d3d3d2474297b6563686f206865783262696e282470292e24502e6865783262696e282473292e6865783262696e282462293b627265616b3b7d0a7d0a,py:503d22:220a:696d706f7274207379730a743d7379732e617267765b315d206966206c656e287379732e61726776293e3120616e64207379732e617267765b315d20656c736520227079220a666f72206520696e20502e73706c697428222c22293a0a2020692c702c732c623d652e73706c697428223a22290a2020696620693d3d743a0a202020207379732e7374646f75742e6275666665722e77726974652862797465732e66726f6d6865782870292b502e656e636f646528292b62797465732e66726f6d6865782873292b62797465732e66726f6d686578286229290a20202020627265616b0a\";\nconst t=(typeof scriptArgs!==\"undefined\"&&scriptArgs[1])?scriptArgs[1]:\"js\";\nconst h=s=>{let r=\"\";for(let i=0;i<s.length;i+=2)r+=String.fromCharCode(parseInt(s.slice(i,i+2),16));return r;};\nfor(const e of P.split(\",\")){\n  const[id,p,s,b]=e.split(\":\");\n  if(id===t){std.out.puts(h(p)+P+h(s)+h(b));break;}\n}\n",
+      "universalBody": "const t=(typeof scriptArgs!==\"undefined\"&&scriptArgs[1])?scriptArgs[1]:\"js\";\nconst h=s=>{let r=\"\";for(let i=0;i<s.length;i+=2)r+=String.fromCharCode(parseInt(s.slice(i,i+2),16));return r;};\nfor(const e of P.split(\",\")){\n  const[id,p,s,b]=e.split(\":\");\n  if(id===t){std.out.puts(h(p)+P+h(s)+h(b));break;}\n}\n",
+      "prefix": "const P=\"",
+      "suffix": "\";\n",
+      "category": "core",
+      "spec": {
+        "id": "js",
+        "name": "JavaScript (QuickJS)",
+        "ext": ".js",
+        "guest": "qjs",
+        "args": [
+          "--std"
+        ],
+        "selector_mode": "argv",
+        "prefix": "const P=\"",
+        "suffix": "\";\n",
+        "body": "const t=(typeof scriptArgs!==\"undefined\"&&scriptArgs[1])?scriptArgs[1]:\"{{SELF}}\";\nconst h=s=>{let r=\"\";for(let i=0;i<s.length;i+=2)r+=String.fromCharCode(parseInt(s.slice(i,i+2),16));return r;};\nfor(const e of P.split(\",\")){\n  const[id,p,s,b]=e.split(\":\");\n  if(id===t){std.out.puts(h(p)+P+h(s)+h(b));break;}\n}\n",
+        "category": "core",
+        "notes": "Standalone QuickJS WASI runtime (scriptArgs[1], defaults to self)"
+      }
+    },
+    {
+      "id": "rb",
+      "name": "Ruby 3.2.2",
+      "ext": ".rb",
+      "guest": "ruby",
+      "args": [
+        "--disable-gems"
+      ],
+      "selectorMode": "argv",
+      "sizeBytes": 2685,
+      "sha256": "fa557a89b8091960b2d1933d6ed6a5b660fd2878d74ec7068fc570de2e9599ec",
+      "source": "P=\"lua:6c6f63616c20503d22:220a:6c6f63616c20743d286172675b315d20616e64206172675b315d7e3d22222920616e64206172675b315d206f7220226c7561220a6c6f63616c2066756e6374696f6e20682873292072657475726e2028733a6773756228222e2e222c66756e6374696f6e2878292072657475726e20737472696e672e6368617228746f6e756d62657228782c3136292920656e64292920656e640a666f722069642c702c732c6220696e20503a676d617463682822285b5e3a2c5d2b293a285b5e3a2c5d2a293a285b5e3a2c5d2a293a285b5e3a2c5d2a29222920646f0a202069662069643d3d74207468656e20696f2e777269746528682870292c502c682873292c682862292920627265616b20656e640a656e640a,js:636f6e737420503d22:223b0a:636f6e737420743d28747970656f662073637269707441726773213d3d22756e646566696e6564222626736372697074417267735b315d293f736372697074417267735b315d3a226a73223b0a636f6e737420683d733d3e7b6c657420723d22223b666f72286c657420693d303b693c732e6c656e6774683b692b3d3229722b3d537472696e672e66726f6d43686172436f6465287061727365496e7428732e736c69636528692c692b32292c313629293b72657475726e20723b7d3b0a666f7228636f6e73742065206f6620502e73706c697428222c2229297b0a2020636f6e73745b69642c702c732c625d3d652e73706c697428223a22293b0a202069662869643d3d3d74297b7374642e6f75742e7075747328682870292b502b682873292b68286229293b627265616b3b7d0a7d0a,rb:503d22:220a:743d28415247565b305d2626415247565b305d213d2222293f415247565b305d3a227262220a502e73706c697428222c22292e6561636820646f207c657c0a202069642c702c732c623d652e73706c697428223a222c2d31290a202069662069643d3d740a20202020247374646f75742e7772697465285b705d2e7061636b2822482a22292b502b5b735d2e7061636b2822482a22292b5b625d2e7061636b2822482a2229290a20202020627265616b0a2020656e640a656e640a,php:3c3f7068700a24503d22:223b0a:24743d2869737365742824617267765b315d29262624617267765b315d213d3d2222293f24617267765b315d3a22706870223b0a666f7265616368286578706c6f646528222c222c245029206173202465297b0a20206c697374282469642c24702c24732c2462293d6578706c6f646528223a222c2465293b0a20206966282469643d3d3d2474297b6563686f206865783262696e282470292e24502e6865783262696e282473292e6865783262696e282462293b627265616b3b7d0a7d0a,py:503d22:220a:696d706f7274207379730a743d7379732e617267765b315d206966206c656e287379732e61726776293e3120616e64207379732e617267765b315d20656c736520227079220a666f72206520696e20502e73706c697428222c22293a0a2020692c702c732c623d652e73706c697428223a22290a2020696620693d3d743a0a202020207379732e7374646f75742e6275666665722e77726974652862797465732e66726f6d6865782870292b502e656e636f646528292b62797465732e66726f6d6865782873292b62797465732e66726f6d686578286229290a20202020627265616b0a\"\nt=(ARGV[0]&&ARGV[0]!=\"\")?ARGV[0]:\"rb\"\nP.split(\",\").each do |e|\n  id,p,s,b=e.split(\":\",-1)\n  if id==t\n    $stdout.write([p].pack(\"H*\")+P+[s].pack(\"H*\")+[b].pack(\"H*\"))\n    break\n  end\nend\n",
+      "universalBody": "t=(ARGV[0]&&ARGV[0]!=\"\")?ARGV[0]:\"rb\"\nP.split(\",\").each do |e|\n  id,p,s,b=e.split(\":\",-1)\n  if id==t\n    $stdout.write([p].pack(\"H*\")+P+[s].pack(\"H*\")+[b].pack(\"H*\"))\n    break\n  end\nend\n",
+      "prefix": "P=\"",
+      "suffix": "\"\n",
+      "category": "core",
+      "spec": {
+        "id": "rb",
+        "name": "Ruby 3.2.2",
+        "ext": ".rb",
+        "guest": "ruby",
+        "args": [
+          "--disable-gems"
+        ],
+        "selector_mode": "argv",
+        "prefix": "P=\"",
+        "suffix": "\"\n",
+        "body": "t=(ARGV[0]&&ARGV[0]!=\"\")?ARGV[0]:\"{{SELF}}\"\nP.split(\",\").each do |e|\n  id,p,s,b=e.split(\":\",-1)\n  if id==t\n    $stdout.write([p].pack(\"H*\")+P+[s].pack(\"H*\")+[b].pack(\"H*\"))\n    break\n  end\nend\n",
+        "category": "core",
+        "notes": "Standalone Ruby 3.2.2 WASI runtime (ARGV[0], defaults to self)"
+      }
+    },
+    {
+      "id": "php",
+      "name": "PHP 8.2.6",
+      "ext": ".php",
+      "guest": "php",
+      "args": [
+        "-q"
+      ],
+      "selectorMode": "argv",
+      "sizeBytes": 2697,
+      "sha256": "5d5a514e7f86290c8564a049953979a35583c5d32cb359b5f2823d53fcd9e2de",
+      "source": "<?php\n$P=\"lua:6c6f63616c20503d22:220a:6c6f63616c20743d286172675b315d20616e64206172675b315d7e3d22222920616e64206172675b315d206f7220226c7561220a6c6f63616c2066756e6374696f6e20682873292072657475726e2028733a6773756228222e2e222c66756e6374696f6e2878292072657475726e20737472696e672e6368617228746f6e756d62657228782c3136292920656e64292920656e640a666f722069642c702c732c6220696e20503a676d617463682822285b5e3a2c5d2b293a285b5e3a2c5d2a293a285b5e3a2c5d2a293a285b5e3a2c5d2a29222920646f0a202069662069643d3d74207468656e20696f2e777269746528682870292c502c682873292c682862292920627265616b20656e640a656e640a,js:636f6e737420503d22:223b0a:636f6e737420743d28747970656f662073637269707441726773213d3d22756e646566696e6564222626736372697074417267735b315d293f736372697074417267735b315d3a226a73223b0a636f6e737420683d733d3e7b6c657420723d22223b666f72286c657420693d303b693c732e6c656e6774683b692b3d3229722b3d537472696e672e66726f6d43686172436f6465287061727365496e7428732e736c69636528692c692b32292c313629293b72657475726e20723b7d3b0a666f7228636f6e73742065206f6620502e73706c697428222c2229297b0a2020636f6e73745b69642c702c732c625d3d652e73706c697428223a22293b0a202069662869643d3d3d74297b7374642e6f75742e7075747328682870292b502b682873292b68286229293b627265616b3b7d0a7d0a,rb:503d22:220a:743d28415247565b305d2626415247565b305d213d2222293f415247565b305d3a227262220a502e73706c697428222c22292e6561636820646f207c657c0a202069642c702c732c623d652e73706c697428223a222c2d31290a202069662069643d3d740a20202020247374646f75742e7772697465285b705d2e7061636b2822482a22292b502b5b735d2e7061636b2822482a22292b5b625d2e7061636b2822482a2229290a20202020627265616b0a2020656e640a656e640a,php:3c3f7068700a24503d22:223b0a:24743d2869737365742824617267765b315d29262624617267765b315d213d3d2222293f24617267765b315d3a22706870223b0a666f7265616368286578706c6f646528222c222c245029206173202465297b0a20206c697374282469642c24702c24732c2462293d6578706c6f646528223a222c2465293b0a20206966282469643d3d3d2474297b6563686f206865783262696e282470292e24502e6865783262696e282473292e6865783262696e282462293b627265616b3b7d0a7d0a,py:503d22:220a:696d706f7274207379730a743d7379732e617267765b315d206966206c656e287379732e61726776293e3120616e64207379732e617267765b315d20656c736520227079220a666f72206520696e20502e73706c697428222c22293a0a2020692c702c732c623d652e73706c697428223a22290a2020696620693d3d743a0a202020207379732e7374646f75742e6275666665722e77726974652862797465732e66726f6d6865782870292b502e656e636f646528292b62797465732e66726f6d6865782873292b62797465732e66726f6d686578286229290a20202020627265616b0a\";\n$t=(isset($argv[1])&&$argv[1]!==\"\")?$argv[1]:\"php\";\nforeach(explode(\",\",$P) as $e){\n  list($id,$p,$s,$b)=explode(\":\",$e);\n  if($id===$t){echo hex2bin($p).$P.hex2bin($s).hex2bin($b);break;}\n}\n",
+      "universalBody": "$t=(isset($argv[1])&&$argv[1]!==\"\")?$argv[1]:\"php\";\nforeach(explode(\",\",$P) as $e){\n  list($id,$p,$s,$b)=explode(\":\",$e);\n  if($id===$t){echo hex2bin($p).$P.hex2bin($s).hex2bin($b);break;}\n}\n",
+      "prefix": "<?php\n$P=\"",
+      "suffix": "\";\n",
+      "category": "core",
+      "spec": {
+        "id": "php",
+        "name": "PHP 8.2.6",
+        "ext": ".php",
+        "guest": "php",
+        "args": [
+          "-q"
+        ],
+        "selector_mode": "argv",
+        "prefix": "<?php\n$P=\"",
+        "suffix": "\";\n",
+        "body": "$t=(isset($argv[1])&&$argv[1]!==\"\")?$argv[1]:\"{{SELF}}\";\nforeach(explode(\",\",$P) as $e){\n  list($id,$p,$s,$b)=explode(\":\",$e);\n  if($id===$t){echo hex2bin($p).$P.hex2bin($s).hex2bin($b);break;}\n}\n",
+        "category": "core",
+        "notes": "Standalone PHP CGI 8.2.6 WASI runtime ($argv[1], defaults to self)"
+      }
+    },
+    {
+      "id": "py",
+      "name": "Python (CPython)",
+      "ext": ".py",
+      "guest": "python",
+      "args": [
+        "-B"
+      ],
+      "selectorMode": "argv",
+      "sizeBytes": 2726,
+      "sha256": "f916318eb51ef2dcb56d4bb06835168880d9cf92bdf7a9b6a74d7c519ad8e655",
+      "source": "P=\"lua:6c6f63616c20503d22:220a:6c6f63616c20743d286172675b315d20616e64206172675b315d7e3d22222920616e64206172675b315d206f7220226c7561220a6c6f63616c2066756e6374696f6e20682873292072657475726e2028733a6773756228222e2e222c66756e6374696f6e2878292072657475726e20737472696e672e6368617228746f6e756d62657228782c3136292920656e64292920656e640a666f722069642c702c732c6220696e20503a676d617463682822285b5e3a2c5d2b293a285b5e3a2c5d2a293a285b5e3a2c5d2a293a285b5e3a2c5d2a29222920646f0a202069662069643d3d74207468656e20696f2e777269746528682870292c502c682873292c682862292920627265616b20656e640a656e640a,js:636f6e737420503d22:223b0a:636f6e737420743d28747970656f662073637269707441726773213d3d22756e646566696e6564222626736372697074417267735b315d293f736372697074417267735b315d3a226a73223b0a636f6e737420683d733d3e7b6c657420723d22223b666f72286c657420693d303b693c732e6c656e6774683b692b3d3229722b3d537472696e672e66726f6d43686172436f6465287061727365496e7428732e736c69636528692c692b32292c313629293b72657475726e20723b7d3b0a666f7228636f6e73742065206f6620502e73706c697428222c2229297b0a2020636f6e73745b69642c702c732c625d3d652e73706c697428223a22293b0a202069662869643d3d3d74297b7374642e6f75742e7075747328682870292b502b682873292b68286229293b627265616b3b7d0a7d0a,rb:503d22:220a:743d28415247565b305d2626415247565b305d213d2222293f415247565b305d3a227262220a502e73706c697428222c22292e6561636820646f207c657c0a202069642c702c732c623d652e73706c697428223a222c2d31290a202069662069643d3d740a20202020247374646f75742e7772697465285b705d2e7061636b2822482a22292b502b5b735d2e7061636b2822482a22292b5b625d2e7061636b2822482a2229290a20202020627265616b0a2020656e640a656e640a,php:3c3f7068700a24503d22:223b0a:24743d2869737365742824617267765b315d29262624617267765b315d213d3d2222293f24617267765b315d3a22706870223b0a666f7265616368286578706c6f646528222c222c245029206173202465297b0a20206c697374282469642c24702c24732c2462293d6578706c6f646528223a222c2465293b0a20206966282469643d3d3d2474297b6563686f206865783262696e282470292e24502e6865783262696e282473292e6865783262696e282462293b627265616b3b7d0a7d0a,py:503d22:220a:696d706f7274207379730a743d7379732e617267765b315d206966206c656e287379732e61726776293e3120616e64207379732e617267765b315d20656c736520227079220a666f72206520696e20502e73706c697428222c22293a0a2020692c702c732c623d652e73706c697428223a22290a2020696620693d3d743a0a202020207379732e7374646f75742e6275666665722e77726974652862797465732e66726f6d6865782870292b502e656e636f646528292b62797465732e66726f6d6865782873292b62797465732e66726f6d686578286229290a20202020627265616b0a\"\nimport sys\nt=sys.argv[1] if len(sys.argv)>1 and sys.argv[1] else \"py\"\nfor e in P.split(\",\"):\n  i,p,s,b=e.split(\":\")\n  if i==t:\n    sys.stdout.buffer.write(bytes.fromhex(p)+P.encode()+bytes.fromhex(s)+bytes.fromhex(b))\n    break\n",
+      "universalBody": "import sys\nt=sys.argv[1] if len(sys.argv)>1 and sys.argv[1] else \"py\"\nfor e in P.split(\",\"):\n  i,p,s,b=e.split(\":\")\n  if i==t:\n    sys.stdout.buffer.write(bytes.fromhex(p)+P.encode()+bytes.fromhex(s)+bytes.fromhex(b))\n    break\n",
+      "prefix": "P=\"",
+      "suffix": "\"\n",
+      "category": "core",
+      "spec": {
+        "id": "py",
+        "name": "Python (CPython)",
+        "ext": ".py",
+        "guest": "python",
+        "args": [
+          "-B"
+        ],
+        "selector_mode": "argv",
+        "prefix": "P=\"",
+        "suffix": "\"\n",
+        "body": "import sys\nt=sys.argv[1] if len(sys.argv)>1 and sys.argv[1] else \"{{SELF}}\"\nfor e in P.split(\",\"):\n  i,p,s,b=e.split(\":\")\n  if i==t:\n    sys.stdout.buffer.write(bytes.fromhex(p)+P.encode()+bytes.fromhex(s)+bytes.fromhex(b))\n    break\n",
+        "category": "core",
+        "notes": "Standalone CPython WASI runtime (sys.argv[1], defaults to self)"
+      }
+    }
+  ],
+  "coreEulerianTour": [
+    "lua",
+    "js",
+    "lua",
+    "rb",
+    "lua",
+    "php",
+    "lua",
+    "py",
+    "js",
+    "rb",
+    "js",
+    "php",
+    "js",
+    "js",
+    "py",
+    "rb",
+    "php",
+    "rb",
+    "rb",
+    "py",
+    "php",
+    "php",
+    "py",
+    "py",
+    "lua",
+    "lua"
+  ],
+  "heptaSummary": {
+    "count": 7,
+    "edgeCount": 49,
+    "payloadSize": 11459,
+    "directEdgesPassed": 49,
+    "selfQuinesPassed": 7,
+    "eulerianPassed": 49,
+    "eulerianTour": [
+      "lua",
+      "js",
+      "lua",
+      "rb",
+      "lua",
+      "php",
+      "lua",
+      "py",
+      "lua",
+      "pyon",
+      "lua",
+      "recordlang",
+      "js",
+      "rb",
+      "js",
+      "php",
+      "js",
+      "py",
+      "js",
+      "pyon",
+      "js",
+      "js",
+      "recordlang",
+      "rb",
+      "php",
+      "rb",
+      "py",
+      "rb",
+      "pyon",
+      "rb",
+      "rb",
+      "recordlang",
+      "php",
+      "py",
+      "php",
+      "pyon",
+      "php",
+      "php",
+      "recordlang",
+      "py",
+      "pyon",
+      "py",
+      "py",
+      "recordlang",
+      "pyon",
+      "pyon",
+      "recordlang",
+      "recordlang",
+      "lua",
+      "lua"
+    ],
+    "languages": [
+      {
+        "id": "lua",
+        "name": "Lua 5.4.8",
+        "ext": ".lua",
+        "guest": "lua",
+        "selectorMode": "argv",
+        "sizeBytes": 11743,
+        "sha256": "5e253b786ae0fa31fa673babdc70d9869188d5c69d38c8c792ea3f6772904c68"
+      },
+      {
+        "id": "js",
+        "name": "JavaScript (QuickJS)",
+        "ext": ".js",
+        "guest": "qjs",
+        "selectorMode": "argv",
+        "sizeBytes": 11777,
+        "sha256": "f41ffd83b1a1d1de4a02d20d4573e561c755a00cc09ee0624f5fa6c7911e8131"
+      },
+      {
+        "id": "rb",
+        "name": "Ruby 3.2.2",
+        "ext": ".rb",
+        "guest": "ruby",
+        "selectorMode": "argv",
+        "sizeBytes": 11651,
+        "sha256": "1228829681297dd865657c9ecc3b4e64d5ad84e4ddf7935a2216dd1404467d09"
+      },
+      {
+        "id": "php",
+        "name": "PHP 8.2.6",
+        "ext": ".php",
+        "guest": "php",
+        "selectorMode": "argv",
+        "sizeBytes": 11663,
+        "sha256": "ccffc70fd971262317432f8e2822f205d0314b7263775b307a9254061dfbbcf4"
+      },
+      {
+        "id": "py",
+        "name": "Python (CPython)",
+        "ext": ".py",
+        "guest": "python",
+        "selectorMode": "argv",
+        "sizeBytes": 11692,
+        "sha256": "70fca7df4d33ddb181e9cb5fa11911a633803336e1c5db10ff00068e5808ff52"
+      },
+      {
+        "id": "pyon",
+        "name": "Pyon",
+        "ext": ".pyon",
+        "guest": "python",
+        "selectorMode": "stdin",
+        "sizeBytes": 11674,
+        "sha256": "651cf53ab1d5a8f29d293daf283641509b1ea200fa5a0a0502c6fa1a559dc7f2"
+      },
+      {
+        "id": "recordlang",
+        "name": "Record",
+        "ext": ".rec",
+        "guest": "python",
+        "selectorMode": "stdin",
+        "sizeBytes": 15716,
+        "sha256": "ceb294f45a1cc045975688803c04aa68437a7af1864ce1d1bc086866e71563c9"
+      }
+    ]
+  },
+  "tierA": [
+    {
+      "manifestId": "lua",
+      "id": "lua",
+      "name": "Lua",
+      "guest": "lua",
+      "args": [
+        "-"
+      ],
+      "tier": "A",
+      "coreBrowser": true,
+      "selectorMode": "argv",
+      "description": "Lua 5.4.8",
+      "ref": "www.lua.org/manual/5.4/",
+      "group": 1
+    },
+    {
+      "manifestId": "js",
+      "id": "js",
+      "name": "JavaScript",
+      "guest": "qjs",
+      "args": [
+        "--std",
+        "-"
+      ],
+      "tier": "A",
+      "coreBrowser": true,
+      "selectorMode": "argv",
+      "description": "QuickJS-NG",
+      "ref": "tc39.es/ecma262/",
+      "group": 22
+    },
+    {
+      "manifestId": "ruby",
+      "id": "rb",
+      "name": "Ruby",
+      "guest": "ruby",
+      "args": [
+        "--disable-gems",
+        "-"
+      ],
+      "tier": "A",
+      "coreBrowser": true,
+      "selectorMode": "argv",
+      "description": "Ruby 3.2.2",
+      "ref": "www.ruby-lang.org/",
+      "group": 2
+    },
+    {
+      "manifestId": "php",
+      "id": "php",
+      "name": "PHP",
+      "guest": "php",
+      "args": [
+        "-q"
+      ],
+      "tier": "A",
+      "coreBrowser": true,
+      "selectorMode": "argv",
+      "description": "PHP CGI 8.2.6",
+      "ref": "www.php.net/manual/",
+      "group": 3
+    },
+    {
+      "manifestId": "python",
+      "id": "py",
+      "name": "Python",
+      "guest": "python",
+      "args": [
+        "-c",
+        "import sys;exec(sys.stdin.buffer.read())"
+      ],
+      "tier": "A",
+      "coreBrowser": true,
+      "selectorMode": "argv",
+      "description": "CPython 3.12",
+      "ref": "docs.python.org/3/",
+      "group": 4
+    },
+    {
+      "manifestId": "pyon",
+      "id": "pyon",
+      "name": "Pyon",
+      "guest": "python",
+      "args": [
+        "-B",
+        "/tools/lanefourteen/pyon.py",
+        "\\input"
+      ],
+      "tier": "A",
+      "coreBrowser": false,
+      "selectorMode": "stdin",
+      "description": "alexander-liao/pyon Python extension",
+      "ref": "github.com/alexander-liao/pyon/tree/3647b264a0cc0da78626b47a5f627df7a90de5dc",
+      "group": 22
+    },
+    {
+      "manifestId": "recordlang",
+      "id": "recordlang",
+      "name": "Record",
+      "guest": "python",
+      "args": [
+        "-B",
+        "/tools/comet31b/record.py"
+      ],
+      "tier": "A",
+      "coreBrowser": false,
+      "selectorMode": "stdin",
+      "description": "Regex concatenate read display / CPython WASI",
+      "ref": "esolangs.org/wiki/Record",
+      "group": 2
+    }
+  ],
+  "tierB": {
+    "total": 9495,
+    "categories": [
+      {
+        "key": "hosted_stdin_program_only",
+        "count": 7176,
+        "description": "Python / QuickJS / Ruby / Lua /tools/* runners that consume all of stdin as program source with no separate argv[1] or stdin selector channel.",
+        "examples": [
+          {
+            "id": "abrvalg",
+            "name": "Abrvalg",
+            "guest": "python",
+            "reason": "/tools/minewave/ab.py consumes entire stdin as program"
+          },
+          {
+            "id": "addi",
+            "name": "ADDI",
+            "guest": "python",
+            "reason": "/tools/orbit00b/addi.py consumes entire stdin as program"
+          },
+          {
+            "id": "algebrite",
+            "name": "Algebrite",
+            "guest": "qjs",
+            "reason": "/tools/algebrite.js consumes entire stdin as program"
+          },
+          {
+            "id": "algebroire",
+            "name": "Algebroire",
+            "guest": "python",
+            "reason": "/tools/arc49757a.py consumes entire stdin as program"
+          },
+          {
+            "id": "arepa",
+            "name": "Arepa",
+            "guest": "qjs",
+            "reason": "/tools/teamjsmineade-arepa.js consumes entire stdin as program"
+          },
+          {
+            "id": "arg09",
+            "name": "Argus",
+            "guest": "python",
+            "reason": "/tools/spr52009a/run.py consumes entire stdin as program"
+          },
+          {
+            "id": "ateveryone",
+            "name": "@everyone",
+            "guest": "python",
+            "reason": "/tools/atlas10h/everyone.py consumes entire stdin as program"
+          },
+          {
+            "id": "backivy38",
+            "name": "Backwards",
+            "guest": "python",
+            "reason": "/tools/ivy50638a/main.py consumes entire stdin as program"
+          }
+        ]
+      },
+      {
+        "key": "custom_or_multi_wasm_guests",
+        "count": 1502,
+        "description": "Other custom, compiled, or multi-language Wasm guest binaries (e.g. goteam*, teamrust*, govm, clang, morego, pascal, worldfortran) not bundled in multiquine/runtimes/.",
+        "examples": [
+          {
+            "id": "buresu",
+            "name": "Buresu",
+            "guest": "goteamagburesu",
+            "reason": "external guest goteamagburesu.wasm not bundled"
+          },
+          {
+            "id": "celsee03",
+            "name": "CelseeLang",
+            "guest": "ivy50603a",
+            "reason": "external guest ivy50603a.wasm not bundled"
+          },
+          {
+            "id": "doma",
+            "name": "Doma",
+            "guest": "goteamagdoma",
+            "reason": "external guest goteamagdoma.wasm not bundled"
+          },
+          {
+            "id": "gisa07",
+            "name": "Gisa",
+            "guest": "ivy50607a",
+            "reason": "external guest ivy50607a.wasm not bundled"
+          },
+          {
+            "id": "gismo",
+            "name": "Gismo",
+            "guest": "goteamaggismo",
+            "reason": "external guest goteamaggismo.wasm not bundled"
+          },
+          {
+            "id": "gomad",
+            "name": "Gomad",
+            "guest": "goteamafgomad",
+            "reason": "external guest goteamafgomad.wasm not bundled"
+          },
+          {
+            "id": "grok09",
+            "name": "Grok",
+            "guest": "spr52009a",
+            "reason": "external guest spr52009a.wasm not bundled"
+          },
+          {
+            "id": "hummus",
+            "name": "Hummus",
+            "guest": "goteamafhummus",
+            "reason": "external guest goteamafhummus.wasm not bundled"
+          }
+        ]
+      },
+      {
+        "key": "hosted_stdin_line_or_other",
+        "count": 800,
+        "description": "Python / QuickJS / Ruby / Lua /tools/* runners using line-based stdin or non-file-arg CLI wrappers without a dual program+selector channel.",
+        "examples": [
+          {
+            "id": "beerlang",
+            "name": "BeerLang",
+            "guest": "python",
+            "reason": "/tools/orbit35a/beer.py lacks verified dual program+selector channel"
+          },
+          {
+            "id": "contexthash",
+            "name": "Con-Text",
+            "guest": "python",
+            "reason": "/tools/atlas10f/con_text.py lacks verified dual program+selector channel"
+          },
+          {
+            "id": "coralzy",
+            "name": "Coral (zyBooks)",
+            "guest": "python",
+            "reason": "/tools/atlas07d/coral.py lacks verified dual program+selector channel"
+          },
+          {
+            "id": "crow",
+            "name": "Crow",
+            "guest": "python",
+            "reason": "/tools/orbit42a/crow.py lacks verified dual program+selector channel"
+          },
+          {
+            "id": "cubescript",
+            "name": "Cubescript",
+            "guest": "python",
+            "reason": "/tools/orbit42a/cubescript.py lacks verified dual program+selector channel"
+          },
+          {
+            "id": "cwerg",
+            "name": "Cwerg",
+            "guest": "python",
+            "reason": "/tools/atlas24a/cwerg.py lacks verified dual program+selector channel"
+          },
+          {
+            "id": "deathscript",
+            "name": "DeathScript",
+            "guest": "python",
+            "reason": "/tools/orbit22a/death.py lacks verified dual program+selector channel"
+          },
+          {
+            "id": "frink",
+            "name": "Frink",
+            "guest": "python",
+            "reason": "/tools/atlas35f/frink.py lacks verified dual program+selector channel"
+          }
+        ]
+      },
+      {
+        "key": "standalone_wasm_stdin_or_no_str_index",
+        "count": 9,
+        "description": "Bundled standalone Wasm guests in runtimes/ where the Blood Ouroboros build reads program source from stdin without argv[1], or (bc 7.2.0) supports file+read() but lacks string indexing to parse the shared [0-9a-z:,] payload P without duplication.",
+        "examples": [
+          {
+            "id": "blood",
+            "name": "Blood",
+            "guest": "bloodc",
+            "reason": "bundled bloodc.wasm reads program from stdin in Blood Ouroboros build (no argv[1])"
+          },
+          {
+            "id": "berry",
+            "name": "Berry",
+            "guest": "berry",
+            "reason": "bundled berry.wasm reads program from stdin in Blood Ouroboros build (no argv[1])"
+          },
+          {
+            "id": "tcl",
+            "name": "Tcl",
+            "guest": "tcl",
+            "reason": "bundled tcl.wasm reads program from stdin in Blood Ouroboros build (no argv[1])"
+          },
+          {
+            "id": "basic",
+            "name": "BASIC",
+            "guest": "basic",
+            "reason": "bundled basic.wasm reads program from stdin in Blood Ouroboros build (no argv[1])"
+          },
+          {
+            "id": "bc",
+            "name": "bc",
+            "guest": "bc",
+            "reason": "file+read() works in Wasmer, but Gavin Howard bc 7.2.0 lacks string indexing for shared payload P"
+          },
+          {
+            "id": "squirrel",
+            "name": "Squirrel",
+            "guest": "squirrel",
+            "reason": "bundled squirrel.wasm reads program from stdin in Blood Ouroboros build (no argv[1])"
+          },
+          {
+            "id": "wren",
+            "name": "Wren",
+            "guest": "wren",
+            "reason": "bundled wren.wasm reads program from stdin in Blood Ouroboros build (no argv[1])"
+          },
+          {
+            "id": "janet",
+            "name": "Janet",
+            "guest": "janet",
+            "reason": "bundled janet.wasm reads program from stdin in Blood Ouroboros build (no argv[1])"
+          }
+        ]
+      },
+      {
+        "key": "hosted_file_arg_unsuitable",
+        "count": 5,
+        "description": "File-arg runners inspected individually and excluded (e.g. tuvars has only 2 floats and no string variables; exampl reads program from stdin and data from argv[1]; tailor uses argv[2] as a debug flag; exp66000a lacks a selector input stream).",
+        "examples": [
+          {
+            "id": "tailor",
+            "name": "Tailor",
+            "guest": "python",
+            "reason": "argv[2] is a debug flag, not a selector input"
+          },
+          {
+            "id": "exampl",
+            "name": "EXAMPL",
+            "guest": "python",
+            "reason": "reads program from stdin and data from argv[1]"
+          },
+          {
+            "id": "tuvars",
+            "name": "Tuvars",
+            "guest": "python",
+            "reason": "2 float variables only; no string storage for shared payload P"
+          },
+          {
+            "id": "blitzmax66000",
+            "name": "BlitzMax",
+            "guest": "python",
+            "reason": "exp66000a.py reads source file but has no selector input stream"
+          },
+          {
+            "id": "niosii66000",
+            "name": "Nios II",
+            "guest": "python",
+            "reason": "exp66000a.py reads source file but has no selector input stream"
+          }
+        ]
+      },
+      {
+        "key": "hosted_print_only_or_unreadable",
+        "count": 3,
+        "description": "Hosted runners described as print-only / output-only subsets or whose tool script could not be read.",
+        "examples": [
+          {
+            "id": "ulsl",
+            "name": "Ulsl",
+            "guest": "python",
+            "reason": "print/output-only subset"
+          },
+          {
+            "id": "noxdev",
+            "name": "Nox",
+            "guest": "python",
+            "reason": "unreadable: [Errno 21] Is a directory: '/Users/ghuntley/Documents/Codex/2026-12-27/goal-continue-blood-ouroboros-retrieve-blood/work/surge/plus/tools/sky58028e'"
+          },
+          {
+            "id": "talkpages",
+            "name": "Lol waht i cant edit talk pages",
+            "guest": "python",
+            "reason": "print/output-only subset"
+          }
+        ]
+      }
+    ],
+    "topGuests": [
+      {
+        "guest": "python",
+        "count": 6041
+      },
+      {
+        "guest": "qjs",
+        "count": 1801
+      },
+      {
+        "guest": "ruby",
+        "count": 72
+      },
+      {
+        "guest": "lua",
+        "count": 70
+      },
+      {
+        "guest": "goteam",
+        "count": 10
+      },
+      {
+        "guest": "teamrustd",
+        "count": 9
+      },
+      {
+        "guest": "govm",
+        "count": 8
+      },
+      {
+        "guest": "teamrustf",
+        "count": 7
+      },
+      {
+        "guest": "extra",
+        "count": 7
+      },
+      {
+        "guest": "arc53856a",
+        "count": 7
+      },
+      {
+        "guest": "teamrusth",
+        "count": 6
+      },
+      {
+        "guest": "arc53839a",
+        "count": 6
+      },
+      {
+        "guest": "morego",
+        "count": 6
+      },
+      {
+        "guest": "arc53821a",
+        "count": 6
+      },
+      {
+        "guest": "teamrustc",
+        "count": 5
+      },
+      {
+        "guest": "teamrustk",
+        "count": 5
+      },
+      {
+        "guest": "teamrustj",
+        "count": 5
+      },
+      {
+        "guest": "rustvm",
+        "count": 5
+      },
+      {
+        "guest": "arc53862a",
+        "count": 5
+      },
+      {
+        "guest": "sun56062a",
+        "count": 5
+      }
+    ]
+  },
+  "bundledExtraWasm": [
+    "basic",
+    "bc",
+    "berry",
+    "bloodc",
+    "bracmat",
+    "janet",
+    "squirrel",
+    "tcl",
+    "wren"
+  ],
+  "wasmerVersion": "7.6.0"
+}
