@@ -41,6 +41,11 @@ buildNpmPackage {
     mkdir -p $out/games/grand-theft-raccoon
     cp ${../games/grand-theft-raccoon/rules.js} $out/games/grand-theft-raccoon/rules.js
     cp ${../games/grand-theft-raccoon/tuning.js} $out/games/grand-theft-raccoon/tuning.js
+    # Use the exact same shot solver on the hub and in the browser preview.
+    rules=$out/games/lantern-pop/js
+    mkdir -p "$rules"
+    cp ${../games/lantern-pop/js/rules.js} "$rules/rules.js"
+    cp ${../games/lantern-pop/js/tuning.js} "$rules/tuning.js"
     ln -s ${nodejs_22}/bin/node $out/bin/node
     runHook postInstall
   '';

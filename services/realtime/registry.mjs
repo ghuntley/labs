@@ -2,6 +2,7 @@ import { randomInt } from 'node:crypto';
 import { act, battle, forfeit, validCommand, view } from '../../games/raccoon-sudoku/js/battle.js';
 import { rules as paw } from '../../games/raccoon-sudoku/js/tuning.js';
 import * as keys from '../../games/grand-theft-raccoon/rules.js';
+import { lanternRoom } from './lantern-pop.mjs';
 
 export const integer = (n, min, max = Number.MAX_SAFE_INTEGER) => Number.isSafeInteger(n) && n >= min && n <= max;
 export const exact = (value, ...keys) => value !== null && typeof value === 'object' && !Array.isArray(value) &&
@@ -600,6 +601,7 @@ export const registry = new Map([
     'quick-v1': { ...pawBattle, matchmaking: { waitMs: paw.searchMs, gatherMs: paw.gatherMs } },
   } }],
   ['grand-theft-raccoon', { liveModes: { 'keys-v1': coast } }],
+  ['lantern-pop', { liveModes: { 'river-v1': lanternRoom(exact, integer) } }],
   ['one-more-hug', { liveModes: { 'nursery-v1': nursery } }],
   ['arch-600', {
     liveModes: { 'crossing-v1': arch, 'crossing-v2': crossing, 'crossing-v3': crossingV3 },
