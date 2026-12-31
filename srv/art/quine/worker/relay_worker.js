@@ -291,20 +291,10 @@ async function runTimelapse() {
   }
 }
 
-// On-demand fetch & compile inspection of bundled Wasm guests (full 1,241-guest archive runs offline under Wasmer 7.6.0).
+// On-demand fetch & compile inspection of ALL 1,277 Wasm guest runtimes served from /art/quine/guests/.
 async function probeSingleStage(stage) {
   const [id, name, vm] = stage;
-  const bundled = new Set(["bloodc", "lua", "qjs", "brainfuck"]);
-  if (!bundled.has(vm)) {
-    self.postMessage({
-      type: "probe_result",
-      ok: false,
-      id,
-      error: "Full 1,241-guest Wasm archive (3.4 GB) runs offline under Wasmer 7.6.0. Live in-browser Wasm probing is bundled for Blood (bloodc), Lua (lua), JavaScript (qjs), and Brainfuck (brainfuck).",
-    });
-    return;
-  }
-  const url = `../pilot4_guests/${vm}.wasm`;
+  const url = `../guests/${vm}.wasm`;
   const t0 = performance.now();
   const res = await fetch(url);
   if (!res.ok) throw new Error(`HTTP ${res.status} loading ${url}`);

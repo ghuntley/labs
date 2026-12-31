@@ -100,6 +100,28 @@ in
       # NixOS nginx computes ETags from the content-addressed Nix store path hash, so ETags
       # automatically rotate whenever any deployed file changes.
       locations."= /art/quine".return = "302 /art/quine/";
+      locations."^~ /art/quine/guests/" = {
+        alias = "/var/lib/quine-runtimes/guests/";
+        extraConfig = ''
+          etag on;
+          add_header Cross-Origin-Opener-Policy "same-origin" always;
+          add_header Cross-Origin-Embedder-Policy "require-corp" always;
+          add_header Cross-Origin-Resource-Policy "same-origin" always;
+          add_header Cache-Control "public, max-age=2592000, immutable";
+          add_header Cloudflare-CDN-Cache-Control "public, max-age=2592000, immutable";
+        '';
+      };
+      locations."^~ /art/quine/tools/" = {
+        alias = "/var/lib/quine-runtimes/tools/";
+        extraConfig = ''
+          etag on;
+          add_header Cross-Origin-Opener-Policy "same-origin" always;
+          add_header Cross-Origin-Embedder-Policy "require-corp" always;
+          add_header Cross-Origin-Resource-Policy "same-origin" always;
+          add_header Cache-Control "public, max-age=86400, stale-while-revalidate=86400";
+          add_header Cloudflare-CDN-Cache-Control "public, max-age=86400, stale-while-revalidate=86400";
+        '';
+      };
       locations."/art/quine/".extraConfig = ''
         etag on;
         add_header Cross-Origin-Opener-Policy "same-origin" always;
