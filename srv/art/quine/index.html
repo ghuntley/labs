@@ -744,13 +744,6 @@
       <small>WEBGL2 RAYMARCHED 3D SHADER &amp; PARALLAX · 9,502 LANGUAGES · 74X RECORD · HAPPY NEW YEAR 2027</small>
     </div>
   </div>
-  <div class="controls">
-    <button id="btn-timelapse" class="primary">9,502 Ring Mode</button>
-    <button id="btn-stop">Stop</button>
-    <button id="btn-crt" class="active">CRT: ON</button>
-    <button id="btn-audio" class="active">SID: ON</button>
-    <button id="btn-trailer" class="trailer">30s Hype Trailer</button>
-  </div>
 </header>
 
 <main>
@@ -1544,9 +1537,6 @@
 
   $("btn-boot-timelapse").onclick = startTimelapse;
   $("btn-boot-trailer").onclick = openTrailer;
-  $("btn-timelapse").onclick = startTimelapse;
-  $("btn-stop").onclick = () => worker.postMessage({ cmd: "stop" });
-  $("btn-trailer").onclick = openTrailer;
   $("btn-t-close").onclick = closeTrailer;
   const setTrailer = (btnId, src) => {
     ["btn-t-alt16","btn-t-alt9"].forEach(id => $(id).classList.toggle("active", id === btnId));
@@ -1554,19 +1544,6 @@
   };
   $("btn-t-alt16").onclick = () => setTrailer("btn-t-alt16", "./trailer/blood-ouroboros-alt-16x9.mp4");
   $("btn-t-alt9").onclick = () => setTrailer("btn-t-alt9", "./trailer/blood-ouroboros-alt-9x16.mp4");
-  $("btn-crt").onclick = () => {
-    crtOn = !crtOn;
-    engine.setCrt(crtOn);
-    $("btn-crt").textContent = `CRT: ${crtOn ? "ON" : "OFF"}`;
-    $("btn-crt").classList.toggle("active", crtOn);
-  };
-  $("btn-audio").onclick = () => {
-    audioOn = !audioOn;
-    sid.unlock();
-    sid.setMuted(!audioOn);
-    $("btn-audio").textContent = `SID: ${audioOn ? "ON" : "OFF"}`;
-    $("btn-audio").classList.toggle("active", audioOn);
-  };
   let speedMax = false;
   $("speed").oninput = (e) => {
     speedMax = false;
