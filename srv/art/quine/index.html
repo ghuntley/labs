@@ -149,6 +149,51 @@
   .crt-shell.bloom #crt {
     filter: contrast(1.08) saturate(1.18) drop-shadow(0 0 6px rgba(255, 60, 60, 0.28));
   }
+  #btn-fullscreen {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    z-index: 12;
+    background: rgba(12, 2, 6, 0.78);
+    border: 1px solid var(--c64-cyan);
+    color: var(--c64-cyan);
+    padding: 5px 9px;
+    font-size: 11px;
+    letter-spacing: 0.06em;
+    opacity: 0.85;
+    transition: opacity 0.15s, border-color 0.15s, color 0.15s;
+  }
+  #btn-fullscreen:hover {
+    opacity: 1;
+    border-color: #fff;
+    color: #fff;
+    background: rgba(215, 20, 36, 0.82);
+  }
+  #crt-shell:fullscreen,
+  #crt-shell:-webkit-full-screen,
+  #crt-shell.pseudo-fs {
+    position: fixed !important;
+    inset: 0;
+    z-index: 80;
+    width: 100vw !important;
+    height: 100vh !important;
+    max-width: none !important;
+    aspect-ratio: auto !important;
+    border: none;
+    border-radius: 0;
+    background: #040002;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: none;
+  }
+  #crt-shell:fullscreen canvas,
+  #crt-shell:-webkit-full-screen canvas,
+  #crt-shell.pseudo-fs canvas {
+    width: 100% !important;
+    height: 100% !important;
+    object-fit: contain;
+  }
   .stats-grid {
     display: grid;
     grid-template-columns: repeat(4, 1fr);
@@ -776,6 +821,7 @@
     <div id="crt-shell" class="crt-shell" style="position:relative;aspect-ratio:640/400;">
       <canvas id="gl-canvas" style="display:block;width:100%;height:100%;"></canvas>
       <canvas id="crt" style="position:absolute;inset:0;width:100%;height:100%;cursor:crosshair;"></canvas>
+      <button id="btn-fullscreen" type="button" title="Toggle Fullscreen (F)">[ ] FULLSCREEN</button>
     </div>
     <div class="stats-grid">
       <div class="stat">
@@ -1518,14 +1564,64 @@
     activeModalLangId = null;
   }
 
+  // Fullscreen toggle for the 3D WebGL2 quine visualization (+ pseudo-fullscreen fallback)
+  const crtShell = $("crt-shell");
+  const btnFs = $("btn-fullscreen");
+  function isFsActive() {
+    return (
+      document.fullscreenElement === crtShell ||
+      document.webkitFullscreenElement === crtShell ||
+      crtShell.classList.contains("pseudo-fs")
+    );
+  }
+  function updateFsButton() {
+    btnFs.textContent = isFsActive() ? "[X] EXIT FULLSCREEN" : "[ ] FULLSCREEN";
+  }
+  function toggleFullscreen() {
+    if (document.fullscreenElement === crtShell) {
+      document.exitFullscreen?.().catch(() => {});
+      return;
+    }
+    if (document.webkitFullscreenElement === crtShell) {
+      document.webkitExitFullscreen?.();
+      return;
+    }
+    if (crtShell.classList.contains("pseudo-fs")) {
+      crtShell.classList.remove("pseudo-fs");
+      updateFsButton();
+      return;
+    }
+    const req = crtShell.requestFullscreen || crtShell.webkitRequestFullscreen;
+    if (req) {
+      Promise.resolve(req.call(crtShell)).catch(() => {
+        crtShell.classList.add("pseudo-fs");
+        updateFsButton();
+      });
+    } else {
+      crtShell.classList.add("pseudo-fs");
+      updateFsButton();
+    }
+  }
+  btnFs.onclick = toggleFullscreen;
+  document.addEventListener("fullscreenchange", updateFsButton);
+  document.addEventListener("webkitfullscreenchange", updateFsButton);
+
   $("btn-lm-close").onclick = closeLangModal;
   $("lang-modal").addEventListener("click", (e) => {
     if (e.target === $("lang-modal")) closeLangModal();
   });
   window.addEventListener("keydown", (e) => {
+    const tag = e.target?.tagName;
+    const typing = tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || e.target?.isContentEditable;
     if (e.key === "Escape") {
       if ($("lang-modal").classList.contains("open")) closeLangModal();
       else if ($("trailer-modal").classList.contains("open")) closeTrailer();
+      else if (crtShell.classList.contains("pseudo-fs")) {
+        crtShell.classList.remove("pseudo-fs");
+        updateFsButton();
+      }
+    } else if (!typing && (e.key === "f" || e.key === "F") && !e.metaKey && !e.ctrlKey && !e.altKey) {
+      toggleFullscreen();
     }
   });
 
