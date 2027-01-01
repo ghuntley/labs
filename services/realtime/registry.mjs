@@ -67,6 +67,23 @@ const workshop = shape({
   modules: shape({ camera: flag, ejection: flag, wings: flag, autostage: flag }),
 });
 
+// Atomic Bomberman: tile hundredths, compact flags, client-reported pose.
+const bomberArena = {
+  max: 8,
+  validate(s, prev) {
+    if (!exact(s, 'x', 'y', 'd', 'hp', 'k', 'w', 'b', 'f', 'p', 's', 'n', 'r')) return false;
+    if (!integer(s.x, 0, 1500) || !integer(s.y, 0, 1100) || !integer(s.d, 0, 3) ||
+        !integer(s.hp, 0, 2) || !integer(s.k, prev?.k ?? 0, 99) || !integer(s.w, prev?.w ?? 0, 9) ||
+        !integer(s.b, 1, 8) || !integer(s.f, 1, 12) || !integer(s.p, 0, 255) ||
+        !integer(s.s, 0, 7) || !integer(s.n, 0, 8) || !integer(s.r, 1, 30)) return false;
+    return true;
+  },
+  validateEvent(e, prev) {
+    return exact(e, 'n', 'k', 'x', 'y', 'f') && integer(e.n, (prev?.n ?? 0) + 1, 9999) &&
+      integer(e.k, 1, 6) && integer(e.x, 0, 14) && integer(e.y, 0, 10) && integer(e.f, 1, 12);
+  },
+};
+
 // Live combat is client-reported. A victim confirms the killing shot in its
 // own state; keep that verdict immutable until the next death, even on respawn.
 const yardLimit = 99_999_999;
@@ -615,6 +632,12 @@ export const registry = new Map([
   } }],
   ['grand-theft-raccoon', { liveModes: { 'keys-v1': coast } }],
   ['lantern-pop', { liveModes: { 'river-v1': lanternRoom(exact, integer) } }],
+  ['atomic-bomberman', {
+    liveModes: { 'arena-v1': bomberArena },
+    modes: {
+      'party-v1': { min: 2, max: 8, durationMs: 600_000, validate: (s, prev) => bomberArena.validate(s, prev) },
+    },
+  }],
   ['one-more-hug', { liveModes: { 'nursery-v1': nursery } }],
   ['tax-advisor', { liveModes: { 'desk-v1': {
     max: 6,

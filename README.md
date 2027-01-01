@@ -24,6 +24,7 @@ packages/site.nix            packages srv/ as a derivation
 packages/noyaml.nix          packages the static site from github:ghuntley/noyaml
 packages/games.nix           packages games/ (each game served at /games/<name>/)
 srv/                         static site content (index.html, art/, ...)
+games/atomic-bomberman/      Atomic Bomberman: 15×11 grid battles with bombs, power-ups, themed arenas and live rivals (ES modules, Canvas 2D + Web Audio)
 games/raccoon-sudoku/        Paw Pop Sudoku: 2–8 raccoons race private grids and fire ink at rival radars (ES modules, SVG + Web Audio)
 games/grand-theft-raccoon/   Grand Theft Raccoon: open-world co-op heists in the infinite Sunset Keys (ES modules + local Three.js + Web Audio)
 games/lantern-pop/           Lantern Pop: riverside raccoon bubble shooter, solo or turn-based co-op (ES modules, Canvas 2D, SVG + Web Audio)
@@ -86,6 +87,14 @@ Open `/games/bloodcraft/` on `serve-realtime`. **Enter Hearthmere** starts local
 `zone-v1` seats eight live heroes. Poses are casual and client-reported. The hub owns mob and boss HP, respawn timers and telegraphs. Hits travel as a sticky sequence on the pose so coalescing cannot invent damage. Character progress uses the `auto` slot (class, level, quest, gear) with optional **Sync progress**. Preferences stay on the device (`bloodcraft.preferences-v1`). Three.js is Skyspine’s vendored build; HUD lettering uses [Barlow](games/skyspine/assets/OFL.txt). `?trailer=1` exposes `window.__BLOODCRAFT__` for deterministic capture.
 
 Run `node --test tests/bloodcraft/*.test.mjs tests/games-touch-lock.test.mjs` and `test-realtime`. Against `serve-realtime`, run headless Bombadil with `--instrument-javascript inline --exit-on-violation` on `/games/bloodcraft/` using `tests/bloodcraft/{spec,flow.spec}.ts` for two minutes each, and `catalog.spec.ts` from `/` and `/games/` at 1024×1100 for 25 seconds each. Run `node tests/bloodcraft/browser.mjs` with `CHROME` and `playwright-core` on `NODE_PATH` for real touch and two profiles.
+
+### Atomic Bomberman
+
+Open `/games/atomic-bomberman/` on `serve-realtime`. **Solo battle** starts at once against bots. **Quick match** starts locally, then joins the live arena. **Private room** creates or joins an eight-character invite. Move with WASD, arrows or the stick. Space or Bomb drops a charge. E, Shift or Action kicks, punches, throws or fires a remote bomb. Break bricks for extra bombs, flame, golden flame, skates, kick, punch, glove, line drop, jelly bombs, remote trigger, a random prize or a disease. Last bomber standing wins the round; first to three rounds wins the match. After 90 seconds the walls close in and ghosts toss bombs from the rim. M mutes; Esc pauses.
+
+Play starts offline. `arena-v1` seats up to eight live guests; empty seats stay filled with local bots. `party-v1` is the private invite. Positions are casual client reports. Only preferences stay on device. Original canvas art and synthesized sound, using Skyspine’s [Barlow](games/skyspine/assets/OFL.txt).
+
+Run `node --test tests/atomic-bomberman/*.test.mjs tests/games-touch-lock.test.mjs` and `test-realtime`. Against `serve-realtime`, run headless Bombadil with `--instrument-javascript inline --exit-on-violation` on `/games/atomic-bomberman/` using `tests/atomic-bomberman/{spec,flow.spec}.ts` and `catalog.spec.ts` from `/` and `/games/`. Run `node tests/atomic-bomberman/browser.mjs` with `CHROME` and `playwright-core` on `NODE_PATH` for real touch and two profiles.
 
 ### Paw Pop Sudoku
 
