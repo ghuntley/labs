@@ -10,7 +10,7 @@ const TAU = Math.PI * 2;
 
 export class Fx {
   constructor(r) { this.r = r; this.k = r.q.parts; this.rand = Math.random; this.flash = 1; this.reset(); }
-  reset() { this.p = []; this.lights = []; this.decals = []; this.beams = []; this.later = []; }
+  reset() { this.p = []; this.lights = []; this.decals = []; this.beams = []; this.later = []; this.heat = 0; }
   R(a = 0, b = 1) { return a + (b - a) * this.rand(); }
   n(c) { const v = c * this.k; return Math.floor(v) + (this.rand() < v % 1 ? 1 : 0); }
 
@@ -19,7 +19,11 @@ export class Fx {
     o.t = 0; o.life ||= 0.5; o.vx ||= 0; o.vy ||= 0; o.vz ||= 0; o.s0 ??= 0.3; o.s1 ??= o.s0; o.a ??= 1; o.drag ??= 0; o.g ??= 0; o.rot ??= this.R(0, TAU); o.vr ||= 0; o.seed ??= this.rand(); o.cover ??= 0; o.mode ??= 0; o.sh ??= 0; o.i ??= 1;
     this.p.push(o); return o;
   }
-  light(x, y, z, c, i = 6, r = 7, life = 0.3) { if (this.lights.length < 24) this.lights.push({ x, y, z, c, i: i * (0.35 + 0.65 * this.flash), r, t: 0, life }); }
+  light(x, y, z, c, i = 6, r = 7, life = 0.3) {
+    // Overlapping flashes share one budget so a chain of blasts doesn't white out the room.
+    let near = 0; for (const l of this.lights) if (Math.abs(l.x - x) < 5 && Math.abs(l.z - z) < 5) near += l.i * (1 - l.t / l.life);
+    i *= Math.max(0.15, 1 - near / 30);
+    if (this.lights.length < 24) this.lights.push({ x, y, z, c, i: i * (0.35 + 0.65 * this.flash), r, t: 0, life }); }
   decal(x, z, s, c, a = 0.6, life = 30, sh = SH.decal) {
     this.decals.push({ x, z, s, c, a, t: 0, life, rot: this.R(0, TAU), seed: this.rand(), sh });
     if (this.decals.length > T.feel.maxDecals * Math.min(1, this.k)) this.decals.shift();
@@ -43,11 +47,11 @@ export class Fx {
     const c = o.c || EL.fire;
     for (let i = this.n(n); i > 0; i--) {
       const a = this.R(0, TAU), rr = (o.r || 0.3) * Math.sqrt(this.rand()), v = (o.v || 0) * this.R(0.3, 1);
-      this.add({ x: x + Math.cos(a) * rr, y, z: z + Math.sin(a) * rr, vx: Math.cos(a) * v + (o.vx || 0), vy: (o.up ?? 1.8) * this.R(0.6, 1.3), vz: Math.sin(a) * v + (o.vz || 0), life: (o.life || 0.55) * this.R(0.7, 1.3), s0: (o.s || 0.5) * this.R(0.7, 1.2), s1: (o.s || 0.5) * (o.grow || 0.35), c, i: (o.i || 3.2) * 0.62, sh: SH.flame, rot: this.R(-0.3, 0.3), drag: o.drag ?? 2, cover: 0.25 });
+      this.add({ x: x + Math.cos(a) * rr, y, z: z + Math.sin(a) * rr, vx: Math.cos(a) * v + (o.vx || 0), vy: (o.up ?? 1.8) * this.R(0.6, 1.3), vz: Math.sin(a) * v + (o.vz || 0), life: (o.life || 0.55) * this.R(0.7, 1.3), s0: (o.s || 0.5) * this.R(0.7, 1.2), s1: (o.s || 0.5) * (o.grow || 0.35), c, i: (o.i || 3.2) * 0.5, sh: SH.flame, rot: this.R(-0.3, 0.3), drag: o.drag ?? 2, cover: 0.45 });
     }
   }
   glow(x, y, z, c, s = 1, life = 0.2, i = 3) { this.add({ x, y, z, s0: s, s1: s * 1.3, life, c, i: i * (0.4 + 0.6 * this.flash) }); }
-  ring(x, z, r, c, life = 0.4, o = {}) { this.add({ x, y: o.y ?? 0.08, z, s0: o.r0 ?? r * 0.2, s1: r, life, c, i: o.i || 3, sh: o.sh ?? SH.wave, mode: 2, k: o.k || 0, ease: 1, layer: 0, a: o.a ?? 1 }); }
+  ring(x, z, r, c, life = 0.4, o = {}) { this.add({ x, y: o.y ?? 0.08, z, s0: o.r0 ?? r * 0.2, s1: r, life, c, i: (o.i || 3) * (r > 3 ? 0.6 : 0.8), sh: o.sh ?? SH.wave, mode: 2, k: o.k || 0, ease: 1, layer: 0, a: o.a ?? 1 }); }
   debris(x, y, z, c, n = 8, sp = 5, o = {}) {
     for (let i = this.n(n); i > 0; i--) {
       const a = o.dir === undefined ? this.R(0, TAU) : o.dir + this.R(-1, 1), v = sp * this.R(0.3, 1.1);
@@ -58,7 +62,7 @@ export class Fx {
     for (let i = this.n(n); i > 0; i--) { const a = this.R(0, TAU), d = r * Math.sqrt(this.rand()); this.add({ x: x + Math.cos(a) * d, y: y + this.R(0, o.h || 0.5), z: z + Math.sin(a) * d, vy: (o.up ?? 1.5) * this.R(0.5, 1.5), vx: this.R(-0.3, 0.3), vz: this.R(-0.3, 0.3), life: (o.life || 0.9) * this.R(0.6, 1.3), s0: o.s || 0.09, s1: 0.01, c, i: o.i || 5, fin: 0.2 }); }
   }
   slash(x, y, z, dir, r, arc, c, o = {}) {
-    this.add({ x, y, z, s0: r, s1: r * 1.08, life: o.life || 0.22, c, i: o.i || 2.6, sh: SH.slash, mode: o.mode ?? 2, rot: -dir, seed: Math.min(3.1, arc / 2), sweep: 1, flip: o.flip, hold: 1 });
+    this.add({ x, y, z, s0: r, s1: r * 1.08, life: o.life || 0.22, c, i: (o.i || 2.6) * 0.8, sh: SH.slash, mode: o.mode ?? 2, rot: -dir, seed: Math.min(3.1, arc / 2), sweep: 1, flip: o.flip, hold: 1 });
   }
   bolt(x, y, z, x2, y2, z2, c, life = 0.22, w = 0.09) {
     const pts = [], n = Math.max(4, Math.ceil(Math.hypot(x2 - x, z2 - z) / 0.7));
@@ -70,11 +74,13 @@ export class Fx {
   // Element-flavoured burst used by hits and explosions.
   burst(x, y, z, el, r = 1, o = {}) {
     const c = EL[el] || EL.phys, big = r / 2;
+    // Bursts landing together thin each other out.
+    const k0 = this.k, thin = 1 / (1 + this.heat * 0.35); this.heat = Math.min(8, this.heat + 1); this.k = k0 * Math.max(0.35, thin);
     switch (el) {
       case 'fire':
         const rr = Math.min(r, 4);
         this.smoke(x, y + 0.6, z, 3 + rr * 2, { r: rr * 0.5, s: 0.6 + rr * 0.4, v: rr * 1.2, up: 1.8, life: 1.6, c: [0.05, 0.045, 0.04], a: 0.55 });
-        this.fire(x, y + 0.3, z, 8 + rr * 5, { r: rr * 0.55, v: rr * 2.4, s: 0.5 + rr * 0.28, up: 2.5, life: 0.65, grow: 1.1, drag: 4, i: 2.8 });
+        this.fire(x, y + 0.3, z, 6 + rr * 4, { r: rr * 0.55, v: rr * 2.4, s: 0.5 + rr * 0.24, up: 2.5, life: 0.65, grow: 1.1, drag: 4, i: 2.4 });
         this.sparks(x, y + 0.3, z, [1, 0.5, 0.15], 8 + r * 5, 5 + r * 2, null, { life: 1.6 });
         if (!o.noDecal) this.decal(x, z, r * 0.9, [0.01, 0.01, 0.01], 0.7); break;
       case 'frost':
@@ -92,14 +98,15 @@ export class Fx {
         this.ring(x, z, r * 1.1, c, 0.35); this.ring(x, z, r * 0.8, c, 0.5, { y: 0.9, i: 2 }); this.ring(x, z, r * 1.3, [1, 0.7, 1], 0.28, { sh: SH.ring, k: 0.05 });
         this.motes(x, 0.5, z, c, 10, r * 0.7, { up: 3 }); break;
       default:
-        this.smoke(x, 0.2, z, 4 + r * 3, { r: r * 0.5, s: 0.5 + r * 0.35, v: r * 2.5, up: 0.5, c: [0.3, 0.27, 0.23], a: 0.4, drag: 4, life: 1.1 });
+        this.smoke(x, 0.2, z, 4 + r * 2.5, { r: r * 0.5, s: 0.5 + r * 0.3, v: r * 2.5, up: 0.5, c: [0.24, 0.21, 0.18], a: 0.32, drag: 4, life: 1.0 });
         this.debris(x, 0.2, z, [0.22, 0.2, 0.18], 6 + r * 4, 3 + r * 1.5, { s: 0.08 });
         this.sparks(x, y + 0.5, z, c, 6 + r * 2, 7);
         if (!o.noDecal && r > 2) this.decal(x, z, r * 0.8, [0.03, 0.03, 0.03], 0.5);
     }
-    if (el !== 'sonic') this.ring(x, z, r * 1.15, c, 0.35, { i: el === 'phys' ? 1 : 1.8 });
-    this.glow(x, y + 0.8, z, c, Math.min(r, 4), 0.22, 1.1);
-    this.light(x, 1.8, z, c, 7 + Math.min(big, 2) * 8, 5 + r * 2.2, 0.35 + big * 0.1);
+    this.k = k0;
+    if (el !== 'sonic') this.ring(x, z, r * 1.15, c, 0.35, { i: (el === 'phys' ? 1 : 1.8) * thin });
+    this.glow(x, y + 0.8, z, c, Math.min(r, 3), 0.2, 0.8 * thin);
+    this.light(x, 1.8, z, c, 6 + Math.min(big, 2) * 5, 5 + r * 2.2, 0.35 + big * 0.1);
   }
   hit(x, z, el, dir, heavy, crit) {
     const c = crit ? [1, 0.75, 0.3] : EL[el] || EL.phys, y = 1.1 + this.R(-0.2, 0.3);
@@ -110,6 +117,7 @@ export class Fx {
   }
 
   update(dt) {
+    this.heat = Math.max(0, this.heat - dt * 8);
     for (let i = this.later.length - 1; i >= 0; i--) if ((this.later[i].t -= dt) <= 0) { const f = this.later[i].fn; this.later.splice(i, 1); f(); }
     let w = 0;
     for (const p of this.p) {
@@ -144,7 +152,7 @@ export class Fx {
     }
     for (const b of this.beams) {
       const a = (1 - b.t / b.life) * (b.beam ? 1 : 0.6 + 0.4 * Math.sin(b.t * 90));
-      for (let i = 0; i < b.pts.length - 1; i++) this.seg(b.pts[i], b.pts[i + 1], b.w * (b.beam ? 0.5 + a * 0.5 : 1), b.c, a * (b.beam ? 4 : 6), b.beam ? SH.beam : SH.streak, b.seed || 0);
+      for (let i = 0; i < b.pts.length - 1; i++) this.seg(b.pts[i], b.pts[i + 1], b.w * (b.beam ? 0.5 + a * 0.5 : 1), b.c, a * (b.beam ? (b.w > 0.8 ? 1.7 : 2.6) : 5), b.beam ? SH.beam : SH.streak, b.seed || 0);
     }
     for (const l of this.lights) { const u = 1 - l.t / l.life, k = l.i * u * u; r.light(l.x, l.y, l.z, l.r, l.c[0] * k, l.c[1] * k, l.c[2] * k, 0.5); }
   }

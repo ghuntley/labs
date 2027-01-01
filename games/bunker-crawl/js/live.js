@@ -267,6 +267,47 @@ export class Crew {
     else if ((act === 'shoot' || act === 'throw' || act === 'strum' || act === 'cast') && B.kind !== 'arc' && g.shots.length < 120) allyShoot(g, a, face, { cosmetic: true, el: B.el, fx: B.icon, o: { ally: true }, range: 10, sp: 24 });
   }
 
+  // A cosmetic sketch of a crewmate's skill. Their own client reports the damage.
+  peerSkill(a, sk, x, z) {
+    const g = this.g, el = sk.el, r = Math.min(4, sk.radius || 3), dir = Math.atan2(x - a.x, z - a.z);
+    const later = (t, fn) => { if (g.timers.length < 200) g.timers.push({ t, fn }); };
+    const nova = (nx, nz, nr = r) => emit(g, 'nova', { x: nx, z: nz, r: nr, el, ally: true });
+    const zap = (x1, z1, x2, z2) => emit(g, 'zap', { x: x1, z: z1, x2, z2, el, ally: true });
+    switch (sk.kind) {
+      case 'chain': {
+        zap(a.x, a.z, x, z);
+        let px = x, pz = z;
+        const near = g.foes.filter(f => f.hp > 0 && f.awake && Math.hypot(f.x - x, f.z - z) > 1 && Math.hypot(f.x - x, f.z - z) < 7).slice(0, 3);
+        near.forEach((f, i) => { const [x1, z1] = [px, pz]; px = f.x; pz = f.z; later(0.07 * (i + 1), () => zap(x1, z1, f.x, f.z)); });
+        return;
+      }
+      case 'beam': for (let i = 0; i < 4; i++) later(i * 0.3, () => zap(a.x, a.z, x, z)); return;
+      case 'rain': {
+        emit(g, 'rain', { x, z, r, dur: 1.6, el, fx: sk.fx, id: sk.id, ally: true });
+        for (let i = 0; i < 5; i++) {
+          const an = i * 2.4, d = r * 0.8 * Math.sqrt((i + 0.5) / 5);
+          later(0.15 + i * 0.3, () => emit(g, 'strike', { x: x + Math.cos(an) * d, z: z + Math.sin(an) * d, r: 1.6, el, fx: sk.fx || 'blast', ally: true }));
+        }
+        return;
+      }
+      case 'lob': case 'trap': emit(g, 'boom', { x, z, r: Math.min(3, r), el, ally: true }); return;
+      case 'leap': later(0.4, () => emit(g, 'boom', { x, z, r: Math.min(3, r), el, ally: true })); return;
+      case 'bolt': {
+        const n = Math.min(8, sk.n || 1), spread = (sk.spread || 0) * Math.PI / 180;
+        for (let i = 0; i < n && g.shots.length < 120; i++) {
+          const off = n < 2 ? 0 : sk.spread >= 360 ? (i / n) * TAU : (i / (n - 1) - 0.5) * spread;
+          allyShoot(g, a, dir + off, { cosmetic: true, el, fx: sk.fx || sk.icon || 'bolt', o: { ally: true }, range: sk.range || 10, sp: sk.speed || 22, r: sk.size || 0.4 });
+        }
+        return;
+      }
+      case 'cone': for (let i = 0; i < 8; i++) later(i * 0.15, () => emit(g, 'flame', { x: a.x, z: a.z, dir, el, ally: true })); return;
+      case 'whirl': for (let i = 0; i < 6; i++) later(i * 0.3, () => emit(g, 'swing', { x: a.x, z: a.z, dir: i * 2, r, arc: 360, el, ally: true })); return;
+      case 'arc': emit(g, 'swing', { x: a.x, z: a.z, dir: a.face, r: sk.range || 3, arc: sk.arc || 120, el, ally: true }); return;
+      case 'summon': emit(g, 'summon', { x, z, kind: sk.minion, el, ally: true }); return;
+      default: nova(x, z);
+    }
+  }
+
   // Called every frame.
   update(dt) {
     const g = this.g; if (!g) return;
@@ -353,8 +394,7 @@ export class Crew {
       const sk = SKILLS[SKILL_IDS[r1(d, 0)]]; if (!sk) return;
       const x = r2(d, 1) / 20, z = r2(d, 3) / 20, self = ['nova', 'whirl', 'buff', 'orbit', 'summon', 'arc'].includes(sk.kind) || sk.at === 'self';
       if (sk.kind === 'buff') emit(g, 'buff', { x: a.x, z: a.z, id: sk.id, el: sk.el, r: 3 });
-      else if (sk.kind === 'chain' || sk.kind === 'beam') emit(g, 'zap', { x: a.x, z: a.z, x2: x, z2: z, el: sk.el });
-      else emit(g, 'nova', { x: self ? a.x : x, z: self ? a.z : z, r: Math.min(4, sk.radius || 3), el: sk.el, ally: true });
+      else this.peerSkill(a, sk, self ? a.x : x, self ? a.z : z);
     } else if (e.k === 'b') {
       const id = SKILL_IDS[r1(d, 0)]; if (!id || g.p.dead || dist(a, g.p) > 12) return;
       const sk = resolveSkill(id, 1, r1(d, 1) - 1);

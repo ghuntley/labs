@@ -115,9 +115,10 @@ export class View {
         break;
       }
       case 'swing': {
-        const col = e.el === 'phys' ? (e.heavy ? [1, 0.7, 0.35] : [0.9, 0.85, 0.8]) : c;
+        const col = e.el === 'phys' ? (e.heavy ? [1, 0.62, 0.28] : [0.95, 0.82, 0.66]) : c;
         this.flip = !this.flip;
-        if (e.arc >= 360) { fx.slash(e.x, 1, e.z, e.dir, e.r, TAU, col, { life: 0.3 }); fx.ring(e.x, e.z, e.r, col, 0.3); }
+        if (e.arc >= 360 && e.ally) fx.slash(e.x, 1, e.z, e.dir, e.r, TAU, col, { life: 0.3, i: 1.2 });
+        else if (e.arc >= 360) { fx.slash(e.x, 1, e.z, e.dir, e.r, TAU, col, { life: 0.3 }); fx.ring(e.x, e.z, e.r, col, 0.3); }
         else fx.slash(e.x, e.ally ? 1 : 1.05, e.z, e.dir, e.r * 1.05, e.arc * D2R * 1.25, col, { flip: this.flip, i: e.ally ? 1 : e.heavy ? 3 : 1.8, life: e.heavy ? 0.28 : 0.2 });
         if (e.id === 'k6') { const x = e.x + Math.sin(e.dir) * 2.5, z = e.z + Math.cos(e.dir) * 2.5; fx.burst(x, 0, z, e.el, 2.2); this.shake(F.traumaHeavy); }
         else if (e.hit && !e.ally) this.shake(e.heavy ? F.traumaHit * 1.6 : F.traumaHit * 0.5);
@@ -138,21 +139,21 @@ export class View {
       case 'dodge': if (me) { me.A.loop = false; play(me.A, 'roll', T.dodge.durSec + 0.08); } fx.smoke(e.x, 0.1, e.z, 5, { s: 0.5, v: 1.5, up: 0.4, c: [0.3, 0.28, 0.25], a: 0.3, life: 0.7 }); break;
       case 'perfect': fx.ring(e.x, e.z, 3, [0.5, 0.8, 1], 0.5, { i: 4 }); fx.motes(e.x, 0.2, e.z, [0.5, 0.8, 1], 20, 0.8, { up: 3 }); this.pulse([0.3, 0.5, 1], 0.5); break;
       case 'dash':
-        for (let i = 0; i < 8; i++) { fx.after(i * e.dur / 8, () => { const x = g.p.x, z = g.p.z; fx.smoke(x, 0.1, z, 1, { s: 0.6, c: [0.3, 0.28, 0.25], a: 0.3, life: 0.6 }); if (e.el !== 'phys' || e.id === 'x1') fx.glow(x, 1, z, e.id === 'x1' ? [0.3, 1, 0.9] : c, 1, 0.3, 1.5); }); }
+        for (let i = 0; i < 8; i++) { fx.after(i * e.dur / 8, () => { const x = g.p.x, z = g.p.z; fx.smoke(x, 0.1, z, 1, { s: 0.6, c: [0.3, 0.28, 0.25], a: 0.3, life: 0.6 }); if (e.el !== 'phys' || e.id === 'x1') fx.glow(x, 1, z, e.id === 'x1' ? [0.2, 1, 0.85] : c, 0.8, 0.25, 0.8); }); }
         if (e.id === 'x1') fx.beam(e.x, 1.1, e.z, e.x + Math.sin(e.dir) * e.len, 1.1, e.z + Math.cos(e.dir) * e.len, [0.3, 1, 0.85], 0.35, 0.3);
         break;
       case 'leap': fx.smoke(g.p.x, 0.1, g.p.z, 6, { s: 0.6, v: 2, c: [0.3, 0.28, 0.25], a: 0.35 }); break;
       case 'slam': fx.burst(e.x, 0, e.z, e.el, e.r); fx.ring(e.x, e.z, e.r * 1.4, [1, 0.8, 0.6], 0.45, { i: 1.5 }); this.shake(F.traumaBoom); break;
       case 'nova':
         if (e.ally) { fx.ring(e.x, e.z, e.r, c, 0.4, { i: 1.5 }); break; }
-        fx.burst(e.x, 0, e.z, e.el, e.r * 0.8, { noDecal: e.el !== 'frost' }); fx.ring(e.x, e.z, e.r, c, 0.4, { sh: SH.ring, k: 0.08, i: 4 }); this.shake(F.traumaHeavy); break;
+        fx.burst(e.x, 0, e.z, e.el, e.r * 0.8, { noDecal: e.el !== 'frost' }); fx.ring(e.x, e.z, e.r, c, 0.4, { sh: SH.ring, k: 0.06, i: 2.6 }); this.shake(F.traumaHeavy); break;
       case 'boom':
         if (e.small) { fx.fire(e.x, 0.2, e.z, 5, { r: 0.5, v: 2, s: 0.55, c }); fx.sparks(e.x, 0.3, e.z, c, 6, 5); fx.light(e.x, 1, e.z, c, 6, 5, 0.2); fx.debris(e.x, 0.3, e.z, [0.5, 0.7, 0.5], 4, 3, { s: 0.04 }); break; }
-        fx.burst(e.x, 0, e.z, e.el, e.r); this.shake(e.big ? F.traumaBoom : F.traumaHeavy * 0.7);
+        fx.burst(e.x, 0, e.z, e.el, e.r); if (!e.ally) this.shake(e.big ? F.traumaBoom : F.traumaHeavy * 0.7);
         if (e.big) fx.debris(e.x, 0.6, e.z, [0.3, 0.1, 0.05], 14, 7, { s: 0.1 });
         break;
       case 'strike': this.onStrike(e); break;
-      case 'rain': fx.add({ x: e.x, y: 0.07, z: e.z, s0: e.r, life: e.dur + 0.3, c, i: 1.2, sh: SH.sigil, mode: 2, layer: 0, hold: 1, a: 0.6 }); break;
+      case 'rain': fx.add({ x: e.x, y: 0.07, z: e.z, s0: e.r, life: e.dur + 0.3, c, i: 0.5, sh: SH.sigil, mode: 2, layer: 0, hold: 1, a: 0.35 }); break;
       case 'zap': fx.bolt(e.x, 1.3, e.z, e.x2, 1.1, e.z2, c, 0.25, 0.1); fx.bolt(e.x, 1.3, e.z, e.x2, 1.1, e.z2, [0.8, 0.9, 1], 0.15, 0.05); fx.glow(e.x2, 1.1, e.z2, c, 1.2, 0.2, 3); fx.light(e.x2, 1.5, e.z2, c, 10, 7, 0.2); break;
       case 'fizz': fx.sparks(e.x, 1.1, e.z, c, 4, 4); break;
       case 'summon': fx.ring(e.x, e.z, 1.5, e.kind === 'pigeon' ? [0.8, 0.85, 1] : c, 0.4, { i: 2 }); if (e.kind === 'pigeon' || e.kind === 'raccoon') fx.debris(e.x, 1.2, e.z, [0.6, 0.6, 0.65], 6, 2, { g: 2, drag: 2, s: 0.05, flutter: 1 }); else fx.smoke(e.x, 0.2, e.z, 5, { s: 0.6, c: [0.4, 0.35, 0.3], a: 0.4 }); break;
@@ -172,21 +173,21 @@ export class View {
       case 'rampage': fx.burst(e.x, 0, e.z, 'fire', 3.5); fx.ring(e.x, e.z, 6, EL.fire, 0.5, { i: 3 }); this.shake(0.7); this.pulse([1, 0.4, 0.1], 0.8); break;
       case 'windup': { const a = this.actors.get(e.uid), f = g.foes.find(f => f.uid === e.uid); if (a && f) this.foeWindup(a, f); break; }
       case 'blast': this.onBlast(e); break;
-      case 'foeshoot': fx.glow(e.x, 1.3, e.z, e.el === 'phys' ? [1, 0.5, 0.2] : c, e.big ? 3 : 0.7, 0.12, 3); if (e.big) { fx.light(e.x, 2, e.z, c, 20, 12, 0.4); this.shake(0.25); } break;
+      case 'foeshoot': fx.glow(e.x, 1.3, e.z, e.el === 'phys' ? [1, 0.5, 0.2] : c, e.big ? 2.4 : 0.7, 0.12, e.big ? 1.5 : 3); if (e.big) { fx.light(e.x, 2, e.z, c, 10, 12, 0.4); this.shake(0.25); } break;
       case 'foeheal': fx.bolt(e.x, 1.5, e.z, e.x2, 1.2, e.z2, [0.3, 1, 0.5], 0.4, 0.06); fx.motes(e.x2, 0.3, e.z2, [0.3, 1, 0.5], 10, 0.5); break;
       case 'blink': for (const [x, z] of [[e.x, e.z], [e.x2, e.z2]]) { fx.motes(x, 0, z, c, 16, 0.6, { up: 3, h: 1.5 }); fx.glow(x, 1, z, c, 1.5, 0.3); fx.ring(x, z, 1.8, c, 0.35); } break;
       case 'spawn': fx.ring(e.x, e.z, 1.6, RED, 0.5); fx.smoke(e.x, 0.3, e.z, 4, { s: 0.7, c: [0.2, 0.05, 0.05], a: 0.5 }); break;
       case 'phase': fx.ring(e.x, e.z, 9, RED, 0.8, { i: 4 }); this.shake(0.6); this.pulse([1, 0.1, 0.05], 0.6); break;
       case 'boss': this.shake(0.4); break;
       case 'bossdead':
-        for (let i = 0; i < 9; i++) fx.after(i * 0.13, () => { fx.burst(e.x + fx.R(-2, 2), fx.R(0, 2), e.z + fx.R(-2, 2), i % 2 ? 'fire' : 'phys', 2.5 + i * 0.3); this.shake(0.4); });
+        for (let i = 0; i < 9; i++) fx.after(i * 0.13, () => { fx.burst(e.x + fx.R(-2.2, 2.2), fx.R(0, 2), e.z + fx.R(-2.2, 2.2), i % 3 === 1 ? 'phys' : 'fire', 1.8 + i * 0.2); this.shake(0.4); });
         fx.after(1.2, () => { fx.ring(e.x, e.z, 14, [1, 0.8, 0.4], 1, { i: 5 }); fx.debris(e.x, 2, e.z, [1, 0.75, 0.25], 80, 9, { i: 3, cover: 0.3, up: 1.6, s: 0.08 }); this.pillar(e.x, e.z, [1, 0.8, 0.4], 3, 2); });
         break;
       case 'chest': { const col = [[1, 0.8, 0.5], [0.4, 0.7, 1], [1, 0.7, 0.25]][e.tier]; fx.motes(e.x, 0.5, e.z, col, 20 + e.tier * 15, 0.6, { up: 3 }); fx.light(e.x, 1.5, e.z, col, 10, 6, 0.6); fx.sparks(e.x, 0.7, e.z, col, 12, 4, null, { up: 1.5 }); break; }
       case 'shrine': { const col = lin(e.color); fx.ring(e.x, e.z, 6, col, 0.7, { i: 3 }); fx.motes(g.p.x, 0, g.p.z, col, 30, 1, { up: 3 }); this.pillar(e.x, e.z, col, 1.2, 1); fx.light(e.x, 2.5, e.z, col, 20, 10, 0.8); break; }
       case 'rally': fx.ring(e.x, e.z, e.r, [1, 0.8, 0.3], 0.8, { i: 3 }); fx.motes(e.x, 0, e.z, [1, 0.8, 0.3], 40, 2, { up: 3 }); this.pillar(e.x, e.z, [1, 0.8, 0.3], 1.2, 1); break;
       case 'cleared': fx.ring(e.x, e.z, 6, [0.3, 1, 0.55], 1, { i: 3 }); break;
-      case 'drop': if (e.r >= 3) { fx.light(e.x, 1.5, e.z, RCOL[e.r], 8 + e.r * 3, 7, 0.8); fx.sparks(e.x, 0.5, e.z, RCOL[e.r], 10 + e.r * 5, 5, null, { up: 1.6, life: 1.5 }); if (e.r >= 4) fx.ring(e.x, e.z, 3.5, RCOL[e.r], 0.7, { i: 4 }); } break;
+      case 'drop': if (e.r >= 3) { fx.light(e.x, 1.5, e.z, RCOL[e.r], 6 + e.r * 2, 7, 0.8); fx.sparks(e.x, 0.5, e.z, RCOL[e.r], 10 + e.r * 5, 5, null, { up: 1.6, life: 1.5 }); if (e.r >= 4) fx.ring(e.x, e.z, 3.5, RCOL[e.r], 0.7, { i: 4 }); } break;
       case 'pickup': if (e.k === 'item' && e.code[2] >= 2) fx.motes(e.x, 0.5, e.z, RCOL[e.code[2]], 8, 0.4); else if (e.k === 'orb') fx.motes(e.x, 0.5, e.z, [1, 0.2, 0.2], 8, 0.4); break;
     }
     if (e.type === 'revive' && me) { me.A.die = -1; this.camS.init = this.camS.init && Math.hypot(this.camS.x - e.x, this.camS.z - e.z) < 8; }
@@ -196,10 +197,10 @@ export class View {
 
   onStrike(e) {
     const fx = this.fx, c = EL[e.el];
-    if (e.fx === 'birds') { this.flyers.push({ k: 'dive', x: e.x, z: e.z, t: 0, life: 0.5, a: fx.R(0, TAU), A: newAnim(fx.R(0, 9)), P: new Pose(this.foe('pigeon').sk) }); fx.debris(e.x, 0.5, e.z, [0.7, 0.7, 0.75], 8, 3, { g: 3, drag: 2.5, s: 0.05, flutter: 1 }); fx.ring(e.x, e.z, e.r, [0.8, 0.85, 1], 0.3, { i: 1.5 }); fx.smoke(e.x, 0.2, e.z, 2, { s: 0.6, c: [0.35, 0.33, 0.3], a: 0.35 }); }
+    if (e.fx === 'birds') { this.flyers.push({ k: 'dive', x: e.x, z: e.z, t: 0, life: 0.5, a: fx.R(0, TAU), A: newAnim(fx.R(0, 9)), P: new Pose(this.foe('pigeon').sk) }); fx.debris(e.x, 0.5, e.z, [0.7, 0.7, 0.75], 8, 3, { g: 3, drag: 2.5, s: 0.05, flutter: 1 }); fx.ring(e.x, e.z, e.r, [0.8, 0.85, 1], 0.3, { i: 0.8 }); fx.smoke(e.x, 0.2, e.z, 2, { s: 0.6, c: [0.35, 0.33, 0.3], a: 0.35 }); }
     else if (e.fx === 'cases') { this.flyers.push({ k: 'case', x: e.x, z: e.z, t: 0, life: 0.7, a: fx.R(0, TAU) }); fx.debris(e.x, 0.4, e.z, [0.9, 0.9, 0.85], 8, 4, { g: 5, drag: 2, s: 0.09, flutter: 1 }); fx.burst(e.x, 0, e.z, 'phys', e.r * 0.8, { noDecal: true }); }
     else { fx.beam(e.x + 1, 9, e.z - 1, e.x, 0, e.z, c, e.big ? 1.6 : 0.4, 0.18); if (e.big) fx.burst(e.x, 0, e.z, e.el, e.r); else { if (e.el === 'fire') { fx.fire(e.x, 0.2, e.z, 7, { r: 0.7, v: 3, s: 0.9, grow: 0.8 }); fx.smoke(e.x, 0.6, e.z, 1, { s: 1, c: [0.06, 0.05, 0.05] }); } else fx.bolt(e.x, 6, e.z, e.x, 0, e.z, c, 0.2, 0.12); fx.sparks(e.x, 0.3, e.z, c, 8, 7); fx.ring(e.x, e.z, e.r, c, 0.3); fx.light(e.x, 1.5, e.z, c, 12, 7, 0.25); if (fx.rand() < 0.4) fx.decal(e.x, e.z, 1.3, [0.01, 0.01, 0.01], 0.6); } }
-    this.shake(e.big ? 0.6 : 0.08);
+    if (!e.ally) this.shake(e.big ? 0.6 : 0.08);
   }
   onBlast(e) {
     const fx = this.fx, c = e.el === 'phys' ? [1, 0.45, 0.25] : EL[e.el];
@@ -223,7 +224,7 @@ export class View {
       if (e.el !== 'phys') { const c = EL[e.el]; fx.motes(e.x, 0.3, e.z, c, 12, 0.5, { up: 3 }); if (e.el === 'frost') fx.debris(e.x, 1, e.z, [0.6, 0.85, 1], 14, 5, { i: 2, cover: 0.4 }); if (e.el === 'fire') fx.fire(e.x, 0.5, e.z, 6, { s: 0.6, r: 0.4 }); }
       if (d.look === 'fiend') fx.motes(e.x, 0.5, e.z, EL.toxic, 14, 0.5, { up: 2 });
     }
-    fx.ring(e.x, e.z, e.elite ? 3.5 : 1.5, e.elite ? [1, 0.7, 0.3] : [1, 0.9, 0.8], 0.3, { i: e.elite ? 3 : 1 });
+    fx.ring(e.x, e.z, e.elite ? 3.5 : 1.3, e.elite ? [1, 0.7, 0.3] : e.el !== 'phys' && EL[e.el] ? EL[e.el] : [1, 0.7, 0.45], 0.28, { i: e.elite ? 3 : 0.5 });
     if (e.elite) { this.shake(0.4); fx.light(e.x, 2, e.z, [1, 0.7, 0.3], 20, 9, 0.6); }
     if (a) {
       this.actors.delete(e.uid);
@@ -318,7 +319,7 @@ export class View {
       this.blob(p.x, p.z, 0.75);
       if (!o.clean) this.ground(p.x, p.z, 0.85, [1, 0.85, 0.55], 1.2, 0.5, SH.ring, { k: 0.07 });
       if (p.barrier > 0) { this.sprite(p.x, 1.1, p.z, 1.2, [0.4, 0.65, 1], 0.5, 0.22, SH.ring, { k: 0.3 }); this.ground(p.x, p.z, 1.1, [0.4, 0.65, 1], 1.6, 0.7, SH.ring, { k: 0.06 }); }
-      if (whirl) { const c = EL[A.skill.el]; for (let i = 0; i < 2; i++) this.ground(p.x, p.z, A.skill.radius, c, 2.2, 0.9, SH.slash, { y: 0.9 + i * 0.3, rot: this.time * 22 + i * 3.14, seed: 2.2, k: 0.62, layer: 1 }); if (fx.rand() < 0.5) fx.sparks(p.x + Math.cos(a.spin) * 2, 0.8, p.z + Math.sin(a.spin) * 2, c, 1, 6); }
+      if (whirl) { const c = A.skill.el === 'phys' ? [1, 0.68, 0.36] : EL[A.skill.el]; for (let i = 0; i < 3; i++) this.ground(p.x, p.z, A.skill.radius * (1 - i * 0.14), c, 1.3 - i * 0.25, 0.85, SH.slash, { y: 0.7 + i * 0.3, rot: this.time * 14 + i * 2.1, seed: -1.7, k: 0.62, layer: 1 }); this.ground(p.x, p.z, A.skill.radius, c, 0.5, 0.5, SH.ring, { k: 0.03 }); if (fx.rand() < 0.5) fx.sparks(p.x + Math.cos(a.spin) * 2, 0.8, p.z + Math.sin(a.spin) * 2, c, 1, 6); }
       if (A?.kind === 'chan') this.drawChannel(A, p, dt);
       if (p.rampageT > 0 && fx.rand() < dt * 40) fx.fire(p.x, 0.2 + fx.R(0, 1.4), p.z, 1, { r: 0.45, s: 0.4, up: 2.5 });
       for (const b of p.buffs) if (b.id.length <= 3 && fx.rand() < dt * 8) fx.motes(p.x, 0.2, p.z, lin(CLASSES[g.hero.cls].color), 1, 0.5, { up: 2 });
@@ -370,7 +371,7 @@ export class View {
         else if (k === 'bleed') fx.debris(f.x, y, f.z, [0.5, 0.03, 0.02], 1, 1.5, { s: 0.035, up: 0.3 });
         else if (k === 'chill' || k === 'freeze') fx.motes(f.x, y, f.z, EL.frost, 1, f.r, { up: -0.5 });
       }
-      if (stun) for (let i = 0; i < 3; i++) { const an = this.time * 6 + i * 2.1; this.sprite(f.x + Math.cos(an) * 0.35, a.h + 0.25, f.z + Math.sin(an) * 0.35, 0.16, SCOL.stun, 4, 1, SH.star); }
+      if (stun) for (let i = 0; i < 3; i++) { const an = this.time * 6 + i * 2.1; this.sprite(f.x + Math.cos(an) * 0.35, a.h + 0.25, f.z + Math.sin(an) * 0.35, 0.13, SCOL.stun, 2.4, 1, SH.star); }
       if (f.st.mark) this.ground(f.x, f.z, f.r + 0.5, SCOL.mark, 2, 0.8, SH.sigil);
       if (f.st.root) this.ground(f.x, f.z, f.r + 0.4, [0.8, 0.8, 0.8], 1, 0.8, SH.ring, { k: 0.2 });
       if ((f.st.fear || f.st.daze) && fx.rand() < dt * 5) fx.motes(f.x, a.h, f.z, SCOL.daze, 1, 0.2, { s: 0.12 });
@@ -404,7 +405,7 @@ export class View {
     this.drawDrops(g, near);
     for (const f of this.flyers) {
       f.t += dt; const u = f.t / f.life;
-      if (f.k === 'pillar') { const a = Math.sin(Math.min(1, u) * Math.PI); this.sprite(f.x, 0, f.z, f.s, f.c, 2.5, a, SH.shaft, { mode: 3, h: 9, seed: 0.3 }); this.sprite(f.x, 0, f.z, f.s * 0.4, [1, 1, 1], 2, a, SH.shaft, { mode: 3, h: 7, seed: 0.7 }); }
+      if (f.k === 'pillar') { const a = Math.sin(Math.min(1, u) * Math.PI); this.sprite(f.x, 0, f.z, f.s, f.c, 1.8, a, SH.shaft, { mode: 3, h: 9, seed: 0.3 }); this.sprite(f.x, 0, f.z, f.s * 0.4, [1, 1, 1], 1.1, a, SH.shaft, { mode: 3, h: 7, seed: 0.7 }); }
       else if (f.k === 'dive') { const m = this.foe('pigeon'), d = (u - 0.25) * 14; m.anim(f.P, f.A, dt, { speed: 1 }); m4.trs(this.M, f.x + Math.sin(f.a) * d, Math.abs(u - 0.25) * 12 - 1.2, f.z + Math.cos(f.a) * d, f.a, 0, 0, 1.3); f.P.solve(this.M); const b = r.bones(m.sk.n); if (b >= 0) { f.P.write(r.boneData, b); r.drawSkinned(m.gpu, b, { noShadow: true }); } }
       else if (f.k === 'case') this.staticAt(this.prop('case', mm => { kit.M.leather(mm, '#3a2418', 0.4); mm.rbox(0, 0, 0, 0.7, 0.5, 0.2, 0.03); kit.M.metal(mm, kit.GOLD); mm.box(0, 0.25, 0, 0.2, 0.06, 0.05); mm.box(0, -0.02, 0, 0.72, 0.04, 0.22); }), f.x, Math.max(0.15, 0.15 + Math.sin(Math.min(1, u * 2.2) * Math.PI) * 0.8 * (u < 0.45 ? 1 : 0)) + (u > 0.8 ? -(u - 0.8) * 3 : 0), f.z, f.a + u * 3, 1.2, null, u < 0.45 ? u * 9 : Math.PI / 2);
     }
@@ -439,22 +440,23 @@ export class View {
     for (let i = 0; i < sk.n; i++) {
       const dir = A.dir + (sk.n > 1 ? ((i / (sk.n - 1)) - 0.5) * 2 * sk.spread * D2R : 0), dx = Math.sin(dir), dz = Math.cos(dir);
       if (sk.kind === 'cone') {
-        const n = Math.ceil(dt * 90 * fx.k);
+        const n = fx.n(dt * 110);
         for (let j = 0; j < n; j++) {
           const d = dir + fx.R(-0.5, 0.5) * sk.arc * D2R, v = sk.range * 2.6;
-          if (sk.el === 'fire') fx.add({ x: p.x + dx * 0.7, y: 1.25, z: p.z + dz * 0.7, vx: Math.sin(d) * v, vy: fx.R(-0.5, 1), vz: Math.cos(d) * v, life: 0.5, s0: 0.25, s1: 1.2, c, i: 1.5, sh: SH.flame, drag: 2.2, cover: 0.25 });
+          if (sk.el === 'fire') fx.add({ x: p.x + dx * 0.7, y: 1.25, z: p.z + dz * 0.7, vx: Math.sin(d) * v, vy: fx.R(-0.5, 1), vz: Math.cos(d) * v, life: 0.5, s0: 0.3, s1: 1.2, c, i: 1.1, sh: SH.flame, drag: 2.2, cover: 0.5 });
           else fx.add({ x: p.x + dx * 0.7, y: 1.25, z: p.z + dz * 0.7, vx: Math.sin(d) * v, vy: fx.R(-0.8, 0.6), vz: Math.cos(d) * v, life: 0.55, s0: 0.25, s1: 1.3, c: c.map(q => q * 0.8), i: 1.3, a: 0.6, sh: SH.smoke, drag: 2.2, cover: 0.35 });
         }
-        this.r.light(p.x + dx * 3, 1.8, p.z + dz * 3, 9, c[0] * 9, c[1] * 9, c[2] * 9, 2);
+        if (sk.el === 'fire') this.sprite(p.x + dx * 0.8, 1.25, p.z + dz * 0.8, 0.45, c, 1.6, 0.8);
+        this.r.light(p.x + dx * 3, 1.8, p.z + dz * 3, 9, c[0] * 8, c[1] * 8, c[2] * 8, 2);
       } else {
         let L = sk.range; for (let s = 1; s < sk.range; s += 0.5) if (solidAt(this.g.lv, p.x + dx * s, p.z + dz * s)) { L = s; break; }
-        const w = sk.radius * (0.9 + 0.15 * Math.sin(this.time * 50));
-        fx.seg([p.x + dx * 0.6, 1.2, p.z + dz * 0.6], [p.x + dx * L, 1.2, p.z + dz * L], w, c, 3.5, SH.beam, i * 0.3);
-        fx.seg([p.x + dx * 0.6, 1.2, p.z + dz * 0.6], [p.x + dx * L, 1.2, p.z + dz * L], w * 0.35, [1, 0.9, 1], 4, SH.beam, 0.5);
-        for (let s = (this.time * 14) % 2; s < L; s += 2) this.sprite(p.x + dx * s, 1.2, p.z + dz * s, w * (0.8 + s * 0.06), c, 2, 0.7, SH.ring, { k: 0.15 });
-        this.sprite(p.x + dx * L, 1.2, p.z + dz * L, 1.8, c, 3); this.sprite(p.x + dx * 0.7, 1.2, p.z + dz * 0.7, 1, c, 3);
+        const w = sk.radius * (sk.n > 1 ? 0.55 : 0.75) * (0.9 + 0.15 * Math.sin(this.time * 50)), bk = sk.n > 1 ? 0.6 : 1;
+        fx.seg([p.x + dx * 0.6, 1.2, p.z + dz * 0.6], [p.x + dx * L, 1.2, p.z + dz * L], w, c, 1.7 * bk, SH.beam, i * 0.3);
+        fx.seg([p.x + dx * 0.6, 1.2, p.z + dz * 0.6], [p.x + dx * L, 1.2, p.z + dz * L], w * 0.3, [1, 0.9, 1], 0.8 * bk, SH.beam, 0.5);
+        for (let s = (this.time * 14) % 2; s < L; s += 2) this.sprite(p.x + dx * s, 1.2, p.z + dz * s, w * (0.8 + s * 0.05), c, 1.4 * bk, 0.6, SH.ring, { k: 0.1 });
+        this.sprite(p.x + dx * L, 1.2, p.z + dz * L, 1.4, c, 1.5 * bk); if (!i) this.sprite(p.x + dx * 0.7, 1.2, p.z + dz * 0.7, 0.8, c, 1.5);
         if (fx.rand() < 0.6) fx.sparks(p.x + dx * L, 1.2, p.z + dz * L, c, 1, 7);
-        this.r.light(p.x + dx * L * 0.5, 1.8, p.z + dz * L * 0.5, 10, c[0] * 14, c[1] * 14, c[2] * 14, 2);
+        if (!i) this.r.light(p.x + dx * L * 0.5, 1.8, p.z + dz * L * 0.5, 10, c[0] * 7, c[1] * 7, c[2] * 7, 2);
       }
     }
   }
@@ -479,7 +481,7 @@ export class View {
       const a = Math.min(1, z.t * 2.5, (z.dur - z.t) * 8 + 0.1), c = z.foe ? (z.el === 'fire' ? [1, 0.25, 0.05] : EL[z.el]) : z.fx === 'guano' ? [0.9, 0.9, 0.8] : z.fx === 'tape' && z.el === 'phys' ? [0.7, 0.72, 0.75] : EL[z.el];
       const rate = dt * z.r * z.r * 2.2;
       const emit = n => fx.rand() < rate * n;
-      if (z.el === 'fire') { this.ground(z.x, z.z, z.r * 1.05, c, 1.1, a * 0.75, SH.zone); for (let i = 0; i < 1 + rate * 0.5; i++) if (emit(0.6)) fx.fire(z.x, 0.15, z.z, 1, { r: z.r * 0.85, s: 0.55, up: 2.2, life: 0.6 }); if (z.r > 2) r.light(z.x, 1.2, z.z, z.r + 5, 9 * a, 3.5 * a, 0.8 * a, 0.2); }
+      if (z.el === 'fire') { this.ground(z.x, z.z, z.r * 1.05, c, 0.7, a * 0.7, SH.zone); for (let i = 0; i < 1 + rate * 0.5; i++) if (emit(0.6)) fx.fire(z.x, 0.15, z.z, 1, { r: z.r * 0.85, s: 0.55, up: 2.2, life: 0.6 }); if (z.r > 2) r.light(z.x, 1.2, z.z, z.r + 5, 9 * a, 3.5 * a, 0.8 * a, 0.2); }
       else if (z.fx === 'guano') { this.ground(z.x, z.z, z.r, [0.75, 0.75, 0.7], 0.5, a * 0.55, SH.zone, { cover: 0.8 }); if (emit(0.5)) fx.add({ x: z.x + fx.R(-1, 1) * z.r * 0.7, y: 6, z: z.z + fx.R(-1, 1) * z.r * 0.7, vy: -22, life: 0.27, s0: 0.06, c: [1, 1, 1], i: 1.5, sh: SH.streak, mode: 1, stretch: 0.03 }); }
       else if (z.fx === 'tape') { this.ground(z.x, z.z, z.r, c, 0.5, a * 0.5, SH.disc, { cover: 0.6 }); for (let i = 0; i < 6; i++) { const an = i * 1.05 + z.uid, l = z.r * 0.95; r.quad(0, z.x + Math.cos(an * 2.3) * z.r * 0.25, 0.06, z.z + Math.sin(an * 1.7) * z.r * 0.25, 0.09, c[0] * 0.9, c[1] * 0.9, c[2] * 0.9, a * 0.8, Math.cos(an) * l * 0.8, 0, Math.sin(an) * l * 0.8, 0, SH.chip, 4, 0, 0, 0.7); } if (z.el === 'shock' && emit(0.3)) fx.bolt(z.x, 0.1, z.z, z.x + fx.R(-z.r, z.r) * 0.7, 0.3, z.z + fx.R(-z.r, z.r) * 0.7, c, 0.12, 0.05); }
       else {
@@ -499,11 +501,11 @@ export class View {
       const c = ob.el === 'phys' ? [0.85, 0.9, 1] : EL[ob.el];
       for (let i = 0; i < ob.pts.length; i += 2) {
         const x = ob.pts[i], z = ob.pts[i + 1];
-        if (ob.fx === 'loop') { this.sprite(x, 1.1, z, 0.6, c, 1.6); this.sprite(x, 1.1, z, 0.45, c, 2.5, 1, SH.ring, { k: 0.15 }); this.sprite(x, 1.1, z, 0.2, [1, 1, 1], 2); }
+        if (ob.fx === 'loop') { this.sprite(x, 1.1, z, 0.55, c, 1.1); this.sprite(x, 1.1, z, 0.42, c, 1.8, 1, SH.ring, { k: 0.12 }); this.sprite(x, 1.1, z, 0.16, [1, 1, 1], 1.6); }
         else if (ob.fx === 'birds') { const m = this.foe('pigeon'), a = this.actor('ob' + i, m); this.drawActor(a, x, -0.3, z, Math.atan2(-(z - g.p.z), x - g.p.x), 1, dt, { speed: 1 }); }
         else { this.staticAt(this.prop('saw', m => { kit.M.metal(m, '#c8ccd0', 0.25); m.lathe(0, 0, 0, [[0, -0.02], [0.42, 0], [0, 0.02]], 24, { fn: a => 1 + 0.12 * (Math.round(a / TAU * 24) % 2) }); kit.M.paint(m, '#c02020'); m.cyl(0, -0.03, 0, 0.12, 0.06, 8, 0.12, 2); }), x, 1, z, this.time * 30, 1.1, { noShadow: true }); this.sprite(x, 1, z, 0.7, c, 1.2, 0.6); }
         const an = Math.atan2(z - g.p.z, x - g.p.x), rr = Math.hypot(x - g.p.x, z - g.p.z);
-        for (let k = 1; k < 5; k++) { const b = an - k * 0.13; this.sprite(g.p.x + Math.cos(b) * rr, 1.05, g.p.z + Math.sin(b) * rr, 0.4 - k * 0.07, c, 1.5, 0.6 - k * 0.1); }
+        for (let k = 1; k < 5; k++) { const b = an - k * 0.13; this.sprite(g.p.x + Math.cos(b) * rr, 1.05, g.p.z + Math.sin(b) * rr, 0.4 - k * 0.07, c, 1.1, 0.5 - k * 0.1); }
       }
     }
     let nl = 0;
@@ -521,9 +523,10 @@ export class View {
       const tail = (len, w, k = 3, col = c) => r.quad(1, s.x - dx * len * 0.5, y, s.z - dz * len * 0.5, w, col[0] * k, col[1] * k, col[2] * k, 1, dx * len * 0.6, 0, dz * len * 0.6, 0, SH.streak, 1, 0, 0);
       if (s.foe) {
         const big = s.fx === 'orb' ? 1.5 : 1;
-        this.sprite(s.x, y, s.z, 0.55 * big * (s.r / 0.3) ** 0.5, c, 3.5); this.sprite(s.x, y, s.z, 0.2 * big, [1, 0.95, 0.9], 5);
+        if (big > 1) { this.sprite(s.x, y, s.z, 0.5, [0.12, 0.02, 0], 1, 0.7, SH.blob, { cover: 1 }); this.sprite(s.x, y, s.z, 0.8, c, 1.7); this.sprite(s.x, y, s.z, 0.36, c, 2.4, 1, SH.glow, { cover: 0.5 }); this.sprite(s.x, y, s.z, 0.2, [1, 0.95, 0.9], 3); }
+        else { this.sprite(s.x, y, s.z, 0.55 * (s.r / 0.3) ** 0.5, c, 3.2); this.sprite(s.x, y, s.z, 0.2, [1, 0.95, 0.9], 4.5); }
         this.sprite(s.x, y, s.z, 0.42 * big, [0.3, 0, 0], 1, 0.5, SH.ring, { k: 0.2 });
-        tail(s.fx === 'bullet' || s.fx === 'laser' ? 1.6 : 1.0, 0.16 * big, 3);
+        tail(s.fx === 'bullet' || s.fx === 'laser' ? 1.6 : 1.0, 0.16 * big, big > 1 ? 2 : 3);
         if (s.fx === 'clamp') this.sprite(s.x, y, s.z, 0.3, [1, 0.8, 0.1], 3, 1, SH.chip, { rot: this.time * 15 });
         continue;
       }
@@ -534,7 +537,7 @@ export class View {
           if (fx.rand() < 0.5) fx.debris(s.x, 1, s.z, [0.8, 0.78, 0.7], 1, 2, { g: 2, drag: 2, s: 0.06, flutter: 1 });
           break;
         }
-        case 'wave': this.ground(s.x - dx * 1.5, s.z - dz * 1.5, 2.4, c, 3, 1, SH.slash, { rot: -Math.atan2(dx, dz), seed: 0.9, k: 0.62, y: 0.3, layer: 1 }); fx.debris(s.x, 0.1, s.z, [0.3, 0.27, 0.24], 2, 3, { s: 0.09 }); fx.smoke(s.x, 0.2, s.z, 1, { s: 0.7, c: [0.3, 0.27, 0.24], a: 0.35, life: 0.6 }); break;
+        case 'wave': this.ground(s.x - dx * 1.5, s.z - dz * 1.5, 2.4, c, 2.2, 1, SH.slash, { rot: -Math.atan2(dx, dz), seed: 0.9, k: 0.62, y: 0.3, layer: 1 }); fx.debris(s.x, 0.1, s.z, [0.3, 0.27, 0.24], 2, 3, { s: 0.09 }); fx.smoke(s.x, 0.2, s.z, 1, { s: 0.7, c: [0.3, 0.27, 0.24], a: 0.35, life: 0.6 }); break;
         case 'disc': this.staticAt(this.prop('disc', m => { kit.M.metal(m, '#d0d4d8', 0.2); m.lathe(0, 0, 0, [[0, -0.03], [0.3, 0], [0.25, 0.05], [0, 0.08]], 14); }), s.x, y, s.z, this.time * 25, s.r / 0.6 * 1.2, { noShadow: true }); tail(1.5, 0.25, 1.5); this.sprite(s.x, y, s.z, 0.6 * s.r / 0.6, c, 1.5); break;
         case 'note': case 'solo': this.ground(s.x - dx * 0.6, s.z - dz * 0.6, 1.1, c, 3.5, 1, SH.slash, { rot: -Math.atan2(dx, dz), seed: 1.1, k: 0.62, y, layer: 1 }); this.ground(s.x - dx * 1.1, s.z - dz * 1.1, 0.9, c, 2, 0.6, SH.slash, { rot: -Math.atan2(dx, dz), seed: 1.0, k: 0.62, y, layer: 1 }); this.sprite(s.x, y, s.z, 0.6, c, 1.5); break;
         case 'paper': r.quad(1, s.x, y, s.z, 0.2, 1.6, 1.6, 1.5, 1, 0, 0, 0, this.time * 20 + s.uid, SH.chip, 2, 0, 0, 0.6); tail(1.2, 0.1, 1.5, s.el === 'phys' ? [0.5, 1, 0.9] : c); break;

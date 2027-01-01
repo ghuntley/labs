@@ -235,3 +235,21 @@ test('any sequence of build and crafting choices leaves a save both sides accept
     }
   }
 });
+
+test('every crewmate skill shows up as a harmless effect', async () => {
+  const { SKILLS, SKILL_IDS } = await import('../../games/bunker-crawl/js/classes.js');
+  const W = hub(), a = W.join(hero(1)), b = W.join(hero(0)); W.tick(3);
+  const B = b.crew.g; B.minions.length = 0;
+  const before = B.roster.map(f => f.hp);
+  for (const id of SKILL_IDS) {
+    const sk = SKILLS[id]; if (sk.basic) continue;
+    B.events.length = 0; B.shots.length = 0; a.crew.evAt = -1e9;
+    a.crew.local({ type: 'cast', id, kind: sk.kind, tx: B.p.x + 4, tz: B.p.z });
+    const shots = B.shots.filter(s => s.cosmetic).length;
+    for (let i = 0; i < 30; i++) S.step(B);
+    const seen = B.events.filter(e => e.ally || e.type === 'buff');
+    assert.ok(seen.length || shots, id);
+    for (const e of seen) assert.ok(Number.isFinite(e.x) && Number.isFinite(e.z), id);
+  }
+  assert.deepEqual(B.roster.map(f => f.hp), before);
+});

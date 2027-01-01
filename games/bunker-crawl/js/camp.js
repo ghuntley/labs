@@ -328,7 +328,7 @@ export class Camp {
       v.drawActor(a, f.x, 0, f.z, Math.atan2(FIRE[0] - f.x, FIRE[1] - f.z), 1, dt, { speed: 0, hold: hm.hold, calm: true });
       v.blob(f.x, f.z, 0.6);
     }
-    for (let i = 0; i < 5; i++) { const a = i * 1.26; v.sprite(FIRE[0] + Math.cos(a) * 0.2 * F, 0.55 * F + (i ? 0 : 0.2), FIRE[1] + Math.sin(a) * 0.2 * F, (i ? 0.55 : 0.8) * F, EL.fire, 2, 1, SH.flame, { seed: i * 0.31, cover: 0.2 }); }
+    for (let i = 0; i < 5; i++) { const a = i * 1.26; v.sprite(FIRE[0] + Math.cos(a) * 0.2 * F, 0.55 * F + (i ? 0 : 0.2), FIRE[1] + Math.sin(a) * 0.2 * F, (i ? 0.55 : 0.8) * F, EL.fire, 1.3, 0.9, SH.flame, { seed: i * 0.31, cover: 0.5 }); }
     v.sprite(FIRE[0], 0.8, FIRE[1], 2.6 * F, EL.fire, 0.22, fl);
     if (fx.rand() < dt * 14) fx.add({ x: FIRE[0] + fx.R(-0.3, 0.3), y: 0.6, z: FIRE[1] + fx.R(-0.3, 0.3), vx: fx.R(-0.4, 0.8), vy: fx.R(1.5, 3.2), vz: fx.R(-0.4, 0.4), life: fx.R(1.2, 3), s0: 0.03, s1: 0.01, c: [1, 0.5, 0.15], i: 9, flutter: 1 });
     if (fx.rand() < dt * 3) fx.smoke(FIRE[0], 1.6, FIRE[1], 1, { s: 0.8, up: 1.3, v: 0.3, life: 3.5, c: [0.06, 0.05, 0.05], a: 0.3, drag: 0.2 });

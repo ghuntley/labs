@@ -303,9 +303,9 @@ void main(){
     a = smoothstep(.0, .45, d) * smoothstep(1., .7, max(abs(vQ.x), abs(vQ.y)));
     float heat = clamp(d*1.5 - k*.4, 0., 1.2), I = max(c.r, max(c.g, c.b));
     vec3 hue = c / max(I, 1e-3);
-    vec3 hot = mix(hue, vec3(1., .92, .75), .65);
+    vec3 hot = mix(hue, vec3(1., .85, .6), .5);
     c = mix(hue*hue*.35, hue, smoothstep(.05, .5, heat));
-    c = mix(c, hot*1.35, smoothstep(.55, 1.1, heat)) * I; }
+    c = mix(c, hot*1.25, smoothstep(.6, 1.15, heat)) * I; }
   else if (sh == 5) { // telegraph circle: k = progress
     float edge = smoothstep(.035, .0, abs(r-.965)); float fill = step(r, k) * (.18 + .3*smoothstep(k-.5, k, r)); float rim = smoothstep(.6,1.,r)*.25*step(r,1.);
     float hatch = step(.5, fract((vW.x+vW.z)*1.5 - uTime*1.5)) * .06 * step(r,1.);
@@ -323,9 +323,13 @@ void main(){
   else if (sh == 9) { // scorch / splat decal
     float n = texture(uNoise, nuv*.8).r, n2 = texture(uNoise, nuv*3.).a; a = smoothstep(.95, .35, r + (n-.5)*1.1 + (n2-.5)*.3); }
   else if (sh == 10) { // slash arc: seed = half arc, k = progress
-    float hs = abs(seed); float ang = atan(vQ.x, vQ.y) * sign(seed); float u = (ang/hs)*.5+.5; float head = k*1.6; float tail = smoothstep(head-.9, head, u) * step(u, head);
-    float band = smoothstep(.45, .95, r) * smoothstep(1., .93, r); float n = texture(uNoise, vec2(u*1.5, r*.8)).g;
-    a = tail * band * step(abs(ang), hs) * (.5 + n); }
+    float hs = abs(seed); float ang = atan(vQ.x, vQ.y) * sign(seed); float u = (ang/hs)*.5+.5; float head = k*1.6;
+    float tail = smoothstep(head-1., head, u) * smoothstep(head+.03, head-.02, u) * smoothstep(0., .12, u);
+    float inner = mix(.9, .5, tail*tail);
+    float band = smoothstep(inner, .94, r) * smoothstep(1., .94, r);
+    float edge = smoothstep(.05, 0., abs(r-.945));
+    float n = texture(uNoise, vec2(u*.6, r*2.6)).g, n2 = texture(uNoise, vec2(u*1.3+.4, r*5.)).r;
+    a = tail * step(abs(ang), hs) * (band*band*(.15 + 1.1*n*n2*1.6) + edge*.9); }
   else if (sh == 11) { // ground zone
     float n = texture(uNoise, vW.xz*.18 + vec2(uTime*.05, -uTime*.03)).r; float n2 = texture(uNoise, vW.xz*.4 - uTime*.07).g;
     float m = smoothstep(1., .7, r + (n-.5)*.4); a = m * (.25 + .75*smoothstep(.35,.75,n*.6+n2*.6)) + smoothstep(.06,0.,abs(r-.93))*.35*(.5+n2); a *= step(r,1.); }
@@ -334,7 +338,7 @@ void main(){
     a = x*x * (1.-y) * smoothstep(0.,.08,y) * (.6+.8*n); if (k > .5) a = x*x*(.3+.7*y)*smoothstep(1.,.7,y)*smoothstep(0.,.25,y)*(.5+n); }
   else if (sh == 13) { // beam
     float x = abs(vQ.x); float n = texture(uNoise, vec2(vQ.y*1.5 - uTime*3., seed + vQ.x*.2)).r;
-    a = (pow(max(1.-x,0.), 3.) * (.6 + .8*n) + smoothstep(.25,0.,x)) * smoothstep(1.,.9,abs(vQ.y)); c = mix(c, vec3(max(c.r,max(c.g,c.b))), smoothstep(.2,0.,x)*.6); }
+    a = (pow(max(1.-x,0.), 2.5) * (.35 + .6*n) + smoothstep(.16,0.,x)*.9) * smoothstep(1.,.9,abs(vQ.y)); c = mix(c, vec3(max(c.r,max(c.g,c.b))), smoothstep(.1,0.,x)*.4); }
   else if (sh == 14) { a = smoothstep(1., .6, max(abs(vQ.x), abs(vQ.y))); } // chip
   else if (sh == 15) { // blob shadow
     a = smoothstep(1., .2, r); }
@@ -345,7 +349,7 @@ void main(){
   else if (sh == 18) { // mist sheet
     float n = texture(uNoise, vW.xz*.06 + uTime*vec2(.012,.007)).r * texture(uNoise, vW.xz*.13 - uTime*vec2(.01,.016)).g; a = smoothstep(.12,.4,n) * smoothstep(1.,.3,r); }
   else if (sh == 19) { // shockwave distort-ish ring, soft
-    a = smoothstep(.25,0.,abs(r-.75)) ; a*=a; float n = texture(uNoise, vec2(atan(vQ.y,vQ.x)*.6, seed)).r; a *= .4+1.2*n; }
+    float dr = r-.8; a = dr > 0. ? smoothstep(.12,0.,dr) : smoothstep(-.3,0.,dr); a*=a*a; float n = texture(uNoise, vec2(atan(vQ.y,vQ.x)*.6, seed)).r; a *= .4+1.1*n; }
   else if (sh == 20) { // filled soft disc
     a = smoothstep(1., .85, r) * (.35 + .65*r*r); }
   a *= vCol.a;
@@ -362,7 +366,7 @@ export const POST_VS = `out vec2 vUv; void main(){ vec2 p = vec2(float((gl_Verte
 export const DOWN_FS = `in vec2 vUv; uniform sampler2D uSrc; uniform vec2 uPx; uniform float uFirst; out vec4 o;
 vec3 s(vec2 d){ return texture(uSrc, vUv + d*uPx).rgb; }
 void main(){ vec3 c = s(vec2(0))*.5 + (s(vec2(-1,-1))+s(vec2(1,-1))+s(vec2(-1,1))+s(vec2(1,1)))*.125;
-  if (uFirst > .5) { c = clamp(c, vec3(0.), vec3(40.)); float l = max(c.r,max(c.g,c.b)); float k = clamp(l-.8, 0., 1.); k = k*k*.5; c *= max(k, l-1.3)/max(l,1e-4); }
+  if (uFirst > .5) { c = clamp(c, vec3(0.), vec3(16.)); float l = max(c.r,max(c.g,c.b)); float k = clamp(l-.8, 0., 1.); k = k*k*.5; c *= max(k, l-1.3)/max(l,1e-4); }
   o = vec4(c,1.); }`;
 export const UP_FS = `in vec2 vUv; uniform sampler2D uSrc; uniform vec2 uPx; out vec4 o;
 vec3 s(vec2 d){ return texture(uSrc, vUv + d*uPx).rgb; }

@@ -202,7 +202,7 @@ const MECHS = {
       m.bind(l + 2); M.flat(m, '#0a0a0a', 0.15, 0.3); m.rbox(J[l + 2][0], 0.06, 0.06, 0.14, 0.12, 0.32, 0.04);
     });
     // serving-tray riot shield
-    m.bind(B.foreL); const E = lerp3(J[5], J[6], 0.5); m.push().at(E[0] + 0.1, E[1] - 0.1, E[2], 0, 0, -2.1); chrome(); m.cyl(0, 0.05, 0, 0.42, 0.03, 20, 0.42, 2); M.metal(m, GOLD, 0.3); m.torus(0, 0.08, 0, 0.41, 0.02, 20, 4); m.pop();
+    m.bind(B.foreL); const E = lerp3(J[5], J[6], 0.5); m.push().at(E[0] + 0.1, E[1] - 0.1, E[2], 0, 0, -2.1); M.metal(m, '#7c8088', 0.45); m.cyl(0, 0.05, 0, 0.42, 0.03, 20, 0.42, 2); M.metal(m, GOLD, 0.3); m.torus(0, 0.08, 0, 0.41, 0.02, 20, 4); m.pop();
   }),
   golem: () => mech({ h: 1.45, w: 1.55, sh: 0.27, leg: 0.8, arm: 1.2, armOut: 0.12, hipW: 1.2, style: { cadence: 0.6, wide: 0.1, hunch: 0.25 } }, (m, sk, J, limbs) => {
     let k = 1; const R = () => ((k = (k * 16807) % 2147483647) / 2147483647);
