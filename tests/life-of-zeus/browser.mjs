@@ -184,6 +184,12 @@ try {
   const take = () => f.evaluate(() => { const t = window.__TRAILER__; t.reset({ seed: 5, ch: 3, at: 5 }); const s = t.step(1 / 60, 90); t.coop({ seed: 3, at: 6 }); return [s, t.step(1 / 60, 60), t.events().length]; });
   assert.deepEqual(await take(), await take());
   assert.deepEqual(net, []);
+  // every phase draws, including the shattered ending
+  await f.evaluate(() => {
+    const t = window.__TRAILER__;
+    t.SCRIPTS.forEach((S, ch) => S.phases.forEach((P, phase) => { t.reset({ ch, phase, at: 1.5 }); t.step(1 / 60, 10); }));
+    t.reset({ ch: 5, phase: 'theend', at: 3.6 }); t.until('shatterEnd', 10); t.step(1 / 60, 20); t.step(1 / 60, 110);
+  });
   console.log('Trailer hook: deterministic and offline OK');
   assert.deepEqual(errors, []);
 } finally { await browser.close(); }

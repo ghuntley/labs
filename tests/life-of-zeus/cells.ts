@@ -24,7 +24,7 @@ export const ui = extract(({ document: d, window: w }) => {
     entry: click(links[0]),
     ready: w.location.pathname === '/games/life-of-zeus/' && !!ds.screen,
     screen: ds.screen ?? '', mode: ds.mode ?? '', net: ds.net ?? '', phase: ds.phase ?? '', form: ds.form ?? '', state: ds.state ?? '', boss: ds.boss ?? '',
-    inWorld: ds.score !== undefined,
+    inWorld: ds.score !== undefined, errors: num('errors'),
     score: num('score'), hp: num('hp'), maxHp: num('maxHp'), storm: num('storm'), x: num('x'), y: num('y'), foes: num('foes'),
     ch: num('ch'), boons: num('boons'), best: num('best'), runs: num('runs'), lives: num('lives'), reached: num('reached'),
     peers: num('peers'), gods: num('gods'), wave: num('wave'),

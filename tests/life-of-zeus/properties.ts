@@ -1,6 +1,7 @@
 import { always } from '@antithesishq/bombadil';
 import { ui } from './cells.ts';
 
+export const no_uncaught_errors = always(() => ui.current.errors === 0);
 export const listed_once_in_catalog = always(() => ui.current.listed);
 export const stage_locked_and_buttons_tappable = always(() => !ui.current.ready || (ui.current.locked && ui.current.targets));
 export const one_panel_per_screen = always(() => {

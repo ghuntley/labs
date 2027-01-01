@@ -587,6 +587,7 @@ function start() {
 
   applyPrefs(); refreshTitle(); show('title'); sound.music('title');
   progress.mount({ hosts: [$('boardHost'), $('boardHost2')], boards: { 'life-v1': 'Greatest life', 'pantheon-v1': 'Greatest stand' }, describe, apply: () => refreshTitle(), ready: c => session.setClient(c) });
+  if (debug) addEventListener('error', () => { body.dataset.errors = +(body.dataset.errors || 0) + 1; });
   if (debug) window.zeus = {
     get world() { return world; }, get me() { return me; }, get run() { return run; }, get screen() { return screen; }, get piloted() { return !!auto; }, session, view, T, prefs,
     auto(on = true) { auto = on && world ? new Bot(world, me, { skill: 0.95 }) : null; if (world && quick) world.god = !!auto; if (!on) releaseAll(); },

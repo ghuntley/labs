@@ -140,7 +140,7 @@ export function pose(s = {}) {
       p.aB = 1.0; p.eB = 0.8; p.aF = 0.2; p.eF = 1.5; p.lean = 0.1;
       break;
     case 'shrug':
-      p.aF = 0.9; p.eF = 1.3; p.aB = -0.8; p.eB = -1.4; p.tilt = 0.12 * Math.sin(t * 3); p.mouth = 0.4;
+      p.aF = -0.75; p.eF = -1.5; p.aB = 0.75; p.eB = 1.5; p.tilt = 0.1 * Math.sin(t * 3); p.mouth = 0.4; p.shrug = true;
       break;
     case 'snip':
       p.aF = 1.6 + (s.aim || 0); p.eF = 0.1; p.aB = -1.2; p.eB = 0.6; p.lean = 0.15 * k; p.grip = k;
@@ -516,10 +516,10 @@ function drawProp(c, prop, A, look, p, t, F, o) {
   switch (prop) {
     case 'bolt': case 'fakebolt': {
       const real = prop === 'bolt';
-      c.rotate(thrust ? along : p.aF > 2.4 ? -Math.PI / 2 - 0.15 : p.eF > 2.5 ? -0.42 + Math.sin(t * 3) * 0.05 : -1.05 + Math.sin(t * 3) * 0.05);
+      c.rotate(p.shrug ? -1.9 : thrust ? along : p.aF > 2.4 ? -Math.PI / 2 - 0.15 : p.eF > 2.5 ? -0.42 + Math.sin(t * 3) * 0.05 : -1.05 + Math.sin(t * 3) * 0.05);
       if (real && !F) glow(c, 0, 0, 56 + Math.sin(t * 20) * 6, o.boltCol || '#58b8ff', 0.7);
       const len = o.boltLen || 96;
-      if (p.eF > 2.5) c.translate(10, -3); else if (p.aF > 2.4) c.translate(len * 0.22, 0);
+      if (p.shrug) c.translate(len * 0.2, 0); else if (p.eF > 2.5) c.translate(10, -3); else if (p.aF > 2.4) c.translate(len * 0.22, 0);
       keraunos(c, len, len * 0.17);
       c.lineJoin = 'miter'; c.strokeStyle = F || (real ? (o.boltCol ? dark(o.boltCol, 0.45) : '#1d4fa8') : INK); c.lineWidth = 4.5; c.stroke();
       c.fillStyle = F || (real ? light(o.boltCol || '#58b8ff', 0.55) : '#c8a040'); c.fill();

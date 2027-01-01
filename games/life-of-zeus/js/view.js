@@ -958,12 +958,12 @@ export class View {
     // shards of the old title
     const r = rng(8);
     if (u < 2) for (let i = 0; i < 40; i++) { const an = r() * TAU, sp = (300 + r() * 900) * k, d = sp * u, s = (8 + r() * 26) * k; c.save(); c.translate(cx + (r() - 0.5) * 600 * k + Math.cos(an) * d, cy + Math.sin(an) * d + 500 * u * u); c.rotate(u * (r() - 0.5) * 12); c.globalAlpha = clamp(2 - u, 0, 1); poly(c, [-s, -s * 0.5, s, -s * 0.2, 0, s], i % 2 ? '#f6cf6a' : '#fff0c0'); c.restore(); }
+    const tall = H > W, ty = Math.max(size * 0.8, H * (tall ? 0.34 : 0.24)), s2 = size * 0.72;
     // Zeus, unimpressed
-    const zs = 2.3 * k * easeBack(clamp(u / 0.5, 0, 1));
-    glow(c, cx, cy + 120 * k, 300 * k, '#58b8ff', 0.6);
-    if (zs > 0.01) P.figure(c, this.lookFor(w.me), cx, Math.min(H - 20, ty + 150 * k + 400 * k), 1, { t: this.time, act: u < 1.6 ? 'raise' : 'shrug', k: 1, talk: u > 1.6 && u < 3.4 }, { s: zs, boltCol: this.colFor(w.me) });
+    const zf = tall ? Math.min(W / 190, 4 * k) : 2.3 * k, zs = zf * easeBack(clamp(u / 0.5, 0, 1)), feet = Math.min(H - 20, ty + 130 * k + 175 * zf);
+    glow(c, cx, feet - 80 * zf, 130 * zf, '#58b8ff', 0.6);
+    if (zs > 0.01) P.figure(c, this.lookFor(w.me), cx, feet, 1, { t: this.time, act: u < 1.6 ? 'raise' : 'shrug', k: 1, talk: u > 1.6 && u < 3.4 }, { s: zs, boltCol: this.colFor(w.me) });
     // THE "END"
-    const ty = Math.max(size * 0.8, H * 0.24), s2 = size * 0.72;
     c.font = `800 ${s2}px ${SERIF}`;
     const w1 = c.measureText('THE ').width, w2 = c.measureText('END').width, wq = c.measureText('“').width + s2 * 0.08, tot = w1 + w2 + wq * 2;
     let x = cx - tot / 2; const o = { size: s2, font: SERIF, weight: 800, align: 'left', col: goldFill(c, ty, s2), stroke: '#1a0e08', sw: 8 * k };
