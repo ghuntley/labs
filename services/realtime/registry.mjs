@@ -11,7 +11,7 @@ import { liveArena, partyRoom } from './atomic-bomberman.mjs';
 import { fireSeason } from './fire-season.mjs';
 import { swoopyRules } from './swoopy.mjs';
 import { coveRoom } from './monkey-island.mjs';
-import { bloodcraftRoom } from './bloodcraft.mjs';
+import { bloodcraftRealm, validRoster } from './bloodcraft.mjs';
 import { firmRoom } from './tax-advisor.mjs';
 import { flockRoom } from './farty-bird.mjs';
 import { rallyRoom, validSave as rallySave, validScore as rallyScore } from './frog-crossing.mjs';
@@ -627,8 +627,10 @@ const coast = {
 // Public namespaces are opt-in. Keep old save decoders when adding schemas.
 export const registry = new Map([
   ['bloodcraft', {
-    liveModes: { 'zone-v1': bloodcraftRoom() },
-    slots: { auto: { 1: data => {
+    liveModes: { 'vale-v2': bloodcraftRealm() },
+    // 3600 minus whole seconds to fell Valdris; faster kills rank higher.
+    boards: { 'valdris-v1': board(count(3590, 1)) },
+    slots: { auto: { 2: validRoster, 1: data => {
       const keys = ['cls', 'lv', 'xp', 'gold', 'essence', 'hp', 'quest', 'qn', 'kills', 'harvests', 'boss', 'gear', 'infuse', 'x', 'z'];
       return exact(data, ...keys) && integer(data.cls, 0, 3) && integer(data.lv, 1, 10) &&
         integer(data.xp, 0, 20_000) && integer(data.gold, 0, 50_000) && integer(data.essence, 0, 12) &&

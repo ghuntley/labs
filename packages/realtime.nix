@@ -81,6 +81,9 @@ buildNpmPackage {
     mkdir -p $out/games/monkey-island/js
     cp ${../games/monkey-island/js/cove.js} $out/games/monkey-island/js/cove.js
     cp ${../games/monkey-island/js/tuning.js} $out/games/monkey-island/js/tuning.js
+    # The same realm simulation drives offline play and the live Vale.
+    mkdir -p $out/games/bloodcraft/src
+    cp ${../games/bloodcraft/src/realm.js} $out/games/bloodcraft/src/realm.js
     ln -s ${nodejs_22}/bin/node $out/bin/node
     runHook postInstall
   '';

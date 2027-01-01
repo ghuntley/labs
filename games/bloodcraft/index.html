@@ -3,75 +3,139 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-  <meta name="theme-color" content="#1a0a10">
-  <title>World of Bloodcraft · Labs</title>
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Ctext y='32' font-size='30'%3E🩸%3C/text%3E%3C/svg%3E">
-  <link rel="stylesheet" href="style.css">
+  <meta name="theme-color" content="#12060a">
+  <meta name="description" content="World of Bloodcraft: a compact 3D blood-magic MMORPG. Quest through the Vale of Carmora, swear blood pacts and bring down the Unhandled King.">
+  <title>World of Bloodcraft</title>
+  <link rel="icon" href="crest.svg" type="image/svg+xml">
+  <link rel="preload" href="fonts/cinzel.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="vale.css">
   <link rel="stylesheet" href="../touch-lock.css">
   <script data-cfasync="false" type="importmap">{"imports":{"three":"../skyspine/vendor/three.module.min.js"}}</script>
   <script data-cfasync="false" type="module" src="../touch-lock.js"></script>
-  <script data-cfasync="false" type="module" src="js/main.js"></script>
 </head>
-<body data-screen="title" data-live="false" data-ready="false" data-hp="92" data-level="1" data-quest="0" data-target="-1">
-  <canvas id="scene" aria-label="Hearthmere and the surrounding blood zone"></canvas>
-  <div id="plates" aria-hidden="true"></div>
-  <main id="title">
-    <p class="eyebrow">A compact 3D realm</p>
-    <h1>World of Bloodcraft</h1>
-    <p class="lead">Tab a foe, spend a pulse of blood, and hold the keep with whoever is in the zone. Solo play starts at once; live adventurers drop in when the realm is online.</p>
-    <label>Class
-      <select id="cls">
-        <option value="0">Hemomancer — spend health for nukes</option>
-        <option value="1">Crimson Blade — threat and rend</option>
-        <option value="2">Pactweaver — party blood pacts</option>
-        <option value="3">Veinshot — essence archery</option>
-      </select>
-    </label>
-    <button id="play" class="primary">Enter Hearthmere</button>
-    <p class="hint">WASD move · drag look · Tab target · 1–4 abilities · E use · I infuse · G group · M mute</p>
-    <p><a href="/games/">All games</a></p>
-  </main>
-  <div id="hud" hidden>
-    <header>
-      <div class="unit">
-        <b id="lvl">Lv 1</b>
-        <div class="bar"><i id="hpGhost"></i><i id="hp"></i></div>
-        <span id="hpText">92 / 92</span>
-        <div class="bar xp"><i id="xp"></i></div>
-      </div>
-      <div class="unit target" id="target" hidden>
-        <b id="tName">Target</b>
-        <div class="bar"><i id="tHp"></i></div>
-      </div>
-      <div class="meta"><span id="gold">8g</span><span id="ess">0 essence</span><span id="live">Solo</span></div>
+<body data-screen="title">
+<main id="game">
+  <canvas id="scene" aria-label="The Vale of Carmora"></canvas>
+  <div id="veil"></div>
+
+  <section id="title" aria-label="Choose your hero">
+    <header class="logo">
+      <span class="logo-top">World of</span>
+      <h1>Bloodcraft</h1>
+      <p class="tag">Every spell has a price. Pay it in blood.</p>
     </header>
-    <aside id="quest">Speak with Marshal Needs.</aside>
-    <div id="toast" hidden></div>
-    <div id="cap"></div>
-    <nav class="bar-actions">
-      <button id="ab0"><b>Ability</b><i>1</i></button>
-      <button id="ab1"><b>Ability</b><i>2</i></button>
-      <button id="ab2"><b>Ability</b><i>3</i></button>
-      <button id="ab3"><b>Ability</b><i>4</i></button>
-      <button id="tab">Tab</button>
-      <button id="use">Use</button>
-      <button id="infuseBtn">Infuse</button>
+    <div id="picker">
+      <div id="classes" role="radiogroup" aria-label="Class"></div>
+      <div id="classInfo">
+        <div class="ci-head"><h2 id="ciName"></h2><span id="ciRole"></span></div>
+        <p id="ciBlurb"></p>
+        <div id="ciKit"></div>
+        <div class="ci-name"><span id="ciHero"></span><button id="reroll" class="ghost" type="button" aria-label="Choose another name">Rename</button></div>
+      </div>
+      <button id="play" class="prime" type="button" disabled>Entering the Vale…</button>
+      <div class="title-row">
+        <span id="titleHost"></span>
+        <button id="openSettings" class="ghost" type="button">Settings</button>
+      </div>
+    </div>
+    <p id="error" hidden></p>
+  </section>
+
+  <div id="hud" hidden>
+    <div id="plates"></div>
+    <div id="floats"></div>
+    <div id="guide" hidden><i></i><span></span></div>
+
+    <div id="frames">
+      <div id="meFrame" class="frame">
+        <div class="portrait"><img alt=""><b class="lvl"></b></div>
+        <div class="bars"><div class="fname"></div>
+          <div class="bar hp"><i class="lag"></i><i class="fill"></i><i class="ward"></i><span></span></div>
+          <div class="bar ess"><i class="fill"></i><span></span></div>
+        </div>
+      </div>
+      <div id="buffs"></div>
+      <div id="party"></div>
+    </div>
+
+    <div id="tgtFrame" class="frame" hidden>
+      <div class="portrait"><img alt=""><b class="lvl"></b></div>
+      <div class="bars"><div class="fname"></div>
+        <div class="bar hp foe"><i class="lag"></i><i class="fill"></i><span></span></div>
+        <div class="bar cast" hidden><i class="fill"></i><span></span></div>
+        <div class="threat"><span></span><div><i></i></div></div>
+      </div>
+    </div>
+
+    <div id="bossBar" hidden>
+      <div class="bname"><span>Valdris, the Unhandled</span><em></em></div>
+      <div class="bar hp foe big"><i class="lag"></i><i class="fill"></i><u style="left:65%"></u><u style="left:30%"></u><span></span></div>
+      <div class="bar cast" hidden><i class="fill"></i><span></span></div>
+    </div>
+    <div id="warn" role="status" aria-live="assertive"></div>
+
+    <div id="side">
+      <button id="mapBtn" type="button" aria-label="Open map"><canvas id="minimap" width="200" height="200"></canvas><span id="zone"></span></button>
+      <div id="tracker"></div>
+    </div>
+
+    <nav id="menu">
+      <button id="btnChar" type="button" aria-label="Character and gear" title="Character (C)"><svg viewBox="0 0 24 24"><path d="M8 3h8l5 5-3 4-2-1v10H8V11l-2 1-3-4z"/></svg><i class="dot" hidden></i></button>
+      <button id="btnParty" type="button" aria-label="Party" title="Party (P)"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2 20c0-4 3-7 7-7s7 3 7 7zM16 5a3 3 0 1 1 0 6M18 13c2.5.5 4 3 4 7h-4"/></svg></button>
+      <button id="btnPause" type="button" aria-label="Menu" title="Menu (Esc)"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
     </nav>
-    <p id="gear"></p>
+    <div id="net"><i></i><span>Offline</span></div>
+
+    <div id="banner"><b></b><span></span></div>
+    <div id="toasts" aria-live="polite"></div>
+    <div id="feed"></div>
+    <div id="caption"></div>
+    <div id="invite" class="card" hidden><p></p><div class="row"><button id="invYes" class="prime small" type="button">Join</button><button id="invNo" class="ghost" type="button">Decline</button></div></div>
+
+    <div id="castBar" class="bar cast" hidden><i class="fill"></i><span></span></div>
+    <button id="prompt" type="button" hidden><kbd>E</kbd><span></span></button>
+
+    <div id="controls" data-game-controls>
+      <div id="stickZone"><div id="stick"><i></i></div></div>
+      <div id="bar"></div>
+      <div id="touchBtns">
+        <button id="tTab" type="button" aria-label="Next target"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><path d="M12 2v5M12 17v5M2 12h5M17 12h5"/></svg></button>
+        <button id="tJump" type="button" aria-label="Jump"><svg viewBox="0 0 24 24"><path d="M5 14l7-7 7 7M7 19h10"/></svg></button>
+        <button id="tAct" type="button" aria-label="Interact" hidden>Talk</button>
+      </div>
+    </div>
+    <div id="xp"><i></i><span></span></div>
+
+    <section id="dialog" class="parchment" hidden aria-live="polite">
+      <header><h2></h2><span></span><button class="x" type="button" aria-label="Close">×</button></header>
+      <div class="scroll"><h3></h3><p class="say"></p><div class="opts"></div><div class="goal"></div><div class="reward"></div></div>
+      <footer><button id="dlgAlt" class="ghost" type="button" hidden></button><button id="dlgOk" class="prime small" type="button">Accept</button></footer>
+    </section>
+
+    <section id="sheet" class="card" hidden aria-label="Panel">
+      <header><h2></h2><button class="x" type="button" aria-label="Close">×</button></header>
+      <div class="scroll" id="sheetBody"></div>
+    </section>
+
+    <section id="death" hidden>
+      <h2>You have fallen</h2><p id="cause"></p><p id="causeHint"></p>
+      <button id="rise" class="prime" type="button">Rise again</button>
+    </section>
+    <div id="tip" hidden></div>
   </div>
-  <div id="touch" data-game-controls hidden>
-    <div id="stick" aria-label="Move stick"></div>
-  </div>
-  <dialog id="menu" hidden>
-    <h2>Paused</h2>
-    <button id="resume" class="primary">Resume</button>
-    <button id="mute">Toggle sound</button>
-    <label>Shake <input id="shake" type="range" min="0" max="100" value="70"></label>
-    <label>Flash <input id="flash" type="range" min="0" max="100" value="80"></label>
-    <button id="sync">Sync progress</button>
-    <p id="saveState">Character saves on this device. Sync is optional.</p>
-    <p>Blood magic spends health or harvested essence. Pactweaver can bind a party. Harvest wounded foes. Infuse gear with essence.</p>
+
+  <dialog id="pause" class="card" aria-labelledby="pauseHead">
+    <header><h2 id="pauseHead">Settings</h2><button id="resume" class="prime small" type="button">Resume</button></header>
+    <div class="scroll" id="options">
+      <p id="recap"></p>
+      <div class="row" id="pauseRow"><button id="recall" class="ghost" type="button">Recall to Providence</button><button id="quit" class="ghost" type="button">Change hero</button></div>
+      <div id="opts"></div>
+      <details id="help"><summary>How to play</summary><div id="helpText"></div></details>
+      <details id="keysBox"><summary>Rebind keys</summary><div id="binds"></div><button id="resetKeys" class="ghost" type="button">Restore defaults</button></details>
+    </div>
   </dialog>
-  <noscript>JavaScript is required to enter the realm.</noscript>
+  <div id="slate" hidden><div class="logo"><span class="logo-top">World of</span><h1>Bloodcraft</h1><p class="tag"></p><p class="url"></p></div></div>
+</main>
+<script data-cfasync="false" type="module" src="src/main.js"></script>
 </body>
 </html>

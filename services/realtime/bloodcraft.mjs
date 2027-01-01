@@ -1,88 +1,117 @@
-// Compact shared zone: 16 trash mobs plus the Unchecked Borrow. Clients never
-// replace HP. Latest-only hits are sticky on the pose until the next swing.
-const MAX_HP = [42, 42, 42, 42, 42, 42, 54, 54, 54, 54, 78, 78, 78, 78, 70, 70, 460];
-const MOB_RESPAWN_MS = 14_000;
-const BOSS_RESPAWN_MS = 42_000;
-const BOSS = 16;
+// World of Bloodcraft: the live Vale of Carmora. The hub runs the same realm
+// simulation as offline play and owns mobs, threat, the boss, parties and
+// companions. Clients report a pose and a short, sequenced command queue.
+import * as R from '../../games/bloodcraft/src/realm.js';
 
-const integer = (n, min, max = Number.MAX_SAFE_INTEGER) => Number.isSafeInteger(n) && n >= min && n <= max;
-const exact = (value, ...keys) => value !== null && typeof value === 'object' && !Array.isArray(value) &&
-  Object.keys(value).length === keys.length && keys.every(k => Object.hasOwn(value, k));
+const int = (n, a, b) => Number.isSafeInteger(n) && n >= a && n <= b;
+const exact = (o, keys) => o !== null && typeof o === 'object' && !Array.isArray(o) &&
+  Object.keys(o).length === keys.length && keys.every((k) => Object.hasOwn(o, k));
 
-export function bloodcraftRoom() {
+const POSE = ['p', 'n', 'q'];
+// p: [x dm, z dm, yaw 0..255, cls|lvl, hp 0..1000, target, flags, look, name, act]
+const ID_MAX = 10_000_000;
+const MOBS = R.SPAWNS.length;
+
+function validCmd(c) {
+  if (!Array.isArray(c) || c.length !== 4 || !c.every((v) => int(v, 0, 2 ** 31))) return false;
+  const [op, a, b, k] = c;
+  switch (op) {
+    case R.OP.HIT: return a >> 4 < MOBS && int(b, 0, 60000) && int(k, 0, 5);
+    case R.OP.HEAL: case R.OP.WARD: return int(a, 1, ID_MAX) && int(b, 1, 600) && k === 0;
+    case R.OP.JOIN: case R.OP.INVITE: return int(a, 1, ID_MAX) && b === 0 && k === 0;
+    case R.OP.LEAVE: case R.OP.MUSTER: case R.OP.PACT: case R.OP.DISMISS: return a === 0 && b === 0 && k === 0;
+    default: return false;
+  }
+}
+
+export function validPose(s, prev) {
+  if (!exact(s, POSE) || !Array.isArray(s.p) || s.p.length !== 10 || !Array.isArray(s.q) || s.q.length > 6) return false;
+  const [x, z, yaw, cl, hp, tgt, flags, look, name, act] = s.p;
+  const ack = prev?.n ?? 0;
+  return int(x, R.BOUNDS.minX * 10, R.BOUNDS.maxX * 10) && int(z, R.BOUNDS.minZ * 10, R.BOUNDS.maxZ * 10) &&
+    int(yaw, 0, 255) && int(cl, 0, 63) && int(cl >> 2, 1, 10) && int(hp, 0, 1000) && int(tgt, -1, MOBS - 1) &&
+    int(flags, 0, 15) && int(look, 0, 31) && int(name, 0, 63) && int(act, 0, 511) &&
+    int(s.n, Math.max(ack, s.q.length), Math.min(99_999_999, ack + s.q.length)) && s.q.every(validCmd);
+}
+
+const sims = new WeakMap();
+function publish(w) {
+  const sim = sims.get(w);
+  const next = R.encode(sim.r);
+  for (const k of Object.keys(next)) w[k] = next[k];
+  return w;
+}
+
+export function bloodcraftRealm() {
   return {
     max: 8,
-    validate(s, prev) {
-      if (!exact(s, 'x', 'z', 'yaw', 'cls', 'lv', 'hp', 'mhp', 'tgt', 'act', 'grp', 'pact', 'hitN', 'hitId', 'hitDmg'))
-        return false;
-      if (!integer(s.x, -8000, 8000) || !integer(s.z, -8000, 8000) || !integer(s.yaw, -3142, 3142)) return false;
-      if (!integer(s.cls, 0, 3) || !integer(s.lv, 1, 10) || !integer(s.hp, 0, 400) || !integer(s.mhp, 50, 400)) return false;
-      if (s.hp > s.mhp) return false;
-      if (!integer(s.tgt, 0, 17) || !integer(s.act, 0, 1) || !integer(s.grp, 0, 8) || !integer(s.pact, 0, 1)) return false;
-      if (!integer(s.hitN, prev?.hitN ?? 0, 99_999_999) || !integer(s.hitId, 0, 16) || !integer(s.hitDmg, 0, 90)) return false;
-      if (prev && s.hitN === prev.hitN && (s.hitId !== prev.hitId || s.hitDmg !== prev.hitDmg)) return false;
-      return true;
-    },
-    validateEvent(e, prev) {
-      if (!exact(e, 'k', 'n', 'a', 'to') || !integer(e.n, (prev?.n ?? 0) + 1, 99_999_999)) return false;
-      if (!['cast', 'inv', 'acc', 'pact'].includes(e.k)) return false;
-      return integer(e.a, 0, 3) && integer(e.to, 0, 8);
-    },
+    validate: validPose,
+    // Canned emotes only; there is no free text.
+    validateEvent: (e, prev) => exact(e, ['n', 'e']) && int(e.n, (prev?.n ?? 0) + 1, 99_999_999) && int(e.e, 0, 5),
     shared: {
-      initial: () => ({
-        hp: MAX_HP.slice(),
-        deadAt: MAX_HP.map(() => 0),
-        phase: 1,
-        cast: 0,
-        castUntil: 0,
-        slain: 0,
-      }),
-      tick(w, now) {
-        let dirty = false;
-        for (let i = 0; i < w.hp.length; i++) {
-          if (w.hp[i] > 0 || !w.deadAt[i]) continue;
-          const wait = i === BOSS ? BOSS_RESPAWN_MS : MOB_RESPAWN_MS;
-          if (now - w.deadAt[i] >= wait) {
-            w.hp[i] = MAX_HP[i];
-            w.deadAt[i] = 0;
-            if (i === BOSS) { w.phase = 1; w.cast = 0; w.castUntil = 0; }
-            dirty = true;
-          }
-        }
-        if (w.hp[BOSS] > 0) {
-          const frac = w.hp[BOSS] / MAX_HP[BOSS];
-          const phase = frac > 0.66 ? 1 : frac > 0.33 ? 2 : 3;
-          if (phase !== w.phase) { w.phase = phase; dirty = true; }
-          const period = phase === 1 ? 8000 : phase === 2 ? 7000 : 6200;
-          const slot = Math.floor(now / period);
-          const warn = phase === 1 ? 780 : phase === 2 ? 920 : 1100;
-          const until = slot * period + warn;
-          const cast = (slot % 3) + 1;
-          if (now < until) {
-            if (w.cast !== cast || w.castUntil !== until) {
-              w.cast = cast;
-              w.castUntil = until;
-              dirty = true;
-            }
-          } else if (w.cast) {
-            w.cast = 0;
-            dirty = true;
-          }
-        }
-        return dirty;
+      initial(seed) {
+        const w = {};
+        sims.set(w, { r: R.createRealm(seed, { localDodge: true }), last: 0, seats: new Map(), social: new Map() });
+        return publish(w);
       },
-      reduce(w, s, prev, { now }) {
-        if (!prev || s.hitN > prev.hitN) {
-          if (s.hitDmg > 0 && w.hp[s.hitId] > 0) {
-            w.hp[s.hitId] = Math.max(0, w.hp[s.hitId] - s.hitDmg);
-            if (w.hp[s.hitId] === 0) {
-              w.deadAt[s.hitId] = now;
-              if (s.hitId === BOSS) w.slain++;
-            }
-          }
+      presence(w, seats) {
+        const sim = sims.get(w);
+        for (const id of [...sim.seats.keys()]) if (!seats.some((s) => s.seatId === id)) {
+          R.removeHero(sim.r, id); sim.seats.delete(id); sim.social.delete(id);
         }
-        return w;
+        for (const s of seats) {
+          sim.seats.set(s.seatId, s.online);
+          const h = sim.r.heroes.get(s.seatId);
+          if (h) h.online = s.online;
+        }
+        publish(w);
+      },
+      tick(w, now) {
+        const sim = sims.get(w);
+        if (!sim.last) sim.last = now;
+        const steps = Math.min(5, Math.floor((now - sim.last) / 100));
+        if (steps <= 0) return false;
+        sim.last = steps === 5 ? now : sim.last + steps * 100;
+        for (let i = 0; i < steps; i++) R.step(sim.r, R.TICK);
+        publish(w);
+        return true;
+      },
+      reduce(w, s, prev, { seatId }) {
+        const sim = sims.get(w), r = sim.r;
+        if (seatId >= R.BOT_BASE) return w;
+        const [x, z, yaw, cl, hp, target, flags, look] = s.p;
+        if (!r.heroes.has(seatId)) R.addHero(r, seatId);
+        R.setPose(r, seatId, { x: x / 10, z: z / 10, yaw: (yaw / 256) * Math.PI * 2, cls: cl & 3, lvl: cl >> 2, hp, target, flags, look });
+        const fresh = s.n - (prev?.n ?? 0);
+        for (const [op, a, b, k] of s.q.slice(s.q.length - fresh)) {
+          if (op !== R.OP.HIT) {
+            // Social and support commands get their own small allowance.
+            const bucket = sim.social.get(seatId) || { v: 12, t: r.t };
+            bucket.v = Math.min(12, bucket.v + (r.t - bucket.t) * 3); bucket.t = r.t;
+            sim.social.set(seatId, bucket);
+            if (bucket.v < 1) continue;
+            bucket.v--;
+          }
+          R.command(r, seatId, op, a, b, k);
+        }
+        return publish(w);
       },
     },
   };
 }
+
+// Mirrors games/bloodcraft/src/hero.js; tests keep the two identical.
+const HERO_KEYS = ['c', 'n', 'l', 'x', 'i', 'k', 'b', 't', 'w', 's', 'g', 'p', 'q'];
+function validItem(n) {
+  if (!int(n, 0, (1 << 20) - 1)) return false;
+  if (!n) return true;
+  const slot = n & 7, rarity = (n >> 3) & 7, ilvl = (n >> 6) & 15, inf = (n >> 10) & 3, rank = (n >> 12) & 3;
+  return slot < 5 && rarity < 5 && ilvl >= 1 && ilvl <= 12 && (inf === 0) === (rank === 0);
+}
+const validHero = (d) => exact(d, HERO_KEYS) && int(d.c, 0, 3) && int(d.n, 0, 63) && int(d.l, 1, 10) && int(d.x, 0, 9999) &&
+  int(d.i, 0, 99999) && int(d.k, 0, 999999) && int(d.b, 0, 99999) && int(d.t, 0, 99999) && int(d.w, 0, 7) && int(d.s, 0, 255) &&
+  Array.isArray(d.g) && d.g.length === 5 && d.g.every((g, i) => validItem(g) && (!g || (g & 7) === i)) &&
+  Array.isArray(d.p) && d.p.length <= 12 && d.p.every((g) => g !== 0 && validItem(g)) &&
+  Array.isArray(d.q) && d.q.length <= 32 && d.q.every((v) => int(v, 0, 99));
+export const validRoster = (d) => exact(d, ['last', 'h']) && int(d.last, 0, 3) && Array.isArray(d.h) && d.h.length <= 4 &&
+  d.h.every(validHero) && new Set(d.h.map((h) => h.c)).size === d.h.length;
