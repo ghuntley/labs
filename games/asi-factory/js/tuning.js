@@ -118,6 +118,7 @@ export const F = {
   toastSec: 3.6,
   bannerSec: 3.2,
   awakenSec: 7,
+  awakenClimaxSec: 3, // the Core transforms here
   hintIdleSec: 50,
   autosaveSec: 20,
   undoDepth: 40,

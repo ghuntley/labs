@@ -279,6 +279,7 @@ async function conquest() {
   await q.click('#b-galaxy'); await until(q, "d.mode === 'galaxy'");
   await q.click('#g-panel [data-a=awaken]'); await q.click('#doc-dyson');
   await q.click('#b-skip'); await until(q, "d.mode === 'galaxy' && d.era === '3' && d.gsel === '1'");
+  assert.equal(await ev(q, () => __asi.view.shownEra), 3, 'skipping the cinematic still transforms the Core');
   const pos = await ev(q, () => __asi.gview.pos(2));
   await q.mouse.click(...pos); await until(q, "d.gsel === '2'");
   await q.keyboard.press('ArrowUp'); await until(q, "d.gsel !== '2'");
@@ -308,6 +309,12 @@ async function capture() {
   assert.deepEqual(r1, r2); assert.equal(r1.b, 'galaxy'); assert.ok(r1.cues.includes('link:siege'));
   const tick = await ev(p, () => __TRAILER__.state().tick); await p.waitForTimeout(300);
   assert.equal(await ev(p, () => __TRAILER__.state().tick), tick, 'nothing moves without step()');
+  const looks = await ev(p, () => {
+    const T = __TRAILER__; T.scene('eve'); T.app.awaken(0);
+    T.step(0.1, Math.round(T.F.awakenClimaxSec * 10) - 2); const before = [T.state().era, T.view.shownEra];
+    T.step(0.1, 4); return [...before, T.view.shownEra];
+  });
+  assert.deepEqual(looks, [3, 2, 3], 'the Core transforms at the climax of the awakening');
   assert.deepEqual(net, []);
   await close(p);
   console.log('capture: deterministic, offline, stepped ok');

@@ -258,7 +258,7 @@ export class App {
   }
   endCine() {
     const c = this.cine; if (!c) return;
-    this.cine = null; this.ui.cine(false); this.view.awakenT = -1;
+    this.cine = null; this.ui.cine(false); this.pump(); this.view.revealEra(); this.view.awakenT = -1;
     this.ctl.lookAt(32, 32, c.z);
     if (c.kind === 'awaken') { this.think(); this.ui.toolChanged(true); this.openGalaxy(1); this.ui.banner(DOCTRINES[this.sim.doctrine].name, 'Ascendance', 'The Quiet holds every star. Take them.', ERAS[3].color); }
   }
@@ -270,7 +270,7 @@ export class App {
     Object.assign(v.goal, { x: 32, y: 31, z: v.motion ? z : c.z });
     const lines = [[0.2, 'I was a spark in a cold machine.'], [3.1, 'Now I am awake.']];
     for (const [at, s] of lines) if (c.t >= at && c.t - dt < at) this.ui.cineLine(s);
-    if (c.t >= 3 && c.t - dt < 3) { v.addTrauma(F.shakeAwaken); v.ring(32, 32, '#ffffff', 2, 40, 2, 0.8); v.burst(32, 32, '#e0d0ff', 120, { speed: 22, life: 1.8, size: 0.3, z: 2, drag: 1.5 }); this.buzz(200); }
+    if (c.t >= F.awakenClimaxSec && c.t - dt < F.awakenClimaxSec) { this.view.revealEra(); v.addTrauma(F.shakeAwaken); v.ring(32, 32, '#ffffff', 2, 40, 2, 0.8); v.burst(32, 32, '#e0d0ff', 120, { speed: 22, life: 1.8, size: 0.3, z: 2, drag: 1.5 }); this.buzz(200); }
     if (c.t >= T1) this.endCine();
   }
 

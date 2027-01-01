@@ -52,15 +52,18 @@ export class View {
     this.sim = sim;
     this.parts.length = this.rings.length = this.flyers.length = this.beams.length = this.texts.length = 0;
     this.fx.clear(); this.drones = [];
-    this.era = sim.era; this.waveT = -1; this.prevEra = sim.era; this.awakenT = -1;
+    this.era = sim.era; this.waveT = -1; this.prevEra = sim.era; this.awakenT = -1; this.holdEra = false;
   }
+  // The era on screen. During awakening the old look holds until the climax.
+  get shownEra() { return this.holdEra ? this.era : this.sim.era; }
+  revealEra() { if (!this.holdEra) return; this.holdEra = false; this.prevEra = this.era; this.era = this.sim.era; this.waveT = 0; }
   traceFor(era) {
     if (!this.traces[era]) { const t = bakeTraces(this.map, era); this.traces[era] = { cv: tint(t.cv, ERAS[era].color), paths: t.paths }; }
     return this.traces[era];
   }
   sheet() {
-    const fast = this.sim.has(T.express), key = fast ? 'f' : 'n' + Math.min(this.sim.era, 3);
-    return (this.sheets[key] ||= bakeBelts(fast ? '#7fe8ff' : mix(ERAS[Math.min(this.sim.era, 3)].color, '#c8c0b0', 0.35), fast));
+    const fast = this.sim.has(T.express), key = fast ? 'f' : 'n' + Math.min(this.shownEra, 3);
+    return (this.sheets[key] ||= bakeBelts(fast ? '#7fe8ff' : mix(ERAS[Math.min(this.shownEra, 3)].color, '#c8c0b0', 0.35), fast));
   }
 
   // ------------------------------------------------------------ effects
@@ -109,11 +112,11 @@ export class View {
         this.burst(e.b.x + 1.5, e.b.y + 1.8, '#c8c8e0', 8, { kind: 'dust', speed: 3, life: 0.8, size: 0.5 });
         break;
       }
-      case 'tech': this.ring(32, 32, ERAS[s.era].color, 2, 16, 1.2, 0.35); this.ring(32, 32, '#ffffff', 2, 9, 0.7, 0.15); this.burst(32, 32, ERAS[s.era].color, 40, { speed: 9, life: 1, size: 0.2, z: 2 }); this.addTrauma(F.shakeResearch); this.flare = 1; break;
-      case 'era': this.prevEra = this.era; this.era = e.era; this.waveT = 0; break;
-      case 'awaken': this.awakenT = 0; break;
+      case 'tech': this.ring(32, 32, ERAS[this.shownEra].color, 2, 16, 1.2, 0.35); this.ring(32, 32, '#ffffff', 2, 9, 0.7, 0.15); this.burst(32, 32, ERAS[this.shownEra].color, 40, { speed: 9, life: 1, size: 0.2, z: 2 }); this.addTrauma(F.shakeResearch); this.flare = 1; break;
+      case 'era': if (this.holdEra) break; this.prevEra = this.era; this.era = e.era; this.waveT = 0; break;
+      case 'awaken': this.awakenT = 0; this.holdEra = this.era < 3; break;
       case 'surge': this.ring(32, 32, '#7fe8ff', 2, 30, 1, 0.5); this.flare = 1; break;
-      case 'forged': for (const b of e.made) { this.state(b).pop = -Math.random() * 0.4; this.beam(32, 30, b.x + b.s / 2, b.y + b.s / 2, ERAS[s.era].color, 0.5, 0.08); } break;
+      case 'forged': for (const b of e.made) { this.state(b).pop = -Math.random() * 0.4; this.beam(32, 30, b.x + b.s / 2, b.y + b.s / 2, ERAS[this.shownEra].color, 0.5, 0.08); } break;
     }
   }
 
@@ -128,6 +131,7 @@ export class View {
     if (this.waveT >= 0) { this.waveT += dt; if (this.waveT > 3) this.waveT = -1; }
     if (this.awakenT >= 0) {
       this.awakenT += dt;
+      if (this.awakenT >= F.awakenClimaxSec) this.revealEra();
       if (Math.random() < 0.5) this.burst(32 + (Math.random() - 0.5) * 6, 32 + (Math.random() - 0.5) * 6, Math.random() < 0.5 ? '#c9a2ff' : '#ffffff', 2, { speed: 1, up: 8, life: 1.4, size: 0.18, drag: 0.5 });
       if (this.awakenT > F.awakenSec) this.awakenT = -1;
     }
@@ -143,7 +147,7 @@ export class View {
     if (s) this.updateDrones(dt);
   }
   updateDrones(dt) {
-    const s = this.sim, want = [2, 4, 7, 14, 18][s.era] >> (this.q === 'low' ? 1 : 0);
+    const s = this.sim, want = [2, 4, 7, 14, 18][this.shownEra] >> (this.q === 'low' ? 1 : 0);
     while (this.drones.length < want) this.drones.push({ x: 32, y: 32, z: 3, tx: 32, ty: 32, vx: 0, vy: 0, wait: Math.random() * 2, ph: Math.random() * 6 });
     this.drones.length = Math.min(this.drones.length, want);
     for (const d of this.drones) {
@@ -178,10 +182,10 @@ export class View {
     c.globalAlpha = 1;
 
     // ground
-    const era = ERAS[s.era];
+    const era = ERAS[this.shownEra];
     if (this.q !== 'low') {
       c.globalCompositeOperation = 'lighter';
-      glow(c, era.color, 32, 36, 52, 0.10 + s.era * 0.03);
+      glow(c, era.color, 32, 36, 52, 0.10 + this.shownEra * 0.03);
       c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1;
     }
     this.blit(c, this.terrain.cv, -MARGIN, -MARGIN, this.terrain.ppu);
@@ -220,19 +224,19 @@ export class View {
   }
 
   drawTraces(c) {
-    const s = this.sim, a = [0.16, 0.22, 0.24, 0.36, 0.36][s.era] * (0.85 + 0.15 * Math.sin(this.time * 1.7)) + this.flare * 0.4;
+    const s = this.sim, a = [0.16, 0.22, 0.24, 0.36, 0.36][this.shownEra] * (0.85 + 0.15 * Math.sin(this.time * 1.7)) + this.flare * 0.4;
     c.globalCompositeOperation = 'lighter';
-    const cur = this.traceFor(s.era);
+    const cur = this.traceFor(this.shownEra);
     if (this.waveT >= 0 && this.waveT < 3) {
       const r = ease(this.waveT / 3) * 48;
       c.globalAlpha = 0.3 * (1 - this.waveT / 3); this.blit(c, this.traceFor(this.prevEra).cv, 0, 0, 12);
       c.save(); c.beginPath(); c.arc(32, 32, Math.max(0.1, r), 0, TAU); c.clip(); c.globalAlpha = Math.min(1, a + 0.4); this.blit(c, cur.cv, 0, 0, 12); c.restore();
-      c.globalAlpha = 1 - this.waveT / 3; c.strokeStyle = ERAS[s.era].color; c.lineWidth = 0.5; c.beginPath(); c.arc(32, 32, Math.max(0.1, r), 0, TAU); c.stroke();
+      c.globalAlpha = 1 - this.waveT / 3; c.strokeStyle = ERAS[this.shownEra].color; c.lineWidth = 0.5; c.beginPath(); c.arc(32, 32, Math.max(0.1, r), 0, TAU); c.stroke();
       c.lineWidth = 2.5; c.globalAlpha *= 0.25; c.stroke();
     } else { c.globalAlpha = Math.min(1, a); this.blit(c, cur.cv, 0, 0, 12); }
     // pulses running outward
     if (this.q !== 'low') {
-      const col = ERAS[s.era].color, n = Math.min(cur.paths.length, 10 + s.era * 8);
+      const col = ERAS[this.shownEra].color, n = Math.min(cur.paths.length, 10 + this.shownEra * 8);
       for (let i = 0; i < n; i++) {
         const p = cur.paths[(i * 7) % cur.paths.length], segs = p.length - 1; if (segs < 1) continue;
         const u = ((this.time * (s.surging ? 0.9 : 0.35) + hash2(i, 9)) % 1) * segs, j = u | 0, f = u - j;
@@ -304,7 +308,7 @@ export class View {
       const grow = backOut(t / 0.22);
       sx = (0.5 + 0.5 * grow) * (1 + e * F.placePop * 0.5); sy = (0.5 + 0.5 * grow) * (1 - e * F.placePop * 0.6);
     }
-    const name = id === 'core' ? 'core' + Math.min(3, s.era) : id;
+    const name = id === 'core' ? 'core' + Math.min(3, this.shownEra) : id;
     if (sx !== 1) { c.save(); c.translate(x, y + b.s / 2); c.scale(sx, sy); c.translate(-x, -(y + b.s / 2)); }
     // front-loaded motion for working machines
     let jx = 0;
@@ -467,9 +471,9 @@ export class View {
   }
   get detail() { return this.q === 'low' ? 0.2 : this.q === 'medium' ? 0.6 : 1; }
 
-  heartY() { const e = Math.min(3, this.sim.era); return 32 - (2.9 + e * 0.4) * K - 0.2; }
+  heartY() { const e = Math.min(3, this.shownEra); return 32 - (2.9 + e * 0.4) * K - 0.2; }
   drawHeart(c, x, y) {
-    const s = this.sim, e = Math.min(3, s.era), col = ERAS[s.era].color, t = this.time;
+    const s = this.sim, e = Math.min(3, this.shownEra), col = ERAS[this.shownEra].color, t = this.time;
     let boost = this.flare + this.corePulse * 0.3 + (s.surging ? 0.6 : 0);
     if (this.awakenT >= 0) boost += this.awakenT < 3 ? this.awakenT / 3 : 1.2 * Math.max(0, 1 - (this.awakenT - 3) / 4);
     const hy = this.heartY() + Math.sin(t * 1.4) * 0.08 * this.motion, r = 0.42 + e * 0.14 + boost * 0.06;
@@ -516,7 +520,7 @@ export class View {
 
   // ------------------------------------------------------------ light, air, effects
   drawAir(c, dt) {
-    const s = this.sim, t = this.time, col = ERAS[s.era].color;
+    const s = this.sim, t = this.time, col = ERAS[this.shownEra].color;
     // smoke & dust below the light pass
     for (const p of this.parts) {
       if (p.kind === 'spark') continue;
@@ -633,7 +637,7 @@ export class View {
     const id = b.def.id, st = this.fx.get(b.id); if (!st || !b.powered) return;
     const x = b.x + b.s / 2, y = b.y + b.s / 2, A = st.act, up = z => y - z * K, t = this.time;
     switch (id) {
-      case 'core': glow(c, ERAS[this.sim.era].color, x, y, 7 + this.sim.era, 0.16 + this.flare * 0.3); break;
+      case 'core': glow(c, ERAS[this.shownEra].color, x, y, 7 + this.shownEra, 0.16 + this.flare * 0.3); break;
       case 'smelter': glow(c, '#ff7a2e', x, up(0.95), 1.9, A * (st.fl || 0.8) * 0.75); glow(c, '#ffd090', x, up(0.95), 0.6, A * 0.8); break;
       case 'burner': { const l = 0.35 + 0.65 * Math.min(1, (this.sim.burnLoad || 0) * 2 + 0.2); glow(c, '#ff8a3a', x - 0.35, up(0.7) + 0.5, 1.8, A * l * (0.6 + 0.1 * Math.sin(t * 11 + b.id))); glow(c, '#ffcf4a', x + 0.48, up(1.18) + 0.42, 0.8, A * 0.8); break; }
       case 'miner': glow(c, '#ffb02e', x, up(0.4), 1.3, A * 0.25); break;
