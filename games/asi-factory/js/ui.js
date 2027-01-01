@@ -672,7 +672,7 @@ export class UI {
           const d = app.draft;
           h += `<div class="row" style="margin-top:10px"><h3 class="grow" style="margin:0">Your fleet</h3><button data-a="auto" style="min-height:44px;padding:4px 10px" class="${app.draftAuto ? 'sel' : ''}">Auto</button><button data-a="all" id="g-all" style="padding:4px 10px">All</button></div>`;
           for (let k = 0; k < 3; k++) if (res[k]) { const st = [5, 2, 1][k]; h += `<div class="send">${ico(SHIPS[k])}<span>${FLEET[k].plural}<br><small>of ${res[k]}</small></span><button data-a="adj" data-v="${k},-${st}" aria-label="Fewer">−</button><output>${d[k]}</output><button data-a="adj" data-v="${k},${st}" aria-label="More">+</button></div>`; }
-          const key = d.join() + '|' + cnt.join() + '|' + i;
+          const key = d.join() + '|' + gar.hp.map(Math.round).join() + '|' + i + '|' + sim.mods.might + '|' + sim.mods.guard;
           if (key !== this.fcKey) { this.fcKey = key; this.fc = G.forecast(d, gar, sim.mods.might, sim.mods.guard); }
           const fc = this.fc;
           h += `<div class="launch"><div class="odds ${fc.odds}" id="g-odds">${ODDS[fc.odds]}<small>${fc.win ? `About ${Math.round(fc.kept * 100)}% of the fleet survives · ${Math.ceil(fc.sec)}s` : fc.odds === 'grim' ? 'Losses inflicted on them heal slowly.' : 'Add ships to attack.'}</small></div>`;

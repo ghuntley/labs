@@ -998,9 +998,9 @@ export class Sim {
       }
     }
     if (beat) {
-      // Garrisons slowly rebuild when left alone.
+      // Garrisons slowly rebuild when left alone. An inbound fleet halts that, so the forecast holds.
       for (let s = 1; s < GALAXY.length; s++) {
-        if (G.owned(this.mask, s) || this.fleets.some(f => f.to === s && f.state === 'fight')) continue;
+        if (G.owned(this.mask, s) || this.fleets.some(f => f.to === s && f.state !== 'back')) continue;
         const g = this.garrison[s].hp, full = GALAXY[s].guard;
         for (let i = 0; i < 3; i++) { const m = full[i] * FLEET[i].hp; if (g[i] < m) g[i] = Math.min(m, g[i] + m * R.garrisonRegenPerSec * R.battleTickSec); }
       }

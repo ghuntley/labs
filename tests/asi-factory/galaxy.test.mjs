@@ -72,6 +72,17 @@ test('the forecast matches the live battle and survivors come home', () => {
   assert.ok(Math.abs(s.mods.all - R.recursiveMul * 1.3 * 1.1) < 1e-9, 'forge world boon applies');
 });
 
+test('the forecast holds against a wounded garrison that is healing', () => {
+  const s = awake();
+  give(s, [60, 0, 0]);
+  s.garrison[2] = G.side([14, 0, 0]);
+  let n = 1; while (!G.forecast([n, 0, 0], s.garrison[2], s.mods.might, s.mods.guard).win) n++;
+  const want = G.forecast([n, 0, 0], s.garrison[2], s.mods.might, s.mods.guard);
+  s.launch(2, [n, 0, 0]); settle(s);
+  assert.ok(G.owned(s.mask, 2), 'the smallest winning fleet still wins');
+  assert.equal(s.stock[I.swarm], 60 - n + want.left[0]);
+});
+
 test('defeat wounds the garrison, which heals; recall returns ships', () => {
   const s = awake();
   s.launch(2, [10, 0, 0]); settle(s);

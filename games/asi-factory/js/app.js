@@ -317,8 +317,10 @@ export class App {
     const res = sim.reserve;
     if (this.draftAuto || !this.draft) this.draft = G.recommend(res, sim.garrison[i], sim.mods.might, sim.mods.guard);
     else this.draft = this.draft.map((n, k) => Math.min(n, res[k]));
-    this.draftKey = res.join() + ':' + i;
+    this.draftKey = this.draftSig(i);
   }
+  // Redraft when the reserve, the garrison or the odds change.
+  draftSig(i) { const sim = this.sim; return sim.reserve.join() + ':' + i + ':' + G.count(sim.garrison[i]).join() + ':' + sim.mods.might + ':' + sim.mods.guard; }
   adjust(k, dn) {
     if (!this.draft) return;
     const res = this.sim.reserve; this.draftAuto = false;
@@ -517,7 +519,7 @@ export class App {
     if (this.mode === 'galaxy') {
       const i = this.gview.sel;
       this.redraftT = ((this.redraftT || 0) + 1) % 4;
-      if (i > 0 && !this.redraftT && this.draftKey !== sim.reserve.join() + ':' + i) { this.redraft(); this.ui.galaxy(true); }
+      if (i > 0 && !this.redraftT && this.draftKey !== this.draftSig(i)) { this.redraft(); this.ui.galaxy(true); }
     }
     // score follows the era and the fighting
     if (!this.cine) {
