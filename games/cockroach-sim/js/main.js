@@ -307,7 +307,7 @@ function boot(view, actors, hud) {
     switch (e.type) {
       case 'crumb': hud.pop(e.x, e.y, e.z, `+${T.ptsCrumb * (e.v + e.mul - 1)}`); hud.bump('carry'); break;
       case 'bank': hud.pop(p.x, p.y + 2, p.z, `+${e.v} food`, 'big'); hud.bump('score'); rumble(20); break;
-      case 'deliver': hud.banner('Feast delivered', `+${e.v} food`, '', 2, 'small'); rumble([30, 40, 60]); break;
+      case 'deliver': hud.banner(e.n > 1 ? `Feast delivered by ${e.n}` : 'Feast delivered', `+${e.v} food`, '', 2, 'small'); rumble([30, 40, 60]); break;
       case 'allyDeliver': hud.pop(L.nest.x, 4, L.nest.z, `${e.name} brought a feast`, 'green'); break;
       case 'hurt': hud.bump('shells', 'hit'); if (solo && F.hitStop) stop = T.hitStopSec; rumble(80); break;
       case 'down': if (solo && F.hitStop) stop = T.downStopSec; rumble(200); cap('You were flipped'); break;

@@ -53,7 +53,7 @@ export class Hud {
   mark(id, kind, color, x, y, z, label, { edge = true, max = 1e9, min = 0 } = {}) {
     const v = this.view, p = this.g.p, d = Math.hypot(x - p.x, z - p.z);
     if (d > max || d < min) return;
-    const s = v.project(x, y, z, this.pt), W = v.w, H = v.h, m = 40, top = H > W ? 190 : Math.min(120, H * 0.25), bot = this.touch && H > W ? 230 : Math.min(110, H * 0.22);
+    const s = v.project(x, y, z, this.pt), W = v.w, H = v.h, m = 40, top = H > W ? 190 : Math.min(120, H * 0.25), bot = this.touch && H > W ? (this.hintT > 0 ? 330 : 270) : Math.min(110, H * 0.22);
     let sx = s.x, sy = s.y, off = s.behind || sx < m || sx > W - m || sy < top || sy > H - bot;
     if (off && !edge) return;
     let M = this.marks.get(id);

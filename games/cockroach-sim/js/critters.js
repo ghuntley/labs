@@ -204,9 +204,12 @@ function shoe(r) {
     const wid = t => W * (0.72 + 0.28 * Math.sin(Math.PI * Math.min(1, t * 0.75 + 0.05))) * (1 - 0.12 * Math.exp(-(((t - 0.38) / 0.1) ** 2))) * end(t);
     const hgt = t => (t < 0.4 ? 9.5 : 9.5 - 6 * Math.min(1, (t - 0.4) / 0.45) ** 0.8) * (0.35 + 0.65 * end(t));
     const sole = loft(32, 20, t => ({ z: (t - 0.5) * L, w: wid(t) * 1.05, h: 1.3, hb: 1.3, y: 1.3 + Math.max(0, t - 0.8) * 6 }), { e: 5, color: (u, v, c) => c.set(Math.cos(v * 6.2832) > 0.3 ? 0x2a2624 : 0xb8b0a4) });
-    const upper = loft(40, 24, t => ({ z: (t - 0.5) * L * 0.97, w: wid(t), h: hgt(t), hb: 0.4, y: 2.4 + Math.max(0, t - 0.8) * 6 }), { e: 2.4,
-      color: (u, v, c) => { const s = Math.abs(((v * 2) % 2) - 1); c.set(u < 0.12 || (u > 0.42 && u < 0.62 && s > 0.45 && s < 0.62) ? 0xc8c0b0 : u > 0.8 ? 0x3a3f4a : 0x7a2a26); } });
+    const upper = loft(60, 24, t => ({ z: (t - 0.5) * L * 0.97, w: wid(t), h: hgt(t), hb: 0.4, y: 2.4 + Math.max(0, t - 0.8) * 6 }), { e: 2.4,
+      color: (u, v, c) => c.set(u < 0.14 ? 0x4a1c1c : u > 0.8 ? 0x3a3f4a : 0x7a2a26) });
     const list = [sole, upper];
+    // Side stripes that hug the upper.
+    const on = (t, k, sx) => { const a = k * Math.PI / 2, ex = Math.cos(a) ** (2 / 2.4), ey = Math.sin(a) ** (2 / 2.4); return [sx * (wid(t) * ex + 0.05), 2.4 + hgt(t) * ey, (t - 0.5) * L * 0.97]; };
+    for (const sx of [-1, 1]) for (const o of [0, 0.09]) list.push(paint(tube([0.08, 0.2, 0.35, 0.5, 0.62].map(k => on(0.56 + o - k * 0.28, k, sx)), 0.55, 10, 6), 0xc8c0b0));
     for (let i = 0; i < 5; i++) { const t = 0.46 + i * 0.06; list.push(paint(rbox(5.4, 0.7, 0.8, 0.3, 1).rotateX(0.5).translate(0, 2.5 + hgt(t), (t - 0.5) * L), 0xd8d4cc)); }
     list.push(paint(cylG(4.3, 4.2, 10, 16).translate(0, 14, -L * 0.27), 0x9a9a9a), paint(lathe([[5.6, 15], [6.2, 16], [6, 30], [7, 80], [9, 200]], 18).translate(0, 0, -L * 0.27), 0x27324a));
     return merge(list);

@@ -494,7 +494,7 @@ export class Game {
           }
           break;
         case 'deliver':
-          if (mine || this.wasHauling) { this.stats.feasts++; this.stats.banked += T.feastValue; this.emit('deliver', { v: e.v, x: e.x, z: e.z }); }
+          if (mine || this.wasHauling) { const food = T.feastValue + (e.v > 1 ? 4 : 0); this.stats.feasts++; this.stats.banked += food; this.emit('deliver', { v: food, n: e.v, x: e.x, z: e.z }); }
           else this.emit('allyDeliver', { name: this.nameOf(e.by), x: e.x, z: e.z });
           break;
         case 'clear': this.stats.cleared++; this.emit('clear', { v: e.v }); break;

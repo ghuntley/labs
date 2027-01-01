@@ -131,6 +131,7 @@ test('hauling a feast home feeds the colony; pairs haul faster', () => {
   const b = new Bot(1, { hero: true });
   for (let i = 0; i < 60 * 30 && f.on; i++) g.step(DT, b.think(g, g.p, g.self, DT));
   assert.ok(!f.on); assert.ok(c.stock >= T.feastValue); assert.equal(g.stats.feasts, 1);
+  assert.equal(g.fx.find(e => e.type === 'deliver').v, T.feastValue, 'the banner reports food, not haulers');
 });
 
 test('every feast in every habitat can be hauled home', () => {
