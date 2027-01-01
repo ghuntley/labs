@@ -138,6 +138,87 @@ test('only the first pilot of a fresh sortie may choose the stage', () => {
   assert.equal(w.n, 2);
 });
 
+test('a claim carries stage progress into a fresh sortie without paying for it twice', () => {
+  const reopen = (w, now, later = T0 + 500000) => {
+    const q = L.claimFor(w, now);
+    assert.ok(q.length <= R.maxCmds && q.every(L.validCmd), JSON.stringify(q));
+    const z = L.initial(999);
+    L.presence(z, [{ seatId: 7, online: true }], later);
+    L.reduce(z, { k: w.n, n: q.length, q }, null, { seatId: 7, now: later });
+    return z;
+  };
+  // ordinary stage
+  const w = ledger(1, 1); w.seed = 0xfffffff0;
+  const list = L.schedule(w.seed, 1), boss = find(w, 'bomber');
+  let now = T0;
+  const burn = (w, id) => { for (let i = 0; i < 200 && L.find(w, id)?.[1] !== 0; i++) L.act(w, 1, w.n, [OP.HIT, id, 400], now += 450); };
+  for (const e of list) if (e.t < boss.t - 12 && !KINDS[e.kind].heavy) { now = Math.max(now, T0 + e.t * 1000 + 500); burn(w, e.id); }
+  now = T0 + boss.t * 1000 + 4000;
+  L.tick(w, now);
+  const near = list.find(e => !KINDS[e.kind].heavy && e.t * 1000 < now - T0 && (e.t + e.life) * 1000 > now - T0 + 2000);
+  burn(w, near.id);
+  L.act(w, 1, 1, [OP.HIT, boss.id, 200], now);
+  w.link = 640;
+  const z = reopen(w, now);
+  assert.deepEqual([z.seed, z.n, z.down, z.link, z.won], [w.seed, 1, w.down, 640, w.won]);
+  assert.equal(L.find(z, near.id)[1], 0);
+  assert.ok(Math.abs(L.find(z, boss.id)[1] - L.find(w, boss.id)[1]) <= 2);
+  assert.equal(P(z, 7).k, 0);
+  w.od = now + 4000; w.link = 0;
+  assert.equal(reopen(w, now).od, T0 + 504000);
+
+  // fortress, part way and destroyed
+  const f = ledger(1, 4), parts = L.schedule(f.seed, 4).filter(e => KINDS[e.kind].boss);
+  now = T0 + 30000;
+  burn(f, parts[1].id); burn(f, parts[3].id);
+  L.act(f, 1, 4, [OP.HIT, parts[0].id, 400], now += 1000);
+  const half = reopen(f, now);
+  assert.equal(half.boss, 2);
+  assert.deepEqual(parts.slice(0, 4).map(e => L.find(half, e.id)?.[1] === 0), [false, true, false, true]);
+  assert.ok(L.find(half, parts[0].id)[1] < 1100);
+  for (const e of parts) burn(f, e.id);
+  const done = reopen(f, now + 3000);
+  assert.deepEqual([done.won, done.boss], [1, 4]);
+  assert.ok(Math.abs(done.end - f.end) < 100);
+  L.tick(done, T0 + 500000 + R.victoryMs);
+  assert.equal(done.n, 5);
+});
+
+test('carried progress is ignored outside a claim and stays within bounds', () => {
+  const w = ledger(1, 4);
+  w.e = L.schedule(w.seed, 4).filter(e => e.kind === 'turret').map(e => [e.id, 0, 1100, 1, 0, 0, 1]); w.boss = 4;
+  const q = L.claimFor(w, T0 + 40000);
+  const z = ledger(2, 4);
+  L.apply(z, 1, 4, q, T0 + 40000);
+  L.apply(z, 1, 4, q.slice(1), T0 + 40000);
+  assert.deepEqual([z.boss, z.e.length], [0, 0]);
+  const solo = L.initial(5);
+  L.presence(solo, [{ seatId: 1, online: true }], T0);
+  L.apply(solo, 1, 4, q.slice(1), T0);
+  assert.deepEqual([solo.seed, solo.fresh], [5, 1]);
+  L.apply(solo, 1, 4, [q[0]], T0);
+  L.apply(solo, 1, 4, q.slice(1), T0);
+  assert.equal(solo.boss, 0, 'carry must share the claim batch');
+
+  const r = L.rng(3), top = 2 ** 48 - 1;
+  for (let i = 0; i < 300; i++) {
+    const y = L.initial(i);
+    L.presence(y, [{ seatId: 1, online: true }], T0);
+    const val = () => (i % 5 ? Math.floor(r() * top) : top);
+    const cmds = [[OP.CLAIM, Math.floor(r() * 50), Math.floor(r() * 1700)], [OP.CARRY, 200, val()]];
+    for (let k = 0; k < 4; k++) cmds.push([OP.CARRY, [201, 202, 200, Math.floor(r() * 120)][Math.floor(r() * 4)], val()]);
+    L.apply(y, 1, cmds[0][1], cmds, T0);
+    const l = L.schedule(y.seed, y.n);
+    assert.ok(y.down <= l.total && y.boss <= 4 && y.link < R.linkMax && y.od <= T0 + R.overdriveMs && y.e.length <= l.length);
+    assert.ok(y.e.every(e => e[1] >= 0 && e[1] <= e[2] && e[6] === 0));
+    assert.ok(JSON.stringify(y).length < 6000);
+  }
+  const worst = { x: -2000, y: -2000, z: -100, r: -400, f: 63, g: 200, s: 99_999_999, k: 60, n: 99_999_999, q: [[OP.CLAIM, 49, 1700], ...Array(5).fill([OP.CARRY, 202, top])] };
+  assert.ok(room.validate(worst, { n: worst.n - 6 }));
+  assert.ok(Buffer.byteLength(JSON.stringify(worst)) <= 256);
+  assert.ok(!L.validCmd([OP.CARRY, 203, 0]) && !L.validCmd([OP.CARRY, 0, top + 1]) && !L.validCmd([OP.CARRY, 0, -1]));
+});
+
 test('validators are closed and bounded', () => {
   const g = new Game({ seed: 1 });
   const ok = pose(g, 0, []);
@@ -337,6 +418,47 @@ test('a squadron crosses a stage boundary together', async () => {
   assert.equal(h.w.n, 1);
   assert.equal(a.game.n, 1); assert.equal(b.game.n, 1);
   assert.ok(b.seen.some(e => e.type === 'clear'));
+});
+
+test('pausing alone keeps the fight as it was, and victory survives into the next loop', async () => {
+  const h = hub(), g = flyer();
+  const a = await h.client(g);
+  const rejoin = async () => { a.link.leave(); assert.equal(h.w, null); a.link.attach(g); await new Promise(r => setImmediate(r)); };
+  h.run(30);
+  h.run(2, () => ({}));
+  const before = { seed: g.seed, down: g.w.down, link: g.w.link, kills: g.stats.kills, score: g.score, ids: g.enemies.filter(e => !e.dead).map(e => e.id) };
+  assert.ok(before.down > 5);
+  a.seen.length = 0;
+  await rejoin();
+  h.run(0.4, () => ({}));
+  assert.equal(a.link.status, 'live');
+  assert.deepEqual([h.w.seed, g.seed, h.w.down], [before.seed, before.seed, before.down]);
+  assert.ok(h.w.link >= before.link);
+  assert.ok(!a.seen.some(e => e.type === 'stage' || e.type === 'kill'));
+  assert.ok(g.enemies.every(e => e.dead || before.ids.includes(e.id) || g.t - e.def.t < 1), 'the fallen stay down');
+  assert.equal(g.stats.kills, before.kills);
+
+  const h2 = hub(1234), f = flyer({ stage: 4 });
+  f.w.t0 -= 24000; f.enterStage();
+  const b = await h2.client(f);
+  const again = async () => { b.link.leave(); b.link.attach(f); await new Promise(r => setImmediate(r)); };
+  const idle = () => ({});
+  const burn = e => { for (let i = 0; i < 100 && !e.dead; i++) { f.damage(e, 400); h2.run(0.5, idle); } assert.ok(e.dead); };
+  h2.run(0.5, idle);
+  const parts = f.enemies.filter(e => e.K.boss);
+  burn(parts[0]); burn(parts[2]);
+  await again(); h2.run(0.5, idle);
+  assert.equal(h2.w.boss, 2);
+  for (const e of parts) if (!e.dead) burn(e);
+  assert.equal(h2.w.won, 1);
+  h2.run(1, idle);
+  await again(); h2.run(6, idle);
+  assert.ok(f.over && f.victory, 'victory is still awarded after a pause');
+  b.link.leave();
+  f.resumeEndless();
+  b.link.attach(f); await new Promise(r => setImmediate(r));
+  h2.run(10, idle);
+  assert.deepEqual([h2.w.n, f.n, f.loop], [5, 5, 1]);
 });
 
 test('failed admission retries with backoff; policy stops; a late handshake is released', async t => {

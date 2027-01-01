@@ -1,6 +1,6 @@
 // Live squadron link. Local play never waits on this.
 import { T } from './tuning.js';
-import { R, OP, FLAG, act } from './rules.js';
+import { R, OP, FLAG, apply, claimFor } from './rules.js';
 
 export const MODE = 'sortie-v1';
 const clampI = (v, a, b) => Math.max(a, Math.min(b, Math.round(v) || 0));
@@ -118,9 +118,10 @@ export class Link {
     if (baseline) {
       this.queue = []; this.sent = 0; this.ack = confirmed; this.peers.clear();
       this.seat = me.seatId; this.roomId = v.roomId; this.qn = v.shared.n;
-      // First into a fresh sortie: carry our own stage and clock across.
+      // First into a fresh sortie: carry our own stage, clock and progress across.
+      // `cv` marks a hub that understands carried progress.
       if (v.shared.fresh && g.n <= R.maxStage) {
-        this.queue.push([OP.CLAIM, g.n, clampI(g.t * 10, 0, 1700)]);
+        this.queue.push(...claimFor(g.w, g.now, !!v.shared.cv));
         this.qn = g.n;
       }
     } else {
@@ -132,7 +133,7 @@ export class Link {
       }
     }
     const w = JSON.parse(JSON.stringify(v.shared));
-    for (const c of this.queue) act(w, me.seatId, this.qn, c, now);
+    apply(w, me.seatId, this.qn, this.queue, now);
     if (baseline) {
       this.live = true;
       g.net = { now: () => this.client.now(), send: c => this.push(c) };

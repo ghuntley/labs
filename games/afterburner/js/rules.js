@@ -275,10 +275,10 @@ export const flaring = (e, t) => e.kind === 'ace' && t - e.t > 3 && ((t - e.t + 
 //   b damage budget, bt budget time, sv last save, lt last link tick.
 // Bots use negative seats and are flown by the lone human.
 
-export const OP = { HIT: 0, SAVE: 1, LINK: 2, CLAIM: 3, BOTHIT: 4, BOTSAVE: 5 };
+export const OP = { HIT: 0, SAVE: 1, LINK: 2, CLAIM: 3, BOTHIT: 4, BOTSAVE: 5, CARRY: 6 };
 
 export function initial(seed = 1, n = 0) {
-  return { seed: seed >>> 0, n, t0: 0, end: endOf(n), fresh: 1, down: 0, won: 0, link: 0, od: 0, e: [], p: [], boss: 0 };
+  return { seed: seed >>> 0, n, t0: 0, end: endOf(n), fresh: 1, down: 0, won: 0, link: 0, od: 0, e: [], p: [], boss: 0, cv: 1 };
 }
 const endOf = n => (isFinal(n) ? R.bossLimitMs : R.introMs + R.combatMs);
 export const outroOf = n => (isFinal(n) ? R.victoryMs : R.outroMs);
@@ -400,13 +400,14 @@ function save(w, p, q, now) {
 // Apply one command from seat. `n` is the stage the client believed it was in.
 export function act(w, seat, n, [op, a, b], now) {
   const p = w.p.find(q => q.s === seat);
-  if (!p) return;
+  if (!p || op === OP.CARRY) return;
   if (op === OP.CLAIM) {
     if (w.fresh && w.p.filter(q => q.s > 0).length === 1 && !w.e.length && !w.down) {
       w.n = a; w.end = endOf(w.n);
-      w.t0 = now - Math.min(b * 100, w.end + outroOf(w.n) - 1000);
+      w.t0 = now - claimAt(w.n, b);
       w.fresh = 0;
       tick(w, now);
+      return true;
     }
     return;
   }
@@ -425,6 +426,124 @@ export function act(w, seat, n, [op, a, b], now) {
   }
 }
 
+const claimAt = (n, tenths) => Math.min(tenths * 100, endOf(n) + outroOf(n) - 1000);
+
+// ------------------------------------------------------------------ carry-over
+// Pausing releases the seat and an empty sortie dissolves, so a lone pilot
+// who reopens one brings the state of their stage along. CARRY commands count
+// only directly after a successful CLAIM in the same batch. Nothing carried
+// earns credit. [CARRY, tag, packed]: tags below 200 are the first enemy id of
+// a 48-bit mask of destroyed enemies.
+const CARRY = { HEAD: 200, CLOCK: 201, HURT: 202 };
+const CARRY_MAX = 2 ** 48 - 1, MASK = 48;
+const HEAD = [2 ** 32, 256, 16, 2];          // seed, down, turrets destroyed, fortress destroyed
+const CLOCK = [R.linkMax, 128, 2048];        // link, overdrive left and victory time in tenths
+const HURT = [256, 256, 256, 256, 256, 256]; // three pairs of enemy id and health left in 255ths
+const pack = (vals, sizes) => { let v = 0, m = 1; sizes.forEach((s, i) => { v += Math.max(0, Math.min(s - 1, Math.round(vals[i] || 0))) * m; m *= s; }); return v; };
+const unpack = (v, sizes) => sizes.map(s => { const x = v % s; v = Math.floor(v / s); return x; });
+const inWindow = (e, ms) => ms >= e.t * 1000 - R.graceMs && ms <= (e.t + e.life) * 1000 + R.graceMs;
+const fortOpen = (n, ms) => isFinal(n) && ms + R.graceMs >= R.bossAtMs + 6000;
+
+// Commands that reopen ledger `w` as it stands at `now` in a fresh sortie.
+export function claimFor(w, now, carry = true) {
+  const tenths = Math.max(0, Math.min(1700, Math.round((now - w.t0) / 100) || 0));
+  const out = [[OP.CLAIM, w.n, tenths]];
+  if (!carry) return out;
+  const ms = claimAt(w.n, tenths), list = schedule(w.seed, w.n);
+  const won = isFinal(w.n) && w.won ? 1 : 0;
+  let turrets = 0;
+  const gone = [], hurt = [];
+  for (const r of w.e) {
+    const e = list[r[0]];
+    if (!e) continue;
+    if (r[1] <= 0) {
+      if (e.kind === 'turret') turrets |= 1 << e.part;
+      else if (!KINDS[e.kind].boss && inWindow(e, ms)) gone.push(e.id);
+    } else if (r[1] < r[2] && inWindow(e, ms) && ms <= w.end) hurt.push(r);
+  }
+  out.push([OP.CARRY, CARRY.HEAD, pack([w.seed >>> 0, w.down, turrets, won], HEAD)]);
+  const od = Math.max(0, Math.round((w.od - now) / 100));
+  if (w.link || od || won) out.push([OP.CARRY, CARRY.CLOCK, pack([w.link, od, won ? Math.floor(w.end / 100) : 0], CLOCK)]);
+  gone.sort((a, b) => a - b);
+  for (let i = 0; i < gone.length && out.length < R.maxCmds;) {
+    const base = gone[i];
+    let mask = 0;
+    for (; i < gone.length && gone[i] - base < MASK; i++) mask += 2 ** (gone[i] - base);
+    out.push([OP.CARRY, base, mask]);
+  }
+  hurt.sort((a, b) => (b[2] - b[1]) - (a[2] - a[1]));
+  for (let i = 0; i < hurt.length && out.length < R.maxCmds; i += 3) {
+    out.push([OP.CARRY, CARRY.HURT, pack(hurt.slice(i, i + 3).flatMap(r => [r[0], Math.max(1, Math.round(r[1] / r[2] * 255))]), HURT)]);
+  }
+  return out;
+}
+
+function carryCmd(w, c, [, tag, v], now) {
+  const ms = now - w.t0;
+  const put = (e, frac) => {
+    if (find(w, e.id)) return false;
+    const m = maxHp(w, e);
+    w.e.push([e.id, frac ? Math.max(1, Math.round(m * frac)) : 0, m, 0, 0, -1e9, 0]);
+    return true;
+  };
+  if (tag === CARRY.HEAD) {
+    if (c.head) return;
+    const [seed, down, turrets, won] = unpack(v, HEAD);
+    Object.assign(c, { head: true, down, won: !!won && fortOpen(w.n, ms), put });
+    w.seed = seed;
+    if (fortOpen(w.n, ms)) for (const e of schedule(w.seed, w.n)) {
+      if (e.kind === 'turret' && (c.won || turrets & (1 << e.part))) { put(e, 0); w.boss++; }
+      if (e.kind === 'core' && c.won) put(e, 0);
+    }
+    return;
+  }
+  if (!c.head) return;
+  const list = schedule(w.seed, w.n);
+  if (tag === CARRY.CLOCK) {
+    if (c.clock) return;
+    c.clock = true;
+    const [link, od, at] = unpack(v, CLOCK);
+    w.link = link;
+    if (od) w.od = now + Math.min(od * 100, R.overdriveMs);
+    c.at = at * 100;
+  } else if (tag === CARRY.HURT) {
+    const f = unpack(v, HURT);
+    for (let i = 0; i < 6; i += 2) {
+      const e = list[f[i]];
+      if (f[i + 1] && e && inWindow(e, ms) && !shielded(w, e, (ms + R.graceMs) / 1000)) put(e, f[i + 1] / 255);
+    }
+  } else if (tag < R.maxEnemies) {
+    for (let i = 0; i < MASK; i++) {
+      const bit = v % 2; v = Math.floor(v / 2);
+      const e = list[tag + i];
+      if (bit && e && !KINDS[e.kind].boss && inWindow(e, ms) && put(e, 0)) c.gone++;
+    }
+  }
+}
+
+function settleCarry(w, c, now) {
+  if (!c.head) return;
+  const ms = now - w.t0, list = schedule(w.seed, w.n);
+  const seen = list.filter(e => !KINDS[e.kind].boss && e.t * 1000 <= ms + R.graceMs).length;
+  w.down = Math.max(c.gone, Math.min(c.down, seen));
+  if (c.won) {
+    w.won = 1;
+    w.end = Math.max(R.bossAtMs, Math.min(c.at ?? ms, ms, R.bossLimitMs));
+  } else if (!isFinal(w.n) && w.down >= Math.ceil(list.total * R.objective)) w.won = 1;
+  tick(w, now);
+}
+
+// Apply a batch of commands in order.
+export function apply(w, seat, n, cmds, now) {
+  let c = null;
+  for (const cmd of cmds) {
+    if (cmd[0] === OP.CARRY) { if (c) carryCmd(w, c, cmd, now); continue; }
+    if (c) { settleCarry(w, c, now); c = null; }
+    if (act(w, seat, n, cmd, now)) c = { gone: 0 };
+  }
+  if (c) settleCarry(w, c, now);
+}
+
 export function validCmd(c) {
   if (!Array.isArray(c) || c.length !== 3) return false;
   const [op, a, b] = c;
@@ -436,6 +555,7 @@ export function validCmd(c) {
     case OP.CLAIM: return int(a, 0, 49) && int(b, 0, 1700);
     case OP.BOTHIT: return int(a, 0, R.maxEnemies - 1) && int(b, 1, 2047) && (b & 511) >= 1 && (b & 511) <= R.maxHit;
     case OP.BOTSAVE: return int(a, 0, 3) && int(b, 0, 3);
+    case OP.CARRY: return int(a, 0, CARRY.HURT) && int(b, 0, CARRY_MAX);
   }
   return false;
 }
@@ -460,6 +580,6 @@ export function validState(s, prev) {
 export function reduce(w, s, prev, { seatId, now }) {
   tick(w, now);
   const last = prev ? prev.n : 0;
-  for (let i = last - s.n + s.q.length; i < s.q.length; i++) act(w, seatId, s.k, s.q[i], now);
+  apply(w, seatId, s.k, s.q.slice(Math.max(0, last - s.n + s.q.length)), now);
   return w;
 }

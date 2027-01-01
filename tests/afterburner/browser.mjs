@@ -29,20 +29,26 @@ const start = async (p, id, how = 'click') => { await p[how](id); await screen(p
 const god = p => peek(p, () => { BV.game.opts.god = true; });
 const skip = (p, t) => peek(p, t => { const g = BV.game; g.w.t0 = g.now - t * 1000; }, t);
 const die = p => peek(p, () => { const g = BV.game; g.opts.god = false; g.lives = 1; g.p.invuln = 0; g.hurt(999, 'Missile from Hunter', [0, 0, 50]); });
-// Steer with real keys toward the nearest target until something locks.
+// Steer with real keys toward a reachable target until something locks.
 async function hunt(p) {
   const held = new Set();
   const set = async (k, on) => { if (on && !held.has(k)) { held.add(k); await p.keyboard.down(k); } else if (!on && held.has(k)) { held.delete(k); await p.keyboard.up(k); } };
-  for (let i = 0; i < 150; i++) {
-    const d = await peek(p, () => {
-      const g = BV.game; if (g.locks.length) return null;
-      const e = [...g.targets()].filter(e => e.pos[2] > 120 && e.pos[2] < 600).sort((a, b) => g.offAim(a) - g.offAim(b))[0];
-      if (!e) return [0, 0];
-      const [x, y] = g.aimFor(e.pos); return [x * 24 - g.p.x, y * 12 - g.p.y];
-    });
+  let chase = -1;
+  for (const until = Date.now() + 25000; Date.now() < until;) {
+    const d = await peek(p, id => {
+      const g = BV.game; if (g.locks.some(l => !l.e.isCover)) return null;
+      const ok = [...g.targets()].filter(e => {
+        if (e.isCover || e.pos[2] < 120 || e.pos[2] > 600) return false;
+        const [x, y] = g.aimFor(e.pos); return Math.abs(x) < 0.95 && Math.abs(y) < 0.95;
+      });
+      const e = ok.find(e => e.id === id) || ok.sort((a, b) => g.offAim(a) - g.offAim(b))[0];
+      if (!e) return [-g.p.x, -g.p.y, -1];
+      const [x, y] = g.aimFor(e.pos); return [x * 24 - g.p.x, y * 12 - g.p.y, e.id];
+    }, chase);
     if (!d) break;
+    chase = d[2];
     await set('KeyD', d[0] > 2); await set('KeyA', d[0] < -2); await set('KeyW', d[1] > 1.5); await set('KeyS', d[1] < -1.5);
-    await p.waitForTimeout(60);
+    await p.waitForTimeout(50);
   }
   for (const k of held) await p.keyboard.up(k);
   assert.ok(await peek(p, () => BV.game.locks.length > 0), 'locked a target');
@@ -186,22 +192,26 @@ try {
   await p2.keyboard.down('KeyD'); await p2.keyboard.down('ShiftLeft');
   await wait(p1, x => { const m = [...BV.game.mates.values()][0]; return m.x > x + 12 && m.boost; }, x0);
   await p2.keyboard.up('KeyD'); await p2.keyboard.up('ShiftLeft');
-  // p1 wounds, p2 finishes: kill for p2, assist and crossfire credit shared
+  // p1 wounds, p2 finishes: kill for p2, assist and crossfire credit shared.
+  // Count from here, since a head-on collision may already have scored.
+  const tally = p => peek(p, () => ({ ...BV.game.stats, down: BV.game.w.down }));
   await wait(p1, () => BV.game.enemies.some(e => e.kind === 'raider' && !e.dead && BV.game.t - e.def.t < 4));
+  const was1 = await tally(p1), was2 = await tally(p2);
   const id = await peek(p1, () => { const g = BV.game, e = g.enemies.find(e => e.kind === 'raider' && !e.dead && g.t - e.def.t < 4); g.damage(e, 10); return e.id; });
   await wait(p2, id => { const e = BV.game.byId.get(id); return e && e.hp < e.max; }, id);
   await peek(p2, id => { BV.game.damage(BV.game.byId.get(id), 100); }, id);
-  await wait(p1, id => !BV.game.byId.get(id) && BV.game.stats.assists === 1, id);
-  await wait(p2, () => BV.game.stats.kills === 1 && BV.game.stats.crossfires === 1);
-  await wait(p1, () => +document.getElementById('hud').dataset.down === 1);
+  await wait(p1, ([id, n]) => !BV.game.byId.get(id) && BV.game.stats.assists === n + 1, [id, was1.assists]);
+  await wait(p2, w => BV.game.stats.kills > w.kills && BV.game.stats.crossfires === w.crossfires + 1, was2);
+  await wait(p1, n => +document.getElementById('hud').dataset.down > n, was1.down);
   // a real salvo from p2 shows on p1
   await peek(p1, () => { const g = BV.game, f = g.peerSalvo.bind(g); g.peerSalvo = (...a) => { window.sawSalvo = true; f(...a); }; });
   await hunt(p2); await p2.keyboard.press('KeyK');
   await wait(p1, () => window.sawSalvo);
-  // p2 is threatened, p1 intercepts
+  // p2 is threatened, p1 intercepts. A natural threat may have called cover already.
+  await peek(p1, () => { const g = BV.game; for (const m of g.mates.values()) { m.cover = 0; m.wasThreat = false; } });
   await peek(p2, () => { BV.game.p.armor = 50; BV.game.fireThreat([0, 20, 1300], null); });
-  await wait(p1, () => BV.game.threats.some(t => t.isCover));
-  await peek(p1, () => { BV.game.damage(BV.game.threats.find(t => t.isCover), 40); });
+  await wait(p1, () => BV.game.threats.some(t => t.isCover && !t.dead));
+  await peek(p1, () => { BV.game.damage(BV.game.threats.find(t => t.isCover && !t.dead), 40); });
   await wait(p2, () => BV.game.p.armor === 70);
   await wait(p1, () => BV.game.stats.saves === 1);
   // pausing frees the seat; resuming rejoins
@@ -213,9 +223,15 @@ try {
   await p2.context().close();
   await wait(p1, () => document.getElementById('hud').dataset.squad === '3');
   assert.ok(+(await hud(p1, 'score')) > 1000);
+  // Alone again, pausing and resuming reopens the same fight with its progress.
+  await wait(p1, () => BV.game.w.p.filter(q => q.s > 0).length === 1);
+  const kept = await peek(p1, () => ({ seed: BV.game.seed, n: BV.game.n, down: BV.game.w.down }));
+  await p1.keyboard.press('Escape'); await screen(p1, 'paused');
+  await p1.click('#resume'); await online(p1);
+  await wait(p1, k => BV.game.auth.seed === k.seed && !BV.game.auth.fresh && (BV.game.auth.n > k.n || BV.game.auth.down >= k.down), kept);
   await p1.keyboard.press('Escape'); await p1.waitForTimeout(300);
   await p1.context().close();
-  console.log('squadron: join, shared seed, movement, crossfire kill, assist, salvo, rescue, pause and rejoin OK');
+  console.log('squadron: join, shared seed, movement, crossfire kill, assist, salvo, rescue, pause, rejoin and kept progress OK');
 
   // ---------------------------------------------------------------- text entry on touch
   const t = await open(phone);
