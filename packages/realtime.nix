@@ -46,6 +46,13 @@ buildNpmPackage {
     mkdir -p "$rules"
     cp ${../games/lantern-pop/js/rules.js} "$rules/rules.js"
     cp ${../games/lantern-pop/js/tuning.js} "$rules/tuning.js"
+    # The hub flies the same sky simulation the browser runs solo.
+    sky=$out/games/time-pilot/js
+    mkdir -p "$sky"
+    cp ${../games/time-pilot/js/squad.js} "$sky/squad.js"
+    cp ${../games/time-pilot/js/world.js} "$sky/world.js"
+    cp ${../games/time-pilot/js/eras.js} "$sky/eras.js"
+    cp ${../games/time-pilot/js/tuning.js} "$sky/tuning.js"
     ln -s ${nodejs_22}/bin/node $out/bin/node
     runHook postInstall
   '';

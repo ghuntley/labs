@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#140c2e">
+  <meta name="description" content="Time Pilot: an arcade dogfight through five eras, from 1910 biplanes to 2001 saucers. Fly solo or in a live squadron.">
+  <title>Time Pilot · Labs</title>
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="preload" href="assets/russo.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="../touch-lock.css">
+  <script data-cfasync="false" type="module" src="../touch-lock.js"></script>
+  <script data-cfasync="false" type="module" src="js/main.js"></script>
+</head>
+<body data-screen="title">
+  <svg class="defs" aria-hidden="true" width="0" height="0">
+    <defs>
+      <symbol id="i-pause" viewBox="0 0 24 24"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z" fill="currentColor"/></symbol>
+      <symbol id="i-sound" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3z" fill="currentColor"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+      <symbol id="i-mute" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3z" fill="currentColor"/><path d="M16 9l5 6M21 9l-5 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+      <symbol id="i-plane" viewBox="0 0 24 24"><path d="M12 1l2.2 7 7.8 8v3l-7-2.5L14 20l2 2.5h-8L10 20l-1-3.5L2 19v-3l7.8-8z" fill="currentColor"/></symbol>
+      <symbol id="i-roll" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.6-5.9M20 3v5h-5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+      <symbol id="i-fire" viewBox="0 0 24 24"><circle cx="12" cy="12" r="6.5" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M12 2v5M12 17v5M2 12h5M17 12h5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></symbol>
+    </defs>
+  </svg>
+
+  <main id="game" data-game-controls aria-label="Time Pilot sky">
+    <canvas id="sky" aria-label="Game view"></canvas>
+  </main>
+
+  <div id="hud" hidden>
+    <div class="hud-left">
+      <div class="label">Score</div>
+      <div id="score" class="num">0</div>
+      <div class="sub">Best <span id="best" class="num">0</span></div>
+      <div id="lives" role="img" aria-label="3 planes left"></div>
+    </div>
+    <div class="hud-mid">
+      <div id="era" class="num">1910</div>
+      <div id="progress" role="progressbar" aria-label="Enemies destroyed" aria-valuemin="0" aria-valuemax="100"><i id="progress-lag"></i><i id="progress-fill"></i></div>
+      <div id="goal">0 left</div>
+    </div>
+    <div class="hud-right">
+      <div class="hud-buttons">
+        <button id="mute" class="icon" aria-label="Mute sound" title="Mute (M)"><svg><use href="#i-sound"/></svg></button>
+        <button id="pause" class="icon" aria-label="Pause" title="Pause (Esc)"><svg><use href="#i-pause"/></svg></button>
+      </div>
+      <div id="net"><i></i><span id="net-text">Solo</span></div>
+      <ol id="roster" aria-label="Squadron"></ol>
+    </div>
+    <div id="banner" aria-live="polite"><small id="banner-kicker"></small><strong id="banner-title"></strong><span id="banner-sub"></span></div>
+    <div id="hint" aria-live="polite"></div>
+    <div id="caption" aria-live="off"></div>
+    <div id="status">
+      <div id="roll-gauge"><svg><use href="#i-roll"/></svg><span>Roll</span><b><i></i></b></div>
+      <div id="link-badge" hidden>Wing link</div>
+    </div>
+  </div>
+
+  <div id="touch" data-game-controls hidden>
+    <div id="stick"><div id="knob"></div></div>
+    <div id="pad">
+      <div id="btn-roll" class="tbtn" role="button" aria-label="Roll"><svg><use href="#i-roll"/></svg><span>Roll</span></div>
+      <div id="btn-fire" class="tbtn" role="button" aria-label="Fire"><svg><use href="#i-fire"/></svg><span>Fire</span></div>
+    </div>
+  </div>
+
+  <section id="title" class="screen">
+    <div class="title-inner">
+      <h1 class="logo" aria-label="Time Pilot">
+        <svg viewBox="0 0 640 250" aria-hidden="true">
+          <defs>
+            <linearGradient id="chrome" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#e9fbff"/><stop offset=".42" stop-color="#7cc8ff"/><stop offset=".5" stop-color="#1d3f9a"/>
+              <stop offset=".56" stop-color="#ff9a5a"/><stop offset=".8" stop-color="#ffd36a"/><stop offset="1" stop-color="#fff6d8"/>
+            </linearGradient>
+            <linearGradient id="wing" x1="0" x2="1"><stop offset="0" stop-color="#ff5a8a" stop-opacity="0"/><stop offset="1" stop-color="#ffcf5a"/></linearGradient>
+            <linearGradient id="wing2" x1="1" x2="0"><stop offset="0" stop-color="#ff5a8a" stop-opacity="0"/><stop offset="1" stop-color="#ffcf5a"/></linearGradient>
+          </defs>
+          <g class="clock" transform="translate(320 122)" fill="none" stroke="#ffe2a0">
+            <circle r="112" stroke-width="3" opacity=".55"/>
+            <circle r="100" stroke-width="10" stroke-dasharray="3 49.36" opacity=".7"/>
+            <g class="hand"><path d="M0 10V-84" stroke-width="5" stroke-linecap="round" opacity=".6"/></g>
+          </g>
+          <g fill="url(#wing)"><path d="M60 52h130v13H40zM95 74h95v11H80zM130 94h60v9h-72z"/></g>
+          <g fill="url(#wing2)"><path d="M590 52H460v13h150zM555 74h-95v11h110zM515 94h-60v9h72z"/></g>
+          <g font-family="Russo, Impact, sans-serif" text-anchor="middle" transform="skewX(-10) translate(22 0)">
+            <text x="320" y="112" font-size="104" class="l-back">TIME</text>
+            <text x="320" y="112" font-size="104" class="l-face">TIME</text>
+            <text x="320" y="214" font-size="118" letter-spacing="6" class="l-back">PILOT</text>
+            <text x="320" y="214" font-size="118" letter-spacing="6" class="l-face">PILOT</text>
+          </g>
+        </svg>
+      </h1>
+      <p class="tag">Five eras. One pilot. Bring them home.</p>
+      <div class="menu">
+        <button id="play" class="primary">Fly with squadron<small>Live co-op · drops in instantly</small></button>
+        <button id="solo" class="secondary">Solo run</button>
+        <div class="row">
+          <button id="open-help">How to play</button>
+          <button id="open-settings">Settings</button>
+        </div>
+        <div id="board-host" class="host"><span id="host-a"></span></div>
+      </div>
+      <ol id="timeline" aria-label="Eras"></ol>
+      <p id="record" class="record"></p>
+    </div>
+  </section>
+
+  <section id="paused" class="screen modal" hidden>
+    <div class="card">
+      <h2>Paused</h2>
+      <p id="pause-note"></p>
+      <div class="menu">
+        <button id="resume" class="primary">Resume</button>
+        <button id="pause-settings">Settings</button>
+        <button id="pause-help">How to play</button>
+        <button id="restart">Restart</button>
+        <button id="quit">End run</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="over" class="screen modal" hidden>
+    <div class="card wide">
+      <small id="over-kicker">Shot down</small>
+      <h2 id="over-title">Game over</h2>
+      <div id="final" class="num">0</div>
+      <p id="over-best"></p>
+      <dl id="stats"></dl>
+      <div class="menu">
+        <button id="again" class="primary">Fly again</button>
+        <button id="to-title">Main menu</button>
+        <div class="host"><span id="host-b"></span></div>
+      </div>
+    </div>
+  </section>
+
+  <dialog id="settings" class="card sheet" aria-labelledby="settings-h">
+    <header><h2 id="settings-h">Settings</h2><button class="icon close" data-close aria-label="Close settings">×</button></header>
+    <div class="scroll">
+      <h3>Sound</h3>
+      <label class="opt"><span>Music</span><input type="range" id="o-music" min="0" max="100"></label>
+      <label class="opt"><span>Effects</span><input type="range" id="o-sfx" min="0" max="100"></label>
+      <label class="opt"><span>Sound captions</span><input type="checkbox" id="o-captions"></label>
+      <h3>Controls</h3>
+      <label class="opt"><span>Autofire</span><select id="o-autofire"><option value="auto">On touch only</option><option value="on">Always</option><option value="off">Off</option></select></label>
+      <label class="opt"><span>Keyboard steering</span><select id="o-steer"><option value="direct">Point where to fly</option><option value="rotate">Rotate left / right</option></select></label>
+      <label class="opt"><span>Steer with mouse movement</span><input type="checkbox" id="o-mouseAim"></label>
+      <label class="opt"><span>Aim assist <em>keys, touch, gamepad</em></span><input type="checkbox" id="o-assist"></label>
+      <div id="binds"></div>
+      <button id="reset-keys" class="small">Reset keys</button>
+      <h3>Comfort</h3>
+      <label class="opt"><span>Screen shake</span><input type="range" id="o-shake" min="0" max="100"></label>
+      <label class="opt"><span>Flashes</span><input type="range" id="o-flash" min="0" max="100"></label>
+      <label class="opt"><span>Vibration</span><input type="checkbox" id="o-rumble"></label>
+      <label class="opt"><span>Hints</span><input type="checkbox" id="o-hints"></label>
+      <label class="opt"><span>Graphics</span><select id="o-quality"><option value="auto">Auto</option><option value="high">High</option><option value="low">Fast</option></select></label>
+      <h3>Assist <em>assisted runs stay off the leaderboard</em></h3>
+      <label class="opt"><span>Shield on every plane</span><input type="checkbox" id="o-shield"></label>
+      <label class="opt"><span>Game speed <em>solo</em></span><select id="o-speed"><option value="1">100%</option><option value="0.9">90%</option><option value="0.8">80%</option><option value="0.7">70%</option></select></label>
+    </div>
+  </dialog>
+
+  <dialog id="help" class="card sheet" aria-labelledby="help-h">
+    <header><h2 id="help-h">How to play</h2><button class="icon close" data-close aria-label="Close help">×</button></header>
+    <div class="scroll">
+      <p>Your plane holds the centre of the sky. Steer in any direction and the world scrolls past.</p>
+      <ul class="rules">
+        <li><b class="k-foe">◆</b><span><strong>Clear the wave.</strong> Fill the bar under the year to summon that era's mothership. Destroy it to warp onward: 1910, 1940, 1970, 1982, 2001, then around again, faster.</span></li>
+        <li><b class="k-chute">☂</b><span><strong>Rescue parachutists.</strong> Fly into them. Each rescue in an era is worth 1,000 more, up to 5,000, and charges a few seconds of spread fire.</span></li>
+        <li><b class="k-squad">◇</b><span><strong>Break formations.</strong> Down all five diamond-marked planes for 2,000.</span></li>
+        <li><b class="k-roll">↻</b><span><strong>Roll</strong> through fire and planes. Near misses recharge it sooner. Missiles, bombs and rockets can be shot down.</span></li>
+      </ul>
+      <h3>Controls</h3>
+      <table class="keys">
+        <tr><th></th><th>Steer</th><th>Fire</th><th>Roll</th></tr>
+        <tr><th>Keys</th><td>WASD / arrows</td><td>Space / J</td><td>Shift / K</td></tr>
+        <tr><th>Mouse</th><td>Point</td><td>Left click</td><td>Right click</td></tr>
+        <tr><th>Touch</th><td>Drag anywhere</td><td>Automatic</td><td>Roll button or second finger</td></tr>
+        <tr><th>Gamepad</th><td>Left stick</td><td>A / RT</td><td>B / X / LB</td></tr>
+      </table>
+      <p class="dim">Esc or P pauses. M mutes. R restarts after game over.</p>
+      <h3>Squadron</h3>
+      <p>Up to four live pilots share one sky, one wave and one mothership. Fly close to a wingman for a faster cannon. When you go down you bail out under a parachute, and a wingman who catches you puts you straight back in the fight. Catch a wingman on their last plane to revive them once per era. Anyone still out returns at the next warp.</p>
+      <p class="dim">Extra plane at 10,000, 50,000 and every 50,000 after.</p>
+    </div>
+  </dialog>
+  <noscript><p class="noscript">Time Pilot needs JavaScript to fly.</p></noscript>
+</body>
+</html>

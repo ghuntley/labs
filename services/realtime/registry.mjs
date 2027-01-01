@@ -3,6 +3,7 @@ import { act, battle, forfeit, validCommand, view } from '../../games/raccoon-su
 import { rules as paw } from '../../games/raccoon-sudoku/js/tuning.js';
 import * as keys from '../../games/grand-theft-raccoon/rules.js';
 import { lanternRoom } from './lantern-pop.mjs';
+import { timePilot } from './time-pilot.mjs';
 import { bloodcraftRoom } from './bloodcraft.mjs';
 
 export const integer = (n, min, max = Number.MAX_SAFE_INTEGER) => Number.isSafeInteger(n) && n >= min && n <= max;
@@ -648,6 +649,7 @@ export const registry = new Map([
   } }],
   ['grand-theft-raccoon', { liveModes: { 'keys-v1': coast } }],
   ['lantern-pop', { liveModes: { 'river-v1': lanternRoom(exact, integer) } }],
+  ['time-pilot', timePilot()],
   ['atomic-bomberman', {
     liveModes: { 'arena-v1': bomberArena },
     modes: {

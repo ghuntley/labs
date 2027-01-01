@@ -34,6 +34,7 @@ games/chalk-walk/            Chalk Walk: relaxed solo chalking and live three-ro
 games/one-more-hug/          One More Hug: a 31-second cooperative bedtime rhythm game (ES modules, Canvas 2D + Web Audio)
 games/tax-advisor/           Hold the File: catch bad Canadian income-tax claims before they reach the client (a game, not tax advice)
 games/ping-zero/             Ping Zero: stealth sonar hunt in the Mariana Trench (plain ES modules, Canvas 2D + Web Audio)
+games/time-pilot/            Time Pilot: multidirectional arcade dogfight across five eras, solo or in a live co-op squadron (ES modules, Canvas 2D + Web Audio)
 games/wingline/              Wingline: Dubai BASE jump, 18 wingsuit gates and a precision parachute landing (ES modules + local Three.js)
 games/maker-drift/           Maker Drift: live sandworm cutoff battles on Arrakis (ES modules + WebGL 2 + Web Audio)
 games/million-jump/          Million Jump: floating skate course over an urban basin for up to eight live skaters (ES modules + local Three.js)
@@ -181,6 +182,20 @@ Run `node --test tests/tax-advisor/*.test.mjs tests/games-touch-lock.test.mjs`. 
 Open `/games/ping-zero/` on `serve-realtime`. **Dive in** starts locally against five patrol subs. Steer with the helm, WASD or arrows. Drift to go quiet. Ping (Space) reveals contacts but broadcasts your position. Tap or click a bearing to fire, or use Fire (F/J) along your heading. Boost (Shift) to dodge. Wrecks block torpedoes, vents mask movement and black boxes pay 250 points and repair 10 hull. Chain kills within 5.5 seconds for up to ×5. M mutes, P/Esc pauses and R discards the hunt and retries.
 
 The `trench-v1` scope seats eight live captains. Patrols and salvage are local; captains report hits on their own hulls. Opt in under Leaderboard before a dive to publish a casual `score-v1` on hull loss or **Pause → Surface**. Optional sync is separate. The `auto/1` slot and `labs.ping-zero.auto-v1` mirror keep only the best score, with no legacy import or automatic merge. Settings stay on the device. All visuals and sound are generated locally.
+
+### Time Pilot
+
+Open `/games/time-pilot/` on `serve-realtime`. An arcade dogfight in the spirit of the 1982 classic: your plane holds the centre while the sky scrolls in every direction. Clear each wave to summon that era's mothership, then warp from 1910 biplanes through 1940 bombers, 1970 gunships and 1982 jets to 2001 saucers. After 2001 the eras loop, faster.
+
+Steer with WASD, the arrows, the mouse, a gamepad or a drag anywhere on touch. Hold Space, J or the left button to fire; touch fires automatically. Shift, K, right click or the Roll button performs a brief untouchable barrel roll, recharged sooner by near misses. Esc or P pauses, M mutes and R restarts after game over. Rescue parachutists for 1,000 up to 5,000 points and a few seconds of spread fire. Down a whole five-plane formation for 2,000. Missiles, bombs and rockets can be shot down. Extra planes arrive at 10,000, 50,000 and every 50,000 after. Eras you have reached can be replayed as unranked practice. Settings cover remapping, rotate-style steering, autofire, aim assist, captions, shake, flashes, vibration and unranked assists.
+
+**Fly with squadron** starts locally and joins `squadron-v1` on `/realtime/v1/` through `/sdk/labs.js`. Alone, the sky runs in the browser. When a second pilot arrives the hub runs the same simulation from `games/time-pilot/js/` for up to four pilots, starting where the furthest pilot was. The hub owns enemies, ordnance, rescues, mothership health, era changes and points; pilots report their pose, hits and losses, and the hub rate-limits damage. A soft tether keeps the squadron together and flying close quickens both cannons. A downed pilot bails out and a wingman can catch them, including one revival per era after the last plane. When only one seat remains, or the connection drops, play continues locally. Pausing leaves the seat.
+
+Opt in under **Leaderboard · Progress** before a run to publish to the casual `solo-v1` or `squadron-v1` board. The `auto/1` slot and `labs.time-pilot.auto-v1` mirror keep best solo and squadron scores, furthest era and total rescues, with no legacy import or automatic merge. Preferences stay in `time-pilot.prefs-v1`. Art, skies, music and effects are generated in code. Lettering uses bundled [Russo One](games/time-pilot/assets/OFL-russo.txt) and [Chakra Petch](games/time-pilot/assets/OFL-chakra.txt).
+
+For silent deterministic capture open `?trailer=1` and wait for `window.__TRAILER__`. `reset({era, seed, wingmen, boss, heading, zoom, warm, quiet})` stages a scene; `squad()`, `spawn(kind, dist, angle)`, `chute()`, `boss(fraction)`, `placeBoss(dx, dy)`, `formation(slots, fire)`, `overdrive()`, `hold()`, `input({aim, fire, roll})` and `zoom(z)` direct it; `step(dt = 1/60)` advances and draws; `events()` drains what happened for sound sync.
+
+Run `node --test tests/time-pilot/*.test.mjs tests/games-touch-lock.test.mjs` and `test-realtime`. For real sockets: `pkg=$(nix build .#realtime --no-link --print-out-paths); REALTIME_ROOT="$pkg/lib/labs-realtime" "$pkg/bin/node" --test tests/time-pilot/socket.mjs`. Against an empty `serve-realtime`, run headless Bombadil with `--instrument-javascript inline --exit-on-violation` for two minutes each: `tests/time-pilot/spec.ts` on `/games/time-pilot/` and `flow.spec.ts` on `/games/time-pilot/?quick=1`. Run `catalog.spec.ts` from `/` and `/games/` at 1024×1100 for 25 seconds each. `node tests/time-pilot/browser.mjs` with `CHROME` and `playwright-core` on `NODE_PATH` covers keyboard, real multi-touch, two profiles, the leaderboard, offline play and capture; set `TIMEPILOT_URL` for another port. [Feel checks](tests/time-pilot/feel.md).
 
 ### Wingline
 
