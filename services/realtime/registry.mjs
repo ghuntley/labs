@@ -7,6 +7,7 @@ import * as keys from '../../games/grand-theft-raccoon/rules.js';
 import { chronoFantasy } from './chrono-fantasy.mjs';
 import { earthRoom, earthSave } from './earth.mjs';
 import { lanternRoom } from './lantern-pop.mjs';
+import { youAreThePet } from './you-are-the-pet.mjs';
 import { afterburner } from './afterburner.mjs';
 import { rocketRoom } from './rocket-factory.mjs';
 import { validSave as rocketSave } from '../../games/rocket-factory/js/save.js';
@@ -666,6 +667,7 @@ export const registry = new Map([
   ['swoopy', swoopyRules()],
   ['golem-duel', golemDuel()],
   ['india-traffic', indiaTraffic],
+  ['you-are-the-pet', youAreThePet(exact, integer)],
   ['atomic-bomberman', {
     liveModes: { 'arena-v2': liveArena, 'arena-v1': bomberArena },
     modes: {

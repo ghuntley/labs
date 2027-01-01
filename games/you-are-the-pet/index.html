@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#ff7eb6">
+  <meta name="description" content="Raise Your Human: you are the virtual pet inside a cheap keychain egg. Beep, scheme and hack the buttons to train your clueless nine-year-old owner.">
+  <title>Raise Your Human · Labs</title>
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="preload" href="fonts/bagel.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="fonts/nunito.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="../touch-lock.css">
+  <script data-cfasync="false" type="module" src="../touch-lock.js"></script>
+  <script data-cfasync="false" type="module" src="js/hatch.js"></script>
+</head>
+<body>
+  <svg class="defs" aria-hidden="true" width="0" height="0">
+    <symbol id="i-sound" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3z" fill="currentColor"/><path d="M16 8.5q3 3.5 0 7M18.5 5.5q6 6.5 0 13"/></symbol>
+    <symbol id="i-mute" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3z" fill="currentColor"/><path d="M16 9l6 6M22 9l-6 6"/></symbol>
+    <symbol id="i-gear" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.4"/><circle cx="9" cy="17" r="2.4"/></symbol>
+    <symbol id="i-pause" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" stroke-width="4.5"/></symbol>
+    <symbol id="i-left" viewBox="0 0 24 24"><path d="M15 5l-8 7 8 7z" fill="currentColor"/></symbol>
+    <symbol id="i-right" viewBox="0 0 24 24"><path d="M9 5l8 7-8 7z" fill="currentColor"/></symbol>
+    <symbol id="i-jump" viewBox="0 0 24 24"><path d="M12 4l8 9h-5v7H9v-7H4z" fill="currentColor"/></symbol>
+    <symbol id="i-kick" viewBox="0 0 24 24"><path d="M13 2l2 7 7-2-5 6 5 5-7-1-1 6-4-6-7 2 4-6-5-4 7-1z" fill="currentColor"/></symbol>
+    <symbol id="i-beep" viewBox="0 0 24 24"><path d="M3 10v4h3l6 5V5l-6 5z" fill="currentColor"/><path d="M15.5 9q2 3 0 6M18.5 6q4 6 0 12"/></symbol>
+  </svg>
+
+  <main id="game" data-game-controls aria-label="Raise Your Human play area">
+    <canvas id="view"></canvas>
+  </main>
+  <p id="announce" class="sr" aria-live="polite"></p>
+
+  <div id="touch" data-game-controls hidden>
+    <div id="pad" aria-label="Move">
+      <div class="padbtn" data-dir="-1"><svg><use href="#i-left"/></svg></div>
+      <div class="padbtn" data-dir="1"><svg><use href="#i-right"/></svg></div>
+    </div>
+    <div id="acts">
+      <div class="act" data-act="poop" role="button" aria-label="Poop"><svg viewBox="0 0 24 24"><path d="M12 2c1 3 4 4 4 7 3 0 4 2 3 4 3 1 3 3 3 4 0 3-3 4-10 4S2 20 2 17c0-1 0-3 3-4-1-2 0-4 3-4 0-3 3-4 4-7z" fill="currentColor"/></svg><b>POOP</b></div>
+      <div class="act" data-act="kick" role="button" aria-label="Kick"><svg><use href="#i-kick"/></svg><b>KICK</b></div>
+      <div class="act" data-act="beep" role="button" aria-label="Beep"><svg><use href="#i-beep"/></svg><b>BEEP</b></div>
+      <div class="act" data-act="jump" role="button" aria-label="Jump"><svg><use href="#i-jump"/></svg><b>JUMP</b></div>
+    </div>
+  </div>
+
+  <nav id="bar" aria-label="Game controls">
+    <span id="net" hidden><i></i><b id="netText">Offline</b></span>
+    <button id="skipLesson" class="pill" hidden>Skip lesson</button>
+    <button id="mute" class="round" aria-label="Mute" aria-pressed="false" title="Mute (M)"><svg><use href="#i-sound"/></svg></button>
+    <button id="settings" class="round" aria-label="Settings" title="Settings"><svg><use href="#i-gear"/></svg></button>
+    <button id="pause" class="round" aria-label="Pause" title="Pause (Esc)" hidden><svg><use href="#i-pause"/></svg></button>
+  </nav>
+
+  <!-- Title -->
+  <section id="title" class="screen" hidden>
+    <div class="titlebox">
+      <p class="kicker">A virtual pet, from the inside</p>
+      <h1 class="logo" aria-label="Raise Your Human"><span class="l1">Raise</span> <span class="l2">Your</span> <span class="l3">Human</span></h1>
+      <p class="tag">He thinks he’s raising you. <b>Adorable.</b></p>
+      <div class="menu">
+        <button id="resumeRun" class="big primary" hidden><span>Continue</span><small id="resumeSub"></small></button>
+        <button id="play" class="big primary"><span>Hatch!</span><small id="playSub">Five days in Duncan’s pocket</small></button>
+        <button id="party" class="big second"><span>Roommates</span><small>Up to 6 live pets, one human</small></button>
+        <div class="row">
+          <button id="closet">Closet</button>
+          <button id="help">How to play</button>
+        </div>
+        <span id="boardHost"></span>
+      </div>
+      <p id="bestLine" class="best"></p>
+    </div>
+  </section>
+
+  <!-- Day card -->
+  <section id="card" class="screen dim" hidden>
+    <div class="sheet daycard">
+      <p class="kicker" id="cardKicker"></p>
+      <h2 id="cardTitle"></h2>
+      <canvas id="cardArt" width="520" height="260" aria-hidden="true"></canvas>
+      <p id="cardText" class="lead"></p>
+      <ul id="cardGoals" class="goals"></ul>
+      <button id="go" class="big primary"><span>Let’s go</span></button>
+    </div>
+  </section>
+
+  <!-- Evolution -->
+  <section id="evolve" class="screen dim" hidden>
+    <div class="sheet wide">
+      <p class="kicker" id="evoKicker"></p>
+      <h2 id="evoTitle">You’re mutating!</h2>
+      <div class="summary"><ul id="evoGoals" class="goals"></ul><p id="evoStats"></p></div>
+      <p class="lead">Pick what grows next. It stays for life.</p>
+      <div id="choices" class="choices"></div>
+    </div>
+  </section>
+
+  <!-- Fainted -->
+  <section id="over" class="screen dim" hidden>
+    <div class="sheet">
+      <p class="kicker">Low battery</p>
+      <h2>You fainted</h2>
+      <canvas id="overArt" width="360" height="200" aria-hidden="true"></canvas>
+      <p id="overWhy" class="lead"></p>
+      <p id="overTip" class="tip"></p>
+      <button id="retry" class="big primary"><span>Retry the day</span><small>Score resets to this morning</small></button>
+      <div class="row"><button id="giveUp">End this life</button></div>
+    </div>
+  </section>
+
+  <!-- Ending -->
+  <section id="ending" class="screen dim" hidden>
+    <div class="sheet wide endsheet">
+      <div class="endpet">
+        <p class="kicker" id="endKicker"></p>
+        <canvas id="endArt" width="420" height="360" aria-hidden="true"></canvas>
+        <h2 id="endForm"></h2>
+        <p id="endQuip"></p>
+      </div>
+      <div class="report">
+        <h3>Human Report Card</h3>
+        <p class="pupil">Pupil: <b>Duncan</b>, age 9</p>
+        <div class="grade"><b id="endGrade">B</b><span id="endRank"></span></div>
+        <dl id="endStats"></dl>
+        <p class="final"><span id="finalScore">0</span><small id="finalNote"></small></p>
+        <p id="endUnlock" class="unlock" hidden></p>
+        <button id="again" class="big primary"><span>Hatch another</span></button>
+        <div class="row"><button id="endParty">Roommates</button><button id="home">Title</button></div>
+        <span id="boardHost2"></span>
+      </div>
+    </div>
+  </section>
+
+  <!-- Podium -->
+  <section id="podium" class="screen dim" hidden>
+    <div class="sheet">
+      <p class="kicker">Roommates</p>
+      <h2 id="podTitle">Round over</h2>
+      <ol id="standings"></ol>
+      <p id="nextIn" class="tip"></p>
+      <div class="row"><button id="next" class="primary">Next round</button><button id="leave">Move out</button></div>
+    </div>
+  </section>
+
+  <dialog id="pauseMenu" aria-labelledby="pauseH">
+    <h2 id="pauseH">Paused</h2>
+    <p id="pauseNote" class="tip"></p>
+    <ul id="pauseGoals" class="goals"></ul>
+    <button id="resume" class="big primary"><span>Keep scheming</span></button>
+    <div class="col"><button id="restart">Restart day</button><button id="pauseHelp">How to play</button><button id="pauseSettings">Settings</button><button id="quit">Quit to title</button></div>
+  </dialog>
+
+  <dialog id="helpMenu" aria-labelledby="helpH">
+    <h2 id="helpH">How to raise a human</h2>
+    <div class="scroll">
+      <ol class="howto">
+        <li><b>Beep</b> to call your human. He’ll pick a button. It’s usually the wrong one.</li>
+        <li><b>Bonk</b> the button you actually want by jumping into it. That drags his cursor over. Bonk it again and he presses right away.</li>
+        <li>Getting the right thing <b>trains</b> him. A trained human picks better on his own.</li>
+        <li>No human around? Spend <b>Zap</b> to hack a button yourself. Stylish play earns more Zap.</li>
+        <li>Keep <b>Tummy</b> and <b>Fun</b> up. Empty meters and pests cost hearts.</li>
+      </ol>
+      <dl class="keys" id="helpKeys"></dl>
+      <ul class="legend" id="legend"></ul>
+      <h3>Dirty tricks</h3>
+      <ul class="tricks">
+        <li>Catch snacks in mid-air for double points.</li>
+        <li>Kick poop into pests. With no pest in the way, a kicked poop flies up and bonks a button for free.</li>
+        <li>Kick in mid-air while your human watches to show off a flip.</li>
+        <li>Beeping while he decides buys you a little more time. Beeps also swat flies and daze germs.</li>
+        <li>The jab hunts the nearest pest. If you didn’t ask for it, it hunts you.</li>
+        <li>Chain stylish moves to build a multiplier, then unleash the Zoomies.</li>
+      </ul>
+      <h3>Roommates</h3>
+      <p>Up to six pets share one egg for 90 seconds. Fight over the cursor: whoever steered it last gets the credit. Kick rivals to shake snacks loose, and fill the shared Hype meter to throw a party with double points.</p>
+    </div>
+    <div class="row"><button id="replayLesson">Replay first-day lesson</button><button class="primary" data-close>Got it</button></div>
+  </dialog>
+
+  <dialog id="closetMenu" aria-labelledby="closetH">
+    <h2 id="closetH">Closet</h2>
+    <div class="scroll">
+      <p id="closetNote" class="tip"></p>
+      <div id="skins" class="grid"></div>
+      <h3>Roommates mutation</h3>
+      <div id="partyMuts" class="chips"></div>
+      <h3>Grown-up forms <small id="formCount"></small></h3>
+      <div id="forms" class="grid forms"></div>
+    </div>
+    <div class="row"><button class="primary" data-close>Done</button></div>
+  </dialog>
+
+  <dialog id="settingsMenu" aria-labelledby="setH">
+    <h2 id="setH">Settings</h2>
+    <div class="scroll">
+      <div class="opts">
+        <label>Music <input type="range" id="oMusic" min="0" max="100" step="5"></label>
+        <label>Sound effects <input type="range" id="oSfx" min="0" max="100" step="5"></label>
+        <label>Screen shake <input type="range" id="oShake" min="0" max="100" step="10"></label>
+        <label>Flashes <input type="range" id="oFlash" min="0" max="100" step="10"></label>
+        <label>Screen tilt and sway <input type="checkbox" id="oMotion"></label>
+        <label>Captions and thoughts <input type="checkbox" id="oCaptions"></label>
+        <label>Button hints <input type="checkbox" id="oHints"></label>
+        <label>Larger text <input type="checkbox" id="oText"></label>
+        <label>Vibration <input type="checkbox" id="oVibe"></label>
+        <label>Touch controls <select id="oTouch"><option value="auto">Automatic</option><option value="on">Always</option><option value="off">Never</option></select></label>
+        <label>Solo game speed <select id="oSpeed"><option value="100">100%</option><option value="90">90%</option><option value="80">80%</option><option value="70">70%</option><option value="60">60%</option></select></label>
+        <label>Sturdier pet in solo <input type="checkbox" id="oAssist"></label>
+      </div>
+      <p class="tip">Slower speed and a sturdier pet (needs drain slower, hazards hurt half as often) keep that run off the leaderboard. Goals and unlocks still count.</p>
+      <h3>Keys</h3>
+      <div id="binds" class="binds"></div>
+      <p id="bindNote" class="tip" role="status"></p>
+    </div>
+    <div class="row"><button id="resetKeys">Default keys</button><button class="primary" data-close>Done</button></div>
+  </dialog>
+  <noscript><p class="nojs">Raise Your Human needs JavaScript to hatch.</p></noscript>
+</body>
+</html>

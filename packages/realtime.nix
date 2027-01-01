@@ -65,6 +65,9 @@ buildNpmPackage {
     cp ${../games/chrono-fantasy/js/data.js} "$aeon/data.js"
     cp ${../games/chrono-fantasy/js/state.js} "$aeon/state.js"
     cp ${../games/chrono-fantasy/js/tuning.js} "$aeon/tuning.js"
+    # Raise Your Human referees shared rooms with the offline rules.
+    mkdir -p $out/games/you-are-the-pet/js
+    cp ${../games/you-are-the-pet/js/referee.js} $out/games/you-are-the-pet/js/referee.js
     # The co-op yard runs the same factory simulation as solo play.
     yard=$out/games/rocket-factory/js
     mkdir -p "$yard"
