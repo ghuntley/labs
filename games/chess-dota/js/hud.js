@@ -4,11 +4,24 @@ import { icon, drawPiece } from './icons.js';
 import { HEROES, ITEMS, TEAMS, RUNES, PINGS, U as UT, val } from '../core/data.js';
 import { MAP, W, H, G } from '../core/map.js';
 import { K, S } from '../core/sim.js';
-import { R, xpToNext } from '../core/rules.js';
-import { talentPending, canLearn } from '../core/wire.js';
+import { R, xpToNext, control } from '../core/rules.js';
+import { talentPending, canLearn, drainOf } from '../core/wire.js';
 import { keyFor, keyName } from './records.js';
 
 export const clock = t => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
+// A chess clock face: whole seconds, then tenths near the flag.
+export function face(t) {
+  if (t <= 0) return '0:00.0';
+  if (t < F.clockTenthsSec) { const d = Math.floor(t * 10); return `0:${String(Math.floor(d / 10)).padStart(2, '0')}.${d % 10}`; }
+  return clock(Math.ceil(t - 1e-6));
+}
+const signed = n => `${n < 0 ? '−' : '+'}${+Math.abs(n).toFixed(1)}s`;
+const WHY = { move: 'Move', pawns: 'Pawns', check: 'Check', rune: 'Rune', kill: 'Capture', tower: 'Tower', boss: 'Automaton', steal: 'Stolen' };
+export function clockRules(inc) {
+  const s = k => signed(inc * R.inc[k]);
+  return `<ul class="incs"><li><b>${s('move')}</b> Land a gambit on an enemy champion</li><li><b>${s('pawns')}</b> Every ${R.pawnsPerInc} pawns you last-hit</li><li><b>${s('check')}</b> Give check</li><li><b>${s('rune')}</b> Take a rune</li><li><b>${s('kill')}</b> Capture a champion, and seize tempo</li><li><b>${s('tower')}</b> Topple a tower, and seize tempo</li><li><b>${s('boss')}</b> Dismantle the Automaton</li></ul>
+  <p><b>Tempo.</b> After a capture or a fallen tower, and while you hold their King in check, your clock stops and theirs runs ${R.pressDrain === 2 ? 'twice' : R.pressDrain + '×'} as fast.</p>`;
+}
 const $ = (r, s) => r.querySelector(s);
 const setText = (el, s) => { s = String(s); if (el._t !== s) { el._t = s; el.textContent = s; } };
 const setW = (el, f) => { const s = `${(clamp(f, 0, 1) * 100).toFixed(1)}%`; if (el._w !== s) { el._w = s; el.style.width = s; } };
@@ -18,7 +31,7 @@ const TIER = ['#9fb4c8', '#8fd18a', '#6fb6ff', '#f0b44a'];
 
 export function abilityTip(h, i, lvl = 1, rank = 1) {
   const d = HEROES[h];
-  if (i === 4) return `<b>${d.gambit.name}</b><em>Gambit · ${d.gambit.charges} charges</em><p>${d.gambit.text}</p><p class="num">${d.gambit.dmg[0] + d.gambit.dmg[1] * (lvl - 1)} damage, +50% on a capture</p>`;
+  if (i === 4) return `<b>${d.gambit.name}</b><em>Gambit · ${d.gambit.charges} charges</em><p>${d.gambit.text}</p><p class="num">${d.gambit.dmg[0] + d.gambit.dmg[1] * (lvl - 1)} damage, +50% on a capture. Hitting a champion earns clock time.</p>`;
   const a = d.abilities[i], r = Math.max(1, rank);
   const amt = a.id === 'decree' ? `+${Math.round(val(a.dmg, r) * 100)}% attack speed` : ['outpost', 'castle'].includes(a.id) ? `${val(a.dmg, r)} shield` : a.id === 'blessing' ? `${val(a.dmg, r)} healing` : a.id === 'chain' ? `${val(a.dmg, r)} damage per hit` : `${val(a.dmg, r)} damage`;
   return `<b>${a.name}</b><em>${i === 3 ? 'Ultimate' : 'Ability'} · rank ${rank}/${i === 3 ? 2 : R.maxRank}</em><p>${a.text}</p><p class="num">${amt} · ${val(a.mana, r)} mana · ${+val(a.cd, r).toFixed(1)}s cooldown</p>`;
@@ -43,10 +56,12 @@ export class Hud {
     this.el.style.setProperty('--hero', d.color);
     this.el.style.setProperty('--ally', g.sc.pal.ally); this.el.style.setProperty('--foe', g.sc.pal.foe);
     this.el.innerHTML = `
-    <div id="vignette"></div>
+    <div id="vignette"></div><div id="hurry"></div><div id="flyers"></div>
     <div id="top">
       <div class="side ally">${mine.map(chip).join('')}</div>
-      <div id="scorebox"><b id="sc-a">0</b><div><span id="clock">0:00</span><small id="phase">Opening</small></div><b id="sc-b">0</b></div>
+      <div id="scorebox">
+        ${[0, 1].map(i => `${i ? `<div id="mid"><div class="kills"><b id="sc-a">0</b><i>–</i><b id="sc-b">0</b></div><small id="phase">${icon('bolt')}<span></span></small></div>` : ''}<div class="clk ${i ? 'foe' : 'ally'}" id="clk-${i ? 'b' : 'a'}"><i class="plunger"></i><span class="chead"><small class="who-c"></small><em class="cstate"></em></span><b class="digits" id="clock-${i ? 'b' : 'a'}">0:00</b><span class="cbar"><i></i></span><div class="pops"></div></div>`).join('')}
+      </div>
       <div class="side foe">${theirs.map(chip).join('')}</div>
     </div>
     <div id="siege" hidden><div class="siege-h">${icon('king')}<b id="siege-t"></b><span id="siege-s"></span></div><div class="bar"><i id="siege-hp"></i><i id="siege-net"></i></div></div>
@@ -64,7 +79,7 @@ export class Hud {
     <div id="caption" hidden></div>
     <div id="mapwrap"><canvas id="minimap" width="234" height="318" aria-label="Minimap"></canvas><button id="h-center" class="ib" hidden aria-label="Centre camera">${icon('target')}</button></div>
     <div id="talents" hidden></div>
-    <div id="death" hidden><b id="death-t"></b><span id="death-s"></span><small>You can still shop while you wait.</small></div>
+    <div id="death" hidden><b id="death-t"></b><span id="death-s"></span><small>Your clock keeps running. Shop while you wait.</small></div>
     <button id="quick" hidden><span class="qi"></span><span class="qt"><small>Quick buy ${kb('buy')}</small><b></b></span><span class="qc"></span></button>
     <div id="stickzone" data-game-controls><div id="stick"><div id="knob"></div></div></div>
     <div id="dock">
@@ -105,6 +120,10 @@ export class Hud {
     for (const b of E.pingbar.children) click(b, () => { const k = +b.dataset.p; show(E.pingbar, false); if (k === 1 || k === 2) { const p = g.pos; g.ping(k, p.x, p.z); } else { this.setPing(k + 1); this.toast('Choose a spot on the board or minimap'); } });
     click(E['guide-x'], () => this.app.skipGuide());
     this.tipOn(E.recall, () => `<b>Recall</b><p>Channel for ${R.recallChannelSec}s to return to your fountain. Hero and tower damage interrupts it.</p>`);
+    this.clks = ['clk-a', 'clk-b'].map((id, i) => { const el = E[id]; return { el, team: i ? 1 - g.team : g.team, d: q2(el, '.digits'), bar: q2(el, '.cbar i'), st: q2(el, '.cstate'), pops: q2(el, '.pops'), who: q2(el, '.who-c') }; });
+    setText(this.clks[0].who, 'You'); setText(this.clks[1].who, g.rival ? g.rival.name : TEAMS[1 - g.team].short);
+    this.flyers = [];
+    this.tipOn(E.scorebox, () => `<b>Blitz ${control(v.base[g.team], v.inc)}</b><em>Reach 0:00 and you lose on time</em>${clockRules(v.inc)}`);
     this.tipOn(E['hero-card'], () => `<b>${d.passive.name}</b><em>Passive</em><p>${d.passive.text}</p>`);
     // minimap
     const mm = E.minimap; let drag = false;
@@ -123,7 +142,7 @@ export class Hud {
   unmount() { this.g = null; this.el.hidden = true; this.el.innerHTML = ''; for (const k of Object.keys(this.el.dataset)) delete this.el.dataset[k]; this.cx.setTransform(1, 0, 0, 1, 0, 0); this.cx.clearRect(0, 0, this.ov.width, this.ov.height); }
 
   tipOn(el, fn) {
-    el.addEventListener('pointerenter', e => { if (e.pointerType !== 'mouse') return; const h = fn(); if (!h) return; const t = this.$.tip; t.innerHTML = h; t.hidden = false; const r = el.getBoundingClientRect(), tr = t.getBoundingClientRect(); t.style.left = `${clamp(r.left + r.width / 2 - tr.width / 2, 8, innerWidth - tr.width - 8)}px`; t.style.top = `${Math.max(8, r.top - tr.height - 10)}px`; });
+    el.addEventListener('pointerenter', e => { if (e.pointerType !== 'mouse') return; const h = fn(); if (!h) return; const t = this.$.tip; t.innerHTML = h; t.hidden = false; const r = el.getBoundingClientRect(), tr = t.getBoundingClientRect(); t.style.left = `${clamp(r.left + r.width / 2 - tr.width / 2, 8, innerWidth - tr.width - 8)}px`; t.style.top = `${r.top - tr.height - 10 < 8 ? r.bottom + 10 : r.top - tr.height - 10}px`; });
     el.addEventListener('pointerleave', () => { if (this.$) this.$.tip.hidden = true; });
   }
   setPing(n) { this.pingMode = n; if (this.g) tog(this.$['h-ping'], 'on', n); }
@@ -132,6 +151,44 @@ export class Hud {
   overCancel(x, y) { const r = this.$.cancel.getBoundingClientRect(); return r.width > 0 && Math.hypot(x - r.left - r.width / 2, y - r.top - r.height / 2) < r.width * 0.75; }
   nudge(i) { const el = i === 5 ? this.$.recall : this.abs[i]?.el; if (!el) return; el.classList.remove('nope'); void el.offsetWidth; el.classList.add('nope'); }
   fired(i) { const el = this.abs[i]?.el; if (!el) return; el.classList.remove('fired'); void el.offsetWidth; el.classList.add('fired'); }
+  retrig(el, c) { el.classList.remove(c); void el.offsetWidth; el.classList.add(c); }
+  pulse(i) { if (this.g) this.retrig(this.clks[i].el, 'beat'); }
+  // Show time won or lost beside a clock.
+  clockPop(i, n, kind, from) {
+    if (!this.g) return;
+    const C = this.clks[i], land = () => {
+      if (!this.g || !C.el.isConnected) return;
+      const last = C.pops.lastElementChild;
+      if (last && last._k === kind && last._t > F.clockPopSec - 0.6) { last._n += n; last.firstChild.textContent = signed(last._n); }
+      else {
+        const p = document.createElement('span'); p.className = 'pop' + (n < 0 ? ' neg' : ''); p._k = kind; p._n = n; p._t = F.clockPopSec;
+        p.innerHTML = `<b>${signed(n)}</b><small>${WHY[kind] || ''}</small>`; C.pops.append(p);
+        while (C.pops.children.length > 2) C.pops.firstChild.remove();
+      }
+      this.retrig(C.el, n < 0 ? 'lost' : 'gain');
+    };
+    const p = from && F.on.clockFly && this.app.prefs.shake > 0 ? this.g.sc.toScreen(from.x, 1.5, from.z) : null;
+    if (!p || !p.vis || p.x < 0 || p.y < 0 || p.x > innerWidth || p.y > innerHeight) { land(); return; }
+    const r = C.el.getBoundingClientRect(), el = document.createElement('i'); el.className = 'flyer'; this.$.flyers.append(el);
+    this.flyers.push({ el, x: p.x, y: p.y, tx: r.left + r.width / 2, ty: r.top + r.height / 2, t: 0, land });
+  }
+  drawClocks(dt) {
+    const g = this.g, v = g.v;
+    if (this.flyers.length) this.flyers = this.flyers.filter(f => {
+      f.t += dt / F.clockFlySec; const k = Math.min(1, f.t), e = k * k * (3 - 2 * k);
+      const x = f.x + (f.tx - f.x) * e + Math.sin(k * Math.PI) * -60, y = f.y + (f.ty - f.y) * e;
+      f.el.style.transform = `translate(${x}px, ${y}px) scale(${1.3 - k * 0.6})`;
+      if (k >= 1) { f.el.remove(); f.land(); return false; } return true;
+    });
+    for (const C of this.clks) {
+      const t = g.over ? v.clock[C.team] : g.shownClock[C.team], rate = drainOf(v, C.team);
+      setText(C.d, face(t)); setW(C.bar, t / Math.max(1, v.base[C.team]));
+      const held = v.ticking && rate === 0, fast = rate > 1;
+      tog(C.el, 'held', held); tog(C.el, 'fast', fast); tog(C.el, 'low', t <= v.troubleSec); tog(C.el, 'crit', t <= F.clockTickSec && t > 0); tog(C.el, 'flagged', v.clock[C.team] <= 0);
+      setText(C.st, v.clock[C.team] <= 0 ? 'Flagged' : held ? 'Tempo' : fast ? (this.app.touch ? `×${R.pressDrain}` : `×${R.pressDrain} fast`) : '');
+      for (const p of [...C.pops.children]) { p._t -= dt; if (p._t < 0.3) p.classList.add('out'); if (p._t <= 0) p.remove(); }
+    }
+  }
   hurt() { const v = this.$.vignette; v.classList.remove('hit'); void v.offsetWidth; v.classList.add('hit'); }
 
   toast(msg, kind = '') {
@@ -160,8 +217,11 @@ export class Hud {
   ping(h, k, x, z) { this.pings.push({ k, x, z, t: 0 }); }
   finale(won, reason) {
     const E = this.$; this.closeTransient(); E.tip.hidden = true; this.el.classList.add('ended');
-    E.finale.className = won ? 'won' : 'lost'; E.finale.firstChild.textContent = reason === 'mate' ? 'Checkmate' : 'Time';
-    E.finale.lastChild.textContent = won ? `Victory for the ${TEAMS[this.g.team].name}` : `The ${TEAMS[1 - this.g.team].name} prevails`; E.finale.hidden = false;
+    const g = this.g, foe = g.rival ? g.rival.name : `The ${TEAMS[1 - g.team].name}`, left = face(g.v.clock[g.team]);
+    E.finale.className = (won ? 'won' : 'lost') + (reason === 'time' ? ' flag' : '');
+    E.finale.firstChild.textContent = reason === 'mate' ? 'Checkmate' : won ? 'Flagged!' : 'Out of time';
+    E.finale.lastChild.textContent = reason === 'mate' ? (won ? `Victory with ${left} on the clock` : `${foe} prevails`) : won ? `${g.rival ? g.rival.name + '’s' : 'Their'} flag has fallen. You win on time` : 'Your flag has fallen';
+    E.finale.hidden = false; this.drawClocks(0);
   }
 
   // ------------------------------------------------------------ shop
@@ -208,7 +268,7 @@ export class Hud {
   scores(on) {
     if (!this.g) return; const el = this.$.scores; show(el, on); if (on) { this.$.shop.hidden = true; this.drawScores(); }
   }
-  drawScores() { this.$.scores.innerHTML = scoreTable(this.g, this); this.$.scores.onclick = () => this.scores(false); }
+  drawScores() { const g = this.g, v = g.v, r = g.rival; this.$.scores.innerHTML = `<div class="sc-head"><b>${icon('bolt')} Blitz ${control(v.base[g.team], v.inc)}</b><span>${r ? `Rival ${r.i + 1} of 8 · ${r.name} (${r.rating}) · ${r.twist}: ${r.rule}` : `${clock(v.t)} played`}</span></div>` + scoreTable(g, this) + `<div class="sc-rules">${clockRules(v.inc)}</div>`; this.$.scores.onclick = () => this.scores(false); }
 
   // ------------------------------------------------------------ per frame
   update(dt, force) {
@@ -234,16 +294,18 @@ export class Hud {
       setText(A.t, !r ? '' : cd > 0 ? (cd < 1 ? cd.toFixed(1) : Math.ceil(cd)) : '');
     }
     { const A = this.abs[4], p = h.charges < h.maxCharges ? Math.round((1 - h.charge) * 100) : 0; if (A.p !== p) { A.p = p; A.cd.style.setProperty('--p', p + '%'); } tog(A.el, 'part', h.charges > 0); }
+    this.drawClocks(dt);
     this.mt -= dt; if (this.mt <= 0 || force) { this.mt = 1 / F.minimapHz; this.drawMap(); }
     this.t -= dt; if (this.t > 0 && !force) return; this.t = 1 / F.hudHz;
 
     setText(E['hp-t'], `${Math.ceil(h.hp)}${h.shield ? ' +' + h.shield : ''} / ${h.max}`); setText(E['mp-t'], `${h.mana} / ${h.maxMana}`);
     setText(E.gold, Math.round(this.gold)); setText(E.lvl, h.lvl); setText(E.kda, `${h.kills} / ${h.deaths} / ${h.assists} · ${h.lh} ${h.lh === 1 ? 'pawn' : 'pawns'}`);
     setW(E.xp, h.lvl >= R.maxLevel ? 1 : h.xp / xpToNext(h.lvl));
-    setText(E['sc-a'], v.score[g.team]); setText(E['sc-b'], v.score[1 - g.team]); setText(E.clock, clock(v.t));
+    setText(E['sc-a'], v.score[g.team]); setText(E['sc-b'], v.score[1 - g.team]);
     const ek = v.kings[1 - g.team], mk = v.kings[g.team];
-    setText(E.phase, v.trouble ? 'Time trouble' : ek.exposed || mk.exposed ? 'Endgame' : v.t > 180 ? 'Middlegame' : 'Opening');
-    tog(E.scorebox, 'late', v.trouble);
+    setText(E.phase.lastChild, v.sudden ? 'Sudden death' : v.trouble ? 'Time trouble' : control(v.base[g.team], v.inc));
+    tog(E.scorebox, 'late', v.trouble || v.sudden);
+    tog(E.hurry, 'on', !g.over && v.clock[g.team] <= F.clockWarnSec);
     for (const c of this.chips) { const o = v.heroes[c.s]; setW(c.hp, o.dead ? 0 : o.hp / o.max); tog(c.el, 'dead', o.dead); setText(c.rs, o.dead ? Math.ceil(o.respawn) : ''); tog(c.u, 'on', o.ranks[3] > 0 && o.cds[3] <= 0 && !o.dead); tog(c.el, 'human', !o.bot && o.slot !== g.me); }
     for (let i = 0; i < 4; i++) {
       const A = this.abs[i], a = d.abilities[i], r = h.ranks[i];
@@ -300,7 +362,7 @@ export class Hud {
     const gd = g.guide?.current();
     show(E.guide, !!gd && !g.over && E.shop.hidden); if (gd) { setText(E['guide-t'], gd.t); setText(E['guide-s'], gd.s); }
     // machine-readable state for automated checks
-    const D = this.el.dataset, st = { t: Math.floor(v.t), hp: Math.ceil(h.hp), maxhp: h.max, mana: h.mana, gold: h.gold, lvl: h.lvl, items: h.items.length, charges: h.charges, moves: g.stats.moves, casts: g.stats.casts, gambits: g.stats.gambits, buys: g.stats.buys, attacks: g.stats.attacks, kills: v.score[0] + v.score[1], dead: h.dead ? 1 : 0, over: g.over ? 1 : 0, online: g.s.online ? 1 : 0, humans: v.heroes.filter(o => !o.bot).length, hero: h.type, team: g.team, talents: h.talents, x: g.pos.x.toFixed(1), z: g.pos.z.toFixed(1) };
+    const D = this.el.dataset, st = { t: Math.floor(v.t), hp: Math.ceil(h.hp), maxhp: h.max, mana: h.mana, gold: h.gold, lvl: h.lvl, items: h.items.length, charges: h.charges, moves: g.stats.moves, casts: g.stats.casts, gambits: g.stats.gambits, buys: g.stats.buys, attacks: g.stats.attacks, kills: v.score[0] + v.score[1], dead: h.dead ? 1 : 0, over: g.over ? 1 : 0, online: g.s.online ? 1 : 0, humans: v.heroes.filter(o => !o.bot).length, hero: h.type, team: g.team, talents: h.talents, x: g.pos.x.toFixed(1), z: g.pos.z.toFixed(1), ca: v.clock[g.team].toFixed(1), cb: v.clock[1 - g.team].toFixed(1), cap: Math.max(v.base[0], v.base[1]), stage: v.stage, banked: v.banked[g.team], tempo: v.tempo < 0 ? 0 : v.tempo === g.team ? 1 : 2 };
     for (const k in st) { const s = String(st[k]); if (D[k] !== s) D[k] = s; }
   }
 
@@ -417,6 +479,11 @@ export class Hud {
       const pop = t.t < 0.12 ? 1.5 - t.t / 0.12 * 0.5 : 1, rise = (1 - (1 - u) ** 2) * (t.kind === 'call' ? 18 : 38);
       c.globalAlpha = clamp((1 - u) * 3, 0, 1);
       if (t.kind === 'call') font(700, 17 * t.size * pop, 'Cinzel, serif'); else font(800, 17 * t.size * pop);
+      if (t.kind === 'time') {
+        const w = c.measureText(t.s).width, r = 6 * ui * t.size, x = p.x - w / 2 - r - 3, y = p.y - rise;
+        c.beginPath(); c.arc(x, y, r, 0, 7); c.moveTo(x, y - r * 0.6); c.lineTo(x, y); c.lineTo(x + r * 0.5, y + r * 0.3);
+        c.lineWidth = 5; c.strokeStyle = 'rgba(10,8,14,.9)'; c.stroke(); c.lineWidth = 2.2; c.strokeStyle = t.col; c.stroke();
+      }
       label(t.kind === 'gold' ? '◆ ' + t.s : t.s, p.x, p.y - rise, t.col, 4);
     }
     c.globalAlpha = 1;
@@ -440,6 +507,6 @@ function q2(r, s) { return r.querySelector(s); }
 const esc = s => String(s).replace(/[&<>"']/g, ch => `&#${ch.charCodeAt(0)};`);
 export function scoreTable(g, hud) {
   const v = g.v, fin = v.final;
-  const team = t => `<table class="st ${t === g.team ? 'ally' : 'foe'}"><thead><tr><th>${TEAMS[t].name} · ${v.score[t]}</th><th>Lv</th><th>K / D / A</th><th class="hm">Pawns</th><th class="hm">${fin ? 'Damage' : 'Gold'}</th><th>Items</th></tr></thead><tbody>${v.heroes.filter(h => h.team === t).map(h => `<tr class="${h.slot === g.me ? 'me' : ''}"><td><span class="who">${hud.face(h)}<span><b>${esc(g.name(h))}</b><small>${HEROES[h.type].name}${h.bot ? ' · bot' : ''}</small></span></span></td><td>${h.lvl}</td><td>${h.kills} / ${h.deaths} / ${h.assists}</td><td class="hm">${h.lh}</td><td class="hm">${(fin ? fin.st[h.slot][0] : h.earned).toLocaleString('en-US')}</td><td><span class="its">${h.items.map(i => `<i style="color:${TIER[ITEMS[i].tier]}" title="${ITEMS[i].name}">${icon(ITEMS[i].id)}</i>`).join('')}</span></td></tr>`).join('')}</tbody></table>`;
+  const team = t => `<table class="st ${t === g.team ? 'ally' : 'foe'}"><thead><tr><th>${t !== g.team && g.rival ? g.rival.name + '’s court' : TEAMS[t].name} · ${v.score[t]}</th><th>Lv</th><th>K / D / A</th><th class="hm">Pawns</th><th class="hm">${fin ? 'Time won' : 'Gold'}</th><th>Items</th></tr></thead><tbody>${v.heroes.filter(h => h.team === t).map(h => `<tr class="${h.slot === g.me ? 'me' : ''}"><td><span class="who">${hud.face(h)}<span><b>${esc(g.name(h))}</b><small>${HEROES[h.type].name}${h.bot ? ' · bot' : ''}</small></span></span></td><td>${h.lvl}</td><td>${h.kills} / ${h.deaths} / ${h.assists}</td><td class="hm">${h.lh}</td><td class="hm">${fin ? `+${fin.st[h.slot][4] || 0}s` : h.earned.toLocaleString('en-US')}</td><td><span class="its">${h.items.map(i => `<i style="color:${TIER[ITEMS[i].tier]}" title="${ITEMS[i].name}">${icon(ITEMS[i].id)}</i>`).join('')}</span></td></tr>`).join('')}</tbody></table>`;
   return team(g.team) + team(1 - g.team);
 }

@@ -8,6 +8,9 @@ import { K } from '../core/sim.js';
 import { U as UT, ITEM, HERO_INDEX } from '../core/data.js';
 import { U } from './gfx.js';
 import { groundAt } from './world.js';
+import { LADDER, freshRecord } from '../core/ladder.js';
+import { fold } from './records.js';
+import * as ladderUi from './ladder-ui.js';
 
 const idx = p => (typeof p === 'string' ? HERO_INDEX[p] : p);
 
@@ -20,11 +23,11 @@ export function install(app) {
   const api = {
     get game() { return g; }, get sim() { return sim(); }, get clock() { return clock; }, scene: sc, app, MAP,
     // Stage a match. `at` pre-simulates bot play. `stage` empties the board and takes every seat off autopilot.
-    reset({ seed = 1, picks = [0, 1, 2, 3, 4, 0], me = 0, at = 0, level = 2, hud: showHud = false, fog = false, stage = false, lvl = 1, gold = 0, time = 0, waves = !stage, boss = false, shake = 0.5 } = {}) {
+    reset({ seed = 1, picks = [0, 1, 2, 3, 4, 0], me = 0, at = 0, level = 2, hud: showHud = false, fog = false, stage = false, lvl = 1, gold = 0, time = 0, waves = !stage, boss = false, shake = 0.5, rival = -1, clocks = null } = {}) {
       Math.random = rng(seed * 7 + 3); sc.rand = rng(seed + 11); sc.ambT = 0;
       app.hud.unmount(); app.hud.timers = [];
-      const s = new LocalSession({ seed, picks: picks.map(idx), me, level, pilot: !stage, sim: stage ? { noCreeps: !waves, bossAt: boss ? 0 : 1e9 } : {} });
-      s.bots.levels = [level, level]; s.bots.brains[me].level = level; s.sim.income = [1, 1];
+      const s = new LocalSession({ seed, picks: picks.map(idx), me, level, stage: rival, pilot: !stage, sim: stage ? { noCreeps: !waves, bossAt: boss ? 0 : 1e9, suddenAt: 1e9, mods: [{}, {}] } : {} });
+      if (rival < 0 || stage) { s.bots.levels = [level, level]; s.bots.brains[me].level = level; s.sim.income = [1, 1]; }
       if (at) s.skip(at);
       if (stage) {
         for (const h of s.sim.heroes) { h.bot = false; h.pilot = false; h.order = { t: 'hold' }; }
@@ -36,6 +39,7 @@ export function install(app) {
         while (h.lvl < lvl) s.sim.giveXp(h, xpToNext(h.lvl) - h.xp + 0.01);
         if (stage) { s.sim.autoLearn(h, true); if (gold) { h.gold += gold; h.earned += gold; while (s.sim.autoShop(h)); } h.hp = h.max; h.mana = h.maxMana; h.charges = h.maxCharges; }
       }
+      if (clocks) s.sim.clock = [...clocks];
       s.sim.events.length = 0; s.snap(); s.view.events.length = 0;
       // The hook drives ticks itself so slow motion stays smooth.
       s.update = dt => { acc += dt; let n = 0; while (acc >= DT - 1e-6) { acc -= DT; s.tick(); n++; } if (n || s.dirty) { s.dirty = false; s.snap(); return true; } return false; };
@@ -84,6 +88,11 @@ export function install(app) {
     raze(team, lane, tier = 0) { const t = api.tower(team, lane, tier); t.dead = true; t.hp = 0; if (tier) sim().expose(sim().kings[team]); g.s.dirty = true; },
     expose(team, f = 1) { const k = sim().kings[team]; sim().expose(k); k.hp = k.max * f; k.lastHurt = sim().t; g.s.dirty = true; return k; },
     levelUp(slot) { const h = hero(slot); sim().giveXp(h, xpToNext(h.lvl) - h.xp + 0.01); g.s.dirty = true; },
+    // Set both clocks, in seconds.
+    clocks(a, b) { sim().clock = [a, b]; g.s.snap(); g.shownClock = [a, b]; g.tickAt = -1; g.warned = a <= 20; },
+    gain(team, kind = 'kill', slot = 0, mult = 1) { g.s.dirty = true; return sim().gain(team, kind, hero(slot), hero(slot), mult); },
+    // Ladder markup for a player who has beaten `rung` rivals.
+    ladder: { ...ladderUi, rivals: LADDER, record(rung, stars = []) { let d = freshRecord(); for (let i = 0; i < rung; i++) d = fold(d, { won: true, stage: i, reason: stars[i] === 1 ? 'time' : 'mate', t: stars[i] === 2 ? 999 : 60, kills: 5, hero: i % 5 }); return d; }, fold },
     rune(k) { sim().runes[0].kind = k; g.s.dirty = true; },
     pos(slot) { const e = sc.ents.get(slot < 6 ? hero(slot).id : slot); return e ? { x: e.x, y: e.y, z: e.z, face: e.face } : { x: 0, y: 0, z: 0, face: 0 }; },
     ground: groundAt,

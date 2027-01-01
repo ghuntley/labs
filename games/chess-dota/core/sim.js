@@ -24,14 +24,27 @@ export class Sim {
     this.nextId = 1;
     this.winner = -1; this.reason = '';
     this.wave = 0; this.nextWave = R.openingSec;
-    this.limit = o.limit || R.matchLimitSec;
-    this.troubleAt = o.troubleAt ?? R.timeTroubleSec;
+    // Blitz clocks
+    const base = o.clock || [R.clockSec, R.clockSec];
+    this.base = [base[0], base[1]]; this.clock = [base[0], base[1]];
+    this.inc = o.inc ?? R.incSec;
+    this.banked = [0, 0];
+    this.tempo = -1; this.tempoT = 0;
+    const top = Math.max(base[0], base[1]);
+    this.clockCap = o.clockCap ?? top;
+    this.troubleSec = o.troubleSec ?? Math.min(R.troubleSec, Math.round(Math.min(base[0], base[1]) * R.troubleFrac));
+    this.suddenAt = o.suddenAt ?? R.clockStartSec + top + R.suddenAfterSec;
+    this.sudden = false;
+    this.troubleAt = o.troubleAt ?? Infinity;
     this.trouble = false;
+    this.stage = o.stage ?? -1;
+    this.pace = R.pace * (o.pace || 1);
+    this.mods = [0, 1].map(t => ({ hp: 1, dmg: 1, income: 1, struct: 1, inc: 1, killInc: 1, steal: 0, haste: 0, respawn: 1, aggro: 0, ...(o.mods?.[t] || {}) }));
     this.score = [0, 0];
     this.teamBuff = [0, 0];
-    this.income = o.income || [1, 1];
+    this.income = [0, 1].map(t => (o.income?.[t] ?? 1) * this.mods[t].income);
     this.hpBonus = o.hpBonus || [1, 1];
-    this.structMult = o.structMult || [1, 1];
+    this.structMult = [0, 1].map(t => (o.structMult?.[t] ?? 1) * this.mods[t].struct);
     this.firstBlood = false;
     this.runes = MAP.runes.map(r => ({ x: r.x, z: r.z, kind: -1 }));
     this.nextRune = R.runeFirstSec;
@@ -57,7 +70,7 @@ export class Sim {
     const picks = o.picks || [];
     const used = [new Set(), new Set()];
     for (let i = 0; i < R.teamSize * 2; i++) if (picks[i] >= 0) used[i < R.teamSize ? 0 : 1].add(picks[i]);
-    const names = BOT_NAMES.map((n, i) => i).sort(() => this.rand() - 0.5);
+    const names = BOT_NAMES.map((n, i) => i).filter(i => !o.reserved?.includes(BOT_NAMES[i])).sort(() => this.rand() - 0.5);
     for (let i = 0; i < R.teamSize * 2; i++) {
       const team = i < R.teamSize ? 0 : 1;
       let h = picks[i];
@@ -69,6 +82,7 @@ export class Sim {
       const hero = this.makeHero(i, team, h);
       hero.name = names[i];
     }
+    if (o.captain >= 0 && o.captainName >= 0) this.heroes[o.captain].name = o.captainName;
     this.assignLanes();
   }
 
@@ -80,7 +94,7 @@ export class Sim {
     const k = type === U.tower ? K.tower : type === U.king ? K.king : type >= U.imp ? K.neutral : K.creep;
     const u = {
       id: this.nextId++, k, type, team, x, z, face: team === 0 ? -Math.PI / 2 : Math.PI / 2,
-      hp: d.hp, max: d.hp, atk: d.atk, bat: d.bat, range: d.range, speed: d.speed, armor: d.armor, r: d.r, shot: d.shot || 0,
+      hp: d.hp, max: d.hp, atk: d.atk, bat: d.bat, range: d.range, speed: d.speed * (k === K.creep ? R.creepMoveMult : 1), armor: d.armor, r: d.r, shot: d.shot || 0,
       cd: this.rand() * 0.3, target: null, dead: false, stun: 0, root: 0, slow: 0, slowAmt: 0, haste: 0, hasteAmt: 0,
       shield: 0, shieldT: 0, burn: 0, burnDps: 0, burnBy: null, moving: false, swings: 0, think: this.rand() * 0.3, forced: null, windup: 0,
     };
@@ -101,9 +115,11 @@ export class Sim {
       kills: 0, deaths: 0, assists: 0, lh: 0, streak: 0, multi: 0, multiT: -99, dmgDone: 0, towerDmg: 0, checks: 0, healDone: 0,
       respawn: 0, hurtBy: new Map(), lastCombat: -99, lastHurt: -99, killer: 0,
       tempo: 0, decree: 0, decreeAmt: 0, promo: 0, hidden: 0, immune: 0, fury: 0, renew: 0, runeHaste: 0, aegis: 0, gone: 0, fort: 0,
+      timeWon: 0, moveIncAt: -99, pawnInc: 0, perk: this.o.perks?.[slot] || NO_PERK,
       hits: 0, auto: true, bot: true, seat: 0, name: 0, epoch: 0, remote: null, lane: 1, ack: 0, castN: 0, lastCast: 0, autoBuy: false,
     };
     this.units.push(u); this.byId.set(u.id, u); this.heroes.push(u);
+    if (u.perk.gold) { u.gold += u.perk.gold; u.earned += u.perk.gold; }
     this.recalc(u); u.hp = u.max; u.mana = u.maxMana; u.charges = u.maxCharges;
     return u;
   }
@@ -149,7 +165,8 @@ export class Sim {
 
   recalc(u) {
     const d = HEROES[u.type], L = u.lvl - 1;
-    const fx = { hp: 0, mana: 0, regen: 0, mregen: 0, atk: 0, armor: 0, speed: 0, as: 0, power: 0, steal: 0, thorns: 0, cdr: 0, gambit: 0, crit: 0, cleave: 0 };
+    const fx = { hp: 0, mana: 0, regen: 0, mregen: 0, atk: 0, armor: 0, speed: 0, as: 0, power: 0, steal: 0, thorns: 0, cdr: 0, gambit: 0, crit: 0, cleave: 0, time: 0 };
+    const M = this.mods[u.team], P = u.perk;
     let boots = 0; u.chill = false;
     for (const i of u.items) {
       const it = ITEMS[i];
@@ -158,22 +175,24 @@ export class Sim {
     }
     const oldMax = u.max, oldMana = u.maxMana;
     const promo = u.promo > 0 ? 1 : 0;
-    u.max = Math.round((d.hp + d.hpL * L + fx.hp + promo * (400 + 300 * (u.ranks[3] - 1))) * this.hpBonus[u.team]);
+    u.max = Math.round((d.hp + d.hpL * L + fx.hp + promo * (400 + 300 * (u.ranks[3] - 1))) * this.hpBonus[u.team] * M.hp * (P.hp || 1));
     u.maxMana = Math.round(d.mana + d.manaL * L + fx.mana);
     if (u.max > oldMax && oldMax > 1) u.hp += u.max - oldMax;
     if (u.maxMana > oldMana && oldMana > 1) u.mana += u.maxMana - oldMana;
     u.hp = Math.min(u.hp, u.max); u.mana = Math.min(u.mana, u.maxMana);
     u.atk = (d.atk + d.atkL * L + fx.atk) * (promo ? 1.5 : 1) * (this.hpBonus[u.team] > 1 ? 1.2 : 1);
     u.armor = d.armor + d.armorL * L + fx.armor + promo * 5;
-    u.regen = d.regen + L * 0.25 + fx.regen;
-    u.mregen = d.mregen + L * 0.12 + fx.mregen;
-    u.speed = d.speed * (1 + boots) * (promo ? 1.1 : 1);
+    u.regen = (d.regen + L * 0.25) * R.regenMult + fx.regen;
+    u.mregen = (d.mregen + L * 0.12) * R.regenMult + fx.mregen + (P.mregen || 0);
+    u.speed = d.speed * R.moveMult * (1 + boots + M.haste + (P.haste || 0)) * (promo ? 1.1 : 1);
+    u.might = M.dmg * (P.dmg || 1); u.siege = P.siege || 1;
+    u.timeK = 1 + fx.time; u.killK = M.killInc * (P.killInc || 1);
     u.as = 1 + fx.as + L * 0.02;
     u.bat = d.bat; u.range = d.range + (promo ? 0.6 : 0); u.shot = d.melee ? 0 : 14;
     u.power = 1 + fx.power + L * 0.02;
-    u.steal = fx.steal; u.thorns = fx.thorns; u.cdr = Math.min(0.4, fx.cdr); u.crit = fx.crit; u.cleave = fx.cleave;
-    u.maxCharges = d.gambit.charges + (this.tal(u, 'k3') ? 1 : 0);
-    u.recharge = R.gambitRechargeSec * (d.key === 'pawn' ? 0.75 : d.key === 'knight' ? 0.85 : 1) * (1 - fx.gambit) * (this.tal(u, 'k3') ? 0.75 : 1);
+    u.steal = fx.steal; u.thorns = fx.thorns; u.cdr = Math.min(0.5, fx.cdr + (P.cdr || 0)); u.crit = fx.crit; u.cleave = fx.cleave;
+    u.maxCharges = d.gambit.charges + (this.tal(u, 'k3') ? 1 : 0) + (P.charges || 0);
+    u.recharge = R.gambitRechargeSec * (d.key === 'pawn' ? 0.75 : d.key === 'knight' ? 0.85 : 1) * (1 - fx.gambit) * (1 - (P.gambit || 0)) * (this.tal(u, 'k3') ? 0.75 : 1);
     u.charges = Math.min(u.charges, u.maxCharges);
   }
 
@@ -270,15 +289,82 @@ export class Sim {
     return '';
   }
 
+  // ------------------------------------------------------------ blitz clocks
+  // The side whose clock is stopped, or -1.
+  holder() {
+    if (this.sudden) return -1;
+    const a = this.kings[1].check, b = this.kings[0].check;
+    if (a !== b) return a ? 0 : 1;
+    return this.tempoT > 0 ? this.tempo : -1;
+  }
+  // Seconds lost per second by one side.
+  drain(team) {
+    if (this.t < R.clockStartSec || this.winner >= 0) return 0;
+    const h = this.holder();
+    return h < 0 ? 1 : h === team ? 0 : R.pressDrain;
+  }
+  seize(team, kind) {
+    if (this.sudden) return;
+    const sec = R.tempo[kind];
+    this.tempoT = Math.min(R.tempoMaxSec, (this.tempo === team ? this.tempoT : 0) + sec); this.tempo = team;
+  }
+  // Press the clock: add `mult` increments to a side.
+  gain(team, kind, by, at, mult = 1) {
+    if (R.tempo[kind]) this.seize(team, kind);
+    if (this.sudden || this.winner >= 0 || this.inc <= 0) return 0;
+    let sec = this.inc * R.inc[kind] * mult * this.mods[team].inc;
+    if (by && by.k === K.hero) sec *= by.timeK * (kind === 'kill' ? by.killK : 1);
+    else if (kind === 'kill') sec *= this.mods[team].killInc;
+    sec = Math.round(Math.min(sec, Math.max(0, this.clockCap - this.clock[team])) * 10) / 10;
+    if (sec <= 0) return 0;
+    this.clock[team] = Math.min(this.clockCap, this.clock[team] + sec);
+    this.banked[team] += sec;
+    if (by && by.k === K.hero) by.timeWon += sec;
+    const p = at || by || this.kings[team];
+    this.ev('inc', team, sec, by && by.k === K.hero ? by.slot : -1, p.x, p.z, INC_KINDS.indexOf(kind));
+    return sec;
+  }
+  steal(team, sec) {
+    if (sec <= 0 || this.winner >= 0) return;
+    const foe = 1 - team, took = Math.min(sec, Math.max(0, this.clock[foe] - 1));
+    if (took <= 0) return;
+    this.clock[foe] -= took; this.ev('inc', foe, -took, -1, 0, 0, INC_KINDS.indexOf('steal'));
+  }
+  // Structures weaken as the lower clock runs down, so most matches reach the King in time.
+  crumble() {
+    const f = Math.min(this.clock[0] / this.base[0], this.clock[1] / this.base[1]);
+    return 1 + clamp((R.crumbleFrom - f) / R.crumbleFrom, 0, 1) * R.crumbleMax;
+  }
+  stepClocks() {
+    if (this.t < R.clockStartSec) return;
+    if (!this.sudden && this.t >= this.suddenAt) { this.sudden = true; this.ev('sudden'); }
+    // A King already toppling settles the match by mate.
+    if (this.kings[0].fall || this.kings[1].fall) return;
+    for (let s = 0; s < 2; s++) this.clock[s] = Math.max(0, this.clock[s] - DT * this.drain(s));
+    if (this.tempoT > 0) this.tempoT = Math.max(0, this.tempoT - DT);
+    const low = Math.min(this.clock[0], this.clock[1]);
+    if (!this.trouble && (low <= this.troubleSec || this.t >= this.troubleAt)) {
+      this.trouble = true; this.troubleAt = this.t; this.ev('trouble', this.clock[0] <= this.clock[1] ? 0 : 1);
+      for (const k of this.kings) if (!k.exposed) this.expose(k);
+    }
+    if (low <= 1e-6) {
+      const a = this.clock[0] <= 1e-6, b = this.clock[1] <= 1e-6;
+      const loser = a && b ? (this.material(0) >= this.material(1) ? 1 : 0) : a ? 0 : 1;
+      this.clock[loser] = 0;
+      const k = this.kings[loser]; k.hp = 0; k.dead = true;
+      this.finish(1 - loser, 'time');
+    }
+  }
+
   // ------------------------------------------------------------ economy & growth
   giveGold(u, g, src) {
-    g = Math.round(g * this.income[u.team]);
+    g = Math.round(g * this.income[u.team] * this.pace);
     u.gold += g; u.earned += g;
     if (src) this.ev('gold', u.slot, g, src.x, src.z);
   }
   giveXp(u, xp) {
     if (u.lvl >= R.maxLevel) return;
-    u.xp += xp * this.income[u.team];
+    u.xp += xp * this.income[u.team] * this.pace;
     while (u.lvl < R.maxLevel && u.xp >= xpToNext(u.lvl)) {
       u.xp -= xpToNext(u.lvl); u.lvl++; u.points++;
       if (u.lvl === R.ultLevel) u.ranks[3] = 1;
@@ -394,9 +480,11 @@ export class Sim {
       if (src && src.k === K.creep && UNITS[src.type].siege) amt *= UNITS[src.type].siege;
       if (src && src.k === K.hero) {
         if (this.tal(src, 'r4')) amt *= 1.6;
+        amt *= R.siegeMult * src.siege;
         if (!this.creepsNear(src.team, dst)) amt *= 1 - R.backdoorGuard * (this.trouble ? 0.3 : 1);
       }
-      if (this.trouble) amt *= 1.5 + (this.t - this.troubleAt) / 120;
+      amt *= this.crumble();
+      if (this.trouble) amt *= 1.5 + (this.t - this.troubleAt) / 40;
       if (dst.k === K.king) {
         if (dst.check) amt *= R.checkDamageMult;
         amt *= 1 + dst.held * R.pressurePerSquare;
@@ -404,6 +492,7 @@ export class Sim {
       dst.lastHurt = this.t;
     } else if (src && src.k === K.creep && UNITS[src.type].siege) amt *= 0.5;
     if (src && src.k === K.hero) {
+      amt *= src.might;
       if (src.fury > 0) amt *= 1.5;
       if (this.teamBuff[src.team] > 0) amt *= 1.2;
       if (src.type === 4) amt *= 1 + 0.25 * clamp((advance(src.team, src.z) - 0.4) / 0.45, 0, 1);
@@ -467,7 +556,7 @@ export class Sim {
       if (!k || k.team === u.team) { let bt = this.t - 10; k = null; for (const [s, t] of u.hurtBy) if (t > bt) { bt = t; k = this.heroes[s]; } }
       const helpers = [...u.hurtBy].filter(([s, t]) => this.t - t < 10 && (!k || s !== k.slot)).map(([s]) => this.heroes[s]);
       u.deaths++; const bounty = u.streak; u.streak = 0;
-      u.respawn = Math.min(R.respawnMaxSec, R.respawnBaseSec + R.respawnPerLevelSec * u.lvl) * (this.trouble ? 1.2 : 1);
+      u.respawn = Math.min(R.respawnMaxSec, R.respawnBaseSec + R.respawnPerLevelSec * u.lvl) * (this.trouble ? 1.2 : 1) * this.mods[u.team].respawn * (u.perk.respawn || 1);
       u.order = u.path = u.steer = u.dash = u.chan = u.buffer = u.forced = null; u.recall = 0; u.gone = 0;
       u.stun = u.root = u.slow = u.haste = u.shield = u.burn = u.hidden = u.immune = u.fury = u.renew = u.runeHaste = u.decree = u.tempo = u.fort = 0; u.salve = 0;
       if (u.promo > 0) { u.promo = 0; this.recalc(u); u.hp = 0; }
@@ -485,6 +574,8 @@ export class Sim {
       }
       u.hurtBy.clear();
       this.ev('kill', k ? k.id : by ? by.id : 0, u.id, multi, first, k ? k.streak : 0);
+      this.gain(1 - u.team, 'kill', k, u);
+      this.steal(1 - u.team, this.mods[1 - u.team].steal);
       return;
     }
     const d = UNITS[u.type];
@@ -492,6 +583,7 @@ export class Sim {
       const side = 1 - u.team;
       for (const h of this.heroes) if (h.team === side) { this.giveGold(h, R.towerGold, h === killer ? u : null); this.giveXp(h, 120); }
       this.ev('tower', u.id, u.team, u.lane, u.tier);
+      this.gain(side, 'tower', killer, u);
       const king = this.kings[u.team];
       if (u.tier === 1 && !king.exposed) this.expose(king);
       return;
@@ -507,11 +599,15 @@ export class Sim {
         const heir = killer || this.heroes.find(h => h.team === side && !h.dead);
         if (heir) heir.aegis = R.aegisSec;
         this.ev('boss', side, heir ? heir.id : 0);
+        this.gain(side, 'boss', killer, u);
       }
       return;
     }
-    const scale = 1 + this.t / 900;
-    if (killer) { killer.lh++; this.giveGold(killer, d.gold * scale, u); }
+    const scale = 1 + this.t / 400;
+    if (killer) {
+      killer.lh++; this.giveGold(killer, d.gold * scale, u);
+      if (!u.owner && ++killer.pawnInc >= R.pawnsPerInc) { killer.pawnInc = 0; this.gain(killer.team, 'pawns', killer, u); }
+    }
     const side = u.k === K.neutral ? (by ? by.team : -1) : 1 - u.team;
     if (side === 0 || side === 1) {
       const near = this.heroes.filter(h => h.team === side && !h.dead && dist(h, u) < R.xpShareRadius);
@@ -875,6 +971,7 @@ export class Sim {
         if (move === 'pawn' && diag && capped) { u.charges = Math.min(u.maxCharges, u.charges + 1); }
         if (capped) {
           this.ev('capture', u.id, capped.id, capped.k === K.hero ? 1 : 0);
+          if (capped.k === K.hero && this.t - u.moveIncAt >= R.moveIncGapSec) { u.moveIncAt = this.t; this.gain(u.team, 'move', u, capped); }
           if (u.remote) { if (!capped.dead) u.target = capped; }
           else if (!capped.dead && !keepSteer && !u.steer) { u.target = capped; if (capped.k === K.hero || !u.order) u.order = { t: 'attack', id: capped.id }; }
           u.cd = Math.min(u.cd, 0.1);
@@ -958,7 +1055,7 @@ export class Sim {
   courtLeft(king) {
     if (king.fall) return 0;
     const f = king.hp / king.max;
-    return f > 0.85 ? 25 : f > 0.7 ? 14 : f > 0.55 ? 9 : f > 0.4 ? 7 : f > 0.25 ? 5 : 3;
+    return f > 0.9 ? 25 : f > 0.8 ? 14 : f > 0.65 ? 9 : f > 0.5 ? 7 : f > 0.3 ? 5 : 3;
   }
   stepKing(king) {
     if (!king.exposed) return;
@@ -1014,7 +1111,7 @@ export class Sim {
       if (king.check && !was) {
         king.stepT = R.kingStepSec;
         for (const h of who) h.checks++;
-        if (this.t - (king.calledAt ?? -9) > 4) { king.calledAt = this.t; this.ev('check', king.team, who[0].id); }
+        if (this.t - (king.calledAt ?? -9) > 4) { king.calledAt = this.t; this.ev('check', king.team, who[0].id); this.gain(1 - king.team, 'check', who[0], king); }
       }
     }
     const mated = king.check && king.escapes === 0;
@@ -1026,10 +1123,10 @@ export class Sim {
     }
     if (mated) {
       if (king.net === 0) this.ev('net', king.team);
-      // A net closes faster as the King weakens. Above 70% it only wears him down.
+      // A net closes faster as the King weakens. Above 80% it only wears him down.
       const f = king.hp / king.max;
-      const rate = f > 0.7 ? 0.5 : 0.9 + (0.7 - f) * 3;
-      king.net = Math.min(f > 0.7 ? Math.max(king.net, 0.5) : 1, king.net + DT / R.mateHoldSec * rate);
+      const rate = f > 0.8 ? 0.5 : 1.1 + (0.8 - f) * 3;
+      king.net = Math.min(f > 0.8 ? Math.max(king.net, 0.5) : 1, king.net + DT / R.mateHoldSec * rate);
       king.hp -= king.max * R.netDrainPerSec * DT; king.lastHurt = this.t;
       if (king.net >= 1) { king.hp = 0; king.dead = true; this.finish(1 - king.team, 'mate'); return; }
       if (king.hp <= 0) { king.hp = 1; king.fall = 0.01; }
@@ -1063,7 +1160,7 @@ export class Sim {
       const near = this.heroes.some(h => h.team !== king.team && !h.dead && dist(h, king) < R.kingPulseRadius + 0.5);
       if (near) {
         king.pulseT = R.kingPulseEverySec;
-        const dmg = 140 + this.t * 0.25;
+        const dmg = 120 + this.t * 0.5;
         this.zone({ src: king, team: king.team, code: 40, shape: Z.circle, x: king.x, z: king.z, r: R.kingPulseRadius, delay: R.kingPulseWarnSec,
           fire: zz => this.zoneHits(zz, o => { this.damage(king, o, o.k === K.creep ? dmg * 1.5 : dmg, 1); this.cc(o, 'slow', 1.5, 0.3); }) });
       } else king.pulseT = 1;
@@ -1081,6 +1178,7 @@ export class Sim {
     if (this.winner >= 0) return;
     this.tick++; this.t = this.tick * DT;
     this.director();
+    if (this.winner >= 0) return;
     const n = this.units.length;
     for (let i = 0; i < n; i++) {
       const u = this.units[i];
@@ -1094,6 +1192,7 @@ export class Sim {
     }
     this.stepShots();
     this.stepZones();
+    if (this.winner < 0) this.stepClocks();
     if (this.tick % 2 === 0) this.separate();
     if (this.tick % 10 === 0) {
       let w = 0;
@@ -1104,15 +1203,11 @@ export class Sim {
 
   director() {
     if (!this.noCreeps && this.t >= this.nextWave) { this.spawnWave(); this.nextWave += R.waveEverySec; }
-    if (!this.trouble && this.t >= this.troubleAt) {
-      this.trouble = true; this.ev('trouble');
-      for (const k of this.kings) if (!k.exposed) this.expose(k);
-    }
     for (let s = 0; s < 2; s++) if (this.teamBuff[s] > 0) this.teamBuff[s] = Math.max(0, this.teamBuff[s] - DT);
     if (this.t >= this.nextRune) {
       this.nextRune += R.runeEverySec;
       // never the same rune twice running
-      const a = ((this.lastRune ?? Math.floor(this.rand() * 4)) + 1 + Math.floor(this.rand() * 3)) % RUNES.length;
+      const a = ((this.lastRune ?? Math.floor(this.rand() * RUNES.length)) + 1 + Math.floor(this.rand() * (RUNES.length - 1))) % RUNES.length;
       this.runes[0].kind = this.lastRune = a;
       this.ev('runes');
     }
@@ -1120,8 +1215,9 @@ export class Sim {
       if (h.dead || h.gone > 0 || dist(h, r) > 1.1) continue;
       const k = r.kind; r.kind = -1;
       if (k === 0) h.runeHaste = R.runeBuffSec; else if (k === 1) h.fury = R.runeBuffSec; else if (k === 2) h.renew = 10;
-      else for (const o of this.heroes) if (o.team === h.team) { this.giveGold(o, 80 + this.t * 0.2, o === h ? h : null); this.giveXp(o, 60); }
+      else if (k === 3) for (const o of this.heroes) if (o.team === h.team) { this.giveGold(o, 80 + this.t * 0.4, o === h ? h : null); this.giveXp(o, 60); }
       this.ev('rune', h.id, k);
+      this.gain(h.team, 'rune', h, h, k === 4 ? 3 : 1);
       break;
     }
     if (this.tick % 10 === 0) {
@@ -1129,14 +1225,13 @@ export class Sim {
         for (const c of this.camps) if (c.alive <= 0 && this.t >= c.next) this.spawnCamp(c);
         if (!this.boss.unit && this.t >= this.boss.next) {
           const b = this.spawn(U.boss, 2, MAP.pit.x, MAP.pit.z);
-          b.max = b.hp = Math.round(b.max * (1 + Math.max(0, this.t - R.bossFirstSec) / 600)); b.home = MAP.pit; b.slamT = 4; b.face = 0;
+          b.max = b.hp = Math.round(b.max * (1 + Math.max(0, this.t - R.bossFirstSec) / 240)); b.home = MAP.pit; b.slamT = 4; b.face = 0;
           this.boss.unit = b; this.ev('bossup');
         }
       }
       for (const h of this.heroes) if (h.autoBuy) this.autoShop(h);
     }
-    if (this.tick % 200 === 0) this.timeline.push([this.material(0), this.material(1)]);
-    if (this.t >= this.limit) this.finish(this.material(0) >= this.material(1) ? 0 : 1, 'time');
+    if (this.tick % 100 === 0) this.timeline.push([this.material(0), this.material(1)]);
   }
   material(team) {
     let m = this.score[team] * 100;
@@ -1150,14 +1245,14 @@ export class Sim {
     this.wave++;
     const count = [0, 0];
     for (const u of this.units) if (u.k === K.creep && !u.dead && !u.owner) count[u.team]++;
-    const grow = 1 + this.wave * 0.045;
+    const grow = 1 + this.wave * 0.07;
     for (let team = 0; team < 2; team++) for (let lane = 0; lane < 3; lane++) {
       if (count[team] > R.maxCreepsPerSide) break;
       const promoted = this.towers.some(t => t.team !== team && t.lane === lane && t.tier === 1 && t.dead);
       const list = [U.footman, U.footman, U.footman, U.archer];
       if (this.wave % R.siegeEvery === 0) list.push(U.siege);
       list.forEach((type, n) => {
-        const L = laneLength(lane), s = 1.5 - n * 0.7 + 2;
+        const L = laneLength(lane), s = 1.5 - n * 0.7 + 2 + (this.wave === 1 ? R.firstWaveLead : 0);
         const p = lanePoint(lane, team ? L - s : s);
         const q = nearestOpen(p.x + ((n % 3) - 1) * 0.7, p.z);
         const u = this.spawn(type, team, q.x, q.z);
@@ -1170,7 +1265,7 @@ export class Sim {
   }
   spawnCamp(c) {
     const list = c.kind ? [U.golem, U.wisp] : [U.imp, U.imp, U.imp];
-    const g = 1 + this.t / 600;
+    const g = 1 + this.t / 300;
     list.forEach((type, n) => {
       const a = n * 2.1, p = nearestOpen(c.x + Math.cos(a) * 0.8, c.z + Math.sin(a) * 0.8);
       const u = this.spawn(type, 2, p.x, p.z);
@@ -1196,6 +1291,7 @@ export class Sim {
     let s = u.speed;
     if (u.haste > 0) s *= 1 + u.hasteAmt;
     if (u.runeHaste > 0) s *= 1.4;
+    else if (u.k === K.hero && this.t - u.lastCombat > R.marchDelaySec) s *= 1 + R.marchHaste;
     if (u.slow > 0) s *= 1 - u.slowAmt;
     return s;
   }
@@ -1231,7 +1327,7 @@ export class Sim {
     for (const k in u.itemCd) if (u.itemCd[k] > 0) u.itemCd[k] -= DT;
     if (u.recallCd > 0) u.recallCd -= DT;
     if (u.aegis > 0) u.aegis -= DT;
-    if (this.t > R.openingSec) { const g = R.goldPerSec * DT * this.income[u.team]; u.gold += g; u.earned += g; if (this.tick % 20 === 0) this.giveXp(u, R.xpPerSec); }
+    if (this.t > R.openingSec) { const g = R.goldPerSec * DT * this.income[u.team] * this.pace; u.gold += g; u.earned += g; if (this.tick % 20 === 0) this.giveXp(u, R.xpPerSec); }
     if (u.charges < u.maxCharges) { u.chargeT += DT; if (u.chargeT >= u.recharge) { u.chargeT = 0; u.charges++; } } else u.chargeT = 0;
     u.moving = false;
     if (u.dead) {
@@ -1248,7 +1344,7 @@ export class Sim {
     if (u.dead) return;
     for (const k of TIMERS) if (u[k] > 0) u[k] -= DT;
     if (u.promo > 0) { u.promo -= DT; if (u.promo <= 0) { u.promo = 0; this.recalc(u); } }
-    u.hp = Math.min(u.max, u.hp + (u.regen + (u.renew > 0 ? u.max * 0.08 : 0) + (u.salve > 0 ? 320 / 6 : 0)) * DT);
+    u.hp = Math.min(u.max, u.hp + (u.regen + (u.renew > 0 ? u.max * 0.08 : 0) + (u.salve > 0 ? 320 / 6 : 0) + (this.t - u.lastCombat > R.marchDelaySec ? u.max * R.restRegen : 0)) * DT);
     u.mana = Math.min(u.maxMana, u.mana + (u.mregen + (u.renew > 0 ? u.maxMana * 0.06 : 0)) * DT);
     const home = MAP.fountains[u.team], away = MAP.fountains[1 - u.team];
     if (dist(u, home) < R.fountainRadius) { u.hp = Math.min(u.max, u.hp + u.max * R.fountainHealPerSec * DT); u.mana = Math.min(u.maxMana, u.mana + u.maxMana * R.fountainHealPerSec * DT); }
@@ -1548,6 +1644,8 @@ export class Sim {
 }
 
 const TMP = { x: 0, z: 0 }, TMP2 = { x: 0, z: 0 };
+const NO_PERK = {};
+export const INC_KINDS = ['move', 'pawns', 'check', 'rune', 'kill', 'tower', 'boss', 'steal'];
 const TIMERS = ['lock', 'tempo', 'decree', 'hidden', 'immune', 'fury', 'renew', 'runeHaste', 'salve', 'fort'];
 
 // Order in which court squares survive: centre first, then outward, home side last to fall.

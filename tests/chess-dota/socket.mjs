@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { fixture } from '../realtime/helpers.mjs';
-import { LIVE_MODE, ROOM_MODE, OPT, POSE, encodeCmd, packPose, makeView, apply } from '../../games/chess-dota/core/wire.js';
+import { LIVE_MODE, ROOM_MODE, OPT, withStage, POSE, encodeCmd, packPose, makeView, apply } from '../../games/chess-dota/core/wire.js';
 
 const path = '/realtime/v1/games/chess-dota';
 async function guest(app, pick = 0, opt = OPT.coop) {
@@ -38,6 +38,7 @@ test('a public court seats allies and rivals, fills with bots and applies orders
   const a = await live(app, 2, OPT.coop); await a.put();
   await a.see();
   assert.equal(a.me().type, 2); assert.equal(a.v.heroes.length, 6);
+  assert.deepEqual(a.v.base, [180, 180]); assert.equal(a.v.inc, 2);
   const b = await live(app, 3, OPT.coop); assert.equal(b.roomId, a.roomId); await b.put();
   const c = await live(app, 1, OPT.versus); await c.put();
   await b.see(v => humans(v) === 3); await c.see(v => humans(v) === 3); await a.see(v => humans(v) === 3);
@@ -53,6 +54,8 @@ test('a public court seats allies and rivals, fills with bots and applies orders
   await a.put([{ t: 'buy', i: 1 }]); await a.put([{ t: 'cast', i: 0, x: a.me().x, z: a.me().z }]);
   await a.see(v => v.heroes[a.me().slot].ack === 2);
   assert.deepEqual(a.me().items, [1]); assert.ok(a.me().cds[0] > 0);
+  for (let i = 0; i < 8; i++) app.advance(250);
+  await b.see(v => v.clock[0] < 180 && v.clock[1] < 180);
 
   a.raw({ r: 1, h: 0, o: 0, n: 9, p: [0, 0, 0, 0, 0], c: [[99, 1]] });
   assert.equal((await a.next('error')).code, 'invalid');
@@ -87,11 +90,26 @@ test('private courts need a code, honour the host’s sides and survive a reconn
   await a.see(v => humans(v) === 1);
 });
 
-test('records and checkmate scores are stored', async t => {
+test('a private court can challenge a ladder rival together', async t => {
+  const app = await fixture(t), a = await guest(app, 0, withStage(0, 6)), b = await guest(app, 1, 0);
+  const { view } = await a.control('room.create', { mode: ROOM_MODE });
+  a.roomId = b.roomId = view.roomId;
+  await b.control('room.join', { mode: ROOM_MODE, code: view.code });
+  await a.control('room.start', { roomId: a.roomId }); app.advance(3100);
+  await a.put(); await b.put(); await a.put();
+  await b.see(); b.seat = b.box.me;
+  assert.equal(b.v.stage, 6); assert.equal(b.v.inc, 1); assert.equal(b.me().team, 0);
+});
+
+test('records, ladder progress and blitz scores are stored', async t => {
   const app = await fixture(t), g = await app.guest(path);
   const data = { best: 9000, wins: 2, games: 3, live: 1, kills: 30, mates: 5 };
   assert.equal((await g.call('/saves/auto', { method: 'PUT', version: 0, body: { schemaVersion: 1, data } })).status, 200);
   assert.equal((await g.call('/saves/auto', { method: 'PUT', version: 1, body: { schemaVersion: 1, data: { ...data, wins: 9 } } })).status, 422);
+  const next = { ...data, best: 0, rung: 2, stars: [3, 1, 0, 0, 0, 0, 0, 0], rating: 1224, rated: 1 };
+  assert.equal((await g.call('/saves/auto', { method: 'PUT', version: 1, body: { schemaVersion: 2, data: { ...next, rung: 3 } } })).status, 422);
+  assert.equal((await g.call('/saves/auto', { method: 'PUT', version: 1, body: { schemaVersion: 2, data: next } })).status, 200);
+  assert.equal((await g.post('/boards/ladder-v1/scores', { runId: randomUUID(), score: 9000, stats: {} })).status, 200);
   assert.equal((await g.post('/boards/mate-v1/scores', { runId: randomUUID(), score: 9000, stats: {} })).status, 200);
   assert.equal((await g.post('/boards/mate-v1/scores', { runId: randomUUID(), score: 100001, stats: {} })).status, 422);
 });

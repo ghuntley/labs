@@ -4,8 +4,9 @@ import { R, DT } from './rules.js';
 import { HEROES, ITEMS, UNITS, U } from './data.js';
 import { W, H, MAP } from './map.js';
 import { K, S, statusBits } from './sim.js';
+import { LADDER } from './ladder.js';
 
-export const LIVE_MODE = 'blitz-v1', ROOM_MODE = 'court-v1';
+export const LIVE_MODE = 'blitz-v2', ROOM_MODE = 'court-v2';
 export const MAX_BATCH = 6;
 const int = (n, a, b) => Number.isSafeInteger(n) && n >= a && n <= b;
 const exact = (o, keys) => o !== null && typeof o === 'object' && !Array.isArray(o) && Object.keys(o).length === keys.length && keys.every(k => Object.hasOwn(o, k));
@@ -56,10 +57,14 @@ export function decodeCmd(a) {
 // p: pose [x, z, face, epoch, flags], c: orders
 const KEYS = ['r', 'h', 'o', 'n', 'p', 'c'];
 export const OPT = { versus: 1, manual: 2, autobuy: 4, coop: 8 };
+// A private host's chosen ladder rival rides above the option bits.
+export const withStage = (o, stage) => (o & 15) | ((stage >= 0 && stage < LADDER.length ? stage + 1 : 0) << 4);
+export const stageOf = o => (o >> 4) - 1;
+const MAX_OPT = (LADDER.length << 4) | 15;
 export const POSE = { moving: 1, idle: 2 };
 export function validPacket(m) {
   if (!exact(m, KEYS)) return false;
-  if (!int(m.r, 0, 1e6) || !int(m.h, 0, HEROES.length) || !int(m.o, 0, 15) || !int(m.n, 0, 1e7)) return false;
+  if (!int(m.r, 0, 1e6) || !int(m.h, 0, HEROES.length) || !int(m.o, 0, MAX_OPT) || !int(m.n, 0, 1e7)) return false;
   const p = m.p;
   if (!Array.isArray(p) || p.length !== 5 || !int(p[0], 0, QX) || !int(p[1], 0, QZ) || !int(p[2], 0, 255) || !int(p[3], 0, 1e7) || !int(p[4], 0, 3)) return false;
   return Array.isArray(m.c) && m.c.length <= MAX_BATCH && m.c.length <= m.n && m.c.every(c => decodeCmd(c) !== null);
@@ -72,7 +77,7 @@ export const unpackPose = p => ({ x: uq(p[0]), z: uq(p[1]), face: unpackFace(p[2
 // ---------- events ----------
 export const EVENTS = ['aegis', 'arrive', 'blast', 'bless', 'boss', 'bossup', 'burst', 'buy', 'capture', 'cast', 'check', 'collapse', 'die', 'end', 'exposed',
   'forked', 'gambit', 'gold', 'heal', 'hit', 'item', 'kill', 'kstep', 'land', 'level', 'net', 'ping', 'poof', 'recall', 'respawn', 'ride', 'roar', 'rune',
-  'runes', 'summon', 'swing', 'tower', 'trouble', 'unrecall', 'wave', 'joined', 'left'];
+  'runes', 'summon', 'swing', 'tower', 'trouble', 'unrecall', 'wave', 'joined', 'left', 'inc', 'sudden'];
 const EV = Object.fromEntries(EVENTS.map((e, i) => [e, i]));
 export const REASONS = ['mate', 'time', 'resign'];
 
@@ -135,17 +140,20 @@ export function encode(sim, log, serial = 1) {
   }
   const z = sim.zones.map(o => [o.id, o.code, o.shape, o.team, q(o.x), q(o.z), q(o.r), q(o.w || 0), Math.round(o.t * 100), Math.round(o.delay * 100), Math.round(o.dur * 100), o.follow ? o.follow.id : 0]);
   const out = {
-    s: serial, k: sim.tick, w: sim.winner, y: Math.max(0, REASONS.indexOf(sim.reason)), sc: sim.score, tr: sim.trouble ? 1 : 0, ta: Math.round(sim.troubleAt),
+    s: serial, k: sim.tick, w: sim.winner, y: Math.max(0, REASONS.indexOf(sim.reason)), sc: sim.score, tr: sim.trouble ? 1 : 0,
+    // clocks in centiseconds, bases, increment, tempo holder and its time, flags, trouble threshold, ladder rung, time banked
+    ck: [Math.ceil(sim.clock[0] * 100), Math.ceil(sim.clock[1] * 100), sim.base[0], sim.base[1], sim.inc, sim.holder(), ds(sim.tempoT),
+      (sim.sudden ? 1 : 0) | (sim.t >= R.clockStartSec && sim.winner < 0 ? 2 : 0), sim.troubleSec, sim.stage, Math.round(sim.banked[0]), Math.round(sim.banked[1])],
     b: [Math.ceil(sim.teamBuff[0]), Math.ceil(sim.teamBuff[1]), sim.boss.unit ? 0 : Math.max(1, Math.ceil(sim.boss.next - sim.t))],
     r: sim.runes.map(r => r.kind), h, t, g: k, c, p: s, z, e: log ? log.list.map(l => l.row) : [],
   };
-  if (sim.winner >= 0) out.f = { st: sim.heroes.map(u => [Math.round(u.dmgDone), Math.round(u.towerDmg), Math.round(u.healDone), u.checks]), tl: sim.timeline.slice(-80) };
+  if (sim.winner >= 0) out.f = { st: sim.heroes.map(u => [Math.round(u.dmgDone), Math.round(u.towerDmg), Math.round(u.healDone), u.checks, Math.round(u.timeWon)]), tl: sim.timeline.slice(-80) };
   return out;
 }
 
 // ---------- view ----------
 export function makeView() {
-  return { serial: -1, tick: 0, t: 0, winner: -1, reason: '', score: [0, 0], trouble: false, troubleAt: R.timeTroubleSec, buff: [0, 0], bossIn: 0,
+  return { serial: -1, tick: 0, t: 0, winner: -1, reason: '', score: [0, 0], trouble: false, clock: [R.clockSec, R.clockSec], base: [R.clockSec, R.clockSec], inc: R.incSec, tempo: -1, tempoT: 0, sudden: false, ticking: false, troubleSec: R.troubleSec, stage: -1, banked: [0, 0], buff: [0, 0], bossIn: 0,
     runes: [-1], heroes: [], towers: [], kings: [], creeps: new Map(), shots: new Map(), zones: new Map(), byId: new Map(), final: null, seen: 0, events: [], fresh: true };
 }
 function track(o, x, z, snap) {
@@ -163,7 +171,9 @@ export function apply(v, m, { all = false } = {}) {
   const moved = m.k !== v.tick;
   v.gap = fresh ? 0 : (m.k - v.tick) * DT;
   v.tick = m.k; v.t = m.k * DT; v.winner = m.w; v.reason = m.w >= 0 ? REASONS[m.y] : '';
-  v.score = m.sc; v.trouble = !!m.tr; v.troubleAt = m.ta; v.buff = [m.b[0], m.b[1]]; v.bossIn = m.b[2]; v.runes = m.r;
+  v.score = m.sc; v.trouble = !!m.tr;
+  const ck = m.ck;
+  if (ck) { v.clock = [ck[0] / 100, ck[1] / 100]; v.base = [ck[2], ck[3]]; v.inc = ck[4]; v.tempo = ck[5]; v.tempoT = ck[6] / 10; v.sudden = !!(ck[7] & 1); v.ticking = !!(ck[7] & 2); v.troubleSec = ck[8]; v.stage = ck[9]; v.banked = [ck[10], ck[11]]; } v.buff = [m.b[0], m.b[1]]; v.bossIn = m.b[2]; v.runes = m.r;
   const place = (o, x, z) => { if (moved || fresh) track(o, x, z, fresh || Math.abs(x - o.x) + Math.abs(z - o.z) > 6); else { o.x = x; o.z = z; } };
   const nT = MAP.towers.length;
   m.t.forEach((r, i) => {
@@ -229,6 +239,9 @@ export function apply(v, m, { all = false } = {}) {
   if (m.f) v.final = m.f;
   return v;
 }
+
+// Seconds lost per second, as the simulation drains them.
+export const drainOf = (v, team) => (!v.ticking || v.winner >= 0 ? 0 : v.tempo < 0 ? 1 : v.tempo === team ? 0 : R.pressDrain);
 
 // Shared helpers over a view hero.
 export const talentPending = h => { for (let t = 0; t < 2; t++) if (h.lvl >= R.talentLevels[t] && !(h.talents & (3 << (t * 2)))) return t; return -1; };

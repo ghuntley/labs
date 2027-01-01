@@ -1,5 +1,5 @@
 // End-to-end checks with real input against serve-realtime:
-// node tests/chess-dota/browser.mjs   (CHROME, playwright-core on NODE_PATH, GAMBIT_URL, ONLY=desktop|touch|online|capture, SHOTS=dir)
+// node tests/chess-dota/browser.mjs   (CHROME, playwright-core on NODE_PATH, GAMBIT_URL, ONLY=desktop|ladder|touch|online|capture, SHOTS=dir)
 import { createRequire } from 'node:module';
 import assert from 'node:assert/strict';
 const { chromium } = createRequire(import.meta.url)('playwright-core');
@@ -8,12 +8,15 @@ const only = process.env.ONLY, shots = process.env.SHOTS;
 const browser = await chromium.launch({ executablePath: process.env.CHROME, args: ['--no-sandbox', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 const errors = [];
 
-async function open({ mobile, offline, q = '?q=min' } = {}) {
+async function open({ mobile, offline, q = '?q=min', save, hook } = {}) {
   const ctx = await browser.newContext(mobile ? { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true } : { viewport: { width: 1280, height: 760 } });
   const p = await ctx.newPage();
+  if (save) await p.addInitScript(d => { if (!localStorage.getItem('labs.chess-dota.auto-v1')) localStorage.setItem('labs.chess-dota.auto-v1', JSON.stringify({ data: d, rev: 'local:0', dirty: true })); }, save);
   p.on('pageerror', e => errors.push(String(e.stack || e)));
   p.on('console', m => { if (/Shader Error|GL_INVALID|WebGLProgram/.test(m.text()) || (m.type() === 'error' && !/Failed to load resource|WebSocket/.test(m.text()))) errors.push(m.text()); });
   if (offline) await p.route('**/sdk/labs.js', r => r.abort());
+  // lets a check end a real, saved match early
+  if (hook) await p.route('**/chess-dota/js/main.js', async r => { const res = await r.fetch(); await r.fulfill({ response: res, body: (await res.text()) + '\nwindow.__app = app;' }); });
   await p.goto(url + q);
   return p;
 }
@@ -34,7 +37,13 @@ async function desktop() {
   await screen(p, 'title');
   await p.click('#hero-2'); assert.match(await p.textContent('#hero-info'), /Castellan/);
   await p.click('.kitb[data-i="3"]'); assert.match(await p.textContent('#kit-info'), /Seventh Rank/);
-  await p.click('#lv-1'); assert.match(await p.textContent('#play-sub'), /Rook · 3v3 with Club/);
+  assert.match(await p.textContent('#play-sub'), /Rook vs Bramble · 3\+2/);
+  // later rivals are locked
+  await p.click('#rung-3', { force: true }); assert.match(await p.textContent('#record'), /locked/);
+  assert.equal(await p.textContent('#rival-name'), 'Bramble');
+  await p.click('#m-ladder'); assert.equal(await p.locator('.step').count(), 8); assert.equal(await p.locator('.step.locked').count(), 7);
+  await p.click('#lad-jump'); await p.click('#op-2', { force: true }); assert.equal(await p.getAttribute('#op-0', 'aria-checked'), 'true');
+  await shot(p, 'ladder'); await p.click('#panel-close');
   // settings persist and keys rebind
   await p.click('#m-settings');
   await p.click('.keyrow[data-a=buy]'); await p.keyboard.press('KeyY');
@@ -46,6 +55,8 @@ async function desktop() {
   await p.click('#play'); await screen(p, 'play');
   await p.waitForSelector('#guide:not([hidden])');
   let i = await info(p); assert.equal(i.type, 2); assert.equal(i.heroes.length, 6);
+  assert.equal(i.stage, 0); assert.equal(i.heroes[3].name, 'Bramble');
+  await wait(p, () => gambitProbe.info().clock[0] < 179); assert.match(await p.textContent('#clock-a'), /^[12]:\d\d$/);
   await frames(p);
   // click to move, arrows to steer
   let s = await at(p, i.x, i.z - 5); await p.mouse.click(s.x, s.y); await moved(p, i, 3);
@@ -71,7 +82,7 @@ async function desktop() {
   await p.keyboard.press('KeyF'); await wait(p, () => { const i = gambitProbe.info(); return Math.hypot(i.x - i.home.x, i.z - i.home.z) < 1; });
   // pause freezes the clock
   await p.keyboard.press('Escape'); await screen(p, 'pause');
-  const t0 = (await info(p)).t; await p.waitForTimeout(500); assert.equal((await info(p)).t, t0);
+  const t0 = await info(p); await p.waitForTimeout(500); assert.equal((await info(p)).t, t0.t); assert.deepEqual((await info(p)).clock, t0.clock);
   await p.click('#resume'); await screen(p, 'play');
   await leave(p);
   await p.reload(); await screen(p, 'title');
@@ -95,10 +106,59 @@ async function desktop() {
   await screen(q, 'title'); await q.click('#play'); await screen(q, 'play');
   await wait(q, () => document.body.dataset.screen === 'results', null, 120000);
   assert.equal(await q.textContent('#results h1'), 'Victory'); assert.equal(await q.locator('#results tbody tr').count(), 6);
+  assert.match(await q.textContent('#r-unlock'), /Tamsin unlocked/); assert.match(await q.textContent('#r-again'), /Tamsin/);
   await shot(q, 'results');
-  await q.click('#r-again'); await screen(q, 'play'); await hud(q, '+h.t < 40');
+  await q.click('#r-again'); await screen(q, 'play'); await hud(q, '+h.t < 40 && +h.stage === 1');
   await q.context().close();
   console.log('desktop ok');
+}
+
+async function ladder() {
+  // flagging loses and does not advance
+  const f = await open({ q: '?q=min&quick=flag&speed=2' });
+  await screen(f, 'title'); await f.click('#play'); await screen(f, 'play');
+  await f.waitForSelector('#clk-a.low'); assert.match(await f.textContent('#clock-a'), /^0:\d\d\.\d$/);
+  await wait(f, () => document.body.dataset.screen === 'results');
+  assert.equal(await f.textContent('#results h1'), 'Defeat'); assert.match(await f.textContent('#r-how'), /ran out of time/);
+  assert.equal(await f.textContent('#r-ca'), '0:00.0'); assert.equal(await f.textContent('#r-again'), 'Try again');
+  await shot(f, 'flagged');
+  await f.click('#r-menu'); await screen(f, 'title');
+  assert.equal(await f.getAttribute('#title', 'data-rung'), '0');
+  await f.context().close();
+
+  // saved progress survives a reload, opens rematches and openings
+  const save = { best: 4000, wins: 2, games: 3, live: 0, kills: 9, mates: 3, rung: 2, stars: [3, 2, 0, 0, 0, 0, 0, 0], rating: 1200, rated: 0 };
+  const p = await open({ save });
+  await screen(p, 'title'); await p.waitForSelector('#labs-open');
+  assert.equal(await p.textContent('#rival-name'), 'Fenwick');
+  await p.click('#rung-0'); assert.equal(await p.textContent('#rival-name'), 'Bramble');
+  await p.click('#m-ladder'); await p.click('#op-2'); await shot(p, 'ladder-saved');
+  await p.click('#go-2'); await screen(p, 'play');
+  const i = await info(p); assert.equal(i.stage, 2); assert.equal(i.charges, 4, 'King’s Gambit adds a charge to the Knight’s three');
+  await p.keyboard.press('Escape'); await screen(p, 'pause'); assert.match(await p.textContent('#pause-kit'), /Hustle/);
+  await p.click('#p-quit'); await p.click('#p-quit'); await screen(p, 'title');
+  await p.reload(); await screen(p, 'title'); await p.waitForSelector('#labs-open');
+  assert.match(await p.textContent('#play-sub'), /Fenwick.*King’s Gambit/);
+  await p.click('#m-live'); assert.match(await p.textContent('#live-rating'), /1200/);
+  await p.context().close();
+
+  // a record from before the ladder still loads
+  const o = await open({ save: { best: 9000, wins: 2, games: 3, live: 1, kills: 30, mates: 5 }, offline: true });
+  await screen(o, 'title'); assert.match(await o.textContent('#record'), /2 wins in 3/); assert.equal(await o.textContent('#rival-name'), 'Bramble');
+  await o.context().close();
+
+  // a real win is written through the shared save slot, migrating an old record
+  const w = await open({ save: { best: 9000, wins: 2, games: 3, live: 1, kills: 30, mates: 5 }, hook: true });
+  await screen(w, 'title'); await w.waitForSelector('#labs-open');
+  await w.click('#play'); await screen(w, 'play');
+  await w.evaluate(() => { const g = __app.game, k = g.s.sim.kings[1]; g.s.sim.expose(k); k.fall = 1.45; g.s.sim.step(); g.s.snap(); g.s.dirty = true; });
+  await screen(w, 'results'); assert.match(await w.textContent('#r-unlock'), /Tamsin unlocked/);
+  await wait(w, () => JSON.parse(localStorage.getItem('labs.chess-dota.auto-v1')).data.rung === 1);
+  await w.waitForTimeout(800);
+  await w.reload(); await screen(w, 'title'); await w.waitForSelector('#labs-open');
+  assert.equal(await w.textContent('#rival-name'), 'Tamsin'); assert.match(await w.textContent('#record'), /3 wins in 4/);
+  await w.context().close();
+  console.log('ladder ok');
 }
 
 async function touch() {
@@ -109,6 +169,7 @@ async function touch() {
   const tap = async (x, y) => { await T('Start', { x, y }); await p.waitForTimeout(40); await T('End'); await p.waitForTimeout(80); };
   await screen(p, 'title');
   await p.tap('#hero-2'); assert.match(await p.textContent('#hero-info'), /Rook/);
+  await p.tap('#m-ladder'); await p.waitForSelector('#go-0'); await shot(p, 'touch-ladder'); await p.tap('#panel-close');
   // offline private play explains itself
   await p.tap('#m-private'); await p.tap('#pv-code'); await p.keyboard.type('abc'); assert.equal(await p.inputValue('#pv-code'), 'abc');
   await p.tap('#pv-join'); assert.match(await p.textContent('#pv-err'), /eight/);
@@ -186,6 +247,8 @@ async function online() {
   assert.equal(ia.team, ib.team); assert.equal(ia.type, 0); assert.equal(ib.type, 3);
   assert.equal(ia.heroes.filter(h => h.bot).length, 4);
   assert.match(await a.textContent('#net'), /2 players/);
+  assert.deepEqual(ia.base, [180, 180]); assert.equal(ia.stage, -1);
+  await wait(b, () => gambitProbe.info().clock[0] < 179.5);
   // movement predicted here and seen there
   const fwd = ia.team ? 1 : -1;
   await frames(a);
@@ -201,8 +264,8 @@ async function online() {
   await wait(a, () => { const i = gambitProbe.info(); return Math.hypot(i.x - i.sx, i.z - i.sz) < 0.5; });
   await a.keyboard.press('KeyG'); await wait(b, () => /Attack here/.test(document.getElementById('toasts').textContent));
   await shot(a, 'online-a'); await shot(b, 'online-b');
-  // switching sides in the opening minute
-  if ((await info(b)).t < 55) { await b.tap('#h-menu'); await b.tap('#p-side'); await hud(b, `+h.team !== a`, ib.team); await screen(b, 'play'); }
+  // switching sides early on
+  if ((await info(b)).t < 25) { await b.tap('#h-menu'); await b.tap('#p-side'); await hud(b, `+h.team !== a`, ib.team); await screen(b, 'play'); }
   await leave(b, 'tap'); await hud(a, "h.humans === '1'");
   await leave(a);
   // private court by code, rival sides
@@ -215,7 +278,16 @@ async function online() {
   ia = await info(a); ib = await info(b); assert.notEqual(ia.team, ib.team);
   await wait(b, t => gambitProbe.info().t > t + 1, ib.t);
   await b.tap('#ab-2'); await wait(b, () => gambitProbe.info().cds[2] > 0);
-  await leave(b, 'tap'); await hud(a, "h.humans === '1'");
+  assert.equal(ia.stage, -1);
+  await leave(b, 'tap'); await hud(a, "h.humans === '1'"); await leave(a);
+  // private court on one side against a ladder rival
+  await a.click('#m-private'); await a.click('#pv-create');
+  await wait(a, () => document.getElementById('l-code').textContent.length === 8);
+  await b.tap('#m-private'); await b.fill('#pv-code', await a.textContent('#l-code')); await b.tap('#pv-join');
+  await a.waitForSelector('#l-start:not([disabled])'); await a.selectOption('#l-pick', '-1'); await a.selectOption('#l-pick', '0'); await shot(a, 'lobby-coop'); await a.click('#l-start');
+  await Promise.all([hud(a, "h.online === '1' && h.stage === '0'"), hud(b, "h.online === '1' && h.stage === '0'")]);
+  ia = await info(a); ib = await info(b); assert.equal(ia.team, ib.team); assert.equal(ib.heroes[3].name, 'Bramble');
+  await leave(b, 'tap'); await leave(a);
   await a.context().close(); await b.context().close();
   console.log('online ok');
 }
@@ -238,16 +310,24 @@ async function capture() {
       out.spots = T.game.ckSpots.length; T.game.meta.clean = true;
       T.slay(k.id, 0); T.skip(2);
       out.mate = T.sim.reason === 'mate' && T.scene.corpses.some(c => c.king);
+      // the clocks, tempo and a fallen flag through the HUD
+      T.reset({ seed: 4, stage: true, hud: true, rival: 2, time: 30, clocks: [12, 90] });
+      T.put(0, 19.5, 32); T.put(3, 20.5, 30); T.skip(0.3); T.slay(3, 0); T.skip(0.8); T.step();
+      out.tempo = document.getElementById('clk-a').classList.contains('held') && document.querySelectorAll('#clk-a .pop').length > 0;
+      T.sim.tempoT = 0; T.clocks(60, 0.5); T.skip(1.5); T.step();
+      out.flag = T.sim.reason === 'time' && /Flagged/.test(document.getElementById('finale').textContent);
+      const L = T.ladder, d0 = L.record(2), d1 = L.fold(d0, { won: true, stage: 2, reason: 'mate', t: 100, kills: 1, hero: 0 });
+      out.ui = /Odile unlocked/.test(L.resultBlock(T.app.portraits, d0, d1, 2, true, 3)) && /Caissa/.test(L.ladderPanel(T.app.portraits, d1, 3, 0));
       return out;
     });
     await p.context().close(); return r;
   };
   const [x, y] = [await grab(), await grab()];
-  assert.ok(x.ev > 0); assert.ok(x.px > 10000); assert.ok(x.spots > 0); assert.ok(x.mate, 'the mated King topples'); assert.equal(x.pos, y.pos); assert.equal(x.ev, y.ev);
+  assert.ok(x.ev > 0); assert.ok(x.px > 10000); assert.ok(x.spots > 0); assert.ok(x.mate, 'the mated King topples'); assert.ok(x.tempo && x.flag && x.ui, JSON.stringify(x)); assert.equal(x.pos, y.pos); assert.equal(x.ev, y.ev);
   console.log('capture ok');
 }
 
 try {
-  for (const [n, f] of Object.entries({ desktop, touch, online, capture })) if (!only || only === n) await f();
+  for (const [n, f] of Object.entries({ desktop, ladder, touch, online, capture })) if (!only || only === n) await f();
   assert.deepEqual(errors, []);
 } finally { await browser.close(); }

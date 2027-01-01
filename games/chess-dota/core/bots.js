@@ -5,48 +5,65 @@ import { MAP, W, lanePoint, laneLength, laneProject, nearestLane, blockedCell, n
 import { K } from './sim.js';
 
 export const LEVELS = [
-  { name: 'Novice', think: 0.6, aim: 1.3, cast: 0.35, dodge: 0.1, lastHit: 0.3, aggro: 0.7, retreat: 0.22, income: 0.8, gambit: 0.3 },
-  { name: 'Club', think: 0.4, aim: 0.7, cast: 0.6, dodge: 0.4, lastHit: 0.6, aggro: 0.9, retreat: 0.28, income: 1, gambit: 0.6 },
-  { name: 'Master', think: 0.28, aim: 0.35, cast: 0.85, dodge: 0.7, lastHit: 0.85, aggro: 1, retreat: 0.3, income: 1.1, gambit: 0.85 },
-  { name: 'Grandmaster', think: 0.2, aim: 0.12, cast: 1, dodge: 0.9, lastHit: 1, aggro: 1.1, retreat: 0.3, income: 1.3, gambit: 1 },
+  { name: 'Novice', think: 0.6, aim: 1.3, cast: 0.35, dodge: 0.1, lastHit: 0.3, aggro: 0.8, retreat: 0.2, income: 0.8, gambit: 0.3, push: 0.6 },
+  { name: 'Club', think: 0.4, aim: 0.7, cast: 0.6, dodge: 0.4, lastHit: 0.6, aggro: 1, retreat: 0.26, income: 1, gambit: 0.6, push: 0.8 },
+  { name: 'Master', think: 0.28, aim: 0.35, cast: 0.85, dodge: 0.7, lastHit: 0.85, aggro: 1.08, retreat: 0.28, income: 1.1, gambit: 0.85, push: 0.95 },
+  { name: 'Grandmaster', think: 0.2, aim: 0.12, cast: 1, dodge: 0.9, lastHit: 1, aggro: 1.15, retreat: 0.28, income: 1.3, gambit: 1, push: 1.1 },
 ];
+// A continuous skill from 0 (Novice) to 1 (Grandmaster), blended between the named levels.
+export function skill(x) {
+  const f = Math.max(0, Math.min(1, x)) * (LEVELS.length - 1), i = Math.min(LEVELS.length - 2, Math.floor(f)), k = f - i;
+  const A = LEVELS[i], B = LEVELS[i + 1], o = { name: (k < 0.5 ? A : B).name, skill: x };
+  for (const key in A) if (key !== 'name') o[key] = A[key] + (B[key] - A[key]) * k;
+  return o;
+}
+const levelOf = l => (l && typeof l === 'object' ? l : LEVELS[l] || LEVELS[1]);
 const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 const frac = u => u.hp / u.max;
 
 // Shared plan for one side.
 class Team {
-  constructor(sim, team) { this.sim = sim; this.team = team; this.mode = 'lane'; this.lane = 1; this.t = 0; this.until = 0; this.rally = null; }
+  constructor(sim, team, bots) { this.sim = sim; this.team = team; this.bots = bots; this.mode = 'lane'; this.lane = 1; this.t = 0; this.until = 0; this.rally = null; this.urgent = false; }
   update() {
     const s = this.sim, me = this.team, foe = 1 - me;
     if ((this.t -= DT) > 0) return;
     this.t = 1;
     const mine = s.heroes.filter(h => h.team === me), theirs = s.heroes.filter(h => h.team === foe);
-    const up = mine.filter(h => !h.dead), down = theirs.filter(h => h.dead && h.respawn > 4).length;
+    const up = mine.filter(h => !h.dead), down = theirs.filter(h => h.dead && h.respawn > 2.5).length;
     const king = s.kings[me], eking = s.kings[foe];
+    const L = levelOf(this.bots.levels[me]);
+    // Behind on the clock with little left: all in.
+    const left = s.clock[me], lead = left - s.clock[foe];
+    this.urgent = (left < 50 && lead < 3) || (left < 80 && lead < -15);
     if (this.rally && s.t > this.rally.until) this.rally = null;
     // Defend the court or a threatened inner tower.
     const raiders = theirs.filter(h => !h.dead && dist(h, king) < 11);
     const creepsHome = s.units.filter(u => u.k === K.creep && !u.dead && u.team === foe && dist(u, king) < 8).length;
-    if (king.exposed && (raiders.length || creepsHome >= 3)) { this.set('defend', king, 4); return; }
-    for (const t of s.towers) {
+    // Race instead of defending when their King is weaker or our flag is about to fall.
+    const race = eking.exposed && (frac(eking) < frac(king) - 0.15 || (this.urgent && left < 25));
+    if (king.exposed && !race && (raiders.length || creepsHome >= 3)) { this.set('defend', king, 3); return; }
+    if (!this.urgent) for (const t of s.towers) {
       if (t.team !== me || t.dead || s.t - (t.lastHurt ?? -99) > 3) continue;
       const n = theirs.filter(h => !h.dead && dist(h, t) < 8).length;
-      if (n >= 2 || (n >= 1 && t.tier === 1 && frac(t) < 0.7)) { this.set('defend', t, 5, t.lane); return; }
+      if (n >= 2 || (n >= 1 && t.tier === 1 && frac(t) < 0.7)) { this.set('defend', t, 4, t.lane); return; }
     }
     if (s.t < this.until && this.mode !== 'defend') {
-      if (this.mode === 'boss' && !s.boss.unit) this.until = 0; else return;
+      if (this.mode === 'boss' && (!s.boss.unit || this.urgent)) this.until = 0;
+      else if (!(this.urgent && this.mode === 'lane')) return;
     }
     const lvl = mine.reduce((a, h) => a + h.lvl, 0) / mine.length;
     const power = hs => hs.reduce((a, h) => a + (h.dead ? 0 : (h.lvl + 4) * (0.4 + frac(h))), 0);
     const edge = power(mine) / Math.max(1, power(theirs));
     const healthy = up.filter(h => frac(h) > 0.5).length;
-    if (s.boss.unit && lvl >= 7 && healthy >= 3 && down >= 1 && !eking.exposed && s.rand() < 0.5) { this.set('boss', MAP.pit, 40); return; }
-    const late = s.t > 260;
-    if (s.t > 130 && healthy >= 2 && (down >= 1 || edge > 1.25 || (late && healthy >= 3 && s.rand() < 0.25) || s.trouble || (eking.exposed && s.rand() < 0.3))) {
-      this.set('push', null, 35, this.pickLane()); return;
+    if (this.urgent || s.trouble) { if (up.length) { this.set('push', null, 20, this.pickLane()); return; } }
+    if (s.boss.unit && lvl >= 6 && healthy >= 3 && (down >= 1 || edge > 1.1) && !eking.exposed && s.rand() < 0.5) { this.set('boss', MAP.pit, 25); return; }
+    const span = Math.max(90, Math.min(s.base[0], s.base[1]));
+    const late = s.t > span * 0.5;
+    if (s.t > span * 0.22 && healthy >= 2 && (down >= 1 || edge > 1.2 || (late && healthy >= 3 && s.rand() < 0.35 * L.push) || (eking.exposed && s.rand() < 0.5 * L.push) || (lead < -10 && s.rand() < 0.2 * L.push))) {
+      this.set('push', null, 25, this.pickLane()); return;
     }
-    if (s.boss.unit && lvl >= 8 && healthy >= 3 && s.rand() < 0.04) { this.set('boss', MAP.pit, 40); return; }
-    this.set('lane', null, 6);
+    if (s.boss.unit && lvl >= 7 && healthy >= 3 && s.rand() < 0.12) { this.set('boss', MAP.pit, 25); return; }
+    this.set('lane', null, 4);
   }
   set(mode, at, dur, lane) {
     if (mode === 'defend' && this.mode === 'defend') { this.at = at; this.until = this.sim.t + dur; return; }
@@ -68,7 +85,7 @@ class Team {
 export class Bots {
   constructor(sim, levels = [1, 1]) {
     this.sim = sim; this.levels = levels;
-    this.teams = [new Team(sim, 0), new Team(sim, 1)];
+    this.teams = [new Team(sim, 0, this), new Team(sim, 1, this)];
     this.brains = sim.heroes.map(h => ({ h, t: sim.rand() * 0.5, state: 'lane', goal: null, seen: new Map(), strafe: sim.rand() < 0.5 ? 1 : -1, spot: null, spotT: 0, idleUntil: 0 }));
   }
   // A human ping rallies allied bots.
@@ -83,7 +100,7 @@ export class Bots {
       const h = b.h;
       if (!h.bot && !h.pilot) continue;
       if ((b.t -= DT) > 0) continue;
-      const L = LEVELS[b.level ?? this.levels[h.team]] || LEVELS[1];
+      const L = levelOf(b.level ?? this.levels[h.team]);
       b.t = L.think * (0.8 + this.sim.rand() * 0.4);
       b.L = L;
       this.think(b, h, L);
@@ -129,7 +146,7 @@ export class Bots {
   think(b, h, L) {
     const s = this.sim;
     if (h.dead) { b.state = 'lane'; b.spot = null; if (s.rand() < 0.3) s.autoShop(h); return; }
-    if (s.rand() < 0.2 || s.t < 3) { if (!h.pilot || h.autoBuy || b.shop) s.autoShop(h); }
+    if (s.rand() < 0.35 || s.t < 3) { if (!h.pilot || h.autoBuy || b.shop) s.autoShop(h); }
     if (s.talentPending(h) >= 0) s.autoLearn(h, true);
     if (h.dash || h.chan || h.stun > 0) return;
     const d = HEROES[h.type], T = this.teams[h.team], home = MAP.fountains[h.team];
@@ -179,11 +196,12 @@ export class Bots {
 
     // retreat
     if (b.state === 'heal') {
-      if (hp > 0.9 && h.mana > h.maxMana * 0.5) b.state = 'lane';
+      if ((hp > 0.85 && h.mana > h.maxMana * 0.4) || (T.urgent && hp > 0.4 && s.clock[h.team] < 25)) b.state = 'lane';
       else if (dist(h, home) < R.fountainRadius - 0.5) { s.autoShop(h); return; }
     }
     const outmatched = foes.length && their > my * 1.6 && hp < 0.6;
-    if (b.state !== 'heal' && (hp < L.retreat || outmatched)) {
+    const desperate = T.urgent && s.clock[h.team] < 25;
+    if (b.state !== 'heal' && !desperate && (hp < L.retreat || outmatched)) {
       const prey = foes[0];
       if (!(prey && frac(prey) < hp * 0.7 && dist(prey, h) < 4 && foes.length === 1)) b.state = 'heal';
     }
@@ -211,8 +229,8 @@ export class Bots {
       const danger = this.towerDanger(h, tgt.x, tgt.z);
       const killable = frac(tgt) < 0.3 && hp > 0.35;
       const defending = T.mode === 'defend' && T.at && dist(T.at, h) < 12;
-      const want = (ratio * L.aggro > 1.05 && dd < 7) || killable || (defending && dd < 8) || (dd < h.range + 0.8 && ratio > 0.75) || (s.t - h.lastHurt < 1.5 && tgt === [...h.hurtBy.keys()].map(k => s.heroes[k]).find(o => o === tgt) && ratio > 0.8);
-      const early = s.t < 40 && !killable;
+      const want = (ratio * (L.aggro + s.mods[h.team].aggro) > 1.05 && dd < 7) || killable || (defending && dd < 8) || (dd < h.range + 0.8 && ratio > 0.75) || (s.t - h.lastHurt < 1.5 && tgt === [...h.hurtBy.keys()].map(k => s.heroes[k]).find(o => o === tgt) && ratio > 0.8);
+      const early = s.t < 12 && !killable;
       if (want && !(danger && !killable && !(ratio > 1.8 && hp > 0.6)) && !(early && dd > h.range + 1)) {
         if (s.rand() < L.cast + 0.15) this.fight(b, h, tgt, foes, allies, ratio);
         if (h.dash || h.chan) return;
@@ -234,7 +252,7 @@ export class Bots {
 
     // back off from tower fire
     const tw = s.towers.find(t => !t.dead && t.team !== h.team && t.target === h);
-    if (tw && !(frac(tw) < 0.12 && hp > 0.5)) {
+    if (tw && !(frac(tw) < 0.15 && hp > 0.5) && !(desperate && hp > 0.3) && !(T.mode === 'push' && hp > 0.7 && allies.length >= 2)) {
       const l = dist(tw, h) || 1;
       const p = this.along(h.team, tw.lane, this.prog(h.team, tw.lane, tw) - tw.range - 1.5);
       this.go(b, p.x + (h.x - tw.x) / l * 0.5, p.z); return;
@@ -273,7 +291,7 @@ export class Bots {
       return;
     }
     // runes
-    for (const r of s.runes) if (r.kind >= 0 && dist(h, r) < 9 && !foes.length) { this.go(b, r.x, r.z); return; }
+    for (const r of s.runes) if (r.kind >= 0 && !foes.length && !T.urgent && dist(h, r) < (s.clock[h.team] < s.clock[1 - h.team] - 8 ? 14 : 9) * (0.6 + L.push * 0.5)) { this.go(b, r.x, r.z); return; }
     if (T.mode === 'push') return this.push(b, h, T.lane);
 
     // jungle when the lane is quiet
@@ -318,7 +336,7 @@ export class Bots {
       else if (f > tp - 6) {
         // siege with the wave
         const c = s.nearest(h, h.x, h.z, 5, o => o.k === K.creep, false);
-        if (c && dist(c, h) < 4 && s.rand() < 0.6) { this.hit(b, c); return; }
+        if (c && dist(c, h) < 4 && s.rand() < 0.35) { this.hit(b, c); return; }
         this.hit(b, etw); return;
       }
     }
@@ -334,9 +352,9 @@ export class Bots {
       if (sc < bs) { bs = sc; pick = o; }
     }
     if (pick) {
-      if (count >= 3 && h.mana > h.maxMana * 0.55 && s.rand() < L.cast * 0.25) this.farmSpells(b, h, pick, false);
+      if (count >= 3 && h.mana > h.maxMana * 0.5 && s.rand() < L.cast * 0.35) this.farmSpells(b, h, pick, false);
       if (bs < 10 ? s.rand() < L.lastHit + 0.1 : (!foes.length || s.rand() < 0.5 || !d.melee && foes.length === 0) && (h.order?.t !== 'move' || s.rand() < 0.5)) {
-        if (bs < 10 || count > 3 || !foes.length || L.lastHit < 0.5) { this.hit(b, pick); return; }
+        if (bs < 10 || count > 2 || !foes.length || L.lastHit < 0.5) { this.hit(b, pick); return; }
       }
       if (h.order?.t === 'attack' && h.target && !h.target.dead && h.target.k === K.creep) return;
     }
@@ -355,7 +373,8 @@ export class Bots {
     const group = s.heroes.filter(o => o.team === h.team && !o.dead && dist(o, goal) < 10).length;
     const foesUp = s.heroes.filter(o => o.team !== h.team && !o.dead).length;
     const covered = s.creepsNear(h.team, goal);
-    if (covered || (group >= 2 && (foesUp <= 1 || s.trouble || group >= 3 && frac(h) > 0.6)) || (!etw && group >= 2)) {
+    const T = this.teams[h.team];
+    if (covered || T.urgent || (group >= 2 && (foesUp <= 1 || s.trouble || group >= 3 && frac(h) > 0.6)) || (!etw && group >= 2)) {
       if (dist(h, goal) < 9) {
         const c = s.nearest(h, h.x, h.z, 3, o => o.k === K.creep, false);
         if (c && !s.creepsNear(h.team, goal) ) { this.hit(b, c); return; }
@@ -377,7 +396,7 @@ export class Bots {
   siege(b, h, king) {
     const s = this.sim, c = MAP.courts[king.team];
     const mates = s.heroes.filter(o => o.team === h.team && !o.dead && dist(o, king) < 10).length;
-    if (!s.creepsNear(h.team, king) && mates < 2 && !s.trouble && frac(king) > 0.2) {
+    if (!s.creepsNear(h.team, king) && mates < 2 && !s.trouble && !this.teams[h.team].urgent && frac(king) > 0.25) {
       const p = this.along(h.team, this.openLane(h), laneLength(this.openLane(h)) - 5);
       const m = s.nearest(h, h.x, h.z, 5, o => o.k === K.creep, false);
       if (m) this.hit(b, m); else this.go(b, p.x, p.z);
@@ -385,7 +404,7 @@ export class Bots {
     }
     b.spotT -= b.L.think;
     if (!b.spot || b.spotT <= 0 || b.spotK !== king.ci * 100 + king.cj) {
-      b.spotT = 2.5; b.spotK = king.ci * 100 + king.cj;
+      b.spotT = 2; b.spotK = king.ci * 100 + king.cj;
       s.blockers = new Set();
       const taken = new Set(this.brains.filter(o => o !== b && o.h.team === h.team && o.spot).map(o => o.spot.k));
       let best = null, bs = -1e9;

@@ -1,7 +1,8 @@
 // A match as this browser sees it, simulated here or on the hub.
 import { R, DT } from '../core/rules.js';
 import { Sim, K, S } from '../core/sim.js';
-import { Bots, LEVELS } from '../core/bots.js';
+import { Bots, LEVELS, skill } from '../core/bots.js';
+import { ladderMatch } from '../core/ladder.js';
 import { HEROES, val } from '../core/data.js';
 import { makeView, apply, encode, makeLog, record, encodeCmd, packPose, MAX_BATCH, POSE, OPT } from '../core/wire.js';
 import { findPath, lineClear, slideMove, nearestOpen, W, H } from '../core/map.js';
@@ -47,11 +48,12 @@ export class LocalSession extends Session {
     const team = this.me < R.teamSize ? 0 : 1, picks = [];
     if (o.hero >= 0 && o.hero < HEROES.length) picks[this.me] = o.hero;
     if (o.picks) o.picks.forEach((p, i) => { picks[i] = p; });
-    const level = o.level ?? 1, levels = [1, 1]; levels[1 - team] = level; levels[team] = Math.max(1, Math.min(2, level));
-    const income = [1, 1], hpBonus = [1, 1];
-    income[1 - team] = LEVELS[level].income;
+    const level = o.level ?? 1, income = [1, 1], hpBonus = [1, 1];
+    let levels = [1, 1], setup = { picks };
+    if (o.stage >= 0) { const m = ladderMatch(o.stage, { team, picks, opening: o.opening, slot: this.me }); setup = m.sim; levels = m.levels.map(skill); }
+    else { levels[1 - team] = level; levels[team] = Math.max(1, Math.min(2, level)); income[1 - team] = LEVELS[level].income; }
     if (o.assist) { hpBonus[team] = 1.4; income[team] = 1.3; }
-    this.sim = new Sim({ seed: o.seed ?? ((Math.random() * 2 ** 31) | 0), picks, income, hpBonus, ...o.sim });
+    this.sim = new Sim({ seed: o.seed ?? ((Math.random() * 2 ** 31) | 0), ...setup, income, hpBonus, ...o.sim });
     this.bots = new Bots(this.sim, levels);
     this.log = makeLog(); this.acc = 0;
     const h = this.hero = this.sim.heroes[this.me];

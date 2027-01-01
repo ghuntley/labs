@@ -2,13 +2,16 @@
 import { F, clamp, damp, Buffer } from './tuning.js';
 import { HEROES, ITEMS, ITEM, UNITS, BOT_NAMES, TEAMS, PINGS } from '../core/data.js';
 import { W, H, LANE_NAMES, blockedCell } from '../core/map.js';
-import { K, S } from '../core/sim.js';
+import { K, S, INC_KINDS } from '../core/sim.js';
+import { drainOf } from '../core/wire.js';
+import { LADDER } from '../core/ladder.js';
 import { R } from '../core/rules.js';
 import { gambitMoves, courtControl } from '../core/chess.js';
 import { castBlock, foes, hostile, gambitFor, moveOf } from './session.js';
 import { D, HERO_COL } from './scene.js';
 
 const EXTRA = ['regalia', 'colossus', 'vorpal', 'orrery', 'aegisplate', 'hourglass'];
+export const secs = n => `${n < 0 ? '−' : '+'}${+Math.abs(n).toFixed(1)}s`;
 const MULTI = ['', '', 'Double Capture', 'Triple Capture', 'Ultra Capture', 'Rampage!'];
 
 export class Game {
@@ -20,6 +23,7 @@ export class Game {
     this.over = false; this.endT = 0; this.heat = 0; this.streak = 0; this.streakT = -9;
     this.free = null; this.owned = new Set(); this.stats = { moves: 0, casts: 0, gambits: 0, buys: 0, attacks: 0 };
     this.idleT = 0; this.lastRefuse = 0; this.steer = null; this.deathBy = ''; this.alertT = {}; this.serial = this.v.serial;
+    this.resetClock();
     this.sc.reset(this.v, this.me);
     this.sc.fogOn = !!app.prefs.fog && !meta.noFog;
     this.sc.onSound = (n, x, z, v, o) => this.hear(n, x, z, v, o);
@@ -28,6 +32,29 @@ export class Game {
     this.center(true);
   }
   get self() { return this.v.heroes[this.me]; }
+  get rival() { return LADDER[this.v.stage] || null; }
+  resetClock() { this.shownClock = [...this.v.clock]; this.joinedAt = this.v.t; this.tickAt = -1; this.warned = false; this.incStreak = 0; this.incT = -9; this.gained = 0; }
+  // Smoothly running clocks between snapshots.
+  runClock(dt) {
+    const v = this.v, k = this.s.online ? 1 : this.s.speed;
+    for (let i = 0; i < 2; i++) {
+      const want = v.clock[i], rate = drainOf(v, i) * k;
+      let c = this.shownClock[i] - dt * rate;
+      if (v.winner >= 0 || Math.abs(want - c) > 30) c = want;
+      else if (want - c > 0.6) c += (want - c) * damp(F.clockRollK, dt);
+      else if (Math.abs(want - c) > 0.25 || !rate) c += (want - c) * damp(8, dt);
+      this.shownClock[i] = Math.max(0, c);
+    }
+    if (this.over || !v.ticking) return;
+    const mine = v.clock[this.team], hud = this.app.hud;
+    if (mine <= F.clockWarnSec && !this.warned && v.troubleSec > F.clockWarnSec) { this.warned = true; this.sfx('lowtime', { vip: true }); this.buzz([60, 50, 60]); hud.banner(`${F.clockWarnSec} seconds`, 'Win now or earn time back', 'check', 1.8); hud.caption(`${F.clockWarnSec} seconds left on your clock`); }
+    else if (mine > F.clockWarnSec + 8) this.warned = false;
+    const sec = Math.ceil(mine);
+    if (sec !== this.tickAt) {
+      if (F.on.clockTicks && sec <= F.clockTickSec && sec > 0 && this.tickAt > sec) { this.sfx('tock', { vip: true, step: sec + (sec <= 5 ? 10 : 0) }); hud.pulse(0); if (sec <= 5) this.buzz(25); }
+      this.tickAt = sec;
+    }
+  }
   get def() { return HEROES[this.self.type]; }
   get pos() { const h = this.self; return h.local ? { x: h.lx, z: h.lz } : { x: h.x, z: h.z }; }
   name(h) { return this.s.nameOf(h) || BOT_NAMES[h.name % BOT_NAMES.length]; }
@@ -250,6 +277,7 @@ export class Game {
     }
     const h = this.self;
     if (this.v.winner >= 0 && !this.over) this.finish();
+    this.runClock(dt);
     // buffered press
     const now = this.clock * 1000, b = this.buffer.peek(now);
     if (b && !this.blocked(b.i) && !(h.dash || h.ldash)) { this.buffer.clear(); this.use(b.i, b.at); }
@@ -284,6 +312,7 @@ export class Game {
   rebind() {
     const fresh = this.v.serial !== this.serial;
     this.serial = this.v.serial; this.me = this.s.me; this.team = this.self.team;
+    this.resetClock(); this.endAt = null;
     this.over = false; this.shown = false; this.endT = 0; this.owned.clear(); this.aim = null; this.target = 0; this.steer = null; this.free = null;
     this.sc.reset(this.v, this.me); this.sc.cam.tdist = innerHeight > innerWidth ? F.camPortraitDist : F.camDist;
     this.center(true);
@@ -348,7 +377,7 @@ export class Game {
 
   // ------------------------------------------------------------ feedback
   once(key, sec) { if (this.clock - (this.alertT[key] ?? -99) < sec) return false; this.alertT[key] = this.clock; return true; }
-  onEvent([type, a, b, c, d, e5]) {
+  onEvent([type, a, b, c, d, e5, f6]) {
     const hud = this.app.hud, v = this.v, me = this.self, H_ = id => { const o = v.byId.get(id); return o && o.k === K.hero ? o : null; };
     switch (type) {
       case 'hit': { const t = v.byId.get(a), s = v.byId.get(c); if (t === me) { this.heat = Math.min(1, this.heat + 0.05); if (s && s.k === K.hero) this.heat = Math.min(1, this.heat + 0.1); if (b > me.max * 0.06) { hud.hurt(); this.buzz(20); } if (s && s.k === K.tower && this.once('towerfire', 8)) hud.caption('Enemy tower is firing at you'); } else if (s === me && t && t.k === K.hero) this.heat = Math.min(1, this.heat + 0.12); break; }
@@ -362,7 +391,7 @@ export class Game {
         const kn = k ? this.name(k) : this.label(a), tn = this.name(t);
         if (t === me) {
           this.deathBy = k ? `${kn} (${HEROES[k.type].name})` : kn; this.follow = k ? k.id : 0; this.sfx('slain', { vip: true }); this.buzz(200);
-          hud.banner('You have fallen', `Taken by ${this.deathBy}`, 'bad');
+          hud.banner('You have fallen', `Taken by ${this.deathBy}${v.sudden ? '' : '. Their clock stops, yours races'}`, 'bad');
         } else if (k === me) {
           this.sfx(c >= 2 ? 'multi' : 'slay', { vip: true, step: c }); this.buzz([30, 30, 60]);
           hud.banner(d ? 'First Blood' : c >= 2 ? MULTI[Math.min(5, c)] : e5 >= 5 ? 'Unstoppable!' : e5 >= 3 ? 'On a streak!' : 'Piece taken!', `You captured ${tn}`, 'good');
@@ -379,16 +408,28 @@ export class Game {
         hud.banner(mineT ? 'Tower lost' : 'Tower destroyed', `${mineT ? 'Your' : 'Enemy'} ${d ? 'inner' : 'outer'} tower on the ${LANE_NAMES[c]} lane has fallen`, mineT ? 'bad' : 'good');
         hud.caption(`${mineT ? 'Allied' : 'Enemy'} tower destroyed`); break;
       }
-      case 'exposed': this.sfx(a === this.team ? 'warn' : 'exposed', { vip: true }); hud.banner(a === this.team ? 'Your King is exposed!' : 'The enemy King is exposed!', a === this.team ? 'Defend the royal court' : 'Storm the court and deliver checkmate', a === this.team ? 'bad' : 'gold', 3.4); break;
+      case 'exposed': if (v.trouble && this.clock - (this.alertT.trouble ?? -99) < 1) break; this.sfx(a === this.team ? 'warn' : 'exposed', { vip: true }); hud.banner(a === this.team ? 'Your King is exposed!' : 'The enemy King is exposed!', a === this.team ? 'Defend the royal court' : 'Storm the court and deliver checkmate', a === this.team ? 'bad' : 'gold', 3.4); break;
       case 'check': {
         if (!this.once('check' + a, 6)) break;
         this.sfx(a === this.team ? 'warn' : 'check', { vip: true }); this.buzz([40, 40, 40]);
-        hud.banner('Check!', a === this.team ? 'Your King is under attack. Break their lines!' : `${this.label(b)} ${b === me.id ? 'have' : 'has'} the King in check`, 'check', 1.8); break;
+        hud.banner('Check!', a === this.team ? v.sudden ? 'Your King is under attack. Break their lines!' : 'Your clock is racing. Break their lines!' : `${this.label(b)} ${b === me.id ? 'have' : 'has'} the King in check${v.sudden ? '' : '. Their clock races'}`, 'check', 1.8); break;
       }
       case 'net': if (this.once('net' + a, 8)) { hud.banner(a === this.team ? 'King trapped!' : 'No escape!', a === this.team ? 'Drive the attackers off now' : 'Hold the mating net', 'check', 1.8); this.sfx('warn'); } break;
-      case 'trouble': this.sfx('horn', { vip: true }); hud.banner('Time trouble', 'Both Kings are exposed and every wall is crumbling', 'check', 3.5); break;
-      case 'bossup': hud.toast('The Automaton has awoken in the queenside river'); hud.caption('The Automaton awakens'); break;
-      case 'boss': this.sfx(a === this.team ? 'promote' : 'warn', { vip: true }); hud.banner('Automaton dismantled', a === this.team ? `Your court gains +20% damage. ${this.label(b)} holds the Immortal Aegis` : 'The enemy seizes its power', a === this.team ? 'gold' : 'bad', 3.2); break;
+      case 'trouble': this.alertT.trouble = this.clock; this.sfx('lowtime', { vip: true }); this.sfx('horn', { vip: true, v: 0.7 }); hud.banner('Time trouble', `${a === this.team ? 'Your clock is running out' : 'Their clock is running out'}. Both Kings are exposed!`, 'check', 3); hud.caption('Time trouble. Both Kings are exposed'); break;
+      case 'sudden': this.sfx('warn', { vip: true }); hud.banner('Sudden death', 'No more increment. The clocks only run down', 'check', 2.5); hud.caption('Sudden death. No more increment'); break;
+      case 'inc': {
+        const kind = INC_KINDS[f6], mineT = a === this.team, own = c === this.me;
+        if (own) this.gained += b;
+        hud.clockPop(mineT ? 0 : 1, b, kind, own ? { x: d, z: e5 } : null);
+        if (!mineT) { if (kind === 'kill' || kind === 'tower' || kind === 'boss') this.sfx('clockfoe', { v: 0.6 }); break; }
+        if (b < 0) { this.sfx('clockfoe'); break; }
+        if (own) { this.incStreak = this.clock - this.incT < 8 && F.on.streakPitch ? this.incStreak + 1 : 0; this.incT = this.clock; this.sfx('clockhit', { step: this.incStreak, v: 0.9 }); this.buzz(18); }
+        else if (b >= v.inc * 3 || kind === 'kill') this.sfx('clockhit', { v: 0.45 });
+        if (own || kind === 'tower' || kind === 'boss') this.sc.text(d - 0.6, 2.3, e5, secs(b), '#7ff0ff', b > v.inc ? 1.5 : 1.2, 'time');
+        break;
+      }
+      case 'bossup': hud.toast('The Automaton has awoken in the queenside river. Its core is worth time'); hud.caption('The Automaton awakens'); break;
+      case 'boss': this.sfx(a === this.team ? 'promote' : 'warn', { vip: true }); hud.banner('Automaton dismantled', a === this.team ? `+20% damage for your court. ${this.label(b)} ${b === me.id ? 'hold' : 'holds'} the Immortal Aegis` : 'The enemy seizes its power', a === this.team ? 'gold' : 'bad', 3.2); break;
       case 'runes': if (this.once('runes', 100)) hud.caption('A rune surfaces in the kingside pool'); break;
       case 'wave': if (a === 1) hud.caption('The pawns march out'); break;
       case 'respawn': if (a === me.id) { this.center(true); this.follow = 0; hud.toast('Back on the board', 'good'); } break;
@@ -402,7 +443,8 @@ export class Game {
   finish() {
     this.over = true; this.won = this.v.winner === this.team; this.endT = 0; this.aim = null; this.steer = null; this.buffer.clear();
     const k = this.v.kings[1 - this.v.winner];
-    if (this.v.reason === 'mate') this.endAt = { x: k.x, z: k.z };
+    this.endAt = { x: k.x, z: k.z };
+    if (this.v.reason === 'time') this.sfx('flag', { vip: true });
     this.sfx(this.won ? 'victory' : 'defeat', { vip: true }); this.buzz(this.won ? [60, 60, 60, 60, 200] : 300);
     this.app.hud.finale(this.won, this.v.reason);
   }

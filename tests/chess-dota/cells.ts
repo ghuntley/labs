@@ -17,7 +17,7 @@ export const ui = extract(({ document: d, window: w }) => {
   const screen = d.body?.dataset.screen ?? '';
   const h: DOMStringMap = (here && el('hud')?.dataset) || {};
   const n = (k: string) => Number(h[k] ?? 0);
-  const ids = ['play', 'hero-0', 'hero-1', 'hero-2', 'hero-3', 'hero-4', 'hero-5', 'lv-0', 'lv-2', 'm-live', 'live-coop', 'live-vs', 'm-private', 'pv-create', 'pv-join',
+  const ids = ['play', 'hero-0', 'hero-1', 'hero-2', 'hero-3', 'hero-4', 'hero-5', 'rung-0', 'rung-1', 'rung-5', 'm-ladder', 'go-0', 'go-1', 'op-0', 'op-1', 'op-3', 'm-live', 'live-coop', 'live-vs', 'm-private', 'pv-create', 'pv-join',
     'm-settings', 'm-help', 'panel-close', 'l-cancel', 'l-ai', 'resume', 'p-quit', 'p-restart', 'p-settings', 'p-help', 'p-side', 'r-again', 'r-menu',
     'ab-0', 'ab-1', 'ab-2', 'ab-3', 'ab-4', 'quick', 'shopbtn', 'shop-x', 'buy', 'sell', 'buy-boots', 'buy-salve', 'buy-blade', 'it-0', 'recall', 'tal-0', 'tal-1',
     'h-menu', 'h-scores', 'h-ping', 'ping-1', 'ping-0', 'h-center', 'guide-x', 'scores', 'lost-solo', 'lost-menu'];
@@ -26,7 +26,7 @@ export const ui = extract(({ document: d, window: w }) => {
   const canvas = here ? (el('scene') as HTMLCanvasElement | null) : null;
   const field = (fx: number, fy: number) => click(canvas, fx, fy);
   const hud = here && shown('hud') ? el('hud')! : null;
-  const outside = hud ? ['top', 'h-menu', 'minimap', 'dock', 'ab-0', 'ab-4', 'shopbtn'].filter((id) => {
+  const outside = hud ? ['top', 'clk-a', 'clk-b', 'h-menu', 'minimap', 'dock', 'ab-0', 'ab-4', 'shopbtn'].filter((id) => {
     const r = el(id)?.getBoundingClientRect();
     return r && r.width > 0 && (r.left < -1 || r.top < -1 || r.right > w.innerWidth + 1 || r.bottom > w.innerHeight + 1);
   }).length : 0;
@@ -47,7 +47,12 @@ export const ui = extract(({ document: d, window: w }) => {
     drawn: !!canvas && canvas.width > 0 && canvas.height > 0,
     locked: !canvas || w.getComputedStyle(canvas).touchAction === 'none',
     picks: here ? d.querySelectorAll('.pick[aria-checked="true"]').length : 0,
-    levels: here ? d.querySelectorAll('#title .seg [aria-checked="true"]').length : 0,
+    levels: here ? d.querySelectorAll('#title .rung[aria-checked="true"]').length : 0,
+    rung: here ? Number(el('title')?.dataset.rung ?? 0) : 0, sel: here ? Number(el('title')?.dataset.stage ?? 0) : 0,
+    lockedRungs: here ? d.querySelectorAll('#title .rung.locked').length : 0,
+    ca: n('ca'), cb: n('cb'), cap: n('cap'), stage: n('stage'), banked: n('banked'), tempo: n('tempo'),
+    faceA: text('clock-a'), faceB: text('clock-b'),
+    unlock: text('r-unlock'), ladderBlock: here && !!el('r-lad'),
     t: n('t'), hp: n('hp'), maxhp: n('maxhp'), mana: n('mana'), gold: n('gold'), lvl: n('lvl'), items: n('items'), charges: n('charges'),
     moves: n('moves'), casts: n('casts'), gambits: n('gambits'), buys: n('buys'), attacks: n('attacks'), kills: n('kills'),
     humans: n('humans'), hero: n('hero'), team: n('team'), talents: n('talents'), x: n('x'), z: n('z'),

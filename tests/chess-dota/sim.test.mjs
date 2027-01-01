@@ -50,7 +50,7 @@ test('pieces move and threaten like chess pieces', () => {
 test('walking, steering and stopping', () => {
   const s = arena(), h = put(s.heroes[0], 19.5, 40);
   s.cmd(0, { t: 'move', x: 19.5, z: 34 }); run(s, 1);
-  assert.ok(Math.abs(40 - h.z - h.speed) < 0.3);
+  assert.ok(Math.abs(40 - h.z - s.speedOf(h)) < 0.3);
   s.cmd(0, { t: 'stop' }); const z = h.z; run(s, 0.5); assert.equal(h.z, z);
   s.cmd(0, { t: 'steer', x: 1, z: 0 }); run(s, 0.5); assert.ok(h.x > 20.5);
   s.cmd(0, { t: 'steer', x: 0, z: 0 }); assert.equal(h.steer, null);
@@ -190,8 +190,8 @@ test('a healthy King cannot be mated outright, and an exhausted one falls', () =
   for (const h of s.heroes) h.atk = 0;
   s.damage(s.heroes[0], king, 1e7, 2); run(s, 2);
   assert.equal(s.winner, 0); assert.equal(s.reason, 'mate');
-  const t = new Sim({ seed: 2, limit: 3, troubleAt: 1, noCreeps: true }); run(t, 1.5);
-  assert.ok(t.trouble && t.kings.every(k => k.exposed)); run(t, 2); assert.equal(t.reason, 'time');
+  const t = new Sim({ seed: 2, clock: [3, 3], troubleAt: 2, noCreeps: true }); run(t, 2.5);
+  assert.ok(t.trouble && t.kings.every(k => k.exposed)); run(t, 3); assert.equal(t.reason, 'time');
 });
 
 test('recall, runes and the Automaton', () => {
@@ -207,13 +207,13 @@ test('recall, runes and the Automaton', () => {
 });
 
 test('matches are deterministic and bots finish them', () => {
-  const play = (seed, lim) => { const s = new Sim({ seed, limit: lim }), B = new Bots(s, [2, 1]); while (s.winner < 0) { B.update(); s.step(); s.events.length = 0; } return s; };
+  const play = (seed, lim) => { const s = new Sim({ seed, ...(lim ? { clock: [lim, lim], inc: 0 } : {}) }), B = new Bots(s, [2, 1]); while (s.winner < 0) { B.update(); s.step(); s.events.length = 0; } return s; };
   const a = play(21, 90), b = play(21, 90);
   assert.deepEqual(a.heroes.map(h => [h.x, h.z, h.gold]), b.heroes.map(h => [h.x, h.z, h.gold]));
   assert.ok(a.heroes.every(h => h.lvl >= 3 && h.items.length >= 1), 'bots level and shop');
   assert.ok(a.heroes.reduce((n, h) => n + h.lh, 0) > 10);
   const full = play(8);
-  assert.equal(full.reason, 'mate'); assert.ok(full.t > 180 && full.t < R.matchLimitSec);
+  assert.ok(['mate', 'time'].includes(full.reason)); assert.ok(full.t > 80 && full.t < 360, `blitz length ${full.t}`);
   assert.ok(full.units.filter(u => u.k === K.creep).length < 120);
   assert.ok(lineClear(19.5, 30, 19.5, 20));
 });

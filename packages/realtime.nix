@@ -185,6 +185,7 @@ buildNpmPackage {
     cp ${../games/chess-dota/core/chess.js} "$gambit/chess.js"
     cp ${../games/chess-dota/core/sim.js} "$gambit/sim.js"
     cp ${../games/chess-dota/core/bots.js} "$gambit/bots.js"
+    cp ${../games/chess-dota/core/ladder.js} "$gambit/ladder.js"
     cp ${../games/chess-dota/core/wire.js} "$gambit/wire.js"
     cp ${../games/chess-dota/core/referee.js} "$gambit/referee.js"
     # The same realm simulation drives offline play and the live Vale.

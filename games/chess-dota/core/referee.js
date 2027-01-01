@@ -2,12 +2,13 @@
 import { R, DT } from './rules.js';
 import { HEROES } from './data.js';
 import { Sim } from './sim.js';
-import { Bots } from './bots.js';
+import { Bots, skill } from './bots.js';
+import { ladderMatch } from './ladder.js';
 import { blocked } from './map.js';
-import { encode, makeLog, record, decodeCmd, unpackPose, OPT } from './wire.js';
+import { encode, makeLog, record, decodeCmd, unpackPose, OPT, stageOf } from './wire.js';
 
 const STEP_MS = DT * 1000;
-export const REF = { maxCatchup: 6, publishMs: 100, pickWaitMs: 1200, intermissionMs: 20000, idleMs: 45000, ordersPerSec: 14, burst: 30, sideSec: 60 };
+export const REF = { maxCatchup: 6, publishMs: 100, pickWaitMs: 1200, intermissionMs: 15000, idleMs: 30000, ordersPerSec: 14, burst: 30, sideSec: 30 };
 const SEATS = R.teamSize * 2;
 
 export class Referee {
@@ -62,8 +63,17 @@ export class Referee {
       picks[slot] = p >= 0 && p < HEROES.length ? p : -1;
     });
     this.serial++;
-    this.sim = new Sim({ ...this.simOpts, seed: (this.seed + this.serial * 7919) >>> 0, picks });
-    this.bots = new Bots(this.sim, [this.level, this.level]);
+    const seed = (this.seed + this.serial * 7919) >>> 0;
+    // Friends on one side can challenge a ladder rival together.
+    const stage = !this.loop && !versus && host && !count[1] ? stageOf(host.opt) : -1;
+    if (stage >= 0) {
+      const m = ladderMatch(stage, { picks });
+      this.sim = new Sim({ ...m.sim, ...this.simOpts, seed });
+      this.bots = new Bots(this.sim, m.levels.map(skill));
+    } else {
+      this.sim = new Sim({ ...this.simOpts, seed, picks });
+      this.bots = new Bots(this.sim, [this.level, this.level]);
+    }
     this.log = makeLog();
     for (const s of list) this.seat(s, s.slot, now);
     this.sim.assignLanes();
@@ -144,7 +154,7 @@ export class Referee {
     const h = this.hero(s), sim = this.sim;
     if (!h || !c) return;
     if (c.t === 'side') {
-      if (sim.t > REF.sideSec && sim.t - s.sat > 20) return;
+      if (sim.stage >= 0 || (sim.t > REF.sideSec && sim.t - s.sat > 15)) return;
       const other = 1 - h.team;
       if (this.humans(other) >= R.teamSize) return;
       const pick = h.type; this.release(s); s.pick = pick;

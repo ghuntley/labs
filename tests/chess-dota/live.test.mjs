@@ -1,11 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Referee, REF } from '../../games/chess-dota/core/referee.js';
-import { encodeCmd, decodeCmd, validPacket, packPose, OPT, makeView, apply, encode } from '../../games/chess-dota/core/wire.js';
-import { NetSession } from '../../games/chess-dota/js/session.js';
+import { encodeCmd, decodeCmd, validPacket, packPose, OPT, makeView, apply, encode, withStage, stageOf, drainOf } from '../../games/chess-dota/core/wire.js';
+import { NetSession, LocalSession } from '../../games/chess-dota/js/session.js';
 import { Sim } from '../../games/chess-dota/core/sim.js';
-import { HEROES } from '../../games/chess-dota/core/data.js';
-import { liveCourt, privateCourt, chessDota, validRecord } from '../../services/realtime/chess-dota.mjs';
+import { HEROES, HERO_INDEX, BOT_NAMES } from '../../games/chess-dota/core/data.js';
+import { R } from '../../games/chess-dota/core/rules.js';
+import { LADDER } from '../../games/chess-dota/core/ladder.js';
+import { liveCourt, privateCourt, chessDota, validRecord, validLadder } from '../../services/realtime/chess-dota.mjs';
 import { records, fold, score } from '../../games/chess-dota/js/records.js';
 
 const pkt = (o = {}) => ({ r: 0, h: 0, o: 0, n: 0, p: packPose(10, 10, 0, 0, 0), c: [], ...o });
@@ -33,7 +35,7 @@ test('orders round-trip and malformed packets are refused', () => {
   for (const c of [{ t: 'attack', id: 42 }, { t: 'stop', hold: true }, { t: 'cast', i: 2, x: 10.5, z: 20.25 }, { t: 'leap', i: 3, j: 9 }, { t: 'use', i: 5 }, { t: 'recall' }, { t: 'buy', i: 7 }, { t: 'sell', i: 0 }, { t: 'learn', i: 1 }, { t: 'talent', i: 1 }, { t: 'auto', i: 1 }, { t: 'autobuy', i: 0 }, { t: 'ping', i: 3, x: 5, z: 6 }, { t: 'side' }]) assert.deepEqual(decodeCmd(encodeCmd(c)), c);
   for (const bad of [null, [], [99], [0], [0, -1], [2, 4, 0, 0], [2, 0, 1e6, 0], [5, 1], [6, 500], [0, 1.5], ['0', 1]]) assert.equal(decodeCmd(bad), null);
   assert.ok(validPacket(pkt()));
-  for (const bad of [null, [], {}, pkt({ x: 1 }), pkt({ h: 6 }), pkt({ o: 16 }), pkt({ n: -1 }), pkt({ p: [0, 0, 0, 0] }), pkt({ p: [99999, 0, 0, 0, 0] }), pkt({ c: [[5]] }), pkt({ n: 9, c: Array(7).fill([5]) })]) assert.equal(validPacket(bad), false);
+  for (const bad of [null, [], {}, pkt({ x: 1 }), pkt({ h: 6 }), pkt({ o: 16 * (LADDER.length + 1) }), pkt({ n: -1 }), pkt({ p: [0, 0, 0, 0] }), pkt({ p: [99999, 0, 0, 0, 0] }), pkt({ c: [[5]] }), pkt({ n: 9, c: Array(7).fill([5]) })]) assert.equal(validPacket(bad), false);
   const full = pkt({ r: 999999, h: 5, o: 15, n: 9999999, p: [780, 1060, 255, 9999999, 3], c: Array(6).fill([2, 3, 780, 1060]) });
   assert.ok(validPacket(full));
 });
@@ -94,11 +96,11 @@ test('late joiners take a bot seat, leavers hand it back, idle seats are minded'
 });
 
 test('public courts roll into a new match; private ones finish', () => {
-  const H = harness(2, { simOpts: { limit: 2 } }); H.run(3000);
-  assert.ok(H.clients[0].s.view.winner >= 0 && H.clients[0].s.view.final);
+  const H = harness(2, { simOpts: { clock: [1, 5] } }); H.run(3500);
+  assert.ok(H.clients[0].s.view.winner === 1 && H.clients[0].s.view.reason === 'time' && H.clients[0].s.view.final);
   H.ref.endedAt -= REF.intermissionMs; H.run(500);
   assert.equal(H.clients[0].s.view.serial, 2); assert.equal(H.clients[0].s.view.winner, -1); assert.ok(H.clients[1].s.me >= 0);
-  const P = harness(3, { loop: false, opts: [OPT.versus, 0, 0], simOpts: { limit: 1 } }); P.run(2500);
+  const P = harness(3, { loop: false, opts: [OPT.versus, 0, 0], simOpts: { clock: [0.5, 5] } }); P.run(3500);
   assert.deepEqual(P.clients.map(c => c.s.self.team), [0, 1, 0]); assert.ok(P.ref.over);
 });
 
@@ -119,9 +121,41 @@ test('hub wrappers survive odd input and cap concurrent matches', () => {
 });
 
 test('records and scores agree between browser and hub', () => {
-  const r = fold(records.initial, { won: true, online: true, ranked: true, score: 5000, kills: 7, hero: 3 });
-  assert.ok(validRecord(r) && records.valid(r)); assert.equal(r.mates, 8);
-  for (const bad of [{ ...r, wins: 9 }, { ...r, mates: 32 }, { ...r, x: 1 }, { ...r, live: 2 }, null]) { assert.equal(validRecord(bad), false); assert.equal(records.valid(bad), false); }
-  const s = score({ won: true, t: 400, h: { kills: 8, assists: 4, lh: 60, deaths: 2 }, st: [20000, 3000, 0, 4], level: 2, reason: 'mate' });
-  assert.ok(chessDota().boards['mate-v1']({ score: s, stats: {} }));
+  const r = fold(records.initial, { won: true, online: true, ranked: true, score: 5000, kills: 7, hero: 3, stage: 0, reason: 'mate', t: 100, rated: true });
+  assert.ok(validLadder(r) && records.valid(r)); assert.equal(records.version(r), 2); assert.equal(r.mates, 8);
+  const old = { best: 9000, wins: 2, games: 3, live: 1, kills: 30, mates: 5 };
+  assert.ok(validRecord(old) && records.valid(old)); assert.equal(records.version(old), 1); assert.match(records.describe(old), /2 wins in 3/);
+  for (const bad of [{ ...r, wins: 9 }, { ...r, mates: 32 }, { ...r, x: 1 }, { ...r, live: 2 }, { ...r, rung: 2 }, { ...r, rung: 9 }, { ...r, stars: [3] }, { ...r, stars: [0, 0, 0, 0, 0, 0, 0, 0] }, { ...r, stars: [3, 1, 0, 0, 0, 0, 0, 0] }, { ...r, rating: 5 }, { ...r, rated: 4 }, null]) { assert.equal(validLadder(bad), false); assert.equal(records.valid(bad), false); }
+  const s = score({ won: true, t: 150, left: 90, h: { kills: 8, assists: 4, lh: 30, deaths: 2 }, st: [20000, 3000, 0, 4, 40], stage: 7, reason: 'mate' });
+  assert.ok(chessDota().boards['ladder-v1']({ score: s, stats: {} }));
+  assert.ok(privateCourt.durationMs > 600000);
+});
+
+test('both browsers see the same clocks, and public blitz is never a ladder match', () => {
+  const H = harness(2, { opts: [withStage(OPT.coop, 3), OPT.versus] }); H.run(4000);
+  const [a, b] = H.clients.map(c => c.s);
+  assert.equal(a.view.stage, -1); assert.deepEqual(a.view.base, [R.clockSec, R.clockSec]); assert.equal(a.view.inc, R.incSec);
+  assert.ok(a.view.clock[0] < R.clockSec - 1 && a.view.ticking); assert.deepEqual(a.view.clock, b.view.clock);
+  const sim = H.ref.sim; sim.damage(sim.heroes[a.me], sim.heroes[b.me], 1e6, 2); H.run(300);
+  assert.equal(b.view.tempo, a.self.team); assert.equal(drainOf(b.view, a.self.team), 0); assert.equal(drainOf(b.view, b.self.team), R.pressDrain);
+  assert.ok(b.view.events.some(e => e[0] === 'inc' && e[1] === a.self.team));
+});
+
+test('friends on one side challenge the host’s ladder rival', () => {
+  assert.equal(stageOf(withStage(OPT.manual, 5)), 5); assert.equal(stageOf(OPT.coop), -1); assert.equal(withStage(0, 99), 0);
+  const P = harness(2, { loop: false, opts: [withStage(0, 4), 0] }); P.run(600);
+  const v = P.clients[1].s.view, r = LADDER[4];
+  assert.equal(v.stage, 4); assert.deepEqual(v.base, r.clock);
+  assert.deepEqual(v.heroes.slice(3).map(h => h.type), r.trio.map(k => HERO_INDEX[k]));
+  assert.equal(BOT_NAMES[v.heroes[3].name], r.name);
+  P.clients[0].s.send({ t: 'side' }); P.run(400); assert.equal(P.clients[0].s.self.team, 0, 'no switching to the rival’s side');
+  const V = harness(2, { loop: false, opts: [withStage(OPT.versus, 4), 0] }); V.run(600); assert.equal(V.clients[0].s.view.stage, -1);
+  const F = harness(4, { loop: false, opts: [withStage(0, 4), 0, 0, 0] }); F.run(600); assert.equal(F.clients[0].s.view.stage, -1);
+});
+
+test('a solo ladder match applies the rival and the chosen opening', () => {
+  const plain = new LocalSession({ seed: 3, hero: 0, stage: 7 }), prep = new LocalSession({ seed: 3, hero: 0, stage: 7, opening: 2 });
+  assert.equal(plain.view.stage, 7); assert.deepEqual(plain.view.base, LADDER[7].clock);
+  assert.equal(prep.hero.maxCharges, plain.hero.maxCharges + 1);
+  assert.equal(new LocalSession({ seed: 3, hero: 0, stage: 2, opening: 1 }).hero.gold, R.startGold + 500);
 });

@@ -183,7 +183,7 @@ export class Scene {
   text(x, y, z, s, col = '#fff', size = 1, kind = '') {
     if (!F.on.numbers && kind === 'dmg') return;
     if (this.texts.length > 50) this.texts.shift();
-    this.texts.push({ x: x + (this.rand() - 0.5) * 0.6, y, z, s: String(s), col, size, t: 0, kind, life: kind === 'call' ? 1.5 : F.numberSec });
+    this.texts.push({ x: x + (this.rand() - 0.5) * 0.6, y, z, s: String(s), col, size, t: 0, kind, life: kind === 'call' ? 1.5 : kind === 'time' ? 1.3 : F.numberSec });
   }
   visible(x, z) {
     if (!this.fogOn) return true;
@@ -586,7 +586,7 @@ export class Scene {
       const sink = c.king ? 0 : clamp((c.t - c.life + 0.5) / 0.5, 0, 1);
       const s = c.scale * (1 - sink * 0.6);
       if (c.key === 'wisp' || c.key === 'siege') { this.batch(c.key, c.team).push(this.place(c.x, gy - k * 0.5, c.z, c.face, 0.3 * k, 0, s * (1 - k) + 0.01, s * (1 - k) + 0.01)); continue; }
-      this.batch(c.key, c.team).push(this.place(c.x, gy + 0.25 * k * c.scale - sink * 0.4, c.z, c.fallA, bounce * 1.45, 0, s, s), 0, 0, 0, Math.max(0, 0.6 - c.t * 3) * this.flashK, c.seed, c.king ? 1.4 : 0);
+      this.batch(c.key, c.team).push(this.place(c.x, gy + (c.king ? 0.42 : 0.25) * k * c.scale - sink * 0.4, c.z, c.fallA, bounce * 1.45, 0, s, s), 0, 0, 0, Math.max(0, 0.6 - c.t * 3) * this.flashK, c.seed, c.king ? 1.4 : 0);
     }
     this.corpses.length = w;
   }

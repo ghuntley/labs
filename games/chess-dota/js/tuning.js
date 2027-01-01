@@ -4,7 +4,7 @@ export const F = {
   on: {
     shake: true, flash: true, hitStop: true, squash: true, lean: true, recoil: true, particles: true, debris: true, scorch: true,
     numbers: true, slowmo: true, lookahead: true, buffer: true, aimAssist: true, ducking: true, haptics: true, streakPitch: true,
-    ambient: true, dynRes: true, barLag: true, idle: true, threatTiles: true,
+    ambient: true, dynRes: true, barLag: true, idle: true, threatTiles: true, clockTicks: true, clockFly: true,
   },
   // Input
   bufferMs: 250,            // an early press is remembered this long
@@ -49,8 +49,17 @@ export const F = {
   numberSec: 0.9, markerSec: 0.5, bannerSec: 2.6, toastSec: 1.8, feedSec: 6,
   hudHz: 12, minimapHz: 8,
   goldRollK: 12,
-  hintIdleSec: 20,
+  hintIdleSec: 12,
   lowHpFrac: 0.3,
+
+  // Blitz clocks
+  clockTenthsSec: 20,       // show tenths below this
+  clockTickSec: 10,         // audible ticks in the final seconds
+  clockWarnSec: 20,         // second warning, after time trouble
+  clockPopSec: 1.3,         // how long a +2s tag lingers
+  clockFlySec: 0.55,        // time for earned seconds to fly to the clock
+  clockRollK: 14,
+  starGapMs: 320,
 
   // Audio
   maxVoices: 18, pitchJitter: 0.07, duckDepth: 0.5, duckSec: 0.5, streakResetSec: 4, hearRange: 16,

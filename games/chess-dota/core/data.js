@@ -1,4 +1,5 @@
 // Heroes, abilities, talents, items and units.
+import { R } from './rules.js';
 
 export const TEAMS = [
   { key: 'ivory', name: 'Ivory Court', short: 'Ivory' },
@@ -8,17 +9,23 @@ export const TEAMS = [
 // aim: 'dir' fires along a direction, 'point' lands on a spot, 'self' needs no aim,
 // 'axis' snaps to the piece's own lines.
 // Values given as [base, perRank].
-const ab = (id, name, aim, o) => ({ id, name, aim, range: 0, radius: 0, cd: [8, 0], mana: [50, 5], dmg: [0, 0], ...o });
+// Cooldowns are authored for a long match and scaled to blitz pace here.
+const ab = (id, name, aim, o) => {
+  const a = { id, name, aim, range: 0, radius: 0, cd: [8, 0], mana: [50, 5], dmg: [0, 0], ...o };
+  const k = a.cd[0] >= 40 ? R.ultCdMult : R.cdMult;
+  a.cd = a.cd.map(c => Math.round(c * k * 10) / 10);
+  return a;
+};
 export const val = (v, rank) => (Array.isArray(v) ? v[0] + v[1] * (Math.max(1, rank) - 1) : v);
 
 export const HEROES = [
   {
     key: 'knight', name: 'Knight', title: 'Vesper, the Forkmaster', role: 'Assassin', move: 'knight', color: '#ff9d2e',
     blurb: 'Leaps over walls and armies. Lands between two foes to fork them both.',
-    hp: 800, hpL: 110, mana: 300, manaL: 32, regen: 2.4, mregen: 2.4, atk: 70, atkL: 8, armor: 5, armorL: 0.5,
+    hp: 830, hpL: 112, mana: 300, manaL: 32, regen: 2.4, mregen: 2.4, atk: 73, atkL: 8, armor: 5, armorL: 0.5,
     range: 1.15, bat: 1.0, speed: 3.55, melee: true, diff: 2,
     stats: [3, 1, 3, 1],
-    passive: { name: 'Tempo', text: 'After each leap your next attack within 3s strikes for 60% more.' },
+    passive: { name: 'Ambush', text: 'After each leap your next attack within 3s strikes for 60% more.' },
     gambit: { name: 'Knight’s Leap', text: 'Leap in an L, or a double L, over walls and pieces and crash down. Catch two heroes at once to Fork and stun them.', dmg: [70, 16], charges: 3 },
     abilities: [
       ab('joust', 'Joust', 'dir', { range: 4.2, width: 0.8, cd: [6, -0.5], mana: [45, 5], dmg: [110, 60], text: 'Thrust a spectral lance through every foe in a line.' }),
@@ -57,7 +64,7 @@ export const HEROES = [
   {
     key: 'rook', name: 'Rook', title: 'Torvald the Castellan', role: 'Vanguard', move: 'rook', color: '#ff5a36',
     blurb: 'A walking fortress. Rams down open files and castles in to save allies.',
-    hp: 780, hpL: 110, mana: 280, manaL: 28, regen: 3, mregen: 2.2, atk: 56, atkL: 5.5, armor: 5, armorL: 0.7,
+    hp: 760, hpL: 106, mana: 280, manaL: 28, regen: 3, mregen: 2.2, atk: 54, atkL: 5.5, armor: 5, armorL: 0.7,
     range: 1.25, bat: 1.3, speed: 3.25, melee: true, diff: 1,
     stats: [2, 3, 2, 3],
     passive: { name: 'Bulwark', text: 'Take 12% less damage from every source.' },
@@ -130,13 +137,13 @@ export const ITEMS = [
   { id: 'gloves', name: 'Quickhand Gloves', cost: 650, tier: 1, fx: { as: 0.3 }, text: '+30% attack speed.' },
   { id: 'fang', name: 'Leech Fang', cost: 900, tier: 2, fx: { atk: 14, steal: 0.16 }, text: '+14 attack, 16% lifesteal.' },
   { id: 'heart', name: 'Heartwood Core', cost: 1100, tier: 2, fx: { hp: 380, regen: 6 }, text: '+380 health, +6 regen.' },
-  { id: 'chalice', name: 'Chalice of Plenty', cost: 1000, tier: 2, fx: { mana: 200, mregen: 4, power: 0.1 }, text: '+200 mana, +4 mana regen, +10% spell power. Use: restore 250 health and mana to nearby allies.', active: { cd: 40, name: 'Toast' } },
+  { id: 'chalice', name: 'Chalice of Plenty', cost: 1000, tier: 2, fx: { mana: 200, mregen: 4, power: 0.1 }, text: '+200 mana, +4 mana regen, +10% spell power. Use: restore 250 health and mana to nearby allies.', active: { cd: 25, name: 'Toast' } },
   { id: 'thorns', name: 'Thornmail', cost: 1200, tier: 2, fx: { armor: 8, thorns: 0.25 }, text: '+8 armour. Reflects 25% of attack damage.' },
-  { id: 'hourglass', name: 'Chess Clock', cost: 1300, tier: 2, fx: { cdr: 0.2, gambit: 0.25, mana: 150 }, text: '20% shorter cooldowns, 25% faster gambit recharge, +150 mana.' },
-  { id: 'cloak', name: 'Zwischenzug Cloak', cost: 1300, tier: 2, fx: { speed: 0.08, atk: 15 }, text: '+15 attack, +8% speed. Use: vanish for 3s and move 30% faster.', active: { cd: 30, name: 'Vanish' } },
+  { id: 'hourglass', name: 'Chess Clock', cost: 1300, tier: 2, fx: { cdr: 0.2, gambit: 0.25, mana: 150, time: 0.5 }, text: '20% shorter cooldowns, 25% faster gambit recharge, +150 mana. Your moves and captures earn 50% more clock time.' },
+  { id: 'cloak', name: 'Zwischenzug Cloak', cost: 1300, tier: 2, fx: { speed: 0.08, atk: 15 }, text: '+15 attack, +8% speed. Use: vanish for 3s and move 30% faster.', active: { cd: 20, name: 'Vanish' } },
   { id: 'sabre', name: 'Duelist’s Sabre', cost: 1700, tier: 3, fx: { atk: 40, crit: 0.25 }, text: '+40 attack. 25% chance to crit for 180%.' },
   { id: 'scepter', name: 'Sceptre of Zugzwang', cost: 1700, tier: 3, fx: { power: 0.25, mana: 200 }, text: '+25% spell power, +200 mana. Spells slow foes by 20%.', slow: true },
-  { id: 'aegisplate', name: 'Stalemate Aegis', cost: 1800, tier: 3, fx: { hp: 300, armor: 6 }, text: '+300 health, +6 armour. Use: become immune to stuns and slows and take 40% less damage for 4s.', active: { cd: 45, name: 'Stalemate' } },
+  { id: 'aegisplate', name: 'Stalemate Aegis', cost: 1800, tier: 3, fx: { hp: 300, armor: 6 }, text: '+300 health, +6 armour. Use: become immune to stuns and slows and take 40% less damage for 4s.', active: { cd: 30, name: 'Stalemate' } },
   { id: 'vorpal', name: 'Vorpal Edge', cost: 2600, tier: 3, fx: { atk: 65, as: 0.25, cleave: 0.4 }, text: '+65 attack, +25% attack speed. Attacks cleave for 40%.' },
   { id: 'orrery', name: 'Grandmaster’s Orrery', cost: 2600, tier: 3, fx: { power: 0.45, cdr: 0.15, mregen: 6 }, text: '+45% spell power, 15% shorter cooldowns, +6 mana regen.' },
   { id: 'colossus', name: 'Colossus Crown', cost: 2600, tier: 3, fx: { hp: 800, regen: 14, armor: 6 }, text: '+800 health, +14 regen, +6 armour.' },
@@ -153,9 +160,9 @@ export const UNITS = [
   { key: 'imp', name: 'Bramble Imp', hp: 380, atk: 22, bat: 1.3, range: 1.0, speed: 3, armor: 1, gold: 45, xp: 60, r: 0.35 },
   { key: 'golem', name: 'Marble Golem', hp: 900, atk: 42, bat: 1.6, range: 1.2, speed: 2.6, armor: 4, gold: 95, xp: 120, r: 0.5 },
   { key: 'wisp', name: 'Gilded Wisp', hp: 300, atk: 26, bat: 1.4, range: 3.5, speed: 3, armor: 0, gold: 50, xp: 65, r: 0.3, shot: 10 },
-  { key: 'boss', name: 'The Automaton', hp: 6500, atk: 120, bat: 1.5, range: 2.2, speed: 2.6, armor: 8, gold: 200, xp: 400, r: 1.1 },
-  { key: 'tower', name: 'Tower', hp: 2000, atk: 100, bat: 1.0, range: 5.2, speed: 0, armor: 8, gold: 0, xp: 0, r: 0.75, shot: 13 },
-  { key: 'king', name: 'King', hp: 5200, atk: 120, bat: 1.1, range: 5, speed: 0, armor: 8, gold: 0, xp: 0, r: 0.6, shot: 13 },
+  { key: 'boss', name: 'The Automaton', hp: 4200, atk: 100, bat: 1.5, range: 2.2, speed: 2.6, armor: 8, gold: 200, xp: 400, r: 1.1 },
+  { key: 'tower', name: 'Tower', hp: 1300, atk: 95, bat: 1.0, range: 5.2, speed: 0, armor: 8, gold: 0, xp: 0, r: 0.75, shot: 13 },
+  { key: 'king', name: 'King', hp: 3600, atk: 100, bat: 1.1, range: 5, speed: 0, armor: 8, gold: 0, xp: 0, r: 0.6, shot: 13 },
 ];
 export const U = Object.fromEntries(UNITS.map((u, i) => [u.key, i]));
 
@@ -164,7 +171,8 @@ export const RUNES = [
   { key: 'fury', name: 'Fury Rune', text: '+50% damage', color: '#5aa8ff' },
   { key: 'renew', name: 'Renewal Rune', text: 'Rapid regeneration', color: '#6dffa0' },
   { key: 'bounty', name: 'Bounty Rune', text: 'Gold for your court', color: '#ffd34d' },
+  { key: 'tempo', name: 'Tempo Rune', text: 'Triple clock time', color: '#d08cff' },
 ];
 
-export const BOT_NAMES = ['Caissa', 'Morrow', 'Tamsin', 'Odile', 'Fenwick', 'Lucan', 'Briar', 'Corvo', 'Ysolde', 'Hale', 'Mirela', 'Quill', 'Sorrel', 'Varga', 'Wystan', 'Elowen'];
+export const BOT_NAMES = ['Caissa', 'Morrow', 'Tamsin', 'Odile', 'Fenwick', 'Lucan', 'Briar', 'Corvo', 'Ysolde', 'Hale', 'Mirela', 'Quill', 'Sorrel', 'Varga', 'Wystan', 'Elowen', 'Bramble'];
 export const PINGS = ['Attack here', 'Group up', 'Fall back', 'On my way'];

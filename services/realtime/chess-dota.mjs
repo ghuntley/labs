@@ -1,10 +1,11 @@
 // Gambitfall referee. The hub runs the same simulation and bots as offline
 // play. Browsers report where their own piece walked (speed-checked here) and
-// send numbered, rate-limited orders. Combat, gold and checkmate live here.
+// send numbered, rate-limited orders. Combat, gold, the blitz clocks and checkmate live here.
 import { randomInt } from 'node:crypto';
 import { Referee } from '../../games/chess-dota/core/referee.js';
 import { LIVE_MODE, ROOM_MODE, validPacket } from '../../games/chess-dota/core/wire.js';
-import { R } from '../../games/chess-dota/core/rules.js';
+import { R, MAX_MATCH_SEC } from '../../games/chess-dota/core/rules.js';
+import { validV1, validV2, MAX_SCORE } from '../../games/chess-dota/core/ladder.js';
 
 const SEATS = R.teamSize * 2;
 const MAX_LIVE = 6; // concurrent simulations across the hub
@@ -87,7 +88,7 @@ const act = priv((m, id, s, now) => {
   if (m.ref.over) m.done = true;
 });
 export const privateCourt = {
-  min: 2, max: SEATS, durationMs: (R.matchLimitSec + 90) * 1000,
+  min: 2, max: SEATS, durationMs: Math.ceil(MAX_MATCH_SEC + 90) * 1000,
   validate: s => validPacket(s),
   match: {
     initial: ids => ({ ids, ref: null, done: false, down: false, gone: new Set(), heard: new Map() }),
@@ -98,17 +99,14 @@ export const privateCourt = {
   },
 };
 
-const int = (n, lo, hi) => Number.isSafeInteger(n) && n >= lo && n <= hi;
-const KEYS = ['best', 'wins', 'games', 'live', 'kills', 'mates'];
-const MAX_SCORE = 100000;
-export const validRecord = d => d !== null && typeof d === 'object' && !Array.isArray(d) && Object.keys(d).length === KEYS.length && KEYS.every(k => Object.hasOwn(d, k)) &&
-  int(d.best, 0, MAX_SCORE) && int(d.games, 0, 1e6) && int(d.wins, 0, d.games) && int(d.live, 0, d.wins) && int(d.kills, 0, 1e8) && int(d.mates, 0, 31);
+export const validRecord = validV1, validLadder = validV2;
+const board = ({ score, stats }) => Number.isSafeInteger(score) && score >= 0 && score <= MAX_SCORE && stats !== null && typeof stats === 'object' && !Array.isArray(stats) && Object.keys(stats).length === 0;
 
 export function chessDota() {
   return {
     liveModes: { [LIVE_MODE]: liveCourt },
     modes: { [ROOM_MODE]: privateCourt },
-    boards: { 'mate-v1': ({ score, stats }) => int(score, 0, MAX_SCORE) && stats !== null && typeof stats === 'object' && !Array.isArray(stats) && Object.keys(stats).length === 0 },
-    slots: { auto: { 1: validRecord } },
+    boards: { 'ladder-v1': board, 'mate-v1': board },
+    slots: { auto: { 1: validV1, 2: validV2 } },
   };
 }

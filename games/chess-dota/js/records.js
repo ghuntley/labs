@@ -1,34 +1,56 @@
-// Saved record, scoring and device preferences.
+// Saved progress, scoring and device preferences.
 import { storage, read } from '../../progress.js';
+import { LADDER, OPENINGS, TITLES, MAX_SCORE, MIN_RATING, MAX_RATING, validV1, validV2, freshRecord, starsFor } from '../core/ladder.js';
 
-export const MAX_SCORE = 100000;
+export { MAX_SCORE };
+export const BOARD = 'ladder-v1';
 const int = (n, lo, hi) => Number.isSafeInteger(n) && n >= lo && n <= hi;
-const KEYS = ['best', 'wins', 'games', 'live', 'kills', 'mates'];
 // `mates` is a bitmask of the pieces you have won with.
+// Migration: a schema 1 record keeps its wins, captures and mastered pieces.
+// The ladder and the best score start fresh; the next result saves schema 2.
+export const upgrade = d => (validV1(d) ? { ...freshRecord(), ...d, best: 0 } : d);
 export const records = {
-  initial: { best: 0, wins: 0, games: 0, live: 0, kills: 0, mates: 0 },
+  initial: freshRecord(),
   legacy: () => null,
-  valid: d => d !== null && typeof d === 'object' && !Array.isArray(d) && Object.keys(d).length === KEYS.length && KEYS.every(k => Object.hasOwn(d, k)) &&
-    int(d.best, 0, MAX_SCORE) && int(d.games, 0, 1e6) && int(d.wins, 0, d.games) && int(d.live, 0, d.wins) && int(d.kills, 0, 1e8) && int(d.mates, 0, 31),
-  describe: d => `${d.wins} wins in ${d.games} matches · ${d.live} live · ${mastery(d)}/5 pieces mastered · best ${d.best.toLocaleString('en-US')}`,
+  version: d => (validV1(d) ? 1 : 2),
+  valid: d => validV2(d) || validV1(d),
+  describe: raw => { const d = upgrade(raw); return `${TITLES[d.rung]} · ${d.rung}/${LADDER.length} rivals beaten · ${totalStars(d)} stars · ${d.wins} wins in ${d.games}${d.rated ? ` · live rating ${d.rating}` : ''}`; },
 };
 export const mastery = d => [0, 1, 2, 3, 4].filter(i => d.mates & (1 << i)).length;
-export const RANKS = [[0, 'Novice'], [1, 'Club Player'], [3, 'Candidate'], [6, 'Expert'], [10, 'Master'], [20, 'Grandmaster']];
-export const rankOf = d => RANKS.filter(r => d.wins >= r[0]).pop()[1];
+export const totalStars = d => d.stars.reduce((a, b) => a + b, 0);
+export const titleOf = d => TITLES[d.rung];
+// The rival waiting for you, or the last one once the ladder is cleared.
+export const current = d => Math.min(d.rung, LADDER.length - 1);
+export const unlocked = (d, i) => int(i, 0, LADDER.length - 1) && i <= d.rung;
+export const hasOpening = (d, i) => !!OPENINGS[i] && OPENINGS[i].need <= d.rung;
 
-const MULT = [0.6, 1, 1.5, 2.2];
-export function score({ won, t, h, st, level, reason }) {
-  let s = h.kills * 300 + h.assists * 150 + h.lh * 15 - h.deaths * 100 + (st ? st[0] / 20 + st[1] / 5 + st[2] / 20 + st[3] * 50 : 0);
+export function score({ won, t, left = 0, h, st, stage = -1, reason }) {
+  let s = h.kills * 300 + h.assists * 150 + h.lh * 20 - h.deaths * 120 + (st ? st[0] / 15 + st[1] / 4 + st[2] / 15 + st[3] * 60 + (st[4] || 0) * 20 : 0);
   s = Math.max(0, s);
-  if (won) s += 4000 + Math.max(0, 720 - t) * 8 + (reason === 'mate' ? 1000 : 0); else s *= 0.4;
-  return Math.max(0, Math.min(MAX_SCORE, Math.round(s * (MULT[level] ?? 1))));
+  if (won) s += 3000 + Math.max(0, 300 - t) * 10 + left * 10 + (reason === 'mate' ? 1500 : 0); else s *= 0.4;
+  return Math.max(0, Math.min(MAX_SCORE, Math.round(s * (stage >= 0 ? 0.7 + stage * 0.2 : 1))));
 }
-export function fold(d, r) {
-  const o = { ...d };
+
+// Elo change for one rated live match against an even field.
+export const ratingStep = (d, won) => (d.rated < 10 ? 24 : 16) * (won ? 1 : -1);
+
+// Which rung a win counts toward. Solo, only unlocked rivals can be met. In a
+// friend's court, beating a stronger rival counts as beating your current one.
+export const creditFor = (d, stage, coop) => (stage >= 0 && stage < LADDER.length ? (coop ? Math.min(stage, d.rung) : unlocked(d, stage) ? stage : -1) : -1);
+
+// Fold one finished match into the record. Only beating the current rival climbs the ladder.
+export function fold(raw, r) {
+  const d = upgrade(raw), o = { ...d, stars: [...d.stars] };
   o.games = Math.min(1e6, d.games + 1);
   if (r.won) { o.wins = Math.min(o.games, d.wins + 1); o.mates = d.mates | (1 << r.hero); if (r.online) o.live = Math.min(o.wins, d.live + 1); }
   if (r.ranked) o.best = Math.max(d.best, r.score);
   o.kills = Math.min(1e8, d.kills + r.kills);
+  const i = creditFor(d, r.stage ?? -1, r.coop);
+  if (r.won && unlocked(d, i)) {
+    if (i === d.rung) o.rung = d.rung + 1;
+    o.stars[i] = Math.max(d.stars[i], starsFor(r.stage, true, r.reason, r.t ?? 1e9));
+  }
+  if (r.rated) { o.rating = Math.max(MIN_RATING, Math.min(MAX_RATING, d.rating + ratingStep(d, r.won))); o.rated = Math.min(o.games, d.rated + 1); }
   return o;
 }
 
@@ -40,7 +62,7 @@ export const ACTIONS = {
 export const keyName = c => (!c ? '—' : c === 'Space' ? 'Space' : c.replace(/^Key|^Digit/, '').replace('Backquote', '`'));
 
 const DEFAULTS = {
-  hero: 0, level: 0, side: 0, music: 0.55, sfx: 0.8, muted: false, shake: 0.7, flash: 0.8, quality: 'auto', palette: 'standard', ui: 1,
+  hero: 0, opening: 0, side: 0, music: 0.55, sfx: 0.8, muted: false, shake: 0.7, flash: 0.8, quality: 'auto', palette: 'standard', ui: 1,
   quickCast: true, leftMove: true, autoLearn: true, autoBuy: false, assistAim: true, hints: true, tutorial: true, captions: false, haptics: true,
   numbers: true, tiles: true, fog: true, speed: 1, assist: false, keys: {},
 };
@@ -48,7 +70,7 @@ const PKEY = 'chess-dota.prefs-v1';
 export function loadPrefs() {
   const p = { ...DEFAULTS, keys: {} }, s = read(PKEY);
   if (s && typeof s === 'object') for (const k in DEFAULTS) if (typeof s[k] === typeof DEFAULTS[k] && s[k] !== null) p[k] = s[k];
-  if (!int(p.hero, 0, 5)) p.hero = 0; if (!int(p.level, 0, 3)) p.level = 0; if (!int(p.side, 0, 1)) p.side = 0;
+  if (!int(p.hero, 0, 5)) p.hero = 0; if (!int(p.opening, 0, OPENINGS.length - 1)) p.opening = 0; if (!int(p.side, 0, 1)) p.side = 0;
   for (const k of ['music', 'sfx', 'shake', 'flash']) p[k] = Math.min(1, Math.max(0, p[k] || 0));
   p.ui = Math.min(1.3, Math.max(0.8, p.ui || 1)); if (![0.7, 0.85, 1].includes(p.speed)) p.speed = 1;
   if (!s && globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches) { p.shake = 0; p.flash = 0.3; }

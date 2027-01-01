@@ -1,5 +1,5 @@
 // Every sound and note is synthesized here. Works on live and offline contexts.
-export const BPM = 96, BEAT = 60 / BPM, BAR = BEAT * 4;
+export const BPM = 120, BEAT = 60 / BPM, BAR = BEAT * 4;
 const mtof = m => 440 * 2 ** ((m - 69) / 12);
 
 export class Synth {
@@ -75,8 +75,8 @@ export class Synth {
 }
 
 const GAP = { clack: 0.12, hit: 0.06, hurt: 0.15, crumble: 0.1, towershot: 0.15, slash: 0.07, bolt: 0.07, refuse: 0.25, move: 0.12, coin: 0.05 };
-const FIXED = new Set(['level', 'check', 'victory', 'defeat', 'horn', 'firstblood', 'multi', 'exposed', 'warn']);
-const BIG = new Set(['check', 'victory', 'defeat', 'towerfall', 'kill', 'x_seventh', 'x_star', 'x_greekgift', 'promote', 'boom', 'multi', 'exposed']);
+const FIXED = new Set(['level', 'check', 'victory', 'defeat', 'horn', 'firstblood', 'multi', 'exposed', 'warn', 'clockhit', 'tock', 'lowtime', 'flag', 'unlock', 'star']);
+const BIG = new Set(['check', 'victory', 'defeat', 'towerfall', 'kill', 'x_seventh', 'x_star', 'x_greekgift', 'promote', 'boom', 'multi', 'exposed', 'flag', 'unlock']);
 const ALIAS = { x_dominion: 'shimmer', castle: 'shield', outpost: 'shield', decree: 'powerup', chain: 'summon', blessing: 'heal', fork: 'forked', lance: 'zap', skewer: 'zap', pin: 'chime', dominion: 'chime', openfile: 'windup', star: 'charge', seventh: 'charge', greekgift: 'charge', nightrider: 'charge', passant: 'slide', x_pin: 'crystal', x_openfile: 'quake', x_slam: 'x_seventh', x_wrath: 'x_star', sacrifice: 'burst', item: 'shimmer', rune: 'powerup' };
 const PENTA = [0, 2, 4, 7, 9, 12, 14, 16, 19];
 
@@ -122,7 +122,7 @@ const SFX = {
   x_greekgift: (s, o, t) => { s.boom(o, t, 0.45, 1.3); [74, 78, 81, 86].forEach((n, i) => { s.bell(o, t + i * 0.04, mtof(n), 0.07, 1.6); s.tone(o, t, mtof(n - 12), { a: 0.05, d: 1.4, v: 0.06, type: 'triangle' }); }); s.hiss(o, t, { f: 1200, to: 300, a: 0.05, d: 1.2, v: 0.2 }); },
   promote: (s, o, t) => { [62, 66, 69, 74].forEach((n, i) => s.brass(o, t + i * 0.09, n, i === 3 ? 0.8 : 0.12, 0.05)); s.boom(o, t, 0.35, 0.8); s.bell(o, t + 0.27, mtof(86), 0.08, 1.5); },
   level: (s, o, t) => { [62, 69, 74, 78, 81].forEach((n, i) => { s.tone(o, t + i * 0.07, mtof(n + 12), { type: 'triangle', d: 0.5, v: 0.08 }); }); s.bell(o, t + 0.35, mtof(93), 0.06, 1.2); },
-  recall: (s, o, t) => { s.tone(o, t, 200, { to: 800, a: 1.5, d: 0.8, v: 0.06, glide: 2.3 }); s.tone(o, t, 300, { to: 1200, a: 1.5, d: 0.8, v: 0.04, type: 'triangle', glide: 2.3 }); },
+  recall: (s, o, t) => { s.tone(o, t, 200, { to: 800, a: 1.0, d: 0.6, v: 0.06, glide: 1.6 }); s.tone(o, t, 300, { to: 1200, a: 1.0, d: 0.6, v: 0.04, type: 'triangle', glide: 1.6 }); },
   arrive: (s, o, t) => { s.hiss(o, t, { f: 3000, to: 500, d: 0.5, v: 0.12 }); s.bell(o, t, 587, 0.07, 0.8); },
   roar: (s, o, t) => { s.tone(o, t, 70, { to: 50, type: 'sawtooth', a: 0.1, hold: 0.4, d: 0.5, v: 0.18, lp: 700, q: 4 }); s.tone(o, t, 74, { to: 48, type: 'sawtooth', a: 0.1, hold: 0.4, d: 0.5, v: 0.15, lp: 600 }); for (let i = 0; i < 6; i++) s.metal(o, t + i * 0.08, 300 + i * 40, 0.03, 0.1); },
   kill: (s, o, t) => { s.boom(o, t, 0.45, 0.9); s.knock(o, t, 0.6, 0.5); for (let i = 0; i < 6; i++) s.knock(o, t + 0.08 + i * 0.05 + s.rand() * 0.04, 0.8 + s.rand(), 0.14); s.bell(o, t, 294, 0.1, 1.4); },
@@ -137,6 +137,14 @@ const SFX = {
   horn: (s, o, t) => { s.brass(o, t, 50, 0.5, 0.07); s.brass(o, t + 0.45, 57, 1.3, 0.07); s.brass(o, t + 0.45, 62, 1.3, 0.05); s.brass(o, t + 0.45, 45, 1.3, 0.06); s.boom(o, t + 0.45, 0.4, 1.4); },
   ping: (s, o, t) => { s.bell(o, t, 1320, 0.07, 0.5); s.bell(o, t + 0.1, 1760, 0.05, 0.5); },
   tick: (s, o, t) => s.knock(o, t, 2.4, 0.15),
+  // the plunger of a chess clock, then a rising chime for banked time
+  clockhit: (s, o, t, p, step) => { s.knock(o, t, 1.7, 0.3); s.hiss(o, t, { f: 4200, q: 3, d: 0.02, v: 0.25, a: 0.001 }); s.knock(o, t + 0.035, 2.3, 0.18); const f = mtof(81 + PENTA[Math.min(step, 8)]); s.tone(o, t + 0.05, f, { type: 'triangle', d: 0.18, v: 0.07 }); s.tone(o, t + 0.11, f * 1.5, { d: 0.3, v: 0.06 }); },
+  clockfoe: (s, o, t) => { s.knock(o, t, 1.2, 0.22); s.tone(o, t + 0.04, 330, { to: 247, type: 'triangle', d: 0.18, v: 0.06 }); },
+  tock: (s, o, t, p, step) => { const hi = step % 2; s.tone(o, t, hi ? 1250 : 940, { type: 'square', d: 0.035, v: 0.05, lp: 3500, a: 0.001 }); s.knock(o, t, hi ? 2.6 : 2.1, 0.22); if (step >= 10) s.tone(o, t, 880, { type: 'square', d: 0.09, v: 0.035, lp: 2400 }); },
+  lowtime: (s, o, t) => { for (let i = 0; i < 3; i++) { s.tone(o, t + i * 0.16, 988, { type: 'square', d: 0.1, v: 0.05, lp: 3000 }); s.tone(o, t + i * 0.16, 494, { type: 'triangle', d: 0.12, v: 0.1 }); } },
+  flag: (s, o, t) => { s.tone(o, t, 196, { type: 'sawtooth', hold: 0.5, d: 0.3, v: 0.12, lp: 1400 }); s.tone(o, t, 207.6, { type: 'square', hold: 0.5, d: 0.3, v: 0.06, lp: 1200 }); s.bell(o, t, 1568, 0.1, 1.2); s.knock(o, t, 0.8, 0.5); },
+  unlock: (s, o, t) => { s.knock(o, t, 1.6, 0.3); s.metal(o, t + 0.06, 1200, 0.04, 0.3); [74, 78, 81, 86, 90].forEach((n, i) => s.bell(o, t + 0.12 + i * 0.07, mtof(n), 0.06, 1.1)); s.brass(o, t + 0.4, 62, 0.7, 0.04); s.brass(o, t + 0.4, 69, 0.7, 0.035); },
+  star: (s, o, t, p, step) => { s.bell(o, t, mtof(86 + [0, 4, 7][step % 3]), 0.09, 0.9); s.knock(o, t, 1.8, 0.2); },
   victory: (s, o, t) => { s.boom(o, t, 0.7, 2); [[62, 0, 0.2], [62, 0.22, 0.2], [62, 0.44, 0.2], [69, 0.66, 0.6], [67, 1.3, 0.25], [69, 1.55, 0.25], [74, 1.8, 2]].forEach(([n, d, l]) => { s.brass(o, t + 0.3 + d, n, l, 0.06); s.brass(o, t + 0.3 + d, n - 12, l, 0.05); }); [50, 57, 66].forEach(n => s.brass(o, t + 2.1, n, 2, 0.05)); s.bell(o, t + 2.1, 1175, 0.1, 3); },
   defeat: (s, o, t) => { s.boom(o, t, 0.6, 2); [[69, 0], [65, 0.6], [64, 1.2], [62, 1.8]].forEach(([n, d], i) => { s.brass(o, t + 0.3 + d, n - 12, i === 3 ? 2 : 0.55, 0.06); }); s.bell(o, t + 2.1, 147, 0.15, 3); },
 };
@@ -169,6 +177,8 @@ export function scoreBar(s, t, bar, level, dst = s.music, beat = BEAT) {
     drum(s, dst, t, 0.3 * level + 0.1); drum(s, dst, t + beat * 2.5, 0.2 * level + 0.05, 110);
     if (level > 0.55) { drum(s, dst, t + beat * 1.5, 0.18, 130); drum(s, dst, t + beat * 3, 0.25, 100); drum(s, dst, t + beat * 3.5, 0.2, 140); for (let k = 0; k < 4; k++) s.hiss(dst, t + (k + 0.5) * beat, { type: 'highpass', f: 6000, d: 0.05, v: 0.04 }); s.hiss(dst, t + beat, { f: 1800, d: 0.15, v: 0.12 }); s.hiss(dst, t + beat * 3, { f: 1800, d: 0.15, v: 0.12 }); }
   }
+  // a ticking clock drives the pulse
+  if (level >= 0.25) for (let k = 0; k < 8; k++) s.tone(dst, t + k * beat / 2, k % 2 ? 2100 : 1600, { type: 'square', a: 0.001, d: 0.025, v: 0.006 + level * 0.01, lp: 5000 });
   if (level >= 0.45) for (const [b, m, l] of THEME[i]) { s.brass(dst, t + b * beat, m - 12, l * beat, 0.022 + level * 0.02); if (level > 0.75) strings(s, dst, t + b * beat, m, l * beat, 0.03, 0.08); }
 }
 export { pluck, strings, stacc, drum, mtof, PROG, THEME };
