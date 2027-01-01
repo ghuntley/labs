@@ -109,7 +109,7 @@ export class View {
         }
         case 'swing': {
           const a = ang(e), big = e.n === 2;
-          fx.slash(e.x + Math.cos(a) * 0.5, e.y + Math.sin(a) * 0.5 + 0.1, a + (e.n === 1 ? 2.6 : 1.9) * (e.face), big ? 1.9 : 1.4, big ? rc.map(v => v * 0.6) : [1.0, 0.95, 0.9], e.n === 1 ? -1 : 1, big ? 0.22 : 0.15);
+          fx.slash(e.x + Math.cos(a) * 0.1, e.y + Math.sin(a) * 0.1 + 0.1, a, big ? 1.9 : 1.5, big ? rc.map(v => v * 0.6) : [1.0, 0.95, 0.9], (e.n === 1 ? 1 : -1) * e.face, big ? 0.22 : 0.15);
           break;
         }
         case 'perfect': fx.ring(e.x, e.y, 0.5, 4, 0.5, CYAN, 1); this.aberr = 0.6; this.flash(0.12, [0.6, 0.9, 1]); break;
@@ -177,7 +177,7 @@ export class View {
         case 'spark': fx.burst(e.x, e.y, 6, { c: GOLD, sp: 6, life: 0.2 }); break;
         case 'atk':
           if (e.kind === 'zone') { this.dust(e.x, e.y - 1, 12, [0, 1], 2.2); fx.burst(e.x, e.y - 0.8, 14, { c: e.cause === 'The Shade' ? RED : [0.3, 0.28, 0.26], add: e.cause === 'The Shade', shape: e.cause === 'The Shade' ? 3 : 7, sp: 9, dir: Math.PI / 2, spread: 1.2, g: 20, life: 0.7, size: 0.14 }); if (Math.abs(e.x - h.x) < 10) this.shake(0.25); }
-          else if (e.kind === 'melee') { const a = Math.atan2(RY[e.g] * e.face, RX[e.g] * e.face); fx.slash(e.x + Math.cos(a) * 0.6, e.y + Math.sin(a) * 0.6, a + 1.9, e.r * 0.8, [2.2, 0.5, 0.35], 1, 0.18); }
+          else if (e.kind === 'melee') { const a = Math.atan2(RY[e.g] * e.face, RX[e.g] * e.face); fx.slash(e.x + Math.cos(a) * 0.2, e.y + Math.sin(a) * 0.2, a, e.r * 0.8, [2.2, 0.5, 0.35], -e.face, 0.18); }
           else if (e.kind === 'line') for (let i = 0; i < fx.n(24); i++) fx.add({ x: lerp(e.x, e.x1, i / 24), y: e.y + (fx.r() - 0.5), vx: Math.sign(e.x1 - e.x) * 10, life: 0.4, s0: 0.12, c: [2.5, 0.3, 0.5], stretch: 0.08, drag: 3 });
           break;
         case 'bolt': fx.flash(e.x, e.y, 1.2, 0.08, [3, 1.8, 0.8]); break;

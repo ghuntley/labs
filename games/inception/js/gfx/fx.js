@@ -20,7 +20,8 @@ export class Fx {
   }
   ring(x, y, r0, r1, life, c, a = 1, w = 0.08, z = 0.8) { const big = Math.max(r0, r1); const k = big > 4 ? 0.45 : 0.8; this.add({ x, y, z, s0: r0, s1: r1, life, c: [c[0] * k, c[1] * k, c[2] * k], a: a * 0.8, shape: 2, p1: Math.min(w, Math.max(0.01, (0.08 + w) / big)), ease: true }); }
   flash(x, y, s, life, c, a = 1) { this.add({ x, y, z: 0.9, s0: s, s1: s * 1.3, life, c, a, shape: 0 }); }
-  slash(x, y, ang, s, c, flip = 1, life = 0.16) { this.add({ x, y, z: 0.9, s0: s, s1: s * 1.15, life, c, a: 1, shape: 4, rot: ang, vr: 5 * flip, mode: 2, ease: true }); }
+  // ang is the direction of the blow; the crescent sweeps across it
+  slash(x, y, ang, s, c, flip = 1, life = 0.16) { this.add({ x, y, z: 0.9, s0: s, s1: s * 1.15, life, c, a: 1, shape: 4, rot: ang - 0.5 - 0.45 * flip, vr: 6 * flip, mode: 2, ease: true }); }
 
   update(dt) {
     const P = this.p; let j = 0;

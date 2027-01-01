@@ -314,8 +314,9 @@ void main(){
   else if (s==2) { float q = d-(0.97-vS.y); a = q>0.0 ? smoothstep(vS.y,0.0,q) : exp(q/(vS.y*3.0))*0.35+exp(q/(vS.y*0.8))*0.75; a *= step(d,1.0); } // ring with a soft wake
   else if (s==3) { a = (1.0-abs(vQ.x))*(1.0-vQ.y*vQ.y); a*=a*1.5; } // streak
   else if (s==4) { // slash arc
-    float ang = atan(vQ.y, vQ.x); float t = (ang+3.14159)/6.28318;
-    float span = smoothstep(0.0,0.5,t)*smoothstep(1.0,0.75,t);
+    // a crescent centred on +x, heaviest toward its leading (+angle) end
+    float t = atan(vQ.y, vQ.x)/3.0+0.5;
+    float span = smoothstep(0.0,0.65,t)*smoothstep(1.0,0.8,t);
     float w = 0.16*span; a = smoothstep(w,0.0,abs(d-0.8+w*0.5))*span; a = a*a*1.2;
   }
   else if (s==5) { // hatched danger box
