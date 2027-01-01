@@ -257,6 +257,11 @@ buildNpmPackage {
     cp ${../games/bending-sim/js/sim.js} "$vale/sim.js"
     cp ${../games/bending-sim/js/tuning.js} "$vale/tuning.js"
     cp ${../games/bending-sim/js/util.js} "$vale/util.js"
+    # html_fishgame runs the same tide on the hub and offline.
+    cove=$out/games/html-fishgame/js
+    mkdir -p "$cove"
+    cp ${../games/html-fishgame/js/tide.js} "$cove/tide.js"
+    cp ${../games/html-fishgame/js/save.js} "$cove/save.js"
     ln -s ${nodejs_22}/bin/node $out/bin/node
     runHook postInstall
   '';
