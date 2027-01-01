@@ -1,0 +1,174 @@
+{
+  "format": 1,
+  "id": "starter",
+  "name": "Skywardens (starter kit)",
+  "author": "Freeflow",
+  "tagline": "A small original cast to copy, change and make your own",
+
+  "rules": { "reachOpenM": 10, "finisherAt": 10, "finisherCost": 10 },
+
+  "fx": {
+    "ember": { "core": "#fff4e0", "glow": "#ff7a2a" },
+    "frost": { "core": "#f0ffff", "glow": "#40d8ff", "arcs": true },
+    "void": { "core": "#f4e8ff", "glow": "#9a50ff" }
+  },
+
+  "anims": {
+    "skyUpper": {
+      "limb": "handL",
+      "wind": { "spine": [25, 20, 0], "armL": [[0.3, -1, 0], [0, 0.2, 1]], "armR": [[0.3, -0.8, 0.4], [-0.3, 0.8, 0.5]], "legs": [[0.35, -0.7, 0.6], [0.2, -1, -0.25]] },
+      "hit": { "spine": [-15, -30, 0], "armSpace": "body", "armL": [[-0.1, 0.8, 0.6], [-0.1, 1, 0.1]], "armR": [[0.4, -0.8, -0.4], [0.2, -0.3, 0.9]], "legL": [[0.15, -0.5, 0.85], [0.1, -1, -0.3], 40], "legR": [[0.12, -1, -0.1], [0.08, -1, -0.2]] }
+    },
+    "mixup": ["jab", "hook", "axeKick", "capoeira"]
+  },
+
+  "moves": {
+    "_jab": { "abstract": true, "kind": "melee", "damage": 10, "knock": 5, "hitstun": 0.55 },
+    "_kick": { "abstract": true, "kind": "melee", "flags": ["launch", "through"], "startup": 0.11, "recover": 0.36, "cancel": 0.2, "damage": 16, "knock": 30, "lift": 4, "hitstop": 0.1, "reach": 0.7, "react": "spin" },
+    "jab": { "extends": "_jab", "name": "Jab", "anim": "jab" },
+    "cross": { "extends": "_jab", "name": "Cross", "anim": "cross", "damage": 11 },
+    "hook": { "extends": "_jab", "name": "Hook", "anim": "hook", "damage": 11 },
+    "mixup": { "extends": "_jab", "name": "Mix-up", "anim": "mixup", "damage": 12 },
+    "kick": { "extends": "_kick", "name": "Roundhouse", "anim": "roundhouse" },
+    "riser": { "extends": "_kick", "name": "Sky riser", "anim": "skyUpper", "flags": ["lift", "chase"], "knock": 6, "lift": 24, "reach": 0.45, "react": "up" },
+    "leap": { "extends": "_jab", "name": "Leaping kick", "anim": "flyingKick", "damage": 12, "reach": 0.6 },
+    "slam": { "extends": "_kick", "name": "Hammerfall", "anim": "hammer", "flags": ["slam", "guardbreak"], "startup": 0.16, "damage": 20, "knock": 45, "crater": 6, "hitstop": 0.14, "react": "down" },
+    "riposte": { "kind": "counter", "name": "Riposte", "anim": "counterKick", "flags": ["launch", "through"], "knock": 24 },
+    "tempest": { "kind": "finisher", "name": "Tempest", "anim": "finisher", "flags": ["launch", "through"], "knock": 45 },
+    "spark": { "kind": "blast", "name": "Spark", "anim": "blast", "damage": 6, "stun": 0.8, "fx": "ember", "crater": 1.5 },
+    "lance": { "kind": "beam", "name": "Sun lance", "anim": "beam", "flags": ["launch", "pierce"], "damage": 90, "fx": "ember", "propDmg": 200, "hold": 0.6 },
+    "nova": { "kind": "burst", "name": "Nova", "anim": "burst", "flags": ["launch", "guardbreak"], "damage": 12, "fx": "ember", "crater": 4 },
+    "daybreak": { "extends": "lance", "name": "Daybreak", "flags": ["launch", "pierce", "ultimate", "guardbreak"], "startup": 0.9, "active": 2, "damage": 260, "radius": 3, "cost": 0, "crater": 10, "range": 320 },
+    "shard": { "extends": "spark", "name": "Shard", "fx": "frost", "count": 2, "active": 0.15, "cost": 6 },
+    "glacier": { "extends": "lance", "name": "Glacier ray", "fx": "frost" },
+    "hail": { "kind": "rain", "name": "Hailstorm", "anim": "hex", "flags": ["ultimate", "explode"], "damage": 40, "count": 14, "spread": 12, "fx": "frost", "crater": 4, "range": 120 },
+
+    "_foe": { "abstract": true, "kind": "melee", "startup": 0.1, "recover": 0.5, "windup": 0.65, "damage": 7 },
+    "foeJab": { "extends": "_foe", "anim": "jab" },
+    "foeKick": { "extends": "_foe", "anim": "frontKick", "damage": 9, "reach": 0.7 },
+    "foeBolt": { "kind": "blast", "anim": "blast", "windup": 0.7, "recover": 0.5, "damage": 5, "speed": 38, "homing": 1.2, "cost": 0, "minRange": 8, "cooldown": 3, "fx": "void" },
+    "foeRush": { "kind": "rush", "anim": "rush", "flags": ["unblockable", "launch"], "windup": 0.8, "damage": 12, "minRange": 6, "maxRange": 45, "cooldown": 5, "fx": "void" },
+    "foeQuake": { "kind": "burst", "name": "Quake", "anim": "hammer", "flags": ["launch"], "windup": 0.9, "recover": 0.8, "damage": 14, "cost": 0, "cooldown": 6, "maxRange": 8, "crater": 6, "fx": "void" },
+    "foeRay": { "kind": "beam", "name": "Void ray", "anim": "beam", "flags": ["launch"], "windup": 0.4, "startup": 0.8, "damage": 28, "cost": 0, "cooldown": 9, "minRange": 12, "maxRange": 90, "homing": 0.7, "fx": "void" },
+    "foeHex": { "kind": "hex", "name": "Bind", "anim": "hex", "windup": 1, "stun": 1.2, "damage": 4, "maxRange": 30, "cooldown": 10, "fx": "void" }
+  },
+
+  "looks": {
+    "warden": {
+      "body": "hero",
+      "skin": { "human": true, "color": "#e8c0a0" },
+      "hair": { "style": "short", "color": "#3a2418" },
+      "outfit": [
+        { "type": "suit", "color": "#27303f", "neck": "high" },
+        { "type": "vest", "color": "#b8432a", "mat": "metal" },
+        { "type": "gloves", "color": "#3a2a20", "from": 0.7, "mat": "leather" },
+        { "type": "boots", "color": "#3a2a20", "top": 0.4 }
+      ],
+      "parts": [
+        { "type": "cape", "color": "#b8432a", "color2": "#5a1c14" },
+        { "type": "cuff", "color": "#c9a04a", "mat": "metal", "from": 0.5 },
+        { "type": "belt", "color": "#c9a04a", "mat": "metal", "width": 0.05 }
+      ]
+    },
+    "seer": {
+      "body": "lean",
+      "skin": { "human": true, "color": "#c89878" },
+      "eyes": { "color": "#40c8ff", "glow": 0.4 },
+      "hair": { "style": "tail", "color": "#dfe8f0" },
+      "outfit": [
+        { "type": "shirt", "color": "#e6eef2", "neck": "wrap", "sleeve": 0.6 },
+        { "type": "pants", "color": "#2c5a78", "loose": 0.02, "cuff": 0.3 },
+        { "type": "boots", "color": "#1c3040", "top": 0.34 }
+      ],
+      "parts": [{ "type": "belt", "color": "#40c8ff", "tails": 0.4 }]
+    },
+    "husk": {
+      "body": "brute",
+      "skin": { "color": "#5a5470", "color2": "#9a50ff", "pattern": 2 },
+      "eyes": { "color": "#c080ff", "glow": 1 },
+      "outfit": [{ "type": "briefs", "color": "#22202a", "mat": "armor" }],
+      "parts": [{ "type": "horns", "color": "#22202a", "length": 0.1 }]
+    }
+  },
+
+  "fighters": {
+    "warden": {
+      "name": "Warden", "title": "Keeper of the dawn", "blurb": "A sturdy all-rounder with a burning lance.",
+      "playable": true, "hp": 400, "speed": 11, "flySpeed": 24,
+      "look": { "model": "warden", "aura": "#ffb070", "ki": "ember" },
+      "transform": { "name": "Kindled", "cost": 100, "power": 1.5, "speed": 1.2, "drain": 4 },
+      "moves": { "light": ["jab", "cross", "hook", "mixup"], "heavy": ["kick", "riser"], "gap": "leap", "smash": "slam", "counter": "riposte",
+        "finisher": "tempest", "blast": "spark", "beam": "lance", "burst": "nova", "ultimate": "daybreak" }
+    },
+    "seer": {
+      "extends": "warden", "name": "Seer", "title": "Voice of the north wind", "blurb": "Lighter and quicker. Calls down hail.",
+      "hp": 340, "flySpeed": 28, "regen": 4,
+      "look": { "model": "seer", "aura": "#80e0ff", "ki": "frost" },
+      "transform": { "name": "Whiteout", "cost": 100, "power": 1.4, "speed": 1.3, "drain": 4 },
+      "moves": { "blast": "shard", "beam": "glacier", "ultimate": "hail" }
+    },
+    "husk": { "name": "Husk", "hp": 80, "power": 2, "score": 50, "look": { "model": "husk", "aura": "#b080ff", "ki": "void" }, "moves": { "ai": ["foeJab", "foeKick"] } },
+    "spitter": { "extends": "husk", "name": "Spitter", "hp": 50, "ai": { "role": "blaster", "preferRange": 18 }, "look": { "tint": "#90c0ff" }, "moves": { "ai": ["foeBolt", "foeJab"] } },
+    "charger": { "extends": "husk", "name": "Charger", "ai": { "role": "dasher", "preferRange": 12 }, "look": { "tint": "#ff9090" }, "moves": { "ai": ["foeRush", "foeKick"] } },
+    "colossus": {
+      "extends": "husk", "name": "Colossus", "title": "Armoured. Use a heavy blow.", "boss": true, "hp": 450, "height": 2.4, "radius": 0.6, "mass": 2, "armor": 1, "poise": 60, "score": 1000,
+      "ai": { "role": "brute", "aiGap": 1.1 }, "moves": { "ai": ["foeKick", "foeQuake", "foeRush"] }
+    },
+    "tyrant": {
+      "extends": "husk", "name": "The Tyrant", "title": "Lord of the hollow sky", "boss": "duelist", "hp": 1600, "power": 2.4, "height": 2.1, "flySpeed": 26, "score": 3000,
+      "ai": { "role": "elite", "aiGap": 0.5, "chain": 3, "guard": 0.2, "evade": 0.1, "breakout": 5, "tenacity": 0.9 },
+      "look": { "tint": "#d0a0ff" },
+      "moves": { "ai": ["foeJab", "foeKick", "foeBolt", "foeRush", "foeQuake", "foeRay", "foeHex"], "blast": "foeBolt", "beam": "foeRay" }
+    }
+  },
+
+  "arenas": {
+    "ruins": {
+      "name": "Sunken ruins", "radius": 150, "ceiling": 200,
+      "terrain": {
+        "seed": 7, "size": 448, "grid": 161,
+        "hills": { "height": 4, "scale": 90 },
+        "flats": [{ "x": 0, "z": 0, "r": 40, "h": 0 }],
+        "mountains": { "start": 160, "end": 600, "height": 160 }
+      },
+      "ground": { "low": "#6f7d58", "high": "#8a8a68", "rock": "#77736e", "texture": "scrub", "plaza": { "x": 0, "z": 0, "half": 16 } },
+      "palette": { "crystal": "#a060ff", "stone": "#a8a294" },
+      "sky": { "sun": [18, 220], "sunColor": "#ffc890", "zenith": "#34507e", "horizon": "#e8b890", "clouds": 0.45 },
+      "props": [
+        { "kind": "pillar", "x": -18, "z": -18 }, { "kind": "pillar", "x": 18, "z": -18 },
+        { "kind": "pillar", "x": -18, "z": 18 }, { "kind": "pillar", "x": 18, "z": 18 }
+      ],
+      "scatter": [
+        { "kind": "crystal", "count": 18, "min": 35, "max": 130 },
+        { "kind": "wall", "count": 10, "min": 30, "max": 100 },
+        { "kind": "tower", "count": 6, "min": 80, "max": 140, "radius": 5, "height": 36, "gap": 20 }
+      ]
+    }
+  },
+
+  "encounters": {
+    "siege": {
+      "name": "Hold the ruins", "mode": "crowd", "arena": "ruins", "player": "warden", "music": "battle",
+      "blurb": "Three waves of husks and the Colossus that leads them.",
+      "stages": [
+        { "title": "Husks", "hint": "strike", "flags": ["checkpoint"], "tokens": 1, "spawn": [{ "fighter": "husk", "count": 6 }] },
+        { "title": "Crossfire", "hint": "evade", "heal": 0.25, "flags": ["checkpoint"], "spawn": [{ "fighter": "husk", "count": 4 }, { "fighter": "spitter", "count": 2 }, { "fighter": "charger", "count": 2, "delay": 5 }] },
+        { "title": "Colossus", "hint": "heavy", "heal": 0.4, "meter": 60, "flags": ["checkpoint"], "spawn": [{ "fighter": "colossus" }, { "fighter": "husk", "count": 4, "delay": 6 }] }
+      ]
+    },
+    "tyrant": {
+      "name": "Face the Tyrant", "mode": "duel", "arena": "ruins", "player": "warden", "music": "duel",
+      "blurb": "A short staged duel: opening clash, pursuit and a final beam struggle.",
+      "rules": { "reachOpenM": 16 },
+      "stages": [
+        { "kind": "opening", "title": "The Tyrant", "place": true, "at": [0, 50, -30], "rivalAt": [0, 50, 30], "flags": ["keepRival", "checkpoint"], "spawn": [{ "fighter": "tyrant", "at": [0, 50, 30] }] },
+        { "title": "First blood", "hint": "duel", "until": "rivalHp", "value": 0.5, "rivalFloor": 0.48, "minTime": 10, "maxTime": 60 },
+        { "kind": "pursuit", "title": "Pursuit", "hint": "boost", "rivalAt": [90, 120, 90], "minTime": 3, "maxTime": 12, "radius": 9 },
+        { "title": "Last stand", "until": "rivalHp", "value": 0.1, "rivalFloor": 0.08, "minTime": 8, "maxTime": 50, "heal": 0.3, "flags": ["checkpoint"], "at": [60, 100, 60], "rivalAt": [80, 100, 80] },
+        { "kind": "finale", "hint": "clash", "at": [0, 90, -20], "rivalAt": [0, 60, 20], "playerFloor": 0.2 }
+      ]
+    }
+  },
+
+  "live": { "duel": { "arena": "ruins" }, "coop": { "arena": "ruins" }, "mobs": ["husk", "husk", "spitter", "charger"], "bosses": ["colossus"] }
+}

@@ -1,0 +1,78 @@
+{
+  "badlands": {
+    "name": "Shattered badlands",
+    "radius": 230, "ceiling": 320,
+    "terrain": {
+      "seed": 11, "size": 768, "grid": 257, "base": 0, "detail": 0.3,
+      "hills": { "height": 9, "scale": 130, "erode": true },
+      "flats": [{ "x": 0, "z": 0, "r": 50, "h": 0, "edge": 60, "rough": 0.5 }],
+      "mountains": { "start": 150, "end": 900, "height": 300, "scale": 520, "sharp": 1.5, "lift": 0, "wobble": 120, "erode": 0.35 },
+      "channel": { "angle": 20, "width": 80, "meander": 110, "wave": 300 }
+    },
+    "ground": { "low": "#9c8a72", "high": "#85715c", "rock": "#75624f", "dust": "#b9a88f", "texture": "desert", "strata": 0.35 },
+    "sky": { "sun": [38, 250], "sunColor": "#fff0dc", "sunPower": 3.4, "zenith": "#5f8496", "horizon": "#c9c8bc", "haze": 1.0, "fog": 0.0004, "clouds": 0.3, "exposure": 0.95, "ambient": 0.75 },
+    "props": [
+      { "kind": "spire", "x": 103, "z": 70, "radius": 3.5, "height": 26, "hp": 40 },
+      { "kind": "spire", "x": 91, "z": 93, "radius": 4.3, "height": 33, "hp": 40 },
+      { "kind": "spire", "x": 64, "z": 106, "radius": 5.1, "height": 40, "hp": 40 },
+      { "kind": "spire", "x": 45, "z": 83, "radius": 3.5, "height": 31, "hp": 40 },
+      { "kind": "spire", "x": 30, "z": 61, "radius": 4.3, "height": 38, "hp": 40 },
+      { "kind": "spire", "x": 33, "z": 32, "radius": 5.1, "height": 29, "hp": 40 },
+      { "kind": "spire", "x": 63, "z": 27, "radius": 3.5, "height": 36, "hp": 40 },
+      { "kind": "spire", "x": 89, "z": 24, "radius": 4.3, "height": 27, "hp": 40 },
+      { "kind": "spire", "x": 112, "z": 42, "radius": 5.1, "height": 34, "hp": 40 }
+    ],
+    "scatter": [
+      { "kind": "spire", "avoid": [{ "x": 70, "z": 60, "r": 46 }, { "x": -60, "z": 60, "r": 40 }], "count": 8, "x": 70, "z": 60, "min": 0, "max": 60, "radius": 5.5, "scale": [0.8, 1.6], "stretch": [0.8, 1.4], "gap": 9, "hp": 50 },
+      { "kind": "spire", "avoid": [{ "x": 70, "z": 60, "r": 46 }, { "x": -60, "z": 60, "r": 40 }], "count": 20, "min": 70, "max": 220, "radius": 5.5, "scale": [0.8, 1.8], "stretch": [0.7, 1.3], "gap": 16, "hp": 50, "maxGround": 40 },
+      { "kind": "mesa", "avoid": [{ "x": 70, "z": 60, "r": 46 }, { "x": -60, "z": 60, "r": 40 }], "count": 8, "min": 110, "max": 220, "scale": [0.8, 1.5], "gap": 20, "maxGround": 40 },
+      { "kind": "boulder", "count": 40, "min": 25, "max": 200, "scale": [0.5, 1.4], "gap": 6 }
+    ]
+  },
+  "namek": {
+    "name": "Namek",
+    "radius": 170, "ceiling": 200,
+    "terrain": {
+      "seed": 5, "size": 512, "grid": 193, "detail": 0.15,
+      "hills": { "height": 2.5, "scale": 60 },
+      "islands": { "scale": 110, "shore": 0.08, "edge": 0.1, "height": 7, "depth": 14 },
+      "flats": [{ "x": 0, "z": 0, "r": 48, "h": 6, "edge": 14, "rough": 0.6, "wobble": 8 }, { "x": 95, "z": -60, "r": 26, "h": 9, "edge": 10, "wobble": 5 }, { "x": -90, "z": 70, "r": 28, "h": 8, "edge": 10, "wobble": 5 }, { "x": -70, "z": -100, "r": 22, "h": 10, "edge": 10 }],
+      "mountains": { "start": 600, "end": 1400, "height": 180, "scale": 420, "erode": 0.3 }
+    },
+    "water": { "level": 0, "color": "#3f8f78", "deep": "#123f3a" },
+    "ground": { "low": "#5d8f70", "high": "#7aa070", "rock": "#8a7a62", "dust": "#b8b49a", "texture": "grass" },
+    "palette": { "leaf": "#4a8a78", "bark": "#7a6a58" },
+    "sky": { "sun": [40, 140], "sunColor": "#fbf6e4", "sunPower": 3.3, "zenith": "#5a9c94", "horizon": "#d2e6cc", "haze": 0.8, "fog": 0.0006, "clouds": 0.4, "exposure": 1.0 },
+    "props": [
+      { "kind": "dome", "x": -22, "z": 26 }, { "kind": "dome", "x": -32, "z": 12, "scale": 0.8 }, { "kind": "dome", "x": -8, "z": 36, "scale": 0.7 },
+      { "kind": "dome", "x": 95, "z": -60, "scale": 1.3 }
+    ],
+    "scatter": [
+      { "kind": "tree", "count": 16, "min": 28, "max": 47, "scale": [0.8, 1.4], "gap": 6 },
+      { "kind": "tree", "count": 40, "min": 60, "max": 170, "scale": [0.8, 1.5], "gap": 4 },
+      { "kind": "pillar", "count": 18, "min": 60, "max": 165, "radius": 5, "height": 34, "taper": 0.75, "segs": 5, "hp": 70, "scale": [0.8, 1.5], "gap": 16, "wet": true, "style": "hoodoo" },
+      { "kind": "boulder", "count": 8, "min": 26, "max": 45, "scale": [0.35, 0.7] }
+    ]
+  },
+  "ring": {
+    "name": "Cell Games wasteland",
+    "radius": 170, "ceiling": 220,
+    "terrain": {
+      "seed": 23, "size": 512, "grid": 193, "detail": 0.3, "terrace": 22,
+      "hills": { "height": 6, "scale": 100, "erode": true },
+      "flats": [{ "x": 0, "z": 0, "r": 60, "h": 0, "edge": 40 }],
+      "mountains": { "start": 170, "end": 700, "height": 220, "scale": 340, "sharp": 1.2, "terraceMix": 0.5, "erode": 0.25, "wobble": 100 }
+    },
+    "ground": { "low": "#8f8a62", "high": "#a39a78", "rock": "#8c6f58", "dust": "#c9b79a", "texture": "scrub", "strata": 0.5, "plaza": { "x": 0, "z": 0, "half": 22 } },
+    "sky": { "sun": [24, 300], "sunColor": "#ffd9b0", "sunPower": 3.6, "zenith": "#3f6a9c", "horizon": "#e6c9a8", "haze": 0.9, "fog": 0.0006, "clouds": 0.5, "exposure": 1.0 },
+    "props": [
+      { "kind": "pillar", "x": -23, "z": -23, "radius": 1.3, "height": 9, "taper": 0.5 }, { "kind": "pillar", "x": 23, "z": -23, "radius": 1.3, "height": 9, "taper": 0.5 },
+      { "kind": "pillar", "x": -23, "z": 23, "radius": 1.3, "height": 9, "taper": 0.5 }, { "kind": "pillar", "x": 23, "z": 23, "radius": 1.3, "height": 9, "taper": 0.5 }
+    ],
+    "scatter": [
+      { "kind": "mesa", "count": 16, "min": 75, "max": 165, "scale": [0.7, 1.5], "stretch": [0.8, 1.5], "gap": 14 },
+      { "kind": "spire", "count": 16, "min": 45, "max": 160, "radius": 5, "scale": [0.7, 1.3], "stretch": [0.7, 1.1], "gap": 10, "hp": 50 },
+      { "kind": "boulder", "count": 30, "min": 32, "max": 150, "scale": [0.5, 1.3] }
+    ]
+  }
+}

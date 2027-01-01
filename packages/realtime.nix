@@ -288,6 +288,9 @@ buildNpmPackage {
     mkdir -p "$cove"
     cp ${../games/html-fishgame/js/tide.js} "$cove/tide.js"
     cp ${../games/html-fishgame/js/save.js} "$cove/save.js"
+    # Freeflow's referee for live duels and co-op waves.
+    mkdir -p $out/games/freeflow/js
+    cp ${../games/freeflow/js/referee.js} $out/games/freeflow/js/referee.js
     ln -s ${nodejs_22}/bin/node $out/bin/node
     runHook postInstall
   '';

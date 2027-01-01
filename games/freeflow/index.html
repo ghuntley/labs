@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#120c08">
+  <meta name="description" content="Freeflow: an open free-flow fighting engine with flight, energy beams and destructible worlds. Duel Frieza, take on the Ginyu Force, or fight live.">
+  <title>Freeflow · Labs</title>
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="preload" href="fonts/condensed-800i.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="../touch-lock.css">
+  <script data-cfasync="false" type="module" src="../touch-lock.js"></script>
+  <script data-cfasync="false" type="module" src="js/main.js"></script>
+</head>
+<body data-screen="loading">
+  <div id="stage" data-game-controls>
+    <canvas id="scene" aria-label="Battlefield"></canvas>
+    <canvas id="marks" aria-hidden="true"></canvas>
+  </div>
+
+  <div id="loading"><div class="logo">FREEFLOW</div><div class="loadbar"><i id="load-fill"></i></div><p id="load-msg">Warming up…</p></div>
+
+  <main id="title" class="screen" hidden>
+    <header class="brand">
+      <h1 class="logo">FREEFLOW</h1>
+      <p id="tagline"></p>
+    </header>
+    <nav class="menu" aria-label="Fights">
+      <div id="modes" role="radiogroup" aria-label="Choose a fight"></div>
+    </nav>
+    <section class="side">
+      <div class="pick">
+        <h2 id="pick-name"></h2>
+        <p id="pick-blurb"></p>
+        <p id="pick-best" class="best"></p>
+      </div>
+      <div class="row"><span class="lbl">Fighter</span><div id="heroes" class="seg" role="radiogroup" aria-label="Fighter"></div></div>
+      <p id="hero-blurb"></p>
+      <div class="row" id="level-row"><span class="lbl">Challenge</span><div id="levels" class="seg" role="radiogroup" aria-label="Challenge"></div></div>
+      <button id="play" class="big">Fight</button>
+    </section>
+    <footer class="foot">
+      <button id="m-help">How to play</button>
+      <button id="m-settings">Settings</button>
+      <button id="m-packs">Content packs</button>
+      <span id="rank"></span>
+    </footer>
+  </main>
+
+  <section id="hud" hidden aria-label="Fight display">
+    <div id="h-hurt"></div>
+    <div id="h-cine"><i></i><i></i></div>
+    <div id="h-me" class="vitals">
+      <div class="who"><b id="h-name"></b><span id="h-mypips" class="pips"></span></div>
+      <div class="bar hp" id="h-hp"><b></b><i></i></div>
+      <div class="bar ki" id="h-ki"><i></i></div>
+      <div class="meter"><div class="bar pw" id="h-meter"><i></i></div><span id="h-meterl"></span></div>
+      <div id="h-team"></div>
+    </div>
+    <div id="h-foe" class="vitals">
+      <div class="who"><span id="h-pips" class="pips"></span><b id="h-foename"></b></div>
+      <div class="bar hp" id="h-foehp"><b></b><i></i></div>
+    </div>
+    <div id="h-timer"></div>
+    <div id="h-tally"><b id="h-score"></b><span id="h-left"></span></div>
+    <div id="h-net" role="status"></div>
+    <div id="h-combo"><b id="h-combon">0</b><span id="h-combol"></span><div class="bar ct" id="h-ctimer"><i></i></div></div>
+    <div id="h-call" aria-live="polite"></div>
+    <div id="h-banner"><b id="h-title"></b><span id="h-cap"></span></div>
+    <div id="h-clash"><i id="h-clashbar"></i></div>
+    <div id="h-prompt" aria-live="assertive"></div>
+    <div id="h-hint"></div>
+    <div id="h-subs"></div>
+    <div id="h-feed"></div>
+    <div id="h-acts"></div>
+    <button id="h-menu" aria-label="Pause"><i></i><i></i></button>
+  </section>
+  <div id="touch" data-game-controls hidden></div>
+
+  <section id="pause" class="screen modal" hidden>
+    <div class="sheet narrow">
+      <h2>Paused</h2>
+      <p id="p-goal"></p>
+      <div class="stack">
+        <button id="resume" class="big">Resume</button>
+        <button id="p-restart">Restart</button>
+        <button id="p-skip">Skip this stage</button>
+        <button id="p-help">How to play</button>
+        <button id="p-settings">Settings</button>
+        <button id="p-tune">Tuning bench</button>
+        <button id="p-quit">Leave fight</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="results" class="screen modal" hidden>
+    <div class="sheet">
+      <div id="r-body"></div>
+      <div class="actions">
+        <button id="r-again" class="big">Fight again</button>
+        <button id="r-retry">From checkpoint</button>
+        <button id="r-next">Next fight</button>
+        <button id="r-menu">Menu</button>
+      </div>
+    </div>
+  </section>
+
+  <div id="panel" class="screen modal" hidden role="dialog" aria-modal="true" aria-labelledby="panel-title">
+    <div class="sheet wide">
+      <header><h2 id="panel-title"></h2><button id="panel-close" aria-label="Close">✕</button></header>
+      <div id="panel-body" class="scroll"></div>
+    </div>
+  </div>
+
+  <div id="fatal" class="screen modal" hidden><div class="sheet narrow"><h2>Freeflow can’t start</h2><p id="fatal-msg">This game needs WebGL 2 and WebAssembly. Try enabling hardware acceleration or opening it in another browser.</p><div class="stack"><button id="fatal-retry">Reload</button></div></div></div>
+</body>
+</html>

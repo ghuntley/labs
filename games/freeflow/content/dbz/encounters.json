@@ -1,0 +1,58 @@
+{
+  "ginyu": {
+    "name": "The Ginyu Force", "mode": "crowd", "arena": "namek", "player": "goku", "start": [0, 0, -10], "board": "ginyu-v1", "music": "battle", "order": 1,
+    "blurb": "Break Frieza's army on Namek, then take apart all five members of the Ginyu Force.",
+    "stages": [
+      { "title": "Frieza Force", "hint": "strike", "flags": ["checkpoint"], "tokens": 1, "spawn": [{ "fighter": "soldier", "count": 6, "around": 20 }] },
+      { "title": "Guldo", "hint": "evade", "heal": 0.15, "flags": ["checkpoint"], "spawn": [{ "fighter": "guldo" }, { "fighter": "soldier", "count": 4 }, { "fighter": "gunner", "count": 2, "delay": 4 }] },
+      { "title": "Recoome", "hint": "heavy", "heal": 0.2, "flags": ["checkpoint"], "spawn": [{ "fighter": "recoome" }, { "fighter": "soldier", "count": 5, "delay": 2 }, { "fighter": "raider", "count": 2, "delay": 8 }] },
+      { "title": "Burter and Jeice", "hint": "deflect", "heal": 0.25, "flags": ["checkpoint"], "spawn": [{ "fighter": "burter" }, { "fighter": "jeice", "alt": 8 }, { "fighter": "gunner", "count": 3, "delay": 6 }, { "fighter": "soldier", "count": 4, "delay": 10 }] },
+      { "title": "Captain Ginyu", "hint": "special", "heal": 0.4, "meter": 50, "flags": ["checkpoint"], "spawn": [{ "fighter": "ginyu", "alt": 6 }, { "fighter": "raider", "count": 3, "delay": 12 }, { "fighter": "soldier", "count": 5, "delay": 20 }] }
+    ]
+  },
+  "juniors": {
+    "name": "Cell Juniors", "mode": "crowd", "arena": "ring", "player": "goku", "start": [0, 0, 0], "board": "juniors-v1", "music": "battle", "order": 2,
+    "blurb": "A swarm of Cell's offspring pours over the tournament ring. Fight on the tiles and in the sky.",
+    "rules": { "maxAlive": 9 },
+    "stages": [
+      { "title": "The brood arrives", "hint": "counter", "flags": ["checkpoint"], "spawn": [{ "fighter": "cellJr", "count": 7 }] },
+      { "title": "Take to the sky", "hint": "fly", "heal": 0.2, "flags": ["checkpoint", "airborne"], "spawn": [{ "fighter": "cellJr", "count": 5, "alt": 20 }, { "fighter": "cellJrCaster", "count": 3, "alt": 25 }, { "fighter": "cellJrDiver", "count": 2, "alt": 25, "delay": 5 }] },
+      { "title": "Ambush", "heal": 0.25, "flags": ["checkpoint"], "spawn": [{ "fighter": "cellJrAmbusher", "count": 5 }, { "fighter": "cellJr", "count": 6, "delay": 3 }, { "fighter": "cellJrCaster", "count": 2, "delay": 8 }] },
+      { "title": "No mercy", "heal": 0.3, "tokens": 3, "flags": ["checkpoint"], "spawn": [{ "fighter": "cellJr", "count": 8 }, { "fighter": "cellJrDiver", "count": 3, "delay": 4 }, { "fighter": "cellJrAmbusher", "count": 4, "delay": 8 }, { "fighter": "cellJrCaster", "count": 2, "delay": 10 }] },
+      { "title": "Prime of the brood", "heal": 0.4, "meter": 60, "flags": ["checkpoint"], "spawn": [{ "fighter": "cellJrAlpha", "alt": 10 }, { "fighter": "cellJr", "count": 6, "delay": 5 }, { "fighter": "cellJrAmbusher", "count": 4, "delay": 18 }] }
+    ]
+  },
+  "duel": {
+    "name": "Goku vs Frieza", "mode": "duel", "arena": "badlands", "player": "gokuAwake", "lockPlayer": true, "start": [-40, 110, -60], "board": "duel-v1", "music": "duel", "order": 0,
+    "blurb": "A duel that starts in the clouds, tears through the mountains and ends by splitting the planet.",
+    "rules": { "reachOpenM": 16, "reachFlowM": 30, "comboTimeoutSec": 2.0, "escapeAfter": 7, "finisherAt": 16, "finisherCost": 16 },
+    "ending": "planetSplit",
+    "stages": [
+      { "kind": "opening", "title": "Goku vs Frieza", "place": true, "at": [-30, 110, -40], "rivalAt": [30, 112, 40], "flags": ["keepRival", "noTransform", "checkpoint"], "spawn": [{ "fighter": "frieza", "at": [30, 112, 40] }] },
+      { "title": "Clash in the sky", "hint": "duel", "until": "eitherHp", "value": 0.82, "rivalFloor": 0.8, "playerFloor": 0.6, "minTime": 14, "maxTime": 60, "flags": ["airborne", "noTransform"] },
+      { "title": "Through the spires", "caption": "Drive Frieza through the rock spires", "hint": "heavy", "until": "rivalHp", "value": 0.66, "rivalFloor": 0.64, "minTime": 14, "maxTime": 60, "flags": ["noTransform", "checkpoint", "lead"], "at": [62, 12, 52], "rivalAt": [74, 12, 64], "radius": 30 },
+      { "kind": "pursuit", "title": "Canyon chase", "caption": "Skim the canyon and slip through the barrage", "hint": "boost", "rivalAt": [-120, 5, 110], "minTime": 6, "maxTime": 11, "radius": 9, "playerFloor": 0.4, "rivalFloor": 0.6, "flags": ["grounded", "barrage", "noTransform"] },
+      { "title": "Down to earth", "hint": "beam", "until": "eitherHp", "value": 0.52, "rivalFloor": 0.5, "playerFloor": 0.35, "minTime": 10, "maxTime": 40, "aggression": 1.2, "flags": ["grounded", "noTransform"], "at": [-10, 0, -10], "rivalAt": [0, 0, 0] },
+      { "kind": "crater", "title": "", "caption": "Brace!", "hint": "brace", "at": [0, 26, 0], "rivalAt": [0, 30, 0], "radius": 20, "value": 0.3, "playerFloor": 0.2, "rivalFloor": 0.5, "move": "fzExecution", "flags": ["noTransform"] },
+      { "kind": "standoff", "title": "", "caption": "Get up", "hint": "awaken", "at": [0, 0, 0], "rivalAt": [0, 0, 13], "radius": 13, "minTime": 2.6, "maxTime": 12, "heal": 0.6, "ki": 100, "rivalFloor": 0.5, "music": "calm" },
+      { "title": "Super Saiyan", "caption": "Unleash everything", "until": "rivalHp", "value": 0.25, "rivalFloor": 0.24, "minTime": 14, "maxTime": 50, "damage": 1.3, "taken": 0.6, "aggression": 0.8, "flags": ["form", "grounded", "checkpoint", "lead"], "at": [0, 0, 0], "rivalAt": [0, 0, 13], "radius": 40, "music": "awaken" },
+      { "kind": "pursuit", "title": "Pursuit", "caption": "Don't let him escape", "hint": "boost", "rivalAt": [120, 190, 140], "minTime": 4, "maxTime": 14, "radius": 9, "playerFloor": 0.3, "rivalFloor": 0.2, "flags": ["form"], "music": "awaken" },
+      { "title": "Above the world", "until": "rivalHp", "value": 0.08, "rivalFloor": 0.07, "minTime": 10, "maxTime": 40, "damage": 1.3, "taken": 0.6, "flags": ["form", "airborne"], "music": "awaken" },
+      { "kind": "finale", "title": "", "caption": "Finish it", "hint": "clash", "at": [60, 150, 60], "rivalAt": [80, 105, 85], "move": "planetBreaker", "maxTime": 2.5, "playerFloor": 0.25, "rivalFloor": 0.05, "flags": ["form"], "music": "awaken" }
+    ]
+  },
+  "survival": {
+    "name": "Endless assault", "mode": "crowd", "arena": "ring", "player": "goku", "board": "endless-v1", "music": "battle", "order": 3,
+    "blurb": "Wave after wave, each tougher than the last. How long can you hold?",
+    "stages": [
+      { "title": "Assault", "heal": 0.2, "spawn": [{ "fighter": "soldier", "count": 6 }, { "fighter": "cellJr", "count": 4, "delay": 4 }, { "fighter": "gunner", "count": 2, "delay": 6 }] },
+      { "title": "Elites", "heal": 0.2, "flags": ["endless"], "spawn": [{ "fighter": "recoome", "hp": 0.7 }, { "fighter": "cellJrDiver", "count": 3 }, { "fighter": "jeice", "hp": 0.7, "delay": 8 }, { "fighter": "cellJr", "count": 5, "delay": 5 }] }
+    ]
+  },
+  "training": {
+    "name": "Training", "mode": "training", "arena": "badlands", "player": "goku", "start": [-10, 0, -15], "music": "calm", "order": 4,
+    "blurb": "Sparring partners that never stay down. Learn the flow and knock over some mountains.",
+    "rules": { "dmgTaken": 0.1, "aggression": 0.5, "meleeTokens": 1, "escapeCost": 0 },
+    "stages": [{ "title": "Training", "hint": "strike", "meter": 100, "heal": 1, "flags": ["endless"], "spawn": [{ "fighter": "soldier", "count": 5, "around": 14, "hp": 2 }] }]
+  }
+}

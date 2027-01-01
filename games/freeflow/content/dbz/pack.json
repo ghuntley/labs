@@ -1,0 +1,25 @@
+{
+  "format": 1,
+  "id": "dbz",
+  "name": "Dragon Ball showcase",
+  "author": "Freeflow",
+  "tagline": "Free-flow combat, unleashed in three dimensions",
+  "files": { "moves": "moves.json", "fighters": "fighters.json", "arenas": "arenas.json", "encounters": "encounters.json", "looks": "looks.json" },
+  "live": {
+    "duel": { "arena": "badlands", "name": "Live duel", "blurb": "Best of three against another player. Spar with a rival until someone arrives." },
+    "coop": { "arena": "ring", "name": "Live co-op", "blurb": "Up to four fighters hold the ring against rising waves." },
+    "mobs": ["soldier", "soldier", "gunner", "raider", "cellJr", "cellJr", "cellJrAmbusher", "cellJrDiver", "cellJrCaster"],
+    "bosses": ["guldo", "recoome", "burter", "jeice", "ginyu", "cellJrAlpha"]
+  },
+  "fx": {
+    "ki": { "core": "#ffffff", "glow": "#ffd27a" },
+    "kame": { "core": "#f0fbff", "glow": "#3aa8ff", "arcs": true },
+    "gold": { "core": "#fffbe0", "glow": "#ffb81f" },
+    "galick": { "core": "#fbeaff", "glow": "#b04dff", "arcs": true },
+    "death": { "core": "#ffe6fb", "glow": "#e040ff" },
+    "supernova": { "core": "#fbe8ff", "glow": "#a23cff", "arcs": true },
+    "fire": { "core": "#fff0d0", "glow": "#ff5a1f" },
+    "foe": { "core": "#fff0f6", "glow": "#ff4f9a" },
+    "hex": { "core": "#eafff0", "glow": "#3dffa0" }
+  }
+}

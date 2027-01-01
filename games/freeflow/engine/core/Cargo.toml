@@ -1,0 +1,16 @@
+[package]
+name = "freeflow"
+version = "1.0.0"
+edition = "2021"
+description = "Freeflow: a data-driven free-flow combat core for 3D ground and aerial fighting"
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+path = "src/lib.rs"
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true

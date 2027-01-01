@@ -1,0 +1,83 @@
+{
+  "_hero": {
+    "abstract": true, "hp": 400, "ki": 100, "kiStart": 0.6, "speed": 11, "flySpeed": 24, "playable": true,
+    "moves": {
+      "light": ["jab", "cross", "hook", "gutPunch", "lowKick", "backfist", "elbow"],
+      "air": ["airJab", "cross", "airKick", "knee", "hook", "flurry", "elbow"],
+      "heavy": ["roundhouse", "sideKick", "risingUpper", "spinKick", "palmStrike"],
+      "gap": ["flyingKick", "dashPunch", "dashKnee"],
+      "smash": ["meteorSmash", "dragonThrow"],
+      "counter": ["counterPalm", "counterKick", "counterUpper"],
+      "finisher": ["dragonFist", "meteorCombination"],
+      "blast": "kiBlast", "beam": "kamehameha", "burst": "kiBurst", "ultimate": "superKamehameha"
+    }
+  },
+  "goku": {
+    "extends": "_hero", "name": "Goku", "title": "Saiyan raised on Earth", "height": 1.78,
+    "blurb": "Balanced brawler. Builds toward Super Saiyan and ends fights with a Kamehameha.",
+    "look": { "model": "goku", "aura": "#bfe4ff", "ki": "ki" },
+    "transform": { "into": "gokuSSJ", "cost": 100, "time": 1.8, "name": "Super Saiyan" }
+  },
+  "gokuSSJ": {
+    "extends": "_hero", "name": "Super Saiyan Goku", "playable": false, "height": 1.78, "hp": 400, "regen": 4, "lunge": 1.25,
+    "form": { "power": 1.5, "speed": 1.25, "drain": 3 },
+    "look": { "model": "goku", "variant": "ssj", "aura": "#ffc93c", "ki": "gold" },
+    "moves": { "blast": "kiVolley" }
+  },
+  "gokuAwake": {
+    "extends": "goku", "playable": false, "hp": 600,
+    "transform": { "into": "gokuAwakeSSJ", "cost": 100, "time": 2.6, "name": "Super Saiyan" }
+  },
+  "gokuAwakeSSJ": { "extends": "gokuSSJ", "hp": 600, "form": { "power": 1.6, "speed": 1.3, "drain": 0 } },
+  "vegeta": {
+    "extends": "_hero", "name": "Vegeta", "title": "Prince of all Saiyans", "height": 1.68, "hp": 360, "power": 1.12, "speed": 12, "flySpeed": 26,
+    "blurb": "Hits harder and moves faster, with less health to spare.",
+    "look": { "model": "vegeta", "aura": "#c9b8ff", "ki": "galick" },
+    "transform": { "into": "vegetaSSJ", "cost": 100, "time": 1.6, "name": "Super Saiyan" },
+    "moves": { "beam": "galickGun", "ultimate": "finalFlash", "blast": "kiVolley" }
+  },
+  "vegetaSSJ": {
+    "extends": "vegeta", "name": "Super Saiyan Vegeta", "playable": false, "transform": null, "regen": 4,
+    "form": { "power": 1.5, "speed": 1.25, "drain": 3 },
+    "look": { "model": "vegeta", "variant": "ssj", "aura": "#ffc93c", "ki": "gold" }
+  },
+  "friezaHero": {
+    "extends": "_hero", "name": "Frieza", "title": "Emperor of the universe", "height": 1.6, "hp": 380, "ki": 130, "regen": 5, "flySpeed": 27,
+    "blurb": "Deep reserves of ki, a piercing Death Beam and a planet-cracking Death Ball.",
+    "look": { "model": "frieza", "aura": "#d070ff", "ki": "death" },
+    "transform": { "cost": 100, "time": 1.5, "power": 1.4, "speed": 1.2, "drain": 3.5, "name": "Full power" },
+    "moves": { "blast": "purpleBolt", "beam": "novaStrike", "ultimate": "deathBall", "heavy": ["tailWhip", "sideKick", "risingUpper", "palmStrike"] }
+  },
+
+  "_soldier": { "abstract": true, "hp": 80, "power": 2.0, "speed": 8, "flySpeed": 16, "score": 50, "ai": { "role": "brawler", "aiGap": 1.4, "tenacity": 0.5 }, "moves": { "ai": ["foeJab", "foeCross", "foeKick"] } },
+  "soldier": { "extends": "_soldier", "name": "Frieza Force soldier", "look": { "model": "soldier", "aura": "#ff9ad5", "ki": "foe" } },
+  "gunner": { "extends": "_soldier", "name": "Frieza Force gunner", "hp": 45, "ai": { "role": "blaster", "preferRange": 18, "preferAlt": 3 }, "moves": { "ai": ["foeBolt", "foeJab"] }, "look": { "model": "soldier", "tint": "#7fd0a0", "aura": "#ff9ad5", "ki": "foe" } },
+  "raider": { "extends": "_soldier", "name": "Frieza Force raider", "hp": 70, "ai": { "role": "dasher", "preferRange": 12 }, "moves": { "ai": ["foeRush", "foeCross"] }, "look": { "model": "soldier", "tint": "#e0a070", "aura": "#ff9ad5", "ki": "foe" } },
+
+  "_elite": { "abstract": true, "hp": 320, "power": 1.9, "speed": 10, "flySpeed": 22, "mass": 1.3, "score": 800, "boss": true, "ai": { "role": "elite", "aiGap": 1.1, "guard": 0.12, "breakout": 7, "tenacity": 0.8 } },
+  "guldo": { "extends": "_elite", "name": "Guldo", "title": "Stops time. Evade when he winds up.", "hp": 220, "height": 1.35, "radius": 0.5, "mass": 1.1, "speed": 6, "flySpeed": 12,
+    "ai": { "role": "trickster", "preferRange": 14, "aiGap": 1.5, "guard": 0, "breakout": 9 }, "moves": { "ai": ["guldoFreeze", "guldoBolt", "foeJab"] }, "look": { "model": "guldo", "aura": "#8dffb0", "ki": "hex" } },
+  "recoome": { "extends": "_elite", "name": "Recoome", "title": "Armored. Break his guard with a heavy blow.", "hp": 420, "height": 2.25, "radius": 0.6, "mass": 2.2, "armor": 1, "poise": 70,
+    "ai": { "role": "brute", "aiGap": 1.2, "guard": 0, "breakout": 0 }, "moves": { "ai": ["recoomeKick", "recoomeBomber", "eraserGun", "foeCross"] }, "look": { "model": "recoome", "aura": "#ffb070", "ki": "fire" } },
+  "burter": { "extends": "_elite", "name": "Burter", "title": "Fastest in the universe. Evade the red charge.", "hp": 280, "height": 2.15, "radius": 0.45, "speed": 15, "flySpeed": 34,
+    "ai": { "role": "dasher", "preferRange": 14, "aiGap": 1.0, "evade": 0.15 }, "moves": { "ai": ["blueHurricane", "burterBlitz", "foeKick", "foeCross"] }, "look": { "model": "burter", "aura": "#70b0ff", "ki": "kame" } },
+  "jeice": { "extends": "_elite", "name": "Jeice", "title": "Counter to bat the Crusher Ball back.", "hp": 280, "height": 1.75,
+    "ai": { "role": "blaster", "preferRange": 20, "preferAlt": 5, "aiGap": 1.1 }, "moves": { "ai": ["crusherBall", "jeiceVolley", "foeKick"] }, "look": { "model": "jeice", "aura": "#ff7050", "ki": "fire" } },
+  "ginyu": { "extends": "_elite", "name": "Captain Ginyu", "title": "Leader of the Ginyu Force.", "hp": 650, "height": 2.0, "radius": 0.48, "mass": 1.5, "boss": "duelist", "score": 2000,
+    "ai": { "role": "elite", "aiGap": 0.7, "chain": 3, "breakout": 6, "guard": 0.2, "evade": 0.1, "counter": 0.06, "preferRange": 7 },
+    "moves": { "ai": ["foeJab", "foeCross", "foeKick", "ginyuElbow", "milkyCannon", "bodyChange", "foeBolt"], "counter": ["ginyuElbow"], "beam": "milkyCannon" }, "look": { "model": "ginyu", "aura": "#c080ff", "ki": "galick" } },
+
+  "cellJr": { "extends": "_soldier", "name": "Cell Junior", "hp": 75, "height": 1.3, "radius": 0.35, "mass": 0.8, "speed": 11, "flySpeed": 22, "score": 100,
+    "ai": { "role": "brawler", "aiGap": 1.2, "evade": 0.06 }, "moves": { "ai": ["jrJab", "jrKick", "jrBolt"] }, "look": { "model": "celljr", "aura": "#ffe680", "ki": "gold" } },
+  "cellJrAmbusher": { "extends": "cellJr", "name": "Cell Junior ambusher", "ai": { "role": "trickster", "vanish": 0.12 }, "moves": { "ai": ["jrAmbush", "jrKick", "jrJab"] } },
+  "cellJrDiver": { "extends": "cellJr", "name": "Cell Junior diver", "ai": { "role": "dasher", "preferRange": 14 }, "moves": { "ai": ["jrDive", "jrKick"] } },
+  "cellJrCaster": { "extends": "cellJr", "name": "Cell Junior caster", "hp": 65, "ai": { "role": "blaster", "preferRange": 22, "preferAlt": 6 }, "moves": { "ai": ["jrKame", "jrBolt", "jrJab"] } },
+  "cellJrAlpha": { "extends": "_elite", "name": "Cell Junior prime", "title": "The meanest of the brood.", "hp": 480, "height": 1.6, "boss": "duelist", "armor": 1, "poise": 60, "flySpeed": 28, "score": 1500,
+    "ai": { "aiGap": 0.6, "chain": 3, "breakout": 6, "vanish": 0.1, "guard": 0.1 }, "moves": { "ai": ["jrJab", "jrKick", "jrAmbush", "jrDive", "jrKame", "fzHammer"], "beam": "jrKame" }, "look": { "model": "celljr", "tint": "#ffb0a0", "aura": "#ff8040", "ki": "fire" } },
+
+  "frieza": { "name": "Frieza", "title": "Emperor of the universe", "hp": 3600, "power": 2.6, "ki": 120, "kiStart": 1, "regen": 6, "height": 1.6, "speed": 12, "flySpeed": 28, "mass": 1.2, "boss": "duelist", "score": 5000,
+    "ai": { "role": "elite", "aiGap": 0.35, "chain": 4, "guard": 0.25, "evade": 0.1, "vanish": 0.1, "counter": 0.1, "breakout": 4, "tenacity": 1, "preferRange": 8 },
+    "moves": { "ai": ["fzJab", "fzKick", "fzTail", "fzHammer", "fzVanish", "fzBarrage", "fzBeam", "fzWave", "fzNova"], "counter": ["fzTail"], "blast": "fzBarrage", "beam": "fzWave", "ultimate": "fzLastStand" },
+    "look": { "model": "frieza", "aura": "#d070ff", "ki": "death" } },
+  "dummy": { "extends": "_soldier", "name": "Sparring partner", "hp": 400, "look": { "model": "soldier", "tint": "#a0b0c0", "aura": "#ffffff", "ki": "foe" } }
+}
