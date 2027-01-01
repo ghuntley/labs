@@ -1,6 +1,7 @@
 // Skinned actors and their procedural animation.
 import * as THREE from 'three';
 import { painted } from './paint.js';
+import { T as FEEL } from '../tuning.js';
 import { heroModel, npcModel, MOB_MODELS } from './models.js';
 
 const cache = new Map();
@@ -55,7 +56,7 @@ export class Actor {
     this.mv = (this.mv || 0) + (run - (this.mv || 0)) * (1 - Math.exp(-dt * 12));
     this.combat += ((s.combat ? 1 : 0) - this.combat) * (1 - Math.exp(-dt * 6));
     this.air += ((s.air ? 1 : 0) - this.air) * (1 - Math.exp(-dt * 14));
-    this.deadK = s.dead ? Math.min(1, this.deadK + dt * (this.type === 'boss' ? 0.7 : 2.6)) : 0;
+    this.deadK = s.dead ? Math.min(1, this.deadK + dt * (this.type === 'boss' ? 1 / FEEL.bossFallSec : 2.6)) : 0;
     // spring squash
     this.sqV += (-this.sq * 180 - this.sqV * 16) * Math.min(dt, 0.033); this.sq += this.sqV * Math.min(dt, 0.033);
     const q = cl(this.sq, -0.3, 0.3);
@@ -132,7 +133,7 @@ export class Actor {
         case 'channel': { const w2 = pulse(t, 0.08, 0.4, 0.7); over(w2, { armL: [-1.6, -0.2, 0.2], foreL: [0], armR: [-1.2, 0, -0.4], foreR: [-0.4], handR: [1.5], chest: [-0.1 + S(t * 20) * 0.03, 0.2] }); break; }
         case 'raise': case 'roar': { const w2 = pulse(t, 0.1, 0.4, 0.7);
           over(w2, an === 'raise' ? { armR: [-2.9, 0, -0.3], foreR: [0], handR: [st === 'staff' ? 2.6 : 1.5], armL: [-2.7, 0, 0.6], foreL: [-0.1], chest: [-0.25], head: [-0.4] }
-            : { armR: [-0.5, 0, -1.3], armL: [-0.5, 0, 1.3], foreR: [-1.2], foreL: [-1.2], chest: [-0.3], head: [-0.45], handR: [1] });
+            : { armR: [-0.5, 0, -1.3], armL: [-0.5, 0, 1.3], foreR: [st === 'melee' ? -0.5 : -1.2], foreL: [-1.2], chest: [-0.3], head: [-0.45], handR: [st === 'melee' ? 0.1 : 1, 0, st === 'melee' ? 0.5 : 0] });
           hy += (an === 'raise' ? 0.12 : -0.08) * w2; break; }
         case 'guard': over(pulse(t, 0.06, 0.35, 0.6), { armL: [-1.3, -0.7, 0.1], foreL: [-1.0], armR: [-0.6, 0, -0.5], chest: [0.2, -0.5] }); hy -= 0.1 * w; break;
         case 'spin': { const u = cl(t / 0.42); spin = ease(u) * PI * 2 * (u < 1 ? 1 : 0); over(pulse(t, 0.04, 0.36, 0.55), { armR: [0, 0, -1.5], armL: [0, 0, 1.5], foreR: [0], foreL: [0], handR: [1.4], handL: [1.4], chest: [0.15] }); hy -= 0.1 * w; break; }
@@ -156,7 +157,15 @@ export class Actor {
     const d = this.deadK;
     if (d > 0) {
       const f = d * d;
-      if (bossy) { over(cl(d * 3), { chest: [0.6], head: [0.5], armL: [0, 0, 0.3], armR: [0, 0, -0.3], legL: [-1.4], shinL: [1.6], legR: [-1.4], shinR: [1.6] }); hy = -0.5 * cl(d * 2); tilt = sm(0.6, 1, d) * 1.3; }
+      if (bossy) {
+        // reel back, sink to the knees, then slump forward over them
+        const reel = sm(0, 0.12, d) * (1 - sm(0.2, 0.45, d)), kneel = sm(0.15, 0.55, d), slump = sm(0.5, 1, d);
+        over(reel, { chest: [-0.45], head: [-0.5], armL: [-0.3, 0, 1.0], armR: [-0.3, 0, -1.0], foreL: [-0.3], foreR: [-0.3] });
+        over(kneel, { chest: [0.35 + slump * 0.5, 0, slump * 0.08], head: [0.3 + slump * 0.25], armL: [-0.5 - slump * 0.5, 0, 0.35], armR: [-0.45 - slump * 0.5, 0, -0.4], foreL: [-0.4 + slump * 0.3], foreR: [-0.4 + slump * 0.3],
+          handR: [0.75 - slump * 0.45], legL: [-1.2], shinL: [1.5], legR: [-1.2], shinR: [1.5], skirt: [-0.2], cape: [-0.15 - slump * 0.4], cape2: [0.8 + slump * 0.3] });
+        hy = -0.42 * kneel; hz = 0; spin = 0;
+        if (b.skirt) b.skirt.scale.set(1 + kneel * 0.25, 1 - kneel * 0.42, 1 + kneel * 0.25);
+      }
       else { tilt = -f * 1.5; hy = 0.12 * f; over(cl(d * 2), { armL: [-0.4, 0, 1.2], armR: [-0.2, 0, -1.1], foreL: [-0.3], foreR: [-0.5], legL: [-0.3, 0, 0.15], shinL: [0.5], legR: [0, 0, -0.1], shinR: [0.1], chest: [0], cape: [0] }); }
     }
     for (const n in P) this.pose(n, P[n][0], P[n][1], P[n][2], k);
@@ -164,6 +173,7 @@ export class Actor {
     b.hips.position.z = hz;
     b.root.rotation.y = spin; b.root.rotation.x = tilt; b.root.rotation.z = this.bank;
     b.root.position.y = d > 0 && !bossy ? 0.15 * d : 0;
+    if (bossy && d === 0 && b.skirt) b.skirt.scale.set(1, 1, 1);
   }
 
   quad(dt, T, s) {
@@ -171,13 +181,29 @@ export class Actor {
     const g = Math.min(1, mv * 1.3), a = 0.75 * g;
     const legs = { FL: 0, FR: 0.5, BL: PI, BR: PI + 0.5 };
     for (const n in legs) { const p = ph + legs[n] * (mv > 0.6 ? 1 : 3); this.pose(n, S(p) * a, 0, 0, k); this.pose(n + '2', (n[0] === 'F' ? 1 : -1) * Math.max(0, C(p)) * 0.9 * g * (n[0] === 'F' ? 1 : 0.6), 0, 0, k); }
-    let lunge = 0, headX = S(T * 2) * 0.05 + S(ph) * 0.08 * g, jaw = 0.08 + S(T * 3) * 0.05, drop = 0, pitch = S(ph) * 0.07 * g;
-    if (t < 0.5) { const w = pulse(t, 0.08, 0.15, 0.45); lunge = w * 0.45; headX -= w * 0.3; jaw += w * 0.6; }
+    const cb = this.combat * (1 - g), breathe = S(T * 3.2);
+    let lunge = 0, headX = S(T * 2) * 0.05 + S(ph) * 0.08 * g + cb * (0.12 + breathe * 0.06), jaw = 0.08 + S(T * 3) * 0.05 + cb * 0.12, drop = 0, pitch = S(ph) * 0.07 * g + cb * breathe * 0.03;
+    let headY = S(T * 0.7) * 0.3 * (1 - g) * (1 - this.combat) + S(T * 2.3) * 0.14 * cb, roll = S(T * 1.9) * 0.04 * cb, kk = k;
+    if (t < 0.5) {
+      // dip, then gore upward
+      const w = pulse(t, 0.08, 0.15, 0.45), toss = sm(0.04, 0.2, t);
+      lunge = w * 0.55; headX += w * (0.45 - toss * 0.95); pitch += w * (0.12 - toss * 0.3); jaw += w * 0.6;
+      if (t < 0.25) kk = 1 - Math.exp(-dt * 40);
+    }
     if (s.cast) { drop = 0.25 * sm(0, 0.4, s.cast); headX = 0.45; pitch = 0.12; this.pose('FR', -0.6 + S(T * 18) * 0.5, 0, 0, k); jaw = 0.4; }
-    if (s.hit) headX -= s.hit * 0.4;
+    // recoil outlasts the hit impulse
+    const hit = s.hit || 0;
+    if (hit > (this.lastHit || 0) + 0.05) { this.recoil = Math.max(this.recoil || 0, Math.min(1, hit * 1.5)); this.side = this.side === 1 ? -1 : 1; }
+    this.lastHit = hit;
+    this.recoil = Math.max(0, (this.recoil || 0) - dt / FEEL.recoilSec);
+    if (this.recoil > 0) {
+      const r = Math.min(1, this.recoil * 1.4) * FEEL.recoilRatio;
+      headX -= r * 0.6; headY += r * 0.35 * this.side; pitch -= r * 0.2; roll += r * 0.1 * this.side; lunge -= r * 0.4; jaw += r * 0.4;
+      kk = 1 - Math.exp(-dt * 35);
+    }
     const d = this.deadK;
-    b.hips.position.set(0, this.rest.hips.y + Math.abs(S(ph)) * 0.1 * g - drop - this.combat * 0.05, lunge - drop);
-    this.pose('hips', pitch, 0, 0, k); this.pose('head', headX, S(T * 0.7) * 0.3 * (1 - g) * (1 - this.combat), 0, k); this.pose('jaw', jaw, 0, 0, k);
+    b.hips.position.set(0, this.rest.hips.y + Math.abs(S(ph)) * 0.1 * g - drop - this.combat * 0.05 + cb * breathe * 0.025, lunge - drop);
+    this.pose('hips', pitch, 0, roll, kk); this.pose('head', headX, headY, 0, kk); this.pose('jaw', jaw, 0, 0, k);
     this.pose('tail', -0.2 + g * 0.4 + S(T * 3) * 0.1, S(T * (4 + g * 6)) * 0.35, 0, k);
     b.root.rotation.z = d * d * 1.5; b.root.position.y = d * 0.25;
   }

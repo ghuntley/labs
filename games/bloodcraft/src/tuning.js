@@ -86,6 +86,9 @@ export const T = {
   hitStopKillMs: 110,
   flashMs: 90,
   knockbackM: 0.35,
+  recoilSec: 0.45, // how long a beast reels from a blow
+  recoilRatio: 1,
+  bossFallSec: 1.6,
   traumaDecayPerSec: 1.6,
   shakeMaxM: 0.45,
   shakeMaxRad: 0.025,
