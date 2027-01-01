@@ -122,6 +122,9 @@ buildNpmPackage {
     cp ${../games/ask-the-ai/js/rules.js} "$desk/rules.js"
     cp ${../games/ask-the-ai/js/tuning.js} "$desk/tuning.js"
     cp ${../games/ask-the-ai/js/records.js} "$desk/records.js"
+    # Grand Redirect's plaza referee, shared with offline play.
+    mkdir -p $out/games/oauth2/js
+    cp ${../games/oauth2/js/rules.js} $out/games/oauth2/js/rules.js
     # The firm's referee and answer key, shared with offline colleagues.
     firm=$out/games/tax-advisor/src
     mkdir -p "$firm"

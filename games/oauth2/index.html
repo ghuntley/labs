@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Grand Redirect · An OAuth 2 caper</title>
+<meta name="description" content="Grand Redirect turns the OAuth 2 flow into a courier caper. Win consent, race authorization codes home, seal them with PKCE and guard your tokens, solo or in a live plaza.">
+<meta name="theme-color" content="#232a66">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="preload" href="assets/fraunces.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/figtree-800.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="../touch-lock.css">
+<script data-cfasync="false" type="module" src="../touch-lock.js"></script>
+<script data-cfasync="false" type="module" src="js/main.js"></script>
+</head>
+<body data-screen="loading">
+<div id="game">
+  <canvas id="scene" aria-label="Grand Redirect plaza"></canvas>
+  <div id="status" class="sr" aria-live="polite"></div>
+
+  <div id="touch" data-game-controls hidden>
+    <div id="stickzone"><div id="stick"><i></i></div></div>
+    <div id="pads">
+      <button id="t-act" class="pad" hidden><svg viewBox="0 0 24 24"><path class="i-refresh" d="M19 12a7 7 0 0 1-12.5 4.3M5 12a7 7 0 0 1 12.5-4.3M18 3v5h-5M6 21v-5h5"/></svg><span>REFRESH</span></button>
+      <button id="t-dash" class="pad"><svg viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg><span>DASH</span></button>
+    </div>
+  </div>
+  <button id="pause" aria-label="Pause" title="Pause (Esc)" hidden><svg viewBox="0 0 24 24"><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg></button>
+
+  <main id="title" class="screen" hidden>
+    <div class="brand">
+      <p class="kicker">An OAuth 2 caper</p>
+      <h1><span>Grand</span> <span>Redirect</span></h1>
+      <p class="tag">Win consent. Race the code home. Never touch a password.</p>
+    </div>
+    <nav class="menu" aria-label="Main menu">
+      <button id="play" class="big primary"><b>Start shift</b><small>Learn the flow</small></button>
+      <button id="rush" class="big live"><b><i class="dot"></i>Grand Rush</b><small>Live plaza · 3 minutes · up to 4 valets</small></button>
+      <div class="row">
+        <button id="shifts">Shifts</button>
+        <button id="guide">Field guide</button>
+        <button id="hats">Hats</button>
+        <button id="settings">Settings</button>
+      </div>
+      <div id="labs-anchor"></div>
+    </nav>
+    <p class="fine">Everything here is simulated. The game never asks for a real password or account.</p>
+  </main>
+
+  <section id="brief" class="screen dim" hidden>
+    <div class="card brief">
+      <p class="eyebrow" id="b-no"></p>
+      <h2 id="b-title"></h2>
+      <p class="sub" id="b-sub"></p>
+      <canvas id="b-art" width="720" height="220" aria-hidden="true"></canvas>
+      <p id="b-text"></p>
+      <p class="goal" id="b-goal"></p>
+      <div class="row end"><button id="b-back">Back</button><button id="go" class="primary">Clock in</button></div>
+    </div>
+  </section>
+
+  <section id="pausemenu" class="screen dim" hidden>
+    <div class="card narrow">
+      <h2>Paused</h2>
+      <p id="p-goal" class="sub"></p>
+      <div class="stack">
+        <button id="resume" class="primary">Resume</button>
+        <button id="restart">Restart</button>
+        <button id="p-guide">Field guide</button>
+        <button id="p-settings">Settings</button>
+        <button id="quit">Leave shift</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="results" class="screen dim" hidden>
+    <div class="card results">
+      <p class="eyebrow" id="r-no"></p>
+      <h2 id="r-title"></h2>
+      <div id="r-stars" aria-label="Stars"></div>
+      <div id="r-score">0</div>
+      <p id="r-note" class="sub"></p>
+      <ol id="r-board"></ol>
+      <dl id="r-stats"></dl>
+      <p id="r-lesson"></p>
+      <div class="row end"><button id="home">Menu</button><button id="again">Retry</button><button id="next" class="primary">Next shift</button></div>
+      <div id="labs-anchor2"></div>
+    </div>
+  </section>
+</div>
+
+<dialog id="d-shifts" class="dlg wide" aria-labelledby="h-shifts">
+  <header><h2 id="h-shifts">Shifts</h2><button class="close" data-close aria-label="Close">×</button></header>
+  <div class="scroll"><ol id="shiftlist"></ol>
+    <label class="check"><input type="checkbox" id="o-unlock"> Open every shift</label></div>
+</dialog>
+
+<dialog id="d-guide" class="dlg wide" aria-labelledby="h-guide">
+  <header><h2 id="h-guide">Field guide</h2><button class="close" data-close aria-label="Close">×</button></header>
+  <div class="scroll" id="guidebody"></div>
+</dialog>
+
+<dialog id="d-hats" class="dlg" aria-labelledby="h-hats">
+  <header><h2 id="h-hats">Hats</h2><button class="close" data-close aria-label="Close">×</button></header>
+  <div class="scroll"><div id="hatlist"></div></div>
+</dialog>
+
+<dialog id="d-settings" class="dlg" aria-labelledby="h-settings">
+  <header><h2 id="h-settings">Settings</h2><button class="close" data-close aria-label="Close">×</button></header>
+  <div class="scroll" id="setbody"></div>
+</dialog>
+<noscript><p class="nojs">Grand Redirect needs JavaScript.</p></noscript>
+</body>
+</html>

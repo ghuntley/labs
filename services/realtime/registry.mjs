@@ -21,6 +21,7 @@ import { handsOnRoom } from './hands-on.mjs';
 import { musicScene } from './music-tycoon.mjs';
 import { timePilot } from './time-pilot.mjs';
 import { askTheAi } from './ask-the-ai.mjs';
+import { oauth2 } from './oauth2.mjs';
 import { cockroachSim } from './cockroach-sim.mjs';
 import { golemDuel } from './golem-duel.mjs';
 import { enterpriseHell } from './enterprise-hell.mjs';
@@ -684,6 +685,7 @@ export const registry = new Map([
   ['music-tycoon', musicScene(exact, integer)],
   ['time-pilot', timePilot()],
   ['ask-the-ai', askTheAi(exact, integer)],
+  ['oauth2', oauth2(exact, integer)],
   ['cockroach-sim', cockroachSim()],
   ['trench-dawn', trenchDawn(exact, integer)],
   ['swoopy', swoopyRules()],
