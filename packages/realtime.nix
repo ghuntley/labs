@@ -197,6 +197,15 @@ buildNpmPackage {
     # Burn Vector's sortie clock and combat ledger.
     mkdir -p $out/games/afterburner/js
     cp ${../games/afterburner/js/rules.js} $out/games/afterburner/js/rules.js
+    # X-Wing Squadron's shared battle runs identically offline and on the hub.
+    xw=$out/games/xwing/core
+    mkdir -p "$xw"
+    cp ${../games/xwing/core/tuning.js} "$xw/tuning.js"
+    cp ${../games/xwing/core/world.js} "$xw/world.js"
+    cp ${../games/xwing/core/hulls.js} "$xw/hulls.js"
+    cp ${../games/xwing/core/coast.js} "$xw/coast.js"
+    cp ${../games/xwing/core/battle.js} "$xw/battle.js"
+    cp ${../games/xwing/core/net.js} "$xw/net.js"
     # The live music scene and its career checkpoint format.
     scene=$out/games/music-tycoon/js
     mkdir -p "$scene"

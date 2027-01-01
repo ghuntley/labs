@@ -14,6 +14,7 @@ import { aiShowdown } from './ai-showdown.mjs';
 import { violinHero } from './violin-hero.mjs';
 import { rtsRevival } from './rts-revival.mjs';
 import { afterburner } from './afterburner.mjs';
+import { xwing } from './xwing.mjs';
 import { justSendIt } from './just-send-it.mjs';
 import { ghostDriver } from './ghost-driver.mjs';
 import { flickerbeams } from './flickerbeams.mjs';
@@ -685,6 +686,7 @@ export const registry = new Map([
   ['monkey-island', coveRoom(exact, integer)],
   ['medieval-battlebit', medievalBattlebit(exact, integer)],
   ['afterburner', afterburner(exact, integer)],
+  ['xwing', xwing(exact, integer)],
   ['just-send-it', justSendIt(exact, integer)],
   ['chrono-fantasy', chronoFantasy(exact, integer)],
   ['ai-showdown', aiShowdown(exact, integer)],
