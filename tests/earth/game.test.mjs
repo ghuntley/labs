@@ -140,6 +140,18 @@ test('the hub awards first claims once and latches results', () => {
   assert.equal(w.round, 1); assert.equal(w.crew.length, 0); assert.equal(w.charted, 1);
 });
 
+test('explorers who sit out do not raise the crew goal', () => {
+  const w = rules.newWorld(5); rules.presence(w, seats(1, 2, 3), NOW);
+  rules.report(w, 1, rep({ g: ALL }), NOW);
+  assert.equal(w.goal, 1); assert.ok(rules.crewBonus(w, 1, ALL));
+  rules.report(w, 1, rep({ g: ALL, q: 90, ms: 30000, a: A.done }), NOW);
+  assert.equal(rules.entry(w, 1)[7], 1); assert.equal(w.crewDone, 1);
+  const v = rules.newWorld(5); rules.presence(v, seats(1, 2), NOW);
+  rules.report(v, 1, rep({}), NOW); rules.report(v, 2, rep({}), NOW);
+  rules.report(v, 1, rep({ q: 90, a: A.done }), NOW); assert.equal(v.crewDone, 0);
+  rules.presence(v, seats(1), NOW); assert.equal(v.crewDone, 1);
+});
+
 test('rounds close on their own and give late pilots time', () => {
   const w = rules.newWorld(5); rules.presence(w, seats(1, 2), NOW);
   rules.report(w, 1, rep({}), NOW);

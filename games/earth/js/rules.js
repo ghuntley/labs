@@ -74,7 +74,7 @@ function open(w, round, site = -1) {
   w.site = site >= 0 ? site : siteFor(w.seed, round);
   w.course = mix(w.seed, round + 101);
   w.go = 0; w.end = 0; w.closing = 0;
-  w.goal = goalFor(w.present.length); w.crewDone = 0;
+  w.goal = 1; w.crewDone = 0;
   w.crew = [];
 }
 export const nextRound = (w) => (w.round + 1) % 100000;
@@ -109,8 +109,15 @@ export function presence(w, seats, now) {
   w.present = seats.filter((s) => s.online).map((s) => s.seatId).slice(0, 8);
   const keep = new Set(seats.map((s) => s.seatId));
   w.crew = w.crew.filter((c) => keep.has(c[0]));
-  if (!w.crewDone) w.goal = Math.max(goalFor(w.present.length), Math.min(w.goal, captured(w)));
-  if (w.go && !w.crew.length) { w.go = 0; w.end = 0; w.closing = 0; w.crewDone = 0; w.goal = goalFor(w.present.length); }
+  if (w.go && !w.crew.length) { w.go = 0; w.end = 0; w.closing = 0; w.crewDone = 0; }
+  regoal(w);
+}
+// The goal counts pilots who set off, not those exploring elsewhere.
+function regoal(w) {
+  if (w.crewDone) return;
+  const n = w.crew.filter((c) => c[3] > 0 || (c[6] && w.present.includes(c[0]))).length;
+  w.goal = goalFor(n);
+  if (w.crew.length && captured(w) >= w.goal) { w.crewDone = 1; w.charted = Math.min(w.charted + 1, 9999); }
 }
 
 // Fold one pilot report. Reports are cumulative, so repeats change nothing.
@@ -130,8 +137,9 @@ export function report(w, seat, s, now) {
     w.fresh = 0;
     if (!w.go) { w.go = now; w.end = now + R.roundMs; }
     else if (!w.closing) w.end = Math.max(w.end, Math.min(now + R.graceMs, w.go + R.joinMs + R.graceMs));
-    c = [seat, 0, 0, 0, 0, 0, 0, 0];
+    c = [seat, 0, 0, 0, 0, 0, 1, 0];
     w.crew.push(c);
+    regoal(w);
   }
   if (c[3] > 0) { c[6] = 0; return w; } // a finished descent is final
   let taken = 0;
@@ -139,12 +147,12 @@ export function report(w, seat, s, now) {
   const fresh = s.g & ~c[1];
   c[5] |= fresh & ~taken;
   c[1] |= s.g; c[2] |= s.p & s.g;
-  c[6] = going ? 1 : 0;
   if (s.q > 0) {
+    c[6] = 1; regoal(w);
     c[7] = crewBonus(w, seat, c[1]) ? 1 : 0;
     c[3] = s.q; c[4] = Math.max(s.ms, 15000); c[6] = 0;
-    if (!w.crewDone && captured(w) >= w.goal) { w.crewDone = 1; w.charted = Math.min(w.charted + 1, 9999); }
-  }
+    regoal(w);
+  } else if (c[6] !== (going ? 1 : 0)) { c[6] = going ? 1 : 0; regoal(w); }
   return w;
 }
 

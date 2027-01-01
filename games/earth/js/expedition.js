@@ -179,14 +179,11 @@ export class Expedition {
     const now = this.clock();
     if (this.pin?.live && this.link && this.link.seed === this.pin.w.seed) this.pin.w = this.sharedNow;
     if (!this.shared) {
+      if (this.bots.length && this.local.present.length !== this.bots.length + 1) this.local.present = [ME, ...this.bots.map((b) => b.seat)];
       this.report();
       for (const b of this.bots) {
         const r = b.run;
         rules.report(this.local, b.seat, { r: this.runRound, g: r.g, p: r.p, q: r.q, ms: r.ms, a: r.phase === 'done' ? A.done : A.fly }, now);
-      }
-      if (this.bots.length && this.local.present.length !== this.bots.length + 1) {
-        this.local.present = [ME, ...this.bots.map((b) => b.seat)];
-        if (!this.local.crewDone) this.local.goal = rules.goalFor(this.local.present.length);
       }
       if (!this.bots.length && this.local.present.length !== 1) this.local.present = [ME];
       // A local round moves on only once its result has been put away.
