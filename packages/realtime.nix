@@ -70,6 +70,10 @@ buildNpmPackage {
     cp ${../games/atomic-bomberman/core/sim.js} "$arena/sim.js"
     cp ${../games/atomic-bomberman/core/tuning.js} "$arena/tuning.js"
     cp ${../games/atomic-bomberman/core/wire.js} "$arena/wire.js"
+    # The cove referee is shared with the offline rogues.
+    mkdir -p $out/games/monkey-island/js
+    cp ${../games/monkey-island/js/cove.js} $out/games/monkey-island/js/cove.js
+    cp ${../games/monkey-island/js/tuning.js} $out/games/monkey-island/js/tuning.js
     ln -s ${nodejs_22}/bin/node $out/bin/node
     runHook postInstall
   '';

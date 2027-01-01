@@ -8,6 +8,7 @@ import { timePilot } from './time-pilot.mjs';
 import { liveArena, partyRoom } from './atomic-bomberman.mjs';
 import { fireSeason } from './fire-season.mjs';
 import { swoopyRules } from './swoopy.mjs';
+import { coveRoom } from './monkey-island.mjs';
 import { bloodcraftRoom } from './bloodcraft.mjs';
 import { firmRoom } from './tax-advisor.mjs';
 import { flockRoom } from './farty-bird.mjs';
@@ -641,6 +642,7 @@ export const registry = new Map([
     'quick-v1': { ...pawBattle, matchmaking: { waitMs: paw.searchMs, gatherMs: paw.gatherMs } },
   } }],
   ['grand-theft-raccoon', { liveModes: { 'keys-v1': coast } }],
+  ['monkey-island', coveRoom(exact, integer)],
   ['lantern-pop', { liveModes: { 'river-v1': lanternRoom(exact, integer) } }],
   ['time-pilot', timePilot()],
   ['swoopy', swoopyRules()],
