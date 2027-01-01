@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#05080f">
+  <meta name="description" content="A true 1:1 scale Earth. Fall from orbit to the mountains in one unbroken descent, alone or with a live survey crew.">
+  <title>Down to Earth · Labs</title>
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="preload" href="fonts/serif.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="../touch-lock.css">
+  <script data-cfasync="false" type="module" src="../touch-lock.js"></script>
+  <script data-cfasync="false" type="module" src="js/main.js"></script>
+</head>
+<body data-screen="loading" data-mode="free">
+<main id="game">
+  <canvas id="stage" tabindex="0" data-game-controls aria-label="Earth. Drag to move, scroll or pinch to zoom, right-drag to tilt. W A S D to fly, C to descend, Space to climb."></canvas>
+  <canvas id="overlay" aria-hidden="true"></canvas>
+  <div id="flash" aria-hidden="true"></div>
+
+  <section id="loading" aria-live="polite">
+    <div class="globe-spin" aria-hidden="true"></div>
+    <p id="load-text">Charting the planet</p>
+    <div class="bar"><i id="load-bar"></i></div>
+  </section>
+
+  <section id="title" hidden>
+    <div class="title-inner">
+      <p class="eyebrow">A 1:1 scale Earth</p>
+      <h1>Down <em>to</em> Earth</h1>
+      <p class="lede">Every metre of the planet, from orbit to the valley floor, in one unbroken fall.</p>
+      <div class="title-actions">
+        <button id="play" class="primary" type="button"><span>Join expedition</span><small id="play-sub">Descend with a live crew</small></button>
+        <button id="explore" type="button">Free flight</button>
+        <button id="title-atlas" type="button">Atlas <span id="atlas-count" class="pill">0/24</span></button>
+      </div>
+      <div id="host"></div>
+    </div>
+    <p class="title-foot"><span id="title-facts">Radius 6,378,137 m · WGS 84</span></p>
+  </section>
+
+  <div id="hud" hidden>
+    <header id="topbar">
+      <div id="mission" class="card">
+        <div class="mission-head">
+          <span class="eyebrow" id="m-kicker">Expedition</span>
+          <span id="m-clock" class="num"></span>
+        </div>
+        <h2 id="m-site">—</h2>
+        <p id="m-region"></p>
+        <div id="m-run" hidden>
+          <ol id="pips" aria-label="Gates"></ol>
+          <div class="m-stats">
+            <div><b id="score" class="num">0</b><span>score</span></div>
+            <div><b id="chain" class="num">0</b><span>chain</span></div>
+            <div><b id="timer" class="num">0.0</b><span>seconds</span></div>
+          </div>
+        </div>
+        <div class="survey"><div class="survey-label"><span id="survey-label">Crew survey</span><span id="survey-pct" class="num">0%</span></div><div class="bar"><i id="survey-bar"></i></div></div>
+      </div>
+      <nav id="tools" aria-label="Tools">
+        <button id="crew-btn" type="button" aria-expanded="false" aria-controls="crew"><i class="dot"></i><span id="live">Solo</span></button>
+        <button id="atlas-btn" type="button" aria-label="Atlas" title="Atlas (Tab)"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.5 3 14.5 0 18M12 3c-3 3.5-3 14.5 0 18"/></svg><span class="lbl">Atlas</span></button>
+        <button id="sun-btn" type="button" aria-label="Time of day" aria-expanded="false" title="Time of day (T)"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/></svg></button>
+        <button id="sound" type="button" aria-label="Sound" aria-pressed="true" title="Sound (M)"><svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z"/><path class="wave" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/><path class="mute" d="M17 9l5 6M22 9l-5 6"/></svg></button>
+        <button id="pause" type="button" aria-label="Menu" title="Menu (Esc)"><svg viewBox="0 0 24 24"><path d="M5 7h14M5 12h14M5 17h14"/></svg></button>
+      </nav>
+    </header>
+
+    <aside id="crew" class="card pop" hidden aria-label="Crew">
+      <h3>Crew</h3>
+      <ol id="crew-list"></ol>
+      <div class="row"><button id="ping-btn" type="button">Drop beacon</button><button id="wave-btn" type="button">Wave</button></div>
+      <p class="fine" id="crew-note"></p>
+    </aside>
+
+    <aside id="sun" class="card pop" hidden aria-label="Time of day">
+      <div class="row between"><h3>Sun</h3><span id="sun-time" class="num"></span></div>
+      <input id="sun-range" type="range" min="0" max="1439" step="5" aria-label="Local solar time">
+      <div class="row wrap">
+        <button type="button" data-sun="dawn">Dawn</button><button type="button" data-sun="noon">Noon</button><button type="button" data-sun="dusk">Dusk</button><button type="button" data-sun="night">Night</button><button type="button" data-sun="live">Live</button>
+      </div>
+    </aside>
+
+    <div id="tape" aria-hidden="true"><canvas id="tape-c"></canvas></div>
+
+    <div id="telemetry">
+      <div class="alt"><span class="eyebrow" id="layer">Orbit</span><div><b id="alt" class="num">0</b> <span id="alt-u">km</span></div></div>
+      <dl>
+        <div><dt>Position</dt><dd id="coord" class="num">—</dd></div>
+        <div><dt>Speed</dt><dd id="speed" class="num">0 m/s</dd></div>
+        <div><dt>Ground</dt><dd id="ground" class="num">0 m</dd></div>
+      </dl>
+    </div>
+
+    <button id="compass" type="button" aria-label="Face north" title="Face north (N)"><svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="18"/><g id="needle"><path d="M20 6l5 14h-10z" class="n"/><path d="M20 34l5-14h-10z"/></g></svg></button>
+
+    <div id="reticle" aria-hidden="true"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="52" class="bg"/><circle id="scan-ring" cx="60" cy="60" r="52"/></svg></div>
+    <div id="callout" aria-live="polite"><b id="callout-main"></b><span id="callout-sub"></span></div>
+    <div id="banner" aria-live="polite"><span class="eyebrow" id="banner-k"></span><h2 id="banner-t"></h2><p id="banner-s"></p></div>
+    <p id="hint" aria-live="polite"></p>
+    <ol id="feed" aria-live="polite"></ol>
+
+    <div id="actions">
+      <button id="act-main" class="primary" type="button"><span id="act-label">Descend</span><kbd>G</kbd></button>
+      <button id="act-alt" type="button"><span id="alt-label">Orbit</span><kbd>H</kbd></button>
+    </div>
+
+    <div id="controls" data-game-controls>
+      <div id="stick" aria-label="Move"><i id="knob"></i></div>
+      <div id="lift">
+        <button id="c-up" type="button" aria-label="Climb"><svg viewBox="0 0 24 24"><path d="M6 14l6-6 6 6"/></svg><span>Climb</span></button>
+        <button id="c-down" type="button" aria-label="Descend"><svg viewBox="0 0 24 24"><path d="M6 10l6 6 6-6"/></svg><span>Dive</span></button>
+        <button id="c-boost" type="button" aria-label="Boost"><svg viewBox="0 0 24 24"><path d="M6 12l6-6 6 6M6 18l6-6 6 6"/></svg><span>Boost</span></button>
+        <button id="c-brake" type="button" aria-label="Steady"><svg viewBox="0 0 24 24"><path d="M8 6v12M16 6v12"/></svg><span>Steady</span></button>
+      </div>
+    </div>
+    <div id="steer-ghost" hidden><i></i></div>
+  </div>
+
+  <section id="result" class="sheet" hidden aria-labelledby="r-title">
+    <div class="r-photo"><img id="r-img" alt="Your survey photograph"><span id="r-medal"></span></div>
+    <div class="r-body">
+      <p class="eyebrow" id="r-kicker">Survey complete</p>
+      <h2 id="r-title">—</h2>
+      <p id="r-blurb"></p>
+      <div class="r-score"><b id="final-score" class="num">0</b><span id="r-best"></span></div>
+      <dl id="r-lines"></dl>
+      <ol id="r-crew"></ol>
+      <div id="host2"></div>
+    </div>
+    <div class="row r-actions">
+      <button id="again" class="primary" type="button">Next expedition</button>
+      <button id="stay" type="button">Stay and explore</button>
+    </div>
+  </section>
+
+  <section id="atlas" class="drawer" hidden aria-labelledby="atlas-h">
+    <header><h2 id="atlas-h">Atlas</h2><span id="atlas-count2" class="pill"></span><button id="atlas-close" type="button" class="x" aria-label="Close atlas">×</button></header>
+    <form id="search" autocomplete="off" role="search">
+      <input id="q" type="search" placeholder="Find a place or enter 46.0, 7.7" aria-label="Find a place or coordinates" enterkeyhint="go" maxlength="60">
+    </form>
+    <ol id="atlas-list" class="scroll"></ol>
+  </section>
+
+  <section id="menu" class="sheet narrow" hidden aria-labelledby="menu-h">
+    <header><h2 id="menu-h">Paused</h2><button id="menu-close" type="button" class="x" aria-label="Resume">×</button></header>
+    <div class="scroll">
+      <div class="row wrap"><button id="resume" class="primary" type="button">Resume</button><button id="abandon" type="button">Leave descent</button><button id="quit" type="button">Title</button></div>
+      <h3>Flight</h3>
+      <label class="check"><input id="o-assist" type="checkbox" checked> Steering assist in descents</label>
+      <label class="check"><input id="o-tilt" type="checkbox" checked> Tilt toward the horizon as you descend</label>
+      <label class="check"><input id="o-invert" type="checkbox"> Invert vertical steering</label>
+      <label class="check"><input id="o-toggle" type="checkbox"> Press once to toggle boost</label>
+      <label class="check"><input id="o-online" type="checkbox" checked> Fly with live crews</label>
+      <label class="check"><input id="o-hints" type="checkbox" checked> Show hints</label>
+      <h3>Comfort</h3>
+      <label class="check"><input id="reduced" type="checkbox"> Reduce motion</label>
+      <label class="slide">Camera motion <input id="o-motion" type="range" min="0" max="100" value="70"></label>
+      <label class="slide">Shake <input id="shake" type="range" min="0" max="100" value="50"></label>
+      <label class="slide">Flash <input id="o-flash" type="range" min="0" max="100" value="50"></label>
+      <label class="check"><input id="o-haptics" type="checkbox" checked> Vibration</label>
+      <h3>Sound</h3>
+      <label class="slide">Music <input id="o-music" type="range" min="0" max="100" value="70"></label>
+      <label class="slide">Effects <input id="o-sfx" type="range" min="0" max="100" value="80"></label>
+      <h3>World</h3>
+      <label class="slide">Clouds <input id="o-clouds" type="range" min="0" max="100" value="100"></label>
+      <label class="check"><input id="o-stream" type="checkbox" checked> Stream detailed terrain and imagery</label>
+      <label class="check"><input id="o-labels" type="checkbox" checked> Show place labels</label>
+      <label class="slide">Detail <select id="o-quality"><option value="auto">Automatic</option><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option><option value="ultra">Ultra</option></select></label>
+      <p class="fine" id="q-note"></p>
+      <details><summary>Controls</summary><div id="help-body"></div></details>
+      <details id="keys"><summary>Change keys</summary><div id="binds"></div><button id="binds-reset" type="button">Restore default keys</button></details>
+      <details><summary>About this Earth and its data</summary><div id="about-body"></div></details>
+    </div>
+  </section>
+
+  <section id="fatal" class="sheet narrow" hidden><h2>This Earth needs WebGL 2</h2><p id="fatal-msg">Your browser could not start the 3D view. Try a current version of Chrome, Safari, Firefox or Edge with hardware acceleration on.</p><button id="fatal-retry" type="button">Try again</button></section>
+  <button id="attrib" type="button">© Mapterhorn · Copernicus · NASA</button>
+</main>
+</body>
+</html>

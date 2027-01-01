@@ -5,6 +5,7 @@ import { rules as paw } from '../../games/raccoon-sudoku/js/tuning.js';
 import { openCourse, privateMatch } from './event-horizon-golf.mjs';
 import * as keys from '../../games/grand-theft-raccoon/rules.js';
 import { chronoFantasy } from './chrono-fantasy.mjs';
+import { earthRoom, earthSave } from './earth.mjs';
 import { lanternRoom } from './lantern-pop.mjs';
 import { afterburner } from './afterburner.mjs';
 import { rocketRoom } from './rocket-factory.mjs';
@@ -709,6 +710,7 @@ export const registry = new Map([
       integer(d.rounds, 0, 1_000_000) && integer(d.aces, 0, 1_000_000)),
   }],
   ['coal-mine', coalGame(exact, integer)],
+  ['earth', { liveModes: { 'survey-v1': earthRoom }, ...game({ 'descent-v1': board(count(5000)) }, earthSave) }],
   ['esky', game({ 'score-v1': board(yard) }, shape({ score: yard, wave: count(200, 1) }))],
   ['frog-crossing', {
     liveModes: { 'rally-v2': rallyRoom() },

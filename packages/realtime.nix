@@ -49,6 +49,9 @@ buildNpmPackage {
     mkdir -p $out/games/grand-theft-raccoon
     cp ${../games/grand-theft-raccoon/rules.js} $out/games/grand-theft-raccoon/rules.js
     cp ${../games/grand-theft-raccoon/tuning.js} $out/games/grand-theft-raccoon/tuning.js
+    # Expedition rounds advance identically offline and on the hub.
+    mkdir -p $out/games/earth/js
+    cp ${../games/earth/js/rules.js} $out/games/earth/js/rules.js
     # Use the exact same shot solver on the hub and in the browser preview.
     rules=$out/games/lantern-pop/js
     mkdir -p "$rules"

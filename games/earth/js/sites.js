@@ -1,0 +1,54 @@
+// Survey sites. Order is part of the save format and the live rotation:
+// append only.
+// [id, name, region, lat, lon, focusM, headingDeg, rangeM, tiltDeg, sunElevDeg, blurb]
+const RAW = [
+  ['matterhorn', 'Matterhorn', 'Pennine Alps, Switzerland', 45.9763, 7.6586, 3500, 232, 8000, 80, 18, 'A four-faced pyramid of gneiss 4,478 m high, carved by glaciers on every side.'],
+  ['grand-canyon', 'Grand Canyon', 'Arizona, United States', 36.0985, -112.0950, 1500, 330, 11000, 76, 18, 'The Colorado River has cut 1.8 km down through rock nearly two billion years old.'],
+  ['everest', 'Mount Everest', 'Himalaya, Nepal and China', 27.9881, 86.9250, 7600, 25, 15000, 80, 20, 'Sagarmatha, Chomolungma: at 8,849 m, the highest ground on Earth.'],
+  ['uluru', 'Uluru', 'Northern Territory, Australia', -25.3444, 131.0369, 650, 250, 5500, 79, 16, 'An arkose monolith rising 348 m from the plain, sacred to the Aṉangu people.'],
+  ['fuji', 'Mount Fuji', 'Honshu, Japan', 35.3606, 138.7274, 2300, 170, 20000, 80, 18, 'Japan’s highest peak, a 3,776 m stratovolcano that last erupted in 1707.'],
+  ['aoraki', 'Aoraki / Mount Cook', 'Southern Alps, New Zealand', -43.5950, 170.1418, 2800, 340, 11000, 80, 20, 'The cloud piercer. At 3,724 m it is the highest summit in New Zealand.'],
+  ['kilimanjaro', 'Kilimanjaro', 'Tanzania', -3.0674, 37.3556, 4300, 300, 20000, 79, 20, 'Africa’s roof: a free-standing volcano 5,895 m tall, holding ice near the equator.'],
+  ['crater-lake', 'Crater Lake', 'Oregon, United States', 42.9446, -122.1090, 1900, 300, 14000, 68, 22, 'Mount Mazama collapsed 7,700 years ago. Rain and snow filled the caldera 594 m deep.'],
+  ['table-mountain', 'Table Mountain', 'Cape Town, South Africa', -33.9628, 18.4098, 500, 170, 10000, 78, 20, 'A sandstone plateau a kilometre above the sea, its rock far older than the Himalaya.'],
+  ['kauai', 'Nā Pali Coast', 'Kauaʻi, Hawaiʻi', 22.1650, -159.6500, 400, 120, 7000, 76, 24, 'Five million years of rain have fluted these volcanic cliffs above the Pacific.'],
+  ['whitehaven', 'Hill Inlet', 'Whitsunday Islands, Australia', -20.2700, 149.0300, 0, 150, 8000, 62, 45, 'Tides swirl almost pure white silica sand through the shallows of the Coral Sea.'],
+  ['geiranger', 'Geirangerfjord', 'Møre og Romsdal, Norway', 62.1050, 7.1300, 500, 100, 8000, 74, 18, 'A glacier-cut inlet 15 km long, where waterfalls drop from the cliffs into the sea.'],
+  ['dolomites', 'Tre Cime di Lavaredo', 'Dolomites, Italy', 46.6186, 12.3020, 2500, 185, 6000, 81, 18, 'Three towers of ancient reef rock. The tallest stops just short of 3,000 m.'],
+  ['bora-bora', 'Bora Bora', 'Society Islands, French Polynesia', -16.5004, -151.7415, 100, 200, 14000, 62, 42, 'A sinking volcano ringed by a barrier reef and a turquoise lagoon.'],
+  ['k2', 'K2', 'Karakoram, Pakistan and China', 35.8825, 76.5133, 7300, 10, 14000, 80, 20, 'The second-highest mountain on Earth at 8,611 m, and among the hardest to climb.'],
+  ['torres', 'Torres del Paine', 'Patagonia, Chile', -50.9850, -73.0000, 1300, 350, 13000, 79, 16, 'Pale granite horns capped with dark sedimentary rock above glacial lakes.'],
+  ['yosemite', 'Yosemite Valley', 'California, United States', 37.7350, -119.5700, 1700, 75, 9000, 79, 20, 'Glaciers ground this valley out of solid granite, leaving Half Dome at its head.'],
+  ['rainier', 'Mount Rainier', 'Washington, United States', 46.8523, -121.7603, 3000, 20, 15000, 80, 18, 'At 4,392 m, the most heavily glaciated peak in the contiguous United States.'],
+  ['lake-louise', 'Lake Louise', 'Banff, Canada', 51.4000, -116.2500, 2200, 230, 9000, 78, 20, 'Rock flour carried down from the Victoria Glacier turns the lake turquoise.'],
+  ['denali', 'Denali', 'Alaska, United States', 63.0692, -151.0070, 4500, 340, 20000, 80, 16, 'North America’s summit at 6,190 m, rising some 5,500 m from base to peak.'],
+  ['bromo', 'Mount Bromo', 'East Java, Indonesia', -7.9420, 112.9530, 2300, 200, 9000, 74, 18, 'An active cone in a sea of sand, inside the vast caldera of ancient Tengger.'],
+  ['taranaki', 'Taranaki Maunga', 'North Island, New Zealand', -39.2960, 174.0640, 1500, 200, 14000, 79, 20, 'A near-perfect 2,518 m cone. The forest around it ends at a circular park boundary.'],
+  ['aconcagua', 'Aconcagua', 'Andes, Argentina', -32.6532, -70.0109, 5700, 20, 14000, 80, 20, 'At 6,961 m, the highest mountain outside Asia.'],
+  ['santorini', 'Santorini', 'Cyclades, Greece', 36.4040, 25.3960, 100, 60, 16000, 62, 22, 'The flooded caldera of a Bronze Age eruption, rimmed with white villages.'],
+];
+
+export const SITES = RAW.map(([id, name, region, lat, lon, elev, heading, range, tilt, sunEl, blurb], i) =>
+  ({ i, id, name, region, lat, lon, elev, heading, range, tilt, sunEl, blurb }));
+export const siteById = (id) => SITES.find((s) => s.id === id);
+
+// Reference places for search and labels: name, lat, lon, kind (c city, n natural, r region).
+export const PLACES = `Sydney|-33.8688|151.2093|c;Melbourne|-37.8136|144.9631|c;Brisbane|-27.4698|153.0251|c;Perth|-31.9505|115.8605|c;Adelaide|-34.9285|138.6007|c;Hobart|-42.8821|147.3272|c;Darwin|-12.4634|130.8456|c;Canberra|-35.2809|149.13|c;Auckland|-36.8485|174.7633|c;Wellington|-41.2865|174.7762|c;Tokyo|35.6762|139.6503|c;Osaka|34.6937|135.5023|c;Seoul|37.5665|126.978|c;Beijing|39.9042|116.4074|c;Shanghai|31.2304|121.4737|c;Hong Kong|22.3193|114.1694|c;Taipei|25.033|121.5654|c;Singapore|1.3521|103.8198|c;Kuala Lumpur|3.139|101.6869|c;Bangkok|13.7563|100.5018|c;Hanoi|21.0278|105.8342|c;Jakarta|-6.2088|106.8456|c;Manila|14.5995|120.9842|c;Delhi|28.6139|77.209|c;Mumbai|19.076|72.8777|c;Bengaluru|12.9716|77.5946|c;Kolkata|22.5726|88.3639|c;Kathmandu|27.7172|85.324|c;Dhaka|23.8103|90.4125|c;Karachi|24.8607|67.0011|c;Colombo|6.9271|79.8612|c;Dubai|25.2048|55.2708|c;Riyadh|24.7136|46.6753|c;Tehran|35.6892|51.389|c;Istanbul|41.0082|28.9784|c;Cairo|30.0444|31.2357|c;Nairobi|-1.2921|36.8219|c;Lagos|6.5244|3.3792|c;Addis Ababa|9.03|38.74|c;Johannesburg|-26.2041|28.0473|c;Cape Town|-33.9249|18.4241|c;Casablanca|33.5731|-7.5898|c;Marrakesh|31.6295|-7.9811|c;Kinshasa|-4.4419|15.2663|c;Dakar|14.7167|-17.4677|c;Accra|5.6037|-0.187|c;London|51.5074|-0.1278|c;Paris|48.8566|2.3522|c;Berlin|52.52|13.405|c;Madrid|40.4168|-3.7038|c;Barcelona|41.3874|2.1686|c;Lisbon|38.7223|-9.1393|c;Rome|41.9028|12.4964|c;Venice|45.4408|12.3155|c;Amsterdam|52.3676|4.9041|c;Zurich|47.3769|8.5417|c;Vienna|48.2082|16.3738|c;Prague|50.0755|14.4378|c;Athens|37.9838|23.7275|c;Stockholm|59.3293|18.0686|c;Oslo|59.9139|10.7522|c;Copenhagen|55.6761|12.5683|c;Helsinki|60.1699|24.9384|c;Reykjavík|64.1466|-21.9426|c;Dublin|53.3498|-6.2603|c;Edinburgh|55.9533|-3.1883|c;Warsaw|52.2297|21.0122|c;Kyiv|50.4501|30.5234|c;Moscow|55.7558|37.6173|c;New York|40.7128|-74.006|c;Los Angeles|34.0522|-118.2437|c;San Francisco|37.7749|-122.4194|c;Chicago|41.8781|-87.6298|c;Seattle|47.6062|-122.3321|c;Miami|25.7617|-80.1918|c;Denver|39.7392|-104.9903|c;Washington|38.9072|-77.0369|c;Honolulu|21.3069|-157.8583|c;Anchorage|61.2181|-149.9003|c;Toronto|43.6532|-79.3832|c;Vancouver|49.2827|-123.1207|c;Montréal|45.5017|-73.5673|c;Mexico City|19.4326|-99.1332|c;Havana|23.1136|-82.3666|c;Panama City|8.9824|-79.5199|c;Bogotá|4.711|-74.0721|c;Lima|-12.0464|-77.0428|c;Quito|-0.1807|-78.4678|c;La Paz|-16.4897|-68.1193|c;Santiago|-33.4489|-70.6693|c;Buenos Aires|-34.6037|-58.3816|c;São Paulo|-23.5505|-46.6333|c;Rio de Janeiro|-22.9068|-43.1729|c;Ushuaia|-54.8019|-68.303|c;Ulaanbaatar|47.8864|106.9057|c;Almaty|43.222|76.8512|c;Suva|-18.1416|178.4419|c;Mont Blanc|45.8326|6.8652|n;Richat Structure|21.124|-11.402|n;Mount Etna|37.751|14.9934|n;Vesuvius|40.8214|14.426|n;Mauna Kea|19.8207|-155.4681|n;Mount Kosciuszko|-36.4559|148.2635|n;Cradle Mountain|-41.684|145.951|n;Kata Tjuta|-25.3|130.73|n;Purnululu|-17.45|128.55|n;K’gari|-25.24|153.13|n;Twelve Apostles|-38.665|143.105|n;Great Barrier Reef|-18.2871|147.6992|n;Niagara Falls|43.0828|-79.0742|n;Victoria Falls|-17.9243|25.8572|n;Iguazú Falls|-25.6953|-54.4367|n;Angel Falls|5.9701|-62.5362|n;Machu Picchu|-13.1631|-72.545|n;Salar de Uyuni|-20.1338|-67.4891|n;Lake Titicaca|-15.8|-69.4|n;Galápagos|-0.65|-90.55|n;Monument Valley|36.998|-110.0985|n;Yellowstone|44.6|-110.5|n;Mount Hood|45.3736|-121.6959|n;Mount St. Helens|46.1914|-122.1956|n;Mount Robson|53.1105|-119.1566|n;Great Lakes|45.5|-84|r;Lake Baikal|53.5|108.2|n;Dead Sea|31.5|35.5|n;Giza|29.9792|31.1342|n;Nile Delta|30.9|31.2|r;Petra|30.3285|35.4444|n;Ha Long Bay|20.9101|107.1839|n;Guilin|25.2736|110.29|n;Zhangjiajie|29.315|110.434|n;Mount Rinjani|-8.411|116.457|n;Bali|-8.4095|115.1889|n;Maldives|3.2028|73.2207|n;Ngorongoro|-3.1618|35.5877|n;Okavango Delta|-19.3|22.9|n;Sossusvlei|-24.7275|15.3424|n;Sahara|23|12|r;Himalaya|29.5|84|r;Alps|46.5|10|r;Andes|-20|-68|r;Rockies|44|-111|r;Amazon|-4|-62|r;Greenland|72|-40|r;Iceland|64.9|-18.6|r;Madagascar|-19.5|46.8|r;Antarctica|-82|60|r;Svalbard|78.5|16|n;Ilulissat Icefjord|69.17|-49.8|n;Vatnajökull|64.4|-16.8|n;Mount Olympus|40.0856|22.3586|n;Teide|28.2723|-16.6425|n;Ben Nevis|56.7969|-5.0036|n;Lauterbrunnen|46.5935|7.9091|n;Lake Como|46.0|9.26|n;Plitvice|44.8654|15.582|n;Cappadocia|38.6431|34.8289|n;Wadi Rum|29.57|35.42|n;Pamukkale|37.9204|29.1211|n;Aral Sea|45|60|r;Gobi|42.5|103|r;Kamchatka|56|160.6|r;Tonga|-21.18|-175.2|n;Easter Island|-27.1127|-109.3497|n;Jeju|33.3617|126.5292|n;Cotopaxi|-0.6838|-78.4372|n;Lençóis Maranhenses|-2.485|-43.128|n;Sognefjord|61.1|6.5|n;Bay of Fundy|45|-65.8|n;Hudson Bay|59|-86|r;Tasmania|-42|146.6|r;Outback|-24|134|r;Siberia|62|100|r;Arabia|23|46|r;Borneo|1|114|r;New Guinea|-5|141|r;Patagonia|-46|-69|r;Scandinavia|63|15|r;Mediterranean|35|18|r;Caribbean|15|-75|r;Pacific Ocean|0|-150|r;Atlantic Ocean|10|-35|r;Indian Ocean|-15|80|r;Southern Ocean|-60|90|r;Arctic Ocean|85|0|r`
+  .split(';').map((s) => { const [name, lat, lon, kind] = s.split('|'); return { name, lat: +lat, lon: +lon, kind }; });
+
+const fold = (s) => s.normalize('NFD').replace(/[\u0300-\u036f\u02bb’']/g, '').toLowerCase();
+export function parseLatLon(q) {
+  const m = /^\s*(-?\d+(?:\.\d+)?)\s*°?\s*([ns])?\s*[,;\s]\s*(-?\d+(?:\.\d+)?)\s*°?\s*([ew])?\s*$/i.exec(q);
+  if (!m) return null;
+  let lat = +m[1], lon = +m[3];
+  if (m[2] && /s/i.test(m[2])) lat = -Math.abs(lat);
+  if (m[4] && /w/i.test(m[4])) lon = -Math.abs(lon);
+  return Math.abs(lat) <= 90 && Math.abs(lon) <= 180 ? { lat, lon } : null;
+}
+export function search(q) {
+  const f = fold(q.trim());
+  if (!f) return { sites: SITES, places: [] };
+  const rank = (name) => { const n = fold(name); return n.startsWith(f) ? 0 : n.includes(' ' + f) ? 1 : n.includes(f) ? 2 : 9; };
+  const pick = (list, key) => list.map((x) => [rank(key(x)), x]).filter((x) => x[0] < 9).sort((a, b) => a[0] - b[0]).map((x) => x[1]);
+  return { sites: pick(SITES, (s) => s.name + ' ' + s.region), places: pick(PLACES, (p) => p.name).slice(0, 12) };
+}
