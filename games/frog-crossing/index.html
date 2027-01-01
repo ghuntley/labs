@@ -3,75 +3,239 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-  <meta name="theme-color" content="#3d7a45">
-  <title>Leapfrog Rally · Labs</title>
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cellipse cx='16' cy='18' rx='11' ry='9' fill='%233dcc5a'/%3E%3Ccircle cx='11' cy='12' r='4' fill='%23fff'/%3E%3Ccircle cx='21' cy='12' r='4' fill='%23fff'/%3E%3Ccircle cx='11' cy='12' r='2' fill='%23142016'/%3E%3Ccircle cx='21' cy='12' r='2' fill='%23142016'/%3E%3C/svg%3E">
-  <link rel="preload" href="../skyspine/assets/barlow.woff2" as="font" type="font/woff2" crossorigin>
+  <meta name="theme-color" content="#1d3b2a">
+  <meta name="description" content="Leapfrog Rally: hop, leap and tongue-grab across roads, rivers and railways against live rivals.">
+  <title>Leapfrog Rally</title>
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="preload" href="fonts/fredoka.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="../touch-lock.css">
+  <script data-cfasync="false" type="importmap">{"imports":{"three":"../skyspine/vendor/three.module.min.js"}}</script>
   <script data-cfasync="false" type="module" src="../touch-lock.js"></script>
-  <script data-cfasync="false" type="module" src="js/main.js"></script>
+  <script data-cfasync="false" type="module" src="src/boot.js"></script>
 </head>
-<body data-screen="title">
-  <main id="game">
-    <canvas id="stage" tabindex="0" aria-label="Leapfrog Rally crossing. Arrow keys or swipe to hop. Hold to charge a leap. Space or the tongue button to flick." data-game-controls></canvas>
-    <header>
-      <div id="brand">Leapfrog Rally</div>
-      <div id="hud" hidden>
-        <b id="score">0</b>
-        <span id="lives">3</span>
-        <span id="biome">Dusk Suburb</span>
-        <span id="timer">48</span>
-        <span id="combo">×1</span>
-      </div>
-      <nav>
-        <button id="sound" type="button" aria-label="Mute" aria-pressed="true">Sound</button>
-        <button id="help" type="button" aria-label="How to play">Help</button>
-        <button id="settings" type="button" aria-label="Settings">Settings</button>
-        <button id="pause" type="button" aria-label="Pause" hidden>Pause</button>
-      </nav>
-    </header>
-    <p id="live">Solo</p>
-    <section id="title">
-      <h1>Leapfrog Rally</h1>
-      <p>You are a frog. Cross the road, ride the river, beat the train.</p>
-      <button id="play" class="primary" type="button">Play</button>
-      <p class="hint">Arrows hop · hold to leap · Space tongue</p>
-    </section>
-    <section id="pause-card" hidden>
-      <h2>Paused</h2>
-      <button id="resume" class="primary" type="button">Resume</button>
-    </section>
-    <section id="result" hidden>
-      <h2 id="result-title">Splatted</h2>
-      <p>Score <b id="final-score">0</b> · Crossings <b id="final-cross">0</b></p>
-      <p id="best-line"></p>
-      <button id="again" class="primary" type="button">Hop again</button>
-    </section>
-    <div id="controls" data-game-controls hidden>
-      <div class="pad">
-        <button id="up" type="button" aria-label="Hop forward">▲</button>
-        <div>
-          <button id="left" type="button" aria-label="Hop left">◀</button>
-          <button id="down" type="button" aria-label="Hop back">▼</button>
-          <button id="right" type="button" aria-label="Hop right">▶</button>
+<body data-screen="loading">
+<svg width="0" height="0" class="defs" aria-hidden="true"><defs>
+  <symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 21.5 3.6 13A5.4 5.4 0 0 1 12 6.3 5.4 5.4 0 0 1 20.4 13Z"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><rect x="6" y="5" width="4.2" height="14" rx="1.5"/><rect x="13.8" y="5" width="4.2" height="14" rx="1.5"/></symbol>
+  <symbol id="i-sound" viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z"/><path class="ln" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></symbol>
+  <symbol id="i-mute" viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z"/><path class="ln" d="m16.5 9.5 5 5m0-5-5 5"/></symbol>
+  <symbol id="i-gear" viewBox="0 0 24 24"><path class="ln" d="M4 7h9m4 0h3M4 17h3m4 0h9"/><circle cx="15" cy="7" r="2.6"/><circle cx="9" cy="17" r="2.6"/></symbol>
+  <symbol id="i-help" viewBox="0 0 24 24"><path class="ln" d="M9 9a3 3 0 1 1 4.2 2.8c-.8.4-1.2 1-1.2 1.9v.6"/><circle cx="12" cy="18" r="1.5"/></symbol>
+  <symbol id="i-fly" viewBox="0 0 24 24"><ellipse cx="7" cy="8" rx="5" ry="3.4" fill="#dff6ff" transform="rotate(-25 7 8)"/><ellipse cx="17" cy="8" rx="5" ry="3.4" fill="#dff6ff" transform="rotate(25 17 8)"/><circle cx="12" cy="14" r="6.5" fill="#2a2440"/><circle cx="12" cy="17.5" r="3.4" fill="#c8ff3a"/><circle cx="9.3" cy="12" r="2.3" fill="#ff3a3a"/><circle cx="14.7" cy="12" r="2.3" fill="#ff3a3a"/></symbol>
+  <symbol id="i-up" viewBox="0 0 24 24"><path d="M12 5 21 17H3z" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/></symbol>
+  <symbol id="i-leap" viewBox="0 0 24 24"><path class="ln" d="M4 19C5 9 10 5 14 5s6 4 6 9"/><path d="m15.5 12.5 4.5 6 4-6.5z" transform="translate(-1.5 0)"/><path class="ln" d="M3 21h5"/></symbol>
+  <symbol id="i-tongue" viewBox="0 0 24 24"><path d="M3 6c4-2 9-2 12 0-1 5-3 7-6 7S4 11 3 6Z" fill="#7a1030"/><path d="M8 10c0 6 2 10 8 10 3 0 5-2 5-4.5S19 12 17 13c-1.5 3-4 2-4-3z" fill="#ff5a8a"/><path class="ln thin" d="M10.5 11c.3 3 1.5 5.5 4.5 6" stroke="#c22a5a"/></symbol>
+  <symbol id="i-flag" viewBox="0 0 24 24"><path d="M5 3h2v18H5z"/><path d="M7 4h12l-3 4.5 3 4.5H7z"/></symbol>
+  <symbol id="i-crown" viewBox="0 0 24 24"><path d="M3 8l4.5 4L12 5l4.5 7L21 8l-2 11H5z"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path class="ln" d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2.5"/><path class="ln" d="M8 10V8a4 4 0 0 1 8 0v2"/></symbol>
+  <symbol id="i-croak" viewBox="0 0 24 24"><path d="M4 5h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1h-9l-5 4v-4H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z"/></symbol>
+</defs></svg>
+
+<main id="game">
+  <canvas id="scene" aria-label="Leapfrog Rally course"></canvas>
+  <div id="surface" data-game-controls></div>
+  <div id="vignette"></div>
+  <div id="overlay" aria-hidden="true"></div>
+
+  <!-- ------------------------------------------------------------ HUD -->
+  <div id="hud" hidden>
+    <div class="hud-left">
+      <div id="hearts" role="img" aria-label="3 hearts"></div>
+      <div id="scorebox"><span id="score">0</span><span id="bestline"></span></div>
+      <div id="chain" hidden><b id="mult">×2</b><div class="bar"><i id="chainbar"></i></div><span id="chainn"></span></div>
+      <div id="power" hidden><b id="powername">Frenzy!</b><div class="bar"><i id="powerbar"></i></div></div>
+    </div>
+    <div class="hud-mid">
+      <div id="route">
+        <div id="place"><b id="placen">1st</b><span id="placeof">of 4</span></div>
+        <div class="route-main">
+          <div class="route-top"><span id="biome">Clover Commons</span><span id="dist"><b id="rows">0</b> rows</span></div>
+          <div id="track"><i id="trackfill"></i><div id="trackdots"></div><svg class="flag"><use href="#i-flag"/></svg></div>
         </div>
       </div>
-      <button id="tongue" type="button" aria-label="Flick tongue">Tongue</button>
+      <div id="sprint" hidden><div class="sprint-top"><b id="sprinttitle">Sprint</b><span id="sprinttime">0:45</span></div><ol id="sprintlist"></ol></div>
     </div>
-    <dialog id="manual">
-      <h2>How to play</h2>
-      <p>Hop with arrows, WASD or a swipe. Hold a direction to charge a leap over traffic. Flick your tongue to eat flies or grab a log. Ride logs and turtles. Reach a lily pad to clear the biome.</p>
-      <button id="close-help" type="button">Close</button>
-    </dialog>
-    <dialog id="prefs">
-      <h2>Settings</h2>
-      <label>Shake <input id="shake" type="range" min="0" max="100" value="50"></label>
-      <label>Flash <input id="flash" type="range" min="0" max="100" value="55"></label>
-      <label><input id="reduced" type="checkbox"> Reduce motion</label>
-      <button id="close-prefs" type="button">Close</button>
-    </dialog>
-    <p id="banner" hidden></p>
-  </main>
+    <div class="hud-right">
+      <div class="hud-btns">
+        <span id="net" data-state="off" role="status"><i></i><span id="nettext">Solo</span></span>
+        <button id="mute" class="round" aria-label="Mute" aria-pressed="false"><svg><use href="#i-sound"/></svg></button>
+        <button id="pause" class="round" aria-label="Pause"><svg><use href="#i-pause"/></svg></button>
+      </div>
+      <ol id="ladder" aria-label="Standings"></ol>
+    </div>
+    <div id="toasts" aria-live="polite"></div>
+    <div id="banner" aria-live="polite"><small></small><strong></strong><span></span></div>
+    <div id="callout" aria-hidden="true"></div>
+    <div id="hint" hidden></div>
+    <div id="heronwarn" hidden><span>Gertrude is right behind you!</span></div>
+    <div id="caption" hidden></div>
+    <div id="keys" aria-hidden="true"></div>
+    <div id="pips" aria-label="Leaps ready"><span>Leap</span><i></i><i></i><i></i></div>
+  </div>
+
+  <div id="controls" data-game-controls hidden>
+    <div id="dpad" role="group" aria-label="Hop">
+      <div data-dir="up"><svg><use href="#i-up"/></svg></div>
+      <div data-dir="left"><svg><use href="#i-up"/></svg></div>
+      <div data-dir="right"><svg><use href="#i-up"/></svg></div>
+      <div data-dir="down"><svg><use href="#i-up"/></svg></div>
+    </div>
+    <div id="actions">
+      <div id="btn-croak" class="act small" role="button" aria-label="Croak"><svg><use href="#i-croak"/></svg></div>
+      <div id="btn-tongue" class="act" role="button" aria-label="Tongue"><svg><use href="#i-tongue"/></svg><span>Tongue</span></div>
+      <div id="btn-leap" class="act big" role="button" aria-label="Leap"><svg class="ring" viewBox="0 0 100 100"><circle cx="50" cy="50" r="46"/></svg><svg><use href="#i-leap"/></svg><span>Leap</span><em id="leapcount">3</em></div>
+    </div>
+  </div>
+
+  <!-- ------------------------------------------------------------ Title -->
+  <section id="title" class="screen" hidden>
+    <div class="title-col">
+      <h1 class="logo" aria-label="Leapfrog Rally">
+        <svg viewBox="0 0 640 300" aria-hidden="true">
+          <defs>
+            <linearGradient id="lg1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d6ff6a"/><stop offset=".55" stop-color="#6fdc3a"/><stop offset="1" stop-color="#2fae4a"/></linearGradient>
+            <linearGradient id="lg2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff3a0"/><stop offset=".5" stop-color="#ffc928"/><stop offset="1" stop-color="#ff7a1a"/></linearGradient>
+            <pattern id="chk" width="24" height="24" patternUnits="userSpaceOnUse"><rect width="24" height="24" fill="#fff"/><path d="M0 0h12v12H0zM12 12h12v12H12z" fill="#1d1530"/></pattern>
+          </defs>
+          <g font-family="Fredoka, 'Arial Rounded MT Bold', sans-serif" font-weight="700" text-anchor="middle" stroke-linejoin="round">
+            <g transform="rotate(-4 320 90)">
+              <text x="320" y="128" font-size="132" textLength="590" lengthAdjust="spacingAndGlyphs" fill="#1d1530" stroke="#1d1530" stroke-width="34" transform="translate(0 10)">LEAPFROG</text>
+              <text x="320" y="128" font-size="132" textLength="590" lengthAdjust="spacingAndGlyphs" fill="#fff" stroke="#fff" stroke-width="30">LEAPFROG</text>
+              <text x="320" y="128" font-size="132" textLength="590" lengthAdjust="spacingAndGlyphs" fill="url(#lg1)" stroke="#1d1530" stroke-width="16" paint-order="stroke">LEAPFROG</text>
+            </g>
+            <g transform="rotate(-4 320 220)">
+              <path d="M70 190h500l-22 34 22 34H70l22-34z" fill="url(#chk)" stroke="#1d1530" stroke-width="10"/>
+              <text x="320" y="262" font-size="128" textLength="360" lengthAdjust="spacingAndGlyphs" fill="#1d1530" stroke="#1d1530" stroke-width="34" transform="translate(0 9)">RALLY</text>
+              <text x="320" y="262" font-size="128" textLength="360" lengthAdjust="spacingAndGlyphs" fill="#fff" stroke="#fff" stroke-width="28">RALLY</text>
+              <text x="320" y="262" font-size="128" textLength="360" lengthAdjust="spacingAndGlyphs" fill="url(#lg2)" stroke="#1d1530" stroke-width="16" paint-order="stroke">RALLY</text>
+            </g>
+          </g>
+        </svg>
+      </h1>
+      <p class="tag">You are a frog. Cross the road. Beat everyone to it.</p>
+      <button id="play" class="btn primary huge"><span>Hop in!</span><kbd>Enter</kbd></button>
+      <div class="row">
+        <button id="open-frogs" class="btn"><i class="swatch" id="myswatch"></i><span id="myfrog">Pip</span></button>
+        <button id="open-help" class="btn"><svg><use href="#i-help"/></svg>How to play</button>
+        <button id="open-settings" class="btn icon" aria-label="Settings"><svg><use href="#i-gear"/></svg></button>
+      </div>
+      <div class="card stats">
+        <div><b id="t-best">0</b><span>Best score</span></div>
+        <div><b id="t-far">0</b><span>Most rows</span></div>
+        <div><b id="t-done">0</b><span>Missions</span></div>
+      </div>
+      <div class="card missions-card"><h2>Missions <small id="t-next"></small></h2><ul id="t-missions" class="missions"></ul></div>
+      <div class="labs-host"><span id="host"></span></div>
+    </div>
+  </section>
+
+  <!-- ------------------------------------------------------------ Pause -->
+  <section id="paused" class="screen modal" hidden>
+    <div class="panel card">
+      <h2>Paused</h2>
+      <p id="pausetext" class="sub"></p>
+      <button id="resume" class="btn primary">Keep hopping</button>
+      <div class="row"><button id="p-help" class="btn">How to play</button><button id="p-settings" class="btn">Settings</button></div>
+      <ul id="p-missions" class="missions"></ul>
+      <button id="quit" class="btn quiet">End run</button>
+    </div>
+  </section>
+
+  <!-- ------------------------------------------------------------ Results -->
+  <section id="over" class="screen modal" hidden>
+    <div class="panel card wide">
+      <div class="over-head">
+        <p id="o-cause" class="sub"></p>
+        <h2 id="o-title">Flattened!</h2>
+        <div id="o-badge" hidden>New best!</div>
+        <div id="o-score">0</div>
+        <p id="o-near"></p>
+      </div>
+      <div class="over-actions">
+        <button id="again" class="btn primary huge"><span>One more go</span><kbd>R</kbd></button>
+      </div>
+      <div class="over-grid">
+        <div>
+          <h3>Score</h3>
+          <dl id="o-break"></dl>
+          <div id="o-facts"></div>
+        </div>
+        <div>
+          <h3>Missions</h3>
+          <ul id="o-missions" class="missions"></ul>
+          <div id="o-unlock"></div>
+        </div>
+      </div>
+      <div class="row end"><button id="home" class="btn quiet">Menu</button><button id="o-frogs" class="btn quiet">Frogs</button><span id="host2"></span></div>
+    </div>
+  </section>
+
+  <!-- ------------------------------------------------------------ Dialogs -->
+  <dialog id="dlg-frogs" aria-labelledby="h-frogs">
+    <header><h2 id="h-frogs">Pick your frog</h2><button class="round close" aria-label="Close">×</button></header>
+    <div class="scroll"><p class="sub">Finish missions to invite new frogs. They all hop the same.</p><div id="frog-grid"></div></div>
+  </dialog>
+
+  <dialog id="dlg-help" aria-labelledby="h-help">
+    <header><h2 id="h-help">How to play</h2><button class="round close" aria-label="Close">×</button></header>
+    <div class="scroll help">
+      <p class="lead">Race the pack across five wild places. Gertrude the heron is hungry and always behind you. You have three hearts, and every gate gives one back.</p>
+      <div class="moves" id="help-moves"></div>
+      <h3>Tricks</h3>
+      <ul class="tricks">
+        <li><b>Leapfrog.</b> Hop into a rival to bounce right over them.</li>
+        <li><b>Near miss.</b> Leave a lane just before a car arrives, or drop in right behind one.</li>
+        <li><b>Over, not through.</b> A charged leap clears cars, bikes and water. Vans, buses, lorries and trains are too tall.</li>
+        <li><b>Steer mid-air.</b> Nudge left or right once during a leap.</li>
+        <li><b>Grab on.</b> Tongue a golden flower ring to zip to it. You can also grab logs, lily pads and rivals ahead.</li>
+        <li><b>Soggy rescue.</b> Fell in? Hit Tongue quickly to haul yourself out.</li>
+        <li><b>Spring in your step.</b> You carry three leaps. They grow back, faster when you eat flies and pull off near misses.</li>
+      </ul>
+      <h3>Scoring</h3>
+      <dl id="help-score" class="scoretable"></dl>
+      <p>Chain stunts within a few seconds to multiply them, up to ×5. Crashing or dawdling breaks the chain.</p>
+      <h3>Look out for</h3>
+      <ul class="tricks">
+        <li><b class="c-gold">Golden dragonfly.</b> One per stage. First tongue wins it.</li>
+        <li><b class="c-red">Frenzy beetle.</b> Eight seconds of bowling traffic out of the way.</li>
+        <li><b class="c-blue">Bubble bug.</b> Soaks up one crash or splash.</li>
+        <li><b>Brown, holey lily pads</b> sink. <b>Shivering turtles</b> are about to dive. <b>Flashing signals</b> mean a train.</li>
+      </ul>
+      <h3>Racing live</h3>
+      <p>When other players are online you share the same course and the same traffic. Sprints start on their own: whoever covers the most rows in 45 seconds takes the win. Stragglers get a lift back to the pack.</p>
+    </div>
+  </dialog>
+
+  <dialog id="dlg-settings" aria-labelledby="h-settings">
+    <header><h2 id="h-settings">Settings</h2><button class="round close" aria-label="Close">×</button></header>
+    <div class="scroll settings">
+      <h3>Sound</h3>
+      <label class="sl"><span>Music</span><input type="range" id="s-music" min="0" max="100" step="5"><output></output></label>
+      <label class="sl"><span>Effects</span><input type="range" id="s-sfx" min="0" max="100" step="5"><output></output></label>
+      <label class="tg"><span>Captions for sounds</span><input type="checkbox" id="s-captions"></label>
+      <h3>Comfort</h3>
+      <label class="tg"><span>Reduce motion</span><input type="checkbox" id="s-reduced"></label>
+      <label class="sl"><span>Screen shake</span><input type="range" id="s-shake" min="0" max="100" step="10"><output></output></label>
+      <label class="sl"><span>Flashes</span><input type="range" id="s-flash" min="0" max="100" step="10"><output></output></label>
+      <label class="tg"><span>Vibration</span><input type="checkbox" id="s-haptics"></label>
+      <h3>Play</h3>
+      <label class="tg"><span>Race live players<small>Off keeps you with computer rivals only</small></span><input type="checkbox" id="s-online"></label>
+      <label class="tg"><span>Computer rivals</span><input type="checkbox" id="s-bots"></label>
+      <label class="tg"><span>Hints</span><input type="checkbox" id="s-hints"></label>
+      <label class="sl"><span>Game speed<small>Below 100% is practice: solo, unranked</small></span><input type="range" id="s-speed" min="50" max="100" step="10"><output></output></label>
+      <label class="tg"><span>Relaxed heron<small>Slower chase. Practice: solo, unranked</small></span><input type="checkbox" id="s-relaxed"></label>
+      <h3>Controls</h3>
+      <label class="tg"><span>Tap to charge, tap to leap</span><input type="checkbox" id="s-toggle"></label>
+      <label class="sel"><span>Touch controls</span><select id="s-touch"><option value="auto">Automatic</option><option value="on">Always</option><option value="off">Swipe only</option></select></label>
+      <label class="sel"><span>Graphics</span><select id="s-quality"><option value="auto">Automatic</option><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option></select></label>
+      <details id="rebind"><summary>Change keys</summary><div id="rebind-grid"></div><p id="rebind-msg" class="sub" role="status"></p><button id="rebind-reset" class="btn quiet">Reset keys</button></details>
+    </div>
+  </dialog>
+
+  <div id="loading"><img src="icon.svg" alt="" width="72" height="72"><p>Waking the frogs…</p></div>
+  <div id="fatal" hidden><img src="icon.svg" alt="" width="72" height="72"><h2>The pond won't load</h2><p id="fatal-msg">Leapfrog Rally needs WebGL 2. Try another browser or turn on hardware acceleration.</p><button class="btn primary" id="fatal-retry">Try again</button></div>
+</main>
 </body>
 </html>

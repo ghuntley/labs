@@ -8,6 +8,7 @@ import { liveArena, partyRoom } from './atomic-bomberman.mjs';
 import { bloodcraftRoom } from './bloodcraft.mjs';
 import { firmRoom } from './tax-advisor.mjs';
 import { flockRoom } from './farty-bird.mjs';
+import { rallyRoom, validSave as rallySave, validScore as rallyScore } from './frog-crossing.mjs';
 
 export const integer = (n, min, max = Number.MAX_SAFE_INTEGER) => Number.isSafeInteger(n) && n >= min && n <= max;
 export const exact = (value, ...keys) => value !== null && typeof value === 'object' && !Array.isArray(value) &&
@@ -691,18 +692,10 @@ export const registry = new Map([
       upgrades: shape({ pole: level3, panels: level3, tape: level3, bank: level3 }) }))],
   ['esky', game({ 'score-v1': board(yard) }, shape({ score: yard, wave: count(200, 1) }))],
   ['frog-crossing', {
-    liveModes: { 'rally-v1': {
-      max: 8,
-      validate(s, prev) {
-        if (!exact(s, 'x', 'y', 'f', 'a', 's', 'l', 'b', 'k', 'n') ||
-            !integer(s.x, -80, 1400) || !integer(s.y, -80, 1600) || !integer(s.f, 0, 3) ||
-            !integer(s.a, 0, 5) || !integer(s.s, 0, 20_000_000) || !integer(s.l, 0, 3) ||
-            !integer(s.b, 0, 999) || !integer(s.k, 0, 9999) || !integer(s.n, 1, 1_000_000)) return false;
-        if (!prev) return true;
-        return s.n === prev.n ? s.s >= prev.s && s.k >= prev.k : s.n === prev.n + 1;
-      },
-    } },
-    ...game({ 'score-v1': board(points) }, shape({ best: points })),
+    liveModes: { 'rally-v2': rallyRoom() },
+    boards: { 'rally-v2': rallyScore },
+    // auto/1 is the first edition's best score; the client reads it and starts fresh.
+    slots: { auto: { 1: shape({ best: points }), 2: rallySave } },
   }],
   ['farty-bird', {
     liveModes: { 'flock-v1': flockRoom() },
