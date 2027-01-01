@@ -1,6 +1,7 @@
 // Baked character models: loading, assembly of gear variants and the shared skin/metal shader.
 import * as THREE from 'three';
-import { atmos } from './atmos.js';
+import { atmos, FINITE_GLSL } from './atmos.js';
+import { decodeMesh } from './mesh.js';
 
 const base = new URL('../assets/', import.meta.url);
 export const shared = {
@@ -36,79 +37,20 @@ export function loadTex(name, srgb = false, repeat = false) {
 }
 
 export function parseModel(buf) {
-  const len = new DataView(buf).getUint32(0, true);
-  const head = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, len)));
-  const bytes = new Uint8Array(buf, 4 + len), nv = head.nv, ni = head.ni;
-  const u16 = (k, n, c, acc) => {
-    const o = head.off[k][0], out = new Int32Array(n * c);
-    for (let j = 0; j < c; j++) {
-      let run = 0;
-      for (let i = 0; i < n; i++) {
-        const v = bytes[o + j * n + i] | (bytes[o + (c + j) * n + i] << 8);
-        run = acc ? (run + v) & 0xffff : v;
-        out[i * c + j] = run;
-      }
-    }
-    return out;
-  };
-  const u8 = (k, T) => {
-    const o = head.off[k][0], out = new T(nv * 4), src = new T(buf, 4 + len + o, nv * 4);
-    for (let j = 0; j < 4; j++) for (let i = 0; i < nv; i++) out[i * 4 + j] = src[j * nv + i];
-    return out;
-  };
-  const code = u16('idx', ni, 1, false), index = nv > 65535 ? new Uint32Array(ni) : new Uint16Array(ni);
-  for (let i = 0, hw = 0; i < ni; i++) { const v = hw - code[i]; index[i] = v; if (v >= hw) hw = v + 1; }
-  const q = u16('pos', nv, 3, true), t = u16('uv', nv, 2, true), n = u8('nrm', Int8Array);
-  const pos = new Float32Array(nv * 3), nrm = new Float32Array(nv * 3), mask = new Float32Array(nv), uv = new Float32Array(nv * 2);
-  for (let i = 0; i < nv; i++) {
-    for (let c = 0; c < 3; c++) {
-      pos[i * 3 + c] = head.lo[c] + q[i * 3 + c] / 16383 * (head.hi[c] - head.lo[c]);
-      nrm[i * 3 + c] = n[i * 4 + c] / 127;
-    }
-    mask[i] = n[i * 4 + 3] / 127;
-    uv[i * 2] = t[i * 2] / 16383; uv[i * 2 + 1] = t[i * 2 + 1] / 16383;
-  }
+  const m = decodeMesh(buf), head = m.head;
   const attrs = {
-    position: new THREE.BufferAttribute(pos, 3),
-    normal: new THREE.BufferAttribute(nrm, 3),
-    tangent: new THREE.BufferAttribute(tangents(pos, nrm, uv, index), 4),
-    uv: new THREE.BufferAttribute(uv, 2),
-    aMask: new THREE.BufferAttribute(mask, 1),
+    position: new THREE.BufferAttribute(m.pos, 3),
+    normal: new THREE.BufferAttribute(m.nrm, 3),
+    tangent: new THREE.BufferAttribute(m.tan, 4),
+    uv: new THREE.BufferAttribute(m.uv, 2),
+    aMask: new THREE.BufferAttribute(m.mask, 1),
   };
-  if (head.off.si) {
-    attrs.skinIndex = new THREE.BufferAttribute(u8('si', Uint8Array), 4);
-    attrs.skinWeight = new THREE.BufferAttribute(u8('sw', Uint8Array), 4, true);
+  if (m.skin) {
+    attrs.skinIndex = new THREE.BufferAttribute(m.skin.si, 4);
+    attrs.skinWeight = new THREE.BufferAttribute(m.skin.sw, 4, true);
   }
   const parts = Object.fromEntries(head.parts.map(p => [p.name, p]));
-  return { head, attrs, index, parts, cache: new Map() };
-}
-
-// Must match tangents() in tests/orc-gladiators/art/sculpt.py.
-function tangents(p, n, uv, idx) {
-  const nv = p.length / 3, T = new Float32Array(nv * 3), B = new Float32Array(nv * 3), out = new Float32Array(nv * 4);
-  for (let i = 0; i < idx.length; i += 3) {
-    const a = idx[i], b = idx[i + 1], c = idx[i + 2];
-    const s1 = uv[b * 2] - uv[a * 2], t1 = uv[b * 2 + 1] - uv[a * 2 + 1], s2 = uv[c * 2] - uv[a * 2], t2 = uv[c * 2 + 1] - uv[a * 2 + 1];
-    let r = s1 * t2 - s2 * t1; if (Math.abs(r) < 1e-12) r = 1e-12;
-    for (let k = 0; k < 3; k++) {
-      const e1 = p[b * 3 + k] - p[a * 3 + k], e2 = p[c * 3 + k] - p[a * 3 + k];
-      const tt = (e1 * t2 - e2 * t1) / r, bb = (e2 * s1 - e1 * s2) / r;
-      T[a * 3 + k] += tt; T[b * 3 + k] += tt; T[c * 3 + k] += tt;
-      B[a * 3 + k] += bb; B[b * 3 + k] += bb; B[c * 3 + k] += bb;
-    }
-  }
-  for (let i = 0; i < nv; i++) {
-    const o = i * 3, nx = n[o], ny = n[o + 1], nz = n[o + 2];
-    let x = T[o], y = T[o + 1], z = T[o + 2];
-    const d = nx * x + ny * y + nz * z; x -= nx * d; y -= ny * d; z -= nz * d;
-    let l = Math.hypot(x, y, z);
-    if (l < 1e-9) { x = ny * 0.1 - nz * 0.9; y = nz * 0.3 - nx * 0.1; z = nx * 0.9 - ny * 0.3; l = Math.hypot(x, y, z) || 1; }
-    x /= l; y /= l; z /= l;
-    const cx = ny * z - nz * y, cy = nz * x - nx * z, cz = nx * y - ny * x;
-    out[i * 4] = x; out[i * 4 + 1] = y; out[i * 4 + 2] = z;
-    out[i * 4 + 3] = cx * B[o] + cy * B[o + 1] + cz * B[o + 2] < 0 ? -1 : 1;
-  }
-  return out;
+  return { head, attrs, index: m.index, parts, cache: new Map() };
 }
 
 export async function loadModel(name) {
@@ -148,6 +90,13 @@ const LIGHT = THREE.ShaderChunk.lights_physical_pars_fragment.replace(
     reflectedLight.directDiffuse += sss * directLight.color * material.diffuseColor * 0.55 * gSkin;
   }`);
 
+// Opposing normals or tangents on one triangle can interpolate to nothing.
+const FRAME = `vec3 safeN(vec3 v, vec3 alt){ float l = dot(v, v); return l > 1e-8 ? v * inversesqrt(l) : alt; }`;
+const NORMALS = `vec3 normal = safeN(vNormal, normalize(vViewPosition));
+vec3 tan0 = safeN(vTangent, safeN(cross(normal, vec3(0.3, 0.9, 0.1)), vec3(1.0, 0.0, 0.0)));
+mat3 tbn = mat3(tan0, safeN(vBitangent, cross(normal, tan0)), normal);
+vec3 nonPerturbedNormal = normal;`;
+
 /** Per-instance material. All instances share one program. */
 export function skinMaterial(model, o = {}) {
   const mat = new THREE.MeshStandardMaterial({ map: model.map, normalMap: model.normalMap, roughnessMap: model.orm, roughness: 1, metalness: 1 });
@@ -169,15 +118,20 @@ export function skinMaterial(model, o = {}) {
       .replace('#include <common>', `#include <common>
 varying float vMask; varying vec3 vObj;
 uniform vec3 uTint, uTint2, uRim, uRimDir, uAll, uKey; uniform vec4 uFlash, uGlow, uAura; uniform float uFade, uTime;
-float gSkin;`)
+float gSkin;
+${FRAME}
+${FINITE_GLSL}`)
+      .replace('#include <normal_fragment_begin>', NORMALS)
+      .replace('#include <normal_fragment_maps>', 'normal = safeN(tbn * (texture2D(normalMap, vNormalMapUv).xyz * 2.0 - 1.0), nonPerturbedNormal);')
+      .replace('#include <dithering_fragment>', '#include <dithering_fragment>\ngl_FragColor.rgb = finite3(gl_FragColor.rgb, diffuseColor.rgb * 0.3);')
       .replace('#include <lights_physical_pars_fragment>', LIGHT)
       .replace('#include <map_fragment>', `#include <map_fragment>
 if (uFade > 0.0) {
   float dz = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
   if (dz < uFade) discard;
 }
-gSkin = max(vMask, 0.0);
-diffuseColor.rgb *= mix(vec3(1.0), uTint, gSkin) * mix(vec3(1.0), uTint2, max(-vMask, 0.0)) * uAll;`)
+gSkin = saturate(vMask);
+diffuseColor.rgb *= mix(vec3(1.0), uTint, gSkin) * mix(vec3(1.0), uTint2, saturate(-vMask)) * uAll;`)
       .replace('#include <roughnessmap_fragment>', `vec4 orm = texture2D(roughnessMap, vRoughnessMapUv);
 float roughnessFactor = clamp(orm.g, 0.12, 1.0);`)
       .replace('#include <metalnessmap_fragment>', `float metalnessFactor = saturate((orm.b - 0.52) * 2.1);
@@ -188,7 +142,7 @@ float ao = orm.r;
 reflectedLight.indirectDiffuse *= ao;
 reflectedLight.directDiffuse *= mix(1.0, ao, 0.45);
 reflectedLight.directSpecular *= mix(1.0, ao, 0.6);
-reflectedLight.indirectSpecular *= computeSpecularOcclusion(saturate(dot(geometryNormal, geometryViewDir)), ao, material.roughness);
+reflectedLight.indirectSpecular *= computeSpecularOcclusion(max(saturate(dot(geometryNormal, geometryViewDir)), 0.01), ao, material.roughness);
 {
   float fr = 1.0 - saturate(dot(geometryNormal, geometryViewDir));
   vec3 wn = inverseTransformDirection(geometryNormal, viewMatrix);

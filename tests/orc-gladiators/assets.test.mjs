@@ -9,6 +9,7 @@ import { SFX, SONGS } from '../../games/orc-gladiators/js/sounds.js';
 import { VOICE, SPEAKERS } from '../../games/orc-gladiators/js/voice.js';
 import { Cues, songFor, lineFor, classLine, CAPTIONS } from '../../games/orc-gladiators/js/cues.js';
 import { Arena } from '../../games/orc-gladiators/js/sim.js';
+import { decodeMesh } from '../../games/orc-gladiators/js/mesh.js';
 
 const dir = new URL('../../games/orc-gladiators/', import.meta.url);
 const head = n => { const b = gunzipSync(readFileSync(new URL(`assets/${n}.bin`, dir))); return JSON.parse(b.subarray(4, 4 + b.readUInt32LE(0)).toString()); };
@@ -47,6 +48,19 @@ test('every look names baked parts', () => {
   for (const l of looks) {
     for (const p of l.parts || []) assert.ok(parts[l.model].has(p), `${l.model}.${p}`);
     for (const p of [l.R, l.L, l.shield]) if (p) assert.ok(parts.arms.has(p), p);
+  }
+});
+
+test('every baked vertex has a usable normal and tangent', () => {
+  for (const name of ['orc', 'arms', 'human', 'wolf', 'spider', 'ogre', 'colossus']) {
+    const b = gunzipSync(readFileSync(new URL(`assets/${name}.bin`, dir)));
+    const { head, index, nrm, tan, skin } = decodeMesh(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength));
+    assert.equal(index.length, head.ni);
+    for (let i = 0; i < head.nv; i++) {
+      const n = Math.hypot(nrm[i * 3], nrm[i * 3 + 1], nrm[i * 3 + 2]), t = Math.hypot(tan[i * 4], tan[i * 4 + 1], tan[i * 4 + 2]);
+      if (!(n > 0.9 && n < 1.1 && t > 0.9 && t < 1.1)) assert.fail(`${name} vertex ${i}: normal ${n}, tangent ${t}`);
+      if (skin && skin.sw[i * 4] + skin.sw[i * 4 + 1] + skin.sw[i * 4 + 2] + skin.sw[i * 4 + 3] < 250) assert.fail(`${name} vertex ${i} is unweighted`);
+    }
   }
 });
 

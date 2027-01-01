@@ -295,6 +295,32 @@ try {
     assert.deepEqual(one, two);
     assert.deepEqual(net, []);
     console.log('capture: deterministic and offline OK');
+    await f.context().close();
+  }
+
+  if (part('hdr')) {
+    // Invalid pixels in the HDR buffer show up as black specks or spread through bloom.
+    const f = await open({ viewport: { width: 640, height: 360 } }, { query: '?trailer=1&q=high' });
+    await wait(f, () => window.__TRAILER__);
+    const r = await f.evaluate(() => {
+      const A = window.__TRAILER__, S = A.stage, rt = S.post.main;
+      if (rt.texture.type !== A.THREE.HalfFloatType) return null;
+      A.setup({ wave: 8, seed: 3, prep: g => {
+        const s = g.sim; s.spawnT = 1e9;
+        ['colossus', 'grukk', 'warden', 'brood', 'alpha', 'wolf'].forEach((t, i) => { const m = s.addMob(t, (i - 2.5) * 3, -6 - (i % 2) * 3); m.lock = 1e9; m.face = 0; });
+        s.heroes.forEach((h, i) => { h.x = (i - 1.5) * 2.5; h.z = 2; h.puppet = true; h.face = 0; });
+      }, cam: () => { S.camera.position.set(0, 3, 11); S.camera.lookAt(0, 2.5, -4); S.focus.set(0, 0, -2); } });
+      const px = new Uint16Array(rt.width * rt.height * 4);
+      let bad = 0, lit = 0;
+      for (let k = 0; k < 3; k++) {
+        A.dry(0.4); A.step(1 / 30, 1, true);
+        S.renderer.readRenderTargetPixels(rt, 0, 0, rt.width, rt.height, px);
+        for (let i = 0; i < px.length; i++) { if ((i & 3) === 3) continue; if ((px[i] & 0x7c00) === 0x7c00) bad++; else if (px[i] > 0x2000) lit++; }
+      }
+      return { bad, lit };
+    });
+    if (r) { assert.equal(r.bad, 0, 'invalid HDR pixels'); assert.ok(r.lit > 10000, 'frame is lit'); }
+    console.log('hdr: finite pixels on High OK');
   }
   assert.deepEqual(errors, []);
 } finally {

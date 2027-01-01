@@ -29,6 +29,12 @@ vec4 atmosFog(vec3 w, vec3 cam) {
   vec3 c = uFogCol + uSunCol * (pow(s, 6.0) * 0.35 + pow(s, 32.0) * 0.4);
   return vec4(c, f);
 }`;
+// One NaN or infinite pixel would spread through bloom, so test the exponent bits.
+export const FINITE_GLSL = `
+vec3 finite3(vec3 c, vec3 alt) {
+  uvec3 e = floatBitsToUint(c) & uvec3(0x7f800000u);
+  return any(equal(e, uvec3(0x7f800000u))) ? alt : clamp(c, 0.0, 1000.0);
+}`;
 THREE.ShaderChunk.fog_pars_fragment = THREE.ShaderChunk.fog_pars_fragment.replace('#endif\n#endif', '#endif\n' + FOG_GLSL + '\n#endif');
 THREE.ShaderChunk.fog_fragment = '#ifdef USE_FOG\n{ vec4 fg = atmosFog(vFogW, cameraPosition); gl_FragColor.rgb = mix(gl_FragColor.rgb, fg.rgb, fg.a); }\n#endif';
 

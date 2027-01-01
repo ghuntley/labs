@@ -159,6 +159,8 @@ test('jump buffering, evade distance and the arena wall', () => {
   assert.ok(g.use(SLOT.roll)); step(1);
   assert.ok(h.z >= T.rollDistM - 0.2 && h.z < T.rollDistM + 1, `rolled ${h.z}`);
   step(6, { z: 1 }); assert.ok(Math.hypot(h.x, h.z) <= T.arenaRadiusM + 1e-6);
+  h.pilot = true; h.x = 0; h.z = -T.arenaRadiusM - 0.5; sim.step();
+  assert.ok(Math.hypot(h.x, h.z) <= T.arenaRadiusM + 1e-6, 'the autopilot is held inside too');
 });
 
 test('tab targeting walks the enemies in front first', () => {

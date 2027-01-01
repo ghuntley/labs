@@ -332,6 +332,13 @@ def vnormals(v, f):
     fn = np.cross(v[f[:, 1]] - v[f[:, 0]], v[f[:, 2]] - v[f[:, 0]])
     n = np.zeros_like(v)
     for i in range(3): np.add.at(n, f[:, i], fn)
+    # folded fins cancel out; give those vertices the normal of their largest face
+    bad = np.linalg.norm(n, axis=1) < 1e-3 * np.median(np.linalg.norm(fn, axis=1))
+    if bad.any():
+        order = np.argsort(np.linalg.norm(fn, axis=1))
+        for i in range(3):
+            k = f[order, i]; m = bad[k]; n[k[m]] = fn[order][m]
+        n[np.linalg.norm(n, axis=1) == 0] = (0, 1, 0)
     return n / (np.linalg.norm(n, axis=1, keepdims=True) + 1e-12)
 
 

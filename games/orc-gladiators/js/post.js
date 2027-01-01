@@ -1,10 +1,13 @@
 // HDR post chain: ambient occlusion, bloom, light shafts, depth of field, filmic grade.
 import * as THREE from 'three';
+import { FINITE_GLSL } from './atmos.js';
 
 const VS = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }';
 const HEAD = `precision highp float; varying vec2 vUv;
 uniform sampler2D tColor, tDepth; uniform vec2 uTexel; uniform float uNear, uFar;
 float linZ(float d){ float z = d * 2.0 - 1.0; return 2.0 * uNear * uFar / (uFar + uNear - z * (uFar - uNear)); }
+${FINITE_GLSL}
+vec3 hdr(vec2 uv){ return finite3(texture2D(tColor, uv).rgb, vec3(0.0)); }
 float ign(vec2 p){ return fract(52.9829189 * fract(dot(p, vec2(0.06711056, 0.00583715)))); }
 `;
 
@@ -56,7 +59,7 @@ for (int i = -3; i <= 3; i++) { vec2 uv = vUv + uDir * float(i); float zz = linZ
 gl_FragColor = vec4(s / max(w, 1e-4), 0.0, 0.0, 1.0); }`, U({ tAO: { value: null }, uDir: { value: new THREE.Vector2() } }));
 
     this.preMat = pass(`uniform float uThr; uniform vec2 uSun; uniform float uShaft;
-vec3 tap(vec2 o){ vec3 c = texture2D(tColor, vUv + o * uTexel).rgb; return clamp(c, 0.0, 40.0); }
+vec3 tap(vec2 o){ vec3 c = hdr(vUv + o * uTexel); return clamp(c, 0.0, 40.0); }
 void main(){ vec3 c = (tap(vec2(-1.,-1.)) + tap(vec2(1.,-1.)) + tap(vec2(-1.,1.)) + tap(vec2(1.,1.))) * 0.25;
 if (!(c.r < 1e4)) c = vec3(0.0);
 float l = max(c.r, max(c.g, c.b)); float k = clamp(l - uThr + 0.5, 0.0, 1.0); k = k * k * 0.5; k = max(k, l - uThr) / max(l, 1e-4);
@@ -85,11 +88,11 @@ vec3 aces(vec3 x){ // ACES fit (Hill)
   x = (x * (x + 0.0245786) - 0.000090537) / (x * (0.983729 * x + 0.4329510) + 0.238081);
   return clamp(mat3(1.60475, -0.10208, -0.00327, -0.53108, 1.10813, -0.07276, -0.07367, -0.00605, 1.07602) * x, 0.0, 1.0); }
 float lum(vec3 c){ return dot(c, vec3(0.299, 0.587, 0.114)); }
-vec3 tm(vec2 uv){ vec3 c = texture2D(tColor, uv).rgb * uExp; return c / (1.0 + c); }
+vec3 tm(vec2 uv){ vec3 c = hdr(uv) * uExp; return c / (1.0 + c); }
 vec3 fxaa(vec2 uv){
   vec3 m = tm(uv); float lm = lum(m), a = lum(tm(uv + uTexel * vec2(-1.,-1.))), b = lum(tm(uv + uTexel * vec2(1.,-1.))), c = lum(tm(uv + uTexel * vec2(-1.,1.))), d = lum(tm(uv + uTexel * vec2(1.,1.)));
   float lo = min(lm, min(min(a,b),min(c,d))), hi = max(lm, max(max(a,b),max(c,d)));
-  if (hi - lo < max(0.04, hi * 0.12)) return texture2D(tColor, uv).rgb;
+  if (hi - lo < max(0.04, hi * 0.12)) return hdr(uv);
   vec2 dir = vec2(-((a + b) - (c + d)), (a + c) - (b + d));
   float red = max((a + b + c + d) * 0.03125, 1.0 / 128.0);
   dir = clamp(dir / (min(abs(dir.x), abs(dir.y)) + red), -6.0, 6.0) * uTexel;
@@ -97,13 +100,13 @@ vec3 fxaa(vec2 uv){
   float lb = lum(B); vec3 o = (lb < lo || lb > hi) ? A : B; return o / max(1.0 - o, 0.02) / uExp; }
 void main(){
   vec2 uv = vUv, cc = uv - 0.5;
-  vec3 col = uFxaa > 0.5 ? fxaa(uv) : texture2D(tColor, uv).rgb;
-  if (uAb > 0.0) { vec2 o = cc * dot(cc, cc) * uAb * 8.0; col.r = mix(col.r, texture2D(tColor, uv + o).r, 0.7); col.b = mix(col.b, texture2D(tColor, uv - o).b, 0.7); }
+  vec3 col = uFxaa > 0.5 ? fxaa(uv) : hdr(uv);
+  if (uAb > 0.0) { vec2 o = cc * dot(cc, cc) * uAb * 8.0; col.r = mix(col.r, hdr(uv + o).r, 0.7); col.b = mix(col.b, hdr(uv - o).b, 0.7); }
   if (uDof > 0.0) {
     float z = linZ(texture2D(tDepth, uv).x); float coc = clamp(abs(z - uFocus) / uFocus - 0.15, 0.0, 1.5) * uDof;
     if (coc > 0.02) { vec3 s = col; float w = 1.0; float a0 = ign(gl_FragCoord.xy) * 6.28;
       for (int i = 0; i < 16; i++) { float f = sqrt((float(i) + 0.5) / 16.0), a = a0 + float(i) * 2.4; vec2 o = vec2(cos(a) / uAspect, sin(a)) * f * coc * 0.012;
-        float zz = linZ(texture2D(tDepth, uv + o).x); float k = zz > z * 0.9 ? 1.0 : 0.1; s += min(texture2D(tColor, uv + o).rgb, 20.0) * k; w += k; }
+        float zz = linZ(texture2D(tDepth, uv + o).x); float k = zz > z * 0.9 ? 1.0 : 0.1; s += min(hdr(uv + o).rgb, 20.0) * k; w += k; }
       col = s / w; }
   }
   if (uAO > 0.0) { float ao = texture2D(tAO, uv).r; col *= mix(1.0, ao, uAO * (1.0 - smoothstep(1.0, 4.0, lum(col)))); }

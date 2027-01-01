@@ -1071,7 +1071,7 @@ export class Arena {
         const sum = fa + fb; if (!sum) continue;
         a.x -= nx * push * fa / sum; a.z -= nz * push * fa / sum; b.x += nx * push * fb / sum; b.z += nz * push * fb / sum;
       }
-      if (!a.hero || a.bot) { const d = Math.hypot(a.x, a.z); if (d > T.arenaRadiusM) { a.x *= T.arenaRadiusM / d; a.z *= T.arenaRadiusM / d; } }
+      if (!a.hero || a.bot || (a.pilot && !a.puppet)) { const d = Math.hypot(a.x, a.z); if (d > T.arenaRadiusM) { a.x *= T.arenaRadiusM / d; a.z *= T.arenaRadiusM / d; } }
     }
   }
 }

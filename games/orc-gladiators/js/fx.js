@@ -168,7 +168,7 @@ class Ribbons {
     this.mesh.visible = this.n > 0;
   }
 }
-const _h = new THREE.Vector3(), _t = new THREE.Vector3(), _d = new THREE.Vector3(), _e = new THREE.Vector3(), _s = new THREE.Vector3(), _p1 = new THREE.Vector3(), _p2 = new THREE.Vector3(), _p3 = new THREE.Vector3(), _p4 = new THREE.Vector3();
+const _h = new THREE.Vector3(), _m = new THREE.Vector3(), _t = new THREE.Vector3(), _d = new THREE.Vector3(), _e = new THREE.Vector3(), _s = new THREE.Vector3(), _p1 = new THREE.Vector3(), _p2 = new THREE.Vector3(), _p3 = new THREE.Vector3(), _p4 = new THREE.Vector3();
 
 export const COL = { fire: [4, 1.3, 0.25], ember: [5, 1.6, 0.3], storm: [0.8, 1.8, 5], heal: [0.6, 3, 1.2], holy: [4, 2.8, 0.9], venom: [0.8, 3, 0.4], frost: [1, 2.4, 4], blood: [3, 0.3, 0.2], gold: [4, 2.4, 0.6], shadow: [1.6, 0.6, 3.5], white: [3, 3, 3], spirit: [0.5, 1.8, 3.5], rage: [4, 0.6, 0.2] };
 
@@ -299,7 +299,7 @@ export class FX {
     this.beams = this.beams.filter(b => (b.t += dt) < b.life);
     for (const b of this.beams) {
       const k = 1 - b.t / b.life;
-      if (b.fly) { _h.lerpVectors(b.a, b.b, Math.min(1, 1.15 - k)); _t.lerpVectors(b.a, b.b, Math.max(0, 0.85 - k)); R.beam(_t, _h, b.w, b.col, 0, this.cam, Math.min(1, k * 3)); continue; }
+      if (b.fly) { _h.lerpVectors(b.a, b.b, Math.min(1, 1.15 - k)); _t.lerpVectors(b.a, b.b, Math.max(0, 0.85 - k)); _m.lerpVectors(_t, _h, 0.75); const al = Math.min(1, k * 3); R.beam(_t, _m, b.w, b.col, 0, this.cam, al); R.beam(_m, _h, b.w, b.col, al, this.cam, 0); continue; }
       R.beam(b.a, b.b, b.w * (b.pillar ? 0.6 + 0.4 * k : k), b.col, k, this.cam, b.pillar ? 0 : k);
     }
     this.trails = this.trails.filter(t => {
