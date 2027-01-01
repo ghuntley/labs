@@ -80,6 +80,9 @@ buildNpmPackage {
     # Raise Your Human referees shared rooms with the offline rules.
     mkdir -p $out/games/you-are-the-pet/js
     cp ${../games/you-are-the-pet/js/referee.js} $out/games/you-are-the-pet/js/referee.js
+    # Until First Light links neighbouring posts with the same front rules.
+    mkdir -p $out/games/trench-dawn/js
+    cp ${../games/trench-dawn/js/front.js} $out/games/trench-dawn/js/front.js
     # The co-op yard runs the same factory simulation as solo play.
     yard=$out/games/rocket-factory/js
     mkdir -p "$yard"

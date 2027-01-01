@@ -1,0 +1,236 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#0b0d10">
+  <meta name="description" content="Until First Light: hold a flooded trench from two in the morning until dawn. A wounded officer, ten rounds, failing nerve, gas on the wind, and someone calling from no-man’s land.">
+  <title>Until First Light · Labs</title>
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="preload" href="assets/fell.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/caslon.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="../touch-lock.css">
+  <script data-cfasync="false" type="importmap">{"imports":{"three":"../skyspine/vendor/three.module.min.js"}}</script>
+  <script data-cfasync="false" type="module" src="../touch-lock.js"></script>
+  <script data-cfasync="false" type="module" src="js/main.js"></script>
+</head>
+<body data-screen="loading">
+  <svg class="defs" aria-hidden="true" width="0" height="0">
+    <defs>
+      <symbol id="i-sound" viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></symbol>
+      <symbol id="i-mute" viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16 9l6 6M22 9l-6 6"/></symbol>
+      <symbol id="i-pause" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></symbol>
+      <symbol id="i-gear" viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></symbol>
+      <symbol id="i-mask" viewBox="0 0 24 24"><path d="M5 5c2-2 12-2 14 0 1 5 0 10-3 13l-2 3h-4l-2-3C5 15 4 10 5 5z"/><circle cx="9" cy="10" r="2.2"/><circle cx="15" cy="10" r="2.2"/><path d="M12 15v3"/></symbol>
+      <symbol id="i-flare" viewBox="0 0 24 24"><path d="M12 3v3M12 12v1M6.5 8.5h2M15.5 8.5h2M8.2 4.8l1.3 1.3M15.8 4.8l-1.3 1.3"/><circle cx="12" cy="8.5" r="1.6"/><path d="M12 14c-1 3 1 4 0 7" stroke-dasharray="2 2"/></symbol>
+      <symbol id="i-round" viewBox="0 0 8 24"><path d="M4 1c1.6 2.5 2 4.5 2 7v2l1 1.5V23H1V11.5L2 10V8c0-2.5.4-5.5 2-7z" fill="currentColor" stroke="none"/></symbol>
+      <symbol id="i-dress" viewBox="0 0 24 24"><rect x="4" y="6" width="16" height="12" rx="2"/><path d="M12 9v6M9 12h6"/></symbol>
+      <symbol id="i-up" viewBox="0 0 24 24"><path d="M5 14l7-7 7 7M5 19h14"/></symbol>
+      <symbol id="i-down" viewBox="0 0 24 24"><path d="M5 6l7 7 7-7M5 19h14"/></symbol>
+      <symbol id="i-reload" viewBox="0 0 24 24"><path d="M19 12a7 7 0 1 1-2.1-5M19 4v4h-4"/></symbol>
+      <symbol id="i-book" viewBox="0 0 24 24"><path d="M5 4h11l3 3v13H5zM9 9h6M9 13h6M9 17h3"/></symbol>
+      <symbol id="i-fire" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><path d="M12 2v5M12 17v5M2 12h5M17 12h5"/></symbol>
+    </defs>
+  </svg>
+
+  <main id="game" data-game-controls aria-label="Until First Light">
+    <canvas id="view"></canvas>
+  </main>
+
+  <div id="loading"><p>Two o’clock. Relief is due at six.</p></div>
+
+  <!-- In play -->
+  <div id="hud" hidden>
+    <div id="marks" aria-hidden="true"></div>
+    <div id="sight" aria-hidden="true"><i></i></div>
+    <div id="edges" aria-hidden="true"></div>
+
+    <section id="status" aria-label="State of the post">
+      <div id="clockbox">
+        <svg id="dial" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="18"/><path class="arc" id="dialArc" d=""/><path id="handH" d="M20 20V11"/><path id="handM" d="M20 20V6"/></svg>
+        <div><b id="clock">02:00</b><small id="togo">Four hours to first light</small></div>
+      </div>
+      <div class="gauges">
+        <div class="gauge" id="gHealth"><span>You</span><i><b></b><s></s></i><em></em></div>
+        <div class="gauge" id="gMorale"><span>Morale</span><i><b></b><s></s></i><em></em></div>
+        <div class="gauge" id="gOfficer"><span>Lt. Hale</span><i><b></b><s></s></i><em></em></div>
+        <div class="gauge inv" id="gWater"><span>Water</span><i><b></b><s></s></i><em></em></div>
+      </div>
+    </section>
+
+    <aside id="flank" aria-label="Neighbouring posts">
+      <div id="net"><i></i><span id="netText"></span></div>
+      <div class="post" id="postL"></div>
+      <div class="post" id="postR"></div>
+    </aside>
+
+    <aside id="notes" hidden aria-label="Field notes">
+      <h3>Field notes</h3>
+      <p id="known"></p>
+      <ol id="clues"></ol>
+      <div id="listen" hidden><span>Listening</span><i><b></b></i></div>
+    </aside>
+
+
+
+    <div id="feed">
+      <div id="hint" hidden></div>
+      <div id="crawl" hidden>
+        <div id="crawlTrack"><span>Trench</span><i><b id="crawlDot"></b><s id="crawlMid"></s></i><span>Voice</span></div>
+        <p id="crawlText"></p>
+      </div>
+      <div id="alert" role="status" aria-live="assertive"></div>
+      <div id="struggle" hidden><b id="struggleText"></b><div id="strugglePips"></div><i><b id="struggleBar"></b></i></div>
+      <div id="toasts" aria-live="polite"></div>
+    </div>
+
+    <div id="bottom">
+      <div id="subs" aria-live="polite"></div>
+      <div id="acts" data-game-controls></div>
+      <div id="deck" data-game-controls>
+        <nav id="compass" aria-label="Turn">
+          <button data-face="left"><kbd>A</kbd><span class="who">West</span><small>Pike, pump</small><i class="pip"></i></button>
+          <button data-face="front"><kbd>W</kbd><span class="who">Parapet</span><small>The wire</small><i class="pip"></i></button>
+          <button data-face="right"><kbd>D</kbd><span class="who">East</span><small>Finch, stores</small><i class="pip"></i></button>
+          <button data-face="dugout"><kbd>S</kbd><span class="who">Shelter</span><small>Lt. Hale</small><i class="pip"></i></button>
+        </nav>
+        <div id="moves" hidden>
+          <button id="mvBack" class="hold"><kbd>S</kbd><span>Back</span></button>
+          <button id="mvFwd" class="hold"><kbd>W</kbd><span>Crawl on</span></button>
+        </div>
+      </div>
+    </div>
+
+    <div id="kit" data-game-controls>
+      <div id="ammo" title="Rounds">
+        <div id="mag"></div>
+        <div id="ammoText"><b id="ammoN">10</b><small id="spare"></small></div>
+      </div>
+      <div id="kitRow">
+        <span id="dressings" title="Field dressings"><svg><use href="#i-dress"/></svg><b>2</b></span>
+        <button id="bReload" class="tool" aria-label="Reload"><svg><use href="#i-reload"/></svg><kbd>R</kbd></button>
+        <button id="bFlare" class="tool" aria-label="Fire a flare"><svg><use href="#i-flare"/></svg><b>3</b><kbd>F</kbd></button>
+        <button id="bMask" class="tool" aria-label="Respirator" aria-pressed="false"><svg><use href="#i-mask"/></svg><kbd>G</kbd></button>
+        <button id="bStance" class="tool" aria-label="Get down"><svg><use href="#i-down"/></svg><kbd>C</kbd></button>
+        <button id="bNotes" class="tool" aria-label="Field notes" aria-pressed="false"><svg><use href="#i-book"/></svg><kbd>N</kbd></button>
+      </div>
+      <button id="bFire" aria-label="Fire"><svg><use href="#i-fire"/></svg><span>Fire</span></button>
+    </div>
+  </div>
+  <div id="cineSubs" hidden><div class="subs"></div></div>
+
+  <nav id="bar" aria-label="Game">
+    <button id="mute" class="icon" aria-label="Mute" aria-pressed="false" title="Mute (M)"><svg><use href="#i-sound"/></svg></button>
+    <button id="settings" class="icon" aria-label="Settings" title="Settings"><svg><use href="#i-gear"/></svg></button>
+    <button id="pause" class="icon" aria-label="Pause" title="Pause (Esc)" hidden><svg><use href="#i-pause"/></svg></button>
+  </nav>
+
+  <div id="card" hidden><p class="k"></p><h2></h2><p class="s"></p></div>
+
+  <!-- Title -->
+  <section id="title" class="screen" hidden aria-labelledby="logo">
+    <div class="inner">
+      <p class="kicker">Flanders · Autumn 1917 · 2 a.m.</p>
+      <h1 id="logo">Until<br>First Light</h1>
+      <p class="lede">You are eighteen. The company has pulled back and left four of you in a flooded sap. Your officer is bleeding, you have ten rounds, and relief will not come before six.</p>
+      <div class="menu">
+        <button id="play" class="primary"><span>Take the watch</span><small>Live · share the line with other players</small></button>
+        <button id="solo" class="secondary"><span>Stand watch alone</span><small>Offline</small></button>
+        <div class="row">
+          <button id="help" class="ghost">Orders</button>
+          <button id="book" class="ghost">Field book</button>
+          <span id="boardHost"></span>
+        </div>
+      </div>
+      <p id="record" class="record"></p>
+      <p class="fine">Best with headphones. Contains war, injury and death. The people in it are invented.</p>
+    </div>
+  </section>
+
+  <!-- Outcome -->
+  <section id="over" class="screen" hidden aria-labelledby="overTitle">
+    <div class="sheet">
+      <p id="overKicker" class="kicker"></p>
+      <h2 id="overTitle"></h2>
+      <div id="story"></div>
+      <div class="ledger">
+        <ul id="parts"></ul>
+        <p class="total"><span>Conduct of the watch</span><b id="finalScore">0</b></p>
+        <p id="finalNote" class="fine"></p>
+      </div>
+      <div class="row end">
+        <button id="again" class="primary"><span>Another night</span></button>
+        <button id="home" class="ghost">Leave the line</button>
+        <span id="boardHost2"></span>
+      </div>
+    </div>
+  </section>
+
+  <dialog id="pauseMenu" aria-labelledby="pauseTitle">
+    <h2 id="pauseTitle">Stand easy</h2>
+    <p id="pauseNote">Hold the post until 06:00.</p>
+    <div class="stack">
+      <button id="resume" class="primary"><span>Carry on</span></button>
+      <button id="pauseHelp" class="ghost">Orders</button>
+      <button id="pauseSettings" class="ghost">Settings</button>
+      <button id="restart" class="ghost">Begin the night again</button>
+      <button id="quit" class="ghost">Abandon the watch</button>
+    </div>
+  </dialog>
+
+  <dialog id="helpMenu" class="wide" aria-labelledby="helpTitle">
+    <h2 id="helpTitle">Standing orders</h2>
+    <p class="sub">Hold until 06:00. Keep Lieutenant Hale and your two men alive if you can.</p>
+    <dl class="orders">
+      <dt>Look about you</dt><dd><span class="kb"><kbd>W</kbd> parapet, <kbd>A</kbd> west, <kbd>D</kbd> east, <kbd>S</kbd> shelter. <kbd>C</kbd> or right-click to duck or rise.</span><span class="tc">Use the four bearings along the bottom. Drag to look around.</span> You can only tend what you are facing.</dd>
+      <dt>Act</dt><dd><span class="kb">Press <kbd>E</kbd> for the first action, or <kbd>1</kbd>–<kbd>4</kbd>. A tap carries it through; turn away, or let go of a long hold, to stop. Going over the top takes a deliberate hold. You may also press on the man or thing itself.</span><span class="tc">Tap an action to carry it out and turn away to stop. Going over the top takes a deliberate hold.</span></dd>
+      <dt>Ten rounds</dt><dd><span class="kb">Click or <kbd>Space</kbd> to fire, <kbd>R</kbd> to reload.</span><span class="tc">Drag to aim, then press Fire.</span> A near miss will often turn a raiding party. There are a few more rounds in the stores. Shapes in the dark are not always men.</dd>
+      <dt>Light and cover</dt><dd><span class="kb"><kbd>F</kbd> sends up a flare.</span><span class="tc">The star sends up a flare.</span> It shows you the ground and shows you to their snipers. When a bullet cracks past or a shell screams close, get down.</dd>
+      <dt>Water</dt><dd>Rain fills the trench. Work the pump on the west side before the water reaches the lieutenant or soaks the ammunition.</dd>
+      <dt>The lieutenant</dt><dd>Speak with him while he is lucid: he knows the password and who is missing. Press on a bleeding wound to buy time. You carry two dressings for all of you.</dd>
+      <dt>Morale</dt><dd>Cold, shellfire and darkness wear the men down, and fear spoils your aim. Go to a shaken man before he breaks and runs. Corporal Finch will not take comfort from a boy until you have earned it.</dd>
+      <dt>Gas</dt><dd>A sweet smell may be gas or only old ground stirred up. Soft, muffled bursts usually mean the real thing. <span class="kb"><kbd>G</kbd> fits your respirator.</span><span class="tc">Fit your respirator.</span> It blinds and deafens you, so do not live in it. Fit the lieutenant’s for him, and ring the gong to warn the line.</dd>
+      <dt>A voice outside</dt><dd>If someone calls from no-man’s land, keep still at the parapet and listen. Challenge him. Look by flare light, though light may draw fire onto him. Then decide. Out in the open, freeze whenever a flare is up.</dd>
+      <dt>Neighbours</dt><dd>The posts on either side share your night. Send them rounds, cover their front with your fire, pass word, and ask what they can hear.</dd>
+    </dl>
+    <button class="primary" data-close><span>Understood</span></button>
+  </dialog>
+
+  <dialog id="bookMenu" aria-labelledby="bookTitle">
+    <h2 id="bookTitle">Field book</h2>
+    <p id="bookSum" class="sub"></p>
+    <ul id="fates"></ul>
+    <p class="fine">No two nights are alike, and the voice is not always what it seems.</p>
+    <button class="primary" data-close><span>Close</span></button>
+  </dialog>
+
+  <dialog id="settingsMenu" aria-labelledby="settingsTitle">
+    <h2 id="settingsTitle">Settings</h2>
+    <div class="opts">
+      <label>Sound <input id="oSfx" type="range" min="0" max="100" step="5"></label>
+      <label>Music <input id="oMusic" type="range" min="0" max="100" step="5"></label>
+      <label>Screen shake <input id="oShake" type="range" min="0" max="100" step="5"></label>
+      <label>Flashes <input id="oFlash" type="range" min="0" max="100" step="5"></label>
+      <label>Brightness <input id="oBright" type="range" min="60" max="180" step="10"></label>
+      <label>Head movement <input id="oMotion" type="checkbox"></label>
+      <label><span>Sound captions <small>Describe important sounds</small></span><input id="oCaptions" type="checkbox"></label>
+      <label>Larger text <input id="oLarge" type="checkbox"></label>
+      <label>Guidance <input id="oHints" type="checkbox"></label>
+      <label><span>Tap instead of hold <small>For going over the top and crawling</small></span><input id="oToggle" type="checkbox"></label>
+      <label><span>Vibration</span><input id="oBuzz" type="checkbox"></label>
+      <label><span>Steadier night <small>Gentler harm and slower losses. Not ranked.</small></span><input id="oAssist" type="checkbox"></label>
+      <label><span>Picture <small>Applies on reloading</small></span>
+        <select id="oQuality"><option value="auto">Automatic</option><option value="2">High</option><option value="1">Medium</option><option value="0">Low</option></select></label>
+    </div>
+    <details id="keys" class="kb">
+      <summary>Rebind keys</summary>
+      <div id="keyList"></div>
+      <button id="keyReset" class="ghost">Restore defaults</button>
+    </details>
+    <button class="primary" data-close><span>Done</span></button>
+  </dialog>
+
+  <noscript><p class="nojs">Until First Light needs JavaScript.</p></noscript>
+</body>
+</html>

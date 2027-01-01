@@ -26,6 +26,7 @@ import { indiaTraffic } from './india-traffic.mjs';
 import { stemAction } from './stem-action.mjs';
 import { liveArena, partyRoom } from './atomic-bomberman.mjs';
 import { fireSeason } from './fire-season.mjs';
+import { trenchDawn } from './trench-dawn.mjs';
 import { swoopyRules } from './swoopy.mjs';
 import { coveRoom } from './monkey-island.mjs';
 import { bloodcraftRealm, validRoster } from './bloodcraft.mjs';
@@ -680,6 +681,7 @@ export const registry = new Map([
   ['music-tycoon', musicScene(exact, integer)],
   ['time-pilot', timePilot()],
   ['cockroach-sim', cockroachSim()],
+  ['trench-dawn', trenchDawn(exact, integer)],
   ['swoopy', swoopyRules()],
   ['golem-duel', golemDuel()],
   ['india-traffic', indiaTraffic],
