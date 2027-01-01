@@ -8,6 +8,7 @@ import { T, F, ROLES, FOES } from './tuning.js';
 import { buildLevels, roomAt } from './levels.js';
 import { mat } from './gfx/kit.js';
 import * as util from './util.js';
+import { pose, LIB } from './gfx/actors.js';
 
 // Mark everything behind x on a level as already done.
 function clearBehind(W, l, x) {
@@ -69,6 +70,9 @@ export async function install({ view, hud }) {
   hud.opts.hints = false; hud.opts.manual = true;
   await Promise.all(['400 40px Jost', '600 40px Jost', 'italic 500 30px Cormorant'].map(f => document.fonts?.load(f).catch(() => {})));
   const $ = id => document.getElementById(id);
+  // every level of the first contract is resident before the first frame
+  view.keepAll = true;
+  await Promise.all([0, 1, 2, 3].map(i => view.load(0, i)));
 
   const input = dt => {
     const I = frozen ? noInput() : pilot.input(g, dt);
@@ -77,7 +81,7 @@ export async function install({ view, hud }) {
   const resetView = seed => {
     view.reset();
     Object.assign(view, { override: null, camMod: null, envMod: null, extra: null, pose: null, hidePlayer: false, hideProps: false, foldOverride: undefined, stormOverride: undefined,
-      time: 3 + seed, totemAt: null, quakeT: 0, fadeHold: 0, flashC: [1, 1, 1], S: null, contract: -1 });
+      time: 3 + seed, weatherK: undefined, totemAt: null, quakeT: 0, fadeHold: 0, flashC: [1, 1, 1], S: null, contract: -1 });
     Object.assign(view.cam, { x: 0, y: 0, d: 24, roll: 0, look: 0, ay: 0, rv: 0, gi: 0 });
     view.opts.roll = true; view.opts.shake = 0.8; view.opts.flash = 1; view.opts.motion = 1;
     for (const S of view.scenes.values()) {
@@ -88,7 +92,8 @@ export async function install({ view, hud }) {
   };
 
   const api = {
-    view, hud, T, F, ROLES, FOES, PH, util, mat, noInput, buildLevels, roomAt, stage,
+    view, hud, T, F, ROLES, FOES, PH, util, mat, noInput, buildLevels, roomAt, stage, pose, LIB,
+    load: (contract = 0) => Promise.all([0, 1, 2, 3].map(i => view.load(contract, i))),
     get game() { return g; },
     get pilot() { return pilot; },
     get clock() { return clock; },

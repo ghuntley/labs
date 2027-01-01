@@ -3,6 +3,8 @@ import { T, F, ROLES, CONTRACTS, TOTEMS, LEVELS } from './tuning.js';
 import { Game, PH } from './game.js';
 import { rankOf } from './sim.js';
 import { View } from './view.js';
+import { TIERS, TIER_NAMES, autoQuality, lowerTier, Governor } from './gfx/quality.js';
+import { progress as fetched } from './gfx/assets.js';
 import { Input, keyName, PAD_NAMES } from './input.js';
 import { Hud, ICON, $, fmt, clock } from './hud.js';
 import { Sound } from './audio.js';
@@ -14,7 +16,7 @@ import { blankSave, validSave, record, describe, unlocked, hasTotem, cleared, RA
 
 const params = new URLSearchParams(location.search);
 const TRAILER = params.has('trailer'), QUICK = params.has('quick'), DEBUG = params.has('debug') || QUICK;
-const PREFS = 'inception.prefs-v1';
+const PREFS = 'inception.prefs-v1', QCAP = 'inception.qcap-v1';
 const store = { get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* private mode */ } } };
 const prefs = loadPrefs(TRAILER || QUICK ? null : store.get(PREFS));
 const savePrefs = () => { if (!QUICK && !TRAILER) store.set(PREFS, prefs); };
@@ -22,7 +24,7 @@ const savePrefs = () => { if (!QUICK && !TRAILER) store.set(PREFS, prefs); };
 let view, input, hud, sound, link, game = null, pilot = null, cues = new Cues();
 let screen = 'loading', live = false, runs = 0, last = 0, acc = 0, endT = 0, assisted = false, finished = false, runContract = 0, idleT = 0;
 let progress = { data: blankSave(), start() {}, finish(s, d) { if (d) this.data = d; }, hold() {}, menu() {} };
-const perf = { t: 0, n: 0, slow: 0 };
+const perf = { n: 0, gov: new Governor(), forced: TIERS.includes(params.get('q')) ? params.get('q') : null, ahead: '' };
 
 // ------------------------------------------------------------------ flow
 const SCREENS = { title: ['title'], play: ['hud'], paused: ['hud', 'pausemenu'], results: ['results'] };
@@ -87,11 +89,13 @@ function paintTitle() {
 function attract() {
   game = new Game({ contract: 0, role: prefs.role, seed: 5, opts: { god: true } });
   view.reset(); view.hidePlayer = view.hideProps = true; idleT = 0;
-  // an establishing drift along the embankment while the far city folds over
-  view.override = (g, v) => {
-    const t = idleT, x = 150 + Math.sin(t * 0.03) * 30 + 40, portrait = v.cw < v.ch;
-    return { eye: [x - 10, 16 + Math.sin(t * 0.1) * 1.5, 34], at: [x + (portrait ? 14 : 4), 34, -40], fov: portrait ? 1.1 : 0.85, shadowR: 40 };
-  };
+  view.override = attractCam;
+}
+// a slow drift along the embankment while the far city folds over
+function attractCam(g, v) {
+  const t = idleT, x = 4 + Math.sin(t * 0.04) * 3, portrait = v.cw < v.ch;
+  if (portrait) return { eye: [x + 2, 3, 12], at: [x + 22, 1, -30], fov: 0.9, shift: -0.55, shadowR: 40, far: 3000, focus: [x + 14, 2, -2], dof: [20, 80, 2, 0] };
+  return { eye: [x, 2.2 + Math.sin(t * 0.1) * 0.15, 7], at: [x + 40, 12, -26], fov: 0.8, shadowR: 40, far: 3000, focus: [x + 14, 2, -2], dof: [20, 80, 2, 0] };
 }
 function toTitle() {
   link.leave(); live = false; pilot = null;
@@ -119,6 +123,7 @@ function start(online, contract = prefs.contract) {
   frameEvents(0);
   hud.levelBanner(game);
   hud.update(game, view, 0, netLabel());
+  view.draw(game, 0, 0); syncLoading();
   sound.request('hotel'); sound.request('cue');
 }
 function pause() {
@@ -202,13 +207,15 @@ function step(dt) {
 
 function frame(now) {
   requestAnimationFrame(frame);
-  const rdt = Math.min(0.1, Math.max(0, (now - last) / 1000)); last = now;
+  const raw = Math.max(0, (now - last) / 1000), rdt = Math.min(0.1, raw); last = now; perf.raw = Math.min(0.5, raw);
   input.poll();
   if (!game) return;
   if (screen === 'play') {
     const speed = QUICK && !game.shared ? 10 : game.shared ? 1 : prefs.speed, dt = 1 / T.stepHz;
     if (!game.shared && prefs.speed < 1) assisted = true;
-    acc += rdt * speed;
+    // alone, the clock waits while a level is still arriving
+    const hold = !game.shared && !QUICK && !view.isReady(game.contract, game.lvl);
+    acc += hold ? 0 : rdt * speed;
     let n = 0; const cap = QUICK ? 60 : T.maxCatchUpSteps;
     while (acc >= dt && n < cap) { step(dt); acc -= dt; n++; if (QUICK && n % 6 === 0) frameEvents(dt * 6); }
     if (n >= cap) acc = 0;
@@ -217,26 +224,39 @@ function frame(now) {
     const sdt = game.stop > 0 && !game.shared ? rdt * 0.1 : game.slow > 0 && !game.shared ? rdt * T.perfectSlowScale : rdt;
     view.draw(game, sdt * (QUICK ? 2 : speed), rdt);
     hud.data('online', live && link.status === 'live' ? 1 : 0);
+    syncLoading();
     hud.update(game, view, rdt, netLabel());
     score();
     govern(rdt);
     if (game.ended) { finished = true; endT += rdt; if (game.W.phase === PH.WON && prefs.flash > 0) { view.flashC = [1, 0.97, 0.92]; view.flashA = Math.min(1, endT / 1.2) * prefs.flash; } else view.fade = Math.min(1, endT / 1.2); if (endT > (QUICK ? 0.3 : 1.8)) finish(); }
   } else if (screen === 'title') {
     idleT += rdt;
-    view.foldOverride = 0.55 + 0.45 * Math.sin(idleT * 0.12 - 1.2); view.stormOverride = 0.25 + 0.2 * Math.sin(idleT * 0.05);
+    view.foldOverride = 0.7 + 0.3 * Math.sin(idleT * 0.12 - 1.2); view.stormOverride = 0.25 + 0.2 * Math.sin(idleT * 0.05);
     for (const m of game.W.crew) m.x = -50;
-    view.draw(game, rdt, rdt); govern(rdt);
+    game.W.foes.length = 0; for (const lv of game.W.levels) lv.pending.length = 0;
+    view.draw(game, rdt, rdt); syncLoading(); govern(rdt);
   } else if (screen === 'results') { view.flashA = 0; view.fade = 0; if ((perf.n++ & 1) === 0) view.draw(game, rdt, rdt); }
 }
-// trade resolution for frame rate
+function syncLoading() {
+  const w = !!view.waiting;
+  if (w !== perf.waiting) { perf.waiting = w; $('loading').hidden = !w; }
+  if (w) { const t = view.failed ? 'Connection lost. Trying again' : 'Sinking deeper'; if ($('loadmsg').textContent !== t) $('loadmsg').textContent = t; }
+  hud.data('scene', w ? -1 : game.lvl);
+  const ahead = game.contract + ':' + game.me.lvl;
+  if (!w && screen === 'play' && perf.ahead !== ahead) { perf.ahead = ahead; view.prefetch(game.contract, game.me.lvl); }
+}
+// trade resolution for frame rate, then step down a tier
 function govern(dt) {
-  if (prefs.quality !== 'auto' || params.has('q')) return;
-  perf.t += dt; perf.slow++;
-  if (perf.t < 2.5) return;
-  const avg = perf.t / perf.slow; perf.t = perf.slow = 0;
-  const R = view.R; let d = R.dyn;
-  if (avg > 1 / 40) d = Math.max(0.6, d - 0.1); else if (avg < 1 / 57) d = Math.min(1, d + 0.05);
-  if (d !== R.dyn) { R.dyn = d; resize(); }
+  if (prefs.quality !== 'auto' || perf.forced || view.waiting) return;
+  const act = perf.gov.sample(Math.max(dt, perf.raw || 0)), R = view.R;
+  if (act === 'resize') { R.dyn = perf.gov.dyn; resize(); }
+  else if (act === 'lower') {
+    const q = lowerTier(R.qname, perf.gov.avg > 1 / 16);
+    if (q === R.qname) return;
+    if (q !== 'min') store.set(QCAP, q); // the bare tier is never remembered
+    setQuality(q);
+    if (screen === 'play') hud.toast(`Graphics lowered to ${TIER_NAMES[q]}`, '', 'Change this in Settings');
+  }
 }
 function resize() { view.resize(innerWidth, innerHeight, devicePixelRatio || 1); if (game && screen === 'paused') view.draw(game, 0, 0); }
 
@@ -249,11 +269,12 @@ function applyPrefs(k) {
   if (k === 'keys') { input.rebind(); hud.relabel(); }
   if (k === 'seen') hud.seenHints.clear();
   if (k === 'repeat' && game) game.o.autoRepeat = prefs.repeat;
+  if (k === 'quality') { perf.forced = null; if (prefs.quality === 'auto') store.set(QCAP, null); setQuality(pickQuality()); }
   if (k) savePrefs();
 }
 
 function openDlg(id) {
-  if (id === 'dlg-settings') buildSettings($('setbody'), prefs, input, applyPrefs); else buildHelp($('helpbody'), label);
+  if (id === 'dlg-settings') buildSettings($('setbody'), prefs, input, applyPrefs, view.R.qname); else buildHelp($('helpbody'), label);
   $(id).showModal(); $(id).querySelector('.scroll').scrollTop = 0;
 }
 function bind() {
@@ -294,22 +315,43 @@ let shownAt = 0;
 new MutationObserver(() => { if (document.body.dataset.screen === 'results') shownAt = performance.now(); }).observe(document.body, { attributes: true, attributeFilter: ['data-screen'] });
 
 function pickQuality() {
-  const q = params.get('q') || prefs.quality;
-  if (['min', 'low', 'medium', 'high'].includes(q)) return q;
+  const q = perf.forced || prefs.quality;
+  if (TIERS.includes(q)) return q;
   if (TRAILER) return 'high';
-  const mobile = matchMedia('(pointer: coarse)').matches;
-  let name = '';
-  try { const gl = document.createElement('canvas').getContext('webgl2'); const ext = gl?.getExtension('WEBGL_debug_renderer_info'); name = ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : ''; gl?.getExtension('WEBGL_lose_context')?.loseContext(); } catch { /* decided below */ }
-  if (/swiftshader|llvmpipe|software|basic render/i.test(name)) return 'low';
-  return mobile ? ((navigator.hardwareConcurrency || 4) >= 8 && devicePixelRatio < 3.5 && !/Android/.test(navigator.userAgent) ? 'medium' : 'low') : 'high';
+  let gpu = '';
+  try { const gl = document.createElement('canvas').getContext('webgl2'); const ext = gl?.getExtension('WEBGL_debug_renderer_info'); gpu = ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : gl?.getParameter(gl.RENDERER) || ''; gl?.getExtension('WEBGL_lose_context')?.loseContext(); } catch { /* decided below */ }
+  const mobile = matchMedia('(pointer: coarse)').matches || /Android|iPhone|iPad/.test(navigator.userAgent);
+  return autoQuality({ gpu, mobile, cores: navigator.hardwareConcurrency || 4, memory: navigator.deviceMemory || 8, cap: store.get(QCAP) });
+}
+function watchContext(v) {
+  document.body.dataset.quality = v.R.qname;
+  v.canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); if (v.R.dead) return; link?.leave(); game = null; fail('The picture was lost. Reload the page to dream again.'); });
+}
+// Swap in a fresh renderer on a new canvas; the old one gives its memory back first.
+function setQuality(q) {
+  if (q === view.R.qname) return;
+  const old = view, c = old.canvas.cloneNode(false);
+  old.dispose(); old.canvas.replaceWith(c);
+  try { view = new View(c, q); } catch (e) { console.warn(e); game = null; return fail('The dream failed to load: ' + e.message); }
+  watchContext(view);
+  Object.assign(view.opts, old.opts);
+  Object.assign(view, { override: old.override, hidePlayer: old.hidePlayer, hideProps: old.hideProps, foldOverride: old.foldOverride, stormOverride: old.stormOverride });
+  view.reset(); perf.gov = new Governor(); perf.ahead = '';
+  resize();
+  if (game) {
+    const v = view;
+    v.load(game.contract, game.lvl).then(() => { if (v === view && game && screen === 'paused') { v.draw(game, 0, 0); v.fade = 0; v.draw(game, 0, 0); syncLoading(); } }, () => {});
+    if (screen === 'paused') { v.draw(game, 0, 0); syncLoading(); }
+  }
 }
 function fail(msg) { document.body.dataset.screen = 'error'; screen = 'error'; $('bootmsg').textContent = msg; for (const id of ['title', 'hud', 'pausemenu', 'results', 'touch']) $(id).hidden = true; }
 
 async function boot() {
   await new Promise(r => requestAnimationFrame(() => setTimeout(r, 0)));
+  if (typeof DecompressionStream === 'undefined' || typeof createImageBitmap === 'undefined') return fail('Three Levels Down needs a newer browser. Update Safari, Chrome or Firefox and try again.');
   try { view = new View($('scene'), pickQuality(), { preserve: TRAILER }); }
   catch (e) { console.warn(e); return fail(/WebGL/.test(e.message) ? 'Three Levels Down needs WebGL 2. Try a current browser with hardware acceleration turned on.' : 'The dream failed to load: ' + e.message); }
-  $('scene').addEventListener('webglcontextlost', e => { e.preventDefault(); link?.leave(); game = null; fail('The picture was lost. Reload the page to dream again.'); });
+  watchContext(view);
   if (TRAILER) view.R.fixed = true;
   resize();
   input = new Input($('game'), prefs); input.bindTouch($('touch'), $('stick'));
@@ -323,6 +365,8 @@ async function boot() {
     await install({ view, hud });
     return;
   }
+  const first = view.load(0, 0); first.catch(() => {});
+  const meter = setInterval(() => { if (fetched.asked) $('bootbar').style.setProperty('--v', Math.min(0.95, fetched.got / Math.max(fetched.asked, 60)).toFixed(2)); }, 100);
   link = new Link({
     shared: (onNow, founder) => {
       if (!game) return;
@@ -339,13 +383,13 @@ async function boot() {
     const real = mod.createProgress('inception', { initial: blankSave(), valid: validSave, legacy: () => null });
     progress = QUICK ? { data: blankSave(), start: () => real.hold(), finish() {}, hold() {}, menu() {}, mount: real.mount } : real;
   } catch { /* memory only */ }
+  try { await first; } catch (e) { clearInterval(meter); console.warn(e); return fail('The dream could not be downloaded. Check your connection and reload the page.'); }
+  clearInterval(meter);
   toTitle();
   last = performance.now(); requestAnimationFrame(frame);
   setTimeout(() => { sound.prepare(); sound.request('title'); sound.request('city'); }, 300);
-  // build the deeper sets while the title idles
-  const warm = [() => view.scene(prefs.contract, 1), () => view.scene(prefs.contract, 2), () => view.scene(0, 3), ...ROLES.map(r => () => view.model(r.id)), ...['agent', 'gunner', 'brute', 'mimic', 'shade'].map(k => () => view.model(k))];
-  const idle = () => { if (!warm.length) return; if (screen === 'title' && game) { warm.shift()(); setTimeout(idle, 250); } else setTimeout(idle, 2000); };
-  if (params.get('q') !== 'min') setTimeout(idle, 1500);
+  // fetch the deeper sets while the title idles
+  if (view.R.qname !== 'min') setTimeout(() => { if (screen === 'title' && prefs.contract === 0) view.prefetch(0, 0); }, 2500);
   let got = false;
   progress.mount?.({
     hosts: [$('host'), $('host2')], boards: Object.fromEntries(CONTRACTS.map(c => [c.id + '-v1', `${c.mark} · best heist`])), describe, formatScore: fmt,
@@ -353,6 +397,6 @@ async function boot() {
     ready: client => { got = true; link.setClient(client); },
   });
   const watch = setInterval(() => { if (got) clearInterval(watch); else if (document.querySelector('.labs-offline') || !progress.mount) { clearInterval(watch); link.unavailable(); } }, 300);
-  if (DEBUG) window.TLD = { get game() { return game; }, get screen() { return screen; }, view, link, input, hud, prefs, sound, T, F, start, setPilot: (on, o) => { pilot = on ? new Pilot(o) : null; } };
+  if (DEBUG) window.TLD = { get game() { return game; }, get screen() { return screen; }, get view() { return view; }, setQuality, link, input, hud, prefs, sound, T, F, start, setPilot: (on, o) => { pilot = on ? new Pilot(o) : null; } };
 }
 boot();

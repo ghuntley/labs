@@ -1,287 +1,344 @@
-// Articulated figures and their procedural animation.
-// Model space: +y up, facing +z, feet at the origin.
-import { Mesh, MAT, mixc, scalec } from './mesh.js';
+// Skinned people driven by motion capture. Model space: +y up, facing +z, feet at the origin.
 import { clamp, lerp, damp, smooth } from '../util.js';
+import { loadPack, loadImage } from './assets.js';
 
-const B = { hips: 0, chest: 1, head: 2, uaL: 3, faL: 4, uaR: 5, faR: 6, thL: 7, shL: 8, thR: 9, shR: 10, tail: 11, prop: 12, hair: 13, ftL: 14, ftR: 15, tail2: 16 };
-const PARENT = [-1, 0, 1, 1, 3, 1, 5, 0, 7, 0, 9, 0, 6, 2, 8, 10, 0];
-const NB = 17;
-
+// ------------------------------------------------------------------ cast
+// body: which packed figure; moves: the three blows of a combo, or a foe's repertoire
 export const LOOKS = {
-  extractor: { skin: '#c99a7c', hair: '#2a1e18', coat: '#2b3038', shirt: '#e8e4da', tie: '#7a1e22', legs: '#262a31', shoe: '#15110f', build: 1, h: 1.0, style: 'suit', hairS: 'short', scarf: '#b8862e' },
-  architect: { skin: '#e0b496', hair: '#4a2c1c', coat: '#6b5640', shirt: '#d8d0c0', tie: null, legs: '#33363d', shoe: '#3a261a', build: 0.9, h: 0.95, style: 'coat', hairS: 'bob', scarf: '#2f9a8c' },
-  forger: { skin: '#a8745a', hair: '#15110f', coat: '#3b2c3a', shirt: '#1c1a1e', tie: null, legs: '#1f1d22', shoe: '#120e10', build: 0.92, h: 0.98, style: 'long', hairS: 'long', scarf: '#9a5a8c' },
-  pointman: { skin: '#8a5c44', hair: '#1a1512', coat: '#45483a', shirt: '#2a2a2a', tie: null, legs: '#2e3034', shoe: '#1a1612', build: 1.18, h: 1.05, style: 'jacket', hairS: 'crop', scarf: '#b8482c' },
-  agent: { skin: '#c8a088', hair: '#1c1a1a', coat: '#1b1d22', shirt: '#cfd2d6', tie: '#101114', legs: '#1a1c20', shoe: '#0c0c0c', build: 1.05, h: 1.02, style: 'suit', hairS: 'short', shades: true },
-  gunner: { skin: '#b08a70', hair: '#2a2420', coat: '#3a3f48', shirt: '#8a8f98', tie: '#22252a', legs: '#2a2d33', shoe: '#111', build: 0.98, h: 1.0, style: 'long', hairS: 'hat', hat: '#23262c', gun: true },
-  brute: { skin: '#b58c74', hair: '#222', coat: '#2c2f33', shirt: '#3a3d42', tie: null, legs: '#25282c', shoe: '#111', build: 1.4, h: 1.12, style: 'armor', hairS: 'helmet', shield: true },
-  mimic: { skin: '#d8d4d0', hair: '#0e0e10', coat: '#d8d2c8', shirt: '#111', tie: '#a01020', legs: '#cfc8bc', shoe: '#111', build: 0.95, h: 1.06, style: 'suit', hairS: 'short', mask: true },
-  shade: { skin: '#d9c2b4', hair: '#0d0a0c', coat: '#5e0f1c', shirt: '#5e0f1c', tie: null, legs: '#1a1014', shoe: '#0d0a0c', build: 0.88, h: 1.04, style: 'gown', hairS: 'flow', knife: true },
+  extractor: { body: 'vale', h: 1.0, moves: ['jab', 'cross', 'kick'], guard: 'guard' },
+  architect: { body: 'ines', h: 1.0, moves: ['jab', 'straight', 'kick2'], guard: 'guard' },
+  forger: { body: 'juno', h: 1.02, moves: ['straight', 'hook', 'kick3'], guard: 'guard' },
+  pointman: { body: 'bram', h: 1.04, moves: ['hook', 'cross', 'heavy'], guard: 'guard' },
+  agent: { body: 'agent', h: 1.02, moves: ['cross', 'hook', 'kick3'], guard: 'guard' },
+  gunner: { body: 'gunner', h: 1.0, prop: 'gun', moves: ['cross'] },
+  brute: { body: 'brute', h: 1.1, prop: 'shield', moves: ['bash'], guard: 'shield' },
+  mimic: { body: 'mimic', h: 1.05, moves: ['heavy', 'hook'], guard: 'guard2' },
+  shade: { body: 'shade', h: 1.0, prop: 'knife', moves: ['cross', 'throw', 'hook'], walk: 'strut', guard: 'idleF' },
 };
-const CIV = [['#6a5e50', '#3a3a40'], ['#46505a', '#2a2c30'], ['#5a3a36', '#33302c'], ['#7a756c', '#4a4640'], ['#3e463f', '#2c2c2c'], ['#4e4652', '#30303a']];
-const SKINS = ['#e0b496', '#c99a7c', '#a8745a', '#7a5040', '#d8a888'];
-export function civLook(i) {
-  const [coat, legs] = CIV[i % CIV.length];
-  return { skin: SKINS[(i * 7) % 5], hair: ['#2a1e18', '#6a4a2a', '#111', '#8a8078', '#a07a40'][(i * 3) % 5], coat, shirt: '#cfc8b8', tie: i % 3 ? null : '#333a50', legs, shoe: '#1a1512',
-    build: 0.92 + (i % 4) * 0.06, h: 0.94 + (i % 5) * 0.025, style: ['coat', 'suit', 'long', 'jacket'][i % 4], hairS: ['short', 'bob', 'hat', 'long', 'crop'][i % 5], hat: '#2e2a28', umbrella: i % 2 === 0 };
+const WINTER = {
+  extractor: { body: 'wvale' }, architect: { body: 'wines' }, forger: { body: 'wines', dye: [1.05, 0.86, 1.08, 0.55] }, pointman: { body: 'wbram' },
+  agent: { body: 'wfoe2' }, gunner: { body: 'wfoe', prop: 'rifle' }, brute: { body: 'wfoe', dye: [0.7, 0.72, 0.78, 0.6] },
+};
+export function lookFor(key) {
+  if (key.startsWith('w:')) { const k = key.slice(2); return { ...LOOKS[k], ...WINTER[k], winter: true }; }
+  const civ = key.startsWith('civ') || key.startsWith('in:');
+  if (civ) {
+    const i = +key.slice(3) % 6;
+    return { body: 'civ' + i, h: 0.97 + (i % 4) * 0.02, moves: [['cross', 'hook'], ['straight', 'jab']][i % 2], guard: 'guard', civ: true, idle: ['idle', 'idle2', 'talk', 'idle3'][i % 4],
+      prop: key.startsWith('civ') && i % 3 !== 2 ? 'umbrella' : null, tint: i };
+  }
+  return LOOKS[key];
 }
-export function winterize(L) { return { ...L, coat: L.style === 'armor' ? '#3a4048' : L.gun ? '#4a4038' : '#343c48', legs: '#2a2e34', shirt: '#555', tie: null, style: L.style === 'armor' ? 'armor' : 'jacket', hairS: L.style === 'armor' ? 'helmet' : 'hood', winter: true }; }
+export const BODIES = [...new Set([...Object.values(LOOKS), ...Object.values(WINTER)].map(l => l.body).concat([0, 1, 2, 3, 4, 5].map(i => 'civ' + i)))];
+export const bodiesFor = lvl => {
+  const crew = ['extractor', 'architect', 'forger', 'pointman'], foes = ['agent', 'gunner', 'brute'];
+  const keys = lvl === 2 ? [...crew, ...foes].map(k => 'w:' + k).concat(['mimic', 'shade', 'in:1', 'in:4']) : lvl === 3 ? crew : [...crew, ...foes, 'mimic', 'shade', 'civ0', 'civ1', 'civ2', 'civ3', 'civ4', 'civ5'];
+  return [...new Set(keys.map(k => lookFor(k).body))];
+};
 
-function limb(m, len, r0, r1, seg = 7) { // hangs down from the joint
-  m.lathe(0, 0, 0, [[r1 * 0.5, -len - r1 * 0.5], [r1, -len], [(r0 + r1) / 2 * 1.04, -len * 0.45], [r0, 0], [r0 * 0.55, r0 * 0.6]], seg);
+// ------------------------------------------------------------------ library
+export const LIB = { clips: null, bodies: new Map(), jobs: new Map() };
+let NB = 26, PAR = [], B = {}, UPPER = null, ARMR = null, ARML = null;
+
+export function setClips(pk) {
+  const { bones, par, clips } = pk.meta;
+  NB = bones.length; PAR = par; B = Object.fromEntries(bones.map((b, i) => [b, i]));
+  const q = pk.i16(pk.meta.q), h = pk.i16(pk.meta.h);
+  LIB.q = Float32Array.from(q, v => v / 32767); LIB.h = Float32Array.from(h, v => v / 32767 * 4);
+  LIB.clips = clips; for (const k in clips) clips[k].name = k;
+  UPPER = Float32Array.from(bones, b => (/^(th|sh|ft|toe|hips)/.test(b) ? 0 : b === 'spine' ? 0.6 : 1));
+  ARMR = Float32Array.from(bones, b => (/^(clav|ua|fa|hand|fing2?)R$/.test(b) ? 1 : 0));
+  ARML = Float32Array.from(bones, b => (/^(clav|ua|fa|hand|fing2?)L$/.test(b) ? 1 : 0));
+  LIB.B = B;
 }
-
-export function buildFigure(L) {
-  const m = new Mesh(1500), w = L.build, C = MAT.actor;
-  const set = (b, col, mat = C, em = 0) => { m.bone = b; m.set(col, mat, em); };
-  const hipW = 0.1 * w, shW = 0.2 * w;
-  // pelvis
-  set(B.hips, L.legs); m.lathe(0, 0, 0, [[0.08, -0.13], [0.16 * w, -0.06], [0.165 * w, 0.04], [0.15 * w, 0.12]], 9, 0.68);
-  // torso
-  set(B.chest, L.coat);
-  const bulk = L.style === 'armor' ? 1.15 : L.style === 'jacket' ? 1.08 : 1;
-  m.lathe(0, 0, 0, [[0.155 * w, -0.04], [0.15 * w * bulk, 0.1], [0.175 * w * bulk, 0.26], [0.195 * w * bulk, 0.38], [0.17 * w, 0.46], [0.07, 0.52]], 10, 0.66);
-  if (L.style === 'suit' || L.style === 'long' || L.style === 'coat') {
-    set(B.chest, L.shirt); m.tri([-0.06, 0.47, 0.105], [0, 0.24, 0.128 * bulk], [0.06, 0.47, 0.105], [0, 0.2, 1]);
-    m.quad([-0.035, 0.3, 0.124], [0.035, 0.3, 0.124], [0.06, 0.46, 0.112], [-0.06, 0.46, 0.112]);
-    if (L.tie) { set(B.chest, L.tie); m.quad([-0.018, 0.27, 0.132], [0.018, 0.27, 0.132], [0.014, 0.45, 0.12], [-0.014, 0.45, 0.12]); }
+export function bodyDef(name, pk) { const m = pk.meta; return { name, J: Float32Array.from(m.J), leg: m.J[1], female: !!m.f, eye: m.eye, meta: m }; }
+export function loadClips() { return LIB.clipJob ||= loadPack('anim.bin').then(setClips).catch(e => { LIB.clipJob = null; throw e; }); }
+export function loadBody(R, name) {
+  if (!LIB.jobs.has(name)) {
+    const sc = R.q.atlas;
+    const job = Promise.all([loadClips(), loadPack(`cast/${name}.bin`), loadImage(`cast/${name}.webp`), R.q.detail ? loadImage(`cast/${name}_n.webp`) : null]).then(([, pk, img, n]) => {
+      if (LIB.jobs.get(name) !== job) throw new Error('disposed');
+      const d = bodyDef(name, pk), m = pk.meta;
+      d.gpu = R.uploadSkin(pk.u8(m.v), pk.u16(m.i), m.sc, m.r, R.texture(img, { scale: sc }), n && R.texture(n, { srgb: false, scale: Math.max(sc, 0.5) }));
+      LIB.bodies.set(name, d); return d;
+    });
+    job.catch(() => { if (LIB.jobs.get(name) === job) LIB.jobs.delete(name); });
+    LIB.jobs.set(name, job);
   }
-  if (L.style === 'armor') { set(B.chest, scalec(L.coat, 1.5), MAT.actor); m.cbox(0, 0.3, 0.02, 0.36 * w, 0.26, 0.27); set(B.chest, '#c03028', MAT.glow, 1.5); m.cbox(0, 0.36, 0.16, 0.12, 0.025, 0.01); }
-  if (L.style === 'jacket') { set(B.chest, scalec(L.coat, 0.7)); m.lathe(0, 0, 0, [[0.165 * w, -0.02], [0.168 * w, 0.05]], 10, 0.7); m.cbox(0.09, 0.3, 0.125, 0.08, 0.09, 0.03); }
-  if (L.scarf) { set(B.chest, L.scarf, C, 0.12); m.lathe(0, 0, 0, [[0.1, 0.46], [0.1, 0.5], [0.07, 0.545]], 9, 0.95); }
-  // neck & head
-  set(B.head, L.skin, MAT.skin); m.cyl(0, -0.04, 0, 0.05, 0.048, 0.12, 7, false);
-  m.ball(0, 0.15, 0.01, 0.092, 0.118, 0.105, 10, 8);
-  m.ball(0, 0.09, 0.035, 0.07, 0.06, 0.075, 8, 5); // jaw
-  m.cbox(0, 0.135, 0.112, 0.022, 0.04, 0.03); // nose
-  if (L.mask) { set(B.head, '#f4f0e8', C, 0.3); m.ball(0, 0.145, 0.06, 0.085, 0.105, 0.07, 8, 6); set(B.head, '#ff2030', MAT.glow, 3); m.cbox(0.035, 0.165, 0.128, 0.03, 0.012, 0.01); m.cbox(-0.035, 0.165, 0.128, 0.03, 0.012, 0.01); }
-  else if (L.shades || L.winter) { set(B.head, L.winter ? '#ff8a30' : '#08080a', L.winter ? MAT.glow : MAT.glass, L.winter ? 1.5 : 0); m.cbox(0, 0.165, 0.105, 0.15, 0.035, 0.03); }
-  else { set(B.head, '#1a1412'); m.cbox(0.036, 0.165, 0.104, 0.024, 0.014, 0.012); m.cbox(-0.036, 0.165, 0.104, 0.024, 0.014, 0.012); }
-  set(B.head, L.hair);
-  switch (L.hairS) {
-    case 'short': m.ball(0, 0.215, -0.012, 0.099, 0.075, 0.108, 10, 6); m.ball(0, 0.16, -0.05, 0.094, 0.09, 0.07, 8, 5); break;
-    case 'crop': m.ball(0, 0.205, -0.012, 0.095, 0.075, 0.104, 10, 6); m.ball(0, 0.16, -0.05, 0.09, 0.08, 0.065, 8, 5); break;
-    case 'bob': m.ball(0, 0.215, -0.015, 0.106, 0.08, 0.115, 10, 6); m.lathe(0, 0, -0.06, [[0.112, 0.05], [0.115, 0.13], [0.1, 0.22]], 10, 0.75); break;
-    case 'long': m.ball(0, 0.215, -0.015, 0.105, 0.08, 0.115, 10, 6); m.ball(0, 0.15, -0.05, 0.1, 0.1, 0.07, 8, 5); set(B.hair, L.hair); m.lathe(0, 0, 0, [[0.05, -0.36], [0.1, -0.2], [0.1, 0], [0.06, 0.06]], 8, 0.6); break;
-    case 'flow': m.ball(0, 0.215, -0.015, 0.106, 0.082, 0.118, 10, 6); m.ball(0, 0.15, -0.05, 0.1, 0.1, 0.07, 8, 5); set(B.hair, L.hair); m.lathe(0, 0, 0, [[0.02, -0.75], [0.13, -0.45], [0.13, -0.15], [0.1, 0], [0.06, 0.07]], 8, 0.55); break;
-    case 'hat': m.ball(0, 0.16, -0.03, 0.097, 0.09, 0.09, 8, 5); set(B.head, L.hat); m.cyl(0, 0.21, 0.01, 0.19, 0.19, 0.015, 12, 2); m.cyl(0, 0.22, 0.01, 0.115, 0.1, 0.11, 10); break;
-    case 'helmet': set(B.head, scalec(L.coat, 1.3)); m.ball(0, 0.17, 0.0, 0.125, 0.13, 0.135, 10, 6); set(B.head, '#ff3020', MAT.glow, 2.5); m.cbox(0, 0.165, 0.125, 0.17, 0.03, 0.03); break;
-    case 'hood': set(B.head, L.coat); m.ball(0, 0.165, -0.025, 0.13, 0.145, 0.135, 10, 6); break;
-  }
-  if (L.scarf && L.hairS !== 'long') { set(B.hair, L.scarf, C, 0.12); m.prism([[-0.035, -0.36], [0.035, -0.36], [0.04, 0], [-0.04, 0]], -0.012, 0.012); }
-  // arms
-  for (const [ua, fa, s] of [[B.uaL, B.faL, 1], [B.uaR, B.faR, -1]]) {
-    set(ua, L.coat); limb(m, 0.29, 0.068 * w * bulk, 0.054 * w);
-    if (L.style === 'armor') m.ball(0, 0, 0, 0.11, 0.09, 0.11, 8, 5);
-    set(fa, L.style === 'gown' ? L.skin : L.coat, L.style === 'gown' ? MAT.skin : C); limb(m, 0.25, 0.054 * w, 0.043 * w);
-    set(fa, L.skin, MAT.skin); m.ball(0, -0.31, 0, 0.038, 0.055, 0.045, 6, 4);
-  }
-  // legs
-  for (const [th, sh, ft] of [[B.thL, B.shL, B.ftL], [B.thR, B.shR, B.ftR]]) {
-    set(th, L.legs); limb(m, 0.44, 0.095 * w, 0.068 * w);
-    set(sh, L.legs); limb(m, 0.42, 0.068 * w, 0.052 * w);
-    set(ft, L.shoe); m.box(-0.05, -0.08, -0.07, 0.05, 0.0, 0.17); m.box(-0.045, 0.0, -0.06, 0.045, 0.03, 0.08);
-  }
-  // coat skirts, split front/back-ish into two swinging panels
-  const tail = { suit: 0.2, coat: 0.42, long: 0.62, gown: 0.85, jacket: 0.08, armor: 0.1 }[L.style] || 0.2;
-  if (L.style === 'gown') {
-    set(B.tail, L.coat); m.lathe(0, 0, 0, [[0.36, -0.9], [0.27, -0.55], [0.19, -0.2], [0.165, 0.08]], 12, 0.8);
-    set(B.tail2, scalec(L.coat, 0.6)); m.lathe(0, 0, -0.05, [[0.42, -0.95], [0.25, -0.5], [0.15, 0]], 10, 0.7);
-  } else if (tail > 0.15) {
-    for (const [b, s] of [[B.tail, 1], [B.tail2, -1]]) {
-      set(b, scalec(L.coat, 0.95));
-      m.push([1, 0, 0, s * 0.07 * w, 0, 1, 0, 0, 0, 0, 1, -0.01]);
-      m.lathe(0, 0, 0, [[0.125 * w + tail * 0.06, -tail], [0.118 * w, -tail * 0.4], [0.105 * w, 0.1]], 8, 1.05 + tail * 0.2);
-      m.pop();
-    }
-  }
-  // props, held in the right hand; +y of the prop runs along the forearm direction reversed by pose
-  if (L.gun) { set(B.prop, '#15161a', MAT.metal); m.box(-0.02, -0.62, -0.03, 0.02, -0.28, 0.04); m.box(-0.018, -0.36, -0.1, 0.018, -0.31, 0.0); }
-  if (L.knife) { set(B.prop, '#e8e8f0', MAT.glow, 1.2); m.prism([[0, -0.75], [0.025, -0.36], [-0.025, -0.36]], -0.005, 0.005); }
-  if (L.shield) {
-    set(B.prop, '#3a4048', MAT.metal); m.box(-0.4, -0.75, 0.0, 0.4, 0.55, 0.06);
-    set(B.prop, '#9fb4c8', MAT.glass, 0.3); m.box(-0.25, 0.25, 0.06, 0.25, 0.4, 0.07);
-    set(B.prop, '#d8a020', C); m.box(-0.4, -0.2, 0.06, 0.4, -0.12, 0.07);
-  }
-  if (L.umbrella) { set(B.prop, '#111'); m.cyl(0, -0.1, 0, 0.012, 0.012, 1.0, 4, false); set(B.prop, ['#1c1c22', '#5a1a1a', '#1a2a44'][Math.floor(L.h * 100) % 3]); m.lathe(0, 0.72, 0, [[0.62, 0], [0.45, 0.16], [0.2, 0.26], [0, 0.3]], 8); m.lathe(0, 0.72, 0, [[0, 0.28], [0.6, 0.0]], 8); }
-  const off = [
-    [0, 0.95, 0], [0, 0.08, 0], [0, 0.52, 0],
-    [shW, 0.42, 0], [0, -0.29, 0], [-shW, 0.42, 0], [0, -0.29, 0],
-    [hipW, -0.04, 0], [0, -0.44, 0], [-hipW, -0.04, 0], [0, -0.44, 0],
-    [0, 0.02, 0], [0, -0.3, 0], L.scarf && L.hairS !== 'long' ? [0.04, 0.5, -0.1] : [0, 0.17, -0.07], [0, -0.43, 0], [0, -0.43, 0], [0, 0.02, 0],
-  ];
-  return { mesh: m, off, look: L };
+  return LIB.jobs.get(name);
 }
+export function dropBodies() { LIB.jobs.clear(); LIB.bodies.clear(); }
 
+// ------------------------------------------------------------------ pose maths
+const newPose = () => ({ q: new Float32Array(NB * 4), h: new Float32Array(3) });
+function copyPose(d, s) { d.q.set(s.q); d.h.set(s.h); }
+function sample(c, t, out) {
+  let u = c.l ? ((t / c.d) % 1 + 1) % 1 : clamp(t / c.d, 0, 1);
+  const x = u * (c.n - 1), i = Math.min(c.n - 2, x | 0), f = x - i;
+  const Q = LIB.q, H = LIB.h, a = (c.o + i) * NB * 4, b = a + NB * 4, o = out.q;
+  for (let k = 0; k < NB * 4; k++) o[k] = Q[a + k] + (Q[b + k] - Q[a + k]) * f;
+  const ha = (c.o + i) * 3; for (let k = 0; k < 3; k++) out.h[k] = H[ha + k] + (H[ha + 3 + k] - H[ha + k]) * f;
+  return out;
+}
+function blend(d, s, w, mask) {
+  if (w <= 0.001) return d;
+  const a = d.q, b = s.q;
+  for (let i = 0; i < NB; i++) {
+    const k = mask ? w * mask[i] : w; if (k <= 0.001) continue;
+    const o = i * 4, sg = a[o] * b[o] + a[o + 1] * b[o + 1] + a[o + 2] * b[o + 2] + a[o + 3] * b[o + 3] < 0 ? -1 : 1;
+    let x = a[o] + (b[o] * sg - a[o]) * k, y = a[o + 1] + (b[o + 1] * sg - a[o + 1]) * k, z = a[o + 2] + (b[o + 2] * sg - a[o + 2]) * k, ww = a[o + 3] + (b[o + 3] * sg - a[o + 3]) * k;
+    const l = 1 / (Math.hypot(x, y, z, ww) || 1); a[o] = x * l; a[o + 1] = y * l; a[o + 2] = z * l; a[o + 3] = ww * l;
+  }
+  if (!mask) for (let k = 0; k < 3; k++) d.h[k] += (s.h[k] - d.h[k]) * w;
+  return d;
+}
+// q = r * q (pre-multiply, in the parent's frame) or q * r
+function rot(P, i, ax, ay, az, ang, post) {
+  if (!ang) return;
+  const s = Math.sin(ang / 2), q = P.q, o = i * 4;
+  let bx = ax * s, by = ay * s, bz = az * s, bw = Math.cos(ang / 2), x = q[o], y = q[o + 1], z = q[o + 2], w = q[o + 3];
+  if (!post) { [bx, x] = [x, bx]; [by, y] = [y, by]; [bz, z] = [z, bz]; [bw, w] = [w, bw]; }
+  q[o] = w * bx + x * bw + y * bz - z * by; q[o + 1] = w * by - x * bz + y * bw + z * bx; q[o + 2] = w * bz + x * by - y * bx + z * bw; q[o + 3] = w * bw - x * bx - y * by - z * bz;
+}
+const rx = (P, b, a) => rot(P, B[b], 1, 0, 0, a, true), ry = (P, b, a) => rot(P, B[b], 0, 1, 0, a, true), rz = (P, b, a) => rot(P, B[b], 0, 0, 1, a, true);
 
+let TMP, TMP2;
+
+// ------------------------------------------------------------------ figure
 export class Figure {
-  constructor(def, gpu) {
-    this.def = def; this.gpu = gpu; this.L = def.look;
-    this.rot = new Float32Array(NB * 3); this.cur = new Float32Array(NB * 3);
-    this.world = new Float32Array(NB * 12); this.bones = new Float32Array(24 * 16);
-    this.phase = Math.random() * 6; this.yaw = 1.2; this.roll = 0; this.lean = 0; this.air = 0; this.run = 0; this.sq = 0; this.sqv = 0;
-    this.hipY = 0; this.curHip = 0; this.tailV = 0; this.tailA = 0; this.t = Math.random() * 10; this.fall = 0; this.init = false; this.flip = 0;
-    this.root = new Float32Array(12);
+  constructor(def, look, gpu = def.gpu) {
+    this.def = def; this.L = look; this.gpu = gpu;
+    TMP ||= newPose(); TMP2 ||= newPose();
+    this.cur = newPose(); this.from = newPose(); this.tgt = newPose();
+    this.wq = new Float32Array(NB * 4); this.wt = new Float32Array(NB * 3);
+    this.bones = new Float32Array(32 * 12); this.root = new Float32Array(12);
+    this.phase = 0; this.t = 0; this.yaw = 1.2; this.roll = 0; this.init = false;
+    this.state = ''; this.fade = 1; this.fadeT = 0.15; this.air = 0; this.airT = 0; this.landT = 9; this.landK = 0; this.guard = 0; this.move = 0; this.sp = 0;
+    this.flinch = 0; this.n = 0; this.lean = 0; this.lookA = 0; this.after = null; this.seed = 0; this.umbW = 0; this.pitch = 0; this.wasGround = true; this.minVy = 0;
   }
-  R(b, x, y = 0, z = 0) { this.rot[b * 3] = x; this.rot[b * 3 + 1] = y; this.rot[b * 3 + 2] = z; }
+  clip(n) { return LIB.clips[n]; }
+  get female() { return this.def.female; }
 
-  // s: {x,y,z,g,face,speed,vy,ground,st,stT,act,actT, ...}
+  locomotion(P, dt, s) {
+    const L = this.L, F = this.female, C = LIB.clips;
+    const sp = Math.abs(s.speed || 0), back = (s.speed || 0) * (s.face || 1) < -0.3;
+    this.sp = this.init ? damp(this.sp, sp, 14, dt) : sp;
+    const v = this.sp / (this.def.leg * (L.h || 1) * (s.scale || 1)); // in leg lengths per second
+    const walk = C[L.walk || (F ? 'walkF' : 'walk')], jog = C[F ? 'jogF' : 'jog'], run = C[F ? 'runF' : 'run'], spr = C.sprint;
+    let a = walk, b = jog, k = 0;
+    if (v > run.v) { a = run; b = spr; k = clamp((v - run.v) / (spr.v - run.v), 0, 0.6); }
+    else if (v > jog.v) { a = jog; b = run; k = (v - jog.v) / (run.v - jog.v); }
+    else k = clamp((v - walk.v * 1.25) / (jog.v * 0.85 - walk.v * 1.25), 0, 1);
+    const stride = lerp(a.v * a.d, b.v * b.d, k);
+    this.phase += (back ? -1 : 1) * dt * Math.min(v, 11) / stride;
+    const idle = C[L.civ ? (F && L.idle !== 'talk' ? 'idleF' : L.idle) : F ? 'idleF' : 'idle'];
+    sample(idle, this.t, P);
+    this.guard = this.init ? damp(this.guard, s.combat && L.guard ? 1 : 0, 8, dt) : +(!!s.combat && !!L.guard);
+    if (L.prop === 'shield') this.guard = s.guardDown ? 0 : 1;
+    if (this.guard > 0.01) blend(P, sample(C[L.guard], this.t, TMP), this.guard);
+    this.move = this.init ? damp(this.move, clamp((sp - 0.15) / 0.7, 0, 1), 16, dt) : clamp((sp - 0.15) / 0.7, 0, 1);
+    if (this.move > 0.01) {
+      sample(a, this.phase * a.d, TMP);
+      if (k > 0.01) blend(TMP, sample(b, this.phase * b.d, TMP2), k);
+      blend(P, TMP, this.move);
+      if (L.prop === 'gun' && s.combat) blend(P, sample(C.gun, this.t, TMP), 0.6 * this.move, UPPER);
+      if (L.prop === 'shield' && !s.guardDown) blend(P, sample(C.shield, this.t, TMP), this.move, ARML);
+    }
+    if (L.prop === 'rifle') blend(P, sample(C.gun, this.t, TMP), 0.9, UPPER);
+  }
+
+  // s: {x,y,z,g,face,speed,vy,ground,st,stT,act,role,wind,mode,combat,aimUp,umbrella,guardDown,look,scale,yaw,clip,clipT}
   update(dt, s) {
-    const L = this.L; this.t += dt;
-    const sp = Math.abs(s.speed || 0);
-    this.run = damp(this.run, s.ground ? clamp(sp / 7, 0, 1.2) : 0, 14, dt);
-    this.air = damp(this.air, s.ground || s.st === 'dead' ? 0 : 1, 16, dt);
-    this.phase += dt * (sp > 0.3 ? 2.2 + sp * 1.25 : 0);
-    // squash spring
-    const h = Math.min(dt, 0.033); this.sqv += (-this.sq * 260 - this.sqv * 18) * h; this.sq += this.sqv * h;
-    const targetRoll = (s.g || 0) * Math.PI / 2;
+    const L = this.L, C = LIB.clips, P = this.tgt;
+    this.t += dt;
+    const targetRoll = s.rollA ?? (s.g || 0) * Math.PI / 2;
     let dr = targetRoll - this.roll; dr = Math.atan2(Math.sin(dr), Math.cos(dr));
-    this.roll = this.init ? this.roll + dr * (1 - Math.exp(-10 * dt)) : targetRoll;
+    this.roll = s.rollA !== undefined ? s.rollA : this.init ? this.roll + dr * (1 - Math.exp(-10 * dt)) : targetRoll;
     const turn = s.face >= 0 ? 1 : -1;
-    const wantYaw = turn * (s.yaw ?? 1.2);
-    this.yaw = this.init ? damp(this.yaw, wantYaw, 18, dt) : wantYaw;
+    const fighting = s.st === 'strike' || s.st === 'wind' || s.st === 'act' || s.st === 'rec';
+    const wantYaw = s.yawA ?? turn * (s.yaw ?? (fighting ? 1.35 : s.st === 'use' ? 2.3 : Math.abs(s.speed || 0) > 2 ? 1.3 : 1.05));
+    this.yaw = this.init && s.yawA === undefined ? damp(this.yaw, wantYaw, 16, dt) : wantYaw;
 
-    const r = this.run, a = this.air, ph = this.phase, t = this.t;
-    const sw = Math.sin(ph), cw = Math.cos(ph);
-    this.rot.fill(0);
-    let hip = 0, k = 22;
-    const breathe = Math.sin(t * 2.1) * 0.02;
-    // locomotion. Negative x rotation swings a hanging limb forward.
-    const amp = 0.25 + 0.75 * Math.min(1, r), mv = clamp(r * 4, 0, 1);
-    let thL = -sw * 0.95 * amp * mv, thR = sw * 0.95 * amp * mv;
-    let knL = (0.15 + Math.max(0, cw) * 1.3 + 0.2) * amp * mv + 0.04, knR = (0.15 + Math.max(0, -cw) * 1.3 + 0.2) * amp * mv + 0.04;
-    let arL = sw * 0.8 * amp * mv, arR = -sw * 0.8 * amp * mv, elL = -0.15 - 1.2 * r, elR = elL;
-    let lean = 0.06 + r * 0.24 + breathe, twist = sw * 0.22 * r, spread = 0.08, headX = -lean * 0.6, side = 0;
-    hip = -Math.abs(cw) * 0.06 * r + 0.02 * r - 0.02;
-    if (a > 0.01) {
-      const up = clamp((s.vy || 0) / 10, -1, 1);
-      thL = lerp(thL, -1.1 + (1 - up) * 0.3, a); knL = lerp(knL, 1.5 - (up < 0 ? -up * 0.8 : 0), a);
-      thR = lerp(thR, 0.25 - (up < 0 ? -up * 0.5 : 0), a); knR = lerp(knR, 0.7, a);
-      arL = lerp(arL, 0.6 * up - 0.4, a); arR = lerp(arR, -1.2 * up - 0.6, a); spread = lerp(spread, 0.5 + (up < 0 ? 0.5 : 0), a);
-      elL = lerp(elL, -0.6, a); elR = lerp(elR, -0.7, a); lean = lerp(lean, 0.15, a);
-    }
-    let bodyPitch = 0, guard = s.combat ? 1 : 0;
-    this.guard = damp(this.guard || 0, guard, 8, dt);
-    const gd = this.guard * (1 - a) * (1 - r * 0.6);
-    if (gd > 0.01) { // fighting stance
-      arL = lerp(arL, -0.9, gd); elL = lerp(elL, -1.7, gd); arR = lerp(arR, -0.5, gd); elR = lerp(elR, -1.9, gd);
-      thL = lerp(thL, -0.4, gd); knL = lerp(knL, 0.45, gd); thR = lerp(thR, 0.3, gd); knR = lerp(knR, 0.35, gd);
-      hip -= 0.07 * gd; twist += -0.35 * gd; lean += 0.1 * gd;
-    }
-    const T = s.stT || 0;
-    switch (s.st) {
+    // airborne bookkeeping
+    const ground = s.ground || s.st === 'dead' || s.st === 'down';
+    if (!ground) { if (this.wasGround) { this.airT = 0; this.minVy = 0; this.leap = Math.abs(s.speed || 0) > 4.5 && (s.vy || 0) > 3 ? ((this.n++ + this.seed) % 2 ? 'leap' : 'leap2') : null; } this.airT += dt; this.minVy = Math.min(this.minVy, s.vy || 0); if ((s.vy || 0) > 8 && this.airT > 0.15 && this.lastVy < 2) { this.airT = 0.02; this.leap = this.leap === 'leap' ? 'leap2' : 'leap'; } }
+    else if (!this.wasGround && this.init) { this.landT = 0; this.landK = clamp(-this.minVy / 22, 0.25, 1); }
+    this.wasGround = ground; this.lastVy = s.vy || 0; this.landT += dt;
+    this.air = this.init ? damp(this.air, ground || this.airT < 0.06 && (s.vy || 0) <= 0 ? 0 : 1, ground ? 22 : 18, dt) : +!ground;
+
+    const T = s.stT || 0, st = s.st || 'move';
+    this.aimUp = clamp(s.aimUp || 0, -1, 1);
+    let key = 'loco', fadeT = 0.14, pitch = 0;
+    const moves = L.moves || ['cross'];
+    // a fresh state restarts the crossfade
+    const entered = st !== this.lastSt || T < (this.lastT ?? 0) - 1e-4 || (st === 'strike' && s.act !== this.lastAct);
+    if (entered) { this.n++; this.pick = moves[(this.n + this.seed) % moves.length]; }
+    if (st === 'act' || st === 'rec') { if ((this.lastSt !== 'act' && this.lastSt !== 'rec') || (st === 'act' && entered)) this.actT = 0; else this.actT += dt; if (this.lastSt === 'wind') this.pick = this.windPick; }
+    this.lastSt = st; this.lastT = T; this.lastAct = s.act;
+
+    const base = () => {
+      this.locomotion(P, dt, s);
+      if (this.landT < 0.4 && this.landK > 0.3) blend(P, sample(C.land, 0.08 + this.landT * 1.3, TMP), this.landK * (1 - smooth(this.landT / 0.4)) * (1 - this.move * 0.6));
+      if (this.air > 0.01) {
+        if (this.leap && this.airT < 0.75) { sample(C[this.leap], 0.08 + this.airT * 0.85, TMP); if (this.airT > 0.5) blend(TMP, sample(C.fall, this.t, TMP2), smooth((this.airT - 0.5) / 0.25)); }
+        else if ((s.vy || 0) > 0 && this.airT < 0.6) sample(C.jump, 0.08 + this.airT * 1.1, TMP);
+        else sample(C.fall, this.t, TMP);
+        blend(P, TMP, this.air);
+      }
+    };
+    const play = (n, t) => sample(C[n], t, P);
+    // reach the clip's impact frame `lead` seconds after the press, then follow through
+    const blow = (n, t, lead = 0.07, rate = 1.5, pre = 0.16) => { const c = C[n], h = c.h ?? c.d * 0.4, t0 = Math.max(0, h - pre); return play(n, t < lead ? lerp(t0, h, t / lead) : h + Math.max(0, t - lead - 0.04) * rate); };
+    const aimPose = out => { const a = clamp(s.aimUp || 0, -1, 1); sample(C.aim, 0, out); if (Math.abs(a) > 0.02) blend(out, sample(a > 0 ? C.aimUp : C.aimDn, 0, TMP2), Math.min(1, Math.abs(a) / 1.1)); return out; };
+
+    if (s.clip) { key = 'clip:' + s.clip; fadeT = s.fade ?? 0.12; play(s.clip, s.clipT ?? T); }
+    else switch (st) {
       case 'strike': {
-        k = 45;
-        const n = s.act || 0, e = smooth(T / 0.07), back = smooth((T - 0.14) / 0.2), p = e * (1 - back * 0.7);
-        if (n === 0) { arL = lerp(-0.9, -1.62, p); elL = lerp(-1.8, -0.05, p); arR = -0.5; elR = -2.0; twist = lerp(0.2, -0.6, p); lean = 0.25; thL = -0.6; knL = 0.5; thR = 0.5; knR = 0.3; hip = -0.1; }
-        else if (n === 1) { arR = lerp(-0.3, -1.62, p); elR = lerp(-2, -0.05, p); arL = -0.7; elL = -2.0; twist = lerp(-0.5, 0.65, p); lean = 0.3; thL = -0.7; knL = 0.6; thR = 0.6; knR = 0.2; hip = -0.12; }
-        else { // spinning high kick
-          thR = lerp(-0.6, -1.9, p); knR = lerp(1.8, 0.05, p); thL = 0.15; knL = 0.25; lean = lerp(0.2, -0.35, p); twist = lerp(-0.8, 0.9, e);
-          arL = -0.4; arR = 0.7; spread = 0.7; elL = elR = -0.8; this.spin = (1 - smooth(T / 0.12)) * -2.5;
-        }
+        const n = moves[(s.act || 0) % moves.length]; key = 'strike' + this.n; fadeT = 0.05;
+        blow(n, T, (s.act || 0) === 2 ? 0.09 : 0.065, (s.act || 0) === 2 ? 1.25 : 1.5, (s.act || 0) === 2 ? 0.22 : 0.16);
+        this.after = { n, t: T, lead: (s.act || 0) === 2 ? 0.09 : 0.065, left: 0.22 };
         break;
       }
-      case 'dash': k = 40; lean = 0.75; thL = -1.0; knL = 1.3; thR = 0.9; knR = 0.5; arL = arR = 1.1; elL = elR = -0.3; spread = 0.25; hip = -0.25; headX = -0.6; break;
-      case 'hurt': k = 35; lean = -0.4; headX = -0.4; arL = -0.8; arR = -0.3; spread = 0.7; elL = elR = -0.5; thL = -0.5; knL = 0.6; twist = 0.4; hip = -0.08; break;
-      case 'cast': k = 35; arL = arR = -1.5; elL = elR = -0.1; spread = s.role === 3 ? 0.1 : 0.6; lean = s.role === 3 ? 0.5 : -0.1; if (s.role === 3) { arL = arR = -1.0 + T * 3; hip = -0.25; thL = -1; knL = 1.2; thR = 0.6; knR = 0.9; } else { thL = -0.4; knL = 0.3; thR = 0.4; } break;
-      case 'use': arR = -1.25 + Math.sin(t * 9) * 0.06; arL = -1.15 + Math.cos(t * 8) * 0.06; elL = -0.5; elR = -0.4; lean = 0.22; headX = 0.25; spread = 0.0; break;
-      case 'dead': case 'down': this.fall = Math.min(1, this.fall + dt * 3.5); break;
-      // foes
+      case 'dash': key = 'dash'; fadeT = 0.05; if (s.ground === false && this.airT > 0.1) play('leap2', 0.3 + T); else play('roll', 0.12 + T * 3.2); this.after = s.ground === false ? null : { n: 'roll', raw: 0.12 + T * 3.2, rate: 2.6, left: 0.16 }; break;
+      case 'hurt': key = 'hurt' + this.n; fadeT = 0.04; play(this.n % 2 ? 'hit' : 'hit2', T * 1.2); rx(P, 'chest', -0.25 * (1 - smooth(T / 0.3))); break;
+      case 'cast':
+        key = 'cast'; fadeT = 0.06;
+        if (s.role === 3) { blow('heavy', T, 0.1, 1.2, 0.2); this.after = { n: 'heavy', t: T, lead: 0.1, left: 0.25 }; }
+        else if (s.role === 2) { play('castHold', this.t); ry(P, 'chest', 0.5 * Math.sin(T * 10)); }
+        else { blow('cast', T, 0.08, 1, 0.1); this.after = { n: 'cast', t: T, lead: 0.08, left: 0.25 }; }
+        break;
+      case 'use': key = 'use'; fadeT = 0.2; play('work', this.t * 1.3); break;
+      case 'dead': case 'down': key = 'dead'; fadeT = 0.06; this.deadT = entered ? 0 : (this.deadT || 0) + dt; play(L.civ || s.slowFall ? 'die' : 'knock', s.slowFall || L.civ ? 0.3 + this.deadT * 1.5 : 0.05 + this.deadT * 1.1); break;
       case 'wind': {
-        k = 18; const w = s.wind || 0.5, p = smooth(T / (w * 0.6));
-        if (s.mode === 'shoot' || s.mode === 'knives') { arR = lerp(-0.3, -1.57 - (s.aimUp || 0), p); elR = 0; arL = L.gun ? lerp(0, -1.45 - (s.aimUp || 0), p) : -0.3; elL = -0.3; twist = 0.3 * p; if (s.mode === 'knives') { arR = lerp(0, 0.8, p); twist = -0.9 * p; spread = 0.5; } thL = -0.35; thR = 0.35; knL = 0.2; }
-        else if (s.mode === 'lunge') { lean = 0.7 * p; hip = -0.35 * p; thL = -1.2 * p; knL = 1.6 * p; thR = 0.5; knR = 1.2 * p; arR = 1.0; arL = -1.2; spread = 0.4; }
-        else if (s.mode === 'rain' || s.mode === 'blink') { arL = arR = -2.8 * p; spread = 0.5; elL = elR = 0; lean = -0.2 * p; headX = -0.4; }
-        else { arR = lerp(-0.5, 0.5, p); elR = -1.9; spread = 0.5 * p + 0.1; arL = -1.3; elL = -0.6; twist = -1.0 * p; lean = -0.12 * p; thL = -0.5; knL = 0.5; thR = 0.45; knR = 0.5; hip = -0.12 * p; if (L.shield) { arL = -1.0; lean = 0.3 * p; } }
+        const w = s.wind || 0.5, p = clamp(T / w, 0, 1); key = 'wind' + this.n; fadeT = 0.1;
+        if (entered) this.windPick = this.pick;
+        if (s.mode === 'shoot') { aimPose(P); }
+        else if (s.mode === 'lunge') play('lungeWind', smooth(p * 1.4) * 0.25);
+        else if (s.mode === 'rain' || s.mode === 'blink') { play('castHold', this.t); const e = smooth(p * 1.5); rz(P, 'uaL', 0.9 * e); rz(P, 'uaR', -0.9 * e); rx(P, 'chest', -0.2 * e); rx(P, 'head', -0.3 * e); }
+        else { const c = C[s.mode === 'knives' ? 'throw' : this.windPick || this.pick]; const hold = Math.max(0.02, c.h - Math.min(0.14, c.h * 0.6)); sample(c, p < 0.8 ? lerp(0, hold, smooth(p / 0.6)) : lerp(hold, c.h, (p - 0.8) / 0.2), P); if (c.h < 0.3 && !L.prop) ry(P, 'chest', -0.35 * smooth(p / 0.6) * (1 - smooth((p - 0.8) / 0.2))); }
         break;
       }
       case 'act': case 'rec': {
-        k = s.st === 'act' ? 50 : 10;
-        const p = s.st === 'act' ? 1 : 1 - smooth(T / 0.6);
-        if (s.mode === 'shoot') { arR = -1.57 - (s.aimUp || 0) - (s.st === 'act' ? 0.25 : 0); elR = 0; if (L.gun) { arL = -1.45; elL = -0.3; } }
-        else if (s.mode === 'lunge' && s.st === 'act') { lean = 1.1; arR = -2.6; elR = 0; arL = 1; thL = 0.6; thR = 1.0; knL = 0.3; knR = 0.6; hip = -0.2; headX = -0.8; }
-        else if (s.mode === 'knives') { arR = -1.6; elR = 0; twist = 0.7 * p; lean = 0.3 * p; }
-        else { arR = lerp(-0.4, -1.65, p); elR = lerp(-1.2, 0, p); arL = -0.4; elL = -1.8; twist = 0.7 * p; lean = 0.4 * p; thL = -0.7 * p; knL = 0.6 * p; thR = 0.6 * p; hip = -0.14 * p; if (L.shield) { arL = -1.5; elL = -0.2; } }
+        const t = this.actT; key = 'act'; fadeT = 0.04;
+        if (s.mode === 'shoot') { aimPose(P); blend(P, sample(C.shoot, t, TMP), 0.7 * (1 - Math.min(1, Math.abs(s.aimUp || 0)))); if (t > 0.7 && L.prop !== 'rifle') blend(P, sample(C.idle, this.t, TMP), smooth((t - 0.7) / 0.5)); }
+        else if (s.mode === 'lunge') play('lunge', 0.1 + t * 1.1);
+        else if (s.mode === 'rain' || s.mode === 'blink') play('cast', 0.1 + t);
+        else { const c = C[s.mode === 'knives' ? 'throw' : this.pick]; sample(c, c.h + t * 1.1, P); }
         break;
       }
-      case 'stun': lean = 0.45 + Math.sin(t * 5) * 0.08; headX = 0.5; side = Math.sin(t * 4) * 0.15; arL = arR = -0.2; elL = elR = -0.2; knL = knR = 0.6; thL = thR = -0.35; hip = -0.12; spread = 0.15; break;
-      case 'held': arL = -0.6; arR = -0.9; spread = 0.6; lean = -0.2; headX = -0.3; thL = -0.3; knL = 0.5; knR = 0.3; elL = -0.5; elR = -0.3; k = 30; break;
-      case 'float': arL = -0.5 + Math.sin(t) * 0.3; arR = -2 + Math.sin(t * 1.3) * 0.3; spread = 0.9; thL = -0.5; knL = 0.8; thR = 0.1; knR = 0.4; elL = elR = -0.4; lean = 0; bodyPitch = Math.sin(t * 0.7) * 0.3; k = 6; break;
-      case 'sleep': break;
+      case 'stun': {
+        key = 'stun'; fadeT = 0.1; this.stunT = entered ? 0 : (this.stunT || 0) + dt;
+        const long = (s.stunFor || 0) > 1.6 && !L.walk;
+        if (long) { // knocked flat, then back up
+          const left = s.stunFor - this.stunT;
+          if (left < 0.9) play('getup', 0.2 + (0.9 - left) * 1.45); else play('knock', 0.05 + this.stunT * 1.2);
+        } else if (L.prop === 'shield' && this.stunT < 1) play('shieldBreak', this.stunT);
+        else { play('stun', this.t * 1.5); rx(P, 'spine', 0.25); rx(P, 'chest', 0.2); rx(P, 'head', 0.3); rz(P, 'chest', Math.sin(this.t * 4) * 0.12); P.h[1] -= 0.06; }
+        break;
+      }
+      case 'held': key = 'held'; fadeT = 0.08; play('hit2', 0.12); rx(P, 'chest', -0.2); break;
+      case 'float': key = 'float'; fadeT = 0.4; play('float', this.t * 0.8); pitch = Math.sin(this.t * 0.7) * 0.35 - 0.2; break;
+      case 'sit': key = 'sit'; play('sit', this.t); break;
+      default: {
+        base();
+        // let the last blow follow through when standing
+        const A = this.after;
+        if (A && A.left > 0 && Math.abs(s.speed || 0) < 2.5 && ground) {
+          A.left -= dt;
+          if (A.raw !== undefined) { A.raw += dt * A.rate; sample(C[A.n], A.raw, TMP); }
+          else { A.t += dt; const c = C[A.n]; sample(c, (c.h ?? 0.2) + (A.t - A.lead) * 1.5, TMP); }
+          blend(P, TMP, smooth(A.left / 0.2));
+        } else if (A && A.raw !== undefined && A.left > 0 && ground) { A.left -= dt; A.raw += dt * A.rate; blend(P, sample(C[A.n], A.raw, TMP), smooth(A.left / 0.16)); }
+        else this.after = null;
+        fadeT = this.state === 'loco' ? 0.14 : this.after ? 0.03 : 0.16;
+      }
     }
-    if (s.st !== 'strike') this.spin = 0;
-    if (s.st !== 'dead' && s.st !== 'down') this.fall = Math.max(0, this.fall - dt * 4);
-    if (L.gun && s.st !== 'wind' && s.st !== 'act' && s.st !== 'rec') { arR = Math.min(arR, -0.5); elR = -1.0; }
-    if (L.shield && s.st !== 'stun' && this.fall === 0) { arL = -1.1; elL = -0.6; }
-    const umb = L.umbrella && s.umbrella;
-    if (umb) { arR = -0.5; elR = -1.3; }
+    if (key !== 'loco' && !['strike', 'dash', 'cast'].includes(st)) this.after = null;
 
-    if (this.fall > 0) { const f = smooth(this.fall); bodyPitch = -1.5 * f * (s.fallDir || 1); hip = lerp(hip, -0.78, f); arL = lerp(arL, -2.6, f); arR = lerp(arR, -0.4, f); spread = 0.6; thL = lerp(thL, -0.2, f); knL = 0.3; lean *= 1 - f; k = 14; }
+    // umbrella arm
+    const umb = L.prop === 'umbrella' && s.umbrella && key === 'loco';
+    this.umbW = this.init ? damp(this.umbW, umb ? 1 : 0, 10, dt) : +!!umb;
+    if (this.umbW > 0.01) blend(P, sample(C.umb, this.t, TMP), this.umbW, ARML);
+    this.umb = umb;
 
-    this.R(B.hips, bodyPitch, twist * 0.3, 0);
-    this.R(B.chest, lean, twist, side);
-    this.R(B.head, headX, -twist * 0.8 + (s.look || 0), 0);
-    this.R(B.uaL, arL, 0, spread); this.R(B.uaR, arR, 0, -spread);
-    this.R(B.faL, elL); this.R(B.faR, elR);
-    this.R(B.thL, thL, 0, 0.03); this.R(B.thR, thR, 0, -0.03);
-    this.R(B.shL, knL); this.R(B.shR, knR);
-    this.R(B.ftL, -(thL + knL) * 0.7 * (1 - a)); this.R(B.ftR, -(thR + knR) * 0.7 * (1 - a));
-    // follow-through on cloth and hair
-    const drive = clamp(r * 0.7 + a * clamp(-(s.vy || 0) * 0.05, -0.3, 0.9) + (s.st === 'dash' ? 0.8 : 0), -0.4, 1.4);
-    this.tailV += ((drive - this.tailA) * 90 - this.tailV * 9) * Math.min(dt, 0.033); this.tailA += this.tailV * Math.min(dt, 0.033);
-    const fl = Math.sin(t * 13) * 0.06 * (r + 0.2);
-    if (L.style === 'gown') { this.R(B.tail, this.tailA * 0.35 + (thL + thR) * 0.25, 0, fl); this.R(B.tail2, this.tailA * 0.6 + 0.1, 0, -fl); }
-    else { this.R(B.tail, thL * 0.6 + this.tailA * 0.35 + fl, 0, 0.04); this.R(B.tail2, thR * 0.6 + this.tailA * 0.35 - fl, 0, -0.04); }
-    this.R(B.hair, 0.12 + this.tailA * 0.6 - lean + fl, 0, 0);
+    // additive life: flinch on hits, lean into acceleration, heads that turn
+    if (this.flashT > 0 && !this.flashed) this.flinch = 1;
+    this.flashed = this.flashT > 0;
+    if (this.flinch > 0.01) { const f = this.flinch; rx(P, 'chest', -0.22 * f); rx(P, 'head', -0.25 * f); ry(P, 'chest2', 0.2 * f * (this.n % 2 ? 1 : -1)); this.flinch = damp(this.flinch, 0, 12, dt); }
+    const acc = clamp(((Math.abs(s.speed || 0)) - this.sp) * 0.05, -0.15, 0.2);
+    this.lean = damp(this.lean, key === 'loco' && ground ? acc : 0, 10, dt);
+    rx(P, 'spine', this.lean + (s.lean || 0));
+    this.lookA = damp(this.lookA, s.look || 0, 6, dt);
+    if (Math.abs(this.lookA) > 0.01) { ry(P, 'neck', this.lookA * 0.4); ry(P, 'head', this.lookA * 0.6); }
+    this.pitch = damp(this.pitch, s.pitch ?? pitch, 5, dt);
 
-    const f = this.init ? 1 - Math.exp(-k * dt) : 1;
-    for (let i = 0; i < NB * 3; i++) this.cur[i] += (this.rot[i] - this.cur[i]) * f;
-    this.curHip += (hip - this.curHip) * f;
-    this.init = true;
-    this.solve(s, umb);
+    if (key !== this.state) { if (this.init) { copyPose(this.from, this.cur); this.fade = 0; this.fadeT = fadeT; } this.state = key; }
+    if (!this.init) { copyPose(this.cur, P); this.fade = 1; this.init = true; }
+    else {
+      this.fade = Math.min(1, this.fade + dt / Math.max(this.fadeT, 1e-3));
+      copyPose(this.cur, P);
+      if (this.fade < 1) blend(this.cur, this.from, 1 - smooth(this.fade));
+    }
+    if (s.over) s.over(this, this.cur);
+    this.solve(s);
   }
 
-  solve(s, umb) {
-    const W = this.world, off = this.def.off, c = this.cur, L = this.L;
-    // root: translate * Rz(roll) * Ry(yaw) * scale. (x,y) is the body centre; feet hang 0.85 below... we anchor at centre for clean rolls.
-    const sc = L.h * (s.scale || 1), sy = sc * (1 + this.sq), sxz = sc * (1 - this.sq * 0.5);
-    const cr = Math.cos(this.roll), sr = Math.sin(this.roll), yaw = this.yaw + (this.spin || 0), cy = Math.cos(yaw), syw = Math.sin(yaw);
-    const drop = s.anchor ?? 0.85;
-    const ox = s.x + sr * drop, oy = s.y - cr * drop;
-    // M = Rz * Ry
-    const root = this.root;
-    root[0] = cr * cy * sxz; root[1] = -sr * sy; root[2] = cr * syw * sxz; root[3] = ox;
-    root[4] = sr * cy * sxz; root[5] = cr * sy; root[6] = sr * syw * sxz; root[7] = oy;
-    root[8] = -syw * sxz; root[9] = 0; root[10] = cy * sxz; root[11] = s.z || 0;
-    for (let b = 0; b < NB; b++) {
-      let px = off[b][0], py = off[b][1], pz = off[b][2];
-      let rx = c[b * 3], ry = c[b * 3 + 1], rz = c[b * 3 + 2], par = PARENT[b];
-      if (b === B.hair && L.scarf && L.hairS !== 'long') par = B.chest;
-      if (b === 0) py += this.curHip;
-      let hide = false;
-      if (b === B.prop) {
-        if (L.shield) { par = B.chest; px = 0.12; py = 0.05; pz = 0.42; rx = s.st === 'stun' || s.guardDown ? 0.9 : -c[3]; ry = s.guardDown ? 1.2 : 0.25; rz = 0; if (s.guardDown) { px = 0.4; pz = 0.1; } }
-        else if (L.umbrella) { if (!umb) hide = true; par = B.chest; px = -0.15; py = 0.25; pz = 0.3; rx = -c[3] - 0.1; ry = 0; rz = 0; }
-        else { px = 0; py = 0; pz = 0; rx = L.knife ? -0.9 : 0; if (L.knife) { py = -0.3; } }
+  solve(s) {
+    const J = this.def.J, q = this.cur.q, wq = this.wq, wt = this.wt, leg = this.def.leg;
+    const sc = (this.L.h || 1) * (s.scale || 1);
+    const cr = Math.cos(this.roll), sr = Math.sin(this.roll), cy = Math.cos(this.yaw), sy = Math.sin(this.yaw);
+    const drop = s.anchor ?? 0.85, R = this.root;
+    R[0] = cr * cy * sc; R[1] = -sr * sc; R[2] = cr * sy * sc; R[3] = s.x + sr * drop;
+    R[4] = sr * cy * sc; R[5] = cr * sc; R[6] = sr * sy * sc; R[7] = s.y - cr * drop;
+    R[8] = -sy * sc; R[9] = 0; R[10] = cy * sc; R[11] = s.z || 0;
+    const cp = Math.cos(this.pitch / 2), spch = Math.sin(this.pitch / 2);
+    for (let i = 0; i < NB; i++) {
+      const o = i * 4, t = i * 3; let x = q[o], y = q[o + 1], z = q[o + 2], w = q[o + 3];
+      const l = 1 / (Math.hypot(x, y, z, w) || 1); x *= l; y *= l; z *= l; w *= l;
+      if (i === 0) {
+        // whole-body pitch about the hips
+        const nx = cp * x + spch * w, ny = cp * y - spch * z, nz = cp * z + spch * y, nw = cp * w - spch * x;
+        wq[0] = nx; wq[1] = ny; wq[2] = nz; wq[3] = nw;
+        wt[0] = this.cur.h[0] * leg; wt[1] = this.cur.h[1] * leg; wt[2] = this.cur.h[2] * leg + J[2];
+      } else {
+        const p = PAR[i], po = p * 4, pt = p * 3, ax = wq[po], ay = wq[po + 1], az = wq[po + 2], aw = wq[po + 3];
+        wq[o] = aw * x + ax * w + ay * z - az * y; wq[o + 1] = aw * y - ax * z + ay * w + az * x; wq[o + 2] = aw * z + ax * y - ay * x + az * w; wq[o + 3] = aw * w - ax * x - ay * y - az * z;
+        const vx = J[t] - J[pt], vy = J[t + 1] - J[pt + 1], vz = J[t + 2] - J[pt + 2];
+        const tx = 2 * (ay * vz - az * vy), ty = 2 * (az * vx - ax * vz), tz = 2 * (ax * vy - ay * vx);
+        wt[t] = wt[pt] + vx + aw * tx + (ay * tz - az * ty); wt[t + 1] = wt[pt + 1] + vy + aw * ty + (az * tx - ax * tz); wt[t + 2] = wt[pt + 2] + vz + aw * tz + (ax * ty - ay * tx);
       }
-      const P = par < 0 ? root : W, po = par < 0 ? 0 : par * 12, o = b * 12;
-      const cx = Math.cos(rx), sx = Math.sin(rx), cyy = Math.cos(ry), syy = Math.sin(ry), cz = Math.cos(rz), sz = Math.sin(rz);
-      // local = Ry * Rx * Rz
-      const l0 = cyy * cz + syy * sx * sz, l1 = -cyy * sz + syy * sx * cz, l2 = syy * cx;
-      const l3 = cx * sz, l4 = cx * cz, l5 = -sx;
-      const l6 = -syy * cz + cyy * sx * sz, l7 = syy * sz + cyy * sx * cz, l8 = cyy * cx;
-      const h = hide ? 0 : 1;
-      for (let i = 0; i < 12; i += 4) {
-        const p0 = P[po + i], p1 = P[po + i + 1], p2 = P[po + i + 2];
-        W[o + i] = (p0 * l0 + p1 * l3 + p2 * l6) * h; W[o + i + 1] = (p0 * l1 + p1 * l4 + p2 * l7) * h; W[o + i + 2] = (p0 * l2 + p1 * l5 + p2 * l8) * h;
-        W[o + i + 3] = p0 * px + p1 * py + p2 * pz + P[po + i + 3];
+      x = wq[o]; y = wq[o + 1]; z = wq[o + 2]; w = wq[o + 3];
+      const m0 = 1 - 2 * (y * y + z * z), m1 = 2 * (x * y - z * w), m2 = 2 * (x * z + y * w);
+      const m3 = 2 * (x * y + z * w), m4 = 1 - 2 * (x * x + z * z), m5 = 2 * (y * z - x * w);
+      const m6 = 2 * (x * z - y * w), m7 = 2 * (y * z + x * w), m8 = 1 - 2 * (x * x + y * y);
+      const jx = J[t], jy = J[t + 1], jz = J[t + 2];
+      const ex = wt[t] - (m0 * jx + m1 * jy + m2 * jz), ey = wt[t + 1] - (m3 * jx + m4 * jy + m5 * jz), ez = wt[t + 2] - (m6 * jx + m7 * jy + m8 * jz);
+      const O = this.bones, b = i * 12;
+      for (let r = 0; r < 12; r += 4) {
+        const r0 = R[r], r1 = R[r + 1], r2 = R[r + 2];
+        O[b + r] = r0 * m0 + r1 * m3 + r2 * m6; O[b + r + 1] = r0 * m1 + r1 * m4 + r2 * m7; O[b + r + 2] = r0 * m2 + r1 * m5 + r2 * m8; O[b + r + 3] = r0 * ex + r1 * ey + r2 * ez + R[r + 3];
       }
-      const q = b * 16, O = this.bones;
-      O[q] = W[o]; O[q + 1] = W[o + 4]; O[q + 2] = W[o + 8]; O[q + 3] = 0;
-      O[q + 4] = W[o + 1]; O[q + 5] = W[o + 5]; O[q + 6] = W[o + 9]; O[q + 7] = 0;
-      O[q + 8] = W[o + 2]; O[q + 9] = W[o + 6]; O[q + 10] = W[o + 10]; O[q + 11] = 0;
-      O[q + 12] = W[o + 3]; O[q + 13] = W[o + 7]; O[q + 14] = W[o + 11]; O[q + 15] = 1;
     }
   }
-  joint(b) { const o = B[b] * 12; return [this.world[o + 3], this.world[o + 7], this.world[o + 11]]; }
+  // world position of a joint
+  joint(name, out = [0, 0, 0]) {
+    const t = B[name] * 3, R = this.root, x = this.wt[t], y = this.wt[t + 1], z = this.wt[t + 2];
+    out[0] = R[0] * x + R[1] * y + R[2] * z + R[3]; out[1] = R[4] * x + R[5] * y + R[6] * z + R[7]; out[2] = R[8] * x + R[9] * y + R[10] * z + R[11]; return out;
+  }
+  // column-major matrix placing a prop at a joint. `off` is in the joint's bind frame.
+  attach(name, off, local, out = new Float32Array(16)) {
+    const i = B[name], b = i * 12, O = this.bones, J = this.def.J;
+    const px = J[i * 3] + off[0], py = J[i * 3 + 1] + off[1], pz = J[i * 3 + 2] + off[2];
+    for (let c = 0; c < 3; c++) for (let r = 0; r < 3; r++) out[c * 4 + r] = O[b + r * 4] * local[c] + O[b + r * 4 + 1] * local[3 + c] + O[b + r * 4 + 2] * local[6 + c];
+    for (let r = 0; r < 3; r++) out[12 + r] = O[b + r * 4] * px + O[b + r * 4 + 1] * py + O[b + r * 4 + 2] * pz + O[b + r * 4 + 3];
+    out[3] = out[7] = out[11] = 0; out[15] = 1; return out;
+  }
+  // matrix in the figure's own frame (no bone rotation)
+  place(x, y, z, out = new Float32Array(16), tilt = 0) {
+    const R = this.root, c = Math.cos(tilt), s = Math.sin(tilt);
+    for (let r = 0; r < 3; r++) { const a = R[r * 4], b = R[r * 4 + 1], d = R[r * 4 + 2]; out[r] = a; out[4 + r] = b * c + d * s; out[8 + r] = d * c - b * s; out[12 + r] = a * x + b * y + d * z + R[r * 4 + 3]; }
+    out[3] = out[7] = out[11] = 0; out[15] = 1; return out;
+  }
+  local(name) { const t = B[name] * 3; return [this.wt[t], this.wt[t + 1], this.wt[t + 2]]; }
 }
+export const pose = { rx, ry, rz, rot, blend, sample: (n, t, o) => sample(LIB.clips[n], t, o), newPose, get B() { return B; }, get UPPER() { return UPPER; } };

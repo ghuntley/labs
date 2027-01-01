@@ -24,3 +24,4 @@ export const reaches_the_citadel = eventually(() => solo(u => u.lvl === 2 && u.d
 export const banishes_the_shade = eventually(() => solo(u => u.boss === 2)).within(90, 'seconds');
 export const wakes_with_results = eventually(() => ui.current.screen === 'results' && ui.current.won && ui.current.final >= 8000).within(105, 'seconds');
 export const next_contract_starts_fresh = eventually(() => ui.current.runs >= 3 && ui.current.screen === 'play' && ui.current.front === 0 && ui.current.boss === 0 && ui.current.sed > 150).within(115, 'seconds');
+export const citadel_is_drawn = eventually(() => solo(u => u.scene === 2)).within(85, 'seconds');

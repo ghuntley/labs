@@ -1,6 +1,7 @@
 // Preferences, settings and the field manual.
 import { ACTIONS, defaultKeys, keyName } from './input.js';
 import { ROLES, T, LEVELS } from './tuning.js';
+import { TIERS, TIER_NAMES, validQuality } from './gfx/quality.js';
 
 const calm = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 export const DEFAULTS = { music: 0.7, sfx: 0.8, muted: false, shake: calm ? 0 : 0.8, flash: calm ? 0.3 : 1, motion: !calm, roll: true, quality: 'auto', hints: true, captions: false, text: 1, vibrate: true, repeat: false, assist: 'none', speed: 1, role: 0, contract: 0, totem: 0, seen: [] };
@@ -12,23 +13,25 @@ export function loadPrefs(raw) {
   for (const k of ['music', 'sfx', 'shake', 'flash']) p[k] = Math.min(1, Math.max(0, p[k] || 0));
   p.text = Math.min(1.3, Math.max(0.85, p.text)); p.speed = Math.min(1, Math.max(0.6, p.speed));
   if (!Array.isArray(p.seen)) p.seen = [];
+  if (!validQuality(p.quality)) p.quality = 'auto';
   if (raw.keys) for (const [a] of ACTIONS) if (Array.isArray(raw.keys[a]) && typeof raw.keys[a][0] === 'string') p.keys[a] = raw.keys[a].slice(0, 2).filter(k => typeof k === 'string');
   return p;
 }
 
 const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
 
-export function buildSettings(body, prefs, input, changed) {
+export function buildSettings(body, prefs, input, changed, tier) {
   body.replaceChildren();
   const h = t => body.append(el('h3', { textContent: t }));
   const row = (label, input_, sub) => { const s = el('span', { textContent: label }); if (sub) s.append(el('small', { textContent: sub })); body.append(el('label', { className: 'opt' }, s, input_)); return input_; };
   const range = (k, label, min = 0, max = 1, step = 0.05, sub) => { const i = row(label, el('input', { type: 'range', id: 'o-' + k, min, max, step, value: prefs[k] }), sub); i.oninput = () => { prefs[k] = +i.value; changed(k); }; };
   const check = (k, label, sub) => { const i = row(label, el('input', { type: 'checkbox', id: 'o-' + k, checked: prefs[k] }), sub); i.onchange = () => { prefs[k] = i.checked; changed(k); }; };
   const select = (k, label, opts, sub) => { const s = row(label, el('select', { id: 'o-' + k }), sub); for (const [v, t] of opts) s.add(new Option(t, v, false, prefs[k] === v)); s.onchange = () => { prefs[k] = s.value; changed(k); }; };
+  h('Graphics');
+  select('quality', 'Graphics quality', ['auto', ...TIERS].map(q => [q, q === 'auto' && prefs.quality === 'auto' && tier ? `Automatic (${TIER_NAMES[tier]})` : TIER_NAMES[q]]), 'Low suits phones. High adds reflections, depth of field and sharper textures');
   h('Sound');
   range('music', 'Music'); range('sfx', 'Effects'); check('muted', 'Mute everything', 'M toggles this in play'); check('captions', 'Captions for key sounds');
   h('Picture and comfort');
-  select('quality', 'Graphics quality', [['auto', 'Automatic'], ['low', 'Low'], ['medium', 'Medium'], ['high', 'High']], 'Applies after reloading the page');
   range('shake', 'Screen shake'); range('flash', 'Flashes');
   check('roll', 'Camera turns with gravity', 'Off keeps the hotel still while you walk its walls');
   check('motion', 'Camera sway and dream distortion');
@@ -97,5 +100,20 @@ export function buildHelp(body, label) {
   </dl>
   <h3>The crew</h3>
   <dl>${ROLES.map(r => `<dt style="color:${r.color}">${r.name}</dt><dd><b>${r.skill}.</b> ${r.blurb} ${r.passive}</dd>`).join('')}</dl>
-  <p>Crewmates you don’t play fight beside you and hold the upper levels. In a live crew, other players take their places. If your role is taken you are given a free one.</p>`;
+  <p>Crewmates you don’t play fight beside you and hold the upper levels. In a live crew, other players take their places. If your role is taken you are given a free one.</p>
+  <h3 id="credits">Credits</h3>
+  <div class="credits">
+    <p>Characters and motion capture from the Microsoft Rocketbox Avatar Library, © 2020 Microsoft, MIT License.</p>
+    <p>Animation from the Universal Animation Library by Quaternius (CC0). The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217.</p>
+    <p>Textures, models and lighting from Poly Haven and ambientCG (CC0).</p>
+    <p>Mountain backdrop from Mapzen terrain tiles. Contains information licensed under the Open Government Licence – Canada. GMTED2010 and SRTM data courtesy of the U.S. Geological Survey.</p>
+    <p>Typefaces Jost and Cormorant Garamond, SIL Open Font License.</p>
+    <details id="licences"><summary>Full credits and licences</summary><pre></pre></details>
+  </div>`;
+  const more = body.querySelector('#licences');
+  more.ontoggle = async () => {
+    const pre = more.querySelector('pre'); if (!more.open || pre.textContent) return;
+    try { pre.textContent = (await Promise.all(['CREDITS.txt', 'MIT-rocketbox.txt'].map(n => fetch('assets/' + n).then(r => { if (!r.ok) throw new Error(n); return r.text(); })))).join('\n\n'); }
+    catch { pre.textContent = 'The credits could not be loaded. See assets/CREDITS.txt.'; }
+  };
 }

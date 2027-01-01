@@ -33,3 +33,5 @@ export const kick_ring_belongs_to_the_kick = playing(u => u.kickUi === (u.phase 
 export const company_and_link_are_shown = playing(u => u.crew >= 1 && u.crew <= 4 && (u.shared || u.crew === 1) && u.online === u.net.startsWith('LIVE'));
 export const results_show_final_score_and_rank = ok(u =>
   u.screen !== 'results' || (u.final >= 0 && u.final % 10 === 0 && u.stats === 8 && (u.won ? ['S', 'A', 'B', 'C', 'D'].includes(u.rank) : u.rank === 'F')));
+export const quality_tier_is_known = ok(u => ['min', 'low', 'medium', 'high', 'ultra'].includes(u.quality) && (u.dialog !== 'dlg-settings' || u.tiers === 6));
+export const scene_matches_the_level_or_is_loading = playing(u => (u.scene === -1 ? u.loading : !u.loading && u.scene === u.lvl));

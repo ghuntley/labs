@@ -1,5 +1,8 @@
 // Geometry builder. 24-byte vertices: position, normal, colour, material.
-export const MAT = { plain: 0, stone: 1, facade: 2, wet: 3, carpet: 4, paper: 5, snow: 6, concrete: 7, wood: 8, glow: 9, water: 10, metal: 11, glass: 12, roof: 13, cloth: 14, foliage: 15, marble: 16, dream: 17, skin: 18, cobble: 19, tower: 20, ice: 21, actor: 22, far: 23 };
+export const MAT = { plain: 0, stone: 1, facade: 2, wet: 3, carpet: 4, paper: 5, snow: 6, concrete: 7, wood: 8, glow: 9, water: 10, metal: 11, glass: 12, roof: 13, cloth: 14, foliage: 15, marble: 16, dream: 17, skin: 18, cobble: 19, tower: 20, ice: 21, actor: 22, far: 23,
+  ashlar: 24, plaster: 25, asphalt: 26, brick: 27, bitumen: 28, bark: 29, planks: 30, corrugated: 31, paint: 32, iron: 33, plate: 34, rubber: 35, prop: 36, leaf: 37, card: 38, impostor: 39,
+  terrain: 40, rock: 41, rock2: 42, vista: 43, panels: 44, parquet: 45, leather: 46, velvet: 47, dark: 48, mirror: 49, vault: 50, cfloor: 51, board: 52, slab: 53, sand: 54, wetsand: 55, rubble: 56, ruin: 57, cracked: 58, ribbed: 59,
+  facB: 60, facC: 61, facD: 62, pane: 63, lacquer: 64, wpanel: 65, sea: 66, matte: 67, wood2: 68, brass: 69, chrome: 70, sign: 71, trim: 72, poche: 73, lit: 74, clear: 75, marking: 76, roof2: 77, street: 78, lawn: 79 };
 
 const hexCache = new Map();
 export function rgb(c) {
@@ -16,6 +19,7 @@ export class Mesh {
   alloc(cap) {
     const buf = new ArrayBuffer(cap * 24);
     if (this.buf) new Uint8Array(buf).set(new Uint8Array(this.buf));
+    if (this.uv) { const u = new Float32Array(cap * 2); u.set(this.uv); this.uv = u; }
     this.buf = buf; this.cap = cap; this.f = new Float32Array(buf); this.i8 = new Int8Array(buf); this.u8 = new Uint8Array(buf);
   }
   set(col, mat = 0, em = 0, aux = 0) { this.col = rgb(col); this.mat = mat; this.em = em; this.aux = aux; return this; }
@@ -34,13 +38,106 @@ export class Mesh {
     }
     const i = this.n, f = i * 6, o = i * 24;
     this.f[f] = x; this.f[f + 1] = y; this.f[f + 2] = z;
-    this.i8[o + 12] = nx * 127; this.i8[o + 13] = ny * 127; this.i8[o + 14] = nz * 127; this.i8[o + 15] = 0;
+    this.i8[o + 12] = nx * 127; this.i8[o + 13] = ny * 127; this.i8[o + 14] = nz * 127; this.i8[o + 15] = this.bake ? Math.min(127, this.bake(x, y, z, nx, ny, nz) * 40) : 0;
     const c = this.col;
     this.u8[o + 16] = c[0]; this.u8[o + 17] = c[1]; this.u8[o + 18] = c[2];
     let ao = this.ao * shade; if (this.aoFn) ao *= this.aoFn(x, y, z, nx, ny, nz);
     this.u8[o + 19] = Math.max(0, Math.min(255, ao * 255));
     this.u8[o + 20] = this.mat; this.u8[o + 21] = Math.min(255, this.em * 50); this.u8[o + 22] = this.aux; this.u8[o + 23] = this.bone;
     return this.n++;
+  }
+  // vertex with explicit texture coordinates
+  vt(x, y, z, nx, ny, nz, u, v, shade = 1) {
+    const i = this.v(x, y, z, nx, ny, nz, shade);
+    if (!this.uv) this.uv = new Float32Array(this.cap * 2);
+    this.uv[i * 2] = u; this.uv[i * 2 + 1] = v; return i;
+  }
+  // textured quad; r = [u0, v0, u1, v1] with v0 at the top
+  card(a, b, c, d, r, n, sh) {
+    if (!n) { const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = d[0] - a[0], vy = d[1] - a[1], vz = d[2] - a[2]; n = [uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx]; const l = Math.hypot(...n) || 1; n = [n[0] / l, n[1] / l, n[2] / l]; }
+    const i = this.vt(a[0], a[1], a[2], n[0], n[1], n[2], r[0], r[3], sh ? sh[0] : 1);
+    this.vt(b[0], b[1], b[2], n[0], n[1], n[2], r[2], r[3], sh ? sh[1] : 1); this.vt(c[0], c[1], c[2], n[0], n[1], n[2], r[2], r[1], sh ? sh[2] : 1); this.vt(d[0], d[1], d[2], n[0], n[1], n[2], r[0], r[1], sh ? sh[3] : 1);
+    this.idx.push(i, i + 1, i + 2, i, i + 2, i + 3); return this;
+  }
+  // quad with explicit texture coordinates in metres (v up), for aligned facades
+  face(a, b, c, d, u0, v0, u1, v1, n, sh) { return this.card(a, b, c, d, [u0, v1, u1, v0], n, sh); }
+  // four walls of a box with aligned facades; `cell` snaps each wall to whole bays
+  walls(x0, y0, z0, x1, y1, z1, cell = 3, tile = 12, off = 0, skip = '', lo = 1, vcell = cell) {
+    const s = lo === 1 ? null : [lo, lo, 1, 1], H = Math.max(1, Math.round((y1 - y0) / vcell)) * vcell, o = off * cell;
+    const W = w => Math.max(1, Math.round(w / cell)) * cell, wx = W(x1 - x0), wz = W(z1 - z0);
+    if (!skip.includes('f')) this.face([x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1], o, 0, o + wx, H, [0, 0, 1], s);
+    if (!skip.includes('b')) this.face([x1, y0, z0], [x0, y0, z0], [x0, y1, z0], [x1, y1, z0], o + cell, 0, o + cell + wx, H, [0, 0, -1], s);
+    if (!skip.includes('r')) this.face([x1, y0, z1], [x1, y0, z0], [x1, y1, z0], [x1, y1, z1], o + 2 * cell, 0, o + 2 * cell + wz, H, [1, 0, 0], s);
+    if (!skip.includes('l')) this.face([x0, y0, z0], [x0, y0, z1], [x0, y1, z1], [x0, y1, z0], o + 3 * cell, 0, o + 3 * cell + wz, H, [-1, 0, 0], s);
+    return this;
+  }
+  // a window pane with its own room behind it; corners counter-clockwise from bottom left
+  pane(a, b, c, d, n) {
+    const w = Math.round(Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]) * 10) * 2, h = Math.round(Math.hypot(d[0] - a[0], d[1] - a[1], d[2] - a[2]) * 10) * 2;
+    return this.card(a, b, c, d, [w, h + 1, w + 1, h], n);
+  }
+  paneF(x0, y0, x1, y1, z) { return this.pane([x0, y0, z], [x1, y0, z], [x1, y1, z], [x0, y1, z], [0, 0, 1]); }
+  // box with chamfered edges, so silhouettes and highlights catch like real joinery
+  bevel(x0, y0, z0, x1, y1, z1, e = 0.03, skip = '') {
+    e = Math.min(e, (x1 - x0) / 2.01, (y1 - y0) / 2.01, (z1 - z0) / 2.01);
+    if (e < 0.004 || Mesh.flat) return this.box(x0, y0, z0, x1, y1, z1, skip);
+    const lo = [x0, y0, z0], hi = [x1, y1, z1], names = [['l', 'r'], ['d', 't'], ['b', 'f']];
+    const P = (ax, s, u, su, v, sv, inset) => { const p = [0, 0, 0]; p[ax] = s > 0 ? hi[ax] : lo[ax]; p[u] = su > 0 ? hi[u] - inset : lo[u] + inset; p[v] = sv > 0 ? hi[v] - inset : lo[v] + inset; return p; };
+    for (let ax = 0; ax < 3; ax++) for (const s of [-1, 1]) {
+      if (skip.includes(names[ax][s > 0 ? 1 : 0])) continue;
+      const u = (ax + 1) % 3, v = (ax + 2) % 3, n = [0, 0, 0]; n[ax] = s;
+      const q = [P(ax, s, u, -1, v, -1, e), P(ax, s, u, 1, v, -1, e), P(ax, s, u, 1, v, 1, e), P(ax, s, u, -1, v, 1, e)];
+      if (s < 0) q.reverse();
+      this.quad(q[0], q[1], q[2], q[3], n);
+    }
+    for (let ax = 0; ax < 3; ax++) { // edges running along ax
+      const u = (ax + 1) % 3, v = (ax + 2) % 3;
+      for (const su of [-1, 1]) for (const sv of [-1, 1]) {
+        if (skip.includes(names[u][su > 0 ? 1 : 0]) || skip.includes(names[v][sv > 0 ? 1 : 0])) continue;
+        const A = (t, onU) => { const p = [0, 0, 0]; p[ax] = t > 0 ? hi[ax] - e : lo[ax] + e; p[u] = su > 0 ? hi[u] - (onU ? 0 : e) : lo[u] + (onU ? 0 : e); p[v] = sv > 0 ? hi[v] - (onU ? e : 0) : lo[v] + (onU ? e : 0); return p; };
+        const nu = [0, 0, 0], nv = [0, 0, 0]; nu[u] = su * 0.92; nu[v] = sv * 0.39; nv[v] = sv * 0.92; nv[u] = su * 0.39;
+        const a = A(-1, 1), b = A(-1, 0), c = A(1, 0), d = A(1, 1);
+        const i = this.v(...a, ...nu); this.v(...b, ...nv); this.v(...c, ...nv); this.v(...d, ...nu);
+        if (su * sv > 0) this.idx.push(i, i + 1, i + 2, i, i + 2, i + 3); else this.idx.push(i, i + 2, i + 1, i, i + 3, i + 2);
+      }
+    }
+    for (const sx of [-1, 1]) for (const sy of [-1, 1]) for (const sz of [-1, 1]) {
+      if (skip.includes(sx > 0 ? 'r' : 'l') || skip.includes(sy > 0 ? 't' : 'd') || skip.includes(sz > 0 ? 'f' : 'b')) continue;
+      const X = sx > 0 ? x1 : x0, Y = sy > 0 ? y1 : y0, Z = sz > 0 ? z1 : z0, n = [sx * 0.577, sy * 0.577, sz * 0.577];
+      const a = [X, Y - sy * e, Z - sz * e], b = [X - sx * e, Y, Z - sz * e], c = [X - sx * e, Y - sy * e, Z];
+      if (sx * sy * sz > 0) this.tri(a, b, c, n); else this.tri(a, c, b, n);
+    }
+    return this;
+  }
+  // smooth tube through points
+  tube(pts, r0, r1 = r0, seg = 6) {
+    const base = this.n, n = pts.length;
+    let px = 0, py = 0, pz = 1;
+    for (let i = 0; i < n; i++) {
+      const a = pts[Math.max(0, i - 1)], b = pts[Math.min(n - 1, i + 1)];
+      let tx = b[0] - a[0], ty = b[1] - a[1], tz = b[2] - a[2]; const tl = Math.hypot(tx, ty, tz) || 1; tx /= tl; ty /= tl; tz /= tl;
+      if (i === 0 && Math.abs(tz) > 0.9) { px = 1; pz = 0; }
+      let ux = ty * pz - tz * py, uy = tz * px - tx * pz, uz = tx * py - ty * px; const ul = Math.hypot(ux, uy, uz) || 1; ux /= ul; uy /= ul; uz /= ul;
+      px = uy * tz - uz * ty; py = uz * tx - ux * tz; pz = ux * ty - uy * tx;
+      const r = r0 + (r1 - r0) * (i / (n - 1));
+      for (let j = 0; j <= seg; j++) { const t = (j / seg) * Math.PI * 2, c = Math.cos(t), s = Math.sin(t), nx = ux * c + px * s, ny = uy * c + py * s, nz = uz * c + pz * s; this.v(pts[i][0] + nx * r, pts[i][1] + ny * r, pts[i][2] + nz * r, nx, ny, nz); }
+    }
+    for (let i = 0; i < n - 1; i++) for (let j = 0; j < seg; j++) { const a = base + i * (seg + 1) + j, b = a + seg + 1; this.idx.push(a, b + 1, a + 1, a, b, b + 1); }
+    return this;
+  }
+  // append another mesh under the current transform
+  add(o) {
+    const base = this.n, keep = [this.col, this.mat, this.em, this.aux, this.bone];
+    for (let i = 0; i < o.n; i++) {
+      const f = i * 6, q = i * 24;
+      this.col = [o.u8[q + 16], o.u8[q + 17], o.u8[q + 18]]; this.mat = o.u8[q + 20]; this.em = o.u8[q + 21] / 50; this.aux = o.u8[q + 22]; this.bone = o.u8[q + 23];
+      const k = this.v(o.f[f], o.f[f + 1], o.f[f + 2], o.i8[q + 12] / 127, o.i8[q + 13] / 127, o.i8[q + 14] / 127, o.u8[q + 19] / 255);
+      this.i8[k * 24 + 15] = o.i8[q + 15];
+      if (o.uv) { if (!this.uv) this.uv = new Float32Array(this.cap * 2); this.uv[k * 2] = o.uv[i * 2]; this.uv[k * 2 + 1] = o.uv[i * 2 + 1]; }
+    }
+    for (const i of o.idx) this.idx.push(base + i);
+    [this.col, this.mat, this.em, this.aux, this.bone] = keep;
+    return this;
   }
   // quad a b c d counter-clockwise seen from the front
   quad(a, b, c, d, n, sh) {
@@ -75,6 +172,14 @@ export class Mesh {
     const nx = Math.max(1, Math.ceil((x1 - x0) / step)), ny = Math.max(1, Math.ceil((y1 - y0) / step)), base = this.n;
     for (let j = 0; j <= ny; j++) for (let i = 0; i <= nx; i++) this.v(x0 + (x1 - x0) * i / nx, y0 + (y1 - y0) * j / ny, z, 0, 0, 1);
     for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const a = base + j * (nx + 1) + i; this.idx.push(a, a + 1, a + nx + 2, a, a + nx + 2, a + nx + 1); }
+    return this;
+  }
+  // subdivided quad from origin o along edges u and v (u x v faces out)
+  patch(o, u, v, step = 1) {
+    const lu = Math.hypot(...u), lv = Math.hypot(...v), nu = Math.max(1, Math.ceil(lu / step)), nv = Math.max(1, Math.ceil(lv / step)), base = this.n;
+    let n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]]; const l = Math.hypot(...n) || 1; n = n.map(q => q / l);
+    for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) { const a = i / nu, b = j / nv; this.v(o[0] + u[0] * a + v[0] * b, o[1] + u[1] * a + v[1] * b, o[2] + u[2] * a + v[2] * b, n[0], n[1], n[2]); }
+    for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { const a = base + j * (nu + 1) + i; this.idx.push(a, a + 1, a + nu + 2, a, a + nu + 2, a + nu + 1); }
     return this;
   }
   // vertical (y-axis) tapered cylinder / prism

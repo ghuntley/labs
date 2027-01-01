@@ -143,12 +143,14 @@ export const T = {
   camK: 6,
   camLookM: 2.6,
   camRollS: 0.75,
-  camViewH: 13,
-  camRise: 0.28,
-  camFovOut: 0.78,
-  camFovIn: 0.62,
-  camYaw: 0.16,
-  camShift: 0.42,
+  camViewH: 10.5,       // metres of world from top to bottom of frame
+  camFightH: 12.5,      // the same, with threats about
+  camRise: 0.24,
+  camFovOut: 0.74,
+  camFovIn: 0.66,
+  camYaw: 0.2,
+  camShift: 0.36,
+  camSwayM: 0.05,       // handheld drift
 
   // net
   sendHz: 10,

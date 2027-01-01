@@ -27,6 +27,11 @@ body[data-screen=error] #boot { letter-spacing: .05em; text-transform: none; fon
 body[data-screen=error] .spinner { display: none; }
 .spinner { width: 34px; height: 34px; border: 2px solid var(--line); border-top-color: var(--brass); border-radius: 50%; animation: spin .8s linear infinite; }
 @keyframes spin { to { transform: rotate(1turn); } }
+#bootbar { width: 12rem; height: 2px; background: var(--line); }
+#bootbar i { display: block; height: 100%; width: calc(var(--v, 0) * 100%); background: var(--brass); transition: width .2s; }
+body[data-screen=error] #bootbar { display: none; }
+#loading { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: .6rem; pointer-events: none; letter-spacing: .3em; text-transform: uppercase; font-size: .8rem; color: var(--dim); }
+body[data-screen=paused] #loading { display: none; }
 
 /* ---------- screens & menus */
 .screen { position: absolute; inset: 0; overflow-y: auto; overscroll-behavior: contain; touch-action: manipulation; }
@@ -133,10 +138,19 @@ button.labs-open { border-radius: 2px !important; font-family: Jost, system-ui, 
 .keys button { min-width: 5.5rem; min-height: 44px; background: #1a1e27; border: 1px solid var(--line); border-radius: 2px; }
 .keys button.wait { border-color: var(--brass); color: var(--brass); }
 .btn { margin-top: 1rem; }
+.credits p { font-size: .85rem; color: var(--dim); }
+.credits summary { color: var(--brass); cursor: pointer; min-height: 44px; line-height: 44px; font-size: .9rem; touch-action: manipulation; }
+.credits pre { white-space: pre-wrap; font-size: .72rem; color: var(--dim); margin: 0; }
 
 /* ---------- HUD */
 #hud { position: absolute; inset: 0; pointer-events: none; text-shadow: 0 1px 2px #000, 0 0 8px rgba(0, 0, 0, .7); --m: clamp(10px, 1.6vw, 28px); }
 #hud::before { content: ''; position: absolute; inset: 0 0 auto; height: 12rem; background: linear-gradient(rgba(4, 6, 10, .78), rgba(4, 6, 10, .4) 50%, transparent); }
+/* snow and pale sky need a deeper scrim behind the readouts */
+#hud:is([data-scene="2"], [data-scene="3"]) { text-shadow: 0 0 2px #000, 0 1px 3px #000, 0 0 10px rgba(0, 0, 0, .85); }
+#hud:is([data-scene="2"], [data-scene="3"])::before { height: 15rem; background: linear-gradient(rgba(4, 6, 10, .85), rgba(4, 6, 10, .55) 50%, transparent); }
+#hud:is([data-scene="2"], [data-scene="3"]) #sus { background: radial-gradient(closest-side, rgba(8, 10, 14, .7), transparent); }
+#hud:is([data-scene="2"], [data-scene="3"]) #banner.on { background: linear-gradient(90deg, transparent, rgba(5, 6, 10, .75) 25%, rgba(5, 6, 10, .75) 75%, transparent); }
+#hud:is([data-scene="2"], [data-scene="3"]) ~ #touch #pad button:not(.on) { background: rgba(10, 12, 16, .7); }
 #hud button { pointer-events: auto; text-shadow: none; }
 .bar { position: relative; height: 6px; background: rgba(255, 255, 255, .14); overflow: hidden; }
 .bar i { position: absolute; inset: 0; transform-origin: left; transform: scaleX(var(--v, 1)); }

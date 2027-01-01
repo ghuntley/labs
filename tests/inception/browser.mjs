@@ -29,7 +29,7 @@ const peek = (p, fn, arg) => p.evaluate(fn, arg);
 const start = async (p, id, how = 'click') => { await p[how](id); await screen(p, 'play'); await wait(p, () => TLD.game.time > 0.2); };
 const hold = async (p, key, fn, arg) => { await p.keyboard.down(key); await wait(p, fn, arg); await p.keyboard.up(key); };
 const warp = (p, x, y = 0) => peek(p, ([x, y]) => { TLD.game.hero.place(x, y); TLD.view.snap = true; }, [x, y]);
-const stage = (p, o) => peek(p, async o => { const { stage } = await import('./js/trailer.js'); stage(TLD.game, o); TLD.view.reset(); TLD.game.hero.god = true; }, o);
+const stage = (p, o) => peek(p, async o => { const { stage } = await import('./js/trailer.js'); await TLD.view.load(TLD.game.contract, o.lvl || 0); stage(TLD.game, o); TLD.view.reset(); TLD.game.hero.god = true; }, o);
 const fell = p => peek(p, () => { const h = TLD.game.hero; h.god = false; h.inv = 0; h.sinceDash = 9; h.st = 'move'; h.hp = 1; h.hurt(50, h.x + 1, h.y, 'Marksman'); });
 // software rendering makes input timing coarse; the real windows are unit tested
 const widen = p => peek(p, () => { TLD.T.kickWindowS = 1.1; });
@@ -107,6 +107,7 @@ try {
     await hold(a, 'KeyD', () => TLD.game.hero.b.g === 0 && TLD.game.hero.y > 12);
 
     // falling names its cause, drops into Limbo and comes back
+    await peek(a, () => TLD.view.load(0, 3).then(() => 0));
     await fell(a);
     assert.match(await a.textContent('#banner'), /Marksman|Limbo/);
     await wait(a, () => document.getElementById('hud').dataset.lvl === '3');
@@ -274,6 +275,47 @@ try {
     await t.context().close();
   }
 
+  // ---------------------------------------------------------------- picture
+  if (part('gfx')) {
+    const g = await open({ viewport: { width: 480, height: 270 } }, { offline: true, query: '?debug&q=medium' });
+    const missing = [];
+    g.on('response', r => { if (r.url().includes('/assets/') && r.status() >= 400) missing.push(r.url()); });
+    assert.equal(await g.getAttribute('body', 'data-quality'), 'medium');
+    // every level draws something with contrast, without GL errors
+    const look = () => peek(g, () => {
+      const V = TLD.view, gl = V.R.gl; V.draw(TLD.game, 0.016, 0.016); V.fade = 0; V.trans = null; V.draw(TLD.game, 0.016, 0.016);
+      const w = V.R.ow, h = V.R.oh, px = new Uint8Array(w * h * 4); gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, px);
+      let s = 0, s2 = 0, n = 0; for (let i = 0; i < px.length; i += 64) { const l = (px[i] + px[i + 1] + px[i + 2]) / 3; s += l; s2 += l * l; n++; }
+      return { mean: s / n, sd: Math.sqrt(Math.max(0, s2 / n - (s / n) ** 2)), err: gl.getError(), figs: V.figs.size };
+    });
+    await start(g, '#solo');
+    for (const o of [{ lvl: 0, x: 60 }, { lvl: 1, x: 12 }, { lvl: 2, x: 20 }, { lvl: 3 }]) {
+      await stage(g, o);
+      await wait(g, l => document.getElementById('hud').dataset.scene === String(l), o.lvl);
+      const r = await look();
+      assert.ok(r.err === 0 && r.mean > 12 && r.mean < 240 && r.sd > 8 && r.figs > 0, `level ${o.lvl}: ${JSON.stringify(r)}`);
+    }
+    // switching quality mid-run keeps the run
+    await g.keyboard.press('Escape'); await screen(g, 'paused');
+    const t0 = await peek(g, () => TLD.game.time);
+    await g.click('#settings2');
+    for (const q of ['high', 'low']) {
+      await g.selectOption('#o-quality', q);
+      assert.equal(await g.getAttribute('body', 'data-quality'), q);
+      await wait(g, () => !!TLD.view.S, null, 60000);
+      const r = await look(); assert.ok(r.err === 0 && r.sd > 8, `${q}: ${JSON.stringify(r)}`);
+    }
+    await g.click('#dlg-settings [data-close]'); await g.click('#resume');
+    await wait(g, t => TLD.game.time > t, t0);
+    assert.equal(await peek(g, () => document.querySelectorAll('canvas#scene').length), 1);
+    await g.keyboard.press('Escape'); await g.click('#help2');
+    await g.click('#licences summary');
+    await g.waitForSelector('#licences pre:has-text("Microsoft")');
+    assert.deepEqual(missing, []);
+    await g.context().close();
+    console.log('gfx: four levels drawn, live quality switch, credits OK');
+  }
+
   // ---------------------------------------------------------------- capture
   if (part('capture')) {
     const f = await open({ viewport: { width: 640, height: 360 } }, { query: '?trailer=1&q=min' });
@@ -284,10 +326,10 @@ try {
       const A = window.__TRAILER__;
       A.setup({ lvl: 1, x: 74, seed: 4, skip: 1 });
       for (let i = 0; i < 90; i++) A.step(1 / 60);
-      return { s: A.state(), cues: A.cues().map(c => c.name) };
+      return { s: A.state(), cues: A.cues().map(c => c.name), drawn: !!A.view.S && A.view.figs.size > 0 };
     });
     const one = await shoot(), two = await shoot();
-    assert.ok(one.cues.length > 0);
+    assert.ok(one.cues.length > 0 && one.drawn);
     assert.deepEqual(one, two);
     assert.deepEqual(net, []);
     console.log('capture: deterministic and offline OK');

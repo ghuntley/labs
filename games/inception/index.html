@@ -8,16 +8,60 @@
 <meta name="theme-color" content="#0b0d12">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="preload" href="assets/jost.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=2879ece4">
 <link rel="stylesheet" href="../touch-lock.css">
+<script data-cfasync="false" type="importmap">{"imports":{
+"./js/audio.js":"./js/audio.js?v=3bbb58c4",
+"./js/cues.js":"./js/cues.js?v=58cd2508",
+"./js/game.js":"./js/game.js?v=7d9b56a9",
+"./js/gfx/actors.js":"./js/gfx/actors.js?v=5a29fc79",
+"./js/gfx/assets.js":"./js/gfx/assets.js?v=0f4bbe37",
+"./js/gfx/citadel.js":"./js/gfx/citadel.js?v=7e8b84dc",
+"./js/gfx/city.js":"./js/gfx/city.js?v=1b9fee0c",
+"./js/gfx/fx.js":"./js/gfx/fx.js?v=f9df5bb1",
+"./js/gfx/gl.js":"./js/gfx/gl.js?v=6847851b",
+"./js/gfx/held.js":"./js/gfx/held.js?v=6841eea9",
+"./js/gfx/hotel.js":"./js/gfx/hotel.js?v=a6c38a59",
+"./js/gfx/kit.js":"./js/gfx/kit.js?v=5e3a7b10",
+"./js/gfx/looks.js":"./js/gfx/looks.js?v=5a12edd9",
+"./js/gfx/manifest.js":"./js/gfx/manifest.js?v=94dd4f55",
+"./js/gfx/materials.js":"./js/gfx/materials.js?v=75f94312",
+"./js/gfx/mesh.js":"./js/gfx/mesh.js?v=c584c00a",
+"./js/gfx/nature.js":"./js/gfx/nature.js?v=b9dbea8d",
+"./js/gfx/props.js":"./js/gfx/props.js?v=75576446",
+"./js/gfx/quality.js":"./js/gfx/quality.js?v=4fc2e6f3",
+"./js/gfx/render.js":"./js/gfx/render.js?v=183dd6cf",
+"./js/gfx/shaders.js":"./js/gfx/shaders.js?v=5ff8ff3b",
+"./js/gfx/vehicles.js":"./js/gfx/vehicles.js?v=cb948532",
+"./js/guide.js":"./js/guide.js?v=99b9b4ed",
+"./js/hero.js":"./js/hero.js?v=e26ca325",
+"./js/hud.js":"./js/hud.js?v=899cb70f",
+"./js/input.js":"./js/input.js?v=67d683ee",
+"./js/levels.js":"./js/levels.js?v=1479ca31",
+"./js/main.js":"./js/main.js?v=0f2eb4b2",
+"./js/net.js":"./js/net.js?v=fd53b09e",
+"./js/physics.js":"./js/physics.js?v=4d3dd288",
+"./js/pilot.js":"./js/pilot.js?v=c31b2b39",
+"./js/save.js":"./js/save.js?v=5d262bf4",
+"./js/sim.js":"./js/sim.js?v=7b534563",
+"./js/studio.js":"./js/studio.js?v=fa031960",
+"./js/synth.js":"./js/synth.js?v=da4c1837",
+"./js/trailer.js":"./js/trailer.js?v=bd960265",
+"./js/tuning.js":"./js/tuning.js?v=403963bb",
+"./js/ui.js":"./js/ui.js?v=5a6d5deb",
+"./js/util.js":"./js/util.js?v=4b3851c6",
+"./js/view.js":"./js/view.js?v=121b6d1f",
+"./js/wire.js":"./js/wire.js?v=e40dea66"
+}}</script>
 <script data-cfasync="false" type="module" src="../touch-lock.js"></script>
-<script data-cfasync="false" type="module" src="js/main.js"></script>
+<script data-cfasync="false" type="module" src="js/main.js?v=0f2eb4b2"></script>
 </head>
 <body data-screen="loading">
 <div id="game">
   <canvas id="scene" aria-label="Three Levels Down game view"></canvas>
 
-  <div id="boot"><div class="spinner" aria-hidden="true"></div><p id="bootmsg">Going under</p></div>
+  <div id="boot"><div class="spinner" aria-hidden="true"></div><p id="bootmsg">Going under</p><div id="bootbar" aria-hidden="true"><i></i></div></div>
+  <div id="loading" role="status" hidden><div class="spinner" aria-hidden="true"></div><p id="loadmsg">Sinking deeper</p></div>
 
   <!-- title -->
   <section id="title" class="screen" hidden>

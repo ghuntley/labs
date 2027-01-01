@@ -1,0 +1,57 @@
+Three Levels Down: credits and licences
+
+Architecture, vehicles, music and sound were made for this game. The
+following freely licensed assets were adapted, recoloured, simplified or
+retargeted for it.
+
+CHARACTERS AND MOTION CAPTURE
+Microsoft Rocketbox Avatar Library
+https://github.com/microsoft/Microsoft-Rocketbox
+Copyright (c) 2020 Microsoft. MIT License, see MIT-rocketbox.txt.
+
+ANIMATION
+Universal Animation Library and Universal Animation Library 2 by Quaternius
+https://quaternius.com
+CC0 1.0 Universal.
+
+Some combat and jumping motion capture: The data used in this project was
+obtained from mocap.cs.cmu.edu. The database was created with funding from
+NSF EIA-0196217. (BVH conversion by Bruce Hahne.)
+
+TEXTURES, MODELS AND LIGHTING
+Poly Haven, https://polyhaven.com, CC0 1.0 Universal.
+ClassicConsole_01, Ottoman_01, aerial_rocks_02, asphalt_02,
+bar_chair_round_01, bark_platanus, barrel_03, blue_metal_plate, boulder_01, brass_vase_01,
+brown_leather, cliff_side, coast_sand_01, cobblestone_04, concrete_floor_02,
+concrete_pavement, concrete_road_barrier_02, concrete_slab_wall,
+concrete_wall_006, corrugated_iron, covered_car, cracked_concrete_wall,
+damaged_plaster, exterior_aircon_unit, fancy_picture_frame_01,
+fancy_picture_frame_02, fir_sapling_medium, fire_hydrant,
+hanging_industrial_lamp, hanging_picture_frame_02, herringbone_parquet,
+hessian_230, industrial_storage_cart, industrial_sunset_puresky,
+industrial_wall_lamp, mantel_clock_01, marble_01, marble_bust_01,
+metal_jerrycan_green, metal_office_desk, metal_plate_02, metal_trash_can,
+mid_century_lounge_chair, modern_arm_chair_01, modern_wooden_cabinet,
+natural_walnut_veneer, old_military_crate, outdoor_table_chair_set_01,
+overcast_soil_puresky, painted_wooden_bench, polar_fleece,
+poly_wool_herringbone, potsdamer_platz, potted_plant_02, red_brick,
+reinforced_concrete_01, rock_face_03, rock_face_04, rollershutter_door,
+roof_slates_03, rough_linen, rubble, sandstone_blocks_08, side_table_tall_01,
+smooth_concrete_floor, snow_02, snow_field_puresky, sofa_02,
+steel_frame_shelves_01, street_lamp_01, sunset_jhbcentral, trashbag,
+tree_small_02, utility_box_01, velour_velvet, vintage_radio_transceiver,
+vintage_suitcase, weathered_planks, wheelchair_01, white_plaster_02,
+wood_textured_concrete, wooden_crate_01, wooden_lounge, wooden_military_crate.
+
+ambientCG, https://ambientcg.com, CC0 1.0 Universal.
+Carpet016, Facade006, Facade018A, Facade021A, Ice003, Marble006, Snow006.
+
+MOUNTAIN BACKDROP
+Rendered from elevation data in the Mapzen / Tilezen Terrain Tiles on AWS.
+Canada terrain data contains information licensed under the Open Government
+Licence - Canada (https://open.canada.ca/en/open-government-licence-canada).
+Global GMTED2010 and SRTM terrain data courtesy of the U.S. Geological Survey.
+
+FONTS
+Jost and Cormorant Garamond, SIL Open Font License 1.1.
+See OFL-jost.txt and OFL-cormorant.txt.

@@ -18,7 +18,7 @@ export class Fx {
         c: Array.isArray(c[0]) ? c[i % c.length] : c, a, drag, gx: -up[0] * g, gy: -up[1] * g, shape, add, stretch: shape === 3 ? 0.035 : 0, rot: r() * 6, vr: (r() - 0.5) * 14, p1: r() });
     }
   }
-  ring(x, y, r0, r1, life, c, a = 1, w = 0.08, z = 0.8) { const big = Math.max(r0, r1); const k = big > 4 ? 0.45 : 0.8; this.add({ x, y, z, s0: r0, s1: r1, life, c: [c[0] * k, c[1] * k, c[2] * k], a: a * 0.8, shape: 2, p1: Math.min(w, Math.max(0.01, (0.08 + w) / big)), ease: true }); }
+  ring(x, y, r0, r1, life, c, a = 1, w = 0.08, z = 0.8) { const big = Math.max(r0, r1); const k = big > 4 ? 0.3 : 0.6; this.add({ x, y, z, s0: r0, s1: r1, life, c: [c[0] * k, c[1] * k, c[2] * k], a: a * 0.5, shape: 2, p1: Math.min(w, Math.max(0.01, (0.08 + w) / big)), ease: true }); }
   flash(x, y, s, life, c, a = 1) { this.add({ x, y, z: 0.9, s0: s, s1: s * 1.3, life, c, a, shape: 0 }); }
   // ang is the direction of the blow; the crescent sweeps across it
   slash(x, y, ang, s, c, flip = 1, life = 0.16) { this.add({ x, y, z: 0.9, s0: s, s1: s * 1.15, life, c, a: 1, shape: 4, rot: ang - 0.5 - 0.45 * flip, vr: 6 * flip, mode: 2, ease: true }); }
@@ -26,7 +26,9 @@ export class Fx {
   update(dt) {
     const P = this.p; let j = 0;
     for (let i = 0; i < P.length; i++) {
-      const p = P[i]; p.t += dt; if (p.t >= p.life) continue;
+      const p = P[i];
+      if (p.delay > 0) { p.delay -= dt; P[j++] = p; continue; }
+      p.t += dt; if (p.t >= p.life) continue;
       const d = p.drag ? Math.exp(-p.drag * dt) : 1;
       p.vx = p.vx * d + p.gx * dt; p.vy = p.vy * d + p.gy * dt; p.vz *= d;
       p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; p.rot += p.vr * dt;
@@ -38,6 +40,8 @@ export class Fx {
   draw() {
     const R = this.R;
     for (const p of this.p) {
+      if (p.delay > 0) continue;
+      if (p.light) { const k = 1 - p.t / p.life, l = p.light; R.lights.push([p.x, p.y, p.z, l[0], l[1] * k, l[2] * k, l[3] * k, 0, 50]); continue; }
       const u = p.t / p.life, e = p.ease ? 1 - (1 - u) ** 3 : u, s = p.s0 + (p.s1 - p.s0) * e;
       const a = p.a * (p.shape === 12 || p.shape === 7 ? Math.min(1, u * 8) * (1 - u) : 1 - u * u);
       const [r, g, b] = p.c;
