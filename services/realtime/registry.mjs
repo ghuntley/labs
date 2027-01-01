@@ -9,6 +9,7 @@ import { earthRoom, earthSave } from './earth.mjs';
 import { lanternRoom } from './lantern-pop.mjs';
 import { youAreThePet } from './you-are-the-pet.mjs';
 import { aiShowdown } from './ai-showdown.mjs';
+import { violinHero } from './violin-hero.mjs';
 import { afterburner } from './afterburner.mjs';
 import { rocketRoom } from './rocket-factory.mjs';
 import { validSave as rocketSave } from '../../games/rocket-factory/js/save.js';
@@ -661,6 +662,7 @@ export const registry = new Map([
   ['afterburner', afterburner(exact, integer)],
   ['chrono-fantasy', chronoFantasy(exact, integer)],
   ['ai-showdown', aiShowdown(exact, integer)],
+  ['violin-hero', violinHero(exact, integer)],
   ['lantern-pop', { liveModes: { 'river-v1': lanternRoom(exact, integer) } }],
   // launch-v1: 100000 minus seconds of play to the first launch.
   ['rocket-factory', { liveModes: { 'yard-v1': rocketRoom() }, ...game({ 'launch-v1': board(count(99_940, 1)) }, rocketSave) }],

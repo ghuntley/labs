@@ -61,6 +61,9 @@ buildNpmPackage {
     cp ${../games/ai-showdown/js/rules.js} "$cup/rules.js"
     cp ${../games/ai-showdown/js/sim.js} "$cup/sim.js"
     cp ${../games/ai-showdown/js/tuning.js} "$cup/tuning.js"
+    # The live quartet's setlist clock, shared with offline bandmates.
+    mkdir -p $out/games/violin-hero/js
+    cp ${../games/violin-hero/js/quartet.js} $out/games/violin-hero/js/quartet.js
     # Use the exact same shot solver on the hub and in the browser preview.
     rules=$out/games/lantern-pop/js
     mkdir -p "$rules"
