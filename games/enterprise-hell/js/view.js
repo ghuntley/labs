@@ -177,7 +177,7 @@ export class View {
     this.drawShell(c, u);
     const goal = this.opts.hud && s.phase === 'play' && !w.dialog ? w.focusGoal() : null; this.goal = goal;
     for (let f = 0; f < FLOORS; f++) { const top = floorY(f); if (top > y1 || top + FH < y0) continue; this.drawFloor(c, f, u); }
-    this.drawLift(c);
+    this.drawCabin(c);
     // actors riding between floors
     if (w.travel) this.drawPlayer(c);
     this.drawParts(c);
@@ -319,6 +319,7 @@ export class View {
     for (const d of this.decals) if (d.f === f) { c.save(); c.translate(d.x, 256 + d.r * 6); c.scale(1, 0.4); c.rotate(d.r * 3); c.globalAlpha = 0.6; box(c, -10, -7, 20, 14, '#fff', 1, 1.5); c.restore(); }
     c.restore();
 
+    this.drawLift(c, f);
     // actors ---------------------------------------------------------
     const actors = [];
     for (const n of s.npcs) if (n.f === f && !n.hidden && !(n.lift > 0)) actors.push(n);
@@ -444,10 +445,11 @@ export class View {
     drawPerson(c, playerLook(s), x, Y, { t: this.time * (w.work?.flow > 0 ? 1.6 : 1), pose, ph: tr ? this.time * 14 : a.ph, face: p.face, mood: mood === 'cheer' && pose !== 'cheer' ? 'happy' : mood ?? undefined, hold, folder: '#8ee08e', squash: FEEL.squash ? this.squash + this.kick * 0.04 : 0, lean: clamp(Math.abs(w.vx) / 4000, 0, 0.1) * (moving ? 1 : 0), lanyard: s.rank < 3 ? DEPTS[s.dept].color : null, talk: talking, sweat: !!s.vendor, scale: 1.06 });
     c.globalAlpha = 1;
   }
-  drawLift(c) {
+  // doors sit behind anyone walking past
+  drawLift(c, f) {
     const w = this.w, L = w.lift, riding = w.travel?.kind === 'lift' && w.travel.t >= 0;
-    for (let f = 0; f < FLOORS; f++) {
-      const top = floorY(f); if (top > this.vis.y1 || top + FH < this.vis.y0) continue;
+    {
+      const top = floorY(f);
       const here = Math.abs(L.y - f) < 0.05;
       const open = riding && here ? w.travel.phase !== 'ride' : 0;
       text(c, w.liftOk ? FLOOR_NAMES[Math.round(L.y)] : '×', LIFT_X, top + 60, 17, w.liftOk ? '#ffb703' : '#ff4b4b', { font: MONO, weight: 700 });
@@ -460,6 +462,9 @@ export class View {
       }
       if (!w.liftOk) { c.save(); c.translate(LIFT_X, top + 160); c.rotate(-0.2); box(c, -70, -14, 140, 28, '#ffcf3f', 2, 3); text(c, 'OUT OF ORDER', 0, 1, 15, INK, { weight: 900 }); c.restore(); }
     }
+  }
+  drawCabin(c) {
+    const w = this.w, L = w.lift, riding = w.travel?.kind === 'lift' && w.travel.t >= 0;
     if (riding && w.travel.phase === 'ride') { const y = floorY(L.y); box(c, LIFT_X - 50, y + 84, 100, 156, '#e9d8b4', 4, 5); box(c, LIFT_X - 44, y + 90, 88, 14, '#fff8e0'); line(c, [[LIFT_X, 0], [LIFT_X, y + 84]], INK, 4); }
   }
   drawParts(c) {
