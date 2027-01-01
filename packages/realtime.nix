@@ -116,6 +116,14 @@ buildNpmPackage {
     # Burn Vector's sortie clock and combat ledger.
     mkdir -p $out/games/afterburner/js
     cp ${../games/afterburner/js/rules.js} $out/games/afterburner/js/rules.js
+    # The live music scene and its career checkpoint format.
+    scene=$out/games/music-tycoon/js
+    mkdir -p "$scene"
+    cp ${../games/music-tycoon/js/scene.js} "$scene/scene.js"
+    cp ${../games/music-tycoon/js/save.js} "$scene/save.js"
+    cp ${../games/music-tycoon/js/data.js} "$scene/data.js"
+    cp ${../games/music-tycoon/js/content.js} "$scene/content.js"
+    cp ${../games/music-tycoon/js/tuning.js} "$scene/tuning.js"
     ln -s ${nodejs_22}/bin/node $out/bin/node
     runHook postInstall
   '';

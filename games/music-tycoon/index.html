@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#1a1026">
+  <meta name="description" content="Chart Toppers: write, record and release songs from a 1966 bedroom to a modern superstar studio. Hear every track you make and share a live chart with other players.">
+  <title>Chart Toppers · Labs</title>
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="preload" href="fonts/shrikhand.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="fonts/outfit.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="../touch-lock.css">
+  <script data-cfasync="false" type="module" src="../touch-lock.js"></script>
+  <script data-cfasync="false" type="module" src="js/main.js"></script>
+</head>
+<body data-screen="title">
+  <div id="stage"><canvas id="view" aria-label="Your recording studio"></canvas></div>
+
+  <div id="hud" hidden>
+    <header id="top">
+      <div class="brand"><img src="icon.svg" alt=""><div><b id="actName"></b><small id="studioName"></small></div></div>
+      <div class="stats">
+        <div class="stat" id="s-cash" title="Cash"><i class="si cash" data-ic="coin"></i><b id="cash">$0</b><small id="upkeep"></small></div>
+        <div class="stat" id="s-fans" title="Fans"><i class="si fans" data-ic="hands"></i><b id="fans">0</b><small>fans</small></div>
+        <div class="stat" id="s-muse" title="Inspiration, spent on research"><i class="si muse" data-ic="bulb"></i><b id="muse">0</b><small>inspo</small></div>
+        <div class="stat" id="s-hype" title="Hype boosts the sales of your next release"><i class="si hype" data-ic="flame"></i><b id="hype">0</b><small>hype</small></div>
+      </div>
+      <div class="clock">
+        <div class="date"><b id="date"></b><small id="eraName"></small><i class="eraBar"><u id="eraFill"></u></i></div>
+        <div class="speed" role="group" aria-label="Game speed">
+          <button id="sp-0" data-speed="0" aria-label="Hold the clock" title="Hold (P)"></button>
+          <button id="sp-1" data-speed="1" aria-label="Normal speed" title="Normal speed (1)"></button>
+          <button id="sp-2" data-speed="2" aria-label="Double speed" title="Double speed (2)">2×</button>
+          <button id="sp-3" data-speed="3" aria-label="Quadruple speed" title="Quadruple speed (3)">4×</button>
+        </div>
+      </div>
+      <div class="sys">
+        <button id="b-mute" class="ib" aria-label="Mute" title="Mute (M)"></button>
+        <button id="b-menu" class="ib" aria-label="Menu" title="Menu (Esc)"></button>
+      </div>
+    </header>
+
+    <section id="left">
+      <div id="goal" class="glass"></div>
+      <div id="session" class="glass" hidden></div>
+      <div id="lab" class="glass" hidden></div>
+      <div id="sales"></div>
+      <div id="notices"></div>
+    </section>
+
+    <aside id="side" class="glass" aria-label="Charts and scene">
+      <nav id="tabs" role="tablist">
+        <button role="tab" id="tab-scene" data-tab="scene">Scene <em id="liveDot"></em></button>
+        <button role="tab" id="tab-chart" data-tab="chart">Top 20</button>
+        <button role="tab" id="tab-news" data-tab="news">News</button>
+        <button id="b-sideClose" class="ib" aria-label="Close panel"></button>
+      </nav>
+      <div id="sidePanel" class="scroll"></div>
+    </aside>
+
+    <div id="toasts" aria-live="polite"></div>
+    <div id="banner" aria-live="assertive"></div>
+
+    <footer id="bottom">
+      <div id="hint" hidden></div>
+      <div id="player" class="glass" hidden>
+        <img id="pl-cover" alt="">
+        <div class="pl-meta"><b id="pl-title"></b><small id="pl-sub"></small><canvas id="pl-viz" width="160" height="28"></canvas></div>
+        <button id="pl-stop" class="ib" aria-label="Stop listening"></button>
+      </div>
+      <nav id="dock" aria-label="Actions"></nav>
+    </footer>
+  </div>
+
+  <section id="title" class="screen">
+    <div class="titleInner">
+      <div class="logo" aria-label="Chart Toppers" role="img">
+        <div class="vinyl"><i></i></div>
+        <h1><span class="l1">Chart</span><span class="l2">Toppers</span></h1>
+        <p class="tag">From bedroom demos to stadium anthems · 1966–2026</p>
+      </div>
+      <div class="titleMenu">
+        <button id="b-continue" class="btn big primary" hidden>Continue</button>
+        <p id="contInfo" hidden></p>
+        <button id="b-new" class="btn big primary">Start your career</button>
+        <div class="row"><button id="b-help" class="btn">How to play</button><button id="b-settings" class="btn">Settings</button></div>
+        <p id="legacyBest"></p>
+        <div class="labsWrap"><span id="labsHost"></span></div>
+      </div>
+    </div>
+  </section>
+
+  <div id="modal" hidden><div id="card" role="dialog" aria-modal="true" aria-labelledby="cardTitle"></div></div>
+  <noscript><p class="noscript">Chart Toppers needs JavaScript to play.</p></noscript>
+</body>
+</html>

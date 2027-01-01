@@ -12,6 +12,7 @@ import { afterburner } from './afterburner.mjs';
 import { rocketRoom } from './rocket-factory.mjs';
 import { validSave as rocketSave } from '../../games/rocket-factory/js/save.js';
 import { handsOnRoom } from './hands-on.mjs';
+import { musicScene } from './music-tycoon.mjs';
 import { timePilot } from './time-pilot.mjs';
 import { cockroachSim } from './cockroach-sim.mjs';
 import { golemDuel } from './golem-duel.mjs';
@@ -662,6 +663,7 @@ export const registry = new Map([
   // launch-v1: 100000 minus seconds of play to the first launch.
   ['rocket-factory', { liveModes: { 'yard-v1': rocketRoom() }, ...game({ 'launch-v1': board(count(99_940, 1)) }, rocketSave) }],
   ['hands-on', { liveModes: { 'table-v1': handsOnRoom(exact, integer) }, boards: { 'evening-v1': board(count(99_999)) } }],
+  ['music-tycoon', musicScene(exact, integer)],
   ['time-pilot', timePilot()],
   ['cockroach-sim', cockroachSim()],
   ['swoopy', swoopyRules()],
