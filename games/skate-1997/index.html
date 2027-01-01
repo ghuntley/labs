@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Six O'Clock Menace</title>
+<meta name="description" content="A 1997 open-world skateboarding caper. Outrun the rangers, skitch through traffic and become the lead story on the six o'clock news.">
+<meta name="theme-color" content="#14122b">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="preload" href="assets/anton-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="modulepreload" href="../skyspine/vendor/three.module.min.js">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="../touch-lock.css">
+<script data-cfasync="false" type="importmap">{"imports":{"three":"../skyspine/vendor/three.module.min.js"}}</script>
+<script data-cfasync="false" type="module" src="../touch-lock.js"></script>
+<script data-cfasync="false" type="module" src="js/main.js"></script>
+</head>
+<body data-screen="loading">
+<canvas id="scene" aria-label="Game view"></canvas>
+<div id="tags" aria-hidden="true"></div>
+
+<div id="loading"><div class="bars"></div><p>Rewinding tape…</p></div>
+<div id="error" hidden><h2>No signal</h2><p id="errmsg">This game needs WebGL 2.</p></div>
+
+<!-- HUD -->
+<div id="hud" hidden>
+  <div id="tl">
+    <div id="scorebox"><span class="lbl" id="scorelbl">SCORE</span><b id="score">0</b></div>
+    <div id="net"><i></i><span id="nettext">SOLO</span></div>
+    <ol id="crew"></ol>
+  </div>
+  <div id="tr">
+    <div id="stars" aria-label="Heat"><i></i><i></i><i></i><i></i><i></i></div>
+    <div id="cash">$0</div>
+    <div class="meter" id="hp" title="Health"><span>♥</span><div><i class="lag"></i><i class="fill"></i></div></div>
+    <div class="meter" id="fizz" title="Fizz"><span>▲</span><div><i class="fill"></i></div></div>
+  </div>
+  <div id="topbtns">
+    <button id="pause" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg></button>
+    <button id="sound" aria-label="Mute sound" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5z"/><path class="on" d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2"/><path class="off" d="M16 9l5 6M21 9l-5 6" fill="none" stroke="currentColor" stroke-width="2"/></svg></button>
+    <button id="radiobtn" aria-label="Change radio station"><svg viewBox="0 0 24 24"><path d="M9 17V5l11-2v12" fill="none" stroke="currentColor" stroke-width="2.4"/><circle cx="6.5" cy="17.5" r="3"/><circle cx="17.5" cy="15.5" r="3"/></svg></button>
+  </div>
+  <div id="tc">
+    <div id="clock" hidden></div>
+    <div id="obj" hidden><div id="objtext"></div><div id="objbar"><i></i></div><div id="objsub"></div></div>
+    <div id="ev" hidden><b id="evname"></b><span id="evtext"></span><div id="evbar"><i></i></div><button id="joinbtn" hidden>Join</button></div>
+    <div id="radio"></div>
+  </div>
+  <div id="banner"><b></b><span></span></div>
+  <div id="toasts"></div>
+  <div id="combo"><div id="tricks"></div><div id="comboval"></div><div id="bal"><i></i></div></div>
+  <div id="alert" hidden><b></b><div><i></i></div></div>
+  <div id="hint" hidden></div>
+  <div id="prompt" hidden><kbd></kbd><span></span></div>
+  <div id="pager" hidden><b></b><p></p></div>
+  <div id="caption"></div>
+  <div id="district"></div>
+  <button id="mapwrap" aria-label="Open map"><canvas id="minimap" width="200" height="200"></canvas></button>
+  <div id="marker" hidden><i></i><span></span></div>
+  <div id="keys"></div>
+</div>
+
+<div id="touch" data-game-controls hidden>
+  <div id="stickzone"><div id="stick" aria-pressed="false"><div></div></div></div>
+  <div id="pad">
+    <button data-act="jump" id="t-jump" aria-pressed="false">OLLIE</button>
+    <button data-act="flip" id="t-flip" aria-pressed="false">FLIP</button>
+    <button data-act="grab" id="t-grab" aria-pressed="false">GRAB</button>
+    <button data-act="boost" id="t-boost" aria-pressed="false">FIZZ</button>
+    <button data-act="act" id="t-act" aria-pressed="false" hidden>ACT</button>
+    <button data-act="pose" id="t-pose" aria-pressed="false">POSE</button>
+    <button data-act="manual" id="t-manual" aria-pressed="false">MANUAL</button>
+  </div>
+</div>
+
+<div id="bigcard" hidden><b></b><span></span><em></em></div>
+
+<!-- cinematics -->
+<div id="cine" hidden>
+  <div class="lb top"></div><div class="lb bot"></div>
+  <div id="freeze"><span></span></div>
+  <div id="bug" hidden><div class="logo"><i class="dots"></i>NEWS 3</div><div id="lower"><b></b><span></span></div></div>
+  <div id="rec">● REC <span id="tcode">00:00:00</span></div>
+  <div id="ctitle"><b></b><span></span></div>
+  <div id="ccard"></div>
+  <div id="subs" hidden><b></b><p></p></div>
+  <button id="skip">Skip ▸▸</button>
+</div>
+
+<!-- menus -->
+<section id="title" class="screen" hidden>
+  <div class="titlebox">
+    <div class="kicker"><i class="dots"></i> NEWS 3 EXCLUSIVE · PORT HUNTER 1997</div>
+    <h1 class="wordmark"><span>Six O'Clock</span><strong>Menace</strong></h1>
+    <p class="tag">The council wants skating banned by Friday. Make the six o'clock news first.</p>
+    <nav class="menu">
+      <button id="play" class="primary">Play</button>
+      <button id="session">2-Minute Session</button>
+      <button id="shopbtn">Skate Shop</button>
+      <div class="row"><button id="helpbtn">How to play</button><button id="setbtn">Settings</button></div>
+      <span id="panelhost"></span>
+    </nav>
+    <p id="progressline"></p>
+  </div>
+</section>
+
+<section id="pausemenu" class="screen side" hidden>
+  <div class="panel">
+    <h2>Paused</h2>
+    <nav class="menu">
+      <button id="resume" class="primary">Resume</button>
+      <button id="p-retry" hidden>Restart story</button>
+      <button id="p-quitm" hidden>Abandon story</button>
+      <button id="p-map">Map</button>
+      <button id="p-log">Stories &amp; stats</button>
+      <button id="p-shop">Skate Shop</button>
+      <button id="p-stuck">Unstick me</button>
+      <div class="row"><button id="p-help">Controls</button><button id="p-set">Settings</button></div>
+      <button id="quit">Quit to title</button>
+    </nav>
+  </div>
+</section>
+
+<section id="results" class="screen center" hidden>
+  <div class="panel card">
+    <div class="kicker" id="rkicker"></div>
+    <h2 id="rtitle"></h2>
+    <div id="rbig"></div>
+    <p id="rtext"></p>
+    <dl id="rstats"></dl>
+    <nav class="menu">
+      <button id="again" class="primary">Retry</button>
+      <button id="continue">Keep skating</button>
+      <span id="panelhost2"></span>
+      <button id="home">Title</button>
+    </nav>
+  </div>
+</section>
+
+<dialog id="d-map" class="dlg wide"><header><h2>Port Hunter</h2><button class="close" data-close aria-label="Close">✕</button></header>
+  <div class="body"><canvas id="bigmap" width="900" height="760"></canvas>
+  <div class="legend"><span><i style="background:#ffc21a">!</i>Story</span><span><i style="background:#3fd07a">$</i>Shop</span><span><i style="background:#b48cff">◉</i>Photo op</span><span><i style="background:#39d0ff">★</i>Event</span><span><i style="background:#ff4f6a">▲</i>Heat</span><span class="tip">Tap the map to set a waypoint.</span></div>
+  <div class="row" id="travel"></div></div></dialog>
+
+<dialog id="d-shop" class="dlg shop"><header><h2>Grip King Skates</h2><b id="shopcash"></b><button class="close" data-close aria-label="Close">✕</button></header>
+  <div class="tabs"><button data-tab="deck" aria-pressed="true">Decks</button><button data-tab="look" aria-pressed="false">Skaters</button></div>
+  <div class="body"><div id="shopgrid"></div></div></dialog>
+
+<dialog id="d-log" class="dlg"><header><h2>The Week's Stories</h2><button class="close" data-close aria-label="Close">✕</button></header><div class="body" id="logbody"></div></dialog>
+
+<dialog id="d-help" class="dlg"><header><h2>How to play</h2><button class="close" data-close aria-label="Close">✕</button></header>
+  <div class="body help">
+    <p>Follow the <b class="y">yellow marker</b> to start the next story. Six stories stand between your crew and the bulldozers.</p>
+    <table id="helptable"></table>
+    <h3>Tricks of the trade</h3>
+    <ul>
+      <li><b>Grind</b> by ollieing at any rail, ledge or bench. Grab mid-grind to switch it up.</li>
+      <li><b>Combos</b> stay alive for a moment after you land. Mix flips, grabs, grinds and manuals: variety multiplies, repeats don't.</li>
+      <li><b>Spin</b> with left and right in big air off ramps.</li>
+      <li><b>Fizz</b> is your boost. Refill it with combos, near misses and cans.</li>
+      <li><b>Skitch</b> behind a moving car and press Action to hang on.</li>
+      <li><b>Heat</b> brings rangers, then police, roadblocks and the news chopper. Keep moving, break line of sight, and don't stop near an officer.</li>
+      <li><b>Crew:</b> draft behind friends for speed, trick together for a sync bonus, and pose near a chased friend to draw their heat. Keys 1–6 call out.</li>
+    </ul>
+  </div></dialog>
+
+<dialog id="d-set" class="dlg"><header><h2>Settings</h2><button class="close" data-close aria-label="Close">✕</button></header><div class="body" id="setbody"></div></dialog>
+<div id="debug" hidden></div>
+</body>
+</html>

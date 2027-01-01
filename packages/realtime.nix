@@ -217,6 +217,9 @@ buildNpmPackage {
     cp ${../games/inception/js/tuning.js} "$dream/tuning.js"
     cp ${../games/inception/js/util.js} "$dream/util.js"
     cp ${../games/inception/js/save.js} "$dream/save.js"
+    # Six O'Clock Menace referees the same street events on the hub and offline.
+    mkdir -p $out/games/skate-1997/js
+    cp ${../games/skate-1997/js/rules.js} $out/games/skate-1997/js/rules.js
     ln -s ${nodejs_22}/bin/node $out/bin/node
     runHook postInstall
   '';

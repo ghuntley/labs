@@ -38,6 +38,7 @@ games/rts-revival/           Crownswell: tidal real-time strategy with three fac
 games/lantern-pop/           Lantern Pop: riverside raccoon bubble shooter, solo or turn-based co-op (ES modules, Canvas 2D, SVG + Web Audio)
 games/ghost-driver/          Ghost Driver: supernatural night chase up the Pacific Coast Highway, solo or in a live pack (ES modules + local Three.js + Web Audio)
 games/afterburner/           Burn Vector: supersonic on-rails jet combat across five theatres, solo or in a live co-op squadron (ES modules, custom WebGL 2 renderer + Web Audio)
+games/skate-1997/            Six O'Clock Menace: 1997 open-world skateboarding caper with police heat and live street events (ES modules, local Three.js + Web Audio)
 games/flickerbeams/          Princess Flickerbeams: dash-and-slash crossing of a drowned kingdom, solo or in live co-op (ES modules, custom WebGL 2 renderer + Web Audio)
 games/trench-dawn/           Until First Light: hold a flooded 1917 trench until dawn, solo or beside live neighbouring posts (ES modules + shared Three.js + Web Audio)
 games/inception/             Three Levels Down: a heist through three nested dreams with folding cities, rolling gravity and live co-op (ES modules, custom WebGL 2 renderer + Web Audio)
@@ -322,6 +323,22 @@ Play starts locally against four AI levels or a six-rival Gauntlet. `games/rts-r
 For silent deterministic capture open `?trailer=1` and wait for `window.__TRAILER__`. `reset({seed, map, factions, at, hud, fog, empty, tide})` stages a battle; `spawn`, `order`, `build`, `cast`, `road`, `own`, `hurt`, `select`, `camera` and `at` direct it; `skip(sec)` and `step(dt, rate)` advance it; `events()` returns sound cues and `audio()` renders them offline.
 
 Run `node --test tests/rts-revival/*.test.mjs tests/games-touch-lock.test.mjs` and `test-realtime`. For real sockets: `pkg=$(nix build .#realtime --no-link --print-out-paths); REALTIME_ROOT="$pkg/lib/labs-realtime" "$pkg/bin/node" --test tests/rts-revival/socket.mjs`. Against `serve-realtime`, run headless Bombadil with `--instrument-javascript inline --exit-on-violation` (without a GPU, set `REAL_CHROME="$CHROME" CHROME="$PWD/tests/rts-revival/chrome-webgl.sh"`) for two minutes each: `tests/rts-revival/spec.ts` on `/games/rts-revival/?q=min&quick=1&speed=2` and `flow.spec.ts` on `/games/rts-revival/?q=min&quick=1&speed=2&limit=120`. Run `catalog.spec.ts` from `/` and `/games/` at 1024×1100 for 25 seconds each. `node tests/rts-revival/browser.mjs` with `CHROME` and `playwright-core` on `NODE_PATH` covers mouse, keyboard, real multi-touch, a two-profile duel and capture; set `CROWN_URL` for another host. [Feel checks](tests/rts-revival/feel.md).
+
+### Six O'Clock Menace
+
+Open `/games/skate-1997/` on `serve-realtime`. An open-world skateboarding caper in Port Hunter, a fictional harbour city in 1997. The opening bulletin recreates the framing, pose and light of a frame of 1997 local TV news: a low telephoto shot down King St, a shirtless skater in a bucket hat with a can in hand, a radio promo wagon at the kerb and golden arches behind. Brands and people are invented. Six stories pit the crew against a council skating ban, with 0–5 stars of heat (foot rangers, ranger utes, police cars, roadblocks, the news helicopter), 15 hidden tapes, 15 named gaps, 6 photo ops, a skate shop and a two-minute timed session.
+
+W/S push and brake, A/D steer (spin in big air), Space ollies, J flips, K grabs, Shift burns Fizz, E acts or skitches, L manuals, Q poses, G joins an event, R changes station, M opens the map, 1–6 call out, Esc pauses. Arrows, gamepads and a touch stick with buttons also work. Keys can be remapped in Settings.
+
+**Play** starts locally with a computer crew and joins `city-v1` (up to eight seats) through `/sdk/labs.js`; turn it off in Settings. Alone in a room the local crew runs events. With company the hub referees rotating Can Rush, Hot Spot, Street Sprint and Crew Jam events using the same `games/skate-1997/js/rules.js`, checking proximity, order and caps. Movement and heat are casual and client-simulated. Skaters can draft, earn sync bonuses and draw a friend's heat. Pausing releases the seat.
+
+Opt in under **Leaderboard · Progress** to publish timed sessions (no deck perks) to the casual `session-v1` board. The `auto/1` slot and `labs.skate-1997.auto-v1` mirror hold cash, story progress, collectible masks, purchases and bests. Conflicts keep one whole copy; nothing is merged. Preferences stay in `skate-1997.prefs-v1`.
+
+All models, textures, music and sound are generated in code. Three.js comes from [Skyspine](games/skyspine/vendor/three.LICENSE.txt); fonts are Anton, Archivo Narrow, VT323 (OFL) and Permanent Marker (Apache 2.0), licensed in `games/skate-1997/assets/`.
+
+For silent deterministic capture use `?trailer=1`. Once `window.__trailer` exists, call `setup(options)`, `drive(script)`, `bot(...)`, `camera(fn)` and `step(1/60)`; `cues` lists the sounds each step produced.
+
+Run `node --test tests/skate-1997/*.test.mjs tests/games-touch-lock.test.mjs` and `test-realtime`. For real sockets: `pkg=$(nix build .#realtime --no-link --print-out-paths); REALTIME_ROOT="$pkg/lib/labs-realtime" "$pkg/bin/node" --test tests/skate-1997/socket.mjs`. On an empty `serve-realtime`, run `node tests/skate-1997/browser.mjs` with `CHROME`, `playwright-core` on `NODE_PATH` and optionally `SKATE_URL`. Run headless Bombadil with `--instrument-javascript inline --exit-on-violation` (without a GPU, set `REAL_CHROME` and point `CHROME` at `tests/skate-1997/chrome-webgl.sh`): `spec.ts` on `?q=min` and `flow.spec.ts` on `?quick=1` for two minutes each, and `catalog.spec.ts` from `/` and `/games/` at 1024×1100 for 40 seconds each. [Feel checks](tests/skate-1997/feel.md).
 
 ### Princess Flickerbeams
 

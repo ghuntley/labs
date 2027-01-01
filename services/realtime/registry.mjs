@@ -1,5 +1,6 @@
 import { randomInt } from 'node:crypto';
 import { coalGame } from './coal-mine.mjs';
+import { skate1997 } from './skate-1997.mjs';
 import { act, battle, forfeit, validCommand, view } from '../../games/raccoon-sudoku/js/battle.js';
 import { rules as paw } from '../../games/raccoon-sudoku/js/tuning.js';
 import { openCourse, privateMatch } from './event-horizon-golf.mjs';
@@ -681,6 +682,7 @@ export const registry = new Map([
   ['ghost-driver', ghostDriver(exact, integer)],
   ['flickerbeams', flickerbeams(exact, integer)],
   ['inception', inception(exact, integer)],
+  ['skate-1997', skate1997(exact, integer)],
   ['lantern-pop', { liveModes: { 'river-v1': lanternRoom(exact, integer) } }],
   // launch-v1: 100000 minus seconds of play to the first launch.
   ['rocket-factory', { liveModes: { 'yard-v1': rocketRoom() }, ...game({ 'launch-v1': board(count(99_940, 1)) }, rocketSave) }],
