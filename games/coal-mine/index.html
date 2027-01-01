@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#0b0a09">
+  <meta name="description" content="Hard Graft: hew coal by hand, fit every lump into your frame and carry it up to the weighbridge. A slow, heavy 3D mining game for one to eight colliers.">
+  <title>Hard Graft · Blackhollow Colliery</title>
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="preload" href="assets/slab.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/oswald.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="../touch-lock.css">
+  <script data-cfasync="false" type="importmap">{"imports":{"three":"../skyspine/vendor/three.module.min.js"}}</script>
+  <script data-cfasync="false" type="module" src="../touch-lock.js"></script>
+</head>
+<body data-screen="loading">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <symbol id="i-pick" viewBox="0 0 24 24"><path d="M4 20 15 9M8 4c5-1 11 3 12 11-3-5-7-8-12-11Z"/></symbol>
+  <symbol id="i-hand" viewBox="0 0 24 24"><path d="M7 12V6a1.5 1.5 0 0 1 3 0v5-7a1.5 1.5 0 0 1 3 0v7-5.5a1.5 1.5 0 0 1 3 0V12V9a1.5 1.5 0 0 1 3 0v5c0 5-3 8-7 8-3 0-4.5-1.5-6-4l-2.5-4.5a1.5 1.5 0 0 1 2.5-1.5Z"/></symbol>
+  <symbol id="i-pack" viewBox="0 0 24 24"><path d="M4 4h16v16H4zM4 12h8M12 4v16M12 9h8"/></symbol>
+  <symbol id="i-flask" viewBox="0 0 24 24"><path d="M9 3h6v4l2 3v11H7V10l2-3zM7 13h10"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M5 20h14"/></symbol>
+  <symbol id="i-split" viewBox="0 0 24 24"><path d="M10 5 3 9v8l7 3-2-5 3-4zM14 5l7 4v8l-7 3 1-6-2-3z"/></symbol>
+  <symbol id="i-left" viewBox="0 0 24 24"><path d="m14 5-7 7 7 7M20 5v14"/></symbol>
+  <symbol id="i-right" viewBox="0 0 24 24"><path d="m10 5 7 7-7 7M4 5v14"/></symbol>
+  <symbol id="i-wave" viewBox="0 0 24 24"><path d="M4 10v4h4l6 5V5L8 10zM17 9q2 3 0 6M19.5 6.5q4 5.5 0 11"/></symbol>
+  <symbol id="i-sound" viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z"/><path class="on" d="M16 9q2.5 3 0 6M18.5 6.5q5 5.5 0 11"/><path class="off" d="m16 9 5 6m0-6-5 6"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><path stroke-width="3.5" d="M8 5v14M16 5v14"/></symbol>
+  <symbol id="i-rotl" viewBox="0 0 24 24"><path d="M4 9h6V3M4.5 9A8.5 8.5 0 1 1 5 16"/></symbol>
+  <symbol id="i-rotr" viewBox="0 0 24 24"><path d="M20 9h-6V3M19.5 9A8.5 8.5 0 1 0 19 16"/></symbol>
+  <symbol id="i-flip" viewBox="0 0 24 24"><path d="M12 3v18M9 7 3 17h6zM15 7l6 10h-6z"/></symbol>
+  <symbol id="i-undo" viewBox="0 0 24 24"><path d="M8 5 3 10l5 5M3 10h11a6 6 0 0 1 0 12h-3" transform="translate(0 -2)"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M10 6 4 12l6 6M4 12h16"/></symbol>
+  <symbol id="i-next" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+</defs></svg>
+
+<main id="game">
+  <canvas id="scene" tabindex="-1" aria-label="Blackhollow Colliery, a 3D coal mine"></canvas>
+
+  <section id="title" aria-labelledby="wordmark">
+    <div class="title-inner">
+      <p class="eyebrow">Blackhollow Colliery · No. 4 Pit</p>
+      <h1 id="wordmark"><span>Hard</span><span>Graft</span></h1>
+      <p class="tagline">Every lump cut by hand. <br>Every lump carried up on your back. <br>The Company thanks you for your patience.</p>
+      <div class="title-actions">
+        <button id="play" class="btn primary" disabled><span id="play-label">Going down…</span></button>
+        <button id="open-settings" class="btn">Settings</button>
+        <button id="open-help" class="btn">How to graft</button>
+        <span id="labs-host"></span>
+      </div>
+      <p id="career" class="career"></p>
+      <p id="title-net" class="net-note"><i></i><span>Solo, or up to eight colliers on one shift</span></p>
+    </div>
+    <footer class="title-foot">A game about work. No ponies were employed.</footer>
+  </section>
+
+  <div id="hud" hidden>
+    <div id="tags" aria-hidden="true"></div>
+    <div id="marker" hidden><i></i><b></b><span></span></div>
+
+    <section id="ledger" aria-label="Shift ledger">
+      <div class="rank"><b id="h-rank">Trapper</b><span id="h-place">Pit Bottom</span></div>
+      <div class="bar thin" id="h-rankbar"><i></i></div>
+      <div class="ledger-row"><span id="h-next"></span><span class="scrip"><i class="coin"></i><b id="h-scrip">0</b></span></div>
+      <div id="h-goal"></div>
+    </section>
+
+    <section id="crewbox" aria-label="Crew">
+      <button id="crew-toggle" aria-expanded="false"><i class="dot"></i><span id="h-net">Solo</span></button>
+      <div class="wagon"><span id="h-wagon"></span><div class="bar thin"><i id="h-wagonbar"></i></div></div>
+      <ol id="crew-list" hidden></ol>
+    </section>
+
+    <div id="banner" hidden><small></small><b></b><span></span></div>
+
+    <section id="vitals" aria-label="Condition">
+      <div class="vital" id="v-wind"><label>Wind</label><div class="bar"><s></s><i></i></div><output></output></div>
+      <div class="vital" id="v-load"><label>Load</label><div class="bar"><i></i><u></u></div><output></output></div>
+      <div class="kitrow"><span id="h-edge" title="Pick edge"><svg><use href="#i-pick"/></svg><b></b></span><span id="h-tea" title="Brews left"><svg><use href="#i-flask"/></svg><b></b></span></div>
+    </section>
+
+    <div id="topstack">
+      <div id="toasts" aria-live="polite"></div>
+      <div id="caption" aria-live="polite"><p id="say"></p><p id="heard"></p></div>
+    </div>
+    <div id="lowstack">
+      <div id="balance" hidden aria-hidden="true">
+        <kbd data-k="braceL"></kbd>
+        <div class="arc"><div class="zone"></div><i id="needle"></i></div>
+        <kbd data-k="braceR"></kbd>
+        <p id="balance-tip"></p>
+      </div>
+
+      <div id="hewbox" hidden>
+        <div class="hew-head"><b id="hew-name"></b><span id="hew-info"></span></div>
+        <div class="bar seam"><s></s><i id="hew-fill"></i></div>
+        <div id="gauge"><div class="g-clean"></div><div class="g-perfect"></div><i id="g-fill"></i><b id="g-mark"></b></div>
+        <div id="hew-call"></div>
+        <div id="hew-help"></div>
+      </div>
+
+      <div id="prompt" hidden>
+        <div class="p-main"><kbd class="p-key"></kbd><div><b class="p-label"></b><span class="p-sub"></span></div></div>
+        <div class="p-alt"></div>
+      </div>
+    </div>
+
+    <div id="keys"></div>
+
+    <aside id="docket" hidden aria-live="polite"></aside>
+
+    <div id="touch" data-game-controls>
+      <div id="look" aria-hidden="true"></div>
+      <div id="stickzone"><div id="stick"><i></i></div></div>
+      <div id="pad">
+        <button class="tb big" data-a="work" id="t-work"><svg><use href="#i-pick"/></svg><span>Work</span></button>
+        <button class="tb" data-a="use" id="t-use" hidden><svg><use href="#i-back"/></svg><span>Back</span></button>
+        <button class="tb" data-a="alt" id="t-alt" hidden><svg><use href="#i-split"/></svg><span>Split</span></button>
+        <button class="tb" data-a="next" id="t-next" hidden><svg><use href="#i-next"/></svg><span>Next</span></button>
+        <button class="tb" data-a="pack" id="t-pack"><svg><use href="#i-pack"/></svg><span>Frame</span></button>
+        <button class="tb sm" data-a="tea" id="t-tea"><svg><use href="#i-flask"/></svg><span>Tea</span></button>
+        <button class="tb sm" data-a="frame" id="t-frame"><svg><use href="#i-down"/></svg><span>Rest</span></button>
+        <button class="tb sm" data-a="signal" id="t-signal"><svg><use href="#i-wave"/></svg><span>Call</span></button>
+      </div>
+      <button class="tb brace" data-a="braceL" id="t-bl" hidden><svg><use href="#i-left"/></svg><span>Brace</span></button>
+      <button class="tb brace" data-a="braceR" id="t-br" hidden><svg><use href="#i-right"/></svg><span>Brace</span></button>
+    </div>
+  </div>
+
+  <nav id="corner">
+    <button id="mute" class="icon" aria-label="Sound" aria-pressed="true"><svg><use href="#i-sound"/></svg></button>
+    <button id="pause" class="icon" aria-label="Pause" hidden><svg><use href="#i-pause"/></svg></button>
+  </nav>
+
+  <!-- The carrying frame -->
+  <section id="packui" hidden aria-label="Pack your frame">
+    <div class="pk-wrap">
+      <header class="pk-head"><div><small>Stowage</small><h2 id="pk-title">Wicker corf</h2></div><button id="pk-done" class="btn primary">Shoulder it</button></header>
+      <div class="pk-board"><canvas id="pk-canvas" data-game-controls aria-label="Frame grid. Arrow keys move, R rotates, F flips, Enter places."></canvas></div>
+      <aside class="pk-side">
+        <div class="pk-held"><small id="pk-held-k">In hand</small><b id="pk-name">Nothing in hand</b><span id="pk-desc"></span></div>
+        <div class="pk-tools">
+          <button id="pk-rotl" class="btn tool" title="Rotate left (Q)"><svg><use href="#i-rotl"/></svg><span>Left</span></button>
+          <button id="pk-rotr" class="btn tool" title="Rotate right (R)"><svg><use href="#i-rotr"/></svg><span>Turn</span></button>
+          <button id="pk-flip" class="btn tool" title="Turn over (F)"><svg><use href="#i-flip"/></svg><span>Flip</span></button>
+          <button id="pk-fit" class="btn tool" title="Find a space (G)"><b>Fit</b><span>Find gap</span></button>
+          <button id="pk-undo" class="btn tool" title="Undo (Z)"><svg><use href="#i-undo"/></svg><span>Undo</span></button>
+          <button id="pk-drop" class="btn tool" title="Leave on the ground (X)"><svg><use href="#i-down"/></svg><span>Leave</span></button>
+        </div>
+        <div id="pk-tray" aria-label="Lumps waiting"></div>
+        <dl class="pk-stats">
+          <div class="wide"><dt>Weight</dt><dd id="pk-kg"></dd><div class="bar"><i id="pk-kgbar"></i><u></u></div></div>
+          <div><dt>Stowage</dt><dd><b id="pk-mark">–</b> <span id="pk-grade"></span></dd></div>
+          <div><dt>Full courses</dt><dd id="pk-courses"></dd></div>
+          <div><dt>Worth</dt><dd id="pk-value"></dd></div>
+          <div><dt>Pace</dt><dd id="pk-pace"></dd></div>
+        </dl>
+        <p id="pk-tip" class="pk-tip"></p>
+      </aside>
+    </div>
+  </section>
+
+  <!-- Paper panels -->
+  <section id="sheet" hidden aria-live="polite"><div class="paper" id="sheet-body"></div></section>
+
+  <dialog id="menu" aria-labelledby="menu-h">
+    <div class="paper menu">
+      <header><h2 id="menu-h">Paused</h2><button id="resume" class="btn primary">Resume</button></header>
+      <div class="tabs" role="tablist">
+        <button role="tab" data-tab="shift" id="tab-shift">Shift</button>
+        <button role="tab" data-tab="settings" id="tab-settings">Settings</button>
+        <button role="tab" data-tab="help" id="tab-help">How to graft</button>
+        <button role="tab" data-tab="keys" id="tab-keys">Keys</button>
+      </div>
+      <div id="menu-body" class="scroll"></div>
+    </div>
+  </dialog>
+
+  <div id="error" hidden><div class="paper"><h2>The cage is stuck</h2><p id="error-text">Hard Graft needs WebGL 2. Turn on hardware acceleration in your browser and reload.</p></div></div>
+</main>
+<noscript><p class="noscript">Hard Graft needs JavaScript.</p></noscript>
+<script data-cfasync="false" type="module" src="js/main.js"></script>
+</body>
+</html>

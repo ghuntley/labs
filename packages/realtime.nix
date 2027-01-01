@@ -30,6 +30,11 @@ buildNpmPackage {
     runHook preInstall
     mkdir -p $out/lib/labs-realtime $out/bin
     cp -r *.mjs package.json node_modules $out/lib/labs-realtime/
+    # Hard Graft's shared pit rules, coal catalogue and plan of the workings.
+    mkdir -p $out/games/coal-mine/js
+    cp ${../games/coal-mine/js/pit.js} $out/games/coal-mine/js/pit.js
+    cp ${../games/coal-mine/js/coal.js} $out/games/coal-mine/js/coal.js
+    cp ${../games/coal-mine/js/mine.js} $out/games/coal-mine/js/mine.js
     # Preserve the referee's relative imports. Ship only the pure rules, not
     # the browser client, and use the same source as the offline opponent.
     paw=$out/games/raccoon-sudoku/js

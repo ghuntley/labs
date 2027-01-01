@@ -1,4 +1,5 @@
 import { randomInt } from 'node:crypto';
+import { coalGame } from './coal-mine.mjs';
 import { act, battle, forfeit, validCommand, view } from '../../games/raccoon-sudoku/js/battle.js';
 import { rules as paw } from '../../games/raccoon-sudoku/js/tuning.js';
 import { openCourse, privateMatch } from './event-horizon-golf.mjs';
@@ -703,6 +704,7 @@ export const registry = new Map([
       integer(d.tour, 0, 17_100) && (d.low === 0 || integer(d.low, 9, 81)) &&
       integer(d.rounds, 0, 1_000_000) && integer(d.aces, 0, 1_000_000)),
   }],
+  ['coal-mine', coalGame(exact, integer)],
   ['esky', game({ 'score-v1': board(yard) }, shape({ score: yard, wave: count(200, 1) }))],
   ['frog-crossing', {
     liveModes: { 'rally-v2': rallyRoom() },
