@@ -72,6 +72,7 @@ async function boot() {
     G.screen = screen; body.dataset.screen = screen;
     for (const id of ['title', 'setup', 'card']) $(id).hidden = !(id === screen || (id === 'card' && ['night', 'over', 'intro'].includes(screen)));
     $('hud').hidden = screen !== 'play'; $('touch').hidden = !(G.touch && screen === 'play');
+    if (document.activeElement?.closest?.('[hidden]')) document.activeElement.blur();
     if (screen !== 'play') { $('modal').hidden = true; ui.dlgRef = undefined; clearInput(); body.dataset.dialog = ''; }
     resize();
   }
@@ -239,7 +240,7 @@ async function boot() {
       else if (['cal', 'time', 'people', 'office'].includes(a) && ['cal', 'time', 'people', 'office'].includes(ui.panel)) { e.preventDefault(); ui.openPanel(a); publish(); }
       return;
     }
-    if (G.screen !== 'play') { if ((e.code === 'Enter' || e.code === 'Space') && !e.target.closest?.('button') && ['intro', 'night'].includes(G.screen)) { e.preventDefault(); $('cardFoot').querySelector('.primary')?.click(); } else if (e.code === 'Escape' && G.screen === 'setup') toTitle(); return; }
+    if (G.screen !== 'play') { if ((e.code === 'Enter' || e.code === 'Space') && (!e.target.closest?.('button') || e.target.closest('[hidden]')) && ['intro', 'night'].includes(G.screen)) { e.preventDefault(); $('cardFoot').querySelector('.primary')?.click(); } else if (e.code === 'Escape' && G.screen === 'setup') toTitle(); return; }
     if (w.dialog) {
       const d = w.dialog, n = /^(Digit|Numpad)(\d)$/.exec(e.code);
       if (n) { e.preventDefault(); choose(+n[2] - 1); }
