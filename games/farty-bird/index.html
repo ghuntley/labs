@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#3fb4f2">
+  <meta name="description" content="Farty Bird: one very round bird, two decorative wings and a strictly bean-powered flight plan. Toot solo or crop-dust up to seven live rivals.">
+  <title>Farty Bird · Labs</title>
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="preload" href="assets/lilita.ttf" as="font" type="font/ttf" crossorigin>
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="../touch-lock.css">
+  <script data-cfasync="false" type="module" src="../touch-lock.js"></script>
+  <script data-cfasync="false" type="module" src="js/main.js"></script>
+</head>
+<body>
+  <svg class="defs" aria-hidden="true" width="0" height="0">
+    <symbol id="i-sound" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3z" fill="currentColor"/><path d="M16 8.5q3 3.5 0 7M18.5 5.5q6 6.5 0 13"/></symbol>
+    <symbol id="i-mute" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3z" fill="currentColor"/><path d="M16 9l6 6M22 9l-6 6"/></symbol>
+    <symbol id="i-gear" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.4"/><circle cx="9" cy="17" r="2.4"/></symbol>
+    <symbol id="i-pause" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" stroke-width="4"/></symbol>
+    <symbol id="i-help" viewBox="0 0 24 24"><path d="M8.5 8.5a3.5 3.5 0 1 1 5 3.2c-1 .6-1.5 1.2-1.5 2.8M12 18.5v.5" stroke-width="3"/></symbol>
+  </svg>
+
+  <main id="game" data-game-controls aria-label="Farty Bird. Tap or press Space to toot, hold to let rip.">
+    <canvas id="view"></canvas>
+  </main>
+  <p id="announce" class="sr" aria-live="polite"></p>
+
+  <nav id="bar" aria-label="Game controls">
+    <span id="net" hidden><i></i><b id="netText">Offline</b></span>
+    <button id="help" class="round" aria-label="How to play" title="How to play"><svg><use href="#i-help"/></svg></button>
+    <button id="mute" class="round" aria-label="Mute" aria-pressed="false" title="Mute (M)"><svg><use href="#i-sound"/></svg></button>
+    <button id="settings" class="round" aria-label="Settings" title="Settings"><svg><use href="#i-gear"/></svg></button>
+    <button id="pause" class="round" aria-label="Pause" title="Pause (Esc)" hidden><svg><use href="#i-pause"/></svg></button>
+  </nav>
+
+  <section id="title" class="screen" aria-labelledby="logo">
+    <div class="hero">
+      <h1 id="logo" aria-label="Farty Bird"><span class="w1" aria-hidden="true">FARTY</span><span class="w2" aria-hidden="true">BIRD</span></h1>
+      <p class="tag">Wings are overrated.</p>
+    </div>
+    <button id="perch" aria-label="Poke your bird"></button>
+    <div class="menu">
+      <button id="play" class="big go"><span>Fly!</span><small id="playSub">Solo flight</small></button>
+      <button id="battle" class="big fight"><span>Flock Battle</span><small><i class="dot"></i>Live · up to 8 birds</small></button>
+      <div class="row">
+        <button id="wardrobe" class="mid"><span id="wardrobeText">Wardrobe</span><em id="wardrobeNew" hidden>NEW</em></button>
+        <span id="boardHost" hidden></span>
+      </div>
+      <p id="titleBest" class="best"></p>
+    </div>
+  </section>
+
+  <section id="over" class="screen" hidden aria-labelledby="overTitle">
+    <div class="card">
+      <p id="overKicker" class="kicker">Wasted wind</p>
+      <h2 id="overTitle">So close!</h2>
+      <div class="scorebox">
+        <div id="medal" aria-hidden="true"><canvas width="160" height="160"></canvas></div>
+        <div class="nums">
+          <div><label>Score</label><b id="finalScore">0</b></div>
+          <div><label>Best</label><b id="finalBest">0</b></div>
+        </div>
+      </div>
+      <p id="medalName" class="medalName"></p>
+      <ul id="stats" class="stats"></ul>
+      <ul id="goals" class="goals"></ul>
+      <div id="unlock" class="unlock" hidden></div>
+      <div id="nextUp" class="nextUp"><span id="nextText"></span><div class="meter"><i id="nextFill"></i></div></div>
+      <button id="again" class="big go"><span>Go again</span><small class="kbd">Space</small></button>
+      <div class="row">
+        <button id="overBattle" class="mid fightish">Flock Battle</button>
+        <button id="overWardrobe" class="mid">Wardrobe</button>
+        <button id="home" class="mid">Menu</button>
+      </div>
+      <span id="boardHost2" hidden></span>
+    </div>
+  </section>
+
+  <section id="podium" class="screen" hidden aria-labelledby="podiumTitle">
+    <div class="card">
+      <p class="kicker">Heat complete</p>
+      <h2 id="podiumTitle">You win!</h2>
+      <ol id="standings"></ol>
+      <ul id="battleStats" class="stats"></ul>
+      <div id="unlock2" class="unlock" hidden></div>
+      <p id="nextHeat" class="best"></p>
+      <div class="row">
+        <button id="skip" class="mid go">Next heat</button>
+        <button id="leave" class="mid">Leave flock</button>
+      </div>
+    </div>
+  </section>
+
+  <dialog id="pauseMenu" class="card" aria-labelledby="pauseTitle">
+    <h2 id="pauseTitle">Holding it in…</h2>
+    <p id="pauseNote"></p>
+    <button id="resume" class="big go"><span>Resume</span></button>
+    <div class="row">
+      <button id="restart" class="mid">Restart</button>
+      <button id="pauseSettings" class="mid">Settings</button>
+      <button id="quit" class="mid">Quit</button>
+    </div>
+  </dialog>
+
+  <dialog id="settingsMenu" class="card" aria-labelledby="settingsTitle">
+    <h2 id="settingsTitle">Settings</h2>
+    <div class="opts">
+      <label>Music <input id="oMusic" type="range" min="0" max="100" step="5"></label>
+      <label>Sound effects <input id="oSfx" type="range" min="0" max="100" step="5"></label>
+      <label>Screen shake <input id="oShake" type="range" min="0" max="100" step="5"></label>
+      <label>Flashes <input id="oFlash" type="range" min="0" max="100" step="5"></label>
+      <label>Camera zoom <input id="oMotion" type="checkbox"></label>
+      <label>Vibration <input id="oBuzz" type="checkbox"></label>
+      <label>Hints <input id="oHints" type="checkbox"></label>
+      <label><span>Let rip with <small>How to fire the long blast</small></span>
+        <select id="oRip"><option value="hold">Hold</option><option value="double">Double tap</option><option value="key">Second key only</option></select></label>
+      <label><span>Solo speed <small>Slower flights stay off the leaderboard</small></span>
+        <select id="oSpeed"><option value="100">100%</option><option value="90">90%</option><option value="80">80%</option><option value="70">70%</option></select></label>
+      <label><span>Toot key <small>Space, ↑, W and click always work</small></span><button id="oKey" class="mid key">F</button></label>
+    </div>
+    <button class="big go done" data-close><span>Done</span></button>
+  </dialog>
+
+  <dialog id="helpMenu" class="card" aria-labelledby="helpTitle">
+    <h2 id="helpTitle">How to fly (poorly)</h2>
+    <ul class="howto">
+      <li><b class="chip">Tap</b><span><strong>Toot.</strong> Tap, click or press Space. Your exhaust drifts down and back, right onto the hecklers and air fresheners below you. Touch a freshener and it scrubs away your gas and streak.</span></li>
+      <li><b class="chip gas">Hold</b><span><strong>Let rip.</strong> Keep holding to rocket through the next gap and smash cracked barricades. Needs one full pip of gas. Shift or ↓ works too.</span></li>
+      <li><b class="chip bean">Eat</b><span><strong>Beans and cabbage</strong> fill your tank. <strong>Chili</strong> sets you ablaze. <strong>Fizz</strong> forgives one bonk.</span></li>
+      <li><b class="chip boom">Boom</b><span>Toot just above a <strong>candle</strong> and stand well back. Or don't.</span></li>
+      <li><b class="chip">×5</b><span>Chain close shaves, graceful passes, gassed snobs and smashes to raise your multiplier.</span></li>
+      <li><b class="chip fight">Flock</b><span>One-minute heats on a shared course. Rip near or in front of rivals to <strong>crop-dust</strong> them, and grab golden beans first. While ripping you are immune. Crashing only costs a moment.</span></li>
+    </ul>
+    <button class="big go done" data-close><span>Got it</span></button>
+  </dialog>
+
+  <dialog id="wardrobeMenu" class="card wide" aria-labelledby="wardrobeTitle">
+    <h2 id="wardrobeTitle">Wardrobe</h2>
+    <div class="fitting"><canvas id="preview" width="360" height="300"></canvas><div><h3 id="fitName">Gus</h3><p id="fitBlurb"></p></div></div>
+    <h3>Birds</h3>
+    <div id="birdList" class="grid"></div>
+    <h3>Hats</h3>
+    <div id="hatList" class="grid"></div>
+    <button class="big go done" data-close><span>Lookin' good</span></button>
+  </dialog>
+  <noscript><p class="nojs">Farty Bird needs JavaScript to build up any pressure.</p></noscript>
+</body>
+</html>

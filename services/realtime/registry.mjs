@@ -7,6 +7,7 @@ import { timePilot } from './time-pilot.mjs';
 import { liveArena, partyRoom } from './atomic-bomberman.mjs';
 import { bloodcraftRoom } from './bloodcraft.mjs';
 import { firmRoom } from './tax-advisor.mjs';
+import { flockRoom } from './farty-bird.mjs';
 
 export const integer = (n, min, max = Number.MAX_SAFE_INTEGER) => Number.isSafeInteger(n) && n >= min && n <= max;
 export const exact = (value, ...keys) => value !== null && typeof value === 'object' && !Array.isArray(value) &&
@@ -702,6 +703,12 @@ export const registry = new Map([
       },
     } },
     ...game({ 'score-v1': board(points) }, shape({ best: points })),
+  }],
+  ['farty-bird', {
+    liveModes: { 'flock-v1': flockRoom() },
+    ...game({ 'score-v1': board(count(9_999_999)), 'battle-v1': board(count(200_000)) },
+      shape({ best: count(9_999_999), bestGates: count(100_000), battle: count(200_000), runs: count(10_000_000),
+        gates: count(100_000_000), gassed: count(100_000_000), smashed: count(100_000_000), wins: count(10_000_000) })),
   }],
   ['grind-the-rail', game({ 'starter-v1': board(count(120)), 'built-v1': board(count(15_480)) },
     d => rail(d) && d.best <= d.extensions.reduce((ft, id) => ft + lengths[id], 120))],
