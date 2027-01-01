@@ -172,6 +172,10 @@ buildNpmPackage {
     mkdir -p $out/games/monkey-island/js
     cp ${../games/monkey-island/js/cove.js} $out/games/monkey-island/js/cove.js
     cp ${../games/monkey-island/js/tuning.js} $out/games/monkey-island/js/tuning.js
+    # Higher Dimensions referees its live race and checks saves with the browser's rules.
+    mkdir -p $out/games/nd-journey/js
+    cp ${../games/nd-journey/js/circle.js} $out/games/nd-journey/js/circle.js
+    cp ${../games/nd-journey/js/records.js} $out/games/nd-journey/js/records.js
     # The same realm simulation drives offline play and the live Vale.
     mkdir -p $out/games/bloodcraft/src
     cp ${../games/bloodcraft/src/realm.js} $out/games/bloodcraft/src/realm.js

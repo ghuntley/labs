@@ -45,6 +45,7 @@ import { bunkerCrawlRules } from './bunker-crawl.mjs';
 import { lifeOfZeus } from './life-of-zeus.mjs';
 import { firmRoom } from './tax-advisor.mjs';
 import { flockRoom } from './farty-bird.mjs';
+import { ndJourney } from './nd-journey.mjs';
 import { rallyRoom, validSave as rallySave, validScore as rallyScore } from './frog-crossing.mjs';
 
 export const integer = (n, min, max = Number.MAX_SAFE_INTEGER) => Number.isSafeInteger(n) && n >= min && n <= max;
@@ -764,6 +765,7 @@ export const registry = new Map([
     // auto/1 is the first edition's best score; the client reads it and starts fresh.
     slots: { auto: { 1: shape({ best: points }), 2: rallySave } },
   }],
+  ['nd-journey', ndJourney(exact, integer)],
   ['farty-bird', {
     liveModes: { 'flock-v1': flockRoom() },
     ...game({ 'score-v1': board(count(9_999_999)), 'battle-v1': board(count(200_000)) },

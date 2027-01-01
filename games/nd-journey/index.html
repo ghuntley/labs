@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="en-AU">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#1a0b3b">
+  <meta name="description" content="Get from the couch to the fridge through 4, 5, 6 and more spatial dimensions. Take a bong rip to see the way. Race up to five live rivals.">
+  <title>Higher Dimensions · A to B through 4D and beyond</title>
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="preload" href="assets/shrikhand.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/outfit-800.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="modulepreload" href="../skyspine/vendor/three.module.min.js">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="../touch-lock.css">
+  <script data-cfasync="false" type="module" src="../touch-lock.js"></script>
+  <script data-cfasync="false" type="module" src="js/main.js"></script>
+</head>
+<body data-screen="loading">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <symbol id="i-pause" viewBox="0 0 24 24"><path d="M6 4h4.5v16H6zM13.5 4H18v16h-4.5z" fill="currentColor"/></symbol>
+  <symbol id="i-sound" viewBox="0 0 24 24"><path d="M3 9h4l6-5v16l-6-5H3z" fill="currentColor"/><path d="M16 8.5a5 5 0 0 1 0 7M18.8 5.5a9 9 0 0 1 0 13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></symbol>
+  <symbol id="i-mute" viewBox="0 0 24 24"><path d="M3 9h4l6-5v16l-6-5H3z" fill="currentColor"/><path d="m16 9 6 6m0-6-6 6" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></symbol>
+  <symbol id="i-bong" viewBox="0 0 32 32"><path d="M12 2h7v2.5h-1V15l5.5 8.5c2 3.2.2 6.5-3.5 6.5h-9c-3.7 0-5.5-3.3-3.5-6.5L13 15V4.5h-1z" fill="currentColor" opacity=".45"/><path d="M8.3 23h14.4l.8 1.2c1.5 2.6.2 5.3-3 5.3h-10c-3.2 0-4.5-2.7-3-5.3z" fill="currentColor"/><path d="M19 19l6-6" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/><path d="M23 9.5h6l-1.8 4.5h-2.4z" fill="currentColor"/><circle cx="15.5" cy="12" r="1.3" fill="currentColor"/><circle cx="15" cy="17" r="1.7" fill="currentColor"/></symbol>
+  <symbol id="i-chip" viewBox="0 0 24 24"><path d="M3 13c0-6 6-10 11-9s8 5 7 10-7 7-12 6-6-3-6-7z" fill="#ffc93c" stroke="#2a1030" stroke-width="2"/><path d="M7 12c2-2 4 2 6 0s3-2 4-1M8 16c2-1.5 3 1 5 0" fill="none" stroke="#d9822b" stroke-width="1.8" stroke-linecap="round"/></symbol>
+  <symbol id="i-donut" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5" fill="#ffc21a" stroke="#2a1030" stroke-width="2"/><circle cx="12" cy="12" r="3.2" fill="#2a1030"/><path d="m7 8 1.5 1M15.5 6.5 15 8M17.5 13l-1.5.5M8 16l1-1.5M13 18h1.5" stroke="#ff4f8a" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="i-up" viewBox="0 0 24 24"><path d="M12 4 3 14h5.5v6h7v-6H21z" fill="currentColor"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="m12 20 9-10h-5.5V4h-7v6H3z" fill="currentColor"/></symbol>
+</defs></svg>
+
+<div id="game">
+  <canvas id="view" aria-label="Game view"></canvas>
+  <div id="tags" aria-hidden="true"></div>
+  <div id="veil"></div>
+</div>
+
+<div id="loading"><div class="loader"><i></i><i></i><i></i></div><p>Unfolding spacetime…</p></div>
+
+<section id="title" class="screen" hidden>
+  <div class="brand">
+    <p class="kicker">An odyssey from the couch to the fridge</p>
+    <h1 class="logo"><span class="l1">Higher</span><span class="l2">Dimensions</span></h1>
+    <p class="tag">Get from <b class="pa">A</b> to <b class="pb">B</b> through 4, 5, 6… 12 dimensions. <br>You’ll need a bong rip to see the way.</p>
+  </div>
+  <nav class="menu" aria-label="Main menu">
+    <button id="play" class="btn big primary"><span class="bt">Start the journey</span><small id="playSub">Leg 1 · 4D</small></button>
+    <button id="race" class="btn big live"><span class="bt"><i class="dot"></i>Live race</span><small>Up to 6 players · shared smoke</small></button>
+    <div class="row">
+      <button id="legsBtn" class="btn">Legs</button>
+      <button id="endless" class="btn">Endless drift</button>
+    </div>
+    <div class="row small">
+      <button id="help" class="btn">How to play</button>
+      <button id="settings" class="btn">Settings</button>
+      <button id="who" class="btn">Crew</button>
+    </div>
+    <p id="record"></p>
+    <span id="boardHost"></span>
+  </nav>
+  <p class="fine">A cartoon for grown-ups. Gaz is 46 and has a bad knee.</p>
+</section>
+
+<div id="hud" hidden>
+  <div id="tl" class="card">
+    <div id="dims"><b id="dimN">4</b><span>D</span></div>
+    <div class="tlText">
+      <div id="legName">Munchies</div>
+      <div id="route"><b class="pa">A</b><span id="fromName"></span><i>→</i><b class="pb">B</b><span id="toName"></span></div>
+      <div id="prog"><div id="progFill"></div><div id="progDots"></div></div>
+    </div>
+  </div>
+  <div id="tr">
+    <div class="stats card">
+      <div class="stat" id="timeStat"><small id="timeLbl">Time</small><b id="time">0:00</b></div>
+      <div class="stat"><small><svg><use href="#i-chip"/></svg></small><b id="snacks">0</b></div>
+      <div class="stat" id="donutStat"><small><svg><use href="#i-donut"/></svg></small><b id="donuts">0/3</b></div>
+      <div class="stat wide"><small>Score</small><b id="score">0</b></div>
+    </div>
+    <button id="pause" class="icon" aria-label="Pause"><svg><use href="#i-pause"/></svg></button>
+  </div>
+
+  <div id="side">
+    <div id="net" hidden><i class="dot"></i><span id="netText"></span></div>
+    <ol id="standings" hidden></ol>
+    <div id="haze" hidden><small>Hotbox</small><div><i id="hazeFill"></i></div></div>
+    <div id="feed" aria-live="polite"></div>
+  </div>
+
+  <div id="rack" class="card" aria-label="Dimensions" data-game-controls>
+    <div class="rackHead"><span id="rackTitle">Dimensions</span><span class="keysHint"><kbd data-k="prev"></kbd><kbd data-k="next"></kbd></span></div>
+    <div id="axes"></div>
+  </div>
+
+  <div id="hint" role="status" hidden></div>
+  <div id="banner" hidden><small id="bnKicker"></small><b id="bnTitle"></b><span id="bnSub"></span></div>
+  <div id="toast" aria-live="polite"></div>
+  <div id="caption" hidden></div>
+
+  <div id="controls" data-game-controls>
+    <div id="stickZone"><div id="stick"><div id="knob"></div></div></div>
+    <div id="deck">
+      <div id="liftBox">
+        <div id="liftLbl"><span id="liftTxt">Sober</span><span id="liftSec"></span></div>
+        <div id="lift"><i id="liftLag"></i><i id="liftFill"></i></div>
+      </div>
+      <div id="pad">
+        <button id="bMinus" class="shift" aria-label="Shift backward along this dimension"><svg class="arr"><use href="#i-down"/></svg><span class="sl"><b>W</b>−</span><kbd data-k="minus"></kbd></button>
+        <button id="bRip" aria-label="Bong rip. Hold, then release in the gold zone.">
+          <svg class="ring" viewBox="0 0 100 100"><circle class="trk" cx="50" cy="50" r="45"/><circle class="zone" cx="50" cy="50" r="45"/><circle class="over" cx="50" cy="50" r="45"/><circle id="chargeArc" cx="50" cy="50" r="45"/></svg>
+          <svg class="bong"><use href="#i-bong"/></svg><span id="ripTxt">Hold to rip</span><kbd data-k="rip"></kbd>
+        </button>
+        <button id="bPlus" class="shift" aria-label="Shift forward along this dimension"><svg class="arr"><use href="#i-up"/></svg><span class="sl"><b>W</b>+</span><kbd data-k="plus"></kbd></button>
+      </div>
+    </div>
+    <div id="emotes" hidden></div>
+  </div>
+</div>
+
+<section id="results" class="screen" hidden>
+  <div class="panel sheet">
+    <small id="rKicker"></small>
+    <h2 id="rTitle"></h2>
+    <p id="rQuip"></p>
+    <ul id="goals"></ul>
+    <ol id="podium" hidden></ol>
+    <dl id="rStats"></dl>
+    <div class="total"><span>Score</span><b id="rScore">0</b><em id="rBest" hidden>New best!</em></div>
+    <div class="actions">
+      <button id="next" class="btn primary big">Next leg</button>
+      <div class="row"><button id="again" class="btn">Retry</button><button id="home" class="btn">Menu</button></div>
+    </div>
+    <p id="rWait" hidden></p>
+    <span id="boardHost2"></span>
+  </div>
+</section>
+
+<dialog id="pauseMenu" class="sheet narrow">
+  <h2>Paused</h2>
+  <p id="pauseNote"></p>
+  <div class="stack">
+    <button id="resume" class="btn primary big">Resume</button>
+    <button id="restart" class="btn">Restart</button>
+    <button id="skip" class="btn" hidden>Skip this leg</button>
+    <button id="unstick" class="btn">Back to A</button>
+    <button id="pauseHelp" class="btn">How to play</button>
+    <button id="pauseSettings" class="btn">Settings</button>
+    <button id="quit" class="btn">Quit to menu</button>
+  </div>
+</dialog>
+
+<dialog id="legsMenu" class="sheet wide">
+  <header><h2>The journey</h2><button class="x" data-close aria-label="Close">×</button></header>
+  <div id="legList"></div>
+</dialog>
+
+<dialog id="crewMenu" class="sheet wide">
+  <header><h2>Choose your traveller</h2><button class="x" data-close aria-label="Close">×</button></header>
+  <div id="crew"></div>
+</dialog>
+
+<dialog id="helpMenu" class="sheet">
+  <header><h2>How to play</h2><button class="x" data-close aria-label="Close">×</button></header>
+  <div class="prose">
+    <p class="lede">Every leg is a real space with four or more dimensions, and every position in it has that many coordinates. Two of them, X and Y, run across the floor. You see one flat slice of the rest at a time. <b class="pb">B</b> is out there somewhere, usually several dimensions sideways.</p>
+    <ol class="steps">
+      <li><b>Walk</b> around the slice you’re in. <span class="k">WASD / arrows</span><span class="t">Left thumb</span></li>
+      <li><b>Take a rip.</b> Hold, then let go while the ring is in the gold. The smoke lifts you: hidden slices appear and a trail shows the way. Hold too long and you’ll cough. <span class="k"><kbd data-k="rip"></kbd></span><span class="t">Hold the bong</span></li>
+      <li><b>Shift</b> along another dimension. Stand on a marked pad and move <em>+</em> or <em>−</em>. Each shift burns a little lift. <span class="k"><kbd data-k="plus"></kbd> <kbd data-k="minus"></kbd></span><span class="t">▲ ▼ buttons</span></li>
+      <li><b>Pick a dimension</b> in the rack. It follows the trail by itself, but golden donuts hide off the beaten track. <span class="k"><kbd data-k="prev"></kbd> <kbd data-k="next"></kbd> or 1–9</span><span class="t">Tap the rack</span></li>
+    </ol>
+    <h3>Reading the world</h3>
+    <ul>
+      <li><b>Holograms</b> show the slice you’d land in. Each dimension has its own letter, colour and shape.</li>
+      <li><b>Striped walls</b> are thin. Their stripes name the dimension you can slip around them through. Floors with a dashed border run deep in those dimensions, so you can shift anywhere on them.</li>
+      <li><b>The rack</b> shows where you are (●) and where B is on every axis. You arrive only when all of them line up.</li>
+      <li><b>Buzzkills</b> are hyperspheres drifting through several dimensions. Watch them swell and shrink. A ring on the floor warns that one is coming. Bumping one costs snacks and lift; a good exhale shoos them off.</li>
+      <li><b>Crisps</b> top up your lift. Chain them for bonus points.</li>
+    </ul>
+    <h3>Live race</h3>
+    <p>Everyone races the same course, one dimension deeper each round. Your smoke lingers as a cloud that lifts rivals who walk through it, and pays you for sharing. Every rip heats the shared <b>Hotbox</b>; when it blows, the whole room gets free lift and speed. First to the golden pie takes a bonus.</p>
+    <h3>Endless drift</h3>
+    <p>Start in 4D with time on the clock. Each arrival adds a dimension and more time. How deep can you go?</p>
+  </div>
+  <button class="btn primary" data-close>Got it, mate</button>
+</dialog>
+
+<dialog id="settingsMenu" class="sheet">
+  <header><h2>Settings</h2><button class="x" data-close aria-label="Close">×</button></header>
+  <div class="opts">
+    <label class="opt"><span>Sound effects</span><input type="range" id="oSfx" min="0" max="100"></label>
+    <label class="opt"><span>Music</span><input type="range" id="oMusic" min="0" max="100"></label>
+    <label class="opt check"><span>Mute everything <kbd>M</kbd></span><input type="checkbox" id="oMute"></label>
+    <label class="opt"><span>Screen shake</span><input type="range" id="oShake" min="0" max="100"></label>
+    <label class="opt"><span>Flashes</span><input type="range" id="oFlash" min="0" max="100"></label>
+    <label class="opt check"><span>Camera sway and sky motion</span><input type="checkbox" id="oMotion"></label>
+    <label class="opt check"><span>Vibration</span><input type="checkbox" id="oBuzz"></label>
+    <label class="opt"><span>Guide trail</span><select id="oGuide"><option value="2">Full</option><option value="1">Short</option><option value="0">Off</option></select></label>
+    <label class="opt check"><span>Pick dimensions automatically</span><input type="checkbox" id="oAuto"></label>
+    <label class="opt check"><span>Tap once to rip (no holding)</span><input type="checkbox" id="oTap"></label>
+    <label class="opt check"><span>Hints</span><input type="checkbox" id="oHints"></label>
+    <label class="opt check"><span>Chatter subtitles</span><input type="checkbox" id="oChatter"></label>
+    <label class="opt check"><span>Sound captions</span><input type="checkbox" id="oCaptions"></label>
+    <label class="opt check"><span>Larger text</span><input type="checkbox" id="oLarge"></label>
+    <label class="opt"><span>Graphics</span><select id="oQuality"><option value="auto">Auto</option><option value="0">Low</option><option value="1">Medium</option><option value="2">High</option></select></label>
+    <h3>Assists <small>for solo play; assisted drifts aren’t ranked</small></h3>
+    <label class="opt"><span>Game speed</span><select id="oSpeed"><option value="1">100%</option><option value="0.85">85%</option><option value="0.7">70%</option><option value="0.5">50%</option></select></label>
+    <label class="opt check"><span>Lift lasts twice as long</span><input type="checkbox" id="oSlow"></label>
+    <label class="opt check"><span>Buzzkills can’t touch me</span><input type="checkbox" id="oGhost"></label>
+    <label class="opt check"><span>Allow skipping legs</span><input type="checkbox" id="oSkip"></label>
+    <details id="keys"><summary>Keyboard controls</summary><div id="keyList"></div><p id="keyWarn" role="status"></p><button id="keyReset" class="btn">Reset keys</button></details>
+  </div>
+  <button class="btn primary" data-close>Done</button>
+</dialog>
+<noscript><p class="nojs">Higher Dimensions needs JavaScript.</p></noscript>
+</body>
+</html>

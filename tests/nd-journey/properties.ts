@@ -1,0 +1,30 @@
+import { always } from '@antithesishq/bombadil';
+import { ui } from './cells.ts';
+
+type U = typeof ui.current;
+const ok = (f: (u: U) => boolean) => always(() => !ui.current.ready || f(ui.current));
+const run = (f: (u: U) => boolean) => always(() => !ui.current.ready || !ui.current.inRun || f(ui.current));
+const PANEL: Record<string, string> = { title: 'title', play: 'hud', paused: 'hud', ending: 'hud', results: 'results' };
+const within = (v: number, a: number, b: number) => Number.isFinite(v) && v >= a && v <= b;
+
+export const listed_once_in_catalog = always(() => ui.current.listed);
+export const renderer_never_fails = always(() => ui.current.screen !== 'error');
+export const one_panel_per_screen = ok(u => u.panels === PANEL[u.screen] && u.inRun === (u.screen !== 'title'));
+export const scene_is_drawn_and_touch_locked = ok(u => u.drawn && u.locked);
+export const controls_are_touch_sized = ok(u => u.small === 0);
+export const pause_menu_matches_pause = ok(u => (u.screen === 'paused') === !!u.modal || (u.screen !== 'play' && u.screen !== 'paused' && u.screen !== 'ending'));
+export const space_has_four_to_sixteen_dimensions = run(u => within(u.dims, 4, 16) && u.shownDims === u.dims);
+export const position_has_a_coordinate_per_dimension = run(u => u.coords === u.dims - 2 && Number.isFinite(u.x) && Number.isFinite(u.y));
+export const rack_lists_every_hidden_axis = run(u => u.rows === u.dims - 2 && u.picked.length <= 1);
+export const journey_climbs_with_each_leg = run(u => u.mode !== 'leg' || u.dims === 4 + u.leg);
+export const drift_deepens_with_each_arrival = run(u => u.mode !== 'drift' || (u.dims === Math.min(16, 4 + u.leg) && within(u.time, 0, 150)));
+export const gauges_stay_in_range = run(u => within(u.lift, 0, 16) && within(u.prog, 0, 100) && within(u.donuts, 0, 3) && u.score >= 0 && u.snacks >= 0 && within(u.score, 0, 20000));
+export const nobody_shifts_before_lifting = run(u => u.mode !== 'leg' || u.shifts === 0 || u.rips > 0 || u.donuts > 0);
+export const arrival_means_full_progress = run(u => !u.done || u.prog === 100);
+export const solo_runs_stay_solo = run(u => u.mode === 'race' ? ['live', 'open', 'joining', 'offline'].includes(u.net) && within(u.racers, 0, 6) && ['run', 'tally'].includes(u.phase) : u.net === 'solo' && u.peers === 0 && u.standings === -1);
+export const results_only_after_the_end = run(u => (u.screen === 'results') === (u.result !== '') && (u.screen !== 'results' || Number(u.result) === u.final));
+export const finished_leg_is_scored_and_saved = run(u => u.mode !== 'leg' || u.screen !== 'results' || (u.done === 1 && u.goals === 3 && u.goalsMet >= 1 && u.stars >= u.goalsMet && u.score === u.final));
+export const progress_is_bounded = ok(u => within(u.stars, 0, 27) && within(u.unlocked, 0, 8));
+export const title_remembers_progress = ok(u => u.screen !== 'title' || u.stars === 0 || u.record.includes('★'));
+export const leg_list_shows_the_whole_journey = ok(u => u.modal !== 'legsMenu' || (u.legs === 9 && u.openLegs >= 1));
+export const crew_has_eight_adults = ok(u => u.modal !== 'crewMenu' || u.crew === 8);
