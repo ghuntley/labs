@@ -49,6 +49,13 @@ buildNpmPackage {
     mkdir -p "$rules"
     cp ${../games/lantern-pop/js/rules.js} "$rules/rules.js"
     cp ${../games/lantern-pop/js/tuning.js} "$rules/tuning.js"
+    # The co-op yard runs the same factory simulation as solo play.
+    yard=$out/games/rocket-factory/js
+    mkdir -p "$yard"
+    cp ${../games/rocket-factory/js/sim.js} "$yard/sim.js"
+    cp ${../games/rocket-factory/js/data.js} "$yard/data.js"
+    cp ${../games/rocket-factory/js/save.js} "$yard/save.js"
+    cp ${../games/rocket-factory/js/tuning.js} "$yard/tuning.js"
     # The hub flies the same sky simulation the browser runs solo.
     sky=$out/games/time-pilot/js
     mkdir -p "$sky"

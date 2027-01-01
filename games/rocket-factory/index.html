@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#141b2b">
+  <meta name="description" content="Orbital Joyride: build a 3D factory, fuel a rocket and launch a convertible into space. Solo or live co-op.">
+  <title>Orbital Joyride · Labs</title>
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="../touch-lock.css">
+  <script data-cfasync="false" type="importmap">{"imports":{"three":"../skyspine/vendor/three.module.min.js"}}</script>
+  <script data-cfasync="false" type="module" src="../touch-lock.js"></script>
+  <script data-cfasync="false" type="module" src="js/main.js"></script>
+</head>
+<body data-screen="loading">
+  <canvas id="scene" aria-label="Factory view" data-game-controls></canvas>
+  <div id="fade"></div>
+  <div id="tags" aria-hidden="true"></div>
+
+  <div id="loading"><div class="spinner"></div><p>Surveying the launch site…</p></div>
+  <div id="error" hidden><h2>The engines won't start</h2><p id="error-text">This game needs WebGL 2.</p><button id="reload" class="btn primary">Try again</button></div>
+
+  <!-- Title -->
+  <main id="title" class="screen" hidden>
+    <div class="title-block">
+      <p class="kicker">Build · Fuel · Launch</p>
+      <h1 class="logo"><span>Orbital</span><span>Joyride</span></h1>
+      <p class="tagline">Mine ore, wire up a humming factory and build a rocket big enough to park a convertible in space.</p>
+      <nav class="menu" aria-label="Main menu">
+        <button id="play" class="btn primary big"><b id="play-label">Start building</b><small id="play-sub">Solo campaign · saves automatically</small></button>
+        <button id="coop" class="btn big coop"><b>Co-op factory</b><small id="coop-sub">Build one rocket live with up to 3 others</small></button>
+        <div class="row">
+          <button id="new" class="btn" hidden>New site</button>
+          <button id="open-settings" class="btn">Settings</button>
+          <button id="open-help" class="btn">How to play</button>
+        </div>
+        <span id="labs-host"></span>
+      </nav>
+      <p id="career" class="career"></p>
+    </div>
+  </main>
+
+  <!-- HUD -->
+  <div id="hud" hidden>
+    <section id="goals" class="card" aria-label="Current project">
+      <button id="goals-head" aria-expanded="true">
+        <span class="phase-no" id="phase-no">1/5</span>
+        <span class="phase-name" id="phase-name"></span>
+        <span class="chev" aria-hidden="true">▾</span>
+      </button>
+      <div id="goals-body">
+        <div id="phase-track"></div>
+        <p id="brief"></p>
+        <ul id="goal-list"></ul>
+        <div class="goal-actions">
+          <button id="hint" class="btn small"></button>
+        </div>
+      </div>
+    </section>
+
+    <section id="guide" class="card" hidden aria-live="polite">
+      <div class="guide-face" aria-hidden="true"></div>
+      <div class="guide-text"><b id="guide-title"></b><p id="guide-body"></p>
+        <div class="row" id="guide-actions"></div></div>
+    </section>
+
+    <header id="topbar">
+      <div id="stock" class="pill-group" aria-label="Stock"></div>
+      <div class="meters">
+        <button id="power" class="meter" title="Power"></button>
+        <button id="flow" class="meter" title="Production"></button>
+        <button id="crew" class="meter" hidden></button>
+      </div>
+    </header>
+
+    <div id="corner">
+      <button id="btn-research" class="ibtn" title="Upgrades (U)" aria-label="Upgrades"></button>
+      <button id="btn-codex" class="ibtn" title="Field guide (G)" aria-label="Field guide"></button>
+      <button id="btn-speed" class="ibtn" title="Game speed (F)" aria-label="Game speed"><span id="speed-label">1×</span></button>
+      <button id="btn-menu" class="ibtn" title="Menu (Esc)" aria-label="Menu"></button>
+    </div>
+
+    <div id="camctl">
+      <button id="cam-l" class="ibtn" aria-label="Rotate view left" title="Rotate view (Q)"></button>
+      <button id="cam-r" class="ibtn" aria-label="Rotate view right" title="Rotate view (E)"></button>
+      <button id="zoom-in" class="ibtn" aria-label="Zoom in"></button>
+      <button id="zoom-out" class="ibtn" aria-label="Zoom out"></button>
+      <button id="cam-home" class="ibtn" aria-label="Back to the launch pad" title="Launch pad (Home)"></button>
+    </div>
+
+    <aside id="inspect" class="card" hidden aria-label="Selection"></aside>
+
+    <button id="launch" class="btn launch" hidden></button>
+
+    <div id="dock">
+      <div id="toolinfo" hidden></div>
+      <div id="recipes" hidden role="group" aria-label="Recipe"></div>
+      <div id="confirm" hidden></div>
+      <div id="toolbar-wrap">
+        <div id="tools" role="toolbar" aria-label="Tools"></div>
+        <div id="buildbar" role="toolbar" aria-label="Buildings"></div>
+        <button id="boost" class="tool boost" title="Overdrive (Space)"></button>
+      </div>
+    </div>
+    <div id="toasts" aria-live="polite"></div>
+    <div id="banner" hidden><p class="kicker" id="banner-kicker"></p><h2 id="banner-title"></h2><p id="banner-sub"></p></div>
+    <div id="tip" hidden></div>
+  </div>
+
+  <!-- Cinematic -->
+  <div id="cine" hidden>
+    <div class="bar top"></div><div class="bar bottom"></div>
+    <div id="count" aria-live="assertive"></div>
+    <div id="caption" aria-live="polite"></div>
+    <div id="telemetry"><span>ALT</span><b id="alt">0.0</b><span>km</span></div>
+    <button id="skip" class="btn small">Skip ›</button>
+  </div>
+
+  <!-- Results -->
+  <section id="results" class="screen" hidden>
+    <div class="card results">
+      <p class="kicker">Mission complete</p>
+      <h2>One car, safely in orbit.</h2>
+      <p class="quip" id="quip"></p>
+      <dl id="stats"></dl>
+      <div class="row wrap">
+        <button id="keep" class="btn primary">Keep building</button>
+        <button id="replay" class="btn">Watch again</button>
+        <button id="again" class="btn">New site</button>
+      </div>
+      <span id="labs-host-2"></span>
+    </div>
+  </section>
+
+  <dialog id="panel" aria-labelledby="panel-title">
+    <header><h2 id="panel-title"></h2><button id="panel-close" class="ibtn" aria-label="Close"></button></header>
+    <div id="panel-body" class="scroll"></div>
+  </dialog>
+</body>
+</html>
