@@ -38,6 +38,7 @@ import { liveArena, partyRoom } from './atomic-bomberman.mjs';
 import { fireSeason } from './fire-season.mjs';
 import { trenchDawn } from './trench-dawn.mjs';
 import { swoopyRules } from './swoopy.mjs';
+import { barkingBestie } from './barking-bestie.mjs';
 import { coveRoom } from './monkey-island.mjs';
 import { medievalBattlebit } from './medieval-battlebit.mjs';
 import { bloodcraftRealm, validRoster } from './bloodcraft.mjs';
@@ -706,6 +707,7 @@ export const registry = new Map([
   ['cockroach-sim', cockroachSim()],
   ['trench-dawn', trenchDawn(exact, integer)],
   ['swoopy', swoopyRules()],
+  ['barking-bestie', barkingBestie(exact)],
   ['golem-duel', golemDuel()],
   ['enterprise-hell', enterpriseHell(exact, integer)],
   ['india-traffic', indiaTraffic],

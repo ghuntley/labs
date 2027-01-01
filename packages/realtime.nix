@@ -196,6 +196,16 @@ buildNpmPackage {
     # Ghost Driver's heat clock, relics and Enforcer health.
     mkdir -p $out/games/ghost-driver/js
     cp ${../games/ghost-driver/js/rules.js} $out/games/ghost-driver/js/rules.js
+    # My Barking Bestie's pack referee and checkpoint validator.
+    pack=$out/games/barking-bestie/js
+    mkdir -p "$pack"
+    cp ${../games/barking-bestie/js/pack.js} "$pack/pack.js"
+    cp ${../games/barking-bestie/js/save.js} "$pack/save.js"
+    cp ${../games/barking-bestie/js/sim.js} "$pack/sim.js"
+    cp ${../games/barking-bestie/js/content.js} "$pack/content.js"
+    cp ${../games/barking-bestie/js/bosses.js} "$pack/bosses.js"
+    cp ${../games/barking-bestie/js/tuning.js} "$pack/tuning.js"
+    cp ${../games/barking-bestie/js/util.js} "$pack/util.js"
     # Eureka Rush squads share the arena rules; the code interpreter stays in the browser.
     lab=$out/games/stem-action/js
     mkdir -p "$lab"
