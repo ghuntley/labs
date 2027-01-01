@@ -53,6 +53,12 @@ buildNpmPackage {
     cp ${../games/time-pilot/js/world.js} "$sky/world.js"
     cp ${../games/time-pilot/js/eras.js} "$sky/eras.js"
     cp ${../games/time-pilot/js/tuning.js} "$sky/tuning.js"
+    # The firm's referee and answer key, shared with offline colleagues.
+    firm=$out/games/tax-advisor/src
+    mkdir -p "$firm"
+    cp ${../games/tax-advisor/src/firm.js} "$firm/firm.js"
+    cp ${../games/tax-advisor/src/key.js} "$firm/key.js"
+    cp ${../games/tax-advisor/src/tuning.js} "$firm/tuning.js"
     ln -s ${nodejs_22}/bin/node $out/bin/node
     runHook postInstall
   '';

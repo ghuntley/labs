@@ -1,105 +1,146 @@
 <!doctype html>
-<html lang="en">
+<html lang="en-CA">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-  <meta name="theme-color" content="#1b2430">
-  <title>Hold the File · A Canadian tax-advice game</title>
-  <meta name="description" content="A game, not tax advice. Catch bad Canadian income-tax claims from posts and model answers before they reach the client file.">
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='2' fill='%231b2430'/%3E%3Cpath fill='%23e8d7b0' d='M3 3h10v10H3z'/%3E%3Cpath fill='%23b42318' d='M5 8h6v1.4H5z'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="style.css">
+  <meta name="theme-color" content="#245650">
+  <meta name="description" content="Filing Frenzy: shred bad Canadian tax advice from viral posts and overconfident chatbots. A game, not professional tax advice.">
+  <title>Filing Frenzy · Labs</title>
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="preload" href="fonts/lilita.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="fonts/figtree.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="frenzy.css">
   <link rel="stylesheet" href="../touch-lock.css">
   <script data-cfasync="false" type="module" src="../touch-lock.js"></script>
-  <script data-cfasync="false" type="module" src="js/main.js"></script>
+  <script data-cfasync="false" type="module" src="src/main.js"></script>
 </head>
-<body data-screen="title">
-  <main id="game">
-    <header>
-      <p class="brand">Hold the File</p>
-      <p class="badge">Game · not tax advice</p>
-      <nav aria-label="Options">
-        <button id="sound" type="button" aria-label="Mute">Sound</button>
-        <button id="help-open" type="button">How to play</button>
-        <button id="settings-open" type="button">Settings</button>
-        <button id="pause" type="button" hidden>Pause</button>
-      </nav>
-    </header>
-
-    <section id="title" aria-label="Main menu">
-      <h1>Hold the File</h1>
-      <p class="lede">You are a Canadian income-tax advisor. Posts and confident model answers keep sliding onto the desk. Catch the bad claims. Clear the ones that match published CRA guidance. Keep them off the client file.</p>
-      <p class="disclaimer">This is a game. It is not professional tax advice. Rules are restated from canada.ca and can change. Check the CRA for a real return.</p>
-      <button id="play" class="primary" type="button">Open today’s file</button>
-      <p class="bestline">Best score <b id="best">0</b> · 1–6 live advisors · solo works offline</p>
-    </section>
-
-    <section id="desk" hidden aria-label="Advisor desk">
-      <div class="hud">
-        <div>File <b id="file">3 file marks</b></div>
-        <div>Score <b id="score">0</b></div>
-        <div>Streak <b id="combo">0</b></div>
-        <div>Claim <b id="claim-n">1 / 12</b></div>
-        <div id="live-wrap"><span id="live">Solo</span> <span id="peers"></span></div>
-      </div>
-      <div id="health" class="health" data-health="3" aria-hidden="true"><i></i><i></i><i></i></div>
-      <div id="timer" class="timer"><i id="meter"></i></div>
-      <article id="card" class="card" data-source="forum">
-        <p class="source"><span id="source">Online post</span> · <span id="speaker"></span></p>
-        <p id="claim" class="claim"></p>
-        <div id="cite" class="cite" hidden>
-          <p id="cite-title"></p>
-          <p id="cite-rule"></p>
-          <a id="cite-link" href="https://www.canada.ca/en/revenue-agency.html" target="_blank" rel="noopener noreferrer">Published CRA page</a>
-        </div>
-        <p id="note" class="note" hidden></p>
-      </article>
-      <div id="controls" class="controls" data-game-controls>
-        <button id="catch" class="stamp catch" type="button">Catch <small>Reject the claim · X</small></button>
-        <button id="check" class="stamp check" type="button">Check CRA <small id="checks">3 checks left</small></button>
-        <button id="clear" class="stamp clear" type="button">Clear <small>Pass a sound claim · Enter</small></button>
-      </div>
-    </section>
-
-    <section id="result" hidden aria-label="Day result">
-      <h2>File closed</h2>
-      <p id="final-line"></p>
-      <p>Score <b id="final-score">0</b> · Best <b id="final-best">0</b></p>
-      <p>Caught <b id="final-caught">0</b> · Cleared <b id="final-cleared">0</b> · Misses <b id="final-misses">0</b> · Marks left <b id="final-health">0</b></p>
-      <p class="disclaimer">Game result only. Not a filing, not advice, not a CRA decision.</p>
-      <button id="again" class="primary" type="button">Next client</button>
-      <button id="home" type="button">Desk menu</button>
-    </section>
-
-    <section id="paused" hidden>
-      <h2>Desk paused</h2>
-      <button id="resume" class="primary" type="button">Resume</button>
-      <button id="quit" type="button">Leave the file</button>
-    </section>
-
-    <section id="help" hidden>
-      <h2>How to play</h2>
-      <ol>
-        <li>Read the claim. Online posts and model answers both show up.</li>
-        <li><b>Catch</b> a claim that contradicts published CRA guidance.</li>
-        <li><b>Clear</b> a claim that matches that guidance, so the client can use it.</li>
-        <li><b>Check CRA</b> spends one of three desk checks to show the published rule.</li>
-        <li>A wrong stamp or a timeout marks the client file. Three marks ends the day.</li>
-      </ol>
-      <p>Keyboard: X or Left to catch, Enter or Right to clear, C to check, Esc to pause, M to mute.</p>
-      <p class="disclaimer">The game rewards matching published guidance. It does not tell anyone how to leave income off a return.</p>
-      <button id="help-close" class="primary" type="button">Back</button>
-    </section>
-
-    <section id="settings" hidden>
-      <h2>Settings</h2>
-      <label><input id="audio" type="checkbox" checked> Sound</label>
-      <label><input id="online" type="checkbox" checked> Live advisors</label>
-      <label><input id="slow" type="checkbox"> Longer claim timers</label>
-      <label><input id="reduced" type="checkbox"> Reduced motion</label>
-      <label>Shake <input id="shake" type="range" min="0" max="100" value="55"></label>
-      <label>Flash <input id="flash" type="range" min="0" max="100" value="45"></label>
-      <button id="settings-close" class="primary" type="button">Back</button>
-    </section>
+<body data-screen="boot">
+  <main id="game" data-game-controls aria-label="Filing Frenzy">
+    <canvas id="stage" aria-label="Your desk. Shred bad tax advice and approve sound advice."></canvas>
   </main>
+  <div id="sr" class="sr" aria-live="polite"></div>
+
+  <section id="title" class="screen" hidden>
+    <div class="brand">
+      <h1 class="logo" aria-label="Filing Frenzy"><span class="l1">Filing</span><span class="l2">Frenzy</span><svg class="leaf" viewBox="-12 -12 24 24" aria-hidden="true"><path fill="currentColor" stroke="#2a1b2d" stroke-width="1.2" stroke-linejoin="round" d="M0.00 -11.00L1.98 -6.82L4.18 -7.92L3.30 -2.75L6.05 -5.72L6.82 -3.96L10.45 -4.62L9.24 -1.10L11.00 0.00L5.72 4.40L6.38 6.60L0.77 5.72L0.77 11.00L-0.77 11.00L-0.77 5.72L-6.38 6.60L-5.72 4.40L-11.00 0.00L-9.24 -1.10L-10.45 -4.62L-6.82 -3.96L-6.05 -5.72L-3.30 -2.75L-4.18 -7.92L-1.98 -6.82Z"/></svg></h1>
+      <p class="tag">Shred the tax myths. Save your clients.</p>
+    </div>
+    <div class="menu">
+      <button id="play" class="big go"><span id="playLabel">Open the office</span><small id="playSub">Five shifts to April 30</small></button>
+      <div class="row">
+        <button id="openBook" class="btn">Handbook <b id="bookCount"></b></button>
+        <button id="openHelp" class="btn">How to play</button>
+        <button id="openSettings" class="btn">Settings</button>
+      </div>
+      <p id="record" class="record"></p>
+      <div class="online"><span id="host"></span></div>
+    </div>
+    <p class="disclaimer"><b>This is a game, not professional tax advice.</b> Rules are simplified from CRA guidance on canada.ca and can change.</p>
+  </section>
+
+  <section id="clear" class="screen dim" hidden>
+    <div class="sheet wide scroll">
+      <header class="sheetHead">
+        <div><small id="clearKicker"></small><h2 id="clearTitle">Shift complete</h2></div>
+        <div id="clearStars" class="stars" aria-label="Stars"></div>
+      </header>
+      <dl id="tally" class="tally"></dl>
+      <h3>Pick a perk for the rest of the season</h3>
+      <div id="perks" class="perks"></div>
+      <p id="nextUp" class="nextUp"></p>
+    </div>
+  </section>
+
+  <section id="brief" class="screen dim" hidden>
+    <div class="sheet scroll">
+      <div class="clientRow"><canvas id="briefFace" width="240" height="240" aria-hidden="true"></canvas>
+        <div><small id="briefKicker"></small><h2 id="briefTitle"></h2><p id="briefText"></p></div></div>
+      <h3>Today’s CRA notes <span>stay pinned to your desk</span></h3>
+      <ul id="briefNotes" class="notes"></ul>
+      <p id="briefTip" class="tip"></p>
+      <button id="start" class="big go">Start shift</button>
+    </div>
+  </section>
+
+  <section id="end" class="screen dim" hidden>
+    <div class="sheet scroll">
+      <div class="clientRow"><canvas id="endFace" width="240" height="240" aria-hidden="true"></canvas>
+        <div><small id="endKicker"></small><h2 id="endTitle"></h2><p id="endText"></p></div></div>
+      <div class="final"><b id="endScore">0</b><span id="endBest"></span></div>
+      <dl id="endTally" class="tally"></dl>
+      <div class="row endRow">
+        <button id="again" class="big go">Play again</button>
+        <button id="home" class="btn">Main menu</button>
+      </div>
+      <div class="online"><span id="host2"></span></div>
+      <div id="recap"></div>
+      <p class="fine">A game, not professional tax advice. Check canada.ca or a qualified professional for your own situation.</p>
+    </div>
+  </section>
+
+  <section id="pause" class="screen dim" hidden>
+    <div class="sheet narrow scroll">
+      <h2>Coffee break</h2>
+      <p id="pauseGoal"></p>
+      <div id="pauseMates" class="mates"></div>
+      <div id="pausePerks" class="chips"></div>
+      <button id="resume" class="big go">Back to work</button>
+      <div class="col">
+        <button id="pauseSettings" class="btn">Settings</button>
+        <button id="pauseHelp" class="btn">How to play</button>
+        <button id="restart" class="btn">Restart season</button>
+        <button id="quit" class="btn">Quit to menu</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="settings" class="screen dim top" hidden>
+    <div class="sheet narrow scroll" role="dialog" aria-label="Settings">
+      <header class="sheetHead"><h2>Settings</h2><button class="x" data-close aria-label="Close">×</button></header>
+      <label class="set">Music <input type="range" id="sMusic" min="0" max="100"></label>
+      <label class="set">Sound effects <input type="range" id="sSfx" min="0" max="100"></label>
+      <label class="set">Screen shake <input type="range" id="sShake" min="0" max="100"></label>
+      <label class="set">Flashes <input type="range" id="sFlash" min="0" max="100"></label>
+      <label class="set">Fuse speed <output id="oSpeed"></output><input type="range" id="sSpeed" min="50" max="100" step="10"></label>
+      <p class="fine left">Slower fuses give you more reading time. Seasons below 100% keep local records but aren’t posted to the leaderboard.</p>
+      <label class="set check"><span>Reduced motion</span><input type="checkbox" id="sCalm"></label>
+      <label class="set check"><span>Larger card text</span><input type="checkbox" id="sBig"></label>
+      <label class="set check"><span>Hints</span><input type="checkbox" id="sHints"></label>
+      <label class="set check"><span>Vibration</span><input type="checkbox" id="sBuzz"></label>
+      <label class="set check"><span>Join the live firm</span><input type="checkbox" id="sOnline"></label>
+      <details id="keys"><summary>Keyboard controls</summary><div id="binds"></div><button id="resetBinds" class="btn small">Reset keys</button></details>
+      <button class="big go" data-close>Done</button>
+    </div>
+  </section>
+
+  <section id="help" class="screen dim top" hidden>
+    <div class="sheet scroll" role="dialog" aria-label="How to play">
+      <header class="sheetHead"><h2>How to play</h2><button class="x" data-close aria-label="Close">×</button></header>
+      <div class="howto">
+        <div class="how bad"><i>✕</i><p><b>Shred bad advice.</b> Swipe the card left, tap Shred, or press <kbd>←</kbd> <kbd>A</kbd>.</p></div>
+        <div class="how good"><i>✓</i><p><b>Approve sound advice.</b> Swipe right, tap Approve, or press <kbd>→</kbd> <kbd>D</kbd>.</p></div>
+        <div class="how note"><i>¶</i><p><b>Read your notes.</b> The trickier rules for each shift are pinned to your desk.</p></div>
+        <div class="how look"><i>?</i><p><b>Look it up</b> with <kbd>Space</kbd> to reveal the CRA rule and freeze the fuse. Streaks earn more lookups.</p></div>
+        <div class="how pass"><i>➤</i><p><b>Pass</b> a card to a colleague with <kbd>E</kbd> or an upward swipe. If they get it right, you both score.</p></div>
+        <div class="how rev"><i>✎</i><p><b>Fact check</b> long chatbot answers: strike out each false line, then rebut.</p></div>
+      </div>
+      <p>Switch cards with a tap, <kbd>↑</kbd> <kbd>↓</kbd> or <kbd>Tab</kbd>. <kbd>Esc</kbd> pauses and <kbd>M</kbd> mutes.</p>
+      <p>Mistakes and ignored myths cost a heart of client trust. Every six right calls in a row wins one back. Fill the gold meter to enter the Zone for double points.</p>
+      <p><b>The firm.</b> Up to four advisors online fight the same wave of hype. Break its surges together, and every fifth call in a streak shields a colleague. Offline, a computer colleague has your back.</p>
+      <button class="big go" data-close>Got it</button>
+    </div>
+  </section>
+
+  <section id="book" class="screen dim top" hidden>
+    <div class="sheet wide scroll" role="dialog" aria-label="Handbook">
+      <header class="sheetHead"><h2>Handbook</h2><button class="x" data-close aria-label="Close">×</button></header>
+      <p id="bookInfo"></p>
+      <div id="tabs" class="tabs" role="tablist"></div>
+      <ul id="entries" class="entries"></ul>
+      <p class="fine">Simplified from published CRA guidance for the 2025 and 2026 tax years. A game, not professional tax advice.</p>
+    </div>
+  </section>
+
+  <noscript><p class="noscript">Filing Frenzy needs JavaScript.</p></noscript>
 </body>
 </html>
