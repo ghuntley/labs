@@ -33,8 +33,14 @@ async function desktop() {
   await until(p, () => document.body.dataset.screen === 'play');
   await reach(p, 'maxhp');
   assert.equal((await hud(p)).online, 0);
-  // walk to the Provost and accept the first quest
-  await p.keyboard.down('KeyW'); await p.waitForSelector('#prompt:not([hidden])', { timeout: 30000 }); await p.keyboard.up('KeyW');
+  // walk to the Provost at (6.5, 91) and accept the first quest; slow frames can carry us past her
+  for (let i = 0; i < 12; i++) {
+    const h = await hud(p), key = h.z > 91 ? 'KeyW' : 'KeyS';
+    if (i && await p.locator('#prompt').isVisible()) break;
+    await p.keyboard.down(key); await p.waitForSelector('#prompt:not([hidden])', { timeout: i ? 3000 : 30000 }).catch(() => {}); await p.keyboard.up(key);
+    await p.waitForTimeout(500);
+  }
+  await p.waitForSelector('#prompt:not([hidden])', { timeout: 5000 });
   await p.keyboard.press('KeyE'); await p.waitForSelector('#dialog:not([hidden])');
   assert.match(await p.textContent('#dialog h3'), /First Draw/);
   await p.keyboard.press('KeyE'); await reach(p, 'accepted');
@@ -138,8 +144,35 @@ async function duo() {
   console.log('ok multiplayer: presence, invite, shared damage, pact, leave and rejoin, saved roster');
 }
 
+// The high preset compiles its shaders, and multisampled light columns write no NaN or Inf into the HDR frame.
+async function hdr() {
+  const ctx = await browser.newContext({ viewport: { width: 640, height: 360 } });
+  const p = await ctx.newPage();
+  p.on('pageerror', (e) => errors.push(String(e)));
+  p.on('console', (m) => { if (/Shader Error|GL_INVALID|CONTEXT_LOST/.test(m.text())) errors.push(m.text()); });
+  await p.goto(base + (base.includes('?') ? '&' : '?') + 'trailer=1&manual&q=high&shot=levelup');
+  await until(p, () => !!window.__BLOODCRAFT__, undefined, 90000);
+  const bad = await p.evaluate(() => {
+    const A = window.__BLOODCRAFT__, v = A.app.view, rt = v.post.scene, g = A.game;
+    if (rt.texture.type !== 1016) return 0; // no half-float target on this device
+    A.ff(0.4);
+    for (let i = 0; i < 12; i++) v.fx.pillar(g.p.x + Math.sin(i) * 4, g.p.y + 1 + (i % 4), g.p.z + Math.cos(i) * 4, 0xffb040, 0.4 + (i % 3) * 0.5, 2 + i * 0.7, 3, 2, (i % 3) / 2);
+    const px = new Uint16Array(rt.width * rt.height * 4); let n = 0;
+    for (let f = 0; f < 3; f++) {
+      A.ff(0.1); A.step(1 / 60);
+      v.r.readRenderTargetPixels(rt, 0, 0, rt.width, rt.height, px);
+      for (const h of px) if ((h & 0x7c00) === 0x7c00) n++;
+    }
+    return n;
+  });
+  assert.equal(bad, 0, 'non-finite pixels in the HDR frame');
+  await ctx.close();
+  console.log('ok hdr: multisampled effects stay finite');
+}
+
 try {
   if (!only || only === 'desktop') await desktop();
+  if (!only || only === 'hdr') await hdr();
   if (!only || only === 'touch') await touch();
   if (!only || only === 'duo') await duo();
   assert.deepEqual(errors, []);

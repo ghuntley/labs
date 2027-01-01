@@ -119,7 +119,7 @@ export function buildSky(scene) {
       float md=dot(d,uMoon); vec3 mr=normalize(cross(uMoon,vec3(0,1,0))), mu=cross(mr,uMoon); vec2 mq=vec2(dot(d,mr),dot(d,mu))/.13;
       float r=length(mq);
       c+=uMoonC*(pow(max(md,0.),18.)*.35+pow(max(md,0.),200.)*.5);
-      if(md>0.&&r<1.){ float z=sqrt(1.-r*r); float tex=fbm(mq*2.5+3.); float cr=smoothstep(.45,.7,fbm(mq*5.+9.));
+      if(md>0.&&r<1.){ float z=sqrt(max(1.-r*r,0.)); float tex=fbm(mq*2.5+3.); float cr=smoothstep(.45,.7,fbm(mq*5.+9.));
         vec3 mc=uMoonC*(.55+.9*tex)*(1.-cr*.45)*(.35+.9*clamp(dot(vec3(mq,z),normalize(vec3(-.5,.4,.75))),0.,1.)); mc+=uMoonC*pow(1.-z,3.)*.8;
         c=mix(c,mc*1.5,smoothstep(1.,.97,r)); }
       // painted cloud bands
@@ -148,7 +148,7 @@ export function buildWater(scene, sky) {
       vec2 w=vec2(sin(p.x*1.3+uTime)+sin(p.y*2.1-uTime*1.3+p.x), cos(p.y*1.7+uTime*.8)+sin((p.x+p.y)*3.1+uTime*1.7))*.035;
       w+=vec2(sin(p.x*7.+uTime*2.+p.y*3.),cos(p.y*6.-uTime*1.5))*.012;
       vec3 n=normalize(vec3(w.x,1.,w.y)); vec3 r=reflect(-v,n);
-      float f=.04+.96*pow(1.-max(dot(v,n),0.),4.);
+      float f=.04+.96*pow(1.-clamp(dot(v,n),0.,1.),4.);
       vec3 refl=mix(uHor,uTop,smoothstep(0.,.5,r.y))+uSun*pow(max(dot(r,uSunDir),0.),30.)*1.5;
       vec3 c=mix(vec3(.012,.03,.03),refl*.8,clamp(f*1.3+.12,0.,1.));
       float d=length(cameraPosition-vW); c=mix(c,uFog,1.-exp(-uDen*uDen*d*d));

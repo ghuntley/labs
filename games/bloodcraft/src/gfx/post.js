@@ -11,18 +11,22 @@ export class Post {
     this.mips = [0, 1, 2, 3, 4].map(() => new THREE.WebGLRenderTarget(4, 4, { type, depthBuffer: false }));
     this.cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
     const mk = (fs, u) => new THREE.ShaderMaterial({ vertexShader: VS, fragmentShader: fs, uniforms: u, depthTest: false, depthWrite: false });
+    // Each tap is sanitised so one stray NaN or Inf pixel cannot bloom across the frame.
     this.down = mk(`uniform sampler2D t; uniform vec2 px; uniform float th; varying vec2 vU;
-      void main(){ vec3 c=texture2D(t,vU).rgb*.5; c+=(texture2D(t,vU+px*vec2(1,1)).rgb+texture2D(t,vU+px*vec2(-1,1)).rgb+texture2D(t,vU+px*vec2(1,-1)).rgb+texture2D(t,vU+px*vec2(-1,-1)).rgb)*.125;
-      c=min(c,vec3(30.)); if(th>0.){ float l=max(c.r,max(c.g,c.b)); c*=smoothstep(th,th*2.2,l); } gl_FragColor=vec4(c,1.); }`, { t: { value: null }, px: { value: new THREE.Vector2() }, th: { value: 0 } });
+      float ok(float x){ return x>=0. ? (x<30. ? x : 30.) : 0.; }
+      vec3 tap(vec2 o){ vec3 c=texture2D(t,vU+px*o).rgb; return vec3(ok(c.r),ok(c.g),ok(c.b)); }
+      void main(){ vec3 c=tap(vec2(0.))*.5; c+=(tap(vec2(1,1))+tap(vec2(-1,1))+tap(vec2(1,-1))+tap(vec2(-1,-1)))*.125;
+      if(th>0.){ float l=max(c.r,max(c.g,c.b)); c*=smoothstep(th,th*2.2,l); } gl_FragColor=vec4(c,1.); }`, { t: { value: null }, px: { value: new THREE.Vector2() }, th: { value: 0 } });
     this.up = mk(`uniform sampler2D t; uniform vec2 px; varying vec2 vU;
       void main(){ vec3 c=vec3(0.); for(int i=-1;i<=1;i++)for(int j=-1;j<=1;j++){ float w=(i==0?2.:1.)*(j==0?2.:1.); c+=texture2D(t,vU+px*vec2(i,j)).rgb*w; } gl_FragColor=vec4(c/16.,1.); }`, { t: { value: null }, px: { value: new THREE.Vector2() } });
     this.up.blending = THREE.AdditiveBlending; this.up.transparent = true;
     this.u = { t: { value: this.scene.texture }, b: { value: this.mips[0].texture }, bloom: { value: 0.32 }, expo: { value: 1.1 }, hurt: { value: 0 }, desat: { value: 0 }, fade: { value: 0 },
       lift: { value: new THREE.Color(0.02, 0.0, 0.03) }, gain: { value: new THREE.Color(1, 1, 1) }, vig: { value: 0.5 }, time: { value: 0 }, pulse: { value: new THREE.Vector4() }, aspect: { value: 1.7 } };
     this.fin = mk(`uniform sampler2D t,b; uniform float bloom,expo,hurt,desat,fade,vig,time,aspect; uniform vec3 lift,gain; uniform vec4 pulse; varying vec2 vU;
+      float ok(float x){ return x>=0. ? (x<1000. ? x : 1000.) : 0.; }
       vec3 aces(vec3 x){ return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.); }
       void main(){ vec2 q=vU-.5; float r=length(q*vec2(aspect,1.))/ (aspect*.62);
-        vec3 c=texture2D(t,vU).rgb; c+=texture2D(b,vU).rgb*bloom;
+        vec3 c=texture2D(t,vU).rgb; c=vec3(ok(c.r),ok(c.g),ok(c.b)); c+=texture2D(b,vU).rgb*bloom;
         c*=expo*gain; c=aces(c);
         float l=dot(c,vec3(.299,.587,.114)); c=mix(vec3(l),c,1.05-desat); c+=lift*(1.-l);
         c*=1.-vig*smoothstep(.45,1.25,r);

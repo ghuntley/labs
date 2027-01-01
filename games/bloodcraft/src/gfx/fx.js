@@ -30,8 +30,8 @@ class Particles {
         void main(){ float d=length(vU); if(d>1.)discard; float a;
           ${additive ? `if(vK>1.5&&vK<2.5){ a=max(0.,1.-abs(vU.x)*5.)*max(0.,1.-abs(vU.y))+max(0.,1.-abs(vU.y)*5.)*max(0.,1.-abs(vU.x)); a+=smoothstep(.5,0.,d); }
             else if(vK>2.5){ a=smoothstep(.5,.9,d)*smoothstep(1.,.9,d); }
-            else a=pow(1.-d,1.8);
-            gl_FragColor=vec4(vC.rgb*a*vC.a,1.);
+            else a=pow(max(1.-d,0.),1.8);
+            gl_FragColor=vec4(max(vC.rgb*a*vC.a,0.),1.);
 #ifdef TONE_MAPPING
 gl_FragColor.rgb=pow(max(gl_FragColor.rgb,0.),vec3(.6))*1.1;
 #endif
@@ -167,11 +167,12 @@ export class FX {
     return this.add(m, life, (u) => { const e = 1 - (1 - u) ** 3, w = r * (1 - u * 0.5) * (0.5 + e * 0.5); m.scale.set(w, h * (0.3 + e * 0.7), w); m.material.uniforms.uA.value = (1 - u) ** 1.5; });
   }
   // A soft column of light: bright at the core, fading to the silhouette and the top.
+  // Varyings are clamped: multisampling extrapolates them past triangle edges, and pow() of a negative is NaN.
   beamMat(color, k = 1.5, shell = 0) {
     return new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
       uniforms: { uC: { value: new THREE.Color(color).multiplyScalar(k * 0.4) }, uA: { value: 1 }, uS: { value: shell }, uTime: U.uTime },
       vertexShader: `varying float vF; varying vec2 vU; void main(){ vU=uv; vec4 mv=modelViewMatrix*vec4(position,1.); vF=abs(dot(normalize(normalMatrix*normal),normalize(-mv.xyz))); gl_Position=projectionMatrix*mv; }`,
-      fragmentShader: `uniform vec3 uC; uniform float uA,uS,uTime; varying float vF; varying vec2 vU; void main(){ float s=.72+.28*sin(vU.x*75.398+sin(vU.x*31.416)*3.+uTime*2.); float core=pow(vF,3.), rim=pow(1.-vF,1.5)*smoothstep(0.,.35,vF)*1.6; float a=mix(core,rim,uS)*pow(1.-vU.y,2.2)*smoothstep(0.,.03,vU.y)*s; gl_FragColor=vec4(uC*a*uA,1.);
+      fragmentShader: `uniform vec3 uC; uniform float uA,uS,uTime; varying float vF; varying vec2 vU; void main(){ float F=clamp(vF,0.,1.), Y=clamp(vU.y,0.,1.); float s=.72+.28*sin(vU.x*75.398+sin(vU.x*31.416)*3.+uTime*2.); float core=pow(F,3.), rim=pow(1.-F,1.5)*smoothstep(0.,.35,F)*1.6; float a=mix(core,rim,uS)*pow(1.-Y,2.2)*smoothstep(0.,.03,Y)*s; gl_FragColor=vec4(max(uC*a*uA,0.),1.);
 #ifdef TONE_MAPPING
 gl_FragColor.rgb=pow(max(gl_FragColor.rgb,0.),vec3(.6))*1.1;
 #endif

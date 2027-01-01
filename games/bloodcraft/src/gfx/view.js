@@ -114,7 +114,7 @@ export class View {
     };
     this.shield = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 16), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { uTime: U.uTime, uC: { value: C(0xff3050, 1.5) } },
       vertexShader: `varying vec3 vN,vV,vP; void main(){ vP=position; vec4 mv=modelViewMatrix*vec4(position,1.); vN=normalize(normalMatrix*normal); vV=normalize(-mv.xyz); gl_Position=projectionMatrix*mv; }`,
-      fragmentShader: `uniform float uTime; uniform vec3 uC; varying vec3 vN,vV,vP; void main(){ float f=pow(1.-abs(dot(normalize(vN),normalize(vV))),2.5); float h=sin(vP.y*18.-uTime*3.)*.5+.5; float g=sin(atan(vP.x,vP.z)*12.+uTime)*.5+.5; gl_FragColor=vec4(uC*(f*1.2+h*g*.12*f*4.+.03),1.);
+      fragmentShader: `uniform float uTime; uniform vec3 uC; varying vec3 vN,vV,vP; void main(){ float f=pow(max(0.,1.-abs(dot(normalize(vN),normalize(vV)))),2.5); float h=sin(vP.y*18.-uTime*3.)*.5+.5; float g=sin(atan(vP.x,vP.z)*12.+uTime)*.5+.5; gl_FragColor=vec4(uC*(f*1.2+h*g*.12*f*4.+.03),1.);
 #ifdef TONE_MAPPING
 gl_FragColor.rgb=pow(max(gl_FragColor.rgb,0.),vec3(.6))*1.1;
 #endif
