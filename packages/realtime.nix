@@ -175,6 +175,9 @@ buildNpmPackage {
     # The same realm simulation drives offline play and the live Vale.
     mkdir -p $out/games/bloodcraft/src
     cp ${../games/bloodcraft/src/realm.js} $out/games/bloodcraft/src/realm.js
+    # Just Send It! referees live races with the same round rules.
+    mkdir -p $out/games/just-send-it/js
+    cp ${../games/just-send-it/js/cup.js} $out/games/just-send-it/js/cup.js
     # Burn Vector's sortie clock and combat ledger.
     mkdir -p $out/games/afterburner/js
     cp ${../games/afterburner/js/rules.js} $out/games/afterburner/js/rules.js
