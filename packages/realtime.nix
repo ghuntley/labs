@@ -37,6 +37,9 @@ buildNpmPackage {
     cp ${../games/raccoon-sudoku/js/battle.js} "$paw/battle.js"
     cp ${../games/raccoon-sudoku/js/sudoku.js} "$paw/sudoku.js"
     cp ${../games/raccoon-sudoku/js/tuning.js} "$paw/tuning.js"
+    # Shared round rules for the Event Horizon Golf live course.
+    mkdir -p $out/games/event-horizon-golf/js
+    cp ${../games/event-horizon-golf/js/round.js} $out/games/event-horizon-golf/js/round.js
     # One copy of the deterministic crew rules for prediction and the live hub.
     mkdir -p $out/games/grand-theft-raccoon
     cp ${../games/grand-theft-raccoon/rules.js} $out/games/grand-theft-raccoon/rules.js

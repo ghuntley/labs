@@ -1,6 +1,7 @@
 import { randomInt } from 'node:crypto';
 import { act, battle, forfeit, validCommand, view } from '../../games/raccoon-sudoku/js/battle.js';
 import { rules as paw } from '../../games/raccoon-sudoku/js/tuning.js';
+import { openCourse, privateMatch } from './event-horizon-golf.mjs';
 import * as keys from '../../games/grand-theft-raccoon/rules.js';
 import { lanternRoom } from './lantern-pop.mjs';
 import { timePilot } from './time-pilot.mjs';
@@ -676,6 +677,14 @@ export const registry = new Map([
   ['doof-screen', game({ 'hype-v1': board(count(150_000)), 'streak-v1': board(count(30)) },
     shape({ best: count(150_000), streak: count(30), credits: count(1_000_000),
       upgrades: shape({ pole: level3, panels: level3, tape: level3, bank: level3 }) }))],
+  ['event-horizon-golf', {
+    liveModes: { 'open-v1': openCourse() },
+    modes: { 'club-v1': privateMatch() },
+    ...game({ 'tour-v1': board(count(17_100)) }, d => exact(d, 'holes', 'tour', 'low', 'rounds', 'aces') &&
+      Array.isArray(d.holes) && d.holes.length === 9 && d.holes.every(n => integer(n, 0, 9)) &&
+      integer(d.tour, 0, 17_100) && (d.low === 0 || integer(d.low, 9, 81)) &&
+      integer(d.rounds, 0, 1_000_000) && integer(d.aces, 0, 1_000_000)),
+  }],
   ['esky', game({ 'score-v1': board(yard) }, shape({ score: yard, wave: count(200, 1) }))],
   ['frog-crossing', {
     liveModes: { 'rally-v2': rallyRoom() },
