@@ -612,6 +612,21 @@ const coast = {
   shared: { initial: keys.initial, presence: keys.presence, reduce: keys.reduce, tick: keys.tick },
 };
 
+// Total Fire Ban: district summaries only. Fire grids stay local; the hub
+// relays bounded scores, border bits and mutual-aid flags.
+const shire = {
+  max: 4,
+  validate(s, prev) {
+    return exact(s, 'hx', 'sv', 'br', 'tk', 'pl', 'mo', 'sc', 'ad', 'ph', 'dy', 'n') &&
+      integer(s.hx, 0, 800) && integer(s.sv, 0, 20_000) && integer(s.br, 0, 15) &&
+      integer(s.tk, 0, 4) && integer(s.pl, 0, 2) && integer(s.mo, 0, 100) &&
+      integer(s.sc, 0, 2_000_000) && integer(s.ad, 0, 1) && integer(s.ph, 0, 3) &&
+      integer(s.dy, 0, 40) && integer(s.n, prev?.n ?? 0, 99_999_999);
+  },
+  validateEvent: (e, prev) => exact(e, 'k', 'n') && (e.k === 'aid' || e.k === 'spark') &&
+    integer(e.n, (prev?.n ?? 0) + 1, 99_999_999),
+};
+
 // Public namespaces are opt-in. Keep old save decoders when adding schemas.
 export const registry = new Map([
   ['bloodcraft', {
@@ -626,6 +641,7 @@ export const registry = new Map([
         Array.isArray(data.gear) && data.gear.length === 2 && data.gear.every(id => integer(id, 0, 7));
     } } },
   }],
+  ['fire-season', { liveModes: { 'shire-v1': shire } }],
   ['raccoon-sudoku', { modes: {
     'battle-v1': pawBattle,
     'quick-v1': { ...pawBattle, matchmaking: { waitMs: paw.searchMs, gatherMs: paw.gatherMs } },

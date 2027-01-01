@@ -25,6 +25,7 @@ packages/noyaml.nix          packages the static site from github:ghuntley/noyam
 packages/games.nix           packages games/ (each game served at /games/<name>/)
 srv/                         static site content (index.html, art/, ...)
 games/atomic-bomberman/      Atomic Bomberman: 15×11 grid battles with bombs, power-ups, themed arenas and live rivals (ES modules, Canvas 2D + Web Audio)
+games/fire-season/           Total Fire Ban: fictional Australian shire through prep and fire season (plain ES modules, Canvas 2D + Web Audio)
 games/raccoon-sudoku/        Paw Pop Sudoku: 2–8 raccoons race private grids and fire ink at rival radars (ES modules, SVG + Web Audio)
 games/grand-theft-raccoon/   Grand Theft Raccoon: open-world co-op heists in the infinite Sunset Keys (ES modules + local Three.js + Web Audio)
 games/lantern-pop/           Lantern Pop: riverside raccoon bubble shooter, solo or turn-based co-op (ES modules, Canvas 2D, SVG + Web Audio)
@@ -95,6 +96,16 @@ Open `/games/atomic-bomberman/` on `serve-realtime`. **Solo battle** starts at o
 Play starts offline. `arena-v1` seats up to eight live guests; empty seats stay filled with local bots. `party-v1` is the private invite. Positions are casual client reports. Only preferences stay on device. Original canvas art and synthesized sound, using Skyspine’s [Barlow](games/skyspine/assets/OFL.txt).
 
 Run `node --test tests/atomic-bomberman/*.test.mjs tests/games-touch-lock.test.mjs` and `test-realtime`. Against `serve-realtime`, run headless Bombadil with `--instrument-javascript inline --exit-on-violation` on `/games/atomic-bomberman/` using `tests/atomic-bomberman/{spec,flow.spec}.ts` and `catalog.spec.ts` from `/` and `/games/`. Run `node tests/atomic-bomberman/browser.mjs` with `CHROME` and `playwright-core` on `NODE_PATH` for real touch and two profiles.
+
+### Total Fire Ban
+
+Open `/games/fire-season/` on `serve-realtime`. **Take the district** starts off-season prep in the fictional Shire of Bindawarra. Cut fire breaks, grade trails, run hazard-reduction burns, lease up to two water bombers, roster named volunteers and settle HR incidents. **Start season** brings fire danger ratings, wind changes, readable spread, tanker dispatch and water drops. On day two a beige hatch triggers an arcade pursuit with a wanted meter, minimap and mission card. Neighbouring districts share a live fire front and mutual aid on `shire-v1`; offline, AI shires fill the fence. Only the local best (`fire-season.best-v1`) stays on device. Original canvas art and synthesized sound, using Skyspine’s [Barlow](games/skyspine/assets/OFL.txt).
+
+Keyboard: 1–5 tools, click the map, Enter starts the season, WASD or arrows drive the pursuit, M mutes, Esc pauses. Touch uses the same tools plus a drive stick.
+
+For silent capture at 1920×1080 use `?trailer=1`. Wait for `window.__TRAILER__`. `step(1/60)` advances and redraws. `reset()`, `chase()`, `drop(x,y)` and `state()` are also available.
+
+Run `node --test tests/fire-season/*.test.mjs tests/games-touch-lock.test.mjs` and `test-realtime`. Against `serve-realtime`, run headless Bombadil with `--instrument-javascript inline --exit-on-violation` on `/games/fire-season/` with `tests/fire-season/{spec,flow.spec}.ts` for two minutes each, and `catalog.spec.ts` from `/` and `/games/` at 1024×1100 for 25 seconds each. Run `node tests/fire-season/browser.mjs` with `CHROME` and `playwright-core` on `NODE_PATH` for real touch and two profiles.
 
 ### Paw Pop Sudoku
 

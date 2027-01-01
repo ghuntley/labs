@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en-AU">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#c45a28">
+  <title>Total Fire Ban · Labs</title>
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="../touch-lock.css">
+  <script data-cfasync="false" type="module" src="../touch-lock.js"></script>
+  <script data-cfasync="false" type="module" src="js/main.js"></script>
+</head>
+<body data-screen="title" data-ready="false" data-live="false" data-players="1">
+  <main id="game" aria-label="Total Fire Ban">
+    <canvas id="map" data-game-controls aria-label="Bindawarra district map"></canvas>
+    <header id="hud">
+      <div><span>Budget</span><b id="budget">0</b></div>
+      <div><span>Score</span><b id="score">0</b></div>
+      <div><span>Fire</span><b id="fire">0</b></div>
+      <div><span>FDR</span><b id="fdr">High</b></div>
+      <div><span>Wind</span><b id="wind">W</b></div>
+      <div><span>Day</span><b id="day">Prep</b></div>
+    </header>
+    <p id="toast" aria-live="polite"></p>
+    <section id="title">
+      <p class="kicker">Shire of Bindawarra</p>
+      <h1>Total Fire Ban</h1>
+      <p>Cut breaks, grade the goat tracks, lease a bomber if Treasury is looking away, keep the volunteers from quitting, and chase the beige hatch when someone treats a total fire ban like a suggestion.</p>
+      <button id="play" class="primary">Take the district</button>
+    </section>
+    <nav id="tools" hidden>
+      <button data-tool="break" class="on">Break</button>
+      <button data-tool="trail">Trail</button>
+      <button data-tool="burn">Burn</button>
+      <button data-tool="tanker">Tanker</button>
+      <button data-tool="bomber">Bomber</button>
+      <button id="lease">Lease plane</button>
+      <button id="season" class="primary">Start season</button>
+      <button id="aid">Mutual aid</button>
+      <button id="cater">Smoko</button>
+    </nav>
+    <aside id="crew" hidden></aside>
+    <div id="chaseHud" hidden>
+      <div id="stick" data-game-controls aria-label="Drive"></div>
+      <p>Hold near the hatch to bust. WASD or the stick.</p>
+    </div>
+    <section id="hr" class="card" hidden>
+      <h2>HR, unfortunately</h2>
+      <p id="hrText"></p>
+      <div id="hrChoices"></div>
+    </section>
+    <section id="passed" class="card neon" hidden>
+      <small>Bindawarra CIB</small>
+      <h2 id="passedTitle">MISSION PASSED</h2>
+      <p id="passedText"></p>
+    </section>
+    <section id="over" class="card" hidden>
+      <small>Season wrap</small>
+      <h2>Council wants a quieter summer</h2>
+      <p id="result"></p>
+      <button id="retry" class="primary">Another season</button>
+    </section>
+    <dialog id="menu" class="card">
+      <h2>Depot settings</h2>
+      <label>Music <input id="music" type="checkbox" checked></label>
+      <label>Sound effects <input id="sfx" type="checkbox" checked></label>
+      <label>Reduced motion <input id="reduced" type="checkbox"></label>
+      <label>Shake <input id="shake" type="range" min="0" max="100" value="45"></label>
+      <label>Flash <input id="flash" type="range" min="0" max="100" value="55"></label>
+      <p>Tap the map with a tool. Breaks stop spread. Graded trails let tankers through. Hazard burns only in prep. Lease bombers before season if you can spare the cash. M mutes, Esc pauses.</p>
+      <button id="back" class="primary">Back to the district</button>
+    </dialog>
+    <div id="sys">
+      <button id="mute" aria-label="Mute sound" aria-pressed="false">Mute</button>
+      <button id="settings" aria-label="Settings">Settings</button>
+      <button id="pause" aria-label="Pause">Pause</button>
+    </div>
+    <p id="live">Solo district · AI neighbours on the wire</p>
+  </main>
+</body>
+</html>
