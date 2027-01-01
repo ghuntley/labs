@@ -165,6 +165,16 @@ buildNpmPackage {
     cp ${../games/rts-revival/core/nav.js} "$tide/nav.js"
     cp ${../games/rts-revival/core/sim.js} "$tide/sim.js"
     cp ${../games/rts-revival/core/wire.js} "$tide/wire.js"
+    # Princess Flickerbeams runs the same expedition on the hub and offline.
+    beams=$out/games/flickerbeams/js
+    mkdir -p "$beams"
+    cp ${../games/flickerbeams/js/wire.js} "$beams/wire.js"
+    cp ${../games/flickerbeams/js/realm.js} "$beams/realm.js"
+    cp ${../games/flickerbeams/js/attacks.js} "$beams/attacks.js"
+    cp ${../games/flickerbeams/js/world.js} "$beams/world.js"
+    cp ${../games/flickerbeams/js/save.js} "$beams/save.js"
+    cp ${../games/flickerbeams/js/tuning.js} "$beams/tuning.js"
+    cp ${../games/flickerbeams/js/util.js} "$beams/util.js"
     ln -s ${nodejs_22}/bin/node $out/bin/node
     runHook postInstall
   '';

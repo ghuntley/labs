@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Princess Flickerbeams and the Glitching Sea</title>
+<meta name="description" content="Dash and slash across a drowned kingdom of broken broadcasts. Relight two relays, face three wardens and end one endless evening, alone or with up to three live sisters.">
+<meta name="theme-color" content="#0b0a0c">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="preload" href="assets/cond800.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/silk.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="../touch-lock.css">
+<script data-cfasync="false" type="module" src="../touch-lock.js"></script>
+<script data-cfasync="false" type="module" src="js/main.js"></script>
+</head>
+<body data-screen="loading">
+<div id="game">
+  <canvas id="scene" aria-label="Princess Flickerbeams game view"></canvas>
+  <div id="frame" aria-hidden="true"></div>
+
+  <div id="boot"><div class="bootbox"><b>FB-09</b><span id="bootmsg">TUNING RECEIVER</span><i></i></div></div>
+
+  <!-- ============ title ============ -->
+  <section id="title" class="screen" hidden>
+    <div class="side">
+      <div class="kicker"><span class="rec"></span>CARRIER 19.40 // FB-09</div>
+      <h1 class="logo"><span class="l1">PRINCESS</span><span class="l2" data-text="FLICKERBEAMS">FLICKERBEAMS</span><span class="l3">and the Glitching Sea</span></h1>
+      <nav class="menu" aria-label="Main menu">
+        <button id="play" class="primary"><b id="playlabel">Wake</b><small id="playsub">Live tide · up to four</small></button>
+        <button id="solo"><b>Walk alone</b><small>Offline</small></button>
+        <button id="again-new" hidden><b>New crossing</b><small>Keep upgrades</small></button>
+        <div class="row">
+          <button id="help">Manual</button>
+          <button id="settings">Settings</button>
+        </div>
+        <span id="host"></span>
+      </nav>
+      <p id="record"></p>
+    </div>
+    <div class="titlefoot"><span id="keys"></span><span class="spec" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span></div>
+  </section>
+
+  <!-- ============ story cards ============ -->
+  <section id="cards" class="screen" hidden>
+    <div class="card"><div class="cardno" id="cardno"></div><h2 id="cardbig"></h2><p id="cardsmall"></p></div>
+    <button id="skip" class="ghost">Skip ▸▸</button>
+  </section>
+
+  <!-- ============ HUD ============ -->
+  <div id="hud" hidden>
+    <div id="tags"></div>
+    <div id="vitals">
+      <div class="unit"><svg viewBox="0 0 20 14" aria-hidden="true"><path d="M2 13h16v-2H2zM2 4h2v7H2zm14 0h2v7h-2zM9 0h2v11H9zM5.5 6h2v5h-2zm7 0h2v5h-2z"/></svg><span id="unit">FB-09</span></div>
+      <div class="bars">
+        <div id="hp" aria-label="Light"></div>
+        <div class="sub"><div id="dash" aria-label="Flicker charges"></div><div id="kits" aria-label="Repair cells"></div></div>
+        <div class="sub" id="gunrow"><span id="gunname">SPARK</span><div id="ammo" aria-label="Sidearm charge"></div></div>
+        <div class="sub" id="chorusrow" hidden><span>CHORUS</span><div id="chorus"><i></i></div><kbd data-k="burst"></kbd></div>
+      </div>
+    </div>
+    <div id="allies"></div>
+
+    <div id="status">
+      <div id="score">0</div>
+      <div id="chain"></div>
+      <div class="counts"><span title="Filament"><i class="ic fil"></i><b id="fil">0</b></span><span title="Sigils" id="sigilbox"><i class="ic sig"></i><b id="sigils">0/2</b></span><span title="Relays" id="relays"><i></i><i></i><i></i></span></div>
+      <div id="net">SOLO</div>
+    </div>
+    <div id="hudbtns">
+      <button id="regroup" hidden aria-label="Regroup with your sisters">⇥<span>Regroup</span></button>
+      <button id="mapbtn" aria-label="Chart"><svg viewBox="0 0 16 16"><path d="M1 3l4-2 6 2 4-2v12l-4 2-6-2-4 2zm4 0v10m6-8v10" /></svg></button>
+      <button id="pause" aria-label="Pause"><svg viewBox="0 0 16 16"><path d="M4 2h3v12H4zM9 2h3v12H9z" class="f"/></svg></button>
+    </div>
+    <div id="goal"><small>DIRECTIVE</small><span id="goaltext"></span></div>
+
+    <div id="boss" hidden><div class="bname"><b id="bossname"></b><span id="bosstitle"></span></div><div class="bbar"><i id="bosslag"></i><i id="bossfill"></i><u id="bossmarks"></u></div></div>
+
+    <div id="banner"><small id="bcode"></small><h2 id="bname"></h2><p id="bsub"></p></div>
+    <div id="shout"></div>
+    <div id="toasts" aria-live="polite"></div>
+    <div id="hint" hidden><kbd id="hintkey"></kbd><span id="hinttext"></span></div>
+    <button id="prompt" hidden><kbd data-k="use"></kbd><span id="prompttext"></span></button>
+    <div id="caption" hidden></div>
+    <div id="downed" hidden><b id="downhead">SIGNAL LOST</b><span id="downtext"></span><div class="meter"><i id="downfill"></i></div></div>
+    <div id="reticle" hidden></div>
+  </div>
+
+  <!-- ============ touch ============ -->
+  <div id="touch" data-game-controls hidden>
+    <div id="stickzone"><span>MOVE</span></div>
+    <div id="stick"><i></i></div>
+    <div id="pad">
+      <div class="tb big" id="t-slash" data-act="slash" role="button" aria-label="Slash"><svg viewBox="0 0 24 24"><path d="M20 3l-1 5L9 18l-3-3L16 5zM5 14l5 5M4 20l3-3"/></svg><span>CUT</span></div>
+      <div class="tb" id="t-dash" data-act="dash" role="button" aria-label="Flicker"><svg viewBox="0 0 24 24"><path d="M4 6l6 6-6 6M12 6l6 6-6 6"/></svg><span>DASH</span></div>
+      <div class="tb" id="t-shoot" data-act="shoot" role="button" aria-label="Fire"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="6"/><path d="M12 2v5M12 17v5M2 12h5M17 12h5"/></svg><span>FIRE</span></div>
+      <div class="tb sm" id="t-heal" data-act="heal" role="button" aria-label="Repair"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg><em id="t-kits">2</em></div>
+      <div class="tb sm" id="t-swap" data-act="swap" role="button" aria-label="Change sidearm" hidden><svg viewBox="0 0 24 24"><path d="M4 8h14l-4-4M20 16H6l4 4"/></svg></div>
+      <div class="tb sm hot" id="t-burst" data-act="burst" role="button" aria-label="Chorus" hidden><svg viewBox="0 0 24 24"><path d="M12 2v6M12 16v6M2 12h6M16 12h6M5 5l4 4M15 15l4 4M19 5l-4 4M9 15l-4 4"/></svg></div>
+    </div>
+  </div>
+
+  <!-- ============ dialogue ============ -->
+  <section id="talk" hidden>
+    <div class="talkbox">
+      <div class="talkhead"><span id="talkcode"></span><span id="talktitle"></span></div>
+      <canvas id="talkart" width="160" height="90"></canvas>
+      <p id="talktext"></p>
+      <button id="talknext" class="primary"><b>Continue</b><small id="talkcount"></small></button>
+    </div>
+  </section>
+
+  <!-- ============ chart / tinker ============ -->
+  <section id="chart" class="screen panelled" hidden>
+    <div class="crt">
+      <header><div class="tabs" role="tablist">
+        <button role="tab" id="tab-map" data-tab="map">Chart</button>
+        <button role="tab" id="tab-forge" data-tab="forge">Tinker</button>
+        <button role="tab" id="tab-mem" data-tab="mem">Memories</button>
+      </div><button id="chartclose" class="x" aria-label="Close">✕</button></header>
+      <div class="tabbody" id="body-map">
+        <div class="mapwrap"><canvas id="mapc" width="600" height="528"></canvas></div>
+        <aside class="scroll"><h3>Waylamps</h3><div id="padlist" class="list"></div><p class="note" id="mapnote"></p></aside>
+      </div>
+      <div class="tabbody" id="body-forge" hidden>
+        <div class="scroll wide"><div class="forgehead"><span><i class="ic fil"></i><b id="fil2">0</b> filament</span><span id="forgenote" class="note"></span></div><div id="uplist"></div></div>
+      </div>
+      <div class="tabbody" id="body-mem" hidden><div class="scroll wide"><div id="memlist"></div></div></div>
+    </div>
+  </section>
+
+  <!-- ============ pause ============ -->
+  <section id="pausemenu" class="screen panelled" hidden>
+    <div class="crt narrow">
+      <header><h2>Signal held</h2><span class="kicker" id="pausecode">STANDBY</span></header>
+      <p id="pausenote" class="note"></p>
+      <nav class="menu">
+        <button id="resume" class="primary"><b>Resume</b></button>
+        <button id="openchart"><b>Chart &amp; Tinker</b></button>
+        <button id="unstuck"><b>Return to waylamp</b></button>
+        <div class="row"><button id="help2">Manual</button><button id="settings2">Settings</button></div>
+        <button id="quit"><b>End session</b><small id="quitsub"></small></button>
+      </nav>
+    </div>
+  </section>
+
+  <!-- ============ results ============ -->
+  <section id="results" class="screen panelled" hidden>
+    <div class="crt narrow">
+      <header><h2 id="rtitle">Session closed</h2><span class="kicker" id="rkicker"></span></header>
+      <div class="rscore"><div><small>RADIANCE</small><b id="rscore">0</b></div><div class="rank" id="rrank">C</div></div>
+      <dl id="rstats"></dl>
+      <p id="rnote" class="note"></p>
+      <nav class="menu">
+        <button id="again" class="primary"><b id="againlabel">Continue</b></button>
+        <button id="home"><b>Title</b></button>
+        <span id="host2"></span>
+      </nav>
+    </div>
+  </section>
+
+  <dialog id="dlg-settings" class="dlg crt">
+    <header><h2>Settings</h2><button class="x" data-close aria-label="Close">✕</button></header>
+    <div class="scroll" id="setlist"></div>
+  </dialog>
+  <dialog id="dlg-help" class="dlg crt">
+    <header><h2>Field manual</h2><button class="x" data-close aria-label="Close">✕</button></header>
+    <div class="scroll" id="helpbody"></div>
+  </dialog>
+</div>
+<noscript><p class="noscript">Princess Flickerbeams needs JavaScript and WebGL 2.</p></noscript>
+</body>
+</html>
