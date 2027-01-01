@@ -603,6 +603,14 @@ export const registry = new Map([
   ['grand-theft-raccoon', { liveModes: { 'keys-v1': coast } }],
   ['lantern-pop', { liveModes: { 'river-v1': lanternRoom(exact, integer) } }],
   ['one-more-hug', { liveModes: { 'nursery-v1': nursery } }],
+  ['tax-advisor', { liveModes: { 'desk-v1': {
+    max: 6,
+    validate: (s, prev) => exact(s, 'run', 'n', 'score', 'health', 'last') &&
+      integer(s.run, 1, 1_000_000) && integer(s.n, 0, 12) && integer(s.score, 0, 20_000) &&
+      integer(s.health, 0, 3) && integer(s.last, 0, 3) &&
+      (!prev || s.run > prev.run || s.run === prev.run && s.n >= prev.n && s.score >= prev.score &&
+        s.health <= prev.health),
+  } } }],
   ['arch-600', {
     liveModes: { 'crossing-v1': arch, 'crossing-v2': crossing, 'crossing-v3': crossingV3 },
     boards: {

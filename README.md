@@ -29,6 +29,7 @@ games/grand-theft-raccoon/   Grand Theft Raccoon: open-world co-op heists in the
 games/lantern-pop/           Lantern Pop: riverside raccoon bubble shooter, solo or turn-based co-op (ES modules, Canvas 2D, SVG + Web Audio)
 games/chalk-walk/            Chalk Walk: relaxed solo chalking and live three-row sidewalk battles (plain ES modules, Canvas 2D + Web Audio)
 games/one-more-hug/          One More Hug: a 31-second cooperative bedtime rhythm game (ES modules, Canvas 2D + Web Audio)
+games/tax-advisor/           Hold the File: catch bad Canadian income-tax claims before they reach the client (a game, not tax advice)
 games/ping-zero/             Ping Zero: stealth sonar hunt in the Mariana Trench (plain ES modules, Canvas 2D + Web Audio)
 games/wingline/              Wingline: Dubai BASE jump, 18 wingsuit gates and a precision parachute landing (ES modules + local Three.js)
 games/maker-drift/           Maker Drift: live sandworm cutoff battles on Arrakis (ES modules + WebGL 2 + Web Audio)
@@ -129,6 +130,14 @@ Open `/games/one-more-hug/` on `serve-realtime`. Tap anywhere, click, or press S
 Play starts before the SDK loads. Up to four players share `nursery-v1` with independent starts. Each Perfect gives the other players one spare star to cover a missed pat or tuck. Spares do not stack or award Perfect. Scores are casual; only best stars (`one-more-hug.best-v1`) and preferences (`one-more-hug.settings-v1`) are stored locally. No score submissions or cloud saves.
 
 Run `node --test tests/one-more-hug/*.test.mjs` and `test-realtime`. Against `serve-realtime`, run headless Bombadil with `--instrument-javascript inline --exit-on-violation` on `/games/one-more-hug/` with `tests/one-more-hug/{spec,flow.spec}.ts` for two minutes each and `catalog.spec.ts` from `/` and `/games/` at 1024×1100 for 25 seconds each. Run `node tests/one-more-hug/browser.mjs` separately with `CHROME` and `playwright-core` on `NODE_PATH` for two independent profiles and a full offline touch run. Set `HUG_URL` to use another local port.
+
+### Hold the File
+
+Open `/games/tax-advisor/` on `serve-realtime`. This is a game, not tax advice. Read each claim from an online post, a short clip or a confident model answer. **Catch** a claim that contradicts published CRA guidance. **Clear** a claim that matches it. **Check CRA** spends one of three desk checks to show the published rule. A wrong stamp or a timeout marks the client file; three marks ends the day. X or Left catches, Enter or Right clears, C checks, Esc pauses and M mutes.
+
+Play starts locally, including offline. Up to six advisors share `desk-v1` on `/realtime/v1/` via `/sdk/labs.js`. Each advisor keeps their own file; peers show casual claim counts. Only the best score (`tax-advisor.best-v1`) and preferences (`tax-advisor.settings-v1`) stay on the device. No score submissions or cloud saves. Rules in the game are restated from canada.ca and can change.
+
+Run `node --test tests/tax-advisor/*.test.mjs tests/games-touch-lock.test.mjs`. Against a local server, run headless Bombadil with `--instrument-javascript inline --exit-on-violation` on `/games/tax-advisor/` with `tests/tax-advisor/{spec,flow.spec}.ts` for two minutes each and `catalog.spec.ts` from `/` and `/games/` at 1024×1100 for 25 seconds each.
 
 ### Ping Zero
 
