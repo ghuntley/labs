@@ -411,7 +411,7 @@ export class Game {
     const scoreOf = t => {
       const dx = t.x - p.pos.x, dy = t.y - p.pos.y, dz = t.z - p.pos.z, d = len3(dx, dy, dz) || 1;
       const c = (dx * p.f.x + dy * p.f.y + dz * p.f.z) / d;
-      return (1 - c) * 3000 + d * 0.6 - (t.obj ? 500 : 0) + (t.sub && !t.obj ? 900 : 0);
+      return (1 - c) * 3000 + d * 0.6 - (t.obj ? (t.sub ? 500 : 1400) : 0) + (t.sub && !t.obj ? 900 : 0);
     };
     if (inp.cycle) {
       const list = [...this.targets.values()].filter(t => t.open).sort((a, b) => scoreOf(a) - scoreOf(b));

@@ -12,7 +12,7 @@ export const R = {
 export const KINDS = [
   { id: 'fighter', name: 'TIE Fighter', hp: 60, pts: 100, r: 7, speed: 125, turn: 1.05, dmg: 1 },
   { id: 'interceptor', name: 'TIE Interceptor', hp: 50, pts: 150, r: 7, speed: 160, turn: 1.4, dmg: 1 },
-  { id: 'bomber', name: 'TIE Bomber', hp: 220, pts: 400, r: 9, speed: 95, turn: 0.6, dmg: 0.6, heavy: true },
+  { id: 'bomber', name: 'TIE Bomber', hp: 160, pts: 400, r: 9, speed: 95, turn: 0.6, dmg: 0.6, heavy: true },
   { id: 'ace', name: 'TIE Ace', hp: 550, pts: 2000, r: 9, speed: 155, turn: 1.45, dmg: 1.4, heavy: true },
 ];
 export const KIND = Object.fromEntries(KINDS.map((k, i) => [k.id, i]));
@@ -76,7 +76,7 @@ export function startStage(b, n, phase = 0, prog = 0) {
 
 function enterPhase(b, i) {
   const ph = SECTORS[b.si].phases[i];
-  b.ph = i; b.prog = 0; b.spawnT = 1; b.wave = 0; b.spawned = 0;
+  b.ph = i; b.prog = 0; b.spawnT = 1; b.wave = 0; b.spawned = 0; b.bombT = 0;
   const extra = crew(b) - 1;
   if (ph.kind === 'strike') b.goal = subsOf(b.si).filter(s => s.phase === i).length;
   else if (ph.kind === 'hunt') b.goal = ph.n + Math.min(extra, 2);
@@ -157,7 +157,8 @@ function director(b, dt) {
   let cap = ph.cap + extra * 2 + tierOf(b.n);
   if (ph.kind === 'clear') cap = Math.min(cap, b.goal - b.prog + 1);
   const objs = b.en.filter(e => e.obj).length;
-  if (ph.kind === 'defend' && objs < 4 + extra && b.prog + objs < b.goal) {
+  if (ph.kind === 'defend' && objs < 3 + extra && b.prog + objs < b.goal && (objs === 0 || b.time >= (b.bombT || 0))) {
+    b.bombT = b.time + T.bomberWaveGapS;
     const ally = S.caps.find(c => c.side === 0);
     const [x, y, z] = clampIn(S, ally.x + range(b, -1800, 600), ally.y + 150, ally.z - 2600);
     const n = Math.min(2, b.goal - b.prog - objs);
@@ -294,11 +295,16 @@ function flyEnemy(b, e, dt) {
     }
     case AI.BOMB: {
       const c = S.caps.find(q => q.side === 0);
-      const a = e.age * 0.12 + e.ph;
-      tx = c.x + Math.cos(a) * 380; ty = c.y + 170; tz = c.z + Math.sin(a) * 380;
+      const a = e.age * 0.15 + e.ph;
+      tx = c.x + Math.cos(a) * 520; ty = c.y + 260; tz = c.z + Math.sin(a) * 520;
       const d = Math.hypot(c.x - e.x, c.y - e.y, c.z - e.z);
       if (d > 1200) speed *= 1.9;
-      if (d < 750 && b.st === ST.FIGHT) { e.fire = 2; b.ally = Math.max(0, b.ally - dt * 1.6); }
+      if (d < 800 && b.st === ST.FIGHT) {
+        e.fire = 2;
+        b.ally = Math.max(0, b.ally - dt * T.bomberDamagePerS * (1 + 0.15 * tierOf(b.n)) / (1 + 0.3 * (crew(b) - 1)));
+        // the cruiser's guns wear bombers down, so a straggler is easier to finish
+        e.hp = Math.max(1, e.hp - dt * T.cruiserFlakPerS * e.max / K.hp);
+      }
       break;
     }
   }

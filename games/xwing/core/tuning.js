@@ -92,6 +92,9 @@ export const T = {
   crashDamage: 30,
   crashMercyS: 1.2,
   livesPerBattle: 5,
+  bomberDamagePerS: 0.5,      // cruiser health (of 100) each bomber in range removes
+  bomberWaveGapS: 8,
+  cruiserFlakPerS: 4,       // damage per second the cruiser's guns deal to each bomber in range
 
   // enemies
   enemyBoltSpeedMps: 620,

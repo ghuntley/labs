@@ -151,3 +151,16 @@ for (let si = 0; si < 3; si++) test(`an autopilot can win ${W.SECTORS[si].name}`
   for (let i = 0; i < 30 * 600 && !end; i++) { g.update(1 / 30, ap.fly(g, 1 / 30)); end = g.events.find(e => e.type === 'end'); g.events.length = 0; }
   assert.ok(end?.won, `won after ${g.time.toFixed(0)} s (phase ${g.view.ph}, ${g.view.pr}/${g.view.go})`);
 });
+
+test('the cruiser holds out long enough for a pilot to reach the bombers', () => {
+  const g = new Game({ seed: 5, stage: 0, phase: 1 }); g.god = true;
+  let t = 0; while (g.b.st !== B.ST.LOST && t < 200) { g.update(1 / 30, emptyInput()); g.events.length = 0; t += 1 / 30; }
+  assert.equal(g.b.st, B.ST.LOST, 'ignored bombers eventually destroy the cruiser');
+  assert.ok(t > 55, `cruiser lasted ${t.toFixed(0)} s`);
+});
+
+for (const seed of [13, 28, 39]) test(`an imperfect pilot can defend the cruiser (seed ${seed})`, () => {
+  const g = new Game({ seed, stage: 0, phase: 1 }), ap = new Autopilot(0.8);
+  for (let i = 0; i < 30 * 200 && g.b.st < B.ST.GAP; i++) { const I = ap.fly(g, 1 / 30); if (g.time % 5 > 3) I.fire = I.torpedo = false; g.update(1 / 30, I); g.events.length = 0; }
+  assert.equal(g.b.st, B.ST.GAP);
+});
