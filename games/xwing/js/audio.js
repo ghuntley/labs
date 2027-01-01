@@ -4,7 +4,8 @@ import { Cues } from './cues.js';
 import { SFX, SR } from './synth.js';
 
 const LOOPS = { theme: 16 * 4 * 60 / 84, battle: 32 * 4 * 60 / 132, lead: 32 * 4 * 60 / 132 };
-const url = n => new URL(`../assets/${n}.mp3`, import.meta.url).href;
+const REV = '438dfd0b'; // set by tests/xwing/stamp.mjs
+const url = n => new URL(`../assets/${n}.mp3?v=${REV}`, import.meta.url).href;
 
 export class Sound {
   constructor({ muted = false, music = 0.7, sfx = 0.9 } = {}) {

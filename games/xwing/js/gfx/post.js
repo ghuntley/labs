@@ -200,7 +200,8 @@ export class Post {
         }
         #endif
         c*=uExp;
-        c+=uFlashCol*uFx.z;
+        // a flash mostly lifts exposure, so black space doesn't turn grey
+        c=c*(1.+uFlashCol*uFx.z*5.)+uFlashCol*vec3(1.,.8,.6)*uFx.z*.08;
         // grade in scene light
         float L=luma(c);
         c*=mix(uShadowTint,uHighTint,smoothstep(.02,1.2,L));

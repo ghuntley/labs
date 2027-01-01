@@ -2,7 +2,8 @@
 import * as THREE from './three.js';
 
 const base = new URL('../../assets/', import.meta.url);
-export const assetUrl = name => new URL(name, base).href;
+const REV = 'efc3a7e8'; // set by tests/xwing/stamp.mjs
+export const assetUrl = name => new URL(`${name}?v=${REV}`, base).href;
 
 export async function inflate(buf) {
   const stream = new Blob([buf]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
