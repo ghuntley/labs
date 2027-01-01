@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#1a1040">
+  <meta name="description" content="Ludicrous Compute: a cartoon parody showdown. Help Elon out-grab Dario for GPUs across five ridiculous benchmarks, solo or in live co-op.">
+  <title>Ludicrous Compute · Labs</title>
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="preload" href="assets/bungee.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/rubik.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="../touch-lock.css">
+  <script data-cfasync="false" type="module" src="../touch-lock.js"></script>
+  <script data-cfasync="false" type="module" src="js/main.js"></script>
+</head>
+<body>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <symbol id="i-sound" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3z" fill="currentColor"/><path d="M16 8.5q3 3.5 0 7M18.5 5.5q6 6.5 0 13"/></symbol>
+    <symbol id="i-mute" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3z" fill="currentColor"/><path d="M16 9l6 6M22 9l-6 6"/></symbol>
+    <symbol id="i-gear" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.5"/><circle cx="9" cy="17" r="2.5"/></symbol>
+    <symbol id="i-pause" viewBox="0 0 24 24"><path d="M8.5 5v14M15.5 5v14" stroke-width="4.5"/></symbol>
+    <symbol id="i-help" viewBox="0 0 24 24"><path d="M8.5 8.5a3.5 3.5 0 1 1 5 3.2c-1 .6-1.5 1.2-1.5 2.8M12 18.5v.5" stroke-width="3"/></symbol>
+  </svg>
+
+  <main id="game" data-game-controls aria-label="Ludicrous Compute arena">
+    <canvas id="view"></canvas>
+  </main>
+  <div id="safe" aria-hidden="true"></div>
+  <p id="announce" class="sr" aria-live="polite"></p>
+
+  <div id="touch" data-game-controls hidden>
+    <div id="stickZone"><div id="stick"><div id="knob"></div></div></div>
+    <div id="pad">
+      <div id="tPost" class="tbtn" role="button" aria-label="Post"><svg viewBox="0 0 24 24"><path d="M4 5h16v11h-9l-5 4v-4H4z" fill="currentColor"/></svg><b>POST</b></div>
+      <div id="tBoost" class="tbtn" role="button" aria-label="Boost"><svg viewBox="0 0 24 24"><path d="M14 2 5 14h6l-2 8 10-13h-6z" fill="currentColor"/></svg><b>BOOST</b><i id="tCharges">2</i></div>
+    </div>
+  </div>
+
+  <nav id="bar" aria-label="Game controls">
+    <span id="net" hidden><i></i><b id="netText">Offline</b></span>
+    <button id="help" class="round" aria-label="How to play" title="How to play"><svg><use href="#i-help"/></svg></button>
+    <button id="settings" class="round" aria-label="Settings" title="Settings"><svg><use href="#i-gear"/></svg></button>
+    <button id="mute" class="round" aria-label="Mute" aria-pressed="false" title="Mute (M)"><svg><use href="#i-sound"/></svg></button>
+    <button id="pause" class="round" aria-label="Pause" title="Pause (Esc)" hidden><svg><use href="#i-pause"/></svg></button>
+  </nav>
+
+  <section id="title" class="screen" hidden>
+    <div class="titleBox">
+      <p class="kicker"><span class="e">ELON</span> vs <span class="d">DARIO</span></p>
+      <h1 class="logo"><span>Ludicrous</span><span>Compute</span></h1>
+      <p class="tag">Grab GPUs. Dodge the safety reviews. Out&#8209;scale Dario.</p>
+      <div class="menu">
+        <button id="play" class="big go"><span id="playText">Play</span><small id="playSub">Five-round cup</small></button>
+        <button id="coop" class="big alt"><span>Live co-op</span><small>Up to 4 on Team Elon</small></button>
+        <div class="row">
+          <button id="rounds" class="mid">Rounds</button>
+          <button id="wardrobe" class="mid">Outfits</button>
+        </div>
+        <div id="boardHost" class="host"></div>
+      </div>
+      <p id="record" class="record"></p>
+    </div>
+    <p class="fine">A cartoon parody. All dialogue and events are made up. Not affiliated with anyone depicted.</p>
+  </section>
+
+  <section id="result" class="screen dim" hidden>
+    <div class="card">
+      <p id="resKicker" class="kicker"></p>
+      <h2 id="resTitle"></h2>
+      <div class="versus"><b id="resA" class="e"></b><span id="resRank" class="rank"></span><b id="resB" class="d"></b></div>
+      <p id="resWhy" class="why"></p>
+      <dl id="resStats" class="stats"></dl>
+      <p class="total"><span id="resTotalLabel">Cup score</span> <b id="resTotal">0</b></p>
+      <p id="resUnlock" class="unlock" hidden></p>
+      <div class="menu">
+        <button id="next" class="big go"><span>Next round</span></button>
+        <div class="row"><button id="home" class="mid">Menu</button></div>
+        <div id="boardHost2" class="host"></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="perks" class="screen dim" hidden>
+    <div class="perkWrap">
+      <p class="kicker" id="perkKicker">Funding round</p>
+      <h2>Pick one upgrade</h2>
+      <div id="perkList" class="perks"></div>
+      <p id="owned" class="owned"></p>
+    </div>
+  </section>
+
+  <section id="podium" class="screen dim" hidden>
+    <div class="card">
+      <p id="podKicker" class="kicker">Live co-op</p>
+      <h2 id="podTitle"></h2>
+      <div class="versus"><b id="podA" class="e"></b><span class="vs">vs</span><b id="podB" class="d"></b></div>
+      <ol id="standings"></ol>
+      <p id="podNext" class="why"></p>
+      <div class="row"><button id="skip" class="mid go">Next round</button><button id="leave" class="mid">Leave</button></div>
+    </div>
+  </section>
+
+  <dialog id="pauseMenu" class="card" aria-labelledby="pauseTitle">
+    <h2 id="pauseTitle">Paused</h2>
+    <p id="pauseNote" class="why"></p>
+    <div class="menu">
+      <button id="resume" class="big go"><span>Resume</span></button>
+      <button id="restart" class="mid">Restart round</button>
+      <div class="row"><button id="pauseHelp" class="mid">How to play</button><button id="pauseSettings" class="mid">Settings</button></div>
+      <button id="quit" class="mid">Quit to menu</button>
+    </div>
+  </dialog>
+
+  <dialog id="roundsMenu" class="card" aria-labelledby="roundsTitle">
+    <h2 id="roundsTitle">Choose a round</h2>
+    <p class="why">Start from any round you've reached. Only full cups from round 1 count for the leaderboard.</p>
+    <div id="roundList" class="list"></div>
+    <fieldset class="seg"><legend>Challenge</legend>
+      <label><input type="radio" name="diff" value="chill"><span>Relaxed</span></label>
+      <label><input type="radio" name="diff" value="normal"><span>Standard</span></label>
+      <label><input type="radio" name="diff" value="hard"><span>Spicy</span></label>
+    </fieldset>
+    <p class="small">Relaxed runs stay off the leaderboard.</p>
+    <button class="big go" data-close><span>Done</span></button>
+  </dialog>
+
+  <dialog id="wardrobeMenu" class="card" aria-labelledby="wardTitle">
+    <h2 id="wardTitle">Outfits</h2>
+    <div id="lookList" class="looks"></div>
+    <button class="big go" data-close><span>Looking sharp</span></button>
+  </dialog>
+
+  <dialog id="helpMenu" class="card wide" aria-labelledby="helpTitle">
+    <h2 id="helpTitle">How to win</h2>
+    <p class="lead">Haul more compute to your <b class="e">blue rocket pad</b> than Dario hauls to his <b class="d">orange spark pad</b>.</p>
+    <ul class="howto">
+      <li><canvas data-ico="gpu" width="96" height="96"></canvas><div><b>Grab and bank</b>Run over GPUs, then carry them home. Hauls of 3, 6 and 10 score ×1.25, ×1.5 and ×2, but heavy hauls slow you down.</div></li>
+      <li><canvas data-ico="boost" width="96" height="96"></canvas><div><b>Boost <kbd data-key="boost">Space</kbd></b>Dash, hop guardrails and slip through danger. A last-moment escape is a close call and refunds the charge. Boost past Dario to yoink chips off his stack.</div></li>
+      <li><canvas data-ico="post" width="96" height="96"></canvas><div><b>Post <kbd data-key="post">E</kbd></b>Fire a hot take. It scoops up chips on the way, makes Dario stop to reply, interrupts his thinking and pops his bubbles.</div></li>
+      <li><canvas data-ico="fire" width="96" height="96"></canvas><div><b>Go viral</b>Fill the hype meter, then press Post. For seven seconds every chip flies straight home and boosts are free.</div></li>
+      <li><canvas data-ico="gold" width="96" height="96"></canvas><div><b>Loot</b>Golden GPUs are worth five. Purple racks are worth three. Batteries refill your boost and post. Tokens score on the spot.</div></li>
+      <li><canvas data-ico="warn" width="96" height="96"></canvas><div><b>Dario's playbook</b>Leave marked zones before they land or you'll spill chips. Scoop them back up! Walk around 429 slow zones.</div></li>
+      <li><canvas data-ico="coop" width="96" height="96"></canvas><div><b>Live co-op</b>It's a simulation, so everyone gets to be an Elon. Share one score and one hype meter, bank right after a teammate for a sync bonus, and touch stuck teammates to free them.</div></li>
+    </ul>
+    <p class="small keysHelp">Move with WASD or arrow keys. Right click also boosts; left click posts toward the cursor. Gamepads work too. Esc pauses, M mutes, R restarts.</p>
+    <button class="big go" data-close><span>Got it</span></button>
+  </dialog>
+
+  <dialog id="settingsMenu" class="card" aria-labelledby="setTitle">
+    <h2 id="setTitle">Settings</h2>
+    <div class="opts">
+      <label>Music <input type="range" id="oMusic" min="0" max="1" step="0.1"></label>
+      <label>Sound effects <input type="range" id="oSfx" min="0" max="1" step="0.1"></label>
+      <label>Screen shake <input type="range" id="oShake" min="0" max="1" step="0.1"></label>
+      <label>Flashes <input type="range" id="oFlash" min="0" max="1" step="0.1"></label>
+      <label>Camera motion <input type="range" id="oMotion" min="0" max="1" step="0.1"></label>
+      <label>Solo game speed <select id="oSpeed"><option value="1">100%</option><option value="0.9">90%</option><option value="0.8">80%</option><option value="0.7">70%</option><option value="0.6">60%</option></select></label>
+      <label>Vibration <input type="checkbox" id="oVibe"></label>
+      <label>Hints <input type="checkbox" id="oHints"></label>
+      <label>Sound captions <input type="checkbox" id="oCaptions"></label>
+      <label>Larger HUD <input type="checkbox" id="oBig"></label>
+      <label>Aim assist for posts <input type="checkbox" id="oAssist"></label>
+      <label>Auto-fire Go Viral <input type="checkbox" id="oAutoViral"></label>
+      <label>Swap touch sides <input type="checkbox" id="oSwap"></label>
+    </div>
+    <p class="small">Slower solo speeds are unranked.</p>
+    <details id="binds"><summary>Keyboard controls</summary><div id="bindList"></div><p id="bindNote" class="small" role="status"></p><button id="bindReset" class="mid">Reset keys</button></details>
+    <button class="big go" data-close><span>Done</span></button>
+  </dialog>
+  <noscript><p class="nojs">Ludicrous Compute needs JavaScript to boot its cluster.</p></noscript>
+</body>
+</html>

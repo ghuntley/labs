@@ -52,6 +52,15 @@ buildNpmPackage {
     # Expedition rounds advance identically offline and on the hub.
     mkdir -p $out/games/earth/js
     cp ${../games/earth/js/rules.js} $out/games/earth/js/rules.js
+    # Ludicrous Compute's co-op arena, shared with offline play.
+    cup=$out/games/ai-showdown/js
+    mkdir -p "$cup"
+    cp ${../games/ai-showdown/js/ai.js} "$cup/ai.js"
+    cp ${../games/ai-showdown/js/arena.js} "$cup/arena.js"
+    cp ${../games/ai-showdown/js/records.js} "$cup/records.js"
+    cp ${../games/ai-showdown/js/rules.js} "$cup/rules.js"
+    cp ${../games/ai-showdown/js/sim.js} "$cup/sim.js"
+    cp ${../games/ai-showdown/js/tuning.js} "$cup/tuning.js"
     # Use the exact same shot solver on the hub and in the browser preview.
     rules=$out/games/lantern-pop/js
     mkdir -p "$rules"
