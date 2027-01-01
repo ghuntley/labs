@@ -1,0 +1,77 @@
+{
+  "narrator": {
+    "intro": [
+      "The coast highway gets strange after midnight. Tonight, it gets stranger.",
+      "What you're about to see was filmed from a patrol car. Nobody has explained it since."
+    ],
+    "ch1": ["The chase runs north past Point Mugu, and the roadblocks are waiting."],
+    "ch2": ["On the cliffs of Big Sur, the police bring in a helicopter."],
+    "ch3": ["Then the fog rolls in. And something heavier joins the hunt."],
+    "ch4": ["Every unit on the coast is closing in. This time, he doesn't hide. He runs."],
+    "feint": [
+      "He eases onto the shoulder, as if he's giving up. Then all hell breaks loose.",
+      "The oldest trick on the road. And they fall for it again."
+    ],
+    "surge": [
+      "Back on the straight, he shows off a speed no engine should have.",
+      "The radar reads four hundred. The officers stop trusting the radar.",
+      "That isn't acceleration. That's something else."
+    ],
+    "vanish": [
+      "For one long second, the car simply isn't there.",
+      "Gone. Into thin air.",
+      "Watch closely. You still won't see how he does it."
+    ],
+    "perfect": [
+      "A blink later, and it would have been over.",
+      "He waits until the very last instant."
+    ],
+    "possess": [
+      "Now he drives like a man possessed.",
+      "Whatever is behind that wheel has taken over."
+    ],
+    "riftAhead": ["In a moment, he's going to turn off this road. And off the map."],
+    "watch": ["Watch."],
+    "riftExit": [
+      "And just like that, he's back.",
+      "Where did he go? The tape doesn't say."
+    ],
+    "takedown": [
+      "Another cruiser out of the chase.",
+      "The department will be paying for that one.",
+      "He leaves them spinning in the dark."
+    ],
+    "bait": ["The officers chase a shadow, and find the guardrail."],
+    "chain": ["He weaves through traffic like it isn't moving."],
+    "ghosted": ["A solid wall of police. He drives straight through it."],
+    "fence": ["A fence across the highway. There's no way out. Or is there?"],
+    "escape": ["The fence is untouched. All that remains are two fading taillights. The one they call the Ghost Driver."],
+    "escapeTorn": ["He tears through the fence and disappears into the night."],
+    "busted": [
+      "Tonight, for once, the tape ends with the car in custody.",
+      "Even ghosts run out of road."
+    ],
+    "low": ["The red car is starting to fade."],
+    "pack": ["Tonight there isn't one ghost on this highway. There's a whole pack of them."],
+    "packWin": ["One ghost outran all the others."],
+    "glimpse": ["One officer swears he saw the driver's face. Just one red eye."]
+  },
+  "dispatch": {
+    "dStart": ["All units, red sports car northbound on Highway One."],
+    "dBlock": ["Roadblock is set. Repeat, roadblock is set.", "Units in position ahead. Box him in."],
+    "dSealed": ["Full closure ahead. Every lane is blocked."],
+    "dSpikes": ["Spike strip deployed."],
+    "dHeli": ["Air unit is overhead. We have eyes on him."],
+    "dHeavy": ["Armored unit is rolling."],
+    "dEnforcer": ["Command is sending the Enforcer. All units, stand clear."],
+    "dLost": ["All units, be advised, we have lost visual."]
+  },
+  "cop": {
+    "cChase": ["I've got him. Moving in!", "Pull over! Pull over now!", "He's not slowing down!"],
+    "cRam": ["Going for the pit maneuver!"],
+    "cGone": ["Where did he go?", "Dispatch, he's gone! He's just gone!"],
+    "cDown": ["I'm hit! Officer down!", "Mayday! Car twelve is out!"],
+    "cFast": ["I can't keep up with this thing!"],
+    "cFeint": ["He's pulling over. I think we've got him."]
+  }
+}

@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Ghost Driver · Supernatural speed on the coast highway</title>
+<meta name="description" content="Ghost Driver is a nocturnal arcade chase. Outrun the highway patrol in a haunted red supercar, surge to impossible speed and vanish through roadblocks, solo or in a live pack.">
+<meta name="theme-color" content="#03060c">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="preload" href="assets/knewave.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="preload" href="assets/barlow-800i.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="../touch-lock.css">
+<script data-cfasync="false" type="module" src="../touch-lock.js"></script>
+<script data-cfasync="false" type="module" src="js/main.js"></script>
+</head>
+<body data-screen="loading">
+<div id="game">
+  <canvas id="scene" aria-label="Ghost Driver road view"></canvas>
+  <canvas id="hudc" aria-hidden="true"></canvas>
+
+  <div id="tape" aria-hidden="true"><span class="rec">● REC</span><span id="tapetime">OCT 31 1986  02:13:07</span><span class="unit">UNIT 86 · PCH NORTH</span><span id="tapespeed"></span></div>
+
+  <div id="hud" hidden>
+    <section id="tl">
+      <div class="lbl">Score</div>
+      <div id="score">0</div>
+      <div id="chainrow"><b id="mult">×1</b><span id="chain"></span></div>
+      <div class="bar thin"><i id="chainbar"></i></div>
+      <div id="feed" aria-live="polite"></div>
+    </section>
+    <section id="tc">
+      <div id="where"><span id="chname"></span><b id="clock"></b></div>
+      <div class="bar route"><i id="route"></i><em id="routemark"></em></div>
+      <div id="boss" hidden><div class="row"><b>ENFORCER</b><span id="bosshint">Surge or vanish into it</span></div><div id="bosspips"></div></div>
+      <div id="warn" role="status"></div>
+    </section>
+    <section id="tr">
+      <div class="row"><span id="net" class="pill">SOLO</span><button id="pause" aria-label="Pause" title="Pause (Esc)"><svg viewBox="0 0 24 24"><path d="M6 5h4.5v14H6zM13.5 5H18v14h-4.5z"/></svg></button></div>
+      <ol id="standings" aria-label="Standings"></ol>
+    </section>
+
+    <section id="bl">
+      <div class="meter m-hp"><span class="lbl"><svg viewBox="0 0 16 16"><path d="M8 1a6 6 0 0 0-6 6v8l2-1.6L6 15l2-1.6L10 15l2-1.6 2 1.6V7a6 6 0 0 0-6-6zM6 8.5A1.3 1.3 0 1 1 6 6a1.3 1.3 0 0 1 0 2.5zm4 0A1.3 1.3 0 1 1 10 6a1.3 1.3 0 0 1 0 2.5z"/></svg>Presence</span><div class="bar big"><i id="hplag"></i><i id="hp"></i></div><b id="hpv">100</b></div>
+      <div class="meter m-sp"><span class="lbl"><svg viewBox="0 0 16 16"><path d="M9.5 0 2 9h4.5L5.5 16 14 6.5H9z"/></svg><span id="splbl">Surge</span><kbd data-key="surge"></kbd></span><div class="bar big"><i id="sp"></i><u></u></div><b id="spv"></b></div>
+      <div class="meter m-dr"><span class="lbl"><svg viewBox="0 0 16 16"><path d="M8 3C4 3 1.3 6 0 8c1.3 2 4 5 8 5s6.7-3 8-5c-1.3-2-4-5-8-5zm0 8a3 3 0 1 1 0-6 3 3 0 0 1 0 6z"/></svg><span id="drlbl">Dread</span></span><div class="bar"><i id="dr"></i></div><b></b></div>
+    </section>
+
+    <section id="br">
+      <div id="charges"><span class="lbl">Vanish <kbd data-key="vanish"></kbd></span><div id="pips"><i><s></s></i><i><s></s></i></div></div>
+      <div id="gauge"><b id="mph">0</b><span>MPH</span></div>
+      <div id="state"></div>
+    </section>
+
+    <div id="pop"><b id="poptitle"></b><span id="poppts"></span></div>
+    <div id="banner"><div id="bkick"></div><div id="btitle"></div><div id="bsub"></div></div>
+    <div id="hint"></div>
+    <div id="caption" aria-live="polite"><b id="capwho"></b><span id="captext"></span></div>
+    <div id="podium" hidden>
+      <div class="kicker">Heat complete</div>
+      <h2 id="ptitle"></h2>
+      <ol id="plist"></ol>
+      <p id="pnext"></p>
+      <button id="pleave"><b>Leave the pack</b></button>
+    </div>
+  </div>
+
+  <div id="touch" data-game-controls hidden>
+    <div id="steerzone"><div id="stick" aria-label="Steering"><i></i></div></div>
+    <div id="arrows">
+      <button data-act="left" aria-pressed="false" aria-label="Steer left"><svg viewBox="0 0 24 24"><path d="M15 4 7 12l8 8z"/></svg></button>
+      <button data-act="right" aria-pressed="false" aria-label="Steer right"><svg viewBox="0 0 24 24"><path d="m9 4 8 8-8 8z"/></svg></button>
+    </div>
+    <div id="pads">
+      <button data-act="brake" id="t-brake" aria-pressed="false" aria-label="Brake and feint"><svg viewBox="0 0 24 24"><path d="M4 5h16v4H4zm3 6h10v4H7zm3 6h4v4h-4z"/></svg><span>Feint</span></button>
+      <button data-act="surge" id="t-surge" aria-pressed="false" aria-label="Surge"><svg viewBox="0 0 24 24"><path d="M14 1 4 14h6l-1.5 9L20 9.5h-6.5z"/></svg><span>Surge</span></button>
+      <button data-act="vanish" id="t-vanish" aria-pressed="false" aria-label="Vanish"><svg viewBox="0 0 24 24"><path d="M12 2a8 8 0 0 0-8 8v12l2.7-2.2L9.3 22 12 19.8l2.7 2.2 2.6-2.2L20 22V10a8 8 0 0 0-8-8zM9 12a1.8 1.8 0 1 1 0-3.6A1.8 1.8 0 0 1 9 12zm6 0a1.8 1.8 0 1 1 0-3.6 1.8 1.8 0 0 1 0 3.6z"/></svg><span>Vanish</span><b id="t-count">2</b></button>
+    </div>
+  </div>
+
+  <main id="title" class="screen" hidden>
+    <div class="brand">
+      <div class="kicker">Pacific Coast Highway · 2:13 AM</div>
+      <h1 aria-label="Ghost Driver"><span class="l1">Gh<span class="eye">o</span>st</span><span class="l2">Driver</span></h1>
+      <p class="tag">They can’t catch what isn’t there.</p>
+    </div>
+    <nav class="menu" aria-label="Main menu">
+      <button id="solo" class="primary"><b>Escape</b><small id="solosub">Five stretches of coast. One way out.</small></button>
+      <button id="play"><b>Live pack</b><small id="playsub">Two-minute heats with up to five other ghosts</small></button>
+      <div class="trio">
+        <button id="garage"><b>Garage</b></button>
+        <button id="help"><b>How to play</b></button>
+        <button id="settings"><b>Settings</b></button>
+      </div>
+      <span id="host"></span>
+    </nav>
+    <footer id="record"></footer>
+    <div id="keys" class="keys"></div>
+  </main>
+
+  <section id="pausemenu" class="screen modal" hidden aria-label="Paused">
+    <div class="panel">
+      <div class="kicker">❚❚ Tape paused</div>
+      <h2>Paused</h2>
+      <p id="pausenote"></p>
+      <nav class="menu">
+        <button id="resume" class="primary"><b>Resume</b></button>
+        <button id="restart"><b>Restart</b></button>
+        <div class="pair"><button id="settings2"><b>Settings</b></button><button id="help2"><b>How to play</b></button></div>
+        <button id="quit"><b>Quit to menu</b></button>
+      </nav>
+    </div>
+  </section>
+
+  <section id="results" class="screen modal" hidden aria-label="Results">
+    <div class="panel wide">
+      <div class="kicker" id="rkicker"></div>
+      <h2 id="rtitle">Escaped</h2>
+      <div class="rgrid">
+        <div class="rank"><span id="rrank">A</span><small>Rank</small></div>
+        <div><div class="lbl">Final score</div><div id="rscore">0</div><div id="rbest"></div></div>
+      </div>
+      <dl id="rstats"></dl>
+      <p id="runlock" hidden></p>
+      <nav class="menu">
+        <button id="again" class="primary"><b>Drive again</b></button>
+        <div class="pair"><button id="continue"><b>Continue</b></button><button id="home"><b>Main menu</b></button></div>
+        <span id="host2"></span>
+      </nav>
+    </div>
+  </section>
+
+  <dialog class="dlg" id="dlg-settings" aria-labelledby="h-settings">
+    <header><h2 id="h-settings">Settings</h2><button class="close" data-close aria-label="Close">✕</button></header>
+    <div class="scroll" id="opts"></div>
+  </dialog>
+
+  <dialog class="dlg side" id="dlg-garage" aria-labelledby="h-garage">
+    <header><h2 id="h-garage">Garage</h2><button class="close" data-close aria-label="Close">✕</button></header>
+    <div class="scroll">
+      <h3>Finish</h3><div id="finishes" class="choices"></div>
+      <h3>Start the escape from</h3><div id="chsel" class="choices list"></div>
+      <p class="note">Reach a stretch of coast to start there later. Only full runs from Malibu go on the leaderboard.</p>
+      <h3>Case file</h3><dl id="career"></dl>
+    </div>
+  </dialog>
+
+  <dialog class="dlg" id="dlg-help" aria-labelledby="h-help">
+    <header><h2 id="h-help">How to play</h2><button class="close" data-close aria-label="Close">✕</button></header>
+    <div class="scroll help">
+      <p>The car drives itself forward. You steer, and choose when to stop being solid. Reach the fence at the end of the coast before your presence runs out.</p>
+      <table id="helptable"></table>
+      <h3>Powers</h3>
+      <ul>
+        <li><b>Surge.</b> Hold to hit supernatural speed. You smash through traffic, cruisers and open roadblocks, and score double. Near misses, dodges, takedowns and blue wisps refill it.</li>
+        <li><b>Vanish.</b> Tap to turn intangible for a second and leave a decoy behind. A cruiser that was about to hit you chases the decoy and wrecks. Vanish at the last instant for a perfect vanish.</li>
+        <li><b>Feint.</b> With police close, hold brake until they think you’re pulling over, then let go. Hold too long and they box you in.</li>
+        <li><b>Possession.</b> Stylish driving fills Dread. When it’s full you get eight seconds of unlimited surge.</li>
+        <li><b>Rifts.</b> Steer into a red tear at the roadside to slip to the other side, lose the police and gather spirit.</li>
+      </ul>
+      <h3>The pursuit</h3>
+      <ul>
+        <li><b>Cruisers</b> pull alongside and ram. <b>Interceptors</b> charge down your lane. Striped red markings show where they’ll hit.</li>
+        <li><b>Armored trucks</b> drop mines and take two surge hits. Leave the searchlight’s circle before the flare lands.</li>
+        <li>Follow the green arrows through a roadblock. A sealed blockade, and the last fence, can only be passed by vanishing.</li>
+      </ul>
+      <h3>Live pack</h3>
+      <ul>
+        <li>Up to six ghosts share one highway for a two-minute heat. AI rivals fill in when you’re alone.</li>
+        <li>Grab gold relics first. Ride another ghost’s slipstream to charge spirit.</li>
+        <li>Break the Enforcer together by surging or vanishing into it. Everyone who helped scores.</li>
+        <li>Vanish near a hunted ghost to pull the police off them. The whole pack fills one Dread meter.</li>
+      </ul>
+    </div>
+  </dialog>
+
+  <div id="loading"><i></i><span>Rewinding the tape</span></div>
+  <div id="error" hidden><h2>No signal</h2><p id="errmsg"></p><button id="reload" class="primary"><b>Try again</b></button></div>
+</div>
+<noscript><p class="noscript">Ghost Driver needs JavaScript and WebGL 2.</p></noscript>
+</body>
+</html>

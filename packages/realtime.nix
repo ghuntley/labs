@@ -136,6 +136,9 @@ buildNpmPackage {
     cp ${../games/music-tycoon/js/data.js} "$scene/data.js"
     cp ${../games/music-tycoon/js/content.js} "$scene/content.js"
     cp ${../games/music-tycoon/js/tuning.js} "$scene/tuning.js"
+    # Ghost Driver's heat clock, relics and Enforcer health.
+    mkdir -p $out/games/ghost-driver/js
+    cp ${../games/ghost-driver/js/rules.js} $out/games/ghost-driver/js/rules.js
     ln -s ${nodejs_22}/bin/node $out/bin/node
     runHook postInstall
   '';
