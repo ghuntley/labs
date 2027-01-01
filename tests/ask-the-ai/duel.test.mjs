@@ -199,3 +199,14 @@ test('balance: every interview is winnable and lasts a sensible time', () => {
   assert.equal(idle.won, false);
   assert.equal(play(1, 0.8, 77).score, play(1, 0.8, 77).score);
 });
+
+test('bonus airtime respects the ceiling and never costs time', () => {
+  const plain = duel({ air: 98 }); plain.addAir(5); assert.equal(plain.air, T.airtimeMaxSec);
+  for (let round = 0; round < ROUNDS.length; round++) {
+    const d = new Duel({ seed: 5, round, perks: ['overtime', 'overtime'] }), start = d.air;
+    assert.equal(start, ROUNDS[round].air + 24);
+    assert.ok(start <= 114);
+    d.addAir(1); assert.ok(d.air >= start);
+    d.air = start - 0.5; d.addAir(1); assert.equal(d.air, Math.min(start + 0.5, Math.max(start, T.airtimeMaxSec)));
+  }
+});

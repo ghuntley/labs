@@ -9,11 +9,12 @@ export const one_panel_per_screen = always(() => {
   const want = ['title', 'result', 'perks', 'finale', 'ending', 'podium'].includes(u.screen) ? u.screen : '';
   return u.panels === want && u.pauseShown === (u.screen === 'play') && (u.screen !== 'paused' || !!u.modal);
 });
+// Airtime tops out at 99s solo and 100s live, or 114s with two Overtime perks in the finale.
 export const interview_numbers_stay_in_range = always(() => {
   const u = ui.current;
   if (!u.ready || u.mode === 'none') return true;
   return [u.hp, u.air, u.score, u.streak, u.hits, u.misses, u.total, u.heat].every(n => Number.isInteger(n) && n >= 0) &&
-    u.hp <= 100 && u.heat <= 100 && u.air <= 100 && u.round <= 4 && u.cleared <= 5 && u.endings <= 4 && u.clips <= 16;
+    u.hp <= 100 && u.heat <= 100 && u.air <= 114 && u.round <= 4 && u.cleared <= 5 && u.endings <= 4 && u.clips <= 16;
 });
 export const controls_stay_on_screen = always(() => !ui.current.ready || ui.current.screen !== 'play' || ui.current.inside);
 export const solo_season_is_consistent = always(() => {

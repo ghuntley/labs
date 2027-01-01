@@ -360,6 +360,7 @@ export class View {
     this.fx.step(dt || raw * 0.15); this.pops.step(raw);
     for (const b of this.btn) { b.down = Math.max(0, b.down - raw * 5); b.no = Math.max(0, b.no - raw * 3); b.glow = Math.max(0, b.glow - raw); }
     for (const k of ['say', 'bark', 'stamp', 'banner', 'tipBox', 'caption', 'pinFx']) if (this[k]) this[k].t += raw;
+    if (this.banner && d?.phase === 'pin' && d.pin.t >= -0.3) this.banner = null; // make way for the pin meter
     if (this.banner && this.banner.t > this.banner.life) this.banner = null;
     if (this.tipBox && this.tipBox.t > this.tipBox.life) this.tipBox = null;
     if (this.caption && this.caption.t > 2) this.caption = null;

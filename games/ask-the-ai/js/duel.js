@@ -15,6 +15,8 @@ export class Duel {
     this.maxHp = Math.round(o.hp ?? this.def.hp * this.diff.hp);
     this.hp = this.maxHp;
     this.air = o.air ?? this.def.air + this.mods.air;
+    // Overtime perks can start above the usual ceiling; a bonus must never cost time.
+    this.airCap = Math.max(T.airtimeMaxSec, this.air);
     this.t = 0;
     this.phase = 'intro';
     this.phaseT = o.intro ?? T.introSec;
@@ -154,7 +156,7 @@ export class Duel {
     this.score = Math.min(T.maxScore, this.score + p);
     return p;
   }
-  addAir(s) { if (!this.live && s > 0) this.air = Math.min(T.airtimeMaxSec, this.air + s); }
+  addAir(s) { if (!this.live && s > 0) this.air = Math.min(this.airCap, this.air + s); }
   addHeat(h) {
     if (this.grilling) return;
     const was = this.heat;
