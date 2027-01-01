@@ -259,12 +259,15 @@ async function capture() {
       const a = T.spawn(0, [1, 1, 2, 3, 3, 5], 40, 54, { face: -0.7 }), b = T.spawn(1, [1, 2, 2, 3, 4], 54, 44, { face: 2.4 });
       T.order(a, 54, 44); T.order(b, 40, 54); T.cast(0, 1, 42, 52, 56, 42); T.camera({ x: 48, z: 48, dist: 30 });
       T.skip(2); for (let i = 0; i < 5; i++) T.step();
-      return { ev: T.events().length, pos: T.sim.units.map(u => u.x.toFixed(3)).join(), px: document.getElementById('scene').toDataURL().length };
+      const out = { ev: T.events().length, pos: T.sim.units.map(u => u.x.toFixed(3)).join(), px: document.getElementById('scene').toDataURL().length };
+      const hq = T.sim.hq(1); T.sim.damage(hq, 1e6, null, 0); T.skip(0.3);
+      out.fell = T.sim.reason === 'citadel' && !T.scene.ents.has(hq.id) && T.scene.corpses.some(c => c.id === hq.id) && T.scene.ents.has(T.sim.hq(0).id);
+      return out;
     });
     await p.context().close(); return r;
   };
   const [x, y] = [await grab(), await grab()];
-  assert.ok(x.ev > 0); assert.equal(x.pos, y.pos); assert.equal(x.ev, y.ev);
+  assert.ok(x.ev > 0); assert.ok(x.fell, 'razed Citadel collapses'); assert.equal(x.pos, y.pos); assert.equal(x.ev, y.ev);
   console.log('capture ok');
 }
 

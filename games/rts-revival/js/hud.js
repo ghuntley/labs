@@ -240,6 +240,7 @@ export class Hud {
     const c = this.e.caption; c.textContent = text; c.hidden = false; clearTimeout(this.capTO); this.capTO = setTimeout(() => { c.hidden = true; }, 2600);
   }
   ended(won, reason) {
+    if (!this.g) return;
     const c = this.e.endcard; this.el.classList.add('over'); this.hideTip();
     c.className = won ? 'won' : 'lost'; c.innerHTML = `<h1>${won ? 'Victory' : 'Defeat'}</h1><p>${reasonText(reason, won)}</p>`; c.hidden = false;
   }

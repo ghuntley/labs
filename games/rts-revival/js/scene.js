@@ -194,6 +194,11 @@ export class Scene {
     }
     for (const b of view.blds.values()) {
       let e = this.ents.get(b.id);
+      // The finished simulation keeps the razed Citadel; let it fall here.
+      if (b.type === 0 && view.winner >= 0 && view.reason === 'citadel' && b.side !== view.winner) {
+        if (e) { this.corpse(e); this.ents.delete(b.id); }
+        continue;
+      }
       if (!e) {
         const f = view.factions[b.side];
         e = { id: b.id, b: true, side: b.side, type: b.type, f, x: b.x, z: b.z, key: `b:${f}:${b.type}`, face: bface(this.me, b.type), flash: 0, atk: 1, hp: b.hp, lag: b.hp, lagT: 0, seed: this.rand(), r: b.r, pop: 1, built: b.built, top: BLD_TOP[f][b.type] };

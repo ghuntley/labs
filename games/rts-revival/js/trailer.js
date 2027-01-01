@@ -24,7 +24,7 @@ export function install(app) {
       for (const S of s.sim.sides) { S.gold = Math.max(S.gold, 2000); S.aether = 300; }
       s.snap();
       // The hook drives ticks itself so slow motion stays smooth.
-      s.update = dt => { acc += dt; let n = 0; if (!api.frozen) while (acc >= DT - 1e-6) { acc -= DT; s.tick(); n++; } if (n) { s.snap(); return DT / (api.rate || 1); } if (s.dirty) { s.dirty = false; s.collect(); s.snap(); return -1; } return 0; };
+      s.update = dt => { acc += dt; let n = 0; if (!api.frozen) while (acc >= DT - 1e-6) { acc -= DT; s.tick(); n++; } if (n) { s.snap(); return DT * n; } if (s.dirty) { s.dirty = false; s.collect(); s.snap(); return -1; } return 0; };
       acc = 0; api.frozen = false; api.rate = 1;
       app.audio = { play: (s, o = {}) => log.push({ t: clock, s, ...o }), apply() {} };
       sc.time = 10; sc.tideOverride = tide; sc.fade = 0; U.uHaze.value = 0;
