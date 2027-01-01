@@ -30,6 +30,7 @@ import { timePilot } from './time-pilot.mjs';
 import { askTheAi } from './ask-the-ai.mjs';
 import { oauth2 } from './oauth2.mjs';
 import { cockroachSim } from './cockroach-sim.mjs';
+import { chessDota } from './chess-dota.mjs';
 import { golemDuel } from './golem-duel.mjs';
 import { enterpriseHell } from './enterprise-hell.mjs';
 import { indiaTraffic } from './india-traffic.mjs';
@@ -708,6 +709,7 @@ export const registry = new Map([
   ['trench-dawn', trenchDawn(exact, integer)],
   ['swoopy', swoopyRules()],
   ['barking-bestie', barkingBestie(exact)],
+  ['chess-dota', chessDota()],
   ['golem-duel', golemDuel()],
   ['enterprise-hell', enterpriseHell(exact, integer)],
   ['india-traffic', indiaTraffic],

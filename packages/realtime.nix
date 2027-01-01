@@ -176,6 +176,17 @@ buildNpmPackage {
     mkdir -p $out/games/nd-journey/js
     cp ${../games/nd-journey/js/circle.js} $out/games/nd-journey/js/circle.js
     cp ${../games/nd-journey/js/records.js} $out/games/nd-journey/js/records.js
+    # The Gambitfall referee plays the same match, with the same bots, as offline play.
+    gambit=$out/games/chess-dota/core
+    mkdir -p "$gambit"
+    cp ${../games/chess-dota/core/rules.js} "$gambit/rules.js"
+    cp ${../games/chess-dota/core/data.js} "$gambit/data.js"
+    cp ${../games/chess-dota/core/map.js} "$gambit/map.js"
+    cp ${../games/chess-dota/core/chess.js} "$gambit/chess.js"
+    cp ${../games/chess-dota/core/sim.js} "$gambit/sim.js"
+    cp ${../games/chess-dota/core/bots.js} "$gambit/bots.js"
+    cp ${../games/chess-dota/core/wire.js} "$gambit/wire.js"
+    cp ${../games/chess-dota/core/referee.js} "$gambit/referee.js"
     # The same realm simulation drives offline play and the live Vale.
     mkdir -p $out/games/bloodcraft/src
     cp ${../games/bloodcraft/src/realm.js} $out/games/bloodcraft/src/realm.js
