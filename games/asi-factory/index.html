@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Mindforge · Build a superintelligence, conquer the galaxy</title>
+<meta name="description" content="A factory automation game. Mine ore, lay belts and train a nascent AI into a superintelligence, then conquer the galaxy.">
+<meta name="theme-color" content="#0a0b18">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="preload" href="assets/oxanium-700.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="../touch-lock.css">
+<script data-cfasync="false" type="module" src="../touch-lock.js"></script>
+<script data-cfasync="false" type="module" src="js/main.js"></script>
+</head>
+<body data-screen="boot">
+<canvas id="game" aria-label="Factory view"></canvas>
+
+<div id="boot"><div class="boot-ring"></div><p>Waking Vela</p></div>
+
+<!-- Title -->
+<section id="title" hidden>
+  <div class="title-inner">
+    <div class="sigil" aria-hidden="true"></div>
+    <h1 class="logo"><span>MIND</span><span>FORGE</span></h1>
+    <p class="tagline">Mine a dead world. Raise a god. Take the galaxy.</p>
+    <nav class="title-menu">
+      <button id="b-play" class="primary big"><span id="play-label">Ignite the Core</span><small id="play-sub"></small></button>
+      <button id="b-new" hidden>New Cradle</button>
+      <div class="row">
+        <button id="b-help">How to play</button>
+        <button id="b-settings">Settings</button>
+      </div>
+      <label class="switch"><input type="checkbox" id="opt-live" checked><span></span>Join the live Concord</label>
+      <div id="labs-host"></div>
+    </nav>
+    <p id="career" class="career"></p>
+  </div>
+</section>
+
+<!-- HUD -->
+<div id="hud" hidden>
+  <header id="top">
+    <div id="stock" class="glass" aria-label="Storage"></div>
+    <div id="meters">
+      <button id="m-power" class="glass meter" title="Power grid"><i class="mi" data-i="bolt"></i><span><b id="power-txt">0</b><small id="power-sub">kW</small></span><em><u id="power-bar"></u></em></button>
+      <button id="m-research" class="glass meter" title="Research (T)"><i class="mi" data-i="flask"></i><span><b id="res-txt">Research</b><small id="res-sub">Choose a project</small></span><em><u id="res-bar"></u></em></button>
+    </div>
+    <nav id="sys">
+      <button id="b-surge" class="glass sq" title="Surge (Space)" hidden><i class="mi" data-i="surge"></i><small>Surge</small></button>
+      <button id="b-galaxy" class="glass sq" title="Galaxy (G)"><i class="mi" data-i="galaxy"></i><small>Galaxy</small></button>
+      <button id="b-concord" class="glass sq" title="Concord (C)"><i class="mi" data-i="concord"></i><small id="concord-txt">Concord</small></button>
+      <button id="b-speed" class="glass sq" title="Game speed (F)"><b id="speed-txt">1×</b><small>Speed</small></button>
+      <button id="b-menu" class="glass sq" title="Menu (Esc)" aria-label="Menu"><i class="mi" data-i="menu"></i><small>Menu</small></button>
+    </nav>
+  </header>
+
+  <aside id="goal" class="glass">
+    <button id="goal-head" aria-expanded="true"><span class="vela" aria-hidden="true"></span><span class="goal-t"><small id="era-txt">Kindling</small><b id="goal-title"></b></span><i class="mi chev" data-i="chev"></i></button>
+    <div id="goal-body">
+      <p id="goal-text"></p>
+      <div id="goal-need"></div>
+      <div id="goal-prog" class="bar" hidden><u></u><span></span></div>
+      <button id="b-goal" class="primary"></button>
+    </div>
+  </aside>
+
+  <div id="alerts"></div>
+  <div id="siege" class="glass" hidden>
+    <div class="siege-t"><small id="siege-sub">Harbinger</small><b id="siege-name"></b></div>
+    <div class="bar hp"><s></s><u></u></div>
+    <button id="b-strike" class="strike"><i class="mi" data-i="lance"></i><span id="strike-txt">Strike</span></button>
+  </div>
+  <div id="toasts" aria-live="polite"></div>
+  <div id="banner" hidden><small></small><b></b><p></p></div>
+
+  <aside id="inspect" class="glass" hidden></aside>
+
+  <div id="placing" hidden>
+    <div id="place-info" class="glass"></div>
+    <div id="recipes"></div>
+    <div id="place-btns">
+      <button id="b-rot" class="glass"><i class="mi" data-i="rotate"></i>Rotate</button>
+      <button id="b-build" class="primary"><i class="mi" data-i="check"></i>Build</button>
+      <button id="b-done" class="glass"><i class="mi" data-i="close"></i>Done</button>
+    </div>
+  </div>
+
+  <footer id="dock">
+    <div id="tools" class="glass">
+      <button data-tool="select" title="Select (Esc)"><i class="mi" data-i="cursor"></i><small>Select</small></button>
+      <button data-tool="belt" title="Belt (B)"><i class="mi" data-i="belt"></i><small>Belt</small><kbd>B</kbd></button>
+      <button data-tool="remove" title="Remove (X)"><i class="mi" data-i="trash"></i><small>Remove</small><kbd>X</kbd></button>
+      <button id="b-undo" title="Undo (Z)"><i class="mi" data-i="undo"></i><small>Undo</small><kbd>Z</kbd></button>
+    </div>
+    <div id="build" class="glass"></div>
+  </footer>
+  <div id="zoom">
+    <button id="b-zin" class="glass" aria-label="Zoom in"><i class="mi" data-i="plus"></i></button>
+    <button id="b-zout" class="glass" aria-label="Zoom out"><i class="mi" data-i="minus"></i></button>
+    <button id="b-home" class="glass" aria-label="Centre on the Core"><i class="mi" data-i="home"></i></button>
+  </div>
+  <div id="tip" class="glass" hidden></div>
+</div>
+
+<!-- Galaxy overlay -->
+<section id="galaxy" hidden>
+  <header class="g-top">
+    <button id="b-leave" class="glass"><i class="mi" data-i="back"></i><span>Factory</span></button>
+    <div class="g-title"><small>Dominion</small><b id="g-count">0 / 15</b></div>
+    <div id="g-fleet" class="glass"></div>
+  </header>
+  <div id="g-legend" class="glass"></div>
+  <aside id="g-panel" class="glass"></aside>
+</section>
+
+<div id="modal" hidden><div id="card" class="glass" role="dialog" aria-modal="true"></div></div>
+<div id="cine" hidden><p id="cine-line"></p><button id="b-skip" class="glass">Skip</button></div>
+<div id="fade"></div>
+</body>
+</html>

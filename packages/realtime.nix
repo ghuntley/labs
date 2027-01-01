@@ -87,6 +87,14 @@ buildNpmPackage {
     cp ${../games/rocket-factory/js/data.js} "$yard/data.js"
     cp ${../games/rocket-factory/js/save.js} "$yard/save.js"
     cp ${../games/rocket-factory/js/tuning.js} "$yard/tuning.js"
+    # Mindforge's Concord referee and checkpoint validator, shared with offline play.
+    mind=$out/games/asi-factory/js
+    mkdir -p "$mind"
+    cp ${../games/asi-factory/js/concord.js} "$mind/concord.js"
+    cp ${../games/asi-factory/js/record.js} "$mind/record.js"
+    cp ${../games/asi-factory/js/codec.js} "$mind/codec.js"
+    cp ${../games/asi-factory/js/data.js} "$mind/data.js"
+    cp ${../games/asi-factory/js/tuning.js} "$mind/tuning.js"
     # Street events in Kesarabad run the same rules online and offline.
     mkdir -p $out/games/india-traffic/js
     cp ${../games/india-traffic/js/rules.js} $out/games/india-traffic/js/rules.js

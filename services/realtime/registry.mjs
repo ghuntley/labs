@@ -14,6 +14,7 @@ import { rtsRevival } from './rts-revival.mjs';
 import { afterburner } from './afterburner.mjs';
 import { ghostDriver } from './ghost-driver.mjs';
 import { rocketRoom } from './rocket-factory.mjs';
+import { asiFactory } from './asi-factory.mjs';
 import { validSave as rocketSave } from '../../games/rocket-factory/js/save.js';
 import { handsOnRoom } from './hands-on.mjs';
 import { musicScene } from './music-tycoon.mjs';
@@ -672,6 +673,7 @@ export const registry = new Map([
   ['lantern-pop', { liveModes: { 'river-v1': lanternRoom(exact, integer) } }],
   // launch-v1: 100000 minus seconds of play to the first launch.
   ['rocket-factory', { liveModes: { 'yard-v1': rocketRoom() }, ...game({ 'launch-v1': board(count(99_940, 1)) }, rocketSave) }],
+  ['asi-factory', asiFactory(exact, integer)],
   ['hands-on', { liveModes: { 'table-v1': handsOnRoom(exact, integer) }, boards: { 'evening-v1': board(count(99_999)) } }],
   ['music-tycoon', musicScene(exact, integer)],
   ['time-pilot', timePilot()],
