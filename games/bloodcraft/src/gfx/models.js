@@ -311,12 +311,14 @@ function leech(big) {
   const k = new Kit(true), n = 6;
   k.defBone('root', -1, 0, 0, 0);
   const pts = [];
-  for (let i = 0; i <= n; i++) { const t = i / n; pts.push([0, 0.25 + Math.max(0, t - 0.45) ** 2 * 3.2, -1.3 + t * 2.0 - Math.max(0, t - 0.6) * 0.8, 0.08 + Math.sin(Math.min(1, t * 1.1 + 0.08) * PI * 0.85) * 0.3]); }
+  // The body rears up and hooks forward so the mouth faces its prey.
+  const spine = [[0.2, -1.3], [0.27, -0.9], [0.3, -0.5], [0.42, -0.12], [0.78, 0.12], [1.12, 0.3], [1.2, 0.68]];
+  for (let i = 0; i <= n; i++) { const t = i / n; pts.push([0, spine[i][0], spine[i][1], 0.08 + Math.sin(Math.min(1, t * 1.1 + 0.08) * PI * 0.85) * 0.3]); }
   for (let i = 0; i <= n; i++) k.defBone('s' + i, i ? 's' + (i - 1) : 'root', ...pts[i].slice(0, 3));
   const c = big ? 0x2a3a24 : 0x3a1a2a, c2 = big ? 0x7a8a48 : 0x9a4a68;
   k.add(tube(pts, 10, { smooth: 3 }), c, { c2, fn: (cc, x, y, z) => { if (Math.sin((z + y) * 22) > 0.5) cc.multiplyScalar(0.6); }, skin: (x, y, z, t) => { const f = t * n, i = Math.min(n - 1, Math.floor(f)); return [i + 1, i + 2, f - i]; } });
   const e = pts[n];
-  k.on('s' + n); k.push(e[0], e[1], e[2], 0, 1, 0.9);
+  k.on('s' + n); k.push(e[0], e[1], e[2], 0, 1, Math.atan2(e[2] - pts[n - 1][2], e[1] - pts[n - 1][1]));
   k.add(torus(0.24, 0.09, PI * 2, 6, 14), 0xc04060, { rot: [PI / 2, 0, 0], at: [0, 0.05, 0] });
   k.add(cyl(0.2, 0.2, 0.05, 10), big ? 0x80ff60 : 0xff2040, { at: [0, 0.06, 0], glow: 1.5 });
   for (let i = 0; i < 9; i++) { const a = i * 0.698; k.add(cone(0.035, 0.16, 4), 0xfff0e0, { at: [Math.cos(a) * 0.19, 0.1, Math.sin(a) * 0.19], rot: [-Math.sin(a) * 0.9, 0, Math.cos(a) * 0.9] }); }
@@ -324,7 +326,7 @@ function leech(big) {
   for (let i = 1; i < n; i++) { k.on('s' + i); for (const s of [1, -1]) ball(k, [s * pts[i][3] * 0.8, pts[i][1] + 0.12, pts[i][2]], big ? 0.04 : 0.06, big ? 0xa0ff50 : 0x50ffc0, { glow: big ? 1.2 : 2.5 }); }
   if (big) {
     for (let i = 1; i < 5; i++) { k.on('s' + i); k.add(cone(0.1, 0.5, 5), BONE, { at: [0, pts[i][1] + pts[i][3] * 0.8, pts[i][2] - 0.1], rot: [-0.6, 0, 0] }); }
-    k.on('s5'); for (const s of [1, -1]) for (let j = 0; j < 3; j++) ball(k, [s * (0.12 + j * 0.08), pts[5][1] + 0.2 - j * 0.1, pts[5][2] + 0.12 - j * 0.06], 0.045, 0xffe040, { glow: 2 });
+    k.on('s5'); for (const s of [1, -1]) for (let j = 0; j < 3; j++) ball(k, [s * (0.12 + j * 0.08), pts[5][1] + 0.3 - j * 0.1, pts[5][2] + 0.12 - j * 0.06], 0.045, 0xffe040, { glow: 2 });
     k.on('s2'); for (let j = 0; j < 6; j++) k.add(box(), 0x60ffb0, { at: [Math.cos(j) * 0.5, 0.9 + (j % 3) * 0.2, Math.sin(j * 2) * 0.4], s: [0.04, 0.16, 0.1], glow: 2, rot: [j, j, 0] });
   }
   return k;

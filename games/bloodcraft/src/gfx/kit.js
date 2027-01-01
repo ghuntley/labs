@@ -214,10 +214,17 @@ export class Kit {
       }
     }
     const idx = g.index ? g.index.array : null, n = idx ? idx.length : pos.count;
+    // Back faces get their own vertices so that their normals face outward.
+    const back = base + pos.count;
+    if (o.two) {
+      const dup = (arr, w, k = 1) => { for (let i = 0; i < pos.count * w; i++) arr.push(arr[base * w + i] * k); };
+      dup(this.P, 3); dup(this.N, 3, -1); dup(this.C, 3); dup(this.X, 2);
+      if (this.skinned) { dup(this.B, 4); dup(this.W, 4); }
+    }
     for (let i = 0; i < n; i += 3) {
       const a = idx ? idx[i] : i, b = idx ? idx[i + 1] : i + 1, d = idx ? idx[i + 2] : i + 2;
       if (flip) this.I.push(base + a, base + d, base + b); else this.I.push(base + a, base + b, base + d);
-      if (o.two) { if (flip) this.I.push(base + a, base + b, base + d); else this.I.push(base + a, base + d, base + b); }
+      if (o.two) { if (flip) this.I.push(back + a, back + b, back + d); else this.I.push(back + a, back + d, back + b); }
     }
     return this;
   }
