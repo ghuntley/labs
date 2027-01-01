@@ -27,6 +27,7 @@ import { fireSeason } from './fire-season.mjs';
 import { swoopyRules } from './swoopy.mjs';
 import { coveRoom } from './monkey-island.mjs';
 import { bloodcraftRealm, validRoster } from './bloodcraft.mjs';
+import { bunkerCrawlRules } from './bunker-crawl.mjs';
 import { firmRoom } from './tax-advisor.mjs';
 import { flockRoom } from './farty-bird.mjs';
 import { rallyRoom, validSave as rallySave, validScore as rallyScore } from './frog-crossing.mjs';
@@ -680,6 +681,7 @@ export const registry = new Map([
   ['india-traffic', indiaTraffic],
   ['you-are-the-pet', youAreThePet(exact, integer)],
   ['stem-action', stemAction()],
+  ['bunker-crawl', bunkerCrawlRules()],
   ['atomic-bomberman', {
     liveModes: { 'arena-v2': liveArena, 'arena-v1': bomberArena },
     modes: {

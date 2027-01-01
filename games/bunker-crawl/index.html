@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="en-AU">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#0d0a08">
+  <meta name="description" content="A darkly comic action RPG. Lead a crew of evicted survivors down a billionaire's abandoned doomsday bunker, solo or in live co-op.">
+  <title>Trickle Down · Pillage the billionaire bunker</title>
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="preload" href="../event-horizon-golf/fonts/serif.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="../fire-season/fonts/barlow-600.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="../touch-lock.css">
+  <script data-cfasync="false" type="module" src="../touch-lock.js"></script>
+  <script data-cfasync="false" type="module" src="js/main.js"></script>
+</head>
+<body data-screen="loading">
+<div id="app">
+  <canvas id="scene" aria-label="Trickle Down game view"></canvas>
+  <div id="shade"></div>
+
+  <section id="loading"><h1 class="logo">Trickle<span>Down</span></h1><p id="loadMsg">Prying open the blast doors…</p></section>
+
+  <!-- Title -->
+  <section id="title" class="screen" hidden>
+    <div class="titlebox">
+      <p class="kicker">Elysium Deep · Members only since 2089</p>
+      <h1 class="logo">Trickle<span>Down</span></h1>
+      <p class="tagline">They promised the wealth would trickle down. You’re going down to get it.</p>
+      <div class="menu">
+        <button id="play" class="primary big"><span id="playLbl">Start</span><small id="playSub"></small></button>
+        <button id="coop" class="big"><span>Live co-op</span><small>Drop in with up to three other survivors</small></button>
+        <div class="row">
+          <button id="newHero">New survivor</button>
+          <button id="quick">Quick start</button>
+        </div>
+      </div>
+      <p id="record"></p>
+    </div>
+    <nav class="corner" aria-label="More">
+      <button id="ranks" class="sq" data-i="cup" aria-label="Leaderboard and progress"></button>
+      <button id="help" class="sq" data-i="help" aria-label="How to play"></button>
+      <button id="settings" class="sq" data-i="gear" aria-label="Settings"></button>
+      <button id="mute" class="sq" data-i="sound" aria-label="Sound"></button>
+    </nav>
+    <span id="labsHost" hidden></span>
+  </section>
+
+  <!-- Creator -->
+  <section id="create" class="screen" hidden>
+    <div id="spin" data-game-controls aria-label="Drag to turn your survivor"></div>
+    <div class="panel side">
+      <header class="shead"><button id="createBack" class="sq" data-i="left" aria-label="Back"></button><div class="who"><div><b id="createName"></b><small id="createRole"></small></div></div><button id="reroll" class="sq" data-i="dice" aria-label="Randomise"></button></header>
+      <nav id="createTabs" class="tabs" aria-label="Creation steps"></nav>
+      <div id="createBody" class="scroll sbody"></div>
+      <footer class="cfoot"><button id="createNext">Next</button><button id="createGo" class="primary">Begin</button></footer>
+    </div>
+  </section>
+
+  <!-- Camp -->
+  <section id="camp" class="screen" hidden>
+    <header id="campTop"><button id="campBack" class="sq" data-i="left" aria-label="Back to title"></button><div id="campWho" class="who"></div><div id="campWallet"></div><button id="campRanks" class="sq" data-i="cup" aria-label="Leaderboard and progress"></button><button id="campSettings" class="sq" data-i="gear" aria-label="Settings"></button></header>
+    <nav id="campNav" aria-label="Camp"></nav>
+    <div id="campGo">
+      <button id="descend" class="primary big"><span>Descend</span><small id="descendSub"></small></button>
+      <div class="row"><button id="plan">Plan descent</button><button id="campCoop">Live co-op</button></div>
+    </div>
+  </section>
+
+  <!-- HUD -->
+  <section id="hud" hidden>
+    <div id="surface" data-game-controls aria-label="Play area"></div>
+    <canvas id="over" aria-hidden="true"></canvas>
+    <div id="tl">
+      <div id="where"><b id="floorName"></b><small id="goal"></small><div class="meter"><i id="goalFill"></i></div></div>
+      <ol id="crewList"></ol>
+      <div id="buffs"></div>
+    </div>
+    <div id="tr">
+      <div class="row">
+        <span id="live" hidden></span>
+        <button id="openSkills" class="sq" data-i="tree" aria-label="Skills"><i class="badge" id="ptsBadge" hidden></i></button>
+        <button id="openGear" class="sq" data-i="bag" aria-label="Gear"><i class="badge" id="gearBadge" hidden></i></button>
+        <button id="pause" class="sq" data-i="pause" aria-label="Pause"></button>
+      </div>
+      <button id="mapBtn" aria-label="Map"><canvas id="minimap" width="160" height="160"></canvas></button>
+      <div id="feed" aria-live="polite"></div>
+    </div>
+    <div id="target" hidden><b id="tName"></b><small id="tMods"></small><div class="meter foe"><i id="tLag"></i><i id="tFill"></i></div></div>
+    <div id="banner" aria-live="polite"><small id="bKick"></small><b id="bTitle"></b><span id="bSub"></span></div>
+    <div id="combo" aria-hidden="true"><b id="comboN"></b><small id="comboL"></small></div>
+    <div id="note" hidden><b id="noteT"></b><p id="noteB"></p></div>
+    <p id="hint" aria-live="polite"></p>
+    <p id="caption" aria-live="off"></p>
+    <button id="quickEquip" hidden></button>
+
+    <div id="controls" data-game-controls>
+      <div id="stick"><i id="knob"></i></div>
+      <div id="vitals">
+        <div class="orb hp"><i id="hpLag"></i><i id="hpFill"></i><i id="hpBar"></i><span id="hpText"></span><small>HP</small></div>
+        <div id="xpline"><i id="xpFill"></i><span id="lvText"></span></div>
+        <div class="orb mx"><i id="mxFill"></i><span id="mxText"></span><small>MX</small></div>
+      </div>
+      <div id="pad">
+        <button class="ab" id="abAttack" data-a="attack" aria-label="Attack"><span class="g"></span><kbd data-key="attack"></kbd></button>
+        <button class="ab sk" data-a="0" id="ab0" aria-label="Skill 1"><span class="g"></span><i class="cd"></i><b class="n"></b><kbd data-key="s0"></kbd></button>
+        <button class="ab sk" data-a="1" id="ab1" aria-label="Skill 2"><span class="g"></span><i class="cd"></i><b class="n"></b><kbd data-key="s1"></kbd></button>
+        <button class="ab sk" data-a="2" id="ab2" aria-label="Skill 3"><span class="g"></span><i class="cd"></i><b class="n"></b><kbd data-key="s2"></kbd></button>
+        <button class="ab sk" data-a="3" id="ab3" aria-label="Skill 4"><span class="g"></span><i class="cd"></i><b class="n"></b><kbd data-key="s3"></kbd></button>
+        <button class="ab" id="abDodge" data-a="dodge" aria-label="Dodge"><span class="g" data-i="dodge"></span><i class="cd"></i><b class="n"></b><kbd data-key="dodge"></kbd></button>
+        <button class="ab" id="abFlask" data-a="flask" aria-label="Flask"><span class="g" data-i="flask"></span><b class="n"></b><kbd data-key="flask"></kbd></button>
+        <button class="ab" id="abRampage" data-a="rampage" aria-label="Rampage"><span class="g" data-i="rampage"></span><i class="cd"></i><kbd data-key="rampage"></kbd></button>
+        <button class="ab" id="abRally" data-a="rally" aria-label="Rally the crew" hidden><span class="g" data-i="rally"></span><i class="cd"></i><kbd data-key="rally"></kbd></button>
+        <button class="ab" id="abEmote" data-a="emote" aria-label="Signal the crew" hidden><span class="g" data-i="chat"></span><kbd data-key="emote"></kbd></button>
+      </div>
+      <button id="abUse" data-a="use" hidden><kbd data-key="use"></kbd><span id="useLbl">Open</span></button>
+    </div>
+  </section>
+
+  <section id="sheet" class="panel side" hidden aria-label="Survivor sheet"></section>
+
+  <!-- Downed -->
+  <section id="dead" class="screen modal" hidden>
+    <div class="box">
+      <p class="kicker">Knocked flat</p>
+      <h2 id="deadBy"></h2>
+      <p id="deadTip"></p>
+      <div class="meter" id="reviveBar" hidden><i id="reviveFill"></i></div>
+      <div class="menu"><button id="respawn" class="primary">Get back up</button><button id="giveUp">Retreat to camp</button></div>
+    </div>
+  </section>
+
+  <!-- Pause -->
+  <section id="paused" class="screen modal" hidden>
+    <div class="box">
+      <p class="kicker" id="pauseKick">Paused</p>
+      <h2 id="pauseTitle"></h2>
+      <p id="pauseInfo"></p>
+      <div class="menu">
+        <button id="resume" class="primary">Resume</button>
+        <div class="row"><button id="pauseSheet">Survivor</button><button id="pauseSettings">Settings</button><button id="pauseHelp">Help</button></div>
+        <button id="quit">Return to camp</button>
+      </div>
+      <p class="muted fine">Loot and experience you’ve picked up are kept.</p>
+    </div>
+  </section>
+
+  <!-- Results -->
+  <section id="result" class="screen modal" hidden>
+    <div class="box wide">
+      <p class="kicker" id="resKick"></p>
+      <h2 id="resTitle"></h2>
+      <p id="resQuip" class="quip"></p>
+      <div class="total"><b id="total">0</b><small id="resBest"></small></div>
+      <dl id="stats"></dl>
+      <div id="haul"></div>
+      <div class="menu">
+        <button id="again" class="primary">Descend deeper</button>
+        <div class="row"><button id="resSheet">Spend points</button><button id="home">Back to camp</button></div>
+      </div>
+    </div>
+  </section>
+
+  <div id="fade"></div>
+  <div id="toast" role="status"></div>
+</div>
+
+<dialog id="dlgPlan" aria-labelledby="planH"><header><h2 id="planH">Plan the descent</h2><button class="sq" data-close data-i="close" aria-label="Close"></button></header><div class="scroll" id="planBody"></div><footer><button id="planGo" class="primary">Descend</button></footer></dialog>
+<dialog id="dlgHelp" aria-labelledby="helpH"><header><h2 id="helpH">How to play</h2><button class="sq" data-close data-i="close" aria-label="Close"></button></header><div class="scroll prose" id="helpBody"></div></dialog>
+<dialog id="dlgSettings" aria-labelledby="setH"><header><h2 id="setH">Settings</h2><button class="sq" data-close data-i="close" aria-label="Close"></button></header><div class="scroll"><form id="setForm"></form></div></dialog>
+<dialog id="dlgAsk" aria-labelledby="askH"><header><h2 id="askH"></h2></header><div class="scroll"><p id="askB"></p></div><footer><button data-close>Cancel</button><button id="askYes" class="primary">Confirm</button></footer></dialog>
+</body>
+</html>
