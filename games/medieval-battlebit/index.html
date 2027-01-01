@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Bannerbreak</title>
+<meta name="description" content="A hundred soldiers, five banners and a valley you can knock flat. First-person medieval warfare with classes, squads, cavalry and siege engines, solo or with up to eight live players.">
+<meta name="theme-color" content="#14110f">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="preload" href="fonts/grenze-800.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/cond800.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="../touch-lock.css">
+<script data-cfasync="false" type="module" src="../touch-lock.js"></script>
+<script data-cfasync="false" type="module" src="js/main.js"></script>
+</head>
+<body data-screen="loading">
+<div id="game">
+  <canvas id="scene" aria-label="Bannerbreak battlefield"></canvas>
+  <canvas id="marks" aria-hidden="true"></canvas>
+  <div id="vignette"></div>
+
+  <div id="boot"><div class="crest"></div><b>Bannerbreak</b><span id="bootmsg">Mustering the levies…</span></div>
+
+  <!-- title -->
+  <section id="title" class="screen" hidden>
+    <div class="title-side">
+      <header class="brand">
+        <div class="kicker">The war for the Wend valley</div>
+        <h1>Banner<span>break</span></h1>
+        <p class="tag">Ninety-six soldiers. Five banners. Nothing left standing.</p>
+      </header>
+      <div class="pick">
+        <div class="label">Choose your class</div>
+        <div id="classes" class="classes" role="radiogroup" aria-label="Class"></div>
+        <div id="classinfo" class="classinfo"></div>
+      </div>
+      <nav class="menu" aria-label="Main menu">
+        <button id="play" class="primary"><b>To battle</b><small>Live · up to 8 players, bots fill the ranks</small></button>
+        <div class="row opts">
+          <button id="side" class="opt"><small>Live side</small><b></b></button>
+          <button id="solo" class="opt solo"><b>Solo battle</b><small>Offline, against bots</small></button>
+          <button id="diff" class="opt"><small>Solo foes</small><b></b></button>
+        </div>
+        <div class="row">
+          <button id="help">Field manual</button>
+          <button id="settings">Settings</button>
+        </div>
+        <span id="host"></span>
+      </nav>
+      <div id="career"></div>
+    </div>
+  </section>
+
+  <!-- HUD -->
+  <div id="hud" hidden>
+    <div id="top">
+      <div id="tickets">
+        <div class="tk us"><b id="tk-us">0</b><i><u id="tkb-us"></u></i></div>
+        <div id="clock">0:00</div>
+        <div class="tk them"><b id="tk-them">0</b><i><u id="tkb-them"></u></i></div>
+      </div>
+      <div id="flags"></div>
+      <div id="capture" hidden><div id="cap-name"></div><div class="capbar"><u id="cap-fill"></u></div><div id="cap-state"></div></div>
+    </div>
+    <div id="feed"></div>
+    <div id="toasts"></div>
+    <div id="medal"></div>
+    <div id="hurt"></div>
+    <div id="cross"><i></i><i></i><i></i><i></i><b></b></div>
+    <svg id="hitmark" viewBox="-20 -20 40 40"><path d="M-12-12l7 7M12-12l-7 7M-12 12l7-7M12 12l-7-7"/></svg>
+    <div id="ring" hidden><svg viewBox="0 0 44 44"><circle cx="22" cy="22" r="19"/><circle id="ringfill" cx="22" cy="22" r="19"/></svg><span id="ringtext"></span></div>
+    <div id="points"><div id="ptotal"></div><div id="plist"></div></div>
+    <div id="prompt" hidden></div>
+    <div id="hint" hidden></div>
+    <div id="caption" hidden></div>
+
+    <div id="left">
+      <div id="squadhead"><span id="squadname"></span><span id="squadorder"></span></div>
+      <ul id="squad"></ul>
+      <div id="renown"><kbd data-k="barrage"></kbd><div><span id="renowntext">Barrage</span><i><u id="renownfill"></u></i></div></div>
+      <div class="mapwrap"><canvas id="minimap" width="200" height="200"></canvas><div id="net">SOLO</div></div>
+    </div>
+
+    <div id="right">
+      <div id="status"></div>
+      <div id="vitals"><span id="hpnum">100</span><div class="bars"><div class="hp"><u id="hplag"></u><u id="hpfill"></u></div><div class="stam"><u id="stamfill"></u></div></div></div>
+      <div id="arms"><div><div id="wname"></div><div id="walt"></div></div><div id="ammo"><b id="mag"></b><span id="res"></span></div></div>
+      <div id="kit"></div>
+    </div>
+
+    <div id="downed" hidden>
+      <div class="dtitle">You are down</div>
+      <div id="dby"></div>
+      <div id="dhelp"></div>
+      <div class="dbar"><u id="dfill"></u></div>
+      <button id="giveup">Give up <kbd data-k="jump"></kbd></button>
+    </div>
+    <div id="lockhint" hidden>Click to take the mouse</div>
+    <div id="hudbtns"><button id="mapbtn" aria-label="Battle map and scores"><svg viewBox="0 0 24 24"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2zM9 4v14M15 6v14"/></svg></button><button id="pause" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button></div>
+  </div>
+
+  <div id="touch" data-game-controls hidden>
+    <div id="stick"><i></i></div>
+    <div class="tcluster">
+      <button class="tb big" data-act="fire" id="t-fire" aria-label="Attack"></button>
+      <button class="tb" data-act="aim" data-toggle id="t-aim" aria-label="Aim or guard"></button>
+      <button class="tb" data-act="jump" id="t-jump" aria-label="Jump"></button>
+      <button class="tb" data-act="gadget" id="t-gadget" aria-label="Gadget"></button>
+      <button class="tb" data-act="throw" id="t-throw" aria-label="Throw"></button>
+      <button class="tb" data-act="swap" id="t-swap" aria-label="Swap weapon"></button>
+      <button class="tb" data-act="reload" id="t-reload" aria-label="Reload"></button>
+      <button class="tb wide" data-act="use" id="t-use" aria-label="Use" hidden></button>
+    </div>
+    <div class="tside">
+      <button class="tb" data-act="bandage" id="t-bandage" aria-label="Bandage"></button>
+      <button class="tb" data-act="order" id="t-order" aria-label="Order squad"></button>
+      <button class="tb" data-act="crouch" id="t-crouch" aria-label="Crouch"></button>
+      <button class="tb" data-act="barrage" id="t-barrage" aria-label="Call barrage" hidden></button>
+    </div>
+  </div>
+
+  <!-- deploy -->
+  <section id="deploy" class="screen" hidden>
+    <div class="dmap"><canvas id="bigmap" width="800" height="600"></canvas><div id="spawns"></div></div>
+    <div class="dside">
+      <div id="killedby"></div>
+      <div class="label">Deploy at</div>
+      <div id="spawnlist"></div>
+      <div class="label">Class</div>
+      <div id="classes2" class="classes" role="radiogroup" aria-label="Class"></div>
+      <div id="classinfo2" class="classinfo"></div>
+      <button id="go" class="primary"><b>Deploy</b><small id="gosub"></small></button>
+    </div>
+  </section>
+
+  <section id="board" hidden><div class="boardwrap"><canvas id="boardmap" width="640" height="480"></canvas><div id="tables"></div></div><div id="boardfoot"></div></section>
+
+  <!-- pause -->
+  <section id="pausemenu" class="screen modal" hidden>
+    <div class="card">
+      <h2>Paused</h2>
+      <p id="pausenote"></p>
+      <nav class="menu">
+        <button id="resume" class="primary"><b>Resume</b></button>
+        <button id="redeploy">Change class or redeploy</button>
+        <button id="help2">Field manual</button>
+        <button id="settings2">Settings</button>
+        <button id="quit" class="danger">Leave battle</button>
+      </nav>
+    </div>
+  </section>
+
+  <!-- results -->
+  <section id="results" class="screen" hidden>
+    <div class="rcard">
+      <div id="rkicker"></div>
+      <h2 id="rtitle">Victory</h2>
+      <div id="rsub"></div>
+      <div class="rscore"><b id="rscore">0</b><span>valor</span></div>
+      <div id="rstats"></div>
+      <div id="rrank"></div>
+      <div id="rbest"></div>
+      <nav class="menu row">
+        <button id="again" class="primary"><b>Fight again</b><small id="againsub"></small></button>
+        <button id="home">Main menu</button>
+      </nav>
+      <span id="host2"></span>
+    </div>
+  </section>
+
+  <dialog id="dlg-settings" class="dlg"><header><h2>Settings</h2><button class="x" data-close aria-label="Close">✕</button></header><div class="scroll" id="setbody"></div></dialog>
+  <dialog id="dlg-help" class="dlg"><header><h2>Field manual</h2><button class="x" data-close aria-label="Close">✕</button></header><div class="scroll" id="helpbody"></div></dialog>
+</div>
+</body>
+</html>

@@ -1,0 +1,28 @@
+// Line icons, 24x24.
+const P = {
+  knight: 'M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6zM12 7v10M8 11h8',
+  surgeon: 'M9 3h6v6h6v6h-6v6H9v-6H3V9h6z',
+  sapper: 'M14 4l6 6-3 3-6-6zM12.5 8.5L4 17l3 3 8.5-8.5',
+  warden: 'M4 20L18 6M15 3c4 0 6 2 6 6l-4 1-3-3zM6 14l4 4',
+  ranger: 'M6 3c8 2 13 7 15 15M6 3l15 15M4 20L20 4M15 4h5v5',
+  sword: 'M19 3l2 2-11 11-2-2zM6 12l6 6M8 16l-4 4',
+  bow: 'M5 4c9 0 15 6 15 15zM4 20L18 6M13 6h5v5',
+  charge: 'M4 6l6 6-6 6M12 6l6 6-6 6',
+  satchel: 'M5 9h14v11H5zM9 9V6a3 3 0 016 0v3M12 12v5M9.5 14.5h5',
+  keg: 'M7 6h10c2 4 2 10 0 14H7c-2-4-2-10 0-14zM6 11h12M6 16h12M12 6c0-3 3-4 5-3',
+  supply: 'M3 8l9-5 9 5v9l-9 5-9-5zM3 8l9 5 9-5M12 13v9',
+  mark: 'M3 10v4h3c5 0 9 3 13 6V4c-4 3-8 6-13 6zM8 14l1 5',
+  firepot: 'M12 2c1 4 6 6 6 12a6 6 0 01-12 0c0-3 2-4 2-7 2 1 3 3 3 5 1-3 1-6 1-10z',
+  smokepot: 'M7 18a4 4 0 010-8 5 5 0 019.6-1A4.5 4.5 0 0117 18z',
+  bandage: 'M4 15L15 4l5 5L9 20zM9 9l6 6M11 12h.01M13 12h.01',
+  jump: 'M12 20V5M5 12l7-7 7 7',
+  crouch: 'M12 4v15M5 12l7 7 7-7',
+  aim: 'M12 3v5M12 16v5M3 12h5M16 12h5M12 8a4 4 0 100 8 4 4 0 000-8z',
+  guard: 'M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6z',
+  swap: 'M4 8h15l-4-4M20 16H5l4 4',
+  reload: 'M20 12a8 8 0 11-3-6.2M20 4v5h-5',
+  order: 'M5 21V4M5 4h13l-3 4.5 3 4.5H5',
+  barrage: 'M14 4l6 6M4 20l9-9M4 14l5-5M10 20l5-5M17 13a4 4 0 11-6-6',
+  horse: 'M7 21l1-8-4 1-1-3 7-8 1 3c5 0 9 5 9 15M10 8h.01',
+};
+export const icon = n => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${P[n] || P.sword}"/></svg>`;

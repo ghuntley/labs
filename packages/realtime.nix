@@ -146,6 +146,18 @@ buildNpmPackage {
     cp ${../games/atomic-bomberman/core/sim.js} "$arena/sim.js"
     cp ${../games/atomic-bomberman/core/tuning.js} "$arena/tuning.js"
     cp ${../games/atomic-bomberman/core/wire.js} "$arena/wire.js"
+    # Bannerbreak's live conquest runs the same battle simulation as offline play.
+    banner=$out/games/medieval-battlebit/core
+    mkdir -p "$banner"
+    cp ${../games/medieval-battlebit/core/wire.js} "$banner/wire.js"
+    cp ${../games/medieval-battlebit/core/sim.js} "$banner/sim.js"
+    cp ${../games/medieval-battlebit/core/bots.js} "$banner/bots.js"
+    cp ${../games/medieval-battlebit/core/world.js} "$banner/world.js"
+    cp ${../games/medieval-battlebit/core/map.js} "$banner/map.js"
+    cp ${../games/medieval-battlebit/core/data.js} "$banner/data.js"
+    cp ${../games/medieval-battlebit/core/util.js} "$banner/util.js"
+    cp ${../games/medieval-battlebit/core/tuning.js} "$banner/tuning.js"
+    cp ${../games/medieval-battlebit/core/save.js} "$banner/save.js"
     # The cove referee is shared with the offline rogues.
     mkdir -p $out/games/monkey-island/js
     cp ${../games/monkey-island/js/cove.js} $out/games/monkey-island/js/cove.js

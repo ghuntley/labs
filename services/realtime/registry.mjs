@@ -32,6 +32,7 @@ import { fireSeason } from './fire-season.mjs';
 import { trenchDawn } from './trench-dawn.mjs';
 import { swoopyRules } from './swoopy.mjs';
 import { coveRoom } from './monkey-island.mjs';
+import { medievalBattlebit } from './medieval-battlebit.mjs';
 import { bloodcraftRealm, validRoster } from './bloodcraft.mjs';
 import { bunkerCrawlRules } from './bunker-crawl.mjs';
 import { lifeOfZeus } from './life-of-zeus.mjs';
@@ -671,6 +672,7 @@ export const registry = new Map([
   } }],
   ['grand-theft-raccoon', { liveModes: { 'keys-v1': coast } }],
   ['monkey-island', coveRoom(exact, integer)],
+  ['medieval-battlebit', medievalBattlebit(exact, integer)],
   ['afterburner', afterburner(exact, integer)],
   ['chrono-fantasy', chronoFantasy(exact, integer)],
   ['ai-showdown', aiShowdown(exact, integer)],
