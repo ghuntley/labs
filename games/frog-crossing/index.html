@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#3d7a45">
+  <title>Leapfrog Rally · Labs</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cellipse cx='16' cy='18' rx='11' ry='9' fill='%233dcc5a'/%3E%3Ccircle cx='11' cy='12' r='4' fill='%23fff'/%3E%3Ccircle cx='21' cy='12' r='4' fill='%23fff'/%3E%3Ccircle cx='11' cy='12' r='2' fill='%23142016'/%3E%3Ccircle cx='21' cy='12' r='2' fill='%23142016'/%3E%3C/svg%3E">
+  <link rel="preload" href="../skyspine/assets/barlow.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="../touch-lock.css">
+  <script data-cfasync="false" type="module" src="../touch-lock.js"></script>
+  <script data-cfasync="false" type="module" src="js/main.js"></script>
+</head>
+<body data-screen="title">
+  <main id="game">
+    <canvas id="stage" tabindex="0" aria-label="Leapfrog Rally crossing. Arrow keys or swipe to hop. Hold to charge a leap. Space or the tongue button to flick." data-game-controls></canvas>
+    <header>
+      <div id="brand">Leapfrog Rally</div>
+      <div id="hud" hidden>
+        <b id="score">0</b>
+        <span id="lives">3</span>
+        <span id="biome">Dusk Suburb</span>
+        <span id="timer">48</span>
+        <span id="combo">×1</span>
+      </div>
+      <nav>
+        <button id="sound" type="button" aria-label="Mute" aria-pressed="true">Sound</button>
+        <button id="help" type="button" aria-label="How to play">Help</button>
+        <button id="settings" type="button" aria-label="Settings">Settings</button>
+        <button id="pause" type="button" aria-label="Pause" hidden>Pause</button>
+      </nav>
+    </header>
+    <p id="live">Solo</p>
+    <section id="title">
+      <h1>Leapfrog Rally</h1>
+      <p>You are a frog. Cross the road, ride the river, beat the train.</p>
+      <button id="play" class="primary" type="button">Play</button>
+      <p class="hint">Arrows hop · hold to leap · Space tongue</p>
+    </section>
+    <section id="pause-card" hidden>
+      <h2>Paused</h2>
+      <button id="resume" class="primary" type="button">Resume</button>
+    </section>
+    <section id="result" hidden>
+      <h2 id="result-title">Splatted</h2>
+      <p>Score <b id="final-score">0</b> · Crossings <b id="final-cross">0</b></p>
+      <p id="best-line"></p>
+      <button id="again" class="primary" type="button">Hop again</button>
+    </section>
+    <div id="controls" data-game-controls hidden>
+      <div class="pad">
+        <button id="up" type="button" aria-label="Hop forward">▲</button>
+        <div>
+          <button id="left" type="button" aria-label="Hop left">◀</button>
+          <button id="down" type="button" aria-label="Hop back">▼</button>
+          <button id="right" type="button" aria-label="Hop right">▶</button>
+        </div>
+      </div>
+      <button id="tongue" type="button" aria-label="Flick tongue">Tongue</button>
+    </div>
+    <dialog id="manual">
+      <h2>How to play</h2>
+      <p>Hop with arrows, WASD or a swipe. Hold a direction to charge a leap over traffic. Flick your tongue to eat flies or grab a log. Ride logs and turtles. Reach a lily pad to clear the biome.</p>
+      <button id="close-help" type="button">Close</button>
+    </dialog>
+    <dialog id="prefs">
+      <h2>Settings</h2>
+      <label>Shake <input id="shake" type="range" min="0" max="100" value="50"></label>
+      <label>Flash <input id="flash" type="range" min="0" max="100" value="55"></label>
+      <label><input id="reduced" type="checkbox"> Reduce motion</label>
+      <button id="close-prefs" type="button">Close</button>
+    </dialog>
+    <p id="banner" hidden></p>
+  </main>
+</body>
+</html>

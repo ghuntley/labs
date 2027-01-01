@@ -684,6 +684,20 @@ export const registry = new Map([
     shape({ best: count(150_000), streak: count(30), credits: count(1_000_000),
       upgrades: shape({ pole: level3, panels: level3, tape: level3, bank: level3 }) }))],
   ['esky', game({ 'score-v1': board(yard) }, shape({ score: yard, wave: count(200, 1) }))],
+  ['frog-crossing', {
+    liveModes: { 'rally-v1': {
+      max: 8,
+      validate(s, prev) {
+        if (!exact(s, 'x', 'y', 'f', 'a', 's', 'l', 'b', 'k', 'n') ||
+            !integer(s.x, -80, 1400) || !integer(s.y, -80, 1600) || !integer(s.f, 0, 3) ||
+            !integer(s.a, 0, 5) || !integer(s.s, 0, 20_000_000) || !integer(s.l, 0, 3) ||
+            !integer(s.b, 0, 999) || !integer(s.k, 0, 9999) || !integer(s.n, 1, 1_000_000)) return false;
+        if (!prev) return true;
+        return s.n === prev.n ? s.s >= prev.s && s.k >= prev.k : s.n === prev.n + 1;
+      },
+    } },
+    ...game({ 'score-v1': board(points) }, shape({ best: points })),
+  }],
   ['grind-the-rail', game({ 'starter-v1': board(count(120)), 'built-v1': board(count(15_480)) },
     d => rail(d) && d.best <= d.extensions.reduce((ft, id) => ft + lengths[id], 120))],
   ['hydroplane', game({ 'distance-v1': board(metres), 'score-v1': board(points), 'crossings-v1': board(count(11)) },
