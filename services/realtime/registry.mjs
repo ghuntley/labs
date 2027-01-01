@@ -8,6 +8,7 @@ import * as keys from '../../games/grand-theft-raccoon/rules.js';
 import { chronoFantasy } from './chrono-fantasy.mjs';
 import { earthRoom, earthSave } from './earth.mjs';
 import { lanternRoom } from './lantern-pop.mjs';
+import { overcookedDuo } from './overcooked-duo.mjs';
 import { youAreThePet } from './you-are-the-pet.mjs';
 import { aiShowdown } from './ai-showdown.mjs';
 import { violinHero } from './violin-hero.mjs';
@@ -683,6 +684,7 @@ export const registry = new Map([
   ['flickerbeams', flickerbeams(exact, integer)],
   ['inception', inception(exact, integer)],
   ['skate-1997', skate1997(exact, integer)],
+  ['overcooked-duo', overcookedDuo(exact, integer)],
   ['lantern-pop', { liveModes: { 'river-v1': lanternRoom(exact, integer) } }],
   // launch-v1: 100000 minus seconds of play to the first launch.
   ['rocket-factory', { liveModes: { 'yard-v1': rocketRoom() }, ...game({ 'launch-v1': board(count(99_940, 1)) }, rocketSave) }],

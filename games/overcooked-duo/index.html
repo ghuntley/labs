@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#ff7a3a">
+  <meta name="description" content="Overclocked Kitchen: a chaotic co-op cooking game starring poteto and Elon. Chop, cook, plate and serve, solo, on one screen or online.">
+  <title>Overclocked Kitchen</title>
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="preload" href="fonts/lilita.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="fonts/nunito.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="../touch-lock.css">
+  <script data-cfasync="false" type="importmap">{"imports":{"three":"../skyspine/vendor/three.module.min.js"}}</script>
+  <script data-cfasync="false" type="module" src="../touch-lock.js"></script>
+  <script data-cfasync="false" type="module" src="js/boot.js"></script>
+</head>
+<body data-screen="loading">
+<svg width="0" height="0" class="defs" aria-hidden="true"><defs>
+  <symbol id="i-pause" viewBox="0 0 24 24"><rect x="6" y="5" width="4.2" height="14" rx="1.5"/><rect x="13.8" y="5" width="4.2" height="14" rx="1.5"/></symbol>
+  <symbol id="i-sound" viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z"/><path class="ln" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></symbol>
+  <symbol id="i-mute" viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z"/><path class="ln" d="m16.5 9.5 5 5m0-5-5 5"/></symbol>
+  <symbol id="i-gear" viewBox="0 0 24 24"><path class="ln" d="M4 7h9m4 0h3M4 17h3m4 0h9"/><circle cx="15" cy="7" r="2.8"/><circle cx="9" cy="17" r="2.8"/></symbol>
+  <symbol id="i-help" viewBox="0 0 24 24"><path class="ln" d="M9 9a3 3 0 1 1 4.2 2.8c-.8.4-1.2 1-1.2 1.9v.6"/><circle cx="12" cy="18" r="1.6"/></symbol>
+  <symbol id="i-hand" viewBox="0 0 24 24"><path d="M8 13V5.5a1.5 1.5 0 0 1 3 0V11V4a1.5 1.5 0 0 1 3 0v7-5.5a1.5 1.5 0 0 1 3 0V12V8a1.5 1.5 0 0 1 3 0v6c0 4-3 7-7 7-2.5 0-4-1-5.5-3L4.6 14a1.6 1.6 0 0 1 2.6-1.8z"/></symbol>
+  <symbol id="i-knife" viewBox="0 0 24 24"><path d="M21 3C14 4 9 9 7 13l4 4c5-3 9-8 10-14z"/><path class="ln" stroke-width="3.4" d="m8 16-4.5 4.5"/></symbol>
+  <symbol id="i-dash" viewBox="0 0 24 24"><path d="M13 4l9 8-9 8v-5H8V9h5z"/><path class="ln" d="M2 9h3M3 15h2M1.5 12H5"/></symbol>
+  <symbol id="i-swap" viewBox="0 0 24 24"><path class="ln" d="M4 8h14l-4-4M20 16H6l4 4"/></symbol>
+  <symbol id="i-chat" viewBox="0 0 24 24"><path d="M4 5h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1h-9l-5 4v-4H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z"/></symbol>
+  <symbol id="i-star" viewBox="0 0 24 24"><path d="m12 2.5 2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.3 1.3-6.6L2.5 9.4l6.6-.8z"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2.5"/><path class="ln" d="M8 10V8a4 4 0 0 1 8 0v2"/></symbol>
+</defs></svg>
+
+<div id="safe"></div>
+<main id="game">
+  <canvas id="scene" aria-label="Kitchen"></canvas>
+  <canvas id="hud" aria-hidden="true"></canvas>
+</main>
+<div id="loading"><div class="pot"></div><p>Preheating…</p></div>
+
+<div id="touch" data-game-controls hidden>
+  <div class="pad" data-pad="0">
+    <div class="zone"><div class="stick"><i></i></div></div>
+    <div class="btns">
+      <div class="tbtn big" data-act="grab" role="button" aria-label="Grab or drop"><svg><use href="#i-hand"/></svg><b>Grab</b></div>
+      <div class="tbtn" data-act="use" role="button" aria-label="Chop, wash or throw"><svg><use href="#i-knife"/></svg><b>Chop</b></div>
+      <div class="tbtn" data-act="dash" role="button" aria-label="Dash"><svg><use href="#i-dash"/></svg><b>Dash</b></div>
+      <div class="tbtn small" data-act="swap" role="button" aria-label="Switch chef"><svg><use href="#i-swap"/></svg></div>
+      <div class="tbtn small" data-act="emote" role="button" aria-label="Call out"><svg><use href="#i-chat"/></svg></div>
+    </div>
+  </div>
+  <div class="pad p2" data-pad="1">
+    <div class="zone"><div class="stick"><i></i></div></div>
+    <div class="btns">
+      <div class="tbtn big" data-act="grab" role="button" aria-label="Player 2 grab or drop"><svg><use href="#i-hand"/></svg><b>Grab</b></div>
+      <div class="tbtn" data-act="use" role="button" aria-label="Player 2 chop, wash or throw"><svg><use href="#i-knife"/></svg><b>Chop</b></div>
+      <div class="tbtn" data-act="dash" role="button" aria-label="Player 2 dash"><svg><use href="#i-dash"/></svg><b>Dash</b></div>
+    </div>
+  </div>
+</div>
+
+<nav id="bar">
+  <button id="help" class="icon" aria-label="How to play"><svg><use href="#i-help"/></svg></button>
+  <button id="settings" class="icon" aria-label="Settings"><svg><use href="#i-gear"/></svg></button>
+  <button id="mute" class="icon" aria-label="Mute" aria-pressed="false"><svg><use href="#i-sound"/></svg></button>
+  <button id="pause" class="icon" aria-label="Pause" hidden><svg><use href="#i-pause"/></svg></button>
+</nav>
+
+<section id="title" class="screen" hidden>
+  <div class="titleBox">
+    <h1 class="logo"><span class="l1">Overclocked</span><span class="l2">Kitchen</span></h1>
+    <p class="tag">poteto &amp; Elon cook against the clock</p>
+    <div class="pick" role="group" aria-label="Choose your chef">
+      <button class="chef" data-chef="0" aria-pressed="true"><i></i>poteto</button>
+      <button class="chef" data-chef="1" aria-pressed="false"><i></i>Elon</button>
+    </div>
+    <button id="play" class="btn primary"><span>Play</span><small id="playSub"></small></button>
+    <div class="seg" role="group" aria-label="Solo partner">
+      <button data-partner="ai" aria-pressed="true">AI partner</button>
+      <button data-partner="swap" aria-pressed="false">Switch chefs</button>
+    </div>
+    <div class="row">
+      <button id="local" class="btn alt"><span>Local co-op</span><small>Two on one screen</small></button>
+      <button id="online" class="btn blue"><span>Online co-op</span><small>Cook with a friend</small></button>
+    </div>
+    <div class="row">
+      <button id="levels" class="btn plain"><span>Kitchens</span><small id="starCount"></small></button>
+      <button id="hats" class="btn plain"><span>Hats</span><small id="hatName"></small></button>
+    </div>
+    <div id="boardHost"></div>
+    <p class="fine">A friendly parody. All dialogue is made up.</p>
+  </div>
+</section>
+
+<section id="result" class="screen" hidden>
+  <div class="card resCard">
+    <p class="kicker" id="resKicker"></p>
+    <h2 id="resTitle"></h2>
+    <div class="stars" id="resStars"></div>
+    <dl class="tally" id="resTally"></dl>
+    <div class="total"><span>Total</span><b id="resTotal">0</b></div>
+    <p id="resNote"></p>
+    <p id="resUnlock" class="unlock" hidden></p>
+    <div class="duoStats" id="resDuo"></div>
+    <div class="actions">
+      <button id="next" class="btn primary"><span>Next kitchen</span></button>
+      <button id="again" class="btn alt"><span>Retry</span></button>
+      <button id="home" class="btn plain"><span>Menu</span></button>
+    </div>
+    <p id="resWait" class="wait" hidden></p>
+    <div id="boardHost2"></div>
+  </div>
+</section>
+
+<dialog id="pauseMenu" class="card narrow">
+  <h2>Paused</h2>
+  <p id="pauseNote"></p>
+  <div class="stack">
+    <button id="resume" class="btn primary"><span>Resume</span></button>
+    <button id="restart" class="btn alt"><span>Restart</span></button>
+    <button id="pauseHelp" class="btn plain"><span>How to play</span></button>
+    <button id="pauseSettings" class="btn plain"><span>Settings</span></button>
+    <button id="quit" class="btn plain"><span>Quit to menu</span></button>
+  </div>
+</dialog>
+
+<dialog id="levelMenu" class="card wide">
+  <header><h2>Kitchens</h2><button class="icon x" data-close aria-label="Close">×</button></header>
+  <div class="seg" id="levelMode" role="group" aria-label="Mode">
+    <button data-mode="solo" aria-pressed="true">Solo</button>
+    <button data-mode="local" aria-pressed="false">Local co-op</button>
+  </div>
+  <div id="levelList" class="levels"></div>
+  <label class="check"><input type="checkbox" id="oFree"> Open every kitchen</label>
+</dialog>
+
+<dialog id="briefMenu" class="card">
+  <header><div><p class="kicker" id="briefKicker"></p><h2 id="briefTitle"></h2></div><button class="icon x" data-close aria-label="Close">×</button></header>
+  <p id="briefText"></p>
+  <div id="briefMenuList" class="recipes"></div>
+  <div id="briefStars" class="goals"></div>
+  <div id="briefKeys" class="keys"></div>
+  <button id="cook" class="btn primary"><span>Start cooking!</span></button>
+</dialog>
+
+<dialog id="onlineMenu" class="card narrow">
+  <header><h2>Online co-op</h2><button class="icon x" data-close aria-label="Close">×</button></header>
+  <div id="onlineHome" class="stack">
+    <label class="field">Kitchen <select id="oLevel"></select></label>
+    <button id="quickJoin" class="btn blue"><span>Quick join</span><small>Jump in now. A partner drops in when one arrives.</small></button>
+    <button id="host" class="btn alt"><span>Invite a friend</span><small>Get a private code</small></button>
+    <form id="joinForm" class="join">
+      <input id="code" maxlength="8" placeholder="CODE" aria-label="Invite code" autocomplete="off" autocapitalize="characters" spellcheck="false">
+      <button id="joinBtn" class="btn plain"><span>Join</span></button>
+    </form>
+  </div>
+  <div id="lobby" class="stack" hidden>
+    <p id="lobbyText"></p>
+    <output id="lobbyCode"></output>
+    <button id="copyLink" class="btn alt"><span>Copy invite link</span></button>
+    <button id="cancelLobby" class="btn plain"><span>Cancel</span></button>
+  </div>
+  <p id="onlineErr" class="err" role="alert"></p>
+</dialog>
+
+<dialog id="hatMenu" class="card">
+  <header><h2>Hats</h2><button class="icon x" data-close aria-label="Close">×</button></header>
+  <p>Earn stars in any kitchen to unlock hats for both chefs.</p>
+  <div id="hatList" class="hats"></div>
+</dialog>
+
+<dialog id="helpMenu" class="card">
+  <header><h2>How to play</h2><button class="icon x" data-close aria-label="Close">×</button></header>
+  <ol class="steps">
+    <li><b>Read the tickets.</b> Each order shows the dish and what goes into it.</li>
+    <li><b>Grab</b> ingredients from crates and <b>chop</b> them on a board.</li>
+    <li><b>Cook</b> in pots, pans and fryers. Soups need three of a kind. Take food off before it burns!</li>
+    <li><b>Plate</b> it. Bring a clean plate to the pot, or drop chopped food onto a plate.</li>
+    <li><b>Serve</b> at the hatch. Serving tickets left to right builds a tip combo up to ×4.</li>
+    <li><b>Wash up.</b> Dirty plates come back beside the hatch. Scrub them in the sink.</li>
+    <li><b>Throw</b> ingredients to your partner with the chop button. They catch automatically.</li>
+    <li><b>Fire!</b> Grab the red extinguisher and hold chop to spray. Tip burnt food in the bin.</li>
+  </ol>
+  <p>Dishes that both chefs worked on earn a teamwork tip.</p>
+  <div id="helpKeys"></div>
+</dialog>
+
+<dialog id="settingsMenu" class="card">
+  <header><h2>Settings</h2><button class="icon x" data-close aria-label="Close">×</button></header>
+  <div class="opts">
+    <label>Music <input type="range" id="oMusic" min="0" max="1" step="0.05"></label>
+    <label>Sound effects <input type="range" id="oSfx" min="0" max="1" step="0.05"></label>
+    <label>Screen shake <input type="range" id="oShake" min="0" max="1" step="0.05"></label>
+    <label>Flashes <input type="range" id="oFlash" min="0" max="1" step="0.05"></label>
+    <label>Camera motion <input type="range" id="oMotion" min="0" max="1" step="0.05"></label>
+    <label>Graphics <select id="oQuality"><option value="auto">Auto</option><option value="1">Low</option><option value="2">Medium</option><option value="3">High</option></select></label>
+    <label>AI partner <select id="oSkill"><option value="0">Relaxed</option><option value="1">Steady</option><option value="2">Sharp</option></select></label>
+    <label>Chopping <select id="oHold"><option value="0">Tap once</option><option value="1">Hold button</option></select></label>
+    <label>Game speed <select id="oSpeed"><option value="1">100%</option><option value="0.9">90%</option><option value="0.8">80%</option><option value="0.7">70%</option><option value="0.6">60%</option></select></label>
+    <label class="check"><input type="checkbox" id="oRelax"> Relaxed kitchen: more time per order, food never burns</label>
+    <label class="check"><input type="checkbox" id="oHints"> Hints and button prompts</label>
+    <label class="check"><input type="checkbox" id="oQuips"> Chef chatter</label>
+    <label class="check"><input type="checkbox" id="oCaptions"> Captions for sounds</label>
+    <label class="check"><input type="checkbox" id="oBig"> Larger display</label>
+    <label class="check"><input type="checkbox" id="oVibe"> Vibration</label>
+    <label class="check"><input type="checkbox" id="oLefty"> Left-handed touch layout</label>
+  </div>
+  <p class="fine">Assists apply offline. Stars still count, but assisted scores stay off the leaderboard.</p>
+  <details id="binds"><summary>Keyboard controls</summary>
+    <div class="seg" id="bindWho"><button data-who="0" aria-pressed="true">Player 1</button><button data-who="1" aria-pressed="false">Player 2</button></div>
+    <div id="bindList" class="binds"></div>
+    <p id="bindNote" role="status"></p>
+    <button id="bindReset" class="btn plain"><span>Reset keys</span></button>
+  </details>
+</dialog>
+
+<div id="fatal" hidden><div class="card narrow"><h2>The kitchen won’t open</h2><p>This game needs WebGL. Try another browser or turn on hardware acceleration.</p><button id="fatalRetry" class="btn primary"><span>Try again</span></button></div></div>
+<p id="announce" class="sr" aria-live="polite"></p>
+</body>
+</html>

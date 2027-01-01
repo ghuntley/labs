@@ -64,6 +64,16 @@ buildNpmPackage {
     # The live quartet's setlist clock, shared with offline bandmates.
     mkdir -p $out/games/violin-hero/js
     cp ${../games/violin-hero/js/quartet.js} $out/games/violin-hero/js/quartet.js
+    # Overclocked Kitchen's shared kitchen and autopilot chef.
+    duo=$out/games/overcooked-duo/core
+    mkdir -p "$duo"
+    cp ${../games/overcooked-duo/core/tuning.js} "$duo/tuning.js"
+    cp ${../games/overcooked-duo/core/menu.js} "$duo/menu.js"
+    cp ${../games/overcooked-duo/core/levels.js} "$duo/levels.js"
+    cp ${../games/overcooked-duo/core/sim.js} "$duo/sim.js"
+    cp ${../games/overcooked-duo/core/ai.js} "$duo/ai.js"
+    cp ${../games/overcooked-duo/core/live.js} "$duo/live.js"
+    cp ${../games/overcooked-duo/core/records.js} "$duo/records.js"
     # Use the exact same shot solver on the hub and in the browser preview.
     rules=$out/games/lantern-pop/js
     mkdir -p "$rules"
