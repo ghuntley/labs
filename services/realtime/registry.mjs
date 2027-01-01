@@ -17,6 +17,7 @@ import { afterburner } from './afterburner.mjs';
 import { justSendIt } from './just-send-it.mjs';
 import { ghostDriver } from './ghost-driver.mjs';
 import { flickerbeams } from './flickerbeams.mjs';
+import { bendingSim } from './bending-sim.mjs';
 import { inception } from './inception.mjs';
 import { orcGladiators } from './orc-gladiators.mjs';
 import { rocketRoom } from './rocket-factory.mjs';
@@ -685,6 +686,7 @@ export const registry = new Map([
   ['violin-hero', violinHero(exact, integer)],
   ['ghost-driver', ghostDriver(exact, integer)],
   ['flickerbeams', flickerbeams(exact, integer)],
+  ['bending-sim', bendingSim(exact, integer)],
   ['inception', inception(exact, integer)],
   ['skate-1997', skate1997(exact, integer)],
   ['overcooked-duo', overcookedDuo(exact, integer)],

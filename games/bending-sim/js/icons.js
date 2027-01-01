@@ -1,0 +1,27 @@
+// Hand-drawn glyphs on a 32x32 grid.
+const P = {
+  surge: '<path d="M3 20c4 0 5-9 12-10 6-1 10 4 8 8-1.5 3-6 2.5-6-.5 0-2 2-2.5 3-1.5" /><path d="M3 25c3 0 3-2 6.5-2s3.5 2 6.5 2 3-2 6.5-2 3.5 2 6.5 2"/><path d="M5 15c1-4 4-7 8-8"/>',
+  frost: '<path d="M16 3v26M4.7 9.5l22.6 13M4.7 22.5l22.6-13"/><path d="M12 5.5l4 3.5 4-3.5M12 26.5l4-3.5 4 3.5M5 14l5-1.5L8.5 7.5M27 18l-5 1.5 1.5 5M8.5 24.5L10 19.5 5 18M23.5 7.5L22 12.5l5 1.5"/>',
+  raise: '<path d="M3 27h26"/><path d="M7 27l3-13 5-4 3 5 4-3 3 15"/><path d="M15 10l1 8-3 9M18 15l2 12"/><path d="M24 9V3m-3 3l3-3 3 3"/>',
+  cleave: '<path d="M2 11h9l3 15h4l3-15h9"/><path d="M11 11l-2 5 3 3M21 11l2 4-3 4"/><path d="M16 3v10m-3.5-3.5L16 13l3.5-3.5"/>',
+  blaze: '<path d="M16 3c1 6 8 9 8 16a8 8 0 0 1-16 0c0-3 1.5-5 3-7 .5 2 1.5 3 2.5 3.5C13 11 14 7 16 3z"/><path d="M16 27c-2.5 0-4-2-4-4 0-3 3-4 4-7 1 3 4 4 4 7 0 2-1.5 4-4 4z"/>',
+  smelt: '<path d="M4 26l7-13h10l7 13z"/><path d="M11 13c1 4 3 4 3 8M16 13v5c0 2 2 2 2 5M21 13c-1 3 1 4 2 6"/><path d="M16 9V3M10 9L8 5M22 9l2-4"/>',
+  gale: '<path d="M3 12h16a4 4 0 1 0-4-4"/><path d="M3 18h22a4 4 0 1 1-4 4"/><path d="M6 24h8"/>',
+  vortex: '<path d="M4 6c6-3 18-3 24 0-6 3-18 3-24 0z"/><path d="M7 12c5 2 13 2 18 0M10 17c4 1.5 9 1.5 12 0M13 22c2 1 5 1 7 0M16 26.5c1 .5 2 .5 3 0"/>',
+  water: '<path d="M16 4c5 7 9 11 9 16a9 9 0 0 1-18 0c0-5 4-9 9-16z"/>',
+  ascend: '<circle cx="16" cy="16" r="5"/><path d="M16 2v5M16 25v5M2 16h5M25 16h5M6 6l3.5 3.5M22.5 22.5L26 26M26 6l-3.5 3.5M9.5 22.5L6 26"/>',
+  pause: '<path d="M11 7v18M21 7v18" stroke-width="4"/>',
+  sound: '<path d="M5 13h5l7-6v18l-7-6H5z"/><path d="M21 11c2 3 2 7 0 10M25 8c4 5 4 11 0 16"/>',
+  mute: '<path d="M5 13h5l7-6v18l-7-6H5z"/><path d="M22 12l7 8M29 12l-7 8"/>',
+  book: '<path d="M16 8c-3-2-8-3-12-2v19c4-1 9 0 12 2 3-2 8-3 12-2V6c-4-1-9 0-12 2zM16 8v19"/>',
+  plus: '<path d="M16 7v18M7 16h18"/>', minus: '<path d="M7 16h18"/>',
+  ping: '<path d="M16 29s-9-9-9-16a9 9 0 0 1 18 0c0 7-9 16-9 16z"/><circle cx="16" cy="13" r="3"/>',
+  temple: '<path d="M4 14c5 0 9-4 12-9 3 5 7 9 12 9zM9 14v12M23 14v12M5 27h22M14 27v-7h4v7"/>',
+  forge: '<path d="M5 27V15l7 4v-4l7 4V6h5l1 21z"/>',
+  star: '<path d="M16 3l4 8.5 9 1-6.7 6.3L24 28l-8-4.5L8 28l1.7-9.2L3 12.5l9-1z" fill="currentColor"/>',
+  fast: '<path d="M5 8l10 8-10 8zM17 8l10 8-10 8z"/>',
+  skull: '<path d="M8 26l16-18M24 26L8 8M6 22l4 4M26 22l-4 4"/>',
+  reset: '<path d="M6 16a10 10 0 1 0 3-7M6 4v6h6"/>',
+  lock: '<rect x="8" y="14" width="16" height="12" rx="2"/><path d="M11 14v-3a5 5 0 0 1 10 0v3"/>',
+};
+export const icon = (k, cls = '') => `<svg class="ic ${cls}" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[k] || ''}</svg>`;

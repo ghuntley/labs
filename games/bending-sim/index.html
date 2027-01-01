@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#141b26">
+  <meta name="description" content="Fourfold: bend water, earth, fire and air across a living valley. Floods, wildfire, lava, ice and storms reshape the land for good. Solo campaign or live co-op.">
+  <title>Fourfold · Labs</title>
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="preload" href="assets/brush.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/sans-700.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="../touch-lock.css">
+  <script data-cfasync="false" type="module" src="../touch-lock.js"></script>
+  <script data-cfasync="false" type="module" src="js/main.js"></script>
+</head>
+<body>
+  <main id="game" data-game-controls aria-label="The valley"><canvas id="view"></canvas><canvas id="over"></canvas></main>
+  <p id="announce" class="sr" aria-live="polite"></p>
+
+  <div id="hud" hidden>
+    <header id="top">
+      <section id="status" class="card">
+        <div class="row"><span id="templeIc"></span><div class="bar" id="hpBar" role="meter" aria-label="Temple strength" aria-valuemin="0" aria-valuemax="100"><i class="lag"></i><i class="fill"></i><b id="hpText"></b></div></div>
+        <div class="row small"><span id="waveText"></span><span id="forgePips"></span></div>
+        <div class="row small" id="goalRow"><span id="goalText"></span></div>
+      </section>
+      <section id="middle">
+        <div id="score"><b id="scoreText">0</b><span id="combo"></span></div>
+        <div id="net" hidden></div>
+      </section>
+      <nav id="tools" aria-label="Game controls">
+        <button id="bZoomOut" class="ib desk" aria-label="Zoom out" title="Zoom out"></button>
+        <button id="bZoomIn" class="ib desk" aria-label="Zoom in" title="Zoom in"></button>
+        <button id="bFast" class="ib" aria-label="Double speed" aria-pressed="false" title="Double speed"></button>
+        <button id="bPing" class="ib" aria-label="Ping" aria-pressed="false" title="Ping"></button>
+        <button id="bCodex" class="ib" aria-label="Field guide" title="Field guide"></button>
+        <button id="bMute" class="ib" aria-label="Mute" aria-pressed="false" title="Mute"></button>
+        <button id="bPause" class="ib" aria-label="Pause" title="Pause"></button>
+      </nav>
+    </header>
+    <ol id="allies" hidden></ol>
+    <div id="feed" aria-hidden="true"></div>
+    <div id="banner" aria-hidden="true"><h2></h2><p></p></div>
+    <div id="guide" class="card" hidden><span id="guideIc"></span><p id="guideText"></p><button id="guideSkip" aria-label="Hide guidance">✕</button></div>
+    <div id="caption" hidden></div>
+    <div id="sandboxBar" hidden></div>
+    <footer id="dock">
+      <div id="tip" aria-live="off"></div>
+      <div id="dockRow">
+        <div id="techs" data-game-controls role="toolbar" aria-label="Techniques"></div>
+        <button id="bAscend" aria-label="Ascend" disabled><span class="ring"></span><span class="glyph"></span><span class="lbl">Ascend</span><kbd></kbd></button>
+      </div>
+      <div id="chiRow"><span class="chiLbl">Chi</span><div class="bar" id="chiBar" role="meter" aria-label="Chi" aria-valuemin="0" aria-valuemax="100"><i class="fill"></i></div><b id="chiText">100</b></div>
+    </footer>
+  </div>
+
+  <section id="title" class="screen" hidden>
+    <div class="titleBox">
+      <div class="crest"><svg class="seal" viewBox="0 0 64 64" aria-hidden="true"><path transform="rotate(0 32 32)" d="M34 4C47 5 57 14 60 27c-5-8-13-12-21-11-7 1-11 7-9 13-8-2-13-9-11-15C21 8 27 3.5 34 4z" fill="#4cc3ff"/><path transform="rotate(90 32 32)" d="M34 4C47 5 57 14 60 27c-5-8-13-12-21-11-7 1-11 7-9 13-8-2-13-9-11-15C21 8 27 3.5 34 4z" fill="#d9a45b"/><path transform="rotate(180 32 32)" d="M34 4C47 5 57 14 60 27c-5-8-13-12-21-11-7 1-11 7-9 13-8-2-13-9-11-15C21 8 27 3.5 34 4z" fill="#ff7a3c"/><path transform="rotate(270 32 32)" d="M34 4C47 5 57 14 60 27c-5-8-13-12-21-11-7 1-11 7-9 13-8-2-13-9-11-15C21 8 27 3.5 34 4z" fill="#c9f2e4"/><circle cx="32" cy="32" r="5" fill="#fff3d6"/></svg><h1 data-t="Fourfold">Fourfold</h1></div>
+      <p class="tag">Bend water, earth, fire and air. <br>The land remembers everything.</p>
+      <nav class="menu">
+        <button id="play" class="primary"><span>Begin</span><small id="playSub"></small></button>
+        <button id="coop"><span>Live co-op</span><small>Defend a valley with up to three others</small></button>
+        <div class="pair"><button id="valleys">Valleys</button><button id="sandbox">Sandbox</button></div>
+        <div class="pair"><button id="help">Field guide</button><button id="settings">Settings</button></div>
+        <span id="boardHost"></span>
+      </nav>
+      <p id="record" class="small"></p>
+    </div>
+    <button id="mute" class="ib corner" aria-label="Mute" aria-pressed="false"></button>
+  </section>
+
+  <section id="select" class="screen" hidden>
+    <div class="sheet">
+      <h2>Choose a valley</h2>
+      <div id="levelList"></div>
+      <div class="menu"><button id="selectBack">Back</button></div>
+    </div>
+  </section>
+
+  <section id="result" class="screen" hidden>
+    <div class="sheet narrow">
+      <p id="resKicker" class="kicker"></p>
+      <h2 id="resTitle"></h2>
+      <div id="resStars"></div>
+      <p id="resWhy"></p>
+      <div id="resScore"><b>0</b><small id="resBest"></small></div>
+      <dl id="resStats"></dl>
+      <ol id="resAllies"></ol>
+      <p id="resNext" class="small"></p>
+      <nav class="menu">
+        <button id="next" class="primary">Next valley</button>
+        <div class="pair"><button id="again">Retry</button><button id="home">Leave</button></div>
+        <span id="boardHost2"></span>
+      </nav>
+    </div>
+  </section>
+
+  <dialog id="pauseMenu" aria-labelledby="pauseTitle">
+    <h2 id="pauseTitle">Paused</h2>
+    <p id="pauseGoal"></p>
+    <nav class="menu">
+      <button id="resume" class="primary" autofocus>Resume</button>
+      <button id="restart">Restart valley</button>
+      <div class="pair"><button id="pauseHelp">Field guide</button><button id="pauseSettings">Settings</button></div>
+      <button id="quit">Leave valley</button>
+    </nav>
+  </dialog>
+
+  <dialog id="helpMenu" class="wide" aria-labelledby="helpTitle">
+    <header><h2 id="helpTitle">Field guide</h2><button data-close aria-label="Close">✕</button></header>
+    <div class="tabs" role="tablist"><button data-tab="basics" role="tab">Basics</button><button data-tab="codex" role="tab">Reactions</button><button data-tab="foes" role="tab">Invaders</button></div>
+    <div class="scroll" id="helpBody"></div>
+  </dialog>
+
+  <dialog id="settingsMenu" aria-labelledby="setTitle">
+    <header><h2 id="setTitle">Settings</h2><button data-close aria-label="Close">✕</button></header>
+    <div class="scroll" id="setBody"></div>
+  </dialog>
+
+  <div id="fatal" hidden><h2>Fourfold needs WebGL 2</h2><p>This browser could not start 3D graphics. Try enabling hardware acceleration or opening the game in another browser.</p></div>
+</body>
+</html>

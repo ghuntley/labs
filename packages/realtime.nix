@@ -243,6 +243,20 @@ buildNpmPackage {
     cp ${../games/orc-gladiators/js/save.js} "$pit/save.js"
     cp ${../games/orc-gladiators/js/tuning.js} "$pit/tuning.js"
     cp ${../games/orc-gladiators/js/util.js} "$pit/util.js"
+    # Fourfold runs the same valley simulation on the hub and offline.
+    vale=$out/games/bending-sim/js
+    mkdir -p "$vale"
+    cp ${../games/bending-sim/js/arena.js} "$vale/arena.js"
+    cp ${../games/bending-sim/js/battle.js} "$vale/battle.js"
+    cp ${../games/bending-sim/js/bend.js} "$vale/bend.js"
+    cp ${../games/bending-sim/js/bot.js} "$vale/bot.js"
+    cp ${../games/bending-sim/js/codec.js} "$vale/codec.js"
+    cp ${../games/bending-sim/js/maps.js} "$vale/maps.js"
+    cp ${../games/bending-sim/js/nav.js} "$vale/nav.js"
+    cp ${../games/bending-sim/js/records.js} "$vale/records.js"
+    cp ${../games/bending-sim/js/sim.js} "$vale/sim.js"
+    cp ${../games/bending-sim/js/tuning.js} "$vale/tuning.js"
+    cp ${../games/bending-sim/js/util.js} "$vale/util.js"
     ln -s ${nodejs_22}/bin/node $out/bin/node
     runHook postInstall
   '';
