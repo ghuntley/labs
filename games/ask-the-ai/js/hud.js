@@ -394,8 +394,9 @@ function drawReaction(v, c, ex, B, z, str, lay) {
     const hh = small.h + 18 * u;
     c.save(); c.translate(B.x + B.w / 2, B.y + hh / 2); c.rotate(good ? -0.02 : 0.01);
     rr(c, -B.w / 2 + 10, -hh / 2, B.w - 20, hh, 14 * u); fs(c, good ? 'rgba(255,253,246,.82)' : 'rgba(255,235,235,.9)', 3.5);
-    para(c, small, 0, -small.h / 2, 'rgba(29,21,48,.7)');
-    if (good) { c.font = small.font; const cut = sat(t / 0.15); small.lines.forEach((ln, i) => { const lw = measure(c, ln); line(c, [-lw / 2, -small.h / 2 + small.lh * (i + 0.5), -lw / 2 + lw * cut, -small.h / 2 + small.lh * (i + 0.5)], 3.5, '#ff3b4f'); }); }
+    // A marker swipe behind the words keeps them legible.
+    if (good) { c.font = small.font; const cut = sat(t / 0.15); small.lines.forEach((ln, i) => { const lw = measure(c, ln); c.fillStyle = 'rgba(255,59,79,.28)'; c.fillRect(-lw / 2 - 4, -small.h / 2 + small.lh * i + small.lh * 0.15, (lw + 8) * cut, small.lh * 0.75); c.fillStyle = '#ff3b4f'; c.fillRect(-lw / 2 - 4, -small.h / 2 + small.lh * (i + 1) - 3, (lw + 8) * cut, 2.5); }); }
+    para(c, small, 0, -small.h / 2, 'rgba(29,21,48,.78)');
     c.restore();
     B = { ...B, y: B.y + hh + 16 * u };
   }
@@ -675,7 +676,7 @@ function drawControls(v, c) {
   d.kinds.forEach((k, i) => {
     const R = Lo.ctrl[i], b = v.btn[k], K = L.KIND_TEXT[k];
     let dim = false, label = K.verb, sub = `beats ${K.dodge.toLowerCase()}`, count = -1;
-    if (ex?.type === 'decoy' && !ex.done) { if (i > 2) dim = true; else { label = `FRANK ${i + 1}`; sub = 'pick this one'; } }
+    if (ex?.type === 'decoy' && !ex.done) { if (i > 2) { dim = true; label = 'EMPTY'; sub = 'only three Franks'; } else { label = `FRANK ${i + 1}`; sub = 'pick this one'; } }
     if (scrum) { count = scrum.segs.filter((s, j) => s === k && !scrum.by[j] && !scrum.mine?.some(m => m.i === j)).length; dim = !count; sub = count ? `${count} left` : 'clear'; }
     if (v.seat?.me?.tape > 0 || (ex?.type === 'bait' && !ex.done) || d.phase === 'pin') dim = true;
     const decoy = ex?.type === 'decoy' && !ex.done;
@@ -695,7 +696,7 @@ function drawControls(v, c) {
     const narrow = R.w < 150;
     const ix = x + ir + Math.max(10, R.w * 0.07) + 2, iy = y + R.h / 2;
     circ(c, ix, iy, ir * 1.18); fs(c, CREAM, 3.5);
-    if (decoy) text(c, String(i + 1), ix, iy + 1, ir * 1.2, { face: DISPLAY }); else glyph(c, k, ix, iy, ir * 0.68, KDARK[k]);
+    if (decoy) text(c, i > 2 ? '-' : String(i + 1), ix, iy + 1, ir * 1.2, { face: DISPLAY }); else glyph(c, k, ix, iy, ir * 0.68, KDARK[k]);
     const tx = ix + ir * 1.18 + 8, tw = x + R.w - tx - 8;
     const lz = Math.min(R.h * 0.3, (Lo.portrait ? 19 : 25) * Math.max(u, 0.75));
     text(c, label, tx + tw / 2, iy - R.h * 0.1, lz, { face: DISPLAY, fill: INK, max: tw });
