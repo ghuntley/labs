@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#1a0f14">
+<meta name="description" content="Horn OK Please: an open-world caper through the glorious chaos of Indian traffic. Weave autos past buses and cows, outrun the traffic police and take back the streets of Kesarabad.">
+<title>Horn OK Please · Kesarabad</title>
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="preload" href="assets/shrikhand.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/teko.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="../touch-lock.css">
+<script data-cfasync="false" type="importmap">{"imports":{"three":"../skyspine/vendor/three.module.min.js"}}</script>
+<script data-cfasync="false" type="module" src="../touch-lock.js"></script>
+<script data-cfasync="false" type="module" src="js/main.js"></script>
+</head>
+<body data-screen="loading">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-star" viewBox="0 0 24 24"><path d="M12 1.8l3.1 6.6 7.2.9-5.3 5 1.4 7.1L12 17.9l-6.4 3.5L7 14.3l-5.3-5 7.2-.9z"/></symbol>
+    <symbol id="i-pause" viewBox="0 0 24 24"><path d="M7 4h3.5v16H7zM13.5 4H17v16h-3.5z"/></symbol>
+    <symbol id="i-sound" viewBox="0 0 24 24"><path d="M3 9v6h4l5 4V5L7 9z"/><path class="ln" d="M15.5 8.5a5 5 0 010 7M18 6a8.5 8.5 0 010 12"/></symbol>
+    <symbol id="i-mute" viewBox="0 0 24 24"><path d="M3 9v6h4l5 4V5L7 9z"/><path class="ln" d="M16 9l5 6M21 9l-5 6"/></symbol>
+    <symbol id="i-radio" viewBox="0 0 24 24"><path d="M9 17.5V5l11-2v12.5" class="ln"/><circle cx="6.5" cy="17.5" r="3"/><circle cx="17.5" cy="15.5" r="3"/></symbol>
+    <symbol id="i-map" viewBox="0 0 24 24"><path class="ln" d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2zM9 4v14M15 6v14"/></symbol>
+    <symbol id="i-horn" viewBox="0 0 24 24"><path d="M3 10v4h3l9 5V5l-9 5z"/><path class="ln" d="M18 9c1.2 1.6 1.2 4.4 0 6M20.5 6.5c2.4 3 2.4 8 0 11"/></symbol>
+    <symbol id="i-car" viewBox="0 0 24 24"><path d="M5 11l1.6-4.6A2 2 0 018.5 5h7a2 2 0 011.9 1.4L19 11a2 2 0 012 2v4h-2v2h-3v-2H8v2H5v-2H3v-4a2 2 0 012-2zm2.2 0h9.6l-1.1-3.4a1 1 0 00-1-.6H9.3a1 1 0 00-1 .6zM6.5 15.5a1.3 1.3 0 100-2.6 1.3 1.3 0 000 2.6zm11 0a1.3 1.3 0 100-2.6 1.3 1.3 0 000 2.6z" fill-rule="evenodd"/></symbol>
+    <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13.5 2L4 13.5h6L9.5 22 20 9.5h-6.5z"/></symbol>
+    <symbol id="i-drift" viewBox="0 0 24 24"><path class="ln" d="M6 21c0-7 2-9 6-11s5-4 5-7M11 21c0-5 1.5-6.5 5-8.5S21 8 21 3"/></symbol>
+    <symbol id="i-jump" viewBox="0 0 24 24"><path class="ln" d="M12 19V5M6 11l6-6 6 6"/></symbol>
+    <symbol id="i-bat" viewBox="0 0 24 24"><path d="M14.2 6.6l3.2 3.2-9.6 9.6a2.3 2.3 0 01-3.2-3.2z"/><path class="ln" d="M16 8l4.5-4.5"/></symbol>
+    <symbol id="i-roll" viewBox="0 0 24 24"><path class="ln" d="M4 12a8 8 0 0114-5.3M20 3v4.5h-4.5M20 12a8 8 0 01-14 5.3M4 21v-4.5h4.5"/></symbol>
+    <symbol id="i-hand" viewBox="0 0 24 24"><path d="M12 2l2.6 6.9L22 9.3l-5.7 4.6L18.1 21 12 17l-6.1 4 1.8-7.1L2 9.3l7.4-.4z"/></symbol>
+    <symbol id="i-chat" viewBox="0 0 24 24"><path d="M4 4h16a1 1 0 011 1v11a1 1 0 01-1 1H9l-5 4v-4a1 1 0 01-1-1V5a1 1 0 011-1z"/></symbol>
+    <symbol id="i-cam" viewBox="0 0 24 24"><path d="M4 7h3l2-2.5h6L17 7h3a1 1 0 011 1v10a1 1 0 01-1 1H4a1 1 0 01-1-1V8a1 1 0 011-1zm8 2.5a3.5 3.5 0 100 7 3.5 3.5 0 000-7z" fill-rule="evenodd"/></symbol>
+    <symbol id="i-crew" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.6"/><path d="M2 20c0-4 3-6.5 7-6.5s7 2.5 7 6.5z"/><circle cx="17.5" cy="9" r="2.8"/><path d="M17.5 13c2.8.2 4.5 2.4 4.5 5.5h-4.6c0-2.2-.7-4-2-5.2z"/></symbol>
+  </defs>
+</svg>
+
+<main id="game">
+  <canvas id="scene" aria-label="The streets of Kesarabad"></canvas>
+
+  <div id="hud" hidden>
+    <div id="tags"></div>
+    <div id="marker"><i></i><b></b></div>
+
+    <div id="left">
+      <section id="objective" aria-live="polite">
+        <div id="objTitle"></div>
+        <div id="objText"></div>
+        <div id="meters"></div>
+      </section>
+      <div id="toasts"></div>
+    </div>
+
+    <section id="status">
+      <div id="cash">₹0</div>
+      <div id="cashDelta"></div>
+      <div id="stars" aria-label="Wanted level"></div>
+      <div id="heatNote"></div>
+    </section>
+
+    <div id="right">
+    <section id="event" hidden>
+      <div class="evHead"><b id="evName"></b><span id="evTime"></span></div>
+      <div id="evText"></div>
+      <div class="bar"><i id="evBar"></i></div>
+      <ol id="evBoard"></ol>
+      <button id="evGo"><kbd>B</kbd><span>Route me there</span></button>
+    </section>
+    <div id="feed"></div>
+    </div>
+
+    <div id="style"><div id="styleLabel"></div><div id="stylePts"></div><div class="bar"><i id="styleBar"></i></div></div>
+    <div id="radioTag"><b></b><span></span></div>
+    <div id="zone"></div>
+
+    <div id="dash">
+      <button id="mapBtn" aria-label="Open city map"><canvas id="minimap" width="360" height="360"></canvas></button>
+      <div class="gauges">
+        <div class="gauge hp" title="Health"><span>HP</span><div class="bar"><i id="hpLag"></i><i id="hpBar"></i></div></div>
+        <div class="gauge car" title="Vehicle"><span>CAR</span><div class="bar"><i id="carBar"></i></div></div>
+        <div class="gauge boost" title="Boost"><span>JOSH</span><div class="bar"><i id="boostBar"></i></div></div>
+      </div>
+    </div>
+    <div id="speedo"><b id="speed">0</b><span>km/h</span><div id="carName"></div></div>
+    <div id="bust" hidden><b>BUSTED?</b><div class="bar"><i id="bustBar"></i></div><span>Move!</span></div>
+
+    <div id="subs"><div id="hint"></div><div id="radioSub"></div><div id="sub" aria-live="polite"></div></div>
+    <button id="prompt" hidden><kbd></kbd><span></span></button>
+    <div id="banner" hidden><div class="bTitle"></div><div class="bSub"></div><div class="bCash"></div></div>
+    <div id="big" hidden><b></b><span></span></div>
+
+    <nav id="topbar">
+      <div id="net"><svg><use href="#i-crew"/></svg><span id="netText">Offline</span></div>
+      <button id="btnShout" class="ic" aria-label="Shout to your crew"><svg><use href="#i-chat"/></svg></button>
+      <button id="btnRadio" class="ic" aria-label="Next radio station"><svg><use href="#i-radio"/></svg></button>
+      <button id="btnCam" class="ic" aria-label="Change camera"><svg><use href="#i-cam"/></svg></button>
+      <button id="btnSound" class="ic" aria-label="Mute"><svg><use href="#i-sound"/></svg></button>
+      <button id="btnPause" class="ic" aria-label="Pause"><svg><use href="#i-pause"/></svg></button>
+    </nav>
+    <div id="shouts" hidden></div>
+
+    <div id="touch" data-game-controls>
+      <div id="stickZone"><div id="stick"><i id="nub"></i></div></div>
+      <div id="pad">
+        <button class="tb" data-act="use" id="tUse"><svg><use href="#i-hand"/></svg><span>Use</span></button>
+        <button class="tb" data-act="enter" id="tEnter"><svg><use href="#i-car"/></svg><span>Drive</span></button>
+        <button class="tb" data-act="roll" id="tRoll"><svg><use href="#i-roll"/></svg><span>Dodge</span></button>
+        <button class="tb" data-act="horn" id="tHorn"><svg><use href="#i-horn"/></svg><span>Horn</span></button>
+        <button class="tb" data-act="boost" id="tBoost"><svg><use href="#i-bolt"/></svg><span>Boost</span></button>
+        <button class="tb" data-act="hand" id="tHand"><svg><use href="#i-drift"/></svg><span>Drift</span></button>
+        <button class="tb" data-act="attack" id="tAttack"><svg><use href="#i-bat"/></svg><span>Hit</span></button>
+      </div>
+    </div>
+  </div>
+
+  <section id="title" hidden>
+    <div class="titleCard">
+      <div class="kicker">A Kesarabad caper</div>
+      <h1 class="logo" aria-label="Horn OK Please"><span class="l1">Horn</span><span class="l2"><i>OK</i></span><span class="l3">Please</span></h1>
+      <p class="tag">One city. Ten million horns. Zero lanes.</p>
+      <div class="menu">
+        <button id="play" class="big primary">Hit the road</button>
+        <div class="row2">
+          <button id="tHelp">How to play</button>
+          <button id="tSettings">Settings</button>
+        </div>
+        <button id="tOnline" class="toggle" aria-pressed="true"><svg><use href="#i-crew"/></svg><span>Live city: on</span></button>
+      </div>
+      <p id="titleStats"></p>
+    </div>
+    <div class="bunting" aria-hidden="true"></div>
+  </section>
+
+  <div id="loading"><div class="logo small"><span class="l1">Horn</span><span class="l2"><i>OK</i></span><span class="l3">Please</span></div><p id="loadText">Warming up the engine…</p></div>
+
+  <dialog id="panel" aria-labelledby="panelTitle">
+    <header><h2 id="panelTitle">Paused</h2><nav id="tabs"></nav><button id="close" class="primary">Resume</button></header>
+    <div id="panelBody"></div>
+  </dialog>
+</main>
+</body>
+</html>

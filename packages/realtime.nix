@@ -56,6 +56,9 @@ buildNpmPackage {
     cp ${../games/rocket-factory/js/data.js} "$yard/data.js"
     cp ${../games/rocket-factory/js/save.js} "$yard/save.js"
     cp ${../games/rocket-factory/js/tuning.js} "$yard/tuning.js"
+    # Street events in Kesarabad run the same rules online and offline.
+    mkdir -p $out/games/india-traffic/js
+    cp ${../games/india-traffic/js/rules.js} $out/games/india-traffic/js/rules.js
     # The hub flies the same sky simulation the browser runs solo.
     sky=$out/games/time-pilot/js
     mkdir -p "$sky"

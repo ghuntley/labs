@@ -10,6 +10,7 @@ import { validSave as rocketSave } from '../../games/rocket-factory/js/save.js';
 import { handsOnRoom } from './hands-on.mjs';
 import { timePilot } from './time-pilot.mjs';
 import { golemDuel } from './golem-duel.mjs';
+import { indiaTraffic } from './india-traffic.mjs';
 import { liveArena, partyRoom } from './atomic-bomberman.mjs';
 import { fireSeason } from './fire-season.mjs';
 import { swoopyRules } from './swoopy.mjs';
@@ -658,6 +659,7 @@ export const registry = new Map([
   ['time-pilot', timePilot()],
   ['swoopy', swoopyRules()],
   ['golem-duel', golemDuel()],
+  ['india-traffic', indiaTraffic],
   ['atomic-bomberman', {
     liveModes: { 'arena-v2': liveArena, 'arena-v1': bomberArena },
     modes: {

@@ -1,0 +1,55 @@
+// Station line-up and everything the RJs say between songs.
+export const STATIONS = [
+  { id: 'bhangra', name: 'Bhangra Boulevard', freq: '98.3', color: '#ffb300', rj: 'RJ Goldie', pitch: 1.0,
+    songs: ['Dhol Machine — “Oye Hoye Overdrive”', 'The Paratha Project — “Balle Balle Bypass”'],
+    hello: ['Bhangra Boulevard, 98.3! If your shoulders aren’t moving, check your pulse!', 'This is RJ Goldie saying: windows down, volume up, balle balle!'],
+    talk: ['Traffic update from Goldie: there is traffic. That is the update. Every day. Same update.', 'Somebody double-parked outside a wedding and now he’s family. It happens, folks.', 'My gym trainer says do cardio. I say play this song at a red light.', 'Reminder: the indicator stalk in your car is not just for decoration. Allegedly.', 'Shout-out to every aunty doing power yoga in the park at 6 a.m. You scare me. Respect.'] },
+  { id: 'filmi', name: 'Retro Raja FM', freq: '91.1', color: '#ff5c8a', rj: 'RJ Nimmi', pitch: 1.45,
+    songs: ['Studio 77 Orchestra — “Disco Dabbawala”', 'The Velvet Sitars — “Pyaar in a Kaali-Peeli”'],
+    hello: ['You’re tuned to Retro Raja, where every hero wears bell-bottoms and every problem is solved by interval.', 'Namaskar, Kesarabad. This is Nimmi, with songs your parents pretended not to dance to.'],
+    talk: ['In 1978 a hero stopped a train with one hand. Today he couldn’t get an auto in the rain.', 'A dedication from Mr. Fernandes at Sea Face to “whoever took my parking spot”: I know it was you, Ramesh.', 'Classic cinema taught us that long-lost brothers reunite at the railway station. Please use the foot overbridge.', 'Coming up: a seven-minute song with a four-minute violin intro. As nature intended.', 'They don’t write villains like they used to. Now the villain is surge pricing.'] },
+  { id: 'trap', name: 'Gully 808', freq: '104.5', color: '#b388ff', rj: 'MC Tadka', pitch: 0.9,
+    songs: ['Chawl Cypher — “Meter Down”', 'Bass Bazaar — “No Parking (Remix)”'],
+    hello: ['Gully 808. Straight from the chawl to your speakers. MC Tadka in the building.', 'Yo Kesarabad, lock in. This one’s got more bass than a modified silencer.'],
+    talk: ['Real talk: nobody hustles harder than an aunty negotiating for coriander. Free coriander. Every time.', 'Producers keep sampling my neighbour’s pressure cooker. Four whistles and the beat drops.', 'Shout-out to the delivery riders doing forty drops before lunch. Y’all are the engine of this city.', 'They asked for my debut album. I said it’s buffering. Like the metro construction. Since forever.', 'Keep it local, keep it loud, keep your helmet on. Safety is also hip-hop.'] },
+  { id: 'lofi', name: 'Monsoon Lo-fi', freq: '88.0', color: '#4dd0e1', rj: 'Ira', pitch: 1.3,
+    songs: ['Chai Tapes — “Rain on a Tin Roof”', 'Sleepy Santoor — “Window Seat, Slow Local”'],
+    hello: ['Hi. You’re on Monsoon Lo-fi. Unclench your jaw. The jam will move when it moves.', 'Slow down with Ira. Nowhere to be. Well, somewhere. Eventually.'],
+    talk: ['It’s going to rain this evening. Or it isn’t. Carry an umbrella and also sunglasses.', 'Here’s to hot pakoras, wet roads, and absolutely no emails.', 'If you’re stuck behind a bus right now, notice the little painting on the back. Someone made that with love.', 'Breathe in for four. Breathe out for six. Do not honk for eight.', 'Somewhere a pressure cooker is singing. Let that be enough.'] },
+  { id: 'sufi', name: 'Mehfil Radio', freq: '107.2', color: '#69f0ae', rj: 'Ustad Pops', pitch: 0.8,
+    songs: ['The Courtyard Collective — “Clap Along, Chowk”', 'Rangi Mahal Ensemble — “Dusk at the Stepwell”'],
+    hello: ['Welcome, welcome to the mehfil. Ustad Pops here. Sit anywhere, the floor is clean.', 'Mehfil Radio: handclaps, harmonium, and chai that could wake the ancestors.'],
+    talk: ['People ask how to find inner peace in this city. I tell them: stop looking for parking.', 'My guru taught me rhythm on a dining table. My mother taught me consequences.', 'A raga for every hour, they say. There is no raga for 9 a.m. Monday. I have searched.', 'Tonight’s request comes from the night watchmen of Gulmohar Colony. Stay awake, brothers.', 'Wah. Just… wah. I have nothing to add.'] },
+];
+
+export const ADS = [
+  ['Chai-o-Clock', 'Is your chai merely warm? Unacceptable. Chai-o-Clock: boiled for six hours, served at the temperature of the sun.'],
+  ['Bhatia Tow & Clamp', 'Parked legally? Parked illegally? Parked at all? Bhatia Tow & Clamp. We’ll take it from here.'],
+  ['Dr. Tutor Classes', 'Is the neighbour’s son scoring 99.8? Enrol today! Batches at 4 a.m., 5 a.m. and “during dinner”.'],
+  ['Skyline Heights', 'Luxury 2 BHK living, just forty minutes from the city. By helicopter.'],
+  ['Gulab Hair Oil', 'Gulab Hair Oil. So strong your hair will overtake you on the left.'],
+  ['ZoomTel 5G', 'Download a full movie before the signal turns green. Then three more. It’s a long signal.'],
+  ['Shaadi Dot Kom', 'Tired of relatives asking “when?” Let an algorithm ask instead. Shaadi Dot Kom.'],
+  ['Ustad Paint & Dent', 'Scratches, dents, police attention. Ustad fixes everything. No questions. Slightly more cash.'],
+  ['Crunchy Bhujia', 'New Crunchy Bhujia, family pack. Serves four, or one person watching cricket.'],
+];
+
+// Reactive bulletins keyed by what the player has been up to.
+export const NEWS = {
+  heat1: ['Traffic branch reports a minor scuffle on the roads. Officers describe the suspect as “quite rude, actually”.'],
+  heat3: ['Breaking: a chase is tearing across Kesarabad right now. Insp. D’Souza asks everyone to stay off the roads. Nobody has.', 'Police are pursuing a suspect through the city. Commuters report it is the fastest anything has moved all week.'],
+  heat5: ['This is unprecedented. A helicopter, half the traffic fleet, and what witnesses call “a frankly showing-off amount of honking”.', 'The Commissioner would like the driver currently being chased by a helicopter to please, please pull over.'],
+  escaped: ['Update: police have lost the suspect. Insp. D’Souza says they are “reviewing the CCTV”, which is pointing at a tree.'],
+  busted: ['One motorist spent the afternoon at the traffic chowki writing “I will respect the zebra crossing” five hundred times.'],
+  stunt: ['Residents report a vehicle briefly achieving flight. The aviation ministry says it is “looking into it”.'],
+  cow: ['A cow held up traffic for forty minutes today. Commuters used the time to finish a podcast and one marriage negotiation.'],
+  tiffin: ['Local tiffin service Usha Aunty’s smashed its delivery record today. Customers describe the dal as “emotional”.'],
+  local: ['Miracle at Kesarabad Junction: a passenger arrived early for the 9:15. Railway staff are checking his ticket twice.'],
+  gauri: ['Beloved neighbourhood cow Gauri is home safe after a standoff with a towing company. She had no comment, but looked pleased.'],
+  single: ['Razzmatazz Studios wrapped a death-defying chase scene today. The lead actor insists he did his own stunts. The stunt rider’s mother disagrees.'],
+  lorry: ['A famously well-painted lorry vanished from Bhatia’s impound yard. Police admit the paperwork “was mostly doodles”.'],
+  baraat: ['Society news: Golu made it to his own wedding on time, stunning guests and several bookies.'],
+  finale: ['D.K. Bhatia, the self-styled Tow King, is in custody tonight. In a twist, his own sports car was towed. Kesarabad, go hug your parking spot.'],
+  mango: ['A mango lorry overturned and the whole neighbourhood pitched in. Community spirit is alive, and slightly sticky.'],
+  race: ['An illegal street race lit up the city earlier. The winner’s prize: bragging rights and one free cutting chai.'],
+};
