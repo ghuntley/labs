@@ -233,6 +233,16 @@ buildNpmPackage {
     # Six O'Clock Menace referees the same street events on the hub and offline.
     mkdir -p $out/games/skate-1997/js
     cp ${../games/skate-1997/js/rules.js} $out/games/skate-1997/js/rules.js
+    # Tusk & Chain runs the same arena on the hub and offline.
+    pit=$out/games/orc-gladiators/js
+    mkdir -p "$pit"
+    cp ${../games/orc-gladiators/js/wire.js} "$pit/wire.js"
+    cp ${../games/orc-gladiators/js/sim.js} "$pit/sim.js"
+    cp ${../games/orc-gladiators/js/bots.js} "$pit/bots.js"
+    cp ${../games/orc-gladiators/js/data.js} "$pit/data.js"
+    cp ${../games/orc-gladiators/js/save.js} "$pit/save.js"
+    cp ${../games/orc-gladiators/js/tuning.js} "$pit/tuning.js"
+    cp ${../games/orc-gladiators/js/util.js} "$pit/util.js"
     ln -s ${nodejs_22}/bin/node $out/bin/node
     runHook postInstall
   '';

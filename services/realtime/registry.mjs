@@ -18,6 +18,7 @@ import { justSendIt } from './just-send-it.mjs';
 import { ghostDriver } from './ghost-driver.mjs';
 import { flickerbeams } from './flickerbeams.mjs';
 import { inception } from './inception.mjs';
+import { orcGladiators } from './orc-gladiators.mjs';
 import { rocketRoom } from './rocket-factory.mjs';
 import { asiFactory } from './asi-factory.mjs';
 import { validSave as rocketSave } from '../../games/rocket-factory/js/save.js';
@@ -687,6 +688,7 @@ export const registry = new Map([
   ['inception', inception(exact, integer)],
   ['skate-1997', skate1997(exact, integer)],
   ['overcooked-duo', overcookedDuo(exact, integer)],
+  ['orc-gladiators', orcGladiators(exact, integer)],
   ['lantern-pop', { liveModes: { 'river-v1': lanternRoom(exact, integer) } }],
   // launch-v1: 100000 minus seconds of play to the first launch.
   ['rocket-factory', { liveModes: { 'yard-v1': rocketRoom() }, ...game({ 'launch-v1': board(count(99_940, 1)) }, rocketSave) }],

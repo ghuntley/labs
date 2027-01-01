@@ -1,0 +1,42 @@
+{
+  "herald": {
+    "intro": ["Welcome, citizens of Karrog! Fresh meat for the sand!"],
+    "start": ["Open the gates! Let the games begin!", "Citizens! Sharpen your thirst! The first blood is near!"],
+    "wave": ["Open the gates!", "More! Bring them more!", "Here they come again!", "The sand is still thirsty!", "Round and round the slaughter goes!"],
+    "clear": ["Still standing!", "The beasts prevail! For now.", "Ha! What a mess on my sand!", "Catch your breath, brutes."],
+    "flawless": ["Magnificent carnage!", "Not a scratch! Are you watching this?"],
+    "bossclear": ["Impossible! The champion has fallen!", "A champion lies dead in the sand!"],
+    "roar": ["Listen to them roar!", "Karrog is on its feet!"],
+    "streak": ["What butchery!", "Unstoppable!", "A killing frenzy!"],
+    "bored": ["Fight, you coward! The crowd is yawning!", "Move your feet, brute!"],
+    "kicked": ["Silenced!", "Choked on his own spell!"],
+    "fallen": ["One goes down!", "Another brute in the dirt!"],
+    "enrage": ["Now you've made it angry!"],
+    "defeat": ["And so ends another rebellion.", "The house always wins, citizens."],
+    "victory": ["The Warden has fallen! The pit... is broken!"],
+    "boss_alpha": ["From the lightless woods, Gorrmaw the Moonless!"],
+    "boss_brood": ["From the deep tunnels, Mother Skitterax, Queen Below!"],
+    "boss_grukk": ["Undefeated! Unwashed! Grukk Two-Scar!"],
+    "boss_colossus": ["Shield your eyes! Kharzul, the Cinder Colossus!"]
+  },
+  "warden": {
+    "boss_warden": ["Enough. If you want your freedom, come and take it from my hand."],
+    "warden_phase": ["You forget who holds the chain.", "Kneel, animals!"],
+    "warden_last": ["I am the law of this pit! Guards! To me!"],
+    "warden_exec": ["I sentence you to death."],
+    "warden_legion": ["Legion! Cut them down!"]
+  },
+  "justicar": {
+    "boss_justicar": ["Kneel before the sun, and be cleansed."],
+    "justicar_phase": ["Burn, filth of the pit!"]
+  },
+  "ogre": {
+    "grukk_phase": ["Grukk smash you flat!", "Now Grukk angry!"]
+  },
+  "orc": {
+    "pick_axe": ["Give me an axe and a wall of them."],
+    "pick_fang": ["They will never see me coming."],
+    "pick_bow": ["One arrow. One less gaoler."],
+    "pick_staff": ["The ancestors are watching."]
+  }
+}

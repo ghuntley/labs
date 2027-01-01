@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Tusk &amp; Chain</title>
+<meta name="description" content="Orc gladiators fight for their freedom in a roaring colosseum. Choose a weapon, master its abilities and survive twelve waves to face the Warden, solo or in live co-op.">
+<meta name="theme-color" content="#120c08">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="preload" href="assets/cinzel.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/alegreya-500.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="../touch-lock.css">
+<script data-cfasync="false" type="importmap">{"imports":{"three":"../skyspine/vendor/three.module.min.js"}}</script>
+<script data-cfasync="false" type="module" src="../touch-lock.js"></script>
+<script data-cfasync="false" type="module" src="js/main.js"></script>
+</head>
+<body data-screen="loading">
+<div id="game" data-game-controls>
+  <canvas id="scene" aria-label="Tusk and Chain arena view"></canvas>
+  <div id="vignette" aria-hidden="true"></div>
+  <div id="plates" aria-hidden="true"></div>
+  <div id="stick" hidden><i></i></div>
+</div>
+
+<div id="boot"><div class="bootbox"><div class="bootmark">Tusk <em>&amp;</em> Chain</div><div class="loadbar"><i id="loadfill"></i></div><span id="bootmsg">Raking the sand…</span></div></div>
+
+<!-- ============ title ============ -->
+<section id="title" class="screen" hidden>
+  <div class="title-left">
+    <div class="kicker">The Pit of Karrog</div>
+    <h1 class="logo"><span>Tusk</span><em>&amp;</em><span>Chain</span></h1>
+    <p class="tag">Twelve waves stand between your chains and your freedom. Choose your weapon.</p>
+    <nav class="menu" aria-label="Main menu">
+      <button id="continue" class="primary" hidden><b>Continue</b><small id="contsub"></small></button>
+      <button id="play" class="primary"><b>Enter the Pit</b><small>Live co-op · up to five gladiators</small></button>
+      <button id="solo"><b>Fight offline</b><small>With three AI kin</small></button>
+      <div class="row"><button id="help">How to fight</button><button id="settings">Settings</button></div>
+      <span id="host"></span>
+    </nav>
+    <p id="record"></p>
+  </div>
+  <div class="picker">
+    <div id="classes" role="radiogroup" aria-label="Weapon"></div>
+    <div id="classinfo" class="frame"></div>
+    <div class="opts">
+      <div class="seg" id="diffs" role="radiogroup" aria-label="Difficulty"></div>
+      <div class="seg" id="starts" role="radiogroup" aria-label="Starting wave" hidden></div>
+      <button id="skin" class="small" aria-label="Change appearance">Look ▸</button>
+    </div>
+  </div>
+</section>
+
+<!-- ============ hud ============ -->
+<div id="hud" hidden>
+  <div id="unitframes">
+    <div id="pf" class="uf">
+      <div class="portrait"><img id="pf-ic" class="ic" alt=""><b id="pf-lvl">1</b></div>
+      <div class="bars"><div class="nm" id="pf-name"></div>
+        <div class="bar hp" id="pf-hp"><i class="lag"></i><i class="fill"></i><i class="sh"></i><span></span></div>
+        <div class="bar res" id="pf-res"><i class="fill"></i><span></span></div>
+        <div class="buffs" id="pf-buffs"></div></div>
+    </div>
+    <div id="tf" class="uf foe" hidden>
+      <div class="portrait"><img id="tf-ic" class="ic" alt=""><b id="tf-lvl"></b></div>
+      <div class="bars"><div class="nm" id="tf-name"></div>
+        <div class="bar hp" id="tf-hp"><i class="lag"></i><i class="fill"></i><span></span></div>
+        <div class="tot" id="tf-tot"></div>
+        <div class="combo" id="combo" hidden><i></i><i></i><i></i><i></i><i></i></div>
+        <div class="buffs" id="tf-buffs"></div>
+        <div class="cast" id="tf-cast" hidden><i></i><span></span></div></div>
+    </div>
+  </div>
+  <div id="party"></div>
+
+  <div id="top">
+    <div id="wavebox"><span id="wavenum">Wave 1</span><span id="wavename"></span><span id="waveleft"></span></div>
+    <div id="boss" hidden><div class="bn"><b id="boss-name"></b><small id="boss-title"></small></div>
+      <div class="bar hp boss" id="boss-hp"><i class="lag"></i><i class="fill"></i><span></span><u style="left:65%"></u><u style="left:30%"></u></div>
+      <div class="cast" id="boss-cast" hidden><i></i><span></span></div></div>
+    <div id="favour" title="Crowd favour"><span>Crowd</span><div class="bar fav"><i class="fill" id="favfill"></i></div></div>
+    <div id="warn" role="status"></div>
+  </div>
+
+  <div id="corner">
+    <div id="hudbtns">
+      <button id="b-shop" aria-label="Quartermaster" title="Quartermaster"><span>⚖</span><kbd data-k="shop"></kbd></button>
+      <button id="b-talents" aria-label="Talents and character" title="Talents"><span>✦</span><kbd data-k="talents"></kbd></button>
+      <button id="b-emote" aria-label="Cheer" title="Cheer"><span>✊</span></button>
+      <button id="pause" aria-label="Pause" title="Menu"><span>II</span></button>
+    </div>
+    <div id="purse"><span id="gold">0</span><span id="score">0</span></div>
+    <div id="net"></div>
+    <div id="meter"></div>
+  </div>
+
+  <div id="banner" aria-live="polite"><small></small><b></b><span></span></div>
+  <div id="toasts" aria-live="polite"></div>
+  <div id="error" aria-live="polite"></div>
+  <div id="hint" hidden></div>
+  <div id="caption" hidden></div>
+  <div id="fallen" hidden><b>You have fallen</b><span id="fallentext"></span><div class="bar"><i class="fill" id="revfill"></i></div></div>
+
+  <div id="prep" hidden>
+    <div id="preptext"></div>
+    <div class="row"><button id="openshop">Quartermaster <kbd data-k="shop"></kbd></button><button id="ready" class="primary">Ready <kbd data-k="use"></kbd></button></div>
+  </div>
+
+  <div id="offer" hidden><h2>Spoils of the Pit</h2><p>Choose one boon</p><div id="cards"></div></div>
+
+  <aside id="panel" class="frame" hidden>
+    <header><div class="tabs"><button id="tab-shop" data-tab="shop">Quartermaster</button><button id="tab-talents" data-tab="talents">Talents</button><button id="tab-char" data-tab="char">Gladiator</button></div><button id="panelclose" class="x" aria-label="Close">×</button></header>
+    <div id="panelbody" class="scroll"></div>
+    <footer id="panelfoot" hidden><span id="paneltime"></span><button id="ready2" class="btn primary">Ready for battle</button></footer>
+  </aside>
+
+  <div id="bottom">
+    <div class="cast" id="cast" hidden><i></i><span></span><em></em></div>
+    <div id="bar" data-game-controls></div>
+    <div id="xp"><i id="xpfill"></i></div>
+  </div>
+  <div id="touch" data-game-controls hidden>
+    <button id="t-tab" aria-label="Next target">◎<small>Target</small></button>
+    <button id="t-jump" aria-label="Jump">⤒<small>Jump</small></button>
+  </div>
+  <div id="tip" hidden></div>
+</div>
+
+<!-- ============ pause ============ -->
+<section id="pausemenu" class="screen modal" hidden>
+  <div class="frame box">
+    <h2>Hold</h2>
+    <p id="pausenote"></p>
+    <nav class="menu">
+      <button id="resume" class="primary"><b>Resume</b></button>
+      <div class="row"><button id="help2">How to fight</button><button id="settings2">Settings</button></div>
+      <button id="quit"><b>Leave the Pit</b><small id="quitsub"></small></button>
+    </nav>
+  </div>
+</section>
+
+<!-- ============ results ============ -->
+<section id="results" class="screen modal" hidden>
+  <div class="frame box wide">
+    <div class="kicker" id="rkicker"></div>
+    <h2 id="rtitle"></h2>
+    <div class="rscore"><b id="rscore">0</b><small>Glory</small></div>
+    <p id="rwhy"></p>
+    <dl id="rstats"></dl>
+    <div id="rmeter"></div>
+    <p id="rnote"></p>
+    <nav class="menu">
+      <button id="again" class="primary"><b id="againlabel">Fight again</b><small id="againsub"></small></button>
+      <div class="row"><button id="restart" hidden>Start over</button><button id="home">Main menu</button></div>
+      <span id="host2"></span>
+    </nav>
+  </div>
+</section>
+
+<dialog id="dlg-settings" class="dlg frame"><header><h2>Settings</h2><button class="x" data-close aria-label="Close">×</button></header><div class="scroll" id="setbody"></div></dialog>
+<dialog id="dlg-help" class="dlg frame"><header><h2>How to fight</h2><button class="x" data-close aria-label="Close">×</button></header><div class="scroll" id="helpbody"></div></dialog>
+</body>
+</html>
