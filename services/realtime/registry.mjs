@@ -10,6 +10,7 @@ import { lanternRoom } from './lantern-pop.mjs';
 import { youAreThePet } from './you-are-the-pet.mjs';
 import { aiShowdown } from './ai-showdown.mjs';
 import { violinHero } from './violin-hero.mjs';
+import { rtsRevival } from './rts-revival.mjs';
 import { afterburner } from './afterburner.mjs';
 import { ghostDriver } from './ghost-driver.mjs';
 import { rocketRoom } from './rocket-factory.mjs';
@@ -654,6 +655,7 @@ export const registry = new Map([
         Array.isArray(data.gear) && data.gear.length === 2 && data.gear.every(id => integer(id, 0, 7));
     } } },
   }],
+  ['rts-revival', rtsRevival()],
   ['fire-season', fireSeason(exact, integer)],
   ['raccoon-sudoku', { modes: {
     'battle-v1': pawBattle,

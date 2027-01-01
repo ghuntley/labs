@@ -148,6 +148,15 @@ buildNpmPackage {
     cp ${../games/stem-action/js/arena.js} "$lab/arena.js"
     cp ${../games/stem-action/js/content.js} "$lab/content.js"
     cp ${../games/stem-action/js/tuning.js} "$lab/tuning.js"
+    # The Crownswell referee runs the same battle simulation as offline play.
+    tide=$out/games/rts-revival/core
+    mkdir -p "$tide"
+    cp ${../games/rts-revival/core/rules.js} "$tide/rules.js"
+    cp ${../games/rts-revival/core/data.js} "$tide/data.js"
+    cp ${../games/rts-revival/core/map.js} "$tide/map.js"
+    cp ${../games/rts-revival/core/nav.js} "$tide/nav.js"
+    cp ${../games/rts-revival/core/sim.js} "$tide/sim.js"
+    cp ${../games/rts-revival/core/wire.js} "$tide/wire.js"
     ln -s ${nodejs_22}/bin/node $out/bin/node
     runHook postInstall
   '';

@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#0b1622">
+  <meta name="description" content="Crownswell: real-time strategy on a living sea. Raise causeways, hurl tidal waves and command three factions, solo or in live duels.">
+  <title>Crownswell · Labs</title>
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="preload" href="fonts/grenze-800.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="../touch-lock.css">
+  <script data-cfasync="false" type="importmap">{"imports":{"three":"../skyspine/vendor/three.module.min.js"}}</script>
+  <script data-cfasync="false" type="module" src="../touch-lock.js"></script>
+  <script data-cfasync="false" type="module" src="js/main.js"></script>
+</head>
+<body data-screen="loading">
+  <div id="stage" data-game-controls>
+    <canvas id="scene" aria-label="Battlefield"></canvas>
+    <canvas id="overlay" aria-hidden="true"></canvas>
+  </div>
+  <div id="loading"><div class="crest"></div><p>Charting the tides…</p></div>
+
+  <main id="title" class="screen" hidden></main>
+  <section id="hud" hidden aria-label="Battle interface"></section>
+  <section id="lobby" class="screen modal" hidden></section>
+  <section id="pause" class="screen modal" hidden></section>
+  <section id="results" class="screen modal" hidden></section>
+  <div id="panel" class="screen modal" hidden role="dialog" aria-modal="true" aria-labelledby="panel-title">
+    <div class="sheet">
+      <header><h2 id="panel-title"></h2><button id="panel-close" class="icon-btn" aria-label="Close"></button></header>
+      <div id="panel-body" class="scroll"></div>
+    </div>
+  </div>
+  <div id="fatal" class="screen modal" hidden><div class="sheet narrow"><h2>The sea won’t render</h2><p id="fatal-msg">Crownswell needs WebGL 2. Try enabling hardware acceleration or another browser.</p></div></div>
+</body>
+</html>
