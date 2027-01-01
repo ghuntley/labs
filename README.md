@@ -24,6 +24,7 @@ packages/site.nix            packages srv/ as a derivation
 packages/noyaml.nix          packages the static site from github:ghuntley/noyaml
 packages/games.nix           packages games/ (each game served at /games/<name>/)
 srv/                         static site content (index.html, art/, ...)
+games/chrono-fantasy/        Aeon Requiem: time-travelling 16-bit RPG with combo techs, summons, five endings and live co-op battles (ES modules, Canvas 2D + Web Audio)
 games/atomic-bomberman/      Atomic Bomberman: ten-player grid battles with a server referee (ES modules, pre-rendered sprites on Canvas 2D + Web Audio)
 games/fire-season/           Total Fire Ban: bushfire brigade management, volunteer HR and neon pursuits with live neighbouring shires (ES modules, Canvas 2D + Web Audio)
 games/raccoon-sudoku/        Paw Pop Sudoku: 2–8 raccoons race private grids and fire ink at rival radars (ES modules, SVG + Web Audio)
@@ -102,6 +103,16 @@ WASD or the left stick moves, dragging orbits the camera, and the wheel or a pin
 `vale-v2` seats eight heroes. The hub and offline play run the same simulation, `games/bloodcraft/src/realm.js`, which owns mobs, threat, telegraphs, the boss, parties, pacts and AI adventurers. Clients send a pose and up to six sequenced commands; the hub range-checks and budgets damage. Each client judges its own footing in telegraphs so that dodges feel fair. Emotes are a fixed list. A roster of up to four heroes is saved in schema 2 of the `auto` slot, and schema 1 saves migrate. `valdris-v1` ranks the fastest unassisted victories. Preferences stay on the device (`bloodcraft.prefs.v2`). Models, textures, icons, music and sound are generated in code. Three.js is Skyspine’s vendored build; the fonts are [Cinzel](games/bloodcraft/fonts/OFL-Cinzel.txt) and [Alegreya Sans](games/bloodcraft/fonts/OFL-AlegreyaSans.txt). `?demo=1` runs the autopilot and `?trailer=1` exposes `window.__BLOODCRAFT__` for deterministic capture.
 
 Run `node --test tests/bloodcraft/*.test.mjs tests/games-touch-lock.test.mjs` and `test-realtime`. Against `serve-realtime`, run headless Bombadil with `--instrument-javascript inline --exit-on-violation`: `tests/bloodcraft/spec.ts` on `/games/bloodcraft/` and `flow.spec.ts` on `?demo=path` for two minutes each, `boss.spec.ts` on `?demo=boss` for 100 seconds, and `catalog.spec.ts` from `/` and `/games/` at 1024×1100 for 25 seconds each. Run `node tests/bloodcraft/browser.mjs` with `CHROME` and `playwright-core` on `NODE_PATH` for real touch and two profiles.
+
+### Aeon Requiem
+
+Open `/games/chrono-fantasy/` on `serve-realtime`. An original time-travelling RPG in the spirit of the 16-bit classics: seven chapters across nine maps, five heroes, dual and triple techs, area attacks, Aeon summons that teach spells, and five endings shaped by what you change in the past. WASD/arrows walk, Shift runs, E/Enter/Space confirms, Esc/M opens the menu, G walks to the objective, T lists travellers, 1–8 emote. In battle Space lands a timed strike or guard, F toggles auto-battle, R changes speed and Tab switches hero. On touch, drag to walk, tap to go there and tap A to interact. Gamepads work too.
+
+`ages-v1` on `/realtime/v1/` seats eight travellers who see each other across the ages. Up to three can link parties by request or invite link. The hub then runs their shared battles with the same simulation in `games/chrono-fantasy/js/`: each player commands their own heroes at the host's level, and a combo between two players gains 30% Resonance. Everyone in the room wears down one Echo Raid boss, reachable from the title screen. Solo play starts instantly offline, raids fill with AI allies, and a dropped connection carries the fight on locally. One autosaved chronicle uses the `auto` slot (conflicts are chosen, never merged); settings stay in `chrono-fantasy.settings-v1`. `raid-v1` is an opt-in casual board. All art, the pixel font and 22 music tracks are generated in code.
+
+For silent capture use `?trailer=1`. `window.__AEON__` exposes `load`, `step(seconds = 1/60, n)`, `move`, `walk`, `scene`, `direct`, `next`, `fight`, `act`, `foe`, `auto`, `cinema`, `title`, `hud`, `state` and an audio `log`.
+
+Run `node --test tests/chrono-fantasy/*.test.mjs tests/games-touch-lock.test.mjs` and `test-realtime`. For real sockets: `pkg=$(nix build .#realtime --no-link --print-out-paths); REALTIME_ROOT="$pkg/lib/labs-realtime" "$pkg/bin/node" --test tests/chrono-fantasy/socket.mjs`. On an empty `serve-realtime`, run `node tests/chrono-fantasy/browser.mjs` with `CHROME`, `playwright-core` on `NODE_PATH` and optionally `AEON_URL`. Run headless Bombadil with `--instrument-javascript inline --exit-on-violation`: `tests/chrono-fantasy/spec.ts` on the game and `flow.spec.ts` on `?demo=1` for two minutes each, and `catalog.spec.ts` from `/` and `/games/` at 1024×1100 for 25 seconds each. [Feel checks](tests/chrono-fantasy/feel.md).
 
 ### Atomic Bomberman
 

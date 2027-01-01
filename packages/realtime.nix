@@ -54,6 +54,14 @@ buildNpmPackage {
     mkdir -p "$rules"
     cp ${../games/lantern-pop/js/rules.js} "$rules/rules.js"
     cp ${../games/lantern-pop/js/tuning.js} "$rules/tuning.js"
+    # Aeon Requiem's co-op battles run the browser's own battle simulation.
+    aeon=$out/games/chrono-fantasy/js
+    mkdir -p "$aeon"
+    cp ${../games/chrono-fantasy/js/coop.js} "$aeon/coop.js"
+    cp ${../games/chrono-fantasy/js/battle.js} "$aeon/battle.js"
+    cp ${../games/chrono-fantasy/js/data.js} "$aeon/data.js"
+    cp ${../games/chrono-fantasy/js/state.js} "$aeon/state.js"
+    cp ${../games/chrono-fantasy/js/tuning.js} "$aeon/tuning.js"
     # The co-op yard runs the same factory simulation as solo play.
     yard=$out/games/rocket-factory/js
     mkdir -p "$yard"

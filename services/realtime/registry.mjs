@@ -4,6 +4,7 @@ import { act, battle, forfeit, validCommand, view } from '../../games/raccoon-su
 import { rules as paw } from '../../games/raccoon-sudoku/js/tuning.js';
 import { openCourse, privateMatch } from './event-horizon-golf.mjs';
 import * as keys from '../../games/grand-theft-raccoon/rules.js';
+import { chronoFantasy } from './chrono-fantasy.mjs';
 import { lanternRoom } from './lantern-pop.mjs';
 import { afterburner } from './afterburner.mjs';
 import { rocketRoom } from './rocket-factory.mjs';
@@ -653,6 +654,7 @@ export const registry = new Map([
   ['grand-theft-raccoon', { liveModes: { 'keys-v1': coast } }],
   ['monkey-island', coveRoom(exact, integer)],
   ['afterburner', afterburner(exact, integer)],
+  ['chrono-fantasy', chronoFantasy(exact, integer)],
   ['lantern-pop', { liveModes: { 'river-v1': lanternRoom(exact, integer) } }],
   // launch-v1: 100000 minus seconds of play to the first launch.
   ['rocket-factory', { liveModes: { 'yard-v1': rocketRoom() }, ...game({ 'launch-v1': board(count(99_940, 1)) }, rocketSave) }],

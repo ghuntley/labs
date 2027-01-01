@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#0b0a1c">
+  <meta name="description" content="Aeon Requiem: a time-travelling pixel RPG. Gather five heroes across the ages, chain combo techs and summon Aeons, solo or with live travellers.">
+  <title>Aeon Requiem · Labs</title>
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="../touch-lock.css">
+  <script data-cfasync="false" type="module" src="../touch-lock.js"></script>
+  <script data-cfasync="false" type="module" src="js/main.js"></script>
+</head>
+<body data-screen="boot">
+  <div id="app">
+    <canvas id="game" aria-label="Aeon Requiem" data-game-controls></canvas>
+    <div id="fade"></div>
+
+    <section id="title" class="screen" hidden>
+      <div class="logo">
+        <div class="logo-kicker">A chronicle across the ages</div>
+        <h1><span>Aeon</span> <span>Requiem</span></h1>
+      </div>
+      <nav id="title-menu" class="win" aria-label="Main menu"></nav>
+      <div id="title-foot"><span id="labs-host"></span></div>
+      <p id="title-note"></p>
+    </section>
+
+    <div id="hud" hidden>
+      <button id="objective" class="win slim" type="button" title="Walk to the objective"><span class="obj-mark">◆</span><span id="obj-text"></span></button>
+      <div id="hud-right">
+        <button id="btn-live" class="win chip" type="button" aria-label="Travellers"><i class="dot"></i><span id="live-text">Solo</span></button>
+        <button id="btn-emote" class="win chip" type="button" aria-label="Emote" hidden>♥</button>
+        <button id="btn-menu" class="win chip" type="button" aria-label="Menu"><span class="burger"><i></i><i></i><i></i></span><span class="wide">Menu</span></button>
+      </div>
+      <div id="emotes" class="win" hidden></div>
+      <div id="place"></div>
+      <div id="prompt" hidden></div>
+      <div id="controls" data-game-controls>
+        <div id="stick"><div id="knob"></div></div>
+        <button id="btn-act" type="button" aria-label="Interact">A</button>
+      </div>
+    </div>
+
+    <div id="invite" class="win" hidden></div>
+    <div id="tip" class="win slim" hidden></div>
+    <div id="toasts" aria-live="polite"></div>
+
+    <div id="battle" hidden>
+      <div id="b-top">
+        <div id="b-boss" hidden><div id="b-boss-name"></div><div class="bar boss"><i class="lag"></i><i class="fill"></i></div><div id="b-boss-sub"></div></div>
+        <div id="b-banner" class="win slim" hidden></div>
+        <div id="b-warn" hidden></div>
+        <div id="b-raid" class="win slim" hidden></div>
+      </div>
+      <div id="b-tools">
+        <button id="b-auto" class="win chip" type="button" aria-pressed="false">Auto</button>
+        <button id="b-speed" class="win chip" type="button" aria-label="Battle speed">1×</button>
+        <button id="b-pause" class="win chip" type="button" aria-label="Pause">II</button>
+      </div>
+      <div id="b-cut" hidden><img alt=""><div><small></small><b></b></div></div>
+      <div id="b-help" class="win slim" hidden></div>
+      <div id="b-bottom">
+        <div id="b-cmd" class="win"></div>
+        <div id="b-party" class="win"></div>
+      </div>
+      <button id="b-strike" type="button" hidden><span>Strike!</span></button>
+    </div>
+
+    <div id="dialog" role="button" tabindex="-1" aria-label="Advance dialogue" hidden>
+      <button id="dlg-skip" class="win chip" type="button">Skip ▶▶</button>
+      <div id="choices" class="win" hidden></div>
+      <div id="dlg-box" class="win" role="button" tabindex="-1" aria-live="polite">
+        <img id="dlg-face" alt="" width="96" height="96">
+        <div id="dlg-body"><div id="dlg-name"></div><p id="dlg-text"><span id="dlg-shown"></span><span id="dlg-rest"></span></p></div>
+        <span id="dlg-next">▼</span>
+      </div>
+    </div>
+
+    <div id="narrate" role="button" tabindex="-1" hidden><p></p><span class="more">▼</span></div>
+    <div id="card" hidden><small></small><h2></h2><i></i></div>
+    <div id="panel" class="screen" hidden></div>
+    <div id="ending" class="screen" hidden></div>
+    <div id="loading">Aeon Requiem</div>
+  </div>
+  <noscript><p style="color:#fff;font:16px sans-serif;padding:2em">Aeon Requiem needs JavaScript.</p></noscript>
+</body>
+</html>
