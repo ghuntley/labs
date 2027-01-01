@@ -7,7 +7,7 @@ import { surface } from './mat.js';
 import { SPECIES } from '../content.js';
 import { MOVES } from '../foes.js';
 import { T } from '../tuning.js';
-import { clamp, sat, lerp, smooth, sstep, damp, outBack, outCubic, spring } from '../util.js';
+import { clamp, sat, lerp, smooth, sstep, damp, outBack, outCubic, spring, wrap } from '../util.js';
 
 const cache = new Map();
 export function fishModel(i, detail = 1) {
@@ -19,6 +19,8 @@ export function fishModel(i, detail = 1) {
 // pose channels, blended toward targets each frame
 const CH = ['lean', 'twist', 'roll', 'crouch', 'aLx', 'aLz', 'eL', 'aRx', 'aRz', 'eR', 'jaw', 'headX', 'headY', 'lunge', 'puff', 'shake', 'lL', 'lR', 'spin'];
 const zero = () => Object.fromEntries(CH.map(c => [c, 0]));
+// Heave up off the sand: gather, push upright, overshoot a little and settle.
+const heave = (k, over) => smooth(k / 0.8) + over * Math.sin(Math.PI * sat((k - 0.45) / 0.55)) ** 2;
 
 export class FishView {
   constructor(i, o = {}) {
@@ -74,7 +76,7 @@ export class FishView {
   // ---- upright fighting pose from this.pose. k = 0 lying .. 1 standing
   stand(k) {
     const b = this.b, S = this.M.S, P = this.pose, t = this.t;
-    const e = outBack(k, 1.4), lim = outBack(sat(k * 1.6 - 0.1), 2.2);
+    const e = heave(k, 0.07), lim = outBack(sat(k * 1.8 - 0.05), 1.6);
     const br = Math.sin(t * 3.2), w = this.walk, mv = this.mv;
     const sw = Math.sin(w) * mv, bob = Math.abs(Math.cos(w)) * 0.035 * mv;
     if (this.crab) {
@@ -132,7 +134,10 @@ export class FishView {
     if (S.kind === 'ball') b.arms.scale.setScalar(Math.max(0.001, lim) * (1 + P.puff * 0.8));
     for (const s of [1, -1]) {
       const n = s > 0 ? 'L' : 'R', ax = s > 0 ? P.aLx : P.aRx, az2 = s > 0 ? P.aLz : P.aRz, el = s > 0 ? P.eL : P.eR;
-      b['arm' + n].rotation.set(ax + s * sw * 0.6, 0, s * (0.28 + az2 + br * 0.03));
+      const r = b['arm' + n].rotation;
+      r.set(ax + s * sw * 0.6, 0, s * (0.28 + az2 + br * 0.03));
+      // Z spread is applied after the X swing, so flip it once the arm is overhead to keep it outward
+      r.z *= clamp(Math.cos(r.x) * 2.5, -1, 1);
       b['fore' + n].rotation.set(-0.35 - el, 0, 0);
     }
   }
@@ -150,8 +155,8 @@ export class FishView {
     let rate = 14;
     const m = MOVES[f.move];
     if (f.st === 'rise') {
-      const u = f.t / T.riseS; rate = 10;
-      const roar = sstep(0.35, 0.7, u);
+      const u = f.t / T.riseS; rate = 12;
+      const roar = sstep(0.45, 0.75, u);
       P.aLx = P.aRx = lerp(0.3, -2.4, roar); P.aLz = P.aRz = 0.7 * roar + 0.2; P.eL = P.eR = 0.4; P.jaw = roar; P.lean = -0.25 * roar; P.headX = -0.3 * roar; P.crouch = (1 - roar) * 0.8; P.shake = 0.01 * roar;
       if (this.crab) { P.aLx = P.aRx = -0.9 * roar; P.aLz = P.aRz = 0.5; }
     } else if (f.st === 'wind' && m) {
@@ -228,7 +233,8 @@ export class FishView {
         glow = u;
       } else this.swim(t, 0.12 + act * 0.4, 6 + act * 16, act * 0.2);
       b.body.rotation.z = this.crab ? Math.sin(t * 20) * 0.1 * act : this.lieRoll;
-      this.inner.position.y = (this.lieY + hop) * scale;
+      this.lieYaw = f.yaw; this.lieHop = hop * Math.min(scale, 2.5);
+      this.inner.position.y = this.lieY * scale + this.lieHop;
       if (st === 'settle') { const u = sstep(0.9, 1.6, f.t); this.inner.position.y += u * 0.8; this.inner.rotation.y = u * 8; scale *= 1 - u * 0.95; }
     } else if (st === 'dead') {
       const u = sat(f.t / 0.5);
@@ -246,17 +252,23 @@ export class FishView {
       const end = f.big ? 4 : 2.6; this.U.uDissolve.value = sstep(end - 0.9, end, f.t) * 1.05;
       if (f.t > 0.8) this.hideLimbs(1 - sstep(0.8, 1.3, f.t));
     } else {
-      this.wasUp = true;
       const rise = f.big ? T.riseS * 1.6 : T.riseS;
-      const k = st === 'rise' ? sat(f.t / (rise * 0.6)) : 1;
-      if (st === 'rise' && f.t < dt * 1.5) { Object.assign(this.pose, zero()); this.sq.v += 5; }
+      const k = st === 'rise' ? sat(f.t / (rise * 0.75)) : 1;
+      if (st === 'rise' && !this.wasUp) { Object.assign(this.pose, zero()); this.sq.v += 3; }
+      this.wasUp = true;
+      // carry over the way it lay, so getting up never snaps round or drops
+      if (k < 1 && this.lieYaw !== undefined) {
+        this.root.rotation.y = f.yaw + wrap(this.lieYaw - f.yaw) * (1 - smooth(k * 1.25));
+        this.inner.position.y = this.lieHop * (1 - smooth(k * 1.5));
+      }
       const rate = this.targets(st === 'rise' ? { ...f, st, t: (f.t / rise) * T.riseS, move: f.move } : f), kk = damp(rate, dt);
       for (const c of CH) this.pose[c] += (this.tgt[c] - this.pose[c]) * kk;
       this.mv += ((f.moving || 0) - this.mv) * damp(10, dt);
       this.walk += dt * (f.st === 'act' ? 26 : 11) * (0.4 + this.mv) * clamp(1.6 / Math.sqrt(len), 0.55, 1.3);
       if (k < 1) this.swim(t, 0.3 * (1 - k), 20);
       this.stand(k);
-      scale = len * lerp(o.small ?? 0.8, this.bulk, outBack(k, 2));
+      if (k < 1 && b.brow) b.brow.scale.setScalar(1);
+      scale = len * lerp(o.small ?? 0.8, this.bulk, heave(k, 0.12));
       if (st === 'wind') glow = 0.35 + 0.65 * sat(f.t / (f.wind || 0.6));
     }
     const sq = this.sq.x;

@@ -70,6 +70,19 @@ test('every creature builds and animates through every state', async () => {
       v.update({ ...f, st, move }, 1 / 30);
       for (const b of Object.values(v.b)) assert.ok(Number.isFinite(b.position.y + b.rotation.x + b.scale.x), `${s.id} ${st} ${move}`);
     }
+    // getting up turns smoothly out of the lying pose
+    v.wasUp = false; v.update({ ...f, st: 'twitch', yaw: 1.2, t: 0.7 }, 1 / 60);
+    v.update({ ...f, st: 'rise', yaw: 0, t: 0 }, 1 / 60);
+    assert.ok(Math.abs(v.root.rotation.y - 1.2) < 0.01, `${s.id} snaps round on rising`);
+    v.update({ ...f, st: 'rise', yaw: 0, t: 5 }, 1 / 60);
+    assert.equal(v.root.rotation.y, 0);
+    if (!v.crab) {
+      // raised arms spread outward, clear of the face
+      Object.assign(v.pose, { aLx: -2.4, aRx: -2.4, aLz: 0.9, aRz: 0.9, twist: 0, roll: 0, spin: 0, shake: 0 }); v.mv = 0; v.stand(1);
+      v.root.rotation.set(0, 0, 0); v.inner.rotation.set(0, 0, 0); v.root.updateMatrixWorld(true);
+      const at = n => v.b[n].matrixWorld.elements[12];
+      assert.ok(at('foreL') > at('armL') && at('foreR') < at('armR'), `${s.id} arms cross overhead`);
+    }
     v.dispose();
   }
 });

@@ -136,7 +136,7 @@ export class View {
     } else {
       const list = this.pool[f.sp] || (this.pool[f.sp] = []);
       const fv = list.pop() || new FishView(f.sp, { detail: this.Q.detail, shadow: this.Q.shadow > 0 });
-      fv.wasUp = false; fv.U.uDissolve.value = 0; fv.U.uGold.value = f.c?.golden ? 0.85 : 0; fv.fl = 0; fv.mv = 0; fv.sq.x = fv.sq.v = fv.flinch.x = fv.flinch.v = 0; fv.seed = (f.id * 7.13) % 10 || 1;
+      fv.wasUp = false; fv.lieYaw = undefined; fv.U.uDissolve.value = 0; fv.U.uGold.value = f.c?.golden ? 0.85 : 0; fv.fl = 0; fv.mv = 0; fv.sq.x = fv.sq.v = fv.flinch.x = fv.flinch.v = 0; fv.seed = (f.id * 7.13) % 10 || 1;
       const sp = SPECIES[f.sp]; fv.setScale(sp.len * (f.scale || 1), f.size / (sp.len * (f.scale || 1)));
       this.dyn.add(fv.root); v = { fv, root: fv.root, sp: f.sp };
     }
