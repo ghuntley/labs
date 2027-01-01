@@ -20,6 +20,7 @@ import { timePilot } from './time-pilot.mjs';
 import { cockroachSim } from './cockroach-sim.mjs';
 import { golemDuel } from './golem-duel.mjs';
 import { indiaTraffic } from './india-traffic.mjs';
+import { stemAction } from './stem-action.mjs';
 import { liveArena, partyRoom } from './atomic-bomberman.mjs';
 import { fireSeason } from './fire-season.mjs';
 import { swoopyRules } from './swoopy.mjs';
@@ -676,6 +677,7 @@ export const registry = new Map([
   ['golem-duel', golemDuel()],
   ['india-traffic', indiaTraffic],
   ['you-are-the-pet', youAreThePet(exact, integer)],
+  ['stem-action', stemAction()],
   ['atomic-bomberman', {
     liveModes: { 'arena-v2': liveArena, 'arena-v1': bomberArena },
     modes: {

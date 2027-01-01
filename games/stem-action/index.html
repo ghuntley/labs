@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Eureka Rush · 3D math, science and coding action</title>
+<meta name="description" content="Eureka Rush is a 3D action game for ages 10 and up. Crack number cores, bend real physics to your will and program a drone sidekick, solo or in a live squad of four.">
+<meta name="theme-color" content="#150f33">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="preload" href="assets/unbounded.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/lexend.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="../touch-lock.css">
+<script data-cfasync="false" type="importmap">{"imports":{"three":"../skyspine/vendor/three.module.min.js"}}</script>
+<script data-cfasync="false" type="module" src="../touch-lock.js"></script>
+<script data-cfasync="false" type="module">
+import('./js/main.js').catch(err => {
+  console.warn(err);
+  document.body.dataset.screen = 'error';
+  document.getElementById('loading').hidden = true;
+  document.getElementById('error').hidden = false;
+  document.getElementById('errmsg').textContent = 'The game could not load. Check your connection and that WebGL is turned on.';
+  document.getElementById('reload').onclick = () => location.reload();
+});
+</script>
+</head>
+<body data-screen="loading">
+<div id="game">
+  <canvas id="scene" aria-label="Eureka Rush arena"></canvas>
+  <canvas id="overlay" aria-hidden="true"></canvas>
+
+  <div id="touch" data-game-controls hidden><div id="stickzone"><div id="stick"><i></i></div></div></div>
+
+  <div id="hud" hidden>
+    <section id="tl">
+      <div class="hp"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-8-5.2-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 5.8-8 11-8 11z"/></svg>
+        <div class="bar big"><i id="hplag"></i><i id="hpfill"></i><i id="shfill"></i></div><b id="hpv">100</b></div>
+      <div class="scorerow"><b id="score">0</b><span id="mult">×1</span></div>
+      <div class="meter"><span id="meterlbl">EUREKA</span><div class="bar"><i id="meterfill"></i></div></div>
+    </section>
+    <section id="tc">
+      <div id="stagename"></div>
+      <div id="waveinfo"><span id="wavetxt"></span><span id="pips"></span></div>
+      <div id="bossbar" hidden><div class="row"><b id="bossname"></b><span id="bosspips"></span></div><pre id="bossprog"></pre></div>
+    </section>
+    <section id="tr">
+      <div class="row"><span id="net" class="pill">SOLO</span>
+        <button id="btn-code" class="icon" aria-label="Edit Bit's code" title="Edit code (C)"><svg viewBox="0 0 24 24"><path d="M8.6 16.6 4 12l4.6-4.6L10 8.8 6.8 12l3.2 3.2zm6.8 0L14 15.2l3.2-3.2L14 8.8l1.4-1.4L20 12z"/></svg></button>
+        <button id="btn-pause" class="icon" aria-label="Pause" title="Pause (Esc)"><svg viewBox="0 0 24 24"><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg></button></div>
+      <ol id="squad" aria-label="Squad"></ol>
+      <div id="goal"></div>
+    </section>
+
+    <section id="codecard" aria-label="Bit's running code">
+      <header><b>BIT</b><div class="bar"><i id="nrg"></i></div><span id="codekey">C</span></header>
+      <pre id="listing"></pre><div id="vars"></div>
+    </section>
+
+    <div id="banner"><small id="bkicker"></small><div id="btitle"></div><div id="bsub"></div></div>
+    <div id="coach" aria-live="polite"><b id="coachwho">BIT</b><span id="coachtxt"></span></div>
+    <div id="feed" aria-live="polite"></div>
+    <div id="caption"></div>
+
+    <div id="perks" hidden><h3>Wave clear! Pick an upgrade</h3><div id="perkrow"></div></div>
+
+    <div id="deck" data-game-controls>
+      <div id="target"><div id="rule"></div><div id="tval"></div><div id="tpips"></div></div>
+      <div id="rounds">
+        <button class="round" data-r="0"><kbd></kbd><span></span></button>
+        <button class="round" data-r="1"><kbd></kbd><span></span></button>
+        <button class="round" data-r="2"><kbd></kbd><span></span></button>
+      </div>
+    </div>
+    <div id="powers" data-game-controls>
+      <button class="power" id="pw1" data-a="s1"><i></i><b></b><span></span><kbd></kbd></button>
+      <button class="power" id="pw2" data-a="s2"><i></i><b></b><span></span><kbd></kbd></button>
+      <button class="power" id="pwdash" data-a="dash"><i></i><b>»</b><span>Dash</span><kbd></kbd></button>
+      <button class="power" id="pwswap" data-a="target" aria-label="Switch target"><i></i><b>⇄</b><span>Target</span><kbd></kbd></button>
+    </div>
+  </div>
+
+  <main id="title" class="screen" hidden>
+    <div class="brand">
+      <div class="kicker"><span class="k1">MATH</span><span class="k2">SCIENCE</span><span class="k3">CODE</span></div>
+      <h1><span class="l1">EUREKA</span><span class="l2">RUSH</span></h1>
+      <p class="tag">Crack the cores. Bend the physics. Code your wingbot.</p>
+    </div>
+    <nav class="menu" aria-label="Main menu">
+      <button id="play" class="primary"><b id="playlbl">Play</b><small id="playsub"></small></button>
+      <button id="squadbtn" class="alt"><b>Live squad</b><small>Drop-in co-op for up to 4</small></button>
+      <div class="grid3">
+        <button id="mapbtn"><b>Map</b></button>
+        <button id="bookbtn"><b>Field guide</b></button>
+        <button id="garagebtn"><b>Garage</b></button>
+      </div>
+      <div class="grid2"><button id="helpbtn"><b>How to play</b></button><button id="setbtn"><b>Settings</b></button></div>
+      <span id="host"></span>
+    </nav>
+    <footer><span id="record"></span><span class="ages">Ages 10+</span></footer>
+  </main>
+
+  <section id="brief" class="screen modal" hidden aria-label="Mission briefing">
+    <div class="panel wide">
+      <div class="kicker" id="br-kicker"></div>
+      <h2 id="br-title"></h2>
+      <p id="br-intro" class="lede"></p>
+      <div id="br-cards" class="cards"></div>
+      <ul id="br-goals" class="goals"></ul>
+      <nav class="menu rowm"><button id="br-go" class="primary"><b>Launch!</b></button><button id="br-code"><b>Edit code</b></button><button id="br-back"><b>Back</b></button></nav>
+    </div>
+  </section>
+
+  <section id="pausemenu" class="screen modal" hidden aria-label="Paused">
+    <div class="panel">
+      <h2>Paused</h2>
+      <p id="pausenote"></p>
+      <nav class="menu">
+        <button id="resume" class="primary"><b>Resume</b></button>
+        <div class="grid2"><button id="p-code"><b>Edit code</b></button><button id="restart"><b>Restart</b></button></div>
+        <div class="grid2"><button id="p-book"><b>Field guide</b></button><button id="p-set"><b>Settings</b></button></div>
+        <button id="quit"><b>Quit to menu</b></button>
+      </nav>
+    </div>
+  </section>
+
+  <section id="results" class="screen modal" hidden aria-label="Results">
+    <div class="panel wide">
+      <div class="kicker" id="rkicker"></div>
+      <h2 id="rtitle"></h2>
+      <div id="rstars"></div>
+      <ul id="rgoals" class="goals"></ul>
+      <div class="rscore"><small>SCORE</small><b id="rscore">0</b><span id="rbest"></span></div>
+      <dl id="rstats"></dl>
+      <p id="rlearn" class="learn"></p>
+      <nav class="menu rowm"><button id="next" class="primary"><b>Next stage</b></button><button id="again"><b>Retry</b></button><button id="home"><b>Menu</b></button></nav>
+      <span id="host2"></span>
+    </div>
+  </section>
+
+  <dialog id="dlg-map" class="dlg full" aria-labelledby="h-map">
+    <header><h2 id="h-map">Island map</h2><label class="tog"><input type="checkbox" id="freeplay"> Unlock all stages</label><button class="close" data-close aria-label="Close">✕</button></header>
+    <div class="scroll"><div id="map"></div></div>
+  </dialog>
+
+  <dialog id="dlg-code" class="dlg full" aria-labelledby="h-code" data-mode="blocks">
+    <header><h2 id="h-code">Bit's code</h2>
+      <div class="tabs" role="tablist"><button id="ed-tab-blocks" role="tab">Blocks</button><button id="ed-tab-text" role="tab">Text</button></div>
+      <span id="ed-count"></span><button class="close" id="ed-cancel" aria-label="Close without running">✕</button></header>
+    <div id="ed-goal"></div>
+    <div id="ed-templates" aria-label="Examples"></div>
+    <div id="ed-main">
+      <div id="ed-palette" class="scroll"></div>
+      <div id="ed-prog"><div id="ed-blocks" class="scroll"></div><textarea id="ed-text" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" aria-label="Program text" wrap="off"></textarea></div>
+    </div>
+    <footer><p id="ed-msg" role="status"></p><button id="ed-undo">Undo</button><button id="ed-clear">Clear</button><button id="ed-run" class="primary"><b>▶ Run</b></button></footer>
+  </dialog>
+
+  <dialog id="dlg-book" class="dlg" aria-labelledby="h-book">
+    <header><h2 id="h-book">Field guide</h2><button class="close" data-close aria-label="Close">✕</button></header>
+    <div class="scroll" id="book"></div>
+  </dialog>
+  <dialog id="dlg-garage" class="dlg" aria-labelledby="h-garage">
+    <header><h2 id="h-garage">Garage</h2><button class="close" data-close aria-label="Close">✕</button></header>
+    <div class="scroll"><p class="note">Earn stars in any stage to unlock new paint. Paint is just for looks.</p><div id="paints"></div><h3>Flight log</h3><dl id="career"></dl></div>
+  </dialog>
+  <dialog id="dlg-set" class="dlg" aria-labelledby="h-set">
+    <header><h2 id="h-set">Settings</h2><button class="close" data-close aria-label="Close">✕</button></header>
+    <div class="scroll" id="opts"></div>
+  </dialog>
+  <dialog id="dlg-help" class="dlg" aria-labelledby="h-help">
+    <header><h2 id="h-help">How to play</h2><button class="close" data-close aria-label="Close">✕</button></header>
+    <div class="scroll help">
+      <p class="lede">The Glitch has scrambled the floating labs of the Athenaeum. Reboot every haywire bot to bring the islands back online.</p>
+      <div class="cards three">
+        <div class="card k1"><h3>① Crack cores</h3><p>Big bots guard a number core. Fire the right answer from your three rounds. Some cores need several hits, and the dots show how many charges you get.</p></div>
+        <div class="card k2"><h3>② Use science</h3><p>Shells block your answers. Each island has real science that breaks them: magnets, circuits, heat or light.</p></div>
+        <div class="card k3"><h3>③ Code Bit</h3><p>Your drone Bit repeats the program you build. Open the editor any time. Heavy bots run code too, so read it to predict them.</p></div>
+      </div>
+      <table id="helptable"></table>
+      <ul>
+        <li>Your zapper fires at small bots automatically. Click or tap a core to target it.</li>
+        <li>Dash through danger. Dashing at the last instant recharges your powers.</li>
+        <li>Solve in a row to raise your multiplier. A wrong answer locks your rounds for a moment.</li>
+        <li>Fill the Eureka meter for ten seconds of rapid recharge and double points.</li>
+        <li><b>Squads</b> share one arena. Crack a core together for a tag-team bonus, and stand by a downed teammate to revive them.</li>
+      </ul>
+    </div>
+  </dialog>
+
+  <div id="loading"><div class="spinner"></div><span>Warming up the lab…</span></div>
+  <div id="error" hidden><h2>Something short-circuited</h2><p id="errmsg"></p><button id="reload" class="primary"><b>Try again</b></button></div>
+</div>
+<noscript><p class="noscript">Eureka Rush needs JavaScript and WebGL.</p></noscript>
+</body>
+</html>

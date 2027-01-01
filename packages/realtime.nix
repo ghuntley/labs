@@ -139,6 +139,15 @@ buildNpmPackage {
     # Ghost Driver's heat clock, relics and Enforcer health.
     mkdir -p $out/games/ghost-driver/js
     cp ${../games/ghost-driver/js/rules.js} $out/games/ghost-driver/js/rules.js
+    # Eureka Rush squads share the arena rules; the code interpreter stays in the browser.
+    lab=$out/games/stem-action/js
+    mkdir -p "$lab"
+    cp ${../games/stem-action/js/world.js} "$lab/world.js"
+    cp ${../games/stem-action/js/wire.js} "$lab/wire.js"
+    cp ${../games/stem-action/js/math.js} "$lab/math.js"
+    cp ${../games/stem-action/js/arena.js} "$lab/arena.js"
+    cp ${../games/stem-action/js/content.js} "$lab/content.js"
+    cp ${../games/stem-action/js/tuning.js} "$lab/tuning.js"
     ln -s ${nodejs_22}/bin/node $out/bin/node
     runHook postInstall
   '';
