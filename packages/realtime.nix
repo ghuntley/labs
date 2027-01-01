@@ -85,6 +85,13 @@ buildNpmPackage {
     cp ${../games/tax-advisor/src/firm.js} "$firm/firm.js"
     cp ${../games/tax-advisor/src/key.js} "$firm/key.js"
     cp ${../games/tax-advisor/src/tuning.js} "$firm/tuning.js"
+    # The hub keeps the same colony the browser runs alone.
+    nest=$out/games/cockroach-sim/js
+    mkdir -p "$nest"
+    cp ${../games/cockroach-sim/js/hub.js} "$nest/hub.js"
+    cp ${../games/cockroach-sim/js/colony.js} "$nest/colony.js"
+    cp ${../games/cockroach-sim/js/layout.js} "$nest/layout.js"
+    cp ${../games/cockroach-sim/js/tuning.js} "$nest/tuning.js"
     # The Atomic Bomberman referee runs the same arena rules and bots.
     arena=$out/games/atomic-bomberman/core
     mkdir -p "$arena"

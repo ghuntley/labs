@@ -42,6 +42,7 @@ games/chalk-walk/            Chalk Walk: relaxed solo chalking and live three-ro
 games/one-more-hug/          One More Hug: a 31-second cooperative bedtime rhythm game (ES modules, Canvas 2D + Web Audio)
 games/tax-advisor/           Filing Frenzy: shred bad Canadian tax advice from posts and chatbots, solo or in a live co-op firm (ES modules, Canvas 2D + Web Audio)
 games/ping-zero/             Ping Zero: stealth sonar hunt in the Mariana Trench (plain ES modules, Canvas 2D + Web Audio)
+games/cockroach-sim/         Underfoot: 3D cockroach simulator across four habitats, solo or in a live co-op colony (ES modules + shared Three.js + Web Audio)
 games/india-traffic/         Horn OK Please: open-world driving caper through lane-free Indian traffic with live street events (ES modules + local Three.js + Web Audio)
 games/time-pilot/            Time Pilot: multidirectional arcade dogfight across five eras, solo or in a live co-op squadron (ES modules, Canvas 2D + Web Audio)
 games/golem-duel/            Golem Duel: third-person boss duel against a basalt colossus with live rivals (WebAssembly, WebGPU + Canvas 2D fallback)
@@ -301,6 +302,20 @@ Run `node --test tests/tax-advisor/*.test.mjs tests/games-touch-lock.test.mjs` a
 Open `/games/ping-zero/` on `serve-realtime`. **Dive in** starts locally against five patrol subs. Steer with the helm, WASD or arrows. Drift to go quiet. Ping (Space) reveals contacts but broadcasts your position. Tap or click a bearing to fire, or use Fire (F/J) along your heading. Boost (Shift) to dodge. Wrecks block torpedoes, vents mask movement and black boxes pay 250 points and repair 10 hull. Chain kills within 5.5 seconds for up to ×5. M mutes, P/Esc pauses and R discards the hunt and retries.
 
 The `trench-v1` scope seats eight live captains. Patrols and salvage are local; captains report hits on their own hulls. Opt in under Leaderboard before a dive to publish a casual `score-v1` on hull loss or **Pause → Surface**. Optional sync is separate. The `auto/1` slot and `labs.ping-zero.auto-v1` mirror keep only the best score, with no legacy import or automatic merge. Settings stay on the device. All visuals and sound are generated locally.
+
+### Underfoot
+
+Open `/games/cockroach-sim/` on `serve-realtime`. A third-person cockroach simulator. Gather food, carry it home to fill the colony larder and migrate through four habitats: a Victorian glasshouse, a city avenue at sunset, the inside of a mainframe and a sunken reef where you hold your breath. Between habitats you molt and choose one of three adaptations.
+
+Move with WASD or the arrows and walk into walls to climb. Space leaps, and holding it glides. Tap Shift or right click to dash through danger, hold to sprint. E grabs or drops a heavy feast, which nestmates help haul, and otherwise hisses to scare hunters. Drag or Q/R to look, C for a high camera, Esc to pause, M to mute. Touch uses a floating stick, drag to look and three buttons; gamepads work. Dodge telegraphed blows, hunters and traffic, hide under cover, and find one golden egg per habitat. Settings cover remapping, toggle sprint, shake, flashes, depth of field, captions, quality and unranked assists.
+
+**Join the colony** starts locally with two AI nestmates and joins `colony-v1` through `/sdk/labs.js`. When a second player arrives the hub runs the same colony code from `games/cockroach-sim/js/` for up to six roaches, starting at the furthest habitat reached. The hub owns forage, the larder, shared hauling, rescues, hunters, falling blows and migration; each client simulates its own body and reports actions. With one seat left, or offline, play continues locally. Pausing leaves the seat.
+
+Opt in under **Leaderboard · Progress** to publish to the casual `solo-v1` or `colony-v1` board. The `auto/1` slot and `labs.cockroach-sim.auto-v1` mirror keep best scores, furthest habitat, completed migrations and golden eggs found, with no legacy import or automatic merge. Preferences stay in `cockroach-sim.prefs-v1`. Models, textures, music and sound are generated in code. Without WebGL 2 the game falls back to a top-down field map. Lettering uses bundled [Instrument Serif](games/cockroach-sim/assets/OFL-serif.txt) and [Geist](games/cockroach-sim/assets/OFL-geist.txt).
+
+For silent deterministic capture open `?trailer=1` (optionally `&q=high`) and wait for `window.__TRAILER__`. `reset({stage, seed, bots, at, yaw, warm, t, hud, stock, carry})` stages a scene; `place`, `mate`, `input`, `direct`, `camera`, `orbit` and `slam` direct it; `step(dt, {speed})` advances and draws; `events()` drains what happened; `audio(sec, cues, score)` renders sound offline.
+
+Run `node --test tests/cockroach-sim/*.test.mjs tests/games-touch-lock.test.mjs` and `test-realtime`. For real sockets: `pkg=$(nix build .#realtime --no-link --print-out-paths); REALTIME_ROOT="$pkg/lib/labs-realtime" "$pkg/bin/node" --test tests/cockroach-sim/socket.mjs`. Against an empty `serve-realtime`, run headless Bombadil with `--instrument-javascript inline --exit-on-violation` for two minutes each: `tests/cockroach-sim/spec.ts` on `/games/cockroach-sim/` and `flow.spec.ts` on `?quick=1`, plus `catalog.spec.ts` from `/` and `/games/` at 1024×1100 for 30 seconds. On GPU-less hosts set `REAL_CHROME=$CHROME CHROME=$PWD/tests/cockroach-sim/chrome-gl.sh` to exercise WebGL. `node tests/cockroach-sim/browser.mjs` with `CHROME` and `playwright-core` on `NODE_PATH` covers keyboard, multi-touch, two profiles, the leaderboard and capture; set `UNDERFOOT_URL` for another port. [Feel checks](tests/cockroach-sim/feel.md).
 
 ### Horn OK Please
 

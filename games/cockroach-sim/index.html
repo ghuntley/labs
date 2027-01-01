@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Underfoot · A cockroach simulator</title>
+<meta name="description" content="Live four centimetres long in a very large world. Forage, haul feasts home, dodge what falls from above and lead your colony through four habitats.">
+<meta name="theme-color" content="#0d0d10">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="preload" href="assets/serif.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="../touch-lock.css">
+<script data-cfasync="false" type="importmap">{"imports":{"three":"../skyspine/vendor/three.module.min.js"}}</script>
+<script data-cfasync="false" type="module" src="../touch-lock.js"></script>
+<script data-cfasync="false" type="module" src="js/main.js"></script>
+</head>
+<body data-screen="loading">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-sound" viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9zM16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></symbol>
+  <symbol id="i-mute" viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9zM17 9l5 6M22 9l-5 6"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></symbol>
+  <symbol id="i-cam" viewBox="0 0 24 24"><path d="M3 8h4l2-3h6l2 3h4v11H3zM12 17a4 4 0 1 0 0-8 4 4 0 0 0 0 8z"/></symbol>
+  <symbol id="i-shell" viewBox="0 0 24 24"><path d="M12 2C6 2 3 7 3 12c0 5 4 9 9 10 5-1 9-5 9-10 0-5-3-10-9-10zM12 3v18"/></symbol>
+  <symbol id="i-grit" viewBox="0 0 24 24"><path d="M12 21s-8-5-8-11a4.5 4.5 0 0 1 8-3 4.5 4.5 0 0 1 8 3c0 6-8 11-8 11z"/></symbol>
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 20C3 11 7 5 12 5s9 6 9 15zM9 20v-4a3 3 0 0 1 6 0v4"/></symbol>
+  <symbol id="i-exit" viewBox="0 0 24 24"><path d="M5 21V10a7 7 0 0 1 14 0v11M12 18V9M8.5 12.5 12 9l3.5 3.5"/></symbol>
+  <symbol id="i-feast" viewBox="0 0 24 24"><path d="M12 7c-5-3-9 1-8 6s5 9 8 7c3 2 7-2 8-7s-3-9-8-6zM12 7c0-2 1-4 3-5"/></symbol>
+  <symbol id="i-leap" viewBox="0 0 24 24"><path d="M12 14C9 6 4 5 2 7c0 5 4 9 10 7zM12 14c3-8 8-9 10-7 0 5-4 9-10 7zM12 12v8"/></symbol>
+  <symbol id="i-dash" viewBox="0 0 24 24"><path d="M13 3 5 14h6l-1 7 9-12h-6z"/></symbol>
+  <symbol id="i-act" viewBox="0 0 24 24"><path d="M7 20c-3-4-3-10 1-15l1 7 3 2 3-2 1-7c4 5 4 11 1 15z"/></symbol>
+  <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM4 20 20 4"/></symbol>
+</svg>
+
+<main id="game" data-game-controls><canvas id="view" aria-label="Underfoot game view"></canvas></main>
+<div id="veil"></div>
+
+<div id="loading"><div class="mono">Specimen 001</div><p>Waking the colony</p><i></i></div>
+
+<!-- HUD -->
+<section id="hud" hidden aria-label="Status">
+  <div id="marks"></div>
+  <div id="pops"></div>
+
+  <div class="hud-tl">
+    <div id="shells" role="img" aria-label="Shell"></div>
+    <div class="row"><span id="grit" title="Grit: chances to right yourself"></span><span id="status" class="mono"></span></div>
+    <div class="meter" id="m-stamina"><span class="mono">Stamina</span><b><i></i></b></div>
+    <div class="meter" id="m-food"><span class="mono">Fed</span><b><i></i></b></div>
+    <div class="meter" id="m-breath" hidden><span class="mono">Breath</span><b><i></i></b></div>
+    <ol id="roster"></ol>
+  </div>
+
+  <div class="hud-tc">
+    <div class="larder-head"><span class="mono" id="goal-label">Larder</span><span id="stock">0 / 60</span><span class="mono" id="clock">2:30</span></div>
+    <div class="bar"><i id="stock-lag"></i><i id="stock-fill"></i><i id="stock-carry"></i></div>
+    <div class="heat"><i id="heat-fill"></i></div>
+    <div id="objective"></div>
+  </div>
+
+  <div class="hud-tr">
+    <div class="btns">
+      <button id="cam" class="icon" aria-label="Switch camera"><svg><use href="#i-cam"/></svg></button>
+      <button id="mute" class="icon" aria-label="Mute sound"><svg><use href="#i-sound"/></svg></button>
+      <button id="pause" class="icon" aria-label="Pause"><svg><use href="#i-pause"/></svg></button>
+    </div>
+    <div id="score">0</div>
+    <div id="combo" class="mono"></div>
+    <div id="net" class="mono"><i></i><span id="net-text">Solo</span></div>
+  </div>
+
+  <div class="hud-bc">
+    <div id="hint" aria-live="polite"></div>
+    <div id="prompt"></div>
+    <div id="carry"><span class="mono">Carrying</span><div id="carry-pips"></div><b id="carry-n">0</b></div>
+    <div id="hiss" class="mono"><i></i><span>Hiss</span></div>
+  </div>
+  <div id="caption" aria-live="off"></div>
+  <div id="downed" hidden>
+    <div class="mono" id="down-cause"></div>
+    <h2>Flipped over</h2>
+    <p id="down-text"></p>
+    <div class="bar"><i id="down-fill"></i></div>
+  </div>
+  <div id="banner" aria-live="polite"><div class="mono" id="b-kick"></div><h2 id="b-title"></h2><p id="b-sub"></p></div>
+</section>
+
+<div id="touch" data-game-controls hidden>
+  <div id="stick"><div id="knob"></div></div>
+  <div id="pad" data-game-controls>
+    <button id="t-act" aria-label="Grab or hiss"><svg><use href="#i-act"/></svg><span>Hiss</span></button>
+    <button id="t-dash" aria-label="Dash"><svg><use href="#i-dash"/></svg><span>Dash</span></button>
+    <button id="t-leap" aria-label="Leap"><svg><use href="#i-leap"/></svg><span>Leap</span></button>
+  </div>
+</div>
+
+<!-- Title -->
+<section id="title" class="screen" hidden>
+  <div class="title-in">
+    <div class="mono kicker"><span class="dot"></span>A cockroach simulator</div>
+    <h1>Underfoot</h1>
+    <p class="lede">Four centimetres long. One enormous world. Fill the larder, outrun the giants and lead your colony onward.</p>
+    <div class="actions">
+      <button id="play" class="primary">Join the colony <small>Live co-op</small></button>
+      <button id="solo">Go it alone</button>
+    </div>
+    <ol id="route" aria-label="Habitats"></ol>
+    <p id="record" class="mono"></p>
+    <nav class="links">
+      <button id="open-help" class="link">Field notes</button>
+      <button id="open-settings" class="link">Settings</button>
+      <span id="host-a"></span>
+    </nav>
+  </div>
+  <div class="title-foot mono"><span class="only-keys">WASD move · Space leap, hold to glide · Shift dash · E grab · Drag to look</span><span class="only-touch">Left thumb moves · Right thumb looks</span></div>
+</section>
+
+<!-- Molt -->
+<section id="molt" class="screen" hidden>
+  <div class="molt-art" id="molt-art"></div>
+  <div class="molt-in">
+    <div class="mono kicker" id="molt-kick">Instar II</div>
+    <h2>Time to molt</h2>
+    <p id="molt-sub">Shed the old shell and choose what grows back.</p>
+    <div id="choices"></div>
+    <p id="molt-wait" class="mono"></p>
+  </div>
+</section>
+
+<!-- Pause -->
+<section id="paused" class="screen dim" hidden>
+  <div class="card">
+    <div class="mono kicker">Paused</div>
+    <h2 id="pause-title">Holding still</h2>
+    <p id="pause-note"></p>
+    <div id="owned"></div>
+    <div class="stack">
+      <button id="resume" class="primary">Resume</button>
+      <button id="pause-help">Field notes</button>
+      <button id="pause-settings">Settings</button>
+      <button id="restart">Start over</button>
+      <button id="quit">End run</button>
+    </div>
+  </div>
+</section>
+
+<!-- Results -->
+<section id="over" class="screen dim" hidden>
+  <article class="paper">
+    <header><span>The Underfoot Review</span><span id="over-issue">No. 1</span></header>
+    <div class="mono" id="over-kicker"></div>
+    <h2 id="over-title">The colony endures</h2>
+    <div class="final"><output id="final">0</output><span id="over-best"></span></div>
+    <dl id="stats"></dl>
+    <p id="over-note"></p>
+    <div class="actions">
+      <button id="again" class="primary">Run again</button>
+      <button id="to-title">Title</button>
+    </div>
+    <div class="links"><span id="host-b"></span></div>
+  </article>
+</section>
+
+<dialog id="help" class="sheet" aria-labelledby="help-h">
+  <header><h2 id="help-h">Field notes</h2><button data-close class="icon" aria-label="Close">×</button></header>
+  <div class="scroll">
+    <div class="cols">
+      <section><h3>Controls</h3>
+        <dl class="keys">
+          <dt><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></dt><dd>Scuttle. Walk into walls to climb them.</dd>
+          <dt><kbd>Space</kbd></dt><dd>Leap. Hold in the air to glide.</dd>
+          <dt><kbd>Shift</kbd></dt><dd>Tap to dash through danger. Hold to sprint.</dd>
+          <dt><kbd>E</kbd></dt><dd>Grab or drop a feast. Otherwise hiss to scare off hunters.</dd>
+          <dt><kbd>Drag</kbd> <kbd>Q</kbd><kbd>R</kbd></dt><dd>Look around. <kbd>C</kbd> lifts the camera.</dd>
+          <dt><kbd>Esc</kbd></dt><dd>Pause. <kbd>M</kbd> mutes.</dd>
+        </dl>
+        <p>On touch, the left thumb moves and the right thumb looks. Gamepads work too.</p>
+      </section>
+      <section><h3>How to thrive</h3>
+        <ul>
+          <li><b>Forage.</b> Gather food and carry it back to the nest to fill the colony larder.</li>
+          <li><b>Haul.</b> Feasts are worth a fortune but are heavy. Nestmates help you drag them.</li>
+          <li><b>Survive.</b> Leave red markings before they fill. A well-timed dash slips through any blow.</li>
+          <li><b>Hide.</b> Ferns, benches and overhangs break a hunter's chase. Solid roofs stop falling blows.</li>
+          <li><b>Stay fed.</b> Droplets restore stamina and mend a shell plate. The nest heals you too.</li>
+          <li><b>Get up.</b> When flipped, spend grit to right yourself. Other players can always help you up, and your own brood will do it once per habitat.</li>
+          <li><b>Migrate.</b> Fill the larder before the quiet hours end, reach the exit and molt into something new.</li>
+        </ul>
+        <p>Bank food quickly as a colony to start a feeding frenzy. Each habitat hides one golden egg somewhere high.</p>
+      </section>
+    </div>
+  </div>
+</dialog>
+
+<dialog id="settings" class="sheet" aria-labelledby="set-h">
+  <header><h2 id="set-h">Settings</h2><button data-close class="icon" aria-label="Close">×</button></header>
+  <div class="scroll">
+    <div class="cols">
+      <section><h3>Sound and picture</h3>
+        <label>Music <input type="range" id="o-music" min="0" max="100"></label>
+        <label>Effects <input type="range" id="o-sfx" min="0" max="100"></label>
+        <label>Quality <select id="o-quality"><option value="auto">Auto</option><option value="lite">Minimal</option><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option><option value="ultra">Ultra</option></select></label>
+        <label>Screen shake <input type="range" id="o-shake" min="0" max="100"></label>
+        <label>Flashes <input type="range" id="o-flash" min="0" max="100"></label>
+        <label><span>Depth of field</span><input type="checkbox" id="o-dof"></label>
+        <label><span>Speed effects</span><input type="checkbox" id="o-motion"></label>
+      </section>
+      <section><h3>Play</h3>
+        <label><span>Camera follows automatically</span><input type="checkbox" id="o-follow"></label>
+        <label><span>Invert vertical look</span><input type="checkbox" id="o-invertY"></label>
+        <label><span>Toggle sprint</span><input type="checkbox" id="o-toggleRun"></label>
+        <label><span>Hints and scent trail</span><input type="checkbox" id="o-hints"></label>
+        <label><span>Sound captions</span><input type="checkbox" id="o-captions"></label>
+        <label><span>Vibration</span><input type="checkbox" id="o-rumble"></label>
+        <h3>Assist <small>unranked, solo only</small></h3>
+        <label><span>Two extra shell plates</span><input type="checkbox" id="o-tough"></label>
+        <label>Game speed <select id="o-speed"><option value="1">100%</option><option value="0.85">85%</option><option value="0.7">70%</option></select></label>
+      </section>
+    </div>
+    <section class="only-keys"><h3>Keys</h3><div id="binds"></div><button id="reset-keys" class="link">Restore default keys</button></section>
+  </div>
+</dialog>
+
+<div id="fatal" hidden><h2>Underfoot needs WebGL</h2><p>This browser could not start 3D graphics. Try enabling hardware acceleration or opening the page in another browser.</p><a href="/games/">Back to games</a></div>
+<noscript><p class="noscript">Underfoot needs JavaScript.</p></noscript>
+</body>
+</html>
