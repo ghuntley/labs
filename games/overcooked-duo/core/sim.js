@@ -373,14 +373,22 @@ export class Kitchen {
     if (!quiet) this.send(c, OP.STOP, 0);
     c.work = 0; c.workTile = -1;
   }
-  send(c, op, a, b = 0) { if (this.mirror && !c.remote && !this.mute) this.out.push([op, a, b]); }
+  send(c, op, a, b = 0) { if (this.mirror && !c.remote && !this.mute) this.out.push([op, a, op <= OP.WORK ? spot(c.x, c.z) : b]); }
   // Run one command that arrived over the wire (or is being replayed).
   command(c, op, a, b) {
     if (!this.able(c)) return false;
     c.idle = 0;
-    if (op === OP.GRAB) { const t = this.tiles[a]; return !!t && this.near(c, t, 1.6) && this.grab(c, a); }
-    if (op === OP.FLOOR) { const it = this.loose.find(i => i.id === a); return !!it && Math.hypot(it.x - c.x, it.z - c.z) < 2.2 && this.grab(c, -1, a); }
-    if (op === OP.WORK) { const t = this.tiles[a]; return !!t && this.near(c, t, 1.6) && this.startWork(c, a); }
+    // Reach is judged from where the chef stood when the button went down,
+    // which may be a dash or a portal behind by the time this runs.
+    let x = c.x, z = c.z;
+    if (b && op <= OP.WORK) {
+      const sx = ((b - 1) & 127) / 4 + 0.125, sz = ((b - 1) >> 7) / 4 + 0.125;
+      if (this.mirror || this.walkable(this.tileAt(sx, sz)) || this.tileAt(sx, sz)?.k === 'gate') { x = sx; z = sz; }
+    }
+    const from = { x, z };
+    if (op === OP.GRAB) { const t = this.tiles[a]; return !!t && this.near(from, t, 1.6) && this.grab(c, a); }
+    if (op === OP.FLOOR) { const it = this.loose.find(i => i.id === a); return !!it && Math.hypot(it.x - x, it.z - z) < 2.2 && this.grab(c, -1, a); }
+    if (op === OP.WORK) { const t = this.tiles[a]; return !!t && this.near(from, t, 1.6) && this.startWork(c, a); }
     if (op === OP.STOP) { this.stopWork(c, true); return true; }
     if (op === OP.THROW) { c.throwCd = 0; return this.throwIt(c, { fx: Math.cos(a / 1000), fz: Math.sin(a / 1000), range: Math.max(0.05, b / 20) }); }
     return false;
@@ -1025,4 +1033,6 @@ export class Kitchen {
 const dist = (a, b) => Math.abs(a.x - b.x) + Math.abs(a.z - b.z);
 
 export const OP = { GRAB: 1, FLOOR: 2, WORK: 3, STOP: 4, THROW: 5, EMOTE: 6, NEXT: 7, PICK: 8 };
+// A quarter-tile cell, offset by one so that 0 means unspecified.
+export const spot = (x, z) => 1 + clamp(Math.floor(x * 4), 0, 127) + clamp(Math.floor(z * 4), 0, 127) * 128;
 export const quantA = (x, z) => Math.round(((Math.atan2(z, x) + Math.PI * 2) % (Math.PI * 2)) * 1000) % 6284;

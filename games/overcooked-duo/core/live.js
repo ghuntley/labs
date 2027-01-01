@@ -285,7 +285,7 @@ export class Shift {
 
 // ------------------------------------------------------------ wire format
 // k round, x z position (1/100 tile), f facing, b bits, w warp, p prefs, n last serial, q commands.
-const ARGS = { 1: [255, 0], 2: [999999, 0], 3: [255, 0], 4: [0, 0], 5: [6283, 200], 6: [LIVE.emotes - 1, 0], 7: [0, 0], 8: [LEVELS.length - 1, 0] };
+const ARGS = { 1: [255, 16384], 2: [999999, 16384], 3: [255, 16384], 4: [0, 0], 5: [6283, 200], 6: [LIVE.emotes - 1, 0], 7: [0, 0], 8: [LEVELS.length - 1, 0] };
 const KEYS = ['k', 'x', 'z', 'f', 'b', 'w', 'p', 'n', 'q'];
 export function validPacket(s, prev) {
   if (s === null || typeof s !== 'object' || Array.isArray(s) || Object.keys(s).length !== KEYS.length) return false;
@@ -321,7 +321,10 @@ export const hub = {
     const h = hidden.get(w);
     if (!h) return w;
     advance(h, now);
+    const seat = h.a.seats.get(seatId), ack = seat?.ack;
     h.a.input(seatId, s);
+    // Answer button presses in the very next snapshot.
+    if (seat && seat.ack !== ack) publish(w, h, now);
     return w;
   },
 };
@@ -346,8 +349,9 @@ export const duo = {
     const dt = (now - m.last) / 1000;
     if (dt > 0) { m.last = now; m.a.step(Math.min(dt, 0.25)); }
     for (const [o, at] of m.heard) if (now - at > 4000) m.a.away(o, true);
+    const st = m.a.seats.get(seat), ack = st?.ack;
     m.a.input(seat, s);
-    if (now - m.sent >= 60 || !m.view) { m.view = m.a.snapshot(); m.view.at = now; m.sent = now; }
+    if (now - m.sent >= 60 || !m.view || st?.ack !== ack) { m.view = m.a.snapshot(); m.view.at = now; m.sent = now; }
   },
   view: (m, id) => ({ me: m.ids.indexOf(id) + 1, ids: m.ids, w: m.view }),
   forfeit(m, id) { const seat = m.ids.indexOf(id) + 1; m.a.leave(seat); m.heard.delete(seat); m.done = true; },

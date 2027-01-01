@@ -41,7 +41,7 @@ const skipCount = async p => { await until(p, { screen: 'play' }); await p.evalu
 // Stand a chef beside tile (x, z), on the side given by (dx, dz).
 const stand = (p, x, z, dx, dz, who = 0) => p.evaluate(([x, z, dx, dz, who]) => {
   const { K, ctrl } = window.oc, c = ctrl[who];
-  Object.assign(c, { x: x + 0.5 + dx * 0.9, z: z + 0.5 + dz * 0.9, fx: -dx, fz: -dz, vx: 0, vz: 0, lastTarget: -1 });
+  Object.assign(c, { x: x + 0.5 + dx * 0.9, z: z + 0.5 + dz * 0.9, fx: -dx, fz: -dz, vx: 0, vz: 0, kx: 0, kz: 0, dashT: 0, lastTarget: -1 });
   K.retarget(c);
 }, [x, z, dx, dz, who]);
 // End the service, optionally after serving enough for three stars.
@@ -267,6 +267,9 @@ try {
 
   await section('two profiles: shared kitchen, synced actions, teamwork, leave and rejoin', async () => {
     const a = await open(small), b = await open(phone);
+    const cdp = await b.context().newCDPSession(b);
+    await cdp.send('Network.enable');
+    await cdp.send('Network.emulateNetworkConditions', { offline: false, latency: 150, downloadThroughput: -1, uploadThroughput: -1 });
     await a.click('[data-chef="1"]');
     await a.click('#online'); await a.selectOption('#oLevel', '0'); await a.click('#quickJoin');
     await until(a, { net: 'open', me: 1 });
@@ -290,7 +293,6 @@ try {
     await a.waitForFunction(() => window.oc.K.stats.catches === 1);
     // B chops it; A sees the work.
     await stand(b, 5, 0, 0, 1);
-    const cdp = await b.context().newCDPSession(b);
     await tapBtn(cdp, b, 'grab'); await until(b, { held: '' });
     await tapBtn(cdp, b, 'use');
     await a.waitForFunction(() => window.oc.K.at(5, 0).item?.c === 1);

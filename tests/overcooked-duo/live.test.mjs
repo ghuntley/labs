@@ -10,7 +10,7 @@ const pk = (o = {}) => ({ k: 1, x: 300, z: 300, f: 0, b: 0, w: 0, p: 0, n: 0, q:
 
 test('packets are closed, bounded and fit in 256 bytes', () => {
   assert.ok(validPacket(pk()));
-  const big = pk({ k: 100000, x: 3200, z: 3200, f: 6283, b: 7, w: 255, p: 255, n: 1e8, q: Array(LIVE.maxCmds).fill([OP.FLOOR, 999999, 0]) });
+  const big = pk({ k: 100000, x: 3200, z: 3200, f: 6283, b: 7, w: 255, p: 255, n: 1e8, q: Array(LIVE.maxCmds).fill([OP.FLOOR, 999999, 16384]) });
   assert.ok(validPacket(big)); assert.ok(JSON.stringify(big).length <= 256);
   for (const bad of [null, [], {}, pk({ extra: 1 }), pk({ x: -1 }), pk({ x: 1.5 }), pk({ f: 7000 }), pk({ q: [[1, 2, 0]] }), pk({ n: 1, q: [[99, 0, 0]] }),
     pk({ n: 1, q: [[OP.GRAB, 999, 0]] }), pk({ n: 1, q: [[OP.EMOTE, 50, 0]] }), pk({ n: 9, q: Array(9).fill([4, 0, 0]) }), pk({ n: 1, q: ['x'] })]) assert.equal(validPacket(bad), false);
@@ -57,6 +57,22 @@ test('commands apply once, in range, and only for the current round', () => {
   const p = pk({ ...at, n: 3, q: [[OP.GRAB, t.i, 0]] });
   S.input(1, p); assert.ok(c.held);
   S.input(1, p); assert.ok(c.held, 'replayed command ignored');
+});
+
+test('actions count from where they were pressed, even after moving on', () => {
+  const S = new Shift(1, { countdown: 0 }); S.join(1);
+  const M = new Mirror(1); M.apply(wire(S.snapshot()));
+  const K = M.K, c = M.me;
+  const stand = (x, z, dx, dz) => { Object.assign(c, { x: x + 0.5 + dx * 0.9, z: z + 0.5 + dz * 0.9, fx: -dx, fz: -dz }); K.retarget(c); };
+  stand(1, 0, 0, 1); assert.ok(K.press(c, 'grab'));
+  stand(5, 0, 0, 1); assert.ok(K.press(c, 'grab'));
+  stand(0, 2, 1, 0); assert.ok(K.press(c, 'grab'));
+  stand(11, 2, -1, 0);
+  M.apply(wire(S.snapshot()));
+  assert.equal(c.held?.k, 'plate', 'replay survives moving away');
+  assert.ok(K.at(5, 0).item);
+  S.input(1, M.packet(0));
+  assert.equal(S.chefOf(1).held?.k, 'plate'); assert.ok(S.K.at(5, 0).item);
 });
 
 test('an idle partner is minded until they move again', () => {
