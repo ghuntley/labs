@@ -7,6 +7,7 @@ import { lanternRoom } from './lantern-pop.mjs';
 import { afterburner } from './afterburner.mjs';
 import { rocketRoom } from './rocket-factory.mjs';
 import { validSave as rocketSave } from '../../games/rocket-factory/js/save.js';
+import { handsOnRoom } from './hands-on.mjs';
 import { timePilot } from './time-pilot.mjs';
 import { golemDuel } from './golem-duel.mjs';
 import { liveArena, partyRoom } from './atomic-bomberman.mjs';
@@ -653,6 +654,7 @@ export const registry = new Map([
   ['lantern-pop', { liveModes: { 'river-v1': lanternRoom(exact, integer) } }],
   // launch-v1: 100000 minus seconds of play to the first launch.
   ['rocket-factory', { liveModes: { 'yard-v1': rocketRoom() }, ...game({ 'launch-v1': board(count(99_940, 1)) }, rocketSave) }],
+  ['hands-on', { liveModes: { 'table-v1': handsOnRoom(exact, integer) }, boards: { 'evening-v1': board(count(99_999)) } }],
   ['time-pilot', timePilot()],
   ['swoopy', swoopyRules()],
   ['golem-duel', golemDuel()],
