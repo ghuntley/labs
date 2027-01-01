@@ -1,0 +1,81 @@
+// Look of each stage. Angles in degrees: [elevation, azimuth clockwise from straight ahead].
+// water: A = deep rgb + chop, B = scatter rgb + absorption, C = caps, reflection, glitter, shore foam
+// mat: relief detail, snow, lava glow, canopy
+export const ENVS = [
+  {
+    id: 'coral', kind: 'islands', relief: 5,
+    path: [[1, 450, 0.4], [2, 240, 1.9], [3, 80, 0.7]],
+    sun: [40, 60], atm: { haze: 1.2, altitude: 200 }, sunGain: 0.62, sunTint: [0.94, 1, 1.12],
+    exposure: 0.95, groundAlbedo: [0.06, 0.14, 0.16], ambGain: 1.25,
+    fog: [0.00004, 0.0005, 0, 0.96], fogCol: [1, 1, 1], fogSun: 0.2,
+    waterA: [0.002, 0.017, 0.040, 0.24], waterB: [0.008, 0.11, 0.115, 0.05], waterC: [0.3, 0.8, 0.7, 0.8],
+    mat: [1, 0, 0, 1], cirrus: [0.35, 0.5, 0.5, 0],
+    clouds: {
+      weather: [0.42, 3, 6, 0.4], weather2: [0.35, 1, 0.6, 0],
+      layer: [1200, 2200, 0.08, 8], shape: [0.5, 0, 3, 0.05],
+      lit: [0.75, 0.8, 0.6, 0.8], shadow: 0.65,
+    },
+    grade: { sat: 1.1, contrast: 1.06, tint: [1, 1, 1] },
+  },
+  {
+    id: 'canyon', kind: 'canyon', relief: 4,
+    path: [[2, 380, 0.3], [3, 260, 2.0], [5, 90, 1.1]],
+    sun: [30, -150], atm: { haze: 2.2, altitude: 600 }, sunGain: 0.72,
+    exposure: 1.1, groundAlbedo: [0.35, 0.16, 0.08], ambGain: 1.9,
+    fog: [0.00008, 0.001, 0, 0.96], fogCol: [1.05, 0.97, 0.92], fogSun: 0.5,
+    waterA: [0.012, 0.02, 0.018, 0.12], waterB: [0.04, 0.06, 0.045, 0.5], waterC: [0, 0.6, 0.6, 0.2],
+    mat: [0.9, 0, 0, 0.6], cirrus: [0.4, 0.5, 0.5, 0],
+    clouds: {
+      weather: [0.36, 8, 6, 0.3], weather2: [0.35, 0.9, 0.6, 0],
+      layer: [2800, 1800, 0.07, 8], shape: [0.5, 0, 3, 0.06],
+      lit: [0.75, 0.8, 0.6, 0.8], shadow: 0.5,
+    },
+    grade: { sat: 1.05, contrast: 1.08, tint: [1.03, 1, 0.96] },
+  },
+  {
+    id: 'alpine', kind: 'alpine', relief: 10,
+    path: [[1, 500, 1.0], [2, 330, 0.2], [4, 100, 2.5]],
+    sun: [34, 150], atm: { haze: 1.3, altitude: 500 }, sunGain: 0.62,
+    exposure: 1.05, groundAlbedo: [0.25, 0.27, 0.3], ambGain: 1.6,
+    fog: [0.00004, 0.0006, 0, 0.96], fogCol: [1, 1, 1], fogSun: 0.35,
+    waterA: [0.004, 0.016, 0.022, 0.10], waterB: [0.015, 0.06, 0.065, 0.25], waterC: [0, 0.9, 0.8, 0.3],
+    mat: [1.3, 1, 0, 0], cirrus: [0.35, 0.5, 0.5, 0],
+    clouds: {
+      weather: [0.38, 14, 6, 0.3], weather2: [0.35, 0.9, 0.6, 0],
+      layer: [2900, 1800, 0.07, 8], shape: [0.5, 0, 3, 0.06],
+      lit: [0.75, 0.8, 0.6, 0.8], shadow: 0.6,
+    },
+    grade: { sat: 1.0, contrast: 1.06, tint: [0.98, 1, 1.03] },
+  },
+  {
+    id: 'storm', kind: null, probeH: 3500,
+    path: [[1, 500, 0.4], [2, 300, 1.9]],
+    sun: [11, -62], atm: { haze: 3, altitude: 1200 }, sunGain: 0.95, sunTint: [1.12, 0.86, 0.68], mie: 0.6, skyGrade: [1.0, 0.95, 1.0],
+    exposure: 0.95, groundAlbedo: [0.3, 0.3, 0.34], ambGain: 1.3,
+    fog: [0.00003, 0.0002, 0, 0.96], fogCol: [1, 0.97, 0.95], fogSun: 0.5,
+    waterA: [0.01, 0.012, 0.02, 0.3], waterB: [0, 0, 0, 0.3], waterC: [0, 0, 0, 0],
+    mat: [1, 0, 0, 0], cirrus: [0.25, 0.5, 0.4, 0],
+    clouds: {
+      weather: [0.5, 31, 4, 0.6], weather2: [0.24, 0.95, 1, 1], weather3: [0.035, 0.3, 0.35, 1],
+      layer: [1200, 6000, 0.045, 6], shape: [0.4, 0, 2.0, 0.05],
+      lit: [1.0, 0.5, 0.5, 0.5], shadow: 0.8, ambTop: [0.8, 0.85, 1.0], ambBot: [0.55, 0.55, 0.7],
+    },
+    grade: { sat: 1.12, contrast: 1.12, tint: [1, 1, 1] }, shafts: 0.35,
+  },
+  {
+    id: 'volcanic', kind: 'volcanic', relief: 9,
+    path: [[1, 450, 2.0], [2, 280, 0.9], [3, 90, 0.1]],
+    sun: [-3, -35], moon: [30, 120], moonCol: [0.10, 0.14, 0.24],
+    atm: { haze: 2.5, altitude: 300 }, night: [0.006, 0.010, 0.022], skyGain: 1.2,
+    exposure: 6, groundAlbedo: [0.12, 0.07, 0.05], ambGain: 1.6, ambTint: [0.8, 0.95, 1.3],
+    fog: [0.0001, 0.0008, 0, 0.96], fogCol: [1, 0.95, 0.95], fogSun: 0.2,
+    waterA: [0.004, 0.012, 0.02, 0.3], waterB: [0.02, 0.05, 0.06, 0.3], waterC: [0.3, 0.9, 1, 0.6],
+    mat: [1.3, 0, 1.2, 0], cirrus: [0.3, 0.5, 0.5, 0.08],
+    clouds: {
+      weather: [0.38, 41, 6, 0.4], weather2: [0.35, 1, 0.6, 0],
+      layer: [2400, 2200, 0.07, 8], shape: [0.5, 0, 3, 0.06],
+      lit: [1, 1, 0.6, 1], shadow: 0.5, ambBot: [2.2, 1.0, 0.6],
+    },
+    grade: { sat: 1.05, contrast: 1.08, tint: [1, 1, 1] }, smoke: 0.45, fxBoost: 0.8, fill: [0.05, 0.06, 0.09],
+  },
+];

@@ -84,6 +84,9 @@ buildNpmPackage {
     # The same realm simulation drives offline play and the live Vale.
     mkdir -p $out/games/bloodcraft/src
     cp ${../games/bloodcraft/src/realm.js} $out/games/bloodcraft/src/realm.js
+    # Burn Vector's sortie clock and combat ledger.
+    mkdir -p $out/games/afterburner/js
+    cp ${../games/afterburner/js/rules.js} $out/games/afterburner/js/rules.js
     ln -s ${nodejs_22}/bin/node $out/bin/node
     runHook postInstall
   '';
