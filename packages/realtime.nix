@@ -207,6 +207,16 @@ buildNpmPackage {
     cp ${../games/flickerbeams/js/save.js} "$beams/save.js"
     cp ${../games/flickerbeams/js/tuning.js} "$beams/tuning.js"
     cp ${../games/flickerbeams/js/util.js} "$beams/util.js"
+    # Three Levels Down runs the same heist on the hub and offline.
+    dream=$out/games/inception/js
+    mkdir -p "$dream"
+    cp ${../games/inception/js/wire.js} "$dream/wire.js"
+    cp ${../games/inception/js/sim.js} "$dream/sim.js"
+    cp ${../games/inception/js/levels.js} "$dream/levels.js"
+    cp ${../games/inception/js/physics.js} "$dream/physics.js"
+    cp ${../games/inception/js/tuning.js} "$dream/tuning.js"
+    cp ${../games/inception/js/util.js} "$dream/util.js"
+    cp ${../games/inception/js/save.js} "$dream/save.js"
     ln -s ${nodejs_22}/bin/node $out/bin/node
     runHook postInstall
   '';

@@ -14,6 +14,7 @@ import { rtsRevival } from './rts-revival.mjs';
 import { afterburner } from './afterburner.mjs';
 import { ghostDriver } from './ghost-driver.mjs';
 import { flickerbeams } from './flickerbeams.mjs';
+import { inception } from './inception.mjs';
 import { rocketRoom } from './rocket-factory.mjs';
 import { asiFactory } from './asi-factory.mjs';
 import { validSave as rocketSave } from '../../games/rocket-factory/js/save.js';
@@ -679,6 +680,7 @@ export const registry = new Map([
   ['violin-hero', violinHero(exact, integer)],
   ['ghost-driver', ghostDriver(exact, integer)],
   ['flickerbeams', flickerbeams(exact, integer)],
+  ['inception', inception(exact, integer)],
   ['lantern-pop', { liveModes: { 'river-v1': lanternRoom(exact, integer) } }],
   // launch-v1: 100000 minus seconds of play to the first launch.
   ['rocket-factory', { liveModes: { 'yard-v1': rocketRoom() }, ...game({ 'launch-v1': board(count(99_940, 1)) }, rocketSave) }],

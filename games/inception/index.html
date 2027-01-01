@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Three Levels Down · a dream heist</title>
+<meta name="description" content="A co-op heist through three nested dreams. Fold a city, roll a hotel onto its ceiling and plant one idea, then ride a single synchronised kick back to waking.">
+<meta name="theme-color" content="#0b0d12">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="preload" href="assets/jost.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="../touch-lock.css">
+<script data-cfasync="false" type="module" src="../touch-lock.js"></script>
+<script data-cfasync="false" type="module" src="js/main.js"></script>
+</head>
+<body data-screen="loading">
+<div id="game">
+  <canvas id="scene" aria-label="Three Levels Down game view"></canvas>
+
+  <div id="boot"><div class="spinner" aria-hidden="true"></div><p id="bootmsg">Going under</p></div>
+
+  <!-- title -->
+  <section id="title" class="screen" hidden>
+    <div class="title-in">
+      <header class="masthead">
+        <p class="eyebrow">A heist in three dreams</p>
+        <h1 class="logo"><span>Three</span><span>Levels</span><span>Down</span></h1>
+        <p class="tag">Plant one idea. Wake together.</p>
+      </header>
+      <nav class="menu" aria-label="Main menu">
+        <button id="play" class="primary"><b>Go under</b><small>Live crew · up to four</small></button>
+        <button id="solo"><b>Dream alone</b><small>Offline, with your crew</small></button>
+        <div class="row">
+          <button id="help" class="ghost">Field manual</button>
+          <button id="settings" class="ghost">Settings</button>
+        </div>
+        <span id="host"></span>
+      </nav>
+      <div class="setup">
+        <div class="group">
+          <h2 id="lbl-contract">Contract</h2>
+          <div id="contracts" class="contracts" role="radiogroup" aria-labelledby="lbl-contract"></div>
+          <p id="brief" class="brief"></p>
+        </div>
+        <div class="group">
+          <h2 id="lbl-role">Your role</h2>
+          <div id="roles" class="roles" role="radiogroup" aria-labelledby="lbl-role"></div>
+          <p id="roleinfo" class="brief"></p>
+        </div>
+        <div class="group totemrow">
+          <h2>Totem</h2>
+          <button id="totempick" class="chip"></button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- hud -->
+  <div id="hud" hidden>
+    <div id="marks" aria-hidden="true"></div>
+    <div id="tl">
+      <div id="vitals">
+        <div class="who"><i id="roleicon"></i><span id="rolename"></span></div>
+        <div id="hpbar" class="bar"><i id="hplag"></i><i id="hpfill"></i></div>
+        <span id="hptext"></span>
+      </div>
+      <ol id="stack" aria-label="Dream levels"></ol>
+    </div>
+    <div id="tc">
+      <div id="clock"><small id="clocklbl">Sedative</small><b id="clockv">0:00</b><span id="clocksub"></span></div>
+      <div id="goal"><span id="goaltext"></span><span id="pips"></span></div>
+      <div id="sus"><small id="suslbl">Unnoticed</small><div class="bar"><i id="susfill"></i></div></div>
+      <div id="boss" hidden><span>The Shade</span><div class="bar"><i id="bosslag"></i><i id="bossfill"></i></div></div>
+    </div>
+    <div id="tr">
+      <div id="scorebox"><b id="score">0</b><span id="net"></span></div>
+      <button id="pause" class="icon" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button>
+    </div>
+    <div id="feed" aria-live="polite"></div>
+    <div id="banner"><small></small><b></b><em></em></div>
+    <div id="hint" hidden></div>
+    <div id="caption" hidden></div>
+    <button id="prompt" hidden><kbd data-k="use"></kbd><span></span></button>
+    <div id="kickui" hidden>
+      <svg viewBox="-100 -100 200 200"><circle class="k-target" r="40"/><circle class="k-ring" r="90"/><circle class="k-core" r="6"/></svg>
+      <b id="kicktext">Kick</b><div id="kickcrew"></div>
+    </div>
+    <div id="abil"></div>
+  </div>
+
+  <div id="touch" data-game-controls hidden>
+    <div id="stickzone"><div id="stick"><i></i></div></div>
+    <div id="pad">
+      <button id="t-use" data-act="use" hidden><span>Use</span></button>
+      <button id="t-call" data-act="call"><i></i><span>Call</span></button>
+      <button id="t-totem" data-act="totem"><i></i><span>Totem</span></button>
+      <button id="t-skill" data-act="skill"><i></i><span>Skill</span></button>
+      <button id="t-dash" data-act="dash"><i></i><span>Dodge</span></button>
+      <button id="t-strike" data-act="strike"><i></i><span>Strike</span></button>
+      <button id="t-jump" data-act="jump"><i></i><span>Jump</span></button>
+    </div>
+  </div>
+
+  <!-- pause -->
+  <section id="pausemenu" class="screen modal" hidden>
+    <div class="sheet">
+      <p class="eyebrow">Paused</p>
+      <h2 id="pausetitle">Hold that thought</h2>
+      <p id="pausenote"></p>
+      <nav class="menu">
+        <button id="resume" class="primary"><b>Resume</b></button>
+        <button id="help2">Field manual</button>
+        <button id="settings2">Settings</button>
+        <button id="restart">Restart contract</button>
+        <button id="quit">Abandon heist</button>
+      </nav>
+    </div>
+  </section>
+
+  <!-- results -->
+  <section id="results" class="screen modal" hidden>
+    <div class="sheet wide">
+      <div class="res-head">
+        <div><p class="eyebrow" id="reyebrow"></p><h2 id="rtitle"></h2><p id="ridea" class="idea"></p></div>
+        <div id="rrank">A</div>
+      </div>
+      <div class="res-score"><b id="rscore">0</b><span id="rbest"></span></div>
+      <dl id="rstats"></dl>
+      <p id="runlock" hidden></p>
+      <nav class="menu row">
+        <button id="next" class="primary"><b>Next contract</b></button>
+        <button id="again"><b>Run it again</b></button>
+        <button id="home">Change crew</button>
+      </nav>
+      <span id="host2"></span>
+    </div>
+  </section>
+</div>
+
+<dialog id="dlg-help" class="dlg" aria-labelledby="help-h">
+  <header><h2 id="help-h">Field manual</h2><button class="icon" data-close aria-label="Close">✕</button></header>
+  <div class="scroll" id="helpbody"></div>
+</dialog>
+<dialog id="dlg-settings" class="dlg" aria-labelledby="set-h">
+  <header><h2 id="set-h">Settings</h2><button class="icon" data-close aria-label="Close">✕</button></header>
+  <div class="scroll" id="setbody"></div>
+</dialog>
+</body>
+</html>
