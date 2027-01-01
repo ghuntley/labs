@@ -1,0 +1,90 @@
+/// A player of the game's own: reads the marks, rolls clear and strikes in the opening.
+/// With `sloppy` above 0 it overlooks every sloppy-th blow, as a tired player might.
+namespace game
+
+/// How much trouble a point on the floor is in over the next moments.
+priv fn trouble(d: Duel, p: kit.Vec3) -> f32 {
+    let sum = 0.0f32
+    for h in d.hazards {
+        if h.done || h.form == .Wave || h.wait < 0 { continue }
+        let gap = h.gap(p)
+        if gap < 1.5 { sum += (1.5 - gap) * 2.0 }
+    }
+    if p.length() > ARENA_RADIUS_M - 0.8 { sum += 1.0 }
+    sum
+}
+
+/// The best way to roll out of whatever is about to land.
+fn escape(d: Duel, h: Hazard) -> kit.Vec3 {
+    let p = d.k.at
+    let to = d.g.at.minus(p).level().unit_or(kit.AHEAD)
+    if h.form == .Wave { return to }
+    let best = to.times(-1.0)
+    let least = 1.0e9f32
+    for i in 0..16 {
+        let way = ahead(i.to_f32() * std.f32.TAU / 16.0)
+        let land = inside(p.plus(way.times(ROLL_DIST_M * 0.85)), ARENA_RADIUS_M)
+        let off = land.minus(d.g.at).level()
+        let least_far = d.g.body(land) + KNIGHT_BODY_M
+        let blocked = off.length() < least_far || (way.dot(to) > 0.8 && flat_dist(p, d.g.at) < 6.0)
+        let cost = trouble(d, land) + trouble(d, p.plus(way.times(2.0))) * 0.4 + flat_dist(land, d.g.at) * 0.12
+        if blocked { cost += 6.0 }
+        // sideways keeps the knight near and in view
+        cost += (-way.dot(to)).max(0.0) * 0.5
+        if cost < least { least = cost ; best = way }
+    }
+    best
+}
+
+fn pilot(d: Duel, sloppy: i32) -> Wish {
+    if d.over { return Wish {} }
+    let k = d.k
+    let to = d.g.at.minus(k.at).level()
+    let far = to.length()
+    let dir = to.unit_or(kit.AHEAD)
+    let side = kit.vec3(-dir.z, 0.0, dir.x)
+
+    let soonest: f32 = 99.0
+    let which: i32 = -1
+    for i in 0..d.hazards.len() {
+        let h = d.hazards[i]
+        if h.done { continue }
+        if sloppy > 0 && h.group % sloppy == 0 { continue }
+        let eta = h.eta(k.at)
+        let threat = if h.form == .Wave { eta > -0.03 && eta < 0.7 } else { h.wait >= 0 && h.gap(k.at) < 0.7 }
+        if threat && eta < soonest { soonest = eta ; which = i.to_i32() }
+    }
+    if k.act == .Roll && k.t < ticks(ROLL_CANCEL_S) { return Wish { go: k.way } }
+    if which >= 0 {
+        let h = d.hazards[which.to_u64()]
+        let out = escape(d, h)
+        if h.form == .Wave { return Wish { go: out, roll: soonest < 0.16 } }
+        let deep = -h.gap(k.at)
+        let when = if deep > 3.0 { 0.34f32 } else if h.mv == .Embers { 0.3 } else { 0.18 }
+        if soonest <= when { return Wish { go: out, roll: true } }
+        if deep > 3.0 || h.mv == .Embers { return Wish { go: out } }
+        return Wish {}
+    }
+    if k.act == .Roll && k.t < ticks(ROLL_S) - 2 && far > 5.0 { return Wish { go: k.way } }
+
+    let reach = d.g.body(k.at) + KNIGHT_BODY_M
+    let incoming = d.hazards.any { h => !h.done && h.form == .Wave }
+    if d.g.open() && !incoming {
+        let left = secs(d.g.long - d.g.t)
+        if far > reach + 1.3 {
+            return Wish { go: dir, roll: far > reach + 5.0 && left > 0.9 }
+        }
+        if left < 0.15 { return Wish { go: dir.times(-1.0) } }
+        return Wish { strike: k.want_strike == 0 && d.time % 4 == 0 }
+    }
+    if incoming { return Wish { go: if far > 7.0 { dir } else { kit.Vec3 {} } } }
+    if d.g.mood == .Shift || d.g.mood == .Wake {
+        return Wish { go: if far < 6.0 { dir.times(-1.0) } else if far > 8.0 { dir } else { side } }
+    }
+    // circle at a respectful distance
+    let orbit = if (d.time / 400) % 2 == 0 { side } else { side.times(-1.0) }
+    let radial = ((far - 5.6) * 0.6).clamp(-1.0, 1.0)
+    let go = dir.times(radial).plus(orbit.times(0.7))
+    if k.at.length() > ARENA_RADIUS_M - 2.5 { go = go.plus(k.at.unit().times(-0.9)) }
+    Wish { go: go.at_most(1.0) }
+}

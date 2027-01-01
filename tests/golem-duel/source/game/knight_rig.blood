@@ -1,0 +1,179 @@
+/// How the knight moves. The sword hand and blade are placed directly; the arm follows.
+namespace game
+
+const K_SIZE: f32 = 1.12
+const K_HIP: f32 = 1.0
+const K_THIGH: f32 = 0.45
+const K_SHIN: f32 = 0.47
+const K_UPPER: f32 = 0.29
+const K_FORE: f32 = 0.29
+const K_BLADE: f32 = 1.29
+
+@derive(Copy)
+struct KPose {
+    drop: f32 = 0.08
+    lean: f32 = 0.12
+    twist: f32 = -0.25
+    tilt: f32 = 0.0
+    /// Whole-body pitch about the hips, for rolls and falls.
+    spin: f32 = 0.0
+    rise: f32 = 0.0
+    /// Sword hand and the way the blade points, in the body's frame (x right, y up from the ground, -z ahead).
+    hand: kit.Vec3 = kit.Vec3 { x: 0.32, y: 1.05, z: -0.32 }
+    blade: kit.Vec3 = kit.Vec3 { x: -0.15, y: 0.55, z: -0.8 }
+    /// Which way the flat of the blade faces.
+    edge: kit.Vec3 = kit.Vec3 { x: 1.0, y: 0.0, z: 0.0 }
+    off: kit.Vec3 = kit.Vec3 { x: -0.3, y: 1.1, z: -0.3 }
+    /// Feet: ahead and up.
+    fr: f32 = -0.22
+    fl: f32 = 0.25
+    lr: f32 = 0.0
+    ll: f32 = 0.0
+    wide: f32 = 0.06
+    look: f32 = 0.0
+}
+fn KPose.mix(a: KPose, b: KPose, k: f32) -> KPose {
+    KPose {
+        drop: lerp(a.drop, b.drop, k), lean: lerp(a.lean, b.lean, k), twist: lerp(a.twist, b.twist, k), tilt: lerp(a.tilt, b.tilt, k),
+        spin: lerp(a.spin, b.spin, k), rise: lerp(a.rise, b.rise, k),
+        hand: a.hand.mix(b.hand, k), blade: a.blade.mix(b.blade, k).unit_or(b.blade), edge: a.edge.mix(b.edge, k).unit_or(b.edge), off: a.off.mix(b.off, k),
+        fr: lerp(a.fr, b.fr, k), fl: lerp(a.fl, b.fl, k), lr: lerp(a.lr, b.lr, k), ll: lerp(a.ll, b.ll, k), wide: lerp(a.wide, b.wide, k), look: lerp(a.look, b.look, k),
+    }
+}
+
+/// A point on a swing: `k` 0 wound up, 1 followed through.
+fn swing_pose(combo: i32, k: f32) -> KPose {
+    let p = KPose { drop: 0.16, lean: 0.3, wide: 0.1 }
+    if combo == 2 {
+        // overhead cleave
+        let a = lerp(-0.9, 2.0, k)
+        let dir = v3(0.08, a.cos(), -a.sin())
+        p.hand = v3(0.12, 1.35, -0.12).plus(dir.times(0.5))
+        p.blade = v3(0.0, (a + 0.35).cos(), -(a + 0.35).sin())
+        p.edge = kit.RIGHT
+        p.off = p.hand.plus(v3(-0.08, -0.05, 0.05))
+        p.lean = lerp(-0.15, 0.55, k)
+        p.drop = lerp(0.05, 0.3, k)
+        p.twist = lerp(-0.2, 0.1, k)
+        p.rise = (sat(k * 1.6) * std.f32.PI).sin() * 0.18
+        p.fl = 0.5 ; p.fr = -0.45
+        return p
+    }
+    // flat and rising cuts: angle round the body, 0 ahead, positive to the right
+    let dirn = if combo == 0 { 1.0f32 } else { -1.0 }
+    let a = lerp(2.1, -1.7, k) * dirn
+    let slope = if combo == 0 { -0.35f32 } else { 0.4 }
+    let h = (0.5 - k) * -slope * 1.6
+    let dir = v3(a.sin(), h * 0.6, -a.cos()).unit()
+    p.hand = v3(0.08, 1.22 + h * 0.35, -0.1).plus(v3(a.sin() * 0.42, 0.0, -a.cos() * 0.5))
+    let b = a - 0.25 * dirn * (1.0 - k)
+    p.blade = v3(b.sin(), h * 0.7 + 0.05, -b.cos()).unit()
+    p.edge = dir.cross(v3(a.cos() * dirn, 0.0, a.sin() * dirn)).unit_or(kit.UP)
+    p.twist = -a * 0.42
+    p.off = v3(-0.4, 1.15, 0.1 + 0.2 * dirn * (k - 0.5))
+    p.fl = if combo == 0 { 0.4f32 } else { -0.3 }
+    p.fr = -p.fl
+    p
+}
+
+/// Progress through a swing at `t` seconds into the strike.
+fn swing_k(combo: i32, t: f32) -> f32 {
+    let hit = if combo == 2 { FINISH_HIT_S } else { STRIKE_HIT_S }
+    if t < hit { return 0.12 + 0.43 * in2(t / hit) }
+    0.55 + 0.45 * out3((t - hit) / (hit * 1.8))
+}
+
+fn knight_target(d: Duel, clock: f32, run: f32, bank: f32) -> (KPose, f32) {
+    let k = d.k
+    let t = secs(k.t)
+    let breath = (clock * 2.2).sin()
+    let p = KPose {}
+    p.drop += 0.012 * breath
+    p.hand = p.hand.plus(up(0.015 * breath))
+    if run > 0.01 {
+        let ph = k.walked / 1.7 * std.f32.PI
+        let s = ph.sin()
+        let c = ph.cos()
+        let q = KPose { drop: 0.1 + 0.05 * (c).abs(), lean: 0.38, twist: 0.22 * s, tilt: bank, fr: 0.48 * s, fl: -0.48 * s, lr: (c).max(0.0) * 0.32, ll: (-c).max(0.0) * 0.32, wide: 0.0,
+            hand: v3(0.38, 1.0, -0.05 + 0.12 * s), blade: v3(0.3, -0.35, 0.9).unit(), edge: kit.RIGHT, off: v3(-0.3, 1.05 + 0.1 * s, -0.15 - 0.3 * s) }
+        p = p.mix(q, run)
+    }
+    match k.act {
+        .Free => (p, 22.0)
+        .Strike => {
+            let q = swing_pose(k.combo, swing_k(k.combo, t))
+            let long = secs(k.strike_long())
+            let back = ease(long * 0.62, long, t)
+            (q.mix(p, back), if t < 0.03 { 60.0f32 } else { 90.0 })
+        }
+        .Roll => {
+            let u = sat(t / ROLL_S)
+            let tuck = ease(0.0, 0.15, u) * (1.0 - ease(0.7, 1.0, u))
+            let q = KPose { drop: 0.35, lean: 0.9, twist: 0.0, fr: 0.25, fl: 0.1, lr: 0.35, ll: 0.3, hand: v3(0.3, 0.95, -0.3), blade: v3(0.3, 0.2, 0.9).unit(), off: v3(-0.2, 1.0, -0.35), spin: -std.f32.TAU * ease(0.02, 0.82, u), rise: -0.12 * tuck }
+            let r = p.mix(q, tuck)
+            r.spin = if u < 0.82 { q.spin } else { 0.0 }
+            (r, 45.0)
+        }
+        .Hurt => {
+            let q = KPose { drop: 0.15, lean: -0.4, twist: 0.4, tilt: 0.15, hand: v3(0.55, 1.3, 0.1), blade: v3(0.6, 0.6, 0.3).unit(), off: v3(-0.55, 1.35, -0.1), fl: 0.35, fr: -0.3, ll: 0.15 }
+            (q.mix(p, ease(0.2, HURT_S, t)), 30.0)
+        }
+        .Down => {
+            let f = ease(0.0, 0.6, t)
+            let q = KPose { drop: 0.0, lean: -0.1, twist: 0.2, spin: 1.45 * f, rise: -0.72 * f + (sat(t / 0.5) * std.f32.PI).sin() * 0.3, hand: v3(0.7, 1.2, 0.0), blade: v3(0.8, 0.6, 0.0).unit(), edge: v3(0.0, 0.0, 1.0), off: v3(-0.65, 1.5, 0.0), fr: 0.1, fl: -0.05, ll: 0.2, wide: 0.15 }
+            (q, 30.0)
+        }
+        .Cheer => {
+            let f = ease(0.2, 0.8, t)
+            let q = KPose { drop: 0.02, lean: -0.08, twist: -0.2, hand: v3(0.3, 1.95, -0.15), blade: v3(0.1, 1.0, -0.1).unit(), off: v3(-0.32, 0.95, 0.0), fr: -0.15, fl: 0.15, wide: 0.1 }
+            (p.mix(q, f), 12.0)
+        }
+    }
+}
+
+@derive(Copy)
+struct KRig { body: Joint, head: Joint, arm: [Joint; 2], fore: [Joint; 2], thigh: [Joint; 2], shin: [Joint; 2], sword: Joint }
+
+fn knight_rig(p: KPose, at: kit.Vec3, yaw: f32) -> KRig {
+    let ground = Joint { at, turn: ry(yaw), size: K_SIZE }
+    // whole body turns about a point near the hips
+    let pivot = up(0.9)
+    let spun = rx(p.spin)
+    let root = Joint { at: ground.point(pivot.plus(up(p.rise))).minus(spun.then(ground.turn).apply(pivot.times(K_SIZE))), turn: spun.then(ground.turn), size: K_SIZE }
+    let body = root.next(up(K_HIP - p.drop), rx(-p.lean).then(rz(p.tilt)).then(ry(p.twist)))
+    let head = body.next(up(0.56), rx(p.lean * 0.7).then(ry(-p.twist * 0.7 + p.look)))
+    let down = v3(0.0, -1.0, 0.0)
+    let r = KRig { body, head, arm: [root; 2], fore: [root; 2], thigh: [root; 2], shin: [root; 2], sword: root }
+    let hand_at = root.point(p.hand)
+    for i in 0..2u32 {
+        let s = side_of(i)
+        let n = i.to_u64()
+        let sh = body.point(v3(s * 0.25, 0.46, 0.0))
+        let goal = if i == 0 { hand_at } else { root.point(p.off) }
+        let l1 = K_UPPER * K_SIZE
+        let l2 = K_FORE * K_SIZE
+        goal = sh.plus(goal.minus(sh).at_most((l1 + l2) * 0.99))
+        let pole = body.turn.apply(v3(s * 0.8, -0.6, 0.5))
+        let el = bend_to(sh, goal, l1, l2, pole)
+        r.arm[n] = Joint { at: sh, turn: frame_turn(down, v3(0.0, 0.0, 1.0), el.minus(sh), pole), size: K_SIZE }
+        r.fore[n] = Joint { at: el, turn: frame_turn(down, v3(0.0, 0.0, 1.0), goal.minus(el), pole), size: K_SIZE }
+        if i == 0 { hand_at = goal }
+
+        let hip = root.point(v3(s * 0.11, K_HIP - 0.02 - p.drop, 0.0)).mix(body.point(v3(s * 0.11, -0.02, 0.0)), 0.5)
+        let f = if i == 0 { p.fr } else { p.fl }
+        let l = if i == 0 { p.lr } else { p.ll }
+        let t1 = K_THIGH * K_SIZE
+        let t2 = K_SHIN * K_SIZE
+        let foot = root.point(v3(s * (0.11 + p.wide), 0.06 + l, -f))
+        foot = hip.plus(foot.minus(hip).at_most((t1 + t2) * 0.995))
+        let kp = root.turn.apply(v3(s * 0.15, 0.0, -1.0))
+        let knee = bend_to(hip, foot, t1, t2, kp)
+        r.thigh[n] = Joint { at: hip, turn: frame_turn(down, kit.AHEAD, knee.minus(hip), kp), size: K_SIZE }
+        r.shin[n] = Joint { at: knee, turn: frame_turn(down, kit.AHEAD, foot.minus(knee), kp), size: K_SIZE }
+    }
+    let blade = root.turn.apply(p.blade).unit_or(kit.UP)
+    r.sword = Joint { at: hand_at, turn: frame_turn(kit.AHEAD, kit.RIGHT, blade, root.turn.apply(p.edge)), size: K_SIZE * 1.1 }
+    r
+}
+fn KRig.tip(r: KRig) -> kit.Vec3 { r.sword.point(v3(0.0, 0.0, -K_BLADE)) }
+fn KRig.mid(r: KRig) -> kit.Vec3 { r.sword.point(v3(0.0, 0.0, -0.55)) }

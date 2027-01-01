@@ -1,0 +1,94 @@
+/// Written by art/index.mjs.
+namespace game
+
+const M_BRAZIER: u32 = 0
+const M_CANYON: u32 = 1
+const M_CLIFF: u32 = 2
+const M_COLUMN: u32 = 3
+const M_COLUMN_B: u32 = 4
+const M_COLUMN_C: u32 = 5
+const M_DRUM: u32 = 6
+const M_FLOOR_C: u32 = 7
+const M_FLOOR_M1: u32 = 8
+const M_FLOOR_M2: u32 = 9
+const M_FLOOR_O1: u32 = 10
+const M_FLOOR_O2: u32 = 11
+const M_G_CHEST: u32 = 12
+const M_G_FOOT_L: u32 = 13
+const M_G_FOOT_R: u32 = 14
+const M_G_FOREARM_L: u32 = 15
+const M_G_FOREARM_R: u32 = 16
+const M_G_HEAD: u32 = 17
+const M_G_HIPS: u32 = 18
+const M_G_PAULDRON_L: u32 = 19
+const M_G_PAULDRON_R: u32 = 20
+const M_G_SHIN_L: u32 = 21
+const M_G_SHIN_R: u32 = 22
+const M_G_THIGH_L: u32 = 23
+const M_G_THIGH_R: u32 = 24
+const M_G_UPPERARM_L: u32 = 25
+const M_G_UPPERARM_R: u32 = 26
+const M_K_ARM: u32 = 27
+const M_K_CLOAK1: u32 = 28
+const M_K_CLOAK2: u32 = 29
+const M_K_CLOAK3: u32 = 30
+const M_K_FOREARM: u32 = 31
+const M_K_HEAD: u32 = 32
+const M_K_SHIN: u32 = 33
+const M_K_SWORD: u32 = 34
+const M_K_THIGH: u32 = 35
+const M_K_TORSO: u32 = 36
+const M_LINTEL: u32 = 37
+const M_MESA1: u32 = 38
+const M_MESA2: u32 = 39
+const M_MESA3: u32 = 40
+const M_RIM1: u32 = 41
+const M_RIM2: u32 = 42
+const M_RUBBLE: u32 = 43
+
+fn model_files() -> Vec<str> {
+    ["models/brazier.glb",
+     "models/canyon.glb",
+     "models/cliff.glb",
+     "models/column.glb",
+     "models/column_b.glb",
+     "models/column_c.glb",
+     "models/drum.glb",
+     "models/floor_c.glb",
+     "models/floor_m1.glb",
+     "models/floor_m2.glb",
+     "models/floor_o1.glb",
+     "models/floor_o2.glb",
+     "models/g_chest.glb",
+     "models/g_foot_l.glb",
+     "models/g_foot_r.glb",
+     "models/g_forearm_l.glb",
+     "models/g_forearm_r.glb",
+     "models/g_head.glb",
+     "models/g_hips.glb",
+     "models/g_pauldron_l.glb",
+     "models/g_pauldron_r.glb",
+     "models/g_shin_l.glb",
+     "models/g_shin_r.glb",
+     "models/g_thigh_l.glb",
+     "models/g_thigh_r.glb",
+     "models/g_upperarm_l.glb",
+     "models/g_upperarm_r.glb",
+     "models/k_arm.glb",
+     "models/k_cloak1.glb",
+     "models/k_cloak2.glb",
+     "models/k_cloak3.glb",
+     "models/k_forearm.glb",
+     "models/k_head.glb",
+     "models/k_shin.glb",
+     "models/k_sword.glb",
+     "models/k_thigh.glb",
+     "models/k_torso.glb",
+     "models/lintel.glb",
+     "models/mesa1.glb",
+     "models/mesa2.glb",
+     "models/mesa3.glb",
+     "models/rim1.glb",
+     "models/rim2.glb",
+     "models/rubble.glb"]
+}

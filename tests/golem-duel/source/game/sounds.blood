@@ -1,0 +1,84 @@
+/// Written by art/sounds.mjs.
+namespace game
+
+const SND_SWING0: u32 = 0
+const SND_SWING1: u32 = 1
+const SND_SWING2: u32 = 2
+const SND_SWING_HEAVY: u32 = 3
+const SND_STRIKE0: u32 = 4
+const SND_STRIKE1: u32 = 5
+const SND_STRIKE2: u32 = 6
+const SND_STRIKE_HEAVY: u32 = 7
+const SND_RIPOSTE: u32 = 8
+const SND_CLANK: u32 = 9
+const SND_ROLL: u32 = 10
+const SND_PERFECT: u32 = 11
+const SND_HURT: u32 = 12
+const SND_HEAL: u32 = 13
+const SND_TREAD: u32 = 14
+const SND_FOOTFALL: u32 = 15
+const SND_WINDUP: u32 = 16
+const SND_WARN: u32 = 17
+const SND_SLAM: u32 = 18
+const SND_QUAKE: u32 = 19
+const SND_LEAP: u32 = 20
+const SND_SWEEP: u32 = 21
+const SND_FISSURE: u32 = 22
+const SND_EMBER: u32 = 23
+const SND_WAVE: u32 = 24
+const SND_ROAR: u32 = 25
+const SND_SHIFT: u32 = 26
+const SND_KILL: u32 = 27
+const SND_OPEN: u32 = 28
+const SND_BEGIN: u32 = 29
+const SND_VICTORY: u32 = 30
+const SND_DEFEAT: u32 = 31
+const SND_MUSIC_CALM: u32 = 32
+const SND_MUSIC_BATTLE: u32 = 33
+const SND_MUSIC_FURY: u32 = 34
+
+fn with_sounds(move a: kit.About) -> kit.About {
+    a = a.sound_file("swing0", "sound/swing0.mp3")
+    a = a.sound_file("swing1", "sound/swing1.mp3")
+    a = a.sound_file("swing2", "sound/swing2.mp3")
+    a = a.sound_file("swing_heavy", "sound/swing_heavy.mp3")
+    a = a.sound_file("strike0", "sound/strike0.mp3")
+    a = a.sound_file("strike1", "sound/strike1.mp3")
+    a = a.sound_file("strike2", "sound/strike2.mp3")
+    a = a.sound_file("strike_heavy", "sound/strike_heavy.mp3")
+    a = a.sound_file("riposte", "sound/riposte.mp3")
+    a = a.sound_file("clank", "sound/clank.mp3")
+    a = a.sound_file("roll", "sound/roll.mp3")
+    a = a.sound_file("perfect", "sound/perfect.mp3")
+    a = a.sound_file("hurt", "sound/hurt.mp3")
+    a = a.sound_file("heal", "sound/heal.mp3")
+    a = a.sound_file("tread", "sound/tread.mp3")
+    a = a.sound_file("footfall", "sound/footfall.mp3")
+    a = a.sound_file("windup", "sound/windup.mp3")
+    a = a.sound_file("warn", "sound/warn.mp3")
+    a = a.sound_file("slam", "sound/slam.mp3")
+    a = a.sound_file("quake", "sound/quake.mp3")
+    a = a.sound_file("leap", "sound/leap.mp3")
+    a = a.sound_file("sweep", "sound/sweep.mp3")
+    a = a.sound_file("fissure", "sound/fissure.mp3")
+    a = a.sound_file("ember", "sound/ember.mp3")
+    a = a.sound_file("wave", "sound/wave.mp3")
+    a = a.sound_file("roar", "sound/roar.mp3")
+    a = a.sound_file("shift", "sound/shift.mp3")
+    a = a.sound_file("kill", "sound/kill.mp3")
+    a = a.sound_file("open", "sound/open.mp3")
+    a = a.sound_file("begin", "sound/begin.mp3")
+    a = a.sound_file("victory", "sound/victory.mp3")
+    a = a.sound_file("defeat", "sound/defeat.mp3")
+    a = a.loop_part("music_calm", "sound/music_calm.mp3", 0.25, 32.000000).channel("music_calm", .Music)
+    a = a.loop_part("music_battle", "sound/music_battle.mp3", 0.25, 29.090907).channel("music_battle", .Music)
+    a = a.loop_part("music_fury", "sound/music_fury.mp3", 0.25, 26.666667).channel("music_fury", .Music)
+    a = a.priority("hurt", 3)
+    a = a.priority("perfect", 3)
+    a = a.priority("warn", 3)
+    a = a.priority("kill", 3)
+    a = a.priority("slam", 3)
+    a = a.channel("victory", .Music).priority("victory", 5)
+    a = a.channel("defeat", .Music).priority("defeat", 5)
+    a.channel("wind", .Ambient)
+}

@@ -1,0 +1,12 @@
+import fs from 'node:fs';
+const sfx = 'swing0 swing1 swing2 swing_heavy strike0 strike1 strike2 strike_heavy riposte clank roll perfect hurt heal tread footfall windup warn slam quake leap sweep fissure ember wave roar shift kill open begin victory defeat'.split(' ');
+const music = [['music_calm', 32], ['music_battle', Math.round(16 * 4 * 60 / 132 * 44100) / 44100], ['music_fury', Math.round(16 * 4 * 60 / 144 * 44100) / 44100]];
+let s = '/// Written by art/sounds.mjs.\nnamespace game\n\n';
+[...sfx, ...music.map((m) => m[0])].forEach((n, i) => { s += `const SND_${n.toUpperCase()}: u32 = ${i}\n`; });
+s += '\nfn with_sounds(move a: kit.About) -> kit.About {\n';
+for (const n of sfx) s += `    a = a.sound_file("${n}", "sound/${n}.mp3")\n`;
+for (const [n, l] of music) s += `    a = a.loop_part("${n}", "sound/${n}.mp3", 0.25, ${l.toFixed(6)}).channel("${n}", .Music)\n`;
+for (const n of ['hurt', 'perfect', 'warn', 'kill', 'slam']) s += `    a = a.priority("${n}", 3)\n`;
+for (const n of ['victory', 'defeat']) s += `    a = a.channel("${n}", .Music).priority("${n}", 5)\n`;
+s += '    a.channel("wind", .Ambient)\n}\n';
+fs.writeFileSync('game/sounds.blood', s);

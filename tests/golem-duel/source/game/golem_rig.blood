@@ -1,0 +1,266 @@
+/// How the golem holds itself. Angles only serve the picture.
+namespace game
+
+const G_SIZE: f32 = 1.0
+const G_HIPS: kit.Vec3 = kit.Vec3 { x: 0.0, y: 2.2, z: 0.0 }
+const G_CHEST: kit.Vec3 = kit.Vec3 { x: 0.0, y: 2.7, z: 0.0 }
+const G_HEAD: kit.Vec3 = kit.Vec3 { x: 0.0, y: 4.75, z: -0.85 }
+const G_PAULDRON: kit.Vec3 = kit.Vec3 { x: 1.95, y: 4.65, z: -0.1 }
+const G_ARM: kit.Vec3 = kit.Vec3 { x: 2.05, y: 4.45, z: -0.1 }
+const G_ELBOW: kit.Vec3 = kit.Vec3 { x: 2.35, y: 3.05, z: -0.1 }
+const G_THIGH: kit.Vec3 = kit.Vec3 { x: 0.8, y: 2.1, z: 0.0 }
+const G_KNEE: kit.Vec3 = kit.Vec3 { x: 0.95, y: 1.2, z: 0.0 }
+const G_ANKLE: kit.Vec3 = kit.Vec3 { x: 1.0, y: 0.45, z: 0.0 }
+/// From the elbow to the middle of the fist.
+const G_FIST: kit.Vec3 = kit.Vec3 { x: 0.1, y: -2.0, z: 0.0 }
+const G_STRIDE_M: f32 = 2.2
+
+/// One arm: `lift` swings it forward and up, `out` away from the body, `sweep` round the vertical (positive inward), `bend` at the elbow.
+@derive(Copy)
+struct Arm { lift: f32 = 0.25, out: f32 = 0.12, sweep: f32 = 0.0, bend: f32 = 0.35 }
+fn Arm.mix(a: Arm, b: Arm, k: f32) -> Arm { Arm { lift: lerp(a.lift, b.lift, k), out: lerp(a.out, b.out, k), sweep: lerp(a.sweep, b.sweep, k), bend: lerp(a.bend, b.bend, k) } }
+
+@derive(Copy)
+struct GPose {
+    /// Hips: drop below standing height, shift ahead, lean forward.
+    drop: f32 = 0.25
+    shift: f32 = 0.0
+    sway: f32 = 0.0
+    lean: f32 = 0.22
+    twist: f32 = 0.0
+    tilt: f32 = 0.0
+    nod: f32 = 0.0
+    look: f32 = 0.0
+    r: Arm = Arm {}
+    l: Arm = Arm {}
+    /// Feet ahead of their rest place, and lifted.
+    fr: f32 = 0.0
+    fl: f32 = 0.0
+    lr: f32 = 0.0
+    ll: f32 = 0.0
+    wide: f32 = 0.15
+    glow: f32 = 0.0
+}
+fn GPose.mix(a: GPose, b: GPose, k: f32) -> GPose {
+    GPose {
+        drop: lerp(a.drop, b.drop, k), shift: lerp(a.shift, b.shift, k), sway: lerp(a.sway, b.sway, k), lean: lerp(a.lean, b.lean, k),
+        twist: lerp(a.twist, b.twist, k), tilt: lerp(a.tilt, b.tilt, k), nod: lerp(a.nod, b.nod, k), look: lerp(a.look, b.look, k),
+        r: a.r.mix(b.r, k), l: a.l.mix(b.l, k),
+        fr: lerp(a.fr, b.fr, k), fl: lerp(a.fl, b.fl, k), lr: lerp(a.lr, b.lr, k), ll: lerp(a.ll, b.ll, k), wide: lerp(a.wide, b.wide, k), glow: lerp(a.glow, b.glow, k),
+    }
+}
+/// The same pose with left and right exchanged.
+fn GPose.flip(a: GPose) -> GPose { GPose { r: a.l, l: a.r, fr: a.fl, fl: a.fr, lr: a.ll, ll: a.lr, twist: -a.twist, tilt: -a.tilt, sway: -a.sway, look: -a.look, ..a } }
+fn arms(lift: f32, out: f32, sweep: f32, bend: f32) -> Arm { Arm { lift, out, sweep, bend } }
+fn both_arms(p: GPose, a: Arm) -> GPose { GPose { r: a, l: a, ..p } }
+
+fn g_idle() -> GPose { GPose { fr: -0.25, fl: 0.3 } }
+fn g_sleep() -> GPose { both_arms(GPose { drop: 0.95, lean: 0.75, nod: 0.5, shift: -0.2, fr: -0.7, fl: 0.6, glow: -1.0 }, arms(0.75, 0.1, 0.1, 0.15)) }
+fn g_roar() -> GPose { both_arms(GPose { drop: 0.1, lean: -0.22, nod: -0.45, shift: -0.1, wide: 0.35, fr: -0.3, fl: 0.3, glow: 1.2 }, arms(0.5, 1.25, -0.2, 0.9)) }
+
+/// The held pose before a blow, for the right-handed version.
+fn g_wind(m: Move) -> GPose {
+    match m {
+        .Slam => both_arms(GPose { drop: 0.05, lean: -0.25, nod: -0.1, shift: -0.25, fr: -0.5, fl: 0.55, glow: 0.8 }, arms(2.5, -0.5, -0.2, 0.7))
+        .Sweep => GPose { drop: 0.65, lean: 0.5, twist: -0.8, tilt: 0.12, look: 0.7, shift: -0.1, fr: -0.6, fl: 0.6, wide: 0.35, glow: 0.8, r: arms(1.03, 0.0, -0.6, 0.05), l: arms(0.9, 0.3, 0.5, 0.9) }
+        .Quake => both_arms(GPose { drop: -0.05, lean: -0.2, nod: -0.3, shift: -0.3, fr: 0.5, lr: 0.9, fl: -0.2, glow: 0.9 }, arms(2.3, 0.75, 0.0, 0.5))
+        .Fissure => GPose { drop: 0.1, lean: -0.2, twist: -0.5, tilt: -0.12, look: 0.45, shift: -0.3, fr: -0.6, fl: 0.6, glow: 0.9, r: arms(2.4, 0.0, 0.3, 0.65), l: arms(0.9, 0.2, 0.3, 0.3) }
+        .Leap => both_arms(GPose { drop: 0.85, lean: 0.6, nod: -0.4, shift: -0.2, wide: 0.35, fr: -0.2, fl: 0.2, glow: 0.9 }, arms(-0.5, 0.35, 0.0, 0.4))
+        .Embers => both_arms(GPose { drop: 0.0, lean: -0.3, nod: -0.55, wide: 0.4, glow: 1.4 }, arms(2.5, 0.9, 0.0, 0.35))
+    }
+}
+/// The pose in which the blow lands.
+fn g_hit(m: Move) -> GPose {
+    match m {
+        .Slam => both_arms(GPose { drop: 0.8, lean: 0.75, nod: -0.3, shift: 0.4, fr: -0.8, fl: 0.7, wide: 0.3, glow: 0.2 }, arms(1.1, 0.0, 0.48, 0.5))
+        .Sweep => GPose { drop: 0.7, lean: 0.6, twist: 0.85, tilt: -0.1, look: -0.6, shift: 0.2, fr: 0.5, fl: -0.5, wide: 0.35, glow: 0.2, r: arms(1.53, 0.0, 0.47, 0.02), l: arms(0.3, 0.6, -0.4, 0.5) }
+        .Quake => both_arms(GPose { drop: 0.85, lean: 0.55, nod: -0.2, shift: 0.1, fr: 0.35, fl: -0.3, wide: 0.45, glow: 0.3 }, arms(0.7, 0.0, -0.46, 0.5))
+        .Fissure => GPose { drop: 0.8, lean: 0.75, twist: 0.35, tilt: 0.12, nod: -0.3, shift: 0.4, fr: -0.8, fl: 0.7, wide: 0.3, glow: 0.3, r: arms(1.02, 0.0, 0.38, 0.5), l: arms(0.1, 0.7, -0.3, 0.5) }
+        .Leap => both_arms(GPose { drop: 0.9, lean: 0.65, nod: -0.3, shift: 0.2, fr: -0.4, fl: 0.4, wide: 0.5, glow: 0.3 }, arms(0.93, 0.0, -0.07, 0.5))
+        .Embers => both_arms(GPose { drop: 0.6, lean: 0.45, nod: 0.3, fr: -0.5, fl: 0.5, wide: 0.35, glow: -0.3 }, arms(0.44, 0.06, -0.03, 0.59))
+    }
+}
+/// Spent after the blow: slumped on its knuckles, with room in front for the knight.
+fn g_spent(m: Move) -> GPose {
+    let h = g_hit(m)
+    let base = GPose { drop: 0.6, lean: 0.45, nod: 0.1, shift: 0.0, twist: h.twist * 0.3, tilt: h.tilt * 0.5, look: 0.0, ..h }
+    match m {
+        .Fissure => GPose { r: arms(0.5, 0.0, 0.1, 0.5), l: arms(0.5, 0.15, 0.0, 0.5), ..base }
+        .Sweep => GPose { r: arms(0.62, 0.0, 0.3, 0.45), l: arms(0.5, 0.2, 0.0, 0.5), ..base }
+        .Quake | .Leap => both_arms(base, arms(0.46, 0.18, 0.0, 0.5))
+        .Embers => h
+        .Slam => both_arms(base, arms(0.56, 0.0, 0.02, 0.5))
+    }
+}
+fn sided(p: GPose, side: f32) -> GPose { if side < 0.0 { p.flip() } else { p } }
+
+/// 1 ahead .. -1 behind, evenly while the foot bears weight.
+fn stride(phase: f32) -> f32 {
+    let t = std.f32.rem_euclid(phase, std.f32.TAU)
+    if t < std.f32.PI { 1.0 - 2.0 * t / std.f32.PI } else { -(t - std.f32.PI).cos() }
+}
+
+const G_BLOW_S: f32 = 0.16
+const G_SWEEP_S: f32 = 0.22
+
+/// The pose the golem should have now, and how quickly to go there.
+fn golem_target(d: Duel, clock: f32, gait: f32) -> (GPose, f32) {
+    let g = d.g
+    let t = secs(g.t)
+    let long = secs(g.long)
+    let breath = (clock * 1.6).sin()
+    let rage = if g.phase == 2 { 0.5f32 } else { 0.0 }
+    let idle = g_idle()
+    idle.lean += 0.03 * breath + (if g.phase == 2 { 0.1f32 } else { 0.0 })
+    idle.drop += 0.04 * breath
+    idle.r.lift += 0.05 * breath
+    idle.l.out += 0.04 * breath
+    idle.glow = rage + 0.1 * breath
+    let face = kit.turn_between(g.yaw, kit.yaw_of(d.k.at.minus(g.at))).clamp(-0.8, 0.8)
+    idle.look = face * 0.7
+    match g.mood {
+        .Wake => {
+            let k = t / long
+            if k < 0.3 { let p = g_sleep() ; p.glow = lerp(-1.0, 0.6, ease(0.0, 0.3, k)) ; p.nod = lerp(0.5, -0.2, ease(0.1, 0.3, k)) ; return (p, 8.0) }
+            if k < 0.8 { let p = g_roar() ; p.twist = (clock * 40.0).sin() * 0.03 ; return (p, 7.0) }
+            (idle, 6.0)
+        }
+        .Stalk => {
+            let p = idle
+            let ph = g.walked / G_STRIDE_M * std.f32.PI
+            let w = gait
+            let half = G_STRIDE_M * 0.5 * 0.8
+            p.fr = lerp(p.fr, stride(ph) * half, w)
+            p.fl = lerp(p.fl, stride(ph + std.f32.PI) * half, w)
+            p.lr = if std.f32.rem_euclid(ph, std.f32.TAU) > std.f32.PI { ph.sin().abs() * 0.55 * w } else { 0.0 }
+            p.ll = if std.f32.rem_euclid(ph + std.f32.PI, std.f32.TAU) > std.f32.PI { ph.sin().abs() * 0.55 * w } else { 0.0 }
+            let s = ph.sin()
+            p.sway = 0.22 * s * w
+            p.tilt = -0.07 * s * w
+            p.twist = 0.16 * ph.cos() * w
+            p.drop += (0.12 * (ph * 2.0).cos().abs()) * w
+            p.lean += 0.1 * w
+            p.r.lift -= 0.35 * stride(ph) * w
+            p.l.lift += 0.35 * stride(ph) * w
+            if d.over && !d.won { return (g_roar().mix(idle, 0.3 + 0.2 * breath), 3.0) }
+            (p, 10.0)
+        }
+        .Windup => {
+            let left = long - t
+            let wind = sided(g_wind(g.mv), g.side)
+            let hit = sided(g_hit(g.mv), g.side)
+            wind.glow += rage
+            if g.mv == .Leap {
+                if !g.locked { return (wind, 9.0) }
+                let k = 1.0 - left / DANGER_S
+                let air = both_arms(GPose { drop: 0.3, lean: -0.1, nod: 0.2, fr: 0.5, fl: -0.3, lr: 0.7, ll: 0.5, glow: 1.2 }, arms(2.7, 0.3, 0.2, 0.5))
+                if left < G_BLOW_S { return (air.mix(hit, in2(1.0 - left / G_BLOW_S)), 60.0) }
+                return (air.mix(wind, 1.0 - ease(0.0, 0.3, k)), 14.0)
+            }
+            // tremble at the top
+            let shake = ease(0.5, 0.15, left) * 0.025
+            wind.twist += (clock * 55.0).sin() * shake
+            wind.lean -= 0.06 * ease(DANGER_S, G_BLOW_S, left)
+            let blow = if g.mv == .Sweep { G_SWEEP_S } else { G_BLOW_S }
+            if left < blow { return (wind.mix(hit, in2(1.0 - left / blow)), 70.0) }
+            let rise = (long - G_BLOW_S).max(0.3)
+            (wind, (5.0 / rise).clamp(4.0, 12.0))
+        }
+        .Recover => {
+            let hit = sided(g_hit(g.mv), g.side)
+            if g.mv == .Embers {
+                let throw = g_wind(.Embers)
+                let k = t / (EMBER_GAP_S * EMBER_COUNT.to_f32())
+                if k < 1.0 {
+                    let pulse = ((t / EMBER_GAP_S) * std.f32.TAU).cos()
+                    throw.lean += 0.25 * pulse
+                    throw.r.lift -= 0.4 * pulse.max(0.0)
+                    throw.l.lift -= 0.4 * (-pulse).max(0.0)
+                    return (throw, 16.0)
+                }
+            }
+            if g.chain > 0 { return (hit, 30.0) }
+            hit = hit.mix(sided(g_spent(g.mv), g.side), ease(0.3, 0.8, t))
+            // spent: heaving, runes dimmed
+            let heave = (clock * 5.0).sin()
+            hit.lean += 0.04 * heave
+            hit.drop += 0.04 * heave
+            hit.glow = -0.55 + 0.15 * heave + rage * 0.5
+            hit.look = face * 0.4
+            let back = ease(long - 0.55, long, t)
+            (hit.mix(idle, back), if t < 0.1 { 60.0f32 } else { 12.0 })
+        }
+        .Shift => {
+            if t < 1.1 {
+                let p = both_arms(GPose { drop: 0.8, lean: 0.7, nod: 0.4, glow: lerp(0.0, 1.5, t), twist: (clock * 50.0).sin() * 0.05 * t, fr: -0.4, fl: 0.4 }, arms(0.9, 0.0, 0.8, 1.3))
+                return (p, 8.0)
+            }
+            if t < 2.5 { let p = g_roar() ; p.glow = 1.6 ; p.twist = (clock * 45.0).sin() * 0.04 ; return (p, 14.0) }
+            (idle, 6.0)
+        }
+        .Dead => {
+            let p = both_arms(GPose { drop: 1.0, lean: 0.5, nod: 0.5, glow: lerp(1.5, -1.0, ease(0.3, 2.5, t)), wide: 0.4 }, arms(0.5, 0.5, 0.0, 0.2))
+            if t < 0.6 { p = g_roar() ; p.glow = 2.0 }
+            (p, 8.0)
+        }
+    }
+}
+
+@derive(Copy)
+struct GRig { parts: [Joint; 15] }
+
+fn g_model(i: u64) -> u32 {
+    [M_G_HIPS, M_G_CHEST, M_G_HEAD, M_G_PAULDRON_R, M_G_UPPERARM_R, M_G_FOREARM_R, M_G_THIGH_R, M_G_SHIN_R, M_G_FOOT_R,
+     M_G_PAULDRON_L, M_G_UPPERARM_L, M_G_FOREARM_L, M_G_THIGH_L, M_G_SHIN_L, M_G_FOOT_L][i]
+}
+
+/// Places every part. `at` includes any lift off the ground.
+fn golem_rig(p: GPose, at: kit.Vec3, yaw: f32) -> GRig {
+    let root = Joint { at, turn: ry(yaw), size: G_SIZE }
+    let parts = [root; 15]
+    let hips = root.next(G_HIPS.plus(v3(p.sway, -p.drop, -p.shift)), rx(-p.lean * 0.3).then(rz(p.tilt * 0.5)).then(ry(p.twist * 0.35)))
+    let chest = hips.next(G_CHEST.minus(G_HIPS), rx(-p.lean * 0.7).then(rz(p.tilt * 0.5)).then(ry(p.twist * 0.65)))
+    let head = chest.next(G_HEAD.minus(G_CHEST), rx(p.lean * 0.6 - p.nod).then(ry(p.look)))
+    parts[0] = hips ; parts[1] = chest ; parts[2] = head
+    for i in 0..2u32 {
+        let s = side_of(i)
+        let o = 3 + i.to_u64() * 6
+        let a = if i == 0 { p.r } else { p.l }
+        let swing = rz(s * a.out).then(rx(a.lift)).then(ry(s * a.sweep))
+        let arm = chest.next(mirror(G_ARM.minus(G_CHEST), s), swing)
+        let fore = arm.next(mirror(G_ELBOW.minus(G_ARM), s), rx(a.bend))
+        // a fist never sinks into the floor: fold the arm up instead
+        let fist = fore.point(mirror(G_FIST, s))
+        let floor = at.y + 0.55 * G_SIZE
+        if fist.y < floor && a.lift < 2.0 {
+            let raise = ((floor - fist.y) / 3.0).min(0.8)
+            arm = chest.next(mirror(G_ARM.minus(G_CHEST), s), rz(s * a.out).then(rx(a.lift + raise)).then(ry(s * a.sweep)))
+            fore = arm.next(mirror(G_ELBOW.minus(G_ARM), s), rx(a.bend))
+        }
+        let pad_turn = rz(s * (a.out * 0.3 + (a.lift - 1.2).max(0.0) * 0.22)).then(rx((a.lift * 0.18).clamp(-0.2, 0.4))).then(ry(s * a.sweep * 0.3))
+        parts[o] = chest.next(mirror(G_PAULDRON.minus(G_CHEST), s).plus(up((a.lift - 1.5).max(0.0) * 0.15)), pad_turn)
+        parts[o + 1] = arm
+        parts[o + 2] = fore
+
+        // legs reach for planted feet
+        let fwd = if i == 0 { p.fr } else { p.fl }
+        let lift = if i == 0 { p.lr } else { p.ll }
+        let hip = hips.point(mirror(G_THIGH.minus(G_HIPS), s))
+        let b1 = mirror(G_KNEE.minus(G_THIGH), s)
+        let b2 = mirror(G_ANKLE.minus(G_KNEE), s)
+        let l1 = b1.length() * G_SIZE
+        let l2 = b2.length() * G_SIZE
+        let goal = root.point(v3(s * (G_ANKLE.x + p.wide), G_ANKLE.y + lift, -fwd))
+        let reach = goal.minus(hip).at_most((l1 + l2) * 0.995)
+        goal = hip.plus(reach)
+        let pole = root.turn.apply(v3(s * 0.35, 0.1, -1.0))
+        let knee = bend_to(hip, goal, l1, l2, pole)
+        let rest_pole = v3(0.0, 0.0, -1.0)
+        parts[o + 3] = Joint { at: hip, turn: frame_turn(b1, rest_pole, knee.minus(hip), pole), size: G_SIZE }
+        parts[o + 4] = Joint { at: knee, turn: frame_turn(b2, rest_pole, goal.minus(knee), pole), size: G_SIZE }
+        parts[o + 5] = Joint { at: goal, turn: rx(-lift * 0.4).then(ry(-s * 0.15)).then(root.turn), size: G_SIZE }
+    }
+    GRig { parts }
+}
+fn GRig.fist(r: GRig, i: u32) -> kit.Vec3 { r.parts[5 + i.to_u64() * 6].point(mirror(G_FIST, side_of(i))) }
+fn GRig.core(r: GRig) -> kit.Vec3 { r.parts[1].point(v3(0.0, 1.35, -1.15)) }

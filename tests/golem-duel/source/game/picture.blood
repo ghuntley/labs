@@ -1,0 +1,356 @@
+/// Light, the arena, and the two fighters.
+namespace game
+
+const AMBER: u32 = 0xFF9A2E
+const DANGER: u32 = 0xFF3A14
+const DANGER_HOT: u32 = 0xFF7A30
+const COBALT: u32 = 0x5AA8FF
+const PALE: u32 = 0xCFE8FF
+const DUST: u32 = 0xB08C68
+
+fn glowdot(mut p: kit.Picture, at: kit.Vec3, size: f32, color: kit.Color, bright: f32, fade: f32) {
+    if size > 0.001 && bright > 0.001 && fade > 0.001 { p.sprite(kit.Sprite { look: .Dust, at, tail: at, size, color, bright, fade: fade.min(1.0) }) }
+}
+fn streak(mut p: kit.Picture, a: kit.Vec3, b: kit.Vec3, size: f32, color: kit.Color, bright: f32, fade: f32) {
+    if size > 0.001 && bright > 0.001 && fade > 0.001 { p.sprite(kit.Sprite { look: .Spark, at: b, tail: a, size, color, bright, fade: fade.min(1.0) }) }
+}
+
+/// One link of an unbroken line of light: where links overlap, each gives less, so the line is even.
+fn strand(mut p: kit.Picture, a: kit.Vec3, b: kit.Vec3, size: f32, color: kit.Color, bright: f32, fade: f32) {
+    let l = a.far_from(b)
+    if l < 0.0005 { return }
+    streak(mut p, a, b, size, color, bright * l / (l + size * 0.42), fade)
+}
+
+/// A glint: a line of light, thick in the middle and pointed at both ends.
+fn glint(mut p: kit.Picture, c: kit.Vec3, half: kit.Vec3, size: f32, color: kit.Color, bright: f32, fade: f32) {
+    streak(mut p, c.minus(half), c.plus(half), size * 0.3, color, bright, fade)
+    streak(mut p, c.minus(half.times(0.55)), c.plus(half.times(0.55)), size * 0.65, color, bright * 0.8, fade)
+    streak(mut p, c.minus(half.times(0.22)), c.plus(half.times(0.22)), size, color, bright * 0.7, fade)
+}
+
+/// A ray that thins out from `a` to `b`.
+fn ray(mut p: kit.Picture, a: kit.Vec3, b: kit.Vec3, size: f32, color: kit.Color, bright: f32, fade: f32) {
+    for i in 0i32..6 {
+        let u0 = i.to_f32() / 6.0
+        let u1 = (i + 1).to_f32() / 6.0
+        strand(mut p, a.mix(b, u0), a.mix(b, u1), size * (1.0 - u0 * 0.8), color, bright, fade * (1.0 - u0 * 0.9))
+    }
+}
+
+fn picture(g: Play, mut p: kit.Picture) {
+    let b = p.between
+    let t = lerp(g.was_now, g.now, b)
+    p.time = t
+    let eye = g.eye0.mix(g.eye, b)
+    let shake = g.trauma * g.trauma * (if p.calm { 0.0f32 } else { g.o.shake })
+    if shake > 0.001 {
+        let c = secs(g.clock % 36000) + b * kit.STEP
+        let a = SHAKE_MOST_RAD * shake
+        let turn = kit.turn_about(eye.up, ((c * 31.0).sin() + (c * 47.0).sin() * 0.5) * a * 0.7).then(kit.turn_about(eye.right(), ((c * 37.0 + 1.0).sin() + (c * 53.0).sin() * 0.5) * a * 0.7)).then(kit.turn_about(eye.ahead, (c * 23.0).sin() * a * 0.6))
+        eye = kit.Camera { ahead: turn.apply(eye.ahead), up: turn.apply(eye.up), ..eye }
+    }
+    p.camera = eye
+    light(g, mut p)
+    arena(g, mut p, t)
+
+    let m = sat(lerp(g.glide0, g.glide, b))
+    let kat = g.kat0.mix(g.d.k.at, m)
+    let kyaw = g.kyaw0 + kit.turn_between(g.kyaw0, g.d.k.yaw) * m
+    let gat = g.gat0.mix(g.d.g.at.plus(up(g.d.g.lift)), m)
+    let gyaw = g.gyaw0 + kit.turn_between(g.gyaw0, g.d.g.yaw) * m
+    if g.state == .Playing && g.o.shot == 0 { p.see = .Some(kit.See { at: kat.plus(up(1.1)), wide: 3.2 }) }
+    draw_golem(g, mut p, g.gp0.mix(g.gp, m), gat, gyaw, t)
+    if g.state != .Menu || g.o.shot != 0 { draw_knight(g, mut p, g.kp0.mix(g.kp, m), kat, kyaw, t, m) }
+    draw_zones(g, mut p, t)
+    draw_fx(g, mut p, t)
+
+    let fl = if p.calm { g.o.flash * 0.3 } else { g.o.flash }
+    let low = if g.state == .Playing && g.d.k.pips == 1 { 0.25 + 0.1 * (t * 4.0).sin() } else { 0.0 }
+    let red = (g.hurt * 0.8).max(low) * fl
+    let f = kit.ScreenFilter { vignette: 0.32, vignette_color: kit.rgb(0x1A0C08) }
+    if red > 0.02 { f.vignette = 0.32 + red * 0.5 ; f.vignette_color = kit.rgb(0x1A0C08).mix(kit.rgb(0xA01008), sat(red * 1.5)) }
+    if g.perfect > 0.02 && red < 0.3 { f.vignette = 0.32 + g.perfect * 0.3 * fl ; f.vignette_color = kit.rgb(0x1A0C08).mix(kit.rgb(0x1848A0), g.perfect * fl) ; f.desaturate = g.perfect * 0.35 * fl }
+    if g.state == .Lost { f.desaturate = 0.6 * ease(0.2, 1.5, secs(g.clock - g.ended)) }
+    p.filter = .Some(f)
+    if g.o.hud { hud(g, mut p.words) }
+}
+
+fn light(g: Play, mut p: kit.Picture) {
+    let r = g.rage
+    p.sun = v3(-0.74, lerp(0.34, 0.26, r), 0.40).unit()
+    p.sun_color = kit.rgb(0xFFBE80).mix(kit.rgb(0xFF9460), r)
+    p.sky = kit.rgb(0x46609A).mix(kit.rgb(0x463C70), r)
+    p.horizon = kit.rgb(0xE8B48C).mix(kit.rgb(0xDC8460), r)
+    p.shade = lerp(0.5, 0.54, r)
+    p.exposure = lerp(1.32, 1.36, r)
+    p.vivid = 0.7
+    p.clouds = lerp(0.4, 0.55, r)
+    p.haze = 750.0
+    p.mist = 0.05
+    p.mist_level = -52.0
+    p.mist_high = 10.0
+    p.bloom = 1.0
+    p.shadow_reach = 22.0
+    p.wind = kit.Wind { way: v3(0.8, 0.0, -0.5), strong: 0.5 }
+}
+
+/// Which column stands at each of twelve places round the rim.
+fn column_at(i: i32) -> u32 {
+    [M_COLUMN, M_COLUMN, M_COLUMN_B, M_COLUMN_C, M_COLUMN, M_COLUMN_B, M_COLUMN_C, M_COLUMN_C, M_COLUMN_B, M_COLUMN, M_COLUMN_C, M_COLUMN_B][i.to_u64()]
+}
+const COLUMN_R: f32 = 16.6
+fn column_yaw(i: i32) -> f32 { (i.to_f32() - 0.5) / 12.0 * std.f32.TAU }
+
+fn arena(g: Play, mut p: kit.Picture, t: f32) {
+    let o = kit.Vec3 {}
+    p.add(kit.Thing { shape: .Model(M_FLOOR_C), at: o, casts: false })
+    for i in 0i32..8 {
+        let yaw = i.to_f32() / 8.0 * std.f32.TAU
+        let odd = (i * 5 + i / 2) % 3 == 0
+        p.add(kit.Thing { shape: .Model(if odd { M_FLOOR_M2 } else { M_FLOOR_M1 }), at: ahead(yaw).times(6.95), turn: ry(yaw), casts: false })
+        p.add(kit.Thing { shape: .Model(if i % 2 == 0 { M_FLOOR_O1 } else { M_FLOOR_O2 }), at: ahead(yaw).times(11.95), turn: ry(yaw), casts: false })
+        p.add(kit.Thing { shape: .Model(if i % 3 == 1 { M_RIM2 } else { M_RIM1 }), at: ahead(yaw).times(15.2), turn: ry(yaw) })
+    }
+    p.add(kit.Thing { shape: .Model(M_CLIFF), at: o, casts: false })
+    for i in 0i32..12 {
+        let yaw = column_yaw(i)
+        let at = ahead(yaw).times(COLUMN_R).plus(up(-0.1))
+        let m = column_at(i)
+        let gate = i < 2
+        let size = if gate { 1.0f32 } else { 0.92 + chance(i, 1) * 0.16 }
+        let lean = if m == M_COLUMN { 0.0f32 } else { (chance(i, 2) - 0.5) * 0.06 }
+        let spin = if gate { yaw } else { yaw + chance(i, 4) * 6.0 }
+        p.add(kit.Thing { shape: .Model(m), at, turn: rx(lean).then(ry(spin)), size: even(size), opens: true, color: kit.rgb(0xFFFFFF).mix(kit.rgb(0xE6D2BC), chance(i, 5)) })
+        p.add(kit.Thing { shape: .Own(S_PLINTH), at, turn: ry(yaw), color: kit.rgb(0xA47C5C), stuff: .Limestone, old: true, seed: i.to_u32() + 1, rough: 0.9 })
+    }
+    let lintel = ahead(0.0).times(COLUMN_R * (std.f32.PI / 12.0).cos())
+    p.add(kit.Thing { shape: .Model(M_LINTEL), at: lintel.plus(up(8.22)), size: v3(1.25, 1.1, 1.1), opens: true })
+
+    for (n, a, r, s) in [(0i32, 0.95f32, 14.0f32, 0.9f32), (1, 2.75, 14.1, 1.0), (2, 3.6, 14.0, 0.85), (3, 5.0, 14.2, 1.0)] {
+        p.add(kit.Thing { shape: .Model(M_DRUM), at: ahead(a).times(r), turn: ry(a + 0.4 * (n.to_f32() - 1.5)), size: even(s) })
+    }
+    for i in 0i32..9 {
+        let a = i.to_f32() * 0.698 + 0.3 + chance(i, 7) * 0.3
+        p.add(kit.Thing { shape: .Model(M_RUBBLE), at: ahead(a).times(13.9 + chance(i, 8) * 0.4), turn: ry(chance(i, 9) * 6.0), size: even(0.7 + chance(i, 10) * 0.6), casts: g.level > 0 })
+    }
+    for s in [S_GRASS, S_GRASS2] { p.add(kit.Thing { shape: .Own(s), at: o, stuff: .Grass, casts: false, sway: 0.12, rough: 0.9 }) }
+
+    for i in 0i32..4 {
+        let a = std.f32.PI * (0.25 + i.to_f32() * 0.5)
+        let at = ahead(a).times(14.3)
+        p.add(kit.Thing { shape: .Model(M_BRAZIER), at, turn: ry(a), size: even(1.15), lights: false })
+        fire(mut p, at.plus(up(1.55)), i, t, 1.0 + g.rage * 0.5, g.level)
+    }
+
+    p.add(kit.Thing { shape: .Model(M_CANYON), at: o, casts: false })
+    // buttes near and below the eye, mesas far off
+    for (m, a, r, y, s) in [(M_MESA2, 0.45f32, 130.0f32, -58.0f32, 1.0f32), (M_MESA1, 1.2, 250.0, -58.0, 1.5), (M_MESA2, 1.8, 160.0, -60.0, 1.15), (M_MESA3, 2.4, 300.0, -58.0, 2.0),
+        (M_MESA2, 3.05, 120.0, -62.0, 1.0), (M_MESA1, 3.6, 270.0, -58.0, 1.7), (M_MESA2, 4.3, 150.0, -60.0, 1.2), (M_MESA3, 4.95, 290.0, -58.0, 1.9), (M_MESA2, 5.6, 115.0, -64.0, 1.0),
+        (M_MESA1, 6.05, 320.0, -58.0, 2.0)] {
+        p.add(kit.Thing { shape: .Model(m), at: ahead(a).times(r).plus(up(y)), turn: ry(a + 0.3 * (a * 5.0).sin()), size: even(s), casts: false })
+    }
+    let few = g.level == 0
+    p.motes(7, "dust", v3(0.0, 3.0, 0.0), v3(30.0, 6.0, 30.0), if few { 30 } else { 90 }, kit.rgb(0xFFD9A0), 1.6)
+    if g.rage > 0.05 {
+        let n = ((if few { 30.0f32 } else { 80.0 }) * g.rage).to_i32()
+        for i in 0..n {
+            let life = 3.0 + chance(i, 21) * 3.0
+            let k = t / life + chance(i, 22)
+            let u = k - k.floor()
+            let cyc = k.floor().to_i32()
+            let a = chance(i, cyc % 97) * 6.283
+            let at = ahead(a).times(4.0 + chance(i + 300, cyc % 89) * 12.0).plus(v3((t + i.to_f32()).sin() * 0.6 + u * 2.0, u * 9.0, 0.0))
+            glowdot(mut p, at, 0.07 + chance(i, 23) * 0.06, kit.rgb(0xFF8A30), 4.0, (u * 5.0).min(1.0) * (1.0 - u))
+        }
+    }
+}
+
+fn fire(mut p: kit.Picture, at: kit.Vec3, i: i32, t: f32, much: f32, level: u32) {
+    let s = i.to_u64() * 31 + 5
+    let few = level == 0
+    p.stream(s, "fire", at, kit.Burst { look: .Dust, color: kit.rgb(0xFF6A18), count: if few { 7 } else { 14 }, speed: 1.7, life: 0.7, size: 0.75 * much, falls: -2.4, spread: 0.35, bright: 1.6 })
+    p.stream(s + 1, "fire", at, kit.Burst { look: .Dust, color: kit.rgb(0xFFC060), count: if few { 4 } else { 7 }, speed: 1.2, life: 0.45, size: 0.45 * much, falls: -2.0, spread: 0.3, bright: 2.6 })
+    p.stream(s + 2, "fire", at, kit.Burst { color: kit.rgb(0xFFA040), count: 6, speed: 3.0, life: 1.4, size: 0.04, falls: -1.0, spread: 0.4, bright: 6.0 })
+    if !few { p.stream(s + 3, "smoke", at.plus(up(1.0)), kit.Burst { look: .Smoke, color: kit.rgb(0x4A3C34), count: 5, speed: 1.4, life: 2.6, size: 0.5, falls: -0.5, spread: 0.25, way: v3(0.5, 1.0, -0.3) }) }
+    let c = t + i.to_f32() * 3.1
+    p.lamp(at.plus(up(0.8)), kit.rgb(0xFF9440), 11.0, (1.6 + 0.25 * (c * 13.0).sin() + 0.15 * (c * 23.0).sin()) * much)
+}
+
+fn draw_golem(g: Play, mut p: kit.Picture, pose: GPose, at: kit.Vec3, yaw: f32, t: f32) {
+    let q = pose
+    let jolt = g.recoil.length()
+    if jolt > 0.005 {
+        let local = g.recoil.turned(-yaw)
+        q.lean += local.z * 0.5
+        q.tilt -= local.x * 0.5
+        q.twist += (secs(g.clock % 600) * 90.0).sin() * jolt * 0.15
+    }
+    let rig = golem_rig(q, at.plus(g.recoil.times(0.5)), yaw)
+    let fl = g.flash * g.o.flash * (if p.calm { 0.4f32 } else { 1.0 })
+    let dead = if g.d.g.mood == .Dead { secs(g.d.g.t) } else { -1.0 }
+    let glow = (q.glow + fl * 1.5 + (if dead < 0.0 { g.rage * 0.3 } else { 0.0 })).clamp(-1.0, 2.5)
+    let tint = kit.rgb(0xFFFFFF).mix(kit.rgb(0xFFD8C0), g.rage * 0.6)
+    for i in 0..15u64 {
+        let j = rig.parts[i]
+        if dead > 0.6 { j = crumble(j, i.to_i32(), at, dead - 0.6, at.minus(g.d.k.at).level().unit_or(kit.AHEAD)) }
+        // the arms let the eye through to a knight behind them
+        let arm = i == 4 || i == 5 || i == 10 || i == 11
+        p.add(kit.Thing { glow, color: tint, lights: false, opens: arm, ..j.thing(g_model(i)) })
+    }
+    let core = rig.core()
+    let live = sat(glow + 1.0)
+    if dead < 1.5 {
+        let fade = if dead > 0.0 { 1.0 - sat(dead - 0.5) } else { 1.0 }
+        let heat = ((0.6 + glow.max(-0.5)) * fade).max(0.0)
+        let front = core.plus(rig.parts[1].turn.apply(v3(0.0, 0.0, -0.5)))
+        glowdot(mut p, front, 1.6 + heat, kit.rgb(AMBER), 0.5 * heat * live, 0.8)
+        if heat > 0.01 { p.lamps.push(kit.Lamp { at: front.plus(rig.parts[1].turn.apply(v3(0.0, -0.3, -1.0))), color: kit.rgb(0xFF8A30), reach: 10.0, bright: 0.6 + heat * 1.4, priority: true }) }
+    }
+    let gm = g.d.g
+    if gm.mood == .Windup {
+        let k = sat(gm.t.to_f32() / gm.long.to_f32())
+        for i in 0..2u32 {
+            let main = (i == 0) == (gm.side > 0.0)
+            if (gm.mv == .Sweep || gm.mv == .Fissure) && !main { continue }
+            let f = rig.fist(i)
+            // drawn a little toward the eye, so the stone of the fist does not swallow it
+            let seen = f.plus(p.camera.at.minus(f).unit().times(1.1))
+            glowdot(mut p, seen, 2.2 + 2.0 * k, kit.rgb(0xFF5A18), 0.4 + 0.8 * k, 0.9)
+            glowdot(mut p, seen, 0.7 + 0.7 * k, kit.rgb(0xFFB050), 0.5 + 1.0 * k, 0.9)
+            p.stream(11 + i.to_u64(), "gather", f, kit.Burst { color: kit.rgb(0xFFB050), count: 14, speed: 3.5, life: 0.5, size: 0.07, falls: -3.0, spread: 1.0, bright: 5.0 })
+        }
+    }
+    if g.rage > 0.3 && dead < 0.0 {
+        let back = rig.parts[1].point(v3(0.0, 3.0, 0.9))
+        p.stream(21, "rage", back, kit.Burst { color: kit.rgb(0xFF9030), count: if g.level == 0 { 10 } else { 24 }, speed: 3.0, life: 1.3, size: 0.07, falls: -2.5, spread: 0.6, bright: 5.0 })
+        if g.level > 0 { p.stream(22, "ragesmoke", back, kit.Burst { look: .Smoke, color: kit.rgb(0x3A2E2A), count: 6, speed: 1.5, life: 2.0, size: 0.9, falls: -1.0, spread: 0.5 }) }
+    }
+    // an opening: a cool glint where the stone is exposed
+    if gm.open() && g.state == .Playing && !(gm.mv == .Embers && secs(gm.t) < EMBER_GAP_S * EMBER_COUNT.to_f32()) {
+        let left = secs(gm.long - gm.t)
+        let show = ease(0.0, 0.25, secs(gm.t)) * ease(0.0, 0.3, left)
+        let toward = g.d.k.at.minus(gm.at).level().unit_or(kit.AHEAD)
+        let spot = gm.at.plus(toward.times(gm.body(g.d.k.at) * 0.8)).plus(up(1.9))
+        let pulse = 0.75 + 0.25 * (t * 9.0).sin()
+        let show = show * (if g.flash > 0.0 { 0.3f32 } else { 1.0 })
+        glowdot(mut p, spot, 1.5, kit.rgb(COBALT), 0.8 * show * pulse, 1.0)
+        glowdot(mut p, spot, 0.4, kit.rgb(PALE), 2.5 * show * pulse, 1.0)
+        let dir = p.camera.right()
+        let l = 0.7 * pulse * show
+        glint(mut p, spot, dir.times(l), 0.1, kit.rgb(PALE), 1.6 * show, 1.0)
+        glint(mut p, spot, up(l * 0.6), 0.08, kit.rgb(PALE), 1.3 * show, 1.0)
+    }
+    if g.gtrail.len() > 1 {
+        let last = (g.gtrail.len() - 1).to_f32()
+        for i in 0..g.gtrail.len() - 1 {
+            let k = 1.0 - i.to_f32() / last
+            let (a, b) = (g.gtrail[i + 1], g.gtrail[i])
+            strand(mut p, a, b, 0.4 + 1.0 * k, kit.rgb(0xFF5A18), 1.3, k * k)
+            strand(mut p, a, b, 0.22, kit.rgb(0xFFC080), 3.0, k * k)
+        }
+    }
+}
+
+/// Where a part of the dead golem has fallen to.
+fn crumble(j: Joint, i: i32, at: kit.Vec3, t: f32, away: kit.Vec3) -> Joint {
+    let delay = chance(i, 31) * 0.5 + (if j.at.y < 1.5 { 0.3f32 } else { 0.0 })
+    let u = (t - delay).max(0.0)
+    let rest = 0.45 + chance(i, 32) * 0.4
+    let h = (j.at.y - rest).max(0.0)
+    let fall_t = (2.0 * h / 16.0).sqrt()
+    let after = u - fall_t
+    let y = if u < fall_t { j.at.y - 8.0 * u * u } else { rest + (after * 9.0).sin().abs() * 0.25 * (1.0 - sat(after / 0.35)) * sat(h) }
+    let out = j.at.minus(at).level().unit_or(ahead(chance(i, 33) * 6.28)).plus(away.times(0.7)).level().unit_or(away)
+    let slide = out3(u / (fall_t + 0.4)) * (0.3 + h * 0.25) * (0.6 + chance(i, 34) * 0.8)
+    let axis = v3(chance(i, 35) - 0.5, 0.3, chance(i, 36) - 0.5).unit_or(kit.RIGHT)
+    let spin = out3(u / (fall_t + 0.3)) * (0.5 + chance(i, 37) * 1.2) * sat(h / 2.0 + 0.2)
+    let pos = j.at.plus(out.times(slide))
+    Joint { at: v3(pos.x, if h <= 0.0 { j.at.y } else { y }, pos.z), turn: j.turn.then(kit.turn_about(axis, spin)), ..j }
+}
+
+fn wear(mut p: kit.Picture, j: Joint, m: u32, tint: kit.Color) { p.add(kit.Thing { color: tint, lights: false, ..j.thing(m) }) }
+
+fn draw_knight(g: Play, mut p: kit.Picture, pose: KPose, at: kit.Vec3, yaw: f32, t: f32, m: f32) {
+    let k = g.d.k
+    let r = knight_rig(pose, at, yaw)
+    let blink = k.mercy > 0 && k.act != .Down && (k.mercy / 5) % 2 == 0
+    let tint = if k.act == .Hurt && k.mercy > ticks(MERCY_S) - 12 { kit.rgb(0xFF8070) } else if blink { kit.rgb(0xB8B8C8) } else { kit.rgb(0xFFFFFF) }
+    wear(mut p, r.body, M_K_TORSO, tint)
+    wear(mut p, r.head, M_K_HEAD, tint)
+    for i in 0..2u64 {
+        wear(mut p, r.arm[i], M_K_ARM, tint)
+        wear(mut p, r.fore[i], M_K_FOREARM, tint)
+        wear(mut p, r.thigh[i], M_K_THIGH, tint)
+        wear(mut p, r.shin[i], M_K_SHIN, tint)
+    }
+    // the cloak hangs in three lengths; a negative turn about x swings it back
+    let flutter = 0.04 + g.run * 0.08
+    let c0 = if k.act == .Down { -0.2f32 } else if k.act == .Roll { 0.05 } else { (g.cloak[0] - pose.lean).max(0.03) }
+    let side = rz(g.cloak_side * 0.4)
+    let link = r.body.next(v3(0.0, 0.5, 0.13), rx(-c0 - flutter * (t * 7.0).sin()).then(side))
+    wear(mut p, link, M_K_CLOAK1, tint)
+    link = link.next(v3(0.0, -0.4, 0.07), rx(-((g.cloak[1] - g.cloak[0]) * 1.2 + 0.05) - flutter * (t * 7.0 - 1.2).sin()).then(side))
+    wear(mut p, link, M_K_CLOAK2, tint)
+    link = link.next(v3(0.0, -0.4, 0.04), rx(-((g.cloak[2] - g.cloak[1]) * 1.4 + 0.05) - flutter * 1.3 * (t * 7.0 - 2.4).sin()).then(side))
+    wear(mut p, link, M_K_CLOAK3, tint)
+
+    let charged = k.riposte > 0 || (k.act == .Strike && k.charged)
+    p.add(kit.Thing { glow: if charged { 2.0f32 } else { 0.3 }, lights: false, ..r.sword.thing(M_K_SWORD) })
+    let tip = r.tip()
+    let mid = r.mid()
+    if charged {
+        streak(mut p, r.sword.point(v3(0.0, 0.0, -0.2)), tip, 0.26, kit.rgb(COBALT), 1.1 + 0.3 * (t * 20.0).sin(), 1.0)
+        p.stream(3, "charge", mid, kit.Burst { color: kit.rgb(PALE), count: 10, speed: 1.5, life: 0.5, size: 0.04, falls: -2.0, bright: 5.0 })
+        p.lamp(mid, kit.rgb(COBALT), 5.0, 1.5)
+    } else {
+        let gl = t * 0.6 - (t * 0.6).floor()
+        if gl < 0.15 { glowdot(mut p, r.sword.point(v3(0.0, 0.0, -0.3 - gl * 6.0)), 0.35, kit.rgb(PALE), 2.0 * (gl / 0.15 * 3.14).sin(), 1.0) }
+    }
+    // the arc of a cut, worked out from the swing itself
+    if k.act == .Strike {
+        let st = secs(k.t) - (1.0 - m) * kit.STEP
+        let hit = secs(k.strike_hit())
+        let life = hit * 2.4 + 0.16
+        if st > hit * 0.4 && st < life {
+            let head = swing_k(k.combo, st)
+            let tail = (head - lerp(0.62, 0.2, ease(hit * 1.5, life, st))).max(0.1)
+            let fade = 1.0 - ease(hit * 1.8, life, st)
+            let col = if charged { kit.rgb(0x4C9CFF) } else { kit.rgb(0x7CB8FF) }
+            let heavy = if k.combo == 2 || charged { 1.35f32 } else { 1.0 }
+            let n = if g.level == 0 { 12i32 } else { 20 }
+            let turn = ry(yaw)
+            let hands: Vec<kit.Vec3> = []
+            let ways: Vec<kit.Vec3> = []
+            for s in 0..=n {
+                let q = swing_pose(k.combo, lerp(tail, head, s.to_f32() / n.to_f32()))
+                hands.push(at.plus(turn.apply(q.hand.plus(up(q.rise)).times(K_SIZE))))
+                ways.push(turn.apply(q.blade).times(K_SIZE * 1.1))
+            }
+            // a crescent: thin at the tail, full behind the blade
+            let reach = 1.6 * (if heavy > 1.0 { 1.12f32 } else { 1.0 })
+            let rows = if g.level == 0 { 4i32 } else { 7 }
+            for s in 1..=n {
+                let i = s.to_u64()
+                let u0 = (s - 1).to_f32() / n.to_f32()
+                let u1 = s.to_f32() / n.to_f32()
+                let w0 = 1.05 * heavy * u0.pow(0.8)
+                let w1 = 1.05 * heavy * u1.pow(0.8)
+                let a = hands[i - 1].plus(ways[i - 1].times(reach))
+                let b = hands[i].plus(ways[i].times(reach))
+                strand(mut p, a, b, 0.12 * heavy, kit.rgb(0xE8F4FF), 4.0, u1 * u1 * fade)
+                let gap = w1 / rows.to_f32()
+                let size = (gap * 2.6).max(0.06)
+                for row in 0..rows {
+                    let v = (row.to_f32() + 0.5) / rows.to_f32()
+                    let c = hands[i - 1].plus(ways[i - 1].times(reach - w0 * v))
+                    let d = hands[i].plus(ways[i].times(reach - w1 * v))
+                    strand(mut p, c, d, size, col, 2.4 * heavy * (gap / (size * 0.42)).min(1.5) * (1.0 - v * 0.85), u1 * u1 * fade)
+                }
+            }
+        }
+    }
+    if g.run > 0.6 && k.act == .Free && g.level > 0 {
+        p.stream(5, "steps", at.plus(up(0.08)), kit.Burst { look: .Smoke, count: 4, speed: 0.8, life: 0.5, size: 0.16, color: kit.rgb(DUST), falls: -0.3, spread: 0.6 })
+    }
+}

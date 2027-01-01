@@ -1,0 +1,669 @@
+/// The rules of the duel. Nothing here knows about pictures or sound: what happened in a step is left in `events`.
+namespace game
+
+@derive(Copy, Eq, Show)
+enum Act { Free, Roll, Strike, Hurt, Down, Cheer }
+
+@derive(Copy, Eq, Show)
+enum Move { Slam, Sweep, Quake, Fissure, Leap, Embers }
+
+@derive(Copy, Eq, Show)
+enum Mood { Wake, Stalk, Windup, Recover, Shift, Dead }
+
+@derive(Copy, Eq, Show)
+enum Form { Disc, Arc, Lane, Wave }
+
+@derive(Copy, Eq, Show)
+enum Ev {
+    Swing, Clank, Hit, Heavy, Riposte, RollStart, Perfect, Hurt, Heal,
+    Windup, Lock, Slam, Sweep, Quake, Fissure, Ember, Leap, Wave,
+    Wake, Roar, Shift, Kill, Fall, Footfall, KnightStep, Open
+}
+
+@derive(Copy)
+struct Event { kind: Ev, at: kit.Vec3 = kit.Vec3 {}, way: kit.Vec3 = kit.Vec3 {}, n: i32 = 0, power: f32 = 1.0 }
+
+/// What the player asks for in one step, already turned into the world.
+@derive(Copy)
+struct Wish { go: kit.Vec3 = kit.Vec3 {}, roll: bool = false, strike: bool = false }
+
+@derive(Copy)
+struct Knight {
+    at: kit.Vec3
+    vel: kit.Vec3 = kit.Vec3 {}
+    yaw: f32 = 0.0
+    pips: i32 = KNIGHT_PIPS
+    act: Act = .Free
+    t: i32 = 0
+    way: kit.Vec3 = kit.AHEAD
+    combo: i32 = 0
+    since_strike: i32 = 999
+    lunge: f32 = 0.0
+    struck: bool = false
+    charged: bool = false
+    riposte: i32 = 0
+    mercy: i32 = 0
+    rest: i32 = 0
+    want_roll: i32 = 0
+    want_strike: i32 = 0
+    roll_from: kit.Vec3 = kit.Vec3 {}
+    /// Steps since the last roll began.
+    since_roll: i32 = 999
+    walked: f32 = 0.0
+}
+
+@derive(Copy)
+struct Golem {
+    at: kit.Vec3
+    yaw: f32 = std.f32.PI
+    health: i32 = GOLEM_HEALTH
+    phase: i32 = 1
+    mood: Mood = .Wake
+    t: i32 = 0
+    long: i32 = 60
+    mv: Move = .Slam
+    last: Move = .Embers
+    /// A follow-up that comes instead of a recovery.
+    chain: i32 = 0
+    count: i32 = 0
+    side: f32 = 1.0
+    aim: kit.Vec3 = kit.Vec3 {}
+    from: kit.Vec3 = kit.Vec3 {}
+    lift: f32 = 0.0
+    walked: f32 = 0.0
+    speed: f32 = 0.0
+    locked: bool = false
+    emitted: i32 = 0
+}
+
+@derive(Copy)
+struct Hazard {
+    form: Form
+    mv: Move
+    at: kit.Vec3
+    yaw: f32 = 0.0
+    /// Radius of a disc or arc, length of a lane, reach of a wave.
+    size: f32
+    /// Half width of a lane, half angle of an arc, starting radius of a wave.
+    half: f32 = 0.0
+    /// Steps until it lands; negative once it has.
+    wait: i32
+    done: bool = false
+    id: i32 = 0
+    /// Whether this hazard's landing is the golem's own blow.
+    main: bool = true
+    /// Hazards of one blow share this: a roll that clears one part clears the rest.
+    group: i32 = 0
+}
+
+struct Duel {
+    k: Knight
+    g: Golem
+    hazards: Vec<Hazard> = []
+    events: Vec<Event> = []
+    dice: std.rand.Rng
+    time: i32 = 0
+    over: bool = false
+    won: bool = false
+    killed_by: Move = .Slam
+    hits_taken: i32 = 0
+    perfects: i32 = 0
+    landed: i32 = 0
+    next_id: i32 = 1
+    /// For tests and staged scenes: the golem keeps choosing this.
+    forced: Option<Move> = .None
+    gentle: bool = false
+}
+
+fn flat_dist(a: kit.Vec3, b: kit.Vec3) -> f32 { a.minus(b).level().length() }
+fn ahead(yaw: f32) -> kit.Vec3 { kit.way_of(yaw, 0.0) }
+fn inside(at: kit.Vec3, r: f32) -> kit.Vec3 { at.level().at_most(r) }
+
+fn Duel.new(seed: u64, again: bool) -> Duel {
+    Duel {
+        k: Knight { at: kit.vec3(0.0, 0.0, KNIGHT_START_Z_M) },
+        g: Golem { at: kit.vec3(0.0, 0.0, GOLEM_START_Z_M), long: ticks(if again { WAKE_AGAIN_S } else { WAKE_S }) },
+        dice: kit.dice(seed, "golem"),
+    }
+}
+fn Duel.say(mut d: Duel, kind: Ev, at: kit.Vec3) { d.events.push(Event { kind, at }) }
+
+// ------------------------------------------------------------------ moves
+
+fn Move.name(m: Move) -> str {
+    match m { .Slam => "slam", .Sweep => "sweep", .Quake => "quake", .Fissure => "fissure", .Leap => "leap", .Embers => "embers" }
+}
+fn Move.code(m: Move) -> i32 {
+    match m { .Slam => 0, .Sweep => 1, .Quake => 2, .Fissure => 3, .Leap => 4, .Embers => 5 }
+}
+fn move_of(n: i32) -> Move {
+    if n == 0 { .Slam } else if n == 1 { .Sweep } else if n == 2 { .Quake } else if n == 3 { .Fissure } else if n == 4 { .Leap } else { .Embers }
+}
+/// Whole wind-up in seconds. The last DANGER_S of it the mark is fixed.
+fn Move.windup(m: Move, phase: i32) -> f32 {
+    let base = match m { .Slam => 1.15f32, .Sweep => 1.05, .Quake => 1.2, .Fissure => 1.15, .Leap => 1.45, .Embers => 1.2 }
+    if phase == 2 { (base - 0.15).max(DANGER_S + 0.2) } else { base }
+}
+fn Move.recover(m: Move, phase: i32) -> f32 {
+    let base = match m { .Slam => 1.9f32, .Sweep => 1.6, .Quake => 1.9, .Fissure => 1.8, .Leap => 2.1, .Embers => 2.9 }
+    if phase == 2 && m != .Embers { base - 0.25 } else { base }
+}
+
+// ------------------------------------------------------------------ hazards
+
+fn Hazard.wave_r(h: Hazard) -> f32 { h.half + secs(-h.wait).max(0.0) * WAVE_SPEED_MPS }
+
+/// Metres from a point to the edge of the zone: negative inside.
+fn Hazard.gap(h: Hazard, p: kit.Vec3) -> f32 {
+    let off = p.minus(h.at).level()
+    let far = off.length()
+    match h.form {
+        .Disc => far - h.size
+        .Wave => (far - h.wave_r()).abs() - WAVE_HALF_M
+        .Lane => {
+            let f = ahead(h.yaw)
+            let along = off.dot(f)
+            let across = off.dot(kit.vec3(-f.z, 0.0, f.x)).abs()
+            let (a, b) = (across - h.half, (-along).max(along - h.size))
+            if a > 0.0 && b > 0.0 { (a * a + b * b).sqrt() } else { a.max(b) }
+        }
+        .Arc => {
+            let turn = kit.turn_between(h.yaw, kit.yaw_of(off)).abs()
+            let side = if turn <= h.half { -(h.half - turn).min(1.5).sin() * far } else { (turn - h.half).min(1.5).sin() * far }
+            if far < 0.01 { -h.size } else { side.max(far - h.size) }
+        }
+    }
+}
+fn Hazard.holds(h: Hazard, p: kit.Vec3) -> bool { h.gap(p) < KNIGHT_HURT_M }
+fn Hazard.active(h: Hazard) -> bool {
+    if h.wait > 0 { return false }
+    if h.form == .Wave { h.wave_r() <= h.size } else { -h.wait < ticks(ACTIVE_S) }
+}
+fn Hazard.gone(h: Hazard) -> bool {
+    if h.form == .Wave { h.wait < 0 && h.wave_r() > h.size } else { -h.wait >= ticks(ACTIVE_S) }
+}
+/// Seconds until this hazard reaches a point, or a large number.
+fn Hazard.eta(h: Hazard, p: kit.Vec3) -> f32 {
+    if h.form == .Wave {
+        let far = flat_dist(p, h.at)
+        if far > h.size + WAVE_HALF_M { return 99.0 }
+        return secs(h.wait) + ((far - h.half) / WAVE_SPEED_MPS).max(0.0)
+    }
+    secs(h.wait)
+}
+fn Hazard.push(h: Hazard, p: kit.Vec3) -> kit.Vec3 {
+    let off = p.minus(h.at).level()
+    if h.form == .Lane {
+        let f = ahead(h.yaw)
+        let side = kit.vec3(-f.z, 0.0, f.x)
+        return if off.dot(side) >= 0.0 { side } else { side.times(-1.0) }
+    }
+    off.unit_or(ahead(h.yaw))
+}
+
+fn Duel.mark(mut d: Duel, h: Hazard) {
+    d.hazards.push(Hazard { id: d.next_id, group: if h.group == 0 { d.next_id } else { h.group }, ..h })
+    d.next_id += 1
+}
+
+// ------------------------------------------------------------------ the step
+
+fn Duel.step(mut d: Duel, w: Wish) {
+    d.events.clear()
+    if !d.over { d.time += 1 }
+    d.knight(w)
+    d.golem()
+    d.harm()
+    d.part()
+}
+
+/// Nobody stands inside the other or outside the ring.
+fn Duel.part(mut d: Duel) {
+    d.g.at = inside(d.g.at, GOLEM_ARENA_RADIUS_M)
+    d.k.at = inside(d.k.at, ARENA_RADIUS_M)
+    if d.g.lift > 1.2 { return }
+    let off = d.k.at.minus(d.g.at).level()
+    let least = d.g.body(d.k.at) + KNIGHT_BODY_M
+    let far = off.length()
+    if far < least {
+        let out = off.unit_or(kit.vec3(0.0, 0.0, 1.0))
+        d.k.at = inside(d.g.at.plus(out.times(least)), ARENA_RADIUS_M)
+        let left = flat_dist(d.k.at, d.g.at)
+        if left < least - 0.01 { d.g.at = d.k.at.minus(d.k.at.minus(d.g.at).level().unit_or(out).times(least)) }
+    }
+}
+
+// ------------------------------------------------------------------ knight
+
+fn Knight.safe(k: Knight) -> bool { k.mercy > 0 || (k.act == .Roll && k.t < ticks(ROLL_SAFE_S)) }
+fn Knight.strike_hit(k: Knight) -> i32 { ticks(if k.combo == 2 { FINISH_HIT_S } else { STRIKE_HIT_S }) }
+fn Knight.strike_long(k: Knight) -> i32 { ticks(if k.combo == 2 { FINISH_S } else { STRIKE_S }) }
+
+fn Duel.knight(mut d: Duel, w: Wish) {
+    let dt = kit.STEP
+    d.k.t += 1
+    d.k.since_roll = std.num.min(d.k.since_roll + 1, 9999)
+    d.k.since_strike = std.num.min(d.k.since_strike + 1, 9999)
+    if d.k.mercy > 0 { d.k.mercy -= 1 }
+    if d.k.rest > 0 { d.k.rest -= 1 }
+    if d.k.riposte > 0 { d.k.riposte -= 1 }
+    if d.k.want_roll > 0 { d.k.want_roll -= 1 }
+    if d.k.want_strike > 0 { d.k.want_strike -= 1 }
+    if !d.over {
+        if w.roll { d.k.want_roll = ticks(BUFFER_S) ; d.k.want_strike = 0 }
+        if w.strike { d.k.want_strike = ticks(BUFFER_S) ; d.k.want_roll = 0 }
+    }
+    let go = if d.over { kit.Vec3 {} } else { w.go.level().at_most(1.0) }
+
+    // what may begin now
+    let can_roll = d.k.rest == 0 && match d.k.act {
+        .Free => true
+        .Strike => d.k.t >= d.k.strike_hit() || d.k.t <= 1
+        _ => false
+    }
+    let can_strike = match d.k.act {
+        .Free => true
+        .Roll => d.k.t >= ticks(ROLL_CANCEL_S)
+        .Strike => d.k.combo < 2 && d.k.t >= ticks(STRIKE_CHAIN_S)
+        _ => false
+    }
+    if !d.over && d.k.want_roll > 0 && can_roll { d.begin_roll(go) }
+    else if !d.over && d.k.want_strike > 0 && can_strike { d.begin_strike(go) }
+
+    let before = d.k.at
+    match d.k.act {
+        .Free => {
+            let target = go.times(RUN_SPEED_MPS)
+            let rate = RUN_SPEED_MPS / (if go.length() > 0.05 { RUN_ACCEL_S } else { RUN_STOP_S })
+            d.k.vel = d.k.vel.towards(target, rate * dt)
+            d.k.at = d.k.at.plus(d.k.vel.times(dt))
+            if go.length() > 0.1 { d.k.yaw = kit.turn_towards(d.k.yaw, kit.yaw_of(go), TURN_RATE_RPS * dt) }
+            else if !d.over { d.k.yaw = kit.turn_towards(d.k.yaw, kit.yaw_of(d.g.at.minus(d.k.at)), 6.0 * dt) }
+            let was = (d.k.walked / 1.7).floor()
+            d.k.walked += flat_dist(before, d.k.at)
+            if (d.k.walked / 1.7).floor() != was { d.say(.KnightStep, d.k.at) }
+        }
+        .Roll => {
+            // fast at first, easing out, and handing some speed back
+            let k0 = (d.k.t - 1).to_f32() / ticks(ROLL_S).to_f32()
+            let k1 = d.k.t.to_f32() / ticks(ROLL_S).to_f32()
+            let step = (roll_curve(k1) - roll_curve(k0)) * ROLL_DIST_M
+            d.k.at = d.k.at.plus(d.k.way.times(step))
+            d.k.vel = d.k.way.times(step / dt)
+            if d.k.t >= ticks(ROLL_S) { d.k.act = .Free ; d.k.t = 0 ; d.k.rest = ticks(ROLL_REST_S) ; d.k.vel = d.k.vel.at_most(RUN_SPEED_MPS) }
+        }
+        .Strike => {
+            let hit = d.k.strike_hit()
+            if d.k.t <= hit + 2 {
+                let to = d.g.at.minus(d.k.at).level()
+                if d.k.lunge > 0.0 || to.length() < d.g.body(d.k.at) + STRIKE_MAGNET_M { d.k.yaw = kit.turn_towards(d.k.yaw, kit.yaw_of(to), 30.0 * dt) }
+                let room = (to.length() - d.g.body(d.k.at) - KNIGHT_BODY_M - 0.2).max(0.0)
+                let step = (d.k.lunge / (hit + 2).to_f32()).min(room)
+                d.k.at = d.k.at.plus(ahead(d.k.yaw).times(step))
+            }
+            d.k.vel = kit.Vec3 {}
+            if d.k.t == hit { d.land_strike() }
+            let long = d.k.strike_long()
+            if d.k.t >= long || (d.k.t > hit + 12 && d.k.combo < 2 && go.length() > 0.3 && d.k.want_strike == 0) || (d.k.combo == 2 && d.k.t > long - 10 && go.length() > 0.3) {
+                d.k.act = .Free ; d.k.t = 0 ; d.k.since_strike = 0
+            }
+        }
+        .Hurt => {
+            d.k.at = d.k.at.plus(d.k.vel.times(dt))
+            d.k.vel = d.k.vel.times(0.88)
+            if d.k.t >= ticks(HURT_S) { d.k.act = .Free ; d.k.t = 0 }
+        }
+        .Down => {
+            d.k.at = d.k.at.plus(d.k.vel.times(dt))
+            d.k.vel = d.k.vel.times(0.9)
+        }
+        .Cheer => {
+            d.k.vel = kit.Vec3 {}
+            // step back from the falling stone
+            let off = d.k.at.minus(d.g.at).level()
+            if off.length() < 5.5 { d.k.at = d.k.at.plus(off.unit_or(kit.vec3(0.0, 0.0, 1.0)).times(2.5 * dt)) }
+        }
+    }
+}
+
+fn roll_curve(k: f32) -> f32 { let c = k.clamp(0.0, 1.0) ; 1.0 - (1.0 - c) * (1.0 - c) * 0.75 - (1.0 - c) * 0.25 }
+
+fn Duel.begin_roll(mut d: Duel, go: kit.Vec3) {
+    let way = if go.length() > 0.2 { go.unit() } else { d.k.at.minus(d.g.at).level().unit_or(ahead(d.k.yaw)) }
+    d.k.act = .Roll
+    d.k.t = 1
+    d.k.way = way
+    d.k.yaw = kit.yaw_of(way)
+    d.k.want_roll = 0
+    d.k.roll_from = d.k.at
+    d.k.since_roll = 0
+    d.k.since_strike = 999
+    d.events.push(Event { kind: .RollStart, at: d.k.at, way })
+}
+
+fn Duel.begin_strike(mut d: Duel, go: kit.Vec3) {
+    let chained = (d.k.act == .Strike || d.k.since_strike < ticks(COMBO_KEEP_S)) && d.k.combo < 2
+    d.k.combo = if chained { d.k.combo + 1 } else { 0 }
+    d.k.act = .Strike
+    d.k.t = 1
+    d.k.want_strike = 0
+    d.k.since_strike = 999
+    d.k.struck = false
+    d.k.charged = d.k.riposte > 0
+    let to = d.g.at.minus(d.k.at).level()
+    let gap = to.length() - d.g.body(d.k.at) - KNIGHT_BODY_M
+    if gap < STRIKE_MAGNET_M {
+        d.k.yaw = kit.turn_towards(d.k.yaw, kit.yaw_of(to), 1.2)
+        d.k.lunge = (gap - 0.3).clamp(0.25, STRIKE_LUNGE_M)
+    } else {
+        if go.length() > 0.2 { d.k.yaw = kit.yaw_of(go) }
+        d.k.lunge = 0.7
+    }
+    d.events.push(Event { kind: .Swing, at: d.k.at, way: ahead(d.k.yaw), n: d.k.combo, power: if d.k.charged { 2.0 } else { 1.0 } })
+}
+
+fn Golem.open(g: Golem) -> bool { g.mood == .Recover && g.chain == 0 }
+
+fn Duel.land_strike(mut d: Duel) {
+    let to = d.g.at.minus(d.k.at).level()
+    let gap = to.length() - d.g.body(d.k.at) - KNIGHT_BODY_M
+    if gap > STRIKE_REACH_M || d.g.mood == .Dead || d.g.lift > 1.0 { return }
+    if kit.turn_between(d.k.yaw, kit.yaw_of(to)).abs() > 1.3 { return }
+    let way = to.unit_or(ahead(d.k.yaw))
+    let at = d.g.at.minus(way.times(d.g.body(d.k.at) * 0.78)).plus(kit.vec3(0.0, 1.4, 0.0))
+    d.k.struck = true
+    let base = if d.k.combo == 2 { FINISH_DAMAGE } else { STRIKE_DAMAGE }
+    if d.g.mood == .Shift || d.g.mood == .Wake {
+        d.events.push(Event { kind: .Clank, at, way, n: 0 })
+        return
+    }
+    if !d.g.open() {
+        let chip = (base.to_f32() * GUARD_SHARE).round().to_i32()
+        // chips alone never finish a phase
+        let floor = if d.g.phase == 1 { PHASE_TWO_HEALTH + 1 } else { 1 }
+        d.g.health = std.num.min(d.g.health, std.num.max(floor, d.g.health - chip))
+        d.events.push(Event { kind: .Clank, at, way, n: chip })
+        return
+    }
+    let dmg = if d.k.charged { (base.to_f32() * RIPOSTE_MULT).to_i32() } else { base }
+    d.g.health = std.num.max(0, d.g.health - dmg)
+    d.landed += 1
+    let kind = if d.k.charged { Ev.Riposte } else if d.k.combo == 2 { Ev.Heavy } else { Ev.Hit }
+    if d.k.charged { d.k.riposte = 0 ; d.k.charged = false }
+    d.events.push(Event { kind, at, way, n: d.k.combo, power: dmg.to_f32() })
+    if d.g.phase == 1 && d.g.health <= PHASE_TWO_HEALTH {
+        d.g.health = PHASE_TWO_HEALTH
+        d.g.phase = 2
+        d.g.mood = .Shift
+        d.g.t = 0
+        d.g.long = ticks(SHIFT_S)
+        d.g.chain = 0
+        d.g.count = 0
+        d.hazards.clear()
+        d.say(.Shift, d.g.at)
+    } else if d.g.health <= 0 {
+        d.g.mood = .Dead
+        d.g.t = 0
+        d.hazards.clear()
+        d.over = true
+        d.won = true
+        d.events.push(Event { kind: .Kill, at, way })
+    }
+}
+
+// ------------------------------------------------------------------ golem
+
+/// How far the golem's bulk reaches toward a point.
+fn Golem.body(g: Golem, toward: kit.Vec3) -> f32 {
+    let way = toward.minus(g.at).level().unit_or(ahead(g.yaw))
+    let f = way.dot(ahead(g.yaw))
+    GOLEM_BODY_M + GOLEM_FRONT_M * f.max(0.0) * f.max(0.0) + GOLEM_SIDE_M * (1.0 - f * f)
+}
+
+fn Golem.enter(mut g: Golem, mood: Mood, long: i32) { g.mood = mood ; g.t = 0 ; g.long = long }
+
+fn Duel.stalk(mut d: Duel) {
+    let idle = (if d.g.phase == 2 { IDLE2_S } else { IDLE_S }) + d.dice.range_f32(0.0, IDLE_JITTER_S)
+    d.g.enter(.Stalk, ticks(idle))
+}
+
+fn Duel.choose(mut d: Duel, far: f32) -> Move {
+    if d.forced is .Some(m) { return m }
+    let two = d.g.phase == 2
+    // the first lessons come in a fixed order
+    if !two && d.g.count == 0 { return if far > 11.0 { .Fissure } else { .Slam } }
+    if !two && d.g.count == 1 && far < MELEE_RANGE_M + 1.0 { return .Sweep }
+    if !two && d.g.count == 2 { return .Quake }
+    if two && d.g.count == 0 { return .Leap }
+    if two && d.g.count == 2 { return .Embers }
+    let options: Vec<Move> = []
+    if far > FAR_RANGE_M {
+        options.push(.Fissure) ; options.push(.Fissure) ; options.push(.Quake)
+        if two { options.push(.Leap) ; options.push(.Leap) ; options.push(.Embers) }
+    } else {
+        options.push(.Slam) ; options.push(.Slam) ; options.push(.Sweep) ; options.push(.Sweep) ; options.push(.Quake)
+        if far > MELEE_RANGE_M { options.push(.Fissure) }
+        if two { options.push(.Embers) ; if far > 5.5 { options.push(.Leap) } }
+    }
+    let pick = options[d.dice.below(options.len())]
+    if pick == d.g.last { pick = options[d.dice.below(options.len())] }
+    if pick == d.g.last && pick == .Embers { pick = .Slam }
+    pick
+}
+
+fn Duel.begin_move(mut d: Duel, m: Move, quick: bool) {
+    let wind = m.windup(d.g.phase)
+    if quick { wind = (DANGER_S + 0.15).max(wind - 0.3) }
+    if d.g.phase == 1 && d.g.count == 0 && d.forced.is_none() { wind += 0.35 }
+    if d.gentle { wind += 0.3 }
+    d.g.enter(.Windup, ticks(wind))
+    d.g.mv = m
+    d.g.last = m
+    d.g.locked = false
+    d.g.emitted = 0
+    d.g.side = if d.dice.unit_f32() < 0.5 { -1.0 } else { 1.0 }
+    d.g.from = d.g.at
+    d.g.aim = d.k.at
+    d.g.count += 1
+    if !quick {
+        d.g.chain = 0
+        if d.g.phase == 2 && d.forced.is_none() && (m == .Sweep || m == .Slam) && d.dice.unit_f32() < 0.55 { d.g.chain = 1 }
+    }
+    d.events.push(Event { kind: .Windup, at: d.g.at, n: m.code(), power: wind })
+}
+
+fn Duel.golem(mut d: Duel) {
+    let dt = kit.STEP
+    d.g.t += 1
+    let to = d.k.at.minus(d.g.at).level()
+    let far = to.length()
+    let face = kit.yaw_of(to)
+    match d.g.mood {
+        .Wake => {
+            if d.g.t == std.num.max(1, d.g.long / 3) { d.say(.Roar, d.g.at) }
+            if d.g.t >= d.g.long { d.g.enter(.Stalk, ticks(0.3)) }
+        }
+        .Stalk => {
+            if d.over { d.g.speed *= 0.9 ; return }
+            d.g.yaw = kit.turn_towards(d.g.yaw, face, GOLEM_TURN_RPS * dt)
+            let top = if d.g.phase == 2 { GOLEM_WALK2_MPS } else { GOLEM_WALK_MPS }
+            let want = if far > 5.0 { top } else { 0.0 }
+            d.g.speed += (want - d.g.speed).clamp(-10.0 * dt, 8.0 * dt)
+            let step = d.g.speed * dt
+            d.g.at = d.g.at.plus(ahead(d.g.yaw).times(step))
+            let was = (d.g.walked / 2.2).floor()
+            d.g.walked += step
+            if (d.g.walked / 2.2).floor() != was { d.events.push(Event { kind: .Footfall, at: d.g.at, n: (d.g.walked / 2.2).floor().to_i32() % 2 }) }
+            let ready = d.g.t >= d.g.long
+            let facing = kit.turn_between(d.g.yaw, face).abs() < 0.6
+            if ready && facing {
+                let waited = d.g.t - d.g.long
+                let lesson = d.g.phase == 1 && d.g.count == 0
+                let eager = far < MELEE_RANGE_M || waited > ticks(if lesson { 1.6 } else { CHASE_MOST_S * 0.45 }) || (d.g.phase == 2 && d.g.count == 0) || d.forced.is_some()
+                if eager { let m = d.choose(far) ; d.begin_move(m, false) }
+            }
+        }
+        .Windup => {
+            d.g.speed *= 0.8
+            let left = d.g.long - d.g.t
+            let lock = ticks(DANGER_S)
+            if !d.g.locked {
+                d.g.yaw = kit.turn_towards(d.g.yaw, face, GOLEM_TRACK_RPS * dt)
+                if d.g.mv == .Slam && far > SLAM_AHEAD_M + 0.6 { d.g.at = d.g.at.plus(ahead(d.g.yaw).times(3.0 * dt)) ; d.g.walked += 3.0 * dt }
+                d.g.aim = d.k.at
+                if left <= lock { d.lock() }
+            }
+            if d.g.mv == .Leap && d.g.locked {
+                let k = (1.0 - left.to_f32() / lock.to_f32()).clamp(0.0, 1.0)
+                let fly = kit.soft(0.15, 1.0, k)
+                d.g.at = d.g.from.mix(d.g.aim, fly)
+                d.g.lift = (k * std.f32.PI).sin().max(0.0) * LEAP_HIGH_M
+            }
+            if left <= 0 {
+                d.g.lift = 0.0
+                if d.g.mv == .Leap { d.g.at = d.g.aim }
+                let rest = if d.g.chain > 0 { 0.45 } else { d.g.mv.recover(d.g.phase) + (if d.gentle { 0.4f32 } else { 0.0 }) }
+                d.g.enter(.Recover, ticks(rest))
+                if d.g.chain == 0 { d.say(.Open, d.g.at) }
+            }
+        }
+        .Recover => {
+            d.g.speed = 0.0
+            if d.g.mv == .Embers && !d.over {
+                // each later ember hunts where the knight is now
+                let due = d.g.t / ticks(EMBER_GAP_S)
+                if due >= d.g.emitted && d.g.emitted < EMBER_COUNT {
+                    d.g.emitted += 1
+                    let a = d.dice.range_f32(0.0, std.f32.TAU)
+                    let lead = d.k.vel.times(0.2)
+                    let spot = if d.g.emitted % 2 == 1 { d.k.at.plus(lead) } else { d.k.at.plus(kit.vec3(a.cos(), 0.0, a.sin()).times(3.2)) }
+                    d.mark(Hazard { form: .Disc, mv: .Embers, at: inside(spot, ARENA_RADIUS_M - 0.5), size: EMBER_RADIUS_M, wait: ticks(DANGER_S), main: false })
+                }
+            }
+            if d.over { return }
+            if d.g.t >= d.g.long {
+                if d.g.chain > 0 {
+                    d.g.chain -= 1
+                    let next = if d.g.mv == .Sweep { Move.Slam } else { Move.Sweep }
+                    d.begin_move(next, true)
+                } else { d.stalk() }
+            }
+        }
+        .Shift => {
+            d.g.speed = 0.0
+            d.g.lift = 0.0
+            if d.g.t == ticks(1.1) {
+                d.say(.Roar, d.g.at)
+                // the roar shoves the knight clear without harm
+                if far < 7.0 && !d.over {
+                    d.k.act = .Hurt ; d.k.t = 8
+                    d.k.vel = to.unit_or(kit.vec3(0.0, 0.0, 1.0)).times(16.0)
+                }
+                if d.k.pips < KNIGHT_PIPS { d.k.pips = std.num.min(KNIGHT_PIPS, d.k.pips + SHIFT_HEAL) ; d.say(.Heal, d.k.at) }
+            }
+            if d.g.t >= d.g.long { d.g.enter(.Stalk, ticks(0.2)) }
+        }
+        .Dead => {
+            d.g.lift = (d.g.lift - 20.0 * dt).max(0.0)
+            if d.g.t == ticks(0.5) && d.k.act != .Down { d.k.act = .Cheer ; d.k.t = 0 }
+        }
+    }
+}
+
+/// Fixes where the blow will land.
+fn Duel.lock(mut d: Duel) {
+    d.g.locked = true
+    let wait = d.g.long - d.g.t
+    let (at, yaw, m) = (d.g.at, d.g.yaw, d.g.mv)
+    let f = ahead(yaw)
+    let far = flat_dist(d.k.at, at)
+    let group = d.next_id
+    match m {
+        .Slam => {
+            let spot = at.plus(f.times(far.clamp(2.6, SLAM_AHEAD_M + 0.4)))
+            d.g.aim = spot
+            d.mark(Hazard { form: .Disc, mv: m, at: spot, yaw, size: SLAM_RADIUS_M, wait })
+        }
+        .Sweep => d.mark(Hazard { form: .Arc, mv: m, at, yaw, size: SWEEP_RADIUS_M, half: SWEEP_HALF_RAD, wait })
+        .Quake => {
+            d.mark(Hazard { form: .Disc, mv: m, at, yaw, size: QUAKE_RADIUS_M, wait })
+            d.mark(Hazard { form: .Wave, mv: m, at, yaw, size: WAVE_REACH_M, half: QUAKE_RADIUS_M - 0.4, wait, main: false, group })
+            if d.g.phase == 2 { d.mark(Hazard { form: .Wave, mv: m, at, yaw, size: WAVE_REACH_M, half: QUAKE_RADIUS_M - 0.4, wait: wait + ticks(WAVE_GAP_S), main: false }) }
+        }
+        .Fissure => {
+            d.mark(Hazard { form: .Lane, mv: m, at: at.plus(f.times(1.0)), yaw, size: FISSURE_LEN_M, half: FISSURE_HALF_M, wait })
+            if d.g.phase == 2 {
+                for s in [-0.55f32, 0.55] { d.mark(Hazard { form: .Lane, mv: m, at: at.plus(ahead(yaw + s).times(1.0)), yaw: yaw + s, size: FISSURE_LEN_M, half: FISSURE_HALF_M * 0.8, wait, main: false, group }) }
+            }
+        }
+        .Leap => {
+            d.g.from = at
+            d.g.aim = inside(d.k.at, GOLEM_ARENA_RADIUS_M)
+            d.mark(Hazard { form: .Disc, mv: m, at: d.g.aim, yaw, size: LEAP_RADIUS_M, wait })
+        }
+        .Embers => d.mark(Hazard { form: .Disc, mv: m, at: d.k.at, yaw, size: EMBER_RADIUS_M, wait })
+    }
+    d.events.push(Event { kind: .Lock, at, n: m.code() })
+}
+
+fn Duel.harm(mut d: Duel) {
+    for i in 0..d.hazards.len() {
+        let h = d.hazards[i]
+        if h.wait == 0 {
+            let kind = if h.form == .Wave { Ev.Wave } else { match h.mv { .Slam => Ev.Slam, .Sweep => Ev.Sweep, .Quake => Ev.Quake, .Fissure => Ev.Fissure, .Leap => Ev.Leap, .Embers => Ev.Ember } }
+            d.events.push(Event { kind, at: h.at, way: ahead(h.yaw), n: h.id, power: if h.main { h.size } else { -h.size } })
+        }
+        if !d.hazards[i].done && !d.over && h.active() {
+            let hit = h.holds(d.k.at)
+            let rolling = d.k.act == .Roll
+            if hit && d.k.mercy <= 0 {
+                d.clear(h.group)
+                if d.k.safe() {
+                    if d.k.since_roll <= ticks(PERFECT_S) + 4 { d.perfect() }
+                } else { d.wound(h) }
+            } else if !hit && h.form != .Wave && h.wait == 0 && rolling && h.gap(d.k.roll_from) < PERFECT_NEAR_M {
+                // rolled clear of this blow: its trailing wave cannot catch the same roll
+                d.clear(h.group)
+                if d.k.since_roll <= ticks(PERFECT_S) && h.gap(d.k.roll_from) < PERFECT_NEAR_M * 0.5 { d.perfect() }
+            }
+        }
+        d.hazards[i].wait = h.wait - 1
+    }
+    d.hazards.retain { h => !h.gone() }
+}
+
+fn Duel.clear(mut d: Duel, group: i32) {
+    for i in 0..d.hazards.len() { if d.hazards[i].group == group { d.hazards[i].done = true } }
+}
+
+fn Duel.perfect(mut d: Duel) {
+    if d.k.riposte > ticks(RIPOSTE_S) - 20 { return }
+    d.k.riposte = ticks(RIPOSTE_S)
+    d.perfects += 1
+    d.say(.Perfect, d.k.at)
+}
+
+fn Duel.wound(mut d: Duel, h: Hazard) {
+    let way = h.push(d.k.at)
+    d.hits_taken += 1
+    d.k.pips -= 1
+    d.k.riposte = 0
+    d.k.charged = false
+    d.k.want_roll = 0
+    d.k.want_strike = 0
+    d.k.vel = way.times(HURT_PUSH_MPS)
+    d.k.yaw = kit.yaw_of(way.times(-1.0))
+    d.k.t = 0
+    d.killed_by = h.mv
+    d.events.push(Event { kind: .Hurt, at: d.k.at, way, n: h.mv.code() })
+    if d.k.pips <= 0 {
+        d.k.pips = 0
+        d.k.act = .Down
+        d.over = true
+        d.won = false
+        d.say(.Fall, d.k.at)
+    } else {
+        d.k.act = .Hurt
+        d.k.mercy = ticks(MERCY_S)
+    }
+}

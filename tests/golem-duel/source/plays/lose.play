@@ -1,0 +1,8 @@
+# Stand in the ring and take every blow.
+seed 1
+tap begin
+until state = lost within 120s
+expect pips = 0
+expect hits_taken = 4
+wait 2s
+expect panel = true

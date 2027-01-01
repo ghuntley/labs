@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Golem Duel</title>
+<meta name="description" content="Face a towering basalt warden in a ruined arena at sunset. Read its glowing telegraphs, roll clear and strike back.">
+<meta name="theme-color" content="#1a100c">
+<meta property="og:title" content="Golem Duel">
+<meta property="og:description" content="Read the glow. Roll clear. Strike back.">
+<meta property="og:image" content="https://labs.ghuntley.com/games/golem-duel/assets/poster.jpg">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="preload" href="assets/fonts/cinzel.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="../touch-lock.css">
+<script type="module" data-cfasync="false" src="../touch-lock.js"></script>
+<script type="module" data-cfasync="false" src="js/main.js"></script>
+</head>
+<body data-screen="loading">
+<div id="poster"></div>
+<canvas id="game" aria-label="Golem Duel arena"></canvas>
+<div id="surface" data-game-controls hidden></div>
+
+<div id="hud" hidden>
+  <div id="vitals">
+    <div id="pips" role="img" aria-label="4 of 4 health"><i></i><i></i><i></i><i></i></div>
+    <div id="charge"><b></b><span>Riposte ×2</span></div>
+  </div>
+  <div id="boss">
+    <div id="boss-name"><span id="boss-label">Orrum, the Basalt Warden</span><span id="boss-phase">I</span></div>
+    <div id="bar" role="progressbar" aria-label="Warden health" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100"><b id="lag"></b><b id="fill"></b><i></i></div>
+  </div>
+  <div id="corner">
+    <output id="clock">0:00.0</output>
+    <button id="btn-pause" type="button" aria-label="Pause"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/></svg></button>
+  </div>
+  <aside id="rivals" aria-label="Live rivals" hidden>
+    <h2><i class="dot"></i><span id="rivals-title">Live rivals</span></h2>
+    <ol id="rival-list"></ol>
+  </aside>
+  <div id="banner" aria-live="polite"><strong></strong><span></span></div>
+  <div id="hint" aria-live="polite"><kbd></kbd><span></span></div>
+  <div id="caption"></div>
+</div>
+<div id="toasts" aria-live="polite"></div>
+
+<div id="touch" data-game-controls hidden>
+  <div id="stick"><div id="knob"></div></div>
+  <div id="pad">
+    <button id="btn-roll" type="button" aria-label="Roll"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M25 16a9 9 0 1 1-4-7.5M22 3v6.5h-6.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Roll</span></button>
+    <button id="btn-strike" type="button" aria-label="Strike"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M27 5l-2 7L14 23l-5-5L20 7zM7 16l9 9-2 2-3-3-4 4-3-3 4-4-3-3z"/></svg><span>Strike</span></button>
+  </div>
+</div>
+
+<main id="menu" class="screen" hidden>
+  <section class="panel">
+    <p class="eyebrow">The Sunken Ring</p>
+    <h1>Golem<span>Duel</span></h1>
+    <p class="lede">Read the glow. Roll clear. Strike when the warden falters.</p>
+    <div class="actions">
+      <button id="play" class="primary" type="button" disabled><span id="play-label">Waking the warden…</span><b id="load"></b></button>
+      <button id="skip" type="button" hidden>Play now in the painted view</button>
+      <div class="row">
+        <button id="practice" type="button" hidden>Practise phase II</button>
+        <button id="open-settings" type="button">Settings</button>
+      </div>
+      <span id="host-a"></span>
+    </div>
+    <p id="record"></p>
+    <dl id="keys" class="keys"></dl>
+    <footer>
+      <label class="check"><input id="live-toggle" type="checkbox" checked> Show live rivals</label>
+      <span id="view-note"></span>
+      <nav><a href="/games/">All games</a><a href="licences/index.html">Credits</a></nav>
+    </footer>
+  </section>
+</main>
+
+<section id="pause" class="screen center" hidden aria-label="Paused">
+  <div class="panel narrow">
+    <h2>Paused</h2>
+    <div class="actions">
+      <button id="resume" class="primary" type="button">Resume</button>
+      <button id="restart" type="button">Restart duel</button>
+      <button id="pause-settings" type="button">Settings</button>
+      <button id="quit" type="button">Leave the ring</button>
+    </div>
+  </div>
+</section>
+
+<section id="result" class="screen" hidden aria-live="polite">
+  <div class="panel">
+    <p class="eyebrow" id="result-eyebrow"></p>
+    <h2 id="result-title"></h2>
+    <p id="lesson"></p>
+    <div id="score">
+      <div id="rank" aria-label="Rank"></div>
+      <dl class="stats">
+        <div><dt id="stat-a-l">Time</dt><dd id="stat-a"></dd></div>
+        <div><dt>Hits taken</dt><dd id="stat-b"></dd></div>
+        <div><dt>Perfect dodges</dt><dd id="stat-c"></dd></div>
+      </dl>
+    </div>
+    <p id="verdict"></p>
+    <div class="actions">
+      <button id="again" class="primary" type="button">Fight again</button>
+      <div class="row"><button id="to-menu" type="button">Menu</button><span id="host-b"></span></div>
+    </div>
+    <ol id="result-rivals" class="standings" hidden></ol>
+  </div>
+</section>
+
+<section id="settings" class="screen center" hidden aria-label="Settings">
+  <div class="panel sheet">
+    <header><h2>Settings</h2><button id="close-settings" type="button">Done</button></header>
+    <div class="scroll" id="settings-body"></div>
+  </div>
+</section>
+
+<section id="error" class="screen center" hidden>
+  <div class="panel narrow">
+    <h2>The ring is closed</h2>
+    <p id="error-text">Golem Duel could not be loaded.</p>
+    <div class="actions"><button id="reload" class="primary" type="button">Try again</button></div>
+  </div>
+</section>
+<noscript><p class="noscript">Golem Duel needs JavaScript.</p></noscript>
+</body>
+</html>

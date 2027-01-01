@@ -1,0 +1,363 @@
+/// Input, hit stop, slow motion, reactions to events, teaching and the camera.
+namespace game
+
+fn Play.wish(mut g: Play, i: kit.Input) -> Wish {
+    if g.o.auto { return pilot(g.d, g.o.sloppy) }
+    // the newest of two opposite keys wins
+    if i.pressed(A_LEFT) { g.last_x = -1.0 }
+    if i.pressed(A_RIGHT) { g.last_x = 1.0 }
+    if i.pressed(A_BACK) { g.last_z = -1.0 }
+    if i.pressed(A_AHEAD) { g.last_z = 1.0 }
+    let x = if i.holds(A_LEFT) && i.holds(A_RIGHT) { g.last_x } else { i.axis(A_LEFT, A_RIGHT) }
+    let z = if i.holds(A_BACK) && i.holds(A_AHEAD) { g.last_z } else { i.axis(A_BACK, A_AHEAD) }
+    if i.holds(A_STICK) { x = i.now.point_x.clamp(-1.0, 1.0) ; z = i.now.point_y.clamp(-1.0, 1.0) }
+    let f = ahead(g.cam.yaw)
+    let r = v3(-f.z, 0.0, f.x)
+    Wish { go: f.times(z).plus(r.times(x)).at_most(1.0), roll: g.queued_roll, strike: g.queued_strike && !g.queued_roll }
+}
+
+fn Play.hold_still(mut g: Play) {
+    g.kat0 = g.d.k.at ; g.kyaw0 = g.d.k.yaw ; g.gat0 = g.d.g.at.plus(up(g.d.g.lift)) ; g.gyaw0 = g.d.g.yaw
+    g.gp0 = g.gp ; g.kp0 = g.kp
+}
+
+fn Play.advance(mut g: Play, i: kit.Input) {
+    if g.state == .Playing {
+        if i.pressed(A_ROLL) { g.queued_roll = true ; g.queued_strike = false }
+        else if i.pressed(A_STRIKE) && !g.queued_roll { g.queued_strike = true }
+    }
+    let rate = g.o.rate * (if g.slow > 0 { lerp(1.0, SLOWMO_RATE, sat(g.slow.to_f32() / 10.0)) } else { 1.0 })
+    if g.slow > 0 { g.slow -= 1 }
+    if g.stop > 0 {
+        g.stop -= 1
+        g.hold_still()
+        // sparks fly on while bodies hold
+        g.now += kit.STEP * 0.5
+        return
+    }
+    g.now += kit.STEP * rate
+    g.slow_acc += rate
+    if g.slow_acc < 0.999 { g.glide = g.slow_acc ; return }
+    g.slow_acc = (g.slow_acc - 1.0).max(0.0)
+    g.hold_still()
+    if rate < 0.999 { g.glide = g.slow_acc ; g.glide0 = g.slow_acc - rate } else { g.glide = 1.0 ; g.glide0 = 1.0 }
+    let w = g.wish(i)
+    g.queued_roll = false ; g.queued_strike = false
+    let before = g.d.k.yaw
+    g.d.step(w)
+    let events = g.d.events.clone()
+    for e in events {
+        g.react(e) ; g.said.push(e)
+        if g.o.feed && e.kind != .KnightStep {
+            g.feed_id += 1
+            g.feed.push(Fx { kind: e.kind, at: e.at, way: e.way, n: e.n, power: e.power, born: g.now, id: g.feed_id })
+            if g.feed.len() > 12 { let keep = g.feed_id - 12 ; g.feed.retain { f => f.id > keep } }
+        }
+    }
+    g.pose_step(kit.turn_between(before, g.d.k.yaw))
+    g.teach()
+}
+
+fn Play.idle_step(mut g: Play) {
+    g.hold_still()
+    g.now += kit.STEP
+    let t = g.now
+    // asleep, but something stirs inside
+    let p = g_sleep()
+    p.lean = 0.5 + 0.03 * (t * 1.1).sin()
+    p.drop = 0.8
+    p.nod = 0.15 + 0.1 * (t * 0.4).sin()
+    p.glow = -0.2 + 0.35 * (t * 1.3).sin()
+    g.gp = p
+    let (k, _) = knight_target(g.d, t, 0.0, 0.0)
+    g.kp = k
+    g.cloak_step(0.0, 0.0)
+}
+
+fn Play.pose_step(mut g: Play, turned: f32) {
+    let k = g.d.k
+    let speed = k.vel.length()
+    let moving = if k.act == .Free { sat(speed / (RUN_SPEED_MPS * 0.7)) } else { 0.0 }
+    g.run += (moving - g.run) * damp(14.0)
+    g.bank += ((turned * 2.5).clamp(-0.25, 0.25) * g.run - g.bank) * damp(10.0)
+    g.gait += (sat(g.d.g.speed / 2.5) - g.gait) * damp(6.0)
+
+    let (gt, gk) = golem_target(g.d, g.now, g.gait)
+    g.gp = g.gp.mix(gt, damp(gk))
+    let (kt, kk) = knight_target(g.d, g.now, g.run, g.bank)
+    let spin = g.kp.spin
+    g.kp = g.kp.mix(kt, damp(kk))
+    if k.act == .Roll { g.kp.spin = kt.spin ; if (spin - kt.spin).abs() > 3.0 { g.kp0.spin = kt.spin } }
+    else if spin < -3.0 { g.kp.spin = kt.spin ; g.kp0.spin = kt.spin }
+
+    let fwd = k.vel.dot(ahead(k.yaw))
+    g.cloak_step(fwd, turned)
+
+    // light behind the golem's fist in a sweep
+    let gm = g.d.g
+    let sweeping = gm.mv == .Sweep && ((gm.mood == .Windup && gm.long - gm.t < 12) || (gm.mood == .Recover && gm.t < 8))
+    if sweeping {
+        let rig = golem_rig(g.gp, gm.at, gm.yaw)
+        let f = rig.fist(if gm.side > 0.0 { 0 } else { 1 })
+        let next: Vec<kit.Vec3> = [f]
+        for q in g.gtrail { if next.len() < 14 { next.push(q) } }
+        g.gtrail = next
+    } else if !g.gtrail.is_empty() { let _ = g.gtrail.pop() ?? kit.Vec3 {} }
+}
+
+fn Play.cloak_step(mut g: Play, fwd: f32, turned: f32) {
+    let k = g.d.k
+    let want = 0.08 + (fwd / RUN_SPEED_MPS).clamp(-0.1, 1.2) * 0.5 + g.kp.lean.max(0.0) * 0.6
+    if k.act == .Roll { want = 0.1 }
+    if k.act == .Strike { want = 0.35 + g.kp.lean * 0.5 }
+    let target = want
+    for i in 0..3u64 {
+        let stiff = 160.0 - i.to_f32() * 45.0
+        g.cloak_v[i] += ((target - g.cloak[i]) * stiff - g.cloak_v[i] * 13.0) * kit.STEP
+        g.cloak[i] = (g.cloak[i] + g.cloak_v[i] * kit.STEP).clamp(-0.05, 1.6)
+        target = g.cloak[i] * 1.08
+    }
+    g.cloak_side += ((-turned * 6.0 - g.kp.twist * 0.5).clamp(-0.7, 0.7) - g.cloak_side) * damp(8.0)
+}
+
+fn Play.add_fx(mut g: Play, e: Event) {
+    g.fx_id += 1
+    g.fx.push(Fx { kind: e.kind, at: e.at, way: e.way, n: e.n, power: e.power, born: g.now, id: g.fx_id })
+}
+fn Play.freeze(mut g: Play, s: f32) { g.stop = std.num.max(g.stop, ticks(s)) }
+fn Play.jolt(mut g: Play, much: f32) { g.trauma = (g.trauma + much).min(1.0) }
+fn Play.near(g: Play, at: kit.Vec3) -> f32 { lerp(1.0, 0.35, sat(flat_dist(at, g.d.k.at) / 16.0)) }
+
+fn Play.react(mut g: Play, e: Event) {
+    match e.kind {
+        .Hit => { g.freeze(HITSTOP_LIGHT_S) ; g.jolt(0.22) ; g.flash = 0.7 ; g.recoil = e.way.times(0.12) ; g.bar_wait = 24 ; g.learn(2) }
+        .Heavy => { g.freeze(HITSTOP_HEAVY_S) ; g.jolt(0.4) ; g.flash = 1.0 ; g.recoil = e.way.times(0.25) ; g.bar_wait = 24 ; g.cam.kick = 1.0 ; g.learn(2) }
+        .Riposte => { g.freeze(HITSTOP_HEAVY_S) ; g.jolt(0.45) ; g.flash = 1.0 ; g.recoil = e.way.times(0.3) ; g.bar_wait = 24 ; g.cam.kick = 1.2 ; g.learn(2) ; g.learn(4) }
+        .Clank => { g.freeze(0.03) ; g.jolt(0.1) ; g.clanks += 1 ; if g.clanks >= 2 && e.n > 0 { g.show_hint(3) } }
+        .Perfect => { g.slow = ticks(SLOWMO_PERFECT_S) ; g.perfect = 1.0 ; g.cam.kick = 0.8 ; g.dodged += 1 ; g.learn(1) ; g.show_hint(4) }
+        .Hurt => { g.freeze(HITSTOP_HURT_S) ; g.jolt(0.7) ; g.hurt = 1.0 ; g.duck = 1.0 ; g.taught = g.taught & 0xFFFD ; g.show_hint(if move_of(e.n) == .Quake { 5 } else { 1 }) }
+        .RollStart => { if g.cam.kick < 0.2 { g.cam.kick = -0.6 } }
+        .Lock => {
+            let m = move_of(e.n)
+            if m == .Quake { g.show_hint(5) } else if g.dodged < 3 { g.show_hint(1) }
+        }
+        .Open => { if g.d.landed < 6 { g.taught = g.taught & 0xFFFB ; g.show_hint(2) } ; g.dodged += 1 }
+        .Slam => { g.jolt(0.6 * g.near(e.at)) ; g.duck = g.duck.max(0.6) }
+        .Sweep => g.jolt(0.35 * g.near(e.at))
+        .Quake => { g.jolt(0.75) ; g.duck = 0.8 ; g.learn(5) }
+        .Leap => { g.jolt(0.9) ; g.duck = 1.0 ; g.freeze(0.06) }
+        .Fissure => { if e.power > 0.0 { g.jolt(0.55) ; g.duck = g.duck.max(0.6) } }
+        .Ember => g.jolt(0.25 * g.near(e.at))
+        .Footfall => g.jolt(0.12 * g.near(e.at))
+        .Roar => { g.jolt(0.5) ; g.duck = 1.0 }
+        .Shift => { g.freeze(HITSTOP_KILL_S) ; g.slow = ticks(0.5) ; g.jolt(0.6) ; g.banner = 2 ; g.banner_t = -50 ; g.hint = 0 }
+        .Kill => {
+            g.freeze(HITSTOP_KILL_S) ; g.slow = ticks(SLOWMO_KILL_S) ; g.jolt(1.0) ; g.duck = 1.0
+            g.state = .Won ; g.ended = g.clock ; g.hint = 0 ; g.banner = 3 ; g.banner_t = -70
+            if !g.o.assist && (g.best == 0 || g.d.time < g.best) { g.best = g.d.time ; g.new_best = true }
+        }
+        .Fall => { g.freeze(HITSTOP_KILL_S) ; g.slow = ticks(0.6) ; g.state = .Lost ; g.ended = g.clock ; g.hint = 0 ; g.banner = 0 }
+        _ => {}
+    }
+    match e.kind { .Windup | .Lock | .Open | .KnightStep | .Swing => {}, _ => g.add_fx(e) }
+}
+
+// hints: 1 roll, 2 strike, 3 guarded, 4 riposte, 5 roll through the wave
+fn Play.show_hint(mut g: Play, h: i32) {
+    if g.taught & (1 << h.to_u32()) != 0 || g.d.over { return }
+    if g.hint != h { g.hint = h ; g.hint_t = 0 }
+}
+fn Play.learn(mut g: Play, h: i32) {
+    if h == 5 && g.hint != 5 { return }
+    if h == 2 && g.d.landed < 4 { if g.hint == 2 && g.d.landed >= 2 { g.hint = 0 } ; return }
+    g.taught |= 1 << h.to_u32()
+    if h == 2 { g.taught |= 1 << 3 }
+    if g.hint == h { g.hint = 0 }
+}
+fn Play.teach(mut g: Play) {
+    if g.hint != 0 {
+        g.hint_t += 1
+        let over = g.hint_t > ticks(2.6) || (g.hint == 2 && !g.d.g.open()) || (g.hint == 4 && g.d.k.riposte == 0) || (g.hint == 1 && g.hint_t > 80)
+        if over { if g.hint == 3 || g.hint == 4 { g.taught |= 1 << g.hint.to_u32() } ; g.hint = 0 }
+    }
+}
+
+fn fx_life(k: Ev) -> f32 {
+    match k { .Slam | .Quake | .Leap | .Fissure => 9.0, .Ember => 5.0, .Kill | .Shift | .Roar => 4.0, _ => 1.6 }
+}
+
+fn Play.feel_step(mut g: Play, i: kit.Input) {
+    let dt = kit.STEP
+    g.trauma = (g.trauma - SHAKE_DRAIN_PER_S * dt).max(0.0)
+    g.flash = (g.flash - dt / FLASH_S).max(0.0)
+    g.hurt = (g.hurt - dt * 1.6).max(0.0)
+    g.perfect = (g.perfect - dt * 2.0).max(0.0)
+    g.duck = (g.duck - dt * 1.5).max(0.0)
+    g.recoil = g.recoil.times(0.86)
+    g.cam.kick *= 0.9
+    let hp = g.d.g.health.to_f32() / GOLEM_HEALTH.to_f32()
+    if g.bar_wait > 0 { g.bar_wait -= 1 } else { g.bar_lag = (g.bar_lag - dt * 0.25).max(hp) }
+    if g.bar_lag < hp { g.bar_lag = hp }
+    let rage = if g.d.g.phase == 2 && !(g.d.g.mood == .Shift && g.d.g.t < 60) { 1.0f32 } else { 0.0 }
+    let rage_goal = if g.state == .Won { 0.3f32 } else { rage }
+    g.rage += (rage_goal - g.rage).clamp(-dt * 0.5, dt * 1.2)
+    if g.banner != 0 { g.banner_t += 1 ; if g.banner_t > ticks(if g.banner == 3 { 2.0 } else { 2.6 }) { g.banner = 0 } }
+    let now = g.now
+    g.fx.retain { f => now - f.born < fx_life(f.kind) }
+
+    // music follows the fight
+    let fighting = g.state == .Playing
+    let m1 = if fighting && g.d.g.phase == 1 { 1.0f32 } else { 0.0 }
+    let m2 = if fighting && g.d.g.phase == 2 && rage > 0.5 { 1.0f32 } else { 0.0 }
+    let m0 = if g.state == .Menu { 1.0f32 } else if !fighting && secs(g.clock - g.ended) > 4.0 { 0.7 } else { 0.0 }
+    g.music += (m1 - g.music).clamp(-dt * 0.8, dt * 1.0)
+    g.music2 += (m2 - g.music2).clamp(-dt * 0.8, dt * 1.5)
+    g.calm_music += (m0 - g.calm_music).clamp(-dt * 1.0, dt * 0.4)
+
+    g.camera_step(i)
+}
+
+fn Play.camera_step(mut g: Play, i: kit.Input) {
+    let dt = kit.STEP
+    g.o.shot_t += dt
+    let k = g.d.k.at
+    let b = g.d.g.at
+    let far = flat_dist(k, b)
+    if g.state == .Playing {
+        let lx = i.now.look_x.clamp(-0.5, 0.5) + i.axis(A_LOOK_L, A_LOOK_R) * CAM_KEY_RPS * dt
+        let ly = i.now.look_y.clamp(-0.5, 0.5)
+        if lx.abs() + ly.abs() > 0.002 { g.cam.free = CAM_FREE_S }
+        g.cam.yaw = kit.turn_between(0.0, g.cam.yaw - lx)
+        g.cam.pitch = (g.cam.pitch - ly).clamp(0.08, 1.0)
+        g.cam.free = (g.cam.free - dt).max(0.0)
+        if g.cam.free <= 0.0 && g.o.lock {
+            let want = kit.yaw_of(b.minus(k))
+            // close in, turning after every sidestep would whirl the view
+            let pull = CAM_LOCK_K * lerp(0.45, 1.0, sat((far - 2.5) / 4.0))
+            let turn = kit.turn_between(g.cam.yaw, want) * damp(pull)
+            g.cam.yaw += turn.clamp(-3.0 * dt, 3.0 * dt)
+            g.cam.pitch += (CAM_PITCH_RAD - g.cam.pitch) * damp(1.5)
+        }
+    }
+    g.cam.aim = g.cam.aim.mix(k, damp(CAM_FOLLOW_K))
+    // a roll toward the eye must not leave the picture
+    let f = ahead(g.cam.yaw)
+    let lag = k.minus(g.cam.aim).dot(f)
+    if lag < -0.5 { g.cam.aim = g.cam.aim.plus(f.times(lag + 0.5)) }
+    let (back, high, tilt) = framing(g)
+    let quick = if g.d.g.mood == .Windup && g.d.g.mv == .Leap { 6.0f32 } else { 3.5 }
+    g.cam.back += (back - g.cam.back) * damp(quick)
+    g.cam.high += (high - g.cam.high) * damp(quick * 0.85)
+    g.cam.tilt += (tilt - g.cam.tilt) * damp(5.0)
+    let want_beside = if g.state == .Menu { 1.0f32 } else if g.state != .Playing && secs(g.clock - g.ended) > g.panel_after() - 0.6 { 1.0 } else { 0.0 }
+    g.beside += (want_beside - g.beside).clamp(-dt * 0.9, dt * 0.8)
+    if g.o.shot != 0 { g.cam.orbit += kit.turn_between(g.cam.orbit, kit.yaw_of(b.minus(k))) * damp(1.2) }
+    g.eye = view(g)
+}
+
+/// A wider lens on tall screens.
+fn lens_for(aspect: f32, base: f32) -> f32 { if aspect >= 1.3 { base } else { (base * (1.3 / aspect).pow(0.5)).min(90.0) } }
+fn tallness(aspect: f32) -> f32 { sat((1.3 - aspect) / 0.8) }
+
+/// Finds where the eye stands so that the knight's feet and the golem's crown both fit: behind, high, tilt.
+fn framing(g: Play) -> (f32, f32, f32) {
+    let c = g.cam
+    let tall = tallness(g.o.aspect)
+    let half = (kit.degrees(lens_for(g.o.aspect, CAM_LENS_DEG)) * 0.5).tan()
+    // thumbs cover the lower part of a tall screen
+    let lo = std.f32.atan2(lerp(CAM_FEET_AT, -0.42, tall) * half, 1.0)
+    let hi = std.f32.atan2(lerp(CAM_CROWN_AT, 0.58, tall) * half, 1.0)
+    let far = g.d.g.at.minus(c.aim).dot(ahead(c.yaw)).max(2.5)
+    let gm = g.d.g
+    let raised = (gm.mood == .Windup && gm.mv != .Sweep && gm.mv != .Leap) || (gm.mood == .Recover && gm.mv == .Embers && gm.t < 90)
+    let leaping = gm.mood == .Windup && gm.mv == .Leap
+    let top = CAM_CROWN_M + (if leaping { LEAP_HIGH_M + 0.5 } else if raised { 1.5 } else { 0.0 })
+    // the player's own tilt raises or lowers the eye
+    let own = c.pitch - CAM_PITCH_RAD
+    let back = CAM_BACK_M + tall * 1.0
+    let high = ((CAM_HEIGHT_M + tall * 1.4) * (1.0 + own * 1.6)).clamp(1.6, 11.0)
+    for _ in 0..6 {
+        let over = (std.f32.atan2(top - high, back + far) - std.f32.atan2(-high, back)) - (hi - lo)
+        if over <= 0.0 { break }
+        back = (back * (1.0 + over * 1.6)).min(14.0)
+        high *= 1.0 + over * 1.2
+    }
+    let e1 = std.f32.atan2(-high, back) - lo
+    let e2 = std.f32.atan2(top - high, back + far) - hi
+    (back, high, if e1 > e2 { lerp(e2, e1, 0.5) } else { lerp(e2, e1, 0.7) })
+}
+
+fn view(g: Play) -> kit.Camera {
+    if g.o.shot != 0 { return staged(g) }
+    let c = g.cam
+    let f = ahead(c.yaw)
+    let side = v3(-f.z, 0.0, f.x).times(CAM_SHOULDER_M * (1.0 - tallness(g.o.aspect)))
+    let from = c.aim.minus(f.times(c.back)).plus(side).plus(up(c.high))
+    // stay out of the columns' ring where it can, rising instead
+    let out = from.level().length()
+    if out > 19.5 { let s = 19.5 / out ; from = v3(from.x * s, from.y + (out - 19.5) * 0.6, from.z * s) }
+    let lens = lens_for(g.o.aspect, CAM_LENS_DEG) - c.kick * 2.5 * g.o.shake
+    let play = kit.camera(from, from.plus(kit.way_of(c.yaw, c.tilt).times(10.0)), lens)
+    if g.state == .Won {
+        // swing round to see the victor before the fallen colossus
+        let t = secs(g.clock - g.ended)
+        let mid = g.d.k.at.mix(g.d.g.at, 0.4).plus(up(1.7))
+        let a = kit.yaw_of(g.d.g.at.minus(g.d.k.at)) + 0.75 + t * 0.06
+        let eye = mid.plus(ahead(a).times(-9.5)).plus(up(0.6))
+        play = play.mix(kit.camera(eye, mid, lens_for(g.o.aspect, 50.0)), ease(0.4, 2.2, t))
+    }
+    if g.beside <= 0.0 { return play }
+    play.mix(beside_view(g), ease(0.0, 1.0, g.beside))
+}
+
+fn beside_view(g: Play) -> kit.Camera {
+    let t = secs(g.clock)
+    let portrait = g.o.aspect < 1.0
+    let side = kit.yaw_of(g.d.g.at.minus(g.d.k.at))
+    let apart = flat_dist(g.d.k.at, g.d.g.at)
+    let (from, to) = if g.state == .Won {
+        let to = g.d.k.at.mix(g.d.g.at, 0.6).plus(up(1.3))
+        (to.plus(ahead(side + 0.35 + (t * 0.1).sin() * 0.12).times(-(7.5 + apart * 0.6))).plus(up(2.4)), to)
+    } else if g.state == .Lost {
+        let to = g.d.k.at.mix(g.d.g.at, 0.7).plus(up(2.5))
+        (to.plus(ahead(side + 0.4 + (t * 0.1).sin() * 0.12).times(-(11.5 + apart * 0.6))).plus(up(1.0)), to)
+    } else {
+        let to = g.d.g.at.plus(v3(0.0, 2.6, 0.6))
+        (to.plus(v3(6.4 + (t * 0.15).sin() * 1.0, -0.8 + (t * 0.11).sin() * 0.3, 9.4)), to)
+    }
+    if portrait {
+        // on a tall screen the words go below and the scene above
+        let back = from.minus(to)
+        return kit.camera(to.plus(back.times(1.25)), to.minus(up(back.length() * 0.42)), 62.0)
+    }
+    kit.camera_beside(from, to, 50.0, 0.5)
+}
+
+/// Cameras for filmed demonstrations. a: angle, b: distance, c: drift.
+fn staged(g: Play) -> kit.Camera {
+    let o = g.o
+    if o.shot == 20 { return kit.camera(o.eye_from, o.eye_to, o.eye_lens) }
+    let k = g.d.k.at
+    let b = g.d.g.at.plus(up(g.d.g.lift * 0.5))
+    let mid = g.cam.aim.mix(b, 0.5)
+    let yaw = g.cam.orbit + o.shot_a + o.shot_c * o.shot_t
+    let dist = if o.shot_b > 0.0 { o.shot_b } else { 10.0 }
+    let around = ahead(yaw).times(-dist)
+    match o.shot {
+        // low orbit round the pair
+        1 => kit.camera(mid.level().plus(around).plus(up(1.3)), mid.plus(up(2.4)), 50.0)
+        // high and wide
+        2 => kit.camera(mid.level().plus(around).plus(up(dist * 0.75)), mid.plus(up(0.5)), 50.0)
+        // over the knight's shoulder, close
+        3 => kit.camera(k.plus(around).plus(up(1.5)).plus(ahead(yaw - 1.5708).times(0.9)), b.plus(up(3.0)), 55.0)
+        // looking up at the golem
+        4 => kit.camera(b.level().plus(around).plus(up(0.8)), b.plus(up(3.6)), 55.0)
+        // close on the knight
+        5 => kit.camera(k.plus(around).plus(up(1.2)), k.plus(up(1.2)).mix(b.plus(up(2.0)), 0.12), 45.0)
+        // from behind the golem
+        6 => kit.camera(b.level().minus(around).plus(up(5.5)), k.mix(b, 0.3).plus(up(1.0)), 55.0)
+        // the whole arena
+        7 => kit.camera(around.plus(up(dist * 0.35)), up(1.0), 50.0)
+        _ => kit.camera(mid.level().plus(around).plus(up(3.5)), mid.plus(up(2.0)), 42.0)
+    }
+}

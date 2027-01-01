@@ -1,0 +1,12 @@
+# Take a hit, then start over with R.
+seed 1
+expect state = menu
+tap begin
+expect state = playing
+until pips = 3 within 30s hold ahead
+expect sound.hurt >= 1
+tap restart
+expect pips = 4
+expect tries = 2
+expect ms < 100
+expect health = 1500

@@ -1,0 +1,228 @@
+namespace game
+
+/// A duel already under way, the knight `far` metres in front of the golem.
+priv fn facing(far: f32) -> Duel {
+    let d = Duel.new(3, true)
+    d.g.at = v3(0.0, 0.0, -3.0)
+    d.k.at = v3(0.0, 0.0, -3.0 + far)
+    d.g.enter(.Stalk, 100000)
+    d
+}
+priv fn idle(mut d: Duel, n: i32) { for _ in 0..n { d.step(Wish {}) } }
+priv fn fight(seed: u64, sloppy: i32) -> Duel {
+    let d = Duel.new(seed, false)
+    while !d.over && d.time < 60 * 240 { let w = pilot(d, sloppy) ; d.step(w) }
+    d
+}
+priv fn disc(at: kit.Vec3, wait: i32) -> Hazard { Hazard { form: .Disc, mv: .Slam, at, size: 3.0, wait } }
+
+test "every seed can be won by reading the marks" {
+    for seed in [1u64, 2, 3, 5, 8, 13, 21, 2027] {
+        let d = fight(seed, 0)
+        assert d.won
+        assert d.g.phase == 2
+        assert d.hits_taken <= 1
+        assert secs(d.time) > 25.0 && secs(d.time) < 150.0
+    }
+}
+
+test "a careless player still mostly wins" {
+    let wins = 0i32
+    for seed in [4u64, 6, 9, 11] { if fight(seed, 9).won { wins += 1 } }
+    assert wins >= 3
+}
+
+test "standing still loses" {
+    let d = Duel.new(1, false)
+    while !d.over && d.time < 60 * 120 { d.step(Wish {}) }
+    assert d.over && !d.won
+    assert d.k.pips == 0 && d.hits_taken == KNIGHT_PIPS
+}
+
+test "the same seed gives the same duel" {
+    let a = fight(7, 5)
+    let b = fight(7, 5)
+    assert a.time == b.time && a.g.health == b.g.health && a.landed == b.landed
+}
+
+test "every danger mark stands for exactly 0.7 seconds" {
+    assert ticks(DANGER_S) == 42
+    for phase in [1i32, 2] {
+        for n in 0i32..6 {
+            for quick in [false, true] {
+                let d = facing(5.0)
+                d.g.phase = phase
+                d.begin_move(move_of(n), quick)
+                let marked = -1i32
+                let landed = -1i32
+                for i in 0i32..200 {
+                    d.step(Wish {})
+                    for e in d.events {
+                        if e.kind == .Lock { marked = i }
+                        if landed < 0 && marked >= 0 && (match e.kind { .Slam | .Sweep | .Quake | .Fissure | .Leap | .Ember => true, _ => false }) { landed = i }
+                    }
+                    if landed >= 0 { break }
+                }
+                assert marked > 0
+                assert landed - marked == ticks(DANGER_S)
+            }
+        }
+    }
+}
+
+test "a roll is safe for its window and covers its distance" {
+    let d = facing(9.0)
+    let from = d.k.at
+    d.step(Wish { go: kit.RIGHT, roll: true })
+    assert d.k.act == .Roll && d.k.safe()
+    idle(mut d, ticks(ROLL_SAFE_S) - 2)
+    assert d.k.safe()
+    idle(mut d, 1)
+    assert !d.k.safe()
+    idle(mut d, ticks(ROLL_S))
+    assert d.k.act == .Free
+    assert (flat_dist(from, d.k.at) - ROLL_DIST_M).abs() < 0.6
+}
+
+test "a late roll through a blow is a perfect dodge and charges the next strike" {
+    let d = facing(4.0)
+    d.mark(disc(d.k.at, 6))
+    d.step(Wish { go: kit.RIGHT, roll: true })
+    idle(mut d, 8)
+    assert d.k.pips == KNIGHT_PIPS && d.perfects == 1 && d.k.riposte > 0
+    d.g.enter(.Recover, 200)
+    d.k.at = d.g.at.plus(v3(0.0, 0.0, 3.6))
+    idle(mut d, 30)
+    d.step(Wish { strike: true })
+    idle(mut d, 10)
+    assert d.g.health == GOLEM_HEALTH - STRIKE_DAMAGE * 2
+    assert d.k.riposte == 0
+}
+
+test "a blow costs one pip and grants mercy" {
+    let d = facing(6.0)
+    d.mark(disc(d.k.at, 2))
+    idle(mut d, 4)
+    assert d.k.pips == KNIGHT_PIPS - 1 && d.k.act == .Hurt
+    d.mark(disc(d.k.at, 5))
+    idle(mut d, 10)
+    assert d.k.pips == KNIGHT_PIPS - 1
+    idle(mut d, ticks(MERCY_S))
+    d.mark(disc(d.k.at, 2))
+    idle(mut d, 4)
+    assert d.k.pips == KNIGHT_PIPS - 2
+}
+
+test "a press shortly before it is allowed is kept" {
+    let d = facing(8.0)
+    d.k.act = .Hurt
+    d.k.t = ticks(HURT_S) - ticks(BUFFER_S) + 3
+    d.step(Wish { go: kit.RIGHT, roll: true })
+    assert d.k.act == .Hurt
+    idle(mut d, ticks(BUFFER_S))
+    assert d.k.act == .Roll
+}
+
+test "strikes land in the recovery and only chip the guard" {
+    let d = facing(3.8)
+    d.step(Wish { strike: true })
+    idle(mut d, ticks(STRIKE_HIT_S))
+    let chipped = GOLEM_HEALTH - d.g.health
+    assert chipped > 0 && chipped < STRIKE_DAMAGE / 2
+    idle(mut d, 60)
+    d.g.enter(.Recover, 300)
+    let before = d.g.health
+    for _ in 0i32..80 { d.step(Wish { strike: d.time % 5 == 0 && d.landed < 3 }) }
+    assert d.landed == 3
+    assert before - d.g.health == STRIKE_DAMAGE * 2 + FINISH_DAMAGE
+}
+
+test "chipping never ends a phase; a clean strike begins the second" {
+    let d = facing(3.8)
+    d.g.health = PHASE_TWO_HEALTH + 2
+    d.step(Wish { strike: true })
+    idle(mut d, 60)
+    assert d.g.health == PHASE_TWO_HEALTH + 1 && d.g.phase == 1
+    d.k.pips = 2
+    d.g.enter(.Recover, 200)
+    d.step(Wish { strike: true })
+    idle(mut d, 10)
+    assert d.g.phase == 2 && d.g.mood == .Shift && d.g.health == PHASE_TWO_HEALTH
+    idle(mut d, ticks(1.2))
+    assert d.k.pips == 2 + SHIFT_HEAL
+}
+
+test "the last strike wins" {
+    let d = facing(3.8)
+    d.g.phase = 2 ; d.g.health = 10
+    d.g.enter(.Recover, 200)
+    d.step(Wish { strike: true })
+    idle(mut d, 10)
+    assert d.over && d.won && d.g.health == 0
+}
+
+test "zones know inside from outside" {
+    let o = kit.Vec3 {}
+    let lane = Hazard { form: .Lane, mv: .Fissure, at: o, size: 10.0, half: 1.0, wait: 1 }
+    assert lane.holds(v3(0.5, 0.0, -5.0)) && !lane.holds(v3(2.0, 0.0, -5.0)) && !lane.holds(v3(0.0, 0.0, 2.0))
+    let arc = Hazard { form: .Arc, mv: .Sweep, at: o, size: 6.0, half: 1.2, wait: 1 }
+    assert arc.holds(v3(1.0, 0.0, -4.0)) && !arc.holds(v3(0.0, 0.0, 4.0)) && !arc.holds(v3(0.0, 0.0, -7.0))
+    let wave = Hazard { form: .Wave, mv: .Quake, at: o, size: 17.0, half: 3.0, wait: -30 }
+    assert wave.holds(v3(8.0, 0.0, 0.0)) && !wave.holds(v3(5.0, 0.0, 0.0))
+}
+
+test "nobody leaves the ring or stands inside the other" {
+    let d = facing(4.0)
+    d.k.at = d.g.at
+    d.step(Wish {})
+    assert flat_dist(d.k.at, d.g.at) >= GOLEM_BODY_M + KNIGHT_BODY_M - 0.01
+    for _ in 0i32..300 { d.step(Wish { go: kit.RIGHT }) }
+    assert d.k.at.length() <= ARENA_RADIUS_M + 0.01
+}
+
+test "running reaches full speed quickly and stops sooner" {
+    let d = facing(10.0)
+    for _ in 0..(ticks(RUN_ACCEL_S) + 1) { d.step(Wish { go: kit.RIGHT }) }
+    assert d.k.vel.length() > RUN_SPEED_MPS * 0.99
+    idle(mut d, ticks(RUN_STOP_S) + 1)
+    assert d.k.vel.length() < 0.01
+}
+
+test "the menu waits, a hit holds time, and restart begins anew" {
+    let r = kit.run<Play>(7, 0)
+    for _ in 0..60 { r.step(kit.Moves {}) }
+    assert r.game.state == .Menu && r.game.d.time == 0
+    r.step(kit.Moves { held: kit.holding([A_BEGIN]) })
+    assert r.game.state == .Playing
+    r.game.d.mark(disc(r.game.d.k.at, 0))
+    r.step(kit.Moves {})
+    let t = r.game.d.time
+    for _ in 0..ticks(HITSTOP_HURT_S) { r.step(kit.Moves {}) }
+    assert r.game.d.time == t
+    r.step(kit.Moves {})
+    assert r.game.d.time == t + 1
+    r.step(kit.Moves { held: kit.holding([A_RESTART]) })
+    assert r.game.d.time == 0 && r.game.d.k.pips == KNIGHT_PIPS && r.game.tries == 2
+}
+
+test "the camera keeps both fighters in view" {
+    for aspect in [1.7778f32, 1.3333, 0.46] {
+        for far in [3.6f32, 6.0, 12.0] {
+            let g = fresh(1, 0)
+            g.hear("duel aspect $aspect")
+            g.hear("duel place 0 ${far - 5.0} 0 -5 5")
+            let eye = view(g)
+            let .Some((_, feet)) = eye.shows(g.d.k.at, aspect) else { assert false ; return }
+            let .Some((_, crown)) = eye.shows(g.d.g.at.plus(up(6.0)), aspect) else { assert false ; return }
+            assert feet > -0.95 && feet < 0.0
+            assert crown < 0.95 && crown > 0.0
+        }
+    }
+}
+
+test "odd words from the page change nothing harmful" {
+    let g = fresh(1, 0)
+    for line in ["", "duel", "nonsense", "duel aspect nan", "duel aspect 0", "duel pips 99", "duel health -5", "duel force 77", "duel shot 99", "duel rate 0", "duel place 1e30 5 5 5", "duel fury x", "duel eye", "duel again -4"] { g.hear(line) }
+    assert g.o.aspect >= 0.3 && g.d.k.pips == 4 && g.d.g.health >= 1
+    assert g.d.k.at.length() <= ARENA_RADIUS_M + 0.01
+}

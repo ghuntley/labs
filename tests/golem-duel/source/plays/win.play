@@ -1,0 +1,430 @@
+# Written by orc play --auto
+seed 1
+level medium
+hold begin 1
+hold ahead 45
+hold right 33
+hold ahead 3
+hold right 3
+hold ahead 4
+hold right 6
+hold ahead 4
+hold right 5
+hold ahead 3
+hold right 2
+hold ahead 7
+hold right+ahead 20
+hold right 44
+wait 31
+hold right+roll 1
+hold right 26
+hold right+back 10
+hold ahead 37
+wait 1
+hold strike 1
+wait 3
+hold strike 1
+wait 1
+hold strike 1
+wait 1
+hold strike 1
+wait 1
+hold strike 1
+wait 11
+hold strike 1
+wait 18
+hold strike 1
+wait 3
+hold strike 1
+wait 20
+hold back 8
+hold right+back 21
+hold right 39
+hold right+ahead 5
+hold left+back 7
+wait 31
+hold right+back+roll 1
+hold right+back 36
+hold ahead+roll 1
+hold ahead 41
+hold strike 1
+wait 3
+hold strike 1
+wait 1
+hold strike 1
+wait 1
+hold strike 1
+wait 1
+hold strike 1
+wait 11
+hold strike 1
+wait 15
+hold back 8
+hold left+back 15
+hold left 35
+hold ahead 3
+hold left+ahead 15
+hold left 2
+hold left+ahead 3
+hold left 2
+hold left+ahead 3
+hold left 3
+hold left+ahead 5
+hold left 3
+wait 6
+hold right+ahead 3
+wait 22
+hold left+roll 1
+hold left 20
+hold left+back 7
+hold right+ahead 2
+hold ahead 32
+wait 1
+hold strike 1
+wait 3
+hold strike 1
+wait 1
+hold strike 1
+wait 12
+hold strike 1
+wait 18
+hold strike 1
+wait 3
+hold strike 1
+wait 21
+hold strike 1
+wait 1
+hold back 8
+hold left+back 12
+hold right+back 26
+hold right 6
+hold ahead 6
+hold right+ahead 6
+hold right+back 1
+hold right+ahead 1
+hold right+back 1
+hold right+ahead 2
+hold right+back 1
+hold right+ahead 1
+hold right+back 1
+hold right+ahead 1
+hold right+back 1
+hold right+ahead 2
+hold right+back 2
+hold right+ahead 4
+hold right+back 2
+hold right+ahead 3
+hold right 2
+hold right+ahead 3
+hold right 1
+wait 31
+hold right+roll 1
+hold right 21
+hold right+back 15
+hold ahead 32
+hold strike 1
+wait 3
+hold strike 1
+wait 1
+hold strike 1
+wait 1
+hold strike 1
+wait 1
+hold strike 1
+wait 11
+hold strike 1
+wait 18
+hold strike 1
+wait 3
+hold strike 1
+wait 2
+hold back 14
+hold right+back 33
+hold right 29
+hold right+ahead 5
+hold right 3
+hold right+ahead 3
+hold right 2
+hold right+ahead 2
+hold right 2
+hold right+ahead 3
+hold right 1
+wait 13
+hold ahead 14
+wait 4
+hold right+roll 1
+hold right 23
+hold right+back 13
+hold ahead 31
+hold strike 1
+wait 3
+hold strike 1
+wait 1
+hold strike 1
+wait 1
+hold strike 1
+wait 1
+hold strike 1
+wait 11
+hold strike 1
+wait 18
+hold strike 1
+wait 3
+hold strike 1
+wait 21
+hold strike 1
+wait 5
+hold back 11
+hold left+back 32
+hold left 25
+hold left+ahead 4
+hold left 2
+hold left+ahead 2
+hold left 2
+hold left+ahead 2
+hold left 2
+hold left+ahead 3
+hold left 2
+hold left+ahead 1
+wait 14
+hold ahead 15
+wait 2
+hold right+back+roll 1
+hold right+back 35
+hold ahead 39
+wait 3
+hold strike 1
+wait 3
+hold strike 1
+wait 1
+hold strike 1
+wait 1
+hold strike 1
+wait 1
+hold strike 1
+wait 11
+hold strike 1
+wait 18
+hold strike 1
+wait 3
+hold strike 1
+wait 2
+hold back 70
+hold right 25
+hold ahead 20
+hold right 31
+hold ahead 3
+hold right 3
+hold ahead 4
+hold right 5
+hold ahead 3
+hold right 3
+hold ahead 3
+hold right 2
+hold ahead 2
+hold right 3
+hold ahead 4
+hold right 5
+hold ahead 3
+hold right 3
+hold ahead 4
+hold right 4
+hold ahead 10
+hold right+ahead 23
+hold right 16
+hold right+ahead 6
+hold right 2
+hold right+ahead 1
+hold right 1
+hold right+ahead 2
+hold right 2
+hold right+ahead 3
+hold right 3
+hold right+ahead 4
+hold right 3
+hold right+ahead 4
+hold right 1
+hold left+ahead 1
+hold right+ahead 7
+wait 23
+hold right+ahead+roll 1
+hold right+ahead 10
+hold right 18
+hold right+back 9
+hold left+ahead 16
+hold ahead 10
+hold strike 1
+wait 3
+hold strike 1
+wait 1
+hold strike 1
+wait 1
+hold strike 1
+wait 1
+hold strike 1
+wait 11
+hold strike 1
+wait 18
+hold strike 1
+wait 3
+hold strike 1
+wait 21
+hold strike 1
+wait 7
+hold back 11
+hold right+back 32
+hold right 29
+hold right+ahead 6
+hold right 3
+hold right+ahead 3
+hold right 2
+hold right+ahead 3
+hold right 3
+hold right+ahead 3
+hold right 2
+hold right+ahead 2
+hold right 1
+hold right+ahead 1
+hold right 1
+hold right+ahead 1
+hold right 1
+hold right+ahead 2
+hold ahead 8
+hold right+ahead 1
+wait 22
+hold ahead+roll 1
+hold ahead 8
+hold right+ahead 16
+hold right 13
+hold left 1
+hold left+ahead 24
+wait 1
+hold strike 1
+wait 3
+hold strike 1
+wait 1
+hold strike 1
+wait 1
+hold strike 1
+wait 1
+hold strike 1
+wait 11
+hold strike 1
+wait 18
+hold strike 1
+wait 3
+hold strike 1
+wait 21
+hold strike 1
+wait 7
+hold back 11
+hold left+back 36
+hold left 21
+hold left+ahead 4
+hold left 2
+hold ahead 2
+hold left+ahead 13
+hold ahead 8
+hold ahead+roll 1
+hold ahead 21
+hold right+back 5
+hold right 5
+hold right+back 2
+hold right 5
+hold right+back 4
+hold right+back+roll 1
+hold right+back 23
+hold left+ahead 16
+hold left 2
+hold left+ahead 5
+hold left+ahead+roll 1
+hold left+ahead 21
+wait 2
+hold strike 1
+wait 3
+hold strike 1
+wait 1
+hold strike 1
+wait 12
+hold strike 1
+wait 18
+hold strike 1
+wait 3
+hold strike 1
+wait 21
+hold strike 1
+wait 15
+hold strike 1
+wait 2
+hold back 11
+hold right+back 29
+hold right 23
+hold right+ahead 5
+hold right 2
+wait 14
+hold ahead 15
+wait 2
+hold right+roll 1
+hold right 24
+hold right+back 12
+wait 17
+hold ahead 21
+hold ahead+roll 1
+hold ahead 30
+wait 3
+hold strike 1
+wait 3
+hold strike 1
+wait 1
+hold strike 1
+wait 1
+hold strike 1
+wait 1
+hold strike 1
+wait 6
+hold back 8
+hold right+back 40
+hold right 10
+wait 31
+hold right+back+roll 1
+hold right+back 36
+hold ahead+roll 1
+hold ahead 32
+wait 2
+hold strike 1
+wait 3
+hold strike 1
+wait 1
+hold strike 1
+wait 1
+hold strike 1
+wait 1
+hold strike 1
+wait 11
+hold strike 1
+wait 18
+hold strike 1
+wait 3
+hold strike 1
+wait 2
+hold back 14
+hold right+back 5
+hold left+back 28
+hold left 21
+wait 31
+hold left+back+roll 1
+hold left+back 36
+hold ahead 24
+wait 26
+hold left+roll 1
+hold left 35
+hold ahead+roll 1
+hold ahead 28
+wait 1
+hold strike 1
+wait 3
+expect state = won
+expect phase = 2
+expect health = 0
+wait 4s
+expect panel = true

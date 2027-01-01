@@ -1,0 +1,136 @@
+/// Every number that decides how the duel feels. Times are seconds, lengths metres, angles radians unless named.
+/// The world advances in fixed steps of 1/60 s; `ticks` turns a time into whole steps.
+namespace game
+
+fn ticks(seconds: f32) -> i32 { (seconds * 60.0).round().to_i32() }
+fn secs(steps: i32) -> f32 { steps.to_f32() / 60.0 }
+
+// ---- arena
+const ARENA_RADIUS_M: f32 = 13.0
+const GOLEM_ARENA_RADIUS_M: f32 = 10.2
+const KNIGHT_START_Z_M: f32 = 8.0
+const GOLEM_START_Z_M: f32 = -4.5
+
+// ---- knight: body and running
+const KNIGHT_PIPS: i32 = 4
+const KNIGHT_BODY_M: f32 = 0.4
+/// Smaller than the drawn body, so a near miss is a miss.
+const KNIGHT_HURT_M: f32 = 0.22
+const RUN_SPEED_MPS: f32 = 6.4
+const RUN_ACCEL_S: f32 = 0.09
+const RUN_STOP_S: f32 = 0.06
+const TURN_RATE_RPS: f32 = 18.0
+
+// ---- knight: roll
+const ROLL_S: f32 = 0.50
+const ROLL_DIST_M: f32 = 4.8
+/// Invulnerable from the first step of the roll until here.
+const ROLL_SAFE_S: f32 = 0.38
+/// From here a strike may cut the roll short.
+const ROLL_CANCEL_S: f32 = 0.36
+const ROLL_REST_S: f32 = 0.10
+const BUFFER_S: f32 = 0.22
+/// A roll begun this close before the blow lands earns a riposte.
+const PERFECT_S: f32 = 0.24
+const PERFECT_NEAR_M: f32 = 1.2
+const RIPOSTE_S: f32 = 3.0
+const RIPOSTE_MULT: f32 = 2.0
+
+// ---- knight: strikes
+const STRIKE_REACH_M: f32 = 1.9
+const STRIKE_MAGNET_M: f32 = 3.6
+const STRIKE_LUNGE_M: f32 = 2.4
+const STRIKE_HIT_S: f32 = 0.07
+const STRIKE_CHAIN_S: f32 = 0.27
+const STRIKE_S: f32 = 0.42
+const FINISH_HIT_S: f32 = 0.12
+const FINISH_S: f32 = 0.62
+const COMBO_KEEP_S: f32 = 0.35
+const STRIKE_DAMAGE: i32 = 30
+const FINISH_DAMAGE: i32 = 50
+/// Share of the damage that gets through while the golem is guarded.
+const GUARD_SHARE: f32 = 0.2
+
+// ---- knight: being hit
+const HURT_S: f32 = 0.45
+const HURT_PUSH_MPS: f32 = 11.0
+const MERCY_S: f32 = 1.4
+
+// ---- golem
+const GOLEM_HEALTH: i32 = 1500
+const PHASE_TWO_HEALTH: i32 = 750
+const GOLEM_BODY_M: f32 = 2.1
+/// The golem reaches further ahead and to the sides than behind.
+const GOLEM_FRONT_M: f32 = 0.7
+const GOLEM_SIDE_M: f32 = 0.5
+const GOLEM_WALK_MPS: f32 = 3.6
+const GOLEM_WALK2_MPS: f32 = 4.6
+const GOLEM_TURN_RPS: f32 = 2.6
+const GOLEM_TRACK_RPS: f32 = 3.4
+const WAKE_S: f32 = 1.8
+const WAKE_AGAIN_S: f32 = 0.8
+const SHIFT_S: f32 = 3.0
+/// Pips given back when the second phase begins.
+const SHIFT_HEAL: i32 = 1
+
+/// Every danger mark stands fixed on the floor for exactly this long before the blow lands.
+const DANGER_S: f32 = 0.7
+/// How long a landed blow stays harmful.
+const ACTIVE_S: f32 = 0.10
+const IDLE_S: f32 = 0.75
+const IDLE2_S: f32 = 0.40
+const IDLE_JITTER_S: f32 = 0.35
+const CHASE_MOST_S: f32 = 2.6
+const MELEE_RANGE_M: f32 = 6.2
+const FAR_RANGE_M: f32 = 9.0
+
+const SLAM_AHEAD_M: f32 = 3.6
+const SLAM_RADIUS_M: f32 = 3.1
+const SWEEP_RADIUS_M: f32 = 6.4
+const SWEEP_HALF_RAD: f32 = 1.35
+const QUAKE_RADIUS_M: f32 = 3.6
+const WAVE_SPEED_MPS: f32 = 10.0
+const WAVE_HALF_M: f32 = 0.45
+const WAVE_REACH_M: f32 = 17.0
+const WAVE_GAP_S: f32 = 0.9
+const FISSURE_LEN_M: f32 = 18.0
+const FISSURE_HALF_M: f32 = 1.5
+const LEAP_RADIUS_M: f32 = 3.8
+const LEAP_HIGH_M: f32 = 4.0
+const EMBER_RADIUS_M: f32 = 2.3
+const EMBER_GAP_S: f32 = 0.4
+const EMBER_COUNT: i32 = 4
+
+// ---- feel
+const HITSTOP_LIGHT_S: f32 = 0.05
+const HITSTOP_HEAVY_S: f32 = 0.10
+const HITSTOP_HURT_S: f32 = 0.13
+const HITSTOP_KILL_S: f32 = 0.20
+const SLOWMO_RATE: f32 = 0.35
+const SLOWMO_PERFECT_S: f32 = 0.30
+const SLOWMO_KILL_S: f32 = 1.1
+const SHAKE_DRAIN_PER_S: f32 = 1.6
+const SHAKE_MOST_RAD: f32 = 0.028
+const FLASH_S: f32 = 0.10
+
+// ---- camera
+/// How far behind the knight and how high the eye stands.
+const CAM_BACK_M: f32 = 6.0
+const CAM_HEIGHT_M: f32 = 4.6
+const CAM_PITCH_RAD: f32 = 0.24
+const CAM_LENS_DEG: f32 = 58.0
+/// Where the knight's feet and the golem's crown may come to lie, -1 bottom to 1 top of the picture.
+const CAM_FEET_AT: f32 = -0.78
+const CAM_CROWN_AT: f32 = 0.68
+const CAM_CROWN_M: f32 = 6.4
+/// The eye stands a little to the side, so the knight hides less of the golem.
+const CAM_SHOULDER_M: f32 = 0.9
+const CAM_FOLLOW_K: f32 = 9.0
+const CAM_LOCK_K: f32 = 2.6
+const CAM_FREE_S: f32 = 1.6
+const CAM_KEY_RPS: f32 = 2.4
+
+// ---- flow
+const END_PANEL_S: f32 = 1.6
+const WIN_PANEL_S: f32 = 3.2
+const RETRY_GUARD_S: f32 = 0.5

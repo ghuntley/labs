@@ -1,0 +1,326 @@
+/// Danger on the floor, and what blows leave behind.
+namespace game
+
+fn mark(mut p: kit.Picture, s: u32, at: kit.Vec3, yaw: f32, size: kit.Vec3, color: kit.Color, glow: f32) {
+    if size.x < 0.01 || size.z < 0.01 { return }
+    p.add(kit.Thing { shape: .Own(s), at, turn: ry(yaw), size, color, glow, rough: 1.0, casts: false, shaded: false, lights: false })
+}
+fn flat(r: f32) -> kit.Vec3 { v3(r, 1.0, r) }
+fn halo(mut p: kit.Picture, at: kit.Vec3, r: f32, a0: f32, a1: f32, n: i32, w: f32, color: kit.Color, bright: f32) {
+    let prev = at.plus(ahead(a0).times(r))
+    for i in 1..=n {
+        let q = at.plus(ahead(lerp(a0, a1, i.to_f32() / n.to_f32())).times(r))
+        strand(mut p, prev, q, w, color, bright, 1.0)
+        prev = q
+    }
+}
+fn scorch(mut p: kit.Picture, at: kit.Vec3, yaw: f32, w: f32, l: f32, color: kit.Color, fade: f32, seed: i32, kind: kit.DecalKind) {
+    if fade <= 0.01 { return }
+    p.decal(kit.Decal { at, kind, turn: ry(yaw), size: v3(w, 0.3, l), color, fade: sat(fade), seed: (seed % 100000).to_u32() })
+}
+
+fn draw_zones(g: Play, mut p: kit.Picture, t: f32) {
+    // keeps the marking shaders ready from the first picture on
+    scorch(mut p, v3(0.0, 0.0, 0.0), 0.0, 3.0, 3.0, kit.rgb(0x2A1C14), 0.25, 1, .Scorch)
+    for h in g.d.hazards {
+        let k = sat(1.0 - h.wait.to_f32() / ticks(DANGER_S).to_f32())
+        let born = ease(0.0, 0.12, k)
+        let urgent = ease(0.6, 1.0, k)
+        let pulse = 0.85 + 0.15 * (t * 30.0).sin()
+        let col = kit.rgb(DANGER).mix(kit.rgb(DANGER_HOT), urgent * 0.6)
+        let glow = (1.3 + urgent * 0.9) * pulse
+        let y = h.at.plus(up(0.04))
+        let lift = h.at.plus(up(0.12))
+        if h.form == .Wave {
+            if h.wait > 0 {
+                // the second wave announces itself at the golem's feet
+                if h.wait <= ticks(DANGER_S) && g.d.g.mood == .Recover { mark(mut p, S_RING, y, 0.0, flat(h.half * (0.6 + 0.4 * k)), col, glow) ; halo(mut p, lift, h.half, 0.0, 6.2832, 40, 0.5, col, 1.6 * k) }
+                continue
+            }
+            let r = h.wave_r()
+            let end = 1.0 - ease(h.size - 3.0, h.size, r)
+            p.add(kit.Thing { shape: .Own(S_WALL), at: h.at, turn: ry(h.id.to_f32()), size: v3(r, 0.55 * end + 0.01, r), color: kit.rgb(0xFF6A20), glow: 1.6, rough: 1.0, casts: false, shaded: false, lights: false })
+            mark(mut p, S_RING, y, 0.0, flat(r + 0.3), kit.rgb(0xFFA040), 2.0 * end)
+            halo(mut p, h.at.plus(up(0.3)), r, 0.0, 6.2832, 64, 0.9, kit.rgb(0xFF7020), 2.2 * end)
+            let n = if g.level == 0 { 16i32 } else { 32 }
+            for i in 0..n {
+                let a = (i.to_f32() + chance(i, h.id)) / n.to_f32() * 6.2832
+                let d = ahead(a)
+                let q = h.at.plus(d.times(r))
+                if q.length() > 15.0 { continue }
+                let hop = ((t * 9.0 + i.to_f32()).sin() * 0.5 + 0.5)
+                p.add(kit.Thing { shape: .Own(S_SPIKE), at: q, turn: kit.turn_from_to(kit.UP, kit.UP.plus(d.times(0.5)).unit()), size: v3(1.1, (0.35 + hop * 0.45) * end + 0.01, 1.1), color: kit.rgb(0x6A5040), stuff: .Stone, rough: 0.9, casts: false })
+                let s = h.at.plus(d.times(r - 0.8)).plus(up(0.5))
+                p.sprite(kit.Sprite { look: .Smoke, at: s, tail: s, size: 1.8, color: kit.rgb(DUST), fade: 0.4 * end, kind: chance(i, 3) })
+            }
+            continue
+        }
+        if h.wait <= 0 { continue }
+        match h.form {
+            .Disc => {
+                let r = h.size * lerp(0.85, 1.0, born)
+                scorch(mut p, h.at, 0.0, r * 2.5, r * 2.5, kit.rgb(0x5A0C04), 0.55 * born, h.id, .Scorch)
+                mark(mut p, S_RING, y, 0.0, flat(r), col, glow)
+                mark(mut p, S_TICKS, y, t * 0.6, flat(r), col, glow * 0.7)
+                mark(mut p, S_DISC_FILL, y.plus(up(0.005)), 0.0, flat(r * k), kit.rgb(0xC8280C), 0.7 + urgent * 0.6)
+                mark(mut p, S_RING_THIN, y.plus(up(0.01)), 0.0, flat(r * k), kit.rgb(0xFFB060), 2.0)
+                halo(mut p, lift, r, 0.0, 6.2832, 48, 0.4, col, 1.4 + urgent * 1.0)
+                if h.mv == .Embers {
+                    // the ember falls
+                    let fall = h.at.plus(v3(1.5 * (1.0 - k), 14.0 * (1.0 - in2(k)) + 0.3, 0.0))
+                    p.add(kit.Thing { shape: .Own(S_CHIP), at: fall, turn: rx(t * 7.0).then(ry(t * 5.0)), size: even(0.9), color: kit.rgb(0xFF7020), glow: 2.0, casts: false, lights: false })
+                    glowdot(mut p, fall, 2.6, kit.rgb(0xFF7020), 1.5, 1.0)
+                    ray(mut p, fall, fall.plus(v3(0.6, 5.5, 0.0)), 1.0, kit.rgb(0xFF7020), 1.8, 1.0)
+                    ray(mut p, fall, fall.plus(v3(0.3, 2.8, 0.0)), 0.35, kit.rgb(0xFFC070), 2.5, 1.0)
+                }
+                if h.mv == .Leap { scorch(mut p, h.at, 0.0, r * (1.0 + 1.4 * k), r * (1.0 + 1.4 * k), kit.rgb(0x000000), 0.3 + 0.5 * k, 3, .Scorch) }
+            }
+            .Arc => {
+                let r = h.size
+                mark(mut p, S_ARC, y, h.yaw, flat(r), col, glow)
+                mark(mut p, S_ARC_FILL, y.plus(up(0.005)), h.yaw, flat(r * lerp(0.3, 1.0, k)), kit.rgb(0xC8280C), 0.7 + urgent * 0.6)
+                mark(mut p, S_ARC, y.plus(up(0.01)), h.yaw, flat(r * lerp(0.3, 1.0, k)), kit.rgb(0xFFB060), 1.6)
+                halo(mut p, lift, r, h.yaw - h.half, h.yaw + h.half, 36, 0.4, col, 1.4 + urgent * 1.0)
+                for s in [-1.0f32, 1.0] { let d = ahead(h.yaw + s * h.half) ; streak(mut p, lift.plus(d.times(r * 0.25)), lift.plus(d.times(r)), 0.45, col, 0.6 + urgent * 0.5, 1.0) }
+                for i in [-1i32, 0, 1] { scorch(mut p, h.at.plus(ahead(h.yaw + i.to_f32() * 0.85).times(r * 0.62)), 0.0, 5.0, 5.0, kit.rgb(0x5A0C04), 0.45 * born, h.id + i + 1, .Scorch) }
+            }
+            .Lane => {
+                let f = ahead(h.yaw)
+                let s = v3(-f.z, 0.0, f.x).times(h.half)
+                mark(mut p, S_LANE, y, h.yaw, v3(h.half, 1.0, h.size), col, glow)
+                mark(mut p, S_LANE_FILL, y.plus(up(0.005)), h.yaw, v3(h.half, 1.0, h.size * k), kit.rgb(0xC8280C), 0.8 + urgent * 0.6)
+                mark(mut p, S_RIFT, y.plus(up(0.01)), h.yaw, v3(h.half * 0.5, 1.0, h.size * k), kit.rgb(0xFF7020), 1.5)
+                for e in [-1.0f32, 1.0] { streak(mut p, lift.plus(s.times(e)), lift.plus(s.times(e)).plus(f.times(h.size)), 0.45, col, 0.6 + urgent * 0.5, 1.0) }
+                let front = lift.plus(f.times(h.size * k))
+                streak(mut p, front.minus(s), front.plus(s), 0.4, kit.rgb(0xFFB060), 1.6, 1.0)
+                scorch(mut p, h.at.plus(f.times(h.size * 0.5)), h.yaw, h.half * 2.6, h.size * 1.15, kit.rgb(0x5A0C04), 0.5 * born, h.id, .Scorch)
+            }
+            .Wave => {}
+        }
+    }
+}
+
+/// Dust rolling outward over the floor.
+fn dust_ring(mut p: kit.Picture, id: i32, at: kit.Vec3, age: f32, reach: f32, n: i32, size: f32, life: f32) {
+    if age > life || age < 0.0 { return }
+    let k = age / life
+    for i in 0..n {
+        let a = (i.to_f32() + chance(i, id)) / n.to_f32() * 6.2832
+        let far = reach * (0.55 + 0.5 * chance(i, id + 7)) * out3(k * 1.3)
+        let q = at.plus(ahead(a).times(far)).plus(up(size * 0.4 + k * size * (0.6 + chance(i, id + 9))))
+        p.sprite(kit.Sprite { look: .Smoke, at: q, tail: q, size: size * (0.8 + 1.6 * k) * (0.7 + 0.6 * chance(i, id + 5)), color: kit.rgb(DUST), fade: (k * 10.0).min(1.0) * (1.0 - k) * 0.7, kind: chance(i, id + 1) })
+    }
+}
+/// Chips thrown up that fall and rest a while.
+fn chips(mut p: kit.Picture, id: i32, at: kit.Vec3, way: kit.Vec3, age: f32, n: i32, speed: f32, size: f32, color: u32, rest: f32) {
+    if age > rest || age < 0.0 { return }
+    for i in 0..n {
+        let a = chance(i, id) * 6.2832
+        let v = ahead(a).times(speed * (0.3 + 0.7 * chance(i, id + 1))).plus(way.times(speed * 0.6))
+        let vy = speed * (0.6 + 0.8 * chance(i, id + 2))
+        let s = size * (0.4 + chance(i, id + 3))
+        let h0 = at.y.max(0.0)
+        let land = (vy + (vy * vy + 36.0 * h0).sqrt()) / 18.0
+        let u = age.min(land)
+        let q = at.plus(v.times(u)).plus(up(vy * u - 9.0 * u * u))
+        let shrink = 1.0 - ease(rest - 0.4, rest, age)
+        let axis = v3(chance(i, id + 4) - 0.5, 0.5, chance(i, id + 5) - 0.5).unit()
+        if shrink > 0.02 { p.add(kit.Thing { shape: .Own(S_CHIP), at: v3(q.x, q.y.max(s * 0.2), q.z), turn: kit.turn_about(axis, u * 12.0 + a), size: even(s * shrink), color: kit.rgb(color), stuff: .Stone, rough: 0.9, casts: false }) }
+    }
+}
+fn impact(g: Play, mut p: kit.Picture, f: Fx, age: f32, r: f32, big: f32) {
+    let seed = f.id.to_u64()
+    let few = g.level == 0
+    let fl = 0.4 + 0.6 * g.o.flash
+    let heat = 1.0 - ease(0.1, 1.8, age)
+    let stay = 1.0 - ease(fx_life(f.kind) - 2.0, fx_life(f.kind), age)
+    scorch(mut p, f.at, 0.0, r * 2.3, r * 2.3, kit.rgb(0x1E140E), 0.6 * stay, f.id, .Scorch)
+    scorch(mut p, f.at, 0.0, r * 2.0, r * 2.0, kit.rgb(0x140C08), 0.9 * stay, f.id, .Crack)
+    if heat > 0.08 { mark(mut p, S_CRACKS, f.at.plus(up(0.03)), f.id.to_f32(), flat(r * 1.05 * out3(age * 8.0)), kit.rgb(0x2A1C14).mix(kit.rgb(0xFF6A18), heat), 2.0 * heat) }
+    if age < 0.5 {
+        let k = age / 0.5
+        glowdot(mut p, f.at.plus(up(1.0)), r * 2.6 * (0.6 + k * 0.5), kit.rgb(0xFF8030), 2.2 * (1.0 - k) * (1.0 - k) * fl, 1.0)
+        halo(mut p, f.at.plus(up(0.2)), r * (0.4 + 0.9 * out3(k)), 0.0, 6.2832, 40, 0.4 * (1.0 - k) + 0.1, kit.rgb(0xFFA050), 3.0 * (1.0 - k))
+    }
+    if age < 1.2 { p.lamps.push(kit.Lamp { at: f.at.plus(up(1.5)), color: kit.rgb(0xFF8030), reach: 14.0, bright: 6.0 * big * (1.0 - age / 1.2).pow(2.0) * fl, priority: age < 0.4 }) }
+    p.burst(seed, "sparks", f.at.plus(up(0.3)), age, kit.Burst { count: ((if few { 20.0f32 } else { 44.0 }) * big).to_u32(), speed: 13.0, life: 1.0, size: 0.09, color: kit.rgb(0xFFA040), bright: 6.0, spread: 0.75 })
+    dust_ring(mut p, f.id, f.at, age, r * 1.5, if few { 10i32 } else { 20 }, 1.3 * big, 1.8)
+    chips(mut p, f.id, f.at.plus(up(0.2)), kit.Vec3 {}, age, ((if few { 6.0f32 } else { 14.0 }) * big).to_i32(), 7.0, 0.28, 0x9A7A5C, 3.0)
+    // slabs heaved up round the crater
+    if big >= 1.0 && age < 1.6 {
+        let rise = out3(age * 9.0) * (1.0 - ease(0.8, 1.6, age))
+        for i in 0i32..9 {
+            let a = i.to_f32() * 0.698 + chance(i, f.id) * 0.5
+            let d = ahead(a)
+            let s = (0.55 + chance(i, f.id + 3) * 0.6) * big
+            p.add(kit.Thing { shape: .Own(S_SPIKE), at: f.at.plus(d.times(r * (0.55 + 0.3 * chance(i, f.id + 8)))).minus(up(0.2 + (1.0 - rise) * 1.2)), turn: kit.turn_from_to(kit.UP, kit.UP.plus(d.times(0.7)).unit()), size: v3(s * 1.4, s * rise + 0.01, s * 1.4), color: kit.rgb(0x9A7A5C), stuff: .Stone, rough: 0.9 })
+        }
+    }
+}
+
+fn rig_core(g: Play) -> kit.Vec3 { golem_rig(g.gp, g.d.g.at, g.d.g.yaw).core() }
+
+fn draw_fx(g: Play, mut p: kit.Picture, t: f32) {
+    let few = g.level == 0
+    let fl = 0.4 + 0.6 * g.o.flash
+    for f in g.fx {
+        let age = (t - f.born).max(0.0)
+        let seed = f.id.to_u64() * 7
+        let back = f.way.times(-1.0)
+        match f.kind {
+            .Hit | .Heavy | .Riposte => {
+                let big = if f.kind == .Hit { 1.0f32 } else { 1.7 }
+                let col = if f.kind == .Riposte { kit.rgb(0x70B8FF) } else { kit.rgb(0xFFC070) }
+                let out = back.plus(up(0.5)).unit()
+                p.burst(seed, "hit", f.at, age, kit.Burst { count: (16.0 * big).to_u32(), speed: 11.0 * big.sqrt(), life: 0.45, size: 0.06 * big, color: col, bright: 7.0, way: out, spread: 0.6 })
+                p.burst(seed, "grit", f.at, age, kit.Burst { look: .Smoke, count: 4, speed: 2.0, life: 0.7, size: 0.4 * big, color: kit.rgb(0x6A625C), falls: -0.5, way: out, spread: 0.6 })
+                chips(mut p, f.id, f.at, back, age, (4.0 * big).to_i32(), 4.5, 0.14, 0x4A4A50, 1.5)
+                if age < 0.16 {
+                    let k = age / 0.16
+                    let c = f.at.plus(back.times(0.4))
+                    glowdot(mut p, c, (1.3 + k * 0.8) * big, col, 2.2 * (1.0 - k) * fl, 1.0)
+                    let ang = if f.n == 2 { 1.5708f32 } else if f.n == 0 { 0.45 } else { -0.5 }
+                    let dir = p.camera.right().times(ang.cos()).plus(p.camera.up.times(ang.sin()))
+                    let l = (0.8 + k * 0.8) * big
+                    glint(mut p, c, dir.times(l), 0.2 * (1.0 - k) * big + 0.03, kit.rgb(0xF4F8FF), 3.0 * fl, 1.0 - k)
+                    let cross = p.camera.right().times(-ang.sin()).plus(p.camera.up.times(ang.cos())).times(l * 0.45)
+                    glint(mut p, c, cross, 0.14 * (1.0 - k) * big + 0.03, col, 2.5 * fl, 1.0 - k)
+                    p.lamp(c.plus(back), col, 7.0, 3.0 * big * (1.0 - k) * fl)
+                }
+            }
+            .Clank => {
+                p.burst(seed, "clank", f.at, age, kit.Burst { count: 10, speed: 8.0, life: 0.3, size: 0.04, color: kit.rgb(0xE0E8FF), bright: 5.0, way: back.plus(up(0.4)), spread: 0.5 })
+                if age < 0.08 { glowdot(mut p, f.at.plus(back.times(0.3)), 0.8, kit.rgb(0xC0D0FF), 1.5 * fl, 1.0) }
+            }
+            .RollStart => p.burst(seed, "roll", f.at.plus(up(0.15)), age, kit.Burst { look: .Smoke, count: 7, speed: 2.2, life: 0.7, size: 0.3, color: kit.rgb(DUST), falls: -0.4, way: back.plus(up(0.5)), spread: 0.6 })
+            .Perfect => {
+                let c = f.at.plus(up(1.1))
+                if age < 0.4 {
+                    let k = age / 0.4
+                    halo(mut p, f.at.plus(up(0.12)), 0.5 + 2.2 * out3(k), 0.0, 6.2832, 40, 0.16, kit.rgb(0x80C0FF), 2.6 * (1.0 - k) * (1.0 - k))
+                    glowdot(mut p, c, 2.6, kit.rgb(COBALT), 1.2 * (1.0 - k) * fl, 1.0)
+                    glint(mut p, c, p.camera.right().times(0.4 + 0.9 * out3(k)), 0.12, kit.rgb(PALE), 2.0 * (1.0 - k) * (1.0 - k) * fl, 1.0)
+                }
+                p.burst(seed, "perfect", c, age, kit.Burst { count: 26, speed: 9.0, life: 0.6, size: 0.06, color: kit.rgb(0x90C8FF), bright: 6.0, falls: 0.0 })
+            }
+            .Hurt => {
+                let c = f.at.plus(up(1.1))
+                p.burst(seed, "hurt", c, age, kit.Burst { count: 30, speed: 10.0, life: 0.6, size: 0.08, color: kit.rgb(0xFF4020), bright: 6.0, way: f.way.plus(up(0.5)), spread: 0.6 })
+                if age < 0.25 { glowdot(mut p, c, 3.5, kit.rgb(0xFF3010), 2.5 * (1.0 - age / 0.25) * fl, 1.0) }
+            }
+            .Heal => p.burst(seed, "heal", f.at.plus(up(0.5)), age, kit.Burst { look: .Dust, count: 30, speed: 2.5, life: 1.4, size: 0.15, color: kit.rgb(0x80FFB0), bright: 4.0, falls: -2.0, spread: 0.5 })
+            .Slam => impact(g, mut p, f, age, f.power, 1.0)
+            .Quake => impact(g, mut p, f, age, f.power * 1.2, 1.2)
+            .Leap => impact(g, mut p, f, age, f.power * 1.2, 1.5)
+            .Ember => impact(g, mut p, f, age, f.power.abs(), 0.6)
+            .Sweep => {
+                let yaw = kit.yaw_of(f.way)
+                if age < 0.3 {
+                    // a blade of fire that races round the arc
+                    let k = age / 0.3
+                    let way = if g.d.g.side > 0.0 { 1.0f32 } else { -1.0 }
+                    let head = lerp(-0.2, 1.0, out3(k * 1.6))
+                    let n = 30i32
+                    let prev = kit.Vec3 {}
+                    for i in 0..=n {
+                        let u = i.to_f32() / n.to_f32()
+                        let a = yaw + way * lerp(-SWEEP_HALF_RAD, SWEEP_HALF_RAD, sat(head - (1.0 - u) * 0.9))
+                        let q = f.at.plus(ahead(a).times(f.power * (0.86 + 0.1 * k))).plus(up(1.0))
+                        if i > 0 {
+                            let w = (u * 3.14159).sin().max(0.0)
+                            strand(mut p, prev, q, 0.15 + 0.6 * w, kit.rgb(0xFF5A18), 1.6 * (1.0 - k), w)
+                            strand(mut p, prev, q, 0.16, kit.rgb(0xFFC080), 3.5 * (1.0 - k), u)
+                        }
+                        prev = q
+                    }
+                }
+                if age < 1.4 {
+                    for i in 0i32..7 {
+                        let a = yaw + lerp(-1.2, 1.2, i.to_f32() / 6.0)
+                        let q = f.at.plus(ahead(a).times(f.power * 0.75))
+                        let k = age / 1.4
+                        let c = q.plus(ahead(a).times(out3(k) * 1.5)).plus(up(0.5 + k))
+                        p.sprite(kit.Sprite { look: .Smoke, at: c, tail: c, size: 1.5 + 2.0 * k, color: kit.rgb(DUST), fade: (k * 8.0).min(1.0) * (1.0 - k) * 0.6, kind: chance(i, f.id) })
+                        p.burst(seed + i.to_u64(), "sweep", q.plus(up(0.8)), age, kit.Burst { count: 5, speed: 9.0, life: 0.5, size: 0.07, color: kit.rgb(0xFFA040), bright: 6.0, way: ahead(a + 1.2 * g.d.g.side), spread: 0.4 })
+                    }
+                }
+            }
+            .Fissure => {
+                let len = f.power.abs()
+                let yaw = kit.yaw_of(f.way)
+                let wide = if f.power > 0.0 { FISSURE_HALF_M } else { FISSURE_HALF_M * 0.8 }
+                let heat = 1.0 - ease(0.3, 2.2, age)
+                let stay = 1.0 - ease(7.0, 9.0, age)
+                let grow = out3(age * 7.0)
+                scorch(mut p, f.at.plus(f.way.times(len * 0.5)), yaw, wide * 2.4, len * 1.1, kit.rgb(0x1E140E), 0.55 * stay, f.id, .Scorch)
+                mark(mut p, S_RIFT, f.at.plus(up(0.03)), yaw, v3(wide * (0.3 + 0.5 * heat), 1.0, len * grow), kit.rgb(0x1A100C).mix(kit.rgb(0xFF5A14), heat), 1.8 * heat)
+                let side = v3(-f.way.z, 0.0, f.way.x)
+                let n = if few { 10i32 } else { 16 }
+                for i in 0..n {
+                    let u = (i.to_f32() + 0.5) / n.to_f32()
+                    let a = age - u * 0.18
+                    let q = f.at.plus(f.way.times(len * u)).plus(side.times((chance(i, f.id) - 0.5) * wide * 1.3))
+                    if a < 0.0 || q.length() > 14.5 { continue }
+                    let rise = out3(a * 10.0) * (1.0 - ease(0.7, 1.3, a))
+                    if rise > 0.02 {
+                        let s = (0.9 + chance(i, f.id + 4) * 1.0) * (if f.power > 0.0 { 1.0f32 } else { 0.8 })
+                        let lean = kit.UP.plus(side.times((chance(i, f.id + 6) - 0.5) * 1.2)).plus(f.way.times(0.3)).unit()
+                        let hot = i % 4 == 0
+                        p.add(kit.Thing { shape: .Own(S_SPIKE), at: q.minus(up(0.1)), turn: ry(i.to_f32()).then(kit.turn_from_to(kit.UP, lean)), size: v3(s * 1.5, s * 1.25 * rise, s * 1.5), color: if hot { kit.rgb(0xC84A18) } else { kit.rgb(0x5A4A44) }, glow: if hot { 0.9f32 } else { 0.0 }, stuff: if hot { .Plain } else { .Stone }, rough: 0.85, lights: false })
+                    }
+                    if i % 3 == 1 && a < 1.5 {
+                        let k = a / 1.5
+                        let c = q.plus(up(0.6 + k * 1.5))
+                        p.sprite(kit.Sprite { look: .Smoke, at: c, tail: c, size: 1.4 + 2.0 * k, color: kit.rgb(DUST), fade: (k * 8.0).min(1.0) * (1.0 - k) * 0.45, kind: chance(i, f.id) })
+                        p.burst(seed + i.to_u64(), "rift", q, a, kit.Burst { count: 8, speed: 10.0, life: 0.8, size: 0.08, color: kit.rgb(0xFFA040), bright: 6.0, spread: 0.4 })
+                        if a < 0.6 { glowdot(mut p, q.plus(up(0.6)), 2.6, kit.rgb(0xFF7020), 1.2 * (1.0 - a / 0.6) * fl, 1.0) }
+                    }
+                }
+                if age < 1.0 && f.power > 0.0 { p.lamp(f.at.plus(f.way.times(6.0)).plus(up(1.5)), kit.rgb(0xFF8030), 14.0, 5.0 * (1.0 - age) * fl) }
+            }
+            .Footfall => {
+                let side = v3(-ahead(g.d.g.yaw).z, 0.0, ahead(g.d.g.yaw).x).times(if f.n == 0 { 1.1f32 } else { -1.1 })
+                dust_ring(mut p, f.id, f.at.plus(side), age, 1.4, 6, 0.6, 0.9)
+            }
+            .Roar => {
+                let c = f.at.plus(up(4.0))
+                if age < 1.0 {
+                    for i in 0i32..3 {
+                        let k = sat((age - i.to_f32() * 0.15) / 0.7)
+                        if k > 0.0 && k < 1.0 { halo(mut p, f.at.plus(up(0.3 + i.to_f32() * 1.2)), 2.0 + 9.0 * out3(k), 0.0, 6.2832, 48, 0.5, kit.rgb(0xFFA050), 1.6 * (1.0 - k)) }
+                    }
+                }
+                dust_ring(mut p, f.id, f.at, age, 9.0, if few { 12i32 } else { 24 }, 1.4, 2.0)
+                p.burst(seed, "roar", c, age, kit.Burst { count: 50, speed: 12.0, life: 1.4, size: 0.09, color: kit.rgb(0xFFA040), bright: 6.0, falls: 2.0 })
+            }
+            .Shift | .Kill => {
+                let c = f.at.plus(up(0.5))
+                let kill = f.kind == .Kill
+                let core = g.d.g.at.plus(up(3.5))
+                if age < 0.8 {
+                    let k = age / 0.8
+                    glowdot(mut p, c, 5.0 + 5.0 * k, if kill { kit.rgb(0xFFC080) } else { kit.rgb(0xFF8030) }, 2.4 * (1.0 - k) * (1.0 - k) * fl, 1.0)
+                    halo(mut p, g.d.g.at.plus(up(0.2)), 1.5 + 11.0 * out3(k), 0.0, 6.2832, 72, 0.5, kit.rgb(0xFFB070), 2.5 * (1.0 - k) * (1.0 - k))
+                }
+                p.burst(seed, "burst", c, age, kit.Burst { count: 70, speed: 16.0, life: 1.3, size: 0.11, color: kit.rgb(0xFFB050), bright: 7.0, falls: 6.0 })
+                chips(mut p, f.id, core, kit.Vec3 {}, age, if few { 10i32 } else { 24 }, 8.0, 0.4, 0x45454A, 3.8)
+                if age < 2.5 { p.lamps.push(kit.Lamp { at: core, color: kit.rgb(0xFF9040), reach: 20.0, bright: 8.0 * (1.0 - age / 2.5) * fl, priority: true }) }
+                if kill {
+                    // light breaks out of the core, then the body comes down
+                    if age < 1.0 {
+                        let core = rig_core(g)
+                        for i in 0i32..12 {
+                            let a = (i.to_f32() + chance(i, 51) * 0.7) / 12.0 * 6.2832 + age * 0.3
+                            let d = p.camera.right().times(a.cos()).plus(p.camera.up.times(a.sin())).plus(p.camera.ahead.times(0.3)).unit()
+                            let l = (3.0 + 4.5 * chance(i, 52)) * out3(age * 2.5)
+                            ray(mut p, core.plus(d.times(0.6)), core.plus(d.times(0.6 + l)), 0.5 + 0.5 * chance(i, 53), kit.rgb(0xFFB060), 1.6 * (1.0 - age) * fl, 1.0)
+                        }
+                    }
+                    dust_ring(mut p, f.id, g.d.g.at, age - 0.9, 8.0, if few { 14i32 } else { 28 }, 2.0, 3.0)
+                    p.burst(seed, "embers", core.minus(up(1.5)), age - 0.8, kit.Burst { look: .Dust, count: 60, speed: 5.0, life: 3.0, size: 0.14, color: kit.rgb(0xFFA040), bright: 5.0, falls: -1.0 })
+                }
+            }
+            _ => {}
+        }
+    }
+}

@@ -1,0 +1,439 @@
+/// Golem Duel. One knight, one basalt colossus, a ruined arena at sundown.
+/// duel.blood holds the rules; this file runs them and keeps what the eye and ear need.
+namespace game
+
+const A_LEFT: u32 = 0
+const A_RIGHT: u32 = 1
+const A_AHEAD: u32 = 2
+const A_BACK: u32 = 3
+const A_ROLL: u32 = 4
+const A_STRIKE: u32 = 5
+const A_RESTART: u32 = 6
+const A_BEGIN: u32 = 7
+const A_LOOK_L: u32 = 8
+const A_LOOK_R: u32 = 9
+/// Held by the page while a thumb stick steers; the stick's lean comes as the pointer's place.
+const A_STICK: u32 = 10
+
+/// Something that happened and is still to be seen.
+@derive(Copy)
+struct Fx { kind: Ev, at: kit.Vec3, way: kit.Vec3, n: i32, power: f32, born: f32, id: i32 }
+
+@derive(Copy)
+struct Cam {
+    yaw: f32 = 0.0
+    pitch: f32 = CAM_PITCH_RAD
+    /// Smoothed framing: behind, high, and the tilt of the view.
+    back: f32 = CAM_BACK_M
+    high: f32 = CAM_HEIGHT_M
+    tilt: f32 = -0.24
+    /// The knight's place, followed softly.
+    aim: kit.Vec3 = kit.Vec3 {}
+    free: f32 = 0.0
+    kick: f32 = 0.0
+    orbit: f32 = 0.0
+}
+
+/// What the page around the game may set.
+@derive(Copy)
+struct Opts {
+    hosted: bool = false
+    touch: bool = false
+    aspect: f32 = 1.7778
+    shake: f32 = 1.0
+    flash: f32 = 1.0
+    hud: bool = true
+    hints: bool = true
+    assist: bool = false
+    lock: bool = true
+    /// The game's own player fights, for demonstrations.
+    auto: bool = false
+    sloppy: i32 = 0
+    /// A staged camera: 0 none.
+    shot: i32 = 0
+    shot_a: f32 = 0.0
+    shot_b: f32 = 0.0
+    shot_c: f32 = 0.0
+    shot_t: f32 = 0.0
+    rate: f32 = 1.0
+    /// The page draws the duel itself and wants to hear what happens.
+    feed: bool = false
+    /// A free camera for filmed demonstrations.
+    eye_from: kit.Vec3 = kit.Vec3 {}
+    eye_to: kit.Vec3 = kit.Vec3 {}
+    eye_lens: f32 = 50.0
+}
+
+pub struct Play {
+    seed: u64
+    level: u32
+    d: Duel
+    state: kit.State = .Menu
+    o: Opts = Opts {}
+    clock: i32 = 0
+    /// Seconds of the shown world; runs slower in slow motion.
+    now: f32 = 0.0
+    was_now: f32 = 0.0
+    tries: i32 = 0
+    ended: i32 = 0
+    began: i32 = -1000
+    best: i32 = 0
+    new_best: bool = false
+    held: u32 = 0
+    // time
+    stop: i32 = 0
+    slow: i32 = 0
+    slow_acc: f32 = 0.0
+    queued_roll: bool = false
+    queued_strike: bool = false
+    last_x: f32 = 0.0
+    last_z: f32 = 0.0
+    // feel
+    trauma: f32 = 0.0
+    flash: f32 = 0.0
+    hurt: f32 = 0.0
+    perfect: f32 = 0.0
+    recoil: kit.Vec3 = kit.Vec3 {}
+    bar_lag: f32 = 1.0
+    bar_wait: i32 = 0
+    rage: f32 = 0.0
+    duck: f32 = 0.0
+    // poses
+    gp: GPose = GPose {}
+    gp0: GPose = GPose {}
+    kp: KPose = KPose {}
+    kp0: KPose = KPose {}
+    kat0: kit.Vec3 = kit.Vec3 {}
+    gat0: kit.Vec3 = kit.Vec3 {}
+    kyaw0: f32 = 0.0
+    gyaw0: f32 = 0.0
+    gait: f32 = 0.0
+    run: f32 = 0.0
+    bank: f32 = 0.0
+    cloak: [f32; 3] = [0.1, 0.1, 0.1]
+    cloak_v: [f32; 3] = [0.0, 0.0, 0.0]
+    cloak_side: f32 = 0.0
+    gtrail: Vec<kit.Vec3> = []
+    // camera
+    cam: Cam = Cam {}
+    eye: kit.Camera = kit.Camera { at: kit.Vec3 { x: 0.0, y: 4.0, z: 14.0 } }
+    eye0: kit.Camera = kit.Camera { at: kit.Vec3 { x: 0.0, y: 4.0, z: 14.0 } }
+    beside: f32 = 1.0
+    fx: Vec<Fx> = []
+    fx_id: i32 = 0
+    // teaching
+    hint: i32 = 0
+    hint_t: i32 = 0
+    taught: u32 = 0
+    clanks: i32 = 0
+    dodged: i32 = 0
+    banner: i32 = 0
+    banner_t: i32 = 0
+    music: f32 = 0.0
+    music2: f32 = 0.0
+    calm_music: f32 = 1.0
+    said: Vec<Event> = []
+    cue: i32 = 0
+    /// Where the picture stands between two steps of the rules while time runs slow.
+    glide: f32 = 1.0
+    glide0: f32 = 1.0
+    feed: Vec<Fx> = []
+    feed_id: i32 = 0
+}
+
+fn fresh(seed: u64, level: u32) -> Play {
+    let g = Play { seed, level, d: Duel.new(seed, false) }
+    g.gp = g_sleep()
+    g.gp0 = g.gp
+    g.snap()
+    g
+}
+
+fn Play.snap(mut g: Play) {
+    g.kat0 = g.d.k.at ; g.gat0 = g.d.g.at.plus(up(g.d.g.lift)) ; g.kyaw0 = g.d.k.yaw ; g.gyaw0 = g.d.g.yaw
+    let yaw = kit.yaw_of(g.d.g.at.minus(g.d.k.at))
+    g.cam = Cam { yaw, orbit: yaw, aim: g.d.k.at }
+    let (back, high, tilt) = framing(g)
+    g.cam.back = back ; g.cam.high = high ; g.cam.tilt = tilt
+    g.eye = view(g)
+    g.eye0 = g.eye
+}
+
+fn Play.begin(mut g: Play) {
+    let again = g.tries > 0
+    g.tries += 1
+    g.d = Duel.new(g.seed + (g.tries - 1).to_u64() * 7919, again)
+    g.d.gentle = g.o.assist
+    g.state = .Playing
+    g.began = g.clock
+    g.stop = 0 ; g.slow = 0 ; g.slow_acc = 0.0 ; g.glide = 1.0 ; g.glide0 = 1.0
+    g.feed.clear()
+    g.queued_roll = false ; g.queued_strike = false
+    g.trauma = 0.0 ; g.flash = 0.0 ; g.hurt = 0.0 ; g.perfect = 0.0 ; g.recoil = kit.Vec3 {}
+    g.bar_lag = 1.0 ; g.bar_wait = 0 ; g.rage = 0.0
+    g.fx.clear() ; g.gtrail.clear()
+    g.kp = KPose {} ; g.kp0 = g.kp
+    if again { g.gp = g_idle() ; g.beside = 0.0 }
+    g.gp0 = g.gp
+    g.run = 0.0 ; g.gait = 0.0
+    g.hint = 0 ; g.hint_t = 0 ; g.clanks = 0
+    g.banner = 1 ; g.banner_t = 0
+    g.new_best = false
+    g.cue = 1
+    let keep = g.eye
+    g.snap()
+    if !again { g.eye = keep ; g.eye0 = keep }
+}
+
+impl kit.Game for Play {
+    fn about() -> kit.About {
+        let a = kit.about("Golem Duel").mouse(.Look).add_models(model_files())
+            .action("left", ["KeyA", "ArrowLeft"])
+            .action("right", ["KeyD", "ArrowRight"])
+            .action("ahead", ["KeyW", "ArrowUp"])
+            .action("back", ["KeyS", "ArrowDown"])
+            .action("roll", ["Space", "ShiftLeft"])
+            .action("strike", ["Mouse0", "KeyJ", "KeyF"])
+            .action("restart", ["KeyR"])
+            .action("begin", ["Enter", "Mouse0"])
+            .action("look_left", ["KeyQ"])
+            .action("look_right", ["KeyE"])
+            .action("stick", ["KeyZ"])
+            .thumbs([A_STRIKE, A_ROLL, A_RESTART])
+        with_sounds(a)
+    }
+    fn meshes(level: u32) -> Vec<kit.Mesh> { shapes(level) }
+    fn decals() -> bool { true }
+    fn filters() -> bool { true }
+    fn start(seed: u64, level: u32) -> Self { fresh(seed, level) }
+    fn scenes() -> Vec<str> { ["duel", "fury", "finale"] }
+    fn scene(mut g: Self, name: str) {
+        g.begin()
+        g.beside = 0.0
+        g.o.auto = true
+        if name == "fury" { g.stage_fury(PHASE_TWO_HEALTH) }
+        if name == "finale" { g.stage_fury(120) }
+        g.snap()
+    }
+    fn told(mut g: Self, text: str) { for line in text.lines() { g.hear(line) } }
+
+    fn step(mut g: Self, i: kit.Input, mut s: kit.Sound) {
+        g.clock += 1
+        g.held = i.now.held
+        g.said.clear()
+        g.eye0 = g.eye
+        g.was_now = g.now
+        g.glide0 = g.glide
+        let since_end = secs(g.clock - g.ended)
+        if g.state == .Menu {
+            let go = i.pressed(A_BEGIN) || (!g.o.hosted && (i.pressed(A_ROLL) || i.pressed(A_AHEAD) || i.pressed(A_STRIKE)))
+            if go { g.begin() } else { g.idle_step() }
+        } else if i.pressed(A_RESTART) {
+            g.begin()
+        } else if g.state != .Playing && !g.o.hosted && since_end > g.panel_after() + RETRY_GUARD_S && (i.pressed(A_BEGIN) || i.pressed(A_ROLL)) {
+            g.begin()
+        } else {
+            g.advance(i)
+        }
+        g.feel_step(i)
+        listen(g, mut s)
+        g.cue = 0
+    }
+
+    fn state(g: Self) -> kit.State { g.state }
+
+    fn numbers(g: Self, mut n: kit.Numbers) {
+        let d = g.d
+        n.count("pips", d.k.pips.to_i64())
+        n.count("health", d.g.health.to_i64())
+        n.count("health_max", GOLEM_HEALTH.to_i64())
+        n.count("phase", d.g.phase.to_i64())
+        n.count("ms", (d.time.to_i64() * 1000) / 60)
+        n.count("tries", g.tries.to_i64())
+        n.count("hits_taken", d.hits_taken.to_i64())
+        n.count("perfects", d.perfects.to_i64())
+        n.count("landed", d.landed.to_i64())
+        n.count("best_ms", (g.best.to_i64() * 1000) / 60)
+        n.flag("new_best", g.new_best)
+        n.flag("panel", g.state == .Menu || (g.state != .Playing && secs(g.clock - g.ended) > g.panel_after()))
+        n.word("act", match d.k.act { .Free => "free", .Roll => "roll", .Strike => "strike", .Hurt => "hurt", .Down => "down", .Cheer => "cheer" })
+        n.word("mood", match d.g.mood { .Wake => "wake", .Stalk => "stalk", .Windup => "windup", .Recover => "recover", .Shift => "shift", .Dead => "dead" })
+        n.word("move", d.g.mv.name())
+        n.word("killed_by", d.killed_by.name())
+        n.flag("open", d.g.open())
+        n.flag("riposte", d.k.riposte > 0)
+        n.number("kx", d.k.at.x) ; n.number("kz", d.k.at.z) ; n.number("kyaw", kit.turn_between(0.0, d.k.yaw))
+        n.number("kt", secs(d.k.t).min(999.0)) ; n.count("combo", d.k.combo.to_i64())
+        n.number("gx", d.g.at.x) ; n.number("gz", d.g.at.z) ; n.number("gyaw", kit.turn_between(0.0, d.g.yaw)) ; n.number("glift", d.g.lift)
+        n.number("gt", secs(d.g.t).min(999.0)) ; n.number("glong", secs(d.g.long))
+        n.number("cam", kit.turn_between(0.0, g.cam.yaw))
+        n.number("trauma", g.trauma) ; n.number("flash", g.flash) ; n.number("hurt", g.hurt)
+        n.count("hint", (if g.o.hints { g.hint } else { 0 }).to_i64())
+        n.count("banner", g.banner.to_i64())
+        n.number("lag", g.bar_lag)
+        n.count("fx", g.fx_id.to_i64())
+        n.number("banner_t", secs(g.banner_t))
+        n.number("perfect", g.perfect)
+        n.number("rage", g.rage)
+        n.number("charge", d.k.riposte.to_f32() / ticks(RIPOSTE_S).to_f32())
+        n.flag("gentle", d.gentle)
+        if g.o.feed {
+            // what a view drawn by the page needs
+            n.number("speed", d.k.vel.length())
+            n.number("gspeed", d.g.speed)
+            n.number("walked", d.k.walked)
+            n.number("gwalked", d.g.walked)
+            n.number("side", d.g.side)
+            n.number("now", g.now)
+            n.flag("charged", d.k.charged)
+            n.flag("mercy", d.k.mercy > 0)
+            n.word("zones", zones_word(d))
+            n.word("feed", feed_word(g))
+        }
+    }
+
+    fn auto(g: Self) -> Option<kit.Moves> {
+        if g.state == .Menu { return .Some(kit.Moves { held: kit.holding([A_BEGIN]) }) }
+        if g.state != .Playing { return .Some(kit.Moves {}) }
+        let w = pilot(g.d, 0)
+        let f = ahead(g.cam.yaw)
+        let r = v3(-f.z, 0.0, f.x)
+        let way = w.go.unit()
+        let (x, z) = (way.dot(r), way.dot(f))
+        let held: u32 = 0
+        if w.go.length() > 0.2 {
+            if x > 0.38 { held |= 1 << A_RIGHT } else if x < -0.38 { held |= 1 << A_LEFT }
+            if z > 0.38 { held |= 1 << A_AHEAD } else if z < -0.38 { held |= 1 << A_BACK }
+        }
+        // a press needs a release before it
+        if w.roll && g.held & (1 << A_ROLL) == 0 && g.d.k.want_roll == 0 { held |= 1 << A_ROLL }
+        else if w.strike && g.held & (1 << A_STRIKE) == 0 { held |= 1 << A_STRIKE }
+        .Some(kit.Moves { held })
+    }
+
+    fn draw(g: Self, mut p: kit.Picture) { picture(g, mut p) }
+}
+
+fn Play.panel_after(g: Play) -> f32 { if g.state == .Won { WIN_PANEL_S } else { END_PANEL_S } }
+
+fn Ev.code(e: Ev) -> i32 {
+    match e {
+        .Swing => 0, .Clank => 1, .Hit => 2, .Heavy => 3, .Riposte => 4, .RollStart => 5, .Perfect => 6, .Hurt => 7, .Heal => 8,
+        .Windup => 9, .Lock => 10, .Slam => 11, .Sweep => 12, .Quake => 13, .Fissure => 14, .Ember => 15, .Leap => 16, .Wave => 17,
+        .Wake => 18, .Roar => 19, .Shift => 20, .Kill => 21, .Fall => 22, .Footfall => 23, .KnightStep => 24, .Open => 25
+    }
+}
+fn feed_word(g: Play) -> str {
+    let s = ""
+    for f in g.feed {
+        if !s.is_empty() { s.push(";") }
+        s.push("${f.id},${f.kind.code()},${f.n}")
+        for v in [f.at.x, f.at.y, f.at.z, f.way.x, f.way.z, f.power] { s.push(",") ; std.text.push_f64_trimmed(mut s, v.to_f64(), 2) }
+    }
+    if s.is_empty() { "-" } else { s }
+}
+
+fn zones_word(d: Duel) -> str {
+    let s = ""
+    for h in d.hazards {
+        if !s.is_empty() { s.push(";") }
+        let f: i32 = match h.form { .Disc => 0, .Arc => 1, .Lane => 2, .Wave => 3 }
+        s.push("$f,${h.mv.code()}")
+        for v in [h.at.x, h.at.z, kit.turn_between(0.0, h.yaw), h.size, h.half, if h.form == .Wave { h.wave_r() } else { 0.0 }] { s.push(",") ; std.text.push_f64_trimmed(mut s, v.to_f64(), 2) }
+        s.push(",${h.wait},${h.id}")
+    }
+    if s.is_empty() { "-" } else { s }
+}
+
+fn Play.stage_fury(mut g: Play, health: i32) {
+    g.d.g.phase = 2
+    g.d.g.health = health
+    g.d.g.enter(.Stalk, 20)
+    g.d.g.count = 0
+    g.d.hazards.clear()
+    g.d.k.at = v3(0.0, 0.0, 4.0)
+    g.d.g.at = v3(0.0, 0.0, -3.0)
+    g.rage = 1.0
+    g.bar_lag = health.to_f32() / GOLEM_HEALTH.to_f32()
+    g.gp = g_idle() ; g.gp0 = g.gp
+    g.banner = 0
+    g.beside = 0.0
+    g.snap()
+}
+
+fn arg(w: Vec<str>, i: u64, or: f32) -> f32 {
+    if i >= w.len() { return or }
+    let v = (std.num.parse_f64(w[i]) ?? or.to_f64()).clamp(-1.0e8, 1.0e8).to_f32()
+    if v.is_finite() { v } else { or }
+}
+
+/// Words from the page: settings, and staging for demonstrations.
+fn Play.hear(mut g: Play, line: str) {
+    let w = line.trim().split(" ")
+    if w.len() < 2 || w[0] != "duel" { return }
+    let c = w[1].clone()
+    let a = arg(w, 2, 0.0)
+    let on = a > 0.5
+    if c == "host" { g.o.hosted = on }
+    else if c == "touch" { g.o.touch = on }
+    else if c == "aspect" { g.o.aspect = a.clamp(0.3, 4.0) }
+    else if c == "shake" { g.o.shake = sat(a) }
+    else if c == "flash" { g.o.flash = sat(a) }
+    else if c == "hud" { g.o.hud = on }
+    else if c == "hints" { g.o.hints = on }
+    else if c == "assist" { g.o.assist = on }
+    else if c == "lock" { g.o.lock = on }
+    else if c == "best" { g.best = (a.clamp(0.0, 3.6e7) * 0.06).round().to_i32() }
+    else if c == "begin" { g.begin() }
+    else if c == "menu" {
+        let o = g.o
+        let best = g.best
+        g = fresh(g.seed, g.level)
+        g.o = o ; g.best = best ; g.o.shot = 0 ; g.o.auto = false
+        g.snap()
+    }
+    else if c == "auto" { g.o.auto = on ; g.o.sloppy = arg(w, 3, 0.0).clamp(0.0, 50.0).to_i32() }
+    else if c == "fury" { if g.state != .Playing { g.begin() } ; g.stage_fury(a.clamp(1.0, PHASE_TWO_HEALTH.to_f32()).to_i32()) }
+    else if c == "health" { g.d.g.health = a.clamp(1.0, GOLEM_HEALTH.to_f32()).to_i32() ; g.bar_lag = g.d.g.health.to_f32() / GOLEM_HEALTH.to_f32() }
+    else if c == "pips" { g.d.k.pips = a.clamp(1.0, 4.0).to_i32() }
+    else if c == "force" { g.d.forced = if a < 0.0 { .None } else { .Some(move_of(a.clamp(0.0, 5.0).to_i32())) } }
+    else if c == "place" {
+        if g.state != .Playing { g.begin() }
+        g.d.k.at = inside(v3(a, 0.0, arg(w, 3, 0.0)), ARENA_RADIUS_M)
+        g.d.g.at = inside(v3(arg(w, 4, 0.0), 0.0, arg(w, 5, 0.0)), GOLEM_ARENA_RADIUS_M)
+        g.d.k.yaw = kit.yaw_of(g.d.g.at.minus(g.d.k.at)) ; g.d.g.yaw = kit.yaw_of(g.d.k.at.minus(g.d.g.at))
+        g.d.hazards.clear()
+        g.d.g.lift = 0.0
+        g.d.g.enter(.Stalk, ticks(arg(w, 6, 0.2).clamp(0.0, 10.0)))
+        g.gp = g_idle() ; g.gp0 = g.gp
+        g.d.g.count = std.num.max(g.d.g.count, 3)
+        g.banner = 0 ; g.beside = 0.0
+        g.snap()
+    }
+    else if c == "shot" {
+        g.o.shot = a.clamp(0.0, 20.0).to_i32() ; g.o.shot_a = arg(w, 3, 0.0) ; g.o.shot_b = arg(w, 4, 0.0) ; g.o.shot_c = arg(w, 5, 0.0) ; g.o.shot_t = 0.0
+        g.cam.orbit = kit.yaw_of(g.d.g.at.minus(g.d.k.at))
+        g.eye = view(g) ; g.eye0 = g.eye
+    }
+    else if c == "rate" { g.o.rate = a.clamp(0.05, 1.0) }
+    else if c == "feed" { g.o.feed = on }
+    else if c == "eye" {
+        g.o.shot = 20
+        g.o.eye_from = v3(a, arg(w, 3, 2.0), arg(w, 4, 10.0))
+        g.o.eye_to = v3(arg(w, 5, 0.0), arg(w, 6, 1.0), arg(w, 7, 0.0))
+        g.o.eye_lens = arg(w, 8, 50.0).clamp(10.0, 110.0)
+        g.eye = view(g) ; g.eye0 = g.eye
+    }
+    else if c == "side" { g.d.g.side = if a < 0.0 { -1.0 } else { 1.0 } }
+    else if c == "charge" { g.d.k.riposte = ticks(RIPOSTE_S) }
+    else if c == "cam" { g.cam.yaw = a ; g.cam.free = arg(w, 3, 0.0).clamp(0.0, 60.0) ; let (b, h, t) = framing(g) ; g.cam.back = b ; g.cam.high = h ; g.cam.tilt = t ; g.eye = view(g) ; g.eye0 = g.eye }
+    else if c == "again" {
+        // a fresh duel from a chosen seed, for demonstrations
+        let o = g.o
+        let best = g.best
+        g = fresh(a.clamp(0.0, 1.0e8).to_u64(), g.level)
+        g.o = o ; g.best = best
+        g.begin()
+    }
+    else if c == "skip" { g.beside = 0.0 ; g.banner = 0 }
+}

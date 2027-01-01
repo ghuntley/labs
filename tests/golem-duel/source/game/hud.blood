@@ -1,0 +1,139 @@
+/// The few words over the picture.
+namespace game
+
+const INK: u32 = 0x120C0A
+const BONE: u32 = 0xF4E6D0
+const GOLD: u32 = 0xFFB648
+const BOSS: str = "ORRUM, THE BASALT WARDEN"
+const PIP: str = "M50 4 L92 50 L50 96 L8 50 Z"
+
+fn clock_text(steps: i32) -> str {
+    let tenths = steps / 6
+    let s = tenths / 10
+    let m = s / 60
+    let ss = s % 60
+    "$m:${if ss < 10 { "0" } else { "" }}$ss.${tenths % 10}"
+}
+fn wide_of(w: kit.Words, size: f32, text: str) -> f32 { w.width(size, text) ?? text.len().to_f32() * size * 0.55 }
+
+fn hint_text(h: i32, touch: bool) -> str {
+    if h == 1 { if touch { "Tap ROLL to dodge the red mark" } else { "SPACE to roll clear" } }
+    else if h == 2 { if touch { "It is open. STRIKE!" } else { "It is open. CLICK to strike!" } }
+    else if h == 3 { "Guarded. Wait for an opening" }
+    else if h == 4 { "Perfect dodge! Next strike hits twice as hard" }
+    else { "Roll through the shockwave" }
+}
+fn Move.lesson(m: Move) -> str {
+    match m {
+        .Slam => "Crushed by the overhead slam. Roll aside as the fists fall."
+        .Sweep => "Caught by the sweeping arm. Roll through it or out of reach."
+        .Quake => "Thrown by the quake. Roll into the shockwave as it arrives."
+        .Fissure => "Split by the fissure. Roll sideways off the burning line."
+        .Leap => "Flattened by the leap. Roll out just before it lands."
+        .Embers => "Burned by falling embers. Keep moving between the marks."
+    }
+}
+fn rank(d: Duel) -> str {
+    let s = secs(d.time)
+    if d.hits_taken == 0 && s < 100.0 { "S" } else if d.hits_taken <= 1 { "A" } else if d.hits_taken <= 3 { "B" } else { "C" }
+}
+
+/// A line of words on a dark backing that fits it.
+fn tag(mut w: kit.Words, c: kit.Corner, y: f32, size: f32, color: kit.Color, text: str, k: f32) {
+    let size = if wide_of(w, size, text) > 88.0 { size * 88.0 / wide_of(w, size, text) } else { size }
+    let pad = size * 0.45
+    let x = if c == .BottomLeft { 3.0f32 } else { 0.0 }
+    w.box(c, x, y, wide_of(w, size, text) + size * 1.6, size + pad * 2.0, 1.2, kit.rgb(INK).faded(0.72 * k))
+    w.text(c, if x > 0.0 { x + size * 0.8 } else { 0.0 }, if c == .Middle { y } else { y + pad }, size, color.faded(k), text)
+}
+
+fn hud(g: Play, mut w: kit.Words) {
+    let t = secs(g.clock)
+    let bone = kit.rgb(BONE)
+    let gold = kit.rgb(GOLD)
+    let ink = kit.rgb(INK)
+    if g.state == .Menu {
+        if g.o.hosted { return }
+        w.box(.Left, 6.0, 0.0, 74.0, 70.0, 2.5, ink.faded(0.74))
+        w.text(.Left, 12.0, -22.0, 13.0, gold, "GOLEM DUEL")
+        w.box(.Left, 12.0, -13.0, 60.0, 0.4, 0.2, gold.faded(0.6))
+        w.text(.Left, 12.0, -7.0, 4.4, bone, "Read the glow. Roll. Strike back.")
+        for (i, key, what) in [(0i32, "WASD", "Move"), (1, "Space", "Roll"), (2, "Click", "Strike"), (3, "R", "Restart")] {
+            let y = 1.5 + i.to_f32() * 6.4
+            w.key(.Left, 12.0, y, 3.6, key)
+            w.text(.Left, 30.0, y, 4.2, bone.faded(0.9), what)
+        }
+        w.text(.Left, 12.0, 28.5, 5.0, gold.faded(0.8 + 0.2 * (t * 3.0).sin()), "Click or press Enter to fight")
+        return
+    }
+    let since = secs(g.clock - g.ended)
+    if g.state != .Playing && since > g.panel_after() {
+        if g.o.hosted { return }
+        let k = ease(0.0, 0.4, since - g.panel_after())
+        let won = g.state == .Won
+        w.box(.Left, 6.0, 0.0, 76.0, 56.0, 2.5, ink.faded(0.76 * k))
+        w.text(.Left, 12.0, -17.0, 11.0, (if won { gold } else { kit.rgb(0xFF6A48) }).faded(k), if won { "VICTORY" } else { "DEFEATED" })
+        if won {
+            w.text(.Left, 12.0, -5.0, 5.0, bone.faded(k), "Time ${clock_text(g.d.time)}    Rank ${rank(g.d)}")
+            w.text(.Left, 12.0, 3.0, 4.2, bone.faded(0.85 * k), "Hits taken ${g.d.hits_taken}    Perfect dodges ${g.d.perfects}")
+            w.text(.Left, 12.0, 10.0, 4.2, gold.faded(0.9 * k), if g.new_best { "New best time" } else { "Best ${clock_text(g.best)}" })
+        } else {
+            let _ = w.paragraph(.Left, 12.0, -8.0, 64.0, 4.4, bone.faded(k), g.d.killed_by.lesson())
+            w.text(.Left, 12.0, 9.0, 4.2, bone.faded(0.8 * k), "The warden had ${g.d.g.health * 100 / GOLEM_HEALTH}% left")
+        }
+        w.text(.Left, 12.0, 20.0, 5.0, gold.faded(k * (0.8 + 0.2 * (t * 3.0).sin())), "R or Space to fight again")
+        return
+    }
+
+    if g.o.hosted { return }
+    let show = if g.state == .Playing { ease(0.2, 0.8, secs(g.clock - g.began)) } else { 1.0 - ease(0.3, 1.0, since) }
+    if show > 0.01 {
+        // pips
+        let top = 2.5f32
+        w.box(.TopLeft, 2.5, top, 26.0, 8.5, 1.5, ink.faded(0.66 * show))
+        for i in 0..KNIGHT_PIPS {
+            let x = 4.5 + i.to_f32() * 5.8
+            let full = i < g.d.k.pips
+            let lost = i == g.d.k.pips && g.hurt > 0.0
+            let s = if lost { 5.0 + g.hurt * 2.5 } else { 5.0 }
+            let c = if full { (if g.d.k.pips == 1 { kit.rgb(0xFF6A50) } else { kit.rgb(0x6FB4FF) }) } else if lost { kit.rgb(0xFF4020).faded(0.3 + g.hurt * 0.7) } else { bone.faded(0.18) }
+            w.icon(.TopLeft, x - (s - 5.0) * 0.5, top + 1.75 - (s - 5.0) * 0.5, s, c.faded(show), PIP)
+        }
+        if g.d.k.riposte > 0 {
+            w.bar(.TopLeft, 4.5, top + 9.5, 22.0, 1.0, g.d.k.riposte.to_f32() / ticks(RIPOSTE_S).to_f32(), kit.rgb(0x8CC8FF).faded(show))
+        }
+        // the warden's health
+        let bw = 76.0f32
+        let by = 2.5f32
+        let c = kit.Corner.Top
+        let yy = by + 6.6
+        w.box(c, 0.0, by, bw + 5.0, 10.6, 1.5, ink.faded(0.66 * show))
+        let open = g.d.g.open()
+        let name = if open { "OPEN - STRIKE NOW" } else { BOSS }
+        w.text(c, 0.0, by + 1.4, 3.8, (if open { kit.rgb(0x8CC8FF) } else { gold }).faded(show), name)
+        let hp = g.d.g.health.to_f32() / GOLEM_HEALTH.to_f32()
+        w.box(c, 0.0, yy, bw, 2.2, 0.5, kit.rgb(0x000000).faded(0.6 * show))
+        if g.bar_lag > hp { w.box(c, -bw * (1.0 - g.bar_lag) * 0.5, yy, bw * g.bar_lag, 2.2, 0.5, kit.rgb(0xFFE8C0).faded(0.85 * show)) }
+        if hp > 0.0 { w.box(c, -bw * (1.0 - hp) * 0.5, yy, bw * hp, 2.2, 0.5, (if g.d.g.phase == 2 { kit.rgb(0xFF5A24) } else { kit.rgb(0xF09A2A) }).faded(show)) }
+        w.box(c, 0.0, yy - 0.5, 0.5, 3.2, 0.2, bone.faded(0.8 * show))
+        w.box(.TopRight, 2.5, 2.5, 17.0, 7.0, 1.5, ink.faded(0.6 * show))
+        w.text(.TopRight, 4.8, 4.0, 4.0, bone.faded(0.9 * show), clock_text(g.d.time))
+    }
+    if g.banner != 0 && g.banner_t > 0 {
+        let b = secs(g.banner_t)
+        let long = if g.banner == 3 { 2.0f32 } else { 2.6 }
+        let k = ease(0.0, 0.3, b) * (1.0 - ease(long - 0.5, long, b))
+        let (title, sub) = if g.banner == 1 { ("ORRUM AWAKENS", "Warden of the Sunken Ring") } else if g.banner == 2 { ("THE CORE IGNITES", "Orrum's fury is unleashed") } else { ("WARDEN FELLED", "The ring is silent") }
+        let size = 7.5f32
+        let tw = wide_of(w, size, title)
+        let y = 8.0f32
+        w.box(.Left, 5.0, y, tw + 8.0, size + 10.0, 2.0, ink.faded(0.66 * k))
+        w.text(.Left, 9.0, y - 3.0, size, (if g.banner == 2 { kit.rgb(0xFF7A40) } else { gold }).faded(k), title)
+        w.text(.Left, 9.0, y + 4.5, 3.8, bone.faded(k), sub)
+    }
+    if g.hint != 0 && g.o.hints && g.state == .Playing {
+        let k = ease(0.0, 0.15, secs(g.hint_t))
+        let col = if g.hint == 2 || g.hint == 4 { kit.rgb(0xA8D4FF) } else { kit.rgb(0xFFD9A0) }
+        tag(mut w, .BottomLeft, 3.0, 4.4, col, hint_text(g.hint, g.o.touch), k)
+    }
+}

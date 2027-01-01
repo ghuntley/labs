@@ -1,0 +1,53 @@
+/// What is heard.
+namespace game
+
+fn vary(g: Play, salt: i32, by: f32) -> f32 { 1.0 + (chance(g.clock % 5000, salt) - 0.5) * 2.0 * by }
+/// Left or right of the view.
+fn pan(g: Play, at: kit.Vec3) -> f32 { (at.minus(g.eye.at).unit().dot(g.eye.right()) * 0.7).clamp(-0.7, 0.7) }
+fn one(mut s: kit.Sound, id: u32, loud: f32, pitch: f32) { s.play(.Own(id), kit.How { loud: loud.clamp(0.0, 1.0), pitch: pitch.clamp(0.25, 4.0) }) }
+fn there(g: Play, mut s: kit.Sound, id: u32, at: kit.Vec3, loud: f32, pitch: f32) {
+    s.play(.Own(id), kit.How { loud: (loud * lerp(1.0, 0.55, sat(flat_dist(at, g.d.k.at) / 18.0))).clamp(0.0, 1.0), pitch, side: pan(g, at) })
+}
+
+fn listen(g: Play, mut s: kit.Sound) {
+    let duck = 1.0 - 0.4 * g.duck
+    let slow = if g.slow > 0 { 0.8f32 } else { 1.0 }
+    if g.calm_music > 0.005 { s.hold(.Own(SND_MUSIC_CALM), kit.How { loud: 0.3 * g.calm_music, fade_out: 0.5 }) }
+    if g.music > 0.005 { s.hold(.Own(SND_MUSIC_BATTLE), kit.How { loud: 0.4 * g.music * duck, fade_out: 0.4 }) }
+    if g.music2 > 0.005 { s.hold(.Own(SND_MUSIC_FURY), kit.How { loud: 0.32 * g.music2 * duck, fade_out: 0.4 }) }
+    s.hold(.Wind, kit.How { loud: 0.10 + 0.05 * (g.now * 0.3).sin(), pitch: 0.8 })
+    if g.cue == 1 { one(mut s, SND_BEGIN, 0.7, 1.0) }
+
+    for e in g.said {
+        match e.kind {
+            .Swing => if e.n == 2 { one(mut s, SND_SWING_HEAVY, 0.7, vary(g, 1, 0.05)) } else { one(mut s, SND_SWING0 + ((g.clock + e.n) % 3).to_u32(), 0.6, vary(g, 1, 0.07)) }
+            .Hit => one(mut s, SND_STRIKE0 + (g.clock % 3).to_u32(), 0.75, vary(g, 2, 0.05) * (1.0 + e.n.to_f32() * 0.06))
+            .Heavy => one(mut s, SND_STRIKE_HEAVY, 0.9, vary(g, 2, 0.04))
+            .Riposte => one(mut s, SND_RIPOSTE, 0.95, 1.0)
+            .Clank => one(mut s, SND_CLANK, 0.55, vary(g, 3, 0.08))
+            .RollStart => one(mut s, SND_ROLL, 0.6, vary(g, 4, 0.08))
+            .Perfect => one(mut s, SND_PERFECT, 0.8, 1.0)
+            .Hurt => one(mut s, SND_HURT, 1.0, vary(g, 5, 0.04))
+            .Heal => one(mut s, SND_HEAL, 0.6, 1.0)
+            .KnightStep => one(mut s, SND_TREAD, 0.22, vary(g, 6, 0.12))
+            .Footfall => there(g, mut s, SND_FOOTFALL, e.at, 0.6, vary(g, 7, 0.08))
+            .Windup => there(g, mut s, SND_WINDUP, e.at, 0.6, (1.1 / e.power.max(0.6)).clamp(0.8, 1.3))
+            .Lock => one(mut s, SND_WARN, 0.5, 1.0 + (e.n % 3).to_f32() * 0.06)
+            .Open => if g.d.landed < 12 { one(mut s, SND_OPEN, 0.35, 1.0) }
+            .Slam => there(g, mut s, SND_SLAM, e.at, 1.0, vary(g, 8, 0.05) * slow)
+            .Sweep => there(g, mut s, SND_SWEEP, e.at, 0.9, vary(g, 8, 0.06) * slow)
+            .Quake => there(g, mut s, SND_QUAKE, e.at, 1.0, slow)
+            .Leap => there(g, mut s, SND_LEAP, e.at, 1.0, slow)
+            .Fissure => if e.power > 0.0 { there(g, mut s, SND_FISSURE, e.at, 0.95, vary(g, 8, 0.05) * slow) }
+            .Ember => there(g, mut s, SND_EMBER, e.at, 0.7, vary(g, 9, 0.1))
+            .Wave => there(g, mut s, SND_WAVE, e.at, 0.6, 1.0)
+            .Roar => one(mut s, SND_ROAR, 0.95, if g.d.g.phase == 2 { 0.9 } else { 1.0 })
+            .Shift => one(mut s, SND_SHIFT, 1.0, 1.0)
+            .Kill => one(mut s, SND_KILL, 1.0, 1.0)
+            _ => {}
+        }
+    }
+    let since = g.clock - g.ended
+    if g.state == .Won && since == ticks(2.2) { one(mut s, SND_VICTORY, 0.5, 1.0) }
+    if g.state == .Lost && since == ticks(0.7) { one(mut s, SND_DEFEAT, 0.55, 1.0) }
+}
