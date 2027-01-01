@@ -59,6 +59,14 @@ buildNpmPackage {
     cp ${../games/tax-advisor/src/firm.js} "$firm/firm.js"
     cp ${../games/tax-advisor/src/key.js} "$firm/key.js"
     cp ${../games/tax-advisor/src/tuning.js} "$firm/tuning.js"
+    # The Atomic Bomberman referee runs the same arena rules and bots.
+    arena=$out/games/atomic-bomberman/core
+    mkdir -p "$arena"
+    cp ${../games/atomic-bomberman/core/arenas.js} "$arena/arenas.js"
+    cp ${../games/atomic-bomberman/core/bots.js} "$arena/bots.js"
+    cp ${../games/atomic-bomberman/core/sim.js} "$arena/sim.js"
+    cp ${../games/atomic-bomberman/core/tuning.js} "$arena/tuning.js"
+    cp ${../games/atomic-bomberman/core/wire.js} "$arena/wire.js"
     ln -s ${nodejs_22}/bin/node $out/bin/node
     runHook postInstall
   '';

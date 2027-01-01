@@ -3,97 +3,162 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-  <meta name="theme-color" content="#1a120c">
+  <meta name="theme-color" content="#1a0f2e">
+  <meta name="description" content="Ten-bomber grid battles with chain reactions, power-ups, curses and closing walls. Play bots offline or friends online.">
   <title>Atomic Bomberman · Labs</title>
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='18' r='11' fill='%2312141a'/%3E%3Ccircle cx='16' cy='8' r='3' fill='%23ffb703'/%3E%3C/svg%3E">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="preload" href="assets/titan.ttf" as="font" type="font/ttf" crossorigin>
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="../touch-lock.css">
   <script data-cfasync="false" type="module" src="../touch-lock.js"></script>
-  <script data-cfasync="false" type="module" src="js/main.js"></script>
+  <script data-cfasync="false" type="module" src="client/main.js"></script>
 </head>
-<body data-screen="title" data-ready="false" data-live="false">
-  <canvas id="view" aria-label="Atomic Bomberman arena"></canvas>
-  <header id="hud">
-    <div><span>Round</span><b id="round">1</b></div>
-    <div><span>Alive</span><b id="alive">8</b></div>
-    <div><span>Wins</span><b id="wins">0</b></div>
-    <div><span>Kills</span><b id="kills">0</b></div>
-  </header>
-  <p id="banner" hidden></p>
-  <section id="title" class="panel">
-    <h1>Atomic Bomberman</h1>
-    <p class="lede">Ten bombers. One shrinking grid. Drop, kick and chain the blast.</p>
-    <button id="quick" class="primary">Quick match</button>
-    <button id="solo" class="primary">Solo battle</button>
-    <button id="private">Private room</button>
-    <button id="howto">How to play</button>
-    <button id="settings">Settings</button>
-    <p id="linkstate">Offline solo is always ready.</p>
-  </section>
-  <section id="lobby" class="panel" hidden>
-    <h2>Private room</h2>
-    <button id="host" class="primary">Create room</button>
-    <label>Invite code <input id="code" type="text" maxlength="8" autocomplete="off" spellcheck="false"></label>
-    <button id="join">Join</button>
-    <p id="invite"></p>
-    <button id="start" class="primary" hidden>Start match</button>
-    <button id="backlobby">Back</button>
-  </section>
-  <section id="help" class="panel" hidden>
-    <h2>How to play</h2>
-    <p>Move with WASD, arrows or the stick. Space or Bomb drops a charge. Action kicks, punches, throws or detonates remote bombs.</p>
-    <p>Break bricks for extra bombs, longer flames, golden flame, skates, kick, punch, glove, line drop, jelly, remote trigger, a random prize, or a disease.</p>
-    <p>Last bomber standing wins the round. First to three rounds takes the match. After 90 seconds the walls close in and ghosts lob bombs from the rim.</p>
-    <button id="backhelp" class="primary">Back</button>
-  </section>
-  <section id="opts" class="panel" hidden>
-    <h2>Settings</h2>
-    <label>Arena
-      <select id="arena">
-        <option value="garden">Blast Garden</option>
-        <option value="factory">Conveyor Yard</option>
-        <option value="bounce">Trampoline Park</option>
-        <option value="warp">Warp Foundry</option>
-        <option value="arrows">Arrow Stadium</option>
-        <option value="chaos">Atomic Chaos</option>
-      </select>
-    </label>
-    <label>Bots
-      <select id="bots">
-        <option value="7">7 bots (8 players)</option>
-        <option value="9" selected>9 bots (10 players)</option>
-        <option value="3">3 bots (4 players)</option>
-      </select>
-    </label>
-    <label>Bot skill
-      <select id="skill">
-        <option value="easy">Easy</option>
-        <option value="normal" selected>Normal</option>
-        <option value="hard">Hard</option>
-      </select>
-    </label>
-    <label>Music <input id="music" type="checkbox" checked></label>
-    <label>Sound effects <input id="sfx" type="checkbox" checked></label>
-    <label>Shake <input id="shake" type="range" min="0" max="100" value="55"></label>
-    <label>Flash <input id="flash" type="range" min="0" max="100" value="60"></label>
-    <button id="backopts" class="primary">Back</button>
-  </section>
-  <section id="pause" class="panel" hidden>
-    <h2>Paused</h2>
-    <button id="resume" class="primary">Resume</button>
-    <button id="quit">Quit to title</button>
-  </section>
-  <section id="over" class="panel" hidden>
-    <h2 id="overtitle">Match over</h2>
-    <p id="overtext"></p>
-    <button id="again" class="primary">Play again</button>
-    <button id="menu">Title</button>
-  </section>
-  <div id="touch" data-game-controls hidden>
-    <div id="stick" aria-label="Move"></div>
-    <button id="bombbtn" type="button">Bomb</button>
-    <button id="actbtn" type="button">Action</button>
+<body data-screen="loading">
+  <canvas id="game" aria-label="Battle arena"></canvas>
+  <div id="vignette"></div>
+
+  <div id="loading"><div class="spinner"></div><p id="loadText">Lighting fuses…</p></div>
+
+  <!-- In-game HUD -->
+  <div id="hud" hidden>
+    <header id="bar">
+      <div id="clockBox"><span id="roundLabel">Round 1</span><b id="clock">2:00</b></div>
+      <ol id="roster" aria-label="Players"></ol>
+      <div id="barBtns">
+        <button id="muteBtn" class="icon" aria-label="Mute" title="Mute (M)"><svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path class="wave" d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path class="cross" d="M16 9l6 6M22 9l-6 6" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button>
+        <button id="pauseBtn" class="icon" aria-label="Pause" title="Pause (Esc)"><svg viewBox="0 0 24 24"><path d="M7 5h4v14H7zM13 5h4v14h-4z" fill="currentColor"/></svg></button>
+      </div>
+    </header>
+    <div id="netChip" hidden></div>
+    <ul id="feed" aria-live="polite"></ul>
+    <div id="kit" aria-label="Your power-ups"></div>
+    <div id="hint" hidden></div>
+    <div id="caption" hidden></div>
+    <div id="spectate" hidden>
+      <span id="specText"></span>
+      <button id="fastBtn" class="small">Fast-forward ▸▸</button>
+    </div>
   </div>
-  <button id="pausebtn" type="button" hidden>Pause</button>
+
+  <div id="touch" data-game-controls hidden>
+    <div id="stickZone"><div id="stick"><i class="n"></i><i class="e"></i><i class="s"></i><i class="w"></i><div id="knob"></div></div></div>
+    <div id="padBtns">
+      <div id="btnAct" class="tbtn" role="button" aria-label="Action"><span id="actLabel">ACT</span></div>
+      <div id="btnBomb" class="tbtn" role="button" aria-label="Drop bomb"><span id="bombLabel">BOMB</span></div>
+    </div>
+  </div>
+
+  <!-- Title -->
+  <main id="title" class="screen" hidden>
+    <div class="titleWrap">
+      <h1 class="logo" aria-label="Atomic Bomberman"><span class="l1" data-t="ATOMIC">ATOMIC</span><span class="l2" data-t="BOMBERMAN">BOMBERMAN</span></h1>
+      <nav class="menu" aria-label="Main menu">
+        <button id="playBtn" class="big primary"><b>Battle</b><small id="playSub">You vs 7 bots</small></button>
+        <button id="quickBtn" class="big hot"><b>Quick Match</b><small>Jump online. Bots fill empty seats.</small></button>
+        <div class="row">
+          <button id="setupBtn">Match Setup</button>
+          <button id="roomBtn">Private Room</button>
+        </div>
+        <div class="row three">
+          <button id="helpBtn">How to Play</button>
+          <button id="settingsBtn">Settings</button>
+          <a id="exitLink" class="btn" href="/games/">All Games</a>
+        </div>
+      </nav>
+      <p id="record"></p>
+    </div>
+  </main>
+
+  <!-- Setup -->
+  <section id="setup" class="screen modal" hidden aria-labelledby="setupH">
+    <div class="panel wide">
+      <h2 id="setupH">Match Setup</h2>
+      <div class="scroll setupGrid">
+        <div class="col">
+          <h3>Arena</h3>
+          <div id="arenaPick" class="arenas"></div>
+          <p id="arenaBlurb" class="note"></p>
+          <h3>Your bomber</h3>
+          <div id="colorPick" class="colors"></div>
+        </div>
+        <div class="col" id="rules"></div>
+      </div>
+      <footer><button id="setupBack">Back</button><button id="setupGo" class="primary">Start Battle</button></footer>
+    </div>
+  </section>
+
+  <!-- Private room -->
+  <section id="room" class="screen modal" hidden aria-labelledby="roomH">
+    <div class="panel">
+      <h2 id="roomH">Private Room</h2>
+      <div class="scroll">
+        <div id="roomEntry">
+          <p>Battle friends with an invite code. Bots can fill the empty seats.</p>
+          <button id="createBtn" class="big primary"><b>Create Room</b><small id="createSub"></small></button>
+          <button id="roomSetupBtn" class="link">Change match settings</button>
+          <form id="joinForm" autocomplete="off">
+            <label for="codeIn">Have a code?</label>
+            <div class="row"><input id="codeIn" maxlength="8" placeholder="ABCD2345" autocapitalize="characters" spellcheck="false" enterkeyhint="go"><button id="joinBtn">Join</button></div>
+          </form>
+        </div>
+        <div id="lobby" hidden>
+          <p class="note">Share this code</p>
+          <div id="codeOut"></div>
+          <button id="copyBtn" class="small">Copy invite link</button>
+          <ul id="lobbyList"></ul>
+          <p id="lobbyMsg"></p>
+        </div>
+        <p id="roomErr" role="alert"></p>
+      </div>
+      <footer><button id="roomBack">Back</button><button id="startBtn" class="primary" hidden>Start Match</button></footer>
+    </div>
+  </section>
+
+  <!-- Help -->
+  <section id="help" class="screen modal" hidden aria-labelledby="helpH">
+    <div class="panel wide">
+      <h2 id="helpH">How to Play</h2>
+      <div class="scroll" id="helpBody"></div>
+      <footer><button id="helpBack" class="primary">Got it</button></footer>
+    </div>
+  </section>
+
+  <!-- Settings -->
+  <section id="settings" class="screen modal" hidden aria-labelledby="setH">
+    <div class="panel">
+      <h2 id="setH">Settings</h2>
+      <div class="scroll" id="setBody"></div>
+      <footer><button id="setBack" class="primary">Done</button></footer>
+    </div>
+  </section>
+
+  <!-- Pause -->
+  <section id="pause" class="screen modal" hidden aria-labelledby="pauseH">
+    <div class="panel narrow">
+      <h2 id="pauseH">Paused</h2>
+      <p id="pauseNote" class="note"></p>
+      <div class="stack">
+        <button id="resumeBtn" class="primary">Resume</button>
+        <button id="restartBtn">Restart Match</button>
+        <button id="pauseHelp">How to Play</button>
+        <button id="pauseSet">Settings</button>
+        <button id="quitBtn">Quit to Title</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Scores -->
+  <section id="scores" class="screen modal clear" hidden aria-labelledby="scoreH">
+    <div class="panel">
+      <canvas id="champCv" width="240" height="200" hidden></canvas>
+      <h2 id="scoreH">Round over</h2>
+      <p id="scoreSub" class="note"></p>
+      <ol id="scoreList" class="scroll"></ol>
+      <footer><button id="scoreQuit" hidden>Title</button><button id="nextBtn" class="primary">Next Round</button></footer>
+    </div>
+  </section>
+
+  <div id="toast" role="status" hidden></div>
+  <noscript><p class="noscript">Atomic Bomberman needs JavaScript.</p></noscript>
 </body>
 </html>

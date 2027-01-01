@@ -24,7 +24,7 @@ packages/site.nix            packages srv/ as a derivation
 packages/noyaml.nix          packages the static site from github:ghuntley/noyaml
 packages/games.nix           packages games/ (each game served at /games/<name>/)
 srv/                         static site content (index.html, art/, ...)
-games/atomic-bomberman/      Atomic Bomberman: 15×11 grid battles with bombs, power-ups, themed arenas and live rivals (ES modules, Canvas 2D + Web Audio)
+games/atomic-bomberman/      Atomic Bomberman: ten-player grid battles with a server referee (ES modules, pre-rendered sprites on Canvas 2D + Web Audio)
 games/fire-season/           Total Fire Ban: fictional Australian shire through prep and fire season (plain ES modules, Canvas 2D + Web Audio)
 games/raccoon-sudoku/        Paw Pop Sudoku: 2–8 raccoons race private grids and fire ink at rival radars (ES modules, SVG + Web Audio)
 games/grand-theft-raccoon/   Grand Theft Raccoon: open-world co-op heists in the infinite Sunset Keys (ES modules + local Three.js + Web Audio)
@@ -93,11 +93,19 @@ Run `node --test tests/bloodcraft/*.test.mjs tests/games-touch-lock.test.mjs` an
 
 ### Atomic Bomberman
 
-Open `/games/atomic-bomberman/` on `serve-realtime`. **Solo battle** starts at once against bots. **Quick match** starts locally, then joins the live arena. **Private room** creates or joins an eight-character invite. Move with WASD, arrows or the stick. Space or Bomb drops a charge. E, Shift or Action kicks, punches, throws or fires a remote bomb. Break bricks for extra bombs, flame, golden flame, skates, kick, punch, glove, line drop, jelly bombs, remote trigger, a random prize or a disease. Last bomber standing wins the round; first to three rounds wins the match. After 90 seconds the walls close in and ghosts toss bombs from the rim. M mutes; Esc pauses.
+Open `/games/atomic-bomberman/` on `serve-realtime`. **Battle** starts an offline match against bots at once. **Quick Match** starts locally and moves into a shared arena when another player arrives. **Private Room** creates or joins a match by eight-character code or invite link. **Match Setup** picks one of eight arenas, six layouts, 2–10 bombers, one or two local players, three bot levels, wins needed, round time, closing walls, ghosts and teams.
 
-Play starts offline. `arena-v1` seats up to eight live guests; empty seats stay filled with local bots. `party-v1` is the private invite. Positions are casual client reports. Only preferences stay on device. Original canvas art and synthesized sound, using Skyspine’s [Barlow](games/skyspine/assets/OFL.txt).
+Arrows or WASD move, Space drops a bomb, and Enter, E or Shift uses an action. Esc pauses and M mutes. Gamepads and touch (stick plus two buttons) work too, and keys can be rebound. With two local players, the first uses arrows, Enter and Right Shift; the second uses WASD, Space and G.
 
-Run `node --test tests/atomic-bomberman/*.test.mjs tests/games-touch-lock.test.mjs` and `test-realtime`. Against `serve-realtime`, run headless Bombadil with `--instrument-javascript inline --exit-on-violation` on `/games/atomic-bomberman/` using `tests/atomic-bomberman/{spec,flow.spec}.ts` and `catalog.spec.ts` from `/` and `/games/`. Run `node tests/atomic-bomberman/browser.mjs` with `CHROME` and `playwright-core` on `NODE_PATH` for real touch and two profiles.
+Blasts run in a cross and chain through other bombs. Bricks hide extra bombs, flame, golden flame, skates, kick, boxing glove, power glove, line bomb, jelly bombs, a detonator, mystery boxes and two strengths of contagious curse. Arenas add arrows, conveyors, warps, trampolines, ice and regrowing blocks. Near the end the walls spiral inward. Knocked-out bombers haunt the rim as ghosts and return if one of their bombs scores a kill.
+
+`arena-v2` (drop-in, up to eight people) and `party-v2` (invite, up to ten) are refereed on the hub, which runs the same rules and bots in `games/atomic-bomberman/core/` and fills empty seats with bots. Browsers predict their own movement and send only position and button presses. The hub checks movement, owns bombs, flames, items and scores, and accepts a browser's report of its own hit only where fire recently burned. Hidden items never leave the hub. Cached v1 clients keep their separate modes. Settings (`atomic-bomberman.prefs-v2`) and lifetime totals (`atomic-bomberman.record-v2`) stay on the device. No boards or cloud saves.
+
+Sprites and arenas were modelled and baked in Blender by `tests/atomic-bomberman/art/`. Music and effects are synthesized in the browser. Announcer lines were generated with Kokoro TTS (Apache 2.0). Lettering uses [Titan One](games/atomic-bomberman/assets/titan-OFL.txt) and Paw Pop Sudoku's [Nunito](games/raccoon-sudoku/assets/nunito-OFL.txt).
+
+For silent deterministic capture open `?trailer=1` and wait for `window.__TRAILER__`. `scene({arena, seed, players, scheme, warmup})` builds a match, `step(1/60, frames)` advances and draws, `camera(x, y, zoom)` frames it, `ctl` places bombers and bombs, `events()` drains what happened and `titleCard()` shows the end slate.
+
+Run `node --test tests/atomic-bomberman/*.test.mjs tests/games-touch-lock.test.mjs` and `test-realtime`. For real sockets: `pkg=$(nix build .#realtime --no-link --print-out-paths); REALTIME_ROOT="$pkg/lib/labs-realtime" "$pkg/bin/node" --test tests/atomic-bomberman/socket.mjs`. Against an empty `serve-realtime`, run headless Bombadil with `--instrument-javascript inline --exit-on-violation` for two minutes each: `tests/atomic-bomberman/spec.ts` on `/games/atomic-bomberman/` (add `--allow-url 'http://localhost:8766/games/atomic-bomberman/*'`) and `flow.spec.ts` on `/games/atomic-bomberman/?quickround=15`. Run `catalog.spec.ts` from `/` and `/games/` at 1024×1100 for 25 seconds each. Separately run `node tests/atomic-bomberman/browser.mjs` with `CHROME` and `playwright-core` on `NODE_PATH` (override `BOMBER_URL`). See [feel checks](tests/atomic-bomberman/feel.md).
 
 ### Total Fire Ban
 

@@ -4,6 +4,7 @@ import { rules as paw } from '../../games/raccoon-sudoku/js/tuning.js';
 import * as keys from '../../games/grand-theft-raccoon/rules.js';
 import { lanternRoom } from './lantern-pop.mjs';
 import { timePilot } from './time-pilot.mjs';
+import { liveArena, partyRoom } from './atomic-bomberman.mjs';
 import { bloodcraftRoom } from './bloodcraft.mjs';
 import { firmRoom } from './tax-advisor.mjs';
 
@@ -69,7 +70,8 @@ const workshop = shape({
   modules: shape({ camera: flag, ejection: flag, wings: flag, autostage: flag }),
 });
 
-// Atomic Bomberman: tile hundredths, compact flags, client-reported pose.
+// Atomic Bomberman v1: client-reported poses from cached clients, kept apart
+// from the refereed v2 arenas.
 const bomberArena = {
   max: 8,
   validate(s, prev) {
@@ -652,8 +654,9 @@ export const registry = new Map([
   ['lantern-pop', { liveModes: { 'river-v1': lanternRoom(exact, integer) } }],
   ['time-pilot', timePilot()],
   ['atomic-bomberman', {
-    liveModes: { 'arena-v1': bomberArena },
+    liveModes: { 'arena-v2': liveArena, 'arena-v1': bomberArena },
     modes: {
+      'party-v2': partyRoom,
       'party-v1': { min: 2, max: 8, durationMs: 600_000, validate: (s, prev) => bomberArena.validate(s, prev) },
     },
   }],
