@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#0b0a1e">
+  <meta name="description" content="Long Live Zeus: live the whole life of Zeus, from a hidden birth and the war against the Titans to the throne of Olympus and an ending that refuses to stick.">
+  <title>Long Live Zeus · Labs</title>
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="preload" href="fonts/cinzel.woff2" as="font" type="woff2" crossorigin>
+  <link rel="preload" href="fonts/alegreya-800.woff2" as="font" type="woff2" crossorigin>
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="../touch-lock.css">
+  <script data-cfasync="false" type="module" src="../touch-lock.js"></script>
+  <script data-cfasync="false" type="module" src="js/genesis.js"></script>
+</head>
+<body>
+  <svg class="defs" aria-hidden="true" width="0" height="0">
+    <symbol id="i-sound" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3z" fill="currentColor" stroke="none"/><path d="M16 8.5q3 3.5 0 7M18.5 5.5q6 6.5 0 13"/></symbol>
+    <symbol id="i-mute" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3z" fill="currentColor" stroke="none"/><path d="M16 9l6 6M22 9l-6 6"/></symbol>
+    <symbol id="i-gear" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.4"/><circle cx="9" cy="17" r="2.4"/></symbol>
+    <symbol id="i-pause" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" stroke-width="4"/></symbol>
+    <symbol id="i-left" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" stroke-width="3.5"/></symbol>
+    <symbol id="i-right" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7" stroke-width="3.5"/></symbol>
+    <symbol id="i-jump" viewBox="0 0 24 24"><path d="M5 13l7-7 7 7M5 20l7-7 7 7" stroke-width="3"/></symbol>
+    <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M14 1L4 14h6l-2 9 12-14h-7z" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-dash" viewBox="0 0 24 24"><path d="M3 7h9M1 12h9M3 17h9" stroke-width="2.4"/><path d="M14 5l9 7-9 7z" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-smite" viewBox="0 0 24 24"><path d="M5 9a4 4 0 0 1 1-7.5A5.5 5.5 0 0 1 16 3a3.5 3.5 0 0 1 3 6z" fill="currentColor" stroke="none" transform="translate(0 1)"/><path d="M13 10l-5 7h4l-1 6 6-8h-4z" fill="currentColor" stroke="none"/></symbol>
+  </svg>
+
+  <main id="game" data-game-controls aria-label="Long Live Zeus play area"><canvas id="view"></canvas></main>
+  <p id="announce" class="sr" aria-live="polite"></p>
+
+  <div id="touch" data-game-controls hidden>
+    <div id="pad" aria-label="Move">
+      <div class="padbtn" data-dir="-1"><svg><use href="#i-left"/></svg></div>
+      <div class="padbtn" data-dir="1"><svg><use href="#i-right"/></svg></div>
+    </div>
+    <div id="acts">
+      <div class="act" data-act="smite" role="button" aria-label="Smite"><svg><use href="#i-smite"/></svg><b>SMITE</b></div>
+      <div class="act" data-act="dash" role="button" aria-label="Dash"><svg><use href="#i-dash"/></svg><b>DASH</b></div>
+      <div class="act" data-act="jump" role="button" aria-label="Jump"><svg><use href="#i-jump"/></svg><b>JUMP</b></div>
+      <div class="act" data-act="strike" role="button" aria-label="Strike"><svg><use href="#i-bolt"/></svg><b>STRIKE</b></div>
+    </div>
+  </div>
+
+  <nav id="bar" aria-label="Game controls">
+    <button id="mute" class="round" aria-label="Mute" aria-pressed="false" title="Mute (M)"><svg><use href="#i-sound"/></svg></button>
+    <button id="settings" class="round" aria-label="Settings" title="Settings"><svg><use href="#i-gear"/></svg></button>
+    <button id="pause" class="round" aria-label="Pause" title="Pause (Esc)" hidden><svg><use href="#i-pause"/></svg></button>
+  </nav>
+
+  <section id="title" class="screen" hidden>
+    <div class="titlebox">
+      <h1 class="logo" aria-label="Long Live Zeus"><span class="l1">Long Live</span><span class="l2">Zeus</span></h1>
+      <p class="tag">From first breath to so-called end.</p>
+      <div class="menu">
+        <button id="resumeRun" class="big primary" hidden><span>Continue</span><small id="resumeSub"></small></button>
+        <button id="play" class="big primary"><span>Be born</span><small id="playSub">Live the whole myth in six chapters</small></button>
+        <button id="coop" class="big second"><span>Pantheon</span><small>Defend Olympus with up to 6 live gods</small></button>
+        <div class="row"><button id="chapters">Chapters</button><button id="wardrobe">Mantles</button><button id="help">How to play</button></div>
+        <span id="boardHost"></span>
+      </div>
+      <p id="bestLine" class="best"></p>
+    </div>
+  </section>
+
+  <section id="card" class="screen veil" hidden>
+    <div class="tablet">
+      <div class="numeral" id="cardNum">I</div>
+      <p class="kicker" id="cardKicker"></p>
+      <h2 id="cardTitle"></h2>
+      <div class="frieze"></div>
+      <p id="cardText" class="lead"></p>
+      <p id="cardGoal" class="goal"></p>
+      <ul id="cardBoons" class="chips"></ul>
+      <button id="go" class="big primary"><span>Begin</span></button>
+    </div>
+  </section>
+
+  <section id="boon" class="screen veil" hidden>
+    <div class="tablet wide">
+      <p class="kicker" id="boonKicker"></p>
+      <h2>The poets give you a name</h2>
+      <div class="tally"><div id="boonLaurels" class="laurels"></div><p id="boonStats"></p></div>
+      <p class="lead">Choose one epithet. It stays with you for the rest of this life.</p>
+      <div id="choices" class="choices"></div>
+    </div>
+  </section>
+
+  <section id="over" class="screen veil red" hidden>
+    <div class="tablet">
+      <p class="kicker">Immortals don’t die. They get back up.</p>
+      <h2>Cast down</h2>
+      <p id="overWhy" class="lead"></p>
+      <p id="overTip" class="tip"></p>
+      <button id="retry" class="big primary"><span>Rise again</span><small>From the last checkpoint</small></button>
+      <div class="row"><button id="overQuit">Quit to title</button></div>
+    </div>
+  </section>
+
+  <section id="ending" class="screen veil" hidden>
+    <div class="tablet wide endsheet">
+      <p class="kicker">Here lies nobody</p>
+      <h2>The <span class="q">“</span>End<span class="q">”</span></h2>
+      <p id="endQuip" class="lead"></p>
+      <div class="endgrid">
+        <div class="verdict">
+          <div class="medal"><b id="endGrade">A</b></div>
+          <p id="endRank"></p>
+          <p class="final"><span id="finalScore">0</span><small id="finalNote"></small></p>
+        </div>
+        <dl id="endStats"></dl>
+      </div>
+      <p id="endUnlock" class="unlock" hidden></p>
+      <button id="again" class="big primary"><span>Be told again</span><small>A harder retelling. Same beard.</small></button>
+      <div class="row"><button id="endCoop">Join the Pantheon</button><button id="home">Title</button></div>
+      <span id="boardHost2"></span>
+    </div>
+  </section>
+
+  <section id="podium" class="screen veil" hidden>
+    <div class="tablet">
+      <p class="kicker">Pantheon</p>
+      <h2 id="podTitle">Olympus stands</h2>
+      <ol id="standings"></ol>
+      <p id="nextIn" class="tip"></p>
+      <div class="row"><button id="next" class="primary">Fight again</button><button id="leave">Leave</button></div>
+    </div>
+  </section>
+
+  <dialog id="pauseMenu" aria-labelledby="pauseH">
+    <h2 id="pauseH">Paused</h2>
+    <p id="pauseNote" class="tip"></p>
+    <ul id="pauseBoons" class="chips"></ul>
+    <button id="resume" class="big primary"><span>Resume</span></button>
+    <div class="col"><button id="restart">Restart from checkpoint</button><button id="skipCh" hidden>Skip this chapter</button><button id="pauseHelp">How to play</button><button id="pauseSettings">Settings</button><button id="quit">Quit to title</button></div>
+  </dialog>
+
+  <dialog id="chapterMenu" aria-labelledby="chH">
+    <h2 id="chH">Chapters</h2>
+    <div class="scroll"><p class="tip">Replay any chapter you have reached. Replays earn laurels but don’t count for the leaderboard.</p><ol id="chapterList"></ol></div>
+    <div class="row"><button data-close>Close</button></div>
+  </dialog>
+
+  <dialog id="wardrobeMenu" aria-labelledby="wdH">
+    <h2 id="wdH">Mantles &amp; gods</h2>
+    <div class="scroll">
+      <p id="wdNote" class="tip"></p>
+      <div id="mantles" class="grid"></div>
+      <h3>Your god in the Pantheon</h3>
+      <div id="gods" class="grid"></div>
+    </div>
+    <div class="row"><button class="primary" data-close>Done</button></div>
+  </dialog>
+
+  <dialog id="helpMenu" aria-labelledby="helpH">
+    <h2 id="helpH">How to be a god</h2>
+    <div class="scroll">
+      <dl class="keys" id="helpKeys"></dl>
+      <h3>The basics</h3>
+      <ul>
+        <li><b>Strike</b> aims itself at the nearest foe in front of you. Hold it to keep throwing. Every fourth throw hits harder.</li>
+        <li><b>Dash</b> carries you safely through any attack. Dash at the last instant for a <b>perfect dodge</b>, which refills Storm.</li>
+        <li>Landing hits gathers <b>Storm</b>. Spend a third of it on a thunderclap or, once you earn the thunderbolt, a <b>Smite</b> from the sky.</li>
+        <li>Hatched red ground means something is about to land there. Foes flash and show <b>!</b> before they attack.</li>
+        <li>Shields blunt frontal hits. Dash through a guard, strike from above, or use your special.</li>
+        <li>Chain hits without being touched to raise your glory multiplier. When you’re hit, some glory spills out. Grab it back quickly.</li>
+        <li>Bosses tire. When a golden ring marks a weak point, hit it hard.</li>
+      </ul>
+      <h3>Growing up</h3>
+      <p>As a baby you can only crawl, tumble and wail. Wailing on the beat of the clashing shields earns a bonus and keeps your father asleep a little longer. When his eye opens, hide in the ferns or beside the goat.</p>
+      <h3>Laurels</h3>
+      <p>Each chapter awards up to three laurels: one for finishing, one for never being cast down, and one for finishing swiftly.</p>
+      <h3>Pantheon</h3>
+      <p>Up to six gods guard the Hearth of Olympus through three waves and a Titan. Strike the same foe as an ally for a <b>Concord</b> bonus. Fighting together fills the shared <b>Wrath</b> meter, which clears the field. Stand beside a fallen ally to raise them. Allied gods fill in when you play alone.</p>
+    </div>
+    <div class="row"><button class="primary" data-close>Understood</button></div>
+  </dialog>
+
+  <dialog id="settingsMenu" aria-labelledby="setH">
+    <h2 id="setH">Settings</h2>
+    <div class="scroll">
+      <label class="range">Music <input type="range" id="oMusic" min="0" max="100"></label>
+      <label class="range">Sound effects <input type="range" id="oSfx" min="0" max="100"></label>
+      <label class="range">Screen shake <input type="range" id="oShake" min="0" max="100"></label>
+      <label class="range">Flashes <input type="range" id="oFlash" min="0" max="100"></label>
+      <label class="check"><input type="checkbox" id="oMotion"> Ambient motion</label>
+      <label class="check"><input type="checkbox" id="oCaptions"> Dialogue captions</label>
+      <label class="check"><input type="checkbox" id="oHints"> Hints</label>
+      <label class="check"><input type="checkbox" id="oNumbers"> Damage numbers</label>
+      <label class="check"><input type="checkbox" id="oText"> Larger text</label>
+      <label class="check"><input type="checkbox" id="oVibe"> Vibration</label>
+      <label class="check"><input type="checkbox" id="oAuto"> Strike automatically near foes</label>
+      <label class="sel">Touch controls <select id="oTouch"><option value="auto">Automatic</option><option value="on">Always</option><option value="off">Never</option></select></label>
+      <h3>Assists <small>Solo only. Assisted lives stay off the leaderboard.</small></h3>
+      <label class="sel">Game speed <select id="oSpeed"><option value="100">100%</option><option value="90">90%</option><option value="80">80%</option><option value="70">70%</option><option value="60">60%</option></select></label>
+      <label class="check"><input type="checkbox" id="oAssist"> Four extra ichor</label>
+      <label class="check"><input type="checkbox" id="oSkip"> Allow skipping chapters</label>
+      <h3>Keyboard</h3>
+      <div id="binds" class="binds"></div>
+      <p id="bindNote" class="tip" role="status"></p>
+      <button id="resetKeys">Reset keys</button>
+    </div>
+    <div class="row"><button class="primary" data-close>Done</button></div>
+  </dialog>
+  <noscript><p class="nojs">Long Live Zeus needs JavaScript.</p></noscript>
+</body>
+</html>

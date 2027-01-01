@@ -33,6 +33,7 @@ import { swoopyRules } from './swoopy.mjs';
 import { coveRoom } from './monkey-island.mjs';
 import { bloodcraftRealm, validRoster } from './bloodcraft.mjs';
 import { bunkerCrawlRules } from './bunker-crawl.mjs';
+import { lifeOfZeus } from './life-of-zeus.mjs';
 import { firmRoom } from './tax-advisor.mjs';
 import { flockRoom } from './farty-bird.mjs';
 import { rallyRoom, validSave as rallySave, validScore as rallyScore } from './frog-crossing.mjs';
@@ -699,6 +700,7 @@ export const registry = new Map([
       'party-v1': { min: 2, max: 8, durationMs: 600_000, validate: (s, prev) => bomberArena.validate(s, prev) },
     },
   }],
+  ['life-of-zeus', lifeOfZeus(exact, integer)],
   ['one-more-hug', { liveModes: { 'nursery-v1': nursery } }],
   ['tax-advisor', {
     liveModes: { 'firm-v1': firmRoom },

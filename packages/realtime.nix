@@ -83,6 +83,10 @@ buildNpmPackage {
     # Until First Light links neighbouring posts with the same front rules.
     mkdir -p $out/games/trench-dawn/js
     cp ${../games/trench-dawn/js/front.js} $out/games/trench-dawn/js/front.js
+    # Long Live Zeus referees the shared defence of Olympus.
+    mkdir -p $out/games/life-of-zeus/js
+    cp ${../games/life-of-zeus/js/referee.js} $out/games/life-of-zeus/js/referee.js
+    cp ${../games/life-of-zeus/js/records.js} $out/games/life-of-zeus/js/records.js
     # The co-op yard runs the same factory simulation as solo play.
     yard=$out/games/rocket-factory/js
     mkdir -p "$yard"
