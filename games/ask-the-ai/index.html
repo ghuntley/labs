@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#1d1530">
+  <meta name="description" content="Great Question! A comedy interview brawl. Counter every waffle, tangent, denial and refusal to squeeze one straight answer out of Frank, the world's most evasive chatbot.">
+  <title>Great Question! · Labs</title>
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="preload" href="assets/bowlby.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/bricolage.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="../touch-lock.css">
+  <script data-cfasync="false" type="module" src="../touch-lock.js"></script>
+  <script data-cfasync="false" type="module" src="js/main.js"></script>
+</head>
+<body>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <symbol id="i-sound" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3z" fill="currentColor"/><path d="M16 8.5q3 3.5 0 7M18.5 5.5q6 6.5 0 13"/></symbol>
+    <symbol id="i-mute" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3z" fill="currentColor"/><path d="M16 9l6 6M22 9l-6 6"/></symbol>
+    <symbol id="i-gear" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.5"/><circle cx="9" cy="17" r="2.5"/></symbol>
+    <symbol id="i-pause" viewBox="0 0 24 24"><path d="M8.5 5v14M15.5 5v14" stroke-width="4.5"/></symbol>
+    <symbol id="i-help" viewBox="0 0 24 24"><path d="M8.5 8.5a3.5 3.5 0 1 1 5 3.2c-1 .6-1.5 1.2-1.5 2.8M12 18.5v.5" stroke-width="3"/></symbol>
+  </svg>
+
+  <main id="game" data-game-controls aria-label="Great Question! studio">
+    <canvas id="view" aria-label="Interview stage"></canvas>
+  </main>
+  <div id="safe" aria-hidden="true"></div>
+  <p id="announce" class="sr" aria-live="polite"></p>
+
+  <nav id="bar" aria-label="Game controls">
+    <button id="help" class="round" aria-label="How to play" title="How to play"><svg><use href="#i-help"/></svg></button>
+    <button id="settings" class="round" aria-label="Settings" title="Settings"><svg><use href="#i-gear"/></svg></button>
+    <button id="mute" class="round" aria-label="Mute" aria-pressed="false" title="Mute (M)"><svg><use href="#i-sound"/></svg></button>
+    <button id="pause" class="round" aria-label="Pause" title="Pause (Esc)" hidden><svg><use href="#i-pause"/></svg></button>
+  </nav>
+
+  <section id="title" class="screen" hidden>
+    <div class="titleBox">
+      <h1 class="sr">Great Question!</h1>
+      <canvas id="logo" aria-hidden="true"></canvas>
+      <p class="tag">One simple question. One very evasive chatbot.</p>
+      <div class="menu">
+        <button id="play" class="big go"><span>Go on air</span><small id="playSub">Five interviews, one answer</small></button>
+        <button id="live" class="big alt"><span>Press conference</span><small><i class="dot"></i>Live co-op for up to 4</small></button>
+        <div class="row">
+          <button id="episodes" class="mid">Episodes</button>
+          <button id="files" class="mid">Case file</button>
+        </div>
+        <div id="boardHost"></div>
+      </div>
+      <p id="record" class="record"></p>
+    </div>
+    <p class="fine">A cartoon parody about chatbots. Frank and everything he says are made up.</p>
+  </section>
+
+  <section id="result" class="screen side" hidden>
+    <div class="card">
+      <p id="resKicker" class="kicker"></p>
+      <div class="headline"><h2 id="resTitle"></h2><b id="resRank" class="rank"></b></div>
+      <blockquote id="resQuote"></blockquote>
+      <p id="resWhy" class="why"></p>
+      <dl id="resStats" class="stats"></dl>
+      <p class="total"><span>Season score</span><b id="resTotal">0</b></p>
+      <ul id="resNews" class="news"></ul>
+      <div class="menu">
+        <button id="next" class="big go"><span>Next</span></button>
+        <button id="home" class="mid">Menu</button>
+        <div id="boardHost2"></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="perks" class="screen dim" hidden>
+    <div class="wrap">
+      <p id="perkKicker" class="kicker"></p>
+      <h2>Your producer has ideas</h2>
+      <p id="perkNext" class="lead"></p>
+      <div id="perkList" class="perks"></div>
+      <p id="owned" class="owned"></p>
+    </div>
+  </section>
+
+  <section id="finale" class="screen dim" hidden>
+    <div class="wrap narrow">
+      <p class="kicker">Frank Ultra is out of excuses</p>
+      <h2>One last question</h2>
+      <p class="lead">Choose how the season ends.</p>
+      <div id="askList" class="asks"></div>
+    </div>
+  </section>
+
+  <section id="ending" class="screen" hidden>
+    <div id="endTalk" class="talk">
+      <p class="who" id="endWho">Frank Ultra</p>
+      <p id="endLine"></p>
+      <button id="endNext" class="mid go">Next</button>
+    </div>
+  </section>
+
+  <section id="podium" class="screen dim" hidden>
+    <div class="card">
+      <p id="podKicker" class="kicker"></p>
+      <h2 id="podTitle"></h2>
+      <p id="podWhy" class="why"></p>
+      <ol id="standings"></ol>
+      <ul id="podNews" class="news"></ul>
+      <p id="podNext" class="why"></p>
+      <div class="row"><button id="skip" class="mid go">Next conference</button><button id="leave" class="mid">Leave</button></div>
+    </div>
+  </section>
+
+  <dialog id="pauseMenu" class="card" aria-labelledby="pauseTitle">
+    <h2 id="pauseTitle">Commercial break</h2>
+    <p id="pauseQ" class="q"></p>
+    <p id="pauseNote" class="why"></p>
+    <div class="menu">
+      <button id="resume" class="big go"><span>Back on air</span></button>
+      <button id="restart" class="mid">Restart interview</button>
+      <div class="row"><button id="pauseHelp" class="mid">How to play</button><button id="pauseSettings" class="mid">Settings</button></div>
+      <button id="quit" class="mid">Quit to menu</button>
+    </div>
+  </dialog>
+
+  <dialog id="epMenu" class="card" aria-labelledby="epTitle">
+    <h2 id="epTitle">Episodes</h2>
+    <p class="why">Start from any version of Frank you've reached. Seasons that start at episode 1 count for the leaderboard.</p>
+    <div id="epList" class="list"></div>
+    <fieldset class="seg"><legend>Interview style</legend>
+      <label><input type="radio" name="diff" value="chill"><span>Friendly chat</span></label>
+      <label><input type="radio" name="diff" value="normal"><span>Standard</span></label>
+      <label><input type="radio" name="diff" value="hard"><span>Hardball</span></label>
+    </fieldset>
+    <p class="small">Friendly chat gives you more time and stays off the leaderboard.</p>
+    <button class="big go" data-close><span>Done</span></button>
+  </dialog>
+
+  <dialog id="fileMenu" class="card wide" aria-labelledby="fileTitle">
+    <h2 id="fileTitle">Case file</h2>
+    <div class="tabs" role="tablist">
+      <button role="tab" data-tab="looks" aria-selected="true">Wardrobe</button>
+      <button role="tab" data-tab="clips" aria-selected="false">Clippings</button>
+      <button role="tab" data-tab="ends" aria-selected="false">Endings</button>
+    </div>
+    <div id="fileBody"></div>
+    <button class="big go" data-close><span>Done</span></button>
+  </dialog>
+
+  <dialog id="helpMenu" class="card wide" aria-labelledby="helpTitle">
+    <h2 id="helpTitle">How to pin down Frank</h2>
+    <p class="q" id="helpQ"></p>
+    <p class="lead">Frank once posted something rude. You want to know if he stands by it. Break his composure before your airtime runs out.</p>
+    <ul id="howKinds" class="how"></ul>
+    <ul class="how more">
+      <li><canvas data-ico="star" width="96" height="96"></canvas><div><b>Gotcha!</b>Counter while the marker is in the gold zone for extra damage and bonus airtime. Countering at any other time still works.</div></li>
+      <li><canvas data-ico="grab" width="96" height="96"></canvas><div><b>Catch <kbd data-key="grab"></kbd></b>Grab Frank's gold slips of the tongue and swat away his pop-ups. You can also tap or click them.</div></li>
+      <li><canvas data-ico="flame" width="96" height="96"></canvas><div><b>Grill <kbd data-key="grill"></kbd></b>Hits build heat. When it's full, fire up eight seconds of rapid questions with double points and no penalties.</div></li>
+      <li><canvas data-ico="swerve" width="96" height="96"></canvas><div><b>Frank's tricks</b>Wait out wobbly swerves. Stay quiet when he leans in to confess. Answer rants in order. Find the nervous Frank among the fakes. Read poker faces early for a bonus.</div></li>
+      <li><canvas data-ico="people" width="96" height="96"></canvas><div><b>Press conference</b>Up to four reporters share one Frank. A Gotcha opens a follow-up for a colleague. Break filibusters together, cut rate-limited colleagues loose and fill the shared Frenzy meter.</div></li>
+    </ul>
+    <p class="small">Keys 1–4 work too, as do a mouse, touch and a gamepad. After a miss, land a Gotcha quickly to win back half your streak. Esc pauses, R restarts, M mutes.</p>
+    <button class="big go" data-close><span>Got it</span></button>
+  </dialog>
+
+  <dialog id="setMenu" class="card" aria-labelledby="setTitle">
+    <h2 id="setTitle">Settings</h2>
+    <div class="opts">
+      <label>Music <input type="range" data-o="music" min="0" max="1" step="0.1"></label>
+      <label>Sound effects <input type="range" data-o="sfx" min="0" max="1" step="0.1"></label>
+      <label>Screen shake <input type="range" data-o="shake" min="0" max="1" step="0.1"></label>
+      <label>Flashes <input type="range" data-o="flash" min="0" max="1" step="0.1"></label>
+      <label>Camera motion <input type="range" data-o="motion" min="0" max="1" step="0.1"></label>
+      <label>Solo game speed <select id="oSpeed"><option value="1">100%</option><option value="0.9">90%</option><option value="0.8">80%</option><option value="0.7">70%</option><option value="0.6">60%</option><option value="0.5">50%</option></select></label>
+      <label>Highlight the right counter <input type="checkbox" data-o="assist"></label>
+      <label>Start the Grill automatically <input type="checkbox" data-o="autoGrill"></label>
+      <label>Hints <input type="checkbox" data-o="hints"></label>
+      <label>Sound captions <input type="checkbox" data-o="captions"></label>
+      <label>Larger text <input type="checkbox" data-o="big"></label>
+      <label>Vibration <input type="checkbox" data-o="vibe"></label>
+    </div>
+    <p class="small">Slower speeds and highlighted counters keep solo runs off the leaderboard. Every reward still unlocks.</p>
+    <details id="binds"><summary>Keyboard controls</summary><div id="bindList"></div><p id="bindNote" class="small" role="status"></p><button id="bindReset" class="mid">Reset keys</button></details>
+    <button class="big go" data-close><span>Done</span></button>
+  </dialog>
+  <noscript><p class="nojs">Frank needs JavaScript to dodge your questions.</p></noscript>
+</body>
+</html>

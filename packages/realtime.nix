@@ -108,6 +108,13 @@ buildNpmPackage {
     cp ${../games/time-pilot/js/world.js} "$sky/world.js"
     cp ${../games/time-pilot/js/eras.js} "$sky/eras.js"
     cp ${../games/time-pilot/js/tuning.js} "$sky/tuning.js"
+    # Great Question!'s press conference referee and record format.
+    desk=$out/games/ask-the-ai/js
+    mkdir -p "$desk"
+    cp ${../games/ask-the-ai/js/room.js} "$desk/room.js"
+    cp ${../games/ask-the-ai/js/rules.js} "$desk/rules.js"
+    cp ${../games/ask-the-ai/js/tuning.js} "$desk/tuning.js"
+    cp ${../games/ask-the-ai/js/records.js} "$desk/records.js"
     # The firm's referee and answer key, shared with offline colleagues.
     firm=$out/games/tax-advisor/src
     mkdir -p "$firm"

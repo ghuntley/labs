@@ -20,6 +20,7 @@ import { validSave as rocketSave } from '../../games/rocket-factory/js/save.js';
 import { handsOnRoom } from './hands-on.mjs';
 import { musicScene } from './music-tycoon.mjs';
 import { timePilot } from './time-pilot.mjs';
+import { askTheAi } from './ask-the-ai.mjs';
 import { cockroachSim } from './cockroach-sim.mjs';
 import { golemDuel } from './golem-duel.mjs';
 import { indiaTraffic } from './india-traffic.mjs';
@@ -680,6 +681,7 @@ export const registry = new Map([
   ['hands-on', { liveModes: { 'table-v1': handsOnRoom(exact, integer) }, boards: { 'evening-v1': board(count(99_999)) } }],
   ['music-tycoon', musicScene(exact, integer)],
   ['time-pilot', timePilot()],
+  ['ask-the-ai', askTheAi(exact, integer)],
   ['cockroach-sim', cockroachSim()],
   ['trench-dawn', trenchDawn(exact, integer)],
   ['swoopy', swoopyRules()],
