@@ -101,6 +101,9 @@ buildNpmPackage {
     # Street events in Kesarabad run the same rules online and offline.
     mkdir -p $out/games/india-traffic/js
     cp ${../games/india-traffic/js/rules.js} $out/games/india-traffic/js/rules.js
+    # Circle Back's shared office rules, the same ones that run offline.
+    mkdir -p $out/games/enterprise-hell/js
+    cp ${../games/enterprise-hell/js/office.js} $out/games/enterprise-hell/js/office.js
     # The hub flies the same sky simulation the browser runs solo.
     sky=$out/games/time-pilot/js
     mkdir -p "$sky"

@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#2a1c2e">
+  <meta name="description" content="Circle Back: an enterprise hell simulator. Dodge meetings, decode lying documentation, raid data silos and outrun SaaS vendors on your climb from the basement to the C-suite.">
+  <title>Circle Back · Labs</title>
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="preload" href="fonts/bowlby.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="fonts/figtree.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="../touch-lock.css">
+  <script data-cfasync="false" type="module" src="../touch-lock.js"></script>
+  <script data-cfasync="false" type="module" src="js/clockin.js"></script>
+</head>
+<body>
+  <main id="game" data-game-controls aria-label="Mammoth Tower"><canvas id="view"></canvas></main>
+  <p id="announce" class="sr" aria-live="polite"></p>
+
+  <div id="hud" hidden>
+    <section id="badge" aria-label="Your career">
+      <div class="badge-top"><canvas id="face" width="96" height="96"></canvas><div class="who"><b id="myTitle"></b><span id="myDept"></span></div><div class="score"><small>SCORE</small><b id="score">0</b></div></div>
+      <div id="ladder"></div>
+    </section>
+
+    <section id="clockbox" aria-label="Clock and calendar">
+      <button id="clockBtn" title="Open calendar (C)"><span id="dayName"></span><b id="clock">9:00</b><span id="dayEvent"></span></button>
+      <div id="strip" aria-hidden="true"></div>
+    </section>
+
+    <nav id="nav" aria-label="Game menu">
+      <button data-panel="cal" title="Calendar (C)" aria-label="Calendar"><i data-i="cal"></i><span>Calendar</span></button>
+      <button data-panel="time" title="Timeline (T)" aria-label="Timeline"><i data-i="timeline"></i><span>Timeline</span></button>
+      <button data-panel="people" title="People (P)" aria-label="People"><i data-i="people"></i><span>People</span></button>
+      <button data-panel="office" title="Shared office (O)" aria-label="Shared office"><i data-i="globe"></i><span>Office</span><em id="netDot"></em></button>
+      <button id="mapBtn" title="Building map (Tab)" aria-label="Building map"><i data-i="map"></i><span>Map</span></button>
+      <button id="pauseBtn" title="Pause (Esc)" aria-label="Pause"><i data-i="pause"></i></button>
+    </nav>
+
+    <section id="goals" aria-label="Objectives">
+      <button id="goal"><i data-i="target"></i><span id="goalText"></span><kbd data-k="go">G</kbd></button>
+      <div id="alerts"></div>
+      <div id="tasks"></div>
+    </section>
+
+    <aside id="feed" aria-live="polite"></aside>
+    <div id="hint" hidden></div>
+    <div id="banner" hidden></div>
+    <div id="caption" hidden></div>
+
+    <section id="vitals" aria-label="Status">
+      <div class="meter" id="mEnergy" title="Energy"><i data-i="bolt"></i><div class="bar"><b></b></div><span></span></div>
+      <div class="meter" id="mSafe" title="Job security"><i data-i="shield"></i><div class="bar"><s></s><b></b></div><span></span></div>
+      <button id="cupBtn" title="Drink coffee (Q)"><i data-i="cup"></i><b id="cups">0</b></button>
+      <div id="favors" title="Favors: earn them by helping colleagues"><i data-i="hand2"></i><b id="favN">0</b></div>
+    </section>
+
+    <section id="dock" hidden></section>
+  </div>
+
+  <div id="touch" data-game-controls hidden>
+    <div id="pad">
+      <div class="tb" data-t="left" aria-label="Walk left"><i data-i="left"></i></div>
+      <div class="tb mid" data-t="up" aria-label="Up a floor"><i data-i="up"></i></div>
+      <div class="tb mid" data-t="down" aria-label="Down a floor"><i data-i="down"></i></div>
+      <div class="tb" data-t="right" aria-label="Walk right"><i data-i="right"></i></div>
+    </div>
+    <div id="thumbs">
+      <div class="tb round" data-t="dash" aria-label="Power walk"><i data-i="run"></i><b>Rush</b></div>
+      <div class="tb round big" data-t="act" aria-label="Interact"><i data-i="hand"></i><b id="actLabel">Use</b></div>
+    </div>
+  </div>
+
+  <div id="modal" hidden><div id="dlg" role="dialog" aria-modal="true" aria-labelledby="dlgTitle"></div></div>
+  <div id="panel" hidden><div id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle"><header><h2 id="sheetTitle"></h2><div id="tabs"></div><button id="sheetClose" aria-label="Close"><i data-i="x"></i></button></header><div id="sheetBody" class="scroll"></div></div></div>
+
+  <section id="title" class="screen" hidden>
+    <div class="title-card">
+      <p class="kicker">An enterprise hell simulator</p>
+      <h1 class="logo"><span>Circle</span><span>Back</span></h1>
+      <p class="tagline">The docs are wrong. The data is locked. Your calendar is full.<br>Climb to the C-suite anyway.</p>
+      <div class="menu">
+        <button id="continue" class="btn primary" hidden>Continue career</button>
+        <button id="play" class="btn primary">Start your career</button>
+        <div class="row"><button id="howBtn" class="btn">Handbook</button><button id="setBtn" class="btn">Settings</button></div>
+        <span id="labsHost"></span>
+      </div>
+      <p id="record"></p>
+    </div>
+  </section>
+
+  <section id="setup" class="screen" hidden>
+    <div class="setup scroll">
+      <header><button id="setupBack" class="btn small" aria-label="Back"><i data-i="left"></i></button><div><p class="kicker">Mammoth Global · New starter form 27-B</p><h2>Choose your way in</h2></div></header>
+      <h3><span>1</span> Your background</h3>
+      <div id="starts" class="cards"></div>
+      <h3><span>2</span> Your department</h3>
+      <div id="depts" class="cards"></div>
+      <div class="lookrow"><h3><span>3</span> Badge photo</h3>
+      <div id="looks"></div></div>
+    </div>
+    <footer id="setupFoot"><div id="summary"></div><label class="check"><input type="checkbox" id="onlineChk" checked> Shared office</label><button id="begin" class="btn primary">Sign the offer</button></footer>
+  </section>
+
+  <section id="card" class="screen" hidden><div class="paper scroll" id="cardBody"></div><div id="cardFoot"></div></section>
+  <div id="endHost" hidden><span id="labsHost2"></span></div>
+</body>
+</html>

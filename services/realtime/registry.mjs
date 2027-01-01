@@ -23,6 +23,7 @@ import { timePilot } from './time-pilot.mjs';
 import { askTheAi } from './ask-the-ai.mjs';
 import { cockroachSim } from './cockroach-sim.mjs';
 import { golemDuel } from './golem-duel.mjs';
+import { enterpriseHell } from './enterprise-hell.mjs';
 import { indiaTraffic } from './india-traffic.mjs';
 import { stemAction } from './stem-action.mjs';
 import { liveArena, partyRoom } from './atomic-bomberman.mjs';
@@ -686,6 +687,7 @@ export const registry = new Map([
   ['trench-dawn', trenchDawn(exact, integer)],
   ['swoopy', swoopyRules()],
   ['golem-duel', golemDuel()],
+  ['enterprise-hell', enterpriseHell(exact, integer)],
   ['india-traffic', indiaTraffic],
   ['you-are-the-pet', youAreThePet(exact, integer)],
   ['stem-action', stemAction()],

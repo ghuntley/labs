@@ -1,0 +1,57 @@
+// One stroked icon set on a 24×24 grid, shared by the DOM and the canvas.
+export const ICONS = {
+  gear: 'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2',
+  coin: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM14.5 9c-.5-1-1.5-1.3-2.5-1.3-1.5 0-2.5.8-2.5 2s1 1.8 2.5 2.2 2.7 1 2.7 2.3-1.2 2.1-2.7 2.1c-1.2 0-2.2-.5-2.7-1.4M12 6v1.7M12 16.3V18',
+  heart: 'M12 20s-8-5-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 9c0 6-8 11-8 11z',
+  mega: 'M3 10v4h4l9 5V5l-9 5zM7 14l1.5 6h3L10 15M19 9a4 4 0 0 1 0 6',
+  chart: 'M4 20h16M7 20v-6M12 20V9M17 20V4',
+  bolt: 'M13 2 4 14h7l-1 8 9-12h-7z',
+  people: 'M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM2.5 20c0-4 3-6 6.5-6s6.5 2 6.5 6M16 4.5a3.5 3.5 0 0 1 0 6.5M18 14.5c2.2.8 3.5 2.7 3.5 5.5',
+  cal: 'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4',
+  doc: 'M6 3h8l4 4v14H6zM14 3v4h4M9 12h6M9 16h6',
+  cup: 'M5 9h11v6a5 5 0 0 1-5 5h-1a5 5 0 0 1-5-5zM16 10h2a2.5 2.5 0 0 1 0 5h-2M9 3v3M12 3v3',
+  key: 'M8 11a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM11 12l9-9M16 7l3 3M14 9l2 2',
+  stack: 'M12 3 2 8l10 5 10-5zM2 12l10 5 10-5M2 16l10 5 10-5',
+  shield: 'M12 3 4 6v6c0 5 4 8 8 9 4-1 8-4 8-9V6zM9 12l2 2 4-4',
+  target: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z',
+  ticket: 'M3 7h18v3a2 2 0 0 0 0 4v3H3v-3a2 2 0 0 0 0-4zM14 7v10',
+  laptop: 'M5 5h14v10H5zM2 19h20l-3-4H5z',
+  door: 'M6 21V3h12v18M3 21h18M14 12v.5',
+  shuffle: 'M3 7h4l10 10h4M3 17h4l3-3M14 10l3-3h4M18 4l3 3-3 3M18 14l3 3-3 3',
+  cloud: 'M7 18a4.5 4.5 0 0 1-.5-9A6 6 0 0 1 18 10a4 4 0 0 1 0 8z',
+  box: 'M3 8l9-5 9 5v9l-9 5-9-5zM3 8l9 5 9-5M12 13v9',
+  lift: 'M5 3h14v18H5zM12 3v18M8.5 10 7 12M8.5 10l1.5 2M15.5 14 14 12M15.5 14l1.5-2',
+  lock: 'M5 11h14v10H5zM8 11V7a4 4 0 0 1 8 0v4',
+  sun: 'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5 19 19M5 19l1.5-1.5M17.5 6.5 19 5',
+  star: 'M12 3l2.7 5.8 6.3.8-4.6 4.3 1.2 6.2L12 17l-5.6 3.1 1.2-6.2L3 9.6l6.3-.8z',
+  eye: 'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z',
+  fire: 'M12 22c4 0 7-3 7-7 0-5-5-7-5-13-3 2-5 5-5 8-1-1-2-2-2-4-1 2-2 4-2 7 0 5 3 9 7 9z',
+  mail: 'M3 5h18v14H3zM3 6l9 7 9-7',
+  clock: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v5l3 2',
+  up: 'M12 20V5M5 11l7-7 7 7',
+  down: 'M12 4v15M5 13l7 7 7-7',
+  left: 'M15 5l-7 7 7 7', right: 'M9 5l7 7-7 7',
+  check: 'M4 12l5 5L20 6', x: 'M6 6l12 12M18 6 6 18',
+  warn: 'M12 3 2 20h20zM12 10v4M12 17v.5',
+  hand: 'M8 12V5a1.5 1.5 0 0 1 3 0v6V3.5a1.5 1.5 0 0 1 3 0V11V5a1.5 1.5 0 0 1 3 0v7-3a1.5 1.5 0 0 1 3 0v5c0 4-3 7-7 7h-1c-3 0-4-1-6-4l-3-4a1.6 1.6 0 0 1 2.5-2z',
+  pause: 'M8 5v14M16 5v14',
+  sound: 'M4 9h4l5-4v14l-5-4H4zM16 9a4 4 0 0 1 0 6M18.5 6a8 8 0 0 1 0 12',
+  mute: 'M4 9h4l5-4v14l-5-4H4zM16 9l5 6M21 9l-5 6',
+  map: 'M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3zM9 3v15M15 6v15',
+  chat: 'M4 5h16v11H10l-5 4v-4H4z',
+  run: 'M13 4a1.5 1.5 0 1 0 0 .1M7 21l3-6 3 2v5M6 11l3-3h5l2 4h4M10 15l2-7',
+  timeline: 'M3 5h10M7 10h12M5 15h8M11 20h10',
+  silo: 'M6 21V9a6 6 0 0 1 12 0v12zM6 10h12M6 15h12M10 21v-4h4v4',
+  menu: 'M4 6h16M4 12h16M4 18h16',
+  globe: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM3 12h18M12 3c-5 5-5 13 0 18M12 3c5 5 5 13 0 18',
+  q: 'M9 9a3 3 0 1 1 4 2.8c-.7.4-1 1-1 2.2M12 18v.5',
+  zz: 'M4 6h7l-7 8h7M14 12h6l-6 7h6',
+  hand2: 'M2 12l5-5 4 2 3-2 3 1 5 5-3 3-6 5-3-1-5-5zM11 9l-3 4 2 1 4-3 5 5',
+};
+export const icon = (n, cls = '') => `<svg class="ic ${cls}" viewBox="0 0 24 24" aria-hidden="true"><path d="${ICONS[n] ?? ICONS.star}"/></svg>`;
+const P = {};
+export function drawIcon(c, n, x, y, size, col, lw = 2.4) {
+  const p = (P[n] ??= new Path2D(ICONS[n] ?? ICONS.star));
+  c.save(); c.translate(x - size / 2, y - size / 2); c.scale(size / 24, size / 24);
+  c.strokeStyle = col; c.lineWidth = lw; c.lineCap = 'round'; c.lineJoin = 'round'; c.stroke(p); c.restore();
+}
