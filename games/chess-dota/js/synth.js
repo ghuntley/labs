@@ -75,7 +75,7 @@ export class Synth {
 }
 
 const GAP = { clack: 0.12, hit: 0.06, hurt: 0.15, crumble: 0.1, towershot: 0.15, slash: 0.07, bolt: 0.07, refuse: 0.25, move: 0.12, coin: 0.05 };
-const FIXED = new Set(['level', 'check', 'victory', 'defeat', 'horn', 'firstblood', 'multi', 'exposed', 'warn', 'clockhit', 'tock', 'lowtime', 'flag', 'unlock', 'star']);
+const FIXED = new Set(['level', 'check', 'victory', 'defeat', 'horn', 'firstblood', 'multi', 'exposed', 'warn', 'clockhit', 'tock', 'lowtime', 'flag', 'unlock', 'award']);
 const BIG = new Set(['check', 'victory', 'defeat', 'towerfall', 'kill', 'x_seventh', 'x_star', 'x_greekgift', 'promote', 'boom', 'multi', 'exposed', 'flag', 'unlock']);
 const ALIAS = { x_dominion: 'shimmer', castle: 'shield', outpost: 'shield', decree: 'powerup', chain: 'summon', blessing: 'heal', fork: 'forked', lance: 'zap', skewer: 'zap', pin: 'chime', dominion: 'chime', openfile: 'windup', star: 'charge', seventh: 'charge', greekgift: 'charge', nightrider: 'charge', passant: 'slide', x_pin: 'crystal', x_openfile: 'quake', x_slam: 'x_seventh', x_wrath: 'x_star', sacrifice: 'burst', item: 'shimmer', rune: 'powerup' };
 const PENTA = [0, 2, 4, 7, 9, 12, 14, 16, 19];
@@ -144,7 +144,7 @@ const SFX = {
   lowtime: (s, o, t) => { for (let i = 0; i < 3; i++) { s.tone(o, t + i * 0.16, 988, { type: 'square', d: 0.1, v: 0.05, lp: 3000 }); s.tone(o, t + i * 0.16, 494, { type: 'triangle', d: 0.12, v: 0.1 }); } },
   flag: (s, o, t) => { s.tone(o, t, 196, { type: 'sawtooth', hold: 0.5, d: 0.3, v: 0.12, lp: 1400 }); s.tone(o, t, 207.6, { type: 'square', hold: 0.5, d: 0.3, v: 0.06, lp: 1200 }); s.bell(o, t, 1568, 0.1, 1.2); s.knock(o, t, 0.8, 0.5); },
   unlock: (s, o, t) => { s.knock(o, t, 1.6, 0.3); s.metal(o, t + 0.06, 1200, 0.04, 0.3); [74, 78, 81, 86, 90].forEach((n, i) => s.bell(o, t + 0.12 + i * 0.07, mtof(n), 0.06, 1.1)); s.brass(o, t + 0.4, 62, 0.7, 0.04); s.brass(o, t + 0.4, 69, 0.7, 0.035); },
-  star: (s, o, t, p, step) => { s.bell(o, t, mtof(86 + [0, 4, 7][step % 3]), 0.09, 0.9); s.knock(o, t, 1.8, 0.2); },
+  award: (s, o, t, p, step) => { s.bell(o, t, mtof(86 + [0, 4, 7][step % 3]), 0.09, 0.9); s.knock(o, t, 1.8, 0.2); },
   victory: (s, o, t) => { s.boom(o, t, 0.7, 2); [[62, 0, 0.2], [62, 0.22, 0.2], [62, 0.44, 0.2], [69, 0.66, 0.6], [67, 1.3, 0.25], [69, 1.55, 0.25], [74, 1.8, 2]].forEach(([n, d, l]) => { s.brass(o, t + 0.3 + d, n, l, 0.06); s.brass(o, t + 0.3 + d, n - 12, l, 0.05); }); [50, 57, 66].forEach(n => s.brass(o, t + 2.1, n, 2, 0.05)); s.bell(o, t + 2.1, 1175, 0.1, 3); },
   defeat: (s, o, t) => { s.boom(o, t, 0.6, 2); [[69, 0], [65, 0.6], [64, 1.2], [62, 1.8]].forEach(([n, d], i) => { s.brass(o, t + 0.3 + d, n - 12, i === 3 ? 2 : 0.55, 0.06); }); s.bell(o, t + 2.1, 147, 0.15, 3); },
 };

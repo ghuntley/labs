@@ -267,7 +267,7 @@ function finish(g) {
   $('#hud').hidden = true; app.hud.clearOverlay();
   setScreen('results'); again.focus({ preventScroll: true });
   app.later = [];
-  for (let i = 0; i < got; i++) app.later.push(setTimeout(() => app.audio.play('star', { step: i, vip: true }), 250 + i * F.starGapMs));
+  for (let i = 0; i < got; i++) app.later.push(setTimeout(() => app.audio.play('award', { step: i, vip: true }), 250 + i * F.starGapMs));
   if (climbed) app.later.push(setTimeout(() => app.audio.play('unlock', { vip: true }), 350 + got * F.starGapMs));
 }
 const put = (s, t) => { $(s).textContent = t; };
