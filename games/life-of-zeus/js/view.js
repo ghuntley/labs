@@ -947,7 +947,7 @@ export class View {
       for (let i = 0; i < n * 5; i++) { const an = r() * TAU, L = (120 + r() * 200) * k * (n === 2 ? 1.4 : 1); lightning(c, (r() - 0.5) * 200 * k, (r() - 0.5) * 40, Math.cos(an) * L * 1.5, Math.sin(an) * L * 0.8, { seed: i + 3, w: 3 * Math.max(0.7, k), branches: 1, a: 0.85 }); }
       if (n) glow(c, 0, 0, 200 * k * n, '#3a8aff', 0.35 + Math.max(0, 0.5 - since));
       c.restore();
-      if (n) text(c, n === 1 ? '…no.' : 'I said NO.', cx, cy + size * 0.62 + 70 * Math.max(k, 0.7), { size: Math.max(20, 40 * k), col: '#8fd4ff', font: SERIF });
+      if (n) text(c, n === 1 ? '…no.' : 'I said NO.', cx, cy + size * 0.62 + 70 * Math.max(k, 0.7), { size: Math.max(20, 40 * k), col: '#bfe6ff', font: SERIF, stroke: '#000', sw: 10 * Math.max(k, 0.7) });
       else if (t > v.mashDelay) { const kn = (t - v.mashDelay) % 1.6; if (kn < 0.5) text(c, 'knock knock', cx + 260 * k, cy - size * 0.9, { size: Math.max(14, 24 * k), col: '#8a8070', weight: 500 }); }
       return;
     }
@@ -962,7 +962,7 @@ export class View {
     // Zeus, unimpressed
     const zf = tall ? Math.min(W / 190, 4 * k) : 2.3 * k, zs = zf * easeBack(clamp(u / 0.5, 0, 1)), feet = Math.min(H - 20, ty + 130 * k + 175 * zf);
     glow(c, cx, feet - 80 * zf, 130 * zf, '#58b8ff', 0.6);
-    if (zs > 0.01) P.figure(c, this.lookFor(w.me), cx, feet, 1, { t: this.time, act: u < 1.6 ? 'raise' : 'shrug', k: 1, talk: u > 1.6 && u < 3.4 }, { s: zs, boltCol: this.colFor(w.me) });
+    if (zs > 0.01) P.figure(c, this.lookFor(w.me), cx, feet, 1, { t: this.time, hold: 'bolt', act: u < 1.6 ? 'raise' : 'shrug', k: 1, talk: u > 1.6 && u < 3.4 }, { s: zs, boltCol: this.colFor(w.me), boltLen: u < 1.6 ? 80 : 96 });
     // THE "END"
     c.font = `800 ${s2}px ${SERIF}`;
     const w1 = c.measureText('THE ').width, w2 = c.measureText('END').width, wq = c.measureText('“').width + s2 * 0.08, tot = w1 + w2 + wq * 2;

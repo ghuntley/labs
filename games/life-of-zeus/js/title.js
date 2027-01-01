@@ -10,7 +10,8 @@ export function drawLogo(c, x, y, s, t = 0, a = 1) {
   c.save(); c.translate(x, y); c.scale(s, s); c.globalAlpha *= a;
   glow(c, 0, -40, 380, '#3a7aff', 0.35, 0.6);
   text(c, 'LONG LIVE', 0, -128, { size: 54, font: SERIF, weight: 700, col: '#f4e6c8', spacing: 16, stroke: 'rgba(10,8,24,0.85)', sw: 8 });
-  for (const d of [-1, 1]) { c.fillStyle = lin(c, d * 190, 0, d * 320, 0, ['#e8b85a', 'rgba(232,184,90,0)']); c.fillRect(d > 0 ? 200 : -320, -148, 120, 3); }
+  c.font = `700 54px ${SERIF}`; const half = c.measureText('LONG LIVE').width / 2 + 72 + 22;
+  for (const d of [-1, 1]) { c.fillStyle = lin(c, d * half, 0, d * (half + 110), 0, ['#e8b85a', 'rgba(232,184,90,0)']); c.fillRect(d > 0 ? half : -half - 110, -148, 110, 3); }
   const o = { size: 210, font: SERIF, weight: 900, spacing: 6 };
   text(c, 'ZEUS', 0, 62, { ...o, col: '#120a1e', stroke: '#120a1e', sw: 26 });
   for (let i = 8; i > 0; i -= 2) text(c, 'ZEUS', 0, 50 + i, { ...o, col: '#7a4a14' });
