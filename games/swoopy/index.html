@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="en-AU">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#15151c">
+  <meta name="description" content="It's swooping season and you're the magpie. One-tap 3D swooping with live races.">
+  <title>Swoopy Boi · Swooping season in 3D</title>
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="preload" href="assets/lilita.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="modulepreload" href="../skyspine/vendor/three.module.min.js">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="../touch-lock.css">
+  <script data-cfasync="false" type="module" src="../touch-lock.js"></script>
+  <script data-cfasync="false" type="module" src="js/main.js"></script>
+</head>
+<body data-screen="loading">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-feather" viewBox="0 0 24 40"><path d="M13 2C5 8 3 20 7 30l3 1 1 8 2-8c6-6 8-20 0-29z" fill="#fff" stroke="#15151c" stroke-width="2.4" stroke-linejoin="round"/><path d="M13 3.5C9.5 6.5 7 11 6 16c4 1 8 3 11.6 3 .9-6-.8-12-4.6-15.5z" fill="#15151c"/><path d="M12 38C11 28 11 18 13 8" fill="none" stroke="#8a8a99" stroke-width="1.4"/></symbol>
+    <symbol id="i-pause" viewBox="0 0 24 24"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z" fill="currentColor"/></symbol>
+    <symbol id="i-sound" viewBox="0 0 24 24"><path d="M3 9h4l6-5v16l-6-5H3z" fill="currentColor"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></symbol>
+    <symbol id="i-mute" viewBox="0 0 24 24"><path d="M3 9h4l6-5v16l-6-5H3z" fill="currentColor"/><path d="m16 9 6 6m0-6-6 6" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></symbol>
+    <symbol id="i-drop" viewBox="0 0 32 32"><path d="M16 3c3 6 9 11 9 17a9 9 0 0 1-18 0c0-6 6-11 9-17z" fill="#fff" stroke="#15151c" stroke-width="2.5" stroke-linejoin="round"/><circle cx="14" cy="21" r="3" fill="#9a9a80"/><circle cx="19" cy="24" r="1.6" fill="#9a9a80"/></symbol>
+    <symbol id="i-cass" viewBox="0 0 48 48"><path d="M8 44c0-10 4-16 10-20l2-10c1-6 10-8 14-3l10 5-10 3c-3 1-4 4-4 8 0 8-2 13-4 17z" fill="#15151c"/><path d="M18 25l2-11c1-6 10-8 14-3l1 8c-3 1-5 4-5 9l-6 4z" fill="#3a7bff"/><path d="M21 12c0-6 5-10 9-9 1 3 2 6 2 8z" fill="#c8a878"/><path d="m34 12 11 5-11 2z" fill="#15151c"/><path d="M28 26c3 2 4 8 1 10-3-2-3-7-1-10z" fill="#ff2a3a"/><circle cx="29" cy="15" r="2.6" fill="#ffb020"/><path d="m25 11 7 3" stroke="#15151c" stroke-width="2.4"/></symbol>
+    <symbol id="i-cup" viewBox="0 0 24 24"><path d="M7 4h10v5a5 5 0 0 1-10 0zM7 6H4c0 4 2 5 4 5m9-5h3c0 4-2 5-4 5M12 14v4m-4 2h8" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linejoin="round" stroke-linecap="round"/></symbol>
+    <symbol id="i-gear" viewBox="0 0 24 24"><path d="M4 7h10m4 0h2M4 17h2m4 0h10" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><circle cx="16" cy="7" r="2.6" fill="none" stroke="currentColor" stroke-width="2.4"/><circle cx="8" cy="17" r="2.6" fill="none" stroke="currentColor" stroke-width="2.4"/></symbol>
+    <symbol id="i-help" viewBox="0 0 24 24"><path d="M9 9a3 3 0 1 1 4.5 2.6C12.5 12.2 12 13 12 14.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/><circle cx="12" cy="19" r="1.6" fill="currentColor"/></symbol>
+    <symbol id="i-flock" viewBox="0 0 24 24"><path d="M2 9c4 0 6 2 7 5 1-3 3-5 7-5M11 4c3 0 5 1.5 6 4 1-2.5 2.5-4 5-4M10 16c2.5 0 4 1 5 3 1-2 2.5-3 5-3" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  </defs>
+</svg>
+
+<div id="app">
+  <canvas id="scene" aria-label="Swoopy Boi street"></canvas>
+  <div id="hurtfx"></div>
+
+  <!-- In-flight HUD -->
+  <section id="hud" hidden>
+    <div id="surface" data-game-controls aria-label="Tap to swoop"></div>
+    <div id="tags" aria-hidden="true"></div>
+    <div id="pops" aria-hidden="true"></div>
+
+    <div class="hud-tl">
+      <div class="scorebox"><span class="lbl">Score</span><b id="score">0</b></div>
+      <div id="bestline" class="sub"></div>
+      <div id="chain" hidden><b id="chainN">×2</b><span>chain</span></div>
+    </div>
+    <div class="hud-tc">
+      <div id="lives" role="img" aria-label="3 feathers left"></div>
+      <div id="clock" hidden><b id="clockT">1:30</b><div id="legs"><i></i><i></i><i></i></div></div>
+    </div>
+    <div class="hud-tr">
+      <div class="row">
+        <span id="live" class="pill" hidden>Solo</span>
+        <button id="pause" class="icon" aria-label="Pause"><svg><use href="#i-pause"/></svg></button>
+      </div>
+      <ol id="board" hidden></ol>
+      <div id="goal" class="goal"><span id="goalText"></span><div class="bar"><i id="goalFill"></i></div></div>
+    </div>
+
+    <canvas id="radar" width="600" height="64" hidden aria-hidden="true"></canvas>
+    <div id="warn" hidden><span>!</span> Spikes incoming</div>
+    <div id="banner" aria-live="polite"><small id="bannerSub"></small><b id="bannerMain"></b></div>
+    <div id="hint" aria-live="polite"></div>
+    <div id="caption" aria-live="off"></div>
+
+    <div id="controls" data-game-controls>
+      <button id="boost" class="act" aria-label="Summon the cassowary" disabled>
+        <span class="meter"><i id="boostFill"></i></span>
+        <svg viewBox="0 0 48 48"><use href="#i-cass"/></svg>
+        <span class="actlbl" id="boostLbl">Cassowary</span><kbd data-key="boost">E</kbd>
+      </button>
+      <button id="drop" class="act" aria-label="Drop a dropping">
+        <svg viewBox="0 0 32 32"><use href="#i-drop"/></svg>
+        <b id="dropN">10</b>
+        <span class="actlbl">Drop</span><kbd data-key="drop">S</kbd>
+      </button>
+    </div>
+  </section>
+
+  <!-- Title -->
+  <section id="title" class="screen" hidden>
+    <div class="title-main">
+      <h1 class="logo" aria-label="Swoopy Boi"><span class="l1">Swoopy</span><span class="l2">Boi</span></h1>
+      <p class="tag">It’s swooping season. <em>You’re the magpie.</em></p>
+      <nav class="menu">
+        <button id="play" class="big primary"><span>Swoop!</span><small id="playSub">Classic · three feathers</small></button>
+        <button id="race" class="big"><svg><use href="#i-flock"/></svg><span>Live race</span><small>90 seconds · three streets · up to 8 birds</small></button>
+        <div class="pair">
+          <button id="mates">Race mates</button>
+          <button id="nest">The Nest <small id="nestN"></small></button>
+        </div>
+      </nav>
+      <p id="record" class="record"></p>
+    </div>
+    <div class="corner">
+      <button id="help" class="icon" aria-label="How to play"><svg><use href="#i-help"/></svg></button>
+      <button id="ranks" class="icon" aria-label="Leaderboard and progress"><svg><use href="#i-cup"/></svg></button>
+      <button id="settings" class="icon" aria-label="Settings"><svg><use href="#i-gear"/></svg></button>
+      <button id="mute" class="icon" aria-label="Sound" aria-pressed="true"><svg><use href="#i-sound"/></svg></button>
+    </div>
+    <span id="labsHost" hidden></span>
+  </section>
+
+  <!-- Pause -->
+  <section id="paused" class="screen dim" hidden>
+    <div class="card narrow">
+      <h2>Having a spell</h2>
+      <p id="pauseInfo" class="muted"></p>
+      <div class="stack">
+        <button id="resume" class="big primary"><span>Keep swooping</span></button>
+        <button id="restart">Start again</button>
+        <button id="pauseSettings">Settings</button>
+        <button id="pauseHelp">How to play</button>
+        <button id="quit" class="ghost">End run</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Results -->
+  <section id="result" class="screen dim" hidden>
+    <div class="card result">
+      <div class="res-head">
+        <small id="resKicker">Game over</small>
+        <h2 id="quip"></h2>
+      </div>
+      <div class="res-body">
+        <div class="res-left">
+          <div class="total"><b id="total">0</b><span id="resBest"></span></div>
+          <p id="cause" class="cause"></p>
+          <dl id="stats" class="stats"></dl>
+        </div>
+        <div class="res-right">
+          <ol id="final" hidden></ol>
+          <div id="unlocks"></div>
+          <div class="goal wide"><span id="nextText"></span><div class="bar"><i id="nextFill"></i></div></div>
+          <p id="tip" class="tip"></p>
+        </div>
+      </div>
+      <div class="actions">
+        <button id="again" class="big primary"><span id="againLbl">Go again</span></button>
+        <button id="resRanks" class="icon" aria-label="Leaderboard and progress"><svg><use href="#i-cup"/></svg></button>
+        <button id="home">Home</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Private room -->
+  <section id="lobby" class="screen dim" hidden>
+    <div class="card narrow">
+      <h2>Race your mates</h2>
+      <div id="lobbyPick" class="stack">
+        <p class="muted">Same street, same seed, ninety seconds. Two to eight magpies.</p>
+        <button id="create" class="big primary"><span>Start a room</span></button>
+        <form id="joinForm" class="joinrow" autocomplete="off">
+          <input id="code" maxlength="8" placeholder="INVITE CODE" aria-label="Invite code" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="go">
+          <button id="join" type="submit">Join</button>
+        </form>
+      </div>
+      <div id="lobbyRoom" class="stack" hidden>
+        <p class="muted">Share this code</p>
+        <div class="codeline"><output id="roomCode"></output><button id="copy">Copy link</button></div>
+        <ul id="members"></ul>
+        <button id="start" class="big primary"><span>Start race</span></button>
+      </div>
+      <p id="lobbyMsg" class="msg" role="status"></p>
+      <button id="lobbyBack" class="ghost">Back</button>
+    </div>
+  </section>
+
+  <div id="loading"><div class="logo small"><span class="l1">Swoopy</span><span class="l2">Boi</span></div><p id="loadMsg">Ruffling feathers…</p></div>
+  <div id="toast" role="status"></div>
+</div>
+
+<!-- Dialogs -->
+<dialog id="dlgHelp" aria-labelledby="helpH">
+  <div class="dlg">
+    <header><h2 id="helpH">How to swoop</h2><button class="icon x" data-close aria-label="Close">×</button></header>
+    <div class="scroll">
+      <div class="how">
+        <div><i class="how-i">1</i><b>Tap to swoop</b><p><span class="k-touch">Tap anywhere</span><span class="k-desk">Click or press <kbd data-key="swoop">Space</kbd></span> to dive across the street.</p></div>
+        <div><i class="how-i">2</i><b>Tap again to pull up</b><p>Changed your mind mid-dive? Tap to climb out early.</p></div>
+        <div><i class="how-i">3</i><b>Chain your hits</b><p>Each extra head in one swoop multiplies the points. Swooping the same local again pays more too.</p></div>
+        <div class="bad"><i class="how-i">!</i><b>Armed posties</b><p>A postie waving a newspaper will whack you head-on. Swoop from <strong>behind</strong> for a big ambush bonus.</p></div>
+        <div class="bad"><i class="how-i">✕</i><b>Spiky helmets</b><p>Hear the bell? Stay up. Lycra Larry can’t be swooped, but he can be pooped on.</p></div>
+        <div class="bad"><i class="how-i">↻</i><b>Cranky Col</b><p>When his brolly goes up he turns back and forth. Only strike from behind.</p></div>
+        <div><i class="how-i"><svg viewBox="0 0 32 32"><use href="#i-drop"/></svg></i><b>Ten droppings</b><p><span class="k-desk"><kbd data-key="drop">S</kbd> or right-click. </span>Bonus points from a safe height. Hazards pay the most.</p></div>
+        <div><i class="how-i"><svg viewBox="0 0 48 48"><use href="#i-cass"/></svg></i><b>Call the cassowary</b><p>Chains fill the meter. When it’s full<span class="k-desk">, press <kbd data-key="boost">E</kbd></span><span class="k-touch">, tap it</span> to flatten the whole street.</p></div>
+      </div>
+      <p class="muted fine">Inspired by Rohan Nowell’s 2020 game <cite>Swoopy Boi</cite>. This is an unofficial fan remake with new code, art and music.</p>
+    </div>
+  </div>
+</dialog>
+
+<dialog id="dlgNest" aria-labelledby="nestH">
+  <div class="dlg">
+    <header><h2 id="nestH">The Nest</h2><span id="nestTotal" class="pill"></span><button class="icon x" data-close aria-label="Close">×</button></header>
+    <div class="scroll">
+      <h3>Plumage</h3>
+      <div id="plumage" class="plumage"></div>
+      <h3>Locals to terrorise</h3>
+      <p class="muted">Every local you swoop counts. New faces turn up in Classic as your lifetime total grows. Races always use the full cast.</p>
+      <div id="roster" class="roster"></div>
+    </div>
+  </div>
+</dialog>
+
+<dialog id="dlgSettings" aria-labelledby="setH">
+  <div class="dlg">
+    <header><h2 id="setH">Settings</h2><button class="icon x" data-close aria-label="Close">×</button></header>
+    <form class="scroll settings" id="setForm">
+      <h3>Picture</h3>
+      <label>Graphics <select name="quality"><option value="auto">Auto</option><option value="low">Low · phones</option><option value="medium">Medium</option><option value="high">High</option></select></label>
+      <label>Screen shake <input type="range" name="shake" min="0" max="1" step="0.1"></label>
+      <label>Flashes <input type="range" name="flash" min="0" max="1" step="0.1"></label>
+      <label>Camera motion &amp; speed effects <input type="range" name="motion" min="0" max="1" step="0.1"></label>
+      <h3>Sound</h3>
+      <label>Music <input type="range" name="music" min="0" max="1" step="0.1"></label>
+      <label>Effects <input type="range" name="sfx" min="0" max="1" step="0.1"></label>
+      <label class="chk"><input type="checkbox" name="captions"> Captions for sound cues</label>
+      <label class="chk"><input type="checkbox" name="haptics"> Vibration</label>
+      <h3>Play</h3>
+      <label>Swoop control <select name="control"><option value="tap">Tap to dive, tap to pull up</option><option value="hold">Hold to dive, release to pull up</option></select></label>
+      <label>Swoop path guide <select name="guide"><option value="auto">While learning</option><option value="on">Always</option><option value="off">Off</option></select></label>
+      <label class="chk"><input type="checkbox" name="chatter"> Speech bubbles</label>
+      <label>Classic assist <select name="assist"><option value="0">Off</option><option value="1">Five feathers</option><option value="2">Five feathers, 80% speed</option></select></label>
+      <p class="muted fine">Assisted runs still count toward unlocks but aren’t ranked.</p>
+      <div class="k-desk"><h3>Keys</h3><div id="keys" class="keys"></div></div>
+    </form>
+  </div>
+</dialog>
+</body>
+</html>

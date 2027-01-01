@@ -7,6 +7,7 @@ import { lanternRoom } from './lantern-pop.mjs';
 import { timePilot } from './time-pilot.mjs';
 import { liveArena, partyRoom } from './atomic-bomberman.mjs';
 import { fireSeason } from './fire-season.mjs';
+import { swoopyRules } from './swoopy.mjs';
 import { bloodcraftRoom } from './bloodcraft.mjs';
 import { firmRoom } from './tax-advisor.mjs';
 import { flockRoom } from './farty-bird.mjs';
@@ -642,6 +643,7 @@ export const registry = new Map([
   ['grand-theft-raccoon', { liveModes: { 'keys-v1': coast } }],
   ['lantern-pop', { liveModes: { 'river-v1': lanternRoom(exact, integer) } }],
   ['time-pilot', timePilot()],
+  ['swoopy', swoopyRules()],
   ['atomic-bomberman', {
     liveModes: { 'arena-v2': liveArena, 'arena-v1': bomberArena },
     modes: {
