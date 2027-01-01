@@ -50,14 +50,14 @@ export class FX {
       this.ring(x, 0.15, z, 1, r * 1.6, [0.8, 0.9, 1], 0.8); return;
     }
     this.glow(x, y + 0.8, z, r * 1.1, [1.1, 0.4, 0.08], 0.18, 1.3);
-    this.light(x, y + 2, z, r * 3.5, [3 * this.flash + 0.6, 1.3 * this.flash + 0.3, 0.4], 0.45);
+    this.light(x, y + 2, z, r * 3.5, [1.8 * this.flash + 0.4, 0.8 * this.flash + 0.2, 0.25], 0.45);
     if (fiery) for (let i = this.n(14 * Math.min(1.6, k)); i--;) {
       const a = this.r() * 6.28, s = this.rr(1.5, 7) * k;
       this.add({ x: x + Math.cos(a) * r * 0.15, y: y + this.rr(0.2, 1.4), z: z + Math.sin(a) * r * 0.15, vx: Math.cos(a) * s, vy: this.rr(1, 8) * k, vz: Math.sin(a) * s, life: this.rr(0.4, 0.85), s0: r * this.rr(0.25, 0.4), s1: r * this.rr(0.4, 0.65), c: [2.4, 0.3, 0.02], c1: [0.3, 0.04, 0.02], kind: 6, drag: 4, a: 0.95, bias: 2 });
     }
-    for (let i = this.n(10 * Math.min(1.6, k)); i--;) {
-      const a = this.r() * 6.28, s = this.rr(0.5, 3.5) * k, g = fiery ? this.rr(0.05, 0.12) : this.rr(0.3, 0.42);
-      this.add({ x: x + Math.cos(a) * r * 0.3, y: y + this.rr(0.3, 2), z: z + Math.sin(a) * r * 0.3, vx: Math.cos(a) * s, vy: this.rr(1.5, 5) * k, vz: Math.sin(a) * s, life: this.rr(1.6, 3.2), s0: r * 0.35, s1: r * this.rr(0.7, 1.1), c: fiery ? [g, g * 0.95, g * 0.9] : [g * 1.2, g, g * 0.8], kind: 0, drag: 1.8, a: 0.75, g: -0.6 });
+    for (let i = this.n(8 * Math.min(1.4, k)); i--;) {
+      const a = this.r() * 6.28, s = this.rr(0.5, 3.5) * k, g = fiery ? this.rr(0.08, 0.16) : this.rr(0.3, 0.42);
+      this.add({ x: x + Math.cos(a) * r * 0.3, y: y + this.rr(0.3, 2), z: z + Math.sin(a) * r * 0.3, vx: Math.cos(a) * s, vy: this.rr(1.5, 5) * k, vz: Math.sin(a) * s, life: this.rr(1.3, 2.6), s0: r * 0.3, s1: r * this.rr(0.55, 0.85), c: fiery ? [g, g * 0.95, g * 0.9] : [g * 1.2, g, g * 0.8], kind: 0, drag: 1.8, a: 0.6, g: -0.6 });
     }
     // ground dust ring
     for (let i = this.n(8); i--;) { const a = i / 8 * 6.28; this.add({ x, y: gy + 0.5, z, vx: Math.cos(a) * r * 2.2, vy: 0.5, vz: Math.sin(a) * r * 2.2, life: 1.1, s0: 0.8 * k, s1: 2.2 * k, c: [0.42, 0.34, 0.25], kind: 0, drag: 3, a: 0.55 }); }
@@ -66,7 +66,7 @@ export class FX {
     if (y - gy < 2) { this.ring(x, gy + 0.3, z, r * 0.3, r * 1.7, [0.5, 0.25, 0.08], 0.35); this.mark(x, z, r * 0.75, 0.55); }
   }
   trail(x, y, z, fire, size = 0.3) {
-    if (fire) this.add({ x, y, z, vx: this.rr(-0.3, 0.3), vy: this.rr(0, 0.8), vz: this.rr(-0.3, 0.3), life: 0.3, s0: size * 1.3, s1: size * 0.3, c: [2.4, 0.9, 0.15], c1: [1, 0.2, 0.03], kind: 1, add: 1 });
+    if (fire) this.add({ x, y, z, vx: this.rr(-0.3, 0.3), vy: this.rr(0, 0.8), vz: this.rr(-0.3, 0.3), life: 0.3, s0: size * 1.3, s1: size * 0.3, c: [1.6, 0.55, 0.08], c1: [0.8, 0.15, 0.02], kind: 1, add: 1 });
     this.add({ x, y, z, vx: this.rr(-0.3, 0.3), vy: this.rr(0.2, 0.8), vz: this.rr(-0.3, 0.3), life: this.rr(0.6, 1.1), s0: size * 0.6, s1: size * 2.2, c: fire ? [0.1, 0.09, 0.09] : [0.5, 0.48, 0.45], kind: 0, a: 0.45 });
   }
   flame(x, y, z, size = 0.6) {

@@ -16,6 +16,16 @@ function grid() {
   return GRID;
 }
 let stamp = 1;
+// Nearest point of a turned box to (x, z), written to NEAR.
+const NEAR = { x: 0, z: 0, inside: false };
+function nearTurned(p, x, z) {
+  const { c, s, hw, hd } = p.turn, dx = x - p.cx, dz = z - p.cz, u = dx * c + dz * s, v = dz * c - dx * s;
+  let a = Math.max(-hw, Math.min(hw, u)), b = Math.max(-hd, Math.min(hd, v));
+  NEAR.inside = a === u && b === v;
+  if (NEAR.inside) b = v < 0 ? -hd : hd; // leave through a broad face
+  NEAR.x = p.cx + a * c - b * s; NEAR.z = p.cz + a * s + b * c;
+  return NEAR;
+}
 
 // Per-battle mutable state of the world's structures.
 export class World {
@@ -49,14 +59,15 @@ export class World {
   // Highest walkable surface under (x,z) no higher than yMax.
   floor(x, z, yMax, r = 0.2) {
     let f = ground(x, z);
-    this.query(x - r, z - r, x + r, z + r, p => { if (!p.tree && p.y1 <= yMax && p.y1 > f) f = p.y1; });
+    this.query(x - r, z - r, x + r, z + r, p => { if (!p.tree && p.y1 <= yMax && p.y1 > f) { if (p.turn) { const n = nearTurned(p, x, z); if (!n.inside && Math.hypot(n.x - x, n.z - z) > r) return; } f = p.y1; } });
     return f;
   }
   blocked(x, y, z, r, h, step = 0.5) {
     let hit = null;
     this.query(x - r, z - r, x + r, z + r, p => {
       if (p.y1 <= y + step || p.y0 >= y + h) return;
-      const dx = x - Math.max(p.x0, Math.min(x, p.x1)), dz = z - Math.max(p.z0, Math.min(z, p.z1));
+      let dx = x - Math.max(p.x0, Math.min(x, p.x1)), dz = z - Math.max(p.z0, Math.min(z, p.z1));
+      if (p.turn) { const n = nearTurned(p, x, z); dx = n.inside ? 0 : x - n.x; dz = n.inside ? 0 : z - n.z; }
       if (dx * dx + dz * dz < r * r) { hit = p; return false; }
     });
     return hit;
@@ -68,6 +79,12 @@ export class World {
       let any = false;
       this.query(o.x - r, o.z - r, o.x + r, o.z + r, p => {
         if (p.y1 <= o.y + step || p.y0 >= o.y + h) return;
+        if (p.turn) {
+          const n = nearTurned(p, o.x, o.z), ex = o.x - n.x, ez = o.z - n.z, d = Math.hypot(ex, ez);
+          if (!n.inside && d >= r) return;
+          hit = p; any = true; const k = (n.inside ? -r : r) / (d || 1); o.x = n.x + ex * k; o.z = n.z + ez * k;
+          return;
+        }
         const cx = Math.max(p.x0, Math.min(o.x, p.x1)), cz = Math.max(p.z0, Math.min(o.z, p.z1));
         let dx = o.x - cx, dz = o.z - cz; const d2 = dx * dx + dz * dz;
         if (d2 >= r * r) return;
@@ -86,7 +103,8 @@ export class World {
   }
 
   // Ray against boxes. Returns distance or maxD; this.hitBox holds the box.
-  rayBoxes(ox, oy, oz, dx, dy, dz, maxD, skipTrees = false) {
+  // `side` lets a shot pass through its own side's mantlets
+  rayBoxes(ox, oy, oz, dx, dy, dz, maxD, skipTrees = false, side = -1) {
     let best = maxD, hit = null;
     const s = ++stamp;
     const ix = 1 / (dx || 1e-9), iy = 1 / (dy || 1e-9), iz = 1 / (dz || 1e-9);
@@ -120,7 +138,15 @@ export class World {
       if (tn > best) break;
       if (tmx < tmz) { i += si; tmx += tdx; } else { j += sj; tmz += tdz; }
     }
-    for (const p of this.extra) test(p);
+    for (const p of this.extra) {
+      if (side >= 0 && p.gad?.team === side) continue;
+      if (!p.turn) { test(p); continue; }
+      const { c, s, hw, hd } = p.turn, rx = ox - p.cx, rz = oz - p.cz;
+      let t0 = -1e9, t1 = 1e9;
+      const slab = (o, d, lo, hi) => { const k = 1 / (d || 1e-9), a = (lo - o) * k, b = (hi - o) * k; t0 = Math.max(t0, Math.min(a, b)); t1 = Math.min(t1, Math.max(a, b)); };
+      slab(rx * c + rz * s, dx * c + dz * s, -hw, hw); slab(rz * c - rx * s, dz * c - dx * s, -hd, hd); slab(oy, dy, p.y0, p.y1);
+      if (t1 >= t0 && t1 >= 0 && t0 < best) { best = Math.max(0, t0); hit = p; }
+    }
     this.hitBox = hit;
     return best;
   }
@@ -139,17 +165,17 @@ export class World {
     }
     return maxD;
   }
-  ray(ox, oy, oz, dx, dy, dz, maxD) {
-    const b = this.rayBoxes(ox, oy, oz, dx, dy, dz, maxD);
+  ray(ox, oy, oz, dx, dy, dz, maxD, side = -1) {
+    const b = this.rayBoxes(ox, oy, oz, dx, dy, dz, maxD, false, side);
     const g = this.rayGround(ox, oy, oz, dx, dy, dz, b);
     if (g < b) { this.hitBox = null; return g; }
     return b;
   }
-  sees(ax, ay, az, bx, by, bz) {
+  sees(ax, ay, az, bx, by, bz, side = -1) {
     const dx = bx - ax, dy = by - ay, dz = bz - az, d = Math.hypot(dx, dy, dz);
     if (d < 0.01) return true;
     const ux = dx / d, uy = dy / d, uz = dz / d;
-    if (this.rayBoxes(ax, ay, az, ux, uy, uz, d, true) < d) return false;
+    if (this.rayBoxes(ax, ay, az, ux, uy, uz, d, true, side) < d) return false;
     const n = Math.min(8, Math.floor(d / 8));
     for (let k = 1; k <= n; k++) { const t = k / (n + 1); if (ay + dy * t < terrain(ax + dx * t, az + dz * t)) return false; }
     return true;

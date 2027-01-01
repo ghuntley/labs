@@ -318,6 +318,14 @@ export class Renderer {
     this.statics.push(m); return m;
   }
   update(m, data, first, count) { const gl = this.gl; gl.bindBuffer(gl.ARRAY_BUFFER, m.buf); gl.bufferSubData(gl.ARRAY_BUFFER, first * STRIDE * 4, data, first * STRIDE, count * STRIDE); }
+  // One scratch buffer for loose geometry rebuilt each frame.
+  setLoose(data, n) {
+    const gl = this.gl;
+    if (!this.loose) { this.loose = this.addStatic(new Float32Array(data.length), { dynamic: true, always: true, r: 1e4 }); this.looseCap = data.length; }
+    if (data.length > this.looseCap) { gl.bindBuffer(gl.ARRAY_BUFFER, this.loose.buf); gl.bufferData(gl.ARRAY_BUFFER, data, gl.DYNAMIC_DRAW); this.looseCap = data.length; }
+    else if (n) this.update(this.loose, data, 0, n);
+    this.loose.n = n; this.loose.hide = !n;
+  }
   setWater(data) { this.water = this.vao(data); }
   setGround(w, h, px, xf) {
     const gl = this.gl; this.groundTex = gl.createTexture(); this.groundXf = xf;

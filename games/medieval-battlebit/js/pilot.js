@@ -27,7 +27,7 @@ export class Pilot {
         const d = Math.hypot(s.x - p.x, s.z - p.z); if (d >= bd) continue;
         if (this.o.cone && Math.abs(wrap(yawTo(s.x - p.x, s.z - p.z) - p.yaw)) > this.o.cone && d > 6) continue;
         const ey = p.veh >= 0 ? p.y + 4 : p.y + 1.6;
-        if (w.world.sees(p.x, ey, p.z, s.x, s.y + 1.3, s.z)) { bd = d; this.tgt = s; }
+        if (w.world.sees(p.x, ey, p.z, s.x, s.y + 1.3, s.z, me.team)) { bd = d; this.tgt = s; }
       }
     }
     let goal = this.goal;

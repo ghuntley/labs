@@ -478,7 +478,7 @@ export class Sim {
       if (p.rest) { if (p.t >= p.rest)  this.explode(p.x, p.y, p.z, p.w, p.by, p.team); else keep.push(p); continue; }
       let end = len, hitMan = null, hitVeh = null;
       const ux = sx / (len || 1), uy = sy / (len || 1), uz = sz / (len || 1);
-      const wall = this.world.rayBoxes(p.x, p.y, p.z, ux, uy, uz, len);
+      const wall = this.world.rayBoxes(p.x, p.y, p.z, ux, uy, uz, len, false, p.team);
       const box = this.world.hitBox;
       if (wall < end) end = wall;
       if (!W.thrown) {
@@ -581,10 +581,10 @@ export class Sim {
     if (q.renown < T.renownMax) return false;
     // never on a home camp
     for (const b of BASES) if (Math.hypot(b.x - x, b.z - z) < 40) return false;
-    q.renown = 0;
+    q.renown = 0; x = Math.round(x); z = Math.round(z);
     this.emit('barrage', { s: s.i, team: s.team, x, z });
     for (let i = 0; i < T.barrageShots; i++) {
-      const a = this.R() * 6.283, r = Math.sqrt(this.R()) * T.barrageRadiusM, tx = x + Math.cos(a) * r, tz = z + Math.sin(a) * r;
+      const [tx, tz] = barrageSpot(x, z, i);
       this.timers.push({ at: this.t + T.barrageDelayS + i * 0.38, fn: () => {
         const gy = ground(tx, tz), top = this.world.ray(tx, gy + 40, tz, 0, -1, 0, 40);
         this.explode(tx, gy + 40 - top + 0.3, tz, WID.barrage, s);
@@ -852,10 +852,16 @@ export class Sim {
   }
 }
 
+// Where each stone of a barrage lands. Derived from the call so every viewer sees it fall true.
+export function barrageSpot(x, z, i) {
+  const a = i * 2.4 + (x * 7 + z * 13) % 6.283, r = i ? T.barrageRadiusM * Math.sqrt((i + 0.3) / T.barrageShots) : 0;
+  return [x + Math.cos(a) * r, z + Math.sin(a) * r];
+}
+
 export function mantletBox(g) {
-  // snaps to the nearest axis so it collides like every other wall
-  const alongX = Math.abs(Math.cos(g.yaw)) > Math.SQRT1_2;
-  const hw = alongX ? 1.8 : 0.3, hd = alongX ? 0.3 : 1.8;
-  return { x0: g.x - hw, x1: g.x + hw, z0: g.z - hd, z1: g.z + hd, y0: g.y - 0.5, y1: g.y + 1.5, alongX };
+  // a turned box: x0..z1 bound it, and (c, s) is the direction it spans
+  const c = Math.cos(g.yaw), s = -Math.sin(g.yaw), hw = 1.8, hd = 0.3;
+  const ex = Math.abs(c) * hw + Math.abs(s) * hd, ez = Math.abs(s) * hw + Math.abs(c) * hd;
+  return { x0: g.x - ex, x1: g.x + ex, z0: g.z - ez, z1: g.z + ez, y0: g.y - 0.5, y1: g.y + 1.3, cx: g.x, cz: g.z, turn: { c, s, hw, hd }, alongX: Math.abs(c) > Math.SQRT1_2 };
 }
 

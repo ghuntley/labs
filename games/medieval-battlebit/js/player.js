@@ -309,6 +309,7 @@ export class Player {
       this.chargeT -= dt; this.vx = fx(this.yaw) * T.chargeMps; this.vz = fz(this.yaw) * T.chargeMps;
       for (const o of this.world.men) if (targetable(this.world, o, me.team) && !this.chargeHit.has(o.i) && Math.hypot(o.x - this.x, o.z - this.z) < T.chargeHitM && Math.abs(o.y - this.y) < 2) {
         this.chargeHit.add(o.i); this.dealMelee(o, WEAPONS[WID.charge], 1);
+        this.chargeT = Math.min(this.chargeT, 0.04); // pull up short of the one struck
       }
       if (this.wall && this.wall.id !== undefined && isFinite(this.wall.hp) && !this.chargeHit.has('w')) { this.chargeHit.add('w'); this.cmd(OP.SMASH, this.wall.id, 0, WID.charge); this.ev('smash', { x: this.x + fx(this.yaw) * 0.5, y: this.y + 1, z: this.z + fz(this.yaw) * 0.5, mat: this.wall.mat }); }
       if (this.wall && this.chargeT < T.chargeS - 0.1) this.chargeT = 0;
@@ -434,7 +435,7 @@ export class Player {
       const c = range < 8 ? (dx * fx(this.yaw) + dz * fz(this.yaw)) / (Math.hypot(dx, dz) || 1) : (dx * d[0] + dy * d[1] + dz * d[2]) / L;
       if (c < cosMax) continue;
       const sc = (1 - c) * 20 + L / range;
-      if (sc < bs && (!needSight || this.world.world.sees(ox, oy, oz, o.x, o.y + 1.2, o.z))) { bs = sc; best = o; }
+      if (sc < bs && (!needSight || this.world.world.sees(ox, oy, oz, o.x, o.y + 1.2, o.z, me.team))) { bs = sc; best = o; }
     }
     return best;
   }
@@ -523,7 +524,7 @@ export class Player {
       for (let i = 0; i < n; i++) {
         p.vy -= p.g * h;
         const sx = p.vx * h, sy = p.vy * h, sz = p.vz * h, len = Math.hypot(sx, sy, sz) || 1e-6, ux = sx / len, uy = sy / len, uz = sz / len;
-        let end = w.rayBoxes(p.x, p.y, p.z, ux, uy, uz, len), box = end < len ? w.hitBox : null, man = null, veh = null, head = false;
+        let end = w.rayBoxes(p.x, p.y, p.z, ux, uy, uz, len, false, p.team), box = end < len ? w.hitBox : null, man = null, veh = null, head = false;
         if (!W.smoke) {
           for (const o of world.men) {
             if (o.team === p.team || o.st !== ALIVE || Math.abs(o.x - p.x) > len + 2 || Math.abs(o.z - p.z) > len + 2 || !targetable(world, o, p.team)) continue;
@@ -581,7 +582,7 @@ export class Player {
   viewRay() { return this.g.camRay ? this.g.camRay() : { o: this.eyePos(), d: this.aimDir() }; }
   groundAim(maxD = 250) {
     const { o, d } = this.viewRay();
-    let t = this.world.world.ray(o[0], o[1], o[2], d[0], d[1], d[2], maxD);
+    let t = this.world.world.ray(o[0], o[1], o[2], d[0], d[1], d[2], maxD, this.me ? this.me.team : -1);
     // from a mount the crosshair rests on soldiers and engines too
     if (this.veh >= 0 && this.me) {
       const team = this.me.team;
@@ -602,7 +603,7 @@ export class Player {
       if (s.team === me.team || s.st !== ALIVE) continue;
       const dx = s.x - o[0], dy = s.y + 1.2 - o[1], dz = s.z - o[2], L = Math.hypot(dx, dy, dz); if (L > 160) continue;
       const c = (dx * d[0] + dy * d[1] + dz * d[2]) / L + (L < 20 ? 0.01 : 0);
-      if (c > bs && this.world.world.sees(o[0], o[1], o[2], s.x, s.y + 1.4, s.z)) { bs = c; best = s; }
+      if (c > bs && this.world.world.sees(o[0], o[1], o[2], s.x, s.y + 1.4, s.z, me.team)) { bs = c; best = s; }
     }
     // otherwise the banner nearest the crosshair
     let bi = -1, ba = 0.2; const yaw = yawTo(d[0], d[2]);
@@ -640,7 +641,9 @@ export class Player {
       const target = inp.mz > 0.1 ? V.speed * (inp.sprint ? 1.35 : 1) * inp.mz : inp.mz < -0.1 ? 0 : V.speed * 0.45;
       const parked = v.y <= Math.max(ground(v.x, v.z), WATER) + 0.05 && !inp.jump && inp.mz <= 0.1;
       v.speed = approach(v.speed, parked ? 0 : target, V.accel * 1.4 * dt);
-      let climb = Math.sin(this.pitch + 0.1) * Math.max(v.speed, 8) * 0.9 + (inp.jump ? 9 : 0) - (inp.crouch ? 9 : 0);
+      // looking down to strafe only eases the kite lower; a steep look dives
+      const nose = this.pitch + 0.1, sink = nose < 0 ? Math.min(0, nose * 0.25 + Math.min(0, nose + 0.55) * 1.2) : nose;
+      let climb = Math.sin(sink) * Math.max(v.speed, 8) * 0.9 + (inp.jump ? 9 : 0) - (inp.crouch ? 9 : 0);
       const gy = Math.max(ground(v.x, v.z), WATER);
       if (v.y - gy < 6 && v.speed > 6 && !inp.crouch) climb = Math.max(climb, 5);
       if (v.y > V.ceiling) climb = Math.min(climb, 0);
@@ -730,10 +733,14 @@ export class Player {
       }
     } else if (P.has('fire') && this.fireCd > 0.3 && !W1.auto) this.ev('refuse');
     if (V.air) {
-      const bvx = this.vx * 0.6, bvz = this.vz * 0.6, fall = Math.sqrt(2 * Math.max(0.5, v.y - ground(v.x, v.z)) / W2.drop);
-      const tx = v.x + bvx * fall, tz = v.z + bvz * fall; this.aimPt = { x: tx, y: ground(tx, tz), z: tz, r: W2.radiusM };
+      // firebombs are hurled at the crosshair, within reach
+      const g = this.groundAim(160); let dx = g.x - v.x, dz = g.z - v.z, d = Math.hypot(dx, dz) || 1;
+      const reach = clamp(d, T.skyBombMinM, T.skyBombMaxM);
+      if (reach !== d) { dx *= reach / d; dz *= reach / d; d = reach; g.y = ground(v.x + dx, v.z + dz); }
+      const tx = v.x + dx, tz = v.z + dz; this.aimPt = { x: tx, y: g.y, z: tz, r: W2.radiusM };
       if ((inp.aim || P.has('aim') || P.has('throw') || P.has('gadget')) && this.fire2Cd <= 0) {
-        this.fire2Cd = W2.gapS; this.launch(W2.idx, v.x, v.y, v.z, bvx, 0, bvz); this.ev('vfire', { w: W2.idx, alt: true });
+        this.fire2Cd = W2.gapS; const fall = clamp(0.5 + d / 60, 0.7, 1.4), L = lobTimed(d, g.y - v.y, fall, W2.drop);
+        this.launch(W2.idx, v.x, v.y, v.z, dx / d * L.h, L.v, dz / d * L.h); this.ev('vfire', { w: W2.idx, alt: true });
       }
     }
     if (V.id === 'horse' && (P.has('aim') || P.has('gadget')) && this.fire2Cd <= 0) { // spur

@@ -247,7 +247,13 @@ function pieceMesh(m, p, g) {
       } else {
         if (!p.crenel || (top < base + 4 && isBroken(p))) { m.col(stoneC); lbox(-L * 0.2, top + 0.25, 0, L * 0.4, 0.5, T * 0.9); lbox(L * 0.25, top + 0.15, 0.1, L * 0.3, 0.3, T * 0.7); }
       }
-      if (r > 0.7 && y0 < base) { m.col('#5d8a3a'); lbox(L * 0.1, base + 0.8, 0, L * 0.5, 1.6, T + 0.1); lbox(L * 0.2, base + 1.9, 0, L * 0.25, 0.8, T + 0.1); }
+      if (r > 0.7 && y0 < base) { // ivy climbing both faces
+        for (const f of [-1, 1]) for (let k = 0; k < 9; k++) {
+          const q = hash2(p.id, k + 20), up = k / 9, u = L * 0.1 + (q - 0.5) * L * 0.6 * (1 - up * 0.7), v = f * T / 2, s = 0.62 - up * 0.3;
+          m.col(k % 3 ? '#3f6b2e' : '#55803a');
+          if (alongX) m.blob(cx + u, base + 0.3 + up * 2.2, cz + v, s, s * 0.8, 0.22, 0); else m.blob(cx + v, base + 0.3 + up * 2.2, cz + u, 0.22, s * 0.8, s, 0);
+        }
+      }
       break;
     }
     case 'tower': {
@@ -438,6 +444,23 @@ export class Structures {
     if (dead) ch.live.fill(0, a * STRIDE, (a + n) * STRIDE); else ch.live.set(ch.orig.subarray(a * STRIDE, (a + n) * STRIDE), a * STRIDE);
     this.R.update(ch.m, ch.live, a, n);
   }
+  // Draw loose pieces [{ id, m, cx, cy, cz }] with their own geometry, moved by matrix m about their centre.
+  drawLoose(list) {
+    let n = 0; for (const f of list) n += this.where[f.id].n;
+    if (!n) { if (this.R.loose) this.R.setLoose(this.buf, 0); return; }
+    if (!this.buf || this.buf.length < n * STRIDE) this.buf = new Float32Array(Math.max(n, 20000) * STRIDE);
+    const o = this.buf; let k = 0;
+    for (const f of list) {
+      const { ch, a, n: c } = this.where[f.id], s = ch.orig, m = f.m;
+      for (let i = a * STRIDE, e = (a + c) * STRIDE; i < e; i += STRIDE, k += STRIDE) {
+        const x = s[i] - f.cx, y = s[i + 1] - f.cy, z = s[i + 2] - f.cz, u = s[i + 3], v = s[i + 4], w = s[i + 5];
+        o[k] = m[0] * x + m[1] * y + m[2] * z + m[3]; o[k + 1] = m[4] * x + m[5] * y + m[6] * z + m[7]; o[k + 2] = m[8] * x + m[9] * y + m[10] * z + m[11];
+        o[k + 3] = m[0] * u + m[1] * v + m[2] * w; o[k + 4] = m[4] * u + m[5] * v + m[6] * w; o[k + 5] = m[8] * u + m[9] * v + m[10] * w;
+        o[k + 6] = s[i + 6]; o[k + 7] = s[i + 7]; o[k + 8] = s[i + 8]; o[k + 9] = 0; o[k + 10] = s[i + 10];
+      }
+    }
+    this.R.setLoose(o, n);
+  }
   sync(dead) { for (let i = 0; i < dead.length; i++) if (dead[i] !== this.dead[i]) this.set(i, dead[i]); }
 }
 
@@ -486,8 +509,9 @@ export function buildScenery(R, detail) {
   for (const p of POINTS) {
     const m = at(p.x, p.z), y = ground(p.x, p.z);
     m.col(PAL.stoneD); m.cyl(p.x, y - 0.5, p.z, 1.0, 0.8, 1.3, 8);
-    m.col('#4a3424'); m.cyl(p.x, y, p.z, 0.16, 0.11, 11, 6);
-    m.col('#e8c050'); m.blob(p.x, y + 11.2, p.z, 0.3, 0.3, 0.3, 0);
+    const H = p.id === 'C' ? 9.4 : 11; // the keep's pole stops beneath the spire
+    m.col('#4a3424'); m.cyl(p.x, y, p.z, 0.16, 0.11, H, 6);
+    m.col('#e8c050'); m.blob(p.x, y + H + 0.1, p.z, 0.3, 0.3, 0.3, 0);
   }
   // camps
   for (const pr of map.props) { const m = at(pr.x, pr.z), y = ground(pr.x, pr.z); m.col(PAL.stoneD); for (let k = 0; k < 8; k++) m.blob(pr.x + Math.cos(k * 0.785) * 1, y + 0.1, pr.z + Math.sin(k * 0.785), 0.3, 0.25, 0.3, 0); m.col(PAL.woodD); m.beam(pr.x - 0.6, y, pr.z, pr.x + 0.3, y + 0.6, pr.z + 0.2, 0.2); m.beam(pr.x + 0.5, y, pr.z - 0.4, pr.x - 0.2, y + 0.6, pr.z + 0.2, 0.2); }

@@ -314,7 +314,7 @@ export class Hud {
         const central = Math.hypot(x - cx, y - cy) < 130 * S + 2000 / (dist + 10);
         if (!vis) {
           if (!central && !(s.seat && dist < 50)) continue;
-          let m = this.marks.get(s.i); if (!m || this.time - m.t > 0.25) { m = { t: this.time + Math.random() * 0.1, v: w.world.sees(cam.x, cam.y, cam.z, s.x, s.y + 1.5, s.z) }; this.marks.set(s.i, m); }
+          let m = this.marks.get(s.i); if (!m || this.time - m.t > 0.25) { m = { t: this.time + Math.random() * 0.1, v: w.world.sees(cam.x, cam.y, cam.z, s.x, s.y + 1.5, s.z, me.team) }; this.marks.set(s.i, m); }
           if (!m.v) continue;
         }
         const r = (vis && !central ? 4.5 : 6) * S; d.globalAlpha = vis && !central ? 0.75 : 1; d.fillStyle = THEM; d.strokeStyle = 'rgba(0,0,0,.7)'; d.lineWidth = 1.5; flagShape(d, x, y, r * 0.8, -1); d.fill(); d.stroke(); d.globalAlpha = 1;

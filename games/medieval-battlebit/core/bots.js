@@ -72,7 +72,7 @@ function scan(sim, s) {
   for (const o of [b1, b2]) {
     if (!o) continue;
     if (sim.smoked(s.x, s.z, o.x, o.z)) continue;
-    if (!sim.world.sees(s.x, s.y + 1.6, s.z, o.x, o.y + 1.3, o.z)) continue;
+    if (!sim.world.sees(s.x, s.y + 1.6, s.z, o.x, o.y + 1.3, o.z, s.team)) continue;
     if (o.seat && !(o.i === ai.tgt && ai.eng) && !tokens(sim, o, meleeMain || Math.hypot(o.x - s.x, o.z - s.z) < 6)) continue;
     pick = o; break;
   }

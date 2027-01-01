@@ -154,7 +154,7 @@ export class ViewModel {
     if (W.id === 'longbow') {
       const d = ease(p.draw), up = Math.max(ads, this.drawK), rel = p.sinceShot < 0.35 ? Math.sin(p.sinceShot / 0.35 * Math.PI) : 0;
       const shake = p.draw >= 1 ? Math.sin(p.time * 40) * 0.0012 * motion : 0;
-      mTRS(L, lerp(-0.22, -0.075, up) + shake, lerp(-0.2, -0.1, up) - this.runK * 0.06, lerp(-0.72, -0.8, up) - rel * 0.04, lerp(-0.2, 0.02, up), rel * 0.12 - this.runK * 0.3, lerp(-0.8, -0.32, up), 0.62);
+      mTRS(L, lerp(-0.22, -0.12, up) + shake, lerp(-0.2, -0.12, up) - this.runK * 0.06, lerp(-0.72, -0.8, up) - rel * 0.04, lerp(-0.2, 0.02, up), rel * 0.12 - this.runK * 0.3, lerp(-0.8, -0.12, up), 0.62);
       this.put('w_longbow', L);
       this.arm('l', at(0, -0.02, 0), [-0.5, -0.62, -0.4]);
       const pull = 0.17 + d * 0.36, top = at(0, 0.76, 0.16), bot = at(0, -0.76, 0.16), nock = at(0, 0.02, pull);

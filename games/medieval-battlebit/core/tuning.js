@@ -87,7 +87,7 @@ export const T = {
   lungeRangeM: 5.5,
   lungeConeDeg: 40,
   lungeMps: 15,
-  lungeStopM: 1.5,
+  lungeStopM: 1.9,
   meleeHitPadM: 0.35,
   parryMs: 220,
   parryStaggerS: 1.1,
@@ -98,7 +98,7 @@ export const T = {
   knockDecayK: 9,
   chargeMps: 17,
   chargeS: 0.42,
-  chargeHitM: 1.7,
+  chargeHitM: 2.3,
 
   // ---- health
   bleedThreshold: 34,
@@ -174,6 +174,7 @@ export const T = {
   satchelS: 14, satchelRadiusM: 6, satchelHealPerS: 14,
   supplyS: 30, supplyRadiusM: 5, supplyEveryS: 4,
   kegFuseS: 3.5,
+  skyBombMinM: 10, skyBombMaxM: 75,
   markS: 12, markRadiusM: 70,
   spotS: 6,
   smokeS: 12, smokeRadiusM: 6,

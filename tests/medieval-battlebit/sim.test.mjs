@@ -218,6 +218,30 @@ test('every class can hurt a foe with both weapons and use its gadget', () => {
   });
 });
 
+test('mantlets face the way they are raised and only stop enemy fire', () => {
+  const { p, sim, run, foe } = arena(3);
+  p.yaw = EAST + 0.6; run(0.6, {}, 'gadget');
+  const g = sim.gads.find(g => g.k === GK.supply), w = sim.world, dx = -Math.sin(p.yaw), dz = -Math.cos(p.yaw), y = g.y + 1;
+  assert.ok(w.rayBoxes(p.x, y, p.z, dx, 0, dz, 5, false, 1) < 3, 'stops the enemy');
+  assert.equal(w.rayBoxes(p.x, y, p.z, dx, 0, dz, 5, false, 0), 5, 'lets friends through');
+  // along the span, near its end
+  const ex = g.x + Math.cos(p.yaw) * 1.6, ez = g.z - Math.sin(p.yaw) * 1.6;
+  assert.ok(w.blocked(ex, g.y, ez, 0.3, 1.8)); assert.ok(!w.blocked(ex - dx, g.y, ez - dz, 0.3, 1.8));
+  const o = { x: g.x - dx * 0.4, y: g.y, z: g.z - dz * 0.4 }; assert.ok(w.collide(o, 0.36, 1.8));
+  assert.ok((o.x - g.x) * dx + (o.z - g.z) * dz < -0.6);
+  const e = foe(0, 1); e.x = p.x + dx * 12; e.z = p.z + dz * 12; e.y = ground(e.x, e.z); e.hp = e.maxHp = 500; sim.rehash();
+  p.pitch = Math.atan2(e.y + 0.5 - p.eyePos()[1], 12); run(0.5, { fire: true });
+  assert.ok(e.hp < 500, 'the warden shoots past their own mantlet');
+});
+
+test('skywing firebombs land under the crosshair', () => {
+  const { p, sim, run, me } = arena(2); const v = sim.vehs[5]; sim.parkVehicle(v);
+  Object.assign(v, { x: -120, z: 0, y: 25, yaw: EAST, tyaw: EAST }); sim.enterVehicle(me, v); p.sync(); run(0.6, { mz: -1 });
+  p.pitch = -0.5; run(0.1); const at = { ...p.aimPt };
+  const evs = run(2, { mz: -1 }, 'aim'), b = evs.find(e => e.type === 'boom');
+  assert.ok(b && Math.hypot(b.x - at.x, b.z - at.z) < 3);
+});
+
 test('headshots, reloads, throws and bandages', () => {
   assert.ok(rayMan(0, 1.63, 0, 1, 0, 0, { x: 10, y: 0, z: 0, veh: -1 }, 50).head);
   assert.equal(rayMan(0, 1, 0, 1, 0, 0, { x: 10, y: 0, z: 0, veh: -1 }, 50).head, false);

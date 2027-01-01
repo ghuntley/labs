@@ -9,7 +9,7 @@ import { ViewModel } from './gfx/hands.js';
 import { T, F } from '../core/tuning.js';
 import { WEAPONS, WID, VEHICLES, CLASSES } from '../core/data.js';
 import { POINTS, BASES, ground, getMap, WATER, MAT } from '../core/map.js';
-import { DEAD, ALIVE, DOWN, GK, ACT } from '../core/sim.js';
+import { DEAD, ALIVE, DOWN, GK, ACT, barrageSpot } from '../core/sim.js';
 import { clamp, lerp, damp, wrap, fx, fz, yawTo, rng, noise2 } from '../core/util.js';
 
 export const SKIES = [
@@ -41,7 +41,7 @@ export class View {
   setSky(i) { const s = SKIES[i % SKIES.length]; this.sky = i % SKIES.length; Object.assign(this.R.env, s, { sun: norm3(s.sun) }); }
   reset() {
     this.an = []; this.van = []; this.corpses = []; this.wrecks = []; this.shots = []; this.stuck = []; this.falls = []; this.meteors = []; this.zones = []; this.smoulders = [];
-    this.fx.clear(); this.trauma = 0; this.kickP = 0; this.kickY = 0; this.kickR = 0; this.fovK = 0; this.dip = 0; this.hitStop = 0; this.flashA = 0; this.camS = null; this.deathCam = null; this.hurtA = 0; this.ver = -1; this.look = [0, 0];
+    this.fx.clear(); this.trauma = 0; this.kickP = 0; this.kickY = 0; this.kickR = 0; this.fovK = 0; this.dip = 0; this.hitStop = 0; this.flashA = 0; this.camS = null; this.deathCam = null; this.hurtA = 0; this.ver = -1; this.look = [0, 0]; this.lastBoom = null;
   }
   resize(w, h, dpr) { this.R.resize(w, h, dpr); this.cw = w; this.ch = h; }
   addTrauma(a) { this.trauma = Math.min(1, this.trauma + a); }
@@ -147,7 +147,7 @@ export class View {
           break;
         }
         case 'barrage': this.zones.push({ x: e.x, z: e.z, team: e.team, t: 0, dur: T.barrageDelayS + T.barrageShots * 0.38 }); break;
-        case 'taken': case 'neutral': { const p = POINTS[e.p], c = TEAM_LIN[e.team]; if (e.type === 'taken') { fx.ring(p.x, p.y + 0.6, p.z, 2, p.r * 1.3, [c[0] * 3 + 0.3, c[1] * 3 + 0.3, c[2] * 3 + 0.3], 1.2); for (let i = 0; i < 30 * this.q.parts; i++) fx.add({ x: p.x, y: ground(p.x, p.z) + 10, z: p.z, vx: fx.rr(-6, 6), vy: fx.rr(0, 9), vz: fx.rr(-6, 6), g: 6, drag: 1, life: 1.6, s0: 0.35, s1: 0.1, c: [c[0] * 3 + 0.5, c[1] * 3 + 0.5, c[2] * 3 + 0.5], kind: 1, add: 1 }); } break; }
+        case 'taken': case 'neutral': { const p = POINTS[e.p], c = TEAM_LIN[e.team]; if (e.type === 'taken') { fx.ring(p.x, p.y + 0.6, p.z, 2, p.r * 1.3, [c[0] * 0.7 + 0.05, c[1] * 0.7 + 0.05, c[2] * 0.7 + 0.05], 1.0); for (let i = 0; i < 30 * this.q.parts; i++) fx.add({ x: p.x, y: ground(p.x, p.z) + (e.p === 2 ? 8 : 10), z: p.z, vx: fx.rr(-6, 6), vy: fx.rr(0, 9), vz: fx.rr(-6, 6), g: 6, drag: 1, life: 1.6, s0: 0.35, s1: 0.1, c: [c[0] * 3 + 0.5, c[1] * 3 + 0.5, c[2] * 3 + 0.5], kind: 1, add: 1 }); } break; }
       }
     }
   }
@@ -163,6 +163,7 @@ export class View {
   }
   boom(g, e) {
     const W = WEAPONS[e.w]; if (!W) return;
+    if (!W.smoke) this.lastBoom = { x: e.x, y: e.y, z: e.z, t: this.time };
     // retire the nearest matching cosmetic shell
     let bi = -1, bd = 30;
     this.shots.forEach((s, i) => { if (s.w === e.w) { const d = Math.hypot(s.x - e.x, s.y - e.y, s.z - e.z); if (d < bd || W.mounted && d < 60 && bi < 0) { bd = d; bi = i; } } });
@@ -170,7 +171,7 @@ export class View {
     if (W.smoke) { this.fx.puff(e.x, e.y + 0.5, e.z, { n: 10, col: [0.7, 0.7, 0.72], size: 2, speed: 4, life: 2, a: 0.8 }); return; }
     const d = Math.hypot(e.x - this.cam.x, e.y - this.cam.y, e.z - this.cam.z);
     if (d > 420) return;
-    if (e.w === WID.barrage) this.fx.glow(e.x, e.y + 3, e.z, 8, [1.2, 0.45, 0.1], 0.3);
+    if (e.w === WID.barrage) this.fx.glow(e.x, e.y + 3, e.z, 7, [0.7, 0.25, 0.05], 0.3);
     this.fx.explosion(e.x, e.y, e.z, W.radiusM, e.w !== WID.boulder);
     if (e.w === WID.boulder) { this.fx.chips(e.x, e.y + 0.5, e.z, MAT_LIN[7], { n: 14, speed: 11, size: 0.45, life: 4, kind: 'rock' }); this.fx.puff(e.x, e.y + 1, e.z, { n: 10, size: 3, speed: 6, up: 2, life: 2.5, col: [0.45, 0.38, 0.3] }); }
     const reach = W.radiusM * 6;
@@ -181,12 +182,20 @@ export class View {
     this.structs.set(id, true);
     if (!this.near(p.cx, p.cz, 170)) return;
     const fx = this.fx, col = MAT_LIN[p.mat], w = p.x1 - p.x0, d = p.z1 - p.z0, y0 = Math.max(p.y0, p.base ?? p.y0), h = p.y1 - y0;
-    const vol = w * h * d, n = clamp(Math.round(vol * 1.5), 3, count > 12 ? 5 : 10);
-    const woody = p.mat === MAT.wood;
-    for (let i = fx.n(n); i--;) fx.debris({ x: fx.rr(p.x0, p.x1), y: fx.rr(y0, p.y1), z: fx.rr(p.z0, p.z1), vx: fx.rr(-3, 3), vy: fx.rr(0, 4), vz: fx.rr(-3, 3), s: clamp(Math.cbrt(vol) * 0.28, 0.15, 0.7) * fx.rr(0.6, 1.3), c: col, life: fx.rr(5, 10), kind: woody ? 'cube' : p.mat === MAT.stone ? 'rock' : 'shard', st: woody ? 3.5 : 1 });
-    if (count < 6 || this.rand() < 0.25) fx.puff(p.cx, y0 + h / 3, p.cz, { n: 2, size: clamp(Math.cbrt(vol), 0.8, 2), col: [0.36, 0.31, 0.26], speed: 2, life: 2, a: 0.4, spread: 1 });
-    // big slabs topple before they burst
-    if ((p.roof || h > 2.5) && this.falls.length < 24 && vol > 3) this.falls.push({ x: p.cx, y: y0 + h / 2, z: p.cz, w: Math.min(w, 6) * 0.8, h: (p.roof ? h * 0.4 : h) * 0.8, d: Math.min(d, 6) * 0.8, vy: 0, rx: 0, rz: 0, wx: fx.rr(-2, 2), wz: fx.rr(-2, 2), c: col, t: 0 });
+    const vol = w * h * d, woody = p.mat === MAT.wood;
+    // throw outward from a fresh blast, or from the middle of the building
+    const B = this.lastBoom && this.time - this.lastBoom.t < 0.3 && Math.hypot(this.lastBoom.x - p.cx, this.lastBoom.z - p.cz) < 12 ? this.lastBoom : null;
+    const gr = this.map.groups[p.g], ox = B ? B.x : gr.x, oz = B ? B.z : gr.z, ol = Math.hypot(p.cx - ox, p.cz - oz) || 1, ux = (p.cx - ox) / ol, uz = (p.cz - oz) / ol;
+    const cy = y0 + h / 2, lift = y0 - ground(p.cx, p.cz), whole = vol > 1.2 && (h > 1.2 || p.roof || lift > 1) && this.falls.length < 40 * Math.max(0.4, this.q.parts);
+    const push = B ? 4 : 1.2, n = clamp(Math.round(vol * 1.5), 3, count > 12 ? 5 : 10);
+    const burst = (x, y, z, k) => { for (let i = fx.n(n * k); i--;) fx.debris({ x: x + fx.rr(-w, w) / 2, y: y + fx.rr(-h, h) / 3, z: z + fx.rr(-d, d) / 2, vx: ux * push + fx.rr(-3, 3), vy: fx.rr(1, 5), vz: uz * push + fx.rr(-3, 3), s: clamp(Math.cbrt(vol) * 0.28, 0.15, 0.7) * fx.rr(0.6, 1.3), c: col, life: fx.rr(5, 10), kind: woody ? 'cube' : p.mat === MAT.stone ? 'rock' : 'shard', st: woody ? 3.5 : 1 }); };
+    if (count < 6 || this.rand() < 0.2) fx.puff(p.cx, y0 + h / 4, p.cz, { n: 2, size: clamp(Math.cbrt(vol) * 0.7, 0.7, 1.4), col: [0.36, 0.31, 0.26], speed: 2, life: 1.6, a: 0.28, spread: 1 });
+    // whole pieces topple and drop before they burst
+    if (whole) {
+      burst(p.cx, cy, p.cz, 0.4);
+      const low = lift < 1, spin = (p.roof ? 0.7 : low ? 2.6 : 1.3) * fx.rr(0.7, 1.3), fling = B ? fx.rr(0.5, 1.1) * push : 0.8 + lift * 0.08;
+      this.falls.push({ id, m: M(), cx: p.cx, cy, cz: p.cz, x: p.cx, y: cy, z: p.cz, h, low, vx: ux * fling, vz: uz * fling, vy: B ? fx.rr(1, 4) : 0, rx: 0, rz: 0, wx: uz * spin + fx.rr(-0.4, 0.4), wz: -ux * spin + fx.rr(-0.4, 0.4), t: 0, wait: low || B ? 0 : this.rand() * 0.12, burst });
+    } else burst(p.cx, cy, p.cz, 1);
     if (p.roof && this.rand() < 0.3 && this.smoulders.length < 10) this.smoulders.push({ x: p.cx, y: ground(p.cx, p.cz), z: p.cz, t: 0 });
   }
 
@@ -203,13 +212,14 @@ export class View {
       let fov = baseFov * (asp < 1 ? 1 : 0.78);
       if (P.st === ALIVE && P.veh >= 0) {
         const v = P.v, V = VEHICLES[v.type];
-        const dist = V.cam * (1 - P.ads * 0.35), up = V.camUp * (V.air ? 0.6 : 0.75);
+        const dist = V.cam * (1 - P.ads * 0.35), up = V.camUp * (V.air ? 1 : 0.75);
         if (!this.camS) this.camS = { x: v.x, y: v.y, z: v.z };
         const k = damp(V.air ? 18 : 14, dt), S = this.camS; S.x += (v.x - S.x) * k; S.y += (v.y - S.y) * damp(8, dt); S.z += (v.z - S.z) * k;
         if (V.air) { S.x = v.x; S.z = v.z; }
         const pitch = V.id === 'mangonel' ? -0.32 - (P.pitch + 0.6) * 0.1 : P.pitch;
         const cp = Math.cos(pitch), dx = -Math.sin(P.yaw) * cp, dy = Math.sin(pitch), dz = -Math.cos(P.yaw) * cp;
-        const px = S.x, py = S.y + up, pz = S.z;
+        // aloft the offset turns with the view, so the kite stays below the crosshair
+        const sp = V.air ? -Math.sin(pitch) * up : 0, px = S.x + fx(P.yaw) * sp, py = V.air ? S.y + 1 + cp * up : S.y + up, pz = S.z + fz(P.yaw) * sp;
         let back = dist; const hitD = g.world.world.rayBoxes(px, py, pz, -dx, -dy, -dz, dist, true); if (hitD < dist) back = Math.max(1.5, hitD - 0.4);
         c.x = px - dx * back; c.y = Math.max(py - dy * back + (V.id === 'mangonel' ? 3 : 0), ground(px - dx * back, pz - dz * back) + 0.6); c.z = pz - dz * back;
         c.yaw = P.yaw; c.pitch = pitch;
@@ -295,8 +305,10 @@ export class View {
     w.points.forEach((p, i) => {
       const P = POINTS[i], y = ground(P.x, P.z), lvl = Math.abs(p.cap), side = p.cap < 0 ? 0 : 1;
       const col = lvl < 0.02 ? NEUTRAL : TEAM_LIN[side];
-      const fy = y + 2.5 + lvl * 7.3 + (lvl < 0.02 ? 3 : 0);
+      const fy = i === 2 ? y + 3 + (lvl * 5 + (lvl < 0.02 ? 2 : 0)) : y + 2.5 + lvl * 7.3 + (lvl < 0.02 ? 3 : 0);
       this.flag(P.x, fy, P.z, 4.2, 2.5, col, wind + i);
+      // the spire flies the holder's colours for the whole valley to see
+      if (i === 2) { this.flag(0, P.y + 53, 0, 8, 4, col, wind); this.B.cube.put(mTRS(this.m, 0, P.y + 52, 0, 0, 0, 0, 0.35, 7, 0.35), 0.1, 0.06, 0.03, 0); }
       // capture boundary, drawn as posts of light on the ground when near
       if (this.near(P.x, P.z, 90)) {
         const c = p.owner < 0 ? NEUTRAL : TEAM_LIN[p.owner], n = 40;
@@ -341,7 +353,7 @@ export class View {
       if (d > far || !R.visible(x, y + 1, z, 2.5) && !(d < 25 && this.q.shadow)) continue;
       let act = a.act; if (w.over && s.st === ALIVE && s.team === w.winner) act = ACT.cheer;
       drawSoldier(this.B, { x, y, z, yaw, cls: s.cls, team: s.team, phase: a.phase, move: a.move, sprint: s.sprint || sp > 6.2 && a.move > 0.9, act, actT: a.actT, alt: mine ? g.p.slot === 1 : s.alt, alt2: a.alt2, guard: s.guard, crouch: s.crouch ? 1 : 0,
-        flash: a.flash * 0.8 * fl, lie: a.lie * a.lie * (3 - 2 * a.lie), fallDir: a.fallDir, pitch: s.pitch, lod: d > 110 ? 2 : d > 55 ? 1 : 0, time: this.time + s.i, flinch: a.flinch, hero: !!s.seat });
+        flash: a.flash * 0.4 * fl, lie: a.lie * a.lie * (3 - 2 * a.lie), fallDir: a.fallDir, pitch: s.pitch, lod: d > 110 ? 2 : d > 55 ? 1 : 0, time: this.time + s.i, flinch: a.flinch, hero: !!s.seat });
       if (!this.q.shadow && d < 50) R.alpha.put(x, y + 0.06, z, 0.7, 0, 0, 0, 0.35, 5);
     }
     // the fallen
@@ -405,7 +417,7 @@ export class View {
       if (!s.rest) {
         s.vy -= s.g * dt; const nx = s.x + s.vx * dt, ny = s.y + s.vy * dt, nz = s.z + s.vz * dt;
         let hit = ny < ground(nx, nz);
-        if (!hit && dt > 0 && (W.kind !== 'lob' || s.t > 0.3)) { const L = Math.hypot(s.vx, s.vy, s.vz) * dt; if (L > 0 && w.rayBoxes(s.x, s.y, s.z, s.vx * dt / L, s.vy * dt / L, s.vz * dt / L, L) < L) hit = true; }
+        if (!hit && dt > 0 && (W.kind !== 'lob' || s.t > 0.3)) { const L = Math.hypot(s.vx, s.vy, s.vz) * dt; if (L > 0 && w.rayBoxes(s.x, s.y, s.z, s.vx * dt / L, s.vy * dt / L, s.vz * dt / L, L, false, s.team) < L) hit = true; }
         if (hit) {
           if (W.kind === 'lob') { s.rest = true; s.restT = W.fuseS ? W.fuseS + 0.6 : 0.25; }
           else { if (this.near(s.x, s.z, 45)) this.impact(nx, Math.max(ny, ground(nx, nz)), nz, ny < ground(nx, nz) ? -1 : 2, s); continue; }
@@ -460,12 +472,11 @@ export class View {
       const c = TEAM_LIN[q.team] || NEUTRAL, own = !g.me || q.team === g.me.team;
       switch (q.k) {
         case GK.satchel:
-          this.B.g_satchel.put(mTRS(this.m, q.x, q.y, q.z, q.yaw, 0, 0, 1.4));
+          this.B.g_satchel.put(mTRS(this.m, q.x, q.y, q.z, q.yaw, 0, 0, 1.1));
           if (own) this.R.add.put(q.x, q.y + 0.25, q.z, T.satchelRadiusM, 0.2, 1.2, 0.45, 0.5, 4, 0, 1);
           if (dt > 0 && this.rand() < dt * 10) { const a = this.rand() * 6.28, r = this.rand() * T.satchelRadiusM; fx.add({ x: q.x + Math.cos(a) * r, y: q.y, z: q.z + Math.sin(a) * r, vx: 0, vy: 1.5, vz: 0, life: 1.2, s0: 0.15, s1: 0.05, c: [0.4, 2.2, 0.8], kind: 1, add: 1 }); }
           break;
-        case GK.supply: { const alongX = Math.abs(Math.cos(q.yaw)) > Math.SQRT1_2; const flip = alongX ? (Math.cos(q.yaw) > 0 ? 0 : Math.PI) : (Math.sin(q.yaw) > 0 ? Math.PI / 2 : -Math.PI / 2);
-          this.B.g_supply.put(mTRS(this.m, q.x, q.y, q.z, flip), c[0], c[1], c[2], 0); break; }
+        case GK.supply: this.B.g_supply.put(mTRS(this.m, q.x, q.y, q.z, q.yaw), c[0], c[1], c[2], 0); break;
         case GK.keg:
           this.B.g_keg.put(mTRS(this.m, q.x, q.y, q.z, q.yaw), 1, 1, 1, (Math.sin(this.time * 20) > 0.3 ? 0.5 : 0) * this.opts.flash);
           if (dt > 0) fx.sparks(q.x, q.y + 1, q.z, 0, 1, 0, { n: 1, speed: 4, life: 0.3 });
@@ -487,24 +498,27 @@ export class View {
       this.R.add.put(z.x, y + 0.6, z.z, T.barrageRadiusM + 3, own ? 2.2 : 3, own ? 1.4 : 0.3, 0.2, 0.6 + 0.3 * Math.sin(this.time * 10), 4, 0, 1);
       z.n ??= 0;
       while (z.n < T.barrageShots && z.t > T.barrageDelayS + z.n * 0.38 - 1.0) {
-        const a = this.rand() * 6.28, r = Math.sqrt(this.rand()) * T.barrageRadiusM, tx = z.x + Math.cos(a) * r, tz = z.z + Math.sin(a) * r, from = BASES[z.team].x;
-        const sx = (from - tx) * 0.5; this.meteors.push({ x: tx + sx, y: ground(tx, tz) + 90, z: tz, vx: -sx, vy: -90, vz: 0, t: 0 }); z.n++;
+        const [tx, tz] = barrageSpot(z.x, z.z, z.n), gy = ground(tx, tz), top = gy + 40 - w.world.ray(tx, gy + 40, tz, 0, -1, 0, 40);
+        const sx = clamp((BASES[z.team].x - tx) * 0.5, -45, 45); this.meteors.push({ x: tx + sx, y: top + 70, z: tz, vx: -sx, vy: -70, vz: 0, t: 0, puff: 0 }); z.n++;
       }
     }
     this.meteors = this.meteors.filter(m => (m.t += dt) < 1);
     for (const m of this.meteors) {
       const x = m.x + m.vx * m.t, y = m.y + m.vy * m.t, z = m.z;
       this.B.p_meteor.put(mTRS(this.m, x, y, z, m.t * 5, m.t * 7, 0, 1.2));
-      this.R.add.put(x, y, z, 5, 3, 1.1, 0.25, 1, 1);
-      this.R.add.put(x - m.vx * 0.12, y - m.vy * 0.12, z, 1.3, 2.5, 0.8, 0.2, 0.8, 3, 0, 0, m.vx * 0.12, m.vy * 0.12, 0);
-      if (dt > 0) fx.trail(x, y, z, true, 1.8);
+      this.R.add.put(x, y, z, 4, 1.5, 0.5, 0.1, 0.9, 1);
+      this.R.add.put(x - m.vx * 0.14, y - m.vy * 0.14, z, 1.1, 1.5, 0.45, 0.08, 0.8, 3, 0, 0, m.vx * 0.14, m.vy * 0.14, 0);
+      if (dt > 0 && (m.puff -= dt) <= 0) { m.puff = 0.03; fx.trail(x, y, z, true, 1.5); }
     }
-    // toppling slabs
+    // toppling pieces
     this.falls = this.falls.filter(f => {
-      f.t += dt; f.vy -= 18 * dt; f.y += f.vy * dt; f.rx += f.wx * dt; f.rz += f.wz * dt;
-      if (f.y - f.h / 3 < ground(f.x, f.z) || f.t > 3) { fx.puff(f.x, ground(f.x, f.z) + 0.5, f.z, { n: 2, size: 1.6, speed: 4, life: 1.6, a: 0.35, col: [0.36, 0.31, 0.26] }); return false; }
-      this.B.shard.put(mTRS(this.m, f.x, f.y, f.z, 0, f.rx * 0.5, f.rz * 0.5, f.w, f.h, f.d), f.c[0], f.c[1], f.c[2], 0); return true;
+      f.t += dt;
+      if (f.t > f.wait) { f.vy -= 18 * dt; f.y += f.vy * dt; f.x += f.vx * dt; f.z += f.vz * dt; f.rx += f.wx * dt; f.rz += f.wz * dt; }
+      const gy = ground(f.x, f.z);
+      if ((f.low ? f.t > 0.45 : f.vy < 0 && f.y - f.h * 0.25 < gy) || f.t > 3) { f.burst(f.x, Math.max(f.y, gy + 0.5), f.z, 0.8); if (this.rand() < 0.4) fx.puff(f.x, gy + 0.4, f.z, { n: 2, size: 1.2, speed: 4, up: 0.6, life: 1.4, a: 0.28, col: [0.36, 0.31, 0.26] }); return false; }
+      mTRS(f.m, f.x, f.y, f.z, 0, f.rx, f.rz); return true;
     });
+    this.structs.drawLoose(this.falls);
   }
   ambient(dt) {
     if (dt <= 0) return; const fx = this.fx;

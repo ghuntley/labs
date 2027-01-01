@@ -49,7 +49,7 @@ export const CLASSES = [
     blurb: 'Crossbow and mace. The fastest hands on the field for getting the fallen back up.' },
   { id: 'sapper', name: 'Sapper', role: 'Engineer', hp: 100, speed: 1.0, arms: ['bombard', 'hammer'], gadget: 'keg', gadgetName: 'Powder keg', gadgetS: 16, gadgetText: 'Set a keg with a short fuse. Flattens walls and wrecks engines.', thrown: 'firepot', throws: 1,
     blurb: 'Hand bombard and warhammer. Bring down walls and war engines, or hammer your own back together.' },
-  { id: 'warden', name: 'Warden', role: 'Support', hp: 140, speed: 0.92, arms: ['repeater', 'halberd'], gadget: 'supply', gadgetName: 'Supply mantlet', gadgetS: 18, gadgetText: 'Raise a timber mantlet that stops arrows and restocks allies behind it.', thrown: 'firepot', throws: 2,
+  { id: 'warden', name: 'Warden', role: 'Support', hp: 140, speed: 0.92, arms: ['repeater', 'halberd'], gadget: 'supply', gadgetName: 'Supply mantlet', gadgetS: 18, gadgetText: 'Raise a timber mantlet that stops enemy arrows, lets yours through and restocks allies behind it.', thrown: 'firepot', throws: 2,
     blurb: 'Repeating crossbow and halberd. Heavy armour, steady volleys, and cover wherever you plant it.' },
   { id: 'ranger', name: 'Ranger', role: 'Recon', hp: 90, speed: 1.1, arms: ['longbow', 'seax'], gadget: 'mark', gadgetName: "Hunter's horn", gadgetS: 22, gadgetText: 'Sound the horn to reveal every foe within 70 m to your whole side.', thrown: 'firepot', throws: 1,
     blurb: 'Longbow and seax. Hold to draw, aim to steady. A full draw fells most soldiers.' },
@@ -63,8 +63,8 @@ export const VEHICLES = [
     blurb: 'Armoured siege engine. Smashes through walls; the roof ballista bursts on impact.' },
   { id: 'mangonel', name: 'Mangonel', role: 'Artillery', hp: 650, speed: 6.5, rev: 3, accel: 4, turn: 1.2, radius: 1.9, height: 2.8, armor: 0.6, arms: ['boulder'], cam: 11, camUp: 6, respawnS: 35,
     blurb: 'Lobs boulders over walls. Look higher to throw them further.' },
-  { id: 'skywing', name: 'Skywing', role: 'Air support', hp: 480, speed: 24, rev: 0, accel: 10, turn: 1.5, radius: 2.4, height: 2, armor: 0.8, arms: ['skybolts', 'skyfire'], cam: 12, camUp: 4, respawnS: 45, air: true, ceiling: 70,
-    blurb: 'Flapping war kite. Nose repeater on attack, firebombs on aim.' },
+  { id: 'skywing', name: 'Skywing', role: 'Air support', hp: 480, speed: 24, rev: 0, accel: 10, turn: 1.5, radius: 2.4, height: 2, armor: 0.8, arms: ['skybolts', 'skyfire'], cam: 15, camUp: 4.6, respawnS: 45, air: true, ceiling: 70,
+    blurb: 'Flapping war kite. Nose repeater on attack, hurled firebombs on aim.' },
 ];
 for (const [i, v] of VEHICLES.entries()) { v.idx = i; v.w = v.arms.map(a => WID[a]); }
 export const VID = Object.fromEntries(VEHICLES.map(v => [v.id, v.idx]));

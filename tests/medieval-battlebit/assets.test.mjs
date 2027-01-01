@@ -129,3 +129,15 @@ test('view and sound follow death, the end and a live battle', async () => {
   run(hub, [c], 15, i => { v.frame(c.game, 0.05, { skip: true }); if (i % 30 === 0) check(v); });
   assert.ok(c.game.live); c.link.leave(); tick(c.game, 10);
 });
+
+test('broken walls topple whole before they burst', () => {
+  const v = stage(), g = new Game({ seed: 4, spectate: true }), gr = v.map.groups.find(q => q.kind === 'tower');
+  const cam = { x: gr.x - 20, y: gr.y + 8, z: gr.z, yaw: -Math.PI / 2, pitch: 0, fov: 60 };
+  v.frame(g, 0.05, { override: cam, skip: true });
+  const ids = []; for (let i = gr.first; i < gr.first + gr.n; i++) ids.push(...(g.sim.world.damage(i, 1e6) || []));
+  g.sim.broke(ids, null); g.drain(); v.handle(g, g.take());
+  v.frame(g, 0.05, { override: cam, skip: true });
+  assert.ok(v.falls.length > 3 && v.R.loose.n > 0 && finite(v.structs.buf, v.R.loose.n * 11));
+  for (let i = 0; i < 70; i++) v.frame(g, 0.05, { override: cam, skip: true });
+  assert.equal(v.falls.length, 0); assert.ok(v.R.loose.hide); check(v);
+});
