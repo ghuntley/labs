@@ -706,7 +706,7 @@ void main(){
   vec3 V = normalize(uCam - vP);
   vec3 dif = uAmb, spe = vec3(0);
   lights(vP, N, V, 0.07, 0.03, dif, spe);
-  float fres = 0.03 + 0.97 * pow(1.0 - max(dot(N, V), 0.0), 5.0);
+  float fres = 0.03 + 0.97 * pow(1.0 - clamp(dot(N, V), 0.0, 1.0), 5.0);
   vec3 R = reflect(-V, N);
   float env = texture(uNoise, R.xz / (abs(R.y) + 0.3) * 0.15).r;
   vec3 c = vec3(0.014, 0.011, 0.008) * min(dif, vec3(3.0)) + spe * 1.2 + (uAmb * vec3(1.6, 1.3, 1.0) + min(dif, vec3(2.0)) * 0.05) * (0.15 + env * env * 2.4) * (0.06 + fres);
@@ -715,5 +715,5 @@ void main(){
   c *= 1.6; c = pow(clamp((c * (2.51 * c + 0.03)) / (c * (2.43 * c + 0.59) + 0.14), 0.0, 1.0), vec3(0.4545));
 #endif
   float edgeN = texture(uNoise, q * 0.2).r;
-  o = vec4(c, clamp(0.6 + fres, 0.0, 0.95) * smoothstep(0.1, 0.7, vA + (edgeN - 0.5) * 0.5 * (1.0 - vA)));
+  o = vec4(clamp(c, 0.0, 64.0), clamp(0.6 + fres, 0.0, 0.95) * smoothstep(0.1, 0.7, vA + (edgeN - 0.5) * 0.5 * (1.0 - vA)));
 }`;

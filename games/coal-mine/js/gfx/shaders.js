@@ -8,6 +8,10 @@ uniform vec3 uCam;
 uniform vec4 uFog;      // rgb inscatter colour, a density
 uniform vec3 uAmb;      // cold ambient
 uniform sampler2D uNoise;
+// One bad pixel would be smeared across the frame by the bloom.
+vec3 sane(vec3 c) {
+  return (any(isnan(c)) || any(isinf(c))) ? vec3(0.0) : clamp(c, 0.0, 64.0);
+}
 `;
 
 export const lighting = /* glsl */ `
@@ -52,7 +56,7 @@ void lights(vec3 P, vec3 N, vec3 V, float rough, float spec, inout vec3 dif, ino
       float dd = nh * nh * (a2 - 1.0) + 1.0;
       float D = a2 / (3.14159 * dd * dd);
       float vis = 0.5 / (nl * (1.0 - a) + a + nv * (1.0 - a) + a + 1e-3) ;
-      float fr = spec + (1.0 - spec) * pow(1.0 - max(dot(H, V), 0.0), 5.0);
+      float fr = spec + (1.0 - spec) * pow(1.0 - clamp(dot(H, V), 0.0, 1.0), 5.0);
       spe += lc * min(D * vis * 0.5, 6.0) * fr * nl;
     }
   }
@@ -195,14 +199,16 @@ void main() {
   pn *= 1.0 - 0.9 * puddle;
   vec3 Nb = normalize(N + pn);
 
-  float ao = vMat.w;
-  vec3 dif = uAmb * (0.6 + 0.4 * Nb.y) * ao + vBake * ao;
+  float ao = clamp(vMat.w, 0.0, 1.0);
+  vec3 bake = max(vBake, 0.0);
+  rough = clamp(rough, 0.0, 1.0);
+  vec3 dif = uAmb * (0.6 + 0.4 * Nb.y) * ao + bake * ao;
   vec3 spe = vec3(0);
   lights(vP, Nb, V, rough, spec, dif, spe);
   // dim environment sheen so wet coal reads even between lamps
-  float fres = spec + (1.0 - spec) * pow(1.0 - max(dot(Nb, V), 0.0), 5.0);
+  float fres = spec + (1.0 - spec) * pow(1.0 - clamp(dot(Nb, V), 0.0, 1.0), 5.0);
   float gl = 1.0 - rough;
-  spe += sheen(reflect(-V, Nb), rough, vBake * 3.0 + uAmb * 3.0 + uBounce.rgb + dif * 0.12) * fres * gl * gl * 2.2;
+  spe += sheen(reflect(-V, Nb), rough, bake * 3.0 + uAmb * 3.0 + uBounce.rgb + dif * 0.12) * fres * gl * gl * 2.2;
   vec3 c = alb * dif + spe * mix(0.5, 1.0, ao);
   o = vec4(fogIt(c, vP), 1.0);
 }`;
@@ -243,8 +249,9 @@ void main() {
   vec3 N = normalize(vN);
   if (!gl_FrontFacing) N = -N;
   vec3 V = normalize(uCam - vP);
+  // Multisampling can extrapolate varyings past their range on thin edges.
   float layer = floor(vSurf.x + 0.5);
-  vec3 alb = vCol * uTint; float rough = vSurf.y; float metal = vSurf.z; float emit = vSurf.w;
+  vec3 alb = max(vCol, 0.0) * uTint; float rough = clamp(vSurf.y, 0.0, 2.0); float metal = clamp(vSurf.z, 0.0, 1.0); float emit = max(vSurf.w, 0.0);
   vec3 Nb = N;
 #ifdef MAPPED
   vec4 tx = texture(uMap, vUv);
@@ -286,17 +293,17 @@ void main() {
     crackGlow = cr;
   }
 #endif
-  vec3 bake = vBake + uDynBake;
+  vec3 bake = max(vBake, 0.0) + uDynBake;
   vec3 dif = uAmb * (0.65 + 0.35 * Nb.y) + bake * (0.75 + 0.25 * Nb.y);
   vec3 spe = vec3(0);
   float spec = mix(layer == 1.0 ? 0.055 : 0.04, 0.5, metal);
   lights(vP, Nb, V, rough, spec, dif, spe);
-  float fres = spec + (1.0 - spec) * pow(1.0 - max(dot(Nb, V), 0.0), 5.0);
-  float gl = 1.0 - rough;
+  float fres = spec + (1.0 - spec) * pow(1.0 - clamp(dot(Nb, V), 0.0, 1.0), 5.0);
+  float gl = max(1.0 - rough, 0.0);
   spe += sheen(reflect(-V, Nb), rough, bake * 3.0 + uAmb * 4.0 + uBounce.rgb + min(dif, vec3(2.0)) * 0.05) * fres * gl * gl * (layer == 1.0 ? 1.0 : 1.2);
   spe = mix(spe, spe * alb * 2.0, metal);
 #ifdef CRACK
-  vec3 c = alb * dif * (1.0 - metal * 0.7) + spe + alb * emit + uGlow * (0.08 + 2.2 * pow(1.0 - max(dot(N, V), 0.0), 3.0));
+  vec3 c = alb * dif * (1.0 - metal * 0.7) + spe + alb * emit + uGlow * (0.08 + 2.2 * pow(1.0 - clamp(dot(N, V), 0.0, 1.0), 3.0));
 #else
   vec3 c = alb * dif * (1.0 - metal * 0.7) + spe + alb * emit + uGlow * (0.25 + fres * 2.0);
 #endif
@@ -312,6 +319,6 @@ export const output = (src) => src.replace(/o = vec4\(fogIt\(c, vP\), ([^;]*)\);
 #ifdef DIRECT
   { vec3 m = fogIt(c, vP) * 1.6; m = clamp((m * (2.51 * m + 0.03)) / (m * (2.43 * m + 0.59) + 0.14), 0.0, 1.0); o = vec4(pow(m, vec3(0.4545)), ${a}); }
 #else
-  o = vec4(fogIt(c, vP), ${a});
+  o = vec4(sane(fogIt(c, vP)), ${a});
 #endif
 `);

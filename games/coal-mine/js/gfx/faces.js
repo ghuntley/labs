@@ -107,7 +107,11 @@ export class Faces {
     const n = W * (nv + 1), uv = new Float32Array(n * 2), surf = new Float32Array(n * 4);
     const deep = f.district === 4, wet = f.district === 2;
     for (let k = 0; k < n; k++) {
-      uv[k * 2] = pos[k * 3] * 0.7 + pos[k * 3 + 2] * 0.4 + seed; uv[k * 2 + 1] = pos[k * 3 + 1] * 0.7;
+      // Unwrap along the curled sides and the top so the grain keeps its scale there.
+      const u = pos[k * 3], v = pos[k * 3 + 1], e = Math.max(0, Math.abs(u) - hw + 0.8), curl = e * e * 1.5;
+      const arc = e > 0 ? (e * Math.sqrt(1 + 9 * e * e) + Math.asinh(3 * e) / 3) / 2 - e : 0;
+      uv[k * 2] = (u + Math.sign(u) * arc) * 0.7 + (pos[k * 3 + 2] - curl) * 0.4 + seed;
+      uv[k * 2 + 1] = (v + Math.max(0, v - (top - 0.35)) * 0.9) * 0.7;
       const t = 1.5 * col[k * 3];
       col[k * 3] = t * (deep ? 0.9 : 1.0); col[k * 3 + 1] = t; col[k * 3 + 2] = t * (deep ? 1.15 : 1.05);
       surf[k * 4] = L.coal; surf[k * 4 + 1] = (wet ? 0.75 : 1.05) + rgh[k] * 0.3 - (deep ? 0.2 : 0);
