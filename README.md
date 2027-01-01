@@ -79,6 +79,14 @@ private state directory holds `/var/lib/labs-realtime/labs.sqlite` and its WAL.
 Use SQLite online backup before migrations, not a copy of the live main file.
 The health path is `/realtime/v1/health`. Local harnesses use throwaway state.
 
+### World of Bloodcraft
+
+Open `/games/bloodcraft/` on `serve-realtime`. **Enter Hearthmere** starts locally, then joins the shared zone. Pick Hemomancer, Crimson Blade, Pactweaver or Veinshot. WASD or the stick moves, drag orbits, Tab cycles targets, 1–4 fire the action bar, E talks or loots, I infuses gear with essence, G raises a group banner. Marshal Needs in town offers the quest chain through the Crimson Copse, Typed Failure Fen, Veinridge and the southern keep. Blood Price spends health; Harvest draws essence from wounded foes; Pactweaver can seal a blood pact; vendors and rarity-marked loot upgrade two gear slots. The Unchecked Borrow telegraphs slam, well and pact rings. Four AI adventurers fill an empty zone. Death returns you to the well.
+
+`zone-v1` seats eight live heroes. Poses are casual and client-reported. The hub owns mob and boss HP, respawn timers and telegraphs. Hits travel as a sticky sequence on the pose so coalescing cannot invent damage. Character progress uses the `auto` slot (class, level, quest, gear) with optional **Sync progress**. Preferences stay on the device (`bloodcraft.preferences-v1`). Three.js is Skyspine’s vendored build; HUD lettering uses [Barlow](games/skyspine/assets/OFL.txt). `?trailer=1` exposes `window.__BLOODCRAFT__` for deterministic capture.
+
+Run `node --test tests/bloodcraft/*.test.mjs tests/games-touch-lock.test.mjs` and `test-realtime`. Against `serve-realtime`, run headless Bombadil with `--instrument-javascript inline --exit-on-violation` on `/games/bloodcraft/` using `tests/bloodcraft/{spec,flow.spec}.ts` for two minutes each, and `catalog.spec.ts` from `/` and `/games/` at 1024×1100 for 25 seconds each. Run `node tests/bloodcraft/browser.mjs` with `CHROME` and `playwright-core` on `NODE_PATH` for real touch and two profiles.
+
 ### Paw Pop Sudoku
 
 Open `/games/raccoon-sudoku/` on `serve-realtime`. **Quick battle** searches for up to eight seconds, then starts against Mochi if no one joins. **Solo vs AI** starts immediately, including offline. **Play with friends** creates or joins a private 2–8 player room. Share its eight-character invite or link. The host starts once everyone is present.

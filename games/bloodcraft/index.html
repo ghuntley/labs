@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#1a0a10">
+  <title>World of Bloodcraft · Labs</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Ctext y='32' font-size='30'%3E🩸%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="../touch-lock.css">
+  <script data-cfasync="false" type="importmap">{"imports":{"three":"../skyspine/vendor/three.module.min.js"}}</script>
+  <script data-cfasync="false" type="module" src="../touch-lock.js"></script>
+  <script data-cfasync="false" type="module" src="js/main.js"></script>
+</head>
+<body data-screen="title" data-live="false" data-ready="false" data-hp="92" data-level="1" data-quest="0" data-target="-1">
+  <canvas id="scene" aria-label="Hearthmere and the surrounding blood zone"></canvas>
+  <div id="plates" aria-hidden="true"></div>
+  <main id="title">
+    <p class="eyebrow">A compact 3D realm</p>
+    <h1>World of Bloodcraft</h1>
+    <p class="lead">Tab a foe, spend a pulse of blood, and hold the keep with whoever is in the zone. Solo play starts at once; live adventurers drop in when the realm is online.</p>
+    <label>Class
+      <select id="cls">
+        <option value="0">Hemomancer — spend health for nukes</option>
+        <option value="1">Crimson Blade — threat and rend</option>
+        <option value="2">Pactweaver — party blood pacts</option>
+        <option value="3">Veinshot — essence archery</option>
+      </select>
+    </label>
+    <button id="play" class="primary">Enter Hearthmere</button>
+    <p class="hint">WASD move · drag look · Tab target · 1–4 abilities · E use · I infuse · G group · M mute</p>
+    <p><a href="/games/">All games</a></p>
+  </main>
+  <div id="hud" hidden>
+    <header>
+      <div class="unit">
+        <b id="lvl">Lv 1</b>
+        <div class="bar"><i id="hpGhost"></i><i id="hp"></i></div>
+        <span id="hpText">92 / 92</span>
+        <div class="bar xp"><i id="xp"></i></div>
+      </div>
+      <div class="unit target" id="target" hidden>
+        <b id="tName">Target</b>
+        <div class="bar"><i id="tHp"></i></div>
+      </div>
+      <div class="meta"><span id="gold">8g</span><span id="ess">0 essence</span><span id="live">Solo</span></div>
+    </header>
+    <aside id="quest">Speak with Marshal Needs.</aside>
+    <div id="toast" hidden></div>
+    <div id="cap"></div>
+    <nav class="bar-actions">
+      <button id="ab0"><b>Ability</b><i>1</i></button>
+      <button id="ab1"><b>Ability</b><i>2</i></button>
+      <button id="ab2"><b>Ability</b><i>3</i></button>
+      <button id="ab3"><b>Ability</b><i>4</i></button>
+      <button id="tab">Tab</button>
+      <button id="use">Use</button>
+      <button id="infuseBtn">Infuse</button>
+    </nav>
+    <p id="gear"></p>
+  </div>
+  <div id="touch" data-game-controls hidden>
+    <div id="stick" aria-label="Move stick"></div>
+  </div>
+  <dialog id="menu" hidden>
+    <h2>Paused</h2>
+    <button id="resume" class="primary">Resume</button>
+    <button id="mute">Toggle sound</button>
+    <label>Shake <input id="shake" type="range" min="0" max="100" value="70"></label>
+    <label>Flash <input id="flash" type="range" min="0" max="100" value="80"></label>
+    <button id="sync">Sync progress</button>
+    <p id="saveState">Character saves on this device. Sync is optional.</p>
+    <p>Blood magic spends health or harvested essence. Pactweaver can bind a party. Harvest wounded foes. Infuse gear with essence.</p>
+  </dialog>
+  <noscript>JavaScript is required to enter the realm.</noscript>
+</body>
+</html>

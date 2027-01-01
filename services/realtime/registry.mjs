@@ -3,6 +3,7 @@ import { act, battle, forfeit, validCommand, view } from '../../games/raccoon-su
 import { rules as paw } from '../../games/raccoon-sudoku/js/tuning.js';
 import * as keys from '../../games/grand-theft-raccoon/rules.js';
 import { lanternRoom } from './lantern-pop.mjs';
+import { bloodcraftRoom } from './bloodcraft.mjs';
 
 export const integer = (n, min, max = Number.MAX_SAFE_INTEGER) => Number.isSafeInteger(n) && n >= min && n <= max;
 export const exact = (value, ...keys) => value !== null && typeof value === 'object' && !Array.isArray(value) &&
@@ -596,6 +597,18 @@ const coast = {
 
 // Public namespaces are opt-in. Keep old save decoders when adding schemas.
 export const registry = new Map([
+  ['bloodcraft', {
+    liveModes: { 'zone-v1': bloodcraftRoom() },
+    slots: { auto: { 1: data => {
+      const keys = ['cls', 'lv', 'xp', 'gold', 'essence', 'hp', 'quest', 'qn', 'kills', 'harvests', 'boss', 'gear', 'infuse', 'x', 'z'];
+      return exact(data, ...keys) && integer(data.cls, 0, 3) && integer(data.lv, 1, 10) &&
+        integer(data.xp, 0, 20_000) && integer(data.gold, 0, 50_000) && integer(data.essence, 0, 12) &&
+        integer(data.hp, 1, 218) && integer(data.quest, 0, 5) && integer(data.qn, 0, 12) &&
+        integer(data.kills, 0, 100_000) && integer(data.harvests, 0, 100_000) && integer(data.boss, 0, 999) &&
+        integer(data.infuse, 0, 1) && integer(data.x, -8000, 8000) && integer(data.z, -8000, 8000) &&
+        Array.isArray(data.gear) && data.gear.length === 2 && data.gear.every(id => integer(id, 0, 7));
+    } } },
+  }],
   ['raccoon-sudoku', { modes: {
     'battle-v1': pawBattle,
     'quick-v1': { ...pawBattle, matchmaking: { waitMs: paw.searchMs, gatherMs: paw.gatherMs } },
