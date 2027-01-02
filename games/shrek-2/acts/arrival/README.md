@@ -57,9 +57,15 @@ blender -b --python tests/shrek-2/arrival/build/build.py -- <stage|all>
 python3 tests/shrek-2/arrival/build/painted.py
 python3 tests/shrek-2/arrival/build/surfaces.py
 blender -b --python tests/shrek-2/arrival/build/interiors.py && python3 tests/shrek-2/arrival/build/interiors.py pack
+python3 tests/shrek-2/arrival/build/scanned.py
+python3 tests/shrek-2/arrival/build/prints.py
+python3 tests/shrek-2/arrival/build/scans.py
+python3 tests/shrek-2/arrival/build/credits.py
 node --test tests/shrek-2/arrival/*.test.mjs
 node tests/shrek-2/arrival/input.mjs
 node tests/shrek-2/arrival/shoot.mjs plan.json
 ```
 
 `craft.py`, `town.py` and `castle.py` hold the richer building vocabulary. Geometry inside `k.fine()` is drawn on medium tiers and up, `k.coarse()` below. `pane` glazing shows a room from `tex/rooms.webp` through interior mapping; `cards` are baked leaf cards and `deco` heraldic cloth.
+
+Interiors are furnished with `furnish.py`, and the movable story props live in `wares.py`. `scanned.py` turns CC0 scans into the interior surfaces, `prints.py` paints signs, posters and cask ends into one atlas, and `scans.py` simplifies CC0 props into the shared `atlas` family. Sources download on demand into `$ARR_CACHE` (default `/tmp/arr-src`); rerun `credits.py` after adding any. `k.alias` folds similar families together to save draw calls, and `AO['lights']` bakes shadowed pools of lamplight into vertex colours. `outdoors()` in `art/vista.js` relights geometry seen through a window.

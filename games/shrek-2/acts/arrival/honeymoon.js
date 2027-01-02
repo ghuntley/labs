@@ -45,9 +45,9 @@ export default chapter({ id: 'honeymoon', lines, stages: ['arr-cottage', 'arr-be
       aim(g, sh, inside(0.8, 2.0, -3.3), { fov: 46, drop: 0.2 });
       await say(g, 'morning.1');
       await strike(g, { n: 3, text: 'Shave off the icing: press {act} in the green', label: 'Shave', sound: 'whoosh',
-        onHit: k => { sh.play('think', { dur: 0.7 }); sh.effect('flour', Math.max(0, 0.25 - k * 0.08)); g.fx('milk_splash', { pos: sh.at(0.15, 1.7, 0.45), scale: 0.25 }); },
+        onHit: k => { sh.data.shave = true; sh.play('think', { dur: 0.7 }); sh.effect('flour', Math.max(0, 0.25 - k * 0.08)); g.fx('milk_splash', { pos: sh.at(0.15, 1.7, 0.45), scale: 0.25 }); },
         onMiss: () => { g.sound('splat'); sh.play('hit_head'); } });
-      sh.effect('flour', 0);
+      sh.effect('flour', 0); delete sh.data.shave;
       await cut(g, () => { g.light('morning'); sh.place([0, 0, -3.6, S]); sh.show(false); });
       const red = g.spawn('redhood', [0, 0, 16, N], { held: { hand_l: 'basket' } });
       g.possess(red, { kit: 'walk' }); g.music('comedy');

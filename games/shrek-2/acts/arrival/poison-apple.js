@@ -8,7 +8,7 @@ const king = (g, where, o = {}) => g.hero('harold:cloak', where, { cam: CAM, ...
 const stool = (x, z, r, a) => [x + Math.sin(a) * (r + 0.35), 0, z + Math.cos(a) * (r + 0.35), a + Math.PI];
 const seated = (a, seat = 0.5) => { a.mode = 'fixed'; return sit(a, null, seat); };
 function patrons(g) {
-  const hook = sit(npc(g, 'hook', [-6.75, 0, 0, W], { mode: 'fixed' }), null, 0.5, 'play_piano');
+  const hook = sit(npc(g, 'hook', [-6.6, 0, 0, W], { mode: 'fixed' }), null, 0.5, 'play_piano');
   const P_ = {
     hook,
     pirate: npc(g, 'pirate', 'table1', { held: { hand_r: 'tankard' } }),
@@ -29,7 +29,7 @@ const all = p => Object.values(p);
 export default chapter({ id: 'poison-apple', lines, stages: ['tavern'], cast: ['harold:cloak', 'cyclops', 'hook', 'pirate', 'witch', 'treant', 'horseman', 'doris', 'frog:lady', 'puss'], moves: ['sneak', 'play_piano', 'knock'], fx: ['claw_marks', 'coins'],
   scenes: [
     { id: 'approach', title: 'The Wrong Side of Town', film: [1637, 1664], stage: 'tavern', variant: 'night', async run(g) {
-      const k = king(g, 'road'); shut(g, 'frontdoor'); g.music('noir'); g.light('moonlit'); g.ambience('forest_dark');
+      const k = king(g, 'road'); shut(g, 'frontdoor'); g.music('noir'); g.light('moonlit', { sun: { intensity: 1.2 }, ambient: { intensity: 0.28 }, fog: { color: '#1c2638', density: 0.006 }, grade: { target: 36, chroma: 0.45, exposure: 0.85 } }); g.ambience('forest_dark');
       await g.cinema(async () => {
         await g.cam.shot({ pos: [10, 16, 48], look: [0, 4, 5], fov: 45, dur: 4, to: { pos: [4, 4, 46], look: [0, 3, 10] } });
         await line(g, 'approach.1', 'medium');
@@ -56,7 +56,7 @@ export default chapter({ id: 'poison-apple', lines, stages: ['tavern'], cast: ['
       npc(g, 'cyclops', [2.6, 0, 5.8, W - 0.4]);
       await g.cinema(async () => {
         await g.cam.shot({ pos: [1.2, 2.3, 6.7], look: [-2, 1.3, -3], fov: 60, dur: 2.5, to: { pos: [0.8, 2.7, 6] } });
-        aim(g, p.hook, [-7.7, 1.6, 1.5], { fov: 36, roll: 0.1, dur: 4, drop: 0.1 }); await say(g, 'tavern.1');
+        aim(g, p.hook, [-7.6, 1.7, 1.9], { fov: 38, roll: 0.08, dur: 4, drop: 0.16 }); await say(g, 'tavern.1');
         aim(g, k, [0.9, 1.75, 4.4], { fov: 40, dur: 3 }); await say(g, 'tavern.2');
       });
       p.pirate.place([-2.4, 0, 3.6, E]); p.extra3.place([6.8, 0, -1.8, W]); p.witch.place([2.8, 0, 1.2, W]); p.pirate2.place([-2, 0, -0.5, E]);
