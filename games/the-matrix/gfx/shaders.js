@@ -667,6 +667,8 @@ export function installChunks() {
   const rep = (name, a, b) => { if (!C[name].includes(a)) { console.warn('gfx: chunk mismatch', name); return; } C[name] = C[name].replace(a, b); };
 
   C.lights_pars_begin += PARS + SHADOW + SSR;
+  // Materials marked userData.pom keep height in the blue channel of their normal map.
+  rep('normal_fragment_maps', 'vec3 mapN = texture2D( normalMap, vNormalMapUv ).xyz * 2.0 - 1.0;', 'vec3 mapN = texture2D( normalMap, vNormalMapUv ).xyz * 2.0 - 1.0;\n#ifdef MX_POM\nmapN.z = sqrt(max(1.0 - dot(mapN.xy, mapN.xy), 0.05));\n#endif');
   // library materials build their own tangent frame
   rep('normal_fragment_begin', '#if defined( USE_NORMALMAP_TANGENTSPACE ) || defined( USE_CLEARCOAT_NORMALMAP ) || defined( USE_ANISOTROPY )', '#if (defined( USE_NORMALMAP_TANGENTSPACE ) || defined( USE_CLEARCOAT_NORMALMAP ) || defined( USE_ANISOTROPY )) && !defined(MX_NOTBN)');
   rep('lights_fragment_begin', '#if defined( RE_IndirectDiffuse )', LITE + DIRECT + '\n#if defined( RE_IndirectDiffuse )');
