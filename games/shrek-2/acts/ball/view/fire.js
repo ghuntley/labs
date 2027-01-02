@@ -63,3 +63,20 @@ export function embers(R, gain = 2, o = {}) {
   m.userData = { gfx: true, u: u.value, tint: tint.value, base: gain, reactive: 0.3 };
   return m;
 }
+
+// Lights every fire, and swaps in every bed of coals, that a builder noted (fort.fire). Returns the air sprites for them.
+export function kindle(S, o = {}) {
+  const { R, M } = S, list = S.x.fires || [], air = [];
+  const old = S.lamps.coals;
+  if (old) { const m = embers(R, o.coals ?? 1.6, { scale: 1.6, contrast: 1.3 }); M.root.traverse(n => { if (n.material === old) n.material = m; }); S.lamps.coals = m; old.dispose(); }
+  const F = [];
+  for (const [x, y, z, w, h] of list) {
+    F.push([x, y, z, w, h]);
+    if (S.level > 1 && w > 1) for (const s of [-1, 1]) F.push([x + s * w * 0.22, y, z + s * w * 0.15, w * 0.7, h * 0.7]);
+    air.push({ pos: [x, y + h * 0.4, z], color: '#ff8030', size: h * 2.2, k: o.halo ?? 0.35 });
+    if (w > 1) air.push({ kind: 'ember', pos: [x, y + h * 0.5, z], color: '#ff9040', size: 0.03 * h + 0.02, k: 3, n: 6, rise: h * 2.5, spread: w * 0.5, speed: 0.5 });
+  }
+  if (F.length) S.add(flames(R, F, { k: o.k ?? 1.3, speed: 1.2 }));
+  for (const [x, y, z, c, i, r] of S.x.lights || []) S.light([x, y, z], c, i * (o.light ?? 1), r, { flicker: 0.3, priority: 1.2 + i / 100, haze: o.haze ?? 0.5 });
+  return air;
+}

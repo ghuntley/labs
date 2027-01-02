@@ -36,7 +36,7 @@ S = {}
 def begin(seed=7):
     X.reset()
     R.seed(seed)
-    S.update(groups={'static': {}}, cur='static', stack=[Matrix.Identity(4)], col=(1, 1, 1), meta={}, shade=None, mats={})
+    S.update(groups={'static': {}}, cur='static', stack=[Matrix.Identity(4)], col=(1, 1, 1), meta={}, shade=None, mats={}, extra={}, grain=None)
 
 
 def lin(c):
@@ -59,6 +59,12 @@ def M(mid, tint=None, tag=None, **kw):
         if tag:
             S['mats'][key]['tag'] = tag
     return S['mats'][key]
+
+
+class Skin:
+    """A tinted use of a shared scanned surface. Many skins share one material; the tint goes into vertex colours."""
+    def __init__(s, mat, col, k, grain):
+        s.mat, s.name, s.col, s.k, s.grain = mat, mat.name, np.array(col), k, grain
 
 
 def glow(c='#ffc070', k=3.0, tag=None):
@@ -142,6 +148,9 @@ def emit(mat, V, F, N=None, UV=None, col=None, C=None):
     m = np.array(S['stack'][-1])
     A, t = m[:3, :3], m[:3, 3]
     P = V @ A.T + t
+    skin = mat if isinstance(mat, Skin) else None
+    if skin:
+        mat = skin.mat
     g = S['groups'][S['cur']]
     b = g.get(mat.name)
     if b is None:
@@ -149,6 +158,24 @@ def emit(mat, V, F, N=None, UV=None, col=None, C=None):
         b.mat = mat
     flip = np.linalg.det(A) < 0
     base = np.array(S['col']) * np.array(lin(col))
+    uvf = None
+    if skin:
+        base = base * skin.col; k_ = skin.k
+        gr = S['grain'] if skin.grain and UV is None else None
+        if gr is not None:
+            # grain runs along v, following the long axis of the piece
+            ax = (A @ gr[0]); ax = ax / np.linalg.norm(ax); off = gr[1]
+
+            def uvf(p, n):
+                p = np.asarray(p); n = np.broadcast_to(n, p.shape)
+                side = np.cross(n, ax); sl = np.linalg.norm(side, axis=1, keepdims=True)
+                side = np.where(sl > 0.2, side / np.maximum(sl, 1e-6), np.cross(n, np.array([0.577, 0.577, 0.577])))
+                along_ = np.cross(side, n)
+                return (np.stack([(p * side).sum(1), (p * along_).sum(1)], 1) * k_ + off).tolist()
+        else:
+            uvf = lambda p, n: (np.asarray(_boxuv(p, n, per=n.ndim == 2)) * k_).tolist()
+        if UV is not None:
+            UV = (np.asarray(UV, dtype=np.float64) * k_).tolist()
     if N is None:
         # flat: split per face
         out_v, out_n, out_uv, out_c, out_f = [], [], [], [], []
@@ -164,7 +191,7 @@ def emit(mat, V, F, N=None, UV=None, col=None, C=None):
             nrm /= l
             if flip:
                 nrm = -nrm
-            uv = UV and [UV[i] for i in f] or _boxuv(pts, nrm)
+            uv = UV and [UV[i] for i in f] or (uvf(pts, nrm) if uvf else _boxuv(pts, nrm))
             idx = list(range(k, k + len(f)))
             out_v.extend(pts.tolist()); out_n.extend([nrm.tolist()] * len(f)); out_uv.extend(uv)
             out_c.extend([(base * np.array(C[i])).tolist() for i in f] if C is not None else [base.tolist()] * len(f))
@@ -175,7 +202,7 @@ def emit(mat, V, F, N=None, UV=None, col=None, C=None):
     N = np.asarray(N, dtype=np.float64) @ np.linalg.inv(A)
     N /= np.maximum(np.linalg.norm(N, axis=1, keepdims=True), 1e-9)
     if UV is None:
-        UV = _boxuv(P, N, per=True)
+        UV = uvf(P, N) if uvf else _boxuv(P, N, per=True)
     k = len(b.v)
     b.v += P.tolist(); b.n += N.tolist(); b.uv += [tuple(u) for u in UV]
     b.c += (np.asarray(C) * base).tolist() if C is not None else [base.tolist()] * len(P)
@@ -241,6 +268,10 @@ def box(mat, x, y, z, sx, sy, sz, b=0.02, col=None, yaw=0, skip=''):
                 for k in (1, -1):
                     q = [idx[(0, i, j, k)], idx[(1, i, j, k)], idx[(2, i, j, k)]]
                     F.append(q if i * j * k > 0 else q[::-1])
+    if isinstance(mat, Skin) and mat.grain:
+        ax = np.zeros(3); ax[int(np.argmax(h))] = 1; old = S['grain']; S['grain'] = (ax, np.array([R.random(), R.random()]))
+        emit(mat, V, F, N, None, col); S['grain'] = old
+        return
     emit(mat, V, F, N, None, col)
 
 
@@ -678,8 +709,8 @@ def _build(name, batches, origin, extras):
         me.materials.append(b.mat)
         base = len(V)
         P = np.array(b.v); Nn = np.array(b.n); Cc = np.array(b.c)
-        if shade and (name == 'static' or extras.get('shade')) and b.mat.name.startswith('lib_') and not b.mat.name.startswith('lib_glow'):
-            Cc = Cc * shade(P, Nn)[:, None]
+        if shade and (name == 'static' or extras.get('shade')) and b.mat.name.startswith(('lib_', 'scan_')) and not b.mat.name.startswith('lib_glow'):
+            sh = shade(P, Nn); Cc = Cc * (sh[:, None] if sh.ndim == 1 else sh)
         if (np.abs(Cc - 1) > 0.01).any():
             b.mat['vertexColors'] = True
         V += np.stack([P[:, 0] - ox, -(P[:, 2] - oz), P[:, 1] - oy], 1).tolist()
@@ -722,6 +753,8 @@ def finish(path, **kw):
         if not batches:
             continue
         origin, extras = S['meta'].get(name, ((0, 0, 0), {}))
+        if name == 'static' and S['extra']:
+            extras = {**extras, 'x': json.dumps(S['extra'], separators=(',', ':'))}
         _build(name, batches, origin, extras)
     raw = os.path.join(tempfile.gettempdir(), 'bal-' + os.path.basename(path))
     X.export(raw, compress=False, **kw)
@@ -740,3 +773,42 @@ def ground_shade(y0=0.0, h=1.5, lo=0.6, var=0.08):
         v = 1 - var * (0.5 + 0.5 * np.sin(P[:, 0] * 0.7 + P[:, 2] * 0.45) * np.sin(P[:, 1] * 0.9 + P[:, 2] * 0.3))
         return g * v
     S['shade'] = f
+
+
+def bake_ao(groups=('static',), dist=2.0, rays=12, strength=0.7, ground=None, occluders=(), cell=0.05):
+    """Multiplies ambient occlusion traced against the gathered geometry into vertex colours."""
+    from mathutils.bvhtree import BVHTree
+    skip = lambda n: n.startswith(('lamp_', 'lent_', 'lib_glow', 'leaves', 'sprays'))
+    P, I, off = [], [], 0
+    for gname in (*groups, *occluders):
+        for n, b in S['groups'].get(gname, {}).items():
+            if skip(n) or not b.f: continue
+            P += b.v; I += [(off + f[0], off + f[k], off + f[k + 1]) for f in b.f for k in range(1, len(f) - 1)]; off += len(b.v)
+    if ground is not None:
+        P += [(-500, ground, -500), (500, ground, -500), (500, ground, 500), (-500, ground, 500)]; I += [(off, off + 1, off + 2), (off, off + 2, off + 3)]
+    tree = BVHTree.FromPolygons(P, I, all_triangles=True); cast = tree.ray_cast
+    dirs = []
+    for i in range(rays):
+        r = math.sqrt((i + 0.5) / rays) * 0.95; a = i * 2.39996; dirs.append((r * math.cos(a), r * math.sin(a), math.sqrt(1 - r * r)))
+    cache = {}
+    for gname in groups:
+        for n, b in S['groups'].get(gname, {}).items():
+            if skip(n) or not b.f: continue
+            V = np.array(b.v); N = np.array(b.n); ao = np.ones(len(V))
+            keys = np.concatenate([np.round(V / cell), np.round(N * 2.5)], 1).astype(np.int64).tolist()
+            for k, key in enumerate(keys):
+                key = tuple(key); v = cache.get(key)
+                if v is None:
+                    nx, ny, nz = N[k]
+                    if abs(ny) < 0.9: tx, ty, tz = -nz, 0.0, nx
+                    else: tx, ty, tz = 0.0, nz, -ny
+                    l = math.sqrt(tx * tx + ty * ty + tz * tz) or 1; tx, ty, tz = tx / l, ty / l, tz / l
+                    bx, by, bz = ny * tz - nz * ty, nz * tx - nx * tz, nx * ty - ny * tx
+                    e = dist * 0.015; o = (V[k, 0] + nx * e, V[k, 1] + ny * e, V[k, 2] + nz * e); occ = 0.0
+                    for a, c, d in dirs:
+                        h = cast(o, (a * tx + c * bx + d * nx, a * ty + c * by + d * ny, a * tz + c * bz + d * nz), dist)
+                        if h[0] is not None: occ += 1 - 0.7 * (h[3] / dist) ** 1.5
+                    v = cache[key] = 1 - strength * occ / rays
+                ao[k] = v
+            b.c = (np.array(b.c) * np.stack([ao, ao, np.minimum(1, ao * (1.05 - 0.05 * ao))], 1)).tolist()
+    print(f'[ball] occlusion traced at {len(cache)} points')

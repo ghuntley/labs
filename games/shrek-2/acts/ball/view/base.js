@@ -1,6 +1,7 @@
 // Shared scaffolding for act 3 stage views: loads baked models, binds lamps and foliage, drives props.
 import * as THREE from '../../../vendor/three.module.min.js';
 import { clamp, damp, lerp, rng, smooth } from '../../../core/math.js';
+import { SCANS } from './scandefs.js';
 export { THREE, clamp, damp, lerp, rng, smooth };
 
 const glb = n => `assets/ball/${n}.glb`;
@@ -54,6 +55,40 @@ export async function leafMat(R, atlas = 'foliage') {
   leafCache[atlas] = { R, m }; return m;
 }
 
+// Scanned surfaces and model atlases (tests/shrek-2/ball/scanlist.py). Tiling surfaces carry twice their colour; vertex colours hold half the tint.
+const scanCache = new Map();
+export const scanTex = (R, name, srgb = false, repeat = true) => R.assets.texture(`assets/ball/tex/${name}.webp`, { srgb, repeat, flipY: false, aniso: R.q.level > 1 ? 8 : 2 });
+export function scanMat(R, name, hints = {}) {
+  const key = name + JSON.stringify(hints), hit = scanCache.get(key);
+  if (hit?.R === R) return hit.m;
+  const { tile, mean, atlas, metal = 0, rough = 1, normal = 1, ...p } = { ...SCANS[name], ...hints }, lv = R.q.level ?? 2, rep = !atlas;
+  const m = Promise.all([scanTex(R, name, true, rep), lv > 0 && scanTex(R, name + '_n', false, rep), lv > 0 && scanTex(R, name + '_r', false, rep)]).then(([c, n, r]) => {
+    const k = atlas ? 1 : 2, mat = new THREE.MeshStandardMaterial({ map: c, vertexColors: true, roughness: rough, color: new THREE.Color(k, k, k) });
+    mat.name = 'scan_' + name;
+    if (n) {
+      mat.normalMap = n; mat.normalScale.set(normal, -normal); mat.roughnessMap = r; mat.aoMap = r; mat.aoMapIntensity = 0.6;
+      if (metal) { mat.metalnessMap = r; mat.metalness = metal; }
+    } else { mat.roughness = 0.8 * rough; delete p.pom; }
+    if (lv < 2) p.noEdges = true;
+    return R.shade(mat, p);
+  });
+  scanCache.set(key, { R, m }); return m;
+}
+// Swaps scanned surfaces into layers of a terrain. own: { layerIndex: { tex, size, tint, pom, rough } }
+export async function resurface(R, mesh, own) {
+  const U = mesh.material?.s2?.uni; if (!U?.s2TC || !U.s2TP) return mesh;
+  await Promise.all(Object.entries(own).map(async ([i, o]) => {
+    i = +i; if (!U['s2C' + i] || !U.s2TC.value[i]) return;
+    const t = (n, srgb) => R.assets.texture(`assets/ball/tex/${n}.webp`, { srgb, repeat: true, aniso: 8 });
+    const [c, n] = await Promise.all([t(o.tex, true), R.q.level > 0 && t(o.tex + '_n')]), d = SCANS[o.tex], mean = new THREE.Color().setRGB(...d.mean);
+    Object.defineProperty(U['s2C' + i], 'value', { get: () => c, set() {}, configurable: true });
+    if (n && U['s2N' + i]) Object.defineProperty(U['s2N' + i], 'value', { get: () => n, set() {}, configurable: true });
+    U.s2TA.value[i].copy(mean); U.s2TC.value[i].copy(o.tint ? new THREE.Color(o.tint) : mean);
+    const P = U.s2TP.value[i]; P.x = 1 / (o.size || d.tile); P.w = o.keep ?? 1; P.z = o.pom ?? d.pom ?? 0; if (o.rough !== undefined) P.y = o.rough;
+  }));
+  return mesh;
+}
+
 const FLICKER = { flame: 0.35, lantern: 0.12, fairy: 0.3, crystal: 0.4, farwin: 0.1 };
 
 // Load a baked model. Returns { root, parts: {name: Group}, lamps: {name: material}, mats: {name: [meshes]} }.
@@ -70,13 +105,15 @@ async function unpack(R, path) {
 }
 export async function load(R, name, o = {}) {
   const [src, leaf] = await Promise.all([unpack(R, glb(name)).then(g => R.model(g, o.model || {})), leafMat(R)]);
-  const out = { root: new THREE.Group(), parts: {}, lamps: {}, mats: {} }; out.root.name = name;
+  const out = { root: new THREE.Group(), parts: {}, lamps: {}, mats: {}, x: {} }; out.root.name = name;
   const shared = [];
   for (const n of [...src.children]) {
     const g = new THREE.Group(); g.name = n.name; g.userData = { ...n.userData };
     const p = n.userData.o || [0, 0, 0]; g.position.fromArray(p); n.position.sub(g.position); n.name = n.name + '_m';
     g.add(n); out.root.add(g); out.parts[g.name] = g;
+    if (n.userData.x) { Object.assign(out.x, JSON.parse(n.userData.x)); delete g.userData.x; }
     if (n.userData.detail && R.q.level < n.userData.detail) g.visible = false;
+    if (n.userData.coarse && R.q.level >= n.userData.coarse) g.visible = false;
   }
   out.root.traverse(n => {
     if (!n.isMesh) return;
@@ -85,6 +122,10 @@ export async function load(R, name, o = {}) {
       const k = m.name.replace(/^lamp_/, '');
       n.material = out.lamps[k] ||= (o.lamps?.[k] || lampMat(R, d.lamp, { flicker: FLICKER[k] ?? 0 }));
       n.castShadow = false; n.receiveShadow = false; n.userData.gfx = true;
+    } else if (d.scan) {
+      shared.push(scanMat(R, d.scan, typeof d.hints === 'string' ? JSON.parse(d.hints) : d.hints).then(t => { n.material = t; }));
+    } else if (d.lent) {
+      n.userData.fam = d.lent; if (d.lent === 'pane') n.castShadow = false;
     } else if (d.leaves) {
       n.material = leaf; n.userData.gfx = true;
       if (typeof d.leaves === 'string') shared.push(leafMat(R, d.leaves).then(t => { n.material = t; }));
@@ -192,7 +233,7 @@ export async function setup(ctx, names = []) {
   const models = await Promise.all([].concat(names).map(n => load(R, n)));
   const S = {
     ...ctx, THREE, level: q.level ?? 2, M: models[0], models, parts: Object.assign({}, ...models.map(m => m.parts)), lamps: Object.assign({}, ...models.map(m => m.lamps)),
-    rand: rng(def.id.length * 7919 + 17), ticks: [], props: {}, hooks: {}, cleanups: [], lights: [], t: 0,
+    x: Object.assign({}, ...models.map(m => m.x)), rand: rng(def.id.length * 7919 + 17), ticks: [], resumes: [], props: {}, hooks: {}, cleanups: [], lights: [], t: 0,
     add(...o) { for (const x of o) if (x) root.add(x); return o[0]; },
     tick(f) { S.ticks.push(f); return f; },
     part(n) { const p = S.parts[n]; if (!p) console.warn(`bal: missing part ${n}`); return p || new THREE.Group(); },
@@ -224,7 +265,26 @@ export function done(S, o = {}) {
   return {
     props: S.props, hooks: S.hooks, noBlocks: true, cache: !!o.cache, ...o,
     update(dt, rdt, g) { S.t = g.time; S.g = g; for (const f of S.ticks) f(dt, g.time, g); },
-    resume(g) { S.g = g; for (const f of S.ticks) f(0, g.time, g); },
+    resume(g) { S.g = g; for (const f of S.resumes) f(g); for (const f of S.ticks) f(0, g.time, g); },
     dispose() { for (const f of S.cleanups) f(); free(S.root); for (const m of S.models) for (const l of Object.values(m.lamps)) l.dispose(); },
   };
+}
+
+// A chain of repeated links between two points. `part` holds one pair of links running up +Y, `step` apart.
+export function chainRun(part, step = 0.92, max = 24, scale = 1) {
+  const src = meshes(part)[0], g = new THREE.Group(); if (!src) return Object.assign(g, { set() {} });
+  part.updateMatrixWorld(true);
+  const L = new THREE.Matrix4().copy(part.matrixWorld).invert().multiply(src.matrixWorld), im = new THREE.InstancedMesh(src.geometry, src.material, max);
+  im.castShadow = true; im.receiveShadow = true; im.frustumCulled = false; g.add(im);
+  const Y = new THREE.Vector3(0, 1, 0), d = new THREE.Vector3(), p = new THREE.Vector3(), q = new THREE.Quaternion(), m = new THREE.Matrix4(), s = new THREE.Vector3();
+  g.set = (a, b, sag = 0) => {
+    const len = a.distanceTo(b), n = Math.min(max, Math.max(1, Math.round(len / (step * scale)))), st = len / n;
+    const at = (t, o) => { o.lerpVectors(a, b, t); o.y -= sag * 4 * t * (1 - t); return o; };
+    for (let i = 0; i < n; i++) {
+      at(i / n, p); at((i + 1) / n, d).sub(p).normalize(); q.setFromUnitVectors(Y, d);
+      im.setMatrixAt(i, m.compose(p, q, s.set(scale, st / step, scale)).multiply(L));
+    }
+    im.count = n; im.instanceMatrix.needsUpdate = true;
+  };
+  return g;
 }

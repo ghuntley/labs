@@ -23,12 +23,14 @@ const DANCECAM = (g, o = {}) => K.sway(g, [0, 0, 0], 6.5, 2.0, o.a ?? 0.6, { loo
 
 // ---------------------------------------------------------------- the walls
 function walls(g, o = {}) {
-  const cap = npc(g, 'guard', 'guard:captain', 'captain', { name: 'Captain', held: { hand_r: 'sword' } });
-  const g2 = npc(g, 'guard2', 'guard', [3.5, MOAT.wallH, -3, S]);
-  const crew = CATAPULTS.map((p, i) => npc(g, 'crew' + i, 'guard', [p[0] + 3, p[1], p[2] + 1, W], { pose: 'work' }));
+  const cap = npc(g, 'guard', 'guard:captain', [-18.2, MOAT.wallH, -3.4, -0.75], { name: 'Captain', held: { hand_r: 'sword' } });
+  const g2 = npc(g, 'guard2', 'guard', [3.2, MOAT.wallH, -5.6, S]);
+  const crew = CATAPULTS.map((p, i) => npc(g, 'crew' + i, 'guard', [p[0] + Math.sign(p[0]) * 3, p[1], p[2] + 1, p[0] < 0 ? E : W], { pose: 'work' }));
   const cats = CATAPULTS.map((_, i) => g.prop('cat' + i));
   if (o.broken) { cats[0].show(false); crew[0].remove(); }
-  const W_ = { cap, g2, crew, cats, i: 0 };
+  // The rest of the garrison mans the stretches of wall between the engines.
+  const watch = K.crowds([[-36.5, -28], [28, 36.5], [-46, -43.5], [43.5, 46]].map(([a, b]) => K.crowd(g, b - a > 5 ? 8 : 3, { kind: 'guards', area: [a, -6.5, b, -1.2], y: MOAT.wallH, mood: 'cheer', face: S, tense: true })));
+  const W_ = { cap, g2, crew, cats, watch, i: 0 };
   W_.from = () => { const live = cats.filter(c => c.visible); const c = live[W_.i++ % live.length]; c.to({ state: 1 }, 0.25, 'out').then(() => c.to({ state: 0 }, 1)); g.sound('catapult', { pos: c.pos, vol: 0.6 }); return up(c.pos, 5); };
   return W_;
 }
@@ -149,7 +151,7 @@ export default {
       await g.cinema(async () => {
         M.face(); await say(g, 'walls.1', { move: 'point' });
         await glide(g, [20, 6, 150], [10, 30, 120], [0, 15, 0], [0, 18, 0], 2.2, { fov: 50 });
-        shot(g, [-21, 22.6, 3.5], Wl.cap, { fov: 45 }); await say(g, 'walls.2', { move: 'point' });
+        g.cam.shot({ ...K.onto(Wl.cap, [-19.9, -0.9], 42, 0.12, -0.2), light: 'fire' }); await say(g, 'walls.2', { move: 'point' });
       });
       g.setControl('free');
       const follow = g.every(() => { const z = M.a.pos[2] + 22; R.all.forEach((a, i) => { if (a.pos[2] > z + 6 && !a.trip) a.go([-16 + (i % 4) * 2 - (i ? 0 : -3), 0, z + Math.floor(i / 4) * 2.5], { speed: 12, direct: true }); }); });
@@ -185,8 +187,8 @@ export default {
         const tgt = up(CATAPULTS[0], 2);
         g.cam.drive(cam => { cam.pos = [drop.pos[0] + 6, drop.pos[1] + 4, drop.pos[2] + 16]; cam.look = [...drop.pos]; cam.fov = 60; });
         const fl = g.arc(drop, tgt, 2.2, { height: 22 });
-        await g.wait(1); Wl.g2.place([-27, 20, -2.5, 0.5]); Wl.cap.place([-30, 20, -6, 1]); shot(g, [-31, 23.5, 7], [-24, 22, -4], { fov: 55 });
-        say(g, 'walls.6'); Wl.crew[0].run([-30, 20, -8]); await fl;
+        await g.wait(1); Wl.g2.place([-26.5, 20, -3, 0.6]); Wl.cap.place([-27.5, 20, -6.5, 1]); shot(g, [-30, 22.6, -1.2], [-23, 21.8, -5], { fov: 55 });
+        say(g, 'walls.6'); Wl.crew[0].run([-29, 20, -8.5]); Wl.watch.mood('panic'); await fl;
         tr(); burn.stop(); drop.remove(); Wl.cats[0].show(false);
         K.boom(g, tgt, { scale: 6, color: FIRE, sound: 'explosion_big', shake: 1 }); g.fx('splinters', { pos: tgt, scale: 6 }); g.flash(0.5, [0.7, 0.5, 1]);
         await g.wait(1.2);
@@ -221,7 +223,7 @@ export default {
       await g.challenge('tug', { text: 'Haul down the drawbridge!', label: 'Heave', start: 0.2, pull: 0.08, update: v => { g.prop('bridge').state = v * 0.3; M.a.pitch = -v * 0.12; } });
       const vat = g.prop('vat');
       await g.cinema(async () => {
-        B.stop(); Wl.cap.place([-4, 20, -2.5, 0.6]); shot(g, [-1, 22, 3], Wl.cap, { fov: 45 }); await say(g, 'advance.4', { move: 'point' });
+        B.stop(); Wl.cap.place([-3.4, 20, -5.2, 2.3]); shot(g, [-1.6, 21.9, -8.6], [-2.6, 21.7, -4.4], { fov: 50, light: 'fire' }); await say(g, 'advance.4', { move: 'point' });
         vat.to({ state: 1 }, 0.8);
       }, { keepCamera: true });
       M.face();
@@ -236,7 +238,7 @@ export default {
         M.a.wear('foam'); M.a.pitch = 0; bridge(g, 0); await g.wait(1.2); pour.stop(); fall.remove(); vat.to({ state: 0 }, 1);
         M.a.idle('idle'); await g.until(() => !g.line, 2);
         shot(g, [20, 17, 20], [0, 13, 9], { fov: 50 }); M.a.play('shake_off'); await say(g, 'advance2.2');
-        shot(g, [2, 22.8, 3], Wl.g2, { fov: 42 }); await say(g, 'advance.7', { move: 'tantrum' });
+        Wl.g2.place([3.0, 20, -5.4, -2.2]); g.cam.shot({ ...K.onto(Wl.g2, [1.3, -7.4], 42, 0.12), light: 'fire' }); await say(g, 'advance.7', { move: 'tantrum' });
       });
     } },
 
@@ -316,7 +318,7 @@ export default {
       g.music('siege', { level: 0.9 }); bridge(g, 0.15);
       const s = g.hero(HERO, [2.6, 12.6, -11.2, 0.6], { mode: 'fixed', control: 'none', cam: { dist: 5 } }); s.mode = 'fixed'; s.idle('hang');
       const crew = [0, 1, 2].map(i => npc(g, 'hauler' + i, 'guard', [6 + i * 1.2, 0, -19 - i * 1.3, 0.4], { pose: 'pull' }));
-      K.rope(g, 'chain', [2.4, 15.5, -10.2], [7.6, 2.2, -19.8], { width: 0.08, color: '#444' });
+      K.rope(g, 'chain', [2.4, 15.5, -10.6], [7.6, 1.2, -20.2], { width: 0.07, color: '#555', chain: true });
       await g.cinema(async () => { shot(g, [7, 12, -19], s, { fov: 50 }); await say(g, 'fall2.3'); });
       await g.timing({ action: 'jump', label: 'Swing down the chain!', window: 1.8 });
       s.idle('zipline'); g.sound('chain');
