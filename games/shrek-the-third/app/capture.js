@@ -2,6 +2,7 @@
 import { Game, flush } from '../core/game.js';
 import { loadChapter, SETS } from '../core/registry.js';
 import { CHAPTERS } from '../core/chapters.js';
+import { guessLips } from '../audio/lips.js';
 
 export async function install({ V, hud, dev, audio, env, draw, prefs }) {
   document.body.classList.add('capture'); hud.instant = true;
@@ -19,7 +20,8 @@ export async function install({ V, hud, dev, audio, env, draw, prefs }) {
       hud.clearOverlay(); hud.reset(); hud.instant = true; log = []; t = 0; director = null;
       const ch = typeof id === 'string' ? await loadChapter(id) : id;
       await Promise.all([V.preload(ch), ...[ch.id, ...(ch.packs || []), 'barks'].map(p => Promise.resolve(audio?.loadChapter?.(p)).catch(() => {}))]);
-      g = new Game(env(), { auto: o.auto ?? true, autoSkip: !!o.skip, seed: o.seed ?? 1, vars: o.vars, carry: o.carry, quick: !!o.quick, aspect: innerWidth / innerHeight, hints: false });
+      const E = env(); if (o.plain) { E.voice = () => 0; E.mouth = guessLips; }
+      g = new Game(E, { auto: o.auto ?? true, autoSkip: !!o.skip, seed: o.seed ?? 1, vars: o.vars, carry: o.carry, quick: !!o.quick, aspect: innerWidth / innerHeight, hints: false });
       g.tap = note; dev.g = g; C.mode(o.hud || 'clean');
       await g.start(ch, o.beat || 0); await settle(); await V.cast.ready();
       return { id: ch.id, beats: ch.beats.map(b => b.id) };
@@ -36,6 +38,10 @@ export async function install({ V, hud, dev, audio, env, draw, prefs }) {
     },
     async until(fn, max = 300) { const dt = 1 / 30, f = typeof fn === 'string' ? new Function('g', 'return ' + fn) : fn; for (let i = 0; i < max * 30 && g.state === 'play'; i++) { if (f(g)) return C.info(); await tick(dt); g.events = g.events.filter(e => !['fx', 'sfx', 'hit'].includes(e.type)); if (g.events.length) V.frame(g, 0, 0, true); } return C.info(); },
     async step(dt = 1 / 60, n = 1) { for (let i = 0; i < n; i++) await tick(dt); if (V.pending.size) await settle(); draw(g, g.dt * n, dt * n); hud.update(g, dt * n, { voiced: false }); return g.state; },
+    // Let loading and temporal accumulation finish, then hold still.
+    async settle(n = V.R.settleFrames || 0) { await settle(); await V.cast.ready(); await V.R.ready?.(); await V.R.settle?.(); await V.cast.motion?.settle?.(); for (let i = 0; i < n; i++) draw(g, 0, 0); },
+    // Copy the current picture into a 2D canvas.
+    async grab(c) { await C.settle(); if (V.R.grab) return V.R.grab(c, () => draw(g, 0, 0)); draw(g, 0, 0); c.getContext('2d').drawImage(V.R.renderer?.domElement || document.getElementById('scene'), 0, 0); },
     info: () => ({ state: g.state, beat: g.beat, id: g.chapter.beats[g.beat]?.id, t, set: g.setId, cine: g.cine, line: g.line?.id, task: g.tasks.filter(x => x.bot).map(x => x.kind), act: g.ui.activity?.kind, warnings: g.errors, faults: V.faults, error: g.error && String(g.error.stack || g.error), stats: V.R.stats?.() }),
     locate: (kind, id, ch) => audio?.locate?.(kind, id, ch) || null,
   };

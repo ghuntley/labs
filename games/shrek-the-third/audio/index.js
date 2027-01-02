@@ -1,6 +1,7 @@
 // Audio runtime: voices, score, effects and ambience on Web Audio. Importable in node.
 // o: {url(path) -> stamped URL, capture}
 import { PACKS } from './packs.js';
+import { makeTrack } from './lips.js';
 import { SCORE } from './score.js';
 import { BANK, BEDS } from './bank.js';
 import { TEMPO } from './extra.js';
@@ -183,8 +184,10 @@ export function createAudio(o = {}) {
       const ch = line && where(line), e = ch && entry(ch, line.id); if (!e) return null;
       const v = voice?.line === line ? voice : bark?.line === line ? bark : null;
       const t = v?.src ? ctx.currentTime - v.t0 : line.t, i = Math.floor(t * FPS);
+      if (!line.track || line.track.guessed) { const P = packs.get(ch); (P.tracks ||= {})[line.id] ||= makeTrack(e); line.track = P.tracks[line.id]; }
+      line.lips = line.track.at(t, line.lips || undefined);
       if (i < 0 || i >= e[3].length) { line.viseme = 'M'; return 0; }
-      line.viseme = e[4][i] || 'M';
+      line.viseme = line.track.aligned ? line.lips.viseme : e[4][i] || 'M';
       return parseInt(e[3][i], 36) / 35;
     },
     say(ch, line) {

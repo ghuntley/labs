@@ -4,7 +4,7 @@ import { ROSTER } from '../core/net.js';
 
 export const sets = { 'p-glade': arena };
 export const models = {};
-export const LIVE = { title: { set: 'p-glade', center: [0, 0, 0], stage: { look: 'golden' } }, brawl: { set: 'p-glade', center: [0, 0, 0], radius: 15 }, rush: { set: 'p-glade', center: [0, 0, 0], radius: 17, stage: { variant: 'day' } } };
+export const LIVE = { title: { set: 'p-glade', center: [0, 0, 0], stage: { variant: 'title' } }, brawl: { set: 'p-glade', center: [0, 0, 0], radius: 15 }, rush: { set: 'p-glade', center: [0, 0, 0], radius: 17, stage: { variant: 'day' } } };
 export const HELP = ['Tap attack repeatedly for a combo. A heavy blow after two hits becomes a launcher; hold heavy to charge it.', 'Roll through an attack just before it lands for a perfect dodge.', 'Grab lighter foes or crates and throw them. Shields break under heavy blows.', 'Landing hits fills your power meter. Each hero has a different special move.'];
 
 const SP = ['s0', 's1', 's2', 's3', 's4', 's5', 's6', 's7'];
@@ -38,13 +38,13 @@ export const chapters = {
   gallop: mode('gallop', 'Royal Gallop', async g => {
     const path = lap(17, 0, 25, 2, 0.05), p = g.hero(hero(g), path[0]), horse = g.spawn('steed', 'horse:bay', path[0]);
     for (const c of g.props.values()) c.show(false);
-    p.attach(horse, [0, 1.0, 0], { base: 'ride_gallop', socket: 'seat' }); g.music('joust', { level: 0.8 });
+    p.attach(horse, [0, 1.62, 0.08], { base: 'ride_gallop', socket: 'seat' }); g.music('joust', { level: 0.8 });
     const r = await g.game('ride', { text: 'Ride through the gates', vehicle: horse, path, width: 2.6, speed: 13, gates: 22, ground: false });
     g.vars.result = { won: r.won, title: r.score > 0.8 ? 'A royal gallop!' : 'Lap complete', stats: [['Score', g.stats.score], ['Gates', r.got], ['Crashes', r.hits]] };
   }, { cast: ['horse:bay'], stage: { variant: 'day' } }),
   flight: mode('flight', 'Dragon Flight', async g => {
     const path = lap(90, 40, 17, 1.5), p = g.hero(hero(g), 'center'), d = g.spawn('dragon', path[0], { mode: 'fly' });
-    p.attach(d, [0, 4, 0], { base: 'ride', socket: 'seat' }); g.music('heroic', { level: 0.8 });
+    p.attach(d, [0, 4.8, 1.67], { base: 'ride', socket: 'seat' }); g.music('heroic', { level: 0.8 });
     const r = await g.game('fly', { text: 'Fly through the rings', vehicle: d, path, speed: 28, width: 12, gates: 26, camDist: 22 });
     g.vars.result = { won: r.won, title: r.score > 0.8 ? 'Top of the sky!' : 'Safe landing', stats: [['Score', g.stats.score], ['Rings', r.got], ['Bumps', r.hits]] };
   }, { cast: ['dragon'] }),

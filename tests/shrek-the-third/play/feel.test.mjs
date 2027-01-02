@@ -66,3 +66,15 @@ test('bosses and scripted endings resolve', async () => {
   for (const spec of [{ foes: [{ type: 'boss_lancelot', at: 'c' }], allies: ['donkey'] }, { foes: [{ type: 'boss_hook', at: 'c', floor: 0.5 }], until: (g, e) => e.list[0].hp <= e.list[0].maxHp * 0.5 }, { foes: [{ type: 'pirate', at: 'c', n: 12 }] }])
     for (const quick of [false, true]) { const r = await autoplay(ch(spec), { quick, limit: 200 }); assert.equal(r.state, 'done', JSON.stringify(r.stuck) + (r.error?.stack || '')); }
 });
+test('fast moves stop at thin walls', async () => {
+  const g = await world(g => { g.hero('fiona', [0, 0, 0, 0], { kit: 'fiona' }); g.world.add({ min: [-8, 0, 2], max: [8, 5, 2.2] }); g.brawl({ foes: [{ type: 'guard', at: [0, 0, 1.6], passive: true, hp: 500 }] }); });
+  const p = g.player; await adv(g, 0.2);
+  p.f.kv = [0, 120]; await adv(g, 0.1); assert.ok(p.pos[2] < 2, 'knockback ' + p.pos[2]);
+  p.place([0, 0, 0.5, 0]); g.play.enemies[0].place([0, 0, 1.6]);
+  g.input.tap('special'); await adv(g, 2.5); assert.ok(p.pos[2] < 2, 'flurry ' + p.pos[2]);
+});
+test('bystanders let a determined player squeeze past', async () => {
+  const g = await world(g => { g.hero('shrek', [0, 0, 0, 0]); for (const x of [-1.6, -0.8, 0, 0.8, 1.6]) g.spawn('b' + x, 'shrek', [x, 0, 2]); });
+  await adv(g, 0.2); for (let i = 0; i < 180; i++) { g.setMove(0, 1); await g.advance(1); }
+  assert.ok(g.player.pos[2] > 3, 'stuck at ' + g.player.pos[2]);
+});
