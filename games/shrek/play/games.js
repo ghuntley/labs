@@ -1,6 +1,7 @@
 // Reusable set-piece mechanics, reached as g.games.<name>(spec). Each resolves when finished
 // and has an autopilot. See play/README.md.
 import { viewFov } from '../engine/layout.js';
+import { HAZARD, COURSE } from './tune.js';
 import { clamp, mix3, follow, followAngle, flat, dist, heading, ahead, offset, along, sub, unit, pathLength, alongPath, turn, angle } from '../engine/math.js';
 
 export function makeGames(g, sys) {
@@ -72,10 +73,10 @@ export function makeGames(g, sys) {
       const dur = lim(o.dur || 7), act = o.action || 'use';
       return g.minigame({ kind: 'steady', buttons: [act], labels: { [act]: o.button || 'Hold' }, state: { v: 0.3, vel: 0, p: 0, good: 0, c: 0.5, text: o.text || `Hold {${act}} to rise, let go to fall` },
         update(s, dt, g, i) {
-          const half = (o.width || 0.16) / soft(); s.c = o.center ? o.center(s.t) : 0.5 + 0.28 * Math.sin(s.t * (o.wander || 0.7));
+          const half = (o.width || 0.16) / soft(), grow = 1 + clamp((s.t - dur) / dur, 0, 0.8); s.c = o.center ? o.center(s.t) : 0.5 + 0.28 * Math.sin(s.t * (o.wander || 0.7));
           s.vel = clamp(s.vel + ((i.held[act] || i.y > 0.3) ? 2.2 : -1.8) * dt, -0.9, 0.9); s.v = clamp(s.v + s.vel * dt); if (s.v === 0 || s.v === 1) s.vel = 0;
-          s.inside = Math.abs(s.v - s.c) < half; if (s.inside) { s.p += dt / dur; s.good += dt; }
-          s.bars = [{ label: o.label || 'Steady', v: s.v, lo: clamp(s.c - half), hi: clamp(s.c + half) }, { label: o.goalLabel || 'Progress', v: s.p }];
+          s.inside = Math.abs(s.v - s.c) < half * grow; if (s.inside) { s.p += dt / dur; s.good += dt; } else if (s.t > dur) s.p += dt / dur * 0.3;
+          s.bars = [{ label: o.label || 'Steady', v: s.v, lo: clamp(s.c - half * grow), hi: clamp(s.c + half * grow) }, { label: o.goalLabel || 'Progress', v: s.p }];
           o.onUpdate?.(s, g, dt); if (s.p >= 1) return { q: award(clamp(s.good / s.t * 1.3)) };
         },
         bot(s, i) { if (s.v + s.vel * 0.25 < s.c) i.press(act); else i.release(act); } });
@@ -163,7 +164,9 @@ export function makeGames(g, sys) {
     course(o) {
       let a = g.actor(o.actor) || g.player; if (!o.actor && a.mount) a = a.mount.on;
       const P = pts(o.path), L = pathLength(P), fly = o.mode === 'fly', K = clamp(a.h * a.size / 2, 0.5, 6), big = Math.max(1, K * 0.8);
-      const W = o.width ?? 3 * big, H = o.height ?? 3 * big;
+      const W = o.width ?? 3 * big, H = o.height ?? 3 * big, body = a.r * COURSE.bodyFrac;
+      // However narrow the lane, there is room to pass.
+      const block = Math.max(0.3, Math.min(o.ow || 1.0 * big, W * COURSE.maxBlockFrac * 1.2 - body));
       const speed = (o.speed || 9) * (g.quick ? 4 : 1), obs = [];
       // Smoothed heading and height along the path, so corners don't jolt.
       const look = Math.max(2, speed * 0.35);
@@ -171,11 +174,13 @@ export function makeGames(g, sys) {
       const footing = (x, z, y) => { if (o.rail) return y; const gr = g.world.ground(x, y + 2, z); return gr && gr.y > y - 6 ? gr.y : y; };
       const add = (d, x, y, kind, model, w) => { const q = frame(d), pos = offset(q.pos, q.yaw, x * W, fly ? y * H : 0, 0); if (!fly) pos[1] = footing(pos[0], pos[2], q.pos[1]);
         const good = kind === 'get', m = model || (good ? o.pickup || 'keepsake' : (kind === 'low' && o.low) || o.obstacle || 'rock_big');
-        const size = good ? [0.5 * big, 0.5 * big, 0.5 * big] : [1.6 * big, (kind === 'low' ? 0.7 : 1.8) * big, 1.2 * big];
-        obs.push({ d, x, y, kind, pos, w: w || (good ? 0.9 * big : o.ow || 1.0 * big), prop: g.addProp(`ob${g.seq++}`, { model: m, pos, yaw: q.yaw, size, data: { glow: good, ...(big > 1.2 ? { fit: true } : {}) } }) }); };
+        const sz = Math.min(big, Math.max(0.6, block));
+        const size = good ? [0.5 * big, 0.5 * big, 0.5 * big] : [1.6 * sz, (kind === 'low' ? 0.7 : 1.8) * sz, 1.2 * sz];
+        obs.push({ d, x, y, kind, pos, w: w || (good ? 0.9 * big : block), prop: g.addProp(`ob${g.seq++}`, { model: m, pos, yaw: q.yaw, size, data: { glow: good, ...(big > 1.2 ? { fit: true } : {}) } }) }); };
       for (const b of o.obstacles || []) add(b.d ?? b.at * L, b.x || 0, b.y || 0, b.kind || 'block', b.model, b.w);
       for (const b of o.pickups || []) add(b.d ?? b.at * L, b.x || 0, b.y || 0, 'get', b.model);
-      if (o.every) { let k = 0; for (let d = o.every * 1.5; d < L - o.every; d += o.every, k++) { const lane = g.rand.int(-1, 1) * 0.7; add(d, lane, fly ? g.rand.range(-0.6, 0.6) : 0, !fly && o.lows && k % 3 === 2 ? 'low' : 'block'); add(d + o.every / 2, -lane, 0, 'get'); } }
+      if (o.every) { const ev = Math.max(o.every, (o.speed || 9) * COURSE.minGapSec), tight = (block + body) * 1.1 > W; let k = 0, last = 0;
+        for (let d = ev * 1.5; d < L - ev; d += ev, k++) { let lane = g.rand.int(-1, 1); if (tight && !lane) lane = last > 0 ? -1 : 1; last = lane; lane *= 0.7; add(d, lane, fly ? g.rand.range(-0.6, 0.6) : 0, !fly && o.lows && k % 3 === 2 ? 'low' : 'block'); add(d + ev / 2, -lane, 0, 'get'); } }
       const mode = a.mode, stance = a.stance; a.stop(); a.mode = 'fixed'; a.stance = o.pose || (fly ? 'fly' : o.mode === 'slide' ? 'slide' : 'run');
       const chaser = o.chaser && g.actor(o.chaser), cmode = chaser?.mode, gap0 = o.gap || 10; if (chaser) { chaser.stop(); chaser.mode = 'fixed'; chaser.stance = o.chaserPose || 'run'; }
       const lives = o.lives ?? 0, C = o.cam || {}, back = C.back ?? o.camBack ?? Math.max(6 * clamp(a.pace, 0.5, 4), a.h * a.size * 3.6), up = C.up ?? a.h * (K > 2 ? 1.3 : 1.6), fired = new Set();
@@ -200,7 +205,7 @@ export function makeGames(g, sys) {
           const prevRoll = a.roll; a.pos = p; a.yaw = followAngle(a.yaw, q.yaw, 8, dt); a.speed = fly || o.mode === 'slide' ? 0 : v; a.roll = follow(prevRoll, i.x * (fly ? 0.45 : 0.12), 5, dt);
           if (fly) a.pitch = follow(a.pitch, clamp(q.pitch, -0.5, 0.5) - i.y * 0.2, 4, dt);
           for (const b of obs) if (!b.done && b.d > d0 - 0.01 && b.d <= s.d) {
-            b.done = true; const near = Math.abs(b.x - s.x) * W < b.w + a.r * 0.6 && (!fly || Math.abs(b.y - s.y) * H < b.w + 0.8 * big);
+            b.done = true; const near = Math.abs(b.x - s.x) * W < b.w + (b.kind === 'get' ? a.r * 0.6 : body) && (!fly || Math.abs(b.y - s.y) * H < b.w + 0.8 * big);
             if (!near) continue;
             if (b.kind === 'get') { s.got++; g.removeProp(b.prop); g.score(20); g.sound('pickup', { rate: 1 + (s.got % 8) * 0.07 }); g.fx('sparkle', { pos: b.pos, scale: big }); o.onGet?.(g, s); }
             else if (!(b.kind === 'low' && s.jy > 0.5)) { s.hits++; s.slowT = 0.8; s.gap = Math.max(2, s.gap - 3); g.shake(0.5); g.sound('crash_body'); g.fx('bonk', { pos: a.chest, scale: big }); b.prop.smash({ dir: ahead(q.yaw) }); o.onHit?.(g, s, b); if (lives && s.hits >= lives + (g.level === 0 ? 3 : 0)) g.fail(o.failText || 'One bump too many.'); }
@@ -214,7 +219,7 @@ export function makeGames(g, sys) {
         },
         bot(s, i) {
           const nx = obs.filter(b => !b.done && b.kind !== 'get' && b.d - s.d < Math.max(14, speed * 1.5)).sort((p, q) => p.d - q.d)[0]; let tx = s.x * 0.98;
-          if (nx) { if (nx.kind === 'low') { if (nx.d - s.d < speed * 0.33) i.tap('jump'); } else if (Math.abs(nx.x - s.x) * W < 2 * big + a.r * 0.6) tx = nx.x > 0 ? -0.8 : 0.8; else tx = s.x; }
+          if (nx) { if (nx.kind === 'low') { if (nx.d - s.d < speed * 0.33) i.tap('jump'); } else if (Math.abs(nx.x - s.x) * W < nx.w * 2 + body) tx = nx.x > 0 ? -0.9 : 0.9; else tx = s.x; }
           i.x = clamp((tx - s.x) * 4, -1, 1); if (fly) i.y = clamp(-s.y * 2 + (nx ? (nx.y > 0 ? -1 : 1) : 0), -1, 1);
         },
         end() { for (const b of obs) g.removeProp(b.prop); a.mode = mode === 'fixed' && !o.stay ? 'walk' : mode; a.stance = stance; a.roll = 0; a.pitch = 0; a.speed = 0; if (chaser) { chaser.mode = cmode; chaser.speed = 0; chaser.stance = 'idle'; } if (!o.keepCam) g.cam.follow({ blend: 0.6, snap: false }); } });
@@ -271,17 +276,25 @@ export function makeGames(g, sys) {
     // Avoid telegraphed blasts on the ground while doing something else. Returns stop().
     // { every, radius, warn, dmg, fx, sound, from, until, onHit, area }
     hazard(o = {}) {
-      let t = o.delay ?? 1.5, hp = o.lives || 5; const live = [], R = o.radius || 2.5, max = hp;
+      let t = o.delay ?? 1.5, safe = 0, n = 0; const max = (o.lives || 5) + (g.level < 2 ? Math.min(4, g.tries || 0) * HAZARD.easePerFall : 0), live = [], R = o.radius || 2.5; let hp = max;
+      // Most blasts fall beside the runner's path; standing still is what gets punished.
+      const aimAt = (p, dur) => {
+        if (p.speed < 1) return [...p.pos];
+        const at = along(p.pos, p.dir, p.speed * dur), direct = n > 0 && g.rand() < (HAZARD.directChance[g.level] ?? 0.3);
+        const side = (n++ % 2 ? 1 : -1) * R * (direct ? g.rand.range(0, 0.4) : g.rand.range(HAZARD.sideMin, HAZARD.sideMax));
+        return [at[0] - p.dir[2] * side, at[1], at[2] + p.dir[0] * side];
+      };
       if (o.lives) g.meter(o.label || 'Nerve', 1);
       const stop = g.every(dt => {
         const p = g.player; if (!p || !g.free) return;
-        if ((t -= dt) <= 0) { t = (o.every || 2.5) / soft() * g.rand.range(0.8, 1.2);
-          const pos = o.pick ? g.pos(o.pick(g)) : along(p.pos, p.dir, p.speed * 0.6); pos[1] = g.world.heightAt(pos[0], pos[2], p.pos[1] + 1);
-          const h = { pos, r: R, t: 0, dur: (o.warn || 1.3) / Math.sqrt(soft()), kind: o.kind || 'fire' }; live.push(h); sys.hazards.push(h); o.onWarn?.(g, h); g.sound(o.warnSound || 'fire_whoosh', { pos, vol: 0.6 }); }
+        safe -= dt;
+        if ((t -= dt) <= 0) { t = (o.every || 2.5) / soft() * g.rand.range(0.8, 1.2); const dur = (o.warn || 1.3) / Math.sqrt(soft());
+          const pos = o.pick ? g.pos(o.pick(g)) : aimAt(p, dur); pos[1] = g.world.heightAt(pos[0], pos[2], p.pos[1] + 1);
+          const h = { pos, r: R, t: 0, dur, kind: o.kind || 'fire' }; live.push(h); sys.hazards.push(h); o.onWarn?.(g, h); g.sound(o.warnSound || 'fire_whoosh', { pos, vol: 0.6 }); }
         for (const h of [...live]) if ((h.t += dt) >= h.dur) {
           live.splice(live.indexOf(h), 1); sys.hazards.splice(sys.hazards.indexOf(h), 1);
           g.fx(o.fx || 'fire_burst', { pos: h.pos, scale: R / 2, from: o.from && g.pos(o.from) }); g.sound(o.sound || 'explosion_small', { pos: h.pos }); g.shake(0.35);
-          if (flat(h.pos, p.pos) < R * 0.9 && !g.auto) { hp--; g.post.hurt = 0.8; g.postGoal.hurt = 0; p.play('hit_big', { dur: 0.6 }); o.onHit?.(g, hp); if (o.lives) { g.meter(o.label || 'Nerve', hp / max); if (hp <= 0) g.fail(o.failText || 'Singed!'); } }
+          if (flat(h.pos, p.pos) < R * 0.9 && !g.auto && safe <= 0) { hp--; safe = HAZARD.mercySec; g.post.hurt = 0.8; g.postGoal.hurt = 0; p.play('hit_big', { dur: 0.6 }); o.onHit?.(g, hp); if (o.lives) { g.meter(o.label || 'Nerve', hp / max); if (hp <= 0) g.fail(o.failText || 'Singed!'); } }
         }
       });
       return () => { stop(); for (const h of live) sys.hazards.splice(sys.hazards.indexOf(h), 1); if (o.lives) g.meter(null); };

@@ -195,3 +195,14 @@ test('Dragon and a small partner share a frame', async () => {
   assert.ok(g.cam.spread(D, g.cam.pos, g.cam.look, g.cam.fov) < 1 && g.cam.spread(d, g.cam.pos, g.cam.look, g.cam.fov) < 1, 'watch keeps both in view');
   g.cam.watch(null); assert.equal(g.cam.opts.watch, null);
 });
+test('narrow courses leave room to pass and repeated prompts ease off', async () => {
+  const r = await autoplay(one(g => { g.hero('shrek', [0, 0, 0]); return g.games.course({ path: [[0, 0, 0], [0, 0, 60]], speed: 8, width: 1.6, every: 5 }).then(x => { g.vars.hits = x.hits; }); }, 'meadow'));
+  assert.equal(r.g.vars.hits, 0);
+  const g = await manual(g => { g.hero('shrek', [0, 0, 0]); return g.prompt({ label: 'Go' }); });
+  const d0 = g.ui.prompt.dur; await g.advance(Math.ceil(d0 * 60) + 10); assert.ok(g.ui.prompt.dur > d0);
+});
+test('a clumsy player gets through a brawl and a hazard run', async () => {
+  const { playtest } = await import('./tools/playtest.mjs');
+  const r = await playtest(one(async g => { g.hero('shrek', [0, 0, -30]); const stop = g.games.hazard({ lives: 5, every: 1.5 }); await g.reach([0, 0, 30], 'Run'); stop(); await g.brawl({ foes: [{ type: 'knight', n: 3, at: [0, 0, 38] }] }); }, 'meadow'));
+  assert.equal(r.state, 'done'); assert.deepEqual(r.out, []);
+});

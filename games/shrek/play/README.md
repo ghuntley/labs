@@ -17,7 +17,7 @@ await g.brawl({
 });
 ```
 Foe: `{ type, who, at, n, id, actor, hp, floor (0..1), boss, name, held, stats: { mps, dmg, … }, dmgMul }`. Types are `FOES`.
-Nobody dies: beaten foes are knocked out and stay on the ground unless `clear`.
+Nobody dies: beaten foes are knocked out and stay on the ground unless `clear`. On normal and tough, foes are sturdier than their listed `hp`, carry committed blows through light hits and hit back after several in a row. Allow about 2.5 s per ordinary foe.
 Breakable props (`breakable: true`) smash when hit. Props with `wield: 'chair'` can be grabbed and swung (`uses`).
 Fighters trade short voiced shouts between story lines; `barks: false` turns them off. `g.bark(actor, 'shrek_win')` plays one group from `play/lines/barks.js`.
 Events: `hurt {target, src, dmg, dir, heavy}`, `ko {target, src}`, `windup {actor, dur}`, `wave`, `foe`, `roar`.
@@ -58,4 +58,5 @@ For anything else write `g.minigame({...})`.
 - Shots with `on: actor | [actors]` pan after subjects who wander and open up when they don't fit. `hold: false` pins the shot.
 - Framed shots look round `nocam` furniture, trunks and boulders. Mark see-through colliders such as cages with `see: true`.
 - Walkers step round bystanders and stop beside an occupied destination. `go(t, { avoid: false })` or `data.ghost = true` opts out.
+- `node tests/shrek/tools/playtest.mjs <chapter|realm>` plays like a slow first-timer, with damage on, and reports dead ends, falls and activities that drag.
 - `node tests/shrek/tools/staging.mjs <chapter|realm>` reports speakers out of frame, blocked walks, overlapping bodies and overlong activities.
