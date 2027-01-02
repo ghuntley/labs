@@ -49,6 +49,7 @@ export const ui = extract(({ document: d, window: w }) => {
     locked: !here || !canvas || w.getComputedStyle(canvas).touchAction === 'none',
     chapters: d.querySelectorAll('.chap').length, settings: d.querySelectorAll('#setList .set').length,
     state: b.state ?? '', ch: b.ch === undefined ? -1 : n('ch'), si: n('si'), score: n('score'), live: n('live'), errors: n('errors'), wrapped: n('wrapped'), final: n('final'),
+    lens: b.lens ?? '', shot: b.shot ?? '',
     subs, line: text('subText'), choices: shown('choices') ? d.querySelectorAll('#choices button').length : 0, cue: shown('cue'), slate: shown('slate'),
     bucks: text('bucks'), title: text('rTitle'), stars: text('rStars'), loadMsg: text('lBlurb'), canContinue: shown('mContinue'),
   };

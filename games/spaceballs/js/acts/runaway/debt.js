@@ -7,9 +7,9 @@ const cruise = scene('cruise', 'Our hero', 7, [578, 608], 'space', async g => {
   const s = g.ship('eagle', 'eagle5', [0, 0, 0]);
   g.drift(s, 12);
   await g.cut(async () => {
-    g.shipShot(s, { a: 0.5, a2: 1.5, d: 4, d2: 1.5, h: 0.2, dur: 6, wait: 0 }); g.sfx('flyby');
+    g.shipShot(s, { a: 0.45, a2: 1.2, d: 1.25, d2: 0.85, h: 0.1, h2: 0.04, dur: 7, wait: 0 }); g.sfx('flyby');
     await g.wait(1.2); await g.talk('cruise', { nocam: true });
-    await g.shipShot(s, { a: 2.6, a2: 3.0, d: 1.3, d2: 2.2, h: 0.1, dur: 3 });
+    await g.shipShot(s, { a: 2.6, a2: 3.0, d: 1.0, d2: 1.8, h: 0.08, dur: 3 });
   });
 });
 

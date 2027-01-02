@@ -8,7 +8,7 @@ const descent = scene('descent', 'Nose up!', 32, [1860, 1898], 'space', async g 
   planet(g, 'vega', [0, -1300, 1200]);
   const e = g.ship('eagle', 'eagle5', [0, 0, 0], { pitch: -0.3, st: { damage: 1 } });
   g.emitter('smoke', e, { off: [0, 0, -4], scale: 2 });
-  await g.cut(async () => { g.drift(e, 30); await g.shipShot(e, { a: 1.0, a2: 1.6, d: 2.2, d2: 1.8, h: 0.4, dur: 2.5 }); });
+  await g.cut(async () => { g.drift(e, 30); await g.shipShot(e, { a: 1.0, a2: 1.6, d: 1.5, d2: 1.2, h: 0.3, dur: 2.5 }); });
   await g.stage('desert', { cut: true }); setFx(g, 'wreck', 0);
   const L = g.mark('landing'), P = (d, y, x = 0) => { const px = L.x - Math.sin(L.yaw) * d + Math.cos(L.yaw) * x, pz = L.z - Math.cos(L.yaw) * d - Math.sin(L.yaw) * x; return [px, Math.max(L.y, g.world.ground(px, pz)) + y, pz]; };
   const ship = g.ship('eagle', 'eagle5', P(900, 70), { st: { damage: 1 } });
@@ -64,7 +64,8 @@ const dryer = scene('dryer', 'Survival gear only', 34, [1990, 2095], 'desert', a
   vespa.hold('parasol'); tag(g, [vespa, dot]);
   g.prop('cart', { model: 'cart', at: g.at('shipDoor', -4.2, -1.2, 0.5) });
   const legs = [0.25, 0.5, 0.75, 1].map(u => along(g, 'shipDoor', stop, u));
-  lead(g, starr, { ahead: 6, side: 2.5, up: 2 });
+  starr.face(stop, true); barf.syncRide(); trunk.step();
+  lead(g, starr, { ahead: 5.2, side: -0.2, up: 0.8, look: 1.15, shift: -0.9, fov: 36 });
   const nag = g.every(() => { barf.speed = starr.speed; });
   await g.play('balance', { text: 'Haul the princess’s “bare necessities” across the dunes', style: 'trunk', pose: null, load: null, keepCam: true, path: legs, speed: 1.7, label: 'Trunk', barks: { drop: 'haul' }, onLeg: (g, s, i) => { if (i < 4) g.bark('haul.' + i); } });
   nag(); halt([vespa, dot]);

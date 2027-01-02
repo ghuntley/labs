@@ -41,24 +41,24 @@ const transform = scene('transform', 'Metamorphosis', 62, [3883, 3968], 'rv', as
     await g.play('steps', { text: 'Run the metamorphosis sequence', list: true, gap: 0.8, limit: 8, steps: steps.map((label, k) => { const at = u => from + (to - from) * (k + u) / steps.length; return { label, button: 'abc'[(k + i) % 3], kind: k ? 'mash' : 'hold', dur: 1.4, need: 8, sfx: k ? 'gears' : 'transform', onK: (g, s, u) => maid.set('morph', Math.max(maid.st.morph, at(u))), fn: () => { maid.tween({ morph: at(1) }, 0.6); g.sfx('servo'); g.shake(0.2); } }; }) });
     await maid.tween({ morph: to }, 0.8);
   };
-  await stage(0, 0.3, { a: 1.0, a2: 0.8, d: 1.9, d2: 1.6, h: 0.5, look: [0, 0, 0] }, ['Retract the hull', 'Open the plating']);
+  await stage(0, 0.3, { a: 1.0, a2: 0.8, d: 0.95, d2: 0.8, h: 0.25, look: [0, 0, 0] }, ['Retract the hull', 'Open the plating']);
   await g.chat('t1', { nocam: true });
-  await stage(1, 0.55, { a: -1.0, a2: -0.8, h: 0.2, look: [0, 0, 0] }, ['Unfold the arms', 'Extend the legs']);
+  await stage(1, 0.55, { a: -1.0, a2: -0.8, d: 1.0, h: 0.15, look: [0, 0, 0] }, ['Unfold the arms', 'Extend the legs']);
   await g.cut(async () => {
     await g.stage('rv', { cut: true }); const D = crew(g);
     await g.talk('t2', { cover: D.cover, turn: false });
     await g.stage('space', { cut: true });
   });
   const O = orbit(g, { st: { morph: 0.55, vacuum: 0, bag: 0 }, flow: false, open: 0 }), m2 = O.maid;
-  await g.cut(async () => { wide(g, m2, { a: 0.5, a2: 0.3, d: 1.6, h: 0.15, look: [0, 0, 0], dur: 5 }); g.sfx('transform'); m2.tween({ morph: 0.74 }, 3); await g.talk('t3', { nocam: true }); });
-  wide(g, m2, { a: -0.3, a2: -0.5, d: 1.5, h: 0.2, look: [0.05, 0.1, 0], dur: 8 });
+  await g.cut(async () => { wide(g, m2, { a: 0.5, a2: 0.3, d: 1.05, h: 0.1, look: [0, 0, 0], dur: 5 }); g.sfx('transform'); m2.tween({ morph: 0.74 }, 3); await g.talk('t3', { nocam: true }); });
+  wide(g, m2, { a: -0.3, a2: -0.5, d: 1.15, h: 0.1, look: [0.05, 0.05, 0], dur: 8 });
   await g.play('steps', { text: 'Finish the transformation', list: true, gap: 1.2, limit: 6, steps: [
     { label: 'Raise the crown', sfx: 'transform', fn: () => m2.tween({ morph: 0.82 }, 1.2) },
     { label: 'Tie the apron', button: 'b', sfx: 'zip', fn: () => m2.tween({ morph: 0.88 }, 1.0) },
     { label: 'Deploy vacuum cleaner', button: 'c', kind: 'hold', dur: 1.2, sfx: 'gears', onK: (g, s, u) => m2.set('morph', Math.max(m2.st.morph, 0.88 + u * 0.12)), fn: () => m2.tween({ morph: 1 }, 0.5) }] });
   await g.cut(async () => {
-    m2.tween({ morph: 1 }, 0.5); wide(g, m2, { a: -0.2, a2: -0.5, d: 1.5, d2: 2, h: 0.3, h2: 0, look: [0, 0.05, 0], dur: 9 });
-    O.world.tween({ open: 1 }, 3); await g.talk('t4', { nocam: true });
+    m2.tween({ morph: 1 }, 0.5); wide(g, m2, { a: -0.25, a2: -0.4, d: 0.75, d2: 0.85, h: -0.12, h2: -0.08, look: [0, 0.27, 0], dur: 6 });
+    O.world.tween({ open: 1 }, 3); await g.talk('t4', { nocam: true, each: L => { if (L.id === 't4.3') wide(g, m2, { a: -0.45, a2: -0.55, d: 1.5, d2: 1.65, h: 0, look: [0.05, -0.05, 0.05], dur: 6 }); } });
   });
 });
 

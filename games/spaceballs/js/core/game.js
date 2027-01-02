@@ -6,7 +6,7 @@ import { World } from './world.js';
 import { Actor, Prop, EASE } from './actor.js';
 import { Camera } from './camera.js';
 import { Input } from './input.js';
-import { clamp, rng, hashStr, damp } from './util.js';
+import { clamp, rng, hashStr, damp, wrap } from './util.js';
 import { STAGING } from './staging.js';
 import { DIRECTION } from './direction.js';
 
@@ -15,7 +15,11 @@ export const GRADE0 = { fade: 0, flash: 0, blur: 0, hurt: 0, vhs: 0, ir: 0, desa
 
 // Standing poses in which a speaker may still turn to face whoever they address.
 const TURNS = new Set(['swagger', 'think', 'fret', 'seethe', 'crossed', 'hips', 'attention', 'shiver', 'laughLoop', 'cry', 'mourn', 'hold', 'read', 'phone', 'carry']);
-const FRAMED = new Set(['medium', 'full', 'wide']);
+const FRAMED = new Set(['mcu', 'medium', 'cowboy', 'full', 'wide']);
+const HOT = new Set(['outrage', 'panic', 'surprise', 'anger', 'manic', 'pain']), SOFT = new Set(['tender', 'sad', 'menace', 'sly', 'plead', 'awe', 'flirt', 'sneaky', 'fear']);
+// Postures and business that need the body in frame.
+const BUSY = new Set(['carry', 'carryHeavy', 'carryPerson', 'carried', 'push', 'pull', 'dance', 'jig', 'cheer', 'clap', 'guard', 'aim', 'work', 'comb', 'play', 'drums', 'organ', 'strain', 'castHold', 'handsUp', 'flail', 'climb']);
+const BROAD = new Set(['bow', 'flex', 'curtsy', 'tantrum', 'twirl', 'spin', 'cheerOnce', 'wave', 'stomp', 'kick', 'saluteOnce', 'present', 'give', 'highfive', 'handshake', 'slap', 'punch', 'shove']);
 const STUNTED = new Set(['shoot', 'brawl', 'duel', 'dodge']);
 
 export class Game {
@@ -366,9 +370,9 @@ export class Game {
       if (this.line !== cur) return true;
       // keep a speaker who walks off in the picture
       const S = this.cam.s;
-      if (a?.path && this.cutscene && S?.auto && S.on === a && S.o && !S.name && this.cam.mode === 'shot' && S.t > 0.3 && !a.feed) {
+      if (a?.path && this.cutscene && S?.auto && S.on === a && S.o && !S.name && !S.group && this.cam.mode === 'shot' && S.t > 0.3 && !a.feed) {
         const q = this.cam.project(a.eye);
-        if (q.z < 0 || Math.abs(q.x) > 0.8 || Math.abs(q.y) > 0.9) this.cam.frame(a, S.kind === 'close' ? 'medium' : FRAMED.has(S.kind) ? S.kind : 'medium', { angle: 0.5, track: true });
+        if (q.z < 0 || Math.abs(q.x) > 0.8 || Math.abs(q.y) > 0.9) this.cam.frame(a, S.kind === 'close' || S.kind === 'ecu' ? 'mcu' : FRAMED.has(S.kind) ? S.kind : 'medium', { angle: 0.5, track: true });
       }
       if (!o.bg && cur.t > T.advanceLockS && this.cutscene && (this.input.take('n') || this.input.take('a'))) { cur.cutShort = true; this.emit('hush'); return true; }
       if (cur.t >= dur) return this.autoTalk || o.bg || this.auto || !this.cutscene ? true : (cur.waiting = true, false);
@@ -408,8 +412,7 @@ export class Game {
     let to = q.from === null ? null : q.from ? this.thing(q.from, true) : a && this.listener(L, a, o);
     if (to === who) to = a; if (to === 'cam' || to?.feed) to = null;
     if (!D[L.id] && !pre && this.cam.s?.on === who && this.cam.s.dir === L.id.split('.')[0]) return true;
-    let side = q.side ?? this.cover_?.side;
-    if (side === undefined) { side = 1; if (to) { const key = [who.id, to.id].sort(); side = key[0] === who.id ? 1 : -1; if (q.kind === 'two' || q.kind === 'ots') side = -side; } }
+    const side = q.side ?? this.sideFor(who, to);
     const kind = q.kind || 'medium';
     if (to && who === a && who.isActor && !who.path && !who.fixed && !who.attach && (who.loop === 'idle' || TURNS.has(who.loop)) && this.cover_?.turn !== false && q.turn !== false) { const want = Math.atan2(to.x - who.x, to.z - who.z); if (Math.abs(Math.atan2(Math.sin(want - who.yaw), Math.cos(want - who.yaw))) > 1.2) who.face(want); }
     this.cam.frame(who, kind, { push: pre ? 0.12 : 0.05, ...q, from: to || undefined, side });
@@ -425,24 +428,52 @@ export class Game {
     const kind = o.cam || L.cam;
     if (kind === 'hold') return;
     if (kind && this.set.shots?.[kind]) { if (this.cam.s?.name !== kind) { this.cam.shot(kind); Object.assign(this.cam.s, { auto: true, kind, on: a, name: kind }); } return; }
-    const S = this.cam.s, held = S && this.cam.mode === 'shot' ? S.t : 9;
-    if (!kind && !pre && S?.on === a && held < 6) return;
-    if (!kind && !pre && held < T.shotMinS && S?.auto && this.durOf(L) < 1.4 && S.kind === 'two') return;
+    const S = this.cam.s, held = S && this.cam.mode === 'shot' ? S.t : 9, dur = this.durOf(L);
+    const pair = to?.isActor ? to : null, sep = pair ? a.dist(pair) : 0;
+    const together = pair && sep < 2.6 && Math.abs(pair.eye.y - a.eye.y) < 1.0 && !a.path && !pair.path;
+    // is the speaker still well placed in the shot we hold?
+    const seen = (lim = 0.7, back = 1.8) => { const q = this.cam.project(a.eye), off = Math.abs(wrap(Math.atan2(this.cam.pos.x - a.x, this.cam.pos.z - a.z) - (a.faceTo ?? a.yaw) - (a.st?.backwards ? Math.PI : 0))); return q.z > 0 && Math.abs(q.x) < lim && q.y < 0.75 && q.y > -0.5 && off < back; };
+    if (!kind && !pre && S?.on === a && held < 6 && S.kind !== 'two' && (!a.isActor || S.name || S.group || seen(0.8, 1.9))) return;
+    // quick exchanges and short replies stay in the two-shot
+    if (!kind && !pre && S?.auto && S.kind === 'two' && (S.on === a || S.with === a) && (held < T.shotMinS || dur < 1.3) && held < 7 && seen(0.8, 1.85)) return;
+    if (!kind && !pre && S?.auto && held < 0.8 && dur < 1 && S.with === a && S.kind === 'ots') return;
     this.covN = (this.covN || 0) + 1;
+    const n = this.covN, hot = L.k >= 3 || HOT.has(L.mood), soft = SOFT.has(L.mood);
     let k = kind;
     if (!k) {
-      const hot = L.k >= 3 || ['outrage', 'panic', 'surprise', 'anger'].includes(L.mood);
-      if (pre || L.beat) k = 'close';
-      else if (hot) k = this.covN % 2 ? 'close' : 'medium';
-      else if (to && this.covN % 4 === 1) k = 'two';
-      else if (to && this.covN % 4 === 3 && to.isActor && Math.abs(to.h - a.h) < 0.5) k = 'ots';
-      else k = C.kind || 'medium';
+      const last = S?.auto ? S.kind : null;
+      if (pre || L.beat) k = L.k >= 3 && hot && n % 3 === 0 ? 'ecu' : 'close';
+      else if (C.kind) k = C.kind;
+      else if (n === 1 && together && !hot) k = 'two';
+      else if (n === 1 && !hot) k = 'medium';
+      else if (hot) k = n % 3 === 0 ? 'mcu' : 'close';
+      else if (soft) k = n % 3 === 0 && pair ? 'ots' : n % 2 ? 'close' : 'mcu';
+      else if (together && last !== 'two' && ((dur < 1.4 && n % 2 === 0) || n % 5 === 0)) k = 'two';
+      else if (pair && n % 3 === 0 && Math.abs(pair.h - a.h) < 0.5) k = 'ots';
+      else if (BUSY.has(a.loop) || (L.act && BROAD.has(L.act))) k = 'medium';
+      else k = n % 4 === 2 ? 'medium' : 'mcu';
     }
-    // keep to one side of the line between the pair
-    let side = C.side ?? 1;
-    if (to && C.side === undefined) { const key = [a.id, to.id].sort(); side = key[0] === a.id ? 1 : -1; if (k === 'two') side = -side; }
+    if (!kind && a.path && (k === 'ots' || k === 'close')) k = 'medium';
+    const side = this.sideFor(a, to);
     if (to && a.isActor && !a.path && !a.fixed && !a.attach && (a.loop === 'idle' || TURNS.has(a.loop)) && C.turn !== false) { const want = Math.atan2(to.x - a.x, to.z - a.z); if (Math.abs(Math.atan2(Math.sin(want - a.yaw), Math.cos(want - a.yaw))) > 1.2) a.face(want); }
-    this.cam.frame(a, k, { from: to || undefined, side: k === 'ots' ? -side : side, push: pre ? 0.12 : 0.05 });
+    this.cam.frame(a, k, { from: (a.path && !kind ? null : to) || undefined, side, angle: k === 'two' && dur < 2 && sep < 2.2 ? 0.3 : undefined, track: a.path && k !== 'two' && k !== 'ots' ? true : undefined, soft: !kind, push: pre ? 0.1 : dur > 4 ? 0.08 : 0.04 });
+    if (this.cam.s && dur > 6 && this.cam.s.p1) this.cam.s.dur = dur;
+  }
+  // One side of the axis for a whole exchange, chosen where there is room.
+  sideFor(a, to) {
+    const C = this.cover_ || {};
+    if (C.side !== undefined) return C.side;
+    if (!to) return 1;
+    const key = [a.id, to.id].sort(), s = key[0] === a.id ? 1 : -1;
+    if (C.axis === undefined) {
+      const m = { x: (a.x + to.x) / 2, y: (a.eye.y + (to.eye?.y ?? to.y)) / 2, z: (a.z + to.z) / 2 }, b = Math.atan2(to.x - a.x, to.z - a.z);
+      const room = q => this.world.cast(m, { x: m.x + Math.sin(b + q * 1.2) * 3, y: m.y, z: m.z + Math.cos(b + q * 1.2) * 3 }, 'cam', 0.15);
+      // prefer the side the camera is already on, so the geography holds
+      const here = Math.sin(Math.atan2(this.cam.pos.x - m.x, this.cam.pos.z - m.z) - b) >= 0 ? 1 : -1;
+      const pick = room(here) + 0.25 >= room(-here) ? here : -here;
+      C.axis = pick * s;
+    }
+    return C.axis * s;
   }
   // The beat before a punchline. The player lands it.
   async beat(L, a) {
