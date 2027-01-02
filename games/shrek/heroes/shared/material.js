@@ -216,6 +216,9 @@ cRough = clamp(cRough - h * cc.y * 2.0, 0.05, 1.0);
 cRough = clamp(cRough + (an3.z - 0.5) * baked, 0.05, 1.0);
 #endif
 cSss = cb.z; cThin = 0.0; cSheen = cb.w; cHair = 0.0; cIrid = 0.0; cSpec = 1.0;
+#ifdef C_SHEER
+cSss = 0.8; cSpec = 0.3;
+#endif
 cScatterCol = uScatter;
 if (mode == 1) {
   cSss = cb.z; cThin = vS.x;
@@ -296,6 +299,13 @@ const LIGHT_END = /* glsl */`
   reflectedLight.indirectSpecular *= saturate(pow(nv + occ, exp2(-16.0 * material.roughness - 1.0)) - 1.0 + occ) * cSpec * (1.0 - cHair * 0.5);
   float rim = pow(1.0 - nv, 3.0);
   reflectedLight.indirectDiffuse += reflectedLight.indirectDiffuse * rim * (cSheen * 1.2) + (reflectedLight.indirectDiffuse + 0.02) * rim * uBody.y * occ;
+  #ifdef C_SHEER
+  // tulle: thin face-on, denser at grazing angles; vS.x is its opacity, vS.y adds embroidered lace
+  vec2 lq = vCUv * 28.0; lq.x += 0.5 * mod(floor(lq.y), 2.0); vec2 lf = fract(lq) - 0.5;
+  float lace = smoothstep(0.08, 0.0, abs(length(lf) - 0.22 - 0.07 * cos(atan(lf.y, lf.x) * 6.0))) + smoothstep(0.1, 0.05, length(lf));
+  diffuseColor.a = saturate(vS.x + (1.0 - vS.x) * pow(1.0 - nv, 2.5) * 0.7 + saturate(lace) * vS.y * 0.6);
+  reflectedLight.indirectDiffuse += albedo * 0.04;
+  #endif
 }
 `;
 
@@ -355,14 +365,14 @@ export function bodyMaterial(R, U, o = {}) {
   const lvl = R?.q?.level ?? 3, det = lvl >= 1;
   const tk = JSON.stringify(o.classes || {}); if (!tables.has(tk)) tables.set(tk, classTable(o.classes));
   const T = tables.get(tk);
-  const mat = new THREE.MeshStandardMaterial({ roughness: 0.6, metalness: 0, side: o.cards ? THREE.DoubleSide : o.side ?? THREE.FrontSide });
-  if (o.cards === 'soft') Object.assign(mat, { transparent: true, depthWrite: false });
+  const mat = new THREE.MeshStandardMaterial({ roughness: 0.6, metalness: 0, side: o.cards || o.sheer ? THREE.DoubleSide : o.side ?? THREE.FrontSide });
+  if (o.cards === 'soft' || o.sheer) Object.assign(mat, { transparent: true, depthWrite: false });
   mat.name = 'cast_body';
   const uni = { ...U, uDetail: shared.uDetail, uTime: shared.uTime, uCA: { value: T.a }, uCB: { value: T.b }, uCC: { value: T.c } };
   if (o.atlas) { uni.uAtlas = { value: o.atlas.map }; uni.uAtlasN = { value: o.atlas.normal }; }
   if (o.cards) uni.uCards = cardsUniform;
-  const defs = (det ? '#define C_DETAIL\n' : '') + (o.atlas ? '#define C_ATLAS\n' : '') + (o.cards ? '#define C_CARDS\n' : '') + (o.cards === 'soft' ? '#define C_SOFT\n' : '') + '#define cPatched 1\n';
-  return patch(R, mat, `cast1|${det ? 1 : 0}|${o.atlas ? 1 : 0}|${o.cards || ''}`, uni, sh => {
+  const defs = (det ? '#define C_DETAIL\n' : '') + (o.atlas ? '#define C_ATLAS\n' : '') + (o.cards ? '#define C_CARDS\n' : '') + (o.cards === 'soft' ? '#define C_SOFT\n' : '') + (o.sheer ? '#define C_SHEER\n' : '') + '#define cPatched 1\n';
+  return patch(R, mat, `cast1|${det ? 1 : 0}|${o.atlas ? 1 : 0}|${o.cards || ''}${o.sheer ? 's' : ''}`, uni, sh => {
     sh.vertexShader = defs + inject(inject(sh.vertexShader, '#include <common>', VERT_PARS), '#include <begin_vertex>', VERT_MAIN);
     let f = sh.fragmentShader;
     f = inject(f, '#include <common>', FRAG_PARS);

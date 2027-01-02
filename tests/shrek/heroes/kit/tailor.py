@@ -589,10 +589,10 @@ def bow(c, nrm, s, col, mat='leather', r=None, tails=1.6):
     return join(out).tf(F, c).paint(col, mat)
 
 
-def skirt2(T, M, top, bottom, col, mat='cloth', flare=0.15, off=0.012, fold=0.015, nf=12, rows=24, n=84, paint=None, density=0.7, sim=None, rig=True, **kw):
+def skirt2(T, M, top, bottom, col, mat='cloth', flare=0.15, off=0.012, fold=0.015, nf=12, rows=24, n=84, paint=None, density=0.7, sim=None, rig=True, lining=0.25, **kw):
     """A long skirt on the simulated ring of chains."""
     b = T.b; k = T.k
-    m = T.hang(top, bottom, paint=paint, density=density, th=0.004 * k, lining=0.25, rows=rows, n=n, off=lambda t: off * (0.6 + 0.8 * np.minimum(1, t * 5)),
+    m = T.hang(top, bottom, paint=paint, density=density, th=0.004 * k, lining=lining, rows=rows, n=n, off=lambda t: off * (0.6 + 0.8 * np.minimum(1, t * 5)),
                flare=flare, col=col, mat=mat, fold=fold, nf=nf, **kw)
     rt = min(top, b.hip + 0.06 * k)
     if rig:
@@ -607,3 +607,188 @@ def plate(T, field, off, col='#8a8c90', th=0.006, paint=None, drape=6, disp=None
     m = T.cut(field, off=off, col=col, mat=mat, th=th, drape=drape, disp=disp, hide=False, paint=paint or metal_paint(col, k=T.k), density=density, **kw)
     if rim and len(m.f): T.piping(m, th * 0.9, hexc(col) * 1.1, mat, n=5)
     return m
+
+
+# ------------------------------------------------------------------ ornament
+_tiles = {}
+
+
+def embroidery(kind='vine', S=512, seed=3):
+    """A tileable embroidered motif, drawn once: returns an S x S array in 0..1."""
+    if kind in _tiles: return _tiles[kind]
+    from PIL import Image, ImageDraw
+    SS = 2; N = S * SS; im = Image.new('L', (N, N), 0); d = ImageDraw.Draw(im); rng = np.random.default_rng(seed)
+    def each(fn):
+        for ox in (-1, 0, 1):
+            for oy in (-1, 0, 1): fn(lambda p: ((p[0] + ox) * N, (p[1] + oy) * N))
+    def stroke(P, w, fill=255, taper=True):
+        P = np.asarray(P); k = len(P)
+        def f(T):
+            for i in range(k - 1):
+                ww = w * (1 - 0.6 * i / k if taper else 1) * N
+                a, b = T(P[i]), T(P[i + 1]); d.line([a, b], fill=fill, width=max(1, int(ww))); d.ellipse([a[0] - ww / 2, a[1] - ww / 2, a[0] + ww / 2, a[1] + ww / 2], fill=fill)
+        each(f)
+    def poly(P, fill=255): each(lambda T: d.polygon([T(p) for p in P], fill=fill))
+    def leaf(p, ang, L, W, fill=255):
+        t = np.linspace(0, 1, 12); c, s = math.cos(ang), math.sin(ang); hw = W * np.sin(np.pi * t) ** 0.8
+        bend = 0.12 * L * np.sin(np.pi * t)
+        loc = np.concatenate([np.stack([t * L, hw + bend], 1), np.stack([t * L, -hw + bend], 1)[::-1]])
+        poly(np.stack([p[0] + loc[:, 0] * c - loc[:, 1] * s, p[1] + loc[:, 0] * s + loc[:, 1] * c], 1), fill)
+        stroke([[p[0] + (u * L) * c - (0.12 * L * math.sin(math.pi * u)) * s, p[1] + (u * L) * s + (0.12 * L * math.sin(math.pi * u)) * c] for u in (0.1, 0.5, 0.85)], W * 0.18, 60, False)
+    def flower(p, R, n=6, rot0=0.0):
+        for i in range(n): leaf(p, rot0 + i / n * TAU, R, R * 0.3)
+        th = np.linspace(0, TAU, 20); poly(np.stack([p[0] + R * 0.3 * np.cos(th), p[1] + R * 0.3 * np.sin(th)], 1), 40)
+        poly(np.stack([p[0] + R * 0.18 * np.cos(th), p[1] + R * 0.18 * np.sin(th)], 1))
+    def curl(p, ang, L, turn, w):
+        pts = [np.array(p, float)]; a = ang
+        for i in range(40):
+            a += turn * (0.03 + 0.3 * (i / 40) ** 2); pts.append(pts[-1] + np.array([math.cos(a), math.sin(a)]) * L / 40 * (1 - 0.6 * i / 40))
+        stroke(pts, w); return np.array(pts)
+    if kind == 'vine':
+        y = np.linspace(0, 1, 80)
+        for x0, ph in ((0.25, 0), (0.75, math.pi)):
+            x = x0 + 0.11 * np.sin(y * TAU + ph); stroke(np.stack([x, y], 1), 0.022, taper=False)
+            for j, yy in enumerate((0.12, 0.37, 0.62, 0.87)):
+                xx = x0 + 0.11 * math.sin(yy * TAU + ph); sd = 1 if j % 2 else -1
+                c = curl((xx, yy), -0.6 if sd > 0 else math.pi + 0.6, 0.3, sd * 1.2, 0.016)
+                leaf(c[8], (-1.4 if sd > 0 else math.pi + 1.4), 0.13, 0.035); leaf((xx, yy + 0.08), (0.5 if sd < 0 else math.pi - 0.5), 0.11, 0.03)
+        flower((0.5, 0.25), 0.13, 6); flower((0.0, 0.75), 0.13, 6, 0.5); flower((0.5, 0.78), 0.07, 5); flower((0.0, 0.28), 0.07, 5)
+    else:   # fleur: a mirrored heraldic spray
+        def half(cx, cy, k):
+            for sd in (1, -1):
+                Q = lambda x, y: (cx + sd * x * k, cy + y * k)
+                A_ = lambda a: a if sd > 0 else math.pi - a
+                stroke(spline(np.array([Q(0, 0.45), Q(0.3, 0.25), Q(0.36, -0.05), Q(0.2, -0.3), Q(0, -0.48)]), per=8), 0.02 * k * 1.6, taper=False)
+                curl(Q(0.02, 0.2), A_(-0.3), 0.4 * k, -sd * 1.3, 0.03 * k * 1.4)
+                curl(Q(0.02, -0.05), A_(-0.9), 0.3 * k, sd * 1.3, 0.025 * k * 1.4)
+                leaf(Q(0.05, 0.32), A_(0.1), 0.2 * k, 0.05 * k); leaf(Q(0.0, -0.2), A_(-1.1), 0.2 * k, 0.05 * k)
+                leaf(Q(0.36, 0.0), A_(0.6), 0.12 * k, 0.035 * k)
+            leaf((cx, cy + 0.15 * k), -math.pi / 2, 0.4 * k, 0.08 * k); flower((cx, cy + 0.12 * k), 0.1 * k, 4, math.pi / 4)
+        half(0.25, 0.25, 0.62); half(0.75, 0.75, 0.62)
+        flower((0.75, 0.25), 0.08, 4, math.pi / 4); flower((0.25, 0.75), 0.08, 4, math.pi / 4)
+    _tiles[kind] = np.asarray(im.resize((S, S), Image.LANCZOS), float) / 255
+    return _tiles[kind]
+
+
+def tiled(img, u, v):
+    S = img.shape[0]
+    return ndimage.map_coordinates(img, [(v % 1) * S, (u % 1) * S], order=1, mode='grid-wrap')
+
+
+def cyl_uv(T, r=0.15, zc=0.0, period=None):
+    """Coordinates wrapped round the trunk, optionally snapped so a repeat of `period` closes seamlessly."""
+    a = np.arctan2(T.x, T.z - zc) / TAU; C = TAU * r
+    if period: C = max(1, round(C / period)) * period
+    return a * C, -T.y
+
+
+def embroider(c2, kind='vine', s=0.12, amt=0.9, depth=0.0008, rough=-0.25, mask=None, proj=None, r=0.15):
+    img = embroidery(kind)
+    def p(T):
+        if proj: u, v = proj(T)
+        elif 'duv' in T.A and np.ptp(T['duv']) > 0: u, v = T['duv'][:, 0], T['duv'][:, 1]
+        else: u, v = cyl_uv(T, r, period=s)
+        d = tiled(img, u / s, v / s)
+        if mask is not None: d = d * mask(T)
+        T.tint(hexc(c2) * (0.9 + 0.2 * noise(T.P * 300, 1))[:, None], d * amt); T.h += d * depth; T.rough += d * rough
+    return p
+
+
+def gilt(T, d, col, across=None, along=None, w=0.02, kind='scroll', depth=0.0012):
+    """Paint a band of gold braid where d (0..1 coverage) is set. across in -1..1, along in metres."""
+    if across is None: mot = np.full(T.n, 0.6)
+    elif kind == 'scroll': mot = scroll(along, across, w * 1.6)
+    elif kind == 'dots': mot = np.clip(sstep(0.5, 0.35, np.hypot(((along / (w * 0.8)) % 1 - 0.5) * 1.6, across)) + sstep(0.7, 0.8, np.abs(across)), 0, 1)
+    elif kind == 'cord': mot = np.clip(0.55 + 0.25 * np.sin((along / w * 3 + across) * TAU) + 0.4 * sstep(0.6, 0.85, np.abs(across)) - 0.4 * sstep(0.15, 0, np.abs(np.abs(across) - 0.5)), 0, 1)
+    else: mot = np.clip(0.5 + 0.5 * np.sin((along / w * 4 + across * 1.2) * TAU) * 0.6 + sstep(0.7, 0.85, np.abs(across)), 0, 1)
+    T.tint(hexc(col) * ((0.82 + 0.25 * mot) if kind == 'cord' else (0.7 + 0.42 * mot))[:, None], d); T.h += d * depth * (0.6 + mot); T.rough -= d * (0.25 + 0.15 * mot)
+
+
+def band_field(dist, w, aa=0.0015):
+    """Coverage and cross coordinate for a band from dist 0 to w."""
+    return sstep(-aa, aa, dist) * sstep(w + aa, w - aa, dist), np.clip(dist / w * 2 - 1, -1, 1)
+
+
+# ------------------------------------------------------------------ hanging cloth
+def hang_sheet(M, G, prefix, parent, chains=3, segs=4, start=0.25, stiff=0.08, drag=0.12, grav=1.0, r=0.02, limit=1.3, fall=0.85, root=None, **kw):
+    """Rig a sheet G[rows, cols, 3] (row 0 fixed) on spring chains. Returns a function that weights a mesh built from it."""
+    R, C = G.shape[:2]
+    cols = np.linspace(C * 0.12, C * 0.88 - 1, chains).round().astype(int) if chains > 1 else np.array([C // 2])
+    idx = np.linspace(start * (R - 1), R - 1, segs + 1).round().astype(int)
+    acc = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(G, axis=0), axis=2).mean(1))])
+    names = [M.chain(f'{prefix}{i}_', parent, G[idx, c], stiff=stiff, drag=drag, grav=grav, r=r, limit=limit, fall=fall, **kw) for i, c in enumerate(cols)]
+    def weigh(m, rows=None, cs=None):
+        if rows is None: rows, cs = np.repeat(np.arange(R), C), np.tile(np.arange(C), R)
+        W = {}; s = np.interp(rows, np.arange(R), acc)
+        for i in range(chains):
+            wc = np.interp(cs, cols, np.eye(chains)[i]) if chains > 1 else np.ones(len(m))
+            tmp = Mesh(m.v, m.f); param_w(tmp, names[i], s, acc[idx], root=root or parent, soft=1.0)
+            for n, w in tmp.w.items(): W[n] = W.get(n, 0) + w * wc
+        m.w = W; return m
+    return weigh
+
+
+def clear_of(G, sc, gap, it=4, fixed=1):
+    """Push a cloth grid out of a field and relax it."""
+    sh = G.shape
+    for _ in range(it):
+        X = G.reshape(-1, 3).copy(); d = sc.d(X); g = np.broadcast_to(gap, sh[:2]).ravel(); k = d < g
+        if k.any(): X[k] += sc.n(X[k], 0.01) * (g[k] - d[k])[:, None]
+        X = X.reshape(sh); Y = ndimage.gaussian_filter(X, (1, 1, 0), mode='nearest'); Y[:fixed] = G[:fixed]; G = Y
+    X = G.reshape(-1, 3).copy(); d = sc.d(X); g = np.broadcast_to(gap, sh[:2]).ravel() * 0.8; k = d < g
+    if k.any(): X[k] += sc.n(X[k], 0.01) * (g[k] - d[k])[:, None]
+    return X.reshape(sh)
+
+
+def taut(F, y0, y1, amt=1.0, front=True, it=30):
+    """Make cloth span hollows of the trunk (cleavage, spine) between heights y0 and y1, as a fitted bodice does."""
+    P = F.person; V = F.V.copy()
+    w = (pw_(P, 'hips', 'spine', 'chest', 'chest2', 'clav*') > 0.6) * sstep(y0 - 0.05, y0, V[:, 1]) * sstep(y1 + 0.05, y1, V[:, 1])
+    # radial envelope per height
+    th = np.arctan2(V[:, 0], V[:, 2]); r = np.hypot(V[:, 0], V[:, 2])
+    nb, ny = 48, 40; sel = w > 0
+    bi = ((th + math.pi) / TAU * nb).astype(int) % nb; yi = np.clip(((V[:, 1] - y0 + 0.05) / (y1 - y0 + 0.1) * ny).astype(int), 0, ny - 1)
+    E = np.zeros((ny, nb)); np.maximum.at(E, (yi[sel], bi[sel]), r[sel])
+    for _ in range(6): E = np.where(E > 0, E, ndimage.maximum_filter(E, 3, mode=('nearest', 'wrap')))
+    # convex-ish closing across the front and under the bust
+    C = ndimage.grey_closing(E, size=(9, 9), mode=('nearest', 'wrap'))
+    C = ndimage.gaussian_filter(np.maximum(C, E), 1.2, mode=('nearest', 'wrap'))
+    fy = (V[:, 1] - y0 + 0.05) / (y1 - y0 + 0.1) * ny - 0.5; fb = (th + math.pi) / TAU * nb - 0.5
+    tgt = ndimage.map_coordinates(C, [fy, fb], order=1, mode='grid-wrap')
+    push = np.maximum(tgt - r, 0) * w * amt * (r > tgt * 0.5)
+    push = smooth(push, P.B.adj, 4, 0.5)
+    D = np.stack([np.sin(th), 0 * th, np.cos(th)], 1) * push[:, None]
+    F.V = V + D; F._f = {}; F.sc = F.sculpt()
+    return F
+
+
+def pw_(P, *n):
+    cols = [BI[b] for b in BONES if any(b == q or (q.endswith('*') and b.startswith(q[:-1])) for q in n)]
+    return P.W[:NB][:, cols].sum(1)
+
+
+def edge_curve(T, m, pick=None):
+    """Distance function to the actual cut edge of garment m: f(points) -> (distance, metres along)."""
+    E = T.edges(m, pick, step=0.004, it=2)
+    C = np.concatenate([e[0] for e in E]); L = np.concatenate([np.arange(len(e[0])) * perim(e[0]) / len(e[0]) for e in E]); tr = cKDTree(C)
+    def f(Q):
+        d, i = tr.query(Q, workers=2); return d, L[i]
+    return f
+
+
+def revolve(prof, n=48, sz=1.0, per=4, shape=None, at=(0, 0, 0), R=None):
+    """A smooth turned surface with bake coordinates. prof: (r, y) from bottom to top. shape(ang, t) -> radial scale."""
+    P = spline(A(prof), per=per) if per > 1 else A(prof); P[:, 0] = np.maximum(P[:, 0], 0.0005)
+    th = np.arange(n) / n * TAU; L = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))]); t = L / L[-1]
+    TH, TT = np.meshgrid(th, t); r = P[:, 0][:, None] * (shape(TH, TT) if shape else 1)
+    G = np.stack([np.sin(TH) * r, np.broadcast_to(P[:, 1][:, None], TH.shape), np.cos(TH) * r * sz], -1)
+    circ = TAU * P[:, 0].mean()
+    m = grid(G, close_u=True, uv=np.stack([TH / TAU * circ, np.broadcast_to(L[:, None], TH.shape)], -1))
+    m.a['ang'] = TH.ravel(); m.a['g'] = np.repeat(P[:, 1], n)
+    c = A([0, P[:, 1].mean(), 0]); m.outward(c)
+    m.tf(R, at); m.meta = dict(grid=True, period=circ)
+    return m
+
+
+def turned(T, m, col, mat, paint=None, density=1.0, bone='head', **kw):
+    return T.piece(m, col, mat, paint=paint, density=density, uv='grid', bone=bone, **kw)

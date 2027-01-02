@@ -542,13 +542,20 @@ class Hero:
         return M
 
 
-def bust(P, name='t', skin=None, eye=None, iris=0.48, teeth=None, lash=None, brow=None, extra=(), cards=(), soft=(), look=None, classes=None, meta=None, faceR=None, grow=1.04, gaze=(0, 0, 1), tonguekw=None):
+def bust(P, name='t', skin=None, eye=None, iris=0.48, teeth=None, lash=None, brow=None, extra=(), cards=(), soft=(), look=None, classes=None, meta=None, faceR=None, grow=1.04, gaze=(0, 0, 1), tonguekw=None, baked=()):
     """Quick head-only model for look development."""
     M = Model(name); M.biped({(b[:-1] if b.endswith('L') else b): q for b, q in P.J.items() if not b.endswith('R') and b in BI})
     k = P.hk; sel = (P.w('head', 'neck')[P.B.T].mean(1) > 0.2)
     m = skin_mesh(P, sel, shapes=True); S = list(soft)
     if brow is not None: S.append(brows(P, **brow))
-    at = Atlas(1024); m = at.add(m, skin, 1.0, FIELDS); M.meta['atlas'] = at.bake(f'{WORK}/wip/{name}')
+    at = Atlas(1024); m = at.add(m, skin, 1.0, FIELDS)
+    from tailor import grid_uv, CLOTH_ATTRS
+    extra = list(extra) + [at.add(grid_uv(q, per), pt, 0.5, CLOTH_ATTRS) for q, pt, per in baked]
+    M.meta['atlas'] = at.bake(f'{WORK}/wip/{name}')
+    if extra:
+        for q in extra: q.a['n'] = q.n.copy()
+        occlude([m, *extra], 0.12 * k, 12, strength=0.8, floor=0.35)
+        fm = m; inner = fm['inner'] > 0.5; fm.a['ao'][inner] = 0.35
     eye = eye or dict(iris='#6e3b1a'); ey = P.eyes(size=iris, grow=grow, gaze=gaze, **{a: b for a, b in eye.items() if a not in ('glow', 'shade')})
     M.bone('eyeL', P.J['eyeL']); M.bone('eyeR', P.J['eyeR']); c, r = P.eye()
     parts = [m, dentition(P, **(teeth or {})), tongue(P, **(tonguekw or {})), wetline(P)]
@@ -681,3 +688,57 @@ def bulb_nose(P, amt=0.004, size=(0.02, 0.016, 0.02), wing=0.002, soft=8):
     P.push(smooth(D, P.B.adj, 4, 0.5))
     P.relax(np.clip(g1 + g2, 0, 1) * 0.8, it=soft, taubin=True)
     return P
+
+
+def centre_trunk(P, eye_y=None):
+    """Shift a natural-proportioned person so the trunk sits on the vertical axis (and optionally the eyes at eye_y)."""
+    y0, y1 = P.J['thighL'][1], P.J['armL'][1]
+    r = np.array([_trunk_r(P, y0 + u * (y1 - y0)) for u in (0.1, 0.3, 0.5, 0.7)])
+    dz = -float(np.mean((r[:, 1] - r[:, 2]) / 2)); s = eye_y / P.o[1] if eye_y else 1.0
+    f = lambda q: (np.asarray(q) + [0, 0, dz]) * s
+    P.v = f(P.v); P.v0 = f(P.v0); P.extra_d = P.extra_d * s
+    P.J = {b: f(q) for b, q in P.J.items()}; P.tips = {b: f(q) for b, q in P.tips.items()}
+    P.hk *= s; P.hs3 = P.hs3 * s; P.k *= s; P._sc = None
+    for k in ('_hn', '_w0'): P.__dict__.pop(k, None)
+    return P
+
+
+def grow_eyes(P, s=1.2, r0=1.3, r1=3.0):
+    """Enlarge each eye with its lids, fading into the surrounding face."""
+    for side, g in ((1, 'helper-l-eye'), (-1, 'helper-r-eye')):
+        c, r = P.eye(side); q = P.v - c; d = np.linalg.norm(q, axis=1)
+        w = sstep(r * r1, r * r0, d); w[P.B.groups[g]] = 1
+        D = q * ((s - 1) * w)[:, None]
+        P.push(D, helpers=False)
+    return P
+
+
+def soften_face(P, amt=1.0, it=8):
+    """Smooth away small creases for a softer, stylised face, keeping lids, lips and nostrils."""
+    keep = P.feature_keep(nose=0.8, lips=1.0, er=2.0)
+    w = np.clip(P.w('head', 'neck')[:NB] * 1.3, 0, 1) * (1 - keep) * P.outer() * amt
+    w = smooth(w, P.B.adj, 4, 0.5)
+    return P.relax(w, it=it, taubin=True)
+
+
+def set_rest(P, rec):
+    """Bake a touch of expression into the neutral face: {'eyeBlink%': 0.2}."""
+    from person import units
+    P.rest_rec = dict(rec)
+    return P.push(P.carry(P.unit_delta(units(rec))), helpers=False)
+
+
+def express(P, gain=None, **kw):
+    """Build expressions and scale the blinks so the lids just meet, however wide the eyes were made."""
+    from visage import lid_margin
+    P.express(gain=gain, **kw)
+    for side, n in ((1, 'blinkL'), (-1, 'blinkR')):
+        if n not in P.K: continue
+        M = lid_margin(P, side); D = P.K[n]
+        def at(nm):
+            Q, I, W = M[nm]; sl = slice(len(Q) // 3, 2 * len(Q) // 3 + 1)
+            return Q[sl, 1].mean(), (D[I[sl]] * W[sl][..., None]).sum(1)[:, 1].mean()
+        (a, da), (b, db) = at('up'), at('lo')
+        close = db - da
+        if close > 1e-6: P.K[n] = D * float(np.clip((a - b) / close * 1.12, 0.7, 1.8))
+    return P.K

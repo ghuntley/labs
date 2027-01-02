@@ -161,11 +161,12 @@ export class Figure {
       if (p.kind === 'eye') { mat = this.eyeMat ||= eyeMaterial(R, this.U, { ...M.eye, ...def.eye }); if (!this.mats.includes(mat)) this.mats.push(mat); }
       else if (p.kind === 'custom' || def.materials?.[p.kind] || customKinds[p.kind]) { mat = (def.materials?.[p.kind] || customKinds[p.kind])(R, this.U, p, this); this.mats.push(mat); }
       else if (p.kind === 'cards' || p.kind === 'soft') { mat = cardMats[p.kind] ||= bodyMaterial(R, this.U, { classes: { ...M.classes, ...def.classes }, cards: p.kind }); if (!this.mats.includes(mat)) this.mats.push(mat); }
+      else if (p.kind === 'sheer') { mat = cardMats.sheer ||= bodyMaterial(R, this.U, { classes: { ...M.classes, ...def.classes }, sheer: true }); if (!this.mats.includes(mat)) this.mats.push(mat); }
       else if ((p.atlas || p.uv1) && m.atlas) { mat = atl ||= bodyMaterial(R, this.U, { classes: { ...M.classes, ...def.classes }, atlas: m.atlas, side: p.double ? THREE.DoubleSide : THREE.FrontSide }); if (!this.mats.includes(mat)) this.mats.push(mat); }
       else if (p.double) { mat = two ||= bodyMaterial(R, this.U, { classes: { ...M.classes, ...def.classes }, side: THREE.DoubleSide }); if (!this.mats.includes(mat)) this.mats.push(mat); }
       const mesh = p.joints ? new THREE.SkinnedMesh(g, mat) : new THREE.Mesh(g, mat);
       mesh.name = p.name; mesh.userData.part = p;
-      mesh.castShadow = p.kind !== 'eye' && p.kind !== 'soft' && p.kind !== 'cards' && !p.noshadow && lvl > 0; mesh.receiveShadow = lvl > 1 && !p.noreceive;
+      mesh.castShadow = p.kind !== 'eye' && p.kind !== 'soft' && p.kind !== 'cards' && p.kind !== 'sheer' && !p.noshadow && lvl > 0; mesh.receiveShadow = lvl > 1 && !p.noreceive;
       this.inner.add(mesh);
       if (p.joints) {
         mesh.bind(this.skeleton, new THREE.Matrix4());
