@@ -1,6 +1,6 @@
 import lines from './lines/construct.js';
 import { fieldPath } from './sets/own.js';
-import { ch, ramp, A, W, D, WHITE, npc, hero, posed, seat, stand, sit, shot, rshot, cut, talk, cover, topics, reply, chatter, finish, explore, go, use, to, black, shake, crew } from './lib.js';
+import { TUNE, ch, ramp, A, W, D, WHITE, npc, hero, posed, seat, stand, sit, shot, rshot, cut, talk, cover, topics, reply, chatter, finish, explore, go, use, to, black, shake, crew } from './lib.js';
 import { struggle, glide, lookAround, balance } from './play.js';
 
 const NEO = 'neo:black', MOR = 'morpheus:suit';
