@@ -17,6 +17,13 @@ export function veil(kit, frag, uniforms = {}, add = false) {
   q.onBeforeRender = () => { m.uniforms.uA.value = kit.camera.aspect; };
   return m.uniforms;
 }
+// The twin circles of a pair of binoculars. st.k 0..1.
+export function binoculars(g, st) {
+  return g.gfx(kit => {
+    const u = veil(kit, 'float s = min(1., uA); vec2 q = p / s; float r = min(length(q - vec2(.2, 0.)), length(q + vec2(.2, 0.))); c = vec4(0., 0., 0., smoothstep(.36, .42, r) * uK);', { uK: { value: 0 } });
+    return { update: () => { u.uK.value = st.k; }, dispose: () => dispose(kit) };
+  });
+}
 // A tinted vignette whose strength follows st.k.
 export function vignette(g, st, color = [0, 0, 0]) {
   return g.gfx(kit => {

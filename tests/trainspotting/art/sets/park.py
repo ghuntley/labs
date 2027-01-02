@@ -67,6 +67,9 @@ def build():
     for x, z in ((-2.2, 38.6), (2.3, 38.8), (-2.6, 40.5), (2.7, 40.6)): s.tree('fern', x, z, .8)
     # a screen of leaves behind anyone lying in the hide
     for x, z, k in ((-1.6, 42.6, 1.5), (0.2, 42.9, 1.7), (1.9, 42.6, 1.5), (-2.8, 42.2, 1.3), (2.9, 42.3, 1.3)): s.tree('bush', x, z, k, ry=x * 2)
+    for i in range(9): s.tree('bush', -2.4 + i * .6, 41.9 + (i % 2) * .3, .9 + (i % 3) * .15, ry=i * 1.7)
+    for x in (-1.9, 2.0): s.tree('bush', x, 40.9, .8, ry=x)
+    s.paint('leaves', (1 - sstep(1.5, 4, np.hypot(s.X, s.Z - 41))) * .6)
     for x, z, k in ((-7, 46, 'beech'), (8, 44, 'oak'), (-2, 55, 'sycamore'), (-11, 40, 'chestnut'), (12, 41, 'yew')): s.tree(k, x, z, 1.0)
     for x, z in ((-6, 42), (6.5, 43), (-4, 51)): s.tree('roses', x, z, 1.6, col=[.75, .3, .6])
 
