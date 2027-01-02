@@ -41,7 +41,7 @@ const fireworks = scene('fireworks', 'Fireworks', 15, [1033, 1056], 'car', async
 
 const cousin = scene('cousin', 'Major who?', 16, [1056, 1095], 'bridge', async g => {
   g.music('villain');
-  const { crew, helmet, sandurz } = bridge(g);
+  const { crew, helmet, sandurz } = bridge(g, { crew: 15 });
   const gunner = g.spawn('gunner', 'gunner', 'gunner', { pose: 'sit', solid: false }), major = g.spawn('major', 'major', 'major');
   g.take(helmet);
   await g.use(gunner, 'Berate the gunner', { text: 'Have a word with that gunner', r: 3 });
@@ -50,7 +50,10 @@ const cousin = scene('cousin', 'Major who?', 16, [1056, 1095], 'bridge', async g
     helmet.face(gunner, true); sandurz.face(helmet, true); major.face(helmet, true); gunner.pose('idle'); gunner.face(helmet, true);
     await g.talk('cousin', {
       each: L => { if (L.id === 'cousin.2') { gunner.tween({ visor: 1 }); gunner.do('visor'); } if (L.id === 'cousin.4') major.go(helmet, { near: 1.5 }); },
-      stand: async () => { g.cam.shot('est'); g.react(crew, null, { pose: 'attention', face: helmet, spread: 0.15 }); g.sfx('thump'); await g.wait(0.7); },
+      stand: async () => {
+        // the whole rank across the deck springs up
+        for (const c of crew) { c.place(g.by(c, 0, -0.5)); c.face(c.x < 0 ? [0, c.z + 2.5] : helmet, true); }
+        g.cam.shot({ pos: [-2.6, 1.75, 6.6], at: [-5.6, 1.35, 0.6], fov: 42, to: { pos: [-2.7, 1.72, 6.1] }, dur: 3, subject: crew[6], light: { wide: true } }); g.react(crew, 'saluteOnce', { pose: 'attention', spread: 0.15 }); g.sfx('thump'); await g.wait(0.7); },
     });
   });
 });

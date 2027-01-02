@@ -30,13 +30,14 @@ const lure = scene('lure', 'A familiar voice', 46, [3062, 3093], 'temple', async
   g.music('mystery');
   statue(g);
   const { vespa, dot } = sleepers(g);
-  await g.chat('lure', { upto: 4, each: async L => { if (L.id === 'lure.2') { vespa.pose('idle'); await vespa.do('wake'); } } });
+  const listen = () => { if (vespa.loop === 'sleep') { const p = g.by(vespa, 1.6, 1.8, 0, 1.5), q = g.by(vespa, 0, -0.2, 0, 0.3); g.cam.shot({ pos: p, at: q, fov: 45, to: { pos: g.by(vespa, 1.4, 1.5, 0, 1.4) }, dur: 4, subject: vespa }); Object.assign(g.cam.s, { auto: true, on: vespa }); } else if (g.cam.s?.on !== vespa || g.cam.mode !== 'shot') g.cam.frame(vespa, 'medium', { push: 0.1 }); };
+  await g.chat('lure', { upto: 4, away: listen, each: async L => { if (L.id === 'lure.2') { vespa.pose('idle'); await vespa.do('wake'); } } });
   g.take(vespa, { walk: true });
   g.emitter('glitter', [0, 1.5, -12], { color: 0xc0a0ff });
   const nag = g.nag('lureBarks', 6, 2);
   await g.reach('hall', 'Follow your father’s voice', { r: 3 });
   nag();
-  await g.chat('lure', { after: 4, each: L => { dot.set('sleep', 0); dot.pose('idle'); dot.do('wake'); } });
+  await g.chat('lure', { after: 4, away: listen, each: L => { dot.set('sleep', 0); dot.pose('idle'); dot.do('wake'); } });
   dot.follow(vespa, 5);
   await g.reach('stairs', 'Climb out into the night', { r: 3 });
 }, NIGHT);
@@ -50,14 +51,14 @@ const reveal = scene('reveal', 'Fooled you', 47, [3093, 3132], 'desert', async g
   await g.reach(roland, 'Go to your father', { r: 2.5 });
   glow.stop();
   await g.cut(async () => {
-    g.pair(vespa, roland, true);
-    const dot = g.spawn('dot', 'dot', g.by(vespa, 1.5, -6), { face: roland });
+    g.pair(vespa, roland, true); vespa.place(g.free(g.by(roland, 0, 1.7))); g.pair(vespa, roland, true);
+    const dot = g.spawn('dot', 'dot', g.free(g.by(vespa, 1.5, -1.4)), { face: roland });
     let helmet;
     await g.talk('reveal', {
       scan: async () => { dot.set('scan', 1); g.cam.frame(dot, 'close'); g.sfx('bleeps'); g.fx('laser', { at: dot.eye, to: roland.chest, color: 0x40ff80, dur: 0.8 }); await g.wait(1); },
       transform: async () => { g.cam.frame(roland, 'medium'); g.sfx('magic'); g.sfx('sting'); g.music('villain'); await g.tween(0.6, u => roland.effect('dissolve', u)); g.fx('poof', { at: roland, scale: 1.5 }); g.fx('appear', { at: roland, color: 0x40ff60 }); g.flash(0.4); const p = [roland.x, roland.y, roland.z, roland.yaw]; roland.remove(); helmet = g.spawn('helmet', 'helmet:desert', p); await g.tween(0.5, u => helmet.effect('dissolve', 1 - u)); },
-      faint: async () => { await g.flatten(vespa, { act: 'fall', wait: 0.3 }); },
-      dotoff: async () => { const t = g.spawn('g1', 'trooper:black', g.by(dot, 0, -1.2), { face: dot }); g.cam.frame(dot, 'medium', { angle: 0.8 }); t.do('grab'); await g.wait(0.4); g.sfx('powerDown'); dot.set({ scan: 0, sleep: 1 }); dot.pose('faint'); g.spawn('sandurz', 'sandurz:desert', g.by(helmet, 1.6, -0.5), { face: helmet }); await g.wait(0.6); },
+      faint: async () => { g.cam.frame(vespa, 'full', { angle: 0.8 }); await g.flatten(vespa, { act: 'fall', wait: 0.3 }); },
+      dotoff: async () => { const t = g.spawn('g1', 'trooper:black', g.by(dot, 0, -1.2), { face: dot }); g.cam.frame(dot, 'medium', { angle: 0.8 }); t.do('grab'); await g.wait(0.4); g.sfx('powerDown'); dot.set({ scan: 0, sleep: 1 }); dot.pose('faint'); const col = g.spawn('sandurz', 'sandurz:desert', g.by(helmet, 1.8, -0.2), { face: helmet }); helmet.face(col, true); await g.wait(0.6); },
     });
   });
 }, NIGHT);
@@ -66,10 +67,10 @@ const farewell = scene('farewell', 'See you in the sequel', 49, [3132, 3213], 't
   g.music('tension');
   statue(g);
   const S = sleepers(g); S.vespa.remove(); S.dot.remove();
-  const D = dinks(g, g.at('bed1', 0, 2.5, Math.PI), 5), y0 = g.spawn('yogurt', 'yogurt', g.at('bed1', 1.5, 3));
+  const D = dinks(g, g.at('bed1', -0.6, 3.6, Math.PI), 5), y0 = g.spawn('yogurt', 'yogurt', g.at('bed1', 0.3, 2.0));
   await g.cut(async () => {
-    g.react(D, 'jump'); S.starr.pose('idle'); S.barf.pose('idle'); S.starr.do('wake'); S.barf.do('wake'); y0.face(S.starr, true);
-    await g.talk('alarm', { each: L => { if (L.who === 'dinks') g.react(D, 'jump'); } });
+    g.react(D, 'jump'); S.starr.pose('idle'); S.barf.pose('idle'); S.starr.do('wake'); S.barf.do('wake'); y0.face(S.starr, true); S.starr.face(y0, true); S.barf.face(y0, true);
+    await g.talk('alarm', { each: L => { if (L.who === 'dinks') { g.group(D, { yaw: D[1].yaw + 0.5, up: 0.6 }); g.react(D, 'jump'); } } });
     await g.stage('desert', { variant: 'night' });
     g.props.get('hatch')?.set({ found: 1, open: 1 });
     const starr = g.spawn('starr', 'starr', g.at('temple', 0.6, 1)), barf = g.spawn('barf', 'barf', g.at('temple', -0.8, 0.5));
@@ -79,7 +80,6 @@ const farewell = scene('farewell', 'See you in the sequel', 49, [3132, 3213], 't
   });
   const starr = g.actor('starr'), barf = g.actor('barf');
   const ship = parked(g, 'lure'); ship.set('door', 1);
-  const door = g.free(g.by(ship, 3, 0.5));
   const yogurt = g.spawn('yogurt', 'yogurt', g.free(g.by(ship, 6, 2))), D2 = dinks(g, g.free(g.by(ship, 8, -3)), 6);
   g.music('sad');
   g.take(starr); tag(g, [barf]);
@@ -90,11 +90,13 @@ const farewell = scene('farewell', 'See you in the sequel', 49, [3132, 3213], 't
   await g.play('herd', { text: 'Round up the Dinks for one last goodbye', style: 'dinks', flock: D2, center: yard, spread: 9, to: g.free(g.by(ship, 6, -3)), r: 2.5, keep: true, time: 60 });
   barf.follow(null);
   await g.cut(async () => {
-    starr.place(door); barf.place(g.free(g.by(ship, 3.5, -1.2))); yogurt.place(g.free(g.by(ship, 5.2, 0.8))); g.pair(starr, yogurt, true); barf.face(yogurt, true); D2.forEach(d => d.face(starr, true));
+    // clear of the wing, with the Dinks gathered behind their master
+    starr.place(g.free(g.by(ship, 5.5, 1))); barf.place(g.free(g.by(ship, 5.2, -0.6))); yogurt.place(g.free(g.by(ship, 7.2, 1))); g.pair(starr, yogurt, true); barf.face(yogurt, true);
+    D2.forEach((d, i) => { d.stop(); d.place(g.free(g.by(ship, 8.8 + (i % 2) * 1.0, -0.6 + i * 0.75))); d.face(starr, true); });
     await g.talk('farewell', {
-      toss: async () => { await g.toss('cookie', yogurt, starr); starr.hold(null); },
-      shake: async () => { g.cam.frame(yogurt, 'two', { from: starr }); starr.do('handshake'); yogurt.do('handshake'); await g.wait(1); starr.hold('ring'); g.fx('glitter', { at: starr.rel(0.1, 1, 0.4), scale: 0.5 }); g.sfx('chime'); },
-      each: L => { if (L.who === 'dinks') { g.group(D2); g.react(D2, 'wave'); } },
+      toss: async () => { g.cam.frame(starr, 'two', { from: yogurt }); await g.toss('cookie', yogurt, starr); starr.hold(null); },
+      shake: async () => { g.cam.frame(yogurt, 'two', { from: starr, angle: 0.15 }); await starr.go(yogurt, { near: 0.85, face: yogurt }); g.pair(starr, yogurt); starr.do('handshake'); yogurt.do('handshake'); await g.wait(1); starr.hold('ring'); g.fx('glitter', { at: starr.rel(0.1, 1, 0.4), scale: 0.5 }); g.sfx('chime'); await g.slide(starr, g.by(yogurt, 0, 1.4), 0.35, 'inOut'); },
+      each: L => { if (L.who === 'dinks') { g.group(D2, { yaw: D2[2].yaw + 0.55, up: 0.6 }); g.react(D2, 'wave'); } },
     });
     starr.hide(); barf.hide(); ship.set({ door: 0, thrust: 1, gear: 0 }); g.sfx('ignite'); g.music('heroic');
     g.cam.shot({ pos: g.by(yogurt, 2, -5, 0, 1.2), at: ship, fov: 55 });

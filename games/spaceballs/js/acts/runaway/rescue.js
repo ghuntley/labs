@@ -24,7 +24,7 @@ const knock = scene('knock', 'Who knocks in space?', 23, [1361, 1418], 'space', 
   // Barf hangs upside down through the sunroof.
   const roof = g.mark('roof'), barf = g.spawn('barf', 'barf', [roof.x, 0, roof.z - 0.25], { fixed: true, visible: false, yaw: roof.yaw, solid: false, attend: false });
   const hang = 1.0 + barf.h * 0.93; barf.y = hang + 1.2; barf.roll = Math.PI;
-  const peek = () => g.cam.shot({ pos: v3(0.1, 1.2, 0.55), at: v3(barf.x, 1.15, barf.z), fov: 50 });
+  const peek = () => g.cam.shot({ pos: v3(0.02, 1.3, 0.75), at: v3(barf.x, 1.12, barf.z), fov: 40, subject: barf, dof: 0.5 });
   await g.chat('knock', { cover: (a, L, pre) => { if (a === barf) { peek(); return true; } return cover(a, L, pre); },
     thump: async () => { jolt(g, 0.6); await g.wait(0.5); },
     knock: async () => { vespa.look(roof); dot.look(roof); g.sfx('knock'); await g.wait(1.2); },
@@ -32,9 +32,19 @@ const knock = scene('knock', 'Who knocks in space?', 23, [1361, 1418], 'space', 
   });
   await g.cut(async () => {
     // He drops into the back seat.
-    barf.roll = 0; barf.o.attend = true; barf.place([roof.x, 0, roof.z - 0.3], roof.yaw); barf.pose('crouch');
-    vespa.look(barf); dot.look(barf);
-    await g.talk('meet', { turn: false, whimper: async () => { g.cam.frame(barf, 'close'); g.sfx('whimper'); g.emote(barf, 'sad'); await g.wait(1.2); } });
+    barf.roll = 0; barf.o.attend = true; barf.place([roof.x, 0, roof.z - 0.3], roof.yaw); barf.pose('sit');
+    // they glance back over their shoulders without turning their backs on the lens
+    const glance = () => { vespa.look(v3(0.3, 1.2, 0.1)); dot.look(v3(-0.3, 1.2, 0.1)); };
+    glance();
+    // Barf is seen from the windscreen, between the front seats
+    const back = (fov = 30) => { const e = barf.eye; g.cam.shot({ pos: v3(0, 1.42, 0.55), at: v3(e.x, e.y - 0.08, e.z), fov: fov * 1.3, subject: barf, dof: 0.6, to: { pos: v3(0, 1.42, 0.47) }, dur: 5, ease: 'out' }); Object.assign(g.cam.s, { auto: true, kind: 'mcu', on: barf, fit: { a: barf, ea: e, k: 1 } }); };
+    const three = () => { g.cam.shot({ pos: v3(0, 1.36, 1.3), at: v3(0, 1.22, -0.3), fov: 52, subject: vespa }); Object.assign(g.cam.s, { auto: true, kind: 'two', on: vespa, with: barf }); };
+    let n = 0;
+    await g.talk('meet', { turn: false, cover: (a, L, pre) => {
+      if (a !== barf) { if (L.id === 'meet.1') { three(); return true; } return cover(a, L, pre); }
+      if (++n === 1 && !pre) three(); else back(pre || L.beat ? 24 : n % 2 ? 30 : 36);
+      return true;
+    }, whimper: async () => { back(26); g.sfx('whimper'); g.emote(barf, 'sad'); await g.wait(1.2); } });
   });
 });
 
@@ -47,12 +57,12 @@ const haul = scene('haul', 'Fourteen bags', 24, [1418, 1431], 'space', async g =
   const bags = [0, 1, 2].map(i => g.prop('bag' + i, { model: 'luggage', at: [0, 0, 0] }));
   bags.forEach((b, i) => b.ride(barf, (i - 1) * 0.25, 0.5 + i * 0.45, -0.35, i * 0.4));
   g.possess(barf, { control: 'none' });
-  g.cam.drive(cam => { cam.at = v3(barf.x, barf.y + 1, barf.z); cam.pos = v3(barf.x + 4.5, barf.y + 1.2, barf.z + 4); cam.fov = 50; });
+  g.cam.drive(cam => { cam.at = v3(barf.x, barf.y + 1.05, barf.z); cam.pos = v3(barf.x + 2.5, barf.y + 0.9, barf.z - 1.6); cam.fov = 50; }, 0, { subject: barf, light: { preset: 'soft', key: 1.3, wide: true, keep: 0.6 } });
   const span = Math.max(1.5, top.y - roof.y - 1.6);
   for (let trip = 0; trip < 3; trip++) {
     barf.y = roof.y; bags.forEach(b => b.show());
     g.bark('haul.' + (trip * 2 % 5 + 1), { force: true });
-    await g.play('mash', { text: `Haul the luggage up the ladder (trip ${trip + 1} of 3)`, label: 'Climb', goalLabel: 'Ladder', need: 12 + trip * 3, decay: 0.1, sfx: 'creak',
+    await g.play('mash', { text: `Haul the luggage up the ladder (trip ${trip + 1} of 3)`, label: 'Climb', goalLabel: 'Ladder', keepCam: true, need: 12 + trip * 3, decay: 0.1, sfx: 'creak',
       onK: (g, s, k) => { barf.y = roof.y + span * k; barf.roll = Math.sin(s.t * 5) * 0.06; },
       onPress: (g, s, n) => { if (n === 8) g.bark('haul.' + ((trip * 2 + 1) % 5 + 1)); } });
     g.sfx('thud');
@@ -68,12 +78,14 @@ const aboard = scene('aboard', 'A genuine Druish princess', 25, [1431, 1530], 'r
   const barf = g.spawn('barf', 'barf', 'mid', { pose: 'carryHeavy' });
   const vespa = g.spawn('vespa', 'vespa', g.at('mid', 0.3, -1.2), { visible: false }), dot = g.spawn('dot', 'dot', g.at('mid', -0.4, -2), { visible: false });
   g.possess(barf, { walk: true });
-  g.cam.shot({ pos: [0.5, 1.9, 2.6], at: [0, 1.1, -1.5], fov: 60 });
+  g.cam.shot({ pos: [0.9, 2.05, 2.4], at: [0, 1.3, -0.6], fov: 60 });
   await g.play('balance', { text: 'Carry the luggage without dropping it', style: 'luggage', keepCam: true, path: ['hatch', 'aisle'], speed: 0.7, tip: 1.2, label: 'Luggage', barks: { drop: 'haul' } });
   await g.cut(async () => {
     vespa.show(); dot.show(); barf.hold('suitcase'); barf.hold('suitcase', 'L');
     barf.place(g.at('aisle', -0.3, 0.4)); barf.face(starr, true);
-    await g.talk('aboard', { turn: false, each: L => { if (L.id === 'aboard.4') { barf.pose('idle'); barf.hold(null); barf.hold(null, 'L'); g.sfx('thud'); } },
+    vespa.place([0.3, 0, -0.4, -0.15]); dot.place([-0.3, 0, -1.5, 0.3]);
+    const fore = cabin(g);
+    await g.talk('aboard', { turn: false, cover: (a, L, pre) => a === starr && fore(a, L, pre), each: L => { if (L.id === 'aboard.4') { barf.pose('idle'); barf.hold(null); barf.hold(null, 'L'); g.sfx('thud'); } },
       tail: async () => { g.cam.shot('cab'); barf.set('wag', 1); barf.do('spin'); g.sfx('slap'); starr.do('hit', { upper: true }); await g.wait(0.6); } });
     await g.sitDown(barf, 'copilot');
     starr.hold('mic'); g.music('none');
@@ -112,14 +124,14 @@ const speech = scene('speech', 'The car is empty', 26, [1530, 1609], 'space', as
     await g.talk('speech', { upto: 5, guard: async () => { g.cam.shot('est'); g.react(guards, null, { pose: 'aim' }); await guard.hurry('carSide', { face: car2 }); guard.do('reach'); } });
     guard.go('lead'); await helmet.go('carSide', { face: car2 });
   });
-  g.cam.shot({ pos: [-6.5, 1.8, 0.5], at: [-1.6, 1.1, 3.6], fov: 45 });
+  g.cam.shot({ pos: [-1.5, 1.5, 0.5], at: [-1.9, 1.1, 3.6], fov: 40, subject: helmet, light: { wide: true } });
   await g.play('tug', { text: 'Tear the door clean off', label: 'Wrench!', pull: true, style: 'strain', dur: 5, sfx: 'creak', winSfx: 'rip', act: 'flex', onK: (g, s, k) => { car2.roll = Math.sin(s.t * 30) * 0.015 * k; } });
   car2.roll = 0;
   await g.cut(async () => {
-    helmet.place('carSide'); helmet.face(car2, true);
+    helmet.place('carSide'); helmet.face(car2, true); g.cam.frame(helmet, 'medium', { angle: 1.0, side: -1 });
     await g.talk('speech', { after: 5,
       door: async () => { helmet.do('pullLever'); g.sfx('rip'); g.sfx('clang'); car2.set('doorOff', 1); const d = g.prop('cardoor', { at: vadd(car2, v3(-1.2, 0, 0)), shape: 'box', size: [0.1, 0.8, 1.4], color: 0xf0f0f0, mat: 'gloss', mid: true }); d.move({ to: [-4, 0.1, 1], roll: 1.57, arc: 1 }, 0.7); g.shake(0.3); await g.wait(1); },
-      cower: async () => { g.react([...guards, guard, sandurz], 'recoil', { pose: 'cower' }); g.cam.shot('est'); await g.wait(1); },
+      cower: async () => { g.react([...guards, guard, sandurz], 'recoil', { pose: 'cower' }); g.cam.shot({ pos: [-0.5, 1.6, -0.5], at: [-5, 1, 1.5], fov: 50 }); await g.wait(1); },
       slam: async () => { g.cam.frame(helmet, 'medium'); helmet.do('tantrum'); g.sfx('clang'); g.shake(0.6); car2.move({ roll: 0.05 }, 0.1).then(() => car2.move({ roll: 0 }, 0.4, 'elastic')); await g.wait(1.6); },
     });
   });

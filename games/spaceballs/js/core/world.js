@@ -63,10 +63,10 @@ export class World {
     return p;
   }
   // Fraction 0..1 of the segment a->b that is clear. `kind` is 'cam', 'shot' or 'walk'.
-  cast(a, b, kind = 'shot', r = 0) {
+  cast(a, b, kind = 'shot', r = 0, cols = this.cols) {
     const dx = b.x - a.x, dy = b.y - a.y, dz = b.z - a.z, len = Math.hypot(dx, dy, dz);
     let best = 1;
-    for (const c of this.cols) {
+    for (const c of cols) {
       if (c.off || (kind === 'cam' && c.cam === false) || (kind !== 'walk' && c.soft)) continue;
       let t0 = 0, t1 = best;
       const slab = (o, d, lo, hi) => {

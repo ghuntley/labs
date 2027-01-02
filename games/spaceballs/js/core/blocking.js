@@ -64,14 +64,14 @@ export function cabin(g, wide = 'cab') {
     let pos;
     if (front) {
       const sx = mate ? Math.sign(mate.x - a.x) || 1 : -Math.sign(a.x) || 1;
-      pos = inside(v3(a.x + sx * (n % 2 ? 0.55 : 0.35), e.y + 0.02, Math.min(w.z, a.z + 1.5)));
+      pos = inside(v3(a.x + sx * (n % 2 ? 0.6 : 0.45), e.y + 0.02, Math.min(w.z, a.z + 1.5)));
     } else {
       // standing behind the seats: look back between them
       pos = inside(v3(a.x * 0.3, e.y - 0.02, Math.min(w.z, a.z + 1.9)));
     }
     const d = Math.hypot(pos.x - e.x, pos.z - e.z), dx = (e.x - pos.x) / d, dz = (e.z - pos.z) / d;
     // leave room on the side they look toward
-    const toward = mate ? Math.sign((mate.x - a.x) * -dz + (mate.z - a.z) * dx) : 0, sh = g.aspect < 1 ? 0 : toward * span * g.aspect * 0.08;
+    const toward = mate ? Math.sign((mate.x - a.x) * -dz + (mate.z - a.z) * dx) : 0, sh = g.aspect < 1 ? 0 : toward * span * g.aspect * 0.05;
     const at = v3(e.x - dz * sh, e.y - span * 0.12, e.z + dx * sh);
     take(pos, at, lens(span, d), beat ? 'close' : 'mcu', beat ? 0.08 : 0.04);
     g.cam.s.fit = { a, ea: e, k: 1 };

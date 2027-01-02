@@ -77,7 +77,7 @@ const trouble = scene('trouble', 'Bleeps, sweeps and creeps', 22, [1291, 1361], 
     g.cam.shot('radar'); g.screen(S); g.sfx('static'); radar.do('press'); await g.wait(1.5); g.screen(null);
     g.sfx('bleeps'); radar.do('shrug'); await g.wait(0.8);
     await g.talk('trouble', {
-      arrive: async () => { g.cam.shot('radar'); await g.block({ helmet: g.free(g.at('radarTech', 0.3, -1.8)), sandurz: g.free(g.at('radarTech', -1.2, -1.8)) }, { speed: 3.5 }); g.pair(radar, helmet); sandurz.face(radar); },
+      arrive: async () => { g.cam.shot('radar'); await g.block({ helmet: [3.1, 9.7], sandurz: [2.1, 8.9], radar: [4.5, 10.0] }, { speed: 3.5 }); g.pair(radar, helmet, true); sandurz.face(radar, true); },
       rip: async () => { await g.smack(helmet, radar, 'grab', { sfx: 'rip', fx: 'sparks', wait: 0.3 }); radar.hold(null); helmet.hold('mic'); },
     });
     helmet.hold(null);
@@ -88,7 +88,7 @@ const trouble = scene('trouble', 'Bleeps, sweeps and creeps', 22, [1291, 1361], 
   const demo = k => async () => { g.cam.frame(radar, 'close'); g.sfx(noise[k]); radar.do(k === 'creeps' ? 'twirl' : 'point'); g.fx('notes', { at: radar.head, scale: 0.5 }); await g.wait(1); };
   await g.chat('bleeps', { upto: 8, bleeps: demo('bleeps'), sweeps: demo('sweeps') });
   await demo('creeps')();
-  g.group([radar, helmet, sandurz]);
+  g.group([radar, helmet, sandurz], { yaw: 3.0 });
   await g.play('rhythm', { text: 'Demonstrate the bleeps, the sweeps and the creeps', style: 'radar', act: ['point', 'wave', 'twirl'],
     onBeat: (g, s, i, r) => { if (i % 4 === 3) helmet.do('facepalm'); } });
   await g.cut(async () => {
