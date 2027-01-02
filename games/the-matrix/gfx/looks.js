@@ -196,7 +196,7 @@ export const LOOK_DEFS = {
     fog: { color: '#300808', density: 0.006, falloff: 0 },
     vol: { density: 0.03, aniso: 0.5, ambient: 0.2, lights: 1.5 },
     key: 0.07, ev: [-2, 2], pulse: 1,
-    grade: { bands: [[1.5, 0.8], [1.5, 0.75], [1.45, 0.7], [1.3, 0.75], [1.1, 0.9]], strength: 0.7, contrast: 1.12, sat: 1.05, skin: 0.2 },
+    grade: { fit: 'alarm', bands: [[1.5, 0.8], [1.5, 0.75], [1.45, 0.7], [1.3, 0.75], [1.1, 0.9]], strength: 0.7, contrast: 1.12, sat: 1.05, skin: 0.2 },
     fill: { key: 0.5, rim: 1.1, color: '#ffb0a0', rimColor: '#ff4030' },
     autoLight: { color: '#ff3020', intensity: 1.2, spacing: 6 }, bloom: 0.14, vignette: 0.5, practical: 0.6,
   }),
@@ -205,7 +205,7 @@ export const LOOK_DEFS = {
     ambient: { sky: '#a0a0a0', ground: '#404040', intensity: 0.6 },
     fog: { color: '#000000', density: 0.02, falloff: 0, sun: 0, exact: true },
     key: 0.12, ev: [-1, 1.5], code: 1, levels: 0,
-    grade: { from: null, contrast: 1.1, sat: 1.1 },
+    grade: { from: null, fit: 'code', contrast: 1.1, sat: 1.1 },
     bloom: 0.16, bloomThreshold: 0.6, halation: 0.2, halationColor: '#20ff60', vignette: 0.4, grain: 0.03, ao: 0.6,
   }),
 };
