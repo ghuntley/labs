@@ -1,8 +1,7 @@
 // Puts the director's world on screen: people, props, lights and the camera.
 import * as THREE from '../gfx/three.js';
 import { propMesh, carMesh, loadProps, isCar, hasProp } from '../gfx/view.js';
-import { loadRig, loadActor, trimActors, Actor, Animal, hasClip, POSES } from '../cast/actor.js';
-import { GRIP, ARMFUL } from '../cast/roster.js';
+import { loadRig, loadActor, trimActors, Actor, Animal, clipDur } from '../cast/actor.js';
 import { pack, forget, cached, resident } from '../gfx/assets.js';
 import { gather, reach } from '../gfx/sight.js';
 import { surface, patch, clearGlass, matQuality, G } from '../gfx/materials.js';
@@ -12,8 +11,8 @@ import { T } from '../core/tuning.js';
 import { MOODS, faceOf } from '../core/moods.js';
 import { clamp, damp, dampAngle, wrap, dist2 } from '../core/world.js';
 import { modelsIn } from '../core/script.js';
-import { ANIMALS, GANG } from '../core/roster.js';
-import { isSeated, Person } from '../core/director.js';
+import { ANIMALS, GANG, MODELS } from '../core/roster.js';
+import { isSeated, Person, rehearse } from '../core/director.js';
 import { ease } from '../core/body.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
@@ -69,10 +68,11 @@ export class Stage {
   }
   async load(d) {
     const sc = d.sc; this.d = null; this.dispose(); this.v.clear(); this.reset();
-    const ids = [...new Set([...modelsIn(sc), ...Object.values(d.cast).map(a => a.model)])];
+    const ahead = rehearse(d, this.v.fixed ? 2000 : T.rehearseMs);
+    const ids = [...new Set([...modelsIn(sc), ...Object.values(d.cast).map(a => a.model), ...ahead.models.filter(m => MODELS.includes(m))])];
     for (const id of trimActors([...ids, ...GANG], this.v.q.mat > 2 ? 28 : this.v.q.mat > 1 ? 18 : 14)) delete this.assets[id];
     for (const k of cached('sets/')) if (k !== `sets/${sc.set}.bin`) forget(k);
-    const want = [...(sc.need || []), ...Object.values(d.props).map(p => p.model), ...Object.values(d.cast).map(a => a.held).filter(Boolean), 'wheel'];
+    const want = [...(sc.need || []), ...ahead.props, ...Object.values(d.props).map(p => p.model), ...Object.values(d.cast).map(a => a.held).filter(Boolean), 'wheel'];
     const [, , list] = await Promise.all([loadProps(want), loadRig(), Promise.all(ids.map(m => loadActor(m)))]);
     ids.forEach((id, i) => { this.assets[id] = list[i]; });
     await this.v.load(sc.set, d.lookName, { inside: sc.inside, ins: sc.ins, look: sc.lookMod, sun: sc.sun, weather: sc.weather, season: sc.season, exp: sc.exp, shadowExt: sc.shadowExt, fogBase: sc.fogBase });
@@ -101,7 +101,7 @@ export class Stage {
   }
   unfigure(id) {
     const g = this.figs[id]; if (!g) return;
-    g.carry?.removeFromParent(); g.f.root.removeFromParent(); g.f.dispose();
+    g.f.root.removeFromParent(); g.f.dispose();
     if (g.cone) { g.cone.removeFromParent(); g.cone.material.dispose(); }
     delete this.figs[id];
   }
@@ -110,19 +110,15 @@ export class Stage {
   headOf(a) { const g = this.figs[a.id]; return g ? g.head.clone() : v3(a.head); }
 
   hold(g, name) {
-    const f = g.f; g.held = name; f.hold('h', null); f.setOverlay(null); f.clasp = 0; g.carry?.removeFromParent(); g.carry = null;
-    if (!name) return;
-    const m = this.mesh(name, false);
-    if (ARMFUL.has(name)) { g.carry = m; this.v.dyn.add(m); f.setOverlay('hands'); return; }
-    const K = GRIP[name] || GRIP.default; f.hold('h', m, K.bone, K.off, K.rot.slice(0, 3)); if (K.rot[3]) m.rotation.set(...K.rot); if (K.s) m.scale.setScalar(K.s); f.clasp = K.clasp || 0;
-    if (K.overlay) f.setOverlay(K.overlay);
+    const f = g.f; g.held = name; f.hold('h', name ? this.mesh(name, false) : null);
+    if (f.grip && g.a.haul) { f.grip.kind = 'both'; if (g.a.haul !== 1) { f.grip.o.scale.setScalar(g.a.haul); for (const k of ['lo', 'hi', 'size', 'mid']) f.grip[k].multiplyScalar(g.a.haul); } }
   }
   mesh(name, shadow = true) {
     if (isCar(name)) return carMesh(name, !!this.v.look?.lamps);
     if (hasProp(name)) return propMesh(name, { shadow });
     // a stand-in until the prop is modelled
     const m = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.25, 0.25).translate(0, 0.125, 0), new THREE.MeshStandardMaterial({ color: 0xc8642a, roughness: 0.6 }));
-    const grp = new THREE.Group(); grp.add(m); return grp;
+    const grp = new THREE.Group(); grp.name = name; grp.add(m); return grp;
   }
 
   // ------------------------------------------------------------ events
@@ -202,7 +198,7 @@ export class Stage {
     g.fade = Math.max(d.fadeV, this.fadeIn);
     this.flashV = Math.max(0, this.flashV - dt * 3); g.flash = this.flashV * this.opts.flash * 0.5;
     g.hurt = damp(g.hurt, d.grades.hurt || 0, 6, dt); g.fx = d.grades;
-    const cine = (!!d.talk || !!this.shot) && !this.noBars;
+    const cine = (!!d.talk || !!this.shot && (!d.game || d.game.busy || d.frozen)) && !this.noBars;
     g.bars = damp(g.bars, cine && this.v.cam.aspect > 1.3 ? 0.06 : 0, 4, dt);
     const play = !this.shot && !this.cine && d.camState.mode !== 'shot' && d.camState.mode !== 'fn' && this.v.q.mat > 1 && !this.v.indoor;
     const want = this.shot ? this.shot.dof ?? 0.5 : play ? T.playDof : 0;
@@ -216,14 +212,14 @@ export class Stage {
 
   animate(g, dt, real) {
     const d = this.d, a = g.a, f = g.f, b = a.b;
-    f.root.visible = !a.hidden; if (g.carry) g.carry.visible = !a.hidden; if (g.cone) g.cone.visible = !a.hidden && !!a.cone;
+    f.root.visible = !a.hidden; if (g.cone) g.cone.visible = !a.hidden && !!a.cone;
     if (a.hidden) return;
     const jumped = g.jumped !== a.jumped; g.jumped = a.jumped;
     this.place(g);
     if (a.animal) { f.speed = b.speed; f.update(dt); this.readHead(g); return; }
     const sp = d.speaking, talking = !!sp && sp.by === a && sp.t < sp.dur;
     if (a.held !== g.held) this.hold(g, a.held);
-    if ((a.overlay || null) !== (g.overlay || null)) { g.overlay = a.overlay; f.setOverlay(a.overlay === 'climb' && !POSES.climb ? 'aimUp' : a.overlay); }
+    if ((a.overlay || null) !== (g.overlay || null)) { g.overlay = a.overlay; f.setOverlay(a.overlay || null); }
 
     if (talking) { g.said = sp.line.mood; g.moodT = 0; } else g.moodT += real;
     const moodName = talking ? sp.line.mood : g.said && g.moodT < T.faceLingerSec ? g.said : a.moodName;
@@ -233,16 +229,20 @@ export class Stage {
 
     const moving = b.speed > 0.15 && !a.lockPose;
     let want = a.anim;
-    f.gait = a.gait === 'walk' && b.speed > 6 ? 'walk' : a.gait;
+    f.gait = a.gait;
     if (moving) want = 'move';
     else if (a.isMe && (d.roam || d.game?.controls.move) && want === 'idle') want = a.gait === 'sneak' ? 'sneakIdle' : 'move';
     if (talking && !moving) { if (CALM.test(want)) want = (MOODS[sp.line.mood] || MOODS.calm)[2]; else if (want === 'sit') want = 'sitTalk'; }
     else if (d.talk && want === 'idle' && !a.extra && d.talk.by && dist2(b, d.talk.by.b) < 6) want = 'listen';
     f.lean = clamp(b.turn * T.leanPerRadPerSec, -T.maxLeanRad, T.maxLeanRad) * (moving ? 1 : 0);
 
-    if (a.once && g.onceN !== a.onceN) { g.onceN = a.onceN; f.play(a.once, 0.08, { restart: true, rate: a.onceRate }); g.anim = '!' + a.once; }
-    else if (!a.once || g.anim !== '!' + a.once) {
-      if (want === 'swim' && !hasClip('swim')) want = 'idle';
+    if (a.once && g.onceN !== a.onceN) {
+      g.onceN = a.onceN; g.over = false;
+      // fit the clip to the time allowed, within reason
+      const fit = a.onceRate !== 1 || a.once === 'fall' ? a.onceRate : clamp(clipDur(a.once) / Math.max(0.1, a.onceT), T.onceSlowest, T.onceFastest);
+      f.play(a.once, 0.08, { restart: true, rate: fit }); g.anim = '!' + a.once;
+    } else if (a.once && g.anim === '!' + a.once && f.done && a.once !== 'fall' && a.once !== 'dive') g.over = true;
+    if (!a.once || g.over || g.anim !== '!' + a.once) {
       if (want === 'move') { if (g.anim !== 'move') f.move(g.anim === null || jumped ? 0 : 0.2); }
       else if (want !== g.anim) { const first = g.anim === null; f.play(want, first || jumped ? 0 : 0.3, { rate: a.rate }); if (first && f.cur && !f.cur.loop) f.t = f.cur.dur; }
       else f.rate = a.rate;
@@ -252,7 +252,7 @@ export class Stage {
 
     let look = null;
     if (a.lookAt) look = (g.li ||= V()).copy(v3(d.point(a.lookAt)));
-    else if (!moving && !a.extra && !a.eyes && !/lie|fall|sleep|sprawl|slump|swim/.test(want)) {
+    else if (!moving && !a.extra && !a.eyes && !/lie|fall|sleep|sprawl|slump|swim|cue|aim|crawl|climb/.test(want) && a.overlay !== 'climb') {
       const by = sp?.by;
       if (by && by !== a && this.figs[by.id] && dist2(by.b, b) < 10) look = this.figs[by.id].head;
       else if (talking) { const o = a.isMe ? this.partner : d.me; if (o && o !== a && this.figs[o.id] && !o.hidden) look = this.figs[o.id].head; }
@@ -264,8 +264,7 @@ export class Stage {
     const far = this.v.cam.position.distanceToSquared(f.root.position);
     g.acc = (g.acc || 0) + dt;
     const step = far < 400 || a.isMe ? 0 : far < 1600 ? 0.05 : 0.12;
-    if (g.acc >= step || jumped || this.snap) { f.update(Math.min(g.acc, 0.25)); g.acc = 0; this.readHead(g); }
-    if (g.carry) { g.carry.position.set(b.x + b.fx * 0.38, b.y + a.dy + 0.95 * a.scale, b.z + b.fz * 0.38); g.carry.rotation.y = b.ry; }
+    if (g.acc >= step || jumped || this.snap) { f.update(Math.min(g.acc, 0.25)); g.acc = 0; this.readHead(g); if (a.haul && f.grip) { const o = f.grip.o; o.position.y -= clamp(f.grip.size.y - 0.25, 0, 0.22); o.rotateZ(a.wobble || 0); } }
     if (a.cone) {
       if (!g.cone) { g.cone = cone(a.cone.r, a.cone.fov); this.v.dyn.add(g.cone); }
       const k = clamp(a.cone.k || 0, 0, 1); g.cone.position.set(b.x, b.y + 0.08, b.z); g.cone.rotation.y = b.ry;
@@ -314,7 +313,7 @@ export class Stage {
       for (const id in this.figs) {
         const g = this.figs[id], r = g.f.root, a = g.a; if (!r.visible || a.b.free || a.dy > 0.3 || r.position.distanceToSquared(cam) > 1600) continue;
         if (a.animal) { const h = g.f.hipY * a.scale; C.add(a.x, r.position.y, a.z, h * 1.3 + 0.2, h * 2.4 + 0.2, a.ry, k * 0.8); }
-        else if (/lie|fall|sleep|sprawl/.test(g.anim || '')) C.add(a.x, r.position.y, a.z, 1.1, 2.2, a.ry, k * 0.8);
+        else if (/lie|fall|sleep|sprawl|crawl/.test(g.anim || '')) C.add(a.x, r.position.y, a.z, 1.1, 2.2, a.ry, k * 0.8);
         else C.add(a.x, r.position.y, a.z, a.scale, a.scale, 0, k * 0.7);
       }
     }

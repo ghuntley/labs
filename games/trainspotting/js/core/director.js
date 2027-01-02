@@ -600,3 +600,21 @@ export function walkTo(d, t, who = d.me) {
   const p = n.pts[0] || t, l = dist2(b, p) || 1;
   return { mx: (p.x - b.x) / l, mz: (p.z - b.z) / l, x: 0, y: 1 };
 }
+
+// Runs a scene ahead in silence to learn which people and props it will bring in later.
+export function rehearse(d, budgetMs = 120) {
+  const models = new Set(), props = new Set(), t0 = Date.now(); let first = true;
+  if (d.ch.live || d.sc.id === 'title') return { models: [], props: [] };
+  const note = r => { for (const id in r.cast) { const a = r.cast[id]; models.add(a.model); if (a.held) props.add(a.held); } for (const id in r.props) props.add(r.props[id].model); };
+  try {
+    const r = new Director(d.ch, { load: (s, go) => { if (first) { first = false; go(); } }, on: e => { if (e === 'game' || e === 'use') note(r); } }, { games: d.games, layouts: d.layouts });
+    r.flags = structuredClone(d.flags); r.start(d.si); note(r);
+    for (let n = 0; n < 4000 && (r.mode === 'play' || r.mode === 'fail'); n++) {
+      if (r.mode === 'fail') r.pass();
+      r.update(1 / 15, autopilot(r));
+      if (n % 6 === 0) { if (r.mode === 'play') note(r); if (Date.now() - t0 > budgetMs) break; }
+    }
+    r.teardown();
+  } catch { /* the real run will say what is wrong */ }
+  return { models: [...models], props: [...props] };
+}

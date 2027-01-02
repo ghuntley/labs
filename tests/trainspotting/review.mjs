@@ -20,17 +20,17 @@ for (const [i, id] of scenes.entries()) {
   if (opt('scene') && opt('scene') !== id) continue;
   let plan;
   try { plan = await page.evaluate(async ([ch, i, every, max]) => {
-    // a dry run finds the moments worth seeing
+    // a dry run finds the moments worth seeing; talk is hurried, but not so fast that short scenes vanish
     const A = trailer.api, C = (await A.CHAPTERS.find(c => c.id === ch).load()).default, L = await A.layoutsFor(C);
     const d = new A.Director(C, { load: (s, go) => { if (d.si === i) go(); } }, { games: A.GAMES, layouts: L }); d.start(i);
-    const marks = []; let t = 0, last = '', since = 0;
-    while (d.mode === 'play' && t < 900) { d.update(1 / 20, A.autopilot(d)); if (d.mode === 'fail') d.pass(); t += 1 / 20; since += 1 / 20;
+    const marks = []; let t = 0, last = '', since = 0; const drive = g => g.talk ? { act: g.talk.t > Math.min(1.6, g.talk.dur) } : A.autopilot(g);
+    while (d.mode === 'play' && t < 900) { d.update(1 / 20, drive(d)); if (d.mode === 'fail') d.pass(); t += 1 / 20; since += 1 / 20;
       const k = d.game ? 'g' + d.game.name : d.roam ? 'r' : d.talk ? 't' : 'c';
       if (k !== last) { last = k; since = 0; marks.push({ t: t + (k[0] === 'g' ? 3 : 1.2), k, w: k[0] === 'g' ? 3 : k === 'r' ? 2 : 1 }); }
       else if (since > (k[0] === 'g' ? every : every * 0.6)) { since = 0; marks.push({ t, k, w: k[0] === 'g' ? 1.5 : 0.8 }); } }
-    const ok = marks.filter(m => m.t < t - 0.2); const pick = [];
-    const n = Math.min(max, ok.length); for (let j = 0; j < n; j++) { const seg = ok.filter(m => Math.floor(m.t / t * n) === j); if (seg.length) pick.push(seg.sort((a, b) => b.w - a.w)[0].t); }
-    await trailer.load(ch, i, { skip: 0 }); trailer.script = g => A.autopilot(g); return pick;
+    const ok = marks.filter(m => m.t < t - 0.2); const pick = []; if (!ok.length && t > 0.3) ok.push({ t: t / 2, w: 1 });
+    const n = Math.min(max, ok.length); for (let j = 0; j < n; j++) { const seg = ok.slice(Math.floor(j * ok.length / n), Math.floor((j + 1) * ok.length / n)); if (seg.length) pick.push(seg.sort((a, b) => b.w - a.w)[0].t); }
+    await trailer.load(ch, i, { skip: 0 }); trailer.script = drive; return pick;
   }, [ch, i, every, max]); } catch (e) { err(`${id}: ${e.message}`); continue; }
   for (let k = 0; k < plan.length; k++) {
     const info = await page.evaluate(([sec]) => {

@@ -111,7 +111,7 @@ export class Chase extends Play {
     const G = 2 * P.chaseJumpM / P.chaseJumpSec ** 2;
     if (this.air <= 0 && this.trip <= 0.2 && this.pressed()) this.jump();
     if (this.air > 0) { this.air += this.vy * dt; this.vy -= G * (this.vy < 0 ? P.chaseFallMul : 1) * dt; if (this.air <= 0) { this.air = 0; this.vy = 0; g.sfx('land', 0.6); g.burst('dust', me, 4, 0.6, 0.1); } }
-    me.dy = this.air; me.roll = -this.lean * 0.12;
+    me.dy = this.air * P.chaseVaultLift; me.roll = -this.lean * 0.12;
     const q = this.put(me, this.s, this.off); me.b.speed = this.v; me.b.vx = q.fx * this.v; me.b.vz = q.fz * this.v;
 
     // obstacles

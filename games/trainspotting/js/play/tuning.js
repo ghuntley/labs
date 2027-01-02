@@ -18,7 +18,7 @@ export const P = {
   // chase
   chaseMps: 7.4, chaseSprintMps: 9.2, chaseStrafeMps: 4.6, chaseHalfWidthM: 3.2, chaseLeadM: 11, chaseMaxLeadM: 18,
   chaseGainMps: 0.55, chaseLossMps: 0.25, chaseTripM: 4.2, chaseTripSec: 0.7, chaseTripSlow: 0.45,
-  chaseJumpM: 0.95, chaseJumpSec: 0.3, chaseFallMul: 1.6, chaseVaultWindowM: 3.6, chaseLateMs: 110,
+  chaseJumpM: 0.95, chaseVaultLift: 0.5, chaseJumpSec: 0.3, chaseFallMul: 1.6, chaseVaultWindowM: 3.6, chaseLateMs: 110,
   chaseGapM: 17, chaseGapMinM: 11, chaseFirstM: 22, chaseHurtK: 0.7, chaseStaminaSec: 3.2, chaseStaminaRegen: 0.35,
   chaseLootM: 1.3, chaseNearM: 0.7, chaseNearGainM: 0.8, chaseCamBackM: 3.7, chaseCamUpM: 1.85,
 
@@ -41,7 +41,7 @@ export const P = {
   brawlKnockMps: 5, brawlPerfectSec: 0.3, brawlThrowMps: 11, brawlFoeMps: 2.6, brawlSec: 25,
 
   // swim
-  swimMps: 5.5, swimKickMps: 9, swimAccel: 3, swimTurnRadPerSec: 1.9, swimAirSec: 70, swimBubbleAir: 0.3, swimGrabM: 2.2, swimAssist: 0.5,
+  swimMps: 5.5, swimKickMps: 9, swimAccel: 3, swimTurnRadPerSec: 1.9, swimAirSec: 70, swimBubbleAir: 0.3, swimGrabM: 2.2, swimAssist: 0.5, swimCamM: 3.1, swimCamAheadM: 1.8,
 
   // aim
   aimFovDeg: 12, aimTurn: 0.9, aimSwayRad: 0.006, aimSteadySec: 3, aimR: 0.45, aimCoolSec: 0.7, aimMisses: 5, aimAssist: 0.55, aimMagnet: 1.6,
@@ -65,7 +65,7 @@ export const P = {
   crossMps: 4.2, crossLaneM: 3.6, crossCarMps: 11, crossGapSec: 2.6, crossHits: 3, crossSpanM: 45, crossHopSec: 0.25,
 
   // keepy
-  keepyN: 8, keepyAirSec: 1.05, keepyWindowMs: 230, keepyPerfectMs: 80, keepyDrops: 3, keepyDriftM: 0.7,
+  keepyN: 8, keepyAirSec: 1.05, keepyWindowMs: 230, keepyPerfectMs: 80, keepyDrops: 3, keepyDriftM: 0.7, keepyContactSec: 0.07,
 
   // bingo
   bingoEverySec: 2.6, bingoNeed: 6,
