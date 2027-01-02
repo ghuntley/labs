@@ -1,0 +1,19 @@
+[
+{"id":"c-stars","scene":"tour","tags":["sky"],"o":{"line":"Stars everywhere"},"at":1},
+{"id":"c-domeben","scene":"galley","tags":["sky"],"o":{"line":"The stars feel prickly"},"at":1},
+{"id":"c-grunt","scene":"grunts","tags":["grunt"],"o":{"line":"I suppose that"},"face":{"on":"g1","d":2.6,"a":0.6,"h":0.35,"dy":-0.05,"fov":38,"dof":0.2},"at":1},
+{"id":"c-grunt2","scene":"grunts","tags":["grunt"],"o":{"line":"I suppose that"},"face":{"on":"g2","d":2.4,"a":-1.2,"h":0.1,"dy":-0.05,"fov":38,"dof":0.2},"at":1},
+{"id":"c-gruntgut","scene":"nexus","tags":["grunt"],"o":{"line":"New symptom"},"face":{"on":"g1","d":2.2,"a":0.4,"h":0.2,"dy":0,"fov":45,"dof":0},"at":1},
+{"id":"c-theseus2","scene":"bore","tags":["ship"],"o":{"line":"Sarasti chose an orbit"},"cam":{"pos":[[-110,15,-60]],"look":[-75,-22,-110],"fov":50},"at":1},
+{"id":"c-kuiper","scene":"comet","tags":["sky","rest"],"o":{"line":"Imagine you are a machine"},"at":1},
+{"id":"c-wave1","scene":"wave1","tags":["rest"],"o":{"game":"wave1","dist":900,"skip":1},"at":0.5},
+{"id":"c-probe","scene":"wave1","tags":["rest"],"o":{"line":"I'm disposable"},"cam":{"a":2.4,"d":7,"h":2,"ly":0,"fov":45},"at":0.5},
+{"id":"c-skim","scene":"scout","tags":["sky","rest"],"o":{"line":"In the replay"},"at":3},
+{"id":"c-mirrors","scene":"mirrors","tags":["rest"],"o":{"line":"We saw it with mirrors"},"at":1},
+{"id":"c-jack","scene":"jack","tags":["rest"],"o":{"game":"jack","skip":4},"at":0.5},
+{"id":"c-escape","scene":"escape","tags":["rest"],"o":{"game":"escape","skip":4},"at":0.5},
+{"id":"c-hull","scene":"eva","tags":["rest"],"o":{"line":"One step"},"at":1},
+{"id":"c-hull2","scene":"eva","tags":["rest"],"o":{"line":"One step"},"cam":{"pos":[[3,2.5,-12]],"look":[0,1,5],"fov":60},"at":1},
+{"id":"c-target","scene":"guns","tags":["rest"],"o":{"game":"calibrate","skip":2},"at":0.5},
+{"id":"c-title","scene":"bore","tags":["sky","ship"],"eval":"const {Game}=await import('./js/sim.js'); const t=new Game({id:'title',title:'',set:'space',look:'title',opt:{},play:'eye',steps:[],cast:[]}); await V.load(t); V.fade=0; V.noMarks=true; A.step=(dt=1/60)=>{V.render(t,dt);return []}; A.skip=s=>{const r=V.R.render;V.R.render=()=>{};for(let i=0;i<s*30;i++)V.render(t,1/30);V.R.render=r}; A.camera({pos:[[0,0,0]],look:[40,5,-420],fov:55});","at":1}
+]

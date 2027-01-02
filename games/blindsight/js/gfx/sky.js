@@ -4,6 +4,8 @@ import { COMMON } from './glsl.js';
 import { SKIES } from './baked.js';
 import { tex } from './assets.js';
 import { noiseTexture } from './materials.js';
+import { hub } from './core/hub.js';
+import { Space } from './craft/space.js';
 
 const FRAG = COMMON + `
 varying vec3 vDir;
@@ -171,6 +173,7 @@ export class Sky {
       vertexShader: 'varying vec3 vDir; void main(){ vDir=position; vec4 p=projectionMatrix*vec4(mat3(viewMatrix)*position,1.); gl_Position=p.xyww; }',
       fragmentShader: FRAG,
     });
+    this.legacy = this.mat;
     this.mesh = new THREE.Mesh(new THREE.SphereGeometry(10, 32, 16), this.mat);
     this.mesh.frustumCulled = false; this.mesh.renderOrder = 1000;
   }
@@ -189,7 +192,9 @@ export class Sky {
     }
     const parent = this.mesh.parent, vis = this.mesh.visible, holder = new THREE.Scene();
     holder.add(this.mesh); this.mesh.visible = true;
+    const rich = this.mat !== this.legacy; if (rich) this.space.sync(Math.PI / 2 / size);
     const prev = renderer.getRenderTarget(); this.cubeCam.update(renderer, holder); renderer.setRenderTarget(prev);
+    if (rich) this.space.sync();
     parent?.add(this.mesh); this.mesh.visible = vis; this.mesh.material = this.baked;
   }
 
@@ -197,7 +202,12 @@ export class Sky {
   async set(o) {
     const u = this.u, info = SKIES[o.sky];
     const mode = info ? 0 : { space: 1, grad: 2, void: 3 }[o.sky] ?? 2;
-    const [env, t, cl, moon, benT] = await Promise.all([o.ibl ? tex(`tex/env_${o.ibl}.webp`, { srgb: false, clampV: true }) : null, info ? tex(`tex/sky_${o.sky}.webp`, { srgb: false, clampV: true }) : null, tex('tex/cloud.webp', { srgb: false }), null, o.ben ? tex('tex/ben.webp', { clampV: true }) : null]);
+    const rich = mode === 1 && hub.level > 0 && hub.on('craft') && !o.bodies?.length;
+    if (rich) this.space ||= new Space(this);
+    const job = rich ? this.space.load(o).catch(e => { console.error('[craft] sky', e); hub.errors = (hub.errors || 0) + 1; return null; }) : null;
+    const [env, t, cl, moon, benT] = await Promise.all([o.ibl ? tex(`tex/env_${o.ibl}.webp`, { srgb: false, clampV: true }) : null, info ? tex(`tex/sky_${o.sky}.webp`, { srgb: false, clampV: true }) : null, tex('tex/cloud.webp', { srgb: false }), null, o.ben && !rich ? tex('tex/ben.webp', { clampV: true }) : null]);
+    const maps = await job;
+    const benMap = benT || (o.ben && rich && !maps ? await tex('tex/ben.webp', { clampV: true }) : null);
     u.tCloud.value = cl; if (moon) u.tMoon.value = moon;
     u.tEnv.value = env; u.uEnv.value.set(env ? o.iblK ?? 0.75 : 0, o.az ?? 0.8);
     u.tSky.value = t; u.uMode.value = mode; u.uRange.value = 6;
@@ -205,7 +215,7 @@ export class Sky {
     let el = o.el ?? info?.el ?? 0.6;
     u.uRot.value = info ? az - (info.u - 0.5) * Math.PI * 2 : 0;
     u.uTint.value = col(o.tint ?? 0xffffff); u.uGain.value = o.gain ?? 1;
-    u.uStars.value = o.stars ?? 0; this.live = !!o.liveSky; u.tBen.value = benT; u.uSunK.value = o.sunDisc ?? (o.ben ? 0 : 1);
+    u.uStars.value = o.stars ?? 0; this.live = !!o.liveSky; u.tBen.value = benMap; u.uSunK.value = o.sunDisc ?? (o.ben ? 0 : 1);
     { const [da, de, dr = 0, glow = 1, tilt = 0.2, storm = 0] = o.ben || [-1.57, 0]; u.uBen.value.set(Math.cos(da) * Math.cos(de), Math.sin(de), Math.sin(da) * Math.cos(de), dr); u.uBenP.value.set(glow, tilt, o.seed ?? 0, storm); }
     u.uSeed.value = o.seed ?? 0; u.uFlash.value = 0;
     const tint = u.uTint.value;
@@ -228,6 +238,8 @@ export class Sky {
       u.uBody.value[i].set(Math.cos(baz) * Math.cos(bel), Math.sin(bel), Math.sin(baz) * Math.cos(bel), r);
       const cc = col(c); u.uBodyC.value[i].set(cc.r, cc.g, cc.b, kind);
     }
+    if (maps) { this.space.set(o, maps); this.mat = this.space.mat(); } else this.mat = this.legacy;
+    this.mesh.material = this.mat;
     return { dir: new THREE.Vector3(Math.cos(az) * Math.cos(lel), Math.sin(lel), Math.sin(az) * Math.cos(lel)), sun, power, hor, zen, mode };
   }
 }

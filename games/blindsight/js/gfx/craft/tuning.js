@@ -15,4 +15,13 @@ export const CT = {
   theseusBobM: 0.6,
   driveGlow: 1.0,
   lampGain: 1.0,
+  // sky
+  starGain: 1.0,
+  galaxyGain: 0.035,
+  benGain: 1.0,
+  benOblate: 0.9,          // polar radius over equatorial
+  benSpinPerS: 0.0006,     // turns
+  benFlash: 1.0,
+  benLeanRad: 0.3,        // how far the pole leans toward the eye
+  earthGain: 1.0,
 };

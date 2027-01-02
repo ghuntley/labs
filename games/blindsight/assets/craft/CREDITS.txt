@@ -1,0 +1,9 @@
+Blindsight craft, machines and space: credits
+
+Models of Theseus, its craft and the grunts, and their procedural surfaces, were made for this game.
+
+Public domain sources, rearranged, recoloured and recompressed:
+- Big Ben's cloud turbulence derives from the Cassini cylindrical map of Jupiter, PIA07782
+  (NASA/JPL/Space Science Institute).
+- Milky Way: Deep Star Maps 2020, NASA Scientific Visualization Studio 4851.
+- Earth: NASA Blue Marble, Blue Marble cloud composite, Black Marble 2016 and MODIS water mask.
