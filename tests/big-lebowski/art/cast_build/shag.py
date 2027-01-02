@@ -9,7 +9,7 @@ import groom, hair
 ZC = 0.01
 
 
-def lock_tile(w, h, rng, clumps=3, count=500, pull=0.7, wave=0.03, ends=(0.7, 1.0), core=0.8, contrast=1.0):
+def lock_tile(w, h, rng, clumps=3, count=500, pull=0.7, wave=0.03, ends=(0.7, 1.0), core=0.8, contrast=1.0, root=0.08):
     """One lock, root at the top. Returns intensity and coverage."""
     S = 2; W, H = w * S, h * S; K = 60; t = np.linspace(0, 1, K)[None]
     cx = np.linspace(0.5 - 0.28 * (clumps > 1), 0.5 + 0.28 * (clumps > 1), clumps) + rng.normal(0, 0.03, clumps)
@@ -36,12 +36,12 @@ def lock_tile(w, h, rng, clumps=3, count=500, pull=0.7, wave=0.03, ends=(0.7, 1.
     A *= ss(0.0, 0.06, xx) * ss(1.0, 0.94, xx)
     # roots come in strand by strand
     st = ndimage.gaussian_filter(rng.standard_normal(w), 2); st /= st.std()
-    A *= ss(0.0, 0.2, yy - 0.08 - 0.05 * st[None] - 0.2 * (np.abs(xx - 0.5) * 2) ** 2)
+    A *= ss(0.0, 0.2 * (0.5 + 6 * root), yy - root - 0.05 * st[None] - (0.08 + 1.5 * root) * (np.abs(xx - 0.5) * 2) ** 2)
     known = A > 0.3
     I = np.where(known, I, ndimage.gaussian_filter(dilate(I, known), 3))
     # each lock is lit along its crown and darker at its edges
     crown = ndimage.gaussian_filter(A, (10, 10)); crown /= max(crown.max(), 1e-3)
-    I = 0.5 + contrast * ((I - I[known].mean()) * 1.4 + 0.16 * (crown - 0.6)) * ss(0.05, 0.4, yy)
+    I = 0.5 + contrast * ((I - I[known].mean()) * 1.4 + 0.16 * (crown - 0.6)) * ss(0.05 * (0.5 + 6 * root), 0.4 * (0.5 + 6 * root), yy)
     return np.clip(I, 0, 1), A
 
 
@@ -84,13 +84,13 @@ class Envelope:
         return np.stack([np.sin(az) * r, y + 0 * r, np.cos(az) * r + ZC], -1)
 
 
-def roughen(V, amp=0.008, ragged=0.03, seed=1):
+def roughen(V, amp=0.008, ragged=0.03, seed=1, crown=0.0):
     """Lumps in the mass and an uneven hem."""
     V = V.copy(); az = np.arctan2(V[:, 0], V[:, 2] - ZC)
     d = np.stack([np.cos(az), np.sin(az), V[:, 1] * 8], 1)
     n = (noise3(d * [1.6, 1.6, 1], 1.0, seed) - 0.5) * 2 + (noise3(d * [4, 4, 2], 1.0, seed + 5) - 0.5)
-    low = ss(0.40, 0.28, V[:, 1])
-    rad = norm(np.stack([V[:, 0], np.zeros(len(V)), V[:, 2] - ZC], 1))
+    low = lerp(crown, 1.0, ss(0.40, 0.28, V[:, 1]))
+    rad = norm(np.stack([V[:, 0], np.maximum(V[:, 1] - 0.33, 0) * (crown > 0), V[:, 2] - ZC], 1))
     V += rad * (n * amp * low)[:, None]
     hem = (noise3(np.stack([np.cos(az) * 3, np.sin(az) * 3, np.zeros(len(V))], 1), 1.0, seed + 9) - 0.5) * 2
     V[:, 1] += hem * ragged * ss(0.32, 0.2, V[:, 1])
@@ -98,10 +98,11 @@ def roughen(V, amp=0.008, ragged=0.03, seed=1):
 
 
 def shag(name, src, edit=None, n=768, tris=2600, count=70, width=0.045, span=(1.15, 3.14), drop=(0.0, 0.05), lift=0.012, wave=0.012,
-         contrast=1.6, seed=3, K=11, under=0.72, tint=0.6, lump=0.008, ragged=0.03, vary=0.03, trim=0.0, inset=0.0, hem=None, **kw):
-    """An imported style overlaid with `count` locks between the azimuths in `span` (0 is the face)."""
+         contrast=1.6, seed=3, K=11, under=0.72, tint=0.6, lump=0.008, ragged=0.03, vary=0.03, trim=0.0, inset=0.0, hem=None, tousle=0.0, **kw):
+    """An imported style overlaid with `count` locks between the azimuths in `span` (0 is the face).
+    tousle gathers the locks into larger wandering groups, layers their lengths and roughens the crown."""
     rng = np.random.default_rng(seed)
-    hm, meta = hair.imported(name, src, tris=tris, n=n, edit=lambda V: roughen(edit(V) if edit else V, lump, ragged, seed), contrast=contrast, **kw)
+    hm, meta = hair.imported(name, src, tris=tris, n=n, edit=lambda V: roughen(edit(V) if edit else V, lump, ragged, seed, 0.5 * tousle), contrast=contrast, **kw)
     V, T, UV, tan, N, att = hm.shells[0]
     E = Envelope(V, T)
     # the shell draws in and up behind the face, leaving the outline to the locks
@@ -115,7 +116,7 @@ def shag(name, src, edit=None, n=768, tris=2600, count=70, width=0.045, span=(1.
     specs = [dict(clumps=3, count=800, pull=0.5, core=1.0, ends=(0.8, 1.0)), dict(clumps=3, count=600, pull=0.7, wave=0.05), dict(clumps=2, count=450, pull=0.8, wave=0.04, ends=(0.75, 1.0)),
              dict(clumps=4, count=160, pull=0.6, wave=0.07, core=0.0, ends=(0.6, 1.0))]
     for i, s in enumerate(specs):
-        I, A = lock_tile(tw, th, rng, **s); atlas[n:, i * tw:(i + 1) * tw] = np.stack([I, A], -1)
+        I, A = lock_tile(tw, th, rng, contrast=1 + 0.3 * tousle, root=lerp(0.08, 0.03, tousle), **s); atlas[n:, i * tw:(i + 1) * tw] = np.stack([I, A], -1)
     groom.save_hair(atlas, name, 85)
     uv0 = np.stack([UV[:, 0], 1 - (1 - UV[:, 1]) * n / AH], 1)
     att = att.copy(); att[:, 0] *= lerp(1.0, under, ss(0.40, 0.33, V[:, 1]))
@@ -123,6 +124,8 @@ def shag(name, src, edit=None, n=768, tris=2600, count=70, width=0.045, span=(1.
     Vs, Ts, Us, Ds, Ns, As = [V], [T], [uv0], [tan], [N], [att]
     L1, L2 = [hm.lods[0]], [hm.lods[1]]
     off = len(V); top = E.y1 - 0.004
+    # groups of neighbouring locks share a drift, a wave and a length
+    G_ = rng.normal(0, 1, (14, 4))
     for i in range(count):
         layer = i / count                       # inner locks first
         sg = 1 if i % 2 else -1
@@ -136,15 +139,29 @@ def shag(name, src, edit=None, n=768, tris=2600, count=70, width=0.045, span=(1.
         q = np.linspace(0, 1, K)
         az0 = az1 * lerp(0.55, 0.9, rng.random()) if u < 0.6 else az1 - rng.uniform(0, 0.5)
         drift = rng.normal(0, 0.14); ph = rng.uniform(0, 6.28); fr = rng.uniform(5, 9)
+        gr = G_[int(u * 6.99) + (7 if sg > 0 else 0)]
+        swell, flick, sway = 0.0, 0.0, 0.06
+        if tousle:
+            drift = lerp(drift, gr[0] * 0.22 + drift * 0.5, tousle); ph = lerp(ph, gr[1] * 3 + ph * 0.15, tousle); fr = lerp(fr, 7 + gr[1], tousle)
+            y_end += tousle * 0.012 * np.clip(gr[2], -1.5, 1.5)
+            sway = 0.06 + 0.07 * tousle
+            swell = tousle * (0.004 + 0.006 * max(gr[3], -0.5)) * (0.4 + layer)
+            flick = tousle * rng.uniform(-0.008, 0.022) * (0.5 + layer)
+            # some outer locks stop short, in layers
+            if 0.5 < layer and not wisp and rng.random() < 0.25 * tousle: y_end += rng.uniform(0.04, 0.08)
+            # others begin lower down and cross over their neighbours
+            if layer > 0.6 and rng.random() < 0.35 * tousle: y_top -= rng.uniform(0.03, 0.08); drift += rng.normal(0, 0.2)
 
         def path(s):
-            return sg * (lerp(az0, az1, ss(0, 0.45, s)) + drift * s + 0.06 * np.sin(s * fr + ph) * s), lerp(y_top, y_end, s)
+            return sg * (lerp(az0, az1, ss(0, 0.45, s)) + drift * s + sway * np.sin(s * fr + ph) * s), lerp(y_top, y_end, s)
         # walk down the envelope at an even pace
         s60 = np.linspace(0, 1, 60); P = E.at(*path(s60))
         arc = np.r_[0, np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))]
         a, y = path(np.interp(q * arc[-1], arc, s60))
-        h = lerp(-0.008, 0.007, layer) * ss(0.1, 0.55, q) - 0.004 * (1 - ss(0, 0.4, q))
-        h = h + lift * rng.uniform(-0.3, 1.3) * ss(0.5, 1.0, q) * (1.6 if wisp else 1) + wave * 0.6 * np.sin(q * fr + ph * 2) * ss(0.3, 0.7, q)
+        r0 = lerp(1.0, 0.55, tousle)
+        h = lerp(-0.008, 0.007, layer) * ss(0.1 * r0, 0.55 * r0, q) - 0.004 * (1 - ss(0, 0.4 * r0, q))
+        h = h + lift * rng.uniform(-0.3, 1.3) * ss(0.5, 1.0, q) * (1.6 if wisp else 1) + wave * 0.6 * np.sin(q * fr + ph * 2) * ss(0.3 * r0, 0.7 * r0, q)
+        h = h + swell * ss(0.05, 0.3, q) + flick * ss(0.7, 1.0, q) ** 1.5
         P = E.at(a, y, h)
         # over the shoulders and down the back
         zb = np.interp(P[:, 1], [0.0, 0.1, 0.14, 0.18, 0.24], [-0.15, -0.14, -0.125, -0.10, -0.06]) * (1 - 0.4 * ss(0.08, 0.2, np.abs(P[:, 0])))
@@ -153,16 +170,16 @@ def shag(name, src, edit=None, n=768, tris=2600, count=70, width=0.045, span=(1.
         D = norm(np.gradient(P, axis=0))
         O = P - [0, 0.30, ZC]; O[:, 1] = np.maximum(O[:, 1], 0) * 1.2; O = norm(O)
         Sd = norm(np.cross(D, O)); O = norm(np.cross(Sd, D))
-        roll = rng.normal(0, 0.18)
+        roll = rng.normal(0, 0.18 + 0.08 * tousle)
         Sd, O2 = norm(Sd * np.cos(roll) + O * np.sin(roll)), norm(O * np.cos(roll) - Sd * np.sin(roll))
         w = width * rng.uniform(0.7, 1.3) * (0.8 if wisp else 1.15 if layer < 0.4 else 1.0)
         w = (w * lerp(0.5, 1, ss(0, 0.4, q)) * (1 - 0.3 * ss(0.6, 1, q)))[:, None, None]
         c = np.array([-1.0, 0, 1])[None, :, None]
-        G = P[:, None] + Sd[:, None] * c * w / 2 - O2[:, None] * c ** 2 * w * 0.18
-        GN = norm(O[:, None] * 0.8 + (O2[:, None] + Sd[:, None] * c * 0.6) * (0.45 * ss(0.1, 0.5, q))[:, None, None])
+        G = P[:, None] + Sd[:, None] * c * w / 2 - O2[:, None] * c ** 2 * w * (0.18 + 0.1 * tousle)
+        GN = norm(O[:, None] * 0.8 + (O2[:, None] + Sd[:, None] * c * 0.6) * ((0.45 + 0.25 * tousle) * ss(0.1 * r0, 0.5 * r0, q))[:, None, None])
         uu = np.array([0.03, 0.5, 0.97]); uu = uu[::-1] if rng.random() < 0.5 else uu
         U, Vv = np.meshgrid((kind + uu) / 4, 1 - (n + 2 + q * (th - 4)) / AH)
-        shade = lerp(0.75, (lerp(0.6, 0.9, layer) * rng.uniform(0.88, 1.1)) * lerp(0.9, 1.05, q)[:, None] * (1 - 0.12 * np.abs(c[..., 0])), ss(0.1, 0.45, q)[:, None])
+        shade = lerp(0.75, (lerp(0.6 - 0.1 * tousle, 0.9, layer) * rng.uniform(0.88 - 0.06 * tousle, 1.1)) * lerp(0.9, 1.05, q)[:, None] * (1 - (0.12 + 0.13 * tousle) * np.abs(c[..., 0])), ss(0.1 * r0, 0.45 * r0, q)[:, None])
         full = lambda v: np.broadcast_to(v, shade.shape)
         A4 = np.stack([shade, full(rng.random()), full(tint * rng.random() * lerp(0.3, 1, q)[:, None]), full(ss(0.0, 0.4, q)[:, None])], -1)
 

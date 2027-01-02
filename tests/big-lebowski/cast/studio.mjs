@@ -4,11 +4,11 @@
 //   node tests/big-lebowski/cast/studio.mjs turn dude out.jpg
 //   node tests/big-lebowski/cast/studio.mjs face dude,walter out.jpg [--moods calm,joy,angry] [--yaws 0,1.5,3.1]
 //   node tests/big-lebowski/cast/studio.mjs grid dude,walter,... out.jpg [--cols 6]
-//   node tests/big-lebowski/cast/studio.mjs poses dude sit,sitStool,drink out.jpg [--hold drink] [--at 0.5]
-//   node tests/big-lebowski/cast/studio.mjs strip dude bowl out.jpg [--n 8] [--yaw 1.2] [--over sit]
+//   node tests/big-lebowski/cast/studio.mjs poses dude sit,sitStool:seat=0.7,drink@walter out.jpg [--hold drink] [--at 0.5]
+//   node tests/big-lebowski/cast/studio.mjs strip dude bowl,drink+beer@walter out.jpg [--n 8] [--yaw 1.2] [--over sit]
 //   node tests/big-lebowski/cast/studio.mjs walk dude walk,run out.jpg
 // A model written dude+mop or dude++goatee tries another hairstyle or beard.
-//   node tests/big-lebowski/cast/studio.mjs props dude case,pistol:aim out.jpg
+//   node tests/big-lebowski/cast/studio.mjs props dude case,pistol:aim,sheet:sit:offer@walter out.jpg [--near 1]
 // Common: --q high|low  --set lot  --look day  --inside lit  --size 480x640
 import fs from 'node:fs';
 import os from 'node:os';
@@ -20,7 +20,7 @@ const args = process.argv.slice(2);
 const opt = (k, d) => { const i = args.indexOf('--' + k); return i < 0 ? d : args.splice(i, 2)[1]; };
 const o = { q: opt('q', 'high'), set: opt('set', 'lot'), look: opt('look', 'day'), inside: opt('inside', undefined), yaw: +opt('yaw', 0.5), gap: +opt('gap', 0.95), cols: +opt('cols', 0),
   n: +opt('n', 8), at: +opt('at', 0.5), hold: opt('hold', null), over: opt('over', null), moods: opt('moods', ''), size: opt('size', ''), params: JSON.parse(opt('params', '{}')),
-  speed: +opt('speed', 1.5), zoom: +opt('zoom', 1), spot: opt('spot', 'start'), talk: !!opt('talk', ''), yaws: opt('yaws', ''), eval: opt('eval', '') };
+  speed: +opt('speed', 1.5), zoom: +opt('zoom', 1), spot: opt('spot', 'start'), talk: !!opt('talk', ''), yaws: opt('yaws', ''), near: !!opt('near', ''), eval: opt('eval', '') };
 const [mode, who, a3, a4] = args;
 const out = ['line', 'turn', 'face', 'grid'].includes(mode) ? a3 : a4;
 const list = who.split(','), moves = a3.split(',');
@@ -90,6 +90,10 @@ await page.evaluate(async o => {
     const y = f.animal ? f.hip * 1.1 : Math.max(0.5, p.y - base.y) + Math.max(0, zoom - 1) * 0.6;
     S.cam(x, y, z, (f.animal ? 1.25 : 4.6) / zoom, yaw, f.animal ? 0.25 : 0.3);
   };
+  S.near = (f, yaw = 0, zoom = 1) => {
+    const p = f.held?.G.kind === 'worn' ? f.bonePos('head') : f.bonePos('handR').lerp(f.bonePos('head'), 0.35), d = [p.x - base.x, p.z - base.z];
+    S.cam(d[0] * right[0] + d[1] * right[1], p.y - base.y, d[0] * fwd[0] + d[1] * fwd[1], 1.8 / zoom, yaw, 0.25);
+  };
   S.close = (f, yaw = 0.3, zoom = 1) => {
     const p = f.bonePos('head'), d = [p.x - base.x, p.z - base.z];
     S.cam(d[0] * right[0] + d[1] * right[1], p.y - base.y + 0.07, d[0] * fwd[0] + d[1] * fwd[1], 0.85 / zoom, yaw, 0.03);
@@ -132,21 +136,26 @@ if (mode === 'line') {
   }, [id, m, o, y]);
   cols ||= o.yaws ? yaws.length : moods.length > 1 ? moods.length : Math.min(6, list.length);
 } else if (mode === 'poses') {
-  for (const m of moves) await shot(m, async (S, [id, m, o]) => {
-    S.clear(); const f = await S.add(id, 0, o.yaw); S.frame(f, 0, o.zoom); S.pose(f, m, o.at); S.frame(f, 0, o.zoom); f.update(0.02);
-  }, [who, m, o]);
+  // each item is move[:k=0.5;m=2][@model]
+  for (const m of moves) { const [spec, id = who] = m.split('@'), [mv, ps = ''] = spec.split(':'), v = Object.fromEntries(ps.split(';').filter(Boolean).map(s => s.split('=')).map(([a, b]) => [a, +b]));
+    await shot(m, async (S, [id, m, v, o]) => {
+    S.clear(); const f = await S.add(id, 0, o.yaw); Object.assign(f.params, v); S.frame(f, 0, o.zoom); S.pose(f, m, o.at); S.frame(f, 0, o.zoom); f.update(0.02);
+  }, [id, mv, v, o]); }
   cols ||= Math.min(6, moves.length);
 } else if (mode === 'strip') {
-  for (const m of moves) for (let i = 0; i < o.n; i++) await shot(`${m} ${i + 1}/${o.n}`, async (S, [id, m, u, o]) => {
-    S.clear(); const f = await S.add(id, 0, o.yaw); S.frame(f, 0, o.zoom);
+  // each item is move[+prop][@model]
+  for (const item of moves) for (let i = 0; i < o.n; i++) { const [spec, id = who] = item.split('@'), [m, n] = spec.split('+'); await shot(`${m} ${i + 1}/${o.n}`, async (S, [id, m, n, u, o]) => {
+    S.clear(); const f = await S.add(id, 0, o.yaw); if (n) await S.hold(f, n); S.frame(f, 0, o.zoom);
     S.pose(f, m, u);
     S.frame(f, 0, o.zoom); f.update(0.02);
-  }, [who, m, i / (o.n - 1) * 0.98 + 0.01, o]);
+  }, [id, m, n || null, i / (o.n - 1) * 0.98 + 0.01, o]); }
   cols ||= o.n;
 } else if (mode === 'props') {
-  for (const m of moves) { const [n, mv = 'idle'] = m.split(':'); await shot(m, async (S, [id, n, mv, o]) => {
-    S.clear(); const f = await S.add(id, 0, o.yaw); await S.hold(f, n); S.frame(f, 0, o.zoom); S.pose(f, mv, o.at); S.frame(f, 0, o.zoom); f.update(0.02);
-  }, [who, n, mv, o]); }
+  // each item is prop[:move[:overlay[:k=0.5]]][@model]
+  for (const m of moves) { const [spec, id = who] = m.split('@'), [n, mv = 'idle', ov, ps = ''] = spec.split(':'), v = Object.fromEntries(ps.split(';').filter(Boolean).map(s => s.split('=')).map(([a, b]) => [a, +b])); await shot(m, async (S, [id, n, mv, ov, v, o]) => {
+    S.clear(); const f = await S.add(id, 0, o.yaw); Object.assign(f.params, v); await S.hold(f, n); if (ov) f.setOverlay(ov); S.frame(f, 0, o.zoom); S.pose(f, mv, o.at);
+    if (o.near) S.near(f, 0, o.zoom); else S.frame(f, 0, o.zoom); f.update(0.02);
+  }, [id, n, mv, ov || null, v, o]); }
   cols ||= Math.min(6, moves.length);
 } else if (mode === 'walk') {
   for (const m of moves) for (let i = 0; i < o.n; i++) await shot(`${m} ${i + 1}`, async (S, [id, m, u, o]) => {

@@ -8,7 +8,7 @@ export const TUNING = {
   dartEvery: [0.35, 2.6],
   dartAmp: 0.05,           // radians
   gazeSide: 0.32, gazeUp: 0.1, gazeDown: 0.2, // radians the eyes may turn, eased toward
-  lodDist: [4.5, 14],      // camera distance for LOD 1 and 2 (at a 50 degree lens)
+  lodDist: [2.6, 11],      // camera distance for LOD 1 and 2 (at a 50 degree lens); the fullest mesh is kept for near views
   crowdFree: 5,            // people on stage before detail is drawn in
   crowdFloor: 0.55,        // the most a crowd shortens those distances
   closeDist: 2.6,          // nearer than this, faces use full detail even on lower tiers

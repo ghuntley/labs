@@ -323,3 +323,204 @@ def pencil(name, seed=8):
         return np.minimum(0.0016 * (1 - 0.5 * u ** 2) - np.abs(y - c), np.minimum(0.027 - x, x - 0.0015))
     return Beard(line, lambda P, e: 0.0004 + 0 * e, lambda P: np.stack([np.sign(P[:, 0]), -0.6 * np.ones(len(P)), 0 * P[:, 0]], 1), lambda P: 0.003 + 0 * P[:, 0], seed,
                  tex=512, strands=5000, clumps=200, fill=0.9, most=0.97, cards=0, tris=500, fade=0.0008, solid=0.0012, wobble=0.0004, over=0.0005, shade=0.5).build(name)
+
+
+# ------------------------------------------------------------------ an unkempt full beard with feathered edges
+def tuft_strip(n, seed=11):
+    """Eight tufts for a full beard: 0-2 full locks, 3-4 loose locks, 5-6 sparse edge hairs, 7 flyaways."""
+    rng = np.random.default_rng(seed); S = 2; tw = n // 8; th = n // 4; W, H = tw * S, th * S; K = 24
+    out = np.zeros((th, n, 2)); t = np.linspace(0, 1, K)[None]
+    # count, clumps, pull, wave, ends, core, width
+    specs = [(220, 3, 0.45, 0.03, (0.6, 1.0), 0.4, 1.3), (200, 2, 0.55, 0.035, (0.6, 1.0), 0.35, 1.3), (200, 4, 0.4, 0.03, (0.55, 1.0), 0.35, 1.3),
+             (100, 3, 0.5, 0.04, (0.5, 1.0), 0.0, 1.3), (80, 2, 0.55, 0.05, (0.5, 1.0), 0.0, 1.3),
+             (45, 4, 0.25, 0.04, (0.45, 1.0), 0.0, 1.3), (30, 3, 0.3, 0.05, (0.5, 1.0), 0.0, 1.3), (12, 3, 0.2, 0.08, (0.6, 1.0), 0.0, 1.2)]
+    for k, (cnt, cl, pull, wave, ends, core, wid) in enumerate(specs):
+        cx = np.linspace(0.3, 0.7, cl) + rng.normal(0, 0.03, cl); cph = rng.uniform(0, 6.28, cl); cend = rng.uniform(*ends, cl); cval = rng.normal(0, 0.06, cl)
+        x0 = np.clip(rng.normal(0.5, 0.17, cnt), 0.1, 0.9); ci = np.argmin(np.abs(x0[:, None] - cx[None]) + rng.uniform(0, 0.12, (cnt, cl)), 1)
+        y1 = np.clip(lerp(rng.uniform(*ends, cnt), cend[ci], 0.5) + rng.normal(0, 0.07, cnt) - 0.25 * (np.abs(x0 - 0.5) * 2) ** 2, 0.4, 0.98)
+        y0 = rng.random(cnt) ** 1.5 * 0.25
+        y = y0[:, None] + (y1 - y0)[:, None] * t
+        x = lerp(x0[:, None], cx[ci][:, None], np.clip(pull * ss(0.1, 1.0, t) * rng.uniform(0.6, 1.2, (cnt, 1)), 0, 0.95))
+        x = np.clip(x + wave * np.sin(y * 8 + cph[ci][:, None]) * (0.3 + y) + 0.4 * wave * np.sin(y * 11 + rng.uniform(0, 6.28, (cnt, 1))), 0.04, 0.96)
+        dep = rng.random(cnt); o = np.argsort(dep)
+        v = 0.5 + cval[ci] + rng.normal(0, 0.09, cnt) + (dep - 0.5) * 0.16
+        img = np.zeros((H, H, 3)); img[..., 0] = 0.45; acc = np.zeros((H, H))
+        groom._splat(np.stack([x * W, y * (H - 1)], -1)[o], np.full(cnt, K, np.int64), np.stack([v - 0.06, v + 0.06], 1)[o], rng.random(cnt), dep[o],
+                     wid * n / 768 * rng.uniform(0.7, 1.3, cnt), rng.uniform(0.7, 1.0, cnt), img, acc)
+        small = lambda a: cv2.resize(a[:, :W].astype(np.float32), (tw, th), interpolation=cv2.INTER_AREA).astype(float)
+        I, A = small(img[..., 0]), small(acc)
+        yy = (np.arange(th) / (th - 1))[:, None]; xx = (np.arange(tw) / (tw - 1))[None]
+        body = ndimage.gaussian_filter(A, (5, 3))
+        A = np.maximum(np.clip(A * (0.9 if core else 0.8), 0, 0.9 if core else 0.75), core * ss(0.3, 0.7, body) * (1 - ss(0.35, 0.7, yy)))
+        st = ndimage.gaussian_filter(rng.standard_normal(tw), 1.5); st /= st.std()
+        A *= ss(0.0, 0.4, yy - 0.06 - 0.06 * st[None] - 0.2 * (np.abs(xx - 0.5) * 2) ** 2) * ss(0.0, 0.15, xx) * ss(1.0, 0.85, xx) * ss(1.0, 0.7, yy)
+        known = A > 0.25
+        I = np.where(known, I, ndimage.gaussian_filter(dilate(I, known), 3))
+        crown = ndimage.gaussian_filter(A, 8); crown /= max(crown.max(), 1e-3)
+        I = 0.5 + (I - I[known].mean()) * 1.1 + 0.06 * (crown - 0.6)
+        out[:, k * tw:(k + 1) * tw] = np.stack([np.clip(I, 0, 1), A], -1)
+    return out
+
+
+class SoftBeard(Beard):
+    """A full beard whose edges thin out strand by strand over `feather` metres and whose volume is carried by layered tufts."""
+    FEATHER = 0.026
+
+    def __init__(self, line, tache, *a, **o):
+        self.body, self.tache = line, tache
+        super().__init__(lambda P: np.maximum(line(P), tache(P)), *a, **o)
+
+    def line(self, P):
+        wob = (fbm3(P, 90, 2, self.seed) - 0.5) * 0.012 + (fbm3(P, 300, 2, self.seed + 3) - 0.5) * 0.004
+        return np.minimum(np.maximum(self.body(P) + wob, self.tache(P) + wob * 0.3), lip_dist(P) + self.o['lipgap'])
+
+    def cover(self, P):
+        """How thickly hair grows: a long ramp over the cheeks and neck, a shorter one about the mouth."""
+        wob = (fbm3(P, 90, 2, self.seed) - 0.5) * 0.012 + (fbm3(P, 300, 2, self.seed + 3) - 0.5) * 0.004
+        c = np.maximum(ss(-self.FEATHER * 0.6, self.FEATHER, self.body(P) + wob), ss(-0.005, 0.004, self.tache(P) + wob * 0.2))
+        return c * ss(-0.002, 0.005, lip_dist(P) + self.o['lipgap'])
+
+    def bake(self):
+        o = self.o; rng = self.rng; n = o['tex']; S = 2; M = n * S; steps = 8; nc, ns = o['clumps'], o['strands']
+        C0 = self.cover(self.P); w = (C0 > 0.02) * (0.25 + C0) * self.dens(self.P)
+        pick = lambda m: self.P[rng.choice(len(w), m, p=w / w.sum())]
+        G0 = pick(nc); GL = self.length(G0) * rng.uniform(0.8, 1.2, nc)
+        P = pick(ns); _, gi = cKDTree(G0).query(P)
+        edge = self.cover(P)
+        L = lerp(self.length(P) * rng.uniform(0.6, 1.3, ns), GL[gi], 0.6) * lerp(0.6, 1.0, edge)
+        # strands are drawn straight down the unrolled face, so that none swirl under the chin
+        t = np.linspace(0, 1, steps + 1)[None]
+        q = self.px(P, M); gq = self.px(G0, M)
+        f = self.flow(P); side = np.cross([0, 1, 0], norm((P - self.win[0]) * [1, 0, 1]))
+        fx = (f * side).sum(1)
+        scale = M / (self.win[2] - self.win[1])
+        ang = np.arctan2(fx, 1.0) + rng.normal(0, o['jitter'], nc)[gi] + rng.normal(0, 0.12, ns)
+        ph = rng.uniform(0, 6.28, nc)[gi]; amp = rng.uniform(0.5, 1.5, nc)[gi][:, None] * o['wave']
+        ln = (L * scale)[:, None]
+        d = np.stack([np.sin(ang), np.cos(ang)], 1)[:, None]
+        s = np.stack([d[..., 1], -d[..., 0]], -1)
+        pull = ((gq[gi] - q) * [1, 0.3])[:, None] * (o['clump'] * t ** 1.3)[..., None]
+        SP = q[:, None] + d * (ln * t)[..., None] + s * (np.sin(t * 5 + ph[:, None]) * amp * ln * 0.3 * t)[..., None] + pull
+        dep = np.clip(rng.random(nc)[gi] * 0.7 + rng.random(ns) * 0.3, 0, 1); order = np.argsort(dep)
+        v = rng.normal(0, o['clump_var'], nc)[gi] + rng.normal(0, o['var'], ns) + (rng.random(ns) < o['grey']) * 0.2
+        val = np.stack([0.45 + v, 0.57 + v], 1) * (0.85 + 0.28 * dep)[:, None]
+        img = np.zeros((M, M, 3)); img[..., 0] = 0.45; acc = np.zeros((M, M))
+        groom._splat(SP[order], np.full(ns, steps + 1, np.int64), val[order], (0.5 * rng.random(nc)[gi] + 0.5 * rng.random(ns))[order], dep[order], (o['width'] * S * rng.uniform(0.7, 1.3, ns))[order],
+                     (0.7 * rng.uniform(0.6, 1.2, ns))[order], img, acc)
+        H = gnm.head(); tid, bw, _ = raster(np.c_[self.px(H.V, n), -np.linalg.norm(H.V - self.win[0], axis=1)], self.T, n, n)
+        idx = ndimage.distance_transform_edt(tid < 0, return_indices=True)[1]; tid, bw = tid[idx[0], idx[1]], bw[idx[0], idx[1]]
+        TP = (H.V[self.T[tid]] * bw[..., None]).sum(2).reshape(-1, 3)
+        C = self.cover(TP).reshape(n, n); lips = ss(-0.004, 0.0, lip_dist(TP)).reshape(n, n)
+        small = lambda a: cv2.resize(a.astype(np.float32), (n, n), interpolation=cv2.INTER_AREA).astype(float)
+        st, I = np.clip(small(acc) * 1.1, 0, 1), small(img[..., 0])
+        # toward the edge only the foremost strands remain, over a faint haze
+        r_ = small(img[..., 2]); r_ = np.clip((r_ - 0.2) / 0.6, 0, 1)
+        keep = ss(1.05 - C * 1.2 - 0.15, 1.05 - C * 1.2 + 0.15, r_)
+        haze = 0.6 * ss(0.05, 1.0, C) * ndimage.gaussian_filter(st, 3)
+        fill = o['fill'] * ss(0.7, 1.0, C)
+        cov = np.maximum(st * keep * lerp(0.4, 0.95, C), haze)
+        cov = np.clip(1 - (1 - cov) * (1 - fill), 0, 1) * o['most'] * lips * ss(0.0, 0.15, C)
+        rel = ndimage.gaussian_filter(st, 2) - ndimage.gaussian_filter(st, 10)
+        known = st > 0.2
+        I = np.where(known, I, ndimage.gaussian_filter(dilate(I, known), 3))
+        I = 0.5 + (I - I[known].mean()) * 1.15 + 0.3 * rel
+        return np.stack([np.clip(I, 0, 1), cov], -1)
+
+    def build(self, name, **meta):
+        o = self.o; n = o['tex']; H = gnm.head()
+        groom.save_hair(np.concatenate([self.bake(), tuft_strip(n)], 0), name, 88)
+        g = cut(G(H.V, self.T), self.line(H.V) + self.FEATHER * 0.6 + 0.006)
+        T = simplify(g.V, g.T, o['tris']); vid, inv = np.unique(T, return_inverse=True); T = inv.reshape(-1, 3)
+        P, N = self.snap(g.V[vid]); e = self.line(P); c = self.cover(P)
+        A = adjacency(T, len(P)); V = P + smooth(self.disp(P, N, e), A, 4)
+        N = norm(lerp(N, vnormals(V, T), 0.5)); F = self.flow(P); F = norm(F - N * (F * N).sum(1, keepdims=True))
+        uv = self.uv(P); hm = hair.HairMesh()
+        hm.shell(V, T, uv, F, N, o['shade'] + 0.08 * c, 1.0, 0.2 * c)
+        hm.lods = [simplify(V, T, max(150, int(len(T) * f)), uv, [0.5, 0.5]) for f in (0.5, 0.25)]
+        self.tufts(hm)
+        tiles = [(k / 8 + 0.004, 0.004, (k + 1) / 8 - 0.004, 0.2 - 0.004) for k in range(8)]
+        return hm, dict(tex=f'hair/{name}.webp', tiles=tiles, face=1, beard=1, **meta)
+
+    def tufts(self, hm):
+        o = self.o; rng = self.rng; K = 5; t = np.linspace(0, 1, K)
+        C0 = self.cover(self.P)
+
+        def pick(m, w):
+            i = rng.choice(len(w), m, p=w / w.sum()); return self.snap(self.P[i])
+
+        def lay(P, N, L, width, tiles, lift, free, shade, alpha_fade=0.9, layer=0):
+            e = self.line(P); D = self.disp(P, N, e); F = self.flow(P)
+            for j in range(len(P)):
+                p, nn = P[j], N[j]; l = L[j] * rng.uniform(0.75, 1.25)
+                fl = norm(F[j] + rng.normal(0, 0.15, 3))
+                # follow the skin at first, then fall free below the jaw
+                q = [p + D[j] * 0.6]; d = norm(fl - nn * (fl @ nn) * 0.8 + nn * 0.15)
+                hang = free * ss(0.225, 0.195, p[1])
+                for k in range(1, K):
+                    nxt = q[-1] + d * l / (K - 1)
+                    s, sn = self.snap(nxt[None]); s, sn = s[0], sn[0]
+                    want = s + self.disp(s[None], sn[None], self.line(s[None]))[0] * (0.7 + 0.35 * ss(0, 0.5, t[k])) + sn * lift * t[k]
+                    nxt = lerp(want, nxt, hang * ss(0.0, 0.6, t[k]))
+                    d = norm(lerp(norm(nxt - q[-1]), norm(np.array([-p[0] * 5, -1, 0.05])), 0.2 + 0.4 * hang))
+                    q.append(nxt)
+                q = np.array(q); dd = norm(np.gradient(q, axis=0))
+                out = norm(nn + [0, 0.15, 0.3]); out = norm(out - dd * (dd @ out)[:, None] * 0.8 + np.cross(dd, out) * rng.normal(0, 0.15))
+                w = width * rng.uniform(0.75, 1.3) * (0.8 + 0.2 * ss(0, 0.3, t)) * (1 - 0.3 * t ** 1.5)
+                hm.add(q, w, out, int(rng.choice(tiles)), rng.random(), o['tint'] * rng.random() * lerp(0.4, 1.0, t), alpha_fade, 2, 0.0, shade * 0.95 * rng.uniform(0.95, 1.05), layer)
+
+        x, y = np.abs(self.P[:, 0]), self.P[:, 1]
+        z = self.P[:, 2]
+        mouth = ss(0.03, 0.04, x) + ss(0.216, 0.205, y)
+        body = ss(0.85, 1.0, C0) * np.clip(mouth, 0, 1) * ss(0.175, 0.19, y) * ss(0.235, 0.21, y)
+        drop = o['drop']
+        L = lambda P: 0.016 + 0.008 * ss(0.25, 0.20, P[:, 1]) + drop * 0.6 * ss(0.22, 0.195, P[:, 1]) * ss(0.06, 0.02, np.abs(P[:, 0]))
+        P, N = pick(o['cards'], body); lay(P, N, L(P), 0.014, (0, 1, 2), 0.001, 0.6, 0.6)
+        P, N = pick(o['cards'] // 2, body * (0.3 + ss(0.24, 0.2, y))); lay(P, N, L(P) * 1.1, 0.013, (3, 4), 0.003, 0.7, 0.64, layer=1)
+        P, N = pick(30, body * ss(0.23, 0.2, y)); lay(P, N, L(P) * 1.25, 0.012, (7,), 0.005, 0.8, 0.66, layer=2)
+        # sparse hairs across the cheek line
+        P, N = pick(70, ((C0 > 0.3) & (C0 < 0.9)) * (y > 0.215) * (x > 0.036) * (z > 0.05) * 1.0); lay(P, N, np.full(70, 0.016), 0.012, (6, 7), 0.0006, 0.0, 0.58, layer=1)
+        # moustache, kept off the lips
+        P, N = pick(60, (self.tache(self.P) > 0.0) * (y > 0.24) * 1.0)
+        tm = np.linspace(0, 1, 4)
+        for p, nn in zip(P, N):
+            sg = np.sign(p[0]) or 1; u = abs(p[0]) / 0.034
+            l = (0.007 + 0.008 * u ** 1.5) * rng.uniform(0.8, 1.2)
+            d = norm([sg * (0.6 + 0.8 * u), -1.0, 0.1 - 0.5 * u])
+            q = p + nn * 0.0012 + d * (tm * l)[:, None] + nn * (0.0012 * np.sin(tm * 2.5))[:, None]
+            hm.add(q, 0.006 * rng.uniform(0.8, 1.2) * (1 - 0.3 * tm), np.tile(norm(nn + [0, 0.2, 0.2]), (4, 1)), int(rng.choice((3, 4, 5))), rng.random(),
+                   o['tint'] * rng.random(), 0.9, 2, 0.0, 0.62, 0)
+
+
+def shaggy_beard(name, seed=5, cheek=0.0, vol=0.007, drop=0.012, neck=0.022, cards=130, tint=0.5, **o):
+    """An unkempt full beard that thins gradually into the cheeks."""
+    def line(P):
+        x, y, z = np.abs(P[..., 0]), P[..., 1], P[..., 2]
+        th = np.arctan2(x, z - 0.02)
+        top = np.interp(th, [0, 0.2, 0.3, 0.45, 0.7, 0.95, 1.15, 1.28, 1.4], [0.238, 0.238, 0.238, 0.238, 0.245, 0.257, 0.272, 0.292, 0.298]) + cheek
+        bot = np.interp(th, [0, 0.4, 0.8, 1.2, 1.4], [0.165, 0.168, 0.176, 0.2, 0.218]) + (0.022 - neck)
+        f = np.minimum(np.minimum(top - y, y - bot), (1.40 - th) * 0.07)
+        return np.minimum(f, np.maximum((x - 0.02) * 2.5, (0.226 - y + 0.006 * ss(0.012, 0.0, x)) * 3))
+
+    tache = lambda P: np.minimum(tache_line(P, 0.036, 0.2525, 0.016), P[..., 2] - 0.10)
+    chin = lambda P: ss(0.225, 0.185, P[..., 1]) * ss(0.06, 0.02, np.abs(P[..., 0]))
+
+    def thick(P, e):
+        x, y = np.abs(P[:, 0]), P[:, 1]
+        v = vol * (0.35 + 0.65 * ss(0.27, 0.21, y)) * ss(-0.002, 0.025, e) * (1 - 0.5 * ss(0.03, 0.015, x) * ss(0.21, 0.222, y))
+        return v + 0.0018 * ss(0.236, 0.244, y) * ss(0.03, 0.015, x)
+
+    def push(P, e):
+        c = chin(P); return np.stack([-P[:, 0] * 0.08 * c, -drop * 0.45 * c, drop * 0.25 * c], 1)
+
+    def flow(P):
+        x, y, z = P.T; ax = np.abs(x); sg = np.sign(x)
+        up = ss(0.230, 0.238, y) * ss(0.04, 0.03, ax)
+        fx = sg * lerp(0.12 * ss(0.0, 0.03, ax) - 0.15 * ss(0.21, 0.18, y), 0.4 + 0.8 * ss(0.0, 0.022, ax), up)
+        return np.stack([fx, -np.ones_like(x), 0.25 * ss(0.08, 0.05, z)], 1)
+
+    length = lambda P: 0.012 + 0.014 * ss(0.26, 0.20, P[:, 1])
+    density = lambda P: 0.85 + 0.3 * fbm3(P, 150, 2, seed)
+    kw = dict(tex=768, strands=30000, clumps=700, clump=0.4, width=0.5, var=0.08, clump_var=0.06, jitter=0.12, wave=0.2, fill=0.95, most=0.97, cards=cards,
+              tris=1400, win=WIDE, push=push, density=density, shade=0.52, grey=0.02, lipgap=0.001, drop=drop, tint=tint)
+    kw.update(o)
+    return SoftBeard(line, tache, thick, flow, length, seed, **kw).build(name)

@@ -280,7 +280,7 @@ export class Figure {
     if (n === this.lod && hn === this.headLod) return; this.lod = n; this.headLod = hn;
     useLod(this.headPart.geo, this.headPart.L, hn);
     if (this.mouthPart) useLod(this.mouthPart.geo, this.mouthPart.L, hn);
-    for (const l of this.lods) { useLod(l.geo, l.L, l.head ? hn : n); if (l.cut) l.cut.w = hn === 0 ? 0.8 : 0.42; }
+    for (const l of this.lods) { useLod(l.geo, l.L, l.head ? hn : n); if (l.cut) l.cut.w = hn <= (l.softTo || 0) ? 0.8 : 0.42; }
     this.vis();
   }
   vis() {

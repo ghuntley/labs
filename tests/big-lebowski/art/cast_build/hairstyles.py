@@ -303,7 +303,7 @@ imp('eighties', 'elvs_daisy_hair', tris=3500, move=dict(y0=0.26, maxD=0.08))
 # ------------------------------------------------------------------ groomed for one character
 import beard
 style(lambda: beard.goatee(CUR), 'goatee')
-style(lambda: beard.full_beard(CUR, 5, cheek=0.004, vol=0.007, drop=0.012, neck=0.02, cards=220, hangn=140), 'fullbeard')
+style(lambda: beard.shaggy_beard(CUR, 5, cheek=0.01), 'fullbeard')
 style(lambda: beard.full_beard(CUR, 6, cheek=0.0, vol=0.004, drop=0.004, neck=0.018, cards=120, hangn=40, tex=512, tris=1000, strands=16000), 'shortbeard')
 style(lambda: beard.moustache(CUR, 7, w=0.038, top=0.254, droop=0.013, vol=0.006, hang=0.013, sweep=0.7, n=200), 'walrus')
 style(lambda: beard.moustache(CUR, 8, w=0.031, top=0.252, droop=0.005, vol=0.004, hang=0.006, n=90), 'tache')
@@ -335,7 +335,6 @@ def swept_back(fn, k=1.0):
     return e
 
 
-
 def shaggy(name, src, move=None, **kw):
     def f():
         import shag
@@ -347,7 +346,7 @@ def shaggy(name, src, move=None, **kw):
     STYLES[name] = f
 
 
-shaggy('dude', 'elvs_short_daisy_hair', edit=swept_back(cut_to(0.27, 1.5, 0.98, 0.0, 0.92), 0.9), cut=lambda V: V[:, 1] - 0.2, count=110, width=0.042, hem=(0.16, 0.13), drop=(0.0, 0.035), lift=0.014, wave=0.016, lump=0.01, ragged=0.03, vary=0.06, trim=0.02, inset=0.08, K=13, move=dict(y0=0.27, maxD=0.06))
+shaggy('dude', 'elvs_short_daisy_hair', edit=swept_back(cut_to(0.27, 1.5, 0.98, 0.0, 0.92), 0.9), cut=lambda V: V[:, 1] - 0.2, count=120, width=0.044, hem=(0.16, 0.13), drop=(0.0, 0.035), lift=0.014, wave=0.018, lump=0.011, ragged=0.03, vary=0.05, trim=0.0, inset=0.08, K=13, tousle=0.75, move=dict(y0=0.27, maxD=0.06))
 imp('maude', 'toigo_curled_under_bob_with_bangs', tris=4000, n=768)
 imp('bunny', 'culturalibre_hair_17', tris=4500, n=768, move=dict(y0=0.26, maxD=0.07))
 shaggy('uli', 'long01', edit=swept_back(cut_to(0.25, 0.55, 1.02, 0.0, 0.95), 0.8), count=70, width=0.045, drop=(0.0, 0.04), lift=0.006, wave=0.004, seed=8, trim=0.04, inset=0.08, K=13, move=dict(y0=0.26, maxD=0.05))

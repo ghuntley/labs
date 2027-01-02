@@ -24,10 +24,8 @@ def shi(name, src, body='m_avg', **kw):
 
 
 no_skirt = lambda F, P: P[:, 1] > F.y(0.95)
-# open outer layers hide only the arms inside their sleeves
-arms_only = lambda F, P: np.abs(P[:, 0]) > F.J['upperArmL'][0] + 0.06
-# ...or everything but the strip that shows down the open front
-backed = lambda F, P: (np.abs(P[:, 0]) > F.J['upperArmL'][0] + 0.06) | ((P[:, 1] > F.y(1.0)) & (P[:, 1] < F.y(1.5)) & ((P[:, 2] < zc(F)) | (np.abs(P[:, 0]) > 0.13 * F.s)))
+# open outer layers hide everything they cover but the strip that shows down the open front
+backed = lambda F, P: (np.abs(P[:, 0]) > F.J['upperArmL'][0] + 0.06) | ((P[:, 1] > F.y(0.98)) & ((P[:, 2] < zc(F)) | (np.abs(P[:, 0]) > 0.12 * F.s)))
 light = lambda c: ss(0.35, 0.5, lum(c))
 
 def add(name, body, fn, **opt): ITEMS[name] = ('wear', body, fn, opt)
@@ -118,7 +116,7 @@ def belted(F, y=1.03, h=0.038, ease=0.022, pouches=()):
 # ================================================================== the Dude
 D = 'm_dude'
 add('d_inner', D, lambda F, n: tee(F, n, 0.88, 0.0, 0.010, v=0.08, seed=102, tris=1800, paint=p_grime(0.12, 3)))
-add('d_hoodie', D, lambda F, n: hoodie(F, n, 0.85, 0.024, 0.055, 0.085, 103), hide=backed)
+add('d_hoodie', D, lambda F, n: hoodie(F, n, 0.85, 0.024, 0.055, 0.085, 103, puff=0.45), hide=backed)
 add('d_shorts', D, lambda F, n: shorts(F, n, 0.82, 0.98, 0.012, 104))
 add('sandals', D, lambda F, n: sandals(F, n), hide=False, keep=True, nomap=True)
 
@@ -135,7 +133,7 @@ add('n_shirt', Dn, lambda F, n: shirt(F, n, 0.9, 0.65, 0.012, 121, tucked=True, 
 add('n_slacks', Dn, lambda F, n: slacks(F, n, 1.04, 1.97, 0.016, 122))
 
 # ================================================================== the Dude's other clothes
-OPEN = dict(hide=arms_only)
+OPEN = dict(hide=backed)
 add('d_tank', D, lambda F, n: tank(F, n, 0.86, 0.012, 131, 2200))
 add('d_robe', D, lambda F, n: robe(F, n, 0.42, 0.034, 0.05, 0.07, 132, 1.75, tris=3500), hide=backed)
 add('d_raglan', D, lambda F, n: tee(F, n, 0.88, 0.7, 0.013, seed=133, trim=1, paint=p_raglan(F)))
@@ -144,7 +142,7 @@ add('d_yellow', D, lambda F, n: blouson(F, n, 0.93, 0.028, 0.06, 135), hide=back
 add('d_cardigan', D, lambda F, n: cardigan(F, n, 0.84, 0.03, 0.055, 0.085, 136, p_cowichan(F, 0.84)), hide=backed)
 add('d_onesie', D, lambda F, n: onesie(F, n, -0.01, 1.95, 0.012, 137, 5000, p_pockets(F, [(0.1, 1.32, 0.1, 0.11)], 0), col=False, v=0.08, front=0.03, loose=0.6, baggy=0.012))
 add('d_shirt', D, lambda F, n: shirt(F, n, 0.88, 0.65, 0.016, 138, v=0.1, pockets=1, flap=0))
-add('d_bowl', D, lambda F, n: shirt(F, n, 0.88, 0.65, 0.016, 139, v=0.09, cslot=2, pockets=0, paint=p_bowl(F, 0.13, 0.16, 1.40)))
+add('d_bowl', D, lambda F, n: shirt(F, n, 0.88, 0.65, 0.016, 139, v=0.09, cslot=2, pockets=0, paint=p_bowl(F, 0.13, 0.16, 1.40), n_=1024))
 add('d_trunks', D, lambda F, n: shorts(F, n, 0.85, 0.97, 0.008, 140, tris=1800, n_=256, flare=0.004))
 
 # ================================================================== Walter's other clothes
@@ -201,9 +199,9 @@ add('coverall', M, lambda F, n: onesie(F, n, 1.95, 1.95, 0.016, 176, 5000, paint
 add('bodysuit', 'm_lean', lambda F, n: bodysuit(F, n, rise=0.03))
 add('labcoat', M, lambda F, n: coat(F, n, hem_y=0.55, waist=1.06, ease=0.024, flare=0.05, gap=0.4, open_front=0.05, v=0.14, vw=0.08, lapel=0.06, lapel_len=0.26,
                                     col=dict(height=0.035, flare=0.01, gap=0.7, fold=0.04), seed=178, famp=0.01, tris=3200, rows=10, cols=40, sim=(5, 12),
-                                    paint=p_pockets(F, [(0.11, 1.30, 0.1, 0.1)])), hide=arms_only)
+                                    paint=p_pockets(F, [(0.11, 1.30, 0.1, 0.1)])), hide=backed)
 add('longcoat', 'm_lean', lambda F, n: coat(F, n, hem_y=0.40, waist=1.06, ease=0.024, flare=0.07, gap=0.45, open_front=0.05, v=0.12, vw=0.08, lapel=0.07, lapel_len=0.28, peak=0.4,
-                                            col=dict(height=0.045, flare=0.015, gap=0.7, fold=0.045), seed=179, famp=0.012, tris=3500, rows=12, cols=44, sim=(6, 14)), hide=arms_only)
+                                            col=dict(height=0.045, flare=0.015, gap=0.7, fold=0.045), seed=179, famp=0.012, tris=3500, rows=12, cols=44, sim=(6, 14)), hide=backed)
 
 # ================================================================== leads
 add('s_shirt', 'm_lean', lambda F, n: shirt(F, n, 0.9, 1.95, 0.01, 180, tucked=True, v=0.0, camp=False, western=True, tris=3400))
@@ -211,7 +209,7 @@ add('s_vest', 'm_lean', lambda F, n: waistcoat(F, n, 0.95, 0.024, 181, fringe=Tr
 acc('bolo', 'm_lean', bolo)
 add('s_jeans', 'm_lean', lambda F, n: slacks(F, n, 1.03, 1.98, 0.012, 182, crease=False, flare=0.012, tris=3000))
 add('l_coat', 'm_heavy', lambda F, n: coat(F, n, hem_y=0.45, waist=1.06, ease=0.03, flare=0.06, gap=0.4, open_front=0.06, v=0.16, vw=0.09, lapel=0.08, col=dict(height=0.04, flare=0.012, gap=0.7, fold=0.045),
-                                           seed=183, famp=0.01, tris=3500, rows=12, cols=44, sim=(6, 14), btn=3), hide=arms_only)
+                                           seed=183, famp=0.01, tris=3500, rows=12, cols=44, sim=(6, 14), btn=3), hide=backed)
 add('l_smoking', 'm_heavy', smoking)
 add('l_shirt', 'm_heavy', lambda F, n: shirt(F, n, 0.9, 0.0, 0.008, 184, tucked=True, v=0.1, camp=False, pockets=0, tris=1600, n_=256))
 acc('scarf', 'm_heavy', lambda F: scarf(F, 0.04))
@@ -256,7 +254,7 @@ add('f_tutu', Fl, tutu, hide=False, keep=True)
 # Maude
 add('m_dress', Fl, lambda F, n: dress(F, n, 0.45, 1.08, 0.0, 0.008, 0.03, False, 220, front=0.03, folds=0.4, famp=0.005, skease=0.008, follow=0.9), hide=no_skirt)
 add('m_coat', Fl, lambda F, n: coat(F, n, hem_y=0.42, waist=1.08, ease=0.028, flare=0.14, gap=0.5, open_front=0.06, v=0.12, vw=0.08, lapel=0.07, col=dict(height=0.04, flare=0.012, gap=0.7, fold=0.045),
-                                    seed=221, famp=0.012, tris=3500, rows=12, cols=44, sim=(6, 14), btn=3), hide=arms_only)
+                                    seed=221, famp=0.012, tris=3500, rows=12, cols=44, sim=(6, 14), btn=3), hide=backed)
 add('m_robe', Fl, lambda F, n: robe(F, n, 0.12, 0.02, seed=222, sleeve=1.8, tris=3500, closed=True, flare=0.08, v=0.13), hide=lambda F, P: P[:, 1] > F.y(0.6))
 add('m_work', Fl, lambda F, n: onesie(F, n, 1.5, 1.9, 0.012, 223, 5000, p_spatter(), v=0.06, belt_=False, loose=0.4))
 acc('harness', Fl, lambda F: harness(F, 0.026))

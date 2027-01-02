@@ -123,14 +123,17 @@ def shirt(F, n, hem=0.90, sleeve=0.65, ease=0.014, seed=2, tucked=False, v=0.09,
 def p_bowl(F, x0=0.07, x1=0.13, yoke=1.39, sleeves=False, back=True):
     """Bowling-shirt colour blocking in the second colour: vertical panels and a back yoke."""
     def p(B):
-        C = B.C; x, y, z = B.P.T; s = F.s; fr = frontm(B, F); bk = backm(B, F)
-        k = fr & (C['ax'] > x0 * s) & (C['ax'] < x1 * s)
-        if back: k = k | (bk & (y > F.y(yoke) - 0.05 * s * np.exp(-(x / 0.08) ** 2)))
-        if sleeves: k = k | (B.main & (C['arm'] > 0.5))
-        B.mask = np.maximum(B.mask, k * 1.0)
-        w = max(0.0012, B.texel)
+        C = B.C; x, y, z = B.P.T; s = F.s; fr = frontm(B, F)
+        w = max(0.0012, B.texel); e1 = B.texel
+        k = fr * ss(-e1, e1, C['ax'] - x0 * s) * ss(-e1, e1, x1 * s - C['ax'])
+        # the yoke ends cleanly at the shoulder seam and the armholes
+        sh = F.J['upperArmL']; bk = B.main & (z < sh[2] + 0.03 * s) & (C['ta'] < 0.3)
+        yd = y - (F.y(yoke) - 0.05 * s * np.exp(-(x / 0.08) ** 2)); xd = sh[0] - 0.005 - C['ax']
+        if back: k = np.maximum(k, bk * ss(-e1, e1, np.minimum(yd, xd)))
+        if sleeves: k = np.maximum(k, (B.main & (C['arm'] > 0.5)) * 1.0)
+        B.mask = np.maximum(B.mask, k)
         for e in (x0, x1): B.seam(np.where(fr, C['ax'] - e * s, 1), w, 0.001, 0.0)
-        B.seam(np.where(bk, y - (F.y(yoke) - 0.05 * s * np.exp(-(x / 0.08) ** 2)), 1), w, 0.001, 0.0)
+        if back: B.seam(np.where(bk & (xd > 0), yd, 1), w, 0.001, 0.0)
     return p
 
 
@@ -154,7 +157,7 @@ def tank(F, n, hem=0.92, ease=0.008, seed=4, tris=3000, front=0.09, inset=0.03, 
 
 
 # ------------------------------------------------------------------ layers
-def hood(F, g, slot=0, size=1.0, gap=0.7):
+def hood(F, g, slot=0, size=1.0, gap=0.7, puff=1.0):
     """A hood lying down on the shoulders and upper back."""
     s = F.s * size; nk = F.nk['c']; S = surf(g)
     base, T = neck_base(F, g, 36, gap)
@@ -163,14 +166,14 @@ def hood(F, g, slot=0, size=1.0, gap=0.7):
     rows = []
     for t in np.linspace(0, 1, 12):
         L = (0.03 + 0.17 * bk ** 0.8) * s
-        out = (0.02 + 0.05 * bk) * s * np.sin(np.pi * min(t * 1.1, 1)) + 0.012 * s
-        up = 0.035 * s * np.sin(np.pi * min(t * 2.2, 1)) * (0.5 + 0.5 * bk)
-        q = base + D * (out + L * 0.35 * t)[:, None]
+        out = (0.02 + 0.05 * bk) * s * puff * np.sin(np.pi * min(t * 1.1, 1)) + 0.012 * s
+        up = 0.035 * s * puff * np.sin(np.pi * min(t * 2.2, 1)) * (0.5 + 0.5 * bk)
+        q = base + D * (out + L * 0.35 * t * (0.5 + 0.5 * puff))[:, None]
         q[:, 1] += up - L * ss(0.25, 1.0, t) * (0.4 + 0.6 * bk)
         q[:, 0] *= 1 - 0.35 * bk * t
         rows.append(q)
     P = np.array(rows)
-    flat = P.reshape(-1, 3); flat = S.push_out(flat, 0.012); flat = F.mS.push_out(flat, 0.03)
+    flat = P.reshape(-1, 3); flat = S.push_out(flat, 0.012); flat = F.mS.push_out(flat, 0.03 * (0.5 + 0.5 * puff))
     P = ndimage.gaussian_filter(flat.reshape(P.shape), (0.8, 1.0, 0), mode='nearest')
     h = grid(P, slot=slot); h = orient(h, np.array([0, nk[1] - 0.1, nk[2]]))
     h = solidify(h, 0.006)
@@ -185,12 +188,12 @@ def shoulder_fit(F, k=0.5):
     return lambda C: -k * ss(F.y(1.30), F.y(1.46), C['y'])
 
 
-def hoodie(F, n, hem=0.86, ease=0.022, w0=0.05, w1=0.08, seed=5, tris=4000, n_=512):
+def hoodie(F, n, hem=0.86, ease=0.022, w0=0.05, w1=0.08, seed=5, tris=4000, n_=512, puff=1.0):
     """Open zip hoodie. slots: 0 fleece, 1 ribbing, 2 zip and cords."""
     s = F.s; fit = shoulder_fit(F, ease * 0.45)
     ez = ease_fn(ease, ease * 0.6, extra=lambda C: fit(C) + 0.006 * ss(0.8, 1.7, C['ta']) * ss(0.3, 0.7, C['arm']) - 0.008 * ss(1.72, 1.85, C['ta']) * ss(0.3, 0.7, C['arm']))
     g = top(F, hem, 1.95, ez, 1.0, 0.8, 0.9, seed, tris, field=gapf(F, w0 * s, w1 * s, 1.45, hem), fall=0.08, front=0.0)
-    parts = [g, hood(F, g)] + front_band(F, g, 0.008, 2, 0.003, 0.003)
+    parts = [g, hood(F, g, puff=puff)] + front_band(F, g, 0.008, 2, 0.003, 0.003)
     S = surf(g)
     for sg in (1, -1):
         ys = np.linspace(F.nk['c'][1] - 0.06, F.nk['c'][1] - 0.24 * s, 8); ex = edge_of(F, g, sg, ys) + 0.025

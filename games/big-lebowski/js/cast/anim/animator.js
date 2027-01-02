@@ -1,5 +1,5 @@
 // Drives one body: chooses and blends moves, walks, layers gestures and turns the head.
-import { MOVES as CORE } from '../../core/moves.js';
+import { MOVES as CORE, ONCE } from '../../core/moves.js';
 import { B, Pose, CH, SPINE, UCHEST, NECK, HEAD } from './skeleton.js';
 import { clamp, lerp, damp, qeuler, qnlerp, qinvmul, qid } from './math.js';
 import { Inertia, MASKS, layer } from './blend.js';
@@ -9,12 +9,48 @@ import { setHand } from './hands.js';
 import { MOVES } from './lib.js';
 import { MANNER, bearing } from './manner.js';
 import { legacy, isLegacy } from './legacy.js';
+import { phoneHold, propNow, put, sub, dot, norm, cross } from './holding.js';
+import { handles, tidy, replace } from './custom.js';
 import './seated.js';
 import './standing.js';
 import './gestures.js';
 import './dance.js';
+import './scenes.js';
 
 export { MOVES };
+// Moves defined here; any others were added by scenes.
+const OWN = new Set(Object.values(MOVES));
+// Versions of scenes' moves written here win over whatever the scene registers.
+const KEPT = Object.fromEntries(Object.entries(MOVES).filter(([, m]) => m.scene));
+const guarded = new WeakMap();
+/** A move added by a scene. If it throws, its fallback plays from then on. */
+function guard(mv, name) {
+  if (!mv || OWN.has(mv) || !mv.fn || mv.legacy) return mv;
+  let g = guarded.get(mv);
+  if (!g) {
+    const once = mv.loop === false || ONCE.has(name);
+    // laid over another move it takes the whole upper body, so that hands land where it sent them
+    const mask = !mv.mask || mv.mask === 'upper' ? (mv.full || mv.seat || mv.air ? 'upper' : 'upperFull') : mv.mask;
+    g = { ...mv, name: mv.name || name, src: mv, custom: true, mask, loop: !once, dur: once && mv.loop !== false ? 1.4 : mv.dur || (once ? 1.4 : 4) };
+    const fail = e => { g.broken = true; console.warn(`cast: move ${g.name} failed`, e); };
+    g.fn = (P, t, p, A) => {
+      if (g.broken) return;
+      try { mv.fn(P, once ? Math.min(t, g.dur) : t, p || {}, A); } catch (e) { fail(e); return; }
+      const q = P.pose.q, o = P.pose.p; let s = o[0] + o[1] + o[2];
+      for (let i = 0; i < q.length; i++) s += q[i];
+      if (!Number.isFinite(s)) { fail('the pose is not finite'); P.clear(); P.hang(0); P.hang(1); }
+    };
+    guarded.set(mv, g);
+  }
+  return g.broken ? null : g;
+}
+// A gesture declared in js/vocab whose fallback is a held pose plays that pose for a moment.
+const brief = new Map();
+function asOnce(name, mv) {
+  let g = brief.get(name);
+  if (!g || g.of !== mv) brief.set(name, g = { ...mv, of: mv, loop: false, dur: 1.4 });
+  return g;
+}
 export const TUNE = {
   overInPerSec: 7, overOutPerSec: 5, lookInPerSec: 5, lookTurnPerSec: 6, lookMaxYawRad: 1.15, lookMaxPitchRad: 0.5, lookDropRad: 2.1,
   lookShare: 0.85, moveInPerSec: 10, moveMinMps: 0.08, runBlend: 0.7, armClearPerM: 1.2, talkPerSec: 6,
@@ -24,14 +60,29 @@ const _q = new Float64Array(4), _q2 = new Float64Array(4), _h = new Float64Array
 
 /** The move that plays for a name, following fallbacks. */
 export function moveFor(name) {
+  const mv = find(name);
+  return mv && mv.loop && mv.name !== name && ONCE.has(name) ? asOnce(name, mv) : mv;
+}
+function find(name) {
   for (let i = 0; i < 6 && name; i++) {
-    if (isLegacy(name)) return legacy(name);
-    if (MOVES[name]) return MOVES[name];
+    if (KEPT[name]) return KEPT[name];
+    const own = MOVES[name];
+    // a move written for this poser outranks a stand-in in the older format
+    if (isLegacy(name) && !(own?.fn && !OWN.has(own))) { const mv = legacy(name); if (!mv.broken || !CORE[name] || CORE[name] === name) return mv; }
+    else { const mv = guard(own, name); if (mv) return mv; }
     const next = CORE[name]; if (!next || next === name) break; name = next;
   }
-  return name && findClip('m', name) ? (MOVES[name] = { name, clip: name, loop: !!findClip('m', name).loop, dur: 0, mask: 'upper' }) : null;
+  if (!name || !findClip('m', name) || MOVES[name]) return null;
+  const c = findClip('m', name), mv = MOVES[name] = { name, clip: name, loop: !!c.loop, dur: 0, mask: 'upper' };
+  OWN.add(mv); return mv;
 }
 export const known = name => !!(MOVES[name] || isLegacy(name));
+
+// Gestures that move to the free hand when the right one is full, and those that leave it where it is.
+const OTHER_HAND = new Set(['wave', 'point', 'facepalm', 'beckon', 'salute', 'tip', 'highfive', 'fist', 'gasp', 'cough', 'wipe', 'laughOnce']);
+const KEEP_HOLD = new Set(['shrug', 'doubletake', 'clap', 'cheerOnce', 'peek', 'stretch', 'brush', 'flinch', 'recoil', 'duck', 'hit', 'kick', 'jump', 'stumble', 'spin', 'shove', 'shake']);
+const TWO_HANDED = new Set(['ball', 'box', 'sheet']);
+const owns = (mv, H) => !!mv.owns && (mv.owns === true || mv.owns.includes(H.kind));
 
 const IDLE_LIKE = /^(idle|idle2|listen|look|talk|talk2|talkAngry|talkSad|talkNervous|proud|nervous|sad|angry|think|laugh|arms|slouch)$/;
 
@@ -40,7 +91,7 @@ export class Animator {
     this.P = new Poser(m); this.m = m;
     this.sex = sex; this.role = role; this.seed = seed; this.host = host;
     this.M = MANNER[role] || null;
-    this.pose = new Pose(); this.shown = new Pose(); this.tmp = new Pose(); this.base = new Pose();
+    this.pose = new Pose(); this.shown = new Pose(); this.tmp = new Pose(); this.base = new Pose(); this.kept = new Pose();
     this.inertia = new Inertia();
     this.A = { sex, seed, talk: 0, eyesShut: false, held: null, role };
     this.params = {}; this.speed = 0; this.gait = 'walk'; this.rate = 1; this.t = 0; this.time = seed * 1.7; this.phase = (seed * 0.37) % 1;
@@ -65,7 +116,7 @@ export class Animator {
     const dur = mv.dur || (c ? c.dur : 1);
     this.cur = { name, mv, c, loop, dur };
     this.loco = false; this.rate = rate; this.then = then;
-    this.t = loop && !mv.sync ? ((this.seed * 0.618 + this.time * 0.37) % 1) * (c ? c.dur : 6) : 0;
+    this.t = loop && !mv.sync && !mv.def?.full ? ((this.seed * 0.618 + this.time * 0.37) % 1) * (c ? c.dur : 6) : 0;
     this.fadeNext = this.started ? fade : 0;
     if (this.started && fade <= 0) this.inertia.on = false;
   }
@@ -77,6 +128,7 @@ export class Animator {
   get done() { return !this.loco && !!this.cur && !this.cur.loop && this.t >= this.cur.dur; }
 
   setOverlay(name) {
+    this.lateGrip = false; this.asked = name || null;
     if (name) {
       const mv = moveFor(name);
       if (mv) {
@@ -102,35 +154,67 @@ export class Animator {
   }
 
   /** Evaluates a move into `out` from scratch. */
-  evaluate(cur, t, out, under = null) {
+  evaluate(cur, t, out, under = null, how = null) {
     const P = this.P, mv = cur.mv;
     out.reset(); P.begin(out); P.over = false;
     if (cur.c) this.sample(cur.c, t, out);
     else P.clear();
     if (under) { this.overlay({ mv: under, c: null }, this.time, out, 1); P.over = false; }
-    if (mv.legacy) mv.run(this, P, t, 1, false);
-    else if (mv.fn) mv.fn(P, t, this.params, this.A);
+    this.handled = false; this.aims = null;
+    if (mv.legacy) { mv.run(this, P, t, 1, false); this.fit(mv); }
+    else if (mv.fn && how) {
+      const keep = this.kept.copy(out), pin = P.pin, prop = P.prop, ball = P.ball;
+      if (how === 'swap') { out.mirror(); P.dirty = true; mv.fn(P, t, this.params, this.A); out.mirror(); P.dirty = true; }
+      else mv.fn(P, t, this.params, this.A);
+      layer(out, keep, 1, how === 'both' ? MASKS.arms : MASKS.armR, 0);
+      P.pin = pin; P.prop = prop; P.ball = ball; P.dirty = true;
+    } else if (mv.fn) { mv.fn(P, t, this.params, this.A); if (mv.custom) this.fit(mv); }
     return P;
   }
 
+  /** Settles whether a scene's move holds the prop itself. */
+  fit(mv) {
+    const H = this.A.held, P = this.P;
+    this.handled = !!H && handles(P, mv, H);
+    this.aims = [P.held[0] > 0.99 && P.aim[0], P.held[1] > 0.99 && P.aim[1]];
+    if (this.handled && mv.custom && mv.owns === undefined) tidy(P, this.A, H);
+  }
+
+  /** How a gesture makes way for what the right hand holds. */
+  makeWay(mv) {
+    const H = this.A.held; if (!H || !H.c || mv.loop || !mv.fn || mv.full || H.kind === 'worn') return null;
+    if (TWO_HANDED.has(H.kind)) return OTHER_HAND.has(mv.name) || KEEP_HOLD.has(mv.name) ? 'both' : null;
+    if (OTHER_HAND.has(mv.name)) return H.kind === 'wand' && mv.name === 'point' ? null : 'swap';
+    if (H.kind === 'phone' && /^(drink|eat|sniff|toast|offerUp)$/.test(mv.name)) return 'keep';
+    return KEEP_HOLD.has(mv.name) ? 'keep' : null;
+  }
+
   /** Lays a move over the upper body of `out`. */
-  overlay(cur, t, out, w) {
+  overlay(cur, t, out, w, how = null) {
     if (w <= 0.01) return;
     const P = this.P, mv = cur.mv, tmp = this.tmp;
     const lie = this.cur?.mv.lie;
-    const mask = MASKS[lie ? 'loose' : mv.mask] || MASKS.upper;
+    let mask = MASKS[lie ? 'loose' : mv.mask] || MASKS.upper;
     if (mv.legacy) { P.begin(out); mv.run(this, P, t, w, true); return; }
-    const keep = [P.face, P.ball, P.prop];
+    const keep = [P.face, P.ball, P.prop, P.pin];
+    const H = mv.custom && this.A.held;
     tmp.copy(out); P.begin(tmp); P.over = true;
     if (mv.full || mv.seat || mv.air || (!mv.fn && cur.c)) {
       if (cur.c) sample(cur.c, t, tmp, P.hip0); else P.clear();
       if (mv.fn) mv.fn(P, t, this.params, this.A);
+      if (H && mv.owns === undefined && handles(P, mv, H)) tidy(P, this.A, H);
       layer(out, tmp, w, mask, lie ? 0 : 0.3);
     } else {
       if (cur.c && mv.clip !== 'idle') { sample(cur.c, t, this.base, P.hip0); this.base.c[CH.look] = 1; layer(tmp, this.base, 1, mask, 0.3); }
-      mv.fn(P, t, this.params, this.A);
+      if (how === 'swap') { tmp.mirror(); P.dirty = true; mv.fn(P, t, this.params, this.A); tmp.mirror(); mask = MASKS[mv.mask === 'sideR' ? 'sideL' : 'keepR']; }
+      else {
+        mv.fn(P, t, this.params, this.A); if (how) mask = MASKS[how === 'both' ? 'keepBoth' : 'keepR'];
+        if (H && mv.owns === undefined && mask[B.handR] > 0.5 && handles(P, mv, H)) tidy(P, this.A, H);
+      }
+      if (how) { P.pin = P.prop = P.ball = null; }
       layer(out, tmp, w, mask, 0);
     }
+    P.pin = how || mask[B.handR] < 0.5 || w < 0.5 ? keep[3] : P.pin;
     P.face = P.face ? { ...keep[0], ...P.face } : keep[0];
     P.ball = (w > 0.5 && P.ball) || keep[1]; P.prop = (w > 0.5 && P.prop) || keep[2];
     P.pose = out; P.dirty = true; P.over = false;
@@ -164,19 +248,31 @@ export class Animator {
 
   update(dt) {
     if (!this.cur) this.play('idle', 0);
+    // a scene may define or replace a move after it was asked for
+    const stale = c => c.name !== c.mv.name || c.mv.legacy || c.mv.custom;
+    if (!this.loco && stale(this.cur)) {
+      const mv = moveFor(this.cur.name);
+      if (mv && mv !== this.cur.mv) this.play(this.cur.name, 0.3, { restart: true, rate: this.rate, then: this.then });
+    }
+    if (this.asked && (!this.overOn || stale(this.over))) {
+      const mv = moveFor(this.asked); if (mv && (!this.overOn || mv !== this.over.mv)) this.setOverlay(this.asked);
+    }
     this.time += dt;
     const P = this.P, out = this.pose, A = this.A, p = this.params || (this.params = {});
     A.talk = damp(A.talk, this.talking ? 1 : 0, TUNE.talkPerSec, dt);
     A.eyesShut = !!this.eyesShut;
     const H = A.held, gripMv = H?.over ? moveFor(H.over) : null;
+    A.seated = !this.loco && !!this.cur.mv.seat; A.base = this.loco ? 'move' : this.cur.mv.name;
     if (this.loco) this.walk(dt, out);
     else {
       this.t += dt * this.rate;
       if (this.cur.mv.name === 'bowl' && typeof p.bowlT === 'number' && p.bowlT >= 0) this.t = p.bowlT;
       if (this.done && this.then) this.play(this.then);
-      this.evaluate(this.cur, this.t, out, gripMv && !this.cur.loop && !this.cur.mv.full && !this.cur.mv.legacy ? gripMv : null);
+      const under = gripMv && !this.cur.loop && !this.cur.mv.full && !this.cur.mv.legacy ? gripMv : null;
+      this.evaluate(this.cur, this.t, out, under, under ? this.makeWay(this.cur.mv) : null);
     }
     const mv = this.cur.mv, name = this.loco ? 'idle' : mv.name;
+    this.along = !!P.along;
     const standing = this.loco ? this.moveW < 0.5 : !mv.seat && !mv.air && !mv.full && mv.loop;
     const walking = this.loco && this.moveW >= 0.5;
 
@@ -187,27 +283,33 @@ export class Animator {
     }
     const bear = this.loco || IDLE_LIKE.test(name) ? 1 : mv.seat && !mv.lie && !/kneel|crouch|bath|recline|lounge|slump|Cry/.test(name) ? 0.6 : 0;
     this.bearW = this.started ? damp(this.bearW, bear, 6, dt) : bear;
+    // hands a scene's seated move has placed stay put while the back curls
+    const aims = this.M && mv.custom && mv.seat && !mv.lie && !P.ball && !P.prop && this.bearW > 0.01 ? this.aims : null;
     if (this.M) bearing(P, this.M, this.time, this.bearW, { standing: standing && bear === 1, walking, name, phase: this.phase, free: !A.held && !this.overOn });
+    if (aims) { P.pin = null; replace(P, aims); if (this.handled && mv.owns === undefined) tidy(P, A, H); }
 
     // what the hands carry
     const gesture = !this.loco && !this.cur.loop;
+    // a move that handles the prop itself outranks the carrying pose
+    const placed = !this.loco && this.handled;
+    const owned = !!H && !this.loco && !gesture && (mv === gripMv || owns(mv, H) || !!P.ball || !!P.prop || !!mv.lie || placed);
     // the stage drops the carrying pose during gestures; keep it beneath them
-    const wantGrip = gripMv && this.overOn && this.over.mv !== gripMv && !this.over.mv.loop && !mv.full && mv !== gripMv;
+    const wantGrip = gripMv && !mv.full && !owned && (this.overOn ? this.over.mv !== gripMv && !this.over.mv.loop : this.lateGrip && !gesture);
     this.gripW = this.started ? damp(this.gripW, wantGrip ? 1 : 0, 8, dt) : wantGrip ? 1 : 0;
     if (gripMv && this.gripW > 0.01) this.overlay({ mv: gripMv, c: null }, this.time, out, this.gripW);
-    else if (H && H.kind === 'hang' && (standing || walking) && !this.overOn) {
-      P.turn(B.upperArmR, 0, 0, -0.12);
-      const g = P.grip(1); P.reachTo(1, g, { f: [0.05, -1, 0.1], p: [-1, 0, 0], e: [0.3, 0, -1], g: 'grip', w: 0.8 });
-    }
 
     this.overW = !this.started || this.fadeNext === 0 ? (this.overOn ? 1 : 0) : damp(this.overW, this.overOn ? 1 : 0, this.overOn ? TUNE.overInPerSec : TUNE.overOutPerSec, dt);
     if (this.over) {
       this.overT += dt * (this.rate || 1);
-      if (this.overW > 0.01) this.overlay(this.over, this.over.mv.loop ? this.overT : Math.min(this.overT, this.over.dur), out, this.overW);
+      const om = this.over.mv;
+      if (this.overW > 0.01) { // the same held move laid over itself would only double it
+        if (!(owned && om === gripMv) && !(!this.loco && om === mv && om.loop)) this.overlay(this.over, om.loop ? this.overT : Math.min(this.overT, this.over.dur), out, this.overW, owned && !placed ? null : this.makeWay(om)); }
       else if (!this.overOn) this.over = null;
     }
     if (H?.g && !mv.full) setHand(out.c, 1, H.g, 1);
+    if (H?.kind === 'club' && H.c && !mv.legacy) this.trueClub(H);
     this.face = P.face; this.ball = P.ball; this.prop = P.prop;
+    const pin = P.pin;
 
     if (this.fadeNext > 0) this.inertia.start(this.shown, out, this.fadeNext, gesture && /hit|flinch|punch|recoil/.test(name));
     this.fadeNext = -1; this.started = true;
@@ -221,7 +323,23 @@ export class Animator {
       const t = this.time, N = this.nodAmp ?? 0.06;
       P.rot(HEAD, (this.nod - 0.25 * A.talk) * N + Math.sin(t * 1.9) * 0.015 * A.talk, Math.sin(t * 1.3) * 0.05 * A.talk + Math.sin(t * 3.1) * N * 0.5 * this.nod, Math.sin(t * 0.9 + 1) * 0.035 * A.talk);
     }
+    // a receiver stays at the ear as the head turns
+    if (pin === 'phone') { const I = this.inertia, u = I.on ? clamp(I.t / I.dur, 0, 1) : 1; phoneHold(P, A, u * u * (3 - 2 * u)); }
     return out;
+  }
+
+  /** Squares a club with poses written elsewhere that hold it the other way round. */
+  trueClub(H) {
+    const P = this.P;
+    // with both hands on the shaft, the head lies beyond the upper one
+    const now = propNow(P, H), d = sub(now.at, P.grip(0)), l = Math.hypot(...d);
+    if (l < 0.05 || l > 0.2 || !P.held[0] || !P.held[1]) return;
+    const along = dot(d, now.up) / l;
+    if (along < -0.8) {
+      const U = norm(d), F = P.dir('handR', -1, 0, 0);
+      put(P, H, P.grip(1), U, F, { e: [-1, -0.5, 0], g: 'grip' });
+      P.hand(0, P.grip(0), { f: F, p: cross(F, U), e: [1, -0.5, 0], g: 'grip' });
+    }
   }
 
   /** Turns neck and head toward `target` (model space). */

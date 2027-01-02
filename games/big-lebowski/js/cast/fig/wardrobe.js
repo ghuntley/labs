@@ -311,7 +311,7 @@ export class Wardrobe {
       if (A.tuck) fig.wearMesh.material.userData.tuck = A.tuck;
     }
     for (const hr of A.hairs) {
-      const geo = fig.shareGeo(hr), hp = hr.face ? (hr.beard ? { rough: 0.6, shine: 0.5 } : {}) : rec.hairP || {};
+      const geo = fig.shareGeo(hr), hp = hr.face ? (hr.beard ? { rough: 0.6, shine: 0.5, ...rec.beardP } : {}) : rec.hairP || {};
       const hc = (hr.face && rec.groom?.beardColor) || rec.hairColor || '#1a1410';
       if (hr.face) this.followFace(fig, geo, hr);
       const U = { tHair: this.tex.get(hr.tex, rec.lead), uHairC: { value: new THREE.Color(hc) }, uHairC2: { value: new THREE.Color(hp.c2 || hc) },
@@ -327,10 +327,12 @@ export class Wardrobe {
       }
       const hm = fig.mesh(geo, fig.mat('hair', U, { physical: false, defines, params: { side: THREE.DoubleSide, ...off } }), 'hair'); fig.hairMesh ||= hm;
       hm.customDepthMaterial = this.hairDepth(U.tHair);
-      fig.lods.push({ geo, idx: hr.lods, L: hr.L, head: true, cut: soft ? U.uHairP.value : null });
+      // a beard keeps its blended edge out to middle distance
+      const softTo = hr.beard ? 1 : 0;
+      fig.lods.push({ geo, idx: hr.lods, L: hr.L, head: true, cut: soft ? U.uHairP.value : null, softTo });
       if (soft) {
         const m2 = fig.mesh(geo, fig.mat('hair', U, { physical: false, defines: { ...defines, C_HAIRPASS2: 1 }, params: { side: THREE.DoubleSide, ...off, transparent: true, depthWrite: false, forceSinglePass: true } }), 'hair2', { shadow: false });
-        m2.renderOrder = 1; m2.userData.maxLod = 0; m2.userData.fx = true;
+        m2.renderOrder = 1; m2.userData.maxLod = softTo; m2.userData.fx = true;
       }
     }
     if (rec.glasses && rec.glassesOn !== false) { buildGlasses(fig, rec.glasses, this); fig.hasGlasses = true; }
@@ -444,7 +446,12 @@ function collarOf(W, body, k) {
   }
   for (let y = 0; y < CY; y++) for (let a = 0; a < CA; a++) {
     let m = 0, n = 0; for (let dy = -1; dy <= 1; dy++) for (let da = -1; da <= 1; da++) { const yy = y + dy; if (yy >= 0 && yy < CY) { m += O[yy * CA + (a + da + CA) % CA]; n++; } }
-    R[y * CA + a] = Math.max(m / n, O[y * CA + a] * 0.97);
+    R[y * CA + a] = Math.max(m / n, O[y * CA + a]);
+  }
+  // hair that has cleared a collar falls on from there, and starts outward a little above it
+  for (let a = 0; a < CA; a++) {
+    for (let y = CY - 2; y >= 0; y--) R[y * CA + a] = Math.max(R[y * CA + a], R[(y + 1) * CA + a] - 0.006 * s);
+    for (let y = 1; y < CY; y++) R[y * CA + a] = Math.max(R[y * CA + a], R[(y - 1) * CA + a] - 0.02 * s);
   }
   return { R, cz, y0, h: CH * k, s };
 }
@@ -456,14 +463,17 @@ function overHair(C, P, o, T) {
     const fy = Math.min(CY - 1.001, Math.max(0, (P[o + i + 1] - C.y0) / C.h - 0.5)), fa = ((Math.atan2(x, z) / (2 * Math.PI) + 1) * CA - 0.5 + CA) % CA;
     const iy = fy | 0, ia = fa | 0, ib = (ia + 1) % CA, u = fa - ia, v = fy - iy, R = C.R;
     const at = (y) => R[y * CA + ia] * (1 - u) + R[y * CA + ib] * u;
-    const need = (at(iy) * (1 - v) + at(iy + 1) * v) + 0.016 * C.s;
+    const need = (at(iy) * (1 - v) + at(iy + 1) * v) + 0.02 * C.s;
     // a soft push that keeps the layers in order
     const soft = 0.02 * C.s, d = r - need; if (d > soft * 3) continue;
     const out = need + soft * Math.log1p(Math.exp(Math.max(-8, d / soft)));
     // over the shoulders hair comes to rest; only behind and in front does it ride far out
-    const side = Math.abs(x) / r, most = (0.08 - 0.055 * side ** 4) * C.s;
-    const g = 1 + Math.min(most, Math.max(0, out - r)) * t / r;
-    P[o + i] = x * g; P[o + i + 2] = C.cz + z * g;
+    const side = Math.abs(x) / r, most = (0.1 - 0.075 * side ** 4) * C.s;
+    const push = Math.min(most, Math.max(0, out - r)) * t;
+    // behind the neck it goes straight back, which keeps the fall narrow
+    const back = Math.min(1, Math.max(0, (-z / r - 0.2) / 0.5));
+    const dx = (x / r) * (1 - 0.8 * back), dz = (z / r) * (1 - back) - back, l = Math.hypot(dx, dz) || 1;
+    P[o + i] = x + dx / l * push; P[o + i + 2] = C.cz + z + dz / l * push;
   }
 }
 

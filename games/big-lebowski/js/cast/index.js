@@ -3,9 +3,10 @@ import * as A from './actor.js';
 import { Animal, loadAnimal } from './animal.js';
 import { BUILT } from './manifest.js';
 import { ROLES, MODELS, ANIMALS } from '../core/roster.js';
-import { MOVES, ONCE, GAITS } from '../core/moves.js';
+import { ONCE, GAITS } from '../core/moves.js';
 import { propMesh } from '../gfx/view.js';
-import { known, moveFor } from './anim/animator.js';
+import { moveFor, known } from './anim/animator.js';
+import { isLegacy } from './anim/legacy.js';
 import { sitTalk } from './anim/moods.js';
 
 export { sitTalk };
@@ -31,14 +32,11 @@ export function make(asset, model) {
   const animal = ANIMALS.includes(asset.id), f = animal ? new Animal(asset, model) : new A.Actor(asset, model);
   f.animal = animal; f.model = model; return f;
 }
-// The clip or pose to play for a move name.
-export function resolve(name) {
-  for (let i = 0, n = name; i < 6 && n; i++) { if (known(n)) return n; if (MOVES[n] === n) break; n = MOVES[n]; }
-  return moveFor(name) ? name : 'idle';
-}
+// The name to play for a move. One a scene has yet to define keeps its own name: its fallback plays until then.
+export function resolve(name) { return name && moveFor(name) ? name : 'idle'; }
 export const isOnce = name => ONCE.has(name);
-// The upper-body overlay for a gesture made while seated.
-export const seated = name => resolve(name);
+// The upper-body overlay for a gesture made while seated. A scene may give a seated variant as `name` + 'S'.
+export const seated = name => (isLegacy(name + 'S') || (name && known(name + 'S')) ? name + 'S' : resolve(name));
 
 export function grip(f, name) {
   if (f.animal || !f.carry) return null;

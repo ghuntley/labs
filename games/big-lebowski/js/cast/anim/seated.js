@@ -1,5 +1,6 @@
 // Sitting, reclining, lying and kneeling.
 import { SEAT } from '../../core/moves.js';
+import { readHold, phoneHold } from './holding.js';
 import { pose, upper, life, breathe, onLap, chatter, beat, PALM_UP, PALM_DOWN, FIST, ss, wave, n1 } from './lib.js';
 
 const seatH = (p, d) => (typeof p?.seat === 'number' ? p.seat : d);
@@ -70,13 +71,12 @@ S('sitThink', (P, t, p, A) => {
 });
 S('sitRead', (P, t, p, A) => {
   chair(P, t, p, A, { lean: 0.08, clip: null }); P.head(0.35, n1(t * 0.8, 2) * 0.05); breathe(P, t, 0.6);
-  P.arms([0.12, -0.25, 0.32], { f: [-0.3, 0.6, 0.8], p: [-1, 0.3, -0.2], g: 'pinch' }); P.look(0);
-});
+  readHold(P, A, 0, -0.22, 0.36); P.look(0);
+}, { owns: ['sheet', 'small'] });
 S('sitPhone', (P, t, p, A) => {
   chair(P, t, p, A, { back: 0.15, clip: null }); breathe(P, t); talkHead(P, t * 0.6, A); P.head(0, 0, 0.12);
-  onLap(P, 0.6, 1, 0); phoneHand(P);
-});
-export const phoneHand = (P, k = 1) => P.touch(1, 'ear', [0.035, -0.04, 0.03], { f: [0, 0.8, -0.6], p: [-1, 0, 0], e: [0.5, -1, 0.4], g: 'phone', w: k });
+  onLap(P, 0.6, 1, 0); phoneHold(P, A);
+}, { owns: ['phone'] });
 S('sitCry', (P, t, p, A) => {
   const sob = Math.max(0, Math.sin(t * 9)) * ss(0, 0.5, Math.sin(t * 1.3));
   chair(P, t, p, A, { back: -0.15, lean: 0.4, clip: null, spread: 0.2 });
@@ -107,8 +107,10 @@ S('sitChair', (P, t, p, A) => {
   const h = seatH(p, SEAT.sitChair);
   P.sit(h, { back: 0.08, spread: 0.12, reach: 0.44, floor: Math.max(0, h - 0.4), lean: -0.03 });
   breathe(P, t, 1, A.seed); P.head(-0.05);
-  const ax = Math.max(0.27, P.m.belly.w + 0.05);
-  for (let i = 0; i < 2; i++) P.reachTo(i, [(i ? -1 : 1) * ax, h + 0.25, 0.16], { f: [0, -0.2, 1], p: [-0.2, -1, 0], e: [0.5, -0.6, -0.8], g: i ? 'grip' : 'relaxed' });
+  // armrests and joystick of the powered chair
+  const ax = Math.max(0.285, P.m.belly.w + 0.04);
+  P.reachTo(0, [ax, h + 0.26, 0.14], { f: [0, -0.15, 1], p: [-0.2, -1, 0], e: [0.5, -0.6, -0.8], g: 'relaxed' });
+  P.reachTo(1, [-ax, h + 0.31, 0.22], { f: [-0.2, -0.1, 1], p: [-0.5, -1, 0], e: [0.5, -0.6, -0.8], g: 'loose' });
   if (A.talk > 0.05) { const [x, dy, z, on] = beat(t, A.seed, 1.2); P.arm(0, [0.22 + x, -0.12 + dy, 0.32 + z], { ...PALM_UP, w: A.talk * on }); talkHead(P, t, A); }
 });
 S('sitBed', (P, t, p, A) => {

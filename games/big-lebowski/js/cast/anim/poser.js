@@ -64,8 +64,20 @@ export function measure(fig) {
     return { w: w * k, front: f * k, back: b * k, y: y * k };
   };
   const sp = slab(col('spine')[2]), ch = slab(col('upperChest')[2] - 0.03), hp = slab(col('hips')[2]);
+  // how far hair stands out over the ear and the crown
+  const hair = { side: 0, top: 0 }, hm = fig.meshes?.find(m => m.name === 'hair');
+  if (hm) {
+    const j = J('head'), A = hm.geometry.attributes.position, e = face.ear; let side = 0, top = 0;
+    for (let i = 0; i < A.count; i++) {
+      const x = Math.abs(A.getX(i) - j.x * k), y = A.getY(i) - j.y * k, z = A.getZ(i) - j.z * k;
+      if (Math.abs(z - e[2]) > 0.03) continue;
+      if (Math.abs(y - e[1]) < 0.03) side = Math.max(side, x);
+      if (x < 0.04) top = Math.max(top, y);
+    }
+    hair.side = clamp(side - Math.abs(e[0]), 0, 0.06); hair.top = clamp(top - face.top[1], 0, 0.05);
+  }
   const mid = fig.rest.middle1L;
-  return { off, face, belly: sp, chest: ch, pelvis: hp, thighR: th[7] * k, palm: [Math.abs(mid.x) * 0.8, -0.03 * fig.scale, mid.z], height: fig.height };
+  return { off, face, hair, belly: sp, chest: ch, pelvis: hp, thighR: th[7] * k, palm: [Math.abs(mid.x) * 0.8, -0.03 * fig.scale, mid.z], height: fig.height };
 }
 
 export class Poser {
@@ -87,7 +99,7 @@ export class Poser {
     this.seatLift = this.drop + m.thighR * 0.95;                // hips joint above a seat
     this.dirty = true; this.face = null; this.ball = null; this.prop = null;
   }
-  begin(pose) { this.pose = pose; this.dirty = true; this.face = null; this.ball = null; this.prop = null; this.held = [0, 0]; this.planted = [0, 0]; return this; }
+  begin(pose) { this.pose = pose; this.dirty = true; this.face = null; this.ball = null; this.prop = null; this.pin = null; this.along = false; this.held = [0, 0]; this.aim = [null, null]; this.planted = [0, 0]; return this; }
   fk() { if (this.dirty) { this.S.fk(this.pose); this.dirty = false; } return this.S; }
   /** Clears to the T-pose with the hips at rest. */
   clear() { this.pose.reset(); this.pose.p[1] = this.hip0; setHand(this.pose.c, 0, 'relaxed'); setHand(this.pose.c, 1, 'relaxed'); this.dirty = true; return this; }
@@ -143,7 +155,7 @@ export class Poser {
   // ------------------------------------------------------------ hands
   /** Where the grip of hand i is now. */
   grip(i) { const p = this.m.palm; return this.on(i ? B.handR : B.handL, (i ? -1 : 1) * p[0], p[1], p[2]); }
-  fingers(i, g, w = 1) { setHand(this.pose.c, i, g, w); return this; }
+  fingers(i, g, w = 1) { setHand(this.pose.c, i, g, w); if (this.aim?.[i] && w > 0.5) this.aim[i].g = g; return this; }
   /**
    * Puts the grip of hand i (0 left, 1 right) at `to` in model space.
    * o.f fingers' direction, o.p palm's facing, o.e elbow's direction (all model space, absolute),
@@ -169,6 +181,7 @@ export class Poser {
     S.setWorld(P, L.e, _q3); S.fkLimb(P, L);
     if (o.g) setHand(P.c, i, o.g, w);
     this.held[i] = Math.max(this.held[i], w);
+    if (this.aim && w > 0.5) this.aim[i] = { to, f, p, e, g: o.g || this.aim[i]?.g || null, wrist: !!o.wrist };
     return this;
   }
   /**
@@ -222,7 +235,15 @@ export class Poser {
   keepFeet() { const S = this.fk(); this.kept = [B.footL, B.footR].map(b => [S.wp[b * 3], S.wp[b * 3 + 1], S.wp[b * 3 + 2], ...S.wq.slice(b * 4, b * 4 + 4)]); return this; }
   putFeet(dx = 0) {
     if (!this.kept) return this; const S = this.fk();
-    this.kept.forEach((k, i) => { const L = S.limbs[2 + i]; S.ik(this.pose, 2 + i, k[0] + dx * L.s, k[1], k[2], null, 0, 0, false, 1, 0.005); S.setWorld(this.pose, L.e, k, 3); S.fkLimb(this.pose, L); });
+    this.kept.forEach((k, i) => {
+      const L = S.limbs[2 + i];
+      if (dx > 0) {
+        // a wider stance turns the knees out over the toes
+        qrot(_v, 0, k, 3, 0, 0, 1); const l = Math.hypot(_v[0], _v[2]) || 1;
+        S.ik(this.pose, 2 + i, k[0] + dx * L.s, k[1], k[2], _v[0] / l + L.s * (0.2 + dx * 2), 0, _v[2] / l, false, 1, 0.005);
+      } else S.ik(this.pose, 2 + i, k[0] + dx * L.s, k[1], k[2], null, 0, 0, false, 1, 0.005);
+      S.setWorld(this.pose, L.e, k, 3); S.fkLimb(this.pose, L);
+    });
     this.kept = null; return this;
   }
   /** Poses a leg by angles: lift forward, spread outward, bend the knee, point the foot. */

@@ -3,30 +3,22 @@ import { BOWL } from '../../core/moves.js';
 import { once, io, pop, c01, PALM_DOWN, CUP, FIST, POINT, STOP, lerp, ss, env, snap, wave, mix3, seg } from './lib.js';
 import { keys, outCubic } from './poser.js';
 import { bowl, bowlReady, cradle, BALL_R } from './bowl.js';
+import { norm, add, sub, perp, heldAs, holding, put, fwdFor, onProp, cupHold, barHold, before, dirOf } from './holding.js';
+import { present } from './standing.js';
 
 const G = (name, dur, fn, o = {}) => once(name, dur, { fn: (P, t, p, A) => fn(P, Math.min(t, dur), p, A, dur), ...o });
 const R1 = { mask: 'sideR' }, HD = { mask: 'head' };
-const norm = v => { const l = Math.hypot(v[0], v[1], v[2]) || 1; return [v[0] / l, v[1] / l, v[2] / l]; };
-const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
-const add = (a, b, k = 1) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k];
-const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
-const perp = (a, b) => norm(add(a, b, -dot(a, b)));
-
 /** Shifts the hips while the feet stay put. */
 function sink(P, x, y, z = 0) { if (P.over) return; P.keepFeet(); P.shift(x, y, z); P.putFeet(); }
 
-/**
- * Right hand holding a cup whose axis is `up` and whose rim touches `rim` (model space).
- * Returns the grip point and hand directions.
- */
-function cupAt(P, A, rim, up, fdir, edge = 0.9) {
-  const h = A.held && (A.held.kind === 'cup' || A.held.kind === 'food') ? A.held : { top: 0.05, r: 0.04 };
-  up = norm(up);
-  const f = perp(fdir, up), p = cross(f, up);          // right hand: up = f x p
-  const back = perp([0, 0, 1], up);                    // the rim nearest the mouth is on the far side from `back`
-  const top = add(rim, back, h.r * edge);
-  const c = add(top, up, -h.top);
-  return { to: add(c, p, -Math.max(0, h.r - 0.025)), f, p };
+/** Right hand holding a cup whose axis is `up` and whose rim touches `rim` (model space). */
+function cupAt(P, A, rim, up, fdir, o = {}) {
+  const h = heldAs(A, 'cup'); up = norm(up);
+  const fwd = fwdFor(h, up, fdir);
+  if (h.lip) return put(P, h, sub(rim, onProp([0, 0, 0], up, fwd, h.lip)), up, fwd, o);
+  // the near edge of the rim meets the lips
+  const back = perp(o.away || [0, 0, 1], up), edge = h.top > 0.09 ? 0.3 : 0.9;
+  return put(P, h, add(add(rim, back, h.r * edge), up, -h.top), up, fwd, o);
 }
 
 // ------------------------------------------------------------ conversation
@@ -48,7 +40,8 @@ G('no', 1.1, no, HD); G('headshake', 1.1, (P, t, p, A, d) => { no(P, t, p, A, d)
 G('point', 1.2, (P, t, p, A, d) => {
   const k = pop(t, d, 0.32, 0.3, 0.25, 0.12), w = c01(k * 1.2);
   P.spine(0.08 * k, 0.2 * k); P.head(0, -0.18 * k); P.shoulder(1, 0, 0.15 * w);
-  P.arm(1, [0.14, 0.02, 0.5 + 0.08 * k], { ...POINT, e: [0.7, -1, 0], w });
+  if (holding(A, 'wand')) put(P, A.held, before(P, -0.14, -0.06, 0.42 + 0.06 * k), dirOf(P, 0.1, 0.08, 1), [0, 1, 0], { e: dirOf(P, -0.7, -1, 0), w });
+  else P.arm(1, [0.14, 0.02, 0.5 + 0.08 * k], { ...POINT, e: [0.7, -1, 0], w });
   P.emote('browDown', 0.5 * w);
 }, R1);
 G('facepalm', 1.4, (P, t, p, A, d) => {
@@ -84,7 +77,8 @@ G('tip', 1.2, (P, t, p, A, d) => {
 G('offerUp', 1.4, (P, t, p, A, d) => {
   const k = io(t, d, 0.35, 0.3);
   P.spine(0.1 * k); P.head(0.1 * k);
-  P.arms([0.12, -0.12, 0.42], { f: [-0.2, 0.1, 1], p: [-0.3, 1, 0], g: 'cup', w: k });
+  if (present(P, A, before(P, -0.1, -0.14, 0.46), k)) { if (holding(A, 'food')) P.arm(0, [0.0, -0.16, 0.42], { f: [-0.4, 0.1, 1], p: [-0.3, 1, 0], g: 'cup', w: k }); }
+  else P.arms([0.12, -0.12, 0.42], { f: [-0.2, 0.1, 1], p: [-0.3, 1, 0], g: 'cup', w: k });
 });
 G('highfive', 1.1, (P, t, p, A, d) => {
   const k = io(t, d, 0.2, 0.3), s = snap(t, 0.15, 0.5, 0.4, 0.1);
@@ -140,31 +134,36 @@ G('stretch', 1.4, (P, t, p, A, d) => {
 
 // ------------------------------------------------------------ eating and drinking
 G('drink', 1.6, (P, t, p, A, d) => {
-  const k = io(t, d, 0.4, 0.4), sip = env(t, 0.35, 0.7, 1.0, 1.25);
-  P.spine(-0.06 * sip); P.head(-0.3 * sip + 0.08 * env(t, 0.1, 0.3, 0.35, 0.5));
-  const tall = A.held?.top > 0.09;
-  const tip = tall ? 0.6 + 1.15 * sip : 0.5 + 0.85 * sip;   // angle of the cup's axis from upright toward the face
-  const up = P.dir('head', tall ? -0.35 : -0.15, Math.cos(tip), -Math.sin(tip));
-  const c = cupAt(P, A, P.F('mouth', 0, -0.008, 0.012), up, P.dir('head', 0.7, 0, 0.7), tall ? 0.2 : 0.9);
-  P.hand(1, c.to, { f: c.f, p: c.p, e: tall ? [-1, -0.6, 0.2] : [-0.6, -1, 0.2], g: 'glass', w: k });
+  const k = io(t, d, 0.4, 0.4), sip = env(t, 0.35, 0.7, 1.0, 1.25), h = heldAs(A, 'cup');
+  const tall = h.top > 0.09, straw = !!h.lip;
+  P.spine((straw ? 0.05 : -0.05) * sip); P.head((straw ? 0.12 : tall ? -0.3 : -0.22) * sip + 0.08 * env(t, 0.1, 0.3, 0.35, 0.5));
+  const tip = straw ? 0.1 + 0.2 * sip : tall ? 0.6 + 1.05 * sip : 0.4 + 0.7 * sip;   // angle of the cup's axis from upright toward the face
+  const up = P.dir('head', tall && !straw ? 0.35 : 0.2, Math.cos(tip), -Math.sin(tip));
+  cupAt(P, A, P.F('mouth', 0, -0.01, 0.015), up, P.dir('head', 0.45, 0.8, 0.6), { away: P.dir('head', -0.3, 0, 1), e: tall ? [-0.8, -1, 0.3] : [-0.5, -1, 0.3], w: k });
   P.look(1 - k).emote('weary', 0.4 * sip);
 }, R1);
 G('toast', 1.4, (P, t, p, A, d) => {
   const k = io(t, d, 0.3, 0.35), s = snap(t, 0.1, 0.5, 0.2, 0.2);
   P.spine(-0.04 * k); P.head(0.1 * env(t, 0.5, 0.65, 0.8, 1.0));
-  P.arm(1, [0.18, -0.2 + 0.32 * s, 0.3 + 0.12 * s], { ...CUP, e: [0.7, -1, 0], w: k });
+  cupHold(P, A, before(P, -0.18, -0.2 + 0.32 * s, 0.3 + 0.12 * s), { up: dirOf(P, 0, 1, 0.15 * s), e: dirOf(P, -0.7, -1, 0), w: k });
   P.emote('smile', 0.7 * k);
 }, R1);
 G('eat', 1.4, (P, t, p, A, d) => {
   const k = env(t, 0, 0.35, 0.6, 0.9), chew = env(t, 0.6, 0.7, 1.2, 1.4);
   P.head(0.12 * k + 0.03 * Math.sin(t * 20) * chew);
-  P.touch(1, 'mouth', [0.01, -0.03, 0.08], { f: [-0.5, 0.5, -0.6], p: [-0.5, 0.6, -0.6], g: 'pinch', w: k });
+  if (holding(A, 'food')) {
+    // the near edge of the burger meets the mouth
+    const h = A.held, up = norm(P.dir('head', 0, 1, -0.35)), fwd = perp(P.dir('head', 0.5, 0, -1), up);
+    const at = add(P.F('mouth', 0, -0.005, h.r * 0.85), up, -h.top * 0.4);
+    put(P, h, at, up, fwd, { e: [-0.6, -1, 0.3], w: k });
+  } else P.touch(1, 'mouth', [0.01, -0.03, 0.08], { f: [-0.5, 0.5, -0.6], p: [-0.5, 0.6, -0.6], g: 'pinch', w: k });
   P.look(1 - 0.6 * k).emote('gasp', 0.5 * env(t, 0.25, 0.4, 0.5, 0.6)).emote('puff', (0.4 + 0.3 * Math.sin(t * 20)) * chew);
 }, R1);
 G('sniff', 1.3, (P, t, p, A, d) => {
   const k = io(t, d, 0.3, 0.3), s = Math.max(0, Math.sin(t * 22)) * env(t, 0.35, 0.45, 0.9, 1.0);
   P.head(0.15 * k - 0.05 * s); P.shoulders(0.05 * s);
-  P.touch(1, 'nose', [0.01, -0.07, 0.07], { ...CUP, w: k });
+  if (holding(A, 'cup')) cupHold(P, A, P.F('nose', 0, -0.04 - A.held.top, 0.05), { w: k });
+  else P.touch(1, 'nose', [0.01, -0.07, 0.07], { ...CUP, w: k });
   P.look(1 - k).emote('disgust', 0.3 * s + 0.2 * k).emote('squint', 0.4 * k);
 }, R1);
 G('spit', 1.2, (P, t, p, A, d) => {
@@ -203,7 +202,11 @@ G('lick', 1.4, (P, t, p, A, d) => {
 // ------------------------------------------------------------ action
 G('knock', 1.3, (P, t, p, A, d) => {
   const k = io(t, d, 0.25, 0.3), c = Math.max(0, Math.sin((t - 0.3) * 24)) * env(t, 0.28, 0.3, 0.95, 1.0);
-  P.arm(1, [0.15, 0.08, 0.42 + c * 0.08], { f: [0, 0.8, 0.6], p: [-0.3, -0.5, 1], g: 'fist', w: k });
+  if (holding(A, 'club')) {
+    // a tap with a small hammer, low and in front
+    const a = 0.5 - c * 0.7; P.spine(0.25 * k); P.head(0.3 * k);
+    put(P, A.held, before(P, -0.1, -0.42, 0.36), dirOf(P, 0.3, Math.sin(a), Math.cos(a)), dirOf(P, 0, -Math.cos(a), Math.sin(a)), { e: dirOf(P, -1, -0.5, -0.3), w: k });
+  } else P.arm(1, [0.15, 0.08, 0.42 + c * 0.08], { f: [0, 0.8, 0.6], p: [-0.3, -0.5, 1], g: 'fist', w: k });
 }, R1);
 G('pick', 0.9, (P, t, p, A, d) => {
   const k = io(t, d, 0.3, 0.35);
@@ -295,9 +298,7 @@ G('swing', 1.2, (P, t, p, A, d) => {
   P.spine(lean); P.head(-lean * 0.6);
   const c = P.C(0, 0, 0.05), r = 0.42 * P.reach;
   const dir = [0, -Math.cos(a), Math.sin(a)], at = [c[0] - 0.05, c[1] + dir[1] * r, c[2] + dir[2] * r];
-  const tan = [0, Math.sin(a), Math.cos(a)];
-  P.hand(1, at, { f: tan, p: [1, 0, 0], e: [-1, -0.5, 0], g: 'grip', w: k });
-  P.hand(0, add(at, dir, -0.1), { f: tan, p: [-1, 0, 0], e: [1, -0.5, 0], g: 'grip', w: k });
+  barHold(P, A, at, dir, [0, Math.sin(a), Math.cos(a)], { w: k });
   P.look(1 - 0.5 * k).emote('effort', 0.9 * k);
 });
 G('throw', 1.1, (P, t, p, A, d) => {

@@ -24,7 +24,7 @@ const NAVY = '#1e2434';
 const PEOPLE = {
   // ------------------------------------------------------------ leads
   dude: { hero: 1, body: 'm_dude', head: 'dude', height: 1.84, skin: { tex: 'm_mid', tint: '#f4e6d8', age: 0.2, muscle: 0.3 }, eyes: '#4a5a50', hairColor: '#6a5034', hair: 'h_dude', hairP: { rough: 0.5, shine: 0.9, c2: '#9a7a50', mix: 0.8 },
-    beard: 'h_fullbeard', groom: { brow: 2, beard: 0.9, tache: 0.9, beardColor: '#6a5a48', browColor: '#5a4632' }, lid: 0.06, rest: { weary: 0.2 }, aged: 0.35, lashes: 1.0,
+    beard: 'h_fullbeard', beardP: { rough: 0.55, shine: 0.7, c2: '#9a7a50', mix: 0.8 }, groom: { brow: 2, beard: 0.7, tache: 0.8, beardColor: '#74583a', browColor: '#5a4632' }, lid: 0.06, rest: { weary: 0.2 }, aged: 0.35, lashes: 1.0,
     wear: {
       '': dHoodie,
       shades: { glasses: 'wayfarer', wear: dHoodie },
@@ -33,7 +33,7 @@ const PEOPLE = {
       raglan: W(jellies, dShorts, ['d_raglan', 'jersey:#b8a888:#5a3e2a', 'rib:#5a3e2a']),
       jacket: W(jellies, dShorts, ['d_inner', 'jersey:#8a8a86'], ['d_field', 'canvas:#6e7058', DARKBTN]),
       yellow: { glasses: 'wayfarer', wear: W(jellies, dShorts, ['d_inner', 'jersey:#d6d2c8'], ['d_yellow', 'nylon:#b8942c:#8a6c20', 'metal']) },
-      cardigan: { aged: 0.1, wear: W(jellies, ['d_shorts', 'cotton/madras:#8a8490:#5a5468:#b0a8a0'], ['d_inner', 'jersey:#6a4a5e'], ['d_cardigan', 'chunky:#ffffff', 'chunky:#c4b496']) },
+      cardigan: { aged: 0.1, wear: W(jellies, ['d_shorts', 'cotton/madras:#8a8490:#5a5468:#b0a8a0'], ['d_inner', 'jersey:#6a4a5e'], ['d_cardigan', { t: 'chunky', c: '#ffffff', sh: 0.35 }, { t: 'chunky', c: '#c8b492', sh: 0.4 }]) },
       bowl: { aged: 0.05, wear: W(bowl('#d8d4cc', '#a01818'), ['d_onesie', 'cotton:#dcdad4', 'leather:#1c1c1c', 'metal']) },
       stripe: W(jellies, dShorts, ['d_shirt', 'cotton/awning:#a89878:#5a4a38:#6a6a48', BTN]),
       final: dFinal,

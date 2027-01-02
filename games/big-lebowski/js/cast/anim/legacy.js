@@ -1,6 +1,10 @@
 // Hand-set poses in the older format that scenes may add through kit.POSES:
 // { base, full: {bone: [x,y,z]}, over: {...}, reach: { L: [wrist, elbow, fingers, palm, curl] }, y, lie, roll, fn(actor, t, params) }.
-import { B, UCHEST } from './skeleton.js';
+// `base` may name a recorded clip or any built-in move. Names declared under `once` in js/vocab play once over `dur` seconds.
+import { ONCE } from '../../core/moves.js';
+import { B, UCHEST, HC, Pose } from './skeleton.js';
+import { findClip } from './clips.js';
+import { layer, MASKS } from './blend.js';
 import { MOVES } from './lib.js';
 import { qmul } from './math.js';
 
@@ -66,38 +70,89 @@ const SHIPPED = { ...POSES };
 export const isLegacy = name => !!POSES[name] && (POSES[name] !== SHIPPED[name] || !MOVES[name]);
 
 const _q = new Float64Array(4);
+const FING = /^(fingers2?|thumb)([LR])$/;
 export function applyOver(P, o, w = 1) {
-  for (const n in o) { const b = B[n]; if (b === undefined) continue; yzx(_q, 0, o[n][0] * w, o[n][1] * w, o[n][2] * w); qmul(P.pose.q, b * 4, P.pose.q, b * 4, _q, 0); }
+  for (const n in o) {
+    const r = o[n]; if (!r) continue;
+    const b = B[n];
+    if (b === undefined) { const f = FING.exec(n); if (f) curl(P, f, Math.abs(r[2] || 0), w, true); continue; }
+    yzx(_q, 0, (r[0] || 0) * w, (r[1] || 0) * w, (r[2] || 0) * w); qmul(P.pose.q, b * 4, P.pose.q, b * 4, _q, 0);
+  }
   P.dirty = true;
 }
+// The older rig had one chain for the four fingers and one bone for the thumb.
+function curl(P, f, a, w, add) {
+  const c = P.pose.c, at = f[2] === 'L' ? 0 : HC, k = Math.min(1, a / 1.3) * w;
+  if (f[1] === 'thumb') c[at] = Math.min(1, (add ? c[at] : 0) + k);
+  else for (let i = 1; i < 5; i++) c[at + i] = Math.min(1, (add ? c[at + i] : 0) + k * 0.5);
+}
+
+// Targets were written for a rig whose upper chest sat 0.11 below the shoulders, with arms 0.57 long.
 export function applyReach(P, r, w = 1) {
-  const k = P.hip0 / 0.92;
+  if (w <= 0.001) return;
+  const k = P.armLen / 0.57, oy = P.sh[1] - 0.11 * k, oz = P.sh[2] + 0.006 * k;
   for (const s in r) {
-    const [to, pole, f, p, curl = 0.4] = r[s], i = s === 'L' ? 0 : 1, c = Math.min(1, curl * 0.75);
+    if (!r[s]) continue;
+    const [to, pole = [s === 'L' ? 0.8 : -0.8, -0.8, -0.2], f = [0, 0.2, 1], p = [s === 'L' ? -1 : 1, 0, 0], c0 = 0.4] = r[s], i = s === 'L' ? 0 : 1, c = Math.min(1, c0 * 0.75);
     const D = v => P.dir(UCHEST, v[0], v[1], v[2]);
-    P.hand(i, P.on(UCHEST, to[0] * k, to[1] * k, to[2] * k), { wrist: true, f: D(f), p: D(p), e: D(pole), g: [c * 0.6, c, c, c, c, 0.1, 0.3 + c * 0.6], w });
+    P.hand(i, P.on(UCHEST, to[0] * k, oy + to[1] * k, oz + to[2] * k), { wrist: true, f: D(f), p: D(p), e: D(pole), g: [c * 0.6, c, c, c, c, 0.1, 0.3 + c * 0.6], w });
   }
 }
 
+/** Runs a scene's own function on the pose. `rp` is in hip heights while it runs, as it was on the older rig. */
+function call(m, an, P, t) {
+  const host = an.host; if (!host || !m.def.fn || m.broken) return;
+  const rp = an.rp ||= [0, 1, 0], p = P.pose.p;
+  for (let i = 0; i < 3; i++) rp[i] = p[i] / P.hip0;
+  an.inFn = true;
+  try { m.def.fn(host, t, an.params || {}); }
+  catch (e) { m.broken = true; console.warn(`cast: pose ${m.name} failed`, e); }
+  an.inFn = false;
+  for (let i = 0; i < 3; i++) if (Number.isFinite(rp[i])) p[i] = rp[i] * P.hip0;
+  P.dirty = true;
+}
+
 const cache = new Map();
+const scratch = new Pose();
 export function legacy(name) {
   const d = POSES[name]; let m = cache.get(name);
   if (m && m.def === d) return m;
+  // the base may be a recorded clip or any other move
+  const under = d.base && d.base !== name && !d.full ? MOVES[d.base] : null, proc = under?.fn && (under.seat || !findClip('m', d.base)) ? under : null;
+  const clip = d.full ? null : proc ? proc.clip : d.base || 'idle';
+  const once = ONCE.has(name) || d.loop === false, rec = clip && findClip('m', clip);
   m = {
-    name, def: d, legacy: true, clip: d.base || 'idle', loop: true, dur: 0, mask: 'upper', lie: !!d.lie, seat: !!d.full,
+    name, def: d, legacy: true, clip, loop: !once, dur: d.dur || (once ? (rec && !rec.loop ? rec.dur : 1.4) : 0), mask: 'upperFull',
+    lie: !!d.lie || !!proc?.lie, seat: !!d.full || !!proc?.seat, air: !!proc?.air, owns: d.owns ?? (proc?.owns || undefined),
     run(an, P, t, w, over) {
-      if (!over && d.full) {
+      if (over) {
+        // laid over the upper body of whatever is playing
+        const keep = P.pose, held = P.held;
+        scratch.copy(keep); P.pose = scratch; P.dirty = true; P.over = true; P.held = [0, 0];
+        if (d.over) applyOver(P, d.over, 1);
+        if (d.reach) applyReach(P, d.reach, 1);
+        call(m, an, P, t);
+        layer(keep, scratch, w, MASKS.upperFull, 0);
+        if (P.held[1] > 0.5 && w > 0.5) P.pin = null;
+        P.pose = keep; P.held = [Math.max(held[0], P.held[0]), Math.max(held[1], P.held[1])]; P.over = false; P.dirty = true;
+        return;
+      }
+      if (d.full) {
         P.clear();
-        for (const n in d.full) if (B[n] !== undefined) yzx(P.pose.q, B[n] * 4, ...d.full[n]);
+        for (const n in d.full) {
+          if (B[n] !== undefined) yzx(P.pose.q, B[n] * 4, ...d.full[n]);
+          else { const f = FING.exec(n); if (f) curl(P, f, Math.abs(d.full[n][2] || 0), 1, false); }
+        }
         const live = an.eyesShut ? 0 : 1, tt = an.time;
         P.rot('chest', Math.sin(tt * 1.6) * 0.02 * live, Math.sin(tt * 0.7) * 0.03 * live, Math.sin(tt * 0.5 + 1) * 0.015 * live);
         P.rot('head', Math.sin(tt * 0.9 + 2) * 0.04 * live, Math.sin(tt * 0.6) * 0.08 * live);
-        P.hip(0, (d.y ?? 1) * P.hip0, 0);
-      }
+        // the older rig's hips sat level with the thigh joints
+        P.hip(0, (d.y ?? 1) * (P.hip0 - P.drop) + P.drop, 0);
+      } else if (proc) { proc.fn(P, proc.loop ? t : Math.min(t, proc.dur), an.params || {}, an.A); P.held[0] = P.held[1] = 0; }
       if (d.over) applyOver(P, d.over, w);
       if (d.reach) applyReach(P, d.reach, w);
-      if (!over && (d.lie || d.roll)) { qmul(P.pose.q, 0, xyz(_q, d.lie || 0, d.roll || 0, 0), 0, P.pose.q, 0); P.dirty = true; }
-      if (!over && d.fn && an.host) { d.fn(an.host, t, an.params || {}); P.dirty = true; }
+      call(m, an, P, t);
+      if (d.lie) { qmul(P.pose.q, 0, xyz(_q, d.lie, d.roll || 0, 0), 0, P.pose.q, 0); P.dirty = true; }
     },
   };
   cache.set(name, m); return m;

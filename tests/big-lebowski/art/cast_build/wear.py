@@ -1,11 +1,31 @@
 """The wardrobe: every garment, accessory and hairstyle, packed into wear.bin.
-   python wear.py [name ...]   rebuild the named items (others come from the cache); add `some` to skip missing ones."""
+   python wear.py [name ...]   rebuild the named items (others come from the cache); add `some` to skip missing ones, `rehide` to recompute what they cover."""
 import sys, os, pickle, json, inspect, traceback, time
 import numpy as np
 from geo import *
 import wearpack, wardrobe, hairstyles
-from wearpack import WearPack, hidden_body, vertex_ao, pack_hair, pack_rigid
+from wearpack import WearPack, hidden_body, to_wrist, vertex_ao, pack_hair, pack_rigid
 from garment import form
+
+
+def hide_of(F, g, opt):
+    hide = opt.get('hide', True)
+    if hide == 'feet': return wearpack.hidden_feet(F, g)
+    if hide is True: return hidden_body(F, g, **opt.get('hideopt', {}))
+    if callable(hide) and len(inspect.signature(hide).parameters) == 1: return hide(F)
+    if callable(hide): return hidden_body(F, g, extra=lambda P: hide(F, P), **opt.get('hideopt', {}))
+    return hide
+
+
+def rehide():
+    """Recompute what each cached garment covers."""
+    for n, (kind, body, fn, opt) in wardrobe.ITEMS.items():
+        p = f'{CACHE}/i_{n}.pkl'
+        if kind != 'wear' or not os.path.exists(p): continue
+        r = pickle.load(open(p, 'rb')); F = form(body)
+        if not opt.get('keep'): r['g'] = to_wrist(F, r['g'])
+        r['hide'] = hide_of(F, r['g'], opt)
+        pickle.dump(r, open(p, 'wb'))
 
 
 def build_item(name):
@@ -13,17 +33,13 @@ def build_item(name):
     if kind == 'wear':
         F = form(body); r = fn(F, name)
         g, mp = r[0], r[1]; cloth = r[2] if len(r) > 2 else None
+        if not opt.get('keep'): g = to_wrist(F, g)
         g.va['ao'] = vertex_ao(g, F, bare=(lambda P: opt['bare'](F, P)) if 'bare' in opt else None)
         for k in list(g.va):
             if k not in ('ao', 'cu', 'cv', 'cw'): del g.va[k]
         g.W = g.W.astype(np.float32)
         if cloth is not None and 'W' in cloth: cloth['W'] = cloth['W'].astype(np.float32)
-        hide = opt.get('hide', True)
-        if hide == 'feet': hide = wearpack.hidden_feet(F, g)
-        elif hide is True: hide = hidden_body(F, g, **opt.get('hideopt', {}))
-        elif callable(hide) and len(inspect.signature(hide).parameters) == 1: hide = hide(F)
-        elif callable(hide): hide = hidden_body(F, g, extra=lambda P: hide(F, P), **opt.get('hideopt', {}))
-        return dict(kind=kind, body=body, g=g, map=mp, cloth=cloth, hide=hide)
+        return dict(kind=kind, body=body, g=g, map=mp, cloth=cloth, hide=hide_of(F, g, opt))
     g, mp = fn(name)
     return dict(kind=kind, g=g, map=mp)
 
@@ -49,6 +65,7 @@ def job(a):
 
 def main(only=None):
     only = only if only is not None else sys.argv[1:]
+    if 'rehide' in only: rehide()
     jobs = [('i', n) for n in wardrobe.ITEMS] + [('h', n) for n in hairstyles.STYLES]
     named = lambda j: j[1] in only or any(o.endswith('*') and j[1].startswith(o[:-1]) for o in only) or (j[0] == 'h' and 'hair' in only)
     some = 'some' in only   # build only what is named, and pack whatever exists

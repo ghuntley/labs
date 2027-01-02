@@ -37,6 +37,9 @@ export const MASKS = {
   arms: mask((n, i) => (i >= 6 && i < 14 ? 1 : i === 3 ? 0.3 : 0)),
   armL: mask((n, i) => (i >= 6 && i < 10 ? 1 : 0)),
   armR: mask((n, i) => (i >= 10 && i < 14 ? 1 : 0)),
+  // the upper body without the right arm, which keeps hold of something
+  keepR: mask((n, i) => (i === 0 || i >= 10 ? 0 : i === 1 ? 0.5 : i === 2 ? 0.85 : 1)),
+  keepBoth: mask((n, i) => (i === 0 || i >= 6 ? 0 : i === 1 ? 0.5 : i === 2 ? 0.85 : 1)),
   head: mask((n, i) => (i === 4 || i === 5 ? 1 : i === 3 ? 0.4 : 0)),
   // one-armed gestures: the working arm and head lead, the other arm keeps its own pose
   sideR: mask((n, i) => (i >= 10 && i < 14 ? 1 : i === 1 ? 0.5 : i === 2 ? 0.8 : i === 3 ? 1 : i === 4 || i === 5 ? 0.9 : 0)),

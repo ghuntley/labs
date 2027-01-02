@@ -14,7 +14,8 @@ import { measure } from './anim/poser.js';
 import { BODY, NB, HC } from './anim/skeleton.js';
 import { FINGER_BONES, fingerPose } from './anim/hands.js';
 import { express, moodOf } from './anim/moods.js';
-import { measureProp, gripFor, fit } from './anim/grips.js';
+import { measureProp, gripFor, fit, FREE } from './anim/grips.js';
+import { propNow } from './anim/holding.js';
 import { applyOver, applyReach } from './anim/legacy.js';
 import { BALL_R } from './anim/bowl.js';
 import { damp, clamp } from './anim/math.js';
@@ -75,7 +76,6 @@ export function trimActors(keep, max = 16) {
 }
 
 const _v = new THREE.Vector3(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _f = new Float32Array(60);
-const FREE = new Set(['ball', 'box', 'tray', 'back']);
 const noGround = () => -1e9;
 
 export class Actor {
@@ -108,7 +108,8 @@ export class Actor {
   get name() { return this.an.cur?.name; }
   get loco() { return this.an.loco; }
   get time() { return this.an.time; }
-  get rp() { return this.an.pose.p; }
+  get rp() { return this.an.inFn ? this.an.rp : this.an.pose.p; }
+  get def() { return this.an.cur?.mv.def || null; }
 
   play(name, fade = 0.35, o = {}) {
     const was = this.an.cur;
@@ -147,7 +148,7 @@ export class Actor {
   // ------------------------------------------------------------ props
   hold(slot, obj, bone = 'handR', off = [0, 0, 0], rot = [0, 0, 0]) {
     if (this.props[slot]) { this.props[slot].removeFromParent(); delete this.props[slot]; }
-    if (slot === 'h') { this.held = null; this.an.A.held = null; this.gripOver = null; }
+    if (slot === 'h') { this.held = null; this.an.A.held = null; this.an.lateGrip = false; this.gripOver = null; }
     if (!obj) return null;
     obj.position.set(...off); obj.rotation.set(...rot); (this.bones[bone] || this.bones.handR).add(obj); this.props[slot] = obj; return obj;
   }
@@ -164,8 +165,10 @@ export class Actor {
     const H = this.held, obj = H.obj, M = measureProp(obj), G = gripFor(H.name, M), m = this.an.m, pm = m.palm;
     H.fitted = !!M; H.G = G;
     const info = fit(obj, G, M, [-pm[0], pm[1], pm[2]]);
-    H.info = { ...info, kind: G.kind, over: G.over, g: G.g, name: H.name };
-    this.an.A.held = H.info; this.gripOver = G.over || null;
+    H.info = { ...info, kind: G.kind, over: G.over, name: H.name };
+    // nothing to carry until the prop has arrived, or ever when no such prop exists
+    this.an.A.held = M ? H.info : null; this.gripOver = M ? G.over || null : null;
+    obj.scale.set(1, 1, 1);
     if (FREE.has(G.kind)) {
       this.root.add(obj); obj.quaternion.identity();
       const s = info.size;
@@ -174,17 +177,29 @@ export class Actor {
       if (G.kind === 'box' && s[2] > s[0] * 1.3 && !G.turn) obj.rotation.y = Math.PI / 2;
       H.mid = new THREE.Vector3(...info.mid).applyQuaternion(obj.quaternion);
       H.info.ext = obj.rotation.y ? [s[2], s[1], s[0]] : s;
+      if (G.kind === 'hang' || G.kind === 'staff') {
+        // a handle runs front to back; a staff's head faces forward
+        H.base = new THREE.Quaternion().setFromAxisAngle(_v.set(0, 1, 0), G.kind === 'hang' ? Math.PI / 2 : 0).multiply(new THREE.Quaternion().fromArray(info.pre));
+        H.sway = 0; H.swayV = 0; H.lastZ = null;
+      }
       H.at = null;
     } else if (G.kind === 'worn') {
       this.bones.head.add(obj); obj.quaternion.identity();
-      const f = m.face, c = G.at === 'eye' ? [0, f.eye[1] - 0.005, f.nasion[2] - info.size[2] / 2 + 0.008] : [0, f.ear[1] - 0.03 + info.size[1] / 2, f.ear[2]];
-      if (G.at === 'ear') { const k = clamp((Math.abs(f.ear[0]) * 2 + 0.06) / Math.max(0.05, info.size[0]), 0.8, 1.3); obj.scale.setScalar(k); c[1] = f.ear[1] - 0.03 * k + info.size[1] * k / 2; obj.position.set(c[0] - info.mid[0] * k, c[1] - info.mid[1] * k, c[2] - info.mid[2] * k); return; }
-      obj.position.set(c[0] - info.mid[0], c[1] - info.mid[1], c[2] - info.mid[2]);
+      const f = m.face;
+      if (G.at === 'ear') {
+        // ear cups on the ears and the band over the crown and the hair on it
+        const ex = Math.abs(f.ear[0]), hr = m.hair || { side: 0, top: 0 }, cupY = info.lo[1] + 0.032;
+        const kx = clamp((ex + 0.012 + hr.side * 0.4) / Math.max(0.04, info.size[0] / 2 - 0.015), 0.8, 1.6);
+        const ky = clamp((f.top[1] - f.ear[1] + hr.top * 0.6 + 0.004) / Math.max(0.05, info.size[1] - 0.032), 0.8, 1.6);
+        obj.scale.set(kx, ky, 1); obj.position.set(-info.mid[0] * kx, f.ear[1] - 0.005 - cupY * ky, f.ear[2] - info.mid[2]);
+        return;
+      }
+      obj.position.set(-info.mid[0], f.eye[1] - 0.005 - info.mid[1], f.nasion[2] - info.size[2] / 2 + 0.008 - info.mid[2]);
     } else this.bones.handR.add(obj);
   }
   placeHeld(dt) {
     const H = this.held; if (!H) return;
-    if (!H.fitted && H.obj.children.length) this.fitHeld();
+    if (!H.fitted && H.obj.children.length) { this.fitHeld(); this.an.lateGrip = true; }
     const kind = H.G.kind; if (!FREE.has(kind)) return;
     const P = this.an.P, an = this.an;
     let c;
@@ -193,6 +208,22 @@ export class Actor {
       H.obj.visible = !(an.cur.mv.name === 'bowl' && !c);
       if (!c) { const g = P.grip(1), n = P.dir('handR', 0, -1, 0); c = [g[0] + n[0] * BALL_R, g[1] + n[1] * BALL_R, g[2] + n[2] * BALL_R]; }
       H.obj.position.set(c[0] - H.mid.x, c[1] - H.mid.y, c[2] - H.mid.z);
+      return;
+    }
+    if (kind === 'hang' || kind === 'staff') {
+      const g = propNow(P, H.info).at;
+      if (kind === 'hang') {
+        // hangs plumb from the fist, lagging a little behind its swing
+        const v = H.lastZ === null || dt <= 0 ? 0 : clamp((g[2] - H.lastZ) / dt, -3, 3); H.lastZ = g[2];
+        const h = Math.min(dt, 0.05); H.swayV += ((v * 0.12 - H.sway) * 60 - H.swayV * 6) * h; H.sway = clamp(H.sway + H.swayV * h, -0.3, 0.3);
+        H.obj.quaternion.setFromAxisAngle(_v.set(1, 0, 0), H.sway).multiply(H.base);
+        c = [g[0], Math.max(g[1], H.info.L - H.info.top), g[2]];
+      } else {
+        H.obj.quaternion.copy(H.base);
+        c = [g[0], clamp(g[1] - H.info.L * 0.55, 0, 0.6), g[2]];
+      }
+      _v.set(...H.info.at).applyQuaternion(H.obj.quaternion);
+      H.obj.position.set(c[0] - _v.x, c[1] - _v.y, c[2] - _v.z);
       return;
     }
     c = an.prop;
@@ -204,6 +235,19 @@ export class Actor {
     _v.set(c[0] - H.mid.x, c[1] - H.mid.y, c[2] - H.mid.z);
     if (!H.at) H.at = _v.clone(); else H.at.lerp(_v, 1 - Math.exp(-30 * dt));
     H.obj.position.copy(H.at);
+  }
+  /** Lays whatever a scene has fixed to the left hand along the fingers, as a receiver lies. */
+  layAlong() {
+    for (const k in this.props) {
+      const o = this.props[k]; if (k === 'h' || o.parent !== this.bones.handL || o.userData.laid) continue;
+      o.userData.laid = true;
+      const M = measureProp(o); if (!M) continue;
+      const s = M.size, i = s[0] > s[1] && s[0] > s[2] ? 0 : s[2] > s[1] ? 2 : 1, pm = this.an.m.palm;
+      o.quaternion.setFromUnitVectors(_v.set(i === 0 ? 1 : 0, i === 1 ? 1 : 0, i === 2 ? 1 : 0), new THREE.Vector3(1, 0, 0));
+      const r = Math.min(...s.filter((_, j) => j !== i)) / 2;
+      _v.set(...M.mid).applyQuaternion(o.quaternion);
+      o.position.set(pm[0] - 0.02 - _v.x, -0.012 - r - _v.y, pm[2] - _v.z);
+    }
   }
   /** Where a bowling ball sits in this body's hands, in world space, or null. */
   ballPos(out = new THREE.Vector3()) { const b = this.an.ball; return b ? this.root.localToWorld(out.set(b[0], b[1], b[2])) : null; }
@@ -236,6 +280,7 @@ export class Actor {
       const F = this.fingers[s]; for (let i = 0; i < 15; i++) F[i].quaternion.fromArray(_f, i * 4);
     }
     this.placeHeld(dt);
+    if (an.along) this.layAlong();
     if (this.post) this.post(this, dt);
     this.faceUpdate(dt);
 

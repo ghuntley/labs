@@ -35,18 +35,59 @@ def head_cage():
     return cached('hcage1', make)
 
 
-def hidden_body(F, g, reach=0.06, erode=2, extra=None):
+@njit(cache=True, parallel=True)
+def _cover(P, N, V, T, cand, dirs, back, reach):
+    n = P.shape[0]; out = np.zeros(n)
+    for i in prange(n):
+        nx, ny, nz = N[i, 0], N[i, 1], N[i, 2]
+        ax, ay, az = 1.0, 0.0, 0.0
+        if abs(nx) >= 0.8: ax, ay = 0.0, 1.0
+        tx, ty, tz = ny*az-nz*ay, nz*ax-nx*az, nx*ay-ny*ax
+        l = (tx*tx+ty*ty+tz*tz)**0.5; tx/=l; ty/=l; tz/=l
+        bx, by, bz = ny*tz-nz*ty, nz*tx-nx*tz, nx*ty-ny*tx
+        hit = 0.0
+        for k in range(dirs.shape[0]):
+            u, v, w = dirs[k, 0], dirs[k, 1], dirs[k, 2]
+            dx = tx*u+bx*v+nx*w; dy = ty*u+by*v+ny*w; dz = tz*u+bz*v+nz*w
+            ox = P[i,0]-nx*back; oy = P[i,1]-ny*back; oz = P[i,2]-nz*back
+            for c in range(cand.shape[1]):
+                t = cand[i, c]
+                if t < 0: break
+                a = T[t,0]; b = T[t,1]; cc = T[t,2]
+                e1x=V[b,0]-V[a,0]; e1y=V[b,1]-V[a,1]; e1z=V[b,2]-V[a,2]
+                e2x=V[cc,0]-V[a,0]; e2y=V[cc,1]-V[a,1]; e2z=V[cc,2]-V[a,2]
+                px=dy*e2z-dz*e2y; py=dz*e2x-dx*e2z; pz=dx*e2y-dy*e2x
+                det=e1x*px+e1y*py+e1z*pz
+                if abs(det)<1e-14: continue
+                inv=1.0/det
+                sx=ox-V[a,0]; sy=oy-V[a,1]; sz=oz-V[a,2]
+                uu=(sx*px+sy*py+sz*pz)*inv
+                if uu<0 or uu>1: continue
+                qx=sy*e1z-sz*e1y; qy=sz*e1x-sx*e1z; qz=sx*e1y-sy*e1x
+                vv=(dx*qx+dy*qy+dz*qz)*inv
+                if vv<0 or uu+vv>1: continue
+                d=(e2x*qx+e2y*qy+e2z*qz)*inv
+                if d>0 and d<reach+back:
+                    hit+=1; break
+        out[i]=hit/dirs.shape[0]
+    return out
+
+
+def coverage(P, N, V, T, reach=0.09, back=0.015):
+    """Share of short rays leaving each point that meet the mesh (V, T)."""
+    V = np.asarray(V, float); T = np.asarray(T, np.int64)
+    C = V[T].mean(1); rad = min(np.linalg.norm(V[T] - C[:, None], axis=2).max(), 0.06)
+    _, cand = cKDTree(C).query(P + N * reach * 0.3, k=min(200, len(T)), distance_upper_bound=reach + rad)
+    cand = np.where(cand.reshape(len(P), -1) >= len(T), -1, cand.reshape(len(P), -1)).astype(np.int64)
+    dirs = [(0, 0, 1)] + [(np.sin(0.6) * np.cos(a), np.sin(0.6) * np.sin(a), np.cos(0.6)) for a in np.arange(6) * np.pi / 3]
+    return _cover(np.asarray(P, float), np.asarray(N, float), V, T, cand, np.array(dirs, float), back, reach)
+
+
+def hidden_body(F, g, reach=0.09, erode=2, extra=None):
     """Body vertices fully covered by garment g."""
+    from scipy.sparse.csgraph import connected_components
     bt = topo.body_topo(); P = F.V[bt.vid]; N = F.N[bt.vid]
-    # sample the garment densely
-    A, B, C = (g.V[g.T[:, i]] for i in range(3))
-    area = 0.5 * np.linalg.norm(np.cross(B - A, C - A), axis=1)
-    cnt = np.maximum(1, np.ceil(area / 0.00004).astype(int)); rng = np.random.default_rng(0)
-    ti = np.repeat(np.arange(len(A)), cnt); r1, r2 = rng.random(len(ti)), rng.random(len(ti)); s = np.sqrt(r1)
-    S = A[ti] * (1 - s)[:, None] + B[ti] * (s * (1 - r2))[:, None] + C[ti] * (s * r2)[:, None]
-    tree = cKDTree(S); hit = np.zeros(len(P), bool)
-    for t in np.linspace(-0.01, reach, 10):
-        d, _ = tree.query(P + N * t, distance_upper_bound=0.012); hit |= d < 1
+    hit = coverage(P, N, g.V, g.T, reach) > 0.6
     if 'src' in g.meta and not g.meta.get('cut'):
         import mh
         from body import corr
@@ -54,11 +95,39 @@ def hidden_body(F, g, reach=0.06, erode=2, extra=None):
         if len(dl):
             m = np.zeros(len(F.b.M.v), bool); m[dl] = True
             hit |= m[corr()['tri'][bt.vid]].all(1)
-    if extra is not None: hit &= extra(P)
     Ad = adjacency(bt.wtris(0), bt.nv)
+    # close pinholes, then fill patches of skin shut in on every side, as under the arms
+    for _ in range(3): hit = hit | (smooth(hit.astype(float), Ad, 1, 1.0) > 0.6)
+    bare = ~hit; e = Ad.tocoo(); m = bare[e.row] & bare[e.col]
+    nc, lab = connected_components(sparse.coo_matrix((np.ones(m.sum()), (e.row[m], e.col[m])), shape=Ad.shape), directed=False)
+    size = np.bincount(lab[bare], minlength=nc)
+    size[lab[np.unique(boundary_edges(bt.wtris(0)))]] = len(P)
+    hit = hit | (bare & (size[lab] < 0.04 * len(P)))
+    if extra is not None: hit &= extra(P)
     h = hit.astype(float)
     for _ in range(erode): h = np.minimum(h, (smooth(h, Ad, 1, 1.0) > 0.999).astype(float))
     return h > 0.5
+
+
+def to_wrist(F, g, end=1.97):
+    """Long sleeves cut from the mannequin stop short of the wrist; draw their forearms down to it."""
+    if 'src' in g.meta or g.W is None: return g
+    C = F.coords(g.V, canon_w(g.W)); arm = (C['arm'] > 0.5) & (C['ra'] < 0.12 * F.s)
+    if arm.sum() < 20: return g
+    top = np.percentile(C['ta'][arm], 99.5)
+    if not 1.7 < top < end - 0.03: return g
+    g = g.copy(); t0 = 1.2
+    for s, sg in (('L', 1), ('R', -1)):
+        e, w = F.J['foreArm' + s], F.J['hand' + s]; ax = w - e
+        m = arm & (g.V[:, 0] * sg > 0) & (C['ta'] > t0)
+        t = C['ta'][m]; t2 = t0 + (np.minimum(t, top) - t0) * (end - t0) / (top - t0) + np.maximum(t - top, 0)
+        g.V[m] += (t2 - t)[:, None] * ax
+        # cuffs follow the twist of the wrist
+        k = ss(1.5, 2.0, t2)[:, None] * 0.7; W = g.W[m].astype(float); tw = np.zeros_like(W); tw[:, BI['faTwist2' + s]] = 1
+        g.W[m] = (W * (1 - k) + tw * k).astype(g.W.dtype)
+    m = arm & (C['ta'] > 1.5)
+    g.V[m] = F.S.push_out(g.V[m], 0.006)
+    return g
 
 
 class WearPack:
