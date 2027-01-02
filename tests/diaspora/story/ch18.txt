@@ -1,0 +1,64 @@
+# 18 | Centers of Creation | U**, the second macrosphere | A stranger wearing a friend's face answers the oldest question.
+
+== again | Stars again
+set pinatubo3
+music cosmos
+body yat
+cast pao pao near
+cast ele ele near2
+cast kar kar near3
+talk
+pao:joy/exuberant relief | Stars! Real, crowded, glorious stars!
+ele:curious/musing | We came out deep inside a galaxy. One chance in a thousand. Luck, or did they aim?
+kar:think/speculative | They could have tuned the doorway to open near mass.
+! cue appear han
+pao:confused/startled | Hermann? He never came with us.
+ele:tense/wary | Who are you?
+han:calm/pleasant, slightly uncanny | Would you prefer not to call me Hermann? In that case, I am a Contingency Handler.
+kar:cold/guarded | Why are you here?
+han:warm/courteous | One of my duties is to welcome new arrivals.
+end
+ask What do you ask the Handler?
+> Who made you?
+han:calm/literal | Another Contingency Handler. There are nine thousand and seventeen of us in the chain.
+> Where did you come from?
+han:confused/uncertain | The outside part?
+end
+talk
+ele:firm/patiently | Tell us about the beings who began all this.
+han:calm/serene exposition | Each of them now stretches across a million stars. They think too slowly to greet you themselves. They climbed here through seven universes.
+pao:sad/deflated | Seven. Then they aren't the Transmuters.
+han:curious/mildly | You are puzzled by the fate of paired neutron stars.
+end
+
+== answer | The answer
+set levels
+music mystery
+body mote
+talk
+kar:cross/heated | We know neighbouring universes tug at them. The pull is far too weak.
+han:calm/patient | With a handful of levels, yes. But there is no end to the levels. Every universe touches infinitely many others.
+end
+play tune spin | Let the infinite neighbours turn the spin out of our universe
+@0.4 han:calm/lucid | The spin is never lost. It is only turned, a little at a time, into directions you cannot see.
+end
+talk
+kar:whisper/overcome | All those years on the Moon. And it was this.
+end
+
+== core | The centre of creation
+set levels2
+music dread
+body mote
+talk
+pao:tense/bracing | And the core? Were the Transmuters right?
+han:calm/gently precise | Not entirely. As the core falls, so much of its energy turns elsewhere that it cannot close in time. New space begins to form.
+kar:surprise/alarmed | A new creation, in the middle of our galaxy?
+han:solemn/softly grave | Before it seals, the heat will break apart every atom for fifty thousand light years. Your whole galaxy will be lost.
+end
+play flight core | Watch a newborn universe bud from the dying core
+end
+talk
+n:sad/hushed | Out here, the death of a hundred billion worlds would pass without a single spark.
+han:warm/simple and kind | Bring your people here. They are welcome. There is room for all.
+end

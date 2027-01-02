@@ -1,0 +1,435 @@
+{
+ "warm": {
+  "dir": "warm and affectionate, gently smiling",
+  "emo": [
+   "happy"
+  ],
+  "pace": 1,
+  "gain": 0,
+  "aro": 0.45,
+  "val": 0.65,
+  "avoid": [
+   "angry"
+  ]
+ },
+ "tender": {
+  "dir": "soft, tender and loving",
+  "emo": [],
+  "pace": 1.1,
+  "gain": -1.5,
+  "aro": 0.35,
+  "avoid": [
+   "angry"
+  ]
+ },
+ "joy": {
+  "dir": "happy and bright",
+  "emo": [
+   "happy"
+  ],
+  "pace": 0.95,
+  "gain": 1.5,
+  "aro": 0.72,
+  "val": 0.75,
+  "peak": 1,
+  "soft": "warmly pleased",
+  "rise": 5,
+  "avoid": [
+   "angry"
+  ],
+  "full": "overjoyed and exhilarated"
+ },
+ "joke": {
+  "dir": "joking playfully, amused and smiling",
+  "emo": [
+   "happy"
+  ],
+  "pace": 1,
+  "gain": 0.5,
+  "aro": 0.6,
+  "val": 0.7,
+  "peak": 1,
+  "soft": "lightly amused",
+  "rise": 3,
+  "avoid": [
+   "sad"
+  ],
+  "full": "playful and jokey, bursting with amusement"
+ },
+ "tease": {
+  "dir": "teasing and cheeky, lightly sarcastic",
+  "emo": [
+   "happy"
+  ],
+  "pace": 1,
+  "gain": 0,
+  "aro": 0.55,
+  "val": 0.6,
+  "soft": "lightly teasing",
+  "rise": 2,
+  "avoid": [
+   "sad"
+  ],
+  "full": "teasing and cheeky, delighted"
+ },
+ "wonder": {
+  "dir": "awestruck, full of wonder",
+  "emo": [
+   "surprised",
+   "happy"
+  ],
+  "pace": 1.1,
+  "gain": 0,
+  "aro": 0.5,
+  "val": 0.6,
+  "soft": "quiet wonder",
+  "avoid": [
+   "angry"
+  ],
+  "full": "breathless with awe and wonder"
+ },
+ "curious": {
+  "dir": "curious and intrigued",
+  "emo": [],
+  "pace": 1,
+  "gain": 0,
+  "aro": 0.5,
+  "avoid": [
+   "angry"
+  ],
+  "full": "excited and intrigued"
+ },
+ "think": {
+  "dir": "thoughtful and engaged",
+  "emo": [],
+  "pace": 1.05,
+  "gain": 0,
+  "aro": 0.42,
+  "avoid": [
+   "angry"
+  ],
+  "full": "excited, the idea dawning"
+ },
+ "firm": {
+  "dir": "firm and determined",
+  "emo": [],
+  "pace": 1,
+  "gain": 1,
+  "aro": 0.55,
+  "soft": "firm and assured",
+  "rise": 1,
+  "full": "fierce and determined"
+ },
+ "brave": {
+  "dir": "brave and encouraging",
+  "emo": [],
+  "pace": 1,
+  "gain": 1,
+  "aro": 0.6,
+  "val": 0.55,
+  "soft": "steady and encouraging",
+  "rise": 3,
+  "full": "brave and spirited, strong and heartfelt"
+ },
+ "urgent": {
+  "dir": "urgent and pressing",
+  "emo": [
+   "fearful",
+   "angry",
+   "surprised"
+  ],
+  "pace": 0.9,
+  "gain": 1.5,
+  "aro": 0.72,
+  "peak": 1,
+  "soft": "brisk and pressing",
+  "rise": 5,
+  "full": "urgent and alarmed, fast and pressing"
+ },
+ "fear": {
+  "dir": "afraid and shaken",
+  "emo": [
+   "fearful",
+   "surprised",
+   "sad",
+   "angry"
+  ],
+  "pace": 1,
+  "gain": 0,
+  "aro": 0.68,
+  "val": 0.2,
+  "peak": 1,
+  "soft": "nervous and uneasy",
+  "rise": 5,
+  "avoid": [
+   "happy"
+  ],
+  "full": "frightened and trembling"
+ },
+ "dread": {
+  "dir": "low, ominous and suspenseful",
+  "emo": [],
+  "pace": 1.15,
+  "gain": 0,
+  "val": 0.25,
+  "soft": "uneasy",
+  "avoid": [
+   "happy"
+  ]
+ },
+ "sad": {
+  "dir": "sad and wistful",
+  "emo": [
+   "sad"
+  ],
+  "pace": 1.15,
+  "gain": -1,
+  "aro": 0.33,
+  "val": 0.22,
+  "avoid": [
+   "happy"
+  ]
+ },
+ "grief": {
+  "dir": "grieving and sorrowful",
+  "emo": [
+   "sad"
+  ],
+  "pace": 1.2,
+  "gain": -0.5,
+  "val": 0.18,
+  "peak": 1,
+  "soft": "grieving quietly",
+  "rise": 2,
+  "avoid": [
+   "happy"
+  ],
+  "full": "heartbroken and tearful, voice breaking"
+ },
+ "angry": {
+  "dir": "angry and indignant",
+  "emo": [
+   "angry"
+  ],
+  "pace": 0.95,
+  "gain": 2,
+  "aro": 0.75,
+  "val": 0.15,
+  "peak": 1,
+  "soft": "controlled anger",
+  "rise": 6,
+  "avoid": [
+   "happy"
+  ],
+  "full": "furious and outraged"
+ },
+ "cross": {
+  "dir": "irritated and exasperated",
+  "emo": [
+   "angry",
+   "disgusted"
+  ],
+  "pace": 1,
+  "gain": 0.5,
+  "aro": 0.6,
+  "val": 0.28,
+  "soft": "mildly annoyed",
+  "rise": 3,
+  "full": "irritated and cross, sharp and impatient"
+ },
+ "scorn": {
+  "dir": "scornful and disdainful, coldly condescending",
+  "emo": [
+   "disgusted",
+   "angry"
+  ],
+  "pace": 1.05,
+  "gain": 0,
+  "aro": 0.55,
+  "val": 0.25,
+  "soft": "coolly dismissive",
+  "rise": 1,
+  "full": "scornful and contemptuous"
+ },
+ "surprise": {
+  "dir": "surprised and astonished",
+  "emo": [
+   "surprised",
+   "happy"
+  ],
+  "pace": 1,
+  "gain": 1,
+  "aro": 0.68,
+  "soft": "mildly surprised",
+  "rise": 5,
+  "full": "astonished and startled"
+ },
+ "solemn": {
+  "dir": "grave and solemn",
+  "emo": [],
+  "pace": 1.15,
+  "gain": 0,
+  "aro": 0.42
+ },
+ "eerie": {
+  "dir": "unnervingly smooth, soothing and hypnotic, with hidden menace",
+  "emo": [],
+  "pace": 1.15,
+  "gain": 0,
+  "aro": 0.38
+ },
+ "cold": {
+  "dir": "cold and detached, without warmth",
+  "emo": [],
+  "pace": 1.05,
+  "gain": 0,
+  "aro": 0.38,
+  "val": 0.3
+ },
+ "sly": {
+  "dir": "sly and secretive, conspiratorial and knowing",
+  "emo": [],
+  "pace": 1.05,
+  "gain": 0,
+  "aro": 0.48,
+  "full": "sly and gleeful"
+ },
+ "weary": {
+  "dir": "weary and exhausted",
+  "emo": [
+   "sad"
+  ],
+  "pace": 1.15,
+  "gain": -1.5,
+  "aro": 0.3,
+  "val": 0.28
+ },
+ "hope": {
+  "dir": "hopeful and moved",
+  "emo": [
+   "happy"
+  ],
+  "pace": 1.05,
+  "gain": 0,
+  "aro": 0.5,
+  "val": 0.62,
+  "soft": "quietly hopeful",
+  "avoid": [
+   "angry"
+  ],
+  "full": "hopeful and uplifted"
+ },
+ "whisper": {
+  "dir": "a hushed, tense whisper, very quiet and close",
+  "emo": [],
+  "pace": 1.1,
+  "gain": -4,
+  "aro": 0.38
+ },
+ "grand": {
+  "dir": "grand and majestic",
+  "emo": [],
+  "pace": 1.1,
+  "gain": 1.5,
+  "aro": 0.6,
+  "peak": 1,
+  "soft": "stately and assured",
+  "rise": 3,
+  "full": "grand and triumphant, with ringing conviction"
+ },
+ "plead": {
+  "dir": "pleading earnestly",
+  "emo": [
+   "sad",
+   "fearful"
+  ],
+  "pace": 1,
+  "gain": 1,
+  "aro": 0.62,
+  "val": 0.2,
+  "peak": 1,
+  "soft": "earnest and sincere",
+  "rise": 4,
+  "full": "pleading desperately, with real emotion"
+ },
+ "proud": {
+  "dir": "proud and self-assured, a little boastful",
+  "emo": [
+   "happy"
+  ],
+  "pace": 1,
+  "gain": 0.5,
+  "aro": 0.55,
+  "val": 0.6,
+  "soft": "quietly proud",
+  "rise": 2,
+  "avoid": [
+   "angry"
+  ],
+  "full": "proud and exultant"
+ },
+ "shy": {
+  "dir": "shy, hesitant and a little embarrassed",
+  "emo": [],
+  "pace": 1.1,
+  "gain": -1.5,
+  "aro": 0.4
+ },
+ "confused": {
+  "dir": "bewildered and confused, uncertain",
+  "emo": [],
+  "pace": 1.05,
+  "gain": 0,
+  "aro": 0.52
+ },
+ "wry": {
+  "dir": "dry, wry amusement",
+  "emo": [],
+  "pace": 1,
+  "gain": 0,
+  "aro": 0.45
+ },
+ "calm": {
+  "dir": "calm, clear and gently engaged",
+  "emo": [],
+  "pace": 1.05,
+  "gain": 0,
+  "aro": 0.4,
+  "avoid": [
+   "angry"
+  ]
+ },
+ "tense": {
+  "dir": "tense and guarded",
+  "emo": [],
+  "pace": 1,
+  "gain": 0.5,
+  "aro": 0.6,
+  "soft": "guarded",
+  "rise": 1,
+  "full": "tense and alarmed"
+ },
+ "bitter": {
+  "dir": "bitter and resentful, hurt underneath",
+  "emo": [
+   "angry",
+   "disgusted",
+   "sad"
+  ],
+  "pace": 1.05,
+  "gain": 0,
+  "val": 0.22,
+  "soft": "wounded and resentful",
+  "rise": 2,
+  "avoid": [
+   "happy"
+  ]
+ },
+ "serene": {
+  "dir": "serene and blissful, unnervingly peaceful",
+  "emo": [],
+  "pace": 1.15,
+  "gain": -0.5,
+  "aro": 0.35
+ }
+}

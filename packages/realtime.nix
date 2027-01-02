@@ -233,6 +233,9 @@ buildNpmPackage {
     # Slaughterhouse-Five's shared glow and page referee run identically offline and on the hub.
     mkdir -p $out/games/slaughterhouse-five/core
     cp ${../games/slaughterhouse-five/core/net.js} $out/games/slaughterhouse-five/core/net.js
+    # Diaspora's shared trail and co-op pursuit rules.
+    mkdir -p $out/games/diaspora/js
+    cp ${../games/diaspora/js/net.js} $out/games/diaspora/js/net.js
     # The live music scene and its career checkpoint format.
     scene=$out/games/music-tycoon/js
     mkdir -p "$scene"

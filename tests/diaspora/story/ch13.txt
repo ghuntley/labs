@@ -1,0 +1,71 @@
+# 13 | Swift | Swift, orbiting Voltaire · 16 March 4953 | Search a red desert for the vanished Transmuters.
+
+== desert | Over the red desert
+set swift
+music swift
+body car
+talk
+n:calm/sunbaked | Yatima and Orlando skimmed the red plains of Swift, riding probes half a millimetre wide.
+yat:joy/calling out | An oasis! On your left!
+end
+play flight swift | Skim the desert and survey the oases
+@0.4 yat:curious/speculating | Maybe the Transmuters built all this life from nothing. Like carving in gold so it never tarnishes.
+@0.75 orl:firm/stubborn | This was their home. They changed it gently, from underneath, out of respect.
+end
+
+== oasis | The oasis
+set oasis
+music swift
+body car
+cast orl car2 near
+talk
+n:wonder/vivid | Under a skin stretched tight as a mirror, golden weeds coiled and swarms of scarlet and blue darted through the water.
+end
+roam Study the life beneath the membrane
+need weed | Spiral weed
+think:think/curious | Five different genetic codes, taking turns from one generation to the next.
+done
+need spider | The twelve-legged hunter
+think:wry/amused | Twelve legs, walking upside down, picking off the slugs that eat everyone's roof.
+done
+need eel | Green eels
+think:weary/restless | A whole new biology, and all any of us can think about is who isn't here.
+done
+end
+talk
+yat:cross/frustrated | No cities, no ruins. If they wanted visitors, why hide?
+orl:think/slowly conceding | Then they're gone. But that sky is a beacon. They must have left something for us to find.
+yat:sad/doubtful | After a billion years? It's dust by now.
+orl:bitter/sharply | Then they should have built a beacon that crumbled with it.
+think:curious/nagging | Something enduring. Something obvious. It's right on the tip of my mind.
+end
+
+== insight | The unfinished thought
+set mindweb2
+music mystery
+body mote
+play bridge insight | Link the scattered symbols before the thought fades
+@0.2 think:whisper/murmuring | Isotope.
+@0.45 think:whisper/murmuring | Enduring.
+@0.7 think:whisper/murmuring | Obvious.
+end
+talk
+think:surprise/sudden clarity | Neutron! The message isn't hidden on this world. It's hidden inside the atoms themselves.
+end
+
+== boil | The broken skin
+set oasis2
+music grief
+body yat
+cast orl orl2 near
+talk
+orl:angry/shouting in fury | You fool! Look what you've done!
+! sfx boil
+n:tense/urgent | The probe had torn the membrane, and the little sea burst into steam.
+orl:grief/anguished rage | You've killed them! They were alive, and you couldn't even watch!
+yat:calm/steady and soothing | Orlando. They'll survive. They're made for this. Most of them will wake with the next rain.
+n:sad/gently | The anger drained out of him, and he hid his face.
+yat:tender/softly | I think I know what they left us. What turns ordinary hydrogen heavy?
+orl:confused/hoarse | Neutrons? What could possibly be special about a neutron?
+yat:hope/quietly thrilling | A neutron is a wormhole. And if Blanca was right, a wormhole can be as long as you like.
+end

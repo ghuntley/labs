@@ -1,0 +1,49 @@
+# 19 | Pursuit | U**, the second macrosphere | With the answer found, two travellers choose to keep going.
+
+== frame | The road to Weyl
+set starbow
+music pursuit
+body yat
+cast pao pao near
+talk
+pao:calm/concluding | And that's the story. They know the rest better than we do.
+yat:curious/gently probing | They may wonder about one more thing. You had your answer, Paolo. Why did you keep going?
+end
+
+== refuge | Six thousand peoples
+set refuge
+music cosmos
+body mote
+talk
+n:hope/broad and hopeful | Orlando carried the warning home. In time the whole Diaspora, the gleisners, even the dreaming carpets of Orpheus could follow.
+end
+roam Survey the refuge galaxy
+need striders | The Star Striders
+han:calm/informative | Six thousand civilisations share this galaxy. Twelve were born in your own.
+done
+need trail | The Transmuters' trail
+han:calm/informative | Those you call the Transmuters stayed only briefly. Then they went on.
+done
+need home | The way home
+pao:bitter/ashamed | My father paid for every step. I just walked through a door and was handed the truth.
+done
+end
+
+== moonjungle | A lock of mind
+set moonjungle
+music grief
+body yat
+cast pao pao near
+cast ele ele near2
+talk
+ele:cross/exasperated | Why chase them? There are six thousand cultures right here.
+pao:firm/searching for the words | They weren't only running away. They wanted something more.
+pao:plead/softly | Come with me.
+ele:wry/fond disbelief | {laugh} You can't even say what you're after.
+pao:shy/vulnerable | Then let me keep a little of you in my mind. To stay sane.
+ele:tease/playfully tender | Of course, love. A lock of my mind for your journey, and one of yours for mine.
+pao:surprise/surprised | Yours?
+ele:joy/bright | Six thousand peoples. Did you think I'd sit and wait?
+pao:tender/quietly | Be careful.
+ele:calm/serene | I will.
+end

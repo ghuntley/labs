@@ -1,0 +1,51 @@
+# 7 | Kozuch's Legacy | Carter-Zimmerman polis, Earth · 3015 | Every particle is the mouth of a tunnel, and every grain of sand leads to the stars.
+
+== frame | The road to Weyl
+set starbow
+music pursuit
+body yat
+cast pao pao near
+talk
+pao:firm/decisive | The Forge is next. Weren't you one of its designers?
+yat:shy/modest | A very small part.
+pao:joke/grinning | Everyone claims a triumph. Nobody claims a failure.
+yat:wry/dry | I doubt the Transmuters care about my plasma models. But I knew the two who mattered. It's something of a love story.
+pao:curious/guessing | Blanca and Gabriel?
+yat:sly/playful | More of a triangle, really.
+end
+
+== blueprints | Three thousand doorways
+set blueprints
+music cosmos
+body yat
+cast gab gab near
+talk
+gab:wonder/awed and eager | Three thousand and seventeen ways to build a wormhole. One of them has to work.
+n:think/lucid | A thousand years earlier, Renata Kozuch had shown that every particle in existence is the open end of a wormhole, twisted through six hidden dimensions.
+end
+roam Explore the tree of wormhole designs
+need weave | Mass
+gab:think/explaining with love | Mass is a tightening in the weave of space. Pull the threads closer and the whole cloth has to bend.
+done
+need twist | Spin
+gab:curious/delighted | Spin is a twist in the mouth. Turn an electron once around and its tunnel is left wrung like a ribbon.
+done
+need pair | The first pairs
+n:wonder/sweeping | In the first instant of time, each electron was born tied to a proton. Twenty billion years on, the two ends may lie a galaxy apart.
+gab:wonder/hushed excitement | A single grain of sand could hold a door to every star in the sky.
+done
+end
+
+== splice | Splicing
+set splice
+music forge
+body mote
+talk
+gab:think/focused | Nothing can pass through a tunnel that narrow. But join two of them, electron to electron, and the trapped energy forces the tunnel wider.
+end
+play flight splice | Steer electrons head-on into one another to splice their tunnels
+@0.5 gab:hope/building enthusiasm | A few billion splices, and a machine could slip through.
+end
+talk
+gab:brave/heartfelt resolve | It may take a thousand years. Good. I've been waiting for something worth living that long for.
+end
