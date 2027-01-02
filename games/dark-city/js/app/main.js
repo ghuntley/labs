@@ -93,7 +93,7 @@ const newGame = o => new Game({ sets: SETS, lines, voice: QUICK ? null : voices,
 function startDemo(music = 'title') {
   if (demo || quality() === 'min' || !SETS.title) return;
   const id = run, g = newGame({ voice: null });
-  g.start({ id: 'title', scenes: [{ id: 't', set: 'title', music, chaos: 0.5, init: [{ chaos: 0.5, churn: 1.5 }], beats: [{ k: 'custom', update: () => false, start: g => { g.cam.shot = { ...g.kit.shots.main, t: 0, n: 1 }; } }] }] });
+  g.start({ id: 'title', scenes: [{ id: 't', set: 'title', music, chaos: 0.5, init: [{ chaos: 0.5, churn: 1.5 }], beats: [{ k: 'custom', update: () => false, start: g => { g.cam.shot = { ...g.kit.shots.main, t: 0, n: 1 }; } }], ...(SETS.title.demo || {}) }] });
   g.script = {};
   queue(async () => { if (id !== run) return; await stage.load(g); if (id === run) { demo = g; stage.extra.push(dt => { const s = g.cam.shot; if (s.t > s.dur) { s.t = 0; [s.pos, s.to] = [s.to, s.pos]; } }); } }).catch(e => console.warn(e));
 }
