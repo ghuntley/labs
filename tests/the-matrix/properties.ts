@@ -18,6 +18,7 @@ export const scenes_never_crash = ok(u => u.state !== 'error' && (u.screen !== '
 export const score_display_never_leads = playing(u => Number.isInteger(u.score) && u.score >= 0 && u.shownScore <= u.score);
 export const health_stays_bounded = playing(u => u.hp === null || (u.hp >= 0 && u.hp <= 100));
 export const player_position_is_finite = playing(u => u.finite);
+export const hud_text_keeps_to_the_edges = playing(u => u.stray.length === 0);
 export const subtitles_have_text = playing(u => !u.sub || u.subText.length > 0);
 export const choices_offer_options = playing(u => u.choices !== 0);
 export const results_match_outcome = ok(u => u.screen !== 'result' || (u.kind === 'done' ? u.final >= 0 && /complete|Signal lost|The end/.test(u.kicker) : u.final === 0));

@@ -177,11 +177,13 @@ export class Devices {
   }
   // Lay out context buttons around the bottom-right corner.
   setPads(list, hot) {
-    const key = list.join() + '|' + hot + '|' + (this.fireLabel || ''); if (key === this.padKey) return;
-    const same = this.padKey?.split('|')[0] === list.join(); this.padKey = key;
+    const narrow = innerWidth < 560, sig = list.join() + (narrow ? '#' : '');
+    const key = sig + '|' + hot + '|' + (this.fireLabel || ''); if (key === this.padKey) return;
+    const same = this.padKey?.split('|')[0] === sig; this.padKey = key;
     if (!same) {
       this.padOff.forEach(f => f()); this.padOff = [];
-      const SLOTS = [[0, 0], [100, 4], [84, 78], [10, 100], [168, 10], [156, 84], [118, 146], [40, 168]];
+      this.pads.classList.toggle('narrow', narrow);
+      const SLOTS = narrow ? [[0, 0], [88, 0], [80, 64], [10, 88], [150, 0], [142, 62], [72, 128], [8, 152]] : [[0, 0], [100, 4], [84, 78], [10, 100], [168, 10], [156, 84], [118, 146], [40, 168]];
       this.pads.replaceChildren(...list.slice(0, 8).map((a, i) => {
         const b = document.createElement('button'); b.dataset.act = a; b.className = i ? '' : 'big'; b.style.right = SLOTS[i][0] + 'px'; b.style.bottom = SLOTS[i][1] + 'px'; b.setAttribute('aria-pressed', 'false');
         let pid = null; const off = () => { pid = null; this.up('t' + a); b.setAttribute('aria-pressed', 'false'); }; this.padOff.push(off);
