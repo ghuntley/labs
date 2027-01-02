@@ -1,1 +1,5 @@
-{}
+{
+  "wake-up.fe9e562c20_0": {"heard": ["Huh why is the floor so bright?"]},
+  "lockup.c50b796943_0": {"heard": ["Woohoo!"]},
+  "chapel.f63171b0e4_0": {"take": "b1-main:2"}
+}
