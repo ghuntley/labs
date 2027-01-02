@@ -39,3 +39,18 @@ test('retry restores checkpoint vars', async () => {
   await g.start({ id: 'r', scenes: [{ id: 'a', stage: 'meadow', async run(g) { g.hero('shrek', 'start'); g.vars.n = (g.vars.n || 0) + 1; if (!n++) await g.fail('no'); } }] });
   assert.equal(g.state, 'failed'); g.retry(); await g.advance(2); assert.equal(g.state, 'done'); assert.equal(g.vars.n, 1);
 });
+
+test('prompts keep their button while the hero is free to move', async () => {
+  for (const action of ['jump', 'act', 'dodge', 'special']) {
+    const g = new Game(makeEnv(), { headless: true, quiet: true }); let r = null, hits = 0;
+    await g.start({ id: 'p', scenes: [{ id: 'a', stage: 'meadow', async run(g) {
+      g.hero('shrek', 'start', { kit: 'ogre' }); await g.wait(0.2);
+      r = await g.timing({ action, retry: false });
+      await g.minigame({ control: 'free', buttons: ['act'], update: (s, dt, g, i) => (i.take('act') ? ++hits : false) });
+    } }] });
+    await g.advance(30); assert.ok(g.free && g.ui.timing);
+    g.input.tap(action); await g.advance(3);
+    assert.equal(r, 'good', action); assert.ok(g.player.grounded, 'the press did not also jump'); assert.equal(g.play.strike, null);
+    g.input.tap('act'); await g.advance(3); assert.equal(hits, 1); assert.equal(g.state, 'done');
+  }
+});
