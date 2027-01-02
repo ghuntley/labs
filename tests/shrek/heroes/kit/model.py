@@ -170,7 +170,7 @@ class Model:
         if bits < 16: uv = np.where(auto[:, None], 0, uv)
         at['TEXCOORD_0'] = G.acc(uv.astype(np.float32), 'VEC2', exp=14 if bits == 16 else 11)
         if 'uv1' in m.a: at['TEXCOORD_1'] = G.acc(np.round(np.clip(m.a['uv1'], 0, 1) * 65535).astype(np.uint16), 'VEC2', norm=True)
-        surf = np.stack([m.get('mat', float(MAT['plain'])) + 64 * auto, np.clip(m.get('sss', 0.0), 0, 1) * 255, np.clip(m.get('mask', m.get('blush', 0.0)), 0, 1) * 255, m.get('slot', 0.0)], 1)
+        surf = np.stack([m.get('mat', float(MAT['plain'])) + 64 * auto + 128 * (m.get('baked', 0.0) > 0.5), np.clip(m.get('sss', 0.0), 0, 1) * 255, np.clip(m.get('mask', m.get('blush', 0.0)), 0, 1) * 255, m.get('slot', 0.0)], 1)
         at['_SURF'] = G.acc(np.round(surf).astype(np.uint8), 'VEC4')
         if self.bones and not p.get('static'):
             names = [b for b in m.w if b in bi]

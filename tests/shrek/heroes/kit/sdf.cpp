@@ -62,7 +62,7 @@ static void worley(V p, float &f1, float &f2, float &id) {
 }
 
 // ------------------------------------------------------------------ primitives
-enum { T_ELL, T_CONE, T_BOX, T_CYL, T_TORUS, T_POLY, T_PLANE, T_LOFT, T_BEGIN, T_END };
+enum { T_ELL, T_CONE, T_BOX, T_CYL, T_TORUS, T_POLY, T_PLANE, T_LOFT, T_BEGIN, T_END, T_GRID };
 enum { O_UNION, O_SUB, O_INT, O_TAG };
 // record: 40 floats
 const int REC = 40;
@@ -159,8 +159,20 @@ static float sdLoft(const Scene &sc, const Prim &q, V w) {
   return best;
 }
 
+// Sampled distance grid: a0 offset, a1 cell, a2..4 dims; local origin at c.
+static float sdGrid(const Scene &sc, const Prim &q, V p) {
+  const float *G = &sc.D[(int)q.a[0]]; float h = q.a[1]; int nx = q.a[2], ny = q.a[3], nz = q.a[4];
+  float x = p.x / h, y = p.y / h, z = p.z / h;
+  float cx = clampf(x, 0, nx - 1.001f), cy = clampf(y, 0, ny - 1.001f), cz = clampf(z, 0, nz - 1.001f);
+  int i = cx, j = cy, k = cz; float fx = cx - i, fy = cy - j, fz = cz - k;
+  const float *g = G + ((size_t)i * ny + j) * nz + k; size_t sx = (size_t)ny * nz;
+  float d = mixf(mixf(mixf(g[0], g[1], fz), mixf(g[nz], g[nz + 1], fz), fy), mixf(mixf(g[sx], g[sx + 1], fz), mixf(g[sx + nz], g[sx + nz + 1], fz), fy), fx);
+  float o = len(v3(x - cx, y - cy, z - cz)) * h;
+  return o > 0 ? max(d, 0.f) + o : d;
+}
 static float primD(const Scene &sc, const Prim &q, V w) {
   const float *a = q.a;
+  if (q.type == T_GRID) return sdGrid(sc, q, toLocal(q, w));
   if (q.type == T_LOFT) return sdLoft(sc, q, w);
   V p = toLocal(q, w);
   switch (q.type) {
@@ -393,7 +405,7 @@ void rays(int s, const float *o, const float *d, int n, float far, float step, i
 // Soft membership of each tag.
 void tags(int s, const float *p, int n, int nt, float soft, float *out) {
   const Scene &sc = *S[s];
-  vector<int> ids; for (int i = 0; i < (int)sc.P.size(); i++) { const Prim &q = sc.P[i]; if (q.tag >= 0 && q.tag < nt && q.type < T_PLANE + 2 && q.type != T_PLANE && (q.op == O_UNION || q.op == O_TAG)) ids.push_back(i); }
+  vector<int> ids; for (int i = 0; i < (int)sc.P.size(); i++) { const Prim &q = sc.P[i]; if (q.tag >= 0 && q.tag < nt && (q.type < T_PLANE + 2 || q.type == T_GRID) && q.type != T_PLANE && (q.op == O_UNION || q.op == O_TAG)) ids.push_back(i); }
 #pragma omp parallel for if (n > 1000)
   for (int i = 0; i < n; i++) {
     V q = ld(p + i * 3); float *w = out + (size_t)i * nt;
@@ -490,6 +502,122 @@ void mesh(int s, float ox, float oy, float oz, float h, int nx, int ny, int nz, 
 }
 void mesh_get(float *v, int *f) { memcpy(v, MV.data(), MV.size() * 4); memcpy(f, MF.data(), MF.size() * 4); }
 
+static float triDist(V p, V a, V b, V c, V &cp) {
+  V ab = b - a, ac = c - a, ap = p - a;
+  float d1 = dot(ab, ap), d2 = dot(ac, ap);
+  if (d1 <= 0 && d2 <= 0) { cp = a; return len(p - cp); }
+  V bp = p - b; float d3 = dot(ab, bp), d4 = dot(ac, bp);
+  if (d3 >= 0 && d4 <= d3) { cp = b; return len(p - cp); }
+  float vc = d1 * d4 - d3 * d2;
+  if (vc <= 0 && d1 >= 0 && d3 <= 0) { cp = a + ab * (d1 / (d1 - d3)); return len(p - cp); }
+  V cq = p - c; float d5 = dot(ab, cq), d6 = dot(ac, cq);
+  if (d6 >= 0 && d5 <= d6) { cp = c; return len(p - cp); }
+  float vb = d5 * d2 - d1 * d6;
+  if (vb <= 0 && d2 >= 0 && d6 <= 0) { cp = a + ac * (d2 / (d2 - d6)); return len(p - cp); }
+  float va = d3 * d6 - d5 * d4;
+  if (va <= 0 && (d4 - d3) >= 0 && (d5 - d6) >= 0) { cp = b + (c - b) * ((d4 - d3) / ((d4 - d3) + (d5 - d6))); return len(p - cp); }
+  float den = 1 / (va + vb + vc); cp = a + ab * (vb * den) + ac * (vc * den); return len(p - cp);
+}
+// Signed distance grid of a closed mesh. Narrow band exact, the rest filled by sweeping.
+void meshgrid(const float *P, const float *Nn, const int *T, int nt, float ox, float oy, float oz, float h, int nx, int ny, int nz, float *out) {
+  size_t NN = (size_t)nx * ny * nz; auto I = [&](int i, int j, int k) { return ((size_t)i * ny + j) * nz + k; };
+  vector<float> dist(NN, 1e9f); vector<int> who(NN, -1); vector<V> cpv(NN);
+  V O = v3(ox, oy, oz);
+  for (int t = 0; t < nt; t++) {
+    V a = ld(P + T[t * 3] * 3), b = ld(P + T[t * 3 + 1] * 3), c = ld(P + T[t * 3 + 2] * 3);
+    int lo[3], hi[3]; float A[3] = {a.x, a.y, a.z}, B[3] = {b.x, b.y, b.z}, C[3] = {c.x, c.y, c.z}, o[3] = {ox, oy, oz}; int n[3] = {nx, ny, nz};
+    for (int k = 0; k < 3; k++) { lo[k] = max(0, (int)floorf((min({A[k], B[k], C[k]}) - o[k]) / h) - 2); hi[k] = min(n[k] - 1, (int)ceilf((max({A[k], B[k], C[k]}) - o[k]) / h) + 2); }
+    for (int i = lo[0]; i <= hi[0]; i++) for (int j = lo[1]; j <= hi[1]; j++) for (int k = lo[2]; k <= hi[2]; k++) {
+      V cp; float d = triDist(O + v3(i * h, j * h, k * h), a, b, c, cp); size_t id = I(i, j, k);
+      if (d < dist[id]) { dist[id] = d; who[id] = t; cpv[id] = cp; }
+    }
+  }
+  for (int pass = 0; pass < 2; pass++) for (int dir = 0; dir < 8; dir++) {
+    int di = dir & 1 ? -1 : 1, dj = dir & 2 ? -1 : 1, dk = dir & 4 ? -1 : 1;
+    for (int ii = 0; ii < nx; ii++) for (int jj = 0; jj < ny; jj++) for (int kk = 0; kk < nz; kk++) {
+      int i = di > 0 ? ii : nx - 1 - ii, j = dj > 0 ? jj : ny - 1 - jj, k = dk > 0 ? kk : nz - 1 - kk; size_t id = I(i, j, k);
+      V p = O + v3(i * h, j * h, k * h);
+      int nb[3][3] = {{i - di, j, k}, {i, j - dj, k}, {i, j, k - dk}};
+      for (auto &q : nb) {
+        if (q[0] < 0 || q[1] < 0 || q[2] < 0 || q[0] >= nx || q[1] >= ny || q[2] >= nz) continue;
+        size_t o = I(q[0], q[1], q[2]); if (who[o] < 0 || who[o] == who[id]) continue;
+        float d = len(p - cpv[o]);
+        if (d < dist[id] + h) { int t = who[o]; V cp; d = triDist(p, ld(P + T[t * 3] * 3), ld(P + T[t * 3 + 1] * 3), ld(P + T[t * 3 + 2] * 3), cp); if (d < dist[id]) { dist[id] = d; who[id] = t; cpv[id] = cp; } }
+      }
+    }
+  }
+  // sign by ray parity along three axes (majority), robust for closed meshes
+  vector<uint8_t> votes(NN, 0);
+  for (int ax = 0; ax < 3; ax++) {
+    int u = (ax + 1) % 3, w = (ax + 2) % 3, n[3] = {nx, ny, nz}; float o[3] = {ox, oy, oz};
+    vector<vector<float>> hits((size_t)n[u] * n[w]);
+    for (int t = 0; t < nt; t++) {
+      const float *A = P + T[t * 3] * 3, *B = P + T[t * 3 + 1] * 3, *C = P + T[t * 3 + 2] * 3;
+      int u0 = max(0, (int)floorf((min({A[u], B[u], C[u]}) - o[u]) / h)), u1 = min(n[u] - 1, (int)ceilf((max({A[u], B[u], C[u]}) - o[u]) / h));
+      int w0 = max(0, (int)floorf((min({A[w], B[w], C[w]}) - o[w]) / h)), w1 = min(n[w] - 1, (int)ceilf((max({A[w], B[w], C[w]}) - o[w]) / h));
+      double ar = (double)(B[u] - A[u]) * (C[w] - A[w]) - (double)(C[u] - A[u]) * (B[w] - A[w]); if (fabs(ar) < 1e-20) continue;
+      for (int a = u0; a <= u1; a++) for (int b = w0; b <= w1; b++) {
+        double pu = o[u] + a * (double)h + h * 0.00137, pw = o[w] + b * (double)h + h * 0.00211;
+        double l1 = ((pu - A[u]) * (C[w] - A[w]) - (C[u] - A[u]) * (pw - A[w])) / ar, l2 = ((B[u] - A[u]) * (pw - A[w]) - (pu - A[u]) * (B[w] - A[w])) / ar;
+        if (l1 < 0 || l2 < 0 || l1 + l2 >= 1) continue;
+        hits[(size_t)a * n[w] + b].push_back(A[ax] + l1 * (B[ax] - A[ax]) + l2 * (C[ax] - A[ax]));
+      }
+    }
+    for (int a = 0; a < n[u]; a++) for (int b = 0; b < n[w]; b++) {
+      auto &H = hits[(size_t)a * n[w] + b]; if (H.size() < 2) continue; sort(H.begin(), H.end());
+      for (size_t m = 0; m + 1 < H.size(); m += 2) for (int s = max(0, (int)ceilf((H[m] - o[ax]) / h)); s < n[ax] && o[ax] + s * h < H[m + 1]; s++) { int q[3]; q[ax] = s; q[u] = a; q[w] = b; votes[I(q[0], q[1], q[2])]++; }
+    }
+  }
+  for (size_t i = 0; i < NN; i++) out[i] = votes[i] >= 2 ? -dist[i] : dist[i];
+}
+
+// First hit of each ray on a triangle soup (brute force over a coarse grid of buckets).
+void meshray(const float *P, const int *T, int nt, const float *O, const float *Dr, int n, float *tout, int *iout, float *bc) {
+  V lo = v3(1e9, 1e9, 1e9), hi = v3(-1e9, -1e9, -1e9);
+  for (int t = 0; t < nt * 3; t++) { V p = ld(P + T[t] * 3); lo = v3(min(lo.x, p.x), min(lo.y, p.y), min(lo.z, p.z)); hi = v3(max(hi.x, p.x), max(hi.y, p.y), max(hi.z, p.z)); }
+  V e = hi - lo; float cell = max(max(e.x, max(e.y, e.z)) / 48, 1e-6f); lo = lo - v3(cell, cell, cell) * 0.01f;
+  int nx = e.x / cell + 1, ny = e.y / cell + 1, nz = e.z / cell + 1;
+  vector<vector<int>> B((size_t)nx * ny * nz);
+  auto cl = [&](float v, float o, int n) { return max(0, min(n - 1, (int)floorf((v - o) / cell))); };
+  for (int t = 0; t < nt; t++) {
+    V a = ld(P + T[t * 3] * 3), b = ld(P + T[t * 3 + 1] * 3), c = ld(P + T[t * 3 + 2] * 3);
+    for (int i = cl(min({a.x, b.x, c.x}), lo.x, nx); i <= cl(max({a.x, b.x, c.x}), lo.x, nx); i++)
+      for (int j = cl(min({a.y, b.y, c.y}), lo.y, ny); j <= cl(max({a.y, b.y, c.y}), lo.y, ny); j++)
+        for (int k = cl(min({a.z, b.z, c.z}), lo.z, nz); k <= cl(max({a.z, b.z, c.z}), lo.z, nz); k++) B[((size_t)i * ny + j) * nz + k].push_back(t);
+  }
+#pragma omp parallel for schedule(dynamic, 64)
+  for (int r = 0; r < n; r++) {
+    V o = ld(O + r * 3), d = ld(Dr + r * 3); float best = 1e30f; int bi = -1; float bu = 0, bv = 0;
+    float oo[3] = {o.x - lo.x, o.y - lo.y, o.z - lo.z}, dd[3] = {d.x, d.y, d.z}; int nn[3] = {nx, ny, nz};
+    float t0 = 0, t1 = 1e30f;
+    for (int a = 0; a < 3; a++) {
+      float ext = nn[a] * cell;
+      if (fabsf(dd[a]) < 1e-12f) { if (oo[a] < 0 || oo[a] > ext) t1 = -1; continue; }
+      float ta = -oo[a] / dd[a], tb = (ext - oo[a]) / dd[a]; if (ta > tb) swap(ta, tb); t0 = max(t0, ta); t1 = min(t1, tb);
+    }
+    if (t0 <= t1) {
+      int c[3], st[3]; float tm[3], td[3];
+      for (int a = 0; a < 3; a++) {
+        c[a] = max(0, min(nn[a] - 1, (int)floorf((oo[a] + dd[a] * t0) / cell))); st[a] = dd[a] > 0 ? 1 : -1;
+        td[a] = fabsf(dd[a]) < 1e-12f ? 1e30f : cell / fabsf(dd[a]);
+        tm[a] = fabsf(dd[a]) < 1e-12f ? 1e30f : (((c[a] + (st[a] > 0)) * cell) - oo[a]) / dd[a];
+      }
+      while (true) {
+        for (int t : B[((size_t)c[0] * ny + c[1]) * nz + c[2]]) {
+          V a = ld(P + T[t * 3] * 3), e1 = ld(P + T[t * 3 + 1] * 3) - a, e2 = ld(P + T[t * 3 + 2] * 3) - a, pv = cross(d, e2); float det = dot(e1, pv);
+          if (fabsf(det) < 1e-20f) continue; float inv = 1 / det; V tv = o - a; float u = dot(tv, pv) * inv; if (u < -1e-5f || u > 1.00001f) continue;
+          V qv = cross(tv, e1); float v = dot(d, qv) * inv; if (v < -1e-5f || u + v > 1.00001f) continue;
+          float tt = dot(e2, qv) * inv; if (tt > 0 && tt < best) { best = tt; bi = t; bu = u; bv = v; }
+        }
+        int a = tm[0] < tm[1] ? (tm[0] < tm[2] ? 0 : 2) : (tm[1] < tm[2] ? 1 : 2);
+        if (best <= tm[a]) break;
+        c[a] += st[a]; if (c[a] < 0 || c[a] >= nn[a]) break; tm[a] += td[a];
+      }
+    }
+    tout[r] = bi < 0 ? -1 : best; iout[r] = bi; bc[r * 2] = bu; bc[r * 2 + 1] = bv;
+  }
+}
+
 // Rasterise per-vertex attributes (C channels) into texture space. tri id per texel in tid (-1 empty).
 void raster(const float *uv, const float *attr, int C, const int *tri, int nt, int W, int H, float *g, int *tid) {
   vector<uint8_t> st8((size_t)W * H, 0);
@@ -540,7 +668,7 @@ void preview(int s, float *img, int W, int H, const float *cam, const float *col
       V base = v3(0.55f, 0.5f, 0.45f);
       if (ncol > 0) {
         float best = 1e9f; int bt = -1;
-        for (auto &q : sc.P) if (q.tag >= 0 && q.tag < ncol && q.type < T_BEGIN && q.type != T_PLANE && (q.op == O_UNION || q.op == O_TAG)) { if (boxD(q, p) > best) continue; float e = primD(sc, q, p); if (e < best) { best = e; bt = q.tag; } }
+        for (auto &q : sc.P) if (q.tag >= 0 && q.tag < ncol && (q.type < T_BEGIN || q.type == T_GRID) && q.type != T_PLANE && (q.op == O_UNION || q.op == O_TAG)) { if (boxD(q, p) > best) continue; float e = primD(sc, q, p); if (e < best) { best = e; bt = q.tag; } }
         if (bt >= 0) base = ld(cols + bt * 3);
       }
       float sh = 1, s2 = U * 0.01f;

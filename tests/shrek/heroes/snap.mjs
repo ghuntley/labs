@@ -3,6 +3,7 @@
 // node tests/shrek/heroes/snap.mjs face shrek [--faces smile,angry] | visemes shrek | fx shrek | line shrek,fiona,donkey
 // node tests/shrek/heroes/snap.mjs poses donkey --clips idle,sit,buck
 // node tests/shrek/heroes/snap.mjs clips donkey --clips walk,sit [--n 4] [--mode face]
+// --wip name shows /tmp/cast/wip/name.glb in place of the character; --gfx <light> uses the game renderer.
 // node tests/shrek/heroes/snap.mjs one shrek --yaw 0.5 --pitch 0.1 --mode face --face smile --clip idle --size 800x800
 import { writeFileSync, mkdirSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
@@ -11,11 +12,18 @@ import { launch } from '../tools/browser.mjs';
 
 const [kind = 'turn', who = 'shrek', ...rest] = process.argv.slice(2), A = { kind, who };
 for (let i = 0; i < rest.length; i += 2) A[rest[i].slice(2)] = rest[i + 1];
-const srv = await serve(0, resolve(import.meta.dirname)), browser = await launch(), page = await browser.newPage({ viewport: { width: 640, height: 480 } });
+let dir = resolve(import.meta.dirname);
+if (A.wip) {
+  // scratch models are served beside the viewer
+  const { mkdtempSync, readdirSync, symlinkSync } = await import('node:fs'); const t = mkdtempSync('/tmp/snap-');
+  for (const f of readdirSync(dir)) symlinkSync(resolve(dir, f), resolve(t, f));
+  symlinkSync(process.env.CAST_WIP || '/tmp/cast/wip', resolve(t, 'wip')); dir = t;
+}
+const srv = await serve(0, dir), browser = await launch(), page = await browser.newPage({ viewport: { width: 640, height: 480 } });
 let errors = 0;
 page.on('pageerror', e => { errors++; console.log('[pageerror]', e.stack || e); });
 page.on('console', m => { if (m.type() === 'error' || m.type() === 'warning') { if (m.type() === 'error') errors++; console.log(`[${m.type()}]`, m.text().slice(0, 1500)); } });
-await page.goto(`http://127.0.0.1:${srv.address().port}/dev/viewer.html?shot=1&q=${A.q || 'high'}${A.gfx ? '&gfx=1&light=' + A.gfx : ''}`);
+await page.goto(`http://127.0.0.1:${srv.address().port}/dev/viewer.html?shot=1&q=${A.q || 'high'}${A.gfx ? '&gfx=1&light=' + A.gfx : ''}${A.wip ? `&wip=1&model=${A.wip}` : ''}`);
 await page.waitForFunction(() => window.READY, null, { timeout: 60000 }).catch(async e => { console.log('viewer failed'); process.exit(1); });
 const url = await page.evaluate(async A => {
   const S = window.S, V = await import('/games/shrek/engine/vocab.js'), num = (k, d) => (A[k] !== undefined ? +A[k] : d);

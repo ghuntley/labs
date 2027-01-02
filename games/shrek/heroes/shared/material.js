@@ -84,7 +84,7 @@ const VERT_PARS = /* glsl */`
 attribute vec4 cCol; attribute vec4 cSurf;
 varying vec4 vC; varying vec4 vS; varying vec3 vBind; varying vec3 vBindN; varying vec2 vCUv;
 flat varying float vClass;
-#ifdef C_ATLAS
+#if defined(C_ATLAS) || defined(C_CARDS)
 attribute vec2 uv1; varying vec2 vUv1;
 #endif
 uniform vec4 uTint[8];
@@ -94,9 +94,9 @@ vC = vec4(pow(cCol.rgb, vec3(2.2)), cCol.a);
 int slot = int(cSurf.w + 0.5);
 if (slot > 0 && slot < 8) { vec4 t = uTint[slot]; vC.rgb = mix(vC.rgb, vC.rgb * t.rgb, t.a); }
 vClass = mod(cSurf.x, 64.0);
-vS = vec4(cSurf.y / 255.0, cSurf.z / 255.0, step(63.5, cSurf.x), 0.0);
+vS = vec4(cSurf.y / 255.0, cSurf.z / 255.0, step(63.5, mod(cSurf.x, 128.0)), step(127.5, cSurf.x));
 vBind = position; vBindN = normal; vCUv = uv;
-#ifdef C_ATLAS
+#if defined(C_ATLAS) || defined(C_CARDS)
 vUv1 = uv1;
 #endif
 `;
@@ -114,6 +114,9 @@ varying vec4 vC; varying vec4 vS; varying vec3 vBind; varying vec3 vBindN; varyi
 flat varying float vClass;
 #ifdef C_ATLAS
 uniform sampler2D uAtlas; uniform sampler2D uAtlasN; varying vec2 vUv1;
+#endif
+#ifdef C_CARDS
+uniform sampler2D uCards; varying vec2 vUv1;
 #endif
 float cSss, cThin, cSheen, cHair, cIrid, cSpec; vec3 cScatterCol; vec3 cTan; vec3 cGeoN;
 
@@ -172,6 +175,19 @@ int ci = int(vClass + 0.5);
 vec4 ca = uCA[ci], cb = uCB[ci], cc = uCC[ci];
 int mode = int(cc.x + 0.5);
 vec3 albedo = vC.rgb; float cAO = vC.a;
+#ifdef C_CARDS
+vec4 cd = texture2D(uCards, vUv1);
+// keep coverage in the distance as mips average the strands away
+float cMip = max(0.0, 0.5 * log2(max(dot(dFdx(vUv1 * vec2(1024.0, 512.0)), dFdx(vUv1 * vec2(1024.0, 512.0))), 1e-6)));
+float cAlpha = cd.a * (1.0 + cMip * 0.25);
+#ifdef C_SOFT
+if (cAlpha < 0.04) discard;
+diffuseColor.a = saturate(cAlpha * 1.15);
+#else
+if (cAlpha < 0.4) discard;
+#endif
+albedo *= 0.55 + cd.r * 0.9;
+#endif
 float cRough = cb.x, cMetal = cb.y;
 vec3 bp = vBind * uBody.z;
 // detail coordinates: authored, or projected along the dominant bind axis
@@ -183,17 +199,22 @@ if (vS.z > 0.5) {
   else if (an.y > an.z) { duv = bp.xz; gx = dpx.xz; gy = dpy.xz; }
   else { duv = bp.xy; gx = dpx.xy; gy = dpy.xy; }
 } else { gx = dFdx(duv); gy = dFdy(duv); }
-#ifdef C_DETAIL
+#if defined(C_DETAIL) && !defined(C_CARDS)
 vec3 dt = textureGrad(uDetail, vec3(duv * ca.y, ca.x), gx * ca.y, gy * ca.y).xyz;
 #else
 vec3 dt = vec3(0.5);
 #endif
 float h = dt.z - 0.5; vec2 dn = (dt.xy * 2.0 - 1.0) * ca.z;
 #ifdef C_ATLAS
-vec4 at = texture2D(uAtlas, vUv1); albedo *= at.rgb * 2.0;
+float baked = step(0.5, vS.w);
+vec4 at = texture2D(uAtlas, vUv1); albedo = mix(albedo, at.rgb, baked);
+vec3 an3 = texture2D(uAtlasN, vUv1).xyz;
 #endif
 albedo *= 1.0 + h * 2.0 * ca.w;
 cRough = clamp(cRough - h * cc.y * 2.0, 0.05, 1.0);
+#ifdef C_ATLAS
+cRough = clamp(cRough + (an3.z - 0.5) * baked, 0.05, 1.0);
+#endif
 cSss = cb.z; cThin = 0.0; cSheen = cb.w; cHair = 0.0; cIrid = 0.0; cSpec = 1.0;
 cScatterCol = uScatter;
 if (mode == 1) {
@@ -234,8 +255,11 @@ cGeoN = normal;
   mat3 fr = cFrame(-vViewPosition, normal, duv);
   cTan = dot(fr[1], fr[1]) > 0.0 ? normalize(fr[1]) : normalize(cross(normal, vec3(0.0, 0.0, 1.0)) + 1e-4);
   #ifdef C_ATLAS
-  vec3 an3 = texture2D(uAtlasN, vUv1).xyz; mat3 fa = cFrame(-vViewPosition, normal, vUv1);
-  vec2 a2 = an3.xy * 2.0 - 1.0; normal = normalize(normal + fa[0] * a2.x + fa[1] * a2.y); cRough = clamp(cRough + (an3.z - 0.5), 0.05, 1.0); roughnessFactor = cRough;
+  mat3 fa = cFrame(-vViewPosition, normal, vUv1);
+  vec2 a2 = (an3.xy * 2.0 - 1.0) * baked; normal = normalize(normal + fa[0] * a2.x + fa[1] * a2.y);
+  #endif
+  #ifdef C_CARDS
+  cTan = normalize(cTan + fr[0] * (cd.g - 0.5) * 0.3);
   #endif
   normal = normalize(normal + fr[0] * dn.x + fr[1] * dn.y);
 }
@@ -317,18 +341,28 @@ export function figureUniforms(o = {}) {
   };
 }
 
+let cardsReady = null;
+export const cardsUniform = { value: null };
+export function loadCards(R) {
+  if (cardsReady) return cardsReady;
+  if (typeof document === 'undefined' || !R?.assets?.texture) return Promise.resolve(null);
+  return (cardsReady = R.assets.texture('assets/heroes/cards.webp', { srgb: false, flipY: false }).then(t => (cardsUniform.value = t)).catch(e => { console.warn('cast cards', e); return null; }));
+}
+
 const tables = new Map();
 // o: { classes: {name: {...}}, side, atlas: {map, normal}, shell }
 export function bodyMaterial(R, U, o = {}) {
   const lvl = R?.q?.level ?? 3, det = lvl >= 1;
   const tk = JSON.stringify(o.classes || {}); if (!tables.has(tk)) tables.set(tk, classTable(o.classes));
   const T = tables.get(tk);
-  const mat = new THREE.MeshStandardMaterial({ roughness: 0.6, metalness: 0, side: o.side ?? THREE.FrontSide });
+  const mat = new THREE.MeshStandardMaterial({ roughness: 0.6, metalness: 0, side: o.cards ? THREE.DoubleSide : o.side ?? THREE.FrontSide });
+  if (o.cards === 'soft') Object.assign(mat, { transparent: true, depthWrite: false });
   mat.name = 'cast_body';
   const uni = { ...U, uDetail: shared.uDetail, uTime: shared.uTime, uCA: { value: T.a }, uCB: { value: T.b }, uCC: { value: T.c } };
   if (o.atlas) { uni.uAtlas = { value: o.atlas.map }; uni.uAtlasN = { value: o.atlas.normal }; }
-  const defs = (det ? '#define C_DETAIL\n' : '') + (o.atlas ? '#define C_ATLAS\n' : '') + '#define cPatched 1\n';
-  return patch(R, mat, `cast1|${det ? 1 : 0}|${o.atlas ? 1 : 0}`, uni, sh => {
+  if (o.cards) uni.uCards = cardsUniform;
+  const defs = (det ? '#define C_DETAIL\n' : '') + (o.atlas ? '#define C_ATLAS\n' : '') + (o.cards ? '#define C_CARDS\n' : '') + (o.cards === 'soft' ? '#define C_SOFT\n' : '') + '#define cPatched 1\n';
+  return patch(R, mat, `cast1|${det ? 1 : 0}|${o.atlas ? 1 : 0}|${o.cards || ''}`, uni, sh => {
     sh.vertexShader = defs + inject(inject(sh.vertexShader, '#include <common>', VERT_PARS), '#include <begin_vertex>', VERT_MAIN);
     let f = sh.fragmentShader;
     f = inject(f, '#include <common>', FRAG_PARS);
@@ -337,6 +371,8 @@ export function bodyMaterial(R, U, o = {}) {
     f = inject(f, '#include <color_fragment>', SURF + FX + 'diffuseColor.rgb = albedo;');
     f = inject(f, '#include <roughnessmap_fragment>', 'roughnessFactor = cRough;');
     f = inject(f, '#include <metalnessmap_fragment>', 'metalnessFactor = cMetal;');
+    // cards keep the normal of the mass they cover on both faces
+    if (o.cards) f = inject(f, '#include <normal_fragment_begin>', 'normal = normalize(vNormal); nonPerturbedNormal = normal;');
     f = inject(f, '#include <normal_fragment_maps>', NORMAL);
     f = inject(f, '#include <emissivemap_fragment>', EMIT);
     f = inject(f, '#include <aomap_fragment>', LIGHT_END);

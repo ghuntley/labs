@@ -19,12 +19,13 @@ cast.parts.forEach((p, i) => {
   const q = new Uint16Array(raw[J.accessors[prim.attributes.POSITION].bufferView].buffer);
   const pos = new Float32Array(p.nv * 3); for (let k = 0; k < p.nv; k++) for (let c = 0; c < 3; c++) pos[k * 3 + c] = q[k * 4 + c] / 65535;
   const col = raw[J.accessors[prim.attributes.COLOR_0].bufferView], nq = new Int8Array(raw[J.accessors[prim.attributes.NORMAL].bufferView].buffer);
-  const att = new Float32Array(p.nv * 6);
-  for (let k = 0; k < p.nv; k++) for (let c = 0; c < 3; c++) { att[k * 6 + c] = col[k * 4 + c] / 255; att[k * 6 + 3 + c] = nq[k * 4 + c] / 127; }
+  const uv1 = prim.attributes.TEXCOORD_1 !== undefined ? new Uint16Array(raw[J.accessors[prim.attributes.TEXCOORD_1].bufferView].buffer) : null, NA = uv1 ? 8 : 6;
+  const att = new Float32Array(p.nv * NA);
+  for (let k = 0; k < p.nv; k++) { for (let c = 0; c < 3; c++) { att[k * NA + c] = col[k * 4 + c] / 255; att[k * NA + 3 + c] = nq[k * 4 + c] / 127; } if (uv1) { att[k * NA + 6] = uv1[k * 2] / 65535; att[k * NA + 7] = uv1[k * 2 + 1] / 65535; } }
   const levels = [idx], ranges = [[0, idx.length]]; let total = idx.length;
   (p.lods || []).forEach((r, l) => {
     const target = Math.max(36, Math.floor(idx.length * r / 3) * 3);
-    let [s] = MeshoptSimplifier.simplifyWithAttributes(idx, pos, 3, att, 6, [0.6, 0.6, 0.6, 0.3, 0.3, 0.3], null, target, l ? 0.08 : 0.03, p.lock ? ['LockBorder', 'Prune'] : ['Prune', 'Permissive']);
+    let [s] = MeshoptSimplifier.simplifyWithAttributes(idx, pos, 3, att, NA, uv1 ? [0.6, 0.6, 0.6, 0.3, 0.3, 0.3, 4, 4] : [0.6, 0.6, 0.6, 0.3, 0.3, 0.3], null, target, l ? 0.08 : 0.03, p.lock ? ['LockBorder', 'Prune'] : uv1 && !l ? ['Prune'] : ['Prune', 'Permissive']);
     if (s.length > target * 1.6 && l > 0 && !p.lock) [s] = MeshoptSimplifier.simplifySloppy ? MeshoptSimplifier.simplifySloppy(idx, pos, 3, null, target, 0.1) : [s];
     if (s.length < 3) s = levels[levels.length - 1];
     levels.push(s); ranges.push([total, s.length]); total += s.length;

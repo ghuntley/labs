@@ -19,7 +19,13 @@ export class Morpher {
     this.pos = geo.attributes.position; this.nrm = geo.attributes.normal;
     const idx = part.index, [o, c] = part.lods[0], tris = [];
     for (let i = o; i < o + c; i += 3) if (idx[i] < this.n || idx[i + 1] < this.n || idx[i + 2] < this.n) tris.push(idx[i], idx[i + 1], idx[i + 2]);
-    this.tris = Uint32Array.from(tris);
+    // vertices split along texture seams share one normal
+    if (!part.weld) {
+      const seen = new Map(), w = new Uint32Array(this.n), P = part.pos;
+      for (let i = 0; i < this.n; i++) { const key = Math.round(P[i * 3] * 2e4) + ',' + Math.round(P[i * 3 + 1] * 2e4) + ',' + Math.round(P[i * 3 + 2] * 2e4); const j = seen.get(key); if (j === undefined) { seen.set(key, i); w[i] = i; } else w[i] = j; }
+      part.weld = w;
+    }
+    this.weld = part.weld; this.tris = Uint32Array.from(tris, i => (i < this.n ? this.weld[i] : i));
     if (!part.restN) { part.restN = new Float32Array(this.n * 3); this.accum(part.pos, part.restN); }
     this.tmp = new Float32Array(this.n * 3); this.last = {}; this.lids = part.lids;
   }
@@ -33,7 +39,11 @@ export class Morpher {
       if (T[i + 1] < n) { out[b] += x; out[b + 1] += y; out[b + 2] += z; }
       if (T[i + 2] < n) { out[c] += x; out[c + 1] += y; out[c + 2] += z; }
     }
-    for (let i = 0; i < n * 3; i += 3) { const l = Math.hypot(out[i], out[i + 1], out[i + 2]) || 1; out[i] /= l; out[i + 1] /= l; out[i + 2] /= l; }
+    const W = this.weld;
+    for (let v = 0, i = 0; v < n; v++, i += 3) {
+      if (W[v] !== v) { const j = W[v] * 3; out[i] = out[j]; out[i + 1] = out[j + 1]; out[i + 2] = out[j + 2]; continue; }
+      const l = Math.hypot(out[i], out[i + 1], out[i + 2]) || 1; out[i] /= l; out[i + 1] /= l; out[i + 2] /= l;
+    }
   }
   apply(W) {
     const S = this.part.shapes; let dirty = !this.done;

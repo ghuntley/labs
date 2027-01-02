@@ -562,6 +562,20 @@ def ribbon(C, w, nrm, across=3, cup=0.0):
     m = grid(P, uv=uv).flip(); m.a['uv'] = m.a['duv'].copy(); return m
 
 
+def raycast(m, o, d):
+    """First hits on mesh m: (t or -1, face index or -1, barycentric weights)."""
+    o, d = np.broadcast_arrays(np.asarray(o, float), unit(d)); n = o.size // 3
+    t = np.zeros(n, np.float32); i = np.zeros(n, np.int32); bc = np.zeros((n, 2), np.float32)
+    lib().meshray(ptr(fp(m.v)), ptr(ip(m.f)), len(m.f), ptr(fp(o)), ptr(fp(d)), n, ptr(t), ptr(i), ptr(bc))
+    bc = bc.astype(float); return t.astype(float), i.astype(np.int64), np.stack([1 - bc.sum(1), bc[:, 0], bc[:, 1]], 1)
+
+
+def at_hit(m, x, i, bc):
+    """Interpolate per-vertex values x at ray hits."""
+    x = np.asarray(x); f = m.f[np.maximum(i, 0)]
+    return (x[f] * (bc[..., None] if x.ndim > 1 else bc)).sum(1)
+
+
 # ------------------------------------------------------------------ preview
 def view(meshes, eye, at, fov=30, size=(512, 512), bg=(0.2, 0.21, 0.24), wire=False):
     eye, at = A(eye), A(at); f = unit(at - eye); r = unit(np.cross(f, [0, 1, 0])); u = np.cross(r, f)

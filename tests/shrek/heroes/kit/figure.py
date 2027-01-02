@@ -9,7 +9,7 @@ from features import *
 from body import Body
 from garb import *
 
-KEEP = ('col', 'ao', 'mat', 'duv', 'auto', 'sss', 'mask', 'blush', 'slot', 'n', 'uv1')
+KEEP = ('col', 'ao', 'mat', 'duv', 'auto', 'sss', 'mask', 'blush', 'slot', 'n', 'uv1', 'baked')
 
 
 def strip(m, keep=KEEP):

@@ -3,7 +3,13 @@
 const G = '/games/shrek/';
 const THREE = await import(G + 'vendor/three.module.min.js');
 const { RoomEnvironment } = await import(G + 'vendor/addons/environments/RoomEnvironment.js');
-const { assets } = await import(G + 'app/assets.js');
+const { assets: real } = await import(G + 'app/assets.js');
+const WQ = new URLSearchParams(location.search);
+// Work in progress: paths under wip/ come from a scratch folder.
+const wipUrl = p => `/dev/${p}`;
+const assets = !WQ.get('wip') ? real : { ...real,
+  bytes: p => (p.startsWith('wip/') ? fetch(wipUrl(p)).then(r => r.arrayBuffer()) : real.bytes(p)),
+  texture: (p, o = {}) => (p.startsWith('wip/') ? new THREE.TextureLoader().loadAsync(wipUrl(p)).then(t => { if (o.srgb) t.colorSpace = THREE.SRGBColorSpace; if (o.repeat) t.wrapS = t.wrapT = THREE.RepeatWrapping; if (o.flipY !== undefined) t.flipY = o.flipY; t.anisotropy = o.aniso ?? 4; return t; }) : real.texture(p, o)) };
 const { createCast } = await import(G + 'app/cast.js');
 const { createAnimator } = await import(G + 'anim/index.js');
 const { CLIP_INFO } = await import(G + 'anim/info.js');
@@ -16,7 +22,7 @@ let R;
 if (Q.get('gfx')) {
   const { createRenderer } = await import(G + 'gfx/index.js');
   R = await createRenderer(canvas, { tier, capture: true, assets, settings: {} });
-  R.resize(innerWidth, innerHeight); R.beginSet?.({ id: 'viewer', env: {} }); R.setLight(Q.get('light') || 'meadow_day', {}, 0);
+  R.resize(innerWidth, innerHeight); R.beginSet?.({ id: 'viewer', floor: 0, light: Q.get('light'), bounds: [-20, -1, -20, 20, 20, 20], env: { sun: { elevation: 38, azimuth: 35 }, dapple: 0 } }); R.setLight(Q.get('light') || 'meadow_day', {}, 0);
 } else {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true });
   renderer.setSize(innerWidth, innerHeight, false); renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0;
@@ -31,7 +37,8 @@ if (Q.get('gfx')) {
     surface: m => m, render() { renderer.render(scene, camera); } };
 }
 const floor = new THREE.Mesh(new THREE.CircleGeometry(60, 48).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x77736c, roughness: 0.9 }));
-floor.receiveShadow = true; R.scene.add(floor);
+floor.receiveShadow = true;
+if (Q.get('gfx')) { const root = new THREE.Group(); root.add(floor); R.scene.add(root); await R.endSet?.({ id: 'viewer', floor: 0, bounds: [-20, -1, -20, 20, 20, 20] }, root); await R.ready?.(); } else R.scene.add(floor);
 
 const cast = await createCast(R), anim = await createAnimator(R);
 const g = { warn: m => console.warn(m), clip: n => clipInfo(n, CLIP_INFO), later: fn => { fn(() => {}); return Promise.resolve(); }, mouthOf: () => S.open, world: { ground: () => ({ y: 0 }), terrain: null }, actors: new Map(), time: 0 };
@@ -46,12 +53,14 @@ function frameSun(h) {
 S.clear = () => { for (const f of S.figs) { f.an.dispose(); f.fig.dispose(); } S.figs = []; g.actors.clear(); };
 S.add = async (who, x = 0, o = {}) => {
   await cast.preload([who]);
+  let made = null;
+  if (Q.get('model')) { const { Figure } = await import(G + 'heroes/shared/index.js'); made = new Figure(R, who, { model: `wip/${Q.get('model')}.glb` }, { hero: true }); await made.ready; }
   const a = new Actor(g, who + S.figs.length, who, { data: { calm: true, still: true, ...(o.data || {}) }, seed: o.seed ?? 1, held: o.held });
   a.brain = () => true; a.pos = [x, 0, o.z || 0]; a.yaw = o.yaw || 0; g.actors.set(a.id, a);
-  const fig = cast.create(who, { seed: o.seed ?? 1, hero: true }); R.scene.add(fig.root); await cast.ready(); await fig.ready;
+  const fig = made || cast.create(who, { seed: o.seed ?? 1, hero: true }); R.scene.add(fig.root); await cast.ready(); await fig.ready;
   fig.setDetail?.(o.lod ?? 0);
   for (const s in a.held) { const p = cast.prop(a.held[s]); if (p) { await cast.ready(); fig.attach(s, p); } }
-  const f = { a, fig, an: anim.bind(fig, a) }; S.figs.push(f); frameSun(Math.max(...S.figs.map(f => f.a.h)));
+  const f = { a, fig, an: fig.meta?.bust ? { update() {}, dispose() {} } : anim.bind(fig, a) }; S.figs.push(f); frameSun(Math.max(...S.figs.map(f => f.a.h)));
   return f;
 };
 S.show = async (who, o) => { S.clear(); return S.add(who, 0, o); };
@@ -81,11 +90,11 @@ S.cam = () => {
     const h = Math.max(...S.figs.map(q => q.a.h)), span = fig.meta?.span || h;
     at = new THREE.Vector3(0, h * 0.5, fig.meta?.spanZ || 0); d = Math.max(span * 2.3, (w * 2 + h) * 1.25 / cam.aspect * 1.9 * 0.75);
   }
-  d *= S.zoom; cam.fov = 30; cam.aspect = canvas.width / canvas.height; cam.near = d * 0.02; cam.far = d * 20 + 100; cam.updateProjectionMatrix();
+  d *= S.zoom; S.dist = d; cam.fov = 30; cam.aspect = canvas.width / canvas.height; cam.near = d * 0.02; cam.far = d * 20 + 100; cam.updateProjectionMatrix();
   const y = S.yaw + (S.mode === 'face' ? a.yaw : 0);
   cam.position.set(at.x + Math.sin(y) * Math.cos(S.pitch) * d, at.y + Math.sin(S.pitch) * d, at.z + Math.cos(y) * Math.cos(S.pitch) * d); cam.lookAt(at); cam.updateMatrixWorld();
 };
-S.draw = () => { S.cam(); R.render({ dt: 1 / 30, rdt: 1 / 30, time: g.time, post: {}, focus: R.camera.position.length(), blur: 0, figures: new Map() }); };
+S.draw = () => { S.cam(); const f = { dt: 1 / 30, rdt: 1 / 30, time: g.time, post: {}, focus: S.dist || 3, blur: 0, cut: true, figures: new Map(S.figs.map(f => [f.a, f])) }; R.render(f); if (Q.get('gfx')) { R.render({ ...f, cut: false }); R.render({ ...f, cut: false }); } };
 // Contact sheet of setups, returned as a data URL.
 S.sheet = async (cells, cols, w, h) => {
   const out = document.createElement('canvas'); out.width = cols * w; out.height = Math.ceil(cells.length / cols) * h; const x = out.getContext('2d');

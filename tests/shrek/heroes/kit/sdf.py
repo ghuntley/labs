@@ -106,10 +106,28 @@ def cells(p):
     p = fp(p).reshape(-1, 3); o = np.zeros((len(p), 3), np.float32); lib().cells(ptr(p), len(p), ptr(o)); return o.astype(float)
 
 
-T = dict(ell=0, cone=1, box=2, cyl=3, torus=4, poly=5, plane=6, loft=7, begin=8, end=9)
+T = dict(ell=0, cone=1, box=2, cyl=3, torus=4, poly=5, plane=6, loft=7, begin=8, end=9, grid=10)
 O = dict(add=0, sub=1, int=2, tag=3)
 REC = 40
 MIRROR = np.diag([-1., 1, 1])
+
+
+def mesh_grid(m, h, pad=None):
+    import geo
+    v, f = np.asarray(m.v, float), np.asarray(m.f)
+    L = geo.loops(f)
+    if L:
+        extra_v, extra_f = [], []
+        for l in L:
+            if len(l) < 3: continue
+            c = len(v) + len(extra_v); extra_v.append(v[l].mean(0))
+            extra_f.append(np.stack([np.roll(l, -1), l, np.full(len(l), c)], 1))
+        if extra_v: v = np.concatenate([v, extra_v]); f = np.concatenate([f, *extra_f])
+    pad = h * 6 if pad is None else pad
+    lo = v.min(0) - pad; n = np.ceil((v.max(0) + pad - lo) / h).astype(int) + 1
+    G = np.zeros(n, np.float32); P = fp(v); I = ip(f)
+    lib().meshgrid(ptr(P), ptr(P), ptr(I), len(I), F(lo[0]), F(lo[1]), F(lo[2]), F(h), *map(int, n), ptr(G))
+    return lo, G
 
 
 class Sculpt:
@@ -242,6 +260,20 @@ class Sculpt:
         e = np.abs(pts).max(0)
         return self._push('poly', c, self._R(R), [off, len(pts), th * s, bevel * s, pillow * s, bend / s], [e[0] + bevel * s, e[1] + bevel * s, th * s + bevel * s + abs(bend / s) * e[0] ** 2], **kw)
 
+    def grid(self, lo, h, G, **kw):
+        """Sampled distance field G[nx, ny, nz] with its first sample at lo."""
+        G = np.asarray(G, np.float32); off = len(self.data); self.data += G.ravel().tolist()
+        ext = (np.array(G.shape) - 1) * h
+        return self._push('grid', lo, np.eye(3), [off, h * self.s, *G.shape], lohi=(self.W(lo), self.W(A(lo) + ext)), **kw)
+
+    def from_mesh(self, m, h, pad=None, blur=0.0, **kw):
+        """Add the volume enclosed by a mesh (open borders are capped)."""
+        lo, G = mesh_grid(m, h, pad)
+        if blur:
+            from scipy import ndimage
+            G = ndimage.gaussian_filter(G, blur / h)
+        return self.grid(lo, h, G, **kw)
+
     def cut(self, c, n, **kw):
         """Keep the side opposite n."""
         kw.setdefault('op', 'int')
@@ -282,7 +314,7 @@ class Sculpt:
         for p in other.prims:
             if keep is not None and (p[0] >= 8 or p[1] != 0 or p[2] not in keep): continue
             p = list(p)
-            if p[0] in (T['poly'], T['loft']): p[18] += doff
+            if p[0] in (T['poly'], T['loft'], T['grid']): p[18] += doff
             if p[0] == T['begin']: p[3] += off
             p[2] = self.tagid(tag) if tag is not None else remap.get(int(p[2]), -1)
             self.prims.append(p)

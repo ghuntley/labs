@@ -1,7 +1,7 @@
 // The shared Figure: loads cast models, builds skeletons and skinned meshes, and runs face, motion and effects.
 import * as THREE from '../../vendor/three.module.min.js';
 import { readGlb } from './glb.js';
-import { bodyMaterial, figureUniforms, loadDetail, sharedUniforms } from './material.js';
+import { bodyMaterial, figureUniforms, loadDetail, loadCards, sharedUniforms } from './material.js';
 import { eyeMaterial } from './eye.js';
 import { FaceDriver, Morpher } from './face.js';
 import { Secondary } from './motion.js';
@@ -57,9 +57,10 @@ export function loadModel(R, path) {
     e = { path, model: null, used: epoch, refs: 0 };
     e.ready = Promise.resolve().then(() => R.assets.bytes(path)).then(readGlb).then(async m => {
       for (const p of m.parts) p.geo = geometry(p);
-      if (m.meta.atlas && R.assets.texture && typeof document !== 'undefined') {
-        try { const [map, normal] = await Promise.all([R.assets.texture(m.meta.atlas[0], { srgb: false, flipY: false }), R.assets.texture(m.meta.atlas[1], { srgb: false, flipY: false })]); m.atlas = { map, normal }; } catch (err) { console.warn('cast atlas', err); }
+      if (m.meta.atlas && R.assets.texture && typeof document !== 'undefined' && (R.q?.level ?? 3) > 0) {
+        try { const [map, normal] = await Promise.all([R.assets.texture(m.meta.atlas[0], { srgb: true, flipY: false }), R.assets.texture(m.meta.atlas[1], { srgb: false, flipY: false })]); m.atlas = { map, normal }; } catch (err) { console.warn('cast atlas', err); }
       }
+      if (m.parts.some(p => p.kind === 'cards' || p.kind === 'soft')) await loadCards(R);
       e.model = m; return m;
     });
     e.ready.catch(err => { console.error('cast model', path, err); models.delete(path); });
@@ -146,10 +147,10 @@ export class Figure {
     const shapes = new Set(), lvl = R.q?.level ?? 3;
     const hide = new Set(def.hide || []), pick = def.show || M.show, show = pick ? new Set(pick) : null;
     const body = bodyMaterial(R, this.U, { classes: { ...M.classes, ...def.classes } }); this.mats.push(body); this.material = body;
-    let two = null, atl = null;
-    let parts = m.parts.filter(p => !(p.tag && (hide.has(p.tag) || (p.opt && !show?.has(p.tag)))) && !(p.min !== undefined && lvl < p.min));
+    let two = null, atl = null; const cardMats = {};
+    let parts = m.parts.filter(p => !(p.tag && (hide.has(p.tag) || (p.opt && !show?.has(p.tag)))) && !(p.min !== undefined && lvl < p.min) && !(lvl === 0 && (p.kind === 'cards' || p.kind === 'soft')));
     if (M.merge) {
-      const plain = p => p.kind === 'body' && !p.nmov && !p.double && !p.atlas && !p.near && !p.keep && !p.noshadow && !def.materials?.[p.kind];
+      const plain = p => p.kind === 'body' && !p.nmov && !p.double && !p.atlas && !p.uv1 && !p.near && !p.keep && !p.noshadow && !def.materials?.[p.kind];
       const group = parts.filter(plain);
       if (group.length > 1) parts = [...parts.filter(p => !plain(p)), mergedPart(m, group)];
     }
@@ -159,11 +160,12 @@ export class Figure {
       let mat = body;
       if (p.kind === 'eye') { mat = this.eyeMat ||= eyeMaterial(R, this.U, { ...M.eye, ...def.eye }); if (!this.mats.includes(mat)) this.mats.push(mat); }
       else if (p.kind === 'custom' || def.materials?.[p.kind] || customKinds[p.kind]) { mat = (def.materials?.[p.kind] || customKinds[p.kind])(R, this.U, p, this); this.mats.push(mat); }
-      else if (p.atlas && m.atlas) { mat = atl ||= bodyMaterial(R, this.U, { classes: { ...M.classes, ...def.classes }, atlas: m.atlas, side: p.double ? THREE.DoubleSide : THREE.FrontSide }); if (!this.mats.includes(mat)) this.mats.push(mat); }
+      else if (p.kind === 'cards' || p.kind === 'soft') { mat = cardMats[p.kind] ||= bodyMaterial(R, this.U, { classes: { ...M.classes, ...def.classes }, cards: p.kind }); if (!this.mats.includes(mat)) this.mats.push(mat); }
+      else if ((p.atlas || p.uv1) && m.atlas) { mat = atl ||= bodyMaterial(R, this.U, { classes: { ...M.classes, ...def.classes }, atlas: m.atlas, side: p.double ? THREE.DoubleSide : THREE.FrontSide }); if (!this.mats.includes(mat)) this.mats.push(mat); }
       else if (p.double) { mat = two ||= bodyMaterial(R, this.U, { classes: { ...M.classes, ...def.classes }, side: THREE.DoubleSide }); if (!this.mats.includes(mat)) this.mats.push(mat); }
       const mesh = p.joints ? new THREE.SkinnedMesh(g, mat) : new THREE.Mesh(g, mat);
       mesh.name = p.name; mesh.userData.part = p;
-      mesh.castShadow = p.kind !== 'eye' && !p.noshadow && lvl > 0; mesh.receiveShadow = lvl > 1 && !p.noreceive;
+      mesh.castShadow = p.kind !== 'eye' && p.kind !== 'soft' && p.kind !== 'cards' && !p.noshadow && lvl > 0; mesh.receiveShadow = lvl > 1 && !p.noreceive;
       this.inner.add(mesh);
       if (p.joints) {
         mesh.bind(this.skeleton, new THREE.Matrix4());
@@ -245,6 +247,12 @@ export class Figure {
     }
     this.fx.update(dt, F.ch);
     this.moveEars(dt);
+    if (this.meta.visor) {
+      // actor.data.visor: 0 shut .. 1 raised
+      const v = this.meta.visor, want = clamp(+(ctx.actor?.data?.visor ?? this.visor ?? 0) || 0);
+      this.visorW = this.fresh || this.visorW === undefined ? want : follow(this.visorW, want, TUNE.visorRate, dt);
+      if (this.bones[v.bone]) this.bones[v.bone].rotation.x = v.open * this.visorW;
+    }
     if (this.meta.flap) {
       const fl = this.meta.flap, busy = (this.motion?.speed || 0) > 0.1 || this.motion?.air || ctx.actor?.mode === 'fly' || ctx.actor?.mode === 'fixed';
       this.flapW = follow(this.flapW ?? 0.4, busy ? 1 : 0.35, 4, dt); this.flapT = (this.flapT || 0) + dt * fl.hz * 6.283 * (0.5 + this.flapW * 0.5);

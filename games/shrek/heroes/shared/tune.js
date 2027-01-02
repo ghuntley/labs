@@ -11,7 +11,7 @@ export const TUNE = {
   springStepSec: 1 / 60, springMaxSteps: 4, gravityMps2: 9.8,
   jiggleHz: 3.2, jiggleDamp: 0.28, jiggleGain: 1,
   earRate: 10, earTwitchEverySec: [3, 9],
-  windGain: 0.6,
+  windGain: 0.6, visorRate: 9,
   // effects
   fxRate: 6, flashDecayRate: 14, flashMax: 0.8,
   // level of detail, in multiples of the figure's height
