@@ -16,12 +16,12 @@ const DAY = { sun: [18, 140], sunCol: [1.0, 0.76, 0.52], sunI: 4.2, sky: 'none',
   envI: 0.62, envTint: [0.9, 0.97, 1.1], amb: [0.05, 0.08, 0.13], gnd: [0.1, 0.09, 0.08],
   fog: 0.0004, fogCol: [0.3, 0.5, 0.85], fogMax: 0.45, vol: 0.08, haze: 0.1, wet: 0, neglect: 0.3,
   fill: [0.09, 0.075, 0.06], rim: [0.16, 0.1, 0.06], lamps: 1,
-  meter: 0, exp: 0.7, bloom: 0.1, sat: 1.12, con: 1.25, shadow: [0.92, 1.0, 1.1], mid: [1.02, 1.0, 0.98], high: [1.04, 1.0, 0.96], vig: 0.4 };
+  meter: 0, exp: 0.7, bloom: 0.1, sat: 0.95, con: 1.25, shadow: [0.92, 1.0, 1.1], mid: [1.02, 1.0, 0.98], high: [1.04, 1.0, 0.96], vig: 0.4 };
 const LATE = { ...DAY, sun: [7, 112], sunCol: [1.0, 0.55, 0.28], sunI: 3.0, envI: 0.35, fogCol: [0.7, 0.42, 0.26], fog: 0.001, fogMax: 0.6, amb: [0.06, 0.06, 0.08], gnd: [0.05, 0.04, 0.03],
   tint: [1.06, 0.98, 0.92], high: [1.1, 1.0, 0.88], bloom: 0.2, fill: [0.02, 0.02, 0.02], rim: [0.1, 0.06, 0.03], skyTop: EVENING.top, skyHor: EVENING.hor };
 
 export default function pier(k) {
-  k.vary({ look: 'dawn', mats: ['woodPainted', 'wood', 'concrete', 'sand', 'rock', 'foliage'], lookOpts: DAY, env: { ground: SEA, shadowRange: 30 } });
+  k.vary({ look: 'dawn', mats: ['woodPainted', 'wood', 'concrete', 'sand', 'rock', 'foliage'], lookOpts: DAY, env: { ground: SEA, shadowRange: 30, graded: true } }); // graded by hand for this morning
   k.world.ground = null;
 
   k.floor(-HW, END, HW, 12, null); k.floor(-EW, EZ, EW, END, null);
