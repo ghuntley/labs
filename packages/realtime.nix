@@ -236,6 +236,9 @@ buildNpmPackage {
     # Diaspora's shared trail and co-op pursuit rules.
     mkdir -p $out/games/diaspora/js
     cp ${../games/diaspora/js/net.js} $out/games/diaspora/js/net.js
+    # Shrek the Third's party, brawl and onion race referees.
+    mkdir -p $out/games/shrek-the-third/core
+    cp ${../games/shrek-the-third/core/net.js} $out/games/shrek-the-third/core/net.js
     # The live music scene and its career checkpoint format.
     scene=$out/games/music-tycoon/js
     mkdir -p "$scene"
