@@ -37,7 +37,12 @@ export default function edge(k, o) {
     lookOpts: dawn ? {} : { sky: 'space', skyMap: 'stars', stars: 1, amb: [0.05, 0.075, 0.085], gnd: [0.03, 0.04, 0.045], fog: 0.012, fogCol: [0.008, 0.014, 0.016], fogMax: 0.5, haze: 0.8, vol: 1.2, meter: 0.012, sat: 0.95,
       shadow: [0.8, 1.06, 1.12], mid: [0.9, 1.04, 1.06], high: [0.95, 1.02, 1.06], coolCast: 0, lampCast: 0.3, olive: 0.1, tame: 0, rim: [0.06, 0.1, 0.13], fill: [0.05, 0.065, 0.075], neglect: 0.8 },
     env: { probe: [0, 2, 0], autoFill: false } });
-  if (dawn) k.vary({ lookOpts: { sky: 'none', knee: 0.3, sat: 1.05, olive: 0.2 } });
+  if (dawn) {
+    const look = { sky: 'none', knee: 0.3, sat: 1.05, olive: 0.2 };
+    // Without bounced light and shafts the farewell sinks into murk on the lower tiers.
+    const lift = { exposure: 1.2, meter: 0.014, lamps: 0.95, fill: [0.08, 0.085, 0.085], rim: [0.09, 0.12, 0.13], vig: 0.8 };
+    k.vary({ lookOpts: look, load: (R, g) => ((R.q?.level ?? 2) < 2 && g.scene?.id === 'hand' ? R.setLook(g.look, { ...look, ...lift }, 0) : null) });
+  }
 
   // ---- collision
   k.world.ground = null;

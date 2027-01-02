@@ -6,6 +6,7 @@ import { Contact, readTouch } from './contact.js';
 import { Limbs } from './limbs.js';
 import { Body } from './body.js';
 import { Aim } from './aim.js';
+import { Music, castBand } from './music.js';
 import { Surfaces } from './surface.js';
 import { loadSpeech, trackOf } from './speech.js';
 import { Director } from './direct.js';
@@ -14,7 +15,7 @@ export const loadAnims = () => assets.bytes('perform/anims.bin').then(assets.unp
 
 // Gives a Figure class its movement and expression.
 export function mixin(F) {
-  for (const M of [Motion, Face, Contact, Limbs, Body, Aim]) for (const k of Object.getOwnPropertyNames(M.prototype)) if (k !== 'constructor') Object.defineProperty(F.prototype, k, Object.getOwnPropertyDescriptor(M.prototype, k));
+  for (const M of [Motion, Face, Contact, Limbs, Body, Aim, Music]) for (const k of Object.getOwnPropertyNames(M.prototype)) if (k !== 'constructor') Object.defineProperty(F.prototype, k, Object.getOwnPropertyDescriptor(M.prototype, k));
 }
 
 export function decodeAnims(a) {
@@ -43,7 +44,7 @@ export async function createPerform(R, { cast } = {}) {
     // Before a scene is built. info: { chapter, scene, set, game, models }
     async load(info) { if (level > 0 || R.speech) await loadSpeech(info?.chapter); },
     // Once the set and its figures stand. ctx is the stage's context (see js/view/stage.js).
-    async attach(c) { ctx = c; world = null; dir.reset(); },
+    async attach(c) { ctx = c; world = null; dir.reset(); castBand(c.root, c.kit?.marks); },
     // Per figure per frame, before fig.update(dt, s). May change `s`. info: { a, g, fig, stage }
     drive(dt, s, info) {
       const f = info.fig; if (!f) return;

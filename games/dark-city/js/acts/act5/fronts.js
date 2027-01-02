@@ -5,9 +5,11 @@ import { KERB } from './lib/plan.js';
 import { card, on, lit, mark, body, shopfront, roomBox } from './lib/street.js';
 import { board, neonBoard, neon, fill, grad, radial, type, dot, grime, drips } from './lib/paint.js';
 import { T } from './lib/tuning.js';
+import * as K from './lib/works.js';
 
 const { PI, H, SEC } = A, Y = KERB;
 export const STOOP = { sill: 0.9, land: 1.0, run: 1.5, w: 2.2 };
+export const OPPOSITE = -2; // where the door across the road stands in its own front
 
 // ---------------------------------------------------------------- pictures
 const hall = (x, w, h) => {
@@ -43,6 +45,11 @@ const glowBoard = (s, c) => (x, w, h) => { fill(x, '#000', 0, 0, w, h); type(x, 
 export function pictures(q) {
   const p = { hall: [128, 192, hall], crossed: [128, 192, crossed] };
   if (q === 'home' || q === 'edge') p.factory = [256, 192, factory];
+  if (q === 'home') p.panels = [128, 256, (x, w, h, r) => {
+    fill(x, grad(x, 0, 0, 0, h, '#7a8458', '#a8ac78', '#6a7048'), 0, 0, w, h);
+    for (let j = 0; j < 4; j++) for (let i = 0; i < 2; i++) { fill(x, 'rgba(40,44,24,.55)', 14 + i * 54, 16 + j * 58, 46, 48); fill(x, 'rgba(190,190,140,.35)', 20 + i * 54, 22 + j * 58, 34, 36); }
+    grime(x, w, h, r, 10, '40,40,20', 0.3);
+  }];
   if (q === 'town' || q === 'edge') Object.assign(p, { eats: [512, 128, glowBoard('EATS', '#ff5a30')], open: [256, 96, neonBoard('OPEN', '#50e0c0')], diner: [128, 512, blade('DINER', '#ffb040')] });
   if (q === 'town' || q === 'corner') Object.assign(p, { bar: [512, 128, glowBoard('COCKTAILS', '#ff4060')], beer: [256, 96, neonBoard('BEER', '#ffc040')], barv: [128, 384, blade('BAR', '#ff4060')] });
   if (q === 'corner') Object.assign(p, { automat: [768, 128, glowBoard('AUTOMAT', '#ff3a28')], coins: [512, 256, coinWall] });
@@ -71,11 +78,11 @@ function wallLamp(S, m, x, y, z = 0.5, c = 0xffc070) {
 // ---------------------------------------------------------------- the Murdochs' door
 export function home(S, f, P) {
   const m = S.m, hw = f.w / 2, top = f.top, { sill, land, run, w } = STOOP, dw = 1.4, dh = 2.5;
-  const holes = [[0, dw, sill, sill + dh + 0.6], [-4, 1.8, 1.7, 3.9], [4, 1.8, 1.7, 3.9]];
+  const holes = [[0, dw, sill, sill + dh + 0.6], [-4, 1.8, 1.7, 3.9], [3.3, 2.0, 0.35, 2.55]];
   on(m, f, () => {
     body(m, f, 2.5, 'brick');
     m.use('brick'); A.pierced(m, -hw, hw, -Y, top + 0.05, holes, 0.35); sides(m, f, 2.5);
-    m.use('granite'); for (const s of [-1, 1]) m.on(s * (hw / 2 + 0.6), -Y, hw - 1.2, 1.3, 0.08);
+    m.use('granite').on(-(hw / 2 + 0.6), -Y, hw - 1.2, 1.3, 0.08).on(hw / 2 + 0.6, -Y, hw - 1.2, 0.35, 0.08);
     m.use('stone').mould(SEC.band(1.8), -hw, hw, top - 0.55, 0);
     A.quoins(m, -hw, 1.2, top - 0.6, -1); A.quoins(m, hw, 1.2, top - 0.6, 1);
     // the surround of the door
@@ -86,7 +93,7 @@ export function home(S, f, P) {
     m.m('paint', 0x1e2a24).box(0, sill + dh, -0.3, dw, 0.08, 0.1);
     // the hall behind
     m.at(0, sill, -0.35, 0, () => { roomBox(m, 2.4, 3.2, 2, { floor: 'wood', wall: 'plaster', tint: 0x8a7a60 }); card(m, P.lit('hall'), 0, 1.5, -1.98, 2.3, 3, 0.7); });
-    card(m, P.flat('num'), 1.75, sill + 1.6, 0.01, 0.4, 0.2);
+    card(m, P.flat('num'), -1.95, sill + 1.6, 0.01, 0.4, 0.2);
     // steps and railings
     m.use('granite').box(0, -Y, land / 2, w, sill + Y, land, { skip: 'b' });
     A.steps(m, 0, sill, land, w, 5, run / 5, { floor: -0.02 });
@@ -97,19 +104,39 @@ export function home(S, f, P) {
       A.railing(m, [[s * (w / 2 + 0.1), 0, 0.9], [s * (hw - 0.2), 0, 0.9]], 1.1, { spear: true });
       m.use('granite').box(s * (hw / 2 + 0.5), -Y, 0.9, hw - 1.4, 0.3, 0.25); m.use('iron');
       // basement windows
-      m.use('dark').on(s * 4, 0.3, 1.4, 0.6, 0.1, { bev: 0 }); m.use('iron');
+      if (s < 0) m.use('dark').on(s * 4, 0.3, 1.4, 0.6, 0.1, { bev: 0 }); m.use('iron');
     }
-    A.window_(m, -4, 1.7, 1.8, 2.2, { depth: 0.3, tint: 0x2a2620, view: P.lit('crossed'), k: 0.8, cols: 1, rows: 1, trim: 'stone', head: 'hood' });
-    A.window_(m, 4, 1.7, 1.8, 2.2, { depth: 0.3, tint: 0x2a2620, view: P.lit('drape'), k: 0.6, cols: 2, rows: 4, trim: 'stone', head: 'hood' });
+    A.window_(m, -4, 1.7, 1.8, 2.2, { depth: 0.3, tint: 0x2a2620, view: P.lit('drape'), k: 0.6, cols: 2, rows: 4, trim: 'stone', head: 'hood' });
+    // the cross-glazed window seen past Emma from inside the car
+    A.window_(m, 3.3, 0.35, 2.0, 2.2, { depth: 0.3, tint: 0x2a2620, view: P.lit('crossed'), k: 0.28, cols: 1, rows: 1, trim: 'stone', head: 'hood' });
     for (const s of [-1, 1]) { m.use('iron').rod([s * 1.6, sill + 2.1, 0], [s * 1.6, sill + 2.1, 0.3], 0.02); S.halo(...A.lantern(m, s * 1.6, sill + 1.95, 0.3, 0.6), 1.2, 0xffc070, 0.25); }
     m.use('iron'); A.downpipe(m, hw - 0.9, 0, top - 0.5);
   });
   const leaf = S.part(q => { q.at(dw / 2, 0, 0, 0, () => A.door(q, 0, 0, dw, dh, { depth: 0, mat: 'paint', tint: 0x2e4a3c })); }, { at: f.p(-dw / 2, sill, -0.3), yaw: f.yaw });
   S.bind('fdoor', v => { leaf.rotation.y = f.yaw + v * 1.5; });
-  lit(S, f, 0, sill + 3.6, 1.4, { target: f.p(0, 0, 2.2), angle: 0.9, penumbra: 0.7, color: 0xffd090, intensity: 24, range: 10, priority: 1, haze: 0.5 });
-  lit(S, f, -4, 2.8, 1.0, { color: 0xe0e0a0, intensity: 4, range: 6, min: 1 });
+  lit(S, f, 0, sill + 3.6, 1.4, { target: f.p(0, 0, 2.2), angle: 0.9, penumbra: 0.7, color: 0xffd090, intensity: 34, range: 10, priority: 1, haze: 0.5, shadow: true });
+  lit(S, f, 3.3, 1.6, 1.0, { color: 0xe0e0a0, intensity: 4, range: 6, min: 1 });
   lit(S, f, 0, sill + 2, -1.2, { color: 0xffc080, intensity: 6, range: 4, min: 1 });
   mark(S, f, 'leak', 2.6, 3.6, [1, 2]); mark(S, f, 'grime', -2.6, 2, 1.5);
+}
+
+// The house across the road from the Murdochs': a wide pair of pale panelled doors in a deep stone surround,
+// placed where they show through the window behind the driver.
+export function opposite(S, f, P) {
+  const m = S.m, hw = f.w / 2, top = f.top, dx = OPPOSITE, dw = 3.0, holes = [[dx, dw, 0.2, 3.6], [dx + 4.6, 1.6, 1.3, 3.4], [dx + 8.4, 1.6, 1.3, 3.4]];
+  on(m, f, () => {
+    body(m, f, 1.0, 'conc');
+    m.use('conc'); A.pierced(m, -hw, hw, -Y, top + 0.05, holes, 0.5); sides(m, f, 1.0);
+    m.use('ashlar').grey(0.8); K.courses(m, -hw, hw, 0, 2, { ch: 0.45, skip: [[dx - dw / 2 - 0.5, dx + dw / 2 + 0.5]], seed: 4 });
+    m.use('ashlar').mould(SEC.band(1.6), -hw, hw, top - 0.5, 0);
+    for (const s of [-1, 1]) card(m, P.lit('panels'), dx + s * dw / 4, 1.9, -0.45, dw / 2, 3.4, 0.6);
+    m.m('paint', 0x2a2a20).box(dx, 0.2, -0.42, 0.08, 3.4, 0.06, { bev: 0 });
+    m.use('ashlar'); for (const s of [-1, 1]) K.pier(m, dx + s * (dw / 2 + 0.3), 0.6, 3.7, 0.3, { foot: 0.6 });
+    m.on(dx, 3.6, dw + 1.3, 0.4, 0.35); m.mould(SEC.ogee(1.4), dx - dw / 2 - 0.75, dx + dw / 2 + 0.75, 4.0, 0.2);
+    m.use('granite').box(dx, -Y, 0.3, dw + 0.8, 0.2 + Y, 0.6);
+    for (const [x, w, y0, y1] of holes.slice(1)) A.window_(m, x, y0, w, y1 - y0, { depth: 0.45, tint: 0x2a2620, view: P.lit(x < 5 ? 'blind' : 'dark'), k: 0.35, cols: 2, rows: 4, trim: 'ashlar', head: 'key' });
+  });
+  lit(S, f, dx, 3.5, 1.0, { target: f.p(dx, 1.2, -0.4), angle: 0.8, color: 0xd8d8a0, intensity: 8, range: 6, haze: 0, min: 1 });
 }
 
 // ---------------------------------------------------------------- a heavy wall of concrete and pipework
@@ -143,6 +170,13 @@ export function works(S, f, P, id) {
       for (const yy of [0.5, y - 1.3]) m.cyl(x + dir * 0.5, yy, 1.0, R * 1.25, 0.14, { n: 14 });
     };
     pipe(-hw + 0.9, 4.6, 0.32, 1); pipe(hw - 0.9, 3.8, 0.26, -1);
+    if (id === 'works2' && f.w > 26) {
+      // a main that leaves the wall high up and drops to the pavement behind the lamp
+      const x = holes[2][0] - 1.5;
+      m.m('paint', 0x6a6250); K.pipe(m, [[x, 5.0, -0.2], [x, 5.0, 1.7], [x + 1.4, 5.0, 1.7], [x + 1.4, -0.2, 1.7]], 0.42, { bend: 1.0, every: 1.6 });
+      m.use('iron').cyl(x, 5.0, 0.1, 0.6, 0.2, { axis: 'z', n: 16 }).cyl(x + 1.4, -0.1, 1.7, 0.6, 0.3, { n: 16 });
+      m.m('paint', 0x6a6250); K.pipe(m, [[-hw + 3, 1.5, -0.2], [-hw + 3, 1.5, 1.2], [-hw + 3, 3.2, 1.2], [-hw + 7, 3.2, 1.2], [-hw + 7, 3.2, -0.2]], 0.26, { bend: 0.6 });
+    }
     m.use('rust').rod([-hw, 5.75, 0.65], [hw, 5.75, 0.65], 0.14, { n: 10 }).rod([-hw, 6.05, 0.6], [hw * 0.3, 6.05, 0.6], 0.08);
     m.use('iron'); for (let x = -hw + 1; x < hw; x += 3) m.box(x, 5.55, 0.4, 0.08, 0.08, 0.8, { bev: 0 });
     // a valve wheel

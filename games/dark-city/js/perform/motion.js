@@ -1,7 +1,7 @@
 // How a body moves: clips blended, gaze, hands on things, fitting into seats, cars and other bodies.
 // Mixed into Figure (js/cast/figure.js).
 import * as THREE from '../vendor/three.js';
-import { clamp, damp, lerp, smooth, wrap } from '../core/util.js';
+import { clamp, damp, hash, lerp, smooth, wrap } from '../core/util.js';
 import { TUNE as T } from './tuning.js';
 import { blendFrom, addFrom } from './anim.js';
 import { GRIPS, IMPLIED, IMPLIED_L, standIn, freeStandIn, cordless } from './held.js';
@@ -24,6 +24,16 @@ const SLOTS = { pad: 'handL', handR: 'handR', handL: 'handL', right: 'handR', le
 export class Motion {
   // ------------------------------------------------------------ control
   clip(name, kind = 'pose') { return this.anims.find(name, this.sex, kind); }
+  // The take of a pose this figure keeps to. `s.take` picks one outright.
+  take(name, s) {
+    const n = this.anims.takes?.[name];
+    if (!n || n < 2) return this.clip(name);
+    if (this.takeSeed === undefined) this.takeSeed = hash(String(this.o.seed ?? `${this.id}:${s.actor?.id ?? this.cast.count}`));
+    let i = s.take ?? (this.takeSeed >>> 3) % n;
+    // riders and the leading players, whose marks were staged with care, keep to the plainer takes
+    if (s.take == null && (this.def.hero || s.actor?.ride) && name !== 'sleepSlump') i = 0;
+    return (i && this.clip(`${name}_${i}`)) || this.clip(name);
+  }
   duration(name) { const c = this.clip(name, 'act'); return c ? c.dur : 0; }
   act(name, o = {}) {
     const { rate = 1, hold } = o || {};
@@ -99,7 +109,7 @@ export class Motion {
   hold(id, slot = 'handR') {
     slot = slot || 'handR';
     this.attach(slot, null); if (!id) return null;
-    const props = id === 'pencil' || id === 'pad' ? null : this.cast.props?.();
+    const props = id === 'pencil' || id === 'pad' || id === 'stick' ? null : this.cast.props?.();
     if (props) {
       this.mount(slot, null, id); const s = this.slots[slot]; s.lent = true;
       Promise.resolve(props).then((p) => p.held(id)).then((obj) => (obj && !obj.userData.missing ? obj : standIn(this.R, id)), () => standIn(this.R, id)).then((obj) => {
@@ -123,8 +133,9 @@ export class Motion {
   choose(s) {
     let name = s.pose || null; const moving = (s.speed || 0) > T.moveStartMps;
     if (s.asleep) {
-      if (!name || !/^(sleep|lie|sitSlump|carried|recline)/.test(name)) name = name && /^sit/.test(name) ? 'sitSlump' : name === 'leanWall' ? 'sleepWall' : name && /^(crouch|kneel|cower)/.test(name) ? 'lieSide' : this.sleepClip;
+      if (!name || !/^(sleep|lie|sitSlump|carried|recline)/.test(name)) name = name && (/^sit/.test(name) || (this.clip(this.instead?.[name] || name)?.seat && /^play/.test(name))) ? 'sitSlump' : name === 'leanWall' ? 'sleepWall' : name && /^(crouch|kneel|cower)/.test(name) ? 'lieSide' : this.sleepClip;
     } else if (s.air && !name) name = this.def.alien ? 'hover' : 'air';
+    if (this.instead && this.instead[name]) name = this.instead[name];
     if (name === 'idle' && this.def.idle) name = this.def.idle;
     if (name && this.def.poses?.[name]) name = this.def.poses[name];
     else if (name === 'talk' && this.def.alien) name = this.clip('talkAlien') ? 'talkAlien' : null;
@@ -139,10 +150,11 @@ export class Motion {
   motion(dt, s, fresh) {
     const A = this.anims, P = this.pose;
     this.attend(dt, s, fresh);
+    if (!this.started && this.clip('sleepStand3')) { const r = this.rand(); this.sleepClip = r < 0.4 ? 'sleepStand' : r < 0.6 ? 'sleepStand2' : r < 0.8 ? 'sleepStand3' : 'sleepStand4'; }
     const { name, over, gait } = this.choose(s); if (gait || (s.speed || 0) > T.moveStartMps) this.gaitNow = gait || null;
     const key = name && this.clip(name) ? name : '';
-    if (key !== this.curName || !this.started) {
-      const was = this.cur, next = key ? this.clip(key) : null;
+    if (key !== this.curName || !this.started || (s.take != null && s.take !== this.takeNow)) {
+      const was = this.cur, next = key ? this.take(key, s) : null; this.takeNow = s.take;
       let d = T.poseFadeSec;
       if (next?.seat || was?.seat) d = T.sitFadeSec; if (next?.lie || was?.lie) d = T.lieFadeSec;
       if (s.asleep && next?.shut) d = T.sleepFadeSec; else if (was?.shut && this.wasAsleep) d = T.wakeFadeSec;
@@ -352,6 +364,7 @@ export class Motion {
 
     this.gesture(dt, s, fresh);
     this.aimHands(dt, s);
+    if (c?.inst) this.playMusic(dt, s);
     if (this.fit) this.touchFit(dt, s, fresh);
     this.fingers(dt, fresh);
     if (this.pan) this.swing(dt, s, fresh);
@@ -569,6 +582,10 @@ export class Motion {
     } else if (sl.id === 'knife' && this.captive && this.gripW > 0.01) {
       // laid across the throat, its flat to the onlooker
       this.onOther(this.captive, 'neck', 0.12, 0.07, 0.22, O); basis(qd, Z, Zd.subVectors(O, P).normalize()); Q.slerp(qd, this.gripW);
+    } else if (m === 'tool' && this.acting?.name === 'smash') {
+      // swung over the head and down before the body
+      const a = this.acting, ph = a.t / a.c.dur, u = smooth((ph - 0.33) / 0.15), th = lerp(-0.5, 1.9, u);
+      basis(qd, Yd.set(1, 0, 0), Zd.set(0, Math.cos(th), Math.sin(th))); Q.slerp(qd, smooth(a.w));
     } else if (m === 'staff') {
       if (pose === 'sweep') {
         this.palm(other, O); Zd.subVectors(O, P).normalize();

@@ -1,6 +1,6 @@
 # Opening credits
 
-The watch, its dial, the ironwork, the towers and train of the descent, the hotel, the vapour and the nebula of the opening were made for this game by the scripts in `tests/dark-city/act6/`.
+The watch, its dial, the ironwork, the towers and train of the descent, the hotel and its neighbours, the vapour and the nebula of the opening were made for this game by the scripts in `tests/dark-city/act6/`.
 
 ## Hand
 

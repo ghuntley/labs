@@ -7,6 +7,11 @@ Characters, faces, costumes and most animation were made for this game. They bui
 - MakeHuman base mesh, morph targets, rig, skins, eyebrows, tongue and shoes (makehumancommunity.org, MPFB 2). CC0.
 - Face units and visemes by Mika Suominen (MakeHuman community packs faceunits01, visemes02). CC0.
 - Microsoft Rocketbox Avatar Library (github.com/microsoft/Microsoft-Rocketbox). MIT licence, Copyright (c) 2020 Microsoft. Skin detail blended into new faces, and motion capture.
+- Google GNM head model v4, its expressions and its fitting models (github.com/google/GNM). Apache License 2.0, Copyright Google LLC. Reshaped, reduced and fitted to these bodies.
+- Vitruvian character for CharMorph by Sean Buckley and Olaf Delgado-Friedrichs (github.com/Upliner/CharMorph-Vitruvian). CC0. Skin and eye maps.
+- Synthetic Identity Faces by willalexm (huggingface.co/datasets/willalexm/synthetic-identity-faces), portraits of people who do not exist. CC BY 4.0 (creativecommons.org/licenses/by/4.0/).
+  Changed: projected onto heads, freed of their lighting, completed and retouched. Identities used: b_id0053, id0751.
+- MediaPipe selfie multiclass segmenter by Google, used only to mask those portraits. Apache License 2.0.
 
 ## Motion
 

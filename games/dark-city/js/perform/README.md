@@ -26,6 +26,14 @@ Speakers keep their own stance. `drive` drops the talk loop the stage would have
 
 `nod`, `shake`, `sigh`, `laugh`, `turnLook` and `lookAround` are laid over the pose beneath, so a driver keeps hold of the wheel. Other conversational acts play smaller in close frames. A bare-handed `smash` becomes a fist brought down. `act(name, { at, target, thing })` turns the body and sends the hand toward the target.
 
+## Motion
+
+Clips live in `assets/perform/anims.bin`. Besides the poses and acts of `js/core/vocab.js` there are:
+
+- `playGuitar` and `playDrums` (with sticks). Musicians' hands are pinned to the instruments of the club's band stand (`KIT` in `music.js`); `touch` overrides that. Extras posed at a set's `drums` or `guitar` mark with the older stand-in poses take these up by themselves.
+- Several takes of `sit`, `sitTable`, `sleepSlump`, `kneel`, `lie`, `work`, `hit`, `hitHeavy`, `stumble`, `knockdown` and `tuneThrow`, and four ways of sleeping on one's feet. Each figure keeps one take of a pose; acts vary. `s.take` or `act(name, { take })` picks one.
+- `stand1`–`stand4`, `standHeavy`: calm stances for conversation. `pound`: a fist on a table.
+
 ## Contact: `touch`
 
 `touch(who, spec)` from `js/core/dsl.js`, or `touch` in a cast entry, says how a body meets the world. `touch(who)` lets go. Bodies ease in and out over `blend` seconds.
@@ -72,7 +80,7 @@ A hand target is a world point `[x, y, z]`, an actor, thing or mark id, `'actor:
 - `direct.js` who attends to whom in a scene.
 - `speech.js` tracks and coarticulated viseme curves. `rig.js` maps controls onto the shapes a head has.
 - `express.js` how moods are performed, `score.js` the plan of one line.
-- `body.js` posture and gestures, `limbs.js` arm and leg solving, `aim.js` aimed acts.
+- `body.js` posture and gestures, `limbs.js` arm and leg solving, `aim.js` aimed acts, `music.js` instruments.
 - `surface.js` rays against the built set.
 - `anim.js` clips, `held.js` grips, `ride.js` vehicles, `moods.js` expressions, `tuning.js`.
 

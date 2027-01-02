@@ -7,11 +7,18 @@ import { morph, setLod, headGeometry } from './build.js';
 import { clothMaterial, headMaterial, hairMaterial, figureUniforms, shared } from './shade.js';
 import { mixin } from '../perform/index.js';
 import { Proxy } from './proxy.js';
+import { driveSkin } from './skin.js';
 
 const V = () => new THREE.Vector3(), Q = () => new THREE.Quaternion(), Q_ = Q, bx = V(), by = V();
 const qa = Q(), qb = Q(), qc = Q(), qd = Q(), e3 = new THREE.Euler(), va = V(), vb = V(), vc = V(), vd = V(), m4 = new THREE.Matrix4();
 const X = new THREE.Vector3(1, 0, 0), Y = new THREE.Vector3(0, 1, 0), Z = new THREE.Vector3(0, 0, 1), DOWN = new THREE.Vector3(0, -1, 0);
-const IDENT = new THREE.Matrix4();
+const IDENT = new THREE.Matrix4(), LENS = Math.tan(T.lensDeg * Math.PI / 360);
+// How much nearer a long lens brings things. Upright screens widen the lens (view/camera.js); that is undone first.
+export function lensScale(cam) {
+  if (!cam?.fov) return 1;
+  const a = cam.aspect || 1.78, fov = a < 1.3 ? cam.fov / (1 + (1.3 - a) * 0.75) : cam.fov;
+  return clamp(Math.tan(fov * Math.PI / 360) / (cam.zoom || 1) / LENS, T.lensMin, T.lensMax);
+}
 
 export class Figure {
   constructor(cast, id, asset, o = {}) {
@@ -61,7 +68,7 @@ export class Figure {
       this.hair = add(shareMat ? asset.hair : own(cloneLods(asset.hair)), shareMat ? asset.mats.hair : own(hairMaterial(R, asset.hairTex, hc, this.U, false, soft)), 'hair');
       if (soft) { this.fringe = add(this.hair.geometry, own(hairMaterial(R, asset.hairTex, hc, this.U, true)), 'fringe'); this.fringe.castShadow = false; this.fringe.renderOrder = 1; }
     }
-    this.meshes = [this.cloth, this.head, this.hair].filter(Boolean);
+    this.meshes = [this.cloth, this.head, this.hair].filter(Boolean); this.hat = !!asset.hat;
     this.casts = this.meshes.filter((m) => m.castShadow); this.casting = true; this.rank = Infinity;
     // on phones the coarser mesh casts the shadow
     if (cast.thrifty && !shareMat) for (const m of this.casts) {
@@ -110,12 +117,13 @@ export class Figure {
     // far figures think less often
     const cam = this.R.camera; let dist = 0;
     if (cam) { this.root.getWorldPosition(va); dist = va.distanceTo(cam.position); }
+    // a long lens brings figures nearer: `dist` is how far off the figure looks through an ordinary lens
+    this.range = dist;
+    dist *= lensScale(cam);
     this.dist = dist;
     let lod = !this.hero && dist > T.lodM * (this.cast.lodK || 1) ? 1 : 0;
     if (this.cast.thrifty && cam) {
-      const k = this.cast.lodK || 1;
-      // a long lens brings figures nearer
-      const seen = dist * Math.min(1.3, Math.max(0.5, (cam.fov || 50) / 50));
+      const k = this.cast.lodK || 1, seen = dist;
       if (!this.hero && !this.asset.shared) {
         const e = cam.matrixWorld.elements, ahead = -((va.x - cam.position.x) * e[8] + (va.y + 1 - cam.position.y) * e[9] + (va.z - cam.position.z) * e[10]);
         this.rank = seen * (s.talk > 0.02 || s.lips ? 0.4 : 1) * (this.def.hero ? 0.75 : 1) * (this.lod ? 1 : 0.85) + (ahead < -0.5 ? 20 : 0);
@@ -175,7 +183,11 @@ export class Figure {
   get proxy() { return (this._proxy ||= new Proxy(this)); }
 
   // Lays the weights of the face shapes onto the head.
-  showFace(O) { morph(this.headGeo, this.asset.face, O, (this.R.q?.level ?? 2) >= 2 || this.hero); }
+  showFace(O) {
+    const face = this.asset.face;
+    morph(this.headGeo, face, O, (this.R.q?.level ?? 2) >= 2 || this.hero);
+    if (face.parts && this.head?.material) driveSkin(this.head.material, face, O);
+  }
 
   // Each panel of a skirt or coat hangs under gravity, is pushed aside by the legs, and trails with motion and wind.
   swing(dt, s, fresh) {
