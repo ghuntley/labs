@@ -31,7 +31,7 @@ export function install({ app, V, hud, audio, show, sandboxDef, load }) {
     ready: true, app, V, audio,
     async load(ch, beat = 0, o = {}) { each = null; lens = null; bars = o.bars ?? true; extra = o.extra || {}; app.hideHud = !o.hud; const g = await load(ch, beat, { auto: o.auto ?? true, seed: o.seed ?? 1, difficulty: o.difficulty ?? 1, ...(o.vars ? { vars: o.vars } : {}) }); log = []; clock = 0; owed = 0; await tick(g, 1 / 60); draw(g, g.dt, 1 / 60, true); await settle(); draw(g, 0, 0); return g.chapter.id; },
     sandbox: (set, o = {}) => api.load(sandboxDef(set, o), 0, o),
-    async step(dt = 1 / 60, n = 1) { const g = app.g; for (let i = 0; i < n; i++) { await tick(g, dt); draw(g, g.dt ?? dt, dt); } },
+    async step(dt = 1 / 60, n = 1, noDraw = false) { const g = app.g; for (let i = 0; i < n; i++) { await tick(g, dt); draw(g, g.dt ?? dt, dt, noDraw); } },
     // Fast-forward without drawing. `warm` seconds at the end are simulated by the view too.
     async skip(sec, warm = 0) {
       const g = app.g, dt = 1 / 30;
