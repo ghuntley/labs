@@ -1,7 +1,7 @@
 // Puts the director's world on screen: people, props, lights and the camera.
 import * as THREE from '../gfx/three.js';
 import { propMesh, carMesh, loadProps, isCar, hasProp } from '../gfx/view.js';
-import { loadRig, loadActor, trimActors, Actor, Animal } from '../cast/actor.js';
+import { loadRig, loadActor, trimActors, Actor, Animal, hasClip } from '../cast/actor.js';
 import { GRIP, ARMFUL } from '../cast/roster.js';
 import { pack, forget, cached, resident } from '../gfx/assets.js';
 import { gather, reach } from '../gfx/sight.js';
@@ -32,8 +32,8 @@ function cone(len, deg = 80) {
     for (let i = 0; i < p.count; i++) { const r = Math.hypot(p.getX(i), p.getZ(i)), a = Math.abs(Math.atan2(p.getX(i), p.getZ(i))) / half; c.fill((1 - 0.75 * r * r) * (1 - 0.6 * a ** 4), i * 3, i * 3 + 3); }
     coneGeo.setAttribute('color', new THREE.BufferAttribute(c, 3));
   }
-  const o = new THREE.Mesh(coneGeo, new THREE.MeshBasicMaterial({ color: 0xffd890, vertexColors: true, transparent: true, opacity: 0.13, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }));
-  o.scale.set(len * deg / 80, 1, len); o.renderOrder = 4; return o;
+  const o = new THREE.Mesh(coneGeo, new THREE.MeshBasicMaterial({ color: 0xffd890, vertexColors: true, transparent: true, opacity: 0.3, depthWrite: false, side: THREE.DoubleSide }));
+  o.scale.set(len * Math.min(2, deg / 80), 1, len); o.renderOrder = 4; return o;
 }
 
 // A soft column of light that marks where to go.
@@ -242,6 +242,7 @@ export class Stage {
 
     if (a.once && g.onceN !== a.onceN) { g.onceN = a.onceN; f.play(a.once, 0.08, { restart: true, rate: a.onceRate }); g.anim = '!' + a.once; }
     else if (!a.once || g.anim !== '!' + a.once) {
+      if (want === 'swim' && !hasClip('swim')) want = 'idle';
       if (want === 'move') { if (g.anim !== 'move') f.move(g.anim === null || jumped ? 0 : 0.2); }
       else if (want !== g.anim) { const first = g.anim === null; f.play(want, first || jumped ? 0 : 0.3, { rate: a.rate }); if (first && f.cur && !f.cur.loop) f.t = f.cur.dur; }
       else f.rate = a.rate;
@@ -268,7 +269,7 @@ export class Stage {
     if (a.cone) {
       if (!g.cone) { g.cone = cone(a.cone.r, a.cone.fov); this.v.dyn.add(g.cone); }
       const k = clamp(a.cone.k || 0, 0, 1); g.cone.position.set(b.x, b.y + 0.08, b.z); g.cone.rotation.y = b.ry;
-      g.cone.material.color.setRGB(1, 0.85 - k * 0.75, 0.55 - k * 0.5); g.cone.material.opacity = 0.08 + k * 0.2;
+      g.cone.material.color.setRGB(1, 0.75 - k * 0.7, 0.25 - k * 0.2); g.cone.material.opacity = 0.3 + k * 0.3;
     }
   }
 
@@ -456,7 +457,7 @@ export class Stage {
       at = o.clone().add(V(-dx * 2, -Math.sin(pitch) * 2, -dz * 2));
       fov = (C.fov || fov) + clamp((b.speed - 2.5) / 3, 0, 1) * T.fovRunAddDeg * this.opts.motion + (portrait ? 14 : 0);
       if (this.blend > 0) { this.blend -= dt * 1.6; k = this.opts.motion > 0.3 ? T.camBlendPerSec : 0; }
-      const me = this.figs[d.me.id]; if (me && !d.me.hidden && this.dist < 0.6) me.f.root.visible = false;
+      const me = this.figs[d.me.id]; if (me && !d.me.hidden && this.dist < 0.6) me.f.root.visible = false; else if (me && d.game && !d.me.hidden) for (const id in this.figs) { const o = this.figs[id]; if (o !== me && o.f.root.visible && Math.hypot(o.a.x - pos.x, o.a.z - pos.z) < 0.7) o.f.root.visible = false; }
       this.v.clearView = !w.indoor;
     }
     if (this.shot && !this.cine) {
