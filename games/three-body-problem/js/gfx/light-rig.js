@@ -1,0 +1,345 @@
+// Interior lighting at run time: every lamp in the room casts shadows from an atlas drawn once,
+// people throw soft shadows from the same lamps, and bounced light comes from the traced probe volume.
+import * as THREE from './three.js';
+import { lampAt, reachOf } from './light-bake.js';
+
+export const RIG = { on: false, lamps: 8, bodies: 4, taps: 4, full: true };
+const MAXL = 12, MAXB = 6, MAXR = 4;
+const v4s = n => ({ value: Array.from({ length: n }, () => new THREE.Vector4()) });
+
+export const LU = {
+  tVol: { value: null }, tAtlas: { value: null },
+  uVolO: { value: new THREE.Vector4() }, // origin, probe offset
+  uVolS: { value: new THREE.Vector4() }, // 1/size, gain
+  uVolN: { value: new THREE.Vector4() }, // probes, slabs
+  uVolB: { value: new THREE.Vector4(0, 0, 0, 0) }, // probe mean, reflection gain, sun inside, outside ambient scale
+  uOutA: { value: new THREE.Vector3() }, uOutB: { value: new THREE.Vector3() },
+  uBoxA: v4s(MAXR), uBoxB: v4s(MAXR), uBoxes: { value: 0 },
+  uPrb: { value: new THREE.Vector4() }, uPrbA: { value: new THREE.Vector3() }, uPrbB: { value: new THREE.Vector3() },
+  uLN: { value: 0 }, uLa: v4s(MAXL), uLb: v4s(MAXL), uLc: v4s(MAXL), uLd: v4s(MAXL), uLe: v4s(MAXL), uLf: v4s(MAXL),
+  uAtl: { value: new THREE.Vector4(1, 1, 1, 1) }, // 1/atlas size, tile size in texels, tiles per row
+  uAtlP: { value: new THREE.Vector4() }, // depth a, b, filter radius, 1/cube tan
+  uBN: { value: 0 }, uBa: v4s(MAXB), uBb: v4s(MAXB),
+  uFace: { value: new THREE.Vector4() }, uFaceC: { value: new THREE.Vector4() }, uFaceD: { value: new THREE.Vector4(0, 1, 0, 1) },
+  uKick: { value: new THREE.Vector4() }, uKickC: { value: new THREE.Vector3() },
+};
+
+export const rigKey = () => (RIG.on ? `R${RIG.lamps}${RIG.bodies}${RIG.taps}${RIG.full ? 'f' : 'h'}` : '');
+
+export function rigPars(kind) {
+  const L = RIG.lamps, B = RIG.bodies, actor = kind === 'actor';
+  return `
+#define RIG
+uniform highp sampler3D tVol; uniform highp sampler2DShadow tAtlas;
+uniform vec4 uVolO, uVolS, uVolN, uVolB, uAtl, uAtlP, uPrb; uniform vec3 uOutA, uOutB, uPrbA, uPrbB;
+uniform vec4 uBoxA[${MAXR}], uBoxB[${MAXR}]; uniform int uBoxes;
+uniform int uLN; uniform vec4 uLa[${L}], uLb[${L}], uLc[${L}], uLd[${L}], uLe[${L}], uLf[${L}];
+${B ? `uniform int uBN; uniform vec4 uBa[${B}], uBb[${B}];` : ''}
+uniform vec4 uFace, uFaceC, uFaceD, uKick; uniform vec3 uKickC;
+float rLum(vec3 c){ return dot(c, vec3(.2126, .7152, .0722)); }
+vec3 rSlab(vec3 q, float s){ q.z = (clamp(q.z, .5 / uVolN.z, 1. - .5 / uVolN.z) + s) / uVolN.w; return q; }
+vec4 rA; vec3 rX, rY, rZ;
+void rFetch(vec3 p){
+  vec3 q = (p - uVolO.xyz) * uVolS.xyz;
+  rA = texture(tVol, rSlab(q, 0.));
+  ${RIG.full ? `rX = texture(tVol, rSlab(q, 1.)).rgb; rY = texture(tVol, rSlab(q, 2.)).rgb; rZ = texture(tVol, rSlab(q, 3.)).rgb;`
+    : `vec3 d = texture(tVol, rSlab(q, 1.)).rgb; rX = rA.rgb * d.x; rY = rA.rgb * d.y; rZ = rA.rgb * d.z;`}
+}
+vec3 rIrr(vec3 n){ return max(rA.rgb + rX * n.x + rY * n.y + rZ * n.z, rA.rgb * .12); }
+float rTap(vec2 uv, float z){ return texture(tAtlas, vec3(uv, z)); }
+// visibility of a point from lamp i
+float rShadow(int i, vec3 d, float dist){
+  vec4 D = uLd[i]; if (D.z < 0.) return 1.;
+  float tile = D.z, z; vec2 uv;
+  if (D.w < 0.) {
+    vec3 a = abs(d);
+    if (a.x >= a.y && a.x >= a.z) { z = a.x; if (d.x > 0.) uv = vec2(d.z, d.y); else { uv = vec2(-d.z, d.y); tile += 1.; } }
+    else if (a.y >= a.z) { z = a.y; if (d.y > 0.) { uv = vec2(d.x, d.z); tile += 2.; } else { uv = vec2(d.x, -d.z); tile += 3.; } }
+    else { z = a.z; if (d.z > 0.) { uv = vec2(-d.x, d.y); tile += 4.; } else { uv = vec2(d.x, d.y); tile += 5.; } }
+    uv = uv / z * uAtlP.w;
+  } else {
+    vec3 F = uLc[i].xyz; z = dot(d, F); if (z <= .05) return 1.;
+    vec3 R = normalize(cross(F, abs(F.y) > .95 ? vec3(0., 0., 1.) : vec3(0., 1., 0.))), Up = cross(R, F);
+    uv = vec2(dot(d, R), dot(d, Up)) / (z * D.w);
+    if (abs(uv.x) > 1. || abs(uv.y) > 1.) return 1.;
+  }
+  float ref = uAtlP.x + uAtlP.y / max(z, .06);
+  vec2 org = vec2(mod(tile, uAtl.w), floor(tile / uAtl.w + .01));
+  vec2 c = (org + clamp(uv * .5 + .5, .01, .99)) * uAtl.z * uAtl.xy;
+  ${RIG.taps <= 1 ? 'return rTap(c, ref);' : RIG.taps <= 4 ? `vec2 o = uAtl.xy * uAtlP.z;
+  return .25 * (rTap(c + o * vec2(-.7, -.3), ref) + rTap(c + o * vec2(.3, -.7), ref) + rTap(c + o * vec2(.7, .3), ref) + rTap(c + o * vec2(-.3, .7), ref));`
+    : `vec2 o = uAtl.xy * uAtlP.z; float s = rTap(c, ref);
+  s += rTap(c + o * vec2(1., .2), ref) + rTap(c + o * vec2(-1., -.2), ref) + rTap(c + o * vec2(-.2, 1.), ref) + rTap(c + o * vec2(.2, -1.), ref);
+  s += rTap(c + o * vec2(.6, .75), ref) + rTap(c + o * vec2(-.6, -.75), ref) + rTap(c + o * vec2(.75, -.6), ref) + rTap(c + o * vec2(-.75, .6), ref);
+  return s / 9.;`}
+}
+${B ? `// soft shadows of the people nearby, as capsules
+float rBodies(vec3 p, vec3 l, float dist){
+  float v = 1.;
+  for (int b = 0; b < ${B}; b++) {
+    if (b >= uBN) break;
+    vec3 a = uBa[b].xyz, e = uBb[b].xyz, ab = e - a; float r = uBa[b].w;
+    vec3 mid = (a + e) * .5 - p; float along = dot(mid, l); if (along < -1. || dot(mid, mid) - along * along > 4.) continue;
+    vec3 w0 = p - a; float bb = dot(l, ab), cc = dot(ab, ab), dd = dot(l, w0), ee = dot(ab, w0);
+    float den = cc - bb * bb; float s = den > 1e-5 ? clamp((ee - bb * dd) / den, 0., 1.) : 0.;
+    float t = clamp(bb * s - dd, 0., dist); s = clamp((ee + bb * t) / cc, 0., 1.);
+    vec3 gap = w0 + l * t - ab * s; float g = length(gap);
+    ${actor ? 'if (length((w0 - ab * clamp(ee / cc, 0., 1.))) < r * 2.2) continue;' : ''}
+    float pen = r * .4 + t * .12;
+    float o = smoothstep(r - pen, r + pen, g);
+    o = mix(1. - uBb[b].w * min(1., r * 2.6 / (r + pen)), 1., o);
+    v = min(v, mix(o, 1., smoothstep(2.5, 6., t)));
+  }
+  return v;
+}` : ''}
+`;
+}
+
+// Direct light from the room's lamps. Runs inside lights_fragment_begin.
+export function rigDirect(kind, sss) {
+  const L = RIG.lamps, actor = kind === 'actor';
+  return `
+vec3 rN = inverseTransformDirection(nonPerturbedNormal, viewMatrix);
+vec3 rNw = inverseTransformDirection(geometryNormal, viewMatrix);
+vec3 rQ = vW + rN * uVolO.w;
+float rIn = 1.;
+if (uBoxes > 0) {
+  rIn = 0.;
+  vec3 t = vW + rN * .08;
+  for (int i = 0; i < ${MAXR}; i++) {
+    if (i >= uBoxes) break;
+    if (all(greaterThan(t, uBoxA[i].xyz - .12)) && all(lessThan(t, uBoxB[i].xyz + .12))) {
+      rIn = 1.; rQ = clamp(rQ, uBoxA[i].xyz + uBoxA[i].w, uBoxB[i].xyz - uBoxA[i].w); break;
+    }
+  }
+} else { vec3 q = (vW - uVolO.xyz) * uVolS.xyz; rIn = step(max(max(abs(q.x - .5), abs(q.y - .5)), abs(q.z - .5)), .56); }
+{
+  mat3 toV = mat3(viewMatrix);
+  int cnt = rIn > 0. ? uLN : 0;
+  for (int i = 0; i < ${L}; i++) {
+    if (i >= cnt) break;
+    vec4 A = uLa[i], Bc = uLb[i];
+    vec3 d = vW - A.xyz; float d2 = dot(d, d);
+    if (d2 > A.w * A.w) continue;
+    float dist = sqrt(d2); vec3 dn = d / max(dist, 1e-4);
+    float nl = dot(rNw, -dn);
+    if (nl < ${sss ? '-0.6' : '0.0'}) continue;
+    float q = d2 / (A.w * A.w), w = max(0., 1. - q * q);
+    float k = w * w / (d2 + Bc.w);
+    vec4 C = uLc[i], D = uLd[i];
+    if (C.w > -1.) k *= mix(D.y, 1., smoothstep(C.w, C.w + D.x, dot(dn, C.xyz)));
+    vec4 E = uLe[i];
+    if (E.w > 0.) {
+      vec4 F = uLf[i]; vec2 n2 = F.xy; float cs = dot(dn.xz, n2);
+      float s = dot(vW.xz - E.xz, n2);
+      if (cs < .05 || s < 0.) continue;
+      float t = s / cs; vec3 h = vW - dn * t - E.xyz;
+      vec2 uv = vec2((h.x * n2.y - h.z * n2.x) / E.w, h.y / F.z);
+      float soft = .03 + t * abs(F.w) / min(E.w, F.z);
+      vec2 m = 1. - smoothstep(1. - soft, 1. + soft, abs(uv));
+      k *= m.x * m.y;
+      if (F.w > 0.) {
+        float bars = max(2., floor(E.w * 2. / .9 + .5));
+        float bu = abs(fract((uv.x * .5 + .5) * bars + .5) - .5) * E.w * 2. / bars, bv = abs(uv.y - .36) * F.z;
+        float bw = .03 + t * .012;
+        k *= mix(.25, 1., smoothstep(.02, .02 + bw * 2., min(bu, bv)));
+      }
+      k *= smoothstep(0., .25, s);
+    }
+    float pw = k * max(Bc.r, max(Bc.g, Bc.b)); if (pw < .01) continue;
+    vec3 sd = d + rN * (.02 + dist * .012) - dn * (.02 + dist * .01);
+    k *= rShadow(i, sd, dist);
+    ${RIG.bodies ? 'if (k * max(Bc.r, max(Bc.g, Bc.b)) > .08) k *= rBodies(vW, -dn, dist);' : ''}
+    if (k <= 0.) continue;
+    directLight.direction = toV * -dn; directLight.color = Bc.rgb * k; directLight.visible = true;
+    RE_Direct(directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight);
+  }
+  ${rigFace(actor)}
+}`;
+}
+
+// The key and kicker that model the face in shot. They fall on people, and only faintly on what surrounds them.
+export function rigFace(actor) {
+  return `if (uFaceC.w > 0.) {
+    vec3 fd = vW - uFace.xyz; float fr = length(fd * vec3(1., .6, 1.));
+    float fk = 1. - smoothstep(uFace.w * .5, uFace.w, fr);
+    ${actor ? '' : 'fk *= uFaceD.w;'}
+    if (fk > 0.) {
+      directLight.direction = mat3(viewMatrix) * uFaceD.xyz; directLight.color = uFaceC.rgb * fk * uFaceC.w; directLight.visible = true;
+      RE_Direct(directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight);
+      ${actor ? `if (uKick.w > 0.) { directLight.direction = mat3(viewMatrix) * uKick.xyz; directLight.color = uKickC * fk * uKick.w;
+      RE_Direct(directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight); }` : ''}
+    }
+  }`;
+}
+
+export function rigIndirect(kind) {
+  return `
+if (rIn > 0.) {
+  rFetch(rQ);
+  vec3 irr = rIrr(rNw) * uVolS.w;
+  irradiance = irr * PI;
+  #if defined(USE_ENVMAP) && defined(ENVMAP_TYPE_PMREM) && defined(RE_IndirectSpecular)
+  vec3 rv = inverseTransformDirection(reflect(-geometryViewDir, geometryNormal), viewMatrix);
+  rv = normalize(mix(rv, rNw, pow4(material.roughness)));
+  vec3 rd = rv;
+  if (uPrb.w > 0.) {
+    vec3 inv = 1. / (rv + vec3(equal(rv, vec3(0.))) * 1e-5);
+    vec3 tf = max((uPrbB - vW) * inv, (uPrbA - vW) * inv);
+    float t = max(min(min(tf.x, tf.y), tf.z), 0.);
+    rd = normalize(mix(rv, normalize(vW + rv * t - uPrb.xyz), uPrb.w * (1. - material.roughness * .7)));
+  }
+  vec3 env = textureLod(envMap, rd, roughnessToMip(material.roughness)).rgb;
+  float here = rLum(rIrr(rv) * uVolS.w);
+  float norm = clamp(here / max(uVolB.x, 1e-4), .15, 3.);
+  radiance = min(env, vec3(16.)) * norm * uVolB.y;
+  // rough surfaces mirror the traced light around them
+  radiance = mix(radiance, irr, smoothstep(.45, 1., material.roughness) * .7);
+  #endif
+} else {
+  irradiance = mix(uOutB, uOutA, rNw.y * .5 + .5) * PI;
+  #if defined(RE_IndirectSpecular)
+  radiance = mix(uOutB, uOutA, rNw.y * .5 + .5);
+  #endif
+}
+`;
+}
+
+// ---------------------------------------------------------------- atlas
+const FACES = [ // right, up, forward for +x -x +y -y +z -z
+  [[0, 0, 1], [0, 1, 0], [1, 0, 0]], [[0, 0, -1], [0, 1, 0], [-1, 0, 0]],
+  [[1, 0, 0], [0, 0, 1], [0, 1, 0]], [[1, 0, 0], [0, 0, -1], [0, -1, 0]],
+  [[-1, 0, 0], [0, 1, 0], [0, 0, 1]], [[1, 0, 0], [0, 1, 0], [0, 0, -1]],
+];
+const NEAR = 0.05, FAR = 120, CUBE_TAN = 1.04;
+
+export class Atlas {
+  constructor(r, tile, count) {
+    this.r = r; this.tile = tile; this.cols = Math.ceil(Math.sqrt(count)); this.rows = Math.ceil(count / this.cols);
+    const W = this.cols * tile, H = this.rows * tile;
+    this.rt = new THREE.WebGLRenderTarget(W, H, { format: THREE.RedFormat, type: THREE.UnsignedByteType, generateMipmaps: false });
+    const dt = this.rt.depthTexture = new THREE.DepthTexture(W, H, THREE.UnsignedIntType);
+    dt.format = THREE.DepthFormat; dt.compareFunction = THREE.LessEqualCompare; dt.minFilter = dt.magFilter = THREE.LinearFilter;
+    this.rt.scissorTest = true;
+    this.cam = new THREE.PerspectiveCamera(); this.cam.matrixAutoUpdate = false; this.cam.matrixWorldAutoUpdate = false;
+    this.mat = new THREE.ShaderMaterial({ side: THREE.DoubleSide, colorWrite: false, uniforms: { uSkip: { value: new THREE.Vector4() } },
+      vertexShader: 'varying vec3 vP; void main(){ vP = position; gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.); }',
+      fragmentShader: 'uniform vec4 uSkip; varying vec3 vP; void main(){ if (distance(vP, uSkip.xyz) < uSkip.w) discard; gl_FragColor = vec4(1.); }' });
+    this.wipe = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ colorWrite: false, depthFunc: THREE.AlwaysDepth, vertexShader: 'void main(){ gl_Position = vec4(position.xy, 1., 1.); }', fragmentShader: 'void main(){ gl_FragColor = vec4(1.); }' }));
+    this.wipe.frustumCulled = false; this.mesh = new THREE.Mesh(new THREE.BufferGeometry(), this.mat); this.mesh.frustumCulled = false;
+    // depth in [0,1] = a + b / z
+    this.a = FAR / (FAR - NEAR); this.b = -NEAR * FAR / (FAR - NEAR);
+  }
+  setGeometry(pos, n) { this.mesh.geometry.dispose(); const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos.subarray(0, n * 9), 3)); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e4); this.mesh.geometry = g; }
+  bind(radius) { LU.tAtlas.value = this.rt.depthTexture; LU.uAtl.value.set(1 / this.rt.width, 1 / this.rt.height, this.tile, this.cols); LU.uAtlP.value.set(this.a, this.b, radius, 1 / CUBE_TAN); }
+  draw(L) {
+    const r = this.r, cam = this.cam, prev = r.getRenderTarget(), auto = r.autoClear, sm = r.shadowMap.autoUpdate;
+    r.autoClear = false; r.shadowMap.autoUpdate = false;
+    this.mat.uniforms.uSkip.value.set(L.x, L.y, L.z, L.skip ?? 0.25);
+    const face = (tile, R, U, F, tan) => {
+      const x = (tile % this.cols) * this.tile, y = Math.floor(tile / this.cols) * this.tile;
+      this.rt.viewport.set(x, y, this.tile, this.tile); this.rt.scissor.set(x, y, this.tile, this.tile);
+      r.setRenderTarget(this.rt);
+      cam.matrixWorld.set(R[0], U[0], -F[0], L.x, R[1], U[1], -F[1], L.y, R[2], U[2], -F[2], L.z, 0, 0, 0, 1);
+      cam.matrixWorldInverse.copy(cam.matrixWorld).invert();
+      const n = NEAR * tan; cam.projectionMatrix.makePerspective(-n, n, n, -n, NEAR, FAR); cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert();
+      r.render(this.wipe, cam); r.render(this.mesh, cam);
+    };
+    if (L.tan > 0) {
+      const F = new THREE.Vector3(L.dx, L.dy, L.dz), R = new THREE.Vector3().crossVectors(F, Math.abs(F.y) > 0.95 ? new THREE.Vector3(0, 0, 1) : new THREE.Vector3(0, 1, 0)).normalize(), U = new THREE.Vector3().crossVectors(R, F);
+      face(L.tile, R.toArray(), U.toArray(), F.toArray(), L.tan);
+    } else FACES.forEach(([R, U, F], i) => face(L.tile + i, R, U, F, CUBE_TAN));
+    r.setRenderTarget(prev); r.autoClear = auto; r.shadowMap.autoUpdate = sm;
+  }
+  dispose() { this.rt.depthTexture.dispose(); this.rt.dispose(); this.mesh.geometry.dispose(); this.mat.dispose(); this.wipe.geometry.dispose(); this.wipe.material.dispose(); }
+}
+
+export function volumeTexture(V, full) {
+  const { nx, ny, nz, sh, open } = V, N = nx * ny * nz, slabs = full ? 4 : 2, d = new Uint16Array(N * 4 * slabs), h = THREE.DataUtils.toHalfFloat;
+  for (let n = 0; n < N; n++) {
+    const o = n * 12, put = (s, a, b, c, e) => { const i = (s * N + n) * 4; d[i] = h(a); d[i + 1] = h(b); d[i + 2] = h(c); d[i + 3] = h(e); };
+    put(0, sh[o], sh[o + 1], sh[o + 2], open[n]);
+    if (full) for (let s = 1; s < 4; s++) put(s, sh[o + s * 3], sh[o + s * 3 + 1], sh[o + s * 3 + 2], 0);
+    else { const l = k => (sh[o + k] * 0.2126 + sh[o + k + 1] * 0.7152 + sh[o + k + 2] * 0.0722), m = 1 / Math.max(l(0), 1e-5); put(1, l(3) * m, l(6) * m, l(9) * m, 0); }
+  }
+  const t = new THREE.Data3DTexture(d, nx, ny, nz * slabs); t.format = THREE.RGBAFormat; t.type = THREE.HalfFloatType;
+  t.minFilter = t.magFilter = THREE.LinearFilter; t.wrapS = t.wrapT = t.wrapR = THREE.ClampToEdgeWrapping; t.unpackAlignment = 1; t.needsUpdate = true;
+  return t;
+}
+
+const lum = (r, g, b) => r * 0.2126 + g * 0.7152 + b * 0.0722;
+const _s = new Float32Array(13);
+
+// Holds one set's lamps, volume and probe while it is on screen.
+export class Rig {
+  constructor(R, cfg) {
+    this.R = R; Object.assign(this, cfg);
+    this.tex = volumeTexture(this.vol, RIG.full);
+    const V = this.vol;
+    LU.tVol.value = this.tex;
+    LU.uVolO.value.set(...V.lo, Math.max(...V.cell) * 0.55);
+    LU.uVolS.value.set(1 / (V.hi[0] - V.lo[0]), 1 / (V.hi[1] - V.lo[1]), 1 / (V.hi[2] - V.lo[2]), 1);
+    LU.uVolN.value.set(V.nx, V.ny, V.nz, RIG.full ? 4 : 2);
+    const boxes = V.rooms.slice(0, MAXR); LU.uBoxes.value = boxes.length;
+    const inset = Math.min(Math.max(V.cell[0], V.cell[2]) * 0.75, 0.6);
+    boxes.forEach((b, i) => { LU.uBoxA.value[i].set(b[0], b[1], b[2], inset); LU.uBoxB.value[i].set(b[3], b[4], b[5], 0); });
+    LU.uOutA.value.set(...this.outA); LU.uOutB.value.set(...this.outB);
+    LU.uVolB.value.set(1, 1, this.sunIn ? 1 : 0, 0);
+    LU.uPrb.value.set(0, 0, 0, 0);
+    let tiles = 0; for (const L of this.lamps) { L.tile = tiles; tiles += L.tan > 0 ? 1 : 6; }
+    this.atlas = new Atlas(R.r, cfg.tile, Math.max(1, tiles));
+    this.atlas.setGeometry(cfg.soup.p, cfg.soup.n); this.soup = null;
+    for (const L of this.lamps) this.atlas.draw(L);
+    this.atlas.bind(cfg.blur ?? 1.0);
+    this.probes = []; this.bodies = [];
+    this.upload(0);
+  }
+  upload(time) {
+    const n = Math.min(this.lamps.length, RIG.lamps); let k = 0;
+    for (let i = 0; i < n; i++) {
+      const L = this.lamps[i], s = L.src;
+      let g = 1;
+      if (s) {
+        if (s.off) continue;
+        g = L.k0 > 0 ? (s.k ?? 1) / L.k0 : (s.k ?? 1);
+        if (s.x !== L.sx || s.y !== L.sy || s.z !== L.sz) {
+          L.x += s.x - L.sx; L.y += s.y - L.sy; L.z += s.z - L.sz; L.sx = s.x; L.sy = s.y; L.sz = s.z;
+          this.atlas.draw(L);
+        }
+        if (s.fl) g *= 0.86 + 0.14 * Math.sin(time * 13 + s.x) * Math.sin(time * 7.1 + s.z);
+      }
+      if (g <= 0.001) continue;
+      let c = [L.r, L.g, L.b];
+      if (s && L.live) { const t = L.tame, l = lum(s.c.r, s.c.g, s.c.b) * t; c = [(s.c.r * (1 - t) + l) * L.pow, (s.c.g * (1 - t) + l) * L.pow, (s.c.b * (1 - t) + l) * L.pow]; }
+      LU.uLa.value[k].set(L.x, L.y, L.z, L.range); LU.uLb.value[k].set(c[0] * g, c[1] * g, c[2] * g, L.soft * L.soft);
+      LU.uLc.value[k].set(L.dx, L.dy, L.dz, L.cone); LU.uLd.value[k].set(L.edge, L.spill, L.tile, L.tan > 0 ? L.tan : -1);
+      if (L.ap) { LU.uLe.value[k].set(L.ap.x, L.ap.y, L.ap.z, L.ap.hw); LU.uLf.value[k].set(L.ap.nx, L.ap.nz, L.ap.hh, L.ap.bars ? L.ap.blur : -L.ap.blur); }
+      else LU.uLe.value[k].set(0, 0, 0, 0);
+      k++;
+    }
+    LU.uLN.value = k;
+    const B = Math.min(this.bodies.length, RIG.bodies);
+    for (let i = 0; i < B; i++) { const b = this.bodies[i]; LU.uBa.value[i].set(b[0], b[1], b[2], b[6]); LU.uBb.value[i].set(b[3], b[4], b[5], b[7]); }
+    LU.uBN.value = B;
+  }
+  // Light arriving at a point: total, and the direction and colour of what dominates.
+  probe(x, y, z, out = {}) {
+    const s = this.vol.sample(x, y, z, _s);
+    let amb = lum(s[0], s[1], s[2]) * Math.PI, dir = 0, dx = 0, dy = 0, dz = 0, r = 0, g = 0, b = 0, best = 0, key = null;
+    for (const L of this.lamps) {
+      const src = L.src, k = src ? (src.off ? 0 : L.k0 > 0 ? (src.k ?? 1) / L.k0 : src.k ?? 1) : 1; if (k <= 0) continue;
+      const f = lampAt(L, x, y, z) * k; if (f <= 0) continue;
+      const e = f * lum(L.r, L.g, L.b); if (e < 0.01) continue;
+      let lx = L.x - x, ly = L.y - y, lz = L.z - z; const d = Math.hypot(lx, ly, lz) || 1; lx /= d; ly /= d; lz /= d;
+      if (this.vol.vox.trace(x, y, z, lx, ly, lz, Math.max(0, reachOf(L, x, y, z, d))) >= 0) continue;
+      dir += e; dx += lx * e; dy += ly * e; dz += lz * e; r += L.r * f; g += L.g * f; b += L.b * f;
+      if (e > best) { best = e; key = L; }
+    }
+    if (this.sun) { const S = this.sun; if (this.vol.vox.trace(x, y, z, S.x, S.y, S.z) < 0) { const e = lum(S.r, S.g, S.b); dir += e; dx += S.x * e; dy += S.y * e; dz += S.z * e; r += S.r; g += S.g; b += S.b; } }
+    // bounced light leans one way too
+    const bx = lum(s[3], s[4], s[5]) * Math.PI, by = lum(s[6], s[7], s[8]) * Math.PI, bz = lum(s[9], s[10], s[11]) * Math.PI;
+    Object.assign(out, { amb, dir, dx: dx + bx, dy: dy + by, dz: dz + bz, r: r + s[0] * Math.PI, g: g + s[1] * Math.PI, b: b + s[2] * Math.PI, key, best });
+    return out;
+  }
+  dispose() { this.tex.dispose(); this.atlas.dispose(); for (const p of this.probes) p.rt?.dispose(); LU.tVol.value = null; LU.tAtlas.value = null; LU.uLN.value = 0; }
+}

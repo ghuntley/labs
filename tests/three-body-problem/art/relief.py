@@ -5,7 +5,7 @@ import json, os, sys
 from concurrent.futures import ThreadPoolExecutor
 import numpy as np, cv2
 from PIL import Image
-from textures import MATS, SRC, OUT, get, img, nrm, fbm, cells, save
+from textures import HERO, MATS, SRC, OUT, get, img, nrm, fbm, cells, save
 
 # surfaces whose relief reads from across a room keep more texels
 FINE = {'brick', 'block', 'corrugated', 'panel', 'paving', 'tile', 'planks', 'roof', 'bark', 'gravel', 'rock', 'basalt', 'wood', 'plate', 'precast'}
@@ -53,7 +53,7 @@ def cavity(h, ao=None):
 
 
 def one(name):
-    pid = MATS[name][0]; S = 512 if name in FINE else 256
+    pid = MATS[name][0]; S = 512 if name in FINE or name in HERO else 256
     files = json.loads(get(f'https://api.polyhaven.com/files/{pid}', f'{SRC}/{pid}.json'))
     def fetch(k):
         if k not in files: return None
@@ -137,4 +137,5 @@ def means():
 
 if __name__ == '__main__':
     with ThreadPoolExecutor(8) as ex: list(ex.map(one, sys.argv[1:] or list(MATS)))
-    carved(); hexcarpet(); wear(); means()
+    if len(sys.argv) == 1: carved(); hexcarpet(); wear()
+    means()
