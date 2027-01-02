@@ -332,6 +332,7 @@ export function stance(G, src, o = {}) {
     q.c.set((o.over ? b : g.at(u * g.dur, tmp)).c);
     out.f.push(q);
   });
+  if (o.hold) pin(out, o.over ? (g.dur === dur ? g : g.retime(dur, fps)) : base, o.hold, o.holdW ?? 1, o.space || 'w');
   if (o.post) o.post(out, g);
   out.f[out.n - 1] = out.f[0].clone();
   return out;
@@ -355,4 +356,147 @@ export function ease(s, lim = 0.9, keep = []) {
     if (!hit) break;
   }
   return s;
+}
+
+// ---------------------------------------------------------------- attitudes
+// A captured idle wearing part of an authored attitude.
+// o.keep: share of the authored mean pose per part. o.hold: hands kept where the guide holds them, in `space`.
+export function attitude(G, src, o = {}) {
+  const g = G.seq, dur = o.dur || g.dur;
+  let s = src.clone(); if (o.cut) s = s.cut(...o.cut);
+  if (o.mirror) s = s.mirror();
+  const gm = meanPose(g);
+  s.yaw((o.yaw ?? 0) + (o.face ? -L.facing(meanPose(s)) : 0));
+  s.center('mean', gm.p[0], gm.p[2]);
+  if (o.ground !== false) s.ground(0.1);
+  s = s.retime(dur, o.fps || 15);
+  if (o.amp) s.amp(o.amp);
+  if (o.damp !== undefined) { const c = meanPose(s).p; s.each(p => { p.p[0] = lerp(c[0], p.p[0], o.damp); p.p[2] = lerp(c[2], p.p[2], o.damp); }); }
+  const sm = meanPose(s), K = maskFor(o.keep || {}, o.k ?? 0.4);
+  const err = Array.from({ length: NB }, (_, b) => Q.scale(Q.mul(lq(gm, b), Q.inv(lq(sm, b))), K[b]));
+  const dy = (gm.p[1] - sm.p[1]) * (o.y ?? 0.5);
+  const F = s.f.map(p => [2, 3].map(f => endOf(p, f))), GF = [2, 3].map(f => endOf(gm, f)), SF = [2, 3].map(f => endOf(sm, f));
+  s.each((p, t, i) => {
+    for (let b = 0; b < NB; b++) if (K[b]) setL(p, b, Q.mul(err[b], lq(p, b)));
+    p.p[1] += dy;
+    if (o.feet !== false) {
+      sk.fk(p); const fk = o.stance ?? 0.5;
+      F[i].forEach((f, j) => { const at = add(f.at, mul(sub(GF[j].at, SF[j].at), fk)); at[1] = f.at[1]; put(p, 2 + j, at, Q.slerp(f.q, GF[j].q, fk)); });
+    }
+  });
+  if (o.smooth) s.smooth(o.smooth);
+  tidy(s);
+  s.closeLoop(o.close ?? 0.35);
+  channels(s, g, { ownHands: o.ownHands, plant: true });
+  if (o.hands) s.hands(...[].concat(o.hands));
+  if (o.hold) pin(s, gm, o.hold, o.holdW ?? 1, o.space || 'hips');
+  if (o.post) o.post(s, g);
+  if (o.feet !== false) lockFeet(s, { always: true, down: 0.8, max: 0.3 });
+  s.f[s.n - 1] = s.f[0].clone(); s.loop = true;
+  return s;
+}
+
+// Moments in a conversational loop where a gesture lands: the ends of quick hand strokes.
+export function beats(s, gap = 0.6) {
+  const e = energy(s, [B.handL, B.handR, B.foreArmL, B.foreArmR]), mean = e.reduce((a, b) => a + b, 0) / e.length, out = [];
+  const r = Math.max(2, Math.round(s.fps * 0.25));
+  const peaks = [];
+  for (let i = r; i < s.n - r; i++) { if (e[i] < mean * 1.05) continue; let top = true; for (let k = -r; k <= r; k++) if (e[i + k] > e[i]) { top = false; break; } if (top) peaks.push(i); }
+  peaks.sort((a, b) => e[b] - e[a]);
+  for (const i of peaks) {
+    let j = i; while (j < s.n - 1 && e[j] > e[i] * 0.5 && j - i < r * 1.5) j++;
+    const t = s.t(j); if (out.every(x => Math.abs(x - t) > gap)) out.push(t);
+  }
+  return out.sort((a, b) => a - b).map(t => Math.round(t * 100) / 100);
+}
+
+// ---------------------------------------------------------------- gestures
+// A performed gesture. o.x: source time of its fullest moment, laid on the guide's holdAt.
+// o.keep: {part: share of the guide}. o.add: carry only the motion (for additive clips).
+export function gesture(G, src, o = {}) {
+  const g = G.seq, dur = g.dur;
+  let s = src.clone(); if (o.cut) s = s.cut(...o.cut);
+  if (o.mirror) s = s.mirror();
+  if (o.flipAuto) { // make sure the working hand is the guide's
+    const side = o.flipAuto === 'R' ? 1 : 0, mv = i => { const T = s.track(sk.limbs[i].e); return Math.max(...T.map(v => len(sub(v, T[0])))); };
+    if (mv(1 - side) > mv(side) * 1.2) s = s.mirror();
+  }
+  s.ground(0.05); s.face(0, o.yaw || 0); s.center(0, g.f[0].p[0], g.f[0].p[2]);
+  const keys = o.keys || (o.even ? [[0, 0], [dur / 2, s.dur / 2], [dur, s.dur]] : shapeMap(g, s, { holdAt: G.info.holdAt, ...o }));
+  const a = keys[0][1], at = keys[1][0], end = keys[keys.length - 1];
+  if (o.add) {
+    const w = onto(g, s, curve(keys)); w.loop = false;
+    const ref = w.f[0].clone(), base = g.f[0], out = new Seq([], dur, { src: src.src });
+    const K = maskFor({ spine: 1, head: 1, arms: 0.7, ...(o.parts || {}) }, 0);
+    w.each((p, t, i) => {
+      const e = env(t, 0, o.in ?? 0.12, dur - (o.out ?? dur * 0.3), dur) * (o.k ?? 1), q = base.clone();
+      for (let b = 1; b < 14; b++) if (K[b]) setL(q, b, Q.mul(lq(base, b), Q.scale(Q.mul(Q.inv(lq(ref, b)), lq(p, b)), K[b] * e)));
+      q.c.set(g.f[i].c); out.f.push(q);
+    });
+    if (o.mix) graft(out, g, 'upper', o.mix);
+    out.f[0] = base.clone(); out.f[out.n - 1] = g.f[g.n - 1].clone();
+    return out;
+  }
+  const rel = keys[keys.length - 2][0];
+  return fit(G, s, { win: [a, end[1]], map: keys.slice(1, -1), drift: o.drift ?? 0.5, in: o.in ?? Math.min(0.25, at * 0.8), out: o.out ?? clamp((dur - rel) * 1.1, 0.15, 0.45), smooth: 0.8,
+    mid: q => { for (const [part, k] of Object.entries(o.keep || {})) graft(q, g, part, k, { root: /hips|all|trunk/.test(part) ? 1 : 0 }); o.mid?.(q, g); },
+    post: q => { if (o.hold) pin(q, g, o.hold, o.holdW ?? 1, o.space || 'w'); o.post?.(q, g); }, ...o.fit });
+}
+function extremeOf(s, a = 0, b = s.dur) {
+  const f = p => { sk.fk(p); const h = wp(0); return [9, 13, 5, 8, 12].map(k => sub(wp(k), h)); };
+  const f0 = f(s.at(a)); let best = -1, bt = a;
+  for (let i = s.i(a); i <= s.i(b); i++) { const d = f(s.f[i]).reduce((e, v, k) => e + len(sub(v, f0[k])), 0); if (d > best) { best = d; bt = s.t(i); } }
+  return bt;
+}
+export { extremeOf };
+// How far a gesture has gone at each frame, 0..1.
+export function shapeOf(s, bones = [9, 13, 5, 8, 12]) {
+  const f = p => { sk.fk(p); const h = wp(0); return [...bones.map(k => sub(wp(k), h)), Q.rot(wq(5), [0, 0, 0.3]), [0, h[1] * 1.5, 0]]; };
+  const f0 = f(s.f[0]), d = gauss(s.f.map(p => f(p).reduce((e, v, k) => e + len(sub(v, f0[k])), 0)), Math.max(1, s.fps * 0.05));
+  const mx = Math.max(1e-4, ...d); return d.map(v => v / mx);
+}
+// [rise start, arrived, leaving, done] of a shape curve.
+function phases(s, d) {
+  const k = argmax(d), th = 0.7; let a = k, b = k, c = k, z = k;
+  while (a > 0 && d[a] > th) a--; while (b < s.n - 1 && d[b] > th) b++;
+  c = a; while (c > 0 && d[c] > 0.12) c--; z = b; while (z < s.n - 1 && d[z] > 0.15) z++;
+  return [c, a, b, z].map(i => s.t(i));
+}
+// Time map laying a performance's rise, hold and release over the guide's.
+export function shapeMap(g, s, o = {}) {
+  const dur = g.dur, G = phases(g, shapeOf(g)), S = phases(s, shapeOf(s)), pace = o.pace ?? 2.5;
+  let g1 = Math.max(0.08, G[1]), g2 = Math.min(dur - 0.1, Math.max(G[2], g1 + 0.1));
+  const hold = o.holdAt; if (hold !== undefined && hold > g2) g2 = Math.min(dur - 0.1, hold);
+  let [s0, s1, s2, s3] = S;
+  s0 = Math.max(s0, s1 - g1 * pace); s1 = Math.max(s1, s0 + 0.05);
+  s2 = clamp(s2, s1 + 0.05, s1 + Math.max(0.1, (g2 - g1) * pace));
+  s3 = clamp(s3, s2 + 0.05, s2 + Math.max(0.1, (dur - g2) * pace));
+  return [[0, s0], [g1, s1], [g2, s2], [dur, s3]];
+}
+
+// A change of posture (sitting down, rising, kneeling), timed by the height of the hips.
+export function shift(G, src, o = {}) {
+  const g = G.seq, dur = g.dur;
+  let s = src.clone(); if (o.cut) s = s.cut(...o.cut);
+  const prog = x => { const y = gauss(x.f.map(p => p.p[1]), Math.max(1, x.fps * 0.05)), y0 = y[0], y1 = y[y.length - 1]; return u => { const i = y.findIndex(v => (v - y0) / (y1 - y0) >= u); return x.t(i < 0 ? x.n - 1 : i); }; };
+  const gp = prog(g), sp = prog(s);
+  const lead = gp(0.1), tail = dur - gp(0.95);
+  const a = o.a ?? Math.max(0, sp(0.1) - lead * 1.5), z = o.z ?? Math.min(s.dur, sp(0.95) + Math.max(0.1, tail * 1.5));
+  if (o.mirror === 'auto' || o.mirror === undefined) { const m = s.mirror(), c = x => apart(x.at(a), g.f[0]) + apart(x.at(z), g.f[g.n - 1]); if (c(m) < c(s) * 0.9) s = m; } else if (o.mirror) s = s.mirror();
+  s.yaw(bearing(g.f[o.end ? g.n - 1 : 0]) - bearing(s.at(o.end ? z : a)));
+  s.center(s.i(a), g.f[0].p[0], g.f[0].p[2]);
+  const map = [0.25, 0.5, 0.75].map(u => [gp(u), sp(u)]);
+  const w = onto(g, s, curve([[0, a], ...map, [dur, z]])); w.loop = false;
+  const A0 = Array.from(w.f[0].p), Z0 = Array.from(w.f[w.n - 1].p), GA = g.f[0].p, GZ = g.f[g.n - 1].p;
+  w.each((p, t) => {
+    const u = clamp((p.p[1] - A0[1]) / (Z0[1] - A0[1] || 1), 0, 1);
+    for (const d of [0, 2]) p.p[d] = lerp(GA[d], GZ[d], u) + (p.p[d] - lerp(A0[d], Z0[d], u)) * (o.drift ?? 0.3);
+    p.p[1] += lerp(GA[1] - A0[1], GZ[1] - Z0[1], u);
+  });
+  if (o.mix) graft(w, g, o.mixParts || 'all', o.mix, { root: 0.5 });
+  anchor(w, [{ t: 0, pose: g.f[0], post: o.in ?? dur * 0.35 }, { t: dur, pose: g.f[g.n - 1], pre: o.out ?? dur * 0.4 }]);
+  tidy(w, 1.1); channels(w, g, { plant: true });
+  if (G.info.seat === undefined) rest(w);
+  w.f[0] = g.f[0].clone(); w.f[w.n - 1] = g.f[g.n - 1].clone();
+  return w;
 }

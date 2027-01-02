@@ -152,7 +152,10 @@ void main() {
     vec3 smoke = (vL0.rgb * lit + vL1.rgb) * vCol.rgb;
     float cover = (vF.x > 1.5 ? smoothstep(0.02, 0.32, t) : smoothstep(0.02, 0.3, t)) * vF.w;
     float fk = 1.0 - fogK * 0.7;
-    vec3 em = fireRamp(t * mix(0.6, 1.0, k)) * gain * k * fk;
+    vec3 em = fireRamp(t * mix(0.6, 1.0, k));
+    // overdriven flame burns out toward white
+    if (e > 3.0) { float o = min(log2(e / 3.0), 3.0); em = em * (1.0 + o * 0.9) + vec3(em.r) * vec3(0.5, 0.42, 0.3) * o * o * 0.12; }
+    em *= gain * k * fk;
     smoke = mix(smoke, uFog.rgb, fogK);
     float a = sa * k;
     float alpha = a + (1.0 - a) * cover * k;

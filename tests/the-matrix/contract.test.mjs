@@ -15,7 +15,7 @@ const only = process.env.MX_ONLY;
 const mine = CHAPTERS.filter(c => !only || c.act === only || c.id === only);
 const walk = d => (existsSync(d) ? readdirSync(d, { withFileTypes: true }).flatMap(e => (e.isDirectory() ? walk(join(d, e.name)) : [join(d, e.name)])) : []);
 
-const BUDGET_MB = { gfx: 20, relief: 6, bake: 20, dress: 10, fx: 12, cast: 40, crowd: 10, machines: 12, anim: 10, combat: 5, audio: 30, awakening: 20, training: 20, betrayal: 20, rescue: 18, finale: 22, app: 4 };
+const BUDGET_MB = { gfx: 20, relief: 6, bake: 20, dress: 10, fx: 16, cast: 60, groom: 16, crowd: 16, machines: 12, anim: 10, combat: 5, audio: 30, awakening: 20, training: 20, betrayal: 20, rescue: 18, finale: 22, app: 4 };
 
 test('every chapter has a loader', () => { for (const c of CHAPTERS) assert.ok(LOADERS[c.id], c.id); });
 

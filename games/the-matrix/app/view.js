@@ -9,6 +9,7 @@ import { assets } from './assets.js';
 import { createDress } from '../dress/index.js';
 import { createCrowds } from '../crowd/index.js';
 import { createMachines, models as MACHINES } from '../machines/index.js';
+import { install as installGroom } from '../groom/index.js';
 import { WEAPONS } from '../core/vocab.js';
 import { viewFov } from '../core/layout.js';
 
@@ -46,7 +47,9 @@ export async function createView(canvas, o = {}) {
   const plug = (name, make) => Promise.resolve().then(make).then(x => x || {}).catch(e => { fault(name, e); return {}; });
   V.crowds = await plug('crowd', () => createCrowds(R, cast, V));
   V.machines = await plug('machines', () => createMachines(V));
-  const extras = [V.crowds, V.machines];
+  const keep = [{ ...cast }, { ...cast.ctx }];
+  V.groom = await plug('groom', () => Promise.resolve(installGroom(R, cast)).catch(e => { Object.assign(cast, keep[0]); if (cast.ctx) Object.assign(cast.ctx, keep[1]); throw e; }));
+  const extras = [V.groom, V.crowds, V.machines];
   if (V.crowds.make) {
     const own = cast.crowd.bind(cast); V.crowds.legacy = own;
     cast.crowd = (n, o = {}) => { try { const c = V.crowds.make(n, o); if (c) return c; } catch (e) { fault('crowd', e); } return own(n, o); };
