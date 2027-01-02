@@ -39,7 +39,6 @@ const wings = [
 export const MIRROR = [10.08, 0, 0.12, -0.5];
 // A point in the mirror's frame: `x` across the glass (to the right when facing it), `y` up, `d` out from the glass.
 export const atMirror = (x, y, d) => { const [mx, , mz, a] = MIRROR, c = Math.cos(a), s = Math.sin(a); return [mx + x * c + d * s, y, mz - x * s + d * c]; };
-export const MIRROR_N = [Math.sin(MIRROR[3]), 0, Math.cos(MIRROR[3])];
 
 const anchors = { start: [-3, 0, 3.3, N], door: [-3, 0, 3.5, N], side_door: [4.4, 0, 1, W], window: [0, 0, -3.2, N], center: [0, 0, 0.5, N],
   chair_a: [-1.3, 0, -0.5, E], chair_b: [1.3, 0, -0.5, W], phone: [3.5, 0, -2.6, S], greet_a: [-1.5, 0, 1.5, 2.2], greet_b: [-0.8, 0, 0.8, -0.9],

@@ -1,22 +1,23 @@
 // The white rabbit, inked into the skin itself. The figure's own skin shader mixes the ink into its albedo
 // in bind space, so the tattoo bends with the shoulder and takes the same light, pores and scattering.
 import { THREE, asset } from './kit.js';
+import { patchSkin, calm } from './skin.js';
 
-const ANCHOR = 'diffuseColor.rgb = alb;';
 const PARS = 'uniform sampler2D awkInk; uniform mat4 awkInkM; uniform float awkInkK;\n';
 const BODY = `
 {
   vec3 iq = (awkInkM * vec4(vRest, 1.0)).xyz;
   vec3 ink = texture2D(awkInk, clamp(iq.xy, 0.0, 1.0)).rgb;
   float on = step(abs(iq.z), 1.0) * step(max(abs(iq.x - 0.5), abs(iq.y - 0.5)), 0.5) * min(awkInkK, 1.0), boost = max(awkInkK - 1.0, 0.0);
-  // Pores break the line up a little.
-  float grain = 0.82 + 0.36 * fract(sin(dot(floor(vRest.xy * 2400.0), vec2(12.9898, 78.233))) * 43758.5453);
-  float line = clamp(ink.r * grain * (1.0 + boost * 2.0) + ink.b * boost * 0.5, 0.0, 1.0) * on, pale = ink.g * on, halo = ink.b * on;
+  // Healed ink sits under the skin: softened, uneven and never fully black.
+  float grain = 0.78 + 0.44 * cNoise(vRest * 700.0);
+  float soft = texture2D(awkInk, clamp(iq.xy, 0.0, 1.0), 1.2).r;
+  float line = clamp(mix(ink.r, soft, 0.45) * grain * (1.0 + boost * 2.0) + ink.b * boost * 0.5, 0.0, 1.0) * on, pale = ink.g * on, halo = ink.b * on;
   vec3 sk = diffuseColor.rgb; float l = dot(sk, vec3(0.3, 0.59, 0.11));
   // Pale ink only lifts and cools the skin; dark ink absorbs red first, which is why healed black reads blue.
-  sk = mix(sk, mix(sk, vec3(l), 0.5) * 1.22 + 0.012, min(1.0, pale * (0.8 + boost)));
-  sk *= mix(vec3(1.0), vec3(0.82, 0.88, 0.95), halo * 0.6);
-  sk *= mix(vec3(1.0), vec3(0.12, 0.16, 0.23), min(1.0, line * 1.15) * 0.95);
+  sk = mix(sk, mix(sk, vec3(l), 0.4) * 1.12 + 0.006, min(1.0, pale * (0.55 + boost)));
+  sk *= mix(vec3(1.0), vec3(0.84, 0.88, 0.94), halo * 0.5);
+  sk *= mix(vec3(1.0), vec3(0.2, 0.25, 0.32), min(1.0, line * 1.25) * (0.85 + 0.1 * min(boost, 1.0)));
   diffuseColor.rgb = sk;
 }
 `;
@@ -44,25 +45,7 @@ export function inkSkin(fig, tex, o = {}) {
   const basis = new THREE.Matrix4().makeBasis(right.multiplyScalar(size), up.multiplyScalar(size), n.clone().multiplyScalar(0.06 * k)).setPosition(c);
   const M = new THREE.Matrix4().makeTranslation(0.5, 0.5, 0).multiply(basis.clone().invert());
   const U = { awkInk: { value: tex }, awkInkM: { value: M }, awkInkK: { value: 1 } };
-  const patch = sh => {
-    if (!sh.fragmentShader.includes(ANCHOR) || !/vRest/.test(sh.fragmentShader)) return;
-    Object.assign(sh.uniforms, U);
-    sh.fragmentShader = sh.fragmentShader.replace(/void\s+main\s*\(\s*\)\s*\{/, s => PARS + s).replace(ANCHOR, ANCHOR + BODY);
-  };
-  for (const m of mats) {
-    // The renderer wraps every material's hooks. Slip in beneath that wrapper so the skin keeps its own lighting.
-    const sym = Object.getOwnPropertySymbols(m).find(s => m[s]?.fn && m[s].fn === m.onBeforeCompile), h = sym && m[sym];
-    if (h) {
-      const prev = h.inner, key = h.innerKey, str = h.innerStr;
-      h.inner = function (sh, r) { prev?.call(this, sh, r); patch(sh); };
-      h.innerKey = function () { return (key ? key.call(this) : str) + '|awkInk'; };
-    } else {
-      const prev = m.onBeforeCompile, key = m.customProgramCacheKey;
-      m.onBeforeCompile = function (sh, r) { prev.call(this, sh, r); patch(sh); };
-      m.customProgramCacheKey = function () { return key.call(this) + '|awkInk'; };
-    }
-    m.needsUpdate = true;
-  }
+  for (const m of mats) patchSkin(m, 'awkInk', { pars: PARS, body: BODY, uniforms: U, swap: calm(0.8) });
   // A marker the camera can frame.
   const mark = new THREE.Object3D(); mark.name = 'awkTattoo';
   mark.position.copy(c).applyMatrix4(sk.boneInverses[chest.i]); sk.bones[chest.i].add(mark);

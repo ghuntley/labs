@@ -46,7 +46,8 @@ export async function build(ctx) {
     { pos: [2.2, 1.9, -1.7], color: 0xe4ecd8, intensity: 2.2, range: 3 },
   ]);
   L[7].set(0);
-  if (!morning) { root.add(halo(0xf0e0c0, 0.5, 0.4, [-1.45, 1.25, 2.55]), halo(0x70f0b0, 1.4, 0.08, [-1.3, 1.05, -2.2])); }
+  const glow = halo(0x70f0b0, 1.4, 0.08, [-1.3, 1.05, -2.2]), camDir = new THREE.Vector3();
+  if (!morning) root.add(halo(0xf0e0c0, 0.5, 0.4, [-1.45, 1.25, 2.55]), glow);
   else atlas.emissiveIntensity = a0 * 0.1;
   const inkTex = morning ? null : await loadInk(ctx.R); let ink = null, inked = null;
   // Security chain across the gap, and the wad of cash passed through it.
@@ -72,10 +73,16 @@ export async function build(ctx) {
       const n = Math.floor((t - t0) * 22), k = `${m}|${Math.min(n, m.length)}|${(t * 1.8) % 1 < 0.55}`;
       if (k !== key) { key = k; term.userData.draw(m, n, t); }
       term.visible = !morning;
-      if (!morning) { atlas.emissiveIntensity = a0 * (m === 'search' || s.screen === undefined ? 1 : 0.35); L[0].set((m === 'search' ? 1.3 : 0.8) + Math.sin(t * 13) * 0.03); }
+      // Close on the darkened monitor its own spill would light the bezel brighter than the text.
+      const cam = ctx.R.camera, close = !morning && s.screen !== undefined && m !== 'search' && cam.position.z > LY.screen[2]
+        && cam.position.distanceTo(term.position) < 1.1 && cam.getWorldDirection(camDir).z < -0.8;
+      if (!morning) {
+        atlas.emissiveIntensity = a0 * (m === 'search' || s.screen === undefined ? 1 : 0.35);
+        L[0].set(close ? 0.06 : (m === 'search' ? 1.3 : 0.8) + Math.sin(t * 13) * 0.03); glow.visible = !close;
+      }
       const on = !s.alarm || (t * 1.5) % 1 < 0.75; if (on !== blink) { blink = on; clk.userData.draw(on); }
       const bk = g.props.get('book'); L[7].set(s.book ? 1 : 0); if (s.book && bk) L[7].move([bk.pos[0] + 0.3, bk.pos[1] + 0.7, bk.pos[2] + 0.4]);
-      term.material.color.setScalar(1.1 * Math.min(1.5, gain(ctx.R)));
+      term.material.color.setScalar((close ? 1.6 : 1.1) * Math.min(1.5, gain(ctx.R)));
       props.phone.children.forEach(c => { c.position.x = s.ring && (t % 2.4) < 1.2 ? Math.sin(t * 90) * 0.003 : 0; });
       // Lifted receiver: the cord runs from the handset back to the base.
       const held = s.offHook && V.figs?.get(g.actor('neo'))?.held?.handR?.obj;

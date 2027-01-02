@@ -164,7 +164,7 @@ export default {
         pin(g, neo, br, jo, sm);
         await hold(g, 0.5);
         // The shirt comes open on a cut.
-        g.sfx('cloth'); g.sfx('cable_snap', { vol: 0.4 }); neo.wear('shirtless'); neo.effect('sweat', 0.5);
+        g.sfx('cloth'); g.sfx('cable_snap', { vol: 0.4 }); neo.wear('shirtless'); neo.effect('sweat', 0.15);
         face(); await hold(g, 1.0);
         g.cam.handheld = 0; g.music('dread', { level: 0.8 });
         g.prop('case').show();
@@ -186,7 +186,7 @@ export default {
       // Fight the hands holding you down.
       g.prop('case').show(false);
       // From his feet, looking up the open shirt between the two who hold him.
-      frame(g, neo, 'ms', { part: 'chest', yaw: 90, ang: 8, el: 38, h: 0.85, fov: 40, y: 0.05, track: 3, hide: [sm], tall: { ang: 0, el: 55, h: 1.2 } });
+      frame(g, neo, 'ms', { part: 'chest', yaw: 90, ang: 4, el: 28, h: 0.8, fov: 40, y: 0.05, track: 3, hide: [sm], tall: { ang: 0, el: 55, h: 1.2 } });
       neo.anim('struggle', { loop: true }); if (neo.act) neo.act.w = 0.5; st.frenzy = 0.8;
       await struggle(g, { futile: true, sec: A.pinnedSec, label: 'Fight them off! Alternate left and right, or tap', sfx: 'impact_metal',
         onPush: () => { g.shake(0.15); }, onStep: (v, k) => { if (neo.act) neo.act.speed = 0.6 + k * 1.4; g.grade({ vignette: 0.3 + v * 0.4 }); } });
@@ -197,7 +197,8 @@ export default {
         frame(g, neo, 'cu', { part: 'navel', yaw: 60, ang: 0, el: 60, h: 0.42, fov: 32, soft: 0.5, clip: false, hide: [sm, br], track: 2 });
         g.tween(0.3, u => { st.onBelly = Math.max(0.01, u); }, t => t * t); await bug.to({ pos: [belly[0] - 0.1, belly[1] + 0.02, 0], rot: [0, PI / 2, 0] }, 0.3, t => t * t); st.onBelly = 1; g.sfx('impact_flesh', { vol: 0.5 });
         await g.tween(q(g, 0.9), u => { st.crawl = u; }, t => t);
-        frame(g, neo, 'ecu', { part: 'navel', yaw: 70, ang: 0, el: 58, h: 0.32, fov: 30, dur: 3, to: { h: 0.25 }, soft: 0.5, clip: false, hide: [sm, br], track: 2 });
+        // Low over his chest, looking down the belly to the belt as the bug goes in.
+        frame(g, neo, 'ecu', { part: 'navel', yaw: -68, ang: 0, el: 42, h: 0.28, y: -0.15, fov: 34, dur: 3, to: { h: 0.23 }, soft: 0.4, clip: false, hide: [sm, br, jo], track: 2, tall: { yaw: -85, el: 55, h: 0.4, y: -0.2, span: 0.3, to: { h: 0.34 } } });
         g.sfx('goo'); neo.emote('pain'); neo.anim('spasm', { loop: true }); if (neo.act) neo.act.w = 0.35; st.burrow = 0;
         g.after(q(g, 1.5), () => g.sfx('goo', { rate: 0.8 }));
         await g.tween(q(g, 3), u => { st.burrow = u; g.cam.trauma = 0.12; }, t => t);
@@ -219,9 +220,11 @@ function pin(g, neo, br, jo, sm) {
   br.pose('idle'); jo.pose('idle'); sm.pose('idle');
   // Lying with his head to the west, his right arm points south.
   bend(neo, { reach: { R: { at: [-0.75, 0.8, 0.44], elbow: [1, 0, 0.3] }, L: { at: [-0.75, 0.8, -0.44], elbow: [-1, 0, 0.3] } } });
-  for (const [a, s] of [[jo, 'L'], [br, 'R']]) {
-    bend(a, { add: { spine: [16, 0, 0], chest: [12, 0, 0] }, reach: { R: { who: 'neo', part: 'elbow' + s, off: [0, 0.05, 0] }, L: { who: 'neo', part: 'arm' + s, off: [0, 0.07, 0.03] } } });
-    a.hands.R = a.hands.L = 'grip'; a.look(neo);
+  // Each leans over one arm, a palm on the shoulder and the other on the elbow.
+  const press = { dir: [0, -0.5, 1], palm: [0, -1, -0.3] };
+  for (const [a, s, inner, outer] of [[jo, 'L', 'R', 'L'], [br, 'R', 'L', 'R']]) {
+    bend(a, { add: { spine: [24, 0, 0], chest: [14, 0, 0] }, reach: { [inner]: { who: 'neo', part: 'shoulder' + s, off: [0, 0.03, 0] }, [outer]: { who: 'neo', part: 'elbow' + s, off: [0, 0.03, 0] } }, hand: { R: press, L: press } });
+    a.hands.R = a.hands.L = 'claw'; a.look(neo);
   }
   bend(sm, { add: { spine: [10, 0, 0] } }); sm.look(neo);
 }

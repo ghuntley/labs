@@ -17,7 +17,7 @@ export default {
   ],
   anchors: { start: [0, 0, 0.9, N], neo: [0, 0, 0.9, N], smith: [0, 0, -0.9, S], outside: [1.2, 0, -3.6, S], outside2: [0.8, 0, -4.3, S], outside3: [1.6, 0, -4.8, S],
     door_in: [1.2, 0, -2.0, N], brown: [-0.95, 0, 2.05, 2.7], jones: [-1.7, 0, -1.6, 0.8], table: [0, 0.76, 0, E],
-    hold1: [-0.55, 0, 0.8, N], hold2: [-0.55, 0, -0.8, S], hold3: [0.3, 0, -0.8, -0.5] },
+    hold1: [-0.55, 0, 0.72, N], hold2: [-0.55, 0, -0.72, S], hold3: [0.3, 0, -0.8, -0.5] },
   props: {
     chair_n: { kind: 'chair', pos: [0, 0, 0.9], yaw: N, size: [0.5, 0.9, 0.5], mat: 'metal' },
     chair_s: { kind: 'chair', pos: [0, 0, -0.9], yaw: S, size: [0.5, 0.9, 0.5], mat: 'metal' },

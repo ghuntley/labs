@@ -3,6 +3,7 @@ import { THREE, load, take, lights, view, door, halo, clamp, lerp, damp, feed, g
 import { makeBug } from './bug.js';
 import { paperMaterial } from './surfaces.js';
 import { dresser } from './garment.js';
+import { navelDent } from './skin.js';
 import { pointOf, torso, bend } from './rig.js';
 import { PAGES } from '../sets/interrogation.js';
 
@@ -137,15 +138,17 @@ export async function build(ctx) {
   const lump = decal(glowTex(), 0x6a3028);
 
   const a = new THREE.Vector3(), b = new THREE.Vector3(), n = new THREE.Vector3(), f = new THREE.Vector3(), x = new THREE.Vector3(), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), Z = new THREE.Vector3(0, 0, 1);
-  let page = 0, dimK = 1; const dress = dresser(V.cast);
+  let page = 0, dimK = 1, wound = null, wounded = null; const dress = dresser(V.cast);
   const lay = (o, p, lift) => { o.position.copy(p).addScaledVector(n, lift); o.quaternion.setFromUnitVectors(Z, n); o.visible = true; };
   return view(ctx, { props,
     sync(p, o) { if (p.id === 'dossier' && lid) lid.rotation.z = p.state * 3.05; },
     tick(dt, rdt, g, s, t) {
       bend(g, V, rdt);
-      { const na = g.actor('neo'); dress.set(na?.costume === 'shirtless' ? V.figure(na) : null, 'open'); }
+      { const na = g.actor('neo'), nf = na?.costume === 'shirtless' ? V.figure(na) : null; dress.set(nf, 'open');
+        if (nf !== wounded) { wound?.drop(); wounded = nf; wound = nf ? navelDent(nf) : null; } wound?.set(0); }
       if (R.camera.position.x > 15) { wall.update(rdt || 1, t); bloom.material.color.set(0x80c0a0).multiplyScalar(gain(R) * 0.4); }
       dimK = damp(dimK, s.dim ?? 1, 3, rdt || 1); L[0].set(dimK); L[1].set(dimK); L[2].set(dimK); L[6].set(lerp(1, dimK, 0.6));
+      L[3].set(wounded ? 0 : 1);   // it would sit inside a body lying on the table
       if ((s.page || 0) !== page) { page = s.page || 0; right.userData.tex.redraw(page); props.dossier.userData.left?.userData.tex.redraw(page); }
       hinge.visible = s.flip > 0 && s.flip < 1; if (hinge.visible) hinge.rotation.z = s.flip * 3.0;
       prints.forEach((m, i) => { const p = s.prints?.[i]; m.visible = !!p; if (p) { m.position.set(p[0], p[1] + 0.003, p[2]); m.rotation.set(-Math.PI / 2, 0, p[3] || 0); } });
@@ -164,16 +167,20 @@ export async function build(ctx) {
       }
       const fig = s.onBelly && V.figure('neo');
       if (fig?.bones?.spine) {
-        fig.root.updateMatrixWorld(true); pointOf(fig, 'navel', a); const T = torso(fig), up = T.up; n.copy(T.out);
+        fig.root.updateMatrixWorld(true); if (wound && wounded === fig) wound.at(a); else pointOf(fig, 'navel', a); const T = torso(fig), up = T.up; n.copy(T.out);
         const k = clamp(s.onBelly, 0, 1), u = s.burrow || 0, crawl = s.crawl ?? 1;
         // Crawl down from the ribs, then tip head first into the navel.
         f.copy(up).negate();
-        const dive = clamp(u * 3.2, 0, 1), sink = clamp((u - 0.15) / 0.85, 0, 1);
-        f.addScaledVector(n, -dive * 4).normalize(); x.crossVectors(n, f).normalize(); b.crossVectors(f, x);
+        const dive = clamp(u * 5, 0, 1), sink = clamp((u - 0.1) / 0.9, 0, 1);
+        f.addScaledVector(n, -dive * 5).normalize(); x.crossVectors(n, f).normalize(); b.crossVectors(f, x);
         q.setFromRotationMatrix(m4.makeBasis(x, b, f));
-        b.copy(a).addScaledVector(up, 0.1 * (1 - crawl)).addScaledVector(n, lerp(0.022, 0.0, dive) - sink * 0.2);
+        // It goes in along its own length, so the part still outside always meets the skin at the navel.
+        b.copy(a).addScaledVector(up, 0.1 * (1 - crawl)).addScaledVector(n, 0.022 * (1 - dive)).addScaledVector(f, dive * 0.005 + sink * sink * 0.06 + sink * 0.08);
         bug.position.lerp(b, k); bug.quaternion.slerp(q, k);
-        if (s.burrow !== undefined) {
+        if (s.burrow !== undefined && wound && wounded === fig) {
+          const under = clamp((sink - 0.3) / 0.7, 0, 1);
+          wound.set(Math.max(0.01, dive * (1 - clamp((u - 0.85) * 4, 0, 0.6))), t, dive * (1 - under * 0.6), under * 0.12, Math.sin(under * Math.PI));
+        } else if (s.burrow !== undefined) {
           lay(dent, a, 0.004); dent.scale.setScalar(0.03 + 0.05 * dive + 0.006 * Math.sin(t * 18)); dent.material.opacity = Math.min(1, dive * 1.5) * (1 - clamp((u - 0.85) * 4, 0, 0.6));
           rings.forEach((r, i) => { const ph = (t * 1.6 + i / 3) % 1; lay(r, a, 0.006); r.scale.setScalar(0.04 + ph * 0.16); r.material.opacity = (1 - ph) * 0.5 * dive; });
           if (sink > 0.3) { lay(lump, b.copy(a).addScaledVector(up, (sink - 0.3) * 0.16), 0.008); lump.scale.set(0.07, 0.07, 1); lump.material.opacity = 0.35 * Math.sin(clamp((sink - 0.3) / 0.7, 0, 1) * Math.PI); }
@@ -181,5 +188,5 @@ export async function build(ctx) {
       }
       L[5].move(bug.position.toArray());
     },
-    dispose() { wall.dispose(); dress.drop(); } });
+    dispose() { wall.dispose(); dress.drop(); wound?.drop(); } });
 }

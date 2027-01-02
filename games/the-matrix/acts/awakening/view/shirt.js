@@ -57,9 +57,24 @@ function unpack(g) {
 
 // How far each front is drawn aside, as an angle round the torso, by height on a 1.85 m body.
 const gapAt = (y, s) => {
-  const w = s > 0 ? 0.9 : 0.8;
-  return lerp(lerp(0.7, w, ss(1.02, 1.14, y)), 0.28, ss(1.3, 1.56, y)) + 0.035 * Math.sin(y * 21 + s * 2);
+  const w = s > 0 ? 0.92 : 0.84;
+  return lerp(lerp(0.5, w, ss(1.06, 1.17, y)), 0.28, ss(1.3, 1.56, y)) + 0.035 * Math.sin(y * 21 + s * 2);
 };
+
+// The cast draws the body in under a borrowed shirt. Let the bared front out again, so the belly keeps its
+// shape down to the belt, and keep only the covered shoulders tucked.
+function bare(fig, tuck, k, zc) {
+  if (!tuck || !fig.tuckUnder) return;
+  fig.tuckUnder(tuck);
+  const pos = fig.tucked?.pos, full = fig.asm?.skin?.geo?.attributes.position?.array; if (!pos || !full) return;
+  const a = pos.array;
+  for (let i = 0; i < a.length; i += 3) {
+    const x = full[i], y = full[i + 1] / k, z = full[i + 2], s = x >= 0 ? 1 : -1, ang = Math.abs(Math.atan2(x, z - zc)), gap = gapAt(y, s);
+    const out = Math.max(1 - ss(gap + 0.1, gap + 0.6, ang), ss(1.4, 1.32, y)) * ss(0.24 * k, 0.19 * k, Math.abs(x));
+    if (out > 0) for (let c = 0; c < 3; c++) a[i + c] = lerp(a[i + c], full[i + c], out);
+  }
+  pos.needsUpdate = true;
+}
 
 export function openShirt(fig, cast, id = 'neo:shirt') {
   const body = fig?.bodyMesh; if (!body?.isSkinnedMesh || !cast?.create) return null;
@@ -72,6 +87,7 @@ export function openShirt(fig, cast, id = 'neo:shirt') {
   if (src.skeleton.bones.length < nb || src.skeleton.bones[nb - 1].name !== bones[nb - 1].name) return fail();
 
   const k = (fig.height || 1.85) / 1.85, zc = 0.01 * k;
+  const tuck = src.material.userData.tuck || 0; src.material.userData.tuck = 0;
   const names = bones.map(b => b.name), isArm = names.map(n => ARM.test(n));
   const M = unpack(G), P = M.A.position.d, C = M.A.aCol.d, MT = M.A.aMat.d, J = M.A.skinIndex.d, W = M.A.skinWeight.d;
   const n0 = M.n, idx = fullIdx(donor, G);
@@ -86,6 +102,7 @@ export function openShirt(fig, cast, id = 'neo:shirt') {
     else if (C[i * 4] > 0.5 && MT[i * 4 + 1] < 0.5 && P[i * 3 + 1] > 0.9 * k) { kind[i] = 1; nShirt++; }
   }
   if (nShirt < 500) return fail();
+  bare(fig, tuck, k, zc);
   const armW = (J, W, i) => { let w = 0; for (let c = 0; c < 4; c++) if (isArm[J[i * 4 + c]]) w += W[i * 4 + c]; return w; };
 
   // The bare torso, and the trousers below it.
@@ -94,16 +111,37 @@ export function openShirt(fig, cast, id = 'neo:shirt') {
   for (let i = 0; i < BP.count; i++) for (let c = 0; c < 4; c++) { bj.push(BJ.getComponent(i, c)); bw.push(BW.getComponent(i, c)); }
   const y0 = 0.98 * k, y1 = 1.62 * k, skin = profile(y0, y1, zc), cloth = profile(y0, y1, zc);
   let waist = 0;
-  for (let i = 0; i < n0; i++) if (!kind[i] && P[i * 3 + 1] > y0) { waist = Math.max(waist, P[i * 3 + 1]); skin.add(P[i * 3], P[i * 3 + 1], P[i * 3 + 2]); }
+  for (let i = 0; i < n0; i++) if (!kind[i] && P[i * 3 + 1] > y0) waist = Math.max(waist, P[i * 3 + 1]);
   for (let i = 0; i < BP.count; i++) {
     const x = BP.getX(i), y = BP.getY(i), z = BP.getZ(i); if (y < y0 - 0.05 || armW(bj, bw, i) > 0.5) continue;
-    torsoV.push(i); if (y > waist) skin.add(x, y, z);
+    torsoV.push(i); skin.add(x, y, z);
   }
   const HP = fig.headMesh?.geometry.attributes.position;
   if (HP) for (let i = 0; i < HP.count; i++) { const y = HP.getY(i); if (y < y1 && Math.abs(HP.getX(i)) < 0.16 * k) skin.add(HP.getX(i), y, HP.getZ(i)); }
   const arm = new Float32Array(n0);
   for (let i = 0; i < n0; i++) if (kind[i] === 1) { arm[i] = armW(J, W, i); if (arm[i] < 0.4 && Math.abs(P[i * 3]) < 0.26 * k) cloth.add(P[i * 3], P[i * 3 + 1], P[i * 3 + 2]); }
   skin.done(); cloth.done(0.14);
+
+  // With the shirt tails out, the waistband has to close on the skin itself. Its whole thickness is drawn in
+  // toward the body, keeping belt, loops and buckle in order.
+  if (waist > y0) {
+    const NA = 24, lo = new Float32Array(NA).fill(9), hi = new Float32Array(NA);
+    const bin = a => ((Math.round(a / (Math.PI * 2) * NA) % NA) + NA) % NA;
+    for (let i = 0; i < n0; i++) {
+      if (kind[i] || P[i * 3 + 1] < waist - 0.05 * k) continue;
+      const x = P[i * 3], z = P[i * 3 + 2] - zc, b = bin(Math.atan2(x, z)), r = Math.hypot(x, z); lo[b] = Math.min(lo[b], r); hi[b] = Math.max(hi[b], r);
+    }
+    const even = A => { let a = Array.from(A, v => (v > 1 || !v ? 0.14 * k : v)); for (let pass = 0; pass < 2; pass++) a = a.map((v, b) => (a[(b + NA - 1) % NA] + v * 2 + a[(b + 1) % NA]) / 4); return a; };
+    const L0 = even(lo), H0 = even(hi), S0 = even(L0.map((_, b) => skin.at(waist + 0.005 * k, b / NA * Math.PI * 2)));
+    for (let i = 0; i < n0; i++) {
+      if (kind[i]) continue;
+      const x = P[i * 3], y = P[i * 3 + 1], z = P[i * 3 + 2], t = ss(waist - 0.13 * k, waist - 0.04 * k, y); if (t <= 0) continue;
+      const f = ((((Math.atan2(x, z - zc) / (Math.PI * 2)) % 1) + 1) % 1) * NA, b = (f | 0) % NA, at = A => lerp(A[b], A[(b + 1) % NA], f - (f | 0));
+      const r = Math.hypot(x, z - zc) || 1, l = at(L0), th = Math.max(0.004, at(H0) - l), s0 = Math.max(at(S0), skin.at(Math.max(y, y0), (f / NA) * Math.PI * 2), skin.at(Math.max(y - 0.02 * k, y0), (f / NA) * Math.PI * 2)) + 0.01 * k;
+      const fit = s0 + (r - l) * Math.min(1, 0.014 * k / th), r2 = lerp(r, Math.min(r, fit), t);
+      P[i * 3] = x * r2 / r; P[i * 3 + 2] = zc + (z - zc) * r2 / r;
+    }
+  }
 
   // Nearest skin vertex, through a coarse hash.
   const cell = 0.04, hash = new Map(), key = (a, b, c) => (a + 64) * 16384 + (b + 64) * 128 + (c + 64);
@@ -153,19 +191,25 @@ export function openShirt(fig, cast, id = 'neo:shirt') {
   }
 
   // Draw each front round the side of the body.
-  const N = M.n, moved = new Float32Array(N), orig = Float32Array.from(P);
-  const fold = (u, y, s) => Math.sin(u * 15 + Math.sin(y * 8 + s) * 1.8 + s * 3) * 0.6 + Math.sin(u * 29 - y * 13 + s) * 0.25 + Math.sin(y * 34 + u * 7) * 0.15;
+  const N = M.n, moved = new Float32Array(N), orig = Float32Array.from(P), C2 = M.A.aCol2?.d, FIN = M.A.aFin?.s === 4 ? M.A.aFin.d : null;
+  // Long folds run with the gathered cloth, crossed by shorter creases.
+  const fold = (u, y, s) => {
+    const w = Math.sin(y * 9 + s * 1.3) * 1.6 + Math.sin(y * 23 + u * 5) * 0.5;
+    return Math.sin(u * 19 + w + s * 3) * 0.55 + Math.sin(u * 37 - y * 17 + s) * 0.22 + Math.sin(y * 52 + u * 11 + w) * 0.23;
+  };
   const place = (y, a, off, s, u) => {
     const Y = y / k, low = ss(1.4, 1.28, Y);
     // The edge rests on the skin. Behind it the gathered cloth stands off in folds and, below the armpit,
     // falls away sideways toward the table.
-    const rise = ss(0, 0.12, u), f = 0.5 + 0.5 * fold(u, Y, s);
-    const bunch = rise * (0.004 + 0.02 * f) * (1 - u * 0.6) * k;
+    const rise = ss(0, 0.1, u), f = 0.5 + 0.5 * fold(u, Y, s);
+    // The placket turns up a little along its edge.
+    const lip = 0.006 * Math.exp(-(((u - 0.05) / 0.035) ** 2)) * k;
+    const bunch = rise * (0.003 + 0.024 * f * f * 1.3) * (1 - u * 0.55) * k + lip;
     const r = skin.at(y, a * s) + lerp(0.005 * k, Math.max(off, 0.008 * k), rise) + bunch;
     let x = Math.sin(a) * r, z = zc + Math.cos(a) * r;
     const spill = low * Math.sin(Math.PI * Math.min(1, u * 1.1)) ** 1.5 * (s > 0 ? 1 : 0.75) * (0.7 + 0.5 * f);
-    x += spill * 0.065 * k; z -= spill * 0.05 * k;
-    return [x * s, y, Math.max(z, -0.1 * k)];
+    x += spill * 0.05 * k * ss(0.98, 1.12, Y); z -= spill * 0.05 * k;
+    return [x * s, y, Math.max(z, -0.1 * k), rise * (1 - f)];
   };
   const REACH = 1.9;
   // Cloth below the armpit stays with the torso when the arms are spread.
@@ -184,14 +228,19 @@ export function openShirt(fig, cast, id = 'neo:shirt') {
     const r = Math.hypot(x, z - zc), off = clamp(r - cloth.at(y, a * s), -0.01, 0.02) + 0.01 * k;
     // The hem comes out of the waistband and lies over it.
     const hem = ss(waist + 0.05 * k, waist - 0.01 * k, y);
-    const q = place(y, a2, Math.max(off, 0) + hem * 0.004 * k, s, u);
+    const q = place(y, a2, Math.max(off, 0), s, u);
     const w = (1 - ss(0.25, 0.95, aw)) * (1 - ss(0.72, 1, u));
-    P[i * 3] = lerp(x, q[0], w); P[i * 3 + 1] = y - hem * 0.035 * k * w * (1 - u * 0.6); P[i * 3 + 2] = lerp(z, q[2], w);
+    P[i * 3] = lerp(x, q[0], w); P[i * 3 + 1] = y + hem * 0.03 * k * w; P[i * 3 + 2] = lerp(z, q[2], w);
     moved[i] = w;
+    // Valleys of the folds hold shadow.
+    const dim = q[3] * w * (1 - u * 0.5);
+    for (let c = 0; c < 3; c++) { C[i * 4 + c] *= 1 - 0.16 * dim; if (C2) C2[i * 4 + c] *= 1 - 0.16 * dim; }
+    C[i * 4 + 3] *= 1 - 0.5 * dim;
+    if (FIN) FIN[i * 4 + 1] = Math.max(FIN[i * 4 + 1], 0.8 * w);
     if (Y < 1.5) reweigh(i, nearest(P[i * 3], P[i * 3 + 1], P[i * 3 + 2]), w * (1 - ss(1.4, 1.5, Y)));
   }
 
-  // The tie stays knotted and falls along one edge of the opening.
+  // The tie stays knotted, crosses the edge of the opening and lies flat over the cloth beside the ribs.
   if (tie0 < n0) {
     let top = 0, bot = 9; for (let i = tie0; i < n0; i++) { top = Math.max(top, P[i * 3 + 1]); bot = Math.min(bot, P[i * 3 + 1]); }
     const knot = top - 0.05 * k, s = -1;
@@ -199,14 +248,33 @@ export function openShirt(fig, cast, id = 'neo:shirt') {
     const rows = 32, mid = new Float32Array(rows), cnt = new Float32Array(rows), row = y => clamp(Math.floor((knot - y) / (knot - bot) * rows), 0, rows - 1);
     for (let i = tie0; i < n0; i++) if (P[i * 3 + 1] < knot) { const r = row(P[i * 3 + 1]); mid[r] += P[i * 3 + 2]; cnt[r]++; }
     for (let r = 0; r < rows; r++) mid[r] = cnt[r] ? mid[r] / cnt[r] : mid[r - 1] || 0.1;
+    // Height of the cloth under each point, seen from the front.
+    const cs = 0.015 * k, top0 = new Map(), ck = (x, y) => (Math.floor(x / cs) + 200) * 1000 + Math.floor(y / cs);
+    for (let i = 0; i < N; i++) {
+      if (!moved[i] || P[i * 3] * s < -0.02) continue;
+      const h = ck(P[i * 3], P[i * 3 + 1]); top0.set(h, Math.max(top0.get(h) ?? -1, P[i * 3 + 2]));
+    }
+    const under = (x, y) => { let z = -1; for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) z = Math.max(z, top0.get(ck(x + a * cs, y + b * cs)) ?? -1); return z; };
+    const skinZ = (x, y) => { let z = 0.2 * k; for (let j = 0; j < 40; j++, z -= 0.006 * k) if (Math.hypot(x, z - zc) <= skin.at(y, Math.atan2(x, z - zc))) break; return z; };
+    // Path of the centre line.
+    const M2 = 40, path = [];
+    for (let j = 0; j <= M2; j++) {
+      const v = j / M2, y = knot - v * (knot - bot) * 0.78, Y = y / k;
+      const edge = Math.sin(gapAt(Y, s)) * skin.at(y, gapAt(Y, s) * s);
+      const x = s * (edge + 0.02 * k) * ss(0.02, 0.45, v) + s * 0.014 * k * Math.sin(v * 8) * ss(0.3, 0.6, v);
+      let z = skinZ(x, y) + 0.008 * k;
+      z = Math.max(z, under(x, y) + 0.003 * k);
+      path.push([x, y, z]);
+    }
+    for (let pass = 0; pass < 6; pass++) { const c = path.map(p => p[2]); for (let j = 1; j < M2; j++) path[j][2] = Math.max(c[j] - 0.002, (c[j - 1] + c[j] * 2 + c[j + 1]) / 4); }
+    const along = v => { const f = clamp(v, 0, 0.9999) * M2, j = f | 0, t = f - j, a = path[j], b = path[j + 1]; return [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t), b[0] - a[0], b[1] - a[1]]; };
     for (let i = tie0; i < n0; i++) {
       const x = P[i * 3], y = P[i * 3 + 1], z = P[i * 3 + 2], v = clamp((knot - y) / (knot - bot), 0, 1);
       if (y < knot) {
-        const dz = z - mid[row(y)], yy = knot - v * (knot - bot) * 0.95, Y = yy / k;
-        const a = (gapAt(Y, s) + 0.05) * ss(0, 0.3, v) + 0.07 * Math.sin(v * 6);
-        const r = skin.at(yy, a * s) + lerp(0.012, 0.02, ss(0.05, 0.35, v)) * k + dz * 0.6;
-        const aa = a * s + x / r * 0.75, w = ss(0, 0.08, v);
-        P[i * 3] = lerp(x, Math.sin(aa) * r, w); P[i * 3 + 1] = yy; P[i * 3 + 2] = lerp(z, zc + Math.cos(aa) * r, w);
+        const dz = z - mid[row(y)], [cx, cy, cz, tx, ty] = along(v), l = Math.hypot(tx, ty) || 1, w = ss(0, 0.1, v);
+        // Across the blade, square to its path in the plane of the chest.
+        const ax = -ty / l, ay = tx / l, o = x * lerp(0.8, 0.5, ss(0.1, 0.7, v));
+        P[i * 3] = lerp(x, cx + ax * o, w); P[i * 3 + 1] = lerp(y, cy + ay * o, w); P[i * 3 + 2] = lerp(z, cz + dz * 0.6 - o * o * 6 + o * 0.25 * Math.sin(v * 9), w);
         moved[i] = w;
       }
       let dyn = false; for (let c = 0; c < 4; c++) if (J[i * 4 + c] >= nb) dyn = true;
@@ -245,7 +313,7 @@ export function openShirt(fig, cast, id = 'neo:shirt') {
   m.bind(body.skeleton, body.bindMatrix); m.boundingSphere = body.boundingSphere?.clone() || null; m.castShadow = m.receiveShadow = true; m.frustumCulled = false;
   // This outfit brings its own trousers and shoes.
   const own = fig.wearMesh; if (own) { own.userData.fxHide = true; own.visible = false; }
-  m.userData.drop = () => { m.removeFromParent(); geo.dispose(); donor.dispose(); if (own) { own.userData.fxHide = false; own.visible = true; } };
+  m.userData.drop = () => { if (tuck) fig.tuckUnder?.(0); m.removeFromParent(); geo.dispose(); donor.dispose(); if (own) { own.userData.fxHide = false; own.visible = true; } };
   fig.root.add(m);
   return m;
 }

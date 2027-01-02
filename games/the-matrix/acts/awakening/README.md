@@ -16,7 +16,7 @@ Chapters `trace`, `rooftops`, `white-rabbit`, `metacortex`, `interrogation`, `ad
 | `hud.js` | Canvas painters for overlays and mechanics. Words stay in the edge docks of `core/layout.js`. In portrait, direct-touch mechanics use the strip the hidden corner controls leave free. |
 | `tuning.js` | Every feel and timing value. |
 | `sets/` | Pure set data. `layout` carries geometry shared by the Blender scripts and the views. `dressing.js` configures the shared dressing per set. |
-| `view/` | Browser-only set views. `rig.js` fits framing and subject light to the posed skeleton and applies `bend()` adjustments; `garment.js` and `shirt.js` grow extra clothing from a body; `tattoo.js` inks skin; `mirrors.js` holds the Lafayette reflections; `surfaces.js` binds PBR maps; `economy.js` trims supporting characters on phones. |
+| `view/` | Browser-only set views. `rig.js` fits framing and subject light to the posed skeleton and applies `bend()` adjustments; `garment.js` and `shirt.js` grow extra clothing from a body; `skin.js` extends the cast's skin shader for `tattoo.js` and the opening where the bug goes in; `mirrors.js` holds the Lafayette reflections; `surfaces.js` binds PBR maps; `economy.js` trims supporting characters on phones. |
 
 ## How beats talk to views
 

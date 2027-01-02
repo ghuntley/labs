@@ -137,9 +137,9 @@ export default {
       await scene(g, async () => {
         g.sfx('sting'); g.music('wonder', { level: 0.5 });
         // Close and canted, so her arm runs across the frame and the ink sits off centre in a raking light.
-        dj.place([2.4, 0, 3.8, 0.9]); bend(dj, { head: [5, -40, 0] }); st.hush = 1;
-        frame(g, dj, 'ecu', { part: 'bladeL', ang: 145, el: 18, h: 0.32, x: 0.18, roll: -0.35, fov: 30, dur: 2.2, to: { h: 0.23, roll: -0.42 }, ease: 'out', clip: false, soft: 0.4, hide: [g.actor('f1'), g.actor('f2')],
-          light: { key: 0.4, rim: 0.6, ang: 75, el: 40, side: 1, color: '#cfe6d4', rimColor: '#80e0c0', spec: 0.2 }, tall: { roll: -0.15, x: 0, h: 0.4, to: { h: 0.3, roll: -0.2 } } }); await hold(g, 2);
+        dj.place([2.4, 0, 3.8, 0.9]); bend(dj, { head: [5, -40, 0], reach: { L: { at: dj.at(-0.36, 1.0, 0.15), elbow: [-0.3, -1, -0.5] } } }); st.hush = 1;
+        frame(g, dj, 'ecu', { part: 'bladeL', ang: 150, el: 12, h: 0.31, x: 0.24, y: 0.04, roll: -0.45, fov: 30, dur: 2.2, to: { h: 0.23, roll: -0.55 }, ease: 'out', clip: false, soft: 0.4, hide: [g.actor('f1'), g.actor('f2')],
+          light: { key: 0.35, rim: 0.7, ang: 70, el: 50, side: 1, color: '#d0e8d8', rimColor: '#90e0c8', spec: 0.4 }, tall: { roll: -0.15, x: 0, y: 0, h: 0.4, span: 0.24, to: { h: 0.3, roll: -0.2 } } }); await hold(g, 2);
         st.hush = 0; unbend(dj, true);
         frame(g, neo, 'cu', { ang: -10, h: 0.5, roll: 0.1, dur: 3, to: { h: 0.34, roll: 0.18 }, ease: 'out' });
         await g.say('rabbit.2'); await g.fadeOut(q(g, 0.4));
