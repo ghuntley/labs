@@ -106,3 +106,15 @@ test('heavy bodies cheer overhead, clap hand to hand and punch forward', () => {
   a.pose('idle'); run(0.5);
   for (const n of ['punch', 'punch2', 'haymaker']) { a.play(n); run(ALL[n].hit, 1 / 60); assert.ok(Math.max(at(fig, 'handL').z, at(fig, 'handR').z) > 0.5, n); assert.ok(fwd(fig, 'head').y > -0.5, n); run(1.2); }
 });
+test('two who kiss meet in the middle; one kissing alone stays put', () => {
+  const A = S.make('shrek'), B = S.make('fiona:ogrebride'); B.a.pos = [0, 0, 1.3]; B.a.yaw = Math.PI;
+  const both = sec => { for (let t = 0; t < sec; t += 1 / 30) { A.run(1 / 30); B.run(1 / 30); } };
+  const mouth = x => { x.fig.root.updateMatrixWorld(true); return x.fig.bones.head.localToWorld(new THREE.Vector3(0, x.an.S.mouth.y, x.an.S.mouth.z)); };
+  for (const x of [A, B]) { x.a.brain = () => true; S.g.actors.set(x.a.id, x.a); }
+  both(0.5); const before = mouth(A).distanceTo(mouth(B));
+  A.a.play('kiss'); both(0.5); assert.equal(A.an.c.pal, null); both(2.5);
+  A.a.play('kiss'); B.a.play('kiss'); both(1.4);
+  const gap = mouth(A).distanceTo(mouth(B));
+  assert.ok(gap < 0.12 && gap < before / 3, `${before} -> ${gap}`);
+  for (const x of [A, B]) { S.g.actors.delete(x.a.id); x.an.dispose(); }
+});

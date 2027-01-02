@@ -110,7 +110,11 @@ export const DEFS = {
   } },
   fall: { src: c => (c.nimble ? 'airNinja' : 'air'), air: true },
   fly: { air: true, nolook: true, fn: (p, u, t) => { p.orient(1.25); p.still(1).spine(-0.3).look(-0.9); p.arm('R', 0.1, 0.98, 0.2, FIST); p.arm('L', 0.3, -0.9, -0.1, FIST); p.both((s, d) => p.leg(s, 0.08, -0.95, -0.05 + 0.06 * S(t * 5 + d), { p: 1 })); } },
-  hover: { air: true, fn: (p, u, t) => { p.move(0, 0.05 * S(t * 2.5)); p.spine(-0.05); air(p, t); } },
+  // Borne up by magic: back arched, head tipped back, arms drifting open, toes hanging.
+  hover: { air: true, nolook: true, fn: (p, u, t) => {
+    const w = S(t * 1.6); p.move(0, 0.05 * w).turn(-0.12, 0, 0.05 * S(t * 1.1)); p.still(0.8).spine(-0.28 + 0.05 * w).look(-0.35 + 0.06 * w, 0.1 * S(t * 0.9));
+    p.both((s, d) => { p.arm(s, 0.85, -0.15 + 0.12 * S(t * 1.6 + d), -0.15 + 0.08 * C(t * 1.3 + d), palmUp(0.15, { e: [0.3, -1, -0.5] })); p.leg(s, 0.06, -0.95 + 0.04 * d, 0.06 * d + 0.04 * S(t * 1.4 + d), { p: 0.9 }); });
+  } },
   swim: { src: c => (c.moving ? 'swim' : 'tread'), air: true, nolook: true },
   hang: { air: true, fn: (p, u, t) => { p.turn(0.05 * S(t * 2), 0, 0.04 * S(t * 1.3)); p.look(-0.2); p.both((s, d) => { p.arm(s, 0.1, 0.97, 0.1, o([0, 1, 0], [0, 0, 1], 1, { e: [1, 0, 0] })); p.leg(s, 0.05, -0.95, 0.05 + 0.1 * S(t * 2 + d), { p: 0.8 }); }); } },
   dangle: { air: true, fn: (p, u, t) => { p.turn(0.1 * S(t * 3), 0, 0.1 * S(t * 2.2)).shrug(0.3); flail(p, t * 0.6, 0.7); p.emote('fear', 0.7); } },
@@ -162,7 +166,24 @@ export const DEFS = {
     p.both((s, d) => p.mid(s, (0.04 + 0.3 * k) * p.S.arm / p.S.wide, -0.25 + 0.04 * d, 0.18 + 0.25 * (1 - p.deep), o([-0.2, 0.5, 1], [-1, 0, 0], 0.1, { e: [1, -1, 0] })));
   } },
   cry: { nolook: true, over: true, fn: (p, u, t) => { const s = Math.max(0, S(t * 7)) * (0.5 + 0.5 * S(t * 1.7)); p.spine(0.3 + 0.05 * s).look(0.35).shrug(0.15 + 0.15 * s); p.both(k => p.head(k, 0.4 + 0.25 * p.deep, -0.1 - 0.35 * p.deep, 1.15, toFace(0.3, { e: [0.3 + 0.4 * p.deep, -1, 0.2] }))); p.emote('cry'); } },
-  laugh_loop: { src: ['laugh', 'laughBig'], over: true, fn: (p, u, t) => { p.spine(0.05 * S(t * 22)).shrug(0.08 * S(t * 22)); p.emote('laugh', 1, 0.5 + 0.3 * S(t * 22)); } },
+  // Rocking between head thrown back and doubled over, shaking with each breath.
+  laugh_loop: { over: true, nolook: true, fn: (p, u, t, c) => {
+    const ph = t * (1.5 + c.seed * 0.6) + c.seed * 9, r = S(ph), fwd = sm(-0.2, 0.9, r), b = S(t * 26), amp = 0.6 + 0.4 * S(t * 3.1 + c.seed * 5);
+    const jeer = c.who === 'farquaad' || c.seed > 0.7;
+    p.move(0, -0.04 - 0.06 * fwd + 0.012 * b * amp, -0.06 * fwd).spine(mix(-0.28, 0.42, fwd) + 0.05 * b * amp, 0.08 * S(ph * 0.5), 0.06 * S(ph * 0.7)).look(mix(-0.35, -0.3, fwd) + 0.06 * b * amp, 0.12 * S(ph * 0.5)).shrug(0.1 + 0.1 * b * amp);
+    plant(p, 0.08);
+    const belly = s => p.trunk(s, 0.4, 0.55, 0.06, o([-1, -0.1, 0.1], [0, 0, -1], 0.3, { e: [1, -0.4, -0.3] }));
+    if (jeer) {
+      belly('L');
+      const k = sm(-0.6, 0.3, S(ph * 0.6 + 1));
+      p.trunk('R', 0.45, 0.5, 0.06, o([-1, -0.1, 0.1], [0, 0, -1], 0.3, { e: [1, -0.4, -0.3] }));
+      if (k > 0.01) p.out('R', 0.05, -0.05 + 0.06 * b, 0.95, o([0, 0, 1], [-0.5, -1, 0], 1, { i: 0, w: k }));
+    } else if (c.seed > 0.35) {
+      belly('L');
+      const slap = Math.abs(S(t * 7)); p.hip('R', 0.9, -0.35 + 0.25 * slap, 0.25, palmDown(0.2, { e: [1, 0.2, -0.3] }));
+    } else p.both(belly);
+    p.emote('laugh', 1, 0.45 + 0.35 * b * amp);
+  } },
   plead: { over: true, talk: 'still', fn: (p, u, t) => { p.spine(0.15).look(-0.2, 0, 0.1).shrug(0.15); p.both(s => p.mid(s, 0.12, -0.15 - 0.2 * p.deep + 0.06 * S(t * 8), 0.4 - 0.2 * p.deep, o([0, 1, 0.3], [-1, 0, 0], 0.3))); p.emote('worried'); } },
   struggle: { nolook: true, fn: (p, u, t) => { p.turn(0, 0.3 * S(t * 9), 0.1 * S(t * 7)).spine(0.1, -0.4 * S(t * 9)); flail(p, t); p.emote('effort'); } },
   held_back: { fn: (p, u, t) => { const k = S(t * 6); p.move(0, -0.12, 0.1 + 0.05 * k).spine(0.4, 0.3 * k).look(-0.35); p.foot('L', 0.1, 0, 0.35); p.foot('R', 0.1, 0, -0.3); p.both((s, d) => p.arm(s, 0.35, -0.5, -0.45 + 0.1 * k * d, { g: 1, e: [0.5, 0, -1] })); p.emote('angry'); } },
@@ -264,7 +285,22 @@ export const DEFS = {
   bow: { nolook: true, fn: p => { p.move(0, -0.03, -0.12).turn(0.5).spine(0.5).look(0.1); p.foot('L', 0.05, 0, 0.1); p.foot('R', 0.05, 0, -0.15); p.mid('R', -0.3, -0.5, 0.1, o([-1, 0, 0], [0, 0, -1], 0.1)); p.arm('L', 0.8, -0.2, -0.3, palmUp(0.1)); } },
   curtsy: { fn: p => { p.move(0, -0.16).spine(0.12).look(0.25); p.foot('L', 0.02, 0, 0.08); p.foot('R', -0.12, 0.04, -0.25, { p: 0.7 }); p.both(s => p.arm(s, 0.5, -0.82, 0.12, { g: 0.6 })); p.emote('smile'); } },
   hug: { nolook: true, fn: (p, u, t) => { const k = sm(0.15, 0.4, u); p.move(0, 0, 0.1).spine(0.15, 0, 0.06 * S(t * 3)).look(0.1, 0.5, -0.15); plant(p); p.both((s, d) => p.mid(s, mix(1.8, -0.3, k), -0.2 + 0.12 * d, mix(0.6, 0.75, k), o([-1, 0, 0.2], [0, 0, -1], 0.2, { e: [1, -0.3, 0.3] }))); p.emote('love'); } },
-  kiss: { nolook: true, fn: (p, u) => { const k = sm(0.2, 0.5, u); p.move(0, 0, 0.12 * k).spine(0.2 * k).look(0.05, 0, 0.25 * k); plant(p); p.both(s => p.mid(s, 1.1, -0.55, 0.6, palmIn(0.2))); p.emote(k > 0.5 ? 'pucker' : 'love'); } },
+  kiss: { nolook: true, fn: (p, u, t, c) => {
+    const pal = c.pal;
+    if (!pal) { const k = sm(0.2, 0.5, u); p.move(0, 0, 0.12 * k).spine(0.2 * k).look(0.05, 0, 0.25 * k); plant(p); p.both(s => p.mid(s, 1.1, -0.55, 0.6, palmIn(0.2))); p.emote(k > 0.5 ? 'pucker' : 'love'); return; }
+    // Both partners aim for the same point. The taller stoops and holds the other's back; the other reaches up to the chest.
+    const k = sm(0.05, 0.36, u), S_ = p.S, goal = pal.meet.clone(); goal.z -= pal.gap;
+    const [, sy, sz] = p.mouthTo(goal, k, pal.tilt, 0.22);
+    const toe = Math.max(0, sy);
+    p.foot('L', 0.02, toe, sz + 0.1 * k, { p: toe * 5 }); p.foot('R', 0.02, toe, sz - 0.1 * k, { p: toe * 5 });
+    const w = sm(0.1, 0.4, u);
+    p.both((s, d) => {
+      const v = pal.tall ? pal.on(0.5 + d * 0.1, 1.6, d, S_.arm * 0.06) : pal.on(0.7 + d * 0.05, 0.75, d, S_.arm * 0.06);
+      v.z -= 0.1 * S_.leg * k;
+      p.to(s, v, pal.tall ? o([-0.6, 0.1, 0.8], [-1, 0, -0.3], 0.25, { w, e: [1, -0.8, -0.2] }) : o([-0.3, 1, 0.3], [-0.6, 0, 1], 0.2, { w, e: [0.8, -1, -0.2] }));
+    });
+    p.emote(k > 0.5 ? 'pucker' : 'love', 0.7);
+  } },
   lift: { fn: (p, u, t, c) => { const d = K(u, 0, 0, 0.3, 1, c.h, 0.2, 1, 0), k = sm(0.3, c.h + 0.2, u); crouch(p, d * 0.8); plant(p, 0.15); p.both(s => p.arm(s, mix(-0.05, 0.2, k), mix(-0.9, 0.9, k), mix(0.5, 0.2, k) + 0.4 * S(k * PI), { g: 0.7, e: [1, -0.3, 0] })); p.emote('effort'); } },
   toss: { in: 0.08, fn: (p, u, t, c) => { const k = strike(u, c.h); p.move(0, -0.1, 0.1 * k).spine(0.4 * k); p.stand(0.12, 0.2); p.both(s => p.arm(s, 0.1, 0.7 - 0.6 * Math.max(0, k), 0.2 + 0.7 * k, { g: k > 0.5 ? 0 : 0.7, e: [1, -0.3, 0] })); p.emote('effort'); } },
   throw: { src: c => (c.heavy ? null : 'throw'), fn: (p, u, t, c) => {
