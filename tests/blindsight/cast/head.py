@@ -194,15 +194,16 @@ def geometry(r):
     V, J = uneven(sum(map(ord, r.get('photo', 'x'))), r.get('uneven', 1.0))(V, J)
     if r.get('calm', 0.3): V = calm(V, r.get('calm', 0.3))
     V = tuck(V, r.get('tuck', 0.3))
+    V = open_eyes(V, J, r.get('eyew', 0.4))
     V = lids.socket(V, J, r.get('socket', 0.25))
     if 'rest' in r: V = V + gnm.xr().xr(r['rest'])
     V = seal_lips(V, r.get('gap', 0.0012))
-    top, bot = r.get('eyes', (0.25, -0.34) if r['sex'] == 'f' else (0.23, -0.33))
+    top, bot = r.get('eyes', (0.27, -0.35) if r['sex'] == 'f' else (0.25, -0.34))
     own = (lids.opening(V, J[2], 1) + lids.opening(V, J[3], -1)) / 2
     t2, b2 = lerp(own[2:], np.array([top, bot]), r.get('eyefit', 0.7))
     V = lids.fit_opening(V, J, t2, b2)
-    V = V + teeth.tidy(0.8)
-    V = seat_teeth(V, r.get('show', 0.003))
+    V = V + teeth.tidy(0.4)
+    V = seat_teeth(V, r.get('show', 0.0022))
     if r.get('fangs'): V = fangs(V, r['fangs'])
     return types.SimpleNamespace(V=V, J=J, fit=fit, r=r)
 
@@ -286,6 +287,22 @@ def iris_colour(fit, img):
     return np.mean(out, 0)
 
 
+def cheek_detail(rel, conf, C, n, T=96):
+    """A tileable field of the portrait's own fine skin detail, taken from the best-seen patch of cheek."""
+    hi = rel - blur(rel, 4)
+    score = blur((C['cheek'] > 0.3) * (conf > 0.9) * 1.0, T / 3)
+    cy, cx = np.unravel_index(np.argmax(score), score.shape)
+    cy, cx = np.clip(cy, T, n - T), np.clip(cx, T, n - T)
+    p = np.clip(hi[cy - T // 2:cy + T // 2, cx - T // 2:cx + T // 2], -0.08, 0.08)
+    rng = np.random.default_rng(3); acc = np.zeros((n + T, n + T, 3)); wsum_ = np.zeros((n + T, n + T))
+    win = np.outer(np.hanning(T), np.hanning(T)) + 1e-3
+    for y in range(0, n + 1, T // 2):
+        for x in range(0, n + 1, T // 2):
+            q = np.rot90(p, rng.integers(4)); q = q[::-1] if rng.random() < 0.5 else q
+            acc[y:y + T, x:x + T] += q * win[..., None]; wsum_[y:y + T, x:x + T] += win ** 2
+    return (acc / np.sqrt(wsum_ + 1e-6)[..., None])[T // 2:T // 2 + n, T // 2:T // 2 + n]
+
+
 def skin(hd, n=1024):
     """-> albedo, (nx, ny, roughness), info."""
     r = hd.r; fem = r['sex'] == 'f'; F = S.fields(n); C = zones(n); P = C['P']; ext = C['ext']
@@ -301,7 +318,7 @@ def skin(hd, n=1024):
         # hair and background in the portrait
         bg = np.median(img[:40, :40].reshape(-1, 3), 0)
         notbg = ss(0.03, 0.08, np.linalg.norm(pic - bg, axis=-1))
-        if r.get('bald'): keep = 1 - 0.8 * ss(0.7, 1.0, C['th']) * ss(0.31, 0.28, y)
+        if r.get('bald'): keep = 1 - ss(0.45, 0.75, C['th']) * ss(0.27, 0.24, y)
         else:
             keep = ss(0.0, r.get('feather', 0.012), -hl - 0.004) * (1 - ss(0.6, 0.9, C['th']) * ss(0.29, 0.31, y))
             # stray hair over the forehead and temples
@@ -320,23 +337,37 @@ def skin(hd, n=1024):
         flat = np.exp(-(broad - np.log(lum(tone) + 0.03)) * r.get('delight', 0.6))
         pic = pic * np.clip(flat, 0.75, 1.5)[..., None]
         # toward the sides the portrait falls into shadow: lift it there
-        side = ss(0.9, 0.3, conf) * (1 - core)
+        side = np.maximum(ss(0.9, 0.3, conf), ss(0.4, 0.9, C['th'])) * (1 - core)
         l2 = np.log(lum(pic) + 0.03); loc = mblur(l2, np.maximum(conf, 0.02), 25)
         pic = pic * np.clip(np.exp((np.log(lum(tone) + 0.03) - loc) * 0.6 * side), 0.9, 1.4)[..., None]
+        # the sides of the face are seen edge-on in the portrait: hand over to synthesised skin early and gradually
+        conf = conf * (1 - ss(0.5, 0.9, C['th']) * (1 - core) * (1 - (ss(0.31, 0.34, y) if r.get('bald') else 0))) * (1 - C['ear'])
+        conf = np.maximum(conf, core * ext * keep)
         info['iris'] = iris_colour(hd.fit, img)
         base = base_skin(tone, fem, n, None)
-        # carry the portrait's broad tone outward
-        rel = np.clip(np.log(np.maximum(pic, 0.02) / tone), -0.6, 0.4)
-        far = mblur(rel, np.maximum(w, 0.001), 60) * np.clip(blur(w, 60) * 4, 0, 1)[..., None]
-        near_ = mblur(rel, np.maximum(conf, 0.001), 16) * np.clip(blur(conf, 16) * 3, 0, 1)[..., None]
-        base = base * np.exp(lerp(far * 0.8, near_ * 0.9, np.clip(blur(conf, 16) * 2, 0, 1)[..., None]))
+        rel = np.clip(np.log(np.maximum(pic, 0.02) / tone), -0.7, 0.5)
+        w = conf * (1 - C['brow']) * (1 - C['lipz']) * ss(0.004, 0.012, C['dedge']) * (1 - C['nostril'])
+        # broad tone of the portrait carried outward in several steps
+        low_ = np.zeros_like(rel); have = np.zeros((n, n))
+        for s_ in (14, 30, 60, 120):
+            cov = np.clip(blur(w, s_) * 3, 0, 1) * (1 - have)
+            low_ += mblur(rel, np.maximum(w, 0.001), s_) * cov[..., None]; have += cov
+        low_ *= 0.85
+        base = base * np.exp(low_)
+        # fine detail borrowed from the cheeks
+        det = cheek_detail(rel, conf, C, n)
+        base = base * np.exp(det * 0.8 * ext[..., None])
         if not fem and r.get('stubble', 0.5) > 0:  # carry the beard round the jaw
             jb = (C['jaw'] > 0.6) & (conf > 0.7) & (C['lipz'] < 0.1)
             if jb.sum() > 500:
                 bc = np.median(pic[jb], 0); st = S.strand_noise(n, 8, 2, 0.6, 0.2)
-                base = lerp(base, bc * (0.94 + 0.12 * st)[..., None], (C['jaw'] * 0.8 * r.get('stubble', 0.5) * 1.5).clip(0, 1)[..., None])
-        # fine grain borrowed from the cheeks for the sides of the head
-        col = lerp(base, pic, conf[..., None])
+                base = lerp(base, bc * (0.92 + 0.16 * st)[..., None], (C['jaw'] * 1.2 * r.get('stubble', 0.5)).clip(0, 1)[..., None])
+        # two-band blend: tone crosses over widely, detail narrowly
+        wide = np.maximum(blur(conf, 14) * ss(0.0, 0.5, conf), core * ext * keep)
+        lo_p = mblur(rel, np.maximum(conf, 0.01), 10); hi_p = rel - lo_p
+        lb = np.log(np.maximum(base, 0.02) / tone); lo_b = blur(lb, 10); hi_b = lb - lo_b
+        mixed = tone * np.exp(lerp(lo_b, lo_p, wide[..., None]) + lerp(hi_b, hi_p, ss(0.3, 0.8, conf)[..., None]))
+        col = lerp(mixed, pic, (ss(0.85, 1.0, conf) * ss(0.85, 1.0, wide))[..., None])
     else:
         tone = hexc(r['tone']); col = base_skin(tone, fem, n, r.get('src'))
         lipc = tone * (np.array([0.90, 0.66, 0.68]) if fem else np.array([0.90, 0.72, 0.72]))
@@ -351,6 +382,10 @@ def skin(hd, n=1024):
     # blood near the surface of cheeks, nose and ears
     flush = np.clip(C['cheek'] * 0.8 + C['nose'] * 0.7 + C['ear'] * 0.8 + C['chin'] * 0.3 + 0.12 * C['sn'][0], 0, 1) * r.get('flush', 1.0)
     col = col * (1 + flush[..., None] * np.array([0.02, -0.05, -0.035]))
+    # uneven pigment and blood flow across the whole head
+    mk = r.get('mottle', 1.0) * ext
+    col = col * (1 + (C['sn'][1] * 0.5 + C['sn'][0] * 0.5)[..., None] * np.array([0.003, -0.012, -0.01]) * mk[..., None]) * (1 + C['sn'][2] * 0.008 * mk)[..., None]
+    col = col * (1 - (C['freck'] * r.get('freckles', 0.0) * np.clip(C['cheek'] + C['nose'] + 0.2, 0, 1))[..., None] * np.array([0.1, 0.18, 0.22]))
     # resting lines of age
     age = r.get('lines', np.clip((r['age'] - 25) / 40, 0, 1))
     wr = np.stack(wrinkles(n), -1); wl = (wr * [0.5, 0.8, 0.7]).sum(-1) * age
@@ -365,7 +400,7 @@ def skin(hd, n=1024):
     col = lerp(col, wet, (np.clip(water, 0, 1) * 0.5)[..., None])
     col = lerp(col, wet * 0.92, (np.exp(-(F['dcorner'] / 0.003) ** 2) * 0.5)[..., None])
     col = lerp(col, wet * 0.6, (F['socket'] * 0.9)[..., None])
-    col = lerp(col, np.array([0.36, 0.13, 0.12]), F['sock'][..., None])
+    col = lerp(col, np.array([0.24, 0.08, 0.08]), F['sock'][..., None])
     col = col * (1 - 0.4 * C['nostril'][..., None])
     # scalp under the hair
     scalp = np.zeros((n, n))
@@ -379,10 +414,10 @@ def skin(hd, n=1024):
     fine = S.soft_clip(l - blur(l, 2.5), 0.12); mid = S.soft_clip(blur(l, 2.5) - blur(l, 10), 0.12)
     calmz = (1 - 0.8 * C['brow']) * ss(0.003, 0.010, C['dedge']) * (1 - 0.6 * np.clip(C['nose'], 0, 1)) * ext
     rk = r.get('relief', 1.0)
-    h = (fine * 2.4 + mid * 1.4) * calmz * rk * (0.4 + 0.6 * C['front']) + C['grain'] * 0.04 * (1 - conf) * ext - wl * 0.5
+    h = (fine * 2.8 + mid * 1.4) * calmz * rk * (0.5 + 0.5 * C['front']) + C['grain'] * 0.05 * ext * rk - wl * 0.5
     nrm = height_to_normal(h * (1 - scalp), 1.0)
     tz = np.clip(0.9 * C['nose'] + 0.5 * blob(P, [0, 0.29, 0.13], [0.008, 0.02, 0.03]) + 0.6 * C['fore'] + 0.4 * C['chin'] + 0.3 * blob(P, [0.045, 0.285, 0.105], [0.015, 0.01, 0.04]), 0, 1)
-    rough = r.get('rough', 0.5) - 0.12 * tz - 0.14 * C['lips'] + 0.015 * C['sn'][1] + 0.02 * C['grain'] - fine * 0.4
+    rough = r.get('rough', 0.55) - 0.12 * tz - 0.14 * C['lips'] + 0.03 * C['sn'][1] + 0.035 * C['grain'] - fine * 0.6
     rough = rough + 0.2 * C['brow'] * ss(0.9, 0.6, lum(col) / max(lum(tone), 0.05)) + (0.15 * C['jaw'] if not fem else 0) * r.get('stubble', 0.5)
     rough = lerp(rough, 0.2, np.maximum(np.exp(-(F['dlo'] / 0.0012) ** 2) * 0.8, F['socket']))
     rough = lerp(rough, 0.8, scalp)

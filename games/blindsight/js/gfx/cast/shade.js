@@ -39,7 +39,7 @@ varying vec3 vRest; varying vec2 vCUv; varying vec4 vInfo;
 uniform vec4 uFx; uniform vec4 uFx2; uniform vec3 uAura; uniform vec3 uFill; uniform vec3 uRim; uniform vec3 uTint; uniform sampler2D tNoise;
 uniform vec4 uLamp; // light carried inside a helmet: rgb, strength
 uniform vec4 uKey;  // dominant direction of the baked light (world) and its strength
-float cFib = 0., cForm = 1., cGlint = 0., cAO = 1., cSSS = 0., cThin = 0., cSheen = 0., cKind = 0., cSkin = 0., cGlow = 0., cSpec = 1.;
+float cCaus = 0., cFib = 0., cForm = 1., cGlint = 0., cAO = 1., cSSS = 0., cThin = 0., cSheen = 0., cKind = 0., cSkin = 0., cGlow = 0., cSpec = 1.;
 vec3 cN = vec3(0., 0., 1.), cT = vec3(0., 1., 0.), cE = vec3(0.);
 float cLum(vec3 c){ return dot(c, vec3(.2126,.7152,.0722)); }
 vec3 cSafe(vec3 v){ float l = dot(v,v); return l > 1e-10 ? v*inversesqrt(l) : vec3(0.,0.,1.); }
@@ -67,11 +67,13 @@ void RE_Direct_Cast(const in IncidentLight L, const in vec3 P, const in vec3 N, 
 #elif defined(C_LASH)
   rl.directDiffuse += C*saturate(ng*.5+.5)*alb*RECIPROCAL_PI;
 #elif defined(C_EYE)
-  rl.directDiffuse += C*saturate((nl+.3)/1.3)*alb*RECIPROCAL_PI;
+  rl.directDiffuse += C*saturate((nl+.4)/1.4)*alb*RECIPROCAL_PI;
   float nh = saturate(dot(cN,H));
-  rl.directSpecular += min(C*D_GGX(.06, nh)*.25*.04*saturate(ng*4.)*${f(K.eyeSpec)}, vec3(20.));
-  // a tapetum throws light straight back toward its source
-  cE += uShineC*cLum(C)*pow(saturate(dot(L.direction,V)), 24.)*cGlow*SHINE;
+  rl.directSpecular += min(C*D_GGX(.09, nh)*.25*.04*saturate(ng*3.+.3)*${f(K.eyeSpec)}, vec3(20.));
+  // light focused through the cornea brightens the far side of the iris
+  rl.directDiffuse += C*alb*cCaus*saturate(dot(-cT, L.direction)+.2)*RECIPROCAL_PI*.4;
+  // a tapetum throws light back toward its source
+  cE += uShineC*min(cLum(C), 4.)*pow(saturate(dot(L.direction,V)), 6.)*cGlow*SHINE;
 #else
   float self = smoothstep(-.4,.1,ng);
   // a strong key is eased on skin so that faces keep their colour
@@ -91,7 +93,7 @@ void RE_Direct_Cast(const in IncidentLight L, const in vec3 P, const in vec3 N, 
   } else if (cSheen > 0.) dif = vec3(saturate((nl+.15)/1.15));
   rl.directDiffuse += C*dif*alb*RECIPROCAL_PI*mix(vec3(1.), mix(vec3(cAO), pow(vec3(max(cAO,.02)), vec3(.7,1.,1.1)), cSkin), mix(.45, .4, cSkin));
   vec3 sp = BRDF_GGX(L.direction, V, N, m);
-  if (cSkin > 0.) { PhysicalMaterial m2 = m; m2.roughness = min(m.roughness*1.5, 1.); sp = mix(sp, BRDF_GGX(L.direction, V, N, m2), .2)*${f(K.skinSpec)}; }
+  if (cSkin > 0.) { PhysicalMaterial m2 = m; m2.roughness = min(m.roughness*1.5, 1.); sp = mix(sp, BRDF_GGX(L.direction, V, N, m2), .35)*${f(K.skinSpec)}; }
   rl.directSpecular += C*l1*sp*self*cSpec*mix(1., cAO, .6);
   if (cSheen > 0.) { float nh = saturate(dot(N,H)); rl.directSpecular += C*(alb*1.4+.015)*(pow(1.-nh,4.)*.5+.06)*cSheen*l1*.5; }
 #endif
@@ -151,9 +153,9 @@ const KINDS = {
       vec3 wr = texture2D(tWr, vCUv).rgb; float wh = dot(wr, uWr);
       diffuseColor.rgb *= 1.-wh*.18;
       vec2 pq = vCUv*16.; vec3 pr = texture2D(tPore, pq).rgb, pr2 = texture2D(tPore, pq.yx*.37+.3).rgb;
-      float near = (1.-smoothstep(.5, 2., length(vViewPosition)))*cSkin*(1.-smoothstep(.68,.8,nm.b));
+      float near = (1.-smoothstep(.8, 2.5, length(vViewPosition)))*cSkin*(1.-smoothstep(.68,.8,nm.b));
       mn += ((pr.xy*2.-1.)+(pr2.yx*2.-1.)*.6)*${f(K.poreStrength)}*near;
-      roughnessFactor += (pr.z-.5)*.16*near; diffuseColor.rgb *= 1.+(pr.z-.5)*.06*near;
+      roughnessFactor += (pr.z-.5)*.22*near; diffuseColor.rgb *= 1.+(pr.z-.5)*.1*near;
       #endif`,
     normal: `
       #ifdef C_FINE
@@ -192,9 +194,9 @@ const KINDS = {
   },
   mouth: {
     rim: 0, bind: 'prop', pars: `uniform float uOpen;`,
-    surf: `roughnessFactor = .3; cAO = 1.; cSpec = .5;`,
-    normal: `cN = normal; normal = cSafe(mix(normal, vec3(0.,.2,1.), .55));`,
-    light: `float mk = ${f(K.mouthLight)}*(.6+.4*uOpen); reflectedLight.directDiffuse *= mk; reflectedLight.indirectDiffuse *= mk; reflectedLight.directSpecular *= .6*mk; reflectedLight.indirectSpecular *= .4;
+    surf: `roughnessFactor = .35; cAO = 1.; cSpec = .4;`,
+    normal: `cN = normal; normal = cSafe(mix(normal, vec3(0.,.2,1.), .35));`,
+    light: `float mk = ${f(K.mouthLight)}*(.6+.4*uOpen); reflectedLight.directDiffuse *= mk*vec3(1.,.95,.9)/(1.+cLum(reflectedLight.directDiffuse)*1.5); reflectedLight.indirectDiffuse *= mk; reflectedLight.directSpecular *= .6*mk; reflectedLight.indirectSpecular *= .4;
       reflectedLight.directDiffuse += uLamp.rgb*uLamp.w*material.diffuseContribution*mk;`,
   },
   eye: {
@@ -218,7 +220,7 @@ float hd0y(mat3 m, vec3 e){ return (m*e).y; }`,
       float front = step(0., e.z);
       vec3 iris = mix(uIris, uIris2, tx.g*.7)*tx.r*2.*${f(K.irisGain)};
       iris *= mix(1., .25, smoothstep(.7,1.,ri));
-      iris *= .7+.6*smoothstep(.1,-.35, hd0y(uGazeInv, e));
+      iris *= .8+.6*smoothstep(.1,-.35, hd0y(uGazeInv, e));
       float pup = 1.-smoothstep(uEyeK.x-.04, uEyeK.x+.04, ri);
       iris = mix(iris, vec3(.01), pup);
       vec3 scl = mix(vec3(.50,.43,.40), vec3(.48,.22,.18), tx.b*.5+smoothstep(.55,.95,r0)*.6)*${f(K.scleraGain)};
@@ -232,13 +234,14 @@ float hd0y(mat3 m, vec3 e){ return (m*e).y; }`,
       occ *= .45+.55*smoothstep(0., .45, arc);
       occ *= mix(.72, 1., smoothstep(bot-.05, bot+.18, hd.y));
       diffuseColor.rgb *= occ; cAO = occ; roughnessFactor = .08;
-      cGlow = uEyeK.y*im*(.35+.65*pup);
+      cGlow = uEyeK.y*im*(.6+.4*pup); cCaus = im*(1.-pup)*smoothstep(.3,.8,ri);
       vec2 gl = hd.xy-vec2(.13, .1);
       float tear = exp(-pow((hd.y-bot-.03)/.035, 2.))*smoothstep(.2,.6,arc);
-      cE = uShineC*cGlow*${f(K.shineFloor)}; cGlint = (smoothstep(.08,.03,length(gl)) + tear*.25)*${f(K.eyeGlint)}*occ*uEyeK.z;`,
-    normal: `cN = normal;`,
-    light: `reflectedLight.indirectSpecular *= cAO*cAO*.9; reflectedLight.directSpecular *= smoothstep(.4,.8,cAO);
-      cE += cGlint*(.03+cLum(reflectedLight.directDiffuse+reflectedLight.indirectDiffuse)*3.);
+      cE = uShineC*cGlow*${f(K.shineFloor)}; cGlint = (smoothstep(.1,.04,length(gl)) + tear*.25)*${f(K.eyeGlint)}*max(occ,.5)*uEyeK.z;`,
+    normal: `cN = normal; cT = cSafe(dFdx(-vViewPosition)*dFdx(e.x)+dFdy(-vViewPosition)*dFdy(e.x))*e.x + cSafe(dFdx(-vViewPosition)*dFdx(e.y)+dFdy(-vViewPosition)*dFdy(e.y))*e.y; cT = cSafe(cT);`,
+    light: `reflectedLight.indirectSpecular *= cAO*cAO*1.1; reflectedLight.directSpecular *= smoothstep(.2,.6,cAO);
+      reflectedLight.directDiffuse *= ${f(K.eyeLift)}; reflectedLight.indirectDiffuse *= ${f(K.eyeLift)};
+      cE += cGlint*(.05+min(cLum(reflectedLight.directDiffuse+reflectedLight.indirectDiffuse), .6)*4.);
       reflectedLight.directDiffuse += uLamp.rgb*uLamp.w*material.diffuseContribution;`,
   },
   hair: {
@@ -343,7 +346,7 @@ export function material(kind, shared, own = {}, { map = null, color = 0xffffff,
       .replace('#include <normal_fragment_maps>', D.normal)
       .replace('#include <aomap_fragment>', `
         reflectedLight.indirectDiffuse *= mix(vec3(cAO), pow(vec3(max(cAO,.02)), vec3(.75,1.,1.1)), cSkin);
-        reflectedLight.indirectSpecular *= cAO*cAO*cSpec;
+        reflectedLight.indirectSpecular *= cAO*cAO*cSpec*mix(1., ${f(K.skinEnvSpec)}, cSkin);
         ${D.light || ''}`);
     if (lit) s = s.replace('#include <lights_fragment_maps>', `#include <lights_fragment_maps>\n${BOUNCE}`);
     s = s.replace('#include <opaque_fragment>', `${D.post || ''}\n${FX_POST}\n#include <opaque_fragment>`);
@@ -358,7 +361,9 @@ export function material(kind, shared, own = {}, { map = null, color = 0xffffff,
 // Baked light as people receive it: a little more direction, a little less of a cool cast.
 export function shapeLight(s, o, key) {
   const sh = s.sh, lum = (r, g, b) => 0.2126 * r + 0.7152 * g + 0.0722 * b, l0 = Math.max(lum(sh[0], sh[1], sh[2]), 1e-5);
-  const bal = [0, 1, 2].map(c => 1 + (Math.min(1.4, Math.max(0.7, l0 / Math.max(sh[c], 1e-5))) - 1) * K.lightWarmth);
+  const tot = [sh[0], sh[1], sh[2]]; for (const q of s.keys) for (let c = 0; c < 3; c++) tot[c] += q.col[c] * 0.3;
+  const lt = Math.max(lum(...tot), 1e-5), wk = tot[2] > tot[0] ? K.lightCool : K.lightWarmth;
+  const bal = [0, 1, 2].map(c => 1 + (Math.min(1.6, Math.max(0.7, lt / Math.max(tot[c], 1e-5))) - 1) * wk);
   let dx = lum(sh[3], sh[4], sh[5]), dy = lum(sh[6], sh[7], sh[8]), dz = lum(sh[9], sh[10], sh[11]);
   const dl = Math.hypot(dx, dy, dz), k = Math.min(K.lightContrast, Math.max(1, l0 * 1.1 / Math.max(dl, 1e-5)));
   for (let i = 0; i < 12; i++) o.sh[i] = sh[i] * bal[i % 3] * (i < 3 ? 1 : k);
