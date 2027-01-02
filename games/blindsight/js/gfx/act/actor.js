@@ -7,7 +7,7 @@ import { Inertia } from './clips.js';
 import { DEFS, OVER, build } from './poses.js';
 import { measure, place, rest, lap, clear, hug, settle, sink, HOLDS, SEATED_HOLDS } from './hands.js';
 import { persona, personOf, isFemale, SAY, LISTEN, urgency } from './persona.js';
-import { plan, weight, perform, MOVES } from './gestures.js';
+import { plan, weight, perform } from './gestures.js';
 import { Face, HEARD } from './face.js';
 import { makeBall, makeCigarette, BALL_R } from './props.js';
 
@@ -152,8 +152,6 @@ export class Actor {
       return this.lib.stroke(list.map(n => this.clipFor(n)), clamp(0.25 + e * P.gesture * 0.6, 0.25, 1), this.r, { recent: this.mem.caps, hand, both, big: e > 0.85 && P.gesture > 0.9 });
     };
     this.plan = plan(L, P, this.r, this.mem, Math.max(0, t), { hand, capture, since: this.rested, suit: this.suit });
-    // even the stillest will wave someone on when it matters
-    if (P.gesture < 0.1 && P.moves && L.mood === 'urgent') this.plan = [{ n: 'beckon', move: MOVES.beckon, t0: Math.max(0, L.onset), at: L.onset + 0.4, t1: L.onset + 1.2, hand: 1, both: false, amp: 1.1, jx: 0, jy: 0 }];
     // speakers often look away as they start
     if (P.avert > 0 && L.dur > 2 && this.r() < A.avertChance * P.avert * (L.mood === 'thinking' || L.flags.away ? 2 : 1)) this.avert(L.flags.away || L.mood === 'sad' || L.mood === 'grief' ? -0.4 : 0.8);
   }
@@ -364,14 +362,20 @@ export class Actor {
   }
   yawNow() { const e = this.b.root.matrixWorld.elements; return Math.atan2(e[8], e[10]); }
 
+  faceNow() { this.snapTurn = true; }
+
   // Visual offsets chosen by the director. The simulation never sees them.
   stage(s) {
     if (!s.actor) return;
     const r = this.b.root;
     const want = this.turnTo != null && !s.actor.path ? wrap(this.turnTo - s.actor.yaw) : 0;
-    this.turnBy = this.b.init && this.turnBy !== undefined ? this.turnBy + wrap(want - this.turnBy) * (1 - Math.exp(-4 * (this.dt || 0))) : want;
+    this.turnBy = this.b.init && this.turnBy !== undefined && !this.snapTurn ? this.turnBy + wrap(want - this.turnBy) * (1 - Math.exp(-4 * (this.dt || 0))) : want;
+    // `ahead` finishes a turn early, across a cut, and melts away as the body catches up
+    const left = s.actor.face !== undefined && !s.actor.path && this.turnTo == null ? wrap(s.actor.face - s.actor.yaw) : 0;
+    if (this.snapTurn) { this.ahead = left; this.snapTurn = false; this.snapLook = true; }
+    else if (this.ahead) this.ahead = Math.sign(left) === Math.sign(this.ahead) && Math.abs(left) < Math.abs(this.ahead) + 0.05 ? left : this.ahead * Math.exp(-6 * (this.dt || 0));
     if (this.b.init) this.offset.lerp(this.shiftTo, 1 - Math.exp(-5 * (this.dt || 0))); else this.offset.copy(this.shiftTo);
-    r.position.set(s.actor.x + this.offset.x, s.actor.y + this.offset.y, s.actor.z + this.offset.z); r.rotation.y = s.actor.yaw + this.turnBy;
+    r.position.set(s.actor.x + this.offset.x, s.actor.y + this.offset.y, s.actor.z + this.offset.z); r.rotation.y = s.actor.yaw + this.turnBy + (this.ahead || 0);
   }
 
   locomote(T, dt, sp) {
@@ -447,7 +451,7 @@ export class Actor {
       const moodShrug = { afraid: 0.08, urgent: 0.04, grief: 0.05, pain: 0.08, tired: -0.03 }[this.mood] || 0;
       const mk = this.moodK * Math.min(1, P.expr + 0.2) * (P.still >= 1 ? 0.2 : 1);
       const reachIn = sit && this.table && this.leans ? clamp((this.table.d - 0.3) * 1.1, 0, 0.3) : 0;
-      const leanT = moodLean * mk + st * 0.08 + (this.pressed && P.still >= 1 && P.moves ? 0.07 : 0) + (sit && this.speaking ? 0.05 * this.energy : 0) + reachIn;
+      const leanT = moodLean * mk + st * 0.08 + (this.pressed && this.person === 'sarasti' ? 0.06 : 0) + (sit && this.speaking ? 0.05 * this.energy : 0) + reachIn;
       const lean = Q.lean + (snap ? this.lean.set(leanT) : this.lean.to(leanT, 2.5, dt));
       this.mchin = snap ? moodChin * mk : damp(this.mchin || 0, moodChin * mk, 3, dt);
       this.mshrug = snap ? moodShrug * mk : damp(this.mshrug || 0, moodShrug * mk + st * 0.06, 3, dt);
@@ -529,7 +533,7 @@ export class Actor {
     }
 
     // gaze and head
-    this.look(dt, s, state, snap, limp);
+    this.look(dt, s, state, snap || this.snapLook, limp); this.snapLook = false;
 
     // feet
     if (!air && !limp && !this.shot && state !== 'huddle' && state !== 'cower') this.plant(dt, state, snap, footL, footR, qL, qR);

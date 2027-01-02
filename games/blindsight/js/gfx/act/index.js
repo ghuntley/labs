@@ -112,7 +112,7 @@ export async function install(hub, reg) {
       const humans = g.scene.cast.some(c => !CREATURE.has(c.model)) || g.homeL.crowd.length;
       await Promise.all([humans || g.scene.opt?.holo ? load() : null, ctx.speech.use(g.scene.ch?.n)]);
     },
-    setup(v) { director.reset(); if (probeFor !== v.sc.root) { probe = null; probeFor = null; } },
+    setup(v) { director.reset(); director.shown = null; if (probeFor !== v.sc.root) { probe = null; probeFor = null; } },
     teardown() { director.reset(); },
     clear() { probe = null; probeFor = null; },
     update(dt, t, v, g) {
