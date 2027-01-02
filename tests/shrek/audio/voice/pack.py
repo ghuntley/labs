@@ -4,8 +4,9 @@
   pack.py QUEUE LINES [--only ch,ch] [--kbps 32] [--songs DIR]
 
 Writes games/shrek/assets/audio/voice/<chapter>.mp3 and refreshes games/shrek/audio/manifest.js.
-Clip entry: [offset, bytes, seconds spoken, start in the stream, envelope, visemes, word onsets (centiseconds apart), flags, text hash, (bpm, first downbeat)]
-flags: 1 sung. Sung lines come from sing.py as DIR/<key>.wav (mix), <key>.dry.wav and <key>.json.
+Clip entry: [offset, bytes, seconds spoken, start in the stream, envelope, visemes, word onsets (centiseconds apart), flags, text hash, (bpm, first downbeat, downbeat of the next line)]
+A line with no recording at hand keeps the clip already in its pack, if its text is unchanged.
+flags: 1 sung, 2 a held note that ends with the next big sound. Sung lines come from sing.py as DIR/<key>.wav (mix), <key>.dry.wav and <key>.json.
 """
 import argparse, hashlib, json, os, pickle, sys, zlib
 from multiprocessing import Pool
@@ -70,13 +71,13 @@ def song(task):
     m = json.load(open(f'{d}/{k}.json'))
     a, _ = sf.read(f'{d}/{k}.wav', dtype='float32'); dry, _ = sf.read(f'{d}/{k}.dry.wav', dtype='float32')
     env, vis, words = lips.track(master.fit(dry, int(m['dur'] * master.SR)), l['text'], spans=[tuple(s) for s in m['spans']])
-    return packfile.mp3(a, master.SR, max(kbps, 48)), round(m['dur'], 2), env, lips.rle(vis), onsets(words), 1, *([[m['bpm'], m['beat']]] if m.get('bpm') else [])
+    return packfile.mp3(a, master.SR, max(kbps, 40)), round(m['dur'], 2), env, lips.rle(vis), onsets(words), 3 if m.get('held') else 1, *([[m['bpm'], m['beat'], m['next']]] if m.get('bpm') else [])
 
 
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument('q'); ap.add_argument('src'); ap.add_argument('--only'); ap.add_argument('--kbps', type=int, default=32)
     ap.add_argument('--songs', default='/tmp/w/songs'); ap.add_argument('--jobs', type=int, default=4); ap.add_argument('--out', default=os.path.join(packfile.OUT, 'voice'))
-    a = ap.parse_args(); os.makedirs(CACHE, exist_ok=True)
+    a = ap.parse_args(); os.makedirs(CACHE, exist_ok=True); lips.fetch()
     G, _ = produce.gather(a.q, a.src, a.only); P = produce.picks()
     chosen = {}
     for ch, l, parts in G:
@@ -95,10 +96,14 @@ def main():
                 if produce.sung(l):
                     r = song((a.songs, l, a.kbps))
                     if r: res[l['id']] = r
-            want += len(L)
+            want += len(L); path = f'{a.out}/{ch}.mp3'
+            old, blob = packfile.read(path) if os.path.exists(path) else ({'clips': {}}, b'')
+            kept = {l['id']: old['clips'][l['id']] for l in L if l['id'] not in res and l['id'] in old['clips'] and old['clips'][l['id']][8] == text_hash(l['text'])}
             if not res: continue
             pk, idx = packfile.Pack(), {}
             for l in L:
+                if l['id'] in kept:
+                    c = kept[l['id']]; off, size, start = pk.add(blob[c[0]:c[0] + c[1]]); idx[l['id']] = [off, size, c[2], start, *c[4:]]; secs += c[2]; n += 1; continue
                 if l['id'] not in res: continue
                 data, dur, *rest = res[l['id']]
                 off, size, start = pk.add(data)
@@ -106,7 +111,7 @@ def main():
                 secs += dur; n += 1
                 if (ch, l['id']) in chosen: report[f"{ch}/{l['id']}"] = dict(chosen[(ch, l['id'])][0][3], voice=chosen[(ch, l['id'])][0][0]['voice'], len=dur)
                 else: report[f"{ch}/{l['id']}"] = {'sung': True, 'len': dur}
-            size = pk.write(f'{a.out}/{ch}.mp3', {'ch': ch, 'clips': idx}); total += size
+            size = pk.write(path, {'ch': ch, 'clips': idx}); total += size
             print(f'{ch}: {len(idx)}/{len(L)} lines, {size / 1e6:.2f} MB', flush=True)
     rp = os.path.join(produce.CACHE, 'report.json'); old = json.load(open(rp)) if os.path.exists(rp) and a.only else {}
     json.dump({**old, **report}, open(rp, 'w'))

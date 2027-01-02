@@ -340,14 +340,13 @@ def job(line, ch='', v=None, rnd=0, extra=False):
     cap1 = lambda s: s[0].upper() + s[1:]
     full = r['note'] or m['say'][k]
     # The model plays heat harder than asked, so heated lines are asked for one step down.
-    d = max(0, k - 1) if hot and k >= 1 and r['mood'] != 'shouting' else k
+    d = max(0, k - 1) if hot and k >= 1 else k
     anchored = full if any(q in full.lower() for q in m['cue']) else f"{m['say'][d]}. {cap1(full)}"
     if d < k and k == 2: anchored += '. Play it with some restraint'
-    sub = f". Subtext: {r['under']}" if r['under'] and len(r['under']) < 90 else ''
-    lean = '. Stress ' + ' and '.join(f'"{w}"' for w, _ in r['emph']) if r['emph'] else ''
-    pace = '' if 'low' in m['kind'] or 'slow' in r['mods'] or 'fast' in r['mods'] or hot or n < 4 else '. Keep a brisk, natural comic pace' if c.get('pace', 1) > 1.05 else '. Keep a natural conversational pace'
-    low = ', keeping the voice grounded'
-    timed = lambda t: t + f" [audio tokens: {int((x['exp'] * 1.3 + 0.4) * 21.53)}]"
+    sub = f". Subtext: {r['under']}" if r['under'] and len(r['under']) < 90 and n > 7 and ch != 'barks' else ''
+    lean = '. Put the stress on ' + ' and '.join(f'"{w}"' for w, _ in r['emph']) if r['emph'] else ''
+    pace = '' if 'low' in m['kind'] or 'slow' in r['mods'] or n < 4 else '. Keep the pace brisk' if c.get('pace', 1) > 1.05 or 'fast' in r['mods'] else '. Keep a lively, natural pace'
+    low = ', keeping the voice low and grounded'
     hand = None if extra else r['hand']
     deep = c['f0'] < 125   # low voices lose themselves fastest when pushed up
     bark = ch == 'barks'
@@ -359,29 +358,38 @@ def job(line, ch='', v=None, rnd=0, extra=False):
         least = 2 if not extra and not bark else 1
     elif x['whis']:
         s = style(r)
-        takes = [T(hand or br(s, f"<whisper>{body(r, False)}</whisper>"), 0), T(br(s, body(r)), 1),
+        takes = [T(hand or br(s, body(r)), 0), T(br(s, f"<whisper>{body(r, False)}</whisper>"), 1),
                  T(br(style(r, own=False), f"<whisper>{body(r, False)}</whisper>"), 2, opt=calm, **{'if': 'bad'}), T(br('whispering', body(r, False)), 3, **{'if': 'last'})]
-        least = 2 if n > 2 and not extra else 1
+        least = 2 if n > 2 and big and not extra else 1
     else:
         keep = steady if 'accent' in steady else ''
-        first = T(lead(anchored + steady + sub + lean + pace, body(r, calm=hot and (deep or k < 2) and r['mood'] != 'shouting', stress=False)), 0)
-        second = T(br(style(r, d) + keep, body(r, calm=hot and k < 2)), 1)
-        if n <= 3: first, second = second, first
+        raised = hot or ('!' in r['text'] and r['mood'] not in ('neutral', 'deadpan', 'bored'))
+        # A gentler wording of the same line, used when this voice has been overplaying.
+        mild = lambda: {'mild': lead(m['say'][0] + low + keep + lean, body(r, calm=True, stress=False))} if raised else {}
+        opt = {'opt': calm} if raised else {}
+        first = T(lead(anchored + steady + sub + lean + pace, body(r, calm=raised and (hot or deep or k < 2), stress=False)), 0, **opt, **mild())
+        second = T(br(style(r, d) + keep, body(r, calm=raised and k < 2)), 1, **opt, **({'mild': br(m['say'][0] + low + keep, body(r, calm=True))} if raised else {}))
+        if n <= 7 or bark: first, second = second, first   # a long direction before a short line tempts the model to repeat it
         if hand: first, second = T(re.sub(r'^\[([^\]]*)\]', lambda q: f'[{q.group(1)}{burr}]', hand) if burr and not re.match(r'\[(laughs|sighs|inhales|clears|chuckles|gasps)', hand) else hand, 0), first
         more = T(br((style(r, min(2, k + 1), own=False) if k < 2 else m['alt'] or m['say'][2]) + keep, body(r)), 2, **{'if': 'more'})
-        soft = T(br(m['say'][0 if hot else max(0, k - 1)] + low + keep, body(r, calm=True)), 3, opt=calm, **{'if': 'soft'})
-        brisk = T(lead(m['say'][d] + keep + '. Keep the pace brisk', timed(body(r, False, calm=hot))), 4, **{'if': 'brisk'})
+        soft = T(lead(('firm and insistent' if r['mood'] in ('shouting', 'furious', 'angry') else m['say'][0 if raised else max(0, k - 1)]) + low + keep, body(r, False, calm=True)), 3, opt=calm, **{'if': 'soft'})
+        brisk = T(br(m['say'][d] + ', briskly' + keep, body(r, False, calm=hot)), 4, **{'if': 'brisk'})
         bad = T(br(style(r, min(d, 1), own=False) + keep, body(r, False, calm=hot)), 5, opt=calm, **{'if': 'bad'})
         last = T(br(m['say'][0] + keep, body(r, False, calm=True)), 6, opt={'temperature': 0.8, 'top_p': 0.85}, **{'if': 'last'})
-        third = T(br((m['alt'] or m['say'][k]) + (steady if not hot else keep), body(r, calm=hot)), 7)
-        least = 1 if extra or bark else 3 if big and n > 1 and (r['star'] or (r['p'] >= 0.7 and n < 18)) else 2 if big or hand or (r['p'] >= 0.9 and 1 < n < 20) or ('big' in m['kind'] and r['p'] >= 0.8 and 3 < n < 12 and v in LEADS) else 1
-        if r['mood'] == 'shouting' and deep and not hand: first, second = T(br(style(r) + low + keep, body(r)), 0), T(lead(anchored + keep + lean, body(r, calm=True, stress=False)), 1)
+        third = T(br((m['alt'] or m['say'][k]) + (steady if not hot else keep), body(r, calm=hot)), 7, **opt)
+        least = 1 if extra or bark else 3 if big and n > 1 and (r['star'] or (r['p'] >= 0.7 and n < 18)) else 2 if big or hand or (r['p'] >= 0.9 and 1 < n < 20) or ('big' in m['kind'] and r['p'] >= 0.85 and 3 < n < 12 and v in LEADS) else 1
+        if r['mood'] == 'shouting' and not hand:
+            first, second = T(lead(anchored + low + keep + lean, body(r, calm=True, stress=False)), 0, opt=calm, mild=lead('firm and insistent' + low + keep, body(r, False, calm=True))), T(br(style(r, 1) + low + keep, body(r)), 1, opt=calm, mild=br('firm and insistent' + low + keep, body(r, False, calm=True)))
+            if n <= 7 or bark: first, second = second, first
+        if extra: first = T(br(m['say'][0] + low + keep, body(r, False, calm=True)), 0, opt=calm)
         takes = [first, second] + ([third] if least == 3 else []) + [more, soft, brisk, bad, last]
     if big: x['key'] = 1
+    if bark: x['bark'] = 1
     j = dict(id=jid, voice=v, who=line['who'], line=r['key'], want=list(dict.fromkeys([r['text'], tidy(line['text'])])), takes=takes, min=least, **x)
     if n > 2 and m['feel'] and not x['whis'] and not extra and not bark: j['floor'] = 0.25 if big else -0.15
     else: j['floor'] = -9
-    if extra: j['max'] = 2
+    if extra: j.update(max=2, mosmin=1.2, simmin=0.05, rise=22)
+    if c.get('temper'): j['temper'] = c['temper']
     if c.get('acc') in ('france', 'germany', 'italy', 'scotland'): j['tol'] = 0.14 if n > 6 else 0.2 if n > 4 else 0.3 if n > 2 else 0.55
     if 'Mais oui' in r['text'] or 'belle' in r['text'] or 'chérie' in r['text'] or 'garde' in r['text']: j.update(tol=0.4, lost=14)
     if stutters(line['text']): j.update(tol=0.25, lost=14)

@@ -41,7 +41,6 @@ TABLE = {
     'egtr': (fp('egtr'), 'ring', dict(rel=.15, most=3)), 'dist': (fp('dist'), 'ring', dict(rel=.1, most=3)),
     'gtr': (fp('nylon'), 'ring', dict(rel=.3, most=3)), 'uke': (fp('uke'), 'ring', dict(rel=.2, most=2)),
     'accord': (fp('accordion'), 'sus', dict(rel=.12, att=.03)), 'hammond': (fp('organ'), 'sus', dict(rel=.1, att=.01, shift=0)),
-    'pipes': (fp('pipes'), 'sus', dict(rel=.15, att=.03)),
     'kit': (fp('kit'), 'hit', dict(most=3, layers=4, rr=3)), 'perc': (fp('world'), 'hit', dict(most=1.5, layers=2, rr=3)),
 }
 

@@ -12,17 +12,16 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import dsp
 from dsp import SR
 from fetch import ALL, D, HERE, path, curl
-from catalog import LOOPS, AMB
+from catalog import LOOPS, AMB, PICK
 
 OUT = os.path.join(HERE, 'sources.json')
 CLI = os.path.join(os.environ.get('HV_HOME', '/tmp/hv'), 'acpp/audiocpp_cli')
-CROWD = {'gasp_crowd', 'laugh_crowd', 'cheer', 'boo', 'aww', 'applause', 'village', 'crowd_small', 'crowd_arena', 'crowd_hush', 'party', 'cathedral'}
+CROWD = {'gasp_crowd', 'laugh_crowd', 'cheer', 'boo', 'aww', 'applause', 'village', 'crowd_small', 'crowd_arena', 'crowd_hush', 'party'}
 VOCAL = {'roar', 'roar_small', 'growl', 'burp', 'gulp', 'sniff', 'kiss', 'whistle', 'snore', 'slurp', 'spit', 'dragon_roar', 'dragon_growl', 'dragon_whimper', 'bray'}
-HEAVY = {'rumble', 'volcano', 'lava', 'thunder', 'explosion_small', 'fire_breath', 'loop_roarfire', 'boulder_roll', 'sky', 'wind', 'dungeon', 'keep', 'loop_lava',
+HEAVY = {'rumble', 'volcano', 'lava', 'thunder', 'explosion_small', 'fire_breath', 'loop_roarfire', 'boulder_roll', 'sky', 'wind', 'loop_lava',
          'dragon_roar', 'dragon_growl', 'dragon_purr', 'roar', 'step_heavy', 'land_heavy'}
 MODERN = ['Vehicle', 'Car', 'Traffic noise, roadway noise', 'Aircraft', 'Siren', 'Vehicle horn, car horn, honking', 'Train', 'Motorcycle', 'Telephone', 'Television',
           'Gunshot, gunfire', 'Chainsaw', 'Lawn mower', 'Power tool', 'Beep, bleep', 'Alarm']
-SKIP = set()   # recording ids ruled out by hand
 
 
 def tag(clips):
@@ -71,35 +70,38 @@ def prepare(name, r):
 def rate(name, r, c):
     S = ALL[name]; p = c['p']; g = lambda k: p.get(k, 0); long = name in LOOPS or name in AMB
     hit = max([g(t) for t in S.get('tag', '').split('|') if t] or [0])
-    bad = g('Music') * (1.5 if long else .8) + g('Singing') + max(g(t) for t in MODERN) * (2 if long else .6) + g('Distortion') + g('Static')
+    # On short impacts the tagger often mistakes a thump for a drum or a gunshot.
+    bad = (g('Music') * 1.5 + max(g(t) for t in MODERN) * 2 if long else g('Music') * .3) + g('Singing') * (1 if long else .3) + g('Distortion') + g('Static')
     if name not in CROWD: bad += max(g('Speech'), g('Conversation'), g('Narration, monologue')) * (1.5 if long else .3 if name in VOCAL else .8)
-    if name not in HEAVY: bad += g('Engine') * (1 if long else .3)
+    if long and name not in HEAVY: bad += g('Engine')
     if long:
-        if name not in ('wind', 'sky', 'keep', 'volcano'): bad += g('Wind noise (microphone)') * .6
+        if name not in ('wind', 'sky', 'volcano'): bad += g('Wind noise (microphone)') * .6
         bad += g('Mains hum') + g('Hum') * .3 + (0 if name == 'village' else g('Dog') * .5) + max(0, c['wobble'] - 7) * .04
     else:
         bad += max(0, 25 - c['snr']) * .01
         if S.get('cut') != 'bed':
             bad += max(0, c['onset'] - .3) * .5
-            if c['len'] < S['len'] * .3: bad += .3
+            if c['len'] < S['len'] * .2: bad += .2
     bad += min(.4, c['clip'] * 30)
     words = set(re.findall(r'[a-z]{3,}', S['q'].lower())); text = (r['title'] + ' ' + ' '.join(r['tags'])).lower()
-    prior = .06 * math.log10(r['dl'] + 10) + (.08 * (r['rate'] - 4) if r['votes'] > 3 else 0) + .06 * min(3, sum(w in text for w in words))
+    prior = .06 * math.log10(r['dl'] + 10) + (.08 * (r['rate'] - 4) if r['votes'] > 3 else 0) + .1 * min(3, sum(w in text for w in words))
     if S.get('cut') == 'many': prior += .05 * min(len(c['cuts']), S['n'])
-    return math.sqrt(hit) - bad + prior, hit, bad
+    return math.sqrt(hit) * (1 if long else .7) - bad + prior, hit, bad
 
 
 def choose(name, C, cache):
     S = ALL[name]; rows = []
     for r in C:
         c = cache.get((name, r['id'], S['len'], S.get('cut')))
-        if c and r['id'] not in SKIP: sc, hit, bad = rate(name, r, c); rows.append((sc, r, c, hit, bad))
-    rows.sort(key=lambda x: -x[0])
+        if c: sc, hit, bad = rate(name, r, c); rows.append((sc, r, c, hit, bad))
+    rows.sort(key=lambda x: -x[0]); hand = PICK.get(name)
+    if hand: rows = sorted([x for x in rows if x[1]['id'] in hand], key=lambda x: hand.index(x[1]['id']))
     if not rows: print(f'{name:14} NOTHING'); return []
     picked, left = [], S['n']; many = S.get('cut') == 'many'
     for i, (sc, r, c, *_) in enumerate(rows):
-        if left <= 0 or (i and sc < rows[0][0] - .35): break
-        take = c['cuts'][:left if many and (S['len'] < .6 or i or len(rows) == 1) else min(left, 2 if many else 1)]
+        if left <= 0 or (i and not hand and sc < rows[0][0] - .5): break
+        share = -(-S['n'] // len(rows)) if hand else left if S['len'] < .6 or i or len(rows) == 1 else 2
+        take = c['cuts'][:min(left, share) if many else 1]
         left -= len(take)
         picked.append({'id': r['id'], 'user': r['user'], 'title': r['title'], 'mp3': r['mp3'], **({'dur': round(r['dur'])} if r['dur'] > 100 else {}), 'cuts': [[round(s, 2), round(d, 2)] for s, d in take]})
     sc, r, c, hit, bad = rows[0]

@@ -143,3 +143,41 @@ def even(a, most=8):
     e = maximum_filter1d(np.abs(a), N(.05)); g = uniform_filter1d(e, N(.4)); ref = np.median(g) + 1e-6
     k = np.minimum(1, (ref * db(most)) / np.maximum(g, 1e-6))
     return (a * uniform_filter1d(k, N(.2))).astype(np.float32)
+
+
+def split(a, kind, f):
+    """Zero-phase filter, so that what it passes can be subtracted."""
+    return signal.sosfiltfilt(signal.butter(2, f, kind, fs=SR, output='sos'), a).astype(np.float32)
+
+
+def balance(a, most=.5, bright=.25):
+    """Keeps a sound audible on small speakers: tames excess bass, adds harmonics where there is little else, softens harsh treble."""
+    a = np.asarray(a, np.float32); E = lambda x: float((x.astype(np.float64) ** 2).sum()) + 1e-12
+    if len(a) < 200: return a
+    tot = E(a); low = split(a, 'low', 160); share = E(low) / tot
+    if share > most:
+        hi = a - low
+        if share > .75:   # next to nothing above the bass: grow some overtones from it
+            g = filt(np.tanh(low / (np.abs(low).max() + 1e-9) * 8), 'band', [180, 1200]); hi = hi + g * np.sqrt(tot * .15 / E(g))
+        a = hi + max(.2, np.sqrt(most / (1 - most) * E(hi) / E(low))) * low; tot = E(a)
+    top = split(a, 'high', 5000); share = E(top) / tot
+    if share > bright: a = a - top * (1 - max(.35, np.sqrt(bright / share)))
+    return a.astype(np.float32)
+
+
+def settle(a, to, crest=20, squeeze=8):
+    """Levels a sound without letting one spike run away: at most `squeeze` dB of limiting, and peaks within `crest` dB of the target."""
+    g = db(np.clip(to - loud(a), -40, 40)); top = min(.95, db(to + crest)); pk = np.abs(a).max() * g + 1e-9
+    if pk > top * db(squeeze): g *= top * db(squeeze) / pk
+    return limit(a * g, top)
+
+
+def onset(a, rel=14):
+    """Seconds until the sound properly starts."""
+    e = env(a); return np.argmax(e > e.max() - rel) / 100
+
+
+def prompt(a, most=.03, rel=14):
+    """Cuts away the run-up so that a hit lands when it is asked for."""
+    s = onset(a, rel) - most
+    return fade(a[N(s):], min(.03, most * .5 + .003), 0) if s > .01 else a

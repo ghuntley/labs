@@ -345,8 +345,8 @@ def master(stems, level=-17.0, loop=True):
     # keep the low end in proportion
     fr, P = signal.welch(full.mean(1), SR, nperseg=4096); low = 10 * np.log10(P[fr < 120].sum() / P.sum() + 1e-9)
     if low > -8:
-        cutdb = min(6, -8 - low); shelf = signal.butter(2, 130, 'low', fs=SR, output='sos'); k_ = 1 - 10 ** (cutdb / 20)
-        stems = {k: v - k_ * cut(signal.sosfilt(shelf, wrap(v), axis=0)) for k, v in stems.items()}
+        cutdb = max(-6, -8 - low); shelf = signal.butter(2, 130, 'low', fs=SR, output='sos'); k_ = 1 - 10 ** (cutdb / 20)
+        stems = {k: v - k_ * cut(signal.sosfiltfilt(shelf, wrap(v), axis=0)) for k, v in stems.items()}
     # an intensity layer should be heard: bring it to about 5 dB under the base
     if 0 in stems and 1 in stems:
         rel = 10 * np.log10((stems[1] ** 2).mean() / ((stems[0] ** 2).mean() + 1e-12) + 1e-12)

@@ -5,7 +5,7 @@ import { serve } from '../tools/serve.mjs';
 import { launch } from '../tools/browser.mjs';
 
 const port = 8471, all = process.argv.includes('--all'), phone = process.argv.includes('--phone');
-const server = await serve(port), browser = await launch({ args: ['--no-sandbox', '--mute-audio'] });
+const server = await serve(port), browser = await launch({ args: ['--no-sandbox', '--mute-audio', '--autoplay-policy=no-user-gesture-required'] });
 const page = await browser.newPage(), errors = [];
 page.on('pageerror', e => errors.push(e.message));
 page.on('console', m => { if (/audio:|Error/.test(m.text())) errors.push(m.text()); });
@@ -13,7 +13,7 @@ await page.route('**/blank', r => r.fulfill({ contentType: 'text/html', body: '<
 await page.goto(`http://127.0.0.1:${port}/blank`);
 
 const out = await page.evaluate(async ({ all, phone }) => {
-  const { createAudio } = await import('/games/shrek/audio/index.js'), M = await import('/games/shrek/audio/manifest.js');
+  const { createAudio } = await import('/games/shrek/audio/index.js'), F = await import('/games/shrek/audio/manifest.js'), M = { voice: F.VOICE, packs: F.PACKS, cues: F.CUES };
   const { readPack, clipBytes } = await import('/games/shrek/audio/pack.js'), V = await import('/games/shrek/engine/vocab.js');
   const wait = ms => new Promise(r => setTimeout(r, ms)), R = {}, log = [];
   const ctx = new AudioContext(); await ctx.resume();
@@ -50,7 +50,7 @@ const out = await page.evaluate(async ({ all, phone }) => {
     await A.load('trial'); await wait(300);
     ok('reverb follows the set', A.debug().space.kind === 'cathedral');
     A.sound('punch', { pos: [4, 1, 0] }); const [r, v] = await Promise.all([hear('sfx', 400), hear('verb', 400)]);
-    ok('effect is audible', r.m > 0.01, r.m.toFixed(3)); ok('effect pans right', r.r > r.l * 1.3, `${r.l.toFixed(3)} ${r.r.toFixed(3)}`); ok('reverb answers', v.m > 0.0005, v.m.toFixed(4));
+    ok('effect is audible', r.m > 0.01, r.m.toFixed(3)); ok('effect pans right', r.r > r.l * 1.3, `${r.l.toFixed(3)} ${r.r.toFixed(3)}`); ok('reverb answers under the dry sound', v.m > 0.0005 && v.m < r.m, v.m.toFixed(4));
     A.sound('ui_ok'); ok('interface sound', (await hear('ui', 300)).m > 0.005);
     let n = A.debug().played; walk = 2; await wait(2000); walk = 0; ok('footsteps follow movement', A.debug().played - n >= 3, `${A.debug().played - n}`);
     me.pos = [0, 0, 0]; me.warps++; await wait(100);
@@ -90,8 +90,22 @@ const out = await page.evaluate(async ({ all, phone }) => {
     ok('hush() clears everything', !A.debug().talking.length);
     A.unload(ch); ok('unload frees the chapter', !A.debug().packs.includes(ch));
   }
-  A.stopAll(); await wait(1200); clearInterval(loop);
-  ok('stopAll silences the mix', (await hear('lim', 300)).m < 0.003);
+  // consecutive sung lines keep time with each other
+  if (chs.length) {
+    const pk = readPack(await get(`voice/${chs[0]}.mp3`)), c = Object.values(pk.index.clips).find(c => c[2] > 2.5);
+    const clip = new Uint8Array(clipBytes(pk, c)), e = [0, clip.length, 1.2, 0, c[4], c[5], [], 1, '', [120, 0.1, 1.8]];
+    const j = new TextEncoder().encode(JSON.stringify({ ch: 'song', clips: { a: e, b: e } })), out = new Uint8Array(clip.length + j.length + 8);
+    out.set(clip); out.set(j, clip.length); new DataView(out.buffer).setUint32(out.length - 8, j.length, true); out.set([83, 72, 82, 75], out.length - 4);
+    const S = createAudio({ phone, manifest: { voice: { song: 1 }, packs: {}, cues: {} }, fetch: async () => out.buffer.slice(0) }); S.attach(ctx, ctx.destination);
+    await S.load('song'); await wait(300);
+    const l1 = { id: 'a', t: 0, dur: 1.2 }, l2 = { id: 'b', t: 0, dur: 1.2 };
+    S.say('song', l1); const t1 = S.debug().chain; ok('a song ducks the score deeply', S.debug().duck === S.tune.duckSungDb);
+    await wait(1200); l1.t = 1.2; S.hush(l1); await wait(200); S.say('song', l2);
+    const t2 = S.debug().chain; ok('the next sung line follows on the beat', t1 && Math.abs(t2 - t1 - 1.7) < 0.01, `${(t2 - t1).toFixed(3)}`);
+    S.dispose();
+  }
+  clearInterval(loop); A.stopAll(); await wait(1200);
+  const end = await hear('lim', 300); ok('stopAll silences the mix', end.m < 0.003, end.m.toFixed(4));
 
   // every clip decodes to the length it claims
   if (all) {

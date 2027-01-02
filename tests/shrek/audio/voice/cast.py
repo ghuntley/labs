@@ -24,7 +24,7 @@ VOICES = {
         'A 32-year-old American man with a clear, bright, medium-pitched baritone voice. Sociable, talkative and good-humoured, '
         'chatting quickly and easily with a friend, with a smile in his voice. Relaxed, natural conversational delivery.',
         "So here's the plan. You and me, the open road, and plenty of snacks. I packed extra, just in case. Trust me, this is going to be great.",
-        'expr1 fast1.2 play.8 bright.8 hum.6', acc='us', pace=1.12, tone='lively and upbeat',
+        'expr1 fast1.2 play.8 bright.8 hum.6', acc='us', pace=1.12, tone='lively and upbeat', temper=0.5,
         alt='An outgoing, witty American man in his early thirties with a warm, light, slightly husky tenor-baritone. A fast talker and a natural comedian, friendly and animated but speaking at a normal conversational volume.'),
     'fiona': V('f', 27, 220, 0,
         'A 27-year-old American woman with a clear, warm, mid-pitched voice. A poised, well-mannered princess with crisp, elegant diction '

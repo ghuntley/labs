@@ -103,10 +103,39 @@ export class Steps {
   }
 }
 
-// emitter -> [loop, gain, range]
+// emitter (or `stream`) -> [loop, gain, range]
 export const EMITTER_SOUNDS = {
   fire: ['loop_fire', 0.5, 1], campfire: ['loop_fire', 0.55, 1], hearth: ['loop_fire', 0.45, 0.8], torch: ['loop_torch', 0.25, 0.5],
   waterfall_mist: ['loop_falls', 0.7, 2.5], fountain: ['loop_fountain', 0.45, 1], ale_gush: ['loop_fountain', 0.6, 1], rain: ['loop_rain', 0.6, 3],
   flies: ['loop_flies', 0.3, 0.4], gnats: ['loop_flies', 0.15, 0.3], dragon_fire: ['loop_roarfire', 0.9, 3], lava_spatter: ['loop_lava', 0.5, 1.5],
   steam: ['loop_steam', 0.3, 0.8], magic_swirl: ['loop_magic', 0.5, 1.5], bubbles: ['loop_bubbles', 0.3, 0.6], drips: ['loop_drips', 0.3, 0.7],
+  stream: ['loop_fountain', 0.5, 1.6],
 };
+
+// Running water and lava in a set sound from the nearest point of each body: [{ id, name, o }].
+const WATER_SOUNDS = { stream: 'stream', river: 'stream', waterfall: 'waterfall_mist', lava: 'lava_spatter' };
+export function waterSounds(list, ear) {
+  const out = [];
+  (list || []).forEach((w, i) => {
+    const name = WATER_SOUNDS[w.kind]; if (!name || w.quiet) return;
+    let pos;
+    if (w.kind === 'waterfall') { if (w.to) pos = w.from ? w.to.map((v, k) => (v + w.from[k]) / 2) : w.to; }
+    else if (w.path?.length > 1) {
+      let best = Infinity; const P = w.path;
+      for (let k = 1; k < P.length; k++) {
+        const a = P[k - 1], b = P[k], az = a[a.length - 1], bz = b[b.length - 1], dx = b[0] - a[0], dz = bz - az;
+        const t = Math.max(0, Math.min(1, ((ear[0] - a[0]) * dx + (ear[2] - az) * dz) / (dx * dx + dz * dz || 1)));
+        const x = a[0] + dx * t, z = az + dz * t, d = Math.hypot(x - ear[0], z - ear[2]);
+        if (d < best) { best = d; pos = [x, a.length > 2 ? a[1] + (b[1] - a[1]) * t : w.y ?? ear[1], z]; }
+      }
+    } else if (w.kind === 'lava' && w.y !== undefined) {
+      let x = ear[0], z = ear[2];
+      if (w.area) { x = Math.max(w.area[0], Math.min(w.area[2], x)); z = Math.max(w.area[1], Math.min(w.area[3], z)); }
+      else if (w.disc) { const dx = x - w.disc[0], dz = z - w.disc[1], d = Math.hypot(dx, dz); if (d > w.disc[2]) { x = w.disc[0] + dx / d * w.disc[2]; z = w.disc[1] + dz / d * w.disc[2]; } }
+      else if (!waterOver([w], x, z)) return;
+      pos = [x, w.y, z];
+    }
+    if (pos) out.push({ id: 'w' + i, name, o: { pos, scale: 1 } });
+  });
+  return out;
+}

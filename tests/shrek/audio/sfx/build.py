@@ -6,12 +6,13 @@
 import argparse, json, os, sys
 import numpy as np, soundfile as sf
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [HERE, os.path.dirname(HERE)]
+from fetch import path
 import dsp, synth, packfile, manifest
 from dsp import SR, N
-from catalog import SOUNDS, LOOPS, AMB
-from fetch import path
+from catalog import SOUNDS, LOOPS, AMB, BUILT, HIT, SWING, HEAVY
 
-BASE, BED, PAD = -17.0, -24.0, .25
+BASE, BED, PAD, AMB_SEC = -17.0, -24.0, .25, 18
+ROARS = os.environ.get('ROARS', '/tmp/w/roars')
 
 
 def take(name, S, src):
@@ -26,14 +27,38 @@ def take(name, S, src):
     return out
 
 
+def voiced(name, n):
+    """Roars performed in Shrek's voice (produce.py roars), longest and loudest first."""
+    f = f'{ROARS}/sfx-{name}.zip'
+    if not os.path.exists(f): return []
+    sys.path.append(os.path.join(HERE, '../voice/kit')); import studio
+    m, takes, _ = studio.read(f); lo, hi = {'roar': (1.3, 4), 'roar_small': (.5, 1.8), 'growl': (.7, 3)}[name]
+    ok = [(t.get('A', 0) + .3 * t.get('sim', 0) - t.get('gap', 0), a) for t, a in zip(m['takes'], takes) if lo <= t['dur'] <= hi and not t.get('cut') and t.get('gap', 0) < .4]
+    return [dsp.trim(a, 35) for _, a in sorted(ok, key=lambda x: -x[0])[:n]]
+
+
 def effect(name, S, src):
-    res = []
-    for i, a in enumerate(take(name, S, src)):
+    res, to, got = [], BASE + S['db'], take(name, S, src)
+    own = voiced(name, S['n']) if S.get('own') else []
+    for i in range(max(len(got), len(own))):
+        a = got[i % len(got)] if got else own[i]
         if S.get('pitch'): a = dsp.pitch(a, S['pitch'])
         if S.get('cut') == 'bed': a = dsp.fade(a[:N(S['len'])], min(.25, S['len'] * .12), S['len'] * .3)
-        a = dsp.level(dsp.filt(a, 'high', 40 if S['db'] >= 0 else 90), BASE + S['db'])
-        for u, g, d in S.get('under', []): a = dsp.mix((a, 1, 0), (dsp.level(synth.LAYERS[u](i), BASE + S['db']), g, d))
-        res.append(dsp.fade(dsp.level(a, BASE + S['db']), .002, .03))
+        a = dsp.filt(a, 'high', 40 if S['db'] >= 0 or name in HEAVY else 90)
+        if own and got:   # the character's own voice in front, the beast behind it
+            v = dsp.level(dsp.filt(dsp.pitch(own[i % len(own)], -2), 'high', 70), to); a = dsp.level(dsp.balance(a, .4), to)
+            a = dsp.mix((v, 1, 0), (dsp.fade(a[:len(v) + N(.4)], .05, .5), S['own'], 0))
+        if name in HIT or name.startswith(('step', 'hoof')): a = dsp.prompt(a, .02 if name.startswith(('step', 'hoof')) else .03, 12)
+        elif name in SWING: a = dsp.prompt(a, SWING[name], 10)
+        elif S.get('cut') != 'bed': a = dsp.prompt(a, .08, 24)
+        most = S['len'] * 1.15
+        if len(a) > N(most): a = dsp.fade(a[:N(most)], 0, most * .25)
+        a = dsp.level(dsp.balance(a, .7 if name in HEAVY else .5), to)
+        at = dsp.onset(a, 10) if name in HIT or name == 'step_heavy' else 0
+        if S.get('deep'): a = dsp.mix((a, 1, 0), (dsp.fade(dsp.filt(dsp.pitch(a, -12), 'band', [60, 700])[:len(a)], .01, .4), S['deep'] * 1.5, 0))
+        if S.get('many'): a = dsp.mix((a, 1, 0), *[(dsp.pitch(a, k), .6, d) for k, d in ((-2.5, .05), (1.8, .09), (-1, .13), (3, .03))])
+        for u, g, d in S.get('under', []): a = dsp.mix((a, 1, 0), (dsp.level(np.asarray(synth.LAYERS[u](i), np.float32), to), g, d + at))
+        res.append(dsp.fade(dsp.settle(dsp.balance(a, .75 if name in HEAVY else .6), to), .002, .03))
     # too few distinct recordings: vary the ones there are
     k = 0
     while res and len(res) < min(S['n'], 3):
@@ -42,19 +67,23 @@ def effect(name, S, src):
 
 
 def bed(name, S, src, base):
-    got = take(name, S, src)
-    if not got: return None
-    a = got[0]; x = 1.5 if name in AMB else .6
-    if S.get('pitch'): a = dsp.pitch(a, S['pitch'])
-    a = dsp.filt(a, 'high', 35 if name in ('volcano', 'lava', 'dungeon', 'keep') else 60)
-    if name in AMB: a = dsp.even(a, 9)
-    sec = min(S['len'], len(a) / SR - x - .05)
-    a = dsp.level(a, base + S['db'])
+    x = .6 if name in LOOPS else 1.5; to = base + S['db']
+    if name in BUILT: sec = AMB_SEC; a = np.zeros(N(sec + x + .1), np.float32)
+    else:
+        got = take(name, S, src)
+        if not got: return None
+        a = got[0]
+        if S.get('pitch'): a = dsp.pitch(a, S['pitch'])
+        a = dsp.filt(a, 'high', 35 if name in HEAVY else 70)
+        if S.get('lp'): a = dsp.filt(a, 'low', S['lp'])
+        sec = min(min(S['len'], 6) if name in LOOPS else AMB_SEC, len(a) / SR - x - .05); a = a[:N(sec + x + .1)]
+        if name in AMB: a = dsp.even(a, 9)
+        a = dsp.settle(dsp.balance(a, .7 if name in HEAVY else .4, .2), to, 20, 16)
     for u, g in S.get('mix', []):
-        b = synth.LAYERS[u](sec + x + .1) if u in synth.LAYERS else bed(u, LOOPS[u], src)
+        b = synth.BEDS[u](len(a) / SR + .1) if u in synth.BEDS else bed(u, LOOPS[u], src, to) if u in LOOPS else bed(u, AMB[u], src, to)
         if b is None: continue
-        b = np.tile(b, len(a) // len(b) + 1)[:len(a)]; a = a + g * dsp.level(b, base + S['db'])
-    return dsp.loop(dsp.level(a, base + S['db']), sec, x)
+        b = np.tile(np.asarray(b, np.float32), len(a) // len(b) + 1)[:len(a)]; a = a + g * dsp.level(b, to)
+    return dsp.loop(dsp.settle(dsp.balance(a, .7 if name in HEAVY else .5, .2), to, 20, 16), sec, x)
 
 
 def padded(a): n = N(PAD); return np.concatenate([a[-n:], a, a[:n]])
@@ -80,8 +109,8 @@ def main():
         if not want(n): continue
         if n.startswith('amb_'): amb[n[4:]] = dsp.level(f(0), BED + g)
         elif lp: loops[n] = dsp.level(f(0), BASE - 3 + g)
-        else: fx[n] = [dsp.fade(dsp.level(dsp.trim(np.asarray(f(i), np.float32), 50), BASE + g), .001, .04) for i in range(k)]
-    for n, S in AMB.items():
+        else: fx[n] = [dsp.fade(dsp.settle(dsp.balance(dsp.trim(np.asarray(f(i), np.float32), 45), .7), BASE + g), .001, .04) for i in range(k)]
+    for n, S in {**AMB, **BUILT}.items():
         if want(n):
             b = bed(n, S, src, BED)
             if b is None: missing.append(n)
@@ -96,13 +125,13 @@ def main():
     for n in sorted(fx):
         idx[n] = []
         for x in fx[n]:
-            off, size, st = pk.add(packfile.mp3(np.concatenate([x, np.zeros(N(.03), np.float32)]), SR, 48)); idx[n].append([off, size, round(len(x) / SR, 3), st]); secs += len(x) / SR
+            off, size, st = pk.add(packfile.mp3(np.concatenate([x, np.zeros(N(.03), np.float32)]), SR, 40)); idx[n].append([off, size, round(len(x) / SR, 3), st]); secs += len(x) / SR
     for n in sorted(loops):
-        off, size, st = pk.add(packfile.mp3(padded(loops[n]), SR, 40)); idx[n] = [[off, size, round(len(loops[n]) / SR, 4), st, PAD]]
+        off, size, st = pk.add(packfile.mp3(padded(loops[n]), SR, 32)); idx[n] = [[off, size, round(len(loops[n]) / SR, 4), st, PAD]]
     print(f"sfx: {len(idx)} sounds, {secs:.0f}s, {pk.write(packfile.OUT + '/sfx.mp3', {'clips': idx}) / 1e6:.2f} MB")
     pk, idx = packfile.Pack(), {}
     for n in sorted(amb):
-        off, size, st = pk.add(packfile.mp3(padded(amb[n]), SR, 40)); idx[n] = [off, size, round(len(amb[n]) / SR, 4), st, PAD]
+        off, size, st = pk.add(packfile.mp3(padded(amb[n]), SR, 32)); idx[n] = [off, size, round(len(amb[n]) / SR, 4), st, PAD]
     print(f"amb: {len(idx)} beds, {pk.write(packfile.OUT + '/amb.mp3', {'clips': idx}) / 1e6:.2f} MB")
     manifest.write()
 

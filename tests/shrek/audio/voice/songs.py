@@ -164,16 +164,17 @@ def song(base=None, mark=None, tune=None, **k): return {**(base or {}), 'mark': 
 
 
 # DuLoc: a clockwork waltz in C, one bar to each foot.
-W = dict(bpm=200, meter=3, pulse=3, feel='lilt', hold=3, final=5, key='C', style='waltz', voices=[('cinderella', 0, 1), ('villagerf', -2, .55), ('townsman', -12, .4)])
+# `flow`: the next line carries straight on in time. `gap`: breath between phrases, in pulses.
+W = dict(bpm=200, meter=3, pulse=3, feel='lilt', hold=3, final=3, gap=.3, flow=True, key='C', style='waltz', voices=[('cinderella', 0, 1), ('villagerf', -2, .55), ('townsman', -12, .4)])
 # The same tune as the duloc cue.
 WA, WB = 'e5/C c5/C a4/F g4/C | f5/G7 b4/G7 e5/C c5/C', 'g4/C a4/Am f5/Dm b4/G | c5/F g4/C d5/G7'
 WR = 'e5/C c5/C e5/C c5/C'
 # Hood: a 6/8 musette in G.
-J = dict(bpm=104, meter=2, pulse=1, feel='lilt', hold=2, final=2, key='G', style='jig')
+J = dict(bpm=120, meter=2, pulse=1, feel='lilt', hold=2, final=2, gap=.3, flow=True, key='G', style='jig')
 MEN = [('merryman', 0, 1), ('man2', 2, .6), ('villager', -12, .6)]
 JA, JB = 'g3/G b3/Em d4/G | c4/C a3/Am f#3/D', 'b3/Em d4/G | '
 # The wedding party: soul-pop in B flat.
-E = dict(bpm=120, meter=4, pulse=1, feel='even', hold=1, final=1, key='Bb', style='party', flow=True)
+E = dict(bpm=120, meter=4, pulse=1, feel='even', hold=1, final=1, gap=.3, key='Bb', style='party', flow=True)
 
 SONGS = {
     'duloc/song.1': song(W, 'the BELL in the TOW-er goes DING-a-ling-DONG / we WIND up our KEYS and go MAR-ching a-LONG', WA),
@@ -181,18 +182,18 @@ SONGS = {
     'duloc/song.3': song(W, 'DING DONG DING DONG the GEARS go a-ROUND / no HAP-pi-er COGS in the LAND can be FOUND', WR + ' d5/G7 b4/G7 | c5/Am a4/F b4/G7 c5/C'),
     'duloc/song.4': song(W, "at NOON we all LAUGH at his LORD-ship's best JOKE / at ONE we re-PORT a-ny MUT-ter-ing FOLK", WA),
     'duloc/song.5': song(W, 'at TWO we all MEAS-ure how TALL he has GROWN / the MIGHT-i-est GI-ant that EV-er was KNOWN', WB + ' e5/C'),
-    'duloc/song.6': song(W, 'DING DONG DING DONG now STAND ve-ry STILL / and SMILE for your POR-trait / you MUST and you WILL', WR + ' a4/F b4/G | c5/Am d5/Dm | d5/G7 e5/C:7'),
+    'duloc/song.6': song(W, 'DING DONG DING DONG now STAND ve-ry STILL / and SMILE for your POR-trait / you MUST and you WILL', WR + ' a4/F b4/G | c5/Am d5/Dm | d5/G7 e5/C:7', flow=False),
     'merrymen/song.1': song(J, 'if a DAM-sel is CAUGHT in a JAM / she has ON-ly to CALL here i AM', JA),
-    'merrymen/song.2': song(J, 'i SWING down on a VINE / LOO-king TER-ri-bly FINE', JB + 'c4/C d4/D e4/C', final=2),
+    'merrymen/song.2': song(J, 'i SWING down on a VINE / LOO-king TER-ri-bly FINE', JB + 'c4/C d4/D e4/C:3'),
     'merrymen/song.3': song(J, 'then he CHAR-ges for LOD-ging and HAM', 'c4/C a3/D7 g3/G', voices=MEN),
     'merrymen/song.4': song(J, "there's a SUR-charge for O-gres my DEAR / and a TAX on hys-TER-i-cal FEAR", JA),
-    'merrymen/song.5': song(J, 'for one KISS on your GLOVE / i take PAY-ment in LOVE', JB + 'c4/Am e4/C'),
+    'merrymen/song.5': song(J, 'for one KISS on your GLOVE / i take PAY-ment in LOVE', 'b3/Em d4/G | c4/Am e4/C'),
     'merrymen/song.6': song(J, 'plus the DEED to your CAS-tle each YEAR', 'c4/C a3/D7 g3/G', voices=MEN),
-    'merrymen/song.7': song(J, 'so pre-PARE you great LUMP for the SHOW / i shall FELL you with ONE migh-ty BLOW', 'b3/G d4/Bm e4/C | d4/G e4/C g4/G', bpm=118),
-    'merrymen/song.8': song(J, 'with a LUNGE and a TWIRL / i will DAZ-zle ze GIRL / and my GLO-ri-ous LE-gend WILL', 'b3/Em d4/G | c4/Am e4/C | d4/G e4/C g4/D7sus4:1.5', bpm=118, cut=True),
-    'everafter/song.1': song(E, "GRAB a PART-ner SHAKE the FLOOR / NO-bo-dy's LONE-some A-ny MORE", 'd4/Bb f4 eb4/F7 c4 | d4/Gm7 f4 eb4/Eb d4/Bb'),
-    'everafter/song.2': song(E, "O-gres DON-keys DRA-gons TOO / this odd FAM-ily's HERE for YOU", 'f4/Bb g4/Gm7 g4/Eb d4/Bb | eb4/Eb:2 f4/F7 f4/Bb'),
-    'everafter/song.3': song(E, 'HERE for YOU / HERE for YOU', 'g4/Eb f4/Bb:3 | eb4/F7 d4/Bb:3', voices=[('villager', -12, .9), ('villagerf', 0, .8), ('man2', -12, .7), ('cinderella', 0, .6)]),
+    'merrymen/song.7': song(J, 'so pre-PARE you great LUMP for the SHOW / i shall FELL you with ONE migh-ty BLOW', 'b3/G d4/Bm e4/C | d4/G e4/C g4/G', db=1),
+    'merrymen/song.8': song(J, 'with a LUNGE and a TWIRL / i will DAZ-zle ze GIRL / and my GLO-ri-ous LE-gend WILL', 'b3/Em d4/G | c4/Am e4/C | d4/G e4/C g4/D7sus4:1.5', db=1, cut=True, flow=False),
+    'everafter/song.1': song(E, "GRAB a PART-ner SHAKE the FLOOR / NO-bo-dy's LONE-some A-ny MORE", 'd4/Bb f4 eb4/F7 c4:3 | d4/Gm7 f4 eb4/Eb d4/Bb:3'),
+    'everafter/song.2': song(E, "O-gres DON-keys DRA-gons TOO / this odd FAM-ily's HERE for YOU", 'f4/Bb g4/Gm7 g4/Eb d4/Bb:3 | eb4/Eb:2 f4/F7 f4/Bb:3'),
+    'everafter/song.3': song(E, 'HERE for YOU / HERE for YOU', 'g4/Eb f4/Bb:3 | eb4/F7 d4/Bb:3', voices=[('man2', -12, .9), ('villagerf', 0, .8), ('villager', -12, .7), ('cinderella', 0, .6)]),
     'everafter/song.4': song(E, 'KICK up MUD and SHAKE the GROUND / HAP-pi-est SWAMP for MI-les a-ROUND', 'eb4/Eb g4 f4/Bb d4 | f4/Gm7 g4/Eb f4/F7:2 f4/Bb:4', flow=False),
     'objection/pep.5': song(dict(bpm=84, meter=4, pulse=1, feel='swing', hold=2, final=4, key='Eb', style='soul'),
                             'then GIVE her a LIT-tle SU-gar / GIVE her a LIT-tle SOUL / oh YEAH', 'bb3/Eb g3 c4/Ab | c4/Cm bb3/Bb g3/Eb | eb4+f4+g4+f4+eb4/Eb'),
@@ -202,15 +203,15 @@ SONGS = {
                            'NO-bo-dy WALKS be-SIDE me NOW / NO-bo-dy CALLS my NAME / but a FEL-la NEEDS a FRIEND', 'a3/Am c4 b3/G a3/F | c4/Am e4 d4/G:3 | e4/C f4/Dm e4/Am'),
     'tagalong/outside.3': song(dict(bpm=80, meter=4, pulse=1, feel='even', hold=2, final=3, key='A', mode='min', style='lonely', wobble=1, db=-5),
                                'NO-bo-dy WALKS be-SIDE me NOW', 'a3/Am c4 b3/G a3/F'),
-    'songbird/duel.1': song(bpm=100, key='G', style='air', notes='g4:.5 b4:.5 d5:1.5 r:.5 d5:.5 b4:.5 a4:2', ch='G | D'),
-    'songbird/duel.2': song(bpm=100, key='G', style='air', notes='b4:.5 d5:.5 g5:1.5 r:.5 g5:.5 e5:.5 c5+e5:1+1', ch='Em | C'),
-    'songbird/duel.3': song(bpm=100, key='G', style='air', notes='d5:.5 f#5:.5 a5:1 r:.5 e5:.5 g5:.5 a5+b5+c6:.5+.5+2.5', ch='D:3.5 C:3.5'),
-    'songbird/duel.4': song(bpm=100, key='G', style='air', notes='b5+c6:.4+5.5', ch='C:8'),
+    'songbird/duel.1': song(bpm=112, key='C', style='air', notes='e4:.5 g4:.5 c5:1.5 r:.5 c5:.5 g4:.5 g4:1.5', ch='C:4 | G:4'),
+    'songbird/duel.2': song(bpm=112, key='C', style='air', notes='g4:.5 c5:.5 e5:1.5 r:.5 e5:.5 c5:.5 a4+c5:.75+1.25', ch='C:4 | F:4'),
+    'songbird/duel.3': song(bpm=112, key='C', style='air', notes='b4:.5 d5:.5 g5:1 r:.5 c5:.5 e5:.5 f5+g5+a5:.5+.5+2.5', ch='G:2.5 C:1.5 F:4'),
+    'songbird/duel.4': song(bpm=100, key='C', style='air', notes='a5+c6:.4+9', ch='F:10', held=True),
 }
 DEFAULT = {'f': dict(bpm=100, meter=4, key='C', style='air', range=(60, 72)), 'm': dict(bpm=100, meter=4, key='C', style='travel', range=(50, 62))}
 
 
-def compose(key, line, g='m', strict=False):
+def compose(key, line, g='m', strict=False, room=.8):
     """-> dict(notes=[(sec, len, midi, phonemes, kind, word, index)], beats, prog, S, grid, lead)"""
     S = SONGS.get(key); ph = scan(line['text']); flat = [s for p in ph for s in p]; grid = None
     try:
@@ -226,6 +227,10 @@ def compose(key, line, g='m', strict=False):
         grid, prog = auto(ph, S)
     spb = 60 / S['bpm']; meter = S.get('meter', 4); lead = prog[0].t
     end = grid[-1][0] + grid[-1][1]; total = lead + -(-(end - lead - 1e-6) // meter) * meter
+    if S.get('flow'):   # leave room for the next line's upbeat
+        over = end - (total - room / spb)
+        if over > 0:
+            t, d, *rest = grid[-1]; grid[-1] = (t, max(d * .4, d - over), *rest)
     prog[-1].d = total - prog[-1].t
     notes = [(t * spb, d * spb, p, s['ph'], k, s['w'], s['i']) for t, d, p, k, s in grid]
     return dict(notes=notes, beats=total, prog=prog, S=S, grid=grid, lead=lead)

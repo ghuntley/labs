@@ -13,7 +13,7 @@ D = os.environ.get('SFX_HOME', '/tmp/sfx')
 HERE = os.path.dirname(os.path.abspath(__file__))
 ALL = {**SOUNDS, **LOOPS, **AMB}
 # Nothing that may carry someone else's work, and nothing modern for a fairy tale.
-BAN = r'shrek|disney|pixar|dreamworks|nintendo|mario|zelda|minecraft|roblox|fortnite|sonic|star wars|harry potter|game rip|ripped|from the (movie|film|game)|movie clip|film clip|youtube|tiktok|meme|copyright|8.?bit|chiptune|retro|sci.?fi|laser|robot|gunshot|car |traffic|airplane|helicopter'
+BAN = r'shrek|disney|pixar|dreamworks|nintendo|mario|zelda|minecraft|roblox|fortnite|sonic|star wars|harry potter|game rip|ripped|from the (movie|film|game)|movie clip|film clip|youtube|tiktok|meme|copyright|8.?bit|chiptune|retro|sci.?fi|laser|robot|gunshot|car |traffic|airplane|helicopter|cloverfield|godzilla|cursing|swearing|coke snort|nova'
 
 
 def curl(url, path=None, upto=0):

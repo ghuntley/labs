@@ -139,11 +139,11 @@ def sting_win(i):
 def bell_(i): return reverb(mix((inst('bells', [(0, 1, 67 + 5 * i, .9)], 3), 1, 0), (bell(55 + 5 * i, 3, 1.5), .3, 0)), 1.5, .2)
 MADE['bell'] = MADE.pop('bell_')
 @made(-3)
-def gong(i): return hit('gong', 1, 0, 4.5)
+def gong(i): return hit('gong', 1, 0, 3.8)
 @made(-4)
 def trumpet(i): return reverb(inst('tpt', [(0, .1, 67, .9), (.12, .1, 67, .9), (.24, .1, 72, .9), (.36, .7, 76, 1)], .4), 1, .2)
 @made(-5, 3)
-def drum(i): return mix((hit(['taiko', 'frame', 'taiko2'][i], .9, 0, .7), 1, 0), (hit('frame2', .8, 0, .4), .4, 0))
+def drum(i): return mix((hit(['taiko', 'frame', 'taiko2'][i], .9, 3, .7), 1, 0), (hit('frame2', .8, 2, .4), .8, 0))
 @made(-5)
 def cymbal(i): return hit('crash', .9, 0, 2.5)
 
@@ -164,15 +164,15 @@ def nose_grow(i):
 @made(-8, 2)
 def jump(i): return att(mix((band_sweep(.28, 500, 2200, .8, i) * shape(.28, .35), 1, 0), (glide(sweep(180 + 30 * i, 420, .18)) * dec(.18, 14), .12, 0)))
 @made(-2)
-def bird_pop(i): return mix((explosion_core(.7), 1, 0), (pop(2), .8, 0), (filt(noise(1.2, 4), 'band', [2000, 7000]) * dec(1.2, 4) * (.6 + .4 * np.sin(2 * np.pi * 11 * T(1.2))), .08, .25))
+def bird_pop(i): return mix((explosion_core(.7), .8, 0), (pop(2), 1.2, 0), (filt(noise(1.2, 4), 'band', [2000, 7000]) * dec(1.2, 4) * (.6 + .4 * np.sin(2 * np.pi * 11 * T(1.2))), .08, .25))
 @made(-4)
 def heartbeat(i):
-    b = lambda: tone(sweep(90, 45, .25), .25, 16, ((1, 1), (2, .3)))
+    b = lambda: tone(sweep(120, 55, .25), .25, 16, ((1, 1), (2, .5), (3, .25)))
     return mix((b(), 1, 0), (b(), .7, .24))
 @made(-14, 4)
 def step_tiny(i): return mix((tone(sweep(900 + 150 * i, 600, .04), .04, 90, ((1, 1), (2.3, .4))), 1, 0), (filt(noise(.02, i), 'band', [2000, 6000]) * dec(.02, 250), .4, 0))
 @made(-1, 3)
-def step_giant(i): return mix((sub(i), 1, 0), (filt(noise(.6, i), 'low', 400) * dec(.6, 9), .8, 0), (filt(noise(.5, i + 9), 'band', [800, 3000]) * dec(.5, 12), .08, .03))
+def step_giant(i): return mix((sub(i), .7, 0), (norm(filt(noise(.6, i), 'band', [120, 700]) * dec(.6, 9)), 1, 0), (norm(filt(noise(.5, i + 9), 'band', [800, 3000]) * dec(.5, 12)), .25, .03))
 @made(-9, 4)
 def step_flesh(i): return filt(mix((tone(sweep(160 + 20 * i, 90, .12), .12, 30), 1, 0), (filt(noise(.1, i), 'band', [300, 1500]) * dec(.1, 40), .5, 0)), 'low', 2000)
 MADE['step.flesh'] = MADE.pop('step_flesh')
@@ -198,13 +198,37 @@ def transform(i):
 
 
 # ------------------------------------------------------------ layers and beds
-def sub(i=0): return tone(sweep(85 - 6 * i, 32, .9, .5), .9, 5, ((1, 1), (2, .25)))
+def sub(i=0): return tone(sweep(110 - 6 * i, 40, .8, .5), .8, 6, ((1, 1), (2, .4), (3, .15)))
 def rumble_s(i=0): return norm(filt(noise(2.6, 20 + i), 'low', 160, 3)) * shape(2.6, .2)
-def explosion_core(sec=1.0): return mix((sub(0), 1, 0), (filt(noise(sec, 8), 'low', 2500) * dec(sec, 7), .8, 0))
+def explosion_core(sec=1.0): return mix((sub(0), .5, 0), (norm(filt(noise(sec, 8), 'band', [200, 4000]) * dec(sec, 9)), 1, 0))
 def drone(sec=24):
     t = T(sec); return norm(filt(noise(sec, 31), 'low', 140, 3) * (.7 + .3 * np.sin(2 * np.pi * t / 8)) + .05 * np.sin(2 * np.pi * 55 * t))
 def air(sec=24): return norm(filt(filt(noise(sec, 32), 'low', 500, 2), 'high', 80))
-LAYERS = {'sub': sub, 'rumble_s': rumble_s, 'drone': drone, 'air': air}
+LAYERS = {'sub': sub, 'rumble_s': rumble_s}
+
+
+def gust(sec=24):
+    """Wind moaning through stone."""
+    t = T(sec); r = np.random.default_rng(33); out = np.zeros(len(t))
+    for f, q, k in ((300, .5, .07), (520, .25, .11), (900, .15, .05), (180, .8, .09)):
+        out += norm(filt(noise(sec, int(f)), 'band', [f * (1 - q), f * (1 + q)])) * (.55 + .45 * np.sin(2 * np.pi * k * t + r.uniform(0, 6))) * (1 if f < 600 else .4)
+    return norm(out)
+
+
+def hall(sec=24):
+    t = T(sec); return norm(norm(filt(filt(noise(sec, 34), 'low', 350, 2), 'high', 60)) + .3 * norm(filt(noise(sec, 35), 'band', [400, 1200])) * (.7 + .3 * np.sin(2 * np.pi * .08 * t)))
+
+
+def blaze_bed(sec=8):
+    t = T(sec); x = filt(noise(sec, 41), 'low', 900, 2) * (.75 + .25 * np.sin(2 * np.pi * 7 * t + 3 * np.sin(2 * np.pi * 1.3 * t)))
+    return norm(x) + .5 * norm(filt(noise(sec, 51), 'low', 150, 3)) + .12 * norm(filt(noise(sec, 61), 'high', 3000))
+
+
+def breeze(sec=24):
+    t = T(sec); return norm(norm(filt(noise(sec, 36), 'band', [200, 1400])) * (.7 + .3 * np.sin(2 * np.pi * .09 * t)) + .25 * norm(filt(noise(sec, 37), 'band', [1500, 5000])) * (.5 + .5 * np.sin(2 * np.pi * .13 * t + 1)))
+
+
+BEDS = {'breeze': breeze, 'drone': drone, 'air': air, 'gust': gust, 'hall': hall, 'blaze': blaze_bed}
 
 
 def shimmer(sec, seed=0, dense=1.0):
@@ -217,4 +241,23 @@ def shimmer(sec, seed=0, dense=1.0):
 @made(-8, 1, True)
 def loop_magic(i): return dsp.loop(shimmer(7, 3, 2), 6, 1)
 @made(0, 1, True)
-def amb_magic(i): return dsp.loop(reverb(shimmer(24, 4), 2, .4)[N(1):], 21, 1.5)
+def amb_magic(i): return dsp.loop(reverb(shimmer(21, 4), 2, .4)[N(1):], 18, 1.5)
+
+
+def thump(i=0): return tone(sweep(180 + 10 * i, 65, .16, .6), .16, 24, ((1, 1), (2, .3)))
+def knock(i=0): return mix((wood(67 + 2 * i, .3), 1, 0), (tone(sweep(500, 260, .15), .15, 25), .6, 0))
+def zip_(i=0): return band_sweep(.3, 3500, 1200, .4, i) * shape(.3, .2)
+def glint(i=0): return sparkle(.3, 5, 88, 103, 20 + i)
+def clatter(i=0):
+    r = np.random.default_rng(i); return mix(*[(tone(r.uniform(150, 700), .15, 35, ((1, 1), (2.7, .5))), r.uniform(.3, 1) * (1 - k / 12), k * .06 + r.uniform(0, .04)) for k in range(10)])
+def blaze(i=0):
+    t = T(2.6); return blaze_bed(2.6 + i)[N(i):] * np.minimum(1, t / .15) * np.minimum(1, (2.6 - t) / .8)
+def flap(i=0): return band_sweep(.7, 900, 180, .8, 70 + i) * shape(.7, .3)
+LAYERS.update(flap=flap, thump=thump, knock=knock, zip=zip_, glint=glint, clatter=clatter, blaze=blaze)
+
+
+@made(-5, 2)
+def slip(i):
+    """A slide whistle scooting upward, over a skid."""
+    t = T(.55); f = sweep(500 + 100 * i, 1900, .55, 1.4) * (1 + .02 * np.sin(2 * np.pi * 12 * t))
+    return att(mix((glide(f, ((1, 1), (2, .1))) * shape(.55, .3), .6, 0), (norm(band_sweep(.4, 1500, 3000, .5, i)) * shape(.4, .3), .5, 0)))

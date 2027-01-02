@@ -22,7 +22,7 @@ midi = lambda f: 69 + 12 * np.log2(np.maximum(f, 1) / 440)
 ph_of = lambda ph: 'en_' + '-'.join(ph)
 
 # Where each voice sings comfortably (MIDI), and how far under the voice the backing sits.
-CENTRE = {'donkey': 59, 'fiona': 69, 'hood': 58, 'cinderella': 70, 'villagerf': 64, 'townsman': 58, 'merryman': 57, 'man2': 58, 'villager': 52}
+CENTRE = {'donkey': 59, 'fiona': 69, 'hood': 58, 'cinderella': 70, 'villagerf': 62, 'townsman': 60, 'merryman': 58, 'man2': 53, 'villager': 52}
 UNDER = {'waltz': 9, 'jig': 9, 'party': 7, 'soul': 10, 'travel': 12, 'ballad': 11, 'lonely': 16, 'air': 15}
 PRACTICE = [("come:0:1 and:2:0.5 sing:4:1.5 with:5:0.5 me:7:2 _::0.5 the:4:0.5 light:5+7:1+1 is:9:0.5 shining:7+5:1+1 over:4+2:1+1 all:0:2.5", .4),
             ("oh:0:1 sing:-3:0.5 a:-1:0.5 new:0:1 song:4:1.5 _::0.5 let:2:0.5 the:0:0.5 morning:2+4:1+1 rise:7+5:1.5+1 and:4:0.5 fill:5:1 our:4:0.5 hearts:2:1 with:0:0.5 joy:-1+0:1+2", .42)]
@@ -94,6 +94,7 @@ def best(ref, seg, text, seed, tries=3, steps=16):
 
 
 def keep(path, a, seg):
+    a = master.fit(a, max(len(a), int((seg['time'][1] / 1000 + .05) * SR)))
     sf.write(path + '.wav', a / (np.abs(a).max() + 1e-6) * .8, SR, subtype='PCM_16'); json.dump([seg], open(path + '.json', 'w'))
 
 
@@ -187,11 +188,10 @@ def voice_part(v, refs, R, notes, total, text, seed, tries):
 
 
 def backing(S):
-    st = S['S'].get('style', 'air')
-    if S['S'].get('flow'): S = dict(S, beats=S['beats'] + 4, prog=S['prog'] + [score.Chord(S['prog'][-1].name, S['beats'], 4)])   # runs on under the next line
+    st = S['S'].get('style', 'air'); meter = S['S'].get('meter', 4)
+    if S['S'].get('flow'): S = dict(S, beats=S['beats'] + meter, prog=S['prog'] + [score.Chord(S['prog'][-1].name, S['beats'], meter)])   # runs on under the next line
     c = songs.accompany(S)
-    if S['S'].get('flow'): pass
-    elif st in ('waltz', 'jig', 'party', 'soul', 'travel', 'ballad') and not S['S'].get('cut'):
+    if st in ('waltz', 'jig', 'party', 'soul', 'travel', 'ballad') and not S['S'].get('cut') and not S['S'].get('flow'):
         # land on the last stressed note with one ringing chord
         P = S['S'].get('pulse', 1); on = lambda t: abs((t - S['lead']) / P - round((t - S['lead']) / P)) < 1e-3
         end = max(t for t, d, p, k, s in S['grid'] if k == 2 and on(t)) - S['lead']
@@ -210,16 +210,24 @@ def backing(S):
     return soxr.resample(m, score.SR, SR).astype(np.float32)
 
 
-def sing(ch, l, refs, R, out, again=False):
+def upbeat(ch, l):
+    """Seconds of upbeat before the first downbeat of a sung line."""
+    S = songs.compose(f"{ch}/{l['id']}", l, VOICES[role(l['who'])['voice']]['g'])
+    return S['lead'] * 60 / S['S']['bpm'] - S['notes'][0][0] + .08
+
+
+def sing(ch, l, refs, R, out, again=False, after=None):
     name = f"{ch}/{l['id']}"; v0 = role(l['who'])['voice']; key = D.key_of(l, v0)
     S = songs.compose(name, l, VOICES[v0]['g']); o = S['S']; st = o.get('style', 'air'); spb = 60 / o['bpm']
+    flow = bool(o.get('flow') and after); room = upbeat(ch, after) if flow else 0
+    if flow: S = songs.compose(name, l, VOICES[v0]['g'], room=room + .05)
     voices = [x for x in o.get('voices', [(v0, 0, 1)]) if x[0] in R] or [(v0, 0, 1)]
-    stamp = hashlib.sha1(json.dumps([S['notes'], o, [R[v]['h'] for v, *_ in voices], 3], default=str).encode()).hexdigest()[:12]
+    stamp = hashlib.sha1(json.dumps([S['notes'], o, [R[v]['h'] for v, *_ in voices], room, 4], default=str).encode()).hexdigest()[:12]
     if not again and os.path.exists(f'{out}/{key}.json') and json.load(open(f'{out}/{key}.json')).get('stamp') == stamp: return
     t0 = time.time()
     # room before the first note for the model; trimmed away afterwards
     shift = PAD + .1; notes = [(t + shift, *rest) for t, *rest in S['notes']]
-    end = notes[-1][0] + notes[-1][1]; total = end + 2.5
+    end = notes[-1][0] + notes[-1][1]; total = max(end, S['beats'] * spb + shift) + 2.5
     text = '' if st == 'air' and o.get('notes') else l['text']
     seed = zlib.crc32(name.encode()) % 10000; mix = np.zeros(int(total * SR) + SR, np.float32); lead = None; facts = []
     for n, (v, steps, g) in enumerate(voices):
@@ -238,12 +246,15 @@ def sing(ch, l, refs, R, out, again=False):
     full = vox.copy(); m = min(len(b), len(full) - i); full[i:i + m] += b[:m]
     start = int((notes[0][0] - .08) * SR)
     beat = S['lead'] * spb + shift - start / SR
-    dur = (end - start / SR) + (0 if o.get('cut') else .1)
-    if st == 'party':   # sung over a rhythm game: fill whole bars so that the next line follows in time
-        bars = -(-(end - start / SR - beat - .3) // (4 * spb)); dur = beat + bars * 4 * spb - (.3 if o.get('flow') else 0)
+    dur = (end - start / SR) + (0 if o.get('cut') else .1); sync = {}
     if o.get('cut'): stop = int(end * SR); fade = int(.012 * SR)
-    elif o.get('flow'): stop = min(len(full), start + int((dur + .3 + .5) * SR)); fade = int(.5 * SR)
-    else: stop = min(len(full), int((end + (.9 if st in ('ballad', 'air', 'soul', 'lonely') else .6)) * SR)); fade = int(.4 * SR)
+    elif flow:
+        # The game should ask for the next line a little before it is due; the mixer then starts it on the beat.
+        nxt = beat + (S['beats'] - S['lead']) * spb; dur = nxt - room - .4; sync = {'bpm': o['bpm'], 'beat': round(beat, 3), 'next': round(nxt, 3)}
+        stop = min(len(full), start + int((nxt + .5) * SR)); fade = int(.5 * SR)
+    else:
+        if st in ('waltz', 'jig', 'party'): sync = {'bpm': o['bpm'], 'beat': round(beat, 3), 'next': 0}
+        stop = min(len(full), int((end + (.9 if st in ('ballad', 'air', 'soul', 'lonely') else .6)) * SR)); fade = int(.4 * SR)
     full = master.limit(master.level(full[start:stop], master.TARGET + 1 + o.get('db', 0)))
     full[-fade:] *= np.linspace(1, 0, fade); full[:120] *= np.linspace(0, 1, 120)
     dry = lead[start:stop]
@@ -251,16 +262,18 @@ def sing(ch, l, refs, R, out, again=False):
     for t, d, p, ph, k, w, wi in notes:
         s = spans.setdefault(wi, [t - start / SR, 0]); s[1] = t + d - start / SR
     sf.write(f'{out}/{key}.wav', full, SR, subtype='PCM_16'); sf.write(f'{out}/{key}.dry.wav', dry, SR, subtype='PCM_16')
-    json.dump({'line': name, 'stamp': stamp, 'dur': round(dur, 2), 'spans': [[round(a, 3), round(b, 3)] for _, (a, b) in sorted(spans.items())], 'parts': facts, **({'bpm': o['bpm'], 'beat': round(beat, 3)} if st == 'party' else {})}, open(f'{out}/{key}.json', 'w'))
+    json.dump({'line': name, 'stamp': stamp, 'dur': round(dur, 2), 'spans': [[round(a, 3), round(b, 3)] for _, (a, b) in sorted(spans.items())], 'parts': facts, **sync, **({'held': 1} if o.get('held') else {})}, open(f'{out}/{key}.json', 'w'))
     f = facts[0]; print(f"{name:20} {dur:4.1f}s hit {f['hit']:.2f} cer {f['cer']:.2f} ({time.time() - t0:.0f}s) {f['heard']}", flush=True)
 
 
 if __name__ == '__main__':
     ap = argparse.ArgumentParser(); ap.add_argument('refs'); ap.add_argument('src'); ap.add_argument('--out', default='/tmp/w/songs'); ap.add_argument('--only'); ap.add_argument('--again', action='store_true')
-    a = ap.parse_args(); WORK = a.out + '/work'; os.makedirs(WORK, exist_ok=True)
+    a = ap.parse_args(); lips.fetch(); WORK = a.out + '/work'; os.makedirs(WORK, exist_ok=True)
     if not os.path.exists(MODEL):
         subprocess.run(['curl', '-fsSL', '--retry', '5', '-o', MODEL + '.part', 'https://huggingface.co/audio-cpp/SoulX-Singer-GGUF/resolve/main/SoulX-Singer-GGUF/soulx-singer-q8_0.gguf'], check=True); os.replace(MODEL + '.part', MODEL)
     R = json.load(open(a.refs + '/refs.json'))
     for ch, L in produce.chapters(a.src):
-        for l in L:
-            if produce.sung(l) and (not a.only or any(f"{ch}/{l['id']}".startswith(x) for x in a.only.split(','))): sing(ch, l, a.refs, R, a.out, a.again)
+        for i, l in enumerate(L):
+            if produce.sung(l) and (not a.only or any(f"{ch}/{l['id']}".startswith(x) for x in a.only.split(','))):
+                nx = L[i + 1] if i + 1 < len(L) and produce.sung(L[i + 1]) else None
+                sing(ch, l, a.refs, R, a.out, a.again, nx)

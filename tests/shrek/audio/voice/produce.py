@@ -2,8 +2,10 @@
 """Plans recording jobs for kit/studio.py and gathers the chosen takes.
 
   produce.py plan QUEUE LINES [--only ch,ch] [--round N]   queue every line not yet recorded or queued
+  produce.py refresh QUEUE LINES                           rewrite queued jobs nobody has recorded yet
   produce.py review QUEUE LINES [--bad] [--only ch,ch]     list the chosen takes
   produce.py retake QUEUE LINES [--round N] [--feel F] [--most N]   queue again what fell short
+  produce.py roars QUEUE LINES                             queue wordless roars in Shrek's voice for the sound effects
   produce.py rebase QUEUE LINES                            store each voice's resting delivery in refs.json
 
 LINES is a folder of <chapter>.json files ({chapter, lines: [{id, who, text, mood, power, dir, ...}]}).
@@ -90,6 +92,19 @@ def plan(q, src, only=None, rnd=0):
         c = sum(studio.cost(j) for j in new); total += c
         print(f'{ph}: {len(new)} jobs, {c / 60:.1f} min')
     print(f'{total / 60:.1f} min queued')
+
+
+def refresh(q, src):
+    refs = json.load(open(q + '/refs/refs.json')); P = picks(); new = {}
+    for ch, L in chapters(src):
+        for l in L:
+            if not sung(l):
+                for j in jobs_for(l, ch, refs, 0, P): new.setdefault(j['id'], j)
+    for f in sorted(glob.glob(q + '/jobs/b*.json')):
+        have = studio.ls(f"{q}/out/{os.path.basename(f)[:-5]}"); J = json.load(open(f))
+        J = [j if j['id'] + '.zip' in have or j['id'] not in new else {**{k: v for k, v in new[j['id']].items() if k != 'desc'}, 'tv': j.get('tv'), 'grp': j.get('grp')} for j in J]
+        studio.put(f, json.dumps(J).encode())
+        print(os.path.basename(f), f"{sum(studio.cost(j) for j in J if j['id'] + '.zip' not in have) / 60:.1f} min left")
 
 
 def meta(f):
@@ -194,11 +209,28 @@ def retake(q, src, rnd=1, feel=-0.3, most=150, only=None):
     print(f"{len(out)} of {len(need)} lines, {sum(studio.cost(j) for j in out) / 60:.1f} min queued")
 
 
+ROARS = {'roar': ['[a huge, deep, ferocious roar] Raaaaaargh!', '[bellowing at the top of your lungs] Grrraaaaaah!', 'Direction: a long, terrifying ogre roar from deep in the chest. Line: Rrraaaaawwwr!',
+                  '[roaring furiously] Aaaaaargh!', '[monstrous roar] Rrrraaaaarrr!', 'Direction: roar like a great beast scaring off a mob, long and loud. Line: Raaaaaagh!'],
+         'roar_small': ['[a short angry roar] Raargh!', '[barking a fierce growl] Grah!', '[short ferocious roar] Raaah!', '[gruff bellow] Hraagh!'],
+         'growl': ['[low rumbling growl] Grrrrrr.', '[menacing growl deep in the throat] Grrrrrrrr.', '[irritated growl] Hrrrrrrm.', '[growling] Grrrr.']}
+
+
+def roars(q):
+    out = []
+    for name, takes in ROARS.items():
+        j = D.job({'id': name, 'who': 'shrek', 'text': 'Argh!', 'mood': 'furious', 'power': 1, 'dir': 'Roaring.'}, 'sfx'); j.pop('desc')
+        j.update(id='sfx-' + name, takes=[{'text': t, 'seed': 900 + i} for i, t in enumerate(takes)], min=len(takes), noise=1, exp=2.0 if name == 'roar' else 1.2, cap=6, floor=-9, grp='shrek')
+        out.append(j)
+    studio.put(f'{q}/jobs/b02y-roars.json', json.dumps(out).encode())
+
+
 if __name__ == '__main__':
     ap = argparse.ArgumentParser(); ap.add_argument('cmd'); ap.add_argument('q'); ap.add_argument('src')
     ap.add_argument('--only'); ap.add_argument('--round', type=int, default=0); ap.add_argument('--bad', action='store_true'); ap.add_argument('--feel', type=float, default=-0.3); ap.add_argument('--most', type=int, default=150)
     a = ap.parse_args()
     if a.cmd == 'plan': plan(a.q, a.src, a.only, a.round)
+    elif a.cmd == 'roars': roars(a.q)
+    elif a.cmd == 'refresh': refresh(a.q, a.src)
     elif a.cmd == 'review': review(a.q, a.src, a.bad, a.only)
     elif a.cmd == 'retake': retake(a.q, a.src, a.round or 1, a.feel, a.most, a.only)
     elif a.cmd == 'rebase': studio.put(a.q + '/refs/refs.json', json.dumps(gather(a.q, a.src, 'none')[1]).encode())

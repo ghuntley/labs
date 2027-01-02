@@ -1,7 +1,7 @@
 // How each sound behaves in the mix. Levels are baked into the recordings; this is behaviour.
 // ui: interface bus, no reverb, plays while paused.  fixed: never varied.  big: ducks the music.
 // far: carries further.  streak: climbs a scale when repeated.  tonal: tuned to the score's key.
-// max: copies at once.  gap: seconds before it may sound again.  pri: kept when voices run out.
+// ends: cuts off a held sung note.  max: copies at once.  gap: seconds before it may sound again.  pri: kept when voices run out.
 const S = {};
 const set = (names, o) => { for (const n of names.split(/\s+/)) S[n] = { ...S[n], ...o }; };
 
@@ -21,6 +21,7 @@ set('bell gong trumpet drum cymbal magic_chime magic_swirl transform twinkle', {
 set('drum', { max: 6, fixed: 1 });
 set('drip bubble croak cricket buzz bird_song', { pri: 0, max: 3, gap: 0.1 });
 set('snore', { max: 2, gap: 1 });
+set('bird_pop', { ends: 1, big: 1, pri: 3 });
 
 export const DEFAULT = { pri: 1, max: 3, gap: 0 };
 export const behaviour = n => S[n] || DEFAULT;

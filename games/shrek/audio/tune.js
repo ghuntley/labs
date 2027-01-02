@@ -8,7 +8,7 @@ export const TUNE = {
 
   // ducking under dialogue and big sounds
   duckMusicDb: -7, duckSungDb: -22, duckBarkDb: -3, duckAmbDb: -4, duckSfxDb: -3, duckImpactDb: -4,
-  duckAttackSec: 0.12, duckReleaseSec: 0.7, duckHoldSec: 0.45, sungHoldSec: 0.8, impactHoldSec: 0.5,
+  duckAttackSec: 0.12, duckReleaseSec: 0.7, duckHoldSec: 0.45, sungHoldSec: 1.0, songChainSec: 1.5, impactHoldSec: 0.5,
 
   // music
   musicFadeSec: 1.6, layerFadeSec: 1.2, layerFrom: 0.3, layerFull: 0.85,
@@ -20,7 +20,7 @@ export const TUNE = {
 
   // space
   nearM: 5, farM: 60, rolloff: 1.1, panWidth: 0.8, airCutoffHz: 3500, listenerTowardPlayer: 0.6,
-  voicePanWidth: 0.35, voiceFarM: 40, voiceMinGain: 0.7, reverbFadeSec: 1.0, voiceReverb: 0.45,
+  voicePanWidth: 0.35, voiceFarM: 40, voiceMinGain: 0.7, reverbFadeSec: 1.0, reverbSend: 1.1, voiceReverb: 0.5,
 
   // limits
   maxVoices: 28, maxVoicesPhone: 14, maxSame: 3, minGapSec: 0.035, lateDropSec: 0.4, voiceLateSec: 0.6,

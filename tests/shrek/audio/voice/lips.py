@@ -3,7 +3,7 @@
 Letters are aligned to the audio with a wav2vec2 CTC model; each word's pronunciation (CMU dictionary)
 is spread over the span of its letters. Both tracks run at 25 frames a second.
 """
-import json, os, re, unicodedata
+import json, os, re, subprocess, unicodedata
 import numpy as np, soxr
 
 M = os.path.join(os.environ.get('HV_HOME', '/tmp/hv'), 'm')
@@ -16,6 +16,16 @@ EXTRA = {'duloc': 'D UW1 L AA0 K', 'farquaad': 'F AA1 R K W AA0 D', 'farkwad': '
          'loo': 'L UW1', 'lo': 'L OW1', 'la': 'L AA1', 'lee': 'L IY1', 'shrek': 'SH R EH1 K', 'fiona': 'F IY0 OW1 N AH0', 'thelonius': 'TH AH0 L OW1 N IY0 AH0 S',
          'aye': 'AY1', 'wee': 'W IY1', 'ooh': 'UW1', 'oh': 'OW1', 'ah': 'AA1', 'whoa': 'W OW1', 'hey': 'HH EY1', 'yeah': 'Y AE1', 'gonna': 'G AA1 N AH0', 'gingy': 'JH IH1 N JH IY0'}
 _c = {}
+CTC = 'https://huggingface.co/onnx-community/wav2vec2-base-960h-ONNX/resolve/main/'
+FETCH = {'ctc.onnx': CTC + 'onnx/model_quantized.onnx', 'ctc.json': CTC + 'vocab.json', 'cmudict.dict': 'https://raw.githubusercontent.com/cmusphinx/cmudict/master/cmudict.dict'}
+
+
+def fetch():
+    os.makedirs(M, exist_ok=True)
+    for f, u in FETCH.items():
+        if not os.path.exists(f'{M}/{f}'):
+            subprocess.run(['curl', '-fsSL', '--retry', '5', '-o', f'{M}/{f}.part', u], check=True); os.replace(f'{M}/{f}.part', f'{M}/{f}')
+
 
 
 def dictionary():

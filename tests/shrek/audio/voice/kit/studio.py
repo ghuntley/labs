@@ -226,13 +226,13 @@ class Studio:
         s.done, s.cache, s.cur, s.open = 0, {}, {}, {}
         os.makedirs(W + '/refs', exist_ok=True); os.makedirs(q + '/status', exist_ok=True)
         s.eng = Engine() if BATCH else None
-        s.state = f'{B}/state.pkl'
+        s.state = f'{B}/state.pkl'; s.temper = {}
         if BATCH and os.path.exists(s.state):
             S = pickle.load(open(s.state, 'rb'))
-            if S.get('q') == q: s.open = S['open']
+            if S.get('q') == q: s.open = S['open']; s.temper = S.get('temper', {})
 
     def keep(s):
-        pickle.dump({'q': s.q, 'open': s.open}, open(s.state + '.tmp', 'wb')); os.replace(s.state + '.tmp', s.state)
+        pickle.dump({'q': s.q, 'open': s.open, 'temper': s.temper}, open(s.state + '.tmp', 'wb')); os.replace(s.state + '.tmp', s.state)
 
     def load(s, f, default=None):
         try:
@@ -325,7 +325,7 @@ class Studio:
             j = S['job']; jobs[j['id']] = j
             for i in judge.upcoming(j, [t[0] for t in S['takes']], tune):
                 t = j['takes'][i]; o = t.get('opt', {})
-                it = {'out': f"{B}/takes/{key[0]}_{j['id']}_{i}", 'text': t['text'], 'seed': t.get('seed', i + 1)}
+                it = {'out': f"{B}/takes/{key[0]}_{j['id']}_{i}", 'text': judge.wording(t, s.temper.get(j['voice'], j.get('temper', 0.0))), 'seed': t.get('seed', i + 1)}
                 for a, b in (('temperature', 'temp'), ('top_p', 'top_p'), ('top_k', 'top_k')):
                     if a in o: it[b] = o[a]
                 todo.append((key, i, it))
@@ -367,6 +367,8 @@ class Studio:
         why, ok = {}, 0
         for key, i, it in todo:
             o, e = pickle.load(open(it['out'] + '.pkl', 'rb')); s.open[key]['takes'].append((o, e, it['out'])); ok += o['ok']
+            j = jobs[key[1]]
+            s.temper[j['voice']] = judge.learn(s.temper.get(j['voice'], j.get('temper', 0.0)), j['takes'][i], it['text'], o)
             for w in filter(None, o['why'].split(',')): why[w] = why.get(w, 0) + 1
         s.keep()
         for it in items:

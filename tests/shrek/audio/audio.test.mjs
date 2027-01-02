@@ -9,7 +9,7 @@ import { TEMPO, METER, CHAPTER_CUES } from '../../../games/shrek/audio/cues.js';
 import { VOICE, PACKS, CUES } from '../../../games/shrek/audio/manifest.js';
 import { readPack, lips, mouthAt, textHash, place, pickVariant, layerMix, nextBar } from '../../../games/shrek/audio/pack.js';
 import { SPACES, spaceFor, impulse } from '../../../games/shrek/audio/space.js';
-import { Steps, EMITTER_SOUNDS, surfaceOf, underfoot, waterOver, gait } from '../../../games/shrek/audio/world.js';
+import { Steps, EMITTER_SOUNDS, surfaceOf, underfoot, waterOver, waterSounds, gait } from '../../../games/shrek/audio/world.js';
 import { behaviour, ALIAS, STREAK, toKey, SPRINKLE } from '../../../games/shrek/audio/bank.js';
 import { MUSIC, AMBIENCE, SFX, SURFACES, EMITTERS, LIGHTS, CAST } from '../../../games/shrek/engine/vocab.js';
 import { CHAPTERS } from '../../../games/shrek/engine/chapters.js';
@@ -106,11 +106,13 @@ test('ground and water underfoot', () => {
   assert.equal(underfoot(a, { water: [{ kind: 'pond', y: 0.3, poly: [[5, 5], [9, 5], [9, 9]] }] }), 'stone');
   assert.equal(waterOver([{ kind: 'stream', path: [[-5, 1, 0], [5, 3, 0]], width: 2 }], 0, 0.5).y, 2);
   assert.equal(waterOver([{ kind: 'waterfall', from: [0, 5, 0], to: [0, 0, 0] }], 0, 0), null);
+  const W = waterSounds([{ kind: 'stream', y: -1, path: [[-10, 5], [10, 5]] }, { kind: 'lava', y: -20, disc: [0, 0, 4] }, { kind: 'pond', y: 0 }, { kind: 'waterfall', from: [0, 6, 0], to: [0, 0, 0] }], [8, 0, 0]);
+  assert.deepEqual(W.map(w => w.o.pos), [[8, -1, 5], [4, -20, 0], [0, 3, 0]]); for (const w of W) assert.ok(EMITTER_SOUNDS[w.name]);
 });
 
 test('sound behaviour and cues name real things', () => {
   for (const v of Object.values(ALIAS)) assert.ok(SFX.includes(v), v);
-  for (const e of Object.keys(EMITTER_SOUNDS)) assert.ok(EMITTERS.includes(e), e);
+  for (const e of Object.keys(EMITTER_SOUNDS)) assert.ok(e === 'stream' || EMITTERS.includes(e), e);
   for (const [a, list] of Object.entries(SPRINKLE)) { assert.ok(AMBIENCE.includes(a), a); for (const [n] of list) assert.ok(SFX.includes(n), n); }
   assert.deepEqual(Object.keys(TEMPO).sort(), MUSIC.filter(m => m !== 'none').sort());
   for (const c of CHAPTERS) for (const m of CHAPTER_CUES[c.id].split(' ')) assert.ok(TEMPO[m], `${c.id}: ${m}`);

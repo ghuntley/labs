@@ -9,7 +9,7 @@ import numpy as np
 AX = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'axes.json')))
 _key = lambda h: h if h in ('A', 'D', 'V') or not h.isupper() else 'v_' + h
 _AX = {a: ([(_key(h.lstrip('-')), -1 if h[0] == '-' else 1, *AX['heads'][h.lstrip('-')]) for h in v.split()], c) for a, (v, c) in AX['axes'].items()}
-TUNE = dict(fit=1.7, match=0.6, genuine=0.25, mos=0.55, sim=2.2, floor=-0.1, extra=1, drag=1.0)
+TUNE = dict(fit=1.7, match=0.6, genuine=0.25, mos=0.7, sim=2.2, floor=-0.1, extra=1, drag=1.0, pace=1.2, over=14)
 
 
 def axes(r):
@@ -60,6 +60,7 @@ def rate(j, r, e, ref, tune=None):
     s += (0.4 if whis or noise else 0.7 if raw else 1) * T['sim'] * min(r['sim'], 0.7) - 5 * max(0, floor + 0.08 - r['sim'])
     # quality
     mf = j.get('mosmin', 0.8 if noise else min(ref.get('mos', 4.4) - 1.2, 1.0 if whis else 1.9 if tiny else 2.2 if raw or j.get('event') else 2.6 if short else max(2.4, 3.0 - 3.5 * heat)) + ref.get('mosadj', 0))
+    if (raw or j.get('bark')) and A > 0.85 and r['cer'] < 0.1: mf = min(mf, 1.25)   # the naturalness model underrates shouting
     if r['mos'] < mf: why.append('quality')
     s += (0.3 if whis or noise else 0.7 if raw or j.get('event') else 1) * T['mos'] * min(r['mos'], 4.3) - 1.5 * max(0, mf + 0.3 - r['mos'])
     x = axes(r); base = ref.get('base') or axes(ref)
@@ -75,7 +76,7 @@ def rate(j, r, e, ref, tune=None):
         s += T['match'] * max(-2.5, min(2.5, r['match'])) * trust
         r['feel'] = round(r['fit'] + 0.3 * r['match'], 3)
     top = j.get('top', 0.9 if raw else 0.84)
-    r['over'] = round(max(0.0, A - top), 3); s -= 10 * r['over']
+    r['over'] = round(max(0.0, A - top), 3); s -= T['over'] * r['over']
     # pitch and voicing
     r.pop('dst', None)
     if r.get('f0') and ref.get('f0') and not whis and not noise:
@@ -87,7 +88,7 @@ def rate(j, r, e, ref, tune=None):
     if whis: s += 5 * max(0, ref.get('voiced', 0.75) - r['voiced'])
     if j.get('live') and not tiny: s += 0.06 * min(r['sd'], 5)
     # timing
-    q = math.log(max(0.1, dur - r['idle']) / j['exp']); r['q'] = round(q, 2)
+    q = math.log(max(0.1, dur - r['idle']) / (j['exp'] * T['pace'])); r['q'] = round(q, 2)
     s -= T['drag'] * 3 * max(0, abs(q) - (0.25 if n > 4 else 0.45))
     if n > 4: s -= 5 * max(0, -q - 0.45)
     if (q > (0.8 if n > 4 else 1.15) or q < -0.7) and not (n <= 2 and dur < 3) and not (noise and dur < 5): why.append('length')
@@ -106,6 +107,22 @@ def best(takes):
     return max(range(len(takes)), key=lambda i: (takes[i]['ok'], takes[i]['score'])) if takes else None
 
 
+def heated(t):
+    """Whether a take ran away into a shriek."""
+    return 'attr' in t and (t.get('A', 0) > 0.95 or (t.get('A', 0) > 0.85 and t.get('mos', 4) < 2.4) or t.get('dst', 0) > 14)
+
+
+def wording(t, temper=0.0):
+    """The prompt for a take: its milder wording when this voice has lately been running away with raised lines."""
+    return t['mild'] if t.get('mild') and temper > 0.4 else t['text']
+
+
+def learn(temper, t, said, o):
+    if not t.get('mild') or 'attr' not in o: return temper
+    if said == t['mild']: return min(1, temper + 0.1) if heated(o) else max(0, temper - (0.15 if o.get('feel', 1) < 0.3 else 0.04))
+    return 0.75 * temper + 0.25 * heated(o)
+
+
 def overdone(t, j=None):
     """Played too hard. Heated lines are allowed more heat before another take is spent on them."""
     if j and j.get('raw'): return t.get('over', 0) > 0.1 and t.get('mos', 4) < 3.0 or t.get('dst', 0) > 16
@@ -121,7 +138,7 @@ def upcoming(j, takes, tune=None):
     first = [i for i in range(least) if i not in have]
     if first: return first
     left = [i for i in range(len(j['takes'])) if i not in have]
-    if not left or len(takes) >= j.get('max', least + 3): return []
+    if not left or len(takes) >= j.get('max', least + (3 if j.get('key') else 2)): return []
     kind = lambda i: j['takes'][i].get('if')
     good = [t for t in takes if t['ok']]
     if not good:
@@ -132,7 +149,7 @@ def upcoming(j, takes, tune=None):
         return c[:2 if len(takes) == least and j.get('key') else 1]
     if len(takes) >= least + T['extra'] + (1 if j.get('key') else 0): return []
     top = max(good, key=lambda t: t['score'])
-    want = 'soft' if overdone(top, j) else 'brisk' if top.get('q', 0) > 0.4 and j['words'] > 4 else 'more' if top['feel'] < j.get('floor', T['floor']) else None
+    want = 'soft' if overdone(top, j) else 'brisk' if top.get('q', 0) > 0.55 and j['words'] > 4 else 'more' if top['feel'] < j.get('floor', T['floor']) else None
     if not want: return []
     return [i for i in left if kind(i) == want][:1]
 

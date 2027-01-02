@@ -20,7 +20,6 @@ BANKS = {
     'bass': G + '/electric-bass-YR/releases/download/2019-09-30/FingerBassYR-SFZ+FLAC-20190930.7z',
     'egtr': G + '/electric-guitar-FSBS-clean/releases/download/2026-08-07/EGuitarFSBS-clean-bridge-small-SFZ+FLAC-20260807.7z',
     'dist': G + '/electric-guitar-FSBS-dist1/releases/download/2022-09-11/EGuitarFSBS-dist1-SFZ+FLAC-20220911.7z',
-    'pipes': G + '/bagpipe/releases/download/2026-08-06/Bagpipe-small-SFZ+FLAC-20260806.7z',
     'jaw': F + '/Ethnic/JawHarp/JawHarp-SFZ-20200606.tar.bz2',
     'nylon': F + '/Guitar/SpanishClassicalGuitar/SpanishClassicalGuitar-SFZ+FLAC-20190618.7z',
     'uke': G + '/ukulele1/releases/download/2026-08-11/Ukulele-SFZ+FLAC-20260811.7z',

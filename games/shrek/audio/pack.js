@@ -9,7 +9,7 @@ export function readPack(buf) {
 }
 export const clipBytes = (pack, c) => pack.buf.slice(c[0], c[0] + c[1]);
 
-// Voice clip: [offset, bytes, seconds, start in the whole stream, envelope, visemes, word onsets, flags (1 sung), text hash, [bpm, first downbeat] for songs]
+// Voice clip: [offset, bytes, seconds, start in the whole stream, envelope, visemes, word onsets, flags (1 sung, 2 held note), text hash, [bpm, first downbeat, next line's downbeat] for songs]
 // Sound clip: [offset, bytes, seconds, start].  Ambience loop: [offset, bytes, seconds, start, run-in].
 export const LIP_FPS = 25;
 const SHAPE = { r: 'rest', A: 'A', E: 'E', I: 'I', O: 'O', U: 'U', M: 'M', F: 'F', L: 'L' };
