@@ -277,7 +277,7 @@ try {
       const over = () => ev(p, t => { const g = BL.game; g.bg = { line: { ...g.ch.blocks.a[0], text: t }, name: 'Walter', t: 0.1, dur: 100, bg: true }; }, long);
       await go(p, 'card'); await check('card');
       await go(p, 'talk'); await stretch(); await check('talk');
-      await go(p, 'cut'); await stretch(); await check('cut');
+      await go(p, 'cut'); await stretch(); await ev(p, t => { BL.game.cueS.line = { ...BL.game.cueS.line, text: t }; BL.hud.cueFor = null; }, long); await check('cut');
       await go(p, 'choose'); await check('choose');
       await go(p, 'doc'); await check('doc');
       await go(p, 'explore'); await toItem(p); await p.waitForSelector('#prompt:not([hidden])'); await over();

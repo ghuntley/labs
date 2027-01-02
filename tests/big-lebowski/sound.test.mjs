@@ -7,7 +7,7 @@ import { allLines } from '../../games/big-lebowski/js/core/lines.js';
 import { ROLES } from '../../games/big-lebowski/js/core/roster.js';
 import { lipTrack, lipsAt, LIPS_HZ } from '../../games/big-lebowski/js/core/lips.js';
 import { MOODS, FACES, faceOf } from '../../games/big-lebowski/js/core/moods.js';
-import { pages, pageAt } from '../../games/big-lebowski/js/core/subs.js';
+import { pages, pageAt, teaser } from '../../games/big-lebowski/js/core/subs.js';
 import { MUSIC, TEMPO, AMBIENCE, LOOPS, SFX } from '../../games/big-lebowski/js/core/cues.js';
 import { TRACKS, SAMPLES, BEDS, LOOPED } from '../../games/big-lebowski/js/sound/tracks.js';
 import { Synth } from '../../games/big-lebowski/js/sound/synth.js';
@@ -68,6 +68,10 @@ test('rhythm notes land on the beat of the music', () => {
   const at = 12.34, G = rhythm({ n: 4 }); G.start({ music: 'psych', h: { beat: () => at } });
   for (const n of G.notes) { const k = (at + n.t) * TEMPO.psych / 60; assert.ok(Math.abs(k - Math.round(k)) < 1e-6); }
   const H = rhythm({ n: 2, bpm: 60 }); H.start({ music: null, h: {} }); assert.equal(H.notes[1].t - H.notes[0].t, 2);
+});
+
+test('prompts for long lines are cut short cleanly', () => {
+  for (const max of [40, 52, 80, 120]) for (const l of all) { const t = teaser(l.text, max); assert.ok(t.length > 0 && t.length <= max + 2, t); }
 });
 
 test('long lines are paged without losing a word', () => {

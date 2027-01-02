@@ -1,5 +1,5 @@
 // The heads-up display. Text stays along the edges; only wordless markers float over the scene.
-import { pages, pageAt } from '../core/subs.js';
+import { pages, pageAt, teaser } from '../core/subs.js';
 import { T } from '../core/tuning.js';
 import { clamp } from '../core/world.js';
 import { keyName } from './input.js';
@@ -73,7 +73,7 @@ export class Hud {
     // timed line
     const c = g.cueS; this.vis('cue', c);
     if (c) {
-      if (this.cueFor !== c) { this.cueFor = c; this.text('cuekind', c.kind === 'cut' ? 'Cut in' : 'Your line'); this.text('cuetext', c.line.text); this.text('cuekey', dev === 'pad' ? 'A' : keyName(this.prefs.keys.act[0])); this.cls('cue', 'cut', c.kind === 'cut'); }
+      if (this.cueFor !== c || this.cueW !== this.W) { this.cueFor = c; this.cueW = this.W; this.text('cuekind', c.kind === 'cut' ? 'Cut in' : 'Your line'); this.text('cuetext', teaser(c.line.text, Math.round((this.W < 640 ? 52 : this.H < 480 ? 80 : 120) / (this.prefs.text || 1)))); this.text('cuekey', dev === 'pad' ? 'A' : keyName(this.prefs.keys.act[0])); this.cls('cue', 'cut', c.kind === 'cut'); }
       const left = c.at - c.t, span = c.kind === 'cut' ? Math.max(0.6, c.at) : c.at;
       $('cuering').style.setProperty('--r', (1 + clamp(left / span, -0.3, 1.2) * 0.9).toFixed(3));
       this.cls('cue', 'now', Math.abs(left) * 1000 < (c.kind === 'cut' ? T.cutGoodMs : T.cueGoodMs) * g.window * 0.8); this.cls('cue', 'wait', !c.live);

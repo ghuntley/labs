@@ -27,3 +27,13 @@ export function pageAt(list, u) {
   for (let i = 0; i < list.length - 1; i++) { at += list[i].length + 4; if (u * total < at) return i; }
   return list.length - 1;
 }
+
+// The opening of a line, for the prompt that offers it.
+export function teaser(text, max) {
+  text = text.trim();
+  if (text.length <= max) return text;
+  let cut = text.lastIndexOf(' ', max - 1); if (cut <= 0) cut = max - 1;
+  const head = text.slice(0, cut), end = Math.max(head.lastIndexOf('. '), head.lastIndexOf('! '), head.lastIndexOf('? '));
+  if (end > max * 0.5) return head.slice(0, end + 1) + ' …';
+  return head.replace(/[\s,;:.!?—–-]+$/, '') + '…';
+}
