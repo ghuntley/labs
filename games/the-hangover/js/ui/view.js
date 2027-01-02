@@ -93,7 +93,14 @@ export async function createView(canvas, o = {}) {
     }
     if (t.gone) { dropObj(b); objs.delete(t); }
   }
-  function dropObj(b) { if (b.h) b.h.dispose(); else if (b.own && b.obj) { b.obj.userData.dispose?.(); b.obj.removeFromParent(); } }
+  // Hand a thing over to loose physics: it tumbles, or breaks apart with `smash`.
+  V.knock = (t, vel, o = {}) => {
+    const b = objs.get(t); if (!b?.obj || b.loose || !props.debris) return;
+    b.loose = true;
+    if (o.smash && props.shatter) { props.shatter(b.obj, { vel, stuff: o.stuff || 'wood', life: 6 }); b.smashed = true; }
+    else b.body = props.debris(b.obj, { vel, spin: o.spin, stuff: o.stuff || 'plastic', bounce: 0.45 });
+  };
+  function dropObj(b) { b.body?.remove?.(true); if (b.h) b.h.dispose(); else if (b.own && b.obj) { b.obj.userData.dispose?.(); b.obj.removeFromParent(); } }
 
   function figure(a) {
     let f = figs.get(a);
@@ -118,8 +125,6 @@ export async function createView(canvas, o = {}) {
     api.event?.(e, g); V.play.event(e, g);
   }
 
-  // Someone the camera has ended up inside.
-  const inLens = (a, p) => !a.creature && !a.pose.startsWith('lie') && Math.hypot(a.pos[0] - p[0], a.pos[2] - p[2]) < 0.3 && p[1] > a.pos[1] && p[1] < a.eye[1] + 0.15;
   const ctx = { g: null, camera: R.camera, ground: (x, y, z) => V.g.world.ground(x, y, z)?.y ?? y };
   V.frame = (g, events, dt, rdt = dt) => {
     V.g = ctx.g = g;
@@ -138,14 +143,15 @@ export async function createView(canvas, o = {}) {
     for (const t of g.things.values()) {
       const b = objs.get(t); if (!b) { if (V.place) bind(t).catch(e => console.error(e)); continue; }
       if (!b.obj) continue;
-      b.obj.visible = t.visible;
+      b.obj.visible = t.visible && !b.smashed;
+      if (b.loose) continue;
       if (!b.obj.userData.fixed) { b.obj.position.set(t.pos[0], t.pos[1], t.pos[2]); b.obj.rotation.set(t.pitch, t.heading, t.roll, 'YXZ'); }
       safe('thing ' + t.model, () => { b.h?.update(dt, t); b.obj.userData.update?.(dt, t); V.place?.api.onThing?.(t, b.obj, dt); });
     }
     const seen = new Set();
     const draw = a => {
       seen.add(a); const f = safe('create ' + a.who, () => figure(a)); if (!f) return;
-      const r = f.fig.root; r.visible = a.visible && (!a.ride?.socket || (a.ride.host.visible && figs.get(a.ride.host)?.fig.root.visible !== false)) && !(a === g.me && c.mode === 'chase' && c.cur < 0.6 && !c.subject) && !inLens(a, c.pos);
+      const r = f.fig.root; r.visible = a.visible && (!a.ride?.socket || a.ride.host.visible) && !(a === g.me && c.mode === 'chase' && c.cur < 0.6 && !c.subject);
       const pin = a.ride?.socket && figs.get(a.ride.host)?.fig;
       if (pin) { const s = pin.socket(a.ride.socket); if (r.parent !== s) s.add(r); r.position.set(0, 0, 0); r.rotation.set(0, a.ride.turn || 0, 0); }
       else { if (r.parent !== world) world.add(r); r.position.set(a.pos[0], a.pos[1], a.pos[2]); r.rotation.set(a.pitch, a.heading, a.roll, 'YXZ'); }

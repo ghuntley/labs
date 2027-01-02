@@ -45,8 +45,9 @@ export default {
         alan.walk(doug.at(0, 0, 0.6), { speed: 1.5 });
         await g.talk('hug');
       }, { keepCam: true });
-      alan.place([...doug.at(0, 0, 0.55)]); alan.turn(doug, true);
-      g.cam.frame(doug, 'two', { with: alan, sec: 6 });
+      doug.place([0.6, 0, -0.2, -2.3]); alan.place([...doug.at(0, 0, 0.55)]); alan.turn(doug, true);
+      const hug = doug.at(0, 1.35, 0.28);
+      K.shot(g, doug.at(-2.2, 1.5, 1.0), hug, { fov: 40, sec: 6, fit: 1.6, blur: 0.3 });
       alan.play('hug', { loop: true }); doug.play('hug', { loop: true }); doug.emote('sheepish');
       await K.strain(g, { text: 'Survive the hug', label: 'Pat his back', meter: 'Brotherly patience', sec: 4 });
       alan.rest(); doug.rest(); doug.emote('neutral');
@@ -75,10 +76,10 @@ export default {
     } },
 
     { id: 'keys', title: 'Arrive properly', place: 'driveway', with: { variant: 'day' }, script: [134, 176], film: [322, 364], async run(g) {
-      const doug = g.lead('doug:day', 'steps');
+      const doug = g.lead('doug:day', [0.6, 0, -5.6, -0.3]);
       const car = g.car('classic', 'classic', 'car', { state: 'topdown' });
       g.car('hybrid', 'hybrid', 'hybrid');
-      const sid = g.add('sid', [-1.2, 0, -2.5, K.PI]);
+      const sid = g.add('sid', [-1.0, 0, -1.8, K.PI]);
       const alan = g.add('alan', 'alan:day', [-3, 0, 0.5, 1.2], { hold: 'suitcase' });
       g.music('swagger', { energy: 0.3 });
       await g.cut(() => K.establish(g, [10, 3, 14], [0, 2.5, -8], [7, 2, 9], { look2: [1, 1.2, 0], sec: 3 }));

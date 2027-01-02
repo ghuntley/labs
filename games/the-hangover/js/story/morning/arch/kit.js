@@ -6,6 +6,7 @@ import { random, hash } from '../../../core/math.js';
 import { grime } from './mats.js';
 import { Atlas } from './art.js';
 import { adopt } from './green.js';
+import { standIns, gather } from './extras.js';
 
 const TAU = Math.PI * 2;
 const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _v = new THREE.Vector3(), _s = new THREE.Vector3(), _n = new THREE.Matrix3(), _c = new THREE.Color();
@@ -30,7 +31,9 @@ export function fromThree(geo, metre = false) {
     else boxUV(p, n, uv, i);
   }
   const idx = geo.index ? Uint32Array.from(geo.index.array) : Uint32Array.from({ length: c }, (_, i) => i);
-  return { p, n, uv, i: idx };
+  const C = geo.attributes.color; let col;
+  if (C) { col = new Float32Array(c * 3); for (let i = 0; i < c; i++) { col[i * 3] = C.getX(i); col[i * 3 + 1] = C.getY(i); col[i * 3 + 2] = C.getZ(i); } }
+  return { p, n, uv, i: idx, c: col };
 }
 function boxUV(p, n, uv, i) {
   const ax = Math.abs(n[i * 3]), ay = Math.abs(n[i * 3 + 1]), az = Math.abs(n[i * 3 + 2]), x = p[i * 3], y = p[i * 3 + 1], z = p[i * 3 + 2];
@@ -403,6 +406,8 @@ export class Kit {
     [this.buckets, this.M, this.stack, this.layer, this.chunk, this.noAO] = saved; return out;
   }
   rep(key, fn, x, y, z, ry = 0, s = 1, color) { return this.many(key, () => this.capture(fn), x, y, z, ry, s, color); }
+  // The same, merged into the static batches: fewer draw calls when there are many variants.
+  copy(key, fn, x, y, z, ry = 0, s = 1) { const C = this.copies ||= new Map(); if (!C.has(key)) C.set(key, this.capture(fn)); return this.stamp(C.get(key), x, y, z, ry, s); }
   // Place captured parts merged.
   stamp(parts, x, y, z, ry = 0, s = 1) { this.push(x, y, z, ry, s); for (const { g, h } of parts) this.put(h, g); return this.pop(); }
 
@@ -509,15 +514,50 @@ export class Kit {
     const t = { id: 'scenery' + this.extra.length, model, pos: [x, y, z], heading: ry, size: o.size || [1, 1, 1], state: o.state || '', open: 0, data: o.data || {}, def: {}, visible: true, speed: 0, steer: 0 };
     const h = P.create(t); if (!h) return null;
     h.root.position.set(x, y, z); h.root.rotation.y = ry; if (o.s) h.root.scale.setScalar(o.s);
-    this.root.add(h.root); this.extra.push({ remove: () => h.dispose() }); h.update?.(0, t); this.tick(dt => h.update?.(dt, t)); return h.root;
+    this.root.add(h.root); this.extra.push({ remove: () => h.dispose() }); h.update?.(0, t); if (!o.still) this.tick(dt => h.update?.(dt, t)); return h.root;
   }
-  // Background extras. With spots [[x, y, z, heading, clip]] each is pinned in place.
-  crowd(n, o, spots) {
-    const P = this.ctx.people; if (!P?.crowd || this.lite) return null;
-    n = Math.max(1, Math.round(n * (this.lo ? 0.5 : 1))); if (spots) n = Math.min(n, spots.length);
-    const c = P.crowd(n, o); if (!c) return null;
-    if (spots && c.set) for (let i = 0; i < n; i++) { const [x, y, z, h, clip] = spots[i]; c.set(i, [x, y, z], h, clip || 'idle'); }
-    this.root.add(c.root); this.tick(dt => c.update(dt)); this.extra.push({ remove: () => c.dispose() }); return c;
+  // Background extras. With spots [[x, y, z, heading, clip, seat]] each is pinned in place.
+  // o.dress picks a wardrobe ('school', 'staff', 'valet', ...); o.avoid [[x, z, r]] keeps a loose crowd off those spots.
+  // Stand-in figures fill in only if `people.crowd` cannot.
+  crowd(n, o = {}, spots) {
+    const P = this.ctx.people; if (this.lite || (spots && !spots.length)) return null;
+    if (spots) n = Math.min(n, spots.length); n = Math.max(1, Math.round(n * (this.lo ? 0.5 : 1)));
+    const { dress, avoid, far, roam, ...ask } = o;
+    if (dress === 'school') ask.kind = 'school';
+    // waiters and valets borrow the waistcoat that a casino crowd keeps for its dealers
+    const livery = spots && (dress === 'staff' || dress === 'valet');
+    if (livery) ask.kind = 'casino';
+    const seated = spots?.find(s => s[5] != null && /^sit/.test(s[4]));
+    if (seated && ask.seat === undefined) ask.seat = seated[5];
+    if (spots && !ask.area) { const xs = spots.map(s => s[0]), zs = spots.map(s => s[2]); ask.area = [Math.min(...xs) - 1, Math.min(...zs) - 1, Math.max(...xs) + 1, Math.max(...zs) + 1]; }
+    const pins = spots || (avoid && o.area ? gather(this, n, o, random((o.seed || 1) * 7919)) : null);
+    let c = null;
+    try { c = P?.crowd?.(spots || !pins ? n : pins.length, ask) || null; } catch (err) { console.warn('crowd', err); }
+    const root = new THREE.Group(); root.name = 'crowd'; this.root.add(root);
+    if (c) {
+      if (pins && c.set) for (let i = 0; i < Math.min(n, pins.length); i++) {
+        const [x, y, z, h, clip = 'idle', seat] = pins[i];
+        // a pinned extra who walks would march on the spot, and one who carries holds nothing
+        const act = clip === 'walk' ? ['idle', 'look_out', 'phone', 'arms_crossed'][i % 4] : clip === 'carry' ? ['idle', 'hands_hips', 'listen'][i % 3] : clip;
+        if (livery) c.set(i, [x, y, z], h, 'deal');
+        const lift = seat == null ? 0 : /^lie/.test(act) ? seat : /^sit/.test(act) ? seat - (ask.seat ?? seat) : 0;
+        c.set(i, [x, y + lift, z], h, act);
+      }
+      if (c.root) root.add(c.root);
+      this.tick((dt, t, g) => c.update?.(dt, g)); this.extra.push({ remove: () => c.dispose?.() });
+    }
+    const filled = () => { let any = false; c?.root?.traverse(m => { if (m.isMesh) any = true; }); return any; };
+    const q = { n, o, spots, root, c, filled };
+    if (c?.ready?.then) c.ready.then(() => { if (!filled() && !this.gone) { const s = standIns(this, [q]); if (s) root.add(s); } });
+    else if (!filled()) (this.standIns ||= []).push(q);
+    return { root, crowd: c };
+  }
+  // A live reflection on whatever `fn` draws in one plane. Only one mirror is live at a time.
+  mirror(fn, o = {}) {
+    const M = this.M.clone(), g = this.object(() => { this.M.copy(M); fn(this); });
+    this.root.add(g);
+    if (!this.lo && g.children[0]) { const n = new THREE.Vector3(...(o.normal || [0, 0, 1])).transformDirection(M).toArray(); g.children[0].userData.hg_mirror = { ...o, normal: n }; }
+    return g;
   }
   // Build a separate object from kit calls.
   object(fn) {
@@ -553,6 +593,14 @@ export class Kit {
   // ---- finish
   done(api = {}) {
     this.flush(this.root);
+    // stand-in extras of every crowd in the place share one mesh, unless a crowd moves on its own
+    const groups = this.standIns || [], fixed = groups.filter(q => !q.o.roam);
+    for (const set of [fixed, ...groups.filter(q => q.o.roam).map(q => [q])]) {
+      if (!set.length) continue;
+      const s = standIns(this, set); if (!s) continue;
+      (set === fixed ? this.root : set[0].root).add(s);
+      if (set.some(q => q.c)) { let wait = 0; this.tick(dt => { if (s.visible && (wait -= dt) <= 0) { wait = 0.5; if (set.some(q => q.c && q.filled())) s.visible = false; } }); }
+    }
     for (const I of this.inst.values()) {
       const src = I.make(this), groups = new Map();
       for (const it of I.list) { const c = this.reach ? Math.floor(it[2] / this.chunkSize) : 0; if (!groups.has(c)) groups.set(c, []); groups.get(c).push(it); }
@@ -587,7 +635,7 @@ export class Kit {
       ...api, kit: this, things: { ...this.things, ...api.things }, cues: { ...this.cues, ...api.cues },
       update(dt, g, rdt) { self.time += dt; for (const f of self.ticks) f(dt, self.time, g); api.update?.(dt, g, rdt); },
       dispose() {
-        api.dispose?.();
+        api.dispose?.(); self.gone = true;
         for (const e of self.extra) e?.remove?.();
         for (const o of self.owned) { if (o.map && o.userData?.ownMap) o.map.dispose(); o.dispose?.(); }
         self._atlas?.dispose();
@@ -600,7 +648,8 @@ export const KIT = 'assets/morning/kit.glb';
 // Entry for place views: export const build = place(async (k, ctx) => ({ ... })).
 export function place(fn, o = {}) {
   return async ctx => {
-    const pieces = ctx.q.detail === 0 && !o.always ? {} : await loadKit(ctx.assets, KIT);
+    let pieces = ctx.q.detail === 0 && !o.always ? {} : await loadKit(ctx.assets, KIT);
+    if (o.more && ctx.q.detail > 0) pieces = Object.assign({}, pieces, ...(await Promise.all(o.more.map(p => loadKit(ctx.assets, p)))));
     const k = new Kit(ctx, { pieces, ...o }); adopt(k);
     const api = (await fn(k, ctx)) || {};
     return k.done(api);

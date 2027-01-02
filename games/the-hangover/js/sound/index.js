@@ -391,6 +391,8 @@ export function createSound(o = {}) {
     unload,
     // Seconds of recorded speech, or 0 when the line has no recording.
     length(ch, id) { return VOICED[ch]?.[id]?.[2] || 0; },
+    // Whether that recording can be heard right now.
+    audible(ch, id) { return !!VOICED[ch]?.[id] && ctx?.state === 'running' && !!packs.get(ch)?.buf && vol.voice > 0 && vol.master > 0; },
     // Mouth openness 0..1 for a playing line, or null if unknown. Sets line.viseme to 'rest' | 'aa' | 'oo' | 'ee'.
     mouth,
     speak(ch, line) { line.chapter = ch; chapter = ch; if (line.sec < 0.2 && this.length(ch, line.id) > 0.3) return; speak(ch, line); },

@@ -5,7 +5,17 @@ export const FEEL = {
   reactHoldSec: 0.9,
   gatherRadiusM: 1.5,
   gatherWalkM: 7,          // friends further than this are placed instead of walked
+  lensClearM: 0.85,        // bystanders keep at least this far from the lens
   shoulderEdge: 0.95,      // where the listener's head sits in an over-the-shoulder shot, as a share of half the frame
+
+  // gameplay camera
+  frameOffRad: 0.18,       // turn off the line to the goal so that it sits beside the player
+  frameBlendSec: 0.6,
+  frameRoomM: 2.2,         // less room than this behind the player and the view swings round
+  frameSweepM: 3.5,        // longer moves back to the gameplay camera are cuts
+  flankEdge: 0.9,          // how far toward the edge of the frame friends may stand, as a share of half the frame
+  tuckNearM: 1.0,          // friends this close to the lens drop out of sight
+  tuckWideM: 0.45,         // ...or this close to the line between lens and player
 
   // idle life
   idleMinSec: 5,
@@ -41,6 +51,10 @@ export const FEEL = {
   chaseLeadM: 7,
   docMps: 2.6,
 
+  // the tiger
+  tigerBeatSec: 0.5,       // silence between the growl and the reveal
+  roarHoldSec: 1.2,        // how long the camera stays on a roar
+
   // impact
   shakeLight: 0.25,
   hitStopSec: 0.08,
@@ -49,5 +63,5 @@ export const FEEL = {
   pointsChoice: 80,
   pointsBonus: 150,
 
-  on: { idle: true, slowmo: true, gather: true, clearShots: true },
+  on: { framing: true, carGlance: true, idle: true, slowmo: true, gather: true, clearShots: true },
 };

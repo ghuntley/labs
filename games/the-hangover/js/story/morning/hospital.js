@@ -9,9 +9,10 @@ function staff(g) {
 }
 // Everyone gathered around the doctor at corridor position x.
 function huddle(g, x) {
-  K.stage(g, { valsh: [x, 0, 4.8, -K.PI / 2], phil: [x - 1.5, 0, 4.2, 1.3], stu: [x - 1.4, 0, 5.5, 1.9], alan: [x - 2.6, 0, 4.9, 1.57] });
+  K.stage(g, { valsh: [x, 0, 4.4, -1.2], phil: [x - 1.7, 0, 4.3, 1.5], stu: [x - 1.9, 0, 5.4, 2.0], alan: [x - 3.0, 0, 4.8, 1.7] });
 }
-const hall = (g, x) => K.shot(g, [x + 3.2, 1.7, 5.6], [x - 1.2, 1.4, 4.7], { fov: 48, sec: 8, fit: 2.4 });
+// From the doctor's far side, so that his shoulder frames the friends.
+const hall = (g, x) => K.shot(g, [x + 2.6, 1.65, 5.9], [x - 1.6, 1.35, 4.7], { fov: 46, sec: 8, fit: 2.4 });
 
 export default {
   id: 'hospital', lines, places: ['mor-hospital'], cast: ['phil:rough', 'stu:rough', 'alan:rough', 'baby', 'valsh', 'felix', 'woman:nurse'],
@@ -31,14 +32,15 @@ export default {
       const doc = g.add('valsh', 'doc', { hold: 'clipboard' }); staff(g);
       K.open(g, 'Bedside Manner', 'Desert Valley Medical', 'mystery'); g.energy(0.2);
       await g.cut(async () => {
-        K.shot(g, [2.0, 1.75, -2.2], [-1, 1.2, -1.1], { fov: 55, sec: 5 });
+        K.shot(g, [0.3, 1.6, 0.5], [-0.9, 1.35, -2.0], { fov: 56, sec: 5, fit: 3 });
         await g.wait(1); doc.turn(phil); await g.talk('exam');
+        alan.place([-0.9, 0, 1.3, 2.6]);
       });
       await g.use(doc, 'Ask about Doug', { text: 'Ask Dr. Valsh about last night', r: 2.6 });
       await g.cut(async () => { K.stage(g, { phil: 'a', stu: 'b', alan: 'c' }, doc.pos); doc.turn(stu); await g.talk('count'); });
       g.clue('admitted');
       await g.cut(async () => { doc.turn(felix); await g.talk('felix'); });
-      g.cam.shot({ from: [0.6, 1.6, 0.4], at: [-0.7, 1.3, -1.4], fov: 48 });
+      K.shot(g, [0.1, 1.55, 0.4], [-0.8, 1.3, -1.8], { fov: 54, sec: 10, fit: 2.6 });
       g.note('Dr. Valsh hands you the reflex hammer');
       await g.play('timing', { label: 'Tap the knee', rounds: 3, sound: 'beep', onHit: () => felix.play('nod', { upper: true }), text: 'Help with Felix’s reflex test' });
       g.sound('beep'); felix.play('thumbs_up');
@@ -50,8 +52,8 @@ export default {
     } },
 
     { id: 'chase', title: 'A small donation', place: 'mor-hospital', script: [1059, 1065], film: [2095, 2114], async run(g) {
-      const { phil } = K.crew(g, ['phil', 'stu', 'alan'], [1.5, 0, 2.0, 0], 'rough', { spots: [[0.6, 1.0], [1.8, 0.6]], baby: true, swap: false });
-      const doc = g.add('valsh', [7, 0, 4.8, K.PI / 2], { hold: 'clipboard' }); staff(g);
+      const { phil } = K.crew(g, ['phil', 'stu', 'alan'], [0.5, 0, 4.6, K.PI / 2], 'rough', { baby: true, swap: false });
+      const doc = g.add('valsh', [7.5, 0, 4.8, K.PI / 2], { hold: 'clipboard' }); staff(g);
       phil.mark('bracelet', 0);
       g.music('caper', { energy: 0.5 }); g.photo('wheelchair', 'photo');
       K.bg(g, 'chase'); g.hint('Hold {run} to catch up', 4);
