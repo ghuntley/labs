@@ -54,7 +54,7 @@ const call = scene('call', 'Pizza the Hutt', 7, [690, 765], 'rv', async g => {
   await g.cut(async () => {
     g.cam.shot('cab');
     await g.pick('excuse', { prompt: 'Stall Pizza the Hutt', limit: 12 });
-    await g.talk('debt', { cover, laugh: async () => { g.cam.shot('feed'); f.actors.pizza.do('laugh'); f.actors.vinnie.do('laugh'); g.sfx('laugh', { vol: 0.4 }); await g.wait(1.6); f.actors.vinnie.do('reach'); g.sfx('munch'); await g.wait(0.5); } });
+    await g.talk('debt', { cover, laugh: async () => { g.cam.shot('feed'); f.wide(); f.actors.pizza.do('laugh'); f.actors.vinnie.do('laugh'); g.sfx('laugh', { vol: 0.4 }); await g.wait(1.6); f.actors.vinnie.do('reach'); g.sfx('munch'); await g.wait(0.5); } });
     f.end(); g.sfx('tvOff');
   });
   // Scrape together what they have.

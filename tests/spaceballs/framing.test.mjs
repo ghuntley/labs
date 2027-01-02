@@ -156,3 +156,22 @@ test('tall hats keep their headroom and the altar is covered from the front', as
   assert.ok(rows.length > 10);
   for (const r of rows) assert.ok(r.off < 1.1 && r.span < 1.8, `${r.id} ${r.off} ${r.span}`);
 });
+
+test('callers on a video screen fill it and are covered line by line', async () => {
+  const L = (i, who, mood = 'wry') => ({ id: `x.${i}`, key: `x.${i}`, who, mood, k: 2, text: 'A line of dialogue that runs on for a while.' });
+  let f;
+  const g = await game(async g => {
+    g.spawn('starr', 'starr', 'a');
+    f = g.feed('main', 'lair', { zircon: 'host' }).close('zircon', 1.8);
+    await g.cut(() => g.talk('x'));
+  }, { lines: { x: [L(1, 'zircon'), L(2, 'starr'), L(3, 'zircon', 'anger'), L(4, 'pizza')] }, auto: true, sets: { ...sets, lair: content.sets.lair } });
+  const seen = {};
+  await step(g, 16, g => {
+    const id = g.line?.L.id; if (!id || seen[id]) return;
+    if (id === 'x.3') f.add('pizza', 'pizza', 'side');
+    const c = f.cam; seen[id] = { span: 2 * Math.hypot(c.pos[0] - c.at[0], c.pos[2] - c.at[2]) * Math.tan(c.fov * Math.PI / 360), group: !!c.group };
+  });
+  assert.ok(seen['x.1'].span < 1.4 && seen['x.1'].span > 0.5, JSON.stringify(seen));
+  assert.ok(seen['x.3'].span < seen['x.1'].span, JSON.stringify(seen));
+  assert.ok(seen['x.4'].group);
+});

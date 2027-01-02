@@ -10,6 +10,7 @@ import { clamp, rng, hashStr, damp, wrap } from './util.js';
 import { STAGING } from './staging.js';
 import { DIRECTION, called } from './direction.js';
 import { cabin } from './blocking.js';
+import { feedCover, feedStep, feedSingle, feedGroup } from './feed.js';
 
 const NEVER = new Promise(() => {});
 export const GRADE0 = { fade: 0, flash: 0, blur: 0, hurt: 0, vhs: 0, ir: 0, desat: 0, white: 0, bars: 0, warp: 0, sepia: 0 };
@@ -254,16 +255,17 @@ export class Game {
     const k = ++Game.uid, off = { x: 3000 + (k % 8) * 200, y: 3000, z: 3000 };
     const at = t => { const m = typeof t === 'string' ? def.marks[t] : t; if (!m) throw new Error(`unknown mark "${t}" in set ${set}`); const p = m.length === 2 ? [m[0], 0, m[1]] : m; return [p[0] + off.x, p[1] + off.y, p[2] + off.z, p[3] || 0]; };
     const F = { id: k, screen, set, def, off, actors: {}, o, at };
-    F.shot = s => { s = typeof s === 'string' ? def.shots[s] : s; F.cam = { pos: at(s.pos), at: at(s.at), fov: s.fov || 45 }; return F; };
+    F.shot = s => { s = typeof s === 'string' ? def.shots[s] : s; F.cam = { pos: at(s.pos), at: at(s.at), fov: s.fov || 45 }; F.push = F.held = null; return F; };
     F.shot(o.cam || def.shots?.est || { pos: [0, 1.5, 3], at: [0, 1.3, 0] });
     for (const [id, v] of Object.entries(cast)) {
       const [c, m, opt] = Array.isArray(v) && typeof v[0] === 'string' ? v : [id, v, {}];
       const a = this.spawn(id, c, at(m), { ...(opt || {}), fixed: true, solid: false }); a.feed = F; F.actors[id] = a;
     }
     F.add = (id, c, m, opt = {}) => { const a = this.spawn(id, c, at(m), { ...opt, fixed: true, solid: false }); a.feed = F; F.actors[id] = a; return a; };
-    // Frame one caller in the booth.
-    F.close = (id, d = 1.6, fov = 36) => { const a = F.actors[id] || id, e = a.eye; F.cam = { pos: [e.x + Math.sin(a.yaw) * d, e.y, e.z + Math.cos(a.yaw) * d], at: [e.x, e.y - 0.12, e.z], fov }; return F; };
-    F.wide = (d = 3.2, fov = 40) => { const L = Object.values(F.actors).filter(a => a.visible), c = L.reduce((s, a) => ({ x: s.x + a.x / L.length, y: s.y + a.eye.y / L.length, z: s.z + a.z / L.length }), { x: 0, y: 0, z: 0 }); F.cam = { pos: [c.x, c.y, c.z + d], at: [c.x, c.y - 0.3, c.z], fov }; return F; };
+    // Frame one caller in the booth, or everyone on the call. Lines spoken on the call are covered automatically; `o.frame` may choose instead.
+    F.frame = (id, kind = 'mcu', q) => { const a = F.actors[id] || id; F.cam = feedSingle(a, kind, q); F.push = null; F.held = a; F.group = false; F.t = 0; return F; };
+    F.close = (id, d = 1.6) => F.frame(id, d < 1.5 ? 'close' : d < 1.75 ? 'mcu' : 'medium');
+    F.wide = () => { F.cam = { ...feedGroup(Object.values(F.actors).filter(a => a.visible)), group: true }; F.push = F.held = null; F.group = true; F.t = 0; return F; };
     F.end = () => { this.emit('feed', { screen, on: false }); for (const a of Object.values(F.actors)) if (!a.gone) a.remove(); if (this.feeds.get(screen) === F) this.feeds.delete(screen); };
     this.feeds.set(screen, F); this.emit('feed', { screen, on: true });
     return F;
@@ -390,8 +392,10 @@ export class Game {
     return rating;
   }
   listener(L, a, o) {
-    const D = DIRECTION[this.ch.id]?.[L.id], t = o.to || D?.to || L.to; if (t) { if (t === 'cam' || t === 'camera') return 'cam'; const r = this.thing(t, true); if (!r && D?.to && this.set.marks?.[t]) return this.point(t); return r && a && r.feed !== a.feed ? (a.feed ? 'cam' : null) : r; }
+    const D = DIRECTION[this.ch.id]?.[L.id], t = o.to || D?.to || L.to; if (t) { if (t === 'cam' || t === 'camera') return 'cam'; const r = this.thing(t, true); if (!r && D?.to && this.set.marks?.[t]) return this.point(t); return r && a && r.feed !== a.feed ? (a.feed ? 'cam' : null) : r && a?.feed && !o.to ? 'cam' : r; }
     if (!a) return null;
+    // callers speak into their own camera
+    if (a.feed) return 'cam';
     const ok = b => b && b !== a && !b.gone && b.visible && b.feed === a.feed;
     // a host holds court: everyone speaks to them
     const H = this.cover_?.host && this.thing(this.cover_.host, true);
@@ -442,7 +446,16 @@ export class Game {
     // pilots in their seats are always covered from the windscreen
     if (!C.fn && a && !L.cam && !o.cam && (a.loop === 'sit' || a.loop === 'drive') && ((this.setId === 'rv' && a.z > 2.4) || this.setId === 'car') && (C.cab ||= cabin(this, this.setId === 'rv' ? 'cab' : 'est'))(a, L, pre)) return;
     if (!a) { if (C.away) C.away(L); return; }
-    if (a.feed) { const F = a.feed; if (F.o.cam === false) return; const sh = F.o.shot || this.set.shots?.[F.screen] || this.set.shots?.feed; if (sh && this.cam.s?.feed !== F) { this.cam.shot(sh); this.cam.s.auto = true; this.cam.s.feed = F; this.cam.s.on = a; } return; }
+    if (a.feed) {
+      const F = a.feed; feedCover(F, a, L, pre, this.durOf(L)); if (F.o.cam === false) return;
+      const sh = F.o.shot || this.set.shots?.[F.screen] || this.set.shots?.feed;
+      if (sh && this.cam.s?.feed !== F) {
+        const S = typeof sh === 'string' ? this.set.shots[sh] : sh, p = this.pos(S.pos), q = this.pos(S.at);
+        this.cam.shot({ ...S, to: { pos: { x: p.x + (q.x - p.x) * 0.08, y: p.y + (q.y - p.y) * 0.08, z: p.z + (q.z - p.z) * 0.08 } }, dur: 8, ease: 'out' });
+        Object.assign(this.cam.s, { auto: true, feed: F, on: a });
+      }
+      return;
+    }
     let to = this.listener(L, a, o); if (to?.feed) to = null;
     // someone out cold is no partner for coverage
     if (to?.isActor && (to.loop === 'faint' || to.loop === 'sleep') && !L.to && !o.to) to = null; if (to === 'cam') { this.cam.frame(a, o.cam || L.cam || 'close', { angle: 0, side: 1 }); a.lookAt = 'cam'; a.autoLook = true; return; }
@@ -779,6 +792,7 @@ export class Game {
     if (this.ui.title && (this.ui.title.t -= dt) <= 0) this.ui.title = null;
     if (this.goalS) { this.goalS.t += dt; if (this.goalS.hint && !this.goalS.hinted && this.goalS.t > T.hintAfterS) { this.goalS.hinted = true; this.hint(this.goalS.hint, 7); } }
     const W = this.waiters; if (W.length) { this.waiters = []; const keep = []; const gen = this.gen; for (const w of W) if (!w.fn(dt)) keep.push(w); if (gen === this.gen) this.waiters = keep.concat(this.waiters); }
+    for (const F of this.feeds.values()) feedStep(F, dt);
     this.cam.solve(dt);
   }
   camYaw() { if (this.cam.mode === 'follow') return this.cam.yaw; const c = this.cam; return Math.atan2(c.at.x - c.pos.x, c.at.z - c.pos.z); }

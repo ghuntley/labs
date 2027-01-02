@@ -1,14 +1,15 @@
 // 19. 1-2-3-4-5.
 import { scene } from '../../core/blocking.js';
+import { feedSingle } from '../../core/feed.js';
 
 // Strap the princess to the doctor's tilting table.
 function surgery(g, flat) {
   const table = g.prop('table').show().set('tilt', flat ? 1 : 0);
   const vespa = g.spawn('vespa', 'vespa', 'table', { fixed: true, solid: false, attend: false, pose: 'attention' });
   const fit = () => {
-    const a = table.st.tilt * 1.45 + 0.12, s = Math.sin(a), c = Math.cos(a), ly = -0.88 - table.st.tilt * 0.12, lz = 0.2 - table.st.tilt * 0.1;
+    const a = table.st.tilt * 1.45 + 0.12, s = Math.sin(a), c = Math.cos(a), ly = -0.88 - table.st.tilt * 0.12, lz = 0.2;
     const f = -ly * s + lz * c, u = 1.05 + ly * c + lz * s, p = table.rel(0, u, f);
-    vespa.x = p.x; vespa.y = p.y; vespa.z = p.z; vespa.yaw = table.yaw; vespa.pitch = -a;
+    vespa.x = p.x; vespa.y = p.y; vespa.z = p.z; vespa.yaw = table.yaw; vespa.pitch = a;
   };
   fit(); g.every(fit, true);
   const doc = g.spawn('schlotkin', 'schlotkin', g.free('doctor'), { face: vespa }), nurse = g.spawn('nurse', 'nurse', g.free('nurse'), { face: vespa, held: 'tray' }), arnold = g.spawn('orderly', 'orderly', g.free('orderly'), { face: vespa, pose: 'crossed' });
@@ -18,9 +19,9 @@ function villains(g, visor = 0) {
   const helmet = g.spawn('helmet', 'helmet', 'watch', { st: { visor } }), sandurz = g.spawn('sandurz', 'sandurz', 'watch2');
   return { helmet, sandurz };
 }
-const king = g => { const f = g.feed('main', 'royal', { roland: 'host' }); f.close('roland', 2.2, 40); return f; };
+const king = (g, frame) => { const f = g.feed('main', 'royal', { roland: 'host' }, { frame }); f.close('roland', 2.2, 40); return f; };
 // Vespa is pinned to the table, so cover her from the front.
-const slabCam = (g, vespa) => a => { if (a !== vespa) return false; const e = vespa.rel(0, 1.5 * Math.cos(vespa.pitch), 1.5 * Math.sin(vespa.pitch)); g.cam.shot({ pos: g.cam.pull(e, vespa.rel(0.5, 1.6, 1.9)), at: { x: e.x, y: e.y - 0.08, z: e.z }, fov: 28, dof: 0.6 }); Object.assign(g.cam.s, { auto: true, on: vespa, kind: 'mcu' }); return true; };
+const slabCam = (g, vespa) => a => { if (a !== vespa) return false; const e = vespa.rel(0, 1.5 * Math.cos(vespa.pitch), -1.5 * Math.sin(vespa.pitch)); g.cam.shot({ pos: g.cam.pull(e, vespa.rel(0.5, 1.6, 1.9)), at: { x: e.x, y: e.y - 0.08, z: e.z }, fov: 28, dof: 0.6 }); Object.assign(g.cam.s, { auto: true, on: vespa, kind: 'mcu' }); return true; };
 
 const threat = scene('threat', 'The original nose', 52, [3343, 3405], 'office', async g => {
   g.music('villain');
@@ -55,7 +56,8 @@ const code = scene('code', 'One. Two. Three.', 52, [3405, 3475], 'office', async
   g.music('tension');
   const { vespa, doc, nurse, arnold } = surgery(g, true), { helmet, sandurz } = villains(g);
   vespa.feel('sleepy');
-  const f = king(g);
+  // and so does the king
+  const f = king(g, (a, L, n) => feedSingle(a, 'medium', { size: 1.15 - n * 0.1 }));
   sandurz.hold('notepad');
   g.possess(sandurz, { control: 'none' });
   const S = { kind: 'shield', caption: 'AIR SHIELD CODE', code: '_ _ _ _ _' };

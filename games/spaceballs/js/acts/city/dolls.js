@@ -96,7 +96,7 @@ const washroom = scene('washroom', 'The unlisted wall', 51, [3300, 3343], 'space
     await g.press({ kind: 'tap', label: 'Return the salute' });
     await g.talk('bathroom', { after: 5, turn: false, cover,
       salute: async () => { g.cam.shot('face'); await skroob.do('saluteOnce'); },
-      oops: async () => { g.cam.frame(skroob, 'close', { angle: 0.5 }); g.emote(skroob, 'panic', 2, 3); await g.wait(0.5); g.sfx('slideDown'); skroob.do('gasp'); g.emote(f.actors.zircon, 'smug'); g.cam.shot('feed'); await g.wait(0.9); f.end(); g.sfx('tvOff'); },
+      oops: async () => { g.cam.frame(skroob, 'close', { angle: 0.5 }); g.emote(skroob, 'panic', 2, 3); await g.wait(0.5); g.sfx('slideDown'); skroob.do('gasp'); g.emote(f.actors.zircon, 'smug'); f.frame('zircon', 'close'); g.cam.shot('feed'); await g.wait(0.9); f.end(); g.sfx('tvOff'); },
       flush: async () => { g.cam.shot('est'); skroob.do('press'); g.sfx('flush'); await g.wait(1.2); await skroob.hurry('door'); } });
   });
 });

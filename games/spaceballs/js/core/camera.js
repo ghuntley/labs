@@ -22,7 +22,7 @@ const LYING = new Set(['lie', 'sleep', 'faint', 'carried']);
 const BULK = { helmet: 1.5, yogurt: 1.5, dink: 1.3, barf: 1.22, roland: 1.2, minister: 1.3, alien: 1.5, pizza: 1.3, bear: 1.15, vespa: 1.1, trooper: 1.1 };
 const bulk = a => (a.isActor ? clamp(a.h / 1.8, 0.45, 1.3) * (BULK[a.kind] || (a.def?.wide > 1.2 ? 1.12 : 1)) : 1);
 // Tall hats: metres from the eyes to the top.
-const HATS = { minister: 0.44, valium: 0.3, 'skroob:cap': 0.3, lady: 0.32, roland: 0.27 };
+const HATS = { minister: 0.44, valium: 0.3, 'skroob:cap': 0.3, lady: 0.32, roland: 0.27, vinnie: 0.3 };
 const hat = a => (a.isActor ? HATS[a.kind + ':' + a.costume] || HATS[a.kind] || 0 : 0);
 // Corrections to the nominal eye height in some poses, in metres.
 const RISE = { kneel: 0.12, crouch: 0.2, guard: -0.12, cover: -0.07, stagger: -0.09, cower: -0.06 };
@@ -134,6 +134,7 @@ export class Camera {
     let facing = (a.faceTo ?? a.yaw) + (a.st?.backwards ? Math.PI : 0);
     const wp = o.track && a.path?.pts?.[a.path.pts.length - 1];
     if (wp && a.path.end === undefined && Math.hypot(wp.x - a.x, wp.z - a.z) > 0.3) facing = Math.atan2(wp.x - a.x, wp.z - a.z);
+    else if (wp && a.path.end !== undefined) { const E = a.path.end; if (typeof E === 'number') facing = E; else { const q = g.pos(E); if (Math.hypot(q.x - wp.x, q.z - wp.z) > 0.05) facing = Math.atan2(q.x - wp.x, q.z - wp.z); } }
     const seated = a.isActor && SEATED.has(a.loop), down = a.isActor && LYING.has(a.loop);
     let base = other ? Math.atan2(other.x - a.x, other.z - a.z) : facing;
     const sep = other ? Math.hypot(other.x - a.x, other.z - a.z) : 0;

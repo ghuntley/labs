@@ -1,11 +1,14 @@
 // 28. The Special.
 import { scene, cab, cabin, pass, rideOf } from '../../core/blocking.js';
 import { v3, damp } from '../../core/util.js';
+import { feedSingle } from '../../core/feed.js';
 
 const news = scene('news', 'Off the menu', 90, [4810, 4864], 'rv', async g => {
   g.music('none');
   const { starr, barf } = cab(g), cover = cabin(g);
-  const f = g.feed('main', 'news', { newscaster: 'host' }); f.close('newscaster', 1.8);
+  // the anchor slides aside for the picture over his shoulder
+  const desk = (a, L) => feedSingle(a, 'mcu', L && L.id !== 'news.1' ? { x: -0.42, size: 1.15 } : {});
+  const f = g.feed('main', 'news', { newscaster: 'host' }, { frame: desk }); f.close('newscaster', 1.6);
   // Tune in the evening news.
   g.possess(barf, { control: 'none' }); g.cam.shot('feed');
   await g.play('scrub', { text: 'Tune in the evening news', style: 'dial', label: 'Channel', start: 0.15, stops: [{ at: 0.55, label: 'Find a signal' }, { at: 0.8, label: 'Clear the picture' }],

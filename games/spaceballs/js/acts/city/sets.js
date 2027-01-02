@@ -17,7 +17,7 @@ const washroom = {
   look: { base: 'studio', sun: 0xe8f0ff, power: 1.8, exp: 1.4, shadowR: 6 }, amb: 'office', bounds: [-3, -3, 3, 3], room: [-3, 0.2, -3, 3, 3.2, 3], cam: { dist: 2.6 },
   walls: [box(-2.6, 0, 0.8, 3, 1, { cam: false }), box(1.6, 1.6, 0.1, 2.8, 2.2), box(0, 2.6, 0.8, 0.8, 1, { cam: false })],
   marks: { stall: [0.2, 0, 1.7, N], sink: [-1.8, 0, 0, W], roll: [1.2, 0, 0.6, E], door: [0.5, 0, -2.6, N], mid: [0.3, 0, -0.6, N] },
-  shots: { est: { pos: [-1.2, 1.8, -2.6], at: [0.4, 1.4, 2], fov: 55 }, feed: { pos: [-0.7, 1.7, -0.6], at: [0.3, 1.75, 3], fov: 45 }, roll: { pos: [0.6, 1.1, 0.5], at: [1.5, 0.95, 1.2], fov: 35 }, face: { pos: [1.1, 1.6, 2.75], at: [0.2, 1.45, 1.7], fov: 45 } },
+  shots: { est: { pos: [-1.2, 1.8, -2.6], at: [0.4, 1.4, 2], fov: 55 }, feed: { pos: [-1.3, 2.3, 0.6], at: [0.3, 1.85, 3], fov: 40 }, roll: { pos: [0.6, 1.1, 0.5], at: [1.5, 0.95, 1.2], fov: 35 }, face: { pos: [1.1, 1.6, 2.75], at: [0.2, 1.45, 1.7], fov: 45 } },
 };
 
 // Outside the Prison Ball. The dome stands at +z.
