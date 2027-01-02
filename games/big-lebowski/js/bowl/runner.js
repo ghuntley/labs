@@ -73,7 +73,8 @@ export class LaneRun {
   }
   work(n = BT.simStepsPerTick) {
     if (this.out || !this.job) return this.out;
-    if (this.job instanceof Search) this.out = this.job.work(n > 1e8 ? 1e9 : 1);
+    if (this.job.exact) this.out = this.job.work(n);
+    else if (this.job instanceof Search) this.out = this.job.work(n > 1e8 ? 1e9 : 1);
     else if (this.job.work(n)) this.out = this.job.res;
     return this.out;
   }

@@ -34,6 +34,9 @@ export function rig(run, g, o = {}) {
       case 'watch': {
         pos = [bx + 1.0 * C.side, 1.5, body - 2.6]; at = [bx * 0.5, 0.7, 6]; fov = fit(48, A, 2.4, 6); sm8 = 6; break;
       }
+      case 'side': { // high and wide, taking in the neighbouring lanes
+        pos = [bx - 1.3, 2.5, -5.6]; at = [bx + 0.3, 0.4, 6]; fov = fit(50, A, 3.5, 8); sm8 = 4; break;
+      }
       case 'approach': {
         const u = sm(run.t / 1.6);
         pos = [bx * 0.6 + (tall ? 0.15 : 0.6) * H, mix(tall ? 2.5 : 1.95, tall ? 1.9 : 1.35, u) * (k === 1 ? 1 : Math.max(H, 0.35)), body - (tall ? 3.4 : 2.5) * H + u * 1.6 * H];
@@ -41,8 +44,9 @@ export function rig(run, g, o = {}) {
       }
       case 'follow': {
         const d = Math.max(b.d, 0), u = cl(d / D, 0, 1);
-        const gap = mix(2.6, 3.4, u) * (tall ? 1.25 : 1);
-        pos = [b.x * 0.7 + 0.12, mix(0.75, 0.42, sm(u * 2)), Math.min(d - gap, D - 4.2)];
+        const gap = mix(2.2, 3.4, u) * (tall ? 1.25 : 1);
+        // never back into the bowler at the line
+        pos = [b.x * 0.7 + 0.12, mix(0.6, 0.42, sm(u * 2)), Math.max(0.6, Math.min(d - gap, D - 4.2))];
         at = [b.x * 0.4, 0.12, Math.max(d + 5, 8)]; if (at[2] > D + 0.5) at[2] = D + 0.5;
         fov = fit(mix(50, 40, u), A, 1.5, Math.max(3, at[2] - pos[2])); sm8 = C.t < 0.05 ? 0 : 14; break;
       }

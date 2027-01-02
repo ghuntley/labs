@@ -77,7 +77,7 @@ function guess(card, f, q, r) {
   return rack.slice().sort((a, b) => b - a).slice(0, rack.length - n).sort((a, b) => a - b);
 }
 
-const HELP = {
+export const HELP = {
   full: { keys: 'A / D aim · W / S or Q move your feet · Space to set, then time power and hook', touch: 'Swipe up to roll. Curve the swipe for hook, swipe faster for power. Drag sideways to move.', pad: 'Stick to aim · X to move your feet · A to set, then time power and hook' },
   easy: { keys: 'Press Space when the needle is in the middle', touch: 'Tap Roll when the needle is in the middle', pad: 'Press A when the needle is in the middle' },
   power: { keys: 'A / D aim · Space to set, then Space again for power', touch: 'Swipe up the lane to roll. Faster swipes roll harder.', pad: 'Stick to aim · A to set, then A again for power' },
@@ -96,7 +96,7 @@ export function callout(r, streak, before) {
 }
 
 // Drives a generator one tick at a time; yields are seconds or nothing.
-class Co {
+export class Co {
   constructor(gen) { this.s = [gen]; this.w = 0; this.done = false; this.v = undefined; }
   step(dt) {
     if (this.done) return this.out;
@@ -112,7 +112,7 @@ class Co {
 }
 
 // Plays one delivery on `run`. Shared by story rolls, background bowlers and League Night.
-// c: { cpu, skill, force, quick, slow, foul, cam, ctl (Control options), launch, onLaunch, onResult, inp }
+// c: { cpu, skill, force, quick, slow, foul, cam, ctl (Control options), launch, job, onStart, onLaunch, idle, abort, buttons }
 export function* delivery(g, run, c) {
   const cam = c.cam?.rig, shots = c.shots || {}, quick = !!c.quick, st = run.st, who = run.who;
   const shot = (k, d, x) => { if (cam) cam.set(shots[k] || d, x); };
@@ -120,7 +120,7 @@ export function* delivery(g, run, c) {
   let L = c.launch, ctl = null;
   if (c.cpu || L) {
     L ||= cpuThrow(run.rack, c.skill ?? 0.75, g.rand, run.style);
-    run.prepare(L, c.force);
+    if (c.job) { run.job = c.job; run.out = null; run.L = L; } else run.prepare(L, c.force);
     if (c.force !== undefined && c.force !== null && !run.o.bg) run.work(1e9);
     run.ready((run.out || { launch: L }).launch.x);
     shot('ready', c.slow ? 'hero' : 'watch');
@@ -143,7 +143,7 @@ export function* delivery(g, run, c) {
       const path = ctl.preview(); if (path !== seen) { seen = path; guide.pts = path.pts; guide.target = ctl.I.target; guide.v = (guide.v || 0) + 1; guide.gutter = path.gutter; }
       guide.hot = ctl.phase !== 'aim' ? 1 : 0; guide.pull = ctl.stroke && !ctl.stroke.sliding ? 1 : 0;
       g.hud.track = touch && !ctl.easy && ctl.phase === 'aim' ? null : track.sync();
-      g.hud.buttons = ctl.easy ? EASY_BTN : ctl.phase === 'aim' ? NO_BTN : SET_BTN;
+      g.hud.buttons = ctl.easy ? EASY_BTN : ctl.phase === 'aim' ? (c.buttons || NO_BTN) : SET_BTN;
       if (c.idle) c.idle(ctl);
       if (c.abort?.()) { st.guide = null; g.hud.track = null; c.live = null; return null; }
     }
@@ -184,7 +184,7 @@ export function* delivery(g, run, c) {
       if (!decked && rel > (quick ? -0.9 : -0.55) && hold <= 0) { decked = true; shot('deck', 'deck'); }
     } else if (!decked && st.ball.d > LANE.length - 7 && hold <= 0) { decked = true; shot('deck', 'deck'); }
     if (hold > 0) { hold -= g.dt; sp = 0.5; }
-    else if (!decked && run.pt > cutAt && cam && cam.shot !== (shots.roll || (c.slow ? 'low' : 'follow'))) shot('roll', c.slow ? 'low' : 'follow');
+    else if (!decked && run.pt > cutAt && (c.slow || shots.roll || st.ball.d > 2.6) && cam && cam.shot !== (shots.roll || (c.slow ? 'low' : 'follow'))) shot('roll', c.slow ? 'low' : 'follow');
     if (c.slow && !decked && run.pt > 1.3 && cam?.shot === 'low' && !shots.roll) cam.set('follow');
     if (!run.o.bg && !c.cpu && (g.inp.press || g.inp.ppress) && run.pt > 0.4) c.hurry = true;
     if (c.hurry && (out.hitT < 0 || run.pt > out.hitT + 0.5)) sp *= 2.5;

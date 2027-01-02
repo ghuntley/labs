@@ -35,3 +35,15 @@ export const BT = {
   // background lanes
   bgVolume: 0.22, simStepsPerTick: 260,
 };
+
+// League Night.
+export const LT = {
+  connectWaitSec: 1.5,          // how long the menu waits for the room before offering a choice
+  aiGapMinSec: 1.5, aiGapMaxSec: 4, aiAheadSec: 9, aiBehindFrames: 1,
+  aiVolume: 0.35, peerVolume: 0.5,
+  heckleGapSec: 9, heckleChance: 0.6,
+  holdSec: 0.8, sweepSec: 1.2, replayEvery: 3,
+  waitMaxSec: 150,              // longest wait for others after finishing
+  resultSec: 2.5,
+  idleNudgeSec: 25,
+};

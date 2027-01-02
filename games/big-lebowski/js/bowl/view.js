@@ -90,7 +90,7 @@ export default function (S, g) {
   function makeGuide() {
     const n = BT.guideDots;
     const geo = new THREE.CircleGeometry(1, 14).rotateX(-Math.PI / 2);
-    const mat = keep(new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.9, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }));
+    const mat = keep(new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.95, depthWrite: false, fog: false }));
     const dots = new THREE.InstancedMesh(geo, mat, n); dots.frustumCulled = false; dots.renderOrder = 5; dots.setColorAt(0, new THREE.Color());
     const ring = new THREE.Mesh(new THREE.RingGeometry(0.75, 1, 32).rotateX(-Math.PI / 2), keep(new THREE.MeshBasicMaterial({ color: 0xffc040, transparent: true, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending, fog: false })));
     ring.renderOrder = 6;
@@ -107,11 +107,11 @@ export default function (S, g) {
       const u = (i + ((t * 1.5) % 1)) / guide.n, d = 0.2 + u * (len - 0.2);
       while (j < P.length - 2 && P[j + 1][1] < d) j++;
       const a = P[j], b = P[j + 1] || a, w = clamp((d - a[1]) / Math.max(1e-6, b[1] - a[1]), 0, 1);
-      const r = 0.022 + d * 0.0032;
+      const r = 0.03 + d * 0.004;
       guide.dots.setMatrixAt(i, _m.compose(toLocal(_p, a[0] + (b[0] - a[0]) * w, 0.012, d), _q.identity(), _s.set(r, 1, r * (1.6 + d * 0.12))));
       const fade = (0.55 + 0.45 * Math.sin(u * 20 - t * 6)) * Math.min(1, u * 12) * (G2.len < 1 ? 1 - u * u : 1);
-      if (G2.gutter) guide.c.setRGB(1.6, 0.25, 0.15); else if (hot) guide.c.setRGB(0.5, 1.5, 0.6); else guide.c.setRGB(1.7, 1.05, 0.3);
-      guide.dots.setColorAt(i, guide.c.multiplyScalar(fade));
+      if (G2.gutter) guide.c.setRGB(1.6, 0.15, 0.1); else if (hot) guide.c.setRGB(0.2, 1.5, 0.5); else guide.c.setRGB(0.25, 1.1, 1.9);
+      guide.dots.setColorAt(i, guide.c.multiplyScalar(0.5 + 0.5 * fade));
     }
     guide.dots.instanceMatrix.needsUpdate = guide.dots.instanceColor.needsUpdate = true;
     const last = P[P.length - 1]; guide.ring.visible = G2.len >= 1;
@@ -183,6 +183,7 @@ export default function (S, g) {
     const f = st.who && S.fig(st.who);
     if (!f || !f.bonePos || f.animal) return null;
     try {
+      if (f.ballPos && f.ballPos(out)) return out;
       f.bonePos('handR', out);
       if (st.phase === 'ready') { f.bonePos('handL', _b); if (_b.distanceTo(out) < 0.5) out.lerp(_b, 0.5); }
       const ry = st.O.ry; out.x += Math.sin(ry) * 0.07; out.z += Math.cos(ry) * 0.07; out.y += st.phase === 'ready' ? 0.03 : -0.04;
@@ -268,7 +269,7 @@ export default function (S, g) {
         if (st.ret && A && st.lane !== null) { st.ret = 0; giveBack(st); v.used = false; }
         if (st.guide) guided = st;
         if (laneMat && st.foul && st.lane !== null) laneMat.userData.u.uFoul.value.set(st.lane, 0.6 + 0.4 * Math.sin(time * 10) * (S.opts.flash ?? 1));
-        if (A && st.lane !== null && !st.bg && A.mons.includes(Math.floor((st.lane - A.first) / 2))) { const M = monitor(st.lane); M.hold.visible = true; drawMonitor(M, st, st.lane); }
+        if (A && st.lane !== null && (!st.bg || st.sheet) && A.mons.includes(Math.floor((st.lane - A.first) / 2))) { const M = monitor(st.lane); M.hold.visible = true; drawMonitor(M, st, st.lane); }
       }
       for (const R of returns.values()) {
         if (!R.m.visible) continue;

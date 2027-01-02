@@ -1,6 +1,6 @@
 // Choosing throws: for computer bowlers and for scripted outcomes.
 import { ALLPINS, maskOf, pinsOf } from './lane.js';
-import { simulate } from './physics.js';
+import { simulate, Sim, Recording } from './physics.js';
 import { TABLE } from './table.js';
 import { aimAt, quant, unpack, hookTo, lineFor, throwFor } from './aim.js';
 import { cl } from './dmath.js';
@@ -110,3 +110,14 @@ export function coerced(out, w, rack) {
 }
 
 export function forced(f, rack = ALLPINS, o = {}) { const w = wanted(f, rack); return w ? new Search(w, rack, o).work() : null; }
+
+// Replays someone else's throw. Should this machine disagree about what fell, the reported pins win.
+export class Echo {
+  constructor(L, rack, left) { this.exact = true; this.L = L; this.rack = rack; this.left = left; this.rec = new Recording(new Sim({ launch: L, pins: rack })); this.res = null; }
+  work(n = 1e9) {
+    if (this.res || !this.rec.work(n)) return this.res;
+    const out = this.rec.res;
+    this.res = maskOf(out.left) === maskOf(this.left) ? out : coerced(out, { left: this.left }, this.rack);
+    return this.res;
+  }
+}

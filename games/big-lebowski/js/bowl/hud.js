@@ -15,28 +15,36 @@ const CSS = `
 #panel .blsheet td.now{background:rgba(232,169,44,.22)}
 #panel .blsheet tr.me td.n{color:#e8a92c}
 #panel .blsheet tr.off{opacity:.45}
+#panel .blsheet tr.win td{background:rgba(232,169,44,.16)}
 #panel .blsheet s{display:inline-block;width:.6em;height:.6em;border-radius:50%;margin-right:4px;vertical-align:baseline;box-shadow:0 0 0 1px rgba(255,255,255,.4)}
-.blfoot{display:flex;justify-content:space-between;gap:8px;opacity:.85;font-size:.9em}
-@media (max-width:640px){#panel.wide:has(.blsheet){width:min(250px,62vw);padding:6px}#panel .blsheet{font-size:.8em}#panel .blsheet .far{display:none}}
+#panel.wide:has(.blsheet){width:auto;min-width:0;max-width:min(560px,60vw);padding:6px 8px}
+#panel .blsheet{width:auto;table-layout:auto}
+#panel .blsheet td{min-width:2.3em;padding:0 3px}
+#panel .blsheet td.n,#panel .blsheet th.n{width:auto;max-width:8em;min-width:5em;padding-right:6px}
+#panel .blsheet td.t{width:auto;min-width:2.4em}
+#panel .blsheet.many i{font-size:.72em;min-height:1.15em;line-height:1.15}
+#panel .blsheet.many b{font-size:.8em;min-height:1.2em;line-height:1.2}
+.blfoot{margin-top:3px;font-size:.8em;display:flex;justify-content:space-between;gap:8px;opacity:.85;font-size:.9em}
+@media (max-width:640px),(max-height:500px){#panel.wide:has(.blsheet){max-width:70vw;padding:4px}#panel .blsheet{font-size:.8em}#panel .blsheet .far{display:none}}
 `;
 function style() { if (typeof document === 'undefined' || document.getElementById('blsheet-css')) return; const s = document.createElement('style'); s.id = 'blsheet-css'; s.textContent = CSS; document.head.append(s); }
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
 // rows: [{ name, rolls, total, me, color, off }]
 export function sheetPanel(rows, count, { title = '', foot = '' } = {}) {
-  const key = 'bl' + count + title + foot + rows.map(r => `${r.name}:${r.rolls.join('.')}:${r.total}:${r.off ? 1 : 0}`).join('|');
+  const key = 'bl' + count + title + foot + rows.map(r => `${r.name}:${r.rolls.join('.')}:${r.total}:${r.off ? 1 : 0}${r.win ? 1 : 0}`).join('|');
   return {
     kind: 'draw', wide: true, key, title,
     draw(el) {
       style();
       const focus = rows.find(r => r.me) || rows[0], now = Math.min(count - 1, turn(focus.rolls, count).frame);
       const f0 = Math.max(0, Math.min(count - 5, now - 2)), far = i => (count > 5 && (i < f0 || i >= f0 + 5) ? 'far' : '');
-      let h = '<table class="blsheet"><tr><th class="n"></th>';
+      let h = `<table class="blsheet${rows.length > 1 ? ' many' : ''}"><tr><th class="n"></th>`;
       for (let i = 0; i < count; i++) h += `<th class="${far(i)}">${i + 1}</th>`;
       h += '<th></th></tr>';
       for (const r of rows) {
         const S = sheet(r.rolls, count), t = turn(r.rolls, count);
-        h += `<tr class="${r.me ? 'me' : ''}${r.off ? ' off' : ''}"><td class="n">${r.color ? `<s style="background:${esc(r.color)}"></s>` : ''}${esc(r.name)}</td>`;
+        h += `<tr class="${r.me ? 'me' : ''}${r.off ? ' off' : ''}${r.win ? ' win' : ''}"><td class="n">${r.color ? `<s style="background:${esc(r.color)}"></s>` : ''}${esc(r.name)}</td>`;
         S.forEach((f, i) => { h += `<td class="${!t.done && i === t.frame ? 'now' : ''}${far(i)}"><i>${f.marks.map(m => (m === 'X' || m === '/' ? `<u>${m}</u>` : m)).join(' ')}</i><b>${f.total ?? ''}</b></td>`; });
         h += `<td class="t">${r.total ?? 0}</td></tr>`;
       }
