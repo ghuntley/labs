@@ -19,6 +19,7 @@ export async function build(ctx) {
   if (alarm) for (const [n, c] of [['tube', 0xff4a30], ['lamp', 0xff4a30], ['cyan', 0xff8040], ['back', 0xff4020]]) S.tintGlow(n, c);
   if (dark) for (const [n, c] of [['tube', 0xcfe6ff], ['lamp', 0xcfe6ff], ['cyan', 0x50c8ff]]) S.tintGlow(n, c);
   S.ambient({ sky: alarm ? 0x884444 : lived ? 0x6a94a0 : 0x7f9c98, ground: lived ? 0x1c2226 : 0x2a221c, hemi: 0.7, env: 0.4, bg: 0x05080c, fog: [alarm ? 0x140606 : 0x0c1a1c, 0.035] });
+  const guests = [];
   const marks = S.marks(), keys = marks.filter(m => m[0] === 'key'), bays = marks.filter(m => m[0] === 'bay');
   S.light([0, 2.0, -6.3], crt, lived ? 12 : 10, lived ? 6 : 7, { fixed: !dark, volumetric: 0.3, fxShare: 0.4 });
   if (lived) {
@@ -40,6 +41,15 @@ export async function build(ctx) {
     const skin = { only: 'chars', volumetric: 0, bounce: 0, fxShare: 0, userData: { twin: true } };
     S.light([0, 3.4, -3.2], 0xe8eef0, 5, 8, skin);
     S.light([0, 3.4, 3.4], 0xe8eef0, 4, 8, skin);
+    if (!night) {
+      // Acts without shot lighting of their own relied on the broad lamps this deck once had. Give their
+      // people that reach back, from the same places, without lifting the walls.
+      for (const [x, y, z, k] of [[4.8, 3.0, -1.6, 12], [-4.8, 3.0, -1, 10], [2.4, 2.8, -5.6, 12], [-2.6, 3.0, 4.6, 8], [4.6, 3.0, 4.4, 8]]) {
+        const e = S.light([x, y, z], 0xd8e6ee, k, 8, { ...skin, priority: 1.2 });
+        if (e) guests.push(e);
+      }
+      S.relight({ fill: { key: 0.3, rim: 0.7, color: '#e8eef0', rimColor: '#80c4dc' } }, (c, g) => !!g?.reframed && g.reframed === g.chapter);
+    }
     keys.slice(0, 4).forEach(([, x, y, z, tx, ty, tz]) => S.beam([x, y, z], [tx, ty, tz], { r0: 0.5, radius: 1.6, color: 0xa8d0e0, intensity: 0.16, noise: 0.7 }));
     S.shotLight(night ? { key: 0.75, rim: 0.9, color: '#b8e0e8', rimColor: '#60c0d8', from: [0, 2, -7] } : { key: 1.05, rim: 1, color: '#e4ecee', rimColor: '#80c4dc' });
   } else {
@@ -59,6 +69,7 @@ export async function build(ctx) {
   S.onReset(() => { cur = base; apply(cur); });
   S.on((dt, rdt, g, c) => {
     const want = c.power ?? base; cur = dt ? cur + (want - cur) * Math.min(1, dt * 6) : want; apply(cur);
+    if (g?.reframed && g.reframed === g.chapter) for (const e of guests) e.set(0);
     const al = c.alarm ?? (alarm ? 1 : 0), pulse = al * (0.35 + 0.65 * flashK * (0.5 + 0.5 * Math.sin(S.t * 5)));
     S.glow('beacon', 0.05 + pulse * 1.5); bs.forEach(b => { b.material.opacity = pulse * 0.6; b.visible = pulse > 0.01; });
     beacons.forEach((b, i) => b?.set(0.3 + 0.7 * flashK * (0.5 + 0.5 * Math.sin(S.t * 5 + i * 3))));

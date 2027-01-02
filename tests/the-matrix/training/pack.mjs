@@ -53,7 +53,7 @@ for (const file of process.argv.slice(2)) {
         attrs[k] = add({ componentType: 5120, normalized: true, count, type: 'VEC3' }, Enc.encodeFilterOct(v4, count, 4, 8), count, 4, 'ATTRIBUTES', 'OCTAHEDRAL', 34962);
       }
       else if (k === 'POSITION') attrs[k] = add({ componentType: 5126, count, type: 'VEC3', min: a.min, max: a.max }, Enc.encodeFilterExp(dst, count, 12, bits(a, 0.001, 12), 'SharedComponent'), count, 12, 'ATTRIBUTES', 'EXPONENTIAL', 34962);
-      else attrs[k] = add({ componentType: 5126, count, type: a.type }, Enc.encodeFilterExp(dst, count, n * 4, bits(ext(dst), 0.004, 10), 'SharedComponent'), count, n * 4, 'ATTRIBUTES', 'EXPONENTIAL', 34962);
+      else attrs[k] = add({ componentType: 5126, count, type: a.type }, Enc.encodeFilterExp(dst, count, n * 4, bits(ext(dst), mx?.fineuv ? 0.0001 : 0.004, 10), 'SharedComponent'), count, n * 4, 'ATTRIBUTES', 'EXPONENTIAL', 34962);
     }
     p.attributes = attrs;
     const big = count > 65535, I = big ? idx : Uint16Array.from(idx);

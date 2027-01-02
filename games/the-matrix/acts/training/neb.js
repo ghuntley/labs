@@ -150,7 +150,8 @@ export default {
         await talk(g, 'crew.2', { cam: false, look: false }); await p;
         C.cypher.anim('wave'); at(g, C.cypher, [5.5, 1.62, 0.4], 0.5, { dur: 2, x: 0.25 });
         await talk(g, 'crew.3', { cam: false, with: 'neo' });
-        shot(g, [5.0, 1.6, -1.0], [3.95, 1.52, -4.25], 4, [4.9, 1.6, -1.3], 22, { tall: [C.tank, C.dozer], aperture: 0.6 });
+        const pairMid = mix3(eyeOf(C.tank), eyeOf(C.dozer), 0.5); pairMid[1] -= 0.12;
+        shot(g, [4.9, 1.66, -1.0], pairMid, 4, [4.82, 1.66, -1.3], 25, { tall: [C.tank, C.dozer], aperture: 0.6, subject: C.dozer, light: { with: 'tank', second: 0.9, key: 1.35, fill: 0.2, angle: 45, side: 'left' } });
         let said = false;
         g.after(g.lineDur(g.lines['crew.4']) * 0.6, () => { if (!said && g.cine) { at(g, C.mouse, [5.0, 1.55, 4.9], 0.5, { dur: 2, x: 0.25 }); C.mouse.anim('wave'); } });
         await talk(g, 'crew.4', { cam: false, look: false }); said = true;

@@ -9,4 +9,8 @@ for b in $list; do
   for f in $(sed -n 's/^exported \(.*\.glb\) .*/\1/p' "/tmp/build_$b.log"); do node pack.mjs "$f"; done
 done
 python3 scans.py --sync || echo 'scans.py needs numpy, scipy and pillow'
+for b in $list; do
+  if grep -q "^    '$b': (" scanprops.py; then python3 scanprops.py "$b" || echo 'scanprops.py needs numpy and pillow'; fi
+  if grep -q "^def $b(" art.py; then python3 art.py "$b" || echo 'art.py needs numpy, scipy and pillow'; fi
+done
 node occluders.mjs >/dev/null

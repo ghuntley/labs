@@ -138,19 +138,26 @@ def grime(amount=0.4, seed=3, runs=False, col=(0.55, 0.5, 0.45)):
 
 
 def mats(M):
-    """Two tatami mats side by side, each 0.9 x 1.8 m, with dark cloth borders."""
+    """Three long rows of matting in a 3 m tile, reeds running across each row, one dark cloth seam between rows."""
     N = M['h'].shape[0]; y, x = np.mgrid[0:N, 0:N].astype(np.float32) / N
-    right = x >= 0.5
-    for key in M: M[key] = np.where(right[..., None] if M[key].ndim == 3 else right, np.roll(M[key], N // 3, 0), M[key])
-    ex = np.minimum((x * 2) % 1, 1 - (x * 2) % 1) / 2; ey = np.minimum(y, 1 - y)
-    border = 1 - sstep(0.017, 0.019, ex); seam = 1 - sstep(0.0005, 0.003, np.minimum(ex, ey))
-    weave = 0.5 + 0.5 * np.sin(y * N * 1.1) * np.sin(x * N * 1.1)
-    cloth = hexc('#232a22') * (0.75 + 0.5 * weave[..., None])
-    M['c'] = (M['c'] * (1 - border[..., None]) + cloth * border[..., None]) * (1 - 0.6 * seam[..., None])
-    H = sstep(0, 0.006, np.minimum(ex, ey)) * 0.7 + border * 0.12
-    M['n'] = blend(M['n'] * np.array([1, 1, 1]) * (1 - border[..., None] * np.array([.8, .8, 0])), normal_of(H, 2.0 * N / 512))
-    M['h'] = H + M['h'] * 0.18 * (1 - border); M['r'] = M['r'] * (1 - border) + 0.8 * border
-    M['ao'] = M['ao'] * (1 - 0.6 * seam)
+    row = np.minimum((y * 3).astype(int), 2); v = y * 3 - row
+    r = np.random.default_rng(4); tone = np.array([1.0, 0.95, 1.03], np.float32)[row]
+    yy, xx = np.mgrid[0:N, 0:N]
+    # two repeats of the scan across the tile, each row shifted along
+    sy, sx = (yy * 2 + row * 311) % N, (xx * 2 + row * 517) % N
+    for key in M: M[key] = M[key][sy, sx]
+    e = np.minimum(v, 1 - v)
+    border = 1 - sstep(0.022, 0.026, e); seam = 1 - sstep(0.001, 0.006, e)
+    # a faint joint every 1.5 m, staggered row to row
+    j = np.abs(((x * 2 + row * 0.37) % 1) - 0.5); joint = 1 - sstep(0.002, 0.005, j)
+    weave = 0.5 + 0.5 * np.sin(y * N * 1.3) * np.sin(x * N * 1.3)
+    cloth = hexc('#2a2620') * (0.75 + 0.5 * weave[..., None])
+    crown = sstep(0.02, 0.09, e)
+    M['c'] = (M['c'] * (tone * (0.85 + 0.15 * crown) * (1 - 0.35 * joint))[..., None] * (1 - border[..., None]) + cloth * border[..., None]) * (1 - 0.7 * seam[..., None])
+    H = sstep(0, 0.012, e) * 0.55 + crown * 0.25 - joint * 0.15
+    M['n'] = blend(M['n'] * (1 - border[..., None] * np.array([.8, .8, 0])), normal_of(H, 2.5 * N / 512))
+    M['h'] = H + M['h'] * 0.2 * (1 - border); M['r'] = M['r'] * (1 - border) + 0.85 * border
+    M['ao'] = M['ao'] * (1 - 0.6 * seam) * (1 - 0.3 * joint)
     return M
 
 
@@ -176,9 +183,11 @@ S = {
     # fields
     'mire':    ('brown_mud_02', dict(tint='#4a3c36', sat=0.5, con=1.1, rough=(0.4, 1.2), tile=3.0, depth=0.04, kind='ground', N=512)),
     # dojo
-    'tatami':  ('tatami_mat_borderless', dict(tint='#b0a070', sat=0.6, con=1.3, rough=(0.7, 0.8), tile=1.8, depth=0.008, kind='fabric', post=[mats])),
-    'timber':  ('teak_veneer', dict(tint='#7c5434', sat=0.8, con=1.8, rough=(0.48, 1.2), tile=1.2, kind='wood', q=72)),
-    'boards':  ('dark_wooden_planks', dict(tint='#6e4c34', sat=0.9, con=1.1, rough=(0.55, 1.0), tile=2.0, depth=0.012, kind='wood')),
+    'tatami':  ('tatami_mat_borderless', dict(tint='#a39a70', sat=0.6, con=1.6, rough=(0.6, 1.0), tile=3.0, depth=0.01, kind='fabric', post=[mats], q=80)),
+    'timber':  ('dark_wood', dict(tint='#6a4a34', sat=0.5, con=0.75, rough=(0.5, 1.0), tile=2.2, kind='wood', q=72, post=[turn])),
+    'boards':  ('wood_floor_worn', dict(tint='#5e4432', sat=0.6, con=1.1, rough=(0.36, 1.2), tile=2.4, depth=0.008, kind='wood', q=72)),
+    'reeds':   ('bamboo_wall', dict(tint='#8a6a48', sat=0.6, con=1.3, rough=(0.6, 1.0), tile=1.6, depth=0.02, kind='wood', N=512, q=75)),
+    'clay':    ('clay_plaster', dict(tint='#9a8058', sat=0.6, con=1.3, rough=(0.85, 0.8), tile=2.0, depth=0.006, kind='plaster', q=72, nq=75, post=[grime(0.15, 12, True, (0.7, 0.65, 0.6))])),
     # city
     'ashlar':  ('sandstone_blocks_05', dict(tint='#6a665e', sat=0.4, con=1.0, rough=(0.8, 0.8), tile=3.0, depth=0.05, kind='stone')),
     'roofing': ('concrete_floor_worn_001', dict(tint='#8a8c8c', sat=0.3, con=1.6, rough=(0.8, 1.0), tile=4.0, depth=0.008, kind='concrete', post=[plates((2, 2), 0.003, 0.06, 0, 9, 0), grime(0.35, 11)])),
