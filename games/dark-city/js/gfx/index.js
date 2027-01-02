@@ -20,7 +20,8 @@ import { META } from './meta.js';
 import { TAA_PARS, RIG_PARS } from './glsl2.js';
 import { ShotRig } from './rig.js';
 import { RIG_PRESETS } from './rigspec.js';
-import { TRIMS, trimsFor, joinTrims, trimLook, addTrim, neutral, balance } from './trims.js';
+import { TRIMS, trimsFor, joinTrims, trimLook, addTrim, neutral, balance, ownedBy } from './trims.js';
+import { refit, fitStrength, REFIT, ADAPT } from './grade.js';
 
 export { LOOKS, SURFACES, RIG_PRESETS, TRIMS };
 
@@ -33,6 +34,7 @@ function flags() {
 
 const STOCK = new Set(['BoxGeometry', 'PlaneGeometry', 'CylinderGeometry', 'SphereGeometry', 'ConeGeometry', 'CircleGeometry', 'TorusGeometry', 'CapsuleGeometry', 'LatheGeometry', 'RingGeometry', 'IcosahedronGeometry', 'DodecahedronGeometry', 'OctahedronGeometry', 'TorusKnotGeometry', 'TubeGeometry', 'ShapeGeometry']);
 const BOXKEYS = ['seg', 'skip', 'joined', 'inside', 'base', 'color', 'ao', 'offset', 'clip', 'relief', 'cuts'];
+const WHITE = [1, 1, 1];
 const toRGB = c => (Array.isArray(c) ? c : col(c).toArray());
 const setC = (u, a, k = 1) => u.value.setRGB(a[0] * k, a[1] * k, a[2] * k);
 const num = (v, d = 0) => (typeof v === 'number' && isFinite(v) ? v : v === true ? 1 : d);
@@ -328,6 +330,7 @@ export async function createRenderer(canvas, { quality = 'medium', capture = fal
     else { if (env) scene.environment = env.tex; scene.environmentIntensity = L.envI; G.uProbe.value.w = 0; G.uInd.value.set(ambK * envD * (L.ambK ?? 1), L.spec, 0, 0); }
     const bk = sunI * Math.max(0.2, sunDir.y) * 0.12;
     setC(G.uBounce, ins ? [0, 0, 0] : L.sunCol.map((c, i) => c * bk * [1, 0.92, 0.8][i]));
+    G.uShape.value.x = L.fPool || 0;
     if (vol) { G.uVolP.value.x = vol.max * bounceK; G.uVolP.value.w = bounceK; }
     const fk = 1 + boost; G.uRim.value.set(L.rim[0] * fk, L.rim[1] * fk, L.rim[2] * fk, L.rimL); G.uFillL.value.set(L.fill[0] * fk, L.fill[1] * fk, L.fill[2] * fk, 1);
     lamps.gain = L.lamps; lamps.tint = L.lampTint; lamps.cast = L.lampCast || 0; lamps.castTo = L.lampCol || [1, 1, 1];
@@ -360,18 +363,24 @@ export async function createRenderer(canvas, { quality = 'medium', capture = fal
   let wetOver = null, rainOver = null, boost = 0, bounceK = 1;
 
   // corrections for this set and scene
-  let trims = [], trimLight, liveTrim = null;
+  let trims = [], trimLight, liveTrim = null, fitK = 1;
   const trimmed = (id, over) => {
-    const E = envOpt();
-    trims = tune.on.trim && E.trim !== false ? trimsFor(R.trims, R.set, id) : [];
+    const E = envOpt(), own = ownedBy(R.set, E);
+    fitK = simple || !tune.on.grade ? 0 : fitStrength(own.graded);
+    trims = tune.on.trim && E.trim !== false && own.graded !== true ? trimsFor(R.trims, R.set, id) : [];
     if (E.trim && E.trim !== true) trims.push(E.trim);
     const lights = trims.filter(t => t && t.light !== undefined).map(t => t.light);
+    if (own.ownFaceLight) lights.push(false);
     trimLight = lights;
     const more = trims.filter(t => t.look).map(t => t.look);
-    const L = resolveLook(id, more.length ? Object.assign({}, over, ...more) : over, toRGB);
+    let L = resolveLook(id, more.length ? Object.assign({}, over, ...more) : over, toRGB);
+    const fits = trims.filter(t => t.fit).map(t => (typeof t.fit === 'function' ? t.fit(L) : t.fit)).filter(Boolean);
+    L = refit(L, fitK, fits.length || R.fitOver ? Object.assign({}, ...fits, R.fitOver) : null, R.refits);
     return trims.length ? trimLook(L, joinTrims(...trims)) : L;
   };
-  R.trims = { ...TRIMS };
+  R.trims = { ...TRIMS }; R.refits = { ...REFIT }; R.adapt = { ...ADAPT };
+  // Lays the refit and trims on again after R.trims or R.refits changed.
+  R.regrade = () => { look = to = R.lookDef = trimmed(lookId, lookOver); from = null; blend = 1; applyLook(); fresh = true; };
   // A trim over everything for as long as the set stands; null clears it.
   R.trim = t => { liveTrim = t === undefined || t === null || t === false ? null : joinTrims(t); };
   R.setLook = (id, over = {}, seconds = 0) => {
@@ -588,9 +597,15 @@ export async function createRenderer(canvas, { quality = 'medium', capture = fal
   R.lights = lamps; R.reflections = refl;
 
   // ------------------------------------------------------------ light on faces
-  let adapted = 1, frameExp = 1;
+  let frameExp = 1, sinceCut = 0;
+  // What the meter and the curve do to the light on a face, so that faces hold their level.
+  const adapted = () => {
+    if (!post || !look.fitK) return 1;
+    const m = Math.pow(clamp(post.metered, 0.3, 2), tune.rigAdapt), h = 1 + 0.1 * (look.fHold || 0);
+    return m / h;
+  };
   const rig = simple ? null : new ShotRig(R, G, lamps, {
-    look: () => look, env: envOpt, interior, trim: () => trimLight, exposure: () => frameExp * adapted,
+    look: () => look, env: envOpt, interior, trim: () => trimLight, exposure: () => frameExp * adapted(),
     ambient: p => { const e = sampleVol(p), a = G.uSkyAmb.value; return [a.r + e[0], a.g + e[1], a.b + e[2]]; },
   });
   // Light for the faces in shot until the set ends; null hands back to the shot.
@@ -651,7 +666,7 @@ export async function createRenderer(canvas, { quality = 'medium', capture = fal
     if (T.vol) { if (key.shadow.map && key.intensity > 0.001) { v.tShadow.value = key.shadow.map.depthTexture; v.uShadowM.value.copy(key.shadow.matrix); } else v.uSunCol.value.setRGB(0, 0, 0); }
     let n = 0, any = v.uSunCol.value.r + v.uSunCol.value.g > 0 && T.vol > 0;
     const haze = L.haze * tune.hazeGain * (envOpt().haze ?? 1);
-    v.uHazeCap.value = exposure / tune.hazeCap;
+    v.uHazeCap.value = exposure / (tune.hazeCap * (L.fCap ?? 1));
     let ns = 0;
     for (const l of lamps.live) {
       l.inVol = false;
@@ -672,7 +687,7 @@ export async function createRenderer(canvas, { quality = 'medium', capture = fal
       v.uLD.value[n].set(l.wd.x, l.wd.y, l.wd.z, l.spot ? lamps.coneCos(l) : -2); n++; any = true;
     }
     for (let i = n; i < post.NL; i++) v.uLC.value[i].w = 0;
-    if (shafts.upload(post, cam, tune.beamGain)) any = true;
+    if (shafts.upload(post, cam, tune.beamGain * (L.fBeam ?? 1))) any = true;
     post.useVol = any;
   }
 
@@ -702,13 +717,19 @@ export async function createRenderer(canvas, { quality = 'medium', capture = fal
     if (look.night > 0.5 && envOpt().autoFill !== false && tune.autoFill > 0) {
       let sum = 0; const reach = interior() ? 12 : 35;
       for (const L of lamps.list) { if (L.flash || !(L.obj.intensity > 0) || !L.obj.visible) continue; lamps.world(L); const d = L.wp.distanceTo(focusP); if (d < reach) sum += Math.min(1, L.obj.intensity / (interior() ? 6 : 30)) * (1 - d / reach * 0.5); if (sum > 3) break; }
-      const want = (1 - smooth(sum / (interior() ? 0.8 : 2.5))) * tune.autoFill * (interior() ? 1.5 : 1);
+      const want = (1 - smooth(sum / (interior() ? 0.8 : 2.5))) * tune.autoFill * (look.fAuto ?? 1) * (interior() ? 1.5 : 1);
       const nb = snapNow ? want : damp(boost, want, 1.5, dt);
       if (Math.abs(nb - boost) > 0.002 || (snapNow && nb !== boost)) { boost = nb; applyLook(); }
     } else if (boost) { boost = 0; applyLook(); }
     const shot = f.shot || null, cutNow = snapNow || !!shot?.cut;
     lamps.update(dt, time, cam, snapNow);
-    frameExp = exposure * Math.max(0, num(f.post?.exposure, 1));
+    const wantCine = shot ? (shot.cine ? 1 : 0) : 1;
+    cine = cutNow ? wantCine : damp(cine, wantCine, 3, dt);
+    frameExp = exposure * Math.max(0, num(f.post?.exposure, 1)) * (look.fPlay ? 2 ** (look.fPlay * (1 - cine)) : 1);
+    if (look.fFig) { // figures in play keep more of their fill and rim
+      const k = (1 + boost) * (1 + look.fFig * (1 - cine)), a = G.uFillL.value, r = G.uRim.value;
+      a.set(look.fill[0] * k, look.fill[1] * k, look.fill[2] * k, 1); r.set(look.rim[0] * k, look.rim[1] * k, look.rim[2] * k, r.w);
+    }
     if (rig) {
       const d0 = lamps.duck;
       rig.update(dt, time, cam, shot, cutNow);
@@ -723,14 +744,14 @@ export async function createRenderer(canvas, { quality = 'medium', capture = fal
     const fade = clamp(num(P.fade), 0, 1);
     const flash = limitFlash(clamp(num(P.flash), 0, 1), time) * sFlash * tune.flashMax;
     // trims that follow the shot: play or staged, the shot's own, and R.trim()
-    const wantCine = shot ? (shot.cine ? 1 : 0) : 1;
-    cine = cutNow ? wantCine : damp(cine, wantCine, 3, dt);
     const T0 = resetLive();
     for (const t of trims) { if (t.play && cine < 0.5) addTrim(T0, t.play); if (t.cine && cine >= 0.5) addTrim(T0, t.cine); }
     if (rig?.trim) addTrim(T0, rig.trim); else if (!rig && shot?.light) addTrim(T0, shot.light.trim ?? shot.light.grade);
     if (liveTrim) addTrim(T0, liveTrim);
     const exp = frameExp * 2 ** T0.ev;
-    G.uExposure.value = R.exposure = exp * (post ? 1.2 : 1.6); // on the scale of three's toneMappingExposure
+    // on the scale of three's toneMappingExposure; effects follow part of what the firmer meter takes away
+    const fm = post && look.fAdapt ? Math.pow(clamp(post.metered / 0.7, 0.5, 1.6), 0.5 * look.fAdapt) : 1;
+    G.uExposure.value = R.exposure = exp * (post ? 1.2 * fm : 1.6);
 
     if (refl.rt) refl.render(cam, c => { sky.mesh.position.copy(c.position); lamps.bin(c); });
     sky.mesh.position.copy(cam.position);
@@ -749,7 +770,14 @@ export async function createRenderer(canvas, { quality = 'medium', capture = fal
       G.uOn2.value.z = 1 / Math.max(0.05, exp); G.uOn2.value.w = tune.pictureGain;
       const adapt = on.adapt && look.meter > 0 && envOpt().adapt !== false;
       u.uMeter.value = adapt ? 1 : 0;
-      if (adapt) { post.meter.uniforms.uKeyM.value.set(look.meter, tune.adaptStrength, tune.adaptMin, tune.adaptMax); post.meter.uniforms.uRate.value = snapNow || !metered ? 1 : 1 - Math.exp(-dt * tune.adaptPerS); }
+      const tc = look.fToneCol || WHITE; u.uTone.value.set(tc[0], tc[1], tc[2], look.fTone || 0); u.uCold.value = look.fCold || 0; u.uHold.value = look.fHold || 0;
+      u.uDeep.value.set((look.fDeep || 0) * (1 - 0.4 * (1 - cine)), look.fDeepAt || 0.06, look.fNeutral || 0, look.fVib || 0);
+      if (adapt) {
+        const a = look.fAdapt || 0, A = R.adapt, mx = (p, q) => p + (q - p) * a;
+        post.meter.uniforms.uKeyM.value.set(look.meter, mx(tune.adaptStrength, A.down), mx(tune.adaptMin, A.min), mx(tune.adaptMax, A.max));
+        post.meter.uniforms.uLiftK.value = mx(Math.min(0.8, tune.adaptStrength * 1.5), A.up);
+        post.meter.uniforms.uLev.value.set(look.fLev || 0, A.spread, A.contrast, exp);
+        post.meter.uniforms.uRate.value = snapNow || !metered ? 1 : 1 - Math.exp(-dt * tune.adaptPerS); }
       metered = adapt; u.uTime.value = time; u.uGrainT.value = Math.floor(time * tune.grainHz) % 997;
       u.uBloom.value = look.bloom * T0.bloom; u.uAO.value = look.ao; u.uGrain.value = on.grain ? look.grain * T0.grain : 0;
       u.uVig.value = look.vig * T0.vignette + num(P.vignette) * 1.2;
@@ -783,6 +811,9 @@ export async function createRenderer(canvas, { quality = 'medium', capture = fal
       post.over.length = 0;
       for (const o of scene.children) { const m = o.material; if (o.visible && m?.isMeshBasicMaterial && m.toneMapped === false && m.depthTest === false && m.transparent) post.over.push(o); }
       post.render(scene, cam, () => { lastCalls = renderer.info.render.calls; lastTris = renderer.info.render.triangles; feedPost(cam); });
+      sinceCut = cutNow ? 0 : sinceCut + 1;
+      if (look.fitK) post.readMeter((capture || f.still) ? sinceCut < 3 || sinceCut % 8 === 0 : cutNow && !!rig?.info.on);
+      else post.metered = 1;
     } else {
       renderer.toneMappingExposure = exp * (simple ? 1.3 : 1.6) * (1 - clamp(num(P.dread), 0, 1) * 0.25);
       renderer.setRenderTarget(null); renderer.render(scene, cam);

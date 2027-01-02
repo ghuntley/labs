@@ -21,9 +21,12 @@ export const TUNE = {
   shaftGain: 0.08,           // shadowed spot lights seen in the air
   beamGain: 0.12,            // R.shaft beams
   // light on faces in staged shots
-  rigKey: 1.5,               // exposed irradiance of a key of level 1
-  rigAlien: 0.8,             // the Strangers' chalk skin takes less
-  rigRim: 0.5,               // rim against key
+  rigKey: 1.25,              // exposed irradiance of a key of level 1
+  rigAlien: 0.6,             // the Strangers' chalk skin takes less
+  rigRim: 1.6,               // edge light against key
+  rigKeepCap: 0.6,           // most of the room's light left on a face, per unit of keep, against the key
+  rigEye: 0.12,              // light for the eyes alone, against key
+  rigAdapt: 0.75,            // how far faces are held against the exposure meter
   rigLegacy: 0,              // share left of the acts' own camera-side fills while the rig works
   // relief
   reliefShadow: 0.85,
@@ -51,7 +54,7 @@ export const TUNE = {
   shakeMaxFrac: 0.012,       // only used by post.shake
   shakeMaxRad: 0.012,
   // switches, for comparing with and without
-  on: { pom: true, reliefShadow: true, ao: true, contact: true, gi: true, vol: true, bloom: true, dof: true, reflect: true, grain: true, adapt: true, rim: true, bounce: true, weather: true, shadows: true, rig: true, taa: true, blur: true, trim: true },
+  on: { pom: true, reliefShadow: true, ao: true, contact: true, gi: true, vol: true, bloom: true, dof: true, reflect: true, grain: true, adapt: true, rim: true, bounce: true, weather: true, shadows: true, rig: true, taa: true, blur: true, trim: true, grade: true },
 };
 
 // Per tier, indexed by R.q.level.

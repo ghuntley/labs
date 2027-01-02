@@ -6,8 +6,7 @@ All 29 chapters run end to end. `games/dark-city/js/sets/` holds the base sets a
 
 ```
 npm i --prefix /tmp/pw playwright-core
-for p in gfx:dc48 city:b140 cast:a65f fx:3703 props:34d0 audio:7114; do   # overlay the other subsystems
-  sh tests/dark-city/tools/pull.sh cursor/dark-city-${p%:*}-${p#*:} ${p%:*}; done
+sh tests/dark-city/tools/pull.sh <branch> <owner>   # try another owner's unmerged work
 node tests/dark-city/tools/setinfo.mjs            # sets and the scenes using them
 node tests/dark-city/tools/setinfo.mjs hotel      # marks, things, shots, cast, goals
 node tests/dark-city/play.mjs waking lobby        # headless playthrough of every branch, plus resume from every beat
@@ -35,6 +34,8 @@ export default {
   extra:  ['someName'],                              // names beyond vocab.js that you use and know exist
 };
 ```
+
+`act7`..`act14` apply after `act1`..`act6`. Each refines a group of sets first built there, with every scene played on them: import from the earlier folders, wrap with `sets: { id: base => ... }` or `dress`, and leave those folders unedited.
 
 A replacement set must keep every mark, thing, shot, path and building id its scenes use, including scenes of other acts. `o` holds the scene's `opts`. Return new scene objects; do not mutate the ones given.
 

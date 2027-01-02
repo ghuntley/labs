@@ -12,6 +12,7 @@ const fig = await cast.create('john', { hero: true });
 - `preload(ids)`, `create(id, { hero, seed, state, shadows, hairColor, ghost, imply })`, `crowd(n, o)`, `trim(keep)`, `dispose()`.
 - `has(id)`, `ids()`: who has been built. Every id in `CAST` is, along with the passers-by `folk1`–`folk8`. Unknown ids fall back to a relative or a passer-by of the right height.
 - `hero` keeps full detail at any distance. On the `low` tier only three others do at a time, the nearest and whoever speaks (`lodBudget` in `tuning.js`). `imply: false` stops poses from supplying their own props.
+- Distances that govern detail and the moving face are judged through the lens: `fig.dist` shrinks as `R.camera.fov` narrows below 50°, on every tier. `fig.range` is the true distance.
 - `useProps(props)`: take held things from this library. Without it a private one is made on first use.
 - `light({ rim, fill, glow })`: rim and fill on figures under the plain renderer, and the colour of the tuning glow.
 - Unused characters are released automatically when the next scene preloads.
@@ -19,6 +20,7 @@ const fig = await cast.create('john', { hero: true });
 ## Figure
 
 - `root`, `height`, `id`, `state`, `update(dt, s)`, `act(name, { rate, hold })`, `duration(name)`, `bone(name, out)`, `attach(slot, obj)`, `hold(id, slot)`, `teleport()`, `dispose()`.
+- `hat` is true for a figure in a hat.
 - `stop()` releases a held act. `busy` is true while an act plays. `bones` and `B` expose the skeleton.
 - `bone` also knows `mouth`, `eyes` and every skeleton bone (`upperChest`, `footL`, ...). `head` is between the eyes.
 - Slots: `handR` (default), `handL`, `head`, `mouth`, `chest`, `back`, `hips`, or a bone name.
@@ -53,6 +55,10 @@ const fig = await cast.create('john', { hero: true });
 - More: `browOuterL/R cheekL/R puffL/R lipUpL/R lipDownL/R dimpleL/R flare pucker funnel rollUp rollLow chin mouthL mouthR mouthClose jawL jawR jawFwd tongueUp tongueOut neckTense`. `mouthClose` seals the lips over an open `jaw`.
 - Correctives for combinations and the creases of the skin follow automatically.
 
+## Scanned heads
+
+Faces marked `g` in `kit.json` share one topology taken from the Google GNM head (`head_g.bin`), seated on the `m` and `f` frames. Each has its own shape, lid closure, albedo (`f/<id>.webp`), normal and roughness (`_n`) and cavity, micro detail and oil (`_m`). `skin.js` shades them: pre-integrated scattering, two specular lobes, light through the ears, creases raised by expression, eyes with a refracted iris shaded by the lids, and teeth, gums and tongue. Other faces keep the older heads.
+
 ## Body proxy
 
 `fig.proxy` is the outer surface of the dressed body, measured from its meshes on first use. Loose coat tails, skirts, hair and hats are left out. Points are `THREE.Vector3` in world space, or in body space (that of `chain()` and `reachTo()`) after `proxy.space = 'body'`. `only` limits a query to a part, a list of parts, or a group: `torso armL armR arms legL legR legs body`.
@@ -69,7 +75,7 @@ const fig = await cast.create('john', { hero: true });
 
 ## Files
 
-`kit.js` loading and the shared garment atlas, `build.js` assembly, `shade.js` materials, `figure.js` the skeleton, meshes and swinging cloth, `expr.js` the face rig, `proxy.js`, `crowd.js`, `tuning.js`. Motion and expression live in `../perform/`.
+`kit.js` loading and the shared garment atlas, `build.js` assembly, `shade.js` materials, `skin.js` the scanned heads, `figure.js` the skeleton, meshes and swinging cloth, `expr.js` the face rig, `proxy.js`, `crowd.js`, `tuning.js`. Motion and expression live in `../perform/`.
 
 ## Rebuilding and checking
 
@@ -80,6 +86,15 @@ python fetch.py
 blender -b --python extract_rb.py -- /tmp/src
 python build.py                 # or: python build.py wear only=m_overcoat
 ```
+
+The scanned heads also need opencv, pyarrow, ai-edge-litert, the GNM package (`pip install -e /tmp/src/gnm`) and meshoptimizer (`npm i --prefix /tmp/pw meshoptimizer`).
+
+```
+blender -b /tmp/src/vit/char.blend -P extract_vit.py
+python build.py ghead faces only=john,schreber   # fetches and fits the portraits named in people.py
+```
+
+`people.py` describes them, `portraits.py` fetches portraits, `gnmfit.py` fits a head to them, `gface.py` and `gskin.py` make shape and skin, `gkit.py`, `gexpr.py` and `gparts.py` the shared head, its shapes and maps.
 
 `roster.py` says who is who and what they wear. `wardrobe.py` lists garments made with `tailor.py`, `garb.py`, `cut.py`, `skin.py` and `hats.py`. `face.py` and `head.py` make faces, `coif.py` and `hair.py` hair.
 

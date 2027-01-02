@@ -1,6 +1,7 @@
 // Surfaces of the cast: skin that scatters light, cloth with sheen and weave, wet cloth, hair, and the glow of tuning.
 import * as THREE from '../vendor/three.js';
 import { TUNE } from './tuning.js';
+import { skinMaterial } from './skin.js';
 
 // Per surface class, in the order of kit.mats: roughness, sheen, metal, weave repeats per metre, weave strength.
 const SURF = {
@@ -127,6 +128,16 @@ function patch(src, inc, code, mode = 'after') {
   return src.replace(tag, mode === 'after' ? `${tag}\n${code}` : mode === 'before' ? `${code}\n${tag}` : code);
 }
 
+// A surface with its own answer to each lamp keeps the rim that lamps behind it give.
+const own = (light, host) => `${light}
+void cDirect(${ARGS}) {
+  cLight(l, N, V, m, o);
+  ${host ? `if (gRimK > 0.0) { PhysicalMaterial none = m; none.diffuseColor = vec3(0.0); none.specularColor = vec3(0.0); none.specularF90 = 0.0;
+    ReflectedLight r = ReflectedLight(vec3(0.0), vec3(0.0), vec3(0.0), vec3(0.0)); gDirect(l, P, N, V, CN, none, r); o.directDiffuse += r.directDiffuse * (1.0 + m.diffuseColor * 4.0); }` : ''}
+}
+${host ? '#define gDirect cDirect' : '#undef RE_Direct\n#define RE_Direct cDirect'}
+`;
+
 // Hands the material to the renderer for its lighting, keeping our own changes.
 function extend(R, m, key, U, fn, o = {}) {
   const apply = (s) => {
@@ -137,11 +148,11 @@ function extend(R, m, key, U, fn, o = {}) {
     s.fragmentShader = patch(s.fragmentShader, 'opaque_fragment', FADE, 'before');
     fn(s);
     if (host) {
-      s.fragmentShader = patch(s.fragmentShader, 'transmission_pars_fragment', DIRECT_G, 'before');
+      s.fragmentShader = patch(s.fragmentShader, 'transmission_pars_fragment', o.light ? own(o.light, true) : DIRECT_G, 'before');
       s.fragmentShader = patch(s.fragmentShader, 'lights_fragment_begin', `gAO = cAO; gRimK = ${(o.rim ?? 1).toFixed(2)} * mix(0.3, 1.0, cAO) * cRimK; gFill = ${(o.fill ?? 1).toFixed(2)} * cAO;`, 'before');
       s.fragmentShader = patch(s.fragmentShader, 'aomap_fragment', FINISH_G);
     } else if (s.fragmentShader.includes('#include <lights_physical_pars_fragment>')) {
-      s.fragmentShader = patch(s.fragmentShader, 'lights_physical_pars_fragment', DIRECT);
+      s.fragmentShader = patch(s.fragmentShader, 'lights_physical_pars_fragment', o.light ? own(o.light, false) : DIRECT);
       s.fragmentShader = patch(s.fragmentShader, 'aomap_fragment', FINISH);
     }
   };
@@ -220,19 +231,9 @@ export function clothMaterial(R, kit, atlas, weave, U) {
 }
 
 // ------------------------------------------------------------------ head
-export function headMaterial(R, face, weave, U, o = {}) {
-  const lvl = R.q?.level ?? 2;
-  if (!face.map) return new THREE.MeshLambertMaterial({ color: new THREE.Color('#' + face.meta.skin) });
-  const m = new THREE.MeshStandardMaterial({ map: face.map, normalMap: face.nrm, roughness: 0.5, metalness: 0 });
-  m.normalScale.set(1, -1);
-  const L = face.head.lash;
-  const uni = { ...U, tWeave: { value: weave }, uLash: { value: new THREE.Vector4(L[0], L[1], L[2], L[3]) }, uSkinK: { value: o.alien ? 0.45 : 1 }, uLashK: { value: o.alien ? 0.3 : { f: 0.85, k: 0.55 }[face.meta.fr] ?? 0.4 } };
-  return extend(R, m, `head${lvl}`, uni, (s) => {
-    s.vertexShader = patch(s.vertexShader, 'common', `attribute float aKind; varying float vKind;`);
-    s.vertexShader = patch(s.vertexShader, 'begin_vertex', `vKind = aKind;`);
-    // A sun's shadow map spread over a street is too coarse for a face and mottles it. Look up the shadow a head's breadth
-    // nearer the sun: buildings still shade the face, its own features no longer do.
-    s.vertexShader = patch(s.vertexShader, 'shadowmap_vertex', `
+// A sun's shadow map spread over a street is too coarse for a face and mottles it. Look up the shadow a head's breadth
+// nearer the sun: buildings still shade the face, its own features no longer do.
+const LIFT = `
       #if defined( USE_SHADOWMAP ) && NUM_DIR_LIGHT_SHADOWS > 0
       #pragma unroll_loop_start
       for ( int i = 0; i < NUM_DIR_LIGHT_SHADOWS; i ++ ) {
@@ -241,7 +242,20 @@ export function headMaterial(R, face, weave, U, o = {}) {
         vDirectionalShadowCoord[ i ].z -= min(cTexel * 6.0, ${TUNE.sunShadowLiftM.toFixed(2)}) * smoothstep(0.008, 0.02, cTexel) * length(vec3(cM[0][2], cM[1][2], cM[2][2])); }
       }
       #pragma unroll_loop_end
-      #endif`);
+      #endif`;
+
+export function headMaterial(R, face, weave, U, o = {}) {
+  const lvl = R.q?.level ?? 2;
+  if (!face.map) return new THREE.MeshLambertMaterial({ color: new THREE.Color('#' + face.meta.skin) });
+  if (face.parts) return skinMaterial(R, face, U, o, { extend, patch, lift: LIFT });
+  const m = new THREE.MeshStandardMaterial({ map: face.map, normalMap: face.nrm, roughness: 0.5, metalness: 0 });
+  m.normalScale.set(1, -1);
+  const L = face.head.lash;
+  const uni = { ...U, tWeave: { value: weave }, uLash: { value: new THREE.Vector4(L[0], L[1], L[2], L[3]) }, uSkinK: { value: o.alien ? 0.45 : 1 }, uLashK: { value: o.alien ? 0.3 : { f: 0.85, k: 0.55 }[face.meta.fr] ?? 0.4 } };
+  return extend(R, m, `head${lvl}`, uni, (s) => {
+    s.vertexShader = patch(s.vertexShader, 'common', `attribute float aKind; varying float vKind;`);
+    s.vertexShader = patch(s.vertexShader, 'begin_vertex', `vKind = aKind;`);
+    s.vertexShader = patch(s.vertexShader, 'shadowmap_vertex', LIFT);
     let f = s.fragmentShader;
     const lit = f.includes('#include <aomap_fragment>') && ((f.includes('void gDirect(') && f.includes('gRimK')) || f.includes('#include <lights_physical_pars_fragment>'));
     f = patch(f, 'common', `uniform sampler2D tWeave; uniform vec4 uLash; uniform float uSkinK; uniform float uLashK; varying float vKind;`);

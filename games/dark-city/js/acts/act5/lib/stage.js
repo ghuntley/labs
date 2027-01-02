@@ -1,6 +1,7 @@
 // Cameras and small commands for restaging scenes.
 import { clamp, lerp, smooth, damp, wrap, yawTo, dist2 } from '../../../core/util.js';
 import { T } from './tuning.js';
+import { shared, speaks } from './grade.js';
 export * from '../../../core/dsl.js';
 
 const L = c => (c == null ? [] : Array.isArray(c) ? c.flat(Infinity).filter(x => x != null) : [c]);
@@ -14,21 +15,22 @@ const ASPECT = 16 / 9;
 // `subject` (the person it favours), `focus` and `exp` (a trim on exposure).
 const carried = (v, o, who) => {
   if (o.ref) v.ref = o.ref;
-  if (o.cue !== undefined) v.cue = o.cue;
+  v.keep = o.keep ?? true; // composed here; the shared camera leaves it alone
+  if (o.cue !== undefined) { v.cue = o.cue; if (speaks()) v.light = o.shared ?? shared(o.cue); }
   if (o.subject !== undefined || who) v.subject = o.subject !== undefined ? o.subject : who;
   if (o.focus !== undefined) v.focus = o.focus;
   if (o.tag) v.tag = o.tag;
   if (o.exp !== undefined) v.exp = o.exp;
-  if (o.light !== undefined) v.light = o.light;
+  if (o.light !== undefined && speaks()) v.light = o.light;
   return v;
 };
 export const carry = carried;
 
 // A fixed or travelling shot. o.x, o.y move the subject off centre (-1..1 across and up the frame).
 export const shot = (pos, at, o = {}) => {
-  const s = { pos, at, fov: 40, ap: 0.25, ...o };
+  const s = { pos, at, fov: 40, ap: 0.25, keep: true, ...o };
   if (o.ref || o.cue !== undefined || o.subject !== undefined || o.focus !== undefined || o.tag || o.exp !== undefined || o.x || o.y || o.drift) {
-    const plain = { ...s };
+    const plain = { ...s }; delete plain.light;
     s.fn = (g, t, rig) => {
       const v = rig.authored(g, plain, t);
       if (o.x || o.y) { v.focus = Math.hypot(v.at[0] - v.pos[0], v.at[1] - v.pos[1], v.at[2] - v.pos[2]); v.at = compose(v.pos, v.at, o.x || 0, o.y || 0, v.fov, g.aspect); }
@@ -99,8 +101,10 @@ export function on(id, size = 'ms', o = {}) {
   return { ref: o.ref, fn(g, t, rig) {
     const a = who(g, id); if (!a) return { pos: [0, 2, 5], at: [0, 1, 0], fov: 50 };
     const m = M(g, t, () => {
-      const h = head(a, g).slice(), yaw = o.abs ?? (o.back ? yawTo(g.pos(o.back), h) + (o.a || 0) : (o.to ? yawTo(a.p, g.pos(o.to)) : a.faceTo ?? a.yaw) + (o.a ?? 0.4));
-      const face = o.to ? yawTo(a.p, g.pos(o.to)) : facing(a, g);
+      const h = head(a, g).slice(); let yaw = o.abs ?? (o.back ? yawTo(g.pos(o.back), h) + (o.a || 0) : (o.to ? yawTo(a.p, g.pos(o.to)) : a.faceTo ?? a.yaw) + (o.a ?? 0.4));
+      // never so far round that the face is lost
+      if (o.back && o.to) { const f = yawTo(a.p, g.pos(o.to)), lim = o.max ?? 0.9; yaw = f + clamp(wrap(yaw - f), -lim, lim); }
+      const face = o.to ? yawTo(a.p, g.pos(o.to)) : o.face ?? facing(a, g);
       return { h, yaw, x: o.x ?? lead(face, yaw, h0 > 2 ? 0.1 : T.leadRoom) };
     });
     const h = hold(m, 'h', head(a, g), o), u = ease(t, o), yaw = m.yaw + (o.swing || 0) * u;
@@ -115,22 +119,34 @@ export function on(id, size = 'ms', o = {}) {
     return carried(v, o, a.id);
   } };
 }
-// Over the shoulder of `from` onto `id`. The near shoulder fills one edge of the frame.
+// Over the shoulder of `from` onto `id`. The near shoulder fills one edge of the frame: the left for s = 1.
+// o.edge: how far out across the frame the near head sits (1 is the edge). o.up: height over the near head.
 export function ots(id, from, o = {}) {
   const M = memo();
   return { ref: o.ref, fn(g, t, rig) {
     const A = who(g, id), B = who(g, from), m = M(g, t, () => ({ h: head(A, g).slice(), k: head(B, g).slice() }));
-    const h = hold(m, 'h', head(A, g), o), k = hold(m, 'k', head(B, g), o), yaw = yawTo(h, k), gap = dist2(h, k), u = ease(t, o), s = o.s ?? 1;
-    const back = (o.back ?? 1.0) * (1 - 0.2 * u), drop = k[1] - h[1];
-    // looking down past someone standing, stand wider to clear their body
-    const side = (o.side ?? 0.42 + clamp(drop - 0.2, 0, 1) * 0.5) * s;
-    let pos = [k[0] + Math.sin(yaw) * back + Math.cos(yaw) * side, k[1] + (o.up ?? 0.02), k[2] + Math.cos(yaw) * back - Math.sin(yaw) * side];
+    const h = hold(m, 'h', head(A, g), o), k = hold(m, 'k', head(B, g), o), yaw = yawTo(h, k), gap = Math.max(0.5, dist2(h, k)), u = ease(t, o), s = o.s ?? 1;
+    const back = (o.back ?? 1.0) * (1 - 0.15 * u), asp = g.aspect || ASPECT, x = o.x ?? s * 0.3;
+    const y = k[1] + (o.up ?? 0.02) - clamp(k[1] - h[1] - 0.2, 0, 1) * 0.35;
+    const H = o.h || (o.frame ? o.frame * 1.6 : 0.7);
+    const fov0 = o.fov || clamp(lens(H, Math.hypot(gap + back, y - h[1])), 12, 46), tx = Math.tan(fov0 * RAD / 2) * asp;
+    // stand off to the side until the near head falls at the chosen edge
+    // looking down past someone standing, it is their body that has to clear the subject
+    const th = Math.atan(tx * (o.edge ?? 0.95 + clamp(k[1] - h[1] - 0.2, 0, 1) * 0.5)) + Math.atan(tx * x * s);
+    let off = o.side;
+    if (off === undefined) { let lo = 0.15, hi = Math.min(2.0, gap * 1.5); for (let i = 0; i < 14; i++) { off = (lo + hi) / 2; if (Math.atan(off / back) - Math.atan(off / (gap + back)) < th) lo = off; else hi = off; } }
+    const side = off * s;
+    let pos = [k[0] + Math.sin(yaw) * back + Math.cos(yaw) * side, y, k[2] + Math.cos(yaw) * back - Math.sin(yaw) * side];
     if (o.fit !== false) pos = rig.fit(g, h, pos, 0.2);
     const D = Math.hypot(pos[0] - h[0], pos[1] - h[1], pos[2] - h[2]);
-    const fov = o.fov || clamp(lens(o.h || (o.frame ? o.frame * 1.6 : 0.8), D), 12, 46);
-    // the subject stands off toward the open side
-    return carried({ pos, at: compose(pos, h, o.x ?? s * 0.3, o.y ?? 0.25, fov, g.aspect), fov, ap: o.ap ?? 0.8, roll: rollOf(o, u, g), focus: D }, o, A.id);
+    const fov = o.fov || clamp(lens(H, D), 12, 46);
+    return carried({ pos, at: compose(pos, h, x, o.y ?? 0.22, fov, asp), fov, ap: o.ap ?? 0.8, roll: rollOf(o, u, g), focus: D }, o, A.id);
   } };
+}
+// The point on the ground that falls `sx` across the frame of a camera at `pos` looking at `at`, `d` metres out.
+export function inFrame(pos, at, sx, d, fov, aspect = ASPECT) {
+  const yaw = Math.atan2(at[0] - pos[0], at[2] - pos[2]) - Math.atan(sx * Math.tan(fov * RAD / 2) * aspect);
+  return [pos[0] + Math.sin(yaw) * d, pos[2] + Math.cos(yaw) * d];
 }
 // Two people together.
 export function two(a, b, o = {}) {

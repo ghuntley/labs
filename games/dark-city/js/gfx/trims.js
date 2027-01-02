@@ -49,7 +49,7 @@ export function trimLook(L, t, over) {
   o.exp *= 2 ** t.ev;
   o.con *= t.contrast; o.sat *= t.sat; o.bloom *= t.bloom; o.vig *= t.vignette; o.grain *= t.grain;
   o.haze *= t.haze; o.lamps *= t.lamps; o.bounce *= t.bounce; o.fog *= t.fog; o.sunI *= t.sun;
-  if (t.ambient !== 1) { o.amb = mul(o.amb, t.ambient); o.gnd = mul(o.gnd, t.ambient); o.inFill = (o.inFill || 0) * t.ambient; o.ambK = t.ambient; }
+  if (t.ambient !== 1) { o.amb = mul(o.amb, t.ambient); o.gnd = mul(o.gnd, t.ambient); o.inFill = (o.inFill || 0) * t.ambient; o.ambK = (o.ambK ?? 1) * t.ambient; }
   o.rim = mul(o.rim, t.rim); o.fill = mul(o.fill, t.fill);
   const b = balance(t);
   o.tint = o.tint.map((v, i) => v * b[i]);
@@ -74,4 +74,37 @@ export function trimsFor(table, def, lookId) {
 }
 
 // Corrections for sets and scenes as they stand. A set that has been relit opts out with env.trim = false.
-export const TRIMS = {};
+// `fit` overrides fields of the refit in grade.js.
+const COLD = { tone: 0.6, toneCol: [0.5, 1.06, 1.3] };
+export const TRIMS = {
+  'imprint/rush': { when: 'memory', fit: { ev: -1.6 } },
+  school: { when: 'memory', fit: L => (L.meter < 0.05 ? { ev: -0.3, tone: 0.3, cold: 1, deep: 0.5, deepAt: 0.05 } : { ev: -0.75, adapt: 0.6, meter: 0.5, amb: 0.4, lamps: 0.6, bounce: 0.6, deep: 1.0, deepAt: 0.07, fog: 0.3, vol: 0.9, cold: 0.6, tone: 0.3, toneCol: [1.2, 1.02, 0.45], con: 1.1, knee: 0.6, vig: 1.3 }) },
+  'edge/surrender': { fit: { ...COLD, ev: 1.0, deep: 0.1, hold: 2.5 }, light: { color: [0.55, 0.9, 1.15], gain: 0.8 } },
+  'dawn/hand': { fit: { ...COLD, ev: 0.6, deep: 0.2, hold: 3 }, light: { color: [0.55, 0.9, 1.15], gain: 0.6 } },
+  'dawn/sun': { fit: { ev: -0.8, hold: 4 } },
+  'dawn/ocean': { fit: { tone: 0.4, toneCol: [0.4, 1.05, 1.5] } },
+  'dawn/mend': { fit: { tone: 0.3, toneCol: [0.6, 1.05, 1.3] } },
+  may: { when: 'warm', fit: { ev: -0.3, tone: 0.45, toneCol: [1.1, 1.0, 0.75], tint: [0.8, 1.03, 1.1], deep: 0.6 } },
+  'drawing/may': { fit: { ev: -0.2, tint: [1.08, 1, 0.9] } },
+  eddie: { fit: { ev: -0.15, hold: 3, tint: [1, 1, 0.9] } },
+  'neptune/slides': { fit: { ev: -0.3, deep: 0.8, deepAt: 0.05, hold: 1.0 } },
+  street: { fit: { ev: -0.15, deep: 0.5, hold: 2.4 } },
+  lobby: { fit: { ev: -0.1, deep: 0.6, tint: [0.9, 1, 1.15] } },
+  automat: { fit: { ev: 0.6, deep: 0.2, hold: 1.2 } },
+  supper: { fit: { ev: 0.5, deep: 0.2 } },
+  billboard: { fit: { ev: -0.5, deep: 0.7 } },
+  corridor: { fit: { ev: -0.2, hold: 3 } },
+  grill: { fit: { ev: 0.3, hold: 3 } },
+  'remember/fire': { fit: { ev: -0.4, hold: 3, tint: [0.9, 1, 1.2] } },
+  outskirts: { fit: { ev: -0.2, hold: 3.5, deep: 0.6 } },
+  'dawn/after': { fit: { ev: 0.3 } },
+};
+
+// Sets known to have been graded and lit by their owners against the first release, for as long as
+// they do not say so themselves with env.graded and env.ownFaceLight.
+const relit5 = def => (def.env?.autoFill === false ? { graded: true, ownFaceLight: true } : null);
+export const OWNED = { opening: { graded: true, ownFaceLight: true }, alley: relit5, goodwinSt: relit5, avenue: relit5 };
+export function ownedBy(def, E = {}) {
+  let o = def && OWNED[def.id]; if (typeof o === 'function') o = o(def);
+  return { graded: E.graded ?? o?.graded ?? false, ownFaceLight: E.ownFaceLight ?? (E.shotLight !== undefined ? false : o?.ownFaceLight ?? false) };
+}
