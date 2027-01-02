@@ -54,7 +54,7 @@ const COLS = ['top', 'hor', 'gnd', 'glow', 'sun', 'cloudC'];
 const NUMS = { glowK: 0.1, sunK: 1, el: 40, az: 150, cloud: 0, stars: 0, fog: 0.002, fall: 0.008, exp: 1, env: 1, wet: 0, field: 1, bloom: 0.05, amb: 0.35, sat: 1, night: 0.2, disc: 1, rays: 0, milky: 0, grade: 0, vig: 0.45, contrast: 1.04, air: 0, phys: 1, haze: 0.3 };
 const _c = new THREE.Color(), _d = new THREE.Color();
 function mix(A, B, t) {
-  const M = { ...(t < 0.5 ? A : B), name: B.name, hdri: B.hdri, envAz: B.envAz, fogC: undefined };
+  const M = { ...(t < 0.5 ? A : B), name: B.name, hdri: B.hdri, envAz: B.envAz, deckAz: B.deckAz, fogC: undefined };
   for (const k of COLS) M[k] = _c.set(A[k]).lerp(_d.set(B[k]), t).clone();
   for (const k in NUMS) M[k] = lerp(A[k] ?? NUMS[k], B[k] ?? NUMS[k], t);
   if (A.air || B.air) {
@@ -78,14 +78,14 @@ export class Heavens {
   }
   // Take charge of a set's sky. `az` is the bearing its suns gather around.
   attach(S) {
-    this.clear(); this.S = S; if (S.L.sky || S.moon || S.suns) loadSkyMaps(); this.base = { ...this.R.mood }; this.az = S.skyAz ?? this.base.az;
+    this.clear(); this.S = S; if (S.L.sky || S.moon || S.suns) loadSkyMaps(!!S.air); this.base = { ...this.R.mood }; this.az = S.skyAz ?? this.base.az;
     this.hdri = envFor(S.mood, S.over); this.moon = S.moon || null;
     this.u.uXd.value.copy(dirOf(S.omen?.[0] ?? 32, this.az + (S.omen?.[1] ?? 0)));
     if (S.L.sky) this.set(S.L.sky, true); else if (this.moon || S.suns) this.set('', true);
   }
   moodFor(name) {
     const K = SKIES[name]; if (!K) return this.base;
-    const own = this.S.skies?.[name] || {}, M = { ...MOODS[K.mood], ...K.over, ...(this.S.air ? AIR[name] || { air: 1, phys: 0.3, airK: 0.3 } : null), ...own, name: K.mood, hdri: this.hdri, envAz: this.base.az };
+    const own = this.S.skies?.[name] || {}, M = { ...MOODS[K.mood], ...K.over, ...(this.S.air ? AIR[name] || { air: 1, phys: 0.3, airK: 0.3 } : null), ...own, name: K.mood, hdri: this.hdri, envAz: this.base.az, deckAz: this.az };
     M.az = this.az + (K.b[0] && !K.move ? K.b[0][1] : 0);
     // the light on the land may stand off to one side of the visible sun
     if (own.lightAz !== undefined) { M.airAz = M.az; M.az = this.az + own.lightAz; }
