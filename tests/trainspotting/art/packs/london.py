@@ -419,7 +419,7 @@ def s_house(m):
 
 
 @prop
-def s_sofa(m): sofa_(m, 1.8, ('tweed', '#b8a888'), 3, col_=False, pillows=('#8a6a50', '#c8b898'))
+def s_sofa(m): sofa_(m, 1.8, ('tweed', '#b8a888'), 3, col_=False, pillows=(('velvet', '#8a6a50'), ('linen', '#c8b898')))
 
 
 @prop

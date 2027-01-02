@@ -812,6 +812,7 @@ const FLAT = new Set(['s_details', 's_bankbook', 'crisps']);
 // Walk north into the morning while the trappings of an ordinary life turn up in your path.
 // He keeps walking by himself; the player steers through what he names and strides in time with the music.
 class Stride extends Play {
+  static id = 'stride';
   start() {
     const g = this.g, o = this.o, me = this.mine();
     this.controls = { move: 'x', moveLabel: 'Steer', act: 'Stride' }; this.help = 'Steer through the life you are choosing. Stride in time with the beat.';
@@ -898,7 +899,6 @@ class Stride extends Play {
     }, dispose: () => scrap(kit) };
   }
 }
-Stride.id = 'stride';
 
 const bridge = scene({
   id: 'bridge', title: 'Going straight', place: 'Waterloo Bridge, dawn', set: 'bridge', look: 'dawn', sun: [20, 128], fogBase: -10,
