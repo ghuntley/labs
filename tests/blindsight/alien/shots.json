@@ -386,5 +386,215 @@
 "fov": 65
 },
 "at": 1.0
+},
+{
+"id": "p-bellout",
+"scene": "bell",
+"tags": [
+"p"
+],
+"o": {
+"idle": true
+},
+"cam": {
+"pos": [
+[
+3.2,
+-0.6,
+-21.5
+]
+],
+"look": [
+4,
+-1,
+-27
+],
+"fov": 75
+},
+"at": 1.0
+},
+{
+"id": "p-bellin",
+"scene": "bell",
+"tags": [
+"p"
+],
+"o": {
+"idle": true
+},
+"cam": {
+"pos": [
+[
+4.3,
+-0.8,
+-26
+]
+],
+"look": [
+2.5,
+-1.2,
+-28.5
+],
+"fov": 75
+},
+"at": 1.0
+},
+{
+"id": "p-bore",
+"scene": "first",
+"tags": [
+"p"
+],
+"o": {
+"idle": true
+},
+"cam": {
+"pos": [
+[
+0.5,
+0.2,
+-2.5
+]
+],
+"look": [
+0,
+0.2,
+4
+],
+"fov": 70
+},
+"at": 1.0
+},
+{
+"id": "p-half",
+"scene": "orbits",
+"tags": [
+"p"
+],
+"o": {
+"idle": true
+},
+"cam": {
+"pos": [
+[
+12,
+1,
+-21.5
+]
+],
+"look": [
+15.2,
+1,
+-23.2
+],
+"fov": 70
+},
+"at": 1.0
+},
+{
+"id": "p-web",
+"scene": "nexus",
+"tags": [
+"p"
+],
+"o": {
+"idle": true
+},
+"cam": {
+"pos": [
+[
+15,
+-4,
+-34
+]
+],
+"look": [
+18,
+-4,
+-33
+],
+"fov": 70
+},
+"at": 1.0
+},
+{
+"id": "p-stack",
+"scene": "chase",
+"tags": [
+"p"
+],
+"o": {
+"idle": true
+},
+"cam": {
+"pos": [
+[
+-12,
+-4,
+-54
+]
+],
+"look": [
+-12,
+-4,
+-60
+],
+"fov": 75
+},
+"at": 1.0
+},
+{
+"id": "p-surge",
+"scene": "first",
+"tags": [
+"p"
+],
+"o": {
+"game": "first",
+"skip": 2,
+"idle": true
+},
+"at": 0.5,
+"eval": "A.each=g=>{g.game.surge=0.9;};"
+},
+{
+"id": "p-sonar",
+"scene": "nexus",
+"tags": [
+"p"
+],
+"o": {
+"game": "nexus",
+"skip": 1,
+"idle": true
+},
+"at": 0.6,
+"eval": "g.game.doPing();"
+},
+{
+"id": "g-a5",
+"scene": "first",
+"tags": [
+"g"
+],
+"o": {
+"idle": true
+},
+"cam": {
+"pos": [
+[
+1,
+-0.5,
+-16
+]
+],
+"look": [
+4,
+-1,
+-27
+],
+"fov": 65
+},
+"at": 1.0
 }
 ]

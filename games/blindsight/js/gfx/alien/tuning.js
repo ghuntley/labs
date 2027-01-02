@@ -19,9 +19,9 @@ export const BEAST = {
 };
 
 export const GUT = {
-  tileM: 3.2, reliefNearM: 7, reliefFarM: 14, breathM: 0.05,
+  tileM: 3.0, flashRolloff: 1.5, reliefNearM: 7, reliefFarM: 14, breathM: 0.05,
   chunkM: 16, farM: 48, lodM: 18, growFarM: 22,
-  torchBounce: 0.12,
+  torchBounce: 0.08,
   dashGain: 1.3, dashLenM: 0.1, dashRadM: 0.02,
   mistAlpha: 0.025, mistDriftMps: 0.12,
   septumCloseS: 0.12,

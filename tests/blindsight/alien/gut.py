@@ -14,14 +14,14 @@ from alib import fbm3, perlin, cell3
 #  fold: peristaltic swelling   strata: terracing   twist: helical fluting   comb/gut: share of those surfaces
 #  rough: broad wander   cells: pocking   glow: colour of the light in the depths
 SITES = {
-    'a': dict(seed=11, fold=0.55, foldL=3.2, strata=0.30, strataL=0.55, twist=0.10, rough=0.9, cells=0.0, comb=0.12, gut=0.45, branches=9,
-              glow=(1.0, 0.36, 0.16), glowI=5, fill=(0.55, 0.62, 0.75), fillI=1.2, tilt=(0.25, 1, 0.15), helix=0, level=1.6),
-    'b': dict(seed=23, fold=0.30, foldL=2.2, strata=0.55, strataL=0.42, twist=0.18, rough=0.8, cells=0.25, comb=0.2, gut=0.2, branches=8,
-              glow=(1.0, 0.55, 0.22), glowI=6, fill=(0.7, 0.62, 0.55), fillI=1.2, tilt=(-0.5, 1, 0.3), helix=0, level=1.6),
-    'c': dict(seed=37, fold=0.45, foldL=4.0, strata=0.22, strataL=0.7, twist=0.35, rough=1.1, cells=0.6, comb=0.5, gut=0.35, branches=10,
-              glow=(1.0, 0.42, 0.40), glowI=7, fill=(0.9, 0.5, 0.5), fillI=2.0, tilt=(0.1, 1, -0.2), helix=1, level=0.8),
-    'd': dict(seed=51, fold=0.5, foldL=2.6, strata=0.35, strataL=0.5, twist=0.6, rough=0.8, cells=0.35, comb=0.35, gut=0.3, branches=8,
-              glow=(1.0, 0.33, 0.2), glowI=7, fill=(0.9, 0.45, 0.35), fillI=1.8, tilt=(0.6, 1, 0.5), helix=1, level=0.8),
+    'a': dict(seed=11, fold=0.55, foldL=3.0, strata=0.32, strataL=0.75, twist=0.12, rough=0.5, cells=0.0, comb=0.10, gut=0.40, branches=8,
+              glow=(1.0, 0.36, 0.16), glowI=5, fill=(0.55, 0.62, 0.75), fillI=1.0, tilt=(0.25, 1, 0.15), helix=0, level=1.5, lobes=3),
+    'b': dict(seed=23, fold=0.35, foldL=2.4, strata=0.45, strataL=0.6, twist=0.2, rough=0.45, cells=0.3, comb=0.18, gut=0.22, branches=7,
+              glow=(1.0, 0.55, 0.22), glowI=6, fill=(0.7, 0.62, 0.55), fillI=1.0, tilt=(-0.5, 1, 0.3), helix=0, level=1.5, lobes=5),
+    'c': dict(seed=37, fold=0.5, foldL=3.6, strata=0.25, strataL=0.9, twist=0.35, rough=0.6, cells=0.7, comb=0.42, gut=0.38, branches=9,
+              glow=(1.0, 0.42, 0.40), glowI=7, fill=(0.9, 0.5, 0.5), fillI=1.4, tilt=(0.1, 1, -0.2), helix=1, level=0.9, lobes=3),
+    'd': dict(seed=51, fold=0.5, foldL=2.6, strata=0.32, strataL=0.7, twist=0.55, rough=0.45, cells=0.5, comb=0.3, gut=0.35, branches=7,
+              glow=(1.0, 0.33, 0.2), glowI=7, fill=(0.9, 0.45, 0.35), fillI=1.3, tilt=(0.6, 1, 0.5), helix=1, level=0.9, lobes=4),
 }
 
 
@@ -37,28 +37,35 @@ def sst(a, b, x):
 
 @njit(cache=True, fastmath=True)
 def base(x, y, z, nodes, segs, sq):
-    """The nominal passage. Returns d, along, angle, link id, node weight, radius."""
+    """The nominal passage. Returns d, along, angle, link id, radius, flow (a continuous coordinate through the network), chamber weight."""
     d = 1e3; best = 1e3; along = 0.0; ang = 0.0; lid = -1.0; rad = 2.0
+    fs = 0.0; fw = 0.0; cw = 0.0
     for i in range(len(nodes)):
         r = nodes[i, 3]; dx = x - nodes[i, 0]; dz = z - nodes[i, 2]
-        if abs(dx) > r + 6 or abs(dz) > r + 6: continue
+        if abs(dx) > r + 8 or abs(dz) > r + 8: continue
         k = 1.35 if r > 4 else 1 / sq; dy = (y - nodes[i, 1]) * k
         e = math.sqrt(dx * dx + dy * dy + dz * dz) - r
         d = smin(d, e, 1.6)
-        if e < best: best = e; along = math.atan2(dz, dx) * r; ang = math.atan2(dy, math.sqrt(dx * dx + dz * dz)); lid = 100.0 + i; rad = r
+        w = math.exp(-max(min(e, 20.0), -6.0) * 1.2)
+        fs += w * (nodes[i, 4] + (y - nodes[i, 1]) * 1.0); fw += w; cw += w
+        if e < best: best = e; along = math.atan2(dz, dx); ang = math.atan2(dy, math.sqrt(dx * dx + dz * dz)); lid = 100.0 + i; rad = r
     for i in range(len(segs)):
         r = segs[i, 6]; ax = segs[i, 0]; az = segs[i, 2]
-        if abs(x - ax) > r + 9 or abs(z - az) > r + 9: continue
+        if abs(x - ax) > r + 10 or abs(z - az) > r + 10: continue
         ex = segs[i, 3] - ax; ey = segs[i, 4] - segs[i, 1]; ez = segs[i, 5] - az
         px = x - ax; py = y - segs[i, 1]; pz = z - az; l2 = ex * ex + ey * ey + ez * ez
         t = min(max((px * ex + py * ey + pz * ez) / l2, 0.0), 1.0)
         qx = px - ex * t; qy = (py - ey * t) / sq; qz = pz - ez * t
         e = math.sqrt(qx * qx + qy * qy + qz * qz) - r
         d = smin(d, e, 0.6)
+        l = math.sqrt(ex * ex + ez * ez); al = segs[i, 7] + t * l
+        w = math.exp(-max(min(e, 20.0), -6.0) * 1.5) * 0.3
+        fs += w * (segs[i, 9] + al * segs[i, 10]); fw += w
         if e < best:
-            best = e; l = math.sqrt(ex * ex + ez * ez); along = segs[i, 7] + t * l
+            best = e; along = al
             ang = math.atan2(qy, (qx * ez - qz * ex) / l); lid = segs[i, 8]; rad = r
-    return d, along, ang, lid, rad
+    if fw <= 0: return d, along, ang, lid, rad, 0.0, 0.0
+    return d, along, ang, lid, rad, fs / fw, cw / fw
 
 
 @njit(cache=True, fastmath=True)
@@ -80,65 +87,75 @@ def extra(x, y, z, br):
 @njit(cache=True, fastmath=True)
 def masks(x, y, z, P):
     s = int(P[0])
-    c = sst(0.0, 0.12, fbm3(x * 0.09, y * 0.12, z * 0.09, 2, s + 40) + (P[8] - 0.5) * 0.5)
-    g = sst(0.0, 0.12, fbm3(x * 0.08 + 30, y * 0.1, z * 0.08, 2, s + 41) + (P[9] - 0.5) * 0.5) * (1 - c)
+    c = sst(-0.04, 0.16, fbm3(x * 0.08, y * 0.11, z * 0.08, 2, s + 40) + (P[8] - 0.5) * 0.5)
+    g = sst(-0.04, 0.16, fbm3(x * 0.07 + 30, y * 0.09, z * 0.07, 2, s + 41) + (P[9] - 0.5) * 0.5) * (1 - c)
     return c, g
+
+
+@njit(cache=True, fastmath=True)
+def lam(x, y, z, flow, d0, P):
+    """Coordinate across the leaves of the pastry: nested shells cut obliquely by the passage."""
+    s = int(P[0])
+    return flow + 0.5 * min(max(d0, -2.0), 3.0) + 0.45 * (x * P[10] + y * P[11] + z * P[12]) + 0.5 * perlin(x * 0.08, y * 0.08, z * 0.08, s + 7)
 
 
 @njit(cache=True, fastmath=True)
 def field(x, y, z, nodes, segs, sq, br, sol, P):
     s = int(P[0])
-    d0, along, ang, lid, rad = base(x, y, z, nodes, segs, sq)
+    d0, along, ang, lid, rad, flow, cw = base(x, y, z, nodes, segs, sq)
     de = extra(x, y, z, br)
     d = smin(d0, de, 0.9)
     if d > 4.5 or d < -1.5: return d
-    # outward growth only beyond a small inward allowance
-    n1 = fbm3(x * 0.13, y * 0.17, z * 0.13, 3, s)
-    out = 0.05 + P[6] * (n1 + 0.15) * 1.3
+    n1 = fbm3(x * 0.11, y * 0.14, z * 0.11, 2, s)
+    out = 0.12 + P[6] * (n1 + 0.2)
     c, g = masks(x, y, z, P)
     rock = 1 - max(c, g)
-    wob = perlin(x * 0.25, y * 0.25, z * 0.25, s + 3)
+    wob = perlin(x * 0.2, y * 0.2, z * 0.2, s + 3)
+    lobes = P[13]
+    # peristalsis runs through the whole network: tight sphincters, swollen between
+    w = flow / P[2] + 0.18 * wob
+    f = w - math.floor(w)
+    sw = math.sin(f * math.pi)
+    sw = sw ** 0.55
+    amp = 0.75 + 0.5 * perlin(math.floor(w) * 0.71, 1.3, 2.5, s + 4)
+    tube = 1 - cw
+    out += P[1] * 1.5 * (sw * amp - 0.3) * (0.55 + 0.8 * g) * (0.4 + 0.6 * tube)
     if lid < 100:
-        # the section swells to one side, and that side wanders
-        lobe = math.cos(ang - along * 0.23 - lid * 1.7)
-        out += 0.55 * sst(-0.2, 1.0, lobe) * (0.6 + 0.8 * perlin(along * 0.15, lid * 3.1, 0.5, s + 2))
-        # peristalsis: tight rings, swollen between
-        w = along / P[2] + 0.45 * wob + lid * 0.37 + 0.25 * math.sin(ang * 2 + lid)
-        f = w - math.floor(w)
-        sw = math.sin(f * math.pi) ** 0.6
-        amp = 0.5 + 1.0 * (perlin(math.floor(w) * 0.71, lid * 1.3, 2.5, s + 4) + 0.5)
-        out += P[1] * 1.5 * (sw * amp - 0.25) * (0.6 + 0.7 * g)
-        # longitudinal and helical folds
-        fl = math.sin(ang * 3 + along * (0.25 + P[5]) + lid + wob) * 0.5 + 0.5
-        out += P[5] * 1.4 * fl * fl
-        fl2 = abs(math.sin(ang * 5 + along * 0.4 + wob * 3))
-        out += 0.18 * g * fl2
+        lobe = math.cos(ang - along * 0.2 - lid * 1.7)
+        out += 0.4 * sst(-0.2, 1.0, lobe) * tube
+        # haustra: pouches between longitudinal bands
+        ha = ang * lobes + along * P[5] * 0.8 + lid
+        pouch = 0.5 + 0.5 * math.cos(ha)
+        out += (0.25 + P[5]) * (pouch ** 1.5) * (0.4 + 0.6 * sw) * tube
+        out += 0.35 * g * pouch * sw * tube
     else:
-        fl = math.sin(along * 1.1 + ang * 3 + n1 * 4) * 0.5 + 0.5
-        out += P[1] * 1.2 * fl * (0.4 + g)
-        out += 0.6 * sst(0.3, 1.2, ang) * (0.5 + n1)   # vaults rise
-    # folded, terraced strata with the odd deep split
-    h = (x * P[10] + y * P[11] + z * P[12]) / P[4] + 2.2 * fbm3(x * 0.11, y * 0.11, z * 0.11, 3, s + 7)
+        # chambers: vaulted, with meridian folds
+        m = 0.5 + 0.5 * math.cos(along * (6 + lobes * 2) + ang * 2.5 * (0.5 + P[5]) + wob)
+        out += cw * (0.35 + P[1] * 0.6) * m * m * (1 - abs(ang) / 1.7)
+        out += cw * 0.7 * sst(0.3, 1.3, ang)
+    # stepped laminae: each packet of leaves ends in a lip
+    h = lam(x, y, z, flow, d0, P) / P[4]
     k = math.floor(h); f = h - k
-    hk = (int(k) * 7919 + s * 31) & 1023
-    lvl = ((hk * 2654435) % 1009) / 1009.0
-    seg = perlin(x * 0.35 + k * 3.7, y * 0.35, z * 0.35, s + 8)
-    st = lvl * 0.8 + sst(0.0, 0.8, f) * 0.6 + seg * 0.8
-    if lvl > 0.8: st += 1.6 * sst(-0.1, 0.3, seg)
-    out += P[3] * st * (0.2 + 0.8 * rock)
-    if P[7] > 0 or c > 0:
-        f1, f2, cid = cell3(x * 0.8, y * 0.8, z * 0.8, s + 9)
-        out += max(P[7], 0.5) * c * sst(0.05, 0.6, f2 - f1) * (0.5 + cid)
-    out += 0.10 * fbm3(x * 0.8, y * 0.8, z * 0.8, 2, s + 5)
-    if de < d0: out *= 0.45
+    grp = math.floor(k / 4)
+    lvl = (((int(k) * 7919 + s * 31) & 4095) * 2654435 % 1009) / 1009.0
+    gl = (((int(grp) * 104729 + s * 17) & 4095) * 40503 % 997) / 997.0
+    st = sst(1.0, 0.15, f) * 0.8 + lvl * 0.3 + gl * 0.8
+    if gl > 0.72 and (int(k) & 3) == 0: st += 1.4 * math.sin(f * math.pi)      # a body-wide gap between packets
+    out += P[3] * st * (0.15 + 0.85 * rock)
+    if c > 0:
+        # comb: cells of two sizes, deeper toward the heart of a patch
+        sc = 0.7 + 0.5 * sst(-0.3, 0.3, n1)
+        f1, f2, cid = cell3(x * sc, y * sc, z * sc, s + 9)
+        out += max(P[7], 0.45) * c * sst(0.08, 0.55, f2 - f1) * (0.3 + 1.1 * cid)
+    out += 0.04 * perlin(x * 1.1, y * 1.1, z * 1.1, s + 5)
+    if de < d0: out *= 0.4
     out = max(out, -0.25)
     d = d - out
-    # solids standing in the passage (pillars)
     for i in range(len(sol)):
         dx = x - sol[i, 0]; dz = z - sol[i, 2]; dy = y - sol[i, 1]
         if abs(dx) > 5 or abs(dz) > 5: continue
         a = math.atan2(dz, dx)
-        r = sol[i, 3] * (0.75 + 0.09 * dy * dy) * (1 + 0.18 * math.sin(a * 3 + dy * 1.2 + i)) + 0.15 * perlin(x, y * 0.7, z, s + 60)
+        r = sol[i, 3] * (0.75 + 0.09 * dy * dy) * (1 + 0.2 * math.cos(a * 5 + dy * 1.1 + i))
         e = math.sqrt(dx * dx + dz * dz) - r
         d = -smin(-d, e, 1.2)
     return d
@@ -153,12 +170,13 @@ def evalf(Q, nodes, segs, sq, br, sol, P):
 
 @njit(cache=True, parallel=True, fastmath=True)
 def evalb(Q, nodes, segs, sq, br, P):
-    o = np.empty((len(Q), 8))
+    o = np.empty((len(Q), 9))
     for i in prange(len(Q)):
         x, y, z = Q[i, 0], Q[i, 1], Q[i, 2]
-        d, al, an, lid, r = base(x, y, z, nodes, segs, sq)
+        d, al, an, lid, r, fl, cw = base(x, y, z, nodes, segs, sq)
         c, g = masks(x, y, z, P)
         o[i, 0] = d; o[i, 1] = al; o[i, 2] = an; o[i, 3] = lid; o[i, 4] = r; o[i, 5] = extra(x, y, z, br); o[i, 6] = c; o[i, 7] = g
+        o[i, 8] = lam(x, y, z, fl, d, P)
     return o
 
 
@@ -166,16 +184,26 @@ class Site:
     def __init__(s, id):
         s.id = id; s.C = C = SITES[id]; s.L = bsgeo.layout(f'rorschach.{id}'); G = s.L['gut']; s.G = G
         s.nodes = {n['k']: np.array([n['x'], n['y'], n['z'], n['r']]) for n in G['nodes']}
-        s.N = np.array(list(s.nodes.values()), float); s.sq = G['squash']
+        s.sq = G['squash']
         segs = []; s.links = []
         for li, l in enumerate(G['links']):
-            p = np.array(l['pts']); at = 0.0
-            for a, b in zip(p[:-1], p[1:]):
-                segs.append([*a, *b, l['r'], at, li]); at += math.hypot(b[0] - a[0], b[2] - a[2])
+            p = np.array(l['pts']); at = float(np.hypot(*(p[1:, [0, 2]] - p[:-1, [0, 2]]).T).sum())
             s.links.append(dict(a=l['a'], b=l['b'], r=l['r'], p=p, len=at, i=li))
+        # distance through the network from the way in
+        dist = {'entry': 0.0}
+        for _ in s.nodes:
+            for l in s.links:
+                for u, v in ((l['a'], l['b']), (l['b'], l['a'])):
+                    if u in dist and dist[u] + l['len'] < dist.get(v, 1e9): dist[v] = dist[u] + l['len']
+        for l in s.links:
+            at = 0.0; k = (dist[l['b']] - dist[l['a']]) / l['len']
+            if abs(k) < 0.5: k = 0.5 if k >= 0 else -0.5
+            for a, b in zip(l['p'][:-1], l['p'][1:]):
+                segs.append([*a, *b, l['r'], at, l['i'], dist[l['a']], k]); at += math.hypot(b[0] - a[0], b[2] - a[2])
+        s.N = np.array([[*n, dist[k]] for k, n in s.nodes.items()], float)
         s.S = np.array(segs)
         t = norm(C['tilt'])
-        s.P = np.array([C['seed'], C['fold'], C['foldL'], C['strata'], C['strataL'], C['twist'], C['rough'], C['cells'], C['comb'], C['gut'], *t], float)
+        s.P = np.array([C['seed'], C['fold'], C['foldL'], C['strata'], C['strataL'], C['twist'], C['rough'], C['cells'], C['comb'], C['gut'], *t, C['lobes']], float)
         s.rng = np.random.default_rng(C['seed'])
         s.br = np.zeros((0, 9)); s.sol = np.zeros((0, 4)); s.ends = []
         for it in s.L['items']:
@@ -274,13 +302,20 @@ def smooth_mesh(v, t, it=2, k=0.5):
 def build(id, draft=False):
     T, BK = light_tools(); import scene as SC
     t0 = time.time(); s = Site(id); C = s.C; r = s.rng
-    v, t = s.mesh(0.3 if draft else 0.2); v = smooth_mesh(v, t, 2)
+    v, t = s.mesh(0.22 if draft else 0.16); v = smooth_mesh(v, t, 3)
     print(id, 'raw', len(t), f'{time.time() - t0:.0f}s', flush=True)
-    target = {'a': 56000, 'b': 44000, 'c': 64000, 'd': 50000}[id]
+    target = {'a': 60000, 'b': 48000, 'c': 68000, 'd': 54000}[id]
     t1 = simplify(v, t, target, 0.02); o, t1 = reorder(t1); v = v[o]; t = t1
     t2 = simplify(v, t, target * 0.4, 0.05)
     n = vnormals(v, t)
     B = s.b(v)
+    # a smooth lamination field for shading, free of the small steps of the surface
+    lo_, cs = v.min(0) - 2, 1.0; dims = np.ceil((v.max(0) + 2 - lo_) / cs).astype(int) + 1
+    gq = np.stack(np.meshgrid(*[lo_[i] + np.arange(dims[i]) * cs for i in range(3)], indexing='ij'), -1).reshape(-1, 3)
+    gb = s.b(gq); ok = (gb[:, 3] >= 0)
+    _, j = cKDTree(gq[ok]).query(gq[~ok]); fl = gb[:, 8].copy(); fl[~ok] = fl[ok][j]
+    fl = ndimage.gaussian_filter(fl.reshape(dims), 1.0)
+    B[:, 8] = ndimage.map_coordinates(fl, ((v - lo_) / cs).T, order=3, mode='nearest')
 
     # ---- light
     S = bsgeo.Scene(f'rorschach.{id}', indoor=True)
@@ -297,22 +332,22 @@ def build(id, draft=False):
     def lamp(p, c, i, **kw): S.light(kw.pop('type', 'point'), [float(x) for x in p], [float(x) for x in c], float(i), **kw)
 
     en = s.nodes['entry'][:3]
-    lamp(en + [0, 0.5, 6.5], (0.55, 0.72, 1.0), 40, type='spot', dir=[0, -0.05, -1], angle=0.7, penumbra=0.6, range=22, radius=0.6, volumetric=1.5, id='bore')
+    lamp(en + [0, 0.5, 6.5], (0.55, 0.72, 1.0), 40, type='spot', dir=[0, -0.05, -1], angle=0.7, penumbra=0.6, range=22, radius=0.6, volumetric=0.6, id='bore')
     lamp(en + [0, 1.2, 1.5], (0.6, 0.75, 1.0), 3, range=9, radius=0.5, volumetric=0.3)
     # embers deep in some of the blind branches
     for j, (e, m) in enumerate(s.ends):
         if j % 3 == 2 and not C['helix']: continue
-        lamp(e, glow, C['glowI'] * 4, range=16, radius=0.3, near=0.6, group='ember', pulse={'depth': 0.35, 'hz': 0.25}, volumetric=1.5)
-        lamp(e + (m - e) * 0.6, glow, C['glowI'] * 1.2, range=10, radius=0.4, near=0.8, group='ember', pulse={'depth': 0.35, 'hz': 0.25}, volumetric=1.0)
+        lamp(e, glow, C['glowI'] * 4, range=16, radius=0.3, near=0.6, group='ember', pulse={'depth': 0.35, 'hz': 0.25}, volumetric=0.6)
+        lamp(e + (m - e) * 0.6, glow, C['glowI'] * 1.2, range=10, radius=0.4, near=0.8, group='ember', pulse={'depth': 0.35, 'hz': 0.25}, volumetric=0.4)
         marks.append([*map(float, e), 1.0])
     for sh in s.L['shelters']:
         nd = s.nodes[sh['k']]
         if sh['k'] == 'bell':
-            lamp(nd[:3] + [0, 1.3, 0], (1.0, 0.72, 0.45), 14, range=12, radius=0.3, group='bell', live=True, tag='bell', volumetric=0.5)
+            lamp(nd[:3] + [0, 1.3, 0], (1.0, 0.78, 0.58), 6, range=12, radius=0.3, group='bell', live=True, tag='bell', volumetric=0.5)
             continue
         p, _ = hit(nd[:3], [0.3, -1, 0.2]); p = p[0]
         marks.append([*map(float, p), 2.0])
-        lamp(p + [0, 0.8, 0], (0.3, 1.0, 0.6), 5, range=11, radius=0.1, near=0.5, volumetric=0.8)
+        lamp(p + [0, 0.8, 0], (0.35, 1.0, 0.65), 3.5, range=10, radius=0.1, near=0.5, volumetric=0.4)
 
     # work lamps left by the crew rake along each passage
     for l in s.links:
@@ -324,8 +359,8 @@ def build(id, draft=False):
         q = q[0]; marks.append([*map(float, q), 3.0, *map(float, p)])
         src_ = q + (p - q) * 0.15
         warm = (1.0, 0.7, 0.45) if id in 'ab' else (0.55, 0.78, 1.0)
-        lamp(src_, warm, 3.0, range=10, radius=0.08, near=0.4, volumetric=0.7)
-        lamp(src_, warm, 14, type='spot', dir=[float(x) for x in norm(d - side * 0.5 + [0, 0.3, 0])], angle=0.75, penumbra=0.7, range=16, radius=0.1, volumetric=0.8)
+        lamp(src_, warm, 2.5, range=10, radius=0.08, near=0.4, volumetric=0.35)
+        lamp(src_, warm, 14, type='spot', dir=[float(x) for x in norm(d - side * 0.5 + [0, 0.3, 0])], angle=0.75, penumbra=0.7, range=16, radius=0.1, volumetric=0.3)
 
     dashes = []
     if C['helix']:
@@ -351,7 +386,7 @@ def build(id, draft=False):
                     nn = hh[2:] if hh[2:] @ dd < 0 else -hh[2:]
                     dashes.append([*q, *nn, *d, dist + l['i'] * 7])
                 for k in range(0, len(acc), 36):
-                    if h[k, 1] >= 0: lamp(H[k] - Dd[k] * 0.45, glow, C['glowI'] * 0.22, range=7, radius=0.3, near=0.6, group='helix', pulse={'depth': 0.3, 'hz': 0.2}, volumetric=0.25, key=False)
+                    if h[k, 1] >= 0: lamp(H[k] - Dd[k] * 0.45, glow, C['glowI'] * 0.22, range=7, radius=0.3, near=0.6, group='helix', pulse={'depth': 0.3, 'hz': 0.2}, volumetric=0.1, key=False)
         for k, nd in s.nodes.items():
             if k == 'entry': continue
             acc = []
@@ -369,24 +404,24 @@ def build(id, draft=False):
                 nn = hh[2:] if hh[2:] @ np.array(dd) < 0 else -hh[2:]
                 dashes.append([*q, *nn, *norm(d), u])
             for k in range(0, len(acc), max(1, len(acc) // 6)):
-                if h[k, 1] >= 0: lamp(H[k] - Dd[k] * 0.6, glow, C['glowI'] * 0.3, range=9, radius=0.4, near=0.6, group='helix', pulse={'depth': 0.3, 'hz': 0.2}, volumetric=0.3)
+                if h[k, 1] >= 0: lamp(H[k] - Dd[k] * 0.6, glow, C['glowI'] * 0.3, range=9, radius=0.4, near=0.6, group='helix', pulse={'depth': 0.3, 'hz': 0.2}, volumetric=0.1)
     # one raking source in each chamber, so that forms read beyond the torch
     for j, (k, nd) in enumerate(s.nodes.items()):
         if k == 'entry': continue
         a = r.uniform(0, 6.28); off = np.array([math.cos(a), 0, math.sin(a)])
         if C['helix']:
-            lamp(nd[:3] + off * nd[3] * 0.3 + [0, -nd[3] * 0.4, 0], glow * 0.6 + 0.4 * np.array([1, 0.8, 0.78]), C['fillI'] * nd[3] * 1.5, range=nd[3] * 4, radius=0.8, near=1.5, volumetric=1.0, key=True)
+            lamp(nd[:3] + off * nd[3] * 0.3 + [0, -nd[3] * 0.4, 0], glow * 0.6 + 0.4 * np.array([1, 0.8, 0.78]), C['fillI'] * nd[3] * 1.5, range=nd[3] * 4, radius=0.8, near=1.5, volumetric=0.3, key=True)
         else:
             q, h = hit(nd[:3], norm(off + [0, 0.5, 0]), nd[3] * 2)
             src_ = nd[:3] + (q[0] - nd[:3]) * 0.7
-            lamp(src_, fill if j % 2 else glow * 0.6 + fill * 0.4, C['fillI'] * nd[3] * 2.2, range=nd[3] * 4, radius=0.6, near=1.2, volumetric=0.7, key=True)
+            lamp(src_, fill if j % 2 else glow * 0.6 + fill * 0.4, C['fillI'] * nd[3] * 2.2, range=nd[3] * 4, radius=0.6, near=1.2, volumetric=0.25, key=True)
     for l in s.links:
         p, d = s.at(l, l['len'] * 0.5)
-        lamp(p + [0, 0.5, 0], fill * 0.6 + glow * 0.4, C['fillI'] * 0.7, range=12, radius=1.0, near=2.5, volumetric=0.0, key=False, visible=False)
+        lamp(p + [0, 0.5, 0], fill * 0.6 + glow * 0.4, C['fillI'] * 0.4, range=12, radius=1.0, near=2.5, volumetric=0.0, key=False, visible=False)
     if id == 'c':
         nd = s.nodes['nexus'][:3]
-        lamp(nd + [1, -9, 2], glow, 120, range=30, radius=1.0, near=2, group='helix', pulse={'depth': 0.3, 'hz': 0.2}, volumetric=2.0)
-        lamp(nd + [-2, 10, -3], (0.6, 0.5, 0.7), 30, range=25, radius=1.0, near=2, volumetric=1.5)
+        lamp(nd + [1, -9, 2], glow, 120, range=30, radius=1.0, near=2, group='helix', pulse={'depth': 0.3, 'hz': 0.2}, volumetric=0.8)
+        lamp(nd + [-2, 10, -3], (0.6, 0.5, 0.7), 30, range=25, radius=1.0, near=2, volumetric=0.6)
 
     for k, nd in list(s.nodes.items())[:8]:
         S.probe([float(x) for x in nd[:3]], [float(x) for x in [*(nd[:3] - nd[3]), *(nd[:3] + nd[3])]])
@@ -423,11 +458,11 @@ def build(id, draft=False):
     depth = np.clip(B[:, 0] / 6, 0, 1)
     top = float(np.percentile(Ev.max(1), 99.7)) * 1.2 + 1e-3
     enc = np.sqrt(np.sqrt(np.clip(Ev / top, 0, 1)))
-    pk = CPack(kind='gut', id=id, lit=lit, top=top, glow=list(C['glow']), tilt=[float(x) for x in norm(C['tilt'])], helix=C['helix'],
+    pk = CPack(kind='gut', id=id, lit=lit, top=top, glow=list(C['glow']), tilt=[float(x) for x in norm(C['tilt'])], helix=C['helix'], strata=C['strataL'], fold=C['foldL'],
                marks=[[round(x, 3) for x in m] for m in marks], bore=[float(x) for x in s.bore], groups=job.groups)
-    pk.q('pos', v, 0.004); pk.index('i0', t); pk.index('i1', t2)
+    pk.q('pos', v, 0.004); pk.q('lam', B[:, 8:], 0.01); pk.index('i0', t); pk.index('i1', t2)
     pk.u8('m', np.c_[B[:, 6], B[:, 7], ao1, np.clip(ao2 * 1.6, 0, 1)], 6)
-    pk.u8('e', np.c_[enc, depth], 7); pk.i8('d', F[:, 3:6], 15); pk.u8('g', F[:, 6:9], 5)
+    pk.u8('e', np.c_[enc, depth], 6); pk.i8('d', F[:, 3:6], 7); pk.u8('g', F[:, 6:9], 4)
     if dashes:
         D = np.array(dashes); pk.q('dp', D[:, :3], 0.004); pk.i8('dn', D[:, 3:9], 31); pk.q('du', D[:, 9:], 0.01)
     pk.save(rel + '.bin')

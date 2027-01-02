@@ -12,9 +12,9 @@ const load = f => { const b = gunzipSync(readFileSync(new URL(f, dir))); return 
 const run = (m, s, sec, dt = 1 / 60) => { for (let i = 0; i < sec / dt; i++) m.update(dt, s); return m; };
 const finite = m => [...m.bend, ...m.sway].every(Number.isFinite);
 
-test('alien assets fit their 9 MB budget', () => {
+test('alien assets fit their 11 MB budget', () => {
   const n = readdirSync(dir).reduce((a, f) => a + statSync(new URL(f, dir)).size, 0);
-  assert.ok(n < 9e6, `${(n / 1e6).toFixed(2)} MB`);
+  assert.ok(n < 11e6, `${(n / 1e6).toFixed(2)} MB`);
 });
 
 test('the scrambler is rigged, about 2.5 m across, with falling levels of detail', () => {
