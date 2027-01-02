@@ -357,11 +357,11 @@ function controls(g) {
   if (!on) return;
   $('touch').dataset.mode = m; const k = t.b.k;
   const fighty = k === 'fight' || k === 'duel' || k === 'shift';
-  const useL = k === 'watch' ? 'Watch' : fighty ? (t.b.noStrike ? '' : k === 'duel' ? 'Hurl' : 'Strike') : k === 'clash' ? 'Push' : k === 'rhythm' ? 'Tap' : k === 'maze' ? 'Enter' : k === 'travel' ? (t.boat ? 'Row' : '') : m === 'fixed' ? (p?.key === 'use' ? 'Act' : '') : 'Use';
+  const useL = k === 'shape' || k === 'oppose' ? (t.heaving ? (k === 'shape' ? 'Heave' : 'Counter') : m === 'fixed' ? '' : 'Use') : k === 'clash' && t.heaving ? 'Counter' : k === 'watch' ? 'Watch' : fighty ? (t.b.noStrike ? '' : k === 'duel' ? 'Hurl' : 'Strike') : k === 'clash' ? 'Push' : k === 'rhythm' ? 'Tap' : k === 'maze' ? 'Enter' : k === 'travel' ? (t.boat ? 'Row' : '') : m === 'fixed' ? (p?.key === 'use' ? 'Act' : '') : 'Use';
   const tuneL = ['watch', 'rhythm', 'maze', 'balance', 'sneak', 'chase'].includes(k) ? '' : GIFT[g.gift];
   const jumpL = g.me?.fly ? 'Rise' : t.dodge ? 'Dodge' : g.canJump && m === 'walk' ? 'Jump' : '';
   for (const [id, l, a] of [['t-use', useL, 'use'], ['t-tune', tuneL, 'tune'], ['t-jump', jumpL, 'jump']]) {
-    hud.vis(id, l); const s = $(id).lastElementChild; if (l && s.textContent !== l) s.textContent = l; hud.cls(id, 'hot', p?.key === a);
+    hud.vis(id, l); const s = $(id).lastElementChild; if (l && s.textContent !== l) s.textContent = l; hud.cls(id, 'hot', p?.key === a || (a === 'use' && !!t.heaving));
   }
   hud.vis('stickzone', !(m === 'watch' && !t.b.any) && !(m === 'fixed' && ['tune', 'rhythm', 'clash'].includes(k)));
 }

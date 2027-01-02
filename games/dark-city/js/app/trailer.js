@@ -34,7 +34,7 @@ export async function install({ R, stage, audio, voices, hud, SETS, STORY, Game,
   let g = null, clock = 0, spoken = [], cur = null, quiet = false, showHud = false, t0 = 0, mute = false;
 
   const voice = {
-    dur: l => (voices.pack?.index[l.key]?.[2] || 0) / 100,
+    dur: l => l.dur || (voices.pack?.index[l.key]?.[2] || 0) / 100,
     say: l => { cur = { l, at: g ? g.time : 0 }; if (!quiet && !mute) spoken.push({ t: clock, key: l.key, id: l.id, text: l.text, ch: g?.chapter.id }); },
     stop: () => { cur = null; },
     lips: () => { const c = cur && clips.get(cur.l.key); return c ? lipsAt(c.env, g.time - cur.at, mouth) : null; },
@@ -42,7 +42,7 @@ export async function install({ R, stage, audio, voices, hud, SETS, STORY, Game,
   const input = () => {
     if (api.script) return { ...blankInput(), ...api.script(g, clock) };
     if (api.idle) return blankInput();
-    const i = botInput(g); i.next = false; i.skip = false;
+    const i = botInput(g); if (!api.hurry) i.next = false; i.skip = false;
     if (g.choice && g.beatT < 1) i.pick = -1;
     return i;
   };
@@ -91,6 +91,15 @@ export async function install({ R, stage, audio, voices, hud, SETS, STORY, Game,
       return api.state();
     },
     async prepare(keys) { for (const k of keys) { const c = await voices.clip(k, decoder); if (c) clips.set(k, c); } },
+    // Readies any line of any chapter, named 'chapter/group:n'. The returned function starts it, with lips moving.
+    async line(ref, who) {
+      const [ch, rest] = ref.split('/'), [grp, n = 1] = rest.split(':'), l = lines(ch)[grp]?.[n - 1];
+      if (!l) throw new Error(`no line ${ref}`);
+      const pk = await voices.fetch(ch), e = pk?.index[l.key];
+      if (e) { const keep = voices.pack; voices.pack = pk; const c = voices.clip(l.key, decoder); voices.pack = keep; const got = await c; if (got) clips.set(l.key, got); }
+      const L = { ...l, dur: e ? e[2] / 100 : 0 };
+      return { dur: L.dur, key: l.key, text: l.text, who: l.who, say: () => { g.stopVoice(); const ln = g.startLine(L, true); if (who) ln.a = g.actor(who); return ln; } };
+    },
     cam(o) { stage.rig.override = o ? (typeof o === 'function' ? o : shot(o)) : null; stage.rig.key = ''; },
     // Advances without drawing.
     skip(secs) { for (let n = 0; n < Math.round(secs * 60); n++) { tick(1 / 60); stage.rig.update(g, 1 / 60, null, innerWidth / innerHeight); } },
