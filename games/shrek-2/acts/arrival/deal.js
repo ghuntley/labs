@@ -1,5 +1,5 @@
 import lines from './lines/deal.js';
-import { chapter, npc, P, at, up, prop, say, chat, bark, banter, line, converse, sit, stand, face, hover, glide, cut, door, shut, opened, secret, pick, vehicle, travel, ids, N, S, E, W, lerp, mix, clamp } from './lib/kit.js';
+import { chapter, narrow, npc, P, at, up, prop, say, chat, bark, banter, line, converse, sit, stand, face, hover, glide, cut, door, shut, opened, secret, pick, vehicle, travel, ids, N, S, E, W, lerp, mix, clamp } from './lib/kit.js';
 import { fly, nerve, choose3, strike, crank } from './lib/games.js';
 import { C } from './lib/hud.js';
 import { FLIGHT, STOP } from './stages/arr-sky.js';
@@ -117,10 +117,12 @@ export default chapter({ id: 'deal', lines, stages: ['arr-royal', 'arr-sky', 'ar
       g.sound('intercom');
       await g.cinema(() => talk(g, ids(g, 'order', 1, 3)));
       // Charming picks his meal from the glowing menu.
-      g.cam.shot({ pos: [1.6, 1.75, 0], look: [6.2, 2.05, 0], fov: 48, blend: 0.4 });
+      // On a tall screen the camera follows the chosen panel.
+      const aim = (i, blend = 0.25) => g.cam.shot(narrow(g) ? { pos: [2.2, 1.9, MENU[i][2] * 0.6], look: [6.2, 2.2, MENU[i][2]], fov: 40, blend } : { pos: [1.6, 1.75, 0], look: [6.2, 2.05, 0], fov: 48, blend });
+      aim(0, 0);
       const menu = ['Ogre-sized fries', "Squire's Meal", 'Dragon nuggets'].map((label, i) => ({ label, pos: MENU[i] }));
-      g.hook('menu', 1);
-      await choose3(g, { items: menu, label: 'Order', tries: 3, onMove: (it, i) => g.hook('menu', i), rounds: [{ want: 1, text: "What will Charming have? (He's a growing boy.)" }], onPick: (it, ok) => { if (!ok) { ch.play('shake_head'); g.toast('Charming pouts', 1); } } });
+      g.hook('menu', 0);
+      await choose3(g, { items: menu, start: 0, label: 'Order', tries: 3, onMove: (it, i) => { g.hook('menu', i); if (narrow(g)) aim(i); }, rounds: [{ want: 1, text: "What will Charming have? (He's a growing boy.)" }], onPick: (it, ok) => { if (!ok) { ch.play('shake_head'); g.toast('Charming pouts', 1); } } });
       g.hook('menu', null);
       await g.cinema(async () => {
         await talk(g, ['order.4', 'order.5']); g.cam.shot(A.harold[0]); await pick(g, 'pick', { prompt: 'Your order, sire?', frame: false });

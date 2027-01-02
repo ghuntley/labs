@@ -1,5 +1,5 @@
 import lines from './lines/honeymoon.js';
-import { chapter, cradle, P, at, up, prop, say, chat, bark, banter, line, converse, sit, stand, face, glide, cut, door, shut, opened, secret, coinArc, coinPath, N, S, E, W, lerp, mix, clamp, flatDist } from './lib/kit.js';
+import { chapter, fit, cradle, P, at, up, prop, say, chat, bark, banter, line, converse, sit, stand, face, glide, cut, door, shut, opened, secret, coinArc, coinPath, N, S, E, W, lerp, mix, clamp, flatDist } from './lib/kit.js';
 import { strike, charge, steady, crank, catcher, evade, game } from './lib/games.js';
 import { IN } from './stages/arr-cottage.js';
 import { SEA } from './stages/arr-beach.js';
@@ -191,7 +191,7 @@ export default chapter({ id: 'honeymoon', lines, stages: ['arr-cottage', 'arr-be
       sh.place([16.2, 0, -4.2, -1.9]);
       const jars = [[-2.8, 1.2], [-2.6, -1.4], [0, 3], [2.8, 1], [2.6, -1.6], [0, -3]].map(([x, z], i) => prop(g, 'jar' + i, 'jar', [bx + x, Math.max(-0.1, g.world.height(bx + x, bz + z)), bz + z], { size: [0.35, 0.5, 0.35], data: { lit: 0, hue: i } }));
       const c = [17.5, 1.9, -6.5];
-      g.cam.shot({ pos: [11.5, 2.4, -6.5], look: c, fov: 52 });
+      g.cam.shot({ pos: [11.5, 2.4, -6.5], look: c, fov: fit(g, 52, 5.6, 6) });
       const net = prop(g, 'catcher', 'jar', c, { size: [0.4, 0.55, 0.4], data: { lit: 0.3 } });
       await catcher(g, { center: c, right: [0, 0, 1], span: [2.6, 1.3], n: 6, catcher: net, text: 'Catch fireflies for the jars with {move}', sound: 'sparkle', fx: 'fairy_dust',
         make: (k, p) => prop(g, 'ff' + k, 'firefly', p, { size: [0.2, 0.2, 0.2], data: { hue: k } }),

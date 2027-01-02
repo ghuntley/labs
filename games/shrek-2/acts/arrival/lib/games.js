@@ -432,7 +432,7 @@ export function choose3(g, o) {
   const under = (s, ptr) => { const [w, h] = s.size; let best = -1, bd = Math.max(60, h * 0.12); o.items.forEach((it, k) => { const [x, y, d] = project(g, where(it), w, h), e = Math.hypot(x - ptr[0] * w, y - ptr[1] * h); if (d > 0.1 && e < bd) { bd = e; best = k; } }); return best; };
   const move = (s, k) => { if (k === s.k || k < 0) return; s.k = k; g.sound('ui_move', { vol: 0.5 }); o.onMove?.(o.items[k], k); };
   return game(g, { kind: o.kind || 'select', buttons: ['act', 'special'], labels: { act: o.label || 'Choose', special: 'Next' }, tap: false,
-    state: { text: '', r: 0, k: Math.floor(n / 2), lock: false, miss: 0, wait: 0, size: [1280, 720], seen: null, pips: [0, o.rounds.length],
+    state: { text: '', r: 0, k: o.start ?? Math.floor(n / 2), lock: false, miss: 0, wait: 0, size: [1280, 720], seen: null, pips: [0, o.rounds.length],
       cues: (c, w, h, s, g) => { s.size = [w, h]; o.items.forEach((it, k) => { const [x, y, d] = project(g, where(it), w, h); if (d < 0.1) return; if (k === s.k) { ring(c, x, y, 30, C.gold, 5); arrow(c, x, y - 48 + Math.sin(s.t * 6) * 4, 12, 'down', C.gold); } else ring(c, x, y, 14, 'rgba(255,255,255,0.45)', 2); }); } },
     init: s => { g.input.pointer = null; ask(s); },
     update: (s, dt, g, i) => {

@@ -1,5 +1,5 @@
 import lines from './lines/dinner.js';
-import { chapter, npc, P, at, up, prop, say, chat, bark, banter, line, converse, sit, stand, glide, cut, door, shut, opened, secret, pick, ids, N, S, E, W, lerp, mix, clamp } from './lib/kit.js';
+import { chapter, fit, npc, P, at, up, prop, say, chat, bark, banter, line, converse, sit, stand, glide, cut, door, shut, opened, secret, pick, ids, N, S, E, W, lerp, mix, clamp } from './lib/kit.js';
 import { choose3, duel, strike, nerve, crank, steady } from './lib/games.js';
 import { TOP } from './stages/arr-dining.js';
 
@@ -35,7 +35,7 @@ export default chapter({ id: 'dinner', lines, stages: ['arr-dining'], cast: ['sh
       const z = -3.6, names = ['Tiny fork', 'Soup spoon', 'Fish knife', 'Butter knife', 'Your hands'];
       const items = names.map((label, i) => { const x = (i - 2) * 0.38, p = [x, TOP, z]; if (i < 4) prop(g, 'cut' + i, 'cutlery', p, { size: [0.08, 0.03, 0.3], data: { v: i } }); return { label, pos: up(p, 0.05) }; });
       const esc = prop(g, 'esc', 'escargot', [0, TOP, -3.1], { size: [0.4, 0.1, 0.4] });
-      g.cam.shot({ pos: [0, 3.3, -2.2], look: [0, TOP, -3.5], fov: 45 });
+      g.cam.shot({ pos: [0, 3.3, -2.2], look: [0, TOP, -3.5], fov: fit(g, 45, 2.1, 2.7) });
       await choose3(g, { items, any: true, label: 'Use', pause: 1, rounds: [
         { want: 0, text: 'Which utensil for escargot?' }, { want: 1, text: 'And for the soup?' }, { want: 3, text: 'Now butter the roll.' }],
         onPick: (it, ok, r, i) => { if (ok) { g.toast('Fiona nods approvingly', 1.2); g.sound('glass_clink'); } else { g.toast(i === 4 ? 'Classic ogre technique' : 'The king winces', 1.2); g.sound(i === 4 ? 'munch' : 'sting_comic', { vol: 0.5 }); } } });
@@ -112,7 +112,7 @@ export default chapter({ id: 'dinner', lines, stages: ['arr-dining'], cast: ['sh
       });
       // Donkey samples the spread.
       g.possess(d, { control: 'none' }); g.music('comedy', { level: 0.5 });
-      g.cam.shot({ pos: [-1.6, 3.2, 0], look: [0.8, TOP, 0], fov: 50 });
+      g.cam.shot({ pos: [-1.6, 3.2, 0], look: [0.8, TOP, 0], fov: fit(g, 50, 3.1, 3.3) });
       // Looking toward +x: screen right = +z.
       const dishes = [['Oysters', 'food'], ['Lobster', 'lobster'], ['Mystery jelly', 'pie'], ['Fancy tacos', 'food'], ['Roast', 'roast']].map(([label, m], i) => { const p = [0.6, TOP + 0.05, (i - 2) * 0.6]; prop(g, 'dish' + i, m, p, { size: [0.35, 0.25, 0.35], data: { v: i } }); return { label, pos: up(p, 0.2) }; });
       let found = false;

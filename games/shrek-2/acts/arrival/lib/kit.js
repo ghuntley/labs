@@ -1,5 +1,6 @@
 // Directing helpers shared by the act's scenes. Pure simulation.
 import { clamp, lerp, mix, offset, yawTo, flatDist, damp, dampAngle, smooth } from '../../../core/math.js';
+import { viewFov } from '../../../core/layout.js';
 import { T } from './tuning.js';
 import { route } from './geo.js';
 export { clamp, lerp, mix, offset, yawTo, flatDist, damp, dampAngle, smooth, T };
@@ -31,6 +32,12 @@ export function banter(g) {
 // Camera shorthand. shot(g, pos, look, {to, dur, fov})
 export const shot = (g, pos, look, o = {}) => g.cam.shot({ pos, look, fov: 42, ...o });
 export const push = (g, pos, look, dur = 3, k = 0.15, o = {}) => g.cam.shot({ pos, look, fov: 42, dur, ease: 'linear', to: { pos: mix(pos, g.cam.point(look), k) }, ...o });
+// Field of view that keeps `width` metres in frame at `dist` metres, widening on narrow screens.
+export function fit(g, fov, width, dist) {
+  const a = g.aspect || 16 / 9, need = (2 * Math.atan(width / 2 / dist / a) * 180) / Math.PI;
+  return need <= viewFov(fov, a) ? fov : Math.min(90, (fov * need) / viewFov(fov, a));
+}
+export const narrow = g => (g.aspect || 16 / 9) < 1;
 // A shot placed relative to an actor: r right, u up, f forward.
 export const rel = (g, a, r, u, f, o = {}) => g.cam.shot({ pos: a.at(r, u, f), look: a, fov: 40, ...o });
 // How badly walls and other actors spoil the view from pos to a's eyes. 0 is clear.
@@ -106,7 +113,7 @@ export async function converse(g, list, angles, o = {}) {
     const f = angles[id] || angles[l.actor || l.who] || angles['*'];
     const pick = Array.isArray(f) ? f[(prev[l.who] = (prev[l.who] ?? -1) + 1) % f.length] : f;
     if (typeof pick === 'function') pick(a, dur, n);
-    else if (pick && pick.pos) g.cam.shot({ fov: 40, dur, ease: 'linear', ...pick, to: pick.to || { pos: mix(pick.pos, g.cam.point(pick.look), 0.05) } });
+    else if (pick && pick.pos) g.cam.shot({ fov: 40, dur, ease: 'linear', ...pick, ...(pick.fit ? { fov: fit(g, pick.fov || 40, pick.fit, Math.hypot(...g.cam.point(pick.look).map((v, i) => v - pick.pos[i]))) } : {}), to: pick.to || { pos: mix(pick.pos, g.cam.point(pick.look), 0.05) } });
     else if (a) frame(g, a, typeof pick === 'string' ? pick : 'medium', { dur, push: 0.05, side: o.side ?? 1, from: o.from?.[a.id] });
     if (o.look !== false && a) { const b = g.actor(l.to) || g.actor(o.from?.[a.id]); if (b) a.lookAt(b); }
     n++; await say(g, id, o.gap !== undefined ? { gap: o.gap } : {});

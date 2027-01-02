@@ -135,7 +135,7 @@ export async function sky(S, id = S.def.lighting, o = {}) {
 export async function moon(S, pos, r = 40, o = {}) {
   const c = document.createElement('canvas'); c.width = c.height = 256; const x = c.getContext('2d');
   const gr = x.createRadialGradient(128, 128, 50, 128, 128, 128); gr.addColorStop(0, o.halo || 'rgba(180,200,255,0.5)'); gr.addColorStop(1, 'rgba(120,150,255,0)'); x.fillStyle = gr; x.fillRect(0, 0, 256, 256);
-  x.fillStyle = o.color || '#e8eeff'; x.beginPath(); x.arc(128, 128, 60, 0, 7); x.fill();
+  x.fillStyle = o.color || '#e8eeff'; if (o.sun) { const d = x.createRadialGradient(128, 128, 10, 128, 128, 60); d.addColorStop(0, '#fffbe8'); d.addColorStop(0.75, o.color); d.addColorStop(1, '#ffb060'); x.fillStyle = d; } x.beginPath(); x.arc(128, 128, 60, 0, 7); x.fill();
   if (!o.sun) { let s = 7; const rnd = () => ((s = (s * 16807) % 2147483647) / 2147483647); x.save(); x.clip(); for (let i = 0; i < 26; i++) { x.fillStyle = `rgba(120,135,170,${0.1 + rnd() * 0.18})`; x.beginPath(); x.arc(70 + rnd() * 116, 70 + rnd() * 116, 4 + rnd() * 16, 0, 7); x.fill(); } x.restore(); }
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
   const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, fog: false, depthWrite: false, transparent: true, color: new THREE.Color(1.3, 1.3, 1.3) }));

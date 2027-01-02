@@ -1,5 +1,5 @@
 import lines from './lines/journey.js';
-import { chapter, GOLDEN, npc, P, at, up, prop, say, chat, bark, banter, line, converse, sit, vehicle, ids, T, N, S, E, W, lerp, mix, clamp } from './lib/kit.js';
+import { chapter, fit, narrow, GOLDEN, npc, P, at, up, prop, say, chat, bark, banter, line, converse, sit, vehicle, ids, T, N, S, E, W, lerp, mix, clamp } from './lib/kit.js';
 import { drive, echo, nerve } from './lib/games.js';
 import { C } from './lib/hud.js';
 import { ROADS } from './stages/arr-road.js';
@@ -37,7 +37,8 @@ function cabin(g) {
   g.every(() => { g.cam.sway = 1.5; });
   return { sh, fi, d };
 }
-const FRONT = { pos: [0, 1.6, 2.3], look: [0, 1.3, -1], fov: 52 };
+const FRONT = { pos: [0, 1.6, 2.3], look: [0, 1.3, -1], fov: 52, fit: 3.4 };
+const front = g => (narrow(g) ? g.cam.shot({ pos: [0, 1.7, 3.0], look: FRONT.look, fov: fit(g, FRONT.fov, 3.1, 4) }) : g.cam.shot(FRONT));
 const ANG = { '*': FRONT, donkey: [{ pos: [0.3, 1.9, 0.6], look: [0, 1.75, -1.4], fov: 40 }, FRONT], shrek: [{ pos: [-0.2, 1.6, 1.2], look: [0.95, 1.5, -0.9], fov: 40 }, FRONT], fiona: [{ pos: [0.2, 1.55, 1.2], look: [-0.95, 1.38, -0.9], fov: 40 }, FRONT] };
 
 export default chapter({ id: 'journey', lines, vars: { calm: 1 }, stages: ['arr-road', 'arr-cabin'], cast: ['shrek', 'fiona', 'donkey', 'horse:white', 'dwarf:driver'], fx: ['rain', 'snow', 'waterfall'],
@@ -53,9 +54,9 @@ export default chapter({ id: 'journey', lines, vars: { calm: 1 }, stages: ['arr-
 
     { id: 'cabin', title: 'Quit Copying Me', film: [591, 630], stage: 'arr-cabin', async run(g) {
       const { sh, fi, d } = cabin(g); g.music('comedy', { level: 0.4 });
-      g.cam.shot(FRONT);
+      front(g);
       await g.cinema(() => converse(g, ['mimic.1', 'mimic.2'], ANG));
-      g.cam.shot(FRONT);
+      front(g);
       const DIR = { left: -0.5, right: 0.5, up: 0, down: 0 };
       const act = (a, dir) => { a.yaw = DIR[dir]; a.play({ left: 'dodge_l', right: 'dodge_r', up: 'cheer', down: 'duck' }[dir], { upper: true, dur: 0.5 }); };
       await echo(g, { rounds: [2, 3], watch: 'Watch Donkey…', text: 'Copy Donkey with {move}', sound: 'boing', onShow: dir => act(d, dir), onDo: dir => act(sh, dir),
@@ -66,7 +67,7 @@ export default chapter({ id: 'journey', lines, vars: { calm: 1 }, stages: ['arr-
     } },
 
     { id: 'pop', title: 'Five Minutes', film: [630, 672], stage: 'arr-cabin', async run(g) {
-      const { sh, fi, d } = cabin(g); g.music('none'); g.cam.shot(FRONT);
+      const { sh, fi, d } = cabin(g); g.music('none'); front(g);
       const pokes = []; for (let t = 1; t < 13; t += t < 6 ? 1.1 : 0.6) pokes.push([t, () => { g.sound('cork', { rate: 1.3 + g.rand() * 0.3, vol: 0.7 }); d.play('nod', { dur: 0.3 }); g.fx('bubble_pop', { pos: d.eye, scale: 0.4 }); sh.emote('angry', clamp(0.3 + t / 13)); }]);
       await nerve(g, { dur: 13, pokes, text: 'Donkey keeps popping. Hold {act} to breathe, release to recover', label: 'Breathe', gauge: 'Patience', breakable: true,
         update: (s, dt, on) => { g.grade({ vignette: (1 - s.v) * 0.8 }); sh.roll = on ? 0 : Math.sin(s.t * 40) * (1 - s.v) * 0.02; } });
