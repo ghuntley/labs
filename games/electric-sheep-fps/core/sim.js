@@ -442,7 +442,7 @@ export class Sim {
     if (this.orbs.length) this.orbs = this.orbs.filter(o => !o.dead);
   }
   puppetFoe(f, dt) {
-    f.stT += dt; f.flash -= dt; if (f.dead) { f.deadT += dt; return; }
+    f.stT += dt; f.flash -= dt; if (f.dead) { f.deadT += dt; if (f.d.fly) { f.vy = (f.vy || 0) - 14 * dt; f.y = Math.max(this.L.floorAt(f.x, f.z) + 0.15, f.y + f.vy * dt); } return; }
     if (f.nx === undefined) return;
     const ox = f.x, oz = f.z;
     if (Math.hypot(f.nx - f.x, f.nz - f.z) > 5) { f.x = f.nx; f.y = f.ny; f.z = f.nz; }

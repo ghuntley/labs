@@ -488,6 +488,7 @@ function frame(now) {
 // A compact mirror of game state for automated checks.
 function expose(ch, sc, score, sim) {
   hud.data('ch', ch); hud.data('sc', sc); hud.data('score', Math.round(score)); hud.data('hp', Math.ceil(sim.p.hp)); hud.data('ammo', sim.arm ? sim.arm.ammo : 0); hud.data('foes', sim.alive);
+  const [fallen, astray] = view.fallen(); hud.data('fallen', fallen); hud.data('astray', astray);
 }
 function resize() { view.resize(innerWidth, innerHeight, devicePixelRatio || 1); if (screen === 'paused') redraw(); }
 function redraw() { if (game) view.frame(0, stage(game)); else if (sweep?.sim) view.frame(0, { sim: sweep.sim, peers: sweep.peers }); }

@@ -2,7 +2,7 @@
 import * as THREE from './three.js';
 
 const BASE = new URL('../../assets/', import.meta.url).href;
-const REV = 'f9f3568f'; // content hash, set by tests/electric-sheep-fps/stamp.mjs
+const REV = 'bd956548'; // content hash, set by tests/electric-sheep-fps/stamp.mjs
 export const assetUrl = p => `${BASE}${p}?v=${REV}`;
 export const progress = { asked: 0, got: 0 };
 

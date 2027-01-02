@@ -56,7 +56,7 @@ export const ui = extract(({ document: d, window: w }) => {
     locked: !here || !canvas || w.getComputedStyle(canvas).touchAction === 'none',
     chapters: d.querySelectorAll('#chlist button').length,
     live: h.score !== undefined, mode: h.mode ?? '', goalKind: h.goal ?? '',
-    ch: n('ch'), sc: n('sc'), score: n('score'), hp: n('hp'), ammo: n('ammo'), foes: n('foes'),
+    ch: n('ch'), sc: n('sc'), score: n('score'), hp: n('hp'), ammo: n('ammo'), foes: n('foes'), fallen: n('fallen'), astray: n('astray'),
     shownScore: Number(text('score').replaceAll(',', '')), shownHp: Number(text('hpv')),
     overlays: ['talk', 'choice', 'task', 'failed', 'endc'].filter(shown),
     hpShown: shown('vitals'), armsShown: shown('arms'), barShown: shown('goalbar'), prompt: shown('prompt'), vk: shown('vk'),

@@ -113,3 +113,33 @@ export class Flight {
     }
   }
 }
+
+// The highest roof under a straight lane from a to b, `pad` metres to either side.
+export function roofUnder(towers, ax, az, bx, bz, pad = 6) {
+  let top = 0; const dx = bx - ax, dz = bz - az;
+  for (const t of towers) {
+    if (t.top <= top) continue;
+    let t0 = 0, t1 = 1;
+    for (let i = 0; i < 2 && t0 <= t1; i++) {
+      const o = i ? az : ax, d = i ? dz : dx, lo = (i ? t.z - t.d / 2 : t.x - t.w / 2) - pad, hi = (i ? t.z + t.d / 2 : t.x + t.w / 2) + pad;
+      if (Math.abs(d) < 1e-9) { if (o < lo || o > hi) t0 = 2; continue; }
+      const u = (lo - o) / d, v = (hi - o) / d; t0 = Math.max(t0, Math.min(u, v)); t1 = Math.min(t1, Math.max(u, v));
+    }
+    if (t0 <= t1) top = t.top;
+  }
+  return top;
+}
+
+// A lane for passing traffic beside gate G, running LANE_M either way, that clears every roof beneath it.
+// `towers` are { x, z, w, d, top }. Of several offsets the lowest clear one wins.
+export const LANE_M = 400;
+export function trafficLane(towers, G, off, y) {
+  const fx = Math.sin(G.yaw), fz = Math.cos(G.yaw), side = Math.sign(off) || 1;
+  let lane = null;
+  for (const o of [off, off * 0.8, off * 1.25, side * 26, side * 40, side * 60, side * 120]) {
+    const x = G.x + fz * o, z = G.z - fx * o, roof = roofUnder(towers, x - fx * LANE_M, z - fz * LANE_M, x + fx * LANE_M, z + fz * LANE_M), h = Math.max(y, roof + 8);
+    if (!lane || h < lane.y - 1) lane = { x, y: h, z, fx, fz };
+    if (h <= y) break;
+  }
+  return lane;
+}

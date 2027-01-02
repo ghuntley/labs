@@ -37,9 +37,10 @@ export const T = {
   // impact
   hitStopMs: 30, killStopMs: 70, bossStopMs: 140, hitFlashMs: 70, hitFlash: 0.3, hitFlashAuto: 0.45, muzzleOnBody: 0.35,
   traumaPerShot: 0.08, traumaPerHurt: 0.35, traumaPerBlast: 0.5, traumaDecayPerSec: 1.6, shakeMaxRad: 0.025,
-  beamSec: 0.2, beamWidthM: 0.046, tracerSec: 0.09, blastGlowM: 1.3,
+  beamSec: 0.2, beamWidthM: 0.046, tracerSec: 0.09, blastM: 1, smokeLight: 1, orbGlowM: 0.42, orbRegrowSec: 0.14, burnSec: 0.8,
   slowMoScale: 0.3, slowMoSec: 0.6, decalMax: 200, muzzleMs: 45, streakResetSec: 1.2,
-  fallSec: 0.62, fallBackM: 0.5, fallTurnRad: 0.55, aimUpPerSec: 14, aimDownPerSec: 7,
+  fallSec: 0.62, fallTurnRad: 0.6, fallBlendSec: 0.16, fallCarrySec: 0.15, fallTwistWeight: 1.1, fallKnockPush: 1.6,
+  fallTipMps: 1.2, fallGravityMps2: 12, fallDampPerSec: 0.8, fallFrictionPerSec: 14, fallRestSec: 3, dropAfterSec: 0.18, aimUpPerSec: 14, aimDownPerSec: 7,
   recoilSec: 0.35, recoilRad: 0.3, jawOpenRad: 0.11,
   bobM: 0.025, bobRadPerM: 2.2, swayRad: 0.03, landDipM: 0.08,
 

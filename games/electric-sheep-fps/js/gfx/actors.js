@@ -4,6 +4,7 @@ import { clamp, lerp, damp, smooth, sat } from '../../core/util.js';
 import { loadPack, loadTex, texCfg } from './assets.js';
 import { U, LITE, NOISE, CLEAN, skinScatter } from './materials.js';
 import { T, T as TUNE } from '../../core/tuning.js';
+import { Ragdoll, setFalls } from './ragdoll.js';
 
 export const LIB = { clips: null, bodies: new Map(), jobs: new Map() };
 let NB = 26, PAR = [], B = {}, UPPER, GUNARM, TMP, TMP2;
@@ -12,13 +13,14 @@ export function setClips(pk) {
   const { bones, par, clips } = pk.meta;
   NB = bones.length; PAR = par; B = Object.fromEntries(bones.map((b, i) => [b, i]));
   LIB.q = Float32Array.from(pk.i16(pk.meta.q), v => v / 32767); LIB.h = Float32Array.from(pk.i16(pk.meta.h), v => v / 32767 * 4);
-  LIB.clips = clips; LIB.B = B; LIB.bones = bones;
+  LIB.clips = clips; LIB.B = B; LIB.bones = bones; LIB.par = par;
   UPPER = Float32Array.from(bones, b => (/^(th|sh|ft|toe|hips)/.test(b) ? 0 : b === 'spine' ? 0.5 : 1));
   // sidearms are held in one hand
   GUNARM = Float32Array.from(bones, (b, i) => (/^(clav|ua|fa|hand|fing2?)L$/.test(b) ? 0 : UPPER[i]));
   TMP = newPose(); TMP2 = newPose();
 }
-export const loadClips = () => LIB.clipJob ||= loadPack('anim.bin').then(setClips).catch(e => { LIB.clipJob = null; throw e; });
+const loadFalls = () => loadPack('falls.bin').then(pk => setFalls({ bones: pk.meta.bones, clips: pk.meta.clips, q: Float32Array.from(pk.i16(pk.meta.q), v => v / 32767), h: Float32Array.from(pk.i16(pk.meta.h), v => v / 32767 * 4) })).catch(() => {});
+export const loadClips = () => LIB.clipJob ||= Promise.all([loadPack('anim.bin'), loadFalls()]).then(([pk]) => setClips(pk)).catch(e => { LIB.clipJob = null; throw e; });
 
 const undelta = (a, n, k, T) => { const o = new T(n * k); for (let c = 0; c < k; c++) { let v = 0; for (let i = 0; i < n; i++) { v = (v + a[c * n + i]) & 0xffff; o[i * k + c] = v; } } return o; };
 const planar = (a, n, k, T, f = 1) => { const o = new T(n * k); for (let c = 0; c < k; c++) for (let i = 0; i < n; i++) o[i * k + c] = a[c * n + i] * f; return o; };
@@ -69,7 +71,7 @@ export function loadBody(name) {
 }
 
 function skinMat(def, look) {
-  const u = { uDye: { value: new THREE.Vector4(1, 1, 1, 0) }, uDye2: { value: new THREE.Vector4(1, 1, 1, 0) }, uFlash: { value: new THREE.Vector4() }, uAlpha: { value: 1 }, uMode: { value: 0 }, uLoc: { value: new THREE.Vector3() }, uKey: { value: new THREE.Vector3() }, uHolo: { value: new THREE.Color(look.holo || '#40c0ff') }, uFace: { value: new THREE.Vector4() }, uJaw: { value: new THREE.Vector3(def.jaw[0], def.jaw[1], def.eye[0] / 0.032) } };
+  const u = { uDye: { value: new THREE.Vector4(1, 1, 1, 0) }, uDye2: { value: new THREE.Vector4(1, 1, 1, 0) }, uFlash: { value: new THREE.Vector4() }, uAlpha: { value: 1 }, uBurn: { value: 0 }, uMode: { value: 0 }, uLoc: { value: new THREE.Vector3() }, uKey: { value: new THREE.Vector3() }, uHolo: { value: new THREE.Color(look.holo || '#40c0ff') }, uFace: { value: new THREE.Vector4() }, uJaw: { value: new THREE.Vector3(def.jaw[0], def.jaw[1], def.eye[0] / 0.032) } };
   const dye = (t, c, k) => { if (!c) return; const C = new THREE.Color(c); t.value.set(C.r, C.g, C.b, k ?? 1); };
   dye(u.uDye, look.dye, look.dyeK); dye(u.uDye2, look.dye2 || look.dye, look.dyeK);
   u.uMode.value = look.holo ? 1 : look.camo ? 2 : 0;
@@ -90,9 +92,14 @@ function skinMat(def, look) {
   m.onBeforeCompile = sh => {
     Object.assign(sh.uniforms, u, { uRim: U.uRim, uFill: U.uFill, uTime: U.uTime, uNoise: U.uNoise, uAmb: LITE.amb });
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float aReg; varying float vReg; varying vec3 vBind;' + FACE_GLSL).replace('#include <begin_vertex>', FACE_VS + '\nvReg = aReg; vBind = position;');
-    let f = sh.fragmentShader.replace('#include <common>', `#include <common>\nvarying float vReg, vIn; varying vec3 vBind; uniform vec4 uDye, uDye2, uFlash, uRim; uniform vec3 uFill, uLoc, uAmb, uKey; uniform float uAlpha, uMode; ${NOISE}`);
+    let f = sh.fragmentShader.replace('#include <common>', `#include <common>\nvarying float vReg, vIn; varying vec3 vBind; uniform vec4 uDye, uDye2, uFlash, uRim; uniform vec3 uFill, uLoc, uAmb, uKey; uniform float uAlpha, uMode, uBurn; ${NOISE}`);
     f = f.replace('#include <alphatest_fragment>', `#include <alphatest_fragment>
       if (uAlpha < 0.999 && fract(52.9829189*fract(dot(gl_FragCoord.xy, vec2(0.06711056,0.00583715)))) > uAlpha) discard;
+      float ember = 0.0;
+      if (uBurn > 0.0) { // burnt away from the chest outward, with a glowing edge
+        float n = nz(vBind.xy*7.0+vBind.z*5.0)*0.6+nz2(vBind.zy*11.0+vBind.x*4.0)*0.4;
+        float d = n*0.55+clamp(length(vBind-vec3(0.0,1.25,0.0))/1.3,0.0,1.0)*0.45 - (uBurn*1.15-0.1);
+        if (d < 0.0) discard; ember = 1.0-smoothstep(0.0,0.06,d); }
       ${LITE.on ? 'float flesh = 0.0;' : ''}
       { vec3 a = diffuseColor.rgb; float l = dot(a, vec3(0.3,0.59,0.11));
         float skin = smoothstep(0.02,0.08,a.r-a.g)*smoothstep(0.0,0.03,a.g-a.b)*step(a.g,a.r*0.8)*step(0.08,l);
@@ -117,7 +124,8 @@ function skinMat(def, look) {
         outgoingLight *= 1.0-0.8*vIn;
         if (uMode>1.5) outgoingLight += diffuseColor.rgb*(0.08+fr*1.5);
         ${LITE.on ? 'float fr2 = fr;' : 'float fr2 = pow(1.0-clamp(abs(dot(nonPerturbedNormal, normalize(vViewPosition))),0.0,1.0),2.0);'}
-        outgoingLight += uFlash.rgb*uFlash.a*(0.12+0.5*dot(diffuseColor.rgb,vec3(0.33))+fr2*1.2); }
+        outgoingLight += uFlash.rgb*uFlash.a*(0.12+0.5*dot(diffuseColor.rgb,vec3(0.33))+fr2*1.2);
+        if (uBurn > 0.0) outgoingLight += mix(vec3(1.6,0.35,0.04), vec3(4.0,1.7,0.35), ember*ember)*ember; }
       ${CLEAN}
       #include <opaque_fragment>`);
     sh.fragmentShader = f;
@@ -191,10 +199,10 @@ function reach(P, bone, bind, x, y, z, w) {
   _f.slerp(_e, w).toArray(P.q, o);
 }
 const DOWN = [0, -1, 0], OUTL = [1, 0, 0], OUTR = [-1, 0, 0];
-// Struck down: the body recoils, the knees give and it topples onto its back, gathering speed.
-// `F` holds the pose it was in, the side it twists to, how far back it travels and how far it turns.
+// The fall used when falls.bin could not be loaded: the body recoils, the knees give and it topples onto its back.
+// `F` holds the pose it was in.
 function topple(P, t, F) {
-  const C = LIB.clips, c = C.die, side = F.side, h0 = F.pose.h[1], low = F.calm && h0 < 0.8, dur = T.fallSec * (low ? 1.3 : 1);
+  const C = LIB.clips, c = C.die, side = 1, h0 = F.pose.h[1], low = h0 < 0.8, dur = T.fallSec * (low ? 1.3 : 1);
   const u = sat((t - 0.03) / dur), g = low ? smooth(u) : u * u * (1.4 - 0.4 * u), after = Math.max(0, t - 0.03 - dur);
   const end = sample(c, c.d, TMP2), a = side > 0 ? 'L' : 'R', b = side > 0 ? 'R' : 'L', sa = side;
   const hit = smooth(t / 0.09), bow = Math.sin(Math.PI * Math.min(1, u * 1.05)), give = low ? 0 : smooth(t / 0.24);
@@ -229,8 +237,6 @@ function topple(P, t, F) {
     P.h[2] = lerp(F.pose.h[2], end.h[2], Math.sin(th)) - (low ? 0 : 0.06 * hit * (1 - g));
     P.h[0] = lerp(F.pose.h[0], end.h[0], g);
   }
-  P.h[2] -= F.back * Math.sin(th);
-  if (F.turn) { const r = F.turn * smooth(u * 1.1 + 0.1 * hit), cs = Math.cos(r), sn = Math.sin(r), x = P.h[0], z = P.h[2]; swing(P, 'hips', 0, 1, 0, r); P.h[0] = x * cs + z * sn; P.h[2] = z * cs - x * sn; }
 }
 
 // Static poses layered over clips.
@@ -264,7 +270,7 @@ export class Figure {
   }
   bone(n) { return this.bones[B[n]]; }
   // How far the hips have moved from the origin, in world metres.
-  offset(out) { const h = this.cur.h, k = this.def.leg * (this.look.h || 1), a = this.root.rotation.y, c = Math.cos(a), n = Math.sin(a); out[0] = (h[0] * c + h[2] * n) * k; out[1] = (h[2] * c - h[0] * n) * k; return out; }
+  offset(out) { const r = this.rag; out[0] = r ? r.hipX - r.at.x : 0; out[1] = r ? r.hipZ - r.at.z : 0; return out; }
   // attach an object modelled in bind space to a bone
   attach(n, obj) { const i = B[n], J = this.def.J; obj.position.set(obj.position.x - J[i * 3], obj.position.y - J[i * 3 + 1], obj.position.z - J[i * 3 + 2]); this.bones[i].add(obj); return obj; }
   // hold a prop (pointing +z, +y up, grip at origin) in the right hand
@@ -344,8 +350,16 @@ export class Figure {
     }
     else if (st === 'dead') {
       key = 'dead'; fadeT = 0.02;
-      if (this.state !== 'dead') { const pose = newPose(), k = 1 / (this.def.leg * (this.look.h || 1)); if (this.init) copyPose(pose, this.cur); else sample(C.idle, 0, pose); this.fall = { pose, calm: s.back === undefined, side: s.side || 1, back: (s.back || 0) * k, turn: s.turn || 0 }; }
-      topple(P, T, this.fall);
+      if (s.rag) {
+        if (this.state !== 'dead' || !this.rag) {
+          const pose = newPose(); if (this.init) copyPose(pose, this.cur); else sample(C.idle, 0, pose);
+          this.rag = new Ragdoll({ bones: LIB.bones, par: LIB.par, J: this.def.J }, pose, { x: s.x, y: s.y || 0, z: s.z, yaw: s.yaw || 0, s: this.look.h || 1 }, s.rag);
+        }
+        fadeT = 0.001; this.rag.advance(T); this.rag.write(P);
+      } else {
+        if (this.state !== 'dead') { const pose = newPose(); if (this.init) copyPose(pose, this.cur); else sample(C.idle, 0, pose); this.fall = { pose }; }
+        topple(P, T, this.fall);
+      }
     }
     else if (st === 'wind') { key = 'wind'; fadeT = 0.1; const p = sat(T / (s.wind || 0.6));
       if (s.ranged) { this.loco(P, dt, { ...s, speed: 0, aim: true }); } else { const c = C[moves[(s.act || 0) % moves.length]], hold = Math.max(0.02, c.h - 0.12); sample(c, p < 0.8 ? lerp(0, hold, smooth(p / 0.6)) : lerp(hold, c.h, (p - 0.8) / 0.2), P); ry(P, 'chest', -0.35 * smooth(p / 0.6)); } }
@@ -365,9 +379,10 @@ export class Figure {
     } else if (s.zeroG) { key = 'float'; fadeT = 0.3; this.drift(P, s); pitch = clamp((s.speed || 0) * 0.2, 0, 0.8); lift = Math.sin(this.t * 0.9) * 0.06; }
     else this.loco(P, dt, s);
 
+    if (st !== 'dead') this.rag = null;
     if (this.flinch > 0.01) { if (st !== 'hurt' && st !== 'dead') { rx(P, 'chest', -0.2 * this.flinch); rx(P, 'head', -0.2 * this.flinch); } this.flinch = damp(this.flinch, 0, 12, dt); }
     this.lean = damp(this.lean, key === 'loco' ? clamp(((s.speed || 0) - this.sp) * 0.05, -0.12, 0.15) : 0, 10, dt);
-    rx(P, 'spine', this.lean + (this.look.hunch || 0));
+    if (!this.rag) rx(P, 'spine', this.lean + (this.look.hunch || 0));
     if (key !== 'dead' && s.pose !== 'lie' && s.pose !== 'dead') {
       this.lookA = this.init ? damp(this.lookA, clamp(s.look || 0, -1.1, 1.1), 6, dt) : clamp(s.look || 0, -1.1, 1.1);
       this.lookP = damp(this.lookP, clamp(s.lookP || 0, -0.4, 0.4), 6, dt);
@@ -384,6 +399,7 @@ export class Figure {
     this.bones[0].position.set(h[0] * leg, h[1] * leg, h[2] * leg + this.def.J[2]);
     this.pitch = damp(this.pitch || 0, pitch, 4, dt);
     this.pivot.rotation.x = this.pitch; this.pivot.position.set(0, 0.9 - Math.cos(this.pitch) * 0.9 + lift, -Math.sin(this.pitch) * 0.9);
-    this.root.position.set(s.x, s.y || 0, s.z); this.root.rotation.y = s.yaw || 0;
+    const at = this.rag ? this.rag.at : s;
+    this.root.position.set(at.x, at.y || 0, at.z); this.root.rotation.y = at.yaw || 0;
   }
 }

@@ -7,7 +7,7 @@ import { GRIPS } from './arm/grips.js';
 import { assetUrl, loadTex } from './assets.js';
 import { instance, heroMat, MODELS } from './models.js';
 import { LITE, skinScatter, AGE, NOISE, U } from './materials.js';
-import { glowTexture } from './fx.js';
+import { glowTexture, orbMesh } from './fx.js';
 import { T, WEAPONS } from '../../core/tuning.js';
 import { clamp, damp, lerp, smooth, sat } from '../../core/util.js';
 
@@ -30,7 +30,7 @@ const HOLD = {
 const SLEEVE = { rick: '#6b5a44', isidore: '#7a7466', iran: '#6a4a5a', partner: '#3e5a5a' };
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const frame = (fwd, up) => { const z = V(...fwd).normalize().negate(), x = V().crossVectors(V(...up), z).normalize(), y = V().crossVectors(z, x); return new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, y, z)); };
-const Q_CUP = frame([-0.35, 0.18, -1], [0.35, -1, 0.1]), Q_PUSH = frame([-0.2, 0.85, -0.5], [0.2, 0.5, 0.85]), CUP_AT = V(0, -0.1, -0.08), PUSH_AT = V(0, -0.16, -0.1), Q_REACH = frame([-0.2, 0.1, -1], [0.5, 1, 0]);
+const Q_CUP = frame([-0.35, 0.18, -1], [0.35, -1, 0.1]), Q_PUSH = frame([-0.32, 0.6, -0.72], [0.35, 0.75, 0.5]), CUP_AT = V(0, -0.1, -0.08).applyQuaternion(Q_CUP), Q_REACH = frame([-0.2, 0.1, -1], [0.5, 1, 0]);
 const _p = V(), _o = V(), _q = new THREE.Quaternion();
 
 export class Hands {
@@ -58,8 +58,7 @@ export class Hands {
     this.items = {}; this.id = null; this.show = 0;
     this.kick = 0; this.kickV = 0; this.swayX = 0; this.swayY = 0; this.bob = 0; this.bobK = 0; this.run = 0; this.low = 0; this.trig = 0; this.flash = 0; this.swing = 0; this.reach = 0; this.t = 0; this.dip = 0;
     this.spr = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTexture(), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true })); this.spr.visible = false; this.gun.add(this.spr);
-    this.orb = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTexture(), color: new THREE.Color(1.6, 1.1, 0.5), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true })); this.orb.visible = false; this.root.add(this.orb);
-    const core = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTexture(), color: new THREE.Color(3, 2.4, 1.5), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true })); core.scale.setScalar(0.4); this.orb.add(core);
+    this.orb = orbMesh('#ff9a30', 2.4); this.orb.visible = false; this.root.add(this.orb);
     this.muzzle = V(); this.wear('rick');
   }
   wear(who) { this.cloth.color.set(SLEEVE[who] || SLEEVE.rick).multiplyScalar(1.6); }
@@ -76,7 +75,7 @@ export class Hands {
     this.id = id; this.kick = this.kickV = 0;
     if (id && HOLD[id]) { this.item(id).visible = true; const m = MODELS[id].marks; this.mz = V(-m.muzzle[0], m.muzzle[1], -m.muzzle[2]); this.sight = m.sight[1]; this.spr.position.copy(this.mz); this.spr.material.color.set(WEAPONS[id].color).multiplyScalar(4); this.flashL.color.set(WEAPONS[id].color); this.flashL.position.copy(this.mz); }
   }
-  fire() { const w = WEAPONS[this.id]; if (!w) return; this.kickV += 0.6 + w.kickDeg * 0.9; this.trig = 1; this.flash = 1; this.spr.material.rotation = Math.random() * 6; }
+  fire() { const w = WEAPONS[this.id]; if (!w) return; this.kickV += 0.6 + w.kickDeg * 0.9; this.trig = 1; this.flash = 1; this.spent = 0; this.spr.material.rotation = Math.random() * 6; }
   light(c, k, amb) { this.key.color.setRGB(c[0], c[1], c[2]); this.key.intensity = k; this.amb.color.setRGB(amb[0], amb[1], amb[2]); this.R.over.environment = this.R.scene.environment; this.R.over.environmentIntensity = this.R.scene.environmentIntensity; }
 
   // s: {id, aim, speed, sprint, reload (0..1 or -1), swap (0..1), lower, lookX, lookY, motion}
@@ -109,13 +108,14 @@ export class Hands {
     if (this.id === 'ward') {
       this.spr.visible = false;
       // light cupped in the right palm, pushed out with an open hand
-      const push = this.kick * 2; this.cast = damp(this.cast || 0, this.trig > 0.1 ? 1 : 0, this.trig > 0.1 ? 22 : 5, dt);
+      const push = this.kick * 2; this.cast = damp(this.cast || 0, this.trig > 0.1 ? 1 : 0, this.trig > 0.1 ? 22 : 7, dt);
       Ra.group.visible = true; La.group.visible = false; mixPose(Ra.pose, GRIPS.rest, GRIPS.hold, 0.3); mixPose(Ra.pose, Ra.pose, GRIPS.open, this.cast * 0.8);
       _q.copy(Q_CUP).slerp(Q_PUSH, smooth(this.cast));
-      const hx = 0.21 * narrow + bx, hy = -0.215 + by - drop + Math.sin(this.t * 1.3) * 0.006 - this.cast * 0.03, hz = -0.38 - push;
+      const hx = 0.21 * narrow + bx, hy = -0.215 + by - drop + Math.sin(this.t * 1.3) * 0.006 - this.cast * 0.005, hz = -0.38 - this.cast * 0.04 - push;
       Ra.setHand(_p.set(hx, hy, hz), _q); Ra.update();
-      this.orb.visible = true; this.orb.position.lerpVectors(CUP_AT, PUSH_AT, this.cast).applyQuaternion(_q).add(_p); this.orb.scale.setScalar(0.1 + this.trig * 0.08 + Math.sin(this.t * 5) * 0.008);
-      this.flashL.color.set('#ffc070'); this.flashL.position.copy(this.orb.position); this.flashL.intensity = 0.06 + this.trig * 0.2;
+      this.orb.position.copy(CUP_AT).add(_p); this.orb.position.x -= 0.03 * this.cast; this.orb.position.y += 0.04 * this.cast; this.spent = (this.spent ?? 9) + dt; const grow = smooth((this.spent - T.orbRegrowSec) / 0.2); // a new light gathers in the palm once the last has left
+      this.orb.scale.setScalar((0.15 + Math.sin(this.t * 5) * 0.008) * (0.3 + 0.7 * grow)); this.orb.material.uniforms.uK.value = 0.85 * grow; this.orb.visible = grow > 0.01;
+      this.flashL.color.set('#ffc070'); this.flashL.position.copy(this.orb.position); this.flashL.intensity = 0.05 + this.trig * 0.1;
       this.muzzle.copy(this.orb.position); return;
     }
     this.orb.visible = false;
@@ -144,5 +144,5 @@ export class Hands {
     this.spr.visible = this.flash > 0 && !WEAPONS[this.id].wide; this.spr.scale.setScalar(Math.min(0.2, 0.1 + WEAPONS[this.id].kickDeg * 0.04)); this.flashL.intensity = this.flash * 1.5 * (s.flashK ?? 1);
     this.muzzle.copy(this.mz).applyMatrix4(g.matrix);
   }
-  dispose() { this.root.removeFromParent(); this.skin.dispose(); this.cloth.dispose(); for (const a of this.arms) a.skeleton.dispose(); }
+  dispose() { this.root.removeFromParent(); this.orb.geometry.dispose(); this.orb.material.dispose(); this.skin.dispose(); this.cloth.dispose(); for (const a of this.arms) a.skeleton.dispose(); }
 }

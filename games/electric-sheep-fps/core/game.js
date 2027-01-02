@@ -158,7 +158,7 @@ export class Game {
         if (o && !o.animal && !o.pose && !this.aloof(o, Math.hypot(o.x - p.x, o.z - p.z))) o.yaw = Math.atan2(p.x - o.x, p.z - o.z);
         break; }
       case 'hide': if (who) { this.cast.delete(a); this.emit('uncast', { c: who }); } break;
-      case 'pose': if (who) { who.pose = b; if (b === 'dead') who.fell = !instant; } break;
+      case 'pose': if (who) { who.was = who.pose; who.pose = b; if (b === 'dead') who.fell = !instant; } break;
       case 'move': case 'leave':
         if (!who) break;
         if (instant) { if (s.cmd === 'leave') this.cast.delete(a); else this.put(a, who.look, b, c); }

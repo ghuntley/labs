@@ -39,3 +39,4 @@ export const voice_volume_is_offered = ok(u => u.dialog !== 'dlg-settings' || (u
 export const no_voice_after_the_chapter = playing(u => u.mode !== 'end' || u.voice === 'idle');
 export const place_is_saved_while_playing = playing(u => u.goalKind === 'sweep' || !u.mark || (u.mark[0] >= 1 && u.mark[0] <= 22 && u.mark[2] >= 0 && u.mark[2] < 512 && (u.mode !== 'talk' || u.loading || (u.mark[0] === u.ch && u.mark[1] >= u.sc))));
 export const text_stays_at_the_edges = playing(u => u.stray.length === 0);
+export const fallen_bodies_stay_whole_and_near = playing(u => u.fallen >= 0 && u.fallen <= 40 && u.astray === 0);

@@ -2,9 +2,27 @@
 import * as THREE from './three.js';
 import { U, NOISE } from './materials.js';
 
-const _c = new THREE.Color();
+const _c = new THREE.Color(), _l = [1, 1, 1];
+
+// Light in the shape of an orb: a white-hot heart, a coloured body with slow filaments and a wide faint halo.
+// Returns premultiplied colour; alpha dims what lies behind so that it reads against a bright sky.
+const ORB = `
+float sq(float x){ return x*x; }
+vec4 orb(vec2 q, vec3 c, float seed, float k){
+  float r = length(q); if (r > 1.0) return vec4(0.0);
+  float peak = max(c.r, max(c.g, c.b)); vec3 hue = c/max(peak,1e-3);
+  float a = uTime*1.3+seed*6.0; mat2 R = mat2(cos(a),-sin(a),sin(a),cos(a));
+  vec2 w = R*q;
+  float n = texture2D(uNoise, w*0.22+vec2(seed*3.1, uTime*0.25)).r, n2 = texture2D(uNoise, w.yx*0.4-vec2(uTime*0.3, seed)).g;
+  float core = exp(-r*r*110.0), body = exp(-r*r*22.0), halo = exp(-r*4.5)*(1.0-r*r);
+  float shell = exp(-sq((r-0.2-(n-0.5)*0.08)*14.0))*smoothstep(0.35,0.7,n2);
+  vec3 col = mix(hue, vec3(1.0), 0.7)*core*peak*2.0 + hue*(body*(0.7+0.6*n)+shell*0.5)*peak + hue*halo*0.3*peak;
+  return vec4(col*k, clamp(body*0.6+core,0.0,0.8)*min(k,1.0));
+}`;
 
 // One instanced batch of camera-facing quads. A quad with velocity stretches into a streak.
+// k: 0 glow, 1 smoke, 2 ground disc, 3 ground ring, -1 blast, -2 fire, -3 orb.
+// Smoke, fire and orbs carry a seed, a turn and their age in place of a velocity.
 class Batch {
   constructor(max, add) {
     this.max = max; this.n = 0; this.live = [];
@@ -13,26 +31,59 @@ class Batch {
     const A = (k, s) => { const a = new THREE.InstancedBufferAttribute(new Float32Array(max * s), s); a.setUsage(THREE.DynamicDrawUsage); g.setAttribute(k, a); return a; };
     this.aP = A('aP', 4); this.aV = A('aV', 4); this.aC = A('aC', 4);
     this.mat = new THREE.ShaderMaterial({
-      transparent: true, depthWrite: false, blending: add ? THREE.AdditiveBlending : THREE.NormalBlending, side: THREE.DoubleSide,
+      transparent: true, depthWrite: false, side: THREE.DoubleSide,
+      ...(add ? { blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor } : { blending: THREE.NormalBlending }),
       uniforms: { uNoise: U.uNoise, uTime: U.uTime },
-      vertexShader: `attribute vec4 aP, aV, aC; varying vec4 vC; varying vec3 vQ;
-        void main(){ vC = aC; vQ = vec3(position.xy, aV.w);
+      vertexShader: `attribute vec4 aP, aV, aC; varying vec4 vC; varying vec3 vQ; varying vec3 vS;
+        void main(){ vC = aC; vQ = vec3(position.xy, aV.w); vS = vec3(0.0);
           vec4 mv = viewMatrix*vec4(aP.xyz,1.0);
           if (aV.w > 1.5) { // flat on the ground
             vec3 w = aP.xyz + vec3(position.x, 0.0, position.y)*aP.w; gl_Position = projectionMatrix*viewMatrix*vec4(w,1.0); return; }
-          vec3 v = (viewMatrix*vec4(aV.xyz,0.0)).xyz; float l = length(v.xy);
-          if (l > 1e-4) { vec2 d = v.xy/l; vec2 s = vec2(-d.y,d.x); mv.xy += d*position.x*(l*0.5+aP.w) + s*position.y*aP.w; }
-          else mv.xy += position.xy*aP.w;
+          bool puff = (aV.w > 0.5) || aV.w < -1.5;
+          float size = aP.w;
+          if (puff) {
+            vS = aV.xyz; float d = max(-mv.z, 0.01);
+            if (aV.w < -2.5) size = min(size, d*0.16);                 // an orb never fills the view
+            else vC.a *= smoothstep(0.25, 1.2+size*0.6, d);            // smoke thins out against the eye
+            mv.xy += position.xy*size;
+          } else {
+            vec3 v = (viewMatrix*vec4(aV.xyz,0.0)).xyz; float l = length(v.xy);
+            if (l > 1e-4) { vec2 d = v.xy/l; vec2 s = vec2(-d.y,d.x); mv.xy += d*position.x*(l*0.5+aP.w) + s*position.y*aP.w; }
+            else mv.xy += position.xy*aP.w;
+          }
           gl_Position = projectionMatrix*mv;
-          if (aV.w < -0.5) { // a blast is tested for depth nearer the eye, so walls around it do not slice it
-            vec4 q = projectionMatrix*vec4(0.0, 0.0, min(mv.z+aP.w, -0.1), 1.0); gl_Position.z = q.z/q.w*gl_Position.w; } }`,
-      fragmentShader: `varying vec4 vC; varying vec3 vQ; ${NOISE}
-        void main(){ float r = length(vQ.xy); float a;
-          if (vQ.z > 2.5) a = (1.0-smoothstep(0.0,0.12,abs(r-0.85)));            // ring
+          if (aV.w < -0.5 || puff) { // a blast is tested for depth nearer the eye, so walls around it do not slice it
+            vec4 q = projectionMatrix*vec4(0.0, 0.0, min(mv.z+size*(aV.w > 0.5 ? 0.5 : aV.w < -2.5 ? 0.3 : 1.0), -0.1), 1.0); gl_Position.z = q.z/q.w*gl_Position.w; } }`,
+      fragmentShader: `varying vec4 vC; varying vec3 vQ; varying vec3 vS; ${NOISE} ${ORB}
+        // Billowing density of one puff, and how much light from above reaches this part of it.
+        vec2 billow(vec2 q, vec3 s){
+          float c = cos(s.y), n = sin(s.y); mat2 R = mat2(c,-n,n,c);
+          vec2 uv = R*q*0.16 + s.x*vec2(7.31,3.17) + vec2(0.0, s.z*0.05);
+          float a = texture2D(uNoise, uv).r, b = texture2D(uNoise, uv*2.3+0.37).g;
+          float d = a*0.68+b*0.32;
+          float up = texture2D(uNoise, R*(q+vec2(0.12,0.3))*0.16 + s.x*vec2(7.31,3.17) + vec2(0.0, s.z*0.05)).r;
+          return vec2(d, clamp(0.5+(a-up)*2.2+q.y*0.35, 0.0, 1.0));
+        }
+        void main(){ float r = length(vQ.xy); float a; vec3 col = vC.rgb;
+          if (vQ.z < -2.5) { gl_FragColor = orb(vQ.xy, vC.rgb, vS.x, vC.a); return; }
+          if (vQ.z < -1.5) { // fire, eaten away as it cools
+            vec2 B = billow(vQ.xy*1.2, vS); float m = (1.0-r*r)*1.15 + (B.x-0.5)*1.8 - 0.2 - vS.z*0.8;
+            float h = clamp(m,0.0,1.3)*(1.0-smoothstep(0.65,1.0,r)), heat = h*(1.0-vS.z*0.6), e = max(vC.r,max(vC.g,vC.b));
+            // deep red at the fringe, orange, then yellow-white where it is hottest
+            col = mix(vec3(0.45,0.04,0.0), vec3(1.0,0.24,0.015), smoothstep(0.1,0.6,heat));
+            col = mix(col, vec3(1.0,0.6,0.16), smoothstep(0.75,1.2,heat))*e*(0.6+0.7*heat);
+            a = smoothstep(0.0,0.4,h)*vC.a;
+            gl_FragColor = vec4(col*a, a*0.7); return;
+          }
+          else if (vQ.z > 2.5) a = (1.0-smoothstep(0.0,0.12,abs(r-0.85)));            // ring
           else if (vQ.z > 1.5) a = (1.0-smoothstep(0.0,1.0,r))*0.8;              // disc
-          else if (vQ.z > 0.5) a = (1.0-smoothstep(0.1,1.0,r))*(0.4+0.9*texture2D(uNoise, vQ.xy*0.25+vC.rg*3.0+uTime*0.02).r); // smoke
+          else if (vQ.z > 0.5) { // smoke
+            vec2 B = billow(vQ.xy, vS); float m = (1.0-smoothstep(0.0,1.0,r))*1.25 + (B.x-0.5)*1.5 - 0.15 - vS.z*0.55;
+            a = smoothstep(0.0,0.75,m)*(1.0-smoothstep(0.65,1.0,r));
+            col *= 0.62+0.75*B.y;
+          }
           else { a = max(1.0-r,0.0); a = a*a; }
-          ${add ? 'gl_FragColor = vec4(vC.rgb*a*vC.a,1.0);' : 'gl_FragColor = vec4(vC.rgb, clamp(a*vC.a,0.0,1.0));'} }`,
+          ${add ? 'gl_FragColor = vec4(col*a*vC.a,0.0);' : 'gl_FragColor = vec4(col, clamp(a*vC.a,0.0,1.0));'} }`,
     });
     this.mesh = new THREE.Mesh(g, this.mat); this.mesh.frustumCulled = false; this.mesh.renderOrder = add ? 20 : 10;
     g.instanceCount = 0;
@@ -96,7 +147,7 @@ export class Fx {
     this.k = scale; this.add = new Batch(Math.round(3000 * Math.max(0.4, scale)), true); this.soft = new Batch(Math.round(800 * Math.max(0.4, scale)), false);
     this.rib = new Ribbons(96);
     this.group = new THREE.Group(); this.group.add(this.soft.mesh, this.add.mesh, this.rib.mesh); scene.add(this.group);
-    this.parts = []; this.seed = 1;
+    this.parts = []; this.seed = 1; this.light = null; // light(x, y, z, out) gives the light falling on smoke
   }
   rnd() { this.seed = (this.seed * 16807) % 2147483647; return this.seed / 2147483647; }
   clear() { this.parts.length = 0; }
@@ -107,19 +158,36 @@ export class Fx {
   ring(x, y, z, s, c, a = 1, e = 2) { _c.set(c); this.add.push(x, y, z, s, 0, 0, 0, 3, _c.r * e, _c.g * e, _c.b * e, a); }
   disc(x, y, z, s, c, a = 1, e = 1) { _c.set(c); this.add.push(x, y, z, s, 0, 0, 0, 2, _c.r * e, _c.g * e, _c.b * e, a); }
   shadow(x, y, z, s, a = 0.5) { this.soft.push(x, y, z, s, 0, 0, 0, 2, 0, 0, 0, a); }
-  puff(x, y, z, s, c, a = 0.3) { _c.set(c); this.soft.push(x, y, z, s, 0, 0, 0, 1, _c.r, _c.g, _c.b, a); }
+  orb(x, y, z, s, c, a = 1, e = 3, seed = 0) { _c.set(c); this.add.push(x, y, z, s, seed, 0, 0, -3, _c.r * e, _c.g * e, _c.b * e, a); }
 
   emit(o) { if (this.parts.length < 1500) this.parts.push({ vx: 0, vy: 0, vz: 0, life: 0.5, t: 0, s: 0.05, s1: 0, g: 0, drag: 0, a: 1, k: 0, soft: false, st: 0, ...o }); }
-  burst(x, y, z, c, { n = 14, sp = 4, life = 0.4, s = 0.05, g = -6, e = 4, dir = null, spread = 1, drag = 3, st = 0.04, soft = false, s1 = 0, a = 1 } = {}) {
+  // `box` scatters the start over [x, y, z] half extents; `wait` delays the start.
+  burst(x, y, z, c, { n = 14, sp = 4, life = 0.4, s = 0.05, g = -6, e = 4, dir = null, spread = 1, drag = 3, st = 0.04, soft = false, s1 = 0, a = 1, k = 0, box = null, wait = 0, vary = 0 } = {}) {
     _c.set(c); n = Math.max(1, Math.round(n * this.k));
+    let lr = 1, lg = 1, lb = 1;
+    if (soft && this.light) { const L = this.light(x, y, z, _l); lr = L[0]; lg = L[1]; lb = L[2]; }
+    const puff = soft || k === -2;
     for (let i = 0; i < n; i++) {
       let vx = this.rnd() * 2 - 1, vy = this.rnd() * 2 - 1, vz = this.rnd() * 2 - 1; const l = Math.hypot(vx, vy, vz) || 1, v = sp * (0.4 + this.rnd() * 0.8);
       vx /= l; vy /= l; vz /= l;
       if (dir) { vx = dir[0] + vx * spread; vy = dir[1] + vy * spread; vz = dir[2] + vz * spread; }
-      this.emit({ x, y, z, vx: vx * v, vy: vy * v, vz: vz * v, life: life * (0.6 + this.rnd() * 0.8), s, s1, g, drag, r: _c.r * e, gg: _c.g * e, b: _c.b * e, st: soft ? 0 : st, soft, k: soft ? 1 : 0, a });
+      const p = { x, y, z, vx: vx * v, vy: vy * v, vz: vz * v, life: life * (0.6 + this.rnd() * 0.8), s, s1, g, drag, r: _c.r * e * lr, gg: _c.g * e * lg, b: _c.b * e * lb, st: puff ? 0 : st, soft, k: soft ? 1 : k, a };
+      if (box) { p.x += (this.rnd() * 2 - 1) * box[0]; p.y += (this.rnd() * 2 - 1) * box[1]; p.z += (this.rnd() * 2 - 1) * box[2]; }
+      if (wait) p.t = -wait * this.rnd();
+      if (vary) { const m = 1 + (this.rnd() * 2 - 1) * vary; p.s *= m; p.s1 *= m; }
+      if (puff) { p.seed = this.rnd(); p.rot = this.rnd() * 6.28; p.spin = (this.rnd() * 2 - 1) * 0.8; }
+      this.emit(p);
     }
   }
-  smoke(x, y, z, c = '#808080', o = {}) { this.burst(x, y, z, c, { n: 6, sp: 0.8, life: 1.4, s: 0.3, s1: 1.2, g: 0.4, e: 1, drag: 1.5, soft: true, a: 0.35, ...o }); }
+  smoke(x, y, z, c = '#a09a94', o = {}) { this.burst(x, y, z, c, { n: 6, sp: 0.8, life: 1.4, s: 0.3, s1: 1.2, g: 0.4, e: 1, drag: 1.5, soft: true, a: 0.3, vary: 0.3, ...o }); }
+  // A machine bursting: a ball of fire, sparks, and smoke that drifts up after it.
+  explode(x, y, z, s = 1) {
+    this.blast(x, y, z, '#ffa050', s * 1.2, 0.16, 2.5);
+    this.burst(x, y, z, '#ff7a20', { n: 9, sp: 2.4 * s, life: 0.42, s: 0.32 * s, s1: 0.68 * s, g: 1.4, e: 1.7, drag: 5, k: -2, vary: 0.3, box: [0.14 * s, 0.14 * s, 0.14 * s] });
+    this.burst(x, y, z, '#ffa040', { n: 36, sp: 8, life: 0.6, s: 0.035, st: 0.05 });
+    this.burst(x, y, z, '#ff7020', { n: 10, sp: 3, life: 1.1, s: 0.025, g: -5, drag: 1, e: 5 });
+    this.smoke(x, y, z, '#6e6862', { n: 8, sp: 1.3 * s, life: 2, s: 0.35 * s, s1: 1.15 * s, g: 0.7, drag: 2, a: 0.38, wait: 0.3, box: [0.2 * s, 0.2 * s, 0.2 * s] });
+  }
   wave(x, y, z, c, s = 3, life = 0.5) { _c.set(c); this.emit({ x, y, z, s: 0.2, s1: s, life, k: 3, r: _c.r * 3, gg: _c.g * 3, b: _c.b * 3 }); }
   flash(x, y, z, c, s = 1, life = 0.12, e = 5) { _c.set(c); this.emit({ x, y, z, s, s1: s * 0.3, life, r: _c.r * e, gg: _c.g * e, b: _c.b * e }); }
   blast(x, y, z, c, s = 1.3, life = 0.25, e = 4) { _c.set(c); this.emit({ x, y, z, s, s1: s * 0.5, life, k: -1, r: _c.r * e, gg: _c.g * e, b: _c.b * e }); }
@@ -130,10 +198,14 @@ export class Fx {
   update(dt) {
     const P = this.parts; let j = 0;
     for (let i = 0; i < P.length; i++) {
-      const p = P[i]; p.t += dt; if (p.t >= p.life) continue; P[j++] = p;
+      const p = P[i]; p.t += dt; if (p.t >= p.life) continue; P[j++] = p; if (p.t < 0) continue;
       const f = p.t / p.life, dr = Math.exp(-p.drag * dt);
       p.vx *= dr; p.vy = p.vy * dr + p.g * dt; p.vz *= dr; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt;
-      const s = p.s + (p.s1 - p.s) * f, a = p.a * (p.soft ? Math.sin(f * Math.PI) : 1 - f);
+      if (p.seed !== undefined) { // puffs swell quickly and thin slowly
+        const e = 1 - (1 - f) * (1 - f), s = p.s + (p.s1 - p.s) * e, a = p.soft ? p.a * Math.min(1, f * 7) * (1 - f * f) : p.a * (1 - f * f);
+        (p.soft ? this.soft : this.add).push(p.x, p.y, p.z, s, p.seed, p.rot + p.spin * p.t, f, p.k, p.r, p.gg, p.b, a); continue;
+      }
+      const s = p.s + (p.s1 - p.s) * f, a = p.a * (1 - f);
       if (p.fixed) { this.rib.push(p.x, p.y, p.z, s, p.fixed[0], p.fixed[1], p.fixed[2], p.k, p.r, p.gg, p.b, 1 - f * f); continue; }
       (p.soft ? this.soft : this.add).push(p.x, p.y, p.z, s, p.vx * p.st, p.vy * p.st, p.vz * p.st, p.k, p.r, p.gg, p.b, a);
     }
@@ -191,6 +263,17 @@ export function shaft(color, r = 1.5, h = 5, k = 0.15, top = 0.1) {
         gl_FragColor = vec4(uC*f*n*pow(clamp(1.0-vH,0.0,1.0),1.5)*smoothstep(0.0,0.05,vH)*smoothstep(0.5,3.0,length(vV)),1.0); }`,
   });
   const mesh = new THREE.Mesh(g, m); mesh.renderOrder = 12; return mesh;
+}
+
+// An orb held in the hand, drawn as a camera-facing quad one unit across.
+export function orbMesh(color, e = 3) {
+  const m = new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, depthTest: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
+    uniforms: { uNoise: U.uNoise, uTime: U.uTime, uC: { value: new THREE.Color(color).multiplyScalar(e) }, uK: { value: 1 } },
+    vertexShader: `varying vec2 vQ; void main(){ vQ = position.xy*2.0; vec4 mv = modelViewMatrix*vec4(0.0,0.0,0.0,1.0); mv.xy += position.xy*length(modelMatrix[0].xyz); gl_Position = projectionMatrix*mv; }`,
+    fragmentShader: `uniform vec3 uC; uniform float uK; varying vec2 vQ; ${NOISE} ${ORB} void main(){ gl_FragColor = orb(vQ, uC, 0.37, uK); }`,
+  });
+  const o = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), m); o.frustumCulled = false; o.renderOrder = 30; return o;
 }
 
 // Camera-facing glow sprite (static).

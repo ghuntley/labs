@@ -8,7 +8,7 @@ import { inflateSync } from 'node:zlib';
 import { Game, CHAPTERS, BARKS, NAMES, chapter, each, linesOf, looksIn, lineSec, bountyBefore } from '../../games/electric-sheep-fps/core/game.js';
 import { Bot } from '../../games/electric-sheep-fps/core/bot.js';
 import { idleInput } from '../../games/electric-sheep-fps/core/sim.js';
-import { makeTask, Flight, ROUTES, needle, READS, VERDICTS, readOptions } from '../../games/electric-sheep-fps/core/tasks.js';
+import { makeTask, Flight, ROUTES, trafficLane, LANE_M, needle, READS, VERDICTS, readOptions } from '../../games/electric-sheep-fps/core/tasks.js';
 import { T, FOES, KITS } from '../../games/electric-sheep-fps/core/tuning.js';
 import { LIMITS } from '../../games/electric-sheep-fps/core/net.js';
 import { MOODS } from '../../games/electric-sheep-fps/js/synth.js';
@@ -172,4 +172,18 @@ test('conversations open facing the speakers, and nobody appears inside the play
   const g = new Game({ ch: 22, scene: 1 }), m = g.L.marks.in1; g.sim.place(m.x, m.z, 0);
   g.exec({ cmd: 'put', args: ['rick', 'in1'] });
   const c = g.cast.get('rick'); assert.ok(Math.hypot(c.x - g.sim.p.x, c.z - g.sim.p.z) > 1);
+});
+
+test('passing traffic flies clear of every tower', () => {
+  const towers = [];
+  for (let i = -12; i <= 12; i++) for (let j = -40; j <= 8; j++) towers.push({ x: i * 70, z: j * 70, w: 40, d: 34, top: 30 + Math.abs(i * 37 + j * 91) % 150 });
+  for (const k of Object.keys(ROUTES)) for (const G of new Flight(k).gates) for (const off of [35, -60, 85]) {
+    const L = trafficLane(towers, G, off, G.y - 10);
+    assert.ok(L.y >= G.y - 10);
+    for (let s = -LANE_M; s <= LANE_M; s += 4) {
+      const x = L.x + L.fx * s, z = L.z + L.fz * s;
+      for (const t of towers) if (Math.abs(x - t.x) < t.w / 2 + 4 && Math.abs(z - t.z) < t.d / 2 + 4) assert.ok(L.y > t.top + 4, `${k}: traffic inside a tower`);
+    }
+  }
+  assert.equal(trafficLane([], { x: 0, z: 0, yaw: 1 }, 40, 80).y, 80);
 });

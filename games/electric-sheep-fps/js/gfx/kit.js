@@ -253,41 +253,46 @@ export class Kit {
   // A tower block with window bands.
   tower(x, z, w, d, h, { c = '#3a3e46', mat = 'concrete', lit = '#ffc890', on = 0.4, e = 1.2, y = 0, beacon = true, fl = 3.5, crown = 0 } = {}) {
     const g = this.g, F = { seg: 1e9, flat: 1 }; g.set(mat, c).box(x - w / 2, y, z - d / 2, x + w / 2, y + h, z + d / 2, 'y', F);
-    if (crown) this.crown(x, y + h, z, w, d, c, mat, crown, y, fl);
+    const top = y + h + (crown ? this.crown(x, y + h, z, w, d, c, mat, crown, y, fl) : 0);
     const rows = Math.max(1, Math.floor(h / fl)), seed = this.r() * 20;
     g.set('win', lit, { e, r: on, w: seed });
     if (on > 0) { const face = (fx, fz, fw, ry) => { const cols = Math.max(1, Math.floor(fw / 2.5)); g.panel(fx, y + h / 2, fz, fw - 1, rows * fl - 1, ry, [0, 0, cols, rows]); };
     face(x, z + d / 2 + 0.05, w, S); face(x, z - d / 2 - 0.05, w, N); face(x + w / 2 + 0.05, z, d, E); face(x - w / 2 - 0.05, z, d, W); }
     else { g.plain('#3a4450', 0.2, 0.8); for (let yy = y + 3; yy < y + h - 3; yy += fl * 1.5) g.box(x - w / 2 - 0.05, yy, z - d / 2 - 0.05, x + w / 2 + 0.05, yy + fl * 0.6, z + d / 2 + 0.05, 'yY', F); }
     if (beacon && h > 30) g.glow('#ff2010', 8, this.r()).cbox(x + (crown ? w / 2 : 0), y + h + (crown ? 0.9 : 0), z + (crown ? d / 2 : 0), 0.8, 0.8, 0.8);
+    return top;
   }
   // Rooftop plant, setbacks, masts and ledges that break up a tower's outline. level 2 adds ledges and fins.
   crown(x, top, z, w, d, c, mat, level, y, fl) {
     const g = this.g, F = { seg: 1e9, flat: 1 }, r = this.cr ||= rng(hashStr(this.id) + 7), C = col(c), dark = [C[0] * 0.7, C[1] * 0.7, C[2] * 0.7];
-    const kind = r.int(0, 4);
+    const kind = r.int(0, 4); let up = 1;
     g.set(mat, c);
     g.box(x - w / 2 - 0.4, top - 0.8, z - d / 2 - 0.4, x + w / 2 + 0.4, top + 0.9, z + d / 2 + 0.4, '', F); // cornice
     if (kind === 0 || kind === 3) { const s1 = r.range(0.6, 0.8), h1 = r.range(4, 12); g.box(x - w * s1 / 2, top, z - d * s1 / 2, x + w * s1 / 2, top + h1, z + d * s1 / 2, 'y', F);
       g.box(x - w * s1 / 4, top + h1, z - d * s1 / 4, x + w * s1 / 4, top + h1 + h1 * 0.6, z + d * s1 / 4, 'y', F);
-      if (kind === 3) { g.plain('#3a3a3c', 0.6, 0.5).cyl(x, top + h1 * 1.6, z, 0.7, r.range(10, 24), 5, 0.1, false); g.glow('#ff2010', 6, r()).cbox(x, top + h1 * 1.6 + 9, z, 1, 1, 1); } }
+      up = h1 * 1.6;
+      if (kind === 3) { const m = r.range(10, 24); up += m; g.plain('#3a3a3c', 0.6, 0.5).cyl(x, top + h1 * 1.6, z, 0.7, m, 5, 0.1, false); g.glow('#ff2010', 6, r()).cbox(x, top + h1 * 1.6 + 9, z, 1, 1, 1); } }
     else if (kind === 1) { // water tank on legs
+      up = 10.5;
       const tx = x + w * 0.2, tz = z - d * 0.15; g.plain('#4a4038', 0.9).cyl(tx, top + 4, tz, 2.6, 4.5, 10).cyl(tx, top + 8.5, tz, 2.8, 1.8, 10, 0.2, false);
       g.plain('#222', 0.7); for (const [a, b] of [[-1.6, -1.6], [1.6, -1.6], [-1.6, 1.6], [1.6, 1.6]]) g.box(tx + a - 0.15, top, tz + b - 0.15, tx + a + 0.15, top + 4, tz + b + 0.15, 'yY', F);
       g.set(mat, dark).box(x - w * 0.35, top, z - 2, x - w * 0.35 + 5, top + 3.5, z + 3, 'y', F);
     } else if (kind === 2) { // billboard frame
+      up = 9;
       g.plain('#2a2a2c', 0.7).box(x - w * 0.35, top + 3, z - 0.3, x + w * 0.35, top + 9, z + 0.3, '', F);
       for (const a of [-0.25, 0, 0.25]) g.box(x + w * a - 0.2, top, z - 0.2, x + w * a + 0.2, top + 3, z + 0.2, 'yY', F);
       if (this.night && r() < 0.5) { // a lit hoarding: a dim field with a few bright bars
         const nc = r.pick(NEON); g.glow(nc, 0.15).box(x - w * 0.33, top + 3.4, z - 0.35, x + w * 0.33, top + 8.6, z + 0.35, 'yY', F); g.glow(nc, 1.4);
         for (let j = 0; j < 3; j++) { const a = x - w * 0.28 + (j === 1 ? w * 0.1 : 0), b = a + w * r.range(0.2, 0.42); g.box(a, top + 4.2 + j * 1.4, z - 0.45, b, top + 4.9 + j * 1.4, z + 0.45, 'yY', F); } }
     } else { g.set(mat, dark); for (let i = 0; i < 4; i++) { const a = x + r.range(-0.35, 0.25) * w, b = z + r.range(-0.35, 0.25) * d, s = r.range(2, 5); g.box(a, top, b, a + s, top + r.range(1.5, 5), b + s * 0.8, 'y', F); }
-      g.plain('#333', 0.6).rod([x, top, z], [x, top + r.range(8, 18), z], 0.25, 4); }
+      up = r.range(8, 18); g.plain('#333', 0.6).rod([x, top, z], [x, top + up, z], 0.25, 4); }
     if (level > 1) {
       g.set(mat, dark);
       for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) g.box(x + a * w / 2 - 0.6, y, z + b * d / 2 - 0.6, x + a * w / 2 + 0.6, top, z + b * d / 2 + 0.6, 'yY', F);
       for (let yy = top - fl * 4; yy > y + 8; yy -= fl * 4) g.box(x - w / 2 - 0.35, yy, z - d / 2 - 0.35, x + w / 2 + 0.35, yy + 0.6, z + d / 2 + 0.35, '', F);
       if (r() < 0.5) for (let i = 1; i < 4; i++) { const a = x - w / 2 + w * i / 4, b = z - d / 2 + d * i / 4; g.box(a - 0.25, y, z - d / 2 - 0.5, a + 0.25, top, z + d / 2 + 0.5, 'yY', F).box(x - w / 2 - 0.5, y, b - 0.25, x + w / 2 + 0.5, top, b + 0.25, 'yY', F); }
     }
+    return up;
   }
   skyline(cx, cz, r0, r1, n, o = {}) {
     n = Math.round(n * (this.d ? 1 : 0.5));
