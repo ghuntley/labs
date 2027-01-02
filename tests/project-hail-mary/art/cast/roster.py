@@ -4,7 +4,7 @@ SUIT_M, SUIT_F = 'Construction_Male_05', 'Medical_Female_03'
 CAST = {
     'grace': dict(src='Male_Adult_06', hero=1, age=0.35, neck=1, skinprot=0, flat=0.6, top=(0.30, 0.36, 0.42), legs=(0.30, 0.27, 0.22), waist=0.95),
     'gracesuit': dict(src='Male_Adult_06', body=SUIT_M, hero=1, suit=1, share='grace'),
-    'graceold': dict(src='Male_Adult_06', hero=1, age=1.3, neck=1, skinprot=0, flat=0.6, hair=(0.46, 0.45, 0.43), beard=0.75, beardc=(0.45, 0.44, 0.42), top=(0.45, 0.40, 0.32), legs=(0.28, 0.26, 0.24), waist=0.95),
+    'graceold': dict(src='Male_Adult_06', hero=1, age=1.3, neck=1, skinprot=0, flat=0.6, hair=(0.40, 0.385, 0.365), soft=1, beard=0.9, beardc=(0.56, 0.54, 0.51), under=0.4, top=(0.45, 0.40, 0.32), legs=(0.28, 0.26, 0.24), waist=0.95),
     'stratt': dict(src='Business_Female_04', body='Business_Female_01', hero=1, age=1.0, lashes=0.8, clean=1, hands=0.8),
     'marissa': dict(src='Female_Adult_12', lashes=0.8, top=(0.45, 0.16, 0.14), legs=(0.16, 0.18, 0.24), waist=0.95),
     'abby': dict(src='Female_Child_01', top=(0.25, 0.45, 0.55), waist=0.7),

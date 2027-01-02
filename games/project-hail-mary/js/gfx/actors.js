@@ -38,7 +38,7 @@ export const LOOKS = {
 };
 const lookOf = k => LOOKS[k] || { cast: k };
 
-export const loadActors = (q = { detail: 1 }) => { setCastDetail({ smooth: !!q.detail }); return loadPeople(); };
+export const loadActors = (q = { detail: 1 }) => { setCastDetail({ smooth: !!q.detail, hair: q.gi ? 1 : 0.5 }); return loadPeople(); };
 /** Fetch the bodies a scene needs. */
 export function preload(keys) {
   const ids = [...new Set(keys.map(k => lookOf(k).cast).filter(Boolean))];
@@ -114,7 +114,7 @@ export class Actor {
       this.kind = 'person';
       const d = ready.get(L.cast);
       if (d) {
-        this.p = new Person(d, { ...L, seed: seed + 0.01, scale: o.scale || 1, shadow: o.shadow });
+        this.p = new Person(d, { ...L, seed: seed + 0.01, scale: o.scale || 1, shadow: o.shadow, far: o.far });
         this.root.add(this.p.root); this.height = this.p.height * (o.scale || 1);
         if (L.face) this.p.u.uFace.value.set(...L.face, 0);
         if (o.far) this.p.far = true;

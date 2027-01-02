@@ -158,10 +158,15 @@ def one(job):
             m = np.maximum(m, cv2.dilate(isle, np.ones((int(24 * K),) * 2, np.uint8)).astype(np.float32))
             m = np.where((Y > 0.6) & (isle == 0), 0, m)
         m = cv2.GaussianBlur(m.astype(np.float32), (0, 0), 2 * K)
+        if spec.get('soft'):
+            # thin out toward the hairline so that grey hair does not end in a hard rim
+            wide = cv2.GaussianBlur(m, (0, 0), 14 * K)
+            m = m * ss(0.45, 0.95, wide) * 0.85 + m * 0.15
         col = recolor(col, spec['hair'], m, max(float(lum(hc)), 0.05))
         if hairimg is not None:
             mm = hairimg[..., 3] > 0.5; r2 = np.median(lum(hairimg[..., :3])[mm])
             hairimg[..., :3] = recolor(hairimg[..., :3], spec['hair'], np.ones(mm.shape, np.float32), max(r2, 0.05) * 1.15)
+    beardA = 0
     if 'beard' in spec:
         # vandyke: a moustache over the lip and a pointed chin beard, drawn hair by hair
         mz = mouth[2] + 0.005
@@ -170,6 +175,7 @@ def one(job):
         wch = 0.017 - np.clip((mz - z - 0.024) * 0.45, 0, 0.012)
         chin = ss(wch + 0.006, wch - 0.008, x) * ss(mz - 0.007, mz - 0.02, z) * ss(mz - 0.066, mz - 0.048, z) * ss(mouth[1] + 0.05, mouth[1] + 0.03, y)
         jaw = ss(mz + 0.0 + x * 0.5, mz - 0.03 + x * 0.5, z) * ss(mz - 0.07, mz - 0.045, z) * np.maximum(ss(0.018, 0.03, x), ss(mz - 0.008, mz - 0.02, z)) * 0.8
+        if 'under' in spec: jaw = ss(mz - 0.004 + x * 0.45, mz - 0.035 + x * 0.45, z) * ss(mz - 0.068, mz - 0.04, z) * np.maximum(ss(0.018, 0.03, x), ss(mz - 0.008, mz - 0.02, z)) * 0.7
         b = up(np.maximum(mous, np.maximum(chin, jaw)) * ss(eye[1] + 0.09, eye[1] + 0.06, y) * (1 - inner) * cov)
         b = cv2.GaussianBlur(b, (0, 0), 2.5 * K)
         rng = np.random.default_rng(3)
@@ -186,11 +192,12 @@ def one(job):
         H = np.zeros((S2, S2), np.float32); Tn = np.zeros((S2, S2), np.float32)
         H[y0:y1, x0:x1] = dn(hairs); Tn[y0:y1, x0:x1] = dn(tone)
         under = cv2.GaussianBlur(b, (0, 0), 3 * K)
-        alpha = np.clip(H * 0.8 * b + under * 0.3, 0, 0.8) * spec['beard']
+        alpha = np.clip(H * 0.8 * b + under * spec.get('under', 0.3), 0, 0.85 if 'under' in spec else 0.8) * spec['beard']
         shade = np.clip(lum(cv2.GaussianBlur(col, (0, 0), 8 * K)) / 0.55, 0.6, 1.2)
         bc = np.array(spec.get('beardc', (0.17, 0.12, 0.09)), np.float32) * ((0.7 + 0.7 * Tn) * shade)[..., None]
         col = col * (1 - alpha[..., None]) + bc * alpha[..., None]
         spc = spc * (1 - alpha)
+        beardA = alpha
     # roughness from the specular map; pack into a half-res map: R rough, G skin mask
     rough = np.clip(0.66 - spc * 0.9, 0.46, 0.72)
     lm = dict(ex=abs(eye[0]), my=mouth[2] - eye[2], ny=g['nose'][2] - eye[2], cx=abs(g['corner'][0]))
@@ -204,6 +211,7 @@ def one(job):
     hsv = cv2.cvtColor((np.clip(col, 0, 1) * 255).astype(np.uint8), cv2.COLOR_RGB2HSV).astype(np.float32) / 255
     skinc = ((hsv[..., 0] < 0.12) | (hsv[..., 0] > 0.95)) & (hsv[..., 1] > 0.15) & (hsv[..., 2] > 0.2)
     skin = np.maximum(skin, cv2.GaussianBlur(skinc.astype(np.float32), (0, 0), 3 * K) * (1 - innerU))
+    if 'under' in spec: skin = skin * (1 - beardA * 0.4); rough = np.maximum(rough, 0.7 * beardA)
     orm = np.stack([rough, skin, innerU], -1)
     save(col, f'{out}/{cid}_h.webp', 86 if hero else 82); save(rs(nrm, 1536 if hero else 768), f'{out}/{cid}_hn.webp', 84); save(rs(orm, 512 if hero else 256), f'{out}/{cid}_hm.webp', 80)
     B = 1024 if spec.get('hero') else 512

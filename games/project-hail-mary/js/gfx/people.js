@@ -8,6 +8,7 @@ import { insignia, insigniaFrame, INSIGNIA_PARS, BLANK_INS } from './insignia.js
 import { damp, clamp } from '../util.js';
 import { track, mouth, SHAPES, loadLips } from './lips.js';
 import { poreTex, SKIN_GLSL, HAIR_GLSL } from './flesh.js';
+import { loadGrooms, growHair, Hair } from './cast-hair.js';
 
 const NB = 22;
 export const B = { pelvis: 0, spine: 1, spine1: 2, chest: 3, neck: 4, head: 5, lClav: 6, lArm: 7, lFore: 8, lHand: 9, rClav: 10, rArm: 11, rFore: 12, rHand: 13, lThigh: 14, lCalf: 15, lFoot: 16, lToe: 17, rThigh: 18, rCalf: 19, rFoot: 20, rToe: 21 };
@@ -15,7 +16,7 @@ export const light = { uRim: { value: new THREE.Color(0.3, 0.35, 0.45) }, uFill:
 
 let CLIPS = null, FAB = null, detail = { smooth: true };
 export const setCastDetail = o => { detail = { ...detail, ...o }; };
-export async function loadPeople() { [CLIPS, FAB] = await Promise.all([castPack('cast/clips.bin'), tex('fabric.webp', { srgb: false }), loadLips()]); }
+export async function loadPeople() { [CLIPS, FAB] = await Promise.all([castPack('cast/clips.bin'), tex('fabric.webp', { srgb: false }), loadLips(), detail.smooth ? loadGrooms() : null]); }
 export const clipInfo = (sex, name) => CLIPS?.clips[`${sex}_${name}`];
 
 const used = new Map(); let uses = 0;
@@ -39,7 +40,8 @@ export function loadCast(id) {
     const [x, k, kn, g, gn] = await Promise.all([has('extra') ? t(Bd, 'x') : null, has('chest') ? t(Bd, 'k') : null, has('chest') ? t(Bd, 'kn', false) : null, has('cloth') ? t(Bd, 'g') : null, has('cloth') ? t(Bd, 'gn', false) : null]);
     const d = { id, m, nv, pos, nrm, uv, tex: { h, hn, hm, b, bn, a, c, k, kn, g, gn, x }, restP, restInv, shape: Object.fromEntries(m.shapes.map(([n, s, c]) => [n, [s, c]])) };
     d.lids = lids(d);
-    return lashes(detail.smooth ? smooth(d) : d);
+    if (detail.smooth) growHair(d, detail.hair ?? 1);
+    const out = lashes(detail.smooth ? smooth(d) : d); out.hair = d.hair; return out;
   });
 }
 
@@ -287,6 +289,7 @@ export class Person {
     const iris = new THREE.Color(look.iris || '#5a3a22'), hsl = iris.getHSL({}); iris.setHSL(hsl.h, hsl.s * 0.55, hsl.l * 0.8);
     this.eyes = m.eyes.map((e, i) => { const mesh = new THREE.Mesh(eyeGeo, eyeMat(iris, data.lids[i])); mesh.scale.setScalar(e[3]); mesh.userData.c = new THREE.Vector3(e[0], e[1], e[2]); mesh.receiveShadow = true; this.body.add(mesh); return mesh; });
     this.mounts = {};
+    if (data.hair && !look.noHair && !look.far) this.hair = new Hair(data.hair, this, this.mount(B.head), data.restP[B.head]);
 
     this.w = {}; this.target = {}; this.pulse = {}; this.pc = {}; this.vis = Object.fromEntries(SHAPES.map(s => [s, 0])); this.visT = {}; this.away = 0; this.awayX = 0; this.awayY = 0; this.beat = null; this.energy = 0; this.accent = 0;
     this.rng = ((look.seed ?? 0.37) * 1e6) | 1;
@@ -417,6 +420,7 @@ export class Person {
       this.bones[b].matrix.compose(_v, _q, ONE); this.bones[b].matrixWorldNeedsUpdate = true;
     }
     for (const b in this.mounts) { this.mounts[b].matrix.compose(this.wp[b], this.wq[b], ONE); this.mounts[b].matrixWorldNeedsUpdate = true; }
+    if (this.hair) this.hair.update(dt, this.wp[B.head], this.wq[B.head]);
     if (G?.fist) this.d.grip ||= grip(this.d, B.rHand);
     this.fist = G?.fist ? Math.round(clamp(gk * 2, 0, 1) * 6) / 6 : 0;
     this.updateFace(dt, yaw, pitch);
@@ -499,10 +503,11 @@ export class Person {
     }
     if (this.fist > 0) { const { idx, dp, dn } = this.d.grip; for (let j = 0; j < idx.length; j++) for (let q = 0; q < 3; q++) { const v = idx[j] * 3 + q; this.pos[v] += dp[j * 3 + q] * this.fist; this.nrm[v] += dn[j * 3 + q] * this.fist; } }
     this.geo.attributes.position.needsUpdate = true; this.geo.attributes.normal.needsUpdate = true;
+    this.hair?.follow();
   }
   faceWorld(out = new THREE.Vector3()) { this.root.updateMatrixWorld(); return this.eyes[0].getWorldPosition(out).lerp(this.eyes[1].getWorldPosition(_v2), 0.5); }
   boneWorld(b, out = new THREE.Vector3()) { return this.body.localToWorld(out.copy(this.wp[b])); }
   snap() { for (let i = 0; i < 12; i++) this.update(0.15); }
-  dispose() { this.root.removeFromParent(); this.geo.dispose(); this.mesh.skeleton.dispose(); for (const m of this.mesh.material) m.dispose(); for (const e of this.eyes) e.material.dispose(); }
+  dispose() { this.root.removeFromParent(); this.geo.dispose(); this.mesh.skeleton.dispose(); for (const m of this.mesh.material) m.dispose(); for (const e of this.eyes) e.material.dispose(); this.hair?.dispose(); }
 }
 const _m = new THREE.Matrix4();
