@@ -1,0 +1,35 @@
+import { always } from '@antithesishq/bombadil';
+import { ui } from './cells.ts';
+
+type U = typeof ui.current;
+const KINDS = ['talk', 'lab', 'dial', 'scan', 'path', 'fly', 'beat', 'grow'];
+const ok = (f: (u: U) => boolean) => always(() => !ui.current.ready || f(ui.current));
+const playing = (f: (u: U) => boolean) => ok(u => u.screen !== 'play' || u.loading || !u.mounted || f(u));
+const open = (kind: string, f: (u: U) => boolean) => playing(u => u.kind !== kind || !!u.over || f(u));
+
+export const listed_once_in_catalog = always(() => ui.current.listed);
+export const game_never_fails = always(() => ui.current.screen !== 'error');
+export const one_screen_at_a_time = ok(u => u.loading || (u.screen === 'menu' ? u.panels.length === 0 : u.panels.length === 1 && u.panels[0] === (u.screen === 'play' ? 'hud' : u.screen)));
+export const scene_is_drawn_and_touch_locked = ok(u => u.drawn && u.locked);
+export const relief_never_exceeds_quality = ok(u => u.tier >= 0 && u.relief >= 0 && u.relief <= u.tier);
+export const buttons_are_touch_sized = ok(u => u.small === 0);
+export const text_keeps_to_the_edges = ok(u => u.middle === 0);
+export const controls_stay_on_screen = ok(u => u.stray === 0);
+export const sheets_fit_the_window = ok(u => u.sheetShown === !!u.sheet && u.fits);
+export const title_has_no_leftover_state = ok(u => u.screen !== 'title' || (!u.ch && !u.talk && !u.voice && !u.net && !u.mode && !u.set));
+export const dialogue_always_has_words = ok(u => u.screen !== 'story' || !u.talk || (u.line.length > 0 && (u.talk === 'choice') === u.choices > 0));
+export const every_part_lists_chapters = ok(u => u.dialog !== 'chapters' || u.chapterCount >= 4);
+export const puzzle_state_is_valid = playing(u => KINDS.includes(u.kind) && (u.me === 0 || u.me === 1) && u.prog >= 0 && u.prog <= u.of && u.moves >= 0 && u.moves < 3000);
+export const puzzle_says_what_to_do = playing(u => u.name.length > 0 && u.goal.length > 0 && u.ctl > 0);
+export const one_seat_is_yours = playing(u => u.seats === 0 || (u.seats <= 2 && u.mine === 1));
+export const one_stage_at_a_time = playing(u => u.pips === 0 || (u.now === 1 && u.stage < u.pips));
+export const timing_check_matches_state = playing(u => !!u.check === u.checking);
+export const expeditions_have_a_pad = open('path', u => u.pad === 4);
+export const conversations_offer_an_answer = open('talk', u => u.turn !== 'me' || u.answers > 0);
+export const calibrations_have_dials_and_gauges = open('dial', u => u.dials > 0 && u.gauges > 0);
+export const flights_have_engines = open('fly', u => u.engines >= 2);
+export const breeding_tends_two_tanks_at_most = playing(u => u.kind !== 'grow' || (u.tanks >= 3 && u.tended <= 2));
+export const timing_rounds_have_beats = playing(u => u.kind !== 'beat' || u.beats > 0);
+export const result_only_after_the_puzzle = ok(u => u.sheet !== 'result' || u.screen !== 'play' || !!u.over || u.mode === 'free');
+export const crew_score_is_valid = ok(u => u.mode !== 'live' || u.screen !== 'play' || u.loading || !u.net || (u.score >= 0 && u.shift >= 0 && u.shift < u.shifts && u.pill === u.net));
+export const crews_always_have_two_seats = playing(u => u.mode !== 'live' || u.seats === 2);

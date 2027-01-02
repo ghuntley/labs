@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Project Hail Mary</title>
+<meta name="description" content="A fully voiced co-op puzzle adventure after Andy Weir's Project Hail Mary. Learn Rocky's language of chords, solve the science problems that can save two stars, and fly joint missions with a live partner.">
+<meta name="theme-color" content="#05070c">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="preload" href="assets/jost.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css?v=4c3cd237">
+<link rel="stylesheet" href="../touch-lock.css">
+<script data-cfasync="false" type="importmap">{"imports":{
+"three":"./vendor/three.module.js?v=2938dde5",
+"./core/barks.js":"./core/barks.js?v=59106b7d",
+"./core/eridian.js":"./core/eridian.js?v=31b1a36e",
+"./core/feel.js":"./core/feel.js?v=927ff66d",
+"./core/missions.js":"./core/missions.js?v=b3b7f895",
+"./core/net.js":"./core/net.js?v=a74795fa",
+"./core/play/beat.js":"./core/play/beat.js?v=5dc9d838",
+"./core/play/dial.js":"./core/play/dial.js?v=78dbd003",
+"./core/play/fly.js":"./core/play/fly.js?v=766a614d",
+"./core/play/grow.js":"./core/play/grow.js?v=ec47e823",
+"./core/play/index.js":"./core/play/index.js?v=a9966884",
+"./core/play/lab.js":"./core/play/lab.js?v=500d9f06",
+"./core/play/path.js":"./core/play/path.js?v=97dadc0d",
+"./core/play/scan.js":"./core/play/scan.js?v=1a497716",
+"./core/play/talk.js":"./core/play/talk.js?v=64615525",
+"./core/play/util.js":"./core/play/util.js?v=470a22f7",
+"./core/puzzles/act1.js":"./core/puzzles/act1.js?v=f78a1acf",
+"./core/puzzles/act2.js":"./core/puzzles/act2.js?v=254432ad",
+"./core/puzzles/act3.js":"./core/puzzles/act3.js?v=70532e7f",
+"./core/puzzles/act4.js":"./core/puzzles/act4.js?v=666ec053",
+"./core/puzzles/act5.js":"./core/puzzles/act5.js?v=b11020c8",
+"./core/puzzles/dsl.js":"./core/puzzles/dsl.js?v=9d3ca082",
+"./core/puzzles/index.js":"./core/puzzles/index.js?v=078797f9",
+"./core/resume.js":"./core/resume.js?v=e5ac71bf",
+"./core/save.js":"./core/save.js?v=6231930c",
+"./core/script.js":"./core/script.js?v=e4e25abf",
+"./core/tuning.js":"./core/tuning.js?v=78fb9b8c",
+"./core/voice.js":"./core/voice.js?v=45ab60f3",
+"./js/audio.js":"./js/audio.js?v=bcf9af08",
+"./js/director.js":"./js/director.js?v=22863a08",
+"./js/gfx/actors.js":"./js/gfx/actors.js?v=6a54d17a",
+"./js/gfx/assets.js":"./js/gfx/assets.js?v=6d91ece3",
+"./js/gfx/atmos.js":"./js/gfx/atmos.js?v=c4b9e866",
+"./js/gfx/baked-index.js":"./js/gfx/baked-index.js?v=3d1731c8",
+"./js/gfx/baked.js":"./js/gfx/baked.js?v=62c37318",
+"./js/gfx/cosmos.js":"./js/gfx/cosmos.js?v=c3a81ce4",
+"./js/gfx/dress.js":"./js/gfx/dress.js?v=8d76f45b",
+"./js/gfx/finish.js":"./js/gfx/finish.js?v=090e3795",
+"./js/gfx/fx.js":"./js/gfx/fx.js?v=89b5ddd0",
+"./js/gfx/kit.js":"./js/gfx/kit.js?v=c3e9a829",
+"./js/gfx/models.js":"./js/gfx/models.js?v=e81a74b2",
+"./js/gfx/packs/cast.js":"./js/gfx/packs/cast.js?v=4782dba0",
+"./js/gfx/packs/creature.js":"./js/gfx/packs/creature.js?v=bc456a82",
+"./js/gfx/packs/earth.js":"./js/gfx/packs/earth.js?v=de5b42ff",
+"./js/gfx/packs/index.js":"./js/gfx/packs/index.js?v=65c0bc7c",
+"./js/gfx/packs/play.js":"./js/gfx/packs/play.js?v=b598f0f2",
+"./js/gfx/packs/ship.js":"./js/gfx/packs/ship.js?v=a13517b6",
+"./js/gfx/packs/space.js":"./js/gfx/packs/space.js?v=ad70e6bf",
+"./js/gfx/paint.js":"./js/gfx/paint.js?v=7b5879bb",
+"./js/gfx/people.js":"./js/gfx/people.js?v=4b155e90",
+"./js/gfx/pom.js":"./js/gfx/pom.js?v=8da84270",
+"./js/gfx/post.js":"./js/gfx/post.js?v=4335c6ab",
+"./js/gfx/props.js":"./js/gfx/props.js?v=d14d11c3",
+"./js/gfx/rig.js":"./js/gfx/rig.js?v=b900be3f",
+"./js/gfx/rocky.js":"./js/gfx/rocky.js?v=3df06bfb",
+"./js/gfx/scene.js":"./js/gfx/scene.js?v=1749bfa9",
+"./js/gfx/scenery.js":"./js/gfx/scenery.js?v=774bebbf",
+"./js/gfx/sets.js":"./js/gfx/sets.js?v=610ba210",
+"./js/gfx/sets/earth.js":"./js/gfx/sets/earth.js?v=e1aa9e0b",
+"./js/gfx/sets/erid.js":"./js/gfx/sets/erid.js?v=ddd30c02",
+"./js/gfx/sets/ship.js":"./js/gfx/sets/ship.js?v=eb654ab5",
+"./js/gfx/sets/space.js":"./js/gfx/sets/space.js?v=3d87b53a",
+"./js/gfx/shape.js":"./js/gfx/shape.js?v=2fe20839",
+"./js/gfx/sky.js":"./js/gfx/sky.js?v=422a63b5",
+"./js/gfx/smooth.js":"./js/gfx/smooth.js?v=239f2855",
+"./js/gfx/stage.js":"./js/gfx/stage.js?v=181f9b75",
+"./js/gfx/surface.js":"./js/gfx/surface.js?v=7bcfd179",
+"./js/input.js":"./js/input.js?v=9e1441b3",
+"./js/live.js":"./js/live.js?v=d71cef22",
+"./js/main.js":"./js/main.js?v=b3510af3",
+"./js/menus.js":"./js/menus.js?v=3174ece1",
+"./js/modes.js":"./js/modes.js?v=a7451760",
+"./js/play/backdrops.js":"./js/play/backdrops.js?v=530c8e31",
+"./js/play/beat.js":"./js/play/beat.js?v=2aca39d5",
+"./js/play/controls.js":"./js/play/controls.js?v=bcb021fc",
+"./js/play/dial.js":"./js/play/dial.js?v=2689ebd8",
+"./js/play/fly.js":"./js/play/fly.js?v=d820f3ef",
+"./js/play/game.js":"./js/play/game.js?v=0868c7c4",
+"./js/play/grow.js":"./js/play/grow.js?v=ec6b63ab",
+"./js/play/lab.js":"./js/play/lab.js?v=5f184342",
+"./js/play/path.js":"./js/play/path.js?v=d068f30d",
+"./js/play/scan.js":"./js/play/scan.js?v=e661e172",
+"./js/play/talk.js":"./js/play/talk.js?v=35572136",
+"./js/play/view.js":"./js/play/view.js?v=a1885b98",
+"./js/play/views.js":"./js/play/views.js?v=2057e855",
+"./js/story/act1.js":"./js/story/act1.js?v=2cbc64c1",
+"./js/story/act2.js":"./js/story/act2.js?v=9ee73089",
+"./js/story/act3.js":"./js/story/act3.js?v=8b944f2e",
+"./js/story/act4.js":"./js/story/act4.js?v=5ac736c4",
+"./js/story/act5.js":"./js/story/act5.js?v=6ab7c54c",
+"./js/story/acts.js":"./js/story/acts.js?v=429366fe",
+"./js/story/codex.js":"./js/story/codex.js?v=9def4b00",
+"./js/story/index.js":"./js/story/index.js?v=02ac2888",
+"./js/synth.js":"./js/synth.js?v=89dcfb61",
+"./js/trailer.js":"./js/trailer.js?v=5bc91b93",
+"./js/ui.js":"./js/ui.js?v=6028038d",
+"./js/util.js":"./js/util.js?v=619dfac0",
+"./js/voice-index.js":"./js/voice-index.js?v=4dbd709d",
+"./js/voice.js":"./js/voice.js?v=b95ed001",
+"./vendor/three.core.js":"./vendor/three.core.js?v=92c55622",
+"./vendor/three.module.js":"./vendor/three.module.js?v=2938dde5"
+}}</script>
+<link rel="modulepreload" href="vendor/three.module.js?v=2938dde5">
+<link rel="modulepreload" href="vendor/three.core.js?v=92c55622">
+<script data-cfasync="false" type="module" src="../touch-lock.js"></script>
+<script data-cfasync="false" type="module" src="js/main.js?v=b3510af3"></script>
+</head>
+<body data-screen="loading">
+<div id="game">
+  <canvas id="scene" aria-label="Game view"></canvas>
+  <div id="veil" aria-hidden="true"></div>
+
+  <div id="hud" hidden>
+    <div id="h-top">
+      <div id="h-left"><section id="h-tl"></section><div id="h-goal"></div><div id="h-crew"></div></div>
+      <div id="h-right"><section id="h-tr"></section><div id="h-net"></div></div>
+    </div>
+    <div id="h-feed" aria-live="polite"><div id="h-say"></div><div id="h-note"></div></div>
+    <aside id="h-side"></aside>
+    <div id="h-bot"><div id="h-check" hidden></div><section id="h-ctl"></section></div>
+  </div>
+
+  <div id="story" hidden></div>
+
+  <main id="title" hidden>
+    <div class="brand">
+      <div class="kicker">After Andy Weir</div>
+      <h1><small>Project</small>Hail Mary</h1>
+      <p class="tagline">Two strangers. One language of chords. Two stars to save.</p>
+    </div>
+    <nav id="menu" class="menu" aria-label="Main menu"></nav>
+    <nav id="menu2" aria-label="More"></nav>
+    <footer><span id="record"></span><span id="host"></span></footer>
+  </main>
+
+  <div id="sheet" hidden></div>
+  <div id="toasts" aria-live="polite"></div>
+  <div id="caption" aria-live="polite"></div>
+
+  <dialog id="dlg" aria-labelledby="dlg-title">
+    <header><h2 id="dlg-title"></h2><button id="dlg-close" class="ib" aria-label="Close"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header>
+    <div id="dlg-body" class="scroll"></div>
+  </dialog>
+
+  <div id="loading"><div class="sigil"><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="kicker">Project Hail Mary</div><div id="loadtext">Loading</div><div class="bar"><i id="loadbar"></i></div></div>
+  <div id="error" hidden><h2>Lost signal</h2><p id="errmsg"></p><button id="reload" class="primary">Try again</button></div>
+</div>
+<noscript><p class="noscript">Project Hail Mary needs JavaScript and WebGL 2.</p></noscript>
+</body>
+</html>

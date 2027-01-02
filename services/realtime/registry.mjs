@@ -33,6 +33,7 @@ import { hammersSlammers } from './hammers-slammers.mjs';
 import { readyPlayerOne } from './ready-player-one.mjs';
 import { howlingDark } from './howling-dark.mjs';
 import { playerOfGames } from './player-of-games.mjs';
+import { projectHailMary } from './project-hail-mary.mjs';
 import { slaughterhouseFive } from './slaughterhouse-five.mjs';
 import { eisenhorn } from './eisenhorn.mjs';
 import { anathem } from './anathem.mjs';
@@ -734,6 +735,7 @@ export const registry = new Map([
   ['ready-player-one', readyPlayerOne(exact, integer)],
   ['howling-dark', howlingDark(exact, integer)],
   ['player-of-games', playerOfGames(exact, integer)],
+  ['project-hail-mary', projectHailMary(exact, integer)],
   ['slaughterhouse-five', slaughterhouseFive(exact, integer)],
   ['eisenhorn', eisenhorn()],
   ['anathem', anathem(exact, integer)],

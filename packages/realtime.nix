@@ -240,6 +240,14 @@ buildNpmPackage {
     cp ${../games/player-of-games/core/ai.js} "$pog/ai.js"
     cp ${../games/player-of-games/core/net.js} "$pog/net.js"
     cp ${../games/player-of-games/core/save.js} "$pog/save.js"
+    # Project Hail Mary: the hub referees co-op puzzles with the same engines.
+    phm=$out/games/project-hail-mary/core
+    mkdir -p "$phm/play"
+    cp ${../games/project-hail-mary/core/net.js} "$phm/net.js"
+    cp ${../games/project-hail-mary/core/save.js} "$phm/save.js"
+    cp ${../games/project-hail-mary/core/missions.js} "$phm/missions.js"
+    cp ${../games/project-hail-mary/core/eridian.js} "$phm/eridian.js"
+    cp ${../games/project-hail-mary/core/play}/*.js "$phm/play/"
     # Slaughterhouse-Five's shared glow and page referee run identically offline and on the hub.
     mkdir -p $out/games/slaughterhouse-five/core
     cp ${../games/slaughterhouse-five/core/net.js} $out/games/slaughterhouse-five/core/net.js

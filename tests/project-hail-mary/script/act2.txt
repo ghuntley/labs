@@ -1,0 +1,327 @@
+# Contact | A neighbor two hundred meters away
+
+== blip | Blip-A | 121–135 | First contact, conducted entirely by blinking engines.
+@set cockpit+zero
+@music contact
+@cast grace=yaosuit@seat
+@pose grace sit
+> {nervous: rattled, scanning readouts} No radio on this ship. Why would there be? The radar just calls it Blip-A. Two hundred and seventeen meters away.
+> {awe: intimidated awe} It's a hundred and thirty-nine meters long. Three times my size. Every surface is flat, like somebody folded a cathedral out of sheet metal.
+? {nervous: anxious, half joking} First contact protocols. I don't have any. What do I do?
+- Say hello out loud anyway
+  grace {nervous: awkward, overly formal} Uh, greetings. I come in peace. On behalf of... well, it's just me.
+- Nudge the engine and watch
+  grace {tense: muttering} Let's see if you're paying attention.
+> {firm: steadying himself} One engine, a tenth of a percent power, one second. Just a little hello.
+@set space+blip
+!pulse
+=echo grace {excite: gasping delight} It blinked back! It copied me!
+=pattern grace {joy: giddy disbelief} Three short, one long, one short. And it sent the whole thing right back!
+=done grace {awe: breathless} That was too quick for a probe. Somebody's home in there.
+> {joy: overwhelmed, laughing with nerves} I'm the guy. Out of all of humanity, the first contact ambassador is a junior high teacher in a borrowed jumpsuit.
+@show robot
+> {curious: fascinated} A robot crawls along rails on their hull. Five arms. It holds up a cylinder and gently lets it go, right toward me.
+> {dry: dry} Eight point six centimeters per second. The politest throw in history. I've got time to suit up.
+@set airlock+zero
+@cast grace=eva@door
+@lore orlan
+> {tell: brisk, focused} The Orlan suit opens from the back. Climb in, seal up, and I'm outside in five minutes.
+@set hull+blip
+@music wonder
+@cast grace=eva@start
+> {awe: hushed reverence} My first spacewalk. Tau Ceti blazing off to one side, and the alien ship hanging over everything. I've decided to call this Taulight.
+!catch
+=clip grace {firm suit: reminding himself} Two tethers. Always keep one clipped.
+=ring grace {curious suit: puffing} Big thick ring around the hull. No idea what that's for.
+=wait grace {nervous suit: whispering to himself} Easy. Don't swat it. The aliens are watching.
+=got grace {relief suit: triumphant exhale} Got it! I caught the alien mail!
+@set cockpit+zero
+@cast grace=yaosuit@float
+@pose grace float
+@show cylinder
+grace {disgust: recoiling, coughing} Ugh! Ammonia! That thing reeks of ammonia!
+grace {surprise: yelping} Ow! And it's hot!
+> {muse: blowing on his fingers, intrigued} Hot, and it smells like ammonia. Whoever lives over there likes it very warm and very smelly. I need my lab. And my lab needs gravity.
+
+== map | A Map Made of Wire | 136–153 | Spinning up gravity and reading a message written in stars.
+@set geneva
+@music stratt
+@cast grace=teacher@left stratt@mid lokken@right
+@lore lokken centrifuge
+> {wry: wry recollection} Geneva. A conference room nicer than my apartment, and a Norwegian scientist who clearly hated me on sight.
+lokken {cold: clipped disdain} You are the author of that childish paper.
+grace {annoy: bristling} And you're about to tell me Astrophage evolved on its own, which is ridiculous. This is panspermia!
+stratt {firm: cutting through} Enough. Both of you. Doctor Lokken, your point.
+lokken {firm: precise and forceful} Your mission is a laboratory. Most lab equipment only works in gravity. Spin gravity, or the whole thing is a waste.
+lokken {lively: crisp, confident engineer} Cut the ship in two. Crew in front, fuel behind. A hundred meters of Zylon cable between them. Spin it, and you have one full g.
+grace {realize: grudgingly impressed} Huh. The fuel's gone by then, so the masses balance. That... actually works.
+stratt {curious: probing} Would the floor not become the ceiling?
+lokken {smug: prepared for that} The cables mount on hinges. The crew section turns around before the spin.
+stratt {firm: decided} Good. We will do it. Pack a bag, Doctor Lokken.
+lokken {shock cut: flustered} I beg your pardon? I cannot simply—
+grace {joke: sympathetic, amused} Don't fight it. You've been drafted. Welcome aboard.
+@fx memory
+@set space+blip
+@music voyage
+> {eager: eager} So that's what the big ring is. The Hail Mary can split in half.
+!spinup
+=split comp {flat: flat status} Crew compartment separation confirmed.
+=flip narr {nervous: uneasy} And now the whole front of the ship is turning upside down. Normal. Totally normal.
+=done comp {flat: flat status} Centrifuge stable. One g.
+@show spin
+> {joke: amused} Across the gap, the Blip-A starts spinning too. I think they assume we're having fun.
+@set lab
+@music think
+@cast grace=yaosuit@table
+@show cylinder
+@lore xenonite
+> {confuse: scientific indignation} The spectrometer says the cylinder is made of xenon. Xenon is a gas. Xenon does not make cylinders. I'm calling it xenonite, out of spite.
+> {realize: sheepish} Also the lid unscrews the wrong way. Left-handed threads. Why would aliens care about righty-tighty?
+@show starmap
+> {awe: soft delight} Inside, a tiny sculpture. Two spheres joined by a curved arc. A Petrova line. They know. Of course they know.
+!starmap
+=align narr {curious: concentrating} Thirty-one little spheres on wires. It's a star map. I just have to tilt it their way.
+=match grace {excite: thrilled} There! That matches. Tau Ceti dead center.
+=home grace {awe: moved} And the thread runs from here to 40 Eridani. You're from 40 Eridani. And your star is sick too.
+> {warm: fond, decisive} People from 40 Eridani. Eridians. Has a nice ring to it.
+> {joke: self-deprecating} I solder a clumsy little wire from Tau Ceti to Sol and add a blob of wax. It looks like a kid's craft project glued to a museum piece, but it gets the point across.
+@set hull+blip
+@cast grace=eva@start
+grace {eager suit: winding up} Return to sender!
+@fx throw
+> {content: pleased} Hours later, another cylinder. Inside, two little ships joined by a tube. They want to meet.
+
+== tunnel | Knock Knock | 154–168 | A hull sample, a very large engine test, and a tunnel glued to the front door.
+@set hull+blip
+@music think
+@cast grace=eva@start
+> {nervous: talking himself into it} If they're going to glue a tunnel to my airlock, they should know what my hull is made of. Probably. I wish Ilyukhina were here.
+!hullsample
+=cut grace {tense suit: straining} Just a small circle. From an empty tank. Sorry, ship.
+=slip grace {panic suit: yelping} No no no, come back!
+=leap grace {relief suit: panting, exhilarated} Caught it. That was incredibly stupid.
+=wave grace {joy suit: charmed} Did that robot just wave at me?
+@act grace wave
+> {warm: charmed} It waved. I waved back. I'm choosing to believe we're friends now.
+@set lab+zero
+@cast grace=yaosuit@float
+@pose grace float
+> {content: contented, chewing} While I wait, I heat a burrito in the sample furnace. Best use of mission hardware so far.
+@fx memory
+@set hangar
+@music voyage
+@cast grace=yellow@left dimitri@right
+@lore spindrive
+dimitri {joy: grand, welcoming showman} Welcome to Little Russia! You brought my Astrophage?
+grace {worry: clutching it protectively} Two grams. Out of the eight I've made. Be gentle.
+dimitri {eager: gleeful engineer} Behold. The spin drive.
+!spindrive
+=load dimitri {lively: explaining with relish} Dim infrared light. Astrophage sticks to the face of the triangle.
+=turn dimitri {lively: building} Rotate one hundred twenty degrees. Now the face points out the back.
+=fire dimitri {excite: booming} Full brightness! Push!
+=clean dimitri {content: satisfied} And the squeegee wipes away the dead. All three sides at once. Beautiful, yes?
+@fx blast
+> {shock: shaken} One hundred microseconds of thrust melted a ton of silicon behind the engine.
+dimitri {proud: proud} Sixty thousand newtons of thrust! And the ship will carry one thousand and nine of these.
+grace {fear: pale, nervous laugh} Good thing we're doing this in the middle of the ocean.
+@fx memory
+@set cockpit+zero
+@music tense
+@fx alarm
+@cast grace=yaosuit@seat
+@pose grace sit
+comp {flat: flat alert} Proximity alert. Blip-A.
+@set space+blip+dock
+> {tense: tense awe} The Blip-A creeps in with a tube sticking out of its side. Telescoping arms reach out, grab my hull, and pull the tunnel against my airlock.
+@fx clunk
+@set airlock+zero
+@cast grace=eva@door
+!seal
+=hiss grace {nervous suit: tense} Letting a little air in. Come on, glue. Hold.
+=hold grace {relief suit: relieved} Pressure's holding. They know their glue.
+@set tunnel+hex
+@music mystery
+@cast grace=yaosuit@near
+@pose grace float
+> {mystery: hushed, exploratory} The tunnel ends halfway, at a wall of hexagons. All different colors and textures. And the whole wall is hot.
+@fx knock
+> {shock: frozen whisper} Then, from the other side. Three knocks.
+
+== rocky | Rocky | 169–184 | Forty hexagons, one clear window, and a neighbor with five arms.
+@set tunnel+hex
+@music contact
+@cast grace=yaosuit@wall
+@pose grace float
+@fx knock
+> {nervous: nervous and thrilled} I knock back. Immediately. Is that too eager? I don't know the etiquette.
+!hexwall
+=tap narr {curious: examining closely} Forty hexes, each a slightly different recipe. It's a sampler. They're offering me a choice.
+=found grace {eager: excited} This one's clear! I pick this one. Obviously this one.
+@show claw
+> {shock: startled gasp} A rock slaps against the other side of the window. No. Not a rock. A claw. With three fingers.
+grace {awe: squeaky whisper} Hi. Hello there.
+@show figurines
+> {curious: charmed and fascinated} It holds up two little figures. One is my ship. One is me. It tucks the little me back inside the little ship.
+grace {realize: getting it} Go back to my ship. Got it.
+@act grace thumbs
+> {joke: amused} I give a thumbs-up. It does something with three fingers that's either a thumbs-up or a very rude gesture.
+@lore rocky
+> {fond: fondly} Until further notice, I'm calling him Rocky.
+@set airlock+zero
+@cast grace=yaosuit@door
+@pose grace float
+> {confuse: puzzled} His robot takes my lamps and keeps working in total darkness. Who builds things in the dark?
+@set tunnel
+@music wonder
+@cast grace=yaosuit@near rocky@far
+@pose grace float
+> {awe: slow, wondering reveal} When I come back, the hexagons are gone. There's one clear wall. And on the other side is Rocky.
+> {awe: describing with fascination} About the size of a big dog. Five legs around a pentagon of a body, all craggy stone. No eyes. No face. He's wearing a little shirt.
+@act grace wave
+@act rocky wave
+> {joy: delighted laugh} I wave. He waves. I do a little dance. He does a little dance. Okay, we're adorable.
+rocky~ you see
+> {surprise: astonished} And then he talks. Chords. Like a whale singing in harmony with itself.
+@show beads
+rocky~ see small
+!beads
+=o2 grace {realize: delighted teacher} Two rings of eight beads. Eight protons. That's oxygen! That's my air!
+=nh3 grace {eager: racing ahead} Seven in the middle and three single beads. Ammonia. You breathe ammonia.
+=count grace {shock: staggered} And twenty-nine of those for every one of mine. You live under twenty-nine times the pressure.
+> {relief: relieved whistle} Glad he built that wall thick. If my side leaked into his, I'd be a pancake in an instant.
+@show clock
+> {lively: playful} I bring an analog clock from the lab. He goes nuts for it, but only when I press it flat against the wall. Odd.
+@act rocky jazz
+> {fond: amused} He shakes his hands in the air when he's happy. Jazz hands. Jazz hands mean yes.
+@show eclock
+!clock
+=base grace {realize: excited} Only six symbols. He counts in base six!
+=tick narr {muse: concentrating} One tick is a little over two of my seconds.
+=done grace {joy: overjoyed} Rocky, you genius! You just taught me how to read your numbers!
+> {content: warm, tired} It's the simplest conversation in history, and it's the best one I've ever had. I mark a time on the clock and float off for a nap.
+
+== sound | Seeing with Sound | 185–197 | A melted tape measure, a courtroom, and the discovery that Rocky has no eyes.
+@set tunnel+lock
+@music calm
+@cast grace@near rocky@far
+@pose grace float
+> {eager: delighted} Rocky's been busy. There's a little square airlock set into the wall. Now we can pass things back and forth.
+grace {eager: presenting proudly} Here. A tape measure. Unit of length. You're going to love the metric system.
+@fx hiss
+> {disgust: wincing} The rubber grip melts off and floats away as a blob. Right. His side is really, really hot.
+@act rocky play
+> {joke: fond exasperation} He pulls the tape out and lets it snap back. Again. And again. I've crossed twelve light-years to give an alien a fidget toy.
+grace {annoy: patient teacher voice fraying} No, look. Look at the lines. The lines, Rocky!
+> {realize: slow dawning} Raised numbers on his clock. The clock pressed against the wall. Working in the dark. He isn't looking at anything.
+!sonar
+=one narr {curious: testing} Two fingers behind an aluminum sheet. And he holds up two.
+=two narr {excite: growing excitement} He can see straight through metal. It's sound. He sees with sound.
+=three narr {awe: marveling} To him, my hull is basically a window.
+@lore sonar
+@act rocky shake
+> {joke: chuckling} Then the tape snaps his claw, and he keeps playing anyway.
+@fx memory
+@set court
+@music stratt
+@cast stratt@left grace=teacher@side judge@bench canton@right
+canton {indig: pompous courtroom outrage} Your Honor, the defendant copied every piece of copyrighted software and every book ever digitized, without paying for any of it!
+stratt {cold: bored} Yes. My crew will need it. Licensing would take too long.
+judge {firm: stern} This court does not bend to your schedule, Ms. Stratt.
+stratt {dry: dry and lethal} I have immunity by international treaty, and a preemptive pardon. I came today as a courtesy.
+judge {angry: rising anger} Bailiff, restrain this woman!
+@enter guard@door
+stratt {smug: icy satisfaction} Restrain me with what? I have the army.
+> {wry: under his breath, amused} I swear she enjoyed that.
+@fx memory
+@set lab+zero
+@music think
+@cast grace@float
+@pose grace float
+@show laptops
+> {eager: eager tinkerer} So, thanks to the world's most illegal software library, I have a waveform analyzer. Time to learn some Eridian. I'm calling it Eridianese. No, I won't be taking questions.
+!fourier
+=one narr {curious: focused} Each word is a chord. Several notes at once.
+=two narr {realize: pleased} Split the chord into its notes and you get a fingerprint the computer can recognize.
+=done narr {joke: sheepish pride} I duct-tape two laptops together. One for listening, one for my dictionary. Peak engineering.
+@set tunnel+lock
+@cast grace@near rocky@far
+@pose grace float
+> {confuse: uneasy curiosity} Just one Eridian. Always the same one. Where's everybody else on a ship that size?
+> {wry: yawning} Before I sleep, I glue Popsicle sticks to the wall to spell out when I'll be back. In base six. Like a professional.
+
+== words | Words | 198–213 | Numbers, yes and no, a misunderstanding about iron, and two survivors.
+@set dorm+zero
+@cast grace@float
+@pose grace float
+comp {flat: flat} Coffee.
+comp {flat: flat report} You were unconscious for ten hours and seventeen minutes.
+grace {panic: jolting awake} Ten hours?! Oh, he's going to kill me.
+@set tunnel+lock+laptops
+@music think
+@cast grace@near rocky@far
+@pose grace float
+@act rocky fist
+> {shy: sheepish} He's tapping my Popsicle numbers and shaking a fist. Just one fist out of five. I think I got off easy.
+!vocab
+=num grace {eager: encouraging teacher} One. Two. Three. Yes! Keep going!
+=yes grace {warm: clear and slow} Yes. This means yes.
+=no grace {confuse: tangled up} So that's no? Yes, it's no? No?
+=nono grace {relief cue=laughs: laughing} Okay, okay. No means no. We've got it.
+@word one two three yes no me you good bad
+> {eager: rapid and happy} He never forgets a word. Not once. So I write a translator, and for the first time, we talk.
+@show vial
+@act rocky low
+@word star eat ask think sleep time see
+!common
+=a grace {grave: careful, hopeful} Astrophage. Astrophage on my star. Bad.
+=b rocky {sad: low, heavy, simple} Astrophage on me star. Bad bad bad.
+=c narr {relief: thick with emotion} He came for the same reason I did. I'm so relieved I could cry.
+=d rocky {curious: curious, precise} You come from where, question?
+=e grace {warm: warm} Sol. My star is called Sol.
+=f rocky {content: satisfied} Understand. My star is Eridani. Good.
+=g grace {weary: tired but gentle} I have to sleep now. Humans sleep for twenty-nine thousand seconds.
+=h rocky {firm: matter-of-fact} I observe.
+grace {confuse: awkward} You're going to watch me sleep? For eight hours?
+rocky {firm: simply} I observe.
+@word make fix
+> {wry: bemused} So I duct-tape a mattress inside the tunnel and sleep while a giant spider does repairs next to me. It's weirdly nice.
+@fx sleep
+@show ball
+rocky {eager: presenting something} Ball is twenty-six.
+grace {curious: hefting it} Twenty-six what? Twenty-six of your units?
+rocky {firm: insistent} No. Ball is twenty-six.
+@set lab+zero
+@cast grace@float
+@pose grace float
+!mass
+=spin narr {muse: working it out} Can't use a scale in zero g. But I can spin it against a bag of water and balance the two.
+=done narr {proud: satisfied} Three hundred twenty-five grams. Nailed it.
+@word where understand
+@set tunnel+lock+laptops
+@cast grace@near rocky@far
+@pose grace float
+rocky {annoy: scolding} You leave! Bad!
+> {realize: dawning embarrassment} Then he shows me a bead necklace. Twenty-six beads. Element twenty-six.
+grace {joke: groaning at himself} Iron. It's made of iron. You were telling me the atomic number. I did all that math for nothing.
+grace {dry: muttering to himself} Smooth, Ryland. Really smooth.
+rocky {confuse: puzzled} You talk to you, question?
+grace {shy: embarrassed} Yes.
+rocky {dry: flat verdict} Humans are unusual.
+@word same many crew
+rocky {calm: settling} I sleep now. You observe, question?
+grace {confuse: hesitant} Oh, I don't need to. Can't one of your crewmates watch you?
+rocky {sad: very low, halting} No. I am only Eridian here.
+@music sorrow
+@act rocky low
+> {realize: hushed} His voice dropped a whole octave. The translator barely caught it. I think that's what sadness sounds like.
+rocky {sad: grieving, barely voiced} Crew was twenty-three Eridians. Now only me left.
+@word life stop die
+grace {sad: softly} My crew was three. Now it's just me.
+@act grace reach
+@act rocky reach
+> {sad: tender} I put my hand on the wall. He puts a claw against it, right across from mine.
+rocky {sad: quiet} Bad.
+grace {sad: quiet agreement} Bad. Bad bad bad.
+grace {fond: gentle promise} Get some sleep. I'll watch.
+@pose rocky sleep
+> {fond: soft and hopeful} Nobody should have to be alone out here. And now neither of us is.

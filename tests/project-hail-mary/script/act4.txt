@@ -1,0 +1,453 @@
+# The Catch | Fishing in the sky of another world
+
+== fish | Gone Fishing | 308–325 | A tilted starship, a ten-kilometer line, and the friend who walks into fire.
+@set cockpit+rocky+adrian+zero
+@music tense
+@cast grace@seat rocky@bulb
+@pose grace sit
+> {weary: wry exhaustion} Two weeks. Two hundred thousand links. I see chain links when I close my eyes. But it's done, wound onto twenty spools on the hull.
+rocky {firm: focused} Sampler working. Seals when pressure right. Keeps air same temperature.
+grace {nervous: nervous breath} Then I guess we're doing this. Manual control. Here goes nothing.
+@set space+adrian+fish
+@music danger
+!hover
+=burn grace {tense: straining under thrust} Braking hard. Pitching up. Come on, come on.
+=glow grace {worry: alarmed} The air behind us is glowing red hot.
+=glow2 rocky {confuse: baffled alarm} You see heat, question?! Why you not tell me?
+=warn comp {flat: flat warning} Hull temperature warning.
+=ignore rocky {firm: confident} Astrophage cools hull. We safe.
+=hold grace {excite: disbelieving triumph} Angle's good! A hundred and twenty-seven meters a second! It actually works!
+=drop rocky {eager: slamming the control} Drop probe!
+=spool rocky {tense: rapid report} Spool twelve away. Sampler feels air.
+=closed rocky {joy: ecstatic} Sampler closed! Success success success!
+@set cockpit+rocky+adrian+red
+@cast grace@seat rocky@bulb
+@pose grace sit
+> {tense: grim} Now the bad part. Somebody has to go out and reel it in. While the engines are firing. In one point four g.
+@word friend fear brave
+rocky {worry: soft and sincere} Be careful. You are friend now.
+grace {fond: touched, quiet} Thanks. You're my friend too.
+rocky {warm: simple} Thank.
+@set hull+adrian+fish
+@cast grace=eva@start
+> {fear: awed dread} Standing on the hull of a spaceship that's hanging in the sky. Below me, a burning red scar across an alien world.
+!winch
+=climb grace {firm suit: grunting with effort} Every step in this suit feels like carrying a fridge.
+=start grace {relief suit: relieved} Winch is running. It's throwing links overboard one by one.
+=fast rocky {firm radio: instructing} Increase speed now.
+=near rocky {urgent radio: anxious} Sampler close. Be ready. Be very ready!
+=calm grace {annoy suit: tense} I am ready! Be calm!
+=calm2 rocky {nervous radio: not calm at all} I am calm. You be calm!
+=got grace {joy suit: breathless triumph} I have it! I've got the sampler!
+@fx quake
+grace {panic suit: shouting} What was that?!
+rocky {urgent radio: alarmed} Ship moving! Sudden! Get inside! Fast fast fast!
+@set cockpit+rocky+adrian+red
+@cast grace@seat rocky@bulb
+@pose grace sit
+@fx alarm
+@fx groan
+rocky {urgent: shouting over the noise} Hull bending! In big room below dormitory!
+grace {realize: horrified} That's the fuel tanks! Hang on, I'm getting us out of here!
+@fx quake
+> {tense: strained, fast} Ten long minutes of full thrust with the hull screaming the whole way. Then I cut the engines.
+grace {relief: panting} We're in orbit. Engines off.
+rocky {confuse: uneasy} Gravity still here.
+@fx quake
+> {fear: rising dread} The force is still there. And it's climbing.
+!breach
+=look grace {shock: straining against g-force} There's a hole in the port fuel bay. The hull melted.
+=why grace {panic: horrified realization} The fuel can see Adrian! It's migrating! My fuel is flying off to breed!
+=jett rocky {urgent: frantic} Throw away bad fuel bay!
+=jett2 grace {firm: through clenched teeth, crushed by g} Jettison... now!
+=more rocky {fear: quavering} Thrust continues! Second bay!
+@fx blast
+@fx quake
+comp {flat: flat warning} Excessive centrifugal force.
+> {pain: crushed, gasping narration} The ship snaps into a spin. My chair tears loose and slams me into the screens. I can't breathe.
+@fx crack
+!rescue
+=r1 rocky {fear: desperate} Grace! Grace, answer!
+=r2 rocky {firm: grim resolve} No. Grace no die. I come.
+=r3 rocky {pain: agonized effort} Hold on, friend!
+@show smoke
+@cast grace@floor rocky@near
+@pose grace lie
+> {shock: gasping, horrified} The weight lifts. Air rushes in, and it burns. Ammonia. And standing over me, smoke pouring off his shell, is Rocky.
+grace {panic: hoarse, horrified} Rocky! What did you do?!
+@pose rocky low
+rocky {pain: faint, failing, tender} Save... Earth... Save... Erid...
+@pose rocky down
+@music sorrow
+grace {sad: broken cry} Rocky! No, no, no. Rocky!
+
+== mend | Patching Up | 326–341 | Dragging a friend home through an upside-down ship, and a terrible idea with the best intentions.
+@set cockpit+rocky+red+wreck
+@music danger
+@cast grace=hurt@floor rocky=burnt@near
+@pose rocky down
+> {urgent: ragged, forcing himself to think} He's dying in my air. I have to get him back to his. But first I have to stop this spin from crushing us both.
+> {tense: strained} I can't kill the spin cleanly. So I let the centrifuge cables out by hand. Bigger circle, gentler pull.
+comp {flat: flat} Centrifuge in manual mode. Warning.
+> {weary: grim} Half a g. And everything's upside down. Fine. I can work upside down.
+!carry
+=lift grace {pain: straining, gasping} Okay, buddy. Up you go. Ow, ow, you're hot.
+=drag grace {firm: through gritted teeth} Tethers over my shoulders. Pull. Just pull.
+=lock grace {despair: despairing} The airlock controls are smashed. Of course they are.
+@set dorm+rocky+wreck
+@cast grace=hurt@lock rocky=burnt@inlock
+@pose rocky down
+> {tense: desperate resolve} There's an emergency valve inside his airlock. I can open it from in there. Then I have about one second to get out.
+grace {firm: steeling himself, terrified} Do it for him. He did it for you.
+@fx blast
+@fx whiteout
+comp {flat: flat clinical report} Multiple injuries detected. Initiating treatment.
+@fx sleep
+@set dorm+rocky
+@music sorrow
+@cast grace=hurt@left rocky=burnt@inlock
+@pose rocky down
+> {weary: hoarse, aching} I wake up with my left arm wrapped in bandages and my lungs on fire. Rocky hasn't moved.
+grace {sad: hoarse whisper} Come on, pal. I did my part. Now you do yours.
+> {worry: analytical, worried} His radiator vents are packed with black soot. The stuff in there literally burned. If it stays clogged, I don't think he can heal.
+@set lab+rocky+wreck
+@music think
+@cast grace=hurt@table
+> {firm: weary duty} But first, the sample. If I let it die, all of this was for nothing.
+!adrianair
+=read narr {muse: concentrating} Minus fifty-one degrees. Two percent of an atmosphere. Read straight off Rocky's dials.
+=mix narr {muse: careful} Carbon dioxide, methane, a little argon. One gas at a time.
+=open narr {relief: soft relief} The sampler clicked open. Welcome to your new home, little guys. Dig in.
+> {dry: sheepish} I smeared Astrophage inside as bait. Later on, the swab in there looks fuzzier. Something's growing. And I have no way to get it out.
+> {joke: tired self-mockery} Genius move, Ryland.
+@set dorm+rocky
+@cast grace=hurt@left rocky=burnt@inlock
+@pose rocky down
+@show box
+> {firm: determined tinkerer} So I build something for Rocky instead. A sealed steel box with a high-pressure pump, a camera, and a drill tipped with xenonite.
+!drill
+=drill narr {tense: tense} Grinding through a centimeter of xenonite. Slowly. Slowly.
+=cam grace {annoy: frustrated dismay} And the camera's dead. Of course it is.
+=find grace {eager: hushed hope} There. That lever twitched. I found the jet.
+=blow grace {plead: pleading under his breath} Come on. Clear out. Please work.
+> {relief: uncertain hope} The soot blows away like dust. I seal the hole and sit down to wait.
+grace {fond: exhausted whisper} You can wake up any time now.
+
+== taumoeba | Taumoeba | 342–362 | Rocky wakes, a predator gets a name, and an explosion lights up the Kazakh steppe.
+@set wardroom
+@music sorrow
+@cast grace=yellow@left yao@r1 ilyukhina@r2 dubois@r3
+> {grave: somber recollection} Stratt once gave me the worst errand of the project. Ask the crew how they wanted their last days to go.
+yao {grave: calm dignity} We have each made our arrangements. They are written here. I would prefer we not dwell on it.
+dubois {calm: gentle composure} It is a kindness to ask, Doctor Grace. Truly. I have made my peace.
+ilyukhina {wry: softer than usual, bittersweet} And I plan to enjoy my last few months very much. Put that in your report.
+> {wistful: quiet} They were so calm about it. I remember wondering what that kind of courage felt like.
+@fx memory
+@set dorm+rocky
+@music hope
+@cast grace=hurt@left rocky@right
+@pose rocky low
+@fx tap
+rocky {weary: faint, weak} Grace, question?
+grace {joy: overjoyed, scrambling} Rocky! You're awake! Are you okay?!
+!awake
+=a rocky {weary: weak} Sick. How I get here, question?
+=b grace {warm: emotional} I carried you.
+=c rocky {worry: touched and alarmed} You touch my air. You hurt self. Thank.
+=d grace {proud: a little proud} I also cleaned all the soot out of your radiator. Built a whole contraption.
+=e narr {tense: comic pause} He's quiet for a worryingly long time.
+=f rocky {confuse: slow disbelief} You blow out dark stuff from inside me, question?
+=g grace {nervous: confidence draining} ...Yes?
+=h rocky {dry: weak but stern} That not dirt. My body make that. Covers wounds while heal. You almost kill me.
+grace {guilt: mortified} Oh no. Oh no, I'm so sorry!
+rocky {warm: forgiving} Is okay. I heal enough first. You save me. Thank thank thank.
+@word thanks
+grace {shy: sheepish} Also I kind of sealed the sample in a chamber with no way to open it.
+rocky {confuse: baffled} Usually you smart. Why stupid this time, question?
+grace {weary: defensive} Humans get dumb when we don't sleep. And when we're on painkillers.
+rocky {firm: bossy care} Then sleep. I make tool for sample.
+!glovebox
+=g1 rocky {muse: focused tinkering} Make box. Keep Adrian air inside, human air outside.
+=g2 rocky {firm: adjusting} Gloves stiff. Need better joints.
+=g3 rocky {proud: satisfied} Good. Now human can reach inside.
+@set dorm+rocky+night
+@cast grace=hurt@bed rocky@right
+@pose grace lie
+@music calm
+grace {curious: drowsy curiosity} Why do we think at the same speed, you and me? Out of all the ways life could turn out.
+rocky {muse: thoughtful} Animals smart enough to survive. We smart enough to beat animals. Same problem, same answer.
+rocky {curious: earnest} Bigger question. Why you and me both willing to die for others? Evolution hate death.
+grace {warm: gentle} It's good for the species.
+rocky {fond: simple conviction} Not all Eridians do this. Not all humans. You and me are good people.
+grace {fond: smiling softly} Yeah. I suppose we are.
+@fx memory
+@set baikonur+night
+@music danger
+@cast grace=casual@left
+@lore baikonur
+> {tense: low} Baikonur. Nine days before launch. I was shuffling paperwork in my little trailer when the shockwave hit.
+@fx blast
+@enter stratt=robe@right
+stratt {urgent: sharp, controlled alarm} Grace! The research center just exploded.
+grace {fear: panicked} Who was in there? Who?!
+stratt {grave: tight} DuBois and Shapiro. Testing Astrophage generators. Fourteen others.
+@set office+baikonur
+@cast grace=teacher@left stratt@mid dimitri@right
+dimitri {grave: shaken, quiet} There is nothing left. Metal turned to vapor and fell as rain. Only Astrophage does this.
+stratt {cold: clipped, already moving on} We have lost both science specialists. I need a list of replacements.
+grace {angry: anguished outrage} Are you a robot?! Our friends are dead!
+@fx slap
+stratt {command: fierce} Cry later! We launch in nine days whether we grieve or not. Find me a replacement!
+@fx memory
+@set lab+rocky
+@music think
+@cast grace=hurt@table rocky@tube
+@show glovebox
+grace {eager: eager} All right, Adrian. Show me what you've got.
+!predator
+=p1 grace {curious: murmuring} So many kinds of cells. I just need to catch one in the act.
+=p2 grace {excite: shouting} There! It engulfed an Astrophage! It ate it whole!
+=p3 rocky {joy: ecstatic} Predator! You found! Happy happy happy!
+=p4 rocky {eager: urging} Isolate! Isolate!
+rocky {eager: proud} Now you name. Human culture. You find, you name.
+grace {muse: offhand, distracted} Uh. An amoeba from Tau Ceti. Taumoeba?
+@lore taumoeba
+rocky {content: approving} Taumoeba. Good.
+> {lively: buoyant} Taumoeba breeds like crazy. In a few days I'm ranching fifty million of them. Now we just need them to survive somewhere else.
+!worlds
+=o2 rocky {nervous: jumpy} No oxygen in there, question?
+=o2b grace {calm: reassuring} No oxygen. Relax.
+=venus grace {tell: focused} Venus air. Carbon dioxide, a bit of nitrogen, a hundred below.
+=three rocky {firm: precise} Threeworld air. Carbon dioxide, nitrogen, sulfur dioxide. Minus eighty-two.
+=o2c rocky {nervous: anxious again} Confirm again. No oxygen, question?
+=o2d grace {annoy: snapping} There is no oxygen, Rocky!
+=wait rocky {fond: hopeful} Now we wait. We have hope.
+grace {content: relaxed for once} For once, everything is going great.
+@fx blackout
+@music none
+> {dry: flat dread} And then the lights went out.
+
+== dark | Lights Out | 363–381 | A dead ship, a guide who doesn't need eyes, and four little beetles to the rescue.
+@set lab+rocky+dark
+@music tense
+@cast grace=hurt@table rocky@tube
+grace {fear: frightened in the dark} Rocky? Everything's off. The whole ship's dead!
+rocky {confuse: unbothered} Why is problem, question?
+grace {panic: exasperated panic} Because I can't see!
+@word left right
+!darkwalk
+=d1 rocky {calm: steady guide} Ladder is left. Move left.
+=d2 rocky {calm: guiding} Stop. Reach up. Good.
+=d3 rocky {awe: amused amazement} Amaze. Humans helpless without light.
+=d4 grace {relief: exhaling} Found the ladder. Thanks.
+@set cockpit+rocky+dark
+@cast grace=hurt@seat rocky@bulb
+@pose grace sit
+@fx power
+> {worry: reading grimly} Emergency batteries. Four and a half days of air. Both generators dead, and no idea why.
+rocky {firm: practical} Where is generator, question? Show me. I fix.
+grace {shy: embarrassed} I... don't actually know where it is.
+rocky {annoy: exasperated} Human memory useless!
+!generator
+=s1 rocky {calm: listening} Six small doors in storage. I hear them behind wall.
+=s2 rocky {firm: guiding} Next one. Lower.
+=s3 grace {relief: relieved} Got it. There's the generator.
+=s4 grace {disgust: gagging} Ugh, that smell! The fuel line reeks of rot.
+@set lab+rocky+dim
+@cast grace=hurt@table rocky@tube
+@music sorrow
+> {fear: cold horror dawning} Astrophage doesn't rot. Astrophage doesn't smell like anything. Unless something has been eating it.
+grace {panic: horrified whisper} It's Taumoeba. Taumoeba is in the fuel.
+rocky {shock: shrill alarm} How, question?! How?!
+grace {guilt: spiraling} I let it loose. Somewhere since the crash, a leak, a crack. It got into the lines and ate everything. We're stranded out here forever.
+rocky {grave: blunt} Not forever. Orbit decay soon. Then we die.
+grace {bitter: hollow laugh} Thanks, buddy. Very comforting.
+> {weary: drained} On the bright side, that explains the methane on Adrian. Taumoeba eat Astrophage and leave methane behind. Great. Solved that one.
+!power
+=m1 rocky {eager: improvising} I have some Astrophage. Make new engine from methane!
+=m2 grace {weary: defeated} Not enough thrust. I did the math twice.
+=m3 rocky {firm: determined} Then give generator. I clean. Seal with my fuel. Ship live again.
+@set dorm+rocky+dim
+@cast grace=hurt@bed rocky@right
+@pose grace lie
+rocky {firm: stern nurse} You no sleep thirty-one hours. Sleep now.
+grace {weary: mumbling, half asleep} Fine. It's been a hard day's night.
+> {muse: drifting off, then snagging} A hard day's night. The Beatles. John, Paul, George...
+@pose grace sit
+@music hope
+grace {excite: bolt upright, shouting} The beetles! Rocky, the beetles have their own fuel! Sealed! Separate!
+rocky {joy: thrilled} Enough to reach my ship! Good good good!
+grace {eager: scrambling up} I'll do the spacewalk right now!
+rocky {command: immovable} No! Sleep first. Humans stupid when tired.
+grace {joke: sulky} Yes, Mom.
+rocky {dry: dry} Sarcasm. Sleep. I watch.
+@set hull+adrian+spin
+@music tense
+@cast grace=eva@start
+> {nervous: queasy} Next morning I'm clinging to the nose of a spinning ship while the universe whirls past every twenty-five seconds.
+!beetles
+=b1 grace {nervous suit: uneasy} This seemed like a much better idea in bed.
+=b2 rocky {firm radio: merciless} Do task.
+=b3 grace {shy suit: sheepish} Uh, Rocky. Can you make me a new bolt? I dropped one.
+=b4 rocky {dry radio: dry} Yes. Hold bolts better.
+=b5 grace {annoy suit: defensive} Both my hands are busy!
+=b6 rocky {realize radio: catching himself} Then use third hand... hm. Forget. I make new bolt.
+=b7 grace {relief suit: triumphant} Got all four. Coming in.
+@set lab+rocky
+@cast grace=hurt@table rocky@bench
+@music think
+> {eager: impressed} Rocky takes Paul apart in two hours, ignores the electronics completely, and wires the engine to obey sound. Classic Rocky.
+!mount
+=k1 rocky {firm: instructing} Point beetles forty-five degrees out. Then we can turn ship.
+=k2 grace {firm: decided} Three on the hull. George stays untouched, in case Earth still needs him.
+@set cockpit+rocky+adrian
+@cast grace=hurt@seat rocky@bulb
+@pose grace sit
+grace {tense: bracing} When I reel the cables in, we'll spin up hard. I might black out. If I do, you take over.
+rocky {worry: worried} Unhealthy for human, question?
+grace {wry: tight smile} A little. You've got this.
+@fx quake
+rocky {fear: squeaking} Grace?! Grace not respond! I fix. I fix!
+@set space+adrian+beetles
+!despin
+=c1 rocky {firm: concentrating hard} Too much spin. Push opposite.
+=c2 rocky {annoy: flustered} Beetles easy. Ship with beetles not easy!
+=c3 rocky {relief: relieved} Rotation zero. Grace, wake now.
+@set cockpit+rocky+zero
+@cast grace=hurt@seat rocky@bulb
+@pose grace sit
+grace {weary: groggy} Did... did you do it?
+rocky {proud: proud and fond} Rotation zero. You go quiet. Was scary.
+grace {relief: weak laugh} Good work, pal.
+
+== coward | The Third Choice | 382–394 | Who was really chosen for the mission, and how.
+@set office+baikonur
+@music sorrow
+@cast grace=teacher@left stratt@head yao@r1 ilyukhina@r2 lokken@r3
+lokken {sad: strained, holding composure} DuBois asked for one nanogram of Astrophage. The quartermaster gave him one milligram. A million times more.
+grace {shock: sickened} Oh God. One slip on a form.
+stratt {firm: brisk} We cannot delay the launch. If the ship waits, its orbit decays. We leave in five days.
+grace {confuse: anxious} With who doing the science?
+> {tense: creeping dread} Everyone at the table looked at me.
+stratt {cold: level} You have the coma genes. You know the ship. You know Astrophage better than anyone alive.
+grace {panic: backing away verbally} No. No, no. I'm a teacher. I'm not an astronaut!
+ilyukhina {warm: gentle but wry} Welcome aboard.
+stratt {cold: revealing} Why do you think I kept you at every meeting? You have been my third candidate all along.
+grace {plead: desperate} There has to be someone else. Anyone on that list!
+stratt {dry: flat} The next name is a chemist from a distillery in Paraguay. We would have days to train her.
+yao {grave: firm and honorable} It must be his choice. I will not fly with someone forced aboard.
+grace {fear: barely audible} I don't want to die.
+stratt {grave: quiet} You have until five o'clock.
+@fx memory
+@set cockpit+rocky+zero
+@music voyage
+@cast grace=hurt@seat rocky@bulb
+@pose grace sit
+> {firm: shaking it off} I shove the memory down. We have a ship to fly on three borrowed engines, held on with Rocky's struts.
+!steer
+=s1 grace {firm: calling orders} Okay. John and Paul, four and a half percent.
+=s2 rocky {firm: crisp} John, Paul, four point five. Confirm.
+=s3 grace {firm: focused} Ringo only. One point one percent.
+=s4 rocky {eager: eager} Ringo one point one. Ship turning!
+=s5 grace {excite: exhilarated} Heading's good. All ahead full!
+=s6 rocky {joy: joyful} All beetles full! We go to my ship!
+@set lab+rocky
+@music sorrow
+@cast grace=hurt@table
+> {tense: hopeful nerves} Three hours of thrust. Just enough gravity to check the Venus and Threeworld tests.
+> {sad: crushed} Both slides are still black. Every Taumoeba in them is dead.
+rocky {worry radio: anxious} What you see, question?
+grace {bitter: hollow} Nothing. They died. Both tests.
+@fx thump
+rocky {angry radio: raw outburst} Anger!
+grace {fury: exploding in grief and rage} All of it for nothing! Everything I gave up! I sacrificed everything for this!
+@wait 1
+rocky {firm radio: low, steady, resolute} We work more. We not give up. We work hard. We are brave.
+> {guilt: the word catching in his throat} Brave. And that's when the last door in my memory swings open.
+@fx memory
+@set office+baikonur+dusk
+@music stratt
+@cast grace=teacher@left stratt@right guard@door
+@pose stratt sit
+stratt {cold: without looking up} Five o'clock. Have you decided?
+grace {guilt: halting, ashamed} I'm staying. The kids need me. Someone has to teach the next generation to survive this.
+stratt {sneer: cold contempt} You are hiding behind children. You are a coward.
+grace {angry: breaking, shouting} Fine! I'm scared! I don't want to die! I've earned the right to say no!
+? {tense: the memory frozen at its edge} I remember every word now. There was nothing else I could have said. Was there?
+- Remember the refusal
+  grace {firm: shaking but final} My answer is no. Find somebody else.
+- Remember begging
+  grace {plead: desperate} Please, Stratt. Don't ask this of me. I can't.
+stratt {cold: terrifyingly calm} I am sorry, Doctor. You are going.
+@go guard grab
+grace {panic: struggling, outraged} Get off me! You can't do this! Yáo will never accept it!
+stratt {cold: clinical} Yáo will be told you chose to be sedated early, for safety. You will sleep through the launch.
+grace {fury: furious through tears} Then I'll wreck the mission! I swear I will!
+stratt {calm: almost gentle} No, you won't. You are a decent man. But I prefer certainty. Before you wake, you will be given something that makes you forget.
+> {bitter: bitter realization} My amnesia. It was never the coma. It was her.
+grace {plead: sobbing} Please don't do this. Please!
+stratt {grave: quiet, final, a trace of sorrow} Think of the children, Grace. All the ones you will save.
+
+== breed | Survivor | 395–408 | Facing the truth about himself, and teaching a microbe to tolerate poison.
+@set lab+rocky+dim
+@music sorrow
+@cast grace=hurt@floor rocky@tube
+@pose grace sitground
+> {guilt: numb, ashamed} I'm not a hero. I never volunteered. I was dragged onto this ship screaming.
+> {bitter: bitter} And the worst part is that Stratt was right. Here I am, doing the job anyway.
+rocky {worry: gentle} You very sad.
+grace {sad: hollow} Yeah.
+rocky {warm: earnest encouragement} I sad too. But not long. You scientist. I engineer. Together we fix.
+grace {angry: flaring} How?! It dies everywhere that matters!
+rocky {firm: patient logic} Taumoeba live in your fuel. Eat all fuel. So Taumoeba strong. Adrian life very strong.
+> {realize: reluctant stir of interest} He's right. Astrophage and Taumoeba come from the same biosphere. They should both be tough.
+rocky {sly: knowing} You have idea. I know you. Tell.
+grace {weary: sighing, sitting up} I need a real test chamber. And gravity. Now, not in eleven days.
+@pose grace stand
+rocky {worry: uneasy} Spin now is dangerous. Why not wait, question?
+grace {firm: stubborn} Human thing.
+rocky {dry: resigned} Understand. Not understand. But understand.
+> {wry: dry} So I lie flat in the storage room with a screen on an extension cord while Rocky spins us up. It works. Mostly.
+@set lab+rocky+tanks
+@music think
+@cast grace=hurt@table rocky@tube
+!limits
+=l1 grace {lively: finding his footing} Minus a hundred eighty to a hundred and seven. They shrug it off. Vacuum too, nearly.
+=l2 grace {muse: noting} No carbon dioxide and they starve. Fair enough.
+=l3 grace {surprise: startled} Wait. I added a few percent nitrogen and they all died. Instantly.
+=l4 rocky {shock: astonished} Nitrogen?! Nitrogen harmless! Erid life need nitrogen!
+=l5 grace {grave: grim} Threeworld is eight percent nitrogen. Venus is three and a half.
+@act rocky low
+rocky {despair: sinking into despair} Hopeless. Cannot change air of whole planet. Cannot change Taumoeba.
+grace {sly: a slow smile} Well. We can't change the air.
+> {eager: the teacher returning} On Earth, bacteria learn to survive our medicines. Kill most of them, and the survivors pass on their toughness. So let's do that on purpose.
+!evolve
+=e1 rocky {realize: delighted comprehension} Make air only a little deadly! Breed survivors! Make more deadly! Again, again!
+=e2 grace {eager: energized} Exactly. Build me ten tanks. Fast.
+=e3 rocky {excite: scurrying} Yes! I make now!
+@lore breeding
+!breed
+=v1 grace {fond: fondly} Tank three comes through again. That's my lucky tank.
+=v2 rocky {curious: checking} How much nitrogen now, question?
+=v3 grace {proud: proud} Zero point six percent. Taumoeba-06 is alive and hungry.
+=v4 rocky {eager: encouraging} Good good good! Go faster!
+> {joke: wry aside} Between generations I test whether I can eat Rocky's food. It's loaded with heavy metals.
+grace {indig: indignant} Why is there thallium in your lunch?!
+rocky {calm: bland} Thallium healthy.
+grace {annoy: exasperated} It kills humans!
+rocky {dry: shrugging} Then eat human food.
+@set cockpit+rocky+zero
+@music voyage
+@cast grace=hurt@seat rocky@bulb
+@pose grace sit
+rocky {calm: checking his clock} My ship flash engines soon. I set beacon before leaving.
+grace {curious: casual} Hey, what's your ship actually called?
+rocky {confuse: puzzled} Ship.
+grace {tease: amused} It doesn't have a name?
+rocky {sly: turning it around} What is name of your chair, question?
+grace {joke: conceding} ...Okay. Blip-A it is.
+!beacon
+=f1 rocky {tense: counting down} Flash in three, two, one. Now!
+=f2 grace {eager: spotting it} Got it! Faint, but that's your ship.
+=f3 rocky {firm: ready} Tell angle. I turn us.
+=f4 rocky {relief: heartfelt} Going to my ship. Good good good.

@@ -1,0 +1,407 @@
+# Together | Two survivors, one impossible job
+
+== cells | The Invisible Killer | 214–231 | A prison genius, a field of black glass, and the sickness that took Rocky's crew.
+@set prison
+@music stratt
+@cast grace=teacher@left stratt@mid easton@right
+easton {firm: gruff, immovable} Nobody walks into my prison without a search. I don't care who you are.
+stratt {cold: icy} I can have your prime minister on the phone in one minute.
+easton {dry: unbothered} Go on, then. She'll tell you to open wide for the torch.
+> {joke: amused aside} For once in my life I watched someone tell Stratt no. I treasured it.
+@exit easton
+@enter redell@cell
+@lore redell blackpanel
+stratt {formal: reading a file} Doctor Robert Redell. Seven workers died at your solar plant. And you stole millions.
+redell {sly: smooth, defensive charm} The deaths were a tragic accident. The embezzling, I'll grant you, was on purpose.
+stratt {firm: cutting in} Tell me about blackpanel.
+redell {eager: lighting up, a born salesman} Blackpanel! Cheapest solar collector ever devised. Black foil under a sheet of glass. Sits in the sun and cooks past a hundred degrees.
+grace {realize: catching on} Hot enough to charge Astrophage. Slowly.
+redell {proud: proud} Half a microgram per square meter per day. No moving parts.
+grace {shock: doing the math, aghast} You'd need two trillion square meters. That's a quarter of the Sahara Desert!
+!blackpanel
+=foil redell {lively: pitching} Foil soaks up the sun. Glass keeps the heat in.
+=magnet redell {sly: pleased with himself} A little magnet gets them migrating, and a filter on the glass gives them something to chase.
+=done grace {wry: grudging admiration} I hate that this is brilliant.
+stratt {firm: decided} It will work. You are with us now.
+redell {joy: gleeful} Knew somebody would come around!
+@set sahara
+@music voyage
+> {awe: sweeping} And so began the largest construction project in human history. A sea of black glass, drinking the desert sun.
+@fx memory
+@set tunnel+shop
+@music calm
+@cast grace@near rocky@far
+@pose grace float
+rocky {warm: cheerful} Good morning!
+> {content: cozy} A week of language lessons. I sleep in the tunnel now, and Rocky's side has turned into a full workshop.
+grace {firm: earnest} Rocky. I'm here because Astrophage hurts Sol but not Tau Ceti. You too?
+rocky {eager: emphatic} Yes! Same same same. You and me save Earth, save Erid.
+grace {shy: gently probing} What happened to your crew?
+@word small cell why
+rocky {sad: halting, low} Everyone sick. Many many cells die. No infection. No injury. Why, question? I not know.
+> {realize: chilled} Cells dying for no reason, out in deep space. I know exactly what that is.
+!explain
+=a rocky {confuse: confused} Fast hydrogen? Hot gas.
+=b rocky {firm: certain} No. Space is empty. Nothing there.
+=c rocky {shock: shaken} Understand. Very very fast. Very very bad.
+@word radiation danger heat
+> {shock: stunned whisper} They built a starship, and they never discovered radiation.
+@fx memory
+@set wardroom
+@music think
+@cast grace=yellow@left lokken@right
+@lore neutrinos
+lokken {eager: brisk, barely hiding excitement} CERN has worked out how Astrophage stores energy. It smashes protons together and makes neutrinos.
+grace {realize: thrilled} And that only kicks in above a certain temperature. 96.415 degrees! That's why it's always the same!
+lokken {formal: precise} Collide two neutrinos and you get Petrova light. And the membrane blocks everything. Every particle. Even ones it has no business stopping.
+grace {eager: leaning in} Then use it. Line the hull with Astrophage and cosmic rays can't get through.
+lokken {smug: dryly pleased} One millimeter of it. That was my proposal, yes. But thank you for agreeing.
+@lore shield
+
+== light | Do You Hear Light? | 232–249 | Nineteen years, a planet in the dark, and a ball built for visiting.
+@set wardroom
+@music sorrow
+@cast stratt@head grace=yellow@side leclerc@t1 dimitri@t2
+@lore leclerc
+stratt {firm: demanding} Give me a number, Doctor Leclerc.
+leclerc {weary: heavy, reluctant} Nineteen years. In nineteen years, half of everyone alive will be dead.
+> {grave: hushed} Nobody in that room breathed.
+stratt {cold: controlled urgency} We need twenty-seven. So warm the planet. Greenhouse gases. Find me some.
+leclerc {shock: aghast} You want me to cause global warming? Deliberately?
+stratt {firm: absolute} I want three billion people to live. Find a way.
+@fx memory
+@set space+erid
+@music wonder
+@lore erid
+> {awe: fascinated} Rocky tells me about home. Erid is eight times heavier than Earth, with twice the gravity and air so thick that no light ever reaches the ground.
+> {tell: intrigued} A day there lasts five hours. Their whole year is forty-two days. And they have a magnetic field twenty-five times stronger than ours.
+> {realize: putting it together, sorrowful} They even built a space elevator. But they never left orbit before this. That magnetic field hid radiation from them completely.
+@set tunnel+shop
+@music sorrow
+@cast grace@near rocky@far
+@pose grace float
+rocky {plead: aching} Why I not die, question?
+grace {curious: gently} What do you do on the ship?
+rocky {calm: plain} I fix. My room is in back, near engines.
+grace {realize: softly} Near the fuel. Rocky, Astrophage blocks radiation. You were surrounded by it. Your crew wasn't.
+@act rocky low
+@word give thanks save
+rocky {sad: very low, after a long pause} Understand. Thank. Now I know why I not die.
+!shield
+=start grace {firm: practical care} Radiation is out here too. Pack Astrophage around your workshop.
+=gap rocky {worry: alert} Gap there. I fix.
+=done rocky {relief: steadier} Workshop safe now.
+grace {muse: musing} Why is our science so close, anyway? Yours and mine.
+rocky {calm: simple wisdom} Has to be. Less science, no can make ship. More science, no need to leave. Possible we are family.
+grace {surprise: delighted shock} Family? You mean some ancient microbe seeded both our planets? That's... actually a great theory.
+@fx memory
+@set ice
+@music sorrow
+@cast grace=parka@left stratt=strattparka@mid leclerc=leclercparka@right
+> {grave: cold and bleak} Months later we stood on the carrier's flight deck off Antarctica, waiting on a countdown.
+leclerc {guilt: anguished, quiet} I have spent my life trying to protect this. Now I am the one breaking it open. The methane underneath will keep us warm. For a while.
+grace {curious: quietly} And when this is over? What happens to you?
+stratt {dry: resigned, unflinching} Most likely I spend the rest of my life in prison. Everyone makes sacrifices. That one is mine.
+leclerc {bitter: hollow laugh} I will be in the next cell.
+> {grave: low} The countdown hit zero and the horizon didn't even flicker. Somewhere out there, the ice had already broken.
+@fx memory
+@set tunnel+shop
+@music think
+@cast grace@near rocky@far
+@pose grace float
+@lore biology
+> {lively: fascinated biologist} Rocky, it turns out, is a walking beehive. A shell of minerals, bones of metal, blood of mercury, and a few kilograms of living cells running the whole colony.
+> {eager: delighted} His muscles run on steam! And when he sleeps, he's truly paralyzed. He can't wake up. That's why Eridians guard each other.
+@word light amaze big
+@word light go big
+!hearlight
+=a rocky {surprise: astonished} You hear light, question?!
+=b grace {warm: smiling} I see it, yeah.
+=c rocky {awe: wonderstruck} You hear light from stars? Amaze! Amaze amaze amaze!
+=d rocky {realize: sheepish realization} I give many choices of wall. You pick that one because light pass through. I pick for sound.
+> {joke: laughing} We'd been having two completely different conversations about that wall. Lucky for us, one hex worked for both.
+@word open air cold happy feel
+rocky {eager: excited} I want see human science. I make room for me.
+!ball
+=cool rocky {proud: explaining} Astrophage take heat. Keep me cool.
+=panel rocky {lively: busy} Twelve sides. Strong shape.
+=done rocky {joy: delighted} Works! Happy!
+> {nervous: flustered host} Then he tells me to get out of the tunnel so he can build a bigger airlock. I have one hour to tidy up for the first houseguest in interstellar history.
+
+== visit | Houseguest | 250–261 | A tour in a hamster ball, far too much luggage, and forty-six years alone.
+@set tunnel+big
+@music school
+@cast grace@near rocky=ball@far
+@pose grace float
+> {lively: amused} Rocky rebuilt the whole tunnel in an hour. Now he's sealed inside a clear xenonite ball, steering it with magnets.
+grace {eager: tour guide} Welcome aboard the Hail Mary! Please keep all five arms inside the ball.
+@set cockpit+zero
+@cast grace@float rocky=ball@ball
+@pose grace float
+grace {firm: straining} Oof. You are heavy.
+rocky {calm: matter-of-fact} One hundred sixty-eight kilograms.
+grace {joke: wheezing} Yeah, I'm about half that. Mostly water.
+@set lab+zero
+@cast grace@float rocky=ball@ball
+@pose grace float
+rocky {excite: high and thrilled} Good good good room! Want to understand all!
+!tour
+=scope rocky {eager: rapid curiosity} What is that, question?
+=scope2 grace {warm: amused} That lets me see very small things.
+=printer rocky {eager: bouncing} And that, question?
+=printer2 grace {tell: explaining} It makes small shapes. But it needs gravity.
+=more rocky {excite: squeaking} More rooms! More rooms!
+> {fond: fond} He's like a kid in a toy store. A very smart, very heavy kid.
+rocky {firm: decisive} You ship have best science. I bring my things here. We make ship spin. We science together.
+grace {surprise: taken aback, then pleased} You're moving in? Okay! Sure. Roommates.
+@fx memory
+@set medbay
+@music calm
+@cast grace=yellow@left stratt@mid lamai@right
+@lore lamai
+lamai {warm: gentle and courteous} These arms care for a patient in a coma for years. It is not artificial intelligence. It follows strict procedures, so we can test every one.
+stratt {dry: offhand} Test my blood for the coma genes. Grace, you too.
+grace {nervous: squeamish} Me? Why? I'm not volunteering for anything.
+stratt {cold: flat} To set an example. Roll up your sleeve.
+lamai {calm: softly} Tens of thousands have volunteered already. They all know they will not come home.
+@fx memory
+@set dorm+zero+bags
+@music school
+@cast grace@float rocky=ball@bags
+@pose grace float
+!haul
+=bag1 grace {weary: puffing} How many bags do you have?
+=bag2 rocky {content: cheerful} Many many.
+=bag3 grace {annoy: out of breath} This is the last one, right?
+=bag4 rocky {tease: innocent} Last bag in this pile.
+=done grace {joke: collapsing in exhaustion} I have made a terrible mistake.
+> {wry: dry} Moving day. Rocky supervises from inside his ball while I haul his entire workshop through my ship.
+@set dorm+zero+bags
+@music sorrow
+@cast grace@float rocky=ball@bags
+@pose grace float
+grace {curious: settling} So. Did you ever get a sample of local Astrophage?
+rocky {sad: sinking} No. Sampler break. I try make new. Fail. Try. Fail. Try. Fail.
+@act rocky low
+rocky {guilt: low and ashamed} I am fix Eridian. Not science Eridian. Smart smart smart science Eridians all die.
+@word science feel sad
+? {fond: tender, searching for words} He's sunk lower than I've ever seen him.
+- Tell him he's not alone in this [kind]
+  grace {warm: heartfelt} Hey. You're still here, and you never gave up. That counts. I'm a science human. You make things. Together we've got this.
+- Make him a promise
+  grace {firm: warm resolve} Then we'll be one good scientist between us. You've got the hands, I've got the microscope.
+rocky {relief: lifting} Together. You have sampler, question?
+grace {eager: encouraging} I do! It's on the hull. First thing tomorrow. Well, first thing after we get there.
+rocky {relief: deep relief} Relief! So long I try. So much time here alone.
+grace {curious: softly} How long?
+rocky {sad: quiet} Forty-six years.
+grace {shock: stunned} You've been here alone for forty-six years?!
+
+== adrian | I Can Give | 262–276 | An offer of two million kilograms, the crew arrives, and a planet gets a name.
+@set cockpit
+@music calm
+@cast grace@seat rocky=ball@ball
+@pose grace sit
+@word world down gravity hurry
+rocky {dry: unimpressed, rocking the ball} This is Earth gravity? Not much gravity.
+grace {wry: wry} Erid has double. Show-off. So, how fast can you build your rooms?
+rocky {confuse: puzzled} Why fast, question? Erid has seventy-two years.
+grace {grave: heavy} Earth doesn't. We have about fourteen.
+rocky {grave: flat and serious} Understand. Stress. Then we work now. You go home, save Earth.
+> {wistful: reluctant sigh} I'd been putting this off.
+@word ship home go
+!gift
+=a grace {sad: quiet, plain} I'm not going home, Rocky. My ship only had fuel for the trip out. The beetles carry my findings back. I stay here.
+=b rocky {shock: shaken} Why, question?! Why you come, then?
+=c grace {sad: simple} It was all the fuel Earth could make in time.
+=d rocky {fond: soft, moved} You are good human.
+=e rocky {firm: sudden} Wait. How much fuel you need, question?
+=f grace {weary: humoring him} A little over two million kilograms.
+=g rocky {calm: simply, as if obvious} I can give.
+@music hope
+grace {shock: breathless disbelief} What?
+rocky {eager: earnest and generous} I have extra. My ship use less than planned. I give you two million. You go home!
+grace {joy: breaking into tears of joy} Oh my gosh. Rocky! Thank you! Thank you, thank you!
+rocky {joy: happy} Happy! You no die! We save planets!
+> {relief: overwhelmed, laughing through tears} I sat there and bawled like a kid. I was going to live.
+@fx memory
+@set deck
+@music voyage
+@cast grace=yellow@left stratt@mid dimitri@r0
+@lore yao ilyukhina dubois
+> {lively: sweeping} The day the crew arrived, half the carrier crowded onto the flight deck to watch the helicopters land.
+stratt {formal: briefing} Commander Yáo. Engineer Ilyukhina. Science specialist Martin DuBois, with Annie Shapiro as his backup. You will train the scientists.
+grace {nervous: intimidated} Train them? DuBois has three doctorates!
+@enter yao@r1 ilyukhina@r2 dubois@r3
+yao {formal: dignified, grave courtesy} Ms. Stratt. It is an honor. I will not fail this mission.
+ilyukhina {joy: boisterous, throwing her arms wide} Hello! I am here to die for Earth! Is wonderful, yes?
+grace {dry: aside, under his breath} Are all Russians like this?
+dimitri {joke: cheerful aside} Only the best ones!
+dubois {shy: very soft, gracious} Doctor Grace. I look forward to learning from you. And I hear we share the coma resistance genes.
+grace {surprise: blindsided} We do? Nobody told me that.
+dubois {curious: mild concern} How strange. Well. I suppose only Ms. Stratt needed to know.
+> {tense: uneasy hindsight} I shrugged it off. I really shouldn't have shrugged it off.
+@fx memory
+@set cockpit+rocky
+@music think
+@cast grace@seat rocky@bulb
+@pose grace sit
+@word name up
+!course
+=scan rocky {eager: helpful} I watch many years. Six planets. Third planet has Astrophage.
+=plot grace {muse: calculating} A hundred and fifty million kilometers. Three hours of thrust, eleven days of coasting.
+=check rocky {smug: instant} Correct.
+=done grace {joke: mock offended} I spent two days on that math and you checked it in four seconds.
+> {tell: settling in} While we coasted, Rocky filled the ship with clear tunnels and built himself a little bulb in the control room floor.
+rocky {disgust: dismissive} Tau Ceti e. Boring name.
+grace {warm: generous} Then name it. You were here first.
+rocky {shy: hesitant, tender} Name is... name of my mate.
+> {fond: tender} Rocky has a mate. After all this time apart, he doesn't know if they're still together.
+grace {fond: warm smile} Adrian. The human word is Adrian.
+@lore adrian
+rocky {content: content} Understand.
+@set dorm+rocky
+@cast grace@left rocky@right
+> {disgust: comic, queasy} Then I insisted on watching him eat. It involves tearing open his underside and stuffing food into the same hole the last meal came out of.
+rocky {annoy: mortified} Is private! Gross!
+grace {eager: shameless} It's science!
+> {joke: queasy regret} It was science. I regret the science.
+@pose rocky sleep
+rocky {weary: drowsy, fading} Sleep now. You watch, question?
+grace {fond: softly} I'll watch.
+
+== life | Life Finds a Way | 277–291 | Methane that shouldn't exist, a lazy spacewalk, and a microscope full of strangers.
+@set space+adrian
+@music wonder
+> {awe: reverent} Adrian. A pale green giant wrapped in thin white clouds. We slid into orbit twelve kilometers every second.
+@set cockpit+rocky+adrian
+@cast grace@seat rocky@bulb
+@pose grace sit
+!spectrum
+=co2 grace {tell: reading off} Mostly carbon dioxide. Ninety-one percent.
+=ch4 grace {confuse: frowning} And seven percent methane? That's bizarre.
+=ar rocky {curious: curious} Why bizarre, question?
+grace {lively: teacher mode} Sunlight rips methane apart. It should be long gone, unless something keeps making more.
+rocky {eager: encouraging} Discrepancy is science! You think. Make theory.
+grace {muse: stumped} Volcanoes, maybe. But that's a lot of methane for volcanoes.
+rocky {curious: practical} How you get sample, question?
+grace {weary: sighing} I have to go outside and grab it.
+rocky {shock: scandalized} You leave ship?! Humans are crazy.
+@fx memory
+@set pool
+@music think
+@cast grace=eva@pool
+@lore training
+> {wry: wry} Back on Earth, NASA had me test lab tools at the bottom of a giant pool, wearing a suit.
+grace {annoy radio: frustrated} Dropped another vial. That's three.
+forrester {dry radio: long-suffering} Copy that. We'll tweak the clamp and go again after lunch.
+@set wardroom
+@cast grace=teacher@left dubois@right
+dubois {formal: prim and delicate} Doctor Grace, I should inform you that Doctor Shapiro and I are romantically involved.
+grace {nervous: deeply uncomfortable} Oh! Okay. That's... you really didn't have to tell me.
+@enter shapiro@door
+shapiro {eager: breezy, bright} Sorry I'm late! Did Martin tell you about us? Isn't he the cutest?
+grace {joke: desperate subject change} So! Mitochondria! Let's all look at mitochondria.
+@fx memory
+@set cockpit+rocky+adrian+zero
+@music calm
+@cast grace@seat rocky@bulb
+@pose grace sit
+@show texture
+> {curious: impressed} Rocky points a gadget at my screen, and it turns the picture into a raised texture he can feel. A camera for someone with no eyes.
+rocky {curious: exploring} This light is middle rough texture. What color, question?
+grace {warm: charmed} Green. That's green.
+rocky {content: satisfied} Middle rough. Good.
+rocky {tease: bossy and playful} Sample ready. Go get.
+grace {weary: whining} Spacewalks take forever.
+rocky {tease: gleeful} Lazy human! Go get!
+@set hull+adrian
+@music wonder
+@cast grace=eva@start
+> {awe: breathless} And it was worth every minute. An entire world glowing green beneath my boots.
+!sampler
+=look rocky {worry radio: checking in} You out long time. You safe, question?
+=look2 grace {awe suit: dreamy} I'm fine. It's just so beautiful out here.
+=push rocky {firm radio: pushy} Look later. Get sample now.
+=got grace {relief suit: satisfied} Got the sampler. Coming home.
+@set lab+rocky
+@music think
+@cast grace@table rocky@tube
+!count
+=dna grace {eager: pleased} Same DNA markers. It's the same Astrophage we have at home.
+=count grace {confuse: puzzled} Wait. The numbers going out and coming back are equal. There should be twice as many coming back.
+=count2 rocky {firm: certain} Population same. How, question?
+@music hope
+!microbes
+=c1 grace {excite: amazed} That's not Astrophage. That thing is swimming!
+=c2 grace {joy: giddy} And another kind! And another! Rocky, there's a whole ecosystem in here!
+=c3 rocky {excite: electrified} Life! Life on Adrian!
+=c4 narr {realize: racing, electrified} And that explains the methane. Living things give it off!
+=c5 rocky {excite: bursting with the idea} Some life eats Astrophage! Is predator! Population balanced. This why Tau Ceti not sick!
+@word predator
+grace {joy: shouting with joy} Astrophage has a predator! We find it, we bring it home, and it eats the whole infestation!
+rocky {joy: ecstatic} We save Earth! We save Erid!
+@act grace fist
+grace {joy: grinning} Fist bump!
+rocky {confuse: confused but excited} What is, question?
+@act rocky fist
+grace {joy: laughing} This! Just do this!
+rocky {joy: jubilant} Celebration!
+
+== chain | Ten Kilometers of Chain | 292–307 | The predator hides too deep to reach, so two engineers go fishing.
+@set wardroom+party
+@music earth
+@cast grace=yellow@left yao@r1 ilyukhina@r2 dubois@r3
+> {fond: fond recollection} The crew and I squeezed into a break room to watch the ninth supply launch go up from Baikonur.
+ilyukhina {tease: merry and loud} Grace! You are first officer of whole project, yes?
+grace {nervous: flustered laugh} What? No. I'm just one of the science guys.
+dubois {curious: polite disbelief} You are always at her side. Everyone assumes you are second in command.
+yao {firm: calm, final} You are the number two.
+> {confuse: unsettled} The way he said it ended the conversation. Then the rocket lit, and everyone cheered, and I let it go.
+@fx memory
+@set lab+rocky
+@music tense
+@cast grace@table rocky@tube
+> {weary: frustrated} For days I searched that sample. Plenty of microbes. Not one of them touched Astrophage.
+rocky {worry: anxious} Maybe predator not live up here. Maybe live lower.
+@set cockpit+rocky+adrian
+@cast grace@seat rocky@bulb
+@pose grace sit
+!altitude
+=glow grace {curious: focusing} There. An infrared glow in the clouds. That's where they breed.
+=done grace {weary: sinking} Ninety-one kilometers up. And the lowest I can orbit is a hundred.
+rocky {sad: deflated} So close. Less than nine kilometers. We die if go lower.
+> {realize: a slow, reckless grin spreading} Unless we don't go down there ourselves.
+@word danger push turn wait
+grace {sly: mischievous} Rocky. How do you feel about fishing?
+!plan
+=fall rocky {firm: objecting} If slow down, ship fall.
+=burn rocky {urgent: alarmed} Engines in air make huge explosion. No no no.
+=tilt grace {eager: sketching it out} So we tilt. Thrust at an angle to hold us up, and dangle a chain ten kilometers straight down.
+=chain rocky {excite: catching fire} I make chain! Xenonite chain! Very strong!
+=done rocky {lively: thrilled} Is crazy plan. I like!
+@set lab+rocky
+@music think
+@cast grace@table rocky@bench
+@lore chain
+> {tell: industrious} I milled a mold for one chain link. Rocky filled it with xenonite, popped out a link, and did it again. And again. Two hundred thousand more to go.
+grace {curious: making conversation} What I don't get is why you have so much spare fuel.
+rocky {confuse: still baffled} Strange. Erid scientists say trip take six point six years. Trip take three.
+grace {confuse: frowning} Three years to cover ten light-years? How?
+rocky {annoy: remembered frustration} Engines push, but speed not increase. Reach halfway much too early. Then I slow down and Tau get farther away! Very confuse.
+grace {realize: slow, sympathetic realization} Oh no. Rocky, is time the same on your ship as it is on Erid?
+rocky {confuse: as if asked something silly} Of course. Time same everywhere.
+> {wry: affectionate disbelief} They'd built a starship using Newton. Nobody on Erid had ever heard of relativity. And that mistake is the reason I get to go home.
+grace {warm: settling in} Okay, buddy. Get comfortable. This is going to take a while.
+@fx memory
+@set office
+@music school
+@cast grace=yellow@left hatch@right
+@lore hatch
+hatch {eager: tumbling enthusiasm} Doctor Grace! Steve Hatch. Check this out. This little guy is a beetle.
+> {wry: bemused} He plunked a prototype on my desk like a golden retriever dropping a ball.
+hatch {eager: rapid and proud} No fancy navigation. It just looks at the stars and figures out where it is. Reaction wheels for steering. Five hundred g's of acceleration!
+grace {curious: warming up} And it'll survive that?
+hatch {joy: beaming} Oh, sure. Nothing squishy inside. Honestly, Astrophage is the handiest thing ever. I think somebody up there is looking out for us.
+grace {dry: deadpan} It's an extinction event, Steve.
+hatch {content: undimmed cheer} Well, yeah. But still!
