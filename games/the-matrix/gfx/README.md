@@ -96,6 +96,7 @@ Every field is optional. The same fields work as overrides in `g.look(id, overri
 | `ao`, `gi`, `bounce`, `envI`, `refl`, `ssr` | Strength multipliers. `gi: false` disables bounce light; `gi: 'assets/x/y.mxgi'` loads a baked grid; `giBox` bounds it. |
 | `contact`, `grounding` | Strength of contact shadows and of the soft grounding under characters and props; `false` turns them off. See [Contact shadows](#contact-shadows). |
 | `fill` | Character key and rim: number, `false` or `{key, rim, color, rimColor}`. |
+| `shotLight`, `skinLight`, `gradeTrim` | Default light on the subject of staged shots, how far skin takes the scene's light, and a quick grade trim. See [Shot lighting](#shot-lighting). |
 | `autoLight` | `false`, a number, `true` (force) or `{color, intensity, spacing}`. |
 | `lights`, `volumes`, `probes`, `reflectors` | Arrays of the descriptors below, as pure data. `probes: false` and `reflections: false` disable the automatic ones; `reflections: true` forces a floor reflection. |
 | `shadowRange`, `cascades`, `spotShadows`, `near`, `far` | Shadow distance, reserved shadowed spots, camera planes. |
@@ -233,6 +234,89 @@ Characters carry a camera-relative key and a rim light from behind, opposite the
 
 A prefiltered studio `envMap` on a material (such as `RoomEnvironment`) is dimmed to suit the light around it. `material.userData.exactEnv = true` keeps it as is. Live cube captures are never touched.
 
+## Shot lighting
+
+In staged shots (`shot`, `frame`, `orbit`, `drive`) the renderer finds the subject, turns the scene's own light down around them and lights them with a key from the side, a controlled fill and one rim. The side, angle and colour lean toward the set's strongest nearby light. On desktop `medium` and up the key casts a dedicated shadow on the face. The set itself is left alone.
+
+```js
+g.cam.frame('neo', 'close', { light: 'noir' });
+g.cam.shot({ pos, look, subject: 'smith', light: { preset: 'side', side: 'left', key: 1.2, from: [4, 2, -3] } });
+g.cam.orbit('neo', { light: false });
+g.cam.drive(fn, { subject: 'trinity', light: { key: 0.8, grade: { ev: -0.5 } } });
+g.cam.light = { ...g.cam.light, ev: -1 };   // change the current shot's light
+g.shotLight = { preset: 'soft' };           // every shot for the rest of the beat (simulation side)
+R.shotLight({ preset: 'soft' });            // the same from view code; R.shotLight(null) clears
+env: { shotLight: { from: [5, 2, 0], fill: 0.1 } }   // default for a set; also works in g.look() and R.setEnv()
+```
+
+Layers apply in this order, each overriding the fields it names: built-in defaults for the look, `env.shotLight`, `g.shotLight`, `R.shotLight()`, `g.cam.light`. `g.shotLight` and `R.shotLight()` end with the beat unless they carry `hold: true`.
+
+A description is `false` (off), `true` (on with defaults), a number (`gain`), a preset name, or an object.
+
+Presets: `auto` `side` `back` `three` `front` `top` `under` `soft` `hard` `noir` `silhouette` `natural` `candle` `off`.
+
+| field | meaning |
+| --- | --- |
+| `preset` | One of the presets, as a starting point. |
+| `strength` | 0..1 blend between the scene's light and the rig. |
+| `gain`, `ev` | Multiplier and stops on all of the rig's light. |
+| `key` | Level of the key. 1 is a normally lit face for the current look. |
+| `fill` | Light on the shadow side as a share of the key. 0.12 is about 8:1. |
+| `rim` | Level of the rim. 1 is the restrained default, 0 none. |
+| `color`, `fillColor`, `rimColor` | Colours. By default they are taken from the motivating light and the room. |
+| `tint` | 0..1 how much of that colour is taken. |
+| `angle`, `elevation` | Degrees. `angle` 0 is from the lens, 90 from the side, 180 from behind. `elevation` is above the face. |
+| `range` | `[min, max]` within which the motivating light may move `angle`. |
+| `side` | `1`/`'right'` or `-1`/`'left'` on screen, `'short'` (the side of the face turned away), `'broad'`. |
+| `from` | World point, anchor or light `name` that motivates the key. |
+| `motivate` | 0..1 how far the set's lights steer the key. |
+| `pos` | Exact world position of the key. |
+| `dist`, `soft`, `specular`, `reach` | Distance in metres, softness, highlight strength, metres over which the key eases off down the body. |
+| `shadow` | `false` or 0..1 for the face shadow. |
+| `rimAngle`, `rimElevation`, `rimSide` | Rim placement. `rimSide` -1 is opposite the key, 1 the same side. |
+| `keep`, `keepSun`, `keepAmbient`, `keepReflections` | Share of the scene's light left on the subject. `keep` covers lamps, sun and ambient. |
+| `subject`, `part`, `at` | Who to light (actor or id), a bone or `chest` `hands` `handL` `handR` `hips`, or a fixed world point. |
+| `with`, `second`, `group` | A second face to light, its share of the key (0 = none), and whether a group in a wider shot is lit together. |
+| `wide` | `true` keeps the rig at any distance; a number or `[full, none]` is the frame height in metres over which it fades. |
+| `lock` | `'world'` holds the direction for the shot, `'camera'` follows the lens. Orbits lock by default. |
+| `track` | `false` ignores where the face points; `true` keeps following it. |
+| `play` | Share kept behind the gameplay camera (default 0). |
+| `spill` | Share of the key that also falls on the set. |
+| `pool`, `poolColor`, `poolAt`, `poolSize` | A patch of light on the background behind the subject. |
+| `flicker`, `rate`, `pulse` | A flicker name as for lights, or `pulse(t, g)` returning a multiplier. |
+| `fade` | Seconds to ease changes within a shot. Cuts are instant. |
+| `zones` | `[{box: [x0,y0,z0,x1,y1,z1], light: {...}}]` by where the camera looks. `zone(p, g)` works from code. |
+| `skin` | See below. |
+| `grade` | A grade trim for the shot. See [Grade trims](#grade-trims). |
+| `off` | `true` turns the light off but keeps `grade` and `skin`. |
+
+Without a description the rig runs in close and medium shots and fades out in wide ones. A shot that gives its own `light` is lit at any distance. `subject` on the camera call only says whom to prefer.
+
+**Skin.** `skin: {color, exposure}` (or one number for both), and `env.skinLight` for a whole set, say how far faces take on the light around them. `color` 1 keeps the full colour of the light, 0 neutralises it. `exposure` 1 follows the level of the light, 0 draws every face to the same brightness. `R.skinLight` holds the values in use.
+
+**Older per-act rigs.** Where `acts/awakening/view/rig.js`, `acts/betrayal/view/rig.js` or `acts/finale/view/portrait.js` still light a shot, the renderer stands aside. Any description of your own (even `env.shotLight: true`) takes over and silences them. Their field names (`k`, `r`, `ang`, `el`, `rang`, `rel`, `rside`, `who`, `on`, `fillC`, `spec`, `solo`, colours in `key` and `rim`) are accepted. Mark other rig lights with `shotRig: true`. A light with `keep: true` (or `userData.keep`) is never turned down on the subject, and neither are flashes and effect lights.
+
+`R.shotInfo` reports `{on, strength, subject, second, side, angle, elevation, key, fill, rim, keep, pos, dir, color, source, shadow, legacy, preset}`. `?gfx=noshot` disables the rig, `?gfx=shotlight` forces it over older rigs. It is off on `min`.
+
+**For character shaders.** Code that meters light at a point, in the vertex or fragment stage, includes the renderer's light code and calls:
+
+```glsl
+#ifdef MX_SHOTRIG
+float w = mxShotBegin(P);        // 0..1; lamps read through mxAttenL now arrive as the subject gets them
+sun *= mxShotSun();
+irr = mxShotAmb(irr, N);         // irradiance, with the rig's fill
+vec3 keep = mxSkinKeep();        // share of your own colour balance, level correction and shaping to keep
+bool own = mxShotOwn(li);        // a light of the rig: skip visibility tests and lamp limits
+// MX_SHOT5.xyz direction toward the rim, MX_SHOT6.rgb its colour, MX_SHOT3.w share of MX_KEY1 and MX_RIM kept
+#endif
+```
+
+## Grade trims
+
+Quick adjustments over the look, applied in the final pass and free to change every frame: `env.gradeTrim`, `g.gradeTrim`, `R.gradeTrim(t)` (ends with the beat unless `hold: true`) and `light.grade` on a shot. They combine.
+
+`{ev, contrast, sat, warm, magenta, tint, shadows, highlights, black, vignette, bloom, grain, fade}`. `ev` is in stops; `contrast`, `sat`, `vignette`, `bloom` and `grain` multiply; `warm` and `magenta` run -1..1; `tint`, `shadows` and `highlights` are colours or `[r, g, b]` multipliers; `black` crushes (+) or lifts (-) the darkest values by up to 0.1. A bare number is `ev`. `light: {grade: {...}}` alone trims the grade and leaves the lighting automatic.
+
 ## Lights
 
 `R.addLight({type, pos, target | dir, color, intensity, range, angle, penumbra, radius, shadow, ...})`
@@ -282,6 +366,31 @@ On `low` and `medium`, characters passed as `R.render({figs})` are drawn more ch
 - Nothing is switched on that set code switched off, and no part is drawn finer than its owner chose. A figure whose meshes have their own `onAfterShadow` hook is left to that code, and a set that manages its casters that way keeps its own selection.
 
 Opt out with `fig.root.userData.keepDetail = true` for one figure, `fig.root.userData.ownShadows = true` to tell the renderer the set chooses casters itself, `userData.noReflect = false` on a part or held prop to keep it in reflections, or `env.leanFigures` and `env.figureShadows`. Distances and counts are in `tuning.js`.
+
+## Temporal antialiasing and motion blur
+
+On desktop `medium`, `high` and `ultra` the scene is drawn with a sub-pixel jitter and resolved over several frames, with motion vectors for moving, skinned and instanced objects. When the scene is drawn below full resolution (the `medium` tier, or the governor) the same pass upscales it. Motion blur uses those vectors per object. `low` and handhelds keep multisampling and FXAA. `R.taa` is true while it runs.
+
+- History resets on camera cuts and on sudden jumps of the camera.
+- `R.grab(canvas, redraw)` gathers several frames of a still moment. `R.grabFrames` sets how many.
+- `?gfx=notaa` falls back to multisampling and FXAA. `?gfx=upscale=0.67` forces a lower internal resolution.
+
+**Effects.** Transparent effects are found by comparing the picture before and after they are drawn, and shed their history so they do not smear. By default this covers unlit and custom transparent materials. `userData.reactive = true | false` on an object or material decides it yourself.
+
+**Coverage.** For hair, foliage and other cut-outs:
+- `material.userData.dither = true` (or a width such as 0.6) spreads an `alphaTest` edge over frames. It is on by default for character materials. `alphaHash` also varies per frame.
+- In fragment code added through `onBeforeCompile`: `if (!mxCover(alpha, 0.5, gl_FragCoord.xy)) discard;` draws a share `alpha` of the pixels and falls back to a cut at 0.5 without TAA. `mxDither(gl_FragCoord.xy)` is the per-frame noise, `MX_TAA_ON` says whether TAA runs and `MX_LODBIAS` is the suggested texture bias.
+
+**Motion vectors.** `object.userData.velocity = false` opts out. Geometry moved in a vertex shader is followed through `object.customDepthMaterial`. To supply exact motion:
+
+```js
+mesh.userData.velocity = {
+  pars: 'uniform float uPrevTime;',          // extra declarations
+  uniforms: { uPrevTime },
+  prev: 'transformed = deform(position, uPrevTime);', // where this vertex was a frame ago, in object space
+  // vertexShader: optional replacement that ends in #include <project_vertex>
+};
+```
 
 ## Bloom
 
@@ -335,7 +444,7 @@ You may keep library materials and their clones across chapters. Their textures 
 
 ## Quality
 
-Tiers `min low medium high ultra`. `R.q` has the contract fields plus `maxLights`, `perCell`, `texBudget`, `keep`, `probes`, `handheld` and `env`. `?gfx=nohdri,nocontact,norim,noplaydof,noao,novol,nossr,norefl,nogi,nobloom,nodof,nomblur,noaa,nograin,noexp,nofill,nolevels,nolimits,nocards,nogov,nofig,noshare` switches features off for comparison. Tunables live in `tuning.js` (`R.tune`).
+Tiers `min low medium high ultra`. `R.q` has the contract fields plus `maxLights`, `perCell`, `texBudget`, `keep`, `probes`, `handheld` and `env`. `?gfx=notaa,noshot,nofaceshadow,noreact,nosharp,noskin,nohdri,nocontact,norim,noplaydof,noao,novol,nossr,norefl,nogi,nobloom,nodof,nomblur,noaa,nograin,noexp,nofill,nolevels,nolimits,nocards,nogov,nofig,noshare` switches features off for comparison. Tunables live in `tuning.js` (`R.tune`).
 
 With `auto`, a governor lowers resolution and then the tier, never below `low`. A steady 30 Hz that does not respond to lower resolution is taken as a frame cap (iOS Low Power Mode, battery savers) and accepted.
 

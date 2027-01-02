@@ -55,6 +55,20 @@ export const TUNE = {
 
   fxaa: true,
 
+  // Temporal antialiasing (taa.js).
+  taa: true,
+  taaFrames: 12,               // frames gathered while the picture is still
+  taaFramesMoving: 5,          // and under fast motion
+  taaClip: 1.25,               // width of the accepted colour range, in deviations
+  taaReactive: 1.0,            // how readily transparent effects shed their history
+  taaSharpen: 0.6,             // 0..1 contrast-adaptive sharpening after the resolve
+  taaLodBias: -0.3,            // textures are sampled a little finer to make up for it
+  taaSettle: 8,                // frames gathered for a still
+  taaJumpM: 6, taaJumpCos: 0.8, // a camera that moves further in one frame has cut
+  taaMinScale: 0.5,            // lowest internal resolution upscaling starts from
+  velocityDraws: 400, velocityInstances: 4096, velocityJumpM: 2.5,
+  objBlurTaps: 1.75,           // samples of per-object motion blur relative to the tier's count
+
   // Bloom. Beside the glow of true highlights, a faint broad one starts nearer the frame's mean.
   bloomGain: 2.4,
   bloomSoftAt: 2,              // where the broad glow starts, in multiples of the mean
@@ -156,6 +170,25 @@ export const TUNE = {
   groundMax: 0.6,
   groundInShadow: 0.35,        // share kept where a shadow map grounds the body already
   groundProps: 0.8,
+
+  // Shot lighting (shotlight.js).
+  shotAuto: true,              // light staged shots nobody described
+  shotKey: 0.95,               // exposed irradiance / pi of a key of level 1 in a look keyed at 0.1
+  shotFollow: 0.5,             // how closely that follows the look's key
+  shotRound: 0.45,             // extra key when it sits behind the subject
+  shotRim: 0.55,                // strength of a rim of level 1, relative to the key
+  shotRimPower: 3.6,
+  shotExpose: 0.85,            // how far the rig compensates for live exposure
+  shotKeepMax: 0.3,            // most of the set's lamp light left on a subject, relative to the key
+  shotEven: 0.4,               // share of the gap between dark and fair skin made up with light
+  shotSoftM: 0.005,            // penumbra of the face shadow in metres
+  shotFadeSec: 0.25, shotSettleSec: 0.4,
+  shotUnshape: 0.75,           // share of the characters' own baked shaping given up under a shadowed key
+  shotUnshapeOpen: 0.2,        // and under one without a shadow map
+  shotSkinColor: 0.6,          // how far skin in a lit shot takes the colour of its light
+  shotSkinExposure: 0.85,      // and its level
+  skinColor: 0.35,             // the same for skin everywhere
+  skinExposure: 0,
 
   // Lightning in storm skies.
   lightningMinGapSec: 5, lightningMaxGapSec: 13, lightningSec: 0.9,

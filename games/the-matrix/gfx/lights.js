@@ -130,7 +130,9 @@ export function createLights(R, globals) {
   const group = new THREE.Group(); group.name = 'mx:lights';
 
   const sys = {
-    list: [], flashes: [], active: [], seedN: 1, group, scene: R.scene, get tex() { return tex; }, trimInfo: null, shareTrim: true, dim: 1, gain: 1, fixedExposure: false,
+    list: [], flashes: [], active: [],
+    // Lights of the shot rig (shotlight.js). They sit beside the set's own and never displace them.
+    rig: [], seedN: 1, group, scene: R.scene, get tex() { return tex; }, trimInfo: null, shareTrim: true, dim: 1, gain: 1, fixedExposure: false,
     add(d) {
       const l = new MxLight(sys, d);
       (d.parent || group).add(l);
@@ -186,6 +188,7 @@ export function createLights(R, globals) {
       for (const l of sys.list) {
         if (l.native) l.sync();
         if (!l.visible || l.intensity <= 0 || !inScene(l, R.scene)) { l.fade = 0; continue; }
+        if (l.muted && !all) continue;
         sys.eval(l, time);
         _s.center.copy(l.wpos); _s.radius = l.distance;
         const d = Math.max(0, l.wpos.distanceTo(cp) - l.distance * 0.5);
@@ -210,7 +213,7 @@ export function createLights(R, globals) {
         const tile = shadowed?.get(l), down = tile !== undefined && l.kind !== 'spot';
         const spot = l.kind === 'spot', co = spot ? Math.cos(l.angle) : -2, ci = spot ? Math.cos(l.angle * (1 - l.penumbra)) + 1e-4 : -1;
         const c = [l.power.r * l.fade, l.power.g * l.fade, l.power.b * l.fade], e = Math.max(c[0], c[1], c[2]);
-        items.push({ x: l.wpos.x, y: l.wpos.y, z: l.wpos.z, r: Math.max(0.01, l.distance), r0: Math.max(0.01, l.distance), c, flags: (l.baked ? 1 : 0) | (l.only === 'chars' ? 4 : l.only === 'world' ? 8 : 0) | (tile === undefined ? 0 : (tile + 1) << 4), dx: l.wdir.x, dy: down ? -1 : l.wdir.y, dz: l.wdir.z, co: down ? Math.cos(1.2) : co, ci: down ? Math.cos(0.5) : ci, rad: l.radius, spec: l.specular, decay: l.decay, vol: l.beam || tile !== undefined ? 0 : l.volumetric, l, e });
+        items.push({ x: l.wpos.x, y: l.wpos.y, z: l.wpos.z, r: Math.max(0.01, l.distance), r0: Math.max(0.01, l.distance), c, flags: (l.baked ? 1 : 0) | (l.only === 'chars' ? 4 : l.only === 'world' && !(sys.reclaim && !l.desc?.only && !all) ? 8 : 0) | (tile === undefined ? 0 : (tile + 1) << 4), dx: l.wdir.x, dy: down ? -1 : l.wdir.y, dz: l.wdir.z, co: down ? Math.cos(1.2) : co, ci: down ? Math.cos(0.5) : ci, rad: l.radius, spec: l.specular, decay: l.decay, vol: l.beam || tile !== undefined ? 0 : l.volumetric, l, e });
       }
       sys.active = items;
       let ext = 24;
@@ -256,7 +259,8 @@ export function createLights(R, globals) {
       const was = all ? null : shared;
       let use = fresh ? null : shared;
       if (!all) { if (fresh) { sys.cutAge = 0; sys.cutN = items.length; sys.cutPer = per0; sys.cutMost = most; } sys.cut = cut; sys.perNow = per; }
-      const nt = Math.ceil(per / 4);
+      const rig = all || per <= 2 ? null : sys.rig.length ? sys.rig : null;
+      const nt = Math.ceil(per / 4) + (rig ? 1 : 0);
       if (cut) trim(cut);
       if (fresh && cut && q.shareTrim && sys.shareTrim && !R.debug?.noshare) {
         // flashes come and go many times a second in a fight; the same lamps keep their plan
@@ -267,7 +271,7 @@ export function createLights(R, globals) {
       if (!all) { shared = use; sys.trimInfo = use ? use.info : null; }
       if (use) applyShared(use, items, ox, oz, cell, all || snapped || !was ? 1 : 1 - Math.exp(-Math.max(sys.easeDt ?? dt, 0) / TUNE.trimEaseSec));
       const lay = use?.G.lay || null, cellsN = GRID * GRID * (lay ? lay.n : 1);
-      if (cellsN * nt > room) { room = GRID * GRID * MAX_LAYERS * 3; alloc(); }
+      if (cellsN * nt > room) { room = Math.max(GRID * GRID * MAX_LAYERS * 3, cellsN * nt); alloc(); }
       if (cut || per > per0) items.sort((p, q2) => q2.e - p.e);
       else if (per <= 2 && items.length > per) items.sort((p, q2) => (q2.l ? q2.l.score : 1e12) - (p.l ? p.l.score : 1e12)); // the minimal tier keeps the strongest
       data.fill(0, base, base + cellsN * nt * 4);
@@ -279,14 +283,33 @@ export function createLights(R, globals) {
         data[o] = it.c[0]; data[o + 1] = it.c[1]; data[o + 2] = it.c[2]; data[o + 3] = it.flags; o += W;
         data[o] = it.dx; data[o + 1] = it.dy; data[o + 2] = it.dz; data[o + 3] = it.co; o += W;
         data[o] = it.ci; data[o + 1] = it.rad; data[o + 2] = it.spec; data[o + 3] = it.vol; o += W;
-        data[o] = it.decay ?? 2;
+        data[o] = it.decay ?? 2; data[o + 1] = it.l?.bakeId || 0; data[o + 2] = 0; data[o + 3] = 0; o += W;
+        data[o] = 0; data[o + 1] = !it.l || it.l.fxOwned && it.l.persist || it.l.userData.keep || it.l.desc?.keep ? 1 : 0; data[o + 2] = 0; data[o + 3] = 0;
         if (use) { const c = sharedCells(use.G, it); for (let j = 0; j < c.length; j++) put(c[j], i); }
         else each(it, ci2 => { const n = counts[ci2]; if (n >= per) return; data[base + ci2 * nt * 4 + n] = i + 1; counts[ci2] = n + 1; });
       });
+      const s8 = globals.get(G.SHOT8); s8[0] = items.length; s8[1] = 0;
+      if (rig) {
+        const Gr = use ? use.G : { ox, oz, cell, n: GRID, lay: null }, cap = nt * 4;
+        let n = 0;
+        for (const it of rig) {
+          const i = items.length + n; if (i >= LIGHT_TEX_W) break; n++;
+          let o = i * 4;
+          data[o] = it.x; data[o + 1] = it.y; data[o + 2] = it.z; data[o + 3] = it.r; o += W;
+          data[o] = it.c[0]; data[o + 1] = it.c[1]; data[o + 2] = it.c[2]; data[o + 3] = it.flags; o += W;
+          data[o] = it.dx; data[o + 1] = it.dy; data[o + 2] = it.dz; data[o + 3] = it.co; o += W;
+          data[o] = it.ci; data[o + 1] = it.rad; data[o + 2] = it.spec; data[o + 3] = 0; o += W;
+          data[o] = 2; data[o + 1] = data[o + 2] = data[o + 3] = 0; o += W;
+          data[o] = it.dist; data[o + 1] = 1; data[o + 2] = it.reach; data[o + 3] = 0;
+          const c = cellsOf(Gr, { x: it.cx, y: it.cy, z: it.cz, co: -2 }, it.cr, scratch);
+          for (let j = 0; j < c.length; j++) { const k = cnt[c[j]]; if (k >= cap) continue; data[base + c[j] * cap + k] = i + 1; cnt[c[j]] = k + 1; }
+        }
+        s8[1] = n;
+      }
       globals.set(G.LAYERS, lay ? lay.y0 : 0, lay ? 1 / lay.h : 0, lay ? lay.n - 1 : 0, 0);
       tex.needsUpdate = true;
       if (use) globals.set(G.GRID, use.G.ox, use.G.oz, 1 / use.G.cell, GRID); else globals.set(G.GRID, ox, oz, 1 / cell, GRID);
-      const g = globals.get(G.LIGHTS); g[0] = items.length; g[1] = nt;
+      const g = globals.get(G.LIGHTS); g[0] = items.length + s8[1]; g[1] = nt;
     },
   };
 

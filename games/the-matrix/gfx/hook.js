@@ -2,6 +2,7 @@
 import * as THREE from '../vendor/three.module.min.js';
 import { G, SH_TILES, SH_STRIDE, COMMON, installChunks } from './shaders.js';
 import { classify, patchCard, cardSize, CARD } from './cards.js';
+import { bridgeProbe, bridgeSkin, bridgeHair } from './skinbridge.js';
 
 const HOOK = Symbol('mxHook');
 const MAPS = ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap', 'emissiveMap', 'alphaMap', 'lightMap', 'bumpMap', 'clearcoatMap', 'clearcoatNormalMap', 'clearcoatRoughnessMap', 'sheenColorMap', 'sheenRoughnessMap', 'specularMap', 'specularIntensityMap', 'specularColorMap', 'transmissionMap', 'thicknessMap', 'iridescenceMap', 'anisotropyMap'];
@@ -39,7 +40,7 @@ export function isCharacter(o) {
 
 export function installHook(renderer, globals, lib) {
   installChunks();
-  const state = { around: null, q: null, key: '', gen: 0, target: null, scene: null, kept: [], units: 0 };
+  const state = { track: null, trackCam: null, around: null, q: null, key: '', gen: 0, target: null, scene: null, kept: [], units: 0 };
   const base = THREE.Material.prototype;
 
   function definesFor(m, h) {
@@ -54,6 +55,9 @@ export function installHook(renderer, globals, lib) {
       if (q.detail > 0) d.MX_Q = Math.min(q.detail, 3);
       if (q.shadows > 0) { d.MX_SHADOW = ''; d.MX_TAPS = Math.max(1, q.shadowTaps); }
       if (m.lightMap) d.MX_BAKED = '';
+      // coverage spread over frames: asked for, or on characters
+      const dith = m.userData.dither ?? m.userData.coverage;
+      if (q.taa && m.alphaTest > 0 && (dith || (dith === undefined && h.char))) d.MX_DITHER = (typeof dith === 'number' ? dith : 0.5).toFixed(3);
       if (m.userData.sunBaked) d.MX_SUNBAKED = '';
       if (m.envMap) { d.MX_OWNENV = ''; if (m.envMap.isPMREMTexture && !m.userData.exactEnv) d.MX_FITENV = ''; }
       if (m.isMeshStandardMaterial) {
@@ -106,8 +110,15 @@ export function installHook(renderer, globals, lib) {
       // stand-in reflections some materials add without an environment map must follow the scene's level
       if (state.q.detail === 0 && h.inner && shader.fragmentShader.includes('vec3 cEnv(vec3 r, float rough){')) shader.fragmentShader = shader.fragmentShader.replace('vec3 cEnv(vec3 r, float rough){', `${COMMON}\nvec3 cEnv0(vec3 r, float rough);\nvec3 cEnv(vec3 r, float rough){ return cEnv0(r, rough) * min(mxG[${G.AMB0}].rgb * 0.6, vec3(1.0)); }\nvec3 cEnv0(vec3 r, float rough){`);
       if (h.inner && h.lit) shader.fragmentShader = carrySunPatch(shader.fragmentShader);
+      if (h.inner && h.lit && state.q.detail > 0 && shader.vertexShader.includes('#define C_PROBE')) {
+        const v = bridgeProbe(shader.vertexShader);
+        if (v !== shader.vertexShader) { shader.vertexShader = v; shader.fragmentShader = bridgeSkin(shader.fragmentShader); }
+      }
+      if (h.inner && /\b(mxCover|mxDither|MX_TAA|MX_LODBIAS)\b/.test(shader.fragmentShader)) shader.fragmentShader = COMMON + shader.fragmentShader;
+      if (h.inner && h.lit && state.q.taa) shader.fragmentShader = bridgeHair(shader.fragmentShader);
       if (this.userData.mx && lib) lib.compile(this, shader, state.q);
       if (h.lit) { state.ext?.compile?.(this, shader, state.q, h); state.bake?.compile?.(this, shader, state.q, h); }
+      if (h.lit && state.q.taa) shader.fragmentShader = biasTextures(shader.fragmentShader);
     };
     h.keyFn = function () { if (h.kbusy) return ''; h.kbusy = true; let k; try { k = h.innerKey ? h.innerKey.call(this) : h.innerStr; } finally { h.kbusy = false; } return k + '|mx' + state.key + (h.card ? 'c' + h.card : '') + (this.userData.mx && lib ? lib.key(this) : '') + (h.lit && state.ext?.key ? state.ext.key(this) : '') + (h.lit && state.bake?.key ? state.bake.key(this) : ''); };
     m.onBeforeCompile = h.fn; m.customProgramCacheKey = h.keyFn;
@@ -148,6 +159,7 @@ export function installHook(renderer, globals, lib) {
 
   const draw = renderer.renderBufferDirect;
   const hooked = function (camera, scene, geometry, material, object, group) {
+    const track = state.track !== null && camera === state.trackCam ? state.track : null;
     let h = material[HOOK];
     if (h === undefined || (!h.skip && (h.key !== state.key || material.onBeforeCompile !== h.fn))) {
       // materials living in somebody else's offscreen scene keep stock lighting
@@ -166,10 +178,12 @@ export function installHook(renderer, globals, lib) {
         if (c && !object.receiveShadow && material.userData.receiveShadow !== false) object.receiveShadow = true;
         want = c ? h.obj : KEEP;
       }
+      if (track !== null) track.note(geometry, material, object, group);
       draw.call(this, camera, scene, geometry, material, object, group);
       want = null; return;
     }
     if (h.card && h.card !== CARD.glow) state.wantDepth?.();
+    else if (track !== null && !h.card) track.note(geometry, material, object, group);
     return draw.call(this, camera, scene, geometry, material, object, group);
   };
   // `state.around` may adjust single draws during shadow and reflection passes.
@@ -190,7 +204,7 @@ export function installHook(renderer, globals, lib) {
   };
 
   return {
-    state, hook, pre, retain,
+    state, hook, pre, retain, draw,
     // After a context restore every material is set up again when next drawn.
     reset() { slots = new WeakMap(); state.kept = []; seen = 0; state.gen++; rekey(); wrapState(); },
     refresh(m) { const h = m[HOOK]; if (h && !h.skip) { definesFor(m, h); m.needsUpdate = true; } },
@@ -212,6 +226,17 @@ export function carrySunPatch(src) {
   // The author already patched the renderer's own sun; carrying it over would apply it twice.
   if (/directLight\.color = MX_SUNC\.rgb(?!;)/.test(src)) return src;
   return '#define MX_SUNPATCH\n' + src.split('/*mxsun*/').join(`{\n${extra}\n}`);
+}
+
+// Sample surface textures a little finer; the temporal resolve makes up for the shimmer.
+const BIASED = ['map_fragment', 'normal_fragment_maps', 'roughnessmap_fragment', 'metalnessmap_fragment', 'emissivemap_fragment'];
+export function biasTextures(fs) {
+  if (!fs.includes('#include <lights_pars_begin>')) return fs;
+  for (const c of BIASED) {
+    const inc = `#include <${c}>`;
+    if (fs.includes(inc)) fs = fs.replace(inc, () => THREE.ShaderChunk[c].replace(/texture2D\( (\w+), (\w+) \)/g, 'texture( $1, $2, MX_LODBIAS )'));
+  }
+  return fs.replace(/texture2D\((map|normalMap|roughnessMap), tuv\)/g, 'texture($1, tuv, MX_LODBIAS)');
 }
 
 // Stand-in for a mipmapped HDR texture. Matching format and filtering keeps drivers that

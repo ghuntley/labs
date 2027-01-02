@@ -6,7 +6,7 @@ import { MAX_KEYS, MAX_BODIES } from './contact.js';
 
 export const VERT = 'varying vec2 vUv; void main(){ vUv = position.xy * 0.5 + 0.5; gl_Position = vec4(position.xy, 0.0, 1.0); }';
 
-const HEAD = /* glsl */`
+export const HEAD = /* glsl */`
 varying vec2 vUv;
 float lum(vec3 c){ return dot(c, vec3(0.2126, 0.7152, 0.0722)); }
 float ign(vec2 p){ return fract(52.9829189 * fract(dot(p, vec2(0.06711056, 0.00583715)))); }
@@ -14,7 +14,7 @@ float h12(vec2 p){ vec3 p3 = fract(vec3(p.xyx) * .1031); p3 += dot(p3, p3.yzx + 
 // Tested on the bits: fast-math compilers may drop isnan().
 vec3 safe(vec3 c){ uvec3 e = floatBitsToUint(c) & uvec3(0x7f800000u); return any(equal(e, uvec3(0x7f800000u))) ? vec3(0.0) : clamp(c, 0.0, 400.0); }
 `;
-const DEPTH = /* glsl */`
+export const DEPTH = /* glsl */`
 uniform highp sampler2D tDepth;
 uniform vec4 cam;   // near, far, tan(fovx/2), tan(fovy/2)
 float linZ(float d){ return cam.x * cam.y / (cam.y - d * (cam.y - cam.x)); }
@@ -645,6 +645,7 @@ uniform vec4 F2; // slowmo, warp, glitch, glitch move
 uniform vec4 F3; // glitch shake, glitch tick, letterbox, unused
 uniform vec4 F4; // extra vignette, extra aberration, levels, has bloom
 uniform vec3 fadeC, halC, flashC, slowC;
+uniform vec4 T0, T1, T2, T3; // trims: gain + contrast, shadows + saturation, highlights + pivot, black + on
 
 vec3 lut(vec3 c){
   vec3 u = clamp((log2(max(c, vec3(1e-6))) - (${LOG_MIN.toFixed(1)})) / ${(LOG_MAX - LOG_MIN).toFixed(1)}, 0.0, 1.0);
@@ -739,6 +740,13 @@ void main(){
     if (g > 1.001) { float o = log2(max(y2, 1e-6) / piv); y2 = piv * exp2(o + clamp(o, -4.0, 4.0) * (g - 1.0)); }
     c *= y2 / y;
   }
+  if (T3.y > 0.5) {
+    c *= T0.rgb;
+    float y = max(lum(c), 1e-6), o = log2(y / T2.w);
+    c *= exp2(clamp(o, -6.0, 6.0) * (T0.w - 1.0));
+    c *= mix(T1.rgb, T2.rgb, smoothstep(-2.5, 2.0, o));
+    c = max(mix(vec3(lum(c)), c, T1.w), 0.0);
+  }
   if (F4.w > 0.5) {
     vec3 b = texture2D(tBloom, uv).rgb;
     c += b * (L0.y + F2.x * 0.05 + F1.w * 0.6);
@@ -756,6 +764,7 @@ void main(){
   c = c * (1.0 + F1.w * 6.0) + F1.w * F1.w * 0.5;
 
   vec3 o = lut(c);
+  if (T3.y > 0.5 && T3.x != 0.0) o = clamp((o - T3.x) / (1.0 - T3.x), 0.0, 1.0);
 
   // bullet time: cooler, crisper, slightly drained
   if (F2.x > 0.001) {
