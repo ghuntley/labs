@@ -17,7 +17,10 @@ export const F = {
   dodgeMps: 9, dodgeSec: 0.28, dodgeCooldownSec: 0.5,
 
   // interaction
-  reachM: 1.9, reachOutM: 2.8, inputBufferMs: 220, hintAfterSec: 40,
+  reachM: 1.9, reachOutM: 2.8,
+  // stepping up to what is handled: how near the body comes, how far a hand gets, the longest walk, its pace
+  handNearM: 0.65, handReachM: 1.25, approachMaxM: 3.5, approachMps: 2.4, approachMaxSec: 1.4,
+  inputBufferMs: 220, hintAfterSec: 40,
   lineGapSec: 0.35, lineMinSec: 0.3, readCharsPerSec: 15,
 
   // tuning
