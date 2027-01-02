@@ -47,7 +47,7 @@ R.heal = {
   build(e) {
     const c = e.color, c2 = e.o.color != null ? e.color2 : [1, 0.9, 0.5];
     return { layers: [
-      { book: 'wisp', rate: 14, until: 1.2, shape: 'ring', radius: 0.6, life: [0.8, 1.2], size: [0.3, 0.5], rise: [1.2, 2], orbit: 3, gain: 0.9, fadeIn: 0.3 },
+      { book: 'wisp', rate: 8, until: 1.2, shape: 'ring', radius: 0.7, life: [0.8, 1.2], size: [0.25, 0.4], rise: [1.2, 2], orbit: 3, gain: 0.4, heat: 0.7, fadeIn: 0.3 },
       { book: 'glint', rate: 25, until: 1.3, shape: 'disc', radius: 0.8, tall: 1.5, life: [0.5, 1], size: [0.12, 0.02], rise: [0.5, 1.2], rot: 0, color: c2, tint2: true, gain: 4 },
       motes({ count: 0, rate: 40, until: 1.2, shape: 'disc', radius: 0.8, life: [0.8, 1.4], size: [0.05, 0.01], rise: [1, 2.5], orbit: 2, color: c }),
       { type: 'wave', ground: true, r0: 0.2, r1: 1.4, life: 0.8, color: c, gain: 2 },
@@ -63,26 +63,25 @@ R.heal = {
         const t = i / 39, h = sat(u * 1.6 - 0.5 + t * 0.5), a = h * 9 + k * 2.094, r = e.size * 0.7 * (1 - h * 0.4);
         P[i * 3] = p[0] + Math.cos(a) * r; P[i * 3 + 1] = p[1] + h * H; P[i * 3 + 2] = p[2] + Math.sin(a) * r;
       }
-      fx.ribbons.strip(P, 40, { width: (i, t) => 0.22 * e.scale * Math.sin(Math.min(1, t * 1.1) * 2.6), alpha: (i, t) => t * env, color: e.color, gain: 1.8 * e.intensity, style: RSTYLE.energy, uScale: 1, seed: k });
+      fx.ribbons.strip(P, 40, { width: (i, t) => 0.22 * e.scale * Math.sin(Math.min(1, t * 1.1) * 2.6), alpha: (i, t) => t * env, color: e.color, gain: 1.3 * e.intensity, style: RSTYLE.energy, uScale: 1, seed: k });
     }
   },
 };
 
 R.frost_impact = {
-  dur: 2.5, size: 2, set: 'magic', color: [0.35, 0.7, 1], books: ['smoke_puff', 'smoke_wisp', 'wisp'],
+  dur: 2.5, size: 2, set: 'magic', color: [0.35, 0.7, 1], books: ['smoke_wisp', 'wisp'],
   build(e) {
     const c = e.color;
     return { layers: [
       glow({ size: [1.2, 2.2], life: 0.25, color: c, gain: 3, hot: 0.8, offset: [0, 0.6, 0] }),
       glow({ book: 'burst', size: [1.5, 2.4], life: 0.15, color: c, gain: 3, offset: [0, 0.6, 0] }),
       { type: 'wave', group: 'wave', ground: true, r0: 0.3, r1: 2.8, life: 0.45, color: c, gain: 1.8, width: 0.08, noise: 0.8, fill: 0.05 },
-      { book: 'wisp', count: 6, tint: true, shape: 'ring', radius: 0.6, even: true, radial: true, offset: [0, 0.5, 0], speed: [3, 5], drag: 3.5, life: [0.5, 0.8], size: [0.5, 1.1], gain: 0.6, fadeIn: 0.1 },
+      { book: 'wisp', count: 6, tint: true, shape: 'ring', radius: 0.6, even: true, radial: true, offset: [0, 0.5, 0], speed: [3, 5], drag: 3.5, life: [0.4, 0.7], size: [0.4, 0.9], gain: 0.5, heat: 0.7, fadeIn: 0.1 },
       { book: 'shard', count: 36, offset: [0, 0.5, 0], speed: [3, 10], spread: 1.4, life: [0.4, 1.0], size: [0.07, 0.03], sizeVar: 0.6, gravity: 9.8, drag: 0.8, spin: [-10, 10], color: c, gain: 2, collide: 'bounce' },
       sparks({ count: 20, temp: 0, color: c, gain: 3, offset: [0, 0.5, 0], speed: [5, 12], spread: 1.4, life: [0.2, 0.4], drag: 3, gravity: 3 }),
       { type: 'debris', group: 'debris', mesh: 'splinter', count: 16, offset: [0, 0.5, 0], speed: [3, 8], spread: 1.3, size: [0.04, 0.09], color: [0.5, 0.7, 0.9], hot: 1, glow: true, cool: 0.8, life: [1.5, 2.5] },
-      smoke({ book: 'smoke_wisp', count: 10, shape: 'ring', radius: 0.5, even: true, radial: true, offset: [0, 0.45, 0], speed: [3, 6], rise: [0, 1], drag: 3, life: [1.4, 2.4], size: [0.5, 1.3], color: [0.55, 0.7, 0.85], opacity: 0.25, tint: false, fadeIn: 0.1, soft: 0.3, bias: -0.5, erode: 0.4 }),
-      smoke({ count: 4, radius: 0.4, offset: [0, 0.6, 0], speed: [1, 3], spread: 1, drag: 3, life: [1.0, 1.8], size: [0.4, 1.1], color: [0.6, 0.75, 0.9], opacity: 0.2, tint: false, fadeIn: 0.1, from: [0.4, 0.7], erode: 0.4, bias: -0.5 }),
-      { book: 'glint', count: 24, radius: 1.8, shape: 'hemi', stagger: 0.9, life: [0.3, 0.8], size: [0.12, 0.02], rot: 0, color: c, gain: 4 },
+      smoke({ book: 'smoke_wisp', count: 10, shape: 'ring', radius: 0.8, even: true, radial: true, offset: [0, 0.3, 0], speed: [3, 6], rise: [0, 0.4], drag: 3, life: [1.4, 2.4], size: [0.4, 1.0], color: [0.5, 0.62, 0.75], opacity: 0.22, delay: 0.1, tint: false, fadeIn: 0.1, soft: 0.3, bias: -0.5, erode: 0.4 }),
+            { book: 'glint', count: 24, radius: 1.8, shape: 'hemi', stagger: 0.9, life: [0.3, 0.8], size: [0.12, 0.02], rot: 0, color: c, gain: 4 },
       { type: 'mark', group: 'mark', kind: 'frost', ground: true, size: 4.5, grow: 0.3, life: 8 },
       light({ color: c, intensity: 30, range: 10, life: 0.8, offset: [0, 1.2, 0], smoke: 0.15 }),
     ] };

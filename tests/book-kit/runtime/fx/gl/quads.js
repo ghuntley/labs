@@ -126,8 +126,17 @@ vec4 plume(vec2 q, out vec3 body, out vec3 glow) {
   return vec4(0.0, 0.0, 0.0, clamp(sheath, 0.0, 1.0) * 0.45 * edge * th);
 }
 
-// ring. p0 progress, p1 width. A: seed, noise, fill.
+// ring. p0 progress, p1 width. A: seed, noise, fill, crisp.
 vec4 ring(vec2 q, out vec3 body, out vec3 glow) {
+  if (vA.w > 0.5) { // marker ring: crisp band with its outer edge at the radius, keylined like a telegraph
+    float r = length(q) / 0.8, aa = max(fwidth(r), 1e-4), w = max(vP.z, aa * 1.5), d = abs(r - (1.0 - w * 0.5)) - w * 0.5;
+    float core = 1.0 - smoothstep(-aa, aa, d), halo = exp(-max(d, 0.0) / (w * 1.5 + 0.02)) * smoothstep(1.25, 1.05, r);
+    float fill = (1.0 - smoothstep(1.0 - aa, 1.0, r)) * vA.z * (0.4 + 0.6 * r * r);
+    glow = hot(vCol.rgb, core * 1.5) + vCol.rgb * (halo * 0.25 + fill * 0.5);
+    body = vCol.rgb * 0.25 * core;
+    float key = (1.0 - smoothstep(w * 0.6, w * 0.6 + aa * 1.5, d)) * (1.0 - core);
+    return vec4(0.0, 0.0, 0.0, clamp(core * 0.5 + key * 0.4 + fill * 0.3, 0.0, 0.9));
+  }
   float r = length(q) / 0.9; vec2 dir = q / max(length(q), 1e-4);
   float n = nz(dir * 0.6 + vA.x + r * 0.3).r, n2 = nz(dir * 1.7 + vA.x * 1.3).g;
   float rr = r + (n - 0.5) * vA.y * 0.25;

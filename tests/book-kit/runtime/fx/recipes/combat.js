@@ -9,7 +9,7 @@ const RED = [1, 0.16, 0.06], BLUE = [0.45, 0.6, 1];
 
 // ------------------------------------------------------------------ impacts
 R.blaster_impact = {
-  dur: 1.5, size: 0.8, set: ['combat', 'scifi'], color: RED, books: ['smoke_wisp', 'fireball'],
+  dur: 1.5, size: 0.8, set: ['combat', 'scifi'], color: RED, onSurface: true, books: ['smoke_wisp', 'fireball'],
   build(e) {
     const c = e.color;
     return { layers: [
@@ -18,13 +18,15 @@ R.blaster_impact = {
       glow({ book: 'flare', size: [1.2, 1.6], life: 0.14, color: c, gain: 3, rot: 0, offset: [0, 0.1, 0], min: 1 }),
       glow({ book: 'halo', size: [2, 2.5], life: 0.4, color: c, gain: 0.5, hot: 0 }),
       { type: 'wave', group: 'wave', offset: [0, 0.03, 0], r0: 0.05, r1: 0.7, life: 0.25, color: c, gain: 2, width: 0.07, noise: 1, fill: 0.05 },
-      { book: 'fireball', count: 1, fixed: true, tint: true, offset: [0, 0.15, 0], life: 0.25, till: 0.6, size: [0.2, 0.4], grow: 4, heat: 1.4, gain: 1.3, cover: 0.3, fadeIn: 0.05, soft: 0.1 },
+      { book: 'fireball', count: 1, fixed: true, tint: true, offset: [0, 0.15, 0], life: 0.25, till: 0.6, size: [0.2, 0.4], grow: 4, heat: 1.0, gain: 0.8, cover: 0.3, fadeIn: 0.05, soft: 0.1 },
       // molten spatter
       sparks({ count: 30, speed: [1.5, 10], spread: 1.35, life: [0.2, 0.9], size: [0.025, 0.012], sizeVar: 0.6, stretch: 0.03, drag: 1.5, offset: [0, 0.05, 0], gain: 3, tint: false }),
       sparks({ count: 16, speed: [5, 14], spread: 1.1, life: [0.1, 0.3], size: [0.035, 0.02], temp: 0, color: c, gain: 5, hot: 0.8, gravity: 2, drag: 3, stretch: 0.03 }),
       motes({ count: 10, speed: [0.5, 2.5], spread: 1.2, life: [0.6, 1.4], size: [0.025, 0.01], temp: 0.8, temp1: 0.3, gravity: 1.5, flicker: 0.5, tint: false }),
-      wisp({ group: 'smoke', count: 4, tint: false, life: [1, 1.8], size: [0.15, 0.6], speed: [0.4, 1.4], spread: 0.7, drag: 2, gravity: -0.6, color: [0.2, 0.19, 0.18], opacity: 0.4, offset: [0, 0.15, 0], delay: 0.08 }),
-            { type: 'debris', group: 'debris', count: 6, size: [0.012, 0.03], speed: [2, 6], spread: 1.1, hot: 0.7, cool: 0.8, life: [1.5, 2.5], color: [0.15, 0.14, 0.13] },
+      // a short puff off the wall, then a thin curl rising from the burn
+      wisp({ group: 'smoke', count: 3, tint: false, life: [0.6, 1.1], size: [0.1, 0.42], sizeVar: 0.4, aspect: [0.8, 1.3], speed: [0.8, 2.2], spread: 0.6, drag: 3.5, gravity: -0.5, color: [0.24, 0.23, 0.22], opacity: [0.2, 0.35], from: [0.5, 0.8], erode: 0.5, offset: [0, 0.12, 0], delay: 0.05, soft: 0.1 }),
+      wisp({ group: 'smoke', count: 6, stagger: 0.7, tint: false, life: [0.9, 1.5], size: [0.05, 0.3], sizeVar: 0.3, aspect: [1.1, 1.5], speed: [0.2, 0.5], spread: 0.5, rise: [0.3, 0.6], drag: 1, gravity: -0.7, turb: 1.5, turbF: 3, coherent: true, color: [0.24, 0.23, 0.22], opacity: [0.3, 0.45], from: [0.5, 0.8], erode: 0.45, fadeIn: 0.2, offset: [0, 0.1, 0], delay: 0.1, soft: 0.08 }),
+      { type: 'debris', group: 'debris', count: 6, size: [0.012, 0.03], speed: [2, 6], spread: 1.1, hot: 0.7, cool: 0.8, life: [1.5, 2.5], color: [0.15, 0.14, 0.13] },
       { type: 'mark', group: 'mark', kind: 'blaster_scorch', size: [0.6, 0.8], heat: 1, cool: 2.5 },
       light({ color: c, intensity: 18, range: 8, life: 0.3, offset: [0, 0.5, 0], smoke: 0.3 }),
     ] };
@@ -40,7 +42,7 @@ R.sparks = {
 };
 
 R.impact_metal = {
-  dur: 0.8, size: 0.5, set: 'combat', books: ['smoke_wisp'],
+  dur: 0.8, size: 0.5, set: 'combat', onSurface: true, books: ['smoke_wisp'],
   layers: [
     glow({ size: [0.15, 0.25], life: 0.08, color: [1, 0.6, 0.25], gain: 4, offset: [0, 0.05, 0] }),
     glow({ book: 'burst2', size: [0.3, 0.45], life: 0.07, color: [1, 0.7, 0.4], gain: 4, offset: [0, 0.05, 0] }),
@@ -51,10 +53,10 @@ R.impact_metal = {
   ],
 };
 R.impact_stone = {
-  dur: 1.5, size: 0.5, set: 'combat', books: ['smoke_puff', 'smoke_wisp'],
+  dur: 1.5, size: 0.5, set: 'combat', onSurface: true, books: ['smoke_puff', 'smoke_wisp'],
   layers: [
     glow({ size: [0.12, 0.2], life: 0.05, color: [1, 0.7, 0.4], gain: 3 }),
-    smoke({ count: 7, offset: [0, 0.08, 0], life: [0.6, 1.5], size: [0.08, 0.38], sizeVar: 0.4, speed: [0.5, 7], spread: 0.5, drag: 4.5, gravity: 0.6, color: [0.45, 0.42, 0.38], opacity: 0.5, fadeIn: 0.03, soft: 0.1, from: [0.3, 0.6], erode: 0.35 }),
+    smoke({ count: 7, offset: [0, 0.08, 0], life: [0.6, 1.5], size: [0.08, 0.38], sizeVar: 0.4, speed: [0.5, 7], spread: 0.5, drag: 4.5, gravity: 0.6, color: [0.42, 0.39, 0.35], opacity: 0.4, fadeIn: 0.03, soft: 0.1, from: [0.3, 0.6], erode: 0.35 }),
     wisp({ count: 4, offset: [0, 0.15, 0], life: [1.2, 2], size: [0.25, 0.9], speed: [0.3, 1.2], spread: 1, drag: 2, gravity: 0.3, color: [0.45, 0.42, 0.38], opacity: 0.35 }),
     { type: 'streaks', count: 4, speed: [4, 8], spread: 0.6, life: [0.15, 0.3], width: 0.05, grow: 3, linger: 0.5, drag: 4, color: [0.4, 0.38, 0.35], opacity: 0.6 },
     { book: 'grit', count: 4, lit: true, color: [0.3, 0.28, 0.25], life: [0.4, 0.7], size: [0.1, 0.35], speed: [3, 6], spread: 0.6, gravity: 9.8, drag: 1 },

@@ -97,7 +97,7 @@ export class Lighting {
   }
 
   // Fills `L` with the light arriving at pos.
-  sampleAt(pos, L) {
+  sampleAt(pos, L, facing = null) {
     const e = this.engine, s = this.sample, o = this.override;
     let sunVis = 1, keys = [];
     if (this.useHost || o?.sky || o?.ground || (!e.light && !this.impl.sampleLight)) {
@@ -107,6 +107,8 @@ export class Lighting {
     } else {
       e.lightAt(pos, s); L.sh.set(s.sh); sunVis = s.sun ?? 1; keys = s.keys || [];
     }
+    // Smoke hugging a wall sits in that wall's shadow when the sun is behind it.
+    if (facing) { const d = this.sunDir[0] * facing.x + this.sunDir[1] * facing.y + this.sunDir[2] * facing.z, t = Math.min(1, Math.max(0, (d + 0.25) / 0.35)); sunVis *= 0.1 + 0.9 * t * t * (3 - 2 * t); }
     const g = this.gain;
     for (let i = 0; i < 12; i++) L.sh[i] *= g;
     // Strongest directional source becomes the key; the rest fold into a second light.

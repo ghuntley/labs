@@ -56,6 +56,10 @@ void main() {
     float pulse = 0.8 + 0.4 * n2;
     float core = exp(-d * d * 45.0 / pulse), mid = exp(-d * d * 7.0);
     g = white * core * 1.8 + vCol.rgb * (mid * (0.3 + 1.2 * n * n2 * 2.0) + exp(-d * 3.5) * 0.2) * edge;
+  } else if (st == 8) { // marker line: crisp core, short halo, dark keyline
+    float core = 1.0 - smoothstep(0.2, 0.34, d);
+    g = (vCol.rgb * core * 1.2 + white * (1.0 - smoothstep(0.0, 0.2, d)) * 0.5 + vCol.rgb * exp(-d * 4.0) * 0.3) * edge;
+    a = (1.0 - smoothstep(0.35, 0.6, d)) * 0.45;
   } else { a = 1.0 - smoothstep(0.6, 1.0, d); body = vCol.rgb; }
   float k = vCol.a * smoothstep(0.1, 0.6, vZ);
   float fog = uFog.a > 0.0 ? 1.0 - exp(-uFog.a * vZ) : 0.0;

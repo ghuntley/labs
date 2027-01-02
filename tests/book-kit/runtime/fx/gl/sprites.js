@@ -46,7 +46,7 @@ ${OUT_GLSL}
 vec3 ramp(float t, float r) {
   if (r > 6.5) { // tinted: deep colour at the fringe, white at the core
     vec3 c = vCol.rgb; float m = max(max(c.r, c.g), max(c.b, 1e-3)); c /= m;
-    return c * c * (t * t * 2.2) + c * t * 0.25 + mix(c, vec3(1.0), 0.7) * pow(t, 5.0) * 5.0;
+    return c * c * (t * t * 1.8) + c * t * 0.2 + mix(c, vec3(1.0), 0.6) * pow(t, 6.0) * 3.0;
   }
   return textureLod(uRamp, vec2((clamp(t, 0.0, 1.0) * ${(RAMP_W - 1).toFixed(1)} + 0.5) / ${RAMP_W.toFixed(1)}, (r + 0.5) / ${RAMP_NAMES.length.toFixed(1)}), 0.0).rgb;
 }

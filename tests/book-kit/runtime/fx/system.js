@@ -229,6 +229,7 @@ export class FX {
   // ------------------------------------------------------------ primitives
   mark(kind, o = {}) {
     if (this.o.marks === false) return { remove() {} };
+    if (kind === 'blood' && this.o.blood != null) { if (this.o.blood <= 0) return { remove() {} }; o = { ...o, opacity: (o.opacity ?? 1) * Math.min(1, this.o.blood) }; }
     const p = vec(o.pos), n = vec(o.normal || [0, 1, 0]).normalize();
     const L = o._light || this.light.sampleAt(p, this._ml ||= makeLight());
     const ndl = Math.max(0, L.keyDir[0] * n.x + L.keyDir[1] * n.y + L.keyDir[2] * n.z);
@@ -295,7 +296,7 @@ export class FX {
     return null;
   }
   setWind(w) { this.windOverride = w ? vec(w) : null; if (w) this.windV.copy(this.windOverride); }
-  setLighting(l) { this.light.override = l; this.light.update(0); this.light.sampleAt(this.camPos, this.light.global); for (const e of this.live) this.light.sampleAt(e.lightPos(), e.light); }
+  setLighting(l) { this.light.override = l; this.light.update(0); this.light.sampleAt(this.camPos, this.light.global); for (const e of this.live) e.relight(); }
   setTimeScale(k) { this.timeScale = k; }
   // Restarts the random stream and the clock, for repeatable captures.
   reseed(seed = 1) { this.rand = Rand(seed); this.time = 0; this.clock = 0; this.acc = 0; this.light.flashes = []; this.light.lastWeak = -1; this.light.scanT = -1e9; return this; }
@@ -434,6 +435,32 @@ export class FX {
     const b = this.backend?.stats() || { calls: 0, tris: 0, texMB: 0 };
     let bytes = 0; for (const s of this.sheets.values()) bytes += s.bytes;
     return { effects: this.live.length, particles: this.parts.count, drawn: this.parts.n, debris: this.debris.live.length, marks: this.marks.list.length, lights: this.light.active.length, ...b, downloadKB: Math.round(bytes / 1024), cpuMs: +this.cpuMs.toFixed(3) };
+  }
+  // Moves this service, with everything live, onto the engine that replaces a failed one.
+  async rebuild(next, old = this.engine) {
+    if (this.disposed || next === old) return this;
+    const sys = this.system || this, ids = [...this.packs.keys()];
+    for (const l of this.light.active) { try { this.light.release(l); } catch { l.handle = null; } }
+    try { this.backend?.dispose(); } catch { /* the old device may be gone */ }
+    for (const f of this.fields) f.impl = null;
+    for (const s of this.shells) s.impl = null;
+    this.backend = null;
+    old.remove?.(sys); if (old.services.fx === this) delete old.services.fx;
+    this.engine = this.light.engine = next; this.light.scanT = -1e9; this.screenFx.was = true;
+    if (!this.o.parent) next.scene.add(this.root);
+    this.setTier(next.q);
+    this.backend = (await this.makeBackend?.()) || null;
+    next.services.fx = this; next.add(sys); this.light.ensurePool();
+    if (this.backend) {
+      for (const f of this.fields) this.backend.addField(f);
+      for (const s of this.shells) this.backend.addShell(s);
+      if (this.packs.has('core')) await this.backend.loadCore(this.packs.get('core'));
+      this._trimmed = true;
+      await this.load([...(this.o.load || []), ...ids]);
+      await this.load(this.live.map(e => e.name));
+    }
+    this.light.update(0); this.prepare();
+    return this;
   }
   dispose() {
     if (this.disposed) return;

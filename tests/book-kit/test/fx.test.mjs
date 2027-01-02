@@ -188,3 +188,35 @@ test('immediate drawing lasts one frame; reseed repeats', async () => {
   fx.update(1 / 60); assert.equal(fx.decals.n + fx.ribbons.n, 0);
   fx.reseed(4); const a = fx.spawn('sparks').seed; fx.reseed(4); assert.equal(fx.spawn('sparks').seed, a);
 });
+
+test('blood: 0 suppresses blood marks', async () => {
+  const { fx } = await make({ blood: 0 });
+  fx.mark('blood', { pos: [0, 0, 0] }).remove(); assert.equal(fx.marks.list.length, 0);
+  fx.mark('scorch', { pos: [0, 0, 0] }); assert.equal(fx.marks.list.length, 1);
+});
+
+test('fx survives a backend fallback with its effects', async () => {
+  const { engine, fx } = await make();
+  const fire = fx.spawn('campfire'); fx.weather('rain', 1, { blendS: 0 }); run(fx, 0.2);
+  const next = new Engine({ fixedStep: true, tier: 'medium' });
+  for (const s of [...engine.systems]) await s.rebuild?.(next, engine);
+  engine.dispose();
+  assert.equal(next.services.fx, fx); assert.equal(fx.root.parent, next.scene); assert.ok(fire.alive);
+  assert.equal(fx.q.particles, TIER.medium.particles);
+  const t = fx.time; next.update(1 / 60); assert.ok(fx.time > t);
+});
+
+test('every relative import resolves, so the installer can follow it', () => {
+  const root = new URL('../runtime/fx/', import.meta.url);
+  for (const f of fs.readdirSync(root, { recursive: true })) {
+    if (!f.endsWith('.js')) continue;
+    const u = new URL(f, root);
+    for (const m of fs.readFileSync(u, 'utf8').matchAll(/(?:from|import)\s*\(?\s*['"](\.{1,2}\/[^'"]+)['"]/g)) assert.ok(fs.existsSync(new URL(m[1], u)), `${f} imports ${m[1]}`);
+  }
+});
+
+test('impact smoke on the shaded side of a wall loses the sun', async () => {
+  const { fx } = await make({ lighting: { sunDir: [0, 0.3, -1], sunColor: [1, 1, 1], sunIntensity: 3 } });
+  const lit = fx.spawn('impact_stone', { pos: [0, 1, 0], normal: [0, 0, -1] }), dark = fx.spawn('impact_stone', { pos: [0, 1, 0], normal: [0, 0, 1] });
+  assert.ok(lit.light.key[0] > 1 && dark.light.key[0] < lit.light.key[0] * 0.2);
+});

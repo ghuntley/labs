@@ -138,7 +138,7 @@ export class Effect {
   begin() {
     if (this.started) return; this.started = true;
     this.track(); this.prev.copy(this.pos);
-    this.fx.light.sampleAt(this.lightPos(), this.light);
+    this.relight();
     const q = this.fx.q;
     for (const L of this.recipe.layers || []) {
       if (L.min != null && q.detail < L.min) continue;
@@ -151,6 +151,7 @@ export class Effect {
     const warm = this.o.prewarm ?? this.recipe.prewarm;
     if (warm && this.loop) this.warm(Math.min(TUNE.prewarmMaxS, warm === true ? this.warmTime() : warm));
   }
+  relight() { this.fx.light.sampleAt(this.lightPos(), this.light, this.recipe.onSurface && this.o.normal ? this.normal : null); }
   lightPos() { return _v.copy(this.pos).addScaledVector(this.dir, Math.min(this.size, 3) * 0.5); }
   warmTime() { let t = 0; for (const s of this.layers) if (s.L.rate) t = Math.max(t, maxOf(s.L.life, 1)); return t; }
   warm(t) {
@@ -173,7 +174,7 @@ export class Effect {
     this.env = fin * this.fade;
     this.alpha = this.opacity;
     if (this.fx.time - this.light.t > TUNE.lightRefreshS * (this.follow ? 0.5 : 2) || this.fx.time < this.light.t) {
-      if (this.fx.lightBudget-- > 0) this.fx.light.sampleAt(this.lightPos(), this.light);
+      if (this.fx.lightBudget-- > 0) this.relight();
     }
     // far loops idle
     const far = this.loop && !this.recipe.noCull && this.prio <= 0 && this.pos.distanceToSquared(this.fx.camPos) > (TUNE.cullDistanceM + this.size * 30) ** 2;
@@ -327,9 +328,9 @@ export class Effect {
     p.gain = (L.gain ?? 1) * this.intensity; p.cover = L.cover ?? -1;
     p.add = L.additive ?? 1; p.lit = L.lit ? 1 : 0; p.extra = L.hot ?? 0.5;
     if (book.fallback && vol === false && book.stand) { p.lit = book.stand === 'lit' ? 1 : 0; if (book.stand === 'fire') { p.temp = 0.7; p.temp1 = 0.3; } }
-    if (L.temp) { p.temp = R.val(L.temp); p.temp1 = L.temp1 ?? p.temp * 0.4; p.ramp = Math.max(0, RAMP_NAMES.indexOf(L.ramp || 'fire')); }
+    if (L.temp || (L.ramp && !vol)) { p.temp = R.val(L.temp, 0.85); p.temp1 = L.temp1 ?? p.temp * 0.4; p.ramp = Math.max(0, RAMP_NAMES.indexOf(L.ramp || 'fire')); }
     this.tint(p, L);
-    if (L.temp && this.tinted && this.color && L.tint !== false) { p.temp = 0; p.gain *= 1.5; }
+    if ((L.temp || (L.ramp && !vol)) && this.tinted && this.color && L.tint !== false) { p.temp = 0; p.gain *= 1.5; }
     if (book.stand === 'fire' && !(this.tinted && this.color)) { p.r = p.g = p.b = 1; p.a *= 0.8; }
     else if (book.stand === 'fire') { p.temp = 0; p.gain *= 2; }
     p.collide = COLLIDE[L.collide || 'none'] || 0; p.bounce = L.bounce ?? 0.35;

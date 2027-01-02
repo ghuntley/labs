@@ -8,7 +8,7 @@ import { sat } from './util.js';
 // Per vertex: pos.xyz, u, v, r, g, b, a, style, additive, seed.  style: 0 glow, 1 core+glow, 2 soft band,
 // 3 energy (scrolling noise), 4 slash, 5 smoke, 6 beam.
 export const RIB = 12;
-export const RSTYLE = { glow: 0, bolt: 1, band: 2, energy: 3, slash: 4, smoke: 5, beam: 6, solid: 7 };
+export const RSTYLE = { glow: 0, bolt: 1, band: 2, energy: 3, slash: 4, smoke: 5, beam: 6, solid: 7, line: 8 };
 
 export class Ribbons {
   constructor(max) { this.resize(max); this.cam = [0, 0, 0]; this.px = 0.001; this.gain = 1; }
