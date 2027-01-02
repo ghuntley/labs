@@ -485,7 +485,11 @@ async function boot() {
   try { V = app.V = await createView($('scene'), { tier: wantTier(), capture: CAPTURE, settings: prefs, audio, sets: SETS }); }
   catch (e) { console.error(e); return fatal('The Matrix needs WebGL 2. Try a current browser with hardware acceleration turned on.'); }
   $('scene').dataset.quality = V.R.tier;
-  $('scene').addEventListener('webglcontextlost', e => { e.preventDefault(); fatal('The graphics context was lost. Your progress is saved, so reload to carry on.'); });
+  // Phones drop the context under memory pressure or in the background. Wait for it to return.
+  let lostT = 0;
+  const giveUp = () => { clearTimeout(lostT); lostT = setTimeout(() => { if (!V.R.contextLost) return; if (document.hidden) return giveUp(); fatal('The graphics context was lost. Your progress is saved, so reload to carry on.'); }, 6000); };
+  $('scene').addEventListener('webglcontextlost', e => { e.preventDefault(); if (CAPTURE || !('contextLost' in V.R)) return fatal('The graphics context was lost. Your progress is saved, so reload to carry on.'); autosave(app.g); pause(); giveUp(); });
+  $('scene').addEventListener('webglcontextrestored', () => { clearTimeout(lostT); if (app.screen === 'error') location.reload(); });
   dev = app.dev = new Devices($('scene'), prefs); dev.bindTouch($('touch'));
   hud = app.hud = new Hud(V, dev, prefs); hud.instant = QUICK || CAPTURE;
   live = app.live = new Live({ status: netLabel, emote: (n, t) => { hud.feed(`${n}: ${t}`); sfx('beep'); } });
