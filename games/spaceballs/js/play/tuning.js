@@ -108,35 +108,33 @@ export const FEEL = {
   },
 
   balance: {
-    durS: 12, speedMps: 1.8, gustK: 0.9, tipK: 0.85, leanK: 3.4, dragPerS: 1.7,
-    gustMinS: 1.0, gustMaxS: 2.0, warnS: 0.6, steadyS: 1.2, steadyCoolS: 4, edgeK: 0.75, graceS: 0.35,
+    speedMps: 1.8, gustK: 1.15, tipK: 1.0, leanK: 3.4, dragPerS: 1.6,
+    firstGustS: 1.2, gustMinS: 0.9, gustMaxS: 1.8, warnS: 0.6, steadyS: 1.0, steadyCoolS: 5, edgeK: 0.7, graceS: 0.3,
   },
 
   sneak: {
-    speedK: 0.8, rangeM: 9, fovRad: 1.1, bumpM: 1.1, fillPerS: 1.0, drainPerS: 0.45, graceS: 0.35,
-    freezeS: 3.5, freezeFillPerS: 0.5, distractS: 3, distractCoolS: 5, goalRM: 1.8, botPatienceS: 5,
+    fillPerS: 1.0, drainPerS: 0.45, graceS: 0.35,
+    freezeS: 4, distractS: 3.5, distractCoolS: 5, botPatienceS: 5,
   },
 
-  search: {
-    rM: 2, scanRM: 25, glintEveryS: 4, hintAfterS: 25, pingCoolS: 3,
-  },
+  search: { glintEveryS: 4, hintAfterS: 25, pingCoolS: 3 },
 
   run: {
-    speedMps: 6.5, widthM: 2, steerMps: 6.5, accelS: 0.08,
-    jumpM: 1.25, jumpUpS: 0.32, fallK: 1.5, cutK: 0.55, coyoteS: 0.1, bufferS: 0.15,
-    slideS: 0.65, hitHalfM: 0.75, pickHalfM: 1.2, slowS: 0.7, slowK: 0.55, boostS: 1.2, boostK: 1.3,
+    widthM: 2, steerMps: 6.5, accelS: 0.08,
+    jumpM: 1.3, jumpUpS: 0.32, fallK: 1.5, coyoteS: 0.1, bufferS: 0.15,
+    slideS: 0.7, hitHalfM: 0.75, pickHalfM: 1.2, slowS: 0.7, slowK: 0.55, boostS: 1.2, boostK: 1.25,
     camBackM: 5.2, camUpM: 2.7, fovDeg: 60,
   },
 
-  scrub: { ratePerS: 0.3, fastK: 1.8, rampS: 1.2, tolK: 0.04, magnetPerS: 3 },
+  scrub: { fastK: 1.8, rampS: 1.2, magnetPerS: 3 },
   keypad: { repeatDelayS: 0.25, repeatS: 0.11 },
-  steps: { holdS: 0.9, mashN: 6, mashDecayPerS: 0.3, tapS: 1.3, rM: 2, gapS: 0.25 },
+  steps: { holdS: 0.9, mashN: 6, mashDecayPerS: 0.3, tapS: 1.4 },
 
   tug: { perPress: 0.05, holdPerS: 0.36, pushPerS: 0.2, maxGainPerS: 0.36, surgeEveryS: 3, surgeWarnS: 0.8, surgeK: 1.8, maxS: 14, startK: 0.4 },
-  stash: { timeS: 30, rM: 1.7, carry: 2, throwM: 7, peekEveryS: 9, peekWarnS: 1.5, peekS: 2 },
-  herd: { fleeM: 3.6, fleeMps: 3.4, wanderMps: 0.8, penRM: 3, callRM: 9, callS: 4, callCoolS: 4, timeS: 75 },
-  scan: { lockS: 1.0, rNdc: 0.16, stickPerS: 1.4, decayPerS: 0.7, pingCoolS: 2.5 },
-  mash: { perPress: 0.07, decayPerS: 0.22, holdPerS: 0.5 },
+  stash: { timeS: 30, rM: 1.7, carry: 2, throwM: 7, peekEveryS: 9, peekWarnS: 1.6, peekS: 2 },
+  herd: { fleeM: 3.6, fleeMps: 3.4, wanderMps: 0.8, penRM: 3, callRM: 9 },
+  scan: { lockS: 0.9, decayPerS: 0.7, pingCoolS: 2.5 },
+  mash: { perPress: 0.07, decayPerS: 0.22 },
 };
 
 // Switches for individual patterns.

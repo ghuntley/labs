@@ -2,6 +2,8 @@
 import { flyView } from './view/fly.js';
 import * as A from './view/action.js';
 import * as K from './view/skill.js';
+import * as T from './view/trek.js';
+import * as P from './view/panel.js';
 import { skin, overlay } from './view/hud.js';
 
 // Panels get their drawing here, since the simulation cannot draw.
@@ -20,4 +22,15 @@ export const views = {
   tug: entry(A.tugView, A.tugDraw),
   rhythm: entry(K.rhythmView, K.rhythmDraw),
   focus: entry(K.focusView, K.focusDraw),
+  balance: entry(T.balanceView, T.balanceDraw),
+  run: entry(T.runView, T.runDraw),
+  sneak: entry(T.sneakView, T.sneakDraw),
+  search: entry(T.searchView, T.searchDraw),
+  stash: entry(T.stashView, T.stashDraw),
+  herd: entry(T.herdView, T.herdDraw),
+  scrub: entry(null, P.scrubDraw),
+  keypad: entry(P.keypadView),
+  steps: entry(P.stepsView, P.stepsDraw),
+  scan: entry(P.scanView, P.scanDraw),
+  mash: entry(P.mashView, P.mashDraw),
 };

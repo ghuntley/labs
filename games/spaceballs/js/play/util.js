@@ -67,6 +67,7 @@ export function activity(def) {
     if (s.slowed) { g.slow = 1; g.slowN = (g.slowN || 0) + 1; }
     if (s.qte && g.qte === s.qte) g.qte = null;
     if (s.posted) g.post(s.posted, 0.3);
+    if (s.clock?.own && g.timer === s.clock) g.timer = null;
     def.end?.call(A, g, s, r);
     if (r === 'perfect' || r === 'good' || r === 'ok') g.playFails = null;
   };
@@ -104,6 +105,7 @@ export function done(g, s, k, o = {}) {
   s.score01 = clamp(k, 0, 1);
   const d = o.t ?? FEEL.outroS;
   s.marks = []; s.reticle = null; g.prompt = null; if (s.qte && g.qte === s.qte) g.qte = null;
+  if (s.clock?.own && g.timer === s.clock) g.timer = null;
   if (o.sfx !== null) g.sfx(o.sfx || (k >= 0.85 ? 'perfect' : k >= 0.55 ? 'good' : 'accept'), { vol: 0.6 });
   if (k >= 0.85 && o.crowd !== false) crowd(g, s, 'applause', 0.45, true);
   o.fn?.();
@@ -114,6 +116,7 @@ export function done(g, s, k, o = {}) {
 // The take is blown. Shows the mishap, then the director calls cut.
 export function blow(g, s, why, fn) {
   if (s.cutT !== null && s.cutT !== undefined) return true;
+  if (s.clock?.own && g.timer === s.clock) g.timer = null;
   s.cutWhy = s.o.fail || why;
   say(g, s, 'fail');
   if (g.quick || !SWITCH.blooper || !s.q) { stopLoops(s); g.playFails = { scene: g.sceneI, n: retakes(g) + 1 }; g.fail(s.cutWhy); return true; }
@@ -315,3 +318,47 @@ export function restore(k, o = {}) {
 }
 export const up = (p, h) => v3(p.x, p.y + h, p.z);
 export const angle = (a, b) => Math.abs(wrap(a - b));
+
+// ------------------------------------------------------------ helpers for the walking games
+// Pull the follow camera back for games played on foot.
+export function walkCam(g, s, D) {
+  const o = s.o; if (o.keepCam || o.cam === false) return;
+  const base = { ...(g.heroCam || {}) }, tight = g.set.room && base.dist && base.dist < 3.5;
+  const room = g.set.room, cap = room ? Math.max(3.5, (room[4] - room[1]) * 1.1) : 99;
+  s.camO = { ...base, dist: tight ? base.dist + 0.5 : Math.max(base.dist || 0, Math.min(D.dist, cap)), pitch: tight ? base.pitch ?? 0.2 : D.pitch, fov: base.fov || D.fov || 55, ...(o.cam || {}), blend: 0.5 };
+  if (!base.fixed && !base.yawRange && o.cam?.yaw === undefined) delete s.camO.yaw;
+  g.cam.follow(s.camO);
+}
+export function walkCamEnd(g, s) { if (s.camO && g.cam.opt === s.camO && g.cam.mode === 'follow') { const c = { ...(g.heroCam || {}) }; if (!c.fixed && !c.yawRange) delete c.yaw; g.cam.follow({ ...c, blend: 0.6 }); } }
+// A point resting on the floor.
+export function onFloor(g, t) { const p = g.spot(t); return { x: p.x, y: g.set.floor === null ? p.y : g.world.ground(p.x, p.z, p.y + 0.5), z: p.z, yaw: p.yaw }; }
+// Open floor scattered around a centre, spread apart and reachable from `from`.
+export function scatter(g, c, n, r0, r1, o = {}) {
+  const out = [], from = o.from || c, gap = o.gap || 2.5;
+  for (let tries = 0; out.length < n && tries < n * 60; tries++) {
+    const relax = tries > n * 30 ? 0.5 : 1, a = g.rand() * 6.283, d = g.rand.range(r0, r1) * (tries > n * 40 ? 0.6 : 1), x = c.x + Math.sin(a) * d, z = c.z + Math.cos(a) * d;
+    const y = g.world.ground(x, z, c.y + 0.5);
+    if (g.world.blocked(x, z, o.r || 0.6, y) || Math.abs(y - c.y) > 1.5 && !g.set.terrain) continue;
+    if (out.some(q => Math.hypot(q.x - x, q.z - z) < gap * relax) || (o.avoid || []).some(q => flat(q, { x, z }) < gap)) continue;
+    const P = g.world.path(from, { x, y, z }); if (P.length === 1 && g.world.cols.length && !g.world.clearWalk(from, { x, y, z })) continue;
+    out.push({ x, y, z });
+  }
+  while (out.length < n) { const q = open(g, [c.x + (out.length % 3 - 1), c.y, c.z + 1 + out.length * 0.5]); out.push({ x: q.x, y: q.y, z: q.z }); }
+  return out;
+}
+// Rough size of the playable floor.
+export function roomSize(g) { const b = g.world.bounds; return Math.min(b[2] - b[0], b[3] - b[1]); }
+export function prompt(g, label, at, b = 'a') { if (!label) { g.prompt = null; return; } if (g.prompt?.label !== label || g.prompt.at !== at || g.prompt.b !== b) g.prompt = { label, at, b }; }
+// A countdown shown in the engine's timer. Returns seconds left.
+export function clock(g, s, total, label = '') {
+  if (!s.clock) { if (g.timer) s.clock = { left: total, total, label, own: false }; else { s.clock = g.timer = { left: total, total, label, own: true, stop() {}, end() { if (g.timer === this) g.timer = null; } }; } }
+  s.clock.left = Math.max(0, total - s.t);
+  if (s.clock.left < 5.5 && s.clock.left > 0 && gate(s, 'clockTick', 1)) g.sfx('tick', { vol: 0.5, rate: 1 + (5 - s.clock.left) * 0.06 });
+  return s.clock.left;
+}
+// Dragging with a mouse or finger, turned into a stick.
+export function dragStick(s, I, dt, k = 8) {
+  s.dragX = I.lx ? clamp((s.dragX || 0) + I.lx * k, -1, 1) : damp(s.dragX || 0, 0, 6, dt);
+  return Math.abs(s.dragX) > 0.05 ? s.dragX : 0;
+}
+export const lookOf = g => `${typeof g.look === 'string' ? g.look : g.look?.base || ''} ${g.setId} ${g.set.amb || ''}`;

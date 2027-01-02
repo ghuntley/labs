@@ -56,3 +56,23 @@ test('portrait screens and odd flight paths', async () => {
   ok(await run('fly', { path: [[0, 0, 0], [200, 50, 400], [-100, 0, 800], [300, -80, 1200]], foes: 4 }, { set: 'space', game: { aspect: 0.46 } }), 'winding flight');
   ok(await run('fly', { model: 'mercedes', len: 600, speed: 40, box: [8, 5] }, { set: 'space' }), 'small craft');
 });
+
+for (const [name, [set, spots, near]] of Object.entries(rooms)) {
+  const R = { set: name, sets: { [name]: set } };
+  test(`walking games finish in a ${name} set`, async () => {
+    ok(await run('sneak', { to: spots[1], guards: [{ at: near, sweep: 1 }, { path: [spots[0], spots[2]] }] }, R), 'sneak');
+    ok(await run('sneak', { preset: 'disguise', to: spots[1], guards: [{ at: spots[0], sweep: 1.2 }] }, R), 'disguise');
+    ok(await run('search', { items: [...spots, { at: near, decoy: true }], scan: true }, R), 'search');
+    ok(await run('search', { style: 'comb' }, R), 'generated search');
+    ok(await run('stash', { items: spots, to: near }, R), 'stash');
+    ok(await run('stash', { n: 4, watcher: 'officer' }, R), 'generated stash');
+    ok(await run('herd', { n: 4 }, R), 'herd');
+    ok(await run('herd', { n: 4, mode: 'drive' }, R), 'drive');
+    ok(await run('steps', { walk: true, steps: spots.map(at => ({ label: 'Go', at })) }, R), 'steps');
+    ok(await run('run', { path: [set.marks.start, near, spots[0]], obstacles: 4 }, R), 'run');
+    ok(await run('balance', { style: 'luggage', path: [near, spots[0]], speed: 3 }, R), 'balance');
+  });
+}
+test('the autopilot gets past a guard who never looks away', async () => {
+  ok(await run('sneak', { to: [0, 0], guards: [{ at: [0, 0, 2, Math.PI], range: 12, fov: 2 }] }), 'blocked');
+});
