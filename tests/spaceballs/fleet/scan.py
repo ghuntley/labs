@@ -137,6 +137,28 @@ def decimate(P, N, UV, I, target):
     return V[T3.ravel()[fi]], CN[fi], CU[fi], iv.ravel().reshape(-1, 3)
 
 
+def thin(P, N, UV, I, target, grow=1.6, seed=1):
+    """Lighten foliage by dropping whole leaves and cards and enlarging those kept."""
+    if len(I) <= target * 1.1: return P, N, UV, I
+    ext = np.ptp(P, 0).max()
+    _, inv = np.unique(np.round(P / (ext * 1e-5)).astype(np.int64), axis=0, return_inverse=True); inv = inv.ravel(); F = inv[I]
+    lab = np.arange(inv.max() + 1)
+    while True:
+        m = lab[F].min(1); new = lab.copy(); np.minimum.at(new, lab[F].ravel(), np.repeat(m, 3)); new = new[new]
+        if np.array_equal(new, lab): break
+        lab = new
+    _, isl, cnt = np.unique(lab[F[:, 0]], return_inverse=True, return_counts=True); isl = isl.ravel()
+    if len(cnt) < 8: return decimate(P, N, UV, I, target)
+    r = np.random.default_rng(seed); order = r.permutation(len(cnt))
+    keep = np.zeros(len(cnt), bool); keep[order[np.cumsum(cnt[order]) <= target]] = True
+    if not keep.any(): keep[order[0]] = True
+    k = min(grow, (len(I) / cnt[keep].sum()) ** .4)
+    sel = keep[isl]; T3 = I[sel]; vi, nv = np.unique(T3, return_inverse=True); vi_isl = np.zeros(len(P), np.int64); vi_isl[T3.ravel()] = np.repeat(isl[sel], 3)
+    Q = P[vi].copy(); L_ = vi_isl[vi]; c = np.zeros((len(cnt), 3)); w = np.bincount(L_, minlength=len(cnt))[:, None]
+    np.add.at(c, L_, Q); c /= np.maximum(w, 1)
+    return c[L_] + (Q - c[L_]) * k, N[vi], UV[vi], nv.reshape(-1, 3)
+
+
 # ------------------------------------------------------------------ props
 _mem = {}
 
@@ -151,9 +173,9 @@ def _alpha(src, cpath):
     return _get(e[fmt]['url'], f'{CACHE}/models/{src}/textures/{pick[0]}.{fmt}')
 
 
-def load(src, tris=1200, only=None, drop=None, ry=0, origin='base', glass=False, cut=None):
+def load(src, tris=1200, only=None, drop=None, ry=0, origin='base', glass=False, cut=None, leaves=False):
     """-> list of pieces {P, N, UV, I, C, metal, tex} in metres, standing on y=0."""
-    key = hashlib.md5(repr((src, tris, only, drop, ry, origin, glass, cut, 3)).encode()).hexdigest()[:12]
+    key = hashlib.md5(repr((src, tris, only, drop, ry, origin, glass, cut, 3) + (('leaves2',) if leaves else ())).encode()).hexdigest()[:12]
     if key in _mem: return _mem[key]
     cp = f'{CACHE}/models/{src}/lod-{key}.pkl'
     if os.path.exists(cp): _mem[key] = pickle.load(open(cp, 'rb')); return _mem[key]
@@ -170,7 +192,10 @@ def load(src, tris=1200, only=None, drop=None, ry=0, origin='base', glass=False,
         m = mats[mi]; off = np.cumsum([0] + [len(p['P']) for p in ps[:-1]])
         P, N, UV = (np.concatenate([p[k] for p in ps]) for k in 'P N UV'.split()); I = np.concatenate([p['I'] + o for p, o in zip(ps, off)])
         UV = UV - np.floor(UV.min(0) + .02)
-        P, N, UV, I = decimate(P, N, UV, I, max(24, int(tris * len(I) / total)))
+        goal = max(24, int(tris * len(I) / total))
+        if leaves and m['mode'] != 'OPAQUE': P, N, UV, I = thin(P, N, UV, I, goal)
+        elif leaves: P, N, UV, I = decimate(*thin(P, N, UV, I, goal * 3, 1.2), goal)
+        else: P, N, UV, I = decimate(P, N, UV, I, goal)
         if not len(I): continue
         tex = dict(src=src, c=m['c'], n=m['n'], arm=m['arm'], col=m['col'][:3], rough=m['rough'], metal=m['metal'], a=None)
         if m['c'] and (cut or (cut is None and m['mode'] != 'OPAQUE')) and not isg(m): tex['a'] = _alpha(src, m['c'])
@@ -186,13 +211,13 @@ def load(src, tris=1200, only=None, drop=None, ry=0, origin='base', glass=False,
 
 
 def prop_size(src, **k):
-    A = np.concatenate([o['P'] for o in load(src, **{a: b for a, b in k.items() if a in ('tris', 'only', 'drop', 'ry', 'origin', 'glass', 'cut')})])
+    A = np.concatenate([o['P'] for o in load(src, **{a: b for a, b in k.items() if a in ('tris', 'only', 'drop', 'ry', 'origin', 'glass', 'cut', 'leaves')})])
     return A.max(0) - A.min(0)
 
 
-def prop(m, src, p=(0, 0, 0), yaw=0, s=1, tris=1200, res=256, tint='#ffffff', fit=None, h=None, rot=None, lo=.3, metal=None, sat=1., gain=1., **k):
+def prop(m, src, p=(0, 0, 0), yaw=0, s=1, tris=1200, res=256, tint='#ffffff', fit=None, h=None, rot=None, lo=.3, metal=None, sat=1., gain=1., warp=None, tone=None, **k):
     """Place a scanned prop. `fit` scales its longest side, `h` its height, to that many metres.
-    `sat` and `gain` adjust the scanned colour. Returns the placed size."""
+    `sat` and `gain` adjust the scanned colour. `tone` recolours it so its mean matches that colour. `leaves` thins foliage card by card. `warp(P)` reshapes it before placing. Returns the placed size."""
     import mk
     pieces = load(src, tris if m.hi else max(40, int(tris * lo)), **k)
     A = np.concatenate([o['P'] for o in pieces]); size = A.max(0) - A.min(0)
@@ -202,16 +227,27 @@ def prop(m, src, p=(0, 0, 0), yaw=0, s=1, tris=1200, res=256, tint='#ffffff', fi
     reg = m.scans if hasattr(m, 'scans') else None
     if reg is None: reg = m.scans = {}
     for o in pieces:
+        P, N = o['P'], o['N']
+        if warp is not None:
+            e = max(np.ptp(P, 0).max() * 1e-3, 1e-5); Q = warp(P.copy())
+            J = np.stack([(warp(P + d) - Q) / e for d in np.eye(3) * e], 2) + np.eye(3) * 1e-4
+            N = mk.unit(np.einsum('nji,nj->ni', np.linalg.inv(J), N)); P = Q
         if o['glass']:
-            m.add(mk.G(o['P'], o['N'], o['UV'], o['I']), mk.glass('#20262a'), M); continue
+            m.add(mk.G(P, N, o['UV'], o['I']), mk.glass('#20262a'), M); continue
         t = dict(o['tex'], res=res, sat=sat, gain=gain, col=[float(a * b) for a, b in zip(o['tex']['col'], mk.rgb(tint) ** 2.2)])
         tk = repr((t['c'], t['arm'], t['n'], tuple(t['col']), sat, gain, t['a']))
+        if tone: t['tone'] = [float(v) for v in mk.rgb(tone) ** 2.2]; tk += tone
         if tk not in reg: reg[tk] = t
         else: reg[tk]['res'] = max(reg[tk]['res'], res)
         mt = mk.Mat('paint', tint, .5, 0, wear=0, grime=.1, tile=1, kind='cut' if t['a'] else 'scan'); mt.scan = tk
-        C = np.ones((len(o['P']), 4)); C[:, :3] = np.clip(o['C'] * gain ** .45, 0, 1)  # only a light baker reads this
-        g = mk.G(o['P'], o['N'], o['UV'], o['I'], None, C)
-        if o['two'] and t['a']: g = g.two()
+        C = np.ones((len(o['P']), 4)); C[:, :3] = mk.rgb(tone) if tone else np.clip(o['C'] * gain ** .45, 0, 1)  # only a light baker reads this
+        g = mk.G(P, N, o['UV'], o['I'], None, C)
+        if o['two'] and t['a']:
+            if k.get('leaves'):
+                # foliage shades as one soft mass: normals lean outward from its heart on both faces
+                ctr = (A.min(0) + A.max(0)) / 2 - (0, size[1] * .25, 0); out = mk.unit(o['P'] - ctr + (0, size[1] * .3, 0))
+                Nf = mk.unit(N * .35 + out); g = mk.cat([mk.G(P, Nf, o['UV'], o['I'], None, C), mk.G(P, Nf, o['UV'], o['I'][:, ::-1], None, C)])
+            else: g = g.two()
         w = m.add(g, mt, M, uvoff=(0, 0))
         if w is not None and len(w.P):
             w.UV = o['UV'].copy() if len(w.P) == len(o['UV']) else np.concatenate([o['UV'], o['UV']])
@@ -275,8 +311,19 @@ def _maps(t, res):
         if '_arm' in t['arm']: c = c * (.5 + .5 * a[..., :1])
     else: r = np.full((res, res), t['rough'], np.float32); mt = np.full((res, res), t['metal'], np.float32)
     n = im(t['n'])[..., :2] if t['n'] else np.full((res, res, 2), .5, np.float32)
-    g = (c * [.3, .6, .1]).sum(-1, keepdims=True); c = np.clip((g + (c - g) * t.get('sat', 1)) * t.get('gain', 1), 0, 1)
     al = im(t['a'], 'L') if t.get('a') else None
+    g = (c * [.3, .6, .1]).sum(-1, keepdims=True); c = g + (c - g) * t.get('sat', 1)
+    if t.get('tone'):
+        w = (al > .5) if al is not None and (al > .5).any() else np.ones(c.shape[:2], bool)
+        c = c * (np.array(t['tone'], np.float32) / np.maximum(c[w].mean(0), 1e-4))
+    c = np.clip(c * t.get('gain', 1), 0, 1)
+    if al is not None:
+        # carry colour out under the cut edge so that smaller mips do not darken
+        from scipy import ndimage
+        w = (al > .4).astype(np.float32)
+        if 0 < w.mean() < 1:
+            idx = ndimage.distance_transform_edt(w < .5, return_distances=False, return_indices=True); c = c[idx[0], idx[1]]
+        al = np.clip(al * 1.25, 0, 1)
     return c, n, r, mt, al
 
 

@@ -38,7 +38,7 @@ const shots = {
 const sky = s => ({ sky: s, noSky: false, fogSky: 0, flare: 0, rays: 0, dens: 0.0004, fogStart: 30 });
 
 export const rv = {
-  look: { base: 'rv', sat: 0.95 }, amb: 'rv', env: { ...sky('space'), neb1: [0.02, 0.025, 0.05], neb2: [0.03, 0.02, 0.04] }, outside: 'space',
+  look: 'rv', amb: 'rv', env: { ...sky('space'), neb1: [0.02, 0.025, 0.05], neb2: [0.03, 0.02, 0.04] }, outside: 'space',
   bounds: [-1.6, -5.2, 1.6, 3.9], room: [-1.5, 0.2, -5.0, 1.5, 2.3, 4.6],
   cam: { dist: 2.6, height: 1.5, shoulder: 0.2, pitch: 0.15 }, place: { ground: 0x5e4c3a, age: 0.6 },
   walls, marks, props, shots,
