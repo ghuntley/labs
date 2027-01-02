@@ -492,7 +492,7 @@ export class Game {
     Object.assign(this.ui, { game: s, buttons: def.buttons || ['use'], labels: def.labels || null });
     this.input.cx = this.input.cy = 0; def.init?.(s, this);
     return this.job((dt, j) => { s.t = j.t; if (!this.auto) this.input.steer(dt); const r = def.update(s, dt, this, this.input); return r === undefined || r === null || r === false ? false : { v: r }; },
-      { kind: 'minigame', real: def.real, bot: (i, j) => (def.bot ? def.bot(s, i, this, this.rdt || TUNE.stepSec) : j.t > 0.5 && j.stop(def.result ?? true)),
+      { kind: 'minigame', real: def.real, voice: def.voice, bot: (i, j) => (def.bot ? def.bot(s, i, this, this.rdt || TUNE.stepSec) : j.t > 0.5 && j.stop(def.result ?? true)),
         end: () => { def.end?.(s, this); Object.assign(this.ui, { game: null, buttons: null, labels: null, use: null }); this.control = before; for (const b of def.buttons || ['use']) this.input.release(b); } });
   }
   // Shared mechanics from play/.
