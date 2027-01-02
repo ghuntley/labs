@@ -1,0 +1,12 @@
+{"w": 150, "h": 180, "n": 6, "rows": [
+{"cast": "shrek", "on": false},
+{"cast": "shrek"},
+{"cast": "fiona", "on": false},
+{"cast": "fiona"},
+{"cast": "artie", "base": "fight_idle", "on": false},
+{"cast": "artie", "base": "fight_idle"},
+{"cast": "townsman", "base": "cheer", "on": false},
+{"cast": "townsman", "base": "cheer"},
+{"cast": "cinderella", "base": "dance", "on": false},
+{"cast": "cinderella", "base": "dance"}
+]}

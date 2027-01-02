@@ -1,0 +1,12 @@
+{"w": 150, "h": 180, "n": 6, "rows": [
+{"cast": "charming", "say": {"emo": "proud", "int": 0.8}, "on": false},
+{"cast": "charming", "say": {"emo": "proud", "int": 0.8}},
+{"cast": "fiona", "say": {"emo": "angry", "int": 0.9}, "on": false},
+{"cast": "fiona", "say": {"emo": "angry", "int": 0.9}},
+{"cast": "artie", "say": {"emo": "nervous", "int": 0.8}, "on": false},
+{"cast": "artie", "say": {"emo": "nervous", "int": 0.8}},
+{"cast": "shrek", "say": {"emo": "neutral", "int": 0.8}, "on": false},
+{"cast": "shrek", "say": {"emo": "neutral", "int": 0.8}},
+{"cast": "townswoman", "say": {"emo": "excited", "int": 0.9}, "on": false},
+{"cast": "townswoman", "say": {"emo": "excited", "int": 0.9}}
+]}

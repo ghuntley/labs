@@ -20,6 +20,10 @@ FAMILY = {
     'gold': ('gold', {}),
     'iron': ('iron', {'wear': 0.4}),
     'rope': ('rope', {}),
+    'gilt': ('gold', {'emit': '#ffb040', 'emitK': 0.2, 'rough': 0.32, 'rim': 0.6}),
+    'glow': ('emissive', {'tint': '#ffd070', 'emitK': 1.2}),
+    'bark': ('bark', {'moss': 0.35, 'scale': 0.6}),
+    'leaf': ('leaves', {'tint': '#d8e0c8', 'double': True, 'carve': False, 'pom': False, 'scale': 0.5}),
 }
 
 
