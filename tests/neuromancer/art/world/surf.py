@@ -55,7 +55,24 @@ def info(name):
         _ii[name] = json.load(open(f'{IMG}/{name}.json')); return _ii[name]
     return tex.info(name)
 def small(name): return np.load(f'{IMG}/{name}.npy') if is_image(name) else tex.small(name)
-def maps(name): return {k: v.astype(np.float32) for k, v in (np.load(f'{IMG}/{name}.npz') if is_image(name) else tex.layer(name)).items()}
+def maps(name):
+    if is_image(name) and not os.path.exists(f'{IMG}/{name}.npz'): return unship(name)
+    return {k: v.astype(np.float32) for k, v in (np.load(f'{IMG}/{name}.npz') if is_image(name) else tex.layer(name)).items()}
+
+def unship(name):
+    """Recover the maps of a picture from the files the game ships, for a cache seeded without them."""
+    import cv2
+    i = info(name); base = f'{OUT}/tex/{name}'; W, H = i['w'], i['h']
+    up = lambda a: cv2.resize(a, (W, H), interpolation=cv2.INTER_CUBIC)
+    c = load_img(base + '.webp', 'RGBA'); M = dict(c=c[..., :3].copy(), n=np.zeros((H, W, 2), np.float32), r=np.full((H, W), i['r'], np.float32), m=np.full((H, W), i['m'], np.float32))
+    if i.get('cut'): M['o'] = c[..., 3].copy()
+    if os.path.exists(base + '_n.webp'):
+        n = up(load_img(base + '_n.webp')); M['n'] = n[..., :2] * 2 - 1; M['r'] = n[..., 2].copy()
+    if os.path.exists(base + '_x.webp'):
+        x = up(load_img(base + '_x.webp'))
+        if i.get('d'): M['h'] = x[..., 0].copy()
+        if i.get('mmap'): M['m'] = x[..., 1].copy()
+    return M
 
 def pic(name, c='#ffffff', **k):
     """Material showing a registered image once across 0..1 UVs."""
@@ -89,6 +106,8 @@ def ship(name):
     i = info(name); base = f'{OUT}/tex/{name}'
     man = f'{WORK}/shipped/{name}.json'; os.makedirs(os.path.dirname(man), exist_ok=True)
     srcf = f'{IMG}/{name}.npz' if is_image(name) else None
+    if srcf and not os.path.exists(srcf) and os.path.exists(man) and os.path.exists(base + '.webp'):
+        e = json.load(open(man)); e.pop('_', None); return e
     stamp = str(os.path.getmtime(srcf)) if srcf else hashlib.md5(json.dumps(tex.L[name], sort_keys=True).encode()).hexdigest()
     stamp += ':3'
     if os.path.exists(man) and os.path.exists(base + '.webp'):

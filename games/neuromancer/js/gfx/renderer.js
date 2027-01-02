@@ -20,7 +20,7 @@ export class Renderer {
   constructor(canvas, tier) {
     this.canvas = canvas; this.tier = tier; this.q = QUALITY[tier];
     const r = this.r = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', stencil: false });
-    r.toneMapping = THREE.NoToneMapping; r.shadowMap.enabled = !!this.q.shadow; r.shadowMap.type = THREE.PCFSoftShadowMap;
+    r.toneMapping = THREE.NoToneMapping; r.shadowMap.enabled = !!this.q.shadow; r.shadowMap.type = THREE.PCFShadowMap;
     r.info.autoReset = false;
     LITE.on = !!this.q.lite; texCfg.max = this.q.tex; texCfg.skin = this.q.skin || this.q.tex; texCfg.aniso = Math.min(this.q.aniso, r.capabilities.getMaxAnisotropy());
     makeNoise(); configCast(tier, this.q);

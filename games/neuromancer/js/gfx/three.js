@@ -1,1 +1,2 @@
-export * from '../../../skyspine/vendor/three.module.min.js';
+// three.js r188, bundled from the npm package with esbuild.
+export * from '../vendor/three.module.min.js';
