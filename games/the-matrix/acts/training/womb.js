@@ -77,7 +77,7 @@ const leg = (at, pole = [0.2, 0.2, 1]) => ({ at, pole });
 
 function pose(p) {
   const L = p.L, fL = p.fL || leg([0.16, 0.25, -0.95], [0.3, -0.3, 1]);
-  return { hip: [0, 0.4, -0.3], rot: [0, 0, 0], spine: [0, 0, 0], head: [0, 0, 0], shrug: 0.05, hunch: 0.1, mouth: 0, breath: 0.5, shake: 0, sway: 0.5, ...p, L, R: p.R || mirror(L), fL, fR: p.fR || { at: mir(fL.at), pole: mir(fL.pole) } };
+  return { hip: [0, 0.4, -0.3], rot: [0, 0, 0], spine: [0, 0, 0], head: [0, 0, 0], shrug: 0.05, hunch: 0.1, mouth: 0, breath: 0.5, shake: 0, sway: 0.5, grope: 0, ...p, L, R: p.R || mirror(L), fL, fR: p.fR || { at: mir(fL.at), pole: mir(fL.pole) } };
 }
 const over = (p, o) => ({ ...p, ...o, R: o.R || (o.L ? mirror(o.L) : p.R) });
 
@@ -109,9 +109,15 @@ const sit = pose({ hip: [0, 0.36, -0.42], rot: [0.25, 0.06, 0], spine: [0.4, 0.0
 const arm = over(sit, { rot: [0.28, 0.1, 0], spine: [0.45, 0.1, 0], head: [0.75, 0.25, 0.05], shrug: 0.12,
   L: hand([0.02, 0.8, 0.16], { dir: [-0.75, 0.3, 0.6], palm: [0.3, -0.9, -0.3], pole: [1, -0.6, -0.3], f: 'claw' }),
   R: mirror(hand([-0.02, 0.78, 0.1], { dir: [-0.9, 0.1, 0.4], palm: [0, -0.8, -0.6], pole: [1, -0.8, -0.2], f: 'grip' })) });
-const reachBack = onHead([0.05, 0.0, -0.14], { dir: [-0.8, -0.2, -0.5], palm: [-0.4, 0, 1], pole: [1, 0.1, 0.6], f: 'grip' });
-const skull = over(sit, { rot: [0.14, 0.05, 0], spine: [0.32, 0.1, 0.06], head: [0.32, 0.3, 0.08], shrug: 0.3, hunch: 0, mouth: 0.5, shake: 0.4, L: reachBack, R: mirror({ ...reachBack, at: [0.06, -0.06, -0.13], pole: [1, -0.3, 0.6] }) });
-const tug = over(skull, { rot: [0.22, 0, 0], spine: [0.42, 0, 0], head: [0.5, -0.2, 0.1], mouth: 0.8, shake: 1.2, L: { ...reachBack, at: [0.05, -0.02, -0.19] }, R: mirror({ ...reachBack, at: [0.06, -0.07, -0.17], pole: [1, -0.3, 0.6] }) });
+// Groping for the plug in his skull. He cringes forward with his right elbow thrown up and its
+// fingers clawing over his shoulder at the cable, while the left hand clutches at his chest.
+const hook = onHead([-0.015, 0.015, -0.155], { dir: [-0.74, -0.46, -0.48], palm: [-0.4, -0.1, 1], pole: [0.39, 0.82, 0.42], f: 'claw', grope: 1 });
+const clutch = (at, o) => hand(at, { dir: [-0.65, 0.65, -0.4], palm: [-0.65, -0.5, -0.55], pole: [0.7, -1, -0.2], f: 'claw', ...o });
+const skull = over(sit, { rot: [0.3, 0.1, 0], spine: [0.45, 0.15, -0.1], head: [0.32, 0.22, 0.2], shrug: 0.3, hunch: 0.25, mouth: 0.6, breath: 1.5, shake: 0.7, sway: 0.8, grope: 1,
+  L: clutch([0.15, 0.8, 0.1]), R: mirror(hook) });
+// Hauling on the cable: he folds further over and drags it back.
+const tug = over(skull, { rot: [0.36, 0.1, 0], spine: [0.52, 0.18, -0.12], head: [0.5, 0.15, 0.25], shrug: 0.34, hunch: 0.28, mouth: 0.9, shake: 1.3, grope: 0.3,
+  L: clutch([0.15, 0.77, 0.14], { f: 'fist' }), R: mirror({ ...hook, at: [-0.02, 0.0, -0.21], dir: [-0.7, -0.54, -0.47], pole: [0.34, 0.92, 0.21], f: 'grip' }) });
 const shock = over(sit, { rot: [0.05, 0.15, 0.05], spine: [-0.1, 0.3, 0.15], head: [-0.3, 0.45, 0.25], shrug: 0.32, hunch: 0.05, mouth: 1, shake: 1.5,
   L: hand([0.2, 1.05, -0.25], { dir: [-0.3, 1, -0.2], palm: [-0.9, 0, 0.3], pole: [1, -0.5, 0.3], f: 'claw' }), R: mirror(hand([0.2, 0.72, 0.05], { dir: [0.1, -0.2, 1], palm: [-0.3, -1, -0.2], pole: [1, -0.4, -0.3], f: 'claw' })) });
 const peer = over(sit, { rot: [0.22, -0.35, 0], spine: [0.3, -0.6, 0], head: [0.12, -1.4, 0], mouth: 0.3, breath: 0.8,
@@ -162,7 +168,7 @@ function resolve(r, p) {
   const out = { ...p };
   for (const k of ['L', 'R']) {
     const h = p[k], i = frameOf(S, h.on); if (i < 0) continue;
-    out[k] = { at: toWorld(S, i, h.at), dir: dirWorld(S, i, h.dir), palm: dirWorld(S, i, h.palm), pole: dirWorld(S, i, h.pole), f: h.f };
+    out[k] = { at: toWorld(S, i, h.at), dir: dirWorld(S, i, h.dir), palm: dirWorld(S, i, h.palm), pole: dirWorld(S, i, h.pole), f: h.f, grope: h.grope };
   }
   return out;
 }
@@ -170,9 +176,9 @@ function resolve(r, p) {
 export function blend(a, b, t) {
   if (t <= 0) return a; if (t >= 1) return b;
   const o = {};
-  for (const k of ['shrug', 'hunch', 'mouth', 'breath', 'shake', 'sway']) o[k] = lerp(a[k], b[k], t);
+  for (const k of ['shrug', 'hunch', 'mouth', 'breath', 'shake', 'sway', 'grope']) o[k] = lerp(a[k], b[k], t);
   for (const k of ['hip', 'rot', 'spine', 'head']) o[k] = mix(a[k], b[k], t);
-  for (const k of ['L', 'R']) o[k] = { at: mix(a[k].at, b[k].at, t), dir: norm(mix(a[k].dir, b[k].dir, t)), palm: norm(mix(a[k].palm, b[k].palm, t)), pole: mix(a[k].pole, b[k].pole, t), f: t < 0.5 ? a[k].f : b[k].f };
+  for (const k of ['L', 'R']) o[k] = { at: mix(a[k].at, b[k].at, t), dir: norm(mix(a[k].dir, b[k].dir, t)), palm: norm(mix(a[k].palm, b[k].palm, t)), pole: mix(a[k].pole, b[k].pole, t), f: t < 0.5 ? a[k].f : b[k].f, grope: lerp(a[k].grope || 0, b[k].grope || 0, t) };
   for (const k of ['fL', 'fR']) o[k] = { at: mix(a[k].at, b[k].at, t), pole: mix(a[k].pole, b[k].pole, t) };
   return o;
 }
@@ -238,6 +244,20 @@ export function poseAt(st, t, r = REF) {
     shrug: p.shrug + b * 0.06 * br,
     mouth: clamp(p.mouth * (0.75 + 0.25 * b), 0, 1) };
   if (sh) for (const k of ['L', 'R']) out[k] = { ...p[k], at: [p[k].at[0] + jx * 0.5, p[k].at[1] + jy * 0.5, p[k].at[2]] };
+  if (p.grope > 0) {
+    // Frantic, uneven searching: the hand scrabbles over the plug and the head jerks against it.
+    const g = p.grope, u = wob(t * 2.6, 7), v = wob(t * 3.1, 8), w = wob(t * 2.2, 9);
+    out.head = [out.head[0] + u * 0.1 * g, out.head[1] + w * 0.14 * g, out.head[2] + v * 0.08 * g];
+    out.spine = [out.spine[0] + v * 0.05 * g, out.spine[1] + w * 0.08 * g, out.spine[2]];
+    const A = blank(r), C = blank(r); solveTorso(A, p); solveTorso(C, out);
+    const turn = qmul(C.w[5], qinv(A.w[5]));
+    for (const [k, i] of [['L', 11], ['R', 17]]) {
+      const h = out[k], m = (h.grope || 0) * g; if (!m) continue;
+      const pat = [wob(t * 3.4, i) * 0.02 * m, wob(t * 3.9, i + 1) * 0.03 * m, wob(t * 3, i + 2) * 0.025 * m];
+      out[k] = { ...h, at: add(add(C.p[5], qrot(turn, sub(h.at, A.p[5]))), pat), dir: qrot(turn, h.dir), palm: qrot(turn, h.palm),
+        pole: add(qrot(turn, h.pole), [0, v * 0.25 * m, u * 0.3 * m]) };
+    }
+  }
   return out;
 }
 

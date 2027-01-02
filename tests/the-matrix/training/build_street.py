@@ -4,11 +4,13 @@ from city import *
 k = Kit('tr-street', 81); k.micro = 0.015; k.micro_min = 0.08; k.micro_max = 8
 keep_spots(k, 2.0)
 m = cmats()
-stone = L('granite', 'plaza', tint='#6c6664', rough=0.5, wear=0.3)
+m['leaf'] = L('foliage', 'plaza', tint='#343c30', sss=0.25)
+m['pave'] = L('pavement', 'far', tint='#625e5b')
+stone = L('granite', 'plaza', tint='#5e5a58', rough=0.5, wear=0.3)
 leaf = T('leaf')
 soil = L('dirt', 'bed', tint='#3a3028')
 NEAR = lambda z: -75 < z < 50
-floor = L('pavement', 'plaza', tint='#7c7674', rough=0.6, scale=1.0)
+floor = L('pavement', 'plaza', tint='#4e4b4a', rough=0.65, scale=1.0)
 water = T('falls')
 # plaza
 k.blk(floor, 0, -0.3, 0, 16, 0.3, 260)

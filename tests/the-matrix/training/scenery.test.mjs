@@ -6,6 +6,7 @@ import { SETS } from '../../../games/the-matrix/core/registry.js';
 import { TV_ATLAS, TV_GRID, TV_CHANNELS, tvChannel, tvFrame } from '../../../games/the-matrix/acts/training/broadcast.js';
 import { makeCity, bakeLight, HEROES, AVENUE, MAP } from '../../../games/the-matrix/acts/training/city.js';
 import { scatter, opening, fieldPath, laneX, laneY, uAt, SPAN, LEN, HERO_SAC, HARVESTERS } from '../../../games/the-matrix/acts/training/fields.js';
+import { DRESS } from '../../../games/the-matrix/acts/training/sets/dress.js';
 import { POSES, BODY, GEL, solved, podHalf, podT, perform, moveTo, scrub, poseAt, solve } from '../../../games/the-matrix/acts/training/womb.js';
 
 test('the jump city stays in budget and clear of the towers and the avenue', () => {
@@ -64,12 +65,40 @@ test('television channels show distinct pictures that never pan off their tile',
 });
 
 test('ship variants other acts use keep the stock light', () => {
-  const live = (id, v) => Object.fromEntries(Object.entries({ ...SETS[id].env, ...SETS[id].variants[v].env }).filter(([, x]) => x != null));
+  const live = (id, v) => Object.fromEntries(Object.entries({ ...SETS[id].env, ...SETS[id].variants[v].env }).filter(([k, x]) => x != null && k !== 'dress'));
   assert.deepEqual(live('neb-core', 'alarm'), { interior: true });
   assert.deepEqual(live('neb-core', 'wrecked'), { interior: true, wrecked: true });
   assert.deepEqual(live('neb-core', 'dark'), { interior: true, dim: 0.15 });
   assert.deepEqual(live('neb-cockpit', 'alarm'), { interior: true });
   for (const id of ['neb-core', 'neb-cockpit', 'neb-quarters', 'neb-mess', 'tr-infirmary']) assert.ok(SETS[id].env.grade?.bands, `${id} has its own grade`);
+});
+
+test('the working decks are lit cooler and darker than the bunk', () => {
+  const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), bunk = SETS['neb-quarters'].env;
+  for (const id of ['neb-core', 'tr-infirmary', 'neb-mess']) {
+    const e = SETS[id].env, [r, , b] = rgb(e.ambient.ground);
+    assert.ok(e.key < bunk.key && e.grade.warm < bunk.grade.warm && b >= r, id);
+    assert.ok(e.grade.bands.every(([rg]) => rg < 1), `${id}: no warm band`);
+    assert.ok(e.grade.skin >= 0.8, `${id}: skin resists the tint`);
+  }
+});
+
+test('shared dressing is limited on every set it reaches', () => {
+  for (const [id, d] of Object.entries(DRESS)) {
+    assert.equal(SETS[id].env.dress, d, id);
+    if (d === false) continue;
+    assert.ok(d.clutter === false || (d.clutter < 1 && d.keepOut?.length), `${id}: clutter is thinned and kept off staged ground`);
+    assert.ok(d.decals > 0 && d.decals <= 1, id);
+  }
+});
+
+test('groping for the plug is one-handed and the hand stays on it', () => {
+  const S = solved('skull'), gap = (K, b, s) => Math.hypot(...K.at(b, [0.08 * s, -0.025, 0]).map((v, i) => v - K.mark('plug')[i]));
+  assert.ok(gap(S, 'handR', -1) < 0.15 && gap(S, 'handL', 1) > 0.25);
+  assert.ok(S.at('foreArmR')[1] > S.at('upperArmR')[1] + 0.1 && S.at('foreArmL')[1] < S.at('upperArmL')[1] - 0.1, 'elbows are not level');
+  const st = perform('skull', 0), seen = [];
+  for (let t = 0; t < 4; t += 0.1) { const K = solve(poseAt(st, t)); assert.ok(gap(K, 'handR', -1) < 0.18, `hand drifts off at ${t}`); seen.push(K.at('handR')); }
+  assert.ok(Math.max(...seen.map(p => p[1])) - Math.min(...seen.map(p => p[1])) > 0.02, 'the hand searches');
 });
 
 test('poses in the pod stay inside its hull and blend smoothly', () => {

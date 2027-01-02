@@ -68,6 +68,8 @@ Mechanics in `play.js`: `struggle`, `steady`, `timing`, `lookAround`, `balance`,
 - `view/pbr.js` bakes tileable PBR sets (chitin, hose, iron, plating, membrane, flesh, soil, gunk, asphalt, bark, leaf, paper, ripple). `surface(kind, { color, rough, metal, tile, pom, cut, finish, hook })` returns a standard material for UVs in metres. Kinds with relief pack height into the normal map's blue channel and set `userData.pom` for `relief/`. `extend()` adds shader code after the stock chunks and leaves those in place.
 - `finish.sss` or `scatter()` adds subsurface scattering. The shared finish does it where the renderer offers it; otherwise a pass of our own does.
 - Every set scales weathering, imperfections and edge wear with `env.finish`.
+- `sets/ship.js` holds the ship's light. `deck()` is the dark teal of `neb-core`, `tr-infirmary` and `neb-mess`, where warm lamps are small accents; `ship()` is the milder base of the bunk and the cockpit. `alarm`, `wrecked` and `dark` on `neb-core` keep the stock look.
+- `sets/dress.js` limits the shared dressing (`env.dress`) so it adds mostly wear over the clutter these sets already carry.
 - `S.beam(pos, target, o)` in `view/kit.js` places an `R.addVolume` shaft. List the most important first: lower tiers and phones keep only the first few.
 - `view/decals.js` draws the decal atlases. Builders place decals, seamed plating, trim and clutter with `dress.py`. Groups named `fine<tier>` and `clutter<tier>` appear from that tier up and are merged into the static meshes.
 - `spots.mjs` records anchors and props so builders keep clutter off them. Rerun it and rebuild after moving one.

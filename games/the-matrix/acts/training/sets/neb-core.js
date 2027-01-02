@@ -1,7 +1,8 @@
 // SHARED SET. Other acts rely on these anchor, prop and variant names and on this layout.
 // Every placeholder anchor, prop and variant keeps its name and position. See ../README.md.
 import { room, block, pillar, N, S, E, W } from '../../../core/kit.js';
-import { ship, stock } from './ship.js';
+import { deck, stock } from './ship.js';
+import { DRESS } from './dress.js';
 
 // Main deck. Chairs ring the central core (radius 1.6); chair0 Neo, chair1 Morpheus, chair2 Trinity, chair3 Cypher,
 // chair4 Apoc, chair5 Switch, chair6 Mouse. An actor lying in chairN is placed at anchor chairN with pose 'lie_chair' and mode 'fixed'.
@@ -34,8 +35,8 @@ export default {
   colliders: [...room(-8, -8, 8, 8, 6, { mat: 'metal' }), pillar(0, 0, 1.6, 6, { mat: 'metal' }), block(0, -6.6, 3, 1.1, 1, { mat: 'metal' }),
     chamfer(1, 1), chamfer(1, -1), chamfer(-1, 1), chamfer(-1, -1)],
   anchors, props,
-  env: ship(),
+  env: deck({ dress: DRESS['neb-core'], ambient: { intensity: 0.48 } }),
   assets: ['assets/training/neb-core.glb'], view: () => import('../view/neb-core.js'),
   emitters: [{ fx: 'dust_motes', pos: [0, 2.5, 0], size: [12, 5, 12] }],
-  variants: { night: { look: 'real-world', env: { dim: 0.4, key: 0.07, ev: [-2, 2], grade: { ...ship().grade, bands: [[0.58, 1.1], [0.7, 1.1], [0.86, 1.06], [0.98, 1.03], [1.0, 1.0]] } } }, alarm: { look: 'alarm', ambience: 'ship_alarm', env: stock() }, wrecked: { look: 'alarm', ambience: 'ship_alarm', env: stock({ wrecked: true }), emitters: [{ fx: 'sparks', pos: [-4, 5.3, 2], dir: [0, -1, 0] }, { fx: 'smoke', pos: [-6.4, 0.6, -0.5], scale: 0.8, opacity: 0.5 }, { fx: 'fire', pos: [-6.6, 0, -0.5], radius: 0.4, smoke: 0.5 }] }, dark: { env: stock({ dim: 0.15 }), ambience: 'hum' } },
+  variants: { night: { look: 'real-world', env: { dim: 0.4, key: 0.064, ev: [-2, 2] } }, alarm: { look: 'alarm', ambience: 'ship_alarm', env: stock() }, wrecked: { look: 'alarm', ambience: 'ship_alarm', env: stock({ wrecked: true }), emitters: [{ fx: 'sparks', pos: [-4, 5.3, 2], dir: [0, -1, 0] }, { fx: 'smoke', pos: [-6.4, 0.6, -0.5], scale: 0.8, opacity: 0.5 }, { fx: 'fire', pos: [-6.6, 0, -0.5], radius: 0.4, smoke: 0.5 }] }, dark: { env: stock({ dim: 0.15 }), ambience: 'hum' } },
 };
