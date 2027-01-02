@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { model } from '../models.js';
 import { cabin, spot, prop, sub, adrift, pipes, cable, ladder, enclosure, breeder, nannybot, glowPool } from '../scenery.js';
 import { clearMat } from '../rocky.js';
+import { loadCreature, creature, creatureClaw } from '../creature-skin.js';
 import { rng, TAU } from '../../util.js';
 
 const PI = Math.PI;
@@ -250,7 +251,8 @@ function tunnel(k, o) {
     for (let i = 0; i < 8; i++) { const [z, y] = P(4 + (i % 3), R - 0.15); k.box('#141210:gloss', 1.5 + i * 0.6, y - 0.2, z, 0.5, 0.4, 0.2); }
   }
   // props
-  const claw = new THREE.Group(); { const lo = model('rocky_lower', { scale: 9 }), hd = model('rocky_hand', { scale: 9 }); claw.add(lo, hd); hd.position.y = 0.42; for (let f = 0; f < 3; f++) { const p = new THREE.Group(); p.rotation.y = f * TAU / 3; const j = model('rocky_finger', { scale: 9 }); j.position.set(0, 0.055, 0.022); j.rotation.x = 1.0; p.add(j); hd.add(p); } claw.rotation.z = PI / 2; claw.position.set(0.62, cy, 0); claw.scale.setScalar(1.3); k.root.add(claw); prop(k, 'claw', claw); }
+  const claw = new THREE.Group(); claw.rotation.z = PI / 2; claw.position.set(0.62, cy, 0); claw.scale.setScalar(1.3); k.root.add(claw); prop(k, 'claw', claw);
+  if (o.hex) (k.pending ||= []).push(loadCreature().then(() => { if (creature()) claw.add(creatureClaw()); }));
   prop(k, 'figurines', sub(k, s => { s.cyl('#b0a080:xeno', 0, 0, 0, 0.04, 0.16, { r1: 0.01, seg: 8 }); s.ball('#c0b090:xeno', 0.12, 0.12, 0, 0.03); s.cyl('#c0b090:xeno', 0.12, 0, 0, 0.025, 0.1, { seg: 6 }); }, 0.2, cy - 0.12, 0.08));
   prop(k, 'beads', sub(k, s => { for (const c of [-0.1, 0.1]) for (let i = 0; i < 8; i++) { const a = i / 8 * TAU; s.ball('#d0b080:xeno', 0, Math.sin(a) * 0.08, c + Math.cos(a) * 0.08, 0.022, { seg: 8, rings: 6 }); } }, 0.25, cy + 0.55, 0.3));
   prop(k, 'clock', sub(k, s => { s.add('pic:clock', new THREE.CircleGeometry(0.16, 24), { ry: -PI / 2 + 0.6 }); s.cyl('#303030:smooth', 0.01, 0, -0.01, 0.17, 0.03, { rz: PI / 2, ry: 0.6 }); }, -0.12, cy + 0.5, 0.45));

@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { Person, B, loadPeople, loadCast, trimCast, setCastDetail } from './people.js';
 import { lipInfo } from './lips.js';
 import { Rocky, Kid } from './rocky.js';
+import { loadCreature } from './creature-skin.js';
 import { model } from './models.js';
 import { angDiff, hash, rng } from '../util.js';
 import { T } from '../../core/tuning.js';
@@ -43,7 +44,7 @@ export function preload(keys) {
   const ids = [...new Set(keys.map(k => lookOf(k).cast).filter(Boolean))];
   trimCast([...ids, 'gracesuit'], 8);
   if (ready.size > 10) for (const k of ready.keys()) if (!ids.includes(k)) ready.delete(k);
-  return Promise.all(ids.map(id => loadCast(id).then(d => { ready.set(id, d); }, e => console.warn(e))));
+  return Promise.all([keys.some(k => lookOf(k).rocky || lookOf(k).kids) ? loadCreature(keys.includes('party')) : null, ...ids.map(id => loadCast(id).then(d => { ready.set(id, d); }, e => console.warn(e)))]);
 }
 const ready = new Map();
 
@@ -137,7 +138,7 @@ export class Actor {
     else if (w === 'cane') { this.cane = model('cane'); this.root.add(this.cane); p.gesture('cane'); }
   }
 
-  place(x, y, z, yaw) { this.pos.set(x, y, z); if (yaw !== undefined) this.yaw = this.goalYaw = yaw; this.root.rotation.y = this.yaw; this.r?.plant(); if (this.r) this.r.last = null; return this; }
+  place(x, y, z, yaw) { this.pos.set(x, y, z); if (yaw !== undefined) this.yaw = this.goalYaw = yaw; this.root.rotation.y = this.yaw; this.r?.plant(); return this; }
   face(x, z, snap) { if (Math.hypot(x - this.pos.x, z - this.pos.z) < 0.01) return; this.goalYaw = Math.atan2(x - this.pos.x, z - this.pos.z); if (snap) { this.yaw = this.goalYaw; this.root.rotation.y = this.yaw; } }
   turnTo(yaw, snap) { this.goalYaw = yaw; if (snap) { this.yaw = yaw; this.root.rotation.y = yaw; } }
   get moving() { return !!this.to; }
