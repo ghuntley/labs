@@ -38,6 +38,18 @@ const crank = g => {
   });
 };
 
+// Bumstead's coffee. Everything is measured from the cup and the man, whoever built the office.
+const cupAt = g => { const c = g.things.coffee.pos, m = g.me.p, d = Math.hypot(c[0] - m[0], c[2] - m[2]) || 1; return { c: [c[0], c[1] + 0.07, c[2]], f: [(c[0] - m[0]) / d, (c[2] - m[2]) / d], h: g.me.head() }; };
+const off = (p, f, fw, sd, up) => [p[0] + f[0] * fw + f[1] * sd, p[1] + up, p[2] + f[1] * fw - f[0] * sd];
+// From over his shoulder down into the cup as he concentrates.
+const intoCup = { fn(g, t, rig) {
+  const { c, f, h } = cupAt(g), v = smooth(g.task?.v || 0), wide = off(h, f, -0.8, 0.7, 0.45), near = off(c, f, -0.08, 0.02, 0.3);
+  return { pos: rig.fit(g, c, V(wide, near, v), 0.1), at: V(V(c, h, 0.15), c, v), fov: lerp(46, 34, v), ap: lerp(0.3, 0.6, v), roll: v * 0.3 };
+} };
+const swirl = { fn(g, t) { const { c, f } = cupAt(g), u = smooth(t / 5); return { pos: off(c, f, -0.06, 0, lerp(0.3, 0.2, u)), at: c, fov: 34, ap: 0.5, roll: 0.3 + u * 1.2 }; } };
+const across = { fn(g, t, rig) { const { c, f, h } = cupAt(g), u = smooth(t / 5); return { pos: rig.fit(g, h, off(c, f, lerp(0.45, 0.3, u), 0.12, 0.14), 0.15), at: [h[0], h[1] - 0.08, h[2]], fov: 40, ap: 0.7 }; } };
+const alone = { fn(g, t, rig) { const { f, h } = cupAt(g), u = smooth(t / 5); return { pos: rig.fit(g, h, off(h, f, lerp(2.2, 3.0, u), 1.2, lerp(0.6, 1.1, u)), 0.2), at: [h[0], h[1] - 0.3, h[2]], fov: 46, ap: 0.2 }; } };
+
 export default {
   'goodwins/inside': sc => ({
     ...sc,
@@ -78,5 +90,12 @@ export default {
       }),
       cam(shot([0, 1.6, 4.5], [0, 1.5, -2], { to: [0, 1.8, 5.1], dur: 4, fov: 50, ap: 0.1 })), 2.2,
     )],
+  }),
+
+  'goodwins/coffee': sc => beats(sc, {
+    0: { cam: intoCup, pre: [pose('me', 'sitTable'), look('me', 'coffee'), mood('me', 'weary')], time: 2.2 },
+    1: cut(cam(swirl), sfx('heartbeat', null, 0.6), post({ warp: 0.35 }, 1), talk('coffee', { 1: [swirl] }), 0.8,
+      cam(across), post({ warp: 0 }, 1.2), mood('me', 'confused'), act('me', 'sigh'), sc.beats[1].cmds[3], 2.2,
+      look('me', null), cam(alone), 1.8, { fade: 1, dur: 1 }),
   }),
 };
