@@ -196,7 +196,7 @@ export class View {
       const v = a.talk && this.voice?.(a.talk); c.mouth = v ? v.mouth : undefined; c.tone = v ? v.tone : undefined;
       if (a.cut !== b.cut) { b.cut = a.cut; c.snap = true; } else c.snap = b.fresh;
       // hide a body the lens is inside
-      if (!a.feed && g.cam.mode === 'follow' && a === g.player && Math.hypot(cam.x - a.x, cam.z - a.z) < 0.45 && cam.y < a.y + a.h + 0.2) r.visible = false;
+      if (!a.feed && g.cam.mode === 'follow' && (a === g.player || (a.leader && a.leader === g.player)) && Math.hypot(cam.x - a.x, cam.z - a.z) < (a === g.player ? 0.45 : 1.1) && cam.y < a.y + a.h + 0.4) r.visible = false;
       b.an.update(dt, a, c); b.body.update?.(dt, a, this); b.fresh = false;
     }
     for (const [p, o] of this.objs) if (p.gone) { this.dropObj(o); this.objs.delete(p); }

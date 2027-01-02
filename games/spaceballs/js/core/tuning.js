@@ -26,7 +26,7 @@ export const T = {
   feelK: 1.1, feelPerS: 7, hearFeelK: 0.4, clothTrail: 0.03, faceKeyK: 0.5, bodiesKept: 16, bodiesKeptLow: 10, faceFarM: 25,
 
   // flow
-  fadeS: 0.35, retryS: 1.6, hitStopS: 0.07,
+  fadeS: 0.35, retryS: 1.6, hitStopS: 0.07, stuntWindsMax: 3,
 
   // devices
   mouseRadPerPx: 0.005, touchRadPerPx: 0.006, touchStickPx: 56,

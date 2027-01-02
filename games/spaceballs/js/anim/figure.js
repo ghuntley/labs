@@ -1,49 +1,19 @@
-// Baseline animator: motion capture, crossfades, faces and trailing cloth.
+// The baseline figure, kept for callers of the earlier interface. The game itself runs animator.js.
 import * as THREE from '../gfx/three.js';
 import { pack } from '../app/assets.js';
 import { clamp, lerp, damp, smooth } from '../core/util.js';
 import { T as TUNE } from '../core/tuning.js';
 import { SHAPES, visemes } from './feel.js';
+import { LIB, NB, UPPER, useLibrary, newPose, sample, blend } from './rig.js';
 
-const NB = 26;
-export const LIB = { clips: null, B: {}, par: [] };
-export let UPPER; let  TMP, TMP2, TMP3;
+export { LIB, UPPER, newPose, sample, blend };
+let TMP, TMP2, TMP3;
 export async function loadClips() {
   if (LIB.clips) return;
   const pk = await pack('anim/anim.bin');
   if (LIB.clips) return;
-  const m = pk.meta;
-  LIB.q = Float32Array.from(pk.i16n(m.q), v => v / 32767);
-  LIB.h = Float32Array.from(pk.i16n(m.h), v => v / 32767 * 4);
-  LIB.par = m.par; LIB.names = m.bones;
-  m.bones.forEach((b, i) => { LIB.B[b] = i; });
-  UPPER = Float32Array.from(m.bones, b => (/^(th|sh|ft|toe|hips)/.test(b) ? 0 : b === 'spine' ? 0.6 : 1));
+  useLibrary(pk);
   TMP = newPose(); TMP2 = newPose(); TMP3 = newPose();
-  LIB.clips = m.clips;
-}
-
-// ------------------------------------------------------------------ poses
-export const newPose = () => ({ q: new Float32Array(NB * 4), h: new Float32Array(3) });
-export function sample(c, t, out) {
-  const u = c.l ? ((t / c.d) % 1 + 1) % 1 : clamp(t / c.d, 0, 1);
-  const x = u * (c.n - 1), i = Math.min(c.n - 2, x | 0), f = x - i;
-  const Q = LIB.q, H = LIB.h, a = (c.o + i) * NB * 4, b = a + NB * 4, o = out.q;
-  for (let k = 0; k < NB * 4; k++) o[k] = Q[a + k] + (Q[b + k] - Q[a + k]) * f;
-  const ha = (c.o + i) * 3;
-  for (let k = 0; k < 3; k++) out.h[k] = H[ha + k] + (H[ha + 3 + k] - H[ha + k]) * f;
-  return out;
-}
-export function blend(d, s, w, mask) {
-  if (w <= 0.001) return d;
-  const a = d.q, b = s.q;
-  for (let i = 0; i < NB; i++) {
-    const k = mask ? w * mask[i] : w; if (k <= 0.001) continue;
-    const o = i * 4, sg = a[o] * b[o] + a[o + 1] * b[o + 1] + a[o + 2] * b[o + 2] + a[o + 3] * b[o + 3] < 0 ? -1 : 1;
-    const x = a[o] + (b[o] * sg - a[o]) * k, y = a[o + 1] + (b[o + 1] * sg - a[o + 1]) * k, z = a[o + 2] + (b[o + 2] * sg - a[o + 2]) * k, ww = a[o + 3] + (b[o + 3] * sg - a[o + 3]) * k;
-    const l = 1 / (Math.hypot(x, y, z, ww) || 1); a[o] = x * l; a[o + 1] = y * l; a[o + 2] = z * l; a[o + 3] = ww * l;
-  }
-  if (!mask) for (let k = 0; k < 3; k++) d.h[k] += (s.h[k] - d.h[k]) * w;
-  return d;
 }
 // Post-multiply a rotation about a local axis.
 function rot(P, bone, ax, ay, az, ang) {
@@ -81,6 +51,7 @@ const LIPS = ['aa', 'oo', 'ee', 'ff'];
 export class Figure {
   // o: { dye, tint, scale, chrome, holo, idle, carry, prop, width }
   constructor(def, o = {}) {
+    TMP ||= newPose(); TMP2 ||= newPose(); TMP3 ||= newPose();
     this.body = def; this.o = o; def = this.def = this.body.def; this.u = this.body.u;
     this.body.rig(LIB.names, LIB.par); this.bones = this.body.bones; this.extra = this.body.extra || {};
     if (def.face) {

@@ -17,7 +17,7 @@ export function orbit(g, o = {}) {
   return out;
 }
 // A wide view of the maid at work.
-export const wide = (g, maid, o = {}) => g.shipShot(maid, { a: -0.5, a2: -0.35, d: 1.9, d2: 1.75, h: 0.25, look: [0.08, -0.22, 0.1], dur: 6, wait: 0, ...o });
+export const wide = (g, maid, o = {}) => g.shipShot(maid, { a: -0.5, a2: -0.35, d: 2.3, d2: o.d ? o.d * 0.92 : 2.15, h: 0.2, look: [0.08, -0.14, 0.1], dur: 6, wait: 0, ...o });
 
 // The villains on Mega Maid's bridge.
 export function command(g, o = {}) {
@@ -36,7 +36,7 @@ export function bigSwitch(maid, g, sw = 0) {
   maid.set({ sw, glow: 0 });
   const p = { x: c.x, y: c.y, z: c.z, thing: maid };
   p.set = (k, v) => maid.set(k, v); p.tween = (st, d, e) => maid.tween(st, d, e);
-  p.view = (o = {}) => { const k = 4.6, at = v3(c.x, c.y, c.z), off = v3((o.x ?? -14) * k, (o.y ?? 10) * k, (o.z ?? 30) * k); return g.cam.shot({ pos: vadd(at, off), at, fov: 40, to: { pos: vadd(at, off, 0.85) }, dur: o.dur || 6 }); };
+  p.view = (o = {}) => { const k = 4.6, at = v3(c.x + (o.dx || 0), c.y + (o.dy || 0), c.z), off = v3((o.x ?? -14) * k, (o.y ?? 10) * k, (o.z ?? 30) * k); return g.cam.shot({ pos: vadd(at, off), at, fov: 40, to: { pos: vadd(at, off, 0.85) }, dur: o.dur || 6 }); };
   return p;
 }
 
