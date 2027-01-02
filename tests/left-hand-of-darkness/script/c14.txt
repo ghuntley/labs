@@ -1,0 +1,78 @@
+# 14 | The Escape | Estraven's account · Susmy to Thern
+@about Estraven spends a traitor's name, crosses Orgoreyn and carries the Envoy out of Pulefen.
+@narr estraven
+@kind journal
+
+## A traitor's capital | set=salon mood=lamp music=intrigue me=estraven body=harth pages=224-226
+@cast estraven a
+@cast shusgis b
+N cold: When my friends proved useless, I turned to my enemies. Among the faithless, the name of traitor is money.
+>parley with=shusgis temper=sly goal="Blackmail Shusgis into revealing where Genly is held" need=2
+! shusgis cold: You have no hold on me, Harth.
+? shusgis sly: What brings a Karhidish exile to my door?
++ veil | cold: I serve the Nobles' Faction in Karhide, which means to kill Tibe. You were named as my contact in the Sarf. | shusgis fear: Your contact? I was told nothing of this.
+- candor | urgent: Please. Tell me what has become of the Envoy.
+? shusgis tense: And if I refuse to tell you anything?
++ probe | sly: Then what will the Sarf make of word from Erhenrang that you serve the Open Traders? | shusgis fear: Pulefen. They've sent him to Pulefen Farm. You approve, surely?
+- defer | calm: Then I will trouble you no further.
+<
+N wry: The fool believed every word. I sent word to Argaven through Chenewich at the Embassy, and left Mishnory as I came, loading a truck.
+= Thener Benth | Estraven's forged identity, made with tricks learned at Fish Island. Sardon rem ir Chenewich of the Royal Embassy carried word to Argaven.
+
+## Up the Esagel | set=thore mood=overcast music=journey me=estraven body=harthIce pages=226-228
+@cast estraven a
+@cast mavriva b
+N calm: At Ethwen, a grey port on Esagel Bay, my luck turned. I joined the trappers going upriver.
+mavriva warm: Pesthry come down off the Ice early, Benth. Learn this country. The Fire-Hills, the passes. It may save your life one day.
+= Mavriva | The old trapper who led the party up the Esagel and knew the Hinterlands and Fire-Hills. Estraven feigned illness at Turuf, hid a cache in the hills and bought a second outfit.
+>play trek course=esagel foot=1 goal="Follow the trappers up the Esagel" len=240
+@0.3 mavriva calm: Watch the wind off the glacier. That's where the white pesthry run.
+@0.75 N grave: Turuf. Here I fall ill, and let them go on without me.
+<
+
+## Into the prison | set=farm mood=night music=dread me=estraven body=harth pages=228-231
+@cast estraven gate
+@cast guard gate2
+N wry: Arhad Thern, in falling snow. Nothing is easier than getting into a prison.
+guard angry: Thener Benth. You're a day late for guard duty. Get inside.
+>play sneak goal="Find the Envoy and cut power to the fence" n=3 tasks=3
+@0.1 N hushed: The cook's stun gun hangs behind the ovens. Now it's mine.
+@0.45 N tender: There, on the long shelf. Too tall to hide. A face like a skull.
+@0.8 N fierce: The wheel turns under my hand again. I call up the strength out of the dark.
+<
+@do pose estraven shoulder
+guard weary: What's that you're hauling? Leave it be.
+estraven cold: A dead prisoner. Where shall I put the body?
+guard weary: Outside, under a roof. It's snowing thick. Go on.
+
+## Dothe | set=thore mood=dawn music=journey me=estraven body=harthIce pages=231-233
+@do sfx alarm
+N urgent: Whistles and floodlights behind me. North along the stream, to the sledge, and away.
+>play trek course=dothe dothe=1 goal="Haul Genly to the hidden cache before your dothe fails" len=380
+@0.1 N fierce: In full dothe the load weighs nothing. But the strength must not lapse.
+@0.4 guard cold: Trapper, eh? Trying to catch Mavriva's party? Go on, then.
+@0.7 N fear: He hasn't stirred. I called him dead twice. Was that stun too much for an alien body?
+<
+
+## The dark sleep | set=tent mood=stove music=hearth me=estraven body=harth pages=233-241
+@cast estraven a ground
+@cast genly b ground body=genlyGrey
+N weary: I paid for dothe with two nights of the dark sleep. When I woke, the tent was half buried and the smoke of Udenushreke hung in the east.
+genly hushed: Estraven? Is that you?
+estraven tender: It is. You're safe, Mr. Ai. Eat a little.
+= Orgrevy | Estraven guessed the Farm's drugs were meant to tame prisoners or to test mind-altering techniques. In winter, Orgoreyn lets winter itself guard Pulefen.
+genly tense: Why? Why did you do all this?
+>parley with=genly temper=open goal="Make Genly understand at last" need=3
+! genly angry: How can I believe a word you say?
+? genly weary: Coming to Orgoreyn was my own choice.
++ candor | grave: I had everything to do with it. I hid your worth from Tibe, and I urged you here. The fault is mine.
+- veil | cold: Rest now. Explanations can wait.
+? genly urgent: Then what was it all for? What were you after?
++ candor | fierce: What you are after. The alliance of my world with yours. What did you think? | genly awe: Even if Orgoreyn joined first?
+- silence | (Stare at the ice-knife and master your anger.)
+? genly sad: I don't mean to be unjust to you, Estraven.
++ candor | sad: I am the only one on Gethen who trusted you wholly, and the only one you refuse to trust. | genly grief: I'm sorry, Estraven.
+- probe | cold: And have you ever once asked yourself why?
+<
+estraven calm: Teach me your mindspeech. The tongue that holds no lies. Then ask me why I did what I have done.
+genly tender: I would like that, Estraven.

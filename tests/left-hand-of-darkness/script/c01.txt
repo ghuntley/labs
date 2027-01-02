@@ -1,0 +1,146 @@
+# 1 | A Parade in Erhenrang | Odharhahad Tuwa · Year One
+@about The Envoy walks before the king, and loses his only patron over hot beer.
+@narr genly
+
+## A vein of gold | set=street mood=rain music=court me=genly pages=15-17 parade=1
+@cast estraven a
+@cast argaven c body=argaven
+@do cam wide
+N grave: To the Stabile on Ollul, from Genly Ai, First Mobile on Gethen. I will give you this report the way one tells a story.
+N tender: Other voices speak in it besides mine. Where they disagree, choose the one you trust. None of them is lying.
+N calm: It opens late in the third spring month. Here in Karhide, every year is Year One.
+N grave: I was walking in a parade through rainy Erhenrang. My life was in danger, and I did not know it.
+= A thought experiment | In her 1976 introduction Ursula K. Le Guin called this book a thought experiment rather than a prediction: fiction that tells the truth by way of invention.
+= Year One | Karhiders count every year backward or forward from the present one. Genly's report is filed in the Archives of Hain as Ansible Document 01-01101-934-2-Gethen, Hainish Cycle 93, Ekumenical Year 1490-97.
+>play march goal="Keep your place ahead of the king" len=150
+@0.3 N awe: The jugglers throw up their golden spheres, and all at once the sun breaks through and sets them blazing.
+@0.55 N wry: Forty gossiwors, bellowing at once. If this is royal music, small wonder the kings of Karhide go mad.
+@0.8 N hushed: Behind the king, eight guards carry the old foray guns, loaded with soft iron. Death walks at the king's back.
+<
+= The parade | Merchants, artisans, lords and mayors lead, with metal horns, bone and wood blocks and electric flutes. Then jugglers, forty yellow-clad gossiwor players, the royal party, an empty litter crusted with yellow sapphires, guards with foray guns, students in white, red, gold and green, and slow dark cars.
+
+## The keystone | set=port mood=sunbreak music=court me=genly pages=17-22
+@cast estraven b
+@cast argaven top kneel body=argaven
+@cast mason top2 kneel
+@cast tibe e
+@do cam arch
+N calm: The Arch of the River Gate. Five years of dredging and building, and today King Argaven the Fifteenth sets its keystone.
+crowd joy: Argaven! Argaven! Long live the king!
+@do sfx gossiwor
+>play rite kind=hold skin=keystone goal="Steady the winch and seat the keystone" n=3
+@0.1 mason urgent: Easy on the winch now. Bring that stone up slow.
+@0.6 mason tense: Hold it steady. A ton of stone, and it has to drop in without a sound.
+<
+@do keystone
+genly weary: It's hot. I can't believe it. It's actually hot.
+estraven wry: So it is, Mr. Ai.
+genly curious: Why is the mortar around the keystone pink? The Old Bridge has the same colour.
+estraven cold: Long ago they ground human bone into it, and mixed it with human blood. Without that bond, they said, no arch would stand.
+estraven wry: These days we make do with the blood of animals.
+N grave: Therem Harth rem ir Estraven. The King's Ear, and the most powerful person in Karhide after the king.
+>explore goal="Learn about Karhide while the king works"
+*Ask about the banners | b | who=estraven
+estraven warm: That one is from the Pering Storm-border. And that one is Kerm Land, where I come from.
+estraven sly: To govern Karhide is to govern its lords. Nobody has managed it. They say Karhide is less a nation than a quarrel in the family.
+= Shifgrethor | Prestige, face, standing: the untranslatable bond of pride that governs every dealing in Karhide. Giving advice outright can wound it. So can asking for advice.
+*Listen to Tibe | e | who=tibe
+tibe sly: A word in private, Lord Estraven. Only a small matter of the kyorremy.
+estraven cold: Speak up, Lord Tibe. On a day like this, surely nothing need be whispered.
+N curious: Pemmer Harge rem ir Tibe, cousin to the king. I understood none of their words, only the hatred under them.
+= The kyorremy | Karhide's upper chamber, which Estraven heads. Twenty million people live under this kingdom. On Gethen, power is still small enough to watch at work.
+*Look at the Old Bridge | s1 | opt
+N awe: Upstream, the Old Bridge leaps the river. Every one of its keystones wears the same faded red.
+*Watch the crowd on the Sess Embankment | s2 | opt
+N wry: The crowd could watch their king plaster joints all day. Karhiders finish what they start. I, dressed for an ice age, am wilting.
+<
+@do mood storm
+@do sfx thunder
+N grave: The clouds shut. A cold wind tore up Port-and-Palace Street, and the river went grey.
+estraven calm: Will you take supper with me tonight, Mr. Ai?
+N tense: I said yes. Tibe was standing close enough to hear, and I suspected that was the point.
+
+## Breweries Street | set=street mood=snow music=intrigue me=genly pages=22-25
+@cast tibe b
+@cast couple1 s3
+@cast couple2 s4
+N weary: In the crowd I stood a head too tall. There goes the Envoy, they whispered. I longed to be nobody at all.
+>parley with=tibe temper=sly goal="Give Tibe nothing to use against you" need=2
+! tibe sly: Yes indeed. How very interesting. I shall remember that.
+? tibe sly: A flawless ceremony. No doubt Lord Estraven explained it all. Estraven is famous for kindness to foreigners.
++ veil | wry: Few foreigners are as foreign as I am, Lord Tibe. Any kindness is welcome.
+- candor | warm: Estraven has been my greatest friend at court.
+? tibe sly: Gratitude is rare in Erhenrang. Things are not what they were in our grandparents' day.
++ candor | wry: I wouldn't know. But I have heard that same complaint on other worlds. | tibe sly: Ah, yes. Another planet. I keep forgetting.
+- defer | tense: You're quite right. I fear for the old ways too.
+? tibe cold: Life here would be simpler, and safer, if you could forget where you came from.
++ silence | (Meet that smile and say nothing.)
+- probe | tense: Is that a threat, Lord Tibe? | tibe sly: A threat? From a poor relation of the king? Yes indeed!
+<
+tibe sly: My car is waiting. I would drive you home, but poor relations must be punctual at the King's House.
+>explore goal="Go home to your island"
+*Look at the winter doors | s1 | opt
+N calm: Ten feet up the wall, the winter doors are sealed until autumn brings back the deep snow.
+= Karhosh | An "island": a city lodging house of twenty to two hundred rooms with shared meals. Some are hotels, some communes. It is the city's version of the Hearth.
+*Pass the couple in the garden | s3
+N tender: In the thawing garden, two young people stood barefoot in the icy mud, holding hands. Spring, on Winter.
+= Food on Winter | Four full meals a day, and snacks between. No herds, no milk or cheese: eggs, fish, nuts and Hainish grains. Gethenians eat constantly, and can also go without for a very long time.
+*Enter your island | end | last
+<
+
+## The Corner Red Dwelling | set=palace mood=night music=hearth me=genly pages=25-26 snow=1
+@cast estraven garden
+@do sfx gong
+N calm: The gongs of Remny Tower struck Fourth Hour. I set out through the snowfall for the Palace.
+>explore goal="Find Estraven's house inside the Palace walls"
+*Look up at the Royal House | s1 | opt
+N awe: The Palace is a city inside the city. Towers, cloisters, keeps, little forests. Centuries of royal suspicion, built in stone.
+*Read the plaque on the gate | s2
+N hushed: The Corner Red Dwelling, raised four hundred and forty years ago for Harmes, beloved of Emran the Third.
+= Emran the Illfated | Hirelings of the Inner-land Faction abducted and ruined Harmes. Emran spent the remaining forty years of his reign taking revenge. A melancholy still clings to the house.
+*Greet Estraven in the garden | garden | last who=estraven
+N tender: Estraven waited bareheaded under the serem trees, watching snow and white seed-threads settle on the dark pool.
+estraven warm: Come inside, Mr. Ai. There will be no one else tonight.
+<
+
+## By the hearth | set=hearth mood=fire music=hearth me=genly pages=27-37
+@cast genly seat1 seated
+@cast estraven seat2 seated
+= Supper at the Corner Red Dwelling | No business is discussed over food. Hot beer follows by the fire; a common table tool cracks the ice on cold drinks. Servants are hired for services and go home at night. Estraven admits pressing Genly's case too hard: a king hears only that his realm is a speck of dust.
+= Estraven | Stocky, dark, with heavy low-growing hair. A soft, resonant voice, neither a man's nor a woman's. Genly keeps trying to fit Estraven into one or the other, and fails.
+estraven calm: Now that supper is done, I am glad patronage no longer stands between us.
+genly curious: I don't follow you.
+estraven cold: You understand, of course, that I will no longer speak for you with the king.
+N angry: For months Estraven had been my way in. Physicians to examine me, engineers to study my ship. And now, the night before my audience, this.
+>parley with=estraven temper=veiled goal="Draw out why Estraven has abandoned you" need=3
+! estraven cold: I have no message hidden for you, Mr. Ai.
+? estraven grave: Were you listening when the king addressed me at today's ceremony?
++ veil | calm: The king said nothing to you while I was there. | estraven grave: Nor while I was there.
+- probe | angry: Just say it. Have you fallen out of favour?
+? estraven sad: I helped farmers in the Sinoth Valley move back across the old border. Let Orgoreyn keep the land. It is not a patriotic thought.
++ defer | calm: I'm sorry my cause has been caught up in this. | estraven wry: The trouble is mine, Mr. Ai. It has nothing to do with you.
+- candor | angry: A few miles of border matter less than my whole mission! | estraven wry: Perhaps an Ekumen a hundred light-years wide can wait a little.
+? estraven tense: You came at a strange hour. I hoped your mission would open a new road for us. But only at the right moment.
++ veil | grave: Then tomorrow I will say less to the king than I had planned. | estraven warm: Good. That is good.
+- probe | urgent: Are you advising me to cancel my audience? | estraven cold: I am afraid only the king may do that.
+? estraven fierce: Tell me, Mr. Ai. Do you know from your own life what patriotism is?
++ candor | tender: I know love of my homeland. If you mean something else, then no.
+- defer | tense: Of course. Every world has its patriots.
+<
+= The Sinoth Valley | A disputed strip in the high North Fall near Sassinoth. Argaven's grandfather claimed it; the Commensals of Orgoreyn never accepted that. Estraven once served in the North Fall administration and moved Karhidish farmers east to spare them.
+N hushed: Alone in that dark house, I suddenly doubted my own story. Other worlds. A fellowship among the stars. Who could believe it?
+estraven tender: I believe you. And I fear Argaven believes you too. But he does not trust you.
+estraven fierce: What I call patriotism is fear. Fear of the other. It grows in us every year.
+estraven cold: That fear is why I hold back now. And there are other nations on Gethen.
+estraven grave: I serve no one. Each of us must cast our own shadow.
+@do sfx gong
+
+## The garden gate | set=palace mood=moon music=hearth me=genly pages=37-38
+@cast genly garden2
+@cast estraven garden
+estraven curious: One day I hope to ask you more about mindspeech. But you are shivering. Are you cold?
+genly weary: I have been cold since the day I landed on this world.
+estraven curious: And in your own tongue, what do your people call it?
+genly grave: The first Investigators gave it a name. They called it Winter.
+= The Gethenian calendar | 364 days in fourteen months of 26, each split into halfmonths of 13. Winter: Thern, Thanern, Nimmer, Anner. Spring: Irrem, Moth, Tuwa. Summer: Osme, Ockre, Kus, Hakanna. Autumn: Gor, Susmy, Grende. New Year falls on Getheny Thern.
+= Days and hours | Each day of the month has a name, from Getheny (darkness) and Arhad (first crescent) to Odgetheny and Ottormenbod; the prefix od- reverses the meaning. The day has ten hours: First Hour begins at noon, Sixth Hour at midnight.

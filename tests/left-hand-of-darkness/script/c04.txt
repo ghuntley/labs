@@ -1,0 +1,60 @@
+# 4 | The Nineteenth Day | An East Karhidish tale
+@about A lord buys the day of their death from the Foretellers, and pays far more than beryls.
+@narr chorhawa
+@kind tale
+
+## Thangering Fastness | set=circle mood=fire music=tale me=berosty pages=62-63
+@cast berosty a
+@cast odren center lotus
+@cast seer1 r1 lotus
+@cast seer2 r3 lotus
+@cast seer3 r5 lotus
+@cast seer4 r7 lotus
+N grave: Lord Berosty rem ir Ipe paid forty beryls and half a year's orchards for one Foretelling.
+= Tobord Chorhawa | The teller of this East Karhidish story, recorded by Genly Ai at Gorinhering Hearth.
+berosty urgent: Weaver Odren, hear my question. On what day shall I die?
+>play rite kind=weave skin=foretell goal="Hold the circle in the darkness" n=3
+<
+odren hushed: You will die on Odstreth. The nineteenth day.
+berosty angry: Which month? How many years? Answer me!
+odren cold: The answer is given and the price is paid. Go.
+= The price | Berosty seized the Weaver by the throat and had to be dragged off. Paying for the Foretelling left Charuthe, a poor Domain in northern Osnoriner, poorer still.
+
+## Herbor's road | set=hills mood=snow music=tale me=herbor pages=63-65
+N sad: Berosty shut away in the highest tower of Charuthe. On the eighteenth and nineteenth of each month, no food, no water, no sleep.
+N tender: In the month of Grende, Herbor of the Geganner clan, who loved Berosty, set out with an old sledge.
+>play trek course=charuthe goal="Haul Herbor's old sledge to Thangering" len=260
+@0.2 herbor weary: Ten months in that tower. I have to bring back something better.
+@0.7 herbor tense: There. The roofs of Thangering, through the snow.
+<
+
+## A question without price | set=circle mood=fire music=tale me=herbor pages=63-65
+@cast herbor a
+@cast odren center
+odren cold: What have you to pay for a Foretelling?
+>parley with=odren temper=still goal="Move the Weaver to answer" need=2
+! odren cold: That is worth nothing to us here.
+? odren curious: Your sledge is broken and your boots are worn. What can you offer?
++ candor | grief: My life. I have nothing else. | odren grave: Have you truly nothing else, my lord? Your life is of no use to us.
+- veil | tense: My lord will pay you richly in the spring.
+? odren calm: For whom do you ask?
++ defer | grief: Not for myself. For Ashe Berosty. That answer is killing the one I love.
+- probe | angry: Why did you give such a cruel answer in the first place?
+<
+odren grave: I will ask no price. But remember, there is always a price.
+herbor tender: How long will Ashe Berosty rem ir Ipe live?
+>play rite kind=weave skin=foretell goal="Wait inside the darkness" n=3
+<
+odren pain: Longer than Herbor of Geganner!
+
+## The tower of Charuthe | set=tower mood=ash music=dread me=herbor pages=65-66
+@cast herbor a
+@cast berosty seat1 seated
+N hushed: Herbor carried that answer home through the snows, and climbed to the cold hearth.
+herbor tender: Ashe, I went to the Foretellers. They say you will live longer than I will.
+berosty cold: You had a question, and you did not ask the day?
+berosty fierce: You fool! So I outlive you? Then let it be so!
+@do sfx crash
+@do fade
+N grief: In a blind rage Berosty struck Herbor down with the table of red stone.
+N sad: After that Berosty wandered, lost in madness, searching the Domain. A month later Berosty died. It was Odstreth, the nineteenth day of Thern.

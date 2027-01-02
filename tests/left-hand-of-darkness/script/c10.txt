@@ -1,0 +1,74 @@
+# 10 | Conversations in Mishnory | Odarhad Gor · First snow
+@about Estraven offers unwelcome advice, and Genly reveals the ship waiting in orbit.
+@narr genly
+
+## The first snow | set=suite mood=dayin music=intrigue me=genly body=genlyRed pages=162-166
+@cast genly a
+@cast estraven b body=harth
+estraven calm: The first real snow. Have you looked outside? They forecast a hard winter.
+genly cold: Here is what Foreth asked me to bring you.
+N cold: I stayed on my feet, so that Estraven would not stay long.
+estraven wry: You can't trust everything on that radio. Yet in Mishnory, I think you will need advice.
+>parley with=estraven temper=veiled goal="Hear Estraven out" need=2
+! estraven cold: Forgive me. I forget myself.
+? estraven wry: Many people are eager to advise you. Ten are more trustworthy than one, I suppose?
++ silence | (Say nothing and let Estraven continue.) | estraven grave: You did a service for me and for Ashe. My thanks take the form of advice.
+- candor | cold: I don't recall asking for yours.
+? estraven grave: In Erhenrang they said you served a faction, and you did not. Here they will deny it, and you do.
++ probe | tense: Whose tool? Which faction should I fear? | estraven cold: Find out who the enemy faction is. Never let them use you. They will not use you well.
+- defer | wry: My hosts have been nothing but generous.
+<
+estraven cold: Goodbye, Mr. Ai.
+@do hide estraven
+N sad: I watched Estraven walk away through the falling snow, coatless, the only living thing in all Mishnory.
+= Homesick | The snow reminded Genly of cherry petals in the orchards of Borland, on Earth, where he was born. His third winter on Gethen was beginning.
+
+## Luncheon with the Commensals | set=banquet mood=bright music=intrigue me=genly body=genlyRed pages=166-178
+@cast genly seat1 table
+@cast obsle seat2 table
+@cast gaum seat3 table
+@cast slose seat4 table
+@cast yegey seat5 table
+@cast mersen seat6 table
+obsle hushed: That one, Mersen, spies for Erhenrang. And Gaum there is openly an agent of the Sarf.
+yegey grave: Word from Erhenrang. The king's newborn heir lived less than an hour.
+gaum sly: Then may every king of Karhide live as long!
+= The buffet | Eighteen or twenty dishes of sube-eggs and breadapple, then lifewater and questions. Humery, in purple, was disgusted by Gaum's toast.
+>parley with=obsle temper=council goal="Win the Open Trade faction and fend off the sceptics" need=4 council=1
+! gaum sly: How very convenient an answer, Mr. Ai.
+? mersen sly: They say Argaven has quietly abdicated to Tibe. What do you hear, Mr. Ai?
++ silence | (Plead ignorance.) | genly calm: I've heard the rumour. I have no idea whether it's true.
+- candor | angry: Tibe has been running Karhide for months.
+? obsle curious: What is this Ekumen, then? A government? A league?
++ candor | warm: A household, more than a government. It coordinates. It doesn't rule. Trade in knowledge, above all. | yegey wry: Why bother adding one more world?
+- defer | warm: A mighty power that will shelter Orgoreyn.
+? gaum sly: Where, may I ask, is your ship, Mr. Ai?
++ candor | calm: My lander sits in a Karhidish workshop. The starship that brought me waits in orbit around your sun.
+- veil | cold: That is a matter between governments.
+? yegey urgent: How many are aboard that ship?
++ candor | calm: Eleven. Asleep, until I signal them. | N wry: A ripple of laughter and relief went round the table.
+- silence | (Let them wonder.)
+? slose fierce: Why did you never speak of this ship in Karhide?
++ defer | warm: Because here you listen in the open. Here you are not ruled by fear. | slose fierce: You are right! Within a month that ship will land in Orgoreyn!
+- probe | curious: How do you know so surely what I said in Karhide?
+<
+= The Household | Ekumen means the Household. It has no laws of its own and decides by council and consent. Ollul circles the star Gethenians call Asyomse. The starship orbits between Gethen and Kuhurn; its crew will wake on their own in four years.
+= Cultural Embargo | Genly may bring no technology that could be copied, only the ship, the ansible and his pictures. He kept quiet about his relay satellite.
+obsle sly: We need proof to show the people, Mr. Ai. Bring your ship down.
+genly grave: Give me the public consent of your whole government, and I will.
+
+## Without shadows | set=city mood=rainnight music=intrigue me=genly body=genlyRed pages=179-184
+@cast shusgis b
+genly curious: Mr. Shusgis, what exactly is the Sarf?
+shusgis wry: Oh, a bureau of Internal Administration. Checks false papers and the like. The word means trash.
+N tense: I was born on Earth. It helps to have arsonists for ancestors. You learn the smell of smoke.
+shusgis cold: And Harth? A traitor, pure and simple. Don't let that one ride on your sledge.
+= Factions in Mishnory | The Open Traders, led by Obsle and Yegey, are a cautious minority hoping the alliance will restore their power. Slose wants a faith; Gaum wants a fraud exposed; Mersen wants Genly branded a Karhidish agent.
+>explore goal="Walk off your unease in the wet streets"
+*Look at the government blocks | s1
+N hushed: In the rain the great pale buildings seemed to melt. Something was missing from this solid city.
+*Watch the passers-by | s2
+N grave: Warm rooms, bland food, bland courtesy. It was as if these people cast no shadows.
+= Farfetching | The Mobile's trained art of sensing a moral whole by intuition, taught on Hain and expressed in metaphor. Genly never excelled at it and tonight distrusted it.
+*Return to Shusgis's house | end | last
+<

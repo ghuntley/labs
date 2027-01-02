@@ -1,0 +1,44 @@
+# 12 | On Time and Darkness | From the Sayings of Tuhulme
+@about Meshe, who stands at the centre of time and sees all things at once.
+@narr tuhulme
+@kind tale
+
+## The hoard of Tuerresh | set=moraine mood=golden music=wonder me=poor pages=199-200
+@cast poor a
+@cast meshe b
+N awe: Meshe is the centre of time. The Seeing came midway through a life of sixty years, and all ages before and after are measured from it.
+= The Sayings of Tuhulme | A book of the Yomesh canon written in North Orgoreyn some nine hundred years ago.
+poor grief: Meshe, the rains have rotted my seed. My hearth is starving. What can I do?
+meshe calm: Dig in the stonefields of Tuerresh. I see a king burying treasure there, ten thousand years ago.
+>explore goal="Search the moraine of Tuerresh"
+*Dig among the grey stones | s1 | opt
+N calm: Only stone, and the old grinding of the glacier.
+*Dig where Meshe points | s3 | last
+>> rite kind=beat skin=dig goal="Unearth the king's hoard" n=4
+<
+@do sfx chime
+poor joy: Silver! Jewels! Enough to feed my hearth for a hundred years!
+meshe grief: I see one of a hearth kill another for one of those stones, ten thousand years from now. And I see your grave, friend from Sheney.
+
+## The one leaf | set=heartwood mood=mist music=wonder me=meshe pages=201
+N hushed: In the heart of Ornen Forest stood an old hemmen with ten thousand thousand leaves.
+tree hushed: Let every leaf be seen but one. This one I keep hidden in my shadow. Who could ever count it?
+>explore goal="Find the single hidden leaf"
+*Look among the lower boughs | s1 | opt
+meshe calm: Every one of these is seen. This is not the one.
+*Search the shadowed side | s2 | opt
+meshe calm: Nor this. The shadow hides nothing from me.
+*Pluck the hidden leaf | s4 | last
+N awe: Meshe passed through Ornen Forest and plucked that very leaf.
+= The raindrop | Meshe saw every drop of every autumn storm, where it fell, falls and will fall.
+<
+
+## The Eye of Meshe | set=seeing mood=seeing music=wonder me=meshe pages=201-203
+N awe: In answering the Lord of Shorth, Meshe saw the whole sky as a single sun. Above the world and below it, there was no darkness.
+>play rite kind=weave skin=seeing goal="See all the stars as present at once" n=4
+@0.1 N hushed: The stars that flee away and carry off their light were all present, and all their light shone now.
+@0.5 tuhulme fierce: Darkness lives only in the mortal eye, which believes it sees and does not see.
+@0.85 N awe: There is no source and no end. All things stand at the centre.
+<
+= Light and the expanding universe | A footnote links this vision to Sithish mathematicians who argued over four millennia ago that the cosmos expands; a static one would blaze across the whole night sky. Those who call upon the darkness are the Handdarata.
+tuhulme fierce: A single centre, a single sight, a single law and light. Turn your gaze into Meshe's Eye!

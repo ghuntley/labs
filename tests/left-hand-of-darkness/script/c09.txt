@@ -1,0 +1,73 @@
+# 9 | Estraven the Traitor | An East Karhidish tale
+@about Two heirs of feuding houses meet on the rotten ice of Icefoot Lake.
+@narr chorhawa
+@kind tale
+
+## Icefoot Lake | set=lake mood=mist music=tale me=arek pages=155-156 hole=1
+N grave: Long before Karhide was one kingdom, the Domains of Stok and Estre in Kerm Land fought over land for three generations.
+= A well-known tale | Told by Tobord Chorhawa. Travelling players east of the Kargav perform a habben play drawn from it.
+@do sfx crack
+@do sink
+arek fear: The ice! The ice is giving way!
+>play rite kind=hold skin=ice goal="Lever yourself out of the lake with a ski" n=2
+<
+N tense: Arek of Estre dragged out of the water, soaked through, with night coming on.
+= Kurem | Damp weather between 0 and -20°F.
+>play trek course=icefoot foot=1 goal="Find shelter before the cold takes you" len=240 cold=1.3
+@0.2 arek pain: Estre is too far. Make for Ebos, on the north shore.
+@0.6 N hushed: Fog poured down off the glacier and swallowed the shore.
+@0.9 arek weary: A light. There, among the thore trees.
+<
+
+## The hut in the thore-forest | set=hut mood=fire music=hearth me=arek pages=156-158
+@cast arek a ground
+@cast stokven b kneel
+N tender: A stranger stripped away the frozen clothes and warmed Arek back to life beside the fire.
+arek weary: I am Arek of Estre.
+stokven calm: And I am Therem of Stok.
+arek wry: Did you warm me back to life just to kill me, Stokven?
+stokven tender: No. Look. Our hands are the same, finger for finger.
+>parley with=stokven temper=open goal="Reach across the feud" need=2
+! stokven cold: Then let the fire speak for us.
+? stokven grave: I have never seen you before. We are mortal enemies.
++ candor | tender: Mortal enemies. And still I would swear kemmering with you. | stokven tender: And I with you.
+- probe | cold: What is the heir of Stok doing alone on disputed land?
+? stokven hushed: In Kerm Land that vow is never broken, and never replaced.
++ defer | warm: Then let our houses say what they will. I give you my word.
+- silence | (Draw your hand away.)
+<
+@do fade
+N grief: On the second morning hunters out of Stok reached the hut. One knew Arek by sight and killed the heir of Estre where they stood.
+stokven cold: Carry the body to Estre for burial.
+= The banishment | The killers left Arek in the forest. Therem exposed their lie before Lord Harish rem ir Stokven and had them banished, then withdrew to Rotherer Fastness for a year.
+
+## The child at the gate | set=estre mood=snow music=tale me=stokven pages=159
+@cast stokven a carry
+@cast warder b
+N sad: At the end of Thern a stranger skied up to Estre Gate and handed the warder a bundle of furs.
+stokven grave: This is Therem, child of Estre's child.
+>play ski course=estre goal="Ski down the mountain before anyone can stop you" len=500
+@0.2 warder urgent: Hold there! Stop, stranger!
+@0.7 N awe: But the stranger was gone down the slope like a stone skipping over water.
+<
+oldsorve tender: I see my lost Arek in this child. Raise the little one in the Inner Hearth, and call the child Therem.
+
+## Ambush on the ice | set=lake mood=mist music=dread me=young pages=159-160
+N grave: Young Therem grew dark and quiet, and old Sorve named the foundling heir. Sorve's other children laid an ambush.
+>play duel goal="Survive the ambush on Icefoot Lake" n=3 foe=raider
+@0.1 raider angry: There is the foundling! Estre will never be yours!
+@0.6 young fierce: Come, then, if you want my inheritance!
+<
+N pain: Wounded in neck and chest, Therem stumbled through the dark to an abandoned hut and fell across the cold hearth.
+
+## Peace between houses | set=hut mood=fire music=hearth me=young pages=160-162
+@cast young a lie
+@cast stokven b kneel body=elder
+stokven calm: I am Therem of Stok.
+young wry: I am Therem of Estre. Did you bind my wounds just to kill me, Stokven?
+stokven tender: No. I come to this house often.
+N hushed: The old lord laid palm against palm, and finger by finger their hands matched.
+stokven sad: We are mortal enemies. Yet once I saw you, long ago. I wish there could be peace between our houses.
+young grave: I will vow that peace with you.
+N calm: By morning Stokven was gone. Within a year of becoming Lord of Estre, Therem ended the feud by yielding half the disputed land.
+= Estraven the Traitor | For that cession, and for the deaths of the hearth-kin on the ice, Therem of Estre was called the Traitor. Yet children of Estre still bear the name Therem.

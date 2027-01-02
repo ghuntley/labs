@@ -1,0 +1,63 @@
+# 2 | The Place Inside the Blizzard | A hearth-tale of North Karhide
+@about An outcast flees onto the Pering Ice and finds a white country where the lost wait.
+@narr teller
+@kind tale
+
+## The doorway of Shath | set=domain mood=dusk music=tale me=getheren pages=38-40
+@cast getheren a
+@cast hearthman b
+@cast hearthman2 c
+N grave: Two hundred years ago, in the Hearth of Shath on the Pering Storm-border, Getheren and Hode swore to keep each other for life.
+N sad: The Lord of Shath forbade the vow. Hode fell into despair and was lost, and the Hearth laid the blame on Getheren.
+= The hearth-tales | Historians at the College in Erhenrang keep this tale on sound-tape, recorded under Argaven VIII. The teller is unknown.
+N weary: No door would keep an outcast past the three days owed to any guest. So Getheren came home one last time.
+getheren fierce: I have no face among you. No place by your fire. Only my name is left. Getheren!
+getheren angry: I lay that name on this Hearth as a curse. Keep it, and keep my shame with it.
+hearthman angry: Seize the outcast! Don't let that curse stand!
+>play trek course=flight foot=1 chase=1 goal="Outrun the hearthmen and flee north" len=260
+@0.1 hearthman2 urgent: After them! North, toward the Ice!
+@0.6 N tense: Getheren outran them all, and they turned back to Shath ashamed.
+<
+
+## On the Pering Ice | set=ice mood=blizzard music=ice me=getheren pages=40-41
+N grave: Susmy had come, bringing the year's first heavy snow. The Ice holds no plant and no living creature.
+= The Pering Ice | The glacier over northernmost Karhide. In winter, when Guthen Bay freezes, it joins the Gobrin Ice of Orgoreyn.
+>play trek course=pering foot=1 goal="Keep going north through the storm" len=240 cold=1.4
+@0.2 getheren weary: No food. No shelter but this coat. Keep walking.
+@0.55 N hushed: On the third morning Getheren's hands were frozen. Still something pulled northward.
+@0.85 N awe: Then the wind died, and the sun came out.
+<
+
+## Inside the blizzard | set=white mood=white music=wonder me=getheren pages=41-42
+@cast hode far
+N awe: White grass bent under Getheren's touch. White trees bore white leaves. Far to the north stood a white tower.
+getheren awe: My hands are whole again. I feel no cold. No hunger.
+@do walk hode b
+getheren fear: Who are you? What is this place?
+hode hushed: I am Hode, who swore with you. This is the place inside the blizzard, where the lost remain.
+hode hushed: Stay with me. Here we can keep our vow forever.
+>parley with=hode temper=lost goal="Refuse the white country" need=2
+! hode hushed: Stay. There is no pain here.
+? hode tender: Why go back to the cold? No one there will have you.
++ candor | grief: You could have come south with me. We might have lived. | hode sad: That road is closed to me now.
+- defer | weary: Perhaps I could rest here, just a while.
+? hode hushed: Give me your hand, and forget the world outside.
++ probe | fierce: Then say my name, Hode. Say it, if you can. | N hushed: The white lips moved, but no name came.
+- silence | (Reach out toward Hode.)
+<
+N tense: Hode caught Getheren by the left hand. Getheren tore free and ran south.
+>play trek course=escape foot=1 chase=1 goal="Run south into the wall of snow" len=200
+@0.3 hode hushed: Come back to me. Stay inside the storm.
+@0.8 N grave: Ahead rose a white wall of falling snow, and Getheren plunged into it.
+<
+
+## The plains of Rer | set=plains mood=golden music=tale me=getheren pages=42-43
+@cast getheren a body=elder
+@cast traveller b
+N calm: Nine days after going up on the Ice, the people of Orhoch found a stranger crawling in the snow. Only the left hand could not be saved.
+= Ennoch | The stranger denied being Getheren, took the name Ennoch and went south. Some in Orhoch, northeast of Shath, guessed the truth; others held that Getheren had surely died in the first autumn blizzard.
+N weary: Many years later, an old traveller called Ennoch met someone from the north.
+getheren curious: Tell me, how does Shath Domain fare?
+traveller sad: Badly. Seed freezes in the ground. Grain rots before harvest. It has been so for years.
+getheren grave: My true name is Getheren. Carry word to Shath that I reclaim it, shadow and all.
+N tender: Soon after, Getheren died. And from that time, they say, all prospered again in Shath.

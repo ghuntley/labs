@@ -1,0 +1,82 @@
+# 11 | Soliloquies in Mishnory | Estraven's journal · Susmy
+@about From the shadows, Estraven watches the trap close around the Envoy.
+@narr estraven
+@kind journal
+
+## A unit of the Commensality | set=factory mood=works music=orgoreyn me=estraven body=harth pages=184-190
+@cast worker b toil
+N weary: Mishnory, Streth Susmy. Everything gives cause for hope, and I have none.
+= Counting votes | Only seven of the Thirty-Three are firm Open Traders; Obsle hopes for ten more. Ithepen of Eynyen, who once censored news of the Envoy for the Sarf, proposed inviting Karhide to join the welcome. It will not happen.
+>play rite kind=beat skin=work goal="Seal plastic boxes at the factory" n=5
+@0.2 N wry: Ashe's money lets me live as a unit again. Each morning I seal little clear boxes. I have no idea what they hold.
+@0.7 estraven curious: Have you heard anything of an envoy from another world, here in Mishnory?
+<
+worker wry: From the sky? Sounds like some mad Yomesh preacher to me.
+N grave: Not one word on the radio. In Orgoreyn the great machinery of government hides the machinery beneath it.
+= Another road | To oppose a thing is to keep it alive, Estraven writes. Walking away from Mishnory still keeps you on the Mishnory road. Yegey opposes the grain blockade; Slose preaches the Reign of Meshe. An Orgota raid burned the granaries of Tekember.
+
+## The disciplines of Rotherer | set=garret mood=lamp music=hearth me=estraven body=harth pages=186
+@cast estraven a lotus
+N sad: He handed me Ashe's money like a hired killer's fee. Now I see it. What I took for arrogance was ignorance, and my plainest words were riddles to him.
+>play rite kind=hold skin=dothe goal="Summon dothe-strength as you learned at Rotherer" n=2
+<
+N weary: I can still call up dothe. Fasting is harder. After one day my belly howls for a month.
+N tender: Tonight the frozen wind sounds like the wind at Estre. I wrote to my child, and felt Arek near me, as if I need only turn around.
+
+## Obsle's fears | set=salon mood=lamp music=intrigue me=estraven body=harth pages=190-192
+@cast estraven a
+@cast obsle b
+>parley with=obsle temper=blunt goal="Press Obsle to speak out in public" need=2
+! obsle weary: You don't understand how things work here, Estraven.
+? obsle weary: Why should I shout about the Envoy in the streets?
++ candor | urgent: If all Orgoreyn were watching him, the Sarf would not dare touch him. Or you. | obsle sad: The Sarf holds every radio. What am I to do, preach on a corner?
+- veil | cold: Some might wonder what the Open Traders are hiding.
+? obsle angry: He wants us to trust him, and he won't trust us! Am I not acting in good faith?
++ probe | cold: Are you, Obsle? Should he trust you? | N wry: Obsle puffed up and gave no answer. Of all the officials I know here, this one comes nearest honesty.
+- defer | calm: Of course. Forgive the question.
+<
+
+## Pyenefen Street | set=city mood=night music=dread me=estraven body=harth pages=192-193
+@cast gaum b
+N tense: Someone has been following me for days. Tonight I mean to see who.
+>play sneak goal="Slip your watcher in the back streets" n=3
+@0.2 N hushed: Keep to the dark between the lamps.
+@0.7 N cold: A Sarf tail. Clumsy, but persistent.
+<
+@do move estraven a
+gaum sly: Harth! What a chance meeting. Come, share a drink with me.
+gaum sly: Yegey has cast you off. The Sarf pays well for friends who know things about this Karhidish hoax.
+estraven cold: Keep your money, Gaum. I have nothing to sell you.
+N angry: That I should be thought buyable. And yet their confidence makes me uneasy.
+
+## Before the Thirty-Three | set=council mood=bright music=intrigue me=genly body=genlyRed pages=193-196
+@cast genly a
+@cast alshel throne
+@cast kaharosile c
+@cast obsle d
+@cast yemenbey e
+alshel wry: Mr. Envoy, we find all this most stimulating. But we shall need something more solid.
+>parley with=alshel temper=council goal="Hold your ground before the Thirty-Three" need=3 council=1
+! yemenbey angry: You don't swallow this nonsense, Obsle!
+? alshel sly: Could you bring down this, what do you call it, starship?
++ candor | calm: Starship will do, sir. Announce it publicly and I will call it down.
+- defer | tense: Whatever name pleases the council.
+? yemenbey sly: Are you sure it isn't Saint Pethethe's sledge?
++ silence | (Wait out the laughter.)
+- probe | angry: Do you mock every guest in this hall?
+? kaharosile fierce: This is a Karhidish agent, sent to make fools of us before the world!
++ candor | grave: I carry no one's errand but the one I have stated. Judge the proof when it lands.
+- veil | cold: Believe what you like. The truth will come regardless.
+<
+= The closed session | Presided over by Alshel, heckled by Yemenbey and Kaharosile. No broadcast was allowed; Obsle played Estraven a private tape. The ship is a Cetian NAFAL-20. Genly later handed the ansible to Obsle's keeping.
+N tender: There is an innocence in him I took for foolishness. At other moments it shows a wisdom that humbles me.
+
+## Too late | set=city mood=overcast music=dread me=estraven body=harth pages=196-199
+@cast estraven a
+@cast genly b body=genlyRed
+N grave: Odarhad Susmy. Obsle has cancelled the reception. I must speak to him now.
+estraven urgent: Mr. Ai. Call your ship down now. The risk to it is smaller than the risk you run alone.
+genly cold: My talks with the Commensals are secret. How do you know of them, Mr. Harth?
+estraven fierce: I have made it my life's work to know. Your life is in danger!
+N grief: He gave no answer. I walked away. The blame is mine, and every step I took was wrong.
+= Blocked channels | Obsle refused even a radio link to the ship, fearing the Sarf would jam or forge the reply.

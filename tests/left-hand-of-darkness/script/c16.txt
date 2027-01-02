@@ -1,0 +1,88 @@
+# 16 | Between Drumner and Dremegole | Estraven's journal · Thern to Thanern
+@about A way up onto the Ice between two living volcanoes.
+@narr estraven
+@kind journal
+
+## Down from the pass | set=firehills mood=clear music=journey me=estraven body=harthIce pages=269
+>play ski course=firehills mate=genly goal="Ski down into the valley of fire and ice" len=600
+@0.1 genly joy: It pulls like a feather! Look at us go, Harth!
+@0.6 N awe: We laughed aloud, racing down into a wilderness that spelled death in black and white across a continent.
+<
+
+## Two exiles | set=tent mood=stove music=hearth me=estraven body=harth pages=269-272
+@cast estraven a ground
+@cast genly b ground body=genlyIce
+genly curious: What are you always writing, Harth?
+estraven calm: A record for my people at Estre. Tell me, are your parents living?
+genly sad: Dead these seventy years. I was born a hundred and twenty years ago. The journeys between stars take the time.
+estraven hushed: And I thought myself an exile.
+genly warm: You for my sake, and I for yours.
+= Storm-bound | Neserem, fine snow on a gale, kept them in the tent. Genly taught Estraven the Terran game of go. They compromise on the heat: one shivers, the other swelters.
+
+## The valley of stones | set=moraine mood=overcast music=ice me=estraven body=harthIce pages=271-273
+@cast genly b body=genlyIce
+N weary: Three days wasted on a spur that led nowhere. Below us only rock and sulphur fog.
+>explore goal="Scout a road up onto the Ice"
+*Study the eastern glacier | s1
+estraven cold: Crevassed from side to side. With our gear, impassable.
+*Check the Orgota map | s2 | opt
+N wry: The map leaves out a whole mountain. The Orgota seldom visit their Fire-Hills.
+*Look west between the volcanoes | s3 | last
+genly tense: There, between Drumner and Dremegole. A river of ice running down from the plateau.
+estraven grave: It costs us two days westward. But it is a road.
+<
+
+## Drumner's fire | set=volcano mood=eruption music=dread me=estraven body=harthIce pages=273-276
+@do sfx rumble
+N grave: Drumner is erupting. The sleet tastes of smoke, and the glacier shudders underfoot.
+>play trek course=drumner mate=genly goal="Thread the crevasses between the volcanoes" len=560 fire=1
+@0.08 genly urgent: Another crevasse! Swing west, find the end of it!
+@0.3 N hushed: Fire crawls down Drumner's black flanks. The air roars so hugely you stop hearing it.
+@0.55 estraven urgent: Ai, your face has gone grey. Hold still, let me bring the blood back.
+@0.8 N awe: Ash and snow fall together. We crawl across a world still busy making itself.
+<
+= The end of the Ice | Eskichwe rem ir Her held that rising volcanism would warm Gethen and end the age of ice. Estraven is glad not to be there for it. The axle bent on the first day; runners only from now on.
+
+## The ice cliffs | set=cliffs mood=ash music=dread me=estraven body=harthIce pages=276-280
+@cast estraven a
+@cast genly b body=genlyIce
+>parley with=genly temper=open goal="Decide how to reach the plateau" need=2
+! genly angry: We can't crawl in circles forever, Harth!
+? genly fierce: Climb the cliffs here and save twenty miles. Let me take the risk.
++ defer | grave: Very well. Fear serves you well. I'll trust your courage today. | genly fierce: Then let's climb.
+- probe | cold: And if one of us breaks a leg, what then?
+? genly grief: Days wasted. We're no nearer Karhide than when we began!
++ candor | tender: There is no safe road on this journey, Ai. Only senseless ones. We'll find another way up.
+- silence | (Turn back to the sledge.)
+<
+>play rite kind=hold skin=climb goal="Hold the sledge as the quake strikes" n=3
+@0.1 estraven fear: The ground is moving! The sledge is slipping!
+@0.6 genly fierce: I've got it! Hold on to me, Harth!
+<
+N tender: He is frail and fierce at once, quick to despair and quicker to defy. He will not weep where I can see. Yet his very name is a cry of pain.
+= Ai | Estraven first sought out the Envoy in Erhenrang on hearing that name, which sounded like a cry in the night.
+
+## On the Gobrin | set=ice mood=clear music=ice me=estraven body=harthIce pages=280-282
+N joy: Harhahad Thanern. A broad road opened through the cliffs, and we walked up onto the Gobrin.
+>play trek course=rim mate=genly goal="Cross the pressure ridges onto the open Ice" len=480
+@0.1 genly joy: We're on the Ice! Heading east again, toward home!
+@0.45 genly joy: You slipped! Forgive me. I thought I was the only one on Gethen who fell on ice.
+@0.8 N awe: Behind us Drumner's smoke lies like a lid over the world. Here there is nothing but ice.
+<
+
+## Light and darkness | set=tent mood=stove music=hearth me=estraven body=harth pages=282-286
+@cast estraven a ground
+@cast genly b ground body=genlyIce
+N hushed: I was in kemmer, and kept my distance as well as a small tent allows.
+genly tender: Have I offended you, Harth?
+estraven hushed: No. I am in kemmer. It is easier if I keep apart. Say nothing of it.
+N tender: He did not laugh. He spoke with a gentleness I had not known in him. Up here we were each alone, and equal.
+genly curious: Your people are so alone on this world. No other beasts like you. It must shape how you think.
+estraven calm: The Yomeshta call that solitude divine. The Handdara look less at the gap and more at the whole.
+estraven hushed: Light and dark are two hands of one body. Life and death lie together, like joined hands, like the road and its end.
+N grief: My voice shook. Those words were in the last letter my brother ever sent me.
+= Tormer's Lay | The old Handdara verse Estraven recited joins light and darkness, life and death, as two halves of one whole.
+genly sad: You live whole. Maybe wholeness haunts you the way division haunts us.
+estraven warm: We have our halves too. Self and other.
+estraven curious: Tell me, how do the women of your world differ from you?
+genly wry: I can't really say. In some ways they are stranger to me than you are.

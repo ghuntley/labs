@@ -1,0 +1,73 @@
+# 13 | Down on the Farm | Late autumn · Pulefen
+@about Arrested in the night, Genly is carried northwest to a Voluntary Farm.
+@narr genly
+
+## Kundershaden | set=cell mood=harsh music=dread me=genly body=genlyRed pages=203-205
+@cast genly a
+@cast sarf b
+@cast guard c
+@cast guard2 d
+N tense: Obsle, Yegey, Slose: none could be reached. Shusgis talked all through dinner. Before dawn, strangers came for me.
+= The Solemnity | Shusgis blamed the silence on a Yomesh festival, the Solemnity of the Saints and Throne-Upholders, and dismissed Estraven as a fallen schemer.
+genly urgent: Let me send word to Commensal Obsle.
+sarf cold: The Commensal knows of your arrest. We act on the orders of the Thirty-Three.
+genly angry: I'll answer your questions. You don't need to hold me down!
+sarf cold: Strap him to the table. Begin the interrogation.
+= Kundershaden | One of Mishnory's few old buildings, grim and many-towered. A prison that pretends to be nothing else.
+@do fade
+N weary: They drugged me for days. I remember nothing of what they asked.
+
+## The steel box | set=truck mood=dark music=dread me=genly body=genlyGrey pages=206-212
+@cast genly a ground
+@cast prisoner b ground
+@cast prisoner2 c ground
+@cast prisoner3 d ground
+@cast prisoner4 e ground
+N weary: I came to myself in the back of a sealed truck with twenty-five strangers, bound west into Orgoreyn.
+N grave: This was the second time I had been shut in the dark in this country. The sign had been given on my first night, and I ignored it.
+>play rite kind=hold skin=endure goal="Endure the nights in the truck" n=3
+@0.1 N grief: One of us died that first night, with their head on my knees. There was nothing to be done.
+@0.4 N hushed: To stay sane I counted the Karhidish words for snow. Sixty-two of them, for fallen snow alone.
+@0.75 prisoner tender: Come into the middle, you. You're the one who feels the cold most.
+<
+= Twenty-six | Two thirteens; Gethenians count in thirteens and twenty-sixes after the lunar month. One jug of water a day. The truck crossed the Sembensyens above nine thousand feet. Twenty-four walked out.
+N tender: Each night the weakest of us were given the warm centre. Kindness is the last thing we have, and it is terrible that it is all we have.
+
+## Pulefen Farm | set=farm mood=overcast music=dread me=genly body=genlyGrey pages=213-218
+@cast guard b
+@cast prisoner s1 carry
+@cast prisoner2 s3 toil
+guard cold: Out of the truck. Line up. Welcome to Pulefen Third Voluntary Farm.
+= Pulefen | Commensality Pulefen, District Thirty, at the edge of the Tarrenpeth thore forest near Turuf. About 150 prisoners, all dosed to suppress kemmer. No tree and no grain of sawdust goes to waste.
+>explore goal="Get through a day on the Farm"
+*Stack lumber at the mill | s1
+>> rite kind=beat skin=work goal="Stack sawn thore boards" n=5
+prisoner weary: Don't rush. They don't drive us hard. They just don't feed us enough.
+*Look past the fence | s2
+N weary: Grey thore forest to the horizon. Even the wilderness here is counted and kept.
+*Tend the resin vat | s3 | who=prisoner2
+prisoner2 hushed: Political ones like you get questioned every fifth day. The rest of us just recite and take the shot.
+*Report for examination | s4 | last
+examiner weary: Answer in Orgota. Speak no other language. You must answer in Orgota.
+<
+N pain: The drugs were poison to my offworld body. After each questioning it took longer to stand.
+
+## Asra | set=barracks mood=dim music=hearth me=genly body=genlyGrey pages=218-224
+@cast genly a lie
+@cast asra b ground
+N sad: When I could no longer rise they left me on the sleeping shelf beside Asra, a carpenter who was dying.
+asra weary: Tell me a story, friend. What do they tell in Karhide?
+>parley with=asra temper=open goal="Give Asra some comfort" need=2
+! asra weary: I don't follow you, friend.
+? asra curious: Do you know any tales worth hearing?
++ candor | tender: I know one about people who live on another world, circling another star. | asra wry: Like the old preacher told us? Where liars and thieves go when they die?
+- silence | (Turn to the wall.)
+? asra curious: Never out of kemmer? Does that make it a heaven or a hell?
++ probe | sad: I couldn't say, Asra. And this world of yours? | asra calm: Neither, child. It's just the world. That's how things are.
+- defer | weary: A punishment, surely.
+<
+genly grief: I wasn't born into it. I came here. I chose it.
+asra tender: Ah, well. None of us chooses, in the end.
+@do fade
+N grief: A night or two later, Asra died.
+= Asra's tales | Stories of a childhood farm in the Kunderer Valley, the Short-Tales of Meshe, the tale of Parsid and the Sea-Traders saga. Orgota has no exact word for flying; the nearest means something like gliding.

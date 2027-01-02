@@ -1,0 +1,47 @@
+# 7 | The Question of Sex | Field notes of an Investigator · E.Y. 1448
+@about Forty years before Genly, an Investigator in disguise studies the people of Winter.
+@narr oppong
+@kind notes
+
+## Day eighty-one | set=village mood=overcast music=wonder me=oppong pages=117-121
+@cast villager s1
+@cast villager2 s2 toil
+@cast elder3 s3
+N calm: Field notes of Ong Tot Oppong, Investigator with the first landing on Gethen. Day eighty-one.
+N hushed: I suspect these people were an experiment. The old Hainish colonizers shaped human stock before. Perhaps they did so here, and then abandoned it.
+= The Investigators | Ong Tot Oppong of Chiffewar worked in rural Osnoriner. Otie Nim reported from Orgoreyn; Tinibossol guessed the colony was planted in an interglacial age and numbered no more than a hundred million, stable for a thousand years.
+>explore goal="Gather observations without giving yourself away"
+*Ask about the cycle | s1 | who=villager
+villager calm: Twenty-six days, like the moon. Most of it we spend in somer, quiet. Then kemmer comes for a few days.
+villager wry: Whether I'll be mother or father this time? Nobody knows beforehand. Nobody chooses.
+= Somer and kemmer | For about twenty-one days a Gethenian is in somer, sexually latent. Kemmer follows: secher, then thorharmen, when partners take on complementary roles, then thokemmer for two to five days. A parent of several children may father several more.
+*Help at the shared work | s2 | who=villager2
+villager2 warm: Take the other end, stranger. Here anyone turns a hand to anything.
+>> rite kind=beat skin=work goal="Haul timber with the villagers" n=4
+N curious: No work is men's work or women's work. Burden and privilege are shared out almost evenly.
+*Ask the elder about vows | s3 | who=elder3
+elder3 grave: To vow kemmering is for life. Here in Osnoriner you may vow it only once. Descent runs through the parent in the flesh.
+= Oskyommer | Vowed kemmering, in effect a lifelong marriage with no legal standing. Clan-Hearths and Domains rest on it. The parent in the flesh is called amha.
+*Write up your notes | s4 | last
+<
+
+## Directives for the First Mobile | set=hut mood=fire music=wonder me=oppong pages=121-125
+@cast oppong seat1 seated
+^nim calm: Oppong, this is Otie Nim. In Orgoreyn they even use drugs to choose a role in kemmer. Have you seen that?
+oppong calm: Not in the countryside, Nim. Let me set down what I know for certain.
+>play rite kind=tune skin=notes goal="Piece together the pattern of Gethenian life" n=3
+@0.1 N curious: Consider. Everyone gets a holiday once a month. No one is made to work in kemmer.
+@0.45 N grave: Consider. There is no splitting of humanity into strong and weak, protector and protected.
+@0.8 N awe: Even our habit of thinking in opposites seems weaker here.
+<
+N grave: This must go in my directives. When you meet a Gethenian, do not cast them as man or woman.
+N wry: Here they weigh you simply as a person. Few visitors find that comfortable.
+= The pronoun | Lacking Karhidish's "human pronoun", Oppong used "he" in her notes and admitted it kept misleading her. This adaptation uses "they".
+
+## The face of the Ice | set=ice mood=golden music=ice me=oppong pages=124-125
+N curious: If it was an experiment, what for? To see whether people without constant desire could still build a culture? Or to end war?
+= Guesses | Gethenians kill by ones and twos, rarely by tens, never by thousands. Oppong weighs whether that comes from their nature, their small numbers, or the cold.
+>play trek course=survey foot=1 goal="Walk out to look on the Ice" len=180
+@0.3 N weary: Perhaps they spend all their fighting spirit fighting the cold.
+@0.75 N awe: Chiffewar raised me in peace. Still, after a winter on this world, face to face with the Ice, who could care for conquest?
+<
