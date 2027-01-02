@@ -127,10 +127,10 @@ export class Aim {
       // staging that has turned the actor elsewhere knows better than the item's mark
       let ux = 0, uz = 1; if (dir && Math.abs(Math.atan2(dir.x, dir.z)) < 1.2) { const d = Math.hypot(dir.x, dir.z); ux = dir.x / d; uz = dir.z / d; }
       // a guess is only worth following when the hand can get there
-      const y = kind === 'knock' ? clamp(chest + 0.15 * K, 0.9, 1.65) : clamp(chest - 0.1, 0.8, 1.45), far = T.guessReachM * K;
+      const y = kind === 'knock' ? clamp(chest + 0.25 * K, 0.9, 1.75) : clamp(chest - 0.1, 0.8, 1.45), far = T.guessReachM * K;
       let hit = null;
       for (const dy of [0, -0.2, 0.15]) { const d = L.along(ux * 0.1, y + dy, uz * 0.1, ux, uz, far); if (d != null && (hit == null || d < hit)) hit = d; }
-      if (hit != null) { if (hit + 0.1 > 0.32) { a.wall = true; toW(ux * (hit + 0.08), y, uz * (hit + 0.08)); } }
+      if (hit != null) { if (hit + 0.1 > 0.32) { const o = kind === 'knock' ? 0.14 * K : 0; a.wall = true; toW(ux * (hit + 0.08) - uz * o, y, uz * (hit + 0.08) + ux * o); } }
       else if (a.name === 'reach' || a.name === 'pull') {
         for (let d = 0.25; d < far - 0.1; d += 0.05) { const t = L.down(ux * d, uz * d, 1.3, 0.5); if (t != null) { a.flat = true; toW(ux * (d + 0.12), t + 0.02, uz * (d + 0.12)); break; } }
       }
@@ -201,6 +201,7 @@ export class Aim {
       // no straining after what is plainly out of reach
       const hope = 1 - 0.6 * smooth((d * this.scale - 0.5) / 0.8);
       let lean = (clamp(d * 1.6, 0, T.reachLeanRad) * hope + low * (this.cur ? 0.3 : a.name === 'pickUp' ? 0.2 : 0.6) * hope) * w;
+      if (T_[5] === 'knock') lean *= 0.4;
       if (T_[5] === 'pound') {
         // a blow on a table comes down from the shoulder; the head stays near where it was framed
         const dip = clamp((a3.y - P.y) * this.scale - 0.4, 0, 0.4) * w;
@@ -235,7 +236,7 @@ export class Aim {
         if (d > arm) c3.copy(a3).addScaledVector(b3, arm - far * arm * 0.15);
         if (kind === 'give') { c3.addScaledVector(b3, -0.08 * k); f3.copy(b3); n3.set(-sg * 0.3, 1, 0).normalize(); }
         else if (kind === 'push') { f3.set(0, 1, 0.2).normalize(); n3.copy(b3); }
-        else if (kind === 'knock') { c3.addScaledVector(b3, -(0.04 + 0.06 * Math.max(0, Math.sin(ph * Math.PI * 10))) * k); f3.set(b3.x * 0.5, 1, b3.z * 0.5).normalize(); n3.set(b3.x - sg * 0.4, 0, b3.z).normalize(); e3.set(sg * 0.4, -1, 0); }
+        else if (kind === 'knock') { c3.addScaledVector(b3, -(0.04 + 0.06 * Math.max(0, Math.sin(ph * Math.PI * 10))) * k); f3.set(b3.x * 0.5, 1, b3.z * 0.5).normalize(); n3.set(b3.x - sg * 0.4, 0, b3.z).normalize(); e3.set(sg * 0.8, -1, 0); }
         else if (kind === 'pound') { c3.y += 0.03 * k; f3.set(-sg * 0.2, -0.7, 1).normalize(); n3.set(-sg, -0.3, -0.1).normalize(); }
         else if (a.wall && far < 0.5) { f3.set(-sg * 0.15, 1, 0.15).normalize(); n3.set(b3.x, 0, b3.z).normalize(); }
         else if (a.flat && far < 0.5) { f3.set(b3.x, -0.25, b3.z).normalize(); n3.set(0, -1, 0.1).normalize(); }
