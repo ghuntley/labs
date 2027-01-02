@@ -24,7 +24,7 @@ def table(g):
     g.torus(lamp('holo', 2.5), 0, 0.33, 0, 0.245, 0.012, 32, 6)
     for y in (0.26, 0.4): g.torus(STEEL, 0, y, 0, 0.25, 0.02, 32, 6)
     # rim
-    g.lathe(BONE, 0, 0, 0, [(0.6, 0.69), (1.12, 0.70), (1.2, 0.725), (1.235, 0.755), (1.24, 0.775), (1.225, top - 0.005), (1.2, top), (1.06, top), (1.04, top - 0.012)], 64, angle=50)
+    g.lathe(photo('p_steel', '#e8e4dc', 0.4, 0.5, 1.1), 0, 0, 0, [(0.6, 0.69), (1.12, 0.70), (1.2, 0.725), (1.235, 0.755), (1.24, 0.775), (1.225, top - 0.005), (1.2, top), (1.06, top), (1.04, top - 0.012)], 64, angle=50)
     g.lathe(GRAPH, 0, 0, 0, [(1.04, top - 0.012), (1.03, top - 0.02), (0, top - 0.02)], 64)
     g.torus(rubber('#2a2b2c'), 0, 0.765, 0, 1.238, 0.012, 64, 6)
     g.add(scr('tabletop', 1.3, 'holo', 0), disc_uv(1.03, 64, top - 0.018))
@@ -71,8 +71,8 @@ def chair(g):
     for i in range(4):
         a = i * TAU / 4 + 0.78; g.cyl(STEEL, math.sin(a) * 0.19, 0.02, math.cos(a) * 0.19, 0.012, 0.012, n=6)
     with g.at(0, 0.445, 0.0):
-        shell_seat(g, BONE, 0.52, 0.5, 0.62, 0.14, 0.07, 0.025)
-    fab = cloth('#4b5257', 'fabric', w=0.1)
+        shell_seat(g, comp('#8e8c86', 0.4, 0.3), 0.52, 0.5, 0.62, 0.14, 0.07, 0.025)
+    fab = cloth('#4a4c4e', 'leather', 0.55, 0.05)
     g.cushion(fab, 0, 0.425, 0.03, 0.42, 0.055, 0.4, 0.25)
     with g.at(0, 0.56, -0.235, rx=-0.24):
         with g.at(rx=PI / 2): g.cushion(fab, 0, -0.01, -0.24, 0.38, 0.05, 0.4, 0.3)
@@ -95,7 +95,7 @@ def bistro(g):
     """The galley's standing table, top at 0.79 m."""
     g.lathe(GRAPH, 0, -0.05, 0, [(0.28, 0), (0.28, 0.07), (0.08, 0.12), (0.045, 0.2)], 24); g.cyl(ALU, 0, 0.1, 0, 0.04, 0.62, n=14)
     g.lathe(GRAPH, 0, 0.66, 0, [(0.04, 0), (0.3, 0.08), (0.5, 0.09)], 32)
-    g.lathe(BONE, 0, 0.745, 0, [(0.3, 0), (0.53, 0.005), (0.55, 0.02), (0.55, 0.035), (0.54, 0.045), (0, 0.045)], 48)
+    g.lathe(comp('#6e6256', 0.6, 0.3), 0, 0.745, 0, [(0.3, 0), (0.53, 0.005), (0.55, 0.02), (0.55, 0.035), (0.54, 0.045), (0, 0.045)], 48)
     g.torus(ALU, 0, 0.772, 0, 0.551, 0.006, 48, 4)
     g.put('mug', 0.15, 0.79, -0.12); g.put('bulb0', -0.1, 0.79, -0.2); g.put('bulb1', -0.02, 0.79, -0.27); g.put('brick0', 0.22, 0.79, 0.12, ry=0.5)
 
@@ -106,21 +106,15 @@ def galley(g):
     """Food bricks, squeezebulbs and coffee from a wall of dispensers. 2.7 m wide."""
     W, D = 2.7, 0.72
     g.box(GRAPH, -W / 2, -0.5, -D / 2, W / 2, 0.1, D / 2 - 0.08, bev=0.01)
-    g.box(BONE2, -W / 2, 0.1, -D / 2, W / 2, 0.9, D / 2 - 0.03, bev=0.015)
-    for i in range(4):
-        x = -W / 2 + 0.34 + i * 0.675
-        if i == 1:
-            for j in range(3): plate(g, BONE, x, 0.24 + j * 0.25, D / 2 - 0.03, 0.64, 0.23, 0.025, c=0.02); g.cc(GRAPH, x, 0.31 + j * 0.25, D / 2, 0.24, 0.025, 0.02)
-        else:
-            plate(g, BONE, x, 0.5, D / 2 - 0.03, 0.64, 0.74, 0.025, c=0.04); g.cc(GRAPH, x + 0.24, 0.62, D / 2, 0.025, 0.2, 0.02)
-            if i == 3: vent(g, x - 0.05, 0.35, D / 2 - 0.005, 0.36, 0.24, BONE2)
-    decal(g, 'p_h2o', -1.01, 0.7, D / 2 - 0.005, 0.22); decal(g, 't_galley', 0.34, 0.72, D / 2 - 0.005, 0.4, '#4a4a48', 0.8)
+    g.box(worn('#7a5040'), -W / 2, 0.1, -D / 2, W / 2, 0.9, D / 2 - 0.03, bev=0.015)
+    for i in range(3): g.skin(photo('p_cab', '#f0c0a0' if i != 1 else '#ffffff', 0.5, k=1.1), -0.9 + i * 0.9, 0.5, D / 2 - 0.027, 0.89, 0.78, (0, 0, 1, 1) if i != 1 else (1, 0, 0, 1))
+    decal(g, 'p_h2o', -1.1, 0.72, D / 2 - 0.025, 0.16)
     # worktop
-    g.box(Mat('brushed', '#a9aaa6', 0.32, 1.0, 0.1), -W / 2 - 0.02, 0.9, -D / 2, W / 2 + 0.02, 0.95, D / 2 + 0.04, bev=0.012)
+    g.box(photo('p_steel', r=0.35, m=0.8, k=1.5), -W / 2 - 0.02, 0.9, -D / 2, W / 2 + 0.02, 0.95, D / 2 + 0.04, bev=0.012)
     g.box(ALU, -W / 2, 0.95, D / 2 + 0.02, W / 2, 0.965, D / 2 + 0.035, bev=0.004)
     # back and upper housing
-    g.box(Mat('clean', '#8f8d86', 0.4, 0.3, 0.1), -W / 2, 0.95, -D / 2, W / 2, 1.6, -D / 2 + 0.06, bev=0)
-    g.box(BONE, -W / 2, 1.62, -D / 2, W / 2, 2.3, 0.12, bev=0.03)
+    g.box(photo('p_steel', r=0.4, m=0.6, k=1.2), -W / 2, 0.95, -D / 2, W / 2, 1.6, -D / 2 + 0.06, bev=0)
+    g.box(worn('#b4b0a6', 0.5, 0.4), -W / 2, 1.62, -D / 2, W / 2, 2.3, 0.12, bev=0.03)
     for s in (-1, 1): g.box(BONE2, s * W / 2 - (0.06 if s > 0 else 0), 0.95, -D / 2, s * W / 2 + (0.06 if s < 0 else 0), 1.64, 0.05, bev=0.015)
     # brick magazines behind glass
     for i in range(6):
@@ -146,8 +140,7 @@ def galley(g):
             if g.rng.random() < 0.85: g.put(f'bulb{(i // 3 + j * 2) % 5}', 0.38 + i * 0.113, y + 0.015, -0.19)
     # upper doors and a status screen
     screen(g, 's_list', 0.2, 1.96, 0.12, 0.6, 0.4, 1.1)
-    for i in range(2): plate(g, BONE2, 0.78 + i * 0.0, 1.83 + i * 0.27, 0.12, 0.4, 0.24, 0.02, c=0.02); g.cc(GRAPH, 0.78, 1.76 + i * 0.27, 0.145, 0.16, 0.02, 0.015)
-    vent(g, 1.16, 1.96, 0.12, 0.24, 0.44, BONE2)
+    g.skin(photo('p_cab', k=1.1), 0.93, 1.96, 0.123, 0.74, 0.6, (0.55, 0.3, 1, 1))
     strip(g, (-1.2, 1.615, 0.0), (1.2, 1.615, 0.0), 'warm', 3.0, 0.04, 5, rng=6)
     g.put('tablet', 0.55, 0.95, 0.15, ry=0.3); g.put('bulb3', 0.95, 0.95, 0.12); g.put('brick0', 0.3, 0.95, 0.2, ry=1.0)
     # services over the top
@@ -161,17 +154,14 @@ def biobench(g):
     W, D = 2.5, 0.8
     g.box(GRAPH, -W / 2, -0.6, -D / 2, W / 2, 0.1, D / 2 - 0.08)
     g.box(WHITE.k(0.85), -W / 2, 0.1, -D / 2, W / 2, 0.88, D / 2 - 0.04, bev=0.015)
-    for i in range(4):
-        x = -0.93 + i * 0.62
-        for j in range(3 if i % 2 == 0 else 1):
-            hh = 0.24 if i % 2 == 0 else 0.72; y = 0.24 + j * 0.25 if i % 2 == 0 else 0.49
-            plate(g, WHITE, x, y, D / 2 - 0.04, 0.59, hh, 0.02, c=0.015); g.cc(TEAL, x, y + hh / 2 - 0.06, D / 2 - 0.015, 0.3, 0.02, 0.02)
+    for i in range(3): g.skin(photo('p_lock' if i == 1 else 'p_cab', '#e8f4f4', 0.4, k=1.3), -0.83 + i * 0.83, 0.49, D / 2 - 0.037, 0.82, 0.76)
     g.box(gloss('#2a3034', 0.25), -W / 2 - 0.02, 0.88, -D / 2, W / 2 + 0.02, 0.92, D / 2 + 0.02, bev=0.01)
-    g.box(Mat('perf', '#b8bcbc', 0.4, 0.6, 0), -W / 2, 0.92, -D / 2, W / 2, 2.1, -D / 2 + 0.04, bev=0)
+    g.box(GRAPH, -W / 2, 0.92, -D / 2, W / 2, 2.1, -D / 2 + 0.03, bev=0)
+    for i in range(2): g.skin(photo('p_lab', k=0.95), -0.625 + i * 1.25, 1.51, -D / 2 + 0.035, 1.25, 1.18, (0, 0.35, 1, 1) if i else (1, 0.35, 0, 1))
     for s in (-1, 1): g.box(ALU, s * W / 2 - 0.03, 0.92, -D / 2, s * W / 2 + 0.03, 2.15, -D / 2 + 0.08)
     g.box(WHITE, -W / 2, 1.62, -D / 2, -0.1, 1.65, -0.08, bev=0.008)
     g.box(WHITE, -W / 2 - 0.03, 2.1, -D / 2, W / 2 + 0.03, 2.2, 0.0, bev=0.02)
-    strip(g, (-1.15, 2.095, -0.1), (1.15, 2.095, -0.1), 'bio', 3.5, 0.05, 5, rng=6)
+    strip(g, (-1.15, 2.095, -0.1), (1.15, 2.095, -0.1), 'bio', 2.0, 0.05, 2.2, rng=6)
     # reagent bottles
     for i in range(9):
         x = -1.15 + i * 0.12; c = ('#c8d8d8', '#8a5a2a', '#d8d8d0', '#4a7a8a')[i % 4]; h = g.rng.uniform(0.12, 0.22)
@@ -193,7 +183,7 @@ def biobench(g):
     g.rod(GRAPH, (0.85, 1.3, 0.03), (0.85, 1.4, 0.14), 0.025)
     screen(g, 's_spec', 0.3, 1.72, -0.36, 0.62, 0.41, 1.5, light=1.5); screen(g, 's_med', 0.95, 1.72, -0.36, 0.5, 0.36, 1.5)
     g.put('tablet', 0.55, 0.92, 0.25, ry=-0.2)
-    decal(g, 'p_med', -0.31, 0.6, D / 2 - 0.02, 0.24)
+    decal(g, 'p_med', -0.95, 0.6, D / 2 - 0.035, 0.2)
     loom(g, [(-0.6, 1.0, -0.3), (-0.4, 0.95, -0.33), (0.0, 0.95, -0.33), (0.2, 1.5, -0.34)], 3, 0.008, 0.02, seed=2)
 
 
@@ -271,11 +261,10 @@ def lockers(g):
     W, H, D = 2.0, 2.0, 0.55
     g.box(GRAPH, -W / 2, -0.7, -D / 2, W / 2, H, D / 2 - 0.03, bev=0.01)
     for i in range(4):
-        x = -0.75 + i * 0.5; m = (BONE2, BONE, BONE2, paint('#8d9488', w=0.5))[i]
-        plate(g, m, x, 1.02, D / 2 - 0.03, 0.47, 1.86, 0.03, c=0.03)
-        vent(g, x, 1.7, D / 2, 0.3, 0.2, m, 5); g.cc(GRAPH, x + 0.16, 1.05, D / 2 + 0.005, 0.04, 0.18, 0.02)
-        g.cc(led('#60e090' if i != 2 else '#f0a040', 2), x + 0.16, 1.2, D / 2 + 0.003, 0.02, 0.02, 0.008, bev=0)
-        decal(g, f'n{i + 1:02d}', x - 0.08, 1.4, D / 2, 0.16, '#3a3a3a', 0.8); decal(g, f'l{i}', x - 0.05, 0.5, D / 2, 0.16)
+        x = -0.75 + i * 0.5; c = ('#f0d0a0', '#ffffff', '#b8cce8', '#c8dcc0')[i]; u = 0.5 * (i % 2)
+        g.skin(photo('p_lock', c, 0.5, k=1.15), x, 1.02, D / 2 - 0.025, 0.48, 1.9, (u, 0, u + 0.5, 1), n=2)
+        g.cc(led('#60e090' if i != 2 else '#f0a040', 2), x + 0.17, 1.9, D / 2 - 0.02, 0.03, 0.02, 0.008, bev=0)
+        decal(g, f'n{i + 1:02d}', x - 0.05, 1.75, D / 2 - 0.022, 0.14, '#3a3a3a', 0.8)
     g.box(ALU, -W / 2, H, -D / 2, W / 2, H + 0.04, D / 2)
     g.put('bag1', -0.4, H + 0.04, 0); g.put('bag4', 0.5, H + 0.04, 0.02, ry=0.2)
 
@@ -286,11 +275,10 @@ def _console(g, a='s_sys', b='s_wave', c='k1', body=BONE2):
     side = [(0.35, -0.5), (0.35, 0.8), (0.1, 1.0), (-0.42, 1.0), (-0.3, 0.75), (-0.2, 0.6), (-0.2, -0.5)]   # in (-z, y)
     for s in (-1, 1): g.ext(GRAPH, fillet(side, 0.04, 2), 0.06, x=s * (W / 2 - 0.03) - 0.03, axis='x', bev=0.01)
     g.box(body, -W / 2 + 0.06, -0.5, -0.35, W / 2 - 0.06, 0.8, 0.18, bev=0.01)
-    for i in range(3): plate(g, body.k(0.9), -0.58 + i * 0.58, 0.42, 0.18, 0.54, 0.6, 0.015, c=0.03)
-    vent(g, 0, 0.4, 0.195, 0.4, 0.3, body.k(0.9))
+    for i in range(2): g.skin(photo('p_lock', k=1.0 if body is BONE2 else 0.5), -0.44 + i * 0.88, 0.4, 0.183, 0.88, 0.76, (0, 0, 1, 0.75))
     with g.at(0, 0.93, 0.12, rx=0.32):
         g.cc(GRAPH, 0, 0, 0, W - 0.1, 0.06, 0.62, bev=0.015)
-        g.top(scr('keys', 0.35, anim=0), -0.3, 0.032, 0.08, 0.6, 0.3); g.top(scr(c, 0.6, anim=0), 0.45, 0.032, 0.02, 0.6, 0.3)
+        with g.at(0, 0.033, 0, rx=-PI / 2): g.skin(photo('p_ctrl', k=1.6), -0.4, -0.08, 0, 0.8, 0.36, (0, 0, 1, 0.45)); g.skin(photo('p_ctrl', k=1.6), 0.45, 0, 0, 0.7, 0.5, (0, 0.3, 1, 1))
         g.top(scr('s_d', 1.2), -0.3, 0.032, -0.18, 0.3, 0.18)
     g.rod(ALU, (-W / 2, 0.86, 0.46), (W / 2, 0.86, 0.46), 0.02)
     g.box(GRAPH, -0.1, 0.9, -0.33, 0.1, 1.3, -0.25)
@@ -306,7 +294,7 @@ def rack(g):
     W, H, D = 1.2, 2.1, 0.8
     g.box(GRAPH, -W / 2, 0, -D / 2, W / 2, H, D / 2 - 0.05, bev=0.015)
     for s in (-1, 1):
-        g.panel(scr('rackface', 0.7, anim=5), s * 0.28, 0.6, D / 2 - 0.045, 0.52, 0.9); g.panel(scr('rackface', 0.7, anim=0), s * 0.28, 1.55, D / 2 - 0.045, 0.52, 0.9)
+        g.skin(photo('p_avion', k=1.5), s * 0.28, 1.05, D / 2 - 0.045, 0.52, 1.95, (0.5 + 0.5 * min(s, 0), 0, 1 + 0.5 * min(s, 0), 1)); leds(g, s * 0.28 - 0.1, 1.6, D / 2 - 0.04, 5, 0.05)
         g.box(ALU, s * W / 2 - 0.03, 0, D / 2 - 0.06, s * W / 2 + 0.03, H, D / 2)
     g.box(ALU, -0.02, 0, D / 2 - 0.06, 0.02, H, D / 2 - 0.01)
     for y in (0.05, 1.07, 2.05): g.box(SLATE, -W / 2, y, D / 2 - 0.06, W / 2, y + 0.05, D / 2)
@@ -315,7 +303,7 @@ def rack(g):
 
 
 # ------------------------------------------------------------------ crew tents
-def blister(g, R=1.45, H=1.85, gores=10, c='#b9b09c', c2='#8f8878', ch='tent', seed=0, n=60, m=14, door=True):
+def blister(g, R=1.45, H=1.85, gores=10, c='#d8c0a0', c2='#8a5a3a', ch='tent', seed=0, n=60, m=14, door=True):
     """An inflated dome with gores swelling between seams."""
     a = np.linspace(0, TAU, n + 1); t = np.linspace(0, 1, m + 1); Aa, Tt = np.meshgrid(a, t)
     el = Tt * PI / 2; sw = np.abs(np.sin(Aa * gores / 2)) ** 0.7
@@ -323,8 +311,8 @@ def blister(g, R=1.45, H=1.85, gores=10, c='#b9b09c', c2='#8f8878', ch='tent', s
     prof_r = np.cos(el) ** 0.8; prof_y = np.sin(el) ** 1.1
     r = R * prof_r * k; y = 0.12 + (H - 0.12) * prof_y
     P = np.stack([np.sin(Aa) * r, y, np.cos(Aa) * r], -1)
-    P = P + (fbm(P * 2.5, 2, seed)[..., None] - 0.5) * 0.03
-    g.grid(cloth(c, 'ripstop', 0.8, 0.6), P, UV=np.stack([Aa * R, Tt * H * 1.3], -1))
+    P = P + (fbm(P * 2.5, 2, seed)[..., None] - 0.5) * 0.05
+    g.grid(fabric(c, 1.7, 0.4), P, UV=np.stack([Aa * R, Tt * H * 1.3], -1))
     for i in range(gores):
         j = int(i * n / gores); q = P[:, j] * [1.005, 1.0, 1.005]
         g.tube(cloth(c2, 'webbing', w=0.1), q[:-1], 0.018, n=4, caps=False)
@@ -340,7 +328,7 @@ def blister(g, R=1.45, H=1.85, gores=10, c='#b9b09c', c2='#8f8878', ch='tent', s
         cen = A(on(0, 0.62, 0.0)); V = np.array([cen] + [on(0.35 * math.cos(q), 0.62 + 0.41 * math.sin(q), 0.0) for q in np.linspace(0, TAU, 28, endpoint=False)])
         I = np.array([(0, 1 + i, 1 + (i + 1) % 28) for i in range(28)]); mm = Mesh(V, vnormals(V, I), V[:, :2], I)
         if mm.N[1, 2] < 0: mm = mm.flip()
-        g.add(glow('#ffd8b0', 0.35, ch, 0, layer='ripstop'), mm)
+        g.add(glow('#ffd8b0', 0.22, ch, 0, layer='ripstop'), mm)
         g.tube(cloth(c2, 'ripstop', w=0.3), [on(u, 1.08 + 0.03 * math.cos(u * 4), 0.06) for u in np.linspace(-0.4, 0.4, 8)], 0.06, n=8)
         g.point(on(0, 0.6, 0.35), 0.8, ch, rng=4, rad=0.3, shadow=False, key=False)
     # guy straps and a vent hose
@@ -349,7 +337,7 @@ def blister(g, R=1.45, H=1.85, gores=10, c='#b9b09c', c2='#8f8878', ch='tent', s
         g.strap(WEB, [d * R * 0.86 + (0, 1.0, 0), d * (R + 0.12) + (0, 0.1, 0)], 0.04, up=d)
         g.cc(ALU, *(d * (R + 0.12) + (0, 0.08, 0)), 0.08, 0.06, 0.08)
     hose(g, rubber('#6a6c6a'), [(R * 0.7, 0.5, -R * 0.7), (R * 0.95, 0.4, -R * 0.95), (R * 1.0, 0.1, -R * 1.3)], 0.07)
-family('tent', blister, aor=0.4); family('tent2', lambda g: blister(g, c='#8e979a', c2='#5f6a70', seed=4, gores=12), aor=0.4)
+family('tent', blister, aor=0.4); family('tent2', lambda g: blister(g, c='#a8b8c0', c2='#4a6070', seed=4, gores=12), aor=0.4)
 family('tent3', lambda g: blister(g, c='#4a4446', c2='#2a2628', ch='red', seed=8), aor=0.4)
 family('tentfar', lambda g: blister(g, 1.3, 1.6, 8, '#a8a294', '#77736a', 'tent', 2, 32, 8), aor=0.4, lit='volume')
 
@@ -362,7 +350,7 @@ def stairs(g):
     L = n * run_; Hh = n * rise
     for s in (-1, 1):
         x = s * w / 2
-        g.ext(ALU, [(-0.2, -0.4), (0.3, -0.4), (L + 0.5, Hh - 0.2), (L + 0.5, Hh), (L, Hh), (-0.2, 0.05)], 0.04, x=x - 0.02 + s * 0.02, axis='x', bev=0.008)
+        g.ext(worn('#6a6c6c'), [(-0.2, -0.4), (0.3, -0.4), (L + 0.5, Hh - 0.2), (L + 0.5, Hh), (L, Hh), (-0.2, 0.05)], 0.04, x=x - 0.02 + s * 0.02, axis='x', bev=0.008)
         # rail
         g.tube(YELLOW.k(0.9), fillet([(x + s * 0.03, 0.0, 0.1), (x + s * 0.03, 0.95, 0.1), (x + s * 0.03, Hh + 0.9, -L + 0.1), (x + s * 0.03, Hh + 0.9, -L - 0.45), (x + s * 0.03, Hh, -L - 0.45)], 0.12, 4, False), 0.018, n=8)
         for f in (0.33, 0.66):

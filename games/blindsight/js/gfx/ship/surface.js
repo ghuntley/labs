@@ -4,12 +4,12 @@ import * as THREE from '../three.js';
 import { image, tex, cfg } from '../assets.js';
 import { U } from '../materials.js';
 import { hub } from '../core/hub.js';
-import { LAYERS } from './layers.js';
+import { LAYERS, PHOTO } from './layers.js';
 import { TUNE } from './tuning.js';
 
-export const CHANNELS = 20;
+export const CHANNELS = 24;
 export const SU = {
-  tSA: { value: null }, tSB: { value: null }, tAtlas: { value: null }, tGrime: { value: null },
+  tSA: { value: null }, tSB: { value: null }, tSC: { value: null }, tAtlas: { value: null }, tGrime: { value: null },
   uLay: { value: LAYERS.map(([d, m]) => new THREE.Vector2(d, m)) },
   uCh: { value: Array.from({ length: CHANNELS }, () => new THREE.Vector3(1, 1, 1)) },
   uSK: { value: new THREE.Vector4(1, 1, 1, 1) },    // wear, grime, emission, screens
@@ -18,16 +18,17 @@ export const SU = {
   uSTime: U.uTime, uSRelief: U.uRelief,
 };
 
-async function layers(file, size) {
-  const im = await image(file), cols = 4, rows = Math.ceil(LAYERS.length / cols), W = cols * size;
+async function layers(file, size, count = LAYERS.length, srgb = false) {
+  const im = await image(file), cols = 4, rows = Math.ceil(count / cols), W = cols * size;
   const c = document.createElement('canvas'); c.width = W; c.height = rows * size;
   const x = c.getContext('2d', { willReadFrequently: true }); x.imageSmoothingQuality = 'high'; x.drawImage(im, 0, 0, c.width, c.height);
-  const src = new Uint32Array(x.getImageData(0, 0, c.width, c.height).data.buffer), out = new Uint32Array(size * size * LAYERS.length);
-  for (let l = 0; l < LAYERS.length; l++) {
+  const src = new Uint32Array(x.getImageData(0, 0, c.width, c.height).data.buffer), out = new Uint32Array(size * size * count);
+  for (let l = 0; l < count; l++) {
     const cx = (l % cols) * size, cy = Math.floor(l / cols) * size;
     for (let y = 0; y < size; y++) { const o = (cy + size - 1 - y) * W + cx; out.set(src.subarray(o, o + size), (l * size + y) * size); }
   }
-  const t = new THREE.DataArrayTexture(new Uint8Array(out.buffer), size, size, LAYERS.length);
+  const t = new THREE.DataArrayTexture(new Uint8Array(out.buffer), size, size, count);
+  if (srgb) t.colorSpace = THREE.SRGBColorSpace;
   t.format = THREE.RGBAFormat; t.type = THREE.UnsignedByteType; t.wrapS = t.wrapT = THREE.RepeatWrapping;
   t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = cfg.aniso; t.needsUpdate = true;
   return t;
@@ -36,8 +37,9 @@ let shared = null;
 export function loadShared() {
   return shared ||= (async () => {
     const size = hub.level >= 2 ? 512 : 256;
-    const [a, b, at, g] = await Promise.all([layers('ship/surf_a.webp', size), layers('ship/surf_b.webp', size),
-      tex('ship/atlas.webp', { repeat: false, max: hub.level >= 2 ? 2048 : 1024 }), tex('ship/grime.webp', { srgb: false })]);
+    const [a, b, at, g, c] = await Promise.all([layers('ship/surf_a.webp', size), layers('ship/surf_b.webp', size),
+      tex('ship/atlas.webp', { repeat: false, max: hub.level >= 2 ? 2048 : 1024 }), tex('ship/grime.webp', { srgb: false }), layers('ship/surf_c.webp', size, LAYERS.length - PHOTO, true)]);
+    SU.tSC.value = c;
     SU.tSA.value = a; SU.tSB.value = b; SU.tAtlas.value = at; SU.tGrime.value = g;
   })().catch(e => { shared = null; throw e; });
 }
@@ -58,7 +60,7 @@ if (mask.x < .25 || mask.x > .74) vSCol.rgb *= instanceColor;
 vSW = (modelMatrix*w).xyz; }
 `;
 const FHEAD = `
-uniform highp sampler2DArray tSA, tSB; uniform sampler2D tAtlas, tGrime;
+uniform highp sampler2DArray tSA, tSB, tSC; uniform sampler2D tAtlas, tGrime;
 uniform vec2 uLay[${LAYERS.length}]; uniform vec3 uCh[${CHANNELS}]; uniform vec4 uSK, uSK2, uSK3, uSRelief; uniform float uSTime;
 varying vec4 vSCol; flat varying vec4 vSMat; varying vec2 vSUv; varying vec3 vSW;
 float sHash(vec3 p){ p = fract(p*.3183099+.1); p *= 17.; return fract(p.x*p.y*p.z*(p.x+p.y+p.z)); }
@@ -127,11 +129,12 @@ if (sMode == 1) {
   }
   #endif
   vec3 A = textureGrad(tSA, vec3(uvS, fl), gx, gy).rgb, B = textureGrad(tSB, vec3(uvS, fl), gx, gy).rgb;
+  if (sLay >= ${PHOTO}) sAlb *= 2.*textureGrad(tSC, vec3(uvS, fl-${PHOTO}.), gx, gy).rgb;
   sAlb *= A.r*2.; sRgh += A.g-.5; if (L.x > 0.) sCav = mix(.6, 1., A.b);
   sMapN.xy = (B.xy*2.-1.)*uSK3.x; sMapN.z = sqrt(max(1.-dot(sMapN.xy,sMapN.xy), .05));
   if (L.y > .5) sMet = max(sMet, B.z*.9);
   float g = uSK.y;
-  sAlb *= 1. + (gr.r-.5)*.2*g;
+  sAlb *= 1. + (gr.r-.5)*.26*g;
   sRgh += ((gr.r-.5)*.14 + (gr2.g-.5)*.1)*g;
   if (sMode == 3) sThru = vSMat.w;
   else {

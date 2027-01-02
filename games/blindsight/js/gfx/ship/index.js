@@ -14,8 +14,10 @@ async function load(L, ctx) {
   const h = await loadSet(SETS[L.id], { variant: L.lookName || 'default' });
   const D = h.data;
   h.dressed = D.dressed; h.hooks = {}; h.extras = [...(D.extras || [])];
-  h.keep = { extras: e => e.k === 'screen' || e.k === 'field' || e.k === 'planet', items: it => !!it.tag || (D.keepItems || []).some(k => it.prim === k.prim && it.m === k.m && Math.abs(it.x - k.x) < 0.05 && Math.abs(it.z - k.z) < 0.05 && Math.abs(it.y - k.y) < 0.05) };
-  if (D.partial) { const out = o => Math.abs(o.z) > 14.3; h.keep = { items: it => out(it) && it.m !== 'bundle', extras: e => e.k === 'dome' || e.k === 'screen', lights: out }; }
+  // Carved slabs of the generated scenery stay on just beneath the authored floor.
+  const kept = D.keep || [];
+  h.keep = { extras: e => e.k === 'screen' || e.k === 'field' || e.k === 'planet',
+    items: it => !!it.tag || kept.some(k => it.prim === 'box' && it.m === k[0] && Math.abs(it.x - k[1]) < 0.05 && Math.abs(it.y - k[2]) < 0.05 && Math.abs(it.z - k[3]) < 0.05) };
   const { zones } = batch(h, pc => pc.p.zone || 'all');
   h.zones = zones;
   for (const pc of h.pieces) if (pc.p.tag) {
@@ -32,7 +34,10 @@ async function load(L, ctx) {
     SU.uSK3.value.set(TUNE.normalK, TUNE.throughK, 0, 0);
   };
   const tick = rig(h, L, ctx);
-  h.built = S => { activate(); h.onBuilt?.(S); };
+  h.built = S => {
+    activate();
+    if (kept.length) for (const o of S.root.children) if (o !== h.root && o.isMesh && o.geometry.attributes.aTan) o.position.y -= 0.08;
+  };
   const Z = D.zones || [];
   h.update = (dt, t) => {
     if (groups.length || h.chanK) push();

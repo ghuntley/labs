@@ -5,11 +5,11 @@ from model import *
 import atlas
 
 # palette: pale composite, brushed alloy, graphite structure, a few signal colours
-BONE = comp('#c9c5bb'); BONE2 = comp('#aaa79f'); PALE = paint('#b9b8b2'); GREY = paint('#7d7f80'); SLATE = paint('#55585a', w=0.5)
+BONE = comp('#bcb8ae', w=0.3); BONE2 = comp('#a09d95', w=0.35); PALE = paint('#aeada6', w=0.45); GREY = paint('#787a7a', w=0.5); SLATE = worn('#55585a', w=0.6)
 GRAPH = dark('#34373a'); BLACK = rubber('#1b1c1d'); ALU = alloy('#b8bab9'); STEEL = steel('#8d9092'); GUN = steel('#55585c', 0.4)
 CHROME = chrome(); BRASS = alloy('#b08d57', 0.35); COPPER = alloy('#b87350', 0.35)
 ORANGE = paint('#c4622a', w=0.6); YELLOW = paint('#c79a2c', w=0.6); RED = paint('#9c2f26', w=0.5); TEAL = paint('#3f6f73', w=0.4); BLUE = paint('#3d5878', w=0.4)
-OLIVE = worn('#6b6d5c'); WHITE = comp('#dcdcd6', 0.3, 0.1); CARBON = Mat('carbon', '#3a3c3e', 0.35, 0.2, 0.1)
+OLIVE = worn('#6b6d5c'); WHITE = comp('#cfcfc9', 0.35, 0.15); CARBON = Mat('carbon', '#3a3c3e', 0.35, 0.2, 0.1)
 SCREENBG = gloss('#0c0e10', 0.15)
 WEB = cloth('#4a4a44', 'webbing', w=0.1); WEB2 = cloth('#8a5a2c', 'webbing', w=0.1); WEB3 = cloth('#6d6a5e', 'webbing', w=0.1)
 CABLES = [rubber('#1c1d1f', 0.55), rubber('#2b2d30', 0.55), rubber('#5a2a22', 0.5), rubber('#2c3c52', 0.5), rubber('#8a8478', 0.6), rubber('#7a5a22', 0.5)]
@@ -157,22 +157,21 @@ def net(g, x0, x1, y0, y1, z, step=0.2, bulge=0.08, mat=WEB, w=0.025):
 
 
 # ------------------------------------------------------------------ small things
-def _crate(g, c, w=1.0, h=0.8, d=0.7, lab='l0'):
-    m = worn(c, 0.55, 0.6); e = GRAPH
-    g.cb(m, 0, 0.04, 0, w - 0.04, h - 0.06, d - 0.04, bev=0.03)
-    g.cb(m.k(1.08), 0, h * 0.72, 0, w, h * 0.26, d, bev=0.025); g.cb(BLACK, 0, h * 0.71, 0, w - 0.02, 0.02, d - 0.02, bev=0)
+def _crate(g, c, w=1.0, h=0.8, d=0.7, lab='l0', tint='#ffffff', k=1.0):
+    m = worn(c, 0.55, 0.6); b = min(0.03, h * 0.1); sk = photo('p_case', tint, 0.6, k=k)
+    g.cb(m.k(0.7), 0, 0, 0, w, h, d, bev=b, seg=2)
+    for ry, ww, dd in ((0, w, d), (PI, w, d), (PI / 2, d, w), (-PI / 2, d, w)):
+        with g.at(ry=ry): g.skin(sk, 0, h / 2, dd / 2 + 0.003, ww - 2 * b, h - 2 * b)
+    with g.at(0, h + 0.003, 0, rx=-PI / 2): g.skin(sk, 0, 0, 0, w - 2 * b, d - 2 * b, (0.3, 0.42, 0.7, 0.68))
     for sx in (-1, 1):
-        for sz in (-1, 1): g.cb(e, sx * (w / 2 - 0.05), 0, sz * (d / 2 - 0.05), 0.11, h, 0.11, bev=0.02)
-        g.cc(e, sx * w / 2, h * 0.5, 0, 0.02, 0.08, 0.24); g.rod(ALU, (sx * (w / 2 + 0.02), h * 0.5, -0.09), (sx * (w / 2 + 0.02), h * 0.5, 0.09), 0.012)
-        latch(g, sx * w * 0.28, h * 0.72, d / 2)
-    for i in range(3): g.cc(m.k(0.9), 0, h * (0.2 + i * 0.14), d / 2 - 0.015, w * 0.6, 0.04, 0.02)
-    decal(g, lab, -w * 0.1, h * 0.85, d / 2, 0.2)
-for i, c in enumerate(('#6b6d5c', '#8a8c88', '#9a6a3a', '#4f5d66')): family(f'crate{i}', _crate, c, 1.0, 0.8, 0.7, f'l{i}')
-family('case0', _crate, '#3c3f42', 0.55, 0.22, 0.4, 'l4'); family('case1', _crate, '#b8b6ae', 0.5, 0.3, 0.36, 'l5'); family('case2', _crate, '#a8552a', 0.45, 0.35, 0.35, 'l2')
+        for sz in (-1, 1): g.cb(BLACK, sx * (w / 2 - b), 0, sz * (d / 2 - b), b * 2.6, b * 2.6, b * 2.6, bev=b * 0.5)
+    decal(g, lab, w * 0.0, h * 0.55, d / 2 + 0.004, min(0.2, w * 0.25))
+for i, (c, t, k) in enumerate((('#6b6d5c', '#ffffff', 1.0), ('#8a8c88', '#e8f0ff', 1.7), ('#9a6a3a', '#ffb070', 1.8), ('#4f5d66', '#a8c8ff', 1.2))): family(f'crate{i}', _crate, c, 1.0, 0.8, 0.7, f'l{i}', t, k)
+family('case0', _crate, '#3c3f42', 0.55, 0.22, 0.4, 'l4', '#e0e8ff', 0.5); family('case1', _crate, '#b8b6ae', 0.5, 0.3, 0.36, 'l5', '#f0f4ff', 2.0); family('case2', _crate, '#a8552a', 0.45, 0.35, 0.35, 'l2', '#ff9050', 2.0)
 
 def _bag(g, c, w=0.6, h=0.4, d=0.4, seed=0):
     """A soft stowage bag with straps."""
-    m = cloth(c, 'fabric', w=0.15)
+    m = fabric(c, 1.9, 0.15, s_=0.6)
     s = superellipsoid(w, h, d, 0.35, 0.3, 16, 10); s = displace(s, 0.012, 6, seed, 2); g.add(m, s, T(0, h / 2, 0))
     for sx in (-0.25, 0.25):
         x = sx * w; g.strap(WEB, [(x, 0.02, d / 2 - 0.02), (x, h * 0.3, d / 2 + 0.008), (x, h * 0.75, d / 2 + 0.008), (x, h + 0.004, d * 0.3), (x, h + 0.004, -d * 0.3), (x, h * 0.75, -d / 2 - 0.008)], 0.035, up=(0, 0, 1))

@@ -5,7 +5,8 @@ Ships two sheets of layers: surf_a (r albedo, g roughness offset, b height) and 
 import os, sys, math, random
 import numpy as np, cv2
 from common import *
-from model import LAYERS
+from model import LAYERS, NPROC, PHOTO
+import photo
 import src as fetch
 
 S = 512
@@ -69,9 +70,18 @@ def made(h, a, r, k=6.0, m=None, ao=0.8, grain=0.04, seed=0):
     """Finish a height-based layer."""
     h = np.asarray(h, np.float32); g = noise(64, seed + 50, 3); big = noise(4, seed + 60, 4)
     o = cav(h, 6, 2.5) * cav(h, 2, 2.0)
-    a = (a if not np.isscalar(a) else full(a)) * (1 - ao + ao * o) * (1 + (g - 0.5) * grain * 2 + (big - 0.5) * grain * 2)
-    r = (r if not np.isscalar(r) else full(r)) + (g - 0.5) * 0.08 + (1 - o) * 0.15
-    return dict(a=a, r=r, h=nrm01(h), n=h2n(h, k), m=m)
+    dc, dn, dr = detail()
+    a = (a if not np.isscalar(a) else full(a)) * (1 - ao + ao * o) * (1 + (g - 0.5) * grain * 2 + (big - 0.5) * grain * 2) * dc
+    r = (r if not np.isscalar(r) else full(r)) + dr + (1 - o) * 0.15
+    return dict(a=a, r=r, h=nrm01(h), n=h2n(h, k) + dn, m=m)
+
+
+_detail = []
+def detail():
+    """Photographed wear laid over every drawn layer."""
+    if not _detail:
+        c, n, r, _ = scan('acg:Metal032'); _detail.append((rel(c - blur(c, 60) + c.mean(), 0.5), n * 0.35, drough(r, 0.1)))
+    return _detail[0]
 
 
 def bsp(R, x, y, w, h, depth, out, mn):
@@ -153,12 +163,12 @@ def deck():
 def build(name):
     if name == 'plain': return dict(a=full(1), r=full(0), h=full(0.5), n=np.zeros((S, S, 2), np.float32))
     if name == 'paint':
-        d = from_scan('acg:PaintedMetal004', 0.25, 0.35, 0.06, flat=40); sc = scratches(1, 25, (10, 60)); d['a'] = d['a'] * (1 + sc * 0.06); d['r'] = d['r'] + sc * 0.08; return d
-    if name == 'plastic': return from_scan('acg:Plastic010', 0.25, 0.5, 0.06, flat=40)
+        d = from_scan('acg:PaintedMetal004', 0.4, 0.5, 0.12, flat=80); sc = scratches(1, 25, (10, 60)); d['a'] = d['a'] * (1 + sc * 0.06); d['r'] = d['r'] + sc * 0.08; return d
+    if name == 'plastic': return from_scan('acg:Plastic010', 0.4, 0.7, 0.12, flat=80)
     if name == 'worn':
         d = from_scan('acg:PaintedMetal009', 0.6, 0.7, 0.15, flat=60); return d
     if name == 'brushed':
-        d = from_scan('acg:Metal009', 0.5, 0.5, 0.1, flat=50); return d
+        d = from_scan('acg:Metal009', 0.6, 0.6, 0.14, flat=80); return d
     if name == 'scuffed':
         d = from_scan('acg:Metal032', 0.7, 0.8, 0.16, flat=60); sc = scratches(2, 70, (10, 80)); d['r'] = d['r'] - sc * 0.12; d['a'] = d['a'] * (1 + sc * 0.15); return d
     if name == 'cast': return from_scan('acg:Metal046B', 0.7, 1.0, 0.12, flat=60)
@@ -200,7 +210,7 @@ def build(name):
         a = (u + v * alt) * 0.707; b = (u - v * alt) * 0.707; h = ss(0.13, 0.06, np.abs(a)) * ss(0.48, 0.36, np.abs(b))
         return made(blur(h, 1), 0.85 + 0.3 * h, 0.08 - 0.18 * h, 6, grain=0.1)
     if name == 'ripstop':
-        c, n, r, _ = scan('acg:Fabric061') if False else scan('ph:rough_linen')
+        c, n, r, _ = scan('ph:rough_linen')
         g = np.maximum(ss(0.06, 0.0, np.abs(fr(X * 32) - 0.5)), ss(0.06, 0.0, np.abs(fr(Y * 32) - 0.5)))
         wr = noise((3, 10), 7, 4); wr2 = noise(5, 9, 4); h = wr * 0.6 + wr2 * 0.4
         seam = ss(6, 2, np.minimum(Y, 1 - Y) * S)
@@ -237,27 +247,35 @@ MMASK = {'deck', 'plating', 'greeble', 'clean', 'hazard'}
 
 def main():
     from concurrent.futures import ThreadPoolExecutor
-    names = [n for n, _ in LAYERS]
+    names = [n for n, _ in LAYERS[:NPROC]]
     with ThreadPoolExecutor(4) as ex: L = list(ex.map(build, names))
+    T_ = photo.tiles(S); C_ = []
+    for n in PHOTO:
+        c, d = photo.layer(n, T_[n]); C_.append(c); L.append(d); names.append(n)
+        if photo.SPEC[n][2]: DEPTH[n] = photo.SPEC[n][2]
+        if photo.SPEC[n][5]: MMASK.add(n)
     A_, B_ = [], []
     for n, d in zip(names, L):
         a = np.clip(d['a'] * 0.5, 0, 1); r = np.clip(d['r'] + 0.5, 0, 1); h = np.clip(d['h'], 0, 1)
         m = d.get('m'); m = full(0) if m is None else np.clip(m, 0, 1)
         A_.append(np.dstack([a, r, h])); B_.append(np.dstack([np.clip(d['n'], -1, 1) * 0.5 + 0.5, m]))
-    cols = 4; rows = (len(names) + cols - 1) // cols
-    def sheet(T): return np.vstack([np.hstack(T[j * cols:(j + 1) * cols]) for j in range(rows)])
-    print(save_img(sheet(A_), f'{OUT}/surf_a.webp', 82), save_img(sheet(B_), f'{OUT}/surf_b.webp', 80))
+    cols = 4
+    def sheet(T): return np.vstack([np.hstack(T[j * cols:(j + 1) * cols]) for j in range(len(T) // cols)])
+    print(save_img(sheet(A_), f'{OUT}/surf_a.webp', 78), save_img(sheet(B_), f'{OUT}/surf_b.webp', 72), save_img(sheet(C_), f'{OUT}/surf_c.webp', 86))
     # preview
     pv = []
-    for d in L:
+    for d in L[:NPROC]:
         n = d['n']; l = np.clip(0.6 - n[..., 0] * 0.8 + n[..., 1] * 0.8, 0, 1.5); pv.append(cv2.resize((d['a'] * l * 0.6).astype(np.float32), (192, 192), interpolation=cv2.INTER_AREA))
     save_img(np.vstack([np.hstack(pv[j * 8:(j + 1) * 8]) for j in range(4)]), f'{WORK}/surf.png')
     # macro grime: r broad, g streaks, b chips, shared by all layers
-    g = np.dstack([noise(4, 100, 6), noise((24, 3), 101, 4), np.clip(noise(24, 102, 4) * 0.8 + scratches(103, 120, (8, 60)) * 0.6, 0, 1)])
+    # macro variation taken from photographed wear
+    c1, _, r1, _ = scan('acg:Metal032'); c2, _, r2, _ = scan('acg:PaintedMetal009')
+    g = np.dstack([nrm01(noise(4, 100, 6) * 0.5 + nrm01(blur(r1, 3)) * 0.5), nrm01(noise((24, 3), 101, 4) * 0.6 + nrm01(r2) * 0.4),
+                   np.clip(noise(24, 102, 4) * 0.5 + nrm01(c2) * 0.35 + scratches(103, 120, (8, 60)) * 0.6, 0, 1)])
     print(save_img(g, f'{OUT}/grime.webp', 80))
     # manifest for the runtime
-    js = '// Written by tests/blindsight/ship/surf.py: per layer [relief depth in tiles, metal mask].\nexport const LAYERS = ' + json.dumps(
-        [[round(DEPTH.get(n, 0) / s, 4), 1 if n in MMASK else 0] for n, s in LAYERS]) + ';\n'
+    js = '// Written by tests/blindsight/ship/surf.py: per layer [relief depth in tiles, metal mask]. Layers from PHOTO on carry colour.\nexport const LAYERS = ' + json.dumps(
+        [[round(DEPTH.get(n, 0) / s, 4), 1 if n in MMASK else 0] for n, s in LAYERS]) + f';\nexport const PHOTO = {NPROC};\n'
     open(os.path.join(REPO, 'games/blindsight/js/gfx/ship/layers.js'), 'w').write(js)
 
 
