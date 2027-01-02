@@ -22,7 +22,8 @@ export async function createView(canvas, o = {}) {
     // Shared or set-provided model factory: V.model('sentinel')
     async model(name, p) { const f = V.models[name] || V.g?.env.models?.[name]; if (f) return (await f())(V, p); return placeholder({ kind: name, size: [1, 1, 1] }); },
     held(id) { return WEAPONS[id] || WEAPONS[id.replace('dual_', '')] ? V.combat.weapon(id) : cast.prop(id) || V.set?.held?.(id) || null; },
-    preload, loadSet, clearSet, frame, resize: (w, h) => R.resize(w, h),
+    preload, loadSet, clearSet, frame,
+    clearAll() { for (const a of [...V.figs.keys()]) dropFig(a); clearSet(); V.g = null; R.renderer.clear?.(); }, resize: (w, h) => R.resize(w, h),
   };
   V.combat = await createCombatView(V);
 
@@ -31,21 +32,39 @@ export async function createView(canvas, o = {}) {
     await Promise.all([cast.preload(ch.cast || []), anim.preload(ch.clips || []), fx.preload(ch.fx || []), V.combat.preload(ch),
       ...sets.flatMap(s => (s.assets || []).map(a => (a.endsWith('.glb') ? assets.gltf(a) : assets.prefetch(a))))].map(p => Promise.resolve(p).catch(e => console.warn('preload', e))));
   }
-  function clearSet() {
-    if (V.set?.dispose) try { V.set.dispose(); } catch (e) { console.error(e); }
+  // Recently left sets stay built (hidden) so intercutting is instant. Needs R.stashSet/R.unstashSet.
+  const stash = new Map();
+  function drop(e) { try { e.set?.dispose?.(); } catch (err) { console.error(err); } e.root.removeFromParent(); if (e.token !== undefined) R.dropSet?.(e.token); else R.clearSet(e.root); }
+  function clearSet(keep) {
     for (const e of V.emitters.values()) e.stop(); V.emitters.clear();
     fx.clear(); V.combat.clear();
-    if (V.root) { V.root.removeFromParent(); R.clearSet(V.root); }
-    V.root = null; V.set = null; V.props.clear(); V.hooks = [];
+    if (V.root) {
+      const e = { root: V.root, set: V.set, props: new Map([...V.props].filter(([, p]) => !p.pr.temp)) };
+      for (const p of V.props.values()) if (p.pr.temp) p.obj.removeFromParent();
+      if (keep && V.key && R.stashSet && V.set?.cache && R.q.detail > 0) {
+        e.token = R.stashSet(V.root) ?? null; V.root.removeFromParent(); stash.set(V.key, e);
+        while (stash.size > (R.q.detail > 2 ? 2 : 1)) { const [k, old] = stash.entries().next().value; stash.delete(k); drop(old); }
+      } else drop(e);
+    }
+    if (!keep) { for (const e of stash.values()) drop(e); stash.clear(); }
+    V.root = null; V.set = null; V.key = null; V.props.clear(); V.hooks = [];
   }
   async function loadSet(g, def, p = {}) {
-    V.g = g; clearSet();
-    const root = V.root = new THREE.Group(); root.name = 'set:' + def.id; R.scene.add(root);
+    const key = def.id + '/' + g.variant;
+    const fresh = V.chapterOf !== g; V.chapterOf = g; V.g = g; clearSet(!fresh && !p.reload);
+    const hit = stash.get(key);
+    if (hit) {
+      stash.delete(key); V.root = hit.root; V.set = hit.set; V.key = key; R.scene.add(V.root);
+      await R.unstashSet(hit.token, def, V.root); R.setLook(g.lookId, g.lookOver, 0); fx.setWorld(g.world, def);
+      for (const pr of g.props.values()) { const e = hit.props.get(pr.id); if (e) { e.pr = pr; e.rev = e.state = undefined; V.props.set(pr.id, e); syncProp(e); } else await addProp(pr); }
+      V.set.resume?.(g); return;
+    }
+    const root = V.root = new THREE.Group(); root.name = 'set:' + def.id; R.scene.add(root); V.key = key;
     R.beginSet(def, g.variant); R.setLook(g.lookId, g.lookOver, 0); fx.setWorld(g.world, def);
     let S = {};
     const ctx = { V, R, THREE, root, def, variant: g.variant, g, q: R.q, opts: p };
     try { if (def.view) { const m = await def.view(); S = (await m.build(ctx)) || {}; } else greybox(ctx); }
-    catch (e) { console.error(e); g.warn(`set ${def.id} view failed: ${e.message}`); root.clear(); greybox(ctx); S = {}; }
+    catch (e) { console.error(e); g.warn(`set ${def.id} view failed: ${e.message}`); root.clear(); greybox(ctx); S = { cache: false }; }
     V.set = S;
     for (const pr of g.props.values()) await addProp(pr);
     await R.endSet(def, root);
@@ -66,6 +85,7 @@ export async function createView(canvas, o = {}) {
     if (pr.broken && !e.broken) { e.broken = true; if (!V.set?.onBreak?.(pr, obj, e.how)) fx.shatter(obj, { surface: pr.mat, ...(e.how || {}) }); }
     else if (!pr.broken && e.broken) { e.broken = false; fx.restore?.(obj); V.set?.onRestore?.(pr, obj); obj.visible = pr.visible; }
     if (!pr.broken) obj.visible = pr.visible;
+    if (pr.data !== e.data) { e.data = pr.data; obj.userData.set?.(pr.data); }
     if (e.state !== pr.state || e.rev !== pr.rev) { e.state = pr.state; e.rev = pr.rev; V.set?.onProp?.(pr, obj); }
   }
   function dropFig(a) { const f = V.figs.get(a); if (!f) return; f.an.dispose(); f.fig.dispose(); V.figs.delete(a); }
@@ -101,19 +121,21 @@ export async function createView(canvas, o = {}) {
     V.combat.event(e, g);
   }
   const ground = (x, y, z) => V.g.world.ground(x, y, z)?.y ?? y;
-  function frame(g, dt, rdt) {
+  function frame(g, dt, rdt, noDraw) {
     V.g = g;
     for (const e of g.drain()) handle(e, g);
     if (g.loading) return;
     const c = g.cam, cam = R.camera, sh = V.settings.shake ?? 1, sw = V.settings.motion ?? 1;
     cam.position.set(c.pos[0] + c.shake[0] * sh, c.pos[1] + c.shake[1] * sh, c.pos[2]);
     cam.up.set(0, 1, 0); cam.lookAt(_v.fromArray(c.look)); cam.rotateZ(c.roll * sw + c.shake[2] * sh);
-    if (Math.abs(cam.fov - c.fov) > 1e-3) { cam.fov = c.fov; cam.updateProjectionMatrix(); }
+    // Portrait screens get a taller view so the sides are not cropped away.
+    const fov = cam.aspect < 1.2 ? Math.min(100, c.fov * (1 + (1.2 - cam.aspect) * 0.75)) : c.fov;
+    if (Math.abs(cam.fov - fov) > 1e-3) { cam.fov = fov; cam.updateProjectionMatrix(); }
     cam.updateMatrixWorld();
     const cut = c.cuts !== V.cuts; V.cuts = c.cuts;
-    for (const a of [...V.figs.keys()]) if (a.removed || g.actors.get(a.id) !== a) dropFig(a);
+    for (const a of [...V.figs.keys()]) if (a.removed || (g.actors.get(a.id) !== a && g.remotes.get(a.id) !== a)) dropFig(a);
     const ctx = { ground, camera: cam, world: g.world, g, wind: g.setDef?.env?.wind };
-    for (const a of g.actors.values()) {
+    for (const a of g.remotes.size ? [...g.actors.values(), ...g.remotes.values()] : g.actors.values()) {
       const f = figFor(a), fig = f.fig;
       fig.root.visible = a.visible; if (!a.visible) continue;
       fig.root.position.fromArray(a.pos); fig.root.rotation.set(a.pitch, a.yaw, a.roll, 'YXZ');
@@ -122,18 +144,19 @@ export async function createView(canvas, o = {}) {
       for (const s in a.held) if (!f.held[s]) { const obj = V.held(a.held[s]); if (obj) fig.attach(s, obj); f.held[s] = { id: a.held[s], obj }; }
       for (const k in f.fx) if (!(k in a.fx)) { fig.setEffect(k, 0); delete f.fx[k]; }
       for (const k in a.fx) if (f.fx[k] !== a.fx[k]) { f.fx[k] = a.fx[k]; fig.setEffect(k, a.fx[k]); }
+      if (f.glasses !== a.glasses) { f.glasses = a.glasses; if (a.glasses != null) fig.setGlasses(a.glasses); }
       const adt = dt * a.timeScale;
       ctx.held = f.held; ctx.dist = cam.position.distanceTo(fig.root.position);
       f.an.update(adt, a, ctx); fig.update(adt, ctx);
     }
-    for (const [id, e] of V.props) { if (g.props.get(id) !== e.pr) { e.obj.removeFromParent(); V.props.delete(id); } else syncProp(e); }
+    for (const [id, e] of V.props) { if (g.props.get(id) !== e.pr) { e.obj.removeFromParent(); V.props.delete(id); } else { syncProp(e); e.obj.userData.update?.(dt, e.pr.data, e.pr); } }
     if (g.combat) fx.bullets(g.combat.bullets, g);
     V.combat.update(g, dt, rdt);
     V.set?.update?.(dt, rdt, g);
     for (const h of V.hooks) h(dt, rdt, g);
     fx.update(dt, rdt, cam);
     V.audio?.update(rdt, { pos: c.pos, fwd: c.forward }, { scale: g.scale, paused: false });
-    R.render({ dt, rdt, time: g.time, realTime: g.realTime, post: g.post, focus: c.focus, aperture: c.aperture, cut, g });
+    if (!noDraw) R.render({ dt, rdt, time: g.time, realTime: g.realTime, post: g.post, focus: c.focus, aperture: c.aperture, cut, g });
   }
   return V;
 }

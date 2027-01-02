@@ -43,6 +43,7 @@ games/lantern-pop/           Lantern Pop: riverside raccoon bubble shooter, solo
 games/ghost-driver/          Ghost Driver: supernatural night chase up the Pacific Coast Highway, solo or in a live pack (ES modules + local Three.js + Web Audio)
 games/afterburner/           Burn Vector: supersonic on-rails jet combat across five theatres, solo or in a live co-op squadron (ES modules, custom WebGL 2 renderer + Web Audio)
 games/snow-crash/            Snow Crash: a playable adaptation of Neal Stephenson's novel across 71 chapters, on a live co-op network or in live races (ES modules + local Three.js + Web Audio)
+games/the-matrix/            The Matrix: a voiced, playable retelling of the 1999 film in 29 chapters with bullet time and kung fu, on a shared live broadcast or in live duels and sieges (ES modules + local Three.js + Web Audio)
 games/xwing/                 X-Wing Squadron: cinematic free-flight starfighter combat across three battles, solo or in a live co-op squadron (ES modules + local Three.js + Web Audio)
 games/skate-1997/            Six O'Clock Menace: 1997 open-world skateboarding caper with police heat and live street events (ES modules, local Three.js + Web Audio)
 games/flickerbeams/          Princess Flickerbeams: dash-and-slash crossing of a drowned kingdom, solo or in live co-op (ES modules, custom WebGL 2 renderer + Web Audio)
