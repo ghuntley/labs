@@ -461,7 +461,11 @@ export function install(Builder, { boxGeometry, cylGeometry, dress, toColor, til
       const v = (seed ?? ((this.rand() * 6) | 0)) % 6, det = r < 0.4 || !this.q.detail ? (r < 0.4 ? 1 : 2) : r > 6 ? 6 : 3;
       // keep the texture near its true size whatever the rock's scale
       const cls = r < 0.6 ? 0.4 : r < 3 ? 1.5 : r < 12 ? 6 : 24, tile = Math.min(4, Math.max(0.4, tileOf(m) * 0.6 / cls));
-      const md = this._shared(`rock|${kind}|${v}|${det}|${m}|${cls}`, m, () => { const g = S.rock(v + 1, { kind, detail: det, tile }); dress(g, m, baseOf(m) ?? [1, 1, 1]); return this._occ(g); });
+      const md = this._shared(`rock|${kind}|${v}|${det}|${m}|${cls}`, m, () => { const g = S.rock(v + 1, { kind, detail: det, tile }); dress(g, m, baseOf(m) ?? [1, 1, 1]);
+        // lumpy facets measure as sharp bends, and relief would punch holes through them: use the gentle bend of the whole rock
+        const sf = g.attributes.aSurf?.array, ed = g.attributes.aEdge?.array, bend = 0.6;
+        if (sf) { ed.fill(1000); for (let i = 0; i < sf.length; i += 4) { sf[i] = bend; sf[i + 1] = kind === 'spire' ? 0 : bend; sf[i + 2] = 0.06; sf[i + 3] = 0; } }
+        return this._occ(g); });
       const X = mat4(x, y - (kind === 'asteroid' ? 0 : r * sink), z, { yaw: yaw ?? this.rand() * 6.28, s: [r, r * sy, r], rx: kind === 'asteroid' ? this.rand() * 3 : 0 }).premultiply(this.stack);
       this.batch.many(md, X, tint !== undefined ? toColor(tint) : null, r > 0.25);
       this.stats.clutter++;

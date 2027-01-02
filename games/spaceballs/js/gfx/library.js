@@ -3,10 +3,10 @@
 //   base   colour when no tint is given; surfaces with `base` are neutral and the tint becomes their colour
 //   mask   the height map also carries metalness (g) and emission (b)     emit  strength of that emission
 //   r, m, n  roughness scale, metalness, normal strength     kind  hard | paint | metal | soft | stone | gloss
-//   tex    reuse another surface's maps
+//   tex    reuse another surface's maps       span   [low, high] stretch the used part of the height map over the full depth
 export const LIB = {
   // ships and machinery
-  hull: { tile: 8, depth: 0.014, cut: 1, base: 0x8c9096, mask: 1, m: 0.35, kind: 'paint', wear: 0.8, age: 0.7 },
+  hull: { tile: 8, depth: 0.014, span: [0.3, 0.88], cut: 1, base: 0x8c9096, mask: 1, m: 0.35, kind: 'paint', wear: 0.8, age: 0.7 },
   greeble: { tile: 6, depth: 0.04, cut: 1, base: 0x80848a, mask: 1, m: 0.4, kind: 'paint', wear: 0.7, age: 0.7, n: 1.2 },
   panel: { tile: 4, depth: 0.012, cut: 1, base: 0x9a9ea4, mask: 1, m: 0.1, kind: 'paint', wear: 0.5, age: 0.4 },
   deckplate: { tile: 5, depth: 0.008, base: 0x6c7076, mask: 1, m: 0.5, kind: 'metal', wear: 0.8, age: 0.5 },
@@ -25,7 +25,7 @@ export const LIB = {
   shag: { tile: 1.2, depth: 0.02, base: 0x8a5a30, kind: 'soft' },
   vinyl: { tile: 0.8, base: 0x6a4030, kind: 'gloss', coat: 0.3 },
   tufted: { tile: 0.9, depth: 0.03, cut: 1, base: 0x7a4a34, kind: 'gloss', coat: 0.25 },
-  paneling: { tile: 2.4, depth: 0.01, cut: 1, kind: 'wood', gain: 0.9 },
+  paneling: { tile: 2.4, depth: 0.014, span: [0.3, 0.82], cut: 1, kind: 'wood', gain: 0.9 },
   veneer: { tile: 1.5, kind: 'wood', gain: 0.9, coat: 0.3 },
   fabric: { tile: 0.6, base: 0x8a8070, kind: 'soft' },
   velvet: { tex: 'fabric', tile: 0.5, base: 0x701828, kind: 'soft', sheen: 1, n: 0.4 },
@@ -38,11 +38,11 @@ export const LIB = {
   rug: { tile: 2, kind: 'soft', gain: 1.1 },
   subway: { tile: 1.2, depth: 0.006, base: 0xc0bcb4, kind: 'gloss' },
   // outdoors
-  dune: { tile: 4, depth: 0.014, kind: 'stone', gain: 0.8, glint: 1 },
+  dune: { tile: 4, depth: 0.016, span: [0.17, 0.85], cut: 1, kind: 'stone', gain: 0.8, glint: 1 },
   asphalt: { tile: 4, depth: 0.006, kind: 'stone', gain: 1.2 },
   cinder: { tile: 3, depth: 0.012, cut: 1, kind: 'stone', gain: 1.3 },
   sandstone: { tile: 4, depth: 0.014, cut: 1, kind: 'stone' },
-  carved: { tile: 3.5, depth: 0.02, cut: 1, kind: 'stone' },
+  carved: { tile: 3.5, depth: 0.02, span: [0.25, 0.88], cut: 1, kind: 'stone' },
   regolith: { tile: 8, depth: 0.02, cut: 1, base: 0x8a8680, kind: 'stone' },
 };
 

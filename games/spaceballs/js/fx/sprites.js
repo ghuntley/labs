@@ -87,7 +87,9 @@ vec3 dayRamp(float t){ t=max(t,0.);
 const GLOW = HEAD + `
 void main(){
   vec2 q=vQ; float r=length(q); float k=vA.y; float seed=vA.w; float a=0.; vec3 col=vC.rgb; float cover=uCover;
-  if(k<.5){ a=max(1.-r,0.); a=a*a*(1.+2.*a*a*a); }
+  if(k<.5){ a=max(1.-r,0.); a=a*a*(1.+2.*a*a*a);
+    // a hot flash keeps a tight core and a long tail, where the plain falloff would burn out into a disc
+    if(vB.x>0.) a=mix(a,(.12/(r*r+.04)-.115)*1.05*smoothstep(1.,.6,r),vB.x); }
   else if(k<1.5){ a=smoothstep(1.,.3,r); col=mix(col,vec3(max(col.r,max(col.g,col.b))),smoothstep(.6,0.,r)*.6*(1.-.7*uDay)); cover+=.5*uDay; }
   else if(k<2.5){ float x=1.-abs(q.x); float y=q.y*.5+.5; a=x*x*smoothstep(0.,.7,y)*smoothstep(1.,.85,y); col=mix(col,vec3(max(col.r,max(col.g,col.b))),x*x*y*.5*(1.-.6*uDay)); cover+=.5*uDay; }
   else if(k<3.5){ // four-point star glint
@@ -95,8 +97,8 @@ void main(){
     vec2 d=abs(vec2(q.x+q.y,q.x-q.y)*.7071); sp+=.35*max(exp(-d.x*30.)*max(1.-d.y*1.8,0.),exp(-d.y*30.)*max(1.-d.x*1.8,0.));
     a=sp*1.4+exp(-r*r*40.)*1.5+max(1.-r,0.)*max(1.-r,0.)*.25; }
   else if(k<4.5){ float w=max(vB.x,.02); float e=(r-(1.-w*2.))/w; a=exp(-e*e*1.5)*.8+(e<0.?exp(e*.4)*.18*vB.y:0.); a*=smoothstep(1.,.95,r); }
-  else if(k<5.5){ // fireball: vB.x heat, vB.y erosion, vB.z 1 for the detailed cell, +2 for tinted fire
-    float det=mod(vB.z,2.);
+  else if(k<5.5){ // fireball: vB.x heat, vB.y erosion, vB.z 1 for the detailed cell, +2 for tinted fire, +4 for clean exhaust
+    float det=mod(vB.z,2.); float day=vB.z>3.5?0.:uDay; float tinted=mod(vB.z,4.);
     vec3 nn=texture2D(tNoise,q*.4+seed*7.+vec2(0.,-uTime*.25)).rgb;
     vec2 wq=q+(nn.rg-.5)*.18;
     vec3 t=uHasSmoke>.5?cell(det>.5?7.:mod(floor(seed*4.),4.),wq):vec3(1.-r,.5,smoothstep(1.,.3,r));
@@ -104,9 +106,9 @@ void main(){
     float body=det>.5?t.r:sat(t.b*.6+(1.-r)*.5);
     float clot=det>.5?t.g:nn.g;
     float heat=max((body*.7+(clot-.5)*.9+(nn.b-.4)*.3)*vB.x*1.2,0.);
-    col = vB.z<1.5 ? fireRamp(heat)*vC.rgb : (vC.rgb*heat*heat*2.2+vC.rgb*heat*.4+vec3(max(heat-.75,0.)*2.5));
-    if(uDay>0.&&vB.z<1.5) col=mix(col,dayRamp((body*.75+(clot-.5)*1.3+(nn.b-.4)*.4)*min(vB.x,1.6)*1.05)*vC.rgb,uDay);
-    a=d; cover=max(cover,.55+.4*uDay);
+    col = tinted<1.5 ? fireRamp(heat)*vC.rgb : (vC.rgb*heat*heat*2.2+vC.rgb*heat*.4+vec3(max(heat-.75,0.)*2.5));
+    if(day>0.&&tinted<1.5) col=mix(col,dayRamp((body*.75+(clot-.5)*1.3+(nn.b-.4)*.4)*min(vB.x,1.6)*1.05)*vC.rgb,day);
+    a=d; cover=max(cover,.55+.4*day);
   }
   else if(k<6.5){ // tongue of flame
     float y=q.y*.5+.5; vec3 n=texture2D(tNoise,vec2(q.x*.25+seed*5.,y*.4-uTime*.9+seed)).rgb; float n2=texture2D(tNoise,vec2(q.x*.5+seed,y*.7-uTime*1.5)).r;
@@ -166,7 +168,7 @@ void main(){
     float er=vB.y; a=sat((t.b-er)/(1.-er*.6)); a=a*a*(3.-2.*a)*.5+a*.5;
     vec3 amb=uAmb; float soft=k>1.5?.6:0.;
     if(uDay>0.){ // sunlight scatters through a cloud, so single billows read less like solid balls
-      lit=mix(lit,.55+.3*(lit-.5)+.15*up,uDay*(.6+soft*.5)); amb=mix(uAmb,vec3(luma(uAmb)),.6*uDay);
+      lit=mix(lit,.55+.3*(lit-.5)+.15*up,uDay*(.6+soft*.5)); amb=mix(uAmb,vec3(luma(uAmb))*vec3(1.06,1.,.94),.85*uDay);
       a=mix(a,a*(.55+.45*t.b),uDay); }
     col*=amb*(.85+.35*up)+uKey*lit;
     if(vB.x>.001) emit=fireRamp(vB.x*(.3+t.b*.7))*vB.x;

@@ -169,6 +169,8 @@ export const rooms = {
     build(B) {
       B.box('dune', 0, -0.5, 0, 100, 0.5, 100);
       ['hull', 'greeble', 'brick', 'rock', 'paneling', 'carved'].forEach((n, i) => { const x = (i - 2.5) * 3.2; B.box(n, x, 0, 0, 2.4, 2.4, 2.4, undefined, { yaw: 0.6, tile: n === 'hull' || n === 'greeble' ? 3 : undefined }); B.cyl(n, x, 2.4, 0, 0.8, 1.6, undefined, { tile: n === 'hull' || n === 'greeble' ? 3 : undefined }); });
+      // a low drift, its ripples running across the crest
+      B.surface('dune', 32, 40, (v, u) => { const x = (u - 0.5) * 10, z = (v - 0.5) * 8, c = z + Math.sin(x * 0.6) * 0.4, w = Math.max(0, 1 - (x / 5) ** 2); return [16 + x, 1.6 * w * w * (3 - 2 * w) * Math.exp(-(c * c) / (c < 0 ? 2.2 : 0.9)) - 0.12, z]; });
     },
   },
 };

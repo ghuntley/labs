@@ -79,7 +79,7 @@ ${det ? '#define TDET' : ''}
 ${maps ? '#define TMAPS' : ''}
 ${tier ? `#define POM
 uniform sampler2D tHA, tHB, uWear; uniform float uDepth; float pomMix;
-${MARCH(tier.steps, tier.shade, 'return mix(textureGrad(tHA, p, dx, dy).r, textureGrad(tHB, p * 1.13, dx, dy).r, pomMix);')}` : ''}
+${MARCH(tier.steps, tier.shade, `float h = mix(textureGrad(tHA, p, dx, dy).r, textureGrad(tHB, p * 1.13, dx, dy).r, pomMix); return ${dunes ? 'clamp((h - .17) * 1.72, 0., 1.)' : 'h'};`)}` : ''}
       #ifndef TDET
       vec3 tap(sampler2D t, vec2 uv, float far){ return texture2D(t,uv).rgb; }
 #else

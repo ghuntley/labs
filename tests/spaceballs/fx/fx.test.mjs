@@ -91,3 +91,19 @@ test('every effect staged in the film', async () => {
   }
   console.log(`${count} effects replayed`);
 });
+
+test('zaps mashed onto one target share their lights', async () => {
+  const B = await stage('studio');
+  for (let i = 0; i < 6; i++) { B.g.fx('zap', { at: [0, 1, 0], to: [3, 1, 0], dur: 0.25 }); B.tick(0.03); }
+  assert.ok(B.R.fxLights.length > 0 && B.R.fxLights.length <= 2, `${B.R.fxLights.length} lights`);
+});
+
+test('a fast smoke trail stays unbroken through long frames', async () => {
+  const B = await stage('desert'), ship = B.g.prop('ship', { model: 'eagle5', at: [-40, 20, 0] });
+  B.g.emitter('smoke', ship, { scale: 1.5, now: true }); B.tick(0.1);
+  B.fx.fx.parts.soft.length = 0;
+  for (let i = 0; i < 5; i++) { ship.x += 16; B.tick(0.2, 0.2); }
+  const xs = B.fx.fx.parts.soft.map(p => p.x).sort((a, b) => a - b);
+  assert.ok(xs.length > 20);
+  for (let i = 1; i < xs.length; i++) assert.ok(xs[i] - xs[i - 1] < 6, `gap of ${xs[i] - xs[i - 1]}`);
+});

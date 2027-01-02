@@ -68,25 +68,27 @@ E.embers = {
   init(F, L) { tint(L, 0xff6a20); },
   step(F, L) {
     const { p, s } = L, r = (L.o.r ?? 0.5) * s;
-    for (let i = L.n(20); i--;) F.G(G.dot, p.x + rs(r), p.y + rs(r * 0.3), p.z + rs(r), { vx: rs(0.5 * s), vy: rr(0.8, 2.4) * s, vz: rs(0.5 * s), turb: 2.5 * s, drag: 0.4, color: L.hot, color1: L.c, i: 6, i1: 3, s0: rr(0.014, 0.028) * s, s1: 0.005 * s, life: rr(1.2, 2.6), tw: rr(8, 18), fin: 0.1, wind: F.env.indoor ? 0 : 0.3 });
+    for (let i = L.n(14); i--;) F.G(G.dot, p.x + rs(r), p.y + rs(r * 0.3), p.z + rs(r), { vx: rs(0.4 * s), vy: rr(0.8, 2.2) * s, vz: rs(0.4 * s), turb: 2.2 * s, drag: 0.4, color: L.tinted ? L.hot : 0xff7a20, color1: L.tinted ? L.c : 0xff3a08, i: 4.5, i1: 2.2, s0: rr(0.012, 0.022) * s, s1: 0.005 * s, life: rr(1, 2.2), tw: rr(8, 18), fin: 0.1, wind: F.env.indoor ? 0 : 0.3 });
   },
 };
 
 E.smoke = {
   warm: 3,
-  init(F, L) { tint(L, F.env.space ? 0x8a8488 : 0x504a46); },
+  init(F, L) { tint(L, F.env.space ? 0x8a8488 : 0x504a46); if (L.thing) L.cull = FXT.cullM * 3; },
   step(F, L, dt) {
-    const { s, k } = L, T = slow(s), moved = L.prev.distanceTo(L.p), fast = moved > 0.6 * s * dt * 10;
-    // a moving source lays a continuous trail
-    const sp = moved / Math.max(dt, 1e-3), rate = fast ? Math.min(40, 6 + sp / (0.5 * s)) : 5, n = L.n(rate);
-    // when puffs cannot be laid close enough together, each one grows to bridge the gap
-    const gap = fast ? Math.min(3 * s, sp / (rate * Math.max(0.2, F.k * (L.lod ?? 1))) * 0.9) : 0;
+    const { s, k } = L, T = slow(s), moved = L.prev.distanceTo(L.p), sp = moved / Math.max(dt, 1e-3), fast = sp > 6 * s;
+    const dens = Math.max(0.2, F.k * (L.lod ?? 1) * Math.min(2, k));
+    // a moving source lays a continuous trail; when puffs cannot be laid close enough together, each one grows to bridge the gap
+    const rate = fast ? Math.min(60, 6 + sp / (0.5 * s)) : 9, n = L.n(rate);
+    const gap = fast ? Math.min(3 * s, sp / (rate * dens) * 1.3) : 0;
     for (let i = 0; i < n; i++) {
-      along(L, (i + rand()) / n);
-      const d = L.aim ? L.dir : null;
-      const wisp = F.env.sunlit > 0.5 && rand() < 0.3; // loose wisps knit the billows together
-      F.S(wisp ? S.wisp : S.smoke, A.x + rs(0.2 * s), A.y + rs(0.1 * s), A.z + rs(0.2 * s), { vx: rs(0.3 * s) + (d ? d.x * 2 * s : 0) + L.vel.x * 0.15, vy: (F.env.space ? rs(0.4) : rr(1.1, 1.8)) * s / T + (d ? d.y * 2 * s : 0) + L.vel.y * 0.15, vz: rs(0.3 * s) + (d ? d.z * 2 * s : 0) + L.vel.z * 0.15,
-        color: L.c, a: (L.o.a ?? 0.5) * k, s0: Math.max(gap, (wisp ? 0.5 : 0.35) * s) * rr(0.8, 1.2), s1: Math.max(gap * 1.8, rr(1.6, 2.4) * s), ease: 1.5, life: (fast ? 2.2 : 4.5) * T * rr(0.8, 1.2), fin: 0.08, drag: fast ? 1 : 0.15, spin: rs(0.3), b1: 0.05, e1: 0.55, b0: L.o.heat ?? 0, e0: 0, wind: F.env.indoor || F.env.space ? 0 : 0.35, turb: 0.2 * s });
+      const u = (i + rand()) / n; along(L, u);
+      const d = L.aim ? L.dir : null, age = fast ? (1 - u) * dt : 0;
+      const wisp = (fast || F.env.sunlit > 0.5) && rand() < (fast ? 0.7 : 0.35); // loose wisps knit the billows together
+      const carry = fast ? 0.08 : 0.15;
+      const vx = rs(0.3 * s) + (d ? d.x * 2 * s : 0) + L.vel.x * carry, vy = (F.env.space ? rs(0.4) : rr(1.1, 1.8)) * s / T + (d ? d.y * 2 * s : 0) + L.vel.y * carry, vz = rs(0.3 * s) + (d ? d.z * 2 * s : 0) + L.vel.z * carry;
+      F.S(wisp ? S.wisp : S.smoke, A.x + rs(0.2 * s) + vx * age, A.y + rs(0.1 * s) + vy * age, A.z + rs(0.2 * s) + vz * age, { vx, vy, vz, age,
+        color: L.c, a: (L.o.a ?? 0.5) * k * (gap > 0.5 * s ? 0.6 : fast ? 1 : 0.7), s0: Math.max(gap, (wisp ? 0.5 : 0.4) * s) * rr(0.8, 1.2), s1: Math.max(gap * 1.8, rr(1.6, 2.4) * s), ease: 1.5, life: (fast ? 2.2 : 4.5) * T * rr(0.8, 1.2), fin: fast ? 0.03 : 0.08, drag: fast ? 1 : 0.15, spin: rs(0.3), b1: 0.05, e1: 0.55, b0: L.o.heat ?? 0, e0: 0, wind: F.env.indoor || F.env.space ? 0 : 0.35, turb: 0.2 * s });
     }
   },
 };
@@ -197,24 +199,25 @@ E.electric = {
       if (L.light) { L.light.pos.set(p.x, p.y, p.z); L.light.i = 6 * kk; }
       return;
     }
-    const r = (L.o.r ?? (L.who ? 0.35 : 0.4)) * s, hy = L.who ? L.who.h * 0.45 : r;
+    const r = (L.o.r ?? (L.who ? 0.42 : 0.4)) * s, hy = L.who ? L.who.h * 0.45 : r;
+    const mid = L.who ? C.set(p.x, L.who.y + L.who.h * 0.5, p.z) : C.copy(p);
     L.next -= dt;
     if (L.next <= 0) {
       L.next = rr(0.04, 0.1);
-      const n = Math.round(rr(1, 3.4) * Math.min(1.5, k));
+      const n = Math.round(rr(L.who ? 2.5 : 1, L.who ? 5 : 3.4) * Math.min(1.5, k));
       L.arcs.length = 0;
       for (let i = 0; i < n; i++) {
         const P = new Float32Array(27), a = rand() * 6.283, b = a + rr(1, 2.5);
         if (L.aim) { A.copy(p); B.copy(L.to); }
-        else { A.set(Math.cos(a) * r, rs(hy), Math.sin(a) * r).add(p); B.set(Math.cos(b) * r * 1.1, rs(hy), Math.sin(b) * r * 1.1).add(p); if (!L.who && i === 0) A.copy(p); }
+        else { const y = rs(hy); A.set(Math.cos(a) * r, y, Math.sin(a) * r).add(mid); B.set(Math.cos(b) * r * 1.1, L.who ? Math.max(-hy, Math.min(hy, y + rs(hy * 0.6))) : rs(hy), Math.sin(b) * r * 1.1).add(mid); if (!L.who && i === 0) A.copy(p); }
         jag(P, A, B, 3, A.distanceTo(B) * 0.22, rand); L.arcs.push({ P, e: B.clone() });
       }
     }
     const fl = strobe(F, 0.6 + 0.4 * rand(), 0.8);
-    for (const q of L.arcs) { F.rib.strip(q.P, 9, 0.025 * s, L.glow, fl * Math.min(1, k), RB.energy); F.dot(G.glow, q.e.x, q.e.y, q.e.z, 0.12 * s, L.c, 3, fl); }
-    F.dot(G.glow, p.x, p.y, p.z, r * 1.6, L.c, 0.8 * fl, Math.min(1, k));
-    for (let i = L.n(8); i--;) F.sparks(p, { n: 1 / F.k, color: L.hot, color1: L.c, s, speed: 2.5, life: 0.35, size: 0.008 });
-    if (L.light) { L.light.pos.copy(p); L.light.i = 5 * k * strobe(F, rand(), 0.6) * (0.4 + 0.6 * F.flashK); }
+    for (const q of L.arcs) { F.rib.strip(q.P, 9, 0.035 * s, L.glow, fl * Math.min(1, k), RB.energy); F.rib.strip(q.P, 9, 0.1 * s, L.c, 0.35 * fl * Math.min(1, k), RB.soft); F.dot(G.glow, q.e.x, q.e.y, q.e.z, 0.12 * s, L.c, 3, fl); }
+    F.dot(G.glow, mid.x, mid.y, mid.z, r * 1.6, L.c, 0.8 * fl, Math.min(1, k), 0, 1, 0, 0, 0, L.who ? r : 0);
+    for (let i = L.n(8); i--;) F.sparks(mid, { n: 1 / F.k, color: L.hot, color1: L.c, s, speed: 2.5, life: 0.35, size: 0.008 });
+    if (L.light) { L.light.pos.copy(mid); L.light.i = 5 * k * strobe(F, rand(), 0.6) * (0.4 + 0.6 * F.flashK); }
   },
 };
 
@@ -251,7 +254,7 @@ function engine(base, { len: reach = 2.2, r = 0.3, dia = 0, flame = false, smoke
       if (F.env.space && F.k > 0.6) F.dot(G.flare, p.x, p.y, p.z, R * 0.5, L.c, 1.2, k, 0, 10, 0, 0, 0, R);
       if (flame) {
         const sp = len * 2.5;
-        for (let i = L.n(40); i--;) F.G(G.fire, p.x + rs(R * 0.4), p.y + rs(R * 0.4), p.z + rs(R * 0.4), { vx: dir.x * sp + rs(sp * 0.08) + L.vel.x, vy: dir.y * sp + rs(sp * 0.08) + L.vel.y, vz: dir.z * sp + rs(sp * 0.08) + L.vel.z, color: L.tinted ? L.c : 0xffffff, b0: 1.4, e0: 0.3, b1: 0.1, e1: 0.7, b2: L.tinted ? 2 : 0, s0: R * 0.8, s1: R * 2, life: 0.4, spin: rs(3) });
+        for (let i = L.n(40); i--;) F.G(G.fire, p.x + rs(R * 0.4), p.y + rs(R * 0.4), p.z + rs(R * 0.4), { vx: dir.x * sp + rs(sp * 0.08) + L.vel.x, vy: dir.y * sp + rs(sp * 0.08) + L.vel.y, vz: dir.z * sp + rs(sp * 0.08) + L.vel.z, color: L.tinted ? L.c : 0xffffff, b0: 1.4, e0: 0.3, b1: 0.1, e1: 0.7, b2: L.tinted ? 6 : 4, s0: R * 0.8, s1: R * 2, life: 0.4, spin: rs(3) });
         if (smoke && !F.env.space) for (let i = L.n(10, 1); i--;) F.S(S.smoke, B.x, B.y, B.z, { vx: dir.x * sp * 0.3 + rs(s), vy: dir.y * sp * 0.3 + rs(s), vz: dir.z * sp * 0.3 + rs(s), drag: 1.5, color: 0x8a8480, a: 0.35 * k, s0: R * 1.5, s1: R * 6, ease: 2, life: 2, fin: 0.1, e1: 0.6, b0: 0.3, e0: 0, spin: rs() });
       } else for (let i = L.n(12); i--;) { const sp = len * rr(2, 4); F.G(G.spark, p.x + rs(R * 0.6), p.y + rs(R * 0.6), p.z + rs(R * 0.6), { vx: dir.x * sp + L.vel.x, vy: dir.y * sp + L.vel.y, vz: dir.z * sp + L.vel.z, color: L.c, i: 4, s0: R * 0.06, stretch: 0.05, life: 0.25 }); }
       if (L.light) { L.light.pos.copy(p).addScaledVector(dir, len * 0.3); L.light.i = 10 * k * Math.min(4, s) * fl; }
@@ -339,13 +342,27 @@ function schwartz(base, gold) {
         if (tg?.isProp && tg.shape !== 'none') { R = Math.max(0.3 * s, Math.min(Math.max(...tg.size) * tg.scale * 0.6, 6 * s)); }
         else if (tg?.isActor) R = tg.h * 0.5;
         else if (L.wrap) { R = Math.min(Math.max(...L.wrap.size) * L.wrap.scale * 0.55, 8 * s); }
-        F.dot(G.glow, end.x, end.y, end.z, Math.max(0.5 * s, R * 1.3), L.c, 0.7 * fl, kk, 0, 1, 0, 0, 0, R * 0.5);
+        const big = (L.who || L.hand) && !F.env.space ? sat((R / s - 1) / 3) : 0; // something vast is held in a lighter touch, so that it stays in view
+        F.dot(G.glow, end.x, end.y, end.z, Math.max(0.5 * s, R * (1.3 - 0.4 * big)), L.c, (0.7 - 0.45 * big) * fl, kk, 0, 1, 0, 0, 0, R * (0.5 - 0.3 * big));
+        if (big > 0) F.dot(G.glow, end.x, end.y, end.z, 0.7 * s, L.c, 1.2 * big * fl, kk, 0, 1, 0, 0, 0, 0.4 * s);
         for (let i = 0; i < 3; i++) { const u = (t * 1.2 + i / 3) % 1; between(L, 0.1 + u * 0.9); F.glow.push(A.x, A.y, A.z, w * (2 + u * 6), L.c.r * 2.5, L.c.g * 2.5, L.c.b * 2.5, kk * Math.sin(u * Math.PI), G.ring, 0, 1, 0, O.axis, dir.x, dir.y, dir.z, 0.1, 0.3, 0, 0); }
         // rings circling what is held
-        for (let i = 0; i < 2; i++) { const a = t * (1.5 + i) + i * 2; D.set(Math.cos(a) * 0.5, 1, Math.sin(a) * 0.5).normalize(); F.glow.push(B.x, B.y, B.z, R * (1 + i * 0.25), L.c.r * 1.6, L.c.g * 1.6, L.c.b * 1.6, kk * 0.6, G.wave, t + i, 1, i * 0.4, O.axis, D.x, D.y, D.z, t, 0.08, 0, 0); }
+        for (let i = 0; i < (big < 1 ? 2 : 0); i++) { const a = t * (1.5 + i) + i * 2; D.set(Math.cos(a) * 0.5, 1, Math.sin(a) * 0.5).normalize(); F.glow.push(B.x, B.y, B.z, R * (1 + i * 0.25), L.c.r * 1.6, L.c.g * 1.6, L.c.b * 1.6, kk * 0.6 * (1 - big), G.wave, t + i, 1, i * 0.4, O.axis, D.x, D.y, D.z, t, 0.08, 0, 0); }
+        if (big > 0) { // wisps of light rising around it
+          const held = tg?.isProp ? tg : L.wrap;
+          if (held) { const H = held.size[1] * held.scale, W = Math.min(R, Math.max(held.size[0], held.size[2]) * held.scale * 0.55); B.set(held.x, held.y + H * 0.4, held.z);
+            for (let j = 0; j < 5; j++) {
+              const ph = (t * 0.45 + j / 5) % 1, a0 = t * 1.4 + j * 2.4, env = Math.sin(ph * Math.PI);
+              for (let i = 0; i < N; i++) { const u = i / (N - 1), a = a0 - u * 1.8, rr2 = W * (1.2 + 0.1 * Math.sin(u * 5 + t * 3 + j)); D.set(B.x + Math.cos(a) * rr2, held.y + H * (0.05 + 0.6 * ph - u * 0.18), B.z + Math.sin(a) * rr2); put(Q, i, D); }
+              F.rib.strip(Q, N, u => W * 0.14 * Math.sin(Math.min(1, u * 1.1 + 0.05) * Math.PI) + 1e-4, L.glow, u => (1 - u * 0.8) * 0.8 * kk * big * env, RB.flow, { len: W * 0.4, seed: j * 0.2 });
+              F.rib.strip(Q, N, u => W * 0.014 * (1 - u) + 1e-4, L.glow, u => (1 - u) * kk * big * env, RB.energy);
+            }
+            F.flat(G.glow, held.x, held.y + 0.05, held.z, W * 1.5, L.c, 0.8, kk * big);
+          }
+        }
         for (let i = L.n(30); i--;) {
           if (i % 2) { const u = rand() * 0.8; between(L, u); const v = L.len * 0.8; F.G(G.spark, A.x + rs(w * 3), A.y + rs(w * 3), A.z + rs(w * 3), { vx: dir.x * v, vy: dir.y * v, vz: dir.z * v, color: L.hot, i: 4, s0: w * 0.25, stretch: 0.05, life: 0.3, fade: 'bell' }); }
-          else { D.set(rs(), rs(), rs()).normalize().multiplyScalar(R * rr(0.6, 1.3)).add(B); F.G(gold ? G.glint : G.dot, D.x, D.y, D.z, { vy: 0.4 * s, color: L.c, i: 4, s0: (gold ? 0.12 : 0.025) * s, life: rr(0.4, 0.9), fade: 'bell', rot: 0 }); }
+          else { D.set(rs(), rs(), rs()).normalize().multiplyScalar(R * rr(0.6, 1.3)).add(B); F.G(gold ? G.glint : G.dot, D.x, D.y, D.z, { vy: 0.4 * s * (1 + big * 3), color: L.c, i: 4, s0: (gold ? 0.12 : 0.025) * s * (1 + big * 1.5), life: rr(0.4, 0.9), fade: 'bell', rot: 0 }); }
         }
         if (L.light) { L.light.pos.copy(end).addScaledVector(dir, -0.5 * s); L.light.i = 8 * s * s * kk; L.light.range = 7 * s; }
       }
@@ -360,7 +377,7 @@ const BITS = [0x5a4a30, 0x4a5a30, 0x6a6058, 0x3a4a28];
 function funnel(suck) {
   return {
     reach: suck ? [0, 1, 0] : [0, -1, 0], len: 6, far: true,
-    init(F, L) { tint(L, F.env.space ? 0xc8d4e8 : 0xe0e2e6); L.vol('funnel', L.c); if (F.k > 0.4) L.vol('funnel', L.c); L.P = new Float32Array(16 * 3); L.motes = Array.from({ length: Math.round(14 * Math.max(0.5, F.k)) }, () => ({ u: rand(), a: rand() * 6.283, r: rr(0.5, 1.1) })); },
+    init(F, L) { tint(L, F.env.space ? 0xc8d4e8 : 0xe0e2e6); L.vol('funnel', L.c); if (F.k > 0.4) L.vol('funnel', L.c); L.P = new Float32Array(16 * 3); L.motes = Array.from({ length: Math.round(20 * Math.max(0.5, F.k)) }, () => ({ u: rand(), a: rand() * 6.283, r: rr(0.5, 1.1) })); },
     step(F, L, dt) {
       const { s, k, dir } = L;
       // air travels from p to `to`; the wide mouth is at the source when sucking and at the target when blowing
@@ -370,29 +387,29 @@ function funnel(suck) {
       if (!L.o.r && !F.env.space) { const fit = Math.min(1, Math.max(0.3, F.cam.distanceTo(mouth) * 0.3 / wide)); L.fit = L.fit === undefined ? fit : L.fit + (fit - L.fit) * Math.min(1, dt * 3); wide *= L.fit; narrow *= L.fit; }
       const f = F.floorAt(mouth.x, mouth.y + wide, mouth.z); if (f > mouth.y && f - mouth.y < wide * 2) mouth.y = f;
       const from = suck ? mouth : src, into = suck ? src : mouth;
-      L.vols.forEach((m, i) => { const q = i ? 0.6 : 1; span(m, src, mouth, narrow * q, wide * q, curve); m.u.uP.value.set(suck ? 1 : -1, Math.max(1, s * 0.3), F.env.space ? 0.25 : 0.05, 0); m.u.uA.value = (i ? 0.5 : 0.75) * k; });
+      L.vols.forEach((m, i) => { const q = i ? 0.6 : 1; span(m, src, mouth, narrow * q, wide * q, curve); m.u.uP.value.set(suck ? 1 : -1, Math.max(1, s * 0.3), F.env.space ? 0.25 : 0.05, 0); m.u.uA.value = (i ? 0.6 : 0.95) * k; });
       basis(dir);
       const rad = u => { const w = suck ? 1 - u : u; return narrow + (wide - narrow) * w ** curve; };
       const at = (u, a, r, out) => { const R = rad(u) * r; return out.lerpVectors(from, into, u).addScaledVector(T1, Math.cos(a) * R).addScaledVector(T2, Math.sin(a) * R); };
       const rate = 0.9 / slow(s) * (suck ? 1 : 1.3), twist = suck ? 7 : 2.5;
       for (const m of L.motes) {
         m.u += dt * rate; if (m.u > 1) { m.u -= 1; m.a = rand() * 6.283; }
-        for (let i = 0; i < 10; i++) { const u = Math.max(0, m.u - (9 - i) * 0.02); put(L.P, i, at(u, m.a + u * twist, m.r, A)); }
-        F.rib.strip(L.P, 10, u => wide * 0.025 * u, L.c, u => u * 0.35 * k * Math.sin(m.u * Math.PI), RB.streak);
+        for (let i = 0; i < 10; i++) { const u = Math.max(0, m.u - (9 - i) * 0.03); put(L.P, i, at(u, m.a + u * twist, m.r, A)); }
+        F.rib.strip(L.P, 10, u => wide * 0.03 * u, L.c, u => u * 0.4 * k * Math.sin(m.u * Math.PI), RB.soft);
       }
       const life = 1 / rate;
-      for (let i = L.n(suck ? 18 : 22); i--;) {
+      for (let i = L.n(suck ? 14 : 18); i--;) {
         const u = suck ? rr(0, 0.6) : rr(0, 0.3), a = rand() * 6.283; at(u, a, rr(0.3, 1), A); at(Math.min(1, u + 0.25), a + twist * 0.25, 0.7, B);
         const v = 4 * rate; B.sub(A).multiplyScalar(v);
         const R = rad(u);
-        F.S(S.smoke, A.x, A.y, A.z, { vx: B.x, vy: B.y, vz: B.z, color: L.c, a: 0.4 * k, s0: R * 0.6, s1: rad(Math.min(1, u + 0.4)) * 0.6, life: life * 0.45, fade: 'bell', spin: rs(2), e1: 0.5, b2: F.env.space ? 0.15 : 0 });
+        F.S(i % 3 ? S.wisp : S.dust, A.x, A.y, A.z, { vx: B.x, vy: B.y, vz: B.z, color: L.c, a: 0.45 * k, s0: R * 0.6, s1: rad(Math.min(1, u + 0.4)) * 0.6, life: life * 0.45, fade: 'bell', spin: rs(2), e1: 0.5, b2: F.env.space ? 0.15 : 0 });
       }
       // cloud boiling up where the column meets the ground, hugging the slope
       if (mouth.y - f < wide * 1.5) {
         for (let i = L.n(14, 1); i--;) {
           const a = rand() * 6.283, cx = Math.cos(a), cz = Math.sin(a), sp = wide * (suck ? -0.8 : 1.4), r0 = wide * (suck ? 1.4 : 0.6), x = mouth.x + cx * r0, z = mouth.z + cz * r0;
           const y = Math.max(f - wide, F.floorAt(x, f + wide, z)) + wide * 0.25;
-          F.S(S.smoke, x, y, z, { vx: cx * sp - cz * wide * 0.8, vy: wide * (suck ? 0.6 : 0.15), vz: cz * sp + cx * wide * 0.8, drag: 0.8, color: L.c, a: 0.5 * k, s0: wide * 0.4, s1: wide * 0.8, life: 1.1 * slow(s), fade: 'bell', spin: rs(), e1: 0.5 });
+          F.S(i % 2 ? S.dust : S.smoke, x, y, z, { vx: cx * sp - cz * wide * 0.8, vy: wide * (suck ? 0.6 : 0.15), vz: cz * sp + cx * wide * 0.8, drag: 0.8, color: L.c, a: 0.42 * k, s0: wide * 0.4, s1: wide * 0.8, life: 1.1 * slow(s), fade: 'bell', spin: rs(), e1: 0.5 });
         }
       }
       if (L.o.debris !== false && !F.env.space) for (let i = L.n(8, 2); i--;) {
@@ -431,12 +448,12 @@ E.sandBlow = {
     const life = (2 * R) / sp, q = indoor ? s : Math.sqrt(s); // a wider gale spreads out but keeps low, leaving the sky clear
     for (let i = L.n(indoor ? 10 : 16 * Math.min(2, q)); i--;) {
       const x = C.x - w.x * R * 0.6 + rs(R * 0.7), z = C.z - w.z * R * 0.6 + rs(R * 0.7), f = F.floorAt(x, C.y + 2, z), y = indoor ? C.y + rs(1.2) : (f > -Infinity ? f : C.y) + rr(0.1, 0.8) * q;
-      F.S(indoor || i % 2 ? S.wisp : S.dust, x, y, z, { vx: w.x * sp * rr(0.8, 1.2), vy: rs(0.3), vz: w.z * sp * rr(0.8, 1.2), color: indoor && !L.tinted ? 0xd8dce4 : L.c, a: (indoor ? 0.18 : 0.5 / q) * k, s0: (indoor ? 0.5 : 1.2) * q, s1: (indoor ? 1 : 2.6) * q, life: Math.min(life * 0.6, 3), fade: 'bell', spin: rs(0.5), e1: 0.4 });
+      F.S(indoor || i % 2 ? S.wisp : S.dust, x, y, z, { vx: w.x * sp * rr(0.8, 1.2), vy: rs(0.3), vz: w.z * sp * rr(0.8, 1.2), color: indoor && !L.tinted ? 0xd8dce4 : L.c, a: (indoor ? 0.18 : 0.8 / q) * k, s0: (indoor ? 0.5 : 1.2) * q, s1: (indoor ? 1 : 2.6) * q, life: Math.min(life * 0.6, 3), fade: 'bell', spin: rs(0.5), e1: 0.4 });
     }
     for (let i = L.n(indoor ? 30 : 40, 1); i--;) {
       const x = C.x - w.x * R * 0.5 + rs(R * 0.8), z = C.z - w.z * R * 0.5 + rs(R * 0.8), f = F.floorAt(x, C.y + 2, z), y = indoor ? C.y + rs(1.3) : (f > -Infinity ? f : C.y) + rr(0, 1.5) * Math.sqrt(s), v = sp * rr(1.2, 1.8);
       if (indoor) F.G(G.spark, x, y, z, { vx: w.x * v, vy: rs(0.5), vz: w.z * v, color: 0xc8d0e0, i: 0.5, s0: 0.008, stretch: 0.08, life: life * 0.8, fade: 'bell', turb: 4 });
-      else F.S(S.drop, x, y, z, { vx: w.x * v, vy: rs(0.5), vz: w.z * v, color: L.c, a: 0.8, s0: 0.018 * Math.sqrt(s), stretch: 0.05, life: Math.min(life, 2), fade: 'bell', turb: 3 });
+      else F.S(S.drop, x, y, z, { vx: w.x * v, vy: rs(0.5), vz: w.z * v, color: L.c, a: 0.9, s0: 0.025 * Math.sqrt(s), stretch: 0.06, life: Math.min(life, 2), fade: 'bell', turb: 3 });
     }
   },
 };
@@ -645,10 +662,11 @@ const fall = (icons, colors, size, rate) => (F, L) => {
   for (let i = first ? F.n(rate * 2 * Math.min(3, s)) : L.n(rate * Math.min(3, s)); i--;) F.I(pick(icons), p.x + rs(R), first ? top - rand() * drop * 0.9 : top + rs(0.5), p.z + rs(R), { vy: -rr(1.5, 2.5), grav: 2, drag: 1.2, flut: 0.6, fin: first ? 0.06 : 0, mode: O.plane, spin: rs(5), color: L.e.color ?? pick(colors), s0: size * rr(0.7, 1.3), b0: 0.35, life: Math.min(8, drop / 1.2 + 1.5), floor: f, stick: 1, fade: 'hold' });
 };
 E.rain = sky('rain');
-{ const base = E.rain.step; E.rain.step = (F, L) => { base(F, L); if (!F.env.indoor) F.haze(0x8090a8, (L.o.storm ? 0.6 : 0.4) * L.k, (L.o.storm ? 0.03 : 0.015) * L.k); }; }
+{ const base = E.rain.step; E.rain.step = (F, L) => { base(F, L); if (!F.env.indoor && !F.env.vacuum) F.haze(0x8090a8, (L.o.storm ? 0.6 : 0.4) * L.k, (L.o.storm ? 0.03 : 0.015) * L.k); }; }
 E.snowfall = sky('snow');
-{ const base = E.snowfall.step; E.snowfall.step = (F, L) => { base(F, L); if (!F.env.indoor) F.haze(0xd0d8e4, 0.15 * L.k, 0.008 * L.k); }; }
+{ const base = E.snowfall.step; E.snowfall.step = (F, L) => { base(F, L); if (!F.env.indoor && !F.env.vacuum) F.haze(0xd0d8e4, 0.15 * L.k, 0.008 * L.k); }; }
 E.motes = sky('motes');
+{ const base = E.motes.init; E.motes.init = (F, L) => { if (F.env.sunlit > 0.5 && L.o.density === undefined) L.o = { ...L.o, density: 4 * Math.min(2.5, L.s) }; base(F, L); if (F.env.sunlit > 0.5 && L.w) L.w.material.uniforms.uS.value.multiply(new THREE.Vector4(1.5, 1.5, 1, 0.7)); }; }
 E.petals = sky('petals', fall([I.petal], [0xffb0c8, 0xffe0e8, 0xff7090, 0xffffff], 0.05, 20));
 E.confettiFall = sky('confetti', fall([I.confetti, I.confetti, I.streamer], PARTY, 0.06, 45));
 E.fireflies = sky('fireflies');
@@ -659,9 +677,9 @@ E.bubbles = sky('bubbles');
 
 // ------------------------------------------------------------------ extras
 E.mist = {
-  warm: 4,
+  warm: 5,
   init(F, L) { tint(L, F.env.sunlit > 0.5 ? 0xc8c4c0 : 0xa0a8b8); },
-  step(F, L) { const { p, s, k } = L, R = (L.o.r ?? 4) * s; for (let i = L.n(3.5); i--;) F.S(S.wisp, p.x + rs(R), p.y + rr(0, 0.5) * s, p.z + rs(R), { vx: 0.3 * s, vz: 0.1, color: L.c, a: 0.4 * k, s0: 2 * s, s1: 3.5 * s, life: 6, fade: 'bell', spin: rs(0.1) }); },
+  step(F, L) { const { p, s, k } = L, R = (L.o.r ?? 4) * s; for (let i = L.n(5); i--;) F.S(i % 2 ? S.dust : S.wisp, p.x + rs(R), p.y + rr(0, 0.5) * s, p.z + rs(R), { vx: 0.3 * s, vz: 0.1, color: L.c, a: 0.4 * k, s0: 2 * s, s1: 3.5 * s, life: 6, fade: 'bell', spin: rs(0.1) }); },
 };
 E.transport = { init(F, L) { E.electric.init(F, L); L.o = { ...L.o, transport: true }; if (!L.who) { L.transporting = true; if (!L.tinted) tint(L, 0xffc860); L.vol('column', L.c); } }, step(F, L, dt) { if (L.who) return E.electric.step(F, L, dt); L.who = { x: L.p.x, y: L.p.y, z: L.p.z, h: 1.8 * L.s, r: 0.35, scale: 1, head: { y: L.p.y + 1.8 * L.s }, fx: {} }; E.electric.step(F, L, dt); L.who = null; } };
 E.zzz = { step(F, L, dt) { if ((L.next = (L.next ?? 0) - dt) <= 0 && L.k > 0.1) { L.next = 2.4; F.play('zzz', L); } } };

@@ -28,7 +28,7 @@ vec3 galaxy(vec3 d){
   vec3 g=uGalM*d;
   vec2 uv=vec2(atan(g.z,g.x)/6.2832+.5, asin(clamp(g.y,-1.,1.))/3.14159+.5);
   vec3 m=textureLod(tGal,uv,uCapture*3.).rgb; m*=m;
-  m.gb=m.gb*m.gb*1.6+m.gb*.25;
+  m.gb=m.gb*m.gb*.9+m.gb*.35;
   return (uBand*m.r + (uNeb1*m.g + uNeb2*m.b)*uSpace.y);
 }
 // A star seen from vacuum: limb-darkened disc, tight corona, a long faint glare.

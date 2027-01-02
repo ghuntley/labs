@@ -43,12 +43,12 @@ export const RELIEF = {
   deck: 0.006, concrete: 0.003, metal: 0.005, rust: 0.005, iron: 0.015, cracked: 0.01, pale: 0.01, old: 0.025,
 };
 // Relief that reads at a glance on the surfaces this picture leans on.
-Object.assign(RELIEF, { beachsand: 0.006, rock: 0.036, cliff: 0.03, brick: 0.02, blocks: 0.026, metal: 0.008, sand: 0.012, planks: 0.008, pale: 0.016, cracked: 0.014 });
+Object.assign(RELIEF, { beachsand: 0.006, rock: 0.045, cliff: 0.03, brick: 0.026, blocks: 0.026, metal: 0.008, sand: 0.014, planks: 0.008, pale: 0.016, cracked: 0.014 });
 for (const [n, s] of Object.entries(LIB)) if (s.depth) RELIEF[n] = s.depth;
 // Legacy surfaces retargeted for this film: which maps they wear, how much of their own colour survives (`sat`)
 // and the hue and level they are brought to (`to`, `lift`).
 export const RETARGET = {
-  sand: { tex: 'dune', gain: [0.6, 0.64, 0.7] },
+  sand: { tex: 'dune', gain: [0.6, 0.64, 0.7], span: [0.17, 0.85], cut: true },
   beachsand: { tex: 'sand', gain: [1.14, 1.14, 1.14] },
   metal: { sat: 0.2, to: [0.96, 1, 1.06], lift: 2.1 },
   wood: { sat: 0.5, to: [1.6, 0.82, 0.42], lift: 1.3 },
@@ -165,7 +165,8 @@ void RE_Direct_Scatter(const in IncidentLight directLight, const in vec3 geometr
 export const MARCH = (steps, shade, height) => `
 float pomH(vec2 p, vec2 dx, vec2 dy){ ${height} }
 vec4 pomMarch(vec2 uv, vec2 go, float bend, float steps, vec2 dx, vec2 dy){
-  float dt = 1. / steps, t = 0., prev = 0., gap = 1. - pomH(uv, dx, dy), before = gap;
+  // a ray that leaves again early spends all its steps on the stretch it travels
+  float dt = (bend > 1. ? 1. / bend : 1.) / steps, t = 0., prev = 0., gap = 1. - pomH(uv, dx, dy), before = gap;
   if (gap <= .002) return vec4(uv, 0., 1.);
   for (int i = 0; i < ${steps}; i++) {
     if (float(i) >= steps) break;
@@ -182,7 +183,7 @@ vec4 pomMarch(vec2 uv, vec2 go, float bend, float steps, vec2 dx, vec2 dy){
       return vec4(uv + go * t, t - bend * t * t, 1.);
     }
   }
-  return vec4(uv + go * t, t, bend > 1. ? 0. : 1.);
+  return vec4(uv + go * t, bend > 1. ? 0. : t, bend > 1. ? 0. : 1.);
 }
 float pomShade(vec2 uv, float z, vec2 toLight, float n, vec2 dx, vec2 dy){
   float lit = 1.;
@@ -198,7 +199,7 @@ float pomShade(vec2 uv, float z, vec2 toLight, float n, vec2 dx, vec2 dy){
 }`;
 export const POM_TIERS = [null, { steps: 6, reach: 10, shade: 0, cut: 0 }, { steps: 10, reach: 18, shade: 3, cut: 1 }, { steps: 20, reach: 36, shade: 6, cut: 1 }];
 // Relief deep enough to break the outline of what it covers.
-const cuts = n => (LIB[n] ? !!LIB[n].cut : RELIEF[n] >= 0.015);
+const cuts = n => (LIB[n] ? !!LIB[n].cut : RETARGET[n]?.cut ?? RELIEF[n] >= 0.015);
 export const carved = n => hasRelief(n) && !!POM_TIERS[settings.pom].cut && cuts(canon(n));
 export function setRelief(tier) { settings.pom = tier; easeRelief(1); }
 // `k` below 1 trims the cost of relief when frames run slow.
@@ -292,19 +293,23 @@ function surface(mat, key, s, hmap) {
   const cut = !!(tier?.cut && (s.cut ?? s.depth >= 0.015)), mask = !!(s.mask && hmap), emit = !!(mask && s.emit);
   const defs = `${tier ? '#define POM' : ''}\n${cut ? '#define CUT' : ''}\n${full ? '#define FULL' : ''}\n${s.scan ? '#define SCAN' : ''}\n${s.seam ? '#define SEAM' : ''}\n${mask ? '#define MASK' : ''}\n${emit ? '#define EMIT' : ''}\n${s.glint && full ? '#define GLINT' : ''}\n`;
   mat.userData.relief = !!tier;
-  const flags = `${cut ? 'c' : ''}${full ? 'f' : ''}${mask ? 'k' : ''}${emit ? 'e' : ''}${s.glint && full ? 'g' : ''}${s.mirror ? 'M' : ''}`;
+  const flags = `${cut ? 'c' : ''}${full ? 'f' : ''}${mask ? 'k' : ''}${emit ? 'e' : ''}${s.glint ? 'g' : ''}${s.mirror ? 'M' : ''}`;
   RECIPES.set(mat, { key, s, hmap });
   return patch(mat, `${key}${tier ? settings.pom : 0}${flags}`, {
-    uniforms: { tH: { value: hmap || null }, uKept: { value: s.kept ? 1 : 0 }, uS: V4(s.depth || 0, s.wear, s.age, s.flaw), uS2: V4(s.bevel, s.seam || 1, s.grain || 1, s.bump || 0),
+    uniforms: { tH: { value: hmap || null }, uSpan: { value: new THREE.Vector2(...(s.span ? [s.span[0], 1 / (s.span[1] - s.span[0])] : [0, 1])) }, uKept: { value: s.kept ? 1 : 0 }, uS: V4(s.depth || 0, s.wear, s.age, s.flaw), uS2: V4(s.bevel, s.seam || 1, s.grain || 1, s.bump || 0),
       uS3: V4(s.sat ?? 1, s.mottle ?? 1, s.emit || 0, s.blink || 0), ...(s.mirror ? MIRROR : {}) },
     vhead: '\nattribute vec4 aEdge; attribute vec4 aSurf; varying vec4 vEdge; varying vec4 vSurf; varying vec3 vO; varying vec3 vON;',
-    vbegin: 'vEdge = aEdge; vSurf = aSurf; vO = position; vON = normal;',
+    vbegin: `vEdge = aEdge; vSurf = aSurf; vO = position; vON = normal;
+#ifdef USE_INSTANCING
+{ float iS = max(length(instanceMatrix[0].xyz), 1e-4); vEdge *= iS; vSurf = vec4(aSurf.xy / iS, aSurf.zw * iS); }
+#endif
+`,
     fhead: `\n${defs}
       varying vec4 vEdge; varying vec4 vSurf; varying vec3 vO; varying vec3 vON;
       uniform sampler2D tH, uWear, uGrain; uniform vec4 uS, uS2, uS3; uniform vec3 uDust; uniform float uKept;
       ${emit ? 'uniform float uGlow;' : ''}
       ${s.mirror ? MIRROR_HEAD : ''}
-      ${tier ? MARCH(tier.steps, tier.shade, 'return textureGrad(tH, p, dx, dy).r;') : ''}`,
+      ${tier ? 'uniform vec2 uSpan;' + MARCH(tier.steps, tier.shade, 'return clamp((textureGrad(tH, p, dx, dy).r - uSpan.x) * uSpan.y, 0., 1.);') : ''}`,
     map: `
       vec3 sP = -vViewPosition; float sDist = max(length(sP), 1e-4); vec3 sV = -sP / sDist; vec3 sN = normalize(vNormal);
       vec3 dpx = dFdx(sP), dpy = dFdy(sP); vec4 dex = dFdx(vEdge), dey = dFdy(vEdge);
@@ -324,8 +329,12 @@ function surface(mat, key, s, hmap) {
         float D = min(uS.x / max(perM, 1e-4), vSurf.z) * (1. - smoothstep(reach * .6, reach, sDist));
         // how far the relief shifts across the screen, in pixels
         float shift = D * sqrt(max(1. - cs * cs, 0.)) / max(cs, .2) / max(min(length(dpx), length(dpy)), 1e-6);
-        if (D > 1e-4 && cs > .02 && uPom.x > 0. && shift > .75) {
-          vec3 o = -(sV - sN * cs) / max(cs, vSurf.x + vSurf.y > .01 ? .12 : .2) * D;        // travel over the full depth
+        bool rim = false;
+        #ifdef CUT
+        rim = cs <= .02 && cs > -.3 && uPom.w > 0. && vSurf.x + vSurf.y > .01;   // the last sliver of a curved outline is carved too
+        #endif
+        if (D > 1e-4 && (cs > .02 || rim) && uPom.x > 0. && shift > .75) {
+          vec3 o = -(sV - sN * cs) / max(cs, vSurf.x + vSurf.y > .01 ? ${s.glint ? '.2' : '.12'} : .2) * D;        // travel over the full depth
           vec2 go = vec2(dot(gu, o), dot(gv, o));
           float ol = length(o), gl = length(go);
           float bend = 0.;
@@ -514,7 +523,7 @@ async function libSurface(name, L) {
   }
   const sss = K.soft ? scatter('1.,.9,.8', 0.4, 0.3) : L.sss ? scatter('1.,.8,.7', 0.25, 0.1) : undefined;
   const key = 'lib' + (K.chip ? 'p' : K.metal ? 'm' : K.soft ? 's' : L.sss ? 't' : 'h');
-  return surface(mat, key, { ...K, scan: true, depth: L.depth || 0, cut: !!L.cut, mask: !!L.mask, emit: L.emit, blink: L.blink, glint: !!L.glint,
+  return surface(mat, key, { ...K, scan: true, depth: L.depth || 0, span: L.span, cut: !!L.cut, mask: !!L.mask, emit: L.emit, blink: L.blink, glint: !!L.glint,
     wear: L.wear ?? K.wear, age: L.age ?? K.age, flaw: L.flaw ?? K.flaw, mottle: L.glint ? 0.4 : L.flaw ? 0.25 : K.mottle, sss }, hmap);
 }
 
@@ -544,7 +553,7 @@ async function make(name) {
     if (!settings.maps) return patch(mat, 'surf0', { color: WEATHER });
     const smooth = !(name in RELIEF);
     return surface(mat, soft ? 'cloth' : m ? 'scanm' : name === 'marble' || name === 'snow' ? 'scans' : 'scan', {
-      sat: R.sat, glint: name === 'sand', mottle: name === 'sand' ? 0.4 : 1,
+      sat: R.sat, span: R.span, cut: R.cut, glint: name === 'sand', mottle: name === 'sand' ? 0.4 : 1,
       scan: true, kept: ['plaster', 'tiles', 'marble'].includes(name), depth: RELIEF[name] || 0, metal: m > 0, wear: soft ? 0 : m ? 0.8 : 0.6, age: soft ? 0.2 : smooth ? 0.4 : 0.8,
       flaw: smooth ? 0.8 : 0.45, bevel: soft ? 0 : 0.02, grain: 0.8, bump: smooth && !soft ? 0.025 : 0.1,
       sss: soft ? scatter('1.,.9,.8', 0.4, 0.3) : name === 'marble' || name === 'snow' ? scatter('1.,.8,.7', 0.25, 0.1) : undefined,

@@ -14,7 +14,7 @@ let jobs = A.jobs ? JSON.parse(readFileSync(A.jobs, 'utf8')) : [
   J('zap', 'arrival', 3, 'zap', '0.1,0.3'), J('steam', 'arrival', 3, 'steam', 0.6), J('beam', 'beam', 1, 'beamOut', '0.4,0.9'), J('electric', 'beam', 0, 'electric', 1.5),
   J('cannon', 'gunners', 0, 'laser', 0.08), J('tractor', 'jam', 0, 'tractor', 1.5), J('jam', 'jam', 2, 'splat', '0.2,0.6'), J('drip', 'jam', 3, 'drip', 1.2), J('stars', 'jam', 3, 'stars', 0.6),
   J('warpOut', 'ludicrous', 1, 'warpOut', '0.2,0.45'), J('warp', 'ludicrous', 2, 'fx:warp', '1.5,4'), J('plaid', 'ludicrous', 2, 'fx:plaid', '0.6,1.8'), J('warpIn', 'ludicrous', 4, 'warpIn', 0.15),
-  J('crash', 'crash', 0, 'sand', '0.4,1.2'), J('campfire', 'campfire', 1, 'embers', 1.5), J('zzz', 'campfire', 0, 'zzz', 0.9), J('siren', 'campfire', 2, 'siren', 0.5),
+  J('crash', 'crash', 0, 'sand', '0.4,1.2'), J('campfire', 'campfire', 1, 'embers', 3), J('zzz', 'campfire', 0, 'zzz', 0.9), J('siren', 'campfire', 2, 'siren', 0.5),
   J('temple', 'temple', 1, 'steam', 1.2), J('eyes', 'temple', 1, 'explode', 0.3), J('flamer', 'temple', 2, 'flamer', 0.8), J('lift', 'training', 1, 'schwartzGold', 3),
   J('transform', 'kidnap', 2, 'appear', 0.4), J('firefight', 'breakout', 0, 'laser', 0.06), J('vortex', 'metamorphosis', 2, 'vortex', '1.5,4'), J('reverse', 'reverse', 1, 'schwartzGold', 3),
   J('clash', 'duel', 0, 'clang', 0.06), J('alarm', 'countdown', 0, 'alarmLight', 2.5), J('maid', 'countdown', 3, 'explode', '0.5,2,3'), J('appear', 'fortune', 1, 'appear', '0.5,2'),

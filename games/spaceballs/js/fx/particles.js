@@ -123,7 +123,7 @@ export class FX {
     const L = this.parts[kind]; if (L.length >= this.cap[kind]) return null;
     const p = this.free.pop() || blank();
     p.x = x; p.y = y; p.z = z; p.vx = o.vx || 0; p.vy = o.vy || 0; p.vz = o.vz || 0;
-    p.t = -(o.delay || 0); p.life = Math.max(0.01, o.life ?? 1); p.s0 = o.s0 ?? 0.1; p.s1 = o.s1 ?? p.s0;
+    p.t = -(o.delay || 0) + (o.age || 0); p.life = Math.max(0.01, o.life ?? 1); p.s0 = o.s0 ?? 0.1; p.s1 = o.s1 ?? p.s0;
     col(o.color, C); const I = o.i ?? 1; p.r = C.r * I; p.g = C.g * I; p.b = C.b * I;
     if (o.color1 !== undefined || o.i1 !== undefined) { if (o.color1 !== undefined) col(o.color1, C); const J = o.i1 ?? I; p.R1 = C.r * J; p.G1 = C.g * J; p.B1 = C.b * J; } else { p.R1 = p.r; p.G1 = p.g; p.B1 = p.b; }
     p.a = o.a ?? 1; p.drag = o.drag || 0; p.grav = o.grav || 0; p.rot = o.rot ?? rand() * 6.283; p.spin = o.spin || 0;
@@ -235,7 +235,7 @@ export class FX {
   }
 
   // ------------------------------------------------------------ building blocks
-  flashAt(p, color, size, life = 0.15, i = 4, shape = G.glow) { return this.G(shape, p.x, p.y, p.z, { color, i: i * (0.5 + 0.5 * this.flashK), s0: size, s1: size * 1.25, life, fade: 'fast', b3: size * 0.3 }); }
+  flashAt(p, color, size, life = 0.15, i = 4, shape = G.glow) { return this.G(shape, p.x, p.y, p.z, { color, i: i * (0.5 + 0.5 * this.flashK), s0: size, s1: size * 1.25, life, fade: 'fast', b0: shape === G.glow ? Math.min(1, Math.max(0, (i - 1.5) / 2)) : 0, b3: size * 0.3 }); }
   ring(p, color, size, life = 0.5, { i = 3, flat = false, axis, w = 0.08, fill = 0.5, from = 0.1, delay = 0 } = {}) {
     return this.G(G.ring, p.x, p.y, p.z, { color, i, s0: size * from, s1: size, life, ease: 3, b0: w, b1: fill, mode: axis ? O.axis : flat ? O.flat : O.face, ax: axis?.x, ay: axis?.y, az: axis?.z, delay, rot: 0 });
   }

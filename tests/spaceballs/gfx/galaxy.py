@@ -54,16 +54,21 @@ def main():
     stars += ss(.55, .8, fbm(D * 4 + 40, 5)) * .015 * np.exp(-(D[..., 1] / .4) ** 2)
 
     def neb(centres, off):
+        # broad, soft veils drawn out along the band, with fine filaments and no hard rims
         m = np.zeros((H, W), np.float32)
+        Q = D + warp * .32
         for lo, la, r in centres:
             c = np.array([np.cos(la) * np.cos(lo), np.sin(la), np.cos(la) * np.sin(lo)], np.float32)
-            m = np.maximum(m, np.exp(-((1 - (P @ c)) / (r * r * .5))))
-        body = ss(.4, .75, fbm(P * 5 + off, 7))
-        fil = ss(.35, .8, ridge(P * 7 + off, 6))
-        return np.clip(m * (body * .8 + fil * .6), 0, 1)
+            d = Q - c; d[..., 1] *= 1.5
+            m = np.maximum(m, np.exp(-(d * d).sum(-1) / (r * r * 1.1)))
+        body = ss(.32, .78, fbm(Q * 4 + off, 8, .55))
+        fil = ss(.3, .9, ridge(Q * 6 + off, 7))
+        dust = ss(.5, .85, ridge(Q * 9 + off + 9, 6))
+        v = m * (.12 + .88 * body) * (.45 + .9 * fil) * (1 - .6 * dust)
+        return np.clip(v / max(np.percentile(v, 99.9), 1e-3), 0, 1) * .8
 
-    n1 = neb([(.6, .1, .28), (2.6, -.15, .22), (-1.8, .2, .25)], 3)
-    n2 = neb([(.85, -.05, .2), (-.9, .12, .25), (3.0, .3, .2)], 17)
+    n1 = neb([(.6, .1, .3), (2.6, -.15, .25), (-1.8, .2, .28)], 3)
+    n2 = neb([(.85, -.05, .24), (-.9, .12, .28), (3.0, .3, .24)], 17)
     img = np.stack([stars, n1, n2], -1)
     img = np.sqrt(np.clip(img, 0, 1))
     Image.fromarray((img * 255 + .5).astype(np.uint8)).save(OUT, quality=88, method=6)

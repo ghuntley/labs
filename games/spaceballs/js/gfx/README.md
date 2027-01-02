@@ -2,6 +2,7 @@
 
 Every builder method, material, decal, look and uniform of the baseline still works. This file covers what was added.
 `tests/spaceballs/gfx/gallery.js` builds a showroom with most of it; render them with `node tests/spaceballs/gfx/shoot.mjs`.
+`node --test tests/spaceballs/gfx/gfx.test.mjs` checks compatibility and that everything builds; `node tests/spaceballs/gfx/cost.mjs` measures each quality tier. `WEBKIT=1` runs the captures in Playwright's WebKit.
 
 | File | Holds |
 | --- | --- |
@@ -26,7 +27,7 @@ Surfaces marked * are neutral: the tint you pass is the colour you see, and leav
 - **Special:** `light` (soft backlit panel, gentler than `glow`), `neon`, `blink`, `screen` (scrolling readouts), `glassClear` (see-through), `holo`, `drape` (two-sided cloth), `scrub`.
 
 Common misspellings work too (`panelling`, `greebles`, `checkerboard`, `paintedMetal`, `brushedSteel`…; see `ALIAS` in `library.js`).
-Scale a texture per piece with `{ tile: metres }`. On a kilometre hull use `tile: 60` or more; relief reach grows with the tile.
+Scale a texture per piece with `{ tile: metres }`. On a kilometre hull use `tile: 60` or more; relief reach grows with the tile. On `medium` and above, relief also breaks the outline of `hull`, `greeble`, `paneling`, `dune`, `sand`, `rock`, `brick` and other deep surfaces.
 `sand` now wears wind-rippled dunes; `metal`, `wood`, `deck`, `marble`, `concrete`, `plaster` and `leather` were regraded for this film.
 
 ## Builder

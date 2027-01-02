@@ -12,7 +12,7 @@ const vacuum = o => ({ sky: 'space', az: -0.7, el: 0.4, power: 3.6, sun: 0xfff6e
   sat: 1.02, con: 1.06, vig: 0.3, grain: 0.022, lift: [0, 0, 0.002], shade: [0.97, 1, 1.05], high: [1.02, 1, 0.98], halation: 0.25, ...o });
 
 export const LOOKS = {
-  space: vacuum({ neb1: [0.12, 0.2, 0.42], neb2: [0.3, 0.14, 0.26], neb: 0.8 }),
+  space: vacuum({ neb1: [0.12, 0.2, 0.42], neb2: [0.26, 0.15, 0.24], neb: 0.8 }),
   spaceWarm: vacuum({ az: 2.2, el: 0.25, power: 3.4, sun: 0xffd8b0, neb1: [0.42, 0.2, 0.1], neb2: [0.3, 0.12, 0.3], band: [0.04, 0.032, 0.028], neb: 1.1, seed: 3, fog: 0x0c0808, iblTint: [1.08, 0.92, 0.85], hemiC: 0xb09888, counterC: 0x9080a0 }),
 
   // Spaceball One: cool grey, soft overhead banks, a little haze.

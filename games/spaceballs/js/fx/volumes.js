@@ -53,16 +53,19 @@ const KINDS = {
     float along=t*clamp(uLen*1.5,1.,4.);
     vec2 p=vec2(vUv.x*2.+along*1.2+uTime*.5*dir, along*.8+uTime*.9*dir);
     vec3 n=texture2D(tNoise,p+uSeed).rgb; float n2=nz(vec2(vUv.x*4.+along*2.+uTime*.7*dir,along*.35+uTime*.6*dir)+uSeed);
+    // fine streaks drawn out along the flow
+    float st=nz(vec2(vUv.x*9.+along*1.5+uTime*.6*dir+n.r*.4,along*.12+uTime*.25*dir)+uSeed), st2=nz2(vec2(vUv.x*14.+along*2.+uTime*.8*dir,along*.2+uTime*.4*dir));
     float band=.5+.5*sin((vUv.x*3.+along*2.+uTime*1.2*dir+n.r)*6.2832);
-    float d=smoothstep(.35,.95,n.r*.5+n.g*.25+n2*.35+band*.3);
-    float a=d*smoothstep(0.,.7,f)*smoothstep(0.,.06,t)*smoothstep(1.,.85,t)*uA*smoothstep(.5,4.,vZ/max(uP.y,1.));
+    float d=smoothstep(.3,1.,n.r*.4+n.g*.15+n2*.3+band*.2+st*.3);
+    d*=.55+.9*st*(.5+st2);
+    float a=sat(d*smoothstep(0.,.85,f+(n.r-.5)*.3)*smoothstep(0.,.12,t)*smoothstep(1.,.8,t)*uA*smoothstep(.5,4.,vZ/max(uP.y,1.)));
     float side=.55+.45*dot(normalize(vN),vec3(.5,.6,.6));
-    vec3 c=uC*(uAmb*1.1+uKey*.8*side+uP.z)*(.5+.7*n.g+.2*band);
+    vec3 c=uC*(uAmb*1.1+uKey*.8*side+uP.z)*(.55+.5*n.g+.25*st);
     gl_FragColor=vec4(c*a,a); }`],
   // rising aura around a body
   aura: [TUBE_V, `void main(){ float f=facing(), t=vUv.y;
     vec3 n=texture2D(tNoise,vec2(vUv.x*2.+uSeed,t*.5-uTime*.35)).rgb; float n2=nz(vec2(vUv.x*3.,t*.9-uTime*.6));
-    float a=smoothstep(.1,.6,f)*(1.-f*.6)*smoothstep(.4,.85,n.r*.6+n2*.4+n.b*.3)*(1.-t)*smoothstep(0.,.12,t)*1.4;
+    float a=smoothstep(.1,.6,f)*(1.-f*.6)*smoothstep(.4,.85,n.r*.6+n2*.4+n.b*.3)*(1.-t)*(1.-t*.5)*smoothstep(0.,.12,t)*smoothstep(1.,.6,t)*1.5;
     gl_FragColor=glowOut(uC,a); }`],
   // hologram projector cone
   holo: [TUBE_V, `void main(){ float f=facing(), t=vUv.y;

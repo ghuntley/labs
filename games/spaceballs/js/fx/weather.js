@@ -10,7 +10,7 @@ export const WEATHER = {
   rain: [5000, 0xc8d4e8, 0.012, 0.4, -20, 0.6, 1, 18, 1.5, 0],
   storm: [6000, 0xc8d4e8, 0.014, 0.5, -26, 0.6, 1, 22, 6, 0],
   snow: [3500, 0xffffff, 0.05, 0.05, -1.3, 1, 0, 16, 0.6, 0.6],
-  ash: [1500, 0x8a8484, 0.04, 0.04, -0.8, 0.85, 2, 16, 0.6, 0.6],
+  ash: [2400, 0x6e6868, 0.03, 0.027, -0.8, 1, 2, 12, 0.6, 0.6],
   embers: [600, 0xff7020, 0.025, 0.025, 1.2, 5, 3, 26, 0.6, 0.8],
   motes: [400, 0xffe0b0, 0.014, 0.014, 0.05, 1.8, 3, 14, 0.15, 0.5],
   fireflies: [220, 0xc0ff80, 0.06, 0.06, 0.05, 5, 3, 28, 0.2, 1],
@@ -55,7 +55,7 @@ export function weather(kind, U, k = 1, o = {}) {
       void main(){ float a;
         if(uW.w>4.5){ float r=length(vQ); a=smoothstep(1.,.9,r)*(.1+pow(min(r,1.),4.))+smoothstep(.25,0.,length(vQ-vec2(-.35,.4)))*.8; } else if(uW.w>3.5) a=1.; else if(uW.w>1.5&&uW.w<2.5) a=smoothstep(1.,.8,length(vQ)); else if(uW.w>.5&&uW.w<1.5) a=min(1.,max(1.-abs(vQ.x),0.)*1.5)*(1.-abs(vQ.y)); else { a=max(1.-length(vQ),0.); a=min(1.,a*a*2.); }
         a*=vA*uA; if(a<.003) discard;
-        if(uGlow>.5) gl_FragColor=vec4(vC*a,min(a,1.)*.5*uDay); else gl_FragColor=vec4(vC*(uAmb*1.5+uKey*.9)*a,a); }`,
+        if(uGlow>.5) gl_FragColor=vec4(vC*a*(1.+uDay),min(a*(1.+uDay),1.)*.6*uDay); else gl_FragColor=vec4(vC*(uAmb*1.5+uKey*.9)*a,a); }`,
   });
   const m = new THREE.Mesh(g, mat); m.frustumCulled = false; m.renderOrder = 15; m.userData.kind = kind;
   m.userData.dispose = () => { m.removeFromParent(); g.dispose(); mat.dispose(); };

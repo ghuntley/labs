@@ -3,8 +3,8 @@ import * as THREE from '../gfx/three.js';
 import { COMMON } from '../gfx/glsl.js';
 import { PREMUL } from './sprites.js';
 
-// Styles: 0 energy (white core, coloured sheath), 1 soft glow, 2 flowing energy, 3 liquid, 4 smoke trail, 5 flat streak
-export const RB = { energy: 0, soft: 1, flow: 2, liquid: 3, smoke: 4, streak: 5 };
+// Styles: 0 energy (white core, coloured sheath), 1 soft glow, 2 flowing energy, 3 liquid, 4 smoke trail, 5 flat streak, 6 soft glow tapered at both ends
+export const RB = { energy: 0, soft: 1, flow: 2, liquid: 3, smoke: 4, streak: 5, taper: 6 };
 
 export class Ribbons {
   constructor(max, U) {
@@ -28,6 +28,7 @@ export class Ribbons {
             vec3 c=col*(uAmb+uKey*.8)*(.6+.6*(1.-x))*(.85+.3*n)+(uAmb+uKey)*smoothstep(.25,0.,abs(vT.x+.35))*.6+col*vT.w;
             gl_FragColor=vec4(c*s*a,s*a); }
           else if(k<4.5){ float n=texture2D(tNoise,vec2(vT.y*.15,vT.x*.2+vT.w)).r; float s=sat((1.-x)*1.4+(n-.5)*1.2)*smoothstep(1.,.6,x)*a; gl_FragColor=vec4(col*(uAmb+uKey*.6)*s,s); }
+          else if(k>5.5){ float s=max(1.-x,0.); s*=s*sin(sat(vT.y)*3.14159); gl_FragColor=vec4(col*s*a*uGain, s*a*uCover); }
           else { float s=smoothstep(1.,.4,x); gl_FragColor=vec4(col*s*a*uGain,s*a*uCover); }
         }`,
     }));

@@ -254,7 +254,7 @@ export class Effects {
     if (!L.dead || !e.on?.gone) this.track(L, dt); else L.prev.copy(L.p);
     let show = L.k > 0.005 && !(e.on && e.on.visible === false && !L.dead);
     if (show && !def.global && !def.far) {
-      const d = L.p.distanceTo(F.cam), lim = (L.o.cull ?? FXT.cullM) * Math.max(1, L.s);
+      const d = L.p.distanceTo(F.cam), lim = (L.o.cull ?? L.cull ?? FXT.cullM) * Math.max(1, L.s);
       if (d > lim) show = false; else L.lod = d > lim * 0.4 ? 0.5 : 1;
     }
     for (const m of L.vols) m.visible = show;
