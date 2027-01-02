@@ -81,7 +81,7 @@ export function cover(g, a, kind = 'medium', o = {}) {
 export function duo(g, a, b, o = {}) {
   if (g.aspect < 1 && leanSignOf() < 0) {
     const side = o.side ?? sideFor(g, a, b);
-    const r = twoShot(g, b, a, { ...o, side: -side, angle: 0.3, drop: o.drop ?? a.height * 0.35 });
+    const r = twoShot(g, b, a, { ...o, side: -side, angle: (o.angle ?? 0.25) - 0.4, drop: o.drop ?? a.height * 0.35 });
     if (g.cam.shotState) g.cam.shotState.subject = a;
     return r;
   }
