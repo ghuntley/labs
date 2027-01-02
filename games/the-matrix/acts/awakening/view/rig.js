@@ -70,7 +70,7 @@ export function pointOf(fig, part, out = new THREE.Vector3()) {
 // { w, add: {bone: [pitch, yaw, roll]}, head: [pitch, yaw, roll], set: {bone: [x, y, z]}, reach, hand, curl } in degrees.
 // `add` turns a bone in the actor's frame (+pitch leans forward, +yaw turns left, +roll leans right);
 // `head` aims the head outright in that frame; `set` replaces a bone's local rotation.
-// `reach: {R: {who, part, off, at, w, elbow}}` lays a palm on a point of a posed body (or a world point `at`).
+// `reach: {R: {who, part, off, at, w, elbow}}` lays a palm on a point of a posed body (or a world point `at`); `legL`/`legR` place an ankle.
 // `hand: {R: {dir, palm}}` aims the fingers and the palm; `curl: {R: [index, middle, ring, pinky]}` bends fingers.
 // Offsets and directions are [right, up, forward] in the frame of the actor they refer to.
 const bq = new THREE.Quaternion(), bp = new THREE.Quaternion(), br = new THREE.Quaternion(), be = new THREE.Euler(), bent = new Map();
@@ -79,13 +79,14 @@ const inFrame = (fig, [r, u, f], out) => out.set(-r, u, f).applyQuaternion(fig.r
 const S0 = new THREE.Vector3(), S1 = new THREE.Vector3(), S2 = new THREE.Vector3(), S3 = new THREE.Vector3(), S4 = new THREE.Vector3(), S5 = new THREE.Vector3(), S6 = new THREE.Vector3();
 const bm = new THREE.Matrix4();
 // Two-bone solve that brings the palm of one arm to a world point. Returns the new world rotations.
+const LIMB = { L: ['upperArmL', 'foreArmL', 'handL'], R: ['upperArmR', 'foreArmR', 'handR'], legL: ['thighL', 'shinL', 'footL'], legR: ['thighR', 'shinR', 'footR'] };
 function solveArm(fig, side, target, pole, out) {
-  const U = fig.bones['upperArm' + side], F = fig.bones['foreArm' + side], H = fig.bones['hand' + side]; if (!U || !F || !H) return null;
-  const a = W(U, S0), b = W(F, S1), c = W(H, S2), l1 = a.distanceTo(b), l2 = b.distanceTo(c), k = (fig.height || 1.8) / 1.8;
+  const [U, F, H] = (LIMB[side] || []).map(n => fig.bones[n]); if (!U || !F || !H) return null;
+  const leg = side.length > 1, a = W(U, S0), b = W(F, S1), c = W(H, S2), l1 = a.distanceTo(b), l2 = b.distanceTo(c), k = (fig.height || 1.8) / 1.8;
   const to = S3.subVectors(target, a); let d = to.length(); if (d < 1e-4) return null; to.divideScalar(d);
-  d = clamp(d - 0.07 * k, 0.08, (l1 + l2) * 0.995);
+  d = clamp(d - (leg ? 0 : 0.07 * k), 0.08, (l1 + l2) * 0.995);
   const along = (l1 * l1 - l2 * l2 + d * d) / (2 * d), h = Math.sqrt(Math.max(0, l1 * l1 - along * along));
-  const p = pole ? inFrame(fig, pole, S4) : inFrame(fig, [side === 'R' ? 0.5 : -0.5, -1, -0.3], S4).addScaledVector(S5.subVectors(b, a), 1.5);
+  const p = pole ? inFrame(fig, pole, S4) : leg ? inFrame(fig, [0, 1, 0.5], S4) : inFrame(fig, [side === 'R' ? 0.5 : -0.5, -1, -0.3], S4).addScaledVector(S5.subVectors(b, a), 1.5);
   p.addScaledVector(to, -p.dot(to)).normalize();
   const e = S5.copy(a).addScaledVector(to, along).addScaledVector(p, h), w = S6.copy(a).addScaledVector(to, d);
   const q1 = new THREE.Quaternion().setFromUnitVectors(b.clone().sub(a).normalize(), e.clone().sub(a).normalize());
@@ -135,7 +136,7 @@ export function bend(g, V, rdt) {
       if (!t) { const o = R.who ? V.figure(R.who) : fig; if (!o) continue; o.root.updateMatrixWorld(true); t = pointOf(o, R.part || 'chest', new THREE.Vector3()); if (!t) continue; if (R.off) t.add(inFrame(o, R.off, new THREE.Vector3())); }
       else if (R.off) t.add(inFrame(fig, R.off, new THREE.Vector3()));
       const q = solveArm(fig, s, t, R.elbow, {}); if (!q) continue;
-      world(fig.bones['upperArm' + s], q.u, w); world(fig.bones['foreArm' + s], q.f, w);
+      world(fig.bones[LIMB[s][0]], q.u, w); world(fig.bones[LIMB[s][1]], q.f, w);
     }
     for (const s in B.hand || {}) { const b = fig.bones['hand' + s]; if (b) world(b, handAim(fig, s, B.hand[s]), B.hand[s].w ?? B.reach?.[s]?.w ?? 1); }
     for (const s in B.curl || {}) ['index', 'middle', 'ring', 'pinky'].forEach((f, i) => {

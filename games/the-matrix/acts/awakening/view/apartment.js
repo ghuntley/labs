@@ -73,7 +73,7 @@ export async function build(ctx) {
   const M = await load(ctx, 'apartment');
   const atlas = own(M, /scr_atlas/); const a0 = atlas.emissiveIntensity;
   const props = { door: door(M, 'door', 1.75), chair: take(M, 'chair'), book: take(M, 'book'), phone: take(M, 'phone'), clock: take(M, 'clock') };
-  const lid = props.book.getObjectByName('book_lid');
+  const lid = props.book.getObjectByName('book_lid'), rx = props.phone.getObjectByName('phone_rx'), cordAt = new THREE.Vector3();
   const term = screen(LY.screenSize[0], LY.screenSize[1], 512, drawTerm, { k: 1.4 }); place(term, LY.screen, 0, root);
   const clk = screen(0.17, 0.05, 256, (c, w, h, on = true) => { c.fillStyle = '#050505'; c.fillRect(0, 0, w, h); if (on) { c.fillStyle = '#40ff70'; c.shadowColor = '#2f6'; c.shadowBlur = 8; c.font = 'bold 64px monospace'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('9:18', w / 2, h / 2 + 4); } }, { k: 1.5 });
   clk.position.set(0, 0.04, 0.072); props.clock.add(clk);
@@ -127,6 +127,10 @@ export async function build(ctx) {
       const bk = g.props.get('book'); L[7].set(s.book ? 1 : 0); if (s.book && bk) L[7].move([bk.pos[0] + 0.3, bk.pos[1] + 0.7, bk.pos[2] + 0.4]);
       term.material.color.setScalar(1.1 * Math.min(1.5, gain(ctx.R)));
       props.phone.children.forEach(c => { c.position.x = s.ring && (t % 2.4) < 1.2 ? Math.sin(t * 90) * 0.003 : 0; });
+      // Lifted receiver: the cord runs from the handset back to the base.
+      const held = s.offHook && V.figs?.get(g.actor('neo'))?.held?.handR?.obj;
+      if (rx) rx.visible = !s.offHook;
+      if (held?.userData) held.userData.cordEnd = props.phone.getWorldPosition(cordAt);
       const dr = g.props.get('door'); chain.visible = !!s.chain && !!dr; if (chain.visible) layChain(dr.state);
       cash.visible = !!s.cash; if (s.cash) { cash.position.fromArray(s.cash); cash.rotation.set(-1.25, 0.2, 0.5); }
       const dj = s.tattoo && g.actor('dujour'), f = dj && V.figure(dj);

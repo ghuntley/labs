@@ -64,8 +64,8 @@ export default {
       });
       tr.place([-88, 1, 12, Math.PI / 2]);
       let n = 0; const cries = chatter(g, []); g.after(6, () => cries.over && cries.push('chase.2')); g.after(16, () => cries.push('chaser.1'));
-      g.hint('{jump} at a roof edge leaps the gap. Jump late for a perfect leap. {attack} fires back, {dodge} evades.', 7); tr.hold('pistol');
-      const r = await chase(g, tr, { route: [...ROUTE.slice(0, 16), [4, 0, 132]], text: 'Outrun the Agent', shoot: true, fireBack: true, r: 4,
+      tr.hold('pistol');
+      const r = await chase(g, tr, { route: [...ROUTE.slice(0, 16), [4, 0, 132]], text: 'Outrun the Agent', hint: '{jump} at a roof edge leaps the gap. Jump late for a perfect leap. {attack} fires back, {dodge} evades.', hintSec: 7, shoot: true, fireBack: true, r: 4,
         chasers: [{ a: br }, { a: C[0], off: 1.2, lag: 3 }, { a: C[1], off: -1.2, lag: 5 }, { a: C[2], off: 0.5, lag: 8 }],
         onLeap: m => { if (n++ === 0) cries.push('chase.3'); if (m.perfect) g.slowmo(0.6, 0.25); } });
       g.vars.perfectLeaps = r.perfect; g.control('none'); await cries.cancel();
@@ -169,10 +169,9 @@ export default {
         frame(g, tr, 'cu', { ang: -25, x: 0.3, dur: 3 }); await g.say('booth.1');
       });
       tr.place([7, 0, 2.5, 0]); g.music('chase', { level: 1 }); st.ring = 1;
-      g.hint('Run at obstacles to vault them. Each clean vault buys you time.', 5);
       // The truck bears down from the far end of the street, so its headlights fill the view.
       let ringT = 0, left = A.truckStartM; const sp = A.truckSpeedMps * 0.62 * diff(g, 0.8, 1, 1.12);
-      await chase(g, tr, { route: [[7, 0, 2], [7, 0, 61]], text: 'Beat the truck to the phone', leaps: false, r: 2.2, speed: A.raceSpeedMps, gapLabel: 'Truck distance',
+      await chase(g, tr, { route: [[7, 0, 2], [7, 0, 61]], text: 'Beat the truck to the phone', hint: 'Run at obstacles to vault them. Each clean vault buys you time.', leaps: false, r: 2.2, speed: A.raceSpeedMps, gapLabel: 'Truck distance',
         onVault: () => { left += 3; },
         onTick: (s, dt) => {
           ringT -= dt; if (ringT <= 0) { ringT = 2.2; g.sfx('phone_ring', { pos: BOOTH }); }

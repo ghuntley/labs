@@ -124,7 +124,7 @@ export function chase(g, a, o) {
     onFall: r => { const s = Math.max(0, R.project(r.safe) - 6); let p = R.at(s).pos; for (let k = 0; k < 40; k++) { const q = R.at(Math.max(0, s - k)).pos, gr = g.world.ground(q[0], q[1] + 2, q[2]); if (gr && gr.y > q[1] - 2.5) { p = [q[0], gr.y, q[2]]; break; } } r.reset([...p, R.at(s).yaw]); g.post.fade = 0.8; g.fadeIn(0.4); g.toast('Back on the roof. Jump at the edge to leap.'); st.cs = Math.min(st.cs, s - 10); } });
   const st = { cs: -4, shotT: 3, aim: 0, mercy: 0, hp: 100, shots: 0, back: 0, pinned: 0 };
   const end = o.route[o.route.length - 1];
-  g.objective(o.text, end);
+  g.objective(o.text, end); if (o.hint) g.hint(o.hint, o.hintSec || 6);
   g.cam.follow({ dist: A.chaseCamDistM, fov: A.chaseCamFov, shoulder: 0.3, snap: true, yaw: R.at(R.project(a.pos)).yaw, pitch: -0.12 });
   let idle = 0;
   g.cam.assist = (c, _, dt) => { idle = g.input.lookX ? 0 : idle + dt; if (idle > 0.8 && run.speed > 2) c.yaw = dampAngle(c.yaw, R.at(R.project(a.pos) + 4).yaw, A.chaseCamK * 0.6, dt); c.baseFov = A.chaseCamFov + A.chaseFovGain * clamp((run.speed - 5) / 6, 0, 1); };

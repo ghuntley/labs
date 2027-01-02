@@ -107,8 +107,8 @@ with b.group('loop'):
     street(0, -LOOP / 2, LOOP / 2, 7, 4)
     # Seen through wet glass, so a plainer palette keeps the draw count down.
     C2 = dict(C, brick=brick, dbrick=brick, brick2=C['stone2'], pbrick=C['stone2'], stone=C['stone2'], shop=M('scr_shops2', emit='tex', k=0.45, tex=tex('shops')), lit=M('scr_windows2', emit='tex', k=0.7, tex=tex('windows')))
-    city.row(b, C2, -11, 0, LOOP / 2, PI / 2, LOOP, (3, 6), lit=0.12, detail=0, signs=0.1)
-    city.row(b, C2, 11, 0, -LOOP / 2, -PI / 2, LOOP, (3, 6), lit=0.12, detail=0, signs=0.1)
+    city.row(b, C2, -11, 0, LOOP / 2, PI / 2, LOOP, (3, 6), lit=0.12, detail=0, signs=0.06)
+    city.row(b, C2, 11, 0, -LOOP / 2, -PI / 2, LOOP, (3, 6), lit=0.12, detail=0, signs=0.06)
     for i, z in enumerate(LY['loopLamps']):
         s = 1 if i % 2 else -1
         with b.at(s * 7.4, 0, z, -s * PI / 2): pr.street_lamp(b, P)
@@ -226,15 +226,10 @@ with b.group('extractor'):
         b.box(P['red'], 0, 0.012, 0, 0.003, 0.028, 0.002)
     # small monitor on the side
     with b.at(0.09, 0.03, -0.25, -0.5):
-        b.rbox(dk, 0, 0, 0, 0.1, 0.08, 0.05, 0.01, 1); b.panel(E('exscreen', '#40c8e0', 1.2), 0, 0, -0.027, 0.078, 0.058, None, PI)
+        b.rbox(dk, 0, 0, 0, 0.1, 0.08, 0.05, 0.01, 1); b.panel(E('exscreen', '#40c8e0', 0.5), 0, 0, -0.027, 0.078, 0.058, None, PI)
     b.rod(ch, (0.04, 0.02, -0.25), (0.06, 0.03, -0.25), 0.008)
     b.box(E('led_r', '#ff3020', 4), -0.03, 0.045, -0.28, 0.01, 0.01, 0.01)
     # carry handle on the other side
     b.tube(ch, [(-0.04, 0, -0.22), (-0.08, 0, -0.22), (-0.08, 0, -0.29), (-0.04, 0, -0.29)], 0.006, 6)
-    # coiled cable
-    pts = []
-    for i in range(120):
-        u = i / 119; a = u * 2 * PI * 14
-        pts.append((math.cos(a) * 0.012 - u * 0.08, -0.01 - u * 0.4 + math.sin(a) * 0.012, -0.31 - u * 0.1))
-    b.tube(P['rubber'], pts, 0.0035, 4)
+    with b.at(0, 0, -0.31, rx=-PI / 2): b.cyl(P['rubber'], 0, 0, 0, 0.014, 0.03, 10, 0.01)
 b.export('bridge')

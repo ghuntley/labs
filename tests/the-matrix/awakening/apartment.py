@@ -268,7 +268,10 @@ with b.group('book'):
     b.bx(cov, -0.106, 0, -0.13, -0.1, 0.056, 0.13)
     with b.group('book_lid', (-0.1, 0.05, 0), parent='book'):
         b.bx(cov, 0, 0, -0.13, 0.2, 0.006, 0.13); b.flat(M('bookcover', tex=tex('book'), rough=0.6), 0.1, 0.0065, 0, 0.2, 0.26)
-with b.group('phone'): pr.desk_phone(b, M('phonegreen', '#1e3a30', 0.35), P)
+with b.group('phone'):
+    pg = M('phonegreen', '#1e3a30', 0.35); pr.desk_phone(b, pg, P, False)
+    b.box(E('phoneled', '#ff3020', 2), 0.08, 0.085, -0.07, 0.012, 0.008, 0.012)
+    with b.group('phone_rx', (0, 0, 0), parent='phone'): pr.receiver_(b, pg)
 with b.group('clock'):
     b.rbox(P['black'], 0, 0.04, 0, 0.24, 0.08, 0.14, 0.015, 2); b.box(P['grey'], 0, 0.082, 0.02, 0.12, 0.008, 0.03)
 b.export('apartment')

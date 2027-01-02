@@ -215,7 +215,7 @@ export function extract(g, o = {}) {
         s.p = pull ? fill(g, o.talk, s.p, A.huntFillPerSec * K(g), dt) : Math.max(0, s.p - A.huntDrainPerSec * dt * (s.slip ? 2 : s.p > 0.5 ? 1 : 0.3));
         s.off = s.on ? 0 : s.off + dt;
         s.needle = damp(s.needle, 0.1 + s.p * 0.7 + (pull ? 0.1 : 0), 6, dt);
-        o.onStep?.(s, pull, dt);
+        s.pull = pull; o.onStep?.(s, pull, dt);
         if (s.p >= 1) { s.phase = 1; s.t1 = s.t; s.label = 'Press {interact} when the needle hits the red'; g.sfx('qte_ready'); g.input.release('interact'); }
         return;
       }

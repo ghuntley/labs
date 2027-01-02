@@ -227,7 +227,7 @@ export const SCREENS = {
 export function huntBox(w, h, g) {
   // The housing spans 2.3 R wide and 2.95 R tall, with the scope centre 1.15 R below its top.
   const L = layout(w, h, g), S = stage(L);
-  if (L.tall) { const top = S.top + 10, avail = L.clear.b - top + 40, R = Math.min(w * 0.38, avail / 2.95); return { x: w / 2, y: top + R * 1.15, R, k: R / 2.6 }; }
+  if (L.tall) { const top = S.top + 10, avail = L.clear.b - top + 40, R = Math.min(w * 0.3, avail / 2.95); return { x: w / 2, y: top + R * 1.15, R, k: R / 2.6 }; }
   const top = L.safe.t + L.pad + (L.short ? 44 : 76), right = w - L.safe.r - L.pad - (L.thumbs && L.short ? 100 : 0), availW = right - (L.bottom.r - (L.short ? 60 : 0));
   const R = Math.min((h - L.safe.b - L.pad - top) / 2.95, Math.max(availW, w * 0.24) / 2.3, 190);
   return { x: right - R * 1.15, y: top + R * 1.15 + Math.max(0, (h - L.pad - top - R * 2.95) / 2) * (L.short ? 0 : 0.6), R, k: R / 2.6 };
@@ -382,33 +382,57 @@ export const DRAW = {
     if (s.warn) callout(c, L, 'top', s.warn < 0 ? '◀ Gust from the right' : 'Gust from the left ▶', '#ffe0a0');
     else text(c, L, 'top', DIRECT || DEV !== 'touch' ? s.label : s.touchLabel || s.label);
   },
+  // The extractor's instruments: an ultrasound scope in a worn metal housing, with an analogue gauge.
   hunt(c, w, h, s, g) {
     const L = lay(w, h, g, true), { x, y, R, k: u } = huntBox(w, h, g);
     text(c, L, L.tall ? 'bottom' : 'top', s.label);
-    // Housing.
-    const hx = x - R * 1.15, hy = y - R * 1.15, hw = R * 2.3, hh = R * 2.95;
-    c.fillStyle = 'rgba(10,12,14,0.86)'; c.beginPath(); c.moveTo(hx + 14, hy); c.arcTo(hx + hw, hy, hx + hw, hy + hh, 14); c.arcTo(hx + hw, hy + hh, hx, hy + hh, 14); c.arcTo(hx, hy + hh, hx, hy, 14); c.arcTo(hx, hy, hx + hw, hy, 14); c.fill();
-    c.strokeStyle = 'rgba(160,180,190,0.35)'; c.lineWidth = 2; c.stroke();
-    c.save(); c.beginPath(); c.arc(x, y, R, 0, 7); c.clip(); c.fillStyle = s.slip > 0 ? '#1c1424' : '#061a2a'; c.fillRect(x - R, y - R, R * 2, R * 2);
-    for (let i = 0; i < 160; i++) { const a = hsh(i) * 6.28, r = Math.sqrt(hsh(i + 50)) * R; c.fillStyle = `rgba(120,190,255,${0.05 + 0.12 * hsh(i + Math.floor(s.t * 12))})`; c.fillRect(x + Math.cos(a) * r, y + Math.sin(a) * r, 3, 3); }
-    c.strokeStyle = 'rgba(120,190,255,0.2)'; c.lineWidth = 1; for (let i = 1; i < 4; i++) { c.beginPath(); c.arc(x, y, R * i / 4, 0, 7); c.stroke(); }
+    const hx = x - R * 1.15, hy = y - R * 1.15, hw = R * 2.3, hh = R * 2.95, rr = Math.max(10, R * 0.12);
+    const box = (bx, by, bw, bh, r) => { c.beginPath(); c.moveTo(bx + r, by); c.arcTo(bx + bw, by, bx + bw, by + bh, r); c.arcTo(bx + bw, by + bh, bx, by + bh, r); c.arcTo(bx, by + bh, bx, by, r); c.arcTo(bx, by, bx + bw, by, r); c.closePath(); };
+    const body = c.createLinearGradient(hx, hy, hx + hw, hy + hh); body.addColorStop(0, 'rgba(58,64,66,0.94)'); body.addColorStop(0.5, 'rgba(26,30,32,0.94)'); body.addColorStop(1, 'rgba(14,16,18,0.94)');
+    c.fillStyle = body; box(hx, hy, hw, hh, rr); c.fill(); c.strokeStyle = 'rgba(190,205,210,0.45)'; c.lineWidth = 2; c.stroke();
+    c.fillStyle = '#8a9294'; for (const [i, j] of [[0, 0], [1, 0], [0, 1], [1, 1]]) { c.beginPath(); c.arc(hx + (i ? hw - rr : rr), hy + (j ? hh - rr : rr), Math.max(2.5, R * 0.025), 0, 7); c.fill(); }
+    c.fillStyle = '#05080a'; c.beginPath(); c.arc(x, y, R * 1.06, 0, 7); c.fill();
+    c.save(); c.beginPath(); c.arc(x, y, R, 0, 7); c.clip();
+    const bg = c.createRadialGradient(x, y - R * 0.3, 0, x, y, R * 1.1); bg.addColorStop(0, s.slip > 0 ? '#3a1830' : '#0d3a5c'); bg.addColorStop(1, '#020a14'); c.fillStyle = bg; c.fillRect(x - R, y - R, R * 2, R * 2);
+    // Tissue bands and speckle.
+    c.lineWidth = R * 0.08; for (let i = 0; i < 5; i++) { c.strokeStyle = `rgba(110,190,255,${0.05 + i * 0.012})`; c.beginPath(); c.arc(x + Math.sin(i * 2) * R * 0.2, y + R * (1.6 + i * 0.05), R * (1.0 + i * 0.33), 3.6, 5.8); c.stroke(); }
+    const fr = Math.floor(s.t * 14);
+    for (let i = 0; i < 220; i++) { const a = hsh(i + fr * 0.37) * 6.28, r = Math.sqrt(hsh(i * 1.3 + fr)) * R; c.fillStyle = `rgba(140,205,255,${0.04 + 0.14 * hsh(i + fr)})`; c.fillRect(x + Math.cos(a) * r, y + Math.sin(a) * r, 2 + (i % 3), 2); }
+    c.strokeStyle = 'rgba(120,190,255,0.16)'; c.lineWidth = 1; for (let i = 1; i < 4; i++) { c.beginPath(); c.arc(x, y, R * i / 4, 0, 7); c.stroke(); }
+    c.beginPath(); c.moveTo(x - R, y); c.lineTo(x + R, y); c.moveTo(x, y - R); c.lineTo(x, y + R); c.stroke();
     const P = (px, py) => [x + px * R, y - py * R];
-    // The bug as a wriggling chain.
-    for (let i = 10; i >= 0; i--) { const [bx, by] = P(s.bx - Math.cos(s.ba) * i * 0.025 + Math.sin(s.t * 14 + i) * 0.012, s.by - Math.sin(s.ba) * i * 0.025); glow(c, s.slip > 0 ? '#ffb0a0' : '#dff2ff', 8); c.beginPath(); c.arc(bx, by, u * (0.13 - i * 0.008), 0, 7); c.fill(); }
+    // The bug: a segmented body with thrashing legs.
+    const [bx, by] = P(s.bx, s.by), col = s.slip > 0 ? '#ffb0a0' : s.on ? '#eaffff' : '#bfe6ff', sz = Math.max(u, 34);
+    c.save(); c.translate(bx, by); c.rotate(-s.ba); glow(c, col, 10); c.lineWidth = Math.max(1.5, sz * 0.03); c.lineCap = 'round';
+    const seg = i => [-i * sz * 0.075, Math.sin(s.t * 13 - i * 0.8) * sz * 0.012 * i];
+    c.beginPath(); for (let i = 1; i < 7; i++) for (const d of [-1, 1]) { const [sx, sy] = seg(i), w2 = Math.sin(s.t * 20 + i * 1.7 + d) * sz * 0.06; c.moveTo(sx, sy); c.lineTo(sx + w2, sy + d * sz * 0.16); c.lineTo(sx - sz * 0.06 + w2, sy + d * sz * 0.26); }
+    for (const d of [-1, 1]) { c.moveTo(0, 0); c.quadraticCurveTo(sz * 0.2, d * sz * 0.05, sz * 0.3, d * sz * (0.16 + Math.sin(s.t * 9) * 0.05)); } c.stroke();
+    for (let i = 8; i >= 0; i--) { const [sx, sy] = seg(i); c.beginPath(); c.ellipse(sx, sy, sz * 0.05, sz * (0.1 - i * 0.009), 0, 0, 7); c.fill(); }
+    c.beginPath(); c.arc(sz * 0.04, 0, sz * 0.11, 0, 7); c.fill(); c.restore();
     if (!s.phase) {
-      const [cx, cy] = P(s.cx, s.cy); glow(c, s.on ? G : '#ffd27a', 10); c.lineWidth = 3; c.beginPath(); c.arc(cx, cy, s.r * R, 0, 7); c.stroke();
-      c.beginPath(); for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { c.moveTo(cx + dx * s.r * R * 0.7, cy + dy * s.r * R * 0.7); c.lineTo(cx + dx * s.r * R * 1.3, cy + dy * s.r * R * 1.3); } c.stroke();
+      const [cx, cy] = P(s.cx, s.cy), r = s.r * R; glow(c, s.on ? G : '#ffd27a', 10); c.lineWidth = 3; c.beginPath(); c.arc(cx, cy, r, 0, 7); c.stroke();
+      c.beginPath(); for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { c.moveTo(cx + dx * r * 0.7, cy + dy * r * 0.7); c.lineTo(cx + dx * r * 1.35, cy + dy * r * 1.35); } c.stroke();
+      if (s.pull) { c.globalAlpha = 0.5; c.lineWidth = 2; c.beginPath(); c.arc(cx, cy, r * (1.6 - ((s.t * 3) % 1) * 0.6), 0, 7); c.stroke(); c.globalAlpha = 1; }
     }
     c.restore(); flat(c);
+    c.strokeStyle = '#7c8688'; c.lineWidth = Math.max(3, R * 0.04); c.beginPath(); c.arc(x, y, R * 1.03, 0, 7); c.stroke();
+    // Charge ring around the scope.
+    if (!s.phase) { glow(c, '#7cc4ff', 10); c.lineWidth = Math.max(4, R * 0.05); c.beginPath(); c.arc(x, y, R * 1.03, -Math.PI / 2, -Math.PI / 2 + 6.283 * s.p); c.stroke(); flat(c); }
     // Gauge: small while hunting, filling the scope once charged.
     const dial = (gx, gy, gr) => {
-      c.fillStyle = '#e8e2cc'; c.beginPath(); c.arc(gx, gy, gr, Math.PI, 0); c.fill();
-      c.strokeStyle = '#c22'; c.lineWidth = Math.max(5, gr * 0.12); c.beginPath(); c.arc(gx, gy, gr * 0.88, Math.PI * (1.5 - s.win), Math.PI * (1.5 + s.win)); c.stroke();
-      c.strokeStyle = '#333'; c.lineWidth = 1.5; c.beginPath(); for (let i = 0; i <= 10; i++) { const a = Math.PI * (1 + i / 10); c.moveTo(gx + Math.cos(a) * gr * 0.7, gy + Math.sin(a) * gr * 0.7); c.lineTo(gx + Math.cos(a) * gr * 0.8, gy + Math.sin(a) * gr * 0.8); } c.stroke();
+      c.fillStyle = '#111'; c.beginPath(); c.arc(gx, gy, gr * 1.08, Math.PI, 0); c.lineTo(gx + gr * 1.08, gy + gr * 0.12); c.lineTo(gx - gr * 1.08, gy + gr * 0.12); c.fill();
+      c.fillStyle = '#e2dcc4'; c.beginPath(); c.arc(gx, gy, gr, Math.PI, 0); c.fill();
+      c.strokeStyle = '#c22'; c.lineWidth = Math.max(5, gr * 0.14); c.beginPath(); c.arc(gx, gy, gr * 0.88, Math.PI * (1.5 - s.win), Math.PI * (1.5 + s.win)); c.stroke();
+      c.strokeStyle = '#333'; c.lineWidth = 1.5; c.beginPath(); for (let i = 0; i <= 20; i++) { const a = Math.PI * (1 + i / 20), r0 = i % 2 ? 0.74 : 0.66; c.moveTo(gx + Math.cos(a) * gr * r0, gy + Math.sin(a) * gr * r0); c.lineTo(gx + Math.cos(a) * gr * 0.8, gy + Math.sin(a) * gr * 0.8); } c.stroke();
       const na = Math.PI * (1 + s.needle); c.strokeStyle = '#111'; c.lineWidth = Math.max(3, gr * 0.05); c.beginPath(); c.moveTo(gx, gy); c.lineTo(gx + Math.cos(na) * gr * 0.92, gy + Math.sin(na) * gr * 0.92); c.stroke();
+      c.fillStyle = '#222'; c.beginPath(); c.arc(gx, gy, Math.max(4, gr * 0.09), 0, 7); c.fill();
     };
-    if (s.phase) { dial(x, y + R * 0.4, R * 0.85); bar(c, x - R * 0.9, y + R * 1.35, R * 1.8, u * 0.2, 1, '#ff6a50'); }
-    else { const gr = u * 0.62; dial(x - R * 0.62, y + R * 1.66, gr); bar(c, x - R * 0.2, y + R * 1.38, R * 1.15, u * 0.2, s.p, '#7cc4ff'); }
+    if (s.phase) { c.fillStyle = 'rgba(0,0,0,0.6)'; c.beginPath(); c.arc(x, y, R, 0, 7); c.fill(); dial(x, y + R * 0.4, R * 0.85); }
+    else dial(x - R * 0.55, y + R * 1.66, u * 0.72);
+    // Segmented charge lamps.
+    const lx = s.phase ? x - R * 0.9 : x - R * 0.1, lw = s.phase ? R * 1.8 : R * 1.05, n = 10;
+    for (let i = 0; i < n; i++) { const on = s.p * n > i + 0.01; if (on) glow(c, s.phase || i > 7 ? '#ff6a50' : '#7cc4ff', 8); else { flat(c); c.fillStyle = 'rgba(255,255,255,0.1)'; } c.fillRect(lx + i * lw / n, y + R * 1.3, lw / n - 3, Math.max(8, u * 0.3)); }
+    flat(c);
   },
   lock(c, w, h, s, g) {
     const L = lay(w, h, g, true), S = stage(L), bw = Math.min(L.tall ? w * 0.86 : w * 0.5, 620), bh = Math.min(bw * 0.36, h * 0.26), x = w / 2 - bw / 2, y = (L.tall ? S.top + 60 : h * 0.5 - bh / 2);

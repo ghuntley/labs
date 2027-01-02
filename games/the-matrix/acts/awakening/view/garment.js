@@ -5,8 +5,8 @@ import { THREE } from './kit.js';
 //   kind 'open'   shirt and jacket pulled apart down the front
 //   kind 'lifted' long-sleeved top bunched up under the chest
 const KINDS = {
-  open: { color: 0x2e3234, inner: 0xc4c8c4, lift: 0.014 },
-  lifted: { color: 0x1c1d1f, inner: 0x1c1d1f, lift: 0.012 },
+  open: { color: 0x34383c, inner: 0xb8bcb8, lift: 0.016 },
+  lifted: { color: 0x26282b, inner: 0x26282b, lift: 0.014 },
 };
 const ARM = /^(ua|fa|elbow|foreArm|upperArm|shoulderHalf)/, SKIP = /hand|thumb|index|middle|ring|pinky|neck|thTwist|hipHalf|thigh/;
 
@@ -20,18 +20,19 @@ export function garment(fig, kind) {
     const ax = Math.abs(x) / k, Y = y / k, Z = z / k;
     if (arm) return 0.565 - ax;
     const collar = 1.535 - Math.max(0, Z) * 0.5 - Y;
-    if (kind === 'lifted') return Math.min(collar, Y - (1.27 + 0.012 * Math.sin(ax * 30) - (Z < 0 ? 0.06 : 0)));
-    const gap = 0.035 + Math.max(0, 1.5 - Y) * 0.2;
-    return Math.min(collar, Y - 1.0, Z > -0.02 ? ax - gap : 1);
+    if (kind === 'lifted') return Math.min(collar, Y - (1.3 + 0.01 * Math.sin(x * 40) - Math.max(0, -Z) * 0.8 - Math.max(0, ax - 0.08) * 0.5));
+    // Pulled wide at the belly, narrower toward the collar.
+    const gap = 0.06 + Math.max(0, 1.5 - Y) * 0.16 + 0.006 * Math.sin(Y * 45);
+    return Math.min(collar, Y - 1.02, Z > -0.03 ? ax - gap : 1);
   };
   const n = P.count, pos = new Float32Array(n * 3), f = new Float32Array(n * 2);
   for (let i = 0; i < n; i++) {
     const x = P.getX(i), y = P.getY(i), z = P.getZ(i), b = names[J.getX(i)] || '', arm = ARM.test(b) || Math.abs(x) > 0.24 * k;
     const d = SKIP.test(b) ? -1 : field(x, y, z, arm);
     // Cloth bunches toward its cut edge and folds along the limbs.
-    const edge = Math.exp(-Math.max(0, d) / (kind === 'lifted' && !arm ? 0.05 : 0.025));
+    const edge = Math.exp(-Math.max(0, d) / (kind === 'lifted' && !arm ? 0.06 : 0.03));
     const fold = Math.sin((arm ? Math.abs(x) * 90 : y * 70) + Math.sin(z * 40 + x * 20) * 2) * 0.0025;
-    const o = K.lift + fold + edge * (kind === 'lifted' ? (arm ? 0.004 : 0.022) : 0.012);
+    const o = K.lift + fold + edge * (kind === 'lifted' ? (arm ? 0.004 : 0.03) : (arm ? 0.006 : 0.025));
     pos[i * 3] = x + N.getX(i) * o; pos[i * 3 + 1] = y + N.getY(i) * o; pos[i * 3 + 2] = z + N.getZ(i) * o;
     f[i * 2] = Math.max(-0.2, d); f[i * 2 + 1] = arm ? 1 : 0;
   }
@@ -47,12 +48,12 @@ export function garment(fig, kind) {
     s.vertexShader = 'attribute vec2 cloth; varying vec2 vCloth; varying vec3 vBind;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vCloth = cloth; vBind = position;');
     s.fragmentShader = 'uniform vec3 awkInner; varying vec2 vCloth; varying vec3 vBind;\n' + s.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
       if (vCloth.x < 0.) discard;
-      diffuseColor.rgb = mix(awkInner, diffuseColor.rgb, smoothstep(.022, .026, vCloth.x + vCloth.y));
-      diffuseColor.rgb *= .82 + .18*sin(vBind.y*160. + sin(vBind.x*50.)*3.);`);
+      diffuseColor.rgb = mix(awkInner, diffuseColor.rgb, smoothstep(.03, .034, vCloth.x + vCloth.y));
+      diffuseColor.rgb *= .8 + .2*sin(vCloth.x*150. + sin(vBind.x*40.+vBind.y*30.)*2.5)*exp(-max(vCloth.x,0.)*12.) + .2*(1.-exp(-max(vCloth.x,0.)*12.));`);
   };
   mat.customProgramCacheKey = () => 'awkGarment';
   const m = new THREE.SkinnedMesh(geo, mat); m.name = 'awkGarment';
-  m.bind(src.skeleton, src.bindMatrix); m.boundingSphere = src.boundingSphere?.clone() || null; m.castShadow = true; m.receiveShadow = true; m.frustumCulled = false;
+  m.bind(src.skeleton, src.bindMatrix); m.boundingSphere = src.boundingSphere?.clone() || null; m.castShadow = true; m.userData.character = true; m.receiveShadow = true; m.frustumCulled = false;
   fig.root.add(m);
   return m;
 }

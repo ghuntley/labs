@@ -127,12 +127,16 @@ def cardboard(b, P, w=0.5, h=0.4, d=0.4):
     b.box(M('tape', '#a89878', 0.4), 0, h + 0.001, 0, w + 0.002, 0.002, 0.06)
 
 
-def desk_phone(b, body, P):
+def desk_phone(b, body, P, receiver=True):
     with b.at(0, 0, 0, yaw=-PI / 2):
         b.slab(body, [(-0.11, 0), (0.11, 0), (0.11, 0.035), (-0.06, 0.09), (-0.11, 0.08)], -0.1, 0.1)
     with b.at(0.03, 0.062, 0.02, rx=0.31):
         for i in range(3):
             for j in range(4): b.box(P['grey'], (i - 1) * 0.025, 0.004, (j - 1.5) * 0.022, 0.018, 0.008, 0.015)
+    if receiver: receiver_(b, body)
+
+
+def receiver_(b, body):
     b.rbox(body, -0.06, 0.1, 0, 0.05, 0.035, 0.22, 0.015, 2)
     for z in (-0.08, 0.08): b.rbox(body, -0.06, 0.085, z, 0.06, 0.04, 0.06, 0.015, 2)
 

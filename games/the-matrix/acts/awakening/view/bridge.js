@@ -1,4 +1,4 @@
-import { THREE, asset, load, take, own, meshes, lights, view, halo, pool, beam, haze, backdrop, rng, damp, clamp, lerp, flashK, glows, gain, lux, full } from './kit.js';
+import { THREE, asset, load, take, own, meshes, lights, view, halo, pool, beam, haze, backdrop, canvasTex, screen, rng, damp, clamp, lerp, flashK, glows, gain, lux, full } from './kit.js';
 import { makeBug } from './bug.js';
 import { dresser } from './garment.js';
 import { pointOf, torso, bend } from './rig.js';
@@ -33,44 +33,68 @@ function curtain(w, h) {
   m.userData.noAO = true; return m;
 }
 
+// A tile of scattered beads. R: light caught in each bead, G: its dark rim, B: cover.
+function beadTex() {
+  const t = canvasTex(512, 512, (c, w) => {
+    const r = rng(21); c.fillStyle = '#000'; c.fillRect(0, 0, w, w); c.globalCompositeOperation = 'lighter';
+    const bead = (x, y, s, st, k) => {
+      for (const ox of [-w, 0, w]) for (const oy of [-w, 0, w]) {
+        const X = x + ox, Y = y + oy; if (X < -s * 2 || Y < -s * 3 || X > w + s * 2 || Y > w + s * 3) continue;
+        c.save(); c.translate(X, Y); c.scale(1, st);
+        let g = c.createRadialGradient(0, 0, 0, 0, 0, s); g.addColorStop(0, 'rgb(0,0,150)'); g.addColorStop(0.6, 'rgb(0,60,200)'); g.addColorStop(0.85, 'rgb(0,200,160)'); g.addColorStop(1, 'rgb(0,0,0)');
+        c.fillStyle = g; c.beginPath(); c.arc(0, 0, s, 0, 7); c.fill();
+        // A bead is a small lens: the sky gathers in its lower half, a pin of light sits on top.
+        g = c.createRadialGradient(0, s * 0.45, 0, 0, s * 0.4, s * 0.6); g.addColorStop(0, `rgba(255,0,0,${0.7 * k})`); g.addColorStop(1, 'rgba(255,0,0,0)');
+        c.fillStyle = g; c.beginPath(); c.arc(0, s * 0.4, s * 0.6, 0, 7); c.fill();
+        c.fillStyle = `rgba(255,0,0,${k})`; c.beginPath(); c.arc(-s * 0.3, -s * 0.4, Math.max(0.6, s * 0.2), 0, 7); c.fill();
+        c.restore();
+      }
+    };
+    // Beads gather in drifts, with clearer patches between.
+    const drift = (x, y) => 0.5 + 0.25 * Math.sin(x / w * 12.566 + 1) * Math.sin(y / w * 6.283 + 2) + 0.25 * Math.sin((x + y) / w * 18.85);
+    for (let i = 0; i < 5200; i++) { const x = r() * w, y = r() * w; if (r() > 0.25 + drift(x, y)) continue; const u = r(); bead(x, y, 1.1 + u ** 4 * 5.5, 1 + r() * 0.5 + u * 0.4, 0.25 + r() * 0.75); }
+  });
+  t.colorSpace = THREE.NoColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; return t;
+}
+
 // Rain on the car glass: fine beads that catch the light and heavier drops that run down, or stream back
 // while the car moves. Coordinates come from the object position, so every pane shares one material.
 function wetGlass() {
   return new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide,
-    uniforms: { t: { value: 0 }, run: { value: 0 }, wind: { value: 0 }, k: { value: 1 }, col: { value: new THREE.Color(0.55, 0.85, 0.8) }, tint: { value: 0.22 } },
+    uniforms: { t: { value: 0 }, run: { value: 0 }, wind: { value: 0 }, k: { value: 1 }, col: { value: new THREE.Color(0.5, 0.85, 0.75) }, tint: { value: 0.22 }, beads: { value: beadTex() } },
     vertexShader: `varying vec3 vP; varying vec3 vN; varying vec3 vV; varying vec3 vVN;
       void main(){ vP=position; vN=normal; vec4 mv=modelViewMatrix*vec4(position,1.); vV=-mv.xyz; vVN=normalMatrix*normal; gl_Position=projectionMatrix*mv; }`,
-    fragmentShader: `uniform float t, run, wind, k, tint; uniform vec3 col; varying vec3 vP; varying vec3 vN; varying vec3 vV; varying vec3 vVN;
+    fragmentShader: `uniform float t, run, wind, k, tint; uniform vec3 col; uniform sampler2D beads; varying vec3 vP; varying vec3 vN; varying vec3 vV; varying vec3 vVN;
       float h(vec2 p){ vec3 q=fract(vec3(p.xyx)*.1031); q+=dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); }
-      // One bead per cell. Returns (highlight, shade, mask).
-      vec3 beads(vec2 p, float seed, float life){
-        vec2 id=floor(p), f=fract(p)-.5; float r=h(id+seed); if(r<.35) return vec3(0.);
-        vec2 o=(vec2(h(id+seed+7.1),h(id+seed+3.3))-.5)*.5; float s=.1+.22*h(id+seed+1.7);
-        vec2 d=(f-o)/s; d.y*=.85; float l=length(d); float m=smoothstep(1.,.75,l);
-        float fade=life>0.? smoothstep(0.,.1,fract(t*life+r*9.))*(1.-fract(t*life+r*9.)) : 1.;
-        float hi=smoothstep(.55,0.,length(d-vec2(-.3,.35)))+smoothstep(.5,1.,l)*smoothstep(.2,-.8,d.y)*.6;
-        return vec3(hi, smoothstep(.3,1.,l)*.5, m)*fade;
-      }
-      vec3 runners(vec2 p, float seed){
-        float cx=floor(p.x); float r=h(vec2(cx,seed)); if(r<.55) return vec3(0.);
-        float sp=.25+.5*h(vec2(cx,seed+2.)); float y=fract(p.y*.25+run*sp*.25+r*5.);
-        float x=fract(p.x)-.5+(sin(p.y*3.+r*20.)*.18); float w=.07+.06*r;
-        float head=smoothstep(1.,.6,length(vec2(x/w,(y-.1)*4./(w*1.6))));
-        float trail=smoothstep(w*.7,0.,abs(x))*smoothstep(.1,.13,y)*smoothstep(.75,.1,y)*.45;
-        float bits=step(.6,h(vec2(cx,floor(p.y*9.))))*trail;
-        return vec3(head*.8+bits*.5, head*.4, max(head,trail));
+      float vn(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y); }
+      // One running drop per lane. p in metres. Returns (light, cover, wiped).
+      vec3 runners(vec2 p, float lane, float seed){
+        float cx=floor(p.x/lane); float r=h(vec2(cx,seed)); if(r<.45) return vec3(0.);
+        float sp=.12+.3*h(vec2(cx,seed+2.)); float span=1.2+h(vec2(cx,seed+4.));
+        float y=fract((p.y+run*sp)/span+r*5.)*span;           // metres above the head
+        float x=(fract(p.x/lane)-.5)*lane+((vn(vec2(p.y*9.,cx))-.5)*lane*.5);
+        float w=.0022+.002*h(vec2(cx,seed+6.));
+        float head=smoothstep(1.,.55,length(vec2(x/w,(y-.01)/(w*1.7))));
+        float along=smoothstep(.0,.01,y)*smoothstep(.5,.02,y);
+        float seg=step(.45,vn(vec2(cx*3.,p.y*70.)));
+        float trail=smoothstep(w*.6,0.,abs(x))*along*(.35+.65*seg);
+        return vec3(head*.9+trail*.55, max(head,trail), smoothstep(w*2.5,w,abs(x))*along);
       }
       void main(){
         vec3 n=normalize(vN); bool side=abs(n.x)>.5; vec2 p=side? vec2(vP.z,vP.y) : vec2(vP.x,vP.y*1.2+vP.z*.5);
-        vec3 a=beads(p*70.,1.,.05), b=beads(p*34.+3.7,5.,.03);
+        vec3 a=texture2D(beads,p*1.25).rgb, b=texture2D(beads,mat2(.8,.6,-.6,.8)*p*2.3+.37).rgb;
         // Running drops lean back with speed.
-        float an=side? wind*1.1 : 0.; vec2 q=mat2(cos(an),-sin(an),sin(an),cos(an))*p;
-        vec3 c=runners(q*vec2(16.,6.),9.);
-        float hi=a.x*.5+b.x*.8+c.x, sh=a.y*.4+b.y*.6+c.y, m=max(max(a.z*.6,b.z),c.z);
+        float an=side? wind*1.15 : 0.; vec2 q=mat2(cos(an),-sin(an),sin(an),cos(an))*p;
+        vec3 c=max(runners(q,.045,9.),runners(q+3.1,.07,17.)*.8);
+        float keep=1.-c.z;
+        // Lamps outside light patches of the glass as they pass.
+        float lamp=.3+1.8*pow(vn(p*vec2(1.4,2.)+vec2(t*.3*(.3+wind),0.)),1.6);
+        float hi=(a.r+b.r*.6)*keep*lamp+c.x*(.6+lamp*.5), sh=(a.g+b.g*.5)*keep, m=max(max(a.b,b.b*.7)*keep,c.y);
         float fr=pow(1.-abs(dot(normalize(vVN),normalize(vV))),4.);
-        float alpha=clamp(tint+fr*.5+m*.12+sh*.25,0.,.9);
-        vec3 rgb=col*(hi*.9+fr*.25+m*.04)*k;
-        gl_FragColor=vec4(rgb/max(alpha,.05)*.6,alpha);
+        float mist=vn(p*5.)*.08;
+        float alpha=clamp(tint+mist+fr*.5+m*.15+sh*.2,0.,.92);
+        vec3 rgb=col*(hi*.55+fr*.2+m*.03+mist*.12)*k;
+        gl_FragColor=vec4(rgb/max(alpha,.05),alpha);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }` });
@@ -106,6 +130,12 @@ export async function build(ctx) {
   // ---- looping avenue
   const tile = take(M, 'loop'), tiles = [];
   tile.traverse(o => { if (o.isMesh) o.castShadow = false; });
+  // Shop fronts seen through rain: dim and drained toward the night's green.
+  for (const [re, k] of [[/scr_shops2/, 0.5], [/scr_windows2/, 0.8]]) {
+    const m = own(tile, re); m.emissiveIntensity *= k;
+    m.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance = mix(vec3(dot(totalEmissiveRadiance, vec3(.3,.6,.1)))*vec3(.75,1.1,.85), totalEmissiveRadiance, .2);'); };
+    m.customProgramCacheKey = () => 'awkDrain';
+  }
   {
     const T = [];
     LY.loopLamps.forEach((z, j) => { const x = (j % 2 ? 1 : -1) * 5.6; T.push([x, 6.2, z, 1.8, 0xffcf90, 0.9]); tile.add(pool(0xffc080, 12, 12, 0.2, [x, 0.07, z]), pool(0xffc080, 1.6, 16, 0.25, [x, 0.07, z - 7])); });
@@ -135,9 +165,15 @@ export async function build(ctx) {
   const ex = take(M, 'extractor'), needle = ex.getObjectByName('needle'), scr = own(ex, /exscreen/);
   const bm = bell(); for (const m of meshes(ex, /extube/)) { m.material = bm; m.castShadow = false; m.renderOrder = 4; }
   let piv = null; if (needle) { piv = new THREE.Group(); piv.position.copy(needle.position); piv.rotation.x = -0.5; ex.add(piv); piv.add(needle); needle.position.set(0, 0, -0.016); }
-  const inner = makeBug(bugSrc); inner.position.set(0, 0, -0.06); inner.scale.setScalar(0.62); ex.add(inner);
+  const inner = makeBug(bugSrc); inner.position.set(0, -0.008, -0.05); inner.scale.setScalar(0.68); ex.add(inner);
+  // A cold backlight in the bell throws the captive bug into silhouette.
+  
   const zap = halo(0x40c0ff, 0.35, 0, [0, 0, -0.08]); ex.add(zap);
-  const bug = makeBug(bugSrc); bug.scale.setScalar(1.2);
+  const bug = makeBug(bugSrc); bug.scale.setScalar(1.6);
+  // Power lead from the back of the device down to the floor.
+  const plug = new THREE.Object3D(); plug.position.set(0, 0, -0.335); ex.add(plug);
+  const socket = new THREE.Object3D(); socket.position.set(0.1, 0.32, -0.45); body.add(socket);
+  let cord = null; try { cord = V.fx?.rope?.({ a: plug, b: socket, kind: 'cable', radius: 0.007, slack: 0.25, color: '#101010', collide: false }) || null; } catch { cord = null; }
 
   const L = lights(ctx, [
     { pos: [0, 5, -24], color: 0x60d0b0, intensity: 60, range: 45 },
@@ -172,7 +208,7 @@ export async function build(ctx) {
       const sp = s.speed || 0; scroll = (scroll + sp * dt) % LY.loop;
       body.position.y = sp ? Math.sin(t * 9) * 0.003 + Math.sin(t * 2.3) * 0.005 : 0;
       wind = damp(wind, clamp(sp / 11, 0, 1), 2, rdt || 1); run += dt * (1 + wind * 2.5);
-      GU.t.value = t; GU.run.value = run; GU.wind.value = wind; GU.k.value = E * (s.inside ? 0.5 : 0.35); GU.tint.value = s.inside ? 0.18 : 0.3;
+      GU.t.value = t; GU.run.value = run; GU.wind.value = wind; GU.k.value = E * (s.inside ? 0.6 : 0.35); GU.tint.value = s.inside ? 0.26 : 0.3;
       tiles.forEach((T, i) => { T.visible = onRoad; let zz = (i - 1) * LY.loop - scroll; if (zz < -1.25 * LY.loop) zz += 3 * LY.loop; T.position.set(rx, 0, zz); });
       rainB.visible = onRoad; const U = rainB.userData.U; U.t.value = t; U.vel.value.set(0.4, -13, -sp); U.len.value = 0.4 + sp * 0.03; U.k.value = 0.22 * E;
       const c = car.position;
@@ -187,32 +223,38 @@ export async function build(ctx) {
         L[1].l?.color?.set(dk > 0.1 ? 0xffdcb0 : 0x70c0b0); cabin(L[1], 0.12 + dk * 0.4, 1);
       } else {
         L[0].move([0, 5, -24]); L[0].set(1 + f * 3); L[2].move([-4.6, 6, V.camera.position.z > 36 ? 46 : 26]); L[2].set(1); L[3].move([0, 3, -30]); L[3].set(1);
-        L[4].move([-5.5, 2.4, 7]); L[4].set(1); L[5].set(1); L[1].l?.color?.set(0x90c8c0); L[1].set(s.door ? 0.5 : dk);
+        if (s.lights) { L[4].move([-4.0, 2.8, 4.2]); L[4].set(1.1); } else { L[4].move([-5.5, 2.4, 7]); L[4].set(1); } L[5].set(1); L[1].l?.color?.set(0x90c8c0); L[1].set(s.door ? 0.5 : dk);
       }
       const e = g.props.get('extractor');
       L[6].set(0);
+      if (cord?.object) cord.object.visible = !!e?.visible;
       if (e?.visible) {
         // Press the bell onto the real belly, sliding with the probe.
         const fig = s.press && V.figure('neo');
         if (fig?.bones?.hips) {
           fig.root.updateMatrixWorld(true); pointOf(fig, 'navel', a); const T = torso(fig);
-          b.copy(a).addScaledVector(T.left, (s.px || 0) * 0.07).addScaledVector(T.up, (s.py || 0) * 0.07 + 0.02).addScaledVector(T.out, 0.004 + (1 - s.press) * 0.15);
-          z.copy(T.out).negate().addScaledVector(T.up, -0.15).normalize(); x.crossVectors(T.up, z).normalize(); y.crossVectors(z, x);
+          b.copy(a).addScaledVector(T.left, (s.px || 0) * 0.06).addScaledVector(T.up, (s.py || 0) * 0.05 + 0.03).addScaledVector(T.out, 0.002 + (1 - s.press) * 0.14);
+          // The body of the device leans back toward the operator; its grip hangs toward her.
+          z.copy(T.out).negate().addScaledVector(T.up, 0.55).normalize(); x.crossVectors(T.up, z).normalize(); y.crossVectors(z, x);
           qq.setFromRotationMatrix(m4.makeBasis(x, y, z));
-          ex.position.copy(b); ex.quaternion.copy(qq); ex.updateMatrixWorld(true);
-          // Trinity's hands follow it.
-          const tr = g.actor('trinity'), B = tr?.data?.bend;
-          if (B?.reach) { B.reach.R.at = ex.localToWorld(new THREE.Vector3(0, -0.1, -0.28)).toArray(); B.reach.L.at = ex.localToWorld(new THREE.Vector3(-0.085, 0, -0.255)).toArray(); }
+          ex.position.copy(b); ex.quaternion.copy(qq);
+        }
+        ex.updateMatrixWorld(true);
+        const B = g.actor('trinity')?.data?.bend;
+        if (B?.hold && B.reach) {
+          B.reach.R.at = ex.localToWorld(a.set(0, -0.1, -0.28)).toArray();
+          if (B.reach.L) B.reach.L.at = ex.localToWorld(a.set(-0.085, 0, -0.255)).toArray();
         }
         inner.visible = e.state > 0.5; if (inner.visible) inner.userData.pose(t, 1, 0.8);
         if (needle) needle.rotation.z = 2.2 - (s.needle ?? (e.state ? 0.05 : 0.1)) * 4.4;
-        scr.emissiveIntensity = 1.0 + Math.sin(t * 30) * 0.15;
-        const zk = s.flicker ? 0.9 * lerp(1, flick, flashK(ctx)) : s.pulling ? 0.25 + 0.12 * Math.sin(t * 25) : 0;
-        zap.material.opacity = zk * 0.6; bm.uniforms.glow.value = zk; bm.uniforms.k.value = E * 0.6;
-        if (zk > 0) { L[6].move(ex.position.toArray()); cabin(L[6], zk * 0.8, 0.6); }
+        scr.emissiveIntensity = 0.5 + Math.sin(t * 30) * 0.08;
+        const zk = s.flicker ? 0.6 * lerp(1, flick, flashK(ctx)) : s.pulling ? 0.25 + 0.12 * Math.sin(t * 25) : 0;
+        zap.material.opacity = zk * 0.5; bm.uniforms.glow.value = zk; bm.uniforms.k.value = E * 0.6;
+        if (zk > 0) { L[6].move(ex.localToWorld(a.set(0, 0, 0.05)).toArray()); cabin(L[6], zk * 0.5, 0.6); }
+        else if (inner.visible) { L[6].move(ex.localToWorld(a.set(0, 0.25, 0.05)).toArray()); cabin(L[6], 0.25, 0.4); }
       }
       const bp = g.props.get('bug');
-      if (bp?.visible) { bug.userData.pose(t, 0.3 + bp.state, bp.state * 3, clamp(bp.state * 5, 0, 1)); L[6].move([bp.pos[0], 0.12, bp.pos[2]]); L[6].l?.color?.set(0xff3010); cabin(L[6], clamp(bp.state * 5, 0, 1) * 0.5, 0.3); }
+      if (bp?.visible) { bug.userData.pose(t, 0.45 + bp.state * 2, bp.state * 3, clamp(bp.state * 5, 0, 1)); L[6].move([bp.pos[0], 0.25, bp.pos[2]]); L[6].l?.color?.set(0xff3010); cabin(L[6], clamp(bp.state * 5, 0, 1) * 0.4, 0.4); L[4].move([bp.pos[0] - 0.3, 1.2, bp.pos[2] + 0.6]); cabin(L[4], 0.35, 1.4); }
       else L[6].l?.color?.set(0x40c0ff);
     },
     dispose() { dress.drop(); } });
