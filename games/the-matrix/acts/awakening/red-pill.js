@@ -1,5 +1,5 @@
 import lines from './lines/red-pill.js';
-import { clipOr, begin, hold, q, hero, scene, seat, stand, npc, shot, shotOn, cover, reply, explore, qte, cut, reveal, chatter, bark, follow, lerp, clamp, camSet, thunder, damp } from './lib.js';
+import { clipOr, begin, hold, q, hero, scene, seat, stand, npc, shot, shotOn, cover, reply, explore, qte, cut, reveal, chatter, follow, lerp, clamp, camSet, thunder, damp, aside } from './lib.js';
 import { overlay, holdFill, pills, signalLock, lookAround, steady } from './play.js';
 
 const NIGHT = { variant: 'night' };
@@ -74,12 +74,12 @@ export default {
       thunder(g); await scene(g, () => cover(g, 'offertruth', FRONT, o), { keep: true });
       await reply(g, [['offertruth2.1', 0], ['(Nod)', 1]]); neo.anim('nod');
       // See it for yourself while he speaks.
-      neo.show(false); let said = false; g.bg(async () => { await g.talk(['matrix.1', 'matrix.2'], { cam: false }); said = true; });
+      neo.show(false); const said = chatter(g, ['matrix.1', 'matrix.2']);
       await lookAround(g, [1.2, 1.25, -0.5], -Math.PI / 2 + 0.5, [
         { at: [0, 2.2, -4], label: 'Beyond the window', fn: () => { thunder(g, 0.8); g.post.glitch = 0.5; g.postTarget.glitch = 0; } },
         { at: [-4.6, 1.2, -0.5], label: 'In the walls of this room', fn: () => { g.post.code = 0.5; g.postTarget.code = 0; g.sfx('glitch', { vol: 0.4 }); } },
-      ], { label: 'Look where he points you', limit: 1.5, dwell: 0.7, timeout: 16 });
-      await g.until(() => said, 12); neo.show();
+      ], { label: 'Look where he points you', limit: 1.5, dwell: 0.7, timeout: 16, talk: said });
+      await said; neo.show();
       await scene(g, () => cover(g, ['matrix.3'], { '*': WIDE }, o), { keep: true });
       FRONT.neo(neo, mo, 0, 3); await reply(g, [['truth.1', 0]]);
       await scene(g, async () => {
@@ -101,10 +101,10 @@ export default {
       for (;;) {
         st.reflect = 1; st.sel = 0; neo.show(false);
         camSet(g, [-0.72, 1.27, -0.5], [-1.3, 1.27, -0.5], 24);
-        g.say('pills.4', { wait: false });
+        const promise = aside(g, 'pills.4');
         let k = 0;
-        const pick = await pills(g, { onStep: (sel, p) => { st.sel = sel; st.pick = p; k = damp(k, sel, 5, 1 / 60); camSet(g, [-0.72 - p * 0.12, 1.27, -0.5 + k * 0.03], [-1.3, 1.27, -0.5 + k * 0.035], 24); } });
-        g.endLine(); st.reflect = 0; neo.show();
+        const pick = await pills(g, { talk: promise, onStep: (sel, p) => { st.sel = sel; st.pick = p; k = damp(k, sel, 5, 1 / 60); camSet(g, [-0.72 - p * 0.12, 1.27, -0.5 + k * 0.03], [-1.3, 1.27, -0.5 + k * 0.035], 24); } });
+        await promise; st.reflect = 0; neo.show();
         if (pick === 'red') break;
         await scene(g, async () => { neo.anim('swallow'); g.sfx('gulp'); await g.fadeOut(q(g, 1), [0.02, 0.05, 0.2]); overlay(g, 'card', { text: 'Mr. Anderson', sub: 'Employee of the month. Every month.', bg: '#040a1c', color: '#8fb4ff' }); await g.say('blue.1'); await hold(g, 1.5); g.screen(null); g.post.fadeColor = [0, 0, 0]; FRONT.morpheus(mo, neo, 0, 3); await reveal(g, 0.6); await g.say('blue.2'); }, { keep: true });
       }
@@ -121,16 +121,15 @@ export default {
       const st = begin(g, { ops: 1 }); g.music('tension', { level: 0.35 }); const { ap, cy, sw } = crew(g);
       const neo = hero(g, 'neo:casual', [2.5, 0, 0.8, Math.PI / 2]), mo = npc(g, 'morpheus', 'morpheus', [4, 0, 1, Math.PI / 2]), tr = npc(g, 'trinity', 'trinity', 'ops_beside');
       mo.hold('cellphone', 'handL'); mo.walk(['ops_in', 'ops_front']);
-      chatter(g, [0.8, 'ops.1', 'ops.2', 'ops.3']);
+      const ops = chatter(g, [0.8, ['ops.1', 'ops.2'], 'ops.3']);
       await explore(g, { at: [8.8, 0, 0.6], label: 'Sit in the chair', text: 'Follow Morpheus and take the chair', r: 1.4 }, {
         rack: { at: [11.4, 0, 2.7], label: 'Inspect the equipment', text: 'Telephone exchanges, oscilloscopes, a cardiac monitor. All wired into one chair.', r: 1.3 },
         mir: { at: 'ops_mirror', label: 'Look in the cracked mirror', text: 'Your reflection, split down the middle.', r: 1.1 },
       });
-      await g.until(() => !g.line, 8); g.endLine();
-      g.control('none'); seat(neo, 'ops_chair'); mo.place('ops_front'); st.wired = 1;
+      g.control('none'); ops.cancel(); seat(neo, 'ops_chair'); mo.place('ops_front'); st.wired = 1;
       const map = { neo: D([8.4, 1.3, 0.0], [9.6, 1.22, 0.4], 34), trinity: D([8.8, 1.5, 0.6], [9.7, 1.6, -0.6], 34), morpheus: D([9.0, 1.5, 0.9], [7.6, 1.7, 0.2], 36), cypher: D([8.6, 1.6, -1.2], [9.2, 1.68, -2.5], 34) };
       await scene(g, async () => {
-        tr.pose('operate'); await shot(g, [6, 2.6, 3.4], [9.6, 1, 0], { fov: 55, dur: q(g, 2), to: { pos: [6.5, 2.3, 3] } });
+        tr.pose('operate'); await shot(g, [6, 2.6, 3.4], [9.6, 1, 0], { fov: 55, dur: q(g, Math.max(2, ops.left)), to: { pos: [6.5, 2.3, 3] } }); await ops;
         await cover(g, 'rig', map, { pair: [neo, tr] }); await cover(g, ['trace.1', 'trace.2'], map, { pair: [neo, mo] });
         cy.pose(null); cy.turn(neo, true); cy.hold('battery'); await cover(g, ['trace.3'], map); cy.hold(null);
       }, { keep: true });
@@ -152,10 +151,10 @@ export default {
       shot(g, [10.9, 1.5, 0.45], [11.45, 1.2, 1.65], { fov: 42 });
       await holdFill(g, { label: 'Hold {interact} to touch the glass', sec: 1.2, sfx: 'splash', color: '#cfe8ff', onStep: v => { st.reach = v; neo.ik.handR = [lerp(11.3, 11.6, v), lerp(1.0, 1.25, v), lerp(1.7, 1.72, v)]; } });
       g.fx('ripple', { pos: [11.66, 1.25, 1.74], normal: [-0.93, 0, -0.37], kind: 'mirror' }); st.touch = 1;
-      g.bg(() => g.talk(['dream.1', 'dream.2'], { cam: false }));
-      await holdFill(g, { label: 'Hold {interact} to pull your hand away', sec: 2.5, drain: 0.5, sfx: 'goo', color: '#cfe8ff', onStep: v => { st.pull = v; neo.ik.handR = [lerp(11.6, 11.3, v), 1.25 + v * 0.05, lerp(1.72, 1.62, v)]; neo.effect('chrome', v * 0.15); } });
+      const dream = chatter(g, ['dream.1', 'dream.2']);
+      await holdFill(g, { talk: dream, label: 'Hold {interact} to pull your hand away', sec: 2.5, drain: 0.5, sfx: 'goo', color: '#cfe8ff', onStep: v => { st.pull = v; neo.ik.handR = [lerp(11.6, 11.3, v), 1.25 + v * 0.05, lerp(1.72, 1.62, v)]; neo.effect('chrome', v * 0.15); } });
       st.touch = 0; delete neo.ik.handR; g.fx('goo', { pos: [11.3, 1.3, 1.62], kind: 'chrome', scale: 0.5 }); thunder(g);
-      await g.until(() => !g.line, 8);
+      await dream;
       await scene(g, async () => {
         neo.anim('look_hands'); g.tween(5, u => neo.effect('chrome', 0.15 + u * 0.2));
         await cover(g, ['dream.3', 'dream.4'], { neo: D([11.3, 1.5, 0.5], [11.2, 1.2, 1.5], 42), morpheus: D([9.2, 1.6, 0.6], [7.6, 1.7, 0.2], 34) });
@@ -174,8 +173,9 @@ export default {
       }, { keep: true });
       g.possess(ap, { control: 'none' }); ap.pose('type'); g.banner('Apoc', 'Lock on to his signal');
       g.cam.handheld = 0; shot(g, [8.3, 1.9, -1.4], [7.6, 1.2, -3.4], { fov: 50 }); g.sfx('alarm', { vol: 0.5 });
-      chatter(g, ['arrest.1', 'arrest.2']);
-      await signalLock(g, { onStep: v => { st.lock = v; neo.effect('chrome', 0.6 + v * 0.3); }, onStage: i => { if (i === 0) g.say('arrest.3', { wait: false }); if (i === 1) g.say('arrest.4', { wait: false }); } });
+      const calls = chatter(g, [['arrest.1', 'arrest.2']], { gap: 0.05 });
+      await signalLock(g, { talk: calls, onStep: v => { st.lock = v; neo.effect('chrome', 0.6 + v * 0.3); }, onStage: i => { if (i === 0) calls.swap('arrest.3'); if (i === 1) calls.swap('arrest.4'); } });
+      await calls.cancel();
       await scene(g, async () => {
         await cover(g, ['arrest.5', 'arrest.6'], { '*': 'close' }, { gap: 0 });
         neo.effect('chrome', 1); neo.anim('gasp'); g.sfx('modem'); g.sfx('riser');

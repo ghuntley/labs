@@ -14,6 +14,8 @@ import { Runner, findLeap, findVault, route } from '../../../games/the-matrix/ac
 import { perceive } from '../../../games/the-matrix/acts/awakening/stealth.js';
 import { DRAW, SCREENS, fmt, device } from '../../../games/the-matrix/acts/awakening/hud.js';
 import { ROUTE } from '../../../games/the-matrix/acts/awakening/sets/roofs.js';
+import { chatter, bark, hush } from '../../../games/the-matrix/acts/awakening/lib.js';
+import { auditVoices } from './voices.mjs';
 
 const IDS = Object.keys(chapters);
 const DT = 1 / 60;
@@ -279,6 +281,78 @@ test('every walking objective can be reached on foot', async () => {
     await autoplay(wrapped, { quick: true, limit: 200 });
   }
   assert.deepEqual(bad, []);
+});
+
+// ---------------------------------------------------------------- background dialogue
+async function voices(dur = 1) {
+  const g = await sandbox();
+  g.lines = Object.fromEntries(['a.1', 'a.2', 'a.3', 'b.1', 'b.2', 'c.1'].map(id => [id, { who: 'narrator', text: id, dur }]));
+  const log = []; g.tap = e => { if (e.type === 'line') log.push(e.line.id); if (e.type === 'lineEnd' && e.line.t < e.line.dur - 0.01) log.push('cut ' + e.line.id); };
+  return { g, log };
+}
+
+test('a chatter handle resolves only after the whole exchange', async () => {
+  const { g, log } = await voices();
+  const h = chatter(g, ['a.1', 0.5, 'a.2', 'a.3']);
+  assert.ok(h.speaking && h.left > 3.5);
+  const r = await run(g, h);
+  assert.deepEqual(log, ['a.1', 'a.2', 'a.3']); assert.ok(h.over && r.t > 3.5); assert.deepEqual(r.value, log);
+});
+
+test('cancelling chatter drops queued lines and lets the current one finish', async () => {
+  const { g, log } = await voices();
+  const h = chatter(g, 'a'); await run(g, h, () => {}, 0.3);
+  const r = await run(g, h.cancel());
+  assert.ok(r.done && r.t > 0.6); await run(g, g.say('c.1'));
+  await run(g, g.wait(3));
+  assert.deepEqual(log, ['a.1', 'c.1']);
+});
+
+test('a started exchange inside chatter survives cancelling', async () => {
+  const { g, log } = await voices();
+  const h = chatter(g, [['a.1', 'a.2'], ['b.1', 'b.2']]); await run(g, h, () => {}, 0.3);
+  await run(g, h.cancel());
+  assert.deepEqual(log, ['a.1', 'a.2']);
+});
+
+test('chatter handles queue in order and never talk over each other', async () => {
+  const { g, log } = await voices(0.5);
+  g.say('c.1');
+  const a = chatter(g, ['a.1', 'a.2']), b = chatter(g, ['b.1']), c = chatter(g, ['a.3']);
+  c.cancel();
+  assert.equal(bark(g, 'b.2'), null);
+  await run(g, hush(g));
+  assert.deepEqual(log, ['c.1', 'a.1', 'a.2', 'b.1']);
+  a.push('a.3'); a.swap('b.2'); await run(g, a);
+  assert.deepEqual(log.slice(4), ['a.3', 'b.2']);
+  assert.ok(bark(g, 'c.1'));
+});
+
+test('meters under dialogue last as long as the speech', async () => {
+  const { g } = await voices(2);
+  for (const f of [talk => play.holdFill(g, { sec: 1, talk }), talk => play.pills(g, { talk }), talk => play.lookAround(g, [0, 1.6, 0], 0, [{ at: [0, 1.6, 3], label: 'x' }], { talk })]) {
+    const talk = chatter(g, ['a.1']);
+    const r = await run(g, f(talk), i => { i.mx = g.ui.activity?.kind === 'pills' ? 1 : 0; i.press('interact'); });
+    assert.ok(r.done && talk.over && r.t >= 2, String(f));
+  }
+});
+
+// Lines that must be heard in full however quickly the player moves on.
+const MUST = { 'adams-street': ['lose.1', 'nolose.1', 'clear.1'], metacortex: ['office2.1', 'boss.4'], 'red-pill': ['pills.4', 'matrix.2', 'dream.2', 'arrest.2'] };
+for (const id of IDS) test(`${id}: no line is cut off with long voice takes or a hurried player`, async () => {
+  for (const o of [{ scale: 1.5 }, { scale: 1.5, hurry: 6 }, { scale: 2, hurry: 3, alt: true }]) {
+    const r = await auditVoices(id, o);
+    assert.equal(r.state, 'done', JSON.stringify(r.stuck || r.reason || r.error?.stack)); assert.deepEqual(r.cut, []); assert.deepEqual(r.warnings, []);
+    for (const l of MUST[id] || []) assert.ok(r.said.includes(l), `${l} was not heard`);
+  }
+});
+
+test('chapters start background dialogue only through chatter handles', async () => {
+  const { readFileSync } = await import('node:fs');
+  for (const f of [...IDS, 'play', 'stealth', 'run']) {
+    const src = readFileSync(new URL(`../../../games/the-matrix/acts/awakening/${f}.js`, import.meta.url), 'utf8');
+    assert.ok(!/wait:\s*false|until\(\(\) => !g\.line/.test(src), `${f} bypasses chatter`);
+  }
 });
 
 test('prompts name the right control for each device', () => {

@@ -65,6 +65,7 @@ export const shot = (g, pos, look, o = {}) => g.cam.shot({ pos, look, fov: 40, .
 // Directed coverage. cover: { who: (actor, other, i) => void } or a shot kind.
 export async function cover(g, ids, map = {}, o = {}) {
   if (typeof ids === 'string') ids = group(g, ids);
+  if (talking(g)) await hush(g, true);
   let i = 0;
   for (const id of ids) {
     if (typeof id === 'function') { await id(g); continue; }
@@ -98,12 +99,83 @@ function auto(g, a, k, other, side, dur) {
 }
 export const group = (g, p) => Object.keys(g.lines).filter(k => k.startsWith(p + '.'));
 export const range = (p, a, b) => Array.from({ length: b - a + 1 }, (_, i) => `${p}.${a + i}`);
-// Background chatter that never blocks play.
-export function chatter(g, ids, o = {}) { g.bg(async () => { for (const id of typeof ids === 'string' ? group(g, ids) : ids) { if (typeof id === 'number') await hold(g, id); else { if (o.polite) await g.until(() => !g.line); await g.say(id, { gap: 0.2 }); } } }); }
-export const bark = (g, id) => { if (!g.line) g.say(id, { wait: false }); };
+// Background dialogue that runs alongside play. Every handle in a beat shares one channel and speaks in the
+// order it asked, and behind any line already playing, so background lines never cut another line off.
+// ids: a group prefix or a list of line ids, pauses in seconds, functions, and nested lists. A nested list
+// is one exchange: once it starts, cancel() lets all of it finish.
+// o: { gap, vo, actor, onLine(id, i) }
+// Returns a handle that can be awaited for the whole queue:
+//   await h              wait until every queued line has been spoken
+//   await h.cancel()     drop what has not started and let the current line (or exchange) finish
+//   h.push(...ids)       add to the queue, reopening a handle that had run dry
+//   h.swap(...ids)       replace whatever has not started
+//   h.left               seconds of speech still to come, from the real takes
+//   h.skip()             the player deliberately moves past the current line
+export function chatter(g, ids, o = {}) {
+  const queue = [...(typeof ids === 'string' ? group(g, ids) : ids)], gen = g.gen;
+  const ch = g.awkVoice?.gen === gen ? g.awkVoice : (g.awkVoice = { gen, live: new Set(), turn: [] });
+  const gap = g.quick ? 0 : o.gap ?? 0.2;
+  let finish = null, cur = null, next = null, n = 0, bound = [], held = false;
+  const secs = id => Array.isArray(id) ? id.reduce((t, i) => t + secs(i), 0) : typeof id === 'number' ? q(g, id) : typeof id === 'function' || id == null ? 0 : (g.quick ? 0.15 : g.lineDur(g.lineDef(id))) + gap;
+  const release = () => { const i = ch.turn.indexOf(h); if (i >= 0) ch.turn.splice(i, 1); };
+  const clear = () => { queue.length = 0; if (!held) { next = null; bound = []; } };
+  const h = { said: [], over: true, dropped: false, done: Promise.resolve([]),
+    then(a, b) { return h.done.then(a, b); },
+    push(...more) { if (h.dropped || gen !== g.gen) return h; queue.push(...more); start(); return h; },
+    swap(...more) { clear(); return h.push(...more); },
+    cancel() { h.dropped = true; clear(); return h.done; },
+    skip() { if (cur && g.line === cur) g.endLine(); },
+    get speaking() { return !!cur && g.line === cur; },
+    get left() { return (h.speaking ? Math.max(0, cur.dur + gap - cur.t) : 0) + secs(next) + secs(bound) + secs(queue); },
+  };
+  const speak = async (id, bind) => {
+    if (typeof id === 'number') { if (!held) release(); return g.until(() => h.dropped && !held, q(g, id)); }
+    if (typeof id === 'function') return id(g);
+    next = id;
+    if (!ch.turn.includes(h)) ch.turn.push(h);
+    const mine = () => ch.turn[0] === h && !g.line;
+    if (!mine()) await g.until(() => mine() || next == null);
+    if (next == null) { release(); return; }
+    next = null; if (bind) held = true;
+    h.said.push(id); o.onLine?.(id, n++);
+    const p = g.say(id, { gap, ...(o.vo ? { vo: true } : {}), ...(o.actor ? { actor: o.actor } : {}) });
+    cur = g.line; await p; cur = null;
+  };
+  const run = async () => {
+    while (queue.length && gen === g.gen) {
+      const id = queue.shift();
+      if (!Array.isArray(id)) { await speak(id); continue; }
+      bound = [...id]; held = false;
+      while (bound.length) await speak(bound.shift(), true);
+      held = false;
+    }
+    release(); h.over = true; ch.live.delete(h); finish(h.said);
+  };
+  // Start at once so the first line is live before the caller moves on.
+  const start = () => {
+    if (!h.over || !queue.length) return;
+    h.over = false; h.done = g.promise(r => { finish = r; }); ch.live.add(h);
+    run().catch(e => { if (gen === g.gen) g.crash(e); });
+  };
+  start();
+  return h;
+}
+// A single background line with a handle.
+export const aside = (g, id, o) => chatter(g, [id], o);
+const talking = g => (g.awkVoice?.gen === g.gen && g.awkVoice.live.size ? g.awkVoice : null);
+// An optional remark, spoken only into silence.
+export const bark = (g, id, o) => (g.line || talking(g) ? null : chatter(g, [id], o));
+// Wait for all background dialogue in this beat. With drop, unstarted lines are abandoned.
+export async function hush(g, drop = false) {
+  for (let ch = talking(g); ch; ch = talking(g)) {
+    const all = [...ch.live]; if (drop) all.forEach(h => h.cancel());
+    await Promise.all(all.map(h => h.done));
+  }
+}
 
 // A choice between spoken replies. opts: [[lineId, value], ...]
 export function reply(g, opts, o = {}) {
+  if (talking(g)) return hush(g, true).then(() => reply(g, opts, o));
   // Choices sit on the right of the screen, so move the speaker left of them.
   const s = live(g), who = g.actor(o.who || (s && s.mode !== 'two' ? s.a : null));
   if (who?.visible && !o.keepCam) {
@@ -116,7 +188,7 @@ export function reply(g, opts, o = {}) {
 // Walk somewhere while optional things can be examined on the way.
 // extras: { key: { at, label, line, text, fn, r } }
 export async function explore(g, goal, extras = {}) {
-  const left = { ...extras }; let visited = 0;
+  const left = { ...extras }; let visited = 0, remark = null;
   const auto = g.auto && !g.quick ? Object.keys(left).slice(0, goal.autoExtras ?? 1) : [];
   for (;;) {
     const map = {};
@@ -124,12 +196,12 @@ export async function explore(g, goal, extras = {}) {
     map.__goal = { at: goal.at, label: goal.label, r: goal.r };
     for (const k in left) map[k] = left[k];
     const k = await g.interactAny(map, { text: goal.text, r: goal.r ?? 1.8 });
-    if (k === '__goal') return visited;
+    if (k === '__goal') { await remark?.cancel(); return visited; }
     const e = left[k]; delete left[k]; visited++;
     g.stats.secrets++; g.score(A.secretScore, 'secret');
     if (e.text) g.toast(e.text, 4);
     if (e.fn) await e.fn(g);
-    if (e.line) { if (e.block) await g.talk(e.line, { cam: false }); else chatter(g, e.line); }
+    if (e.line) { await remark?.cancel(); if (e.block) await g.talk(e.line, { cam: false }); else remark = chatter(g, e.line); }
   }
 }
 

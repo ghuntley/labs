@@ -1,5 +1,5 @@
 import lines from './lines/interrogation.js';
-import { A, begin, hold, q, hero, scene, seat, stand, npc, shot, shotOn, cover, reply, qte, cut, reveal, follow, lerp, camSet } from './lib.js';
+import { A, begin, hold, q, hero, scene, seat, stand, npc, shot, shotOn, cover, reply, qte, cut, reveal, follow, lerp, camSet, aside } from './lib.js';
 import { overlay, holdFill, steady, lookAround } from './play.js';
 import { device, fmt } from './hud.js';
 
@@ -25,7 +25,7 @@ export default {
     { id: 'cctv', title: 'Under observation', film: [1021, 1043], set: 'awk-interrogation', async run(g) {
       const st = begin(g, { cctv: 1 }); g.music('dread', { level: 0.3 });
       const { neo, sm, br, jo } = cast(g, { out: true }); const [x, y, z] = g.setDef.layout.cctv, cam = g.setDef.layout.cam;
-      await scene(g, async () => { g.say('cctv.1', { wait: false }); await shot(g, [x - 1.5, y + 0.4, z + 6], [x, y, z], { fov: 45, dur: q(g, 3), to: { pos: [x, y, z + 3.5] } }); }, { keep: true });
+      await scene(g, async () => { const rep = aside(g, 'cctv.1'); await shot(g, [x - 1.5, y + 0.4, z + 6], [x, y, z], { fov: 45, dur: q(g, 3), to: { pos: [x, y, z + 3.5] } }); await rep; }, { keep: true });
       await holdFill(g, { label: 'Hold {interact} to push into the feed', sec: 1.6, sfx: 'glitch', onStep: v => camSet(g, [x, y, lerp(z + 3.5, z + 0.45, v * v)], [x, y, z], 45) });
       await scene(g, async () => {
         st.cctv = 0; g.screen({ kind: 'cctv', label: 'ROOM 7  //  FEED 12' }); shot(g, cam, [0.3, 0.6, -0.2], { fov: 70, aperture: 0 });
@@ -61,9 +61,9 @@ export default {
         tight.smith(sm, neo, 0, 2); sm.anim('glasses_off'); await g.wait(0.6); sm.glasses = false; await hold(g, 0.5);
         await cover(g, ['offer.1', 'offer.2', 'offer.3'], tight, { pair: [neo, sm] });
       }, { keep: true });
-      tight.smith(sm, neo, 0, 6); g.say('offer.4', { wait: false });
-      await steady(g, { label: 'Left and right: hold his stare', sec: 3.5, width: 0.16, onStep: (p, on) => g.grade({ vignette: on ? 0.3 : 0.7 }) });
-      g.grade({ vignette: 0 }); await g.until(() => !g.line, 6);
+      tight.smith(sm, neo, 0, 6); const off = aside(g, 'offer.4');
+      await steady(g, { talk: off, label: 'Left and right: hold his stare', sec: 3.5, width: 0.16, onStep: (p, on) => g.grade({ vignette: on ? 0.3 : 0.7 }) });
+      g.grade({ vignette: 0 }); await off;
       await scene(g, () => cover(g, ['offer.5'], tight, { pair: [neo, sm] }), { keep: true });
       tight.neo(neo, sm, 0, 3);
       if (await reply(g, [['defy.1', 0, 'Make a counteroffer'], ['accept.1', 1]])) await scene(g, () => cover(g, ['accept.2', 'accept.3'], tight, { pair: [neo, sm] }), { keep: true });

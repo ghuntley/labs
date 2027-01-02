@@ -1,5 +1,5 @@
 import lines from './lines/metacortex.js';
-import { clipOr, begin, hold, q, hero, scene, seat, stand, npc, shot, shotOn, cover, reply, explore, qte, cut, reveal, chatter, follow, drive, clamp, lerp, diff, camSet } from './lib.js';
+import { clipOr, begin, hold, q, hero, scene, seat, stand, npc, shot, shotOn, cover, reply, explore, qte, cut, reveal, chatter, follow, drive, clamp, lerp, diff, camSet, aside, hush } from './lib.js';
 import { overlay, holdFill, sign, ledge, lookAround, steady } from './play.js';
 import { sneak } from './stealth.js';
 import { CELLS, NEO_CELL, HIDE_CELL, HIDE2_CELL, LEDGE, cellSpot } from './sets/office.js';
@@ -38,10 +38,10 @@ export default {
         await cover(g, ['boss.1', 'boss.2'], { '*': () => {} }, { pair: [neo, boss] });
         await cover(g, ['boss.3'], map, { pair: [neo, boss] });
       }, { keep: true });
-      g.say('boss.4', { wait: false });
+      const lect = aside(g, 'boss.4');
       shot(g, [-15.3, 1.75, -7.9], [-16, 1.3, -11], { fov: 50 });
-      await steady(g, { label: 'Left and right: keep your eyes on the boss, not the window washers', sec: 3, width: 0.2 });
-      await g.until(() => !g.line, 6);
+      await steady(g, { talk: lect, label: 'Left and right: keep your eyes on the boss, not the window washers', sec: 3, width: 0.2 });
+      await lect;
       await scene(g, () => cover(g, ['boss.5'], map, { pair: [neo, boss] }), { keep: true });
       map.neo(neo, boss, 0, 3);
       if (await reply(g, [['yes.1', 0], ['yes2.1', 1]], { key: 'cheeky' })) await scene(g, () => cover(g, ['yes2.2'], map, { pair: [neo, boss] }), { keep: true });
@@ -97,7 +97,7 @@ export default {
       st.guards = [sm, br, jo, c1, c2].map(a => a.id);
       await scene(g, async () => { shot(g, [1.5, 2.9, -2.6], [1.5, 0, -3.2], { fov: 60, dur: 8, to: { roll: 0.3 } }); await g.talk(['rise.3', 'rise.4'], { cam: false }); }, { keep: true });
       const cell = i => [CELLS[i].x, 0, CELLS[i].z];
-      const leg = async o => { const r = await sneak(g, neo, { warnLine: 'warn.1', r: 0.7, ...o }); if (r === 'caught') { g.say('spotted.1', { actor: 'cop1', wait: false }); g.sfx('sting'); await g.wait(1.1); await g.fail('They saw you. Wait for Morpheus and stay behind the partitions.'); } };
+      const leg = async o => { const r = await sneak(g, neo, { warnLine: 'warn.1', r: 0.7, ...o }); if (r === 'caught') { g.endLine(); /* the attempt is over: the shout cuts across the call */ const seen = aside(g, 'spotted.1', { actor: 'cop1', gap: 0 }); g.sfx('sting'); g.control('none'); await g.all(g.wait(1.1), seen); await g.fail('They saw you. Wait for Morpheus and stay behind the partitions.'); } };
       const sp = g.quick ? 4 : 1;
       // 1. Across the aisle while the agents come up the west cross-aisle.
       const G1 = [{ a: sm, path: [[-4, -1.2, 0.8, PI / 2], [1.0, -1.2], [1.0, -3.2, 99, PI]], speed: 1.6 * sp, delay: 2.5 }, { a: br, path: [[-4.3, -1.4, 1.2, PI / 2], [2.2, -1.4], [2.2, -3.2, 99, PI]], speed: 1.6 * sp, delay: 3 }, { a: jo, path: [[-4, -1], [-8, -1, 99, -PI / 2]], speed: 1.6 * sp, delay: 3.5 },
@@ -111,7 +111,7 @@ export default {
       c2.place([12.8, 0, -7, PI]);
       const G3 = [{ a: c2, path: [[12.8, -10.8, 1.5, -PI / 2], [12.8, -1, 6, 0]], loop: true, speed: 1.9 * sp, scan: 0.2 }, ...G2.slice(0, 4).map(rest)];
       await leg({ goal: [16, 0, -9.5], via: [[9.5, -9.5], [13, -9.5]], text: 'Slip behind the officer into the corner office', guards: G3, waitLine: 'guide4.1', goLine: 'guide5.1', waitFor: () => c2.pos[2] > -8.5 && Math.cos(c2.yaw) > 0.5, maxWait: 20, safe: [cell(HIDE2_CELL)] });
-      g.prop('officedoor').to({ state: 0 }, 0.5); g.sfx('door_close'); await hold(g, 0.6);
+      g.prop('officedoor').to({ state: 0 }, 0.5); g.sfx('door_close'); await hold(g, 0.6); await hush(g, true);
     } },
 
     { id: 'office', title: 'Two ways out', film: [918, 960], set: 'awk-office', async run(g) {
@@ -119,9 +119,11 @@ export default {
       const neo = onPhone(hero(g, 'neo:office', [15.6, 0, -9.5, PI / 2])); neo.pose('phone_talk');
       await scene(g, async () => { g.cam.frame(neo, 'medium', { angle: 0.5 }); await g.say('office.1'); await shot(g, [19, 1.6, -9], [21, 1.5, -9], { fov: 45, dur: q(g, 0.8), to: { pos: [21.5, 1.8, -9], look: [21.9, 1.5, 4.5] } }); await hold(g, 1); }, { keep: true });
       g.cam.frame(neo, 'close'); await reply(g, [['officeask.1', 0], ['officeask2.1', 1]]);
-      follow(g); chatter(g, 'office2');
+      // Neo can cross the office while Morpheus answers; the latch is offered once he has said what to do.
+      follow(g); const guide = chatter(g, 'office2');
+      g.objective('Open the window', 'window'); await guide;
       await g.interact('window', 'Open the window', { text: 'Open the window', r: 1.5 });
-      g.endLine(); g.sfx('door_open'); await g.prop('window').to({ state: 1 }, 0.8); g.ambience('wind_high'); g.fx('paper_burst', { pos: [17, 1, -7.2] });
+      g.sfx('door_open'); await g.prop('window').to({ state: 1 }, 0.8); g.ambience('wind_high'); g.fx('paper_burst', { pos: [17, 1, -7.2] });
       await scene(g, async () => {
         neo.place('window');
         await cover(g, 'window', { '*': [(a, o, i, d) => shot(g, [17, 1.7, -10.8], [19.5, 1.5, -9], { fov: 40, dur: d }), (a, o, i, d) => shot(g, [21.2, 1.7, -8.6], [19.3, 1.65, -9], { fov: 35, dur: d })] });
@@ -152,11 +154,11 @@ export default {
       await scene(g, async () => {
         g.sfx('whoosh_heavy'); g.shake(0.6); neo.roll = 0; neo.anim('stumble'); neo.hold(null, 'handL');
         const cell = g.prop('cell').set({ pos: [21.2, 1.8, z], visible: true });
-        g.say('gust.1', { wait: false });
+        const lost = aside(g, 'gust.1');
         g.cam.drive(c => { c.pos = [22.4, 3, z + 0.4]; c.look = [cell.pos[0], cell.pos[1], cell.pos[2]]; c.fov = 50; c.roll = 0; });
         await g.tween(q(g, 2.4), u => { cell.pos = [21.4 + u, 1.8 - 90 * u * u, z]; cell.rot = [u * 20, u * 9, 0]; }, t => t);
         cell.show(false); neo.pose('cower');
-        shot(g, [22.2, 1.2, z + 1.2], [20.8, 1.7, z], { fov: 40 }); await g.say('giveup.1'); await g.fadeOut(q(g, 0.5));
+        shot(g, [22.2, 1.2, z + 1.2], [20.8, 1.7, z], { fov: 40 }); await lost; await g.say('giveup.1'); await g.fadeOut(q(g, 0.5));
       }, { keep: true });
     } },
 

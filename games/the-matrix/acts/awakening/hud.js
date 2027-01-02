@@ -288,7 +288,7 @@ export const DRAW = {
       if (on) { c.strokeStyle = '#fff'; c.lineWidth = 4; c.beginPath(); c.arc(x, y, u * 0.65, -Math.PI / 2, -Math.PI / 2 + 6.283 * Math.max(0.02, s.p)); c.stroke(); }
       flat(c); c.textAlign = 'center'; sans(c, u * 0.3, 700); c.fillStyle = '#fff'; c.fillText(name, x, y + u * 1.05); sans(c, u * 0.22, 400); c.fillText(side, x, y + u * 1.4);
     }
-    c.globalAlpha = 1; caption(c, w, h, s.label, 0.12);
+    c.globalAlpha = 1; if (!s.wait) caption(c, w, h, s.label, 0.12);
   },
   look(c, w, h, s) {
     const u = unit(w, h); c.strokeStyle = s.on ? G : 'rgba(255,255,255,0.7)'; c.lineWidth = 2; c.beginPath(); c.arc(w / 2, h / 2, u * (s.on ? 0.3 : 0.18), 0, 7); c.stroke();

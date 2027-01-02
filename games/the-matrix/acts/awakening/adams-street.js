@@ -1,5 +1,5 @@
 import lines from './lines/adams-street.js';
-import { begin, hold, q, hero, scene, seat, stand, npc, shot, shotOn, cover, reply, explore, qte, cut, reveal, chatter, bark, follow, drive, ride, onProp, lerp, clamp, camSet, thunder } from './lib.js';
+import { begin, hold, q, hero, scene, seat, stand, npc, shot, shotOn, cover, reply, explore, qte, cut, reveal, chatter, follow, drive, ride, onProp, lerp, clamp, camSet, thunder } from './lib.js';
 import { overlay, holdFill, extract, lookAround } from './play.js';
 import { SEATS } from './sets/bridge.js';
 
@@ -45,11 +45,12 @@ export default {
       const neo = hero(g, 'neo:casual', 'start', { outdoor: true }); neo.effect('wet', 1);
       const w = npc(g, 'watcher', 'civilian:old', 'watcher', { seed: 9 }); w.look(neo); w.turn(neo);
       await scene(g, async () => { reveal(g, 0.8); thunder(g); neo.show(false); await shot(g, [0, 1.2, 12], [0, 2.5, -16], { fov: 55, dur: q(g, 3), to: { pos: [0, 1.4, 9] } }); }); neo.show();
-      chatter(g, [1, 'street.1']);
+      const mutter = chatter(g, [1, 'street.1']);
       await explore(g, { at: 'wait', label: 'Wait under the bridge', text: 'Wait under the Adams Street bridge', r: 2.5, autoExtras: 0 }, {
         watcher: { at: [4, 0, 40], label: 'Look at the stranger', text: 'When you look again, the doorway is empty.', r: 3, fn: () => { w.show(false); g.sfx('glitch', { vol: 0.4 }); } },
         alley: { at: [-8, 0, 30], label: 'Look up at the windows', line: 'street2', r: 2 },
       });
+      await mutter.cancel();
       const car = g.prop('car');
       await scene(g, async () => {
         neo.place('wait'); g.control('none'); st.lights = 1; g.sfx('engine');
@@ -103,12 +104,13 @@ export default {
         await cover(g, ['lights.3', 'lights.4'], { neo: map.wide, trinity: map.trinity });
       }, { keep: true });
       C.cam([0.35, 1.45, -0.25], [-0.3, 0.85, -0.9], 58);
-      g.say('hunt.1', { wait: false });
+      const calls = chatter(g, ['hunt.1'], { gap: 0.1 });
       let zap = 0;
-      await extract(g, { onMove: () => g.say('moving.1', { wait: false }), onLose: () => chatter(g, ['lose.1', 'nolose.1']),
+      await extract(g, { talk: calls, onMove: () => calls.push('moving.1'), onLose: () => calls.swap(['lose.1', 'nolose.1']),
         onStep: (s, pull, dt) => { st.pull = s.p; st.needle = s.needle; st.pulling = pull; ex.pos = P(-0.33, 0.82 + s.cy * 0.07, -0.86 + s.cx * 0.07); ex.rot = [0.35, -2.1, 0]; neo.emote(pull ? 'pain' : 'fear', 0.5 + s.p * 0.5); zap -= dt; if (pull && zap <= 0) { zap = 0.8; g.sfx('servo', { vol: 0.3 }); } } });
+      st.pulling = false; await calls.cancel();
       await scene(g, async () => {
-        st.pulling = false; map.wide(); await g.say('clear.1'); g.sfx('zap'); g.flash(0.5); g.shake(0.6); g.fx('electric', { pos: [...ex.pos], kind: 'body', actor: neo });
+        map.wide(); await g.say('clear.1'); g.sfx('zap'); g.flash(0.5); g.shake(0.6); g.fx('electric', { pos: [...ex.pos], kind: 'body', actor: neo });
         neo.anim('spasm'); st.flicker = 1; await hold(g, 1.2); st.flicker = 0; g.sfx('goo');
       }, { keep: true });
     } },

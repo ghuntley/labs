@@ -32,7 +32,7 @@ export function bodyPoint(a, part = 'eyes') {
     up = e[0] * k + (b.startsWith('sit') && seat !== undefined ? seat - 0.45 : 0); f = e[1] * k;
   }
   const lying = b.startsWith('lie') || /^(dead|down)/.test(b);
-  const off = { eyes: [0, 0, 0], mouth: [0, -0.07, 0.01], chest: [0, -0.4, -0.06], belly: [0, -0.62, -0.05], hips: [0, -0.72, -0.08], body: [0, -0.75, -0.05], handR: [0.22, -0.6, 0.1], handL: [-0.22, -0.6, 0.1], hands: [0, -0.6, 0.15], shoulderL: [-0.18, -0.25, -0.12], shoulderR: [0.18, -0.25, -0.12], feet: [0, -1.6, 0] }[part] || [0, 0, 0];
+  const off = { eyes: [0, 0, 0], mouth: [0, -0.07, 0.01], chest: [0, -0.4, -0.06], belly: [0, -0.62, -0.05], hips: [0, -0.72, -0.08], body: [0, -0.75, -0.05], handR: [0.22, -0.6, 0.1], handL: [-0.22, -0.6, 0.1], hands: [0, -0.6, 0.15], shoulderL: [-0.18, -0.25, -0.12], bladeL: [-0.12, -0.3, -0.2], shoulderR: [0.18, -0.25, -0.12], feet: [0, -1.6, 0] }[part] || [0, 0, 0];
   if (part.startsWith('hand') && a.ik?.[part]) { const t = a.ik[part]; return [...(t.pos || t)]; }
   if (lying) return local(a.pos, a.yaw, off[0] * k, up + (part === 'eyes' ? 0 : -0.08), f - off[1] * k);
   return local(a.pos, a.yaw, off[0] * k, Math.max(0.1, up + off[1] * k), f + off[2] * k);

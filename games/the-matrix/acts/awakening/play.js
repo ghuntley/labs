@@ -1,5 +1,5 @@
 // Bespoke mechanics for act 1. Each has an autopilot and works with a stick and one button.
-import { A, clamp, damp, lerp, diff, pressed, held, sfx, group, hold, q, bodyPoint } from './lib.js';
+import { A, clamp, damp, lerp, diff, pressed, held, sfx, q, bodyPoint, chatter } from './lib.js';
 import { norm, sub, cross, dot } from '../../core/util.js';
 import { DRAW, SCREENS, device } from './hud.js';
 
@@ -9,6 +9,13 @@ const act = (g, def) => { if (def.state?.draw) def.state.draw = painter(def.stat
 // Mouse or stick look as an extra nudge.
 const lx = inp => inp.lookX * 0.6, ly = inp => -inp.lookY * 0.6;
 const K = g => (g.quick ? 8 : 1);
+// Advance a meter that runs under dialogue (o.talk, a chatter handle). It slows to fill as the speech ends,
+// and never completes before it, so a quick player is not left waiting on a frozen frame.
+function fill(g, talk, v, rate, dt, span = 1) {
+  if (!talk || talk.over || g.quick) return Math.min(1, v + rate * dt);
+  const left = Math.max(0.05, talk.left), want = (span - v) / left;
+  return Math.min(0.98, v + clamp(want, rate * A.talkPaceMin, rate) * dt);
+}
 
 // Tune a cursor into a drifting band to lock each digit of the trace.
 export function trace(g, o = {}) {
@@ -47,13 +54,13 @@ export function possessed(g, msg, label = 'Press any key to break out') {
   });
 }
 
-// Hold a button to fill a meter. o: {label, sec, onStep(v), drain}
+// Hold a button to fill a meter. o: {label, sec, onStep(v), drain, talk}
 export function holdFill(g, o) {
   return act(g, { kind: 'hold', state: { v: 0, label: o.label, color: o.color, draw: DRAW.meter },
     update(s, dt, g, inp) {
       const on = held(inp);
       if (on && !s.was) g.sfx(o.sfx || 'click'); s.was = on;
-      s.v = clamp(s.v + (on ? dt / ((o.sec || 1.5) * diff(g, 0.7, 1, 1.2)) * K(g) : -dt * (o.drain ?? 0.4)), 0, 1);
+      s.v = on ? fill(g, o.talk, s.v, K(g) / ((o.sec || 1.5) * diff(g, 0.7, 1, 1.2)), dt) : Math.max(0, s.v - dt * (o.drain ?? 0.4));
       o.onStep?.(s.v, on, dt);
       if (s.v >= 1) return true;
     },
@@ -61,14 +68,14 @@ export function holdFill(g, o) {
   });
 }
 
-// Keep a needle inside a moving band. o: {label, sec, width, onStep}
+// Keep a needle inside a moving band. o: {label, sec, width, onStep, talk}
 export function steady(g, o) {
   const w = (o.width || 0.14) * diff(g, 1.5, 1, 0.8);
   return act(g, { kind: 'steady', state: { v: 0.5, c: 0.5, p: 0, lo: 0.4, hi: 0.6, label: o.label, draw: DRAW.meter },
     update(s, dt, g, inp) {
       s.c = 0.5 + 0.28 * Math.sin(s.t * 0.8) + 0.08 * Math.sin(s.t * 2.1); s.lo = s.c - w; s.hi = s.c + w;
       s.v = clamp(s.v + (inp.mx || inp.my) * 0.9 * dt + lx(inp) * 0.5 + Math.sin(s.t * 3.3) * 0.08 * dt, 0, 1);
-      const on = Math.abs(s.v - s.c) < w; s.p = clamp(s.p + (on ? dt / (o.sec || 4) * K(g) : -dt * 0.05), 0, 1);
+      const on = Math.abs(s.v - s.c) < w; s.p = on ? fill(g, o.talk, s.p, K(g) / (o.sec || 4), dt) : Math.max(0, s.p - dt * 0.05);
       o.onStep?.(s.p, on, s.v);
       if (s.p >= 1) { g.sfx('success'); g.score(100); return true; }
     },
@@ -109,8 +116,8 @@ export function lookAround(g, eye, yaw0, targets, o = {}) {
       // After a while, point the way.
       s.hint = !t && s.left[0] && s.t > A.lookHintSec ? -Math.sign(wrapA(aim(s.left[0])[0] - s.yaw)) : 0;
       if (t) { s.p += dt / (o.dwell || 0.8) * K(g); if (pressed(inp)) s.p = 1; if (s.p >= 1) { s.left.splice(s.left.indexOf(t), 1); s.found++; s.p = 0; g.sfx('ui_ok'); g.score(50); t.fn?.(g); } }
-      if (s.found >= need) return s.found;
-      if (o.timeout && s.t > o.timeout * (g.quick ? 0.1 : 1)) return s.found || 'none';
+      const full = s.found >= need, late = o.timeout && s.t > o.timeout * (g.quick ? 0.1 : 1);
+      if (full || late) { if (o.talk && !o.talk.over) { s.label = ''; s.hint = 0; return; } return s.found || 'none'; }
     },
     bot(s, inp) { const t = s.left[0]; if (!t) return; const [y, p] = aim(t); inp.mx = clamp(-wrapA(y - s.yaw) * 4, -1, 1); inp.my = clamp((p - s.pitch) * 4, -1, 1); },
   });
@@ -161,18 +168,22 @@ export function extract(g, o = {}) {
       if (!s.phase) {
         s.cx = clamp(s.cx + inp.mx * A.huntCursor * dt + lx(inp) * 2, -0.95, 0.95); s.cy = clamp(s.cy + inp.my * A.huntCursor * dt + ly(inp) * 2, -0.95, 0.95);
         const d = Math.hypot(s.cx - s.bx, s.cy - s.by); s.on = d < r;
-        const flee = s.p > 0.45; if (flee && !s.said) { s.said = 1; o.onMove?.(); }
+        const flee = s.p > 0.3; if (flee && !s.said) { s.said = 1; o.onMove?.(); }
+        // Once, the bug tears free and dives for the far side.
+        if (s.said === 1 && (s.p > A.huntSlipAt || s.off > 2.5)) { s.said = 2; s.slip = A.huntSlipSec; s.ba = (Math.hypot(s.bx, s.by) > 0.25 ? Math.atan2(-s.by, -s.bx) : s.ba) + (g.rand() - 0.5); g.sfx('zap', { vol: 0.4 }); g.shake(0.2); o.onLose?.(); }
+        s.slip = Math.max(0, (s.slip || 0) - dt);
         s.ba += Math.sin(s.t * 1.7) * 2.2 * dt + Math.sin(s.t * 0.6) * dt;
-        if (flee && s.on) s.ba += Math.sin(Math.atan2(s.by - s.cy, s.bx - s.cx) - s.ba) * 3 * dt;
-        if (Math.hypot(s.bx, s.by) > 0.7) s.ba += Math.sin(Math.atan2(-s.by, -s.bx) - s.ba) * 6 * dt;
-        const sp = A.huntSpeed * (flee ? 0.75 : 0.4) * (s.on && held(inp) ? 0.6 : 1);
+        if (flee && s.on && !s.slip) s.ba += Math.sin(Math.atan2(s.by - s.cy, s.bx - s.cx) - s.ba) * 3 * dt;
+        if (Math.hypot(s.bx, s.by) > 0.7 && !(s.slip > A.huntSlipSec * 0.5)) s.ba += Math.sin(Math.atan2(-s.by, -s.bx) - s.ba) * 6 * dt;
+        const sp = A.huntSpeed * (s.slip ? 1.8 : (flee ? 0.75 : 0.4) * (s.on && held(inp) ? 0.6 : 1));
         s.bx += Math.cos(s.ba) * sp * dt; s.by += Math.sin(s.ba) * sp * dt;
-        const pull = s.on && (held(inp) || g.difficulty === 0);
-        s.p = clamp(s.p + (pull ? A.huntFillPerSec * dt * K(g) : -A.huntDrainPerSec * dt * (s.p > 0.5 ? 1 : 0.3)), 0, 1);
-        s.off = s.on ? 0 : s.off + dt; if (s.off > 2.5 && s.said === 1) { s.said = 2; o.onLose?.(); }
+        const out = Math.hypot(s.bx, s.by); if (out > 0.9) { s.bx *= 0.9 / out; s.by *= 0.9 / out; }
+        const pull = s.on && !s.slip && (held(inp) || g.difficulty === 0);
+        s.p = pull ? fill(g, o.talk, s.p, A.huntFillPerSec * K(g), dt) : Math.max(0, s.p - A.huntDrainPerSec * dt * (s.slip ? 2 : s.p > 0.5 ? 1 : 0.3));
+        s.off = s.on ? 0 : s.off + dt;
         s.needle = damp(s.needle, 0.1 + s.p * 0.7 + (pull ? 0.1 : 0), 6, dt);
         o.onStep?.(s, pull, dt);
-        if (s.p >= 1) { s.phase = 1; s.t1 = s.t; s.label = 'Press {interact} when the needle hits the red'; g.sfx('qte_ready'); g.input.release('interact'); if (s.said < 2) o.onLose?.(); }
+        if (s.p >= 1) { s.phase = 1; s.t1 = s.t; s.label = 'Press {interact} when the needle hits the red'; g.sfx('qte_ready'); g.input.release('interact'); }
         return;
       }
       s.needle = 0.5 + 0.5 * Math.sin((s.t - s.t1) * A.shockSweep * 3);
@@ -194,7 +205,8 @@ export function signalLock(g, o = {}) {
     update(s, dt, g, inp) {
       s.cur = clamp(s.cur + (inp.mx || inp.my) * 0.7 * dt + lx(inp) * 0.5, 0, 1); s.target = T[s.stage] + Math.sin(s.t * 1.1) * 0.06 * (s.stage + 1) * 0.6;
       s.on = Math.abs(s.cur - s.target) < band * 0.6;
-      s.p = clamp(s.p + (s.on ? A.lockFillPerSec * 1.6 * dt * K(g) : -A.lockDrainPerSec * dt), 0, 1);
+      const rate = A.lockFillPerSec * 1.6 * K(g);
+      s.p = s.on ? fill(g, o.talk, s.p, rate, dt, s.stages - s.stage) : Math.max(0, s.p - A.lockDrainPerSec * dt);
       o.onStep?.((s.stage + s.p) / s.stages);
       if (s.p >= 1) { g.sfx('beep', { rate: 1 + s.stage * 0.2 }); o.onStage?.(s.stage); s.stage++; s.p = 0; if (s.stage >= s.stages) return true; }
     },
@@ -208,8 +220,10 @@ export function pills(g, o = {}) {
     update(s, dt, g, inp) {
       s.acc = clamp(damp(s.acc || 0, 0, 2, dt) + inp.lookX, -0.4, 0.4); let d = inp.mx > 0.4 ? 1 : inp.mx < -0.4 ? -1 : 0; if (!d && s.t > 0.4 && Math.abs(s.acc) > 0.25) { d = Math.sign(s.acc); s.acc = 0; }
       if (d && d !== s.sel) { s.sel = d; s.p = 0; g.sfx('ui_move'); }
-      if (pressed(inp) && !s.sel) g.sfx('ui_error');
-      s.p = clamp(s.p + (s.sel && held(inp) ? dt / A.pillHoldSec * K(g) : -dt * 2), 0, 1);
+      // The player may weigh both pills while he speaks; taking one waits until he has finished.
+      const wait = !!o.talk && !o.talk.over; s.wait = wait;
+      if (pressed(inp) && !s.sel && !wait) g.sfx('ui_error');
+      s.p = clamp(s.p + (s.sel && !wait && held(inp) ? dt / A.pillHoldSec * K(g) : -dt * 2), 0, 1);
       o.onStep?.(s.sel, s.p);
       if (s.p >= 1) return s.sel > 0 ? 'red' : 'blue';
     },
@@ -266,14 +280,12 @@ const eyeCam = (g, s, eye) => g.cam.drive(c => { const e = typeof eye === 'funct
 // point of interest notices it. Never blocks: it ends when the lines do.
 // o: { eye, at (initial target), lines, spots:[{at, label, text, fn, r}], fov, limit, label, onLine(id, i), min }
 export async function attend(g, o) {
-  const ids = typeof o.lines === 'string' ? group(g, o.lines) : o.lines || [];
   const E = () => (typeof o.eye === 'function' ? o.eye() : o.eye);
   const [y0, p0] = aimAt(E(), pointOf(g, o.at));
   const spots = (o.spots || []).map(s => ({ ...s, seen: false }));
   const lim = Math.max(o.limit ?? 0.7, ...spots.map(s => Math.abs(wrapA(aimAt(E(), pointOf(g, s.at))[0] - y0)) + 0.15));
-  let done = false, said = 0;
-  g.bg(async () => { for (const id of ids) { if (typeof id === 'function') { await id(g); continue; } if (typeof id === 'number') { await hold(g, id); continue; } o.onLine?.(id, said++); await g.say(id, { gap: g.quick ? 0 : 0.2 }); } done = true; });
-  return act(g, { kind: 'attend', state: { yaw: y0, pitch: p0, fov: o.fov || 50, p: 0, found: 0, total: spots.length, label: o.label || (spots.length ? 'Look around while you listen' : ''), draw: DRAW.attend, note: '', noteT: -9, idle: 0, blend: o.blend },
+  const talk = chatter(g, o.lines || [], { onLine: o.onLine });
+  const r = await act(g, { kind: 'attend', state: { yaw: y0, pitch: p0, fov: o.fov || 50, p: 0, found: 0, total: spots.length, label: o.label || (spots.length ? 'Look around while you listen' : ''), draw: DRAW.attend, note: '', noteT: -9, idle: 0, blend: o.blend },
     init(s) { eyeCam(g, s, E); },
     update(s, dt, g, inp) {
       const mx = -inp.mx * 1.3 * dt - inp.lookX, my = inp.my * 0.9 * dt - inp.lookY;
@@ -287,13 +299,15 @@ export async function attend(g, o) {
       s.on = cur?.label || ''; s.marks = spots.filter(t => !t.seen).map(t => pointOf(g, t.at));
       const hit = pressed(inp);
       if (cur) { s.p += dt / A.attendDwellSec * K(g); if (hit) s.p = 1; if (s.p >= 1) { cur.seen = true; s.found++; s.p = 0; s.note = cur.text || cur.label; s.noteT = s.t; g.sfx('ui_ok', { vol: 0.6 }); g.score(A.noticeScore, 'notice'); g.stats.secrets++; cur.fn?.(g); } }
-      else if (hit && g.line && g.line.t > 0.6 && !g.auto) g.endLine();
+      else if (hit && talk.speaking && g.line.t > 0.6 && !g.auto) talk.skip();
       o.onStep?.(s, dt);
-      if (done && s.t >= q(g, o.min || 0)) return s.found || 'none';
+      if (talk.over && s.t >= q(g, o.min || 0)) return s.found || 'none';
     },
     bot(s, inp) { const t = spots.find(t => !t.seen); const [y, p] = aimAt(E(), pointOf(g, t && s.found < (o.autoSpots ?? 1) ? t.at : o.at)); inp.mx = clamp(-wrapA(y - s.yaw) * 4, -1, 1); inp.my = clamp((p - s.pitch) * 4, -1, 1); },
     end() { g.cam.focusOverride = undefined; },
   });
+  await talk;
+  return r;
 }
 
 // Keep the gaze on a subject while distractions pull it away.
@@ -312,10 +326,10 @@ export function focus(g, o) {
       if (held(inp)) { s.ox = damp(s.ox, 0, 1.5, dt); s.oy = damp(s.oy, 0, 1.5, dt); }
       const [y, p] = aimAt(E(), pointOf(g, o.at)); s.yaw = y + s.ox; s.pitch = p + s.oy;
       s.on = Math.hypot(s.ox, s.oy) < r;
-      s.p = clamp(s.p + (s.on ? dt / (o.sec || 3.5) * K(g) : -dt * 0.04), 0, 1);
+      s.p = s.on ? fill(g, o.talk, s.p, K(g) / (o.sec || 3.5), dt) : Math.max(0, s.p - dt * 0.04);
       s.slip = s.on ? 0 : s.slip + dt; if (s.slip > 1.5 && !s.slipped) { s.slipped = 1; o.onSlip?.(); }
       o.onStep?.(s.p, s.on, s);
-      if (s.p >= 1 || (o.max && s.t > o.max)) { g.sfx('success', { vol: 0.5 }); g.score(75); return true; }
+      if (s.p >= 1 || (o.max && s.t > o.max && (!o.talk || o.talk.over))) { g.sfx('success', { vol: 0.5 }); g.score(75); return true; }
     },
     bot(s, inp) { inp.mx = clamp(s.ox * 12, -1, 1); inp.my = clamp(-s.oy * 12, -1, 1); },
   });

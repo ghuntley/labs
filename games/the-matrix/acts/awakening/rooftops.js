@@ -1,5 +1,5 @@
 import lines from './lines/rooftops.js';
-import { A, frame, begin, hold, q, hero, scene, seat, stand, npc, shot, cover, qte, reveal, bark, drive, follow, diff, clamp, lerp, scrub, mood, sfx } from './lib.js';
+import { A, frame, begin, hold, q, hero, scene, seat, stand, npc, shot, cover, qte, reveal, drive, follow, diff, clamp, lerp, scrub, mood, sfx, chatter, aside } from './lib.js';
 import { overlay, climb, lookAround, struggle, timing, spots } from './play.js';
 import { chase } from './run.js';
 import { ROUTE, ESCAPE, STAIR, GROUND } from './sets/roofs.js';
@@ -28,11 +28,11 @@ export default {
       }, { cam: { yaw: Math.PI } });
       tr.emote('focus'); tr.turn(Math.PI, true); C.forEach(c => c.show());
       C.forEach((c, i) => c.run([i ? 0.5 : -0.5, 0, -10], { speed: 4 })); br.run([0, 0, -9], { speed: 4.5 });
-      g.after(0.6, () => g.say('escape.1', { wait: false }));
+      const cry = aside(g, 'escape.1');
       await g.reach('window', { text: 'Run for the window', r: 2.2 });
       await qte(g, { action: 'jump', label: 'Through the window', slow: 0.4, window: 1.6 });
       g.sfx('whoosh'); g.sfx('wood_break', { vol: 0.5 });
-      await g.fadeOut(q(g, 0.2));
+      await g.fadeOut(q(g, 0.2)); await cry;
       await g.stage('awk-roofs', { fadeIn: false }); const st = start(g);
       const t2 = hero(g, 'trinity', 'escape', { ...OUT, control: 'none' }); t2.mode = 'fixed';
       const sm = npc(g, 'smith', 'smith', 'alley', { mode: 'fixed' }); sm.look(t2);
@@ -63,18 +63,18 @@ export default {
         frame(g, C[0], 'ms', { at: [-92.3, 1.6, 12.6], h: 1.6, x: -0.2 }); await g.say('chase.1');
       });
       tr.place([-88, 1, 12, Math.PI / 2]);
-      let n = 0; g.after(6, () => bark(g, 'chase.2')); g.after(16, () => g.say('chaser.1', { wait: false }));
+      let n = 0; const cries = chatter(g, []); g.after(6, () => cries.over && cries.push('chase.2')); g.after(16, () => cries.push('chaser.1'));
       g.hint('{jump} at a roof edge leaps the gap. Jump late for a perfect leap. {attack} fires back, {dodge} evades.', 7); tr.hold('pistol');
       const r = await chase(g, tr, { route: [...ROUTE.slice(0, 16), [4, 0, 132]], text: 'Outrun the Agent', shoot: true, fireBack: true, r: 4,
         chasers: [{ a: br }, { a: C[0], off: 1.2, lag: 3 }, { a: C[1], off: -1.2, lag: 5 }, { a: C[2], off: 0.5, lag: 8 }],
-        onLeap: m => { if (n++ === 0) g.say('chase.3', { wait: false }); if (m.perfect) g.slowmo(0.6, 0.25); } });
-      g.vars.perfectLeaps = r.perfect;
+        onLeap: m => { if (n++ === 0) cries.push('chase.3'); if (m.perfect) g.slowmo(0.6, 0.25); } });
+      g.vars.perfectLeaps = r.perfect; g.control('none'); await cries.cancel();
     } },
 
     { id: 'leap', title: 'The impossible leap', film: [274, 288], set: 'awk-roofs', async run(g) {
       const st = start(g); g.music('chase', { level: 1 });
       const tr = hero(g, 'trinity', 'r4', OUT), C = [1, 2, 3].map(i => armed(g, 'cop' + i, [2 + i * 1.5, 0, 121, 0], i));
-      g.say('gap.1', { wait: false });
+      const boast = aside(g, 'gap.1');
       await chase(g, tr, { route: [[4, 0, 122], [4, 0, 146]], text: 'Sprint for the edge', leaps: false, r: 3, onTick: s => { C.forEach((c, i) => { if (!c.goal && s.t < 0.1) c.run([2 + i * 1.5, 0, 140], { speed: 6 }); }); } });
       await qte(g, { action: 'jump', label: 'Leap the chasm', slow: 0.4 });
       tr.place([4, 0, 149.5, 0]);
@@ -94,7 +94,7 @@ export default {
         await br.run([4, 0, 149.6], { speed: 9, direct: true });
         br.anim('leap', { dur: 1.8, hold: true }); shot(g, [-12, 3, 159], [4, 0, 159], { fov: 55, track: br, aperture: 0 });
         await g.leap(br, [4, -3, 170.5], 1.8, { arc: 4.5 }); br.anim('roll'); g.sfx('land_hard', { pos: br.pos });
-        frame(g, C[1], 'ms', { ang: 25, el: -8, clip: false, h: 1.3 }); C.forEach(c => c.emote('surprise')); await g.say('leap.1');
+        await boast; frame(g, C[1], 'ms', { ang: 25, el: -8, clip: false, h: 1.3 }); C.forEach(c => c.emote('surprise')); await g.say('leap.1');
       });
     } },
 
@@ -148,10 +148,10 @@ export default {
       tr.pose('idle'); const up = scrub(tr, 'get_up');
       await struggle(g, { label: 'Force yourself up. Alternate left and right, or tap {interact}', need: 9, sfx: 'cloth', color: '#e8c9a0', onPush: () => g.shake(0.08),
         onStep: v => { up(v * 0.75); g.grade({ vignette: 0.8 - v * 0.6, desat: 0.5 * (1 - v) }); } });
-      g.say('stair.2', { wait: false }); g.grade({ vignette: 0, desat: 0 }); tr.emote('focus');
+      const up2 = aside(g, 'stair.2'); g.grade({ vignette: 0, desat: 0 }); tr.emote('focus');
       if (tr.act) tr.act.speed = 1.2; await g.wait(0.5);
       stand(tr); g.control('walk'); follow(g, { snap: true, yaw: 0 });
-      await g.reach('stair_exit', { text: 'Down to the street', r: 1.2 }); await g.fadeOut(q(g, 0.3));
+      await g.reach('stair_exit', { text: 'Down to the street', r: 1.2 }); await up2; await g.fadeOut(q(g, 0.3));
     } },
 
     { id: 'booth', title: 'Wells and Lake', film: [327, 351], set: 'awk-booth', async run(g) {

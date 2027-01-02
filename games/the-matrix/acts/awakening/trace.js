@@ -1,5 +1,5 @@
 import lines from './lines/trace.js';
-import { frame, cov, range, bodyPoint, paired, travelAt, mood, lerp, clipOr, begin, hold, q, hero, scene, seat, npc, shot, cover, reply, explore, qte, reveal, impact, fire, drive, follow, local, dist2, yawTo, clamp } from './lib.js';
+import { frame, cov, range, bodyPoint, paired, travelAt, mood, lerp, clipOr, begin, hold, q, hero, scene, seat, npc, shot, cover, reply, explore, qte, reveal, impact, fire, drive, follow, local, dist2, yawTo, clamp, chatter, aside } from './lib.js';
 import { overlay, trace, holdFill, breathe, attend, swipe } from './play.js';
 
 const NIGHT = { variant: 'night' };
@@ -54,14 +54,13 @@ export default {
       });
       g.screen(null);
       // The tapped call runs under the trace; whatever is left plays over the resolved number.
-      const call = range('call', 3, 10); let said = 0, done = false;
-      g.bg(async () => { while (said < call.length && !done) { await g.say(call[said++], { gap: 0.25 }); } });
+      const call = range('call', 3, 10), wire = chatter(g, call, { gap: 0.25 });
       await trace(g, { onLock: v => { st.lock = v; } });
-      done = true;
+      wire.cancel();
       await scene(g, async () => {
         overlay(g, 'term', { lines: ['312-555-0690', 'TRACE COMPLETE', 'origin: room 303'], cps: 40, big: true, zoom: 0.012 });
-        g.sfx('click'); await g.until(() => !g.line, 6);
-        await g.talk([...call.slice(Math.max(said, 4)), 'heard.1', 'heard.2', 'heard.3', 'heard.4', 'heard.5'], { cam: false, gap: 0.12 }); g.sfx('phone_hangup');
+        g.sfx('click'); await wire;
+        await g.talk([...call.slice(Math.max(wire.said.length, 4)), 'heard.1', 'heard.2', 'heard.3', 'heard.4', 'heard.5'], { cam: false, gap: 0.12 }); g.sfx('phone_hangup');
         st.mode = 'tunnel'; g.sfx('riser'); g.music('tension', { level: 0.6 });
         overlay(g, 'zero', { dur: 2.2 }); shot(g, [0, 4.5, -16], [0, 4.5, 100], { fov: 60, aperture: 0, dur: 2.2, to: { pos: [0, 4.5, -3] }, ease: t => t * t });
         await hold(g, 2.2); g.screen(null); g.sfx('whoosh_cine');
@@ -91,7 +90,7 @@ export default {
         frame(g, C[0], 'ms', { ang: 150, el: 4, x: -0.45, h: 1.3, light: { key: 0.1, rim: 1.5 } });
         await hold(g, 0.5); C[0].anim('kick_door'); await g.wait(0.33);
         g.sfx('door_kick'); g.fx('splinters', { pos: [1.4, 1.2, out[2]], dir: [1, 0, 0] }); g.fx('dust', { pos: [1.6, 1.2, out[2]] }); g.shake(0.5); openDoor(g);
-        g.say('breach.1', { wait: false });
+        const shout = aside(g, 'breach.1');
         C.forEach((c, i) => { g.after(i * 0.35, () => c.run(['door_in', P[i]], { speed: 4.5, timeout: 4 }).then(() => c.turn(tr))); });
         // From the doorway: Trinity small in the pool of torchlight.
         const d = g.anchor('desk');
@@ -100,7 +99,7 @@ export default {
         await hold(g, 2.3);
         C.forEach((c, i) => { c.place(P[i]); c.turn(tr, true); }); st.aim = {};
         g.cam.handheld = 1.2;
-        frame(g, C[1], 'mcu', { from: tr, ang: 25, el: -8, x: -0.2, dur: 2, push: 0.12, light: { key: 0.8, ang: 20, el: -10 } }); await g.say('breach.2');
+        frame(g, C[1], 'mcu', { from: tr, ang: 25, el: -8, x: -0.2, dur: 2, push: 0.12, light: { key: 0.8, ang: 20, el: -10 } }); await shout; await g.say('breach.2');
         g.cam.handheld = 0;
       }, { keep: true });
       // Seen across the desk, her face rises over the laptop with the torches burning behind her.
@@ -149,8 +148,8 @@ export default {
         await cover(g, ['street.1', 'street.2'], map, { pair: [sm, lt] });
       }, { keep: true });
       // Read the man before answering him.
-      sm.show(false); g.bg(() => g.say('street.3', { vo: true }));
-      await attend(g, { eye: [1.7, 1.75, 7.9], at: lt, fov: 45, lines: [2.2, 'street.4'], min: 6, label: 'Size up the lieutenant and his men', spots: [
+      sm.show(false);
+      await attend(g, { eye: [1.7, 1.75, 7.9], at: lt, fov: 45, lines: ['street.3', 'street.4'], min: 6, label: 'Size up the lieutenant and his men', spots: [
         { at: C[3], label: 'The officer behind him', text: 'Young. Nervous. His hand keeps drifting to his holster.', fn: () => C[3].look(null) },
         { at: [-6.5, 1.6, 4.4], label: 'The cruisers', text: 'Four cars. Far too much noise for one woman.' },
         { at: C[2], label: 'Another officer', text: 'Twenty years on the force between them. None of it will help.' },
@@ -226,7 +225,7 @@ export default {
       C[1].place(inRoom(R, 0.45, 0.55)); C[2].place(inRoom(R, 0.7, 0.6)); C[3].place(inRoom(R, 0.25, 0.6)); C.slice(1).forEach(k => k.turn(tr, true));
       shot(g, [mid[0] + 0.5, 1.2, R.n + 4.2], [(w0[0] + w1[0]) / 2, 1.5, R.n], { fov: 55, aperture: 0.1 });
       await qte(g, { action: 'jump', label: 'Run the wall', slow: 0.35 });
-      g.say('fight.1', { wait: false });
+      const cries = aside(g, 'fight.1');
       await g.leap(tr, w0, 0.3, { stay: true }); tr.yaw = Math.PI / 2;
       const wl = authored ? 0 : 0.9; tr.anim('wall_run_l', { dur: 0.8 }); g.sfx('whoosh');
       for (let i = 0; i < 3; i++) g.after(0.15 + i * 0.2, () => { const at = [lerp(w0[0], w1[0], i / 3), 1.6, R.n]; fire(g, C[1 + (i % 2)], at); g.fx('impact', { pos: at, normal: [0, 0, 1], surface: 'wood' }); });
@@ -238,9 +237,9 @@ export default {
       follow(g, { blend: 0.4 });
       await g.fight({ kit: 'awakened', style: 'trinity', damageTaken: 0.6, text: 'Take down the officers', failText: 'The officers overwhelmed Trinity.', barks: false, waves: [
         { foes: [{ type: 'cop_melee', actor: C[1], hp: 70 }, { type: 'cop_melee', actor: C[2], hp: 70, delay: 1.5 }] },
-        { text: 'Take a gun and finish it', foes: [{ type: 'cop', actor: C[3], hp: 80 }], start: () => { g.arm(tr, 'pistol'); g.sfx('cock'); g.say('fight.2', { wait: false }); } },
+        { text: 'Take a gun and finish it', foes: [{ type: 'cop', actor: C[3], hp: 80 }], start: () => { g.arm(tr, 'pistol'); g.sfx('cock'); cries.swap('fight.2'); } },
       ] });
-      g.slowmo(0.3, 0.8); await hold(g, 1.2);
+      g.slowmo(0.3, 0.8); await g.all(hold(g, 1.2), cries.cancel());
     } },
 
     { id: 'exit', title: 'Another way out', film: [201, 226], set: 'hotel', stage: NIGHT, async run(g) {
