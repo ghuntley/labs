@@ -83,16 +83,23 @@ class Reach extends Play {
   auto() { return { act: Math.floor(this.t * 6) !== Math.floor((this.t - 1 / 30) * 6) }; }
 }
 
-// The dash, with narration riding over it.
+// The dash, with narration riding over it. Cramps come round often enough to matter, and the clock is tighter.
 class Run extends Dash {
   static id = 'dash';
-  start() { super.start(); if (this.o.lines) narrate(this, this.o.lines); }
+  start() {
+    super.start(); if (this.o.lines) narrate(this, this.o.lines);
+    if (!this.o.sec) this.sec = this.left = this.easier(Math.ceil(this.len / this.speed * N.dashSlack + N.dashPadSec), 0.6);
+  }
+  tick(dt, inp) {
+    const was = this.crampT; super.tick(dt, inp);
+    if (this.crampT > was) this.crampT = this.easier(N.dashCrampEverySec) * this.r(0.8, 1.2);
+  }
 }
 
 // A slower, dreamier swim so the deep can be taken in.
 class Drift extends Swim {
   static id = 'swim';
-  start() { super.start(); this.airMax /= N.swimPace; this.me.form = 'stroke'; this.own({ remove: () => { this.me.form = null; } }); }
+  start() { super.start(); this.airMax /= N.swimPace; this.me.rate = 0.75; }
   tick(dt, inp) { const a = { ...this.pos }; super.tick(dt, inp); for (const k of ['x', 'y', 'z']) this.pos[k] = lerp(a[k], this.pos[k], N.swimPace); this.place(dt); }
 }
 
@@ -220,14 +227,21 @@ export default chapter({ id: 'method', lines, games: { lay: Lay, reach: Reach, r
       g.flash(0.8);
     } }),
 
-  scene({ id: 'dash', title: 'Salvation at four to one', place: 'Leith Walk', ...STREET, music: 'comic', card: false, me: ['renton', [7.4, 9, PI]], cast: { man: ['hardman', [8.4, -8, -PI / 2], 'arms', { voice: 'man', fixed: true }] }, extra: FOLK,
+  scene({ id: 'dash', title: 'Salvation at four to one', place: 'Leith Walk', ...STREET, music: 'comic', card: false, me: ['renton', [7.4, 11, 0]], cast: { man: ['hardman', [8.4, 58, -PI / 2], 'arms', { voice: 'man', fixed: true }] }, extra: FOLK,
     *run(g) {
       const me = g.me, b = g.who('man');
-      yield g.play('run', { goal: 'Try the snooker club', to: 'snooker', stumble: true, stumbleText: 'Cramp!', meter: 'Pressure', crowd: 6, speed: 5.6, why: 'Too late. Far too late.', lines: 'dreamEnd', barks: { cramp: 'crampBarks', bump: 'streetFolk' } });
-      me.place([7.0, -8, PI / 2], 'nervous');
+      const works = (x, z, ry) => { g.prop('g_barrier', [x, z, ry], { solid: [1.1, 0.25, 1] }); g.prop('cone', [x - 1.3 * Math.cos(ry), z + 1.3 * Math.sin(ry) + 0.6]); g.prop('cone', [x + 1.3 * Math.cos(ry), z - 1.3 * Math.sin(ry) - 0.6]); };
+      works(7.9, 27, 0); works(6.2, 46, 0);
+      yield g.play('run', { goal: 'Try the snooker club', to: 'snooker', stumble: true, stumbleText: 'Cramp!', meter: 'Pressure', crowd: 14, speed: N.dashMps, why: 'Too late. Far too late.', lines: 'dreamEnd', barks: { cramp: 'crampBarks', bump: 'streetFolk' } });
+      me.place([7.0, 58, PI / 2], 'nervous');
       yield cover(g, 'closed2', { man: [camOn(g, b, { a: 0.5, d: 1.5, h: -0.3, fov: 40 }), camOn(g, b, { a: 0.4, d: 1.1, fov: 34 })], renton: camOn(g, me, { a: -0.6, d: 1.3, fov: 38 }) });
       yield over(g, 'bookies', camAt([2.5, 1.8, -24], [9, 2.6, -40], 34, { fovTo: 18, to: [2.8, 1.8, -25], dur: 2.5, dof: 0 }));
-      yield g.play('run', { goal: 'Make it to the bookies', to: 'bookies', stumble: true, stumbleText: 'Cramp!', meter: 'Pressure', crowd: 10, speed: 5.8, why: 'Too late. Far too late.', barks: { cramp: 'crampBarks', bump: 'streetFolk' } });
+      // the pavement ahead is dug up, so it is over the road and back again
+      for (const x of [6.1, 8.0]) g.prop('g_barrier', [x, 20, 0], { solid: [1.1, 0.25, 1] });
+      g.prop('g_bins', [7, 18.5, 0], { solid: [1.25, 0.35, 1] });
+      works(-7.9, 2, 0); works(-6.1, -16, 0);
+      me.face(PI, true);
+      yield g.play('run', { goal: 'Make it to the bookies', to: 'bookies', via: [[-6.8, 26], [-6.8, -24]], onLeg: i => { if (i === 2) g.toast('Back over the road!'); }, stumble: true, stumbleText: 'Cramp!', meter: 'Pressure', crowd: 20, speed: N.dashLongMps, why: 'Too late. Far too late.', lines: 'crampBarks.1', barks: { cramp: 'crampBarks', bump: 'streetFolk' } });
       g.sfx('door');
     } }),
 
@@ -280,7 +294,7 @@ export default chapter({ id: 'method', lines, games: { lay: Lay, reach: Reach, r
       g.music('tense');
       yield cuts(g, 'reach', [camAt([0, 0.5, -2.25], [0, 1.6, -1.35], 60, { dof: 0.2 }), camAt([0.6, 1.2, -2.3], [0, 1.2, -1.5], 50)], { on: { 1: () => me.pose('lean') } });
       glints.forEach(p => p.remove());
-      yield g.play('reach', { goal: 'Get them back', st, weight: 0.5 });
+      yield g.play('reach', { goal: 'Get them back', st, weight: 0 });
       // swallowed whole
       dive(me, 1); st.k = 1;
       g.over('swallowed', { now: true }); g.sfx('flush'); g.sfx('whoosh', 1, 0.5); g.music(null);
@@ -293,10 +307,10 @@ export default chapter({ id: 'method', lines, games: { lay: Lay, reach: Reach, r
   scene({ id: 'deep', title: 'Far below the bookies', place: '', set: 'deep', look: 'night', lookMod: { sun: [80, 30], sunCol: [0.35, 0.75, 1.0], sunI: 1.8, env: 1.0, exp: 1.25, fog: 0.03, fogCol: [0.01, 0.16, 0.27], fogH: 0.0001, sat: 1.1, con: 1.1, tint: [0.8, 1.0, 1.15], lamps: 1 },
     music: 'drift', amb: 'underwater', grade: { underwater: 1 }, card: false, me: ['renton', 'start', 'swim', { free: true }], need: ['g_pearl'],
     *run(g) {
-      const me = g.me, T = { k: 1 }; sea(g); tunnel(g, T); forms(g);
+      const me = g.me, T = { k: 1 }; sea(g); tunnel(g, T);
       g.tween(1.2, u => { T.k = 1 - u; });
       // falling away from the light, seen from below
-      const P = { y: 27 }; me.pose('swim'); me.form = 'stroke';
+      const P = { y: 27 }; me.pose('swim'); me.rate = 0.8;
       const fall = g.every(dt => { P.y -= dt * 1.6; tip(me, 0, P.y, 0, 0.6, 2.7); if (g.rand() < 0.15) g.burst('bubbles', { x: 0, y: P.y + 0.5, z: 0 }, 4); });
       g.burst('bubbles', { x: 0, y: 28, z: 0 }, 40, 2); g.sfx('bubbles');
       g.cam({ mode: 'fn', fn: () => ({ pos: [1.6, P.y - 3.2, 2], at: [0, P.y + 1, 0], fov: 65 }) });
@@ -309,7 +323,7 @@ export default chapter({ id: 'method', lines, games: { lay: Lay, reach: Reach, r
       const watch = g.every(() => { spot('t', g.pos('trolley'), 9, 'deepBarks.1'); spot('s', g.pos('slips'), 9, 'deepBarks.2'); });
       g.lines('deepBarks');
       g.over(['deepBarks.3', 'deepBarks.0']);
-      yield g.play('drift', { goal: 'Find the two lights on the seabed', from: [0, P.y, 0, PI], surface: 30, dress: false, unit: 'found', exit: [0, 28, 0, 0], exitGoal: 'Swim back up to the light', currents: [{ at: [1, 6, -16, 0], r: 12, push: [1.2, 0.3, 0.6] }],
+      yield g.play('drift', { goal: 'Find the two lights on the seabed', weight: 0, from: [0, P.y, 0, PI], surface: 30, dress: false, unit: 'found', exit: [0, 28, 0, 0], exitGoal: 'Swim back up to the light', currents: [{ at: [1, 6, -16, 0], r: 12, push: [1.2, 0.3, 0.6] }],
         targets: [{ at: p1 }, { at: p2 }], onGet: (t, n) => { g.over(n === 1 ? 'pearl1' : ['pearl2', 'surface'], { now: true }); } });
       watch.remove(); g.flash(1); g.sfx('splash');
     } }),

@@ -321,38 +321,99 @@ def n_crowbar(m):
 def n_peas(m): _bag(m, .2, .07, .26, '#2a7a3a', '#e8c020', 'PEAS', 3, .6)
 
 
-def _joint(m, x0=-1, x1=1, seed=2):
-    """A frozen joint of beef along X, or the part of it between x0 and x1."""
-    a, t = np.meshgrid(np.linspace(0, 2 * PI, 29), np.linspace(x0, x1, 17))
-    prof = np.clip(1 - np.abs(t) ** 2.6, 0, 1) ** .5
-    f = fbm(np.cos(a) * 2 + t * 3 + seed, np.sin(a) * 2, 1., 3, seed) - .5
-    R = prof * (1 + .18 * f)
-    G = np.stack([t * .17, .085 + np.sin(a) * .085 * R, np.cos(a) * .11 * R], -1)
-    meat, fat, ice = col('#6a1e22'), col('#c8a898'), col('#c8d4dc')
-    marb = sstep(.6, .7, fbm(np.cos(a) * 5 + t * 6, np.sin(a) * 5, 1., 2, seed + 4))[..., None]
-    C = meat + (fat - meat) * np.maximum(marb * .6, sstep(.6, .95, np.sin(a))[..., None] * .7)
-    C = C + (ice - C) * (.08 + .4 * sstep(.55, .75, fbm(np.cos(a) * 4 + t * 5, np.sin(a) * 4 + 3, 1., 3, seed + 9)))[..., None]
-    m.m('matte', '#ffffff'); m.sheet(G, lambda c: c * [0, 1, 1] - [0, .085, 0], c=C)
-    m.m('matte', '#c8b898')
-    for k in (-.5, -.15, .2, .55):
-        if x0 < k < x1:
-            r = (1 - abs(k) ** 2.6) ** .5 * 1.04
-            m.tube([(k * .17, .085 + math.sin(q) * .085 * r, math.cos(q) * .11 * r) for q in np.linspace(0, 2 * PI, 21)], .003, 4)
-    return G
+JL, JH, JD = .13, .15, .1     # half length, height, half depth of the joint
+TIES = (-.62, -.2, .2, .62)
+
+
+def _rib(t, a, grow=1.):
+    """A point on the surface of a fore rib: t along its length (-1..1), a round its girth (0 at +Z, PI/2 on top)."""
+    t, a = np.asarray(t, float), np.asarray(a, float)
+    q = lambda v, e: np.sign(v) * np.abs(v) ** e
+    cz, sy = q(np.cos(a), .75), q(np.sin(a), .8)
+    # fuller at one end, the shoulder of fat sloping down toward +Z, pinched where the twine bites
+    k = (1 + .08 * t) * (1 - .16 * sstep(.75, 1., np.abs(t)))
+    for tie in TIES: k = k - .07 * np.exp(-((t - tie) / .07) ** 2)
+    k = k * (1 + .05 * np.sin(a * 3 + t * 4) + .03 * np.sin(a * 7 - t * 9)) * grow
+    z = cz * JD * k; y = JH * .5 + sy * JH * .5 * k
+    y = y - .03 * sstep(-.2, 1., cz) * sstep(-.3, .8, sy)
+    y = np.maximum(y, .012 + .004 * np.sin(t * 5))
+    return np.stack(np.broadcast_arrays(t * JL, y, z), -1)
+
+
+def _beef(u, v, cap, seed=2):
+    """Frozen beef: dark muscle, seams of fat, a bloom of frost."""
+    meat, deep, fat, ice = col('#8a1e24'), col('#4e0e16'), col('#c8ae96'), col('#c8d4dc')
+    n = fbm(u * 9 + seed, v * 9, 1., 3, seed); g = fbm(u * 30, v * 14, 1., 2, seed + 3)
+    C = deep + (meat - deep) * sstep(.35, .65, n)[..., None]
+    seam = 1 - sstep(.0, .035, np.abs(fbm(u * 6 + 3, v * 6, 1., 2, seed + 7) - .5))
+    C = C + (fat - C) * np.clip(np.maximum(cap, seam * .7 + sstep(.64, .72, g) * .3), 0, 1)[..., None]
+    fr = .04 + .3 * sstep(.55, .75, fbm(u * 12 + 5, v * 12, 1., 3, seed + 11)) + .15 * sstep(.62, .75, g)
+    return C + (ice - C) * np.clip(fr, 0, .8)[..., None]
+
+
+def _cut(m, t, out, hollow=0., jag=0., seed=2):
+    """The cut face across the joint at t, facing `out` along X."""
+    a, r = np.meshgrid(np.linspace(0, 2 * PI, 49), np.linspace(0, 1, 14))
+    edge = _rib(np.full_like(a, t), a); c = np.array([t * JL, JH * .45, 0])
+    G = c + (edge - c) * r[..., None]
+    G[..., 0] += out * (.006 * (1 - r) - hollow * (1 - sstep(.35, .6, r))) + jag * (fbm(G[..., 1] * 40, G[..., 2] * 40, 1., 2, seed) - .5) * (1 - r)
+    cap = sstep(.86, .9, r + .06 * (fbm(a * 2, r, 1., 2, seed) - .5)) * sstep(-.3, .3, np.sin(a))
+    C = _beef(G[..., 2] * 1.6 + t, G[..., 1] * 1.6, cap, seed + 1)
+    if hollow: C = C * (.25 + .75 * sstep(.4, .62, r))[..., None]
+    m.m('wax', '#ffffff'); m.sheet(G, (out, 0, 0), c=C)
+
+
+def _joint(m, t0=-1., t1=1., seed=2, hollow=0.):
+    """A frozen fore rib of beef on the bone, lying along X, or the part between t0 and t1."""
+    a, t = np.meshgrid(np.linspace(0, 2 * PI, 49), np.linspace(t0, t1, max(8, int(22 * (t1 - t0)))))
+    G = _rib(t, a)
+    cap = sstep(.72, .85, np.sin(a) + .7 * (fbm(t * 4, a * 3, 1., 2, seed) - .5)) * .9
+    m.m('wax', '#ffffff'); m.sheet(G, lambda c: c * [0, 1, 1] - [0, JH * .45, 0], c=_beef(t * JL, a * .1, cap, seed))
+    for e, o in ((t0, -1), (t1, 1)):
+        cut = abs(e) < .99; _cut(m, e, o, hollow if cut else 0, .03 if cut else 0, seed + (3 if cut else 0))
+    # butcher's twine
+    m.m('matte', '#d8ccb0')
+    for tie in TIES:
+        if t0 < tie < t1:
+            aa = np.linspace(0, 2 * PI, 33); m.tube(_rib(np.full_like(aa, tie), aa, 1.02), .0028, 4)
+            p = _rib(tie, .9, 1.03); m.ball(*p, .006, 6); m.tube([p, p + [.012, -.01, .012], p + [.016, -.03, .016]], .0022, 3)
+    # the ribs, scraped clean where they stand proud
+    for k in (-.8, -.4, 0, .4, .8):
+        if not t0 < k < t1: continue
+        x = k * JL; P = spline([(x, .02, .0), (x, .025, -JD * .8), (x, .09, -JD * 1.08), (x, .15, -JD * 1.04), (x, .185, -JD * .95)], 4)
+        m.m('wax', '#c0b098'); SH.sweep(m, P, SH.oval(.016, .03, 8), up=(1, 0, 0), scale=np.linspace(1.1, .85, len(P)))
+        m.m('matte', '#a87870'); m.ball(*P[-1], .008, 6, sy=.4)
+
+
+def _frost(m, n, seed=4, t0=-.9, t1=.9):
+    r = random.Random(seed); m.m('shine', '#c8dce8')
+    for i in range(n):
+        p = _rib(r.uniform(t0, t1), r.uniform(.2, 2.6), 1.0)
+        with m.at(*p, ry=r.uniform(0, 6), rx=r.uniform(-.6, .6)): m.cyl(0, -.002, 0, r.uniform(.003, .006), r.uniform(.003, .006), 4, .001)
 
 
 @held
 def n_joint(m):
-    """A frozen joint in carrier bags, one end stuffed into a sock."""
-    _joint(m)
-    m.m('knit', '#5a6a8a')
-    a, t = np.meshgrid(np.linspace(0, 2 * PI, 21), np.linspace(.25, 1.08, 9))
-    prof = np.clip(1 - np.minimum(np.abs(t), 1) ** 2.6 * .97, 0, 1) ** .5 * 1.14
-    m.sheet(np.stack([t * .175, .085 + np.sin(a) * .085 * prof, np.cos(a) * .11 * prof], -1), lambda c: c * [0, 1, 1] - [0, .085, 0])
-    m.m('knit', '#c8c0b0')
-    for k in (.3, .42):
-        r = (1 - k ** 2.6) ** .5 * 1.15; m.tube([(k * .175, .085 + math.sin(q) * .085 * r, math.cos(q) * .11 * r) for q in np.linspace(0, 2 * PI, 21)], .006, 4)
-    m.m('plastic', '#e8e8e4'); heapof(m, -.17, .08, 0, .08, .07, .07, seed=3); heapof(m, -.21, .09, .01, .05, .06, .03, seed=4)
+    """A frozen joint of beef, one end still stuffed in a sock and the torn carrier bag under it."""
+    _joint(m); _frost(m, 14)
+    # the sock, peeled half off
+    a, t = np.meshgrid(np.linspace(0, 2 * PI, 33), np.linspace(.5, 1.0, 10))
+    G = _rib(t, a, 1.1); G[..., 1] = np.maximum(G[..., 1], .004)
+    m.m('knit', '#4a5a78'); base = m.tint.copy(); rib_ = (.85 + .15 * np.sin(a * 16))[..., None]
+    C = np.where(((t > .62) & (t < .7) | (t > .76) & (t < .82))[..., None], tintfor('knit', '#b8a890') * rib_, base * rib_)
+    m.sheet(G, lambda c: c * [0, 1, 1] - [0, JH * .45, 0], c=C)
+    r = np.linspace(1, 0, 6)[:, None]; E = G[-1][None]; c = np.array([JL, JH * .45, 0])
+    cap = c + (E - c) * r[..., None]; cap[..., 0] += .03 * (1 - r ** 2); m.sheet(cap, (1, 0, 0), c=base * np.ones(cap.shape))
+    m.m('knit', '#3a4860'); aa = np.linspace(0, 2 * PI, 33); m.tube(_rib(np.full_like(aa, .5), aa, 1.12), .009, 6)
+    # the carrier bag it came in, torn open underneath
+    a, d = np.meshgrid(np.linspace(0, 2 * PI, 41), np.linspace(.3, 1, 9))
+    e = 1 + .12 * np.sin(a * 5 + 1) + .08 * np.sin(a * 11)
+    X, Z = np.cos(a) * d * e * .21 - .02, np.sin(a) * d * e * .16
+    f = rumple(X * 3, Z * 3, 6, 1.4)
+    lift = sstep(.6, 1., d) * (.02 + .025 * f + .03 * sstep(0, 1, -np.cos(a)))
+    B = np.stack([X, .004 + .005 * np.abs(f) + np.maximum(lift, 0), Z], -1)
+    m.m('plastic', '#b8c4cc'); m.sheet(B, (0, 1, 0), c=m.tint * np.clip(.75 + .35 * f, .4, 1.1)[..., None], both=True)
+    m.m('plastic', '#a83a2a'); m.tube([(-.2, .05, -.05), (-.25, .012, -.04), (-.26, .008, .03), (-.2, .05, .05)], .005, 4)
 
 
 def _jewels(m, n=1., seed=5, spread=.12):
@@ -384,16 +445,16 @@ def n_split(m):
     """The joint broken open, jewellery spilling out between the halves."""
     r = random.Random(8)
     for s in (-1, 1):
-        with m.at(s * .1, 0, s * .02, ry=s * .5):
-            G = _joint(m, 0, 1) if s > 0 else _joint(m, -1, 0)
-            ring = G[0] if s > 0 else G[-1]
-            m.m('matte', '#7a2a30'); m.face(ring[:-1], (-s, 0, 0))
-            m.m('matte', '#3a1014'); m.face([(p[0] - s * .002, .085 + (p[1] - .085) * .55, p[2] * .55) for p in ring[:-1]], (-s, 0, 0))
-            with m.at(-s * .01, .05, 0, sc=.8): _jewels(m, .5, 9 + s, .05)
-    with m.at(sc=1.5): _jewels(m, 1.2, 5, .1)
-    for i in range(14):
-        a, d = r.uniform(0, 6.3), r.uniform(.15, .32); m.m('matte', r.choice(['#7a2a2a', '#c8d4dc', '#a87878']))
-        m.ball(math.cos(a) * d, .01, math.sin(a) * d, r.uniform(.008, .02), 5, sy=.6)
+        with m.at(s * .09, .0, s * .015, ry=s * .55):
+            with m.at(0, .02, 0, rz=-s * .18):
+                _joint(m, 0, 1, hollow=.05) if s > 0 else _joint(m, -1, 0, hollow=.05)
+                _frost(m, 10, 5 + s, *((.1, .9) if s > 0 else (-.9, -.1)))
+                with m.at(-s * .005, .045, 0, sc=.7): _jewels(m, .5, 9 + s, .05)
+    with m.at(sc=1.4): _jewels(m, 1.2, 5, .1)
+    for i in range(18):
+        a, d = r.uniform(0, 6.3), r.uniform(.16, .3); k = r.uniform(.006, .016)
+        m.m('shine' if i % 3 else 'wax', '#c8dce8' if i % 3 else '#6a1e22')
+        with m.at(math.cos(a) * d, 0, math.sin(a) * d * .8, ry=r.uniform(0, 6)): m.prism([(k, 0), (-k * .6, k * .7), (-k * .4, -k * .8)], 0, k * .6)
 
 
 @held
@@ -705,3 +766,42 @@ def n_gangway(m):
         for k, c in enumerate(('#1c1c1c', '#8a1c18', '#c8a020')):
             m.m('rubber', c); x = s * (.85 + k * .1)
             m.tube(spline([(x, 1.6 - k * .15, -.55), (x * 1.05, 1.15 - k * .1, 0), (x, 1.6 - k * .15, .55)], 5), .018, 5)
+
+
+# ---- the street going by outside a cab
+def _street(m, shops, seed, mats):
+    """Forty metres of tenements and pavement, running along X and facing +Z. The kerb is at z=3.2."""
+    m.rng = r = random.Random(seed)
+    with m.at(-20, 0, 0):
+        x = 0
+        for i, (L, fl) in enumerate(((13, 4), (14, 5), (13, 4))):
+            def g_(mm, L=L, i=i):
+                (c, t, fg, k), (c2, t2, fg2, k2) = shops[i * 2], shops[i * 2 + 1]
+                shopfront(mm, .3, L / 2 - 1.3, c, t, fg, k, 3.6, awning=c if k == 'cafe' else None)
+                close(mm, L / 2, r.choice(['#3a1a14', '#1a2a3a', '#1e3a2a']), trim=('stone', '#a89c88'))
+                shopfront(mm, L / 2 + 1.3, L - .3, c2, t2, fg2, k2, 3.6)
+            with m.at(x, 0, 0): tenement(m, L, fl, 8, mats[i % len(mats)], g_, lit=.12, sides=False)
+            x += L
+        m.m('slab', .8); m.box(0, -.2, 0, 40, 0, 3.2, skip='db', bev=-1)
+        m.m('stone', '#8a8478'); m.box(0, -.2, 3.05, 40, .01, 3.25, skip='d', bev=-1)
+        for lx in (6, 26):
+            with m.at(lx, 0, 2.8):
+                m.m('metal', '#4a4e50'); m.cyl(0, 0, 0, .12, 1.2, 8, .09); m.cyl(0, 1.2, 0, .08, 5.5, 6, .06, caps=False)
+                m.tube([(0, 6.6, 0), (0, 7.0, .3), (0, 7.1, 1.2)], .05, 5); m.box(-.16, 7.05, 1.0, .16, 7.2, 1.8, bev=-1)
+        # a pillar box, bins, bollards
+        m.m('gloss', '#a01a14'); m.cyl(16, 0, 2.6, .26, 1.4, 12); m.ball(16, 1.4, 2.6, .28, 10, sy=.5); m.m('matte', '#111111'); m.cyl(16, 0, 2.6, .29, .15, 12); bx(m, 15.85, 1.15, 2.84, 16.15, 1.2, 2.87)
+        for bxx in (10, 33): m.m('plastic', '#1c2a22'); m.cyl(bxx, 0, 2.7, .25, .95, 10); m.m('gold', '#a08040'); m.cyl(bxx, .8, 2.7, .255, .06, 10, caps=False)
+        m.m('metal', '#1c1c1c')
+        for k in range(5): m.cyl(20 + k * 1.2, 0, 2.9, .06, .9, 6)
+
+
+@held
+def n_street(m):
+    _street(m, [('#1e3a2e', 'GROCER', '#e8d8a8', 'goods'), ('#6a1a1a', 'THE ANCHOR', '#e8c870', 'pub'), ('#1c3a6a', 'RENTALS', '#f0f0f0', 'tv'), ('#8a5a1a', 'CAFE', '#f4ecd8', 'cafe'),
+                ('#3a3a40', 'TO LET', '#d8d8d0', 'shut'), ('#4a2a4a', 'FASHIONS', '#f0d8e0', 'fashion')], 3, [('sandstone', None), ('tenement', None), ('sandstone', (.8, .78, .75))])
+
+
+@held
+def n_street2(m):
+    _street(m, [('#2a4a6a', 'BOOKMAKER', '#f0e0a0', 'bookie'), ('#7a2a20', 'BUTCHER', '#f0e8d8', 'goods'), ('#1a1a1a', 'VIDEO', '#e8c020', 'video'), ('#2a4a3a', 'CHEMIST', '#f0f0f0', 'goods'),
+                ('#5a1a24', 'LOUNGE BAR', '#e8c870', 'pub'), ('#6a6a5a', '', '#ffffff', 'dark')], 8, [('tenement', None), ('sandstone', (.9, .85, .8)), ('sootstone', None)])

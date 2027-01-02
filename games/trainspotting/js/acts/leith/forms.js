@@ -11,6 +11,7 @@ const DOWN = { upperArmL: [0, -0.1, -1.3], foreArmL: [0, -0.25, 0] };
 
 // Each returns { full, reach, y, lie, roll, over, level, body } from time t and k.
 // `level` gives reach targets upright in the body's frame whatever the lean of the chest; `body` gives wrists in metres from the feet.
+// `p.on(bone, offset)` finds a point on the person named in `person.formOn`, for `body` targets.
 export const FORMS = {
   // ---- down the pan. k: 0 kneeling over the bowl, 1 head and shoulders inside.
   plunge(t, k) {
@@ -77,6 +78,12 @@ export const FORMS = {
   },
   // ---- hauling on something held in both hands
   haul(t, k) { return { level: true, over: { spine: [-0.25 - k * 0.15, 0, S(t * 8) * 0.03], chest: [-0.1, 0, 0], head: [0.2, 0, 0] }, reach: both([[0.1, -0.12, 0.42 - k * 0.1], [1, -0.8, -0.3], [-0.2, 0, 1], [-1, 0, 0], 1.3]) }; },
+  // ---- arms locked round the chest of whoever stands in front (`formOn`). k: how hard they pull.
+  bearhug(t, k, p) {
+    const c = p.on?.('upperChest', [0, -0.08, 0.17]) || [0, 1.2, 0.5], j = S(t * 9) * 0.01;
+    return { body: true, over: { spine: [-0.12 - k * 0.12, 0, S(t * 8) * 0.03], chest: [-0.05, 0, 0], head: [0.15, 0, 0.15] },
+      reach: { L: [[c[0] + 0.07, c[1] + j, c[2]], [1, -0.6, 0], [-1, 0, 0.1], [0, 0, -1], 1.1], R: [[c[0] - 0.07, c[1] - 0.05 - j, c[2] + 0.02], [-1, -0.6, 0], [1, 0, 0.1], [0, 0, -1], 1.1] } };
+  },
   // ---- straining forward against someone holding on
   lunge(t, k) { const a = S(t * 11) * (0.4 + k); return { level: true, over: { spine: [0.2 + k * 0.15, a * 0.15, 0], chest: [0.1, 0, a * 0.05] }, reach: { L: [[0.2, 0.0 + a * 0.08, 0.5], [1, -1, 0], [-0.2, 0.2, 1], [-1, 0, 0], 1.2], R: [[-0.2, 0.05 - a * 0.08, 0.5], [-1, -1, 0], [0.2, 0.2, 1], [1, 0, 0], 1.2] } }; },
   // ---- a careless flick over the right shoulder. k 0..1
@@ -118,9 +125,13 @@ export const FORMS = {
   offer(t, k) { return { level: true, over: { spine: [0.1 + k * 0.15, 0, 0], chest: [0.05, 0.1, 0] }, reach: { R: [[-0.1, -0.08 + S(t * 3) * 0.008, lerp(0.3, 0.55, k)], [-1, -1, 0], [0.15, 0.15, 1], [0.6, 0.8, 0], 0.7] } }; },
   // ---- juggling
   juggle(t) { const a = S(t * 11); return { over: { head: [-0.25, 0, 0] }, reach: { L: [[0.2, -0.15 + a * 0.08, 0.32], [1, -1, 0], [-0.2, 0.2, 1], [0, 1, 0], 0.5], R: [[-0.2, -0.15 - a * 0.08, 0.32], [-1, -1, 0], [0.2, 0.2, 1], [0, 1, 0], 0.5] } }; },
+  // ---- a bar held up in the right fist, jabbing as orders are given
+  brandish(t) { const a = S(t * 7); return { level: true, over: { chest: [0, 0.12, 0] }, reach: { R: [[-0.26, -0.16 + a * 0.03, 0.36 + a * 0.04], [-0.8, -1, -0.3], [0.2, -0.35 + a * 0.2, 1], [1, 0, -0.2], 1.5] } }; },
+  // ---- a bar carried low at the side
+  tote(t) { return { level: true, reach: { R: [[-0.27, -0.42, 0.12], [-0.6, -0.3, -1], [0.05, -0.8, 0.6], [1, 0, 0], 1.3] } }; },
   // ---- bringing a bar down on something. k: 0 raised, 1 struck.
   smash(t, k) { return { level: true, over: { spine: [lerp(-0.1, 0.4, k), -0.2 * (1 - k), 0], chest: [lerp(-0.05, 0.15, k), 0, 0], head: [0.2, 0, 0] },
-    reach: { R: [[lerp(-0.25, -0.08, k), lerp(0.45, -0.3, k), lerp(0.1, 0.5, k)], [-1, -0.6, 0], [0.1, lerp(0.8, -0.3, k), 0.8], [1, 0, 0], 1.3], L: [[0.25, -0.3, 0.3], [1, -1, 0], [-0.2, -0.3, 1], [0, -1, 0], 0.5] } }; },
+    reach: { R: [[lerp(-0.25, -0.08, k), lerp(0.45, -0.3, k), lerp(0.1, 0.5, k)], [-1, -0.6, 0], [0.1, lerp(0.8, -0.5, k), 0.8], [1, 0, 0], 1.5], L: [[0.25, -0.3, 0.3], [1, -1, 0], [-0.2, -0.3, 1], [0, -1, 0], 0.5] } }; },
   // ---- face in hands
   weep(t) { const a = S(t * 7) * 0.015; return { over: { spine: [0.25 + a, 0, 0], chest: [0.15 + a, 0, 0], head: [0.3, 0, 0] }, reach: both([[0.05, 0.2, 0.17], [0.4, -1, 0.3], [-0.2, 1, 0.1], [0, 0, -1], 0.3]) }; },
   // ---- curled away from someone, knees up. k: toward which side they turn away.
@@ -140,7 +151,7 @@ export const FORMS = {
 // Lets everyone in the scene use `form`.
 export function forms(g) {
   return g.gfx(kit => {
-    const { THREE } = kit, hooked = new Map(), q = new THREE.Quaternion(), qi = new THREE.Quaternion(), qb = new THREE.Quaternion(), e = new THREE.Euler(), c = new THREE.Vector3(), v = new THREE.Vector3();
+    const { THREE } = kit, hooked = new Map(), q = new THREE.Quaternion(), qi = new THREE.Quaternion(), qb = new THREE.Quaternion(), e = new THREE.Euler(), c = new THREE.Vector3(), v = new THREE.Vector3(), w = new THREE.Vector3();
     const hook = (f, id) => {
       const base = f.update.bind(f), reach = f.reach.bind(f), st = { name: null, def: null, mode: null, lie: 0, roll: 0 };
       f.reach = (r, w) => {
@@ -159,7 +170,10 @@ export function forms(g) {
           let turn = p.formTurn || 0;
           if (f.look && p.formTurn === undefined) { const v = f.root.worldToLocal(f.look.clone()); turn = Math.max(-0.9, Math.min(0.9, Math.atan2(v.x, Math.max(0.2, v.z)))); }
           st.turn = (st.turn ?? turn) + (turn - (st.turn ?? turn)) * Math.min(1, dt * 5);
-          const d = F(f.time, p.formK || 0, { talk, turn: st.turn, still: p.formStill });
+          // a point on someone else's body, offset in their frame and given in ours
+          const other = p.formOn && kit.figure(p.formOn.id || p.formOn);
+          const on = other?.bonePos ? (bone, [x, y, z] = [0, 0, 0]) => { other.bonePos(bone, w); const a = other.root.rotation.y, ca = Math.cos(a), sa = Math.sin(a); w.x += x * ca + z * sa; w.y += y; w.z += z * ca - x * sa; f.root.updateMatrixWorld(); return f.body.worldToLocal(w).toArray(); } : null;
+          const d = F(f.time, p.formK || 0, { talk, turn: st.turn, still: p.formStill, on, t: g.time });
           st.mode = d.body ? 'body' : d.level ? 'level' : null;
           if (d.full) {
             if (st.name !== name || f.def !== st.def) { f.snapshot(st.name === null && f.fade >= 1 && f.time > 0 && !st.fresh ? 0.25 : 0); st.def = { base: 'idle' }; }

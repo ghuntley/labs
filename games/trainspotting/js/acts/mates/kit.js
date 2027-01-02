@@ -34,9 +34,10 @@ export const M = {
   // going through Mum and Dad's drawers
   snoopFirstSec: 3.5, snoopCallEverySec: 7, snoopWarnSec: 1.1, snoopListenSec: 2.4, snoopNoisePerSec: 0.55, snoopCalmPerSec: 0.25, snoopSearchSec: 2.6, snoopMps: 1.4,
   // the care home television
-  haulMps: 1.25, haulDrops: 4, haulGapM: 1.25,
+  haulMps: 1.25, haulDrops: 4, haulGapM: 1.25, haulCrabRad: 1.0, haulCamBackM: 1.9, haulCamUpM: 2.8, haulCamSideM: 1.3,
   // opening a frozen joint
-  rummageSec: 1.8, crackN: 5, crackPeriodSec: 1.7, crackZone: 0.24, crackCoolSec: 0.5,
+  rummageSec: 1.8, crackN: 5, crackPeriodSec: 2.2, crackZone: 0.26, crackCoolSec: 0.45, crackGraceSec: 0.05,
+  crackMissWiden: 0.08, crackMissSlow: 0.15, crackZoneMax: 0.7, crackGiveWay: 4,
   // working a stereo out of a dashboard
   rockN: 8, rockSec: 0.75, rockAlarmSec: 20, rockSlip: 0.5,
   // brawling in the background

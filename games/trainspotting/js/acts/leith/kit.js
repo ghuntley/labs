@@ -22,6 +22,8 @@ export const N = {
   // the dive through the bowl
   plungeSec: 2.4, reachSec: 9, reachGain: 0.05, reachSlipPerSec: 0.12, reachLurchEverySec: 2.2,
   swimPace: 0.5,
+  // the desperate runs along Leith Walk
+  dashMps: 4.8, dashLongMps: 6.6, dashCrampEverySec: 6.5, dashSlack: 1.6, dashPadSec: 5,
   // scanning the park through binoculars
   scanFovDeg: 16, scanTurnRadPerSec: 0.55, scanLockSec: 0.7, scanLockRad: 0.07, scanNeed: 3,
   // Rex bolts
