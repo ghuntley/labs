@@ -8,9 +8,13 @@ S = lambda name, *a, **k: extkit.surface(O, 'look_' + name, *a, **k)
 RECTS = {}
 
 
+def mute(a, k, g=1.):
+    a = np.asarray(a, np.float32); l = lum(a)[..., None]; return np.clip((l + (a - l) * k) * g, 0, 1)
+
+
 def rugmaps():
-    a, h = rugs.heriz(); S('rug', a, 'cloth', tile=0, rough=.95, height=h, depth=.006, relief=2, sheen=.5)
-    a, h = rugs.kashan(); S('rug2', a, 'cloth', tile=0, rough=.85, height=h, depth=.006, relief=2, sheen=.7, big=1)
+    a, h = rugs.heriz(); S('rug', mute(a, .7, .95), 'cloth', tile=0, rough=.95, height=h, depth=.006, relief=2, sheen=.5)
+    a, h = rugs.kashan(); S('rug2', mute(a, .85, .95), 'cloth', tile=0, rough=.85, height=h, depth=.006, relief=2, sheen=.7, big=1)
 
 
 # ---------------------------------------------------------------- car paint
@@ -177,8 +181,14 @@ def labels():
 
     def record(d, W, H, im):
         d.rectangle([0, 0, W, H], fill=rgb('#141414'))
-        for i in range(12): d.line([(0, 300 + i * 18), (W, 200 + i * 18)], fill=rgb('#c01818'), width=8)
-        text(d, (W / 2, 110), 'BETONWERK', 'slab', 70, '#f0f0f0', W - 60); text(d, (W / 2, 190), 'KRAFTNULL', 'mono', 44, '#e02020', W - 80)
+        for i in range(3):  # three stark figures in red
+            cx = 136 + i * 120
+            d.polygon([(cx - 55, 470), (cx - 45, 340), (cx, 320), (cx + 45, 340), (cx + 55, 470)], fill=rgb('#c01818'))
+            d.polygon([(cx - 8, 330), (cx + 8, 330), (cx + 5, 420), (cx, 430), (cx - 5, 420)], fill=(15, 15, 15))
+            d.ellipse([cx - 30, 245, cx + 30, 325], fill=rgb('#e8e0d0')); d.pieslice([cx - 32, 240, cx + 32, 310], 180, 360, fill=(90, 90, 90))
+            d.rectangle([cx - 16, 282, cx - 6, 287], fill=(20, 20, 20)); d.rectangle([cx + 6, 282, cx + 16, 287], fill=(20, 20, 20)); d.rectangle([cx - 8, 306, cx + 8, 309], fill=(90, 30, 30))
+        d.rectangle([0, 470, W, 480], fill=rgb('#f0f0f0'))
+        text(d, (W / 2, 100), 'AUTOBAHN', 'slab', 70, '#f0f0f0', W - 60); text(d, (W / 2, 175), 'SCHRAUBEN & STROM', 'mono', 36, '#e02020', W - 80)
     card('record', 512, 512, '#141414', record, .45, k=.25, edge=True)
 
     def menu(d, W, H, im):
@@ -198,8 +208,14 @@ def labels():
         d.rectangle([16, 16, W - 16, H - 60], fill=rgb('#8ab0d8')); d.rectangle([16, 200, W - 16, H - 60], fill=rgb('#c8a850'))
         d.rectangle([150, 120, 270, 210], fill=rgb('#a02a20')); d.polygon([(140, 122), (210, 70), (280, 122)], fill=rgb('#5a5a5a')); d.rectangle([195, 160, 225, 210], fill=(240, 240, 230))
         d.rectangle([90, 100, 125, 210], fill=rgb('#b8b8b0')); d.pieslice([90, 82, 125, 118], 180, 360, fill=rgb('#888888'))
-        for x, c in ((70, '#3a5a8a'), (120, '#d8d0c0')):
-            d.ellipse([x - 14, 220, x + 14, 248], fill=rgb('#d8a888')); d.rectangle([x - 18, 248, x + 18, 320], fill=rgb(c)); d.rectangle([x - 24, 222, x + 24, 228], fill=rgb('#e0c070'))
+        for x in range(30, 280, 40): d.polygon([(x, 40), (x + 30, 40), (x + 15, 70)], fill=rgb(['#d03a30', '#f0c030', '#3a70c0'][(x // 40) % 3]))
+        d.line([(16, 40), (W - 16, 40)], fill=(60, 50, 40), width=3)
+        x = 140  # a young woman at the county fair
+        d.ellipse([x - 34, 150, x + 34, 250], fill=rgb('#e0c070')); d.polygon([(x - 50, H - 60), (x - 34, 240), (x + 34, 240), (x + 50, H - 60)], fill=rgb('#c83a30'))
+        d.ellipse([x - 24, 168, x + 24, 228], fill=rgb('#e8b898')); d.rectangle([x - 8, 224, x + 8, 244], fill=rgb('#e8b898'))
+        d.arc([x - 10, 196, x + 10, 214], 20, 160, fill=rgb('#a02020'), width=3)
+        for e in (-9, 9): d.ellipse([x + e - 3, 190, x + e + 3, 196], fill=(50, 40, 40))
+        d.ellipse([x + 8, 262, x + 28, 282], fill=rgb('#2a50b0'))
     card('photo', 300, 400, '#f4f0e6', photo, .3)
 
     def cash(d, W, H, im):
@@ -247,7 +263,7 @@ def labels():
 
     # brushed aluminium with ribs
     x, y = grid(256, 512); rib = .5 + .5 * np.sin(y / 256 * 2 * math.pi * 8); br = noise(256, 512, (128, 2), 2, 5)
-    A.add('alu', img(np.broadcast_to(f3('#b4b6b8'), (256, 512, 3)) * (.8 + .2 * rib + .1 * br)[..., None]), .35, rib, 1.)
+    A.add('alu', img(np.broadcast_to(f3('#b4b6b8'), (256, 512, 3)) * (.8 + .2 * rib + .1 * br)[..., None]), .4, rib, .6)
 
     # ---- vehicle trim
     def plate(txt, bg='#e8e8e4', fg='#1a2a6a', top='California', tc='#c02020'):
@@ -314,6 +330,28 @@ def labels():
     # tyre tread
     x, y = grid(128, 512); tr = (((x + np.abs(y - 64) * .6) % 32) < 22).astype(np.float32) * (((y % 42) > 6).astype(np.float32))
     A.add('tread', img(np.broadcast_to(f3('#262626'), (128, 512, 3)) * (.6 + .5 * tr)[..., None]), .9, blur(tr, 1.5), 0.)
+
+    # cream folding into coffee liqueur
+    N = 256; x, y = grid(N); q = noise(N, N, 3, 5, 31); q2 = noise(N, N, (2, 6), 4, 32)
+    t = np.clip(y / N * 1.2 - .35 + (q - .5) * .7 + (q2 - .5) * .4, 0, 1)
+    A.add('cream', img(lerp(lerp(np.broadcast_to(f3('#efe2cc'), (N, N, 3)), f3('#c8a684'), ss(.1, .6, t)), f3('#7a5236'), ss(.6, 1, t))), .3)
+    # rug backing and fringe
+    x, y = grid(128, 256); wv = .5 + .25 * np.sin(x * 1.3) + .25 * np.sin(y * 1.3)
+    A.add('fringe', img(np.broadcast_to(f3('#d8ccb0'), (128, 256, 3)) * (.7 + .3 * (.5 + .5 * np.sin(x / 3)))[..., None]), .95, .5 + .5 * np.sin(x / 3))
+    # wood grain swatch for small handles
+    x, y = grid(256); wg = noise(256, 256, (3, 40), 4, 41)
+    A.add('grain', img(lerp(np.broadcast_to(f3('#a87a48'), (256, 256, 3)), f3('#d8b080'), wg)), .45, wg)
+    # bun and pancake crumb
+    x, y = grid(200); rr = np.hypot(x - 100, y - 100) / 100; q = noise(200, 200, 8, 4, 51)
+    A.add('cake', img(lerp(np.broadcast_to(f3('#a8642a'), (200, 200, 3)), f3('#e0b070'), np.clip(ss(.6, .95, rr) + (q - .5) * .8, 0, 1))), .8, q)
+    # kraft paper
+    q = noise(256, 256, 6, 5, 61); A.add('kraft', img(np.broadcast_to(f3('#b08a5a'), (256, 256, 3)) * (.85 + .2 * q)[..., None]), .9, q)
+    # cereal box
+    def cereal(d, W, H, im):
+        text(d, (W / 2, 60), 'Oat', 'lobster', 80, '#ffffff'); text(d, (W / 2, 130), 'CRUNCH', 'slab', 50, '#ffe060', W - 30)
+        d.pieslice([40, 160, W - 40, 300], 0, 180, fill=(250, 250, 250))
+        for i in range(9): d.ellipse([60 + i * 14, 215 - (i % 3) * 8, 80 + i * 14, 235 - (i % 3) * 8], outline=rgb('#c88a30'), width=5)
+    card('cereal', 240, 320, '#d8502a', cereal, .5)
 
     A.done()
     h = np.where(A.hgt == .5, .5 + (lum(arr(A.im)) - .5) * .1, A.hgt)

@@ -22,3 +22,7 @@ for n, (f, *a) in FLEET.items():
     c = f(*a)
     car(n, c.m, c.wheels, r=c.wr, L=c.L, W=c.W, H=c.H, wheel=c.wname, seats=c.seats)
     print(n, sum(len(e[4]) for L in c.m.g.values() for e in L), flush=True)
+
+import things
+for n, (f, held, ao) in things.THINGS.items():
+    if want(n) or want('things'): prop(f, held=held, name=n, ao=ao)

@@ -141,7 +141,7 @@ def glowtext(size, draw, bg='#000000', spread=10, k=1.4):
 class Atlas:
     """Packs painted panels into one sheet. Call `done()` before reading `im`, `rough`, `hgt`."""
     def __init__(s, W, H, bg='#202020', pad=6):
-        s.W, s.H, s.pad = W, H, pad; s.im = Image.new('RGB', (W, H), rgb(bg)); s.R = {}; s.q = []
+        s.W, s.H, s.pad, s.bg = W, H, pad, bg; s.im = Image.new('RGB', (W, H), rgb(bg)); s.R = {}; s.q = []
         s.rough = np.full((H, W), .6, np.float32); s.hgt = np.full((H, W), .5, np.float32); s.metal = np.zeros((H, W), np.float32)
 
     def add(s, name, im, rough=.6, hgt=None, metal=0.):
@@ -159,6 +159,7 @@ class Atlas:
 
     def _pack(s):
         P = s.pad; sky = np.zeros(s.W, int)
+        s.im = Image.new('RGB', (s.W, s.H), rgb(s.bg)); s.rough[:] = .6; s.hgt[:] = .5; s.metal[:] = 0
         for name, im, rough, hgt, metal in sorted(s.q, key=lambda e: -e[1].size[1]):
             w, h = im.size; ww, hh = w + 2 * P, h + 2 * P; best = None
             for x in sorted(set([0] + list(np.nonzero(np.diff(sky))[0] + 1))):
