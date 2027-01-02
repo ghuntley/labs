@@ -70,6 +70,7 @@ export async function createNature(R) {
     },
     ripple: (pos, k = 1) => water.ripple(pos, k),
     waterAt: (x, z) => water.levelAt(x, z)?.y ?? null,
+    waterKind: (x, z) => water.levelAt(x, z)?.body.spec.kind ?? null,
     decal: (kind, pos, normal = [0, 1, 0], o = {}) => decals.make(kind, pos, normal, o, cur?.field),
     // Shared prop, origin at base centre. Returns null for unknown ids.
     prop: (id, p = {}) => props.make(id, p),
@@ -81,9 +82,10 @@ export async function createNature(R) {
       const handles = [], disposers = [];
       if (def.nature === false) {
         cur = null;
-        const waters = built.water !== false ? (def.water || []).map(w => water.make(w, null)) : [];
+        const waters = built.water !== false ? (def.water || []).filter(w => w.kind !== 'lava').map(w => water.make(w, null)) : [];
         waters.forEach(w => out.add(w));
-        return { root: out, update() {}, dispose() { waters.forEach(w => w.userData.dispose()); out.removeFromParent(); } };
+        if (fx && built.water !== false) for (const w of def.water || []) if (w.kind === 'lava') handles.push(fx.lava(w));
+        return { root: out, update() {}, dispose() { handles.forEach(h => h.remove()); waters.forEach(w => w.userData.dispose()); out.removeFromParent(); } };
       }
       const nat = normNature(def.nature), lvl = R.q.level, seed = nat.seed ?? (hash(def.id || 'set') % 9973);
       const r = random(seed + 11), B = biomeOf(def), T = world?.terrain;
@@ -274,6 +276,7 @@ export async function createNature(R) {
     },
 
     update(dt, g) {
+      if (g) R.g = g;
       for (const l of loose) if (l instanceof Grove) { if (l.root.parent) l.update(dt, R.camera); else if (l.seen) l.root.userData.dispose(); l.seen ||= !!l.root.parent; }
       water.update(dt, g); props.update?.(dt, g); decals.update?.(dt);
       if (!g || !cur) return;

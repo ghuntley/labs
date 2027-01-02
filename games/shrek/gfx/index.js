@@ -42,7 +42,7 @@ export async function createRenderer(canvas, o = {}) {
   installLighting();
   const tier0 = pickTier(o.tier);
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, stencil: false, preserveDrawingBuffer: !!o.capture, powerPreference: 'high-performance' });
-  const hdr = renderer.extensions.has('EXT_color_buffer_float') || renderer.extensions.has('EXT_color_buffer_half_float');
+  const floatRT = renderer.extensions.has("EXT_color_buffer_float"), hdr = floatRT || renderer.extensions.has('EXT_color_buffer_half_float');
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.shadowMap.autoUpdate = false;
   renderer.info.autoReset = false;
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(55, 16 / 9, 0.05, 3000);
@@ -114,7 +114,8 @@ export async function createRenderer(canvas, o = {}) {
     set3(U.gFill, L.fill.map(v => v * 1.6 * TUNE.charFill * ch), .8 * ch);
     U.gKey.value.set(-.45, .55, .704, ch);
     U.gDapple.value.set(TUNE.on.dapple ? L.dapple : 0, .035, .004, 0);
-    set3(U.gUnder, L.under, L.underY ?? R.underY ?? floorY); U.gUnder2.value.set(L.underH, L.interior ? 0 : .12, L.interior, 1);
+    const ug = R.underGlow && !(L.under[0] + L.under[1] > 0) && R.env.under !== false ? R.underGlow : null;
+    set3(U.gUnder, ug || L.under, L.underY ?? R.underY ?? floorY); U.gUnder2.value.set(ug ? ug[3] : L.underH, L.interior ? 0 : .12, L.interior, 1);
     const wl = Math.hypot(L.wind[0], L.wind[1]); R.wind.set(L.wind[0], L.wind[1]);
     U.gWind.value.set(wl ? L.wind[0] / wl : 1, wl ? L.wind[1] / wl : 0, wl, 0);
     U.gMisc.value.x = L.glow; U.gMisc.value.z = L.stars > .2 || L.moon > .2 ? 1 : 0;
@@ -286,7 +287,7 @@ export async function createRenderer(canvas, o = {}) {
     shade(m, key, patch, uniforms = {}, defs = {}) { const s = hook(m), prev = s.patch; Object.assign(s.uniforms, uniforms); Object.assign(s.defs, defs); s.key += '|' + key; s.patch = prev ? (sh, r) => { prev(sh, r); patch(sh, r); } : patch; m.needsUpdate = true; return m; },
 
     beginSet(d, variant) {
-      def = d; R.env = d.env || {}; R.variant = variant; R.underY = undefined; R.groundLib = undefined; lib.next();
+      def = d; R.env = d.env || {}; R.variant = variant; R.underY = undefined; R.underGlow = null; R.groundLib = undefined; lib.next();
       floorY = d.floor ?? d.terrain?.base ?? 0; if (R.env.floor !== undefined) floorY = R.env.floor;
       U.gWater.value.x = -1e4; U.gMisc.value.w = 0;
     },
@@ -312,7 +313,7 @@ export async function createRenderer(canvas, o = {}) {
     clearSet(root) {
       lights.clear(); shafts.length = 0; hazes.clear(); refl.clear(); gi.clear();
       for (const pr of cubeProbes.splice(0)) pr.dispose();
-      setRoot = def = world = R.world = null;
+      setRoot = def = world = R.world = R.g = null; R.underGlow = null;
     },
     setLight(id, ov = {}, dur = 0) {
       if (id && typeof id === 'object') { dur = typeof ov === 'number' ? ov : 0; ov = id; id = R.lightId; }
@@ -369,7 +370,7 @@ export async function createRenderer(canvas, o = {}) {
       // skipped frames (fast-forward in capture) still advance blends
       const clock = f.time ?? R.time + dt; let el = lastClock === null ? dt : clock - lastClock; if (el < 0 || el > 600) el = dt; lastClock = clock;
       R.time = clock; frame++;
-      if (f.g?.world) world = f.g.world;
+      if (f.g?.world) world = f.g.world; if (f.g) R.g = f.g; if (f.figures) R.figures = f.figures;
       govern(rdt);
       for (const h of hooks) h(f);
 
@@ -382,6 +383,7 @@ export async function createRenderer(canvas, o = {}) {
       gi.update(rdt || (R.capture ? 1 : 0));
 
       U.gSun.value.w = R.time; sky.tick(R.time);
+      if (R.underY !== undefined && R.look.underY == null) U.gUnder.value.w = R.underY;
       camera.updateMatrixWorld();
       const cut = !!f.cut || fresh;
       const L = R.look;
@@ -403,7 +405,25 @@ export async function createRenderer(canvas, o = {}) {
         renderer.setRenderTarget(null); renderer.render(scene, camera); fresh = false; return;
       }
       if (TUNE.on.reflections && refl.items.length) refl.render(R.width, R.height);
+      const ov = R.overlay && R.q.level >= 2 && floatRT && R.overlay.active() ? R.overlay : null;
+      if (ov) ov.object.visible = false;
       renderer.setRenderTarget(post.target); renderer.render(scene, camera);
+      if (ov) {
+        // effects that fade against scene depth draw afterwards, reading a copy of it
+        ov.object.visible = true;
+        const w = R.width >> 1, h = R.height >> 1;
+        if (!depthCopy) {
+          depthCopy = new THREE.WebGLRenderTarget(w, h, { type: THREE.FloatType, format: THREE.RedFormat, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, depthBuffer: false });
+          const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3));
+          copyQuad = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: { t: { value: null } }, depthTest: false, depthWrite: false, vertexShader: 'varying vec2 vUv; void main(){ vUv = position.xy * .5 + .5; gl_Position = vec4(position.xy, 0., 1.); }', fragmentShader: 'uniform sampler2D t; varying vec2 vUv; void main(){ gl_FragColor = vec4(texture2D(t, vUv).x, 0., 0., 1.); }' }));
+          copyQuad.frustumCulled = false;
+        } else if (depthCopy.width !== w || depthCopy.height !== h) depthCopy.setSize(w, h);
+        copyQuad.material.uniforms.t.value = post.depth; renderer.setRenderTarget(depthCopy); renderer.render(copyQuad, camera);
+        ov.depth(depthCopy.texture, R.width, R.height, camera.near, camera.far);
+        const home = ov.object.parent; ovScene.add(ov.object);
+        renderer.autoClear = false; renderer.setRenderTarget(post.target); renderer.render(ovScene, camera); renderer.autoClear = true;
+        home.add(ov.object); ov.depth(null);
+      }
 
       const tf = f.focus || 6, tb = f.blur || 0;
       focusNow = cut ? tf : damp(focusNow, tf, TUNE.dofFocusPerSec, rdt); blurNow = cut ? tb : damp(blurNow, tb, 6, rdt);
@@ -427,7 +447,7 @@ export async function createRenderer(canvas, o = {}) {
     stats: () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, tier: R.tier, scale: +dyn.toFixed(2), programs: renderer.info.programs?.length, geos: renderer.info.memory.geometries, tex: renderer.info.memory.textures, light: R.lightId, ...lib.count() }),
     dispose() { post.free(); refl.free(); gi.clear(); renderer.dispose(); },
   });
-  let envOf = null; const cubeProbes = [];
+  let envOf = null, depthCopy = null, copyQuad = null; const cubeProbes = [], ovScene = new THREE.Scene();
 
   canvas.addEventListener?.('webglcontextlost', e => { e.preventDefault(); lost = true; });
   canvas.addEventListener?.('webglcontextrestored', () => { lost = false; post.free(); refl.free(); sky.restore(); for (const L of [sun, far]) L.shadow.map = null; R.setTier(R.tier); });
