@@ -240,18 +240,18 @@ export function createSound(o = {}) {
     // Never hold the game up for long; lines fall back to subtitles until the pack lands.
     return Promise.race([packs.get(ch).p, new Promise(r => setTimeout(r, 8000))]);
   }
-  const tracks = new Map();
+  const lipPacks = new Map();
   function loadLips(ch) {
     if (!VOICED[ch]) return Promise.resolve();
-    if (!tracks.has(ch)) {
-      const T = { d: null, made: {} }; tracks.set(ch, T);
+    if (!lipPacks.has(ch)) {
+      const T = { d: null, made: {} }; lipPacks.set(ch, T);
       T.p = get(`${DIR}lips/${ch}.json`).then(b => { T.d = JSON.parse(new TextDecoder().decode(b)); }).catch(() => {});
-      for (const k of tracks.keys()) if (tracks.size > 4 && k !== ch) tracks.delete(k);
+      for (const k of lipPacks.keys()) if (lipPacks.size > 4 && k !== ch) lipPacks.delete(k);
     }
-    return tracks.get(ch).p;
+    return lipPacks.get(ch).p;
   }
   function lips(line) {
-    const ch = line.chapter || chapter, T = tracks.get(ch), d = T?.d?.[line.id]; if (!d) return null;
+    const ch = line.chapter || chapter, T = lipPacks.get(ch), d = T?.d?.[line.id]; if (!d) return null;
     return (T.made[line.id] ||= decodeTrack(d, line.text, VOICED[ch]?.[line.id]?.[2]));
   }
   function unload(ch) { packs.delete(ch); for (const k of said.keys()) if (k.startsWith(ch + '/')) said.delete(k); }
