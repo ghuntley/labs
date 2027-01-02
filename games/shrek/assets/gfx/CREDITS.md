@@ -32,6 +32,7 @@ All third-party assets are CC0 1.0 (public domain). Everything not listed here w
 - bark: Poly Haven `bark_willow_02` by Charlotte Baglioni (https://polyhaven.com/a/bark_willow_02), CC0
 - bark_moss: Poly Haven `bark_brown_02` by Rob Tuytel (https://polyhaven.com/a/bark_brown_02), CC0
 - bark_red: Poly Haven `metasequoia_bark` by Charlotte Baglioni (https://polyhaven.com/a/metasequoia_bark), CC0
+- bark_plane: Poly Haven `bark_platanus` by Dimitrios Savva (https://polyhaven.com/a/bark_platanus), CC0
 - wood_plank: Poly Haven `wood_planks` by Amal Kumar (https://polyhaven.com/a/wood_planks), CC0
 - wood_beam: Poly Haven `rough_wood` by Rob Tuytel (https://polyhaven.com/a/rough_wood), CC0
 - wood_rough: Poly Haven `old_planks_02` by Rob Tuytel (https://polyhaven.com/a/old_planks_02), CC0

@@ -30,6 +30,7 @@ export const LIBRARY = {
   "bark_moss": {"tile": 1.6, "relief": 0.06, "kind": "bark", "avg": "#4e4935", "rough": [0.892, 0.003, -0.825, 0.0751]},
   "bark_red": {"tile": 3.0, "relief": 0.1, "kind": "bark", "avg": "#65402e", "rough": [0.889, -0.171, -0.544, 0.072]},
   "bark_birch": {"tile": 1.2, "relief": 0.015, "kind": "bark", "avg": "#b9b3a9", "rough": [0.637, -0.159, -0.442, 0.5187]},
+  "bark_plane": {"tile": 2.5, "relief": 0.02, "kind": "bark", "avg": "#827b70", "rough": [0.735, -0.268, -0.436, 0.2154]},
   "wood_plank": {"tile": 1.8, "relief": 0.02, "kind": "wood", "avg": "#7e5b3a", "rough": [0.724, -0.229, -1.272, 0.1244]},
   "wood_beam": {"tile": 1.2, "relief": 0.02, "kind": "wood", "avg": "#634d38", "rough": [0.718, 0.014, -1.009, 0.0864]},
   "wood_rough": {"tile": 2.0, "relief": 0.03, "kind": "wood", "avg": "#6a5b49", "rough": [0.765, 0.017, 0.102, 0.113]},

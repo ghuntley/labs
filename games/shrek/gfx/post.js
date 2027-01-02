@@ -394,7 +394,7 @@ export function createPost(renderer) {
     if (useVol) {
       const q = P.vol.uniforms; q.uCamW.value.copy(camera.matrixWorld);
       if (march) { q.uShM.value.copy(f.shadow.matrix); q.tShadow.value = f.shadow.map.texture; }
-      q.uVol.value.set(march ? L.vol * .012 : 0, f.volRange || 45, .06, L.interior > .5 ? 0 : .6);
+      q.uVol.value.set(march ? L.vol * .009 : 0, f.volRange || 45, .06, L.interior > .5 ? 0 : .6);
       q.uVolC.value.set(f.sunCol.r, f.sunCol.g, f.sunCol.b);
       for (let i = 0; i < ns; i++) { const s = f.shafts[i]; q.uShA.value[i].set(s.a.x, s.a.y, s.a.z, s.r0); q.uShB.value[i].set(s.b.x, s.b.y, s.b.z, s.r1); q.uShC.value[i].set(s.col.r * s.k, s.col.g * s.k, s.col.b * s.k, s.noise); q.uShD.value[i].set(s.aspect, s.box ? 1 : 0, 0, 0); }
       for (let i = 0; i < nh; i++) { const s = f.halos[i]; q.uHaP.value[i].set(s.pos.x, s.pos.y, s.pos.z, s.r); q.uHaC.value[i].set(s.col.r, s.col.g, s.col.b, 0); }

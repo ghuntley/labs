@@ -63,7 +63,7 @@ R.addHaze({ pos: Vector3, r });                                // heat shimmer, 
 
 ## Materials
 
-`R.material(id, o)` for every id in `MATERIALS`, plus `bark_red`, `bark_birch`, `lava_crust`. UVs are in metres (glTF convention, v down). Stock three.js primitives with untouched 0..1 UVs are re-projected in metres automatically.
+`R.material(id, o)` for every id in `MATERIALS`, plus `bark_red`, `bark_birch`, `bark_plane`, `lava_crust`. UVs are in metres (glTF convention, v down). Stock three.js primitives with untouched 0..1 UVs are re-projected in metres automatically.
 
 | option | meaning |
 | --- | --- |

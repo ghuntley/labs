@@ -48,6 +48,7 @@ T = {
     'bark_moss':    ('bark_brown_02', 1.6, .06, 'bark', dict(to='#5e5a40', k=.5, r=(.78, .97), res=768, flat=.3)),
     'bark_red':     ('metasequoia_bark', 3.0, .1, 'bark', dict(to='#7a4a36', k=.6, r=(.78, .97), res=1024, flat=.3)),
     'bark_birch':   ('gen:birch_bark', 1.2, .015, 'bark', dict(r=(.55, .9), res=768, flat=0)),
+    'bark_plane':   ('bark_platanus', 2.5, .02, 'bark', dict(to='#a8a294', k=.6, sat=.6, r=(.6, .85), res=768)),
     'wood_plank':   ('wood_planks', 1.8, .02, 'wood', dict(to='#86603c', k=.5, r=(.55, .85), res=1024, flat=.1, cut=90)),
     'wood_beam':    ('rough_wood', 1.2, .02, 'wood', dict(to='#6e5238', k=.8, r=(.65, .9), res=768)),
     'wood_rough':   ('old_planks_02', 2.0, .03, 'wood', dict(to='#7c6a54', k=.6, r=(.7, .95), res=1024, flat=.1, cut=92)),

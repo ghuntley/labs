@@ -71,6 +71,14 @@ export async function createRenderer(canvas, o = {}) {
   };
   const direct = renderer.renderBufferDirect;
   renderer.renderBufferDirect = function (cam, sc, g, m, obj, grp) { if (sc === scene) adopt(m, obj, g); return direct.call(this, cam, sc, g, m, obj, grp); };
+  // Geometry must be prepared before three uploads it, so look over the scene ahead of each draw.
+  const scan = n => {
+    if (!n.visible) return;
+    if (n.isMesh && n.geometry && !seen.has(n.geometry)) { const m = Array.isArray(n.material) ? n.material[0] : n.material; adopt(m, n, n.geometry); }
+    const c = n.children; for (let i = 0; i < c.length; i++) scan(c[i]);
+  };
+  const draw = renderer.render;
+  renderer.render = function (sc, cam) { if (sc === scene) scan(scene); return draw.call(this, sc, cam); };
   const compile = renderer.compile;
   renderer.compile = function (root, cam, sc) { root.traverse(n => { if (n.material) for (const m of [].concat(n.material)) adopt(m, n, n.geometry); }); return compile.call(this, root, cam, sc); };
 

@@ -23,10 +23,11 @@ await page.waitForFunction(() => window.__TRAILER__?.ready || document.body.data
 if (mod.init) await page.evaluate(`(${mod.init})()`);
 let cur = '';
 for (const s of shots) {
-  const t0 = Date.now(), key = [s.set, s.ch, s.scene, s.variant, s.cast, s.reload && s.name].join('|');
+  const t0 = Date.now(), key = [s.set || s.def?.id, s.ch, s.scene, s.variant, s.cast, s.reload && s.name].join('|');
   try {
     const st = await page.evaluate(`(async () => {
       const T = window.__TRAILER__, s = ${JSON.stringify(s)};
+      if (s.def) { const { SETS } = await import('/games/shrek/engine/registry.js'); s.set = s.def.id; SETS[s.set] = { ...s.def, view: s.def.grey ? undefined : () => import('/games/shrek/nature/lookdev.js') }; }
       if (${key !== cur}) { if (s.ch) await T.load(s.ch, s.scene || 0); else await T.sandbox(s.set, { variant: s.variant || '', cast: s.cast ?? 'shrek,donkey' }); T.camera(null); await T.skip(.3); }
       const g = T.app.g, V = T.V;
       if (s.light) V.R.setLight(s.light, s.over || {}, 0);
@@ -34,10 +35,11 @@ for (const s of shots) {
       ${s.setup ? `await (${s.setup})(g, V, T);` : ''}
       if (s.wait) await T.skip(s.wait, s.warm ?? s.wait);
       await T.settle(); V.cuts = -1; await T.step(1 / 60, s.frames || 1);
-      return { ...T.state(), url: V.R.canvas.toDataURL('image/jpeg', .92) };
+      return { ...T.state(), url: V.R.canvas.toDataURL('image/jpeg', .92), info: ${A.info ? `(${A.info})` : 'null'} };
     })()`);
     cur = key;
     writeFileSync(`${out}/${s.name}.jpg`, Buffer.from(st.url.split(',')[1], 'base64')); delete st.url;
+    if (st.info) console.log(' ', JSON.stringify(st.info));
     console.log(s.name, `${Date.now() - t0}ms`, `calls=${st.calls} tris=${st.tris}`, st.faults?.length ? st.faults : '', st.warnings?.length ? st.warnings : '');
   } catch (e) { errors++; console.log(s.name, 'FAILED', e.message.slice(0, 800)); cur = ''; }
 }
