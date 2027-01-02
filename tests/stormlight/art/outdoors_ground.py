@@ -22,12 +22,15 @@ SCANS = {
     'sward': ('forrest_ground_01', (0.37, 0.35, 0.23), 0.6, 0.5, 1024),
     'trail': ('park_dirt', (0.44, 0.37, 0.29), 0.9, 0.5, 1024),
     'arena': ('gravelly_sand', (0.62, 0.53, 0.42), 0.8, 0.5, 1024),
-    'beach': ('sand_01', (0.62, 0.56, 0.47), 0.75, 0.5, 1024),
+    'beach': ('sand_01', (0.62, 0.56, 0.47), 0.75, 0.2, 1024),
     'shingle': ('coast_sand_03', (0.47, 0.44, 0.40), 0.8, 0.5, 1024),
     'bedrock': ('rock_ground', (0.47, 0.42, 0.37), 0.9, 0.5, 1024),
     'snow': ('snow_02', (0.80, 0.82, 0.86), 0.8, 0.6, 512),
     'litter': ('forest_ground_04', (0.34, 0.29, 0.23), 0.9, 0.5, 1024),
 }
+
+# how much of each scan's contrast is kept
+CALM = {'setts': 0.7, 'slabs': 0.6, 'fan': 0.65, 'beach': 0.55, 'shingle': 0.8, 'bedrock': 0.6}
 
 
 def curl(url, dst=None):
@@ -55,6 +58,7 @@ def build(k):
     broad = ndimage.gaussian_filter(lum(d), S / 8, mode='wrap'); d = d * ((broad.mean() / np.maximum(broad, 0.05)) ** (1 - keep))[..., None]
     l = lum(d)[..., None]; d = l + (d - l) * sat
     d = d * (0.45 + 0.55 * a[..., :1])
+    k2 = CALM.get(k, 1.0); m = d.reshape(-1, 3).mean(0); d = m + (d - m) * k2
     if want: d = d * (np.array(want) / d.reshape(-1, 3).mean(0))
     d = np.clip(d, 0, 1)
     img(d).save(f'{OUT}/{k}.webp', quality=80, method=5)

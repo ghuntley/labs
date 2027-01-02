@@ -80,25 +80,30 @@ export async function shore(O) {
   };
   // where the sand gives way to growth
   const cover = (x, z) => { const d = inland(x, z), n = fb(x * 0.06 + s0, z * 0.06, 4); return clamp(ss(lake ? 40 : 46, lake ? 58 : 64, d + n * 18) * 1.1 + (bare ? 0.25 * ss(0, 0.3, n) * ss(15, 30, d) : ss(0.1, 0.4, n) * 0.9 * ss(0, 10, O.out(x, z)) * ss(20, 32, d)), 0, 1); };
-  const sandC = frost ? [0.62, 0.64, 0.7] : akinah ? [0.8, 0.8, 0.82] : [0.95, 0.93, 0.92];
+  const sandC = frost ? [0.55, 0.58, 0.64] : akinah ? [0.72, 0.72, 0.74] : [0.82, 0.8, 0.8];
+  // shingle gathers in the swash zone and in drifts across the beach
+  const stones = (x, z) => { const d = inland(x, z), n = fb(x * 0.07 + s0 + 20, z * 0.16, 4); return clamp((1 - ss(2, 9, d + n * 8)) * 0.9 + ss(0.12, 0.4, n + 0.1 * Math.sin(d * 0.5)) * (bare ? 1 : 0.85) + (bare ? cover(x, z) : 0), 0, 1); };
   const paint = paintFor(O, (x, z, o) => {
     const d = inland(x, z), n = fb(x * 0.15, z * 0.15, 2);
-    o[0] = cover(x, z);
-    o[1] = (1 - ss(1.5, 3.5, Math.abs(d - 9 + n * 3))) * 0.55 + ss(0.25, 0.6, fb(x * 0.08 + 9, z * 0.08, 3)) * 0.3; // the tide line
-    o[2] = (1 - ss(0, 7 + n * 3, d)) * 0.42;
-    if (!bare) o[3] = o[0] * 0.15;
+    o[0] = stones(x, z);
+    // tide lines left by successive ebbs
+    o[1] = (1 - ss(0.4, 1.6, Math.abs(d - 9 + n * 3))) * 0.7 + (1 - ss(0.3, 1.2, Math.abs(d - 17 + n * 4))) * 0.45 + ss(0.2, 0.6, fb(x * 0.08 + 9, z * 0.08, 3)) * 0.35 + (bare ? 0 : cover(x, z) * 0.6);
+    o[2] = (1 - ss(0, 8 + n * 3, d)) * 0.42;
   });
   for (let i = 0; i < 7; i++) { const x = R.range(-40, 40), z = coast(x) + R.range(5, 13); paint.blot(2, x, z, R.range(1.2, 2.6), 0.85, { sx: 1.8, rough: 0.5 }); }
-  paint.track(1, curve([[2, 0, 60], [-3, 0, 30], [4, 0, 5], [12, 0, -20]], 10).map(p => [p[0], p[2]]), 1.6, 0.3);
-  await layLand(O, { h, paint, floor: { a: 'sand', b: bare ? 'ground' : 'grass', ca: sandC, cb: bare ? [0.8, 0.8, 0.82] : [1.05, 1.0, 1.05], stain: [0.62, 0.58, 0.54], tile: 5 },
-    land: { cr: rockC, fog: 0.6, haze: [0, 120, 0.35], snow: frost ? [60, 0.9] : [260, 0.8], rtile: 16 },
-    cover: (x, z, y) => (y < 0 ? 0 : clamp(cover(x, z) - ss(90, 200, y) * 0.7, 0, 1)), rock: (x, z, y) => (lake ? 0 : ss(100, 170, Math.abs(x)) * (1 - ss(10, 30, inland(x, z))) * 0.9 + (z < -300 ? 0.5 : 0)),
+  paint.track(1, curve([[2, 0, 60], [-3, 0, 30], [4, 0, 5], [12, 0, -20]], 10).map(p => [p[0], p[2]]), 1.4, 0.45);
+  // runnels draining the beach, and the furrows of keels dragged up it
+  for (let i = 0; i < 5; i++) { const x0 = R.range(-30, 30), pts = Array.from({ length: 12 }, (_, j) => { const x = x0 + gn(j * 0.3, i * 7) * 5; return [x, coast(x) + 30 - j * 2.6]; }); paint.track(1, pts, 0.5, 0.6); paint.track(2, pts.slice(5), 0.5, 0.45); }
+  if (!akinah) for (let i = 0; i < 3; i++) { const x0 = R.range(-22, 22); paint.track(1, [[x0, coast(x0) + 3], [x0 + 1, coast(x0) + 12], [x0 + 1.5, coast(x0) + 20]], 0.4, 0.7); }
+  for (const s of L.solids) { paint.blot(0, s.x, s.z, s.r + 2.2, 0.9); paint.blot(1, s.x - s.r, s.z, s.r + 1, 0.4, { sx: 2 }); }
+  await layLand(O, { h, paint, floor: { a: 'beach', b: 'shingle', ca: sandC, cb: frost ? [0.8, 0.85, 0.95] : [0.95, 0.92, 0.9], stain: [0.7, 0.66, 0.62], tile: 4 },
+    land: { b: bare ? 'ground' : 'sward', cb: bare ? [0.8, 0.8, 0.82] : [1, 1, 1], cr: rockC, fog: 0.6, haze: [0, 120, 0.35], snow: frost ? [60, 0.9] : [260, 0.8], rtile: 16 },
+    coverOut: true, cover: (x, z, y) => (y < 0 ? 0 : clamp(cover(x, z) - ss(90, 200, y) * 0.7, 0, 1)), rock: (x, z, y) => (lake ? 0 : ss(100, 170, Math.abs(x)) * (1 - ss(10, 30, inland(x, z))) * 0.9 + (z < -300 ? 0.5 : 0)),
     tint: (c, x, z, y) => c.multiplyScalar(0.62 + 0.38 * ss(Y - 0.2, Y + 0.9, y)) });
   sea(O, Y, lake ? { deep: [0.03, 0.12, 0.13], shallow: [0.16, 0.3, 0.26], amp: 0.2, chop: 0.45, foam: 0.05, clarity: 2.2, bed: h, span: 700, cz: -250, geo: false }
     : { deep: frost ? [0.015, 0.04, 0.055] : [0.01, 0.06, 0.085], shallow: frost ? [0.08, 0.16, 0.17] : [0.08, 0.3, 0.28], amp: 0.5, chop: 1, foam: 0.6, clarity: 3.5, bed: h, span: 900, cz: -330 });
-  W.dressAs = { ...DRESS.shore, floor: ['steps', 'litter', 'steps', 'crem'], n: 14 };
+  W.dressAs = { ...DRESS.shore, floor: ['steps', 'litter', 'steps'], n: 14 };
 
-  for (const s of L.solids) if (!bare && s.model === 'tree') paint.blot(0, s.x - 1, s.z, 3.2, 0.9, { sx: 1.5 });
   boulders(O, [1.15, 1.1, 1.05]); looseStones(O);
   if (bare) { for (const t of O.take('tree')) P.deadTree(O.g.at(t.x, 0, t.z, t.ry), R, 5); O.take('grass', 'frillbloom', 'shalebark'); for (const d of O.decor('frillbloom', 'shalebark')) strew(O, `budfalse${lo}`, q => P.budT(q, false, lo), 4, d.x, d.z, d.s * 0.8, { keep: true, sy: 0.8 }); }
   else replant(O, ['spread', 'stump'], { s: 0.8 });
@@ -110,7 +115,18 @@ export async function shore(O) {
   if (!bare) for (const s of L.solids) if (s.model === 'boulder2') for (let i = 0; i < 6 * O.k; i++) { const [dx, dz] = polar(R() * TAU, s.r + R.range(0, 1.2)); strew(O, i % 2 ? 'ros' : 'tubes', i % 2 ? F.rosetteT : F.tubesT, 3, s.x + dx, s.z + dz, R.range(0.5, 0.9), { sink: 0 }); }
   // tide wrack and driftwood
   for (let i = 0; i < 90 * O.k; i++) { const x = R.range(-55, 55), z = coast(x) + 9 + R.range(-2, 3); strew(O, 'wrack', wrackT, 3, x, z, R.range(0.8, 1.5), { sink: 0, ry: R.range(-0.4, 0.4) }); }
-  for (let i = 0; i < 40 * O.k; i++) { const [x, z] = polar(R() * TAU, R.range(5, 30)); if (O.open(x, z)) strew(O, 'wrack', wrackT, 3, x, z, R.range(0.6, 1), { sink: 0 }); }
+  for (let i = 0; i < 60 * O.k; i++) { const x = R.range(-45, 45), z = coast(x) + 17 + R.range(-1.5, 2); if (vn(x * 0.1, 2) > 0.4) strew(O, 'wrack', wrackT, 3, x, z, R.range(0.7, 1.2), { sink: 0, ry: R.range(-0.4, 0.4) }); }
+  for (let i = 0; i < 50 * O.k; i++) { const [x, z] = polar(R() * TAU, R.range(4, 30)); if (O.open(x, z)) strew(O, 'wrack', wrackT, 3, x, z, R.range(0.6, 1), { sink: 0 }); }
+  // low shelves of wave-worn rock breaking through the sand, flush enough to walk over
+  clusters(O, Math.round(6 * Math.max(0.6, O.k)), 5, 2, () => polar(R() * TAU, R.range(8, 30)), (x, z) => { if (!O.open(x, z, 0.5)) return; const s = R.range(0.3, 0.8); strew(O, 'shelf', P.slabT, 3, x, z, s, { sy: 0.35, sink: 0.06, c: grey(R, 0.95, 1.25) }); paint.blot(0, x, z, s * 1.8, 0.8); });
+  for (let i = 0; i < 700 * O.k; i++) { const [x, z] = polar(R() * TAU, R.range(2, 40)); if (stones(x, z) > 0.5) strew(O, 'chip', P.chipT, 3, x, z, R.range(0.04, 0.12), { c: grey(R, 0.8, 1.3), sink: 0.2, sy: 0.7 }); }
+  if (!akinah) for (let i = 0; i < 5; i++) { // nets and floats spread to dry, flat on the sand
+    const [x, z] = polar(R() * TAU, R.range(10, 24)); if (!O.open(x, z, 2.5) || !O.claim(x, z, 3)) continue; const g = O.low.at(x, O.h(x, z), z, R() * 3);
+    // the mesh of the net, cord by cord
+    const N = (u, v) => [(u - 0.5) * 4 + gn(u * 3, v * 3 + i) * 0.5, 0.08 + Math.abs(gn(u * 5 + i, v * 5)) * 0.06, (v - 0.5) * 3 + gn(u * 3 + 9, v * 3 + i) * 0.4], m = lo ? 8 : 14;
+    for (let k = 0; k <= m; k++) for (const sw of [0, 1]) for (let j = 0; j < 4; j++) { const f = t => (sw ? N(k / m, t) : N(t, k / m)), p = f(j / 4), q = f((j + 1) / 4), w = sw ? [0.012, 0] : [0, 0.012]; const Q = [[p[0] - w[0], p[1], p[2] - w[1]], [p[0] + w[0], p[1], p[2] + w[1]], [q[0] + w[0], q[1], q[2] + w[1]], [q[0] - w[0], q[1], q[2] - w[1]]]; g.quad('plain', ...(sw ? Q.reverse() : Q), '#5a5040'); }
+    for (let k = 0; k < 7; k++) g.ball('plain', 0.07, -1.8 + k * 0.6, 0.12, 1.45, '#a88860', [1.3, 0.8, 0.8], 5); coil(g, 2.5, 0.04, 0.5, 0.4);
+  }
   for (let i = 0; i < 26 * Math.max(0.5, O.k); i++) { const x = R.range(-70, 70), z = coast(x) + R.range(8, 22); if (O.out(x, z) > 1) strew(O, 'drift', driftT, 3, x, z, R.range(0.8, 1.8), { shadow: true, sink: 0.03 }); else if (O.open(x, z, 1) && i % 3 === 0) strew(O, 'driftS', driftT, 3, x, z, 0.5, { sink: 0.05 }); }
 
   const px = 14, pz = coast(px) + 6;
@@ -180,7 +196,10 @@ export async function shore(O) {
   const dry = (x, z) => inland(x, z) > 12;
   if (!bare) {
     woods(O, lake ? ['palm', 'spread', 'stump', 'spread'] : ['stump', 'spread', 'scrub'], lake ? 130 : 110, 8, 240, { skip: (x, z) => inland(x, z) < (lake ? 16 : 30), gap: 0.4 });
-    meadow(O, (x, z) => (dry(x, z) ? ss(0.35, 0.7, Math.abs(x) < 62 && Math.abs(z) < 62 ? paint.at(0, x, z) : cover(x, z)) : 0), { n: 6000, h: 0.3, r: 62, c: [1.05, 1.0, 0.8], tall: 0.2, bloom: 0.03 });
+    meadow(O, (x, z) => (dry(x, z) ? ss(0.3, 0.7, cover(x, z)) : 0), { n: 7000, h: 0.36, r: 62, c: [1.05, 1.02, 0.9], tall: 0.4, bloom: 0.03, arid: 0.25 });
+    // dune grass in clumps across the upper beach
+    clusters(O, Math.round(28 * O.q.grass), 6, 2.2, () => { const x = R.range(-45, 45); return [x, coast(x) + R.range(22, 50)]; }, (x, z) => { if (O.open(x, z, 0.2) && stones(x, z) < 0.5) O.put('dune', F.coverT(0, F.STRAW, 5, 0.3, 0.6), x, O.h(x, z), z, R() * TAU, R.range(0.8, 1.4) * (O.out(x, z) < 0 ? 0.85 : 1.3), [0.95, 1.0, 0.9]); });
+    for (const s of L.solids) if (s.model === 'tree') for (let i = 0; i < 14 * O.q.grass; i++) { const [dx, dz] = polar(R() * TAU, R.range(0.6, 3)); O.put('dune', F.coverT(0, F.STRAW, 5, 0.3, 0.6), s.x + dx, O.h(s.x + dx, s.z + dz), s.z + dz, R() * TAU, R.range(0.8, 1.2)); }
     undergrowth(O, { bush: 70, ros: 50, shale: 30, frill: lake ? 80 : 40, fern: lake ? 60 : 10, e0: 1, mask: (x, z) => (inland(x, z) > 20 ? 1 : inland(x, z) > 6 ? 0.25 : 0) });
   } else { buds(O, { n: 25, per: 5, r0: 12, r1: 60, vines: false, mask: (x, z) => (dry(x, z) ? 1 : 0) }); undergrowth(O, { bush: 0, shale: 25, mask: (x, z) => (dry(x, z) ? 1 : 0) }); }
   gravel(O, { n: bare ? 700 : 350, r: 45, mask: (x, z) => (inland(x, z) < 16 ? 1 : 0.4) });

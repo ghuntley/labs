@@ -369,7 +369,7 @@ export class Out {
       } else live.push([key, e]);
     }
     // small batches ride along with the main one
-    for (const B of [this.far.B, this.low.B]) for (const en of [...B.b]) if (en[1].idx.length < 3 * 6000 || (!this.hi && en[1].idx.length < 3 * 15000) || (wide && B === this.far.B && en[1].idx.length < 3 * 20000)) { fold(this.B, en); B.b.delete(en[0]); }
+    for (const B of [this.far.B, this.low.B]) for (const en of [...B.b]) if (!en[0].userData.flat && (en[1].idx.length < 3 * 6000 || (!this.hi && en[1].idx.length < 3 * 15000) || (wide && B === this.far.B && en[1].idx.length < 3 * 20000))) { fold(this.B, en); B.b.delete(en[0]); }
     // shapes that need a shadow pass of their own leave the shared batch
     const own = new Batch(); own.still = true;
     for (const [m, b] of this.B.b) if (m.userData.depth) { own.b.set(m, b); this.B.b.delete(m); }

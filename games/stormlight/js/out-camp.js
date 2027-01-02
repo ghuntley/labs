@@ -3,6 +3,7 @@ import * as THREE from './three.js';
 import { fb, gn, vn, ss, clamp, mixc } from './out-kit.js';
 import { layLand, crag, upland } from './out-land.js';
 import * as P from './out-props.js';
+import { DRESS } from '../core/dress.js';
 import { beasts, TAU, face, polar, ready, country, paintFor, around, gravel, buds, outcrops, stacks } from './out-field.js';
 
 
@@ -158,9 +159,13 @@ function lumberyard(O, off) {
 export async function arena(O, r) {
   const { W, R, B, K } = O;
   const h = country(O, { flat: 25, rise: 60, amp: 8, far: 350, mount: 200 });
-  const paint = paintFor(O, (x, z, o) => { const d = Math.hypot(x, z); o[0] = ss(r - 2, r + 4, d); o[1] = (1 - ss(0.2, 0.8, Math.abs(d - 14))) * 0.5 + (1 - ss(0.2, 0.7, Math.abs(d - 24))) * 0.4 + (1 - ss(0, 12, d)) * 0.25; });
-  await layLand(O, { h, paint, floor: { a: 'sand', b: 'ground', ca: [0.62, 0.6, 0.58], stain: [0.7, 0.64, 0.58] }, land: { cr: '#8a7462', fog: 0.75, haze: [0, 120, 0.35], snow: [230, 0.8] }, cover: () => 0.8 });
+  const paint = paintFor(O, (x, z, o) => { const d = Math.hypot(x, z), n = fb(x * 0.15 + 4, z * 0.15, 3); o[0] = Math.max(ss(r - 2, r + 4, d), ss(0.25, 0.55, n) * 0.55 * (1 - ss(8, 22, d)));
+    // scuffed sand where bouts are fought, and the raked rings of the ground
+    o[1] = (1 - ss(0.2, 0.7, Math.abs(d - 14))) * 0.45 + (1 - ss(0.2, 0.6, Math.abs(d - 24))) * 0.35 + (1 - ss(2, 16, d)) * ss(-0.2, 0.4, n) * 0.5 + ss(r - 6, r, d) * 0.3; o[3] = ss(r - 4, r, d) * 0.6; });
+  for (let i = 0; i < 14; i++) { const [x, z] = polar(R() * TAU, R.range(0, 16)), a = R() * TAU, l = R.range(1.5, 4); paint.track(1, [[x, z], [x + Math.cos(a) * l, z + Math.sin(a) * l]], 0.35, 0.6); }
+  await layLand(O, { h, paint, floor: { a: 'arena', b: 'trail', ca: [0.72, 0.72, 0.74], cb: [1.25, 1.25, 1.3], tile: 3, stain: [0.74, 0.68, 0.62] }, land: { cr: '#8a7462', fog: 0.75, haze: [0, 120, 0.35], snow: [230, 0.8] }, cover: () => 0.8 });
   K.arena(W, B, R, r);
+  W.dressAs = { ...DRESS.warcamp, floor: ['steps', 'steps', 'gouge', 'steps'], n: 12, flat: ['pebble'], pile: ['pebble'], age: [0.4, 0.5, 0, 0.6], ground: 'sand' };
   const flag = W.tint;
   // an outer ring of piers carrying awnings over the upper seats
   const rb = r + 0.8 + 1.3 * (W.q.detail ? 6 : 4), top = 1.1 + (W.q.detail ? 6 : 4) * 0.7 + 2.5, n = 22;
