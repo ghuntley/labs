@@ -94,7 +94,7 @@ try {
     await wait(a, () => __SB__.g.stats.perfect + __SB__.g.stats.good === 1);
     await bench(a, 'walk'); await a.waitForSelector('#prompt:not([hidden])'); await a.keyboard.press('KeyE'); await done(a, 'walk');
     await bench(a, 'choose'); await a.click('#choices button >> nth=0'); await wait(a, () => __SB__.g.vars.pick === 1);
-    await bench(a, 'keys'); for (const k of '12345') { await a.keyboard.press('Digit' + k); await frames(a, 2); } await done(a, 'keys');
+    await bench(a, 'keys'); await a.waitForSelector('#panel .keys button'); await frames(a, 2); for (const k of '12345') { await a.keyboard.press('Digit' + k); await frames(a, 2); } await done(a, 'keys');
     await bench(a, 'press'); await a.waitForSelector('#cue:not([hidden])'); const c = await a.locator('#cue').boundingBox();
     await a.mouse.move(c.x + 20, c.y + 20); await a.mouse.down(); await done(a, 'press'); await a.mouse.up();
     await bench(a, 'act'); await a.mouse.click(640, 300); await wait(a, () => __SB__.g.activity.s.hits === 1);
