@@ -10,7 +10,7 @@ import { arenaChapter, ARENA_HEROES } from '../play/arena.js';
 import { SETS } from '../engine/registry.js';
 
 export const BOARDS = { [IDS.story]: 'Best chapter', [IDS.arena]: 'Tournament' };
-const CLIP_IDS = ['', ...Object.keys(CLIPS), ...Object.keys(CLIP_INFO)], CLIP_IX = new Map(CLIP_IDS.map((c, i) => [c, i]));
+const CLIP_IDS = ['', ...new Set([...Object.keys(CLIPS), ...Object.keys(CLIP_INFO)])], CLIP_IX = new Map(CLIP_IDS.map((c, i) => [c, i]));
 const FATAL = ['closed', 'replaced', 'policy', 'player_changed', 'unauthorized', 'forbidden', 'invalid_mode', 'not_found'];
 const COLORS = ['#7fd0ff', '#ff9ad5', '#b6e04a', '#ffb35c', '#c9a6ff', '#6ff0d0'];
 const EMOTE_TEXT = { wave: 'waves', cheer: 'cheers', laugh: 'laughs', dance: 'dances', bow: 'bows', flex: 'shows off' };

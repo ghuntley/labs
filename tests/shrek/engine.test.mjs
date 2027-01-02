@@ -179,12 +179,33 @@ test('keepsakes and extras stay behind when the scene moves to another set', asy
 test('talk in one place gets a two-shot and keeps ordinary steering', async () => {
   const g = new Game(makeEnv(), { headless: true, quiet: true });
   await g.start(one(async g => { const p = g.hero('shrek', [0, 0, 0, 0]); g.add('fiona', [0, 0, 3, Math.PI]).turn(p); g.chatter('w'); await forever(g); }, 'meadow', Object.fromEntries(Object.entries(LONG).map(([k, v]) => [k, { ...v, who: v.who === 'donkey' ? 'fiona' : 'shrek' }]))));
-  await g.advance(60 * 8);
+  await g.advance(60);
   assert.ok(g.cam.stroll.active && !g.cam.stroll.guided, 'chat camera engaged');
   for (const a of g.actors.values()) assert.ok(g.cam.spread(a, g.cam.pos, g.cam.look, g.cam.fov) < 1);
+  // Coverage moves between the pair and whoever is speaking.
+  const kinds = new Set();
+  for (let i = 0; i < 40; i++) {
+    await g.advance(30); const S = g.cam.stroll.on; assert.ok(S); kinds.add(S.one ? 'one' : 'all');
+    if (S.one) { assert.ok(g.cam.spread(S.one, g.cam.pos, g.cam.look, g.cam.fov) < 0.8); if (S.age > 0.5 && S.age < 1.2 && g.line) assert.equal(S.one, g.line.by); }
+  }
+  assert.deepEqual([...kinds].sort(), ['all', 'one']);
   const f = g.cam.forward, p0 = [...g.player.pos]; g.input.y = -1; await g.advance(30);
   assert.ok((g.player.pos[0] - p0[0]) * f[0] + (g.player.pos[2] - p0[2]) * f[2] < -0.3, 'back moves toward the lens');
   await g.advance(120); assert.ok(!g.cam.stroll.active, 'wandering off hands the camera back');
+});
+test('a hero talking alone on a walk is seen from the front, and a far speaker gets a cutaway', async () => {
+  const say = who => Object.fromEntries(Object.entries(LONG).map(([k, v]) => [k, { ...v, who }]));
+  for (const who of ['shrek', 'farquaad']) {
+    const g = new Game(makeEnv(), { headless: true, quiet: true });
+    await g.start(one(async g => { g.hero('shrek', [0, 0, -14, 0], { kit: 'stroll' }); g.add('farquaad', [0, 0, 30, Math.PI], { mode: 'fixed' }); g.chatter('w'); await g.reach([0, 0, 20], 'Walk'); await forever(g); }, 'meadow', say(who)));
+    await settle(); g.input.y = 1; await g.advance(120);
+    const S = g.cam.stroll.on, a = g.actor(who); assert.ok(S && g.cam.stroll.guided, who);
+    assert.equal(S.one, a); assert.ok(g.cam.spread(a, g.cam.pos, g.cam.look, g.cam.fov) < 0.8);
+    assert.ok((g.cam.pos[2] - a.pos[2]) * Math.cos(a.yaw) > 0, 'in front of the face');
+    assert.equal(g.cam.staging().subjects[0], a);
+    const z = g.player.pos[2]; await g.advance(60 * 6); assert.ok(g.player.pos[2] > z + 5, 'walking carries on');
+    if (who === 'farquaad') assert.ok(!g.cam.stroll.on?.cutaway, 'and the camera comes back to the hero');
+  }
 });
 test('Dragon and a small partner share a frame', async () => {
   const g = await manual(g => { const d = g.hero('donkey', [0, 0, 4, Math.PI]), D = g.add('dragon', [0, 0, -7, 0], { mode: 'fixed' }); D.look(d); D.data.head = [0, 2.8, -0.5]; return forever(g); }, 'meadow');
@@ -245,4 +266,27 @@ test('a hip throw and a heavy knockout put foes back on the ground', async () =>
   await g.advance(2); const [f, o] = g.sys.fighters, y = f.pos[1];
   g.input.press('grab'); await g.advance(90); assert.ok(f.hp < f.maxHp && f.mode === 'walk' && Math.abs(f.pos[1] - y) < 0.1);
   g.sys.hurt(o, 1e4, g.player, { heavy: true }); await g.advance(10); assert.ok(o.pos[1] > y + 0.2); await g.advance(60); assert.ok(Math.abs(o.pos[1] - y) < 0.1 && o.mode === 'walk');
+});
+test('conversation coverage varies, remembers earlier exchanges and splits long lines', async () => {
+  const long = 'This is a very long speech indeed, the sort that goes on and on well past the point where anyone would want to keep looking at one single angle of it.';
+  const L = { ...TALK, 'b.1': { who: 'shrek', text: long, mood: 'warm', power: 0.5, dir: 'x' }, 'c.1': { who: 'donkey', text: 'I never thought I would miss you this much.', mood: 'heartbroken', power: 0.9, dir: 'x' } };
+  const seen = [];
+  const g = new Game(makeEnv(), { headless: true, quiet: true });
+  await g.start(one(async g => {
+    const s = g.hero('shrek', [0, 0, 0, 0]); s.look(g.add('donkey', [0, 0, 2.4, Math.PI]));
+    await g.film(async () => { await g.talk(['a.1']); await g.talk(['a.2', 'a.3', 'a.4']); await g.talk(['b.1']); await g.talk(['c.1']); });
+    await forever(g);
+  }, 'meadow', L));
+  let takes = -1;
+  for (let i = 0; i < 60 * 40; i++) { await g.advance(); if (g.line && g.cam.takes !== takes) { takes = g.cam.takes; seen.push([g.line.id, g.cam.lit.kind]); const s = g.cam.staging().subjects[0]; assert.ok(g.cam.spread(s, g.cam.pos, g.cam.look, g.cam.fov) < 0.9, g.line.id); } }
+  assert.equal(seen[0][1], 'two'); assert.notEqual(seen[1][1], 'two', 'the next exchange carries on');
+  assert.ok(new Set(seen.map(s => s[1])).size >= 3, JSON.stringify(seen));
+  assert.equal(seen.filter(s => s[0] === 'b.1').length, 2);
+  assert.ok(['close', 'over'].includes(seen.at(-1)[1]));
+});
+test('an over-the-shoulder shot keeps the partner at the edge', async () => {
+  const g = await manual(g => { g.add('shrek', [0, 0, 0, 0]); g.add('fiona', [0, 0, 2.4, Math.PI]); return forever(g); }, 'meadow');
+  const f = g.actor('shrek'), s = g.actor('fiona'); g.cam.frame(f, 'over', { with: s, side: 1 });
+  assert.equal(g.cam.lit.kind, 'over'); assert.ok(g.cam.pos[2] > s.pos[2]);
+  assert.ok(g.cam.spread(f, g.cam.pos, g.cam.look, g.cam.fov) < 0.6); assert.ok(g.cam.spread(s, g.cam.pos, g.cam.look, g.cam.fov) > 0.6);
 });
