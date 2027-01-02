@@ -95,7 +95,7 @@ export default {
       const neo = hero(g, NEO, [-0.3, 0, -0.6, 0.5], { walkOnly: true, cam: TUNE.tightCam });
       const mor = npc(g, MOR, 'outside');
       await cut(g, async () => {
-        shot(g, [-1.5, 1.6, -1.6], [0.8, 1.3, 2], 3, [-1.3, 1.6, -1.4], 45, { tall: { keep: [{ at: [0.8, 1.5, 1.6], r: 0.5 }], pull: 0 } });
+        shot(g, [-1.5, 1.6, -1.6], [0.8, 1.3, 2], 3, [-1.3, 1.6, -1.4], 45, { tall: { pos: [-0.6, 1.7, -1.75], look: [0.8, 1.4, 1.6], fov: 46 } });
         g.sfx('door_open'); await door.to({ state: 0 }, 1);
         await mor.walk([0.7, 0, 0.7]); face(neo, mor);
         await talk(g, ['when.1', 'when.2']);

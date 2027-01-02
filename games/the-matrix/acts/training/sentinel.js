@@ -29,7 +29,7 @@ function cabin(g, a, other, kind = 'close', o = {}) {
   aimAt(g, a); return p;
 }
 const CAB = { frame: cabin, keepCamera: true };
-const front = (g, dur = 5) => shot(g, [0, 1.75, 1.75], [0, 1.35, -0.8], dur, [0, 1.7, 1.6], 62, { tall: { pos: [0.2, 1.95, 1.25], look: [0.1, 1.45, -0.8], fov: 60 } });
+const front = (g, dur = 5) => shot(g, [0, 1.75, 1.75], [0, 1.35, -0.8], dur, [0, 1.7, 1.6], 62, { tall: { pos: [0.1, 1.85, 1.2], look: [0.1, 1.6, -0.8], fov: 58 } });
 const rear = (g, dur = 5) => shot(g, [0.1, 2.05, -2.3], [0, 1.3, 2], dur, [0.1, 2.0, -2.0], 65, { tall: false });
 
 export default {

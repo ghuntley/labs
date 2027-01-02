@@ -192,9 +192,9 @@ function uploadBlock(c, F, s, g) {
       };
       if (side && level < 2) {
         // Column: fighter over the program list.
-        const fixed = hh + pad * 3 + bh, rows = clamp(Math.floor((mh - fixed - (level ? 0 : 110)) / rh), 0, level ? 4 : 8);
-        const fig = Math.min(w * 0.8, mh - fixed - rows * rh - (rows ? pad : 0), 220);
-        if (fig >= 64 && rows >= 1) {
+        const fixed = hh + pad * 3 + bh, rows = clamp(Math.floor((mh - fixed - pad - (level ? 64 : 110)) / rh), 0, level ? 3 : 8);
+        const fig = Math.min(w * 0.8, mh - fixed - rows * rh - pad, 220);
+        if (fig >= 60 && rows >= 1) {
           const h = fixed + fig + rows * rh + pad, i0 = clamp(s.i - Math.floor(rows / 2), 0, PROGRAMS.length - rows);
           return { w, h, draw(r) {
             shell(r, 24); head(r);

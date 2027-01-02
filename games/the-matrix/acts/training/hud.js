@@ -58,7 +58,7 @@ function shellSpace(L, g, w, h) {
   if (L.top.y > L.safe.t + m) out.push(box(L.top.x, 0, L.top.r, L.top.y - L.gap));
   const floor = L.tall && L.thumbs ? h - L.safe.b - thumbH(h) : h - L.safe.b - m;
   if (L.bottom.b < floor - 1) out.push(box(L.bottom.x, L.bottom.b + L.gap, L.bottom.r, h));
-  if (L.thumbs) { const t = h - L.safe.b - thumbH(h), i = Math.min(250, w * 0.3); if (L.tall) out.push(box(0, t, w, h)); else out.push(box(0, t, i, h), box(w - i, t, w, h)); }
+  if (L.thumbs) { const t = h - L.safe.b - thumbH(h), i = Math.min(250, w * 0.3); if (L.tall) out.push(box(0, t, w, h)); else out.push({ ...box(0, t, i, h), thumb: 1 }, { ...box(w - i, t, w, h), thumb: 1 }); }
   return out;
 }
 
@@ -106,6 +106,8 @@ function seat(F, taken, b, dock, level) {
     if (side && b.anchor?.(dock) === 'middle') y = clamp(F.clear.cy - p.h / 2, q.y, q.b - p.h);
     // Prefer the outer edge and the dock's own axis.
     const s = -(up ? R.b - (y + p.h) : y - R.y) - (side ? Math.abs(dock === 'left' ? x - R.x : R.r - x - p.w) : Math.abs(x + p.w / 2 - F.w / 2) * 2);
+    // Centre docks stack along the middle; nothing squeezes in beside another block.
+    if (!side && Math.abs(x + p.w / 2 - F.w / 2) > 4) continue;
     if (s > score) { score = s; best = { ...p, r: rect(x, y, p.w, p.h), dock }; }
   }
   return best;
@@ -340,7 +342,9 @@ export function hud(c, w, h, s, g) {
 // The largest open rectangle around the middle of the screen, for wordless boards.
 function stageRect(F) {
   const m = F.pad, all = box(F.safe.l + m, F.safe.t + m, F.w - F.safe.r - m, F.h - F.safe.b - m);
+  // On a phone held sideways the board may reach over the upper edge of the thumb corners.
+  const taken = F.short && F.thumbs ? F.taken.map(t => (t.thumb ? box(t.x, t.y + 50, t.r, t.b) : t)) : F.taken;
   let best = F.clear, score = 0;
-  for (const q of free(all, F.taken, F.gap)) { const cx = F.w / 2, cy = F.clear.cy; if (cx < q.x || cx > q.r || cy < q.y || cy > q.b) continue; const sc = Math.min(q.w, 700) * Math.min(q.h, 460); if (sc > score) { score = sc; best = q; } }
+  for (const q of free(all, taken, F.gap)) { const cx = F.w / 2, cy = F.clear.cy; if (cx < q.x || cx > q.r || cy < q.y || cy > q.b) continue; const sc = Math.min(q.w, 700) * Math.min(q.h, 460); if (sc > score) { score = sc; best = q; } }
   return best;
 }

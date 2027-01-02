@@ -65,6 +65,7 @@ Mechanics in `play.js`: `struggle`, `steady`, `timing`, `lookAround`, `balance`,
 ```
 node --test tests/the-matrix/training/*.test.mjs
 node tests/the-matrix/training/live.browser.mjs [--only desk|phone|touch] [--size 390x844] [--shots dir]
+node tests/the-matrix/training/webkit.browser.mjs         # needs Playwright WebKit
 node tests/the-matrix/training/cache.browser.mjs
 node tests/the-matrix/training/shots.mjs list.json outdir [--size 390x844] [--touch]
 node tests/the-matrix/training/audit.mjs [chapter]        # obstructed or cramped shots

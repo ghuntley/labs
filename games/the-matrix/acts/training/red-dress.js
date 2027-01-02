@@ -158,7 +158,7 @@ export default {
       await reply(g, [['some.1', ['some.2', 'some.3']]], { keepCamera: true, kind });
       await reply(g, [['why.1', ['why.2']]], { keepCamera: true, kind });
       // A glimpse: the frozen Agent fires and Neo tries to slip the round.
-      await cut(g, async () => { neo.place([0, 0, 24, Math.PI]); mor.place([2.5, 0, 22, -1.6]); shot(g, [3, 1.5, 26], smith.chest, 1.5, [2.6, 1.5, 25.5], 45, { tall: { keep: [neo, smith], swing: 0.6, pull: 3 } }); await W(g, 1); }, { keepCamera: true });
+      await cut(g, async () => { neo.place([0, 0, 24, Math.PI]); mor.place([2.5, 0, 22, -1.6]); shot(g, [3, 1.5, 26], smith.chest, 1.5, [2.6, 1.5, 25.5], 45, { tall: { pos: [1.6, 1.9, 27.5], look: [0, 1.2, 19], fov: 46 } }); await W(g, 1); }, { keepCamera: true });
       g.toast('Morpheus lets the program run for an instant');
       if (g.combat.bulletTime) await g.combat.bulletTime({ actor: neo, from: smith, count: 3, dur: 2.5, label: 'Dodge', radius: 3 });
       else await g.qte({ kind: 'press', action: 'dodge', label: 'Dodge', window: 1.2, slow: 0.2, retry: false });
