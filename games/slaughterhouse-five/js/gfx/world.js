@@ -392,7 +392,7 @@ export class World {
     const env = await R.sky.set(envO, L.bg ? { ...L.bg, fog } : null, sunDir, () => gen === this.gen);
     if (gen !== this.gen) return false;
     this.clear();
-    this.set = set; this.L = L; this.owned = []; this.emitters = []; this.movers = []; this.dyn = {}; this.tick = []; this.named = {}; this.swarm = null; this.cutaway = []; this.room = null; this.artT = {}; this.key = null; this.blocks = [];
+    this.set = set; this.L = L; this.owned = []; this.emitters = []; this.movers = []; this.dyn = {}; this.tick = []; this.named = {}; this.swarm = null; this.cutaway = []; this.room = null; this.artT = {}; this.key = null; this.blocks = []; this.panes = null;
     const g = this.group = new THREE.Group(); R.scene.add(g);
     const r = rng(set.id + 'w');
     G.uCut.value.set(0, 0, 0, 0); G.uCutC.value = 0; G.uOccK.value = 0; R.anchor = null; R.vol = null; R.ssr = 0;
@@ -526,6 +526,12 @@ export class World {
       if (it.id || it.m === 'rug' || it.m === 'windowframe' || it.m === 'door' || it.m === 'wallframe' || it.m === 'hull' || it.side) continue;
       const b = itemBox(it); if (it.plant) b[4] += 0.8 * it.plant;
       if (b[4] - b[1] > 0.15 && b[4] > 0.6 && Math.max(b[3] - b[0], b[5] - b[2]) > 0.15) { b.small = Math.max(b[3] - b[0], b[5] - b[2]) < 0.6; this.blocks.push(b); }
+    }
+    this.inside = [];
+    if (!L.indoor && set.cam.r) for (const it of set.items) { // furniture under a dome, for the shots through its glass
+      if (it.id || it.m === 'rug' || Math.hypot(it.x, it.z) > set.cam.r) continue;
+      const b = itemBox(it); if (it.plant) { const w = 0.4 * it.plant; b[4] += 0.8 * it.plant; b[0] -= w; b[2] -= w; b[3] += w; b[5] += w; }
+      if (b[4] - b[1] > 0.15 && b[4] > 0.6) { b.small = Math.max(b[3] - b[0], b[5] - b[2]) < 0.6; this.inside.push(b); }
     }
     for (const it of set.items) {
       if (it.lod && q.detail < it.lod) continue;
@@ -785,7 +791,14 @@ export class World {
   }
 
   /** How much furniture stands between two points. */
-  clutter(a, b) {
+  /** How far the sightline from inside a dome to a point outside it passes from the nearest strut. */
+  paneGap(from, to) {
+    const P = this.panes; if (!P) return 9;
+    const d = new THREE.Vector3().subVectors(to, from).normalize(), b = from.dot(d), c = from.lengthSq() - P.r * P.r, hit = d.multiplyScalar(-b + Math.sqrt(Math.max(0, b * b - c))).add(from), q = new THREE.Vector3();
+    let m = 9; for (const s of P.segs) m = Math.min(m, s.closestPointToPoint(hit, true, q).distanceTo(hit));
+    return m;
+  }
+  clutter(a, b, list = this.blocks) {
     let n = 0; const dx = b.x - a.x, dy = b.y - a.y, dz = b.z - a.z;
     const seg = (o, t0, t1, m, below) => {
       for (let k = 0; k < 3 && t0 < t1; k++) {
@@ -795,7 +808,7 @@ export class World {
       }
       return t0 < t1;
     };
-    for (const o of this.blocks) {
+    for (const o of list) {
       const own = o.small ? 0.05 : 0.3;
       if (a.x > o[0] - own && a.x < o[3] + own && a.z > o[2] - own && a.z < o[5] + own) continue; // what the subject sits in
       // the line of sight, then the wider foreground close to the lens
@@ -842,6 +855,7 @@ export class World {
         const a = new THREE.Vector3(), b = new THREE.Vector3(), m = new THREE.Matrix4(), qq = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), s = new THREE.Vector3();
         for (let i = 0; i < n; i++) { a.fromBufferAttribute(pos, i * 2); b.fromBufferAttribute(pos, i * 2 + 1); const d = b.clone().sub(a); s.set(1, d.length(), 1); qq.setFromUnitVectors(up, d.normalize()); im.setMatrixAt(i, m.compose(a.add(b).multiplyScalar(0.5), qq, s)); }
         this.owned.push(im.material); grp.add(im);
+        if (!c.x && !c.z) { const segs = []; for (let i = 0; i < n; i++) { a.fromBufferAttribute(pos, i * 2); b.fromBufferAttribute(pos, i * 2 + 1); if (Math.max(a.y, b.y) > 0) segs.push(new THREE.Line3(a.clone(), b.clone())); } this.panes = { r: c.r, segs }; }
       }
     } else if (c.type === 'cyl' || c.type === 'disc' || c.type === 'sphere' || c.type === 'vault' || c.type === 'tube') {
       let geo;

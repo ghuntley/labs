@@ -477,8 +477,9 @@ export class Game {
     me.speed = Math.hypot(me.x - ox, me.z - oz) / dt;
     if (glide && me.speed > 1.5) me.ry = turnTo(me.ry, Math.atan2(me.vx, me.vz), 6, dt);
     else if (m > 0.1 && me.stun <= 0) me.ry = turnTo(me.ry, Math.atan2(wx, wz), ice ? 5 : T.turnPerSec, dt);
-    else if (me.face != null && !me.seated) me.ry = turnTo(me.ry, me.face, 8, dt);
+    else if (me.face != null && !me.seated && !(this.set.cam.r && this.line?.actor && me.reachT <= 0)) me.ry = turnTo(me.ry, me.face, 8, dt);
     else if (this.line?.actor && this.line.actor !== me && !me.seated && !this.locked) me.ry = turnTo(me.ry, Math.atan2(this.line.actor.x - me.x, this.line.actor.z - me.z), 4, dt);
+    else if (this.line?.actor === me && this.set.cam.r && !me.seated && !this.locked) { for (const o of this.actors.values()) if (o.out) { me.ry = turnTo(me.ry, Math.atan2(o.x - me.x, o.z - me.z), 4, dt); break; } }
   }
 
   moveNpc(dt, e) {
@@ -497,7 +498,8 @@ export class Game {
       const d = Math.hypot(tx - e.x, tz - e.z), s = Math.min(d, sp * dt);
       e.x += (tx - e.x) / d * s; e.z += (tz - e.z) / d * s; if (e.follow) collide(this.set, e, 0.25);
       e.ry = turnTo(e.ry, Math.atan2(tx - e.x, tz - e.z), 8, dt);
-    } else if (!e.seated && !e.out && this.line && !e.pose && this.task?.w !== e && e.look?.body && !['dog', 'horse', 'beagle', 'sparrow'].includes(e.look.body)) {
+    } else if (e.out && this.set.cam.r && this.line && !this.set.indoor) e.ry = turnTo(e.ry, Math.atan2(this.me.x - e.x, this.me.z - e.z), 3, dt);
+    else if (!e.seated && !e.out && this.line && !e.pose && this.task?.w !== e && e.look?.body && !['dog', 'horse', 'beagle', 'sparrow'].includes(e.look.body)) {
       const o = this.line.actor === e ? this.me : this.line.actor;
       if (o && o !== e && dist(o, e) < 8) e.ry = turnTo(e.ry, Math.atan2(o.x - e.x, o.z - e.z), 3, dt);
     }

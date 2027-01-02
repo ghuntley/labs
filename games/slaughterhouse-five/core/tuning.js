@@ -33,7 +33,7 @@ export const T = {
   hitStopMs: 60, traumaDecayPerSec: 1.5, shakeMaxM: 0.12, shakeMaxDeg: 1.5, flashSec: 0.5,
   hintAfterSec: 25, toastSec: 3.2, titleSec: 3.6,
   // camera
-  camInM: 3.6, camOutM: 4.6, camCutM: 2.6, camInFovDeg: 52, camInPitch: 0.2, camFrameK: 0.22, camFrameMaxM: 1.2, camFramePortraitK: 0.35, camOutsideCost: 0.5, camShotSideRad: 0.9, camShotPortraitRad: 0.4, camRideM: 8, camFollowPerSec: 10, camTurnPerSec: 2.4, camMouse: 0.0042, camTouch: 0.006,
+  camInM: 3.6, camOutM: 4.6, camCutM: 2.6, camInFovDeg: 52, camInPitch: 0.2, camFrameK: 0.22, camFrameMaxM: 1.2, camFramePortraitK: 0.35, camOutsideCost: 0.5, camShotSideRad: 0.9, camGlassM: 3, camGlassFrameK: 1.1, camGlassDriftK: 0.03, camShotPortraitRad: 0.4, camRideM: 8, camFollowPerSec: 10, camTurnPerSec: 2.4, camMouse: 0.0042, camTouch: 0.006,
   camAutoPerSec: 1.2, touchStickPx: 56, tapSlopPx: 10, camAutoDelaySec: 1.5, camBlendSec: 0.7, fovDeg: 55, fovRunDeg: 6, lookAheadM: 0.6, farDofK: 0.3,
   // score
   ptsMoment: 100, ptsDetail: 50, ptsPerfect: 20, ptsGood: 10, ptsAct: 40,

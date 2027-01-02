@@ -558,7 +558,7 @@ export const OUTSIDE = {
     k.custom.push({ type: 'cyl', r: 0.45, h: 0.03, y: 0.03, std: { color: '#555560', metalness: 0.3, roughness: 0.6 } });
     k.p('rug', 0, 3.2, 0, { s: [1.3, 1, 1.4], y: 0.025, art: 1 }); k.p('rug', -5, 2, 0.3 + E, { s: 1.1, y: 0.025, art: 3 });
     // the showroom touches of a Sears catalogue
-    for (const [x, z] of [[-2.3, 5.2], [1.6, -3.8], [7.6, -1], [-7.2, 4.6], [3.4, 7.4]]) { k.p('plantpot', x, z, 0, { plant: 1.6, solid: false }); k.circ(x, z, 0.3); }
+    for (const [x, z] of [[-2.3, 5.2], [3.3, -4.6], [7.6, -1], [-7.2, 4.6], [3.4, 7.4]]) { k.p('plantpot', x, z, 0, { plant: 1.6, solid: false }); k.circ(x, z, 0.3); }
     k.p('armchair', -2.6, 1.6, 1.9); k.p('sofa3', 2.5, -7.6, N - 0.3, { s: 0.9 }); k.p('bookcase', 5.2, 6.2, -2.4, { s: 0.8 }); k.p('ottoman', -1.8, -2.2, 0.4, { solid: false });
     k.on('flowers', 0.3, -3.5, 0.88); for (let i = 0; i < 16; i++) { const a = i * 2.4, d = 42 + (i % 5) * 4; k.p('moon1', Math.cos(a) * d, Math.sin(a) * d, a, { s: 1.5 + (i % 3), y: 3, abs: true, solid: false, inst: true, cast: false, tint: '#a090c0' }); } k.on('fruit', -0.35, 3.05, 0.39); k.on('cup', 0.4, 2.95, 0.39); k.on('vase', -3.4, 6.7, 0.8); k.on('radio2', -2.6, 6.35, 0.8, 2.7);
     k.on('kettle', -5.6, -5.6, 0.92, 0.8); k.p('kitchentable', -3.6, -4.2, 0.6); k.on('plate', -3.7, -4.2, 0.79); k.on('cup', -3.4, -4.3, 0.79); k.p('wchair', -3.1, -3.5, 0.6 + N);

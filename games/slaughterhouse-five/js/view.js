@@ -362,7 +362,7 @@ export class View {
   }
 
   // ------------------------------------------------------------ camera
-  look(dx, dy) { if (!dx && !dy) return; this.yaw = wrap(this.yaw - dx); this.pitch = clamp(this.pitch + dy, -0.35, 1.1); this.manual = 0; this.shot = null; this.noShot = 4; }
+  look(dx, dy) { if (!dx && !dy) return; this.yaw = wrap(this.yaw - dx); this.pitch = clamp(this.pitch + dy, -0.35, 1.1); this.manual = 0; if (this.inShot && this.shot?.back !== undefined) this.snap = true; this.shot = null; this.noShot = 4; }
   get cuts() { return FEEL.cutaway && this.W.canCut; }
   camBox() {
     const c = this.set.cam, r = this.set.roomDim;
@@ -422,9 +422,11 @@ export class View {
     const L = g.line, me = g.me; if (!L || L.side || g.task || me.look?.ride || this.noShot > 0) return null;
     if (g.camOn) { const c = g.camOn, a = V(c.x, this.set.h(c.x, c.z) + 1.4, c.z), y = Math.atan2(c.x - me.x, c.z - me.z) + 0.3, d = this.dir(y, 0.08), r = this.reach(a, d, 6); return { key: 'cam', pos: a.clone().addScaledVector(d, r), at: a, fov: 50 }; }
     if (!FEEL.shots || !this.opts.shots) return null;
-    const o = L.actor && L.actor !== me ? L.actor : L.actor === me ? this.partner(g) : (this.shot && this.lastSpk && this.actors.has(this.lastSpk) ? this.lastSpk : null);
+    const o = L.actor && L.actor !== me ? L.actor : L.actor === me ? this.partner(g) : (this.shot?.back !== undefined && this.actors.has(this.shot.key) ? this.shot.key : this.shot && this.lastSpk && this.actors.has(this.lastSpk) ? this.lastSpk : null);
     if (!o || !this.actors.get(o)?.a || !this.actors.get(me)?.a) return null;
-    const D = dist(o, me); if (D > 16 || D < 0.5) return null;
+    const D = dist(o, me);
+    if (this.set.cam.r && o.out && Math.hypot(o.x, o.z) > this.set.cam.r && D < 26) return this.throughGlass(g, o);
+    if (D > 16 || D < 0.5) return null;
     if (this.shot?.key === o) return this.shot;
     const A = this.head(me), B = this.head(o), mid = A.clone().lerp(B, 0.55); mid.y -= 0.15;
     const ax = Math.atan2(o.x - me.x, o.z - me.z), big = Math.max(this.actors.get(o).a.height, this.actors.get(me).a.height);
@@ -448,6 +450,34 @@ export class View {
       return { key: o, pos: mid.clone().addScaledVector(this.dir(y, 0.32), r), at: V(mid.x + Math.sin(y) * 6, mid.y + drop * 12, mid.z + Math.cos(y) * 6), fov: 55, yaw: y };
     }
     return bs > 0.45 ? best : null;
+  }
+  /** Talking with someone outside a dome: a long lens on them through a clear pane, and back at the hero for the reply. */
+  throughGlass(g, o) {
+    const me = g.me, L = g.line, back = L.actor === me || (!L.actor && !o.pose && !!this.shot?.back);
+    if (this.shot?.key === o && this.shot.back === back) return this.shot;
+    const A = this.head(me), B = this.head(o), ax = Math.atan2(o.x - me.x, o.z - me.z), tall = this.w < this.h, W = this.W;
+    const clear = (from, to) => (W.inside?.length ? W.clutter(from, to, W.inside) : 0);
+    let best = null, bs = -1e9;
+    if (back) {
+      for (const off of [0.35, -0.35, 0.6, -0.6, 0.9, -0.9, 0]) {
+        const d = this.dir(ax + Math.PI + off, 0.08), r = this.reach(A, d, T.camGlassM), pos = A.clone().addScaledVector(d, r), s = r - clear(A, pos) * 3 - Math.abs(off) * 0.5;
+        if (s > bs) { bs = s; best = { key: o, back, pos, at: A.clone().setY(A.y - 0.3), fov: 42, yaw: ax }; }
+      }
+      return best;
+    }
+    const h = this.actors.get(o).a.height, at = B.clone().setY(B.y - h * 0.3), low = B.clone().setY(B.y - h * 0.6), R = this.set.cam.r, toward = Math.atan2(o.x, o.z);
+    // stand near the glass on the hero's side of the speaker, looking through the middle of a pane
+    const lean = clamp(wrap(ax - toward), -0.4, 0.4) + 0.15;
+    for (let i = -8; i <= 8; i++) for (const depth of [1.2, 2.4, 3.6]) for (const y of [1.6, 2.0, 2.4]) {
+      const ang = toward + i * 0.06, rr = R - depth, pos = V(Math.sin(ang) * rr, y, Math.cos(ang) * rr);
+      const gap = Math.min(W.paneGap(pos, B), W.paneGap(pos, low) + 0.25);
+      let s = Math.min(gap, 0.9) * 4 - clear(B, pos) * 4 - Math.abs(i * 0.06 - lean) * 1.5 - Math.abs(depth - 2.4) * 0.2 - Math.abs(y - 2.0) * 0.3;
+      // keep the hero out of the frame
+      const fx = B.x - pos.x, fz = B.z - pos.z, fl = Math.hypot(fx, fz), ex = me.x - pos.x, ez = me.z - pos.z, along = (ex * fx + ez * fz) / fl;
+      if (along > -0.5 && Math.abs(ex * fz - ez * fx) / fl < 0.6 + Math.max(0, along) * 0.6) s -= 6;
+      if (s > bs) { bs = s; best = { key: o, back, pos, at, fov: clamp(THREE.MathUtils.radToDeg(2 * Math.atan(h * T.camGlassFrameK * (tall ? 1.6 : 1) / pos.distanceTo(B))), 12, 50), yaw: ax, lens: true }; }
+    }
+    return best;
   }
   updateCamera(dt, g) {
     const cam = this.R.cam, me = g.me, set = this.set, t = g.task, mo = this.opts.motion;
@@ -508,16 +538,16 @@ export class View {
       k = 1000;
       const shot = this.pickShot(g);
       if (shot) {
-        if (shot !== this.shot) { this.shot = shot; this.shotT = 0; }
-        this.shotT += dt; pos = shot.pos.clone().lerp(shot.at, Math.min(0.12, this.shotT * 0.012) * mo); at = shot.at; fov = shot.fov + (portrait ? (this.cuts ? 4 : 14) : 0); k = 3.5; dof = 0.6; this.inShot = true;
+        if (shot !== this.shot) { if (shot.back !== undefined) this.snap = true; this.shot = shot; this.shotT = 0; }
+        this.shotT += dt; pos = shot.pos.clone().lerp(shot.at, Math.min(shot.lens ? T.camGlassDriftK : 0.12, this.shotT * 0.012) * mo); at = shot.at; fov = shot.fov + (portrait && !shot.lens ? (this.cuts ? 4 : 14) : 0); k = 3.5; dof = 0.6; this.inShot = true;
       } else {
-        if (this.inShot) { this.inShot = false; this.blend = T.camBlendSec * 1.5; if (this.shot?.yaw !== undefined && !me.seated) this.yaw = this.shot.yaw; }
+        if (this.inShot) { this.inShot = false; this.blend = T.camBlendSec * 1.5; if (this.shot?.back !== undefined) this.snap = true; if (this.shot?.yaw !== undefined && !me.seated) this.yaw = this.shot.yaw; }
         this.shot = null;
         if (this.blend > 0) { this.blend -= dt; k = 4; }
       }
       this.tooClose = !shot && this.camD < 0.75 && !me.look?.ride;
     }
-    if (portrait && !this.cine) fov = Math.min(85, fov + (this.cuts ? 8 : 12));
+    if (portrait && !this.cine && !(this.inShot && this.shot?.lens)) fov = Math.min(85, fov + (this.cuts ? 8 : 12));
     if (this.snap || k >= 1000) { this.pos.copy(pos); this.at.copy(at); cam.fov = fov; }
     else { const e = 1 - Math.exp(-k * dt); this.pos.lerp(pos, e); this.at.lerp(at, e); cam.fov = damp(cam.fov, fov, 4, dt); }
     this.snap = false;
