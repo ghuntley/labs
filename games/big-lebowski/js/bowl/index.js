@@ -1,4 +1,4 @@
-// Bowling inside a scene. This is the stand-in; the interface below is fixed.
+// Bowling inside a scene. The interface below is fixed.
 //
 //   const r = yield g.bowl({
 //     who: 'me',            // who rolls
@@ -21,88 +21,310 @@
 //     bg: true,             // runs in the background without taking control (use with g.spawn and cpu)
 //   });
 //   r = { rolls: [n...], pins, strikes, spares, gutters, score }
-import { LANE, SPOTS, laneX } from './lane.js';
-import { turn, quickTotal } from './score.js';
-import { clamp } from '../core/world.js';
+//
+// Extras: `teach: 'easy' | 'power' | 'hook'` narrows the controls for a lesson; `replay: true|false` forces or forbids the
+// replay; `shots` maps phases to camera angles ({ ready, approach, roll, deck }); `name` labels the score sheet;
+// `sheet: false` hides it; `prior: [n...]` continues an earlier score; `stay: true` leaves the lane set up afterwards;
+// `bare: true` (with origin) skips the lane surface the view would otherwise draw.
+// For staging: a shot may be a function (see camera.js); `pace` scales the speed of the delivery; `dance: false` skips the
+// showboat's dance; `least: n` keeps a player's first ball from scoring under n; `onPhase(g, phase, run)`; `coach: true` keeps the controls on screen while aiming.
+import { ALLPINS, LANE } from './lane.js';
+import { turn, quickTotal, leaveName } from './score.js';
+import { LaneRun } from './runner.js';
+import { Control } from './control.js';
+import { cpuThrow, wanted, STYLES } from './plan.js';
+import { rig } from './camera.js';
+import { sheetPanel, controlTrack } from './hud.js';
+import { BT } from './tuning.js';
+import { BOWL } from '../core/moves.js';
 
-export const ALL = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+export const ALL = ALLPINS;
+const cl = (v, a, b) => (v < a ? a : v > b ? b : v);
+const isGen = x => x && typeof x.next === 'function';
+
+// Keeps score across the rolls of one call.
+export class Card {
+  constructor(o = {}) {
+    this.single = o.rolls || (o.frames ? 0 : 1); this.count = this.single ? 0 : cl(Math.round(o.frames), 1, 10);
+    this.fresh = (o.pins && o.pins.length ? o.pins : ALL).filter(p => p >= 1 && p <= 10).slice().sort((a, b) => a - b);
+    this.prior = this.single ? [] : (o.prior || []).slice();
+    this.rack = (o.rack && o.rack.length ? o.rack : this.fresh).slice();
+    this.res = { rolls: [], pins: 0, strikes: 0, spares: 0, gutters: 0, score: 0 };
+    this.streak = 0;
+  }
+  get all() { return this.prior.length ? this.prior.concat(this.res.rolls) : this.res.rolls; }
+  get more() { return this.single ? this.res.rolls.length < this.single : !turn(this.all, this.count).done; }
+  get frame() { return this.single ? 0 : Math.min(this.count - 1, turn(this.all, this.count).frame); }
+  add(left, info = {}) {
+    const i = this.res.rolls.length, n = this.rack.length - left.length, full = this.rack.length === 10;
+    const r = { pins: n, strike: full && n === 10, spare: !full && !left.length && !this.single, gutter: n === 0, left: left.slice(), i, channel: !!info.gutter, ...info.extra };
+    const R = this.res; R.rolls.push(n); R.pins += n;
+    if (r.strike) { R.strikes++; this.streak++; } else this.streak = 0;
+    if (r.spare) R.spares++; if (r.gutter) R.gutters++;
+    if (this.single) { this.rack = this.fresh.slice(); R.score = R.pins; }
+    else {
+      const t = turn(this.all, this.count);
+      this.rack = t.done ? left.slice() : t.standing === 10 || !left.length ? this.fresh.slice() : left.slice();
+      R.score = quickTotal(this.all, this.count);
+    }
+    return r;
+  }
+}
+
+// An outcome without simulating, for skipped scenes.
+function guess(card, f, q, r) {
+  const w = wanted(f, card.rack), rack = card.rack;
+  if (w?.left) return w.left.slice();
+  const n = w ? w.count : cl(Math.round(rack.length * q + (r() - 0.3) * 2), 0, rack.length);
+  return rack.slice().sort((a, b) => b - a).slice(0, rack.length - n).sort((a, b) => a - b);
+}
+
+export const HELP = {
+  full: { keys: 'A / D aim · W / S or Q move your feet · Space to set, then time power and hook', touch: 'Swipe up to roll. Curve the swipe for hook, swipe faster for power. Drag sideways to move.', pad: 'Stick to aim · X to move your feet · A to set, then time power and hook' },
+  easy: { keys: 'Press Space when the needle is in the middle', touch: 'Tap Roll when the needle is in the middle', pad: 'Press A when the needle is in the middle' },
+  power: { keys: 'A / D aim · Space to set, then Space again for power', touch: 'Swipe up the lane to roll. Faster swipes roll harder.', pad: 'Stick to aim · A to set, then A again for power' },
+  hook: { keys: 'A / D aim · Space to set, then time the hook', touch: 'Swipe up in a curve to hook the ball into the pocket', pad: 'Stick to aim · A to set, then time the hook' },
+};
+
+export function callout(r, streak, before) {
+  if (r.foul) return 'Foul!';
+  if (r.strike) return streak >= 4 ? `${streak} in a row!` : streak === 3 ? 'Turkey!' : streak === 2 ? 'Double!' : 'Strike!';
+  if (r.spare) return 'Spare!';
+  if (!r.left.length) return before === 1 ? 'Got it' : 'Cleaned up';
+  if (r.gutter && (r.channel || before === 10)) return 'Gutter ball';
+  if (!r.pins) return 'Missed';
+  const nm = before === 10 ? leaveName(r.left) : '';
+  return nm ? `${r.pins} · ${nm}` : `${r.pins} down`;
+}
+
+// Drives a generator one tick at a time; yields are seconds or nothing.
+export class Co {
+  constructor(gen) { this.s = [gen]; this.w = 0; this.done = false; this.v = undefined; }
+  step(dt) {
+    if (this.done) return this.out;
+    if (this.w > 0) { this.w -= dt; if (this.w > 1e-9) return; }
+    for (let n = 0; n < 1000; n++) {
+      const top = this.s[this.s.length - 1], r = top.next(this.v); this.v = undefined;
+      if (r.done) { this.s.pop(); if (!this.s.length) { this.done = true; this.out = r.value; return r.value; } this.v = r.value; continue; }
+      if (isGen(r.value)) { this.s.push(r.value); continue; }
+      if (typeof r.value === 'number' && r.value > 0) this.w = r.value;
+      return;
+    }
+  }
+}
+
+// Plays one delivery on `run`. Shared by story rolls, background bowlers and League Night.
+// c: { cpu, skill, force, quick, slow, foul, cam, ctl (Control options), launch, job, onStart, onLaunch, idle, abort, buttons }
+export function* delivery(g, run, c) {
+  const cam = c.cam?.rig, shots = c.shots || {}, quick = !!c.quick, st = run.st, who = run.who;
+  const shot = (k, d, x) => { if (cam) cam.set(shots[k] || d, x); c.onPhase?.(g, k, run); };
+  run.cpu = !!c.cpu; run.o.foul = !!c.foul; run.o.quick = quick; run.t = 0;
+  let L = c.launch, ctl = null;
+  if (c.cpu || L) {
+    L ||= cpuThrow(run.rack, c.skill ?? 0.75, g.rand, run.style);
+    if (c.job) { run.job = c.job; run.out = null; run.L = L; } else run.prepare(L, c.force);
+    if (c.force !== undefined && c.force !== null && !run.o.bg) run.work(1e9);
+    run.ready((run.out || { launch: L }).launch.x);
+    shot('ready', c.slow ? 'hero' : 'watch');
+    if (run.style === 'showboat' && who && !quick && !run.o.bg) {
+      if (c.slow) shot('face', 'face');
+      who.act('lick', BT.flourishSec); yield BT.flourishSec * (c.slow ? 1.3 : 0.8);
+    } else { let t = 0; const wait = c.wait ?? (quick ? BT.cpuSetQuickSec : BT.cpuSetSec); while (t < wait) { t += g.dt; run.work(); yield; } }
+    if (c.gate) while (!c.gate(g, run)) { run.work(); yield; }
+  } else {
+    ctl = c.ctl = new Control(run.rack, { ...c.ctl, onPhase: p => { g.sfx(p === 'aim' ? 'tick' : 'ui', 0.6); g.rumble(0.15, 20); }, onLock: (k, e) => { g.sfx(e < 0.1 ? 'good' : 'click', 0.6, k === 'hook' ? 1.2 : 1); g.rumble(0.25, 30); }, onRefuse: () => g.sfx('deny', 0.3) });
+    c.live = ctl; run.ready(ctl.I.from); shot('ready', 'aim');
+    const track = controlTrack(ctl); let seen = null, touch = g.state.bowlTouch ?? !!g.inp.thumb;
+    const guide = { pts: null, len: c.guide ?? 1, target: 0, at: ctl.I.at };
+    st.guide = guide;
+    if (c.coach) g.hud.hint = c.coach;
+    while (!L) {
+      yield; const inp = g.inp;
+      if (inp.ppress) touch = !!inp.thumb; else if (inp.press || inp.x || inp.y || inp.alt) { if (!inp.thumb) touch = false; }
+      if (inp.thumb !== undefined) g.state.bowlTouch = touch;
+      L = ctl.step(g.dt, inp, g.aspect);
+      if (run.relX !== ctl.I.from) { const x = run.relX + (ctl.I.from - run.relX) * Math.min(1, g.dt * 18); run.shift(Math.abs(x - ctl.I.from) < 0.001 ? ctl.I.from : x); }
+      const path = ctl.preview(); if (path !== seen) { seen = path; guide.pts = path.pts; guide.target = ctl.I.target; guide.v = (guide.v || 0) + 1; guide.gutter = path.gutter; }
+      guide.hot = ctl.phase !== 'aim' ? 1 : 0; guide.pull = ctl.stroke && !ctl.stroke.sliding ? 1 : 0;
+      g.hud.track = touch && !ctl.easy && ctl.phase === 'aim' ? null : track.sync();
+      g.hud.buttons = ctl.easy ? EASY_BTN : ctl.phase === 'aim' ? (c.buttons || NO_BTN) : SET_BTN;
+      if (c.idle) c.idle(ctl);
+      if (c.abort?.()) { st.guide = null; g.hud.track = null; c.live = null; return null; }
+    }
+    if (c.coach) g.hud.hint = '';
+    c.live = null; g.hud.track = null; g.hud.buttons = NO_BTN; st.guide = null;
+    c.prev = ctl.I;
+    run.prepare(L, c.force);
+    if (c.least && run.rack.length === 10 && (c.force === undefined || c.force === null)) {
+      const o2 = run.work(1e9);
+      if (o2.count < c.least) { run.prepare(L, Math.min(10, c.least + Math.floor(g.rand() * 3))); run.work(1e9); }
+    }
+  }
+  if (!run.o.bg) g.sfx('whoosh', 0.25, 0.8);
+  const rate = (c.slow ? BT.approachRateSlow : quick ? BT.approachRateQuick : run.o.bg ? BT.approachRateBg : BT.approachRate) * (c.pace || 1);
+  // a scripted outcome may move the release point; learn it before stepping off when we can
+  if (c.force !== undefined && c.force !== null) { let n = 0; while (!run.work() && n++ < 20) yield; run.work(1e9); }
+  run.deliver({ rate, foul: c.foul });
+  c.onStart?.(run);
+  shot('approach', c.slow ? 'hero' : 'approach');
+  let foulShot = false;
+  while (st.phase === 'approach') {
+    if (c.slow && run.t > 0.75 && !foulShot) { foulShot = true; shot('feet', 'feet'); }
+    if (c.foul && run.t > 1.05 && !foulShot) { foulShot = true; shot('foul', 'foul'); }
+    run.tick(g.dt); yield;
+  }
+  const out = run.out; c.onLaunch?.(out, run);
+  const big = out.count === 10 && run.rack.length === 10;
+  const travel = (c.slow ? BT.travelRateSlow : quick ? BT.travelRateQuick : run.o.bg ? 1.1 : BT.travelRate) * (c.travel || 1);
+  let hold = c.foul ? 0.9 : 0; const cutAt = c.slow ? 0.9 : 0.12; let decked = false; const drama = (big && !quick && !run.o.bg && c.drama !== false) || (c.slow && out.hitT >= 0);
+  run.onImpact = o2 => {
+    if (run.o.bg) return;
+    c.onPhase?.(g, 'impact', run);
+    g.shake(big ? BT.shakeStrike : BT.shakePerPin * o2.count + 0.05); g.rumble(0.3 + o2.count * 0.06, BT.rumbleMs);
+    if (big && !quick) g.freeze(BT.hitStopMs);
+    st.flash = big ? 1 : 0.4;
+  };
+  for (;;) {
+    let sp = travel;
+    if (out.hitT >= 0) {
+      const rel = run.pt - out.hitT;
+      if (rel > -0.5) sp = Math.min(sp, 1.15);
+      if (drama && rel > -0.12 && rel < BT.impactSlowSec * (c.slow ? 1.2 : 0.6)) sp = c.slow ? 0.25 : BT.impactSlowRate + 0.15;
+      if (rel > 1.2 && quick) sp = 1.6;
+      if (!decked && rel > (quick ? -0.9 : -0.55) && hold <= 0) { decked = true; shot('deck', 'deck'); }
+    } else if (!decked && st.ball.d > LANE.length - 7 && hold <= 0) { decked = true; shot('deck', 'deck'); }
+    if (hold > 0) { hold -= g.dt; sp = 0.5; }
+    else if (!decked && run.pt > cutAt && (c.slow || shots.roll || st.ball.d > 2.6) && cam && cam.shot !== (shots.roll || (c.slow ? 'low' : 'follow'))) shot('roll', c.slow ? 'low' : 'follow');
+    if (c.slow && !decked && run.pt > 1.3 && cam?.shot === 'low' && !shots.roll) cam.set('follow');
+    if (!run.o.bg && !c.cpu && (g.inp.press || g.inp.ppress) && run.pt > 0.4) c.hurry = true;
+    if (c.hurry && (out.hitT < 0 || run.pt > out.hitT + 0.5)) sp *= 2.5;
+    const done = run.tick(g.dt, sp);
+    if (done) break;
+    yield;
+  }
+  c.hurry = false;
+  return out;
+}
+const EASY_BTN = { act: 'Roll' }, NO_BTN = {}, SET_BTN = { act: 'Set' };
+
+export function react(run, r) {
+  const w = run.who; if (!w) return;
+  run.land();
+  if (r.strike) { if (run.style === 'showboat') w.act('spin', 1.2); else w.act(r.i % 2 ? 'cheerOnce' : 'fist', 1.1); w.feel('joy'); }
+  else if (r.spare) { w.act('fist', 0.9); w.feel('proud'); }
+  else if (r.pins === 0 || (r.left.length > 3 && r.pins < 6)) { w.act(run.style === 'showboat' ? 'facepalm' : 'shrug', 1.1); w.feel(run.style === 'showboat' || run.style === 'power' ? 'irritated' : 'weary'); }
+  else w.feel('calm');
+}
 
 export function* bowl(g, o = {}) {
-  const who = g.who(o.who || 'me') || g.me, lane = o.lane || 0;
-  const O = o.origin ? g.pos(o.origin) : { x: laneX(lane), y: 0, z: 0, ry: Math.PI };
-  // lane space (x right, d down the lane) to world
-  const fx = Math.sin(O.ry), fz = Math.cos(O.ry), W = (x, d, y = 0) => ({ x: O.x + fx * d - fz * x, y: O.y + y, z: O.z + fz * d + fx * x, ry: O.ry });
-  const single = o.rolls || (o.frames ? 0 : 1), count = o.frames || 0;
-  const res = { rolls: [], pins: 0, strikes: 0, spares: 0, gutters: 0, score: 0 };
-  const cpu = (o.cpu !== undefined && o.cpu !== false) || !!o.bg;
-  const was = { x: who.x, y: who.y, z: who.z, ry: who.ry }, anim = who.anim;
-  let rack = (o.pins || ALL).slice();
+  const who = o.who === null || o.who === false ? null : g.who(o.who || 'me') || g.me;
+  const cpu = (o.cpu !== undefined && o.cpu !== false && o.cpu !== null) || !!o.bg || !who;
+  const skill = typeof o.cpu === 'number' ? o.cpu : 0.75;
+  const card = new Card(o), res = card.res;
   const forced = i => (typeof o.force === 'function' ? o.force(i) : o.force);
-  const outcome = (i, aim) => {
-    const f = forced(i); let left;
-    if (f === 'strike') left = [];
-    else if (f === 'gutter') left = rack.slice();
-    else if (Array.isArray(f)) left = rack.filter(p => f.includes(p));
-    else {
-      let n = typeof f === 'number' ? f : Math.round(rack.length * clamp(aim, 0, 1));
-      n = clamp(n, 0, rack.length); left = rack.slice(n);
-    }
-    return left;
-  };
-  const record = (left, i) => {
-    const n = rack.length - left.length, full = rack.length === 10;
-    const r = { pins: n, strike: full && n === 10, spare: !full && !left.length && !single, gutter: n === 0, left, i };
-    res.rolls.push(n); res.pins += n; if (r.strike) res.strikes++; if (r.spare) res.spares++; if (r.gutter) res.gutters++;
-    const t = single ? null : turn(res.rolls, count);
-    rack = single || t.standing === 10 ? (o.pins || ALL).slice() : left;
-    res.score = single ? res.pins : quickTotal(res.rolls, count);
-    return r;
-  };
-  const more = i => (single ? i < single : !turn(res.rolls, count).done);
-  if (g.ff) { for (let i = 0; more(i); i++) record(outcome(i, cpu ? (o.cpu ?? 0.8) : 0.8), i); return res; }
+  const was = who && { x: who.x, y: who.y, z: who.z, ry: who.ry }, anim = who?.anim, mood = who?.mood;
+  const style = o.style || (who?.role === 'quintana' ? 'showboat' : 'steady');
 
-  const key = `bowl${lane}`, S = (g.state.lanes ||= {});
-  const st = S[key] = { O, lane, ball: { x: 0, d: -0.5, on: false, color: o.ball || '#5a2a8a' }, pins: SPOTS.map(([x, d], k) => ({ n: k + 1, x, d, down: 0, on: true })) };
-  const setRack = () => st.pins.forEach(p => { p.on = rack.includes(p.n); p.down = 0; });
-  const cam = o.cam === false ? null : () => { const d = st.ball.on ? clamp(st.ball.d - 4, -5, 13) : -5.5; const a = W(0.3, d, st.ball.on ? 0.9 : 1.7), b = W(0, Math.max(d + 8, 6), 0.2); return { pos: [a.x, a.y, a.z], at: [b.x, b.y, b.z], fov: 50 }; };
-  let i = 0, phase = 'aim', aim = 0, dir = 1, t = 0, left = [];
-  const def = {
-    kind: 'bowl', o, mode: cpu ? 'none' : 'tap', buttons: cpu ? {} : { act: 'Roll' }, goal: o.goal || (cpu ? '' : 'Roll'), cam, points: cpu ? 0 : undefined,
-    start() { who.ride = null; who.place(W(0.2, -3), 'idle'); setRack(); },
-    update(dt, inp) {
-      t += dt;
-      if (phase === 'aim') {
-        aim += dir * dt * 1.3 / g.ease; if (Math.abs(aim) > 1) { aim = clamp(aim, -1, 1); dir = -dir; }
-        if (!cpu) g.hud.track = { kind: 'zone', label: 'Roll', pos: aim / 2 + 0.5, lo: 0.4, hi: 0.6, sweet: 0.5 };
-        g.hud.count = single ? '' : `Frame ${Math.min(count, turn(res.rolls, count).frame + 1)} · ${res.score}`;
-        if (cpu ? t > 0.8 : inp.press && t > 0.3) {
-          const q = cpu ? (o.cpu ?? 0.8) * (0.7 + g.rand() * 0.5) : 1.15 - Math.abs(aim) * 1.3;
-          left = outcome(i, q); phase = 'roll'; t = 0; g.hud.track = null; who.act('bowl', 1.6); g.sfx('bowlrelease');
-          Object.assign(st.ball, { x: 0, d: 0, on: true });
-        }
-      } else if (phase === 'roll') {
-        st.ball.d = t * 9; g.loop('roll', 0.6);
-        if (st.ball.d >= LANE.length) {
-          g.loop('roll', 0); phase = 'settle'; t = 0; st.ball.on = false;
-          for (const p of st.pins) if (p.on && !left.includes(p.n)) p.down = 0.01;
-          const r = record(left, i++); if (r.pins) g.sfx(r.pins > 6 ? 'strike' : 'pins', 0.5 + r.pins / 20);
-          if (!cpu) g.judge(r.strike || r.spare ? 2 : r.pins >= 6 ? 1 : 0, r.strike ? 'Strike!' : r.spare ? 'Spare!' : r.gutter ? 'Gutter' : `${r.pins} down`);
-          const c = o.onRoll?.(g, r); if (c?.next) g.spawn(c);
-        }
-      } else {
-        for (const p of st.pins) if (p.down) p.down = Math.min(1, p.down + dt * 4);
-        if (t > (o.quick ? 0.6 : 1.3)) { if (!more(i)) return res; phase = 'aim'; t = 0; setRack(); }
-      }
-    },
-    auto: () => ({ press: phase === 'aim' && t > 0.5 && Math.abs(aim) < 0.08 }),
-    end() { delete S[key]; if (o.back !== false) who.place(was, anim); },
-  };
-  if (o.bg) {
-    const hud = g.hud; def.start(); let r;
-    while (r === undefined && !g.ff) { yield; const keep = { ...hud }; r = def.update(g.dt, {}); Object.assign(hud, keep); }
-    def.end(); return res;
+  if (g.ff && !o.bg) {
+    while (card.more) card.add(guess(card, forced(res.rolls.length), cpu ? skill : 0.8, g.rand));
+    if (who && o.back === false) {
+      const tmp = new LaneRun(g, { lane: o.lane, origin: o.origin, scale: o.scale, who: null }), p = tmp.stance(0, !!o.foul); tmp.dispose();
+      who.ride = null; who.place({ x: p.x + Math.sin(p.ry) * BOWL.approachM, y: p.y, z: p.z + Math.cos(p.ry) * BOWL.approachM, ry: p.ry }, 'idle');
+    }
+    return res;
   }
+
+  const quick = !!o.quick || !!g.quick;
+  let run, cam = null, c = {}; const cam0 = g.cam;
+  const showSheet = !o.bg && !card.single && o.sheet !== false && (card.count > 1 || o.sheet);
+  const name = o.name || (who ? (who.isMe && !cpu ? 'You' : who.name) : 'Lane');
+  const refresh = () => {
+    if (o.bg) return;
+    if (showSheet) g.hud.panel = sheetPanel([{ name, rolls: card.all, total: res.score, me: !cpu, color: run.st.ball.color }], card.count);
+    run.st.sheet = { name, rolls: card.all.slice(), count: card.count || 1, total: res.score };
+    if (!card.single && card.count > 1) g.hud.count = `Frame ${card.frame + 1} of ${card.count}${o.target ? ` · ${res.pins}/${o.target} pins` : ''}`;
+    else if (o.target) g.hud.count = `${res.pins}/${o.target} pins`;
+  };
+
+  function* main() {
+    run.setRack(card.rack); refresh();
+    let prev = null, replays = 0;
+    while (card.more) {
+      const i = res.rolls.length, before = card.rack.length;
+      const easy = g.assist || o.teach === 'easy';
+      c = { cpu, skill, force: forced(i), quick, slow: !!o.slow, foul: typeof o.foul === 'function' ? o.foul(i) : !!o.foul, cam, shots: o.shots, wait: o.wait, gate: o.gate, pace: o.pace, travel: o.travel, least: i === 0 ? o.least : 0, onPhase: o.onPhase, coach: o.coach ? HELP[easy ? 'easy' : o.teach] || HELP.full : null,
+        ctl: { easy, prev, win: g.window, only: o.teach === 'power' || o.teach === 'hook' ? o.teach : null, hook: o.hook, help: o.teach ? 0.5 : 0.15, magnet: o.teach ? 0.8 : 0.6 } };
+      if (who && i > 0) who.feel(mood);
+      run.st.call = '';
+      const out = yield delivery(g, run, c);
+      prev = c.prev || prev;
+      const r = card.add(out.left, { gutter: out.gutter, extra: { foul: !!c.foul, entry: out.entry, launch: out.launch } });
+      refresh(); run.st.call = r.strike ? 'Strike!' : r.spare ? 'Spare!' : '';
+      if (!o.bg) {
+        const label = callout(r, card.streak, before);
+        if (!cpu) g.judge(r.strike || r.spare || (!r.left.length && before < 10) ? 2 : r.pins >= Math.min(6, Math.ceil(before * 0.6)) ? 1 : 0, label);
+        else if (o.calls) g.toast(label);
+        if (r.strike && !quick) g.sfx('cheer', cpu ? 0.25 : 0.45);
+      }
+      react(run, r);
+      const cb = o.onRoll?.(g, r); if (isGen(cb)) g.spawn(cb);
+      const again = out.hitT >= 0 && (o.replay === true || (o.replay !== false && r.strike && !quick && !o.bg && !replays && (o.slow || (!cpu && (card.streak >= 2 || g.rand() < 0.35)))));
+      if (again && cam) {
+        yield 0.5; replays++;
+        cam.rig.n = (g.state.replays = (g.state.replays || 0) + 1);
+        run.replay(); cam.rig.set('replay', { side: 1 });
+        g.hud.count = 'Replay';
+        let t = 0; while (!run.tick(g.dt, BT.replayRate)) { t += g.dt; if (t > 0.4 && (g.inp.press || g.inp.ppress)) break; yield; }
+        run.endReplay(); g.hud.count = ''; refresh(); cam.rig.set(o.shots?.deck || 'deck');
+      }
+      if (run.style === 'showboat' && r.strike && who && !o.bg && !quick && o.dance !== false) {
+        run.land(); cam?.rig.set('react'); who.face(who.ry + Math.PI); who.pose('strut'); yield o.slow ? 3.2 : 1.6; who.pose('idle');
+      } else {
+        let t = 0; const hold = o.hold ?? (quick ? BT.settleHoldQuickSec : o.bg ? 0.8 : BT.settleHoldSec + (r.strike ? 0.4 : 0));
+        while (t < hold) { t += g.dt; run.tick(g.dt); if (!cpu && t > 0.25 && (g.inp.press || g.inp.ppress)) break; yield; }
+      }
+      run.land();
+      if (card.more) {
+        if (o.bg || !quick) yield run.sweep(card.rack, o.bg ? 2.2 : BT.sweepSec * 0.85);
+        else { run.setRack(card.rack); run.sfx('ballreturn', 0.4); }
+      }
+    }
+    return res;
+  }
+
+  const open = () => { run = new LaneRun(g, { lane: o.lane, origin: o.origin, scale: o.scale, who, ball: o.ball, style: STYLES[style] ? style : 'steady', bg: !!o.bg, bare: !!o.bare, vol: o.vol ?? (o.bg ? BT.bgVolume : 1), quick }); };
+  const close = () => {
+    if (!run) return;
+    if (o.stay && !o.bg) { run.land(); run.st.guide = null; run.st.ball.held = false; run.st.ball.on = false; g.loop('roll', 0); if (who) { who.rate = 1; if (run.hadHeld) who.hold(run.hadHeld); } run.who = null; }
+    else run.dispose();
+    if (who) { who.feel(mood); if (o.back !== false) { who.once = null; who.place(was, anim); } }
+  };
+
+  if (o.bg) {
+    if (g.ff) yield () => !g.ff;
+    // never share a lane with the scene's own bowling
+    const key = `bowl${o.lane || 0}`;
+    while (!o.origin && g.state.lanes?.[key] && !g.state.lanes[key].bg) yield 1;
+    open(); const co = new Co(main());
+    while (!co.done) {
+      if (g.state.lanes[run.key] !== run.st) { if (who) { who.once = null; who.rate = 1; who.place(was, anim); } return res; }
+      co.step(g.dt); yield;
+    }
+    close(); return res;
+  }
+
+  const def = {
+    kind: 'bowl', o, mode: cpu ? 'none' : 'drag', buttons: cpu ? {} : (g.assist || o.teach === 'easy' ? EASY_BTN : NO_BTN),
+    goal: o.goal || (cpu ? '' : card.single ? (card.fresh.length < 10 ? 'Pick up the spare' : 'Roll') : card.count > 1 ? `Bowl ${card.count} frames` : 'Bowl a frame'),
+    help: cpu ? { keys: '' } : HELP[g.assist || o.teach === 'easy' ? 'easy' : o.teach] || HELP.full,
+    points: cpu ? 0 : undefined,
+    start() { open(); if (o.cam !== false) { cam = typeof o.cam === 'function' || (o.cam && typeof o.cam === 'object') ? null : rig(run, g); if (cam) { g.camera(cam); } else if (o.cam) g.camera(o.cam); } this.co = new Co(main()); this.co.step(0); },
+    update(dt) { const r = this.co.step(dt); return this.co.done ? r : undefined; },
+    auto: () => (c.live ? c.live.auto(quick ? 0.2 : 0.6) : {}),
+    skip: () => res,
+    end() { close(); if (o.cam !== false) g.camera(cam0); },
+  };
   yield g.play(def);
-  if (o.target && res.pins >= o.target) g.award(100);
+  if (o.target && res.pins >= o.target) { g.award(100); if (!cpu) g.toast(`Target met: ${res.pins} pins`); }
   return res;
 }
