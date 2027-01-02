@@ -3,19 +3,11 @@ import * as THREE from '../../../vendor/three.module.min.js';
 import { mergeGeometries } from '../../../vendor/addons/utils/BufferGeometryUtils.js';
 import { rng } from '../../../core/util.js';
 import { Residency, followTrim } from './cache.js';
+import { SURFACES, PALETTE, BREAKUP } from '../surfaces.js';
+import { beamsFor } from '../beams.js';
 
 export { THREE, rng, mergeGeometries };
 export const A = 'assets/rescue/';
-
-// maps: c colour, n normal, o occlusion/roughness/metal
-const TEX = {
-  granite: { m: 'cno', bump: 0.5 }, marble: { m: 'co' }, rubble: { m: 'cn', rough: 0.95 }, panel: { m: 'cn', rough: 0.6, bump: 0.4 },
-  carpet: { m: 'cn', rough: 1 }, leather: { m: 'cn', rough: 0.42, bump: 0.6 }, wood: { m: 'c', rough: 0.35 }, concrete: { m: 'cn', rough: 0.9 },
-  shaft: { m: 'cn', rough: 0.92 }, pavers: { m: 'cno' }, brushed: { m: 'co' }, tread: { m: 'cn', rough: 0.45, metal: 0.8 }, grime: { m: 'co' },
-  skin: { m: 'cno', bump: 0.6 }, quilt: { m: 'cn', rough: 0.9 }, louvre: { m: 'cn', rough: 0.5, metal: 0.5 }, fabric: { m: 'cn', rough: 0.95 },
-  decals: { m: 'c', rough: 0.9, decal: true }, signs: { m: '', rough: 0.5, cut: 0.4, emit: 0.6 }, screens: { m: '', unlit: true },
-};
-const PAL = { matte: [0.85, 0], satin: [0.5, 0], gloss: [0.2, 0], metal: [0.36, 1], chrome: [0.1, 1], rough: [0.55, 0.75], cloth: [1, 0] };
 
 // The engine skeleton's stand-in renderer has flat materials and no environment lighting.
 let bareFlag;
@@ -47,16 +39,61 @@ function listen(R) {
 // Something generated once and shared, dropped along with the sets that use it.
 export const cached = (key, make, free = v => v?.dispose?.()) => resident.get('c:' + key, make, free, 1);
 
+// Longest texture side kept on phones and low tiers; 0 keeps them whole.
+export const texCap = (q, srgb) => (q.detail < 2 ? 512 : q.handheld && q.detail < 3 ? (srgb ? 768 : 512) : 0);
+function shrink(t, cap) {
+  const im = t.image, w = im?.width, h = im?.height;
+  if (!cap || !w || Math.max(w, h) <= cap || typeof document === 'undefined') return t;
+  const k = cap / Math.max(w, h), c = document.createElement('canvas'); c.width = Math.round(w * k); c.height = Math.round(h * k);
+  const x = c.getContext('2d'); if (!x) return t;
+  x.imageSmoothingQuality = 'high'; x.drawImage(im, 0, 0, c.width, c.height); t.image = c; t.needsUpdate = true;
+  return t;
+}
 const texKey = (f, srgb, clamp) => `t:${f}:${srgb ? 1 : 0}${clamp ? 1 : 0}`;
 export function texture(R, f, srgb, clamp) {
   listen(R);
   const path = `${A}tex/${f}.webp`;
-  return resident.load(texKey(f, srgb, clamp), () => R.assets.texture(path, { srgb, repeat: !clamp, flipY: false, aniso: R.q.detail > 1 ? 8 : 2 }).then(ours),
+  // Decal atlases keep their size: a canvas would drop the colour under clear texels.
+  return resident.load(texKey(f, srgb, clamp), () => R.assets.texture(path, { srgb, repeat: !clamp, flipY: false, aniso: R.q.detail > 1 ? 8 : 2 }).then(t => ours(clamp && srgb ? t : shrink(t, texCap(R.q, srgb)))),
     t => { t.dispose(); if (!resident.count(`t:${f}:`)) R.assets.release?.(`t:${path}:`); });
 }
 
+// Extend a standard material's shader. The extension survives clone().
+export function extend(m, key, fn) {
+  m.onBeforeCompile = fn; m.customProgramCacheKey = () => key;
+  m.clone = function () { return extend(THREE.Material.prototype.clone.call(this), key, fn); };
+  return m;
+}
+
+// Lay a surface set's maps and settings on a material. glTF UVs run downward, so green is flipped.
+function dressUp(m, d, [c, n, o], flip = -1) {
+  if (c) m.map = c;
+  if (n) { m.normalMap = n; const b = d.bump ?? 1; m.normalScale.set(b, b * flip); }
+  if (o) { m.aoMap = o; m.roughnessMap = o; m.metalnessMap = o; m.roughness = d.roughK ?? 1; m.metalness = d.metalK ?? 1; m.userData.avgRough = d.rough ?? 0.6; }
+  else { m.roughness = (d.rough ?? 0.6) * (d.roughK ?? 1); m.metalness = (d.metal ?? 0) * (d.metalK ?? 1); }
+  if (n && d.pom) m.userData.pom = typeof d.pom === 'number' ? { depth: d.pom } : { ...d.pom };
+  if (d.kind) m.userData.finish = { kind: d.kind, ...d.finish };
+  return m;
+}
+const mapsOf = (R, id, d, e) => {
+  const lo = R.q.detail === 0, clamp = !!(d.clamp || d.decal);
+  const map = (s, srgb) => { e?.deps.add(texKey(id + s, srgb, clamp)); return texture(R, id + s, srgb, clamp); };
+  return Promise.all([d.m.includes('c') ? map('_c', true) : null, d.m.includes('n') && !lo ? map('_n', false) : null, d.m.includes('o') && !lo ? map('_o', false) : null]);
+};
+// Set a material's average roughness whether or not it has a map.
+export const setRough = (m, r) => { m.roughness = r / (m.userData.avgRough || 1); };
+export const roughOf = m => m.roughness * (m.userData.avgRough || 1);
+// The [colour, normal, orm] maps of a set, for shaders that read them their own way.
+export const mapsFor = (R, id) => mapsOf(R, id, SURFACES[id] || { m: 'no' });
+// A private material from one of the surface sets, for geometry built at runtime with ordinary three.js UVs.
+export async function surface(R, id, o = {}) {
+  const { color = 0xffffff, ...over } = o, d = { ...SURFACES[id], ...over };
+  const m = dressUp(new THREE.MeshStandardMaterial({ color }), d, await mapsOf(R, id, d), 1); m.name = 'tx_' + id;
+  return m;
+}
+
 const matKey = src => 'm:' + (src.name || '') + JSON.stringify(src.userData || {});
-function material(R, src) {
+function material(R, src, uv = true) {
   const name = src.name || '', ex = src.userData || {};
   return resident.load(matKey(src), async e => {
     let m;
@@ -65,24 +102,30 @@ function material(R, src) {
       const k = name.slice(4).split('.')[0];
       if (k === 'glow' || k === 'glow2') { m = new THREE.MeshBasicMaterial({ vertexColors: vc }); m.color.setScalar(k === 'glow' ? 2.2 : 5); }
       else if (k === 'glass') m = glass({ vertexColors: vc });
-      else { const [r, mt] = PAL[k] || PAL.satin; m = new THREE.MeshStandardMaterial({ vertexColors: vc, roughness: r, metalness: mt }); }
+      else {
+        const [r, mt, set, bump, kind] = PALETTE[k] || PALETTE.satin;
+        m = new THREE.MeshStandardMaterial({ vertexColors: vc, roughness: r, metalness: mt });
+        m.userData.finish = { kind };
+        if (uv && R.q.detail > 0) {
+          const [, n, o] = await mapsOf(R, set, { m: 'no' }, e);
+          m.normalMap = n; m.normalScale.set(bump, -bump);
+          m.roughnessMap = o; m.roughness = Math.min(1.25, r / BREAKUP[set]); m.userData.avgRough = BREAKUP[set];
+          if (mt > 0) m.metalnessMap = o;
+        }
+      }
     } else if (name.startsWith('tx_')) {
-      const id = name.slice(3).split(/__|\./)[0], d = { ...(TEX[id] || { m: 'c' }), ...ex }, lo = R.q.detail === 0, clamp = !!(d.clamp || d.decal);
-      const map = (s, srgb) => { e.deps.add(texKey(id + s, srgb, clamp)); return texture(R, id + s, srgb, clamp); };
-      const [c, n, o] = await Promise.all([
-        d.m.includes('c') ? map('_c', true) : null,
-        d.m.includes('n') && !lo ? map('_n', false) : null,
-        d.m.includes('o') && !lo ? map('_o', false) : null,
-      ]);
+      const id = name.slice(3).split(/__|\./)[0], d = { ...(SURFACES[id] || { m: 'c' }), ...ex };
+      // An authored constant roughness scales the map around the set's average.
+      if (ex.rough !== undefined && ex.roughK === undefined && SURFACES[id]?.m.includes('o')) d.roughK = ex.rough / SURFACES[id].rough;
+      const maps = await mapsOf(R, id, d, e), c = maps[0];
       if (d.unlit) { m = new THREE.MeshBasicMaterial({ map: c, vertexColors: vc }); m.color.setScalar(d.k ?? 1.5); }
       else {
-        m = new THREE.MeshStandardMaterial({ map: c, vertexColors: vc, roughness: o ? (d.roughK ?? 1) : d.rough ?? 0.6, metalness: o ? (d.metalK ?? 1) : d.metal ?? 0 });
-        if (n) { m.normalMap = n; m.normalScale.set(d.bump ?? 1, d.bump ?? 1); }
-        if (o) { m.aoMap = o; m.roughnessMap = o; m.metalnessMap = o; }
+        m = dressUp(new THREE.MeshStandardMaterial({ vertexColors: vc }), d, maps);
         if (d.gain) m.color.setScalar(d.gain);
         if (d.env !== undefined) m.envMapIntensity = d.env;
         if (d.emit) { m.emissiveMap = c; m.emissive.set(0xffffff); m.emissiveIntensity = d.emit; }
       }
+      if (d.decal) m.userData.finish = false;
       if (d.decal) Object.assign(m, { opacity: d.opacity ?? 1, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 });
       if (d.cut) m.alphaTest = d.cut;
     } else if (name.startsWith('lib_')) {
@@ -98,8 +141,27 @@ function material(R, src) {
   }, m => { if (!/^lib_/.test(name) && !m.userData?.mx) m.dispose(); }, 1);   // the renderer looks after its own library materials
 }
 
+// Clear glass and standing water: smooth dielectrics. Output is premultiplied, so reflections keep
+// their full strength and grow with the Fresnel term while the body stays see-through.
+function clear(sh) {
+  sh.fragmentShader = sh.fragmentShader
+    .replace('#include <lights_physical_fragment>', 'vec3 rsTint = diffuseColor.rgb; diffuseColor.rgb *= 0.12;\n#include <lights_physical_fragment>')
+    .replace('#include <opaque_fragment>', `#include <opaque_fragment>
+      { float nv = saturate(dot(normal, normalize(vViewPosition)));
+        float fr = 0.04 + 0.96 * pow(1.0 - nv, 5.0);
+        vec3 body = totalDiffuse * diffuseColor.a + rsTint * 0.01 * (1.0 - fr) * diffuseColor.a;
+        gl_FragColor = vec4(min(body + totalSpecular * mix(vec3(1.0), rsTint * 1.6, 0.25) + totalEmissiveRadiance, vec3(60.0)), diffuseColor.a + (1.0 - diffuseColor.a) * fr); }`)
+    .replace('#include <fog_fragment>', `{ vec3 rsPre = gl_FragColor.rgb; gl_FragColor.rgb = vec3(0.0);
+      #include <fog_fragment>
+      vec3 rsF0 = gl_FragColor.rgb; gl_FragColor.rgb = vec3(1.0);
+      #include <fog_fragment>
+      gl_FragColor.rgb = rsPre * (gl_FragColor.rgb - rsF0) + rsF0 * gl_FragColor.a; }`);
+}
 export function glass(o = {}) {
-  return new THREE.MeshStandardMaterial({ color: 0x9fb8b0, roughness: 0.04, metalness: 0.9, transparent: true, opacity: 0.22, depthWrite: false, side: THREE.DoubleSide, envMapIntensity: 1.5, ...o });
+  const m = new THREE.MeshStandardMaterial({ color: 0x9fb8b0, roughness: 0.05, metalness: 0, transparent: true, opacity: 0.16, depthWrite: false, side: THREE.DoubleSide, ...o });
+  Object.assign(m, { blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor, forceSinglePass: true });
+  m.userData.finish = false;
+  return extend(m, 'rsGlass', clear);
 }
 
 // Load one of our GLBs. Returns { root, parts: {name: Object3D} }.
@@ -120,7 +182,7 @@ export async function load(R, file) {
       }
       const key = o.userData.rescueKey || matKey(o.material);
       e.deps.add(key);
-      jobs.push(material(R, o.material).then(m => {
+      jobs.push(material(R, o.material, !!o.geometry.attributes.uv).then(m => {
         o.material = m; o.userData.rescueKey = key;
         const soft = m.transparent || m.isMeshBasicMaterial;
         o.castShadow = !soft; o.receiveShadow = !m.isMeshBasicMaterial;
@@ -134,7 +196,14 @@ export async function load(R, file) {
   for (const o of [...root.children]) {
     parts[o.name] = o;
     if (o.userData.noshadow) o.traverse(c => { c.castShadow = false; });
+    if (o.userData.nopom) o.userData.pom = false;
     if (o.userData.detail && R.q.detail < o.userData.detail) o.removeFromParent();
+  }
+  // Fine detail rides along with the part it belongs to.
+  for (const n in parts) {
+    if (!n.endsWith('_fine')) continue;
+    const o = parts[n], host = parts[n.slice(0, -5)];
+    if (host && o.parent) { o.position.sub(host.position); host.add(o); } else o.removeFromParent();
   }
   return { root, parts };
 }
@@ -162,6 +231,7 @@ export function instances(part, mats, o = {}) {
     const loc = c.matrixWorld.clone().premultiply(inv);
     mats.forEach((m, i) => im.setMatrixAt(i, m4.multiplyMatrices(m, loc)));
     im.castShadow = o.cast ?? c.castShadow; im.receiveShadow = c.receiveShadow; im.renderOrder = c.renderOrder;
+    if (part.userData.pom === false || o.pom === false) im.userData.pom = false;
     im.computeBoundingSphere(); g.add(im);
   });
   return g;
@@ -314,9 +384,11 @@ export class Decals {
     g.setIndex(idx); g.setAttribute('position', new THREE.BufferAttribute(this.pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(this.nor, 3)); g.setAttribute('uv', new THREE.BufferAttribute(this.uv, 2)); g.setDrawRange(0, 0);
     this.mesh = new THREE.Mesh(g, mat); this.mesh.frustumCulled = false; this.mesh.renderOrder = 1; this.mesh.receiveShadow = true;
   }
-  static async make(R, max, o = {}) {
-    const map = await texture(R, 'decals_c', true, true);
-    return new Decals(new THREE.MeshStandardMaterial({ map, transparent: true, depthWrite: false, roughness: 0.9, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4, ...o }), max);
+  static async make(R, max, o = {}, atlas = 'decals') {
+    const m = dressUp(new THREE.MeshStandardMaterial(), SURFACES[atlas], await mapsOf(R, atlas, SURFACES[atlas]));
+    m.name = 'tx_' + atlas; m.userData.finish = false;
+    m.setValues({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4, ...o });
+    return new Decals(m, max);
   }
   add(cell, p, n, size, rot = 0, aspect = 1) {
     if (this.n >= this.max) return;
@@ -352,6 +424,14 @@ export function light(R, root, d) {
 // Lights that only the full renderer can afford. Returns inert handles elsewhere.
 export function rig(R, root, list) {
   return list.map(d => (bare(R) ? { obj: null, base: 0, set() {}, color() {}, move() {} } : light(R, root, d)));
+}
+// The light shafts of a set (beams.js). set(when, k) scales those driven by that state; they start off.
+export function beams(R, id, o = {}) {
+  const list = bare(R) || !R.addVolume ? [] : beamsFor(id, R.q).map(([name, { tier, when, ...d }]) => {
+    const base = d.intensity ?? 1, v = R.addVolume({ ...d, ...(o[name] || {}), intensity: when ? 0 : base });
+    return v && { name, when, base, v };
+  }).filter(Boolean);
+  return { list, set(when, k) { for (const b of list) if (b.when === when) b.v.intensity = b.base * k; } };
 }
 // Invisible boxes that keep sunlight out of an interior. boxes: [[x0,y0,z0,x1,y1,z1]]
 export function occluder(boxes) {
@@ -439,22 +519,26 @@ export function haze(box, n, o = {}) {
 }
 
 // Tube along a polyline, updated in place.
-export function cable(n = 24, r = 0.012, color = 0x1a1a1a, sides = 5) {
+// With `mat` the tube gets UVs, one repeat every `lay` metres.
+export function cable(n = 24, r = 0.012, color = 0x1a1a1a, sides = 5, mat = null, lay = 0.1) {
   const g = new THREE.BufferGeometry(), pos = new Float32Array((n + 1) * sides * 3), nor = new Float32Array(pos.length), idx = [];
   for (let i = 0; i < n; i++) for (let j = 0; j < sides; j++) { const a = i * sides + j, b = i * sides + (j + 1) % sides; idx.push(a, b, a + sides, b, b + sides, a + sides); }
   g.setIndex(idx); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
-  const mesh = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color, roughness: 0.7, side: 2 })); mesh.frustumCulled = false;
+  const uv = new Float32Array((n + 1) * sides * 2), mesh = new THREE.Mesh(g, mat || new THREE.MeshStandardMaterial({ color, roughness: 0.7, side: 2 })); mesh.frustumCulled = false;
+  if (mat) { g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); for (let i = 0; i < uv.length / 2; i++) uv[i * 2] = (i % sides) / (sides - 1) * 0.5; }
   const P = Array.from({ length: n + 1 }, () => new THREE.Vector3()), T = new THREE.Vector3(), U = new THREE.Vector3(), W = new THREE.Vector3(), up = new THREE.Vector3(0.3, 1, 0.2).normalize();
   mesh.userData.points = P;
   mesh.userData.commit = (rad = r) => {
+    let run = 0;
     for (let i = 0; i <= n; i++) {
+      if (mat) { if (i) run += P[i].distanceTo(P[i - 1]); for (let j = 0; j < sides; j++) uv[(i * sides + j) * 2 + 1] = run / lay; }
       T.subVectors(P[Math.min(n, i + 1)], P[Math.max(0, i - 1)]).normalize(); U.crossVectors(T, up).normalize(); W.crossVectors(T, U);
       for (let j = 0; j < sides; j++) {
         const a = j / sides * Math.PI * 2, c = Math.cos(a), s = Math.sin(a), o = (i * sides + j) * 3, x = U.x * c + W.x * s, y = U.y * c + W.y * s, z = U.z * c + W.z * s;
         nor[o] = x; nor[o + 1] = y; nor[o + 2] = z; pos[o] = P[i].x + x * rad; pos[o + 1] = P[i].y + y * rad; pos[o + 2] = P[i].z + z * rad;
       }
     }
-    g.attributes.position.needsUpdate = g.attributes.normal.needsUpdate = true;
+    g.attributes.position.needsUpdate = g.attributes.normal.needsUpdate = true; if (mat) g.attributes.uv.needsUpdate = true;
   };
   // Lay through a list of points with sag per span.
   mesh.userData.set = (pts, sag = 0, rad = r) => {

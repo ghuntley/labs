@@ -19,8 +19,9 @@ export const daylight = (dir, o = {}) => ({
   ...o,
 });
 
-export const ROOF_ENV = daylight(ROOF_SUN, { wind: [3, 0, 1.5], giBox: [-24, -4, -38, 24, 12, 24], probes: [{ pos: [0, 2, 0] }], shadowRange: 70 });
-export const AIR_ENV = daylight(AIR_SUN, { wind: [4, 0, 2], gi: false, probes: [{ pos: [0, 6, -30] }, { pos: [37, -70, -375] }], shadowRange: 60, key: 0.19 });
+export const ROOF_ENV = daylight(ROOF_SUN, { wind: [3, 0, 1.5], giBox: [-24, -4, -38, 24, 12, 24], probes: [{ pos: [0, 2, 0] }], shadowRange: 70, finish: { imperfect: 1, weather: 1.2, wear: 1.1 } });
+// gov-air spans 400 m of open air between two small stages; one bounce-light grid cannot cover both.
+export const AIR_ENV = daylight(AIR_SUN, { wind: [4, 0, 2], gi: false, probes: [{ pos: [0, 6, -30] }, { pos: [37, -70, -375] }], shadowRange: 60, key: 0.19, finish: { imperfect: 1, weather: 1.1, wear: 1 } });
 // Looking into the office from the door gun. The room's own rig (rigs.js) carries most of the light;
 // this holds the exposure steady through the muzzle flashes and keeps blacks and skin clean.
 export const GUN_LOOK = { key: 0.16, ev: [0.4, 0.9], vignette: 0.2, bloom: 0.05, charLimit: 0.8,
@@ -41,7 +42,7 @@ export const OFFICE_ENV = {
   key: 0.1, ev: [-1, 1],
   grade: { from: 'lobby', strength: 0.6, contrast: 1.17, sat: 1.0, balance: [1.0, 1.01, 1.05], teal: 0.45, warm: 0.05, skin: 0.8, black: 0.02 },
   fill: { key: 0.3, rim: 0.8, color: '#fff0e0', rimColor: '#dce8ee' },
-  bloom: 0.07, vignette: 0.42, autoLight: false,
+  bloom: 0.07, vignette: 0.42, autoLight: false, finish: { imperfect: 0.7, weather: 0.4, wear: 0.5 },
   giBox: [-5, -0.5, -8, 7.6, 4, 12.4], probes: [{ pos: [0, 1.6, -1.5], box: [-4.6, 0, -7.4, 4.6, 3.4, 3.2] }],
 };
 export const OFFICE_WET = { wet: 1, grade: { from: 'office', strength: 0.4, contrast: 1.14, sat: 1.0, balance: [1.0, 1.0, 1.06], teal: 0.6, warm: 0.1, skin: 0.8, black: 0.02 }, fill: { key: 0.35, rim: 1.0, color: '#f4f2ec', rimColor: '#b8e4ec' }, reflectors: [{ y: 0.012, strength: 0.8, distort: 0.6 }] };
@@ -54,6 +55,6 @@ export const SHAFT_GRADE = { strength: 0.45, contrast: 1.1, sat: 0.95, balance: 
 export const SHAFT_ENV = {
   interior: true, fog: { color: '#1c2224', density: 0.01 }, reverb: 'tunnel',
   ambient: { sky: '#b8c4c8', ground: '#4a5054', intensity: 0.3, fill: 0.2 },
-  gi: 0.5, key: 0.06, ev: [-2, 0.8],
+  gi: 0.5, key: 0.06, ev: [-2, 0.8], finish: { imperfect: 1.2, weather: 1.3, wear: 1.2 },
   grade: SHAFT_GRADE, fill: { key: 0.45, rim: 0.8, color: '#fff2e6', rimColor: '#d8e8f0' },
 };

@@ -101,6 +101,7 @@ export default {
     bloom: 0.08, vignette: 0.4, giBox: [-9, -0.5, -41, 9, 8.2, 25],
     probes: [{ pos: [0, 1.8, -7], box: [-8.5, 0, -24, 8.5, 5.4, 24] }, { pos: [0, 1.8, 16], box: [-8.5, 0, -24, 8.5, 8, 24] }, { pos: [0, 1.6, -31], box: [-2.5, 0, -38, 2.5, 4.2, -24] }],
     reflectors: [{ y: 0, strength: 1, distort: 0.3 }],
+    finish: { imperfect: 0.8, weather: 0.5, wear: 0.7 },
   },
   variants: {
     wrecked: { props: { wreck: { ...props.wreck, state: 1 } } },

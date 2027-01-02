@@ -1,4 +1,5 @@
-import { load, take, group, haze, Puffs, rng, bareFx, rig, disposeTree } from './kit.js';
+import { mapsFor, load, take, group, haze, Puffs, rng, bareFx, rig, disposeTree, beams } from './kit.js';
+import { dress } from './dress.js';
 import { TUNE } from '../tuning.js';
 import { makeCity, daylight, TOWER } from './city.js';
 import { ROOF_ENV, ROOF_SUN } from '../looks.js';
@@ -28,7 +29,8 @@ export async function build({ R, root, q, g, V, variant }) {
   const M = await load(R, 'roof'), r = rng(17);
   for (const n of ['static', 'floor', 'crown']) root.add(M.parts[n]);
   M.parts.crown.traverse(o => { o.castShadow = false; });
-  const city = makeCity(R, { tower: 'full', offset: OFF, env: ROOF_ENV, extra: EXTRA });
+  root.add(await dress(R, 'gov-roof', g.setDef));
+  const city = makeCity(R, { tower: 'full', offset: OFF, env: ROOF_ENV, extra: EXTRA, near: { key: 'roof', paths: [[[0, 0, -OFF[2]]]], maps: await mapsFor(R, 'clad') } });
   root.add(city);
   const S = daylight(R, root, city, { key: 'roof', at: [0, 0, -6], ext: 28, k: 3.2, envK: 0.75 });
 
@@ -45,6 +47,7 @@ export async function build({ R, root, q, g, V, variant }) {
   let acc = 0;
   const puff = (delay = 0) => smoke.add([H.x + (r() - 0.5) * 0.9, 1.2 + r() * 1.1, dz - 0.1], [0.6 + r() * 1.2, 0.6 + r() * 0.8, -1 - r() * 1.2], 4 + r() * 2, 0.8, 4.5, 0xc8d0c8, real ? 0.22 : 0.4, delay);
   if (!calm) for (let i = 0; i < 40; i++) puff(-r() * 4);
+  if (!calm) beams(R, 'gov-roof').set('smoke', 1);
 
   // Bounce light on Neo while the bullet-time camera circles him, strongest on his shaded side.
   const [bounce] = rig(R, root, [{ pos: [F.duel[0], 2, F.duel[2]], color: '#fff0dc', intensity: TUNE.orbitFillLight, range: 7, radius: 1, only: 'chars', bounce: 0, volumetric: 0, fxShare: 0 }]);

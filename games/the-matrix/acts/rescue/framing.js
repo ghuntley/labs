@@ -1,6 +1,7 @@
 // Keeps the subjects of scripted shots in frame on narrow screens. Shots are composed for 16:9;
 // when the screen is taller the camera turns toward whoever it was framing and opens up a little.
-// Pure simulation code that reads g.aspect. It changes framing only, never outcomes.
+// It also pulls focus for the same shots. Pure simulation code that reads g.aspect. It changes framing
+// and focus only, never outcomes.
 import { viewFov } from '../../core/layout.js';
 import { clamp, damp, sub, norm, cross, dot, madd, dist } from '../../core/util.js';
 import { TUNE as T } from './tuning.js';
@@ -14,7 +15,8 @@ export function extent(fov, asp) { const t = Math.tan(viewFov(fov, asp) * Math.P
 // The simulation fov that draws at `shown` degrees.
 export const fovFor = (shown, asp) => shown / (viewFov(10, asp) / 10);
 
-// Mark the current shot. o: { keep: [actors or points] to hold in frame, fixed: true to leave it alone }
+// Mark the current shot. o: { keep: [actors or points] to hold in frame, fixed: true to leave it alone,
+// focus: actor, point or metres to focus on, lens: false to leave the authored aperture alone }
 export function mark(g, o = {}) {
   const c = g.cam, key = c.s || c.custom;
   if (key) key.rescue = o;
@@ -85,15 +87,100 @@ function solve(g, c, asp, head, o) {
   return { pan, tilt, k };
 }
 
+// ------------------------------------------------------------ focus
+// The renderer's thin lens (gfx/post.js): blur at infinity in 1080p pixels for aperture 1.
+export const lensGain = (fov, focus) => { const t = Math.tan(fov * Math.PI / 360); return 4.32 / (t * t * Math.max(0.1, focus)); };
+// Blur of something `z` metres deep when focused at `focus`.
+export const blurAt = (blur, focus, z) => Math.abs(blur * (1 - focus / Math.max(0.05, z)));
+
+// Choose focus and blur for a shot. people: [{z, hold}] depths of those in frame, most important first.
+// `pull` moves focus onto them when the authored plane holds nobody; `on` is an explicit focus.
+// The authored blur is kept, and opened up to a gentle floor when someone stands at the focus.
+// Returns { focus, aperture }.
+export function lens({ fov, focus, aperture, people = [], pull = false, on }) {
+  if (!(aperture > 0)) return { focus, aperture: aperture || 0 };
+  const held = people.some(p => Math.abs(p.z - focus) < focus * T.lensNearK);
+  const f = on ?? (pull && people[0] && !held ? people[0].z : focus);
+  const gain = lensGain(fov, f);
+  let blur = lensGain(fov, focus) * aperture;
+  if ((held || on !== undefined || (pull && people[0])) && f <= T.lensReachM) {
+    const want = Math.max(T.lensBlurMinPx, T.lensBlurPx * Math.min(1, aperture));
+    if (blur < want) {
+      // Open up, but only as far as the others in the shot stay sharp.
+      let room = want;
+      if (on === undefined) for (const p of people) if (p.hold) { const k = Math.abs(1 - f / p.z); if (k > 1e-3) room = Math.min(room, T.lensHoldPx / k); }
+      blur = Math.max(blur, room);
+    }
+  }
+  return { focus: f, aperture: blur / gain };
+}
+
+// Who stands in the frame, for the focus puller.
+function cast(g, c, head, o) {
+  const B = basis(c.pos, c.look, c.roll), [hx, hy] = extent(c.fov, aspect(g)), out = [], focus = dist(c.pos, c.look);
+  const add = (p, a, w) => {
+    const d = sub(p, c.pos), z = dot(d, B.f); if (z < 0.4 || z > T.lensReachM * 1.5) return null;
+    const x = Math.abs(dot(d, B.r) / z) / hx, y = dot(d, B.u) / z / hy;
+    // Bodies reach below the head, so a head just above the frame still counts.
+    if (x > 1 || y < -1 || y > 1 + 1.2 / z / hy) return null;
+    const s = { z, a, w: w * (1.3 - x) / (1 + Math.abs(Math.log(z / Math.max(0.5, focus)))), hold: false }; out.push(s); return s;
+  };
+  if (o.keep) { for (const k of o.keep) { const a = Array.isArray(k) ? null : g.actor(k); const s = a ? add(head(a), a, 1) : Array.isArray(k) ? add(k, null, 1) : null; if (s) s.hold = true; } return out; }
+  const speaker = g.line?.actorRef;
+  for (const a of g.actors.values()) {
+    if (!a.visible || a.removed || !a.alive) continue;
+    let w = 1 / (0.6 + dist(a.pos, c.pos) * 0.15);
+    if (a === speaker) w *= 6; if (a === g.player) w *= 1.5; if (a === c.s?.track) w *= 4;
+    if (/^(sol|body|dead|civ|cop|guard)/.test(a.id) && a !== speaker) w *= 0.5;
+    add(head(a), a, w);
+  }
+  out.sort((a, b) => b.w - a.w);
+  for (const s of out) s.hold = s.w > out[0].w * 0.4;
+  return out;
+}
+
+function puller(g, head) {
+  const c = g.cam; let st = null;
+  return (rdt, again) => {
+    const key = c.s || c.custom, o = key?.rescue || {};
+    // Cameras driven by combat or the bullet-time orbit keep their own lens.
+    if (!key || c.mode === 'follow' || o.lens === false || (c.mode === 'custom' && !o.ride)) {
+      if (st && st.key === key && c.aperture === st.out) { c.aperture = st.base; c.focus = c.focusOverride ?? dist(c.pos, c.look); }
+      st = null; return;
+    }
+    if (!st || st.key !== key || c.aperture !== st.out) st = { key, base: c.aperture, cuts: -1, t: 0, age: 0 };
+    if (!(st.base > 0)) { st.out = c.aperture; return; }
+    const fresh = again || st.cuts !== c.cuts; st.cuts = c.cuts; st.age = fresh ? 0 : st.age + rdt;
+    const focus = c.focusOverride ?? dist(c.pos, c.look);
+    let on = typeof o.focus === 'number' ? o.focus : c.focusOverride;
+    if (o.focus !== undefined && typeof o.focus !== 'number') {
+      const a = Array.isArray(o.focus) ? null : g.actor(o.focus), p = a ? head(a) : o.focus;
+      if (Array.isArray(p)) on = Math.max(0.3, dot(sub(p, c.pos), norm(sub(c.look, c.pos))));
+    }
+    if (fresh || st.age < 0.2 || c.mode !== 'shot' || o.keep || on !== undefined || (st.t -= rdt) <= 0) {
+      st.t = 0.25;
+      const people = on === undefined ? cast(g, c, head, o) : [];
+      const r = lens({ fov: c.fov, focus, aperture: st.base, people, pull: !!o.keep, on });
+      st.k = r.focus / Math.max(0.1, focus); st.want = r.aperture;
+    }
+    const snap = fresh || st.age < 0.1 || !rdt, f = on ?? focus * st.k;
+    st.focus = snap || on !== undefined ? f : damp(st.focus, f, T.lensFollowK, rdt);
+    st.out = snap ? st.want : damp(st.out, st.want, T.lensFollowK, rdt);
+    c.focus = st.focus; c.aperture = st.out;
+  };
+}
+
 export function install(g, head) {
   const c = g.cam;
   if (c.rescueFraming) return;
   c.rescueFraming = true;
-  const update = c.update.bind(c), shot = c.shot.bind(c);
+  const update = c.update.bind(c), shot = c.shot.bind(c), pull = puller(g, head);
+  c.rescuePull = () => pull(0, true);
   let st = null;
   // A shot that continues from the current camera starts from the composed one.
   c.shot = o => { if (st && (o.pos === undefined || o.look === undefined) && c.pos === st.out.pos) { c.pos = st.base.pos; c.look = st.base.look; c.fov = st.base.fov; } return shot(o); };
-  c.update = (dt, rdt = dt) => {
+  c.update = (dt, rdt = dt) => { reframe(dt, rdt); pull(rdt); };
+  const reframe = (dt, rdt) => {
     if (st && c.look === st.out.look) { c.look = st.base.look; c.fov = st.base.fov; }
     update(dt, rdt);
     const asp = aspect(g), key = c.s || c.custom;

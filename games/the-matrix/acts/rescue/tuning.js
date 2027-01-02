@@ -14,6 +14,20 @@ export const TUNE = {
   // reframing scripted shots for narrow screens
   frameMargin: 0.82, frameOpenMax: 1.3, frameOpenKeep: 1.6, frameFollowK: 3,
 
+  // depth of field in scripted shots (framing.js). Blur is the circle of confusion at infinity, in pixels of a 1080p frame.
+  lensBlurMinPx: 3, lensBlurPx: 8,   // floor for the faintest authored aperture, and what aperture 1 asks for
+  lensHoldPx: 2,                 // most blur allowed on the other people a shot holds
+  lensReachM: 24,                // beyond this the lens stays as authored
+  lensNearK: 0.2,                // someone this close to the authored plane (as a fraction) holds it
+  lensFollowK: 8,
+
+  // depth of field in scripted shots (framing.js). Blur is the circle of confusion at infinity, in pixels of a 1080p frame.
+  lensBlurMinPx: 3, lensBlurPx: 8,   // floor for the faintest authored aperture, and what aperture 1 asks for
+  lensHoldPx: 2,                 // most blur allowed on the other people a shot holds
+  lensReachM: 24,                // beyond this the lens stays as authored
+  lensNearK: 0.2,                // someone this close to the authored plane (as a fraction) holds it
+  lensFollowK: 8,
+
   // touch
   swipePx: 28, dragStickPx: 60, touchDragGain: 1.3, touchEase: 1.25,
   gunTouchSnapPx: 64, gunTouchSeekK: 5, gunTouchDragGain: 1.2, gunTouchTapSec: 0.7, gunTouchHitMul: 1.35, gunTouchEdge: 0.16,
@@ -30,6 +44,7 @@ export const TUNE = {
   // lobby
   stuntCooldownSec: 10, stuntKillRefundSec: 0.4, stuntRangeM: 16, stuntSlow: 0.3, stuntSlowSec: 1.1,
   stuntDamage: 120, stuntKills: 2,
+  cartwheelLookM: 1.3,           // the airborne cartwheel throws the coat high, so its camera aims higher
   // lobby opposition: per difficulty [story, normal, hard]
   foeHpMul: 1.5, foeDamageMul: [2.6, 1.8, 0.9], foeAccuracy: { soldier: 0.55, swat: 0.52, heavy: 0.4 }, heavyDamageMul: 0.6, foeBurstGapSec: 1.0, foeCover: 0.6,
   foeShooters: [2, 4, 4], foeFirstShotSec: 0.1, healPerWave: 0.35, maxDrops: 5,

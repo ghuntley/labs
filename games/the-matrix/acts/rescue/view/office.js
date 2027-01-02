@@ -1,5 +1,6 @@
 // The interrogation office, shared by gov-office and gov-air.
-import { THREE, load, take, group, glass, canvasTex, cached, alphaTex, ours, rng, light, Puffs, Chips, Decals, shardGeo, rockGeo, cable, texture, bare, rig } from './kit.js';
+import { THREE, load, take, group, glass, canvasTex, cached, alphaTex, ours, rng, light, Puffs, Chips, Decals, shardGeo, rockGeo, cable, texture, bare, rig, roughOf, setRough, beams } from './kit.js';
+import { dress } from './dress.js';
 import { OFFICE as O, bayPanes } from '../layout.js';
 import { AIR_OFFICE, rigLevels } from '../rigs.js';
 
@@ -49,8 +50,9 @@ export async function buildOffice(ctx, o = {}) {
   const M = await load(R, 'office'), grp = new THREE.Group(); root.add(grp);
   // private materials so wetness and mood can change them
   const mats = new Map();
-  const clone = ob => ob.traverse(c => { if (!c.isMesh) return; let m = mats.get(c.material); if (!m) { m = c.material.clone(); m.userData.base = { r: m.roughness, c: m.color.clone() }; mats.set(c.material, m); if (m.name === 'tx_screens') m.map = screens(); } c.material = m; });
+  const clone = ob => ob.traverse(c => { if (!c.isMesh) return; let m = mats.get(c.material); if (!m) { m = c.material.clone(); m.userData.base = { r: roughOf(m), c: m.color.clone() }; mats.set(c.material, m); if (m.name === 'tx_screens') m.map = screens(); } c.material = m; });
   for (const n of ['static', 'floor', 'cove']) { const p = M.parts[n]; clone(p); grp.add(p); }
+  const clutter = await dress(R, 'gov-office', G.setDef); clone(clutter); grp.add(clutter);
   let cv = null; M.parts.cove?.traverse(c => { if (c.isMesh) cv = c.material = c.material.clone(); });
   const part = n => { const p = take(M, n); clone(p); return p; };
   const props = {};
@@ -93,9 +95,9 @@ export async function buildOffice(ctx, o = {}) {
   bind(G, true);
 
   // glazing
-  const gm = glass({ opacity: o.outside ? 0.08 : 0.12, color: 0x88a8a0 });
+  const gm = glass({ opacity: o.outside ? 0.06 : 0.1, color: 0x88a8a0 });
   const panes = bayPanes(), B = O.bay, ph = B.top - B.sill;
-  const shardMat = new THREE.MeshStandardMaterial({ color: 0x90b8b0, roughness: 0.05, metalness: 0.9, transparent: true, opacity: o.outside && !bare(R) ? 0.2 : 0.35, side: 2, depthWrite: false });
+  const shardMat = glass({ color: 0x90b8b0, roughness: 0.08, opacity: o.outside && !bare(R) ? 0.3 : 0.4 });
   const r = rng(21);
   panes.forEach((p, i) => {
     const g = new THREE.Group(), pane = new THREE.Mesh(new THREE.PlaneGeometry(p.w - 0.04, ph), gm); pane.position.y = ph / 2; pane.renderOrder = 2; g.add(pane);
@@ -116,7 +118,7 @@ export async function buildOffice(ctx, o = {}) {
     const rem = new THREE.Mesh(sg, shardMat); rem.visible = false; g.add(rem);
     g.userData = { pane, rem, i }; props['pane' + i] = g;
   });
-  const shards = new Chips(shardGeo(), new THREE.MeshStandardMaterial({ color: 0x60807a, roughness: 0.15, metalness: 0.6, side: 2, transparent: true, opacity: 0.6 }), Math.round(500 * Math.max(0.3, q.debris)), { floor: 0.005 });
+  const shards = new Chips(shardGeo(), glass({ color: 0x88a8a0, roughness: 0.12, opacity: 0.5 }), Math.round(500 * Math.max(0.3, q.debris)), { floor: 0.005 });
   const bits = new Chips(rockGeo(3), new THREE.MeshStandardMaterial({ color: 0x6a746e, roughness: 0.9, flatShading: true }), 200, { floor: 0 });
   const dust = new Puffs(160, { drag: 1.5, grav: -0.05 }), sparks = new Puffs(120, { kind: 'glow', add: true, grav: 9, drag: 0.5, stretch: 0.08 });
   grp.add(shards.mesh, bits.mesh, dust.mesh, sparks.mesh);
@@ -144,6 +146,7 @@ export async function buildOffice(ctx, o = {}) {
   const setHoles = v => {
     const n = Math.floor(v * 24); if (n < holesShown) { holes.clear(); holesShown = 0; }
     const hr = rng(99); for (let i = 0; i < n; i++) { const z = -0.5 - (i / 24) * 5 + hr() * 0.6, y = 0.9 + hr() * 1.0; if (i >= holesShown) { holes.add(i % 3 ? 4 : 14, [O.x1 - 0.008, y, z], [-1, 0, 0], i % 3 ? 0.22 : 0.6, i); if (i % 2) holes.add(5, [O.x0 + 0.008, y, z], [1, 0, 0], 0.16, i); } }
+    if (n !== holesShown) rays.set('holes', placeNow === 'in' ? n / 24 : 0);
     holesShown = n;
   };
 
@@ -152,7 +155,7 @@ export async function buildOffice(ctx, o = {}) {
   const shape = new THREE.Shape([[O.x0, O.z1], [O.x1, O.z1], [O.x1, O.z0], [B.x, O.z0], [B.fx, B.z], [-B.fx, B.z], [-B.x, O.z0], [O.x0, O.z0]].map(([x, z]) => new THREE.Vector2(x, -z)));
   const wg = new THREE.ShapeGeometry(shape); wg.rotateX(-Math.PI / 2);
   const uv = wg.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) / 9, uv.getY(i) / 9);
-  const water = new THREE.Mesh(wg, new THREE.MeshStandardMaterial({ color: 0x0c1c1c, roughness: 0.16, metalness: 0.3, normalMap: wn, normalScale: new THREE.Vector2(0.15, 0.15), transparent: true, opacity: 0.6, depthWrite: false, envMapIntensity: 0.5 }));
+  const water = new THREE.Mesh(wg, glass({ color: 0x0c1c1c, roughness: 0.12, normalMap: wn, normalScale: new THREE.Vector2(0.15, -0.15), opacity: 0.5, side: THREE.FrontSide, envMapIntensity: 0.8 }));
   if (o.env) water.material.envMap = o.env;
   water.position.y = 0.012; water.visible = false; water.renderOrder = 1; grp.add(water);
   const heads = O.sprinklers.map(([x, z]) => [x, (x > O.x1 ? O.corr.h : O.h + 0.12) - 0.06, z]);
@@ -194,17 +197,19 @@ export async function buildOffice(ctx, o = {}) {
   const coveGlow = new THREE.Mesh(new THREE.PlaneGeometry(6.4, 6.4), new THREE.MeshBasicMaterial({ map: alphaTex(128, 128, (x, y) => { const qx = Math.abs(x - 64) - 52, qy = Math.abs(y - 64) - 52, d = Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) + Math.min(Math.max(qx, qy), 0); return 0.5 * Math.exp(-(d * d) / 104); }), color: new THREE.Color(0.5, 0.62, 0.56), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
   coveGlow.rotation.x = Math.PI / 2; coveGlow.position.set(0, O.cove - 0.01, -1.4); grp.add(coveGlow);
 
+  const rays = beams(R, o.outside ? 'air-office' : 'gov-office');
   let wetNow = -1, moodNow = -1;
   const dry = new THREE.Color(full ? 0xf0f2ee : 0xd0f0e0), teal = new THREE.Color(o.outside ? 0xb0e0e8 : 0x90d8e0), tmp = new THREE.Color();
   function apply(wet, mood) {
     // The light that lets the room compete with daylight is too much once the camera steps inside.
-    if (place !== placeNow) { placeNow = place; const k = rigLevels(AIR_OFFICE, place, q.perCell > 2 ? q.perCell : Infinity); for (const { name, l } of staged) l.set(k[name]); }
+    if (place !== placeNow) { placeNow = place; rays.set('inside', place === 'in' ? 1 : 0); rays.set('holes', place === 'in' ? holesShown / 24 : 0); const k = rigLevels(AIR_OFFICE, place, q.perCell > 2 ? q.perCell : Infinity); for (const { name, l } of staged) l.set(k[name]); }
     if (wet === wetNow && mood === moodNow) return; wetNow = wet; moodNow = mood;
     for (const m of mats.values()) {
       if (!m.isMeshStandardMaterial) continue;
-      const b = m.userData.base; m.roughness = b.r + (Math.min(b.r, 0.3) - b.r) * wet; m.color.copy(b.c).multiplyScalar(1 - (o.outside && full ? 0.1 : 0.3) * wet);
+      const b = m.userData.base; setRough(m, b.r + (Math.min(b.r, 0.3) - b.r) * wet); m.color.copy(b.c).multiplyScalar(1 - (o.outside && full ? 0.1 : 0.3) * wet);
       if (wet > 0) m.color.lerp(tmp.setRGB(0.75, 0.94, 1).multiply(b.c), (o.outside ? 0.2 : 0.35) * wet);
     }
+    rays.set('day', (1 - mood * 0.7) * (1 + wet * 0.6)); rays.set('mood', mood);
     water.visible = rain.visible = wet > 0.01; water.material.opacity = 0.65 * wet; rain.material.uniforms.k.value = wet * (full ? (o.outside ? 0.3 : 0.6) : 1);
     tmp.copy(dry).lerp(teal, wet);
     L.win?.set(1 - mood * 0.6); L.win2?.set(1 - mood * 0.6); L.cove?.set((1 - mood * 0.7) * (1 + wet * 0.5)); L.cove?.color(tmp); L.key?.set(1 + mood * 1.0); L.key?.color(tmp.clone().lerp(new THREE.Color(0xfff4e8), 0.6));

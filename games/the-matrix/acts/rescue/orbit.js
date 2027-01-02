@@ -130,7 +130,7 @@ export async function bulletOrbit(g, neo, shooter, o = {}) {
     stop = g.every((dt, rdt) => { t += rdt; held.u = Math.min(1, t / dur); fly(); });
     g.cam.aperture = T.orbitAperture; g.cam.focusOverride = undefined;
     g.cam.drive(cam => { Object.assign(cam, orbitCam(pos, yaw, t / dur, aspect(g), neo.height)); });
-    mark(g, { fixed: true }); g.cam.custom.orbit = true;
+    mark(g, { fixed: true, lens: false }); g.cam.custom.orbit = true;
     for (const a of o.clear || []) a.show(false);
     // Blown litter would hang in front of the lens.
     litter = [...g.emitters.values()].filter(m => m.name === 'wind_debris'); for (const m of litter) m.set({ on: false });

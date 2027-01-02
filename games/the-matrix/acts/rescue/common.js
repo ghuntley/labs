@@ -85,10 +85,14 @@ export function chapter(def) {
 }
 // Pick the portrait version of a value on tall screens.
 export const tallOr = (g, tall, wide) => (FR.narrow(g) > 0.4 ? tall : wide);
-const note = (g, o) => { if (o.keep || o.fixed) FR.mark(g, { keep: o.keep, fixed: o.fixed }); };
+const note = (g, o) => {
+  if (!o.keep && !o.fixed && o.focus === undefined && o.lens === undefined && !o.ride) return;
+  FR.mark(g, { keep: o.keep, fixed: o.fixed, focus: o.focus, lens: o.lens, ride: o.ride });
+  g.cam.rescuePull?.();   // the shot was set before it was marked
+};
 
 // A shot that starts moving and does not block.
-export const cam = (g, pos, look, o = {}) => { const { keep, fixed, ...rest } = o; const p = g.cam.shot({ pos, look, fov: 40, ...rest }); note(g, { keep, fixed }); return p; };
+export const cam = (g, pos, look, o = {}) => { const { keep, fixed, focus, lens, ...rest } = o; const p = g.cam.shot({ pos, look, fov: 40, ...rest }); note(g, { keep, fixed, focus, lens }); return p; };
 // Slow push toward the subject.
 export function push(g, pos, look, o = {}) {
   const L = g.cam.pt(look), k = o.k ?? 0.12;
@@ -117,6 +121,23 @@ export const captive = (g, o = {}) => {
   const m = seat(g, 'morpheus', 'morpheus:captive', 'chair', 'sit_bound', o);
   m.effect('sweat', 0.8); m.emote('pain', 0.5); return m;
 };
+
+// Lean the torso forward. The animator has no lean of its own; an unarmed aim bends the spine.
+export function lean(a, rad) {
+  if (rad) { a.aim = { yaw: 0, pitch: -rad, w: 1, rel: true }; a.data.gestures = a.data.fidget = false; }
+  else { a.aim = null; delete a.data.gestures; delete a.data.fidget; }
+  return a;
+}
+// Smith on his feet over the seated prisoner, both hands on his head. `gripHead(a)` lets go.
+export const GRIP = { r: -0.25, f: 0.7, lean: 0.9 };
+export function gripHead(a, m) {
+  if (!m) { a.ik = {}; return lean(a, 0); }
+  const p = m.at(GRIP.r, 0, GRIP.f);
+  a.place([p[0], p[1], p[2], yawTo(p, m.pos)]); a.pose('idle');
+  lean(a, GRIP.lean);
+  a.ik = { handL: m.at(0.1, 1.32, 0.1), handR: m.at(-0.1, 1.32, 0.1) };
+  return a;
+}
 
 // Head position for an actor in any pose, measured from the animation library.
 const HEADS = { sit_brace: [0.86, -0.18], sit_floor: [0.85, 0.03], kneel: [1.3, 0.12], kneel_both: [1.19, 0.13], sit_bound: [1.3, 0.12], sit: [1.3, -0.03], sit_drive: [1.3, 0.02],
@@ -339,14 +360,14 @@ export function safeCam(g, look, pos, pad = 0.2) {
 // Camera that rides with a moving subject. fn() -> {pos, look, fov, roll}
 export function ride(g, fn, o = {}) {
   let sm = null;
-  g.cam.aperture = o.aperture ?? 0.2;
+  g.cam.aperture = o.aperture ?? 0.2; g.cam.focusOverride = undefined;
   g.cam.drive((c, dt, rdt) => {
     const s = fn();
     if (!sm || !o.k || !rdt) sm = { pos: s.pos, look: s.look, fov: s.fov ?? 45 };
     else { const k = 1 - Math.exp(-o.k * rdt); sm = { pos: mix3(sm.pos, s.pos, k), look: mix3(sm.look, s.look, k), fov: lerp(sm.fov, s.fov ?? 45, k) }; }
     c.pos = sm.pos; c.look = sm.look; c.fov = sm.fov; c.roll = s.roll || 0;
   }, o);
-  note(g, o);
+  note(g, { ...o, ride: true });
   return g.cam;
 }
 // Scripted motion along a path in real or sim time.

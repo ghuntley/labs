@@ -1,4 +1,5 @@
-import { bareFx, THREE, load, take, own, group, canvasTex, cached, rng, light, stage, envFrom, bare, Puffs, Chips, Decals, rockGeo, haze, glow, shaft, mergeGeometries, rig, occluder, batch, disposeTree, texture } from './kit.js';
+import { bareFx, THREE, load, take, own, group, canvasTex, cached, rng, light, stage, envFrom, bare, Puffs, Chips, Decals, rockGeo, haze, glow, shaft, mergeGeometries, rig, occluder, batch, disposeTree, surface, beams } from './kit.js';
+import { dress } from './dress.js';
 import { crowd as budget, shadowProxy } from './budget.js';
 import { TUNE } from '../tuning.js';
 import { floorMirror } from './mirror.js';
@@ -104,7 +105,7 @@ export async function build({ R, root, q, g, V }) {
     // would glow. Leave them out of that estimate: the bounce light they cast already describes the hall,
     // and the effects balance themselves from there.
     rig(R, root, list.map(d => ({ ...d, fxShare: 0 })));
-    for (const x of [-5.6, 5.6]) R.addVolume?.({ type: 'shaft', pos: [x, 4.2, L.z1 - 0.2], sun: true, length: 13, size: [4.4, 6], color: '#fff0c8', intensity: 0.5, density: 0.12, soft: 0.5 });
+    beams(R, 'gov-lobby');
     dustVol = [R.addVolume?.({ type: 'fog', box: [-8.5, 0, -24, 8.5, 4.5, 9], density: 0.007, color: '#c0c8c6', noise: 0.8, soft: 0.5, falloff: 0.5, intensity: 0 }),
       R.addVolume?.({ type: 'fog', box: [-2.5, 0, -38, 2.5, 4, -23], density: 0.008, color: '#c0c8c6', noise: 0.8, intensity: 0 })].filter(Boolean);
     for (const m of own(M.parts.floor)) m.roughness = 0.9;
@@ -146,8 +147,7 @@ export async function build({ R, root, q, g, V }) {
     list.forEach(([id, p], i) => { B.set(i, kind + 0); skins.push({ B, i, k: 0, kind, id, shown: 0, pos: p.pos }); });
   };
   {
-    const [map, normalMap] = await Promise.all([texture(R, 'concrete_c', true), q.detail ? texture(R, 'concrete_n', false) : null]);
-    const core = new THREE.Mesh(pillarCore(lo ? 4 : lean ? 6 : 8), new THREE.MeshStandardMaterial({ map, normalMap, color: 0xa8aca6, roughness: 1 }));
+    const core = new THREE.Mesh(pillarCore(lo ? 4 : lean ? 6 : 8), await surface(R, 'rubble', { color: 0xa8aca6 }));
     core.receiveShadow = true;
     mkSkins('skin', 'pillar', ['rubble0', 'rubble1'], { core });
   }
@@ -241,7 +241,9 @@ export async function build({ R, root, q, g, V }) {
 
   if (lean) blown.forEach(o => o.traverse(m => { m.castShadow = false; }));
   // The floor mirrors the shell of the hall, its lights, the street outside and the people standing on it.
-  const unmirrored = [M.parts.floor, fog, dust.mesh, decals.mesh, floorD.mesh, scorch.mesh, brass.mesh, chips.mesh, call, props.bag, batches[1].group].filter(Boolean);
+  const clutter = await dress(R, 'gov-lobby', g.setDef); root.add(clutter);
+  clutter.traverse(o => { o.castShadow = false; });
+  const unmirrored = [M.parts.floor, ...clutter.children, fog, dust.mesh, decals.mesh, floorD.mesh, scorch.mesh, brass.mesh, chips.mesh, call, props.bag, batches[1].group].filter(Boolean);
   for (const n of ['static', 'roof']) M.parts[n]?.traverse(o => { if (o.isMesh && /signs|screens|glass/.test(o.material.name)) unmirrored.push(o); });
   const crowd = budget(V, root, { hide: unmirrored, mirror: on => batches[0].mirror(on), lit: p => sunlit(0, p.z) || (spotShadows && spots.some(z => Math.abs(p.z - z) < 7)) });
 

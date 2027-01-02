@@ -232,7 +232,7 @@ export default chapter({
       smith.place([6, 0, 1.5, W]); smith.pose('pistol_aim');
       say(g, 'run.1');
       const holes = g.prop('holes');
-      ride(g, () => ({ pos: [m.pos[0] * 0.5 + 0.6 * (1 - narrow(g) * 0.7), 1.5, m.pos[2] + 2.8], look: [m.pos[0] * 0.5, 1.3, m.pos[2] - 5], fov: 55 }), { fixed: true });
+      ride(g, () => ({ pos: [m.pos[0] * 0.5 + 0.6 * (1 - narrow(g) * 0.7), 1.5, m.pos[2] + 2.8], look: [m.pos[0] * 0.5, 1.3, m.pos[2] - 5], fov: 55 }), { fixed: true, focus: m });
       let n = 0;
       const shootThrough = (z, y = 1.3) => {
         const p = [O.x1 - 0.02, y, z];
@@ -265,7 +265,7 @@ export default chapter({
         await g.tween(q(g, 0.8), u => { m.pos = [0, 0, lerp(-3.5, -5.8, u)]; }, t => t);
         shoot(g, smith, m.at(0.1, 0.6, 0)); g.fx('blood_mist', { pos: m.at(0.1, 0.6, 0) }); m.effect('blood', 0.4);
         m.speed = 0; m.anim('dive', { dur: 3, hold: true, root: false });
-        cam(g, [-6, 0.6, -12.5], [0, 1.2, -9.5], { fov: 50, aperture: 0 });
+        cam(g, [-6, 0.6, -12.5], [0, 1.2, -9.5], { fov: 50, aperture: 0.2, focus: m });
         slow(g, 0.4, 1.5);
         await g.tween(q(g, 0.6), u => { m.pos = [0, Math.sin(u * 2) * 0.8, lerp(-5.8, -8.6, u)]; }, t => t);
         gunnerCam(g, h);
@@ -281,7 +281,7 @@ export default chapter({
       // The film's rolled frame: the fall runs across the screen.
       let k = 0;
       const mid = () => [(neo.pos[0] + m.pos[0]) / 2, (neo.pos[1] + m.pos[1]) / 2 + 0.8, (neo.pos[2] + m.pos[2]) / 2];
-      ride(g, () => { const c = mid(), gap = Math.hypot(neo.pos[1] - m.pos[1], neo.pos[2] - m.pos[2]), n = narrow(g), d = (4.5 + gap * 0.75) * (1 + n * 0.3); return { pos: [c[0] - d, c[1] + 0.8 + k, c[2] - 1], look: c, fov: 50, roll: (0.25 + k * 0.9) * (1 - n * 0.75) }; }, { aperture: 0, fixed: true });
+      ride(g, () => { const c = mid(), gap = Math.hypot(neo.pos[1] - m.pos[1], neo.pos[2] - m.pos[2]), n = narrow(g), d = (4.5 + gap * 0.75) * (1 + n * 0.3); return { pos: [c[0] - d, c[1] + 0.8 + k, c[2] - 1], look: c, fov: 50, roll: (0.25 + k * 0.9) * (1 - n * 0.75) }; }, { aperture: 0.2, fixed: true, keep: [neo, m] });
       const place = (u, ox = 0, oy = 0) => {
         k = u; const e = 1 - (1 - u) * (1 - u);
         // the dive clip is already horizontal, so only a modest extra pitch
@@ -332,11 +332,11 @@ export default chapter({
       g.every(() => smoke?.set({ pos: heliPoint(h, B212.tail) }));
       await scene(g, async () => {
         flyTo(g, h, [20, -5, -60, 2.7], 4, { ease: t => t, pitch: 0.1 });
-        ride(g, () => ({ pos: [-0.5, 1.9, -3.6], look: mix3(smith.eye, add(h.pos, [0, 1, 0]), 0.12), fov: 44 }), { aperture: 0.1 });
+        ride(g, () => ({ pos: [-0.5, 1.9, -3.6], look: mix3(smith.eye, add(h.pos, [0, 1, 0]), 0.12), fov: 44 }), { aperture: 0.1, focus: smith });
         await burst(g, smith, add(h.pos, [0, 2, 0]), 3, 0.3, { spread: 1 });
         push(g, smith.at(-1.7, 1.55, 1.5), smith.at(0, 1.5, 0.3), { fov: 36, dur: 1.5, k: 0.06 });
         await burst(g, smith, add(h.pos, [0, 2, 0]), 2, 0.3);
-        onHeli(g, h, [-4.5, 3.2, -3.5], [0, 2.4, -7.2], 45);
+        onHeli(g, h, [-4.5, 3.2, -3.5], [0, 2.4, -7.2], 45, { focus: 5.9 });
         await pause(g, 0.4);
         const tp = heliPoint(h, B212.tail);
         g.fx('sparks', { pos: tp, scale: 2 }); g.fx('explosion', { pos: tp, scale: 0.5, kind: 'air' }); g.sfx('explosion', { pos: tp, vol: 0.7 }); g.shake(0.5);
@@ -362,7 +362,7 @@ export default chapter({
       const over = [CX, LY + 14.5, L.z1 - 7, N];
       await flyTo(g, h, over, 1.2);
       g.possess(neo, { control: 'none' }); neo.mode = 'fixed';
-      ride(g, () => ({ pos: [CX - 5.5, LY + 0.8, L.z1 - 15], look: [neo.pos[0], Math.max(LY + 1, neo.pos[1] + 0.6), neo.pos[2]], fov: 55 }), { aperture: 0 });
+      ride(g, () => ({ pos: [CX - 5.5, LY + 0.8, L.z1 - 15], look: [neo.pos[0], Math.max(LY + 1, neo.pos[1] + 0.6), neo.pos[2]], fov: 55 }), { aperture: 0.2, focus: neo });
       say(g, 'drop.1');
       await g.qte({ action: 'jump', label: 'Let go', window: 2.2, slow: 0.4 });
       await scene(g, async () => {
@@ -408,7 +408,7 @@ export default chapter({
       let dp = 0;
       ride(g, () => { const n = narrow(g); return dp < 0.35
         ? { pos: [m.pos[0] + 1.4, LY + 2.6, m.pos[2] + 2.2], look: mix3(add(neo.pos, [0, 0.5, 0]), at(2, -3, -6), 0.5 - n * 0.35), fov: 52 }
-        : { pos: add(neo.pos, [1.8 - n * 1.2, 2.2 + dp * 1.6, 3.6]), look: add(neo.pos, [-0.5 + n * 0.5, -1 - dp * 3, -6 + n * 2]), fov: 58 }; }, { aperture: 0.1, fixed: true });
+        : { pos: add(neo.pos, [1.8 - n * 1.2, 2.2 + dp * 1.6, 3.6]), look: add(neo.pos, [-0.5 + n * 0.5, -1 - dp * 3, -6 + n * 2]), fov: 58 }; }, { aperture: 0.1, fixed: true, focus: neo });
       g.sfx('cable_snap', { rate: 0.5 }); g.shake(0.5);
       neo.mode = 'fixed'; braced(g, neo);
       const z0 = neo.pos[2], x0 = neo.pos[0]; let dustT = 0;
@@ -436,7 +436,7 @@ export default chapter({
       ll.swing = 1;
       // Along the face of the building, with the city falling away beyond her.
       let ht = 0;
-      ride(g, () => { const n = narrow(g); return { pos: at(4.4 - ht * 0.7, (t.pos[1] - LY) * 0.78, -5.6), look: [t.pos[0] - 0.8 * (1 - n), t.pos[1] + 0.9 - n * 0.5, lerp(L.z0 - 3.2, t.pos[2], n)], fov: 50 }; }, { aperture: 0.05, fixed: true });
+      ride(g, () => { const n = narrow(g); return { pos: at(4.4 - ht * 0.7, (t.pos[1] - LY) * 0.78, -5.6), look: [t.pos[0] - 0.8 * (1 - n), t.pos[1] + 0.9 - n * 0.5, lerp(L.z0 - 3.2, t.pos[2], n)], fov: 50 }; }, { aperture: 0.05, fixed: true, focus: t });
       neo.emote('effort');
       await strain(g, { dur: TUNE.holdSec * 0.7, lean: true, label: 'Hold the rope', side: 0.8, fail: 'The rope tore out of your hands.',
         update: (s, dt) => { ht = s.prog * 1.5; ll.depth = 11 + (1 - s.grip) * 3; ll.lean = damp(ll.lean, s.pull * 1.2, 3, dt); } });
@@ -465,7 +465,7 @@ export default chapter({
         ride(g, () => { const c = add(t.pos, [0, 1.2, 0]), d = norm(sub(I, c)); return { pos: madd(c, d, -5.5), look: madd(c, d, 10), fov: 60 }; }, { aperture: 0 });
         ll.out = 6; ll.depth = 9; ll.upd(0);
         await g.tween(q(g, 1.6), u => { ll.out = lerp(6, 10, u); ll.depth = lerp(9, 7, u); }, easeOut);
-        cam(g, at(4, -8.4, -4.5), at(0, -9.6, -0.8), { fov: 50 });
+        cam(g, at(4, -8.4, -4.5), at(0, -9.6, -0.8), { fov: 50, focus: 5.5 });
         await g.tween(q(g, 0.8), u => { ll.out = lerp(10, 0.6, u); ll.depth = lerp(7, 8.6, u); }, x => x * x);
         g.prop('crack').set({ state: 1 }); g.fx('impact', { pos: at(0, -9.4, 0), normal: [0, 0, -1], surface: 'glass', scale: 3 }); g.sfx('impact_glass'); g.shake(0.4);
         ll.out = 0.8;
@@ -494,7 +494,7 @@ export default chapter({
       brace(g, neo);
       const ll = lifeline(g, neo, t); ll.depth = 8.6; ll.out = 0.9; ll.swing = 0.2;
       // Looking down over the kerb: Neo's line, Trinity, and the long drop beneath her.
-      ride(g, () => { const k = 1 - ll.depth / 8.6; return { pos: at(3.2 - k * 1.2, lerp(-2.5, 1.8, k), -3.2), look: [t.pos[0] - 0.5 * (1 - narrow(g)), t.pos[1] + 0.6, L.z0 - 1.4], fov: 58, roll: 0.1 }; }, { aperture: 0.05, fixed: true });
+      ride(g, () => { const k = 1 - ll.depth / 8.6; return { pos: at(3.2 - k * 1.2, lerp(-2.5, 1.8, k), -3.2), look: [t.pos[0] - 0.5 * (1 - narrow(g)), t.pos[1] + 0.6, L.z0 - 1.4], fov: 58, roll: 0.1 }; }, { aperture: 0.05, fixed: true, focus: t });
       await strain(g, { fill: true, presses: TUNE.haulPresses, drain: 0.08, label: 'Haul Trinity up', gripLabel: 'ROPE', side: 0.8, update: (s, dt) => { ll.depth = damp(ll.depth, lerp(8.6, 0.5, s.grip), 6, dt); } });
       await scene(g, async () => {
         ll.off(); noRope(g); t.ik = {};
@@ -570,7 +570,7 @@ export default chapter({
         await pause(g, 1.0);
         door.to({ state: 1 }, q(g, 0.5)); g.sfx('door_open', { pos: door.pos });
         await pause(g, 0.4);
-        cam(g, [AIR.plant.x0 - 2, LY + 0.4, dz + 4.5], [CX, LY + 1.2, dz - 2], { fov: 50 });
+        cam(g, [AIR.plant.x0 - 2, LY + 0.4, dz + 4.5], [CX, LY + 1.2, dz - 2], { fov: 50, focus: smith });
         smith.show(true); smith.walk([CX + 2, LY, dz + 0.5, W], { speed: 1.8 });
         await pause(g, 0.7);
         jones.show(true); jones.walk('ag2', { speed: 1.6 });
@@ -604,7 +604,7 @@ export default chapter({
       await g.reach('ag_edge', { text: 'Look out over the city', r: 2 });
       await scene(g, async () => {
         smith.place('ag_edge');
-        push(g, smith.at(0.7, 1.8, -2.2), smith.at(0, 1.5, 10), { fov: 44, dur: 2 });
+        push(g, smith.at(0.7, 1.8, -2.2), smith.at(0, 1.5, 10), { fov: 44, dur: 2, aperture: 0.3, focus: smith });
         await pause(g, 1.2);
         face(g, smith, { d: 1.0, ang: 0.3, k: 0.2, dur: 4 });
         await g.say('trace.5');

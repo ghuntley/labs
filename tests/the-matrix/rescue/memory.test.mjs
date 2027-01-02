@@ -29,7 +29,7 @@ test('sets unused for a chapter give back their models, materials and textures',
   const { R, log, store, lib } = fakeRenderer();
   const lobby = await K.load(R, 'lobby'); await K.load(R, 'office');
   const before = K.residency();
-  assert.equal(before.models, 2); assert.equal(before.materials, 4); assert.equal(before.textures, 5);
+  assert.equal(before.models, 2); assert.equal(before.materials, 4); assert.equal(before.textures, 8);
   const granite = lobby.parts.tx_granite.material, satin = lobby.parts.pal_satin.material;
   let freed = 0; granite.map.addEventListener('dispose', () => freed++);
   let kept = true; satin.addEventListener('dispose', () => { kept = false; });
@@ -38,7 +38,7 @@ test('sets unused for a chapter give back their models, materials and textures',
   assert.equal(log.trims, 1); assert.deepEqual(K.residency(), before);
   await K.load(R, 'office');
   R.assets.trim(1);                       // the lobby has now sat out a whole chapter
-  assert.deepEqual(K.residency(), { models: 1, materials: 3, textures: 2, other: 0 });
+  assert.deepEqual(K.residency(), { models: 1, materials: 3, textures: 5, other: 0 });
   assert.equal(freed, 1); assert.ok(kept, 'a material both sets share survives');
   assert.ok(log.released.includes('g:assets/rescue/lobby.glb') && log.released.some(k => k.includes('granite_c')));
 
