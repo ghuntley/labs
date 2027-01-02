@@ -288,7 +288,7 @@ export default {
         g.camera(C.B); fadeIn(g, 0.6); yield 0.8;
         g.mark('laundry');
         yield g.press('Open the ringer', { goal: 'See what’s in Walter’s case' });
-        g.sfx('click', 0.8); L.show(); me.pose('sitLap');
+        g.sfx('click', 0.8); L.show(); me.pose('sitCarLap');
         const LAP = cam([0.02, 1.27, -0.8], [0.42, 0.55, -0.68], 58, { dof: 0.2 });
         yield talk(g, 'undies', { by: C.by, 0: [LAP, later(1.6, () => g.camera(C.D))], 1: act('walter', 'nod'),
           2: [C.Dt, later(2.5, () => { L.hide(); me.pose('sitCar'); g.sfx('click', 0.7); }, true)], 3: act('walter', 'point'), keep: true });

@@ -1,9 +1,11 @@
 // Life in the Dude's bungalow: the ceiling fan turns, the front door swings outward for callers,
-// and the room keeps its everyday clutter unless a scene asks for the wreck.
-// g.vars.door = 0..1 holds the door at that opening; leave it unset and the door minds itself.
+// the room keeps its everyday clutter unless a scene asks for the wreck, and the `bubbles` tag fills the tub with foam.
+// g.vars.door = 0..1 holds the door at that opening; leave it unset and the door minds itself. g.vars.foam 0..1 churns the foam.
+import { foam } from './foam.js';
+
 export default function (S, g) {
   const { THREE, pbr, lit, mesh, dispose } = S.kit;
-  const X = g.x; let fan, door, open = 0, auto = !g.tags.has('tidy') && !g.tags.has('wreck');
+  const X = g.x; let fan, door, suds, open = 0, auto = !g.tags.has('tidy') && !g.tags.has('wreck');
   return {
     async load() {
       if (X.fan) {
@@ -31,13 +33,15 @@ export default function (S, g) {
     },
     update(dt) {
       if (auto) { if (g.tags.has('wreck')) { g.tags.delete('tidy'); auto = false; } else g.tags.add('tidy'); }
+      if (X.tub && !suds && g.tags.has('bubbles')) suds = S.add(foam(S.v, X.tub));
+      if (suds) { suds.visible = g.tags.has('bubbles'); if (suds.visible) suds.userData.update(dt, g.vars.foam || 0); }
       if (fan) fan.rotation.y += dt * 2.2 * (g.vars.fan ?? 1);
       if (door) {
         const w = want(); open += Math.sign(w - open) * Math.min(Math.abs(w - open), dt * (g.vars.doorRate || 1.8));
         const e = open * open * (3 - 2 * open); door.rotation.y = -e * 1.75;
       }
     },
-    dispose() { if (fan) dispose(fan); if (door) dispose(door); },
+    dispose() { suds?.userData.dispose(); if (fan) dispose(fan); if (door) dispose(door); },
   };
   function want() {
     if (g.vars.door !== undefined && g.vars.door !== null) return +g.vars.door;

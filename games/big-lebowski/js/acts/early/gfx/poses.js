@@ -97,7 +97,7 @@ function define(L) {
     if (A.talk > 0.05) { const [x, dy, z, on] = L.beat(t, A.seed, 1.1); P.arm(0, [0.2 + x, -0.15 + dy, 0.32 + z], { ...L.PALM_UP, w: A.talk * on }); }
   });
   // Peering into something open on the lap.
-  S('sitLap', (P, t, p, A) => {
+  S('sitCarLap', (P, t, p, A) => {
     carSeat(P, t, A, { back: 0.22, lean: 0.05 }); P.head(0.45);
     for (let i = 0; i < 2; i++) P.reachTo(i, [side(i) * 0.27, 0.72, 0.36], { f: [-0.3, 0, 1], p: [-1, 0, 0], e: [1, -0.6, -0.4], g: 'grip' });
     P.look(0.4);

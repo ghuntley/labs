@@ -92,12 +92,9 @@ def bathroom(s):
             for x, y, z in spots: candle(s, x, y, z, r.uniform(.06, .2), r.uniform(.025, .04), jar=r.choice([None, None, '#a03018', '#2a7a40', '#b07020']))
             tlight(s, 'candles', 7.9, 1.1, 1.3, '#ff9a48', .8, 6); tlight(s, 'candles', 9.6, 1.1, 1.5, '#ff9a48', .6, 6); tlight(s, 'candles', 8.6, 1.3, -1.1, '#ff9a48', .5, 6)
             s.effect('glow', 7.55, .85, 1.5, s=1.2, i=.25, c='#ff9040', t='candles'); s.effect('glow', 9.4, .8, 1.85, s=1.0, i=.2, c='#ff9040', t='candles')
-        with s.part('bubbles'), fine(s):
-            s.m('wax', '#f4f2ee')
-            G = [[(7.8 + 2.3 * i / 30, .5 + .04 * math.sin(i * 1.3 + j) + .03 * math.sin(j * 2.1 + i * .7) + (.14 * math.exp(-((i - 9) / 6.) ** 2)) * math.sin(PI * j / 10), 1.15 + .74 * j / 10) for i in range(31)] for j in range(11)]
-            s.sheet(G, (0, 1, 0))
-            for i in range(110): s.ball(r.uniform(7.85, 10.05), r.uniform(.5, .57), r.uniform(1.17, 1.87), r.uniform(.04, .1), 7, sy=.7)
-            for i in range(24): s.ball(r.uniform(8.2, 9.2), r.uniform(.56, .64), r.uniform(1.3, 1.75), r.uniform(.05, .09), 7, sy=.8)
+        # the `bubbles` tag fills the tub with foam drawn at run time (gfx/foam.js), heaped over the bather's lap
+        s.extra['tub'] = dict(r=[7.8, round(1.145 + BZ, 3), 10.1, round(1.895 + BZ, 3)], y=.48, heap=[8.68, round(1.52 + BZ, 3)])
+        for _ in range(134 * 4): r.random()  # keeps the clutter laid out after this where it was
 
 
 @reg

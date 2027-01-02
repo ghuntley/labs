@@ -3,7 +3,7 @@
 Atlas layouts are mirrored in own/early/furn.py."""
 import os, sys, math, random
 import numpy as np
-from PIL import Image, ImageDraw, ImageFilter, ImageFont
+from PIL import Image, ImageDraw, ImageFilter, ImageFont, ImageOps
 from scipy import ndimage
 
 HERE = os.path.dirname(os.path.abspath(__file__)); ART = os.path.normpath(os.path.join(HERE, '../..'))
@@ -75,69 +75,21 @@ def flat(name, im, rough=.6, kind='chalk', **k):
     return surf(name, im, kind=kind, tile=0, rough=rough, height=.5 + (n - .5) * .3, relief=.6, depth=.001, bump=.4, ao=np.ones((h, w), np.float32), **k)
 
 
-# ------------------------------------------------------------------ figures for posters and snapshots
-def person(d, x, y, s, body, skin='#d8a888', hair='#4a3020', long=False, suit=False, hat=None, arms=0, beard=False):
-    """A simple standing figure, feet at (x, y), s tall."""
-    B, S, H = C(body) if isinstance(body, str) else body, C(skin), C(hair)
-    hr = s * .075; hy = y - s + hr * 1.2; sh = hy + hr * 1.5; sw = s * .14
-    dark = tuple(int(c * .55) for c in B)
-    d.polygon([(x - sw * .7, y - s * .48), (x + sw * .7, y - s * .48), (x + sw * .55, y), (x + sw * .1, y), (x, y - s * .36), (x - sw * .1, y), (x - sw * .55, y)], fill=dark)
-    if long: d.rounded_rectangle([x - hr * 1.35, hy - hr * 1.2, x + hr * 1.35, hy + hr * 2.4], radius=hr, fill=H)
-    for g in (-1, 1):
-        ex, ey = x + g * sw * (1.25 + arms * .9), sh + s * (.33 - arms * .45)
-        d.line([(x + g * sw * .85, sh + hr * .4), (ex, ey)], fill=B, width=int(s * .07)); d.ellipse([ex - hr * .45, ey - hr * .45, ex + hr * .45, ey + hr * .45], fill=S)
-    d.rounded_rectangle([x - sw, sh, x + sw, y - s * .44], radius=hr * .8, fill=B)
-    d.rectangle([x - hr * .4, hy, x + hr * .4, sh + 2], fill=tuple(int(c * .85) for c in S))
-    if suit:
-        d.polygon([(x - sw * .35, sh), (x + sw * .35, sh), (x, sh + s * .16)], fill=(235, 232, 225)); d.polygon([(x - sw * .08, sh), (x + sw * .08, sh), (x + sw * .1, sh + s * .13), (x, sh + s * .16), (x - sw * .1, sh + s * .13)], fill=(150, 30, 30))
-    d.ellipse([x - hr, hy - hr * 1.15, x + hr, hy + hr * 1.15], fill=S)
-    d.chord([x - hr * 1.1, hy - hr * 1.3, x + hr * 1.1, hy + hr * .7], 180, 360, fill=H)
-    if beard: d.chord([x - hr, hy - hr * .4, x + hr, hy + hr * 1.3], 0, 180, fill=H)
-    if hat: d.ellipse([x - hr * 2, hy - hr * 1.0, x + hr * 2, hy - hr * .5], fill=C(hat)); d.rounded_rectangle([x - hr, hy - hr * 2, x + hr, hy - hr * .7], radius=hr * .4, fill=C(hat))
-    for g in (-1, 1): d.ellipse([x + g * hr * .38 - hr * .12, hy - hr * .05, x + g * hr * .38 + hr * .12, hy + hr * .18], fill=(50, 35, 30))
-    d.arc([x - hr * .4, hy + hr * .2, x + hr * .4, hy + hr * .7], 20, 160, fill=(120, 50, 40), width=max(1, int(hr * .12)))
+# ------------------------------------------------------------------ photographs rendered in the engine (tests/big-lebowski/early/photos.mjs)
+def shot(name, w, h, box=(0, 0, 1, 1)):
+    im = Image.open(f'{HERE}/photos/{name}.webp').convert('RGB'); W, H = im.size
+    return ImageOps.fit(im.crop((int(box[0] * W), int(box[1] * H), int(box[2] * W), int(box[3] * H))), (w, h), Image.LANCZOS)
 
 
-def snapshot(w, h, seed, kind='group'):
-    """A soft, faded photograph of invented people."""
-    r = random.Random(seed); k = 2; W, H = w * k, h * k
-    bg = {'group': ('#7aa0c8', '#e8dcc0'), 'pair': ('#8a1c20', '#3a0c10'), 'office': ('#6a5040', '#2a2018'), 'fair': ('#6aa8e0', '#e0ecf0'), 'team': ('#c08040', '#402818')}[kind]
-    im = grad(W, H, *bg); d = ImageDraw.Draw(im)
-    if kind == 'group':
-        d.rectangle([W * .1, H * .18, W * .9, H * .7], fill=(225, 215, 195)); d.polygon([(W * .05, H * .2), (W * .5, H * .04), (W * .95, H * .2)], fill=(200, 190, 170))
-        for i in range(8): d.rectangle([W * (.14 + i * .1), H * .22, W * (.17 + i * .1), H * .7], fill=(245, 240, 228))
-        d.rectangle([0, H * .68, W, H], fill=(90, 120, 70))
-        skins = ['#e8b898', '#c89070', '#8a5a40', '#f0c8a8', '#a87050']; cols = ['#c03030', '#3050a0', '#e0b030', '#308060', '#e8e8e0', '#8040a0', '#e07030']
-        person(d, W * .5, H * .78, H * .55, '#20283a', '#e0b090', '#b0b0b0', suit=True)
-        for row, (yy, n, s) in enumerate(((.84, 9, .36), (.98, 8, .38))):
-            for i in range(n): person(d, W * (.1 + .8 * (i + row * .5) / (n - .5)), H * yy, H * s, r.choice(cols), r.choice(skins), r.choice(['#2a1a10', '#6a4a20', '#c8a060', '#151010']), long=r.random() < .5)
-    elif kind == 'pair':
-        for i in range(12): d.rectangle([i * W / 12, 0, i * W / 12 + W / 30, H], fill=(90, 15, 20))
-        d.rectangle([W * .72, H * .08, W * .92, H * .5], fill=(40, 50, 110))
-        for i in range(6): d.rectangle([W * .72, H * (.08 + i * .07), W * .92, H * (.11 + i * .07)], fill=(200, 40, 40))
-        person(d, W * .34, H * 1.35, H * 1.15, '#c8202a', '#f0c8b0', '#6a3a20', long=True)
-        person(d, W * .64, H * 1.45, H * 1.1, '#1c2234', '#e0b090', '#b8b8b8', suit=True)
-    elif kind == 'office':
-        d.rectangle([W * .1, H * .1, W * .4, H * .5], fill=(150, 130, 90)); d.rectangle([W * .13, H * .14, W * .37, H * .46], fill=(60, 80, 70))
-        person(d, W * .5, H * 1.5, H * 1.35, r.choice(['#20283a', '#3a3a3a', '#4a3a2a']), '#e0b090', '#a8a8a8', suit=True)
-        if seed % 2: person(d, W * .8, H * 1.5, H * 1.3, '#5a5048', '#c89878', '#302018', suit=True)
-    elif kind == 'team':
-        for i in range(6): d.polygon([(W * i / 6, H), (W * (i + 1) / 6, H), (W * (.4 + i * .04), H * .5), (W * (.37 + i * .04), H * .5)], fill=(200, 150, 90) if i % 2 else (170, 120, 70))
-        for i in range(4): person(d, W * (.17 + i * .22), H * 1.05, H * .8, '#e8c060', '#d8a888', r.choice(['#3a2a1a', '#8a6a40']), long=i == 1, beard=i < 2)
-    elif kind == 'fair':
-        cx, cy, R = W * .72, H * .32, H * .26
-        d.ellipse([cx - R, cy - R, cx + R, cy + R], outline=(240, 240, 240), width=6)
-        for i in range(12):
-            a = i * math.pi / 6; px, py = cx + R * math.cos(a), cy + R * math.sin(a); d.line([(cx, cy), (px, py)], fill=(240, 240, 240), width=3)
-            d.ellipse([px - 14, py - 10, px + 14, py + 16], fill=[(220, 50, 50), (240, 190, 40), (50, 120, 200)][i % 3])
-        for i in range(8): d.polygon([(W * .02 + i * W * .05, H * .62), (W * .22, H * .42), (W * .07 + i * W * .05, H * .62)], fill=(210, 50, 50) if i % 2 else (245, 240, 230))
-        d.rectangle([0, H * .62, W, H], fill=(120, 140, 70))
-        person(d, W * .45, H * 1.5, H * 1.3, '#e86a20', '#f0c8a8', '#d8b060', long=True)
-        d.polygon([(W * .3, H * .62), (W * .36, H * .6), (W * .62, H * .95), (W * .56, H)], fill=(250, 250, 245))
-        d.ellipse([W * .5, H * .72, W * .6, H * .8], fill=(40, 80, 190))
-    im = im.filter(ImageFilter.GaussianBlur(2.2 * k)).resize((w, h), Image.LANCZOS)
-    a = arr(im); y, x = np.mgrid[0:h, 0:w].astype(np.float32); v = 1 - .35 * (((x / w - .5) ** 2 + (y / h - .5) ** 2) * 2)
-    a = a * v[..., None]; a = a * .88 + np.array([.06, .05, .03]); return grain(img(a), .06, seed)
+def snapshot(w, h, seed, name, fade=1.):
+    """A slightly faded print of one of those photographs."""
+    a = arr(shot(name, w, h)); y, x = np.mgrid[0:h, 0:w].astype(np.float32); v = 1 - .3 * (((x / w - .5) ** 2 + (y / h - .5) ** 2) * 2)
+    a = a * v[..., None]; a = a * (1 - .1 * fade) + fade * np.array([.05, .04, .025]); return grain(img(a), .04, seed)
+
+
+def duotone(im, dark, light, gamma=1.):
+    L = arr(im).mean(-1, keepdims=True); lo, hi = np.percentile(L, 2), np.percentile(L, 98)
+    t = np.clip((L - lo) / (hi - lo), 0, 1) ** gamma; return img(F(dark) * (1 - t) + F(light) * t)
 
 
 # ------------------------------------------------------------------ posters: 4 x 2 cells of 384 x 512
@@ -151,15 +103,9 @@ def pin_shape(d, x, y, s, fill=(245, 242, 235), band=(200, 30, 30)):
 def poster(i, w=384, h=512):
     r = random.Random(i * 7 + 1)
     if i == 0:  # the bowler in his prime
-        im = grad(w, h, '#1c3a48', '#d8e0e0'); d = ImageDraw.Draw(im)
-        for yy in range(0, 260, 48):
-            for xx in range(-20, w, 60): d.polygon([(xx + 30, yy), (xx + 60, yy + 24), (xx + 30, yy + 48), (xx, yy + 24)], outline=(150, 170, 190), width=4)
-        d.rectangle([0, 380, w, h], fill=(150, 110, 70))
-        person(d, 190, 470, 400, '#2a3a44', '#d8a888', '#2a2018')
-        d.ellipse([90, 300, 160, 370], fill=(170, 25, 25)); d.ellipse([105, 312, 125, 330], fill=(240, 150, 140))
-        for k in range(3): pin_shape(d, 290 + k * 30, 470 - k * 8, 90)
-        text(d, (w / 2, 36), 'KING OF THE LANES', 'heavy', 40, (250, 250, 245), fit=w - 30)
-        text(d, (w / 2, 492), '1974 OPEN CHAMPION', 'sans', 22, (250, 240, 220))
+        im = snapshot(w, h, 3, 'bowler', 1.4); d = ImageDraw.Draw(im)
+        text(d, (w / 2, 36), 'KING OF THE LANES', 'heavy', 40, (250, 250, 245), fit=w - 30, stroke_width=3, stroke_fill=(20, 30, 40))
+        text(d, (w / 2, 492), '1974 OPEN CHAMPION', 'sans', 22, (250, 240, 220), stroke_width=3, stroke_fill=(60, 20, 10))
     elif i == 1:  # psychedelic gig poster
         y, x = np.mgrid[0:h, 0:w].astype(np.float32); a = np.arctan2(y - h * .5, x - w / 2); rr = np.hypot(x - w / 2, y - h * .5)
         t = np.sin(rr * .08 + 3 * np.sin(a * 5) + noise(w, h, 3, 4) * 6)
@@ -189,10 +135,8 @@ def poster(i, w=384, h=512):
         text(d, (w / 2, 70), 'GIVE BOWLING', 'heavy', 56, (180, 30, 30), fit=w - 40); text(d, (w / 2, 390), 'A CHANCE', 'heavy', 70, (180, 30, 30), fit=w - 40)
         text(d, (w / 2, 460), 'TEACH-IN  *  SATURDAY NOON', 'mono', 20, (30, 30, 30), fit=w - 40)
     elif i == 5:  # western one-sheet
-        im = grad(w, h, '#e8b060', '#a04020'); d = ImageDraw.Draw(im)
-        d.polygon([(0, 400), (0, 300), (60, 300), (80, 250), (160, 250), (180, 320), (280, 320), (300, 280), (384, 280), (384, 400)], fill=(120, 50, 30))
-        d.rectangle([0, 400, w, h], fill=(70, 30, 20)); person(d, 200, 440, 280, '#3a2418', '#c89878', '#2a1a10', hat='#2a1a10')
-        text(d, (w / 2, 60), 'OUTCAST', 'serif', 70, (255, 240, 210), fit=w - 30); text(d, (w / 2, 120), 'CANYON', 'serif', 60, (255, 240, 210), fit=w - 30)
+        ph = duotone(shot('cowboy', w, h), '#2a1008', '#f0b060', 1.3); im = Image.new('RGB', (w, h), ph.getpixel((w // 2, 4))); im.paste(ph, (0, 50)); d = ImageDraw.Draw(im)
+        text(d, (w / 2, 60), 'OUTCAST', 'serif', 70, (90, 24, 10), fit=w - 30); text(d, (w / 2, 120), 'CANYON', 'serif', 60, (90, 24, 10), fit=w - 30)
         text(d, (w / 2, 480), 'ONE RIDER LEFT ALIVE', 'serif', 24, (240, 200, 140))
     elif i == 6:  # swamp rock tour
         im = grad(w, h, '#1a2a18', '#6a7a30'); d = ImageDraw.Draw(im); d.ellipse([230, 120, 330, 220], fill=(230, 230, 180))
@@ -202,7 +146,7 @@ def poster(i, w=384, h=512):
         d.rectangle([0, 400, w, h], fill=(20, 30, 25))
         text(d, (w / 2, 60), 'BAYOU REVIVAL', 'serif', 60, (240, 210, 120), fit=w - 30); text(d, (w / 2, 450), 'ON TOUR 1970', 'serif', 40, (240, 210, 120), fit=w - 40)
     else:  # calendar / team photo
-        im = Image.new('RGB', (w, h), (240, 236, 226)); d = ImageDraw.Draw(im); im.paste(snapshot(344, 230, 5, 'team'), (20, 20))
+        im = Image.new('RGB', (w, h), (240, 236, 226)); d = ImageDraw.Draw(im); im.paste(snapshot(344, 230, 5, 'team', 1.3), (20, 20))
         text(d, (w / 2, 275), 'SEPTEMBER', 'sans', 30, (170, 30, 30))
         for k in range(30):
             xx, yy = 30 + (k % 7) * 47, 300 + (k // 7) * 40; d.rectangle([xx, yy, xx + 45, yy + 38], outline=(150, 150, 150)); text(d, (xx + 12, yy + 10), str(k + 1), 'reg', 13, (40, 40, 40))
@@ -220,7 +164,7 @@ def posters():
 def cert(i, w=384, h=288):
     r = random.Random(100 + i)
     titles = [('Certificate of Merit', 'Jeffrey Lebowski'), ('Honorary Doctorate', 'Jeffrey Lebowski'), ('Man of the Year', 'J. Lebowski'), ('Civic Leadership Award', 'Jeffrey Lebowski'),
-              ('Lifetime Achievement', 'Jeffrey Lebowski'), ('Key Citizen Citation', 'Jeffrey Lebowski'), ('Philanthropist Laureate', 'J. Lebowski'), ('Chamber of Commerce', 'Jeffrey Lebowski')]
+              ('Lifetime Achievement', 'Jeffrey Lebowski'), ('Key Citizen Citation', 'Jeffrey Lebowski'), ('Philanthropist Laureate', 'J. Lebowski'), ('Businessman of the Year', 'Jeffrey Lebowski')]
     if i < 8:
         dark = i in (2, 5, 7)
         im = Image.new('RGB', (w, h), (40, 28, 22) if dark else (238, 230, 208)); d = ImageDraw.Draw(im)
@@ -235,11 +179,11 @@ def cert(i, w=384, h=288):
         return grain(im, .03, i, .3)
     if i == 8: return snapshot(w, h, 1, 'pair')
     if i == 9: return snapshot(w, h, 2, 'group')
-    if i in (10, 11, 13): return snapshot(w, h, i, 'office' if i != 13 else 'group')
+    if i in (10, 11, 13): return snapshot(w, h, i, {10: 'office', 11: 'office2', 13: 'group2'}[i])
     if i == 12:  # newspaper front page
         im = Image.new('RGB', (w, h), (225, 218, 200)); d = ImageDraw.Draw(im); text(d, (w / 2, 30), 'The Pasadena Courier', 'serif', 30, (30, 30, 30), fit=w - 30)
         d.line([(15, 52), (w - 15, 52)], fill=(30, 30, 30), width=2); text(d, (w / 2, 78), 'LOCAL TYCOON HONORED', 'serif', 30, (20, 20, 20), fit=w - 30)
-        im.paste(snapshot(150, 110, 4, 'office').convert('L').convert('RGB'), (20, 105))
+        im.paste(snapshot(150, 110, 4, 'news').convert('L').convert('RGB'), (20, 105))
         for c in range(3):
             for k in range(22): d.line([(185 + c * 62, 108 + k * 7), (240 + c * 62, 108 + k * 7)], fill=(120, 115, 105), width=2)
         for k in range(6): d.line([(20, 225 + k * 8), (170, 225 + k * 8)], fill=(120, 115, 105), width=2)
@@ -668,17 +612,8 @@ def scans():
 def photos():
     """Loose pictures shown beside the Dude's remarks."""
     d = f'{GAME}/assets/x/early'; os.makedirs(d, exist_ok=True)
-    snapshot(360, 480, 3, 'fair').save(f'{d}/fair.webp', quality=85)
-    w, h = 640, 400; im = grad(w, h, '#b8bcc0', '#e4e6e8'); dr = ImageDraw.Draw(im)
-    dr.rectangle([0, 250, w, h], fill=(232, 234, 236)); dr.line([(0, 250), (w, 250)], fill=(150, 150, 155), width=2)
-    dr.rectangle([150, 190, 260, 262], fill=(120, 110, 105)); dr.polygon([(140, 192), (205, 150), (270, 192)], fill=(240, 240, 242)); dr.rectangle([170, 215, 190, 240], fill=(50, 50, 55)); dr.rectangle([215, 220, 235, 262], fill=(70, 50, 45))
-    dr.rectangle([360, 200, 470, 258], fill=(110, 60, 55)); dr.chord([360, 165, 470, 235], 180, 360, fill=(235, 235, 238)); dr.rectangle([490, 150, 520, 258], fill=(140, 140, 140)); dr.pieslice([490, 135, 520, 165], 180, 360, fill=(120, 120, 125))
-    for x in (80, 300, 580):
-        dr.line([(x, 258), (x, 180)], fill=(70, 65, 60), width=4)
-        for s in (-1, 1): dr.line([(x, 215), (x + s * 22, 185)], fill=(70, 65, 60), width=2); dr.line([(x, 200), (x + s * 14, 170)], fill=(70, 65, 60), width=2)
-    for i in range(12): dr.line([(20 + i * 55, 300 + i * 3), (20 + i * 55, 280 + i * 3)], fill=(90, 80, 75), width=3)
-    dr.line([(20, 288), (625, 321)], fill=(110, 100, 95), width=1)
-    grain(im.filter(ImageFilter.GaussianBlur(1.3)), .05, 4, .3).save(f'{d}/farm.webp', quality=85)
+    snapshot(420, 560, 3, 'fair', .7).save(f'{d}/fair.webp', quality=85)
+    grain(snapshot(640, 400, 4, 'farm', .8), .03, 5, .3).save(f'{d}/farm.webp', quality=85)
 
 
 def glowwin():
@@ -706,7 +641,8 @@ def shop():
         text(d, (128, 70), a, 'heavy', 60, C(fg), fit=210); text(d, (128, 165), b, 'heavy', 96, C(fg), fit=215); cell(4 + i, im)
     for i, (bg, fg, a) in enumerate((('#e8e0d0', '#c01818', 'WEEKLY'), ('#20407a', '#f0c020', 'STARS!'), ('#e85a90', '#ffffff', 'GLAM'), ('#2a6a40', '#f8f0d0', 'BOWL'))):
         im = Image.new('RGB', (200, 260), C(bg)); d = ImageDraw.Draw(im)
-        person(d, 110, 330, 280, r.choice(['#3a5a8a', '#c8a040', '#8a2a2a']), hair=r.choice(['#3a2a1a', '#c8a060']), long=i % 2 == 0)
+        name, box = [('news', (.25, .05, .6, .65)), ('fair', (.15, .32, .85, 1)), ('pair', (.2, .05, .6, .75)), ('bowler', (.2, .15, .8, .75))][i]
+        im.paste(shot(name, 200, 260, box))
         text(d, (100, 34), a, 'heavy', 50, C(fg), fit=185, stroke_width=2, stroke_fill=(0, 0, 0))
         for k in range(3): d.rectangle([12, 110 + k * 26, 70 - k * 8, 124 + k * 26], fill=C(fg))
         cell(8 + i, im)
