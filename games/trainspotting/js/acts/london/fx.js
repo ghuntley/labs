@@ -75,3 +75,37 @@ export function lightshow(g, st, bpm = 136) {
   });
   return st;
 }
+
+// The faded face painted on the west wall of the `lockup`.
+export function mural(g) {
+  g.gfx(kit => {
+    const S_ = kit.screen(2.6, 3.0, 512, true), x = S_.ctx, w = 512, h = S_.canvas.height; let q = 11; const R = () => ((q = (q * 16807) % 2147483647) / 2147483647);
+    const blob = (cx, cy, rx, ry, c, a = 1, rot = 0) => { x.save(); x.globalAlpha = a; x.translate(cx, cy); x.rotate(rot); x.scale(1, ry / rx); const gr = x.createRadialGradient(0, 0, 0, 0, 0, rx); gr.addColorStop(0, c); gr.addColorStop(0.6, c); gr.addColorStop(1, c + '00'); x.fillStyle = gr; x.fillRect(-rx, -rx, rx * 2, rx * 2); x.restore(); };
+    const line = (pts, c, lw, a = 1) => { x.save(); x.globalAlpha = a; x.strokeStyle = c; x.lineWidth = lw; x.lineCap = 'round'; x.beginPath(); x.moveTo(...pts[0]); if (pts.length === 3) x.quadraticCurveTo(...pts[1], ...pts[2]); else for (const p of pts.slice(1)) x.lineTo(...p); x.stroke(); x.restore(); };
+    for (let i = 0; i < 40; i++) blob(256 + (R() - 0.5) * 300, 300 + (R() - 0.5) * 380, 60 + R() * 70, 60 + R() * 80, ['#3e4a66', '#4a5674', '#5a5470'][i % 3], 0.5);
+    blob(256, 280, 150, 230, '#8a6a3a', 0.9);
+    blob(256, 520, 170, 90, '#5a4a5e', 0.9);
+    for (let i = 0; i < 70; i++) { const sx = 130 + R() * 250, d = (sx - 256) * 0.5; line([[256 + d * 0.4, 110 + R() * 30], [sx + d * 0.6, 250], [sx + d * 0.5 + (R() - 0.5) * 40, 420 + R() * 100]], ['#b08a4a', '#c8a060', '#7a5a30', '#a07a40'][i % 4], 4 + R() * 10, 0.6); }
+    blob(256, 400, 40, 70, '#a07a5c'); blob(256, 380, 40, 30, '#6a4a38', 0.6);
+    blob(256, 270, 88, 122, '#c09a78'); blob(295, 280, 50, 110, '#8a6448', 0.6); blob(225, 250, 45, 70, '#d8b490', 0.5);
+    for (const s of [-1, 1]) {
+      const ex = 256 + s * 36; blob(ex, 262, 26, 16, '#7a5440', 0.6);
+      x.fillStyle = '#d8c8b0'; x.beginPath(); x.ellipse(ex, 264, 15, 6.5, 0, 0, 7); x.fill(); x.fillStyle = '#3a4a5a'; x.beginPath(); x.arc(ex, 264, 6, 0, 7); x.fill(); x.fillStyle = '#111'; x.beginPath(); x.arc(ex, 264, 2.6, 0, 7); x.fill();
+      line([[ex - 17, 265], [ex, 252], [ex + 17, 265]], '#3a2a24', 3); line([[ex - 20, 246], [ex, 236], [ex + 20, 244]], '#6a4a2a', 5, 0.8);
+      blob(256 + s * 48, 310, 24, 18, '#b06a58', 0.3);
+    }
+    line([[262, 262], [272, 305], [258, 312]], '#7a5440', 4, 0.7); blob(256, 300, 8, 20, '#e0c0a0', 0.4);
+    x.fillStyle = '#8a4a44'; x.beginPath(); x.moveTo(232, 338); x.quadraticCurveTo(256, 326, 280, 338); x.quadraticCurveTo(256, 354, 232, 338); x.fill(); line([[232, 338], [256, 342], [280, 338]], '#4a2420', 2.5);
+    line([[180, 290], [200, 380], [256, 392]], '#5a3e30', 3, 0.5); line([[332, 290], [312, 380], [256, 392]], '#5a3e30', 3, 0.5);
+    for (let i = 0; i < 40; i++) { const t = R(); line([[200 + t * 60, 130], [260 + t * 80, 150 + R() * 40], [330 + R() * 30, 220 + R() * 80]], ['#c8a060', '#b08a4a', '#8a6a3a'][i % 3], 5 + R() * 8, 0.7); }
+    for (let i = 0; i < 25; i++) line([[230, 135], [170 + R() * 20, 170], [165 + R() * 20, 260 + R() * 80]], ['#c8a060', '#a07a40'][i % 2], 5 + R() * 8, 0.7);
+    // wear it away
+    x.globalCompositeOperation = 'destination-out';
+    for (let i = 0; i < 2500; i++) { x.globalAlpha = R() * 0.35; x.fillRect(R() * w, R() * h, 1 + R() * 5, 1 + R() * 7); }
+    for (let i = 0; i < 30; i++) blob(R() * w, R() * h, 30 + R() * 60, 40 + R() * 80, '#000000', 0.25);
+    x.globalAlpha = 1; x.globalCompositeOperation = 'source-over';
+    const m = S_.mesh.material; m.transparent = true; m.opacity = 0.95; m.depthWrite = false; m.roughness = 0.95; S_.tex.needsUpdate = true;
+    S_.mesh.position.set(-3.78, 1.6, -1.2); S_.mesh.rotation.y = Math.PI / 2;
+    return { dispose: () => scrap(kit) };
+  });
+}
