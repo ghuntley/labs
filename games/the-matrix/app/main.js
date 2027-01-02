@@ -89,18 +89,20 @@ function newGame(o = {}) {
     voice: (c, id) => audio.voiceDur(c, id), mouth: l => audio.mouth(l),
   });
   const g = app.g = new Game(env, { auto: AUTO, quick: QUICK, seed: +(Q.get('seed') || 1), difficulty: prefs.diff, ...o });
-  tune(g); dev.g = g; hud.reset(); hud.g = g; captions.reset();
+  tune(g); g.aspect = innerWidth / innerHeight; dev.g = g; hud.reset(); hud.g = g; captions.reset();
   return g;
 }
 
 async function enter(idOrCh, beat, o, meta, sess) {
   const my = ++gen; show('loading'); curtain(true, meta.kicker, meta.title, meta.tip); loadBar(0.05);
+  const pending = app.g?.loading || app.entering; app.entering = my;
   teardown(); audio.stopAll(); audio.pause(false);
   const A = assets.progress, a0 = A.done, iv = setInterval(() => loadBar(0.1 + 0.8 * ((A.done - a0) / Math.max(1, A.total - a0))), 100);
   try {
     const ch = typeof idOrCh === 'string' ? await loadChapter(idOrCh) : idOrCh; if (my !== gen) return null;
     const pack = ch.mode ? 'barks' : ch.id;
     if (app.loaded && app.loaded !== pack) audio.unloadChapter(app.loaded);
+    if (!CAPTURE && !pending) V.sweep();
     const g = newGame({ carry: (app.carry ||= {}), ...o }); app.chapter = ch.id; session = sess || null;
     if (o.stats) Object.assign(g.stats, o.stats);
     if (session) session.bind(g, meta.index ?? 0);
@@ -113,7 +115,7 @@ async function enter(idOrCh, beat, o, meta, sess) {
     loadBar(1); V.frame(g, 0, 0);
     return g;
   } catch (e) { console.error(e); if (my === gen) fatal('This chapter failed to load. Check your connection and try again.'); return null; }
-  finally { clearInterval(iv); }
+  finally { clearInterval(iv); if (app.entering === my) app.entering = 0; }
 }
 const ranked = () => prefs.diff > 0 && prefs.speed === 1 && !AUTO;
 
@@ -458,7 +460,7 @@ function bindUi() {
   addEventListener('pagehide', hide);
 }
 function emote() { const k = emoteI++ % EMOTES.length; if (live.emote(k)) hud.feed(`You: ${EMOTES[k]}`); }
-function resize() { V.resize(innerWidth, innerHeight); if (rain?.on) { rain.size(); rain.draw(0); } if (app.screen === 'paused' && app.g) V.frame(app.g, 0, 0); }
+function resize() { V.resize(innerWidth, innerHeight); if (app.g) app.g.aspect = innerWidth / innerHeight; if (rain?.on) { rain.size(); rain.draw(0); } if (app.screen === 'paused' && app.g) V.frame(app.g, 0, 0); }
 
 // ?set=<id>: walk around one set.
 function sandboxDef(id, o = {}) {
@@ -489,6 +491,8 @@ async function boot() {
   live = app.live = new Live({ status: netLabel, emote: (n, t) => { hud.feed(`${n}: ${t}`); sfx('beep'); } });
   rain = new Rain($('rain'));
   applyPrefs(); resize(); addEventListener('resize', resize);
+  // iOS reports the old size for a moment after rotating.
+  addEventListener('orientationchange', () => { setTimeout(resize, 150); setTimeout(resize, 500); }); visualViewport?.addEventListener('resize', () => { if (visualViewport.scale === 1) resize(); });
   Object.defineProperties(app, { net: { get: () => session }, run: { get: () => run }, data: { get: () => progress.data } });
   Object.assign(app, { play, playMode, toTitle, pause, resume });
   // Test hook: swap the running chapter's scenes for the proving ground, keeping the session.
