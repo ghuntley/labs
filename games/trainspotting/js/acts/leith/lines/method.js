@@ -39,7 +39,7 @@ export default {
     renton!irritated: Useless. Absolutely useless.
   `,
   ringAgain: `renton!bitter: He's probably lecturing the dialling tone.`,
-  callMikey: `
+  phoneMikey: `
     vo!weary: That left the bottom of the barrel.
     mikey~!bored: Aye?
     renton!tense: Mikey. It's Mark. Mark Renton. I need a favour.
