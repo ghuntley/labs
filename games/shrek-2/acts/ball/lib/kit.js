@@ -1,5 +1,6 @@
 // Staging helpers for act 3. Pure simulation.
 import { mix, offset, yawTo, flatDist, dist } from '../../../core/math.js';
+import { twoShot } from '../../../core/director.js';
 import * as audioExtra from '../../../audio/extra.js';
 import { T, ease } from './tuning.js';
 import { MODELS } from './models.js';
@@ -114,15 +115,7 @@ export const onto = (a, [x, z], fov = 36, drop = 0.06, lift = 0.03) => { const e
 export const rel = (g, a, r, u, f, o = {}) => g.cam.shot({ pos: a.at(r, u, f), look: a, fov: 40, ...o });
 // Camera riding along with a mover.
 export const chase = (g, a, r, u, f, o = {}) => g.cam.shot({ attach: a, rel: [r, u, f], pos: a.at(r, u, f), look: a, track: true, fov: 48, blur: 0.1, ...o });
-export function two(g, a, b, o = {}) {
-  const mid = mix(a.eye, b.eye, 0.5), span = Math.max(1.4, flatDist(a.pos, b.pos)), tall = Math.max(a.height, b.height);
-  const yaw = yawTo(a.pos, b.pos) + (Math.PI / 2) * (o.side ?? 1) + (o.angle || 0);
-  const d = (o.dist || Math.max(tall * 1.7, span * 1.8)) * (g.aspect < 1 ? 1.3 : 1), look = [mid[0], mid[1] - (o.drop ?? tall * 0.18), mid[2]];
-  let p = offset(look, yaw, 0, o.up ?? 0.1 * tall, d);
-  const dir = [p[0] - look[0], p[1] - look[1], p[2] - look[2]], l = Math.hypot(...dir), n = dir.map(v => v / l), hit = g.world.ray(look, n, l, 'cam');
-  if (hit) p = look.map((v, i) => v + n[i] * Math.max(0.5, hit.t - 0.2));
-  return g.cam.shot({ pos: p, look, fov: o.fov || 42, dur: o.dur, ease: 'linear', to: o.dur ? { pos: mix(p, look, o.push ?? 0.08) } : undefined, blend: o.blend, faces: [a, b], kind: 'two' });
-}
+export const two = (g, a, b, o = {}) => twoShot(g, a, b, { ...o, push: o.dur ? o.push ?? 0.08 : 0 });
 // Slow drift around a point during a minigame.
 export function sway(g, c, r, h, a0, o = {}) {
   const C = P(g, c); let t = 0;

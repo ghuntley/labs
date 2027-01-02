@@ -1,0 +1,921 @@
+{
+"shrek": {
+"from": "shrek-0.long",
+"f0": 115.3,
+"accent": "scot0.98",
+"e": "CTqQuIU1bDanqC8wHDEyshq3HKVPtaOe1SwWN1OtNTt2p5m1orEhOYs6H6yEs8q2fzXzsSw0FblzMSe5T7SBtTi0lDGvOKs20jHONTixO6otregwC7l1rzutJbMFu3e4s6jvtGQtlKmqOC+4lDUPsPgtOzXBIsEw5DT9MD413DQhtrIxNSn0HFC05bb4Nak31zN0sp8phrGjpHetMDb0tM635LQmuUq68bvpMmgxYa1ZKZwyAzMMNg8zxrkhL7g0CjCWtWk7B7YjuV22/bibNkY0dKmINbu5mTJDMfo1NjBvszw2kLifMCewDrKNNbozYSrKLnUnDrQKN6sxrDfDOGwzZjeCNEWxGqycuUq0pjRYLVqy06zKslYsDrcMtY4uAa/qNfWzuC36pS2wW64yuZM4cSjwm5Y2I7MgMm20ZK90MfO2gbBLsC0ymjh7J3OxprSVNBCzIbjmLtEzuybes/+3hzA6shu04C4eN0asYrQ3NsWx1C1KIGgwD7NqpbQt",
+"seed": 21,
+"mix": [
+"Cillian",
+0.65
+],
+"ctl": {
+"room.clean": 1,
+"en.scottish": 2.4,
+"tex.deep": 2.5,
+"pitch.pitch": -0.5
+},
+"over": {
+"expressive.expressive": 2.0
+}
+},
+"donkey": {
+"from": "donkey-0.m1",
+"f0": 143.2,
+"age": 21,
+"accent": "us0.92",
+"e": "dipIOnetEbmuLSUqGjPDpHQrHTGcHf224DPiNS8w7ynnLvQ4Yyq2tCY4VCeQMcsvLjUpKdgzzDDsNCcxP7YWPI43jLTErXUkxjmer9Cu4q9ENJMUXDYmMRsxbDj7MjO1NTgur50yuzgRtS83E7TWOAwuMjFjp3aznrl0sGW1rKrtmdM3wDgTsUSkbCu1rgGzTqoULrgzPa+IM8q077cmssw4yzYzt8s1CqiPKvgyhaGuGRwhmrHDL9O1rDLYsBGwNzLYOLasTTjCK7a04jEhNk+jpzrZMiUnLCSWKhA5fadztT6yCTgTLkwtnbNXqxATgK+SuDu2DrfOLdg0e7JlsLW1AjgeLdsxYS6KOdEsqbSXtWo2ibZPNp+oPbc2rFYwmjO3tw80aq9dr9K0H67mMlY0y7SItekv8zNGLRQlezVIsd+qUTcppVcy462ULowl2DHoNMurVTRXq8uwFqQwt/4vSy6XLreppizftaUugDEko5S2BTBrtOcwETRMt3Ot",
+"seed": 7541,
+"mix": [
+"Jett",
+0.3
+],
+"ctl": {
+"room.clean": 1.0,
+"pitch.pitch_range": 1.0,
+"en.american": 1.5,
+"id.gender": -0.6
+},
+"over": {
+"expressive.expressive": 1.5,
+"delivery.conversational": 1.0
+}
+},
+"fiona": {
+"from": "fiona-0.m2",
+"f0": 202.2,
+"age": 30,
+"accent": "us0.73",
+"e": "xrUQOWCpu7e+tWGtbTN2sGGwe6ojOBG2GrPLLNg3da9vOfI6ADSYtaagGDn9nqyylTIZNhApFTCtM8A3KbbtOYQ3WzE6trsxDawQnJK4ZLZvMXEm8DcANWEzPjkzOPO1rDiAtROzLTlCtAg3aLnLNXAusbISsnm0gbgJtdK0XDRkNWSh+TR6rMYylDdCuOSyJy0nMuo2C7hoNaq3tbF7tLCqMrFRuAypyi+Jsp0oHTMPrVC0tiuVoGqxzzNzLTi2FjeROBkt0rTqr4K3Wad7OEQ28zEWsumsxKyvN10ygrHitJ+44jQJLQy1zy21siyzRqvqsTm4EbZVt0y07rHDoZO0tDaLNdGvB6lXMlCqsLCXrEY3aLaXnLOzk7KENw2yUTITtvGrVrXVp2m59DGEMvUoQ7eusnM04ayKsOk1sLR3k14rlDTdric0Fat6Mnsxu7JeNxqyEDWkuNcxVq5KtS85tqBgNMcvLbaft7MovTC8tV26JyQFp0w1vjN4tm0q",
+"seed": 32442,
+"ctl": {
+"room.clean": 1.0,
+"pitch.pitch_range": 0.6,
+"en.american": 2.0
+},
+"over": {
+"expressive.expressive": 1.5,
+"delivery.conversational": 1.0
+}
+},
+"harold": {
+"from": "harold-0.m3",
+"f0": 125.2,
+"age": 46,
+"accent": "welsh0.72",
+"e": "zDF0ssYoH56Ys5krjSi2ljEyb7mWrimyvasfsRKv3ji7rmu3GhtKOHewDLg1tny1EDT1sJI1ALVXq0S5PrBkLzuxMTPzMFAsFjJjMQo2ezRfsfE4VLSPsIsefjBWryIsEa30tVQ0iDZZNk6uqi3KNLEt1TCrNTIzWjGDHG804rCXsf6wGyxrs7GvL7ioM+ox7LEptT43JrX7NAovijImrfW1IrbwtEwxfLe6N/Mw+i6YNIAp/a9ZOiQ2467TtA00hzTiK6s0rC2nt5IuILMsMum0NbJcrY02/K1Zsgw06SPBMKYwtLj0L7grxLTjLzOnTqvCsP4wkynYMC00C7XkNbo2OzSVMoE28S8dNaWx+DlOsn0zpyiJLw011Kllrc6lsLKCNNO06jJit1yz2LAVsGQ08a25tN0xFa5NM+8v4DSvuNWtCa5bMCi0+jZysN4rlLJqODizXLSstIS4nrFSKSK6rTQntOivEK/oM0G0crBdLJG0eLMQt3Ouyrhzrb2x",
+"seed": 12388,
+"mix": [
+"Rupert",
+0.8
+],
+"ctl": {
+"room.clean": 1.0,
+"pitch.pitch_range": 0.8,
+"en.british": 1.0,
+"id.age": 1.3,
+"pitch.pitch": 0.8,
+"tex.shrill": 1.0
+},
+"over": {
+"expressive.expressive": 1.5,
+"delivery.conversational": 1.0
+}
+},
+"godmother": {
+"from": "godmother-0.m2",
+"f0": 225.7,
+"age": 47,
+"accent": "us0.53",
+"e": "SipeOB2vLbicrIMw9DP9t/A306HoKd4qILcQqtit9CjsKC033jNjufKkzLWXsj6zeC6fMQ0rrDVVsHEvJ7PmOvstezXhIX80Dzg5Lw6tzbOTq5E0tTbrMLkj0DCUOC6x7jbGtO4wSzqgteg4ILX7MwCyH7aEOHQxaLF5NP0v/DXIt8wmCDJbtX60pqfutWiyQLRSNdo0GLcjtAKmprUPt+wwmTBBsMIwUrbwL4ykpjqSNLwuJa0iNfqy9DQ+uNMyYStvOLerDjphtxe2iaakNLsp7zfcrBEsWDBBNKUqF62YKgc2HTX4tCiwvazUtmSue7GhtuyvN7RTNPSy7bfdsR8pDThKNYgu1DI1NPcsJCziMmUxDyUAIks3GTB3LnexTLMOONA2jJ7VL3268zRgsDOxiLcVN54zVLSsqveyLLj/taakrCieMvo0/zBeL6MzZa18OAm0jSg2tLOs466prVs1IDPvs58zbrNopEWs8q+KuQ66gRkSNFuvCaoZt8qm",
+"seed": 87803,
+"mix": [
+"Savannah",
+0.6
+],
+"ctl": {
+"room.clean": 1.0,
+"pitch.pitch_range": 1.0,
+"en.american": 1.0,
+"id.age": 1.8,
+"tex.husky": 1.5
+},
+"over": {
+"expressive.expressive": 1.5,
+"delivery.conversational": 1.0
+}
+},
+"puss": {
+"from": "puss-0.1",
+"f0": 111.8,
+"age": 51,
+"accent": "romance0.81",
+"e": "WDSbOBEzR6mOu9e0C7GtmDCnlLTuMfOsLa7SNj629KkJNAu1LSzyrmU5b7a7Kq+1ta3Vrt043K0MLnsy2bgqHBezJzTwNnEqhzA/NNWqLLFEKj8wzbXIr+qwfyxnNoW4DLQOOBI4DDg+OG4zgSYsNZAjKTaJOjS4CrZ1roOrfjDZMcwy1ScxN9AswCgVMjIyTTVkLDS1n7U8N6a0zDQ0qWC6Oqz8uVG1nCvANU+qHSdjLnurrK0jJAer1yjBtK4ogJzFtMEqQDMKuqC16bNttRSxZC1EscaxvrB5MpS0Dq5iuNuStjIDKvaw5q2srUu3iqEdOGGwHrSIN4QuKjLzsCuxoyaSNAY6iTUpNt8wBi4NMZYpLbUuMXs0ILZJqUsu3jT5HmetxqX/sMy5GbIAtvCwAjamsqYfvbLFMEcvX6+TMc64YS1mLW4xoDCqNC8ovi51NOy37Kn7MNyofLpaug61jC3drtaux6ObJ2cwFLj/tns0bjegrms3xzS4tHu3",
+"seed": 69984,
+"ctl": {
+"room.clean": 1.0,
+"tex.deep": 1.0,
+"pitch.pitch_range": 0.8,
+"l1.spa": 1.4,
+"pitch.pitch": -1.26
+}
+},
+"charming": {
+"from": "charming-0.2",
+"f0": 131.8,
+"age": 32,
+"accent": "brit0.94",
+"e": "GDGCqikwvzOBtSoxFLVTsNsuxrVPMxoveDVsM3a2lzivqle2eKrBNl42C7eCsXaupDU8qUg5VbPYMd+2CLV7tiQx1TLwM+Wnwy2PNi0yljHotCE0XLUJrj4pNS15pIS3QS3drsI2RTJzOYw0Hi6bLGizpy2KM1mYRi0Br2Ix07AzrAk3eSfkrv6uF7k/MSI3b7SStRK1mLI2OVypfS+SLlu4CbGHtZOy27bmMeIjTLeTL3goXbMaOeYsr6x4tdItbjWqr9s3hqRpuOC0dLfkK1mt7645rlGyQTUqLaw1zIhutv4vn7ddNRKqyrgJMG0jj7IxtJCwL663NIMxdi9xM6g0vTYVMpQ1oTQTNCmj3DnjscYvVDEdqCYwXrQ7MFUuHyexMii3BC03s9KxlbVSt5o2JKgvuNkswK6wNRyg+zDZsxS3aKD/sj6xSTTJpD4yD6zdMS6zDbDnIdy1J7hSt9K6sDGSLLG0pK4+My6lPbQpNJSxjSontS80/rftsnAy",
+"seed": 15651,
+"mix": [
+"Rupert",
+0.5
+],
+"ctl": {
+"room.clean": 1.0,
+"tex.authoritative": 1.0,
+"pitch.pitch_range": 1.0,
+"en.british": 1.3,
+"id.age": -1.0
+}
+},
+"lillian": {
+"from": "lillian-0.2",
+"f0": 170.8,
+"age": 43,
+"accent": "brit0.98",
+"e": "EKztrpwt1DVetFusXq6OMD+4tbQIMfkvKp5aNvesPTfFop24/rIWOQY1z7dktlG5GzRitP4057BzN/64v7mXpXwwpzYgM8IrQDJHKSUxGrR2M2k4XDOUs2G3iLE4stuxjavnuJg33J0DO1Iv3bLnOQa4UTE4JnWsBrLnsAqw+rSMtPkz8i6IMGwz5bYbOMM4WqxjM5u1Mra+J1g3lzRpLam47bTntFOtPbnLKduwMjSdKf2mTTjSNdUz9LCktCguwixLLc45nLaouNeyaLZMOl41cC1ntS0u6KFYqAOtlK9gr2CuArkhOPWogLUmshGekbJuI1Awn7PMOM2sBaSJKTkyPSgdNLo4KS4zKUGoKy0PIzMwaZs1riQ0DLRmssUuiixPNJm1eTEELGe3GLRklM6sEDPYtCEqV7JuqVQjJ6gGuGO4t60ettGvnTU/MksqjSx+MvWyJCltMiatnbLjGGO1BDg+LImx5rA4NYqwDroNNk+wdi7vqO0zG66rtNGp",
+"seed": 72727,
+"mix": [
+"Imogen",
+0.5
+],
+"ctl": {
+"room.clean": 1.0,
+"tex.authoritative": 1.5,
+"id.age": 0.6,
+"pitch.pitch_range": 0.5,
+"en.british": 1.3,
+"pitch.pitch": -1.39
+}
+},
+"gingy": {
+"from": "gingy-3.m1",
+"f0": 177.1,
+"age": 39,
+"accent": "us0.89",
+"e": "OrZ1N3QwPbqnMrq4lzRBspU10bQpJuaxXbMFtWQ12DATsJI4mzAkte+0GpqGMpC0xS2XNL0k0DX1K6ogJ7FEO5qpUioDM6ipRTb4Js+xL69VLzW0+jN0LaE0iDgDMbovTim3rHuzUDojJ8g4gLgJN2cxIDN6OIKyebf8qBmtmLAjqkm1YTcMMj41P6Q4sMG3KjEUGzwrCq/psRG3tq8TtM4u/avOuMolfzQNNeAxRzM8tQ41JrhgreAttTU2Ncgt967rNWa65jQAsFiw3DUioAus47Hrt/S01TgRqBk61bKotGm5EjLtspG1aS41LY8vqjWiNz64OrfgL64ze7F4KDkuUzMGNuKcGiYatqapTanyt8I4trEsM4yxYSq6Nom25jd5tnKlfi/RsH6wm6mLtjGo3bE1Li8s0y/jtAm2wzYbs4wsETXcKk+0cjRrMMk4ULoMOGkwiTKhqx62f6PSs881HLQTt9szVyqBr+8xybDLs2u4bi6TMKY2XjKYsIs1",
+"seed": 48779,
+"mix": [
+"Wyatt",
+0.6
+],
+"ctl": {
+"room.clean": 1.0,
+"pitch.pitch_range": 0.8,
+"en.american": 1.2,
+"pitch.pitch": 2.0,
+"tex.shrill": 2.5,
+"id.gender": -0.4
+},
+"over": {
+"expressive.expressive": 1.5,
+"delivery.conversational": 1.0
+}
+},
+"pinocchio": {
+"from": "pinocchio-3.m0",
+"f0": 252.9,
+"age": 21,
+"e": "KbC2Ni+xoiaRrQs2/zV9sKes7K6sN6WsfzSxN6KwxTl2r06nuTNKs0wy86sFMXWpNzl/MUozWjQ1OBAgOrA6pOowEbUds1QwATtqNUC5CKuiHBunCzpgOMo0VK02nNevGjcDtGYnzjr4MOk3cbbQNq8yWjNXp/mTM7baKj6x+DWNsPo1GShltGyela1JtjUl9K5oH1Q0djTvNN25sZXAMo0lRq9Hu2SwlrWKNtOvmrbXNPMu5rQathgwhjZwsfO4IjYxOHeuX7RdLfm1v6pRngExlrNtOOa0iCeBNtY0uzbIuNm1IzR5LTSkmLSmsBqyFrUuJla4CS/Kr3kzZzULNiK3HTTytzoxUS+UOSmyVTEjsgsuLjf6NMe2U7iOOb20qa13tIAw77cbsBi2ajWbsy6yVLS0sYMhd7AGt9SyIrVTM7UvwKyYMtWwFrfZpkosHTgHMIgymDKIswmxQC24uaspqyj5pa6lNTS4r+KonLExNpa2zzZyrhWwszj5uPg4",
+"seed": 48943,
+"ctl": {
+"room.clean": 1.0,
+"pitch.pitch_range": 0.5,
+"id.gender": -1.0,
+"id.age": -1.5,
+"pitch.pitch": 0.5,
+"tex.shrill": 1.5
+},
+"over": {
+"expressive.expressive": 1.5,
+"delivery.conversational": 1.0
+}
+},
+"doris": {
+"from": "doris-0.2",
+"f0": 109.8,
+"age": 52,
+"accent": "us0.90",
+"e": "9iksOEA0erR1ppq2ZLhmrXOno7JJrKy0Da2mLiMzWjjROGQ1rTU4t3ooUK6qMpCv/yaGrk058TCfrhw2I7f3OYkcmbVgry6wujSqMO61DriyL5g1tC0usxQx0TdWOca3WKyaNaIvIzqHMso117jINEG0eDgmOqu30rWOqg0seKxPtYo1CThyMvElNKoWssmyXrC7MwgqCbL7MJ8y8jAPtoK0mSrasUCoyjCeLSs1uDE1te+10i9bNNOzjzZDuGEprLdHLhGwYazAtB24V7AKNrGxyKEFt0W2a7aKGwQ2djMAte+4LqBotga2xbLGKpmj7zRHscwwerrZMyU7zaoNshm1KzF6Ox8zwK30OEUt0C2Nq+sw6bneMosnCbKyOBa1VTjoskIu0rZotXC2sLeaqe01fjKqIeQrXSx1NbKyvzTPMjCw8DdZN1w4gSSBMa4xXrDWOOauc60jNDCsBrbBtes0gS6uFgA01C7lth0dgKy5tYGwrqkNsgQ5+bTZs6C0",
+"seed": 46145,
+"mix": [
+"Thaddeus",
+0.4
+],
+"ctl": {
+"room.clean": 1.0,
+"tex.raspy": 3.0,
+"tex.deep": 1.5,
+"pitch.pitch_range": 0.8,
+"en.american": 0.5,
+"pitch.pitch": -1.13
+}
+},
+"jerome": {
+"from": "jerome-0.2",
+"f0": 136.2,
+"age": 35,
+"accent": "us0.96",
+"e": "DS2EOEw0ja7ns4Wz0zV7Nc60LbiEp/mwMje5MJa05DVdKIAwUCzcMlM1HrNHMsot8TFJL3IuvTAdLkMxQLapOE00PbQSNmc0dDRnLnSycDIJq2Y2LTXcNVs2PTZus4uwGDRJtt4hKThYNSkzb7NeNBsyczQ8KmUsvbjTsCyp+LCusG0zojKJtakx27TJL4Q0+aGhs1sscqKoOLKy4asLLmWq5SxwuhequraJOOIyTLTKL3kyPrTmNosx3bRJJFIwWDMNNB2xpjZjtEqxejhnMxm1mzXfHvqtobUasfs32Ktfth8s+C8lNRc13K5yqDu0/bHNHNoY3LH0MhI4o7TUNZeqWzTfMe01BqsKOFWTDTTGt4o0u7RCNCu0KLBdMcKudzUwtgmyJ6oRszS1PrLGsk0vxbe1sOI246AkrpcsNDQTtLYs9DTHrBy4ui5UrOI0FjVXMiwsMTTHsPGxSKP3txG17jQKsMuwJTUMLGo07KyaMEG6WiRMuZg0vawtsjW0",
+"seed": 92483,
+"mix": [
+"Rupert",
+0.3
+],
+"ctl": {
+"room.clean": 1.0,
+"tex.shrill": 1.5,
+"pitch.pitch_range": 0.5,
+"id.gender": -0.8
+}
+},
+"mongo": {
+"from": "mongo-1.m0",
+"f0": 92.8,
+"age": 63,
+"accent": "us0.97",
+"e": "ADSLOQIvKbEJt8k0wSUUMZmvfi81Lfuuu7WHMekv7zcZOZgzzTJDtNY4GKmvJP6zsCNyqic4iTDHN8A3Fbg5MaYqQrXKNbSr7DcZLYezjLYSII21qKpJtSS53zjYNeS1x7OeNmkyZTWHM8Y5qyqMNequyDSKNiOp+7mcKLaxjjI7sOU2kTWGMFA2N61gsh225rQXMeOwjig4NSQx36ogtQO2YCunuHkymK/Drbk4LDE1tES0WTH2NsuzVzHTsS40DLmbtA81nDcFvFm4b7q4pXEyoy03u/GwAKWdrzs2brSes3OqzSkEoYC00KJFrcq0i6l4tlyyArX+oFg0mjUzsS20WjPeOQ6jZ7XLtGaoDiwyN7oxSbzINKY15CYPml+1SjWgM3olQ6tAtd243bncsUo0p7Bys8ksMbXANek32bFMK7m1JzjeLP4y4Sh9MY8wTrNWLwAw3S6VNsc5FLo4uOk4Ry0ytPyv1ascshU1ZCost3stOTUMpj47uQwKsR24",
+"seed": 38483,
+"mix": [
+"Thaddeus",
+0.5
+],
+"ctl": {
+"room.clean": 1.0,
+"pitch.pitch_range": 0.5,
+"tex.deep": 4.0,
+"pitch.pitch": -1.5,
+"tex.soft": 1.5,
+"en.american": 1.0
+},
+"over": {
+"expressive.expressive": 1.5,
+"delivery.conversational": 1.0
+}
+},
+"pig": {
+"from": "pig-1.q",
+"f0": 131.7,
+"age": 37,
+"accent": "romance0.43"
+},
+"wolf": {
+"from": "wolf-0.0",
+"f0": 105.5,
+"age": 42,
+"accent": "us0.88",
+"e": "irFQOMY5wLU7oyu1R7Fyua4xRKl4MHyvKCkMtD22MC7+NYAoVDiDspOtFrLQNvQ0kzR4Mxw1KaoGs9A1ebi4MGkzhrFiNiWpbTYduJmsYbY5LhAxDS9fsvq0XTfLOo614jI8tNgthjc4Keg2tKTJOJSzDDZnOOa0S7dnsUat/bOUpcg4yDUnnYs1WjMGtHUgsLVBM9G54rKGOccnbLXxrzquWqzitWoxorShNFK0Yq6VsI2ulqesMSK61jC3sywM/bEbKtWz5jTMtG22TbCApEuwbrDnthK4ajZSNJg5ATI/th233jA1ssiyH7fFK6kxfzJDt220qrsXMv4xDi9OsEcsCC1FNQQx1TQANC8yM635Mys3+LKfNSKzqS84rw8uAibjtEAu7LRhs062dbJ/tYY2cLBUt2c3pKH7NbGrFbIoM8a4ejlVpis266fhNXA0NbbJMsQ1oTBQsaqs9LdBuIGxZquiM282qp1zuuonvSpPuES2VDAEHik5YLKhprU0",
+"seed": 30707,
+"ctl": {
+"room.clean": 1.0,
+"tex.raspy": 2.0,
+"tex.deep": 1.0,
+"pitch.pitch_range": -1.0,
+"en.american": 0.5
+}
+},
+"youngfiona": {
+"from": "youngfiona-5.q",
+"f0": 299.5,
+"age": 14
+},
+"reporter": {
+"from": "reporter-3.m4",
+"f0": 177.9,
+"age": 36,
+"accent": "romance0.56",
+"e": "V7nbOZItFLilLTax5C/Qsu8wLaamNEu3NLL2sBCqAazzN2Q3rTFYtnKzmilOsOUuWZ1DMLQxcDRtreI2tbGqOM8wzbC+tNArJzSPsYK1x7fAKbUyKTm3rUgzkTYQOoKyijFylkiuYToutH8zb7ZfNIexG7RwOOKz7rSDs9CxfSmOMc80CDcbry0ubDHOswGwLraGNnsmZa9NL+gsCrR/pl2tN6ILqL03WilZMfi1ETSyrNiz3TDsNZywDzUbsqsm6jDKNMutKTQPsp23HKgvN4I0HDYIt2mp7rBFMZs1ZLJTrka3bDeXLty0HSFytNKuuKhCtoq1M7leqdOtVbbCr3axV6gdOGGhjCozNHc1e7MXNW4szLWZLHwjJKk4MKyxCzFmtmcqU7IltjG6tbIHM9kuW7JMMLw0TSjpsPkui7EzKXKpxjFsNAU1PLTqNPer8rAzNemkyjRwtQwqmrSxsSo2oiZRNIk3mqncubirkC0wuEq2Ii9vpw4xvS4Ot8Ss",
+"seed": 45253,
+"ctl": {
+"room.clean": 1.0,
+"pitch.pitch_range": 1.0,
+"en.american": 2.0,
+"id.age": 1.2,
+"tex.raspy": 2.0,
+"pitch.pitch": -1.0
+},
+"over": {
+"expressive.expressive": 1.5,
+"delivery.conversational": 1.0
+}
+},
+"guard": {
+"from": "guard-0.0",
+"f0": 122.8,
+"age": 38,
+"accent": "us0.59",
+"e": "MrD3Lwww87SVtPuz07ZytAqwoLewtwqyUzZpMgytVi2gNs4p5TJBrsgwry1/Mki3oq3ELVE24jXGujuwyrl1OTIyjDA6MyQtRTOtL8mwsbT6Lzoy5rFNtD0wYDejN4uxpC5urx0w5jd3rNguErZ4ORm0KjVyOKaqwalIsAQ1JKe3rmAxCS3mJDmxXK1UsNguQzNLmIu3aLeKMh60mDN8tiOnMKhIuCsxVa5Hsyo0czN1s3E0bphmL98xtqRkM6UpPS4DNyCy1aWTtHm3HqvqJpyy9Sy+C761Li/LNmc5fjVUtES2bjQqrVKzGqpTsZmuCjYBneq1WLVvNTw3mq1HLwW3ljjvNzI3wzELOqUwHy8vs4AsybGur/mxoqncNoUyPDeHsJGoBrXysti3O7cltLM4pKXUsq+0EjjHKwseojUFL2a1iDaHNgM2C60ntNOqEbZMNhAtYi9SuQq447Ivslswr7M2L1K35TKFt3Owz6mws3q0AzCSIZgzwbTUKjQi",
+"seed": 5170,
+"ctl": {
+"room.clean": 1.0,
+"tex.authoritative": 1.5,
+"pitch.pitch_range": 0.5
+}
+},
+"mouse": {
+"from": "mouse-0.m1",
+"f0": 166.4,
+"age": 43,
+"accent": "brit0.64",
+"e": "3DR1seE1P62FK941hDWqpMys7Lb0MgQlC6ATLxq16jl8tV61VzABH3SdjLdgLVmthDgbsKk1dLQcM6O6c7TdKws0AqnUL+YyDzNbNPkxqzdyquc3NyfdLScwizOAtZquvy8QtVwyIji5OrUzfio7N3Yx/zUeMBMgcbFxqwOoOLWztJw03y5otF8y/7ZMMMwwjiR+r442g69VN3qzkKwaMQiwKLETuPo3QbclNqgwlKbZsCYzG61ZNxUwMJXqs8oywTI8mE80hS0+t7ut1StfM0u4WLOWNFeyoDM3qxI4ISSvtjE0rrd5M38yQbecp3Oqu6lGsHOo1DZiMtIwVC//N5QvozRELx42rC0lNme2VzqxtZwrCTZTMTAsvbPvJUaeaay/omqy1TH8rGO3naxAt2A1JLbytZ0qzq3yMk4vSDcluA20fDKiLoa3bjYns78zf7KNNp+y/ShbtqC3b7MGsUm42zCesXisWa8CMzWs9bNbM7u2BrQstvulHrNzs602",
+"seed": 93030,
+"mix": [
+"Rupert",
+0.5
+],
+"ctl": {
+"room.clean": 1.0,
+"pitch.pitch_range": 0.5,
+"en.british": 1.0,
+"pitch.pitch": 1.5,
+"tex.shrill": 1.5,
+"id.gender": -0.8
+},
+"over": {
+"expressive.expressive": 1.5,
+"delivery.conversational": 1.0
+}
+},
+"maiden": {
+"from": "maiden-1.m0",
+"f0": 249.8,
+"age": 25,
+"accent": "us0.35",
+"e": "RTMiOHyx+7TgMKA2MDCStwA0bDDbNr0zqyvqqK6wZTGrrMk2VTUGuR4vz7A7NAg0WjhbNS60QDIHKLIxLKXtONA0zyAmt4Q1BzmjNHi4ULIXrkcw4DkJOFY1oCgmOdKxrTlLsKMwxzaftYg4u7dMLv6s7rDXMZcucrcdMKusOSs/tAk0PiQit9i0/zWJuHGzFK/+MWIu2LN8HxS3K7hgrtk0tjUPt22xbK8/sXWtFDjuKqcx4LdPsEeyKDjYtYy07TXNOSCe8i60LRu2ojGlLhMyLjINNoSx9jUEOE00aaU4tu4xFjh9uJezYLRksSahfLEFt5i4VSZ9rQKwqrCmoIqzwDmBLWWudTTSOHoqTCqVqPMbkjbfLIwwi6x5OZ+x2LBxNiA2zrEnMEa4XjeisYOu5bivMBQ0crXcsASu+Lmls/EvVhzzrGg5/i9zpbk1ijRuNISuBzVCqkwvqCXstVY2+TSxq3+msrTOFC+u5CzwtNq5Y61FMKUs8C+MuFc2",
+"seed": 37046,
+"mix": [
+"Savannah",
+0.55
+],
+"ctl": {
+"room.clean": 1.0,
+"pitch.pitch_range": 0.8,
+"en.american": 1.3,
+"pitch.pitch": 1.0,
+"id.age": -0.5
+},
+"over": {
+"expressive.expressive": 1.5,
+"delivery.conversational": 1.0
+}
+},
+"dwarf": {
+"from": "dwarf-0.2",
+"f0": 112.7,
+"age": 41,
+"accent": "us0.42",
+"e": "QirNJ+E2xLCFL4Kg6iqXsgUyXLNYMGS8PThbMO23T6dCtI80hrRgLJUxA7RcM4QwMDVCLE00h7Y7oPcdy6kaOFgyubTSLuo1MyuINae4nKZuJSo5x6d4tu0ysDDUsAm6iTDVpqqxZjgwMRC0t6/uNCEuvTJEN1qqEbJer4ishrAKITY1ZjTlrsWzIzSVNIYukbIetVycY7e0OMK2EK1htDEdnKx3uAK0brZ3JW+1HzUMtNY3ujZGNma4lbQTqD+q77DzNRUz0bGGuoO5PjRsONiwbaovrKm7hrhkMoY8RSWNtLWyEK+OLTi35rP4l8GscjU5tk8jOrhkOM8uACm9MSi0YzWiNeUyjjGwNU01VrG2MkSlq7DiNrQsxSaFLVcwDjDhtDaxqrhxtnG7Wa90uFs8VSZDpCY3LzbaGVS1pDXROBu45isbNlA2ALO8NSuyZLWDLV0M6LDKrZErsLfyuTu4EjSsLF80sLCEu4gvMbbjr8soebKqMYo4TTEWqze2",
+"seed": 19494,
+"mix": [
+"Cillian",
+0.35
+],
+"ctl": {
+"room.clean": 1.0,
+"tex.raspy": 2.0,
+"pitch.pitch_range": 0.5
+}
+},
+"herald": {
+"from": "herald-0.0",
+"f0": 157.0,
+"age": 47,
+"accent": "brit0.86",
+"e": "zbCdtYkzCbBquVezSzHDrLkyLLb9uXorFrNtNx21Bjogq0+3Xy4GNTIvsjGVNQi52ivzLm82WCmisTe1org+JpCtazQSNgqkaDhgOBMySazAsaUwtbf5r3euDbD5KKu16jRzp1E4xzPLN0EyITBaNqmytzOANI2xhDMitHQ13q6XsiUozypHOBoywrSUo1k4fbI1tmKvHbXGMhm0EDQGueO3l7JRtk+4WrmAMNeu0jJoK8Osfx4GN1MsLqsVsqozRzQatK4spi/xt/6wPrMWK5ClZrRwJHayIStyLWexhjABtRIxjbrLKU6mWq3TrVSvHq5rNZ6xcLESNUg2yi38rNIxuja1Mr05hjFuK5uq2DnXsesxI619tVswMrNeNMwtNDSgNOSzbrHQIq25kbM/tx8zli1ctJmewyd0NGmo2zTiqAK30LWpMdWwVjDZNSmy+rTMOJC2RLORNRi1PLC5twu2lzLttLKzJjVbNYetn7SHMMUwcjFgsygvbqc0tMCl",
+"seed": 86490,
+"ctl": {
+"room.clean": 1.0,
+"tex.authoritative": 1.0,
+"pitch.pitch_range": 0.5,
+"en.british": 1.3
+}
+},
+"townsman": {
+"from": "townsman-0.1",
+"f0": 123.6,
+"age": 27,
+"accent": "us0.57",
+"e": "uzISNwkxXLEknnqshDQKJJe1rC/NLpCrOrPnNYcwlKdSNDg2EDNWuRoteDXRM7Krdi+iMdwvdjWKM3g5O7naOZS0RLUppx0z/zIoMowz7ibmL1ovETEJqNM3ZzkqL124+zbkqDMyBje9MjE4irhKOIO1OzUGNZ6iFLjVr58vzi/ishg12DVqKqM1iyhlsL2umzHnMB2z7LeNLGytPrVJq600IqrJt2sso687KgS3/S+OtLisDDIlLWixqZ93KMKsn6NmNQ2yKDifsyS48i0WNmAwHDpnLj21IC3GNIg7ZDBkucOvUzlhNHCuH7YuMT0s/Ia4som42bWFNK4sbbTasISq1TazMFqqRTELNx+tpTC0sS8sermPKJKso7UwrOk0Oi+VtPuqozXissS44zAPrW4ys7AsrCcvNKIIt3+y0DR1LaezfTbTMim10zHML5g5cbAPMEE2WDYuppazqrIduYE2oKXOqnWlYSqatuwyty+IrDS4NTb7sJIxjrC+uNQq",
+"seed": 781,
+"ctl": {
+"room.clean": 1.0,
+"pitch.pitch_range": 0.5,
+"en.american": 1.0
+}
+},
+"captain": {
+"from": "captain-0.2",
+"f0": 105.1,
+"age": 50,
+"accent": "us0.80",
+"e": "HbRgN7UzqrMrrzK2jrlctoucQrC3KI2s5jRmK9skHTjTOiyuUDQfpmuiabBBseGuUzD9tQ45MDTWsOatwbRMMS0xfrfPLzMsWjVdlDW4rrmlLQAx9jAeuMe1EDa3OAKtA7cANX+rHDhgMhQx3DD5OJWxyjQmO8myTrFRrm6wCzFHrAI43zPcKYMuha1CMu6wR7WuMx24MLACNgU3EbGstO60Mqb3tYUyeLOhLWQ0BbImtMy0FTkMN42zxKJctkI0nre9MPE17i0ouJi0TLr1MyQxyS//uPKzqzT6rSEyrC8Dtl61CS5gsZMpZ7MVtEan6jTksmwuN7lNMWI40jbItEaygqaoOpY0Oyo9NUkwhiazNJMtFrgTsHk1abHMJBK1/i/opqMo7bOIti62xbhBpQcw4TS5tGGtTLMHOAIvBKpGLra0ZDXnL145oLFCMImt9bTkNVSwsDC0Lqo0SbrrtoiscTHpLNCkuTM2tSC2FzTws9arEjBhrCcxgLEMLzq5",
+"seed": 95508,
+"mix": [
+"Thaddeus",
+0.4
+],
+"ctl": {
+"room.clean": 1.0,
+"tex.authoritative": 3.0,
+"tex.raspy": 1.5,
+"pitch.pitch_range": 0.5,
+"pitch.pitch": -2.4
+}
+},
+"elf": {
+"from": "elf-0.0",
+"f0": 193.3,
+"age": 28,
+"accent": "us0.95",
+"e": "hrRKNTI4C7ZIILS4DzK4JQkoCbZWOHW0fjPnp8m0VC2dKh4wYa8wuaEtYbRLMPQszTJtqIUx+SnyNP4fObTHOJI0hjGtqAesUDADtYuwVCE3LHcz3DXVMo03TKijL9SxnzDPt7YtLjt4sXY4GLQPNwa0gDATrWuxxbkDJCu4pjC8rMEzuTZjtB802C8+sR4sLzQqLS0kebIpOF60Fq4OONE0rLJyuHUkaLMLOW+z7rIKs04zJLOfqZ2yIy/eKwUxzTe9ONwcLTGRtnG07zj4MXWt/jA0rmC2ca6pM1E2Ly79tJu27zDqMqqmO7jPLNwvbLbasWex0KzyrWY2kJiANMC0cSwPNrI0TTQ5M6CqtTMpt+I0B7eLNRi1Q7DhLA2gDDC3syC08bRWtQS45zJPrE2tg7WbtuI3wjS0qwawE7KMtYMfljDWqLW1qzGBNZYxf6QzMemwjTaMt7223KEesLsokaSkLOUzmLSXsoUw2bUYrQW4kDGZtC6xPzNwruY3",
+"seed": 49731,
+"ctl": {
+"room.clean": 1.0,
+"tex.shrill": 2.5,
+"pitch.pitch_range": 0.5
+}
+},
+"muffinman": {
+"from": "muffinman-0.1",
+"f0": 125.3,
+"age": 29,
+"accent": "us0.97",
+"e": "1yE+OGkzI7SpkyywGCneslW036R3r5K497WcrrkyS6qGOMAxozSUt++adzS/s48ZIy8+r1ayMzUaJguwZbhVO+Ex+K9gKQEd6i3+KTmuh7QENSY26zRCsEIs0DUMNwu0LaKXMbuq8Dv9tEM0ALTGONOuczM1NkkvprfWr7sxNTTRLGUwYjdorkAxWjCtIHGvqa4kOXwyZ7UoMBM0fLb9sswunbUAsgs5lbWNNJwu2ir0McAuyTR8NM6sWLJeJ5c0IymdOCMrZDeStUa4qbe9MV43hTqEq/yvdbY5plk2cDRDtAqyvThnMfgkHo/xsLsuyrJNtaK24ruUL4M2EamBtCOyxCm8NtehLbCZMgUwkrUoLzktV7kxrTk2NK40IE409yXitXkwTrWrtfS2h7UUr1M2laqINE2ogTJdMs4xTDAjtg+2mTavMAU3uqT0FVW1y7TuNeUyRTgStkAuErYPsbE2KimFsnkhCSOwtw4sYTHRtWi1QCtMsQOyBynLsCC1",
+"seed": 879,
+"ctl": {
+"room.clean": 1.0,
+"pitch.pitch_range": 0.5,
+"en.american": 1.3,
+"pitch.pitch": -2.5,
+"id.age": 1.4
+}
+},
+"tvhost": {
+"from": "tvhost-0.2",
+"f0": 115.7,
+"age": 48,
+"accent": "us0.91",
+"e": "6rNcNt6vgrW0MYOtWrWFK3CsK7BwKSA0JTQVMrIwRzgFOk8x1zTRsOA2KqrWs9W2oDRrsZY22TGvNMQw97MSMmUxjrHIM0C1JDnMqAS0srfnLwi5DJgZuKy4GDj7NN20vbP0OKqpBS5VMII22C4jOWYwozCcOKyzAbZdsZqwzKwusrYzbDYLsLg3CrJ0sE6wH7lCMgC5cTA7NaUsFrPRtYOsfCtttg4xEawDqCU2AjcuuNixwjlFOEmuujSdtSAulLdpLt40FzZXunWyFbwqqTypQqFiut+wQDeJs1g5JrN4trKj8S4FpQ+xrSsJsSO0hyV5sKWsvLDKHRMzLzf3sCm2ZzifOYA1FC8MI4Ws5jKXM3wswrhgMl43ubTMsW23VzbMLeqwLDbztnq0vLgXs+gvDR+qtH6tjbaDNX8p2yw7qXW3VDXzKrg0MKBgsCciObRRNm2w9bJ7Npk1bbosuLk147HytFKxwScstvid3zM8tgw1IzSQLpY2lKytr+y2",
+"seed": 65334,
+"mix": [
+"Thaddeus",
+0.5
+],
+"ctl": {
+"room.clean": 1.0,
+"tex.deep": 2.0,
+"tex.authoritative": 2.0,
+"pitch.pitch_range": 0.5,
+"en.american": 0.5
+}
+},
+"maiden2": {
+"from": "maiden2-2.m1",
+"f0": 191.0,
+"age": 36,
+"accent": "us0.45",
+"e": "WyxmOQYhHrYALPMwTTEmrjGrvzC3NE41w7HKGRathbC0qsY4uzQ3uZoyC7WBqJkxhjLYN90bXTRsr5I3X7EPOioxwyhcr0k0DzTaMSa0bLSaIHQtaDmPMy4suzQqOa2zSjdYtkM2Wjh+rb85Ibj/M+W0JbQPNLYw17c/MfCsiTU/tz4wqDLxtW2sdzGst+e0+6vDN7otqbWYsFYrQrdqtHo1bjZfqlcuoKtnqrkw2zlTMPQr87NNL4i2mzThs4KvADRPOOepsjRzIz24Aa2fMaEx7De1rdy05CkBNGclsCsNssQ0yzqir4O2MyFVs3W1B7G7tIawlq7+KCKolLgYsF+omTlENQygNDPQMdsribYxsC410J/zpDAuWKbLNciUlqjqMPo17SwDL5K2Mi+dtG6t97ioN4IwbrDasrOs5LVptMItxDPqrFE21TEFMAM4PzJNNSayVjO1qeIwjzLotlI4CzfrIdopP63CsWso+q7XtTa7lauSMhwwDzATuLA1",
+"seed": 40935,
+"mix": [
+"Savannah",
+0.5
+],
+"ctl": {
+"room.clean": 1.0,
+"pitch.pitch_range": 0.5,
+"en.american": 1.5,
+"tex.husky": 2.0
+},
+"over": {
+"expressive.expressive": 1.5,
+"delivery.conversational": 1.0
+}
+},
+"man": {
+"from": "man-0.1",
+"f0": 123.4,
+"age": 28,
+"accent": "us0.97",
+"e": "9SqoOZMqBq6qtFC08TGPMoSpV7AQt4ayHTWiMkO0gzDANpUqjbNlLekwAixhsEerNCwyMMOXvzYeOHYxVbvGMIar9rVvNVGkGCtpMuOzPavWMzk3Px4yttMx4jWGNFOx/DDztuot+TTiq+EwArVSOtGxfTQcNRopybbstgKrKC7OqJ816jTmNdsxGLZMMDI1sDjOLtwrhLnaNk21rLBJt0MxWidNuFmt1bTkNWw1ViherCkxqioAORiooa44L6g4GDWAMCyw9TSrtyW6/TWsOL81ETV+sguxwrQ4M+8zajUjtxi0QTKhqneqHaqCKQ+1v6tes2e0YbXyJOk0qrT/rOCn2C1KKjeuXK+nMC+tgzPit281PrkLrV8ofa1JNbCpBzRNKhkuRbR2ss240LT1tDkvG7NzrOc0nzQkt/0sXDMxtOG2ki+8KI25EbYeMd40Z7LSMA6rAzQXMIS2ZrlyrxazcTjsspizhjOZs/Y2HbGBM6650qS4t3gzMqxAuFa0",
+"seed": 49293,
+"ctl": {
+"room.clean": 1.0,
+"pitch.pitch_range": 0.5,
+"pitch.pitch": -1.73
+}
+},
+"servant": {
+"from": "servant-0.0",
+"f0": 111.2,
+"age": 23,
+"accent": "brit0.79",
+"e": "iDSZoSS2/6wLtsgxIKPgKkC477hNMSS0lbScNzm0LjA2reS1YbUnNC84rTZYsE+4qDl9sZo2fy/8OS64BrlgLCYxhSMNLu0nHTjFNJkwwDBDN4w4PC3+NkkyUjN0tIE0tibNMJQ0Aju7OC0rYbPtOVezdTTqMH8pFrgVs9km2La8MA6l2zYpNGUsCLlwsPYxSjG2q20t37laNDq3MSzxKbe1rrFCtJohHLZiNGSwbTTrtLU1AzebNugzk7BrKYw08jjjNpI4vTK5tx23obMqN70w5LA5qhK2f7ZgNKmlmSrItcYqaLQcNzY3RriPqYm3oLVLuD202yh9NrI0BC1OpII2UypdtOM1gqrzNju2dzjUMjsvfCQ6LD8xaLsNMUsyhjZKr+G1FJk+sdG4mbULsBk0EyrbuHqwFzRmMpQwyzdXs5+upbAUKPqzNzYcJ5uwSbgNIYCxMyErMpyvNLgorsuzZBjnsHSxtjXlMskv1q2zOpG2Tq+XtRI5ZrP7uXUw",
+"seed": 19049,
+"ctl": {
+"room.clean": 1.0,
+"pitch.pitch_range": 0.5,
+"en.british": 1.3
+}
+},
+"woman": {
+"from": "woman-0.0",
+"f0": 215.3,
+"age": 29,
+"accent": "us0.56",
+"e": "PLdJKRe1Q7Xst2cwwTHNsmWsArahN1uyYLJLNuMsIzEFsRovuLBCq2UuNTcApOy0Tzh6LGIw/6+zMiCuG7gVORQ4EjVLtFYzxTewNCm4Sp1pNDExjK1rNYokyDfGM+a1mTi1tIOqFjvUoIOu1bi7Kk4qDDBQsFwrnLmBtS21+q9nsOa0ES44L2YlhjVrtTAr5TQEMxo3GLN5Mv2wRDLrroy2J7J+uvazyLdyp9wxQzaJr2umcTRktDQsIzSTL5K5xjc5NJgzwLXCtB+3JKmAOEE5orbhNV0bcKxiNjCnjLJ1tlO5q6aMquy4sbAlLKe0MLgKsTi5xrS4tfotdypXNH0vmDclLscujbb9NqetMzQJrxwjDjWqt4aweq5yOOO1ZCURtLe2GLWKsX66rDWMrfkxjrGvt4kwfJ0bscOvA6ZHtM6tEC2LqhIyCjFzrtMsMbFYOq2tzCqFtYew2agKq1QwzjaDsMa0N7lCsO6w0bJZrke3O7hyt0k31LPntPE2",
+"seed": 59360,
+"ctl": {
+"room.clean": 1.0,
+"pitch.pitch_range": 0.5
+}
+},
+"announcer": {
+"from": "announcer-0.0",
+"f0": 117.9,
+"age": 48,
+"accent": "romance0.31",
+"e": "Q5+8LPecPDLmthixZLCts2wv/SomuNutDjReN0wt0zRxOSqvMzMdNtI39TDDLPe4ejbVqvk1qClSrYuvurlyOY2ygCwOJSwsyjjYM+gkR7Y2sjU4PjDmrq8okTiNNZS44CDaLwA3cjmCrVQ0NrU6OFus7Tc7Nma3J7Q1KmQ0mK0YuK+we7H4MYwuuC/HMCk2lDfiLLK4XrRkLI2wpK0guji43rCLuPW0rrR7MGwsF7KArf+0UC4gsca0CDQ9uDI0eC9MtPOo365LuVeymbT3NFWcbTBCtAe36TX4L7kwxDNguWi2lrP7tJ2x5zOhq8OppDRwNQe4y7gwMaM4rSpALrWtPDDbNJA2NDJLNw8tc663qECvwbgkr08yF7gEM3g1aTVKM4kpubhKJ1S48SgUuI82/ywbtc2tkiiJMwo0ljPqLf66SzYOr2c0TDTpnKKx4bcmOZ22z7A2Mmm0Vq6Puq8qaTK0t/SxYS2asawtBbfwtVm38jdVM3mqZqg/tP+v",
+"seed": 79122,
+"ctl": {
+"room.clean": 1.0,
+"tex.authoritative": 2.5,
+"pitch.pitch_range": 0.5
+}
+},
+"guard2": {
+"from": "guard2-0.m0",
+"f0": 121.4,
+"age": 36,
+"accent": "us0.97",
+"e": "FiwfOTslvbgXLeiueTUKMCQyizCdq5SxrrbGM7KrgDHiMcw507HFsz00BjEFL9e0YjQfL2ku9zYsNeMu1bfHOFE267PMOQasJjC3MOWwxCtkNf+1yzHHMTAsODm/LBqrN6QsM/iwXzcWMaU4YLjUOEGpbzQCNIGwZ7V1DewoSLCuGCIcnDW4NDIwGbP9qoaxVTCQNng0Y7bDs+u4YS4/tokxVCsiuYux06iGMM02RTTbtPw3Y7X9NFmoDTAHKa03Ba5TNRO5IzXKseS32KYDNZQr5jXbtwy19TbtKiQ7trUYtOG4JjHErFWxDS0ErxKoDzWhoxe4SLjDNS4uRSU0rsGvIjUEMwSyeLLCtluu/Sw/shM30LdKMJA05CtdMRuyFzcUuEQ1CjN9rL8cgLiutgaqgbW3q9svjS3LsJWy9TK9r2W1MzcYo86uEynjJnA4TLfBNgk4fTJfNeij0bhdtRoxQbLAs5kuWDe6q801P64Zsrq2gTR2M505Ty0dts+v",
+"seed": 58185,
+"mix": [
+"Wyatt",
+0.6
+],
+"ctl": {
+"room.clean": 1.0,
+"pitch.pitch_range": 0.5,
+"en.american": 1.2,
+"id.gender": -0.8,
+"pitch.pitch": 0.6
+},
+"over": {
+"expressive.expressive": 1.5,
+"delivery.conversational": 1.0
+}
+},
+"hook": {
+"from": "hook-0.0",
+"f0": 129.7,
+"age": 42,
+"accent": "brit0.68",
+"e": "fS9StC2tVS+tuB2bU6z3tXwrO7I6tRw5fTNfON23xDnVLGC2iDMvNW43Ki5Vl+O3SzaorGI55DTSLDG5lLixLO+0JTRUNWooWjkDN/00X7ZPMvc3o7Xbov0sqjWIMoa2OqhxtMs5KTdKOS42STTyOTC4xyxzNhm0u7EJLAI0li1/uLwtl7PwNfiw97dnL084dqrjNMEogDVuL+murjR7tJu4UbHmte61mLRLNeSlNrJkJpqzFjU6MrgwcTCxs3yt06Egs9A0PrFNuge2i7eoMtspQbKNroutnTguqoEn2zKQtNmwrLbFJEwsYii6KigtCp/3NS23b7bpM/8xCpp/Jc01LjCZNWk4HakXMnofVDUOrCW0nzC4tXovbrfMNYMyhDG7NUS2Wa64Lmy2WrR6tMAx/CuAtBu1RTE0FwWznKverXa5QLKxNKwz2zUpL9qr5Ky+Oba23xcILgGzPSyftFC1kynCsSC4n6xQNNih67jHsausojSfrSo0bTTqtHUs",
+"seed": 42987,
+"ctl": {
+"room.clean": 1.0,
+"pitch.pitch_range": 0.5,
+"en.british": 1.3
+}
+},
+"pig2": {
+"from": "pig2-1.m0",
+"f0": 92.8,
+"age": 46,
+"accent": "safrica0.90",
+"e": "1jJ3Mywv3jX+t9CwGanDN4UvxKxorcKxD69zMyejHjN6Mb+2iqF6MNQ0XLIet+i3U63dsCQ7xTRKOF6sqarGN/I1cDjSN3azyjVhMz82ka4OLiScyqk3ngYvETaUJZi5lrfnKUM20TepNDI0bzafLQ22nzTdrjCrvblApecx1zUaKT24WTWoIwm0za9OLhepSqzFN4mrvbUYNto07TNMtJyu9qnuuZa0GKwZLSQ5dzkaqrw0RJzZM8Sy0LWBtfUrs7XfNKUwVCK8u2m0p7d1qZeySLZluc+qcys3uT01/bd+JsM4PLdxL/SYJLHAKBQ2MrCUsoEwJ6FHrF+pRjY9LJwuizQjPGw1Uij8Lca0GTHitXwzVrYvqHssY60HIqG4hzSqM3+xazaqtQW1vrYbkm0u0Lghtrk4fDH7tJ8yq7ebsAgzh6w7rN8xfjYJtpSoBrMNPOQxUbIZMTQ337QMuEo3BbLAtg+08bapEq0mFSh5rxqySzUuN4Q6+bTWtHEz",
+"seed": 72443,
+"mix": [
+"Wolfgang",
+0.6
+],
+"ctl": {
+"room.clean": 1.0,
+"pitch.pitch_range": 0.5,
+"tex.deep": 1.0,
+"id.age": 0.8
+},
+"over": {
+"expressive.expressive": 1.5,
+"delivery.conversational": 1.0
+}
+},
+"cedric": {
+"from": "cedric-0.m0",
+"f0": 106.9,
+"age": 32,
+"accent": "brit0.97",
+"e": "3jNVuBoojiiXsFE1CrGILoEqubjLs8oxXC+4MsSzJzmFHFu36S+QOO0dvrK5swK2ITVIMmE29bVLK2259LX3rRax4TGlMekvijFINKg2zjWSsV83eLSesRm0VTJCq6C0hS12smw4LjA6ORmuDDT7NS8k7yodMf8zLDRfqBczrbTLsggzySwwKq0ptLl2NEQ4qbDPtTItarNGN5IwajBIsbW4JbYEuPcoF7knNqckS67XKTcn8KxfOSw2uLEptDo01TMRpbI3eLTHtnSyXrf2Me2obbS4J2sv4zALLeQ1OTNprD00ObmoM40sTLg2KLi0vKK9qxStlCDoMzwxqrDjMhE1YzMxq8Y3QCr7Ls6x/Dl8rkskvDAisJ40HrV2MB0zILDAN2K1iTTes5mvkbdHtAM0Ua/xtHisQKtRMvsyrC55uO613So7MDWwHTaIrlSoyqxoMwu0gbT3ILy2jbRTMPO5XDX2tEi3YKkgMRO0hbFBNWYXZ69Pt8ApG7pSs0gw",
+"seed": 99070,
+"mix": [
+"Rupert",
+0.6
+],
+"ctl": {
+"room.clean": 1.0,
+"pitch.pitch_range": -0.5,
+"en.british": 1.5
+},
+"over": {
+"expressive.expressive": 1.0,
+"emotions.serene": 2.0
+}
+},
+"chef": {
+"from": "chef-0.0",
+"f0": 96.5,
+"age": 37,
+"accent": "romance0.85",
+"e": "jjQCNgAvNCZcImiw5SigMVovg7UTMKKf0zSBNPagZaa5NFk0NC3xsSk4RS7uLSktiJ5Ss4k46SJSK8OwbLBBsBE2D7fjMBOuBSn4LrspPCnbM34tF7DHrWA4mDbXMpW3JTFbsLc0JDgvrD00OrfLM2Gl4zQzNf8x/68ptVMa8SgSNsQxvjSmNBmoKa53s+22hS/AODmwHLmEODG29DQLOG4n3TJFuCqxgajVNpYkhA++sg+zr6rPNDax36H5tKM0HjdpNIQk/DCotFm4cbZ+L9AxaTRGrQm0ma4cM543ZDUgsci2SjRfODS1Z7UNMUW2UbIWtPG0LrQSNlW1JS1YMJMyGjfyMvczJTVzN4y0ZTTrsS0vCbXJNN6pgbcPs6KxFzYqLvCy2jNOtxWx/CwxtlIzzrMetFkx/jPfqZK4YjcSODyslzIPLAu6wzepKfQzvakUNqGlKi8sM1y4YrlOtjWs4jNmsDuxAjQysK01Z7DXNOsroyrFtLaqHbrAtnQ2",
+"seed": 59108,
+"ctl": {
+"room.clean": 1.0,
+"pitch.pitch_range": 0.5,
+"l1.fra": 1.0
+}
+},
+"chorus": {
+"from": "chorus-0.m1",
+"f0": 232.4,
+"age": 26,
+"accent": "easia0.36",
+"e": "ejWgOEmu2Lf1MW42KTLCtvc1NzVpL1IxXS/nrISvHCvVsFA1QTd1uXIlsLVeMcE1ijVTNr20CTIrspcyxiuYOAAvaabstIE0NTkFM+m04LHWs9cjTTm9NrEovah1OOusKTkNqrExGDWCuEY5ErI9L22t67YVNjYyZrSqNDOo1C2rt7E0jC2Ct5S2vzFZtE+1ALaDMjKph7QTtAW1Ubi7scw2wTWMsXiuP6vWrGwlhzjlK2cx07XnLlWxGzdDuAmwRymCOTawQzdlLFe0ujBvrPiouzcJNlmoWjexNTU0gjPdsMA2XDhDuDIpB7AYtMckjq0zuNi0uCn0MLqsMbY+rb6wODl/MSUmqTb7NlohSSjaLvcpwjaqMG4ytCWlNjqmOLSLOLk4gzIeNNq2xzWkssKn/LfHNJY1VLXZqWeqb7lts7kwqq1bMFA44jDPoeE0uTCdLEWxxDIzrG2sTCtOtGw0SjXzKH0v2KulI9OsgCyhtu24tp2eMEKrWCwIuJ42",
+"seed": 29476,
+"mix": [
+"Savannah",
+0.85
+],
+"ctl": {
+"room.clean": 1.0,
+"pitch.pitch_range": 0.5,
+"en.american": 1.2,
+"pitch.pitch": 1.0
+},
+"over": {
+"expressive.expressive": 1.5,
+"delivery.conversational": 1.0
+}
+},
+"lord": {
+"from": "lord-0.2",
+"f0": 109.1,
+"age": 48,
+"accent": "brit0.91",
+"e": "5C/5MOQx57Ijt/kyKji+tIcwY7gvuBGuzCAAMoWy1jivL4itF7PZNVAwYSq9tFK58jNbsUM35LQnqr20ibSlICC07zGDNpcpXDLbrZY4LzISrXg4U7iQsKWoYTQzs4+12TDms80vszAMOZou3DJaM9gWRDJdOBIwljM1KjeiQCdusrSwTqv+K6Kxr7ddM9QynaSdsdA2srEeNCItxDURrw65yi5cuD4sLLnyNhwtzTJUMcY0lDD0OXo1VLTmtzI12DJMtbs4cqTsuQi2erLJNJUlv7EStvc2DrXBMTU0d6xzODMyn7kXpYKxo7OvtQSzx65/tKAryyjeMp4pxLCrOIU2azZPNQE3ZCZUMjkwiDn7sbMabLAeKbExvxwcq2U0cTB/N1S2Yy3ysx+5C7cQuGQ3nbF5tX+riSPwM8Au/DPjMaGxBzSENxisVjQeJlK0c7QcOSG0HrfFsr+wCbggsbOz3zJitf60yyp9ryqj0K++rnKwBKjms9IxpLmetBi0",
+"seed": 51369,
+"mix": [
+"Rupert",
+0.4
+],
+"ctl": {
+"room.clean": 1.0,
+"tex.soft": 2.0,
+"id.age": 1.83,
+"pitch.pitch_range": 0.5,
+"en.british": 1.3
+}
+},
+"mirror": {
+"from": "mirror-0.1",
+"f0": 97.9,
+"age": 61,
+"accent": "us0.88",
+"e": "CSfHNoo3cLD+syUg/qbrKN0ucKiItqqtlbJTsjc0GzasOss2XDhYrWW2rjjMtKe1hyPztMM16TI7tI8127hOOJMtJiTdNDWzlS1UNpeiZLkYNjoqt6XmtKE0tTqpOAu4UKmuMwI0rTjyMT05LLnoNc+3QTnUNyaux7Ywqo0zxClOHAIxLjT+NYctki8ktCS2gDRzMbCwCa9fKjgwEy8QulWy76p+tsqxryQwJmsutzEHL5S326AXOE2xjDIGrM0tOLL8Mku1/jGMu7e5erUCMr2dcjR9uTqumLJ9qfc23iZipTi4HqeftpG1gjeBq6AtATQTMFW4IbjKr7Y1TbaftVg0BjOwOaSwd7YsKpapNS9arl8vBromMDw0AqCYLgqpgjkGMtQymLaYsZ+4obFxsqEyba0lNH2wHCzDqy8tTTOxpOevYDhfLAUxGbSLsx42+7M3ObIuHDRlIhCu865ltsY2YTJRtjSwBqqhuQszhDEKuJC1+DYQNTQ7mbR6tIms",
+"seed": 55043,
+"ctl": {
+"room.clean": 1.0,
+"tex.deep": 2.5,
+"pitch.pitch_range": 0.5,
+"en.american": 1.3,
+"id.age": 1.27
+}
+},
+"pirate": {
+"from": "pirate-9.m2",
+"f0": 123.1,
+"age": 36,
+"accent": "brit0.80",
+"e": "cS+itPY3VCdrM/YsZJzbsSswMbWqma+6ETjwMJi3vjQKtEmrC7PeNA40dbVgNLQnXjcnquk2VLi+Kk6z4p48MoEwC7SzMhU2GTJJNn64S60grE05q7DDtmEgeau/tQ65mh0urp2xdjZRNoa3vKhfMzgnRDTvNW6v/Sf2rOSqlbISrcY11jRqqaK04jL6NY00GLRYtYKpfrYeOAG1yi/xtNCyA7GWuGa1Arkuo8O0/TJAtPs1EDdVN4S4q7XaqBWkmbEKMVg367Rwumy4UC5wOHqxzLRGLEe8MbicM0o8fqg4tNOlgLcyLYK2UrTmK8SmczbGs+ExKrfnOOQvvDNwMmOyuTQxN+w0DjHYMVEzOJ+AM8WsRy8oNgck+a0/K1Ms4Cxir52047jTtC+7RLLguDs8szIurNI1BzTmMPW1dzXAOBK5gKhgNj43ErF6Nee0e7V1MPyrH7RcKGYusbZCuR+5gDO5MBg0UaVQuccsirdarlUxZbNGMhw5cTJMLVC1",
+"seed": 68220,
+"mix": [
+"Cillian",
+0.4
+],
+"ctl": {
+"room.clean": 1.0,
+"pitch.pitch_range": 0.5,
+"tex.raspy": 3.0,
+"tex.deep": 1.5,
+"en.british": 0.8
+},
+"over": {
+"expressive.expressive": 1.5,
+"delivery.conversational": 1.0
+}
+},
+"priscilla": {
+"from": "priscilla-0.2",
+"f0": 258.2,
+"age": 28,
+"accent": "de0.30",
+"e": "1ym1NgWz4rLwrW4wljGpsKuzuK6WNRcwey12LvyyqzSKsso2HTT+tQI0MbM0rEsyazT7MQcUMTSuKC2bUrOUOyMxoTIDtEguKThkKu+1+7J4q484RzhDLM4sFLE8OOW04zr8uFwvwzidsZs3GLbfNUi14LMFMH8ya7XOLQqwvKgWtyA1JzCiKi8vxa4ttWaxMq9NN/CxO7MRMjExiLDcqsgsmjDRt68k9bissHGseTgcr5WtQ6/Fsd61ADj3tB+0FzXHNbIzditStEy3sy7fNbIzHKRXNVWxBjPBNWQylDLsteGsijgWsparOa2TrGu1bLSOs92zj7IDMsYsTa/arrq0tTY3LR8vwy49OEOpRjEoLQI1STWhKwivKbQmOdeyJ7SlMyU1OyacK826fDGMsh6u2rcRM8wp1bSLqQKw/rXKsw6yUDHILro2aCsHNXUw3TQpNWa0YzNus3YpI7JRtnU0bTjWJPGoVbQQqHMwc7QwswC7t6/mMp4jU60puBs2",
+"seed": 43240,
+"mix": [
+"Savannah",
+0.4
+],
+"ctl": {
+"room.clean": 1.0,
+"pitch.pitch_range": 0.5,
+"en.american": 0.5
+}
+},
+"redhood": {
+"from": "redhood-0.0",
+"f0": 329.2,
+"age": 19,
+"e": "WbSCMGm32ypEt1A0ETSkMwQtqrqFNg+t4DWiIxey1DjBKAsrizEwtD4xbTQvr0+2CjUhLYOuJjZaNkowdLIrsA8vTatxt6Cy3zaRLEe6JrP5qD40YDVmI7evELamNXi0KzYhM8M1SjrALlo397oLOlqz5qnJqGGsqbdYNEYlsjdxsjkzijVcq66pY7XtuE4yGC0sMBAyNrRFNAy5hqYAst02r7RTuHS38LQiMTi3OjBUMWSzhzGSKRCnYTQvtHy2dDjPOUEz96Q9uIS5qLLvM+k07DSbtAwoLjXTNi4xJDdbqT+rAjHTsOe5iLUEtjsxBrjvtWS0gCpxMu00EKpsKpuuEDMLsH4pUrZFOmSuxjZoNCk2eK4sKiAvLbbKOOu2+h6AK94z37TFtPy58DOorwakFy0vtAY4EbWvtxsuirQnM3gzNLbcMoYxkLhNKmI2tzhdoWS0z7CCKUIsY662udgkcCjpMdwx26w6uIuoL7frMbeyRzTnMaaw4R8IuCo1",
+"seed": 8945,
+"ctl": {
+"room.clean": 1.0,
+"pitch.pitch_range": 0.5
+}
+},
+"toy": {
+"from": "toy-0.0",
+"f0": 248.9,
+"age": 27,
+"accent": "romance0.55",
+"e": "ErahNH6xGSnttAAldjXYNPe2TLYRNy8tObZYMNM3ejhapKUfpzFFtKsn7jnssUK1+Tf2L+4b4it8NhgqByxeM0Eo6zYaLuo1VB5hLwS7ULGzMHawxiwXL8IxQDdcobSzMqkPuRExmz2YpeM1fbmnOBKzaTM7JjAlJrgqJxa2bK/wsyy3JzUWrbMyp7JpsyWzNzlRMaI2WiwFuNiyoS93MOCvJrHWuPczVq9cNA00+zdSNNe44TRhoWeyyTdXKO6xijYGNA4uurVzuAK0PrFyNQ808iJKtZyyfSyBNDq0bjI6tka42jTcqaO5SbF5sRa5y7D3NfW09S0zsnkyibJWMxYnKinSmnwz17LHsO60erIhuR42iaYlrUe0j7YbOrGyPxkcJCe3tKVJtLO6Gzcyr+oxvbEqLhs2C7YQsfGuCrCIsMIvOy4TrM24Xqt3sFE1l7EiOHO0aDVXsC20DLY4rDs3vyqysactjKiKsjK00bNAoMO5Ay28rC21MzWHs084",
+"seed": 17732,
+"ctl": {
+"room.clean": 1.0,
+"tex.shrill": 2.0,
+"pitch.pitch_range": 0.5
+}
+},
+"villager": {
+"from": "villager-0.0",
+"f0": 125.6,
+"age": 34,
+"accent": "us0.89",
+"e": "QLWfNr00brQfsGaY5yzQtDKgQbZptWq1t5zFMni2M5/fM5U5VCsxsCS4crN5Jhi5SzikrW4wW65MIBA07LMYNemwgTDLMP2x9DIeNGirjLg/LO04DDUuMPsymDVSM8Cxu6mPrcWxSzQ9L802kbBwOHy09zG7NVO6eC+JNI6zerExsHkz5jG1K/u2aSgLo16sebRgMwu0Ma66rTU35DFdJCm1mTAJtBWrYTCrttmu4JCQq9oxKLG3NJasXDa8tA22FDa3M+CydKxiucW4STKMNCYzmLUluCWy0LXMNYc5h6+Cs6q2LrYitzSpKSnltpsxsCdmtjgxfrQ6toYy9bePq5Gt1C7xNrIw2y7EOccw2K3jpiqomTNLJk+x9rRQOjAsqTg3Iii1RbjbsOS3A7iLtsM3IjDXLfy2rzXqN9yg9DVGO2i48zN3NC45FbcbKCi4CLWTNGcxrTHBsoeuMbJZt6Q01zLpOTwzFq6euKIwFbYGswWxfzE6rms6+SaouPGZ",
+"seed": 21715,
+"ctl": {
+"room.clean": 1.0,
+"tex.raspy": 1.5,
+"pitch.pitch_range": 0.5
+}
+},
+"beauty": {
+"from": "beauty-0.0",
+"f0": 183.2,
+"age": 35,
+"accent": "romance0.89",
+"e": "zLgQMci27qvtuZ04STeHNDIdUrJ/MKiwp7LBLeUy7ixVsqMyminEHrIoGDugLJcspzgROWssq7Q8NU4tSTLUNu0yoDFfr1wzazBPMEq0BTFhMbavGjMCMQurVTT5Nxe4TDdutcM1MDpCqzKrA7jPsKG0/jTErpsm2bhCLWq1o7Altd6vtTGzOM0KnrAdtBEwkjaBMgYuvqovND60OjB5s0S66TATuLsqE7i8sgY2XjZSqi25wjKxMG+4MSuvtTSo7DmttSQ1p7dHt/W0pLU/Nyg2QK4utHEwdCqVrEg1rrQJtSK0xjFkLty4zjXmLgK1iaWJsnuzTzI3t8askbGMKbWwbDSRtGCz8SjzMXi0+pxRqd812q30ubclPSnuONwyvShRLXQqk7OPpZ67dbDItNk5urXJslG0PZzFrKg5uLI0LWUtPDWXM3qYjbDZs2U3Vq6sNrGvOzl6uP2unrG8rfU30TXjL8u2J7gHrzUmh6Tesa2yDLMeM5suGLRYsXa0",
+"seed": 56291,
+"ctl": {
+"room.clean": 1.0,
+"tex.soft": 3.0,
+"pitch.pitch_range": 0.5
+}
+},
+"cyclops": {
+"from": "cyclops-0.1",
+"f0": 97.2,
+"age": 31,
+"accent": "other0.35",
+"e": "mzGaKdotrRrkt74uoK+OtOowLziOsRAzKLL8r+M1rjEDLYczDDo9sDkzSTnKMEe136DBMcs1zzY6sbo1hLn5Of4tnLCSKZ2t2jiGK/kzGbcbNTmz77VGsSkcFzoMOCa3f7QtNcUxITF+ssA2IrfXOve3vzexNYg0SbkHLbw2UjUPJOs2ZyyprXWzKbUltnmwyrEas1u15zCPNPGXJLQNtXAsoSXXuDctr7DVoHI2FzbPqa2pzjD4Lk+wYqHcq54se7SnNRopoy+QtlS48bYnKq2lPjEDtCUjBbTzNYk4LTCfr8afiTYqqjOwxyenKli2rrEfJ1+49bcFMYc43aiPsS0fcjWkOM0oSB3soRcreLRTNj8wmbpDtOuwIbMvNiqzOTB0NUQxv7IBtZG6/7Xeq5szwbGgpG2yXqZ/JF00k7Utq1201TgbNuI0wrAXKN+mOrYUNWGzdTHVtGM0k67asJU7/LUquRy0SLIAuO8wfrZnuUiwMjUENE427DV8s7i0",
+"seed": 87397,
+"ctl": {
+"room.clean": 1.0,
+"tex.deep": 3.5,
+"pitch.pitch": -1.0,
+"pitch.pitch_range": 0.5,
+"en.american": 1.3
+}
+},
+"frogwife": {
+"from": "frogwife-0.1",
+"f0": 160.1,
+"age": 44,
+"accent": "us0.56",
+"e": "argDNMW3a7bNsVuvwzHrN0ss3TNbNtOv57gmNkwrfLZZtAI7ArQItomyKzgfpCcoerEaNX+ofS9SNskzC7kbPWc4qTElMXIq0yIuL4oy96cbNOcsbTRMsoQwbTSFOCG4DzaHH9giCzI0NwQ3d7juNCe01i+CMhcx4bgrLpuwQbVhsLWqEjRbqYEvRy8EtwAxHThZNvk1CbXhtJcw4KwKtBuyTTELtactVDKjrbk0LTzTJmcuJLXWsuC1Dy1sLjksMzJyMmS2Li99tfG4bjEXOPQ18Tcatie2DrMusCg04ixXtnyzuDR7Mui2eysxsEK2GLIHMxu4rrkKsRu1pLYBtP8qBDZJto+pHahWq9+0xLbttjI3nLRVszwszCbFNluyvzKrrvcymbCxqky25TEIswoobrZ7ODAyWC45sBypdrRFsQcsUDn3EQ+wGbA4KCc0XrXWOVwR0jQDr20vZrF7tWk6xzTNppywjrh7uFkyaLbItRq1NLUtMGY0EDUSuXuf",
+"seed": 57093,
+"ctl": {
+"room.clean": 1.0,
+"tex.husky": 3.0,
+"pitch.pitch_range": 0.5,
+"en.american": 1.3
+}
+},
+"furniture": {
+"from": "furniture-0.1",
+"f0": 97.1,
+"age": 44,
+"accent": "us0.77",
+"e": "p7O/N+Yof7XVrzC3pLawt1MzNaSTqvK0VTZjLSSwZKZZOR03mzWMr98w26q4M2+zcDSjrgQ4xDFVo0E287jnOaeqa7LPs04zkzjJs5i0RrjQrkw4lDgCrImo5DVNOSghvrPnsMou1zXrLPo0BrNKOaWqUyovNzq1hLnYMX61TDLusII1BSwBKXuklCCtq5EpFbcMNDq0fLJ8M2E0DrNMsUWuTSWNsS0whzPGsLGtfbYotT2uEbZLLRq1BzQRsMYwxbcIMbOy2avKqz+4XSeWMi6jGTSzttG1lSlILfg30TSTshG5Mi0btbcqFKsxs1axii7Bsn8sKLoIM+g1ALLBtl20risZOLA14KZ+NuguYrbvME0q7LBbLiSx87HLNCkprzIOtkMs9beqqjS207VINH40GS7UIlOy/DU5NH+rJrReN1u3cjYvprk54q0+NaGterHcMckviy5Ys50xk7bxtPI0hjBMqGYwOSDxuMOyyq+BtU2yJS+7q841ujYZqdW2",
+"seed": 58911,
+"ctl": {
+"room.clean": 1.0,
+"tex.raspy": 2.5,
+"tex.deep": 1.5,
+"pitch.pitch_range": 0.5,
+"en.american": 1.0,
+"pitch.pitch": -1.76
+}
+},
+"heir": {
+"from": "heir-0.2",
+"f0": 134.4,
+"age": 23,
+"accent": "brit0.89",
+"e": "wzBNsNIgZjHitYw31Z0dMXi0hbimLpq0Njb1NhK4jTVns96kA609OCM2ESwwsQYioTccMkYvRLgcNZe1CLSLtNkvcjEdNZgxQ6xJM2UxdDTtqSg45i0MKEMr2BhntSWqljRFtow1/zNgNneqzrE0MbYpN61BrO0xn676nESkLrXksOI1BLECrw8pzLk7Li84GyVPtNkxZbfCOTO2UiqAsZe1cqmYuikhYrhoL52uk5y4tFY21TB1OGIv67Kds6kdZjkKsr84+rJ/tyG1YLOuNa6yKbGGL0OtErHZMdw1RCxDtAcygbVdN6gv+rE0MOi2r63CtKyxqDE4Ll+pIC/oNaaiEzbJtQc3CTBPNSy0XDhGLaknbzQ3rOQtWLZ6L2wx4iqANGix4K7ytRuy4bIUtwg6ULSatkgs7zB+o9Y2QjJcIPi3MjMrqxa0rqmnsacjOTTCsBIm8KvurimubrdMtz+2+zadqJK36i/xMqYsma1fNNuxS6z7t10zv7c0tAm0",
+"seed": 36295,
+"mix": [
+"Rupert",
+0.4
+],
+"ctl": {
+"room.clean": 1.0,
+"tex.soft": 2.0,
+"id.age": -0.8,
+"pitch.pitch_range": 0.5,
+"en.british": 1.3
+}
+},
+"henchman": {
+"from": "henchman-0.0",
+"f0": 92.4,
+"age": 40,
+"accent": "us0.85",
+"e": "Mi7gNb2kt7UUuV41hSvGuaO0066ws+gljCw+qw+x+TaoN/Y1jDXhrUc3rDZaqM+2fjHEMy82d7EbN1IqCrh2NFIqTDANLXa0ojUJtLgsD7UsKyOuOrYlssC3tzRkOZm3ySldp9sm6ayZLag4YjWaNVi0wTPTNOKs4bRiNKmt/a3ftm8z9anCKss3bK+dsiy6wbbcNEy4MjW0OVkwzq3url227qBzuEmxuLXhoRg0tKzJtYIx2zhGs0evOjAatAu077ZzrZg2Tay4usK0sLSOICEpVbZzuFi0fDTANTk0LzOOtWq2AbXKs9S1BTS1J6AxUq+zLWu1brcAsAA0VDR7Mb0oUjZ7OHCkV7iAJAkx4bAONB0t/LJTMBi2BLblLPOyB61iJgAyFa3tsEy3t7IsuK848LJtssGzE5ScMBg0lawbM025QzhBNfc1ZTd1OAC1IrirrqkpzitlsE43a7XXueMVyye2NYstrrUKuDywNLicteQpgDMhLv44QjXMMUYp",
+"seed": 76906,
+"ctl": {
+"room.clean": 1.0,
+"tex.deep": 3.0,
+"pitch.pitch_range": -1.0
+}
+},
+"oldwoman": {
+"from": "oldwoman-0.m0",
+"f0": 181.8,
+"age": 48,
+"accent": "romance0.94",
+"e": "z7hYspG0Ny1xtwswtLALKiwxCL2xIH6yG7Qup5GynjqMr28vAa8oMZsv6DPStca4cji/sk+vFijZNZywwq0BrL+yKTqEOBU1GqxzNYqfy7D1L7ArxDS/qsW0vq2ltpywkjRpuZM3BDyXNfw0trlLN9q0CCg9LnI0KS6KM5840TMuuWe2eTQ3M0izpLghqkAuvDOKNzY1tbbbszGlHjoBsd22V63htxassrmhNpkcPji4NnsyfDXFMYG2naglttg06DWQLb8zVyyRutGypLh6OLkzOiifuPI0abVMLZ+uOKitNr22PrJuri67TBkHsFKvfSoLK/AoRTIJLOSiPbSYGTIqgyg3sJU3v7Oas3ipPztMrzI5Q7KJIn42ZbdHN/Gxuy1ZONAy67XtsOG32axktD2z+TXMtfmyvrYisNs07bgbMiqn1LCwMVIo+CiZr32qhyuxOyst+rb+JMakw610p5SMljbOMeO0zSyZMZizDrRCptGw5SUXOJmyPixWtG24",
+"seed": 28775,
+"mix": [
+"Morgana",
+0.5
+],
+"ctl": {
+"room.clean": 1.0,
+"pitch.pitch_range": 0.5,
+"id.age": 1.8,
+"tex.soft": 1.5,
+"en.british": 1.0
+},
+"over": {
+"expressive.expressive": 1.5,
+"delivery.conversational": 1.0
+}
+},
+"townswoman": {
+"from": "townswoman-0.0",
+"f0": 246.0,
+"age": 28,
+"accent": "romance0.77",
+"e": "z7MSN5S2Dizosl4zqjKxqhyuEbV1NLe0ZijGNcc0pjG6M5o15SxZtaAxMTMBqIaxHjk7s14yATjdrpSsqbEhNqEznqnIrPw0Cjn1Nbu40Lapq0EfhzWOM9cwdK99NLG0qzSsuOIkajp0uEkqXrUFOOIyujV5Lt80PrmkMOmyIzJasawvIB9ltRAxjzLRsb0vVqrsM+Y1UbXkNMmzgRz3qGKzny6cthM2OrX8MtcwPDk9NcGutDKysQeiWDniKTez5zUDMUgz7zAms6uyrjOCMYU2+rODmMgyWKwONla0ai9qtcy5kDXHmea0D7KVtWm2Krd7squ3FbQgtUElhbFeNwq0zDZILHkxCbYrMHSl5ipntGM4vLFJo7mssrrfOCWxOi0LsVAmJbfqshC7aTC5pXyjPbfGLwC0L7Kqs4YwLbh8KoorbyQ7Jdqph61FNiyupjNxN3AogzKOsEEvDatksh4yUzOoLXKwdq3gtTWzMqiWNbu4TiCKJ4KqCDERsgw1",
+"seed": 86114,
+"ctl": {
+"room.clean": 1.0,
+"pitch.pitch_range": 0.5,
+"en.american": 0.5
+}
+},
+"witch": {
+"from": "witch-0.0",
+"f0": 199.8,
+"age": 44,
+"accent": "us0.41",
+"e": "rrVwNp40D7XpqW8w9ymwLPyrprjhLqi0yCNisgo0UbEYMiIx/S6+thS576M5JiSzIzUjNFuthDNEtEmkl7D9OIkyxypisBw0MC54MN62xLfUtMs5UTlzM5sxozRiNr+rezI0ty00zDZrMbutb7a8MxO3jS2uOPS0vKrmNTstGzE3LKyruzWvqPe0qTGvsnAw+rVdOa0jHbgQLFkxUSrhtOSxFa//A62nebD7tJWsfjddMXe2CTVvL3K26TITtkwoSTKKL1Uhni+2s6WwupZDOVwukauqtjm1V7AVNm00XrW+KVO2L7J8MF+3UzMutYGtBbX6sN2pebiYKbUpd7jUoREtMy4xOvw1IbB6OEexgzf4tTgrEK2DsE6sgSzXNVO0BTJxpOmqbLfLq+a6g7JzspY0CTiyrJQ0pTHqLo4kE7JEOG2c5SJANic4VbQXM2yyxLP8N64kMjFts8GulSYdI1ovIDM0NzcwwjK/uO+u+rbStgO0WaxwsDU0FzLjsyk0",
+"seed": 11313,
+"ctl": {
+"room.clean": 1.0,
+"tex.raspy": 2.5,
+"id.age": 1.0,
+"pitch.pitch_range": 0.5
+}
+}
+}

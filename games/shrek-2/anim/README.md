@@ -42,7 +42,7 @@ anim.eyes(actor);                   // where the eyes are drawn, [x, y, z] (also
 
 - Riders and carried bodies have their origin at the seat contact point.
 - Lying bodies rest on their back with the head toward −Z, about 0.4 heights from the origin.
-- `shackled` holds the wrists at fixed offsets: ±0.33 × 1.09 heights for adults, ±0.32 × 0.86 for bodies under 1.2 m, and ±0.22 × 0.854 for a quadruped's forelegs.
+- `shackled` holds the wrists at fixed offsets: ±0.33 × 1.09 heights for adults, ±0.32 × 0.86 for bodies under 1.2 m, and ±0.39 × 0.854 for a quadruped's forelegs.
 - `hang` suspends Pinocchio by strings.
 - Long props run along +Z. All others are modelled +Y up, +Z forward, with readable faces toward −Z; `hold.js` turns them in the hand.
 

@@ -90,7 +90,7 @@ for x in (-3.7, -1.3, 1.3, 3.8):
 tube(iron, [(3.9, RAIL, BZ + 0.3), (4.0, RAIL - 0.3, BZ + 0.15), (3.9, 4.4, BZ + 0.1), (3.6, 3.9, BZ + 0.1)], 0.04, 5)
 
 # chains for each prisoner: (mark, spread, wrist height, bar height)
-HANGS = [('hang_c', 0.62, 2.05, 2.45), ('hang_w', 0.45, 1.75, 2.3), ('hang_e', 0.23, 0.62, 1.05)]
+HANGS = [('hang_c', 0.62, 2.05, 2.45), ('hang_w', 0.8, 1.75, 2.6), ('hang_e', 0.23, 0.62, 1.05)]
 for i, (mk, sp, wy, by) in enumerate(HANGS):
     x, y, z, _ = MK[mk]
     with K.group(f'chain{i}', (x, RAIL, BZ + 0.3)):

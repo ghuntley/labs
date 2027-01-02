@@ -40,49 +40,7 @@ export function fit(g, fov, width, dist) {
 export const narrow = g => (g.aspect || 16 / 9) < 1;
 // A shot placed relative to an actor: r right, u up, f forward.
 export const rel = (g, a, r, u, f, o = {}) => g.cam.shot({ pos: a.at(r, u, f), look: a, fov: 40, ...o });
-// How badly walls and other actors spoil the view from pos to a's eyes. 0 is clear.
-function blocked(g, a, pos, skip) {
-  const e = a.eye, d = [e[0] - pos[0], e[1] - pos[1], e[2] - pos[2]], L = Math.hypot(...d) || 1;
-  let cost = g.world.ray(e, d.map(v => -v / L), L + 0.25, 'cam') ? 3 : 0;
-  for (const b of g.actors.values()) {
-    if (b === a || b === skip || !b.visible || b.mount?.on === a || a.mount?.on === b) continue;
-    const be = b.eye, quad = b.rig === 'quad', r = Math.max(0.3, b.radius * (quad ? 1.2 : 1.6)), top = be[1] + b.height * 0.15;
-    const pts = quad ? [be, b.pos] : [be]; let worst = 0;
-    for (let i = 0; i < 20; i++) {
-      const u = i / 20, x = pos[0] + d[0] * u, y = pos[1] + d[1] * u, z = pos[2] + d[2] * u;
-      if (y < b.pos[1] - 0.2 || y > top) continue;
-      // Near the lens a bystander fills the frame even when off the centre line.
-      const reach = r + (1 - u) * 0.35;
-      for (const q of pts) { const gap = Math.hypot(x - q[0], z - q[2]); if (gap < reach) worst = Math.max(worst, (1 - gap / reach) * (2 - u)); }
-    }
-    cost += worst;
-  }
-  return cost;
-}
-const DIST = { ecu: 0.6, close: 1.15, medium: 2.3, full: 4.6, wide: 9, low: 2.8, high: 3.8 };
-// g.cam.frame, swinging round the subject to the clearest angle.
-export function frame(g, a, kind = 'medium', o = {}) {
-  const b = o.from ? g.actor(o.from) : null, eye = a.eye, yaw = b ? yawTo(a.pos, b.pos) : a.yaw;
-  const k = clamp(a.frameScale || a.data.frame || (a.rig === 'quad' ? a.height / 1.5 : a.height / 1.8), 0.22, 30);
-  const side = o.side ?? 1;
-  if ((kind === 'ots' || kind === 'two') && b) {
-    const span = Math.max(Math.hypot(...eye.map((v, i) => v - b.eye[i])), a.height * 0.6, b.height * 0.6);
-    const ots = kind === 'ots' && Math.abs(b.eye[1] - eye[1]) < 1.2;
-    const at = s => {
-      if (ots) { const kb = clamp(b.height / 1.8, 0.4, 20), p = offset(b.pos, yawTo(b.pos, a.pos), Math.max(0.55 * kb, b.radius + 0.3) * s, 0, -1.3 * kb); p[1] = b.eye[1] + 0.1 * kb; return p; }
-      return offset(mix(eye, b.eye, 0.5), yaw + (Math.PI / 2) * s, 0, 0.1 * k, Math.max(1.2, span * 1.9));
-    };
-    for (const s of [side, -side]) if (!blocked(g, a, at(s), ots ? b : null)) return g.cam.frame(a, kind, { ...o, side: s });
-    kind = 'medium';
-  } else if (kind === 'ots' || kind === 'two') kind = 'medium';
-  const dist = (DIST[kind] || 2.3) * k * (o.zoom ?? 1), base = o.angle ?? 0.45 * side, lift = kind === 'low' ? -0.9 : kind === 'high' ? 1.8 : 0;
-  let best = base, low = Infinity;
-  [base, -base, base + 0.35 * side, -base - 0.35 * side, 0.2 * side, -0.2 * side, 1.1 * side, -1.1 * side].forEach((an, i) => {
-    if (low === 0) return; const c = blocked(g, a, offset(eye, yaw + an, 0, lift * k, dist)); const v = c ? c + i * 0.05 : 0;
-    if (v < low) { low = v; best = an; }
-  });
-  return g.cam.frame(a, kind, best === base ? o : { ...o, angle: best });
-}
+export const frame = (g, a, kind = 'medium', o = {}) => g.cam.frame(a, kind, o);
 // Speak one line on a chosen framing.
 export async function line(g, id, kind = 'medium', o = {}) {
   const l = g.lineDef(id), a = g.speaker(l, o);

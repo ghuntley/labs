@@ -40,7 +40,7 @@ export function createLibrary(R, o = {}) {
   const split = s => { const i = s.indexOf('/'); return [s.slice(0, i), s.slice(i + 1)]; };
 
   const lib = {
-    R, level, sockets: o.sockets, minLod: level === 0 ? 2 : level === 1 ? 1 : 0, lodBias: [1, 0.8, 1, 1.25, 1.6][level] ?? 1, tex, base,
+    R, level, common: () => loadCommon(), sockets: o.sockets, minLod: level === 0 ? 2 : level === 1 ? 1 : 0, lodBias: [1, 0.8, 1, 1.25, 1.6][level] ?? 1, tex, base,
     material(g, U, def, fur) {
       let m;
       if (g.kind === 'body' || g.kind === 'face') {

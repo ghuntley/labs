@@ -1,13 +1,11 @@
 // Camera in the simulation, so scripted shots behave the same in tests and on screen.
 import { TUNE } from './tuning.js';
-import { clamp, damp, damp3, dampAngle, lerp, mix, dist, sub, norm, along, offset, yawTo, smooth, spline, EASE } from './math.js';
-
-// distance, look drop, fov, angle — for a 1.8 m subject
-const FRAMES = { ecu: [0.6, 0, 28, 0.2], close: [1.15, -0.06, 32, 0.35], medium: [2.3, -0.32, 38, 0.45], full: [4.6, -0.75, 40, 0.45], wide: [9, -0.6, 50, 0.55], low: [2.8, -0.3, 42, 0.45], high: [3.8, -0.5, 42, 0.45] };
+import { frame, drift } from './director.js';
+import { clamp, damp, damp3, dampAngle, lerp, mix, dist, sub, norm, along, offset, smooth, spline, EASE } from './math.js';
 
 export class Camera {
   constructor(g) { this.g = g; Object.assign(this, { pos: [0, 2, -5], look: [0, 1.5, 0], fov: TUNE.camFovDeg, roll: 0, focus: 5, blur: 0, yaw: 0, pitch: TUNE.camPitchRest, cuts: 0 }); this.reset(); }
-  reset() { Object.assign(this, { mode: 'follow', target: null, opts: {}, shotState: null, custom: null, blendState: null, pivot: null, trauma: 0, shake: [0, 0, 0], sway: 0, assist: null, zoom: 1, idleLook: 9, dist: TUNE.camDistM }); }
+  reset() { Object.assign(this, { mode: 'follow', target: null, opts: {}, shotState: null, custom: null, blendState: null, pivot: null, trauma: 0, shake: [0, 0, 0], sway: 0, assist: null, zoom: 1, idleLook: 9, dist: TUNE.camDistM, director: null }); }
   get forward() { return norm(sub(this.look, this.pos)); }
   cut(sec = 0) { if (sec > 0) this.blendState = { pos: [...this.pos], look: [...this.look], fov: this.fov, roll: this.roll, t: 0, dur: sec }; else { this.blendState = null; this.cuts++; } }
   point(t, up) { const w = this.g.locate(t); if (w.actor && up === undefined) return w.actor.chest.map((v, i) => (i === 1 ? lerp(v, w.actor.eye[1], 0.6) : v)); return [w.pos[0], w.pos[1] + (up || 0), w.pos[2]]; }
@@ -42,36 +40,7 @@ export class Camera {
     return p;
   }
   // Frame a character: ecu close medium full wide low high ots two. { from, side, angle, zoom, dur, push, blend, fov }
-  frame(subject, kind = 'medium', o = {}) {
-    const a = this.g.actor(subject); if (!a) return this.g.promise(r => r(false));
-    const b = o.from ? this.g.actor(o.from) : null, eye = a.eye, side = o.side ?? 1;
-    const k = clamp(a.frameScale || a.data.frame || (a.rig === 'quad' ? a.height / 1.5 : a.height / 1.8), 0.22, 30);
-    const yaw = b ? yawTo(a.pos, b.pos) : a.yaw;
-    let pos, look, fov, faces = [a], as = kind;
-    if (kind === 'ots' && b && Math.abs(b.eye[1] - eye[1]) < 1.2) {
-      const kb = clamp(b.height / 1.8, 0.4, 20), y2 = yawTo(b.pos, a.pos);
-      pos = offset(b.pos, y2, Math.max(0.55 * kb, b.radius + 0.3) * side, 0, -1.3 * kb); pos[1] = b.eye[1] + 0.1 * kb;
-      look = [eye[0], eye[1] - 0.12 * k, eye[2]]; fov = clamp((100 * k) / Math.max(0.5, dist(pos, look)), 22, 45);
-    } else if ((kind === 'two' || kind === 'ots') && b) {
-      const mid = mix(eye, b.eye, 0.5), span = Math.max(dist(eye, b.eye), a.height * 0.6, b.height * 0.6);
-      look = [mid[0], mid[1] - 0.15 * Math.max(a.height, b.height), mid[2]]; faces = [a, b]; as = 'two';
-      pos = offset(look, yaw + (Math.PI / 2) * side, 0, 0.1 * k, Math.max(1.2, span * 1.9)); fov = 40;
-    } else {
-      const [d, dy, f, an] = FRAMES[kind] || FRAMES.medium;
-      look = [eye[0], eye[1] + dy * k, eye[2]];
-      let ang = o.angle ?? an * side;
-      // Swing wide of a partner who stands between the subject and the lens.
-      if (b && o.angle === undefined && !a.mount && !b.mount) {
-        const gap = Math.hypot(b.pos[0] - a.pos[0], b.pos[2] - a.pos[2]), clear = (b.radius || 0.35) + 0.35 * k;
-        if (gap < d * k * (o.zoom ?? 1) + clear) ang = side * Math.max(an, Math.min(1.25, Math.asin(Math.min(1, clear / Math.max(gap, 0.01)))));
-      }
-      pos = offset(look, yaw + ang, 0, (kind === 'low' ? -0.9 : kind === 'high' ? 1.8 : 0.03) * k, d * k * (o.zoom ?? 1)); fov = f;
-    }
-    const dir = sub(pos, look), l = Math.hypot(...dir), n = norm(dir), hit = o.noclip ? null : this.g.world.ray(look, n, l, 'cam');
-    if (hit) pos = along(look, n, Math.max(0.3 * k, hit.t - 0.15));
-    const push = o.push ?? (o.dur ? 0.08 : 0);
-    return this.shot({ pos, look, fov: o.fov ?? fov, dur: o.dur, blend: o.blend, blur: o.blur ?? (kind === 'wide' || kind === 'full' ? 0.2 : 0.6), to: push ? { pos: mix(pos, look, push) } : undefined, track: o.track, subject: a, faces: o.fit === false ? [] : faces, kind: as, ease: 'linear' });
-  }
+  frame(subject, kind = 'medium', o = {}) { return frame(this.g, subject, kind, o); }
   orbit(subject, o = {}) {
     this.endShot(); const w = this.g.locate(subject), base = o.abs ? 0 : w.yaw || 0, h = w.actor?.height || 1.8;
     this.mode = 'orbit'; this.custom = null; this.blur = o.blur ?? 0.3; this.focusAt = undefined; this.cut(o.blend ?? 0);
@@ -108,13 +77,13 @@ export class Camera {
         fov = rdt ? damp(this.fov, this.baseFov ?? TUNE.camFovDeg, 6, rdt) : this.baseFov ?? TUNE.camFovDeg;
       }
     } else if (this.mode === 'shot' && this.shotState) {
-      const s = this.shotState; s.t += rdt; const u = s.dur ? s.ease(clamp(s.t / s.dur)) : 1;
+      const s = this.shotState; s.t += rdt; if (s.drift && rdt) drift(s, rdt); const u = s.dur ? s.ease(clamp(s.t / s.dur)) : 1;
       pos = s.path ? spline(s.path, u) : mix(s.A.pos, s.B.pos, u); look = mix(s.A.look, s.B.look, u); fov = lerp(s.A.fov, s.B.fov, u); roll = lerp(s.A.roll, s.B.roll, u);
       if (s.attach && s.rel) pos = offset(s.attach.pos, s.attach.yaw || 0, ...s.rel);
       if (s.track) { const tp = this.point(s.track, s.trackUp); look = s.sm && rdt ? damp3(s.sm, tp, 8, rdt) : tp; s.sm = look; }
       this.finish(s);
     } else if (this.mode === 'orbit' && this.shotState) {
-      const s = this.shotState; s.t += rdt; const u = s.ease(clamp(s.t / s.dur)), c = s.w.actor ? s.w.actor.pos : s.w.thing ? s.w.thing.pos : s.w.pos;
+      const s = this.shotState; s.t += rdt; if (s.drift && rdt) drift(s, rdt); const u = s.ease(clamp(s.t / s.dur)), c = s.w.actor ? s.w.actor.pos : s.w.thing ? s.w.thing.pos : s.w.pos;
       const an = lerp(s.a0, s.a1, u), r = lerp(s.r0, s.r1, u);
       pos = [c[0] + Math.sin(an) * r, c[1] + lerp(s.h0, s.h1, u), c[2] + Math.cos(an) * r]; look = [c[0], c[1] + s.up, c[2]]; fov = s.fov; roll = 0;
       this.finish(s);

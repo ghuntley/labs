@@ -192,7 +192,7 @@ input[type=range]{width:min(46%,240px);height:44px;accent-color:var(--leaf2);fon
   .party:has(.social:not([hidden])) .net{display:none}
   .tc{top:calc(var(--tlh,150px) + var(--st));width:90vw}
   .bc,body[data-device=touch] .bc,body[data-device=touch] #hud:is(.cine,.choosing) .bc{width:92vw}
-  body[data-device=touch] #hud:not(.cine) .bc{bottom:calc(var(--padh,200px) + var(--sb))}
+  body[data-device=touch] #hud:not(.cine) .bc{bottom:max(var(--padh,200px),calc(18px + var(--sb)))}
   .sub{font-size:1.05em;padding:6px 12px}.bc{gap:6px}.banner b{font-size:1.5em}
   body[data-device=touch] #hud:not(.cine) .bc:has(.sub:not([hidden])) .hint,body[data-device=touch] #hud:not(.cine) .bc:has(.sub:not([hidden])) .caption{display:none}
   .tc:has(.banner.on) .toast{display:none}
@@ -217,6 +217,29 @@ input[type=range]{width:min(46%,240px);height:44px;accent-color:var(--leaf2);fon
   .screen{padding-top:calc(10px + var(--st));padding-bottom:calc(10px + var(--sb))}
   .page{padding:14px 20px;gap:6px;width:min(560px,100%)}.page h2{font-size:1.5em}#rstars{font-size:2em}#rscore{font-size:1.8em}
   #game dialog header{padding:6px 10px 6px 18px}
+}
+/* Narrow phones: keep the fifth button off the stick. */
+@media (max-aspect-ratio:21/20) and (max-width:440px){
+  .stick{left:calc(72px + var(--sl));top:calc(100% - 84px - var(--sb));width:108px;height:108px;margin:-54px}.stick i{left:29px;top:29px;width:46px;height:46px}
+  .btns{right:calc(10px + var(--sr));bottom:calc(12px + var(--sb));width:200px;height:150px}
+  .btns button{width:58px;height:58px;font-size:12px}
+  .btns .b0{right:0;bottom:4px;width:74px;height:74px;font-size:14px}.btns .b1{right:82px;bottom:0}.btns .b2{right:8px;bottom:86px}.btns .b3{right:76px;bottom:68px}.btns .b4{right:146px;bottom:22px}.btns .b5{right:140px;bottom:88px}
+}
+/* Short phones held upright. */
+@media (max-aspect-ratio:21/20) and (max-height:740px){
+  body{font-size:calc(14px*var(--ts))}
+  .stick{left:calc(66px + var(--sl));top:calc(100% - 70px - var(--sb));width:100px;height:100px;margin:-50px}.stick i{left:27px;top:27px;width:42px;height:42px}
+  .btns{right:calc(8px + var(--sr));bottom:calc(10px + var(--sb));width:196px;height:124px}
+  .btns button{width:56px;height:56px;font-size:12px}
+  .btns .b0{right:0;bottom:0;width:66px;height:66px;font-size:13px}.btns .b1{right:72px;bottom:0}.btns .b2{right:5px;bottom:70px}.btns .b3{right:72px;bottom:62px}.btns .b4{right:134px;bottom:0}.btns .b5{right:134px;bottom:62px}
+  .tl{top:calc(58px + var(--st));display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px}.goal{flex:0 1 auto}.goal:empty,.combo:empty{display:none}.vitals{margin-top:0;width:170px}.combo{font-size:1.15em}
+  .goal:not(:empty),.toast:not(:empty),.hint:not(:empty),.caption:not(:empty),.timer:not(:empty){padding:4px 11px}
+  .tc{gap:4px}.banner b{font-size:1.2em}.banner span{font-size:.9em}
+  .tc:has(.banner.on):has(:is(.timer:not(:empty),.meter:not([hidden]),.boss:not([hidden]))) .banner span{display:none}
+  .sub{font-size:1em;line-height:1.28;padding:4px 10px}.bc{gap:4px}
+  .timing{padding:5px 14px 7px;font-size:1em}.track{margin-top:4px;height:10px}
+  body[data-device=touch] #hud:not(.cine) .bc:has(:is(.prompt,.timing):not([hidden])) .caption{display:none}
+  body[data-device=touch] #hud:not(.cine) .bc:has(.prompt:not([hidden])) .hint{display:none}
 }
 body.calm *,body.calm *::after{animation-duration:.01s!important;animation-iteration-count:1!important;transition:none!important}
 @keyframes fadein{from{opacity:0}}

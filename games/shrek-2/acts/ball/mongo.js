@@ -109,7 +109,7 @@ export default {
         const m = npc(g, 'mongo', [0, 0, -31, S], { mode: 'fixed', size: 0.42 });
         K.slide(g, m, [0, 0, -23.5], 3); g.tween(3, u => m.resize(lerp(0.42, 0.52, u)));
         g.music('rampage', { level: 0.8 });
-        shot(g, [0.5, 0.35, -21.2], gi, { fov: 40 }); gi.turn(S, true); gi.play('cheer');
+        gi.turn(1.9, true); shot(g, gi.at(0.45, 0.35, 1), gi, { fov: 40 }); gi.play('cheer');
         await say(g, 'bake.5');
         shot(g, [6, 1.5, -11], [0, 6.5, -23.5], { fov: 62 }); m.play('roar'); g.sound('roar_giant'); g.shake(0.8); await g.wait(1.8);
         await g.fadeOut(0.4);

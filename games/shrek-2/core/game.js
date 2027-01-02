@@ -444,7 +444,7 @@ export class Game {
       else if (kind === 'mash') { if (hit) q.p += 1 / need; if ((this.opts.autoMash || this.input.assist) && this.input.down[action]) q.p += rdt * 0.8; q.p = clamp(q.p - rdt * 0.06); if (q.p >= 0.97) return { value: t.t < win * 0.6 ? 'perfect' : 'good' }; }
       else { q.p = clamp(q.p + (this.input.down[action] ? rdt / (o.hold ?? TUNE.promptHoldSec) : -rdt)); if (q.p >= 1) return { value: 'good' }; }
       return t.t >= win ? { value: this.difficulty === 0 && o.retry !== false ? 'good' : 'miss' } : false;
-    }, { real: true, kind: 'timing', bot: (i, t) => { if (kind === 'hold') i.press(action); else if (kind === 'mash') { const k = Math.floor(t.t * 12); if (k !== t.k) { t.k = k; i.tap(action); } } else if (t.t >= win * 0.6) i.tap(action); },
+    }, { real: true, kind: 'timing', init: t => { this.tasks.splice(this.tasks.indexOf(t), 1); this.tasks.unshift(t); }, bot: (i, t) => { if (kind === 'hold') i.press(action); else if (kind === 'mash') { const k = Math.floor(t.t * 12); if (k !== t.k) { t.k = k; i.tap(action); } } else if (t.t >= win * 0.6) i.tap(action); },
       end: () => { this.ui.timing = null; this.input.release(action); if (o.slow) this.slowmo(1); } })
       .then(r => {
         if (r === 'miss') { this.feat(0); this.sound('prompt_miss'); o.onMiss?.(this); if (o.fail) return this.fail(o.fail); return o.retry === false ? r : this.timing(o); }
@@ -501,9 +501,12 @@ export class Game {
     if (this.state === 'play') { this.stats.time += rdt; this.sceneT += rdt; }
     this.post.slow = damp(this.post.slow, clamp(1 - this.timeScale), 8, rdt);
     for (const k in this.postGoal) { const v = damp(this.post[k], this.postGoal[k], k === 'flash' ? 6 : 4, rdt); if (Math.abs(v - this.postGoal[k]) < 0.003) { this.post[k] = this.postGoal[k]; delete this.postGoal[k]; } else this.post[k] = v; }
+    // A prompt on screen owns its button; moving and fighting must not swallow the press.
+    const kept = this.free ? this.claim() : null;
     this.play?.update(dt, rdt);
     for (const a of [...this.actors.values()]) if (!a.gone && !a.mount) a.update(dt);
     for (const a of this.actors.values()) if (a.mount) a.update(dt);
+    if (kept) for (const k of kept) this.input.pressed[k] = true;
     for (const a of this.peers.values()) a.update(rdt);
     this.collect(dt);
     const gen = this.gen; let spoke = false;
@@ -524,6 +527,15 @@ export class Game {
     if (this.hintT > 0 && (this.hintT -= rdt) <= 0) u.hint = '';
     if (u.goal && this.free && this.lateHint && this.opts.hints !== false && (this.goalT += rdt) > TUNE.hintDelaySec) { this.hint(this.lateHint, 7); this.goalT = 0; }
     this.cam.update(dt, rdt); this.input.end(rdt);
+  }
+  claim() {
+    const u = this.ui, P = this.input.pressed; let kept = null;
+    const keep = k => { if (k && P[k]) { P[k] = false; (kept ||= []).push(k); } };
+    if (u.timing) { keep(u.timing.action); if (u.timing.action === 'act') keep('use'); }
+    if (u.prompt) keep(u.prompt.action);
+    // Free-roaming minigames keep jumping and dodging, but their action button is theirs.
+    if (u.game && u.buttons) for (const k of u.buttons) if (k === 'act' || k === 'special') keep(k);
+    return kept;
   }
   collect(dt) {
     const a = this.body(); if (!a || !this.pickups.length) return;

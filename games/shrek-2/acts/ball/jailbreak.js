@@ -24,8 +24,8 @@ function freed(g, hero = HERO) {
 const CELLCAM = { pos: [0.5, 3.2, 3.5], look: [0, 3.4, -4], fov: 55 };
 const HANG = {
   shrek: [{ pos: [0.7, 3.9, -1.6], look: [0, 3.8, -4.1], fov: 36 }, { pos: [-0.8, 3.7, -1.2], look: [0, 3.6, -4.1], fov: 42 }],
-  donkey: { pos: [-0.6, 4.2, -0.6], look: [-2.1, 4.1, -3.1], fov: 44 },
-  puss: { pos: [1.7, 4.0, -2.9], look: [2.2, 3.9, -4.2], fov: 34 },
+  donkey: { pos: [-1.7, 4.3, -1.0], look: [-2.6, 4.1, -3.9], fov: 40 },
+  puss: { pos: [1.75, 4.05, -2.6], look: [2.2, 3.95, -4.2], fov: 36 },
 };
 function roofGang(g, o = {}) {
   const at = (x, z) => [x, ROOF, z, K.yawTo([x, 0, z], [0, 0, 0])];
@@ -202,7 +202,7 @@ export default {
       gi.roll = 0; gi.speed = 0; gi.idle('idle'); await B.done(3);
       await g.cinema(async () => {
         await K.hop(g, gi, [lock[0], lock[1] + 0.5, lock[2] + 0.1], { dur: 0.4, height: 0.3, stay: true });
-        shot(g, [lock[0] - 0.8, lock[1] + 0.9, lock[2] + 1.6], up(lock, 0.4), { fov: 40 });
+        gi.turn([lock[0] - 0.8, 0, lock[2] + 1.2], true); shot(g, [lock[0] - 0.8, lock[1] + 0.9, lock[2] + 1.6], up(lock, 0.4), { fov: 40 });
         await say(g, 'free.1'); g.sound('unlock'); g.prop('lockbox').set({ state: 1 }); gi.hold(null);
       }, { keepCamera: true });
       await g.timing({ label: 'Turn the key!', window: 1.8 });
