@@ -21,7 +21,7 @@ Every entry in `VEHICLES`. The view drives them from the thing's fields:
 - The tiger watches whoever is nearest. `roar` and `swipe` aim at its gaze or facing target, else the nearest person, else the cutscene camera, and it swings its body round when that target is off to one side. A `fixed` tiger also turns to follow `actor.turn()`.
 - A tiger mounted in a car is fitted onto the back seat automatically, curled up across it or sitting up when mounted facing forward. With a passenger on the same bench it keeps to the free half.
 - Sockets: `head`, `mouth` (also `R` and `L`), `back`, `chest`.
-- The chicken walks, runs, pecks and flaps. The baby sits with his legs forward, or lets them hang when carried. He reclines in a `car_seat`.
+- The chicken walks, runs, pecks and flaps. The baby sits with his legs forward, or lets them hang bent from the carrier when carried. He reclines in a `car_seat`.
 - Human clip names such as `sneak`, `cheer` or `laugh` map onto creature clips (`CREATURE_ALIAS` in `clips.js`).
 
 ## Hand items

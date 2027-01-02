@@ -16,8 +16,8 @@ const KINDS = {
   chicken: { mod: chicken, coat: { fur: true, scatter: 0.4, trans: 0.15, scatterColor: '#fff0e0', sheen: 0.4, spec: 0.5, bump: 0.8, rim: 0.7 }, eye: {},
     mats: { feather: (M, cr, f) => coatMat(M, 'chicken-feather', f.map.tex, f.nrm.tex, { fur: true, double: true, scatter: 0.5, trans: 0.4, scatterColor: '#fff0e0', spec: 0.4, bump: 0.6, rim: 0.5 }) },
     sockets: { head: ['head', [0, 0.05, 0.02]], R: ['head', [0, 0, 0.08]], L: ['head', [0, 0, 0.08]], mouth: ['head', [0, 0, 0.08]], back: ['body', [0, 0.08, 0]], chest: ['body', [0, 0, 0.12]] } },
-  baby: { mod: baby, coat: { skin: true, scatter: 0.55, trans: 0.1, scatterColor: '#ff8060', spec: 0.5, bump: 0.6, rim: 0.5 },
-    eye: { iris: '#7a5236', iris2: '#3a2416', white: '#e6e0da', size: 0.55, open: 2, glow: 0.15 },
+  baby: { mod: baby, coat: { skin: true, scatter: 0.8, trans: 0.15, scatterColor: '#ff7050', spec: 0.35, bump: 0.6, rim: 0.6 },
+    eye: { iris: '#8a5c3c', iris2: '#3e2618', white: '#f0e6de', size: 0.6, open: 2, glow: 0.45, glint: 1.6 },
     sockets: { head: ['head', [0, 0.1, 0]], R: ['handR', [0, -0.02, 0.02]], L: ['handL', [0, -0.02, 0.02]], chest: ['chest', [0, 0, 0.08]], back: ['chest', [0, 0, -0.06]] } },
 };
 
