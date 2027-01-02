@@ -81,6 +81,75 @@ function stunt(src, a, b, m, o = {}) {
 }
 def('cartwheel', m => stunt('c49_06', 1.1, 3.2, m, { dist: 2.6, to: solve(G), fout: 0.12 }), { noik: 1, fade: 0.06, cancel: 0.75 });
 
+// Aerial cartwheel for stunts a script carries along +Z: no hand touches the floor.
+// The chest turns to +X, the right side leads, and the body wheels once about the X axis.
+// The carrier moves at a steady pace, so planted feet slide back under the body.
+function aerial(m) {
+  const D = 0.9, V = 3.6 / D, T0 = 0.13, T1 = 0.74, R = Math.PI / 180;
+  // smooth track through [t, ...values]
+  const track = keys => t => {
+    const n = keys.length; if (t <= keys[0][0]) return keys[0].slice(1); if (t >= keys[n - 1][0]) return keys[n - 1].slice(1);
+    let i = 0; while (keys[i + 1][0] < t) i++;
+    const A = keys[i], Z = keys[i + 1], P0 = keys[Math.max(0, i - 1)], P3 = keys[Math.min(n - 1, i + 2)], h = Z[0] - A[0], u = (t - A[0]) / h;
+    return A.slice(1).map((a, j) => {
+      const k = j + 1, b = Z[k];
+      const tan = (p, c, q) => { const s0 = (c[k] - p[k]) / ((c[0] - p[0]) || 1), s1 = (q[k] - c[k]) / ((q[0] - c[0]) || 1); return s0 * s1 <= 0 ? 0 : (s0 + s1) / 2; };
+      const ma = tan(P0, A, Z) * h, mb = tan(A, Z, P3) * h, u2 = u * u, u3 = u2 * u;
+      return (2 * u3 - 3 * u2 + 1) * a + (u3 - 2 * u2 + u) * ma + (-2 * u3 + 3 * u2) * b + (u3 - u2) * mb;
+    });
+  };
+  // wheel angle: gathers speed off the floor and carries through the landing
+  const wheel = t => {
+    if (t < T0) return 38 * (t / T0) ** 1.6;
+    if (t < T1) { const u = (t - T0) / (T1 - T0); return 38 + 292 * (u + 0.035 * Math.sin(u * Math.PI * 2) * -1); }
+    const u = (t - T1) / (D - T1); return 330 + 30 * (1 - (1 - u) ** 2.4);
+  };
+  const yaw = track([[0, 15], [T0, 62], [0.3, 84], [0.6, 88], [T1, 80], [D, 35]]);
+  const lean = track([[0, 14], [T0, 8], [0.4, -4], [T1, 10], [0.82, 22], [D, 12]]);
+  const height = t => {
+    if (t < T0) return lerp(0.84, 0.96, smooth(t / T0)) - 0.06 * Math.sin(Math.PI * t / T0);
+    if (t < T1) { const u = (t - T0) / (T1 - T0); return lerp(0.96, 0.9, u) + 0.3 * 4 * u * (1 - u); }
+    const u = (t - T1) / (D - T1); return u < 0.45 ? lerp(0.9, 0.74, 1 - (1 - u / 0.45) ** 2) : lerp(0.74, 0.86, smooth((u - 0.45) / 0.55));
+  };
+  const spine = track([[0, 12, 0, 0], [T0, 6, 10, -10], [0.3, 4, 0, -8], [0.45, 2, 0, 0], [0.6, 6, 0, 10], [T1, 12, 5, 8], [0.82, 16, 0, 0], [D, 10, -10, 0]]);
+  const head = track([[0, -8, -10, 0], [T0, 0, -30, -10], [0.35, 10, 0, -12], [0.55, 12, 0, 10], [T1, 0, 10, 14], [D, -10, -25, 0]]);
+  // legs in the body's frame: [out, down, forward] of the ankle from the hip joint. Right leg pushes off, left leg swings through and lands.
+  const legR = track([[0, 0.12, 0.72, 0.3], [T0, 0.0, 0.82, 0.0], [0.24, -0.12, 0.8, 0.0], [0.36, 0.3, 0.76, 0.02], [0.46, 0.55, 0.62, 0.03], [0.6, 0.66, 0.5, 0.05], [T1, 0.62, 0.5, 0.1], [0.82, 0.4, 0.55, 0.1], [D, 0.15, 0.74, -0.12]]);
+  const legL = track([[0, 0.1, 0.7, -0.3], [T0, 0.5, 0.6, -0.1], [0.28, 0.68, 0.48, 0], [0.44, 0.58, 0.6, 0.03], [0.6, 0.42, 0.72, 0.06], [T1, 0.3, 0.78, 0.08], [0.82, 0.05, 0.66, 0.12], [D, 0.12, 0.74, 0.2]]);
+  // arms in chest space, wrist offsets from each shoulder [out, up, forward]
+  const armR = track([[0, 0.1, -0.2, 0.42], [T0, 0.4, 0.22, 0.25], [0.3, 0.3, 0.05, 0.44], [0.5, 0.22, 0.0, 0.48], [T1, 0.3, 0.0, 0.42], [D, 0.12, -0.08, 0.48]]);
+  const armL = track([[0, 0.15, -0.25, 0.35], [T0, 0.42, 0.1, 0.2], [0.3, 0.46, 0.2, 0.18], [0.5, 0.48, 0.12, 0.2], [T1, 0.45, 0.05, 0.25], [D, 0.2, -0.1, 0.45]]);
+  const s = gen(D, t => {
+    const th = wheel(t) * R, y = yaw(t)[0] * R, ln = lean(t)[0] * R, hy = height(t);
+    const q = Q.mul(Q.x(th), Q.mul(Q.y(y), Q.x(ln)));
+    // wheel about the middle of the body
+    const c = [0, 0.12, 0], hip = sub([0, hy + 0.12, 0], Q.rot(q, c));
+    const air = smooth((t - T0) / 0.08) * (1 - smooth((t - T1 + 0.08) / 0.08));
+    const foot = (g, [o, d, f], side) => {
+      let at = add(hip, Q.rot(q, [g * (0.095 + o), -0.04 - d, f]));
+      // feet on the floor travel back with the ground
+      const plant = side ? 1 - smooth((t - T0 + 0.03) / 0.08) : smooth((t - T1 + 0.06) / 0.07) * (1 - smooth((t - 0.84) / 0.06));
+      if (plant > 0) {
+        const z = side ? 0.3 - V * t : 0.32 - V * (t - T1);
+        const gp = [side ? -0.08 : 0.1, 0.1 + (side ? 0.06 * smooth(t / T0) : 0), z];
+        at = mix(at, gp, plant);
+      }
+      at[1] = Math.max(at[1], 0.1);
+      const knee = Q.rot(q, [g * 0.25, 0.25, 1]);
+      return { at, air: true, pole: knee, ank: [lerp(side ? 30 : 5, 45, air), 0, 0] };
+    };
+    const hand = (g, [o, u, f], aim) => {
+      const at = [g * (0.19 + o), 1.46 + u, -0.01 + f], d = mix([g * o, u, f], [g * 0.1, 0, 1], aim);
+      return { at, sp: 'c', dir: d, palm: [-g, -0.2, 0.2 * (1 - aim)], pole: [g * 0.7, -1, -0.3], f: 'trigger' };
+    };
+    const aim = smooth((t - 0.12) / 0.15);
+    return solve(P(AIRB, { hip, rotQ: q, spine: spine(t), head: head(t), ch: { look: 0 },
+      fL: foot(1, legL(t), 0), fR: foot(-1, legR(t), 1), L: hand(1, armL(t), aim * 0.6), R: hand(-1, armR(t), aim) }));
+  }, 60);
+  return s.retime(m.dur, 60).floor(-0.01);
+}
+variant('cartwheel_air', aerial, { dur: 0.9, noik: 1, air: 1, fade: 0.06, face: 'focus' });
+
 // Backflip, keyed so the tuck and the landing read cleanly.
 const FLIP0 = st({ hip: [0, 0.74, -0.05], rot: [18, 0, 0], spine: [12, 0, 0], ...sym(H([0.3, 1.02, -0.15], { f: 'loose', pole: [0.8, -0.3, -0.6] })), ...legs({ at: [0.15, 0, 0], yaw: 8 }) });
 const flipAt = (a, y, o = {}) => fly({ ...TUCK, hip: [0, y, 0], rot: [a, 0, 0], ...o });
@@ -473,6 +542,21 @@ def('burst_out', m => {
   const settle = st({ look: [0, 0.6, 1.5], lookW: 0.8, ...sym(H([0.3, 0.98, 0.12], { f: 'open' })) }, CALM);
   return K(m, [[0, curl], [0.18, BO, 'snap'], [0.8, st({ spine: [-14, 0, 0], head: [-22, 0, 0], ch: { mouth: 0.2 } }, BO)], [1.4, settle], [m.dur, CALM]], NOLAG);
 }, { face: 'effort', fade: 0.05 });
+// Held open while light tears a body apart from inside: arms flung wide, chest driven forward,
+// head only a little back. The runtime lays the tremor over this (anim/strain.js).
+const SPLAY = [0.12, 0.14, 0.12, 0.16, 0.2, 1, 0.25];
+const TORN = st({ hip: [0, 0.95, 0.05], rot: [8, 0, 0], spine: [-24, 0, 0], look: null, lookW: 0, head: [6, 0, 0], sh: [6, -18, 6, -18], ch: { look: 0, mouth: 0.75, face: 1 },
+  L: W([0.73, 1.34, -0.1], { f: SPLAY, dir: [1, -0.1, -0.2], palm: [0.2, -0.5, 1], pole: [0, -1, -0.5], lim: 1.6 }),
+  R: W([-0.73, 1.38, -0.08], { f: SPLAY, dir: [-1, -0.06, -0.2], palm: [-0.2, -0.5, 1], pole: [0, -1, -0.5], lim: 1.6 }),
+  fL: { at: [0.2, 0, 0.06], yaw: 14 }, fR: { at: [-0.2, 0, -0.06], yaw: -14 } });
+variant('torn', m => live(m.dur, TORN, (s, u) => {
+  const a = S(u), b = S(u, 2, 0.2), c = S(u, 1, 0.4);
+  s.spine = add(s.spine, [-2.5 * a, 2 * c, 1.2 * b]); s.head = add(s.head, [1.5 * a - 1 * b, 3 * c, 2 * b]);
+  s.hip = add(s.hip, [0.006 * c, 0.004 * a, 0.008 * a]);
+  s.sh = [6 + 2 * a, -18 - 3 * a, 6 + 2 * b, -18 - 3 * a];
+  nudge(s.L, [0, 0.025 * a + 0.01 * b, -0.02 * a]); nudge(s.R, [0, 0.02 * a - 0.012 * b, -0.02 * a]);
+  s.ch.mouth = 0.7 + 0.15 * b;
+}, { fps: 20, life: 0 }), { dur: 2, loop: true, face: 'rage', full: 1 });
 // Takeoff: gather, look up, launch.
 const LAUNCH = fly({ hip: [0, 1.05, 0], rot: [0, 0, 0], spine: [-5, 0, 0], head: [-35, 0, 0], R: arm([-0.15, 2.0, 0.1], { f: 'fist', pole: [-1, 0, 0] }), L: arm([0.27, 0.95, 0.0], { f: 'fist' }),
   fL: leg([0.1, 0.12, -0.03], { pitch: 70 }), fR: leg([-0.12, 0.3, 0.1], { pitch: 60 }) });

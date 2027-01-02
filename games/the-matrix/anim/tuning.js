@@ -4,13 +4,14 @@ export const TUNE = {
   footIK: true, footLock: true, handIK: true, lookAt: true, breathing: true, lean: true, fidgets: true,
   autoGestures: true, autoStance: true, autoAir: true, flinch: true, ragdoll: true, deathPhysics: true, turnSteps: true, throttle: true,
   autoPair: true, autoPhone: true, meet: true, liftComp: true, keepSeat: true, fitProps: true, contact: true,
-  variety: true, easeTurns: true, autoShift: true, bearing: true,
+  variety: true, easeTurns: true, autoShift: true, bearing: true, trueSpeed: true, strain: true, aerial: true, touch: true,
 
   // blending
   fadeSec: 0.15, fadeOutSec: 0.22, baseFadeSec: 0.3, strikeFadeSec: 0.07, hitFadeSec: 0.05, layerFadeSec: 0.35,
-  gestureInSec: 0.12, gestureOutSec: 0.25, postureMemorySec: 0.5, holdAfterHitSec: 0.04,
+  gestureInSec: 0.12, gestureOutSec: 0.25, lowerHandSec: 0.4, postureMemorySec: 0.5, postureMemoryM: 0.5, holdAfterHitSec: 0.04,
 
   // locomotion
+  trueSpeedAfterSec: 0.15, trueSpeedMaxMps: 12, haltMps: 1.5, setOffWarpRad: 0.6, pivotRadPerSec: 5, runStumbleMps: 3,
   moveStartMps: 0.15, moveStopMps: 0.08, speedDampK: 12, moveBlendSec: 0.18, dirDampK: 10,
   maxWarpRad: 0.9, strideMin: 0.7, leanPerAccel: 0.012, leanMaxRad: 0.16, turnLeanPerRad: 0.035, leanHalflifeSec: 0.12,
   stopDipM: 0.05, flyMps: 5, flyPitchMaxRad: 1.1, flyBankPerRad: 0.12, climbMps: 0.62, airDelaySec: 0.12, landMinMps: 5, landHardMps: 13,
@@ -36,7 +37,10 @@ export const TUNE = {
   paceJitter: 0.08, listenNodRad: 0.07, listenEverySec: 5, moodRad: 0.06,
 
   // partners
-  meetRangeM: 1.9, meetShiftMaxM: 0.45, pairShiftMaxM: 0.8, pairReleaseK: 7, holdShiftMaxM: 0.4, pointRangeM: 12,
+  meetRangeM: 1.9, meetShiftMaxM: 0.45, pairShiftMaxM: 0.8, pairReleaseK: 7, holdShiftMaxM: 0.4,
+  // fitting hands and faces to the other body
+  touchOutSec: 0.25, wristMaxRad: 1.0, hugShoulderRad: 0.3, kissReachM: 0.16, kissGapM: 0.03,
+  swapLeanM: 0.12, swapLeanRad: 0.35, swapStepM: 0.4, takeRangeM: 1.2,
 
   // strikes meeting their target
   contactInSec: 0.14, contactOutSec: 0.22, contactRangeM: 0.4, contactLungeM: 0.25, contactInK: 30, contactOutK: 12,
@@ -44,6 +48,11 @@ export const TUNE = {
   // impact
   impactLeadSec: 0.05, corpseSpreadRad: 0.5, turnEaseMinRad: 0.45, turnEaseSec: 0.14,
   flinchRad: 0.28, flinchFreq: 16, flinchZeta: 0.45, recoilM: 0.05, recoilRad: 0.35,
+
+  // a body cracking apart: where in the spread of `cracks` a convulsion gives way to the held pose
+  strainFrom: 0.45, strainFull: 0.9, strainFromFast: 0.1, strainFullFast: 0.5, strainInSec: 0.3, strainOutSec: 0.35, strainWideM: 0.55,
+  tremorRad: 0.03, tremorHz: 9,
+  aerialWallM: 2.4,
 
   // face
   faceInK: 9, faceOutK: 5, blinkEverySec: 3.6, blinkSec: 0.16, mouthK: 30,
