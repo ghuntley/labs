@@ -1,5 +1,5 @@
 """Builds the cast into games/blindsight/assets/people.
-  python build.py [kit] [names...]      (no names: everything)"""
+  python build.py [kit] [names...]      (no names: everything; CAST_ONLY=model,... limits the costumes)"""
 import sys, os, json, functools, glob
 import numpy as np, cv2
 from scipy import ndimage
@@ -44,7 +44,10 @@ def kit():
     # shared head maps: occlusion, scattering, thinness
     n = 1024; F = S.fields(n); C = head.zones(n); P = C['P']; ext = C['ext']
     ao = np.clip(1 - (1 - F['wide']) * 2.0, 0.25, 1) * np.clip(F['ao'], 0, 1) ** 0.7
-    ao = lerp(ao * (1 - 0.1 * C['socket']), 0.15, F['sock']); ao = lerp(0.8, ao, ss(0.0, 0.04, F['dneck']))
+    # the shade a broad source overhead leaves in sockets, under the nose and jaw
+    form = 0.5 + 0.5 * ss(0.05, 0.55, F['top'])
+    ao = ao * form * (1 - 0.12 * C['socket'])
+    ao = lerp(ao, 0.3, F['sock']); ao = lerp(0.6, ao, ss(0.0, 0.04, F['dneck']))
     sss = np.clip(0.5 * F['ears'] + 0.6 * F['nose'] + 0.5 * C['lips'] + 0.5 * C['cheek'], 0, 1)
     save(np.stack([ao, (0.3 + 0.7 * sss) * ext, S.thin_skin(n)], -1), 'headmap.webp', 92, 512)
     save(np.stack(S.wrinkle_canvas(), -1), 'wrinkle.webp', 88, 512)
@@ -54,7 +57,7 @@ def kit():
     # lashes and hair: r coverage, g shade, b per-strand random
     save(lash_tex(), 'lash.webp', 90)
     a = hair.atlas(1024)
-    save(np.stack([np.clip(a[..., 3] * 1.15, 0, 1), a[..., 0] * (0.6 + 0.4 * a[..., 1]), a[..., 2]], -1), 'hair.webp', 88)
+    save(a, 'hair.webp', 88)
     save(fabric(), 'fabric.webp', 90)
 
 
@@ -147,7 +150,8 @@ def build_head(name, r, hd):
     pk.q('lp', hd.to(lp), QS); pk.index('la', near); pk.q('lb', (ls - lp) * hd.k, 1 / 100000)
     if r.get('hair'):
         fn, o, hc = r['hair']; c = getattr(hair, fn)(hd.V, **o)
-        pk.meta['hair'] = dict(K=c['P'].shape[1], n=len(c['P']), col=lin(hexc(hc)), **r.get('hairx', {}))
+        hc = hexc(hc); hx = r.get('hairx', {})
+        pk.meta['hair'] = dict(K=c['P'].shape[1], n=len(c['P']), col=lin(hc), root=lin(hexc(hx['root']) if 'root' in hx else hc * 0.72), tip=lin(hexc(hx['tip']) if 'tip' in hx else np.minimum(hc * [1.18, 1.12, 1.05], 1)), vary=hx.get('vary', 1.0))
         pk.q('hp', hd.to(c['P']).reshape(-1, 3), 1 / 8000); pk.i8('hn', c['N'].reshape(-1, 3))
         pk.u8('hw', c['W'].reshape(-1, 1) / 0.06); pk.u8('hi', c['I'])
     pk.save(f'people/{name}_head.bin')
@@ -163,7 +167,7 @@ def bake(F, pieces, n, extra_occ=None):
         g.meta = {}; allg.append(g)
         pc.src = g.UV.copy()
     G_ = garment.merge(allg); src_uv = G_.UV.copy()
-    garment.pack_uv(G_, pad=0.006, scale_by_slot={i: pc.density for i, pc in enumerate(pieces)})
+    garment.pack_uv(G_, pad=0.004, scale_by_slot={i: pc.density for i, pc in enumerate(pieces)})
     c = wear.Canvas(wear.Piece(G_), F, n)
     flat = src_uv.reshape(-1, 2); c.src_uv = (flat.reshape(-1, 3, 2)[c.m.tid] * c.m.b[..., None]).sum(1)
     C = c.C; kind = np.zeros(len(c.P))
@@ -182,10 +186,10 @@ def bake(F, pieces, n, extra_occ=None):
         if pc.folds: s.folds(pc.folds, pc.seed)
         if pc.paint: pc.paint(s)
         c.col[k], c.rough[k], c.metal[k], c.h[k], c.shade[k] = s.col, s.rough, s.metal, s.h, s.shade
-    Hm = ndimage.gaussian_filter(c.img(c.h), 0.7)
+    Hm = ndimage.gaussian_filter(c.img(c.h), 0.6)
     nr = height_to_normal(Hm / c.texel, 1.0)[..., :2] * 2 - 1
     edge = ndimage.gaussian_filter(ndimage.binary_erosion(c.m.cov, iterations=2).astype(float), 1.2)
-    cav = Hm - ndimage.gaussian_filter(Hm, n / 80)
+    cav = Hm - ndimage.gaussian_filter(Hm, n / 100)
     sh = c.img(c.shade, 1.0) * np.clip(1 + cav / 0.004 * 0.18, 0.7, 1.15)
     nr = (nr + c.img(nxy)) * edge[..., None]
     col = np.clip(c.img(c.col) * sh[..., None], 0, 1)
@@ -247,14 +251,14 @@ def build_body(model, name, r, hd, spec):
     F = hd.F; res = spec['make'](F, hd)
     pieces, extra = (res, {}) if isinstance(res, list) else res
     glass = [p for p in pieces if p.kind == 'glass']; solid = [p for p in pieces if p.kind != 'glass']
-    hero = r.get('tier', 'hero') == 'hero'; n = spec.get('tex', 1024 if hero else 768)
+    hero = r.get('tier', 'hero') == 'hero'; n = spec.get('tex', 1536 if hero else 768)
     t = topo.head_topo()
     g, col, nrm, N, ao, met = bake(F, solid, n, (hd.W, t.wtris(1)))
-    save(col, f'{model}_b.webp', 82); save(nrm, f'{model}_bn.webp', 80)
+    save(col, f'{model}_b.webp', 84); save(nrm, f'{model}_bn.webp', 82)
     kind = np.zeros(len(g.V)); kind[g.T.ravel()] = np.repeat([wear.KIND[p.kind] for p in solid], 1)[g.slot].repeat(3)
     src, uv, T = split_uv(g.T, g.UV)
     # keep kinds apart where pieces touch
-    L = [T] + [simplify(g.V[src], T, int(len(T) * f), uv, [0.4, 0.4]) for f in (0.45, 0.15)]
+    L = [T] + [simplify(g.V[src], T, min(int(len(T) * f), cap), uv, [0.4, 0.4]) for f, cap in ((0.4, 6500), (0.14, 2200))]
     V, Nn, UV, W = g.V[src], N[src], uv, F.twist(g.V, g.W)[src]
     info = np.stack([kind[src] / 255, 0.35 + 0.65 * ao[src], met[src], np.zeros(len(src))], 1)
     groups = [[len(l) * 3 for l in L]]; idx = [np.concatenate(L)]
@@ -280,9 +284,10 @@ def build_body(model, name, r, hd, spec):
 def build(name, only=None):
     import roster
     r = roster.CAST[name]; hd = make_person(name, r)
+    only = only or os.environ.get('CAST_ONLY', '').split(',')
     build_head(name, r, hd)
     for model, spec in r['wear'].items():
-        if only is None or model in only: build_body(model, name, r, hd, spec)
+        if only == [''] or model in only: build_body(model, name, r, hd, spec)
 
 
 def manifest():
