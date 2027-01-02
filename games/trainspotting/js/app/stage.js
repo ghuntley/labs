@@ -86,6 +86,7 @@ export class Stage {
     const [, , list] = await Promise.all([loadProps(want), loadRig().then(() => loadChapter(d.ch.id)).catch(e => console.warn(e)), Promise.all(ids.map(m => loadActor(m)))]);
     ids.forEach((id, i) => { this.assets[id] = list[i]; });
     await this.v.load(sc.set, d.lookName, { inside: sc.inside, ins: sc.ins, look: sc.lookMod, sun: sc.sun, weather: sc.weather, season: sc.season, exp: sc.exp, shadowExt: sc.shadowExt, fogBase: sc.fogBase });
+    this.v.fx.ground.w = d.w;
     this.d = d; this.lookName = d.lookName; this.fadeIn = 1; this.snap = true; this.yaw = d.camYaw; this.pitch = d.w.indoor ? 0.12 : 0.16; this.bushes = thickets(this.v.set.d.trees);
     d.crowdK = [0.3, 0.5, 0.75, 1][this.v.q.mat] ?? 1;
     // how much of the line from a to b is clear of scenery, 0..1

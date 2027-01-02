@@ -4,6 +4,10 @@ import * as THREE from './three.js';
 import { GRADE, gradeUniforms } from './grades.js';
 import { PUDDLE } from './materials.js';
 import { Temporal, METER, ADAPT } from './temporal.js';
+import { beamU, BEAM_PARS, beamMarch } from './beams.js';
+import { airU } from './air.js';
+import { bokehPre, BOKEH_TILE, BOKEH_SPREAD, bokeh, BOKEH_FILL } from './bokeh.js';
+import { R } from './tuning.js';
 
 const VS = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }';
 const HEAD = `varying vec2 vUv; uniform sampler2D tCol; uniform sampler2D tDepth; uniform vec2 uPx; uniform float uNear, uFar; uniform vec2 uTan, uShift; uniform float uJ;
@@ -60,9 +64,10 @@ void main(){ float z = lin(texture2D(tDepth, vUv).x); vec4 acc = vec4(0.0); floa
   gl_FragColor = ws > 0.0 ? acc / ws : texture2D(tSrc, vUv); }`;
 
 // Light scattered in the air: the sun through its shadow map, and the nearest lamps.
-const vol = (N, L, shadowed) => HEAD + `
+const vol = (N, L, shadowed, B) => HEAD + `
 uniform highp sampler2DShadow tShadow; uniform mat4 uShadowM, uCamW; uniform vec3 uSunCol, uSunDir; uniform vec4 uFog; uniform float uTime, uOut; uniform vec3 uBoxLo, uBoxHi;
 uniform vec4 uLP[${L}]; uniform vec3 uLC[${L}]; uniform sampler2D uNoise;
+${BEAM_PARS}${beamMarch(B)}
 float hg(float c, float g){ float g2 = g * g; return (1.0 - g2) / (12.566 * pow(1.0 + g2 - 2.0 * g * c, 1.5)); }
 void main(){
   float d = texture2D(tDepth, vUv).x; vec3 vp = vpos(vUv); float dist = length(vp); vec3 vd = vp / dist;
@@ -90,6 +95,7 @@ void main(){
     float I = s * (atan((far + b) * s) - atan(b * s));
     acc += uLC[i] * I * uLP[i].w;
   }
+  if (uBN > 0.0) acc += beamAir(ro, rd, min(dist, 80.0), ign(gl_FragCoord.xy + 17.0));
   gl_FragColor = vec4(min(acc, vec3(20.0)), 1.0);
 }`;
 
@@ -279,7 +285,7 @@ export class Post {
     this.ao = mk(ao(q.ao || 8, q.contact || 0, !!q.gi), { ...this.base, uRad: V(0.7), uContact: V(0), uGI: V(1), uL: V(new THREE.Vector3()) });
     this.bilat = mk(BILAT, { ...this.base, tSrc: V(null), uDir: V(new THREE.Vector2()) });
     const NL = this.NL = q.volLights || 2;
-    this.vol = mk(vol(q.vol || 8, NL, !!q.vol), { ...this.base, tShadow: V(null), uShadowM: V(new THREE.Matrix4()), uCamW: V(new THREE.Matrix4()), uSunCol: V(new THREE.Color()), uSunDir: V(new THREE.Vector3()),
+    this.vol = mk(vol(q.vol || 8, NL, !!q.vol, q.mat >= 3 ? 14 : q.mat === 2 ? 8 : 5), { ...this.base, ...beamU, tShadow: V(null), uShadowM: V(new THREE.Matrix4()), uCamW: V(new THREE.Matrix4()), uSunCol: V(new THREE.Color()), uSunDir: V(new THREE.Vector3()),
       uOut: V(0.7), uBoxLo: V(new THREE.Vector3(-1e5, -1e5, -1e5)), uBoxHi: V(new THREE.Vector3(1e5, 1e5, 1e5)), uFog: V(new THREE.Vector4(0.01, 0, 0.05, 60)), uTime: V(0), uNoise: V(null),
       uLP: V(Array.from({ length: NL }, () => new THREE.Vector4())), uLC: V(Array.from({ length: NL }, () => new THREE.Color())) });
     this.rays = mk(RAYS, { ...this.base, uSun: V(new THREE.Vector2()), uAmt: V(0) });
@@ -303,8 +309,16 @@ export class Post {
       this.mA = one(32, THREE.LinearFilter); this.eA = one(1, THREE.NearestFilter); this.eB = one(1, THREE.NearestFilter);
       this.adapt.uniforms.tCol.value = this.mA.texture; this.u.uExpo.value = 1; this.meterReset = true;
     }
-    this.dofPre = mk(DOFPRE, this.late);
-    this.dof = mk(dof(q.dof || 12), { tCol: V(null), uPx: V(new THREE.Vector2()), uMax: V(8) });
+    if (q.bokeh) {
+      this.dofPre = mk(bokehPre(HEAD, COC, LIT), this.late);
+      this.dof = mk(bokeh(q.bokeh), { tCol: V(null), tTile: V(null), uPx: V(new THREE.Vector2()), uMax: V(8), uK: V(1), uJ: V(0) });
+      this.dofTile = mk(BOKEH_TILE, { tCol: V(null), uPx: this.dof.uniforms.uPx });
+      this.dofSpread = mk(BOKEH_SPREAD, { tCol: V(null), uPx: V(new THREE.Vector2()), uReach: V(2) });
+      this.dofFill = mk(BOKEH_FILL, { tCol: V(null), uPx: this.dof.uniforms.uPx });
+    } else {
+      this.dofPre = mk(DOFPRE, this.late);
+      this.dof = mk(dof(q.dof || 12), { tCol: V(null), uPx: V(new THREE.Vector2()), uMax: V(8) });
+    }
     this.comp = mk(comp(q.mat >= 2), this.late);
     this.mirror = q.mirror ? mk(mirror(q.mirror), { ...this.base, uCamW: this.vol.uniforms.uCamW, uNoise: this.vol.uniforms.uNoise, uWetK: V(0), uSoak: V(0), uFloor: V(0) }) : null;
     this.streak = mk(STREAK, { tCol: V(null), uDir: V(new THREE.Vector2()) });
@@ -324,12 +338,18 @@ export class Post {
     this.main = this.rt(w, h, { depthBuffer: true, depthTexture: dt, samples: this.q.msaa || 0 });
     const k = this.q.aoDiv || 2;
     this.aoA = this.rt(w / k, h / k); this.aoB = this.rt(w / k, h / k);
-    this.volA = this.rt(w / 4, h / 4); this.volB = this.rt(w / 4, h / 4);
+    const vd = this.q.mat >= 3 ? 3 : 4; this.volA = this.rt(w / vd, h / vd); this.volB = this.rt(w / vd, h / vd);
     this.rayA = this.rt(w / 4, h / 4); this.rayB = this.rt(w / 4, h / 4);
     this.softA = this.rt(w / 4, h / 4); this.softC = this.rt(w / 8, h / 8); this.softD = this.rt(w / 8, h / 8);
     if (this.mirror) { this.mirA = this.rt(w / 2, h / 2); this.mirB = this.rt(w / 2, h / 2); } this.shaftA = this.rt(w / 4, h / 4); this.shaftB = this.rt(w / 4, h / 4);
     this.dofA = this.rt(w / 2, h / 2); this.dofB = this.rt(w / 2, h / 2);
-    this.dof.uniforms.uPx.value.set(1 / this.dofA.width, 1 / this.dofA.height); this.dof.uniforms.uMax.value = 5 * Math.min(1.5, Math.max(0.5, Math.min(w, h) / 1080));
+    this.dof.uniforms.uPx.value.set(1 / this.dofA.width, 1 / this.dofA.height); this.dofBase = this.dof.uniforms.uMax.value = 5 * Math.min(1.5, Math.max(0.5, Math.min(w, h) / 1080));
+    if (this.dofTile) {
+      const o = { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter };
+      this.tileA = this.rt(Math.ceil(this.dofA.width / 8), Math.ceil(this.dofA.height / 8), o); this.tileB = this.rt(this.tileA.width, this.tileA.height, o);
+      this.dofTile.uniforms.tCol.value = this.dofA.texture; this.dofSpread.uniforms.tCol.value = this.tileA.texture; this.dofSpread.uniforms.uPx.value.set(1 / this.tileA.width, 1 / this.tileA.height);
+      this.dof.uniforms.tTile.value = this.tileB.texture; this.dofFill.uniforms.tCol.value = this.dofB.texture;
+    }
     this.mips = []; let mw = w / 2, mh = h / 2;
     for (let i = 0; i < (this.q.bloom || 4); i++) { this.mips.push(this.rt(mw, mh)); mw /= 2; mh /= 2; }
     if (this.fxaa) { this.ldr = this.rt(w, h, { type: THREE.UnsignedByteType }); this.fxaa.uniforms.tCol.value = this.ldr.texture; }
@@ -379,6 +399,11 @@ export class Post {
     this.u.tRays.value = this.rayA.texture;
     if (T) {
       this.pass(this.pre, T.src);
+      const O = this.overlay;
+      if (O && O.children.some(c => c.visible)) { // effects over the lit scene, fading where they meet it
+        airU.tScene.value = this.base.tDepth.value; airU.uDepth.value.set(1 / this.w, 1 / this.h, cam.near, cam.far); O.fog = scene.fog;
+        const ac = r.autoClear; r.autoClear = false; r.setRenderTarget(T.src); r.render(O, cam); r.autoClear = ac;
+      }
       frame = T.resolve(cam, o.movers || [], dt, o.shutter ?? 0.5);
       T.unjitter(cam);
       this.late.tCol.value = frame.texture;
@@ -397,13 +422,24 @@ export class Post {
       D.tCol.value = this.softA.texture; D.uPx.value.set(1 / this.softA.width, 1 / this.softA.height); this.pass(this.down, this.softC);
       this.blurPass(this.softC, this.softD, 1.3); U.tSoft.value = this.softC.texture;
     }
-    if (this.u.uDof.value > 0.01) { this.pass(this.dofPre, this.dofA); this.dof.uniforms.tCol.value = this.dofA.texture; this.pass(this.dof, this.dofB); this.u.tDof.value = this.dofB.texture; }
+    if (this.u.uDof.value > 0.01) {
+      this.pass(this.dofPre, this.dofA); const D = this.dof.uniforms; D.tCol.value = this.dofA.texture;
+      if (this.dofTile) {
+        // a scene that has widened the blur itself is widened less again
+        const most = Math.max(this.dofBase * R.bokehGain * (this.u.uNearDof.value > 0 ? 1 : 0.6), D.uMax.value * 1.15);
+        D.uK.value = Math.min(most, 26) / D.uMax.value;
+        D.uJ.value = T ? T.i % 8 : 0;
+        this.dofSpread.uniforms.uReach.value = Math.min(3, Math.ceil(D.uMax.value * D.uK.value / 8));
+        this.pass(this.dofTile, this.tileA); this.pass(this.dofSpread, this.tileB);
+        this.pass(this.dof, this.dofB); this.pass(this.dofFill, this.dofA); this.u.tDof.value = this.dofA.texture;
+      } else { this.pass(this.dof, this.dofB); this.u.tDof.value = this.dofB.texture; }
+    }
     let src = frame;
     this.mips.forEach((m, i) => { this.down.uniforms.tCol.value = src.texture; this.down.uniforms.uPx.value.set(1 / src.width, 1 / src.height); this.down.uniforms.uThr.value = i ? 0 : 1.1 / this.u.uExp.value; this.pass(this.down, m); src = m; });
     const ac = r.autoClear; r.autoClear = false;
     for (let i = this.mips.length - 1; i > 0; i--) { const m = this.mips[i]; this.up.uniforms.tCol.value = m.texture; this.up.uniforms.uPx.value.set(1 / m.width, 1 / m.height); this.pass(this.up, this.mips[i - 1]); }
     r.autoClear = ac;
-    this.u.tBloom.value = this.mips[0].texture; this.u.uTime.value = time;
+    this.u.tBloom.value = this.mips[0].texture; this.u.tHalo.value = this.mips[Math.min(1, this.mips.length - 1)].texture; this.u.uTime.value = time;
     if (this.fxaa) { this.pass(this.comp, this.ldr); this.pass(this.fxaa, null); } else this.pass(this.comp, null);
   }
 }
