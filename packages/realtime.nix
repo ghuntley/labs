@@ -408,6 +408,9 @@ buildNpmPackage {
     cp ${../games/azad/core/wire.js} "$azad/wire.js"
     cp ${../games/azad/core/referee.js} "$azad/referee.js"
     cp ${../games/azad/core/record.js} "$azad/record.js"
+    # Dark City's shared Will and Midnight Shift run the same rules offline and on the hub.
+    mkdir -p $out/games/dark-city/js/core
+    cp ${../games/dark-city/js/core/rules.js} $out/games/dark-city/js/core/rules.js
     ln -s ${nodejs_22}/bin/node $out/bin/node
     runHook postInstall
   '';

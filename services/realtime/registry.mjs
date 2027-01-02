@@ -44,6 +44,7 @@ import { eisenhorn } from './eisenhorn.mjs';
 import { anathem } from './anathem.mjs';
 import { azad } from './azad.mjs';
 import { childrenOfMen } from './children-of-men.mjs';
+import { darkCity } from './dark-city.mjs';
 import { childrenOfTime } from './children-of-time.mjs';
 import { diaspora } from './diaspora.mjs';
 import { theMatrix } from './the-matrix.mjs';
@@ -757,6 +758,7 @@ export const registry = new Map([
   ['anathem', anathem(exact, integer)],
   ['azad', azad()],
   ['children-of-men', childrenOfMen(exact, integer)],
+  ['dark-city', darkCity(exact)],
   ['children-of-time', childrenOfTime(exact, integer)],
   ['diaspora', diaspora(exact, integer)],
   ['the-matrix', theMatrix(exact, integer)],

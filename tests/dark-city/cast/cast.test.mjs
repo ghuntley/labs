@@ -1,0 +1,179 @@
+// node --test tests/dark-city/cast/cast.test.mjs
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync, readdirSync, existsSync, statSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import * as THREE from '../../../games/dark-city/js/vendor/three.js';
+import { CAST, POSES, ACTS, GAITS, MOODS as MOOD_IDS, HELD } from '../../../games/dark-city/js/core/vocab.js';
+import { tier } from '../../../games/dark-city/js/core/quality.js';
+import { createCast } from '../../../games/dark-city/js/cast/index.js';
+import { MOODS, CARRIAGE } from '../../../games/dark-city/js/perform/moods.js';
+import { GRIPS, IMPLIED } from '../../../games/dark-city/js/perform/held.js';
+
+globalThis.fetch = async (u) => { const p = fileURLToPath(String(u).split('?')[0]); return existsSync(p) ? new Response(readFileSync(p)) : new Response('', { status: 404 }); };
+const A = new URL('../../../games/dark-city/assets/cast/', import.meta.url);
+const kit = JSON.parse(readFileSync(new URL('kit.json', A)));
+const R = { THREE, q: tier('min'), capture: true, settings: { shake: 1, flash: 1, motion: 1 }, camera: new THREE.PerspectiveCamera(), scene: new THREE.Scene() };
+const cast = await createCast(R, { props: false });
+const run = (f, s, secs = 1) => { for (let i = 0; i < secs * 30; i++) f.update(1 / 30, s); return f; };
+const make = async (id, s = {}, o = {}) => { const f = await cast.create(id, { state: s, ...o }); R.scene.add(f.root); return run(f, s, 0.5); };
+const finite = (f, what) => { for (const b of f.bones) assert.ok(b.quaternion.toArray().every(Number.isFinite) && b.position.toArray().every(Number.isFinite), `${what}: ${b.name}`); };
+
+test('every character in the vocabulary is built, with all its parts', () => {
+  for (const id of Object.keys(CAST)) assert.ok(cast.has(id), `no ${id}`);
+  for (const [id, c] of Object.entries(kit.cast)) {
+    const face = kit.faces[c.face]; assert.ok(face, id);
+    for (const [w] of c.wear) assert.equal(kit.wear[w]?.fr, face.fr, `${id}: ${w}`);
+    if (c.hair) assert.ok(kit.hair[c.hair[0]] && c.hair[0][0] === face.fr, `${id}: ${c.hair[0]}`);
+  }
+  const need = (p) => assert.ok(existsSync(new URL(p, A)), p);
+  for (const f of Object.keys(kit.faces)) for (const x of ['.bin', '.webp', '_n.webp']) need(`f/${f}${x}`);
+  for (const w of Object.keys(kit.wear)) for (const x of ['.bin', '.webp', '_n.webp']) need(`g/${w}${x}`);
+  for (const [h, t] of Object.entries(kit.hair)) { need(`h/${h}.bin`); need(`h/${t}.webp`); }
+  need('CREDITS.md');
+});
+
+test('assets stay within 18 MB', () => {
+  const size = (d) => readdirSync(d, { withFileTypes: true }).reduce((n, e) => n + (e.isDirectory() ? size(new URL(e.name + '/', d)) : statSync(new URL(e.name, d)).size), 0);
+  assert.ok(size(A) < 18e6, `${(size(A) / 1e6).toFixed(1)} MB`);
+});
+
+test('every pose, act, gait, mood and held thing is known', async () => {
+  for (const id of ['john', 'emma']) {
+    const f = await make(id);
+    for (const p of POSES) { assert.ok(f.clip(p), p); run(f, { pose: p }, 0.2); finite(f, p); }
+    for (const a of ACTS) { assert.ok(f.duration(a) > 0, a); f.act(a, { hold: false }); run(f, {}, 0.3); finite(f, a); f.stop(); }
+    for (const g of GAITS) { assert.ok(f.clip(g, 'gait')?.speed > 0, g); run(f, { gait: g, speed: 1.5 }, 0.3); finite(f, g); }
+    f.dispose();
+  }
+  for (const m of MOOD_IDS) { assert.ok(MOODS[m], m); for (const k in MOODS[m]) assert.ok(kit.shapes.includes(k) || CARRIAGE.includes(k), `${m}: ${k}`); }
+  for (const h of [...HELD, ...Object.values(IMPLIED)]) assert.ok(GRIPS[h], h);
+});
+
+test('everyone can be made', async () => {
+  for (const id of cast.ids()) { const f = await cast.create(id); f.update(1 / 30, { speed: 1 }); finite(f, id); assert.ok(f.bone('head').y > f.height * 0.7, id); f.dispose(); }
+  const x = await cast.create('nobody_at_all'); assert.ok(x.root); x.dispose();
+  cast.trim();
+});
+
+test('sitters meet a 0.45 m seat and the lying lie along Z', async () => {
+  for (const id of ['john', 'emma', 'schreber', 'bumstead']) {
+    const f = await make(id, { pose: 'sit' }); const h = f.bone('hips');
+    assert.ok(h.y > 0.45 && h.y < 0.68, `${id} hips at ${h.y}`); f.dispose();
+  }
+  const f = await make('john', { pose: 'lie' }); const h = f.bone('head'), ft = f.bone('footL');
+  assert.ok(h.y < 0.4 && h.z < -0.4 && ft.z > 0.4, 'lies head to -Z'); f.dispose();
+});
+
+test('acts hold only when asked', async () => {
+  const f = await make('wall');
+  const d = f.act('knockdown', { hold: true }); run(f, {}, d + 1);
+  assert.ok(f.bone('head').y < 0.6, 'stays down');
+  run(f, { pose: 'idle2' }, 2); assert.ok(f.bone('head').y > 1.2, 'rises for the next pose');
+  f.act('knockdown', { hold: false }); run(f, { pose: 'idle2' }, d + 1.5);
+  assert.ok(f.bone('head').y > 1.2, 'recovers');
+  f.act('knockdown', { hold: true }); run(f, { pose: 'lie' }, d + 1.5);
+  assert.ok(f.bone('head').y < 0.6 && !f.acting, 'flows into lying');
+  f.dispose();
+});
+
+test('fade, gaze and speech', async () => {
+  const f = await make('stray', { fade: 0.45 });
+  assert.ok(f.ghost && f.cloth.material.transparent && f.U.uCFx.value.w === 1);
+  run(f, { fade: 1 }, 0.1); assert.equal(f.body.visible, false);
+  run(f, {}, 0.1); assert.ok(f.body.visible && !f.cloth.material.transparent);
+  const me = await make('john', { fade: 0.5 }, { hero: true }); assert.equal(me.U.uCFx.value.w, 0); me.dispose();
+  run(f, { look: [3, 1.6, 3] }, 1.5); assert.ok(f.lookYaw > 0.5);
+  run(f, { lips: { open: 1, round: 0, wide: 0, stress: 0 } }, 0.5); assert.ok(f.wOut[f.kit.S.aa] > 0.4);
+  f.dispose();
+});
+
+test('held things and those a pose implies', async () => {
+  const f = await make('john');
+  run(f, { overlay: 'holdPhone' }, 1); assert.equal(f.slots.implied?.id, 'phone');
+  const p = f.slots.implied.pivot.getWorldPosition(new THREE.Vector3()); assert.ok(p.distanceTo(f.bone('head')) < 0.2);
+  f.hold('suitcase'); run(f, { overlay: 'holdPhone' }, 0.2); assert.ok(!f.slots.implied && f.slots.handR);
+  for (const h of HELD) { f.hold(h); for (const pose of [null, 'read', 'sweep', 'sit', 'aim', 'playAccordion']) { run(f, { pose }, 0.4); finite(f, h); assert.ok(Number.isFinite(f.slots.handR.pivot.position.x), h); } }
+  f.hold(null); assert.equal(Object.keys(f.slots).length, 0); f.dispose();
+});
+
+test('crowds walk and fall asleep', async () => {
+  const c = await cast.crowd(6, { area: [-5, -5, 5, 5], seed: 2, still: 0 }); R.scene.add(c.root);
+  assert.equal(c.figures.length, 4);
+  const at = c.figures.map((f) => f.root.position.clone());
+  for (let i = 0; i < 60; i++) c.update(1 / 30, {});
+  assert.ok(c.figures.some((f, i) => f.root.position.distanceTo(at[i]) > 0.3));
+  for (let i = 0; i < 90; i++) c.update(1 / 30, { frozen: true });
+  assert.ok(c.figures.every((f) => f.state.asleep && /^sleep/.test(f.curName)));
+  c.dispose();
+});
+
+test('bodies carried keep their pose on the move, and pairs close in to embrace', async () => {
+  const f = await make('man', { pose: 'carried' }); run(f, { pose: 'carried', speed: 1.2 }, 0.5);
+  assert.equal(f.curName, 'carried');
+  run(f, { pose: 'carried', asleep: true, speed: 1.2 }, 0.5); assert.equal(f.curName, 'carried', 'asleep too');
+  run(f, { pose: 'carryBody', speed: 1.2, gait: 'carry' }, 1); assert.ok(f.moveW > 0.9 && f.gaitNow === 'carry', 'the carrier walks');
+  assert.ok(f.bone('handL').z > 0.25 && f.bone('handL').y > 1, 'arms stay up'); f.dispose();
+  const a = await make('john'), b = await make('emma');
+  b.root.position.z = 0.6; b.root.rotation.y = Math.PI;
+  for (let i = 0; i < 45; i++) { a.update(1 / 30, { pose: 'embrace' }); b.update(1 / 30, { pose: 'embrace' }); }
+  assert.ok(a.bone('hips').distanceTo(b.bone('hips')) < 0.5);
+  run(a, {}, 1); assert.ok(Math.abs(a.bone('hips').z) < 0.08);
+  a.dispose(); b.dispose();
+});
+
+test('writers get a notebook and accordion players stand or sit as staged', async () => {
+  const f = await make('walenski', { pose: 'write' });
+  assert.equal(f.slots.pad?.id, 'pad'); run(f, {}, 0.5); assert.equal(Object.keys(f.slots).length, 0);
+  f.hold('accordion');
+  run(f, { pose: 'playAccordion' }, 1); assert.equal(f.curName, 'playAccordion');
+  for (const s of [{ pose: 'sitDrive' }, { pose: 'sit', overlay: 'playAccordion' }, { pose: 'sitTalk', overlay: 'playAccordion' }]) { run(f, s, 1); assert.equal(f.curName, 'sitAccordion'); assert.equal(f.overW, 0); finite(f, s.pose); }
+  run(f, { pose: 'sit' }, 1); assert.equal(f.curName, 'sit');
+  f.dispose();
+});
+
+test('a knife held close behind a hostage comes to their throat', async () => {
+  const e = await make('emma', { pose: 'hostage' }), h = await make('hand');
+  h.root.position.set(0.2, 0, -0.55); h.hold('knife');
+  const both = (s) => { for (let i = 0; i < 45; i++) { e.update(1 / 30, { pose: 'hostage' }); h.update(1 / 30, s); } };
+  both({ pose: 'talk' }); finite(h, 'captor');
+  assert.ok(h.bone('handR').distanceTo(e.bone('neck')) < 0.4, 'blade at the throat');
+  assert.ok(h.bone('handL').distanceTo(e.bone('upperArmL')) < 0.2, 'hand on the shoulder');
+  both({ pose: 'command' }); assert.ok(!h.captive && h.bone('hips').distanceTo(h.root.position.clone().setY(h.bone('hips').y)) < 0.15, 'lets go');
+  e.dispose(); h.dispose();
+});
+
+test('riders fit their car and keep hold of the oars', async () => {
+  const host = new THREE.Group(); R.scene.add(host);
+  const thing = (kind, size, seats) => { const g = new THREE.Group(), car = new THREE.Group(); g.userData.dynamic = true; Object.assign(car.userData, { kind, size, seats }); g.add(car); host.add(g); return car; };
+  const seat = async (id, pose, at, yaw = 0) => { const f = await cast.create(id); host.add(f.root); f.root.position.set(...at); f.root.rotation.y = yaw; f.teleport(); return run(f, { pose }, 1); };
+  thing('police', [1.9, 1.66, 4.95], [[0.4, 0.56, 0.1], [-0.4, 0.56, 0.1]]);
+  const d = await seat('bumstead', 'sitDrive', [0.4, 0.08, 0.1]);
+  assert.equal(d.ride?.kind, 'police'); finite(d, 'driver');
+  assert.ok(d.bone('footL').y > 0.3, 'feet above the floor');
+  assert.ok(d.bone('handL').distanceTo(new THREE.Vector3(0.4, 1.0, 0.52)) < 0.3, 'hands on the wheel');
+  const boat = thing('boat', [1.45, 0.8, 3.9], [[0, 0.4, 0.1]]); boat.parent.position.x = 20;
+  boat.userData.parts = {};
+  for (const sd of [1, -1]) { const o = new THREE.Group(); o.position.set(sd * 0.72, 0.7, -0.25); o.userData.part = { kind: 'oar', side: sd }; boat.add(o); boat.userData.parts['oar' + sd] = o; }
+  const r = await seat('bumstead', 'row', [20, -0.1, 0.1], Math.PI);
+  assert.equal(r.ride?.oars?.length, 2); finite(r, 'rower');
+  for (const o of r.ride.oars) { const g = o.o.localToWorld(o.grip.clone()); assert.ok(Math.min(r.bone('handL').distanceTo(g), r.bone('handR').distanceTo(g)) < 0.08); }
+  const away = await seat('john', 'sit', [10, 0, 0]); assert.equal(away.ride, null);
+  for (const f of [d, r, away]) f.dispose();
+  host.removeFromParent();
+});
+
+test('on low only a few figures are drawn in full, and hair keeps its coarser mesh under a hat', async () => {
+  const c = await cast.crowd(1, { kind: 'woman', area: [0, 0, 1, 1] });
+  const hg = c.figures[0].hair.geometry; assert.ok(hg.userData.lod[1] > 0 && hg.drawRange.start === hg.userData.lod[0]); c.dispose();
+  R.camera.position.set(0, 1.6, 0); R.camera.updateMatrixWorld();
+  const F = []; for (let i = 0; i < 5; i++) { const f = await cast.create('man'); R.scene.add(f.root); f.root.position.set(i - 2, 0, -3 - i); F.push(f); }
+  const inner = F[0].cast, was = { thrifty: inner.thrifty, lodBudget: inner.lodBudget, lodK: inner.lodK };
+  Object.assign(inner, { thrifty: true, lodBudget: 2, lodK: 0.55 });
+  const tick = (st = {}) => { for (let k = 0; k < 3; k++) F.forEach((f, i) => f.update(1 / 30, st[i] || {})); return F.map((f) => f.lod).join(''); };
+  assert.equal(tick(), '00111');
+  assert.equal(tick({ 3: { talk: 1 } })[3], '0', 'whoever speaks is drawn in full');
+  F[4].root.position.z = -40; tick(); assert.equal(F[4].lod, 1); assert.equal(F[4].casting, false);
+  for (const f of F) f.dispose();
+  Object.assign(inner, was); R.camera.position.set(0, 0, 0); R.camera.updateMatrixWorld();
+});
