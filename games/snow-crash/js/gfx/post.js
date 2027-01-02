@@ -21,13 +21,12 @@ vec3 vpos(vec2 uv){ float z=linZ(texture2D(tDepth,uv).x); return vec3((uv*2.-1.)
 `;
 
 const SHADOW = `
-#include <packing>
-uniform sampler2D tShadow; uniform mat4 uShadowM, uCamW; uniform float uHasShadow;
+uniform highp sampler2DShadow tShadow; uniform mat4 uShadowM, uCamW; uniform float uHasShadow;
 float sunLit(vec3 w){
   if (uHasShadow<.5) return 1.;
   vec3 s=(uShadowM*vec4(w,1.)).xyz;
   if (s.x<0.||s.x>1.||s.y<0.||s.y>1.||s.z>1.) return 1.;
-  return step(s.z-.002,unpackRGBAToDepth(texture2D(tShadow,s.xy)));
+  return texture(tShadow,vec3(s.xy,s.z-.002));
 }
 `;
 // uDof: focus distance, sharp half-depth, largest blur radius (px), aperture

@@ -24,7 +24,8 @@ export function stamped() {
     .replace('<script data-cfasync="false" type="module" src="../touch-lock.js">', m => map + m)
     .replace(/href="style\.css[^"]*"/, `href="${v('style.css')}"`)
     .replace(/href="assets\/fonts\/display\.woff2[^"]*"/, `href="${v('assets/fonts/display.woff2')}"`)
-    .replace(/src="js\/main\.js[^"]*"/, `src="${v('js/main.js')}"`);
+    .replace(/src="js\/main\.js[^"]*"/, `src="${v('js/main.js')}"`)
+    .replace(/href="(js\/kit\/vendor\/[\w.]+\.js)[^"]*"/g, (_, f) => `href="${v(f)}"`);
   return Object.entries(next).map(([f, want]) => [f, String(read(f)), want]);
 }
 if (process.argv[1] === fileURLToPath(import.meta.url)) for (const [f, now, want] of stamped()) if (now !== want) { writeFileSync(new URL(f, root), want); console.log('stamped', f); }

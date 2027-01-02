@@ -76,10 +76,10 @@ void RE_Direct_SC(const in IncidentLight l, const in vec3 P, const in vec3 N, co
   RE_Direct_Physical(l, P, N, V, CN, M, out_);
   float nl = dot(N, l.direction);
   vec3 wrapd = max(clamp((nl + scSss) / (1. + scSss), 0., 1.) - max(nl, 0.), 0.);
-  out_.directDiffuse += wrapd * l.color * M.diffuseColor * RECIPROCAL_PI * .8;
+  out_.directDiffuse += wrapd * l.color * M.diffuseContribution * RECIPROCAL_PI * .8;
   if (scThru > 0.) {
     float back = pow(clamp(dot(V, -normalize(l.direction + N * .4)), 0., 1.), 4.) + max(-nl, 0.) * .15;
-    vec3 thru = back * scThru * l.color * M.diffuseColor * (scSss + .3) * RECIPROCAL_PI;
+    vec3 thru = back * scThru * l.color * M.diffuseContribution * (scSss + .3) * RECIPROCAL_PI;
     out_.directDiffuse += thru / (1. + max(thru.r, max(thru.g, thru.b))); // a lamp right behind stays soft
   }
 }

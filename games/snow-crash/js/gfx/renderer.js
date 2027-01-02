@@ -34,7 +34,7 @@ export class Renderer {
   constructor(canvas, level) {
     this.canvas = canvas;
     const r = this.r = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: false, stencil: false, powerPreference: 'high-performance' });
-    r.setPixelRatio(1); r.toneMapping = THREE.NoToneMapping; r.shadowMap.type = THREE.PCFSoftShadowMap;
+    r.setPixelRatio(1); r.toneMapping = THREE.NoToneMapping; r.shadowMap.type = THREE.PCFShadowMap;
     this.gl = r.getContext();
     this.floatOK = r.extensions.has('EXT_color_buffer_float') || r.extensions.has('EXT_color_buffer_half_float');
     this.auto = pickQuality(this.gl);
@@ -232,7 +232,7 @@ export class Renderer {
   feedPost() {
     const P = this.post, M = this.mood, cam = this.cam, q = this.q, map = q.shadow && this.sun.shadow.map;
     P.sunU.uCamW.value.copy(cam.matrixWorld);
-    P.sunU.uHasShadow.value = map ? 1 : 0; P.sunU.tShadow.value = map ? map.texture : null;
+    P.sunU.uHasShadow.value = map ? 1 : 0; P.sunU.tShadow.value = map ? map.depthTexture : null;
     if (map) P.sunU.uShadowM.value.copy(this.sun.shadow.matrix);
     P.ao.uniforms.uL.value.copy(this.lightDir).transformDirection(cam.matrixWorldInverse);
     P.ao.uniforms.uK.value.set(map ? Math.min(0.7, 0.3 + M.sunK * 0.13) : 0, M.inside ? 0.7 : 1.1);
