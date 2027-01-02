@@ -17,14 +17,16 @@ const SLIPS = ['Lost the thread. Was that lunch you were thinking of?', 'Concent
 export const focus = activity({
   id: 'focus', buttons: { a: 'Focus' }, stick: true, aim: true, hint: 'Hold focus and keep the spark inside the ring.',
   init(g, s, o) {
-    s.style = FOCUS[o.style || o.preset] ? o.style || o.preset : o.lift ? 'lift' : 'schwartz';
+    const named = FOCUS[o.style || o.preset] ? o.style || o.preset : o.lift ? 'lift' : null, words = `${o.label || ''} ${o.text || ''}`;
+    s.guess = !named;
+    s.style = named || (/tractor/i.test(words) ? 'tractor' : /transport|teleport|beam/i.test(words) ? 'beam' : /dock|align|land|park/i.test(words) ? 'dock' : 'schwartz');
     const S = s.S = FOCUS[s.style];
     Object.assign(s, { cx: 0, cy: 0, k: o.from || 0, inside: 0, sweet: 0, ph: 0, grace: 0, stage: 0, floor: o.from || 0, surgeT: F.surgeEveryS, warn: 0, surge: 0, sx: 0, sy: 0, on: false, offT: 0, slips: 0, glow: 0, trail: [] });
     s.dur = o.dur || F.durS; s.stages = o.stages ?? (s.dur >= 5 ? F.stages : 1);
     s.color = o.color || S.color; s.hex = o.hex || (typeof o.color === 'string' && o.color[0] === '#' ? parseInt(o.color.slice(1), 16) : S.hex);
     s.panel = { kind: 'zone', look: 'focus', x: 0, y: 0, tx: 0, ty: 0, r: 0.3, s, size: [190, 190] };
-    g.activity.buttons = { a: o.button || S.btn };
-    if (!o.hint && S.hint) g.hint(S.hint, 6);
+    g.activity.buttons = { a: o.button || (s.guess ? 'Focus' : S.btn) };
+    if (!o.hint && S.hint && !s.guess) g.hint(S.hint, 6);
     s.who = o.who ? g.thing(o.who, true) : g.player;
     s.kept = keep(s.who);
     const pose = o.pose !== undefined ? o.pose : (o.style || o.preset || o.lift) ? S.pose : null;
@@ -52,7 +54,7 @@ export const focus = activity({
   aimPt(s) { const t = s.aimOn, h = (t.size?.[1] || 1) * (t.scale || 1); s.aimPt.x = t.x; s.aimPt.y = t.y + (t.def?.ground || !t.model ? h * 0.5 : 0); s.aimPt.z = t.z; },
   spot(s, t) {
     const o = s.o, amp = Math.min(1, o.drift ?? 1) * (0.55 + 0.45 * smooth(s.t / 3));
-    const path = o.path || s.S.path;
+    const path = o.path || (s.guess ? null : s.S.path);
     if (path === 'circle') return [Math.cos(t) * 0.55 * amp, Math.sin(t) * 0.55 * amp];
     if (path === 'line') return [Math.sin(t) * 0.65 * amp, 0];
     if (path === 'rise') return [Math.sin(t * 1.3) * 0.45 * amp, lerp(-0.5, 0.5, s.k)];
@@ -63,7 +65,7 @@ export const focus = activity({
   update(g, s, dt, I) {
     const o = s.o, P = s.panel, touch = isTouch(I), dr = (o.drift ?? 1) * g.diff.foe * (g.assist ? 0.7 : 1);
     // surges: the power shoves back, after a warning
-    const surges = o.surges ?? (s.dur >= 5 && dr > 0 ? s.S.surges || 1 : 0);
+    const surges = o.surges ?? (s.dur >= 5 && dr > 0 && !(s.guess && s.style !== 'schwartz') ? s.S.surges || 1 : 0);
     if (surges) {
       s.surgeT -= dt * surges;
       if (s.surgeT < F.surgeWarnS && !s.warn && s.surge <= 0) { s.warn = 1; const a = g.rand() * 6.28; s.sx = Math.cos(a); s.sy = Math.sin(a); g.sfx('creak', { vol: 0.4 }); cue(s, 'warn'); say(g, s, 'surge'); if (s.lift) g.fx('dust', { at: s.lift.th, scale: 1.5 }); }
@@ -119,9 +121,9 @@ export const focus = activity({
       s.offT += dt; s.k = Math.max(s.floor, s.k - dt * (o.decay ?? F.decayPerS) * (g.assist ? 0.5 : 1));
       if (s.offT > 0.8 && !s.slipped && s.inside > 0.5) {
         s.slipped = true; s.slips++; g.sfx('fizzle', { vol: 0.5 }); cue(s, 'slip'); say(g, s, 'slip'); o.onSlip?.(g, s);
-        if (s.who) { g.fx('sweat', { at: s.who.head }); mood(s.who, 'nervous', 1.2); }
+        if (s.who && s.posed) { g.fx('sweat', { at: s.who.head }); mood(s.who, 'nervous', 1.2); }
         if (s.target) g.fx('fizzle', { at: g.cam.P(s.aimPt || s.target) });
-        if (!has(s, 'slip') && s.slips === 2 && /schwartz|lift|reverse|dark/.test(s.style)) quip(g, s, SLIPS);
+        if (!has(s, 'slip') && !s.guess && s.slips === 2 && /schwartz|lift|reverse|dark/.test(s.style)) quip(g, s, SLIPS);
         flub(g, s, holding || touch ? 'Stay with the ring. Small movements.' : 'Keep holding the button while you steer.');
       }
       if (!holding && inRing && s.t > 2.5 && !touch && gate(s, 'holdHint', 6)) hint(g, s, I.pointer ? 'Hold the mouse button to focus.' : `Hold ${g.activity.buttons.a} while you steer.`, 3);
@@ -145,11 +147,11 @@ export const focus = activity({
     }
     if (s.k >= 1) {
       const at = s.target ? g.cam.P(s.aimPt || s.target) : s.who?.chest;
-      g.sfx(o.doneSfx || (s.style === 'dock' ? 'clang' : s.style === 'beam' ? 'teleport' : s.style === 'reverse' ? 'lever' : 'magic'), { vol: 0.8 });
-      if (at) g.fx(o.fx || s.S.fx, { at, color: s.hex, scale: o.fxScale || 1 });
+      g.sfx(o.doneSfx || (s.style === 'dock' ? 'lock' : s.style === 'beam' ? 'powerUp' : s.style === 'reverse' ? 'lever' : 'magic'), { vol: 0.8 });
+      if (at && (!s.guess || o.fx)) g.fx(o.fx || s.S.fx, { at, color: s.hex, scale: o.fxScale || 1 });
       g.shake(0.25); cue(s, 'done', { at }); say(g, s, 'done');
       if (s.posed && s.who) { s.who.pose(s.kept.loop); s.who.do('cheerOnce'); }
-      if (s.who) mood(s.who, 'triumph', 2);
+      if (s.who && !s.guess) mood(s.who, 'triumph', 2);
       s.panel = null; s.P = P;
       return done(g, s, s.inside / Math.max(0.1, s.t - 0.5) + 0.15 + (s.sweet / Math.max(0.1, s.inside)) * 0.1, { t: 0.8 });
     }

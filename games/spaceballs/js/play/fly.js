@@ -62,10 +62,12 @@ const guessTheme = (g, o) => {
   if (o.theme) return THEMES[o.theme] ? o.theme : 'space';
   const look = typeof g.look === 'string' ? g.look : g.look?.base || '';
   if (look === 'canal' || g.set.variant === 'canal' || /canal|tunnel/.test(g.setId)) return 'canal';
-  if (g.set.floor === null) return 'space';
-  if (g.set.room) return 'space';
+  const ems = [...g.emitters.values()].map(e => e.name);
+  if (ems.includes('plaid')) return 'plaid';
+  if (ems.includes('warp') || /hyper/i.test(o.text || '')) return 'hyper';
+  if (g.set.floor === null || g.set.room) return 'space';
   if (/desert/.test(look) || g.set.terrain) return 'desert';
-  return 'space';
+  return /day|golden|dusk|palace/.test(look) ? 'sky' : 'space';
 };
 THEMES.desert = { ring: 0xffe0a0, hazard: 'spire', bolt: 0x60ff80, loop: 'engine', ground: true };
 
@@ -98,7 +100,7 @@ function layout(g, s, o) {
   line.sort((a, b) => a.d - b.d); line.push({ d: L + 1, x: 0, y: 0 });
   s.line = d => { for (let i = 1; i < line.length; i++) if (d <= line[i].d) { const a = line[i - 1], b = line[i], u = smooth((d - a.d) / ((b.d - a.d) || 1)); return { x: lerp(a.x, b.x, u), y: lerp(a.y, b.y, u) }; } return { x: 0, y: 0 }; };
 
-  const kind = o.hazardKind || s.T.hazard, tall = kind === 'spire' || kind === 'pylon';
+  const kind = o.hazardKind || (s.crowded && s.T.guessed && s.T.hazard === 'rock' ? 'debris' : s.T.hazard), tall = kind === 'spire' || kind === 'pylon';
   const rings = s.items.slice();
   for (let i = 0; i < nh; i++) {
     // hazards thicken toward the middle and thin out for the finish
@@ -155,7 +157,10 @@ function craft(g, s, spec, model, at) {
 export const fly = activity({
   id: 'fly', buttons: { a: 'Fire', b: 'Roll', c: 'Boost' }, stick: true, hint: 'Steer through the rings and dodge trouble.', presets: PRESETS,
   init(g, s, o) {
-    s.theme = guessTheme(g, o); s.T = THEMES[s.theme];
+    s.theme = guessTheme(g, o);
+    // a guessed theme only dresses the flight; the numbers stay as the author expects
+    const T = THEMES[s.theme];
+    s.T = o.theme ? T : { ring: T.ring, hazard: s.theme === 'desert' ? 'rock' : T.hazard, bolt: T.bolt, loop: T.loop, guessed: true };
     const cabin = o.cockpit === 'cabin' || (o.cockpit === undefined && !!g.set.room && g.set.floor !== null && !o.path && !o.ship);
     s.cabin = cabin; s.cockpit = !!o.cockpit || cabin;
     s.speed = o.speed || s.T.speed || F.speedMps;
@@ -184,9 +189,10 @@ export const fly = activity({
     }
     const size = Math.max(s.ship.size[0], s.ship.size[2]) * (s.ship.scale || 1);
     s.k = o.scale || size / 9;
-    const bk = o.box ? 1 : clamp(s.k, 0.6, 3);
+    const bk = o.preset ? clamp(s.k, 0.6, 3) : 1;
     [s.bw, s.bh] = o.box || [F.boxW * bk, F.boxH * bk];
-    if (g.aspect < 1 && !o.box) { s.bw *= 0.8; s.bh *= 1.25; }
+    // something big alongside: keep generated scenery out of its way
+    s.crowded = [...g.props.values()].some(p => p !== s.ship && p.model && !p.def?.ground && Math.max(...p.size) * p.scale > 150 && !/druidia|vega|World/.test(p.model));
     Object.assign(s, { d: 0, x: 0, y: 0, vx: 0, vy: 0, hp: o.hp || K.heroHp, cool: 0, roll: -1, rollDir: 1, got: 0, hits: 0, bank: 0, boost: 0.5, surge: 0, vel: s.speed, streak: 0, coins: 0, nears: 0, kills: 0, wob: 0, gun: 0, camX: 0, camY: 0, kick: 0, shots: 0, dragX: 0, dragY: 0 });
     s.canFire = o.fire ?? s.T.fire ?? true; s.canBoost = o.boost ?? true;
     s.items = []; s.bolts = []; s.wrecks = [];
@@ -212,7 +218,7 @@ export const fly = activity({
       if (typeof q === 'string' || q === true) s.ally.p.scale = o.allyScale || Math.max(1, 0.8 * size / Math.max(...s.ally.p.size));
     }
     if (o.chaser) { const c = o.chaser === true ? 'fighter' : o.chaser; s.chaser = { p: craft(g, s, c, 'fighter', s.path.at(-60)), gap: 0.6, cd: 3, wind: 0 }; }
-    if (s.theme === 'hyper' || s.theme === 'gold') { if ('hyper' in s.ship.st) { s.hyper0 = s.ship.st.hyper; s.ship.set('hyper', 1); } }
+    if ((s.theme === 'hyper' || s.theme === 'gold') && !s.T.guessed) { if ('hyper' in s.ship.st) { s.hyper0 = s.ship.st.hyper; s.ship.set('hyper', 1); } }
     if (o.ir) post(g, s, { ir: 1 }, 0.5);
     s.hum = hold(g, s, o.loop || s.T.loop || 'engine', 0.35, 1);
     this.place(g, s);
@@ -443,6 +449,7 @@ export const fly = activity({
       if (s.ally) score = 0.5 * (s.ally.hp / s.ally.max) + 0.3 * (s.total ? s.got / s.total : 1) + 0.2 * health(s) + 0.1;
       if (s.quarry && !s.quarry.caught) { say(g, s, 'escaped'); if (o.mustCatch) return lose(g, s, 'Cut! They got away.', 0.3, () => {}); }
       say(g, s, 'end');
+      if (o.ship) { s.d = Math.min(s.d, L); s.roll = -1; s.bank = s.wob = s.vx = s.vy = 0; this.place(g, s); return done(g, s, score, { t: 0 }); }
       return done(g, s, score, { t: 0.8, fn: () => { if (!s.cockpit && score > 0.55) { s.roll = F.rollS; s.rollDir = 1; g.sfx('whoosh'); } } });
     }
   },

@@ -53,7 +53,8 @@ export const rhythm = activity({
     Object.assign(s, { score: 0, combo: 0, best: 0, hits: 0, misses: 0, flash: [0, 0, 0], judged: [], beatI: -99, holding: [] });
     const endN = s.notes.at(-1); s.end = (endN ? endN.t + endN.hold : s.t0) + R.tailS;
     s.lead = o.ahead || clamp(s.beat * 3, 1.2, 2.2);
-    s.groove = o.groove === undefined ? G.groove : o.groove;
+    const snd = [].concat(o.sfx || [])[0] || '';
+    s.groove = o.groove !== undefined ? o.groove : s.style !== 'plain' ? G.groove : /bleep|sweep|creep|beep/.test(snd) ? 'radar' : /organ/.test(snd) ? 'organ' : /keypad|dial/.test(snd) ? 'tense' : G.groove;
     s.panel = { kind: 'lanes', look: 'rhythm', n: s.lanes, btn: s.btn, notes: [], lead: s.lead, s, size: [s.lanes === 1 ? 150 : s.lanes * 78, 190] };
     s.who = o.who ? g.thing(o.who, true) : g.player;
     s.acts = o.act !== undefined ? (o.act ? [].concat(o.act) : null) : G.act ? [].concat(G.act) : null;
@@ -116,7 +117,7 @@ export const rhythm = activity({
       if (s.combo >= 5) g.sfx('scratch', { vol: 0.35 });
       s.combo = 0; s.misses++;
       g.sfx(o.missSfx || (s.style === 'aisle' ? 'organStop' : 'miss'), { vol: 0.4 });
-      if (s.who && o.missAct !== null && gate(s, 'stumble', 1.2)) { s.who.do(o.missAct || s.G.missAct || 'bump', { speed: 1.5, upper: !!s.route || seated(s.who) }); mood(s.who, 'nervous', 1); }
+      if (s.who && o.missAct !== null && (o.missAct || !o.onBeat) && gate(s, 'stumble', 1.2)) { s.who.do(o.missAct || s.G.missAct || 'bump', { speed: 1.5, upper: !!s.route || seated(s.who) }); mood(s.who, 'nervous', 1); }
       cue(s, 'flub', { lane: n.lane });
       if (!has(s, 'miss') && s.misses % 4 === 0) quip(g, s, FLUBS);
       flub(g, s, s.lanes > 1 && isTouch(s.I) ? 'Tap the side of the screen that matches the falling note.' : 'Press just as the note lands in the ring.');

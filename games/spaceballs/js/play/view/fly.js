@@ -162,7 +162,7 @@ export const flyView = staged((S, s, g) => {
     if (T.tunnel && s.o.tunnel !== false) cleanups.push(canal(S, s));
     if (['hyper', 'plaid', 'gold'].includes(s.theme)) warpTube(S, s);
     if (s.theme === 'city') city(S, s);
-    scenery(S, s);
+    if (s.o.scenery || (!s.crowded && !(T.guessed && s.theme === 'desert'))) scenery(S, s);
   } else if (s.cabin && ['hyper', 'plaid', 'gold'].includes(s.theme)) { /* streaks below carry it */ }
   S.cleanup = () => { S.dead = true; cleanups.forEach(f => f?.()); if (s.ship && S.V.obj(s.ship)) S.V.obj(s.ship).visible = s.ship.visible; };
 

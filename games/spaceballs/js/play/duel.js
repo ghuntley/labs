@@ -47,7 +47,7 @@ function duelCam(g, s, p, f, o = {}) {
 }
 
 export const duel = activity({
-  id: 'duel', control: 'walk', buttons: { a: 'Strike', b: 'Parry', c: 'Dodge' }, stick: true, hint: 'Strike to wear down the guard. Parry as the ring closes. Dodge red attacks.',
+  id: 'duel', control: 'walk', buttons: { a: 'Strike', b: 'Parry', c: 'Dodge' }, stick: true, hint: 'Strike. Parry as the ring closes. Dodge red attacks.',
   presets: { unarmed: { blade: null, zap: true }, brawl: { blade: null, foeBlade: null, lock: false } },
   init(g, s, o) {
     const p = g.player, f = s.f = g.thing(o.foe || 'helmet');
@@ -398,7 +398,7 @@ export const duel = activity({
 // ------------------------------------------------------------ dodge
 const G = FEEL.dodge;
 export const dodge = activity({
-  id: 'dodge', control: 'walk', buttons: { b: 'Dive' }, stick: true, hint: 'Keep out of the marked spots. Dive clear at the last moment for style.',
+  id: 'dodge', control: 'walk', buttons: { b: 'Dive' }, stick: true, hint: 'Keep out of the marked spots. Dive to escape.',
   init(g, s, o) {
     Object.assign(s, { hp: o.hp || K.heroHp, cd: 0.8, zones: [], n: 0, roll: -1, need: o.n || (o.dur ? Math.max(1, Math.round(o.dur / (o.every || G.everyS))) : G.n), close: 0, dodged: 0 });
     s.src = o.from ? g.thing(o.from, true) : null; s.kept = keep(s.src?.isActor ? s.src : null);
@@ -491,7 +491,7 @@ export const dodge = activity({
 // ------------------------------------------------------------ tug of war
 const U = FEEL.tug;
 export const tug = activity({
-  id: 'tug', buttons: { a: 'Heave' }, stick: false, hint: 'Mash or hold to win the struggle. Push through their surges.',
+  id: 'tug', buttons: { a: 'Heave' }, stick: false, hint: 'Mash or hold to win the struggle.',
   presets: { knot: { style: 'knot', label: 'Pull!', pull: true }, lock: { style: 'lock', label: 'Push!' }, arm: { style: 'arm', label: 'Strain!' } },
   init(g, s, o) {
     const p = s.a = o.who ? g.thing(o.who) : g.player, f = s.f = o.foe ? g.thing(o.foe, true) : null;

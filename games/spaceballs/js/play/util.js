@@ -158,7 +158,7 @@ export const health = s => clamp(s.hp / (s.maxHp || K.heroHp) - (s.winds || 0) *
 export function stop(g, t = FEEL.stopLightS) { if (SWITCH.hitStop) g.hitStop(t); }
 export function slowmo(g, s, k = FEEL.slowK, t = FEEL.slowS) { if (!SWITCH.slowmo || g.quick || s.o.slowmo === false) return; s.slowed = true; g.slowmo(k, t); }
 export function refuse(g, s) { if (gate(s, 'refuse', FEEL.refuseGapS)) { g.sfx('click', { vol: 0.35, rate: 0.6 }); cue(s, 'refuse'); } }
-export function toast(g, s, text, force) { if (!SWITCH.toasts || s.o.toasts === false) return; if (force || gate(s, 'toast', FEEL.toastGapS)) g.toast(text); }
+export function toast(g, s, text, force) { if (!SWITCH.toasts || s.o.toasts === false) return; if (!force && g.line) return; if (force || gate(s, 'toast', FEEL.toastGapS)) g.toast(text); }
 export function crowd(g, s, name = 'laugh', vol = 0.4, force) { if (!SWITCH.crowd || !ON.laugh || s.o.crowd === false) return; if (force || gate(s, 'crowd', FEEL.crowdGapS)) { s.gates.crowd = s.t; g.sfx(name, { vol }); } }
 export function hint(g, s, text, dur = 4) { if (SWITCH.hints && s.o.hints !== false && !g.auto) g.hint(text, dur); }
 // Count a flub and offer help once it keeps happening.
@@ -199,7 +199,7 @@ export function effort(g, I, dt, b = 'a', holdPerS = 6) {
 // Borrow the engine's timing ring at the bottom of the screen.
 export function ring(g, s, o) {
   if (!o) { if (s.qte && g.qte === s.qte) g.qte = null; s.qte = null; return null; }
-  if (!s.qte || s.qte.kind !== o.kind || s.qte.label !== o.label) { if (g.qte && g.qte !== s.qte) return null; s.qte = g.qte = { kind: 'tap', b: 'a', label: '', t: 0, v: 0, dur: 1, win: 0.2 }; }
+  if (!s.qte || s.qte.kind !== o.kind || s.qte.label !== o.label) { if (g.qte && g.qte !== s.qte) return null; if (g.aspect > 1.6 && g.ui.hint && !s.o.hint) g.ui.hint = null; s.qte = g.qte = { kind: 'tap', b: 'a', label: '', t: 0, v: 0, dur: 1, win: 0.2 }; }
   return Object.assign(s.qte, o);
 }
 

@@ -10,6 +10,7 @@ const STYLES = {
   scope: { sfx: 'cork', color: 0xd02050, travel: A.lobS, lob: 'jam', impact: 'splat', boom: 'splat', gap: 0.8, hitSfx: 'splat', overlay: 'scope' },
   zap: { fx: 'zap', sfx: 'zap', color: 0x40ff60, travel: 0, act: 'groin' },
   gold: { fx: 'zapGold', sfx: 'zap', color: 0xffc040, travel: 0 },
+  toss: { sfx: 'whoosh', color: 0xd02050, travel: 0.4, lob: 'jam', impact: 'splat', boom: 'splat', hitSfx: 'splat' },
   pie: { sfx: 'whoosh', color: 0xfff0d0, travel: 0.45, lob: 'pie', impact: 'foam', boom: 'splat', gap: 0.5, hitSfx: 'splat' },
 };
 const PRESETS = {
@@ -24,7 +25,7 @@ const NEARQ = ['Perfectly menacing.', 'Across the nose. Textbook.', 'A warning w
 export const aim = activity({
   id: 'aim', buttons: { a: 'Fire' }, stick: true, aim: true, hint: 'Aim and fire.', presets: PRESETS,
   init(g, s, o) {
-    s.style = o.style || (o.fx === 'zap' ? 'zap' : o.fx === 'zapGold' ? 'gold' : o.miss ? 'cannon' : 'gun');
+    s.style = o.style || (o.fx === 'zap' ? 'zap' : o.fx === 'zapGold' ? 'gold' : o.fx === 'splat' ? 'toss' : o.miss || o.sfx === 'laserBig' ? 'cannon' : 'gun');
     s.S = STYLES[s.style] || STYLES.gun;
     Object.assign(s, { cx: 0, cy: 0, rx: 0, ry: 0, cool: 0, got: 0, shots: 0, list: [], lobs: [], oops: 0, streak: 0, lockK: 0, kick: 0, needed: 0, pend: 0, idleFire: 0 });
     if (o.cam) g.cam.shot(o.cam);
@@ -127,7 +128,7 @@ export const aim = activity({
     }
     this.move(g, s, dt, I);
     const wob = (o.wobble || 0) * (g.assist ? 0.5 : 1);
-    const cx = s.rx = s.cx + Math.sin(s.t * 2.3) * wob + Math.sin(s.t * 5.1) * wob * 0.25, cy = s.ry = s.cy + Math.cos(s.t * 1.7) * wob;
+    const cx = s.rx = s.cx + Math.sin(s.t * 2.3) * wob, cy = s.ry = s.cy + Math.cos(s.t * 1.7) * wob;
     s.marks = [];
     let best = null, near = null;
     for (const it of s.list) {
@@ -186,7 +187,7 @@ export const aim = activity({
     const left = s.list.some(i => !i.done);
     if (s.got >= s.need || (!o.spawn && !o.miss && !left && s.list.length && !s.pend)) {
       const k = o.miss ? 1 - s.oops * 0.15 - (s.wide || 0) * 0.05 : Math.min(s.needed || s.need, Math.max(s.need, s.hitsLanded || 0)) / Math.max(1, s.shots) + 0.2;
-      return done(g, s, k, { t: s.S.lob ? 1.2 : 0.8 });
+      return done(g, s, k, { t: s.style === 'toss' ? 0.3 : s.S.lob ? 1.2 : 0.7 });
     }
     if (!s.need && !o.spawn) return done(g, s, 1, { t: 0 });
   },
@@ -214,10 +215,10 @@ export const aim = activity({
     const depth = near ? vdist(g.cam.pos, near.p) : s.depth;
     let to = best ? { x: best.p.x, y: best.p.y, z: best.p.z } : vadd(g.cam.pos, ray, o.miss || near ? depth : o.range || 80);
     if (!best && g.set.floor !== null && !o.miss) { const far = vadd(g.cam.pos, ray, o.range || Math.max(80, depth * 1.5)); const f = g.world.cast(g.cam.pos, far, 'shot'); if (f < 1 && f > 0.02) to = vadd(g.cam.pos, ray, (o.range || Math.max(80, depth * 1.5)) * f); else if (ray.y < -0.01) { const t = (g.world.ground(g.cam.pos.x, g.cam.pos.z) - g.cam.pos.y) / ray.y; if (t > 0 && t < (o.range || 200)) to = vadd(g.cam.pos, ray, t); } }
-    const lob = o.lob ?? (o.fx ? null : S.lob);
+    const lob = o.lob ?? (o.fx && o.fx !== 'splat' ? null : S.lob);
     const shot = { from, to, t: 0, T: o.travel ?? (lob ? S.travel || A.lobS : o.fx && o.fx !== 'laser' ? 0 : S.travel), it: best?.it, near: near?.it, zone: s.zone, lob, cx, cy, d: best?.d ?? 1, p: { ...from } };
     if (lob) { shot.T = Math.max(shot.T, 0.3); shot.prop = dressed(g, s, typeof lob === 'string' ? lob : 'jam', { at: from, size: [1, 1, 1] }); shot.prop.data.shot = shot; shot.size = clamp(depth * 0.025, 0.15, 30) * (o.lobScale || 1); }
-    g.sfx(o.sfx || S.sfx, { vol: 0.8 });
+    g.sfx(lob && o.sfx === 'splat' ? 'whoosh' : o.sfx || S.sfx, { vol: 0.8 });
     if (s.shooter) strike(s.shooter, o.shootAct || (S.fx?.startsWith('zap') ? 'cast' : 'shoot'), 0.03, { upper: true });
     if (!lob) {
       const fx = o.fx || S.fx || 'laser';
@@ -289,7 +290,7 @@ export const aim = activity({
       g.award(bull ? 200 : 150, 'hit');
       if (bull && !isTouch(s.I) && gate(s, 'bull', 1.5)) g.emit('rate', { r: 'perfect', streak: g.streak });
       stop(g, FEEL.stopLightS); g.shake(0.2);
-      if (it.th.isActor) { const act = it.spec.act || o.act || S.act || 'knock'; it.th.do(act); mood(it.th, 'pain', 2, 3); g.fx(act === 'groin' ? 'stars' : 'bonk', { at: it.th.head }); if (act === 'knock') later(s, 0.4, () => g.sfx('thud', { vol: 0.6 })); }
+      if (it.th.isActor) { const act = it.spec.act || o.act || (o.style && S.act) || 'knock'; it.th.do(act); mood(it.th, 'pain', 2, 3); g.fx(act === 'groin' ? 'stars' : 'bonk', { at: it.th.head }); if (act === 'knock') later(s, 0.4, () => g.sfx('thud', { vol: 0.6 })); }
       else if (it.th.temp && !it.spec.keep) {
         g.fx(o.boom || S.boom || 'explode', { at: to, scale: sc * (b.lob ? 1.5 : 0.6), color: b.lob ? s.color : undefined });
         if (!b.lob) g.sfx(s.depth > 60 ? 'explode' : 'pop', { vol: 0.6 });

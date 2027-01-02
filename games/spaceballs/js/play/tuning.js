@@ -16,7 +16,7 @@ export const FEEL = {
   outroS: 1.1,             // hold on the final gag before handing back
   blooperS: 0.9,           // hold on the mishap before the director calls cut
   refuseGapS: 0.35,
-  toastGapS: 2.5,
+  toastGapS: 5,
   crowdGapS: 7,
   barkGapS: 6,
   hintAfterMisses: 3,
