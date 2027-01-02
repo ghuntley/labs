@@ -227,7 +227,7 @@ export default chapter({ id: 'begbie', lines, games: { frame: Frame, stare: Star
       me.place([1.1, -0.6, 2.6], 'nervous'); beg.look(null); me.face(beg, true);
       yield ask(g, 'Begbie is going for him.', 'stop', 'AB', { cover: { tommy: camOn(g, me, { a: -0.6, d: 1.4, fov: 40 }) }, hold: cv.begbie[0], keep: true, limit: 6 });
       beg.hold(null); me.hold(null);
-      yield g.play('restrain', { goal: 'Hold Begbie back', who: 'begbie', from: [1.5, -1.1], to: [2.5, -2.2], cam: camAt([0.9, 1.75, -3.4], [1.9, 1.1, -1.55], 50), soft: true, weight: 0.6 });
+      yield g.play('restrain', { goal: 'Hold Begbie back', who: 'begbie', from: [1.5, -1.1], to: [2.5, -2.2], cam: camAt([0.3, 1.55, -3.3], [1.5, 1.0, -1.35], 50), soft: true, weight: 0.6 });
       beg.place([1.8, -1.0, 0], 'angry'); me.place([1.0, -0.4, 0], 'nervous'); beg.face(me, true); me.face(beg, true);
       g.music('dread'); g.intensity = 0.5;
       yield cover(g, 'hold', { begbie: camOn(g, beg, { a: 0.35, d: 1.1, ly: -0.08, fov: 38 }), tommy: camOn(g, me, { a: -0.4, d: 1.2, fov: 38 }) }, { keep: true });

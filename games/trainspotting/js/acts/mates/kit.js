@@ -12,7 +12,7 @@ export const M = {
   stareSec: 5, stareDriftPerSec: 1.1, starePushPerSec: 3.2, stareZone: 0.38, stareGraceSec: 6,
   // holding Begbie back
   holdSec: 22, holdGainPerSec: 0.13, holdSlipPerSec: 0.06, holdSurgeEverySec: 2.0, holdSurgeSec: 0.6, holdWarnSec: 0.8, holdLateSec: 0.15,
-  holdSurgeLoss: 0.22, holdBraceGain: 0.12, holdBraceGrip: 0.3, holdTirePerSec: 0.3, holdRestPerSec: 0.7, holdGapM: 0.27,
+  holdSurgeLoss: 0.22, holdBraceGain: 0.12, holdBraceGrip: 0.3, holdTirePerSec: 0.3, holdRestPerSec: 0.7, holdGapM: 0.6, holdSideM: 0.36, holdTurnRad: -0.3,
   // the brawl downstairs
   brawlFoeHp: 5, brawlHp: 10,
   // making yourself heard over the music
@@ -90,13 +90,13 @@ export class Restrain extends Play {
     this.v = 0.4; this.k = 0.4; this.grip = 1; this.spent = false; this.next = 1.4; this.surge = 0; this.warn = 0; this.braced = false; this.braces = 0; this.surges = 0;
     this.a = o.from; this.b = o.to; this.limit = this.easier(o.sec || M.holdSec);
     this.own({ remove: () => { me.form = who.form = null; me.formK = who.formK = 0; me.formOn = null; } });
-    me.form = 'bearhug'; me.formOn = who; who.form = 'lunge';
+    me.pose('idle'); who.pose('idle'); me.form = 'bearhug'; me.formOn = who; who.form = 'lunge';
     if (o.cam) g.cam(o.cam);
     this.place();
   }
   place() {
     const { a, b } = this, u = 1 - this.k, x = lerp(a[0], b[0], u), z = lerp(a[1], b[1], u), ry = Math.atan2(b[0] - a[0], b[1] - a[1]), j = this.surge > 0 || this.warn > 0 ? Math.sin(this.t * 30) * 0.02 : 0;
-    const w = this.who.b, m = this.me.b, gap = M.holdGapM; w.x = x + j; w.z = z; w.ry = ry; m.x = x - Math.sin(ry) * gap + j; m.z = z - Math.cos(ry) * gap; m.ry = ry;
+    const w = this.who.b, m = this.me.b, gap = M.holdGapM, side = M.holdSideM; w.x = x + j; w.z = z; w.ry = ry; m.x = x - Math.sin(ry) * gap + Math.cos(ry) * side + j; m.z = z - Math.cos(ry) * gap - Math.sin(ry) * side; m.ry = ry + M.holdTurnRad;
     this.me.formK = this.surge > 0 ? 1 : this.k; this.who.formK = this.surge > 0 ? 1 : this.warn > 0 ? 0.7 : 0.3;
   }
   brace() { this.braced = true; this.braces++; this.grip = Math.min(1, this.grip + M.holdBraceGrip); this.spent = false; this.g.sfx('grab'); this.g.sfx('good', 0.5, 1 + this.braces * 0.06); this.g.toast('Braced!', 'good'); }
@@ -113,7 +113,7 @@ export class Restrain extends Play {
       if (fresh && !this.braced) this.brace();
       if (this.warn <= 0) {
         this.surge = M.holdSurgeSec; this.surges++; g.sfx('shove'); g.shake(this.braced ? 0.15 : 0.4); this.bark(this.o.barks);
-        if (!this.braced) g.toast('He nearly got loose', 'bad');
+        if (!this.braced) g.after(M.holdLateSec, () => { if (!this.braced && this.surge > 0) g.toast('He nearly got loose', 'bad'); });
       }
     } else if ((this.next -= dt) <= 0) { this.warn = this.easier(M.holdWarnSec); this.braced = false; this.buf.clear(); g.sfx('tick', 1, 0.6); g.sfx('breath', 0.6, 0.8); }
     let d;
