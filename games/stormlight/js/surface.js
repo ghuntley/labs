@@ -1,6 +1,7 @@
 // Physically based world surfaces: silhouette parallax occlusion, imperfections, weathering, edge wear and seams.
 import * as THREE from './three.js';
 import { LIGHT, LIGHT_PARS, litShader, BOUNCE, rim } from './light.js';
+import { groundChunks, groundUniforms } from './ground.js';
 
 export const SURF_STATE = { q: { pom: 0, pomRange: 0, pomShadow: 0, detail: 0 }, live: new Set(), noise: null, wear: null, time: { value: 0 }, wind: { value: 1 }, wet: { value: 0 } };
 
@@ -45,6 +46,7 @@ export function surface(map, nrm, o = {}) {
     uSeam: { value: new THREE.Vector4(...seam) }, uWearC: { value: new THREE.Color(...(o.wearC || [1.3, 1.25, 1.2])) },
     uSss: { value: new THREE.Vector3(...(o.sss || [0, 0, 0])) }, uTile: { value: o.tile || 2 }, uSplatC: { value: new THREE.Color(...(o.splatC || [1, 1, 1])) }, uChasm: { value: new THREE.Vector3(...(o.chasm || [0, 1, 1])) },
   };
+  if (o.bed) Object.assign(u, groundUniforms(o.bed));
   m.userData.u = u; m.userData.o = o;
   const scatterUv = !!o.macro && !o.keep, metal = o.metal > 0.5, scatter = !!o.sss, form = !!o.form;
 
@@ -68,7 +70,8 @@ export function surface(map, nrm, o = {}) {
       ${form ? `float sc = (length(mm[0].xyz) + length(mm[1].xyz) + length(mm[2].xyz))/3.0;
       vEdge = aEdge*sc; vForm = vec4(aForm.xy/sc, aForm.z*sc, aForm.w);` : 'vEdge = vec4(1000.0); vForm = vec4(0.0, 0.0, -10.0, 0.0);'} }`);
 
-    const relief = `
+    const G = o.bed ? groundChunks(o, q) : null;
+    const relief = G ? G.pars : `
 float relief(vec2 uv){
   float h = ${hasH ? 'textureLod(tH, uv, gLod).r' : '1.0'};
   ${o.splat && hasH ? 'if (gSpl > 0.01) h = mix(h, textureLod(tH2, uv*0.8, gLod).r, gSpl);' : ''}
@@ -152,7 +155,7 @@ float relief(vec2 uv){
       }` : ''}
     }` : 'vec4 eHit = vEdge;';
 
-    const pre = `
+    let pre = `
     vec3 wP = vW; float camD = length(vViewPosition);
     vec3 gN = normalize(vNormal);
     #ifdef DOUBLE_SIDED
@@ -182,7 +185,7 @@ float relief(vec2 uv){
     `;
 
     // ---------------------------------------------------------------- colour, wear and weathering
-    const colour = `
+    let colour = `
     vec4 sampledDiffuseColor = textureGrad(map, suv, gx, gy);
     ${scatterUv ? `float farK = smoothstep(30.0, 160.0, camD); mat2 turn = mat2(0.8, 0.6, -0.6, 0.8)*0.17;
     ${D > 0 ? `if (pMix > 0.0) sampledDiffuseColor.rgb = mix(sampledDiffuseColor.rgb, textureGrad(map, suv + pOther, gx, gy).rgb, pMix);` : ''}
@@ -254,7 +257,7 @@ float relief(vec2 uv){
     diffuseColor.rgb *= 1.0 - max(wet, pool)*${metal ? '0.1' : '0.35'};
     `;
 
-    const rough = `
+    let rough = `
     vec4 nr = textureGrad(normalMap, suv, gx, gy); ${scatterUv && D > 0 ? 'if (pMix > 0.0) nr = mix(nr, textureGrad(normalMap, suv + pOther, gx, gy), pMix);' : ''}
     ${o.splat ? 'nr = mix(nr, textureGrad(uSplatN, suv*0.8, gx*0.8, gy*0.8), spl);' : ''}
     float roughnessFactor = clamp(${o.grain ? 'roughness*(0.55 + nr.b*0.9)' : 'roughness*nr.b'}, 0.05, 1.0);
@@ -268,7 +271,7 @@ float relief(vec2 uv){
 
     const metalness = `float metalnessFactor = metalness*(1.0 - rust*0.7)*(1.0 - max(grime*0.7, max(dust, grow)));`;
 
-    const normal = `{ vec3 mapN = vec3(nr.xy*2.0-1.0, 0.0); mapN.y = -mapN.y; mapN.z = sqrt(max(0.0, 1.0-dot(mapN.xy,mapN.xy))); mapN.xy *= normalScale${scatterUv ? '*(1.0 - 0.5*farK)' : ''};
+    let normal = `{ vec3 mapN = vec3(nr.xy*2.0-1.0, 0.0); mapN.y = -mapN.y; mapN.z = sqrt(max(0.0, 1.0-dot(mapN.xy,mapN.xy))); mapN.xy *= normalScale${scatterUv ? '*(1.0 - 0.5*farK)' : ''};
       ${scatterUv && o.ground ? 'if (farK > 0.0) { vec2 fn = textureGrad(normalMap, turn*vMapUv + 0.37, turn*gx, turn*gy).xy*2.0 - 1.0; mapN.xy += vec2(fn.x, -fn.y)*turn*(1.1*farK); }' : ''}
       ${D > 1 ? `vec2 fo = vec2(0.004); float sx = textureGrad(tWear, mtr*1.31 + 0.21 + vec2(fo.x, 0.0), gx*uTile*1.31, gy*uTile*1.31).g - wf.g, sy = textureGrad(tWear, mtr*1.31 + 0.21 + vec2(0.0, fo.y), gx*uTile*1.31, gy*uTile*1.31).g - wf.g;
       mapN.xy += vec2(sx, sy)*0.5*imp;` : ''}
@@ -281,6 +284,7 @@ float relief(vec2 uv){
       normal = normalize(normal + (tU*bend.x + tV*bend.y)*0.8);` : ''}
     }`;
 
+    if (G) { pre = pre.slice(0, pre.indexOf('gLod = max')) + G.pre + march + G.post; ({ colour, rough, normal } = G); }
     fs = fs.replace('#include <map_fragment>', pre + colour).replace('#include <color_fragment>', '')
       .replace('#include <roughnessmap_fragment>', rough).replace('#include <metalnessmap_fragment>', metalness).replace('#include <normal_fragment_maps>', normal);
     // dry earth and rough stone throw back little light at a glance
@@ -292,6 +296,7 @@ float relief(vec2 uv){
       wN = transformDirectionByInverseViewMatrix(normal, viewMatrix); ${BOUNCE}`);
     fs = fs.replace('#include <aomap_fragment>', `{
       float ao = vao*(1.0 - uRel.y*smoothstep(0.15, 1.0, dep));
+      ${G ? G.ao : ''}
       ${o.ground ? 'ao *= 1.0 - fld.a;' : 'ao *= 1.0 - fld.a*0.6*(1.0 - smoothstep(0.0, 0.8, wP.y));'}
       if (uRoom.w > 0.0) { vec3 rd = max(vec3(uRoom.x - abs(wP.x), min(wP.y, uRoom.y - wP.y), uRoom.z - abs(wP.z)), 0.0);
         float mid = max(min(rd.x, rd.y), min(max(rd.x, rd.y), rd.z)); ao *= 1.0 - uRoom.w*(1.0 - smoothstep(0.0, 1.6, mid)); }
@@ -302,7 +307,7 @@ float relief(vec2 uv){
     } ${o.rim ? rim(o.rim) : ''}`);
     sh.vertexShader = vs; sh.fragmentShader = fs;
   };
-  m.customProgramCacheKey = () => ['s2', S.q.pom, S.q.pomShadow, S.q.pomRange, S.q.detail, !!o.h, o.depth > 0, form, o.cut !== false, !!o.splat, !!o.macro, !!o.ground, !!o.keep, !!o.sway, !!o.glow, !!o.detail, !!o.cards, o.grain || 0, !!o.rust, metal, scatter, !!o.seam, !!o.polish, o.rim || 0, !!o.chasm, o.matte || 0, !!o.patches, o.base || 0].join();
+  m.customProgramCacheKey = () => ['s2', S.q.pom, S.q.pomShadow, S.q.pomRange, S.q.detail, !!o.h, o.depth > 0, form, o.cut !== false, !!o.splat, !!o.macro, !!o.ground, !!o.keep, !!o.sway, !!o.glow, !!o.detail, !!o.cards, o.grain || 0, !!o.rust, metal, scatter, !!o.seam, !!o.polish, o.rim || 0, !!o.chasm, o.matte || 0, !!o.patches, o.base || 0, o.bed ? [o.bed.loose, o.bed.two, o.bed.S, o.bed.fine].join() : 0].join();
   S.live.add(m); m.addEventListener('dispose', () => S.live.delete(m));
   return m;
 }

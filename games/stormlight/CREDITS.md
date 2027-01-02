@@ -48,6 +48,13 @@ From [Poly Haven](https://polyhaven.com), CC0.
 - Poly Wool Herringbone by colormass, Rico Cilliers
 - Crepe Satin by colormass, Rico Cilliers
 - Rusty Metal 02 by Rob Tuytel
+- Marble Cliff 05 by Amal Kumar
+- Marble Cliff 06 by Amal Kumar
+- Marble Rock 01 by Amal Kumar
+- Rocks Ground 08 by Rob Tuytel
+- Rocks Ground 09 by Rob Tuytel
+- Aerial Ground Rock by Rob Tuytel
+- Dirt Aerial 02 by Rob Tuytel
 - Kloofendal 48d Partly Cloudy (Pure Sky) by Greg Zaal, Jarod Guest
 - Belfast Sunset (Pure Sky) by Greg Zaal, Dimitrios Savva, Jarod Guest
 - Kloppenheim 06 (Pure Sky) by Greg Zaal, Jarod Guest
@@ -56,6 +63,8 @@ From [Poly Haven](https://polyhaven.com), CC0.
 - Kloppenheim 02 (Pure Sky) by Greg Zaal, Jarod Guest
 - Small Cathedral 02 by Sergej Majboroda
 - Fireplace by Greg Zaal
+
+Rock 042 S from [ambientCG](https://ambientcg.com), CC0.
 
 ## Software, type and sound
 

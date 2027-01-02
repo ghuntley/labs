@@ -77,3 +77,26 @@ test('the key lights faces from the side and never from behind', async () => {
   const g = { scene: new THREE.Scene(), hemi: new THREE.HemisphereLight(), sun: new THREE.DirectionalLight(0xffffff, 0), lightDir: new THREE.Vector3(0, 1, 0), q: { lights: 1 }, lights: [lamp] };
   const A = lightAt(g, null, 0, 1.5, 0); assert.ok(A.dir[0] > 0.9 && A.col[0] > A.col[2] && A.sun === 0);
 });
+
+test('layered ground has its scans and keeps the anchors painted floors rely on', async () => {
+  const { existsSync, readdirSync } = await import('node:fs');
+  const { LAY, groundSet } = await import('../../games/stormlight/js/ground.js');
+  const { surface, setSurfaceTier } = await import('../../games/stormlight/js/surface.js');
+  const dir = new URL('../../games/stormlight/assets/ground/', import.meta.url), has = n => existsSync(new URL(n + '.webp', dir));
+  for (const f of readdirSync(dir)) {
+    const n = f.replace('.webp', ''); if (n.startsWith('bed_') || n.startsWith('detail') || /_[nh]$/.test(n)) continue;
+    assert.ok(LAY[n] && has(n + '_n') && has(n + '_h'), n);
+    const [, , lay, loose] = LAY[n]; assert.ok(has('bed_' + lay) && has(`bed_${lay}2`) && (!loose || has(loose)), n);
+  }
+  assert.equal(await groundSet('ground', 'cracked', {}, { bake: 0, detail: 1 }, 4), null, 'low tiers keep the plain surface');
+  assert.equal(await groundSet('flag', 'ground', {}, { bake: 2, detail: 2 }, 4), null);
+  const t = new THREE.Texture(), bed = { L: { col: t, dat: t }, bed: t, bed2: t, S: 1024, all: [LAY.ground, LAY.cracked, LAY.grit], D: 0.04, loose: true, fill: 0.2, tint: [1, 1, 1], two: true, fine: 3 };
+  for (const q of [{ pom: 24, pomRange: 26, pomShadow: 8, detail: 2 }, { pom: 0, pomRange: 0, pomShadow: 0, detail: 0 }]) {
+    setSurfaceTier(q);
+    const m = surface(t, null, { macro: true, ground: true, splat: t, h: t, depth: 0.04, tile: 5, bed });
+    const sh = { uniforms: {}, vertexShader: THREE.ShaderLib.standard.vertexShader, fragmentShader: THREE.ShaderLib.standard.fragmentShader }; m.onBeforeCompile(sh);
+    for (const a of ['vec3 wP = vW; float camD = length(vViewPosition);', 'float spl = gSpl;', 'float pool =', 'float ao = vao', 'reflectedLight.indirectSpecular *= 1.0 - uShut*0.6;']) assert.ok(sh.fragmentShader.includes(a), a);
+    assert.match(sh.fragmentShader, /gSpl = smoothstep\(([^;]*)vSplat([^;]*);/);
+    m.dispose();
+  }
+});

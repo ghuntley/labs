@@ -3,6 +3,7 @@ import * as THREE from './three.js';
 import { pack, image, json } from './assets.js';
 import { surface, SURF_STATE, setSurfaceTier } from './surface.js';
 import { measure, FAR } from '../core/relief.js';
+import { groundSet } from './ground.js';
 export { surface };
 
 // Relief depth in metres for each scanned surface.
@@ -43,8 +44,13 @@ export async function loadTex(name, srgb) {
 }
 const heightTex = name => (DEPTH[name] ? loadTex(name + '_h') : null);
 
+let blankT = null;
+const blank = () => { if (!blankT) { blankT = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1); blankT.needsUpdate = true; } return blankT; };
+
 /** Terrain and cliff material. `tile` is the metres one repeat covers. */
 export async function groundMat(a, b, o = {}) {
+  const bed = await groundSet(a, b, o, SURF_STATE.q, lib.aniso || 4).catch(e => { console.warn('ground', e); return null; });
+  if (bed) { const m = surface(blank(), null, { macro: true, ground: true, matte: 0.35, splat: b ? blank() : null, h: blank(), tile: 5, tex: a, wear: 0.25, age: 0.5, imp: 0.5, grow: 0, cav: 0.4, ...o, depth: bed.D, bed }); m.addEventListener('dispose', bed.release); return m; }
   const [ta, na, tb, nb, ha, hb] = await Promise.all([loadTex(a, true), loadTex(a + '_n'), b && loadTex(b, true), b && loadTex(b + '_n'), o.far ? null : heightTex(a), b && !o.far ? heightTex(b) : null]);
   const tile = o.tile || 5, depth = o.far ? 0 : (o.depth ?? DEPTH[a] * Math.min(2.5, Math.max(0.8, tile / 4)));
   return surface(ta, na, { macro: true, ground: true, matte: MATTE.has(a) ? 0.35 : 0, splat: tb, splatN: nb, h: ha, h2: hb, depth, tile, tex: a, keep: COURSED.has(a), wear: 0.25, age: 0.5, imp: 0.5, grow: 0, cav: 0.45, ...o });
