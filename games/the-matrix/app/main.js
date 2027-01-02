@@ -225,7 +225,7 @@ function again(g, skip) { result = null; endT = 0; g.post.fade = 0; if (skip) { 
 
 function finish(g) {
   const story = run?.kind === 'story', won = g.state === 'done', R = $('result');
-  R.classList.toggle('dead', !won); R.dataset.kind = g.state; R.dataset.score = 0; $('rgrade').hidden = !won; $('rstats').replaceChildren(); $('ralt').hidden = true;
+  R.classList.toggle('dead', !won); R.dataset.kind = g.state; R.dataset.score = 0; $('rgrade').hidden = !won; $('rstats').replaceChildren(); $('ralt').hidden = true; $('rquit').hidden = false;
   const stat = (k, v) => $('rstats').append(el('dt', '', k), el('dd', '', String(v)));
   const next = (t, s, fn) => { $('rnext').firstChild.textContent = t; $('rnext').lastChild.textContent = s || ''; result = { fn, t: performance.now() }; };
   const alt = (t, fn) => { $('ralt').hidden = false; $('ralt').textContent = t; $('ralt').onclick = () => { sfx('ui_ok'); fn(); }; };
@@ -249,7 +249,7 @@ function finish(g) {
       progress.finish(run.ranked && !run.skips ? t.score : null, P.complete(progress.data, run.i, t, g.carry));
       if (finale) { const d = progress.data, top = [...d.g].filter(x => x === '4').length; stat('Chapters cleared', `${P.cleared(d)} / ${CHAPTERS.length}`); if (top) stat('S grades', top); stat('Total score', d.total.toLocaleString('en-US')); }
       const n = CHAPTERS[run.i + 1], id = CHAPTERS[run.i].id;
-      next(n ? 'Continue' : 'Return to title', n ? `${run.i + 2}. ${n.title}` : '', () => (n ? play(n.id) : toTitle()));
+      $('rquit').hidden = !n; next(n ? 'Continue' : 'Return to title', n ? `${run.i + 2}. ${n.title}` : '', () => (n ? play(n.id) : toTitle()));
       alt('Replay chapter', () => play(id));
     } else { const id = run.id; if (P.resumeMode(progress.data, id)) progress.checkpoint(P.markMode(progress.data, null)); next('Play again', '', () => (LOADERS[id] ? playMode(id, true) : toTitle())); }
     sfx(lost ? 'fail' : 'success');
