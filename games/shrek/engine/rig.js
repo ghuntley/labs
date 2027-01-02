@@ -36,11 +36,12 @@ for (const [s, k] of [['L', 1], ['R', -1]]) {
 export const BONES = Object.keys(PARENT);
 export const REQUIRED = BONES.filter(n => !/^(eye|jaw|thumb|index|middle|ring|pinky|toe)/.test(n));
 
-// Sockets. A held prop has its origin at the grip, +Z along its length (blade, handle) and +Y on the thumb side.
-// fwd/up give where the prop's axes point in the bind pose.
+// Sockets. A held prop has its origin at the grip. Its +Z runs along the handle out of the thumb side of the fist
+// (blade, torch flame, top of a mug); its +Y points along the knuckles (blade edge, axe bit, front of a mug).
+// fwd/up give where the prop's +Z and +Y point in the bind pose.
 export const SOCKETS = {
-  handR: { bone: 'handR', at: [-0.08, -0.03, 0], fwd: [-1, 0, 0], up: [0, 0, 1] },
-  handL: { bone: 'handL', at: [0.08, -0.03, 0], fwd: [1, 0, 0], up: [0, 0, 1] },
+  handR: { bone: 'handR', at: [-0.08, -0.03, 0], fwd: [-0.26, 0, 0.966], up: [-0.966, 0, -0.26] },
+  handL: { bone: 'handL', at: [0.08, -0.03, 0], fwd: [0.26, 0, 0.966], up: [0.966, 0, -0.26] },
   head: { bone: 'head', at: [0, 0.2, 0] },
   mouth: { bone: 'head', at: [0, 0.02, 0.12] },
   back: { bone: 'chest2', at: [0, 0, -0.16] },
