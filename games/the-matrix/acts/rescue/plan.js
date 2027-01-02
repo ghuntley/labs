@@ -211,7 +211,7 @@ export default chapter({
       let st = null;
       ride(g, () => { const k = st ? st.grip : 0; return { pos: [0.75 - k * 0.25, 1.05 + k * 0.2, -1.9 + k * 0.5], look: [0, 1.12, 0], fov: 36, roll: (1 - k) * 0.08 }; }, { aperture: 0.6 });
       g.sfx('heartbeat'); g.grade({ desat: 0.5, vignette: 0.6 }, true);
-      await strain(g, { fill: true, presses: 9, drain: 0.12, label: 'Fight off the serum', gripLabel: 'WILL', side: 0.75,
+      await strain(g, { fill: true, presses: 9, drain: 0.12, label: 'Fight off the serum', verb: 'Resist', gripLabel: 'WILL', side: 0.75,
         onPull: s => { if (s.n % 3 === 1) { m.anim('struggle', { dur: 0.8 }); g.sfx(s.n % 2 ? 'heartbeat' : 'lock', { pos: m.pos, vol: 0.6 }); } },
         update: s => { st = s; g.grade({ desat: 0.5 * (1 - s.grip), vignette: 0.6 * (1 - s.grip) }); } });
       g.grade({ desat: 0, vignette: 0 }); m.emote('focus', 0.8); g.score(100, 'will');

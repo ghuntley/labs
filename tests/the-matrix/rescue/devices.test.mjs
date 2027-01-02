@@ -219,9 +219,27 @@ test('the stunt button keeps its place in the touch layout', async () => {
   const lists = new Set(); let shown = false;
   await autoplay('lobby', { beat: 1, single: true, limit: 14, each(g) {
     g.input.device = 'touch';
-    if (g.ui.touch && g.combat.enc) { lists.add(g.ui.touch.join()); assert.ok(g.ui.touch.includes('special') && g.ui.touch.length <= 8); if (g.vars.stunts) shown = true; }
+    if (g.ui.touch && g.combat.enc) { lists.add(g.ui.touch.join()); assert.ok(g.ui.touch.includes('special') && g.ui.touch.includes('heavy') && g.ui.touch.length <= 8); if (g.vars.stunts) shown = true; }
   } });
   assert.ok(shown); assert.equal(lists.size, 1);
+});
+
+test('on a gamepad the stunt prompt leaves bullet time alone', async () => {
+  const g = new Game(makeEnv(), { headless: true, auto: true, quiet: true, autoSkip: true });
+  g.input.device = 'pad'; await g.start(await loadChapter('lobby'), 1);
+  for (let i = 0; i < 900 && !g.ui.prompt; i++) { g.auto = !g.combat.enc; g.input.device = 'pad'; g.step(1 / 30); await flush(); }
+  assert.equal(g.ui.prompt?.action, 'lock');
+  g.auto = false; g.input.tap('special'); g.step(1 / 30); await flush();
+  assert.ok(!g.vars.stunts);
+  g.input.tap('lock'); g.step(1 / 30); await flush();
+  assert.equal(g.vars.stunts, 1);
+});
+
+test('set-piece buttons say what they do', async () => {
+  const r = await rig(gun(), { set: 'gov-air' });
+  assert.equal(H.key(r.g, 'attack'), 'Fire');
+  const s = await rig(g => M.strain(g, { fill: true, verb: 'Pry' }));
+  assert.equal(H.key(s.g, 'interact'), 'Pry');
 });
 
 test('scripted shots keep their speaker in frame on a portrait screen', async () => {

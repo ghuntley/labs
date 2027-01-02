@@ -496,7 +496,7 @@ export default chapter({
       }, { keepCamera: true });
       neo.stopAnim(); clampP.pos = [-0.6, Y + 2, -1.0]; atDoor();
       ride(g, () => ({ pos: [1.4, Y + 1.5, 0.15], look: [-0.1, Y + 1.25, H.z1 - 0.35], fov: 60 - door.state * 6 }), { aperture: 0.3, fixed: true });
-      await strain(g, { fill: true, presses: TUNE.pryPresses, drain: 0.15, limit: TUNE.pryLimitSec, label: 'Force the doors', gripLabel: 'DOORS', side: 0.3,
+      await strain(g, { fill: true, presses: TUNE.pryPresses, drain: 0.15, limit: TUNE.pryLimitSec, label: 'Force the doors', verb: 'Pry', gripLabel: 'DOORS', side: 0.3,
         onPull: s => { if (s.n % 2) g.sfx('skid', { pos: door.pos, vol: 0.35, rate: 0.6 + s.grip * 0.3 }); },
         update: s => { door.state = Math.max(door.state, s.grip * 0.45); pry(door.state * 0.55); } });
       await scene(g, async () => {

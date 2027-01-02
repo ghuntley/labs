@@ -5,11 +5,16 @@ import { forgive, pressed, held, botTap } from './common.js';
 import * as H from './hud.js';
 import { release } from './touch.js';
 
+// What each mechanic's buttons are called.
+const LABELS = {
+  flight: { attack: 'Boost' }, minigun: { attack: 'Fire' }, volley: { attack: 'Fire' }, sprint: { jump: 'Run', dodge: 'Swerve' },
+  drag: { interact: 'Brake' }, timing: { interact: 'Set' }, search: { interact: 'Load' }, strain: { interact: 'Pull' },
+};
 // g.activity whose painter travels on the state, where the HUD looks for it.
 export function act(g, def) {
   const { draw, end, ...rest } = def;
   g.input.hit = {};
-  return g.activity({ ...rest, state: { ...(def.state || {}), draw }, end(s, g) { release(s); end?.(s, g); } });
+  return g.activity({ labels: LABELS[def.kind], ...rest, state: { ...(def.state || {}), draw }, end(s, g) { release(s); end?.(s, g); } });
 }
 
 const stick = v => (Math.abs(v) < 0.15 ? 0 : Math.sign(v) * ((Math.abs(v) - 0.15) / 0.85));
@@ -225,7 +230,7 @@ export function track(g, o = {}) {
 export function strain(g, o = {}) {
   const f = forgive(g), fill = !!o.fill, dur = g.quick ? 0.5 : o.dur ?? T.holdSec;
   return act(g, {
-    kind: 'strain', control: 'none', touch: ['interact'], draw: H.drawRope, real: true,
+    kind: 'strain', control: 'none', touch: ['interact'], labels: { interact: o.verb || 'Pull' }, draw: H.drawRope, real: true,
     state: { label: o.label, sub: o.sub || (o.lean ? 'Tap {interact} rapidly · {move} lean against the pull' : 'Tap {interact} rapidly'), fill, side: o.side, lean: !!o.lean, grip: fill ? 0.05 : 0.8, gripLabel: o.gripLabel, prog: fill ? undefined : 0, pull: 0, pullT: 1.5, n: 0 },
     update(s, dt, g, inp) {
       const per = (fill ? 1 / (o.presses || T.haulPresses) : T.holdPullPerPress) * f * (g.quick ? 4 : 1) * (onTouch(inp) ? T.touchEase : 1);

@@ -63,7 +63,7 @@ const ok = (c, m) => { if (!c) fails++; console.log(c ? '  ok ' : '  FAIL', m); 
 
 const runs = {
   async gun() {
-    await open('helicopter', 1); const s = await until(s => s.act === 'minigun'); ok(s.pads === 'Act' && s.dev === 'touch', 'fire button reads Act');
+    await open('helicopter', 1); const s = await until(s => s.act === 'minigun'); ok(s.pads === 'Fire' && s.dev === 'touch', 'fire button reads Fire');
     await sleep(800);
     // stick aim
     const y0 = await A('s.y'); const mv = await stick(); await mv(0.6, 0); await settle(400); await T.up(1); await settle(100);

@@ -13,7 +13,7 @@ const TOUCH = { attack: 'Act', jump: 'Jump', interact: 'Use', dodge: 'Dodge', sp
 // Name of the control bound to an action on the device in use.
 export function key(g, a) {
   const I = g?.input;
-  const l = I?.namer || I?.device !== 'touch' ? I?.label?.(a) : TOUCH[a];
+  const l = I?.namer || I?.device !== 'touch' ? I?.label?.(a) : g.ui?.labels?.[a] || TOUCH[a];
   if (!l || l === 'Mouse0' || l === a) return FALLBACK[a] || a;
   return l === 'left stick' ? (I.device === 'touch' ? 'Stick' : 'L stick') : l;
 }
@@ -376,7 +376,7 @@ export function drawDodge(c, w, h, s, g) {
   if (s.mode === 'fire') {
     listen(g, s, HOLD_FIRE);
     gauge(F, s.ammo, 'AMMUNITION', { color: s.ammo > 0.25 ? AMBER : RED, right: s.ammo > 0 ? `${Math.ceil(s.ammo * 30)}` : 'EMPTY', seg: 15 });
-    title(F, s.label, [s.sub, 'Hold {attack} or touch the screen to fire'], s.t, 99);
+    title(F, s.label, [s.sub, 'Hold {attack} or touch the screen'], s.t, 99);
     return;
   }
   listen(g, s, SWIPE);
@@ -598,7 +598,7 @@ export function drawGun(c, w, h, s, g) {
     dock: L.left && L.left.h >= 44 && L.left.w >= 150 ? ['left', 'bottom', 'top'] : ['bottom', 'top'] });
   if (s.danger) callout(F, 'CHECK FIRE · MORPHEUS', { color: RED });
   else if (s.over > 0) callout(F, 'OVERHEATED', { color: RED });
-  else title(F, s.t < 6 ? 'Clear the office' : '', ['{move} aim · hold {attack} to fire · spare Morpheus', 'Touch a target or hold {attack} to fire · spare Morpheus'], s.t, 6);
+  else title(F, s.t < 6 ? 'Clear the office' : '', ['{move} aim · hold {attack} to fire · spare Morpheus', 'Touch a target or hold {attack} · spare Morpheus'], s.t, 6);
 }
 
 // ------------------------------------------------------------ catch

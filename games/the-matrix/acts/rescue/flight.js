@@ -52,7 +52,7 @@ export function pilot(g, h, o) {
   }, { aperture: 0, fixed: true });
   return act(g, {
     kind: 'flight', control: 'none', touch: o.drift ? [] : ['attack'], draw: H.drawFlight,
-    state: { label: o.label, sub: o.sub || (o.drift ? '{move} fight the spin' : ['{move} steer through the gates · hold {attack} to push on', '{move} steer · hold {attack} to push on']),
+    state: { label: o.label, sub: o.sub || (o.drift ? '{move} fight the spin' : ['{move} steer through the gates · hold {attack} to push on', '{move} steer · hold {attack} for speed']),
       gates: gates.map(q => q.p), gi: 0, gateR: R, s: 0, ox: 0, oy: 0, vx: 0, vy: 0, speed: speed * 0.7, bank: 0, pitch: 0, alt: 0, prog: 0, progLabel: o.progLabel, hits: 0, hurt: 0, warn: '', gust: 0, gustT: 1.5, gustWarn: 0, yawOff: 0 },
     update(s, dt, g, inp) {
       st = s;

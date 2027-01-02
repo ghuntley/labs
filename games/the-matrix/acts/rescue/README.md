@@ -6,8 +6,8 @@ Chapters `plan`, `lobby`, `bullet-time`, `helicopter` (film 5488–6776 s).
 | --- | --- |
 | `plan.js`, `lobby.js`, `bullet-time.js`, `helicopter.js` | Chapter scripts. Dialogue is in `lines/`. |
 | `mech.js`, `flight.js` | Bespoke `g.activity` mechanics. |
-| `assault.js` | Lobby destruction and stunts layered over `g.fight`. |
-| `hud.js` | Canvas overlays, docked at the edges through `core/layout.js`. `{action}` in a hint is drawn as the control from `g.input.label`. |
+| `assault.js` | Lobby destruction and stunts layered over `g.fight`. Stunts use `special`, or `lock` on a gamepad while armed, where `special` toggles bullet time. |
+| `hud.js` | Canvas overlays, docked at the edges through `core/layout.js`. `{action}``{action}` in a hint is drawn as the control from `g.input.label`. `mech.js` names the buttons of each mechanic. `mech.js` names each mechanic's buttons. |
 | `touch.js` | Direct touch on top of the shell's stick and buttons. |
 | `framing.js` | Reframes scripted shots for narrow screens from `g.aspect`. |
 | `tuning.js` | Feel and balance values. |

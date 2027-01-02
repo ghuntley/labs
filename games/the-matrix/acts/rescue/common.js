@@ -11,7 +11,7 @@ export { clamp, damp, dist, dist2, lerp, mix3, local, yawTo, norm, sub, add, mad
 export const LOADOUTS = {
   dual_smg: { weapon: 'dual_smg', ammo: 640, label: 'Twin machine pistols', blurb: 'A storm of fire. Shreds stone and crowds.' },
   rifle: { weapon: 'rifle', ammo: 360, perks: { gun: 1.1, reload: 0.85 }, label: 'Assault rifle', blurb: 'Reach and punch down the length of the hall.' },
-  shotgun: { weapon: 'shotgun', ammo: 96, perks: { gun: 2.3, reload: 0.6 }, label: 'Combat shotgun', blurb: 'Brutal up close. Fight from pillar to pillar.' },
+  shotgun: { weapon: 'shotgun', ammo: 96, perks: { gun: 1.3, reload: 0.8 }, label: 'Combat shotgun', blurb: 'Brutal up close. Fight from pillar to pillar.' },
 };
 export const EDGES = {
   vest: { label: 'Layered vest', blurb: '+40% health', hp: 140 },

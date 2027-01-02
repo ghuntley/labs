@@ -30,8 +30,8 @@ export const TUNE = {
   stuntCooldownSec: 10, stuntKillRefundSec: 0.4, stuntRangeM: 16, stuntSlow: 0.3, stuntSlowSec: 1.1,
   stuntDamage: 120, stuntKills: 2,
   // lobby opposition: per difficulty [story, normal, hard]
-  foeHpMul: 1.8, foeDamageMul: [2.6, 1.6, 0.85], foeAccuracy: { soldier: 0.46, swat: 0.44, heavy: 0.4 }, heavyDamageMul: 0.6, foeBurstGapSec: 1.2, foeCover: 0.6,
-  foeShooters: [2, 3, 3], foeFirstShotSec: 0.4, healPerWave: 0.3, maxDrops: 5,
+  foeHpMul: 1.5, foeDamageMul: [2.6, 1.8, 0.9], foeAccuracy: { soldier: 0.55, swat: 0.52, heavy: 0.4 }, heavyDamageMul: 0.6, foeBurstGapSec: 1.0, foeCover: 0.6,
+  foeShooters: [2, 4, 4], foeFirstShotSec: 0.1, healPerWave: 0.35, maxDrops: 5,
   chipEverySec: 0.35, chipDamage: 14, brassPerKill: 0.03,
 
   // cable ride

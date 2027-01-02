@@ -214,15 +214,21 @@ export async function assault(g, spec, o = {}) {
   const clear = () => { hud.ready = false; plan = target = null; if (prompt && g.ui.prompt === prompt) g.ui.prompt = null; prompt = null; };
   // On touch the stunt button stays in the layout for the whole fight: adding it with the prompt
   // would rebuild the buttons and drop a held trigger.
-  let pads = null;
+  let pads = null, named = null;
+  const unpin = () => { if (pads && g.ui.touch === pads) g.ui.touch = null; if (named && g.ui.labels === named) g.ui.labels = null; pads = named = null; };
   const pinPads = () => {
-    if (o.noStunts || g.input.device !== 'touch') { if (pads && g.ui.touch === pads) g.ui.touch = null; pads = null; return; }
+    if (o.noStunts) return;
+    if (!named || g.ui.labels !== named) named = g.ui.labels = { special: 'Stunt' };
+    if (g.input.device !== 'touch') { if (pads && g.ui.touch === pads) g.ui.touch = null; pads = null; return; }
     const base = g.combat.hud?.touch; if (!base || (pads && g.ui.touch === pads)) return;
     const list = base.filter(k => k !== 'special');
-    for (const k of ['counter', 'jump', 'heavy']) if (list.length > 7) { const i = list.indexOf(k); if (i >= 0) list.splice(i, 1); }
+    // Heavy stays: with a gun in hand it also counters and finishes.
+    for (const k of ['aim', 'jump', 'counter', 'reload']) if (list.length > 7) { const i = list.indexOf(k); if (i >= 0) list.splice(i, 1); }
     list.splice(Math.min(2, list.length), 0, 'special');
     pads = g.ui.touch = list.slice(0, 8);
   };
+  // An armed gamepad player toggles bullet time with the special button, so stunts move to the stick click.
+  const stuntKey = () => (g.input.device === 'pad' && g.combat.hud?.armed && g.can('focus') ? 'lock' : 'special');
   const tick = g.every((dt, rdt) => {
     hud.flash = Math.max(0, hud.flash - rdt);
     if (g.combat.enc) pinPads();
@@ -248,12 +254,12 @@ export async function assault(g, spec, o = {}) {
       const pl = c && a.grounded && inHall(a.pos) ? pickStunt(g, a, c, n) : null;
       if (!pl) { clear(); return; }
       plan = pl; target = c;
-      if (!prompt || prompt.label !== STUNTS[pl.kind].label) { prompt = { action: 'special', label: STUNTS[pl.kind].label }; g.ui.prompt = prompt; }
+      if (!prompt || prompt.label !== STUNTS[pl.kind].label || prompt.action !== stuntKey()) { prompt = { action: stuntKey(), label: STUNTS[pl.kind].label }; g.ui.prompt = prompt; }
       hud.ready = true; hud.label = prompt.label;
-      if (!taught) { taught = true; g.hint('Press {special} for a stunt. Each one clears nearby soldiers and keeps you untouchable.', 6); }
+      if (!taught) { taught = true; g.hint(`Press {${prompt.action}} for a stunt. Each one clears nearby soldiers and keeps you untouchable.`, 6); }
     }
     if (target) hud.at = target.chest;
-    if (plan && (g.input.consume('special') || (g.auto && scan > 0.2))) {
+    if (plan && (g.input.consume(prompt?.action || 'special') || (g.auto && scan > 0.2))) {
       const pl = plan, tg = target; clear(); n++; g.vars.stunts = (g.vars.stunts || 0) + 1;
       hud.flash = 1.2; hud.flashText = STUNTS[pl.kind].call;
       busy = stunt(g, a, tg, pl).then(() => { busy = null; cd = cool; });
@@ -266,7 +272,7 @@ export async function assault(g, spec, o = {}) {
   const waves = spec.waves.map(w => ({ ...w, foes: w.foes.map(harden) }));
   await g.fight({ checkpoint: true, healOnWave: T.healPerWave, alliesKill: true, foeHp: T.foeHpMul, damageTaken: (T.foeDamageMul[g.difficulty] ?? 1.5) * (o.heat ?? 1), rangedTokens: T.foeShooters[g.difficulty] ?? 3, maxCorpses: 8, ...spec, waves });
   tick(); offHit(); offKill(); clear();
-  if (pads && g.ui.touch === pads) g.ui.touch = null;
+  unpin();
   if (busy) await busy;
   g.screen(null); wreck.set({ state: hi });
   for (const al of spec.allies || []) release(g, g.actor(al.actor));
