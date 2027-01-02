@@ -133,7 +133,7 @@ export function hut(S) {
         for (const x of [-2.2, 0, 2.2]) b.rod(iron(), [x + 0.5, 1.3, 0.05], [x + 0.5, h, 0.05], 0.02);
       }
       if (W.k === 's') { sign(b, 'g_secret', 1.3, 0, 2.7, 0.05); wallboard(b, 'chalk2', -2.8, 1.7, 2.2); A.pinned(b, 'cork', 2.8, 1.7, 0, 0, 1.4, { off: 0.02 }); }
-      if (W.k === 'e' || W.k === 'w') for (const [a, c] of spans(W.len, W.holes)) for (let x = a + 1; x < c - 1; x += 2.5) if (!W.busy(x, 0.8, 1.4, 2.6) && Math.abs(((x + 8) % 4 + 4) % 4) > 0.9 && Math.abs(((x + 8) % 4 + 4) % 4) < 3.1) {
+      if (W.k === 'e' || W.k === 'w') for (const [a, c] of spans(W.len, W.holes)) for (let x = a + 1; x < c - 1; x += 2.5) if (Math.abs(x - 2.2) > 1.8 && !W.busy(x, 0.8, 1.4, 2.6) && Math.abs(((x + 8) % 4 + 4) % 4) > 0.9 && Math.abs(((x + 8) % 4 + 4) % 4) < 3.1) {
         const q = r(); if (q < 0.4) wallboard(b, r.pick(['chalk', 'chalk3', 'topo', 'luzon']), x, 2.0, 1.5, { h: 1.0 }); else A.pinned(b, r.pick(['cork', 'p_quiet', 'p_ship', 'cork']), x, 2.0, 0, 0, 0.9, { off: 0.02 });
       }
     });

@@ -51,7 +51,7 @@ test('every interior surface ships its maps and every room has a scheme', async 
 
 test('every scanned piece named in the code ships in a pack', async () => {
   const { SCANS } = await import('../../games/cryptonomicon/js/gfx/rooms/scans.js');
-  const { SWAPS } = await import('../../games/cryptonomicon/js/gfx/rooms/index.js');
+  const { SWAPS, DRESS } = await import('../../games/cryptonomicon/js/gfx/rooms/index.js');
   const { inflateSync } = await import('node:zlib');
   const have = new Set();
   for (const p of ['furn', 'deco', 'works']) {
@@ -61,5 +61,6 @@ test('every scanned piece named in the code ships in a pack', async () => {
   }
   for (const k of Object.keys(SCANS)) assert.ok(have.has(k), k);
   for (const [, k] of src().matchAll(/'(r_[a-z0-9]+)'/g)) assert.ok(have.has(k), k);
-  for (const k of ['desk40', 'fireplace', 'bed40', 'pew', 'tabulator', 'periscope']) assert.equal(typeof SWAPS[k], 'function');
+  for (const k of ['hut', 'lab', 'sub', 'vault', 'crypt', 'jail', 'tunnel', 'hold', 'study', 'house']) assert.equal(typeof DRESS[k], 'function', k);
+  for (const k of ['goldstack', 'minecart', 'desk40', 'fireplace', 'bed40', 'pew', 'tabulator', 'periscope']) assert.equal(typeof SWAPS[k], 'function');
 });
