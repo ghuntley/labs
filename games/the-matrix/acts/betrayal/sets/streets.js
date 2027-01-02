@@ -53,7 +53,7 @@ P.item('bags', -19, -6.4, [1.4, 0.6, 0.8], 0, { solid: false });
 P.item('bags', 28.5, -6.4, [1.4, 0.6, 0.8], 0.2, { solid: false });
 P.item('bags', 5, 6.4, [1.6, 0.6, 0.8], 0, { solid: false });
 P.item('litter', 0, 0, [80, 0.02, 9], 0, { n: 70 });
-P.item('puddles', 0, 0, [70, 0.01, 7], 0, { n: 9 });
+P.item('puddles', 0, 0, [70, 0.01, 7], 0, { n: 9, avoid: [2, 1.5] });
 P.item('scaffold', -22, 6.3, [8, 4.2, 1.2], N, { shed: 1, cam: false, tag: 'novault', mat: 'metal' });
 
 // West alley, where Trinity calls.
@@ -97,7 +97,7 @@ for (const [x, z] of [[-33, -20], [20, -16], [20, -30], [34, -34], [48, -34], [5
 export default P.done({
   id: 'btr-streets', look: 'matrix-day', ambience: 'city_day', floorMat: 'concrete',
   bounds: [-60, -2, -70, 70, 40, 12],
-  env: { sky: 'overcast', sun: { dir: [0.45, 1, 0.35], color: '#fff6e6', intensity: 3.2, soft: 2 }, ambient: { intensity: 1.1, fill: 0.3 }, fog: { color: '#8e9892', density: 0.0008, max: 0.5 }, vol: false, key: 0.16, ev: [-1.5, 2], wet: 0.25, reverb: 'outdoor', bloom: 0.04, halation: 0.06, grade: { sat: 1.05, strength: 0.5, teal: 0.5, contrast: 1.2 }, giBox: [-50, -0.5, -68, 64, 10, 8], shadowRange: 60 },
+  env: { finish: { weather: 1.3, wear: 1.2 }, sky: 'overcast', sun: { dir: [0.45, 1, 0.35], color: '#fff6e6', intensity: 3.2, soft: 2 }, ambient: { intensity: 1.1, fill: 0.3 }, fog: { color: '#8e9892', density: 0.0012, max: 0.5 }, vol: { density: 0.003, sun: 0.6, lights: 0.2, ambient: 0.05 }, key: 0.16, ev: [-1.5, 2], wet: 0.25, reverb: 'outdoor', bloom: 0.04, halation: 0.06, grade: { sat: 1.05, strength: 0.5, teal: 0.5, contrast: 1.2 }, giBox: [-50, -0.5, -68, 64, 10, 8], shadowRange: 60 },
   anchors: {
     start: [2, 0, 1.5, -2.2],
     manhole: [2, 0, 1.5, -2.2], cy_call: [5.4, 0, -5.8, -1.6],

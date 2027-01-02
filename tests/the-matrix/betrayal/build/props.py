@@ -114,7 +114,7 @@ def _(G, w, h, d, o):
         def f(u, v, a=a, L=L, sp=sp):
             r = sp * v * v; wd = 0.05 * math.sin(pi * min(v, 0.98)) * (u - .5) * 2
             return (math.cos(a) * r - math.sin(a) * wd, 0.32 + L * math.sin(v * 1.9) * 0.95, math.sin(a) * r + math.cos(a) * wd)
-        G.sheet('flat2', f, 2, 5, G.pick(['#3e6a2e', '#4a7a34', '#2e5a2a']))
+        G.sheet('leaf', f, 2, 6, G.pick(['#3e6a2e', '#4a7a34', '#2e5a2a']))
 
 
 @item('sidetable', 'lowtable')
@@ -159,7 +159,8 @@ def _(G, w, h, d, o):
 @item('sconce')
 def _(G, w, h, d, o):
     G.box('brass', 0, 0, -0.03, 0.08, 0.2, 0.02, bev=0.008); G.tube('brass', [(0, 0.08, -0.03), (0, 0.06, 0.06), (0, 0.14, 0.1)], 0.01)
-    G.lathe('dimlamp' if o.get('dim') else 'shade', 0, 0.14, 0.1, [(0.05, 0), (0.09, 0.14), (0.085, 0.14)], n=12)
+    if o.get('dim'): G.lathe('dimlamp', 0, 0.14, 0.1, [(0.05, 0), (0.09, 0.14), (0.085, 0.14)], n=12)
+    else: G.lathe('shade', 0, 0.14, 0.1, [(0.05, 0), (0.09, 0.14)], n=16, cap=False); G.torus('brass', 0, 0.28, 0.1, 0.09, 0.005, n=16, k=4)
 
 
 @item('rug')
@@ -255,7 +256,7 @@ def _(G, w, h, d, o):
 @item('floorlamp')
 def _(G, w, h, d, o):
     G.lathe('brass', 0, 0, 0, [(.15, 0), (.14, .03), (.03, .06), (.015, .1), (.015, h - .3)]); G.lathe('shade', 0, h - 0.36, 0, [(.24, 0), (.15, .32)], n=18, cap=False)
-    G.lathe('shade', 0, h - 0.36, 0, [(.145, .32), (.235, 0)], n=18, cap=False); G.cyl('cloth', 0, h - 0.42, 0, 0.24, 0.06, '#a8783a', n=18, cap=False)
+    G.torus('brass', 0, h - 0.04, 0, 0.15, 0.006, n=18, k=4); G.cyl('cloth', 0, h - 0.42, 0, 0.24, 0.06, '#a8783a', n=18, cap=False)
 
 
 def spoon(G, x, y, z, a, bend=1.0):

@@ -2,9 +2,9 @@
 import * as THREE from '../../../vendor/three.module.min.js';
 import { RoomEnvironment } from '../../../vendor/addons/environments/RoomEnvironment.js';
 import { canvasTex, once, decalMat, trimCache, dropCached } from './decals.js';
+import { surface } from './surface.js';
 export { THREE, canvasTex, once };
 
-const NORMALS = new Set('asphalt brick2 brick brickold cinder concrete floorc grime mosaic oldboards parquet peeling planks rust shutter tileold tin plaster pave corrugated lath'.split(' '));
 const DIR = 'assets/betrayal/';
 
 /** True while gfx/ is the engine skeleton's stand-in. */
@@ -26,8 +26,10 @@ const mats = new Map(), texs = new Map(), models = new Map();
 let epoch = 0, chapter = null, users = 0, idleT = 0, host = null, swept = false, hooked = null;
 const IDLE_MS = 20000;
 
+/** Longest side kept for normal and surface maps: smaller on phones and low tiers. */
+const dataCap = q => (q?.detail < 2 ? 256 : q?.handheld ? Math.min(512, q.dataSize || 512) : q?.texSize);
 function texture(V, name, o) {
-  if (!texs.has(name)) texs.set(name, V.assets.texture(`${DIR}tex/${name}.webp`, o).then(t => shrink(t, V.q?.texSize)).catch(e => { texs.delete(name); throw e; }));
+  if (!texs.has(name)) texs.set(name, V.assets.texture(`${DIR}tex/${name}.webp`, o).then(t => shrink(t, o.srgb || name.startsWith('marks') ? V.q?.texSize : dataCap(V.q))).catch(e => { texs.delete(name); throw e; }));
   return texs.get(name);
 }
 /** Keep decoded textures within the tier's limit on small devices. */
@@ -53,8 +55,7 @@ export function trim(keep = 1) {
   const want = new Set(), wantTex = new Set();
   for (const e of models.values()) for (const k of e.mats) want.add(k);
   for (const [k, e] of mats) {
-    const t = e.src.userData?.tex;
-    if (want.has(k) || !e.m) { if (t) { wantTex.add(t); wantTex.add(t + '_n'); } continue; }
+    if (want.has(k) || !e.m) { for (const t of e.tex) wantTex.add(t); continue; }
     mats.delete(k);
     if (e.m.userData.kind === 'd') dropCached('d:' + e.src.name.slice(2));
     else { if (e.m.alphaMap) freeCanvas(e.m.alphaMap); if (e.m !== e.src) e.m.dispose(); }
@@ -92,31 +93,81 @@ export function retain(V) {
   return release;
 }
 
+/** Clear glass: a smooth dielectric whose reflections keep their strength while the body stays clear. */
+function clearGlass(fb, env) {
+  if (fb) return new THREE.MeshStandardMaterial({ color: 0x889999, roughness: 0.05, metalness: 0, transparent: true, opacity: 0.18, depthWrite: false, ...env(1) });
+  const m = new THREE.MeshStandardMaterial({ color: 0x303836, roughness: 0.05, metalness: 0, transparent: true, opacity: 0.12, depthWrite: false,
+    blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor });
+  m.onBeforeCompile = sh => {
+    sh.fragmentShader = sh.fragmentShader.replace('#include <opaque_fragment>', `#include <opaque_fragment>
+#if !defined(MX_LITE)
+{ float fr = 0.04 + 0.96 * pow(1.0 - saturate(dot(normal, normalize(vViewPosition))), 5.0);
+  gl_FragColor = vec4(min(totalDiffuse * diffuseColor.a + totalSpecular, vec3(100.0)), diffuseColor.a + (1.0 - diffuseColor.a) * fr); }
+#else
+gl_FragColor.rgb *= gl_FragColor.a;
+#endif`).replace('#include <fog_fragment>', `#if defined(MX_FOG_ON) && defined(MX_LITE)
+{ vec4 fg = mxFogLite(vMxFogD); gl_FragColor.rgb = mix(gl_FragColor.rgb, fg.rgb * gl_FragColor.a, fg.a); }
+#elif defined(MX_FOG_ON)
+{ vec4 fg = mxFog(vMxFogW); gl_FragColor.rgb = mix(gl_FragColor.rgb, fg.rgb * gl_FragColor.a, fg.a); }
+#endif`);
+  };
+  m.customProgramCacheKey = () => 'btr-glass';
+  return m;
+}
+
 function material(V, src, hasColor, owner) {
   const u = src.userData || {}, key = src.name + (hasColor ? '' : '!'), q = V.q;
   owner.mats.add(key);
   // The full renderer supplies reflections from probes of the set itself.
   const fb = isFallback(V.R), env = k => (fb ? { envMap: envMap(V.R), envMapIntensity: k } : {});
   if (mats.has(key)) return mats.get(key).p;
+  const tex = [], maps = q.detail > 0;
+  const get = (name, o) => { tex.push(name); return texture(V, name, { flipY: false, ...o }); };
+  // Bind colour, normal and packed occlusion/roughness/metalness, and describe the surface for relief and finish.
+  const dress = async (m, s) => {
+    const o = { repeat: s.repeat };
+    const [c, n, r] = await Promise.all([s.map && get(s.map, { ...o, srgb: true }), maps && get(s.normal, o), maps && get(s.orm, o)]);
+    if (c) m.map = c;
+    if (n) {
+      m.normalMap = n; m.normalScale.set(s.bump, -s.bump);
+      m.roughnessMap = r; m.roughness = 1;
+      if (s.ao) m.aoMap = r;
+      if (s.metal) { m.metalnessMap = r; m.metalness = 1; } else if (s.map) m.metalness = 0;
+      if (s.pom && !fb) m.userData.pom = { ...s.pom };
+    }
+    m.userData.finish = { ...s.finish };
+    return m;
+  };
   const p = (async () => {
     let m;
     switch (u.kind) {
       case 'std': {
-        m = new THREE.MeshStandardMaterial({ roughness: u.rough, metalness: u.metal, vertexColors: hasColor, side: u.double ? THREE.DoubleSide : THREE.FrontSide });
-        if (u.tex) {
-          const rep = u.tex !== 'rug' && u.tex !== 'relief';
-          m.map = await texture(V, u.tex, { srgb: true, repeat: rep, flipY: false });
-          if (NORMALS.has(u.tex) && q.detail > 0) { m.normalMap = await texture(V, u.tex + '_n', { repeat: true, flipY: false }); m.normalScale.set(0.8, -0.8); }
+        m = await dress(new THREE.MeshStandardMaterial({ roughness: u.rough, metalness: u.metal, vertexColors: hasColor, side: u.double ? THREE.DoubleSide : THREE.FrontSide }), surface(src.name));
+        if (u.tex === 'shade') {
+          // Lampshade cloth, lit from inside.
+          m.color.set(0xe8c8a0); m.vertexColors = false; m.emissive.set(0xffb870); m.emissiveIntensity = 0.9; m.emissiveMap = m.map;
         }
         if (u.metal > 0.3 || u.rough < 0.3) Object.assign(m, env(u.metal > 0.3 ? 0.9 : 0.5));
         if (!fb) m.shadowSide = THREE.DoubleSide;   // single-sided shells must still block the sun
         break;
       }
+      case 'marks': {
+        m = await dress(new THREE.MeshStandardMaterial({ roughness: 0.85, vertexColors: hasColor, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 }), { ...surface('marks.m'), ao: false });
+        m.userData.finish = false;
+        break;
+      }
       case 'e': m = new THREE.MeshBasicMaterial({ color: new THREE.Color(u.col).multiplyScalar(u.k) }); m.userData.glow = true; break;
-      case 'd': m = decalMat(src.name.slice(2)); if (!hasColor && m.vertexColors) m.vertexColors = false; break;
-      case 'glass': m = new THREE.MeshStandardMaterial({ color: 0x889999, roughness: 0.05, metalness: 0.9, transparent: true, opacity: 0.18, depthWrite: false, ...env(1) }); break;
-      case 'glassd': m = new THREE.MeshStandardMaterial({ color: 0x1a2022, roughness: 0.12, metalness: 0.6, ...env(0.8) }); break;
-      case 'mirror': m = new THREE.MeshStandardMaterial({ color: 0x9a9a90, roughness: 0.08, metalness: 1, ...env(1) }); break;
+      case 'd': {
+        m = decalMat(src.name.slice(2)); if (!hasColor && m.vertexColors) m.vertexColors = false;
+        if (maps && !m.transparent && !m.emissiveMap) {
+          const glossy = m.userData.gloss, [n, r] = await Promise.all([get('noise_n', { repeat: true }), get(glossy ? 'smudge_o' : 'noise_s_o', { repeat: true })]);
+          m.normalMap = n; m.normalScale.set(0.5, -0.5); m.roughnessMap = r; m.roughness = 1;
+        }
+        break;
+      }
+      case 'glass': m = clearGlass(fb, env); break;
+      case 'glassd': m = await dress(new THREE.MeshStandardMaterial({ color: 0x14191b, roughness: 0.1, metalness: 0, ...env(0.8) }), surface('none.d')); break;
+      case 'mirror': m = new THREE.MeshStandardMaterial({ color: 0x9a9a90, roughness: 0.08, metalness: 1, ...env(1) }); m.userData.finish = false; break;
       case 'water': m = fb ? new THREE.MeshStandardMaterial({ color: 0x15191a, roughness: 0.04, metalness: 0.8, transparent: true, opacity: 0.6, depthWrite: false, ...env(1), polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })
         : new THREE.MeshStandardMaterial({ color: 0x0a0c0c, roughness: 0.05, metalness: 0, transparent: true, opacity: 0.75, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }); break;
       case 'puddle': {
@@ -129,7 +180,7 @@ function material(V, src, hasColor, owner) {
     }
     m.name = src.name; m.userData.kind = u.kind; return m;
   })();
-  const e = { p, m: null, src }; mats.set(key, e);
+  const e = { p, m: null, src, tex }; mats.set(key, e);
   p.then(m => { e.m = m; }, () => { if (mats.get(key) === e) mats.delete(key); });
   return p;
 }
@@ -147,6 +198,9 @@ function foldBake(geo, k) {
   c.needsUpdate = true;
 }
 
+/** How much small dressing a tier draws: 0 none, 1 the main layer, 2 all of it. */
+export const fineLevel = q => (!q || q.detail < 1 ? 0 : q.detail < 2 || (q.handheld && q.detail < 3) ? 1 : 2);
+
 /** Load a built GLB and bind its materials. Resolves to a fresh clone. */
 export async function load(V, name, release) {
   enter(V);
@@ -159,13 +213,16 @@ export async function load(V, name, release) {
       const g = await V.assets.gltf(`${DIR}${name}.glb`), jobs = [];
       g.scene.traverse(o => {
         if (!o.isMesh) return;
-        let ns = false, baked = false; for (let p = o; p; p = p.parent) { if (p.userData.noshadow) ns = true; if (p.userData.btrbake) baked = true; }
+        let ns = false, baked = false, fine = 0; for (let p = o; p; p = p.parent) { if (p.userData.noshadow) ns = true; if (p.userData.btrbake) baked = true; if (p.userData.fine) fine = p.userData.fine; }
+        // Small dressing is thinned out on weaker devices.
+        if (fine > fineLevel(V.q)) { o.visible = false; E.src.add(o.material); return; }
         if (baked) foldBake(o.geometry, k);
         E.src.add(o.material);
         jobs.push(material(V, o.material, !!o.geometry.attributes.color, E).then(m => {
           o.material = m; const kind = m.userData.kind;
-          o.castShadow = !ns && kind === 'std'; o.receiveShadow = kind === 'std' || kind === 'd';
-          if (ns) o.userData.noGI = true;
+          o.castShadow = !ns && !fine && kind === 'std'; o.receiveShadow = kind === 'std' || kind === 'd' || kind === 'marks' || kind === 'glassd';
+          if (ns || fine) o.userData.noGI = true;
+          if (fine || kind === 'marks') { o.userData.noGI = true; o.userData.pom = false; }
         }));
       });
       await Promise.all(jobs);

@@ -1,6 +1,6 @@
 // Chapter 20: Unplugged (5108–5488 s).
 import lines from './lines/unplugged.js';
-import { TUNE, SHED, SHIP, castOf, chapter, hero, npc, crew, seat, stand, walk, run, face, up, sec, pause, scene, shot, drift, frame, around, ask, say, call, radio, cut, sfx, impact, slow, caption, award, secret, ring, collapse, explore, optional, deck, chair, chairOf, beside, head, deckAt, inChair, headSide, tankShot, consoleShot, bodyShot, leanShot, whisper, whisperShot, kit, ease, CAM_IN, aim, eyeOf, atJack, tip, bend, unbend, hasClip, fire, fail, arc, rack, chaseCam, isTall, mark } from './lib.js';
+import { TUNE, SHED, SHIP, castOf, chapter, hero, npc, crew, seat, stand, walk, run, face, up, sec, pause, scene, shot, drift, frame, around, ask, say, call, radio, cut, sfx, impact, slow, caption, award, secret, ring, collapse, explore, optional, deck, chair, chairOf, beside, head, deckAt, inChair, headSide, tankShot, consoleShot, bodyShot, leanShot, whisper, whisperShot, kit, ease, CAM_IN, aim, eyeOf, atJack, tip, bend, unbend, hasClip, fire, fail, arc, rack, chaseCam, runWith, isTall, mark, lit } from './lib.js';
 import { scan, arcRifle, haul, holdGaze } from './play.js';
 import { D } from './draw.js';
 import { settle } from './director.js';
@@ -108,10 +108,10 @@ export default chapter({
       // Ground-level, looking west down the street as in the film.
       const yaw = Math.PI / 2 + 0.25;
       shot(g, local([2, 0, 1.5], yaw, 0.3, 0.45, 2.6), [2, 0.45, 1.5], { fov: 40 });
-      C.mode = 'fixed'; C.place([2, -1.45, 1.5, yaw]); C.ik = { handL: C.at(-0.25, 1.5, 0.4), handR: C.at(0.25, 1.5, 0.4) };
+      C.mode = 'fixed'; C.place([...local([2, -1.45, 1.5], yaw, 0, 0, -0.22), yaw]); C.ik = { handL: local([2, 0, 1.5], yaw, -0.32, 0.05, 0.08), handR: local([2, 0, 1.5], yaw, 0.32, 0.05, 0.08) }; C.hands = { L: 'grip', R: 'grip' };
       await haul(g, { text: 'Shove the manhole cover aside', sub: 'Push', label: 'Push', sec: 0.8, col: '#ffc35a', sfx: 'impact_metal', tick: s => { mh.state = 0.45 + s.v * 0.55; C.pos[1] = -1.45 + s.v * 0.3; } });
       await scene(g, async () => {
-        mh.set({ state: 1 }); C.ik = {};
+        mh.set({ state: 1 }); C.ik = {}; C.hands = { L: null, R: null };
         const m = g.clip('climb_up'), tr = m.travel || [0, 1.6, 0.8], T = m.dur || 1, p0 = [2, -tr[1], 1.5];
         C.place([...p0, yaw]); C.anim('climb_up', { fade: 0.01 });
         g.tween(sec(g, T), u => {
@@ -201,7 +201,7 @@ export default chapter({
       cr.set({ pos: [-42, 0, 0.4], yaw: 1.2 });
       g.emit('police_lights', { pos: [-42, 1.8, 0.4] });
       for (const id of ['neo', 'apoc', 'switch']) A[id].solid = false;
-      A.neo.follow(T, { gap: 2, speed: 8.5 }); A.apoc.follow(T, { gap: 3, speed: 8.5 }); A.switch.follow(T, { gap: 4, speed: 8.5 });
+      const unpack = runWith(g, T, [[A.neo, 2.2, 1.1], [A.apoc, 3.6, -1.1], [A.switch, 5, 0.3]]);
 
       // Bystanders scatter as the chase comes through.
       const civs = [[-24, 1.5, [-26, 0, 5.6]], [-12, 1.8, [-10, 0, 5.8]], [2, 1.2, [3, 0, 5.8]], [8, -3, [9, 0, -6]], [21, -24, [22.4, 0, -27]], [40, -34, [44, 0, -31.6]]].map(([x, z, to], i) => {
@@ -301,7 +301,7 @@ export default chapter({
       await leg('cp5'); await leg('cp6');
       obj('Get to the TV repair shop');
       await g.reach('shop', { r: 2.5 });
-      stop(); opt(); chase(); unchase(); autoRun(); if (pushed) { g.input.down.sprint = false; if (T.f) T.f.sprintT = false; } g.meter(null); g.ui.touch = null;
+      stop(); opt(); chase(); unchase(); unpack(); autoRun(); if (pushed) { g.input.down.sprint = false; if (T.f) T.f.sprintT = false; } g.meter(null); g.ui.touch = null;
       if (g.time - t0 < TUNE.runParSec) award(g, TUNE.scoreClean, 'Ahead of the sirens');
       else if (vaults >= 3) award(g, TUNE.scoreStep * 2, 'Over every barrier');
       await scene(g, async () => {
@@ -638,7 +638,7 @@ export default chapter({
         drift(g, local(te, y, 0.75, -0.05, 1.8), local(te, y, 0.05, -0.26, 0.1), { fov: 34, aperture: 0.5, dur: 2.5, push: 0.15, fit: 0.9 });
         await pause(g, 0.7); g.sfx('cock', { rate: 0.7 }); await pause(g, 0.8);
         frame(g, cy, 'close', { from: T }); cy.turn(T); await pause(g, 0.6); await say(g, 'rise.1', { to: T });
-        frame(g, T, 'close', { from: cy, side: -1 }); await say(g, 'rise.2', { to: cy });
+        frame(g, T, 'close', { from: cy, side: -1 }); lit(g, { who: T.id, side: -1, k: 1.8, ang: 60, el: 15, r: 1.6, key: '#d8ecf4' }); await say(g, 'rise.2', { to: cy });
       }, { keepCamera: true });
       cy.turn(T, true); aimCam(g, T, cy, -1);
       await arcRifle(g, cy, { text: 'End it', sway: 1.5, x: 0.35, y: -0.35 });
@@ -691,6 +691,7 @@ export default chapter({
         const m = up(T.at(0, 0, gap / 2), 1.56);
         T.emote('grief', 0.7); A.tank.emote('grief', 0.8);
         drift(g, local(m, p[3] + 2.45, 0, 0.05, 1.4), up(m, -0.05), { fov: 26, dur: 6, push: 0.15, aperture: 0.6, fit: 0.7 });
+        lit(g, { who: A.tank.id, side: -1, k: 1.6, ang: 60, el: 18, r: 1.6, key: '#d8ecf4' });
         await pause(g, 3.2); await g.fadeOut(sec(g, 1.5));
       }, { keepCamera: true });
     } },

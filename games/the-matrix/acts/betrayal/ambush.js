@@ -1,9 +1,9 @@
 // Chapter 18: Déjà Vu (4666–4878 s).
 import lines from './lines/ambush.js';
-import { TUNE, heard, talk, COAT, SHIP, castOf, chapter, hero, npc, crew, seat, walk, run, face, up, sec, pause, scene, shot, drift, frame, around, ask, say, radio, cut, sfx, impact, slow, glitch, caption, award, secret, ring, fire, optional, deck, tankShot, bodyShot, kit, clearSpot, spots, lastStand, revive, ease, aim, consoleShot, mark, isTall } from './lib.js';
+import { TUNE, lit, off, heard, talk, COAT, SHIP, castOf, chapter, hero, npc, crew, seat, walk, run, face, up, sec, pause, scene, shot, drift, frame, around, ask, say, radio, cut, sfx, impact, slow, glitch, caption, award, secret, ring, fire, optional, deck, tankShot, bodyShot, kit, clearSpot, spots, lastStand, revive, ease, aim, consoleShot, mark, isTall } from './lib.js';
 import { lookAround, scan, patrols, sneak } from './play.js';
 import { D } from './draw.js';
-import { local, yawTo } from '../../core/util.js';
+import { local, mix3, yawTo } from '../../core/util.js';
 
 const lin = t => t;
 /** The black cat crosses the doorway and shivers halfway. Identical every time. */
@@ -94,7 +94,7 @@ export default chapter({
       g.control('none');
       for (const id in STAIR_CREW) A[id].follow(null).place(STAIR_CREW[id]);
       neo.place('cat_watch');
-      const pov = () => shot(g, [-0.25, 2.7, -3.35], [0.15, 2.42, -6.5], { fov: 31, aperture: 0.3, tall: { pos: [-0.2, 2.95, -3.3], look: [0.1, 2.35, -6.5] }, fit: 1.3 });
+      const pov = () => shot(g, [-0.15, 2.72, -3.95], [0.15, 2.24, -6.6], { fov: 30, aperture: 0.3, tall: { pos: [-0.1, 2.85, -3.8], look: [0.1, 2.25, -6.6] }, fit: 1.2 });
       neo.show(false);
       await scene(g, async () => { pov(); await catPass(g, cat); });
       // Look away, then back.
@@ -123,13 +123,13 @@ export default chapter({
         shot(g, [1.2, 5.2, 1.5], [0.3, 3.0, -4], { fov: 45, to: { pos: [0.8, 5.0, 0.8] }, dur: 5, aperture: 0.2 });
         await say(g, 'deja.5', { to: neo });
         frame(g, A.morpheus, 'low', { from: neo }); await say(g, 'deja.7');
-        run(g, A.apoc, ['up_top', [-2.9, 4, 3.5], [-2.9, 6, -3.5]]); g.after(0.4, () => run(g, A.switch, ['up_top', [-2.9, 4, 3.5], [-2.9, 6, -3.5]]));
+        run(g, A.apoc, ['up_top', [-2.9, 4, 3.5], [-2.9, 6, -3.5]]); g.after(0.4, () => run(g, A.switch, ['up_top', [-2.9, 4, 3.5], [-2.4, 6, -4.5]]));
         await talk(g, ['deja.8', 'deja.9'], { kinds: ['close', 'close'] });
         glitch(g, 0.7); g.sfx('boom_low');
         await radio(g, 'trap.1');
         g.music('action', { level: 0.8 });
         A.apoc.place([2.9, 3.4, 1.2]); A.switch.place([3.3, 3.7, 2.1]);
-        run(g, A.apoc, 'up_foot'); run(g, A.switch, 'up_foot');
+        run(g, A.apoc, 'up_foot'); run(g, A.switch, off(g, 'up_foot', 0, 0, 1.1));
         shot(g, [0.3, 11, 0.4], [0, 0, 0], { fov: 60, aperture: 0.1 }); caption(g, '[boots pounding down the stairs]');
         await pause(g, 1.3);
         frame(g, A.morpheus, 'low'); await say(g, 'trap.2');
@@ -167,7 +167,8 @@ export default chapter({
         drift(g, [box[0] - 1.0, 1.3, box[2] + 0.8], up(box, 0.3), { fov: 40 });
         M.anim('pickup'); await pause(g, 0.7);
         guncase.set({ state: 2 }); g.arm(M, 'dual_smg', 999); g.sfx('cock');
-        M.pose('dual_aim'); M.turn('door', true); frame(g, M, 'low', { angle: 0.4 });
+        // Step out from between the armchairs so the low angle has open floor.
+        M.place(clearSpot(g, [2.7, 0, -0.6, -0.6])); M.pose('dual_aim'); M.turn('door', true); frame(g, M, 'low', { angle: 0.5, zoom: 0.9 });
         await say(g, 'stand.1');
         g.music('none'); await pause(g, 0.6);
       });
@@ -179,6 +180,8 @@ export default chapter({
       let taunted = false; const k0 = g.stats.kills;
       g.after(0.3, () => g.say('stand.2', { wait: false }));
       const K = TUNE;
+      // Keep the fight camera out of the curtains.
+      const guard = g.world.add({ min: [-5, 0, -4.2], max: [5, 4.2, -3.55], shot: false, id: 'btr_camguard' });
       const res = await lastStand(g, {
         sec: K.mouseSurviveSec, hp: K.mouseHp, weapon: 'dual_smg', text: 'Hold them off', music: 'action_big', meter: 'Last stand',
         spots: doors, firstId: 'swat0', prefix: 'swat', first: 3, max: K.mouseFoesMax, every: K.mouseSpawnSec,
@@ -189,6 +192,7 @@ export default chapter({
           enc.spec.damageTaken = (1 + K.mouseRampMul * (u - 0.5)) * (K.on.mercy && M.hp < M.maxHp * K.mouseEaseBelow ? K.mouseEaseMul : 1);
         },
       });
+      g.world.remove(guard);
       g.vars.mouseKills = g.stats.kills - k0;
       if (!res.down) award(g, TUNE.scoreClean, 'Held the line');
       revive(g, M); g.control('none');
@@ -246,9 +250,9 @@ export default chapter({
         g.sfx('boom_low'); await pause(g, 0.6);
         // The crew gathered in front of the bricks.
         const gc = [-8.9, 1.6, 9.3], gy = yawTo(gc, [-6.2, 0, 7.8]), wide = isTall(g) ? 0.8 : 1;
-        for (const [a, d, sx] of [[A.morpheus, 2.1, -0.28], [A.trinity, 2.5, 0.32], [neo, 3.6, 0.7], [A.apoc, 4.0, 0.02], [A.switch, 3.5, -0.7]]) { const p = mark(g, gc, gy, 42, d, sx * wide); a.place(p, yawTo(p, [-8.9, 0, 7.6])); }
+        for (const [a, d, sx] of [[A.morpheus, 2.1, -0.28], [A.trinity, 2.5, 0.32], [neo, 3.6, 0.7], [A.switch, 4.0, 0.02], [A.apoc, 3.5, -0.7]]) { const p = mark(g, gc, gy, 42, d, sx * wide); a.place(p, yawTo(p, [-8.9, 0, 7.6])); }
         A.cypher.place([-8.9, 0, 7.6], yawTo([-8.9, 0, 7.6], A.morpheus.pos)); A.cypher.turn(A.morpheus); A.morpheus.turn(A.cypher, true);
-        drift(g, gc, local(gc, gy, 0, -0.2, 3), { fov: 42, push: 0.06 });
+        drift(g, gc, local(gc, gy, 0, -0.2, 3), { fov: 42, push: 0.06 }); lit(g, { side: -1, k: 1.1, ang: 80, r: 1.6, pool: 0.5, poolW: 1.5 });
         await say(g, 'bricked.1');
         for (const id of ['apoc', 'switch', 'trinity']) { A[id].hold('pistol'); A[id].anim('draw'); }
         g.sfx('cock');
@@ -298,7 +302,10 @@ export default chapter({
       }, { keepCamera: true });
       g.control('none');
       await g.interact(null, 'Take the pistol');
-      A.apoc.stopAnim(); neo.anim('take'); neo.hold('pistol'); g.sfx('cock');
+      // Side on, and the offer is held until Neo's hand reaches it.
+      const mid = mix3(neo.pos, A.apoc.pos, 0.5);
+      aim(g, local(mid, yawTo(neo.pos, A.apoc.pos), 2.2, 1.5, 0), up(mid, 1.3), { fov: 40, skip: [neo, A.apoc], fit: [neo, A.apoc] });
+      neo.anim('take'); await pause(g, 0.5); A.apoc.stopAnim(); neo.hold('pistol'); g.sfx('cock'); await pause(g, 0.3);
       await scene(g, async () => { await talk(g, ['gun.2'], { kinds: ['close'] }); }, { keepCamera: true });
       frame(g, neo, 'close', { from: A.apoc });
       await ask(g, [{ line: 'gun_a.1', value: 1 }, { text: 'Say nothing', value: 0 }], { limit: 6 });

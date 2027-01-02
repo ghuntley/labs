@@ -119,14 +119,50 @@ test('lines spoken over play are heard out, however quickly the player acts', as
   }
 });
 
-test("Mouse's last stand bites without putting a first-time player down", async () => {
-  const { play } = await import('../combat/players.mjs');
-  let low = 0; const n = 4;
-  for (let seed = 1; seed <= n; seed++) {
-    const r = await play('ambush', 'novice', { difficulty: 1, seed, beat: 3, single: true, story: true, until: (g, o) => o.fights.length > 0 });
-    const f = r.fights[0];
-    assert.ok(f.won && f.t > 27, `seed ${seed}: down after ${f.t.toFixed(1)} s`);
-    low += f.low / n;
-  }
-  assert.ok(low > 0.25 && low < 0.8, `a novice ends with ${Math.round(low * 100)}% health`);
+for (const [name, ch, beat, sec] of [["Mouse's last stand", 'ambush', 3, 27], ['Covering Trinity in the basement', 'walls', 6, 15]]) {
+  test(`${name} bites without putting a first-time player down`, async () => {
+    const { play } = await import('../combat/players.mjs');
+    const fight = async (who, seed) => (await play(ch, who, { difficulty: 1, seed, beat, single: true, story: true, until: (g, o) => o.fights.length > 0 })).fights[0];
+    let low = 0; const n = 4;
+    for (let seed = 1; seed <= n; seed++) {
+      const f = await fight('novice', seed);
+      assert.ok(f.won && f.t > sec, `seed ${seed}: down after ${f.t.toFixed(1)} s`);
+      low += f.low / n;
+    }
+    assert.ok(low > 0.25 && low < 0.7, `a novice ends with ${Math.round(low * 100)}% health`);
+    const idle = await fight('idle', 1);
+    assert.ok(idle.low < 0.6, `standing still leaves ${Math.round(idle.low * 100)}% health`);
+  });
+}
+
+test('the crew keeps pace behind Trinity in the chase without stopping and starting', async () => {
+  const was = {}; let stops = 0, running = 0, still = 0, far = 0, close = 0;
+  const r = await autoplay('unplugged', { beat: 2, single: true, each(g) {
+    const F = ['neo', 'apoc', 'switch'].map(id => g.actor(id)), T = g.player;
+    if (!F[0]?.ctrl) return;
+    F.forEach((a, i) => {
+      const moving = a.speed > 0.5;
+      if (was[a.id] && !moving && T.speed > 3) stops++;
+      was[a.id] = moving; far = Math.max(far, a.distTo(T));
+      if (T.speed > 4) { running++; if (a.speed < 1) still++; for (const b of F.slice(i + 1)) if (a.distTo(b) < 0.4) close++; }
+    });
+  } });
+  assert.ifError(r.error);
+  assert.ok(running > 300, 'the chase ran');
+  assert.ok(stops <= 3, `${stops} stops while Trinity ran`);
+  assert.ok(still / running < 0.05, `standing ${Math.round(still / running * 100)}% of the run`);
+  assert.ok(far < 12, `fell ${far.toFixed(1)} m behind`);
+  assert.ok(close / running < 0.02, 'runners overlap');
+});
+
+test('small staging: the cane is in reach, the offer is held, and Apoc and Switch stand apart', async () => {
+  let old;
+  await autoplay('back-in', { beat: 5, single: true, quick: true, each(g) { const a = g.actor('oldman'); if (a && !old) old = { d: Math.hypot(a.ik.handR[0] - a.pos[0], a.ik.handR[2] - a.pos[2]), y: a.ik.handR[1], vary: a.data.vary }; } });
+  assert.ok(old.d < 0.5 && old.y < 0.95 && old.vary === false, JSON.stringify(old));
+  let held = 0;
+  await autoplay('ambush', { beat: 6, single: true, limit: 60, each(g) { if (g.actor('neo')?.act?.clip === 'take' && g.actor('apoc')?.act?.clip === 'give') held += 1 / 30; } });
+  assert.ok(held > 0.4, `offer held ${held.toFixed(2)} s`);
+  let gap = 0;
+  await autoplay('ambush', { beat: 2, single: true, each(g) { const a = g.actor('apoc'), s = g.actor('switch'); if (a?.pos[1] > 5.9 && s?.pos[1] > 5.9) gap = a.distTo(s); } });
+  assert.ok(gap > 0.8, `Apoc and Switch ${gap.toFixed(2)} m apart`);
 });

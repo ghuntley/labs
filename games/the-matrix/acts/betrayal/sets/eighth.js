@@ -73,16 +73,18 @@ for (const z of [10, 1, -5, -14]) { P.item('sconce', -1.36, z, [0.2, 0.35, 0.15]
 P.item('litter', 0, -2, [2.4, 0.02, 26], 0, { n: 30 });
 P.item('litter', -5.6, -2, [7, 0.02, 26], 0, { n: 40 });
 
-const L8 = { radius: 0.4, volumetric: 0.3 };
-P.light([-5.6, 2.8, 8], '#e0d4b0', 16, 12, L8);
-P.light([-5.6, 2.8, -1.5], '#c0ccb0', 11, 12, L8);
-P.light([-5.6, 2.8, -11.5], '#d0ccb0', 14, 12, L8);
-P.light([-12, 2.8, -12], '#d8e0c8', 10, 8, L8);
-P.light([5.3, 2.8, 4.5], '#c0ccb0', 9, 11, L8);
-P.light([5.3, 2.8, -6], '#c0ccb0', 9, 11, L8);
-for (const z of [6, -4, -14]) P.light([0, 3.1, z], '#c8ccb0', 6, 10, { ...L8, ...(z === -4 ? { flicker: 'fluorescent' } : {}) });
-P.light([-7, 3.4, 6], '#e8e0c0', 14, 7, { target: [-7.2, 0, 6.4], angle: 0.4, penumbra: 0.9, volumetric: 0.1, beam: { intensity: 0.04, r0: 0.4, length: 3.6 } });
-P.light([-7.5, 3.4, -14], '#e8e0c0', 16, 7, { target: [-7.2, 0, -13.2], angle: 0.4, penumbra: 0.9, volumetric: 0.1, beam: { intensity: 0.04, r0: 0.4, length: 3.6 } });
+// One pool of light per room, kept inside it, so the floor falls away into the dark between them.
+const L8 = { radius: 0.4, volumetric: 0.2, fxShare: 0 };
+P.light([-5.4, 3.0, 9.6], '#e0d4b0', 18, 9, { ...L8, target: [-9.2, 1.2, 8], angle: 0.75, penumbra: 0.8 });   // rakes across the bricked-up window
+P.light([-4.2, 2.6, 7.2], '#d8d8b8', 9, 7, { ...L8, volumetric: 0 });
+P.light([-5.6, 2.9, -1.5], '#c0ccb0', 12, 8, L8);
+P.light([-5.6, 2.9, -11.5], '#d0ccb0', 11, 8, L8);
+P.light([-12.4, 2.8, -11.2], '#d8e0c8', 6, 6, L8);
+P.light([5.3, 2.9, 4.5], '#c0ccb0', 8, 7, L8);
+P.light([5.3, 2.9, -6], '#c0ccb0', 8, 7, L8);
+for (const z of [6, -4, -14]) P.light([0, 3.1, z], '#c8ccb0', 7, 7.5, { ...L8, ...(z === -4 ? { flicker: 'fluorescent' } : {}) });
+P.light([-7, 3.4, 6], '#e8e0c0', 12, 6, { target: [-7.2, 0, 6.4], angle: 0.4, penumbra: 0.9, volumetric: 0, fxShare: 0 });
+P.light([-7.5, 3.4, -14], '#e8e0c0', 18, 6, { target: [-7.2, 0, -13.2], angle: 0.4, penumbra: 0.9, volumetric: 0, fxShare: 0 });
 
 // Tall cover lets the follow camera through but must not swallow a scripted one.
 const TALL = P.L.items.filter(i => i.s[1] > 1.2 && i.p[1] === 0 && i.k !== 'scaffold').map(i => ({ x: i.p[0], z: i.p[2], h: i.s[1], w: i.s[0] / 2 + 0.12, d: i.s[2] / 2 + 0.12, c: Math.cos(i.r), s: Math.sin(i.r) }));
@@ -91,7 +93,7 @@ export default P.done({
   camBlock: ([x, y, z]) => TALL.some(b => { const dx = x - b.x, dz = z - b.z; return y < b.h + 0.1 && Math.abs(dx * b.c - dz * b.s) < b.w && Math.abs(dx * b.s + dz * b.c) < b.d; }),
   id: 'btr-eighth', look: 'matrix-noir', ambience: 'hotel', floorMat: 'carpet',
   bounds: [-16, -2, -24, 11, 6, 14],
-  env: { interior: true, reverb: 'hall', fog: { color: '#1c221c', density: 0.005 }, vol: { density: 0.008, lights: 0.6 }, grade: { teal: 0.8 }, key: 0.085, ev: [-1, 2.5], ambient: { sky: '#8a9a80', ground: '#3a3428', intensity: 0.4 }, fill: 1.3 },
+  env: { finish: { weather: 1.4, wear: 1.3 }, interior: true, reverb: 'hall', fog: { color: '#1c221c', density: 0.004 }, vol: { density: 0.006, lights: 0.5 }, grade: { teal: 0.9, contrast: 1.22 }, key: 0.06, ev: [-1, 2], ambient: { sky: '#8a9a80', ground: '#3a3428', intensity: 0.28, fill: 0.15 }, gi: 0.7, fill: { key: 0.15, rim: 0.5 }, charLimit: 1.2, fxShare: 0, vignette: 0.55 },
   anchors: {
     start: [-2.6, 0, 8.4, W],
     a_in: [-2.6, 0, 7.6, W], a_win: [-8.6, 0, 8, W],

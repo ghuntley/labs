@@ -164,8 +164,8 @@ function parts(detail) {
     for (let i = 0; i < 1800; i++) { const v = 90 + r() * 80 | 0, x = r() * w, y = r() * w; c.strokeStyle = `rgba(${v},${v},${v},0.5)`; c.beginPath(); c.moveTo(x, y); c.lineTo(x - 7, y + 2 + r() * 2); c.stroke(); }
   }, { repeat: true });
   coat.colorSpace = THREE.NoColorSpace;
-  const fur = new THREE.MeshPhysicalMaterial({ color: 0x050506, roughness: 0.78, specularIntensity: 0.35, sheen: 0.5, sheenRoughness: 0.5, sheenColor: new THREE.Color(0x1c1e24), bumpMap: coat, bumpScale: 0.8 });
-  fur.userData.character = false;
+  const fur = new THREE.MeshPhysicalMaterial({ color: 0x0a0a0b, roughness: 0.6, specularIntensity: 0.6, sheen: 1, sheenRoughness: 0.5, sheenColor: new THREE.Color(0x4a4c50), bumpMap: coat, bumpScale: 0.8 });
+  fur.userData.character = false; fur.userData.finish = false;
   const eyeTex = canvasTex(64, 64, c => {
     const g = c.createRadialGradient(32, 32, 2, 32, 32, 32); g.addColorStop(0, '#d8c860'); g.addColorStop(0.7, '#98a040'); g.addColorStop(1, '#303010');
     c.fillStyle = g; c.fillRect(0, 0, 64, 64); c.fillStyle = '#000'; c.beginPath(); c.ellipse(32, 32, 7, 24, 0, 0, 7); c.fill();
@@ -235,9 +235,9 @@ export function cat(V) {
 
     // Body.
     B.hips.position.set(hip0.x + Math.sin(ph) * 0.004 * walk, hip0.y - 0.008 * walk + Math.cos(ph * 2) * 0.004 * walk - 0.004 * arch, hip0.z);
-    B.hips.rotation.set(-0.08 * walk - 0.3 * arch + Math.sin(ph * 2) * 0.02 * walk, Math.sin(ph) * 0.05 * walk, Math.sin(ph) * 0.04 * walk + sh * 0.16);
-    B.spine.rotation.set(0.08 * walk + 0.3 * arch, -Math.sin(ph) * 0.06 * walk, -sh * 0.2);
-    B.chest.rotation.set(0.08 * walk + 0.25 * arch - Math.sin(ph * 2) * 0.02 * walk, -Math.sin(ph) * 0.05 * walk, Math.sin(time * 48 + 1.5) * 0.22 * shake);
+    B.hips.rotation.set(-0.08 * walk - 0.18 * arch + Math.sin(ph * 2) * 0.02 * walk, Math.sin(ph) * 0.05 * walk, Math.sin(ph) * 0.04 * walk + sh * 0.16);
+    B.spine.rotation.set(0.08 * walk + 0.18 * arch, -Math.sin(ph) * 0.06 * walk, -sh * 0.2);
+    B.chest.rotation.set(0.08 * walk + 0.15 * arch - Math.sin(ph * 2) * 0.02 * walk, -Math.sin(ph) * 0.05 * walk, Math.sin(time * 48 + 1.5) * 0.22 * shake);
     const cp = pitchOf(B.chest);
     B.neck.rotation.set(0.22 * walk - cp * 0.6 + 0.1 * arch, 0, 0);
     B.head.rotation.set(-0.16 * walk - cp * 0.4 - 0.1 * arch + Math.cos(ph * 2) * 0.03 * walk, Math.sin(time * 0.8) * 0.35 * (1 - walk) * (1 - arch) + 0.25 * walk, Math.sin(time * 48 + 2.5) * 0.4 * shake, 'YXZ');

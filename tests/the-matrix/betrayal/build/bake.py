@@ -9,7 +9,7 @@ from mathutils.bvhtree import BVHTree
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../tools'))
 import mxb, mats
 
-SKIP = ('glass', 'glassd', 'water', 'puddle', 'void', 'mirror')
+SKIP = ('glass', 'glassd', 'water', 'puddle', 'void', 'mirror', 'marks')
 def lit(k): return k not in SKIP and not (k in mats.T and mats.T[k]['k'] == 'e')
 
 
@@ -44,7 +44,7 @@ def bake(G, S, lights=(), dist=1.6, rays=14, floor=0.35, amb=1.0, gain=0.0, grim
     rc = tree.ray_cast
     for g in groups:
         for m, b in S.get(g, {}).items():
-            if not lit(m): continue
+            if not lit(m) and m != 'marks': continue
             v, n = b['v'], b['n']; res = np.ones((len(v), 3))
             q = np.round(np.concatenate([v * 25, n * 3], 1)).astype(np.int64)
             for i in range(len(v)):
@@ -72,7 +72,7 @@ def bake(G, S, lights=(), dist=1.6, rays=14, floor=0.35, amb=1.0, gain=0.0, grim
                         r = np.minimum(r, lmax)
                     cache[key] = r
                 res[i] = r
-            if grime:
+            if grime and m != 'marks':
                 # low-frequency mottling to break up tiling
                 p = v * 0.7; nz = np.sin(p[:, 0] * 1.3 + np.sin(p[:, 2] * 0.9)) * np.sin(p[:, 1] * 1.7 + p[:, 2] * 1.1) + 0.5 * np.sin(p[:, 0] * 3.1 + p[:, 1] * 2.3 + p[:, 2] * 2.9)
                 b['c'] = b['c'] * (1 - grime * (0.5 + 0.33 * nz))[:, None]

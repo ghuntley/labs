@@ -1,11 +1,13 @@
 // Chapter 19: Inside the Walls (4878–5108 s).
 import lines from './lines/walls.js';
-import { TUNE, heard, talk, SHED, SHIP, castOf, chapter, hero, npc, crew, seat, walk, run, up, sec, pause, scene, shot, drift, frame, around, say, cut, sfx, impact, slow, award, collapse, deck, tankShot, revive, ease, lastStand, eyeOf, bend, unbend, hasClip, isTall, halfWide, openTo } from './lib.js';
+import { TUNE, heard, talk, SHED, SHIP, castOf, chapter, hero, npc, crew, seat, walk, run, up, sec, pause, scene, shot, drift, frame, around, say, cut, sfx, impact, slow, award, collapse, deck, tankShot, revive, ease, lastStand, eyeOf, bend, unbend, hasClip, isTall, halfWide, openTo, lit } from './lib.js';
 import { descend, stifle, wallFire, slideDown, haul, held } from './play.js';
 import { BATH_Y as B, BARS, SHAFT } from './sets/walls.js';
 import { damp, clamp, dist, local, mix3 } from '../../core/util.js';
 
-const HANG = { mode: 'fixed', base: 'idle', solid: false, glasses: false, fx: { wet: 0.12 } };
+const HANG = { mode: 'fixed', base: 'idle', solid: false, glasses: false, fx: { wet: 0.6, sweat: 0.4 } };
+/** Soot and plaster dust picked up inside the wall. */
+const soil = (a, k = 0.8) => { a.data.grime = k; return a; };
 const FWD = 0, BACK = Math.PI, X = 0.14;   // climbers face along the shaft, centred in its clear width
 // Stances in the shaft, seen from the plaster side where the lens usually sits. `turn` swings the body
 // toward the pipe bank. Holds are [toward the plaster, up, along the facing, cross]
@@ -43,9 +45,9 @@ const trooper = (g, id, at, o = {}) => npc(g, id, 'cop:tactical', at, { held: { 
 const SPOTS = { neo: [X, B + 0.1, 0, FWD], trinity: [X, B - 2.4, -0.9, FWD], apoc: [X, B - 4.6, 0.8, BACK], morpheus: [X, B + 2.6, 0.9, BACK], cypher: [X, B + 5, -0.9, FWD], switch: [X, B - 7, -0.6, FWD] };
 /** Neo and the crew wedged in the shaft. `at` overrides spots; a null spot leaves that member out. */
 function shaft(g, at = {}) {
-  const S = { ...SPOTS, ...at }, neo = brace(g, hero(g, SHED.neo, S.neo, { ...HANG, control: 'none', data: {} }), null, 0), A = {};
+  const S = { ...SPOTS, ...at }, neo = brace(g, soil(hero(g, SHED.neo, S.neo, { ...HANG, control: 'none', data: {} })), null, 0), A = {};
   delete S.neo; let i = 1;
-  for (const id in S) if (S[id]) A[id] = brace(g, npc(g, id, SHED[id], S[id], { ...HANG, team: 'hero', data: {} }), null, i++);
+  for (const id in S) if (S[id]) A[id] = brace(g, soil(npc(g, id, SHED[id], S[id], { ...HANG, team: 'hero', data: {} }), id === 'trinity' ? 1 : 0.8), null, i++);
   return { neo, A };
 }
 /** Close-up inside the narrow shaft, from in front of the subject along its length. */
@@ -107,7 +109,7 @@ const onPinner = (g, h, M, o = {}) => drift(g, [h[0] + 0.7, h[1] - 0.1, h[2] - 0
  * Smith pinned upright against the tiled wall with Morpheus's hands at his throat, for the close
  * exchange. Returns the two over-the-shoulder angles.
  */
-function pinWall(g, M, S, x = 3.5, z = -3.5) {
+function pinWall(g, M, S, x = 6.1, z = -3.5) {
   const at = (r, u, f) => local([x, B, z], FWD, r, u, f);
   seat(S, [x, B, z, FWD], 'idle'); seat(M, [...at(0, 0, 0.68), BACK], 'idle');
   // Head and neck positions measured on the drawn bodies.
@@ -116,9 +118,11 @@ function pinWall(g, M, S, x = 3.5, z = -3.5) {
   M.ik = { handR: n(-0.11, 0, 0.12), handL: n(0.11, 0, 0.12) }; S.ik = { handL: n(-0.2, -0.05, 0.25), handR: n(0.2, -0.05, 0.25) };
   M.hands = { L: 'grip', R: 'grip' }; S.hands = { L: 'grip', R: 'grip' };
   M.look(at(0.15, 1.78, 0.08)); S.look(m); M.emote('angry', 0.7); S.emote('smirk', 0.6);
+  // Hard window light from the side and above, catching the spray behind them.
+  const hard = { key: '#fff2dc', rim: '#fff4e4', spec: 0.6, rspec: 1.2, track: false, pool: 1.0, poolW: 0.8, poolAng: 75 };
   return {
-    smith: (o = {}) => drift(g, at(-0.45, 1.71, 1.03), at(-0.1, 1.63, 0.13), { fov: 30, aperture: 0.6, push: 0.06, tall: { look: at(-0.03, 1.63, 0.13) }, ...o }),
-    morpheus: (o = {}) => drift(g, at(-0.5, 1.76, -0.02), up(m, -0.01), { fov: 34, aperture: 0.6, push: 0.06, ...o }),
+    smith: (o = {}) => { const s = drift(g, at(-0.7, 1.71, 1.03), at(-0.02, 1.63, 0.13), { fov: 30, aperture: 0.4, push: 0.06, tall: { look: at(-0.03, 1.63, 0.13) }, ...o }); lit(g, { ...hard, who: S.id, side: -1, k: 1.5, ang: 70, el: 35, r: 2.2, rang: 60, rel: 50, cone: 0.3 }); return s; },
+    morpheus: (o = {}) => { const s = drift(g, at(-0.5, 1.76, -0.02), up(m, -0.01), { fov: 34, aperture: 0.6, push: 0.06, ...o }); lit(g, { ...hard, who: M.id, side: 1, k: 1.5, ang: 55, el: 35, r: 2.2, rang: 50, rel: 40, cone: 0.35 }); return s; },
   };
 }
 /** The long look down the cavity lies along the long side of the screen. */
@@ -340,10 +344,10 @@ export default chapter({
 
     { id: 'basement', title: 'The drain', film: [5003, 5024], set: 'btr-walls', async run(g) {
       const neo = hero(g, SHED.neo, 'land', { kit: 'fighter', weapon: 'pistol', ammo: 200, hp: 150, cam: { dist: 2.8, shoulder: 0.5 } });
-      neo.effect('wet', 0.3);
-      const A = crew(g, SHED, { trinity: 'land1', apoc: 'land2', switch: 'land3', cypher: 'land4' }, { fx: { wet: 0.3 }, glasses: false });
-      for (const id in A) A[id].hold('pistol');
-      g.music('action', { level: 0.9 });
+      neo.effect('wet', 0.7); soil(neo, 0.7);
+      const A = crew(g, SHED, { trinity: 'land1', apoc: 'land2', switch: 'land3', cypher: 'land4' }, { fx: { wet: 0.7 }, glasses: false });
+      for (const id in A) { A[id].hold('pistol'); soil(A[id], 0.7); }
+      g.music('action', { level: 0.9 }); g.look(g.lookId, { exposure: 0.6, ev: [-1, 3] });
       await scene(g, async () => {
         neo.anim('land_hard'); g.fx('splash', { pos: neo.pos, scale: 1.5 }); g.sfx('splash');
         shot(g, [3.0, 0.9, -1.2], [0, 1.1, 0.1], { fov: 50 }); await pause(g, 1.2);
@@ -353,9 +357,12 @@ export default chapter({
       });
       run(g, A.trinity, 'drain_at2').then(() => { A.trinity.hold(null); A.trinity.pose('kneel'); });
       run(g, A.cypher, 'lost');
-      await lastStand(g, { sec: TUNE.basementSurviveSec, hp: 150, weapon: 'pistol', text: 'Cover Trinity while she finds a way out', meter: 'Trinity searching', spots: ['f1', 'f2', 'f3', 'f4'], max: 4, every: 2.5, prefix: 'b',
+      const K = TUNE;
+      await lastStand(g, { sec: K.basementSurviveSec, hp: K.basementHp, weapon: 'pistol', text: 'Cover Trinity while she finds a way out', meter: 'Trinity searching', spots: ['f1', 'f2', 'f3', 'f4'], max: K.basementFoesMax, every: K.basementSpawnSec, prefix: 'b',
+        spec: { rangedTokens: K.basementShooters[g.difficulty] ?? 3 },
+        update: enc => { enc.spec.damageTaken = K.on.mercy && neo.hp < neo.maxHp * K.basementEaseBelow ? K.basementEaseMul : 1; },
         allies: [{ type: 'ally_gunner', actor: 'apoc', weapon: 'pistol' }, { type: 'ally_gunner', actor: 'switch', weapon: 'pistol' }],
-        foe: i => ({ type: i % 3 === 2 ? 'cop' : 'swat', cast: 'cop:tactical', hp: 55, dmgMul: 0.6 }) }).then(r => { if (r.down) return g.fail('The troopers overran the basement.'); });
+        foe: i => ({ type: i % 3 === 2 ? 'cop' : 'swat', cast: 'cop:tactical', hp: K.basementFoeHp, dmgMul: K.basementFoeDmgMul[g.difficulty] ?? 2 }) }).then(r => { if (r.down) return g.fail('The troopers overran the basement.'); });
       g.arm(neo, 'fists');
       const gas = trooper(g, 'gas0', 'f3', { data: { torch: 0 } });
       await scene(g, async () => {
@@ -390,9 +397,10 @@ export default chapter({
       breach(g);
       const M = hero(g, SHED.morpheus, [3.4, B, 0.6, -2.4], { control: 'none', glasses: false }), S = npc(g, 'smith', 'smith', [3.8, B, 0, -Math.PI / 2], { team: 'foe' });
       const on = pinWall(g, M, S);
+      soil(M, 0.5); M.effect('wet', 0.5); S.effect('wet', 0.5); g.prop('plaster').data.spray = 1;
       g.music('duel', { level: 0.4 });
       await scene(g, async () => {
-        g.flash(0.5); g.fx('debris', { pos: [3.5, B + 1.5, -3.6], surface: 'tile', scale: 0.6 });
+        g.flash(0.5); g.fx('debris', { pos: [6.1, B + 1.5, -3.6], surface: 'tile', scale: 0.6 });
         on.smith({ dur: 8 }); await say(g, 'meet.1');
         on.morpheus(); await say(g, 'meet.2');
         on.smith({ fov: 26 }); await say(g, 'meet.3');
@@ -413,6 +421,7 @@ export default chapter({
       const M = hero(g, SHED.morpheus, 'b_morph', { glasses: false, kit: ['melee', 'block', 'dodge', 'counter', 'focus'], hp: TUNE.duelHp, style: 'morpheus', cam: { dist: 3, shoulder: 0.4 } });
       const S = npc(g, 'smith', 'smith', 'b_smith', { team: 'foe', base: 'fight_idle_agent', glasses: false });
       M.pose('fight_idle'); M.data.gestures = S.data.gestures = false;
+      soil(M, 0.6); M.effect('wet', 0.8); S.effect('wet', 0.6); g.prop('plaster').data.spray = 1.5;
       await scene(g, async () => {
         await talk(g, ['duel.1', 'duel.2'], { kinds: ['ots', 'close'] });
       });
@@ -461,7 +470,7 @@ export default chapter({
 
     { id: 'taken', title: 'Taken', film: [5082, 5108], set: 'btr-walls', async run(g) {
       breach(g); for (const id of ['tiles1', 'tiles2', 'sink1', 'sink2', 'mirror1']) g.prop(id).show(false);
-      const M = seat(hero(g, SHED.morpheus, [4.3, B, 0.2, 1.2], { control: 'none', glasses: false }), [4.3, B, 0.2, 1.2], 'down'); M.effect('blood', 0.35); M.emote('pain');
+      const M = seat(hero(g, SHED.morpheus, [4.3, B, 0.2, 1.2], { control: 'none', glasses: false }), [4.3, B, 0.2, 1.2], 'down'); M.effect('blood', 0.35); M.emote('pain'); soil(M, 0.6); M.effect('wet', 0.6);
       const S = npc(g, 'smith', 'smith', [5.6, B, -0.4, -1.3], { glasses: false }); S.effect('blood', 0.2);
       const T = ['b_out', 'b_out2', 'b_out3', 'b_out4'].map((p, i) => trooper(g, 'k' + i, p, { held: { handR: 'baton' }, base: 'idle', data: { torch: 0 } }));
       g.music('sorrow', { level: 0.5 });
@@ -475,7 +484,7 @@ export default chapter({
         await pause(g, 0.8); await say(g, 'take.1');
         walk(g, S, [7.2, B, 1.8]);
         g.world.enable('bathgate', false);
-        shot(g, [4.3, B + 3.45, 0.3], [4.3, B, 0.2], { fov: 72, aperture: 0 });
+        shot(g, [4.3, B + 3.45, 0.3], [4.3, B, 0.2], { fov: 72, aperture: 0.15 });
         T.forEach((t, i) => { const a = i * 1.57 + 0.6; run(g, t, [[7.6, B, 0], [4.3 + Math.sin(a), B, 0.2 + Math.cos(a), a + Math.PI]]); });
         await pause(g, 1.6);
         for (let i = 0; i < 6; i++) { T[i % 4].anim(i % 2 ? 'hammer' : 'kick_low'); sfx(g, 'punch', { vol: 0.6 }); await pause(g, 0.25); }
@@ -484,11 +493,14 @@ export default chapter({
         tankShot(g, D, { fov: 24 }); g.shake(0.4); await say(g, 'take.2');
         await cut(g, 'btr-streets');
         // Ground level, looking down the street after the truck that has just passed over.
-        const C = npc(g, 'cypher', SHED.cypher, [1.9, -1.9, 1.5, Math.PI / 2], { mode: 'fixed', glasses: false }), peek = 0.17 - (C.eye[1] - C.pos[1]);
+        // Cypher climbs up inside the shaft and takes hold of the rim. His eyes sit 0.14 m ahead of his feet.
+        const C = npc(g, 'cypher', SHED.cypher, [1.72, -2.1, 1.5, Math.PI / 2], { mode: 'fixed', glasses: false, solid: false, data: { vary: false, gestures: false, glance: false, fidget: false } }), peek = 0.26 - (C.eye[1] - C.pos[1]);
+        C.look([6, 0.25, 1.5]); C.effect('wet', 0.3);
         const tr = g.prop('truck'); tr.set({ visible: true, pos: [-12, 0, 0.6], yaw: -Math.PI / 2 }); tr.to({ pos: [-45, 0, 0.6] }, 4, t => t); g.sfx('car_pass');
-        shot(g, [4.3, 0.3, 1.75], [2, 0.32, 1.5], { fov: 36, aperture: 0.3, fit: 1.1 });
-        g.prop('manhole').to({ state: 0.5 }, 0.8); await pause(g, 0.4); g.leap(C, [1.9, peek, 1.5], 0.9, { face: false, stay: true });
-        await pause(g, 2.0);
+        shot(g, [4.2, 0.4, 1.7], [2, 0.2, 1.5], { fov: 28, aperture: 0.3, fit: 1.1 });
+        g.prop('manhole').to({ state: 0.5 }, 0.8); await pause(g, 0.4); g.leap(C, [1.72, peek, 1.5], 0.9, { face: false, stay: true });
+        await pause(g, 0.6); C.ik = { handL: [2.08, 0.05, 1.18], handR: [2.08, 0.05, 1.82] }; C.hands = { L: 'grip', R: 'grip' };
+        await pause(g, 1.4);
       }, { keepCamera: true });
     } },
   ],

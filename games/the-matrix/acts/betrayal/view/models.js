@@ -65,7 +65,7 @@ function tvTex() {
 export const KINDS = {
   car: K => proto(K, 'k_car'), truck: K => proto(K, 'k_truck'), openbin: K => grp(proto(K, 'k_openbin'), litter()), cellphone: (K, p, V) => handset(V),
   cruiser: (K, p, V) => { const g = proto(K, 'k_cruiser'), a = sprite(g, [-0.33, 1.6, -0.3], 0xff2010, 3, 0.9), b = sprite(g, [0.33, 1.6, -0.3], 0x2060ff, 3, 0.9); let t = 0; g.userData.update = (dt, d, p) => { t += dt; const on = p.state > 0, k = V?.settings?.flash ?? 1, ph = k > 0.2 ? (t * 2.5 | 0) % 2 : -1; a.visible = on && ph !== 1; b.visible = on && ph !== 0; a.material.opacity = b.material.opacity = 0.4 + 0.5 * k; }; return g; },
-  cane: K => { const o = proto(K, 'k_cane'); o.rotation.x = Math.PI / 2 + 0.3; o.position.y = 1.05; return grp(o); },
+  cane: K => { const o = proto(K, 'k_cane'); o.rotation.x = -Math.PI / 2; o.scale.z = 0.75; o.position.y = 0.075; return grp(o); },   // stood upright between the knees
   door: (K, p) => { const leaf = proto(K, p.style === 'green' ? 'k_door' : 'k_doorwood'), g = grp(leaf); g.userData.update = (dt, d, p) => { leaf.rotation.y = (p.swing || 1.5) * p.state; }; return g; },
   liftdoors: (K, p) => { const a = proto(K, 'k_liftleaf'), b = proto(K, 'k_liftleaf'), g = grp(a, b); g.userData.update = (dt, d, p) => { const o = 0.275 + p.state * 0.56; a.position.x = -o; b.position.x = o; }; return g; },
   blocks, beads, cat: (K, p, V) => cat(V),
@@ -76,16 +76,15 @@ export const KINDS = {
   pedsink: K => proto(K, 'k_pedsink'), bathmirror: K => proto(K, 'k_bathmirror'), tilepanel: K => {
     // Grimed to sit in the old wall around it.
     const g = proto(K, 'k_tilepanel'), mine = [];
-    g.traverse(o => { if (o.isMesh) { const m = o.material = o.material.clone(); m.color.setRGB(0.2, 0.22, 0.17); m.roughness = 0.6; mine.push(m); } });
+    g.traverse(o => { if (o.isMesh) { const m = o.material = o.material.clone(); m.color.setRGB(0.2, 0.22, 0.17); m.roughness = m.roughnessMap ? 2.4 : 0.6; m.userData.finish = { kind: 'tile' }; mine.push(m); } });
     g.userData.dispose = () => mine.forEach(m => m.dispose());
     return g;
   },
   grate: K => { const piv = new THREE.Group(), o = proto(K, 'k_grate'); piv.position.x = -0.7; o.position.x = 0.7; piv.add(o); const g = grp(piv); g.userData.update = (dt, d, p) => { piv.rotation.z = p.state * 1.9; }; return g; },
   manhole: K => {
-    const o = proto(K, 'k_manhole'), hole = own(mesh(new THREE.CircleGeometry(0.38, 32).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0 }), 0, 0.012, 0), true), g = grp(hole, o);
-    own(mesh(new THREE.RingGeometry(0.37, 0.45, 32).rotateX(-Math.PI / 2), std(0x2a2a28, 0.6, 0.5), 0, 0.014, 0, g));
-    // Pushed up and forward onto the rim, then shoved clear to one side.
-    g.userData.update = (dt, d, p) => { const s = p.state, a = Math.min(1, s * 2), b = Math.max(0, s * 2 - 1), up = Math.min(1, a * 3); o.position.set(a * 0.42 + b * 0.2, 0.01 + up * 0.03 * (1 - b), b * 0.75); o.rotation.set(0, b * 0.8, up * 0.07 * (1 - b)); };
+    // The shaft itself is cut into the road. The cover is pushed up and forward, then shoved clear to one side.
+    const o = proto(K, 'k_manhole'), g = grp(o);
+    g.userData.update = (dt, d, p) => { const s = p.state, a = Math.min(1, s * 2), b = Math.max(0, s * 2 - 1), up = Math.min(1, a * 4), lift = Math.sin(Math.min(1, a) * Math.PI); o.position.set(a * 0.6 + b * 0.15, -0.07 + 0.082 * up + lift * 0.04, b * 0.8); o.rotation.set(0, b * 0.8, lift * 0.12); };
     return g;
   },
   deskphone: (K, p, V) => phone(K, 'k_deskphone', V), rotary: (K, p, V) => phone(K, 'k_rotary', V),
@@ -112,10 +111,22 @@ export const KINDS = {
 function guest(V) {
   const g = new THREE.Group(), S = { V, R: V.R, root: g, def: {}, q: V.q, ups: [], t: 0, fb: isFallback(V.R), guest: true }, worn = new Map();
   import('./set.js').then(m => m.torches(S));
-  if (V.g?.setId === 'neb-core') shotRig(S, { key: '#ffe8d8', rim: '#80c8c0', k: 3, r: 5, at: 4 });
-  if (V.g?.setId === 'lafayette') { shotRig(S, { key: '#fff0d8', rim: '#d8f0e0', k: 3, r: 4 }); }
+  const id = V.g?.setId, room = S.fb ? [] : (V.R.sys?.lights?.list || []).filter(l => !l.temp && !l.fxOwned && !l.native);
+  const kept = room.map(l => [l, l.intensity, l.distance]);
+  if (id === 'neb-core') {
+    // Seven wide lamps overlap everywhere on the deck. Shorter reach leaves room for the shot's own.
+    for (const l of room) l.distance = Math.min(l.distance, l.kind === 'spot' ? 9 : 7.5);
+    shotRig(S, { key: '#e4eeec', rim: '#60c8d8', k: 1.0, r: 1.3, ang: 62, el: 28, zone: p => (p[2] < -5 && Math.abs(p[0]) < 1.2 ? { key: '#c8e4f0', k: 1.7, ang: 80, el: 12, track: false, r: 1.7, rang: 35 } : null) });
+  }
+  if (id === 'lafayette') {
+    // Daylight from the windows carries the room; the overhead fill steps back.
+    const bricked = V.g.variant === 'bricked';
+    room.forEach((l, i) => { if (l.kind !== 'spot') l.intensity = kept[i][1] * (bricked ? 0.45 : 0.35); else if (bricked) l.intensity = kept[i][1] * 1.6; });
+    shotRig(S, { key: '#eef0dc', rim: '#c0e8d0', k: 1.0, r: 1.2, ang: 62, from: [0, 2.5, -8] });
+  }
+  g.userData.S = S;
   const release = retain(V);
-  g.addEventListener('removed', () => { release(); dispose(g); for (const c of [...g.children]) if (c.isMxLight) c.remove(); });
+  g.addEventListener('removed', () => { S.rig?.off(); for (const [l, i, d] of kept) { l.intensity = i; l.distance = d; } release(); dispose(g); for (const c of [...g.children]) if (c.isMxLight) c.remove(); });
   g.userData.update = dt => {
     const G = V.g; if (!G) return; S.t += dt; for (const f of S.ups) f(dt, G);
     for (const a of G.actors.values()) {
