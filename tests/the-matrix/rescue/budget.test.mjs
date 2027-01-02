@@ -11,8 +11,11 @@ import { qualityFor } from '../../../games/the-matrix/gfx/tiers.js';
 const A = allowance({ detail: 2 });
 const who = (o = {}) => ({ hero: false, alive: true, dist: 5, seen: true, floor: 1, was: 0, age: 0, ...o });
 
-test('high tiers keep every detail', () => {
-  assert.equal(allowance({ detail: 3 }), null);
+test('ultra keeps every detail and high is generous', () => {
+  assert.equal(allowance({ detail: 4 }), null);
+  const H = allowance({ detail: 3 }), hero = who({ hero: true, lead: true, floor: 0, dist: 6 }), near = who({ floor: 0, dist: 3 }), mid = who({ floor: 0, dist: 12 });
+  plan([hero, near, mid], H, false);
+  assert.equal(hero.lod, null); assert.equal(near.lod, null); assert.equal(mid.lod, 1); assert.ok(mid.gun && H.bodies > A.bodies);
   assert.ok(allowance({ detail: 1 }).bodies < A.bodies);
 });
 

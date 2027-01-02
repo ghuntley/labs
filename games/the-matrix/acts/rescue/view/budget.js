@@ -1,11 +1,13 @@
-// Keeps a crowded hall affordable on the medium tier and below, where phones play.
-// Characters, their weapons and the floor's mirror image each get a fixed allowance of detail.
+// Keeps a crowded hall affordable. Characters, their weapons and the floor's mirror image each get a
+// fixed allowance of detail: tight on the medium tier and below, where phones play, generous on `high`.
 import { THREE } from './kit.js';
 import { TUNE as T } from '../tuning.js';
 
 // Allowances per tier. Distances are metres as seen through a 50 degree lens.
 export function allowance(q) {
-  if (q.detail > 2) return null;
+  if (q.detail > 3) return null;
+  if (q.detail === 3) return { high: true, heroFullM: 99, heroFullCineM: 99, heroFarM: 99, nearM: 18, near: 6, nearCineM: 30, nearCine: 10, fullM: T.crowdHighFullM,
+    bodies: 14, gunM: 18, gunCineM: 30, mirror: 8, mirrorM: 26, casters: 8 };
   if (q.detail === 2) return { heroFullM: T.crowdHeroFullM, heroFullCineM: T.crowdHeroCineM, heroFarM: 14, nearM: T.crowdNearM, near: T.crowdNearCount, nearCineM: 12, nearCine: 4,
     bodies: T.crowdBodies, gunM: T.crowdGunM, gunCineM: 8, mirror: 6, mirrorM: 22, casters: 6 };
   return { heroFullM: 0, heroFullCineM: 6, heroFarM: 10, nearM: 4, near: 1, nearCineM: 7, nearCine: 2, bodies: q.detail > 0 ? 4 : 2, gunM: 0, gunCineM: 5, mirror: 0, mirrorM: 0, casters: 4 };
@@ -20,10 +22,11 @@ export function plan(list, A, cine) {
   order.forEach((e, i) => {
     const close = i < slots && e.dist * (e.was ? 0.85 : 1) < reach;
     e.lod = Math.max(e.floor, close ? 1 : 2); e.show = true; e.gun = close && e.dist < (cine ? A.gunCineM : A.gunM);
+    if (A.high && close && e.dist < A.fullM * (cine ? 2 : 1)) e.lod = null;
   });
   // The fallen: those still going down always show, then the nearest in view.
   const dead = list.filter(e => !e.hero && !e.alive).sort((a, b) => (a.age < 1.5 ? -100 : 0) + stick(a) - ((b.age < 1.5 ? -100 : 0) + stick(b)));
-  dead.forEach((e, i) => { e.lod = 2; e.show = i < A.bodies || e.age < 1.5; e.gun = false; });
+  dead.forEach((e, i) => { e.lod = A.high && e.dist < 8 ? 1 : 2; e.show = i < A.bodies || e.age < 1.5; e.gun = false; });
   for (const e of list) if (e.hero) {
     const full = (cine ? A.heroFullCineM : A.heroFullM) * (e.full ? 1.15 : 1);
     e.full = e.dist < full;
@@ -121,8 +124,22 @@ export function crowd(V, root, o = {}) {
   // ---- the floor's mirror image
   const isMirror = cam => cam !== R.camera && cam.isPerspectiveCamera && (R.sys?.refl ? cam === R.sys.refl.cam : cam.position.y < (o.floor || 0));
   let on = false;
-  const before = cam => { if (on || !root.parent || !isMirror(cam)) return; on = true; o.mirror(true); };
-  const after = () => { if (!on) return; on = false; o.mirror(false); };
+  // On `high` the renderer mirrors bodies in full; a polished floor needs far less.
+  const lent2 = [];
+  const before = cam => {
+    if (on || !root.parent || !isMirror(cam)) return; on = true; o.mirror(true);
+    if (A.high && !R.q.leanFigures) for (const e of list) {
+      if (!e.mirror || !e.fig.lods) continue;
+      const want = e.hero && e.dist < 8 ? 1 : 2;
+      for (const p of [e.fig.headPart, ...e.fig.lods]) {
+        const L = p?.L, g = p?.geo; if (!L?.range || g.index !== L.index) continue;
+        const r = L.range[Math.min(want, L.range.length - 1)], d = g.drawRange;
+        if (!r[1] || r[1] >= d.count) continue;
+        lent2.push(g, d.start, d.count); g.setDrawRange(r[0], r[1]);
+      }
+    }
+  };
+  const after = () => { if (!on) return; on = false; o.mirror(false); for (let i = lent2.length - 3; i >= 0; i -= 3) lent2[i].setDrawRange(lent2[i + 1], lent2[i + 2]); lent2.length = 0; };
   const scene = R.scene, hook = A.mirror && o.mirror ? { before, after } : null;
   if (hook) mirrorHooks(scene).add(hook);
   const leave = () => { after(); unflag(); t = 0; };

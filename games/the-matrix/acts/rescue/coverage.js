@@ -234,3 +234,28 @@ export async function converse(g, ids, o = {}) {
   }
   if (o.look !== false && o.keepLook !== true) for (const c of cast) c.look(null);
 }
+
+// A shot that travels with a moving subject. `off` places the lens from the subject in world axes
+// (or in the frame of `o.yaw`); the lens holds `h` metres of picture around a point `o.up` above their feet,
+// or around their eyes. o.drift moves the lens by that much over o.dur seconds; o.lag eases the follow.
+export function track(g, a, off, h, o = {}) {
+  a = g.actor(a);
+  const n = narrow(g), asp = aspect(g), pic = picture(g, o), H = h * lerp(1, T.coverTallK, n);
+  const yaw = o.yaw ?? 0, c = Math.cos(yaw), s = Math.sin(yaw);
+  const turn = v => [v[0] * c + v[2] * s, v[1], v[2] * c - v[0] * s];
+  const O = turn(off), D = turn(o.drift || [0, 0, 0]);
+  let t = 0, at = null;
+  const aim = () => (o.up === undefined ? eyesOf(a) : [a.pos[0], a.pos[1] + o.up, a.pos[2]]);
+  g.cam.aperture = o.aperture ?? 0.6; g.cam.focusOverride = undefined;
+  g.cam.drive((cam, dt, rdt) => {
+    t += rdt || 0;
+    const p = aim(), u = clamp(t / (o.dur || 4), 0, 1);
+    at = !at || !o.lag || !rdt ? p : mix(at, p, 1 - Math.exp(-o.lag * rdt));
+    const pos = add(add(at, O), D.map(v => v * u));
+    if (o.floor !== undefined) pos[1] = Math.max(o.floor, pos[1]);
+    const fov = o.fov ?? fovAt(H, dist(pos, at), pic);
+    cam.pos = pos; cam.look = aimFor(pos, at, fov, (o.x || 0) * (1 - n * 0.85), o.y || 0, pic, asp); cam.fov = fov; cam.roll = o.roll || 0;
+  }, { blend: 0, light: lightHint(g, o.light), subject: a });
+  mark(g, { fixed: true, ride: true, focus: o.up === undefined ? a : undefined, keep: o.keep });
+  return g.cam;
+}

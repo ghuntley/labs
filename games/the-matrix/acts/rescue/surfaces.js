@@ -6,8 +6,8 @@
 const S = (rough, kind, o = {}) => ({ m: 'cno', rough, metal: 0, kind, ...o });
 
 export const SURFACES = {
-  granite: S(0.32, 'stone', { pom: { depth: 0.003, shadow: 0.5, silhouette: false }, finish: { weather: 0.3 } }),
-  marble: S(0.16, 'stone', { bump: 0.6, finish: { weather: 0.2, wear: 0.2 } }),
+  granite: S(0.18, 'stone', { pom: { depth: 0.003, shadow: 0.5, silhouette: false }, finish: { weather: 0.2 } }),
+  marble: S(0.12, 'stone', { bump: 0.6, finish: { weather: 0.2, wear: 0.2 } }),
   rubble: S(0.9, 'concrete', { pom: { depth: 0.03, shadow: 0.9 } }),
   panel: S(0.58, 'plaster', { bump: 0.8, pom: { depth: 0.003, shadow: 0.4, silhouette: false }, finish: { weather: 0.3 } }),
   carpet: S(0.95, 'fabric'),
@@ -27,6 +27,7 @@ export const SURFACES = {
   rope: S(0.5, 'metal', { metal: 1, bump: 0.5 }),
   clad: S(0.5, 'concrete'),   // detail read by the facade shaders
   decals: S(0.9, null, { decal: true }),
+  ruin: S(0.9, null, { decal: true }),
   marks: S(0.8, null, { decal: true }),
   livery: { m: 'c', rough: 0.4, decal: true },
   signs: { m: '', rough: 0.5, cut: 0.4, emit: 0.6 },

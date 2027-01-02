@@ -1,7 +1,7 @@
-import { bareFx, THREE, load, take, own, group, canvasTex, cached, rng, light, stage, envFrom, bare, Puffs, Chips, Decals, rockGeo, haze, glow, shaft, mergeGeometries, rig, occluder, batch, disposeTree, surface, beams } from './kit.js';
+import { bareFx, THREE, load, take, own, group, canvasTex, cached, rng, light, stage, envFrom, bare, Puffs, Decals, haze, glow, shaft, mergeGeometries, rig, disposeTree, beams } from './kit.js';
+import { ruin } from './ruin.js';
 import { dress } from './dress.js';
 import { crowd as budget, shadowProxy } from './budget.js';
-import { TUNE } from '../tuning.js';
 import { floorMirror } from './mirror.js';
 import { makeCity } from './city.js';
 import { held, preload } from './models.js';
@@ -13,50 +13,49 @@ const signs = () => cached('lobby-signs', () => {
   const rows = [
     ['MERIDIAN FEDERAL CENTRE', '#d8dcd0', '600 54px Georgia, serif'], ['SECURITY', '#e0e4dc', '700 70px Arial'], ['EXIT', '#50ff90', '700 90px Arial', '#062a14'], ['', '#fff', ''],
     ['LEVELS 2 – 14   RECORDS', '#c8ccc4', '500 52px Arial'], ['LEVELS 15 – 28   ADMINISTRATION', '#c8ccc4', '500 52px Arial'], ['LEVELS 29 – 38   OPERATIONS', '#c8ccc4', '500 52px Arial'], ['LEVELS 39 – 41   RESTRICTED', '#e0a080', '500 52px Arial'],
-    ['LIFTS 2–20', '#15181a', '700 80px Arial'], ['LIFTS 21–41', '#15181a', '700 80px Arial'],
+    ['LEVELS|2–20', '#0c0e0e', '700 50px Arial'], ['LEVELS|21–38', '#0c0e0e', '700 50px Arial'], ['LEVELS|39–41', '#0c0e0e', '700 50px Arial'],
   ];
   atlas = canvasTex(1024, 1024, x => {
     rows.forEach(([t, c, f, bg], i) => {
       const X = (i % 2) * 512, Y = (i >> 1) * 128;
       if (bg) { x.fillStyle = bg; x.fillRect(X, Y, 512, 128); }
+      if (t.includes('|')) { x.save(); x.translate(X + 256, Y + 64); x.scale(2, 1); x.fillStyle = c; x.font = f; x.textAlign = 'center'; x.textBaseline = 'middle'; t.split('|').forEach((l, j) => x.fillText(l, 0, j * 56 - 28, 240)); x.restore(); return; }
       if (!t) return; x.fillStyle = c; x.font = f; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(t, X + 256, Y + 66, 480);
     });
   });
   atlas.flipY = false; return atlas;
 });
 const monitors = () => cached('lobby-monitors', () => {
-  let mon;
   const r = rng(8);
-  mon = canvasTex(512, 512, x => {
-    x.fillStyle = '#d8e0e8'; x.fillRect(0, 0, 256, 256);
-    for (let i = 0; i < 40; i++) { x.fillStyle = ['rgba(30,60,200,.5)', 'rgba(240,130,20,.5)', 'rgba(40,160,60,.5)'][i % 3]; x.fillRect(30 + r() * 180, 60 + r() * 120, 20 + r() * 50, 8 + r() * 20); }
-    x.fillStyle = '#102018'; x.fillRect(256, 0, 256, 256);
-    for (let i = 0; i < 4; i++) { x.fillStyle = `rgb(${60 + i * 15},${90 + i * 10},80)`; x.fillRect(262 + (i % 2) * 126, 6 + (i >> 1) * 126, 118, 118); x.fillStyle = '#203028'; x.fillRect(300 + (i % 2) * 126, 40 + (i >> 1) * 126, 30, 70); }
+  const mon = canvasTex(512, 512, x => {
+    // baggage scan: organic matter orange, metal blue
+    x.fillStyle = '#e4e8ec'; x.fillRect(0, 0, 256, 256);
+    x.fillStyle = 'rgba(230,140,40,.45)'; x.fillRect(40, 70, 176, 110);
+    for (let i = 0; i < 26; i++) { x.fillStyle = ['rgba(30,60,190,.75)', 'rgba(240,130,20,.5)', 'rgba(40,150,70,.55)'][i % 3]; x.fillRect(46 + r() * 130, 78 + r() * 80, 14 + r() * 50, 6 + r() * 16); }
+    x.fillStyle = '#20304a'; x.fillRect(0, 226, 256, 30); x.fillStyle = '#cfe'; x.font = '14px monospace'; x.fillText('SCAN 0417   HOLD', 10, 246);
+    // camera feeds
+    x.fillStyle = '#0c1412'; x.fillRect(256, 0, 256, 256);
+    for (let i = 0; i < 4; i++) {
+      const X = 262 + (i % 2) * 126, Y = 6 + (i >> 1) * 126, gr = x.createLinearGradient(0, Y, 0, Y + 118);
+      gr.addColorStop(0, '#1c2a26'); gr.addColorStop(0.6, '#58706a'); gr.addColorStop(1, '#2c3a36'); x.fillStyle = gr; x.fillRect(X, Y, 118, 118);
+      x.fillStyle = '#16201e'; for (let k = 0; k < 4; k++) x.fillRect(X + 8 + k * 30, Y + 10 + k * 4, 12 - k * 2, 90 - k * 12);
+      x.fillStyle = '#0a0e0d'; x.fillRect(X + 50 + i * 7, Y + 60, 9, 30); x.fillStyle = '#cde'; x.font = '10px monospace'; x.fillText('CAM 0' + (i + 3), X + 4, Y + 112);
+    }
+    // access log
+    x.fillStyle = '#0e1a24'; x.fillRect(0, 256, 256, 256); x.fillStyle = '#2a5a7a'; x.fillRect(0, 256, 256, 26);
+    x.font = '13px monospace'; x.fillStyle = '#dff'; x.fillText('ACCESS CONTROL', 10, 274);
+    for (let i = 0; i < 12; i++) { x.fillStyle = i === 4 ? '#ff8060' : '#8fc0d0'; x.fillText(`0${8 + (i >> 3)}:${String(10 + i * 4)}  ${(1000 + r() * 8999) | 0}  ${i === 4 ? 'DENIED' : 'OK'}`, 10, 302 + i * 17); }
+    x.fillStyle = '#101010'; x.fillRect(256, 256, 256, 256);
   });
   mon.flipY = false; return mon;
 });
 
-// Broken concrete just behind the cladding. The modelled core sits deeper and was baked in shadow,
-// so bites in the granite would otherwise open onto a black void.
-function pillarCore(seg) {
-  const h = L.pillarS / 2 - 0.075, H = 3.3, box = new THREE.BoxGeometry(h * 2, H, h * 2, seg, seg * 3, seg).translate(0, H / 2, 0);
-  // Only the four sides are ever seen.
-  const side = seg * seg * 3 * 6, geo = box; geo.setIndex([...box.index.array.slice(0, side * 2), ...box.index.array.slice(side * 2 + seg * seg * 12)]); geo.clearGroups();
-  const p = geo.attributes.position, uv = geo.attributes.uv, r = rng(17), bump = new Map();
-  for (let i = 0; i < p.count; i++) {
-    const x = p.getX(i), y = p.getY(i), z = p.getZ(i), k = `${x.toFixed(3)},${y.toFixed(3)},${z.toFixed(3)}`;
-    if (!bump.has(k)) bump.set(k, (r() - 0.5) * 0.07);
-    const edge = Math.min(Math.abs(x), Math.abs(z)) / h, s = 1 + bump.get(k) - 0.06 * edge ** 6;
-    p.setXYZ(i, x * s, y, z * s); uv.setXY(i, uv.getX(i) * 1.2, uv.getY(i) * 3.3);
-  }
-  geo.computeVertexNormals(); return geo;
-}
-
-export async function build({ R, root, q, g, V }) {
+export async function build(ctx) {
+  const { R, root, q, g, V } = ctx;
   const [M] = await Promise.all([load(R, 'lobby'), preload(R)]), r = rng(31), B = L.bank;
   M.root.traverse(o => { if (!o.isMesh) return; if (o.material.name === 'tx_signs') { o.material.map = o.material.emissiveMap = signs(); o.material.needsUpdate = true; } if (o.material.name === 'tx_screens') { o.material.map = monitors(); o.material.needsUpdate = true; } });
   for (const n of ['static', 'floor', 'roof', 'outside']) if (M.parts[n]?.parent) root.add(M.parts[n]);
-  const lo = q.detail < 2, lean = q.detail < 3, twins = lean && !lo;
+  const lo = q.detail < 2, lean = q.detail < 3;
 
   const env = bare(R) ? envFrom(R, 'lobby', ({ panel, shell }) => {
     shell(0x2c3430, 0.9); panel(20, 8, [0, 8, 18], 0xf0f4e0, 1.6); panel(30, 30, [0, -8, 0], 0x2a3430, 1);
@@ -81,218 +80,155 @@ export async function build({ R, root, q, g, V }) {
   root.add(city);
 
   const n = q.lights;
-  let dustVol = [];
+  let lamps = [];
   if (S.on) {
     const spots = [[0, 4.6, 4], [0, 4.6, -8], [0, 4.6, -19], [0, 3.8, -31], [0, 6.5, 16], [0, 4.6, -2], [0, 4.6, -14]];
     spots.slice(0, Math.max(2, Math.min(n, 7) - (n > 4 ? 1 : 0))).forEach((p, i) => light(R, root, { pos: p, color: i === 3 ? 0xb8d8e0 : 0xd8f0e4, intensity: i === 3 ? 10 : 22, range: 20 }));
     if (q.detail > 0) for (const x of [-5.6, 5.6]) { const s = shaft([x, 6.5, L.z1], [x - 3, 0, L.z1 - 13], 2.2, 3.2, 0xfff4d8, 0.05); root.add(s); }
   } else {
-    if (!lean) root.add(occluder(shell));
-    const C = 0xe6f2ec, list = [];
-    // pools under each pair of downlights, one shadowed
-    for (const z of [8, 2, -4, -10, -16, -22]) list.push({ type: 'spot', pos: [0, 5.2, z], target: [0, 0, z], color: C, intensity: 85, range: 12, angle: 0.9, penumbra: 0.8, radius: 0.6, volumetric: 0.5, shadow: spotShadows && spots.includes(z) });
-    for (const s of [-1, 1]) {
-      for (const z of [3, -9, -21]) list.push({ type: 'spot', pos: [s * 6.8, 4.9, z], target: [s * 7.4, 0, z], color: C, intensity: 34, range: 9, angle: 0.8, penumbra: 0.8, radius: 0.4, volumetric: 0.3 });
-      // wash down the marble bays
-      for (const z of [1.5, -10.5]) list.push({ type: 'spot', pos: [s * 8.2, 4.0, z], target: [s * 8.6, 0, z], color: 0xd2ece8, intensity: 8, range: 6, angle: 1.0, penumbra: 1, volumetric: 0 });
+    const C = 0xe2f0ec, list = [];
+    // One pool under each coffer, so the hall reads as a run of light and shadow.
+    const rows = [L.z0, ...[...L.pillarZ].reverse(), L.gate];
+    for (let i = 0; i < rows.length - 1; i++) {
+      const z = (rows[i] + rows[i + 1]) / 2, sh = spotShadows && spots.includes(z);
+      list.push({ type: 'spot', pos: [0, 5.2, z], target: [0, 0, z], color: C, intensity: 130, range: 12, angle: 0.85, penumbra: 0.8, radius: 0.5, volumetric: 0.6, shadow: sh });
+      for (const s of [-1, 1]) if ((i + (s > 0 ? 1 : 0)) % 2 === 0 || !lean) list.push({ type: 'spot', pos: [s * 6.7, 4.9, z], target: [s * 7.2, 0, z], color: 0xcfe6e6, intensity: lean ? 44 : 30, range: 8, angle: 0.75, penumbra: 0.8, radius: 0.4, volumetric: 0.3 });
     }
-    for (const z of [-27, -31, -35]) list.push({ type: 'spot', pos: [0, 4.1, z], target: [0, 0, z], color: 0xc8e4ec, intensity: 30, range: 8, angle: 0.9, penumbra: 0.8, radius: 0.4, volumetric: 0.4 });
-    list.push({ pos: [0, 2.3, B.z0 - 1.6], color: 0xd8ecf0, intensity: 5, range: 5 });
-    for (const x of [-4.5, 4.5]) list.push({ type: 'spot', pos: [x, 7.4, 14], target: [x * 0.6, 0, 12], color: C, intensity: 80, range: 14, angle: 0.8, penumbra: 0.9, radius: 0.8, volumetric: 0.3 });
+    // light spilling from the side doors and the far end of the hall
+    for (const s of [-1, 1]) for (const z of L.sideDoors) list.push({ type: 'spot', pos: [s * 10, 2.4, z], target: [s * 5, 0.5, z], color: 0xc8e4ec, intensity: 16, range: 8, angle: 0.6, penumbra: 0.9, radius: 0.6, volumetric: 0.2 });
+    list.push({ type: 'spot', pos: [0, 4.6, L.z0 + 0.4], target: [0, 0.5, L.z0 + 9], color: 0xcfe8f0, intensity: 50, range: 16, angle: 0.7, penumbra: 1, radius: 1, volumetric: 0.5, specular: 0.6 });
+    for (const z of L.bank.lifts) list.push({ type: 'spot', pos: [0, 4.1, z], target: [0, 0, z], color: 0xc8e4ec, intensity: 34, range: 8, angle: 0.85, penumbra: 0.8, radius: 0.4, volumetric: 0.4, bank: true });
+    list.push({ type: 'spot', pos: [0, 4.1, B.z0 + 0.8], target: [0, 0, B.z0 + 1.5], color: 0xc8e4ec, intensity: 22, range: 7, angle: 0.9, penumbra: 0.8, radius: 0.4, volumetric: 0.3, bank: true });
+    list.push({ pos: [0, 2.3, B.z0 - 1.6], color: 0xd8ecf0, intensity: 5, range: 5, bank: true });
+    for (const x of [-4.5, 4.5]) list.push({ type: 'spot', pos: [x, 7.4, 14], target: [x * 0.6, 0, 12], color: C, intensity: 90, range: 14, angle: 0.7, penumbra: 0.9, radius: 0.8, volumetric: 0.3 });
+    list.push({ type: 'spot', pos: [0.4, 4.6, 7.2], target: [0.3, 0, 8.4], color: C, intensity: 60, range: 9, angle: 0.6, penumbra: 0.8, radius: 0.5, volumetric: 0.3 });
     // daylight bounced in off the entrance
     list.push({ type: 'area', pos: [0, 3.5, 23], target: [0, 1, 8], color: 0xfff0c8, intensity: 70, range: 26, angle: 1.1, radius: 2, volumetric: 0.2, specular: 0.3 });
     // The renderer would count every one of these strong downlights as open light on the air, and dust
     // would glow. Leave them out of that estimate: the bounce light they cast already describes the hall,
     // and the effects balance themselves from there.
-    rig(R, root, list.map(d => ({ ...d, fxShare: 0 })));
+    lamps = rig(R, root, list.map(({ bank, ...d }) => ({ ...d, fxShare: 0 }))).map((l, i) => ({ l, bank: !!list[i].bank, far: list[i].pos[2] < -14 }));
     beams(R, 'gov-lobby');
-    dustVol = [R.addVolume?.({ type: 'fog', box: [-8.5, 0, -24, 8.5, 4.5, 9], density: 0.007, color: '#c0c8c6', noise: 0.8, soft: 0.5, falloff: 0.5, intensity: 0 }),
-      R.addVolume?.({ type: 'fog', box: [-2.5, 0, -38, 2.5, 4, -23], density: 0.008, color: '#c0c8c6', noise: 0.8, intensity: 0 })].filter(Boolean);
-    for (const m of own(M.parts.floor)) m.roughness = 0.9;
+    for (const m of own(M.parts.floor)) m.roughness = 0.85;
   }
 
   // ---- props
   const props = {};
   const det = props.detector = take(M, 'detector');
-  const lampGeo = mergeGeometries(Array.from({ length: 10 }, (_, i) => [0.338, -0.338].map(z => new THREE.BoxGeometry(0.07, 0.08, 0.01).translate(-0.38 + i * 0.0845, L.detector.h + 0.1, z))).flat());
+  const lampGeo = mergeGeometries(Array.from({ length: 11 }, (_, i) => i < 10 ? [0.333, -0.333].map(z => new THREE.BoxGeometry(0.074, 0.085, 0.008).translate(-0.38 + i * 0.0845, L.detector.h + 0.1, z)) : [new THREE.CylinderGeometry(0.05, 0.064, 0.13, 14).translate(0.15, L.detector.h + 0.385, 0)]).flat());
   const lampCol = new THREE.BufferAttribute(new Float32Array(lampGeo.attributes.position.count * 3), 3); lampGeo.setAttribute('color', lampCol);
   det.add(new THREE.Mesh(lampGeo, new THREE.MeshBasicMaterial({ vertexColors: true })));
-  const per = lampCol.count / 10; let lampKey = '';
-  const alarm = glow(0xff2010, 1.6, 1.5); alarm.position.set(0, L.detector.h + 0.1, -0.4); alarm.visible = false; det.add(alarm);
+  const per = 48; let lampKey = '';
+  const alarm = glow(0xff2010, 0.7, 1.2); alarm.position.set(0.15, L.detector.h + 0.39, 0); alarm.visible = false; det.add(alarm);
+  const alarmLight = !S.on && q.detail > 0 ? light(R, root, { pos: [0.15, L.detector.h + 0.5, L.gate - 0.5], color: 0xff2a18, intensity: 3, range: 4, bounce: 0, fxShare: 0, volumetric: 0 }) : null; alarmLight?.set(0);
   const bagA = take(M, 'bag'), bagB = take(M, 'bagopen'); bagB.visible = false; props.bag = group(bagA, bagB);
   props.revdoor = take(M, 'revdoor'); props.revdoor.userData.contact = false;
   const dl = take(M, 'liftL'), dr = take(M, 'liftR'); props.lift = group(dl, dr); dl.position.z = dr.position.z = -0.12;
   const call = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.05, 0.01), new THREE.MeshBasicMaterial({ color: 0x331a10 })); call.position.set(1.3, 1.28, B.z0 + 0.024); root.add(call);
 
   const cols = Object.values(g.setDef.props).filter(p => p.kind === 'pillar');
-  if (lean) {
+  {
     // One shadow caster for all the architecture the sun reaches, with plain boxes for the pillars.
-    const h = L.pillarS / 2 - 0.04;
-    const boxes = cols.filter(p => spotShadows || sunlit(0, p.pos[2])).map(p => [p.pos[0] - h, 0, p.pos[2] - h, p.pos[0] + h, 3.3, p.pos[2] + h]);
+    const h = L.pillarS / 2 - 0.06;
+    const boxes = cols.filter(p => spotShadows || sunlit(0, p.pos[2])).map(p => [p.pos[0] - h, 0, p.pos[2] - h, p.pos[0] + h, 4.7, p.pos[2] + h]);
     const at = id => new THREE.Vector3(...g.setDef.props[id].pos);
     const proxy = shadowProxy([{ obj: M.parts.static }, { obj: det, at: at('detector') }], (x, y, z) => sunlit(y, z), S.on ? boxes : shell.concat(boxes));
     root.add(proxy);
     for (const o of [props.bag, props.lift]) o.traverse(m => { m.castShadow = false; });
   }
 
-  // destructible skins, instanced per damage stage
-  const skins = [], batches = [], sfx = lo ? 'lo' : '';
-  const mkSkins = (kind, type, extra, more = {}) => {
-    const list = Object.entries(g.setDef.props).filter(([, p]) => p.kind === type);
-    const names = [0, 1, 2].map(k => kind + k).concat(extra);
-    const coarse = twins ? Object.fromEntries(names.map(n => [n, take(M, n + 'lo')])) : null;
-    const B = batch({ ...Object.fromEntries(names.map(n => [n, take(M, n + sfx)])), ...more }, list.map(([, p], i) => (kind === 'skin' ? { pos: p.pos, spin: (i % 4) * Math.PI / 2 } : { pos: p.pos, yaw: p.yaw, dz: 0.07 })),
-      { cast: !lean && kind === 'skin', coarse, mirror: !!coarse && kind === 'skin' && !!q.refl });
-    root.add(B.group); batches.push(B);
-    list.forEach(([id, p], i) => { B.set(i, kind + 0); skins.push({ B, i, k: 0, kind, id, shown: 0, pos: p.pos }); });
-  };
-  {
-    const core = new THREE.Mesh(pillarCore(lo ? 4 : lean ? 6 : 8), await surface(R, 'rubble', { color: 0xa8aca6 }));
-    core.receiveShadow = true;
-    mkSkins('skin', 'pillar', ['rubble0', 'rubble1'], { core });
-  }
-  mkSkins('panel', 'panel', []);
-
-  // ---- debris, brass, dust
-  const D = Math.max(0.25, q.debris);
-  const chips = new Chips(rockGeo(5), new THREE.MeshStandardMaterial({ color: 0x7c827c, roughness: 0.85, flatShading: true }), Math.round(900 * D));
-  const bg = lo ? new THREE.BoxGeometry(0.03, 0.011, 0.011) : new THREE.CylinderGeometry(0.006, 0.006, 0.03, 5, 1, true).rotateZ(Math.PI / 2);
-  const brass = new Chips(bg, new THREE.MeshStandardMaterial({ color: 0xd0a040, roughness: 0.3, metalness: 1 }), Math.round(2500 * D), { bounce: 0.4 });
-  const dust = new Puffs(Math.round(300 * Math.max(0.3, q.particles)), { drag: 1.8, grav: -0.08 });
-  if (!S.on) dust.mat.uniforms.tint.value.setScalar(0.25);
-  const fire = new Puffs(160, { kind: 'smoke', add: true, drag: 1.6, grav: -2 });
-  const decals = await Decals.make(R, 400), floorD = await Decals.make(R, 120, { opacity: 0.8 });
-  const fog = haze([-8, 0.3, -36, 8, 3.5, 8], Math.round((lo ? 30 : 60) * Math.max(0.3, q.particles)), { color: S.on ? 0x8fa398 : 0x50585a, k: 0, size: [4, 8] });
-  root.add(chips.mesh, brass.mesh, dust.mesh, decals.mesh, floorD.mesh, fog); if (bareFx(V)) root.add(fire.mesh);
-  const mirror = floorMirror(R, [[-L.x, L.z1], [L.x, L.z1], [L.x, L.z0], [B.x, L.z0], [B.x, B.z0], [-B.x, B.z0], [-B.x, L.z0], [-L.x, L.z0]], { k: 0.4, hide: [fog, dust.mesh, decals.mesh, floorD.mesh, brass.mesh, city] });
+  const real = !bareFx(V);
+  let dark = 0;
+  const wreck = await ruin(ctx, { real, dim: () => 1 - dark * 0.8 });
+  const fog = S.on || !q.vol ? haze([-8, 0.3, -36, 8, 3.5, 8], Math.round(30 * Math.max(0.3, q.particles)), { color: S.on ? 0x8fa398 : 0x50585a, k: 0, size: [4, 8] }) : null;
+  if (fog) root.add(fog);
+  const fire = real ? null : new Puffs(160, { kind: 'smoke', add: true, drag: 1.6, grav: -2 });
+  if (fire) root.add(fire.mesh);
+  const mirror = floorMirror(R, [[-L.x, L.z1], [L.x, L.z1], [L.x, L.z0], [B.x, L.z0], [B.x, B.z0], [-B.x, B.z0], [-B.x, L.z0], [-L.x, L.z0]], { k: 0.4, hide: [fog, wreck.group, city].filter(Boolean) });
   if (mirror) root.add(mirror);
-
-  // Precomputed scatter for the general wreck level.
-  const scatter = [];
-  { const s = rng(77), N = Math.round(1600 * D);
-    for (let i = 0; i < N; i++) {
-      const z = 8 - Math.pow(s(), 0.8) * 44, half = z < L.z0 ? 2.3 : 8.2, x = (s() - 0.5) * 2 * half;
-      scatter.push({ z, x, kind: s() < 0.72 ? 0 : s() < 0.93 ? 1 : 2, s: s(), key: (8 - z) / 44 * 0.75 + s() * 0.25 });
-    }
-    scatter.sort((a, b) => a.key - b.key); }
-  let scattered = 0;
   const setWreck = v => {
-    if (scattered && scatter[scattered - 1].key > v) { brass.clear(); chips.clear(); floorD.clear(); scattered = 0; for (const s of skins) s.shown = 0; }
-    for (; scattered < scatter.length && scatter[scattered].key <= v; scattered++) {
-      const c = scatter[scattered];
-      if (c.kind === 0) brass.add([c.x, 0.007, c.z], [0, 0, 0], 1 + c.s * 0.5, { rest: true });
-      else if (c.kind === 1) chips.add([c.x, 0.015, c.z], [0, 0, 0], 0.015 + c.s * 0.05, { rest: true });
-      else floorD.add(7, [c.x, 0.006, c.z], [0, 1, 0], 1.5 + c.s * 2.5, c.s * 6);
-    }
-    fog.userData.k.value = v * (S.on ? 0.32 : 0.04); fog.visible = v > 0.02;
-    for (const d of dustVol) d.intensity = v;
+    if (fog) { fog.userData.k.value = v * (S.on ? 0.32 : 0.04); fog.visible = v > 0.02; }
     if (S.on) S.fog.density = 0.008 + v * 0.014;
     if (mirror?.material.uniforms) mirror.material.uniforms.k.value = 0.4 * (1 - v * 0.5);
   };
 
-  let live = false;
-  const setSkin = (pr, sk) => {
-    const v = pr.state, k = v > 0.66 ? 2 : v > 0.25 ? 1 : 0;
-    const want = Math.floor(v * 14);
-    if (want < sk.shown) { decals.clear(); for (const s of skins) s.shown = 0; }
-    const s = rng(sk.id.charCodeAt(1) * 7 + sk.id.charCodeAt(2) * 131 + sk.id.length);
-    for (let i = 0; i < want; i++) {
-      const f = Math.floor(s() * 4), u = (s() - 0.5), y = 0.5 + s() * 2.4, size = 0.18 + s() * 0.4, cell = s() < 0.75 ? Math.floor(s() * 4) : 14;
-      if (i < sk.shown) continue;
-      if (sk.kind === 'skin') { const nx = [1, -1, 0, 0][f], nz = [0, 0, 1, -1][f], h = L.pillarS / 2; decals.add(cell, [pr.pos[0] + nx * h + nz * u, y, pr.pos[2] + nz * h + nx * u], [nx, 0, nz], size, i); }
-      else { const nx = Math.sin(pr.rot[1]); decals.add(cell, [pr.pos[0] + nx * 0.07, pr.pos[1] + 0.2 + y * 0.8, pr.pos[2] + u * 2.6], [nx, 0, 0], size, i); }
-    }
-    sk.shown = want;
-    if (k !== sk.k) {
-      sk.B.set(sk.i, sk.kind + k); if (sk.kind === 'skin') { sk.B.set(sk.i, k ? 'rubble' + (k - 1) : null, 1); sk.B.set(sk.i, k ? 'core' : null, 2); }
-      if (live && k > sk.k) {
-        const c = [pr.pos[0], 1.6, pr.pos[2]];
-        for (let i = 0; i < 4; i++) { const d = sk.kind === 'skin' ? [[1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1]][i] : [Math.sin(pr.rot[1]), 0, 0]; const p = [c[0] + d[0] * 0.7, 1 + r() * 1.5, c[2] + d[2] * 0.7]; chips.burst(p, Math.round(10 * D) + 2, { dir: d, speed: 3, size: 0.06, radius: 0.8 }); if (real) V.fx.spawn('dust', { pos: p, dir: d, surface: 'stone', scale: 1.1, count: 4, dur: 3 }); else dust.burst(p, 3, { dir: d, speed: 1.5, size: 1.2, color: 0x9aa49c, alpha: 0.4, life: 3 }); }
-      }
-      sk.k = k;
-    }
-  };
-
   // ---- the blast out of the lift
-  const blastLight = n > 4 ? light(R, root, { pos: [0, 2, B.z0 + 3], color: 0xff8030, intensity: 120, range: 30, bounce: 0 }) : null; blastLight?.set(0);
-  const blown = [take(M, 'liftL'), take(M, 'liftR')]; blown.forEach(o => { o.visible = false; root.add(o); });
-  const scorch = await Decals.make(R, 12); root.add(scorch.mesh);
-  scorch.add(6, [0, 2.2, B.z0 + 0.03], [0, 0, 1], 6); scorch.add(6, [0, 0.01, B.z0 + 3], [0, 1, 0], 6); scorch.add(6, [-B.x + 0.01, 2, B.z0 + 2.5], [1, 0, 0], 5); scorch.add(6, [B.x - 0.01, 2, B.z0 + 2.5], [-1, 0, 0], 5);
+  // The hall goes dark for it, so the fire is the only light. One buckled door tumbles out ahead of the flames.
+  const ownFire = typeof V.fx?.craters === 'function';
+  const blastLight = n > 4 && !ownFire ? light(R, root, { pos: [0, 2, B.z0 + 3], color: 0xff8030, intensity: 90, range: 30, bounce: 0, noDim: true }) : null; blastLight?.set(0);
+  const blown = take(wreck.model, 'blown'); blown.visible = false; blown.rotation.order = 'YXZ'; root.add(blown);
+  blown.traverse(m => { m.castShadow = false; });
+  const scorch = await Decals.make(R, 12, {}, 'ruin'); root.add(scorch.mesh);
+  scorch.add(14, [0, 2.2, B.z0 + 0.03], [0, 0, 1], 6); scorch.add(15, [0, 0.012, B.z0 + 4], [0, 1, 0], 5, 0, 1.8); scorch.add(14, [-B.x + 0.01, 2, B.z0 + 2.5], [1, 0, 0], 5); scorch.add(14, [B.x - 0.01, 2, B.z0 + 2.5], [-1, 0, 0], 5);
   scorch.mesh.visible = false;
+  const glows = []; for (const n of ['static', 'roof']) glows.push(...own(M.parts[n], m => m.isMeshBasicMaterial && m.vertexColors));
+  const glow0 = glows.map(m => m.color.r);
+  let darkNow = -1;
+  const dimHall = k => {
+    if (k === darkNow) return; darkNow = k; dark = k;
+    for (const { l, bank, far } of lamps) l.set(1 - k * (bank ? 0.97 : far ? 0.9 : 0.6));
+    glows.forEach((m, i) => m.color.setScalar(glow0[i] * (1 - k * 0.95)));
+  };
   const core = glow(0xff7020, 9, 1.2); core.position.set(0, 1.5, B.z0 + 1.5); core.visible = false; root.add(core);
   let blasted = false;
-  const real = !bareFx(V), hot = new THREE.Color(2.2, 0.9, 0.25), warm = new THREE.Color(1.4, 0.4, 0.08);
-  function blast(v) {
+  const hot = new THREE.Color(2.2, 0.9, 0.25), warm = new THREE.Color(1.4, 0.4, 0.08);
+  function blast(v, t) {
     if (v > 0 && !blasted) {
-      blasted = true; scorch.mesh.visible = true; blown.forEach(o => { o.visible = true; });
-      if (v < 0.5 && !real) {
-        for (let i = 0; i < 70; i++) fire.add([(r() - 0.5) * 1.6, 0.5 + r() * 2, B.z0 + 0.5], [(r() - 0.5) * 5, r() * 3, 6 + r() * 22], 0.8 + r() * 1.4, 1.5, 4 + r() * 4, i % 2 ? hot : warm, 0.8, r() * 0.3);
-        for (let i = 0; i < 40; i++) dust.add([(r() - 0.5) * 2, 1 + r() * 2, B.z0 + 1], [(r() - 0.5) * 4, 1 + r() * 2, 4 + r() * 16], 4 + r() * 3, 2, 7, 0x1c1c1a, 0.6, 0.3 + r());
-        chips.burst([0, 1.2, B.z0 + 0.5], 80, { dir: [0, 0.3, 1], speed: 14, spread: 0.4, size: 0.08 });
-      }
-    } else if (v <= 0 && blasted) { blasted = false; scorch.mesh.visible = false; blown.forEach(o => { o.visible = false; }); }
+      blasted = true; scorch.mesh.visible = true; blown.visible = true;
+      if (v < 0.5 && fire) for (let i = 0; i < 70; i++) fire.add([(r() - 0.5) * 1.6, 0.5 + r() * 2, B.z0 + 0.5], [(r() - 0.5) * 5, r() * 3, 6 + r() * 22], 0.8 + r() * 1.4, 1.5, 4 + r() * 4, i % 2 ? hot : warm, 0.8, r() * 0.3);
+    } else if (v <= 0 && blasted) { blasted = false; scorch.mesh.visible = false; blown.visible = false; }
     core.visible = v > 0 && !real;
     if (v > 0) {
-      blown.forEach((o, i) => { const u = Math.min(1, v * 1.6), s = i ? 1 : -1; o.position.set(s * (0.4 + u * 1.2), Math.sin(u * Math.PI) * 1.2 + 0.05 * u, B.z0 + u * (7 + i * 3)); o.rotation.set(u * 1.5, s * u * 0.8, s * u * 0.3 * (1 - u)); });
+      // thrown out end over end, then skidding flat
+      const u = Math.min(1, v / 0.75), e = 1 - (1 - u) ** 2, air = Math.min(1, u / 0.8);
+      blown.position.set(0.3 + e * 0.9, 1.25 * (1 - air) + Math.sin(air * Math.PI) * 0.9 + 0.12 * air, B.z0 + 0.4 + e * 11);
+      blown.rotation.set(air * Math.PI * 2.5, 0.5 * e + air * 1.2, Math.sin(air * Math.PI) * 0.7);
       const k = Math.max(0.15, 1 - v) * (0.85 + 0.15 * Math.sin(t * 30));
-      blastLight?.set(k * (v < 0.15 ? v / 0.15 : 1)); core.scale.setScalar(4 + 10 * k); core.material.opacity = Math.min(1, k * 1.5);
+      blastLight?.move([0, 2, B.z0 + 2 + e * 6]);
+      blastLight?.set(k * (v < 0.05 ? v / 0.05 : 1)); core.scale.setScalar(4 + 10 * k); core.material.opacity = Math.min(1, k * 1.5);
     } else blastLight?.set(0);
   }
 
-  if (lean) blown.forEach(o => o.traverse(m => { m.castShadow = false; }));
   // The floor mirrors the shell of the hall, its lights, the street outside and the people standing on it.
   const clutter = await dress(R, 'gov-lobby', g.setDef); root.add(clutter);
   clutter.traverse(o => { o.castShadow = false; });
-  const unmirrored = [M.parts.floor, ...clutter.children, fog, dust.mesh, decals.mesh, floorD.mesh, scorch.mesh, brass.mesh, chips.mesh, call, props.bag, batches[1].group].filter(Boolean);
-  for (const n of ['static', 'roof']) M.parts[n]?.traverse(o => { if (o.isMesh && /signs|screens|glass/.test(o.material.name)) unmirrored.push(o); });
-  const crowd = budget(V, root, { hide: unmirrored, mirror: on => batches[0].mirror(on), lit: p => sunlit(0, p.z) || (spotShadows && spots.some(z => Math.abs(p.z - z) < 7)) });
+  const unmirrored = [M.parts.floor, ...clutter.children, fog, scorch.mesh, call, props.bag].filter(Boolean);
+  for (const o of unmirrored) o.userData.noReflect = true;
+  for (const n of ['static', 'roof']) M.parts[n]?.traverse(o => { if (o.isMesh && /signs|screens|glass|marks/.test(o.material.name)) o.userData.noReflect = true; });
+  const crowd = budget(V, root, { hide: unmirrored, mirror: on => wreck.mirror(on), lit: p => sunlit(0, p.z) || (spotShadows && spots.some(z => Math.abs(p.z - z) < 7)) });
 
   let t = 0, alarmOn = 0, alarmK = 0, emberT = 0;
   const st = id => G.props.get(id)?.state || 0; let G = g;
   const api = {
     cache: true, noPlaceholders: true, props, held: id => held(V, id),
-    resume(g2) { G = g2; S.apply(); live = false; },
+    resume(g2) { G = g2; S.apply(); wreck.resume(); },
     onProp(pr, obj) {
       if (pr.id === 'detector') alarmOn = pr.state;
       else if (pr.id === 'bag') { bagA.visible = pr.state < 0.5; bagB.visible = !bagA.visible; }
     },
-    onFx(name, o) {
-      if (!o.pos) return false;
-      if (name === 'debris' && (o.surface === 'stone' || !o.surface)) {
-        const d = o.dir || o.normal || [0, 1, 0], s = o.scale || 1;
-        // These chips stay on the floor for the rest of the fight; the effects library adds dust, grit and loose lumps.
-        chips.burst(o.pos, Math.round((4 + 8 * s) * D * (real ? 0.5 : 1)) + 1, { dir: [d[0], d[1] + 0.3, d[2]], speed: 2.5 + s * 1.5, size: 0.025 + s * 0.02 });
-        if (!real) { dust.burst(o.pos, 2, { dir: d, speed: 1.2, size: 0.5 + s * 0.5, color: 0xa0aaa2, alpha: 0.3, life: 2.2 }); return true; }
-        return false;
-      }
-      if (name === 'brass_rain') { for (let i = 0; i < 6 * D + 2; i++) brass.add([o.pos[0] + (r() - 0.5) * 0.6, Math.max(0.8, o.pos[1]), o.pos[2] + (r() - 0.5) * 0.6], [(r() - 0.5) * 3, 1 + r() * 2, (r() - 0.5) * 3], 1.3, { flat: true }); return !real; }
-      if (name === 'impact' && o.surface === 'stone' && !real && r() < 0.3) dust.burst(o.pos, 1, { dir: o.normal || [0, 1, 0], speed: 0.8, size: 0.3, color: 0xa0aaa2, alpha: 0.3, life: 1.2 });
-      return false;
-    },
+    onFx(name, o) { return o.pos ? wreck.onFx(name, o) : false; },
     update(dt, rdt, g2) {
       G = g2; t += dt;
-      setWreck(st('wreck'));
-      const eye = R.camera.position;
-      for (const s of skins) {
-        const pr = G.props.get(s.id); if (!pr) continue;
-        if (twins) s.B.far(s.i, Math.hypot(s.pos[0] - eye.x, s.pos[2] - eye.z) > TUNE.crowdSkinM + (s.B.isFar(s.i) ? -1 : 1));
-        setSkin(pr, s);
-      }
-      decals.mesh.visible = decals.n > 0; floorD.mesh.visible = floorD.n > 0;
+      dimHall(st('blackout'));
+      setWreck(st('wreck')); wreck.update(dt, g2);
       crowd.update(dt, g2);
-      live = true;
       const lo = st('lift'); dl.position.x = -lo * 0.78; dr.position.x = lo * 0.78;
       props.revdoor.rotation.y = st('revdoor') * 2.2;
       call.material.color.setRGB(...(st('liftcall') ? [4, 1.2, 0.4] : [0.2, 0.08, 0.04]));
       alarmK += ((alarmOn ? 1 : 0) - alarmK) * Math.min(1, dt * (alarmOn ? 5 : 3)); if (!dt) alarmK = alarmOn;
-      const blink = (t * 6) % 1 > 0.25, lit = Math.ceil(alarmK * 10), lk = lit + ':' + blink;
-      if (lk !== lampKey) { lampKey = lk; for (let i = 0; i < 10; i++) { const c = i < 2 ? [0.2, 2.5, 0.5] : i < lit && blink ? [4, 0.3, 0.2] : [0.12, 0.02, 0.02]; for (let v = 0; v < per; v++) lampCol.setXYZ(i * per + v, ...c); } lampCol.needsUpdate = true; }
-      alarm.visible = alarmK > 0.5; alarm.material.opacity = 0.5 + 0.5 * Math.sin(t * 18);
-      blast(st('blast'));
-      if (blasted && !real && (emberT -= dt) <= 0) { emberT = 0.08; fire.add([(r() - 0.5) * 1.4, 0.3 + r(), B.z0 + 0.4], [0, 2 + r() * 2, 0.5], 1, 1, 2.2, warm, 0.6); }
-      chips.update(dt); brass.update(dt); dust.update(dt); if (!real) fire.update(dt); fog.userData.update(dt); city.userData.update(dt);
+      const calm = (R.settings?.flash ?? 1) < 0.5, blink = calm || (t * 2.5) % 1 > 0.3, lit = Math.ceil(alarmK * 10), lk = lit + ':' + blink;
+      if (lk !== lampKey) {
+        lampKey = lk;
+        for (let i = 0; i < 10; i++) { const c = i < 2 ? [0.15, 2.2, 0.3] : i < lit ? [3.2, 0.12, 0.1] : [0.05, 0.05, 0.05]; for (let v = 0; v < per; v++) lampCol.setXYZ(i * per + v, ...c); }
+        const c = lit > 2 && blink ? [4, 0.2, 0.12] : [0.25, 0.02, 0.02]; for (let v = per * 10; v < lampCol.count; v++) lampCol.setXYZ(v, ...c);
+        lampCol.needsUpdate = true;
+      }
+      alarm.visible = alarmK > 0.5; alarm.material.opacity = blink ? 0.8 : 0.3; alarmLight?.set(alarmK * (blink ? 1 : 0.4));
+      blast(st('blast'), t);
+      if (blasted && fire && (emberT -= dt) <= 0) { emberT = 0.08; fire.add([(r() - 0.5) * 1.4, 0.3 + r(), B.z0 + 0.4], [0, 2 + r() * 2, 0.5], 1, 1, 2.2, warm, 0.6); }
+      fire?.update(dt); fog?.userData.update(dt); city.userData.update(dt);
     },
-    dispose() { crowd.dispose(); S.dispose(); dust.dispose(); fire.dispose(); mirror?.dispose?.(); disposeTree(root); },
+    dispose() { crowd.dispose(); S.dispose(); wreck.dispose(); fire?.dispose(); mirror?.dispose?.(); disposeTree(root); },
   };
   return api;
 }

@@ -1,7 +1,7 @@
 // Granite lobby. Enter from the south (+Z), fight north through the colonnade to the lifts.
 import { block } from '../../../core/kit.js';
 import { LOBBY as L, N, S, E, W } from '../layout.js';
-import { LOBBY_GRADE } from '../looks.js';
+import { LOBBY_ENV } from '../looks.js';
 import { SHARED } from '../clutter.js';
 
 const wall = (min, max, o = {}) => ({ min, max, mat: 'stone', ...o });
@@ -48,6 +48,7 @@ const props = {
   // 0 pristine .. 1 wrecked: rubble, brass and haze accumulate
   wreck: { kind: 'marker', pos: [0, 0, 0], hidden3d: true },
   blast: { kind: 'marker', pos: [0, 0, B.z0], hidden3d: true },
+  blackout: { kind: 'marker', pos: [0, 0, B.z0], hidden3d: true },   // the hall's lamps fail for the blast
 };
 const anchors = {
   start: [0.6, 0, 21.5, N], start2: [-0.8, 0, 22, N],
@@ -80,31 +81,16 @@ L.sideDoors.forEach((z, i) => {
 anchors.n1 = [-1.2, 0, -30, S]; anchors.n2 = [1.2, 0, -32, S]; anchors.n3 = [0, 0, -35, S];
 anchors.n4 = [-1, 0, -27, S]; anchors.n5 = [1, 0, -26, S];
 // Breakable cladding panels along the hall walls.
-[-21.5, -10, 2].forEach((z, i) => {
+[-21, -10, 2].forEach((z, i) => {
   for (const s of [-1, 1]) props[`w${s < 0 ? 'w' : 'e'}${i}`] = { kind: 'panel', pos: [s * (L.x - 0.05), 0.6, z], yaw: s < 0 ? E : W, size: [3, 2.4, 0.1], mat: 'stone', breakable: true, hp: 1e6 };
 });
 
 export default {
-  id: 'gov-lobby', look: 'lobby', assets: ['assets/rescue/lobby.glb'], view: () => import('../view/gov-lobby.view.js'), ambience: 'lobby', floor: 0, floorMat: 'stone',
+  id: 'gov-lobby', look: 'lobby', assets: ['assets/rescue/lobby.glb', 'assets/rescue/ruin.glb'], view: () => import('../view/gov-lobby.view.js'), ambience: 'lobby', floor: 0, floorMat: 'stone',
   bounds: [-12, -2, -44, 12, 10, 28], killY: -20,
   colliders, anchors, props,
   emitters: [{ fx: 'dust_motes', pos: [0, 2.5, -6], size: [14, 4, 30] }],
-  env: {
-    interior: true, reverb: 'hall',
-    sky: { type: 'haze', zenith: '#e8e8c0', horizon: '#fff4cc', gain: 2.6, clouds: 0.2 },
-    sun: { dir: [0.18, 0.42, 0.89], color: '#fff4dc', intensity: 3.6, soft: 1.6 },
-    ambient: { sky: '#aec2bc', ground: '#404846', intensity: 0.3, fill: 0.35 },
-    fog: { color: '#3e4e4c', density: 0.006 },
-    vol: { density: 0.012, aniso: 0.6, ambient: 0.15, sun: 1.2, lights: 0.6, noise: 0.5, dist: 50 },
-    key: 0.1, ev: [-1, 1.2],
-    grade: LOBBY_GRADE,
-    fill: { key: 0.35, rim: 0.7, color: '#fff2e4', rimColor: '#deeee8' },
-    bloom: 0.08, vignette: 0.4, giBox: [-9, -0.5, -41, 9, 8.2, 25],
-    probes: [{ pos: [0, 1.8, -7], box: [-8.5, 0, -24, 8.5, 5.4, 24] }, { pos: [0, 1.8, 16], box: [-8.5, 0, -24, 8.5, 8, 24] }, { pos: [0, 1.6, -31], box: [-2.5, 0, -38, 2.5, 4.2, -24] }],
-    reflectors: [{ y: 0, strength: 1, distort: 0.3 }],
-    finish: { imperfect: 0.8, weather: 0.5, wear: 0.7 },
-    dress: SHARED['gov-lobby'],
-  },
+  env: { ...LOBBY_ENV, dress: SHARED['gov-lobby'] },
   variants: {
     wrecked: { props: { wreck: { ...props.wreck, state: 1 } }, env: { dress: SHARED['gov-lobby:wrecked'] } },
   },

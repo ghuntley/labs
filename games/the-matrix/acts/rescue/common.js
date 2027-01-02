@@ -5,7 +5,7 @@ import { B212 } from './layout.js';
 import * as FR from './framing.js';
 import { GRIP, OVER, INJECT } from './pairs.js';
 import { lightHint } from './coverage.js';
-export { single, two, insert, place, converse, eyesOf, lightFor } from './coverage.js';
+export { single, two, insert, place, track, converse, eyesOf, lightFor } from './coverage.js';
 
 export const narrow = FR.narrow;
 export { clamp, damp, dist, dist2, lerp, mix3, local, yawTo, norm, sub, add, madd, smooth, easeOut, easeInOut, wrap, TUNE };

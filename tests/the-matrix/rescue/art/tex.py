@@ -211,67 +211,59 @@ def tex(f): REG[f.__name__] = f; return f
 @tex
 def granite():
     n = 1024
-    c = acg('Granite002A', 'Color', n); l = norm01(lum(c))
-    # coarse pale feldspar flecks over the scan, like the film's cladding
-    d1, d2, _, r1 = cells(n, 2600, 1); e1, e2, _, r2 = cells(n, 9000, 2)
-    fleck = ss(0.78, 0.9, r1) * ss(1, 4, d2 - d1)
-    t = np.clip(l * 0.7 + (r2 - 0.5) * 0.3 + fleck * 0.45, 0, 1)
-    c = ramp(t, '#1c2220', '#343c39', '#4c5550', '#6c756f', '#a2aaa2')
-    # Honed stone: each crystal sits a hair off its neighbours and the softer grains wear into shallow pits.
-    grain = ss(0, 3.5, d2 - d1); fine = ss(0, 2, e2 - e1)
-    worn = ss(0.04, 0.01, r1) * grain
-    h = 0.82 + (r1 - 0.5) * 0.16 + (r2 - 0.5) * 0.06 - (1 - grain) * 0.12 - (1 - fine) * 0.05 - worn * 0.4 + (noise(n, 3, 5, 3) - 0.5) * 0.1
-    h = np.clip(blur(h, 1.2), 0, 1)
-    c = c * (1 - worn[..., None] * 0.25)
+    l = norm01(lum(acg('Granite002A', 'Color', n)))
+    m = norm01(lum(acg('Granite004A', 'Color', n)))
+    # polished dark granite: interlocked crystals, a scatter of pale feldspar, slow clouding across the slab
+    y, x = grid(n)
+    wx, wy = (noise(n, 16, 7, 3) - 0.5) * 14, (noise(n, 16, 8, 3) - 0.5) * 14
+    R = np.random.default_rng(1); k = 7000; pts = R.random((k, 2)) * n
+    d, i = cKDTree(pts, boxsize=n).query(np.stack([((x + wx) % n).ravel(), ((y + wy) % n).ravel()], 1), k=2)
+    r1 = R.random(k).astype(np.float32)[i[:, 0]].reshape(n, n); edge = (d[:, 1] - d[:, 0]).reshape(n, n).astype(np.float32)
+    cloud = noise(n, 3, 5, 4)
+    fleck = ss(0.86, 0.97, r1) * ss(0.5, 3, edge)
+    t = np.clip(0.12 + l * 0.42 + m * 0.22 + (r1 - 0.5) * 0.12 + fleck * 0.28 + (cloud - 0.5) * 0.22, 0, 1)
+    c = ramp(t, '#1e2623', '#36403b', '#4c5852', '#6a776f', '#a3aea5')
+    grain = ss(0, 3, edge)
+    worn = ss(0.03, 0.01, r1) * grain
+    h = 0.85 + (r1 - 0.5) * 0.08 - (1 - grain) * 0.06 - worn * 0.3 + (cloud - 0.5) * 0.12
+    h = np.clip(blur(h, 1.5), 0, 1)
     scuff = noise(n, 6, 3, 4)
-    r = 0.19 + 0.1 * (1 - t) + 0.1 * scuff + 0.25 * worn + 0.06 * (1 - grain) + 0.08 * lines(n, 60, 4, (40, 200))
-    surface('granite', c, relief(h, 0.003, 1.1, 1.6), cavity(h, 5, 0.8), r, h=h, res=(1024, 512, 512), q=(78, 92, 80))
+    r = 0.1 + 0.06 * (1 - t) + 0.1 * scuff + 0.2 * worn + 0.06 * lines(n, 60, 4, (40, 200))
+    surface('granite', c, relief(h, 0.003, 1.1, 1.2), cavity(h, 5, 0.6), r, h=h, res=(1024, 512, 512), q=(80, 92, 80))
 
 
 @tex
 def marble():
     n = 1024
-    c = acg('Marble009', 'Color', n); l = norm01(lum(c), 2, 99.5)
-    v = norm01(lum(acg('Marble016', 'Color', n)), 5, 99.7)
-    # calm grey-green body with fine pale veins
-    t = np.clip(blur(l, 6) * 0.35 + l * 0.2 + v * 0.45 + (noise(n, 3, 21, 5) - 0.5) * 0.3 + 0.1, 0, 1)
-    c = ramp(t, '#3a4640', '#4a5850', '#5c6a61', '#74827a', '#a4aea6')
-    wear = noise(n, 5, 4, 5); sc = lines(n, 140, 6, (30, 160))
-    r = 0.1 + 0.1 * wear + 0.05 * t + 0.1 * sc
+    l = norm01(lum(acg('Marble009', 'Color', n)), 2, 99.7)
+    v = norm01(lum(acg('Marble006', 'Color', n)), 5, 99.7)
+    f = norm01(lum(acg('Marble016', 'Color', n)), 5, 99.7)
+    # dark green serpentine marble, clouded and crossed by pale veins
+    t = np.clip(blur(l, 8) * 0.3 + l * 0.38 + v * 0.3 + f * 0.22 + (noise(n, 3, 21, 5) - 0.5) * 0.25 - 0.04, 0, 1)
+    c = ramp(t, '#232d28', '#36443c', '#4b5a51', '#6c7b71', '#b4bdb2')
+    wear = noise(n, 5, 4, 5); sc = lines(n, 120, 6, (30, 160))
+    r = 0.07 + 0.08 * wear + 0.03 * t + 0.08 * sc
     # polished slabs are never quite flat
-    h = noise(n, 3, 8, 2) * 6 + blur(g1(acg('Marble009', 'Displacement', n)), 4) * 0.3 - sc * 0.08
-    surface('marble', c, normal(h, 5), np.ones_like(r), r, res=(1024, 512, 512), q=(85, 88, 82))
+    h = noise(n, 3, 8, 2) * 5 + blur(g1(acg('Marble009', 'Displacement', n)), 4) * 0.2 - sc * 0.05
+    surface('marble', c, normal(h, 4), np.ones_like(r), r, res=(1024, 512, 512), q=(85, 88, 82))
 
 
 @tex
 def rubble():
+    """Freshly broken concrete: fractured stone relief over rough cement with exposed aggregate."""
     n = 1024
-    c = ph('concrete_debris', 'Diffuse', n); l = norm01(lum(c))
-    arm = ph('concrete_debris', 'arm', n)
-    # fractured concrete: tilted facets of broken stone over exposed aggregate and scanned grit
-    y, x = grid(n)
-    wx, wy = (noise(n, 8, 33, 5) - 0.5) * 70, (noise(n, 8, 34, 5) - 0.5) * 70
-    def facets(k, seed, w):
-        R = np.random.default_rng(seed); pts = R.random((k, 2)) * n
-        q = np.stack([((x + wx * w) % n).ravel(), ((y + wy * w) % n).ravel()], 1)
-        d, i = cKDTree(pts, boxsize=n).query(q, k=2)
-        i0 = i[:, 0]; off = (q - pts[i0] + n / 2) % n - n / 2
-        tilt = R.normal(0, 1, (k, 2)) / (n / math.sqrt(k)); base = R.random(k)
-        f = base[i0] + (off * tilt[i0]).sum(1) * 0.8
-        return f.reshape(n, n).astype(np.float32), (d[:, 1] - d[:, 0]).reshape(n, n).astype(np.float32), base[i0].reshape(n, n).astype(np.float32)
-    f1, g1_, r1 = facets(70, 31, 1.0); f2, g2_, _ = facets(500, 32, 0.5)
-    e1, _, _, r3 = cells(n, 2500, 35)
-    stone = np.sqrt(np.clip(1 - (e1 / 7) ** 2, 0, 1)) * (r3 > 0.6)
-    scan = norm01(g1(ph('concrete_debris', 'Displacement', n)), 0.5, 99.5)
-    rough = norm01(spec(n, 2.0, 36))
-    h = f1 * 0.5 + f2 * 0.18 + scan * 0.5 + rough * 0.35 + stone * 0.08 - (1 - ss(0, 5, g1_)) * 0.12
-    h = norm01(blur(h, 1.2), 0.5, 99.0) ** 0.7
-    ao = np.clip(cavity(h, 10, 1.8) * (0.75 + 0.4 * arm[..., 0]), 0.3, 1)
-    t = np.clip(l * 0.8 + (r1 - 0.5) * 0.15 + (h - 0.5) * 0.25 + 0.1 + stone * 0.06, 0, 1)
-    c = ramp(t, '#2a2c2a', '#6d706a', '#b5b6ac')
-    r = fit(arm[..., 1], 0.8, 0.97) - 0.08 * ss(0.7, 1, h)
-    nm = blend(relief(h, 0.03, 1.0, 0.55), soften(ph('concrete_debris', 'nor_gl', n), 0.35))
-    surface('rubble', c, nm, ao, r, h=h, res=(512, 768, 256), q=(80, 92, 78))
+    l1 = norm01(lum(ph('rock_boulder_dry', 'Diffuse', n))); h1 = norm01(g1(ph('rock_boulder_dry', 'Displacement', n)), 0.5, 99.5)
+    l2 = norm01(lum(ph('rough_concrete', 'Diffuse', n))); h2 = norm01(g1(ph('rough_concrete', 'Displacement', n)), 0.5, 99.5)
+    arm = ph('rock_boulder_dry', 'arm', n)
+    agg = np.tile(g1(acg('Concrete018', 'Displacement', 512)), (2, 2)); agg = norm01(agg)
+    where = ss(0.45, 0.7, noise(n, 4, 37, 4))
+    h = norm01(h1 * 0.65 + h2 * 0.35 + agg * 0.12 * where, 0.5, 99.5) ** 0.8
+    ao = np.clip(cavity(h, 10, 1.5) * (0.7 + 0.35 * arm[..., 0]), 0.4, 1)
+    t = np.clip(0.2 + l1 * 0.4 + l2 * 0.3 + (h - 0.5) * 0.35 - (1 - agg) * 0.15 * where, 0, 1)
+    c = ramp(t, '#55574f', '#a3a59c', '#dcdcd2')
+    r = fit(arm[..., 1], 0.84, 0.97)
+    nm = blend(blend(ph('rock_boulder_dry', 'nor_gl', n), soften(ph('rough_concrete', 'nor_gl', n), 0.7)), soften(relief(agg * where, 0.004, 1.0), 0.6))
+    surface('rubble', c, nm, ao, r, h=h, res=(1024, 768, 256), q=(78, 90, 78))
 
 
 # ---------------------------------------------------------------- office
@@ -677,6 +669,115 @@ def decals():
     # 15 edge wear strip
     nz = noise(n, 8, 160, 5); put(15, col('#b0b0a8'), (1 - ss(0.1, 0.5, abs(x) + (nz - 0.5) * 0.8)) * 0.8, rough=0.6)
     D.save('decals')
+
+
+@tex
+def ruin():
+    """4x4 atlas of gunfire damage in stone: spalls, bullet scars, fields of chips and dust."""
+    n = 384; D = Atlas(n); put = D.put; y, x, r = D.y, D.x, D.r
+    scan = norm01(lum(ph('rock_boulder_dry', 'Diffuse', n))); sh_ = norm01(g1(ph('rock_boulder_dry', 'Displacement', n)))
+    def spall(seed, blobs, rad=0.5):
+        nz = noise(n, 6, seed, 6); f = noise(n, 40, seed + 1, 3)
+        d1, d2, _, fr = cells(n, 260, seed + 2)
+        m = np.zeros_like(r); hgt = np.zeros_like(r); core = np.zeros_like(r); halo = np.zeros_like(r)
+        for (cx, cy, s, sy) in blobs:
+            q = np.hypot(x - cx, (y - cy) / sy) / (rad * s) + (nz - 0.5) * 0.9 + (fr - 0.5) * 0.18
+            mm = 1 - ss(0.97, 1.03, q)
+            m = np.maximum(m, mm); hgt = np.maximum(hgt, np.clip(1 - q, 0, 1) ** 0.7)
+            core = np.maximum(core, 1 - ss(0.05, 0.32, q + (f - 0.5) * 0.35 + (fr - 0.5) * 0.2)); halo = np.maximum(halo, 1 - ss(0.9, 1.7, q))
+        shade = 0.7 + (scan - 0.5) * 0.7 + (sh_ - 0.5) * 0.4 + (f - 0.5) * 0.2 - hgt * 0.35
+        c = ramp(np.clip(shade, 0, 1), '#2c2f2c', '#8c8f87', '#d2d3c9') * (1 - core[..., None] * 0.65)
+        dust = halo ** 2 * 0.22 * (0.3 + f)
+        rgb = c * m[..., None] + col('#a4a69e') * (1 - m[..., None])
+        return rgb, np.maximum(m, dust), -m * (0.5 + hgt * 1.6 + (sh_ - 0.5) * 1.2) - core * 0.8
+    put(0, *spall(300, [(0, 0, 1, 1)], 0.5), rough=0.93)
+    put(1, *spall(310, [(0, 0, 1, 1.3)], 0.45), rough=0.93)
+    put(2, *spall(320, [(-0.2, 0.1, 0.8, 1), (0.25, -0.15, 0.65, 1.1)], 0.5), rough=0.93)
+    put(3, *spall(330, [(-0.45, 0.3, 0.5, 1), (-0.1, 0.1, 0.6, 1), (0.2, -0.05, 0.5, 1.2), (0.5, -0.3, 0.45, 1)], 0.5), rough=0.93)
+    R = random.Random(4)
+    put(4, *spall(340, [(R.gauss(0, 0.3), R.gauss(0, 0.3), R.uniform(0.2, 0.45), 1) for _ in range(11)], 0.5), rough=0.93)
+    put(5, *spall(350, [(R.gauss(0, 0.08), -0.6 + i * 0.24, R.uniform(0.5, 0.8), 1.2) for i in range(6)], 0.4), rough=0.93)
+
+    # Fields of crushed stone cut from scans of angular gravel: where cover thins, only the tallest chips remain.
+    def scan_of(aid, k, off):
+        m = 1024; w = int(n * k)
+        get_ = lambda kind: small(acg(aid, kind, m)[off:off + w, off // 2:off // 2 + w], n)
+        c, hh, ao, nm = lum(get_('Color')), g1(get_('Displacement')), g1(get_('AmbientOcclusion')), get_('NormalGL')
+        sl = (slice(0, n), slice(0, n))
+        return norm01(c[sl]), norm01(hh[sl]), ao[sl], nm[sl]
+    def chips(seed, aid, k, off, dens, dust=0.5, brass=0):
+        l, hh, ao, nm = scan_of(aid, k, off)
+        nz = noise(n, 5, seed, 6); f = noise(n, 30, seed + 7, 3)
+        cover = dens + (nz - 0.5) * 0.4
+        # each stone of the scan stays or goes whole, so the field frays out chip by chip
+        rel = hh - ndi.gaussian_filter(hh, 6)
+        peaks = (rel == ndi.maximum_filter(rel, 7)) & (rel > 0.03)
+        lab, cnt = ndi.label(peaks)
+        _, (iy, ix) = ndi.distance_transform_edt(lab == 0, return_indices=True); ws = lab[iy, ix]
+        pick = np.random.default_rng(seed).random(cnt + 1).astype(np.float32)[ws]
+        mean = cover[iy, ix]
+        stone = ss(-0.06, 0.02, rel)
+        keep = (pick < mean * 1.3 - 0.03).astype(np.float32)
+        a = np.maximum(keep * stone, ss(0.75, 0.9, cover))
+        a = ndi.gaussian_filter(a, 0.6)
+        c = ramp(np.clip(l * 0.8 + 0.2, 0, 1), '#34363a', '#a0a29c', '#e4e4dc') * (0.4 + 0.6 * ao[..., None])
+        sh = np.clip(ndi.gaussian_filter(ndi.shift(a, (3, 2), order=0), 2) - a, 0, 1) * 0.6
+        da = np.clip(cover * dust * (0.3 + nz) * (0.7 + 0.5 * f), 0, 0.7)
+        under = np.maximum(da, sh)
+        ucol = col('#a2a49c') * (1 - np.clip(sh * 2, 0, 1))[..., None] + col('#101110') * np.clip(sh * 2, 0, 1)[..., None]
+        out = a + under * (1 - a)
+        rgb = (c * a[..., None] + ucol * (under * (1 - a))[..., None]) / np.maximum(out, 1e-3)[..., None]
+        rgb = np.where(out[..., None] < 0.02, col('#a2a49c'), rgb)
+        N = nm * a[..., None] + np.array([0.5, 0.5, 1.0], np.float32) * (1 - a[..., None])
+        M = np.zeros_like(a)
+        if brass:
+            R = random.Random(seed); S = 2
+            im = Image.new('RGBA', (n * S, n * S)); d = ImageDraw.Draw(im); mt = Image.new('L', (n * S, n * S)); dm = ImageDraw.Draw(mt)
+            for _ in range(brass):
+                px, py = R.gauss(0, 0.33), R.gauss(0, 0.33)
+                if math.hypot(px, py) > 0.85: continue
+                cx, cy = (px + 1) / 2 * n * S, (py + 1) / 2 * n * S; an = R.random() * 6.3; ln = R.uniform(5, 8) * S
+                e = (cx + math.cos(an) * ln, cy + math.sin(an) * ln); v = R.uniform(0.7, 1.1)
+                d.line([(cx + 2, cy + 3), (e[0] + 2, e[1] + 3)], fill=(12, 10, 8, 140), width=5)
+                d.line([(cx, cy), e], fill=(int(170 * v), int(128 * v), int(62 * v), 255), width=5)
+                d.line([(cx, cy - 1), (e[0], e[1] - 1)], fill=(min(255, int(225 * v)), int(190 * v), int(120 * v), 255), width=2)
+                dm.line([(cx, cy), e], fill=255, width=5)
+            A = np.asarray(im.resize((n, n), Image.LANCZOS)).astype(np.float32) / 255; M = np.asarray(mt.resize((n, n), Image.BILINEAR)).astype(np.float32) / 255
+            ba = A[..., 3]; o2 = ba + out * (1 - ba)
+            rgb = (A[..., :3] * ba[..., None] + rgb * (out * (1 - ba))[..., None]) / np.maximum(o2, 1e-3)[..., None]; out = o2
+            N = N * (1 - ba[..., None]) + np.array([0.5, 0.5, 1.0], np.float32) * ba[..., None]
+        return rgb, out, N, 0.9 - M * 0.55, M, 0.6 + 0.4 * ao
+    def lay(i, rgb, a, N, rough, metal, ao):
+        put(i, rgb, a, rough=rough, metal=metal, ao=ao)
+        D.N[(i // 4) * n:(i // 4 + 1) * n, (i % 4) * n:(i % 4 + 1) * n] = N
+    blob = lambda s, k=1.0: np.clip(k * (1.1 - r / s), 0, 1)
+    lay(6, *chips(400, 'Gravel043', 1.0, 0, blob(0.85, 1.5), 0.8))
+    lay(7, *chips(401, 'Gravel043', 0.9, 300, blob(0.9, 1.2) * 0.8, 0.5, 30))
+    lay(8, *chips(402, 'Gravel043', 0.9, 500, blob(0.95, 1.2) * 0.55, 0.3, 20))
+    lay(9, *chips(403, 'Gravel043', 1.1, 400, np.clip((1.0 - (y + 1) / 1.5) * 1.5, 0, 1) * np.clip((0.95 - abs(x)) * 3, 0, 1) * np.clip((y + 0.95) * 5, 0, 1), 0.7))
+    lay(10, *chips(404, 'Gravel043', 0.9, 600, blob(0.9, 1.0) * 0.5, 0.25, 150))
+    # 11 fan of settled dust
+    nz = noise(n, 5, 410, 7); f = noise(n, 60, 411, 2)
+    put(11, col('#a0a29a'), np.clip((1 - ss(0.0, 0.95, r + (nz - 0.5) * 0.8)) * 0.55 * (0.7 + 0.5 * f), 0, 1))
+    # 12 dust run down a wall below an impact
+    s = spec(n, 2, 412, (1, 12)); a = np.clip(s * 0.4 + 0.5, 0, 1) * (1 - ss(-0.8, 0.95, y)) * ss(-0.95, -0.7, y) * (1 - ss(0.1, 0.8, abs(x) / (0.6 + 0.4 * (y + 1) / 2)))
+    put(12, col('#a8aaa2'), a * 0.5)
+    # 13 radiating cracks
+    im = Image.new('L', (n, n)); d = ImageDraw.Draw(im); R = random.Random(413)
+    def br(px, py, a, l, w):
+        while l > 0:
+            nx_, ny_ = px + math.cos(a) * 9, py + math.sin(a) * 9; d.line([px, py, nx_, ny_], 255, max(1, int(w))); px, py = nx_, ny_
+            a += R.uniform(-0.4, 0.4); l -= 9; w *= 0.95
+            if R.random() < 0.1 and w > 1.3: br(px, py, a + R.choice([-1, 1]) * 0.8, l * 0.5, w * 0.7)
+    for k in range(8): br(n / 2, n / 2, k * 0.8 + R.random() * 0.5, 170, 3.5)
+    a = np.asarray(im.filter(ImageFilter.GaussianBlur(0.7))).astype(np.float32) / 255
+    put(13, col('#15171a'), a * 0.9, h=-a, rough=0.95)
+    # 14 soot
+    nz = noise(n, 5, 414, 6); put(14, col('#0b0b0a'), np.clip((1 - ss(0.2, 0.95, r + (nz - 0.5) * 0.6)) * 0.9, 0, 1))
+    # 15 scorch dragged along the floor
+    nz = noise(n, 5, 415, 6); s = spec(n, 2, 416, (1, 8))
+    put(15, col('#0c0b0a'), np.clip((1 - ss(0.3, 0.95, np.hypot(x * 1.2, y * 0.9) + (nz - 0.5) * 0.6 + s * 0.1)) * 0.85, 0, 1))
+    save('ruin_c', D.A, 75); save('ruin_n', small(D.N, 1024), 85); save('ruin_o', small(D.O, n * 2), 80)
 
 
 def canvas(n, draw, mode='L', bg=0):

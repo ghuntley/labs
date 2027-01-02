@@ -12,7 +12,8 @@ const PANELS = [0, 1, 2].flatMap(i => ['ww' + i, 'we' + i]);
 export function wear(g, id, v) { const p = g.props.get(id); if (p && v > p.state) p.set({ state: Math.min(1, v) }); }
 export function preWreck(g, level, ids = []) {
   g.prop('wreck').set({ state: level });
-  PILLARS.forEach((id, i) => { const row = i >> 1; wear(g, id, clamp(level * 1.6 - row * 0.22, 0, 1)); });
+  PILLARS.forEach((id, i) => { const row = i >> 1; wear(g, id, clamp(level * 1.7 - row * 0.2, 0, 1)); });
+  PANELS.forEach((id, i) => wear(g, id, clamp(level * 1.5 - (2 - (i >> 1)) * 0.3, 0, 1)));
   for (const id of ids) wear(g, id, 1);
 }
 function chip(g, p, amount, from) {
@@ -24,7 +25,7 @@ function chip(g, p, amount, from) {
     const o = g.rand.range(-0.55, 0.55), r = L.pillarS / 2;
     pt = [p.pos[0] + n[0] * r + (n[0] ? 0 : o), h, p.pos[2] + n[2] * r + (n[2] ? 0 : o)];
   } else { n = [-Math.sign(p.pos[0]), 0, 0]; pt = [p.pos[0] + n[0] * 0.06, h, p.pos[2] + g.rand.range(-1.3, 1.3)]; }
-  const before = p.state; wear(g, p.id, before + amount);
+  const before = p.state; wear(g, p.id, before + amount * T.chipWearK);
   g.fx('impact', { pos: pt, normal: n, dir: [-n[0], 0, -n[2]], surface: 'stone', scale: T.chipImpactScale });
   g.fx('debris', { pos: pt, normal: n, dir: n, surface: 'stone', scale: T.chipDebrisScale });
   if (g.rand() < 0.4) g.fx('dust', { pos: pt, normal: n, surface: 'stone', scale: T.chipDustScale });
@@ -97,17 +98,20 @@ export async function stunt(g, a, target, plan, o = {}) {
   }
   // Choose the open side for the camera.
   const mid = mix3(from, to, 0.5), perp = [Math.cos(travel), 0, -Math.sin(travel)];
-  const room = s => g.world.raycast([mid[0], 1, mid[2]], [perp[0] * s, 0, perp[2] * s], 5, 'cam')?.t ?? 5;
+  const room = s => g.world.raycast([mid[0], 1, mid[2]], [perp[0] * s, 0, perp[2] * s], 6, 'cam')?.t ?? 6;
   side = room(1) >= room(-1) ? 1 : -1;
   const fwd = [Math.sin(travel), 0, Math.cos(travel)];
   let u = 0;
   g.cam.drive((c) => {
     const look = [a.pos[0], a.pos[1] + (plan.kind === 'cartwheel' ? T.cartwheelLookM : 1.0), a.pos[2]];
-    const along = lerp(-1.2, 1.6, u), r = 3.6;
-    let pos = [look[0] + perp[0] * side * r + fwd[0] * along, plan.kind === 'wallrun' ? 0.5 : plan.kind === 'slide' ? 0.45 : 0.9, look[2] + perp[2] * side * r + fwd[2] * along];
-    if (plan.kind === 'wallrun') pos = [to[0] - plan.wall * 1.2, 0.4, to[2] + fwd[2] * 3.5];
-    c.pos = safeCam(g, look, pos); c.look = look; c.fov = 52; c.roll = plan.kind === 'cartwheel' ? 0.12 * side * Math.sin(u * Math.PI) : 0;
-  }, { blend: 0 });
+    // A longer lens from further off, low to the floor; where a pillar is in the way it opens up to hold the same frame.
+    const along = lerp(-0.6, 2.2, u), r = 5.2;
+    let pos = [look[0] + perp[0] * side * r + fwd[0] * along, plan.kind === 'wallrun' ? 0.5 : plan.kind === 'slide' ? 0.35 : 0.75, look[2] + perp[2] * side * r + fwd[2] * along];
+    if (plan.kind === 'wallrun') pos = [to[0] - plan.wall * 1.2, 0.4, to[2] + fwd[2] * 4.5];
+    c.pos = safeCam(g, look, pos); c.look = look;
+    const d = Math.hypot(c.pos[0] - look[0], c.pos[1] - look[1], c.pos[2] - look[2]);
+    c.fov = clamp(2 * Math.atan(T.stuntFrameM / 2 / Math.max(0.5, d)) * 180 / Math.PI, 30, 58); c.roll = plan.kind === 'cartwheel' ? 0.08 * side * Math.sin(u * Math.PI) : 0;
+  }, { blend: 0, subject: a });
   g.cam.aperture = 0.3; g.cam.focusOverride = undefined; g.cam.custom.rescue = { ride: true, keep: [a] };
   // A burst of stone around the take-off.
   const near = PILLARS.map(id => g.props.get(id)).filter(Boolean).sort((x, y) => dist2(x.pos, from) - dist2(y.pos, from))[0];

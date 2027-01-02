@@ -52,7 +52,25 @@ export const OFFICE_ENV = {
 export const OFFICE_WET = { wet: 1, grade: { from: 'office', strength: 0.4, contrast: 1.14, sat: 1.0, balance: [1.0, 1.0, 1.06], teal: 0.6, warm: 0.1, skin: 0.8, black: 0.02 }, fill: { key: 0.35, rim: 0.7, color: '#f4f2ec', rimColor: '#b8e4ec' }, reflectors: [{ y: 0.012, strength: 0.8, distort: 0.6 }] };
 
 // The granite lobby and the lift shaft.
-export const LOBBY_GRADE = { strength: 0.72, contrast: 1.16, sat: 1.0, balance: [1.0, 1.0, 1.14], gain: [0.98, 1.0, 1.03], teal: 0.45, warm: 0.1, skin: 0.8, black: 0.02 };
+export const LOBBY_GRADE = { strength: 0.72, contrast: 1.18, sat: 1.0, balance: [0.98, 1.0, 1.12], gain: [0.98, 1.0, 1.03], teal: 0.5, warm: 0.1, skin: 0.8, black: 0.015 };
+export const LOBBY_ENV = {
+  interior: true, reverb: 'hall',
+  sky: { type: 'haze', zenith: '#e8e8c0', horizon: '#fff4cc', gain: 2.6, clouds: 0.2 },
+  sun: { dir: [0.18, 0.42, 0.89], color: '#fff4dc', intensity: 3.6, soft: 1.6 },
+  ambient: { sky: '#aec2bc', ground: '#404846', intensity: 0.22, fill: 0.25 },
+  fog: { color: '#34443f', density: 0.006 },
+  vol: { density: 0.01, aniso: 0.6, ambient: 0.1, sun: 1.2, lights: 0.6, noise: 0.5, dist: 50 },
+  key: 0.085, ev: [-1.2, 1.0], levels: 0.8,
+  grade: LOBBY_GRADE,
+  fill: { key: 0.25, rim: 0.75, color: '#fff2e4', rimColor: '#cfeeee' },
+  shotLight: { from: [0, 6, 12], color: '#e6f2ee', rimColor: '#bfe6ec', angle: 60, range: [40, 85], elevation: 38, key: 1, fill: 0.18, rim: 1.1, keep: 0.35, standIn: 6 },
+  // The pillars bring their own craters (view/ruin.js); the effects library may add its haze.
+  fx: { haze: 0.6, craters: 0, follow: 'wreck' },
+  bloom: 0.08, vignette: 0.42, giBox: [-9, -0.5, -41, 9, 8.2, 25],
+  probes: [{ pos: [0, 1.8, -7], box: [-8.5, 0, -24, 8.5, 5.4, 24] }, { pos: [0, 1.8, 16], box: [-8.5, 0, -24, 8.5, 8, 24] }, { pos: [0, 1.6, -31], box: [-2.5, 0, -38, 2.5, 4.2, -24] }],
+  reflectors: [{ y: 0, strength: 1, distort: 0.2 }],
+  finish: { imperfect: 0.7, weather: 0.4, wear: 0.6 },
+};
 export const SHAFT_GRADE = { strength: 0.45, contrast: 1.1, sat: 0.95, balance: [1.06, 0.99, 1.04], teal: 0.3, warm: 0.1, skin: 0.8 };
 
 // The hoistway is dark between its strip lights. Without this it takes the lobby's bright exposure.

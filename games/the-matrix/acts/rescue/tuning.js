@@ -45,11 +45,15 @@ export const TUNE = {
   // lobby opposition: per difficulty [story, normal, hard]
   foeHpMul: 1.5, foeDamageMul: [2.6, 1.8, 0.9], foeAccuracy: { soldier: 0.55, swat: 0.52, heavy: 0.4 }, heavyDamageMul: 0.6, foeBurstGapSec: 1.0, foeCover: 0.6,
   foeShooters: [2, 4, 4], foeFirstShotSec: 0.1, healPerWave: 0.35, maxDrops: 5,
-  chipEverySec: 0.35, chipDamage: 14, brassPerKill: 0.03,
+  chipEverySec: 0.35, chipDamage: 14, chipWearK: 1.6, stuntFrameM: 2.9, brassPerKill: 0.03,
   chipImpactScale: 1.2, chipDebrisScale: 0.45, chipDustScale: 0.8,   // sizes of the effects each stray hit throws
+
+  // dust hanging in the wrecked hall (view/ruin.js)
+  lobbyHaze: 0.012, lobbyBankHaze: 0.035, lobbyHazeGlow: 0.03, lobbyDustGlow: 0.1,
 
   // detail in the crowded lobby on the medium tier (view/budget.js); distances through a 50 degree lens
   crowdHeroFullM: 2.2, crowdHeroCineM: 7, crowdNearM: 10, crowdNearCount: 2, crowdBodies: 6, crowdGunM: 5, crowdSkinM: 12,
+  crowdHighFullM: 5, crowdHighSkinM: 11,   // the same on `high`
 
   // cable ride
   rideSec: 9, rideTopSpeed: 26, rideSteerPerSec: 2.6, rideHitPenalty: 0.25, rideObstacleGapM: 26, rideDodgeRadiusM: 0.55,

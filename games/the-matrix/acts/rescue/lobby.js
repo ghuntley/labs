@@ -1,6 +1,7 @@
 // Chapter 22: the lobby shootout and the cable ride.
 import lines from './lines/lobby.js';
 import { chapter, tallOr, TUNE, q, pause, heard, unheard, scene, cut, cam, push, seat, captive, gripHead, face, fall, corpse, shoot, burst, arm, chatter, ride, glide, hurt, slow, stop, squad, fresh,
+  single, two, insert, place, track, sayCut, narrow,
   LOADOUTS, EDGES, setLoadout, hasLoadout, loadout, remember, seatPilot, heliPoint, clamp, lerp, easeOut } from './common.js';
 import { timing, cableRide, strain } from './mech.js';
 import { assault, preWreck, wear, allyCartwheel } from './assault.js';
@@ -8,6 +9,7 @@ import { LOBBY as L, SHAFT as H, B212, N, S, E, W } from './layout.js';
 import { sprinklers } from './sets/gov-office.js';
 
 const HALLCAM = { dist: 3.3, shoulder: 0.55, height: 1.6 };
+const POST = [-1.15, 0, 7.8];   // where the guard with the wand stops Neo
 const CARCAM = { dist: 1.6, shoulder: 0.3, height: 1.6, fov: 65 };
 
 function pair(g, a, b, o = {}) {
@@ -27,9 +29,10 @@ const BODIES = [[-2, 0, 1, 0.4], [2.5, 0, -2, 2], [-6.5, 0, -3, 1], [1, 0, -8, 4
 function hang(clampP, neo, trinity, x, y, z) {
   const [cx, cz] = H.cable;
   clampP.pos = [cx + x, y + 2.0, cz + z];
-  neo.pos = [cx + x + 0.32, y, cz + z]; neo.yaw = W;
-  trinity.pos = [cx + x - 0.32, y - 0.25, cz + z]; trinity.yaw = E;
-  for (const a of [neo, trinity]) a.ik = { handR: [cx + x, y + 1.95, cz + z], handL: [cx + x, y + 1.8, cz + z] };
+  neo.pos = [cx + x + 0.3, y, cz + z]; neo.yaw = W;
+  trinity.pos = [cx + x - 0.28, y - 0.12, cz + z]; trinity.yaw = E;
+  neo.ik = { handR: [cx + x, y + 1.95, cz + z], handL: [cx + x, y + 1.82, cz + z] };
+  trinity.ik = { handR: [cx + x, y + 1.74, cz + z], handL: [cx + x, y + 1.62, cz + z] };
 }
 
 // The office, just after the interruption.
@@ -58,12 +61,16 @@ export default chapter({
       g.music('tension', { level: 0.3 });
       g.grade({ fade: 1 }, true); g.fadeIn(1);
       await scene(g, async () => {
-        // Boots on marble, tracking out of the revolving door.
+        // Boots on marble, backing away low in front of him as he leaves the revolving door.
         g.prop('revdoor').to({ state: 1 }, q(g, 3));
         neo.walk([0.6, 0, 17.5, N], { speed: 1.5 }); trinity.walk([-0.8, 0, 18, N], { speed: 1.5 });
-        await g.cam.shot({ pos: [1.9, 0.22, 19.6], look: [0.5, 0.25, 21.4], fov: 38, dur: q(g, 2.6), linear: true, to: { pos: [1.9, 0.3, 16.4], look: [0.5, 0.3, 17.8] }, aperture: 0.6 });
-        push(g, [-0.2, 1.5, 13.5], [0, 1.5, 18], { fov: 40, dur: 4, k: 0.1, keep: [neo, trinity] });
-        await g.say('enter.1');
+        track(g, neo, [0.25, 0.12, -1.25], 0.5, { up: 0.2, drift: [-0.1, 0, -0.2], dur: 2.6, aperture: 0.6, light: false });
+        await pause(g, 2.6);
+        // Over his shoulder toward the checkpoint.
+        const her = () => track(g, trinity, [0.9, -0.05, -1.9], 0.5, { x: -0.25, y: 0.25, aperture: 0.7 });
+        if (narrow(g) > 0.4) { her(); await g.say('enter.1'); }
+        else { track(g, neo, [0.42, 0.02, 1.5], 1.1, { x: -0.3, y: 0.3, aperture: 0.4, light: false, keep: [neo] }); await sayCut(g, 'enter.1', 0.5, her); }
+        neo.stop(); trinity.stop();
       });
       neo.stop(); trinity.stop();
       if (!hasLoadout(g)) {
@@ -83,35 +90,42 @@ export default chapter({
       await scene(g, async () => {
         trinity.place('xray_in'); trinity.hold(null);
         const bag = g.prop('bag').show(true);
-        push(g, [L.xray.x + 0.9, 1.05, L.gate + 2.0], [L.xray.x, 0.95, L.gate + 1.1], { fov: 36, dur: 2, aperture: 0.7 });
+        insert(g, [L.xray.x, 0.95, L.gate + 1.05], 0.55, 1.25, { el: 0.08, fov: 26, dur: 2, k: 0.05 });
         g.sfx('servo', { pos: bag.pos, vol: 0.5 });
         await bag.to({ pos: [L.xray.x, 0.78, L.gate + 0.2] }, q(g, 1.6), t => t);
         bag.set({ pos: [L.xray.x, 0.78, L.gate - 1.2] });
-        // Tilt down from the alarm bar to his face.
+        // Tight on the lamp bar as it runs red, then down to his face against the bright glazing.
         neo.place([0, 0, L.gate + 1.2, N]); neo.walk([0, 0, 8.4, N], { speed: 1.3, direct: true });
-        g.cam.shot({ pos: [0.15, 1.3, L.gate - 2.6], look: [0, 2.5, L.gate], fov: 34, dur: q(g, 2.2), to: { look: [0, 1.65, 8.6] } });
-        await pause(g, 0.7);
+        insert(g, [0.05, L.detector.h + 0.14, L.gate - 0.33], 0.62, N + 0.12, { el: -0.08, fov: 22, dur: 2, k: 0.06, aperture: 0.6 });
+        await pause(g, 0.5);
         g.prop('detector').set({ state: 1 }); g.sfx('metal_detector', { pos: [0, 2, L.gate] });
-        await pause(g, 1.6);
-        neo.place([0, 0, 8.4, N]); g1.place([1.0, 0, 7.5]); g1.turn(neo, true); neo.turn(g1, true);
-        push(g, [-2.6, 1.4, 6.6], [0.5, 1.4, 8.0], { fov: 40, dur: 5, keep: [g1, neo] });
+        await pause(g, 1.1);
+        neo.place([0, 0, 8.4, N]);
+        single(g, neo, 'cu', { ang: 0.08, x: 0, y: 0.15, k: 0.05, dur: 1.5 });
+        await pause(g, 1.0);
+        // The two of them in profile, the scanner and the other guards beyond.
+        g1.place(POST); g1.turn(neo, true); neo.turn(g1, true);
+        guards[1].place([-3.0, 0, 7.9]); guards[1].turn([-3.2, 0, 9.4], true);
+        guards[3].place([-4.8, 0, 8.6]); guards[3].turn(neo, true);
+        if (narrow(g) > 0.4) two(g, g1, neo, { lead: g1 });
+        else place(g, [0.9, 1.5, 4.4], [-0.55, 1.62, 8.1], { h: 1.35, y: 0.55, x: 0.15, dur: 5, k: 0.05, aperture: 0.5, subject: g1, keep: [g1, neo], light: { with: neo, wide: [1.6, 3] } });
         await heard(g);
         g1.anim('point');
         await g.say('guard.1', { to: neo });
       }, { keepCamera: true });
       g.prop('detector').set({ state: 1 }); g.prop('bag').set({ visible: true, pos: [L.xray.x, 0.78, L.gate - 1.2] });
-      neo.place([0, 0, 8.4]); g1.place([1.0, 0, 7.5]); g1.turn(neo, true); neo.turn(g1, true);
+      neo.place([0, 0, 8.4]); g1.place(POST); g1.turn(neo, true); neo.turn(g1, true);
       g.control('none'); g.music('none', { fade: 0.5 });
-      push(g, neo.at(0.9, 1.5, 1.8), neo.at(0, 1.35, 0), { fov: 38, dur: 4 });
+      single(g, neo, 'ms', { from: g1, ang: -0.6, lift: 0.1, dur: 4 });
       await g.interact(null, 'Open your coat', { sfx: 'cloth' });
 
       await scene(g, async () => {
         // The guard steps back out of the lens.
-        g1.place([1.5, 0, 7.0]); g1.turn(neo, true);
+        g1.place([-1.3, 0, 7.6]); g1.turn(neo, true);
         neo.anim('coat_open', { hold: true }); neo.hold('rig', 'chest'); g.tween(q(g, 0.8), u => neo.effect('coatOpen', u));
         g.sfx('boom_low');
-        await cam(g, neo.at(0.15, 1.0, 1.6), neo.at(0, 1.05, 0.1), { fov: 38, dur: q(g, 1.8), to: { pos: neo.at(0.15, 1.4, 1.6), look: neo.at(0, 1.4, 0.1) }, aperture: 0.5, fixed: true });
-        g.cam.frame(g1, 'ots', { from: neo, dur: 2 }); g1.emote('fear', 1);
+        await cam(g, neo.at(0.2, 1.0, 2.2), neo.at(0, 1.05, 0.1), { fov: 28, dur: q(g, 1.8), to: { pos: neo.at(0.2, 1.4, 2.2), look: neo.at(0, 1.45, 0.1) }, aperture: 0.5, fixed: true, subject: neo });
+        single(g, g1, 'mcu', { over: neo, side: 1, x: 0.35, up: 0.08, dur: 2 }); g1.emote('fear', 1);
         await g.say('guard.2');
       }, { keepCamera: true });
       neo.stopAnim(); neo.hold(null, 'chest'); neo.effect('coatOpen', 0); g1.hold(null); g1.look(null);
@@ -128,21 +142,22 @@ export default chapter({
       const g4 = guards[3], g5 = guards[4];
       await scene(g, async () => {
         g4.hold('remote'); g4.anim('phone_answer', { upper: true }); g4.emote('fear');
-        push(g, g4.at(0.8, 2.6, 2.2), g4.at(0, 1.4, 0), { fov: 38, dur: 3 });
+        g4.place([-3.3, 0, 5.6]); g4.turn([0, 0, 8], true);
+        single(g, g4, 'ms', { ang: -0.45, up: -0.25, dur: 3 });
         await g.say('backup.1');
         g.sfx('alarm', { vol: 0.5 });
         // Trinity steps through the detector.
         trinity.place([0, 0, L.gate + 1.5, N]); arm(trinity, 'dual_pistol'); trinity.walk([0.4, 0, 8.2, N], { speed: 1.8, direct: true });
         neo.place([1.8, 0, 6.8, N]);
-        push(g, [0.6, 0.4, 6.2], [0.2, 1.5, 9.5], { fov: 44, dur: 2 });
+        place(g, [0.9, 0.7, 5.6], [0.1, 1.5, 9.8], { h: 1.6, y: 0.5, dur: 2, k: 0.05, subject: trinity, aperture: 0.5 });
         await pause(g, 1.4);
         trinity.place([0.4, 0, 8.2]); trinity.turn(g4, true); trinity.pose('dual_aim');
-        face(g, trinity, { d: 1.6, ang: 0.5, dy: -0.2, fov: 36 });
+        single(g, trinity, 'ms', { ang: 0.45, up: -0.15, fov: 26, dur: 2 });
         await burst(g, trinity, g4, 4, 0.12, { spread: 0.1 });
         fall(g, g4, 'death_back');
         trinity.turn(g5, true); await burst(g, trinity, g5, 3, 0.12, { spread: 0.1 }); fall(g, g5, 'death_spin');
         const bag = g.prop('bag');
-        cam(g, [-1.2, 0.25, 6.6], [L.xray.x, 0.3, 8.2], { fov: 40, aperture: 0.6 });
+        insert(g, [L.xray.x, 0.25, 8.2], 0.7, N - 0.6, { el: 0.05, fov: 28, k: 0.03, dur: 1 });
         await g.leap(bag, [L.xray.x, 0, 8.2], q(g, 0.4), { arc: 0.15 });
         bag.set({ state: 1 }); g.sfx('body_fall', { pos: bag.pos });
         await pause(g, 0.6);
@@ -150,7 +165,7 @@ export default chapter({
         trinity.pose('idle'); neo.place([0.9, 0, 7.5, N]); trinity.place([-0.9, 0, 7.8, N]);
         neo.anim('draw'); g.sfx('cock'); g.intensity(1);
         neo.walk([0.9, 0, 3.5, N], { speed: 1.7 }); trinity.walk([-0.9, 0, 3.8, N], { speed: 1.7 });
-        await g.cam.shot({ pos: [0, 1.3, 3.6], look: [0, 1.4, 8], fov: 40, dur: q(g, 2.4), linear: true, to: { pos: [0, 1.3, 0.2], look: [0, 1.4, 4.5] } });
+        await cam(g, [0, 1.35, 2.6], [0, 1.3, 7.6], { fov: tallOr(g, 50, 24), dur: q(g, 2.4), linear: true, to: { pos: [0, 1.35, -0.8], look: [0, 1.3, 4.1] }, aperture: 0.5, keep: [neo, trinity], light: { with: trinity } });
       });
     } },
 
@@ -167,12 +182,12 @@ export default chapter({
         await pause(g, 2.2);
         deploy(); foes.forEach(f => f.pose('rifle_aim'));
         // The squad leader shouts over his rifle, the rest of the line behind him.
-        const lead = foes[1], lp = lead.pos;
-        push(g, [lp[0] - 1.5, 1.25, lp[2] + 2.6], [lp[0] - 0.35, 1.4, lp[2]], { fov: 34, dur: 2.5, k: 0.1 });
+        const lead = foes[1];
+        single(g, lead, 'ms', { ang: -0.3, fov: 22, dur: 2.5, k: 0.08 });
         await g.say('freeze.1', { actor: lead });
         // Low three-quarter on the pair as they open up.
-        push(g, tallOr(g, [-2.9, 0.9, 2.2], [-1.9, 0.75, 0.6]), [0.1, 1.3, 4.2], { fov: 44, dur: 1.2, k: 0.08, keep: [neo, trinity] });
         neo.pose(k.weapon === 'dual_smg' ? 'dual_aim' : 'rifle_aim'); trinity.pose('dual_aim');
+        two(g, neo, trinity, { yaw: N + 0.45, up: -0.5, h: 1.3, fov: 30, dur: 1.2, k: 0.06, light: { key: 0.9 } });
         burst(g, trinity, foes[0], 6, 0.12);
         await burst(g, neo, foes[1], 6, 0.1);
       }, { blend: 0 });
@@ -192,27 +207,31 @@ export default chapter({
 
     // ------------------------------------------------------------------ 3
     { id: 'push', title: 'Storm of Stone', film: [6163, 6221], set: 'gov-lobby', async run(g) {
-      preWreck(g, 0.35, ['pw0', 'pe1']);
+      preWreck(g, 0.35, ['pw0', 'pe0', 'pw1', 'pe1']);
       const { neo, trinity, k } = pair(g, [3.3, 0, 0.4, N - 0.35], [-3.3, 0, 0.4, N + 0.35]);
       bodies(g, BODIES.slice(0, 3));
       g.music('lobby', { level: 1 });
       await scene(g, async () => {
-        trinity.anim('reload'); g.sfx('reload', { pos: trinity.pos });
-        const chips = (s, n) => { for (let i = 0; i < n; i++) g.after(i * 0.22, () => { const p = [s * (L.pillarX - 0.66), 1.2 + (i % 3) * 0.45, -1.2 + (i % 2) * 0.5]; g.fx('impact', { pos: p, normal: [-s, 0, 0], surface: 'stone' }); g.sfx('impact_concrete', { pos: p, vol: 0.6 }); }); };
-        // From mid-hall, each of them tucked against a pillar that is coming apart.
-        push(g, [-0.9, 1.35, -0.9], [-3.5, 1.3, 0.2], { fov: 38, dur: 2, k: 0.1 });
-        chips(-1, 3);
+        g.sfx('reload', { pos: trinity.pos });
+        const chips = (s, n) => { for (let i = 0; i < n; i++) g.after(i * 0.22, () => { const p = [s * (L.pillarX - 0.66), 1.2 + (i % 3) * 0.45, -1.2 + (i % 2) * 0.5]; g.fx('impact', { pos: p, normal: [-s, 0, 0], surface: 'stone' }); g.fx('debris', { pos: p, normal: [-s, 0, 0], dir: [-s, 0, 0], surface: 'stone', scale: 0.7 }); g.sfx('impact_concrete', { pos: p, vol: 0.6 }); }); };
+        // Side-on: she reloads in profile beside the chewed corner of her pillar.
+        trinity.place([-3.35, 0, 0.15, S + 0.25]); trinity.anim('reload');
+        place(g, [-0.4, 1.5, -0.25], trinity, { h: 0.85, x: -0.3, y: 0.42, dur: 2, k: 0.06, aperture: 0.6 });
+        chips(-1, 4);
+        g.fx('dust', { pos: [-3.4, 1.6, -1.2], dir: [1, 0, 0], surface: 'stone', scale: 1.2 });
         await pause(g, 1.5);
+        // He leans out past a foreground of broken stone and hanging dust.
         neo.place([3.2, 0, 0.5]); neo.turn([-1, 0, -1.2], true); neo.pose(k.weapon === 'dual_smg' ? 'dual_aim' : 'rifle_aim');
-        push(g, [0.9, 1.4, -1.0], [3.3, 1.4, 0.4], { fov: 36, dur: 3, k: 0.12 });
-        chips(1, 2);
+        place(g, [0.2, 1.5, -2.6], neo, { h: 0.62, x: 0.3, y: 0.3, dur: 3, k: 0.08 });
+        chips(1, 3);
+        g.fx('dust', { pos: [3.3, 1.5, -1.6], dir: [-1, 0, 0], surface: 'stone', scale: 1.3 });
         await g.say('wave.3');
+        neo.pose('idle'); neo.turn(N, true); trinity.turn(N + 0.35, true);
         // Over his shoulder, down the length of the hall.
-        neo.pose('idle'); neo.turn(N, true);
-        push(g, [1.9, 1.75, 3.2], [0.6, 1.4, -16], { fov: 46, dur: 1.2, k: 0.05, aperture: 0.2 });
+        push(g, [1.9, 1.75, 3.2], [0.6, 1.4, -16], { fov: 40, dur: 1.2, k: 0.05, aperture: 0.2 });
         await pause(g, 0.9);
       }, { cam: { yaw: N }, blend: 0.5 });
-      neo.pose('idle');
+      neo.pose('idle'); trinity.turn(N + 0.35, true);
       await fight(g, k, {
         text: 'Push down the hall',
         waves: [
@@ -226,7 +245,7 @@ export default chapter({
 
     // ------------------------------------------------------------------ 4
     { id: 'last-stand', title: 'Last Stand', film: [6221, 6261], set: 'gov-lobby', async run(g) {
-      preWreck(g, 0.75, ['pw0', 'pe1', 'pw2', 'pe2', 'ww1']);
+      preWreck(g, 0.75, ['pw0', 'pe0', 'pw1', 'pe1', 'pw2', 'pe2', 'ww1', 'we2']);
       const { neo, trinity, k } = pair(g, 'mid', 'mid2');
       bodies(g, BODIES.slice(0, 5));
       g.music('lobby', { level: 1 });
@@ -262,14 +281,19 @@ export default chapter({
         g.music('tension', { level: 0.3, fade: 2 });
         await pause(g, 1.2);
         g.arm(neo, 'fists'); arm(trinity, null);
-        face(g, neo, { d: 1.0, ang: 0.4, up: -0.1 }); neo.look(neo.at(0, 0, 1.2));
+        single(g, neo, 'cu', { ang: 0.7, up: -0.03, dur: 2 }); neo.look(neo.at(0, 0, 1.2));
         await pause(g, 1.2);
-        // Brass underfoot.
-        neo.look(null); neo.place([0.6, 0, -20, N]); trinity.place([-0.8, 0, -19.5, N]);
-        neo.walk([0.6, 0, -25, N]); trinity.walk([-0.8, 0, -24.5, N]);
+        // Boots crossing the brass, side-on, with the rubble banked along the pillars behind.
+        for (const a of g.actors.values()) if (!a.alive && a !== last && a.pos[2] < -14 && a.pos[2] > -23 && a.pos[0] > -6 && a.pos[0] < 2) a.show(false);
+        neo.look(null); neo.place([-1.6, 0, -15.6, N]); trinity.place([-2.0, 0, -16.4, N]);
+        neo.walk([-1.2, 0, -23, N], { speed: 1.5, direct: true }); trinity.walk([-1.4, 0, -23.5, N], { speed: 1.5, direct: true });
         g.sfx('shell', { pos: neo.pos }); g.after(0.5, () => g.sfx('shell', { pos: neo.pos, rate: 0.9 })); g.after(1.1, () => g.sfx('shell', { pos: neo.pos, rate: 1.1 }));
-        await g.cam.shot({ pos: [1.8, 0.15, -23.5], look: [0.4, 0.15, -20.5], fov: 40, dur: q(g, 2), linear: true, to: { pos: [1.8, 0.15, -25.5], look: [0.4, 0.15, -23] }, aperture: 0.7 });
+        track(g, trinity, [2.3, 0.02, -0.3], 0.62, { up: 0.3, drift: [0, 0, 0.5], dur: 4, aperture: 0.7, light: false });
+        await pause(g, 1.6);
         await g.say('clear.1');
+        // The length of the ruined hall behind them.
+        cam(g, [0.4, 0.8, 7.5], [0, 1.5, -20], { fov: tallOr(g, 55, 34), dur: q(g, 1.8), linear: true, to: { pos: [0.4, 0.85, 6.5] }, aperture: 0.1, light: false });
+        await pause(g, 1.8);
       });
       g.arm(neo, 'fists'); arm(trinity, null); neo.look(null); neo.mode = 'ground';
       if (last.alive) { last.place([0.6, 0, -28.5]); fall(g, last); }
@@ -279,11 +303,11 @@ export default chapter({
       await scene(g, async () => {
         neo.place('liftcall'); neo.anim('press');
         const c = g.prop('liftcall'); c.set({ state: 1 });
-        cam(g, [c.pos[0] - 0.25, c.pos[1] + 0.05, c.pos[2] + 0.5], c.pos, { fov: 30, aperture: 0.8 });
+        insert(g, [c.pos[0], c.pos[1] + 0.02, c.pos[2]], 0.3, -0.5, { el: 0.1, fov: 24, dur: 1 });
         await pause(g, 0.8);
         g.sfx('elevator_ding', { pos: c.pos });
         const lift = g.prop('lift');
-        cam(g, [0, 1.7, L.z0 - 3], [0, 1.5, L.bank.z0], { fov: 34, aperture: 0.1 });
+        push(g, [0, 1.5, L.bank.z0 + 8.5], [0, 1.35, L.bank.z0], { fov: 26, dur: 5, k: 0.08, aperture: 0.2, light: false });
         trinity.place([-0.6, 0, L.bank.z0 + 1.6, N]);
         await lift.to({ state: 1 }, q(g, 1.2));
         neo.walk('lift_in', { direct: true }); trinity.walk('lift_in2', { direct: true });
@@ -304,14 +328,18 @@ export default chapter({
       await scene(g, async () => {
         gripHead(c.smith, c.m);
         g.prop('door').to({ state: 1 }, 0.25); g.sfx('door_kick', { pos: c.brown.pos });
-        cam(g, [1.2, 1.6, 0.2], [4.6, 1.5, 1.2], { fov: 40 });
+        place(g, [0.6, 1.55, -0.6], [4.4, 1.6, 1.2], { h: 1.8, y: 0.5, dur: 1.2, k: 0.03, aperture: 0.4 });
         c.brown.walk([2.6, 0, 0.8, -1.9], { speed: 3 }); c.jones.walk([3.3, 0, 1.9, -2.0], { speed: 3 });
         await pause(g, 1.1);
         c.brown.place([2.6, 0, 0.8]); c.jones.place([3.3, 0, 1.9]); c.brown.turn(c.smith, true); c.jones.turn(c.smith, true);
         gripHead(c.smith); c.smith.turn(c.brown, true);
-        await g.talk(['caught.1'], { kinds: ['medium'] });
+        single(g, c.brown, 'mcu', { over: c.smith, side: 1, dur: 3 });
+        await g.say('caught.1');
         c.smith.anim('earpiece'); g.sfx('click');
-        await g.talk(['caught.2', 'caught.3'], { kinds: ['two', 'close'] });
+        two(g, c.brown, c.jones, { yaw: W + 0.5, h: 0.7, lead: c.jones, dur: 3 });
+        await g.say('caught.2');
+        single(g, c.smith, 'cu', { from: c.jones, ang: 0.35, dur: 3 });
+        await g.say('caught.3');
       }, { keepCamera: true });
       gripHead(c.smith);
 
@@ -364,11 +392,11 @@ export default chapter({
       c = officeCast(g, { glasses: true, smith: [1.2, 0, -1.2, 1.2] });
       c.brown.turn(c.smith, true); c.jones.turn(c.smith, true);
       await scene(g, async () => {
-        face(g, c.brown, { d: 1.0, ang: 0.3 });
+        single(g, c.brown, 'cu', { from: c.smith, ang: 0.4, dur: 3 });
         await g.say('save.1');
-        face(g, c.smith, { d: 0.9, ang: -0.3 }); c.smith.look(c.m);
+        single(g, c.smith, 'cu', { ang: -0.4, dur: 2 }); c.smith.look(c.m);
         await pause(g, 1.0);
-        c.m.emote('focus', 1); face(g, c.m, { d: 0.9, ang: 0.25, k: 0.15 }); c.m.look(c.smith);
+        c.m.emote('focus', 1); single(g, c.m, 'cu', { ang: 0.35, k: 0.12, dur: 2 }); c.m.look(c.smith);
         g.sfx('boom_low', { vol: 0.6 });
         await pause(g, 1.4);
       }, { keepCamera: true });
@@ -464,10 +492,10 @@ export default chapter({
         cam(g, [0.8, 40, 0.8], [0, 0, -0.2], { fov: 60, aperture: 0 });
         g.sfx('riser');
         await car.to({ pos: [0, H.y0, 0] }, q(g, 1.6), t => t * t);
-        g.fx('explosion', { pos: [0, H.y0 + 3, 0], scale: 3, kind: 'default' }); g.sfx('explosion_big'); g.shake(TUNE.shakeBlast); g.flash(0.5);
+        g.fx('explosion', { pos: [0, H.y0 + 3, 0], scale: 3, kind: 'default' }); g.sfx('explosion_big'); g.shake(TUNE.shakeBlast); g.flash(0.15);
         car.show(false);
         await fire.to({ state: 1 }, q(g, 1.4), t => t * t * 0.6 + t * 0.4);
-        g.flash(0.7);
+        g.flash(0.15);
       }, { keepCamera: true });
       car.show(false);
 
@@ -491,7 +519,7 @@ export default chapter({
 
       // Swing across to the landing and force the doors.
       const pry = (gap) => { neo.ik = { handL: [0.04 + gap, Y + 1.3, H.z1 - 0.14], handR: [-0.04 - gap, Y + 1.3, H.z1 - 0.14] }; };
-      const atDoor = () => { neo.pose('idle'); neo.pos = [0, Y - 0.05, H.z1 - 0.62]; neo.yaw = S; trinity.pos = [-0.9, Y - 0.2, -0.9]; trinity.yaw = 1.3; trinity.ik = { handR: [clampP.pos[0], Y + 1.95, clampP.pos[2]], handL: [clampP.pos[0], Y + 1.8, clampP.pos[2]] }; pry(0); };
+      const atDoor = () => { neo.pose('idle'); neo.pos = [0, Y - 0.05, H.z1 - 0.62]; neo.yaw = S; trinity.pos = [-0.9, Y - 0.2, -0.9]; trinity.yaw = 1.3; trinity.ik = { handR: [clampP.pos[0], Y + 1.7, clampP.pos[2]], handL: [clampP.pos[0], Y + 1.58, clampP.pos[2]] }; pry(0); };
       await scene(g, async () => {
         cam(g, [1.4, Y + 1.2, -1.2], [0, Y + 1.2, 0.8], { fov: 58, aperture: 0.2, focus: neo });
         g.sfx('whoosh');
@@ -517,32 +545,37 @@ export default chapter({
       await cut(g, 'gov-lobby', { variant: 'wrecked' });
       g.post.fadeColor = [0, 0, 0];
       preWreck(g, 1, ['pw4', 'pe4']);
+      g.prop('blackout').set({ state: 1 });
       await scene(g, async () => {
-        cam(g, [0, 3.6, L.z0 + 3], [0, 1.2, L.bank.z0], { fov: 48, aperture: 0 });
-        await pause(g, 0.7);
+        // High and a little off axis, looking down the darkened bank at the one door.
+        cam(g, [1.3, 3.3, L.bank.z0 + 13.5], [-0.2, 1.1, L.bank.z0 + 2], { fov: tallOr(g, 50, 30), dur: q(g, 3.6), linear: true, to: { pos: [1.2, 3.2, L.bank.z0 + 14.5] }, aperture: 0.1, light: false });
+        await pause(g, 0.6);
         const b = g.prop('blast'), at = [0, 1.3, L.bank.z0 + 0.3];
-        g.fx('explosion', { pos: at, dir: [0, 0, 1], kind: 'elevator', scale: 2.5, reach: 14, size: [1.8, 2.6, 1] }); g.fx('fireball', { pos: [0, 1.5, L.bank.z0 + 4], dir: [0, 0, 1], scale: 2.5 });
+        g.fx('explosion', { pos: at, dir: [0, 0, 1], kind: 'elevator', scale: 2.5, reach: 12, size: [1.8, 2.6, 1], dur: 3 }); g.fx('fireball', { pos: [0, 1.5, L.bank.z0 + 4], dir: [0, 0, 1], scale: 2.5 });
         g.fx('debris', { pos: at, dir: [0, 0.2, 1], surface: 'metal', scale: 2 });
-        g.sfx('explosion_big', { pos: at }); g.sfx('crash', { pos: at }); g.shake(TUNE.shakeBlast); g.flash(0.6);
+        g.sfx('explosion_big', { pos: at }); g.sfx('crash', { pos: at }); g.shake(TUNE.shakeBlast); g.flash(0.12);
         g.prop('lift').show(false);
         g.emit('fire', { pos: [0, 0.2, L.bank.z0 + 0.8], scale: 2.5 }); g.emit('smoke', { pos: [0, 2, L.bank.z0 + 3], scale: 3 });
-        await b.to({ state: 1 }, q(g, 2.6), easeOut);
+        await b.to({ state: 1 }, q(g, 3), t => t);
       }, { keepCamera: true });
 
       await cut(g, 'gov-office', { variant: 'seated' });
-      const c = officeCast(g, { glasses: true, smith: [0, 0, -2.2, N], brown: [-1.3, 0, -1.6, N], jones: [1.4, 0, -1.5, N] });
-      g.prop('chair2').set({ pos: [2.2, 0, -3.4], yaw: 1 });
+      // Smith on one side of the prisoner, the other two facing him, the back wall behind them all.
+      const c = officeCast(g, { glasses: true, smith: [1.5, 0, -0.7, W - 0.35], brown: [-1.0, 0, -0.5, E + 0.3], jones: [-1.75, 0, -1.0, E + 0.35] });
+      g.prop('chair2').show(false);
       await scene(g, async () => {
-        cam(g, [0, 1.6, -6.6], [0, 1.4, 0], { fov: 50, aperture: 0.2 });
+        if (narrow(g) > 0.4) place(g, [0.2, 1.5, -6.8], [0.1, 1.4, -0.5], { fov: 50, k: 0.03, dur: 3, aperture: 0.2 });
+        else place(g, [-0.1, 1.45, -6.9], [-0.1, 1.68, -0.6], { h: 1.75, y: 0.62, k: 0.03, dur: 3, aperture: 0.3, subject: c.smith, light: { group: true, with: c.brown, key: 0.9 } });
         g.shake(0.4); g.sfx('rumble'); g.sfx('alarm', { vol: 0.5 });
         await pause(g, 0.8);
-        for (const e of sprinklers()) g.emit(e.fx, e);
+        for (const e of sprinklers()) g.emit(e.fx, { ...e, rate: 0.2 });
         g.ambience('sprinklers'); g.prop('wet').to({ state: 1 }, q(g, 2));
         for (const a of Object.values(c)) { a.look([a.pos[0], 3.2, a.pos[2] - 1]); g.tween(q(g, 2), u => a.effect('wet', u)); }
         await pause(g, 2);
         for (const a of Object.values(c)) a.look(null);
-        c.smith.turn(c.brown, true); c.smith.look(c.brown); await pause(g, 0.5);
-        face(g, c.smith, { d: 1.0, ang: 0.35, up: 0.08, k: 0.12 });
+        c.smith.look(c.brown); await pause(g, 0.5);
+        single(g, c.smith, 'cu', { from: c.brown, ang: -0.75, x: 0.25, y: 0.22, k: 0.08, dur: 3, light: { side: 'left', angle: 60 } });
+        g.after(q(g, 1.2), () => c.smith.anim('earpiece'));
         await g.say('destroy.1');
       }, { keepCamera: true });
 
@@ -552,7 +585,7 @@ export default chapter({
       g.music('action', { level: 0.9 });
       await scene(g, async () => {
         const [px, py, pz] = B212.pilot;
-        push(g, heliPoint(h, [px - 1.6, py + 1.3, pz + 2.1]), heliPoint(h, [px, py + 1.15, pz]), { fov: 32, dur: 3, k: 0.12 });
+        push(g, heliPoint(h, [px - 1.9, py + 1.3, pz + 2.6]), heliPoint(h, [px, py + 1.22, pz]), { fov: 20, dur: 3, k: 0.1, subject: pilot });
         for (let i = 0; i < 5; i++) g.after(i * 0.4, () => g.sfx('rifle', { pos: [-4, 1, 0], vol: 0.4 }));
         pilot.emote('fear');
         await g.say('attack.1');
