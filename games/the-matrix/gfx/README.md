@@ -76,7 +76,7 @@ Every field is optional. The same fields work as overrides in `g.look(id, overri
 | `interior` | Enclosed space. Changes ambient handling, shadow fitting and probes. |
 | `sky` | `overcast haze clear dusk night rain storm white black none`, a colour, or `{type, zenith, horizon, ground, gain, clouds, cloudDark, cloudScale, sunGlow, sunDisc, city, glow, stars, storm, speed}`. A sky dome of your own (BackSide, no depth write) replaces it. |
 | `background` | Flat background colour. |
-| `sun` | `{dir, color, intensity, soft, shadow}`. `dir` points toward the sun (a downward `dir` is flipped). Daylight is 2.5–4.5. `false` turns it off. Interiors have none unless given one. |
+| `sun` | `{dir, color, intensity, soft, shadow}`. `dir` points toward the sun (a downward `dir` is flipped). Daylight is 2.5–4.5. `false` turns it off. `shadow: false` also skips its shadow maps unless volumetrics use them. Interiors have none unless given one. |
 | `ambient` | `{sky, ground, intensity, fill}` or a number. `fill` is the share added on top of bounce light. |
 | `fog` | Density number, colour, `false`, or `{color, density, height, falloff, start, max, sun, gain, exp2, fit, exact}`. 0.003 is outdoor haze, 0.01–0.03 is a murky interior. See [Fog](#fog). |
 | `vol` | Volumetric light: density, boolean, or `{density, aniso, ambient, sun, lights, noise, dist, color, height, falloff}`. |
@@ -97,8 +97,9 @@ Every field is optional. The same fields work as overrides in `g.look(id, overri
 | `lights`, `volumes`, `probes`, `reflectors` | Arrays of the descriptors below, as pure data. `probes: false` and `reflections: false` disable the automatic ones; `reflections: true` forces a floor reflection. |
 | `shadowRange`, `cascades`, `spotShadows`, `near`, `far` | Shadow distance, reserved shadowed spots, camera planes. |
 | `code`, `pulse` | Code vision and alarm pulsing. |
+| `fxShare` | Scales how much placed lights count toward `R.fxLight`; `0` leaves them out. See [Lights](#lights). |
 
-The `code` and `construct` looks ignore a set's own sun, sky, fog and exposure. `alarm` ignores its ambient and grade.
+The `code` and `construct` looks ignore a set's own sun, sky, fog and exposure. A set whose own `look` is that one keeps its exposure and grade settings (`exposure`, `key`, `ev`, `autoExposure`, `adapt`, `levels`, `range`, `grade`), and under `construct` its sun. `alarm` ignores a set's ambient and grade.
 
 ## Exposure
 
@@ -109,8 +110,8 @@ Auto exposure meters the frame and moves toward `key`: `stops = clamp(log2(key /
 | `matrix-noir`, `club` | 0.05 | -2 … 2 |
 | `matrix-night`, `matrix-rain` | 0.06 | -2 … 2 |
 | `pod`, `warm-interior` | 0.065 | -2 … 2 |
-| `real-world` | 0.07 | -2 … 2 |
-| `wasteland`, `alarm` | 0.07 | -2 … 1.5 |
+| `real-world`, `alarm` | 0.07 | -2 … 2 |
+| `wasteland` | 0.07 | -2 … 1.5 |
 | `subway` | 0.075 | -2 … 2 |
 | `matrix-interior` | 0.09 | -2 … 2.5 |
 | `office` | 0.1 | -2 … 2.5 |
@@ -180,6 +181,10 @@ Extras: `flicker` (`'fire' 'candle' 'fluorescent' 'pulse' 'strobe' 'beacon' 'tv'
 
 The result is an Object3D. Animate `intensity`, `color`, `position`, `distance`, `visible`, `target.position` freely. It also has `set(desc)`, `lookAt(x,y,z)` and `remove()`. Dozens of lights are fine; the most relevant are drawn each frame.
 
+At most 8 lights overlap one spot on `medium` (6 on `low`, 12 on `high`, 16 on `ultra`). Beyond that every range in the set is shortened. The grid is flat, so lights on floors above one another count together. Keep ranges tight, and merge clusters of small lamps into one. Auto exposure makes up for most of what is lost. With fixed exposure (`autoExposure: false`) `low` and `medium` allow 12, as `high` does.
+
+`fxShare` (default 1) scales how much a light counts toward the light estimate effects read from `R.fxLight`. `0` or `false` leaves it out; its bounce light still counts. Use it for strong downlights that would make dust and smoke glow. `env.fxShare` scales all lights of a set, and native lights take `userData.fxShare`. Setting `light.fxOwned = true` also leaves a light out and keeps working.
+
 `R.flashLight(pos, color, intensity = 20, dur = 0.08, range = 10)`: 20 is a muzzle flash.
 
 Native three.js point and spot lights present when the set is built are drawn through the same clusters, with their exact `decay`, and count as authored lighting. Keep animating the original object.
@@ -217,7 +222,7 @@ The shell calls `R.trim()` between chapters, after clearing the set. It releases
 
 It then calls `assets.trim()`. Anything in the scene or in a stashed set is kept. `R.trim(0)` releases everything unused; the return value counts what went.
 
-Library textures also have a budget, `R.q.texBudget` in MB. Over it, textures of sets that are no longer live go first, even inside a chapter.
+Library textures also have a budget, `R.q.texBudget` in MB. Over it, textures of sets that are no longer live go first, even inside a chapter. On phones and tablets, when the live and cached sets together are still over budget, their least visible maps are held smaller: colour down to 512 px, then surface and normal maps down to 256 px, starting with materials few meshes use. Once the maps in use fit again, they return to full size.
 
 You may keep library materials and their clones across chapters. Their textures reload when the material is next in a set or drawn. Do not hold on to `material.map` itself. Call `R.loadModel` in each `build()` instead of caching the result. A glTF whose source scene you changed in place stays in the cache. `userData.keepGpu = true` on a texture, material or object keeps its GPU copy.
 
@@ -234,11 +239,11 @@ You may keep library materials and their clones across chapters. Their textures 
 - fx protects fire colours by editing `R.sys.post.lutB` in place and importing `gfx/grade.js`. Both stay as they are; `tests/the-matrix/gfx/grade.test.mjs` guards them.
 - `R.precompile(obj)` warms shaders.
 - `R.uniforms` exposes the shared lighting uniforms.
-- Any built-in three.js material receives the lighting automatically, and existing `onBeforeCompile` hooks keep working. `material.userData.noMx = true` opts out. `userData.character = true|false` on a material or object controls character fill. `object.userData.noGI` or `noAO` excludes it from bounce light. There is no depth prepass to opt out of.
+- Any built-in three.js material receives the lighting automatically, and existing `onBeforeCompile` hooks keep working. Statements a hook inserts right after `getDirectionalLightInfo( directionalLight, directLight );`, such as `directLight.color *= shade;`, apply to the sun. `material.userData.noMx = true` opts out. `userData.character = true|false` on a material or object controls character fill. `object.userData.noGI` or `noAO` excludes it from bounce light. There is no depth prepass to opt out of.
 
 ## Quality
 
-Tiers `min low medium high ultra`. `R.q` has the contract fields plus `maxLights`, `texBudget`, `keep`, `probes`, `handheld` and `env`. `?gfx=noao,novol,nossr,norefl,nogi,nobloom,nodof,nomblur,noaa,nograin,noexp,nofill,nolevels,nolimits,nocards,nogov` switches features off for comparison. Tunables live in `tuning.js` (`R.tune`).
+Tiers `min low medium high ultra`. `R.q` has the contract fields plus `maxLights`, `perCell`, `texBudget`, `keep`, `probes`, `handheld` and `env`. `?gfx=noao,novol,nossr,norefl,nogi,nobloom,nodof,nomblur,noaa,nograin,noexp,nofill,nolevels,nolimits,nocards,nogov` switches features off for comparison. Tunables live in `tuning.js` (`R.tune`).
 
 With `auto`, a governor lowers resolution and then the tier, never below `low`. A steady 30 Hz that does not respond to lower resolution is taken as a frame cap (iOS Low Power Mode, battery savers) and accepted.
 

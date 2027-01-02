@@ -66,6 +66,7 @@ export function installHook(renderer, globals, lib) {
       }
     }
     if (m.userData.mx && lib) lib.defines(m, d, q);
+    if (h.lit) state.ext?.defines?.(m, d, q, h);
     m.defines = d;
   }
 
@@ -80,6 +81,7 @@ export function installHook(renderer, globals, lib) {
         if (m.side === THREE.DoubleSide) m.forceSinglePass = true;
       } else if (m.isShaderMaterial || m.isRawShaderMaterial || m.userData?.noMx || !(lit || m.isMeshBasicMaterial || m.isPointsMaterial || m.isSpriteMaterial || m.isLineBasicMaterial || m.isMeshMatcapMaterial)) { m[HOOK] = { skip: true }; return m[HOOK]; }
       else {
+        // `fn`, `inner`, `innerKey` and `innerStr` are read by acts/finale/view/portrait.js to slip in under this wrapper.
         h = m[HOOK] = { lit, char: false, inner: null, innerKey: null };
         h.force = m.userData.character;
         h.obj = m.userData.charLimits === false ? FREE : CHAR;
@@ -103,9 +105,11 @@ export function installHook(renderer, globals, lib) {
       if (h.inner && this.isMeshStandardMaterial && !shader.fragmentShader.includes('#include <lights_physical_pars_fragment>')) shader.fragmentShader = '#define MX_OWNBRDF\n' + shader.fragmentShader;
       // stand-in reflections some materials add without an environment map must follow the scene's level
       if (state.q.detail === 0 && h.inner && shader.fragmentShader.includes('vec3 cEnv(vec3 r, float rough){')) shader.fragmentShader = shader.fragmentShader.replace('vec3 cEnv(vec3 r, float rough){', `${COMMON}\nvec3 cEnv0(vec3 r, float rough);\nvec3 cEnv(vec3 r, float rough){ return cEnv0(r, rough) * min(mxG[${G.AMB0}].rgb * 0.6, vec3(1.0)); }\nvec3 cEnv0(vec3 r, float rough){`);
+      if (h.inner && h.lit) shader.fragmentShader = carrySunPatch(shader.fragmentShader);
       if (this.userData.mx && lib) lib.compile(this, shader, state.q);
+      if (h.lit) state.ext?.compile?.(this, shader, state.q, h);
     };
-    h.keyFn = function () { if (h.kbusy) return ''; h.kbusy = true; let k; try { k = h.innerKey ? h.innerKey.call(this) : h.innerStr; } finally { h.kbusy = false; } return k + '|mx' + state.key + (h.card ? 'c' + h.card : '') + (this.userData.mx && lib ? lib.key(this) : ''); };
+    h.keyFn = function () { if (h.kbusy) return ''; h.kbusy = true; let k; try { k = h.innerKey ? h.innerKey.call(this) : h.innerStr; } finally { h.kbusy = false; } return k + '|mx' + state.key + (h.card ? 'c' + h.card : '') + (this.userData.mx && lib ? lib.key(this) : '') + (h.lit && state.ext?.key ? state.ext.key(this) : ''); };
     m.onBeforeCompile = h.fn; m.customProgramCacheKey = h.keyFn;
     h.key = state.key;
     definesFor(m, h);
@@ -151,6 +155,7 @@ export function installHook(renderer, globals, lib) {
       h = hook(material, object);
     }
     if (!h.skip && h.lit) {
+      if (state.ext?.draw) geometry = state.ext.draw(material, object, geometry) || geometry;
       if (material.userData.mx !== undefined && lib) {
         lib.rebind(material);
         want = h.force ? h.obj : object.isSkinnedMesh ? KEEP : lib.uvMode(material, geometry);
@@ -188,6 +193,20 @@ export function installHook(renderer, globals, lib) {
     // On the minimal tier clustered lights are compiled in only once a set uses them.
     lite(lights) { if (lights === !!state.ll) return; state.ll = lights; rekey(); },
   };
+}
+
+// Authors dim the sun by adding statements after three.js fetches a directional light. The sun
+// here does not come through that call, so those statements are repeated where it is applied.
+const DIR_CALL = 'getDirectionalLightInfo( directionalLight, directLight );';
+export function carrySunPatch(src) {
+  const i = src.indexOf(DIR_CALL); if (i < 0) return src;
+  const from = i + DIR_CALL.length, to = src.indexOf('#if defined( USE_SHADOWMAP )', from);
+  if (to < 0) return src;
+  const extra = src.slice(from, to).trim();
+  if (!extra || /directionalLight|\[\s*i\s*\]/.test(extra)) return src;
+  // The author already patched the renderer's own sun; carrying it over would apply it twice.
+  if (/directLight\.color = MX_SUNC\.rgb(?!;)/.test(src)) return src;
+  return '#define MX_SUNPATCH\n' + src.split('/*mxsun*/').join(`{\n${extra}\n}`);
 }
 
 // Stand-in for a mipmapped HDR texture. Matching format and filtering keeps drivers that

@@ -119,7 +119,11 @@ export class Lighting {
     if (level <= 1e-5) return;
     // Newer renderers meter lower keys for the same picture.
     const ref = clamp(key * (hook.key != null ? TUNE.smokeKeyScale : 1), 0.04, 0.4) * TUNE.smokeLightPerKey * (hook.interior ? 1 : 1.15), pull = hook.interior ? TUNE.indoorLightPull : TUNE.outdoorLightPull;
-    const k = clamp((ref * (level / ref) ** (1 - pull)) / level, 0.2, 3);
+    const want = (ref * (level / ref) ** (1 - pull)) / level, knee = TUNE.lightGainKnee;
+    let k = clamp(want, knee, 3);
+    // Indoors, strong lamps near the sample point can overstate the light many times over. Past the knee,
+    // hold the result where the knee left it, level with the brightest ordinary interiors.
+    if (hook.interior && want < knee && pull > 0) k = Math.max(Math.min(knee, TUNE.indoorLightGainMin), knee * (want / knee) ** (1 / pull));
     const fix = c => { const l = lum(c); return c.map(v => (l + (v - l) * 0.75) * k); };
     this.sky = fix(this.sky); this.ground = fix(this.ground); this.sun = fix(this.sun);
     for (const l of this.local) l.c = l.c.map(v => v * Math.min(1, k));
