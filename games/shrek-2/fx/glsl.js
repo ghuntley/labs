@@ -44,6 +44,15 @@ vec3 fxLight(vec3 w){
 export const fragHead = R => (R.fx?.glsl ? R.fx.glsl : PLAIN) + `
 uniform sampler2D tAtlas, tNoise; uniform float uTime; uniform vec4 uGain, uCam;
 vec3 fxRainbow(float h){ return .5 + .5 * cos(6.2832 * (h + vec3(0., .33, .67))); }
+vec3 fxHash(vec2 p){ vec3 q = fract(vec3(p.xyx) * vec3(.1031, .1030, .0973)); q += dot(q, q.yxz + 33.33); return fract((q.xxy + q.yzz) * q.zyx); }
+// One layer of twinkling specks, at most one per unit cell. px: size of a pixel in cells.
+float fxSpecks(vec2 p, float keep, float px){
+  vec2 i = floor(p), f = fract(p); vec3 h = fxHash(i);
+  vec2 d = f - (.25 + .5 * h.xy);
+  float tw = .55 + .45 * sin(uTime * (6. + 10. * h.z) + h.x * 40.);
+  float r = length(d), w = max(.16, min(px, .3));
+  return step(h.z, keep) * (smoothstep(w, 0., r) * 1.4 + exp(-r * r * 18.) * .5 * smoothstep(.5, .25, r)) * tw;
+}
 `;
 
 // Premultiplied output. `add` 1 is pure light, 0 covers what is behind.

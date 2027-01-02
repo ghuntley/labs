@@ -11,6 +11,7 @@ import { Kit } from './kit.js';
 import { chance, clamp, color, vec, num, norm, sub, len } from './util.js';
 
 const C3 = new THREE.Color();
+const SMALL = /^(hit|hit_heavy|bonk|pickup|arrow_hit|sparkle|hearts|land_dust|food_splat|potion_burst|potion_splash|crumbs|feathers|leaves|petals|paper_burst|coins|poof|claw_marks|stars)$/;
 
 export class Engine {
   constructor(R, effects, emitters) {
@@ -72,7 +73,7 @@ export class Engine {
   get stageId() { return this.def.id || this.world?.def?.id || ''; }
 
   figOf = a => { const e = this.figs?.get?.(a); return e ? e.fig || e : null; };
-  body(a, fig) { return new Body(a, this.figOf, fig); }
+  body(a, fig) { return new Body(a, this.figOf, fig, this); }
   // The game, for effects that want to know what stands nearby.
   game(o) { const g = o?.actor?.g || this.g; return g && (!this.world || g.world === this.world) ? g : null; }
   // Nearest prop (or actor) to a point.
@@ -144,6 +145,7 @@ export class Engine {
       else s *= k >= 0.6 && k <= 1.7 ? Math.sqrt(k) : k;
     }
     s = clamp(s, 0.1, 20);
+    if (SMALL.test(name) && s < 2.5) s *= clamp((this.kit.room(p) / (T.legibleFrom * Math.max(s, 0.5))) ** T.legiblePow, 1, T.legibleMax);
     const to = vec(o.to), dir = vec(o.dir);
     const e = {
       name, o, p, s, body: onBody ? body : null, actor: a, to, size,
@@ -226,7 +228,7 @@ export class Engine {
   update(dt = 0, rdt = dt, cam = this.R.camera) {
     if (this.R.q !== this.qref) this.rebuild();
     const V = globalThis.__S2__?.V; if (V && V.R === this.R) { this.view = V; this.g = V.g || this.g; this.figs = V.figs || this.figs; }
-    this.look(cam); this.adapt();
+    this.look(cam); this.adapt(); this.frame = (this.frame || 0) + 1;
     dt = clamp(num(dt, 0), 0, T.maxCatchUpSec); rdt = clamp(num(rdt, dt), 0, T.maxCatchUpSec);
     // through hit stop, impacts keep flowing
     const fdt = rdt > 0 && dt < rdt * 0.15 ? rdt * T.hitStopFlow : dt;
@@ -305,6 +307,6 @@ export class Engine {
     this.sprites.clear(); this.chunks.clear(); this.wrecks.clear();
     this.ribbons.begin(this.cam.position); this.ribbons.flush(); this.sprites.flush(this.cam);
     if (this.R.capture) { this.rand.seed(1234); this.time = 0; this.sprites.time = 0; this.sprites.serial = 0; }
-    this.lastFlash = this.lastLight = -9;
+    this.lastFlash = this.lastLight = -9; this.lastBeam = this.blast = this.smashed = null;
   }
 }

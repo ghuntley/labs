@@ -106,11 +106,11 @@ def wing(b, root, elbow, wrist, tips, anchor, r, parent='chest', scallop=0.25, n
 
 
 def feather_wing(b, root, elbow, wrist, tip, chord, parent='chest', n=9, back=(0, 0, -1), up=(0, 1, 0)):
-    """Left feathered wing spread along +X. Returns a weighted mesh with 't' (0 root..1 tip) and 'f' (0 leading..1 trailing)."""
+    """Left feathered wing spread along +X. Returns a weighted mesh with 't' (0 root..1 tip) and 'fc' (0 leading..1 trailing)."""
     sk = b.sk; root, elbow, wrist, tip, bk, up = map(A, (root, elbow, wrist, tip, back, up))
     b.chain('wing', parent, [root, elbow, wrist, tip], sym=True); b.wing_tip = [round(float(v), 4) for v in tip]
     L = curve([root, elbow, wrist, tip], 30); ms = []
-    arm = sweep(L[:24], np.linspace(chord * 0.12, chord * 0.04, 24), 6, up=up, flat=0.6, capn=1); arm.fill('f', 0.0); ms.append(arm)
+    arm = sweep(L[:24], np.linspace(chord * 0.12, chord * 0.04, 24), 6, up=up, flat=0.6, capn=1); arm.fill('fc', 0.0); ms.append(arm)
     for layer, (cnt, ln, off) in enumerate(((n, 1.0, 0.0), (n - 2, 0.55, 0.05))):
         for i in range(cnt):
             u = i / (cnt - 1); p = L[int(u * (22 if layer == 0 else 18))]
@@ -119,7 +119,7 @@ def feather_wing(b, root, elbow, wrist, tip, chord, parent='chest', n=9, back=(0
             P = bez(p + up * chord * off, p + d * l * 0.5 + up * chord * (off + 0.06), p + d * l + up * chord * (off - 0.04), n=5)
             t = np.linspace(0, 1, 5); w = chord * (0.16 if layer == 0 else 0.17)
             f = sweep(P, w * np.interp(t, [0, 0.3, 0.8, 1], [0.6, 1, 0.85, 0.2]), 6, up=up, flat=0.12, cap=(False, False))
-            f.a['f'] = f.a['t'] * ln; f.fill('t', u); ms.append(f)
+            f.a['fc'] = f.a['t'] * ln; f.fill('t', u); ms.append(f)
     m = merge(ms)
     bind_path(sk, m, ['wing1_l', 'wing2_l', 'wing3_l'], [root, elbow, wrist, tip])
     return m
@@ -200,19 +200,14 @@ def simple_eyes(sk, c, r, d=(0, 0, 1), **kw):
     return dict(r=round(r, 5), q=[round(float(x), 5) for x in q], lidTop=0.9, lidBot=0.9, **kw)
 
 
-def lids(lk, c, r, d, mat, bone='head', cover=0.15):
-    """Eyelid shells over simple eyes that close with the blink shapes."""
-    c = A(c); R = frame(d)
+def lids(lk, c, r, d, mat, bone='head'):
+    """Eyelids for simple eyes: a shell hidden inside the eyeball that swells over it when blinking."""
+    c = A(c); d = norm(d)
     for s, sf in ((1, 'L'), (-1, 'R')):
-        X = A(s, 1, 1); cc = c * X; Rm = R if s > 0 else np.diag([-1., 1, 1]) @ R
-
-        def shell(close):
-            rows = []
-            for v in np.linspace(0, 1, 6):
-                el = math.radians(lerp(100, lerp(55 - cover * 100, -60, close), v))
-                az = np.radians(np.linspace(-110, 110, 9))
-                rows.append(cc + Head.sph(az, el, r * 1.12) @ Rm.T)
-            m = grid(np.array(rows)); orient_out(m, cc); return m
-        a, b, h = shell(0), shell(1), shell(0.45); b.f = h.f = a.f
-        lk.add(a, mat, bone, 'face', morphs={'blink' + sf: b.v - a.v, 'squint' + sf: (h.v - a.v) * 0.8, 'browDn' + sf: (h.v - a.v) * 0.7, 'cheek' + sf: (h.v - a.v) * 0.3}, name='lid')
+        cc = c * A(s, 1, 1); dd = d * A(s, 1, 1)
+        m = blob(cc, r * 0.9, 12, 8); q = m.v - cc
+        full = q * 0.25 + dd * r * 0.05
+        half = q * 0.22 * sstep(-0.2, 0.5, q[:, 1] / r)[:, None] + dd * r * 0.04
+        m.meta['noocc'] = True
+        lk.add(m, mat, bone, 'face', morphs={'blink' + sf: full, 'squint' + sf: half * 0.9, 'browDn' + sf: half * 0.8, 'cheek' + sf: half * 0.3}, name='lid')
     lk.face_eyes = []

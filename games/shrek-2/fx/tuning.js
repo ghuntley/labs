@@ -17,6 +17,9 @@ export const FX_TUNE = {
   flashCalm: 0.25,            // what remains of a flash with the setting at zero
   maxCover: 0.8,              // largest share of the half view height one glow may fill
 
+  // small effects seen from afar grow a little so they still read
+  legibleFrom: 3.2, legiblePow: 0.5, legibleMax: 1.6,
+
   // combat
   hitSec: 0.22, hitHeavySec: 0.38, slashSec: 0.2, pickupSec: 0.45, landSec: 0.6,
   starsSec: 2, boltSec: 0.4, beamSec: 1.5, transformSec: 2, roarSec: 0.9, breathSec: 1.1,

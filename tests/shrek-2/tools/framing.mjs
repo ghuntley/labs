@@ -9,7 +9,7 @@ import { loadChapter } from '../../../games/shrek-2/core/registry.js';
 import { viewFov } from '../../../games/shrek-2/core/layout.js';
 import { build, eyes as guess, isDown } from '../../../games/shrek-2/core/director.js';
 import { createAnim } from '../../../games/shrek-2/anim/index.js';
-import { createReframe } from '../../../games/shrek-2/app/reframe.js';
+import { createReframe, drawnEyes } from '../../../games/shrek-2/app/reframe.js';
 import { standIn } from '../../../games/shrek-2/app/standin.js';
 import { nodeStage } from '../anim/node.mjs';
 
@@ -24,7 +24,7 @@ for (const info of CHAPTERS.filter(c => sel === 'all' || c.id === sel || c.act =
   const anim = await createAnim({}), reframe = createReframe(), cam = new THREE.PerspectiveCamera(40, aspect, 0.05, 2000);
   const V = { camera: cam, figs: new Map() }, ctx = { camera: cam }, seen = new Set(); let cuts = -1, n = 0;
   const drop = a => { const f = V.figs.get(a); f.an?.dispose(); f.fig.dispose(); V.figs.delete(a); };
-  const eyesOf = a => V.figs.get(a)?.an?.eyes || guess(a);
+  const eyesOf = a => drawnEyes(V.figs.get(a)) || guess(a);
   await autoplay(ch, { dt, aspect, retries: 1, each: g => {
     const c = g.cam, L = g.line;
     cam.position.fromArray(c.pos); cam.up.set(0, 1, 0); cam.lookAt(v.fromArray(c.look)); cam.fov = viewFov(c.fov, aspect); cam.updateProjectionMatrix(); cam.updateMatrixWorld();

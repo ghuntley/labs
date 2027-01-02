@@ -1,10 +1,10 @@
 // Building blocks shared by the effect recipes.
-import { FACE, STRETCH, FLAT, UPRIGHT, TUMBLE, AXIS, GLOW, SMOKE, FIRE, SOLID, BUBBLE, MARK, TONGUE, VEIL, CELL } from './sprites.js';
+import { FACE, STRETCH, FLAT, UPRIGHT, TUMBLE, AXIS, GLOW, SMOKE, FIRE, SOLID, BUBBLE, MARK, TONGUE, VEIL, DUST, CELL } from './sprites.js';
 import { BEAM, WISP, BLADE, STREAM, BOLT, CONE, GLITTER } from './ribbons.js';
 import * as M from './util.js';
 import { FX_TUNE as T } from './tuning.js';
 
-export { FACE, STRETCH, FLAT, UPRIGHT, TUMBLE, AXIS, GLOW, SMOKE, FIRE, SOLID, BUBBLE, MARK, TONGUE, VEIL, CELL as C, BEAM, WISP, BLADE, STREAM, BOLT, CONE, GLITTER, T };
+export { FACE, STRETCH, FLAT, UPRIGHT, TUMBLE, AXIS, GLOW, SMOKE, FIRE, SOLID, BUBBLE, MARK, TONGUE, VEIL, DUST, CELL as C, BEAM, WISP, BLADE, STREAM, BOLT, CONE, GLITTER, T };
 export * from './util.js';
 const { TAU, clamp, lerp, add, mul, mix, sub, norm, len, basis, color, pale, vivid, hue, palette } = M;
 
@@ -170,6 +170,8 @@ export class Kit {
   dust(p, v, c, size, life, o = {}) {
     const s = this.S.emit(CELL.glitter, life).at(p).vel(v).col(c, o.gain ?? 3.2).size(size * 0.6, size * 1.2, 2);
     s.drag = o.drag ?? 2; s.grav = o.grav ?? 0.3; s.fin = 0.1; s.fout = 0.6; s.k = 1; s.a = o.a ?? 0.9; s.rot = this.r() * TAU; s.spin = this.r.sym(1); s.twinkle = o.twinkle ?? 9; s.flip = this.r() < 0.5 ? 1 : 0;
+    // drawn speck by speck where there is time for it, so it stays crisp up close
+    if (!this.low) { s.style = DUST; s.k = o.fine ?? 0.4; s.twinkle = 0; s.spin *= 0.4; s.col(c, (o.gain ?? 3.2) * 0.9); s.push = o.push ?? 0; }
     if (o.delay) s.age = -o.delay;
     return s;
   }

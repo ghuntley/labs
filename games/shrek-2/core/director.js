@@ -13,7 +13,7 @@ const BUILDS = {
   godmother: [0.86, 0.06, 0.26, 0.2, 0.05, 0.52], gingy: [0.84, 0.07, 0.39, 0.2, 0.05, 0.58], mongo: [0.84, 0.08, 0.33, 0.22, 0.05, 0.58],
   pinocchio: [0.79, 0.09, 0.3, 0.16, 0.1, 0.42], wolf: [0.86, 0.11, 0.27, 0.17, 0.1, 0.46], pig: [0.81, 0.13, 0.42, 0.25, 0.05, 0.55],
   mouse: [0.84, 0.1, 0.34, 0.2, 0.08, 0.52], dwarf: [0.86, 0.1, 0.29, 0.22, 0.1, 0.52], tiny: [0.91, 0.06, 0.2, 0.17, 0.12, 0.45],
-  heavy: [0.9, 0.08, 0.21, 0.21, 0.12, 0.48], small: [0.87, 0.08, 0.26, 0.17, 0.1, 0.48], plain: [0.91, 0.06, 0.19, 0.17, 0.12, 0.45],
+  treant: [0.77, 0.09, 0.26, 0.22, 0.1, 0.52], heavy: [0.9, 0.08, 0.21, 0.21, 0.12, 0.48], small: [0.87, 0.08, 0.26, 0.17, 0.1, 0.48], plain: [0.91, 0.06, 0.19, 0.17, 0.12, 0.45],
 };
 // Crowns, plumes and tall hair need headroom.
 const CROWNED = (c, look) => (c === 'harold' && /royal|armor/.test(look)) || (c === 'lillian' && look !== 'nightgown') || (c === 'godmother' && look !== 'cloak') || /^(puss|reporter|chef|muffinman|witch)$/.test(c);
@@ -21,10 +21,12 @@ const CROWNED = (c, look) => (c === 'harold' && /royal|armor/.test(look)) || (c 
 export function build(a) {
   const h = a.height, c = a.char, human = a.look.startsWith('human') || a.look === 'ball', b = CHARACTERS[c]?.build;
   if (a.rig === 'quad') {
+    if (c === 'puppy') return { eye: h * 0.76, fwd: h * 0.41, face: h * 0.6, half: h * 0.25, len: h * 0.34, quad: true, drop: 0.2 };
     const stallion = a.look === 'stallion' || c === 'horse';
     return { eye: h * 0.93, fwd: h * 0.46, face: h * (stallion ? 0.36 : 0.46), half: h * 0.2, len: h * 0.42, quad: true, drop: 0.28 };
   }
   if (c === 'dragon') return { eye: h * (a.data.eye ?? 0.45), fwd: h * (a.data.eyeFwd ?? 0.75), face: h * 0.22, half: h * 0.25, drop: 0.15, custom: true, neck: true };
+  if (c === 'mermaid') return { eye: h * (a.data.eye ?? 0.61), fwd: h * (a.data.eyeFwd ?? 0.06), face: h * 0.22, half: h * 0.2, drop: 0.12, custom: true };
   if (a.rig === 'custom') return { eye: h * (a.data.eye ?? 0.75), fwd: h * (a.data.eyeFwd ?? 0.2), face: h * 0.7, half: h * 0.4, drop: 0.2, custom: true };
   const [e, f, s, w, drop, sit] = BUILDS[c === 'shrek' && !human ? 'ogre' : c === 'fiona' && !human ? 'fiona' : c !== 'fiona' && BUILDS[c] ? c : BUILDS[b] && !human ? b : 'plain'];
   return { eye: h * e, fwd: h * f, face: h * s, half: h * w, drop, sit: h * sit, crown: CROWNED(c, a.look) ? h * s * 0.45 : 0 };
@@ -47,8 +49,9 @@ export function eyes(a, B = build(a)) {
   const h = a.height, p = a.pose, seat = a.data.seat, yaw = heading(a);
   if (isDown(a)) {
     const prone = PRONE.test(p) || PRONE.test(held(a));
-    if (B.quad) return offset(a.pos, a.yaw, 0, h * (prone ? 0.5 : 0.3), h * 0.5);
-    return offset(a.pos, a.yaw, 0, (seat ?? 0) + h * 0.12, h * (prone ? 0.4 : -0.4));
+    if (B.quad) return !prone ? offset(a.pos, a.yaw, -h * 0.3, h * 0.2, h * 0.52) : p === 'lie_front' ? offset(a.pos, a.yaw, 0, h * 0.53, h * 0.45) : offset(a.pos, a.yaw, 0, h * 0.35, h * 0.6);
+    // Broad bodies lie higher off the ground.
+    return offset(a.pos, a.yaw, 0, (seat ?? 0) + h * 0.12 + Math.max(0, B.half - h * 0.17) * (prone ? 1.2 : 1.8), h * (prone ? 0.4 : -0.4));
   }
   if (B.custom) return offset(a.pos, yaw, 0, B.eye, B.fwd);
   if (B.quad) {

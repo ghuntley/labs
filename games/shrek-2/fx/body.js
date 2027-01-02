@@ -5,9 +5,35 @@ import { clamp } from './util.js';
 
 const V = new THREE.Vector3(), Q = new THREE.Quaternion();
 const arr = v => [v.x, v.y, v.z];
+const M4 = new THREE.Matrix4(), skins = new WeakMap();
+
+// Points spread evenly over a figure's surface, each riding on its strongest bone.
+function skinOf(f) {
+  let s = skins.get(f); if (s) return s;
+  const meshes = (f.meshes || []).filter(m => m.isSkinnedMesh && m.visible && !m.userData.fur && !/wing|glass/.test(m.name) && m.geometry.attributes.skinIndex && m.geometry.index);
+  if (!meshes.length) return null;
+  const H = f.height || 1.8, cell = H / 14, seen = new Set(), pts = [], v = new THREE.Vector3(), n = new THREE.Vector3();
+  for (const m of meshes) {
+    const g = m.geometry, P = g.attributes.position, N = g.attributes.normal, I = g.attributes.skinIndex, W = g.attributes.skinWeight, idx = g.index;
+    const rg = m.userData.ranges, [o, c] = rg ? (rg[2]?.[1] ? rg[2] : rg[0]) : [0, idx.count], step = 3 * Math.max(1, Math.floor(c / 3 / 1500));
+    for (let i = o; i < o + c; i += step) {
+      const k = idx.getX(i); v.fromBufferAttribute(P, k);
+      const key = Math.floor(v.x / cell) + ',' + Math.floor(v.y / cell) + ',' + Math.floor(v.z / cell);
+      if (seen.has(key)) continue; seen.add(key);
+      let b = 0, bw = -1; for (let j = 0; j < 4; j++) { const w = W.getComponent(k, j); if (w > bw) { bw = w; b = I.getComponent(k, j); } }
+      const bone = m.skeleton.bones[b], inv = m.skeleton.boneInverses[b]; if (!bone) continue;
+      if (N) n.fromBufferAttribute(N, k); else n.set(0, 0, 0);
+      M4.multiplyMatrices(inv, m.bindMatrix);
+      const p = v.clone().applyMatrix4(M4), q = n.clone().transformDirection(M4);
+      pts.push({ bone, p, q });
+    }
+  }
+  if (pts.length < 12) return null;
+  skins.set(f, s = { pts, stamp: -1 }); return s;
+}
 
 export class Body {
-  constructor(actor, find, fig = null) { this.a = actor; this.find = find; this.fig0 = fig; this.last = [...actor.pos]; }
+  constructor(actor, find, fig = null, clock = null) { this.a = actor; this.find = find; this.fig0 = fig; this.clock = clock; }
   get fig() {
     const f = this.find?.(this.a) || this.fig0;
     return f && f.root && f.root.parent && f.root.visible !== false ? f : null;
@@ -101,12 +127,26 @@ export class Body {
   hand() { return this.read(this.sock('hand_r')) || this.rel(-this.r, this.h * 0.7, this.h * 0.25); }
   // Tip of a held wand.
   tip() {
-    const s = this.sock('hand_r'), held = s?.children?.[0];
-    if (held && this.a.held?.hand_r) {
+    const side = this.a.held?.hand_l && !this.a.held.hand_r ? 'hand_l' : 'hand_r';
+    const s = this.sock(side), held = s?.children?.[0];
+    if (held && this.a.held?.[side]) {
+      const t = held.userData?.tip?.isObject3D && this.read(held.userData.tip);
+      if (t) return t;
       const b = new THREE.Box3().setFromObject(held);
       if (!b.isEmpty()) { const o = this.read(s), c = arr(b.getCenter(V)); if (o) return [c[0] + (c[0] - o[0]) * 0.9, c[1] + (c[1] - o[1]) * 0.9, c[2] + (c[2] - o[2]) * 0.9]; }
     }
     return this.hand();
+  }
+  // A random point on the drawn surface, lifted off it by `lift` metres. Falls back to any().
+  skin(r, lift = 0) {
+    const f = this.fig, s = f && skinOf(f);
+    if (!s) return this.any(r, 1.1 + lift / Math.max(this.girth, 0.05));
+    const now = this.clock ? this.clock.frame : -2;
+    if (s.stamp !== now || now === -2) { f.root.updateWorldMatrix(true, true); s.stamp = now; }
+    const q = s.pts[Math.floor(r() * s.pts.length)], k = lift / (this.a.size || 1);
+    V.copy(q.p).addScaledVector(q.q, k).applyMatrix4(q.bone.matrixWorld);
+    const p = this.a.pos, lim = this.h * 2 + 1;
+    return Math.abs(V.x - p[0]) < lim && Math.abs(V.y - p[1]) < lim && Math.abs(V.z - p[2]) < lim ? arr(V) : this.any(r, 1.1);
   }
   // A random point over the body.
   any(r, pad = 1) {

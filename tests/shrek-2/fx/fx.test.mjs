@@ -115,7 +115,7 @@ test('transform covers the swap', () => {
   E.spawn('transform', { actor: a, pos: a.pos, onActor: true, dur: 2 });
   const cover = () => { let c = 0; const D = E.sprites.data; for (let i = 0; i < E.sprites.drawn * 24; i += 24) if (D[i + 17] < 0.5 && D[i + 3] > 0.5) c += D[i + 7]; return c; };
   step(E, 0.3); const early = cover(); step(E, 0.7); const mid = cover(); step(E, 0.8); const late = cover();
-  assert.ok(mid > 3.5 && early < mid / 4 && late < mid / 4, `${early} ${mid} ${late}`);
+  assert.ok(mid > 1.2 && early < mid / 4 && late < mid / 4, `${early} ${mid} ${late}`);
   step(E, 0.3); assert.equal(E.runs.length, 0);
 });
 

@@ -17,15 +17,6 @@ void main(){
 }`;
 const FRAG = `
 varying vec2 vUv; varying vec4 vCol, vP, vFog; varying float vZ;
-vec3 fxHash(vec2 p){ vec3 q = fract(vec3(p.xyx) * vec3(.1031, .1030, .0973)); q += dot(q, q.yxz + 33.33); return fract((q.xxy + q.yzz) * q.zyx); }
-// One layer of twinkling specks.
-float fxSpecks(vec2 p, float keep, float px){
-  vec2 i = floor(p), f = fract(p); vec3 h = fxHash(i);
-  vec2 d = f - (.25 + .5 * h.xy);
-  float tw = .55 + .45 * sin(uTime * (6. + 10. * h.z) + h.x * 40.);
-  float r = length(d), w = max(.16, min(px, .3));
-  return step(h.z, keep) * (smoothstep(w, 0., r) * 1.4 + exp(-r * r * 18.) * .5) * tw;
-}
 void main(){
   float x = abs(vUv.y), style = vP.x, u = vUv.x;
   vec3 c = vCol.rgb; float a = 0., px = fwidth(vUv.x) * 9., top = max(max(c.r, c.g), c.b);
@@ -34,12 +25,13 @@ void main(){
     a = halo * .6 + core * .6;
     c = mix(c, vec3(top) * 1.3, core * vP.w);
   } else if (style < 1.5) {
-    // silky strands running along the strip
-    float n = texture2D(tNoise, vec2(vUv.y * .3 + vP.z, u * .12 - uTime * vP.w * .3)).b;
-    float m = texture2D(tNoise, vec2(u * .3 - uTime * vP.w * .5, vUv.y * .3 - vP.z)).r;
+    // soft vapour streaming along the strip
+    float n = texture2D(tNoise, vec2(vUv.y * .22 + vP.z, u * .16 - uTime * vP.w * .3)).b;
+    float m = texture2D(tNoise, vec2(u * .35 - uTime * vP.w * .5, vUv.y * .35 - vP.z)).r;
+    float m2 = texture2D(tNoise, vec2(u * .9 - uTime * vP.w * .8 + m * .3, vUv.y * .7 + vP.z)).r;
     float body = max(1. - x * x, 0.);
-    a = body * body * smoothstep(.2, 1., n * .8 + m * .6) * 1.3;
-    c = mix(c, vec3(top) * 1.2, smoothstep(.6, 1.2, a) * .35);
+    a = body * body * smoothstep(.35, 1.25, n * .45 + m * .65 + m2 * .4) * 1.2;
+    c = mix(c, vec3(top) * 1.2, smoothstep(.6, 1.2, a) * .25);
   } else if (style < 2.5) {
     // a blade's sweep: bright outer edge, fading inward
     float e = vUv.y * .5 + .5;
@@ -63,12 +55,13 @@ void main(){
     float n = texture2D(tNoise, vec2(vUv.y * .25 + vP.z, u * .1 - uTime * vP.w * .25)).b;
     float m = texture2D(tNoise, vec2(u * .25 - uTime * vP.w * .4, vUv.y * .25 - vP.z)).r;
     float body = max(1. - x * x, 0.);
-    float haze = body * body * smoothstep(.25, 1.1, n * .7 + m * .7);
+    float haze = body * body * smoothstep(.3, 1.15, n * .6 + m * .8);
     vec2 p = vec2(u * 9. - uTime * vP.w * 6., vUv.y * 7. + vP.z * 50.);
-    float keep = clamp(haze * 1.3 + body * .12, 0., .85);
-    float sp = (fxSpecks(p, keep, px) + fxSpecks(p * 1.7 + 17., keep * .8, px * 1.7) * .7) * (1. - smoothstep(.4, 1., px) * .6);
-    a = haze * .4 + sp * body;
-    c = mix(c, vec3(top) * 1.3, clamp(sp, 0., 1.) * .55);
+    float keep = clamp(haze * 1.2 + body * .15, 0., .85);
+    float far = smoothstep(.25, .8, px);
+    float sp = (fxSpecks(p, keep, px) + fxSpecks(p * 1.7 + 17., keep * .8, px * 1.7) * .7) * (1. - far * .7);
+    a = haze * (.28 + far * .3) + sp * body;
+    c = mix(c, vec3(top) * 1.3, clamp(sp, 0., 1.) * .5);
   } else {
     float n = texture2D(tNoise, vec2(vUv.y * .5 + vP.z, u * .15 - uTime * .05)).b;
     float body = max(1. - x * x, 0.);

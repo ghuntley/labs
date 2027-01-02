@@ -18,9 +18,9 @@ function splash(K, e, c, o = {}) {
   const cols = o.cols || [c, pale(c, 0.3)];
   const floor = e.alt < 40 ? e.floor : -1e9;
   if (flat) {
-    const n = K.low ? 1 : 3;
+    const n = K.low || s > 4 ? 1 : 3;
     for (let i = 0; i < n; i++) {
-      const q = K.shape(C.splash, add(p, r.disc(0.2 * s)), [0, 0, 0], i ? cols[i % cols.length] : pale(c, 0.2), 0.9 * s * (1 - i * 0.2), 0.6 * t, { ...look, a: look.a * 0.85, to: 1.3 * s * (1 - i * 0.2), grow: 3, fin: 0.1, fout: 0.6, delay: i * 0.05 });
+      const q = K.shape(C.splash, add(p, r.disc(0.2 * s)), [0, 0, 0], i ? cols[i % cols.length] : pale(c, 0.2), 0.9 * s * (1 - i * 0.2), 0.6 * t, { ...look, a: look.a * (s > 4 ? 0.5 : 0.85), to: 1.3 * s * (1 - i * 0.2), grow: 3, fin: 0.1, fout: 0.6, delay: i * 0.05 });
       q.mode = UPRIGHT; q.str = 0.75; q.flip = i % 2; q.aspect = 1.1 - i * 0.25;
     }
     const m = K.n(e.n(o.count || 28));
@@ -39,7 +39,8 @@ function splash(K, e, c, o = {}) {
     }
   } else {
     const d = e.dir || e.normal;
-    K.shape(C.splat0 + r.int(0, 1), p, [0, 0, 0], c, 0.35 * s, 0.3 * t, { ...look, to: 0.6 * s, grow: 3, rot: r() * TAU, fout: 0.7, push: 0.3 * s, a: look.a * 0.8 });
+    if (s < 1.5) K.shape(C.splat0 + r.int(0, 1), p, [0, 0, 0], c, 0.35 * s, 0.3 * t, { ...look, to: 0.6 * s, grow: 3, rot: r() * TAU, fout: 0.7, push: 0.3 * s, a: look.a * 0.8 });
+    else for (let i = 0, n = K.n(6); i < n; i++) K.shape(C.spray, add(p, r.dir(), 0.15 * s), mul(r.dir(), 2 * v), r.pick(cols), 0.3 * s, 0.6 * t, { ...look, to: 0.7 * s, grow: 3, rot: r() * TAU, fout: 0.7, drag: 3, grav: g * 0.5, push: 0.3 * s });
     K.spray(p, cols, e.n(o.count || 22), 4 * v, 0.05 * s * (o.fat || 1), { ...look, dir: d || UP, spread: d ? 1 : 2.2, grav: g, floor, life: 1.2 * t, cell: o.cell });
     if (o.mist !== false) K.cloud(p, pale(c, 0.5), 3, 0.45 * s, 1.2 * v, { cell: C.mist, a: 0.3, life: 0.7 * t, k: 0.3, ...(o.mist || {}) });
   }
@@ -100,17 +101,18 @@ export const LIQUID_FX = {
 
   milk_splash(K, e) {
     const c = e.c || MILK, r = e.r;
-    const q = splash(K, e, c, { cols: [c, mul(c, 0.92)], lit: 0.8, gain: 1.15, a: 1, spec: 0.5, fat: 1.5, str: 0.015, count: e.s > 3 ? 70 : 28, mist: { lit: 0.8, a: 0.4, grav: -0.8 }, ripple: { lit: 0.8, add: 0.2 } });
+    const q = splash(K, e, c, { cols: [c, mul(c, 0.92)], lit: 0.8, gain: 1.15, a: 1, spec: 0.5, fat: e.s > 3 ? 1 : 1.5, str: 0.015, count: e.s > 3 ? 80 : 28, mist: { lit: 0.8, a: 0.4, grav: -0.8 }, ripple: { lit: 0.8, add: 0.2 } });
     const { p, s, v, t } = q, g = 9.8 * (s > 1 ? s ** 0.4 : 1);
     // heavy gouts
-    for (let i = 0, n = K.n(s > 3 ? 26 : 8); i < n; i++) {
+    const big = s > 3, fat = big ? 0.6 : 1;
+    for (let i = 0, n = K.n(big ? 40 : 8); i < n; i++) {
       const d = r.cone(e.dir || UP, q.flat ? 1 : 1.9);
-      const b = K.drop(add(p, d, 0.2 * s), mul(d, r.range(2.5, 6) * v), c, r.range(0.06, 0.12) * s, 1.4 * t, { cell: i % 2 ? C.blob : C.drop, lit: 0.8, gain: 1.15, k: 0.5, grav: g, floor: e.floor, str: 0.015, delay: r() * 0.1 });
+      const b = K.drop(add(p, d, 0.2 * s), mul(d, r.range(2.5, 6) * v), c, r.range(0.05, 0.1) * s * fat, 1.4 * t, { cell: i % 3 ? C.drop : C.blob, lit: 0.8, gain: 1.15, k: 0.5, grav: g, floor: e.floor, str: 0.02, delay: r() * 0.15 });
       b.a = 1;
     }
-    if (s > 3) for (let i = 0, n = K.n(12); i < n; i++) {
+    if (s > 1.5) for (let i = 0, n = K.n(big ? 16 : 5); i < n; i++) {
       const d = r.cone(UP, 1.6);
-      K.puff(add(p, d, 0.3 * s), mul(d, r.range(2, 5) * v), c, r.range(0.3, 0.5) * s, r.range(1, 1.6) * t, { a: 0.85, grav: 4, drag: 1.5, lit: 0.8, gain: 1.1, k: 0.7 });
+      K.puff(add(p, d, 0.3 * s), mul(d, r.range(2, 5) * v), c, r.range(0.3, 0.5) * s, r.range(0.8, 1.5) * t, { a: 0.8, grav: 5 * v * 0.5, drag: 1.5, lit: 0.8, gain: 1.1, k: 0.8 });
     }
     if (q.flat || s < 3) stain(K, e, c, 0.7 * s, { cell: C.puddle, a: 0.85 });
   },
@@ -170,19 +172,26 @@ export const LIQUID_FX = {
 
   pepper(K, e) {
     const r = e.r, s = e.s, from = e.body ? e.body.hand() : e.p, to = e.to || add(from, e.dir || (e.body ? e.body.fwd : K.view(from).f), 2 * s);
-    const L = dist(from, to) || 1, d = norm(sub(to, from)), c = e.c || color('#d8501c'), dur = e.dur || 0.7, fl = clamp(L / 10, 0.15, 0.5);
+    const L = dist(from, to) || 1, d = norm(sub(to, from)), c = e.c || color('#b0603a'), dur = e.dur || 0.6, fl = clamp(L / 10, 0.15, 0.5);
+    const haze = mix(c, color('#c8a080'), 0.5), grain = mul(c, 0.25);
+    // in a close shot the cloud stays thin enough to show the face behind it
+    const room = clamp(K.room(to) / (0.8 * s), 0.3, 1);
     K.run(dur, (t, dt, u, st) => {
       const head = clamp(t / fl), tail = clamp((t - dur * 0.7) / (dur * 0.3));
       if (head > tail) {
         const pts = []; for (let i = 0; i <= 8; i++) pts.push(mix(from, to, lerp(tail, head, i / 8)));
-        K.B.strip(pts, q => (0.02 + 0.14 * lerp(tail, head, q)) * s, 0.6, { color: c, gain: 1.6, style: STREAM, add: 0, k: 0.6, tile: 2 });
+        K.B.strip(pts, q => (0.015 + 0.1 * lerp(tail, head, q)) * s, 0.5, { color: c, gain: 1.3, style: STREAM, add: 0, k: 0.7, tile: 2 });
       }
       for (let i = 0, n = K.rate(st, 160, dt); i < n; i++) {
-        const g = K.shape(C.mote, from, mul(r.cone(d, 0.07), L / fl * r.range(0.8, 1.2)), r() < 0.5 ? c : mul(c, 0.4), r.range(0.025, 0.045) * s, fl * 1.3, { lit: 0.6, gain: 1.2, grav: 1, fout: 0.3 });
+        const g = K.shape(C.mote, from, mul(r.cone(d, 0.08), L / fl * r.range(0.8, 1.2)), r() < 0.5 ? c : grain, r.range(0.012, 0.025) * s, fl * 1.3, { lit: 0.7, gain: 1.1, grav: 1, fout: 0.3 });
         g.drag = 0.5;
       }
-      for (let i = 0, n = K.rate(st, 30, dt, 'm'); i < n; i++) K.puff(from, mul(r.cone(d, 0.1), L / fl), mix(c, color('#e8a060'), 0.4), 0.25 * s, fl * 1.6, { from: 0.2, a: 0.5, drag: 1.5, grav: -0.2, lit: 0.7 });
-      if (t > fl && !st.hit) { st.hit = true; K.cloud(to, [c, color('#e89050'), mul(c, 0.6)], 10, 0.4 * s, 1.5 * s, { a: 0.6, life: 1.3, lit: 0.7, push: 0.2 }); K.bits(C.crumb, to, [mul(c, 0.4), c], 20, 2.5, 0.02 * s, { spread: 3, life: 0.8 }); }
+      for (let i = 0, n = K.rate(st, 24, dt, 'm'); i < n; i++) K.puff(from, mul(r.cone(d, 0.1), L / fl), haze, 0.18 * s, fl * 1.5, { from: 0.2, a: 0.35 * (0.5 + 0.5 * room), drag: 1.5, grav: -0.2, lit: 0.8, cell: C.mist });
+      if (t > fl && !st.hit) {
+        st.hit = true;
+        K.cloud(to, [c, haze], 8, 0.3 * s * (0.5 + 0.5 * room), 1.3 * s, { a: 0.4 * (0.4 + 0.6 * room), life: 1.1, lit: 0.8, push: 0.15, dust: true });
+        K.bits(C.mote, to, [grain, c], 30, 2.2, 0.01 * s, { spread: 3, life: 0.9, grav: 3, drag: 2, land: 1 });
+      }
     });
   },
 };
