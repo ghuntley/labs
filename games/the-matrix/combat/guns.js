@@ -3,7 +3,9 @@ import { WEAPONS } from '../core/vocab.js';
 import { clamp, dist, dist2, norm, sub, madd, dot, len, yawTo, wrap } from '../core/util.js';
 import { TUNE, GUNS } from './tuning.js';
 import { live, isGun, gunOf, play, dirTo, surfaceOf, impactSfx, setState, clearSpot, authored } from './body.js';
-import { react, deathReact, hurtHero, perfectDodge, targetable } from './melee.js';
+import { eyeFrom, shields, strikePoint } from './cover.js';
+import { asked } from './touch.js';
+import { react, deathReact, noteBlow, hurtHero, perfectDodge, targetable } from './melee.js';
 
 const G = TUNE.gun;
 
@@ -80,12 +82,13 @@ export function currentSpread(c, a) {
   if (a.speed > 2) s *= WEAPONS[a.weapon]?.pellets ? 1.1 : G.moveSpreadMul;
   if (!a.grounded && f.state !== 'dive') s *= G.airSpreadMul;
   if (c.focusing) s *= G.focusSpreadMul;
+  if (f.shelter) s *= TUNE.cover.spreadMul;
   return s;
 }
 
 // Where the hero's shot goes: {o, d, target}
 export function aimSolution(c, a) {
-  const g = c.g, f = a.f, from = muzzle(a, f.hand || 0);
+  const g = c.g, f = a.f, from = f.shelter ? eyeFrom(a) : muzzle(a, f.hand || 0);
   const view = c.viewRay(a);
   const inp = f.input || g.input, dev = inp.device || 'keys', padLike = dev === 'touch' || dev === 'pad';
   const helped = padLike && (inp.assist ?? g.opts.assist ?? true);
@@ -96,13 +99,15 @@ export function aimSolution(c, a) {
   if (!target && a === g.player && g.auto) target = c.nearestVisible(a, G.assistRangeM) || null;
   if (!target && TUNE.on.autoTarget && assist > 0) {
     const cone = f.aiming ? (loose ? G.padAssistRad : G.aimAssistRad) * assist : (dev === 'touch' ? G.autoAssistRad * 1.6 : loose ? G.autoAssistRad : G.hipAssistRad) * Math.min(1.3, assist);
-    target = assistTarget(c, a, f.aiming ? view.o : a.chest, view.d, cone);
+    target = assistTarget(c, a, f.aiming ? view.o : f.shelter ? from : a.chest, view.d, cone);
     if (!target && !f.aiming && ((dev === 'touch' && helped) || c.enc?.spec.autoAim)) target = c.nearestVisible(a, 40);
   }
   if (!view.cam && !target && !f.aimDir) target = c.nearestVisible(a, G.assistRangeM);
   f.aimAt = target;
   if (target) {
     let p = target.f.state === 'down' ? [target.pos[0], target.pos[1] + 0.3, target.pos[2]] : target.chest;
+    // assisted fire on touch has no way to pick the head, so it goes there when a fight asks for headshots
+    if (dev === 'touch' && a === g.player && target.f.state !== 'down' && asked(c, 'headshot')) p = [target.pos[0], target.pos[1] + target.height * (target.crouch ? 0.68 : 1) - 0.14, target.pos[2]];
     if (f.aiming && !loose) {
       // keep the player's own point on the body when the ray already touches it
       const hit = rayBody(target, view.o, view.d, G.rangeM, 0.3);
@@ -120,7 +125,7 @@ export function aimSolution(c, a) {
 export function startReload(c, a) {
   const f = a.f, W = WEAPONS[a.weapon]; if (!isGun(a.weapon) || f.reload > 0 || f.ammo >= W.mag) return false;
   if (f.reserve <= 0) return false;
-  const H = gunOf(a.weapon); f.reload = f.reloadDur = H.reloadSec * (f.perks?.reload || 1);
+  const H = gunOf(a.weapon); f.reload = f.reloadDur = H.reloadSec * (f.perks?.reload || 1) * (f.shelter ? TUNE.cover.reloadMul : 1);
   if (!f.mv && f.state !== 'dive') reloadClip(a, f.reloadDur);
   c.sfx('reload', a); c.g.event('reload', { actor: a, weapon: a.weapon });
   return true;
@@ -150,7 +155,7 @@ export function updateTrigger(c, a, dt, pressed, held) {
     if (want && f.spin < 1) { f.aimHold = G.aimHoldSec; return; }
   }
   if (!want || f.cool > 0) { if (f.cool < 0) f.cool = Math.max(f.cool, -dt); return; }
-  const gap = 60 / W.rpm * (!W.auto && f.trigBuf <= 0 ? G.holdSemiMul * 0.8 : 1);
+  const gap = 60 / (W.rpm * (H.rateMul || 1)) * (!W.auto && f.trigBuf <= 0 ? G.holdSemiMul * 0.8 : 1);
   let n = 0;
   do { fireHero(c, a); f.cool += gap; n++; } while (f.cool <= 0 && f.ammo > 0 && n < 3 && W.auto);
   if (f.cool < 0) f.cool = 0;
@@ -163,13 +168,16 @@ export function fireHero(c, a) {
   const sol = aimSolution(c, a);
   if (f.state !== 'dive') a.yaw = Math.atan2(sol.d[0], sol.d[2]);
   f.hand = H.cls === 'dual' ? 1 - (f.hand || 0) : 0;
-  const from = muzzle(a, f.hand), d = norm(sub(sol.p, from));
+  let from = muzzle(a, f.hand);
+  if (f.shelter?.low) from[1] = Math.max(from[1], a.pos[1] + f.shelter.h + 0.15);   // clear the lip of the cover
+  const d = norm(sub(sol.p, from));
   // muzzle inside a wall: fire from the chest instead
-  const o = g.world.clear(a.chest, from) ? from : a.chest;
+  const chest = f.shelter ? [a.pos[0], Math.max(a.chest[1], from[1]), a.pos[2]] : a.chest;
+  const o = g.world.clear(chest, from) ? from : chest;
   f.ammo--; f.aimHold = G.aimHoldSec; f.shots = (f.shots || 0) + 1;
   a.aim = { yaw: Math.atan2(d[0], d[2]), pitch: Math.asin(clamp(d[1], -1, 1)), w: 1 };
   const spread = currentSpread(c, a) * (sol.target && !f.aiming && !W.pellets ? 0.6 : 1);
-  const pellets = W.pellets || 1, dmg = W.dmg * G.playerDmgMul * (f.perks?.gun || 1) / pellets;
+  const pellets = W.pellets || 1, dmg = W.dmg * G.playerDmgMul * (H.dmgMul || 1) * (f.perks?.gun || 1) / pellets;
   const slow = g.scale < 0.7 && !H.arc;
   shotFx(c, a, o, d, H, f.shots);
   const acc = new Map();
@@ -182,7 +190,7 @@ export function fireHero(c, a) {
   for (const [e, r] of acc) bulletHit(c, e, r.dmg, a, { ...r, weapon: w, dir: d });
   f.bloom = Math.min(H.bloomMaxRad, (f.bloom || 0) + H.bloomRad);
   if (a === g.player) { c.recoil(H.recoilRad * (f.aiming ? 1 : 0.5)); c.shake(a, H.shake); }
-  if (H.heavy && a.grounded && f.state === 'idle') f.kv = [-d[0] * 1.2, 0, -d[2] * 1.2];
+  if (H.heavy && a.grounded && f.state === 'idle' && !f.shelter) f.kv = [-d[0] * 1.2, 0, -d[2] * 1.2];
   if (f.state !== 'dive' && f.state !== 'slide' && (!W.auto || f.shots % 3 === 1 || !a.act)) fireAnim(a, w, 0.03);
   g.event('shot', { actor: a, weapon: w, pos: o, dir: d, hand: f.hand, target: sol.target });
   c.emitAttack(a, 'fire:' + w, sol.target, d);
@@ -234,12 +242,16 @@ export function bulletHit(c, e, dmg, src, r = {}) {
   if (ef.hero) {
     if (ef.inv > 0 || ef.cineInv) { if (ef.state === 'dodge' && src) perfectDodge(c, e, src); return 0; }
     const n = c.damage(e, dmg, src, { kind: 'bullet', weapon: r.weapon, dir, point });
-    if (n > 0 && e.alive && H.heavy && r.weapon === 'shotgun' && !ef.mv) hurtHero(c, e, src, { heavy: false, react: 'body', knock: 3 }, d2);
+    if (n > 0 && e.alive && H.heavy && r.weapon === 'shotgun' && !ef.mv && !ef.shelter) hurtHero(c, e, src, { heavy: false, react: 'body', knock: 3 }, d2);
     return n;
   }
   if (!ef.puppet && src && c.aiDodgeBullet(e, src, r)) return 0;
   let n = dmg; if (src && !src.f?.hero) n = c.allyScale(src, e, dmg * G.allyDmgMul);
-  else if (ef.arch && (ef.arch.bulletDodge || ef.arch.role === 'duelist' || ef.arch.noLaunch)) n *= ef.arch.noLaunch ? 0.8 : G.toughGunMul;
+  else if (ef.arch) {
+    if (ef.arch.bulletDodge || ef.arch.role === 'duelist' || ef.arch.noLaunch) n *= ef.arch.noLaunch ? 0.8 : G.toughGunMul;
+    else if (e.team === 'foe' && !H.spinUp && !H.arc && (ef.arch.role === 'gunner' || ef.arch.role === 'brawler')) n *= G.gruntGunMul;
+    if (ef.def?.gunTaken) n *= ef.def.gunTaken;
+  }
   const dealt = c.damage(e, n, src, { kind: H.arc ? 'shock' : 'bullet', weapon: r.weapon, head: !!r.head, dir, point, quiet: true });
   const hero = src === g.player;
   if (TUNE.on.blood && !c.nonlethal(e) && !H.arc) { if (c.throttle('blood' + e.uid, 0.08)) g.fx(H.heavy ? 'blood_mist' : 'blood', { pos: point, dir, scale: H.heavy ? 0.8 : 0.6 }); }
@@ -259,12 +271,15 @@ export function bulletHit(c, e, dmg, src, r = {}) {
   const m = { tier: H.heavy ? 'heavy' : 'light', knock: H.knockMps, react: H.heavy && r.weapon === 'shotgun' ? 'down' : 'shot', kind: H.arc ? 'arc' : 'shot', clip: r.weapon };
   if (!e.alive) { deathReact(c, e, src, r.head && !H.heavy ? { ...m, react: 'gut' } : m, d2); if (H.heavy && hero) c.hitStop(0.05, e); return dealt; }
   if (dealt <= 0 && !(e.hpFloor > 0)) return dealt;
+  noteBlow(c, e, src, m, d2);
   if (ef.pair && ef.state === 'held') return dealt;
   if (H.arc) { c.interrupt(e); setState(e, 'hurt', 1.2); play(e, 'electrocute'); return dealt; }
   // sustained fire should not stun-lock: flinch at intervals
   e.flinch = { dir: [...dir], k: H.heavy ? 1 : 0.5, seq: (e.flinch?.seq || 0) + 1 };
+  const trading = ef.arch?.role === 'gunner' && src?.f?.hero;
+  if (trading && !H.heavy && (ef.state === 'burst' || (ef.state === 'aim' && ef.st > ef.dur * 0.4))) return dealt;   // committed fire carries on
   if (H.heavy || (ef.flinchT || 0) <= 0) {
-    ef.flinchT = ef.arch?.role === 'gunner' ? 0.7 : 1.1;
+    ef.flinchT = trading ? TUNE.firefight.flinchGapSec : ef.arch?.role === 'gunner' ? 0.7 : 1.1;
     if (ef.arch?.bulletDodge || ef.arch?.boss) { if (H.heavy || g.rand() < 0.3) react(c, e, src, { ...m, react: 'shot' }, d2, dealt); }
     else react(c, e, src, m, d2, dealt);
   }
@@ -278,20 +293,29 @@ export function fireAt(c, a, t, o = {}) {
   let from = muzzle(a, f.hand); if (!g.world.clear(a.chest, from)) from = a.chest;
   const aimP = [t.pos[0], t.pos[1] + t.height * (t.crouch ? 0.5 : 0.68), t.pos[2]];
   let hit = o.hit;
+  const shielded = t.f?.shelter && shields(t, a.pos);
   if (hit === undefined) {
     let p = (f.acc ?? 0.4) * (t.f?.hero ? c.diff.accuracyMul * c.pressure : 1);
     const d = dist(a.pos, t.pos); p *= clamp(1.25 - d / 40, 0.45, 1.15);
-    if (t.speed > 5) p *= 0.65; if (t.crouch) p *= 0.8; if (c.focusing && t === g.player) p *= 0.8;
+    if (t.speed > 5) p *= G.sprintAccMul; else if (t.speed > 1.5 && t.f?.hero) p *= G.moveAccMul; if (t.crouch) p *= 0.8; if (c.focusing && t === g.player) p *= 0.8;
     if (t.f?.state === 'dive' || t.f?.state === 'slide') p *= 0.3;
+    if (shielded) p *= TUNE.cover.peekAccMul;
     hit = g.rand() < p;
     if (t === g.player && TUNE.on.firstShotMiss && (f.volley || 0) < 1) hit = false;
     if (t === g.player && TUNE.on.offscreenMercy && !c.onScreen(a) && g.difficulty < 2) hit = hit && g.rand() < 0.4;
   }
   f.volley = (f.volley || 0) + 1;
-  let to = aimP;
-  if (!hit) {
+  let to = aimP, cover = false;
+  // Aimed rounds lead a moving hero, so walking sideways helps without granting immunity. Turning back still slips them.
+  if (t.f?.hero && t.speed > 0.5 && t.vel && g.scale > 0.7) {
+    const fly = Math.min(0.6, dist(from, aimP) / G.foeBulletMps) * G.leadFrac;
+    to = [aimP[0] + t.vel[0] * fly, aimP[1], aimP[2] + t.vel[2] * fly];
+  }
+  const led = to;
+  if (shielded && (!t.f.shelter.peek || (!hit && g.rand() < 0.6))) { hit = false; cover = true; to = strikePoint(c, t, from); }
+  else if (!hit) {
     const d = dirTo(a.pos, t.pos), s = (g.rand() < 0.5 ? -1 : 1) * g.rand.range(0.55, 1.2);
-    to = [aimP[0] - d[2] * s, aimP[1] + g.rand.range(-0.5, 0.7), aimP[2] + d[0] * s];
+    to = [led[0] - d[2] * s, led[1] + g.rand.range(-0.5, 0.7), led[2] + d[0] * s];
   }
   const d = norm(sub(to, from));
   a.aim = { yaw: Math.atan2(d[0], d[2]), pitch: Math.asin(clamp(d[1], -1, 1)), w: 1 };
@@ -301,10 +325,10 @@ export function fireAt(c, a, t, o = {}) {
   const pellets = W.pellets ? 3 : 1;
   const base = W.dmg * (W.pellets ? 0.6 : 1) * (W.auto ? 0.75 : 1);
   if (t.f?.hero) {
-    const dmg = Math.min(base * G.foeDmgMul, 16) * (f.def.dmgMul || 1) * (o.mul || 1);
+    const dmg = Math.min(base * G.foeDmgMul * (H.foeMul || 1), 16) * (f.def.dmgMul || 1) * (o.mul || 1);
     for (let i = 0; i < pellets; i++) {
       const di = i ? spreadDir(g, d, 0.04) : d;
-      const b = c.fireBullet(from, madd(from, di, 10), { speed: G.foeBulletMps, hostile: a.team !== 'hero', src: a, team: a.team, dmg: dmg / pellets, weapon: w, live: true, target: t, miss: !hit });
+      const b = c.fireBullet(from, madd(from, di, 10), { speed: G.foeBulletMps, hostile: a.team !== 'hero', src: a, team: a.team, dmg: dmg / pellets, weapon: w, live: true, target: t, miss: !hit, aimed: hit, ...(cover ? { onCover: t } : {}) });
       if (g.scale < 0.7 && i === 0 && c.throttle('bslow', 0.3)) c.sfx('bullet_slow', b.pos, { vol: 0.7 });
     }
   } else {
@@ -350,8 +374,10 @@ function stepLive(c, b, d, step) {
         if (al <= step) { b.passed = true; b.near = off < G.nearMissM ? e : null; }
       }
       if (b.miss) continue;
+      // ducking behind cover while a round is in flight still saves you
+      if (e.f.shelter && !e.f.shelter.peek && al < Math.max(1.5, step + 0.6) && shields(e, b.from || b.src?.pos)) { b.miss = true; b.onCover = e; continue; }
     }
-    const r = rayBody(e, b.pos, d, far, e.f.hero ? G.playerHurtM : G.foeHurtM);
+    const r = rayBody(e, b.pos, d, far, e.f.hero ? (b.aimed && e === b.target && g.scale > 0.7 ? G.aimedHurtM : G.playerHurtM) : G.foeHurtM);
     if (r && r.t <= far) { far = r.t; who = e; hit = r; }
   }
   if (who) {
@@ -361,7 +387,11 @@ function stepLive(c, b, d, step) {
     else { bulletHit(c, who, n, src, { weapon: b.weapon, head: hit.head, dir: d, point: madd(b.pos, d, far) }); b.alive = false; return true; }
   }
   if (b.near) { nearMiss(c, b.near, b); b.near = null; }
-  if (wh) { surfaceHit(c, wh, d, b.dmg || 5); b.pos = wh.pos; b.alive = false; return true; }
+  if (wh) {
+    surfaceHit(c, wh, d, b.dmg || 5); b.pos = wh.pos; b.alive = false;
+    const h = b.onCover; if (h?.f?.shelter) { h.f.shelter.blocked++; c.addFocus(TUNE.cover.focusPerRound, h); if (h === g.player) c.count('sheltered'); g.event('coverHit', { actor: h, pos: wh.pos }); }
+    return true;
+  }
   return false;
 }
 
