@@ -11,10 +11,1395 @@
   },
   "costumes": {
    "usual": [
-    "shoes (leather:#2a1e18, rubber:#151210)",
-    "trousers (wool:#2c2e34)",
-    "shirt_in (shirt:#a9b3bd)",
-    "blazer (tweed:#5a4232, tweed:#5a4232, plastic:#1c1a18)"
+    "shoes (leather:#2a1e18, rubber:#141210)",
+    "trousers (wool:#2c2e34, leather:#1e1814, metal:#a09a90)",
+    "shirt_in (shirt:#a9b3bd, plastic:#dddddd)",
+    "blazer (tweed:#5a4232, tweed:#5a4232, plastic:#1c1a18, shirt:#a9b3bd)"
+   ],
+   "early": [
+    "shoes (leather:#2a1e18, rubber:#141210)",
+    "slacks (cotton:#3a3c44, leather:#1e1814, metal:#a09a90)",
+    "shirt (shirt:#7c8694, plastic:#dddddd)"
+   ],
+   "ward": [
+    "slippers (cotton:#8a98a4)",
+    "trousers (cotton:#9aaab6, leather:#1e1814, metal:#a09a90)",
+    "pyjama (cotton:#b8c6d0:#a4b4c2, plastic:#dddddd)"
+   ],
+   "future": [
+    "boots (leather:#2e3036, rubber:#121212)",
+    "future (tech:#4a4e58:#3a3e48, tech:#3a3e48, tech:#3a3e48)"
+   ]
+  },
+  "when": {
+   "early": "before he is given the brown jacket (chapters 1-5)",
+   "ward": "waking from hibernation, chapter 18",
+   "future": "self-fitting clothes with the displays off, from chapter 19"
+  }
+ },
+ "shi": {
+  "age": 47,
+  "sex": "male",
+  "height": 1.8,
+  "build": "burly",
+  "appearance": "Burly Beijing detective: broad square face, heavy brows, watchful eyes behind an easy grin, a heavy smoker.",
+  "hair": {
+   "style": "crew",
+   "colour": "#1a1614",
+   "stubble": 0.35
+  },
+  "costumes": {
+   "usual": [
+    "boots (leather:#2a201a, rubber:#121212)",
+    "slacks (canvas:#34363c, leather:#1e1814, metal:#a09a90)",
+    "tee_in (jersey:#5c5a52)",
+    "leather (hide:#3a2a20, hide:#3a2a20, gunmetal:#6a6660)"
+   ]
+  }
+ },
+ "beihai": {
+  "age": 38,
+  "sex": "male",
+  "height": 1.8,
+  "build": "upright, athletic",
+  "appearance": "Naval political officer: long composed face, high cheekbones, calm unreadable eyes.",
+  "hair": {
+   "style": "officer",
+   "colour": "#15110f"
+  },
+  "costumes": {
+   "usual": [
+    "shoes (leather:#121214, rubber:#141210)",
+    "trousers (suit:#232c3e, leather:#1e1814, metal:#a09a90)",
+    "spaceforce (suit:#232c3e, wool:#1a2030, metal:#d0d4d8)"
+   ],
+   "navy": [
+    "shoes (leather:#121214, rubber:#141210)",
+    "trousers (suit:#1c2230, leather:#1e1814, metal:#a09a90)",
+    "tie_in (shirt:#dcdcd8, plastic:#cccccc, silk:#15171c)",
+    "navy (suit:#1c2230, wool:#14161c, gold, shirt:#dcdcd8, wool:#8a2a2a)"
+   ],
+   "fleet": [
+    "boots (leather:#1a1c20, rubber:#121212)",
+    "fleet_hi (tech:$dye:#1c2028, tech:#1e2229, tech:$trim, lamp:$lamp, metal:#c8ccd0)"
+   ]
+  },
+  "when": {
+   "navy": "before the Space Force is founded (chapter 3)",
+   "usual": "Space Force, chapters 5-17",
+   "fleet": "Asian Fleet, from chapter 20"
+  }
+ },
+ "chang": {
+  "age": 58,
+  "sex": "male",
+  "height": 1.76,
+  "build": "m",
+  "appearance": "Seasoned general: broad square face, strong jaw, deep-set steady eyes, weathered skin.",
+  "hair": {
+   "style": "grey_crop",
+   "colour": "#45423f"
+  },
+  "costumes": {
+   "usual": [
+    "shoes (leather:#121214, rubber:#141210)",
+    "trousers (suit:#262e3c, leather:#1e1814, metal:#a09a90)",
+    "general (suit:#262e3c, wool:#5a2024, metal:#d0d4d8)"
+   ],
+   "army": [
+    "shoes (leather:#121214, rubber:#141210)",
+    "trousers (suit:#3c4636, leather:#1e1814, metal:#a09a90)",
+    "general (suit:#3c4636, wool:#8a6a2a, metal:#d0d4d8)"
+   ]
+  },
+  "when": {
+   "army": "chapter 3, before Space Force uniforms are issued"
+  }
+ },
+ "luoji2": {
+  "age": 45,
+  "sex": "male",
+  "height": 1.78,
+  "build": "gaunt",
+  "appearance": "The same man years on: gaunt, hollow-cheeked, bloodshot, with an unkempt beard and wild hair.",
+  "hair": {
+   "style": "shag",
+   "colour": "#1e1a17",
+   "beard": "b_full",
+   "stubble": 0.6
+  },
+  "costumes": {
+   "usual": [
+    "boots (leather:#2a2420, rubber:#121212)",
+    "worn_pants (canvas:#34322f, leather:#1e1814, metal:#a09a90)",
+    "rags (knit:#5a544a)",
+    "ragcoat (coat:#4a4640, canvas:#5c5246, plastic:#2a2622)"
+   ]
+  }
+ },
+ "say": {
+  "age": 57,
+  "sex": "female",
+  "height": 1.62,
+  "build": "small, upright",
+  "appearance": "UN Secretary-General: a small, poised Filipina stateswoman with warm brown skin and composed eyes.",
+  "hair": {
+   "style": "bun",
+   "colour": "#2a221e"
+  },
+  "costumes": {
+   "usual": [
+    "f_flats (leather:#2a1c1c, rubber:#141414)",
+    "f_skirt (suit:#4a2c36)",
+    "f_knit_in (silk:#d6cfc2, plastic:#dddddd)",
+    "f_suit (suit:#5a3440, suit:#5a3440, gold, shirt:#d6cfc2)",
+    "earrings (gloss:#e8e0d0)"
+   ]
+  }
+ },
+ "dongfang": {
+  "age": 28,
+  "sex": "female",
+  "height": 1.7,
+  "build": "slim, athletic",
+  "appearance": "Young starship captain: elegant oval face, fair skin, bright lively eyes, thick black hair.",
+  "hair": {
+   "style": "bob",
+   "colour": "#15110f"
+  },
+  "costumes": {
+   "usual": [
+    "f_boots (leather:#1a1c20, rubber:#121212)",
+    "f_fleet (tech:$dye:#1c2028, tech:#1e2229, tech:$trim, lamp:$lamp, metal:#c8ccd0)"
+   ]
+  }
+ },
+ "yan": {
+  "age": 28,
+  "sex": "female",
+  "height": 1.64,
+  "build": "slender",
+  "appearance": "An art graduate in her late twenties: soft oval face, clear dark eyes, long black hair, gentle manner.",
+  "hair": {
+   "style": "long",
+   "colour": "#17120f"
+  },
+  "costumes": {
+   "usual": [
+    "f_flats (leather:#2a2624, rubber:#141414)",
+    "f_trousers (cotton:#d8d6d0)",
+    "f_blouse_in (shirt:#e0ded8, plastic:#dddddd)",
+    "f_jacket (wool:#262a34, wool:#262a34, plastic:#1a1a1a, shirt:#e0ded8)"
+   ],
+   "dream": [
+    "f_boots (leather:#5a4a40, rubber:#141414)",
+    "f_trousers (wool:#8a8478)",
+    "f_knit_in (knit:#c8b89c, plastic:#dddddd)",
+    "f_coat (coat:#dcdad4, coat:#dcdad4, plastic:#b8b0a0)",
+    "f_scarf (knit:#a01c1c)"
+   ],
+   "fireside": [
+    "f_boots (leather:#5a4a40, rubber:#141414)",
+    "f_trousers (wool:#6a645c)",
+    "f_turtle (knit:#c4b49a, rib:#b8a88e)"
+   ],
+   "snow": [
+    "f_boots (leather:#3a302a, rubber:#141414)",
+    "f_trousers (wool:#cfcbc2)",
+    "f_knit_in (knit:#3a4050, plastic:#dddddd)",
+    "f_coat (coat:#8a7a68, coat:#8a7a68, plastic:#3a302a)"
+   ],
+   "end": [
+    "f_flats (leather:#cfc8b8, rubber:#141414)",
+    "f_dress (linen:#e2e0da, silk:#d8d4cc)"
+   ]
+  },
+  "when": {
+   "dream": "the imagined woman in the snow",
+   "fireside": "by the fire in 6.4",
+   "snow": "at the snowline, 9.4",
+   "end": "chapter 32, the meadow"
+  }
+ },
+ "ye": {
+  "age": 76,
+  "sex": "female",
+  "height": 1.58,
+  "build": "frail",
+  "appearance": "Frail retired astrophysicist in her seventies: thin lined face, white hair, serene eyes with old sorrow in them.",
+  "hair": {
+   "style": "crop_f",
+   "colour": "#a09e9a"
+  },
+  "costumes": {
+   "usual": [
+    "f_flats (leather:#1e1c1c, rubber:#141414)",
+    "f_trousers (wool:#34343a)",
+    "f_oldcoat (coat:#4c4e58, coat:#4c4e58, plastic:#22222a)"
+   ]
+  }
+ },
+ "breaker": {
+  "age": 42,
+  "sex": "male",
+  "height": 1.74,
+  "build": "skinny",
+  "appearance": "The Wallbreaker: skinny, pale, with heavy glasses, a bowler hat and a crumpled suit that hangs off him.",
+  "hair": {
+   "style": "under_hat",
+   "colour": "#2a2420"
+  },
+  "costumes": {
+   "usual": [
+    "shoes (leather:#1e1a18, rubber:#141210)",
+    "trousers (wool:#4e483e, leather:#1e1814, metal:#a09a90)",
+    "tie_in (shirt:#c8c4b8, plastic:#cccccc, silk:#4a3a3a)",
+    "suit_worn (wool:#4e483e, wool:#4e483e, plastic:#18181a, shirt:#c8c4b8)",
+    "bowler (coat:#232326, satin:#101012)",
+    "glasses_thick (gloss:#141210, thicklens)"
+   ]
+  }
+ },
+ "hines": {
+  "age": 52,
+  "sex": "male",
+  "height": 1.82,
+  "build": "m",
+  "appearance": "Refined English scientist and former statesman: long patrician face, high forehead, blue-grey eyes.",
+  "hair": {
+   "style": "statesman",
+   "colour": "#5e5246"
+  },
+  "costumes": {
+   "usual": [
+    "shoes (leather:#1e1a18, rubber:#141210)",
+    "trousers (stripe:#3a3e48, leather:#1e1814, metal:#a09a90)",
+    "tie_in (shirt:#d8dadc, plastic:#cccccc, silk:#2c3e5a)",
+    "suit (stripe:#3a3e48, stripe:#3a3e48, plastic:#18181a, shirt:#d8dadc)"
+   ]
+  }
+ },
+ "evans": {
+  "age": 55,
+  "sex": "male",
+  "height": 1.82,
+  "build": "m_lean",
+  "appearance": "Ascetic, fanatical heir: gaunt aristocratic face, intense pale eyes, sun-weathered skin.",
+  "hair": {
+   "style": "thin",
+   "colour": "#6a6058",
+   "stubble": 0.25
+  },
+  "costumes": {
+   "usual": [
+    "boots (leather:#1c1a1a, rubber:#121212)",
+    "trousers (wool:#2a2c30, leather:#1e1814, metal:#a09a90)",
+    "knit_in (knit:#3a3c40)",
+    "overcoat (coat:#2e3238, coat:#2e3238, plastic:#1a1a1a, shirt:#cccccc)"
+   ]
+  }
+ },
+ "allen": {
+  "age": 45,
+  "sex": "male",
+  "height": 1.78,
+  "build": "m_lean",
+  "appearance": "Careful research physicist with a narrow face, earnest hazel eyes and light freckles.",
+  "hair": {
+   "style": "parted",
+   "colour": "#4e3a2a"
+  },
+  "costumes": {
+   "usual": [
+    "shoes (leather:#3a2a20, rubber:#141210)",
+    "trousers (cotton:#4a4a50, leather:#1e1814, metal:#a09a90)",
+    "shirt_in (shirt:#8aa0b8, plastic:#cccccc, silk:#333333)",
+    "labcoat (cotton:#d8dadc, plastic:#2a4a8a, plastic:#cccccc)"
+   ],
+   "field": [
+    "boots (leather:#4a3a2a, rubber:#121212)",
+    "slacks (canvas:#5a5444, leather:#1e1814, metal:#a09a90)",
+    "shirt (shirt:#a8b4bc, plastic:#cccccc, silk:#333333)",
+    "jacket_open (canvas:#6a6450, rib:#6a6450, gunmetal)"
+   ]
+  },
+  "when": {
+   "field": "in the desert, 8.5"
+  }
+ },
+ "hines2": {
+  "age": 64,
+  "sex": "male",
+  "height": 1.8,
+  "build": "gaunt",
+  "appearance": "Hines broken by the years: ashen, hollow-cheeked, haunted eyes, grey stubble.",
+  "hair": {
+   "style": "unkempt",
+   "colour": "#6c6a66",
+   "stubble": 0.4
+  },
+  "costumes": {
+   "usual": [
+    "shoes (leather:#2a2420, rubber:#141210)",
+    "trousers (wool:#3a3632, leather:#1e1814, metal:#a09a90)",
+    "shirt_in (shirt:#9a968c, plastic:#cccccc, silk:#333333)",
+    "suit_worn (wool:#4e4840, wool:#4e4840, plastic:#222222, shirt:#9a968c)"
+   ]
+  }
+ },
+ "xiaoming": {
+  "age": 26,
+  "sex": "male",
+  "height": 1.76,
+  "build": "m",
+  "appearance": "Slick young hustler with a roundish face and quick lively eyes.",
+  "hair": {
+   "style": "quiff",
+   "colour": "#15110f"
+  },
+  "costumes": {
+   "usual": [
+    "sneakers (canvas:#b8b4ac, rubber:#dddddd)",
+    "jeans (denim:#34405a, leather:#1e1814, metal:#a09a90)",
+    "knit_in (jersey:#c8c4bc)",
+    "jacket_open (suede:#7a5a30, rib:#7a5a30, gunmetal)"
+   ]
+  }
+ },
+ "wu": {
+  "age": 38,
+  "sex": "male",
+  "height": 1.78,
+  "build": "m",
+  "appearance": "Earnest naval captain troubled by doubt: open rounded face, worried eyes.",
+  "hair": {
+   "style": "neat",
+   "colour": "#15110f"
+  },
+  "costumes": {
+   "usual": [
+    "shoes (leather:#121214, rubber:#141210)",
+    "trousers (suit:#232c3e, leather:#1e1814, metal:#a09a90)",
+    "spaceforce (suit:#232c3e, wool:#1a2030, metal:#d0d4d8)"
+   ],
+   "navy": [
+    "shoes (leather:#121214, rubber:#141210)",
+    "trousers (suit:#1c2230, leather:#1e1814, metal:#a09a90)",
+    "tie_in (shirt:#dcdcd8, plastic:#cccccc, silk:#15171c)",
+    "navy (suit:#1c2230, wool:#14161c, gold, shirt:#dcdcd8, wool:#8a2a2a)"
+   ],
+   "civil": [
+    "shoes (leather:#1e1a18, rubber:#141210)",
+    "trousers (wool:#3a3a40, leather:#1e1814, metal:#a09a90)",
+    "shirt_in (shirt:#b8bcc0, plastic:#cccccc, silk:#333333)",
+    "suit (wool:#4a4c52, wool:#4a4c52, plastic:#222222, shirt:#b8bcc0)"
+   ]
+  },
+  "when": {
+   "navy": "chapter 3",
+   "civil": "chapter 16, out of the service"
+  }
+ },
+ "keiko": {
+  "age": 43,
+  "sex": "female",
+  "height": 1.63,
+  "build": "f_lean",
+  "appearance": "Poised, reserved Japanese neuroscientist with a fine-boned oval face.",
+  "hair": {
+   "style": "bun_hi",
+   "colour": "#15110f"
+  },
+  "costumes": {
+   "usual": [
+    "f_flats (leather:#1c1a1a, rubber:#141414)",
+    "f_trousers (suit:#44484e)",
+    "f_blouse_in (shirt:#c8c8c4, plastic:#dddddd)",
+    "f_suit (suit:#4a5058, suit:#4a5058, plastic:#1a1a1a, shirt:#c8c8c4)"
+   ],
+   "kimono": [
+    "f_flats (leather:#2a2420, rubber:#141414)",
+    "f_robe (silk:#3a4058:#8a90a8, silk:#d8d4cc, satin:#8a6a48, silk:#e0dcd4)"
+   ]
+  },
+  "when": {
+   "kimono": "at home in the bamboo grove, 8.3"
+  }
+ },
+ "kent": {
+  "age": 55,
+  "sex": "male",
+  "height": 1.8,
+  "build": "m_lean",
+  "appearance": "Immaculate diplomatic liaison: lean angular face, thin lips, cool grey eyes.",
+  "hair": {
+   "style": "slick",
+   "colour": "#5a5048"
+  },
+  "costumes": {
+   "usual": [
+    "shoes (leather:#1e1a18, rubber:#141210)",
+    "trousers (stripe:#26282e, leather:#1e1814, metal:#a09a90)",
+    "tie_in (shirt:#e0e0e0, plastic:#cccccc, silk:#6a6e78)",
+    "suit (stripe:#26282e, stripe:#26282e, plastic:#18181a, shirt:#e0e0e0)"
+   ]
+  }
+ },
+ "diaz": {
+  "age": 52,
+  "sex": "male",
+  "height": 1.72,
+  "build": "short, stocky",
+  "appearance": "Stocky Venezuelan leader: dark brown skin, broad strong face, heavy jaw, stubborn eyes.",
+  "hair": {
+   "style": "crop",
+   "colour": "#1e1a18",
+   "stubble": 0.4
+  },
+  "costumes": {
+   "usual": [
+    "boots (leather:#1e1a16, rubber:#121212)",
+    "cargo (canvas:#4a4a36, leather:#1e1814, metal:#a09a90)",
+    "field (canvas:#55553a, canvas:#55553a, gunmetal)"
+   ],
+   "formal": [
+    "shoes (leather:#1e1a18, rubber:#141210)",
+    "trousers (suit:#2e3034, leather:#1e1814, metal:#a09a90)",
+    "tie_in (shirt:#d4d4d0, plastic:#cccccc, silk:#6a1e1e)",
+    "suit (suit:#2e3034, suit:#2e3034, plastic:#18181a, shirt:#d4d4d0)"
+   ]
+  },
+  "when": {
+   "formal": "at the United Nations, 7.1"
+  }
+ },
+ "commander": {
+  "age": 36,
+  "sex": "male",
+  "height": 1.82,
+  "build": "m_fit",
+  "appearance": "Youthful but authoritative fleet commander with clean, assured features.",
+  "hair": {
+   "style": "officer",
+   "colour": "#15110f"
+  },
+  "costumes": {
+   "usual": [
+    "boots (leather:#1a1c20, rubber:#121212)",
+    "fleet_hi (tech:$dye:#1c2028, tech:#1e2229, tech:$trim, lamp:$lamp, metal:#c8ccd0)"
+   ]
+  }
+ },
+ "emperor": {
+  "age": 50,
+  "sex": "male",
+  "height": 1.84,
+  "build": "m_bulk",
+  "appearance": "Stern ancient emperor: broad powerful face, heavy brow, imperious eyes, trimmed beard.",
+  "hair": {
+   "style": "under_hat",
+   "colour": "#15110f",
+   "beard": "b_sage"
+  },
+  "costumes": {
+   "usual": [
+    "slippers (satin:#141418)",
+    "imperial (satin:#1a1a20:#4a3c22, satin:#7a1c18, satin:#6a1a16, silk:#c8b898)",
+    "mian (satin:#121216, satin:#8a1c18, gold, gloss:#c8d8c8)"
+   ]
+  }
+ },
+ "guo": {
+  "age": 28,
+  "sex": "male",
+  "height": 1.78,
+  "build": "m",
+  "appearance": "Polite young police officer of the future with soft, earnest features.",
+  "hair": {
+   "style": "neat",
+   "colour": "#15110f"
+  },
+  "costumes": {
+   "usual": [
+    "boots (leather:#1a1c24, rubber:#121212)",
+    "police (tech:#2a4478:#1a2a4a, tech:#1a2a4a, metal, lamp:#60a0ff)"
+   ]
+  }
+ },
+ "miao": {
+  "age": 55,
+  "sex": "male",
+  "height": 1.76,
+  "build": "heavy",
+  "appearance": "Heavyset coal-mine owner: fleshy ruddy face, double chin, small shrewd eyes.",
+  "hair": {
+   "style": "thin",
+   "colour": "#221c18"
+  },
+  "costumes": {
+   "usual": [
+    "shoes (leather:#2a1a14, rubber:#141210)",
+    "slacks (wool:#2a2a2e, leather:#1e1814, metal:#a09a90)",
+    "shirt (shirt:#c8bca8, plastic:#cccccc, silk:#333333)",
+    "jacket_open (hide:#5a2a20, hide:#5a2a20, gold)"
+   ]
+  }
+ },
+ "ringier": {
+  "age": 52,
+  "sex": "male",
+  "height": 1.76,
+  "build": "m",
+  "appearance": "Enthusiastic astronomer: friendly roundish face, bushy brows, laugh lines.",
+  "hair": {
+   "style": "messy",
+   "colour": "#6e6256"
+  },
+  "costumes": {
+   "usual": [
+    "shoes (leather:#4a3020, rubber:#141210)",
+    "slacks (cotton:#5a5448, leather:#1e1814, metal:#a09a90)",
+    "shirt (shirt:#a8b8c8, plastic:#cccccc, silk:#333333)",
+    "cardigan (knit:#6a4636, rib:#5e3e30, plastic:#3a2a20)",
+    "glasses_wire (metal:#8a8070, lens)"
+   ]
+  }
+ },
+ "xiong": {
+  "age": 26,
+  "sex": "male",
+  "height": 1.74,
+  "build": "m",
+  "appearance": "Friendly young fellow patient in the reawakening ward.",
+  "hair": {
+   "style": "fringe",
+   "colour": "#15110f"
+  },
+  "costumes": {
+   "usual": [
+    "slippers (cotton:#8a98a4)",
+    "trousers (cotton:#9aaab6, leather:#1e1814, metal:#a09a90)",
+    "pyjama (cotton:#b8c6d0:#9aabba, plastic:#dddddd)"
+   ]
+  }
+ },
+ "oldding": {
+  "age": 83,
+  "sex": "male",
+  "height": 1.74,
+  "build": "m_old",
+  "appearance": "Ding Yi at 83: deeply lined lean face, wispy white hair, the same wry eyes, an empty pipe.",
+  "hair": {
+   "style": "wispy",
+   "colour": "#a8a6a2",
+   "beard": "b_short"
+  },
+  "costumes": {
+   "usual": [
+    "boots (leather:#1a1c20, rubber:#121212)",
+    "fleet (tech:$dye:#1c2028, tech:#1e2229, tech:$trim, lamp:$lamp, metal:#c8ccd0)",
+    "pipe (leather:#4a2a18, plastic:#151515)"
+   ]
+  }
+ },
+ "ding": {
+  "age": 42,
+  "sex": "male",
+  "height": 1.78,
+  "build": "m_lean",
+  "appearance": "Witty, unconventional physicist with a lean angular face and amused eyes.",
+  "hair": {
+   "style": "messy",
+   "colour": "#15110f",
+   "stubble": 0.2
+  },
+  "costumes": {
+   "usual": [
+    "shoes (leather:#3a2c24, rubber:#141210)",
+    "slacks (cotton:#4a4640, leather:#1e1814, metal:#a09a90)",
+    "workshirt (cotton:#6a7a8a, plastic:#cccccc, silk:#333333)"
+   ]
+  }
+ },
+ "tyler": {
+  "age": 58,
+  "sex": "male",
+  "height": 1.84,
+  "build": "tall, thin",
+  "appearance": "Tall, thin former defence secretary in square glasses.",
+  "hair": {
+   "style": "statesman",
+   "colour": "#8a8680"
+  },
+  "costumes": {
+   "usual": [
+    "shoes (leather:#1e1a18, rubber:#141210)",
+    "trousers (suit:#26304a, leather:#1e1814, metal:#a09a90)",
+    "tie_in (shirt:#d8d8d4, plastic:#cccccc, silk:#7a2a2a)",
+    "suit (suit:#26304a, suit:#26304a, plastic:#18181a, shirt:#d8d8d4)",
+    "glasses_sq (gunmetal:#55585c, lens)"
+   ]
+  }
+ },
+ "garanin": {
+  "age": 67,
+  "sex": "male",
+  "height": 1.84,
+  "build": "burly",
+  "appearance": "Burly Russian diplomat with a full white beard and ruddy cheeks.",
+  "hair": {
+   "style": "slick",
+   "colour": "#a8a6a2",
+   "beard": "b_trim",
+   "stubble": 0.4
+  },
+  "costumes": {
+   "usual": [
+    "shoes (leather:#1e1a18, rubber:#141210)",
+    "trousers (suit:#3a3430, leather:#1e1814, metal:#a09a90)",
+    "tie_in (shirt:#d8d8d4, plastic:#cccccc, silk:#5a2028)",
+    "double (suit:#3a3430, suit:#3a3430, plastic:#18181a, shirt:#d8d8d4)"
+   ]
+  }
+ },
+ "xizi": {
+  "age": 28,
+  "sex": "female",
+  "height": 1.66,
+  "build": "f_lean",
+  "appearance": "Gentle, earnest science officer.",
+  "hair": {
+   "style": "pony",
+   "colour": "#15110f"
+  },
+  "costumes": {
+   "usual": [
+    "f_boots (leather:#1a1c20, rubber:#121212)",
+    "f_fleet (tech:$dye:#1c2028, tech:#1e2229, tech:$trim, lamp:$lamp, metal:#c8ccd0)"
+   ]
+  }
+ },
+ "colonel": {
+  "age": 43,
+  "sex": "male",
+  "height": 1.84,
+  "build": "m_fit",
+  "appearance": "Practical European officer with a square jaw.",
+  "hair": {
+   "style": "buzz",
+   "colour": "#6a5038"
+  },
+  "costumes": {
+   "usual": [
+    "boots (leather:#1a1c20, rubber:#121212)",
+    "fleet_hi (tech:$dye:#1c2028, tech:#1e2229, tech:$trim, lamp:$lamp, metal:#c8ccd0)"
+   ]
+  }
+ },
+ "captain": {
+  "age": 44,
+  "sex": "male",
+  "height": 1.82,
+  "build": "m_fit",
+  "appearance": "Composed starship captain with a strong square face.",
+  "hair": {
+   "style": "officer",
+   "colour": "#221a15"
+  },
+  "costumes": {
+   "usual": [
+    "boots (leather:#1a1c20, rubber:#121212)",
+    "fleet_hi (tech:$dye:#1c2028, tech:#1e2229, tech:$trim, lamp:$lamp, metal:#c8ccd0)"
+   ]
+  }
+ },
+ "levine": {
+  "age": 42,
+  "sex": "male",
+  "height": 1.8,
+  "build": "m_lean",
+  "appearance": "Tense vice-captain with a narrow face and deep-set eyes.",
+  "hair": {
+   "style": "parted",
+   "colour": "#3a2c22"
+  },
+  "costumes": {
+   "usual": [
+    "boots (leather:#1a1c20, rubber:#121212)",
+    "fleet (tech:$dye:#1c2028, tech:#1e2229, tech:$trim, lamp:$lamp, metal:#c8ccd0)"
+   ]
+  }
+ },
+ "lanxi": {
+  "age": 42,
+  "sex": "male",
+  "height": 1.76,
+  "build": "m_lean",
+  "appearance": "Thoughtful military psychologist with soft features.",
+  "hair": {
+   "style": "neat",
+   "colour": "#15110f"
+  },
+  "costumes": {
+   "usual": [
+    "boots (leather:#1a1c20, rubber:#121212)",
+    "fleet (tech:$dye:#1c2028, tech:#1e2229, tech:$trim, lamp:$lamp, metal:#c8ccd0)"
+   ]
+  }
+ },
+ "zhang": {
+  "age": 62,
+  "sex": "male",
+  "height": 1.7,
+  "build": "m",
+  "appearance": "Retired Beijing factory worker with a plain, kind, weathered face.",
+  "hair": {
+   "style": "grey_crop",
+   "colour": "#6a6662"
+  },
+  "costumes": {
+   "usual": [
+    "shoes (leather:#222222, rubber:#141210)",
+    "trousers (cotton:#3a3c40, leather:#1e1814, metal:#a09a90)",
+    "bomber (cotton:#4a5a6a, rib:#3a4654, gunmetal)"
+   ]
+  }
+ },
+ "yang": {
+  "age": 66,
+  "sex": "male",
+  "height": 1.68,
+  "build": "m_old",
+  "appearance": "Retired schoolteacher, thin and pedantic.",
+  "hair": {
+   "style": "thin",
+   "colour": "#8a8884"
+  },
+  "costumes": {
+   "usual": [
+    "shoes (leather:#1e1a18, rubber:#141210)",
+    "trousers (wool:#4a4844, leather:#1e1814, metal:#a09a90)",
+    "shirt_in (shirt:#c8c4b8, plastic:#cccccc, silk:#333333)",
+    "vsweater (knit:#7a7060, rib:#7a7060)",
+    "glasses_wire (metal:#6a6050, lens)"
+   ]
+  }
+ },
+ "father": {
+  "age": 84,
+  "sex": "male",
+  "height": 1.72,
+  "build": "frail",
+  "appearance": "Frail old general on his deathbed, with lucid penetrating eyes.",
+  "hair": {
+   "style": "wispy",
+   "colour": "#a8a6a2"
+  },
+  "costumes": {
+   "usual": [
+    "slippers (cotton:#555a60)",
+    "trousers (cotton:#8a96a4, leather:#1e1814, metal:#a09a90)",
+    "pyjama (cotton:#b4bec8:#8a98a8, plastic:#dddddd)"
+   ]
+  }
+ },
+ "date": {
+  "age": 28,
+  "sex": "female",
+  "height": 1.68,
+  "build": "f_lean",
+  "appearance": "Breezy, stylish young woman.",
+  "hair": {
+   "style": "wavy",
+   "colour": "#2e201a"
+  },
+  "costumes": {
+   "usual": [
+    "f_boots (leather:#1a1a1a, rubber:#141414)",
+    "f_slim (denim:#2a2a30)",
+    "f_sweater (knit:#7a3040, rib:#7a3040)"
+   ]
+  }
+ },
+ "assassin": {
+  "age": 34,
+  "sex": "male",
+  "height": 1.8,
+  "build": "m_fit",
+  "appearance": "Classically handsome man with an unsettling calm.",
+  "hair": {
+   "style": "slick",
+   "colour": "#2a2420"
+  },
+  "costumes": {
+   "usual": [
+    "shoes (leather:#1e1a18, rubber:#141210)",
+    "trousers (suit:#22242a, leather:#1e1814, metal:#a09a90)",
+    "knit_in (knit:#1e1e22)",
+    "suit (suit:#2a2a2e, suit:#2a2a2e, plastic:#111111, knit:#1e1e22)"
+   ]
+  }
+ },
+ "collector": {
+  "age": 58,
+  "sex": "male",
+  "height": 1.7,
+  "build": "m",
+  "appearance": "Hale, genial collector of meteorites.",
+  "hair": {
+   "style": "crop",
+   "colour": "#4a4644"
+  },
+  "costumes": {
+   "usual": [
+    "slippers (cotton:#1e1e20)",
+    "trousers (cotton:#3a3a3a, leather:#1e1814, metal:#a09a90)",
+    "shirt_in (shirt:#c8c0b0, plastic:#cccccc, silk:#333333)",
+    "cardigan (knit:#3a4a5a, rib:#34424e, plastic:#222222)"
+   ]
+  }
+ },
+ "subject": {
+  "age": 30,
+  "sex": "male",
+  "height": 1.78,
+  "build": "m_lean",
+  "appearance": "Strained test subject with tired eyes and dishevelled hair.",
+  "hair": {
+   "style": "unkempt",
+   "colour": "#4a3a2c"
+  },
+  "costumes": {
+   "usual": [
+    "slippers (cotton:#777f88)",
+    "trousers (cotton:#8a96a4, leather:#1e1814, metal:#a09a90)",
+    "pyjama (cotton:#a8b4c0:#a0acb8, plastic:#dddddd)"
+   ]
+  }
+ },
+ "wen": {
+  "age": 62,
+  "sex": "male",
+  "height": 1.74,
+  "build": "m_lean",
+  "appearance": "Wandering ancient king, gaunt and filthy in tattered robes.",
+  "hair": {
+   "style": "topknot",
+   "colour": "#4a4642",
+   "beard": "b_scrag",
+   "stubble": 0.5
+  },
+  "costumes": {
+   "usual": [
+    "slippers (canvas:#3a322a)",
+    "robe_worn (canvas:#5a5048, canvas:#6a3a2a, canvas:#4a4036, linen:#8a8070)"
+   ]
+  }
+ },
+ "newton": {
+  "age": 48,
+  "sex": "male",
+  "height": 1.76,
+  "build": "m_heavy",
+  "appearance": "Plump savant in an eighteenth-century wig and frock coat.",
+  "hair": {
+   "style": "mane",
+   "colour": "#8a8078"
+  },
+  "costumes": {
+   "usual": [
+    "shoes (leather:#1e1a18, rubber:#141210)",
+    "breeches (wool:#3a3430, cotton:#c8c4bc)",
+    "frock (velvet:#4a2a2a, satin:#8a7448, gold, linen:#dcd8d0)"
+   ]
+  }
+ },
+ "mozi": {
+  "age": 50,
+  "sex": "male",
+  "height": 1.74,
+  "build": "m_lean",
+  "appearance": "Austere ancient philosopher in plain hemp.",
+  "hair": {
+   "style": "topknot",
+   "colour": "#2e2824",
+   "beard": "b_goat"
+  },
+  "costumes": {
+   "usual": [
+    "slippers (canvas:#4a4034)",
+    "robe (linen:#6e604a, linen:#3e342a, canvas:#4a3e30, linen:#a89c84)"
+   ]
+  }
+ },
+ "mozi2": {
+  "age": 48,
+  "sex": "male",
+  "height": 1.74,
+  "build": "m",
+  "appearance": "The Wallbreaker called Mozi: a calm, handsome psychiatrist.",
+  "hair": {
+   "style": "slick",
+   "colour": "#1e1a18"
+  },
+  "costumes": {
+   "usual": [
+    "shoes (leather:#1e1a18, rubber:#141210)",
+    "trousers (suit:#3c3a3a, leather:#1e1814, metal:#a09a90)",
+    "tie_in (shirt:#d0ccc4, plastic:#cccccc, silk:#3a4a44)",
+    "suit (suit:#3c3a3a, suit:#3c3a3a, plastic:#18181a, shirt:#d0ccc4)"
+   ]
+  }
+ },
+ "aristotle": {
+  "age": 60,
+  "sex": "male",
+  "height": 1.76,
+  "build": "m",
+  "appearance": "Classical philosopher with curly grey hair and beard.",
+  "hair": {
+   "style": "curly",
+   "colour": "#84807c",
+   "beard": "b_curl",
+   "stubble": 0.6
+  },
+  "costumes": {
+   "usual": [
+    "slippers (leather:#5a4030)",
+    "toga (linen:#c8bea8, linen:#a89c84, wool:#7a5a38)"
+   ]
+  }
+ },
+ "nurse": {
+  "age": 27,
+  "sex": "female",
+  "height": 1.66,
+  "build": "f",
+  "appearance": "Kind, cheerful nurse of the reawakening centre.",
+  "hair": {
+   "style": "bun_hi",
+   "colour": "#15110f"
+  },
+  "costumes": {
+   "usual": [
+    "f_shoes (leather:#c8ccd0, rubber:#141414)",
+    "f_slim (tech:#c4d0d4)",
+    "f_medic (screen:#d4dee2:#90c8c0, tech:#90c8c0, lamp:#90e0c0)"
+   ]
+  }
+ },
+ "jonathan": {
+  "age": 42,
+  "sex": "male",
+  "height": 1.82,
+  "build": "m",
+  "appearance": "Polished commissioner in a deliberately old-fashioned plain suit.",
+  "hair": {
+   "style": "parted",
+   "colour": "#7a6044"
+  },
+  "costumes": {
+   "usual": [
+    "shoes (leather:#1e1a18, rubber:#141210)",
+    "trousers (suit:#33363c, leather:#1e1814, metal:#a09a90)",
+    "tie_in (shirt:#d8d8d4, plastic:#cccccc, silk:#2a2e38)",
+    "suit (suit:#33363c, suit:#33363c, plastic:#18181a, shirt:#d8d8d4)"
+   ]
+  }
+ },
+ "zyan": {
+  "age": 45,
+  "sex": "male",
+  "height": 1.74,
+  "build": "m",
+  "appearance": "Sun-tanned villager of a desert settlement.",
+  "hair": {
+   "style": "crop",
+   "colour": "#221a15",
+   "stubble": 0.25
+  },
+  "costumes": {
+   "usual": [
+    "boots (leather:#4a3a2c, rubber:#121212)",
+    "cargo (canvas:#4a4640, leather:#1e1814, metal:#a09a90)",
+    "workshirt (canvas:#7a6a54, plastic:#cccccc, silk:#333333)"
+   ]
+  }
+ },
+ "mayor": {
+  "age": 52,
+  "sex": "male",
+  "height": 1.76,
+  "build": "m_lean",
+  "appearance": "Exhausted, thin mayor of a hibernator district, still wearing glasses.",
+  "hair": {
+   "style": "unkempt",
+   "colour": "#5a5654"
+  },
+  "costumes": {
+   "usual": [
+    "shoes (leather:#1e1a18, rubber:#141210)",
+    "trousers (wool:#3a3836, leather:#1e1814, metal:#a09a90)",
+    "shirt_in (shirt:#a8a49c, plastic:#cccccc, silk:#333333)",
+    "suit_worn (wool:#4a4644, wool:#4a4644, plastic:#222222, shirt:#a8a49c)",
+    "glasses (plastic:#1c1814, lens)"
+   ]
+  }
+ },
+ "director": {
+  "age": 52,
+  "sex": "female",
+  "height": 1.62,
+  "build": "f_full",
+  "appearance": "Firm neighbourhood committee director.",
+  "hair": {
+   "style": "shoulder",
+   "colour": "#2e2a28"
+  },
+  "costumes": {
+   "usual": [
+    "f_shoes (leather:#2a2624, rubber:#141414)",
+    "f_trousers (wool:#3a3a40)",
+    "f_knit_in (jersey:#b8b0a4, plastic:#dddddd)",
+    "f_cardigan (knit:#5a6a5a, rib:#526052, plastic:#333333)"
+   ]
+  }
+ },
+ "xia": {
+  "age": 6,
+  "sex": "female",
+  "height": 1.14,
+  "build": "child",
+  "appearance": "A small child with a bob and a fringe, plainly dressed.",
+  "hair": {
+   "style": "kid",
+   "colour": "#1a1512"
+  },
+  "costumes": {
+   "usual": [
+    "k_shoes (canvas:#8a4a44, rubber:#dddddd)",
+    "k_pants (cotton:#4a5470)",
+    "k_sweater (knit:#b8705e:#c8a890, rib:#a86454)"
+   ]
+  }
+ },
+ "officer1": {
+  "age": 40,
+  "sex": "male",
+  "height": 1.76,
+  "build": "m_fit",
+  "appearance": "Army officer.",
+  "hair": {
+   "style": "crew",
+   "colour": "#15110f"
+  },
+  "costumes": {
+   "usual": [
+    "shoes (leather:#121214, rubber:#141210)",
+    "trousers (suit:#232c3e, leather:#1e1814, metal:#a09a90)",
+    "spaceforce (suit:#232c3e, wool:#1a2030, metal:#d0d4d8)"
+   ],
+   "army": [
+    "shoes (leather:#1e1a18, rubber:#141210)",
+    "trousers (suit:#3c4636, leather:#1e1814, metal:#a09a90)",
+    "tie_in (shirt:#b8b49c, plastic:#cccccc, silk:#2a3024)",
+    "army (suit:#3c4636, wool:#6a5a2a, gold, shirt:#b8b49c, wool:#8a2a2a)"
+   ],
+   "fleet": [
+    "boots (leather:#1a1c20, rubber:#121212)",
+    "fleet (tech:$dye:#1c2028, tech:#1e2229, tech:$trim, lamp:$lamp, metal:#c8ccd0)"
+   ]
+  },
+  "when": {
+   "army": "chapter 3",
+   "fleet": "from chapter 18"
+  }
+ },
+ "officer2": {
+  "age": 35,
+  "sex": "female",
+  "height": 1.66,
+  "build": "f",
+  "appearance": "Air force officer.",
+  "hair": {
+   "style": "bun",
+   "colour": "#15110f"
+  },
+  "costumes": {
+   "usual": [
+    "f_flats (leather:#121214, rubber:#141414)",
+    "f_trousers (suit:#232c3e)",
+    "f_blouse_in (shirt:#c8ccd4, plastic:#dddddd)",
+    "f_uniform (suit:#232c3e, wool:#1a2030, metal:#d0d4d8, shirt:#c8ccd4, wool:#8a2a2a)"
+   ],
+   "air": [
+    "f_flats (leather:#121214, rubber:#141414)",
+    "f_trousers (suit:#3a4a64)",
+    "f_blouse_in (shirt:#b8c4d4, plastic:#dddddd)",
+    "f_uniform (suit:#3a4a64, wool:#2a3448, gold, shirt:#b8c4d4, wool:#8a2a2a)"
+   ],
+   "fleet": [
+    "f_boots (leather:#1a1c20, rubber:#121212)",
+    "f_fleet (tech:$dye:#1c2028, tech:#1e2229, tech:$trim, lamp:$lamp, metal:#c8ccd0)"
+   ]
+  },
+  "when": {
+   "air": "chapter 3",
+   "fleet": "from chapter 18"
+  }
+ },
+ "officer3": {
+  "age": 32,
+  "sex": "male",
+  "height": 1.8,
+  "build": "m_fit",
+  "appearance": "Fleet officer.",
+  "hair": {
+   "style": "coils",
+   "colour": "#15110f"
+  },
+  "costumes": {
+   "usual": [
+    "boots (leather:#1a1c20, rubber:#121212)",
+    "fleet (tech:$dye:#1c2028, tech:#1e2229, tech:$trim, lamp:$lamp, metal:#c8ccd0)"
+   ]
+  }
+ },
+ "crew": {
+  "age": 30,
+  "sex": "male",
+  "height": 1.78,
+  "build": "m_fit",
+  "appearance": "Young officer.",
+  "hair": {
+   "style": "crop",
+   "colour": "#15110f"
+  },
+  "costumes": {
+   "usual": [
+    "boots (leather:#1a1c20, rubber:#121212)",
+    "fleet (tech:$dye:#1c2028, tech:#1e2229, tech:$trim, lamp:$lamp, metal:#c8ccd0)"
+   ],
+   "navy": [
+    "shoes (leather:#121214, rubber:#141210)",
+    "trousers (suit:#1c2230, leather:#1e1814, metal:#a09a90)",
+    "tie_in (shirt:#dcdcd8, plastic:#cccccc, silk:#15171c)",
+    "navy (suit:#1c2230, wool:#14161c, gold, shirt:#dcdcd8, wool:#8a2a2a)"
+   ],
+   "force": [
+    "shoes (leather:#121214, rubber:#141210)",
+    "trousers (suit:#232c3e, leather:#1e1814, metal:#a09a90)",
+    "spaceforce (suit:#232c3e, wool:#1a2030, metal:#d0d4d8)"
+   ]
+  },
+  "when": {
+   "navy": "chapter 3",
+   "force": "chapters 5-17"
+  }
+ },
+ "delegate": {
+  "age": 52,
+  "sex": "male",
+  "height": 1.8,
+  "build": "m",
+  "appearance": "Sceptical diplomat.",
+  "hair": {
+   "style": "coils",
+   "colour": "#24201e"
+  },
+  "costumes": {
+   "usual": [
+    "shoes (leather:#1e1a18, rubber:#141210)",
+    "trousers (suit:#34303a, leather:#1e1814, metal:#a09a90)",
+    "tie_in (shirt:#d8d8d4, plastic:#cccccc, silk:#8a6a2a)",
+    "suit (suit:#34303a, suit:#34303a, plastic:#18181a, shirt:#d8d8d4)"
+   ]
+  }
+ },
+ "civ1": {
+  "age": 40,
+  "sex": "male",
+  "height": 1.76,
+  "build": "m",
+  "appearance": "Passer-by.",
+  "hair": {
+   "style": "crop",
+   "colour": "#15110f"
+  },
+  "costumes": {
+   "usual": [
+    "shoes (leather:#2a2420, rubber:#141210)",
+    "slacks (cotton:#3a3a3e, leather:#1e1814, metal:#a09a90)",
+    "bomber (cotton:#5a5048, rib:#5a5048, gunmetal)"
+   ],
+   "formal": [
+    "shoes (leather:#1e1a18, rubber:#141210)",
+    "trousers (suit:#2e3036, leather:#1e1814, metal:#a09a90)",
+    "tie_in (shirt:#d8d8d4, plastic:#cccccc, silk:#4a2a30)",
+    "suit (suit:#2e3036, suit:#2e3036, plastic:#18181a, shirt:#d8d8d4)"
+   ],
+   "future": [
+    "boots (leather:#3a3c44, rubber:#121212)",
+    "future (screen:#3a4a6a:#22283a, tech:#22283a, lamp:#80c8ff)"
+   ],
+   "village": [
+    "boots (leather:#3a3028, rubber:#121212)",
+    "cargo (canvas:#4a4640, leather:#1e1814, metal:#a09a90)",
+    "padded (canvas:#6a5e4c, rib:#6a5e4c, gunmetal)"
+   ]
+  },
+  "when": {
+   "formal": "assembly halls",
+   "future": "the cities of the future",
+   "village": "settlements after chapter 20"
+  }
+ },
+ "civ2": {
+  "age": 36,
+  "sex": "female",
+  "height": 1.64,
+  "build": "f",
+  "appearance": "Passer-by.",
+  "hair": {
+   "style": "shoulder",
+   "colour": "#15110f"
+  },
+  "costumes": {
+   "usual": [
+    "f_boots (leather:#2a2420, rubber:#141414)",
+    "f_slim (denim:#3a3e48)",
+    "f_sweater (knit:#6a5a6a, rib:#6a5a6a)"
+   ],
+   "formal": [
+    "f_flats (leather:#1c1a1a, rubber:#141414)",
+    "f_skirt (suit:#2e3238)",
+    "f_blouse_in (shirt:#c8c8c8, plastic:#dddddd)",
+    "f_suit (suit:#2e3238, suit:#2e3238, plastic:#1a1a1a, shirt:#d8d4cc)"
+   ],
+   "future": [
+    "f_boots (leather:#3a3c44, rubber:#121212)",
+    "f_future (screen:#5a3a5a:#2a2030, tech:#2a2030, lamp:#ffa0c0)"
+   ],
+   "village": [
+    "f_boots (leather:#3a3028, rubber:#141414)",
+    "f_trousers (canvas:#4a4640)",
+    "f_knit_in (knit:#8a8070, plastic:#dddddd)",
+    "f_cardigan (knit:#6a5a48, rib:#5e5040, plastic:#333333)"
+   ]
+  },
+  "when": {
+   "formal": "assembly halls",
+   "future": "the cities of the future",
+   "village": "settlements after chapter 20"
+  }
+ },
+ "civ3": {
+  "age": 50,
+  "sex": "male",
+  "height": 1.8,
+  "build": "m",
+  "appearance": "Passer-by.",
+  "hair": {
+   "style": "parted",
+   "colour": "#5a4a3a"
+  },
+  "costumes": {
+   "usual": [
+    "sneakers (canvas:#444444)",
+    "jeans (denim:#34405a, leather:#1e1814, metal:#a09a90)",
+    "knit_in (jersey:#888888)",
+    "jacket_open (cotton:#4a5a50, rib:#4a5a50, gunmetal)"
+   ],
+   "formal": [
+    "shoes (leather:#1e1a18, rubber:#141210)",
+    "trousers (suit:#3a3c40, leather:#1e1814, metal:#a09a90)",
+    "tie_in (shirt:#d8d8d4, plastic:#cccccc, silk:#2a3a5a)",
+    "suit (suit:#3a3c40, suit:#3a3c40, plastic:#18181a, shirt:#d8d8d4)"
+   ],
+   "future": [
+    "boots (leather:#3a3c44, rubber:#121212)",
+    "future2 (screen:#2a4a44:#1a2a28, tech:#1a2a28, lamp:#80ffc0)"
+   ],
+   "village": [
+    "boots (leather:#3a3028, rubber:#121212)",
+    "slacks (canvas:#44403a, leather:#1e1814, metal:#a09a90)",
+    "workshirt (canvas:#7a7060, plastic:#cccccc, silk:#333333)"
+   ]
+  },
+  "when": {
+   "formal": "assembly halls",
+   "future": "the cities of the future",
+   "village": "settlements after chapter 20"
+  }
+ },
+ "xizi_s": {
+  "age": 28,
+  "sex": "female",
+  "height": 1.66,
+  "build": "f_lean",
+  "appearance": "Gentle, earnest science officer. In a light pressure suit.",
+  "hair": {
+   "style": "none",
+   "colour": "#15110f"
+  },
+  "costumes": {
+   "usual": [
+    "f_eva (nylon:#c4c8cc, shell:#d4d6d8, shell:$trim, rubber:#4a4e56, lamp:$lamp, metal:#8a8e94)",
+    "helmet (shell:#d4d6d8, rubber:#5a5e66, visor, lamp:$lamp, rubber:#2a2c30, shell:$trim)",
+    "hood (jersey:#3a3e46)"
+   ]
+  }
+ },
+ "colonel_s": {
+  "age": 43,
+  "sex": "male",
+  "height": 1.84,
+  "build": "m_fit",
+  "appearance": "Practical European officer with a square jaw. In a light pressure suit.",
+  "hair": {
+   "style": "none",
+   "colour": "#6a5038"
+  },
+  "costumes": {
+   "usual": [
+    "eva (nylon:#c4c8cc, shell:#d4d6d8, shell:$trim, rubber:#4a4e56, lamp:$lamp, metal:#8a8e94)",
+    "helmet (shell:#d4d6d8, rubber:#5a5e66, visor, lamp:$lamp, rubber:#2a2c30, shell:$trim)",
+    "hood (jersey:#3a3e46)"
+   ]
+  }
+ },
+ "oldding_s": {
+  "age": 83,
+  "sex": "male",
+  "height": 1.74,
+  "build": "m_old",
+  "appearance": "Ding Yi at 83: deeply lined lean face, wispy white hair, the same wry eyes, an empty pipe. In a light pressure suit.",
+  "hair": {
+   "style": "none",
+   "colour": "#a8a6a2"
+  },
+  "costumes": {
+   "usual": [
+    "eva (nylon:#c4c8cc, shell:#d4d6d8, shell:$trim, rubber:#4a4e56, lamp:$lamp, metal:#8a8e94)",
+    "helmet (shell:#d4d6d8, rubber:#5a5e66, visor, lamp:$lamp, rubber:#2a2c30, shell:$trim)",
+    "hood (jersey:#3a3e46)"
+   ]
+  }
+ },
+ "eva": {
+  "age": 35,
+  "sex": "male",
+  "height": 1.8,
+  "build": "m",
+  "appearance": "A figure in a sealed pressure suit.",
+  "hair": {
+   "style": "none",
+   "colour": "#15110f"
+  },
+  "costumes": {
+   "usual": [
+    "eva (nylon:#c4c8cc, shell:#d4d6d8, shell:$trim, rubber:#4a4e56, lamp:$lamp, metal:#8a8e94)",
+    "helmet (shell:#d4d6d8, rubber:#5a5e66, glass:#1a2030, lamp:$lamp, rubber:#2a2c30, shell:$trim)"
    ]
   }
  }

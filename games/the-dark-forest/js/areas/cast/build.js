@@ -79,7 +79,16 @@ export function seating(K, form, head, k) {
 function onHead(S, it, hug) {
   const { K, form, k } = S, P = it.pos, out = new Float32Array(P.length), g = gridOf(K, '#head');
   for (let i = 0; i < P.length; i++) out[i] = P[i] * form.s + form.off[i % 3];
-  if (S.D && !it.rigid) {
+  if (S.D && it.eyes) {
+    // spectacles keep their shape and sit where this person's eyes are
+    const e = S.head.eyes, e0 = K.eyes0, sx = (e[0][0] - e[1][0]) / (e0[0][0] - e0[1][0]);
+    const d = [0, (e[0][1] + e[1][1] - e0[0][1] - e0[1][1]) / 2, (e[0][2] + e[1][2] - e0[0][2] - e0[1][2]) / 2];
+    for (let i = 0; i < P.length; i += 3) {
+      const front = Math.min(1, Math.max(0, (P[i + 2] - 0.03) / 0.07));
+      out[i] = (P[i] * (1 + (sx - 1) * 0.6)) * form.s + form.off[0];
+      out[i + 1] += d[1] * form.s * (0.4 + 0.6 * front); out[i + 2] += d[2] * form.s * front;
+    }
+  } else if (S.D && !it.rigid) {
     if (hug) {
       it.hugB ||= bindTo(g.all, P, 0.002, 0.5);
       S.full ||= Float32Array.from(S.head.d, v => v * form.s);
@@ -185,13 +194,15 @@ export function buildBody(S, items, tone, o) {
       for (let b = 0; b < B.n; b++) if (lay.lo[b] < ceil[b] && bit(it.hide, b)) ceil[b] = lay.lo[b];
     }
   }
+  let glass = null;
   for (const p of parts) {
     const { spec, it, lods, layer, P } = p;
     if (!it.head) for (let i = 0; i < P.length; i++) P[i] *= k;
     let N = normals(P, it.wl[0]);
     if (spec.inflate) { for (let i = 0; i < P.length; i++) P[i] += N[i] * spec.inflate; N = normals(P, it.wl[0]); }
     const M = spec.m.map(s => {
-      const m = cloth(s), f = K.fabric[m.f] || K.fabric.smooth, d1 = DYE[m.c] || 0, d2 = DYE[m.c2] || 0;
+      const m = cloth(s); if (m.k === 8) glass = m;
+      const f = K.fabric[m.f] || K.fabric.smooth, d1 = DYE[m.c] || 0, d2 = DYE[m.c2] || 0;
       return { ...m, a: d1 ? [255, 255, 255] : srgb(m.c), b: d2 ? [255, 255, 255] : srgb(m.c2), dye: d1 + d2 * 4, layer: f[0], tiles: it.uvm * k / (f[1] * m.sc), wear: Math.min(1, spec.wear ?? Math.max(m.w, (o.aged || 0) * (m.k === 3 ? 0.3 : 1))) };
     });
     put(it.src, P, N, it.uv, it.j, it.w, lods, (i, v, d) => {
@@ -208,7 +219,26 @@ export function buildBody(S, items, tone, o) {
   g.setAttribute('skinIndex', attr(J, 4)); g.setAttribute('skinWeight', attr(W, 4, true));
   g.setAttribute('aCol', attr(col, 4, true)); g.setAttribute('aCol2', attr(col2, 4, true)); g.setAttribute('aMat', attr(mat, 4, true));
   g.setAttribute('aTex', attr(tx, 4)); g.setAttribute('aFin', attr(fin, 4, true));
+  // clear glass is drawn apart, after everything solid
+  let lens = null;
+  if (glass) {
+    const L = [];
+    for (let l = 0; l < 3; l++) {
+      const t = idx[l], keep = []; for (let i = 0; i < t.length; i += 3) { if (tx[t[i] * 4 + 2] === 8) { if (l === from) L.push(t[i], t[i + 1], t[i + 2]); } else keep.push(t[i], t[i + 1], t[i + 2]); }
+      idx[l] = Uint32Array.from(keep);
+    }
+    if (L.length) {
+      const map = new Map(), P = [], N = [], j = [], w = [];
+      const I = L.map(i => { if (!map.has(i)) { map.set(i, map.size); P.push(pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2]); N.push(nor[i * 3], nor[i * 3 + 1], nor[i * 3 + 2]); for (let a = 0; a < 4; a++) { j.push(J[i * 4 + a]); w.push(W[i * 4 + a]); } } return map.get(i); });
+      const lg = new THREE.BufferGeometry();
+      lg.setAttribute('position', attr(Float32Array.from(P), 3)); lg.setAttribute('normal', attr(Float32Array.from(N), 3));
+      lg.setAttribute('skinIndex', attr(Uint8Array.from(j), 4)); lg.setAttribute('skinWeight', attr(Uint8Array.from(w), 4, true));
+      lg.setIndex(I); lg.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 1, 0), 3);
+      lens = { geo: lg, color: glass.c, opacity: glass.o };
+    }
+  }
   const part = compact(g, idx, from);
+  part.lens = lens;
   part.maps = arrayTex(data, n, layers.length + 1, false);
   part.neck = covered ? neck : null; part.neckKey = covered ? parts.filter(p => p.it.nhide).map(p => p.it.name).join('+') : '';
   return part;
@@ -324,7 +354,7 @@ export function buildHair(S, list, o) {
       H[d] = it.att[i * 4]; H[d + 1] = it.att[i * 4 + 1]; H[d + 2] = card ? 255 : it.beard ? 128 : 0; H[d + 3] = it.att[i * 4 + 3];
       let hang = 0;
       if (it.hang) hang = Math.min(1, Math.max(0, (y0 - it.pos[i * 3 + 1]) / (y0 - y1)));
-      const sw = it.beard ? 0 : it.hang ? hang : (card ? Math.max(0, it.att[i * 4] / 255 - 0.6) * 2.5 * sway : 0);
+      const sw = it.beard ? 0 : it.hang ? hang * (it.sway ?? 1) : (card ? Math.max(0, it.att[i * 4] / 255 - 0.6) * 2.5 * sway : 0);
       M[d] = Math.min(255, sw * 255); M[d + 1] = it.beard ? 255 : 0;
       // hair lying on the shoulders stays with them when the head turns
       const c = it.hang ? Math.round(Math.min(1, Math.max(0, (0.2 - it.pos[i * 3 + 1]) / 0.12)) * (it.chest ?? 0.7) * 255) : 0;

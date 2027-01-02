@@ -1,7 +1,7 @@
 """Textures every face shares."""
 import numpy as np, cv2
 from geo import *
-import skin, lashes, model, lids
+import skin, lashes, model, lids, detail
 from skin import blur, blob
 
 
@@ -18,6 +18,7 @@ def head_masks():
     water = np.exp(-(F['dlo'] / 0.0014) ** 2) * 0.8
     tzone = np.clip(0.9 * C['z_nose'] + 0.5 * blob(P, [0, 0.29, 0.13], [0.008, 0.02, 0.03]) + 0.6 * C['z_fore'] + 0.4 * C['z_chin'] + 0.3 * blob(P, [0.045, 0.285, 0.105], [0.015, 0.01, 0.04]), 0, 1)
     rough = 0.56 - 0.12 * tzone - 0.16 * lips + 0.03 * C['z_under'] + 0.015 * C['sn'][3] + 0.015 * C['sn'][5]
+    rough = rough - 0.01 + detail.donor(1024)['rough'] * 0.4 * (1 - lips)
     rough = lerp(rough, 0.22, np.maximum(water, F['socket']))
     sss = np.clip(0.5 * F['ears'] + 0.6 * F['nose'] + 0.5 * lips + 0.4 * C['z_cheek'], 0, 1)
     thin = skin.thin_skin()
@@ -26,10 +27,10 @@ def head_masks():
 
 
 def build():
-    save_img(small(head_masks()), 'kit/mask.webp', 92)
+    save_img(small(head_masks(), 1024), 'kit/mask.webp', 88)
     save_img(small(np.stack(skin.wrinkle_canvas(), -1)), 'kit/wrinkle.webp', 85)
-    save_img(skin.pore_tile()[..., :3], 'kit/pores.webp', 90)
+    save_img(detail.pore_tile(), 'kit/pores.webp', 90)
     # one atlas: eye on the left, mouth on the right, lashes beneath
     lash = lashes.texture()[:384]
     lash = np.repeat(cv2.resize(lash.astype(np.float32), (1024, 256), interpolation=cv2.INTER_AREA)[..., None], 3, -1)
-    save_img(np.concatenate([np.concatenate([skin.eye_tex(), skin.mouth_tex()], 1), lash], 0), 'kit/face.webp', 90)
+    save_img(np.concatenate([np.concatenate([detail.eye_tex(), skin.mouth_tex()], 1), lash], 0), 'kit/face.webp', 90)

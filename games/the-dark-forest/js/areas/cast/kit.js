@@ -153,7 +153,7 @@ export function decodeHair(pk, name, tiles) {
       }
     }
     for (let k = 0; k < K - 1; k++) for (let j = 0; j < C - 1; j++) { const e = o + k * C + j; idx.set([e, e + 1, e + C + 1, e, e + C + 1, e + C], io); io += 6; }
-    spans.push([start, io, ((c * 0.6180339887) % 1) + hdr[h + 3] * 0.15]);
+    spans.push([start, io, pk.solid ? (hdr[h + 3] ? 0.2 + ((c * 0.6180339887) % 1) * 0.8 + hdr[h + 3] * 0.12 : 0) : ((c * 0.6180339887) % 1) + hdr[h + 3] * 0.15]);
     o += K * C; p0 += K;
   }
   const sorted = spans.map(s => s[2]).sort((a, b) => a - b);
@@ -163,7 +163,7 @@ export function decodeHair(pk, name, tiles) {
     for (const s of kept) { out.set(idx.subarray(s[0], s[1]), q); q += s[1] - s[0]; }
     return out;
   };
-  const keep = pk.keep || (ns ? [0.4, 0.1] : [0.55, 0.3]);
+  const keep = pk.keep || (pk.solid ? [0.55, 0.3] : ns ? [0.4, 0.1] : [0.55, 0.3]);
   return { ...pk, v: null, name, n: nv, pos, nor, tan, uv, att, root, lods: [idx, lod(keep[0], 1), lod(keep[1], 2)] };
 }
 

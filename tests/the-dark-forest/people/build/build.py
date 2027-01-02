@@ -29,7 +29,7 @@ def raw_bake(p, force=False):
     """The portrait baked into head UVs, cached."""
     import portrait
     o = bake_opts(p); src = o.get('src', p['name'])
-    key = zlib.crc32((repr(o) + str(os.path.getmtime(f'{WORK}/fit/{src}.npz')) + open(os.path.join(HERE, 'portrait.py')).read()).encode())
+    key = zlib.crc32((repr(o) + str(os.path.getmtime(f'{WORK}/fit/{src}.npz')) + open(os.path.join(HERE, 'portrait.py')).read() + 'd1').encode())
     f = f'{CACHE}/bake_{p["name"]}_{key}.npz'
     if os.path.exists(f) and not force:
         z = np.load(f); return {k: z[k] for k in z.files}
@@ -43,8 +43,8 @@ def child_skin(p):
     """Painted, never photographed."""
     import skin
     alb, tone = skin.albedo(p['name'], p.get('tone', '#d8b49a'), True, 0.0, kid=True)
-    b = skin.front_to_uv(skin.brow_strip(thick=0.8, arch=0.6, length=0.85, density=0.6, lift=0.002, seed=7), box=skin.BROW_BOX)
-    alb = lerp(alb, hexc(p['hc']) * 1.6 + alb * 0.2, (np.clip(b, 0, 1) * 0.75)[..., None])
+    b = skin.front_to_uv(skin.brow_strip(thick=0.9, arch=0.5, length=0.8, density=0.55, lift=0.003, seed=7), box=skin.BROW_BOX)
+    alb = lerp(alb, hexc(p['hc']) * 1.6 + alb * 0.2, (np.clip(b, 0, 1) * 0.6)[..., None])
     return alb, tone
 
 
@@ -62,13 +62,15 @@ def finish_skin(p, alb, tone):
         col = lerp(col, lerp(col * 0.5, hc + 0.006, 0.85), m[..., None])
     stub = p.get('stubble', 0)
     if stub:
-        full, goat, mus = skin.beard_fields(F['P'].astype(float) + (C['nz'][4] * 0.006)[..., None] * [0, 1, 0], F, C['lips'])
+        import beard
+        P = F['P'].astype(float); e = beard.cheek_line(P, 0.004) + C['nz'][3] * 0.012
+        full = ss(-0.004, 0.022, e) * (1 - np.clip(skin.blur(C['lips'], 3) * 1.8, 0, 1)) * (1 - F['inside']) * (1 - F['ears'])
         st = np.maximum(skin.strand_noise(n, 4, 3, 0.6, -0.3), skin.strand_noise(n, 5, 4, 0.5, 0.2))
         bc = to_lin(hexc(p.get('bc', p['hc'])))
-        m = np.clip(full * stub * (0.55 + 0.6 * st), 0, 1)
+        m = np.clip(full * stub * (0.6 + 0.5 * st), 0, 1)
         if p.get('carry'):  # only where the photograph's own beard runs out
             th = np.arctan2(np.abs(F['P'][..., 0]), F['P'][..., 2] - 0.02)
-            m = m * np.maximum(ss(0.6, 1.0, th), ss(0.2, 0.175, F['P'][..., 1]))
+            m = m * np.maximum(ss(0.7, 1.15, th), ss(0.205, 0.18, F['P'][..., 1]))
         col = lerp(col, lerp(col * np.array([0.55, 0.54, 0.56]), bc + 0.008, 0.7), m[..., None])
     if p.get('grime'):
         g = ss(0.3, 1.8, C['sn'][0] * 0.6 + C['sn'][2] * 0.6) * p['grime'] * (1 - F['inside'])
@@ -99,19 +101,24 @@ def person(name, force=False):
         meta = json.load(open(f'{CACHE}/meta_{src}.json'))
     else:
         if q.get('shape', {}).get('child'):
-            alb, tone = child_skin(q); nrm = None; iris = hexc('#3a2416')
+            alb, tone = child_skin(q); nrm = None; iris = '#3a2416'
         else:
             r = raw_bake(q, force); alb, tone, nrm, iris = r['alb'] / 255, r['tone'], r['nrm'], hexof(r['iris'])
         alb = finish_skin(q, alb, tone)
-        size, qual = [(1024, 86), (1024, 80), (768, 80), (512, 78)][t]
-        save_img(alb, f'{name}.webp', qual, size if size != 1024 else None)
+        size, qual = [(2048, 84), (1024, 84), (768, 80), (512, 78)][t]
+        if nrm is not None and t < 3:
+            import detail
+            o = bake_opts(q); ns = [2048, 1024, 512][t]
+            a2, nrm = detail.enrich(alb, nrm / 255, o['age'], q['fem'], max(ns, 1024), o.get('pores', 1.0), o.get('lines', 1.0), bool(zlib.crc32(name.encode()) & 1))
+            alb = a2
+        save_img(alb, f'{name}.webp', qual, size if size != alb.shape[0] else None)
         meta = dict(tone=r4(tone, 3), iris=q.get('eyes', iris))
         if nrm is not None and t < 3:
-            ns = [1024, 768, 512][t]
-            save_img(nrm, f'n/{name}.webp', 78 if t == 0 else 72, ns if ns != 1024 else None); meta['nrm'] = f'n/{name}.webp'
+            save_img(nrm, f'n/{name}.webp', [70, 72, 72][t], ns if ns != nrm.shape[0] else None); meta['nrm'] = f'n/{name}.webp'
         json.dump(meta, open(f'{CACHE}/meta_{name}.json', 'w'))
     pk.meta.update(meta)
     if 'eyes' in p: pk.meta['iris'] = p['eyes']
+    if q['age'] > 40 and 'age' not in (p.get('skinp') or {}): pk.meta['skinp'] = {**(p.get('skinp') or {}), 'age': round(min(1, (q['age'] - 40) / 40) * 0.6, 2)}
     pk.save(f'{name}.bin')
 
 

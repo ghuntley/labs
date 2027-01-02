@@ -23,7 +23,8 @@ export const CLOTH = {
   satin: { f: 'satin', r: 0.38, s: 0.8 },
   silk: { f: 'satin', r: 0.34, s: 0.7 },
   velvet: { f: 'satin', r: 0.9, s: 1 },
-  leather: { f: 'leather', r: 0.48, k: 1, w: 0.2 },
+  leather: { f: 'leather', r: 0.56, k: 1, w: 0.15 },
+  hide: { f: 'leather', r: 0.66, k: 1, w: 0.2, sc: 1.5 },
   suede: { f: 'leather', r: 0.75, s: 0.4, k: 1, w: 0.2 },
   rubber: { f: 'smooth', r: 0.62, k: 2 },
   plastic: { f: 'smooth', r: 0.36, k: 2 },
@@ -35,6 +36,9 @@ export const CLOTH = {
   lamp: { f: 'smooth', r: 0.4, k: 5 },
   screen: { f: 'jersey', r: 0.6, s: 0.4, k: 6, sc: 0.7 },
   glass: { f: 'smooth', r: 0.08, m: 0.6, k: 7, c: '#101820' },
+  lens: { f: 'smooth', r: 0.05, k: 8, c: '#8090a0', o: 0.1 },
+  thicklens: { f: 'smooth', r: 0.05, k: 8, c: '#a0b0b8', o: 0.22 },
+  visor: { f: 'smooth', r: 0.05, k: 8, c: '#6080a0', o: 0.1 },
 };
 // Colours the game supplies: $dye, $trim and $lamp come from the wearer's fleet.
 export function cloth(spec) {
