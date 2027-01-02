@@ -140,9 +140,9 @@ export const HELD = list(`knife revolver shotgun cane syringe postcard wallet ke
 
 // ---------------------------------------------------------------- effects
 export const FX = list(`ripple pulse shockwave spiral burst sparks dust debris rubble splinters glassShatter glassDust splash droplets steamPuff
-  muzzle smokePuff embers flash memoryFlash imprint alienGlimpsed alienDeath crumble riseDust impact tuneHit tuneShieldHit`);
+  muzzle smokePuff embers flash memoryFlash imprint alienGlimpsed alienDeath crumble riseDust impact tuneHit tuneShieldHit explosion arc grit tuneFail paper`);
 export const EMITTERS = list(`steam smoke mist motes rain drips fire embersRise bubbles caustics sparksLoop spiralAura tuneAura haze ash
-  seaSpray dustFall`);
+  seaSpray dustFall pour cigarette`);
 
 // ---------------------------------------------------------------- sound
 export const MUSIC = list(`title dread mystery noir sorrow tension chase wonder tuning underworld investigation romance memory revelation
@@ -155,4 +155,5 @@ export const SFX = list(`step stepWood stepTile stepMetal stepWater stepGravel d
   glassBreak glassDust woodBreak brickHit crowbar splash drip pour waterRush wave
   gunshot punch stab whoosh thud bodyFall gasp click hiss alienSqueal alienClick inject paper page keys coins latch
   carStart carDoor brakes horn trainPass trainStop trainDoor projector slide radioOn buzzer thunder wind
-  uiMove uiOk uiBack clue found heartbeat sting whooshMemory fireIgnite`);
+  uiMove uiOk uiBack clue found heartbeat sting whooshMemory fireIgnite
+  stepSoft land cloth phoneHang phoneDial unlock shopBell cellDoor drawer suitcase cup scribble squeak whistle match tear beads applause cameraFlash settle debris bellToll impact riser tuneHover knife breath splashBig slosh oar trainHorn clockStart clockTickBig bucket deskBell transform beat beatAcc`);
