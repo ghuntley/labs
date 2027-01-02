@@ -56,6 +56,7 @@ const cousin = scene('cousin', 'Major who?', 16, [1056, 1095], 'bridge', async g
 });
 
 const plea = scene('plea', 'Hurry, Daddy', 17, [1095, 1104], 'car', async g => {
+  g.music('tension');
   const { vespa, dot } = car(g); vespa.hold('phone'); flak(g, 0.7);
   await g.cut(async () => { jolt(g, 0.7); await g.talk('plea', { cover: cabin(g, 'est') }); dot.do('facepalm'); jolt(g, 0.8); await g.wait(1); });
 });

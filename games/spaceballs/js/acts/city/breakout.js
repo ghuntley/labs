@@ -62,7 +62,7 @@ const dive = scene('dive', 'Everybody dive!', 57, [3712, 3728], 'innerhall', asy
   await g.play('run', { text: 'Run for it!', path: [[0, 12], [0, 40], [0, 70]], style: 'escape', crew: rest, speed: 7, width: 1.8, obstacles: 7, label: 'Blast door', onK: (g, s, k) => { g.prop('blast').set('open', 1 - k * 0.45); } });
   fire();
   const B = g.prop('blast');
-  await g.chat('door', { upto: 2, turn: false, cover: (a, L) => { if (L.id !== 'door.1') return false; g.cam.shot({ pos: [1, 1.8, 68], at: [0, 1.5, 80], fov: 50 }); B.tween({ open: 0.4 }, 1.5); g.sfx('gears'); return true; } });
+  await g.chat('door', { upto: 2, turn: false, cover: (a, L) => { if (L.id !== 'door.1') return false; g.cam.shot({ pos: [1, 1.8, 72], at: [0, 1.5, 80], fov: 50 }); B.tween({ open: 0.4 }, 1.5); g.sfx('gears'); return true; } });
   g.cam.shot({ pos: [2, 1.2, 86], at: [0, 1, 76], fov: 55 });
   await g.act('Dive!', null, { kind: 'tap', quiet: false });
   await g.cut(() => g.talk('door', { after: 2, dive: async () => {
