@@ -50,3 +50,32 @@ test('groomed leads have whole locks that sit on the head', async () => {
     }
   }
 });
+
+test('every mood in the script has body language', async () => {
+  const M = await import('../../games/cryptonomicon/js/gfx/cast/acting.js');
+  const { CHAPTERS } = await import('../../games/cryptonomicon/core/story.js');
+  const { packCues } = await import('../../games/cryptonomicon/core/voice.js');
+  const pk = pack('ext/cast/act.bin'), C = M.readActs(pk);
+  assert.deepEqual(pk.meta.bones, pack('anim.bin').meta.bones);
+  for (const ch of CHAPTERS) for (const c of packCues(ch.id)) if (c.kind === 'line') assert.ok(M.MANNER[c.mood], `${c.mood} in ${ch.id}`);
+  const names = [...Object.values(M.SAY).flat(), ...Object.values(M.HEAR).flat(), ...M.STAND, ...M.FIDGET, 'laugh', 'laugh2', 'shrug', 'nod', 'nod2', 'deny', 'deny2',
+    ...Object.values(M.POSTURE).flatMap(p => [...p.rest, ...p.say, p.think, p.fret])];
+  for (const n of names) for (const f of [0, 1]) assert.ok(M.clipFor(n, f, C), n);
+  for (const [n, c] of Object.entries(C)) {
+    assert.ok(c.n > 1 && (c.o + c.n) * 104 <= c.Q.length, n);
+    for (const t of c.at || []) assert.ok(t >= 0 && t <= c.d, n);
+    const y = c.H[c.o * 3 + 1]; assert.ok(c.seat ? y < 0.8 : y > 0.85 && y < 1.1, `${n} ${y}`);
+  }
+  const kit = { sample: (c, t, o) => { o.q.fill(c.o); }, copy: (d, s) => { d.q.set(s.q); }, blend: () => {} };
+  const a = { name: 'Avi', look: {}, def: {}, line: null, heard: null }, act = new M.Acting(a, kit, C), out = { q: new Float32Array(104), h: new Float32Array(3) };
+  act.update(0.1, out); assert.ok(M.STAND.includes(act.name));
+  a.line = { mood: 'angry', cue: { text: 'Get out.' } }; act.set('say'); act.update(0.1, out);
+  assert.ok(M.SAY.angry.includes(act.name));
+  a.line = null; act.set('hear'); act.update(0.1, out); assert.ok(M.SAY.angry.includes(act.name), 'holds through a short gap');
+  for (let i = 0; i < 20; i++) act.update(0.1, out);
+  assert.equal(act.mode, 'hear');
+  a.line = { mood: 'calm', gesture: 'shrug' }; act.set('say'); act.update(0.1, out); assert.equal(act.name, 'shrug');
+  for (let i = 0; i < 30; i++) act.update(0.1, out);
+  assert.ok(M.SAY.calm.includes(act.name), 'carries on after a shrug');
+  act.sit('table'); for (let i = 0; i < 200; i++) { act.update(0.1, out); assert.ok(act.cur.seat, act.name); }
+});

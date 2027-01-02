@@ -12,16 +12,17 @@ import { Face, loadLips, performance } from './cast/face.js';
 import { STAGE, keyLight } from './cast/light.js';
 import { driveEyes } from './cast/eyes.js';
 import { groom } from './cast/hair.js';
+import { Acting, ACT, loadActs } from './cast/acting.js';
 
 const A = { clips: null };
 let NB = 26, PAR = [], B = {}, UPPER;
 
 export function loadClips() {
-  return A.job ||= loadPack('anim.bin').then(pk => {
+  return A.job ||= Promise.all([loadPack('anim.bin'), loadActs()]).then(([pk]) => {
     const { bones, par, clips } = pk.meta;
     NB = bones.length; PAR = par; B = Object.fromEntries(bones.map((b, i) => [b, i]));
     A.q = Float32Array.from(pk.i16(pk.meta.q), v => v / 32767); A.h = Float32Array.from(pk.i16(pk.meta.h), v => v / 32767 * 4);
-    A.clips = clips;
+    A.clips = { ...ACT.clips, ...clips };
     UPPER = Float32Array.from(bones, b => (/^(th|sh|ft|toe|hips)/.test(b) ? 0 : b === 'spine' ? 0.5 : 1));
     T1 = pose(); T2 = pose();
   }).catch(e => { A.job = null; throw e; });
@@ -38,7 +39,7 @@ let T1, T2;
 const copy = (d, s) => { d.q.set(s.q); d.h.set(s.h); return d; };
 function sample(c, t, out) {
   const u = c.l ? ((t / c.d) % 1 + 1) % 1 : clamp(t / c.d, 0, 1), x = u * (c.n - 1), i = Math.min(c.n - 2, x | 0), f = x - i;
-  const Q = A.q, H = A.h, a = (c.o + i) * NB * 4, b = a + NB * 4;
+  const Q = c.Q || A.q, H = c.H || A.h, a = (c.o + i) * NB * 4, b = a + NB * 4;
   for (let k = 0; k < NB * 4; k++) out.q[k] = Q[a + k] + (Q[b + k] - Q[a + k]) * f;
   const ha = (c.o + i) * 3; for (let k = 0; k < 3; k++) out.h[k] = H[ha + k] + (H[ha + 3 + k] - H[ha + k]) * f;
   return out;
@@ -54,12 +55,20 @@ function blend(d, s, w, mask) {
   if (!mask) for (let k = 0; k < 3; k++) d.h[k] += (s.h[k] - d.h[k]) * w;
   return d;
 }
+// Heading and dip of the head in a pose, relative to the way the actor faces.
+function headAim(P) {
+  _q.set(P.q[0], P.q[1], P.q[2], P.q[3]);
+  for (let i = 1; i <= 5; i++) _q.multiply(_q2.set(P.q[i * 4], P.q[i * 4 + 1], P.q[i * 4 + 2], P.q[i * 4 + 3]));
+  return _d.set(0, 0, 1).applyQuaternion(_q);
+}
 // turn a bone about an axis of its parent's frame
 function rot(P, bone, ax, ay, az, ang) {
   if (!ang) return;
   const s = Math.sin(ang / 2), q = P.q, o = B[bone] * 4, x = ax * s, y = ay * s, z = az * s, w = Math.cos(ang / 2), bx = q[o], by = q[o + 1], bz = q[o + 2], bw = q[o + 3];
   q[o] = w * bx + x * bw + y * bz - z * by; q[o + 1] = w * by - x * bz + y * bw + z * bx; q[o + 2] = w * bz + x * by - y * bx + z * bw; q[o + 3] = w * bw - x * bx - y * by - z * bz;
 }
+
+const KIT = { sample, blend, copy };
 
 // Held items. Guns follow the right hand but keep pointing where the actor faces;
 // other items hang in the hand's bind frame (arm along -x, palm down).
@@ -115,6 +124,7 @@ export class Actor {
     // a broad build should not broaden the head as much
     const hk = 1 / Math.sqrt(w); this.bones[B.head].scale.set(hk, 1, hk);
     this.cur = pose(); this.from = pose(); this.tgt = pose();
+    if (this.acts && ACT.clips) this.act = new Acting(this, KIT);
     if (this.look.hat && !def.head.m.cap) {
       const K = def.skull, h = model(this.look.hat), i = B.head * 3, depth = K.z1 - K.z0;
       h.position.set(0, def.eye[1] + 0.035 - J[i + 1], (K.z0 + K.z1) / 2 - J[i + 2]);
@@ -212,6 +222,8 @@ export class Actor {
       hand('L', hip.x + 0.17, y, z - 0.08); hand('R', hip.x - 0.17, y, z - 0.08);
     }
   }
+  // Give this person body language of their own.
+  perform(role) { this.acts = true; if (!this.act && this.ready && ACT.clips) this.act = new Acting(this, KIT); this.act?.set(role); return !!ACT.clips; }
   play(state, clip) { if (state !== this.state || clip !== this.clip || !A.clips?.[clip]?.l) { this.state = state; this.clip = clip; this.st = 0; this.n = (this.n || 0) + 1; } }
   hit() { this.flinch = 1; this.flash = 1; }
   setRim(c, k = 1) { this.rim = [c, k]; if (this.u) this.u.uRim.value.set(c).multiplyScalar(k); }
@@ -224,8 +236,12 @@ export class Actor {
     let a = walk, b = jog, k;
     if (v > jog.v) { a = jog; b = run; k = clamp((v - jog.v) / (run.v - jog.v), 0, 1); } else k = clamp((v - walk.v * 1.3) / (jog.v * 0.85 - walk.v * 1.3), 0, 1);
     this.phase += dt * Math.min(v, 10) / lerp(a.v * a.d, b.v * b.d, k);
-    const idle = C[this.idle || (this.armed === 'melee' ? 'guard' : F ? 'idleF' : L.idle || 'idle')] || C.idle;
-    sample(idle, this.t, P);
+    if (this.act) {
+      this.act.update(dt, P);
+      // captured heads wander; bring the face most of the way back to the other person
+      if (this.act.role !== 'idle') { const d = headAim(P), k = T.actFaceK; rot(P, 'neck', 0, 1, 0, -Math.atan2(d.x, d.z) * k); rot(P, 'head', 1, 0, 0, Math.asin(clamp(d.y, -1, 1)) * k * 0.6); }
+      const ac = this.act; if (Math.abs(ac.lean) + Math.abs(ac.bow) > 0.004) { rot(P, 'spine', 1, 0, 0, ac.lean * 0.5); rot(P, 'chest', 1, 0, 0, ac.lean * 0.5); rot(P, 'neck', 1, 0, 0, ac.bow - ac.lean * 0.4); }
+    } else sample(C[this.idle || (this.armed === 'melee' ? 'guard' : F ? 'idleF' : L.idle || 'idle')] || C.idle, this.t, P);
     this.move = damp(this.move, clamp((this.speed - 0.1) / 0.6, 0, 1), 14, dt);
     if (this.move > 0.01) { sample(a, this.phase * a.d, T1); if (k > 0.01) blend(T1, sample(b, this.phase * b.d, T2), k); blend(P, T1, this.move); }
     if (this.crouch) { sample(C.crouch, this.t, T1); blend(P, T1, 1 - this.move * 0.6); }
@@ -239,7 +255,8 @@ export class Actor {
     this.t += dt; this.st += dt;
     const C = A.clips, P = this.tgt; let key = this.state + (this.clip || '') + (this.state === 'move' ? '' : this.n), ft = 0.18;
     switch (this.state) {
-      case 'clip': sample(C[this.clip] || C.idle, this.st * (this.rate || 1) + (this.offset || 0), P); if (this.clipEnd && this.st > this.clipEnd) { this.clipEnd = 0; this.play('move'); } break;
+      case 'clip': if (this.clip === 'talk' && this.act) { key = 'move'; this.loco(P, dt); break; }
+        sample(C[this.clip] || C.idle, this.st * (this.rate || 1) + (this.offset || 0), P); if (this.clipEnd && this.st > this.clipEnd) { this.clipEnd = 0; this.play('move'); } break;
       case 'strike': { const c = C[this.clip] || C.cross, h = c.h ?? 0.25; ft = 0.05; sample(c, Math.max(0, h - 0.08) + this.st * 1.3, P); if (this.st > 0.45) this.play('move'); break; }
       case 'shoot': this.loco(P, dt); sample(C.shoot, this.st, T1); blend(P, T1, 0.8, UPPER); key = 'move'; if (this.st > 0.3) this.play('move'); break;
       case 'roll': ft = 0.05; sample(C.roll, 0.1 + this.st * 2.6, P); if (this.st > 0.32) this.play('move'); break;
@@ -280,8 +297,8 @@ export class Actor {
     let nod = this.lookP + F.accent * 0.05 + Math.sin(F.nod * Math.PI * 3) * F.nod * 0.08;
     if (F.mood === 'grief' || F.mood === 'sad') nod += 0.08 * F.k; else if (F.mood === 'proud' || F.mood === 'smug') nod -= 0.06 * F.k;
     if (Math.abs(nod) > 0.005) { rot(P, 'neck', 1, 0, 0, nod * 0.4); rot(P, 'head', 1, 0, 0, nod * 0.6); }
-    if (F.talking || F.energy > 0.02) { rot(P, 'head', 0, 0, 1, Math.sin(this.t * 1.3) * 0.04 * Math.min(1, F.energy * 3)); rot(P, 'head', 0, 1, 0, Math.sin(this.t * 0.9 + 1) * 0.05 * Math.min(1, F.energy * 3)); }
-    if (this.line?.gesture === 'shrug') { rot(P, 'clavL', 0, 0, 1, 0.08 * F.energy * 2); rot(P, 'clavR', 0, 0, 1, -0.08 * F.energy * 2); }
+    if (!this.act && (F.talking || F.energy > 0.02)) { rot(P, 'head', 0, 0, 1, Math.sin(this.t * 1.3) * 0.04 * Math.min(1, F.energy * 3)); rot(P, 'head', 0, 1, 0, Math.sin(this.t * 0.9 + 1) * 0.05 * Math.min(1, F.energy * 3)); }
+    if (!this.act && this.line?.gesture === 'shrug') { rot(P, 'clavL', 0, 0, 1, 0.08 * F.energy * 2); rot(P, 'clavR', 0, 0, 1, -0.08 * F.energy * 2); }
     if (this.lean) rot(P, 'spine', 1, 0, 0, this.lean);
     if (key !== this.key) { if (this.key) { copy(this.from, this.cur); this.fade = 0; this.fadeT = ft; } this.key = key; }
     this.fade = Math.min(1, this.fade + dt / this.fadeT);

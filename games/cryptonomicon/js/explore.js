@@ -20,14 +20,14 @@ export class Explore {
     this.lift = S.swim ? 2 : 0;
     this.p = walker(sp.x, sp.z, sp.yaw); this.path = null; this.stepT = 0;
     this.me = world.actor(heroLook(ch.pov, ch.id), sp.x, sp.z, sp.yaw);
-    if (S.swim) { this.me.play('swim'); this.me.pitch = 1.2; }
+    if (S.swim) { this.me.play('swim'); this.me.pitch = 1.2; } else this.me.perform('idle');
     const span = Math.hypot(B.x1 - B.x0, B.z1 - B.z0); this.tight = span < 16 || Math.min(B.x1 - B.x0, B.z1 - B.z0) < 5;
     // stations lead away from the entrance
     const n = sc.stations.length;
     let pts = S.spots.length >= n ? S.spots.slice(0, n).map(s => S.nav.snap(s.x, s.z)) : S.nav.spread(n, r, { maxD: clamp(span * 0.4, 5, 16), margin: this.tight ? 0.5 : 1.3 });
     pts.sort((a, b) => Math.hypot(a.x - sp.x, a.z - sp.z) - Math.hypot(b.x - sp.x, b.z - sp.z));
     this.cast = new Map();
-    const castAt = this.castAt = (name, x, z) => { if (this.cast.has(name)) return this.cast.get(name); const a = world.actor(lookFor(name, ch.era, ch.id), x, z, Math.atan2(sp.x - x, sp.z - z)); a.name = name; a.home = { x, z }; this.cast.set(name, a); if (S.swim) a.root.visible = false; return a; };
+    const castAt = this.castAt = (name, x, z) => { if (this.cast.has(name)) return this.cast.get(name); const a = world.actor(lookFor(name, ch.era, ch.id), x, z, Math.atan2(sp.x - x, sp.z - z)); a.name = name; a.home = { x, z }; this.cast.set(name, a); if (S.swim) a.root.visible = false; else a.perform('idle'); return a; };
     this.stations = sc.stations.map((st, i) => {
       const q = pts[i], o = { st, x: q.x, z: q.z, who: st.who };
       const first = st.who && !this.cast.has(st.who);
@@ -109,6 +109,7 @@ export class Explore {
     this.w.fovAdd = p.speed > 5.5 ? T.sprintFovDeg : 0;
 
     const mine = talking && this.voiced && this.speaker === this.me && !this.set.swim;
+    this.me.act?.set(mine ? 'say' : talking && this.shot ? 'hear' : 'idle');
     if (mine && this.me.state === 'move') { this.me.offset = this.r() * 4; this.me.play('clip', 'talk'); } else if (!mine && this.me.state === 'clip') this.me.play('move');
     if (talking && other && !this.set.swim) this.me.gaze(other.x, eyeY(other), other.z); else this.me.gaze(null);
     for (const a of this.cast.values()) {
@@ -122,6 +123,7 @@ export class Explore {
       }
       const want = (this.voiced ? talking && this.speaker === a : active) ? 'talk' : null;
       a.chatter = !!want && !this.voiced;
+      a.act?.set(want && !a.goto ? 'say' : talking && this.shot && d < 6 && !a.goto ? 'hear' : 'idle');
       if (!this.set.swim) { if (want && a.state === 'move' && !a.goto) { a.offset = this.r() * 4; a.play('clip', 'talk'); } else if (!want && a.state === 'clip') a.play('move'); }
     }
     for (const a of this.extras) {
@@ -164,7 +166,7 @@ export class Explore {
     this.voiced = name !== undefined;
     const a = !name ? null : name === POV[this.ch.pov].name ? this.me : this.cast.get(name) || null;
     this.speaker = a;
-    for (const o of [this.me, ...this.cast.values()]) { o.say(o === a ? line : null); o.heard = o !== a && a && line ? line : null; }
+    for (const o of [this.me, ...this.cast.values()]) { o.say(o === a ? line : null); o.heard = o !== a && a && line && Math.hypot(o.x - a.x, o.z - a.z) < 6 ? line : null; }
     if (!a || !this.shot || this.set.swim) return;
     if (this.shot.on === a && this.shot.cover) return;
     const rev = a === this.me;
