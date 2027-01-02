@@ -1,5 +1,6 @@
 // Renders the chapter pictures for the menu into games/shrek/assets/app/thumbs/.
-// node tests/shrek/tools/thumbs.mjs [chapter[,chapter]|realm|all] [--q high] [--out dir] [--try]
+// node tests/shrek/tools/thumbs.mjs [chapter[,chapter]|realm|all|menu] [--q high] [--out dir] [--try]
+// `menu` (also part of `all`) renders the still pictures behind the title from app/backdrop.js.
 // Moments come from thumbs.json: { chapter: { scene, at | line, cam: [x,y,z,lx,ly,lz,fov], frame: [actor, kind, opts] } }.
 // --try writes several candidates per chapter to /tmp/thumbs instead.
 import { mkdirSync, writeFileSync, readFileSync, existsSync } from 'node:fs';
@@ -9,6 +10,7 @@ import { launch } from './browser.mjs';
 import { CHAPTERS } from '../../../games/shrek/engine/chapters.js';
 import { loadChapter } from '../../../games/shrek/engine/registry.js';
 import { autoplay } from '../../../games/shrek/engine/autoplay.js';
+import { backdropChapter } from '../../../games/shrek/app/backdrop.js';
 
 const A = {}, av = process.argv.slice(2), sel = av[0] && !av[0].startsWith('--') ? av[0] : 'all';
 for (let i = 0; i < av.length; i++) if (av[i].startsWith('--')) A[av[i].slice(2)] = av[i + 1] !== undefined && !av[i + 1].startsWith('--') ? av[++i] : true;
@@ -59,5 +61,15 @@ for (const c of CHAPTERS.filter(c => sel === 'all' || c.realm === sel || sel.spl
     writeFileSync(`${out}/${A.try ? `${c.id}_${S.scene}_${S.at}.jpg` : `${c.id}.webp`}`, Buffer.from(data.split(',')[1], 'base64'));
     console.log(c.id, JSON.stringify(S));
   }
+}
+if ((sel === 'all' || sel === 'menu') && !A.try && backdropChapter()) for (const [name, width, height] of [['menu', 1600, 900], ['menu-tall', 720, 1280]]) {
+  await page.setViewportSize({ width, height }); await page.waitForTimeout(300);
+  const data = await page.evaluate(async () => {
+    const T = window.__TRAILER__, { backdropChapter } = await import('/games/shrek/app/backdrop.js');
+    await T.load(backdropChapter(), 0, { auto: false, bars: false }); await T.skip(2, 1.5);
+    await T.settle(); T.V.cuts = -1; await T.step(1 / 60, 6);
+    return T.V.R.renderer.domElement.toDataURL('image/webp', 0.82);
+  });
+  writeFileSync(`${out}/${name}.webp`, Buffer.from(data.split(',')[1], 'base64')); console.log(name);
 }
 await browser.close(); srv.close(); process.exit(0);
