@@ -5,7 +5,7 @@ import { clamp } from './util.js';
 
 const V = new THREE.Vector3(), Q = new THREE.Quaternion();
 const arr = v => [v.x, v.y, v.z];
-const M4 = new THREE.Matrix4(), skins = new WeakMap();
+const M4 = new THREE.Matrix4(), skins = new WeakMap(), LOBES = 9;
 
 // Points spread evenly over a figure's surface, each riding on its strongest bone.
 function skinOf(f) {
@@ -25,10 +25,17 @@ function skinOf(f) {
       if (N) n.fromBufferAttribute(N, k); else n.set(0, 0, 0);
       M4.multiplyMatrices(inv, m.bindMatrix);
       const p = v.clone().applyMatrix4(M4), q = n.clone().transformDirection(M4);
-      pts.push({ bone, p, q });
+      pts.push({ bone, p, q, o: v.clone() });
     }
   }
   if (pts.length < 12) return null;
+  // a handful of parts of the body, each to be covered by one patch of light
+  const seeds = [pts[0].o], far = pts.map(() => 1e9);
+  for (let i = 0; i < LOBES; i++) {
+    let best = 0; const o = seeds[i];
+    pts.forEach((q, j) => { const d = q.o.distanceToSquared(o); if (d < far[j]) { far[j] = d; q.lobe = i; } if (far[j] > far[best]) best = j; });
+    seeds.push(pts[best].o);
+  }
   skins.set(f, s = { pts, stamp: -1 }); return s;
 }
 
@@ -36,8 +43,10 @@ export class Body {
   constructor(actor, find, fig = null, clock = null) { this.a = actor; this.find = find; this.fig0 = fig; this.clock = clock; }
   get fig() {
     const f = this.find?.(this.a) || this.fig0;
-    return f && f.root && f.root.parent && f.root.visible !== false ? f : null;
+    return f && f.root && f.root.parent && (f.root.visible !== false || this.ghost) ? f : null;
   }
+  // Keeps reading a figure the scene hid in the same instant, to take its shape one last time.
+  linger() { this.ghost = true; return this; }
   get h() { return this.a.height || 1.8; }
   // size relative to a grown person
   get k() { return clamp(this.h / 1.8, 0.12, 14); }
@@ -91,11 +100,22 @@ export class Body {
     if (hd) return this.rel(0, this.head * 0.6, this.head * 0.6, hd);
     return [...(this.a.eye || this.rel(0, this.h * 0.9, 0))];
   }
-  // side 1 left, -1 right
+  // The frame of the head as drawn: left, up and forward.
+  face() {
+    const b = this.bone('head');
+    if (b) {
+      b.updateWorldMatrix(true, false); b.getWorldQuaternion(Q);
+      const F = arr(V.set(0, 0, 1).applyQuaternion(Q)), A = this.fwd;
+      if (F[0] * A[0] + F[2] * A[2] > -0.3) return { f: F, l: arr(V.set(1, 0, 0).applyQuaternion(Q)), u: arr(V.set(0, 1, 0).applyQuaternion(Q)) };
+    }
+    return { f: this.fwd, l: this.left, u: [0, 1, 0] };
+  }
+  // Just below one eye. side 1 left, -1 right
   eyeAt(side) {
-    const er = this.eyeR, e = this.read(this.bone(side > 0 ? 'eye_l' : 'eye_r'));
-    if (e) return this.rel(side * er * (this.quad ? 1.1 : 0.4), -er * 1.1, er * (this.quad ? 0.5 : 1.2), e);
-    return this.rel(side * this.head * 0.4, 0, this.head * 0.5, this.eye());
+    const er = this.eyeR, e = this.read(this.bone(side > 0 ? 'eye_l' : 'eye_r')), { f, l, u } = this.face();
+    const o = e || this.eye(), wide = this.quad || this.a.rig === 'custom';
+    const [x, y, z] = e ? [side * er * (wide ? 1.3 : 0.3), -er * 1.15, er * (wide ? 0.8 : 1.15)] : [side * this.head * 0.4, -er, this.head * 0.5];
+    return [0, 1, 2].map(i => o[i] + l[i] * x + u[i] * y + f[i] * z);
   }
   top() {
     const s = this.read(this.sock('head'));
@@ -114,12 +134,12 @@ export class Body {
   }
   // Which way the face points.
   gaze() {
-    const b = this.a.rig !== 'custom' && this.bone('head');
+    const b = this.bone('head');
     if (b) { b.getWorldQuaternion(Q); V.set(0, 0, 1).applyQuaternion(Q); const F = this.fwd; if (V.x * F[0] + V.z * F[2] > 0.2) return arr(V); }
     return this.fwd;
   }
   chest() {
-    const c = this.a.rig !== 'custom' && this.read(this.bone('chest') || this.bone('spine'));
+    const c = this.read(this.bone('chest') || this.bone('spine'));
     if (c) return c;
     return [...(this.a.chest || this.rel(0, this.h * 0.65, 0))];
   }
@@ -127,15 +147,15 @@ export class Body {
   hand() { return this.read(this.sock('hand_r')) || this.rel(-this.r, this.h * 0.7, this.h * 0.25); }
   // Tip of a held wand.
   tip() {
-    const side = this.a.held?.hand_l && !this.a.held.hand_r ? 'hand_l' : 'hand_r';
-    const s = this.sock(side), held = s?.children?.[0];
+    const H = this.a.held || {}, side = Object.keys(H).find(k => /wand/.test(H[k])) || (H.hand_l && !H.hand_r ? 'hand_l' : 'hand_r');
+    const s = this.sock(side), held = s?.children?.find(c => c.userData?.tip) || s?.children?.[0];
     if (held && this.a.held?.[side]) {
       const t = held.userData?.tip?.isObject3D && this.read(held.userData.tip);
       if (t) return t;
       const b = new THREE.Box3().setFromObject(held);
       if (!b.isEmpty()) { const o = this.read(s), c = arr(b.getCenter(V)); if (o) return [c[0] + (c[0] - o[0]) * 0.9, c[1] + (c[1] - o[1]) * 0.9, c[2] + (c[2] - o[2]) * 0.9]; }
     }
-    return this.hand();
+    return (side !== 'hand_r' && this.read(s)) || this.hand();
   }
   // A random point on the drawn surface, lifted off it by `lift` metres. Falls back to any().
   skin(r, lift = 0) {
@@ -147,6 +167,33 @@ export class Body {
     V.copy(q.p).addScaledVector(q.q, k).applyMatrix4(q.bone.matrixWorld);
     const p = this.a.pos, lim = this.h * 2 + 1;
     return Math.abs(V.x - p[0]) < lim && Math.abs(V.y - p[1]) < lim && Math.abs(V.z - p[2]) < lim ? arr(V) : this.any(r, 1.1);
+  }
+  // Patches that together cover the drawn body as seen from `cam`, laid on the plane through `c`.
+  // Returns { lobes: [[x, y, halfW, halfH]], near } with x, y along `right` and `upv`, or null.
+  cover(c, right, upv, deep, cam) {
+    const f = this.fig, s = f && skinOf(f); if (!s) return null;
+    const now = this.clock ? this.clock.frame : -2;
+    if (s.stamp !== now || now === -2) { f.root.updateWorldMatrix(true, true); s.stamp = now; }
+    const dot = (x, y, z, a) => x * a[0] + y * a[1] + z * a[2];
+    const ex = cam[0] - c[0], ey = cam[1] - c[1], ez = cam[2] - c[2], D = dot(ex, ey, ez, deep), cx = dot(ex, ey, ez, right), cy = dot(ex, ey, ez, upv);
+    if (D < 0.2) return null;
+    const lim = this.h * 2 + 1, step = Math.max(1, Math.floor(s.pts.length / 240)), B = [], P = [];
+    let near = 0;
+    for (let i = 0; i < s.pts.length; i += step) {
+      const q = s.pts[i]; V.copy(q.p).applyMatrix4(q.bone.matrixWorld);
+      const x = V.x - c[0], y = V.y - c[1], z = V.z - c[2];
+      if (Math.abs(x) + Math.abs(y) + Math.abs(z) > lim * 2) continue;
+      const d = dot(x, y, z, deep), k = D / Math.max(D - d, D * 0.4);
+      const u = cx + (dot(x, y, z, right) - cx) * k, v = cy + (dot(x, y, z, upv) - cy) * k;
+      near = Math.max(near, d); P.push(u, v, q.lobe);
+      const b = B[q.lobe] ||= [u, u, v, v, 1];
+      b[0] = Math.min(b[0], u); b[1] = Math.max(b[1], u); b[2] = Math.min(b[2], v); b[3] = Math.max(b[3], v);
+    }
+    if (P.length < 30) return null;
+    const min = this.h * 0.06, L = B.map(b => b && [(b[0] + b[1]) / 2, (b[2] + b[3]) / 2, Math.max((b[1] - b[0]) / 2, min), Math.max((b[3] - b[2]) / 2, min), 1]);
+    // widen each ellipse until every point of its part lies inside
+    for (let i = 0; i < P.length; i += 3) { const l = L[P[i + 2]]; l[4] = Math.max(l[4], Math.hypot((P[i] - l[0]) / l[2], (P[i + 1] - l[1]) / l[3])); }
+    return { lobes: L.filter(Boolean).map(l => [l[0], l[1], l[2] * l[4], l[3] * l[4]]), near };
   }
   // A random point over the body.
   any(r, pad = 1) {

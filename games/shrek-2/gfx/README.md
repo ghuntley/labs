@@ -183,7 +183,7 @@ R.fx.layer(puff);
 ```
 
 - `s2LightAt(world, normal)`: sky, shadowed sun and nearby lamps; pass `vec3(0.)` for a puff. `s2ShadowAt(world)`: 1 lit, 0 shadowed. Both work per vertex.
-- `R.fx.layer(obj)` draws the object after fog and occlusion and exposes scene depth. `s2Soft(viewDepth, metres)` hides it behind geometry and softens intersections; `s2SceneDepth()` is the raw distance. `s2ApplyFog` / `s2FogAt` supply fog there (for additive blending scale by `1. - s2FogAt(w).a`). Normal and additive blending are converted for you.
+- `R.fx.layer(obj)` draws the object after fog and occlusion, keeps it sharp over a defocused background and exposes scene depth. `s2Soft(viewDepth, metres)` hides it behind geometry and softens intersections; `s2SceneDepth()` is the raw distance. `s2ApplyFog` / `s2FogAt` supply fog there (for additive blending scale by `1. - s2FogAt(w).a`). Normal and additive blending are converted for you.
 - On `min` there is no layer: `layer` returns false, the object draws normally and the helpers become no-ops. `R.fx.layered` tells which. Spread `R.fx.uniforms` into your own object; don't clone the material.
 
 ## Post channels

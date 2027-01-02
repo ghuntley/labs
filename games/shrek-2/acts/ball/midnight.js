@@ -49,7 +49,7 @@ export default {
         g.cam.frame(gm, 'full', { angle: 0.2 }); g.sound('bubbling');
         const bub = g.emit('bubbles', { actor: gm, scale: 1.5 });
         await g.tween(1.8, u => gm.effect('bubbles', u));
-        g.fx('bubble_burst', { actor: gm, scale: 2 }); g.sound('bubble_pop'); gm.show(false); bub.stop();
+        g.fx('bubble_burst', { actor: gm, scale: 2 }); g.sound('bubble_pop'); gm.show(false); bub.stop(); await g.wait(0.7);
         specs = prop(g, 'specs', 'glasses', [0.2, 2.4, 13], { scale: 1.6 }); wand = prop(g, 'wand', 'wand', [-0.3, 2, 13]);
         shot(g, [1, 0.4, 11.5], [0, 0.1, 13], { fov: 40 });
         await g.all(g.arc(specs, [0.2, 0, 13], 0.7, { ease: 'in' }), g.arc(wand, [-0.3, 0, 13], 0.6, { ease: 'in' })); g.sound('glass_clink', { vol: 0.5 });

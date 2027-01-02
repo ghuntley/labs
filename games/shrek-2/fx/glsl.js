@@ -63,11 +63,16 @@ vec4 fxOut(vec3 c, float a, float add, vec4 fog){
   // light keeps its hue as it brightens, and holds a little colour against bright backgrounds
   float top = max(max(c.r, c.g), c.b);
   if (add > 0. && top > 1.) { vec3 held = c / (1. + (top - 1.) * .45); c = mix(c, mix(held, vec3(top / (1. + (top - 1.) * .45)), clamp((top - 3.) * .12, 0., .5)), add); }
-  float cover = a * (1. - add * (1. - uGain.w));
 #ifndef FX_LAYER
-  c = pow(max(c * 1.6 / (1. + c * 1.3), 0.), vec3(.4545));
+  // drawn straight to the screen, where stacked light clips to white: keep its hue and lay it on more like paint
+  float pk = max(max(c.r, c.g), c.b);
+  vec3 e = pow(max(c * 1.6 / (1. + c * 1.3), 0.), vec3(.4545));
+  vec3 l = pow(c / max(pk, 1.), vec3(.4545));
+  float hot = smoothstep(1.6, 3., pk / max(uGain.x, .1) * .62), la = min(1., a * clamp(pk * 1.5, .5, 1.) * (.85 + .6 * hot));
+  return vec4(mix(e * a, l * la * (1. + .5 * hot), add), mix(a, la * (.5 - .4 * hot), add));
+#else
+  return vec4(c * a, a * (1. - add * (1. - uGain.w)));
 #endif
-  return vec4(c * a, cover);
 }
 `;
 

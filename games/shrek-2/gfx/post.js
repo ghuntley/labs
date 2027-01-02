@@ -261,16 +261,19 @@ export class Post {
     // ---- depth of field
     const DN = q.dof || 8;
     this.dofPre = P(DEPTH + COC + `
-      uniform sampler2D tSrc; uniform vec2 uPx;
+      uniform sampler2D tSrc, tLayer; uniform vec2 uPx; uniform float uLayerOn;
       void main(){
         vec3 c = vec3(0.); float k = 0., wsum = 0.;
         for (int i = 0; i < 4; i++) {
           vec2 uv = vUv + vec2(i & 1, i >> 1) * uPx - uPx * .5;
-          vec3 s = min(texture2D(tSrc, uv).rgb, 24.); float cc = coc(linZ(texture2D(tDepth, uv).x));
+          vec3 s = texture2D(tSrc, uv).rgb; float cc = coc(linZ(texture2D(tDepth, uv).x));
+          // effects have no depth of their own: blur what lies behind them and lay them back on afterwards
+          if (uLayerOn > 0.) { vec4 v = texture2D(tLayer, uv); s = max(s - safe(v.rgb), 0.) / max(1. - sat(v.a), .3); }
+          s = min(s, 24.);
           float w = 1. / (1. + luma(s) * .25); c += s * w; wsum += w; k = i == 0 ? cc : min(k, cc);
         }
         gl_FragColor = vec4(c / wsum, k);
-      }`, { ...C, uDof: G.uDof, uSlab: G.uSlab, tSrc: u(this.lit.texture), uPx: v2() });
+      }`, { ...C, uDof: G.uDof, uSlab: G.uSlab, tSrc: u(this.lit.texture), uPx: v2(), tLayer: u(null), uLayerOn: u(0) });
     this.dofGather = P(COC + `
       uniform sampler2D tSrc; uniform float uAsp; uniform float uTexel;
       void main(){
@@ -363,8 +366,8 @@ export class Post {
     // ---- grade
     const gd = {}; if (this.mips.length) gd.BLOOM = 1; if (this.dofRT) gd.DOF = 1;
     this.comp = P(DEPTH + COC + TONE + `
-      uniform sampler2D tSrc, tBloom, tSoft, tDof, tExp, s2Noise;
-      uniform float uExp, uBloom, uLift, uClock, uAsp, uDofOn, uMotion; uniform vec2 uPx;
+      uniform sampler2D tSrc, tBloom, tSoft, tDof, tExp, s2Noise, tLayer;
+      uniform float uExp, uBloom, uLift, uClock, uAsp, uDofOn, uMotion, uLayerOn; uniform vec2 uPx;
       uniform vec4 uLook, uFxA, uFxB, uFxC; uniform vec3 uShade, uHigh, uGain, uFlashC, uFadeC;
       
       vec3 softAt(vec2 uv){
@@ -396,6 +399,7 @@ export class Post {
         #ifdef DOF
         if (uDofOn > 0.) {
           vec4 b = texture2D(tDof, uv); float k = abs(coc(linZ(texture2D(tDepth, uv).x)));
+          if (uLayerOn > 0.) { vec4 v = texture2D(tLayer, uv); b.rgb = b.rgb * (1. - sat(v.a)) + safe(v.rgb); }
           c = mix(c, b.rgb, smoothstep(.04, .3, max(k, b.a)));
         }
         #endif
@@ -455,7 +459,7 @@ export class Post {
         c = mix(c, vec3(1.), sat(uFxC.y));
         c = mix(c, uFadeC, sat(uFxC.z));
         gl_FragColor = vec4(c, luma(c));
-      }`, { ...C, ...G, tSrc: u(this.lit.texture), tBloom: u(null), tSoft: u(null), tDof: u(null), tExp: u(null), uDofOn: u(0) }, { defines: gd });
+      }`, { ...C, ...G, tSrc: u(this.lit.texture), tBloom: u(null), tSoft: u(null), tDof: u(null), tExp: u(null), uDofOn: u(0), tLayer: u(null), uLayerOn: u(0) }, { defines: gd });
 
     this.fxaa = P(`
       uniform sampler2D tSrc; uniform vec2 uPx; uniform float uSharp, uOn;
@@ -525,7 +529,8 @@ export class Post {
     const dof = this.dofRT && g.uDof.value.y > 0.01 && !(this.eased && g.uDof.value.w > 0.5);
     K.uDofOn.value = dof ? 1 : 0;
     if (dof) {
-      const [a, b, c] = this.dofRT;
+      const [a, b, c] = this.dofRT, D = this.dofPre.uniforms, apart = this.drawFx && !(g.uUnder.value.w > 0) ? 1 : 0;
+      D.uLayerOn.value = K.uLayerOn.value = apart; D.tLayer.value = K.tLayer.value = A.tLayer.value;
       this.dofPre.uniforms.uPx.value.set(1 / this.w, 1 / this.h); this.draw(this.dofPre, a);
       this.dofGather.uniforms.tSrc.value = a.texture; this.draw(this.dofGather, b);
       this.dofFill.uniforms.tSrc.value = b.texture; this.dofFill.uniforms.uPx.value.set(0.75 / b.width, 0.75 / b.height); this.draw(this.dofFill, c);

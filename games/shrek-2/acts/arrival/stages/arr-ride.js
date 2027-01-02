@@ -28,7 +28,7 @@ const leg = (k, lighting, ambience, surface, emitters, env) => {
 };
 const V = {
   forest: leg('forest', 'forest', 'forest', 'dirt', [{ fx: 'fog', pos: [0, 1, -120], size: [60, 3, 240] }, { fx: 'pollen', pos: [0, 3, -120], size: [30, 5, 240] }], { sun: { dir: [0.5, 0.6, -0.4], color: '#d8f0ff', intensity: 2.6 }, ambient: { color: '#70a8b8', intensity: 0.5, ground: '#284a40' }, fog: { color: '#3e7a88', density: 0.016, falloff: 0.03, start: 6 }, sky: { top: '#4a8090', mid: '#78a8b0', horizon: '#a8c8c8' }, rim: { color: '#a0e0f0', intensity: 0.8 }, vol: 1.8, reverb: 'forest' }),
-  snow: leg('snow', 'blizzard', 'blizzard', 'snow', [{ fx: 'blizzard' }], { wind: [3, 0, 1], fog: { density: 0.018, max: 0.9 }, reverb: 'outdoor' }),
+  snow: leg('snow', 'blizzard', 'blizzard', 'snow', [{ fx: 'blizzard', rate: 0.45 }], { wind: [3, 0, 1], fog: { density: 0.018, max: 0.9 }, reverb: 'outdoor' }),
   desert: leg('desert', 'sunset', 'desert', 'sand', [{ fx: 'sand_blow', pos: [0, 1, -120], size: [40, 2, 240] }], { sun: { dir: [-1, 0.2, 0], disc: 0 }, sky: { moon: 0, clouds: 0.1 }, fog: { density: 0.0012, sun: 0.4 }, vol: 0.3, rays: 0.2, wind: [1.5, 0, 0], reverb: 'outdoor' }),
 };
 export default { id: 'arr-ride',
