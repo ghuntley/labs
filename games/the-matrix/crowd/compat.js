@@ -10,7 +10,7 @@ const tv = g => (g?.tv && g.tv.gen === g.gen ? g.tv.v : null);
 
 const mixed = o => o.variants?.length === 1 && !!LEGACY[o.variants[0]];
 // A wall of dark tailoring with a few greys and the odd camel coat. Red is kept for one person.
-const STREET = ['#1b1c20', '#1e2024', '#22252b', '#1c1e23', '#262a33', '#2a2d33', '#232b3b', '#30333a', '#3c3f45', '#1f2024', '#2e2d2b', '#4a4c50', '#24262a', '#6a5e4a'];
+const STREET = ['#25272c', '#282b31', '#2b303a', '#26292f', '#2f3542', '#343840', '#2c364a', '#3a3e46', '#474b52', '#292b30', '#383633', '#56595e', '#2d3036', '#7a6c54'];
 const CHAT = { talk: 5, listen: 4, idle: 1, laugh: 0.5 };
 
 export function adapter(setId, sys) {
@@ -22,13 +22,14 @@ export function adapter(setId, sys) {
       opts(o) {
         if (!mixed(o)) return o;
         const { colors, ...rest } = o;
-        return { ...rest, shadow: sys.tier.detail >= 2, coat: false, colors: STREET, idle: CHAT, props: { briefcase: 0.25, handbag: 0.25, phone: 0.05, cup: 0.02, folder: 0.03, newspaper: 0.02, hat: 0.03 } };
+        return { ...rest, shadow: sys.tier.detail >= 2, coat: false, colors: STREET, idle: CHAT, light: { direct: 1.1, ambient: 1.5 }, props: { briefcase: 0.25, handbag: 0.25, phone: 0.05, cup: 0.02, folder: 0.03, newspaper: 0.02, hat: 0.03 } };
       },
       // chatting groups stand in threes at the plaza's edges, turned inward
       moving(C, p) { const off = Math.abs(Math.sin(p.face)); return !(Math.abs(p.x) > 6.7 && off > 0.45); },
       frame(C, g) { const c = tv(g); C.hold = !!c?.crowd?.frozen; },
     };
     case 'fin-street': return {
+      opts: o => ({ ...o, light: o.kind === 'market' ? { direct: 1.05, ambient: 1.25 } : undefined }),
       frame(C, g) { const F = fin(g); C.alarm = F?.panic || 0; },
     };
     case 'fin-city': return {
@@ -40,6 +41,7 @@ export function adapter(setId, sys) {
       },
     };
     case 'awk-club': return { opts: o => ({ ...o, lens: 0.5, backlight: o.backlight || { dir: [0, 0.45, -1], color: '#50d8c8', strength: 1 } }) };
+    case 'awk-street': return { opts: o => (sys.tier.fill && o.lanes ? { ...o, density: 1 + sys.tier.fill * 1.5 } : o) };
     case 'awk-office': return { opts: o => ({ ...o, kind: 'office' }) };
     case 'btr-drive': return { scroll: true, opts: o => ({ ...o, glance: false }) };
   }

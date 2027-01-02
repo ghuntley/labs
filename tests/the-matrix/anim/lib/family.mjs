@@ -232,6 +232,45 @@ export function impact(G, src, o = {}) {
   return out;
 }
 
+// A heavy blow taken. The guide gives the silhouette and the stumbling steps that read at a distance;
+// the performance supplies the jolt, the flailing and the uneven recovery.
+export function reel(G, src, o = {}) {
+  const g = G.seq, dur = g.dur;
+  let s = src.clone(); if (o.cut) s = s.cut(...o.cut);
+  s.face(0);
+  let F = findImpact(s, { within: 0.5, ...o });
+  const gm = headMove(g), gmag = gm.map((v, i) => len(v) + Math.abs(g.f[i].p[1] - g.f[0].p[1]) * 0.7), gk = argmax(gmag), gv = gm[gk];
+  if (o.mirror === true || (o.mirror !== false && Math.abs(gv[0]) > 0.04 && Math.abs(F.v[0]) > 0.03 && Math.sign(F.v[0]) !== Math.sign(gv[0]))) { s = s.mirror(); F = findImpact(s, { within: 0.5, ...o }); }
+  const at = clamp(g.t(gk), 0.08, dur * 0.4);
+  const a0 = Math.max(0, F.m - clamp(F.m - F.a, 0.1, at * 2.5));
+  const tail = Math.max(0.2, Math.min(s.dur - F.m, (dur - at) * (o.pace ?? 2)));
+  const w = onto(g, s, curve([[0, a0], [at, F.m], [dur, F.m + tail]])); w.loop = false;
+  const ref = w.f[0].clone(), R = refOf(ref), base = g.f[0];
+  const wm = Math.max(0.08, ...headMove(w).map(len));
+  const k = (o.k ?? 0.3) * clamp(0.3 / wm, 0.6, 1.5);
+  const K = maskFor({ hips: 0.5, spine: 0.6, head: 1, arms: o.arms ?? 1.3, legs: 0.4, ...(o.parts || {}) });
+  const carry = maskFor({ arms: 0.8, legs: 1, head: 0.4 }, 0);
+  const big = o.big ?? 1.05, B0 = refOf(base);
+  const out = new Seq([], dur, { src: src.src });
+  const dz = sub(w.f[w.n - 1].p, ref.p);
+  w.each((p, t, i, u) => {
+    const gp = g.f[i], e = env(t, 0, 0.08, dur * 0.6, dur);
+    // the authored blow, a little larger
+    const b = transfer(B0, gp, B0, maskFor({ spine: big, head: big, arms: 1 + (big - 1) * 0.5 }, 1), carry);
+    for (let d = 0; d < 3; d++) b.p[d] = base.p[d] + (gp.p[d] - base.p[d]) * (d === 1 ? 1 : big);
+    const q = transfer(b, p, R, Array.from(K, v => v * k * e), carry);
+    const d = lim2(mul(sub(sub(p.p, ref.p), mul(dz, u)), 0.3 * e), 0.08);
+    q.p[0] += d[0]; q.p[2] += d[2]; q.p[1] += clamp(d[1], -0.08, 0.04);
+    const Fe = [2, 3].map(f => endOf(gp, f)); sk.fk(q);
+    Fe.forEach((f, j) => put(q, 2 + j, f.at, f.q));
+    q.c.set(gp.c); out.f.push(q);
+  });
+  if (o.mid) o.mid(out, g);
+  tidy(out, 1.2); settleHips(out);
+  out.f[0] = base.clone(); out.f[out.n - 1] = g.f[g.n - 1].clone();
+  return out;
+}
+
 // The guide with a performance's motion laid over it in world space, timed to the guide's own peak.
 export function over(G, src, o = {}) {
   const g = G.seq, dur = g.dur;
@@ -389,7 +428,7 @@ export function attitude(G, src, o = {}) {
   s.closeLoop(o.close ?? 0.35);
   channels(s, g, { ownHands: o.ownHands, plant: true });
   if (o.hands) s.hands(...[].concat(o.hands));
-  if (o.hold) pin(s, gm, o.hold, o.holdW ?? 1, o.space || 'hips');
+  if (o.hold) L.steadyTwist(pin(s, gm, o.hold, o.holdW ?? 1, o.space || 'hips'), 0.7);
   if (o.post) o.post(s, g);
   if (o.feet !== false) lockFeet(s, { always: true, down: 0.8, max: 0.3 });
   s.f[s.n - 1] = s.f[0].clone(); s.loop = true;

@@ -39,6 +39,8 @@ Crowds advance on their own each frame. Calling `C.update(dt)` is optional; once
 | `glance` | Whether some passers-by glance at the player. |
 | `grounding` | Strength of the contact shadow, or `false`. |
 | `size` | Scale everyone. |
+| `fill` | `true` keeps the extra people of `fill.js` beside this crowd (see below). |
+| `builds` | `false` keeps every body at its modelled girth. |
 | `phase` | How `phase` in `set()` is read: default follows ground covered; `'drive'` sets pace from the phase (moving scenery); `'exact'` plays that phase. |
 | `manual` | Advance only through `C.update(dt)`. |
 | `turns` | `false` disables stepping turns on the spot. |
@@ -50,7 +52,7 @@ const C = ctx.crowds.create(50, { kind: 'club', anim: 'dance' });
 C.set(i, [x, y, z], yaw);
 ```
 
-Or describe them up front with `list: [{pos: [x,y,z,yaw], ...}]` or `each: i => ({...})`. Each entry may hold `body`, `sex`, `height` (m), `scale`, `build` (width), `clip`, `top`, `legs`, `acc`, `hair`, `colors`, `prop` (one item or `null`), `wear`.
+Or describe them up front with `list: [{pos: [x,y,z,yaw], ...}]` or `each: i => ({...})`. Each entry may hold `body`, `sex`, `height` (m), `scale`, `build` (a width factor, or `{girth, belly, shoulders, hips, limbs}` around 1, belly around 0), `clip`, `top`, `legs`, `acc`, `hair`, `colors`, `prop` (one item or `null`), `wear`.
 
 ### Letting the crowd move itself
 
@@ -106,11 +108,13 @@ Props: `briefcase handbag shopping tote newspaper folder phone cup umbrella back
 
 `V.crowds`: `create`, `make`, `load(kinds)`, `backlight(b)`, `wet(k)`, `list`, `stats()`, `kinds`, `clips`, `props`, `people`, `tier`, `tune`. `V.crowds.legacy(n, o)` builds the first release's crowd.
 
-A set may declare `env.crowd` (one options object with `n`, or a list) to be populated without code, or `env.crowd: 'market'` to preload bodies. Nothing is added to a set that does not ask.
+A set may declare `env.crowd` (one options object with `n`, or a list) to be populated without code, or `env.crowd: 'market'` to preload bodies. Beyond the extras described under Compatibility, nothing is added to a set that does not ask.
 
 ## Compatibility
 
 Crowds made through `V.cast.crowd` with only first-release options go through `compat.js`, which adapts the known sets: the training street mixes its wardrobe and honours `g.tv.v.crowd.frozen`, the finale streets follow `g.fin.panic` and `g.fin.gawk`, the club gets a backlight, and the drive in `btr-drive` takes its pace from the phase. `?crowd=legacy` restores the first release's crowds.
+
+On desktop `medium` and up, `fill.js` adds extra people beside those crowds in `tr-street`, `fin-street` and `awk-club`, following the same lanes, clearings and alarms. In `tr-street` a reserve of walkers gathers behind the subject of each staged shot. The extras go away once a set uses `ctx.crowds.create`, unless that crowd is made with `fill: true`. `?crowd=nofill` turns them off.
 
 ## Inside
 

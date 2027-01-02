@@ -17,6 +17,7 @@ import { react } from './react.js';
 import { strain } from './strain.js';
 import { touch } from './touch.js';
 import { acting } from './act.js';
+import { gaiting } from './gait.js';
 
 const _q = new Float64Array(4);
 const SPINES = [SPINE, CHEST, UCHEST];
@@ -35,11 +36,12 @@ function traitsOf(n) {
 }
 
 // Gait sets. Each direction lists clips from slow to fast.
+const BACK = ['walk_back', 'run_back', 'run_back_fast'], LEFT = ['strafe_x_l', 'strafe_run_l'], RIGHT = ['strafe_x_r', 'strafe_run_r'];
 const SETS = {
-  m: { f: ['walk_slow', 'walk', 'jog_slow', 'jog', 'run', 'sprint'], b: ['walk_back', 'run_back'], l: ['strafe_l', 'strafe_run_l'], r: ['strafe_r', 'strafe_run_r'] },
-  f: { f: ['walk_f_slow', 'walk_f', 'jog_f', 'run_f', 'sprint'], b: ['walk_back', 'run_back'], l: ['strafe_l', 'strafe_run_l'], r: ['strafe_r', 'strafe_run_r'] },
+  m: { f: ['walk_slow', 'walk', 'walk_brisk', 'jog_slow', 'jog', 'run', 'sprint'], b: BACK, l: LEFT, r: RIGHT, plain: true },
+  f: { f: ['walk_f_slow', 'walk_f', 'walk_f_brisk', 'jog_f_slow', 'jog_f', 'run_f', 'sprint'], b: BACK, l: LEFT, r: RIGHT, plain: true },
   fight: { f: ['fight_walk', 'jog', 'run', 'sprint'], b: ['fight_back', 'run_back'], l: ['fight_strafe_l', 'strafe_run_l'], r: ['fight_strafe_r', 'strafe_run_r'] },
-  crouch: { f: ['crouch_walk'], b: ['crouch_walk'], l: ['crouch_walk'], r: ['crouch_walk'], omni: true },
+  crouch: { f: ['crouch_walk', 'crouch_run'], b: ['crouch_walk'], l: ['crouch_walk'], r: ['crouch_walk'], omni: true },
   sneak: { f: ['sneak'], omni: true },
   limp: { f: ['limp', 'run_hurt'], omni: true },
 };
@@ -142,10 +144,11 @@ export class Animator {
     this.acc_dt = 0; this.due = (this.seed % 4) / 4; this.face.reset(); this.talkHold = 0; this.stanceHold = 0; this.recoil = 0;
     this.whirl = this.whirl0 = this.whirlTo = 0; this.snapT = 0; this.lead = this.leadTo = this.sync = 0; this.carry = null; this.fallFrom = 0; this.prevClip = null; this.rawV = this.rawH = 0; this.overT = 0; this.halt = 0; this.paced = this.posed = false; this.paceV = 0; this.rdt = 0; this.clock = undefined; this.strainW = 0; this.strainOn = false; this.glassW = 0;
     this.pf = null; this.heard = this.hearClip = this.lisClip = this.reply = this.line = null; this.lisW = this.hearHold = 0; this.upRate = 1;
+    this.tr = null; this.handT = 0; this.sector = 0; this.began = this.ended = false; this.haltV0 = 0;
   }
   dispose() {
     this.disposed = true; if (this.lib.live.get(this.actor) === this) this.lib.live.delete(this.actor);
-    this.unseatProps(); this.ragdoll = this.vic = this.link = this.partner = this.holder = this.holdP = this.glance = this.blow = this.ctx = this.touchS = this.heard = this.reply = this.pf = null;
+    this.unseatProps(); this.ragdoll = this.vic = this.link = this.partner = this.holder = this.holdP = this.glance = this.blow = this.ctx = this.touchS = this.heard = this.reply = this.pf = this.tr = null;
   }
 
   clip(n) { return n ? this.lib.get(n) : null; }
@@ -244,17 +247,20 @@ export class Animator {
     if (dt > 0) this.acc = damp(this.acc, clamp((this.speed - prev) / dt, -30, 30), 8, dt);
     const was = this.moving;
     this.moving = was ? sp > T.moveStopMps : sp > T.moveStartMps;
-    if (was && !this.moving) this.stopV = Math.max(this.peakV || 0, prev);
+    this.began = !was && this.moving; this.ended = was && !this.moving;
+    if (was && !this.moving) this.stopV = this.haltV0 = Math.max(this.peakV || 0, prev);
     this.peakV = this.moving ? Math.max(damp(this.peakV || 0, sp, 3, dt), sp) : 0;
     if (this.moving) {
       const md = a.moveDir; let d = 0;
       if (md && (md[0] || md[2])) d = wrap(Math.atan2(md[0], md[2]) - yaw);
       else if (Math.hypot(this.vel[0], this.vel[2]) > 0.3) d = wrap(Math.atan2(this.vel[0], this.vel[2]) - yaw);
+      // a player who is not aiming, guarding or locked on always turns to run the way they go
+      const f = a.f, roams = T.transitions && !!f && !!a.ctrl && !f.arch && !a.goal && !a.strafe && !a.aim && !f.aiming && !f.blocking && !f.lock && !(f.aimHold > 0) && a.mode === 'ground';
       // small deviations while turning toward the path are not strafes
       if (!a.ctrl && Math.abs(d) < 1.2 && !a.strafe) d *= smooth((Math.abs(d) - 0.6) / 0.6) * 0.5;
       // whoever walks a path always turns to face along it, so setting off the other way is a turn, not a backpedal
-      else if (a.goal && !a.strafe) d = clamp(d * 0.5, -T.setOffWarpRad, T.setOffWarpRad);
-      this.pivot = !!a.goal && !a.strafe && Math.abs(this.yawRate || 0) > T.pivotRadPerSec;
+      else if ((a.goal || roams) && !a.strafe) d = clamp(d * 0.5, -T.setOffWarpRad, T.setOffWarpRad);
+      this.pivot = (!!a.goal || roams) && !a.strafe && Math.abs(this.yawRate || 0) > T.pivotRadPerSec;
       this.dir = !was || this.fresh ? d : this.dir + wrap(d - this.dir) * (1 - Math.exp(-T.dirDampK * dt));
       this.dir = wrap(this.dir);
     } else this.pivot = false;
@@ -308,11 +314,14 @@ export class Animator {
     if (FIGHT.test(base)) return fem ? (SETS.fightF ||= { ...SETS.fight, f: ['fight_walk', 'jog_f', 'run_f', 'sprint'] }) : SETS.fight;
     const c = this.clip(base);
     if (c?.m.v && !/^(walk|jog|run|sprint)$/.test(base)) return (c.set ||= { f: [base], omni: true });
-    if (this.style.walk && this.clip(this.style.walk)) {
+    if ((this.style.walk && this.clip(this.style.walk)) || (this.style.jog && this.clip(this.style.jog))) {
       if (!this.styled) {
         // a slow signature walk hands over to the plain walk before breaking into a jog
-        const S = fem ? SETS.f : SETS.m, v = this.clip(this.style.walk).m.v, plain = this.clip(S.f[1]);
-        this.styled = { ...S, f: [this.style.walk, ...(plain && plain.m.v > v * 1.25 ? [S.f[1]] : []), ...S.f.slice(2)] };
+        const S = fem ? SETS.f : SETS.m, walk = this.clip(this.style.walk) ? this.style.walk : null, plain = this.clip(S.f[1]);
+        const v = walk ? this.clip(walk).m.v : 0, slow = walk && plain && plain.m.v > v * 1.25;
+        // a signature walk near the usual pace is kept up to a brisk one
+        const rest = S.f.slice(2).filter(n => !walk || slow || !/brisk/.test(n)).map(n => (this.style.jog && /^jog(_f)?$/.test(n) && this.clip(this.style.jog) ? this.style.jog : n));
+        this.styled = { ...S, f: [...(walk ? [walk, ...(slow ? [S.f[1]] : [])] : S.f.slice(0, 2)), ...rest] };
       }
       return this.styled;
     }
@@ -329,9 +338,12 @@ export class Animator {
     }
     if (!lo && !hi) { lo = this.clip('walk'); if (!lo) { out.reset(); return 1.5; } }
     if (!lo || !hi) { const c = lo || hi; c.sample(this.phase * c.dur, out, this.lod < 2); return (c.m.v || 1.5) * this.k; }
-    const v0 = lo.m.v * this.k, v1 = hi.m.v * this.k, w = (speed - v0) / (v1 - v0);
+    const v0 = lo.m.v * this.k, v1 = hi.m.v * this.k; let w = (speed - v0) / (v1 - v0);
+    // half a walk and half a run is neither: cross between them briskly
+    if (T.sectors && v1 > v0 * 1.5 && lo.m.dir) w = smooth((w - 0.3) / 0.4);
     lo.sample(this.phase * lo.dur, out, this.lod < 2);
-    if (w > 0.01) { hi.sample(this.phase * hi.dur, this.tmp3, this.lod < 2); out.blend(this.tmp3, w); }
+    if (w > 0.99) hi.sample(this.phase * hi.dur, out, this.lod < 2);
+    else if (w > 0.01) { hi.sample(this.phase * hi.dur, this.tmp3, this.lod < 2); out.blend(this.tmp3, w); }
     this.gaitDur = lerp(lo.dur, hi.dur, w);
     return lerp(v0, v1, w);
   }
@@ -340,8 +352,28 @@ export class Animator {
   locomotion(dt, set, out) {
     const sp = Math.max(this.speed, 0.3), d = this.dir, ad = Math.abs(d);
     let stride, warp = 0;
-    if (set.omni) { stride = this.gaitOne(set.f, sp, out); warp = clamp(d, -1.2, 1.2); if (ad > 2) { warp = wrap(d - Math.PI); this.reverse = true; } else this.reverse = false; }
-    else {
+    if (set.omni) {
+      const back = set === SETS.crouch && ad > 2 && this.clip('crouch_back');
+      stride = this.gaitOne(back ? (SETS.crouchBack ||= ['crouch_back']) : set.f, sp, out); warp = clamp(d, -1.2, 1.2);
+      if (ad > 2) { warp = wrap(d - Math.PI); this.reverse = !back; } else this.reverse = false;
+    } else if (T.sectors) {
+      // One direction at a time, with the hips turned onto the true path: blending two directions slides the feet.
+      this.reverse = false;
+      const h = T.sectorHoldRad, was = this.sector || 0;
+      let sec = was;
+      if (was === 0) { if (ad > 0.95 + h) sec = ad > 2.2 ? 2 : 1; }
+      else if (was === 1) { if (ad < 0.95 - h) sec = 0; else if (ad > 2.2 + h) sec = 2; }
+      else if (ad < 2.2 - h) sec = ad < 0.95 ? 0 : 1;
+      if (this.fresh || this.moveW < 0.2) sec = ad < 0.95 ? 0 : ad < 2.2 ? 1 : 2;
+      const sgn = d > 0 ? 1 : -1;
+      if ((sec !== was || (sec === 1 && sgn !== this.sectorSgn)) && this.moveW > 0.2 && !this.fresh) this.cut = Math.max(this.cut ?? 0, 0.18);
+      const jumped = sec !== was || (sec === 1 && sgn !== this.sectorSgn);
+      this.sector = sec; this.sectorSgn = sgn;
+      const list = sec === 0 ? set.f : sec === 2 ? set.b : sgn > 0 ? set.l : set.r, ax = sec === 0 ? 0 : sec === 2 ? Math.PI : sgn * Math.PI / 2;
+      stride = this.gaitOne(list, sp, out);
+      warp = clamp(wrap(d - ax), -T.sectorWarpRad, T.sectorWarpRad);
+      if (jumped) this.warp = warp;
+    } else {
       this.reverse = false;
       // choose the dominant pair; hips twist toward the true direction
       const side = d > 0 ? set.l : set.r, sideA = d > 0 ? Math.PI / 2 : -Math.PI / 2;
@@ -359,7 +391,8 @@ export class Animator {
     this.warp = this.fresh ? warp : damp(this.warp || 0, warp, 10, dt);
     // below the slowest gait, shorten the steps as well as slowing them
     const nat = stride / (this.gaitDur || 1);
-    const slow = clamp(Math.sqrt(Math.max(this.speed, 0.05) / Math.max(0.3, nat)), T.strideMin, 1);
+    // and above the fastest, lengthen them a little
+    const slow = clamp(Math.sqrt(Math.max(this.speed, 0.05) / Math.max(0.3, nat)), T.strideMin, T.sectors && !set.omni ? T.strideMax : 1);
     this.slowK = this.fresh || this.moveW < 0.2 ? slow : damp(this.slowK, slow, 6, dt);
     // advance by distance covered so planted feet stay put
     const adv = this.posed ? 0 : (this.rawSpeed * dt) / Math.max(0.2, stride * this.strideK * this.slowK);
@@ -418,9 +451,21 @@ export class Animator {
     this.baseT += dt * rateB;
     const wantMove = canMove && this.moving ? 1 : 0;
     const rate = dt / T.moveBlendSec;
+    this.handT = (this.handT || 0) - dt;
+    if (this.tr || this.began || this.ended || (wantMove && a.goal)) {
+      const set = canMove && base ? this.gaitSet(baseName) : null;
+      this.transit(dt, a, set, !!set?.plain && !act && !this.gun && !this.air && !tr.carry && a.mode !== 'fly' && a.mode !== 'fixed' && posture === 'stand', this.began && !!wantMove, this.ended);
+    }
     if (this.fresh || (this.posed && wantMove)) this.moveW = wantMove;
     else this.moveW = wantMove ? Math.min(1, this.moveW + rate * 1.3) : Math.max(0, this.moveW - rate);
-    if (wantMove && this.moveW <= rate * 1.3 + 1e-6 && !this.fresh) this.phase = this.rand() < 0.5 ? 0.3 : 0.8; // start mid-stance
+    if (wantMove && this.moveW <= rate * 1.3 + 1e-6 && !this.fresh) {
+      // start mid-stance, on whichever foot suits where the feet are
+      this.phase = this.rand() < 0.5 ? 0.3 : 0.8;
+      if (T.matchSteps && this.lod < 2 && base) {
+        const c = this.gaitClip(this.gaitSet(baseName).f, Math.max(this.rawSpeed, 1.2));
+        if (c && Math.abs(this.dir) < 0.8) this.phase = this.matchPhase(c);
+      }
+    }
 
     const air = T.autoAir && this.air && canMove && this.clip('fall');
     if (!!air !== !!this.wasAir) { if (!this.fresh) fade = Math.max(fade, air ? 0.12 : 0.08); this.wasAir = !!air; }
@@ -457,6 +502,7 @@ export class Animator {
         }
         if (this.moveW < 1) P.blend(tgt, smooth(this.moveW));
       }
+      if (this.tr) this.showTransit(dt, P, base);
       if (this.seatOver) { this.seatOver.sample(this.baseT, this.tmp2); if (this.baseFlip) this.tmp2.mirror(); layer(P, this.tmp2, 1, MASKS.upper, 0.6); }
       this.full = '';
     } else P.reset();
@@ -667,4 +713,4 @@ export class Animator {
 
   talkFor(L, baseName) { return this.chooseTalk(L, baseName); }
 }
-Object.assign(Animator.prototype, procedural, context, props, fight, react, strain, touch, acting);
+Object.assign(Animator.prototype, procedural, context, props, fight, react, strain, touch, acting, gaiting);
