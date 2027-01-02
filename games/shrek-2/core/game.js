@@ -453,7 +453,7 @@ export class Game {
   minigame(def) {
     this.unskip();
     const s = { t: 0, ...(def.state || {}) }, prev = this.control, ctl = def.control ?? 'none';
-    this.setControl(ctl); Object.assign(s, { kind: def.kind || 'custom' }); if (def.draw) s.draw = def.draw;
+    this.setControl(ctl); Object.assign(s, { kind: def.kind || 'custom' }); if (def.draw) s.draw = def.draw; if (def.stick === false) s.noStick = true;
     Object.assign(this.ui, { game: s, buttons: def.buttons || [], labels: def.labels || null, tap: !!def.tap });
     this.input.aimX = this.input.aimY = 0; def.init?.(s, this);
     return this.task((dt, rdt) => { const d = def.real ? rdt : dt; if (!this.auto && ctl === 'none') this.input.steer(rdt); s.t += d; const r = def.update(s, d, this, this.input); return r === undefined || r === false || r === null ? false : { value: r }; },
