@@ -1,0 +1,43 @@
+# cast
+
+Characters, costumes, faces and animation. Implements the `cast` interface in the shared contract.
+
+```js
+const cast = await createCast(R, { props });   // props optional: an existing prop library for held things
+const fig = await cast.create('john', { hero: true });
+```
+
+## Cast
+
+- `preload(ids)`, `create(id, { hero, seed, state, shadows, hairColor })`, `crowd(n, o)`, `trim(keep)`, `dispose()`.
+- `has(id)`, `ids()`: who has been built. Unknown ids fall back to a relative or a passer-by of the right height.
+- `useProps(props)`: take held things from this library. Without it a private one is made on first use.
+- `light({ rim, fill, glow })`: rim and fill on figures under the plain renderer, and the colour of the tuning glow.
+- Unused characters are released automatically when the next scene preloads.
+
+## Figure
+
+- `root`, `height`, `id`, `state`, `update(dt, s)`, `act(name, { rate, hold })`, `duration(name)`, `bone(name, out)`, `attach(slot, obj)`, `hold(id, slot)`, `teleport()`, `dispose()`.
+- `stop()` releases a held act. `busy` is true while an act plays. `bones` and `B` expose the skeleton.
+- `bone` also knows `mouth`, `eyes` and every skeleton bone (`upperChest`, `footL`, ...). `head` is between the eyes.
+- Slots: `handR` (default), `handL`, `head`, `mouth`, `chest`, `back`, `hips`, or a bone name.
+- `s` also takes `rate` (pose playback speed). `wind` may be a number or a world vector. `fade` 1 is gone.
+
+## Conventions
+
+- `sit*`, `sleepSlump`, `playPiano`, `row`: root on the floor under the seat, seat at 0.45 m.
+- `lie*`: on the back along Z, centred on the root, head toward -Z.
+- `hang`: the ledge is 1.8 m above and 0.25 m ahead of the root.
+- `tread`, `swim`: the water surface is 1.1 m above the root.
+- `carried`: shares the root of the figure in `carryBody`.
+- `knockdown`, `fallBack`, `collapse` hold their last frame unless `hold: false`.
+- Extra poses: `idle3 sadIdle proud angryIdle still stoop elder sit2 kneel2 sleepStand2 sleepCounter talkAlien`. Extra gaits: `jog stroll`.
+
+## Crowds
+
+`crowd(n, { area, paths, seed, kind, still, pose, wet, wind, exact })`. `area` is `[x0, z0, x1, z1]`. With `paths`, people keep to them. `kind` is `street night day rich club work police strangers bath children`, a cast id or a list of ids. `still` is the share standing about. `update(dt, { frozen, wet, wind })`; `figures` lists the members.
+
+## Files
+
+`kit.js` loading and the shared garment atlas, `build.js` assembly, `shade.js` materials, `anim.js` clips, `figure.js` behaviour, `moods.js` faces, `held.js` grips, `crowd.js`, `tuning.js`.
+Assets are built by `tests/dark-city/cast/art/`. `tests/dark-city/cast/dev.html` shows any character, pose or mood.
