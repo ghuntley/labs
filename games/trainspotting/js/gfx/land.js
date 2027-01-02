@@ -42,7 +42,7 @@ async function terrainMaterial(layers, splat, meta, o) {
   const [maps, nors, hs] = await Promise.all([Promise.all(L.map(l => tex(`tex/${SURF[l].tex}.webp`, { repeat: true, max: colorSize(SURF[l]) }))), full ? get('_n', { srgb: false, max: T.nmax }) : [], full ? reliefOf(L, lv >= 3 ? 512 : 256) : null]);
   const steps = [0, 5, 8, 20][lv], reach = [0, 5, 9, 18][lv];
   const U = { tSplat: { value: splat }, uHF: { value: new THREE.Vector3(meta.x, meta.z, meta.size) }, uTile: { value: new THREE.Vector4(...L.map(l => 1 / SURF[l].tile)) },
-    uRel: { value: new THREE.Vector4(...L.map(l => RELIEF[l] ?? 0.03)) }, uHard: { value: new THREE.Vector4(...L.map(l => (/asphalt|road|paving|cobble|tarmac|setts|concrete/.test(l) ? 1 : 0) }), uSoak: { value: new THREE.Vector4(...L.map(l => (SURF[l].wet > 1 ? 1 : 0))))) },
+    uRel: { value: new THREE.Vector4(...L.map(l => RELIEF[l] ?? 0.03)) }, uHard: { value: new THREE.Vector4(...L.map(l => (/asphalt|road|paving|cobble|tarmac|setts|concrete/.test(l) ? 1 : 0))) }, uSoak: { value: new THREE.Vector4(...L.map(l => (SURF[l].wet > 1 ? 1 : 0))) },
     uFrost: { value: o.frost || 0 }, uGTint: { value: new THREE.Color(...(o.tint || [1, 1, 1])) }, uFar: { value: new THREE.Color(...(L[2] === 'leaves' ? [0.62, 0.85, 1.1] : [1, 1, 1])) }, uT1: { value: new THREE.Color(...(L[1] === 'gravel' ? [0.42, 0.38, 0.33] : L[1] === 'path' || L[1] === 'mud' ? [1.5, 1.6, 1.8] : L[1] === 'sand' ? [0.8, 0.8, 0.85] : [1, 1, 1])) } };
   maps.forEach((m, i) => { U['tL' + i] = { value: m }; if (full) U['tN' + i] = { value: nors[i] }; });
   if (full) U.tRelief = { value: hs };
