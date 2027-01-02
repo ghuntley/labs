@@ -1,17 +1,17 @@
 // Tuning of the baked light runtime.
 export const LIGHT = {
   // shaping of the light on characters, relative to the mean level of the place
-  faceFloorRel: 0.7,      // below this share of the mean, light is lifted
-  faceLiftMax: 2.6,        // at most this much gain from the lift
+  faceFloorRel: 0.6,      // below this share of the mean, light is lifted
+  faceLiftMax: 1.8,        // at most this much gain from the lift
   faceCeilRel: 2.6,        // above this, light is eased down
   faceCeilSlope: 0.35,
   faceDesat: 0.2,         // share of colour taken out of light on characters
   faceDesatStrong: 0.5,    // extra share for strongly coloured light
   faceKeyRatio: 5,         // strongest key against the ambient mean, outdoors
-  faceGain: 1.25,
+  faceGain: 1.15,
   faceShape: 1,         // how far light on people is steered toward a portrait arrangement
   faceKeyShare: 0.72,
-  faceKeyGain: 1.5,
+  faceKeyGain: 1.35,
   faceShort: 0.9,         // radians between lens and key; 0 leaves the side to the scene      // share of all light on a person carried by the key
   faceKeyYawMin: 0.6,      // radians off the facing axis
   faceKeyYawMax: 1.25,

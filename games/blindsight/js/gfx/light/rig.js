@@ -190,7 +190,7 @@ export class Rig {
     this.near.forEach(({ l }, i) => {
       const g = this.gpool[i] ||= { position: new THREE.Vector3(), color: new THREE.Color(), userData: {} }, m = Math.max(...l.c, 1e-4);
       g.position.fromArray(l.p); g.color.setRGB(l.c[0] / m, l.c[1] / m, l.c[2] / m); g.distance = l.r;
-      g.intensity = Math.min(m * 0.6, 14) * this.total * (l.g !== undefined ? this.groups[l.g].k : 1); g.vol = l.vol ?? (l.t === 2 ? 0.3 : l.id === undefined ? 0 : 1); g.src = l; g.cone = l.t === 1 ? [...l.d, l.k[0]] : l.t === 2 ? [...l.d, 0.2] : l.f ? [...l.d, 0.1] : null; this.glows.push(g);
+      g.intensity = Math.min(m * 0.6, this.generated ? 14 : 6) * this.total * (l.g !== undefined ? this.groups[l.g].k : 1); g.vol = l.vol ?? (l.t === 2 ? 0.3 : l.id === undefined ? 0 : this.generated ? 1 : 0.6); g.src = l; g.cone = l.t === 1 ? [...l.d, l.k[0]] : l.t === 2 ? [...l.d, 0.2] : l.f ? [...l.d, 0.1] : null; this.glows.push(g);
     });
     if (!this.pk.sun && this.vol && R.q.shadow) {
       // the key of the subject in view casts the shadows of characters

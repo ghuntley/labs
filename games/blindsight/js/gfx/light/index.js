@@ -8,6 +8,7 @@ import { Rig } from './rig.js';
 import { LIGHT } from './tuning.js';
 import { look } from '../actors.js';
 import { PLACES } from './places.js';
+import { pbr, prepare } from './pbr.js';
 
 // Finds the bake that belongs to a set.
 function bakeFile(h, o) {
@@ -38,6 +39,7 @@ const _p = new THREE.Vector3(), _f = new THREE.Vector3();
 function figures(view) { return [...view.figs.values(), ...view.crowd.map(e => e.f), ...(view.extra || [])]; }
 
 export async function apply(h, o = {}) {
+  if (hub.level > 0) for (const pc of h.pieces || []) prepare(pc.mesh);
   const file = bakeFile(h, o); if (!file || hub.level === 0) return null;
   let rig;
   try { rig = await Rig.load(file); } catch (e) { console.error('[light] bake', file, e?.stack || e); hub.errors = (hub.errors || 0) + 1; return null; }
@@ -63,7 +65,8 @@ export function attach(obj, kind = 'prop') {
   return { update() { if (h) h.set(lightAt(obj.getWorldPosition(_p), s)); }, dispose() { own.forEach(m => m.dispose()); } };
 }
 
-export async function install(hub) {
+export async function install(hub, reg) {
+  if (reg) reg.materials.pbr = pbr;
   const demo = hub.params.get('lightdemo');
   if (demo) addSet('light', L => !hub.params.get('lightat') || L.id === hub.params.get('lightat'), async L => (await import('../core/set.js')).loadSet(demo, { variant: hub.params.get('lightv') || L.lookName }));
   addSystem({
@@ -107,7 +110,7 @@ export async function install(hub) {
     clear() { if (active?.generated) active.dispose(); use(null); },
   });
   return {
-    apply, bind, custom, attach, G, tuning: LIGHT,
+    apply, bind, custom, attach, prepare, G, tuning: LIGHT,
     get rig() { return active; },
     setGain: k => active?.setGain(k),
     setGroup: (n, k) => active?.setGroup(n, k) ?? false,

@@ -50,3 +50,8 @@ Look fields: `bakeGain`, `bakeTint`. Set `userData.noBake` on a material or obje
 ## Characters
 Indoors the light on each person is arranged as one key from the far side of the face, a quieter fill and a kicker, all taken from the scene's own lights and colour. The key of the subject nearest the middle of the view casts live shadows. Tune with `runtime={'faceShape': 0..1, 'faceKeyShare': .., 'faceGain': ..}`.
 Vertex light is stored per sample, with the vertex-to-sample table kept once in the set. Animated groups carry their bounced light too.
+
+## `pbr` material family
+`S.material('wall', family='pbr', map=.., normalMap=.., ormMap=.., **relief.pack('h.png', 'earth/wall_h.webp', 0.02))`
+Takes the standard fields plus: `heightMap`, `depth` (share of one repeat), `mean`, `cut` (carve silhouettes, default on), `limit`; `antiTile` (for organic tiles without relief), `macro` (0..1), `macroM`, `uvScale`; `mask=True` reads `mask` (r wear, g cavity, b wet, a occlusion); `wear`, `worn=[r,g,b,metal]`, `dirt`, `dirtColor`, `wet`, `age`, `imperfection`, `bevel`, `sheen`, `detailMap`, `detail`, `detailScale`.
+Silhouette carving and corner wear need a single-material mesh; others still get flat parallax. `relief.py` packs height maps.
