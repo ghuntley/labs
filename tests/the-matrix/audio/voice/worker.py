@@ -1,0 +1,224 @@
+"""Render queued jobs on one machine. Any number of machines may share a queue.
+
+  python worker.py QUEUE NAME [KIT]
+
+QUEUE/jobs/<phase>.json   list of jobs; phases run in name order
+QUEUE/refs/<voice>.wav    reference clip per voice, with refs.json {voice: measurements}
+QUEUE/out/<phase>/<id>.zip   meta.json, takes.flac (all takes end to end) and emb.npy
+QUEUE/STOP                ends every worker
+"""
+import glob, hashlib, io, json, os, random, shutil, sys, threading, time, traceback, zipfile, zlib
+import numpy as np, soundfile as sf
+import judge as J, drama as M, text as T
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+IDLE = float(os.environ.get('MXA_IDLE', 3 * 3600))
+BEAT = 45    # seconds between heartbeats
+STALE = 240  # a claim silent this long is abandoned and taken over
+GAP = 4410
+
+
+def log(*a): print(time.strftime('%H:%M:%S'), *a, flush=True)
+
+
+def put(path, data, tries=6):
+    tmp = f'{path}.{os.getpid()}.{threading.get_ident()}.tmp'
+    for i in range(tries):
+        try:
+            with open(tmp, 'wb') as f: f.write(data)
+            os.replace(tmp, path); return
+        except OSError:
+            if i == tries - 1: raise
+            time.sleep(3 * (i + 1))
+
+
+def ls(d):
+    try: return set(os.listdir(d))
+    except OSError: return set()
+
+
+def save(path, meta, takes=(), embs=(), sr=44100):
+    b = io.BytesIO()
+    with zipfile.ZipFile(b, 'w') as z:
+        if len(takes):
+            pos, parts = 0, []
+            for m, x in zip(meta['takes'], takes):
+                m['at'], m['n'] = pos, len(x); parts += [x, np.zeros(GAP, np.float32)]; pos += len(x) + GAP
+            f = io.BytesIO(); sf.write(f, np.concatenate(parts), sr, format='FLAC', subtype='PCM_16'); z.writestr('takes.flac', f.getvalue())
+        if len(embs):
+            f = io.BytesIO(); np.save(f, np.asarray(embs, np.float16)); z.writestr('emb.npy', f.getvalue())
+        z.writestr('meta.json', json.dumps(meta, separators=(',', ':')))
+    put(path, b.getvalue())
+
+
+def read(path, audio=True):
+    """-> meta, [take audio], embeddings (n, 960)"""
+    with zipfile.ZipFile(io.BytesIO(open(path, 'rb').read())) as z:
+        meta = json.loads(z.read('meta.json')); names = z.namelist()
+        emb = np.load(io.BytesIO(z.read('emb.npy'))).astype(np.float32) if 'emb.npy' in names else None
+        takes = []
+        if audio and 'takes.flac' in names:
+            x, sr = sf.read(io.BytesIO(z.read('takes.flac')), dtype='float32'); meta['sr'] = sr
+            takes = [x[m['at']:m['at'] + m['n']] for m in meta['takes']]
+    return meta, takes, emb
+
+
+def measure(j, x, sr, want):
+    """Everything the selector may want to know about one take."""
+    y = J.resample(x, sr, 16000)
+    r = J.acoustics(y, 16000, want)
+    r['raw'] = round(len(x) / sr, 2)
+    if r['dur'] < 0.15 or r['db'] < -60: return {**r, 'silent': True}, np.zeros(960, np.float32)
+    a, b, _, _ = J.speech_bounds(y, 16000)
+    y = y[max(0, a - 800):b + 1600]
+    r['art'] = round(len(want) / max(0.2, r['dur'] - r.get('pauses', 0)), 2)
+    w = j.asr(y, True)
+    r['asr'] = ' '.join(q[0] for q in w).strip()
+    r['words'] = [[q[0], round(q[1], 2)] for q in w]
+    r['wer'], r['cer'], r['lost'] = T.errors(want, r['asr'])
+    # fixed-window judges need a couple of seconds of speech
+    z = y if len(y) > 40000 else np.concatenate([y, np.zeros(2400, np.float32)] * int(np.ceil(40000 / (len(y) + 2400))))
+    s = j.spk(z); e = j.clap(z)
+    r['mos'] = round(j.mos(y if len(y) > 16000 else z[:16000]), 3)
+    r['attr'] = {k: round(v, 2) for k, v in j.attrs(e).items()}
+    r['wer'] = round(r['wer'], 3); r['cer'] = round(r['cer'], 3)
+    return r, np.concatenate([s, e.numpy()])
+
+
+class Worker:
+    def __init__(self, q, name, kit=None):
+        self.q, self.name, self.kit = q, name, kit or HERE
+        self.j = J.Judge(); self.refs = {}; self.local = os.path.join(J.WORK, 'refs'); os.makedirs(self.local, exist_ok=True)
+        self.done = 0; self.cur = {}; self.lock = threading.Lock(); self.cache = {}
+        threading.Thread(target=self.beat, daemon=True).start()
+
+    def status(self, **k):
+        with self.lock:
+            if k: self.cur = k
+            try: put(f'{self.q}/status/{self.name}.json', json.dumps({'t': int(time.time()), 'done': self.done, **self.cur}).encode(), 2)
+            except OSError: pass
+
+    def beat(self):
+        while True:
+            time.sleep(BEAT)
+            if self.cur.get('phase') not in (None, 'stopped', 'error'): self.status()
+
+    def ref(self, v):
+        if v not in self.refs:
+            meta = json.load(open(f'{self.q}/refs/refs.json'))[v]
+            p = f'{self.local}/{v}.wav'; shutil.copyfile(f'{self.q}/refs/{v}.wav', p)
+            self.refs[v] = (p, meta)
+        return self.refs[v]
+
+    def cast(self, job, out):
+        M.start('design')
+        x, sr = M.design(job['text'], job['desc'], job['seed'])
+        r, e = measure(self.j, x, sr, job['text'])
+        save(out, {'id': job['id'], 'job': job, 'takes': [r]}, [x], [e], sr)
+
+    def line(self, job, out):
+        import score as S
+        M.start('drama')
+        path, ref = self.ref(job['voice'])
+        metas, auds, embs = [], [], []
+        for i, t in enumerate(job['takes']):
+            if S.enough(job, metas): break
+            t0 = time.time()
+            tp, tr = self.ref(t['ref']) if t.get('ref') else (path, ref)
+            try:
+                x = M.gen(t['text'], tp, tr['text'], t['seed'], job['cap'], **t.get('opt', {}))
+            except RuntimeError as e:
+                log('failed', job['id'], i, e)
+                if not M.alive(): M.start('drama')
+                continue
+            wall = time.time() - t0
+            capped = len(x) / 44100 > job['cap'] - 0.2
+            a, b, _, _ = J.speech_bounds(x, 44100, rel=45, floor=-65)
+            x = x[max(0, a - 4410):b + 11025]
+            r, e = measure(self.j, x, 44100, job['want'])
+            r.update(i=i, wall=round(wall, 1), capped=capped)
+            S.rate(job, r, e, ref)
+            metas.append(r); auds.append(x); embs.append(e)
+            log(job['id'], i, f"{r.get('score')} {r.get('why') or 'ok'} cer{r.get('cer', 1):.2f} sim{r.get('sim', 0):.2f} mos{r.get('mos', 0):.1f} "
+                f"fit{r.get('fit', 0):+.2f} {r['dur']:.1f}/{job['exp']:.1f}s in {wall:.0f}s | {t['text']}" + (f" => {r.get('asr')}" if r.get('cer', 1) > 0.05 else ''))
+            if os.path.exists(out) or os.path.exists(f'{self.q}/STOP'): return   # someone else finished it, or we are done
+        save(out, {'id': job['id'], 'w': self.name, 'takes': metas}, auds, embs)
+
+    def stamp(self):
+        try: return hashlib.sha1(b''.join(open(f, 'rb').read() for f in sorted(glob.glob(f'{self.kit}/*.py')))).hexdigest()
+        except OSError: return None
+
+    def peers(self):
+        """Live workers and the jobs they hold."""
+        live = {}
+        for f in glob.glob(f'{self.q}/status/*.json'):
+            try:
+                s = json.load(open(f))
+                if time.time() - s['t'] < STALE and s.get('phase') not in ('stopped', 'error'): live[os.path.basename(f)[:-5]] = s
+            except (OSError, ValueError): pass
+        live.setdefault(self.name, {})
+        return live
+
+    def jobs(self, pf):
+        try:
+            st = os.stat(pf); k = (st.st_mtime, st.st_size)
+            if self.cache.get(pf, (None,))[0] != k: self.cache[pf] = (k, json.load(open(pf)))
+            return self.cache[pf][1]
+        except (OSError, ValueError): return []
+
+    def choose(self, last):
+        """Next job: earliest phase first, preferring the voice already loaded."""
+        live = self.peers(); names = sorted(live); me = names.index(self.name)
+        held = {(s.get('phase'), s.get('job')) for n, s in live.items() if n != self.name}
+        busy = {s.get('grp') for n, s in live.items() if n != self.name}
+        grp = lambda j: j.get('grp', j.get('voice', j['id']))
+        for pf in sorted(glob.glob(f'{self.q}/jobs/*.json')):
+            ph = os.path.basename(pf)[:-5]
+            jobs = self.jobs(pf)
+            have = ls(f'{self.q}/out/{ph}')
+            todo = [j for j in jobs if j['id'] + '.zip' not in have and (ph, j['id']) not in held and (ph, j['id']) not in self.failed]
+            if not todo: continue
+            # stay on the voice in memory, unless another worker is on that group
+            same = [j for j in todo if last and j.get('voice') == last and grp(j) not in busy]
+            if same: return ph, same[0]
+            free = [j for j in todo if grp(j) not in busy]
+            if free:
+                # groups in queue order; spread simultaneous pickers a little
+                order = list(dict.fromkeys(grp(j) for j in free))
+                g = order[me % min(len(order), 2)] if len(names) > 3 else order[0]
+                return ph, [j for j in free if grp(j) == g][0]
+            # every group is taken: help on the largest from its far end
+            size = {}
+            for j in todo: size[grp(j)] = size.get(grp(j), 0) + 1
+            g = max(size, key=size.get)
+            return ph, [j for j in todo if grp(j) == g][-1]
+        return None, None
+
+    def run(self):
+        self.failed = set(); st = self.stamp(); idle = 0; last = None; errs = 0
+        os.makedirs(f'{self.q}/status', exist_ok=True)
+        while not os.path.exists(f'{self.q}/STOP'):
+            now = self.stamp()
+            if now and st and now != st: log('kit changed'); return 3
+            ph, job = self.choose(last)
+            if not job:
+                self.status(phase='idle'); time.sleep(15); idle += 15
+                if idle > IDLE: break
+                continue
+            idle = 0
+            d = f'{self.q}/out/{ph}'; os.makedirs(d, exist_ok=True); out = f"{d}/{job['id']}.zip"
+            self.status(phase=ph, job=job['id'], grp=job.get('grp', job.get('voice', job['id'])))
+            if os.path.exists(out): continue
+            try:
+                (self.cast if job.get('kind') == 'cast' else self.line)(job, out)
+                self.done += 1; last = job.get('voice'); errs = 0
+            except Exception:
+                traceback.print_exc(); self.failed.add((ph, job['id'])); errs += 1
+                if errs > 5: self.status(phase='error', err=traceback.format_exc()[-800:]); M.stop(); return 4
+                time.sleep(5)
+        self.status(phase='stopped'); M.stop()
+        return 0
+
+
+if __name__ == '__main__':
+    sys.exit(Worker(*sys.argv[1:4]).run())
