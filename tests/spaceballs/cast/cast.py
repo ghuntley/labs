@@ -1,7 +1,7 @@
-# Builds the cast: Rocketbox avatars refitted to the shared rig, recoloured and dressed.
-# Garments are grown from the body or draped around it; faces carry visemes and expressions mixed
-# from the avatars' own shape keys. Driven by roster.py.
-import sys, os, math
+# Builds the cast: Rocketbox avatars refitted to the shared rig, recoloured and dressed, and creatures sculpted
+# outright. Garments are grown from the body or draped around it; faces carry visemes and expressions mixed
+# from the avatars' own shape keys. garb.py adds the wardrobe of this film; leads.py, folk.py and beasts.py dress the cast.
+import sys, os, math, contextlib
 import numpy as np
 from PIL import Image
 from scipy import ndimage, sparse
@@ -11,18 +11,33 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../art'))
 from rig import *
 from pack import Pack, GAME
+import geo
 
-# Atlas: head top left, body top right, hair and garments below. js/gfx/actors.js knows where the head is.
+# Atlas: head top left, body top right, hair and garments below.
 AW, AH = 2048, 1536
 HS, BS = 1024, 1024
-REG = {'head': (0, 0, HS, HS), 'body': (1024, 0, BS, BS), 'hair': (0, 1024, 512, 512), 'g0': (512, 1024, 512, 512), 'g1': (1024, 1024, 512, 512)}
-for i in range(16): REG[f's{i}'] = (1536 + (i % 4) * 128, 1024 + (i // 4) * 128, 128, 128)
-REG['extra'] = (0, 1024, 512, 512)  # only for figures without hair
+REG0 = {'head': (0, 0, HS, HS), 'body': (1024, 0, BS, BS), 'hair': (0, 1024, 512, 512), 'g0': (512, 1024, 512, 512), 'g1': (1024, 1024, 512, 512)}
+for i in range(16): REG0[f's{i}'] = (1536 + (i % 4) * 128, 1024 + (i // 4) * 128, 128, 128)
+REG0['extra'] = (0, 1024, 512, 512)  # only for figures without hair
+REG = dict(REG0)
 
-# Surface classes understood by js/gfx/actors.js: id, roughness, gloss.
+# Surface classes understood by js/cast/body.js: id, roughness, gloss.
 # 'dyed' and 'collar' are skin at the neck that cloth may cover: the gloss channel holds how much, and roughness holds the skin's gloss.
 MAT = {'plain': (0, .6, .4), 'cloth': (1, .88, .3), 'leather': (2, .5, .5), 'fur': (3, .95, .3), 'metal': (4, .34, .5),
-       'silk': (5, .55, .45), 'skin': (6, .52, .5), 'hair': (7, .7, .3), 'eye': (8, .12, 1), 'cord': (9, .85, .3), 'glass': (10, .1, 1), 'dyed': (11, .88, .3), 'collar': (12, .88, .3)}
+       'silk': (5, .55, .45), 'skin': (6, .52, .5), 'hair': (7, .7, .3), 'eye': (8, .12, 1), 'cord': (9, .85, .3), 'glass': (10, .1, 1), 'dyed': (11, .88, .3), 'collar': (12, .88, .3),
+       'lacquer': (13, .16, .8),   # polished shells: helmets and armour
+       'vinyl': (14, .3, .7),      # shiny plastic tunics
+       'lamp': (15, .3, .5),       # light driven by the first lamp channel
+       'lamp2': (16, .3, .5),      # light driven by the second
+       'velvet': (17, .8, .3),
+       'sparkle': (18, .4, .6),    # sequins and lame
+       'wet': (19, .22, .8),       # cheese, slime, tongues
+       'glow': (20, .4, .5),       # steady light in its own colour
+       'screen': (21, .2, .5),     # a display drawn in the shader
+       'flesh': (22, .45, .5),     # thick translucent skin
+       'rubber': (23, .55, .4),
+       'mouth': (24, .4, .5),      # glows with speech
+       'gold': (25, .24, .6)}      # polished metal
 TORSO = ('hips', 'spine', 'chest', 'chest2', 'clavL', 'clavR')
 ARMS = ('uaL', 'faL', 'uaR', 'faR')
 LEGS = ('thL', 'shL', 'thR', 'shR')
@@ -30,28 +45,55 @@ FEET = ('ftL', 'toeL', 'ftR', 'toeR')
 HANDS = ('handL', 'fingL', 'fing2L', 'handR', 'fingR', 'fing2R')
 
 PAIRS = {'BrowDown': (1, 2), 'BrowOuterUp': (4, 5), 'CheekSquint': (7, 8), 'EyeBlink': (9, 10), 'EyeWide': (21, 22), 'EyeSquint': (19, 20),
-         'MouthFrown': (30, 31), 'MouthPress': (36, 37), 'MouthSmile': (44, 45), 'MouthUpperUp': (48, 49), 'NoseSneer': (50, 51)}
+         'MouthFrown': (30, 31), 'MouthPress': (36, 37), 'MouthSmile': (44, 45), 'MouthUpperUp': (48, 49), 'NoseSneer': (50, 51),
+         'MouthStretch': (46, 47), 'MouthLowerDown': (34, 35), 'MouthDimple': (28, 29), 'EyeLookIn': (13, 14)}
 
 
 def both(k, w):
     a, b = PAIRS[k]; return [(f'AK_{a:02}_{k}Left', w), (f'AK_{b:02}_{k}Right', w)]
 
 
-# The shapes each face ships with. The authored expressions are slight, so they are pushed.
+# The shapes each face ships with. The authored expressions are slight, so they are pushed for comedy.
 SHAPES = {
-    'aa': [('AA_VI_10_aa', 1)],
-    'oo': [('AA_VI_13_O', 1)],
-    'ee': [('AA_VI_11_E', 1.3)],
-    'ff': [('AA_VI_02_FF', 1)],
+    'aa': [('AA_VI_10_aa', 1.1)],
+    'oo': [('AA_VI_13_O', 1.1), ('AK_32_MouthFunnel', .6)],
+    'ee': [('AA_VI_11_E', 1.5), ('HB_07_MouthSmile', .6)],
+    'ff': [('AA_VI_02_FF', 1.1)],
+    'mm': [('AA_VI_01_PP', 1.3), ('AK_40_MouthRollLower', .3)],
+    'ch': [('AA_VI_06_CH', .8), ('AA_VI_07_SS', .8), ('AK_32_MouthFunnel', .3)],
     'blink': both('EyeBlink', 1),
-    'smile': both('MouthSmile', 2.0) + both('CheekSquint', .9) + both('EyeSquint', .8),
-    'smirk': [('AK_44_MouthSmileLeft', 2.4), ('AK_45_MouthSmileRight', .5), ('AK_07_CheekSquintLeft', .8), ('AK_04_BrowOuterUpLeft', 1.3), ('AK_02_BrowDownRight', 1.0)],
-    'frown': both('BrowDown', 1.8) + both('NoseSneer', .6) + both('EyeSquint', .7) + both('MouthFrown', 1.4) + both('MouthPress', .5),
-    'sad': [('AK_03_BrowInnerUp', .9)] + both('MouthFrown', 1.8) + [('AU_41_LidDroop', .6), ('AK_42_MouthShrugLower', .2)],
-    'wide': both('EyeWide', 1.5) + both('BrowOuterUp', 1.5) + [('AK_03_BrowInnerUp', .5)],
-    'sneer': both('NoseSneer', 1.3) + both('MouthUpperUp', .9) + both('BrowDown', 1.0) + both('EyeSquint', .8),
+    'smile': both('MouthSmile', 2.2) + [('HB_07_MouthSmile', 1.2)] + both('CheekSquint', 1.0) + both('EyeSquint', 1.2),
+    'smirk': [('AK_44_MouthSmileLeft', 3.0), ('AK_45_MouthSmileRight', .3), ('AK_28_MouthDimpleLeft', 1.2), ('AK_07_CheekSquintLeft', .9), ('AK_04_BrowOuterUpLeft', 2.0), ('AK_02_BrowDownRight', 1.4)],
+    'frown': both('BrowDown', 2.2) + [('AU_04_BrowLowerer', .35)] + both('NoseSneer', .7) + both('EyeSquint', 1.) + [('AU_15_LipCornerDepressor', 1.5)] + both('MouthPress', .4),
+    'sad': [('AK_03_BrowInnerUp', 1.1), ('AU_15_LipCornerDepressor', 1.8), ('AU_41_LidDroop', .8), ('AK_42_MouthShrugLower', .3)],
+    'wide': both('EyeWide', 2.2) + [('AU_05_UpperLidRaiser', 1.6), ('AU_02_OuterBrowRaiser', 1.2), ('AK_03_BrowInnerUp', .6)],
+    'sneer': both('NoseSneer', 1.6) + both('MouthUpperUp', 1.3) + both('BrowDown', 1.2) + both('EyeSquint', 1.) + [('AU_09_NoseWrinkler', .8)],
     'gaze': [('AU_61_EyesTurnLeft', .6)],
+    'look': [('AU_63_EyesUp', 1.6)],
+    'brow': [('AU_02_OuterBrowRaiser', 1.4), ('AU_01_InnerBrowRaiser', .7)],
+    'squint': both('EyeSquint', 2.) + both('CheekSquint', .8) + both('EyeBlink', .35),
+    'grin': [('HB_07_MouthSmile', 1.3), ('AU_25_LipsPart', 1.2), ('AU_16_LowerLipDepressor', .25)] + both('MouthUpperUp', 1.1) + both('MouthStretch', 1.4),
+    'pout': [('AU_18_LipPuckerer', 1.0), ('AK_38_MouthPucker', 1.5), ('AK_32_MouthFunnel', .5)],
+    'jaw': [('AU_27_MouthStretch', 1.4)],
+    'puff': [('AK_06_CheekPuff', 2.2), ('HB_06_MouthInflated', .6)],
 }
+# Hand-made pushes on top, in millimetres at landmarks: (landmark, radius, dx outward, dy, dz). 'L' prefix = left side only.
+PUSH = {
+    'smile': [('corner', .022, 3, 5, -2), ('cheek', .025, 1, 3, 1.5)],
+    'smirk': [('Lcorner', .022, 3, 6, -2), ('Louter', .025, 0, 4, 0)],
+    'frown': [('inner', .018, -2.5, -4, 1.5), ('corner', .02, 0, -3, 0)],
+    'sad': [('inner', .018, -1, 4, 0), ('outer', .02, 0, -2.5, 0), ('corner', .02, 0, -4, 0)],
+    'wide': [('inner', .02, 0, 3, 0), ('outer', .022, 0, 4, 0)],
+    'brow': [('inner', .02, 0, 2, 0), ('outer', .022, 0, 3, 0)],
+    'sneer': [('wing', .014, 1, 3, 0), ('upper', .014, 0, 2.5, 0)],
+    'grin': [('corner', .022, 5, 3, -3)],
+    'ee': [('corner', .02, 3, 1, -1.5)],
+    'oo': [('corner', .02, -5, 0, 3)],
+    'pout': [('corner', .022, -7, 0, 5), ('lips', .02, 0, 0, 4)],
+    'puff': [('jowl', .03, 7, 0, 5)],
+}
+CROSS = [('AK_13_EyeLookInLeft', 1.6), ('AK_14_EyeLookInRight', 1.6)]
+SYM = ('smile', 'frown', 'sad', 'wide', 'sneer', 'brow', 'squint', 'grin', 'pout', 'jaw', 'puff', 'aa', 'oo', 'ee', 'ff', 'mm', 'ch')
 
 
 def hexc(h): h = h.lstrip('#'); return np.array([int(h[i:i + 2], 16) / 255 for i in (0, 2, 4)], np.float32)
@@ -122,14 +164,25 @@ def islands(UV):
     return rank[L]
 
 
+# Bones beyond the shared 26, for the figure being built.
+XB = {}
+def nbones(): return NB + len(XB)
+def bidx(b): return B[b] if b in B else XB[b]
+
+
 def onehot(b):
-    w = np.zeros(NB); w[B[b]] = 1; return w
+    w = np.zeros(NB if b in B else nbones()); w[bidx(b)] = 1; return w
 
 
 def mixw(**k):
-    w = np.zeros(NB)
-    for b, v in k.items(): w[B[b]] = v
+    w = np.zeros(NB if all(b in B for b in k) else nbones())
+    for b, v in k.items(): w[bidx(b)] = v
     return w
+
+
+def widen(W, n):
+    W = np.asarray(W, float)
+    return W if W.shape[-1] >= n else np.concatenate([W, np.zeros(W.shape[:-1] + (n - W.shape[-1],))], -1)
 
 
 def spline(pts, n):
@@ -180,18 +233,49 @@ def occlusion(P, N, cell=.025):
     return np.clip(1.08 - at(near, .06) * 1.5 - at(far, .14) * 2.0, .4, 1)
 
 
+def _damask(x, y, n2, n3, sd):
+    u, v = (x * 8) % 1 - .5, (y * 6 + (np.floor(x * 8) % 2) * .5) % 1 - .5
+    r = np.hypot(u, v * .8); a = np.arctan2(v, u)
+    q = sstep(.02, -.02, r - (.28 + .08 * np.cos(a * 6))) - sstep(.02, -.02, r - .14) * .8
+    q = np.maximum(q, sstep(.03, .01, np.abs(np.abs(u) + np.abs(v) - .5)) * .7)
+    return np.clip(q + sstep(.06, .04, r), 0, 1)
+
+
+def _filigree(x, y, n2, n3, sd):
+    u, v = x * 10, y * 8
+    q = np.sin(u * 3 + 2 * np.sin(v * 2.3)) * np.sin(v * 3 + 2 * np.sin(u * 2.1))
+    return sstep(.55, .7, q) + sstep(.08, .03, np.abs(q + .2)) * .6
+
+
+def _ermine(x, y, n2, n3, sd):
+    u, v = (x * 9 + (np.floor(y * 6) % 2) * .5) % 1 - .5, (y * 6) % 1 - .5
+    return sstep(.02, -.02, np.maximum(np.abs(u) - (.02 + .1 * sstep(-.25, .25, v)), np.abs(v) - .25))
+
+
+def _check(x, y, n2, n3, sd): return ((np.floor(x * 16) + np.floor(y * 16)) % 2).astype(float)
+def _stripes(x, y, n2, n3, sd): return sstep(.3, .25, np.abs((x * 12) % 1 - .5))
+def _hoops(x, y, n2, n3, sd): return sstep(.3, .25, np.abs((y * 10) % 1 - .5))
+def _dots(x, y, n2, n3, sd): return sstep(.25, .2, np.hypot((x * 14 + (np.floor(y * 14) % 2) * .5) % 1 - .5, (y * 14) % 1 - .5))
+def _plaid(x, y, n2, n3, sd): return np.clip(sstep(.2, .18, np.abs((x * 8) % 1 - .5)) * .5 + sstep(.2, .18, np.abs((y * 8) % 1 - .5)) * .5, 0, 1)
+def _floral(x, y, n2, n3, sd):
+    u, v = (x * 7 + (np.floor(y * 7) % 2) * .5) % 1 - .5, (y * 7) % 1 - .5
+    return sstep(.02, -.02, np.hypot(u, v) - (.2 + .1 * np.cos(np.arctan2(v, u) * 5)))
+def _mottle(x, y, n2, n3, sd): return sstep(-.3, .8, n2 + n3 * .5)
+def _fade(x, y, n2, n3, sd): return sstep(.2, .9, y + n2 * .08)
+PAT2 = dict(damask=_damask, filigree=_filigree, ermine=_ermine, check=_check, stripes=_stripes, hoops=_hoops, dots=_dots, plaid=_plaid, floral=_floral, mottle=_mottle, fade=_fade)
+
+
 class Fig:
+    keep_hair = False
     def __init__(self, cache, body, head=None):
-        self.raw = r = Raw(cache, body)
-        self.hraw = h = Raw(cache, head) if head and head != body else r
+        self.raw = r = raw(cache, body)
+        self.hraw = h = raw(cache, head) if head and head != body else r
         self.J = r.J.copy()
         self.hy, self.nk = self.J[0, 1], self.J[4, 1]
-        self.parts = []
-        self.col = np.zeros((AH, AW, 4), np.float32); self.col[..., 3] = 1
-        self.nrm = np.zeros((AH, AW, 2), np.float32) + .5
-        self.gloss = np.full((AH, AW), .4, np.float32); self.dyeA = np.zeros((AH, AW), np.float32)
-        self.sw = self.gsw = 0; self.kind = {}
+        self._blank()
+        self.female = r.female
         self.bP, self.bN, self.bUV, self.bW = r.part('body')
+        self.bI = r.index_fingers()
         self.bimg = arr(r.image('body', size=BS)).copy()
         self.bn = self._img(r, 'body', 'normal', BS, .5)
         self.bspec = lum(self._img(r, 'body', 'specular', BS, .1))
@@ -205,6 +289,9 @@ class Fig:
         if h is not r: self.fit_neck(off)
         self.eye = h.eye + off
         self.lip = h.sj('MUpperLip') + off
+        self.lm = {k: h.sj(k) + off for k in ('MJaw', 'MBottomLip', 'MTongue', 'LMouthCorner', 'RMouthCorner', 'LCheek', 'LInnerEyebrow', 'MMiddleEyebrow', 'LOuterEyebrow', 'MNose', 'MUpperLip', 'LMasseter', 'LEye')}
+        self.lm['mouth'] = (self.lm['LMouthCorner'] + self.lm['RMouthCorner']) / 2 * [0, 1, 0] + [0, 0, self.lm['MBottomLip'][2]]
+        self.lm['mouth'][1] = (self.lip[1] + self.lm['MBottomLip'][1]) / 2 - .002
         self.himg = arr(h.image('head', size=HS)).copy()
         self.hn = self._img(h, 'head', 'normal', HS, .5)
         self.hspec = lum(self._img(h, 'head', 'specular', HS, .1))
@@ -248,9 +335,41 @@ class Fig:
         im = r.image(kind, what, n)
         return arr(im).copy() if im is not None else np.full((n, n, 3), d, np.float32)
 
-    def _shapes(self, h, kind):
+    def _blank(self):
+        REG.clear(); REG.update(REG0); XB.clear()
+        self.parts = []
+        self.col = np.zeros((AH, AW, 4), np.float32); self.col[..., 3] = 1
+        self.nrm = np.zeros((AH, AW, 2), np.float32) + .5
+        self.gloss = np.full((AH, AW), .4, np.float32); self.dyeA = np.zeros((AH, AW), np.float32)
+        self.sw = self.gsw = 0; self.kind = {}; self.swcache = {}
+        self.bigs = ['g0', 'g1']; self.smalls = [f's{i}' for i in range(16)]
+        self.xb = []; self.meta = {}; self.sock = {}; self.shapes = list(SHAPES); self.bindto = None; self.tag = {}
+        self.prop = None; self.furcoat = None; self.quads = []
+
+    def _shapes(self, h, kind, extra=None):
         S = h.shapes(kind)
-        return np.stack([sum(S[:, h.keys.index(k)] * w for k, w in mix) for mix in SHAPES.values()], 1)
+        mix = lambda m: sum(S[:, h.keys.index(k)] * w for k, w in m)
+        out = np.stack([mix(m) for m in SHAPES.values()], 1)
+        if kind == 'head':  # the authored left and right halves differ; even them out
+            P = h.part('head')[0]
+            idx, inv = weld(P); V = P[idx]
+            d, j = cKDTree(V).query(V * [-1, 1, 1])
+            ok = d < .004
+            U = out[idx]
+            M = U[j] * [-1, 1, 1]
+            for i, n in enumerate(SHAPES):
+                if n in SYM: U[ok, i] = (U[ok, i] + M[ok, i]) / 2
+            names = list(SHAPES); e = h.eye
+            L = {'corner': h.sj('LMouthCorner'), 'cheek': h.sj('LCheek'), 'inner': h.sj('LInnerEyebrow') + [-.006, .004, 0], 'outer': h.sj('LOuterEyebrow') + [0, .006, 0],
+                 'wing': h.sj('MNose') + [.016, -.008, -.012], 'upper': h.sj('LUpperlip'), 'lips': (h.sj('MUpperLip') + h.sj('MBottomLip')) / 2, 'jowl': h.sj('LCaninus') + [.014, -.012, -.012]}
+            for n, pushes in PUSH.items():
+                for lm, r, dx, dy, dz in pushes:
+                    one = lm[0] == 'L'; c = L[lm[1:] if one else lm]
+                    for sg in ((1,) if one or lm == 'lips' else (1, -1)):
+                        q = c * [sg, 1, 1]; w = np.exp(-((V - q) ** 2).sum(1) / (r * r))
+                        U[:, names.index(n)] += w[:, None] * np.array([dx * sg, dy, dz]) / 1000
+            out = U[inv].astype(np.float32)
+        return out
 
     # ------------------------------------------------------------ texture regions
     def regions(self):
@@ -582,24 +701,60 @@ class Fig:
         if nrm is not None: self.nrm[y:y + h, x:x + w] = nrm[..., :2]
         self.dyeA[y:y + h, x:x + w] = dye; self.gloss[y:y + h, x:x + w] = gloss
 
-    def swatch(self, color, kind='cloth', dye=0.0, trim=None, trimw=.035, big=False, pattern=None, edge=None, wear=0.0, rough=None, buttons=None):
-        """A patch of material. Big patches suit whole garments: across runs around the body, down runs to the hem."""
-        if big and self.gsw < 2: reg = f'g{self.gsw}'; self.gsw += 1
-        elif big and self.hair is None and 'extra' not in self.kind: reg = 'extra'
-        else: reg = f's{self.sw}'; self.sw += 1
+    def region(self, big=False):
+        """Claim a free patch of the atlas."""
+        if big:
+            if self.bigs: return self.bigs.pop(0)
+            if getattr(self, 'hair', None) is None and 'extra' in REG and 'extra' not in self.kind and not self.keep_hair: return 'extra'
+            if self.quads: return self.quads.pop(0)
+            # four small patches in a square
+            for q in self.smalls:
+                x, y, w, h = REG[q]; want = {(x, y), (x + w, y), (x, y + w), (x + w, y + w)}
+                got = [k for k in self.smalls if REG[k][:2] in want]
+                if len(got) == 4:
+                    for k in got: self.smalls.remove(k)
+                    n = f'q{len(REG)}'; REG[n] = (x, y, w * 2, w * 2); return n
+        if self.smalls: return self.smalls.pop()
+        if self.quads or self.bigs:
+            x, y, w, h = REG[(self.quads or self.bigs).pop()]; k = 128 if w >= 256 else w // 2; m = w // k
+            for i in range(m * m):
+                n = f't{len(REG)}'; REG[n] = (x + i % m * k, y + i // m * k, k, k); self.smalls.append(n)
+            return self.smalls.pop()
+        raise RuntimeError('atlas full')
+
+    def swatch(self, color, kind='cloth', dye=0.0, trim=None, trimw=.035, big=False, pattern=None, edge=None, wear=0.0, rough=None, buttons=None, c2=None, fn=None, reg=None, amt=1.0):
+        """A patch of material. Big patches suit whole garments: across runs around the body, down runs to the hem.
+        fn(xx, yy, col, hgt, gl) may repaint it and return (col, hgt, gl)."""
+        key = (color, kind, dye, trim, trimw, big, pattern, edge, wear, rough, buttons, c2, amt)
+        if fn is None and reg is None and key in self.swcache: return self.swcache[key]
+        reg = reg or self.region(big)
+        if fn is None: self.swcache[key] = reg
+        self.sw += 1
         _, _, w, h = REG[reg]; c = hexc(color); sd = self.sw + self.gsw * 17 + self.seed + len(self.kind) * 31
-        yy, xx = (np.mgrid[0:h, 0:w] + .5) / h; sc = w / 128
+        yy, xx = np.mgrid[0:h, 0:w] + .5; yy = yy / h; xx = xx / w; sc = w / 128
         n1 = noise(h, .8 * sc ** .5, sd, w); n2 = noise(h, 10 * sc, sd + 9, w); n3 = noise(h, 3 * sc, sd + 4, w)
         gl = np.full((h, w), MAT[kind][2], np.float32)
         if kind == 'fur':
             hgt = noise(h, (5, .8), sd, w) + .6 * noise(h, (2.5, .6), sd + 1, w) + .3 * n3; v = 1 + hgt * .12; bump = .8
+        elif kind == 'hair':
+            hgt = noise(h, (14 * sc, .7), sd, w) + .7 * noise(h, (20 * sc, 3 * sc), sd + 1, w); v = 1 + hgt * .16; bump = .7
         elif kind == 'metal':
             hgt = noise(h, (1, 10), sd, w) * .3 + n2 * .5 + n3 * .3; v = 1 + hgt * .07; bump = .25; gl = gl + n2 * .15
+        elif kind == 'gold':
+            hgt = n2 * .4 + n3 * .1; v = 1 + hgt * .05; bump = .12; gl = gl + n2 * .12
+        elif kind in ('lacquer', 'vinyl', 'wet', 'rubber'):
+            hgt = n2 * .3; v = 1 + hgt * .03; bump = .08; gl = gl + n2 * .08
+        elif kind in ('lamp', 'lamp2', 'glow', 'screen', 'mouth'):
+            hgt = n2 * 0; v = 1 + hgt; bump = 0
+        elif kind == 'sparkle':
+            hgt = n1 + n3 * .5; v = 1 + hgt * .15; bump = 1.; gl = gl + n1 * .2
+        elif kind == 'velvet':
+            hgt = n2 * .8 + n3 * .4; v = 1 + hgt * .08; bump = .3
         elif kind == 'leather':
             hgt = n1 * .3 + n3 * .5 + n2 * .6; v = 1 + hgt * .08; bump = .5; gl = gl + n2 * .12
         elif kind == 'silk':
             hgt = n2 * .8 + np.sin(xx * 30 + n2 * 2) * .4; v = 1 + hgt * .06; bump = .5
-        elif kind in ('plain', 'skin', 'glass', 'eye'):
+        elif kind in ('plain', 'skin', 'glass', 'eye', 'flesh'):
             hgt = n2 * .3; v = 1 + hgt * .03; bump = .1
         else:
             hgt = n1 * .25 + n2 * .7 + n3 * .3; v = 1 + hgt * .06; bump = .4
@@ -617,8 +772,26 @@ class Fig:
             hgt = hgt + q * amp * 2; v = v * (.6 + .4 * q)
         elif pattern == 'mail':
             q = np.sin(xx * w * 1.6) * np.sin(yy * h * 1.6); hgt = hgt + q; v = v * (.9 + .15 * q)
+        elif pattern == 'ribs':
+            q = np.abs(np.sin(yy * math.pi * 10)); hgt = hgt + q * amp * 2; v = v * (.7 + .3 * q ** .5)
+        elif pattern == 'knit':
+            q = np.abs(np.sin(xx * math.pi * 24 + np.sin(yy * 80) * .5)); hgt = hgt + q * amp * 1.5; v = v * (.85 + .15 * q)
+        elif pattern == 'lace':
+            q = sstep(.2, .6, np.abs(np.sin(xx * 50 + np.sin(yy * 30) * 2) * np.sin(yy * 50 + np.sin(xx * 30) * 2)) + .3 * n3)
+            hgt = hgt + q * 1.5; v = v * (.86 + .14 * q)
+        elif pattern == 'pleats':
+            q = (xx * 24) % 1; hgt = hgt + q * amp * 2; v = v * (.82 + .2 * q)
+        elif pattern == 'straw':
+            q = np.sin(xx * 160) * np.sin(yy * 160); hgt = hgt + q + n1 * .5; v = v * (.85 + .2 * q)
+        v = 1 + (v - 1) * amt; hgt = hgt * amt
         hgt = np.array(hgt, np.float32); gl = np.array(gl, np.float32)
         col = (c * v[..., None] + (v[..., None] - 1) * .04).astype(np.float32); d = np.full((h, w), dye, np.float32)
+        if c2 is not None and pattern in PAT2:
+            q = PAT2[pattern](xx, yy, n2, n3, sd).astype(np.float32)
+            col = col * (1 - q[..., None]) + hexc(c2) * v[..., None] * q[..., None]; d = d * (1 - q)
+            if pattern in ('damask', 'filigree', 'dots'): hgt = hgt + q * 1.2; gl = gl + q * .25
+        if fn is not None:
+            col, hgt, gl = fn(xx, yy, col, hgt, gl); col = np.asarray(col, np.float32); hgt = np.asarray(hgt, np.float32); gl = np.asarray(gl, np.float32)
         def band(t, cc, emb=True, g=.5):
             t = np.broadcast_to(t, (h, w)).astype(np.float32)
             e = (.85 + .15 * (np.sin(xx * w * .7) * np.sin(yy * h * .7))) if emb else 1.
@@ -638,28 +811,54 @@ class Fig:
             m = (sstep(.55, 1, yy + n2 * .08) * wear * (.6 + .4 * sstep(-1, 1, n3)) * .5)[..., None]
             col = col * (1 - m) + np.array([.42, .36, .28]) * m * (.5 + lum(c))
         gy, gx = np.gradient(ndimage.gaussian_filter(hgt, .7))
+        if fn is not None and bump < .3: bump = .4
         self.put(reg, col, np.stack([.5 - gx * bump * .3, .5 + gy * bump * .3], -1), d, np.clip(gl, 0, 1))
         self.kind[reg] = (kind, rough)
         return reg
 
     # ------------------------------------------------------------ geometry
-    def add(self, P, N, UV, W, kind='cloth', alpha=False, S=None, rough=None, sway=0., ao=1.):
+    def add(self, P, N, UV, W, kind='cloth', alpha=False, S=None, rough=None, sway=0., ao=1., C=None, fur=0., **k):
         if isinstance(kind, tuple): kind, r2 = kind; rough = rough or r2
         n = len(P)
-        if not n: return
+        if not n: return None
         full = lambda v: np.broadcast_to(np.asarray(v, float), (n,)).copy()
-        self.parts.append(dict(P=np.asarray(P, float), N=norm(np.asarray(N, float)), UV=np.asarray(UV, float), W=np.asarray(W, float),
-                               rough=full(rough or MAT[kind][1]), mat=np.full(n, MAT[kind][0]), alpha=alpha, S=S, sway=full(sway), ao=full(ao)))
+        W = np.asarray(W, float)
+        if self.bindto is not None: W = self.bindto(np.asarray(P, float), W)
+        p = dict(P=np.asarray(P, float), N=norm(np.asarray(N, float)), UV=np.asarray(UV, float), W=W,
+                 rough=full(rough or MAT[kind][1]), mat=np.full(n, MAT[kind][0]), alpha=alpha, S=S, sway=full(sway), ao=full(ao),
+                 C=None if C is None else np.broadcast_to(np.asarray(C, float), (n, 3)).copy(), fur=full(fur), **self.tag)
+        p.update(k)
+        self.parts.append(p); return p
 
-    def grid(self, G, reg, W, closed=False, two=True, flip=False, sway=0., thick=.004, out=None, inner=.7):
+    # ------------------------------------------------------------ extra bones
+    def bone(self, name, parent, at):
+        if name not in XB:
+            XB[name] = NB + len(self.xb); self.xb.append([name, bidx(parent), *map(float, at)])
+        return name
+
+    def at(self, b): return self.J[B[b]].copy() if b in B else np.array(self.xb[XB[b] - NB][2:])
+
+    @contextlib.contextmanager
+    def on(self, b, **tag):
+        """Everything added inside rides on bone b (or on the weights b(P, W) returns)."""
+        old, ot = self.bindto, self.tag
+        if b is not None: self.bindto = b if callable(b) else (lambda P, W, w=onehot(b): np.broadcast_to(w, (len(P), len(w))).copy())
+        self.tag = {**ot, **tag}
+        try: yield self
+        finally: self.bindto, self.tag = old, ot
+
+    def grid(self, G, reg, W, closed=False, two=True, flip=False, sway=0., thick=.004, out=None, inner=.7, uvr=None):
         """G: rows x cols x 3. W: rows x cols x NB, one weight vector or a bone name. `out` is a point the normals face away from."""
         G = np.asarray(G, float); R, C, _ = G.shape; kind = self.kind[reg]
         if isinstance(W, str): W = onehot(W)
-        W = np.broadcast_to(W, (R, C, NB)); sw = np.broadcast_to(np.asarray(sway, float), (R, C))
+        if callable(W): W = W(G.reshape(-1, 3)).reshape(R, C, -1)
+        W = np.broadcast_to(W, (R, C, W.shape[-1])); sw = np.broadcast_to(np.asarray(sway, float), (R, C))
         N = grid_normals(G, closed) * (-1 if flip else 1)
         if out is not None and ((G - np.asarray(out)) * N).sum() < 0: N = -N; flip = not flip
         v, u = np.mgrid[0:R, 0:C]
-        UV = remap(np.stack([u / (C - 1), 1 - v / (R - 1)], -1).reshape(-1, 2), reg, .04 if REG[reg][2] > 128 else .06).reshape(R, C, 2)
+        uv = np.stack([u / (C - 1), 1 - v / (R - 1)], -1).reshape(-1, 2)
+        if uvr is not None: uv = np.asarray(uvr[:2]) + uv * (np.asarray(uvr[2:]) - uvr[:2])
+        UV = remap(uv, reg, .04 if REG[reg][2] > 128 else .06).reshape(R, C, 2)
         i, j = np.mgrid[0:R - 1, 0:C - 1]; i, j = i.ravel(), j.ravel()
         tri = np.stack([np.stack([i, j], 1), np.stack([i, j + 1], 1), np.stack([i + 1, j + 1], 1),
                         np.stack([i, j], 1), np.stack([i + 1, j + 1], 1), np.stack([i + 1, j], 1)], 1).reshape(-1, 2)
@@ -828,8 +1027,8 @@ class Fig:
             u = norm(u - d[i] * (u @ d[i])); v = np.cross(d[i], u)   # carried along so the tube never twists
             j = 1 + jit * rng.uniform(-1, 1, n + 1); j[-1] = j[0]
             G[i] = p + (np.cos(a)[:, None] * u + np.sin(a)[:, None] * v * flat) * (rad[i] * j)[:, None]
-        W = onehot(bone) if isinstance(bone, str) else np.asarray(bone)
-        if W.ndim == 2: W = W[:, None, :]
+        W = onehot(bone) if isinstance(bone, str) else bone if callable(bone) else np.asarray(bone)
+        if not callable(W) and W.ndim == 2: W = W[:, None, :]
         sw = np.asarray(sway, float)
         self.grid(G, reg, W, closed=True, two=False, sway=sw[:, None] if sw.ndim == 1 else sw)
 
@@ -1163,7 +1362,11 @@ class Fig:
         self.put('extra', im, gloss=MAT[kind][2]); self.add(P, N, remap(UV, 'extra', .01), W, kind, rough=rough)
 
     # ------------------------------------------------------------ output
-    def save(self, name, scale=1.0, res=1.0, legs=1.0):
+    def pre_save(self): pass
+    def post_save(self): pass
+
+    def save(self, name, scale=1.0, res=1.0, legs=1.0, q=82, lod=.3):
+        self.pre_save()
         texel = lambda UV, n: (lambda t: (np.clip(((1 - t[:, 1]) * n).astype(int), 0, n - 1), np.clip((t[:, 0] * n).astype(int), 0, n - 1)))(UV.reshape(-1, 3, 2).mean(1))
         cls = np.full(len(self.tP), self.bmat, object)
         cls[(self.tP[:, 1] < self.hy + .065) & (wsum(self.tW, HANDS + ARMS) < .5)] = self.lmat
@@ -1171,16 +1374,18 @@ class Fig:
         cls[self.skinm[texel(self.bUV, BS)] > .5] = 'skin'
         cls[wsum(self.tW, HANDS) > .5] = self.glove or ('leather' if self.raw.name.startswith('Military') else 'skin')
         for m, k in self.layers: cls[m[texel(self.bUV, BS)]] = k
+        if self.keep.any(): self.put('body', self.bimg, self.bn, self.dye, self.bgloss)
+        else: self.dye[:] = 0
         dyed = bool(self.dye.max() > 0 or self.dyeA.max() > 0)
-        self.put('body', self.bimg, self.bn, self.dye, self.bgloss)
+        bW = self.body_weights()
         for k in sorted(set(cls[self.keep])):
             c = np.repeat(self.keep & (cls == k), 3)
-            self.add(self.bP[c], self.bN[c], remap(self.bUV[c], 'body'), self.bW[c], k)
+            self.add(self.bP[c], self.bN[c], remap(self.bUV[c], 'body'), bW[c], k, rough=self.brough.get(k), fur=self.bfur[c] if self.bfur is not None else 0.)
         zone = None
         if not self.nohead:
             self.put('head', self.himg, self.hn, 0, np.where(self.inner, .6, self.hgloss * (1 - self.hairm * .7)))
             tx = texel(self.hUV, HS)
-            hc = np.where(self.hisle == 2, 'eye', np.where(self.hisle == 1, 'plain', np.where(self.hairm[tx] > .6, 'hair', 'skin'))).astype(object)
+            hc = np.where(self.hisle == 2, 'eye', np.where(self.hisle == 1, 'plain', np.where(self.hairm[tx] > .6, 'hair', self.hskin))).astype(object)
             rough = None
             if self.neckm.max() > .5:   # the edge of the cloth is drawn per texel, so every triangle it touches carries the mask
                 dyed_neck = self.neckdye.max() > .5
@@ -1193,12 +1398,16 @@ class Fig:
                     zone = ndimage.binary_dilation(seen & np.isin(np.round(ids[..., 0]).astype(int), hit), iterations=6)
                     at = (np.clip(((1 - self.hUV[:, 1]) * HS).astype(int), 0, HS - 1), np.clip((self.hUV[:, 0] * HS).astype(int), 0, HS - 1))
                     rough = ndimage.gaussian_filter(self.gloss[:HS, :HS], 6)[at]
+            for m, k in self.hlayers: hc[m[tx] & (self.hisle == 0)] = k
             ao = np.ones(len(self.hP))
             if self.hooded: ao = .6 + .4 * sstep(-.08, .03, self.hP[:, 2] - self.eye[2]) * sstep(.08, .0, self.hP[:, 1] - self.eye[1])
+            if self.hao is not None: ao = ao * self.hao
+            hW = self.head_weights()
             for k in sorted(set(hc)):
                 c = np.repeat((hc == k) & self.hkeep, 3)
                 if not c.any(): continue
-                self.add(self.hP[c], self.hN[c], remap(self.hUV[c], 'head'), self.hW[c], k, S=self.hS[c], ao=ao[c] * (.6 if k == 'plain' else 1))
+                self.add(self.hP[c], self.hN[c], remap(self.hUV[c], 'head'), hW[c], k, S=self.hS[c], ao=ao[c] * (.6 if k == 'plain' else 1),
+                         fur=self.hfur[c] if self.hfur is not None else 0., rough=self.hrough.get(k))
                 if k in ('dyed', 'collar'): self.parts[-1]['rough'] = rough[c]
             if self.hair is not None:
                 h = self.hairimg.copy(); m = h[..., 3] > .3
@@ -1208,60 +1417,153 @@ class Fig:
                 # cards are lit as one mass, with normals pointing out from the skull
                 c, R = self.skull(); o = norm((P - c) / R)
                 N2 = norm(o * .8 + N * np.sign((N * o).sum(1, keepdims=True) + 1e-6) * .2)
+                if self.hairbone: W = np.broadcast_to(onehot(self.hairbone), (len(P), nbones())).copy()
                 self.add(P, N2, remap(UV, 'hair', .01), W, 'hair', True, S=self.hairS)
+        self.post_save()
         J, eye = self.J.copy(), self.eye.copy()
-        if legs != 1:  # change the length of everything between ankle and hip
-            a, b = J[B['ftL'], 1], J[0, 1]
-            f = lambda y: np.where(y < a, y, np.where(y < b, a + (y - a) * legs, y - (b - a) * (1 - legs)))
-            for p in self.parts: p['P'] = p['P'].copy(); p['P'][:, 1] = f(p['P'][:, 1])
-            J[:, 1] = f(J[:, 1]); eye[1] = f(eye[1])
-        solid = [p for p in self.parts if not p['alpha']]
-        occ = occlusion(np.concatenate([p['P'] for p in solid]), np.concatenate([p['N'] for p in solid])); i = 0
+        if legs != 1: self.prop = {**(self.prop or {}), 'legs': legs}
+        if self.prop: J, eye = self.reproportion(J, eye, **self.prop)
+        self.finish(name, J, eye, scale, res, dyed, zone, cover if zone is not None else None, q, lod)
+
+    brough = {}; hrough = {}; bfur = None; hfur = None; hskin = 'skin'; hlayers = (); hao = None; hairbone = None; fingers = True; headfix = None
+
+    def body_weights(self):
+        """Index fingers get bones of their own, so that a hand can point."""
+        if not self.fingers or not self.keep.any() or self.bI.max() < .3: return self.bW
+        for s in 'LR':
+            self.bone('idx' + s, 'hand' + s, self.J[B['fing' + s]]); self.bone('idx2' + s, 'idx' + s, self.J[B['fing2' + s]])
+        W = widen(self.bW, nbones()).copy()
+        for i, (s, a, b) in enumerate((('L', 'fing', 'idx'), ('L', 'fing2', 'idx2'), ('R', 'fing', 'idx'), ('R', 'fing2', 'idx2'))):
+            t = np.minimum(W[:, B[a + s]], self.bI[:, i]); W[:, B[a + s]] -= t; W[:, XB[b + s]] += t
+        return W
+
+    def head_weights(self): return self.hW if self.headfix is None else self.headfix(self.hP, self.hW)
+
+    def reproportion(self, J, eye, head=1.0, legs=1.0, arms=1.0, torso=1.0, neck=1.0, width=1.0, hands=1.0, feet=1.0, depth=None, thick=1.0):
+        """Rescale the skeleton and carry the skin along: a bigger head, shorter legs and so on."""
+        depth = width if depth is None else depth
+        S = np.ones((NB, 3)); S[:4] = [width, torso, depth]
+        S[4] = [1 + (head - 1) * .4, neck, 1 + (head - 1) * .4]; S[5] = head
+        for s in 'LR':
+            S[B['clav' + s]] = [width, torso, depth]
+            S[B['ua' + s]] = S[B['fa' + s]] = [arms, thick, thick]
+            for k in ('hand', 'fing', 'fing2'): S[B[k + s]] = hands
+            S[B['th' + s]] = S[B['sh' + s]] = [thick, legs, thick]
+            S[B['ft' + s]] = S[B['toe' + s]] = feet
+        N = J.copy(); N[0, 1] = J[B['ftL'], 1] * feet + (J[0, 1] - J[B['ftL'], 1]) * legs
+        for i in range(1, NB): N[i] = N[PAR[i]] + (J[i] - J[PAR[i]]) * S[PAR[i]]
+        root = list(range(NB)) + [0] * len(self.xb)
+        for i, x in enumerate(self.xb): root[NB + i] = root[x[1]]
+        def move(P, W):
+            out = np.zeros_like(P); tot = np.zeros(len(P))
+            for i in range(W.shape[1]):
+                w = W[:, i]
+                if not w.any(): continue
+                r = root[i]; out += w[:, None] * ((P - J[r]) * S[r] + N[r]); tot += w
+            return out / np.maximum(tot, 1e-9)[:, None]
+        for p in self.parts:
+            p['P'] = move(p['P'], p['W'])
+            if p['S'] is not None: p['S'] = p['S'] * (1 + (head - 1) * np.clip(p['W'][:, 5], 0, 1))[:, None, None]
+        for i, x in enumerate(self.xb):
+            r = root[NB + i]; x[2:] = list((np.array(x[2:]) - J[r]) * S[r] + N[r])
+        for k, (b, *v) in self.sock.items():
+            r = root[bidx(b)]; self.sock[k] = [b, *((np.array(v) - J[r]) * S[r] + N[r])]
+        self.meta['hs'] = head
+        return N, (eye - J[5]) * head + N[5]
+
+    def finish(self, name, J, eye, scale, res, dyed, zone=None, cover=None, q=82, lod=.3):
+        solid = [p for p in self.parts if not p['alpha'] and not p.get('ghost')]
+        occ = occlusion(np.concatenate([p['P'] for p in solid]), np.concatenate([p['N'] for p in solid]), self.aocell); i = 0
         for p in solid:
             o = occ[i:i + len(p['P'])]; i += len(p['P'])
+            if p.get('noocc'): continue
             p['ao'] = p['ao'] * np.where(np.isin(p['mat'], [6, 7, 8, 11, 12]), .5 + .5 * o, o)
-        out = f'{GAME}/assets/cast'
-        write_fig(f'{out}/{name}.bin', self.parts, J, eye, self.raw.female, scale, dyed)
+        out = os.environ.get('CAST_OUT', f'{GAME}/assets/cast'); os.makedirs(out, exist_ok=True)
+        meta = dict(self.meta)
+        if self.xb: meta['extra'] = [[x[0], x[1]] + [round(float(v), 4) for v in x[2:]] for x in self.xb]
+        if self.sock: meta['sock'] = {k: [bidx(v[0])] + [round(float(c), 4) for c in v[1:]] for k, v in self.sock.items()}
+        if self.furcoat: meta['coat'] = self.furcoat
+        if 'h' not in meta: meta['h'] = round(float(eye[1] + .12 * meta.get('hs', 1) + meta.pop('hover', 0)), 3)
+        write_fig(f'{out}/{name}.bin', self.parts, J, eye, self.female, scale, dyed, self.shapes, meta, lod)
         # the third channel of the normal map: gloss on the head; elsewhere the dye mask, or gloss when nothing is dyed
-        aux = np.where(dyed, self.dyeA, self.gloss); aux[:HS, :HS] = self.gloss[:HS, :HS]
+        aux = np.where(dyed, self.dyeA, self.gloss)
+        if not meta.get('dyeAll'): aux[:HS, :HS] = self.gloss[:HS, :HS]
         if zone is not None: aux[:HS, :HS] = np.where(zone, cover, aux[:HS, :HS])
         has_a = any(p['alpha'] for p in self.parts)
         size = lambda k: (int(AW * k) // 4 * 4, int(AH * k) // 4 * 4)
         im = img(self.col if has_a else self.col[..., :3])
         if res != 1: im = im.resize(size(res), Image.LANCZOS)
-        im.save(f'{out}/{name}.webp', quality=82, method=5, exact=True)
-        img(np.concatenate([self.nrm, aux[..., None]], -1)).resize(size(res * .625), Image.LANCZOS).save(f'{out}/{name}_n.webp', quality=80, method=5)
+        im.save(f'{out}/{name}.webp', quality=q, method=5, exact=True)
+        img(np.concatenate([self.nrm, aux[..., None]], -1)).resize(size(res * .625), Image.LANCZOS).save(f'{out}/{name}_n.webp', quality=78, method=5)
+    aocell = .025
 
 
 def delta(a):
     return np.diff(np.asarray(a).astype('<i4').T, axis=1, prepend=0).astype('<i2')
 
 
-def write_fig(path, parts, J, eye, female, scale, dyed):
+def simplify_index(P, UV, I, share):
+    """A coarser index over the same vertices, for crowds and distance."""
+    import fast_simplification
+    F = I.reshape(-1, 3)
+    idx, inv = weld(P); V = P[idx]; W = inv[F]
+    ok = (W[:, 0] != W[:, 1]) & (W[:, 1] != W[:, 2]) & (W[:, 0] != W[:, 2])
+    _, _, col = fast_simplification.simplify(V.astype(np.float32), W[ok].astype(np.int32), target_reduction=1 - share, return_collapses=True)
+    _, _, mp = fast_simplification.replay_simplification(V.astype(np.float32), W[ok].astype(np.int32), col)
+    G = mp[W]
+    keep = (G[:, 0] != G[:, 1]) & (G[:, 1] != G[:, 2]) & (G[:, 0] != G[:, 2])
+    F, G = F[keep], G[keep]
+    # each corner takes the vertex of its cluster nearest in texture space, so seams hold
+    grp = mp[inv]
+    order = np.argsort(grp, kind='stable'); starts = np.searchsorted(grp[order], np.arange(grp.max() + 2))
+    out = F.copy()
+    for t in range(len(F)):
+        for k in range(3):
+            v, g = F[t, k], G[t, k]
+            cand = order[starts[g]:starts[g + 1]]
+            if len(cand) > 1: out[t, k] = cand[np.argmin(((UV[cand] - UV[v]) ** 2).sum(1) + ((P[cand] - P[v]) ** 2).sum(1) * .01)]
+    return out.ravel()
+
+
+def write_fig(path, parts, J, eye, female, scale, dyed, shapes, extra, lod=.3):
     parts = sorted(parts, key=lambda p: p['alpha'])
     cat = lambda k: np.concatenate([p[k] for p in parts])
-    P, N, UV, W = cat('P'), cat('N'), cat('UV'), cat('W')
-    K = len(SHAPES)
+    nb = max(p['W'].shape[1] for p in parts)
+    P, N, UV = cat('P'), cat('N'), cat('UV'); W = np.concatenate([widen(p['W'], nb) for p in parts])
+    K = len(shapes)
     S = np.concatenate([p['S'] if p['S'] is not None else np.zeros((len(p['P']), K, 3), np.float32) for p in parts])
     n_op = sum(len(p['P']) for p in parts if not p['alpha'])
     idx = np.argsort(-W, 1)[:, :4]; w = np.take_along_axis(W, idx, 1); w /= w.sum(1, keepdims=True) + 1e-9
     w8 = (np.round(w * 51) * 5).astype(int); w8[:, 0] += 255 - w8.sum(1); idx[w8 == 0] = 0
     q8 = lambda v, n=255: np.round(np.clip(v, 0, 1) * n) * (255 // n)
-    rec = np.zeros(len(P), [('p', '<i2', 3), ('n', 'i1', 3), ('m', 'u1', 4), ('uv', '<u2', 2), ('j', 'u1', 4), ('w', 'u1', 4)])
-    rec['p'] = np.round(P / 2.5 * 8191) * 4; rec['n'] = np.round(N * 63) * 2
+    rec = np.zeros(len(P), [('p', '<i2', 3), ('n', 'i1', 3), ('m', 'u1', 4), ('uv', '<u2', 2), ('j', 'u1', 4), ('w', 'u1', 4), ('c', 'u1', 4)])
+    sc = max(2.5, float(np.ceil(np.abs(P).max() * 2 + .1) / 2))
+    rec['p'] = np.round(P / sc * 8191) * 4; rec['n'] = np.round(N * 63) * 2
     rec['m'] = np.stack([q8(cat('rough')), cat('mat'), q8(cat('sway'), 51), q8(cat('ao'), 51)], 1)
     rec['uv'] = np.round(np.clip(UV, 0, 1) * 8191); rec['j'] = idx; rec['w'] = w8
+    hasc = any(p.get('C') is not None or p['fur'].any() for p in parts)
+    if hasc:
+        C = np.concatenate([p['C'] if p.get('C') is not None else np.ones((len(p['P']), 3)) for p in parts])
+        rec['c'] = np.concatenate([np.round(np.clip(C, 0, 1) * 255), q8(cat('fur'), 51)[:, None]], 1)
     _, first, inv = np.unique(rec.view(f'V{rec.dtype.itemsize}'), return_index=True, return_inverse=True)
     order = np.argsort(first); rank = np.empty_like(order); rank[order] = np.arange(len(order))
     src = first[order]; v = rec[src]; I = rank[inv.ravel()]
     assert len(v) < 65536, len(v)
     pk = Pack()
-    meta = {'J': np.round(J, 4).ravel().tolist(), 'eye': np.round(eye, 3).tolist(), 'f': int(female), 'sc': 2.5, 's': scale, 'n': len(v), 'dyed': int(dyed),
+    meta = {'J': np.round(J, 4).ravel().tolist(), 'eye': np.round(eye, 3).tolist(), 'f': int(female), 'sc': sc, 's': scale, 'n': len(v), 'dyed': int(dyed),
             'p': pk.add(delta(v['p'])), 'nr': pk.add(v['n'].T), 'mt': pk.add(v['m'].T), 'uv': pk.add(delta(v['uv'])),
-            'j': pk.add(v['j'].T), 'w': pk.add(v['w'].T), 'i': pk.add(delta(I[:, None].astype('<i4'))), 'op': n_op}
-    q = np.clip(np.round(S[src] / .04 * 127), -127, 127).astype('i1')
-    moving = np.nonzero(np.abs(q).max((1, 2)) > 1)[0]
+            'j': pk.add(v['j'].T), 'w': pk.add(v['w'].T), 'i': pk.add(delta(I[:, None].astype('<i4'))), 'op': n_op, **extra}
+    if hasc: meta['c'] = pk.add(v['c'].T)
+    if lod and n_op > 3000:
+        L = simplify_index(P[src], UV[src], I[:n_op], lod)
+        meta['lod'] = pk.add(delta(L[:, None].astype('<i4'))); meta['lop'] = len(L)
+    Ss = S[src]
+    rng = np.maximum(np.abs(Ss).max((0, 2)), .004) * 1.01 if K else np.zeros(0)
+    q = np.clip(np.round(Ss / rng[None, :, None] * 127), -127, 127).astype('i1') if K else np.zeros((len(src), 0, 3), 'i1')
+    moving = np.nonzero((np.abs(Ss) > .0005).any((1, 2)) & (np.abs(q).max((1, 2)) > 1))[0] if K else []
     if len(moving):
-        meta['shapes'] = list(SHAPES); meta['si'] = pk.add(delta(moving[:, None])); meta['sd'] = pk.add(q[moving].transpose(1, 2, 0))
+        q[np.abs(Ss) < .0004] = 0
+        meta['shapes'] = list(shapes); meta['sr'] = [round(float(r), 5) for r in rng]
+        meta['si'] = pk.add(delta(moving[:, None])); meta['sd'] = pk.add(q[moving].transpose(1, 2, 0))
     pk.save(path, meta)
-    print(os.path.basename(path), len(v), 'verts', len(I) // 3, 'tris', len(moving), 'moving', os.path.getsize(path) // 1024, 'K', flush=True)
+    print(os.path.basename(path), len(v), 'verts', len(I) // 3, 'tris', 'lod', meta.get('lop', 0) // 3, len(moving), 'moving', os.path.getsize(path) // 1024, 'K', flush=True)

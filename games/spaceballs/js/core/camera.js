@@ -61,9 +61,11 @@ export class Camera {
     const a = this.g.thing(t); if (!a) return Promise.resolve();
     const other = o.from ? this.g.thing(o.from, true) : null;
     const eye = a.isActor ? a.eye : this.P(a), h = a.isActor ? a.h : 1.8, k = clamp(h / 1.8, 0.55, 1.3) * (a.def?.wide > 1.2 ? 1.15 : 1);
-    let base = other ? Math.atan2(other.x - a.x, other.z - a.z) : a.yaw + (a.st?.backwards ? Math.PI : 0);
+    const facing = a.faceTo ?? a.yaw;
+    let base = other ? Math.atan2(other.x - a.x, other.z - a.z) : facing + (a.st?.backwards ? Math.PI : 0);
     // seated people are covered from the front quarter
-    if (other && a.isActor && ['sit', 'drive', 'ride', 'type', 'eat'].includes(a.loop) && kind !== 'two') { const d = wrap(base - a.yaw); if (Math.abs(d) > 0.9) { if (kind === 'ots') kind = 'medium'; base = a.yaw + Math.sign(d) * 0.5; o = { ...o, angle: o.angle ?? 0.1 }; } }
+    if (other && a.isActor && ['sit', 'drive', 'ride', 'type', 'eat', 'tied', 'drums', 'organ', 'lounge'].includes(a.loop) && kind !== 'two') { const d = wrap(base - a.yaw); if (Math.abs(d) > 0.9) { if (kind === 'ots') kind = 'medium'; base = a.yaw + Math.sign(d) * 0.5; o = { ...o, angle: o.angle ?? 0.1 }; } }
+    else if (other && a.isActor && kind !== 'two' && !a.st?.backwards) { const d = wrap(base - facing); if (Math.abs(d) > 1.3) { if (kind === 'ots') kind = 'medium'; base = facing + Math.sign(d) * 0.5; o = { ...o, angle: o.angle ?? 0.1 }; } }
     const side = o.side ?? this.side;
     let pos, at, fov;
     const tall = this.g.aspect < 1 ? 1.25 : 1;
@@ -81,8 +83,11 @@ export class Camera {
       const [d0, hy, f0] = FRAMES[kind] || FRAMES.medium; fov = o.fov || f0;
       const ang = base + (o.angle ?? 0.45) * side, drop = (0.93 - hy) * h;
       at = V(eye.x, eye.y - drop, eye.z);
-      const lift = kind === 'low' ? -0.9 * k : kind === 'high' ? 1.8 : 0.02;
-      pos = this.free(at, ang, d0 * k * tall, lift, side, base);
+      const lift = kind === 'low' ? -0.9 * k : kind === 'high' ? 1.8 : 0.02, d = d0 * k * tall;
+      pos = this.free(at, ang, d, lift, side, a.isActor ? facing + (a.st?.backwards ? Math.PI : 0) : undefined);
+      // hemmed in, open the lens to keep the framing
+      const got = Math.hypot(pos.x - at.x, pos.z - at.z);
+      if (got < d * 0.85 && !o.fov) fov = Math.min(fov * 1.6, 2 * Math.atan(Math.tan(fov * Math.PI / 360) * d / Math.max(got, 0.3)) * 180 / Math.PI);
     }
     const spec = { pos, at, fov, dof: o.dof ?? (kind === 'wide' || kind === 'full' ? 0.25 : T.dofK), blend: o.blend, hand: o.hand ?? 0.3, dur: o.dur };
     const push = o.push ?? 0.06;
@@ -97,17 +102,22 @@ export class Camera {
     const f = this.g.world.cast(at, pos, 'cam', 0.15);
     return f >= 1 ? pos : mix(at, pos, Math.max(0.15, f - 0.05));
   }
-  // Find a clear vantage near the wanted angle.
-  free(at, ang, d, lift, side) {
-    let best = null, score = -1;
+  // Find a clear vantage near the wanted angle. With `face`, the way the subject looks, stay in front of them.
+  free(at, ang, d, lift, side, face) {
+    let best = null, score = -1e9;
     for (const da of [0, 0.35, -0.35, 0.7, -0.7, 1.1, -1.1, 1.6, -1.6, 2.4, 3.14]) {
       const q = ang + da * side, want = V(at.x + Math.sin(q) * d, at.y + lift, at.z + Math.cos(q) * d);
-      let f = this.g.world.cast(at, want, 'cam', 0.15);
+      let f = this.g.world.cast(at, want, 'cam', 0.15), crowd = 0;
       // avoid other heads in the way
-      for (const b of this.g.actors.values()) { if (!b.visible || f < 0.3) continue; const e = b.eye; if (Math.hypot(e.x - at.x, e.z - at.z) < 0.5) continue; const u = clamp(((e.x - at.x) * (want.x - at.x) + (e.z - at.z) * (want.z - at.z)) / (d * d), 0, 1); if (u > 0.15 && Math.hypot(at.x + (want.x - at.x) * u - e.x, at.z + (want.z - at.z) * u - e.z) < 0.35 && Math.abs(e.y - at.y) < 0.6) f = Math.min(f, 0.6); }
-      const sc = f - Math.abs(da) * 0.12;
+      for (const b of this.g.actors.values()) {
+        if (!b.visible || b.feed || f < 0.3) continue; const e = b.eye; if (Math.hypot(e.x - at.x, e.z - at.z) < 0.5) continue;
+        const u = clamp(((e.x - at.x) * (want.x - at.x) + (e.z - at.z) * (want.z - at.z)) / (d * d), 0, 1), r = Math.max(0.35, b.r || 0.3);
+        if (u > 0.15 && Math.hypot(at.x + (want.x - at.x) * u - e.x, at.z + (want.z - at.z) * u - e.z) < r && at.y < e.y + 0.4 && at.y > b.y) crowd = 1;
+      }
+      let sc = Math.min(1, f * 1.15) - crowd * 0.45 - Math.abs(da) * 0.12;
+      if (face !== undefined) { const off = Math.abs(wrap(q - face)); if (off > 1.5) sc -= 0.6 + (off - 1.5) * 0.4; }
       if (sc > score) { score = sc; best = want; }
-      if (f >= 1 && da === 0) break;
+      if (f >= 1 && !crowd && da === 0 && sc > 0.99) break;
     }
     const p = this.pull(at, best), gy = this.g.world.ground(p.x, p.z, at.y);
     if (this.g.world.base !== null && p.y < gy + 0.25) p.y = gy + 0.25;
@@ -166,6 +176,11 @@ export class Camera {
       }
     }
     this.snapNext = false;
+    if (this.from && this.blendT === 0 && this.mode === 'follow') {
+      // never sweep through the hero on the way round behind them
+      const p = this.subject(), A = this.from.pos, B = this.pos;
+      if (p) { const dx = B.x - A.x, dz = B.z - A.z, l2 = dx * dx + dz * dz; if (l2 > 0.25) { const u = clamp(((p.x - A.x) * dx + (p.z - A.z) * dz) / l2, 0, 1); if (Math.hypot(A.x + dx * u - p.x, A.z + dz * u - p.z) < 0.9) { this.from = null; this.cuts++; } } }
+    }
     if (this.from) {
       this.blendT += dt / this.blendD; const u = EASE.inOut(clamp(this.blendT, 0, 1));
       this.raw = { pos: this.pos, at: this.at };

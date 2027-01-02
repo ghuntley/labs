@@ -7,7 +7,7 @@ const ALARM = { stage: { variant: 'maidAlarm' } };
 const clock = (g, t) => g.screen({ kind: 'readout', title: 'SELF DESTRUCT', rows: [t, 'HAVE A NICE DAY'], color: '#ff4030', blink: true });
 function panic(g, men) {
   for (const a of men) { a.pose('panic'); a.solid = false; }
-  g.bg(async h => { while (!h.dead) { for (const a of men) if (!a.path && !a.gone) a.run(g.free([g.rand.range(-5, 5), g.rand.range(-14, 10)])); await g.wait(0.5); } });
+  g.bg(async h => { while (!h.dead) { for (const a of men) if (!a.path && !a.gone) a.run(g.free([g.rand.range(-5, 5), g.rand.range(-14, 3)])); await g.wait(0.5); } });
 }
 
 const red = scene('red', 'Abandon ship!', 81, [4590, 4662], 'bridge', async g => {

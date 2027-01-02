@@ -57,7 +57,7 @@ const transform = scene('transform', 'Metamorphosis', 62, [3883, 3968], 'rv', as
     { label: 'Tie the apron', button: 'b', sfx: 'zip', fn: () => m2.tween({ morph: 0.88 }, 1.0) },
     { label: 'Deploy vacuum cleaner', button: 'c', kind: 'hold', dur: 1.2, sfx: 'gears', onK: (g, s, u) => m2.set('morph', Math.max(m2.st.morph, 0.88 + u * 0.12)), fn: () => m2.tween({ morph: 1 }, 0.5) }] });
   await g.cut(async () => {
-    m2.tween({ morph: 1 }, 0.5); wide(g, m2, { a: -0.2, a2: -0.5, d: 1.1, d2: 1.8, h: 0.3, h2: 0, look: [0, 0.1, 0], dur: 9 });
+    m2.tween({ morph: 1 }, 0.5); wide(g, m2, { a: -0.2, a2: -0.5, d: 1.5, d2: 2, h: 0.3, h2: 0, look: [0, 0.05, 0], dur: 9 });
     O.world.tween({ open: 1 }, 3); await g.talk('t4', { nocam: true });
   });
 });
@@ -72,7 +72,7 @@ const sweep = scene('sweep', 'Operation Clean Sweep', 66, [3968, 4033], 'bridge'
   await g.cut(async () => {
     await g.talk('maid', { after: 1, drums: async () => { g.sfx('drumroll'); g.cam.frame(drummer, 'medium'); await g.wait(1.2); } });
     await g.stage('space');
-    const O = orbit(g, { st: { bag: 0.1, vacuum: 0 }, flow: false }), sw = bigSwitch(O.maid, g, 0.5); sw.view({ dur: 3 }); await g.wait(0.8); g.sfx('switch', { rate: 0.5 }); g.sfx('clang', { rate: 0.5 }); await sw.tween({ sw: 0 }, 0.3, 'in'); g.shake(0.4); g.sfx('vacuum'); await g.wait(0.8);
+    const O = orbit(g, { st: { bag: 0.1, vacuum: 0 }, flow: false }), sw = bigSwitch(O.maid, g, 0.12); sw.view({ dur: 3, dx: -12 }); await g.wait(0.8); g.sfx('switch', { rate: 0.5 }); g.sfx('clang', { rate: 0.5 }); await sw.tween({ sw: 0 }, 0.3, 'in'); g.shake(0.4); g.sfx('vacuum'); await g.wait(0.8);
     O.suck(); wide(g, O.maid); O.maid.tween({ bag: 0.5 }, 3); await g.wait(3);
     await woods(g, true);
     await g.stage('bridge', { variant: 'maid' });
