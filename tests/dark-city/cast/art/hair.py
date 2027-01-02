@@ -204,7 +204,8 @@ STYLES = {
 
 
 def build(fr, style):
-    import coif
+    import coif, groom
+    if style in groom.STYLES and fr != 'k': return groom.build(fr, style)
     if style in coif.STYLES: return coif.build(fr, style)
     src, fn, sway = STYLES[style]
     tex = texture(src, HAIRS[src])

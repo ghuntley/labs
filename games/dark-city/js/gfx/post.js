@@ -242,7 +242,7 @@ uniform float uBloom, uSat, uCon, uTime, uGrainT, uFade, uFlash, uVig, uGrain, u
 uniform vec3 uTint, uFlashCol, uFadeCol, uShadowT, uMidT, uHighT, uLift;
 uniform vec4 uWarpP; // centre, amplitude, rings
 uniform float uWarpS;
-uniform vec3 uShake; uniform vec4 uTone; uniform float uCold; uniform float uHold; uniform vec4 uDeep; // stops taken from shadows, brightness below which, share of the toe kept neutral, vibrance
+uniform vec3 uShake; uniform vec4 uTone; uniform vec4 uSplitC, uSplitW; uniform float uSplitD; uniform float uCold; uniform float uHold; uniform vec4 uDeep; // stops taken from shadows, brightness below which, share of the toe kept neutral, vibrance
 uniform vec4 uRip[${NR}]; uniform vec4 uRipK[${NR}];
 vec3 aces(vec3 x){
   const mat3 I = mat3(0.59719, 0.07600, 0.02840, 0.35458, 0.90834, 0.13383, 0.04823, 0.01566, 0.83777);
@@ -331,8 +331,17 @@ void main(){
     c = mix(c, o, w);
   }
   if (uTone.w > 0.0) c = mix(c, lum(c) * uTone.rgb, uTone.w * (1.0 - over));
+  float warmth = (c.r - c.b) / (c.r + c.b + 1e-5), yellow = c.g / max(c.r, 1e-5);
   c *= 1.0 - uDread * 0.25;
   c = aces(c);
+  if (uSplitC.w > 0.0) { // two tones: sky and sea to one, sand and skin to the other
+    float l0 = lum(c);
+    float t = smoothstep(uSplitW.w - 0.15, uSplitW.w + 0.15, warmth - uSplitD * (1.0 - smoothstep(0.0, 0.12, l0)));
+    vec3 tone = mix(uSplitC.rgb, uSplitW.rgb, t);
+    tone = mix(tone, vec3(lum(tone)), smoothstep(0.4, 1.0, l0) * 0.6); // the brightest values run toward white
+    float skin = t * (1.0 - smoothstep(0.54, 0.66, yellow)); // reds and skin keep more of their own colour
+    c = mix(c, l0 * tone, uSplitC.w * (1.0 - 0.45 * skin) * (1.0 - over));
+  }
   if (over > 0.0) c = mix(c, oc * 0.82, over * (1.0 - uMem * 0.5));
 
   // grade
@@ -428,7 +437,7 @@ export class Post {
       uAO: U(0), uVol: U(0), uExp: U(1), uBloom: U(0.12), uSat: U(1), uCon: U(1.05), uTime: U(0), uGrainT: U(0), uFade: U(0), uFlash: U(0), uVig: U(0.7), uGrain: U(0.02),
       uMem: U(0), uDream: U(0), uDread: U(0), uHurt: U(0), uBars: U(0), uBlur: U(0), uAb: U(0), uDesat: U(0), uWarp: U(0), uToe: U(0), uAspect: U(1.7), uMotion: U(1),
       tMeter: U(null), tOver: U(null), uOver: U(0), uKnee: U(0), uBloomN: U(1), uMeter: U(0), uOlive: U(0), uFocus: U(5), uDof: U(0), uDead: U(0.05), uTint: C(1, 1, 1), uFlashCol: C(1, 1, 1), uFadeCol: C(), uShadowT: C(1, 1, 1), uMidT: C(1, 1, 1), uHighT: C(1, 1, 1), uLift: C(),
-      uWarpP: U(new THREE.Vector4(0.5, 0.5, 0.02, 26)), uWarpS: U(7), uShake: V3(), uTone: U(new THREE.Vector4(1, 1, 1, 0)), uCold: U(0), uHold: U(0), uDeep: U(new THREE.Vector4(0, 0.06, 0, 0)), uRip: V4s(this.NR), uRipK: V4s(this.NR) };
+      uWarpP: U(new THREE.Vector4(0.5, 0.5, 0.02, 26)), uWarpS: U(7), uShake: V3(), uTone: U(new THREE.Vector4(1, 1, 1, 0)), uCold: U(0), uSplitC: U(new THREE.Vector4(1, 1, 1, 0)), uSplitW: U(new THREE.Vector4(1, 1, 1, 0)), uSplitD: U(0), uHold: U(0), uDeep: U(new THREE.Vector4(0, 0.06, 0, 0)), uRip: V4s(this.NR), uRipK: V4s(this.NR) };
     this.dofPre = mk(DOFPRE, this.u); this.prep = mk(PREP, this.u);
     this.meter = mk(METER, { tCol: U(null), tPrev: U(null), uKeyM: U(new THREE.Vector4(0.02, 0, 1, 1)), uRate: U(1), uLiftK: U(0.6), uLev: U(new THREE.Vector4()) });
     this.meterRT = [0, 1].map(() => new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, depthBuffer: false, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter }));

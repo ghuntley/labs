@@ -226,6 +226,8 @@ def scalp(F, fr, spec):
     A = F._sc.get(fr)
     if A is None:
         k = 4; P = gkit.uvmap(F.S // k).bake(M.refS); A = F._sc[fr] = SimpleNamespace(fr=fr, M={'p': P.astype(float)}, _mh={})
+    import groom
+    if spec.get('style') in groom.STYLES: return cv2.resize(f32(groom.scalp(fr, spec['style'], A.M['p'])), (F.S, F.S), interpolation=cv2.INTER_LINEAR)
     return cv2.resize(f32(coif.scalp(A, spec)), (F.S, F.S), interpolation=cv2.INTER_LINEAR)
 
 
@@ -561,7 +563,7 @@ def compose(F, spec, col=None, conf=None):
     # ---- scalp
     if spec.get('hairc') is not None:
         hm = scalp(F, spec.get('fr', 'm'), spec)
-        m = f32(sstep(-.004, .016, hm + n1 * .0006 + n2 * .0006) * (1 - np.clip(F.ears * 2, 0, 1)) * spec.get('scalp', .92))
+        m = f32(sstep(-.006, .018, hm + n1 * .0012 + n2 * .0008) * (1 - np.clip(F.ears * 2, 0, 1)) * spec.get('scalp', .92))
         hcol = hc(spec['hairc']); hs = strokes(S, m, 50000, 9 * px, lambda y, x: np.full(len(y), np.pi) + (F.x[y, x] * 10), seed + 9, max(1, int(px)))
         c = over(c, hcol * (.85 + .35 * hs)[..., None], np.clip(m * (.9 + .2 * hs), 0, 1)); h = h + hs * m * .3; hairm = np.maximum(hairm, m)
     for fn in spec.get('paint', []): c, h, rough = fn(F, c, h, rough)

@@ -18,6 +18,10 @@ export const PLAIN = {
   sat: 1, con: 1, black: 0, knee: 0, vig: 1, bloom: 1, lift: 1,
   tone: 0, toneCol: [1, 1, 1], // drains colour and lays one tone over it
   cold: 0,          // memories turn cold
+  split: 0,         // 0..1, draws cool and neutral colours to one tone and warm ones to another
+  splitCool: [0.3, 1.45, 2.6], splitWarm: [0.8, 0.5, 0.2], // multipliers of brightness, so each tone has its own level
+  splitAt: 0.2,     // warmth (red over blue, -1..1) above which a colour counts as warm
+  splitDeep: 0.3,   // how far the darkest values lean to the cool tone
   fig: 0,           // extra fill and rim on figures in play
   hold: 0,          // eases the upper mids and highlights
   tame: 1, vib: 0, neutral: 0, // vibrance; share of the toe applied to brightness alone
@@ -62,13 +66,14 @@ export const REFIT = {
   void: P({}),
   dream: P({ ev: -0.3, haze: 0.7, lift: 0.5 }),
   day: P({ ev: -0.2, amb: 0.7, deep: 0.6, deepAt: 0.12 }),
-  dawn: P({ ev: -0.35, amb: 0.45, fill: 0.4, deep: 1.2, deepAt: 0.16, con: 1.1, fog: 0.9, sky: 0.95, sat: 0.9, tint: [1, 1, 0.95] }),
-  memory: P({ ev: -0.8, adapt: 0.6, meter: 0.8, amb: 0.6, deep: 1.0, deepAt: 0.12, tone: 0.62, toneCol: [0.45, 1.06, 1.3], cold: 1, lift: 0, con: 1.08, vig: 1.2, knee: 0.2 }),
-  flashback: P({ ev: -0.8, adapt: 0.5, amb: 0.7, deep: 0.8, deepAt: 0.1, tone: 0.5, toneCol: [0.6, 1.03, 1.25], cold: 1, lift: 0.3, knee: 0.3 }),
+  dawn: P({ ev: -0.2, amb: 0.7, fill: 0.6, deep: 0.7, deepAt: 0.12, con: 1.06, fog: 0.9, sky: 0.95 }),
+  // remembered days: a saturated cyan sky and sea over ochre sand
+  memory: P({ ev: -0.75, adapt: 0.6, meter: 0.9, amb: 0.6, deep: 0.7, deepAt: 0.1, hold: 0.8, toneCol: [0.45, 1.06, 1.3], cold: 0.5, lift: 0, con: 1.1, vig: 1.1, knee: 0.2, split: 0.72, splitAt: 0.22, splitDeep: 0.35 }),
+  flashback: P({ ev: -0.7, adapt: 0.5, amb: 0.7, deep: 0.7, deepAt: 0.1, hold: 0.6, toneCol: [0.6, 1.03, 1.25], cold: 0.6, lift: 0.3, knee: 0.3, split: 0.55 }),
 };
 
-const ADDS = new Set(['ev', 'play', 'adapt', 'pool', 'deep', 'black', 'knee', 'vib', 'neutral', 'lev', 'tone', 'cold', 'hold', 'fig']);
-const KEEP = new Set(['deepAt']);
+const ADDS = new Set(['ev', 'play', 'adapt', 'pool', 'deep', 'black', 'knee', 'vib', 'neutral', 'lev', 'tone', 'cold', 'split', 'hold', 'fig']);
+const KEEP = new Set(['deepAt', 'splitAt', 'splitDeep']);
 
 // Blends a refit toward neutral; k = 1 is the full refit.
 export function weigh(F, k) {
@@ -101,7 +106,7 @@ export function refit(L, k = 1, more, table = REFIT) {
     vig: L.vig * F.vig, bloom: L.bloom * F.bloom, lift: mul(L.lift, F.lift), tame: (L.tame || 0) * F.tame,
     tint: by(L.tint, F.tint), shadow: by(L.shadow, F.shadows), mid: by(L.mid, F.mid), high: by(L.high, F.high),
     // carried as plain numbers so that they blend between looks
-    fPlay: F.play, fAdapt: F.adapt, fAuto: F.autoFill, fPool: F.pool, fCap: F.hazeCap, fBeam: F.beam, fDeep: F.deep, fDeepAt: F.deepAt, fVib: F.vib, fTone: F.tone, fToneCol: F.toneCol, fCold: F.cold, fHold: F.hold, fFig: F.fig, fNeutral: F.neutral, fLev: F.lev,
+    fPlay: F.play, fAdapt: F.adapt, fAuto: F.autoFill, fPool: F.pool, fCap: F.hazeCap, fBeam: F.beam, fDeep: F.deep, fDeepAt: F.deepAt, fVib: F.vib, fTone: F.tone, fToneCol: F.toneCol, fCold: F.cold, fHold: F.hold, fFig: F.fig, fNeutral: F.neutral, fLev: F.lev, fSplit: F.split, fSplitCool: F.splitCool, fSplitWarm: F.splitWarm, fSplitAt: F.splitAt, fSplitDeep: F.splitDeep,
   };
 }
 

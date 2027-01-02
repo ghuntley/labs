@@ -129,10 +129,20 @@ export function placeKey(S, src, face, held, pose = {}) {
     }
     const bow = clamp((pose.pitch || 0) + 8, -35, 0) * 0.7; // heads hang a little low at rest
     e = Math.max(e + bow, 6 + bow * 0.5);
-    if (pose.hat) { e = Math.min(e, Math.max(-8, 14 + bow)); a = Math.min(a, 75); }
+    if (pose.hat) { e = Math.min(e, Math.max(-14, 14 + bow * 1.2)); a = Math.min(a, 75); }
+    if (pose.hat && pose.collar && Math.abs(face) < 60) {
+      // boxed in by a brim above and a tall collar at the sides, a face is reached only through the opening before it
+      const rel = clamp(side * (side * a - face), 35, 48);
+      a = clamp(side * (face + side * rel), 15, 90);
+      e = clamp(Math.min(e, (pose.pitch || 0) + 14), -22, 14);
+      return { side, angle: a, elevation: e, boxed: true };
+    }
   }
   return { side, angle: a, elevation: e };
 }
+
+// What a key gives up and gains to reach a face shut in by brim and collar.
+export const BOXED = { gain: 1.3, fill: 1.5, soft: 1.6, shadow: 0.75 };
 
 // Colour of unit brightness, drawn `t` of the way from white toward c.
 export function hue(c, t, out = [1, 1, 1]) {

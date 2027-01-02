@@ -230,3 +230,33 @@ test('scanned heads carry their maps and fit their topology', async () => {
   assert.ok(worst < 0.08, `edge of ${worst} m`);
   f.dispose();
 });
+
+test('groomed hair grows strands for the nearest few and falls back to cards', async () => {
+  const { strandGeometry } = await import('../../../games/dark-city/js/cast/strands.js');
+  const { fitGroom } = await import('../../../games/dark-city/js/cast/build.js');
+  const { strandsMaterial } = await import('../../../games/dark-city/js/cast/shade.js');
+  const cam = R.camera; cam.position.set(0, 1.7, 0.8); cam.lookAt(0, 1.7, 0); cam.updateMatrixWorld();
+  const F = [];
+  for (const id of ['john', 'schreber', 'schreber_post']) {
+    const f = await make(id), G = f.asset.groom, g = f.hair.geometry; assert.ok(G && G.cap > 0 && G.pos.every(Number.isFinite), id);
+    const hat = f.def.wear.map(([w]) => kit.wear[w].hat).find(Boolean), { pos, keep } = fitGroom(G, f.asset.face, hat);
+    const geo = strandGeometry(G, pos, 500, f.B.head, keep); assert.ok(geo.index.count > 1000 && geo.attributes.position.array.every(Number.isFinite), id);
+    assert.ok(strandsMaterial(R, new THREE.Color(0x221100), f.U, G).isMaterial);
+    f.asset.strands = () => geo; f.asset.strandGeo = geo; g.userData.cap = Math.min(G.cap, g.userData.lod[0]); f.cast.strandMax = 2; F.push(f);
+  }
+  F.forEach((f, i) => { f.root.position.z = -i * 0.5; f.root.updateMatrixWorld(true); f.update(1 / 30, {}); });
+  assert.deepEqual(F.map((f) => !!f.stranded), [true, true, false]);
+  assert.equal(F[0].hair.geometry.drawRange.count, F[0].hair.geometry.userData.cap);
+  F[0].root.visible = false; F[2].update(1 / 30, {}); assert.ok(F[2].stranded && !F[0].stranded, 'a hidden figure gives up its place');
+  run(F[1], { fade: 0.5 }, 0.1); assert.ok(!F[1].stranded);
+  cam.position.z = 20; cam.updateMatrixWorld(); F[2].update(1 / 30, {}); assert.ok(!F[2].stranded); assert.equal(F[2].hair.geometry.drawRange.count, F[2].hair.geometry.userData.lod[F[2].lod]);
+  for (const f of F) f.dispose();
+  F[0].cast.strandMax = 0; cam.position.set(0, 0, 0); cam.updateMatrixWorld();
+});
+
+test('the parts of a crowd figure can be loaded and spawned', async () => {
+  const a = await cast.load('man', { crowd: true }); assert.ok(a.shared && a.geo && a.headGeo && a.mats.cloth && cast.kit.bones.length);
+  const f = cast.spawn('man', a, {}); assert.ok(f.root); f.dispose();
+  cast.trim(); assert.equal(await cast.load('man', { crowd: true }), a, 'kept while held');
+  cast.unload(a); cast.unload(a); cast.trim(); assert.notEqual(await cast.load('man', { crowd: true }), a);
+});
