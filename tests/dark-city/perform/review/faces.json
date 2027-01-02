@@ -1,0 +1,13 @@
+[
+{"name":"waking_fish.1","lines":[["waking/fish.1"]],"lead":0.4,"s":{"pose":"still"},"view":"face","zoom":1.15,"dur":4.3999999999999995,"times":[0.3,0.87,1.44,2.01,2.59,3.16,3.73,4.3]},
+{"name":"limbo_warning.1","lines":[["limbo/warning.1"]],"lead":0.4,"s":{"pose":"still"},"view":"face","zoom":1.15,"dur":6.35,"times":[0.3,1.15,2,2.85,3.7,4.55,5.4,6.25]},
+{"name":"limbo_gone.2","lines":[["limbo/gone.2"]],"lead":0.4,"s":{"pose":"still"},"view":"face","zoom":1.15,"dur":6.6,"times":[0.3,1.19,2.07,2.96,3.84,4.73,5.61,6.5]},
+{"name":"goodwins_confront.9","lines":[["goodwins/confront.9"]],"lead":0.4,"s":{"pose":"still"},"view":"face","zoom":1.15,"dur":6.159999999999999,"times":[0.3,1.12,1.95,2.77,3.59,4.41,5.24,6.06]},
+{"name":"interrogation_pages.5","lines":[["interrogation/pages.5"]],"lead":0.4,"s":{"pose":"still"},"view":"face","zoom":1.15,"dur":5.39,"times":[0.3,1.01,1.73,2.44,3.15,3.86,4.58,5.29]},
+{"name":"limbo_maze.2","lines":[["limbo/maze.2"]],"lead":0.4,"s":{"pose":"still"},"view":"face","zoom":1.15,"dur":6.25,"times":[0.3,1.14,1.97,2.81,3.64,4.48,5.31,6.15]},
+{"name":"walenski_past.5","lines":[["walenski/past.5"]],"lead":0.4,"s":{"pose":"still"},"view":"face","zoom":1.15,"dur":5,"times":[0.3,0.96,1.61,2.27,2.93,3.59,4.24,4.9]},
+{"name":"rooftops_made.6","lines":[["rooftops/made.6"]],"lead":0.4,"s":{"pose":"still"},"view":"face","zoom":1.15,"dur":3.4,"times":[0.3,0.73,1.16,1.59,2.01,2.44,2.87,3.3]},
+{"name":"dawn_meet.5","lines":[["dawn/meet.5"]],"lead":0.4,"s":{"pose":"still"},"view":"face","zoom":1.15,"dur":4.449999999999999,"times":[0.3,0.88,1.46,2.04,2.61,3.19,3.77,4.35]},
+{"name":"canal_you.5","lines":[["canal/you.5"]],"lead":0.4,"s":{"pose":"still"},"view":"face","zoom":1.15,"dur":4.72,"times":[0.3,0.92,1.53,2.15,2.77,3.39,4,4.62]},
+{"name":"listen","figs":[{"id":"john","s":{"pose":"still"},"at":[0,0,0]},{"id":"emma","at":[0.3,0,1.4],"yaw":3.3415926535897933}],"lines":[["limbo/gone.2",1],["homecoming/police.6",0]],"lead":0.4,"s":{"pose":"still"},"view":"face","on":0,"zoom":1.15,"ang":0.6,"times":[0.3,1.2,2.2,3.4,4.6,5.8,6.8,7.4]}
+]

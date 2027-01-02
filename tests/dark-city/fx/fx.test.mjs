@@ -15,6 +15,10 @@ async function make(q = 'min', settings = { shake: 1, flash: 1, motion: 1 }) {
   const R = { THREE, scene, world, camera, q: { ...tier(q), level: 0 }, settings, capture: true, shared: {}, material: () => new THREE.MeshStandardMaterial() };
   return { R, fx: await createFx(R) };
 }
+async function deep(q) {
+  const { R } = await make(), warn = console.warn; console.warn = () => {};
+  try { return { R, fx: await createFx({ ...R, q: tier(q), assets: { tex: async () => { throw new Error('offline'); } } }) }; } finally { console.warn = warn; }
+}
 const run = (fx, s, dt = 1 / 30) => { for (let i = 0; i < Math.round(s / dt); i++) fx.update(dt); };
 const box = (R, w, h, d, x = 0, y = h / 2, z = 0) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshStandardMaterial()); m.position.set(x, y, z); R.world.add(m); return m; };
 
@@ -138,4 +142,31 @@ test('a large held aura gathers where the beam lands', async () => {
   fx.aura(m, { kind: 'held' }); fx.beam({ from: [0, 1.6, 0], to: [4, 3, -15] }); run(fx, 0.6);
   const f = fx._fx.auras.list[0].mat.uniforms.aFocus.value;
   assert.ok(f.w > 0.9 && Math.abs(f.x - 4) < 0.01);
+});
+
+test('a clash lifts debris, splits the ground and lets both go', async () => {
+  const { fx } = await deep('medium');
+  const F = fx._fx; fx.setGround(0);
+  const b = fx.beam({ from: [-4, 1.6, 0], to: [4, 1.6, 0], kind: 'clash', clash: 0.5 });
+  run(fx, 2);
+  const held = F.debris.world.bodies.filter(b => b.on && b.lift);
+  assert.ok(held.length > 3); assert.ok(held.some(b => b.y > 0.4));
+  const crack = F.F.live.find(f => f.held); assert.ok(crack && crack.phase > 0.5);
+  b.stop(); run(fx, 3);
+  assert.ok(!F.debris.world.bodies.some(b => b.on && b.lift));
+  assert.ok(F.F.live.includes(crack) && !crack.held);
+  run(fx, 30, 0.1); assert.equal(F.F.live.length, 0);
+});
+
+test('every effect runs with depth-projected fields', async () => {
+  const { R, fx } = await deep('medium');
+  for (const n of NAMES.bursts) fx.burst(n, { pos: [0, 1, 0], scale: 2 });
+  fx.burst('shockwave', { pos: [0, 1, 0], dir: [1, 0, 0] }); fx.burst('crack', { pos: [0, 0, 0] });
+  for (const kind of NAMES.beams) fx.beam({ from: [0, 1.6, 3], to: [0, 1.6, -6], kind });
+  fx.burst('arc', { pos: [0, 1.6, -6], to: [0, 1.6, -1] });
+  for (const kind of NAMES.auras) { fx.aura(box(R, 1, 1, 1), { kind }); fx.aura(null, { kind, pos: [2, 1, 0] }); }
+  for (const n of NAMES.emitters) fx.emit(n, { pos: [0, 1, 0] });
+  run(fx, 1);
+  for (const p of fx._fx.P.live) assert.ok(Number.isFinite(p.x + p.y + p.z + p.s1));
+  fx.clear(); assert.equal(fx._fx.F.live.length, 0); assert.equal(fx.stats().debris, 0);
 });

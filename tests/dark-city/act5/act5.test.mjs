@@ -15,6 +15,9 @@ import { Rig } from '../../../games/dark-city/js/view/camera.js';
 import { tier } from '../../../games/dark-city/js/core/quality.js';
 import { Modeller, archPts, gearPts, circle, rect } from '../../../games/dark-city/js/acts/act5/lib/geo.js';
 import { aim, titleCam } from '../../../games/dark-city/js/acts/act5/title.js';
+import { compose, on, lens } from '../../../games/dark-city/js/acts/act5/lib/stage.js';
+import { keyBearing } from '../../../games/dark-city/js/acts/act5/lib/light.js';
+import { HATCH } from '../../../games/dark-city/js/acts/act5/hatch.js';
 import { T } from '../../../games/dark-city/js/acts/act5/lib/tuning.js';
 
 const mine = id => !!(act.sets[id] || act.dress?.[id]);
@@ -233,5 +236,30 @@ test('the doctor walks into the wall at the end of the alley', () => {
   assert.ok(g.notes.some(n => n.title === 'A door under the city'));
   const h = resumed('bathhouse', 3, 3); assert.ok(!h.actor('schreber').show && h.me.show); assert.equal(h.things.seam.v + h.things.dim.v, 0);
   // there is cover along the way
-  const a = h.pos('a4'); a[1] = 1.6; assert.ok(!h.world.clear(a, [2.6, 1.6, 20.5]));
+  const a = h.pos('a4'), c = h.pos('cover'); a[1] = c[1] = 1.6; assert.ok(!h.world.clear(a, c));
+  for (const n of ['start', 'a1', 'a2', 'a3', 'a4', 'endW', 'wait', 'cover', 'cover2']) { const p = h.pos(n); assert.ok(!h.world.blocked(p[0], p[1], p[2], 0.25), `${n} is blocked`); }
+});
+
+test('staged close-ups frame off centre and light faces from the side', () => {
+  for (const [sx, sy, fov] of [[0.3, 0.2, 22], [-0.4, -0.1, 40]]) {
+    const pos = [3, 1.8, -2], sub = [0, 1.6, 4], cam = new THREE.PerspectiveCamera(fov, 16 / 9, 0.1, 100);
+    cam.position.set(...pos); cam.lookAt(...compose(pos, sub, sx, sy, fov)); cam.updateMatrixWorld();
+    const p = new THREE.Vector3(...sub).project(cam);
+    assert.ok(Math.abs(p.x - sx) < 0.01 && Math.abs(p.y - sy) < 0.01, `${p.x} ${p.y}`);
+  }
+  const g = resumed('goodwins', 2, 2), rig = new Rig(); g.me.place([0, 0, 14], 0);
+  const v = on('me', 'cu', { a: 0, push: 0, ref: 1, cue: { k: 1 } }).fn(g, 0, rig), h = g.me.head();
+  const d = Math.hypot(v.pos[0] - h[0], v.pos[1] - h[1], v.pos[2] - h[2]);
+  assert.ok(Math.abs(v.fov - lens(0.5, d)) < 0.5); assert.equal(v.subject, g.me.id); assert.equal(v.ref, 1);
+  // the key never stands in line with the lens
+  for (const face of [0, 0.5, -0.8, 1.5]) for (const lamps of [[], [[5, 4, 3, 40]], [[0, 4, 6, 40]]]) {
+    const az = keyBearing([0, 1.6, 0], face, [0, 1.6, 2], lamps);
+    assert.ok(Math.abs(az) > 0.9 && Math.abs(az) < 2.1, `key at ${az}`);
+  }
+});
+
+test('the alley door forms before it opens, and the doctor keeps ahead of John', () => {
+  assert.ok(HATCH.formed > 0 && HATCH.formed < 1 && T.hatchFormSec > T.hatchSwingSec);
+  const g = resumed('bathhouse', 3, 1); run(g, 0.2);
+  assert.ok(g.actor('schreber').p[2] - g.me.p[2] > 5);
 });
