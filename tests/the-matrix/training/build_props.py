@@ -2,7 +2,7 @@ import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from ship import *
 
 k = Kit('props', 7)
-m = mats()
+m = mats(lived=False)
 with k.group('stool'):
     k.cyl(m['dark'], 0, 0, 0, 0.28, 0.05, 12); k.cyl(m['steel'], 0, 0.05, 0, 0.04, 0.45, 8)
     k.rbox(m['pad'], 0, 0.51, 0, 0.5, 0.08, 0.48, 0.03, 2); k.rbox(m['pad'], 0, 0.85, -0.25, 0.46, 0.5, 0.07, 0.03, 2)

@@ -4,11 +4,11 @@ from ship import *
 # Cramped galley and mess: x -4.8..4.8, z -3.6..3.6. Counter on -Z, hatch on +X at z = 2.2.
 k = Kit('neb-mess', 101)
 m = mats()
-wall = L('metal_painted', 'mess', tint='#5a8a90', grime=0.6)
-wall2 = L('metal_painted', 'mess2', tint='#6e9a98', grime=0.7)
-wall3 = L('metal_painted', 'mess3', tint='#7c8a84', grime=0.6)
-tin = L('metal_brushed', 'tin', tint='#a8b0b4', rough=0.4)
-top = L('metal_brushed', 'tabletop', tint='#8e989c', rough=0.45, grime=0.4)
+wall = L('metal_painted', 'mess', tint='#62868a', grime=0.8, macro=0.7, wear=0.6)
+wall2 = L('metal_painted', 'mess2', tint='#729494', grime=0.85, macro=0.7, wear=0.6)
+wall3 = L('metal_painted', 'mess3', tint='#8a8676', grime=0.8, macro=0.7, wear=0.6)
+tin = L('metal_brushed', 'tin', tint='#aaa8a2', rough=0.4, grime=0.25)
+top = L('metal_brushed', 'tabletop', tint='#96948c', rough=0.45, grime=0.55, macro=0.6)
 gruel = M('gruel', '#b4b29c', 0.3)
 enamel = M('enamel', '#c8ccc4', 0.35)
 redp = L('metal_painted', 'messred', tint='#8a3a2c', grime=0.5)
@@ -17,8 +17,9 @@ cloth3 = L('fabric', 'messcloth', tint='#6a5a48')
 cloth4 = L('fabric', 'messcloth2', tint='#4e6a6a')
 glassj = M('jar', '#6a7a60', 0.15, 0.2)
 board = T('board')
-lampc = E('messlamp', '#d8f4ff', 4)
-lampw = E('galley', '#ffe2b8', 3)
+lampc = E('messlamp', '#f0f4f0', 4)
+lampt = E('messcool', '#c8ecf4', 4)
+lampw = E('galley', '#ffc890', 3.5)
 X, Z, H = 4.8, 3.6, 3.0
 
 # ---------------------------------------------------------------- shell
@@ -214,7 +215,7 @@ gauges(-0.6, 1.65, Z - 0.04, PI)
 for i, x in enumerate((4.2, 4.5)):
     k.rbox(k.pick([cloth3, cloth4, m['cloth2']]), x, 1.3, Z - 0.18, 0.3, 0.9, 0.14, 0.06)
     k.rod(m['steel'], (x, 1.8, Z), (x, 1.8, Z - 0.2), 0.015, 5)
-caged(k, m, -0.6, 2.2, Z - 0.05, PI, lampc, 0.8)
+caged(k, m, -0.6, 2.2, Z - 0.05, PI, lampw, 0.8)
 
 # ---------------------------------------------------------------- -X wall: stores
 for y in (0.5, 1.05, 1.6, 2.1): shelf(-X + 0.05, y, 0.6, 2.6, PI / 2, 0.4)
@@ -231,7 +232,7 @@ for x in (-1.2, 1.2):
     fluoro(k, m, x, 2.45, 0, 1.6, em=lampc)
     k.box(m['dark'], x, 2.53, 0, 1.8, 0.04, 0.4)
     for s in (-0.7, 0.7): k.rod(m['dark'], (x + s, 2.53, 0), (x + s, H, 0), 0.01, 4)
-fluoro(k, m, 3.6, 2.75, 0.5, 1.2, PI / 2, em=lampc); fluoro(k, m, -3.6, 2.75, 0.6, 1.2, PI / 2, em=lampc)
+fluoro(k, m, 3.6, 2.75, 0.5, 1.2, PI / 2, em=lampt); fluoro(k, m, -3.6, 2.75, 0.6, 1.2, PI / 2, em=lampt)
 k.rod(m['steel'], (-X, 2.8, 1.9), (X, 2.8, 1.9), 0.13, 12); k.rod(m['rust'], (-X, 2.82, -1.7), (X, 2.82, -1.7), 0.09, 10)
 k.rod(m['copper'], (-X, 2.85, -1.45), (X, 2.85, -1.45), 0.04, 6)
 for x in range(-4, 5, 2): flange(k, m['dark'], (x, 2.8, 1.9), (1, 0, 0), 0.13)

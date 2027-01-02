@@ -1,4 +1,5 @@
 // Sets used only by the training act. Pure data.
+import { ship } from './ship.js';
 import { room, block, pillar, N, S, E, W } from '../../../core/kit.js';
 
 const clip = (x, z, sx, sz, y = 0, h = 4) => block(x, z, sx, h, sz, { y, clip: true });
@@ -30,7 +31,7 @@ export const own = [
     colliders: [...room(-4, -3.5, 4, 3.5, 3.4, { mat: 'metal' }), ...room(6, -4, 14, 4, 5, { mat: 'metal' }), block(0, 0, 1, 0.9, 2.2, { mat: 'metal', cam: false })],
     anchors: { start: [1.2, 0, 0.5, W], table: [0, 0.4, 0, S], doc: [1.0, 0, -0.3, W], doc2: [-1.0, 0, 0.3, E], head: [0.7, 0, -1.5, -0.5], tray: [-2.6, 0, -2.2, N],
       bay: [10, 0, 0, S], bay_a: [11.1, 0, 0.6, -2.0], bay_b: [8.9, 0, 0.5, 2.0], bay_c: [10, 0, 1.5, N], bay_d: [11.5, 0, -1.4, -0.8] },
-    env: { interior: true } }),
+    env: ship({ key: 0.068, ev: [-1.5, 2.2], ambient: { sky: '#68a0b0', ground: '#3a302c', intensity: 0.5 }, grade: { balance: [0.95, 1.0, 1.08], warm: 0 } }) }),
 
   // Desert of the real. A ledge at the origin; the ruined city lies toward +Z.
   def('tr-desert', { look: 'wasteland', ambience: 'wasteland', floorMat: 'dirt', bounds: [-600, -50, -600, 600, 400, 600],
@@ -86,6 +87,6 @@ export const own = [
       s4: [-1.5, 0, -0.95, S], s5: [-0.5, 0, -0.95, S], s6: [0.5, 0, -0.95, S], s7: [1.5, 0, -0.95, S], s8: [2.55, 0, 0, W], s9: [-2.55, 0, 0, E] },
     props: { bowl: { kind: 'bowl', pos: [-0.5, 0.76, 0.38], size: [0.2, 0.08, 0.2] } },
     emitters: [{ fx: 'steam', pos: [-1.5, 1.45, -3.2], scale: 0.4, opacity: 0.3 }, { fx: 'dust_motes', pos: [0, 1.5, 0], size: [7, 2.5, 5], count: 100 }],
-    env: { interior: true, ambient: { sky: '#80b0c0', ground: '#3a4448', intensity: 0.6, fill: 0.6 }, fog: { color: '#18303a', density: 0.008 }, vol: { density: 0.012, ambient: 0.15, lights: 0.8 },
-      key: 0.1, ev: [-0.8, 1.5], grade: { strength: 0.6, balance: [0.9, 1.02, 1.08], contrast: 1.06, sat: 0.9, skin: 0.6 }, fill: { key: 0.45, rim: 0.9, color: '#e0f0f8', rimColor: '#90d0f0' }, vignette: 0.35, bloom: 0.08 } }),
+    env: ship({ ambient: { sky: '#70aab8', ground: '#3c3c38', intensity: 0.65, fill: 0.6 }, fog: { color: '#18303a', density: 0.008 }, vol: { density: 0.012, ambient: 0.12, lights: 0.8 },
+      key: 0.1, ev: [-0.8, 1.5], grade: { contrast: 1.08, balance: [0.94, 1.01, 1.08], warm: 0, teal: 0.5 }, fill: { key: 0.55, rim: 0.9, color: '#f8f0ea' }, vignette: 0.35, bloom: 0.08 }) }),
 ];

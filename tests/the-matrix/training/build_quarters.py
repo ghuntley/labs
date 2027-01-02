@@ -3,7 +3,7 @@ from ship import *
 
 k = Kit('neb-quarters', 21)
 m = mats()
-wall = L('metal_painted', 'cell', tint='#6d7266', grime=0.7)
+wall = L('metal_painted', 'cell', tint='#72705f', grime=0.8, macro=0.7, wear=0.6)
 sheet = L('fabric', 'sheet', tint='#a8a496')
 blanket = L('fabric', 'blanket', tint='#6a4a3a')
 H = 2.6
@@ -38,7 +38,7 @@ with k.at(-2, 0, 0, PI / 2):  # behind the bunk; local +x = -z
         k.rod(m['steel'], (x - .45, 1.75, 0.29), (x + .45, 1.75, 0.29), 0.01, 4)
         for s in (-1, 1): k.box(m['dark'], x + s * .45, 1.6, 0.15, 0.02, 0.3, 0.28)
         for i in range(3): k.rbox(k.pick([m['cloth'], m['cloth2'], blanket]), x - .28 + i * .28, 1.55, 0.14, 0.24, 0.18, 0.22, 0.05, 2)
-    caged(k, m, -1.3, 1.75, 0.0, 0, m['warm'], 1.2)
+    caged(k, m, -0.8, 1.75, 0.0, 0, m['warm'], 1.2)
 with k.at(0, 0, -2):
     shellwall(4)
     with k.at(0.4, 0, 0): frame(1.6, 2.1)
@@ -51,6 +51,7 @@ with k.at(0, 0, -2):
     k.spline(m['cable2'], [(-1.02, 1.7, 0.3), (-1.0, 1.0, 0.4), (-1.2, 0.6, 0.7)], 0.005, 6, 3)
     # shelf with odds
     k.box(m['dark'], 0.4, 1.5, 0.14, 1.1, 0.03, 0.28)
+    k.box(m['lamp'], 0.4, 1.48, 0.2, 0.8, 0.012, 0.04)
     for i in range(6):
         x = 0.0 + i * 0.16
         if i % 2: k.cyl(k.pick([m['steel'], m['copper']]), x, 1.515, 0.14, 0.04, k.rand(.1, .2), 10)
@@ -115,7 +116,7 @@ for z, y, r, mt in ((2.75, 2.4, 0.07, m['steel']), (2.95, 2.42, 0.04, m['copper'
     for i in range(7): flange(k, m['dark'], (-9 + i * 3, y, z), (1, 0, 0), r)
 for i in range(10):
     for c in range(2): k.cable(k.pick([m['rubber'], m['cable']]), (-10 + i * 2, 2.45, 3.3 + c * .1), (-8 + i * 2, 2.45, 3.3 + c * .1), k.rand(.1, .25), 0.015, 6, 4)
-for x in (-8, -4, 0, 4, 8): caged(k, m, x, 2.0, 4.2, PI, m['tube'])
+for x in (-8, -4, 0, 4, 8): caged(k, m, x, 2.0, 4.2, PI, m['warm'] if abs(x) == 4 else m['tube'])
 for x in (-1.0 - 4, 3.0):
     k.box(m['dark'], x, 1.3, 2.26, 0.5, 0.7, 0.12, 0.01); k.box(m['red'], x + .15, 1.55, 2.325, 0.04, 0.04, 0.01)
     k.pipe(m['steel'], [(x, 1.65, 2.26), (x, 2.3, 2.26), (x, 2.4, 2.7)], 0.02, 6)

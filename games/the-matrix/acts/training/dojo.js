@@ -467,7 +467,7 @@ export default {
 
     { id: 'door', title: 'The door', film: [3200, 3220], set: 'dojo', async run(g) {
       const [neo, mor] = pair(g, 'civilian'); reset(neo, mor, 1.8); g.music('resolve', { level: 0.5 });
-      g.look('dojo', { exposure: -0.6, grade: { warm: -0.6, sat: 0.7 } }, 0);
+      g.look('dojo', { exposure: -0.4, grade: { warm: -0.4, sat: 0.75 }, fill: { key: 0.8 } }, 0);
       g.control('none'); cover(g, neo, mor, 'close');
       await reply(g, [['door.1', ['door.2']]], { keepCamera: true, kinds: ['close', 'close'] });
       await cut(g, async () => {

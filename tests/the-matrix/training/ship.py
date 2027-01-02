@@ -2,7 +2,34 @@
 from kit import *
 
 
-def mats():
+def mats(lived=True):
+    """`lived` is the worn, browner palette of the living spaces; the cockpit keeps the cooler one."""
+    if lived:
+        return dict(
+            hull=L('metal_painted', 'hull', tint='#726a5e', grime=0.75, macro=0.7, wear=0.6),
+            dark=L('metal_dark', 'ship', tint='#544c44', grime=0.55, macro=0.7, metal=0.55),
+            steel=L('metal_brushed', 'ship', tint='#9a948c', grime=0.45, macro=0.6, metal=0.7, rough=0.45),
+            rust=L('metal_rust', 'ship', tint='#6a5a4e', keepHue=1, grime=0.6),
+            grate=L('metal_grate', 'ship', tint='#807870', grime=0.45, metal=0.55),
+            plate=L('metal_diamond', 'ship', tint='#80786e', grime=0.6, macro=0.8, metal=0.55),
+            olive=L('metal_painted', 'olive', tint='#6e6c58', grime=0.8, macro=0.6, wear=0.6),
+            rubber=L('rubber', 'ship', tint='#1e1c1a'),
+            cable=M('cable_blue', '#2a2622', 0.6),
+            cable2=M('cable_grey', '#4c4842', 0.6),
+            cable3=M('cable_red', '#5a2a20', 0.6),
+            copper=L('copper', 'ship', tint='#a06a48', grime=0.5, rough=0.42),
+            pad=L('leather_black', 'pad', tint='#504840', wear=0.3),
+            cloth=L('fabric', 'ship', tint='#8e8472', grime=0.3),
+            cloth2=L('fabric_dark', 'ship', tint='#504a42'),
+            screen=T('screen'),
+            tube=E('tube', '#d0eaf0', 3.5),
+            lamp=E('lamp', '#ffe6cc', 3.5),
+            warm=E('warm', '#ffb070', 4),
+            red=E('red', '#ff3020', 3),
+            green=E('green', '#40ff90', 3),
+            cyan=E('cyan', '#60c8e0', 2.5),
+            black=M('black', '#0e0d0c', 0.6),
+        )
     return dict(
         hull=L('metal_painted', 'hull', tint='#5d6a70', grime=0.6),
         dark=L('metal_dark', 'ship', tint='#3a4248', grime=0.5),

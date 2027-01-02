@@ -2,7 +2,7 @@ import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from ship import *
 
 k = Kit('neb-cockpit', 31)
-m = mats()
+m = mats(lived=False)
 H = 2.4
 k.span(m['grate'], -1.9, -0.1, -2.6, 1.9, 0, 2.2)
 k.span(m['hull'], -1.9, H, -2.6, 1.9, H + .1, 1.6)

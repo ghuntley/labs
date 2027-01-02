@@ -3,7 +3,7 @@ from ship import *
 
 k = Kit('tr-infirmary', 41)
 m = mats()
-red = L('linoleum', 'inf', tint='#6a3a34', grime=0.5)
+red = L('linoleum', 'inf', tint='#70403a', grime=0.6, macro=0.6)
 
 
 def shellroom(x0, z0, x1, z1, H, fl):
@@ -36,7 +36,7 @@ for z in (-1, -0.3, 0.4, 1.1):
     fluoro(k, m, 0, 2.85, z, 1.6)
     k.rod(m['steel'], (-1.6, 2.92, z), (1.6, 2.92, z), 0.025, 6)
 for s in (-1, 1):
-    fluoro(k, m, s * 1.45, 2.75, 0, 2.4, PI / 2, s * 0.5)
+    fluoro(k, m, s * 1.45, 2.75, 0, 2.4, PI / 2, s * 0.5, em=m['lamp'] if s > 0 else None)
     crt(k, m, s * 1.75, 2.15, -1.75, 0.5, 0.38, 0.25, -s * 0.9, 0.2, cell=4 + (s > 0))
     k.rod(m['steel'], (s * 1.6, 2.15, -1.6), (s * 1.8, 2.15, -1.8), 0.03, 6)
     # light bars along the table's edge, as in the film
@@ -51,6 +51,9 @@ for i in range(3): tank(k, m, 3.6, 0, -2 + i * 0.7, 0.25, 1.6)
 for i in range(3): crt(k, m, -3.75, 1.7, -0.8 + i * 0.9, 0.7, 0.5, 0.2, PI / 2, 0, cell=5 + i)
 k.blk(m['olive'], -3.7, 0, 0.1, 0.5, 1.0, 3, bev=0.02)
 hatch(k, m, 1.5, 0, 3.5, 1.1, 2.1, PI)
+# Warm work lamps over the instrument tray, the tanks and the hatch.
+fluoro(k, m, -2.6, 2.0, -3.3, 1.2, em=m['lamp']); k.box(m['dark'], -2.6, 2.05, -3.4, 0.1, 0.05, 0.2)
+for x, y, z, a in ((3.95, 2.3, -1.3, -PI / 2), (2.6, 2.2, 3.45, PI), (-1.5, 2.2, 3.45, PI), (2.6, 2.2, -3.45, 0)): caged(k, m, x, y, z, a, m['warm'], 1.2)
 crate(k, m, -2.5, 0, 3.0); crate(k, m, 3.4, 0, 2.8, yaw=1.2)
 with k.group('needles'):
     for i in range(70):
@@ -75,7 +78,8 @@ for i in range(16):
     k.spline(k.pick([m['rubber'], m['cable'], m['rust']]), [(x, 5, z), (x + .1, 3.5, z), (x - .1, k.rand(1.8, 3), z + .1)], k.rand(.02, .06), 6, 5)
 for x, z in ((7, -3.4), (13, -3.4), (7, 3.4)): crate(k, m, x, 0, z, (1, 0.8, 0.8), k.rand(0, 1))
 for x in (8, 12): tank(k, m, x, 0, -3.6, 0.3, 2, m['rust'])
-for x, z in ((8, 2), (12, -2), (12, 2.5)): caged(k, m, x if x else 0, 3, 4 if z > 0 else -4, PI if z > 0 else 0, m['tube'], 1.5)
+for x, z in ((8, 2), (12, -2), (12, 2.5)): caged(k, m, x if x else 0, 3, 4 if z > 0 else -4, PI if z > 0 else 0, m['tube'] if x == 8 else m['warm'], 1.5)
+caged(k, m, 10, 2.6, -3.95, 0, m['warm'], 1.5); caged(k, m, 13.95, 2.6, 0, -PI / 2, m['warm'], 1.5)
 with k.group('harness'):
     k.torus(m['steel'], 0, 0, 0, 0.35, 0.05, 16, 6); k.cyl(m['dark'], 0, 1.0, 0, 0.2, 0.4, 10)
     for i in range(4):

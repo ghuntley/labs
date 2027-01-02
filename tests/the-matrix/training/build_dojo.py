@@ -2,14 +2,15 @@ import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from kit import *
 
 k = Kit('dojo', 5)
-wood = L('wood_dark', 'dojo', tint='#33241a')
-wood2 = L('wood_worn', 'dojo', tint='#4e3826')
-floor = L('wood_floor', 'dojo', tint='#4a3424', rough=0.35)
+wood = L('wood_dark', 'dojo', tint='#30221a')
+wood2 = L('wood_worn', 'dojo', tint='#4c3624')
+floor = L('wood_floor', 'dojo', tint='#4a3424', rough=0.3)
 tat = T('mats')
-paper = L('paper_screen', 'dojo', tint='#e6dcc4', emit='#fff0d8', emit_k=0.4)
-paper2 = L('paper_screen', 'dim', tint='#b4ac98', emit='#f0e8d8', emit_k=0.06)
-paper3 = L('paper_screen', 'mid', tint='#cfc6b0', emit='#fff0d8', emit_k=0.16)
-plaster = L('plaster', 'dojo', tint='#9a8e78', grime=0.4)
+# Warm daylight behind the screens on the sun side; the far side stays in shade.
+paper = L('paper_screen', 'dojo', tint='#f2e2c4', emit='#ffe6c0', emit_k=0.8, glow=0.45)
+paper2 = L('paper_screen', 'dim', tint='#c0b098', emit='#f0dcc0', emit_k=0.14, glow=0.15)
+paper3 = L('paper_screen', 'mid', tint='#ecdcc0', emit='#ffe2b8', emit_k=0.4, glow=0.3)
+plaster = L('plaster', 'dojo', tint='#a09078', grime=0.4)
 gold = L('brass', 'dojo', tint='#b08a40')
 black = M('lacquer', '#1a1410', 0.35)
 white = M('ceramic', '#d8d4c8', 0.3)
@@ -99,7 +100,9 @@ for x, z in ((-5, -5), (5, -5), (-5, 5), (5, 5), (0, -5), (0, 5), (7, -1.8), (7,
     k.blk(wood2, x, 0, z, 0.36, 0.12, 0.36, bev=0.02)
     k.blk(wood, x, G - 0.55, z, 0.4, 0.15, 0.4, bev=0.02)
 # ceiling
-k.span(wood2, X0, H, Z0, X1, H + 0.1, Z1)
+k.span(wood2, X0, H, -5, X1, H + 0.1, Z1)
+# The eave over the sun-side gallery must not shade the clerestory beneath it.
+with k.group('eave', noshadow=1, nogi=1): k.span(wood2, X0, H, Z0, X1, H + 0.1, -5)
 for i in range(10): k.box(wood, X0 + 1 + i * 2, H - 0.2, 0, 0.25, 0.4, 10, 0.01)
 for z in (-2.5, 0, 2.5): k.box(wood, -2, H - 0.08, z, 18, 0.16, 0.14)
 

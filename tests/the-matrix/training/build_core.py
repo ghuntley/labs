@@ -86,14 +86,14 @@ for i, x, z, a in k.ring_of(12, 1.3):
             k.box(k.pick([m['hull'], m['dark'], m['olive'], m['steel']]), 0, y + h / 2, 1.12, 0.48, h - 0.02, 0.4, 0.01)
             t = k.r.random()
             if t < 0.4:
-                for q in range(5): k.box(k.pick([m['green'], m['cyan'], m['cyan'], m['red']]), -0.16 + q * 0.08, y + h / 2, 1.325, 0.03, 0.02, 0.01)
+                for q in range(5): k.box(k.pick([m['green'], m['cyan'], m['warm'], m['red']]), -0.16 + q * 0.08, y + h / 2, 1.325, 0.03, 0.02, 0.01)
             elif t < 0.6:
                 c = k.r.randrange(16); cu, cv = (c % 4) / 4, (c // 4) / 4
                 k.panel(m['screen'], 0, y + h / 2, 1.325, 0.36, h - 0.08, uv=[(cu, cv), (cu + .25, cv), (cu + .25, cv + .25), (cu, cv + .25)])
             else:
                 for q in range(3): k.box(m['black'], 0, y + 0.05 + q * 0.05, 1.325, 0.36, 0.02, 0.01)
             y += h
-        k.box(m['cyan'], 0, 0.6, 1.5, 0.4, 0.04, 0.02)
+        k.box(m['warm'] if i % 2 else m['cyan'], 0, 0.6, 1.5, 0.4, 0.04, 0.02)
 # hanging monitors around the core
 for i, x, z, a in k.ring_of(6, 1.75, 0):
     crt(k, m, x, 2.15 + (i % 2) * 0.25, z, 0.55, 0.42, 0.35, a, 0.25, cell=i)
@@ -103,7 +103,7 @@ for i, x, z, a in k.ring_of(8, 1.7, 0.3):
 # cable canopy from core to ceiling
 for i in range(40):
     a = k.rand(0, TAU); r1 = k.rand(3, 6.5); y0 = k.rand(2.6, 4.8)
-    k.cable(k.pick([m['rubber'], m['rubber'], m['cable'], m['cable2']]), (math.sin(a) * 1.4, y0, math.cos(a) * 1.4), (math.sin(a + .2) * r1, H - 0.3, math.cos(a + .2) * r1), k.rand(.2, .8), k.rand(.012, .04), 9, 4)
+    k.cable(k.pick([m['rubber'], m['cable3'], m['cable'], m['cable2']]), (math.sin(a) * 1.4, y0, math.cos(a) * 1.4), (math.sin(a + .2) * r1, H - 0.3, math.cos(a + .2) * r1), k.rand(.2, .8), k.rand(.012, .04), 9, 4)
 for i in range(18):
     a = k.rand(0, TAU)
     k.spline(m['rubber'], [(math.sin(a) * 1.5, 0.3, math.cos(a) * 1.5), (math.sin(a + .1) * 1.62, 1.5, math.cos(a + .1) * 1.62), (math.sin(a - .1) * 1.6, 3, math.cos(a - .1) * 1.6), (math.sin(a) * 1.55, 5, math.cos(a) * 1.55)], k.rand(.02, .05), 5, 6)
@@ -182,14 +182,14 @@ with k.at(-0.5, 0, 7.65, PI):
     for i in range(9):
         s = k.rand(.1, .3); k.blk(k.pick([m['dark'], m['hull'], m['steel'], m['olive']]), -1.5 + i * 0.37, 0.95, k.rand(-.1, .15), s, s * k.rand(.5, 1.3), s, bev=0.01, yaw=k.rand(0, 1))
     for i in range(4): crate(k, m, -1.2 + i * 0.8, 0.27, 0, (0.6, 0.4, 0.45))
-    fluoro(k, m, 0, 2.45, 0.1, 2.4)
+    fluoro(k, m, 0, 2.45, 0.1, 2.4, em=m['lamp'])
 # builder's plaque
 k.box(m['dark'], -7.95, 1.55, 0, 0.3, 0.5, 0.7)
 with k.at(-7.78, 1.55, 0, PI / 2):
     k.box(m['dark'], 0, 0, 0, 1.0, 0.7, 0.06, 0.02)
     k.box(L('brass', 'plaque', tint='#b09a60'), 0, 0, 0.035, 0.86, 0.56, 0.02, 0.01)
     k.panel(T('plaque'), 0, 0, 0.047, 0.8, 0.5)
-caged(k, m, -7.82, 2.2, 0, PI / 2, m['tube'])
+caged(k, m, -7.82, 2.2, 0, PI / 2, m['warm'])
 # ladders
 ladder(k, m, -7.75, 0, -2.6, 5.0, PI / 2)
 with k.at(7.15, 0, 7.15, -3 * PI / 4):
@@ -212,9 +212,13 @@ for x, z, a in ((-3.0, 7.6, 0.1), (7.6, 2.6, 1.4), (7.6, 3.5, 1.7), (-7.6, -1.3,
 
 # ---------------------------------------------------------------- lights
 for i, x, z, a in k.ring_of(8, 4.6, PI / 8):
-    fluoro(k, m, x, 3.9, z, 1.4, a + PI / 2)
+    # Alternate warm work light and cool tubes; view/neb-core.js lights them to match.
+    fluoro(k, m, x, 3.9, z, 1.4, a + PI / 2, em=m['tube'] if i % 2 else m['lamp'])
     for s in (-0.6, 0.6):
         k.rod(m['dark'], (x + math.cos(a + PI / 2) * s, 3.95, z - math.sin(a + PI / 2) * s), (x + math.cos(a + PI / 2) * s, H, z - math.sin(a + PI / 2) * s), 0.008, 4, cap=False)
+# Warm bulkhead lamps over the hatches and along the walls.
+for x, y, z, a in ((8.0, 2.45, -0.7, -PI / 2), (2.2, 2.45, 8.0, PI), (-7.27, 2.45, -7.27, PI / 4), (8.0, 2.45, 4.4, -PI / 2), (-4.8, 2.45, 8.0, PI), (6.3, 2.4, -8.0, 0), (-2.6, 2.3, -8.0, 0), (8.0, 2.45, -5.4, -PI / 2)):
+    caged(k, m, x, y, z, a, m['warm'], 1.3)
 for x, z, a in ((-7.0, -7.0, PI / 4), (7.0, 7.0, -3 * PI / 4), (-7.0, 7.0, 3 * PI / 4), (7.0, -7.0, -PI / 4)):
     with k.group('beacons'):
         k.sphere(E('beacon', '#ff2010', 4), x * 0.97, 3.6, z * 0.97, 0.12, 10, 6)
