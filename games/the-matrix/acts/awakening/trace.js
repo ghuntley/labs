@@ -1,5 +1,5 @@
 import lines from './lines/trace.js';
-import { frame, cov, range, paired, travelAt, mood, lerp, clipOr, begin, hold, q, hero, scene, seat, npc, shot, cover, reply, explore, qte, reveal, impact, fire, drive, follow, local, dist2, yawTo, clamp } from './lib.js';
+import { frame, cov, range, bodyPoint, paired, travelAt, mood, lerp, clipOr, begin, hold, q, hero, scene, seat, npc, shot, cover, reply, explore, qte, reveal, impact, fire, drive, follow, local, dist2, yawTo, clamp } from './lib.js';
 import { overlay, trace, holdFill, breathe, attend, swipe } from './play.js';
 
 const NIGHT = { variant: 'night' };
