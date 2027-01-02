@@ -26,18 +26,21 @@ test('every chapter has a par score', { skip: !scored && 'par not measured yet' 
 
 for (const c of CHAPTERS) {
   test(`${c.id}: full run, voiced and laid out`, async () => {
-    const ch = await loadChapter(c.id), p = pack(c.id), cut = [];
+    const ch = await loadChapter(c.id), p = pack(c.id), cut = [], asleep = [];
     let cur = null;
     const end = g => { if (cur && !g.skipping && cur.t < cur.dur - 0.4 && cur.t < cur.dur * 0.8) cut.push(`${ch.beats[g.beat].id}: ${cur.id} cut at ${cur.t.toFixed(1)} of ${cur.dur.toFixed(1)} s`); cur = null; };
     const r = await audit(ch, {
       every: 1, env: { voice: (k, id) => (k === c.id ? p[id]?.[1] || 0 : 0) },
-      tap: (e, g) => { if (e.type === 'line' && !e.line.bark) { end(g); cur = e.line; } else if ((e.type === 'lineEnd' && e.line === cur) || e.type === 'lineStop' || e.type === 'chapterDone') end(g); },
+      tap: (e, g) => {
+        if (e.type === 'line' && e.line.actorRef?.face === 'sleep') asleep.push(`${ch.beats[g.beat].id}: ${e.line.id} spoken with eyes shut`);
+        if (e.type === 'line' && !e.line.bark) { end(g); cur = e.line; } else if ((e.type === 'lineEnd' && e.line === cur) || e.type === 'lineStop' || e.type === 'chapterDone') end(g); },
     });
     const g = r.game;
     assert.ifError(g.error);
     assert.equal(r.state, 'done', `stopped in ${ch.beats[g.beat].id}: ${g.failReason || g.ui.objective}`);
     assert.deepEqual(g.errors, []);
     assert.deepEqual(cut, []);
+    assert.deepEqual(asleep, []);
     assert.deepEqual(r.found.map(f => `${f.what} ${f.beat} ${f.src} ${f.view} "${f.text}" @ ${f.at}`), []);
     // The beats account for the chapter's whole span of the film.
     const spans = ch.beats.map(b => b.film).filter(Boolean).sort((a, b) => a[0] - b[0]);

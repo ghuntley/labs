@@ -137,7 +137,7 @@ export default {
         await talk(g, ['mean.1', 'mean.2', 'mean.3'], { kinds: ['close', 'medium', 'close'] });
         C.trinity.walk(A(g, 'a')); await W(g, 1);
         atJack(C.tank, neo);
-        stand(C.morpheus, A(g, 'beside0')); C.morpheus.turn(neo, true);
+        stand(C.morpheus, A(g, 'beside0')).emote('neutral'); C.morpheus.turn(neo, true);
       }, { keepCamera: true });
       rshot(g, neo, [1.4, 1.8, 1.4], [0, 1, -0.4], 0, null, 45, { tall: { keep: [neo], pull: 0 } });
       await g.interact(null, 'Open your eyes');
