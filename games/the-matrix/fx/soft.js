@@ -1,6 +1,7 @@
 // Verlet ropes and cloth for sets.
 import * as THREE from '../vendor/three.module.min.js';
 import { TUNE } from './tuning.js';
+import { adoptMaterial } from './materials.js';
 import { vec, color, clamp, noise1, makeRng, add, sub, len, unit, cross } from './util.js';
 
 // ------------------------------------------------------------------ pure simulation
@@ -135,7 +136,7 @@ export function rope(ctx, o = {}) {
   for (let i = 0; i < rings; i++) for (let s = 0; s <= sides; s++) { const v = i * (sides + 1) + s; uv[v * 2] = s / sides; uv[v * 2 + 1] = i / (rings - 1) * sim.L / (rad * 12); if (i < rings - 1 && s < sides) idx.push(v, v + sides + 1, v + 1, v + 1, v + sides + 1, v + sides + 2); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3).setUsage(THREE.DynamicDrawUsage)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3).setUsage(THREE.DynamicDrawUsage)); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.setIndex(idx);
   const mat = o.material || new THREE.MeshStandardMaterial({ color: new THREE.Color(...color(o.color ?? K.color)), roughness: K.rough, metalness: K.metal || 0, map: K.metal || o.kind === 'cable' || o.kind === 'hose' ? null : ropeTexture(), side: THREE.DoubleSide });
-  const mesh = new THREE.Mesh(g, mat); mesh.frustumCulled = false; mesh.castShadow = !!ctx.R.q?.shadows && rad > 0.01; mesh.name = 'fx:rope'; mesh.userData.fx = true;
+  const mesh = new THREE.Mesh(g, mat); mesh.frustumCulled = false; mesh.castShadow = !!ctx.R.q?.shadows && rad > 0.01; mesh.name = 'fx:rope'; mesh.userData.fx = true; mesh.userData.noGI = true; mesh.userData.character = false;
   (o.parent || ctx.group).add(mesh);
   let fresh = !(o.a ?? o.from ?? o.pos), t = 0, acc = 0;
 
@@ -239,18 +240,21 @@ export function cloth(ctx, o = {}) {
   }[pinMode] || ((i, j) => j === 0);
   const sim = new ClothSim({ nx, ny, w, h, origin, right, down, normal, pinned, gather: K.gather ? K.gather * Math.min(1.5, w / 1.5 + 0.3) : 0, folds: (K.folds || 5) * Math.max(0.5, w / 1.5), gravity: K.gravity, damping: K.damping, drag: K.drag, bend: K.bend, fullness: K.fullness, iterations: q ? TUNE.clothIterations : 3 });
 
-  const W = nx + 1, idx = [], uv = new Float32Array(sim.N * 2);
-  for (let j = 0; j <= ny; j++) for (let i = 0; i <= nx; i++) { const v = j * W + i; uv[v * 2] = i / nx * (o.map || o.material ? 1 : w); uv[v * 2 + 1] = (1 - j / ny) * (o.map || o.material ? 1 : h); if (i < nx && j < ny) idx.push(v, v + W, v + 1, v + 1, v + W, v + W + 1); }
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(sim.p, 3).setUsage(THREE.DynamicDrawUsage)); g.setAttribute('normal', new THREE.BufferAttribute(sim.nrm, 3).setUsage(THREE.DynamicDrawUsage)); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.setIndex(idx);
   let mat = o.material;
   if (typeof mat === 'string') mat = ctx.R.material?.(mat);
+  const lib = !!mat?.userData?.mx && !!ctx.R.cloneMaterial, own = !mat || lib;
+  if (lib) { mat = adoptMaterial(ctx, mat); mat.side = THREE.DoubleSide; }
+  const su = !lib && (o.map || o.material) ? 1 : w, sv = !lib && (o.map || o.material) ? 1 : h;
+  const W = nx + 1, idx = [], uv = new Float32Array(sim.N * 2);
+  for (let j = 0; j <= ny; j++) for (let i = 0; i <= nx; i++) { const v = j * W + i; uv[v * 2] = i / nx * su; uv[v * 2 + 1] = (1 - j / ny) * sv; if (i < nx && j < ny) idx.push(v, v + W, v + 1, v + 1, v + W, v + W + 1); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(sim.p, 3).setUsage(THREE.DynamicDrawUsage)); g.setAttribute('normal', new THREE.BufferAttribute(sim.nrm, 3).setUsage(THREE.DynamicDrawUsage)); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.setIndex(idx);
   if (!mat) {
     const col = new THREE.Color(...color(K.color)), tr = K.opacity != null && K.opacity < 1;
     const P = { color: col, roughness: K.rough, map: o.map || clothTex(K.tex), side: THREE.DoubleSide, transparent: tr, opacity: tr ? K.opacity : 1, depthWrite: !tr };
     mat = ctx.detail >= 2 && !tr ? new THREE.MeshPhysicalMaterial({ ...P, sheen: K.sheen ?? 0.5, sheenRoughness: 0.6, sheenColor: col.clone().lerp(new THREE.Color(1, 1, 1), 0.4) }) : new THREE.MeshStandardMaterial(P);
     if (tr) { mat.forceSinglePass = true; ctx.reflective(mat, 1); }
   }
-  const mesh = new THREE.Mesh(g, mat); mesh.frustumCulled = false; mesh.name = 'fx:cloth'; mesh.userData.fx = true;
+  const mesh = new THREE.Mesh(g, mat); mesh.frustumCulled = false; mesh.name = 'fx:cloth'; mesh.userData.fx = true; mesh.userData.noGI = true; mesh.userData.character = false;
   mesh.castShadow = !!ctx.R.q?.shadows && !mat.transparent; mesh.receiveShadow = true;
   (o.parent || ctx.group).add(mesh);
   const center = add(add(origin, right, w / 2), down, h / 2), reach = Math.hypot(w, h) / 2 + 0.5;
@@ -283,7 +287,7 @@ export function cloth(ctx, o = {}) {
       for (let i = 0; i < n; i++) sim.step(s, windNow(), t += s, bodies, o.world || hd.loose ? ctx.col : null);
       g.attributes.position.needsUpdate = g.attributes.normal.needsUpdate = true;
     },
-    remove() { if (hd.dead) return; hd.dead = true; ctx.untrack(hd); mesh.removeFromParent(); g.dispose(); if (!o.material) { ctx.reflMats.delete(mat); mat.dispose(); } },
+    remove() { if (hd.dead) return; hd.dead = true; ctx.untrack(hd); mesh.removeFromParent(); g.dispose(); if (own) { ctx.reflMats.delete(mat); mat.dispose(); } },
   };
   hd.dispose = hd.remove;
   ctx.track(hd, o.persist);

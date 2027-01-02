@@ -23,10 +23,23 @@ export function fallbackEnv() {
 // Keep reflective fx materials usable with or without scene IBL.
 export function reflective(ctx, m, k = 1) { m.userData.fxRefl = k; ctx.reflMats.add(m); syncRefl(ctx, m); return m; }
 export function syncRefl(ctx, m) {
-  const has = !!ctx.R.scene?.environment, want = has ? null : fallbackEnv();
+  // A renderer that manages lighting supplies reflections itself and would treat our own map as an override.
+  const has = !!ctx.R.scene?.environment || !!ctx.R.fxLight, want = has ? null : fallbackEnv();
   if (m.envMap !== want) { m.envMap = want; m.needsUpdate = true; }
   if (!has) { const s = ctx.light.sky; m.envMapIntensity = m.userData.fxRefl * Math.min(1.5, 0.25 + (s[0] + s[1] + s[2]) * 0.9); }
   else m.envMapIntensity = m.userData.fxRefl;
+}
+
+// Private copy of a material owned by someone else, keeping its shader hooks.
+export function adoptMaterial(ctx, m) {
+  if (!m?.isMeshStandardMaterial) return null;
+  const lib = m.userData?.mx && ctx.R.cloneMaterial;
+  const c = lib ? ctx.R.cloneMaterial(m) : m.clone();
+  if (lib) {
+    const cfg = c.userData.mx; delete cfg.vbake; delete cfg.masks; delete c.userData.sunBaked; c.lightMap = null; c.vertexColors = false;
+    cfg.world = false; cfg.keepUv = true;
+  } else if (m.onBeforeCompile !== THREE.Material.prototype.onBeforeCompile) { c.onBeforeCompile = m.onBeforeCompile; c.customProgramCacheKey = m.customProgramCacheKey; }
+  return c;
 }
 
 export function patch(m, key, fn) {

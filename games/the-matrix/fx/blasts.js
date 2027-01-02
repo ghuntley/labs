@@ -164,12 +164,14 @@ export function blasts(ctx, K, E) {
     const k = e.scale, rad = e.o.radius || TUNE.shockwaveRadiusM * k, life = e.o.dur || TUNE.shockwaveSec, p = e.pos;
     const fl = ctx.floorAt(p[0], p[1] + 0.3, p[2]);
     const kind = e.o.kind || (e.normal ? 'wall' : e.dir ? 'cone' : p[1] - fl < 0.4 ? 'ground' : 'air');
-    const c = e.color || [0.75, 0.88, 1], glow = e.o.glow ?? (e.color ? 0.6 : 0.12), str = (e.o.strength || 1) * 1.8;
+    const c = e.color || [0.75, 0.88, 1], glow = e.o.glow ?? (e.color ? 0.6 : 0.06), str = (e.o.strength || 1) * 1.8;
+    // With refraction the front shows by itself; a drawn ring is only for the fallback or tinted waves.
+    const drawn = !!e.color || ctx.detail < 1 || !ctx.on('distortion');
     if (kind === 'ground') {
       const g = [p[0], (isFinite(fl) ? fl : p[1]) + 0.1, p[2]];
       K.wave({ kind: 'ring', pos: g, normal: UP, r0: rad * 0.1, r1: rad * 1.25, life, str, width: 0.1, param: 2, color: c, glow });
       K.wave({ kind: 'sphere', pos: g, r0: rad * 0.1, r1: rad * 0.8, life: life * 0.7, str: str * 0.6, param: 0.3, color: c, glow: glow * 0.5 });
-      K.ring(g, UP, rad * 0.1, rad * 1.2, life, c, 1, { tile: SPR.shock, a: 0.12 + glow * 0.6 });
+      if (drawn) K.ring(g, UP, rad * 0.1, rad * 1.2, life, c, 1, { tile: SPR.shock, a: 0.12 + glow * 0.6 });
       if (e.o.dust !== false) {
         const S = SURF[surfaceOf(e.o.surface || ctx.col.groundMat(g[0], g[1], g[2]))], n = K.n(clamp(rad * 4, 8, 28));
         for (let i = 0; i < n; i++) { const a = i / n * 6.283 + R.sym(0.15), d = [Math.cos(a), 0.04, Math.sin(a)]; K.puff(g[0] + d[0] * 0.4, g[1] + 0.15, g[2] + d[2] * 0.4, { seq: i % 2 ? 'wisp' : 'smoke', v: d, speed: rad * R.range(2.2, 3), life: R.range(1, 1.8), s0: 0.2 + rad * 0.04, s1: 0.4 + rad * 0.16, color: S.dust, a: 0.35, drag: 3.2, grav: -0.1, floor: g[1] + 0.1 }); }
@@ -178,13 +180,13 @@ export function blasts(ctx, K, E) {
     } else if (kind === 'air') {
       K.wave({ kind: 'sphere', pos: p, r0: rad * 0.08, r1: rad, life, str, param: 0.5, color: c, glow });
       K.wave({ kind: 'ring', pos: p, r0: rad * 0.1, r1: rad * 1.2, life: life * 0.9, str: str * 0.8, width: 0.08, param: 3, color: c, glow });
-      K.ring(p, null, rad * 0.1, rad * 1.15, life * 0.8, c, 1, { tile: SPR.shock, a: 0.08 + glow * 0.5 });
+      if (drawn) K.ring(p, null, rad * 0.1, rad * 1.15, life * 0.8, c, 1, { tile: SPR.shock, a: 0.08 + glow * 0.5 });
       if (p[1] - fl < rad && e.o.dust !== false) E.land_dust({ ...e, pos: [p[0], fl, p[2]], scale: clamp(rad / 3, 0.6, 2.5), color: null });
       ctx.blast(p, rad, 6 * Math.sqrt(k));
     } else {
       const n = e.normal || e.dir || UP, push = kind === 'cone';
-      for (let i = 0; i < (push ? 3 : 1); i++) K.wave({ kind: 'ring', pos: add(p, n, 0.05), normal: n, r0: rad * 0.08, r1: rad * (1.2 - i * 0.2), life, str, width: 0.1, param: 3, color: c, glow: glow + 0.1, delay: i * 0.07, vel: push ? mul(n, rad * 1.5) : null });
-      K.ring(add(p, n, 0.05), n, rad * 0.1, rad, life * 0.8, c, 1, { tile: SPR.shock, a: 0.1 + glow * 0.5 });
+      for (let i = 0; i < (push ? 3 : 1); i++) K.wave({ kind: 'ring', pos: add(p, n, 0.05), normal: n, r0: rad * 0.08, r1: rad * (1.2 - i * 0.2), life, str, width: 0.1, param: 3, color: c, glow: glow + (drawn ? 0.1 : 0.03), delay: i * 0.07, vel: push ? mul(n, rad * 1.5) : null });
+      if (drawn) K.ring(add(p, n, 0.05), n, rad * 0.1, rad, life * 0.8, c, 1, { tile: SPR.shock, a: 0.1 + glow * 0.5 });
       if (push) ctx.blast(add(p, n, rad * 0.5), rad, 6 * Math.sqrt(k));
     }
   };

@@ -11,7 +11,7 @@ const Q = new URLSearchParams(location.search);
 const canvas = document.getElementById('c');
 const R = await createRenderer(canvas, { tier: Q.get('q') || 'high', capture: Q.has('cap'), assets, settings: { shake: 1, flash: 1, motion: 1 } });
 R.resize(innerWidth, innerHeight);
-if (Q.has('hdr')) (await import('./hdr.js')).installHdr(R, { samples: +Q.get('hdr') > 1 ? 4 : 0 });
+if (Q.has('hdr') && !R.fxLight) (await import('./hdr.js')).installHdr(R, { samples: +Q.get('hdr') > 1 ? 4 : 0 });
 const fx = await createFx(R); fx.ctx.strict = Q.has('cap');
 let cast = null; try { cast = await createCast(R); await cast.preload(['neo', 'smith']); } catch (e) { console.log('no cast', e); }
 
@@ -28,12 +28,16 @@ const T = { floor: tex('floor'), wall: tex('wall'), city: tex('city') };
 const mat = (k, rx, ry, o = {}) => { const t = T[k].clone(); t.repeat.set(rx, ry); t.needsUpdate = true; return new THREE.MeshStandardMaterial({ map: t, roughness: 0.7, ...o }); };
 
 const STAGES = {
-  hall: { look: 'lobby', bg: 0x1c2422, sun: 1.6, amb: 0.5, env: 0.35 },
-  night: { look: 'matrix-night', bg: 0x050807, sun: 0.25, amb: 0.12, env: 0.08, lamps: true },
-  day: { look: 'rooftop', bg: 0xa9c4c0, sun: 3, amb: 1.0, env: 0.8, open: true },
-  corridor: { look: 'matrix-interior', bg: 0x0c100c, sun: 0.5, amb: 0.25, env: 0.15 },
+  hall: { look: 'lobby', bg: 0x1c2422, sun: 1.6, amb: 0.5, env: 0.35, lib: ['granite_dark', 'marble', 'stone_tile'], lamp: ['#e8f4f0', 22] },
+  night: { look: 'matrix-night', bg: 0x050807, sun: 0.25, amb: 0.12, env: 0.08, lamps: true, lib: ['asphalt_wet', 'brick_dark', 'concrete_dark'] },
+  day: { look: 'rooftop', bg: 0xa9c4c0, sun: 3, amb: 1.0, env: 0.8, open: true, lib: ['concrete'] },
+  corridor: { look: 'matrix-interior', bg: 0x0c100c, sun: 0.5, amb: 0.25, env: 0.15, lib: ['wood_worn', 'wallpaper_old', 'plaster_dirty'], lamp: ['#ffe0b0', 12] },
+  white: { look: 'construct', bg: 0xf0f0f0, sun: 2, amb: 1.2, env: 1, open: true, bare: true, white: true },
   dark: { look: 'code', bg: 0x000000, sun: 0.2, amb: 0.1, env: 0.05, open: true, bare: true },
 };
+const real = !!R.fxLight;
+// Library material on the full renderer, a plain one otherwise.
+const solid = (id, color, o = {}, p) => (real ? R.material(id, p) : new THREE.MeshStandardMaterial({ color, roughness: 0.8, ...o }));
 let root = null, stage = null, props = [], figs = [], bullets = [], hooks = [], time = 0, scale = 1;
 const ownLights = [];
 // The placeholder renderer ignores flashLight; emulate a small pool so lighting can be judged.
@@ -47,12 +51,49 @@ if (placeholder) {
 let pmrem = null;
 
 function box(w, h, d, x, y, z, m) { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); b.position.set(x, y, z); b.castShadow = b.receiveShadow = true; root.add(b); return b; }
-function setStage(name) {
-  if (root) root.removeFromParent(); for (const f of figs) f.dispose(); figs = []; props = []; bullets = []; hooks = []; fx.bullets([]);
+// Stages are built once on the full renderer and parked between scenarios.
+const built = new Map(); let cutNext = false;
+function leave() {
+  for (const f of figs) f.dispose(); figs = []; props = []; bullets = []; hooks = []; fx.bullets([]);
   for (const l of ownLights) l.removeFromParent(); ownLights.length = 0;
+  if (!root) return;
+  const b = built.get(stage);
+  if (b) { for (const c of root.children.slice(b.n)) root.remove(c); for (const c of root.children) c.visible = true; b.tok = R.stashSet(root); }
+  root.removeFromParent(); root = null;
+}
+function setStage(name) {
+  if (Q.get('bg')) name = Q.get('bg');
+  leave();
+  const b = built.get(name);
+  if (b) { stage = name; root = b.root; R.scene.add(root); R.unstashSet(b.tok, b.def, root); fx.setWorld(new World(b.def), b.def); fx.ctx.building = false; cam([0, 1.7, 5], [0, 1.2, 0], 50); cutNext = true; return; }
+  return buildStage(name);
+}
+function buildStage(name) {
   const S = STAGES[name]; stage = name;
   root = new THREE.Group(); root.name = 'set:' + name; R.scene.add(root);
   const def = { id: 'bench-' + name, look: S.look, bounds: [-60, -5, -60, 60, 60, 60], floor: 0, floorMat: 'stone', colliders: [], env: { interior: !S.open } };
+  if (real) {
+    if (S.white) { def.look = 'construct'; def.env = {}; }
+    else if (S.bare) { def.look = 'neutral'; def.env = { void: true, sky: 'black', sun: false, fog: false, vol: false, ambient: 0.1, autoExposure: false }; }
+    else if (S.lamps) def.env = { interior: false };
+    else if (!S.open) { def.bounds = [-10, 0, -6, 10, 8, 15]; def.env.giBox = [-10, 0, -6, 10, 8, 15]; }
+    R.beginSet(def, ''); R.setLook(def.look, {}, 0);
+    if (!S.bare) {
+      const fl = new THREE.Mesh(new THREE.PlaneGeometry(S.open ? 200 : 60, S.open ? 200 : 60), R.material(S.lib[0])); fl.rotation.x = -Math.PI / 2; fl.receiveShadow = true; root.add(fl);
+      if (!S.open) {
+        box(30, 8, 0.5, 0, 4, -6.25, R.material(S.lib[1])); def.colliders.push({ box: [0, 4, -6.25, 30, 8, 0.5], mat: 'stone' });
+        box(0.5, 8, 30, -10.25, 4, 0, R.material(S.lib[2])); def.colliders.push({ box: [-10.25, 4, 0, 0.5, 8, 30], mat: 'concrete' });
+        box(0.5, 8, 30, 10.25, 4, 0, R.material(S.lib[2])); def.colliders.push({ box: [10.25, 4, 0, 0.5, 8, 30], mat: 'metal' });
+        if (S.lamp) {
+          box(21, 0.4, 22, 0, 8.2, 4.5, R.material('ceiling_tile')); box(21, 8, 0.5, 0, 4, 15.25, R.material(S.lib[2]));
+          for (const [x, z] of [[-5, -2], [5, -2], [-5, 6], [5, 6], [0, 2]]) { R.addLight({ pos: [x, 6.5, z], color: S.lamp[0], intensity: S.lamp[1], range: 18 }); box(1.6, 0.06, 0.5, x, 7.95, z, R.material('emissive', { color: S.lamp[0] })); }
+        }
+      } else for (let i = 0; i < 14; i++) { const a = i / 14 * 6.283, h = 30 + (i * 37) % 50; box(18, h, 18, Math.cos(a) * 70, h / 2 - 10, Math.sin(a) * 70, R.material(['facade_office', 'facade_glass', 'facade_old'][i % 3], { seed: i })); }
+      if (S.lamps) for (const [x, z, c] of [[-3, -3, '#ffc890'], [4, 1, '#90c0ff']]) { R.addLight({ pos: [x, 4, z], color: c, intensity: 30, range: 16 }); const b = new THREE.Mesh(new THREE.SphereGeometry(0.12), R.material('emissive', { color: c })); b.position.set(x, 4, z); root.add(b); }
+    }
+    const me = { root, def, n: root.children.length, tok: null }; built.set(name, me);
+    return R.endSet(def, root);
+  }
   if (!S.bare) {
     const fl = new THREE.Mesh(new THREE.PlaneGeometry(120, 120), mat('floor', 40, 40, { roughness: S.lamps ? 0.35 : 0.6 })); fl.rotation.x = -Math.PI / 2; fl.receiveShadow = true; root.add(fl);
     if (!S.open) {
@@ -88,7 +129,7 @@ function step(dt, draw = true) {
   for (const f of pool) { f.t += Math.max(sdt, dt * 0.2); const u = Math.min(1, f.t / f.d); f.l.intensity = f.I * (1 - u) * (1 - u); }
   for (const f of figs) f.update?.(sdt, { camera: R.camera, ground: () => 0 });
   fx.bullets(bullets); fx.update(sdt, dt, R.camera);
-  if (draw) R.render({ dt: sdt, rdt: dt, time, realTime: time, post: {}, focus: 5, aperture: 0, cut: false });
+  if (draw) R.render({ dt: sdt, rdt: dt, time, realTime: time, post: {}, focus: 5, aperture: 0, cut: cutNext }); if (draw) cutNext = false;
 }
 
 // ---- scenarios
@@ -111,12 +152,18 @@ const S = {
   bullets: () => { setStage('day'); fig('neo'); scale = 0.06; cam([2.2, 1.5, 2.2], [0, 1.3, 0], 50); for (let i = 0; i < 5; i++) { const b = fire([-8, 1.4, -1 + i * 0.3], [2, 1.1 + (i % 3) * 0.25, -0.5 + i * 0.25], 27, { trail: true }); for (let k = 0; k < 3; k++) b.pos[k] += b.vel[k] / 27 * (9.5 - i * 1.1); } return 0.3; },
   bullets_front: () => { S.bullets(); cam([3.5, 1.5, 0.9], [-2, 1.3, -0.2], 50); return 0.3; },
   bullets_close: () => { S.bullets(); cam([1.2, 1.9, 1.0], [0, 1.2, 0], 55); return 0.3; },
-  frozen: () => { setStage('corridor'); fig('neo', [0, 0, -1.5]); cam([1.6, 1.6, 2.6], [0, 1.4, 0], 50); const L = []; for (let i = 0; i < 9; i++) L.push(fire([-0.8 + (i % 5) * 0.4, 1.1 + Math.floor(i / 5) * 0.4 + (i % 2) * 0.15, 6], [-0.8 + (i % 5) * 0.4, 1.1 + Math.floor(i / 5) * 0.4 + (i % 2) * 0.15, -1], 20)); for (const b of L) { b.pos[2] = (b.pos[0] * 7 % 0.4); } step(0.016, false); for (const b of L) b.frozen = true; return 0.5; },
-  pillar: () => { const m = box(1.2, 4, 1.2, 0, 2, -1, new THREE.MeshStandardMaterial({ color: 0x8d918c, roughness: 0.6 })); cam([4, 2, 5], [0, 1.5, -1]); fx.shatter(m, { surface: 'stone', point: [0.6, 1.5, -1], dir: [-1, 0, 0.2], force: 5 }); return [0.25, 0.8, 3]; },
-  chipping: () => { const m = box(1.2, 4, 1.2, 0, 2, -1, new THREE.MeshStandardMaterial({ color: 0x8d918c, roughness: 0.6 })); cam([2, 1.8, 2.5], [0, 1.4, -1]); let t = 0, n = 0; hooks.push(dt => { t += dt; while (t > 0.06) { t -= 0.06; n++; fx.spawn('impact', { pos: [Math.sin(n * 2.4) * 0.4, 1.4 + Math.cos(n * 1.7) * 0.4, -0.4], normal: [0, 0, 1], dir: [0, 0, -1], surface: 'stone', obj: m }); } }); return 1.6; },
-  glass: () => { const m = box(2.4, 2.4, 0.02, 0, 1.4, 0, new THREE.MeshStandardMaterial({ color: 0x88aaaa, transparent: true, opacity: 0.3 })); cam([2.5, 1.6, 3.5], [0, 1.2, 0]); fx.shatter(m, { surface: 'glass', point: [0.3, 1.5, 0], dir: [0, 0, 1], force: 3 }); return [0.15, 0.45]; },
-  crate: () => { const m = box(1, 1, 1, 0, 0.5, 0, new THREE.MeshStandardMaterial({ color: 0x8a6238 })); cam([2, 1.5, 3], [0, 0.5, 0]); fx.shatter(m, { surface: 'wood', dir: [1, 0.3, 0], force: 5 }); return 0.3; },
-  wall: () => { const m = box(3, 2.6, 0.12, 0, 1.3, 0, new THREE.MeshStandardMaterial({ color: 0xb8b0a0 })); cam([3, 1.8, 4], [0, 1.2, 0]); fx.shatter(m, { surface: 'plaster', point: [0, 1.2, 0], dir: [0, 0, 1], force: 6 }); return 0.35; },
+  trail: () => { setStage('day'); scale = 0.06; cam([0, 1.3, 2.6], [0, 1.3, 0], 50);
+    [[0.9, 1.7, 0, 0], [0.2, 1.3, -0.3, 0.5], [0.6, 0.85, 0.3, -0.8], [-1.2, 1.5, 0.5, 3]].forEach(([x, y, z, dz], i) => { const b = fire([x - 9, y, z - dz * 9], [x, y, z], 27, { trail: true }); b.pos = [x, y, z]; });
+    return 0.3; },
+  frozen: () => { setStage('corridor'); fig('neo', [0, 0, -1.5]); scale = 1; cam([2.4, 1.6, -2.6], [0, 1.35, 0.4], 55); const L = [];
+    for (let i = 0; i < 9; i++) { const x = ((i * 0.618) % 1 - 0.5) * 1.5, y = 0.95 + ((i * 0.382 + 0.2) % 1) * 0.95; const b = fire([x * 1.6, 1.4, 9], [x, y, 0], 20); b.pos = [x, y, ((i * 0.754) % 1) * 0.9]; L.push(b); }
+    step(0.016, false); for (const b of L) b.frozen = true; return 0.8; },
+  frozen_front: () => { S.frozen(); cam([0.25, 1.45, -0.9], [0, 1.4, 3], 60); return 0.8; },
+  pillar: () => { const m = box(1.2, 4, 1.2, 0, 2, -1, solid('marble', 0x8d918c, { roughness: 0.6 })); cam([4, 2, 5], [0, 1.5, -1]); fx.shatter(m, { surface: 'stone', point: [0.6, 1.5, -1], dir: [-1, 0, 0.2], force: 5 }); return [0.25, 0.8, 3]; },
+  chipping: () => { const m = box(1.2, 4, 1.2, 0, 2, -1, solid('marble', 0x8d918c, { roughness: 0.6 })); cam([2, 1.8, 2.5], [0, 1.4, -1]); let t = 0, n = 0; hooks.push(dt => { t += dt; while (t > 0.06) { t -= 0.06; n++; fx.spawn('impact', { pos: [Math.sin(n * 2.4) * 0.4, 1.4 + Math.cos(n * 1.7) * 0.4, -0.4], normal: [0, 0, 1], dir: [0, 0, -1], surface: 'stone', obj: m }); } }); return 1.6; },
+  glass: () => { const m = box(2.4, 2.4, 0.02, 0, 1.4, 0, solid('glass', 0x88aaaa, { transparent: true, opacity: 0.3 })); cam([2.5, 1.6, 3.5], [0, 1.2, 0]); fx.shatter(m, { surface: 'glass', point: [0.3, 1.5, 0], dir: [0, 0, 1], force: 3 }); return [0.15, 0.45]; },
+  crate: () => { const m = box(1, 1, 1, 0, 0.5, 0, solid('wood_worn', 0x8a6238)); cam([2, 1.5, 3], [0, 0.5, 0]); fx.shatter(m, { surface: 'wood', dir: [1, 0.3, 0], force: 5 }); return 0.3; },
+  wall: () => { const m = box(3, 2.6, 0.12, 0, 1.3, 0, solid('paint', 0xb8b0a0)); cam([3, 1.8, 4], [0, 1.2, 0]); fx.shatter(m, { surface: 'plaster', point: [0, 1.2, 0], dir: [0, 0, 1], force: 6 }); return 0.35; },
   shells: () => { cam([0.8, 0.8, 1.5], [0, 0.4, 0]); fx.spawn('brass_rain', { pos: [0, 1.2, 0], count: 80, dur: 0.5 }); return 1.0; },
   code: () => { setStage('dark'); fx.codeRain({ mode: 'screen' }); return 0.5; },
   code_volume: () => { setStage('dark'); cam([0, 1.6, 5], [0, 3, 0], 70); fx.codeRain({ mode: 'volume' }); return 0.5; },
@@ -158,11 +205,25 @@ const S = {
   ambient: () => { setStage('night'); cam([0, 1.6, 4], [0, 1.3, 0], 60); fx.emit('bubbles', { pos: [-1.5, 1, 0], prewarm: true }); fx.emit('drip', { pos: [0, 3, 0], interval: 0.2, prewarm: true }); fx.emit('flies', { pos: [1.2, 1.3, 0], prewarm: true }); fx.emit('strobe', { pos: [0, 4, -3], prewarm: true }); fx.emit('snow', { prewarm: true }); return 1.2; },
   release: () => { setStage('corridor'); const f = fig('smith'); cam([1, 1.5, 5], [0, 1.2, 0], 55); fx.spawn('shatter_body', { figure: f, actor: actorFor(f), pos: [0, 1.3, 0] }); fx.spawn('light_burst', { pos: [0, 1.3, 0], scale: 2 }); f.root.visible = false; return 0.2; },
   jack_out: () => { const f = fig('neo'); cam([1.5, 1.5, 3.5], [0, 1.2, 0]); fx.spawn('jack_out', { figure: f, actor: actorFor(f), onActor: true, pos: [0, 0, 0] }); fx.spawn('glitch', { pos: [1.5, 1.2, 0] }); return 0.6; },
-  bodies: () => { cam([2, 2, 5], [0, 0.8, 0]); for (let i = 0; i < 6; i++) { const m = box(0.5, 0.5, 0.5, (i % 2) * 0.6 - 0.3, 0.25 + Math.floor(i / 2) * 0.5, 0, new THREE.MeshStandardMaterial({ color: 0x557766 })); fx.body(m, { vel: [0, 0, 0] }); } fx.blast([0, 0.2, -1], 5, 8); return 0.4; },
+  bodies: () => { cam([2, 2, 5], [0, 0.8, 0]); for (let i = 0; i < 6; i++) { const m = box(0.5, 0.5, 0.5, (i % 2) * 0.6 - 0.3, 0.25 + Math.floor(i / 2) * 0.5, 0, solid('metal_painted', 0x557766, {}, { color: '#557766' })); fx.body(m, { vel: [0, 0, 0] }); } fx.blast([0, 0.2, -1], 5, 8); return 0.4; },
+  libmats: () => { setStage('day'); const r = fx.rubber({ pos: [0, 0.02, 0], w: 24, h: 40, material: 'asphalt' }); root.children[0].visible = false; fx.cloth({ kind: 'curtain', pos: [-3, 2, -2], w: 2, h: 3, material: 'curtain' }); const m = box(1.5, 1.5, 1.5, 3, 0.8, -2, solid('brick', 0x8a4a38)); fx.shatter(m, { force: 4 }); cam([0, 5, 9], [0, 0, 0], 55); r.impact([0, 0, 0], { depth: 3 }); return 0.2; },
   misc: () => { cam([0, 1.8, 5], [0, 1, 0], 60); fx.spawn('paper_burst', { pos: [-2, 1, 0] }); fx.spawn('feathers', { pos: [0, 1.3, 0] }); fx.spawn('splinters', { pos: [2, 1, 0] }); fx.spawn('land_dust', { pos: [0, 0, 1.5], scale: 1.5 }); return 0.4; },
 };
 
-function play(name) { scale = 1; fx.clear(); setStage(Q.get('stage') || 'hall'); step(1 / 60, false); const t = S[name](); return Array.isArray(t) ? t : [t]; }
+if (real) {
+  await R.loadMaterials(['marble', 'glass', 'wood_worn', 'paint', 'metal_painted', 'asphalt', 'curtain']);
+  for (const k of (Q.get('stages') || Object.keys(STAGES).join(',')).split(',')) { leave(); await buildStage(k); }
+}
+function play(name) {
+  scale = 1; fx.clear(); setStage(Q.get('stage') || 'hall'); step(1 / 60, false);
+  const t = S[name]();
+  if (real) {
+    // Let the renderer publish this stage's lighting before effects are drawn.
+    const keep = fx.group.visible; fx.group.visible = false; R.render({ dt: 0, rdt: 0, time, realTime: time, post: {}, focus: 5, aperture: 0, cut: true }); fx.group.visible = keep;
+    fx.ctx.light.scan(R.camera); fx.ctx.reflDirty = true; fx.ctx.light.warm = 0;
+  }
+  return Array.isArray(t) ? t : [t];
+}
 function advance(sec, fps = 30) { const n = Math.max(1, Math.round(sec * fps)); for (let i = 0; i < n; i++) step(sec / n, i === n - 1); }
 window.bench = { R, fx, S, THREE, play, advance, step, cam, setStage, fig, fire, get bullets() { return bullets; }, set bullets(b) { bullets = b; }, set scale(s) { scale = s; }, ready: true };
 

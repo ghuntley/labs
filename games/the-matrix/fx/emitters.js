@@ -24,7 +24,7 @@ export function emitters(ctx, K) {
       const w = vec(em.o.wind) || (typeof em.o.wind === 'number' ? [em.o.wind, 0, 0] : ctx.wind), sp = em.o.speed || TUNE.rainSpeedMps;
       const k = em.k * (em.o.intensity ?? 1);
       ctx.rain = Math.max(ctx.rain, k);
-      f.update(dt, em.o.pos && em.o.follow !== true ? em.pos : ctx.camPos, [w[0] + 0.6, -sp, w[2] + 0.3], 0.8 * k, em.color || c);
+      f.update(dt, em.o.pos && em.o.follow !== true ? em.pos : ctx.camPos, [w[0] + 0.6, -sp, w[2] + 0.3], 0.5 * k, em.color || c, ctx.shelters(em.o.shelter));
     }, stop: () => f.dispose() };
   };
 
@@ -124,7 +124,10 @@ export function emitters(ctx, K) {
       f.mesh.position.set(base[0], gy, base[2]);
       const w = vec(em.o.wind) || ctx.wind, U = f.U; U.uK.value.x = (em.o.density ?? em.o.opacity ?? 0.5) * em.k * (em.o.intensity ?? 1);
       U.uK.value.y += (w[0] * 0.3 + 0.15) * dt * 0.06; U.uK.value.z += (w[2] * 0.3 + 0.05) * dt * 0.06; U.uCol.value.set(c[0], c[1], c[2]);
-      const l = ctx.light.at([base[0], gy + 0.5, base[2]]); U.uLit.value.set(l[0] * 1.3, l[1] * 1.3, l[2] * 1.3);
+      const l = ctx.light.at([base[0], gy + 0.5, base[2]]), Lt = ctx.light;
+      // Ground fog scatters only part of the light it receives.
+      let gk = 1.3; if (Lt.managed) { const mx = Math.max(l[0], l[1], l[2], 1e-4) / Lt.exposure; gk = 0.8 / (1 + mx * 1.5); }
+      U.uLit.value.set(l[0] * gk, l[1] * gk, l[2] * gk);
       f.mesh.visible = em.k > 0.001;
       // a few upright wisps give the layer body when seen edge-on
       if (ctx.detail >= 1 && em.o.wisps !== false) { acc += dt * clamp(size[0] * size[2] / 60, 0.5, 4) * ctx.qp; while (acc > 1) { acc--; const sp = Math.min(size[0], 30), sz = Math.min(size[2], 30); const p = K.puff(base[0] + R.sym(sp / 2.4), gy + size[1] * 0.4, base[2] + R.sym(sz / 2.4), { seq: 'wisp', v: [0.3, 0, 0.1], life: 7, s0: 1.5 + size[1], s1: 2.5 + size[1] * 1.5, color: c, a: 0.12 * em.k * (U.uK.value.x * 2), fin: 0.4, fout: 0.5, drag: 0.1, grav: 0, wind: 0.5, grow: 0 }); p.aspect = 0.45; p.rot = 0; p.spin = 0; } }
@@ -269,7 +272,7 @@ export function emitters(ctx, K) {
   };
 
   M.god_rays = em => {
-    const n = em.o.count || (em.size ? clamp(Math.round(em.size[0] * em.size[2] / 6), 2, 7) : 1), c0 = em.color || mul(ctx.light.sun.map(v => v / Math.max(0.01, ...ctx.light.sun)), 1);
+    const n = em.o.count || (em.size ? clamp(Math.round(em.size[0] * em.size[2] / 6), 2, 7) : 1);
     const d0 = em.dir || [0, -1, 0];
     // rays start spread across the upstream face of the box
     const bx = em.size || [2 * em.scale, 0.5, 2 * em.scale], ax = Math.abs(d0[0]) > Math.abs(d0[2]) ? 2 : 0;
@@ -278,7 +281,7 @@ export function emitters(ctx, K) {
     const motes = em.o.motes === false ? null : moteField(ctx, { box: [3, 3, 3], count: 120, size: 0.008, alpha: 1, turb: 0.2, freq: 0.3, vel: [0.02, -0.03, 0.01], add: 1, lit: 0, twinkle: 0.8, tile: SPR.glow });
     return { update(dt) {
       const d = em.dir || (em.o.to ? unit(sub(ctx.resolve(em.o.to) || em.pos, em.pos), [0, -1, 0]) : unit(mul(ctx.light.sunDir, -1))), l = em.o.length || (em.o.to ? len(sub(ctx.resolve(em.o.to) || em.pos, em.pos)) : em.size ? Math.max(4, Math.abs(d[0]) * em.size[0] + Math.abs(d[1]) * em.size[1] + Math.abs(d[2]) * em.size[2]) : 8);
-      const r0 = em.o.radius || (n > 1 ? 0.35 : 0.8) * em.scale, c = em.color || (ctx.light.sun[0] + ctx.light.sun[1] > 0.01 ? c0 : [1, 0.95, 0.85]), I = (em.o.intensity ?? 1) * em.k;
+      const r0 = em.o.radius || (n > 1 ? 0.35 : 0.8) * em.scale, S = ctx.light.sun, c = em.color || (S[0] + S[1] > 0.01 ? mul(S, 1 / Math.max(0.01, ...S)) : [1, 0.95, 0.85]), I = (em.o.intensity ?? 1) * em.k;
       for (const r of rays) { const rr = r0 * (n > 1 ? r.r : 1); r.cone.set(add(em.pos, r.off), d, l * 1.3, rr, rr * (em.o.spread || 1.6), mul(c, 0.9), 0.5 * I * (0.8 + 0.2 * noise1(em.t * 0.3 + r.ph, 4)), 0.8); }
       if (motes) { const s = Math.max(r0 * 2, Math.min(l, 6)); motes.U.uBox.value.set(em.size ? em.size[0] : s, Math.min(l, 8) * 0.7, em.size ? em.size[2] : s); motes.update(dt, add(em.pos, d, l * 0.4), I, mul(c, 1.5)); }
     }, stop() { rays.forEach(r => r.cone.dispose()); motes?.dispose(); } };

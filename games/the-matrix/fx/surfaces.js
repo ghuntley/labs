@@ -1,7 +1,7 @@
 // Deformable hero surfaces: liquid chrome, rippling glass facade, elastic street and liquid pools.
 // All share one wave model, evaluated identically on the GPU (for drawing) and the CPU (for queries).
 import * as THREE from '../vendor/three.module.min.js';
-import { patch, reflective } from './materials.js';
+import { patch, reflective , adoptMaterial } from './materials.js';
 import { vec, color, clamp, smooth, add, sub, unit } from './util.js';
 import { PREMUL, fxFlags, shared } from './batch.js';
 import { OUT_GLSL } from './grab.js';
@@ -90,7 +90,7 @@ function surface(ctx, o, cfg) {
     sh.fragmentShader = `${WAVE_GLSL}\nuniform vec2 uHalf; uniform sampler2D uFxN; varying vec2 vSP; varying float vSH;\n${cfg.fragHead || ''}\n` + sh.fragmentShader;
     for (const [k, v] of Object.entries(cfg.frag || {})) sh.fragmentShader = sh.fragmentShader.replace(`#include <${k}>`, () => '\n' + v.replace('$', () => `\n#include <${k}>\n`) + '\n');
   });
-  const mesh = new THREE.Mesh(geo, mat); mesh.name = 'fx:' + cfg.key; mesh.frustumCulled = false; mesh.userData.fxSurface = cfg.key;
+  const mesh = new THREE.Mesh(geo, mat); mesh.name = 'fx:' + cfg.key; mesh.frustumCulled = false; mesh.userData.fxSurface = cfg.key; mesh.userData.character = false;
   mesh.receiveShadow = !!cfg.shadow;
   if (cfg.shadow && ctx.R.q?.shadows) { const dm = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }); patch(dm, 'surfd:' + cfg.key, sh => vert(sh, false)); mesh.customDepthMaterial = dm; }
   const holder = new THREE.Group(); holder.name = 'fx:' + cfg.key; holder.add(mesh);
@@ -122,7 +122,7 @@ function surface(ctx, o, cfg) {
       if (S.spring) { const s = S.spring; s.t += k; const n = Math.ceil(k / 0.008); for (let i = 0; i < n; i++) { const st = k / n; s.v += (-s.k * s.x - s.c * s.v) * st; s.x += s.v * st; } waves.dent.w = s.x; if (s.t > 0.5 && Math.abs(s.x) < 1e-3 && Math.abs(s.v) < 1e-2) { S.spring = null; waves.dent.w = 0; } }
       cfg.update?.(k, S);
     },
-    remove() { if (S.dead) return; S.dead = true; ctx.untrack(S); holder.removeFromParent(); if (!custom) geo.dispose(); ctx.reflMats.delete(mat); mat.dispose(); mesh.customDepthMaterial?.dispose(); cfg.dispose?.(); },
+    remove() { if (S.dead) return; S.dead = true; ctx.untrack(S); holder.removeFromParent(); if (!custom) geo.dispose(); ctx.reflMats.delete(mat); mat.dispose(); S.reflector?.remove?.(); mesh.customDepthMaterial?.dispose(); cfg.dispose?.(); },
   };
   S.dispose = S.remove; S.timeScale = o.timeScale ?? 1; S.isSurface = !custom;
   ctx.track(S, o.persist);
@@ -276,7 +276,7 @@ export function facade(ctx, o = {}) {
 export function rubber(ctx, o = {}) {
   let mat;
   const src = o.material && typeof o.material === 'object' ? o.material : null;
-  const adopt = m => { if (!m?.isMeshStandardMaterial) return null; const c = m.clone(); if (m.onBeforeCompile !== THREE.Material.prototype.onBeforeCompile) { c.onBeforeCompile = m.onBeforeCompile; c.customProgramCacheKey = m.customProgramCacheKey; } return c; };
+  const adopt = m => adoptMaterial(ctx, m);
   if (src) mat = adopt(src);
   else if (typeof o.material === 'string' && ctx.R.material) { try { mat = adopt(ctx.R.material(o.material)); } catch (e) { mat = null; } }
   const own = !mat;
@@ -302,7 +302,7 @@ export function rubber(ctx, o = {}) {
       normal_fragment_maps: own && !o.map ? '$ { float b = texture2D(uFxN, vSP * 3.1).g - 0.5, c = texture2D(uFxN, vSP * 3.1 + 0.37).r - 0.5; normal = normalize(normal + vec3(b, c, 0.0) * 0.25); }' : '$',
     } : {},
   });
-  if (!own) { const uv = S.mesh.geometry.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * S.w, uv.getY(i) * S.h); } // library materials expect metres
+  if (!own && !o.geometry) { S.mesh.geometry.userData.mxKeepUv = true; const uv = S.mesh.geometry.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * S.w, uv.getY(i) * S.h); } // library materials expect metres
   // impact(point, {depth, radius, freq, damping}) -> the surface plunges and rebounds.
   S.impact = (p, o2 = {}) => {
     const [x, y] = S.local(p), depth = o2.depth ?? 2.5, f = (o2.freq ?? 1.6) * 6.2832, z = o2.damping ?? 0.18;

@@ -35,6 +35,12 @@ export const TUNE = {
   emissiveGain: 1,
   lightGain: 1,
   ambientFloor: 0.05,
+  smokeLightPerKey: 1.6,        // expected light on smoke, in multiples of the look's exposure key
+  indoorLightPull: 0.7,         // how far an estimated light level is pulled toward that
+  outdoorLightPull: 0.35,
+  smokeLocalMax: 4,
+  glowExposureFollow: 0.7,      // share of the renderer's metered exposure that glows compensate for
+  fireExposureFollow: 0.9,      // the same for fire           // ceiling on light from nearby flashes and fires inside smoke
   flashMinGapSec: 0.05,
   strobeMaxHz: 3,
   screenFlashMax: 0.55,
@@ -53,15 +59,17 @@ export const TUNE = {
   // bullet time
   bulletLengthM: 0.05,          // drawn larger than life so rounds read on screen
   bulletMinPixels: 2.5,
-  trailLengthM: 7,
-  trailRadiusM: 0.065,
-  trailSpacingM: 0.08,
+  trailLengthM: 9,
+  trailRadiusM: 0.07,
+  trailSpacingM: 0.075,
   trailRefract: 1.0,
   trailLingerSec: 0.25,
   trailSlowBelow: 0.75,         // time scale under which trails appear
   trailSlowSpeedMps: 25,        // or when a round moves slower than this in real time
-  frozenRingSec: 1.6,
-  frozenRingRadiusM: 0.6,
+  frozenRingSec: 1.8,
+  frozenRingRadiusM: 0.28,
+  frozenCoilsMax: 8,
+  frozenCoilM: 3,             // length of the coil left behind a stopped round
   dropDelaySec: 0.25,
 
   // impacts
@@ -86,10 +94,10 @@ export const TUNE = {
   explosionForceMps: 14,
 
   // weather
-  rainDrops: 9000,
+  rainDrops: 6500,
   rainBoxM: 18,
   rainSpeedMps: 11,
-  rainSplashes: 500,
+  rainSplashes: 350,
   dustMotes: 500,
 
   // signature

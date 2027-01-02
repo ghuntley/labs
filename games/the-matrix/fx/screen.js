@@ -66,6 +66,7 @@ export class Screen {
     this.ctx = ctx; this.items = [];
     this.U = { ...shared(ctx), uGlyph: { value: ctx.tex.glyphs }, uFlash: { value: new THREE.Vector4() }, uFx: { value: new THREE.Vector4() }, uFx2: { value: new THREE.Vector4() }, uTint: { value: new THREE.Vector3(...TUNE.codeColor) }, uT: { value: 0 }, uAspect: ctx.uAspect };
     const m = new THREE.ShaderMaterial({ ...PREMUL, depthTest: false, uniforms: this.U, vertexShader: 'varying vec2 vUv; void main(){ vUv = position.xy * 0.5 + 0.5; gl_Position = vec4(position.xy, 0.0, 1.0); }', fragmentShader: FS });
+    ctx.exposure?.bind(m);
     this.mesh = fxFlags(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), m)); this.mesh.frustumCulled = false; this.mesh.renderOrder = 999; this.mesh.visible = false; this.mesh.name = 'fx:screen';
     // Re-capture so particles drawn since the first grab survive the overlay.
     this.mesh.onBeforeRender = (r, s, cam) => { const f = this.U.uFx.value; ctx.grab.grab(r, cam, f.x > 0.001 || f.w > 0.001, false, true); m.uniformsNeedUpdate = true; m.colorWrite = ctx.grab.isMain(cam); };

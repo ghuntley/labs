@@ -3,7 +3,7 @@
 //   node tests/the-matrix/fx/shoot.mjs [scenario,...|all] [--out /tmp/fxshots] [--q high] [--size 960x540] [--at 0.2,0.5] [--eval js]
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, writeFileSync, existsSync } from 'node:fs';
 import { extname, resolve, join } from 'node:path';
 import { createRequire } from 'node:module';
 
@@ -18,11 +18,12 @@ export function serve(port = 0) {
   });
   return new Promise(r => s.listen(port, '127.0.0.1', () => r(s)));
 }
+// Mesa llvmpipe is several times faster than SwiftShader where it is installed.
 export async function launch() {
   const req = createRequire(import.meta.url); let pw;
   for (const p of [process.env.PW, 'playwright-core', 'playwright', '/tmp/pw/node_modules/playwright-core', '/tmp/tools/node_modules/playwright-core'].filter(Boolean)) { try { pw = req(p); break; } catch {} }
   if (!pw) throw new Error('playwright-core missing: npm i --prefix /tmp/pw playwright-core');
-  return pw.chromium.launch({ executablePath: process.env.CHROME || '/usr/local/bin/google-chrome', args: ['--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--use-angle=swiftshader'] });
+  return pw.chromium.launch({ executablePath: process.env.CHROME || '/usr/local/bin/google-chrome', args: !process.env.SWIFTSHADER && existsSync('/usr/lib/x86_64-linux-gnu/libEGL_mesa.so.0') ? ['--use-gl=angle', '--use-angle=gl', '--ignore-gpu-blocklist'] : ['--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--use-angle=swiftshader'] });
 }
 
 if (process.argv[1] === import.meta.filename) {
@@ -34,9 +35,10 @@ if (process.argv[1] === import.meta.filename) {
     const srv = await serve(0), browser = await launch(), page = await browser.newPage({ viewport: { width: w, height: h } });
     let errs = 0;
     page.on('console', m => { if (m.type() === 'error' || m.type() === 'warning') { errs++; console.log(`[${m.type()}]`, m.text().slice(0, 1500)); } });
-    page.on('pageerror', e => { errs++; console.log('[pageerror]', e.stack || e); });
+    let up = false; page.on('pageerror', e => { errs++; console.log('[pageerror]', e.stack || e); if (!up) process.exit(1); });
     await page.goto(`http://127.0.0.1:${srv.address().port}/?cap=1&q=${A.q || 'high'}${A.args ? '&' + A.args : ''}`);
-    await page.waitForFunction(() => window.bench?.ready, null, { timeout: 90000 }).catch(e => { console.log('bench failed to start'); process.exit(1); });
+    await page.waitForFunction(() => window.bench?.ready, null, { timeout: 240000 }).catch(e => { console.log('bench failed to start'); process.exit(1); });
+    up = true;
     const all = await page.evaluate(() => Object.keys(window.bench.S));
     const list = !rest[0] || rest[0] === 'all' ? all : rest[0].split(',');
     for (const name of list) {

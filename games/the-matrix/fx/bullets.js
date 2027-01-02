@@ -2,14 +2,16 @@
 import * as THREE from '../vendor/three.module.min.js';
 import { TUNE } from './tuning.js';
 import { QuadBatch, PREMUL, useGrab, shared } from './batch.js';
-import { GRAB_GLSL, OUT_GLSL, COMBINE_GLSL } from './grab.js';
+import { GRAB_GLSL, OUT_GLSL, COMBINE_GLSL, AIR_GLSL } from './grab.js';
+import { SCENE_EXP_GLSL } from './exposure.js';
 import { latheZ, reflective, patch } from './materials.js';
 import { DK } from './distort.js';
+import { Coils } from './coils.js';
 import { SPR } from './textures.js';
 import { vec, unit, sub, len, clamp, smooth, hash1 } from './util.js';
 
-// The wake is drawn on a proxy cylinder. Each fragment intersects its view ray with a train of
-// paraboloid wavefronts z = z_k + bend*r^2, which reads as crescents from the side and rings head-on.
+// The wake is drawn on a proxy cylinder. Inside it a train of curved lens shells z = z_k + bend*r^2
+// is integrated along the view ray, which reads as crescents from the side and rings head-on.
 const WAKE_VS = /* glsl */`
 attribute vec4 iHead; attribute vec4 iDir; attribute vec4 iPar; attribute vec4 iTint;
 varying vec3 vW; varying vec4 vHead; varying vec4 vDir; varying vec4 vPar; varying vec4 vTint;
@@ -22,95 +24,127 @@ void main() {
   gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.0);
 }`;
 const WAKE_FS = /* glsl */`
-uniform float uExposure; uniform float uAspect; uniform float uMotion; uniform float uTime; uniform mat4 uView; uniform float uProj;
+uniform float uExposure; uniform float uAspect; uniform float uMotion; uniform float uTime; uniform mat4 uView; uniform float uProj; uniform float uPx; uniform float uFallback;
+${SCENE_EXP_GLSL}
 varying vec3 vW; varying vec4 vHead; varying vec4 vDir; varying vec4 vPar; varying vec4 vTint;
 ${GRAB_GLSL}
 ${OUT_GLSL}
 ${COMBINE_GLSL}
+${AIR_GLSL}
+float wh(float n) { return fract(sin(mod(n, 251.0) * 12.9898 + vPar.w) * 43758.5453); }
+float lifeAt(float z, float L, float R) { float u = clamp(z / L, 0.0, 1.0); return (1.0 - smoothstep(0.35, 1.0, u)) * (1.0 - 0.5 * u) * smoothstep(0.0, R * 1.2, z); }
+float radAt(float z, float L, float R, float j) { float u = clamp(z / L, 0.0, 1.0); return R * (0.45 + 0.55 * smoothstep(0.0, R * 2.0, z)) * (1.0 + 0.3 * u) * (0.85 + 0.3 * j); }
 void main() {
   vec3 ro = cameraPosition, rd = normalize(vW - cameraPosition);
   vec3 ax = vDir.xyz; float R = vHead.w, L = vDir.w, S = vPar.z, str = vPar.x;
   vec3 oc = ro - vHead.xyz;
   float oz = dot(oc, ax), dz = dot(rd, ax);
   vec3 orr = oc - ax * oz, drr = rd - ax * dz;
-  // clip the ray to the bounding cylinder
-  float Rm = R * 1.8;
+  float Rm = R * 1.5;
   float A = dot(drr, drr), B = dot(orr, drr), C = dot(orr, orr) - Rm * Rm;
   float t0 = 0.0, t1 = 1e5;
   if (A > 1e-6) { float disc = B * B - A * C; if (disc < 0.0) discard; disc = sqrt(disc); t0 = max(t0, (-B - disc) / A); t1 = (-B + disc) / A; }
   else if (C > 0.0) discard;
   if (abs(dz) > 1e-5) { float ta = (0.0 - oz) / dz, tb = (L - oz) / dz; t0 = max(t0, min(ta, tb)); t1 = min(t1, max(ta, tb)); } else if (oz < 0.0 || oz > L) discard;
-  if (uGrab.w > 0.5) { // stop at scene geometry
+  if (uGrab.w > 0.5) {
     vec3 fw = -vec3(uView[0][2], uView[1][2], uView[2][2]);
     t1 = min(t1, fxSceneDepth(fxScreenUv()) / max(dot(rd, fw), 1e-3));
   }
   if (t1 <= t0) discard;
 
-  float bend = 0.55 / R;           // curvature of each wavefront
-  // f(t) = oz + dz t - bend*|orr + drr t|^2 - phase ; wavefronts sit where f = k*S
-  float qa = -bend * A, qb = dz - 2.0 * bend * B, qc = oz - bend * dot(orr, orr) - vPar.y;
+  float bend = 0.6 / R;
   float tm = A > 1e-6 ? clamp(-B / A, t0, t1) : 0.5 * (t0 + t1);
-  vec3 accN = vec3(0.0); float acc = 0.0, rim = 0.0, core = 0.0;
+  float axial = abs(dz);
+  float body = 0.0, shade = 0.0; vec3 off = vec3(0.0);
+  vec3 T1 = normalize(abs(ax.y) < 0.95 ? cross(ax, vec3(0.0, 1.0, 0.0)) : cross(ax, vec3(1.0, 0.0, 0.0))), T2 = cross(ax, T1);
 
-  // Walk outward from the closest approach in both directions, visiting the nearest fronts.
-  for (int side = 0; side < 2; side++) {
-    float ta = side == 0 ? t0 : tm, tb = side == 0 ? tm : t1;
-    if (tb - ta < 1e-5) continue;
-    float fa = (qa * ta + qb) * ta + qc, fb = (qa * tb + qb) * tb + qc;
-    float fm = side == 0 ? fb : fa, fo = side == 0 ? fa : fb;
-    float dirn = fo > fm ? 1.0 : -1.0;
-    float k = dirn > 0.0 ? ceil(fm / S) : floor(fm / S);
-    for (int i = 0; i < WAKE_N; i++) {
-      float F = k * S; k += dirn;
-      if ((F - fo) * dirn > 0.0) break;
+  // Each front is a lens-shaped shell. March a short window of the chord around the closest approach
+  // and integrate the shells analytically per step, so fronts stay crisp from every angle.
+  float sideW = 1.0 - smoothstep(0.7, 0.95, axial);
+  float win = min(t1 - t0, R * 4.0);
+  float ta = clamp(tm - win * 0.5, t0, max(t0, t1 - win)), tb = ta + win;
+  float dt = win / float(WAKE_N);
+  float face = smoothstep(0.35, 0.95, axial);
+  if (sideW > 0.0) for (int i = 0; i < WAKE_N; i++) {
+    float t = ta + (float(i) + 0.5) * dt;
+    float z = oz + dz * t; vec3 rv = orr + drr * t; float r = length(rv);
+    float f = (z - bend * r * r - vPar.y) / S;
+    float k = floor(f), ph = f - k, j = wh(k), j2 = wh(k + 71.0);
+    float Rk = radAt(z, L, R, j), x = r / Rk;
+    if (x >= 1.0) continue;
+    float lens = sqrt(max(1.0 - x * x, 0.0));
+    float th = (0.34 + 0.26 * j2) * lens + 0.03;
+    vec3 n = ax - 2.0 * bend * rv; float nl = length(n); n /= nl;
+    // footprint of this step in phase units
+    float fp = abs(dot(n, rd)) * nl * dt / S + uPx * t / S;
+    float aa = clamp(fp, 0.05, 0.5);
+    float q = clamp(ph / th, 0.0, 1.0);
+    float e = smoothstep(0.0, aa, ph + aa * 0.5) * (1.0 - smoothstep(th - aa, th + aa * 0.5, ph));
+    e = mix(e, th, smoothstep(0.4, 1.2, fp));
+    if (e <= 0.0) continue;
+    float swell = 0.72 + 0.28 * sin(k * 0.37 + vPar.w) * sin(k * 0.13 + vPar.w * 2.0) + 0.1;
+    vec2 dir2 = vec2(dot(rv, T1), dot(rv, T2)) / max(r, 1e-4);
+    float ang = j2 * 6.283, lobe = 0.5 + 0.5 * smoothstep(-0.7, 0.9, dot(dir2, vec2(cos(ang), sin(ang))));
+    float rd2 = (x - 0.78) / 0.14, ring = exp(-rd2 * rd2) * lobe;
+    float prof = mix(0.3 + 0.8 * exp(-q * 4.0), 0.12 + 1.6 * ring, face);
+    float w = e * prof * lifeAt(z, L, R) * swell * (0.65 + 0.35 * j) * dt / R;
+    body += w;
+    shade += w * mix(exp(-q * 5.0) * 1.2 - smoothstep(0.25, 0.9, q), clamp(-rd2, -1.5, 1.5) * ring * 1.5, face);
+    off += (n * (1.0 - q * 1.8) * 1.4 + rv / Rk * (0.7 + 0.8 * j2)) * w;
+  }
+  float gain = 1.5 * sideW / (1.0 + axial * 1.5); body *= gain; shade *= gain; off *= gain;
+  // Obliquely and head-on the same fronts open into rings.
+  float ringW = smoothstep(0.7, 0.95, axial);
+  if (ringW > 0.0) {
+    float qa = -bend * A, qb = dz - 2.0 * bend * B, qc = oz - bend * dot(orr, orr) - vPar.y;
+    float fa = (qa * t0 + qb) * t0 + qc, fb = (qa * t1 + qb) * t1 + qc;
+    float dirn = fb > fa ? 1.0 : -1.0;
+    float k = dirn > 0.0 ? ceil(fa / S) : floor(fa / S);
+    vec3 T1 = normalize(abs(ax.y) < 0.95 ? cross(ax, vec3(0.0, 1.0, 0.0)) : cross(ax, vec3(1.0, 0.0, 0.0))), T2 = cross(ax, T1);
+    for (int i = 0; i < 8; i++) {
+      float F = k * S, kk = k; k += dirn;
+      if ((F - fb) * dirn > 0.0) break;
       float t;
       if (abs(qa) < 1e-5) t = (F - qc) / qb;
       else { float c = qc - F, disc = qb * qb - 4.0 * qa * c; if (disc < 0.0) break; disc = sqrt(disc);
         float r1 = (-qb - disc) / (2.0 * qa), r2 = (-qb + disc) / (2.0 * qa);
-        t = (r1 >= ta - 1e-3 && r1 <= tb + 1e-3) ? r1 : r2; }
+        t = (r1 >= t0 - 1e-3 && r1 <= t1 + 1e-3) ? r1 : r2; }
       float z = oz + dz * t; if (z < 0.0 || z > L) continue;
-      vec3 rv = orr + drr * t; float r = length(rv);
-      float u = z / L;
-      float kk = F / S;
-      float jit = fract(sin(kk * 12.9898 + vPar.w) * 43758.5453);
-      // fronts open up quickly behind the nose, then widen slowly and dissolve
-      float open = smoothstep(0.0, R * 2.5, z);
-      float Rk = R * (0.35 + 0.65 * open) * (1.0 + 0.6 * u) * (0.9 + 0.2 * jit);
-      if (r > Rk) continue;
-      float x = r / Rk;
-      vec3 n = normalize(ax - 2.0 * bend * rv);       // gradient of f
-      float face = abs(dot(n, rd));
-      float edge = smoothstep(1.0, 0.75, x);
-      float bx = (x - 0.72) * 5.0, band = exp(-bx * bx);
-      float prof = edge * (0.2 + 0.8 * x * x);
-      float life = (1.0 - u); life *= life * (0.4 + 0.6 * open);
-      float w = prof * life * (0.55 + 0.45 * jit);
-      accN += (n - rd * dot(n, rd)) * w * (dot(n, rd) > 0.0 ? 1.0 : -1.0) + rv / max(r, 1e-4) * w * 0.5;
-      acc += w;
-      rim += life * edge * (0.5 + 0.5 * jit) * (pow(1.0 - face, 3.0) * (0.3 + x) * 0.9 + band * 0.35);
+      vec3 rv = orr + drr * t; float r = length(rv), j = wh(kk), j2 = wh(kk + 71.0);
+      float Rk = radAt(z, L, R, j), x = r / Rk; if (x > 1.1) continue;
+      vec2 dir2 = vec2(dot(rv, T1), dot(rv, T2)) / max(r, 1e-4);
+      float ang = j2 * 6.283; float lobe = 0.45 + 0.55 * smoothstep(-0.6, 0.9, dot(dir2, vec2(cos(ang), sin(ang))));
+      float wd = max(0.1, uPx * t / Rk * 1.5);
+      float d = (x - 0.8) / wd;
+      float ring = exp(-d * d) * lobe, fill = smoothstep(1.0, 0.75, x) * (0.1 + 0.3 * x * x);
+      float w = lifeAt(z, L, R) * ringW * (0.6 + 0.4 * j) * (1.0 - float(i) / 8.0 * 0.75);
+      body += (ring * 0.7 + fill * 0.5) * w;
+      shade += clamp(-d, -1.5, 1.5) * ring * w;
+      off += rv / max(r, 1e-4) * (ring * clamp(-d, -1.5, 1.5) + fill * 3.0) * w;
     }
   }
-  // the hot core line right behind the round
-  { float z = oz + dz * tm; vec3 rv = orr + drr * tm; float u = clamp(z / L, 0.0, 1.0); core = exp(-dot(rv, rv) / (R * R * 0.02)) * (1.0 - u) * (1.0 - u) * step(0.0, z); }
-  if (acc + core < 0.002) discard;
-  vec3 nv = mat3(uView) * accN;
-  float dist = max(tm, 0.2);
-  float px = uProj * R / dist;                       // wake radius in screen heights
-  vec2 d = nv.xy * min(px, 0.12) * 1.3 * str * uMotion; d.x /= uAspect;
-  // up close the wake turns glassy and faint, as in the photographed close-ups
-  float close = smoothstep(0.04, 0.2, px);
-  float g = (1.0 - exp(-rim * 1.4)) * str * (1.0 - 0.55 * close);
-  vec3 glow = vTint.rgb * (g * vTint.a + core * 0.12 * str) * uExposure;
-  if (uGrab.z < 0.5) { gl_FragColor = vec4(fxAdd(glow + vTint.rgb * acc * 0.1 * str * uExposure), 0.0); return; }
+  if (body < 0.004) discard;
+  body = 1.0 - exp(-body * 1.8);
+  shade = clamp(shade, -1.0, 1.0);
+  vec3 nv = mat3(uView) * off;
+  float px = uProj * R / max(tm, 0.2);
+  vec2 d = nv.xy * min(px, 0.1) * 2.8 * str * uMotion; d.x /= uAspect;
+  // very close fronts turn faint and glassy
+  float close = smoothstep(0.03, 0.15, px);
+  float amt = min(str, 1.0) * vTint.a * (1.0 - 0.5 * close);
+  if (uGrab.z < 0.5) {
+    float a = body * 0.55 * amt;
+    gl_FragColor = uFallback > 0.5 ? vec4(fxOut(vec3(0.05, 0.12, 0.13)) * a, a) : vec4(fxAdd(vTint.rgb * a * 0.6 * uExposure), 0.0);
+    return;
+  }
   vec2 uv = fxScreenUv();
-  float k = clamp(max(acc * 1.5, g * 2.0), 0.0, 1.0) * min(1.0, str * 1.5);
-  vec3 c = fxDec(vec3(texture2D(uSceneColor, uv + d * 1.1).r, texture2D(uSceneColor, uv + d).g, texture2D(uSceneColor, uv + d * 0.9).b));
-  // ripple flanks darken and brighten like the photographed effect; the sheen follows scene brightness
-  float lum = dot(c, vec3(0.3, 0.6, 0.1));
-  c *= 1.0 + clamp(dot(nv.xy, vec2(0.4, 0.9)) * 2.0, -0.6, 1.0) * str * (1.0 - 0.5 * close);
-  c = mix(c, c * (0.6 + vTint.rgb * 0.8), 0.6 * k * (1.0 - 0.5 * close));
-  glow *= 0.6 + min(lum / max(uExposure, 1e-3), 1.2);
-  gl_FragColor = vec4(fxAddOver(fxEnc(c), glow) * k, k);
+  float E = fxSceneExp();
+  // never drag something in front of the wake into it
+  if (uGrab.w > 0.5) { vec3 fw = -vec3(uView[0][2], uView[1][2], uView[2][2]); if (fxSceneDepth(uv + d) < tm * dot(rd, fw) - R) d *= 0.0; }
+  vec3 c = fxDec(vec3(texture2D(uSceneColor, uv + d * 1.1).r, texture2D(uSceneColor, uv + d).g, texture2D(uSceneColor, uv + d * 0.9).b)) * E;
+  c = airShade(c, shade * 0.35, body * 0.36, vTint.rgb, amt) / E;
+  float k = clamp(body * 5.0, 0.0, 1.0) * min(1.0, str * 2.0);
+  gl_FragColor = vec4(fxEnc(c) * k, k);
 }`;
 
 function proxyGeo() {
@@ -140,13 +174,14 @@ export class Bullets {
     ctx.group.add(this.mesh);
 
     this.uView = { value: new THREE.Matrix4() }; this.uProj = { value: 1 };
-    const wm = new THREE.ShaderMaterial({ ...PREMUL, side: THREE.BackSide, depthTest: false, vertexShader: WAKE_VS, fragmentShader: WAKE_FS, defines: { WAKE_N: ctx.detail >= 3 ? 10 : ctx.detail >= 1 ? 6 : 3 },
-      uniforms: { ...shared(ctx), uAspect: ctx.uAspect, uMotion: ctx.uMotion, uView: this.uView, uProj: this.uProj } });
+    const wm = new THREE.ShaderMaterial({ ...PREMUL, side: THREE.BackSide, depthTest: false, vertexShader: WAKE_VS, fragmentShader: WAKE_FS, defines: { WAKE_N: ctx.detail >= 3 ? 16 : ctx.detail >= 1 ? 10 : 6 },
+      uniforms: { ...shared(ctx), uAspect: ctx.uAspect, uMotion: ctx.uMotion, uView: this.uView, uProj: this.uProj, uPx: ctx.uPx, uFallback: (this.uFallback = { value: 0 }) } });
     this.wake = new QuadBatch(max, { iHead: 4, iDir: 4, iPar: 4, iTint: 4 }, wm, 21, proxyGeo());
     this.wake.mesh.name = 'fx:wakes'; useGrab(ctx, this.wake.mesh, true, true);
     const prev = this.wake.mesh.onBeforeRender;
     this.wake.mesh.onBeforeRender = (r, s, cam, ...rest) => { prev(r, s, cam, ...rest); this.uView.value.copy(cam.matrixWorldInverse); this.uProj.value = cam.projectionMatrix.elements[5] * 0.5; };
     ctx.group.add(this.wake.mesh);
+    this.coils = new Coils(ctx, this.uFallback);
   }
 
   sync(list) {
@@ -178,9 +213,17 @@ export class Bullets {
   }
 
   onFreeze(s) {
-    const c = this.ctx; if (c.freezeBudget <= 0) return; c.freezeBudget--;
-    c.dist.add({ kind: 'ring', pos: s.p, normal: s.d, r0: 0.05, r1: 0.5, life: 0.7, str: 1.2, width: 0.04, color: [0.2, 0.7, 1], glow: 0.35 });
+    const c = this.ctx, at = vec(s.b.stop?.to) || s.p;
+    // Only some rounds of a volley carry coils, spread apart, or they would knot up.
+    let n = 0, near = false;
+    for (const o of this.map.values()) if (o !== s && o.coil && o.isFrozen && o.ft < TUNE.frozenRingSec * 1.5) { n++; if (len(sub(o.coil, at)) < 0.25) near = true; }
+    s.coil = n < TUNE.frozenCoilsMax && !near ? [...at] : null;
+    if (c.freezeBudget <= 0) return; c.freezeBudget--;
+    // a brief pressure pulse in the air where the round is caught
+    c.dist.add({ kind: 'ring', pos: s.p, normal: s.d, r0: 0.04, r1: 0.45, life: 0.8, str: 1.4, width: 0.08, param: 2, color: [0.3, 0.8, 1], glow: 0.06, follow: () => s.p });
   }
+
+  caughtNear(p) { for (const b of this.ctx.game?.()?.combat?.bullets || this.list) if (b?.frozen && b.pos) { const q = b.stop?.to || b.pos; if (Math.hypot(q[0] - p[0], q[1] - p[1], q[2] - p[2]) < 0.6) return true; } return false; }
 
   release(s) {
     if (s.b.silent || s.b.noDrop || s.b.rest) return;
@@ -207,8 +250,8 @@ export class Bullets {
       const want = s.isFrozen || s.isFalling ? 0 : this.slowness(s);
       s.trail += (want - s.trail) * (1 - Math.exp(-(want > s.trail ? 14 : s.isFrozen ? 5 : 8) * rdt));
       if (s.age <= rdt && want > 0) s.trail = want;
-      if (s.isFrozen) { s.ft += Math.max(dt, rdt * 0.5); s.frozen = Math.min(1, s.frozen + rdt * 4); }
-      else { s.frozen = Math.max(0, s.frozen - rdt * 3); if (!s.isFalling) s.spin += dt * 60; }
+      if (s.isFrozen) { s.ft += Math.max(dt, rdt * 0.5); s.frozen = Math.min(1, s.frozen + rdt * 5); s.hold = s.p; }
+      else { s.frozen = Math.max(0, s.frozen - rdt * 2.5); if (s.frozen > 0) s.ft += rdt; if (!s.isFalling) s.spin += dt * 60; }
       if (s.isFalling && !s.b.rest) s.rot = (s.rot || 0) + dt * 7;
       s.travelled = Math.max(0, (s.p[0] - s.from[0]) * s.d[0] + (s.p[1] - s.from[1]) * s.d[1] + (s.p[2] - s.from[2]) * s.d[2]);
       s.L = Math.min(s.b.trailLength || TUNE.trailLengthM, s.travelled);
@@ -252,13 +295,28 @@ export class Bullets {
     const S = TUNE.trailSpacingM * sc;
     A.iPar.set([k * TUNE.trailRefract, -((s.travelled * 0.85) % (S * 64)), S, s.seed], o);
     const h = s.b.hostile !== false;
-    A.iTint.set(h ? [0.3, 0.85, 0.95, 0.6] : [0.7, 0.9, 0.75, 0.5], o);
+    const cr = this.crowd ?? 1;
+    A.iTint.set(h ? [0.45, 0.95, 1.0, cr] : [0.75, 1.0, 0.85, 0.8 * cr], o);
   }
 
   draw() {
-    const ctx = this.ctx; let n = 0; this.wake.n = 0;
-    const sky = ctx.light.sky, e = ctx.light.exposure; this.uRim.value.set((0.12 + sky[0]) * e, (0.14 + sky[1]) * e, (0.15 + sky[2]) * e);
+    const ctx = this.ctx; let n = 0; this.wake.n = 0; this.coils.begin();
+    const Lt = ctx.light; this.uFallback.value = (Lt.sky[1] + Lt.sun[1] * 0.5) / Math.max(Lt.exposure, 0.1) > 0.6 ? 1 : 0;
+    let trails = 0; for (const s of this.map.values()) if (s.trail > 0.1) trails++;
+    this.crowd = 1 / Math.sqrt(Math.max(1, trails / 6));
+    const sky = ctx.light.sky, e = ctx.light.exposure; this.uRim.value.set(0.12 * e + sky[0], 0.14 * e + sky[1], 0.15 * e + sky[2]);
     let arcs = 0; this.frozenN = 0; for (const s of this.map.values()) if (s.frozen > 0.01) this.frozenN++;
+    const coiled = [];
+    if (this.frozenN) for (const s of this.map.values()) if (s.coil && s.frozen > 0.01 && s.ft < TUNE.frozenRingSec * 2) coiled.push(s);
+    for (const s of coiled) {
+      const q = s.hold || s.p, u = s.ft / TUNE.frozenRingSec;
+      // the coils blaze up as the round is caught and die away while it hangs
+      const k = s.frozen * (1 - smooth(0.7, 2.0, u)), share = 1 / Math.sqrt(Math.max(1, coiled.length / 5));
+      if (!ctx.on('distortion')) break;
+      arcs++;
+      this.coils.put(q, s.d, clamp(s.travelled, 1.2, TUNE.frozenCoilM), TUNE.frozenRingRadiusM * (s.b.scale || 1), k * share, s.ft, s.seed);
+      if (k > 0.02 && arcs <= 6) ctx.dist.put(DK.lens, q[0], q[1], q[2], TUNE.frozenRingRadiusM * 0.9, 0.5 * k);
+    }
     for (const s of this.map.values()) {
       if (s.b.hidden) continue;
       let p = s.p;
@@ -274,14 +332,6 @@ export class Bullets {
         const L = Math.min(s.travelled, TUNE.tracerLengthM), h = s.b.hostile !== false;
         if (L > 0.05) ctx.spr.put(SPR.streak, p[0] - s.d[0] * L / 2, p[1] - s.d[1] * L / 2, p[2] - s.d[2] * L / 2, TUNE.tracerWidthM, h ? 6 : 5, h ? 2.2 : 3.4, h ? 0.9 : 1.6, fast, 1, 1, s.d[0], s.d[1], s.d[2], L / 2);
       }
-      if (s.frozen > 0.01 && arcs < 24) {
-        arcs++;
-        const u = clamp(s.ft / TUNE.frozenRingSec), R = TUNE.frozenRingRadiusM * (0.4 + 0.6 * (1 - (1 - u) ** 3));
-        const k = s.frozen * (1 - 0.75 * smooth(0.5, 1.6, s.ft / TUNE.frozenRingSec));
-        const share = 1 / Math.sqrt(Math.max(1, this.frozenN / 4));
-        ctx.dist.put(DK.arcs, p[0], p[1], p[2], R, 1.3 * k, s.ft * 0.35, 0, 1, s.d[0], s.d[1], s.d[2], 1, 0.1, 0.15, 0.65, 1.0, 1.6 * k * share, s.seed);
-        if (arcs % 3 === 1) ctx.dist.put(DK.arcs, p[0], p[1], p[2], R * 1.5, 0.8 * k, s.ft * 0.25 + 0.5, 0, 0, 0, 1, 0, 1, 0.1, 0.15, 0.65, 1.0, 0.9 * k * share, s.seed + 3);
-      }
     }
     for (const g of this.ghosts) this.putWake(g.s, g.p, g.d, g.L, g.k * (1 - g.t / TUNE.trailLingerSec));
     for (const f of this.falling) {
@@ -291,7 +341,7 @@ export class Bullets {
     }
     this.mesh.count = n; this.mesh.visible = n > 0;
     if (n) { this.mesh.instanceMatrix.needsUpdate = true; this.mesh.instanceColor.needsUpdate = true; }
-    this.wake.flush();
+    this.wake.flush(); this.coils.flush();
   }
-  clear() { this.map.clear(); this.list = []; this.falling.length = 0; this.ghosts.length = 0; this.mesh.count = 0; this.mesh.visible = false; this.wake.n = 0; this.wake.flush(); }
+  clear() { this.map.clear(); this.list = []; this.falling.length = 0; this.ghosts.length = 0; this.mesh.count = 0; this.mesh.visible = false; this.wake.n = 0; this.wake.flush(); this.coils.begin(); this.coils.flush(); }
 }

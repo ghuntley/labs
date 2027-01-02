@@ -2,7 +2,8 @@
 // Each instance bends the grabbed scene colour. Without a grab it falls back to a faint additive rim.
 import * as THREE from '../vendor/three.module.min.js';
 import { QuadBatch, PREMUL, useGrab, shared } from './batch.js';
-import { GRAB_GLSL, OUT_GLSL, COMBINE_GLSL } from './grab.js';
+import { GRAB_GLSL, OUT_GLSL, COMBINE_GLSL, AIR_GLSL } from './grab.js';
+import { SCENE_EXP_GLSL } from './exposure.js';
 
 export const DK = { ring: 0, lens: 1, haze: 2, shimmer: 3, glitch: 4, arcs: 5, wake: 6, sphere: 7, swirl: 8 };
 
@@ -28,21 +29,28 @@ void main() {
 
 const FS = /* glsl */`
 uniform sampler2D uNoise; uniform float uTime; uniform float uExposure; uniform float uAspect; uniform float uMotion;
+${SCENE_EXP_GLSL}
 varying vec2 vQ; varying vec4 vA; varying vec4 vCol; varying vec4 vB; varying vec2 vDir; varying float vZ; varying float vS; varying vec3 vAxV;
 ${GRAB_GLSL}
 ${OUT_GLSL}
 ${COMBINE_GLSL}
+${AIR_GLSL}
 float h1(float n) { return fract(sin(n * 127.1) * 43758.5453); }
 float h2(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 void main() {
   int kind = int(vA.x + 0.5); float str = vA.y, ph = vA.z, par = vA.w, seed = vB.y;
-  vec2 q = vQ; float r = length(q); vec2 off = vec2(0.0); float glow = 0.0, mask = 1.0, chroma = 0.0;
+  vec2 q = vQ; float r = length(q); vec2 off = vec2(0.0); float glow = 0.0, mask = 1.0, chroma = 0.0, shade = 0.0, body = 0.0;
   if (kind == 0) { // expanding ring; par = number of extra ripples
-    float w = max(vB.z, 0.02); float x = (r - 0.8) / w;
+    vec2 dirq = q / max(r, 1e-3);
+    // pressure fronts are never perfect circles
+    float wob = texture2D(uNoise, dirq * 0.18 + seed).r - 0.5, brk = 0.55 + 0.9 * texture2D(uNoise, dirq * 0.4 + seed * 1.7).g;
+    float rr = r + wob * 0.08;
+    float w = max(max(vB.z, 0.02), fwidth(r) * 1.5); float x = (rr - 0.8) / w;
     float prof = exp(-x * x) ;
     float wave = -x * exp(-x * x) * 1.6;
-    if (par > 0.0) { float inner = smoothstep(0.85, 0.6, r) * smoothstep(0.0, 0.5, r); wave += sin((r - ph) * par * 6.283) * inner * 0.6 * r; prof = max(prof, inner * 0.3 * (0.5 + 0.5 * sin((r - ph) * par * 6.283))); }
-    off = (q / max(r, 1e-3)) * wave; glow = prof; mask = smoothstep(1.0, 0.92, r); chroma = 0.3;
+    shade = -x * exp(-x * x) * 1.4 * brk; body = prof * brk;
+    if (par > 0.0) { float inner = smoothstep(0.85, 0.6, rr) * smoothstep(0.0, 0.5, rr); float s = sin((rr - ph) * par * 6.283) * inner * r; wave += s * 0.6; shade += s * 0.5; prof = max(prof, inner * 0.3 * (0.5 + 0.5 * sin((rr - ph) * par * 6.283))); }
+    off = dirq * wave; glow = prof * brk; mask = smoothstep(1.0, 0.92, r); chroma = 0.3;
   } else if (kind == 1) { // lens bulge
     float m = smoothstep(1.0, 0.0, r); off = -q * m * m * 1.5; glow = smoothstep(0.6, 0.95, r) * smoothstep(1.0, 0.95, r) * 0.5; mask = step(r, 1.0);
   } else if (kind == 2) { // heat haze
@@ -69,10 +77,10 @@ void main() {
     float px = max(fwidth(r), 0.002);
     for (int i = 0; i < 4; i++) {
       float fi = float(i); float rr = fract(ph + fi * 0.25 + h1(fi + seed) * 0.15) ; float R = 0.1 + rr * 0.87;
-      float x = (r - R) / max(0.012 + 0.012 * rr, px * 0.9);
+      float x = (r - R) / max(0.008 + 0.008 * rr, px * 0.8);
       float seg = smoothstep(0.2, 0.9, sin(ang * (1.0 + floor(h1(fi * 3.1 + seed) * 2.0)) + fi * 2.0 + seed * 6.0 + ph * 2.0) * 0.5 + 0.5);
       float k = (1.0 - rr) * smoothstep(0.0, 0.1, rr) * seg;
-      acc += (exp(-x * x) + 0.18 * exp(-x * x * 0.06)) * k; float y = x * 0.3; wv += -y * exp(-y * y) * k;
+      acc += (exp(-x * x) + 0.12 * exp(-x * x * 0.06)) * k; float y = x * 0.3; wv += -y * exp(-y * y) * k;
     }
     off = (q / max(r, 1e-3)) * wv * 0.8; glow = acc; mask = smoothstep(1.0, 0.9, r); chroma = 0.5;
   } else if (kind == 6) { // pressure wake along an axis (q.x = 1 at the head)
@@ -84,6 +92,7 @@ void main() {
     float m = smoothstep(1.0, 0.9, r); float f = smoothstep(0.55, 0.93, r) * m;
     vec2 n = texture2D(uNoise, q * 0.6 + vec2(seed, ph * 0.2)).rg - 0.5;
     off = (-(q / max(r, 1e-3)) * f * 0.9 + n * f * par) * m; glow = f * f * 0.6; mask = m; chroma = 0.25;
+    float sx = (r - 0.86 + n.x * 0.06) / 0.07; shade = -sx * exp(-sx * sx) * 1.2; body = exp(-sx * sx) * 0.7;
   } else { // swirl
     float m = smoothstep(1.0, 0.0, r); float a = m * 2.0; off = vec2(-q.y, q.x) * a + q * sin(r * 20.0 - ph * 6.0) * 0.2 * m; glow = m * 0.3 * (0.5 + 0.5 * sin(r * 20.0 - ph * 6.0)); mask = m;
   }
@@ -109,6 +118,12 @@ void main() {
   vec3 c;
   if (chroma > 0.0) { vec2 cd = d * chroma * 0.25; c = vec3(texture2D(uSceneColor, suv + cd).r, texture2D(uSceneColor, suv).g, texture2D(uSceneColor, suv - cd).b); }
   else c = texture2D(uSceneColor, suv).rgb;
+  if (body > 0.001 || shade != 0.0) {
+    // the flanks of a pressure front catch and lose light, which keeps it visible on flat backgrounds
+    float E = fxSceneExp(), s = min(str, 2.0) * soft;
+    c = fxEnc(airShade(fxDec(c) * E, shade * 0.09 * s, body * 0.05 * s, vec3(0.85, 0.95, 1.0), 1.0) / E);
+    k = max(k, clamp(body * 3.0, 0.0, 1.0) * mask * soft);
+  }
   gl_FragColor = vec4(fxAddOver(c, g) * k, k);
 }`;
 

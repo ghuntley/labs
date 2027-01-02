@@ -4,7 +4,7 @@ import { TUNE } from './tuning.js';
 import { Body } from './physics.js';
 import { ChunkSet } from './chunks.js';
 import { boxHull, cylHull, voronoi, planks, seedsIn, hullMesh, glassPattern, clip, area2 } from './fracture.js';
-import { reflective } from './materials.js';
+import { reflective, adoptMaterial } from './materials.js';
 import { glassMaterial } from './debris.js';
 import { SURF, surfaceOf, vec, unit, color, clamp, makeRng, hashStr, add, sub, len } from './util.js';
 
@@ -52,12 +52,16 @@ function guessSurface(obj, fr, given) {
   if (given) return surfaceOf(given);
   const m = fr?.main ? matOf(fr.main) : {};
   if (m.transparent && m.opacity < 0.9 || m.transmission > 0) return 'glass';
+  const kind = m.userData?.mx?.kind;
+  if (kind === 'glass' || kind === 'mirror' || kind === 'screen') return 'glass';
+  if (typeof m.userData?.surface === 'string' && kind !== 'emissive' && SURF[m.userData.surface]) return m.userData.surface;
   const name = [m.name, m.userData?.lib, m.userData?.id, fr?.main?.name, obj.name].filter(x => typeof x === 'string').join(' ');
   return surfaceOf(name, m.metalness > 0.5 ? 'metal' : 'concrete');
 }
 
 function baseColor(m, surf) {
   const c = m.color ? [m.color.r, m.color.g, m.color.b] : [1, 1, 1];
+  if (m.userData?.mx?.kind === 'emissive' && m.emissive) return [m.emissive.r, m.emissive.g, m.emissive.b];
   const tint = m.userData?.tint || m.userData?.avg || m.userData?.average;
   if (tint) return color(tint);
   const avg = m.map && averageOf(m.map); if (avg) return avg.map((v, i) => v * c[i]);
@@ -138,7 +142,10 @@ export class Destruction {
     return v < fr.he[0] * fr.he[1] * fr.he[2] * 8 * 0.45;
   }
 
+  // Library materials carry their own shading; a copy keeps chunks looking like the prop.
+  keeps(src) { const c = src?.userData?.mx; return !!c && !!this.ctx.R.cloneMaterial && (c.kind === 'std' || c.kind === 'emissive') && !src.transparent; }
   material(src, surf, textured) {
+    if (textured === 'lib') { const c = adoptMaterial(this.ctx, src); c.userData.mx.glossy = false; c.userData.mx.P[12] *= 0.3; c.userData.mx.P[13] *= 0.5; c.userData.mx.P[34] = 0; return c; }
     const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: clamp(src.roughness ?? 0.85, 0.25, 1), metalness: surf === 'metal' ? 0.6 : 0 });
     if (textured && src.map) { m.map = src.map; if (src.emissiveMap && src.emissive) { m.emissiveMap = src.emissiveMap; m.emissive = src.emissive.clone(); m.emissiveIntensity = src.emissiveIntensity ?? 1; } }
     if (surf === 'metal') reflective(this.ctx, m, 0.8);
@@ -166,7 +173,7 @@ export class Destruction {
     let n = cfg.chunks || Math.round(clamp(8 + Math.sqrt(vol) * 22 + (thin < 0.15 ? long * 10 : 0), 6, 48) * clamp(ctx.qd, 0.35, 1.3));
     n = clamp(Math.round(n), 4, 80);
     const qi = fr.q.clone().invert(), lf = new THREE.Vector3(...point).sub(fr.c).applyQuaternion(qi).toArray().map((v, i) => clamp(v, -he[i], he[i]));
-    const round = cfg.round ?? (fr.main.geometry.type === 'CylinderGeometry' || /pillar_round|column|cyl|barrel|vase|pot/i.test(rec.obj.name + fr.main.name));
+    const round = cfg.round ?? ((fr.main.geometry.__mxSrc || fr.main.geometry).type === 'CylinderGeometry' || /pillar_round|column|cyl|barrel|vase|pot/i.test(rec.obj.name + fr.main.name));
     let hull = round ? cylHull(he[0], he[1], he[2], 14) : boxHull(...he);
     let stretch = [1, 1, 1];
     const longest = he.indexOf(long);
@@ -178,14 +185,14 @@ export class Destruction {
     const boards = surf === 'wood' && !round && (cfg.hollow ?? (mid > 0.15 && long < mid * 5));
     const cells = boards ? planks(he, r, { max: Math.round(clamp(n * 1.8, 12, 48)), only: thin < 0.06 ? he.indexOf(thin) : null }) : voronoi(hull, seedsIn(he, n, r, lf, 0.45), stretch);
     const base = cfg.color ? color(cfg.color) : baseColor(src, surf);
-    const textured = !!src.map && !cfg.color && src.map.repeat;
+    const textured = cfg.color ? false : this.keeps(src) ? 'lib' : !!src.map && src.map.repeat;
     const innerC = surf === 'wood' ? [1.25, 1.15, 1.0] : surf === 'stone' || surf === 'concrete' ? [1.15, 1.15, 1.12] : [1.05, 1.03, 1];
     const keep = cfg.keep ?? ((surf === 'stone' || surf === 'concrete' || surf === 'brick') && he[1] > 1.2 && he[1] > Math.max(he[0], he[2]) * 1.5 ? 0.18 : 0);
     const parts = [], q = fr.q.toArray();
     const meshes = cells.map(c => hullMesh(c, surf === 'metal' || boards ? null : r)).filter(m => m.vol > 1e-7);
     for (const m of meshes) {
-      const shade = r.range(0.85, 1.08), t = textured ? [shade, shade, shade].map((v, i) => v * (src.color ? [src.color.r, src.color.g, src.color.b][i] : 1)) : base.map(v => v * shade);
-      if (textured) { const sc = cfg.uvScale || fr.uvScale || 1; if (sc !== 1) m.uv = m.uv.map(v => v * sc); }
+      const shade = r.range(0.85, 1.08), t = textured === 'lib' ? [shade, shade, shade] : textured ? [shade, shade, shade].map((v, i) => v * (src.color ? [src.color.r, src.color.g, src.color.b][i] : 1)) : base.map(v => v * shade);
+      if (textured) { const sc = cfg.uvScale || (textured === 'lib' ? 1 : fr.uvScale) || 1; if (sc !== 1) m.uv = m.uv.map(v => v * sc); }
       parts.push({ ...m, tint: t, innerTint: t.map((v, i) => v * innerC[i]) });
       const w = new THREE.Vector3(...m.c).applyQuaternion(fr.q).add(fr.c).toArray();
       const b = new Body().setup(m.he, Math.max(0.05, m.vol * (DENSITY[surf] || 1500)), m.pts); b.p = w; b.q = [...q];
@@ -199,7 +206,7 @@ export class Destruction {
       }
       rec.bodies.push(b);
     }
-    this.attach(rec, parts, this.material(src, surf, textured), { grain: surf === 'metal' ? 0.2 : 0.6 });
+    this.attach(rec, parts, this.material(src, surf, textured), { grain: (surf === 'metal' ? 0.2 : 0.6) * (textured === 'lib' ? 0.6 : 1) });
   }
 
   glass(rec, fr, hit) {
@@ -290,8 +297,12 @@ export class Destruction {
       if (g !== m.geometry) g.dispose();
     }
     if (!parts.length) return;
-    const textured = !!src0.map && list.every(m => matOf(m).map === src0.map);
-    if (!textured) parts.forEach((p, i) => { p.tint = baseColor(matOf(list[i]), surf); });
+    let textured = !!src0.map && list.every(m => matOf(m).map === src0.map);
+    if (this.keeps(src0) && list.every(m => matOf(m).userData?.mx?.id === src0.userData.mx.id && this.keeps(matOf(m)))) {
+      // Pieces sharing a library material differ only by tint.
+      textured = 'lib';
+      parts.forEach((p, i) => { const c = matOf(list[i]).color; p.tint = ['r', 'g', 'b'].map(k => clamp(c[k] / Math.max(src0.color[k], 1e-3), 0, 8)); });
+    } else if (!textured) parts.forEach((p, i) => { p.tint = baseColor(matOf(list[i]), surf); });
     if (surf === 'glass') { for (const b of rec.bodies) b.ghost = true; this.attach(rec, parts, glassMaterial(this.ctx), { glass: true }); }
     else this.attach(rec, parts, this.material(src0, surf, textured), { grain: textured ? 0 : 0.3 });
   }

@@ -36,10 +36,15 @@ export class SceneGrab {
   grab(renderer, cam, wantColor, wantDepth, fresh) {
     const U = this.uniforms;
     if (!this.enabled || !renderer?.getContext || !this.isMain(cam)) { U.uGrab.value.z = U.uGrab.value.w = 0; return; }
-    const ext = typeof this.R.fxScene === 'function' ? this.R.fxScene() : this.R.fxScene || this.R.getSceneBuffers?.();
+    const hook = typeof this.R.fxScene === 'function' ? this.R.fxScene : this.R.getSceneBuffers;
     const caps = renderer.capabilities || {};
     U.uClip.value.set(cam.near, cam.far, cam.isOrthographicCamera ? 1 : 0, caps.logarithmicDepthBuffer ? 1 : 0);
     const target = renderer.getRenderTarget();
+    // Shadow-priming passes draw through the main camera into a single pixel.
+    if (target?.scissorTest && target.scissor.z < 2) { U.uGrab.value.z = U.uGrab.value.w = 0; return; }
+    let ext = null;
+    if (hook) { if ((wantColor && this.allowColor) || (wantDepth && this.allowDepth)) { ext = hook.call(this.R); if (ext && ext.valid === false) ext = null; } }
+    else ext = this.R.fxScene;
     const gl = renderer.getContext();
     const vp = renderer.getCurrentViewport ? renderer.getCurrentViewport(this._vp ||= new THREE.Vector4()) : null;
     let vx, vy, w, h;
@@ -50,18 +55,29 @@ export class SceneGrab {
     this.ldr = !!ldr; this.w = w; this.h = h;
 
     let hasC = false, hasD = false;
-    if (ext?.depth && ext.depth !== target?.depthTexture) { U.uSceneDepth.value = ext.depth; hasD = true; }
-    if (ext?.color && ext.color !== target?.texture) { U.uSceneColor.value = ext.color; hasC = true; }
+    if (ext?.depth && ext.depth !== target?.depthTexture && this.allowDepth) { U.uSceneDepth.value = ext.depth; hasD = true; }
+    if (ext?.color && ext.color !== target?.texture && this.allowColor) { U.uSceneColor.value = ext.color; hasC = true; }
+    if (ext?.near) U.uClip.value.set(ext.near, ext.far, U.uClip.value.z, U.uClip.value.w);
 
-    const needC = wantColor && this.allowColor && !hasC, needD = wantDepth && this.allowDepth && !hasD && !caps.logarithmicDepthBuffer;
-    if (needC || needD || this.cur) {
+    const key = this.pass ? this.pass : this.frame + ':' + renderer.info.render.frame, calls = renderer.info.render.calls;
+    // Supplied buffers are copied once per frame. If smoke or anything else was drawn since, refraction
+    // needs a newer copy or it would paint over those effects.
+    let stale = false;
+    if (hook && ext) {
+      if (this.extKey !== key) { this.extKey = key; this.extCalls = calls; this.ownKey = null; }
+      else if (wantColor && calls > this.extCalls) stale = true;
+    }
+    const renew = fresh || stale;
+    const needC = wantColor && this.allowColor && (!hasC || renew), needD = wantDepth && this.allowDepth && !hasD && !caps.logarithmicDepthBuffer;
+    if (needC || needD || (this.cur && !hook)) {
       const e = this.entry(renderer, gl, target, w, h, vx, vy);
       if (e) {
-        const key = this.frame + ':' + renderer.info.render.frame;
         if (needD && e.depth && e.depthKey !== key) { this.blit(renderer, gl, e, e.depth, gl.DEPTH_BUFFER_BIT); e.depthKey = key; }
-        if (needC && e.color && (fresh || e.colorKey !== key)) { this.blit(renderer, gl, e, e.color, gl.COLOR_BUFFER_BIT); e.colorKey = key; }
+        // Back-to-back refractive batches share one copy.
+        const again = fresh || (stale && !(this.ownKey === key && calls - this.ownCalls <= 1));
+        if (needC && e.color && (again || e.colorKey !== key)) { this.blit(renderer, gl, e, e.color, gl.COLOR_BUFFER_BIT); e.colorKey = key; this.ownKey = key; this.ownCalls = calls; }
         if (!hasD && e.depth && e.depthKey === key) { U.uSceneDepth.value = e.depth.tex; hasD = true; }
-        if (!hasC && e.color && e.colorKey === key) { U.uSceneColor.value = e.color.tex; hasC = true; }
+        if ((!hasC || renew) && e.color && e.colorKey === key) { U.uSceneColor.value = e.color.tex; hasC = true; }
       }
     }
     if (!hasC) U.uSceneColor.value = this.blank;
@@ -229,5 +245,23 @@ vec3 fxAddOver(vec3 bg, vec3 glow) {
   if (uGrabOff.z < 0.5) return bg + glow;
   vec3 l = fxDec(bg), room = max(1.0 - l, vec3(0.0));
   return fxEnc(l + room * (1.0 - exp(-max(glow, 0.0) / max(room, vec3(0.05)) * 0.8)));
+}
+`;
+
+// Shading for refractive air that must read on any background. Works on display-referred light
+// (scene light times exposure) through a reversible perceptual curve.
+export const AIR_GLSL = /* glsl */`
+vec3 airIn(vec3 c) { c = max(c, vec3(0.0)); return sqrt(c / (1.0 + c)); }
+vec3 airOut(vec3 p) { p = clamp(p, 0.0, 0.995); p *= p; return p / (1.0 - p); }
+// shade > 0 lifts, shade < 0 sinks. body pushes away from the background: down on bright
+// backgrounds and up on dark ones, so a ripple keeps its contrast wherever it is drawn.
+vec3 airShade(vec3 c, float shade, float body, vec3 tint, float amt) {
+  vec3 p = airIn(c); float l = dot(p, vec3(0.3, 0.6, 0.1));
+  float bright = smoothstep(0.2, 0.7, l);
+  float up = max(shade, 0.0) * mix(1.0, 0.4, bright) + body * (1.0 - bright) * 0.75;
+  float dn = max(-shade, 0.0) * mix(0.6, 1.1, bright) + body * bright;
+  vec3 o = p * (1.0 - clamp(dn, 0.0, 0.8) * (1.3 - tint * 0.6));
+  o += (1.0 - o) * clamp(up, 0.0, 1.0) * tint;
+  return airOut(mix(p, o, clamp(amt, 0.0, 1.0)));
 }
 `;

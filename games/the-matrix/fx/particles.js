@@ -70,27 +70,29 @@ void main() {
   vec3 amb = (uSkyCol + uGndCol) * 0.5;
   vL0 += fxAmbient(T) * 0.8; vL1 += fxAmbient(-T) * 0.8; vL2 += fxAmbient(U) * 0.8; vL3 += fxAmbient(-U) * 0.8; vL4 += fxAmbient(fwd) * 0.8; vL5 += amb * 0.8;
   addL(vec3(dot(uSunDir, T), dot(uSunDir, U), dot(uSunDir, fwd)), uSunCol);
-  vec3 ld; vec3 lc = fxLocal(iPos.xyz, ld);
+  vec3 ld; vec3 lc = fxLocalR(iPos.xyz, 0.4 + iPos.w * iPos.w * 0.4, ld);
+  // A light sitting inside the cloud would otherwise burn it out.
+  float lm = max(lc.r, max(lc.g, lc.b)), cap = ${TUNE.smokeLocalMax.toFixed(2)} * uExposure; lc /= 1.0 + lm / cap;
   addL(vec3(dot(ld, T), dot(ld, U), dot(ld, fwd)), lc);
   // near-camera fade
   float nearK = smoothstep(0.15, 0.6 + iPos.w * 0.8, -(viewMatrix * vec4(iPos.xyz, 1.0)).z);
   vCol = vec4(iCol.rgb, iCol.a * nearK);
   vP = vec4(fract(iA.y), iA.z, iB.x, max(iPos.w * 0.6, 0.05));
-  vFogK = fxFog(vZ);
+  vFogK = fxFogAt(iPos.xyz);
 }`;
 
 const VOL_FS = /* glsl */`
-uniform sampler2D uVolA; uniform sampler2D uVolB; uniform sampler2D uNoise; uniform vec4 uFog; uniform float uExposure; uniform float uFireGain;
+uniform sampler2D uVolA; uniform sampler2D uVolB; uniform sampler2D uNoise; uniform vec4 uFog; uniform float uExposure; uniform float uFireGain; uniform vec3 uRamp[4];
 varying vec2 vUv0; varying vec2 vUv1; varying vec4 vCol; varying vec4 vP; varying vec3 vL0; varying vec3 vL1; varying vec3 vL2; varying vec3 vL3; varying vec3 vL4; varying vec3 vL5;
 varying float vZ; varying float vFogK;
 ${GRAB_GLSL}
 ${OUT_GLSL}
 vec3 fireRamp(float e) {
   // black body-ish ramp: deep red -> orange -> yellow -> pale
-  vec3 c = mix(vec3(0.0), vec3(0.5, 0.05, 0.004), smoothstep(0.0, 0.3, e));
-  c = mix(c, vec3(1.5, 0.3, 0.02), smoothstep(0.2, 0.7, e));
-  c = mix(c, vec3(2.8, 0.95, 0.12), smoothstep(0.6, 1.2, e));
-  return mix(c, vec3(5.0, 2.8, 0.9), smoothstep(1.2, 2.4, e));
+  vec3 c = mix(vec3(0.0), uRamp[0], smoothstep(0.0, 0.3, e));
+  c = mix(c, uRamp[1], smoothstep(0.2, 0.7, e));
+  c = mix(c, uRamp[2], smoothstep(0.6, 1.2, e));
+  return mix(c, uRamp[3], smoothstep(1.2, 2.4, e));
 }
 void main() {
   vec4 A = texture2D(uVolA, vUv0), B = texture2D(uVolB, vUv0);
@@ -115,7 +117,10 @@ void main() {
     float nz = texture2D(uNoise, vUv0 * vec2(9.0, 18.0) + vP.x * 0.01).g;
     e *= mix(1.0, 0.45 + 0.75 * bil + 0.5 * (nz - 0.5), smoothstep(0.5, 1.6, e));
     e = max(e * min(h, 1.5) - max(0.0, 1.0 - h) * 0.35, 0.0);
-    em = fireRamp(e) * uFireGain * uExposure;
+    em = fireRamp(e) * uFireGain;
+    #ifdef uExposure
+    em *= fxExpK().y;
+    #endif
     // fire is partly self-occluding so it keeps its shape against bright backgrounds
     // emission is stored premultiplied; overlapping flames must not simply pile up to white
     float cover = clamp(e * 1.5, 0.0, 1.0);
@@ -177,7 +182,8 @@ export class Volumes {
     }
   }
   draw(cam) {
-    const L = this.pool.live, B = this.batch, e = cam.matrixWorldInverse.elements;
+    const L = this.pool.live, B = this.batch, e = cam.matrixWorldInverse.elements, Lt = this.ctx.light;
+    this.mat.uniforms.uFireGain.value = (TUNE.fireGain ?? 1) * (Lt.fireExp || Lt.exposure) * TUNE.emissiveGain;
     const idx = this.idx; idx.length = 0;
     for (let i = 0; i < L.length; i++) { const p = L[i]; if (p.age < 0) continue; this.keys[i] = e[2] * p.x + e[6] * p.y + e[10] * p.z + e[14]; idx.push(i); }
     const K = this.keys; idx.sort((a, b) => K[a] - K[b]);
@@ -237,7 +243,7 @@ void main() {
   float f = mod(iA.x, grid.x * grid.y);
   vec2 cc = q * 0.5 + 0.5; vQ = q;
   vUv = (vec2(mod(f, grid.x), floor(f / grid.x)) + vec2(cc.x, 1.0 - cc.y) * 0.98 + 0.01) / grid;
-  vec3 col = iCol.rgb;
+  vec3 col = iB.x < 0.5 && iA.w > 0.5 ? fxWarm(iCol.rgb) : iCol.rgb;
   if (iB.x > 0.0) {
     vec3 ld; vec3 lc = fxLocal(c, ld);
     vec3 toC = normalize(cameraPosition - c);
@@ -245,7 +251,7 @@ void main() {
     vec3 L = (uSkyCol + uGndCol) * 0.5 + uSunCol * (0.55 + back * 1.5) + lc;
     col = mix(col * uExposure, col * L, iB.x);
   } else col *= uExposure;
-  float fog = fxFog(vZ);
+  float fog = fxFogAt(c);
   vCol = vec4(col, iCol.a * alphaK * (1.0 - fog * 0.8) * smoothstep(0.05, 0.3, vz));
   vM = vec4(iA.w, iB.z, mode > 1.5 && mode < 2.5 ? 0.0 : min(s, 0.5), iA.x * 7.31);
 }`;

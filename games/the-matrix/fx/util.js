@@ -81,7 +81,7 @@ export const toHex = c => { const f = v => { v = clamp(v); return Math.round(255
 
 // Map a SURFACES id, a MATERIALS id or a loose name to a surface class.
 const SURF_RULES = [
-  [/paper_screen|cardboard/, 'paper'],
+  [/paper_screen|cardboard/, 'paper'], [/carpet/, 'carpet'],
   [/glass|mirror|screen|window|crystal/, 'glass'], [/water|puddle|liquid|goo/, 'water'],
   [/marble|granite|stone|terrazzo|rock/, 'stone'], [/brick/, 'brick'], [/plaster|wallpaper|ceiling|drywall|stucco/, 'plaster'],
   [/tile|ceramic|porcelain|vase/, 'tile'], [/wood|plank|crate|table|chair|door|desk/, 'wood'],

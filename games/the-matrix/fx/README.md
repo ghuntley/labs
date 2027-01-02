@@ -83,7 +83,7 @@ Common: `pos`/`at`, `size` (box centred on `pos`), `dir`, `to`, `scale`, `color`
 
 | Emitter | Options |
 | --- | --- |
-| `rain` | Follows the camera unless `pos` is given. `intensity`, `density`, `wind`, `speed`, `splashes: false`, `floorY`, `extent`. |
+| `rain` | Follows the camera unless `pos` is given. `intensity`, `density`, `wind`, `speed`, `splashes: false`, `floorY`, `extent`. Rain stops on colliders and stays out of vehicle props; `shelter` adds prop ids or `[cx,cy,cz,sx,sy,sz,yaw]` boxes (`false` disables). |
 | `smoke` | `dir`, `speed`, `life`, `radius`, `spread`, `opacity`, `perSec`. Starts filled; `prewarm: false` to build up. |
 | `steam` | `dir`, `speed`, `life`, `spread`, `opacity`, `pulse` (Hz), `perSec`. |
 | `fire` | `pos` at the base. `radius` or `size`, `height`, `smoke` (false or multiplier), `embers: false`. |

@@ -35,6 +35,7 @@ export class QuadBatch {
 
 // Hook a material so the scene buffers are captured right before it draws.
 export function useGrab(ctx, mesh, color, depth) {
+  ctx.exposure?.bind(mesh.material);
   mesh.onBeforeRender = (renderer, scene, cam, geo) => {
     // Stay out of override passes (normals, depth prepass) that would draw the raw quads.
     if (scene?.overrideMaterial) { geo.userData.skip = [geo.drawRange.count, geo.instanceCount]; geo.setDrawRange(0, 0); return; }

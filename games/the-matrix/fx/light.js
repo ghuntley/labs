@@ -2,6 +2,7 @@
 import * as THREE from '../vendor/three.module.min.js';
 import { TUNE } from './tuning.js';
 import { color, toHex, clamp } from './util.js';
+import { RAMP_PLAIN, calibrate } from './grade.js';
 
 // Fallback ambient (linear) per look, used when the scene exposes too little light to read.
 const LOOK_AMB = {
@@ -13,6 +14,10 @@ const LOOK_AMB = {
 };
 const lum = c => c[0] * 0.2126 + c[1] * 0.7152 + c[2] * 0.0722;
 const _a = new THREE.Vector3(), _b = new THREE.Vector3();
+const ROOM = [[1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1], [0, 1, 0]];
+
+// Lighting hooks speak linear values that may exceed 1.
+const lin = c => (Array.isArray(c) ? [c[0], c[1], c[2]] : color(c));
 
 export class Lighting {
   constructor(R) {
@@ -25,21 +30,23 @@ export class Lighting {
     this.held = [];         // sustained fx lights owned by emitters
     this.active = [];       // the few that light particles this frame
     this.scanT = 0; this.look = 'neutral'; this.override = null; this.frameFlashes = 0; this.lastFlash = -1; this.time = 0;
-    this.flashScale = 1;
+    this.flashScale = 1; this.grade = null; this.gradeKey = null; this.warmK = 1; this.sceneExposure = 1; this.fog2 = [0, 0, 0, 1];
     const n = TUNE.maxLocalLights;
     this.uniforms = {
       uSunDir: { value: new THREE.Vector3(0, 1, 0) }, uSunCol: { value: new THREE.Vector3() },
       uSkyCol: { value: new THREE.Vector3() }, uGndCol: { value: new THREE.Vector3() },
       uLPos: { value: Array.from({ length: n }, () => new THREE.Vector4()) }, uLCol: { value: Array.from({ length: n }, () => new THREE.Vector4()) },
       uFog: { value: new THREE.Vector4() }, uExposure: { value: 1 },
+      uFog2: { value: new THREE.Vector4(0, 0, 0, 1) }, uWarm: { value: 1 }, uRamp: { value: RAMP_PLAIN.map(c => new THREE.Vector3(...c)) },
     };
   }
 
-  setWorld(def) { this.def = def || {}; this.look = def?.look || 'neutral'; this.scanT = 0; this.override = def?.env?.fxLight || null; }
+  setWorld(def) { this.def = def || {}; this.look = def?.look || 'neutral'; this.scanT = 0; this.warm = 4; this.override = def?.env?.fxLight || null; }
 
   scan(cam) {
     const R = this.R, scene = R.scene;
     let hook = typeof R.fxLight === 'function' ? R.fxLight(cam) : R.fxLight;
+    this.managed = !!hook;
     hook = this.override ? { ...(hook || {}), ...this.override } : hook;
     const sky = [0, 0, 0], gnd = [0, 0, 0]; let best = 0, sun = [0, 0, 0], dir = null; const local = [];
     const cp = cam ? cam.position : _a.set(0, 0, 0);
@@ -60,7 +67,9 @@ export class Lighting {
       }
       const ch = o.children; for (let i = 0; i < ch.length; i++) if (ch[i] !== this.skip) visit(ch[i]);
     };
-    if (scene) visit(scene);
+    if (scene && !hook?.lights) visit(scene);
+    // The renderer's own lights are already folded into its ambient; keep a share for local shaping.
+    if (hook?.lights) for (const l of hook.lights) { const d = Math.hypot(l.pos[0] - cp.x, l.pos[1] - cp.y, l.pos[2] - cp.z), c = [l.color[0] * 0.3, l.color[1] * 0.3, l.color[2] * 0.3]; local.push({ p: l.pos, c, range: l.range || 12, score: (c[0] + c[1] + c[2]) / (1 + d * d) }); }
     local.sort((a, b) => b.score - a.score); this.local = local.slice(0, 4);
 
     const fb = LOOK_AMB[this.look] || LOOK_AMB.neutral;
@@ -81,14 +90,53 @@ export class Lighting {
     this.exposure = auto; this.lightGain = auto;
     if (hook) {
       if (hook.sunDir) { const d = hook.sunDir, l = Math.hypot(d[0], d[1], d[2]) || 1; this.sunDir = [d[0] / l, d[1] / l, d[2] / l]; }
-      if (hook.sunColor) this.sun = color(hook.sunColor);
-      if (hook.ambient) { this.sky = color(hook.ambient); this.ground = hook.ground ? color(hook.ground) : this.sky.map(v => v * 0.45); }
+      if (hook.sunColor) this.sun = lin(hook.sunColor);
+      if (hook.ambient) { this.sky = lin(hook.ambient); this.ground = hook.ground ? lin(hook.ground) : this.sky.map(v => v * 0.45); }
       if (hook.exposure) this.exposure = hook.exposure;
       if (hook.lightGain) this.lightGain = hook.lightGain;
+      if (hook.sceneExposure > 0 && !this.override?.ambient) this.balance(hook);
     }
-    const f = scene?.fog;
-    if (f) { this.fog = [f.color.r, f.color.g, f.color.b]; this.fogDensity = f.isFogExp2 ? f.density : 1.5 / Math.max(1, f.far); }
+    const f = scene?.fog; this.fogExp = false;
+    this.fog2 = [0, 0, 0, 1]; this.interior = !!hook?.interior;
+    if (hook?.fogDensity != null) {
+      this.fog = hook.fog ? lin(hook.fog) : [0, 0, 0]; this.fogDensity = hook.fogDensity; this.fogExp = true;
+      const L = R.look || {}, F = typeof L.fog === 'object' && L.fog ? L.fog : {};
+      this.fog2 = [F.height || (typeof L.ground === 'number' ? L.ground : 0), F.falloff ?? 0, F.start ?? 0, F.max ?? 1];
+    }
+    else if (f) { this.fog = [f.color.r, f.color.g, f.color.b]; this.fogDensity = f.isFogExp2 ? f.density : 1.5 / Math.max(1, f.far); }
     else this.fogDensity = 0;
+  }
+
+  // A one-point estimate of indoor light swings widely between sets. Pull it toward the level the
+  // exposure is aiming for, and tame strong colour casts.
+  balance(hook) {
+    this.sceneExposure = hook.sceneExposure;
+    const E = this.meter?.cpu || hook.sceneExposure, key = this.R.look?.key ?? 0.16;
+    const level = ((lum(this.sky) + lum(this.ground)) * 0.5 + lum(this.sun) * 0.35) * E;
+    if (level <= 1e-5) return;
+    const ref = clamp(key, 0.04, 0.4) * TUNE.smokeLightPerKey * (hook.interior ? 1 : 1.15), pull = hook.interior ? TUNE.indoorLightPull : TUNE.outdoorLightPull;
+    const k = clamp((ref * (level / ref) ** (1 - pull)) / level, 0.2, 3);
+    const fix = c => { const l = lum(c); return c.map(v => (l + (v - l) * 0.75) * k); };
+    this.sky = fix(this.sky); this.ground = fix(this.ground); this.sun = fix(this.sun);
+    for (const l of this.local) l.c = l.c.map(v => v * Math.min(1, k));
+    // Fire is authored in display terms, so follow the exposure more closely than other glows.
+    this.fireExp = clamp((1 / this.sceneExposure) ** 0.85, 0.35, 3);
+  }
+  regrade() {
+    if (!this.managed) return;
+    const g = this.R.look?.grade, key = this.grade ? JSON.stringify(g || {}) : '';
+    if (key === this.gradeKey) return; this.gradeKey = key;
+    let fn = null; try { fn = this.grade ? this.grade(g || {}) : null; } catch (e) { fn = null; }
+    const c = calibrate(fn); this.warmK = c.warm; c.ramp.forEach((v, i) => this.uniforms.uRamp.value[i].set(v[0], v[1], v[2]));
+  }
+  // Warm light colours lose their orange in a green grade.
+  deepen(c) { return this.warmK < 1 && c[0] > c[1] && c[1] > c[2] && c[2] < c[0] * 0.6 ? [c[0], c[1] * (0.4 + 0.6 * this.warmK), c[2]] : c; }
+
+  // Lights this close to walls would burn them out; scale by the free space around the point.
+  room(p) {
+    const C = this.col; if (!C?.world) return 1; let m = 4;
+    for (const d of ROOM) { const h = C.ray(p, d, 4); if (h && h.t < m) m = h.t; }
+    return clamp(0.25 + m / 4, 0.3, 1);
   }
 
   // One-shot light. intensity follows R.flashLight's scale (about 20 for a muzzle flash).
@@ -96,32 +144,41 @@ export class Lighting {
     if (!TUNE.enable.lights || intensity <= 0) return;
     const c = color(col, [1, 0.6, 0.3]);
     const k = o.soft ? 1 : 0.25 + 0.75 * this.flashScale;
-    const I = intensity * k * TUNE.lightGain;
+    const roomK = o.room ? this.room(pos) : 1;
+    const I = intensity * k * TUNE.lightGain * roomK;
     // Merge with a nearby live flash so automatic fire does not flood the pool.
     for (const f of this.flashes) if (f.t < 0.05 && Math.abs(f.p[0] - pos[0]) + Math.abs(f.p[1] - pos[1]) + Math.abs(f.p[2] - pos[2]) < 1.5 && f.I >= I * 0.7) return;
     if (this.flashes.length > 12) this.flashes.shift();
     this.flashes.push({ p: [pos[0], pos[1], pos[2]], c, I, t: 0, dur: Math.max(0.03, dur), range, flick: o.flicker || 0 });
     if (this.frameFlashes < TUNE.maxFlashesPerFrame || I > 60) {
       this.frameFlashes++;
-      try { this.R.flashLight?.([pos[0], pos[1], pos[2]], toHex(c), I * (this.lightGain || 1), dur, range); } catch (e) { /* renderer without pooled lights */ }
+      // A renderer with its own comfort scaling gets the unscaled value.
+      const send = (this.managed ? intensity * TUNE.lightGain * roomK : I) * (this.lightGain || 1);
+      // Renderers that age flashes in simulation time get the same bound on real duration.
+      const life = this.managed && dur < 0.3 && this.timeScale < 0.5 ? Math.max(dur * 0.15, Math.min(dur, dur * 6 * this.timeScale)) : dur;
+      try { this.R.flashLight?.([pos[0], pos[1], pos[2]], toHex(this.deepen(c)), send, life, range); } catch (e) { /* renderer without pooled lights */ }
     }
   }
 
   // Sustained light for an emitter. Returns {p, c, I, range, remove()}.
   hold(pos, col, intensity, range = 10) {
-    const L = { p: [...pos], c: color(col), I: intensity, range, acc: 0, handle: null, remove: () => { const i = this.held.indexOf(L); if (i >= 0) this.held.splice(i, 1); this.dropHandle(L); } };
+    const L = { p: [...pos], c: color(col), I: intensity, range, acc: 0, handle: null, remove: () => { const i = this.held.indexOf(L); if (i >= 0) this.held.splice(i, 1); L.dead = true; this.dropHandle(L); } };
     if (!TUNE.enable.lights) return L;
     this.held.push(L);
-    const mk = this.R.fxAddLight || this.R.addDynamicLight;
-    if (mk) try { L.handle = mk.call(this.R, { type: 'point', pos: L.p, color: toHex(L.c), intensity, range }); } catch (e) { L.handle = null; }
+    this.attach(L);
     return L;
+  }
+  attach(L) {
+    const mk = this.R.fxAddLight || this.R.addDynamicLight;
+    if (mk && !L.handle && !L.dead) try { L.handle = mk.call(this.R, { type: 'point', pos: L.p, color: toHex(L.c), intensity: L.I, range: L.range, priority: 2 }); } catch (e) { L.handle = null; }
   }
   dropHandle(L) { const h = L.handle; if (!h) return; L.handle = null; if (h.remove && !h.isObject3D) h.remove(); else if (h.dispose && !h.isObject3D) h.dispose(); else { h.removeFromParent?.(); h.dispose?.(); } }
 
   update(dt, rdt, cam) {
-    this.time += rdt; this.frameFlashes = 0;
+    this.time += rdt; this.frameFlashes = 0; if (rdt > 0) this.timeScale = dt / rdt;
     this.flashScale = clamp(this.R.settings?.flash ?? 1);
-    if ((this.scanT -= rdt) <= 0) { this.scanT = 0.5; this.scan(cam); }
+    // The renderer refreshes its summary while drawing, so the first frames of a set keep sampling.
+    if ((this.scanT -= rdt) <= 0 || this.warm > 0) { this.warm = (this.warm || 0) - 1; this.scanT = this.managed ? 0.1 : 0.5; this.scan(cam); this.regrade(); }
     const act = [];
     for (let i = this.flashes.length - 1; i >= 0; i--) {
       const f = this.flashes[i]; f.t += Math.max(dt, rdt * 0.15);
@@ -148,7 +205,7 @@ export class Lighting {
     this.active = act.slice(0, TUNE.maxLocalLights);
     const U = this.uniforms;
     U.uSunDir.value.fromArray(this.sunDir); U.uSunCol.value.fromArray(this.sun); U.uSkyCol.value.fromArray(this.sky); U.uGndCol.value.fromArray(this.ground);
-    U.uFog.value.set(this.fog[0], this.fog[1], this.fog[2], this.fogDensity); U.uExposure.value = this.exposure * TUNE.emissiveGain;
+    U.uFog.value.set(this.fog[0], this.fog[1], this.fog[2], this.fogExp ? -this.fogDensity : this.fogDensity); U.uExposure.value = this.exposure * TUNE.emissiveGain; U.uFog2.value.fromArray(this.fog2); U.uWarm.value = this.warmK;
     for (let i = 0; i < TUNE.maxLocalLights; i++) {
       const l = this.active[i];
       if (l) { U.uLPos.value[i].set(l.p[0], l.p[1], l.p[2], l.range); U.uLCol.value[i].set(l.c[0], l.c[1], l.c[2], 1); }
@@ -157,7 +214,7 @@ export class Lighting {
   }
   syncHandle(L, I) {
     const h = L.handle, g = I * (this.lightGain || 1);
-    if (h.isLight) { h.intensity = g; h.position.set(L.p[0], L.p[1], L.p[2]); h.color.setRGB(L.c[0], L.c[1], L.c[2]); h.distance = L.range; }
+    if (h.isLight || (h.isObject3D && h.color?.isColor && 'intensity' in h)) { h.intensity = g; h.position.set(L.p[0], L.p[1], L.p[2]); const c = this.deepen(L.c); h.color.setRGB(c[0], c[1], c[2]); h.distance = L.range; }
     else if (h.set) h.set({ pos: L.p, color: toHex(L.c), intensity: g, range: L.range });
     else if ('intensity' in h) h.intensity = g;
   }
@@ -174,20 +231,34 @@ export const LIGHT_GLSL = /* glsl */`
 #define FX_LIGHTS ${TUNE.maxLocalLights}
 uniform vec3 uSunDir; uniform vec3 uSunCol; uniform vec3 uSkyCol; uniform vec3 uGndCol;
 uniform vec4 uLPos[FX_LIGHTS]; uniform vec4 uLCol[FX_LIGHTS];
-uniform vec4 uFog; uniform float uExposure;
+uniform vec4 uFog; uniform vec4 uFog2; uniform float uExposure; uniform float uWarm;
+// Deepen warm glows so they survive a green-leaning grade.
+vec3 fxWarm(vec3 c) { float w = clamp((c.r - c.b) / max(c.r, 1e-4) * 2.0 - 0.6, 0.0, 1.0) * step(c.g, c.r) * step(c.b, c.g); return vec3(c.r, c.g * mix(1.0, uWarm, w), c.b); }
 vec3 fxAmbient(vec3 n) { return mix(uGndCol, uSkyCol, n.y * 0.5 + 0.5); }
 float fxAtten(float d2, float range) { float r = d2 / (range * range); float w = clamp(1.0 - r * r, 0.0, 1.0); return w * w / max(d2, 0.25) * 0.3183; }
 // Sum of local lights; also returns the dominant direction.
-vec3 fxLocal(vec3 p, out vec3 dir) {
+vec3 fxLocalR(vec3 p, float r2, out vec3 dir) {
   vec3 sum = vec3(0.0); dir = vec3(0.0);
   for (int i = 0; i < FX_LIGHTS; i++) {
     if (uLCol[i].w <= 0.0) break;
     vec3 d = uLPos[i].xyz - p; float d2 = dot(d, d);
-    vec3 c = uLCol[i].rgb * fxAtten(d2, uLPos[i].w);
+    vec3 c = uLCol[i].rgb * fxAtten(d2 + r2, uLPos[i].w);
     sum += c; dir += d * inversesqrt(max(d2, 1e-4)) * (c.r + c.g + c.b);
   }
   dir = normalize(dir + vec3(0.0, 1e-4, 0.0));
   return min(sum, vec3(12.0) * uExposure);
 }
-float fxFog(float d) { return uFog.w > 0.0 ? 1.0 - exp(-uFog.w * uFog.w * d * d) : 0.0; }
+vec3 fxLocal(vec3 p, out vec3 dir) { return fxLocalR(p, 0.0, dir); }
+// uFog.w > 0: exp2 density. uFog.w < 0: exponential height fog shaped by uFog2 (height, falloff, start, max).
+float fxFogAt(vec3 p) {
+  vec3 d = p - cameraPosition; float dist = length(d);
+  if (uFog.w > 0.0) return 1.0 - exp(-uFog.w * uFog.w * dist * dist);
+  if (uFog.w >= 0.0) return 0.0;
+  float len = max(dist - uFog2.z, 0.0), k = uFog2.y, amt = -uFog.w * len;
+  if (k > 1e-5) {
+    float ry = d.y / max(dist, 1e-4), a = -uFog.w * exp(clamp(-k * (cameraPosition.y + ry * uFog2.z - uFog2.x), -40.0, 8.0)), t = k * ry * len;
+    amt = abs(t) > 1e-3 ? a * len * (1.0 - exp(clamp(-t, -40.0, 40.0))) / t : a * len;
+  }
+  return min(1.0 - exp(-max(amt, 0.0)), uFog2.w);
+}
 `;

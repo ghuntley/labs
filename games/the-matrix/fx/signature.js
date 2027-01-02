@@ -20,7 +20,7 @@ export function signature(ctx, K, E) {
 
   // ------------------------------------------------------------ code
   E.code_burst = e => {
-    const k = e.scale, c = e.color || CODE, p = e.pos, B = e.actor || e.figure ? body(e) : null;
+    const stacked = ctx.seen('shatter_body', e.pos, 2), k = stacked ? Math.min(e.scale, 0.8) : e.scale, c = e.color || CODE, p = e.pos, B = e.actor || e.figure ? body(e) : null;
     const n = K.n1((e.o.count || 70) * Math.sqrt(k));
     for (let i = 0; i < n; i++) {
       const q = B ? B.sample() : add(p, R.dir(), 0.15 * k * R()), d = e.dir ? R.cone(e.dir, 0.5) : unit(add(sub(q, p), R.dir(), 0.5), UP);
@@ -29,8 +29,7 @@ export function signature(ctx, K, E) {
     }
     // columns that pour down from the burst
     for (let i = K.n(8 * k); i > 0; i--) { const q = add(p, [R.sym(0.6), R.range(0, 0.8), R.sym(0.6)], k); for (let j = 0; j < 5; j++) { const g = glyph([q[0], q[1] - j * 0.1, q[2]], [0, 0, 0], 0.5, 0.045, j === 4 ? [0.8, 1, 0.9] : c, 2.5); g.age = -(i * 0.03 + j * 0.05); } }
-    K.glow(p[0], p[1], p[2], 0.8 * k, c, 0.8 * K.flashK(), 0.4, { s1: 1.3 * k });
-    K.light(p, c, 18 * k, 0.5, 7 * k);
+    if (!stacked) { K.glow(p[0], p[1], p[2], 0.8 * k, c, 0.8 * K.flashK(), 0.4, { s1: 1.3 * k }); K.light(p, c, 18 * k, 0.5, 7 * k); }
     K.wave({ kind: 'glitch', pos: p, r0: 0.8 * k, r1: 1.1 * k, life: 0.35, str: 1, param: 0.5, color: c, glow: 0.15 });
   };
 
@@ -99,7 +98,7 @@ export function signature(ctx, K, E) {
   // A violent shiver: the silhouette tears sideways, ghost copies jitter around it and the air boils.
   E.agent_morph = e => {
     const B = body(e), dur = e.o.dur || TUNE.morphSec, h = B.h, c = e.color || [0.7, 0.85, 0.9];
-    const ghosts = e.o.ghosts !== false && ctx.detail >= 1 ? makeGhosts(ctx, B, 3, c) : null;
+    const wantGhosts = e.o.ghosts !== false && ctx.detail >= 1; let ghosts = null, ghostOf = null;
     let swapped = false, tick = 0; const seed = R() * 50;
     const swapAt = e.o.swapAt ?? 0.5;
     ctx.task(dur, (dt, t) => {
@@ -116,6 +115,8 @@ export function signature(ctx, K, E) {
         tick = 1 / 30;
         for (let i = K.n(3 * env); i > 0; i--) { const s = B.sample(), side = unit(cross(tc, UP), [1, 0, 0]); const g = K.glow(s[0], s[1], s[2], 0.006, c, 1.2, 0.07, { tile: SPR.bar, a: 0.5 }); K.axis(g, side, R.range(0.08, 0.3)); }
       }
+      // The figure may appear a frame after the event, or be replaced halfway.
+      if (wantGhosts && B.root !== ghostOf && B.root?.parent) { ghosts?.dispose(); ghostOf = B.root; ghosts = makeGhosts(ctx, B, 3, c); }
       ghosts?.update(env * mo, t, B);
     }, () => { if (!swapped) e.o.onSwap?.(); B.effect('morph', 0); ghosts?.dispose(); });
   };
@@ -201,9 +202,14 @@ export function signature(ctx, K, E) {
       if (!far) ctx.rib.seg(a, b, w * 8, w * 8, c, 0.12 * I, 0.12 * I, PROF.soft);
     });
     K.glow(b[0], b[1], b[2], far ? 8 * k : 0.6 * k, c, far ? 0.8 : 2, dur, { fout: 0.8 }).flick = 0.6;
-    K.light(add(b, UP, far ? 10 : 0.3), c, far ? 400 : 40 * k, dur, far ? 150 : 12, { flicker: 0.8 });
-    if (far) { K.glow(a[0], a[1], a[2], D * 0.6, c, 0.35, dur).flick = 0.6; if (e.o.screen !== false) ctx.screen.push('flash', 0.35, dur, { color: c, env: u => (u < 0.15 || (u > 0.4 && u < 0.55) ? 1 : 0.2) * (1 - u) }); }
-    else { K.glow(a[0], a[1], a[2], 0.35 * k, c, 2, dur); K.sparks(b, unit(sub(a, b)), 20 * k, { speed: 7, color: [0.85, 0.9, 1], color1: c }); }
+    K.light(add(b, UP, far ? 10 : 0.3), c, far ? 400 : 40 * k, dur, far ? 150 : 12, { flicker: 0.8, room: !far });
+    if (far) {
+      K.glow(a[0], a[1], a[2], D * 0.6, c, 0.35, dur).flick = 0.6;
+      // The renderer can light the sky and the whole scene with the strike.
+      const sky2 = e.o.screen !== false && ctx.R.lightning && !ctx.light.interior;
+      if (sky2) ctx.R.lightning(clamp(0.6 + 0.4 * k, 0.6, 1.4), sub(add(a, sub(b, a), 0.4), ctx.camPos));
+      if (e.o.screen !== false) ctx.screen.push('flash', sky2 ? 0.15 : 0.35, dur, { color: c, env: u => (u < 0.15 || (u > 0.4 && u < 0.55) ? 1 : 0.2) * (1 - u) });
+    } else { K.glow(a[0], a[1], a[2], 0.35 * k, c, 2, dur); K.sparks(b, unit(sub(a, b)), 20 * k, { speed: 7, color: [0.85, 0.9, 1], color1: c }); }
   };
 
   // ------------------------------------------------------------ EMP
@@ -252,8 +258,10 @@ export function signature(ctx, K, E) {
   E.sound_rings = e => {
     const k = e.scale, n = e.o.count || 4, d = e.dir || e.normal, c = e.color || [0.7, 0.85, 1], gap = e.o.gap || 0.09, life = e.o.dur || 0.7;
     const rad = (e.o.radius || 1.6) * k, str = e.o.strength || 1.3;
+    // A round caught here draws its own ripples.
+    if (!e.color && k < 0.5 && ctx.bullets.caughtNear(e.pos)) return;
     for (let i = 0; i < n; i++) {
-      const o = { kind: 'ring', pos: e.pos, r0: rad * 0.1, r1: rad * (1 - i * 0.08), life, str: str * (1 - i * 0.12), width: 0.07, delay: i * gap, color: c, glow: e.o.glow ?? 0.12, ease: 1.5 };
+      const o = { kind: 'ring', pos: e.pos, r0: rad * 0.1, r1: rad * (1 - i * 0.08), life, str: str * (1 - i * 0.12), width: 0.07, delay: i * gap, color: c, glow: e.o.glow ?? (e.color ? 0.12 : 0.05), ease: 1.5 };
       if (d) { o.normal = d; o.vel = mul(d, (e.o.speed ?? 3) * k); }
       K.wave(o);
       if (!ctx.on('distortion') || ctx.detail < 1) K.ring(e.pos, d, rad * 0.1, rad, life, c, 0.5, { delay: i * gap, a: 0.4 });
@@ -291,25 +299,27 @@ export function signature(ctx, K, E) {
     const release = e.o.kind === 'release' || (!e.o.kind && !e.o.dur && ctx.seen('shatter_body', e.pos, 2));
     const pulse = release || e.o.kind === 'pulse' || (e.o.kind !== 'full' && !e.o.dur && k < 0.9);
     const small = pulse && !release;
-    const dur = e.o.dur || (release ? 1.1 : pulse ? 0.45 : TUNE.lightBurstSec), I = K.flashK();
-    const n = Math.max(3, Math.round((small ? 4 : 14) * clamp(ctx.qp, 0.6, 1.2)));
-    const ctr0 = B ? B.chest() : e.pos, sz = small ? 0.4 + k * 0.8 : release ? 0.6 + Math.min(k, 2) * 0.25 : 0.5 + k * 0.5;
+    const dur = e.o.dur || (release ? 1.1 : pulse ? 0.6 : TUNE.lightBurstSec), I = K.flashK();
+    const n = Math.max(3, Math.round((small ? 6 : 14) * clamp(ctx.qp, 0.6, 1.2)));
+    const ctr0 = B ? B.chest() : e.pos, sz = small ? 0.6 + k : release ? 0.6 + Math.min(k, 2) * 0.25 : 0.5 + k * 0.5;
     const rays = Array.from({ length: n }, (_, i) => {
       let src = B ? (i % 3 === 0 ? B.sample() : add(ctr0, R.dir(), 0.12)) : e.pos;
       let d = B ? unit(add(unit(sub(src, ctr0), UP), R.dir(), 0.7)) : R.dir();
       d = unit([d[0], d[1] * 0.7 + 0.15, d[2]], UP);
       let len_ = R.range(1.8, 4.5) * sz, w = R.range(0.12, 0.36) * sz, t0 = small || release ? 0 : R.range(0.15, 0.6);
       // the first beam leaves through the crown of the head
-      if (B && i === 0 && !small) { src = B.joint('head'); d = unit([R.sym(0.15), 1, R.sym(0.15)]); len_ = 4 * sz; w = 0.22 * sz; t0 = 0; }
+      if (B && i === 0 && (!small || k > 0.4)) { src = B.joint('head'); d = unit([R.sym(0.15), 1, R.sym(0.15)]); len_ = 4 * sz; w = 0.22 * sz; t0 = 0; }
+      const wall = ctx.col.ray(src, d, len_); if (wall) len_ = Math.max(0.3, wall.t * 1.1);
       return { off: sub(src, ctr0), d, len: len_, w, t0, ph: R() * 10, prism: !small && i % 4 === 1 };
     });
     const L = ctx.light.hold(e.pos, c, 0, 10 + 6 * k);
-    const hot = mul(c, release ? 1.3 : 2.6);
+    // In a corridor or right in front of the lens the same light fills the frame.
+    const room = ctx.light.room(ctr0), near = clamp(ctx.camDist(ctr0) / 5, 0.45, 1) * (0.5 + 0.5 * room), hot = mul(c, (release ? 0.8 : small ? 4 : 2.6) * near);
     ctx.task(dur, (dt, t) => {
       const u = t / dur, ctr = B && !e.o.fixed ? B.chest() : e.pos;
       const env = release ? (1 - u) ** 2 : pulse ? (1 - u) ** 1.5 : (0.12 + 0.88 * smooth(0, 0.75, u) ** 1.5) * (1 - smooth(0.82, 1, u));
       const tc = unit(sub(ctx.camPos, ctr), [0, 0, 1]), front = add(ctr, tc, B ? 0.22 : 0);
-      L.p = add(ctr, tc, 0.5); L.I = (small ? 10 : 45) * Math.min(k, 1.5) * env * I;
+      L.p = add(ctr, tc, 0.4); L.I = (small ? 25 : release ? 25 : 40) * Math.min(k, 1.5) * env * I * room;
       if (B && !pulse && e.o.drive !== false) { B.effect('cracks', smooth(0, 0.6, u)); B.effect('glow', smooth(0.3, 0.85, u)); }
       for (const r of rays) {
         const g = pulse ? 1 : smooth(r.t0, r.t0 + 0.25, u); if (g <= 0) continue;
@@ -319,9 +329,9 @@ export function signature(ctx, K, E) {
         ctx.rib.strip([a, mix(a, b, 0.15), mix(a, b, 0.5), b], x => r.w * (0.12 + x * 1.8), hot, x => A * (x === 0 ? 1.2 : (1 - x) * 0.9), PROF.shaft, 3);
         if (r.prism) [[1, 0.15, 0.2], [0.15, 1, 0.3], [0.2, 0.35, 1]].forEach((pc, j) => ctx.rib.seg(a, add(b, [0, (j - 1) * r.w * 1.4, 0]), r.w * 0.1, r.w * 0.7, mul(pc, 2), 0.4 * A, 0, PROF.soft));
       }
-      const s = (small ? 0.35 : 0.8) * sz;
-      ctx.spr.put(SPR.glow, front[0], front[1], front[2], s * (0.6 + env), c[0] * 1.5, c[1] * 1.5, c[2] * 1.5, env * I * 0.8, 1, 0, 0, 1, 0, 0, 0, 0, 1.4);
-      ctx.spr.put(SPR.glow, front[0], front[1], front[2], s * 0.35 * (0.5 + env), 5, 4.5, 3.8, env * I, 1, 0, 0, 1, 0, 0, 0, 0, 1.6);
+      const s = (small ? 0.35 : 0.8) * sz * (0.6 + 0.4 * near);
+      ctx.spr.put(SPR.glow, front[0], front[1], front[2], s * (0.6 + env), c[0] * 1.5 * near, c[1] * 1.5 * near, c[2] * 1.5 * near, env * I * 0.8, 1, 0, 0, 1, 0, 0, 0, 0, 1.4);
+      ctx.spr.put(SPR.glow, front[0], front[1], front[2], s * 0.3 * (0.5 + env), 4 * near, 3.6 * near, 3 * near, env * I, 1, 0, 0, 1, 0, 0, 0, 0, 1.6);
       if (!small) ctx.spr.put(SPR.flare, front[0], front[1], front[2], s * 3.5 * env, c[0], c[1], c[2], env * 0.5 * I, 1, 0, 0, 1, 0, 0, 0, 0, 0.15);
     }, () => { L.remove(); if (B && !pulse && e.o.drive !== false) { B.effect('cracks', 0); B.effect('glow', 0); } });
     if (!pulse && e.o.screen !== false && ctx.camDist(e.pos) < 25) ctx.screen.push('flash', 0.8 * Math.min(1.3, k), dur * 0.5, { color: c, delay: dur * 0.68, env: bell(0.3, 0.35), real: false });
@@ -347,9 +357,9 @@ export function signature(ctx, K, E) {
       g.mode = 1; g.stretch = 0.1; K.velv(g, d, R.range(6, 12)); g.drag = 2.5;
     }
     for (let i = K.n(24); i > 0; i--) { const q = B.sample(), g = glyph(q, mul(unit(sub(q, C), UP), R.range(1, 5)), R.range(0.6, 1.4), 0.04); g.drag = 2.5; }
-    K.glow(C[0], C[1], C[2], 0.8 * k, c, 3 * I, 0.35, { s1: 1.8 * k });
+    K.glow(C[0], C[1], C[2], 0.7 * k, c, 2 * I, 0.3, { s1: 1.5 * k });
     K.glow(C[0], C[1], C[2], 1.5 * k, c, 0.5 * I, 1.2, { s1: 2.2 * k });
-    K.light(C, c, 70 * k, 1.0, 16);
+    K.light(C, c, 70 * k, 1.0, 16, { room: true });
     K.wave({ kind: 'sphere', pos: C, r0: 0.3, r1: 4 * k, life: 0.6, str: 1.6, param: 0.6 });
     for (let i = K.n(5); i > 0; i--) K.puff(C[0], C[1] + R.sym(0.6), C[2], { seq: 'wisp', v: R.dir(), speed: 2.5, life: 1.6, s0: 0.3, s1: 1.1, color: c, a: 0.12, emis: 0.4, drag: 3, grav: 0 });
   };
@@ -358,7 +368,7 @@ export function signature(ctx, K, E) {
 // ---------------------------------------------------------------- helpers
 // Translucent jittering copies of the posed body.
 function makeGhosts(ctx, B, n, c) {
-  const snap = snapshot(B.root, 5000); if (!snap) return null;
+  const snap = snapshot(B.root, 5000, B.figure); if (!snap) return null;
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(snap.pos, 3));
   const o = B.chest(); g.translate(-o[0], -o[1], -o[2]); g.computeVertexNormals();
   const list = [];
@@ -375,6 +385,7 @@ function makeGhosts(ctx, B, n, c) {
         ${OUT_GLSL}
         void main(){ float s = 0.6+0.4*sin(vY*160.0+uT*40.0); gl_FragColor = vec4(fxAdd(uC*(0.06+vF*vF*0.8)*s*uA*uExposure), 0.0); }`,
     });
+    ctx.exposure.bind(m);
     const mesh = new THREE.Mesh(g, m); mesh.frustumCulled = false; mesh.renderOrder = 28; mesh.userData.fx = true; ctx.group.add(mesh); list.push(mesh);
   }
   let tick = -1; const R = makeRng(9);
@@ -394,7 +405,7 @@ function makeGhosts(ctx, B, n, c) {
 
 // Break the posed body into tumbling shards with glowing edges.
 function shatterBody(ctx, B, C, o) {
-  const R = ctx.rng; let snap = snapshot(B.root, 24000);
+  const R = ctx.rng; let snap = snapshot(B.root, 12000, B.figure);
   if (!snap) snap = proxyBody(B);
   const P = snap.pos, cell = 0.11 / clamp(ctx.qd, 0.6, 1.2), cells = new Map();
   // jittered cell assignment gives irregular fracture lines
@@ -479,6 +490,7 @@ function makeShell(ctx, c, c2) {
         gl_FragColor = vec4(fxAdd(col*uI*uExposure), 0.0);
       }`,
   });
+  ctx.exposure.bind(m);
   const mesh = new THREE.Mesh(new THREE.SphereGeometry(1, 48, 24), m); mesh.visible = false; mesh.renderOrder = 26; mesh.frustumCulled = false; mesh.userData.fx = true; ctx.group.add(mesh);
   return { set(p, r, I, t) { mesh.visible = true; mesh.position.set(p[0], p[1], p[2]); mesh.scale.setScalar(Math.max(r, 0.01)); U.uI.value = I; U.uT.value = t; }, dispose() { mesh.removeFromParent(); mesh.geometry.dispose(); m.dispose(); } };
 }

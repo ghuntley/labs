@@ -192,6 +192,7 @@ export function codeRain(ctx, o = {}) {
       if (o.attach ?? !!(o.pos || o.parent)) (o.parent || ctx.group).add(object);
     }
   }
+  if (mode !== 'texture') ctx.exposure?.bind(material);
   object.name = 'fx:code';
   apply();
   let acc = 1;

@@ -25,7 +25,11 @@ class HeightField {
   }
 }
 
-const HF = 'uniform sampler2D uH; uniform vec4 uHB; float ground(vec2 p){ vec2 uv=(p-uHB.xy)/uHB.z; if(uv.x<0.0||uv.y<0.0||uv.x>1.0||uv.y>1.0) return -1e4; return texture2D(uH,uv).r; }\n';
+const HF = `uniform sampler2D uH; uniform vec4 uHB; uniform vec4 uShA[4]; uniform vec4 uShB[4];
+float ground(vec2 p){ vec2 uv=(p-uHB.xy)/uHB.z; float g = (uv.x<0.0||uv.y<0.0||uv.x>1.0||uv.y>1.0) ? -1e4 : texture2D(uH,uv).r;
+  // moving shelters such as vehicles: A = centre xz, cos, sin; B = half extents, roof height
+  for (int i = 0; i < 4; i++) { vec4 A = uShA[i], B = uShB[i]; if (B.w < 0.5) break; vec2 d = p - A.xy; vec2 l = vec2(d.x * A.z - d.y * A.w, d.x * A.w + d.y * A.z); if (abs(l.x) < B.x && abs(l.y) < B.y) g = max(g, B.z); }
+  return g; }\n`;
 
 const RAIN_VS = /* glsl */`
 attribute vec4 iSeed;
@@ -53,7 +57,7 @@ void main() {
   float back = 0.6 + 2.5 * pow(max(dot(-toC, ld), 0.0), 6.0);
   float sb = 0.5 + 1.5 * pow(max(dot(-toC, uSunDir), 0.0), 4.0);
   vec3 L = (uSkyCol * 1.2 + uSunCol * 0.35 * sb) + lc * back * 1.5;
-  vCol = vec4(uCol * L * 1.5 + uCol * 0.05 * uExposure, a);
+  vCol = vec4(uCol * min(L * 1.3, vec3(1.2) * uExposure) + uCol * 0.04 * uExposure, a);
   vQ = position.xy; vec4 mv = viewMatrix * vec4(wp, 1.0); vZ = -mv.z;
   gl_Position = a > 0.002 ? projectionMatrix * mv : vec4(2.0, 2.0, 2.0, 1.0);
 }`;
@@ -81,12 +85,12 @@ void main() {
   float g = ground(xz);
   bool ripple = iSeed.y > 0.45;
   vec3 c = vec3(xz.x, g + 0.015, xz.y); vec3 wp; float s;
-  if (ripple) { s = 0.04 + u * 0.22; wp = c + vec3(position.x, 0.0, position.y) * s; }
+  if (ripple) { s = 0.03 + u * 0.12; wp = c + vec3(position.x, 0.0, position.y) * s; }
   else { s = 0.05 + 0.03 * iSeed.z; vec3 right = vec3(viewMatrix[0][0], 0.0, viewMatrix[2][0]); wp = c + normalize(right + 1e-5) * position.x * s * 1.3 + vec3(0.0, (position.y * 0.5 + 0.5) * s * 1.4, 0.0); u = u * 2.2; }
   vec3 ld; vec3 lc = fxLocal(c, ld);
   float dist = length(cameraPosition - c);
   float a = uP.z * step(u, 1.0) * step(-9e3, g) * (1.0 - smoothstep(S * 0.3, S * 0.5, length(r * S)));
-  vCol = vec4(uCol * (uSkyCol * 1.6 + uSunCol * 0.5 + lc * 2.0) + uCol * 0.05 * uExposure, a);
+  vCol = vec4(uCol * min(uSkyCol * 1.4 + uSunCol * 0.4 + lc * 1.5, vec3(1.0) * uExposure) + uCol * 0.04 * uExposure, a);
   vQ = vec3(position.xy, ripple ? u : -u - 0.001);
   gl_Position = a > 0.002 ? projectionMatrix * viewMatrix * vec4(wp, 1.0) : vec4(2.0, 2.0, 2.0, 1.0);
 }`;
@@ -95,7 +99,7 @@ varying vec4 vCol; varying vec3 vQ;
 ${OUT_GLSL}
 void main() {
   float a;
-  if (vQ.z >= 0.0) { float r = length(vQ.xy), u = vQ.z; float r1 = (r - 0.8) * 9.0, r2 = (r - 0.5) * 10.0; a = (exp(-r1 * r1) + 0.5 * exp(-r2 * r2)) * (1.0 - u) * 0.5; }
+  if (vQ.z >= 0.0) { float r = length(vQ.xy), u = vQ.z; float r1 = (r - 0.8) * 9.0, r2 = (r - 0.5) * 10.0; a = (exp(-r1 * r1) + 0.5 * exp(-r2 * r2)) * (1.0 - u) * 0.3; }
   else { float u = -vQ.z; vec2 q = vec2(vQ.x, vQ.y * 0.5 + 0.5); a = 0.0;
     for (int i = 0; i < 5; i++) { float f = float(i) / 4.0 - 0.5; vec2 d = vec2(f * 1.6 * (0.3 + u), (1.0 - abs(f)) * 3.2 * u - 3.6 * u * u + 0.1); a += smoothstep(0.16, 0.03, length((q - d) * vec2(1.0, 1.3))); }
     a = min(a, 1.0) * (1.0 - u); }
@@ -115,7 +119,7 @@ export function rainField(ctx, o) {
   const vol = box[0] * box[1] * box[2], ref = o.extent * o.extent * o.extent * 0.7;
   const n = Math.round(clamp(o.count * (follow ? 1 : clamp(vol / ref, 0.05, 1.5)) * ctx.qp * (o.density ?? 1), 50, 16000));
   const hf = new HeightField(ctx, ctx.detail >= 2 ? 48 : 24, follow ? Math.max(box[0], box[2]) * 1.5 : Math.max(box[0], box[2], 4));
-  const U = { ...shared(ctx), uPx: ctx.uPx, uH: { value: hf.tex }, uHB: hf.u, uC: { value: new THREE.Vector3() }, uBox: { value: new THREE.Vector3(...box) }, uVel: { value: new THREE.Vector3(0, -10, 0) }, uT: { value: 0 }, uP: { value: new THREE.Vector4(0.006, 0.045, 1, 1) }, uCol: { value: new THREE.Vector3(0.8, 0.9, 1) }, uFollow: { value: follow ? 1 : 0 } };
+  const U = { ...shared(ctx), uPx: ctx.uPx, uH: { value: hf.tex }, uHB: hf.u, uC: { value: new THREE.Vector3() }, uBox: { value: new THREE.Vector3(...box) }, uVel: { value: new THREE.Vector3(0, -10, 0) }, uT: { value: 0 }, uP: { value: new THREE.Vector4(0.006, 0.045, 1, 1) }, uCol: { value: new THREE.Vector3(0.8, 0.9, 1) }, uFollow: { value: follow ? 1 : 0 }, uShA: { value: [0, 1, 2, 3].map(() => new THREE.Vector4(0, 0, 1, 0)) }, uShB: { value: [0, 1, 2, 3].map(() => new THREE.Vector4(0, 0, 0, 0)) } };
   const rain = seedBatch(ctx, n, new THREE.ShaderMaterial({ ...PREMUL, side: THREE.DoubleSide, uniforms: U, vertexShader: RAIN_VS, fragmentShader: RAIN_FS }), 29, 3);
   rain.mesh.name = 'fx:rain';
   const ns = o.splashes === false ? 0 : Math.round(o.splashCount * ctx.qp * (follow ? 1 : clamp(box[0] * box[2] / 300, 0.1, 1)));
@@ -124,7 +128,8 @@ export function rainField(ctx, o) {
   let first = true;
   return {
     object: obj, U,
-    update(dt, c, vel, k, col) {
+    update(dt, c, vel, k, col, shelters) {
+      for (let i = 0; i < 4; i++) { const s = shelters?.[i]; if (s) { U.uShA.value[i].set(s.x, s.z, Math.cos(s.yaw), Math.sin(s.yaw)); U.uShB.value[i].set(s.hx, s.hz, s.top, 1); } else U.uShB.value[i].w = 0; }
       const ctr = follow ? [c[0] + ctx.camFwd[0] * box[0] * 0.25, c[1] + box[1] * 0.15, c[2] + ctx.camFwd[2] * box[2] * 0.25] : c;
       if (follow || first) { hf.update(follow ? c : ctr, first, o.floorY); first = false; }
       U.uC.value.set(ctr[0], ctr[1], ctr[2]); U.uVel.value.set(vel[0], vel[1], vel[2]); U.uT.value = (U.uT.value + dt) % 3600;

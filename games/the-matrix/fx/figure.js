@@ -43,33 +43,80 @@ export class BodyRef {
   get root() { return this.figure?.root || this.obj; }
 }
 
-// Bake the currently posed meshes under root into world-space triangles (decimated to about `max` triangles).
-export function snapshot(root, max = 6000) {
+// Bake the currently posed meshes under root into world-space triangles, simplified to about `max` triangles.
+// `fig` optionally supplies the skin tone and coarser index sets.
+export function snapshot(root, max = 6000, fig = null) {
   if (!root) return null;
   root.updateMatrixWorld(true);
+  const coarse = new Map();
+  for (const l of [fig?.headPart, ...(Array.isArray(fig?.lods) ? fig.lods : [])]) if (l?.geo && Array.isArray(l.idx) && l.idx.length) coarse.set(l.geo, l.idx);
   const meshes = []; let total = 0;
   root.traverse(o => {
     if (!o.isMesh || o.isInstancedMesh || !o.geometry?.attributes?.position || o.userData.fx === true) return;
-    for (let q = o; q && q !== root; q = q.parent) if (!q.visible) return;
+    for (let q = o; q && q !== root; q = q.parent) if (!q.visible && !(q.userData.hidden && !q.userData.glasses && !q.userData.fxHide)) return;
     const m = Array.isArray(o.material) ? o.material[0] : o.material; if (!m || m.visible === false || (m.transparent && m.opacity < 0.3) || m.colorWrite === false) return;
-    const n = (o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count) / 3; if (n < 2) return;
-    meshes.push([o, n, m]); total += n;
+    if (fig && /^(mouth|eyes|teeth|tongue)$/.test(o.name)) return;
+    const g = o.geometry, n = Math.min(g.drawRange.count, g.index ? g.index.count : g.attributes.position.count) / 3 | 0; if (n < 2) return;
+    meshes.push({ o, n, m, I: g.index }); total += n;
   });
   if (!total) return null;
-  const out = { pos: [], col: [], n: 0 };
-  const v = new THREE.Vector3();
-  for (const [o, n, m] of meshes) {
-    const g = o.geometry, P = g.attributes.position, I = g.index, step = Math.max(1, Math.floor(total / max));
+  if (total > max) for (const M of meshes) { const L = coarse.get(M.o.geometry); if (!L) continue; for (const ix of L) if (ix?.isBufferAttribute && ix.count < M.I.count && total > max) { total -= M.n - ix.count / 3; M.I = ix; M.n = ix.count / 3 | 0; } }
+
+  const v = new THREE.Vector3(), parts = []; let area = 0;
+  for (const M of meshes) {
+    const { o, n, m, I } = M, g = o.geometry, P = g.attributes.position;
     if (n < total * 0.01 && meshes.length > 6) continue;
-    const c = m.color ? [m.color.r, m.color.g, m.color.b] : [0.5, 0.5, 0.5]; if (m.map && c[0] + c[1] + c[2] > 2.5) c.fill(0.25);
-    if (o.isSkinnedMesh) o.skeleton?.update();
-    const cache = new Map();
-    const get = i => { let r = cache.get(i); if (r) return r; if (o.isSkinnedMesh || g.morphAttributes?.position) o.getVertexPosition(i, v); else v.fromBufferAttribute(P, i); v.applyMatrix4(o.matrixWorld); r = [v.x, v.y, v.z]; cache.set(i, r); return r; };
-    for (let t = 0; t < n; t += step) {
-      for (let k = 0; k < 3; k++) { const p = get(I ? I.getX(t * 3 + k) : t * 3 + k); out.pos.push(p[0], p[1], p[2]); }
-      out.col.push(c[0], c[1], c[2]); out.n++;
+    const src = fig?.tone?.isColor && o === fig.headMesh ? fig.tone : m.color;
+    const c = src ? [src.r, src.g, src.b] : [0.5, 0.5, 0.5]; if (m.map && c[0] + c[1] + c[2] > 2.5) c.fill(0.25);
+    const A = g.attributes, vc = A.color && m.vertexColors ? A.color : A.aCol && A.aCol.itemSize >= 3 ? A.aCol : null, gam = vc && A.aCol2 ? 2.2 : 1, mulc = vc && vc === A.color;
+    const skinned = o.isSkinnedMesh || g.morphAttributes?.position;
+    const map = new Int32Array(P.count).fill(-1), pos = [], col = [], idx = new Int32Array(n * 3), s0 = I === g.index ? g.drawRange.start : 0;
+    let nv = 0;
+    for (let k = 0; k < n * 3; k++) {
+      const i = I ? I.getX(s0 + k) : s0 + k; let j = map[i];
+      if (j < 0) {
+        j = map[i] = nv++;
+        if (skinned) o.getVertexPosition(i, v); else v.fromBufferAttribute(P, i);
+        v.applyMatrix4(o.matrixWorld); pos.push(v.x, v.y, v.z);
+        if (vc) col.push(vc.getX(i) ** gam * (mulc ? c[0] : 1), vc.getY(i) ** gam * (mulc ? c[1] : 1), vc.getZ(i) ** gam * (mulc ? c[2] : 1));
+      }
+      idx[k] = j;
+    }
+    for (let t = 0; t < n; t++) {
+      const a = idx[t * 3] * 3, b = idx[t * 3 + 1] * 3, d = idx[t * 3 + 2] * 3;
+      const ux = pos[b] - pos[a], uy = pos[b + 1] - pos[a + 1], uz = pos[b + 2] - pos[a + 2], wx = pos[d] - pos[a], wy = pos[d + 1] - pos[a + 1], wz = pos[d + 2] - pos[a + 2];
+      area += 0.5 * Math.hypot(uy * wz - uz * wy, uz * wx - ux * wz, ux * wy - uy * wx);
+    }
+    parts.push({ pos, col: vc ? col : null, c, idx, n, nv });
+  }
+
+  // Merge vertices that share a grid cell, which keeps the surface closed.
+  const cell = total > max * 1.3 ? Math.sqrt((2 * area) / max) * 0.9 : 0;
+  const out = { pos: [], col: [], n: 0, step: 1 };
+  for (const { pos, col, c, idx, n, nv } of parts) {
+    let P = pos, C = col, map = null;
+    if (cell > 0 && n > 200) {
+      const cells = new Map(), acc = [], cnt = []; map = new Int32Array(nv); P = []; C = col ? [] : null;
+      for (let i = 0; i < nv; i++) {
+        const x = pos[i * 3], y = pos[i * 3 + 1], z = pos[i * 3 + 2];
+        const key = ((Math.floor(x / cell) & 4095) * 4096 + (Math.floor(y / cell) & 4095)) * 4096 + (Math.floor(z / cell) & 4095);
+        let j = cells.get(key); if (j === undefined) { j = cnt.length; cells.set(key, j); cnt.push(0); acc.push(0, 0, 0); if (C) C.push(col[i * 3], col[i * 3 + 1], col[i * 3 + 2]); }
+        map[i] = j; cnt[j]++; acc[j * 3] += x; acc[j * 3 + 1] += y; acc[j * 3 + 2] += z;
+      }
+      for (let j = 0; j < cnt.length; j++) P.push(acc[j * 3] / cnt[j], acc[j * 3 + 1] / cnt[j], acc[j * 3 + 2] / cnt[j]);
+    }
+    const seen = map ? new Set() : null, N = P.length / 3;
+    for (let t = 0; t < n; t++) {
+      let a = idx[t * 3], b = idx[t * 3 + 1], d = idx[t * 3 + 2];
+      if (map) {
+        a = map[a]; b = map[b]; d = map[d]; if (a === b || b === d || a === d) continue;
+        const lo = Math.min(a, b, d), hi = Math.max(a, b, d), key = (lo * N + (a + b + d - lo - hi)) * N + hi;
+        if (seen.has(key)) continue; seen.add(key);
+      }
+      out.pos.push(P[a * 3], P[a * 3 + 1], P[a * 3 + 2], P[b * 3], P[b * 3 + 1], P[b * 3 + 2], P[d * 3], P[d * 3 + 1], P[d * 3 + 2]);
+      if (C) out.col.push(C[a * 3], C[a * 3 + 1], C[a * 3 + 2]); else out.col.push(c[0], c[1], c[2]);
+      out.n++;
     }
   }
-  out.step = Math.max(1, Math.floor(total / max));
   return out.n ? out : null;
 }

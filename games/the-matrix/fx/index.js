@@ -5,6 +5,8 @@ import { makeRng, vec, unit, color, clamp, sub, dist, add, surfaceOf, hashStr, S
 import { Collide } from './collide.js';
 import { SceneGrab } from './grab.js';
 import { Lighting } from './light.js';
+import { loadGrade } from './grade.js';
+import { Exposure } from './exposure.js';
 import { loadTextures } from './textures.js';
 import { Volumes, Sprites } from './particles.js';
 import { Distortion } from './distort.js';
@@ -34,9 +36,9 @@ const NO_POS = new Set(['glitch', 'flash', 'jack_in', 'jack_out', 'emp', 'lightn
 const ALIAS = { smoke: 'smoke_puff', steam: 'steam_puff', explode: 'explosion', glass: 'glass_shatter', shatter: 'glass_shatter', spark: 'sparks', muzzle_flash: 'muzzle', casing: 'shell', zap: 'electric', shock: 'electric', morph: 'agent_morph', teleport: 'jack_in', crack: 'ground_crack', wave: 'shockwave', rings: 'sound_rings', boom: 'sonic_boom', dejavu: 'glitch', bullet_impact: 'impact', heavy: 'hit_heavy', land: 'land_dust', step: 'footstep' };
 
 export async function createFx(R) {
-  const group = new THREE.Group(); group.name = 'fx'; R.scene.add(group);
+  const group = new THREE.Group(); group.name = 'fx'; group.userData.character = false; group.userData.noGI = true; R.scene.add(group);
   const q = R.q || {};
-  const tex = await loadTextures(R);
+  const [tex, grade] = await Promise.all([loadTextures(R), loadGrade(R)]);
   const ctx = {
     R, group, tex, rng: makeRng(1999), col: new Collide(), grab: new SceneGrab(R), light: new Lighting(R),
     qp: q.particles ?? 1, qd: q.debris ?? 1, detail: q.detail ?? 3,
@@ -45,8 +47,9 @@ export async function createFx(R) {
     uTime: { value: 0 }, uPx: { value: 0.001 }, uAspect: { value: 16 / 9 }, uMotion: { value: 1 }, uGlint: { value: new THREE.Vector3(1, 1, 1) },
     reflMats: new Set(), tasks: [], tracked: new Set(), freezeBudget: 6, building: false, setRoot: null, stashed: new Map(),
   };
-  ctx.light.skip = group;
+  ctx.light.skip = group; ctx.light.col = ctx.col; ctx.light.grade = grade;
   ctx.grab.allowDepth = ctx.detail >= 1; ctx.grab.allowColor = ctx.detail >= 1;
+  ctx.exposure = new Exposure(ctx); ctx.light.meter = ctx.exposure;
   const cap = (n, k, min) => Math.max(min, Math.round(n * clamp(k, 0.25, 1.5)));
   ctx.on = k => TUNE.enable[k] !== false;
   ctx.reflective = (m, k) => reflective(ctx, m, k);
@@ -54,6 +57,7 @@ export async function createFx(R) {
   // ------------------------------------------------------------ context helpers
   const view = () => (typeof window !== 'undefined' && window.__MX__?.V?.R === R ? window.__MX__.V : null);
   const game = () => ctx.g || view()?.g || null;
+  ctx.game = game;
   ctx.floorAt = (x, y, z) => ctx.col.ground(x, y, z, 0.05);
   ctx.floorOr = p => { const f = ctx.col.ground(p[0], p[1], p[2], 0.3); return isFinite(f) ? f : p[1]; };
   ctx.camDist = p => dist(p, ctx.camPos);
@@ -138,6 +142,19 @@ export async function createFx(R) {
   };
   const wear = new Map();
   ctx.blast = (p, r, f) => { ctx.debris.blast(p, r, f); ctx.phys.blast(p, r, f); for (const h of ctx.tracked) h.blast?.(p, r, f); };
+  // Boxes rain stays out of: explicit `shelter` entries plus nearby vehicles.
+  ctx.shelters = list => {
+    const out = [], g = game();
+    const fromProp = p => { if (p?.pos && p.size) out.push({ x: p.pos[0], z: p.pos[2], yaw: p.rot?.[1] ?? p.yaw ?? 0, hx: p.size[0] / 2, hz: p.size[2] / 2, top: p.pos[1] + p.size[1] }); };
+    if (list === false) return out;
+    for (const s of Array.isArray(list) ? (typeof list[0] === 'number' ? [list] : list) : list ? [list] : []) {
+      if (typeof s === 'string') fromProp(g?.props?.get(s));
+      else if (Array.isArray(s)) out.push({ x: s[0], z: s[2], yaw: s[6] || 0, hx: s[3] / 2, hz: s[5] / 2, top: s[1] + s[4] / 2 });
+      else fromProp(s);
+    }
+    if (g?.props) for (const p of g.props.values()) if (out.length < 4 && p.visible && !p.broken && !p.col && /^(car|truck|van|bus|vehicle|limo|taxi)$/.test(p.kind) && dist(p.pos, ctx.camPos) < 30) fromProp(p);
+    return out;
+  };
   // Liquid surface at or just below a point.
   ctx.liquidAt = p => { for (const h of ctx.tracked) if (h.isSurface && h.kind === 'liquid' && h.contains(p, 3)) { const y = h.world(0, 0, 0)[1]; if (y <= p[1] + 0.3) return { y, s: h }; } return null; };
   ctx.rippleSurfaces = (p, k, o) => { if (o?.noSurface) return true; for (const h of ctx.tracked) if (h.isSurface && h.kind !== 'rubber' && h.kind !== 'facade' && h.contains(p)) { h.ripple(p, { strength: k }); return true; } return false; };
@@ -259,8 +276,8 @@ export async function createFx(R) {
     while (deferred.length) { const [id, o] = deferred.shift(); const p = vec(o.pos); if (p && ctx.destr.recentlyShattered(p)) continue; spawn(id, o); }
 
     ctx.spr.begin(); ctx.dist.begin(); ctx.rib.begin();
-    ctx.light.update(dt, rdt, ctx.cam);
-    if (ctx.frame % 30 === 1) { for (const m of ctx.reflMats) syncRefl(ctx, m); const L = ctx.light, e = L.exposure; ctx.uGlint.value.set((L.sky[0] + L.sun[0]) * e + 0.1, (L.sky[1] + L.sun[1]) * e + 0.1, (L.sky[2] + L.sun[2]) * e + 0.1); }
+    ctx.exposure.update(rdt); ctx.light.update(dt, rdt, ctx.cam);
+    if (ctx.frame % 30 === 1 || (ctx.reflDirty && ctx.light.warm <= 0)) { ctx.reflDirty = false; for (const m of ctx.reflMats) syncRefl(ctx, m); const L = ctx.light, e = L.exposure; ctx.uGlint.value.set(L.sky[0] + L.sun[0] + 0.1 * e, L.sky[1] + L.sun[1] + 0.1 * e, L.sky[2] + L.sun[2] + 0.1 * e); }
 
     ctx.rain = 0;
     for (const em of live) {
@@ -309,12 +326,12 @@ export async function createFx(R) {
     else { (h.parked || []).forEach(n => group.add(n)); h.parked = null; }
     if (!em) return;
     if (on) { live.delete(em); for (const L of em.lights || []) { const i = ctx.light.held.indexOf(L); if (i >= 0) ctx.light.held.splice(i, 1); ctx.light.dropHandle(L); } }
-    else { live.add(em); for (const L of em.lights || []) ctx.light.held.push(L); }
+    else { live.add(em); for (const L of em.lights || []) if (!L.dead) { ctx.light.held.push(L); ctx.light.attach(L); } }
   }
   function leaveSet(next) {
     const root = ctx.setRoot, mine = [...ctx.tracked].filter(h => h.persist);
     // With set caching a root taken off the scene may come back, so its effects are parked beside it.
-    const keep = !!(root && !root.parent && R.stashSet && mine.length);
+    const keep = !!(root && !root.parent && R.stashSet && mine.length && !gone.has(root));
     if (keep) {
       for (const h of mine) { ctx.tracked.delete(h); park(h, true); }
       ctx.stashed.set(root, new Set(mine));
@@ -324,7 +341,13 @@ export async function createFx(R) {
     ctx.destr.clear(true); ctx.decals.clear(true); ctx.phys.clear();
     const back = next && ctx.stashed.get(next);
     if (back) { ctx.stashed.delete(next); for (const h of back) if (!h.dead) { ctx.tracked.add(h); park(h, false); } }
+    // The renderer tells us when a set is released for good.
+    if (next && R.onDispose && !watched.has(next)) {
+      watched.add(next);
+      R.onDispose(() => { gone.add(next); const s = ctx.stashed.get(next); if (s) { ctx.stashed.delete(next); s.forEach(drop); } });
+    }
   }
+  const gone = new WeakSet(), watched = new WeakSet();
 
   const F = {
     group, world: null, tune: TUNE, ctx,
@@ -334,7 +357,7 @@ export async function createFx(R) {
       if (!R.renderer?.compile || ctx.warm || ctx.detail < 1) return; ctx.warm = true;
       try {
         const hidden = []; group.traverse(o => { if (o.isMesh && !o.visible) { hidden.push(o); o.visible = true; } });
-        const par = R.renderer.extensions?.has?.('KHR_parallel_shader_compile'); const p = par && R.renderer.compileAsync ? R.renderer.compileAsync(group, R.camera, R.scene) : R.renderer.compile(group, R.camera, R.scene);
+        const par = R.renderer.extensions?.has?.('KHR_parallel_shader_compile'); const p = R.precompile ? R.precompile(group) : par && R.renderer.compileAsync ? R.renderer.compileAsync(group, R.camera, R.scene) : R.renderer.compile(group, R.camera, R.scene);
         hidden.forEach(o => (o.visible = false)); await p;
       } catch (e) { /* best effort */ }
     },
@@ -347,7 +370,7 @@ export async function createFx(R) {
       ctx.wind = Array.isArray(w) ? [w[0] || 0, w.length > 2 ? w[1] || 0 : 0, (w.length > 2 ? w[2] : w[1]) || 0] : typeof w === 'number' ? [w, 0, w * 0.3] : w && typeof w === 'object' ? (w.dir ? w.dir.map(v => v * (w.speed ?? w.strength ?? 1)) : [w.x || 0, w.y || 0, w.z || 0]) : [0, 0, 0];
       if (ctx.wind.length === 2) ctx.wind = [ctx.wind[0], 0, ctx.wind[1]];
       ctx.baseWet = ctx.wet = +(env.wet ?? env.wetness ?? 0) || 0;
-      ctx.light.setWorld(def); ctx.light.look = game()?.lookId || def?.look || 'neutral';
+      ctx.light.setWorld(def); ctx.exposure.reset(); ctx.reflDirty = true; ctx.light.look = game()?.lookId || def?.look || 'neutral';
       ctx.rng.seed(hashStr(String(def?.id || 'world')) ^ 1999); ctx.resets = 0;
       readCam(R.camera);
     },
@@ -382,7 +405,7 @@ export async function createFx(R) {
     },
     dispose() {
       clearTransient(); for (const h of [...ctx.tracked]) drop(h); for (const s of ctx.stashed.values()) s.forEach(drop); ctx.stashed.clear();
-      for (const em of [...live]) em.kill(); ctx.destr.clear(true); ctx.grab.release();
+      for (const em of [...live]) em.kill(); ctx.destr.clear(true); ctx.grab.release(); ctx.exposure.dispose();
       group.traverse(o => { if (o.isMesh) { o.geometry?.dispose(); o.material?.dispose?.(); } }); group.removeFromParent();
     },
   };
