@@ -203,14 +203,23 @@ export class SkyModel {
     let amb = [0, 1, 2].map(c => lerp(Esky[c], this.cloudAvg[c] * Math.PI, cover * cover * 0.5 + cover * 0.4));
     for (const s of others) amb = add3(amb, scale3(s.light, Math.max(0, s.dir[1]) * 0.5 * directK));
     const gain = TUNING.ambientGain * d.ambient;
-    amb = scale3(amb, A.empty ? d.ambient : lerp(gain, Math.min(gain, 1.1), block));
+    if (!A.empty) {
+      // Open up the shade: a floor tied to the sunlight, a little bounce from the surroundings, softer colour.
+      const alb0 = d.atmosphere.groundAlbedo, upK = 0.4 + 0.6 * Math.max(0, keyDir[1]);
+      amb = scale3(amb, lerp(TUNING.ambientGain, Math.min(TUNING.ambientGain, 1.1), block));
+      amb = add3(amb, scale3(mul3(sunE, alb0), TUNING.ambientBounce * upK));
+      const floorE = lum(sunE) * (d.fill ?? TUNING.ambientFloor) * upK, have = lum(amb);
+      if (have > 1e-6 && have < floorE) amb = scale3(amb, Math.min(4, floorE / have));
+      const l0 = lum(amb), sat = d.ambientSaturation ?? TUNING.ambientSaturation;
+      amb = scale3(amb.map(v => lerp(l0, v, sat)), d.ambient);
+    } else amb = scale3(amb, d.ambient);
     if (d.space) amb = add3(amb, scale3(d.spaceAmbient ? rgb(d.spaceAmbient) : [0.05, 0.055, 0.07], d.ambient));
     else if (A.empty) amb = add3(amb, scale3([0.03, 0.03, 0.035], d.ambient));
     if (this.night > 0 && !A.empty) amb = add3(amb, scale3([0.05, 0.07, 0.12], this.night * d.ambient * (d.nightFill ?? 1)));
 
     const alb = d.atmosphere.groundAlbedo;
     const Ein = add3(scale3(sunE, Math.max(0, keyDir[1])), amb);
-    const ground = d.space ? scale3(amb, 0.5) : mul3(Ein, alb).map((v, c) => v * 0.9 + amb[c] * 0.04);
+    const ground = d.space ? scale3(amb, 0.5) : mul3(Ein, alb).map((v, c) => Math.max(v * 0.9 + amb[c] * 0.04, A.empty ? 0 : amb[c] * 0.3));
     this.groundRad = scale3(ground, 1 / Math.PI);
     this.ambGain = A.empty ? 1 : gain;
 
@@ -219,7 +228,12 @@ export class SkyModel {
     const ext = A.empty ? 0 : (A.ray[1] + A.mieS[1] + A.mieA[1]) / 1000;   // per metre
     let density = F.density ?? (A.empty ? 0 : (ext * 2.2 + 0.00004) * (F.amount ?? 1) * TUNING.fogAerialGain);
     if (F.amount === 0 && F.density === undefined) density = 0;
-    let fogCol = [0, 1, 2].map(c => lerp(hor[c], this.cloudAvg[c] * 0.9 + hor[c] * 0.25, cover * 0.75));
+    // haze over land is bluer and a little darker than the horizon itself
+    const mid = this.clear([0.6, 0.35, 0.72].map(v => v / Math.hypot(0.6, 0.35, 0.72)));
+    const midAvg = [0, 1, 2].map(c => (mid[c] + zen[c] * 1.5) / 2);
+    const air = F.air ?? (A.empty ? 0 : 0.3 * smooth(0.05, 0.4, keyDir[1]));
+    const hl = lum(hor), ml = Math.max(lum(midAvg), 1e-6);
+    let fogCol = [0, 1, 2].map(c => lerp(lerp(hor[c], midAvg[c] * hl / ml * 0.75, air), this.cloudAvg[c] * 0.9 + hor[c] * 0.25, cover * 0.6));
     if (F.color) fogCol = rgb(F.color);
     const toSun = dirArr([keyDir[0], 0.08, keyDir[2]]);
     const fogSun = this.clear(toSun).map((v, c) => lerp(v, fogCol[c], cover * 0.7));
@@ -242,7 +256,7 @@ export class SkyModel {
       suns: [{ dir: sdir, ...k, sizeDeg: key.sizeDeg }, ...others.map(s => ({ dir: s.dir, ...split(scale3(s.light, directK)), sizeDeg: s.sizeDeg }))],
       sky: amb, ground, zenith: zen, horizon: hor,
       fog: { color: fogCol, sunColor: fogSun, density, heightM: F.heightM ?? 0, falloff: F.falloff ?? 1 / Math.max(150, Math.min(1500, A.p.mieHeightKm * 400)), anisotropy: F.anisotropy ?? 0.6, sunScatter: F.sunScatter ?? 1 },
-      exposure, ev: Math.log2(exposure), night: this.night, cloudCover: cover, cloudShadow: 1 - block,
+      exposure, ev: Math.log2(exposure), night: this.night, cloudCover: cover, sunThrough: 1 - block,
     };
     this.state.sh = shFromEquirect(this.environment({ width: 64 }));
     // make the SH agree with the reported ambient level

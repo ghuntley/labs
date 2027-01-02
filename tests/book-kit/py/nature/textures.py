@@ -19,21 +19,23 @@ T = {
     'turf':        dict(src='forrest_ground_01', sizeM=3.0, depthM=0.06, albedo=(0.11, 0.115, 0.05), keep=0.5, flat=0.6, surface='grass'),
     'forest_floor': dict(src='forest_leaves_02', sizeM=3.2, depthM=0.07, albedo=(0.10, 0.075, 0.04), keep=0.6, flat=0.6, surface='leaves'),
     'dirt_path':   dict(src='rocky_trail', sizeM=2.6, depthM=0.06, albedo=(0.20, 0.155, 0.11), keep=0.6, flat=0.6, surface='dirt'),
-    'rock_grey':   dict(src='rock_face_03', sizeM=4.5, depthM=0.25, albedo=(0.20, 0.185, 0.165), keep=0.4, flat=0.5, surface='rock'),
+    'rock_grey':   dict(src='rock_face_03', sizeM=4.5, depthM=0.25, albedo=(0.17, 0.165, 0.155), keep=0.3, flat=0.5, surface='rock'),
     'rock_mossy':  dict(src='mossy_rock', sizeM=4.0, depthM=0.2, albedo=(0.12, 0.125, 0.09), keep=0.8, flat=0.5, surface='rock'),
-    'rock_aerial': dict(src='aerial_rocks_02', sizeM=60, depthM=1.5, albedo=(0.17, 0.165, 0.14), keep=0.6, flat=0.4, surface='rock'),
+    'rock_aerial': dict(src='aerial_rocks_02', sizeM=60, depthM=1.5, albedo=(0.17, 0.165, 0.155), keep=0.4, flat=0.4, surface='rock'),
+    'ground_aerial': dict(src='aerial_grass_rock', sizeM=40, depthM=0.5, albedo=(0.1, 0.11, 0.05), keep=0.8, flat=0.3, surface='grass'),
+    'sand_aerial': dict(src='aerial_sand', sizeM=50, depthM=0.6, albedo=(0.32, 0.19, 0.11), keep=0.5, flat=0.3, surface='sand'),
     'gravel':      dict(src='rocks_ground_02', sizeM=2.4, depthM=0.08, albedo=(0.17, 0.155, 0.13), keep=0.6, flat=0.5, surface='gravel'),
     'snow':        dict(src='snow_02', sizeM=4.0, depthM=0.12, albedo=(0.78, 0.80, 0.84), keep=0.5, flat=0.6, surface='snow', rough=0.6),
     # desert
-    'sand_dune':   dict(tile='shift', src='Ground080', sizeM=4.0, depthM=0.05, albedo=(0.36, 0.19, 0.10), keep=0.2, flat=0.7, surface='sand', rough=0.9),
+    'sand_dune':   dict(src='gravelly_sand', sizeM=3.5, depthM=0.04, albedo=(0.36, 0.19, 0.10), keep=0.2, flat=0.7, surface='sand', rough=0.9),
     'soil_dry':    dict(src='dry_ground_rocks', sizeM=4.0, depthM=0.08, albedo=(0.30, 0.17, 0.10), keep=0.5, flat=0.6, surface='sand'),
-    'rock_layered': dict(tile='shift', src='cliff_side', sizeM=7.0, depthM=0.5, albedo=(0.30, 0.15, 0.085), keep=0.6, flat=0.4, surface='rock'),
+    'rock_layered': dict(tile='shift', src='cliff_side', sizeM=9.0, depthM=0.5, albedo=(0.30, 0.165, 0.10), keep=0.3, flat=0.4, surface='rock'),
     'rock_sandstone': dict(src='Rock029', sizeM=4.0, depthM=0.2, albedo=(0.28, 0.15, 0.09), keep=0.5, flat=0.5, surface='rock'),
     'scree':       dict(src='Ground108', sizeM=3.0, depthM=0.12, albedo=(0.25, 0.15, 0.10), keep=0.3, flat=0.6, surface='gravel'),
     # coast
-    'sand':        dict(tile='shift', src='Ground097', sizeM=4.0, depthM=0.04, albedo=(0.42, 0.36, 0.27), keep=0.4, flat=0.7, surface='sand', rough=0.85),
+    'sand':        dict(src='coast_sand_02', sizeM=5.0, depthM=0.04, albedo=(0.44, 0.37, 0.27), keep=0.4, flat=0.6, surface='sand', rough=0.9, bump=0.6),
     'shingle':     dict(src='coast_sand_01', sizeM=6.0, depthM=0.08, albedo=(0.26, 0.23, 0.19), keep=0.6, flat=0.6, surface='gravel'),
-    'rock_coastal': dict(tile='shift', src='Rock022', sizeM=8.0, depthM=0.6, albedo=(0.17, 0.16, 0.15), keep=0.5, flat=0.4, surface='rock'),
+    'rock_coastal': dict(src='Rock030', sizeM=9.0, depthM=0.6, albedo=(0.15, 0.14, 0.13), keep=0.5, flat=0.4, surface='rock'),
     'rock_dark':   dict(src='Rock028', sizeM=4.0, depthM=0.25, albedo=(0.14, 0.135, 0.125), keep=0.5, flat=0.5, surface='rock'),
     # bark
     'bark_oak':    dict(src='bark_willow_02', sizeM=1.6, depthM=0.04, albedo=(0.13, 0.11, 0.09), keep=0.7, flat=0.5, surface='wood'),
@@ -92,6 +94,7 @@ def process(id, spec=None, res=1024, root=None):
     if 'rough' in s:
         rough = np.clip(rough - rough.mean() + s['rough'], 0.05, 1)
     rough = np.clip(rough, s.get('minRough', 0.45), 1)
+    n = n * [s.get('bump', 1), s.get('bump', 1), 1]
     n = n / np.maximum(np.linalg.norm(n, axis=-1, keepdims=True), 1e-4)
     b = save(out_path(f'tex/{id}_a.webp', root), lin_to_srgb(col), 80)
     b += save(out_path(f'tex/{id}_n.webp', root), resize(np.dstack([n[..., 0] * .5 + .5, n[..., 1] * .5 + .5, rough]).astype(np.float32), s.get('nres', res)), 72)

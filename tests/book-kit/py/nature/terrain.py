@@ -187,7 +187,7 @@ def _stepped(d, w, X, Z, S, R, seed, o, wall=1.6):
     for i in range(L):
         H = th[i] * R * top
         own = N.fbm(X * 9 / S + i * 7.1, Z * 9 / S, seed + 40 + i, 4)
-        cliffy = r.uniform(0.55, 0.85) if i else r.uniform(0.3, 0.55)
+        cliffy = min(0.95, (r.uniform(0.55, 0.85) if i else r.uniform(0.3, 0.55)) + o.get('steep', 0.0))
         ramp_len = H * (1 - cliffy) * 1.5 + 1e-3          # ~34 degree apron
         face_len = H * cliffy * r.uniform(0.12, 0.3)
         dd = d - back - own * reach * 0.35 - gully * H * 0.9
@@ -277,7 +277,8 @@ def s_coast(X, Z, S, R, seed, o):
     ch = R * o.get('cliff_h', 0.16) * (0.6 + 0.8 * (N.fbm(X * 6 / S, Z * 6 / S, seed + 4, 3) + 0.5))
     dm = line * S                                                    # metres inland
     # beach profile
-    beach = np.where(dm > 0, dm * 0.07 + np.maximum(dm - 60, 0) * 0.12, dm * 0.045)
+    bw = o.get('beach_w', 60.0)
+    beach = np.where(dm > 0, dm * o.get('beach_s', 0.07) + np.maximum(dm - bw, 0) * 0.14, dm * 0.045 - np.maximum(-dm - 150, 0) * 0.05)
     beach = np.minimum(beach, ch)
     # cliff profile with a wave-cut notch
     rough = N.ridged(X * 60 / S, Z * 60 / S, seed + 8, 4)
@@ -294,7 +295,7 @@ def s_coast(X, Z, S, R, seed, o):
         rad = r.uniform(0.004, 0.011) * S; ht = R * r.uniform(0.06, 0.16)
         dd = np.hypot((x2 - cx) * r.uniform(0.7, 1.3), z2 - cz) / rad + (rough - 0.4) * 0.8
         h = np.maximum(h, (ht + 20) * smooth(1.5, 0.75, dd) ** 0.8 - 20 + (N.fbm(X / rad, Z / rad, k, 3)) * ht * 0.15)
-    return h, None, dict(drops=0.8, talus=62, water=0.0, keep_sea=True)
+    return h, None, dict(drops=o.get('drops', 0.8), strength=o.get('strength', 1.0), talus=62, water=0.0, keep_sea=True)
 
 
 def s_island(X, Z, S, R, seed, o):

@@ -50,30 +50,39 @@ vec3 nPush(vec3 root, float k) {
 `;
 
 // Leaf lighting: wrapped diffuse, light leaking through the canopy and forward-scattered transmission.
-// s.custom0: x translucency, y openness (1 on the outer shell), z visibility cap, w leak amount.
-export const LEAF_LIGHT = {
-  direct: /* glsl */`
-float NoL = dot(s.N, l.L);
-float open_ = s.custom0.y;
-float leak = l.shadow + (1.0 - l.shadow) * s.custom0.w * (0.08 + 0.3 * open_ * nSat(NoL * 0.5 + 0.6));
-vec3 lc = l.type == 0 ? l.unshadowed * min(max(leak, l.shadow), s.custom0.z) : l.color;
-float wrap = nSat((NoL + 0.5) / 1.5);
-diffuse += s.albedo * lc * (wrap * wrap * 1.15) / 3.14159 * l.diffuse;
-float tr = s.custom0.x;
-if (tr > 0.0) {
-  float VoL = nSat(dot(s.V, -l.L));
-  float back = nSat(0.5 - NoL * 0.5);
-  float v2 = VoL * VoL;
-  vec3 tc = s.albedo * vec3(1.35, 1.4, 0.45);
-  diffuse += tc * lc * (tr * back * (0.35 + 2.2 * v2 * v2)) / 3.14159;
+// s.custom0: x translucency, y openness (1 on the outer shell), z sun visibility, w leak amount.
+export const LEAF_PARS = /* glsl */`
+vec3 nLeaf(KitSurface s, vec3 L, vec3 lc) {
+  float NoL = dot(s.N, L), wrap = nSat((NoL + 0.4) / 1.4);
+  vec3 o = s.albedo * (wrap * wrap * 1.1);
+  float tr = s.custom0.x;
+  if (tr > 0.0) {
+    float VoL = nSat(dot(s.V, -L)), v2 = VoL * VoL, back = nSat(0.5 - NoL * 0.5);
+    o += s.albedo * vec3(1.3, 1.35, 0.5) * (tr * back * (0.25 + 2.4 * v2 * v2));
+  }
+  return o * lc * 0.31831;
 }
+float nLeak(KitSurface s, vec3 L) {
+#ifdef KIT_HOST
+return 0.0;
+#endif
+return s.custom0.w * (0.05 + 0.25 * s.custom0.y * nSat(dot(s.N, L) * 0.5 + 0.6)); }
+`;
+export const LEAF_LIGHT = {
+  // The leaked share is added in `indirect`, because fully shadowed lights never reach `direct`.
+  direct: /* glsl */`
+if (l.type == KIT_SUN) {
+  float lk = nLeak(s, l.L);
+  diffuse += nLeaf(s, l.L, l.color * ((1.0 - lk) * s.custom0.z));
+} else diffuse += nLeaf(s, l.L, l.color * l.diffuse);
 vec3 H = normalize(s.V + l.L); float nh = nSat(dot(s.N, H)); float a = max(s.rough * s.rough, 0.1);
-specular += l.color * min(kitD_GGX(nh, a), 8.0) * 0.25 * nSat(NoL) * 0.04 * s.specular * (1.0 + 4.0 * pow(1.0 - nSat(dot(s.V, H)), 5.0));
+specular += l.color * s.custom0.z * min(kitD_GGX(nh, a), 8.0) * 0.25 * nSat(dot(s.N, l.L)) * 0.04 * s.specular * (1.0 + 4.0 * pow(1.0 - nSat(dot(s.V, H)), 5.0));
 `,
   indirect: /* glsl */`
+if (s.custom0.w > 0.0) diffuse += nLeaf(s, kitSunDir(), kitSunColor() * (nLeak(s, kitSunDir()) * s.custom0.z));
 vec3 E = mix(i.E, kitIrradiance(s.P, vec3(0.0, 1.0, 0.0)), 0.35);
-diffuse += s.albedo * E * (i.ao / 3.14159) * 1.15;
-diffuse += s.albedo * vec3(1.2, 1.3, 0.6) * kitIrradiance(s.P, -s.N) * (s.custom0.x * 0.35 * i.ao / 3.14159);
+diffuse += s.albedo * E * (i.ao * 0.31831);
+diffuse += s.albedo * vec3(1.2, 1.3, 0.6) * kitIrradiance(s.P, -s.N) * (s.custom0.x * 0.35 * i.ao * 0.31831);
 vec3 F = kitEnvBRDF(vec3(0.04), s.rough, nSat(dot(s.N, s.V)));
 specular += i.radiance * F * i.specOcc * s.specular * 0.35;
 `,

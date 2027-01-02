@@ -82,11 +82,11 @@ export function weatherField(seed = 1) {
     const det = equalize(fbmField(n, 12, 4, s + 5, 0.6));
     const N = perlin2(s + 6), W = fbmField(n, 3, 4, s + 7), W2 = fbmField(n, 3, 4, s + 9), cir = new Float32Array(n * n), env = equalize(fbmField(n, 3, 5, s + 8));
     for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
-      const i = y * n + x, u = x / n + W2[i] * 0.03, v = y / n + W[i] * 0.04; let acc = 0, amp = 1;
-      for (let o = 0; o < 5; o++) { const px = 3 << o, py = Math.min(128, 12 << o); acc += N(u * px + o * 3.1, v * py, px, py) * amp; amp *= 0.6; }
+      const i = y * n + x, u = x / n + W2[i] * 0.06, v = y / n + W[i] * 0.08; let acc = 0, amp = 1;
+      for (let o = 0; o < 5; o++) { const px = 4 << o, py = Math.min(128, 10 << o); acc += (0.5 - Math.abs(N(u * px + o * 3.1, v * py, px, py)) * 1.6) * amp; amp *= 0.65; }
       cir[i] = acc;
     }
-    const c = equalize(cir).map((v, i) => clamp(v * 0.55 + env[i] * 0.6 - 0.1));
+    const c = equalize(cir).map((v, i) => clamp(v * 0.6 + env[i] * 0.6 - 0.15));
     return { n, cov, typ, det, cir: c, tex: shared(dataTex(pack4([cov, typ, det, c]), n, n, { repeat: true, mips: true })) };
   });
 }

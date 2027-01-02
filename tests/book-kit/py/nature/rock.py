@@ -203,20 +203,136 @@ def generate(kind='boulder', seed=1, sub=6, **over):
     return P, F
 
 
+def close_shell(P, Nn, uv, I, depth=0.9, bend=0.3, seed=0, dome=0.5, body=0.3):
+    """Turns an open cliff scan facing +z into a free-standing solid. The scan is trimmed to a ragged
+    dome, its rim curls back to a mid plane and a mirrored copy closes the rear."""
+    from scipy import ndimage
+    r = np.random.default_rng(seed)
+    lo, hi = P.min(0), P.max(0); ext = hi - lo
+    n = 96
+    def cells(X): return np.clip(((X[:, :2] - lo[:2]) / ext[:2] * (n - 1)).astype(int), 0, n - 1)
+    T = P[I]
+    S = np.concatenate([P] + [T[:, 0] * a + T[:, 1] * b + T[:, 2] * (1 - a - b) for a, b in ((.33, .33), (.6, .2), (.2, .6), (.2, .2))])
+    g = cells(S); occ = np.zeros((n, n), bool); occ[g[:, 0], g[:, 1]] = True
+    occ = ndimage.binary_fill_holes(ndimage.binary_closing(np.pad(occ, 6), iterations=4))[6:-6, 6:-6]
+    # ragged dome outline
+    u, v = np.meshgrid(np.linspace(-1, 1, n), np.linspace(0, 1, n), indexing='ij')
+    nz = N.fbm(u * 2.5 + seed, v * 2.5, seed + 3, 4)
+    skew = r.uniform(-0.25, 0.25)
+    top = 1.02 - dome * np.abs(u - skew * v) ** 2.2 + nz * 0.35
+    side = 0.97 - 0.25 * v ** 1.5 + nz * 0.2
+    keep = occ & (v < top) & (np.abs(u) < side)
+    keep = ndimage.binary_opening(keep, iterations=2)
+    lab, k = ndimage.label(keep)
+    if k > 1: keep = lab == (np.bincount(lab.ravel())[1:].argmax() + 1)
+    gc = cells(T.mean(1)); I = I[keep[gc[:, 0], gc[:, 1]]]
+    used, inv = np.unique(I, return_inverse=True); P, Nn, uv, I = P[used], Nn[used], uv[used], inv.reshape(-1, 3)
+    pad = np.pad(keep, ((1, 1), (40, 1))); pad[:, :41] |= pad[:, 41:42] | pad[:, 48:49]   # the foot stays open
+    dist = ndimage.gaussian_filter(ndimage.distance_transform_edt(pad), 2.0)[1:-1, 40:-1] / n
+    d = ndimage.map_coordinates(dist, ((P[:, :2] - lo[:2]) / ext[:2] * (n - 1)).T, order=1, mode='nearest')
+    key = np.unique(np.round(P, 4), axis=0, return_inverse=True)[1].ravel()
+    E = key[np.concatenate([I[:, [0, 1]], I[:, [1, 2]], I[:, [2, 0]]])]; E.sort(1)
+    ue, cnt = np.unique(E, axis=0, return_counts=True)
+    rim = np.zeros(key.max() + 1, bool); rim[ue[cnt == 1].ravel()] = True
+    rimv = rim[key] & (d < 0.08)
+    if rimv.any():
+        db = cKDTree(P[rimv][:, :2]).query(P[:, :2])[0] / ext[:2].max()
+        d = np.minimum(d, db)
+    w = np.sqrt(smooth(0.0, bend, d))
+    back = np.percentile(P[:, 2], 5)
+    relief = np.maximum(P[:, 2] - back, 0)
+    body = min(ext[0], ext[1]) * body
+    Q = P.copy(); Q[:, 2] = (relief * (0.3 + 0.7 * w) + body) * w * depth
+    # wrap around a vertical axis so the flanks turn away
+    cx = (Q[:, 0].min() + Q[:, 0].max()) / 2; half = np.ptp(Q[:, 0]) / 2
+    R0 = half / 1.1
+    def wrap(X, V):
+        a = (X[:, 0] - cx) / half * 1.1; rr = R0 + X[:, 2]
+        out = np.stack([np.sin(a) * rr, X[:, 1], np.cos(a) * rr - R0], 1)
+        ca, sa = np.cos(a), np.sin(a)
+        return out, np.stack([V[:, 0] * ca + V[:, 2] * sa, V[:, 1], -V[:, 0] * sa + V[:, 2] * ca], 1)
+    def smooth_n(X):
+        fn = kitgeo.vertex_normals(X.astype(np.float32), I).astype(float)
+        acc = np.zeros((key.max() + 1, 3)); np.add.at(acc, key, fn); return nrm(acc[key])
+    fn = smooth_n(Q)
+    N2 = nrm(Nn * w[:, None] * 0.8 + fn * (1.2 - w)[:, None])
+    F, FN = wrap(Q, N2)
+    # rim vertices meet on the mid plane
+    F[:, 2] = Q[:, 2] * (1 - 0.35 * ((Q[:, 0] - cx) / half) ** 2)
+    out = nrm(np.stack([F[:, 0], (F[:, 1] - F[:, 1].min()) / max(np.ptp(F[:, 1]), 1e-3) * half * 0.8, np.zeros(len(F))], 1))
+    k = smooth(0.0, 0.6, w)[:, None]; FN = nrm(FN * k + out * (1 - k))
+    B = F.copy(); B[:, 2] = -F[:, 2] * 0.85
+    return np.concatenate([F, B]), np.concatenate([FN, FN * [1, 1, -1]]), np.concatenate([uv, uv]), np.concatenate([I, I[:, ::-1] + len(F)])
+
+
+def column(kind='sea_stack', seed=1, size=30.0, seg=160, rows=160, **over):
+    """A free-standing pillar: stacked, offset beds around a fluted core, flared at the foot."""
+    r = np.random.default_rng(seed)
+    hoodoo = kind == 'hoodoo'
+    a = np.linspace(0, 2 * np.pi, seg, endpoint=False); t = np.linspace(0, 1, rows)
+    A, Tt = np.meshgrid(a, t)
+    asp = r.uniform(0.6, 0.85) if not hoodoo else r.uniform(0.8, 1.0)
+    W = 0.16 if hoodoo else 0.3
+    # profile
+    if hoodoo: prof = W * (1.7 - 0.8 * smooth(0, 0.6, Tt)) * (1 - 0.2 * Tt)
+    else: prof = W * (1.25 - 0.6 * Tt ** 0.8) + 0.12 * (1 - smooth(0, 0.18, Tt))
+    # beds
+    nb = 14 if hoodoo else 7
+    edges = np.concatenate([[0], np.cumsum(r.uniform(0.5, 1.5, nb))]); edges /= edges[-1]
+    bi = np.clip(np.searchsorted(edges, Tt, 'right') - 1, 0, nb - 1); f = (Tt - edges[bi]) / (edges[bi + 1] - edges[bi])
+    hard = r.uniform(0.92, 1.08, nb)
+    if hoodoo: hard[-2:] = 1.22; hard[-3] = 0.88
+    bed = hard[bi] * (1 + 0.025 * np.sin(f * np.pi))
+    bed = bed - 0.03 * (1 - smooth(0, 0.15, f))
+    # vertical joints: angular sectors with their own radius
+    nj = 9 if not hoodoo else 6
+    ja = np.sort(r.uniform(0, 2 * np.pi, nj))
+    shift = r.uniform(0, 0.5, nb)[bi] * (0.3 if hoodoo else 1.0)
+    Aw = (A + shift) % (2 * np.pi)
+    ji = np.searchsorted(ja, Aw) % nj
+    jr = r.uniform(0.86, 1.12, (nb, nj)) if not hoodoo else r.uniform(0.95, 1.05, (nb, nj))
+    joint = jr[bi, ji] if not hoodoo else jr[0, ji]
+    dj = np.min(np.abs(((Aw[..., None] - ja) + np.pi) % (2 * np.pi) - np.pi), -1)
+    groove = 1 - (0.08 if not hoodoo else 0.04) * (1 - smooth(0, 0.06, dj))
+    ca, sa = np.cos(A), np.sin(A)
+    Q = np.stack([ca * 1.5, Tt * 5, sa * 1.5], -1).reshape(-1, 3) + seed
+    nz = N.fbm_pts(Q * 1.5, seed, 5).reshape(A.shape); rz = N.ridged_pts(Q * 3, seed + 1, 4).reshape(A.shape)
+    flute = N.fbm_pts(np.stack([ca * 3, Tt * 0.8, sa * 3], -1).reshape(-1, 3), seed + 7, 3).reshape(A.shape)
+    rad = prof * bed * joint * groove * (1 + nz * 0.3 + flute * 0.35 + (rz - 0.35) * 0.2)
+    # rounded or broken top
+    cap = smooth(0.93 if hoodoo else 0.88, 1.0, Tt)
+    rad = rad * np.sqrt(np.clip(1 - cap ** 2, 0.0, 1))
+    lean = np.array([r.normal() * 0.04, r.normal() * 0.04])
+    X = ca * rad + lean[0] * Tt; Z = sa * rad * asp + lean[1] * Tt
+    Y = Tt + (0 if hoodoo else (ca * 0.06 + nz * 0.05) * smooth(0.6, 1, Tt))
+    P = np.stack([X, Y, Z], -1).reshape(-1, 3)
+    from .meshkit import grid_idx
+    F = grid_idx(rows, seg, wrap=True)
+    # make faces point outward
+    c = P[F[len(F) // 2]]; n = np.cross(c[1] - c[0], c[2] - c[0])
+    if n @ (c[0] * [1, 0, 1]) < 0: F = F[:, ::-1]
+    return seat(P, size, 0.08 if hoodoo else 0.15), F
+
+
 # ------------------------------------------------------------------ sets
 SETS = {
     # id: scans [(asset, node filter)], target size, tris, grade
     'boulder': dict(theme='temperate', scans=['rock_moss_set_01'], pick=[0, 1, 2, 4], size=[2.2, 1.6, 2.6, 1.8], tris=2400, color=(0.16, 0.155, 0.13), keep=0.6),
     'rock_slab': dict(theme='temperate', scans=['rock_moss_set_02'], pick=[0, 2, 3], size=[2.0, 1.5, 2.4], tris=2000, color=(0.16, 0.155, 0.13), keep=0.6),
-    'boulder_desert': dict(theme='desert', scans=['namaqualand_boulder_03', 'namaqualand_boulder_04', 'namaqualand_boulder_05', 'boulder_01'], size=[2.6, 2.4, 1.6, 1.8], tris=2400, color=(0.27, 0.14, 0.085), keep=0.35),
+    'boulder_desert': dict(theme='desert', scans=['namaqualand_boulder_03', 'namaqualand_boulder_04', 'namaqualand_boulder_05', 'boulder_01'], size=[2.6, 2.4, 1.6, 1.8], tris=2400, color=(0.25, 0.135, 0.08), keep=0.25),
     'slab_desert': dict(theme='desert', scans=['namaqualand_boulder_02', 'namaqualand_boulder_06'], size=[3.0, 1.4], tris=2400, color=(0.27, 0.14, 0.085), keep=0.35),
-    'boulder_coast': dict(theme='coast', scans=['boulder_01', 'namaqualand_boulder_04', 'rock_moss_set_02', 'namaqualand_boulder_05'], pick=[1], size=[2.4, 3.0, 2.2, 1.8], tris=2400, color=(0.13, 0.125, 0.12), keep=0.25),
-    'outcrop': dict(theme='temperate', gen='crag', n=3, tex='rock_grey', tris=5000),
-    'outcrop_desert': dict(theme='desert', gen='outcrop', n=3, tex='rock_layered', tris=5000),
-    'cliff_desert': dict(theme='desert', gen='cliff_face', n=2, tex='rock_layered', tris=7000),
-    'hoodoo': dict(theme='desert', gen='hoodoo', n=2, tex='rock_layered', tris=4000),
-    'outcrop_coast': dict(theme='coast', gen='crag', n=3, tex='rock_dark', tris=5000, seed=4),
-    'sea_stack': dict(theme='coast', gen='sea_stack', n=2, tex='rock_coastal', tris=6000),
+    'boulder_coast': dict(theme='coast', scans=['boulder_01', 'namaqualand_boulder_04', 'rock_moss_set_02', 'namaqualand_boulder_05'], pick=[1], size=[2.4, 3.0, 2.2, 1.8], tris=2400, color=(0.1, 0.097, 0.092), keep=0.2),
+    'outcrop': dict(theme='temperate', scans=['mountainside', 'rock_face_02', 'rock_face_01'], close=True, size=[12, 8, 9], tris=6000, color=(0.16, 0.155, 0.14), keep=0.3, sink=0.12, cls='formation'),
+    'outcrop_desert': dict(theme='desert', scans=['rock_face_01', 'mountainside'], close=True, shell=dict(dome=0.6), size=[12, 14], tris=6000, color=(0.27, 0.145, 0.085), keep=0.15, sink=0.2, cls='formation'),
+    'cliff_desert': dict(theme='desert', scans=['mountainside', 'rock_face_01'], close=True, tall=1.0, shell=dict(dome=0.4, body=0.5), size=[36, 30], tris=9000, color=(0.27, 0.145, 0.085), keep=0.15, sink=0.15, cls='formation'),
+    'cliff_face': dict(theme='temperate', scans=['mountainside', 'namaqualand_cliff_02'], close=True, size=[28, 34], tris=9000, color=(0.16, 0.155, 0.14), keep=0.4, sink=0.1, cls='formation'),
+    'pebbles': dict(theme='temperate', scans=['namaqualand_rocks_01'], size=[0.5, 0.4, 0.6, 0.45], tris=300, color=(0.16, 0.155, 0.14), keep=0.4, cls='small'),
+    'pebbles_desert': dict(theme='desert', scans=['namaqualand_boulders_01', 'namaqualand_rocks_01'], pick=[0, 1], size=[0.7, 0.6, 0.45, 0.5], tris=300, color=(0.22, 0.125, 0.08), keep=0.2, cls='small'),
+    'log': dict(theme='temperate', scans=['dead_tree_trunk_02'], size=[5], tris=2000, sink=0.15),
+    'stump': dict(theme='temperate', scans=['tree_stump_01'], size=[1.6], tris=1500, sink=0.1),
+    'hoodoo': dict(theme='desert', gen='hoodoo', n=3, tex='rock_sandstone', tris=5000, over=dict(size=14.0), cls='formation'),
+    'outcrop_coast': dict(theme='coast', scans=['rock_face_02', 'namaqualand_cliff_01', 'mountainside'], close=True, size=[8, 11, 14], tris=6000, color=(0.13, 0.125, 0.12), keep=0.25, sink=0.15, cls='formation'),
+    'sea_stack': dict(theme='coast', scans=['mountainside', 'rock_face_02', 'namaqualand_cliff_01'], close=True, tall=1.7, shell=dict(dome=0.7, body=0.55, depth=1.2), size=[34, 24, 20], tris=8000, color=(0.14, 0.135, 0.13), keep=0.1, sink=0.15, cls='formation'),
 }
 
 
@@ -231,7 +347,8 @@ def scan_textures(tex, res, color, keep):
     valid = lum(col) > 0.004
     if color is not None:
         mean = col[valid].mean(0); t = np.asarray(color, np.float32)
-        col = col * (t / mean) * (1 - keep) + col * (lum(t) / lum(mean)) * keep
+        mono = lum(col)[..., None] * (t / lum(t))
+        col = (col * (t / mean) * 0.4 + mono * 0.6) * (1 - keep) + col * (lum(t) / lum(mean)) * keep
     col = col * (0.55 + 0.45 * ao[..., None])
     return np.clip(col, 0, 1), np.dstack([n[..., :2], np.clip(rough, 0.5, 1)])
 
@@ -241,7 +358,7 @@ def build(id, spec=None, root=None, preview=None):
     if 'gen' in s:
         params = dict(kind='rock', tex=s['tex'], triplanar=True); deps = [s['tex']]
         for v in range(s.get('n', 3)):
-            P, F = generate(s['gen'], s.get('seed', 1) * 31 + v, **s.get('over', {}))
+            P, F = (column if s['gen'] in ('hoodoo', 'sea_stack') else generate)(s['gen'], s.get('seed', 1) * 31 + v, **s.get('over', {}))
             m = lods(kitgeo.Mesh(P, F, material='rock', params=params), s.get('tris', 4000))
             m['nrm'] = kitgeo.vertex_normals(m.pos, m.idx)
             m['mask'] = masks(m.pos.astype(float), m['nrm'].astype(float), m.idx)
@@ -262,9 +379,17 @@ def build(id, spec=None, root=None, preview=None):
             pick = s.get('pick') if len(parts) > 1 and s.get('pick') else range(len(parts))
             for pi in pick:
                 p = parts[pi]; sizes = s.get('size') or [None]
-                P = seat(p['pos'], sizes[k % len(sizes)], s.get('sink', 0.1)); k += 1
                 uv = (np.clip(p['uv'], 0.002, 0.998) + [ox, oy]) / G
-                m = lods(kitgeo.Mesh(P, p['idx'], nrm=p['nrm'], uv=uv, material='rock', params=params), s.get('tris', 2400))
+                tris = s.get('tris', 2400)
+                if s.get('close'):
+                    m0 = lods(kitgeo.Mesh(p['pos'], p['idx'], nrm=p['nrm'], uv=uv, material='rock', params=params), int(tris * 0.6))
+                    P, Nn_, uv, I = close_shell(m0.pos.astype(float), m0['nrm'].astype(float), m0['uv'].astype(float), np.asarray(m0.idx, np.int64), seed=k + len(id), **s.get('shell', {}))
+                    P = P * [1, s.get('tall', 1.0), 1]
+                    m = kitgeo.Mesh(seat(P, sizes[k % len(sizes)], s.get('sink', 0.1)), I, nrm=Nn_, uv=uv, material='rock', params=params)
+                else:
+                    P = seat(p['pos'], sizes[k % len(sizes)], s.get('sink', 0.1))
+                    m = lods(kitgeo.Mesh(P, p['idx'], nrm=p['nrm'], uv=uv, material='rock', params=params), tris)
+                k += 1
                 m['mask'] = masks(m.pos.astype(float), m['nrm'].astype(float), m.idx)
                 meshes.append(add_lods(m))
         avg = [round(float(v), 4) for v in A.reshape(-1, 3)[lum(A.reshape(-1, 3)) > 0.01].mean(0)]
@@ -283,7 +408,7 @@ def build(id, spec=None, root=None, preview=None):
             pm = m.copy()
             if 'uv' not in pm: pm['uv'] = pm.pos[:, [0, 1]] * [0.25, -0.25] + pm.pos[:, [2, 2]] * [0.2, 0]
             impostor.preview(pm, os.path.join(preview, f'{id}{v}.jpg'), 256)
-    meta = dict(id=id, kind='rock', cls='rock' if vs[0]['radiusM'] < 4 else 'formation', file=files[0], files=files, heightM=vs[0]['heightM'], radiusM=vs[0]['radiusM'], tris=vs[0]['tris'], variants=len(vs), avg=avg, deps=deps, theme=s.get('theme', 'rock'), tags=['rock'], credits=credits)
+    meta = dict(id=id, kind='rock', cls=s.get('cls') or ('rock' if vs[0]['radiusM'] < 4 else 'formation'), file=files[0], files=files, heightM=vs[0]['heightM'], radiusM=vs[0]['radiusM'], tris=vs[0]['tris'], variants=len(vs), avg=avg, deps=deps, theme=s.get('theme', 'rock'), tags=['rock'] + (['faced'] if s.get('close') else []), credits=credits)
     pk.meta['variants'] = vs; pk.meta['nature'] = {k: meta[k] for k in ('id', 'kind', 'cls', 'avg')}
     meta['bytes'] = pk.save(out_path(files[0], root)) + nb
     json.dump(meta, open(out_path(f'mesh/{id}.json', root), 'w'))

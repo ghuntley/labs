@@ -23,10 +23,10 @@ export async function install(engine, options = {}) {
   if (engine.services.nature) return engine.services.nature;
   const live = new Set();
   let gfx = null, bridge = null;
-  if (engine.backend === 'gl' && engine.renderer) { gfx = await import('./gl/index.js'); bridge = await gfx.createGfx(engine, options); }
+  if (engine.backend === 'gl' && engine.renderer) { gfx = await import('./gl/index.js'); bridge = gfx.createGfx(engine); if (!bridge) gfx = null; }
   const assets = await createAssets(engine, options.base);
   const shared = {
-    uWeatherN: { value: new THREE.Vector4(0, 0, 0, 1) }, uWindN: { value: new THREE.Vector4(1, 0, 2, 0) }, uEye: { value: new THREE.Vector3() },
+    uWeatherN: { value: new THREE.Vector4(0, 0, 0, 1) }, uWindN: { value: new THREE.Vector4(1, 0, 2, 0) }, uEye: { value: new THREE.Vector3() }, uSeaN: { value: -1e5 },
     uPush: { value: Array.from({ length: TUNING.maxPushers }, () => new THREE.Vector4()) },
   };
   const ctx = { engine, options, gfx, bridge, assets, shared, tier: tierFor(engine.q), live, sky: null, land: null, waters: [], scatters: [], texBytes: 0 };
@@ -65,7 +65,6 @@ export async function install(engine, options = {}) {
         if (src.isObject3D) src.getWorldPosition(tmp); else if (src.isVector3) tmp.copy(src); else if (Array.isArray(src)) tmp.fromArray(src); else tmp.set(src.x, src.y, src.z);
         u.set(tmp.x, tmp.y, tmp.z, p.radiusM ?? 0.6);
       }
-      bridge?.sync();
     },
     setTier(q) { ctx.tier = tierFor(q); },
   };

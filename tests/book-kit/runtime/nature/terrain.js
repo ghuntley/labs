@@ -10,15 +10,18 @@ import { clamp, lerp, smooth, D2R, R2D, makeNoise, region, regions, spline, rgb,
 const toSrgb = v => (v <= 0.0031308 ? v * 12.92 : 1.055 * v ** (1 / 2.4) - 0.055);
 
 // ------------------------------------------------------------------ layer textures
-async function loadLayers(ctx, specs) {
-  const size = Math.min(ctx.tier.terrainTex, ctx.engine.q.tex || 1024), n = SLOTS.length, px = size * size;
+async function loadLayers(ctx, specs, extra = []) {
+  const size = Math.min(ctx.tier.terrainTex, ctx.engine.q.tex || 1024), px = size * size;
+  extra = extra.filter(e => e && ctx.assets.info(e)?.kind === 'ground');
+  const ids = [...new Set([...specs.map(s => s.id), ...extra])], n = ids.length;
   const A = new Uint8Array(px * 4 * n), B = new Uint8Array(px * 4 * n), layers = [];
-  const got = await Promise.all(specs.map(s => groundPixels(ctx.engine, ctx.assets, s.id, size)));
-  let fill = null;
-  specs.forEach((s, l) => {
-    const g = got[l], fb = GROUND_FALLBACK[s.id] || GROUND_FALLBACK.soil, o = l * px * 4;
+  const got = await Promise.all(ids.map(id => groundPixels(ctx.engine, ctx.assets, id, size)));
+  let fill = null; const done = new Set();
+  const far = [];
+  [...specs, ...extra.map(id => ({ id }))].forEach((s, slot) => {
+    const l = ids.indexOf(s.id), g = got[l], fb = GROUND_FALLBACK[s.id] || GROUND_FALLBACK.soil, o = l * px * 4;
     const avg = g?.info?.avg || fb[0];
-    if (g) {
+    if (done.has(l)) { /* shared */ } else if (g) {
       for (let i = 0; i < px; i++) {
         const k = i * 4, d = o + k;
         A[d] = g.a[k]; A[d + 1] = g.a[k + 1]; A[d + 2] = g.a[k + 2]; A[d + 3] = g.h ? g.h[k] : 128;
@@ -34,14 +37,15 @@ async function loadLayers(ctx, specs) {
         B[d] = 128 + (f[y * size + (x + size - 1) % size] - f[y * size + (x + 1) % size]) * 600; B[d + 1] = 128 + (f[((y + 1) % size) * size + x] - f[((y + size - 1) % size) * size + x]) * 600; B[d + 2] = 215; B[d + 3] = 160 + v * 95;
       }
     }
+    done.add(l);
     let tint = rgb(s.tint);
     if (s.color) { const t = rgb(s.color); tint = tint.map((v, i) => v * t[i] / Math.max(1e-3, avg[i])); }
-    layers.push({ slot: SLOTS[l], id: s.id, tint, avg: avg.map((v, i) => v * tint[i]), sizeM: s.sizeM ?? g?.info?.sizeM ?? 3, depthM: s.depthM ?? g?.info?.depthM ?? 0.06,
+    (slot < specs.length ? layers : far).push({ slot: SLOTS[slot] || 'aerial', layer: l, id: s.id, tint, avg: avg.map((v, i) => v * tint[i]), sizeM: s.sizeM ?? g?.info?.sizeM ?? 3, depthM: s.depthM ?? g?.info?.depthM ?? 0.06,
       rough: s.rough ?? 0, surface: s.surface || g?.info?.surface || fb[1], rotate: (g?.info?.tile || 'hex') === 'hex' ? 1 : 0, loaded: !!g });
   });
   ctx.assets.trim();
   const aniso = ctx.engine.q.aniso || 4;
-  return { layers, a: arrayTex(A, size, size, n, { srgb: true, aniso }), n: arrayTex(B, size, size, n, { aniso }), bytes: px * 4 * n * 2 * 1.33 };
+  return { layers, aerial: far, a: arrayTex(A, size, size, n, { srgb: true, aniso }), n: arrayTex(B, size, size, n, { aniso }), bytes: px * 4 * n * 2 * 1.33 };
 }
 
 // ------------------------------------------------------------------ control maps
@@ -165,8 +169,9 @@ export async function createTerrain(ctx, desc) {
     if (!far && !farD.height) { const o = outer; outer = (x, z) => (outD(x, z) < farH.cell * 3 ? o(x, z) : farH.cubic(x, z)); }
   }
 
-  const specs = SLOTS.map(s => { const v = desc.layers?.[s] ?? biome.layers[s] ?? biome.layers.base; return typeof v === 'string' ? { id: v } : v; });
-  const tex = ctx.bridge ? await loadLayers(ctx, specs) : { layers: specs.map((s, i) => ({ slot: SLOTS[i], id: s.id, avg: (GROUND_FALLBACK[s.id] || GROUND_FALLBACK.soil)[0], surface: (GROUND_FALLBACK[s.id] || GROUND_FALLBACK.soil)[1], sizeM: 3 })), bytes: 0 };
+  const used = { snow: rules.snowLineM !== undefined || desc.snowLayer || desc.paint || desc.splat, shore: water !== undefined || desc.paint || desc.splat || desc.shoreLayer, path: paths.length || clears.length || desc.paint || desc.splat || desc.pathLayer };
+  const specs = SLOTS.map(s => { const k = used[s] === false && !desc.layers?.[s] ? (s === 'path' ? 'floor' : 'base') : s; const v = desc.layers?.[k] ?? biome.layers[k] ?? biome.layers.base; return typeof v === 'string' ? { id: v } : v; });
+  const tex = ctx.bridge ? await loadLayers(ctx, specs, engine.q.level >= 1 ? (desc.aerial || biome.aerial || ['rock_aerial', 'ground_aerial']) : []) : { layers: specs.map((s, i) => ({ slot: SLOTS[i], id: s.id, avg: (GROUND_FALLBACK[s.id] || GROUND_FALLBACK.soil)[0], surface: (GROUND_FALLBACK[s.id] || GROUND_FALLBACK.soil)[1], sizeM: 3 })), bytes: 0 };
   const grassy = l => (tex.layers[l].surface === 'grass' ? 1 : 0);
 
   const splatIn = desc.splat;
@@ -184,12 +189,12 @@ export async function createTerrain(ctx, desc) {
     if (water !== undefined) {
       const dy = y - water, band = rules.shoreM * (0.7 + 0.6 * (n1 + 0.5));
       o.shore = 1 - smooth(band * 0.6, band, dy + n3 * 0.3);
-      o.wet = 1 - smooth(0.1, Math.min(1.2, band * 0.5), dy);
+      o.wet = (1 - smooth(0.05, Math.min(0.9, band * 0.4), dy + n3 * 0.15)) * 0.8;
     }
-    if (rules.snowLineM !== undefined) o.snow = smooth(rules.snowLineM - 60, rules.snowLineM + 60, y + n2 * 160 + n1 * 50 + flow * 80) * (1 - smooth(42, 58, slope + n1 * 8));
+    if (rules.snowLineM !== undefined) o.snow = smooth(rules.snowLineM - 120, rules.snowLineM + 120, y + n2 * 220 + n1 * 90 + smooth(0.3, 0.8, flow) * 260 + (1 - ao) * 300 - Math.max(0, slope - 25) * 12) * (1 - smooth(40, 54, slope + n1 * 8));
     let g = 1;
     if (isNear) {
-      for (const p of paths) { const v = p.R.at(x + n3 * 0.3, z + n3 * 0.3); if (v > 0) { const k = v * (p.wear ?? 1); if (p.layer && p.layer !== 'path' && p.layer in o) o[p.layer] = Math.max(o[p.layer], k); else o.path = Math.max(o.path, k); } }
+      for (const p of paths) { const v = p.R.at(x + n3 * 0.6, z - n3 * 0.5); if (v > 0) { const k = v * (p.wear ?? 1); if (p.layer && p.layer !== 'path' && p.layer in o) o[p.layer] = Math.max(o[p.layer], k); else o.path = Math.max(o.path, k); } }
       for (const c of clears) { const v = c.R.at(x, z); if (v > 0) { if (c.layer) { const s = c.layer in o ? c.layer : 'path'; o[s] = Math.max(o[s], v); } if (c.grass !== undefined) g = lerp(g, c.grass, v); } }
       if (splatIn) {
         const i = clamp(((x - bounds[0]) / (bounds[2] - bounds[0]) * splatIn.nx) | 0, 0, splatIn.nx - 1), j = clamp(((z - bounds[1]) / (bounds[3] - bounds[1]) * splatIn.nz) | 0, 0, splatIn.nz - 1), C = splatIn.channels.length;
@@ -327,7 +332,7 @@ export async function createTerrain(ctx, desc) {
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(Nn, 3)); g.setIndex(index);
     g.boundingBox = new THREE.Box3(new THREE.Vector3(x0, lo - drop, z0), new THREE.Vector3(x0 + size, hi, z0 + size)); g.boundingSphere = g.boundingBox.getBoundingSphere(new THREE.Sphere());
-    const m = new THREE.Mesh(g, mat); m.matrixAutoUpdate = false; m.receiveShadow = desc.receiveShadow ?? true; m.castShadow = (desc.castShadow ?? true) && size < 400;
+    const m = new THREE.Mesh(g, mat); m.matrixAutoUpdate = false; m.receiveShadow = desc.receiveShadow ?? true; m.castShadow = (desc.castShadow ?? hi - lo > size * 0.08) && size < 300;
     m.userData.kit = { static: true }; m.userData.used = 0; m.name = 'terrain-chunk';
     return m;
   }

@@ -15,46 +15,57 @@ export async function createSky(ctx, desc) {
   const view = bridge && engine.renderer ? ctx.gfx.createSkyView(engine, bridge, noise) : null;
   if (view) h.root.add(view.dome);
   const listeners = new Set();
-  let version = 0, envTex = null, envImg = null, lastDir = null, sinceRefresh = 0, flashK = 0, lastFlash = -1;
+  let version = 0, envTex = null, envImg = null, sinceRefresh = 0, flashK = 0, lastFlash = -1;
   let weather = null, windOff = [0, 0], cur = 0, slice = -1, fade = 0, cycle = 0, dirty = true, shadowAge = 1e9;
   const shadowM = new THREE.Matrix4();
-  const drive = k => { const d = user.drive ?? true; return typeof d === 'object' ? d[k] ?? true : !!d; };
+  const drive = k => { const d = user.drive ?? !(bridge?.host); return typeof d === 'object' ? d[k] ?? true : !!d; };
 
   const hasClouds = () => model.desc.clouds.coverage > 0.001 || model.desc.clouds.cirrus > 0.001;
 
+  // Environment descriptor in render's shape.
   function envDesc() {
-    const s = model.state, d = model.desc, f = s.fog;
-    const o = { indoor: false, groundY: d.groundY ?? 0 };
+    const s = model.state, d = model.desc, f = s.fog, e = engine.env;
+    // carry live weather across, since applying an environment rewrites engine.env
+    const o = { indoor: false, wind: e.wind.toArray(), wet: e.wet || 0, snow: e.snow || 0, rain: e.rain || 0, dust: e.dust || 0, cloud: s.cloudCover };
+    if (d.groundY !== undefined) o.groundY = d.groundY;
     if (drive('sun')) {
-      o.sun = s.sunIntensity > 1e-4 ? { dir: s.sunDir, color: s.sunColor, intensity: s.sunIntensity, shadow: true, angularRadius: Math.max(0.0047, s.sunSizeDeg * D2R / 2), ...(d.shadowRangeM ? { range: d.shadowRangeM } : {}) } : false;
+      o.sun = { dir: s.sunDir, color: s.sunColor, intensity: s.sunIntensity, shadow: d.shadows !== false, range: d.shadowRangeM ?? ctx.tier.shadowRangeM, softness: d.shadowSoftness ?? 1 + s.cloudCover,
+        angularRadius: Math.max(0.0047, s.sunSizeDeg * D2R / 2) };
       o.sun2 = s.suns[1] ? { dir: s.suns[1].dir, color: s.suns[1].color, intensity: s.suns[1].intensity } : null;
     }
-    if (drive('environment')) o.sky = { texture: envTex, data: { width: envImg.width, height: envImg.height, rgb: envImg.data }, sh: s.sh, object: view && d.visible !== false ? view.dome : undefined, sunDisc: false, clouds: 0 };
-    if (drive('ambient')) o.ambient = { sky: s.sky, ground: s.ground, intensity: 1 };
-    if (drive('fog')) o.fog = f.density > 0 ? { color: f.color, sunColor: f.sunColor, density: f.density, height: f.heightM, falloff: f.falloff, sun: f.sunScatter, aerial: d.fog?.color ? 0 : 1, max: d.fog?.max ?? 0.97 } : false;
-    if (drive('exposure')) o.exposure = d.exposureBias || 0;
+    if (drive('environment')) {
+      o.sky = { data: { width: envImg.width, height: envImg.height, rgb: envImg.data }, sh: Array.from(s.sh), external: true, sunDisc: false, clouds: s.cloudCover, intensity: 1 };
+      if (view && d.visible !== false) o.sky.object = view.dome;
+      o.hdri = null; o.background = 'sky';
+      o.ambient = { sky: null, ground: null, intensity: 1 };
+    } else if (drive('ambient')) o.ambient = { sky: s.sky, ground: s.ground, intensity: 1 };
+    if (drive('fog')) {
+      const glow = f.sunColor.map((v, i) => Math.max(0, v - f.color[i]) * 0.6);
+      o.fog = f.density > 0 ? { color: d.fog?.aerial > 0 && !d.fog?.color ? null : f.color, sunColor: glow, density: f.density, height: f.heightM, falloff: f.falloff, sun: f.sunScatter, aerial: d.fog?.aerial ?? 1.4, max: d.fog?.max ?? 0.96, start: d.fog?.startM ?? 0 } : { density: 0 };
+    }
+    if (drive('exposure')) { o.suggestedExposure = s.exposure; o.exposure = d.exposureBias || 0; }
     if (d.volumetric !== undefined) o.volumetric = d.volumetric;
-    if (d.env) Object.assign(o, d.env);
-    return o;
+    if (d.gi !== undefined) o.gi = d.gi;
+    if (d.look) o.look = d.look;
+    return d.env ? merge(o, d.env) : o;
   }
 
   function apply(first) {
-    const s = model.state, d = model.desc, e = engine.env, C = d.clouds;
+    const s = model.state, d = model.desc, e = engine.env;
     version++;
     envImg = model.environment({ width: ctx.tier.envW });
     const t = equirectTexture(envImg, envTex, true); if (t !== envTex) { envTex?.dispose(); envTex = t; }
-    if (drive('sun')) { e.sunDir.fromArray(s.sunDir); e.sunColor.fromArray(s.sunColor); e.sunIntensity = s.sunIntensity; }
-    if (drive('ambient')) { e.sky = s.sky.slice(); e.ground = s.ground.slice(); }
-    if (drive('fog')) { e.fogColor.fromArray(s.fog.color); e.fogDensity = s.fog.density; }
-    e.cloud = s.cloudCover; e.timeOfDay = d.time;
-    if (bridge) {
-      if (drive('exposure') && !bridge.native) e.exposure = s.exposure;
-      const ed = envDesc();
-      if (first) bridge.setEnvironment(ed); else bridge.updateEnvironment(ed);
+    if (bridge) { if (user.drive !== false && !(bridge.host && !user.drive)) bridge.updateEnvironment(envDesc()); }
+    else {
+      if (drive('sun')) { e.sunDir.fromArray(s.sunDir); e.sunColor.fromArray(s.sunColor); e.sunIntensity = s.sunIntensity; }
+      if (drive('ambient')) { e.sky = s.sky.slice(); e.ground = s.ground.slice(); e.sh = Float32Array.from(s.sh); }
+      if (drive('fog')) { e.fogColor.fromArray(s.fog.color); e.fogDensity = s.fog.density; }
+      e.cloud = s.cloudCover;
     }
-    h.state = { ...s, envMap: envTex, envIntensity: 1, version };
+    e.timeOfDay = d.time;
+    h.state = { ...s, cloudShadow: h.state?.cloudShadow || null, envMap: envTex, envIntensity: 1, version };
     h.envTexture = envTex;
-    lastDir = s.trueSunDir; sinceRefresh = 0;
+    sinceRefresh = 0;
     if (view) fillView();
     dirty = true;
     for (const f of listeners) f(h.state);
@@ -131,7 +142,7 @@ export async function createSky(ctx, desc) {
   }
 
   Object.assign(h, {
-    model,
+    model, view,
     setTime(t) { rebuild({ time: t }); return h; },
     set(p) { rebuild(p); return h; },
     environment: (o = {}) => model.environment(o),
@@ -171,7 +182,7 @@ export async function createSky(ctx, desc) {
     },
     setTier() { if (view) { fillView(); dirty = true; } },
     stats: () => ({ tris: view ? 2208 : 0, calls: view ? 1 : 0, texMB: view ? (ctx.tier.cloudW ** 2 / 4) * 16 / 1e6 + 1 : 0 }),
-    onDispose() { view?.dispose(); envTex?.dispose(); bridge?.setSunMask(null); if (ctx.sky === h) ctx.sky = null; },
+    onDispose() { if (bridge && view && engine.impl?.environment?.sky?.object === view.dome) bridge.updateEnvironment({ sky: { type: 'clear' } }); view?.dispose(); envTex?.dispose(); bridge?.setSunMask(null); if (ctx.sky === h) ctx.sky = null; },
   });
   ctx.sky = h;
   apply(true);

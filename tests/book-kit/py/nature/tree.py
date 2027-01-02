@@ -312,7 +312,7 @@ def mesh_plant(pl, cells, lod, bark_scale=1.5):
         w = np.stack([sway(pos), b.w0 + (b.w1 - b.w0) * t, np.full_like(t, b.phase), np.zeros_like(t)], 1)
         wood.add(pos, idx, n, uv, wind=w)
     # leaves
-    keep = [1.0, s.get('keep1', 0.45), s.get('keep2', 0.12)][lod]; grow_ = [1.0, 1.35, 2.2][lod]
+    keep = [1.0, s.get('keep1', 0.4), s.get('keep2', 0.13)][lod]; grow_ = [1.0, 1.4, 2.1][lod]
     rr = np.random.default_rng(pl.seed + 7)
     pick = rr.random(len(pl.leaves)); cv = rr.integers(0, len(cells), len(pl.leaves)); tint = rr.normal(size=(len(pl.leaves), 2))
     ctint = rr.normal(size=(max(1, len(pl.clumps)), 2))
@@ -321,7 +321,7 @@ def mesh_plant(pl, cells, lod, bark_scale=1.5):
         if pick[i] > keep: continue
         L = size * grow_
         o = p - d * L * ((grow_ - 1) * 0.4 / grow_) if b is not None or s['kind'] == 'mound' else p
-        geo = -1 if (lod == 0 and s.get('hero')) else (2 if s.get('simple') else lod)
+        geo = -1 if (lod == 0 and s.get('hero')) else (2 if s.get('simple') or (s.get('quads') and i % 3) else lod)
         pos, n, uv, idx, tt = leaf_card(o, d, face, L, cells[cv[i]], geo, s.get('bend', 0.15), s.get('fold', 0.12))
         # shading normal: crown volume + clump + a little of the card
         q = (pos - pl.C) / pl.ext
@@ -425,26 +425,30 @@ def cactus(pl):
 # ------------------------------------------------------------------ species
 T_, D_, C_ = 'foliage_temperate', 'foliage_dry', 'foliage_coast'
 SPECIES = {
-    'oak': dict(kind='broad', h=16, w=0.5, girth=0.03, bole=0.25, fork=0.2, leader=0.7, clumps=20, clump=0.3, flat=0.75, gnarl=1.6, out=1.2, lift=0.6, rise=0.7, arch=0.15,
-                leaf=1.6, dens=1.5, max_cards=2000, atlas=T_, cell='oak', bark='bark_oak', flare=0.6, limb_r=0.5),
-    'beech': dict(kind='broad', h=20, w=0.36, girth=0.022, bole=0.3, fork=0.28, leader=0.88, clumps=22, clump=0.36, flat=0.65, gnarl=0.6, out=0.8, lift=0.9, rise=1.0,
-                  leaf=1.6, dens=1.5, max_cards=2000, atlas=T_, cell='beech', bark='bark_smooth', face_up=1.0, limb_r=0.45),
+    'oak': dict(kind='broad', h=16, w=0.48, girth=0.03, bole=0.2, fork=0.18, leader=0.7, clumps=26, clump=0.26, flat=0.78, gnarl=1.6, out=1.2, lift=0.6, rise=0.7, arch=0.15, subs=5,
+                leaf=1.7, dens=1.3, max_cards=2600, quads=True, atlas=T_, cell='oak', bark='bark_oak', flare=0.6, limb_r=0.5, face_rand=0.7,
+                forms=[{}, dict(w=0.36, bole=0.3, fork=0.28, h=18, leader=0.85), dict(w=0.55, bole=0.14, fork=0.14, h=13, lean=0.07)]),
+    'beech': dict(kind='broad', h=20, w=0.34, girth=0.022, bole=0.24, fork=0.22, leader=0.88, clumps=26, clump=0.32, flat=0.7, gnarl=0.6, out=0.8, lift=0.9, rise=1.0, subs=5,
+                  leaf=1.7, dens=1.1, max_cards=2600, quads=True, atlas=T_, cell='beech', bark='bark_smooth', face_up=0.8, limb_r=0.45, face_rand=0.7,
+                  forms=[{}, dict(w=0.27, bole=0.36, fork=0.34, h=22), dict(w=0.42, bole=0.12, fork=0.12, h=15)]),
     'birch': dict(kind='broad', h=15, w=0.24, girth=0.012, bole=0.3, fork=0.3, leader=0.95, clumps=20, clump=0.45, flat=1.0, shape='cone', shell=0.3, scaffold=7, gnarl=0.7, out=0.6, lift=1.2, rise=1.2,
-                  leaf=1.3, dens=1.3, hang=0.7, atlas=T_, cell='birch', bark='bark_birch', face_up=0.2, limb_r=0.4, flare=0.2, subs=4),
-    'spruce': dict(kind='conifer', h=18, w=0.2, bole=0.08, whorl=0.5, leaf=1.9, angle0=-15, angle1=30, sag=0.16, up=0.7, atlas=T_, cell='spruce', bark='bark_pine', aok=1.2, bend=0.18, flare=0.4, gaps=0.04),
+                  leaf=1.35, dens=1.8, hang=0.7, quads=True, max_cards=1800, forms=[{}, dict(stems=2, w=0.3), dict(h=11, w=0.28)], atlas=T_, cell='birch', bark='bark_birch', face_up=0.2, limb_r=0.4, flare=0.2, subs=4),
+    'spruce': dict(kind='conifer', h=18, w=0.19, bole=0.06, whorl=0.42, leaf=1.7, roll=0.6, forms=[{}, dict(w=0.16, bole=0.2, h=21, gaps=0.12), dict(w=0.24, bole=0.04, h=12)], angle0=-15, angle1=30, sag=0.16, up=0.7, atlas=T_, cell='spruce', bark='bark_pine', aok=1.2, bend=0.18, flare=0.4, gaps=0.04),
     'pine': dict(kind='broad', h=19, w=0.28, girth=0.018, bole=0.55, fork=0.5, leader=0.93, clumps=14, clump=0.36, flat=0.62, spacing=1.35, scaffold=6, gnarl=1.3, out=1.3, lift=0.3, rise=0.4, arch=0.0, sag=0.1,
-                 leaf=1.6, dens=1.5, leaf_up=0.5, atlas=T_, cell='pine', bark='bark_pine', limb_r=0.4, flare=0.25, taper=0.6, twob=0.02),
+                 leaf=1.5, dens=1.9, leaf_up=0.5, quads=True, max_cards=2000, trans=0.5, forms=[{}, dict(bole=0.4, fork=0.38, w=0.33, h=15), dict(bole=0.62, fork=0.6, w=0.24, h=22, clumps=12)], atlas=T_, cell='pine', bark='bark_pine', limb_r=0.4, flare=0.25, taper=0.6, twob=0.02),
     'hazel': dict(kind='broad', h=4.5, w=0.5, girth=0.014, bole=0.15, fork=0.2, leader=0.8, stems=6, clumps=10, clump=0.42, flat=0.8, subs=3,
-                  leaf=1.0, dens=1.5, atlas=T_, cell='hazel', bark='bark_smooth', small=True),
-    'bush': dict(kind='mound', h=1.6, w=0.8, n=70, leaf=1.0, atlas=T_, cell='bush', small=True),
+                  leaf=0.9, dens=1.8, atlas=T_, cell='hazel', bark='bark_smooth', small=True, max_cards=360, quads=True),
+    'bush': dict(kind='mound', h=1.6, w=0.8, n=130, leaf=0.8, quads=True, atlas=T_, cell='bush', small=True),
     'fern': dict(hero=True, kind='rosette', h=0.8, n=14, el=(50, 80), lenk=1.3, bend=0.4, fold=0.15, atlas=T_, cell='fern', small=True, lods=2, keep1=0.6),
-    'flowers_mixed': dict(kind='rosette', h=0.6, n=5, el=(78, 90), cross=1, spread=0.35, atlas=T_, cell='flowers', small=True, lods=2, simple=True, keep1=0.6, aok=0.3),
+    'flowers_mixed': dict(kind='rosette', h=0.5, n=7, el=(78, 90), cross=1, spread=1.1, atlas=T_, cell='flowers', small=True, lods=2, simple=True, keep1=0.6, aok=0.3),
+    'meadow_tuft': dict(kind='rosette', h=0.6, n=5, el=(72, 88), cross=1, spread=0.3, atlas=T_, cell='grass', small=True, lods=2, simple=True, keep1=0.6, aok=0.3),
+    'scrub': dict(kind='mound', h=1.1, w=0.9, n=70, leaf=0.7, quads=True, atlas=D_, cell='scrub', small=True, lods=2),
     'grass_tuft': dict(kind='rosette', h=0.6, n=5, el=(70, 88), cross=1, spread=0.2, atlas=D_, cell='drygrass', small=True, lods=2, simple=True, keep1=0.6, aok=0.3),
-    'sage': dict(kind='mound', h=0.9, w=0.85, n=44, leaf=0.65, atlas=D_, cell='sage', small=True, lods=2),
+    'sage': dict(kind='mound', h=0.9, w=0.85, n=70, leaf=0.55, quads=True, atlas=D_, cell='sage', small=True, lods=2),
     'juniper': dict(kind='broad', h=4.5, w=0.55, girth=0.035, bole=0.15, fork=0.15, leader=0.75, stems=3, clumps=11, clump=0.36, flat=0.8, gnarl=2.0, subs=4, spacing=1.3,
-                    leaf=1.0, dens=1.8, atlas=D_, cell='juniper', bark='bark_rough', max_cards=700),
+                    leaf=0.8, dens=2.6, atlas=D_, cell='juniper', bark='bark_rough', max_cards=1100, quads=True, trans=0.4, face_rand=0.9),
     'saguaro': dict(kind='cactus', h=6.5, bark='cactus'),
-    'gorse': dict(kind='mound', h=1.3, w=0.9, n=60, leaf=0.85, atlas=C_, cell='gorse', small=True, lods=2),
+    'gorse': dict(kind='mound', h=1.3, w=0.9, n=100, leaf=0.7, quads=True, atlas=C_, cell='gorse', small=True, lods=2),
     'marram': dict(kind='rosette', h=0.8, n=6, el=(68, 88), cross=1, spread=0.25, atlas=C_, cell='marram', small=True, lods=2, simple=True, keep1=0.6, aok=0.3),
 }
 GEN = dict(broad=broadleaf, conifer=conifer, rosette=rosette, mound=mound, cactus=cactus)
@@ -488,19 +492,22 @@ def cactus_parts(pl):
 
 
 def generate(species, seed=1, season='summer', state='live', **over):
-    s = {**SPECIES[species], **over}
+    s = {**SPECIES[species]}
+    forms = s.pop('forms', None)
+    if forms: s.update(forms[(seed % 100) % len(forms)])
+    s.update(over)
     pl = Plant(s, seed); GEN[s['kind']](pl)
     atlas = None; cells = []
     if s.get('atlas'):
         atlas = json.load(open(os.path.join(OUT, f"tex/{s['atlas']}.json"))); cells = atlas['cells'][s['cell']]
         if s.get('one_cell', s['kind'] == 'rosette' and species == 'flowers_mixed'): cells = [cells[seed % len(cells)]]
     if state in ('dead', 'burnt') or (season == 'winter' and s['kind'] == 'broad' and s.get('cell') not in ('pine', 'juniper')):
-        pl.leaves = [] if state != 'live' or True else pl.leaves
+        pl.leaves = []; pl.sub = []
     # budget
     cap = s.get('max_cards', 220 if s.get('small') else 1600)
     if len(pl.leaves) > cap:
         k = cap / len(pl.leaves); keep = pl.r.random(len(pl.leaves)) < k
-        g = min(1.5, (1 / k) ** 0.4)
+        g = min(1.3, (1 / k) ** 0.35)
         pl.leaves = [(p, d, f, z * g, b, t, c) for (p, d, f, z, b, t, c), kk in zip(pl.leaves, keep) if kk]
         if pl.sub: pl.sub = [q for q, kk in zip(pl.sub, keep) if kk]
     if s['kind'] == 'cactus': parts = cactus_parts(pl)
@@ -518,7 +525,7 @@ def generate(species, seed=1, season='summer', state='live', **over):
 
 def build(species, seed=1, variants=None, root=None, preview=None, imp=True, **kw):
     s = SPECIES[species]; small = s.get('small', False)
-    variants = variants or (3 if small else 2)
+    variants = variants or (3 if small or s.get('forms') else 2)
     pk = kitpack.Pack(kind='nature-set', v=1, id=species); vs = []; imps = []
     for v in range(variants):
         m, pl, parts, avg = generate(species, seed * 100 + v, **kw)

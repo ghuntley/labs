@@ -66,22 +66,32 @@ def bake(m, res=128, ss=3):
     return dict(frames=out, center=c, half=half, res=res)
 
 
+def oct_enc(n):
+    """Octahedral encoding about +y."""
+    n = n / np.maximum(np.abs(n).sum(-1, keepdims=True), 1e-6)
+    x, z = n[..., 0], n[..., 2]
+    fx = (1 - np.abs(z)) * np.where(x >= 0, 1, -1); fz = (1 - np.abs(x)) * np.where(z >= 0, 1, -1)
+    lo = n[..., 1] < 0
+    return np.stack([np.where(lo, fx, x), np.where(lo, fz, z)], -1) * 0.5 + 0.5
+
+
 def write(id, imps, root=None):
-    """All variants stacked vertically: each variant is a GRID block. _n holds normal xz... see below."""
+    """All variants stacked vertically: each variant is a GRID block."""
     res = imps[0]['res']; gx, gy = GRID; nv = len(imps)
     A = np.zeros((res * gy * nv, res * gx, 4), np.float32); N = np.zeros((res * gy * nv, res * gx, 3), np.float32)
     for k, im in enumerate(imps):
         for f, (img, cov) in enumerate(im['frames']):
             y, x = (k * gy + f // gx) * res, (f % gx) * res
             msk = cov > 0.25
-            # occlusion is folded into albedo; foliage flag rides in the blue channel sign budget
-            alb = img[..., :3] * (0.35 + 0.65 * img[..., 6:7])
+            alb = img[..., :3]
             n = nrm(img[..., 3:6] + 1e-6)
             A[y:y + res, x:x + res, :3] = lin_to_srgb(dilate(alb, msk)); A[y:y + res, x:x + res, 3] = np.clip(cov * 1.15, 0, 1)
-            N[y:y + res, x:x + res] = dilate(n * 0.5 + 0.5, msk)
+            # octahedral normal in rg, occlusion in b (bark is stored darker so trunks sit in shade)
+            ao = img[..., 6] * (0.55 + 0.45 * img[..., 7])
+            N[y:y + res, x:x + res] = dilate(np.dstack([oct_enc(n), ao]).astype(np.float32), msk)
     fa, fn = f'imp/{id}_a.webp', f'imp/{id}_n.webp'
-    b = save(out_path(fa, root), A, 85) + save(out_path(fn, root), N, 80)
-    return dict(files=[fa, fn], grid=list(GRID), rings=[[n, e] for n, e in RINGS], res=res,
+    b = save(out_path(fa, root), A, 85) + save(out_path(fn, root), N, 90)
+    return dict(files=[fa, fn], enc='oct', grid=list(GRID), rings=[[n, e] for n, e in RINGS], res=res,
                 frames=[dict(center=[round(float(v), 3) for v in im['center']], half=round(im['half'], 3)) for im in imps]), b
 
 

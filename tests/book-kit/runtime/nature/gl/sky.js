@@ -1,7 +1,7 @@
 // Sky dome and volumetric cloud panorama for the gl backend.
 import * as THREE from '../../three.gl.js';
 
-const COMMON = /* glsl */`
+export const SKY_COMMON = /* glsl */`
 #define PI 3.14159265
 uniform sampler2D uSkyLut;      // two stacked sun-relative tables
 uniform vec4 uLutDir[2];        // xz direction, w = row offset
@@ -80,7 +80,7 @@ float density(vec3 p, float h, bool cheap) {
 `;
 
 const MARCH = /* glsl */`
-${COMMON}${CLOUD}
+${SKY_COMMON}${CLOUD}
 varying vec2 vUv;
 uniform vec4 uMarch; // steps, light steps, jitter, max km
 float hg(float c, float g) { float g2 = g * g; return (1.0 - g2) / (4.0 * PI * pow(max(1.0 + g2 - 2.0 * g * c, 1e-3), 1.5)); }
@@ -139,12 +139,12 @@ void main() {
   // cirrus behind
   if (uCloud2.z > 0.0 && T > 0.01) {
     float t = shell(d, 8.5); vec2 p = d.xz * t + uWind.xy * 1.5;
-    vec2 q = mat2(0.8, 0.6, -0.6, 0.8) * p / 70.0;
+    vec2 q = mat2(0.8, 0.6, -0.6, 0.8) * p / 45.0;
     vec4 w0 = textureLod(uWeather, q * 0.5, 0.0);
-    vec2 wq = q + (w0.g - 0.5) * 0.08;
+    vec2 wq = q + (w0.g - 0.5) * 0.1;
     float c = textureLod(uWeather, wq, 0.0).a;
-    float fine = texture(uShape, vec3(wq * vec2(1.5, 6.0), 0.3)).r;
-    c = smoothstep(0.0, 1.0, (c * (0.7 + 0.6 * fine) - (0.8 - uCloud2.z)) * 1.8) * 0.4 * (1.0 - smoothstep(40.0, 160.0, t));
+    float fine = texture(uShape, vec3(wq * vec2(3.0, 9.0), 0.3)).r * 0.6 + texture(uShape, vec3(wq * vec2(7.0, 20.0), 0.6)).r * 0.4;
+    c = smoothstep(0.0, 1.0, (c * (0.55 + 0.9 * fine) - (0.85 - uCloud2.z)) * 2.0) * 0.32 * (1.0 - smoothstep(40.0, 140.0, t));
     vec3 cl = uCSun * (0.12 + phase(cth, 0.8) * 1.0) + uCAmbTop * 0.8;
     L += T * cl * c * uCTint; T *= 1.0 - c;
   }
@@ -156,7 +156,7 @@ varying vec2 vUv; uniform sampler2D uSrc; uniform vec2 uDir;
 void main() { vec4 c = texture2D(uSrc, vUv) * 0.4; c += (texture2D(uSrc, vUv + uDir) + texture2D(uSrc, vUv - uDir)) * 0.24; c += (texture2D(uSrc, vUv + uDir * 2.0) + texture2D(uSrc, vUv - uDir * 2.0)) * 0.06; gl_FragColor = c; }`;
 
 const SHADOW = /* glsl */`
-${COMMON}${CLOUD}
+${SKY_COMMON}${CLOUD}
 varying vec2 vUv;
 uniform vec4 uShadowArea; // x0 z0 span km, strength
 void main() {
@@ -174,10 +174,10 @@ void main() {
 
 const DOME_VS = /* glsl */`
 varying vec3 vDir;
-void main() { vDir = position; vec4 p = projectionMatrix * vec4(mat3(viewMatrix) * position, 1.0); gl_Position = p.xyww; }`;
+void main() { vDir = position; vec4 p = projectionMatrix * vec4(mat3(viewMatrix) * position, 1.0); gl_Position = p.xyww; gl_Position.z = p.w * 0.999999; }`;
 
 const DOME_FS = /* glsl */`
-${COMMON}
+${SKY_COMMON}
 varying vec3 vDir;
 uniform sampler2D uPano, uPano2;
 uniform vec4 uPanoMix;     // blend, enabled, flash, stars
@@ -238,7 +238,7 @@ void main() {
   col += cl.rgb * uPanoMix.z * 4.0 + vec3(0.6, 0.7, 1.0) * uPanoMix.z * 0.2 * (1.0 - cl.a);
   col = mix(col, uFogSky.rgb, uFogSky.a * exp(-max(d.y, 0.0) * 6.0));
   if (d.y < 0.0 && uMisc.z < 0.5) col = mix(col, uGround, smoothstep(0.0, 0.2, -d.y));
-  gl_FragColor = vec4(nOut(col), 1.0);
+  gl_FragColor = nOut(col, 1.0);
 }`;
 
 export function createSkyView(engine, bridge, noise) {
@@ -254,10 +254,9 @@ export function createSkyView(engine, bridge, noise) {
     uSun: { value: [V4(), V4()] }, uSunC: { value: [V3(), V3()] }, uGround: { value: V3() }, uFogSky: { value: V4() },
     uBody: { value: [V4(), V4()] }, uBodyC: { value: [V4(), V4()] }, uBodyL: { value: V3() }, uMisc: { value: V4() }, uNoise: { value: noise.macroNoise() },
   };
-  const out = bridge.native ? 'vec3 nOut(vec3 c){ return c; }' : 'vec3 nOut(vec3 c){ return kitOut(c); }';
-  const mat = bridge.shader({ vertexShader: DOME_VS, fragmentShader: out + DOME_FS, uniforms: U, side: THREE.BackSide, depthWrite: false, depthTest: true });
+  const mat = bridge.unlit({ vertexShader: DOME_VS, fragmentShader: DOME_FS, uniforms: U, side: THREE.BackSide, depthWrite: false, depthTest: true });
   const dome = new THREE.Mesh(new THREE.SphereGeometry(10, 48, 24), mat);
-  dome.frustumCulled = false; dome.renderOrder = 1000; dome.name = 'nature-sky';
+  dome.frustumCulled = false; dome.renderOrder = 1e6; dome.matrixAutoUpdate = false; dome.name = 'nature-sky';
   dome.userData.kit = { noShadow: true, noReflect: false, noGI: true, backdrop: true };
 
   const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)); quad.frustumCulled = false;

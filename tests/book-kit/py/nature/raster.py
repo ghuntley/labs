@@ -61,6 +61,13 @@ class Scene:
         self.P.append(P); self.A.append(np.hstack([uv, nrm, col, ex]).astype(np.float32))
         I = np.asarray(I, np.int64).reshape(-1, 3); self.I.append(I + self.n); self.M.append(np.full(len(I), mat, np.int64)); self.n += n
 
+    def extend(self, o, fp, fn, gain=1.0):
+        """Appends another scene through position and normal transforms."""
+        m0 = len(self.tex); self.tex += o.tex; self.wrap += o.wrap
+        A = np.concatenate(o.A).copy(); A[:, 2:5] = fn(A[:, 2:5]); A[:, 5:8] *= gain
+        self.P.append(fp(np.concatenate(o.P)).astype(np.float32)); self.A.append(A)
+        self.I.append(np.concatenate(o.I) + self.n); self.M.append(np.concatenate(o.M) + m0); self.n += o.n
+
     def freeze(self):
         self._P = np.concatenate(self.P); self._A = np.concatenate(self.A); self._I = np.concatenate(self.I); self._M = np.concatenate(self.M)
         ch = max(t.shape[2] for t in self.tex)

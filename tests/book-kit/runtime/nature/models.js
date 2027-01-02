@@ -5,10 +5,11 @@ import { coverageMips } from './mips.js';
 import { standIn, standInLeaf } from './standin.js';
 
 // Generic ids resolve to the biome's own set when that is installed.
-const THEMED = { desert: { boulder: 'boulder_desert', rock_slab: 'slab_desert', outcrop: 'outcrop_desert', cliff_face: 'cliff_desert' }, coast: { boulder: 'boulder_coast', rock_slab: 'boulder_coast', outcrop: 'outcrop_coast' } };
+const THEMED = { desert: { boulder: 'boulder_desert', rock_slab: 'slab_desert', outcrop: 'outcrop_desert', cliff_face: 'cliff_desert', pebbles: 'pebbles_desert' }, coast: { boulder: 'boulder_coast', rock_slab: 'boulder_coast', outcrop: 'outcrop_coast', grass_tuft: 'marram' } };
+THEMED.temperate = { grass_tuft: 'meadow_tuft' };
 THEMED.mars = THEMED.wasteland = THEMED.savanna = THEMED.desert; THEMED.volcanic = THEMED.glacier = THEMED.coast;
 const ALIAS = { fir: 'spruce', larch: 'spruce', scots_pine: 'pine', redwood: 'spruce', cypress: 'spruce', maple: 'beech', ash: 'oak', willow: 'birch', poplar: 'birch', apple: 'oak', olive: 'juniper', acacia: 'oak',
-  bracken: 'fern', poppy: 'flowers_mixed', lupin: 'flowers_mixed', reeds: 'marram', cattail: 'marram', heather: 'sage', cliff_face: 'outcrop', erratic: 'boulder', scree: 'rock_slab', pebbles: 'rock_slab', kapok: 'beech', fig: 'oak' };
+  bracken: 'fern', poppy: 'flowers_mixed', lupin: 'flowers_mixed', reeds: 'marram', cattail: 'marram', heather: 'sage', cliff_face: 'outcrop', erratic: 'boulder', scree: 'rock_slab', kapok: 'beech', fig: 'oak' };
 
 export function resolveId(assets, id, biome) {
   const t = THEMED[biome]?.[id];
@@ -67,7 +68,7 @@ export function createModels(ctx) {
       }
       if (!decoded) { const s = standIn(id); meta = s.meta; decoded = s.variants; }
       const rock = meta.kind === 'rock';
-      const mo = rock ? { cover: o.cover ?? 0, coverColor: o.coverColor, strata: o.strata ?? 0 } : { small: meta.cls === 'small', season: o.season, wind: o.wind ?? 1 };
+      const mo = rock ? { cover: o.cover ?? 0, coverColor: o.coverColor, strata: o.strata ?? 0 } : { small: meta.cls === 'small', card: info?.tags?.includes('rosette') || undefined, season: o.season, wind: o.wind ?? 1 };
       const variants = [];
       for (const v of decoded) {
         const D = v.D, n = D.n, A = D.attrs;
@@ -94,7 +95,7 @@ export function createModels(ctx) {
         }).filter(Boolean));
         variants.push({ heightM: v.heightM ?? b[4], radiusM: v.radiusM ?? Math.max(b[3], b[5]), trunkM: v.trunkM || 0, lods, D });
       }
-      return { id, cls: meta.cls || 'tree', kind: meta.kind || 'plant', avg: meta.avg || [0.1, 0.1, 0.1], impostor: meta.impostor || null, variants, standIn: !info };
+      return { id, cls: meta.cls || 'tree', kind: meta.kind || 'plant', avg: meta.avg || [0.1, 0.1, 0.1], impostor: meta.impostor || null, variants, standIn: !info, faced: !!info?.tags?.includes('faced') };
     });
   }
   return { load, cutoutTex, resolve: (id, biome) => resolveId(assets, id, biome), clear() { sets.clear(); mats.clear(); texs.clear(); } };

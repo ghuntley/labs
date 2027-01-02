@@ -57,25 +57,34 @@ def t_meadow_valley():
 def t_red_canyon():
     from . import terrain as T, noise as N
     S = 5000
-    far = T.generate('canyon', S, 1024, seed=8, relief=260, width=0.035, wall=2.2, layers=5, wander=0.05, buttes=6)
+    far = T.generate('canyon', S, 1024, seed=8, relief=280, width=0.03, wall=1.5, layers=5, wander=0.05, buttes=8, steep=0.12)
     zc = 300.0; xc = float(T._valley_axis(np.array([[zc]]), S, 8, 0.05)[0, 0])
     c = float(far.sample([xc], [zc])[0]); far.height -= c
     far_c = (round(xc), zc - 150)
 
     def shape(X, Z, h):
-        return h + N.fbm(X / 40, Z / 40, 3, 4) * 0.8
-    near = T.refine(far, 1024, 1024, seed=8, center=far_c, detail=0.6, drops=0.4, shape_fn=shape)
+        # drifted sand, low ledges of bedrock and a braided wash on the floor
+        floor = 1 - smooth(8, 30, h)
+        drift = N.fbm(X / 60, Z / 45, 3, 4) * 2.2
+        ledge = smooth(0.12, 0.2, N.fbm(X / 50, Z / 50, 9, 4)) * 1.6 + smooth(0.3, 0.36, N.fbm(X / 50, Z / 50, 9, 4)) * 1.4
+        wash = -1.2 * (1 - smooth(0.0, 0.08, np.abs(N.fbm(X / 160, Z / 400, 12, 3))))
+        return h + (drift + ledge + wash) * floor + N.fbm(X / 40, Z / 40, 3, 4) * 0.8 * (1 - floor)
+    near = T.refine(far, 1024, 1024, seed=8, center=far_c, detail=0.8, drops=0.4, shape_fn=shape)
     _save_pair('red_canyon', far, near, 'desert', ['desert', 'canyon'], view=[xc, zc])
 
 
 def t_north_coast():
     from . import terrain as T, noise as N
     S = 6000
-    far = T.generate('coast', S, 1024, seed=4, relief=420)
+    far = T.generate('coast', S, 1024, seed=4, relief=420, beach_w=90, beach_s=0.045, cliffs=0.9, cliff_h=0.2, drops=0.5, strength=0.6)
     # find the shoreline on x = 0
     zs = np.linspace(-600, 900, 600); hs = far.sample(np.zeros_like(zs), zs)
     zc = float(zs[np.argmax(hs > 0.5)])
-    near = T.refine(far, 1024, 1024, seed=4, center=(100, round(zc) - 100), detail=0.5, drops=0.4)
+    def shape(X, Z, h):
+        # low dunes behind the beach
+        dune = (N.ridged(X / 30, Z / 30, 5, 3) - 0.3) * 2.5 * smooth(2.5, 5, h) * (1 - smooth(10, 20, h))
+        return h + dune
+    near = T.refine(far, 1024, 1024, seed=4, center=(100, round(zc) - 100), detail=0.35, drops=0.15, shape_fn=shape)
     _save_pair('north_coast', far, near, 'coast', ['coast'], view=[0, zc])
 
 

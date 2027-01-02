@@ -222,16 +222,16 @@ def pine(seed, color=(0.04, 0.065, 0.025), tufts=7, needle=0.13):
     texs = [blade_tex(np.asarray(color) * k, np.asarray(color) * k * [1.5, 1.4, 1.0], 6, 32, 0.5, 0.3) for k in (0.8, 1.0, 1.2)]
 
     def tuft(P):
-        for i in range(320):
-            t = r.uniform(0.35, 1.0); p, tg = along(P, min(t, 0.999))
+        for i in range(340):
+            t = r.uniform(0.4, 1.0); p, tg = along(P, min(t, 0.999))
             a = r.uniform(0, 6.283); s1 = perp(tg); s2 = np.cross(tg, s1); rad = math.cos(a) * s1 + math.sin(a) * s2
             d = nrm(tg * (0.4 + t) + rad)
-            S.leaf(texs[r.integers(3)], p, d, needle * r.uniform(0.7, 1.2), roll=1, bend=0.1, fold=0, width=0.009, segs=2, across=1, col=S.tint(0.1, 0.03))
+            S.leaf(texs[r.integers(3)], p, d, needle * r.uniform(0.7, 1.2), roll=1, bend=0.1, fold=0, width=0.011, segs=2, across=1, col=S.tint(0.1, 0.03))
     M = S.path([0, -0.5, 0], UP, 0.8, 6, wob=0.1); S.twig(M, 0.014, 0.006); tuft(M)
     for i in range(tufts):
         t = 0.2 + 0.6 * i / tufts; p, tg = along(M, t)
         d = nrm(rot(tg, FWD, (1 if i % 2 else -1) * r.uniform(0.6, 1.1)) + [0, 0, r.normal() * 0.3])
-        P = S.path(p, d, r.uniform(0.25, 0.4) * (1.2 - t * 0.6), 4, curl=(0, 0.5, 0)); S.twig(P, 0.008, 0.005); tuft(P)
+        P = S.path(p, d, r.uniform(0.3, 0.5) * (1.2 - t * 0.6), 4, curl=(0, 0.5, 0)); S.twig(P, 0.008, 0.005); tuft(P)
     return S
 
 
@@ -267,7 +267,7 @@ def flower_head(S, c, nrm_, rad, color, center=(0.5, 0.3, 0.02), petals=5, pw=0.
 
 
 # ------------------------------------------------------------------ baking
-def bake(S, W=512, H=512, ss=2, fit=True, ao=0.6, anchor=True, margin=0.03, frame=None):
+def bake(S, W=512, H=512, ss=2, fit=True, ao=0.7, anchor=True, margin=0.03, frame=None):
     """Renders a spray seen from +z. Returns dict(albedo(lin), alpha, normal(xy), trans, extent)."""
     sc = S.S.freeze(); P = sc._P
     if frame is None:
@@ -302,7 +302,23 @@ def bake(S, W=512, H=512, ss=2, fit=True, ao=0.6, anchor=True, margin=0.03, fram
 
 
 # ------------------------------------------------------------------ recipes
-G_OAK = (0.052, 0.085, 0.022); G_BEECH = (0.06, 0.10, 0.022); G_BIRCH = (0.075, 0.115, 0.028)
+G_OAK = (0.058, 0.088, 0.03); G_BEECH = (0.068, 0.105, 0.03); G_BIRCH = (0.085, 0.12, 0.036)
+
+
+def cluster(seed, leaves, n=5, fan=0.8, scale=0.75, **kw):
+    """Several sprays fanned from one point, so a single card carries a whole bough of small leaves."""
+    S = None
+    r = np.random.default_rng(seed * 7 + 1)
+    for i in range(n):
+        one = branchy(seed * 13 + i, leaves, **kw)
+        u = i / max(1, n - 1); a = ((i * 0.618 + 0.5) % 1 * 2 - 1) * fan * (1 - 0.5 * u) + r.normal() * 0.1 if i else 0.0
+        k = scale * r.uniform(0.85, 1.1) * (1 - 0.15 * abs(a))
+        ca, sa = math.cos(a), math.sin(a); M = np.array([[ca, -sa, 0], [sa, ca, 0], [0, 0, 1.0]])
+        off = np.array([0, -0.5, 0]); dz = np.array([r.normal() * 0.01, u * 0.22, r.normal() * 0.1])
+        dim = r.uniform(0.8, 1.1)
+        if S is None: S = Spray(seed, kw.get('bark', (0.09, 0.07, 0.05))); S.twig(np.array([[0, -0.52, 0], [0, -0.4, 0], [0, -0.25, 0]]), 0.01, 0.006)
+        S.S.extend(one.S, lambda P: ((P - off) * k) @ M.T + off + dz, lambda N: N @ M.T, dim)
+    return S
 
 
 def L(name):
@@ -323,22 +339,22 @@ def flowers(seed, palette, kind='daisy'):
     def heads(S):
         r = S.r; stem = S.S.material(solid((0.05, 0.09, 0.02), 0.5))
         lf = leaf_tex((0.05, 0.09, 0.02), 24, 64)
-        for i in range(16):
-            x = r.uniform(-0.36, 0.36); h = r.uniform(0.45, 0.9)
+        for i in range(22):
+            x = r.uniform(-0.42, 0.42); h = r.uniform(0.45, 0.95)
             P = S.path([x * 0.4, -0.5, r.normal() * 0.05], nrm([x * 0.8, 1, 0]), h, 5, wob=0.06)
-            S.twig(P, 0.006, 0.004, mat=stem, sides=3)
+            S.twig(P, 0.007, 0.006, mat=stem, sides=3)
             for t in (0.2, 0.4): p, tg = along(P, t); S.leaf(lf, p, rot(tg, FWD, r.choice([-1, 1]) * 0.8), 0.12, width=0.03)
             c, k = palette[r.integers(len(palette))]
-            f = nrm([r.normal() * 0.4, 0.6, 1])
-            if k == 'daisy': flower_head(S, P[-1], f, 0.06, c, petals=13, pw=0.5)
-            elif k == 'poppy': flower_head(S, P[-1], f, 0.075, c, center=(0.02, 0.02, 0.02), petals=5, pw=0.9)
-            elif k == 'cup': flower_head(S, P[-1], f, 0.045, c, center=(0.4, 0.25, 0.02), petals=5, pw=0.7)
+            f = nrm([r.normal() * 0.5, 1.0, 0.7])
+            if k == 'daisy': flower_head(S, P[-1], f, 0.03, c, petals=11, pw=0.5)
+            elif k == 'poppy': flower_head(S, P[-1], f, 0.04, c, center=(0.02, 0.02, 0.02), petals=5, pw=0.9)
+            elif k == 'cup': flower_head(S, P[-1], f, 0.026, c, center=(0.4, 0.25, 0.02), petals=5, pw=0.7)
             elif k == 'spike':
                 for j in range(14):
                     p, tg = along(P, 0.65 + 0.35 * j / 14); flower_head(S, p + [r.normal() * 0.012, 0, 0.01], nrm([r.normal(), 0.3, 1]), 0.022, c, center=c, petals=5, pw=0.7)
             elif k == 'umbel':
                 for j in range(16): flower_head(S, P[-1] + [r.normal() * 0.035, r.normal() * 0.012, r.normal() * 0.02], nrm([0, 1, 0.6]), 0.016, c, center=c, petals=5, pw=0.8)
-    return tuft(seed, n=70, h=0.65, heads=heads, base=0.16, spread=0.3, bend=0.25)
+    return tuft(seed, n=90, h=0.7, heads=heads, base=0.18, spread=0.3, bend=0.25)
 
 
 def fern_cell(seed):
@@ -361,22 +377,22 @@ def gorse(seed):
     return S
 
 
-WHITE, YEL, RED, VIO, BLUE = (0.7, 0.7, 0.65), (0.7, 0.48, 0.04), (0.5, 0.04, 0.025), (0.22, 0.1, 0.4), (0.14, 0.14, 0.42)
+WHITE, YEL, RED, VIO, BLUE = (0.55, 0.55, 0.5), (0.58, 0.4, 0.05), (0.4, 0.06, 0.04), (0.22, 0.13, 0.34), (0.17, 0.18, 0.36)
 
 # name -> (cols, rows, builder(i)) ; cells are laid out on a grid of `grid` units
 RECIPES = {
-    'oak': lambda i: branchy(10 + i, L('oak'), n_side=9, leaf_len=0.105, per=13, cluster=0.8, wob=0.16, sub=4, reach=0.6),
-    'beech': lambda i: branchy(20 + i, L('beech'), n_side=10, leaf_len=0.09, per=15, spread=1.1, wob=0.08, sub=4, bark=(0.1, 0.09, 0.08), reach=0.6),
-    'birch': lambda i: branchy(30 + i, L('birch'), n_side=9, leaf_len=0.075, per=14, spread=0.75, wob=0.1, sub=4, thick=0.008, bark=(0.07, 0.05, 0.04), angle=(0.4, 0.8), reach=0.55),
+    'oak': lambda i: cluster(10 + i, L('oak'), n=5, n_side=7, leaf_len=0.09, per=13, cluster=1.1, wob=0.16, sub=3, reach=0.6, roll=0.65, var=0.2, thick=0.008, start=0.12),
+    'beech': lambda i: cluster(20 + i, L('beech'), n=5, n_side=8, leaf_len=0.08, per=14, cluster=0.8, spread=1.1, wob=0.08, sub=3, bark=(0.1, 0.09, 0.08), reach=0.6, roll=0.7, var=0.2, thick=0.008, start=0.15),
+    'birch': lambda i: cluster(30 + i, L('birch'), n=4, fan=0.55, n_side=8, leaf_len=0.07, per=13, spread=0.75, wob=0.1, sub=3, thick=0.007, bark=(0.07, 0.05, 0.04), angle=(0.4, 0.8), reach=0.55, roll=0.7, var=0.18),
     'spruce': lambda i: conifer(40 + i, (0.028, 0.05, 0.024), n_side=13, needle=0.045, dens=1.0, width=0.5),
-    'pine': lambda i: pine(50 + i, tufts=11, needle=0.15),
-    'bush': lambda i: branchy(60 + i, L('laurel'), n_side=10, leaf_len=0.1, per=15, spread=1.2, sub=4, start=0.04, reach=0.65),
-    'hazel': lambda i: branchy(70 + i, L('hazel'), n_side=8, leaf_len=0.13, per=10, spread=1.0, sub=3),
+    'pine': lambda i: pine(50 + i, tufts=16, needle=0.11),
+    'bush': lambda i: cluster(60 + i, L('laurel'), n=4, fan=0.7, n_side=8, leaf_len=0.095, per=14, spread=1.1, sub=3, start=0.06, reach=0.65, roll=0.7, var=0.18),
+    'hazel': lambda i: cluster(70 + i, L('hazel'), n=4, fan=0.6, n_side=7, leaf_len=0.115, per=11, spread=1.0, sub=3, roll=0.7, var=0.18),
     'fern': fern_cell,
     'grass': lambda i: tuft(80 + i, n=160, spread=0.3, bend=0.25, base=0.16, width=0.016, dry=(0.3, 0.25, 0.12), dry_k=0.15 + 0.2 * i),
-    'flowers': lambda i: flowers(90 + i, [[(WHITE, 'daisy'), (YEL, 'cup'), (WHITE, 'umbel')], [(RED, 'poppy'), (BLUE, 'cup'), (WHITE, 'daisy')], [(VIO, 'spike'), (YEL, 'cup')]][i % 3]),
+    'flowers': lambda i: flowers(90 + i, [[(WHITE, 'daisy'), (WHITE, 'daisy'), (YEL, 'cup'), (WHITE, 'umbel')], [(RED, 'poppy'), (BLUE, 'cup'), (WHITE, 'daisy'), (YEL, 'cup')], [(VIO, 'spike'), (YEL, 'cup')]][i % 3]),
     'sage': lambda i: dry_shrub(100 + i),
-    'juniper': lambda i: conifer(110 + i, (0.05, 0.07, 0.045), n_side=10, needle=0.05, dens=1.0, width=0.6, droop=-0.2),
+    'juniper': lambda i: conifer(110 + i, (0.06, 0.075, 0.05), n_side=12, needle=0.04, dens=1.2, width=0.6, droop=-0.2),
     'drygrass': lambda i: tuft(120 + i, c0=(0.12, 0.09, 0.05), c1=(0.36, 0.29, 0.16), n=160, width=0.012, spread=0.4, bend=0.3),
     'scrub': lambda i: branchy(130 + i, L('small'), n_side=9, leaf_len=0.06, per=12, spread=1.1, sub=4, wob=0.25, bark=(0.14, 0.11, 0.09), start=0.05, fill=0.7),
     'gorse': lambda i: gorse(140 + i),

@@ -2,7 +2,7 @@
 import { install } from '../runtime/nature/index.js';
 
 export default async (engine, P) => {
-  const nature = await install(engine, { base: '/lib/nature/', standalone: true, wind: 2 });
+  const nature = await install(engine, { base: '/lib/nature/', wind: 2 });
   const ids = (P.get('ids') || 'oak,beech,birch,spruce,pine').split(',');
   const gap = +(P.get('gap') || 16), biome = P.get('biome') || 'temperate';
   await nature.sky({ preset: 'clear', sun: { azimuthDeg: +(P.get('az') || 50), elevationDeg: +(P.get('el') || 35) } });
