@@ -78,6 +78,8 @@ test('shader hooks for dithering, texture detail and motion', () => {
   assert.equal(biasTextures('void main(){}'), 'void main(){}');
   const k = m.customProgramCacheKey(); m.userData.dither = true; assert.notEqual(m.customProgramCacheKey(), k);
   assert.match(compile(m).fragmentShader, /float gDither = 1\.;/);
+  m.onBeforeCompile = function (s, r) { once.call(this, s, r); }; lateHook(m);
+  assert.equal(compile(m).fragmentShader.match(/#define texture2D s3Tex/g).length, 1, 'wrapping later does not apply twice');
 
   const v = velocityVertex(sh.vertexShader);
   assert.match(v, /vec3 velRest = transformed;\n#include <skinning_vertex>/); assert.match(v, /vVel0 = velOld \* velThen/);

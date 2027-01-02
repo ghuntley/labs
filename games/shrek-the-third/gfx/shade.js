@@ -392,7 +392,8 @@ export function lateHook(mat) {
   const prev = mat.onBeforeCompile;
   mat[LATE] = mat.onBeforeCompile = function (sh, r) {
     prev.call(this, sh, r);
-    if (!Q.taa || !sh.fragmentShader.includes('#define S3_TAA')) return;
+    // someone who wraps onBeforeCompile after we did runs us twice
+    if (!Q.taa || !sh.fragmentShader.includes('#define S3_TAA') || sh.fragmentShader.includes('#define texture2D s3Tex')) return;
     let f = biasTextures(followDither(sh.fragmentShader));
     if (fine(this, f)) f = f.replace('float gDither = 0.;', 'float gDither = 1.;');
     sh.fragmentShader = f;

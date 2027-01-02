@@ -84,3 +84,12 @@ test('tiers', () => {
   for (const t of ['low', 'medium']) { assert.equal(TIERS[t].rig, 1); assert.equal(TIERS[t].faceShadow, 0); }
   assert.ok(TIERS.high.faceShadow > 0);
 });
+
+test('the face shadow map tightens in close-ups and holds within a shot', () => {
+  const T = P.SHOT_TUNE, close = P.shadowFit(0.4, 0.15), wide = P.shadowFit(2, 0.15);
+  assert.ok(close < wide && close >= T.shadowTight && wide === T.shadowWide);
+  assert.equal(P.shadowFit(0.42, 0.15, close), close);
+  assert.equal(P.shadowFit(2, 0.15, close), wide);
+  assert.ok(P.shadowFit(0.2, 0.25) >= 0.5, 'a large head still fits');
+  assert.equal(P.normShot({ penumbra: 0.5 }).penumbra, 0.5); assert.equal(P.normShot({ penumbra: 'x' }).penumbra, undefined);
+});

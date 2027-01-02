@@ -191,7 +191,16 @@ try {
         ok(L.l / L.r > (Rt.l / Rt.r) * 1.15, `side moves the key (${(L.l / L.r).toFixed(2)} ${(Rt.l / Rt.r).toFixed(2)})`);
         const cold = halves(await lit('moon')), fire = halves(await lit('fire'));
         ok(fire.warm > cold.warm * 1.3, `presets colour the key (${fire.warm.toFixed(2)} ${cold.warm.toFixed(2)})`);
-        if (q.faceShadow) { const a = await lit({ side: 'left', angle: 70, shadow: 1 }), b = await lit({ side: 'left', angle: 70, shadow: 0 }); info.faceShadow = +diff(a, b).toFixed(2); ok(info.faceShadow > 0.05, `face shadow shows (${info.faceShadow})`); }
+        if (q.faceShadow) { const a = await lit({ side: 'left', angle: 70, shadow: 1 }), b = await lit({ side: 'left', angle: 70, shadow: 0 }); info.faceShadow = +diff(a, b).toFixed(2); ok(info.faceShadow > 0.05, `face shadow shows (${info.faceShadow})`);
+          const root = V.figs.get(who).fig.root, each = fn => root.traverse(o => { if (o.isMesh) fn(o); });
+          let was = 0, now = 0, kept = true; each(o => { was += o.castShadow; o.userData.faceShadow = false; });
+          const none = await lit({ side: 'left', angle: 70, shadow: 1, penumbra: 0.5 });
+          each(o => { now += o.castShadow; delete o.userData.faceShadow; for (const m of [].concat(o.material)) if (m.shadowSide === T.DoubleSide && m.side === T.FrontSide) kept = false; });
+          ok(was === now && kept, 'the face shadow pass restores what it changed');
+          ok(diff(none, b) < info.faceShadow, `userData.faceShadow = false stops casting (${diff(none, b).toFixed(2)})`);
+          const hook = R.patch(new T.MeshStandardMaterial({ side: T.DoubleSide }), { key: 'test-rig', fig: true, fHead: '#define S3_VOLUME', fSurf: '#ifdef S3_FIG\ngRigShK = .5;\n#endif', fLight: '#ifdef S3_RIGSH\nreflectedLight.directDiffuse *= gRigSh;\n#endif' });
+          const card = new T.Mesh(new T.PlaneGeometry(0.1, 0.1), hook); card.position.y = 1.2; root.add(card);
+          await lit({ keepSun: true, shadow: 1 }); ok(R.shotInfo.sun, 'keepSun: true shadows along the sun'); card.removeFromParent(); hook.dispose(); }
         R.shotLight('dramatic'); await lit(undefined); ok(R.shotInfo.preset === 'dramatic', 'R.shotLight applies');
         await lit('soft'); ok(R.shotInfo.preset === 'soft', 'the shot outranks R.shotLight');
         R.shotLight(null); await lit(undefined); ok(R.shotInfo.preset === 'auto', 'R.shotLight(null) clears');

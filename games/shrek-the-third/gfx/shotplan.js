@@ -13,6 +13,10 @@ export const SHOT_TUNE = {
   trackSec: 1.2,        // how slowly the key follows a turning head
   rimK: 0.5,
   maxSubjects: 4,
+  // Face shadows, in sizes of the subject (about a metre for a person).
+  shadowWide: 0.7, shadowTight: 0.32, // half width of the map in wider shots and in close-ups
+  shadowOffset: 0.003,                // how far the lookup steps off the surface
+  shadowSpread: 1,                    // scale on the width of the penumbra
 };
 
 // `key` and `rim` 1 are the normal levels for the look. `fill` is the light on the shadow side as a share of the key.
@@ -22,7 +26,7 @@ export const SHOT_BASE = {
   key: 1, fill: 0.28, rim: 1,
   angle: 58, elevation: 24, range: [45, 75],
   rimAngle: 125, rimElevation: 30, rimSide: -1,
-  soft: 1.3, shadow: 0.65, specular: 0.8, reach: 1.4,
+  soft: 1.3, shadow: 0.85, specular: 0.8, reach: 1.4,
   keep: 0.35, motivate: 0.6, tint: 0.8,
   second: 0.92, group: true, play: 0,
   wide: [2.4, 6],
@@ -36,7 +40,7 @@ export const SHOT_PRESETS = {
   front: { angle: 25, range: [15, 35], elevation: 25, fill: 0.32 },
   top: { angle: 55, range: [30, 110], elevation: 65, fill: 0.2, track: false },
   under: { angle: 50, range: [35, 75], elevation: -25, fill: 0.16, rim: 0.6 },
-  soft: { angle: 52, range: [40, 68], fill: 0.36, soft: 2, keep: 0.45, rim: 0.7, shadow: 0.6 },
+  soft: { angle: 52, range: [40, 68], fill: 0.36, soft: 2, keep: 0.45, rim: 0.7, shadow: 0.75 },
   hard: { soft: 0.4, fill: 0.14, keep: 0.2, shadow: 1 },
   dramatic: { angle: 85, range: [75, 105], elevation: 30, key: 1.15, fill: 0.12, keep: 0.15, soft: 0.6, rim: 1.3, shadow: 1 },
   villain: { angle: 72, range: [60, 92], elevation: -12, fill: 0.13, keep: 0.2, soft: 0.7, rim: 1.3 },
@@ -49,9 +53,9 @@ export const SHOT_PRESETS = {
   off: { off: true },
 };
 
-const DAY = { strength: 0.9, angle: 55, range: [42, 72], fill: 0.36, keep: 0.5, rim: 0.7, soft: 1.5, shadow: 0.65, level: 0.95 };
+const DAY = { strength: 0.9, angle: 55, range: [42, 72], fill: 0.36, keep: 0.5, rim: 0.7, soft: 1.5, shadow: 0.85, level: 0.95 };
 const LOW_SUN = { strength: 0.95, angle: 62, range: [48, 82], elevation: 18, fill: 0.3, keep: 0.45, rim: 1.1, tint: 0.9, level: 0.82 };
-const GREY = { strength: 0.8, angle: 55, range: [42, 72], elevation: 30, fill: 0.42, keep: 0.5, rim: 0.5, soft: 2, shadow: 0.55, level: 0.75 };
+const GREY = { strength: 0.8, angle: 55, range: [42, 72], elevation: 30, fill: 0.42, keep: 0.5, rim: 0.5, soft: 2, shadow: 0.7, level: 0.75 };
 const NIGHT = { angle: 62, range: [48, 80], fill: 0.28, keep: 0.4, rim: 1.2, level: 0.46 };
 const HALL = { angle: 56, range: [44, 72], elevation: 26, fill: 0.32, keep: 0.4, rim: 0.9, soft: 1.4, level: 0.8 };
 const HEARTH = { angle: 56, range: [45, 72], elevation: 16, fill: 0.28, keep: 0.35, rim: 1, tint: 0.9, level: 0.66 };
@@ -75,7 +79,7 @@ export const SHOT_LOOKS = {
 export const shotBase = id => ({ ...SHOT_BASE, level: SHOT_TUNE.dayLevel, ...(SHOT_LOOKS[id] || {}) });
 
 const isColor = v => typeof v === 'string' || Array.isArray(v) || !!v?.isColor;
-const NUMS = ['strength', 'gain', 'ev', 'key', 'fill', 'rim', 'angle', 'elevation', 'rimAngle', 'rimElevation', 'rimSide', 'soft', 'specular', 'reach', 'keep', 'motivate', 'tint', 'second', 'play', 'level', 'dist', 'fade', 'keepLamps', 'keepAmbient', 'size', 'radius'];
+const NUMS = ['strength', 'gain', 'ev', 'key', 'fill', 'rim', 'angle', 'elevation', 'rimAngle', 'rimElevation', 'rimSide', 'soft', 'specular', 'reach', 'keep', 'motivate', 'tint', 'second', 'play', 'level', 'dist', 'fade', 'keepLamps', 'keepAmbient', 'size', 'radius', 'penumbra'];
 
 // Any accepted form as a plain object, or null when nothing was said.
 export function normShot(d) {
@@ -214,4 +218,12 @@ export function keyHue(c, tint = 0.8) {
   const l = lum(c); if (!(l > 1e-8)) return [1, 1, 1];
   const warm = clamp((c[0] - c[2]) / l, 0, 1);
   return hue(c, 1.4 + 0.7 * warm, tint * (0.8 + 0.2 * warm));
+}
+
+// Half width of the face shadow map, in sizes of the subject. Close-ups spend the whole map on the head.
+// The width moves in steps and holds on to `was`, so it stays put within a shot.
+export function shadowFit(span, face, was = 0) {
+  const T = SHOT_TUNE, want = clamp(Math.max(span * 0.75, face * 2.2), T.shadowTight, T.shadowWide);
+  if (was && want <= was * 1.15 && want >= was * 0.6) return was;
+  return clamp(Math.ceil(want * 10 - 0.01) / 10, T.shadowTight, T.shadowWide);
 }

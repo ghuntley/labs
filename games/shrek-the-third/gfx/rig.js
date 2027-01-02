@@ -20,9 +20,10 @@ export const RIG = {
   M: 23,   // sun kept in shade, exempt lamps, shadow texel, shadow offset in metres
   N: 24,   // key distance in sizes, rim scale in sun, 1 / knee, 1 when the shadow map follows the real sun
   O: 25,   // metres per unit of shadow depth, metres across the shadow map, size of the main subject, face radius
-  F: 26,   // toward the light of the shadow map, unused
+  F: 26,   // toward the light of the shadow map, width of the penumbra
+  W: 27,   // depth of the sun's shadow map skipped around the subject, unused
 };
-const LEN = 27;
+const LEN = 28;
 
 export const RIG_U = {
   uRig: U(Array.from({ length: LEN }, () => new THREE.Vector4())),
@@ -81,31 +82,56 @@ export const rigHead = shadow => /* glsl */`
 uniform vec4 uRig[${LEN}];
 uniform vec4 uPlayD, uPlayR;
 varying vec4 vRig;
-float gRig = 0., gRigVis = 1., gRigSun = 1., gRigSh = 1.; int gRigI = 0;
+float gRig = 0., gRigVis = 1., gRigSun = 1., gRigSh = 1., gRigShK = 1.; int gRigI = 0;
 vec3 gKeyD = vec3(0., 1., 0.), gKeyC = vec3(0.);
-${shadow ? `uniform mat4 uRigM; uniform highp sampler2D tRigS;
-// Soft shadow whose edge widens with the distance to what casts it.
+${shadow ? `#define S3_RIGSH
+uniform mat4 uRigM; uniform highp sampler2D tRigS;
+// How far in front of the receiver (metres) the caster at uv stands.
+float rigGap(vec3 s, vec2 uv, vec2 slope){ return (s.z + dot(slope, uv - s.xy) - textureLod(tRigS, uv, 0.).r) * ${R_('O')}.x; }
+// One comparison, blended over the four texels around uv so that close edges stay clean.
+float rigTap(vec3 s, vec2 uv, vec2 slope, float bias, float tx){
+  vec2 q = uv / tx - .5, f = fract(q), b = (floor(q) + .5) * tx;
+  vec4 d = vec4(rigGap(s, b, slope), rigGap(s, b + vec2(tx, 0.), slope), rigGap(s, b + vec2(0., tx), slope), rigGap(s, b + tx, slope));
+  vec4 l = 1. - smoothstep(vec4(bias), vec4(bias * 2.), d);
+  return mix(mix(l.x, l.y, f.x), mix(l.z, l.w, f.x), f.y);
+}
+// Shadow that is crisp where it touches what casts it and widens with the distance to it.
 float rigShadow(vec3 p, vec3 n, float soft){
-  vec4 m = ${R_('M')}, o = ${R_('O')};
-  vec3 s = (uRigM * vec4(p + n * m.w, 1.)).xyz;
+  vec4 m = ${R_('M')}, o = ${R_('O')}, F = ${R_('F')};
+  float nl = dot(n, F.xyz), tx = m.z * o.y;   // metres per texel
+  vec3 s = (uRigM * vec4(p + n * m.w * (.5 + 1. * (1. - sat(nl))), 1.)).xyz;
   if (s.x < .01 || s.x > .99 || s.y < .01 || s.y > .99 || s.z > 1.) return 1.;
-  float a = ign(gl_FragCoord.xy) * 6.2832, bias = .006 * o.z, unit = o.z / o.y;
-  float wide = (.012 + .022 * soft) * unit, sum = 0., cnt = 0.;
-  for (int i = 0; i < 6; i++) {
-    float t = float(i) * 2.4 + a, q = sqrt((float(i) + .5) / 6.) * wide;
-    float d = (s.z - textureLod(tRigS, s.xy + vec2(cos(t), sin(t)) * q, 0.).r) * o.x;
+  // follow the slope of the receiving surface, so a small bias is enough
+  vec3 ns = mat3(uRigM) * n * vec3(o.y, o.y, o.x);
+  vec2 slope = -ns.xy / min(ns.z, -.3) * (o.y / o.x) * smoothstep(-.1, .15, nl);
+  float a = ign(gl_FragCoord.xy) * 6.2832, bias = max(.0015 * o.z, tx * 1.5), unit = o.z / o.y;
+  float spread = (.35 + .5 * soft) * F.w;
+  float wide = (.006 + .03 * spread) * unit, sum = 0., cnt = 0.;
+  for (int i = 0; i < 8; i++) {
+    float t = float(i) * 2.4 + a, q = sqrt(float(i) / 8.) * wide;
+    float d = rigGap(s, s.xy + vec2(cos(t), sin(t)) * q, slope);
     if (d > bias) { sum += d; cnt += 1.; }
   }
   if (cnt == 0.) return 1.;
   float far = sum / cnt / o.z;
-  float r = max(clamp((.004 + far * .16) * (.5 + .6 * soft), .004, .05) * unit, m.z * 1.5), acc = 0.;
-  for (int i = 0; i < 10; i++) {
-    float t = float(i) * 2.4 + a * 1.7, q = sqrt((float(i) + .5) / 10.) * r;
-    float d = (s.z - textureLod(tRigS, s.xy + vec2(cos(t), sin(t)) * q, 0.).r) * o.x;
-    acc += d > bias ? 0. : 1.;
+  float r = max(clamp((.0018 + far * .13) * spread, .0012, .04) * unit, m.z * .75), acc = 0.;
+  if (r < m.z * 3.) {
+    for (int i = 0; i < 5; i++) {
+      float t = float(i) * 1.5708 + a, q = i == 0 ? 0. : r;
+      acc += rigTap(s, s.xy + vec2(cos(t), sin(t)) * q, slope, bias, m.z);
+    }
+    acc /= 5.;
+  } else {
+    for (int i = 0; i < 14; i++) {
+      float t = float(i) * 2.4 + a * 1.7, q = sqrt((float(i) + .5) / 14.) * r;
+      acc += rigGap(s, s.xy + vec2(cos(t), sin(t)) * q, slope) > bias * 1.5 ? 0. : 1.;
+    }
+    acc /= 14.;
   }
   vec2 e = min(s.xy, 1. - s.xy);
-  return mix(1., acc / 10., smoothstep(.01, .12, min(e.x, e.y)));
+  // near the terminator the falloff of the light itself shades the surface, so only casters standing clear of it count
+  float graze = max(smoothstep(.0, .3, nl), smoothstep(.01, .04, far) * smoothstep(-.2, .1, nl));
+  return mix(1., acc, smoothstep(.01, .1, min(e.x, e.y)) * graze);
 }` : 'float rigShadow(vec3 p, vec3 n, float soft){ return 1.; }'}
 `;
 
@@ -118,14 +144,30 @@ if (vRig.y > 0.) {
     vec3 kd = ${R_('N')}.w > .5 ? uSunD : uRig[${RIG.D}].xyz;
     // a brim or a hand across the whole face is eased off, so the face stays readable
     float k = ${R_('RD')}.w * mix(.35, 1., smoothstep(.3, .85, vRig.w));
-    if (dot(gWN, kd) > -.3) gRigSh = mix(1., rigShadow(vW, gWN, ${R_('KL')}.w), k);
+    k *= sat(gRigShK);
+    if (!receiveShadow) k *= .5;   // eyes that opt out of shadows take only half, so the gaze stays alive
+    #if (defined(CAST_STRAND) || defined(S3_VOLUME)) && defined(DOUBLE_SIDED)
+    vec3 sn = gl_FrontFacing ? gWN : -gWN;   // hair cards keep the normal of the volume they stand for
+    #else
+    vec3 sn = gWN;
+    #endif
+    if (k > 0. && dot(sn, kd) > -.2) gRigSh = mix(1., rigShadow(vW, sn, ${R_('KL')}.w), k);
   }
 }`;
 // Before the sun is shadowed.
 export const RIG_SUN = `if (gRig > 0.) {
   vec3 raw = directLight.color * gRigSun;
   ${RAW('raw')}
-  if (${R_('N')}.w > .5) gShadow *= mix(1., gRigSh, gRig);
+  if (${R_('N')}.w > .5) {
+    #if defined(S3_RIGSH) && defined(USE_SHADOWMAP) && NUM_DIR_LIGHT_SHADOWS > 0
+    // the coarse map of the world only speaks for what stands between the sun and the subject
+    if (gRigI == 0 && ${R_('RD')}.w > 0. && receiveShadow) {
+      vec3 q = (uRigM * vec4(vW, 1.)).xyz; vec2 e = min(q.xy, 1. - q.xy); float inside = smoothstep(.01, .1, min(e.x, e.y));
+      if (inside > 0.) gShadow = mix(gShadow, max(gShadow, s3Shadow(directionalShadowMap[i], directionalLightShadow.shadowMapSize, directionalLightShadow.shadowIntensity, directionalLightShadow.shadowBias - ${R_('W')}.x, vDirectionalShadowCoord[i])), inside * gRig);
+    }
+    #endif
+    gShadow *= mix(1., gRigSh, gRig);
+  }
 }`;
 export const RIG_LAMP = `if (gRig > 0. && float(i) >= ${R_('M')}.y) att *= mix(1., ${R_('RC')}.w, gRig);`;
 
@@ -142,10 +184,15 @@ if (gRig > 0.) {
   float below = max(0., -rel.y) / size, reach = ${R_('KC')}.w;
   float fall = mix(1., .5, smoothstep(reach * .25, reach * 1.3, below));
   vec3 kc = mix(${R_('KC')}.rgb, ${R_('KL')}.rgb * D.w, gRigVis) * w * fall;
-  float sh = ${R_('N')}.w > .5 ? 1. : gRigSh;
+  float cast_ = ${R_('N')}.w > .5 ? 1. : gRigSh, sh = 1.;
   vec3 Lv = mat3(viewMatrix) * L;
   float nl = dot(geometryNormal, Lv);
-  sh *= smoothstep(-.45, .1, dot(gWN, L));
+  #if (defined(CAST_STRAND) || defined(S3_VOLUME)) && defined(DOUBLE_SIDED)
+  sh = smoothstep(-.45, .1, dot(gl_FrontFacing ? gWN : -gWN, L));
+  #else
+  sh = smoothstep(-.45, .1, dot(gWN, L));
+  #endif
+  float wrapK = mix(.5, 1., sh) * mix(1., cast_, .8); sh *= cast_;
   gKeyD = L; gKeyC = kc * PI * sh;
   vec3 before = reflectedLight.directSpecular, beforeD = reflectedLight.directDiffuse;
   directLight.direction = Lv; directLight.visible = true;
@@ -156,7 +203,10 @@ if (gRig > 0.) {
   // a broad source wraps a little further round the form
   float wr = .1 + .2 * soft;
   float extra = max(sat((nl + wr) / (1. + wr)) - sat(nl), 0.);
-  vec3 add = reflectedLight.directDiffuse - beforeD + kc * material.diffuseColor * extra * .6 * mix(.5, 1., sh) * mix(vec3(1.), gSssC, gSkin);
+  vec3 add = reflectedLight.directDiffuse - beforeD;
+  // light creeps into the edge of a shadow on skin
+  if (gSkin > 0. && cast_ < .999) add *= pow(vec3(max(cast_, .05)), -gSssC * .35 * gSkin);
+  add += kc * material.diffuseColor * extra * .6 * wrapK * mix(vec3(1.), gSssC, gSkin);
   // pale skin rolls off before it clips
   float hot = luma(add) * ${R_('N')}.z;
   if (hot > .6) add *= (.6 + (hot - .6) / (1. + (hot - .6) * 1.6)) / hot;

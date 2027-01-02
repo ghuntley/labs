@@ -5,7 +5,7 @@ import * as THREE from '../vendor/three.module.min.js';
 import { RIG, RIG_N, RIG_U, rigProbe } from './rig.js';
 import { fullscreen, pass } from './glsl.js';
 import { rgb } from './looks.js';
-import { SHOT_TUNE, shotBase, mergeShot, saysLight, framing, subjectScore, chooseSide, keyAngle, keyElevation, keyLevel, balanceFill, lum, hue, keyHue } from './shotplan.js';
+import { SHOT_TUNE, shotBase, mergeShot, saysLight, framing, subjectScore, chooseSide, keyAngle, keyElevation, keyLevel, balanceFill, shadowFit, lum, hue, keyHue } from './shotplan.js';
 
 const RAD = Math.PI / 180;
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
@@ -46,6 +46,14 @@ export function createShotLight(R, ctx) {
   const lamp = new THREE.DirectionalLight(0xffffff, 0); lamp.castShadow = true;
   const casters = { visible: true, isMesh: false, layers: new THREE.Layers(), children: [], traverse() {} };
   let shadowOn = false, live = false;
+  const turned = [], turn = m => { if (m && m.shadowSide === null && m.side === THREE.FrontSide) { m.shadowSide = THREE.DoubleSide; turned.push(m); } };
+  const flipped = [];
+  const bothSides = o => {
+    if (!o.isMesh || !o.visible) return;
+    const own = o.userData.faceShadow;
+    if (own !== undefined && !!own !== o.castShadow) { o.castShadow = !!own; flipped.push(o); }
+    if (o.castShadow) { if (Array.isArray(o.material)) o.material.forEach(turn); else turn(o.material); }
+  };
   const probeRT = new THREE.WebGLRenderTarget(RIG_N, 1, { depthBuffer: false, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, generateMipmaps: false });
   const probeU = { uRig: RIG_U.uRig, uRigM: RIG_U.uRigM, tRigS: RIG_U.tRigS, tSun: { value: null }, uSunM: { value: sun.shadow.matrix }, uOn: { value: 0 } };
   const probes = [pass(rigProbe(false), probeU), pass(rigProbe(true), probeU)];
@@ -143,7 +151,7 @@ export function createShotLight(R, ctx) {
 
   function choose(f, cfg, cam, play) {
     const g = f.g, shot = f.shot || {};
-    S.subs = []; S.cfg = cfg; S.age = 0; S.fixed = false; S.g = g;
+    S.subs = []; S.cfg = cfg; S.age = 0; S.fixed = false; S.g = g; S.fit = 0;
     if (f.capture) { S.prev = null; S.was = 1; }
     const span = 2 * Math.tan((cam.fov * RAD) / 2), focus = f.focus > 0 ? f.focus : shot.look ? _a.fromArray(shot.look).distanceTo(cam.position) : 0;
     if (cfg.at && pointOf(cfg.at, g, S.at)) {
@@ -273,9 +281,11 @@ export function createShotLight(R, ctx) {
   }
 
   function dropShadow() { const sh = lamp.shadow; if (sh.map) { sh.map.depthTexture?.dispose(); sh.map.dispose(); sh.map = null; } RIG_U.tRigS.value = null; }
-  function fitShadow(s) {
+  function fitShadow(s, span, spread) {
     const size = R.q.faceShadow; if (!size) return false;
-    const sh = lamp.shadow, cam = sh.camera, r = 0.7 * s.size;
+    const T = SHOT_TUNE, face = s.fig.faceSize || 0.14 * s.size;
+    S.fit = shadowFit(span, face / s.size, S.fit);
+    const sh = lamp.shadow, cam = sh.camera, r = S.fit * s.size, reach = T.shadowWide * s.size;
     if (!sh.map || sh.mapSize.x !== size) {
       dropShadow(); sh.mapSize.set(size, size);
       // raw depth, so the filter can tell how far away a caster is
@@ -284,11 +294,12 @@ export function createShotLight(R, ctx) {
       t.format = THREE.DepthFormat; t.compareFunction = null; t.minFilter = t.magFilter = THREE.NearestFilter;
     }
     const dir = S.realSun ? lightDir : s.dir;
-    _a.copy(s.p); _a.y -= 0.3 * s.size;
-    cam.left = cam.bottom = -r; cam.right = cam.top = r; cam.near = 0.05; cam.far = r * 6; cam.updateProjectionMatrix();
-    lamp.target.position.copy(_a); lamp.position.copy(_a).addScaledVector(dir, r * 3);
-    row('O').set(cam.far - cam.near, r * 2, s.size, clamp((s.fig.faceSize || 0.14 * s.size) * 0.8, 0.03, 1.5));
-    row('F').set(dir.x, dir.y, dir.z, 0);
+    _a.copy(s.p); _a.y -= 0.3 * s.size * smooth(T.shadowTight, T.shadowWide, S.fit);
+    cam.left = cam.bottom = -r; cam.right = cam.top = r; cam.near = 0.05; cam.far = reach * 6; cam.updateProjectionMatrix();
+    lamp.target.position.copy(_a); lamp.position.copy(_a).addScaledVector(dir, reach * 3);
+    row('O').set(cam.far - cam.near, r * 2, s.size, clamp(face * 0.8, 0.03, 1.5));
+    row('F').set(dir.x, dir.y, dir.z, clamp(spread, 0.1, 4));
+    const sc = sun.shadow.camera; row('W').x = (0.5 * s.size) / Math.max(1, sc.far - sc.near);
     lamp.updateMatrixWorld(); lamp.target.updateMatrixWorld();
     casters.children = [s.fig.root];
     return true;
@@ -304,7 +315,9 @@ export function createShotLight(R, ctx) {
       const map = sun.castShadow && sun.shadow.intensity > 0 && sun.shadow.map?.depthTexture;
       probeU.tSun.value = map || null; probeU.uOn.value = map ? 1 : 0;
       if (shadowOn) {
-        drawShadows([lamp], casters, camera);
+        // both sides cast, so noses and brows throw shadows that touch them
+        casters.children[0].traverse(bothSides);
+        try { drawShadows([lamp], casters, camera); } finally { for (const m of turned) m.shadowSide = null; for (const o of flipped) o.castShadow = !o.castShadow; turned.length = flipped.length = 0; }
         casters.children = [];
         RIG_U.tRigS.value = lamp.shadow.map.depthTexture; RIG_U.uRigM.value.copy(lamp.shadow.matrix);
       }
@@ -418,9 +431,9 @@ export function createShotLight(R, ctx) {
       row('RC').set(...mul(rc, lvlD * rimK), keepL);
       let exempt = 0; while (exempt < active.length && active[exempt].exempt) exempt++;
 
-      shadowOn = cfg.shadow > 0 && !s0.fixed && sun.castShadow && fitShadow(s0);
+      shadowOn = cfg.shadow > 0 && !s0.fixed && sun.castShadow && fitShadow(s0, span, cfg.penumbra ?? SHOT_TUNE.shadowSpread);
       row('RD').set(S.rimDir.x, S.rimDir.y, S.rimDir.z, shadowOn ? clamp(cfg.shadow, 0, 1) : 0);
-      row('M').set(clamp(typeof cfg.keepSun === 'number' ? cfg.keepSun : keep, 0, 1), exempt, 1 / (R.q.faceShadow || 512), 0.012 * s0.size);
+      row('M').set(clamp(typeof cfg.keepSun === 'number' ? cfg.keepSun : keep, 0, 1), exempt, 1 / (R.q.faceShadow || 512), Math.max(SHOT_TUNE.shadowOffset * s0.size, (2 * row('O').y) / (R.q.faceShadow || 512)));
       row('N').set(cfg.dist ?? 2.2, S.realSun ? 0.7 : S.backSun ? 0.6 : lvlL / lvlD, ex / SHOT_TUNE.knee, S.realSun ? 1 : 0);
 
       for (let i = 0; i < RIG_N; i++) {

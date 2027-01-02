@@ -210,6 +210,7 @@ Presets: `auto three side back front top under soft hard dramatic villain silhou
 | `from` | What motivates the key: a light's `name`, `'sun'`, `[x,y,z]`, a mark, prop or actor. `motivate` 0..1 is how far the key leans toward it. |
 | `pos` | Puts the key exactly at a point. |
 | `soft`, `shadow`, `specular` | Softness of the key (0.4 hard to 2 broad), strength of the shadow the subject casts on themselves (0..1 or false), highlight multiplier. |
+| `penumbra` | Width of the edge of that shadow alone (1 normal, 0.5 crisper, 2 broader). |
 | `reach`, `dist` | How far down the body the key carries, and how far off it sits, in person-sized units. |
 | `flicker` | As for lights. `false` stops the key following a flickering source. |
 | `rimAngle`, `rimElevation`, `rimSide` | `rimSide` -1 is opposite the key, 1 on its side. |
@@ -228,9 +229,16 @@ Presets: `auto three side back front top under soft hard dramatic villain silhou
 
 Outside the rig every character gets a shaped fill from above and to the side the scene's light leans to, so play stays readable. `env.fill` scales it.
 
-The rig runs on `low` and up; `high` and `ultra` add the subject's own shadow map. `?gfx=noshot` switches the rig off for comparison.
+The rig runs on `low` and up; `high` and `ultra` add the subject's own shadow map. In close-ups that map closes in on the head. Both sides of every casting mesh are drawn into it, so noses, brows and chins throw shadows that start where they touch and soften with distance. When the real sun is the key, this map replaces the coarser shadow the subject casts on themselves, while shadows from the set still fall on them. `?gfx=noshot` switches the rig off for comparison.
 
 For custom character shaders: `S3_FIG` is defined in both stages when the rig is compiled in. In the fragment stage `gRig` is the rig's weight on this figure. After the lights, `uSunD` and `uSunC` describe whichever of the sun and the key is stronger. A shader that replaces `RE_Direct` and needs the unshadowed light colour can `#define S3_RAW(c) ...` in its declarations. `R.patch` accepts `fig: true`.
+
+Hooks for the face shadow, in the same shaders (guard with `#ifdef S3_FIG`; `S3_RIGSH` is defined where the map exists):
+
+- `gRigShK` (default 1), set before the lights, scales how much of the shadow a fragment takes. Meshes with `receiveShadow = false` take half.
+- `gRigSh` holds the shadow at this fragment (1 lit) from `RE_Direct` onward.
+- `#define S3_VOLUME` in the declarations keeps the authored normal on the back faces of double-sided cards, as hair that stands for a volume wants. `R.shade(mat, { softNormals: true })` and the cast's strand shader get it automatically.
+- `mesh.userData.faceShadow = true|false` overrides `castShadow` for this map alone, for instance to let hair cards with a `customDepthMaterial` cast onto the face. `material.shadowSide` overrides which sides cast.
 
 ## Volumes
 
