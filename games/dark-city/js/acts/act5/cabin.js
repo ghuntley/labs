@@ -5,6 +5,7 @@ import { live, rigFor } from './lib/light.js';
 import { type, fill, grad, dot, grime } from './lib/paint.js';
 import { toCar, toWorld, seatHead } from './lib/ride.js';
 import { T } from './lib/tuning.js';
+import { has, put, pic } from './lib/kit.js';
 
 const PI = Math.PI, TAU = PI * 2;
 const DASH = 1.03;                       // top of the dashboard
@@ -110,10 +111,19 @@ export function cabin(S, o = {}) {
     note: [128, 160, (x, w, h, r) => { fill(x, '#d8d0b8', 0, 0, w, h); for (let i = 0; i < 9; i++) { fill(x, 'rgba(60,80,140,.4)', 8, 24 + i * 14, w - 16, 1); fill(x, 'rgba(30,30,40,.6)', 14, 18 + i * 14, 40 + r() * 60, 3); } }],
     beach: [384, 256, beach],
   };
+  const art = o.art;
+  if (art) for (const n in cells) if (art.has(n)) delete cells[n];
   const A = S.atlas(cells, { w: 512, cap: 512, bg: '#000' });
   S.def('cabLit', S.paint(A.tex, { lit: 0.9, rough: 0.4, color: 0x404040 }));
-  S.def('cabPaper', S.paint(A.tex, { lit: 0.12, rough: 0.8 }));
-  const paper = (m, n, x, z, w, d, yaw, y = DASH + 0.002) => m.at(x, y, z, yaw, () => m.use('cabPaper').flat(0, 0, 0, w, d, { uv: A.uv(n) }));
+  const B = art || A, litB = art ? 'cabLit2' : 'cabLit';
+  if (art) S.def('cabLit2', S.paint(art.tex, { lit: 0.7, rough: 0.3, color: 0x404040 }));
+  S.def('cabPaper', S.paint(B.tex, { lit: art ? 0.2 : 0.12, rough: 0.8, side: THREE.DoubleSide }));
+  // a slip of paper, lifting a little at its edges
+  const paper = (m, n, x, z, w, d, yaw, y = DASH + 0.002) => m.at(x, y, z, yaw, () => {
+    m.use('cabPaper'); const uv = B.uv(B.has?.(n) || !art ? n : 'ticket');
+    if (!art || S.lo) { m.flat(0, 0, 0, w, d, { uv }); return; }
+    m.grid(6, 3, (u, v) => [(u - 0.5) * w, 0.004 * (Math.abs(u - 0.5) * 2) ** 3 + 0.0015 * Math.sin(v * PI) * (1 - Math.abs(u - 0.5) * 2), (0.5 - v) * d], { uv });
+  });
 
   S.into('car', m => {
     m.at(0, 0, 0.525, PI, () => {
@@ -130,17 +140,25 @@ export function cabin(S, o = {}) {
     if (cab) {
       // fare meter
       m.at(-0.5, DASH, 0.64, PI + 0.25, () => {
+        if (put(m, 'meter', 0, 0, 0, 0, { main: ['glaze', 0x1a1a1a], brass: 'chrome', trim: ['paint', 0x8a1c14] }, { hero: true })) { m.use(litB).card(0, 0.065, 0.061, 0.15, 0.075, B.uv('meter')); return; }
         m.m('paint', 0x1a1a1a).box(0, 0, 0, 0.2, 0.13, 0.12, { bev: 0.012 });
-        m.use('cabLit').card(0, 0.065, 0.062, 0.15, 0.075, A.uv('meter'));
+        m.use(litB).card(0, 0.065, 0.062, 0.15, 0.075, B.uv('meter'));
         m.use('chrome').rod([0.11, 0.06, 0], [0.13, 0.06, 0.05], 0.008);
       });
-      paper(m, 'ticket', -0.31, 0.62, 0.13, 0.065, PI + 0.3);
-      paper(m, 'note', 0.02, 0.66, 0.08, 0.1, PI - 0.4);
-      paper(m, 'ticket', 0.06, 0.6, 0.1, 0.05, PI + 0.1, DASH + 0.004);
+      if (art) {
+        paper(m, 'ticket', -0.045, 0.6, 0.12, 0.06, PI + 0.75, DASH + 0.003);
+        paper(m, 'ticket2', 0.0, 0.67, 0.12, 0.06, PI + 0.2);
+        paper(m, 'note', -0.29, 0.61, 0.08, 0.1, PI - 0.2);
+        paper(m, 'ticket2', -0.3, 0.69, 0.11, 0.055, PI + 0.1, DASH + 0.004);
+      } else {
+        paper(m, 'ticket', -0.31, 0.62, 0.13, 0.065, PI + 0.3);
+        paper(m, 'note', 0.02, 0.66, 0.08, 0.1, PI - 0.4);
+        paper(m, 'ticket', 0.06, 0.6, 0.1, 0.05, PI + 0.1, DASH + 0.004);
+      }
       // licence on the back of the front seat
-      m.at(-0.05, 0.93, -0.27, PI, () => { m.use('chrome').cbox(0, 0, 0, 0.17, 0.12, 0.01); m.use('cabPaper').card(0, 0, 0.007, 0.15, 0.1, A.uv('licence')); }, 0.2);
+      m.at(-0.05, 0.93, -0.27, PI, () => { m.use('chrome').cbox(0, 0, 0, 0.17, 0.12, 0.01); m.use('cabPaper').card(0, 0, 0.007, 0.15, 0.1, B.uv('licence')); }, 0.2);
       // coins
-      m.m('gilt', 0xa08850); for (let i = 0; i < 5; i++) m.cyl(-0.02 + (i % 3) * 0.025, DASH + (i > 2 ? 0.003 : 0), 0.58 + (i % 2) * 0.02, 0.011, 0.003, { fixed: 10 });
+      m.m('gilt', 0xa08850); for (let i = 0; i < 5; i++) if (!put(m, 'coin', 0.1 + (i % 3) * 0.025, DASH + (i > 2 ? 0.003 : 0), 0.58 + (i % 2) * 0.02, i, {}, { light: true })) m.cyl(-0.02 + (i % 3) * 0.025, DASH + (i > 2 ? 0.003 : 0), 0.58 + (i % 2) * 0.02, 0.011, 0.003, { fixed: 10 });
     } else {
       // a police wireless under the dash and its handset
       m.m('paint', 0x1a1c1a).box(0, 0.74, 0.62, 0.26, 0.1, 0.16, { bev: 0.01 });
@@ -151,7 +169,7 @@ export function cabin(S, o = {}) {
       m.m('matte', 0x8a7048).box(0.02, DASH, 0.66, 0.3, 0.015, 0.2, { yaw: 0.1, bev: 0 });
     }
   }, { shadow: false });
-  if (cab) globe(S, A);
+  if (cab) globe(S, B, !!art);
   if (o.own) { glass(S, c, node); if (o.haze) haze(S, c, node, o.haze); }
   mirror(S, c, node);
 }
@@ -172,15 +190,40 @@ function beach(x, w, h) {
 }
 
 // A snow globe of Shell Beach.
-function globe(S, A) {
+function globe(S, A, art) {
   const R = 0.052, root = S.group(GLOBE, S.node('car'), PI + 0.35);
-  S.def('cabBeach', S.paint(A.tex, { lit: 0.7, rough: 0.4, color: 0x303030 }));
+  S.def('cabBeach', S.paint(A.tex, { lit: art ? 1.05 : 0.7, rough: 0.4, color: 0x303030 }));
   root.scale.setScalar(1.15);
   S.part(m => {
+    const made = has(m, 'globe');
+    if (made) {
+      // one soft light from above left is carried in the finish, so that the keepsake reads in the dark cab
+      const fin = S.ext(S.paint(null, { rough: 0.35, color: 0x808080 }), 'keepsake', {
+        vp: 'varying vec3 vKeep; varying vec3 vKeepN;', v: 'vKeep = position; vKeepN = normal;',
+        fp: 'varying vec3 vKeep; varying vec3 vKeepN; float keepH(vec3 p) { return fract(sin(dot(p, vec3(12.9898, 78.233, 37.719))) * 43758.5453); }',
+        emit: `{
+          vec3 n = normalize(vKeepN);
+          float inside = step(0.0204, vKeep.y) * step(length(vKeep.xz), 0.0499);
+          // the turned foot is rounder than its packed normals
+          vec2 rd = normalize(vKeep.xz + 1e-6) * length(n.xz); n = normalize(mix(vec3(rd.x, n.y, rd.y), n, inside));
+          float key = 0.35 + 0.65 * max(dot(n, normalize(vec3(-0.5, 0.8, 0.45))), 0.0);
+          float grain = mix(1.0, 0.88 + 0.24 * keepH(floor(vKeep * 1400.0)), inside * step(0.75, vColor.r / max(vColor.b, 0.001)));
+          totalEmissiveRadiance += vColor.rgb * key * grain * mix(vec3(0.24, 0.24, 0.23), vec3(0.30, 0.34, 0.50) * mix(1.0, 0.7, smoothstep(0.03, -0.03, vKeep.z)), inside);
+        }`,
+      });
+      S.def('keepsake', fin);
+      put(m, 'globe', 0, 0, 0, 0, { main: ['keepsake', 0xd8d4c8], wood: ['keepsake', 0xb8b8c0], trim: ['keepsake', 0x5a6cb0], glass: art ? pic(['cabBeach', A.uv('beach')]) : null }, { hero: true, dark: 0.6 });
+    } else {
     m.m('glaze', 0xd8d4c8).lathe(0, 0, 0, [[0, 0], [R * 1.12, 0], [R * 1.14, 0.006], [R * 1.08, 0.018], [R * 0.95, 0.022], [0, 0.022]], { n: 32 });
     m.m('matte', 0xd8c890).ball(0, 0.02, 0, R * 0.9, { from: 0, sy: 0.25, rows: 4 });
     m.m('glaze', 0x3a68b8);
     for (let i = 0; i < 11; i++) { const a = (i / 10 - 0.5) * 2.4; m.ball(Math.sin(a) * R * 0.74, 0.026, Math.cos(a) * R * 0.74, 0.004 + (i % 2) * 0.0015, { rows: 4, sy: 0.7 }); }
+    }
+    if (art && made) {
+      const at = (u, v) => { const a = (0.5 - u) * 3.5, e = -0.36 + v * 1.92, rr = R * 0.98; return [Math.sin(a) * Math.cos(e) * rr, 0.04 + Math.sin(e) * rr * 1.15, -Math.cos(a) * Math.cos(e) * rr]; };
+      m.m('matte', 0x2a3a80).grid(12, 8, at);
+      return;
+    }
     // the painted card inside the glass
     const uv = A.uv('beach'), y0 = 0.026, hh = 0.066, ww = 0.094, edge = [];
     for (let i = 0; i <= 12; i++) { const y = y0 + i / 12 * hh, e = (y - 0.04) / (R * 1.15); edge.push([Math.min(ww / 2, Math.sqrt(Math.max(0.00002, (R * 0.96) ** 2 * (1 - e * e) - 0.012 ** 2))), y]); }
@@ -189,16 +232,24 @@ function globe(S, A) {
     m.m('matte', 0x2a3a80).at(0, 0, -0.013, PI, () => m.shape(outline, 0));
   }, { parent: root, shadow: false });
   // glass
-  const glass = S.shader('varying vec3 vN; varying vec3 vV; void main(){ vec4 mv = modelViewMatrix * vec4(position, 1.0); vN = normalize(normalMatrix * normal); vV = normalize(-mv.xyz); gl_Position = projectionMatrix * mv; }',
-    `uniform float uT; varying vec3 vN; varying vec3 vV; void main(){ vec3 n = normalize(vN); float f = pow(1.0 - max(dot(n, normalize(vV)), 0.0), 3.0);
-      vec3 r = reflect(-normalize(vV), n); float s = smoothstep(0.93, 0.97, dot(r, normalize(vec3(-0.5, 0.7, 0.5))));
+  const glass = S.shader('varying vec3 vN; varying vec3 vV; varying vec3 vO; void main(){ vec4 mv = modelViewMatrix * vec4(position, 1.0); vN = normalize(normalMatrix * normal); vV = normalize(-mv.xyz); vO = position / 0.052; gl_Position = projectionMatrix * mv; }',
+    `uniform float uT; varying vec3 vN; varying vec3 vV; varying vec3 vO; void main(){ vec3 n = normalize(vN); float f = pow(1.0 - max(dot(n, normalize(vV)), 0.0), 3.0);
+      vec3 r = reflect(-normalize(vV), n); float d = dot(r, normalize(vec3(-0.35, 0.95, 0.1)));
+      float s = 0.6 * smoothstep(0.985, 0.995, d) + 0.1 * smoothstep(0.8, 1.0, d);
       float band = smoothstep(0.08, 0.0, abs(fract(r.x * 0.5 + uT * 0.35) - 0.5)) * smoothstep(0.0, 0.4, r.y);
-      gl_FragColor = vec4(vec3(0.3, 0.45, 1.0) * f * 0.35 + vec3(1.0) * s * 0.5 + vec3(1.0, 0.8, 0.5) * band * 0.25 + vec3(0.02, 0.04, 0.1), 1.0); }`, {}, { transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
-  const shell = S.mesh(new THREE.SphereGeometry(R, 32, 16, 0, TAU, 0, PI * 0.62).scale(1, 1.15, 1), glass, [0, 0.04, 0], root); shell.renderOrder = 5; shell.userData.noBake = true;
+      // the bubble of air caught under the crown
+      float air = exp(-pow((vO.y - 1.06) / 0.012, 2.0)) * 0.5 + smoothstep(1.06, 1.1, vO.y) * 0.06;
+      gl_FragColor = vec4(vec3(0.3, 0.42, 1.0) * f * 0.4 + vec3(1.0) * s * 0.6 + vec3(1.0, 0.8, 0.5) * band * 0.2 + vec3(0.7, 0.8, 1.0) * air + vec3(0.025, 0.035, 0.08), 1.0); }`, {}, { transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
+  const shell = S.mesh(new THREE.SphereGeometry(R, 48, 24, 0, TAU, 0, PI * 0.62).scale(1, 1.15, 1), glass, [0, 0.04, 0], root); shell.renderOrder = 5; shell.userData.noBake = true;
   // glitter drifting down
-  const r = rng(4), n = S.tier(0, 10, 22), flakes = S.many(m => m.glow(0xffffff, 0.8).cbox(0, 0, 0, 1, 1, 1), n, { parent: root });
-  const F = Array.from({ length: n }, () => [r() * TAU, r() * R * 0.75, r(), r.range(0.03, 0.08), r.range(0.0008, 0.0015)]);
+  const r = rng(4), n = S.tier(0, 10, 40), flakes = S.many(m => m.glow(0xffffff, 0.45).cbox(0, 0, 0, 1, 1, 0.3), n, { parent: root });
+  const F = Array.from({ length: n }, () => [r() * TAU, r() * R * 0.75, r(), r.range(0.03, 0.08), r.range(0.0006, 0.0013)]);
+  // a little light over the dashboard while the camera is close to it
+  const [gx, gy, gz] = GLOBE, car = S.thing('car');
+  const over = S.light(gx + 0.25, gy + 0.4, gz - 0.2, { parent: S.node('car'), dynamic: true, bounce: false, haze: 0, vol: 0, cast: false, priority: 30, rig: false, target: [gx, gy, gz], angle: 0.7, penumbra: 0.9, color: 0xd8dcc0, intensity: 0.5, range: 1.6, min: 1 });
+  over.k(0);
   S.on((dt, t) => {
+    if (S.stage?.rig) { const q = toCar(car, S.stage.rig.pos); over.k(live(S) && Math.hypot(q[0] - gx, q[1] - gy, q[2] - gz) < 0.6 ? 1 : 0); }
     F.forEach(([a, d, p, w, s], i) => { const u = (p + t * w) % 1, y = 0.03 + (1 - u) * 0.06, rr = d * Math.sqrt(Math.max(0, 1 - ((y - 0.03) / 0.07) ** 2)); flakes.put(i, Math.sin(a + t * 0.3) * rr, y, Math.cos(a + t * 0.3) * rr, t, a, 0, s); });
     flakes.done();
     root.rotation.z = Math.sin(t * 11) * 0.01 * S.motion * clamp((S.thing('car').speed || 0) / 8, 0, 1);

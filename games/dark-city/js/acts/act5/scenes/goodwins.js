@@ -22,6 +22,8 @@ const sleepers = {
 const P = (p, yaw = 0, dx = 0, dz = 0) => [p[0] + dx, p[1], p[2] + dz, yaw];
 const up = (p, h, dx = 0, dz = 0) => [p[0] + dx, p[1] + h, p[2] + dz];
 const DOC = P(Q.doc, -1.7), JOHN = P(Q.john, 1.45), NEAR = P(Q.near, 1.45);
+// A step nearer the house for John's single, so that a lit window stands behind him.
+const ASIDE = P(Q.near, 1.9, -0.1, 0.65);
 const PEEK = [7.6, 0.14, -47.6], SHOP = B(-0.8, 1.7, 0);
 const SPECS = [9.0, 0.15, 20.4], BAG = [10.9, 0.15, 21.6];
 // The doctor on the ground under the lamp, John's coat at the right edge.
@@ -64,7 +66,7 @@ export default {
         // through the glass
         place('g2', 'bWork2', { pose: 'work' }), { actor: ['sleeper', { fixed: true, driven: false }] }, place('sleeper', 'chair', { pose: 'sleepSlump' }), turn('g1', 'chair'), turn('g2', 'chair'),
         shot(B(-0.9, 1.7, 7.5), B(-1.0, 1.75, 0), { to: B(-1.0, 1.7, 6.9), dur: 6, fov: 21, ap: 0.2, ref: 2515, cue: false }), sfx('cloth', 'chair'), act('g2', 'push'), 1.6,
-        talk('barber', { 1: [shot(B(-2.5, 1.6, -1.3), B(-1.75, 1.42, -3.5), { to: B(-2.4, 1.6, -1.55), dur: 5, fov: 30, ap: 0.6, roll: 0.04, cue: false, exp: 0.95 }), act('g1', 'reach'), later(1.2, act('g2', 'nod'))] }),
+        talk('barber', { 1: [shot(B(-2.5, 1.6, -1.3), B(-1.75, 1.42, -3.5), { to: B(-2.4, 1.6, -1.55), dur: 5, fov: 30, ap: 0.6, roll: 0.04, cue: false, exp: 1.1 }), act('g1', 'reach'), later(1.2, act('g2', 'nod'))] }),
         place('me', HIDE), look('me', HIDE_EYE),
         on('me', 'cu', { abs: -1.7, h: 0.4, x: -0.15, y: 0.1, push: 0.1, dur: 3, ref: 2524, exp: 0.8, cue: { az: -1.4, el: 0.4, k: 0.8, edge: 0.5, fill: 0.3 } }), mood('me', 'tense'), 1.8, look('me', null),
         place('me', [-6.2, 0.14, -28, 0.3]),
@@ -119,8 +121,8 @@ export default {
             2: [place(J, JOHN), turn(S, J), turn(J, S), eyes(S, J), dc('cu', { push: 0.15, dur: 2 }), act(S, 'startle')],
             3: [ots(J, S, { s: 1, h: 0.65 })],
             4: [dc('mcu', { up: 0.1, h: 0.62 }), act(S, 'recoil')],
-            5: [place(J, NEAR), turn(J, S), jn('cu', { a: 0.5, h: 0.5, up: -0.06, roll: 0.03 }), act(J, 'point', { at: S })],
-            6: [dc('cu', { up: 0.05, h: 0.46 }), look(S, [7, 1.8, 16]), after(1.0, look(S, null))],
+            5: [place(J, ASIDE), turn(J, S), jn('cu', { a: 0.62, h: 0.5, exp: 0.7, up: -0.06, roll: 0.03 }), act(J, 'point', { at: S })],
+            6: [place(J, NEAR), dc('cu', { up: 0.05, h: 0.46 }), look(S, [7, 1.8, 16]), after(1.0, look(S, null))],
             7: [two(J, S, { abs: PI + 0.2, d: 3.4, up: -0.15, drop: 0.12, fov: 26, roll: -0.05, push: 0.12, cue: { spread: 1.3 } }), act(J, 'shove', { at: S })],
             8: [ots(S, J, { s: -1, up: 0.05, h: 0.65 }), act(S, 'lookAround'), look(S, null)],
             9: [jn('cu', { a: 0.5, h: 0.42, y: 0.1, up: -0.08, push: 0.15, dur: 4, roll: 0.04, roll2: 0.1, drift: 1, cue: { az: -1.15, el: 0.35, k: 1.2 } }), strain(J, 0.3), sfx('riser', null, 0.6), pose(S, 'cower')],
@@ -187,8 +189,8 @@ export default {
       beats: [{ ...sc.beats[0], points: [{ ...sc.beats[0].points[0], cam: wide, cmds: cmds(
         turn(S, 'hand'), turn('hand', S),
         talk('lie', {
-          1: [ots(S, 'hand', { s: 1, h: 0.58, back: 0.9, edge: 1.2, exp: 0.8, cue: { az: 1.2, el: 0.4, k: 0.9 } }), act(S, 'shake')],
-          2: [on('hand', 'cu', { to: S, a: 0.55, h: 0.56, y: 0.05, up: -0.15, roll: -0.04, exp: 0.75, cue: { az: 1.2, el: 0.1, k: 0.9, rig: { key: 1.5, shadow: 0.5, soft: 1.6 } } }), look('hand', [12, 1.8, 16]), after(1.6, look('hand', null))],
+          1: [ots(S, 'hand', { s: 1, h: 0.58, back: 0.9, edge: 1.2, exp: 0.6, cue: { az: 1.3, el: 0.4, k: 0.8 } }), act(S, 'shake')],
+          2: [on('hand', 'cu', { to: S, a: 0.55, h: 0.56, y: 0.05, up: -0.15, roll: -0.04, exp: 0.6, cue: { az: 1.2, el: 0.1, k: 0.9, rig: { key: 1.5, shadow: 0.5, soft: 1.6 } } }), look('hand', [12, 1.8, 16]), after(1.6, look('hand', null))],
           3: [on(S, 'cu', { to: 'hand', a: -0.5, up: 0.3, push: 0.1 }), act(S, 'sigh')],
         }),
         look('hand', null),

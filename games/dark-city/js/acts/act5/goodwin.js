@@ -1,6 +1,7 @@
 // Caldwell Street at midnight. The street crosses another by the barber's and ends before the Goodwins' house.
 import { rng, clamp } from '../../core/util.js';
-import { scene, seg } from './lib/scene.js';
+import { scene, seg, THREE } from './lib/scene.js';
+import { has, put, pic, lit as glowing } from './lib/kit.js';
 import * as A from './lib/arch.js';
 import { KERB, N, S as SOUTH, E, W, block, span, floor, dial, frame, row, churn, fittings, host, walls, driven } from './lib/plan.js';
 import { palette, sheet, PANES, card, lampGlow, on, lit, mark, body, gutter, wear, wires, namepost, shopfront, roomBox, barberPole, shopView, portal, portalHole, hands, clock, upheaval } from './lib/street.js';
@@ -94,7 +95,7 @@ function layout(k, o) {
 
 export default base => ({
   ...base, look: 'midnight', ...graded(LOOK, { center: [0, 0, -10], shadowRange: 40 }),
-  mats: ['brick', 'brickDark', 'limestone', 'stone', 'woodPainted', 'iron', 'plaster', 'checker', 'tileWhite'],
+  mats: ['limestone', 'stone', 'woodPainted', 'iron', 'plaster', 'checker', 'tileWhite'],
   build(k, o) {
     const rich = !!o.rich, { B, hosts } = layout(k, o), F = fittings(k);
 
@@ -197,7 +198,9 @@ const pt = p => ({ x: p[0], y: p[1], z: p[2] });
 // ---------------------------------------------------------------- drawing
 async function draw(S, m) {
   const { F, hosts, rich } = S.k.extra.g, g = S.g;
-  palette(S, { brick: ['brick', { color: 0x6a4c3e }], brickDark: ['brickDark', { color: 0x4a3a32 }], ashlar: ['stone', { color: 0x6e6a60 }], fence: ['wood', 0x4a4034] });
+  palette(S, { brick: ['scan:pressed', { color: 0x6a4c3e }], brickDark: ['scan:soot', { color: 0x4a3a32 }], ashlar: ['scan:dressed', { color: 0x6e6a60, grime: 1.3 }], fence: ['scan:boards', 0x4a4034],
+    granite: ['scan:dressed', { color: 0x56544f, grime: 1.2 }] });
+  const [, shop, sign] = await Promise.all([S.furnish(true), S.art('shop', { lit: 0.16, rough: 0.6, color: 0xb0b0b0 }), S.art('sign', { cut: 0.4, rough: 0.4, lit: 0.4, side: THREE.DoubleSide })]);
   const P = await sheet(S, {
     lit: { ...PANES, dial: [256, 256, dialFace()], dial2: [256, 256, dialFace({ arabic: true, face: '#e4ecec', face2: '#a8b8b8' })], dial3: [128, 128, dialFace({ face: '#f0e0b0', face2: '#b89a60' })],
       v1: [384, 192, shopView(1)], hall: [128, 192, (x, w, h) => { fill(x, grad(x, 0, 0, 0, h, '#6a5030', '#c8a068', '#4a3420'), 0, 0, w, h); fill(x, '#3a2818', w * 0.3, h * 0.25, w * 0.4, h * 0.6); fill(x, '#e8c890', w * 0.36, h * 0.3, w * 0.28, h * 0.5); for (let i = 0; i < 8; i++) fill(x, 'rgba(60,30,20,.7)', w * 0.36, h * (0.5 + i * 0.04), w * 0.28, 3); fill(x, '#5a1c18', w * 0.3, h * 0.8, w * 0.4, h * 0.2); dot(x, w / 2, h * 0.14, 9, '#fff4d8'); fill(x, 'rgba(255,240,200,.25)', 0, 0, w, h * 0.3); }], mirror: [192, 192, (x, w, h, r) => { fill(x, grad(x, 0, 0, 0, h, '#7a8478', '#56604f', '#8a9084', '#3a3c38'), 0, 0, w, h); fill(x, '#e8f0e8', w * 0.2, h * 0.12, w * 0.5, 6); fill(x, 'rgba(30,30,28,.6)', w * 0.6, h * 0.3, w * 0.25, h * 0.7); fill(x, 'rgba(140,30,30,.4)', w * 0.15, h * 0.35, 16, 60); grime(x, w, h, r, 14, '20,20,15', 0.3); }],
@@ -210,7 +213,7 @@ async function draw(S, m) {
     cut: { barber: [1024, 400, (x, w, h) => {
       for (const [dx, c, e] of [[6, '#1a0404', 0.02], [0, '#c81a14', 0]]) { arcType(x, 'BARBER', w / 2 + dx, 1000 + dx, 900, 140, { font: 'fat', color: c, track: 0.1, edge: e }); type(x, 'SHOP', w / 2 + dx, 290 + dx, 120, { font: 'fat', color: c, track: 0.14, edge: e }); }
     }]},
-  }, { k: 0.8, cutLit: 0.4, flatLit: 0.06 });
+  }, { k: 0.8, cutLit: 0.4, flatLit: 0.06, views: true, flatArt: shop, cutArt: sign });
 
   lampGlow(S, F, { color: 0xffc070, k: 0.16, halo: 2 });
   pools(S, F, { color: 0xffc070 });
@@ -235,12 +238,13 @@ async function draw(S, m) {
     [-60, 0, XB, 60, 30, H, [0.07, 0.075, 0.04], 1], [60, 0, XB, 60, 30, H, [0.07, 0.075, 0.04], 1], [0, 0, 40, 50, 22, 0, [0.06, 0.065, 0.035], 0.8]], { scale: 0.02, near: 8, k: 0.4 });
   mist(S, { at: [0, -10], r: 70, y: [0.5, 1.4], k: 0.15, scale: 0.03, color: [0.012, 0.015, 0.01], near: 3, graze: 0.06, pools: [[0, 20, 10, [0.06, 0.05, 0.02]]] });
   if (!g.frozen) { S.emit('steam', 1.5, 0, -22, { size: 0.7, rate: 0.3, min: 1 }); }
-  upheaval(S, { only: b => b.id.startsWith('mv') });
+  upheaval(S, { only: b => b.id.startsWith('mv'), range: 14, i: 120, indoors: c => c.x < -FACE && c.z > A1 && c.z < A1 + 12 });
   S.faceLight({ color: 0xffd890, edge: 0xd0dcc0, fill: 0xc0c8b0, lamps: [...F.lamps.map(l => [l.x, l.y, l.z, 40]), [...AT.barber.p(-1.8, 2, 0.5), 40], [...AT.house.p(0, 3.5, 1.5), 30]] });
 }
 
 // ---------------------------------------------------------------- the barber's
 function barberChair(m, x, z, yaw) {
+  if (m.S.found('chair', x, 0, z, yaw, { mat: 'inChair', hero: true })) return;
   m.at(x, 0, z, yaw, () => {
     m.use('inChrome').lathe(0, 0, 0, [[0.34, 0], [0.34, 0.04], [0.2, 0.1], [0.09, 0.16], [0.08, 0.36], [0.2, 0.38]], { n: 16 });
     m.m('inPaint', 0xd8d4c4).box(0, 0.34, 0, 0.56, 0.1, 0.56, { bev: 0.03 });
@@ -251,14 +255,28 @@ function barberChair(m, x, z, yaw) {
     m.rod([0.1, 0.2, 0], [0.42, 0.25, -0.1], 0.015);
   });
 }
-function bottle(m, x, y, z, c, s = 1) { m.m('inPaint', c).lathe(x, y, z, [[0.035 * s, 0], [0.035 * s, 0.13 * s], [0.014 * s, 0.17 * s], [0.014 * s, 0.22 * s], [0, 0.22 * s]], { fixed: 7 }); }
+// Glass of the tonics on the shelves: amber, cobalt, milk, green, clear.
+const TONICS = [[0x8a4a14, 0x1a1410], [0x1e3a8a, 0xc8c0b0], [0x5a7a60, 0x8a1c16], [0xc8c4b0, 0x2a3a6a]];
+function bottle(m, x, y, z, c, s = 1, P) {
+  if (has(m, 'bottle0')) {
+    const n = Math.abs(Math.floor(x * 97.3 + y * 31.7 + z * 13.1)), i = n % 4, [g, cap] = TONICS[i];
+    put(m, 'bottle' + i, x, y, z, ((n % 7) - 3) * 0.12, { glass: ['inGlass', g], cap: ['inPaint', cap], label: P?.flat.has?.('l0') ? pic(P.flat('l' + i), 0.8) : ['inPaint', 0xc8c0a8] }, { s });
+    return;
+  }
+  m.m('inPaint', c).lathe(x, y, z, [[0.035 * s, 0], [0.035 * s, 0.13 * s], [0.014 * s, 0.17 * s], [0.014 * s, 0.22 * s], [0, 0.22 * s]], { fixed: 7 }); }
 
 function barber(S, f, P) {
   const m = S.m, r = rng(5), top = f.top, hw = f.w / 2;
-  const room = { room: 0xe8f4e0 };
-  S.indoor('inWall', 'plaster', 0x8a9480, 0.14, room); S.indoor('inFloor', 'checker', 0x6a6a62, 0.08, { ...room, rough: 0.6 }); S.indoor('inTile', 'tileWhite', 0xa0a498, 0.12, room);
+  const room = { room: 0xd8f4d8 };
+  S.indoor('inWall', 'plaster', 0x8a9a80, 0.24, { ...room, grime: 0.15 }); S.indoor('inFloor', 'checker', 0x5a5a54, 0.08, { ...room, rough: 0.7 }); S.indoor('inTile', 'tileWhite', 0x98a094, 0.16, room);
   S.indoor('inPaint', 'painted', 0xffffff, 0.15, { ...room, seam: false, rough: 0.35 }); S.indoor('inChrome', 'metal', 0xb0b4b4, 0.08, { ...room, seam: false, rough: 0.25 });
   S.indoor('inWood', 'wood', 0x6a4a30, 0.16, room);
+  if (has(m, 'bottle0')) {
+    S.indoor('inGlass', 'enamel', 0xffffff, 0.3, { ...room, rough: 0.08, grime: 0, wear: 0 });
+    S.indoor('inCloth', 'fabric', 0xffffff, 0.22, { ...room, side: 'double', grime: 0.2 });
+    S.indoor('inChina', 'porcelain', 0xd8d8d0, 0.14, room);
+  }
+  if (S.props?.has('chair')) S.indoor('inChair', 'scan:chair', undefined, 0.4, { ...room, proj: 'uv', grime: 0.2 });
   const x0 = -5.2, x1 = 3.9, ceil = 3.5, sill = 0.6, head = 3.25, dw = 1.3;
   const wc = (BW[0] + BW[1]) / 2, ww = BW[1] - BW[0];
   on(m, f, () => {
@@ -280,7 +298,11 @@ function barber(S, f, P) {
     m.box(wc, head, 0, ww, ceil - head, 0.3); m.box(BD, 2.55, 0, dw, ceil - 2.55, 0.3);
     m.box(wc, head - 0.4, 0, ww, 0.06, 0.1);
     for (const x of [BW[0] + 0.9, BW[1] - 0.9]) m.box(x, sill, 0, 0.06, head - sill, 0.12);
-    card(m, P.lit('transom'), wc, head - 0.18, -0.02, ww, 0.32, 0.3);
+    if (P.lit.has?.('frost')) {
+      const [mt, uv] = P.lit('frost'), n = 6;
+      for (let i = 0; i < n; i++) card(m, [mt, [uv[0], uv[1] + (uv[3] - uv[1]) * 0.4, uv[2], uv[1] + (uv[3] - uv[1]) * 0.75, 0]], BW[0] + (i + 0.5) * ww / n, head - 0.18, -0.02, ww / n, 0.32, 0.3);
+      J(); for (let i = 1; i < n; i++) m.box(BW[0] + i * ww / n, head - 0.36, 0, 0.04, 0.36, 0.08, { bev: 0 });
+    } else card(m, P.lit('transom'), wc, head - 0.18, -0.02, ww, 0.32, 0.3);
     if (!S.bare) m.use('glass').face(wc, (sill + head - 0.4) / 2, 0, ww, head - 0.4 - sill);
     card(m, P.cut('barber'), wc + 0.25, head - 1.0, 0.012, 2.6, 1.02);
     // door standing open
@@ -300,44 +322,75 @@ function barber(S, f, P) {
     m.use('inWall');
     m.at(fc, 0, -0.16, PI, () => A.pierced(m, -fw / 2, fw / 2, 0, ceil, [[fc - wc, ww, sill, head], [fc - BD, dw, 0, 2.55]], 0));
     // display ledge dressed in red
-    m.m('inPaint', 0x8a1410).box(wc, 0, -0.45, ww, sill + 0.12, 0.6);
-    m.m('inPaint', 0xa01a14).box(wc, sill + 0.12, -0.5, ww * 0.5, 0.14, 0.3);
+    const kit = has(m, 'bottle0'), felt = kit ? 'inCloth' : 'inPaint';
+    m.m(felt, 0x8a1410).box(wc, 0, -0.45, ww, sill + 0.12, 0.6);
+    m.m(felt, 0xa01a14).box(wc, sill + 0.12, -0.5, ww * 0.5, 0.14, 0.3);
     const cols = [0x2a4a9a, 0x9a2a1a, 0xd8d0b0, 0x3a7a4a, 0xc89030, 0x6a8ab0];
-    for (let i = 0; i < (S.lo ? 8 : 18); i++) { const x = BW[0] + 0.3 + r() * (ww - 0.6), up = Math.abs(x - wc) < ww * 0.24; bottle(m, x, sill + (up ? 0.26 : 0.12), up ? -0.5 : -0.3, r.pick(cols), r.range(0.8, 1.4)); }
-    m.m('inPaint', 0x1c3a8a).cyl(wc - 0.6, sill + 0.26, -0.5, 0.12, 0.3, { n: 12 }); m.m('inPaint', 0xc8c0a0).cyl(wc - 0.6, sill + 0.56, -0.5, 0.125, 0.04, { n: 12 });
+    for (let i = 0; i < (S.lo ? 8 : 18); i++) { const x = BW[0] + 0.3 + r() * (ww - 0.6), up = Math.abs(x - wc) < ww * 0.24; bottle(m, x, sill + (up ? 0.26 : 0.12), up ? -0.5 : -0.3, r.pick(cols), r.range(0.8, 1.4), P); }
+    if (kit) { for (const [dx, dz, s] of [[-0.62, -0.5, 2.6], [-0.36, -0.46, 2.0]]) put(m, 'bottle3', wc + dx, sill + 0.26, dz, 0.2, { glass: ['inGlass', 0x1e3a8a], cap: ['inPaint', 0xc8c0a0], label: P.flat.has?.('l1') ? pic(P.flat('l1'), 0.8) : null }, { s, hero: true }); }
+    else { m.m('inPaint', 0x1c3a8a).cyl(wc - 0.6, sill + 0.26, -0.5, 0.12, 0.3, { n: 12 }); m.m('inPaint', 0xc8c0a0).cyl(wc - 0.6, sill + 0.56, -0.5, 0.125, 0.04, { n: 12 }); }
     // back bar with mirrors along the left wall
     m.at(x0, 0, -3.9, H, () => {
       m.use('inWood').box(0, 0, 0.28, 4.6, 0.9, 0.56); m.m('inPaint', 0xd8d8d0).box(0, 0.9, 0.3, 4.7, 0.05, 0.62);
       for (const x of [-1.1, 1.1]) {
+        if (put(m, 'frame', x, 1.85, 0.01, 0, { main: 'inWood', glass: pic(P.lit('mirror'), 0.6) }, { s: [1.36 / 0.6, 1.26 / 0.75, 1.6] })) {
+          put(m, 'basin', x, 0.94, 0.36, 0, { main: 'inChina', brass: 'inChrome' });
+          continue;
+        }
         m.use('inWood').on(x, 1.15, 1.5, 1.4, 0.05); card(m, P.lit('mirror'), x, 1.85, 0.056, 1.36, 1.26, 0.5);
         m.m('inPaint', 0xe8e8e0).cyl(x, 0.95, 0.32, 0.2, 0.06, { n: 14 });
         m.use('inChrome').tube([[x, 0.95, 0.1], [x, 1.12, 0.12], [x, 1.1, 0.25]], 0.012, { cuts: 4 });
       }
       m.use('inWood').on(0, 1.4, 0.6, 0.04, 0.25).on(0, 1.8, 0.6, 0.04, 0.25);
-      for (let i = 0; i < (S.lo ? 6 : 16); i++) bottle(m, r.range(-2.2, 2.2), 0.95, r.range(0.08, 0.2), r.pick(cols), r.range(0.7, 1.2));
-      for (let i = 0; i < 6; i++) bottle(m, -0.2 + (i % 3) * 0.2, i < 3 ? 1.44 : 1.84, 0.14, r.pick(cols));
-      m.m('inPaint', 0xe0e0d8); for (let i = 0; i < 4; i++) m.box(2.0, 0.95 + i * 0.06, 0.3, 0.36, 0.055, 0.26, { bev: 0.01 });
+      for (let i = 0; i < (S.lo ? 6 : 16); i++) { const x = r.range(-2.2, 2.2), z = r.range(0.08, 0.2), c = r.pick(cols), s = r.range(0.7, 1.2); if (!kit || (Math.abs(Math.abs(x) - 1.1) > 0.3 && x < 1.75)) bottle(m, x, 0.95, z, c, s, P); }
+      for (let i = 0; i < 6; i++) bottle(m, -0.2 + (i % 3) * 0.2, i < 3 ? 1.44 : 1.84, 0.14, r.pick(cols), 1, P);
+      m.m(felt, 0xe0e0d8); for (let i = 0; i < 4; i++) m.box(2.0, 0.95 + i * 0.06, 0.3, 0.36, 0.055, 0.26, { bev: 0.01 });
     });
     barberChair(m, CHAIR[0], CHAIR[1], CHAIR[2]); barberChair(m, CHAIR[0], CHAIR[1] - 2.2, CHAIR[2]);
     // back wall: clock, a red cape on its hook, notices, a shelf
     const bz = -BDEPTH - 0.13;
+    if (kit) {
+      const art = !!P.flat.has?.('dial'), framed = (n, x, y, w, h) => put(m, 'frame', x, y, bz - 0.01, 0, { main: 'inWood', glass: pic(P.flat(n), 0.9) }, { s: [w / 0.6, h / 0.75, 1] });
+      put(m, 'clock', -1.95, 2.2, bz - 0.01, 0, { main: ['inPaint', 0xc8c8bc], brass: 'inChrome', dark: 'dark', glass: pic(art ? P.flat('dial') : P.lit('dial2'), art ? 1.6 : 0.8) }, { s: 0.85, hero: true });
+      put(m, 'hook', -1.0, 2.42, bz - 0.01, 0, { brass: 'inChrome' });
+      put(m, 'cape', -1.0, 2.46, bz - 0.02, 0, { cloth: ['inCloth', 0xc02a24] }, { hero: true, dark: 0.5, s: [1.0, 1.0, 1.2] });
+      framed('prices', -3.9, 2.0, 0.42, 0.63); framed('tonic', 1.45, 1.85, 0.44, 0.55);
+      if (art) framed('cert', -2.85, 1.85, 0.36, 0.27);
+      m.use('inWood').box(-3.9, 1.3, bz + 0.15, 1.2, 0.04, 0.3); for (let i = 0; i < 7; i++) bottle(m, -4.4 + i * 0.16, 1.34, bz + 0.15, r.pick(cols), 1, P);
+      for (const x of [-4.35, -3.45]) m.use('inWood').box(x, 1.12, bz + 0.1, 0.03, 0.18, 0.2, { bev: 0 });
+      A.door(m, 2.5, 0, 1.0, 2.2, { depth: -(bz + 0.06), mat: 'inPaint', tint: 0xa8a898, brass: 'inChrome' });
+      m.m('inPaint', 0x8a8a7c); for (const s of [-1, 1]) m.box(2.5 + s * 0.55, 0, bz + 0.03, 0.1, 2.3, 0.1); m.box(2.5, 2.2, bz + 0.03, 1.2, 0.1, 0.1);
+      put(m, 'hook', 3.35, 1.9, bz - 0.01, 0, { brass: 'inChrome' }); put(m, 'towel', 3.35, 1.93, bz - 0.01, 0, { cloth: ['inCloth', 0xc8c8bc] }, { dark: 0.5 });
+      // a dado rail and a cornice
+      m.m('inPaint', 0x6a7468).box(fc, 1.28, bz, fw, 0.06, 0.05).box(fc, ceil - 0.12, bz + 0.03, fw, 0.12, 0.1);
+    } else {
+    const dial = P.lit('dial2');
     m.m('inPaint', 0xd0d0c8).cyl(-2.6, 2.55, bz + 0.03, 0.27, 0.06, { axis: 'z', n: 20 });
-    m.use('lit').grey(0.8).disc(-2.6, 2.55, bz + 0.065, 0.23, { uv: P.lit('dial2')[1] });
+    m.use(dial[0]).grey(0.8).disc(-2.6, 2.55, bz + 0.065, 0.23, { uv: dial[1] });
     m.use('dark').box(-2.6, 2.55, bz + 0.07, 0.02, 0.19, 0.01, { bev: 0 }).box(-2.59, 2.55, bz + 0.075, 0.03, 0.12, 0.01, { bev: 0 });
     m.m('cloth', 0x8a1616).grid(16, 10, (u, v) => { const w = v > 0.85 ? 0.1 + (1 - v) / 0.15 * 0.4 : 0.5 + (0.85 - v) * 0.25; return [-1.2 + (u - 0.5) * w, 0.8 + v * 1.4 + (1 - v) * Math.sin(u * 9) * 0.05, bz + 0.1 + Math.sin(u * 22) * 0.035 * (1.2 - v) + Math.sin(u * PI) * 0.06]; });
     m.use('inChrome').ball(-1.2, 2.22, bz + 0.06, 0.03, { rows: 3 });
     card(m, P.flat('prices'), -3.9, 1.9, bz + 0.02, 0.45, 0.68, 1.6); card(m, P.flat('tonic'), 0.2, 1.95, bz + 0.02, 0.6, 0.75, 1.6);
     m.use('inWood').box(-3.9, 1.3, bz + 0.15, 1.2, 0.04, 0.3); for (let i = 0; i < 7; i++) bottle(m, -4.4 + i * 0.16, 1.34, bz + 0.15, r.pick(cols));
     m.m('inPaint', 0xb8b8a8).box(2.4, 0, bz + 0.05, 1.0, 2.2, 0.08); m.m('inPaint', 0x8a9a90).box(2.4, 1.2, bz + 0.1, 0.6, 0.8, 0.02, { bev: 0 });
+    }
     // waiting bench
     m.at(x1 - 0.35, 0, -4.2, -H, () => { m.use('inWood').box(0, 0.4, 0, 2.4, 0.06, 0.45).box(0, 0.6, -0.22, 2.4, 0.35, 0.05); for (const x of [-1.1, 1.1]) m.box(x, 0, 0, 0.06, 0.4, 0.4); });
     // strip lights
-    for (const [x, z, a] of [[-3.6, -3.9, 0], [0.5, -3.5, 0], [-1.5, -6.3, H]]) m.at(x, 2.75, z, a, () => { m.m('inPaint', 0xd8d8d0).box(0, 0.04, 0, 0.2, 0.06, 1.3, { bev: 0 }); m.glow(0xe8fff0, 2).box(0, 0, 0, 0.12, 0.05, 1.25); if (z > -6) { m.use('dark').rod([0, 0.1, -0.5], [0, 0.6, -0.5], 0.008).rod([0, 0.1, 0.5], [0, 0.6, 0.5], 0.008); } });
+    if (kit) {
+      const fit = { main: ['inPaint', 0xd0d0c8], bulb: glowing(0xe8fff0, 2.2) };
+      for (const [x, z] of [[-3.6, -3.9], [0.5, -3.5]]) { put(m, 'strip', x, 2.75, z, 0, fit); m.use('dark').rod([x, 2.83, z - 0.5], [x, ceil, z - 0.5], 0.008).rod([x, 2.83, z + 0.5], [x, ceil, z + 0.5], 0.008); }
+      // one fixed to the back wall, tipped toward the room
+      m.at(0.3, 2.05, bz + 0.06, 0, () => put(m, 'strip', 0, 0, 0, H, fit, { s: [1.7, 1.2, 1.2] }), -1.3);
+    } else for (const [x, z, a] of [[-3.6, -3.9, 0], [0.5, -3.5, 0], [-1.5, -6.3, H]]) m.at(x, 2.75, z, a, () => { m.m('inPaint', 0xd8d8d0).box(0, 0.04, 0, 0.2, 0.06, 1.3, { bev: 0 }); m.glow(0xe8fff0, 2).box(0, 0, 0, 0.12, 0.05, 1.25); if (z > -6) { m.use('dark').rod([0, 0.1, -0.5], [0, 0.6, -0.5], 0.008).rod([0, 0.1, 0.5], [0, 0.6, 0.5], 0.008); } });
   });
   barberPole(S, ...f.p(BW[1] + 0.22, 1.3, 0.18), f.yaw);
   S.halo(...f.p(BD, 3.35, 0.9), 1.2, 0xfff0d8, 0.16);
-  lit(S, f, -0.6, 3.2, -2.4, { target: f.p(-1.8, 0.8, -3.4), angle: 1.0, penumbra: 0.7, color: 0xe4f4e8, intensity: 16, range: 8, cast: false, priority: 3, shadow: true, haze: 0 });
+  lit(S, f, -0.6, 3.2, -2.4, { target: f.p(-1.8, 0.8, -3.4), angle: 1.0, penumbra: 0.7, color: 0xe4f4e8, intensity: 24, range: 8, cast: false, priority: 3, shadow: true, haze: 0 });
   lit(S, f, 1.5, 2.6, -4.5, { color: 0xe4f4e8, intensity: 3.5, range: 6, cast: false, min: 1, haze: 0 });
+  if (has(m, 'strip')) lit(S, f, 0.3, 2.0, -BDEPTH + 0.6, { color: 0xd8f4e0, intensity: 8, range: 6, cast: false, min: 1, haze: 0, priority: 2 });
+  // light off the mirrors onto the near side of the chair
+  if (has(m, 'strip')) lit(S, f, -4.4, 2.5, -2.0, { target: f.p(-1.8, 1.1, -3.2), angle: 0.9, penumbra: 0.8, color: 0xe0f0e4, intensity: 16, range: 7, cast: false, min: 1, haze: 0, priority: 2 });
   lit(S, f, wc, 2.6, 0.4, { target: f.p(wc, 0, 4), angle: 0.9, penumbra: 0.7, color: 0xd8f0e4, intensity: 18, range: 9, cast: false, haze: 0.2, shadow: true });
   lit(S, f, BD, 3.0, 1.1, { target: f.p(BD, 0, 1.4), angle: 0.9, color: 0xfff0d8, intensity: 8, range: 6, cast: false, haze: 0.3 });
   S.prop('coatRack', ...f.p(3.4, 0, -1.6), 0, { min: 1 });
@@ -383,8 +436,8 @@ function corner(S, f, P) {
   const m = S.m, hw = f.w / 2, top = f.top;
   const face = (len, door) => {
     const holes = door ? [[1.5, 2.2, 0, 3.6], [-3, 1.8, 1.2, 3.6]] : [[-3, 1.8, 1.2, 3.6], [2.5, 1.8, 1.2, 3.6]];
-    m.use('ashlar'); A.pierced(m, -len / 2, len / 2, -Y, top + 0.05, holes, 0.4);
-    A.rusticate(m, -len / 2, len / 2, 0.6, top - 0.5, holes, 0.55);
+    m.use('ashlar').grey(0.6); A.pierced(m, -len / 2, len / 2, -Y, top + 0.05, holes, 0.4);
+    m.use('ashlar'); A.rusticate(m, -len / 2, len / 2, 0.6, top - 0.5, holes, 0.55, { len: 1.3, bev: 0.025 });
     m.use('granite').on(0, -Y, len, 0.74, 0.1);
     m.use('ashlar').mould(SEC.band(1.8), -len / 2, len / 2, top - 0.5, 0);
     for (const [x, w, y0, y1] of holes) {
@@ -421,10 +474,13 @@ function gate(S, f) {
     // bricked-up arches either side hint at what the wall is for
     m.use('granite'); for (const s of [-1, 1]) A.archRing(m, s * 2.75, 2.4, 0.4, 0.16, 0.05, { n: 7 });
     m.use('iron'); A.downpipe(m, -hw + 0.95, 0, f.top - 0.4);
-    // a caged lamp
-    m.use('iron').tube([[2.75, 3.6, 0], [2.75, 3.9, 0.4], [2.75, 3.8, 0.8]], 0.025, { cuts: 6 });
-    m.m('paint', 0x24302a).cyl(2.75, 3.65, 0.8, 0.3, 0.16, { top: 0.06, n: 12 });
-    m.glow(0xffc070, 3).ball(2.75, 3.62, 0.8, 0.08);
+    // a shaded lamp
+    if (has(m, 'neck')) K.neck(m, 2.75, 3.62, 0.8, 0.3, { color: 0xffc070, k: 1.8 });
+    else {
+      m.use('iron').tube([[2.75, 3.6, 0], [2.75, 3.9, 0.4], [2.75, 3.8, 0.8]], 0.025, { cuts: 6 });
+      m.m('paint', 0x24302a).cyl(2.75, 3.65, 0.8, 0.3, 0.16, { top: 0.06, n: 12 });
+      m.glow(0xffc070, 3).ball(2.75, 3.62, 0.8, 0.08);
+    }
   });
   lit(S, f, 2.75, 3.5, 0.8, { target: f.p(2.2, 0, 1.2), angle: 1.0, penumbra: 0.6, color: 0xffc070, intensity: 26, range: 10, haze: 0.6 });
   S.halo(...f.p(2.75, 3.6, 0.8), 1.3, 0xffc070, 0.18);
@@ -453,7 +509,8 @@ function yard(S, rich) {
     m.use('fence').box(8.6, 0, HZ + 7, 4, 3, 4); m.use('corrugated').box(8.6, 3.1, HZ + 7, 4.6, 0.08, 4.8, { rx: 0.15 });
     m.use('fence').cyl(-6.5, 0, HZ + 5, 0.16, 10, { top: 0.11, n: 8 }); m.box(-6.5, 9, HZ + 5, 2.4, 0.12, 0.12, { bev: 0 }).box(-6.5, 8.3, HZ + 5, 1.8, 0.12, 0.12, { bev: 0 });
     m.use('dark'); for (const x of [-1, -0.4, 0.4, 1]) { m.cable([-6.5 + x, 9.1, HZ + 5], [-30 + x, 9, HZ - 2], 0.015, 1); m.cable([-6.5 + x, 9.1, HZ + 5], [20 + x, 10, HZ + 4], 0.015, 1.2); }
-    S.prop('barrel', -6.2, Y, HZ + 2.4, 0, { min: 1 }); S.prop('trash', 6, Y, HZ + 2.5, 1, { min: 1 });
+    if (!S.found('barrel', -6.2, Y, HZ + 2.4, 0, { k: 0.8 })) S.prop('barrel', -6.2, Y, HZ + 2.4, 0, { min: 1 });
+    if (!S.found('can2', 6, Y, HZ + 2.5, 1, { k: 0.8 })) S.prop('trash', 6, Y, HZ + 2.5, 1, { min: 1 });
     for (const [x, y, kd, s] of [[-3.1, 0.7, 'leak', 1.6], [1.2, 5.5, 'grime', 3], [-1, 6.6, 'soot', 2.5], [4, 3.2, 'crack', 1.5]]) mark(S, AT.house, kd, x, y, s);
   }
 }
@@ -461,13 +518,16 @@ function yard(S, rich) {
 // A plain rendered outbuilding beside the mansion, with one shaded lamp over a stretch of bare wall.
 function lodge(S) {
   const m = S.m, f = frame(QUARREL.lamp[0], B1, N, Y), hw = 1.3, h = 4.6;
-  S.palette({ lodge: ['plasterWorn', { color: 0x6e6a58, grime: 1.5 }] });
+  S.palette({ lodge: ['scan:render', { color: 0x6e6a58, grime: 1.5 }] });
   on(m, f, () => {
-    m.use('lodge').box(0, -Y, -4, hw * 2 + 0.1, h + Y, 8, { skip: 'b', bev: 0.02 });
-    m.use('granite').on(0, -Y, hw * 2 + 0.1, 0.7, 0.05);
-    m.use('ashlar').mould(SEC.band(1.4), -hw - 0.05, hw + 0.05, h - 0.4, 0, { ret: 0 });
-    K.neck(m, 0, QUARREL.lamp[1] - Y, 0.6, 0.26, { k: 1.8 });
+    const e = hw + 0.05;
+    m.use('lodge').box(0, -Y, -4, e * 2, h + Y, 8, { skip: 'bf', bev: 0 });
+    m.shade = K.mottle({ amp: 0.18, foot: 0.6, top: h + 1, seed: 3 }); K.face(m, -e, e, -Y, h, 0, { ou: 0.7 }); m.shade = null;
+    m.use('granite').on(0, -Y, e * 2, 0.6, 0.03).mould(SEC.sill(0.5), -e, e, 0.6 - Y, 0, { ret: 0 });
+    m.use('ashlar').grey(0.8).mould(SEC.band(1.2), -e, e, h - 0.4, 0, { ret: 0 });
+    K.neck(m, 0, QUARREL.lamp[1] - Y, 0.6, 0.26, { k: 1.8, hero: true });
     m.use('iron'); A.downpipe(m, -hw + 0.2, 0, h - 0.4, { r: 0.06 });
+    if (has(m, 'neck')) m.use('iron').rod([0.9, h - 0.4, 0.03], [0.9, 3.3, 0.03], 0.012, { fixed: 5 }).rod([0.9, 3.3, 0.03], [0, 3.3, 0.03], 0.012, { fixed: 5 }).rod([0, 3.3, 0.03], [0, 3.0, 0.03], 0.012, { fixed: 5 });
   });
   lit(S, f, 0, QUARREL.lamp[1] - Y - 0.1, 0.6, { target: f.p(0, 0, 1.1), angle: 1.1, penumbra: 0.6, color: 0xffc870, intensity: 24, range: 10, shadow: true, priority: 2, near: 0.3, haze: 0.7 });
   S.halo(...f.p(0, QUARREL.lamp[1] - Y, 0.6), 1.3, 0xffc870, 0.18);
@@ -477,6 +537,7 @@ function lodge(S) {
 // ---------------------------------------------------------------- the doctor's spectacles
 function specs(S) {
   S.into('specs', m => {
+    if (put(m, 'specs', 0, 0, 0, 0, { brass: ['gilt', 0xb0a890], glass: glowing(0xc8d8e0, 0.4) }, { hero: true })) return;
     m.m('gilt', 0x9a9080);
     for (const s of [-1, 1]) { m.torus(s * 0.034, 0.012, 0, 0.024, 0.003, { m: 4, n: 16 }); m.rod([s * 0.058, 0.012, 0], [s * 0.06, 0.03, -0.12], 0.0025); }
     m.rod([-0.01, 0.012, 0.005], [0.01, 0.012, 0.005], 0.003);

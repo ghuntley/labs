@@ -5,6 +5,8 @@ import { loadType, pane, dial, fill, grad, radial, dot, ring, grime, type } from
 import * as A from './arch.js';
 import { KERB, LAMP_AT } from './plan.js';
 import { T } from './tuning.js';
+import { ART } from './artmeta.js';
+import { put, lit as glowing } from './kit.js';
 
 const { TAU, PI, H } = A;
 
@@ -17,15 +19,28 @@ export function palette(S, more = {}) {
 }
 
 // One atlas for a set's signs and windows. `lit` cells glow; `flat` cells only take light; `cut` cells are cut-outs.
+// o.views lets rooms traced ahead of time stand in for the painted panes; o.flatArt and o.cutArt are sheets that do the same for the rest.
 export async function sheet(S, { lit = {}, flat = {}, cut = {} } = {}, o = {}) {
   await loadType();
   const out = {};
   const cap = S.tier(256, 1024, 2048, 2048);
+  const V = o.views ? await S.art('views', { mat: 'views', lit: (o.k ?? 1.4) * T.viewGain, rough: 0.12, color: 0x181818, deep: n => DEPTH[n] ?? 0.5 }) : null;
+  const over = (fn, A, alias = {}) => {
+    if (!A) return fn;
+    const f = n => { const q = alias[n] || n; return A.has(q) ? A.cell(q) : fn ? fn(n) : A.cell(Object.keys(ART.views)[0]); };
+    f.has = n => A.has(alias[n] || n); f.art = A; return f;
+  };
+  const rest = (cells, A, alias = {}) => (A ? Object.fromEntries(Object.entries(cells).filter(([n]) => !A.has(alias[n] || n))) : cells);
+  lit = rest(lit, V, ALIAS); flat = rest(flat, o.flatArt); cut = rest(cut, o.cutArt);
   if (Object.keys(lit).length) { const a = S.atlas(lit, { bg: '#000', cap, w: o.w || 2048 }); S.def('lit', S.paint(a.tex, { lit: o.k ?? 1.4, rough: 0.25, color: 0x606060 })); out.lit = n => ['lit', a.uv(n)]; out.litMat = S.get('lit'); out.litTex = a; }
   if (Object.keys(flat).length) { const a = S.atlas(flat, { bg: '#222', cap: cap / 2 * (o.flatK || 1), w: 1024 }); S.def('flat', S.paint(a.tex, { rough: 0.6, lit: o.flatLit ?? 0.08, kind: 'paint' })); out.flat = n => ['flat', a.uv(n)]; }
   if (Object.keys(cut).length) { const a = S.atlas(cut, { cap: cap / 2, w: 1024 }); S.def('cut', S.paint(a.tex, { cut: 0.4, rough: 0.5, lit: o.cutLit ?? 0.25, side: THREE.DoubleSide })); out.cut = n => ['cut', a.uv(n)]; }
+  out.lit = over(out.lit, V, ALIAS); out.flat = over(out.flat, o.flatArt); out.cut = over(out.cut, o.cutArt);
   return out;
 }
+// How far behind the glass each traced view seems to lie, in metres.
+const DEPTH = { sheer: 0.12, pale: 0.12, frost: 0, wire: 0.15, blind: 0.15, shade: 0.2, lace: 0.25, drape2: 0.2, drape: 0.4, hall: 0.9, factory: 0.9, shop0: 0.8, shop1: 0.8, shop2: 0.8, mirror: 0.7, dark: 0.3 };
+const ALIAS = { v0: 'shop0', v1: 'shop1', v2: 'shop2', v3: 'shop1', wire2: 'factory' };
 export const PANES = {
   sheer: [128, 224, pane('sheer')], drape: [128, 224, pane('drape')], drape2: [128, 224, pane('drape', { drape: '30,50,40' })], blind: [128, 224, pane('blind')],
   shade: [128, 224, pane('shade')], room: [128, 224, pane('room')], lace: [128, 224, pane('lace')], dark: [64, 112, pane('dark')],
@@ -132,9 +147,11 @@ export function barberPole(S, x, y, z, yaw) {
   S.def('pole', S.paint(t, { lit: 0.9, rough: 0.2 }));
   const m = S.m;
   m.at(x, y, z, yaw, () => {
-    m.use('chrome').lathe(0, -0.16, 0.25, [[0, 0], [0.06, 0.02], [0.13, 0.1], [0.13, 0.16], [0.1, 0.16]]).lathe(0, 0.9, 0.25, [[0.1, 0], [0.13, 0], [0.13, 0.06], [0.08, 0.14], [0, 0.16]]);
-    for (const h of [-0.05, 0.95]) m.rod([0, h, 0], [0, h, 0.25], 0.02);
-    m.glow(0xfff0d8, 2).ball(0, 1.16, 0.25, 0.11);
+    if (!put(m, 'pole', 0, 0, 0, 0, { brass: 'chrome', iron: 'chrome', bulb: glowing(0xfff0d8, 1.6) }, { hero: true })) {
+      m.use('chrome').lathe(0, -0.16, 0.25, [[0, 0], [0.06, 0.02], [0.13, 0.1], [0.13, 0.16], [0.1, 0.16]]).lathe(0, 0.9, 0.25, [[0.1, 0], [0.13, 0], [0.13, 0.06], [0.08, 0.14], [0, 0.16]]);
+      for (const h of [-0.05, 0.95]) m.rod([0, h, 0], [0, h, 0.25], 0.02);
+      m.glow(0xfff0d8, 2).ball(0, 1.16, 0.25, 0.11);
+    }
     m.use('pole').lathe(0, 0, 0.25, [[0.1, 0], [0.1, 0.9]], { uv: [0, 0, 1, 1.5], n: 16 });
   });
   S.on(dt => { if (!S.g.frozen) t.offset.y -= dt * 0.4; });
@@ -279,7 +296,7 @@ export function clock(m, x, y, z, R, kind, face, out, k = 0.8) {
 export function upheaval(S, o = {}) {
   if (S.bare || !S.g.city || !T.on.upheaval) return;
   const c = S.g.city, r = rng(91), reach = o.reach || 70;
-  const L = S.light(0, -30, 0, { color: o.color || 0xffa050, intensity: o.i ?? 220, range: 28, dynamic: true, bounce: false, haze: 0.8 }); L.k(0);
+  const L = S.light(0, -30, 0, { color: o.color || 0xffa050, intensity: o.i ?? 220, range: o.range || 28, dynamic: true, bounce: false, haze: 0.8 }); L.k(0);
   let acc = 0, k = 0;
   S.on(dt => {
     if (!dt) return;
@@ -289,7 +306,9 @@ export function upheaval(S, o = {}) {
       const d = Math.hypot(b.x - cam.x, b.z - cam.z); if (d > reach) continue;
       const s = b.moving / (1 + d * 0.05); if (s > bk) { bk = s; best = b; }
     }
-    k += ((best ? Math.min(1, bk * 1.6) : 0) - k) * Math.min(1, dt * 3); L.k(k);
+    k += ((best ? Math.min(1, bk * 1.6) : 0) - k) * Math.min(1, dt * 3);
+    // it casts no shadow, so it is kept out of rooms
+    L.k(o.indoors?.(cam) ? 0 : k);
     if (!best) return;
     const b = best, [lx, lz] = b.local(cam.x, cam.z), ex = Math.abs(lx) / b.w > Math.abs(lz) / b.d;
     const at = j => b.world(ex ? Math.sign(lx) * (b.w / 2 + 1) : j * b.w * 0.8, ex ? j * b.d * 0.8 : Math.sign(lz) * (b.d / 2 + 1));

@@ -1,6 +1,7 @@
 // Every number that sets the pace and weight of act 5's machinery, light and staging.
 export const T = {
   glowGain: 1,                 // multiplies every baked emissive surface
+  viewGain: 1.8,               // brightness of the traced rooms behind windows, against the painted panes
 
   // title backdrop
   titleDriftSec: 96,           // one full sway of the camera
