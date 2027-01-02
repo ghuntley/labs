@@ -1,5 +1,5 @@
 // Sets used only by the training act. Pure data.
-import { block, pillar, N, S, E, W } from '../../../core/kit.js';
+import { room, block, pillar, N, S, E, W } from '../../../core/kit.js';
 
 const clip = (x, z, sx, sz, y = 0, h = 4) => block(x, z, sx, h, sz, { y, clip: true });
 // Sets whose Blender build has landed.
