@@ -120,7 +120,8 @@ select { font: inherit; font-size: 16px; background: #1a1f19; color: var(--pale)
 #failed b { font: 400 1.8em Deco, serif; } #failed span { color: var(--dim); }
 
 /* touch */
-#touch { position: absolute; inset: 0; pointer-events: auto; }
+#touch { position: absolute; inset: 0; pointer-events: none; touch-action: none; }
+#stickzone, #lookzone { pointer-events: auto; touch-action: none; }
 #stickzone { position: absolute; left: 0; top: 25%; bottom: 0; width: 42%; }
 #lookzone { position: absolute; right: 0; top: 0; bottom: 0; width: 58%; }
 #tl, #tr { z-index: 2; } #dock { z-index: 1; }
@@ -146,7 +147,7 @@ select { font: inherit; font-size: 16px; background: #1a1f19; color: var(--pale)
   #hud.ctl #subs { order: -1; }
   #hud.talking #dock { bottom: calc(var(--sb) + 72px); }
   #tl { width: 58vw; } #choice { left: 5vw; right: 5vw; width: auto; }
-  #stickzone { top: 50%; width: 50%; } #lookzone { width: 100%; z-index: -1; }
+  #stickzone { top: 50%; width: 50%; } #lookzone { width: 100%; } #stickzone { z-index: 1; } #pads { z-index: 2; }
 }
 @media (max-height: 480px) {
   body { font-size: calc(14px * var(--ts)); }

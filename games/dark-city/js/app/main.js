@@ -166,6 +166,7 @@ function enterScene(wait) {
   const slow = setTimeout(() => { if (id === run && loadingNow) loading(true, isShift() ? 'Co-operative' : `Chapter ${CHAPTERS[ci].n}`, g.scene.name || g.kit.def.name || ''); }, 500);
   queue(async () => {
     if (id !== run) return;
+    audio.preload?.({ music: g.music ? [g.music] : [], ambience: g.amb ? [g.amb] : [] })?.catch?.(() => {});
     try { await Promise.all([stage.load(g), wait]); } catch (e) { console.error(e); clearTimeout(slow); if (id === run) fail('This scene failed to load. Check your connection and try again.'); return; }
     clearTimeout(slow); if (id !== run) return;
     loadingNow = false; acc = 0; last = performance.now(); hud.reset();
@@ -409,7 +410,7 @@ function frame(now) {
   hud.update(g, dt, input.device, stage, peersHere());
   adapt(raw);
 }
-function noPost() { if (!R.q.post || R.noFade) { const f = stage.post.fade || 0; if (f !== noPost.f) { noPost.f = f; $('veil').style.opacity = f.toFixed(2); } } }
+function noPost() { if ((!R.q.post && !R.tune) || R.noFade) { const f = stage.post.fade || 0; if (f !== noPost.f) { noPost.f = f; $('veil').style.opacity = f.toFixed(2); } } }
 
 // ---------------------------------------------------------------- notebook, settings, guide
 function openBook() {
@@ -485,9 +486,9 @@ function bind() {
 async function boot() {
   try {
     const [{ createAudio }, content] = await Promise.all([import('../audio/index.js'), import('../story/content.js')]);
-    audio = createAudio({ capture: TRAILER }); SETS = { ...content.sets, district }; STORY = content.story;
-    hud = new Hud(prefs); input = new Input($('scene'), prefs); input.bindTouch($('touch')); voices = new Voices(); link = new Link(hooks);
     autoQ = TRAILER ? 'high' : pickQuality();
+    audio = createAudio({ capture: TRAILER, quality: quality() }); SETS = { ...content.sets, district }; STORY = content.story;
+    hud = new Hud(prefs); input = new Input($('scene'), prefs); input.bindTouch($('touch')); voices = new Voices(); link = new Link(hooks);
     try { await makeStage(); } catch (e) { console.error(e); return fail('Dark City needs WebGL 2. Try a current browser with hardware acceleration on.'); }
   } catch (e) { console.error(e); return fail('The game failed to load. Check your connection and try again.'); }
   resize(); addEventListener('resize', resize);

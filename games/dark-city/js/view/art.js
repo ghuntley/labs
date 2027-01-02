@@ -132,3 +132,20 @@ export function pictureCanvas(kind, aspect = 1.5, seed = 1, px = 512) {
   (typeof kind === 'function' ? kind : PICTURES[kind] || PICTURES.painting)(x, c.width, c.height, rng(seed));
   return c;
 }
+
+// Image files standing in for painted pictures, filled in by story/content.js.
+export const IMAGES = {};
+export function imageFor(kind, seed = 1) {
+  const e = typeof kind === 'string' && IMAGES[kind]; if (!e) return null;
+  const src = e.src || e, list = Array.isArray(src) ? src : [src];
+  return { src: list[Math.abs(Math.floor(seed)) % list.length], over: e.over, fit: e.fit };
+}
+// Draws a decoded image to cover the frame.
+export function imageCanvas(img, aspect, seed, px, over) {
+  const W = aspect >= 1 ? px : Math.round(px * aspect), H = aspect >= 1 ? Math.round(px / aspect) : px;
+  const [c, x] = canvas(Math.max(8, W), Math.max(8, H));
+  const iw = img.width, ih = img.height, k = Math.max(c.width / iw, c.height / ih);
+  x.drawImage(img, (c.width - iw * k) / 2, (c.height - ih * k) / 2, iw * k, ih * k);
+  over?.(x, c.width, c.height, rng(seed));
+  return c;
+}

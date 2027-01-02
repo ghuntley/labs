@@ -55,10 +55,10 @@ export class Game {
     this.setId = def.id || sc.set;
     const k = this.kit = buildSet(def, sc.opts || {});
     this.world = k.world; this.city = k.world.city; this.things = k.things;
-    this.look = sc.look || def.look || (k.interior ? 'interior' : 'night');
+    this.look = sc.look || k.def.look || (k.interior ? 'interior' : 'night');
     this.post = { ...(sc.post || {}) }; this.fade = 0; this.fadeColor = 0;
-    this.music = sc.music || def.music || null; this.amb = sc.amb || def.amb || null; this.frozen = !!sc.frozen;
-    this.intensity = 0; this.weather = sc.weather ?? def.weather ?? null; this.vista = {};
+    this.music = sc.music || k.def.music || null; this.amb = sc.amb || k.def.amb || null; this.frozen = !!sc.frozen;
+    this.intensity = 0; this.weather = sc.weather ?? k.def.weather ?? null; this.vista = {};
     if (this.city) { this.city.frozen = this.frozen; this.city.chaos = sc.chaos || 0; }
     this.actors = new Map(); this.me = null; this.watch = null;
     this.cam.shot = null; this.cam.shake = 0; this.cam.n++; this.cam.talk = null;
@@ -623,7 +623,7 @@ export const COMMANDS = {
   sfx: (g, v, c) => { g.sfx(v, c.at ? g.aim(c.at) : null, c.vol ?? 1); },
   fx: (g, [name, at], c) => { if (!g.fast) g.emit('fx', { name, pos: g.aim(at), scale: c.scale || 1, color: c.color, to: c.to && g.aim(c.to) }); },
   debris: (g, at, c) => { if (!g.fast) g.emit('debris', { pos: g.aim(at), kind: c.kind || 'brick', count: c.count || 16, size: c.size || 0.2 }); },
-  shatter: (g, id, c) => { const t = g.thing(id); g.emit('shatter', { id, kind: c.kind || 'glass' }); t.show = false; t.broken = true; syncThing(t); },
+  shatter: (g, id, c) => { const t = g.thing(id); g.emit('shatter', { id, kind: c.kind || 'glass', force: c.force }); t.show = false; t.broken = true; syncThing(t); },
   beam: (g, v) => { g.beamFx = v; },
   grade: (g, v, c) => { g.look = v; g.lookT = c.dur ?? 1.5; },
   weather: (g, v) => { g.weather = v; },
