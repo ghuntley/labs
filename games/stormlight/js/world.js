@@ -92,6 +92,7 @@ export async function applyMood(g, W, mood) {
   // windows and lamps shine out at night and rest by day
   if (lib.mats.crystal) { lib.mats.crystal.color.set(S.mode === 1 ? '#4a5070' : '#8a8a9a'); lib.mats.crystal.userData.u.uGlow.value = S.mode === 1 ? 0.35 : 0.22; }
   if (lib.mats.glow) lib.mats.glow.color.setScalar(S.indoor || S.mode ? 3.5 : 0.4 + 3.1 * clamp((lamps - 0.25) / 0.75, 0, 1));
+  W.onMood?.(g, mood);
 }
 
 /** Bounce, rim, weathering and haze for the place and mood. */
