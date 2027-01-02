@@ -153,8 +153,8 @@ export class Stage {
         o.ready?.(m, this.ctx);
         if (th) (th._props ||= []).push(m);
       });
-      case 'street': return safe(streetProp(R, o.id, o), o.id).then(m => { if (!m) return; const g = new THREE.Group(); g.add(m); this.put(g, o, parent); });
-      case 'car': return safe(vehicle(R, o.id, o), o.id).then(m => { if (!m) return; this.put(m, o, parent); if (th) th._car = m; else m.userData.update?.(0, { speed: 0, lights: o.lights ? 1 : 0 }); });
+      case 'street': return safe(streetProp(R, o.id, o), o.id).then(m => { if (!m) return; const g = new THREE.Group(); g.add(m); this.put(g, o, parent); if (th && th.drive) th._props.push(m); });
+      case 'car': return safe(vehicle(R, o.id, th && o.clearGlass === undefined ? { ...o, clearGlass: true } : o), o.id).then(m => { if (!m) return; this.put(m, o, parent); if (th) th._car = m; else m.userData.update?.(0, { speed: 0, lights: o.lights ? 1 : 0 }); });
       case 'model': return safe(R.model(o.path, { ...(o.o || {}), ...(th ? { dynamic: true } : {}) }), o.path).then(m => { if (m) { this.put(m, o, parent); if (o.batch && !th) m.userData.batch = true; o.ready?.(m, this.ctx); } });
       case 'clutter': { if (R.q.level === 0) return; const { t, theme, area, y, ...c } = o; return safe(this.props.clutter?.(theme, area, { seed: hash(this.g.setId) % 997, avoid: this.g.world.solids, floor: y, ...c, density: (o.density || 1) * (R.q.level < 2 ? 0.5 : 1) }), 'clutter').then(m => { if (m) { m.position.y = o.y; parent.add(m); if (m.userData.dispose) this.later(() => m.userData.dispose()); } }); }
       case 'sign': return this.sign(o, parent);
@@ -246,7 +246,7 @@ export class Stage {
         for (const h of th._hooks) h.set?.(v, th);
         if (th._water && th.level) th._water.set({ level: th.level[0] + (th.level[1] - th.level[0]) * v });
       }
-      if (th._car) th._car.userData.update?.(dt, { speed: th.speed || 0, lights: th.lights ?? 1, door: th.doorOpen || 0 });
+      if (th._car) { const s = r.drive ||= {}; s.speed = th.speed || 0; s.lights = th.lights ?? 1; s.door = th.doorOpen || 0; s.doorSide = th.doorSide; s.steer = th.steer; s.beacon = th.beacon; s.cabin = th.cabin; s.row = th.row; th._car.userData.update?.(dt, s); }
     }
   }
 

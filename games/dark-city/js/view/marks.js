@@ -14,17 +14,17 @@ export function goalMark(THREE) {
       vec3 p=vec3(vP.x,vP.y,vP.z)*uSize; vec3 n=abs(vN);
       vec2 q, h;
       if(n.y>.5){ q=p.xz; h=uSize.xz*.5; } else if(n.x>.5){ q=vec2(p.z,p.y-uSize.y*.5); h=vec2(uSize.z,uSize.y)*.5; } else { q=vec2(p.x,p.y-uSize.y*.5); h=uSize.xy*.5; }
-      vec2 e=h-abs(q); float d=min(e.x,e.y), far=length(vV), w=.05+far*.0022;
+      vec2 e=h-abs(q); float d=min(e.x,e.y), far=length(vV), w=.035+far*.0016;
       float edge=1.-smoothstep(w*.5,w*1.6,d), halo=exp(-d/(w*7.));
       float corner=1.-smoothstep(min(h.x,h.y)*.25,min(h.x,h.y)*.6,max(e.x,e.y));
-      float a=(edge*(.22+.7*corner)+halo*.08);
-      if(n.y>.5){ if(vN.y<0.) discard; float r=length(q/h); a+=.03+.06*smoothstep(.8,1.,fract(r*2.5-uT*.5)); }
+      float a=(edge*(.12+.6*corner)+halo*.04);
+      if(n.y>.5){ if(vN.y<0.) discard; float r=length(q/h); a+=.012+.04*smoothstep(.85,1.,fract(r*2.5-uT*.5)); }
       else {
         float y=p.y, top=uSize.y-y;
-        a+=exp(-top*1.5)*.10;
+        a+=exp(-top*2.)*.06;
         float band=uDir>0.?step(uFrom,y):step(y,uFrom);
         float ch=abs(q.x); float c=fract((y*uDir+ch*.7)/3.2-uT*.8);
-        a+=band*smoothstep(.0,.08,c)*(1.-smoothstep(.08,.3,c))*(1.-smoothstep(1.2,1.8,ch))*.16;
+        a+=band*smoothstep(.0,.08,c)*(1.-smoothstep(.08,.3,c))*(1.-smoothstep(1.2,1.8,ch))*.12;
         a*=min(1.,mix(.12,1.,smoothstep(uSize.y-10.,uSize.y,y))+band*.5);
       }
       gl_FragColor=vec4(uC*min(a,1.6)*uK,1.);
@@ -40,7 +40,7 @@ export function goalMark(THREE) {
     const up = h.spec.to > h.get();
     u.uDir.value = up ? 1 : -1; u.uFrom.value = h.key === 'h' ? (up ? b.h : -1) : -1;
     if (h.ok) u.uC.value.setRGB(0.55, 1, 0.6); else u.uC.value.setRGB(1, 0.55, 0.16);
-    u.uK.value = h.ok ? 1.5 : (held ? 0.8 : 0.55) + 0.15 * Math.sin(t * 4);
+    u.uK.value = h.ok ? 1.3 : (held ? 0.65 : 0.55) + 0.12 * Math.sin(t * 4);
   };
   return m;
 }
