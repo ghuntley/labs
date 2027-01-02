@@ -16,12 +16,12 @@ function glb(id) {
   const buf = readFileSync(new URL(id + '.glb', ASSETS)), jl = buf.readUInt32LE(12), J = JSON.parse(buf.subarray(20, 20 + jl));
   const bin = new Uint8Array(buf.buffer, buf.byteOffset + 28 + jl, buf.readUInt32LE(20 + jl));
   const read = i => {
-    const v = J.bufferViews[J.accessors[i].bufferView], e = v.extensions.EXT_meshopt_compression, out = new Uint8Array(e.count * e.byteStride);
+    const A = J.accessors[i], e = J.bufferViews[A.bufferView].extensions.EXT_meshopt_compression, out = new Uint8Array(e.count * e.byteStride);
     MeshoptDecoder.decodeGltfBuffer(out, e.count, e.byteStride, bin.subarray(e.byteOffset || 0, (e.byteOffset || 0) + e.byteLength), e.mode, e.filter);
-    return new Float32Array(out.buffer);
+    return new ({ 5126: Float32Array, 5120: Int8Array, 5123: Uint16Array, 5125: Uint32Array })[A.componentType](out.buffer);
   };
   const nodes = J.nodes.filter(n => n.mesh !== undefined).map(n => ({ name: n.name, extras: n.extras || {}, at: n.translation || [0, 0, 0],
-    prims: J.meshes[n.mesh].primitives.map(p => ({ mat: J.materials[p.material]?.name || '', tris: J.accessors[p.indices].count / 3, pos: () => read(p.attributes.POSITION) })) }));
+    prims: J.meshes[n.mesh].primitives.map(p => ({ mat: J.materials[p.material]?.name || '', tris: J.accessors[p.indices].count / 3, pos: () => read(p.attributes.POSITION), nrm: () => read(p.attributes.NORMAL), idx: () => read(p.indices) })) }));
   return { nodes, bytes: buf.length };
 }
 const MODELS = Object.fromEntries(Object.keys(sets).map(id => [id, glb(id)]));
@@ -115,4 +115,23 @@ test('clutter stays off anchors and props', () => {
     }
   }
   assert.deepEqual([...bad], []);
+});
+
+test('flat walls and floors keep flat normals beside bevelled edges', () => {
+  // Custom normals on bevels once made the exporter smooth every plain box in the same mesh.
+  const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), n = new THREE.Vector3();
+  for (const id of ['construct', 'dojo', 'neb-core', 'neb-mess', 'neb-quarters', 'tr-infirmary', 'tr-jump', 'tr-restaurant', 'tr-street']) {
+    let all = 0, bent = 0;
+    for (const p of MODELS[id].nodes.flatMap(m => m.prims)) {
+      const P = p.pos(), N = p.nrm(), I = p.idx();   // normals are four signed bytes per vertex
+      for (let t = 0; t < I.length; t += 3) {
+        a.fromArray(P, I[t] * 3); b.fromArray(P, I[t + 1] * 3).sub(a); c.fromArray(P, I[t + 2] * 3).sub(a);
+        n.crossVectors(b, c); const area = n.length() / 2; if (area < 0.25) continue;
+        n.normalize(); if (Math.max(Math.abs(n.x), Math.abs(n.y), Math.abs(n.z)) < 0.999) continue;
+        all += area;
+        for (let k = 0; k < 3; k++) { const o = I[t + k] * 4; if ((n.x * N[o] + n.y * N[o + 1] + n.z * N[o + 2]) / 127 < 0.95) { bent += area; break; } }
+      }
+    }
+    assert.ok(all > 0 && bent / all < 0.02, `${id}: ${(100 * bent / all).toFixed(1)}% of flat surface has bent normals`);
+  }
 });

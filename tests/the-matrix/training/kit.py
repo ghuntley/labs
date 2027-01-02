@@ -528,8 +528,16 @@ class Kit:
         lay.data.foreach_set('uv', [c for u in uvs for c in u])
         if cn:
             me.update()
-            # (0, 0, 0) leaves every other corner to Blender.
-            me.normals_split_custom_set_from_vertices([cn.get(i, (0.0, 0.0, 0.0)) for i in range(len(verts))])
+            # Custom normals make Blender smooth the whole mesh, so every other corner is pinned
+            # to the normal it had, flat or smooth. Leaving them at (0, 0, 0) rounds off plain boxes.
+            own = [0.0] * (3 * len(me.loops)); me.corner_normals.foreach_get('vector', own)
+            out = []
+            for f in faces:
+                for i in f:
+                    n = cn.get(i)
+                    if n is None: c = 3 * len(out); n = own[c:c + 3]
+                    out.append(n)
+            me.normals_split_custom_set(out)
         me.validate(clean_customdata=False)
         me.update()
         return me

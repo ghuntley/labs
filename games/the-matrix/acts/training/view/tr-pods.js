@@ -113,8 +113,8 @@ export async function build(ctx) {
     const t = at(i, row), c = Math.cos(t.yaw), s = Math.sin(t.yaw), x = t.p[0] + c * 1.75 - s * 1.4, y = t.p[1] + 1.7, z = t.p[2] - s * 1.75 - c * 1.4;
     beams.push(S.beam([x, y, z], [x + s * 4, y - 1.2, z + c * 4], { r0: 0.4, radius: 1.3, color: 0xa8e0f0, intensity: 0.18, fixed: true }));
   };
-  const fall = (x, z) => beams.push(S.beam([x, 120, z], [x * 0.8, -80, z - 10], { r0: 6, radius: 14, color: 0x60c0d0, intensity: 1.5, raw: true, density: 0.04, falloff: 0.7, soft: 0.9, noiseScale: 0.08, fixed: true }));
-  ring(0, 0); fall(-25, 70); ring(-1, 0); fall(30, 90); ring(1, 1); fall(5, 140); ring(-1, -1); ring(1, 0); ring(-2, 1);
+  const fall = (x, z) => beams.push(S.beam([x, 120, z], [x * 0.8, -80, z - 10], { r0: 6, radius: 14, color: 0x60c0d0, intensity: 0.9, raw: true, density: 0.04, falloff: 0.7, soft: 0.9, noiseScale: 0.08, fixed: true }));
+  ring(0, 0); fall(-25, 70); ring(-1, 0); fall(30, 90); ring(1, 1); fall(-50, 170); ring(-1, -1); ring(1, 0); ring(-2, 1);
   // distant machines
   const swarm = []; for (let i = 0; i < 14; i++) swarm.push(S.sprite([0, 0, 0], 0x80e0ff, 4, 0.8));
   S.haze([[0, -30, 80, 120], [-60, 20, 100, 100], [60, -10, 90, 100], [0, 40, 150, 160], [0, -90, 90, 160]], 0x3a9aa0, 0.16);

@@ -24,12 +24,12 @@ export async function build(ctx) {
       float fold=max(k,0.)*.045*folds(d,r)*smoothstep(.35,.8,q)*(1.-smoothstep(1.,2.4,q));
       float f=r-uAge*8.; float ring=.28*sin(f*1.7)*exp(-f*f*.12-uAge*1.1)*step(0.,uAge);
       return (bowl+lip+fold+ring)*edgeK(p); }`;
-  const mat = S.keep(surface('asphalt', { name: 'road', color: 0x4e5256, rough: 0.85, tile: 2.5, pom: 0.01, cut: false, fine: true, detail: S.tier, hook: { key: 'road', uniforms: u, vpars: shape + 'varying float vH;', pars: `${shape}\nuniform sampler2D uTex; varying float vH;`,
+  const mat = S.keep(surface('asphalt', { name: 'road', color: 0x4e5256, rough: 0.85, tile: 0.9, bump: 0.5, pom: 0.005, cut: false, fine: true, detail: S.tier, hook: { key: 'road', uniforms: u, vpars: shape + 'varying float vH;', pars: `${shape}\nuniform sampler2D uTex; varying float vH;`,
     vnormal: '{ vec2 p=position.xz; float e=.25; objectNormal=normalize(vec3(dentH(p-vec2(e,0.))-dentH(p+vec2(e,0.)),2.*e,dentH(p-vec2(0.,e))-dentH(p+vec2(0.,e)))); }',
     vert: `{ vec2 p=position.xz, d=p-uDent.xy; float q=length(d)/uDent.w;
           vH=dentH(p); transformed.y+=vH; transformed.xz-=d*.3*clamp(uDent.z/uDent.w,-.5,1.)*exp(-q*q*.5)*edgeK(p); }`,
     surf: `{ vec2 vP=pbP.xz; float n=texture2D(uTex,vP*.05).r, g=texture2D(uTex,mat2(.8,.6,-.6,.8)*vP*.23).g;
-          vec3 c=diffuseColor.rgb*(.85+.25*n+.12*(g-.5));
+          vec3 c=mix(diffuseColor.rgb,vec3(.076,.084,.093),.5)*(.85+.25*n+.12*(g-.5));
           roughnessFactor*=.9+.2*n;
           float lz=abs(mod(vP.y+2.,4.)-2.), dash=step(.5,fract((vP.x+1.5)/6.))*step(abs(vP.y),9.);
           float paint=dash*(1.-smoothstep(.09,.11+fwidth(vP.y),lz))*(.6+.4*g);
