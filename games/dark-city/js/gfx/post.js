@@ -20,13 +20,13 @@ vec2 proj(vec3 p){ return (p.xy / (-p.z) / uTan - uShift) * 0.5 + 0.5; }
 `;
 
 // rgb: light bounced off nearby surfaces. a: visibility after occlusion and contact shadow.
-const aoFrag = (N, C, gi) => HEAD + NORMAL + `uniform float uRad, uContact, uGI, uAOExp; uniform vec4 uL;
+const aoFrag = (N, C, gi) => HEAD + NORMAL + `uniform float uRad, uContact, uGI, uAOExp, uPh; uniform vec4 uL;
 void main(){
   vec2 c0 = snap(vUv + uPx * 0.25); float d0 = texture2D(tDepth, c0).x; if (d0 >= 0.99999) { gl_FragColor = vec4(0.0, 0.0, 0.0, 1.0); return; }
   vec3 p = vpos(c0); vec3 n = nrmAt(c0, p);
   float rad = uRad * clamp(-p.z * 0.15, 0.6, 3.0);
   vec2 sr = rad / (-p.z) / uTan * 0.5;
-  float j = ign(gl_FragCoord.xy), a0 = j * 6.283, occ = 0.0; vec3 gi = vec3(0.0);
+  float j = fract(ign(gl_FragCoord.xy) + uPh), a0 = j * 6.283, occ = 0.0; vec3 gi = vec3(0.0);
   for (int i = 0; i < ${N}; i++) {
     float f = (float(i) + 0.5) / ${N}.0, a = a0 + float(i) * 2.39996;
     vec3 q = vpos(c0 + vec2(cos(a), sin(a)) * sr * f) - p; float dd = dot(q, q);
@@ -60,7 +60,7 @@ void main(){ float z = lin(texture2D(tDepth, vUv).x); vec4 acc = vec4(0.0); floa
 const volFrag = (N, NL, NS, NSP, SN, C) => HEAD + `${GOBO}
 uniform mat4 uCamW; uniform float uTime; uniform sampler2D uNoise;
 uniform vec4 uFog; // density, base, falloff, reach
-uniform vec3 uBoxLo, uBoxHi; uniform float uHazeCap;
+uniform vec3 uBoxLo, uBoxHi; uniform float uHazeCap, uPh;
 uniform vec4 uLP[${NL}]; uniform vec4 uLC[${NL}]; uniform vec4 uLD[${NL}];
 float hg(float c, float g){ float g2 = g * g; return (1.0 - g2) / (12.566 * pow(1.0 + g2 - 2.0 * g * c, 1.5)); }
 float dust(vec3 p){ return 0.55 + 0.9 * texture2D(uNoise, p.xz * 0.11 + p.y * 0.07 + vec2(uTime * 0.01, uTime * 0.004)).r; }
@@ -130,7 +130,7 @@ void main(){
   vec3 ro = uCamW[3].xyz, rd = mat3(uCamW) * vd; float far = min(dist, uFog.w);
   vec3 rs = rd + vec3(equal(rd, vec3(0.0))) * 1e-5; vec3 tb = max((uBoxHi - ro) / rs, (uBoxLo - ro) / rs);
   float inBox = clamp(min(min(tb.x, tb.y), tb.z), 0.0, far);
-  float j = ign(gl_FragCoord.xy);
+  float j = fract(ign(gl_FragCoord.xy) + uPh);
   vec3 acc = vec3(0.0), hz = vec3(0.0);
   ${N ? `if (uSunCol.r + uSunCol.g + uSunCol.b > 0.0) {
     float ph = mix(hg(dot(rd, uSunDir), 0.6), 0.08, 0.35), lit = 0.0, tr = 1.0, t0 = 0.0;
@@ -192,6 +192,7 @@ vec3 lit(vec3 c, vec2 uv){
   if (uVol > 0.0) c += texture2D(tVolL, uv).rgb * uVol;
   return c; }
 `;
+const PREP = HEAD + LIT + 'void main(){ gl_FragColor = vec4(lit(clamp(texelFetch(tCol, ivec2(gl_FragCoord.xy), 0).rgb, 0.0, 400.0), vUv), 1.0); }';
 const DOFPRE = HEAD + COC + LIT + 'void main(){ float z = lin(texture2D(tDepth, vUv).x); gl_FragColor = vec4(lit(min(texture2D(tCol, vUv).rgb, vec3(24.0)), vUv), coc(z)); }';
 const dofFrag = N => `varying vec2 vUv; uniform sampler2D tCol; uniform vec2 uPx; uniform float uMax;
 void main(){
@@ -208,19 +209,30 @@ void main(){
 }`;
 
 // Meters the frame and eases an exposure correction toward the key of the look.
-const METER = `varying vec2 vUv; uniform sampler2D tCol, tPrev; uniform vec4 uKeyM; uniform float uRate; // key, strength, least, most
+// r: exposure correction. g: contrast that opens up a flat frame. b: the frame's mean, exposed.
+const METER = `varying vec2 vUv; uniform sampler2D tCol, tPrev; uniform vec4 uKeyM; uniform float uRate, uLiftK; // key, strength, least, most
+uniform vec4 uLev; // strength, wanted spread in stops, most contrast, exposure
 void main(){
-  float acc = 0.0, ws = 0.0;
+  float acc = 0.0, ws = 0.0, acc2 = 0.0, hi = 0.0;
   for (int i = 0; i < 8; i++) for (int j = 0; j < 8; j++) {
     vec2 uv = (vec2(float(i), float(j)) + 0.5) / 8.0; vec2 q = uv - 0.5; float w = 1.0 - dot(q, q) * 1.6;
     vec3 c = (texture2D(tCol, uv).rgb + texture2D(tCol, uv + vec2(0.04, 0.03)).rgb + texture2D(tCol, uv - vec2(0.03, 0.04)).rgb) / 3.0;
-    acc += log2(clamp(dot(c, vec3(0.2126, 0.7152, 0.0722)), 0.0005, 4.0)) * w; ws += w;
+    float y = clamp(dot(c, vec3(0.2126, 0.7152, 0.0722)), 0.0005, 4.0), l = log2(y);
+    acc += l * w; acc2 += l * l * w; ws += w; hi += y * w;
   }
-  float ratio = uKeyM.x / exp2(acc / ws);
-  float want = clamp(pow(ratio, ratio > 1.0 ? min(0.8, uKeyM.y * 1.5) : uKeyM.y), uKeyM.z, uKeyM.w); // lift the dark more readily
-  float prev = texture2D(tPrev, vec2(0.5)).r;
-  float k = uRate >= 1.0 || !(prev > 0.0) ? want : mix(prev, want, uRate);
-  gl_FragColor = vec4(k, 0.0, 0.0, 1.0);
+  float mean = acc / ws;
+  float ratio = uKeyM.x / exp2(mean);
+  float want = clamp(pow(ratio, ratio > 1.0 ? uLiftK : uKeyM.y), uKeyM.z, uKeyM.w);
+  float con = 1.0, piv = 0.02;
+  if (uLev.x > 0.0) {
+    float sd = sqrt(max(acc2 / ws - mean * mean, 0.01));
+    con = 1.0 + (clamp(uLev.y / sd, 1.0, uLev.z) - 1.0) * uLev.x;
+    piv = exp2(mean) * want * uLev.w;
+  }
+  vec4 prev = texture2D(tPrev, vec2(0.5));
+  vec3 now = vec3(want, con, piv);
+  vec3 k = uRate >= 1.0 || !(prev.r > 0.0) ? now : mix(vec3(prev.r, prev.g > 0.0 ? prev.g : 1.0, prev.b > 0.0 ? prev.b : piv), now, uRate);
+  gl_FragColor = vec4(k, 1.0);
 }`;
 
 const comp = (NR) => HEAD + COC + LIT + `
@@ -230,7 +242,7 @@ uniform float uBloom, uSat, uCon, uTime, uGrainT, uFade, uFlash, uVig, uGrain, u
 uniform vec3 uTint, uFlashCol, uFadeCol, uShadowT, uMidT, uHighT, uLift;
 uniform vec4 uWarpP; // centre, amplitude, rings
 uniform float uWarpS;
-uniform vec3 uShake;
+uniform vec3 uShake; uniform vec4 uTone; uniform float uCold; uniform float uHold; uniform vec4 uDeep; // stops taken from shadows, brightness below which, share of the toe kept neutral, vibrance
 uniform vec4 uRip[${NR}]; uniform vec4 uRipK[${NR}];
 vec3 aces(vec3 x){
   const mat3 I = mat3(0.59719, 0.07600, 0.02840, 0.35458, 0.90834, 0.13383, 0.04823, 0.01566, 0.83777);
@@ -290,10 +302,17 @@ void main(){
   vec3 bl = vec3(0.0);
   if (soft > 0.001 || uMem > 0.001 || uDream > 0.001) { bl = texture2D(tBlur, uv).rgb; c = mix(c, bl, clamp(soft, 0.0, 1.0)); }
   c += texture2D(tBloom, uv).rgb * (uBloom + uMem * 0.2 + uDream * 0.3) * uBloomN;
-  if (uMem > 0.001) c = c * (1.0 + uMem * 0.25) + bl * uMem * 0.14 * vec3(1.1, 0.95, 0.75) * smoothstep(0.02, 0.4, lum(bl) * uExp);
+  if (uMem > 0.001) c = c * (1.0 + uMem * 0.25 * (1.0 - uCold)) + bl * uMem * 0.14 * mix(vec3(1.1, 0.95, 0.75), vec3(0.6, 0.95, 1.2), uCold) * smoothstep(0.02, 0.4, lum(bl) * uExp);
   if (uDream > 0.001) c += bl * uDream * 0.4 * vec3(0.8, 0.95, 1.15);
   c += shimmer * (c * 0.5 + vec3(0.012, 0.016, 0.02) / uExp);
-  c *= uExp * uTint * (uMeter > 0.0 ? texture2D(tMeter, vec2(0.5)).r : 1.0);
+  vec4 mt = uMeter > 0.0 ? texture2D(tMeter, vec2(0.5)) : vec4(1.0, 1.0, 0.02, 1.0);
+  c *= uExp * uTint * mt.r;
+  if (mt.g > 1.001) { float r = max(lum(c), 1e-5) / mt.b; c *= clamp(pow(r, (mt.g - 1.0) * (r > 1.0 ? 0.3 : 1.2)), 0.45, 1.35); }
+  if (uDeep.x > 0.0) { // shadows sink further than the lit parts
+    float l = lum(c), t = l / (l + uDeep.y);
+    c *= exp2(-uDeep.x * (1.0 - t) * (1.0 - t) * 1.6);
+  }
+  if (uHold > 0.0) { float l = lum(c); c /= 1.0 + max(l - 0.06, 0.0) * uHold; }
   if (uKnee > 0.0) { // the print holds its highlights down
     float l = lum(c), k0 = 0.22;
     if (l > k0) { float o = l - k0; c *= mix(1.0, (k0 + o / (1.0 + o * 1.6)) / l, uKnee); }
@@ -311,6 +330,7 @@ void main(){
     o *= l0 / max(lum(o), 1e-6);
     c = mix(c, o, w);
   }
+  if (uTone.w > 0.0) c = mix(c, lum(c) * uTone.rgb, uTone.w * (1.0 - over));
   c *= 1.0 - uDread * 0.25;
   c = aces(c);
   if (over > 0.0) c = mix(c, oc * 0.82, over * (1.0 - uMem * 0.5));
@@ -321,8 +341,12 @@ void main(){
   c *= uShadowT * ws + uMidT * wm + uHighT * wh;
   l = lum(c);
   float sat = uSat * (1.0 - uDesat) * (1.0 - uDread * 0.75) * (1.0 - uDream * 0.3) * (1.0 - uHurt * 0.4);
+  if (uDeep.w != 0.0) { // colour given mostly to what has little of it
+    float mx = max(c.r, max(c.g, c.b)), s0 = (mx - min(c.r, min(c.g, c.b))) / max(mx, 1e-5);
+    sat *= 1.0 + uDeep.w * (1.0 - smoothstep(0.35, 0.85, s0)) - max(uDeep.w, 0.0) * 0.3 * smoothstep(0.8, 1.0, s0);
+  }
   c = max(mix(vec3(l), c, sat), 0.0);
-  if (uMem > 0.001) c = mix(c, c * vec3(1.08, 1.0, 0.9) + vec3(0.006, 0.005, 0.003), uMem);
+  if (uMem > 0.001) c = mix(c, mix(c * vec3(1.08, 1.0, 0.9) + vec3(0.006, 0.005, 0.003), c * vec3(0.92, 1.0, 1.08), uCold), uMem);
   if (uDream > 0.001) c = mix(c, c * vec3(0.92, 1.0, 1.1) + vec3(0.01, 0.015, 0.025), uDream);
   if (uDread > 0.001) c = mix(c, c * vec3(0.9, 1.0, 1.02), uDread);
 
@@ -335,7 +359,8 @@ void main(){
     vec3 t = pow(cc, vec3(0.78)); vec3 s = t * t * (3.0 - 2.0 * t);
     c = mix(cc, pow(s, vec3(1.0 / 0.78)), amt);
   } else c = mix(cc, cc * cc * (3.0 - 2.0 * cc), amt);
-  c = max(c - uToe, 0.0) / (1.0 - uToe);
+  if (uDeep.z > 0.0) { float l0 = max(lum(c), 1e-5); c = mix(max(c - uToe, 0.0), c * (max(l0 - uToe, 0.0) / l0), uDeep.z) / (1.0 - uToe); }
+  else c = max(c - uToe, 0.0) / (1.0 - uToe);
   c += uLift * (1.0 - c);
 
   float vig = uVig + uMem * 0.5 + uDream * 0.3;
@@ -386,11 +411,12 @@ export class Post {
     const mk = (fs, u, extra = {}) => { const m = new THREE.ShaderMaterial({ vertexShader: VS, fragmentShader: fs, uniforms: u, depthTest: false, depthWrite: false, ...extra }); this.mats.push(m); return m; };
     const V4s = n => U(Array.from({ length: n }, () => new THREE.Vector4())), C = (r = 0, g = 0, b = 0) => U(new THREE.Color(r, g, b)), V3 = (x = 0, y = 0, z = 0) => U(new THREE.Vector3(x, y, z));
     this.base = { tCol: U(null), tDepth: U(null), uPx: U(new THREE.Vector2()), uNear: U(0.1), uFar: U(1000), uTan: U(new THREE.Vector2()), uShift: U(new THREE.Vector2()) };
-    if (T.ao) this.ao = mk(aoFrag(T.ao, T.contact, T.gi), { ...this.base, uRad: U(0.7), uContact: U(0), uGI: U(0.3), uAOExp: U(1), uL: U(new THREE.Vector4(0, 1, 0, 0)) });
+    this.ph = U(0); this.mk = mk; this.frame = { cut: false, still: false, dt: 0, motion: 1 };
+    if (T.ao) this.ao = mk(aoFrag(T.ao, T.contact, T.gi), { ...this.base, uRad: U(0.7), uContact: U(0), uGI: U(0.3), uAOExp: U(1), uPh: this.ph, uL: U(new THREE.Vector4(0, 1, 0, 0)) });
     this.bilat = mk(BILAT, { ...this.base, tSrc: U(null), uDir: U(new THREE.Vector2()), uTol: U(0.05) });
     const NL = this.NL = T.volLights, NS = this.NS = T.shafts, NSP = this.NSP = T.vol && T.atlas ? T.spots : 0;
     this.vol = mk(volFrag(T.vol, NL, NS, NSP, T.vol ? Math.max(12, T.vol) : 8, grid), { ...this.base, uCamW: U(new THREE.Matrix4()), uTime: G.uTime, uNoise: G.uNoise, uFog: U(new THREE.Vector4(0.01, 0, 0.05, 60)),
-      uHazeCap: U(0), uBoxLo: V3(-1e5, -1e5, -1e5), uBoxHi: V3(1e5, 1e5, 1e5), uLP: V4s(NL), uLC: V4s(NL), uLD: V4s(NL),
+      uHazeCap: U(0), uPh: this.ph, uBoxLo: V3(-1e5, -1e5, -1e5), uBoxHi: V3(1e5, 1e5, 1e5), uLP: V4s(NL), uLC: V4s(NL), uLD: V4s(NL),
       tShadow: U(null), uShadowM: U(new THREE.Matrix4()), uSunCol: C(), uSunDir: V3(0, 1, 0), uOut: U(0.6),
       tLights: G.tLights, tShade: G.tShade, uSpotV: U(new Array(Math.max(1, NSP)).fill(0)), uSpotP: V4s(Math.max(1, NSP)), uSpotC: V4s(Math.max(1, NSP)), uSpotD: V4s(Math.max(1, NSP)), uSpotG: V4s(Math.max(1, NSP)),
       uShA: V4s(NS), uShB: V4s(NS), uShC: V4s(NS), uShD: V4s(NS), uShE: V4s(NS) });
@@ -402,21 +428,22 @@ export class Post {
       uAO: U(0), uVol: U(0), uExp: U(1), uBloom: U(0.12), uSat: U(1), uCon: U(1.05), uTime: U(0), uGrainT: U(0), uFade: U(0), uFlash: U(0), uVig: U(0.7), uGrain: U(0.02),
       uMem: U(0), uDream: U(0), uDread: U(0), uHurt: U(0), uBars: U(0), uBlur: U(0), uAb: U(0), uDesat: U(0), uWarp: U(0), uToe: U(0), uAspect: U(1.7), uMotion: U(1),
       tMeter: U(null), tOver: U(null), uOver: U(0), uKnee: U(0), uBloomN: U(1), uMeter: U(0), uOlive: U(0), uFocus: U(5), uDof: U(0), uDead: U(0.05), uTint: C(1, 1, 1), uFlashCol: C(1, 1, 1), uFadeCol: C(), uShadowT: C(1, 1, 1), uMidT: C(1, 1, 1), uHighT: C(1, 1, 1), uLift: C(),
-      uWarpP: U(new THREE.Vector4(0.5, 0.5, 0.02, 26)), uWarpS: U(7), uShake: V3(), uRip: V4s(this.NR), uRipK: V4s(this.NR) };
-    this.dofPre = mk(DOFPRE, this.u);
-    this.meter = mk(METER, { tCol: this.base.tCol, tPrev: U(null), uKeyM: U(new THREE.Vector4(0.02, 0, 1, 1)), uRate: U(1) });
+      uWarpP: U(new THREE.Vector4(0.5, 0.5, 0.02, 26)), uWarpS: U(7), uShake: V3(), uTone: U(new THREE.Vector4(1, 1, 1, 0)), uCold: U(0), uHold: U(0), uDeep: U(new THREE.Vector4(0, 0.06, 0, 0)), uRip: V4s(this.NR), uRipK: V4s(this.NR) };
+    this.dofPre = mk(DOFPRE, this.u); this.prep = mk(PREP, this.u);
+    this.meter = mk(METER, { tCol: U(null), tPrev: U(null), uKeyM: U(new THREE.Vector4(0.02, 0, 1, 1)), uRate: U(1), uLiftK: U(0.6), uLev: U(new THREE.Vector4()) });
     this.meterRT = [0, 1].map(() => new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, depthBuffer: false, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter }));
     this.meterI = 0;
     this.dof = mk(dofFrag(T.dof || 12), { tCol: U(null), uPx: U(new THREE.Vector2()), uMax: U(8) });
     this.comp = mk(comp(this.NR), this.u);
     if (T.fxaa) this.fxaa = mk(FXAA, { tCol: U(null), uPx: this.base.uPx });
     this.targets = []; this.over = []; this.clearC = new THREE.Color();
-    this.useAO = true; this.useVol = true;
+    this.useAO = true; this.useVol = true; this.metered = 1;
   }
   rt(w, h, o = {}) { const t = new THREE.WebGLRenderTarget(Math.max(1, w | 0), Math.max(1, h | 0), { type: THREE.HalfFloatType, depthBuffer: false, ...o }); this.targets.push(t); return t; }
   free() { for (const t of this.targets) { t.depthTexture?.dispose(); t.dispose(); } this.targets = []; }
-  setSize(w, h) {
+  setSize(w, h, W = w, H = h) {
     this.free(); this.w = w; this.h = h; this.overRT = null;
+    if (this.taa) { this.taa.setSize(w, h, W, H); this.pre = this.rt(w, h); }
     const dt = new THREE.DepthTexture(w, h); dt.type = THREE.UnsignedIntType;
     this.main = this.rt(w, h, { depthBuffer: true, depthTexture: dt, samples: this.T.msaa || 0 });
     if (this.ao) { this.aoA = this.rt(w / this.T.aoDiv, h / this.T.aoDiv); this.aoB = this.rt(w / this.T.aoDiv, h / this.T.aoDiv); }
@@ -446,7 +473,13 @@ export class Post {
     const r = this.r, u = this.u, on = this.tune.on;
     const over = this.over;
     for (const o of over) o.visible = false;
-    r.setRenderTarget(this.main); r.clear(); r.render(scene, cam);
+    const taa = this.taa && on.taa ? this.taa : null, F = this.frame;
+    if (this.taa && !taa) this.taa.valid = false;
+    this.base.tCol.value = this.main.texture;
+    r.setRenderTarget(this.main); r.clear();
+    if (taa) { taa.begin(cam, F.cut, F.still); try { r.render(scene, cam); } finally { taa.end(cam); } }
+    else r.render(scene, cam);
+    this.ph.value = taa ? ((taa.phase + 1) * 0.618034) % 1 : 0;
     u.uOver.value = over.length ? 1 : 0;
     if (over.length) {
       this.overRT ||= this.rt(this.w, this.h);
@@ -467,6 +500,14 @@ export class Post {
       this.vol.uniforms.uCamW.value.copy(cam.matrixWorld);
       this.pass(this.vol, this.volA); this.bilatPass(this.volA, this.volB, 1, 0.15); u.tVolL.value = this.volA.texture; u.uVol.value = 1;
     } else u.uVol.value = 0;
+    let src = this.main;
+    if (taa) {
+      taa.motion(cam);
+      let inp = this.main;
+      if (u.uAO.value > 0 || u.uVol.value > 0) { this.pass(this.prep, this.pre); inp = this.pre; u.uAO.value = 0; u.uVol.value = 0; }
+      src = taa.resolve(inp, Math.max(0.05, u.uExp.value * this.metered * 2), F.dt, F.motion);
+      this.base.tCol.value = src.texture;
+    }
     if (!on.dof) u.uDof.value = 0;
     if (u.uDof.value > 0.01) {
       this.dof.uniforms.uMax.value = this.tune.dofMaxPx * Math.min(1.5, Math.max(0.5, Math.min(this.w, this.h) / 1080));
@@ -474,10 +515,10 @@ export class Post {
     }
     if (u.uMeter.value > 0) {
       const a = this.meterRT[this.meterI], b = this.meterRT[this.meterI ^= 1];
-      this.meter.uniforms.tPrev.value = a.texture; this.pass(this.meter, b); u.tMeter.value = b.texture;
+      this.meter.uniforms.tCol.value = this.main.texture; this.meter.uniforms.tPrev.value = a.texture; this.pass(this.meter, b); u.tMeter.value = b.texture;
     }
     if (u.uBlur.value > 0.001 || u.uMem.value > 0.001 || u.uDream.value > 0.001 || u.uDread.value > 0.001) {
-      this.downTo(this.main, this.blH, 0, 6 / Math.max(u.uExp.value, 0.05)); this.downTo(this.blH, this.blA);
+      this.downTo(src, this.blH, 0, 6 / Math.max(u.uExp.value, 0.05)); this.downTo(this.blH, this.blA);
       const b = u.uBlur.value, s = Math.max(0.6, Math.min(1.6, this.h / 720));
       this.blurPass(this.blA, this.blB, 1);
       if (b > 0.15) this.blurPass(this.blA, this.blB, 1 + b * 0.8 * s);
@@ -485,7 +526,6 @@ export class Post {
     }
     u.tBlur.value = this.blA.texture;
     if (on.bloom) {
-      let src = this.main;
       this.mips.forEach((m, i) => { this.downTo(src, m, i ? 0 : this.tune.bloomThreshold / Math.max(u.uExp.value, 0.05), i ? 48 : Math.min(48, 24 / Math.max(u.uExp.value, 0.05))); src = m; });
       const ac = r.autoClear; r.autoClear = false;
       for (let i = this.mips.length - 1; i > 0; i--) { const m = this.mips[i]; this.up.uniforms.tCol.value = m.texture; this.up.uniforms.uPx.value.set(1 / m.width, 1 / m.height); this.pass(this.up, this.mips[i - 1]); }
@@ -495,5 +535,14 @@ export class Post {
     u.tBloom.value = this.mips[0].texture;
     if (this.fxaa) { this.pass(this.comp, this.ldr); this.pass(this.fxaa, null); } else this.pass(this.comp, null);
   }
-  dispose() { this.free(); this.meterRT.forEach(t => t.dispose()); this.mats.forEach(m => m.dispose()); this.quad.geometry.dispose(); }
+  // Brings the exposure correction back to the CPU. `now` waits for it.
+  readMeter(now) {
+    if (!(this.u.uMeter.value > 0)) { this.metered = 1; return; }
+    const t = this.meterRT[this.meterI], take = b => { const v = THREE.DataUtils.fromHalfFloat(b[0]); if (v > 0 && v < 10) this.metered = v; };
+    if (now) { this.meterGen = (this.meterGen || 0) + 1; this.r.readRenderTargetPixels(t, 0, 0, 1, 1, this.mbuf ||= new Uint16Array(4)); take(this.mbuf); return; }
+    if (this.reading || (this.skip = ((this.skip || 0) + 1) % 6)) return;
+    const gen = this.meterGen, b = new Uint16Array(4); this.reading = true;
+    this.r.readRenderTargetPixelsAsync(t, 0, 0, 1, 1, b).then(() => { if (gen === this.meterGen) take(b); }, () => {}).finally(() => { this.reading = false; });
+  }
+  dispose() { this.taa?.dispose(); this.free(); this.meterRT.forEach(t => t.dispose()); this.mats.forEach(m => m.dispose()); this.quad.geometry.dispose(); }
 }

@@ -79,6 +79,18 @@ export async function loadScans(path, info) {
   return { a, n, cut: !!info.cut };
 }
 
+// Shadow caster for models with cut-out foliage.
+export function cutDepth(scan) {
+  const m = new THREE.MeshDepthMaterial();
+  m.onBeforeCompile = sh => {
+    sh.uniforms.tSA = { value: scan.a };
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aFx; varying vec3 vCut;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvCut = vec3(uv * .125, aFx.w);');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D tSA; varying vec3 vCut;').replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\nif (vCut.z > 8.5 && texture2D(tSA, vCut.xy).a < .4) discard;');
+  };
+  m.customProgramCacheKey = () => 'wcutdepth';
+  return m;
+}
+
 const VHEAD = `
 attribute vec4 aCol; attribute vec4 aMat; attribute vec4 aFx; attribute vec4 aEdge;
 varying vec4 vCol; varying vec4 vMat; varying vec4 vFx; varying vec4 vEdge; varying vec2 vSUv; varying vec3 vO; varying vec3 vON; varying vec3 vW;
@@ -102,6 +114,9 @@ wp = instanceMatrix * wp;
 vW = (modelMatrix * wp).xyz; }
 `;
 
+// Share of baked light here, also when the renderer has not been installed.
+export const GI = '#ifdef SB_LIGHT\n#define sGi sbGi\n#else\n#define sGi 0.\n#endif';
+
 const FHEAD = (steps, shade) => `
 precision highp sampler2DArray;
 uniform sampler2DArray tA, tN, tR; uniform sampler2D tW; uniform vec4 uL[NL];
@@ -112,6 +127,7 @@ uniform vec4 uK3;     // ground height, ground grime, dust, direct-light occlusi
 uniform vec3 uTint, uDustC, uAmb, uHeat;
 varying vec4 vCol; varying vec4 vMat; varying vec4 vFx; varying vec4 vEdge; varying vec2 vSUv; varying vec3 vO; varying vec3 vON; varying vec3 vW;
 float sssK = 0.;
+${GI}
 #ifdef SSCAN
 uniform sampler2D tSA, tSN;
 #endif
@@ -190,7 +206,11 @@ if (kind >= 8) {
   vec2 auv = sUv * .125, adx = dux * .125, ady = duy * .125;
   vec4 sa = textureGrad(tSA, auv, adx, ady); alb = sa.rgb; vTint = vec3(1.);
   #ifdef SCUT
+  #ifdef SB_LIGHT
+  if (kind == 9 && sa.a < .45 + (sbDither() - .5) * .3) discard;
+  #else
   if (kind == 9 && sa.a < .45) discard;
+  #endif
   #endif
   #ifdef SMAPS
   vec3 sn = textureGrad(tSN, auv, adx, ady).rgb; nT.xy = sn.xy; rT.x = sn.z;
@@ -316,8 +336,9 @@ void RE_Direct_S(const in IncidentLight directLight, const in vec3 geometryPosit
 const FLIGHT = `
 {
   float occ = sAO * (1. - pomZ * .3) * (1. - rT.z * .3);
-  reflectedLight.indirectDiffuse = reflectedLight.indirectDiffuse * uK2.y + material.diffuseContribution * (sBounce * (.5 - .5 * wN.y) + uAmb * (.75 + .25 * wN.y));
-  reflectedLight.indirectSpecular *= uK2.y;
+  float ambK = mix(uK2.y, 1., sGi);
+  reflectedLight.indirectDiffuse = reflectedLight.indirectDiffuse * ambK + material.diffuseContribution * (sBounce * (.5 - .5 * wN.y) + uAmb * (.75 + .25 * wN.y) * (1. - sGi));
+  reflectedLight.indirectSpecular *= ambK;
   float rv = 1. - saturate(dot(nonPerturbedNormal, normalize(vViewPosition)));
   float rim = rv * rv * rv * rv;
   reflectedLight.indirectSpecular += sRim * uK2.w * rim * (.35 + .65 * saturate(dot(normal, sSunV) * .5 + .5)) * (.3 + diffuseColor.rgb);
@@ -361,6 +382,7 @@ export function surface(pack, o = {}) {
   };
   mat.userData.u = u; mat.userData.relief = steps > 0; mat.userData.chan = u.uChan.value;
   const sc = o.scan;
+  if (sc?.cut) mat.userData.depth = cutDepth(sc);
   if (sc) { u.tSA = { value: sc.a }; u.tSN = { value: sc.n || sc.a }; }
   const defs = `#define NL ${pack.n}\n${T.maps ? '#define SMAPS' : ''}\n${T.detail ? '#define SFULL' : ''}\n${sc ? '#define SSCAN' : ''}\n${sc?.cut ? '#define SCUT' : ''}\n${x.defs || ''}\n`;
   const key = `wsurf${pack.n}|${tierId()}|${steps}${shade}${+!!cut}|${sc ? (sc.cut ? 'c' : 's') : ''}|${x.key || ''}`;

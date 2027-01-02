@@ -46,3 +46,4 @@ export const every_character_loads = playing(u => u.lost === 0);
 export const one_face_speaks_at_a_time = playing(u => u.mouths <= 1);
 export const lens_stays_sane = playing(u => !u.fov || (u.fov >= 25 && u.fov <= 100));
 export const exposure_is_metered = ok(u => u.quality === 'min' || u.passes.includes('meter'));
+export const light_is_baked_above_the_lowest_tier = ok(u => u.quality === 'min' ? !u.passes.includes('field') : u.passes.includes('field'));

@@ -15,9 +15,52 @@ export const LU = {
   uRimCol: { value: new THREE.Color(0, 0, 0) },
   uSH: { value: Array.from({ length: 9 }, () => new THREE.Vector3()) },
   uEnvK: { value: 1 },
+  // the baked light field (light/field.js): mean light, then its direction, stacked in one volume
+  tField: { value: null }, uFieldLo: { value: new THREE.Vector3() }, uFieldInv: { value: new THREE.Vector3(1, 1, 1) }, uFieldN: { value: new THREE.Vector3(1, 1, 1) },
+  uFieldS: { value: new THREE.Vector2(0.5, 0) }, uKeySlot: { value: new THREE.Vector2(-1, 0) }, uLampX: { value: Array.from({ length: 8 }, () => new THREE.Vector2(-1, 0)) }, // per live lamp: visibility slot, downward spread
+  // uKeySlot: the live lamp borrowing the spot shadow map, and how strongly
+  uProbeC: { value: new THREE.Vector4() }, uProbeLo: { value: new THREE.Vector3() }, uProbeHi: { value: new THREE.Vector3() }, // reflection probe and the box it is corrected against
+  uFieldK: { value: new THREE.Vector4() }, // x on, y offset along the normal, z 1 / authored ambient, w indoors
 };
+{
+  const t = new THREE.Data3DTexture(new Uint16Array(8), 1, 1, 2); t.type = THREE.HalfFloatType; t.needsUpdate = true;
+  LU.tField.value = LU.tField.none = t;
+}
+const FIELD_PARS = `
+uniform highp sampler3D tField; uniform vec3 uFieldLo, uFieldInv, uFieldN; uniform vec4 uFieldK; uniform vec2 uFieldS, uKeySlot; uniform vec2 uLampX[8];
+uniform vec4 uProbeC; uniform vec3 uProbeLo, uProbeHi; vec3 lxWP = vec3(0.0);
+vec3 lxF0 = vec3(0.0), lxFD = vec3(0.0); float lxFK = 0.0; vec4 lxV0 = vec4(1.0), lxV1 = vec4(1.0);
+void lxField(vec3 P, vec3 N) {
+  if (uFieldK.x <= 0.0) return;
+  vec3 wp = (vec4(P, 1.0) - viewMatrix[3]).xyz * mat3(viewMatrix), wn = N * mat3(viewMatrix);
+  lxWP = wp;
+  vec3 q = (wp + wn * uFieldK.y - uFieldLo) * uFieldInv;
+  vec3 e = min(q, 1.0 - q);
+  lxFK = uFieldK.w > 0.5 ? 1.0 : saturate(min(min(e.x, e.z), e.y + 0.1) * 8.0);
+  q = clamp(q, 0.5 / uFieldN, 1.0 - 0.5 / uFieldN); q.z *= uFieldS.x; vec3 dz = vec3(0.0, 0.0, uFieldS.x);
+  lxF0 = texture(tField, q).rgb; lxFD = texture(tField, q + dz).xyz;
+  if (uFieldS.y > 0.5) { lxV0 = texture(tField, q + dz * 2.0); lxV1 = texture(tField, q + dz * 3.0); }
+}
+#if defined( USE_ENVMAP ) && defined( ENVMAP_TYPE_PMREM )
+vec3 lxProbe(vec3 V, vec3 N, float rough) {
+  vec3 r = normalize(mix(reflect(-V, N), N, pow4(rough))) * mat3(viewMatrix);
+  vec3 p = clamp(lxWP, uProbeLo + 0.05, uProbeHi - 0.05), s = mix(vec3(-1.0), vec3(1.0), step(0.0, r)) * max(abs(r), vec3(1e-4));
+  vec3 t = max((uProbeHi - p) / s, (uProbeLo - p) / s);
+  vec3 c = normalize(mix(p + r * min(min(t.x, t.y), t.z) - uProbeC.xyz, r * 4.0, rough * rough));
+  return min(textureLod(envMap, c, roughnessToMip(rough)).rgb, vec3(24.0)) * envMapIntensity;
+}
+#endif
+vec3 lxIrr(vec3 n) { return lxF0 * max(1.0 + dot(lxFD, n), 0.0); }
+float lxLamp(int i, vec3 L) {
+  vec2 x = uLampX[i]; float k = 1.0;
+  if (x.y > 0.0) { float up = (L * mat3(viewMatrix)).y; k = mix(1.0, 0.25 + 1.05 * pow(saturate((up + 0.35) / 1.1), 1.5), x.y); }
+  if (x.x >= 0.0) { int s = int(x.x + 0.5); vec4 v = s < 4 ? lxV0 : lxV1; s = s - (s / 4) * 4; k *= mix(1.0, s == 0 ? v.x : s == 1 ? v.y : s == 2 ? v.z : v.w, ${T.lampShadowK.toFixed(3)}); }
+  return k;
+}
+`;
 
 const pars = (o = {}) => `${o.pars || ''}
+${o.lean || o.noField ? '' : FIELD_PARS}
 uniform vec3 uBounce, uBounceDir, uRimCol;
 float lxSun = 1.0, lxAO = 1.0, lxRim = 0.0, lxThin = 0.0, lxSunVis = 1.0;
 vec3 lxSss = vec3(0.0);
@@ -74,6 +117,18 @@ function begin() {
   return s;
 }
 const BEGIN = begin();
+// The one spot light lends its shadow map to a point light and adds nothing itself.
+const KEY_SHADOW = `#if defined( USE_SHADOWMAP ) && NUM_SPOT_LIGHT_SHADOWS > 0 && defined( SHADOWMAP_TYPE_PCF )
+float lxKey = 1.0;
+if (uKeySlot.y > 0.0) { SpotLightShadow ks = spotLightShadows[0]; vec4 kc = vSpotLightCoord[0];
+  if (kc.w > 0.0) { vec2 ke = abs(kc.xy / kc.w - 0.5) * 2.0; lxKey = mix(1.0, getShadow(spotShadowMap[0], ks.shadowMapSize, 1.0, ks.shadowBias, ks.shadowRadius, kc), uKeySlot.y * (1.0 - smoothstep(0.75, 1.0, max(ke.x, ke.y)))); } }
+#else
+float lxKey = 1.0;
+#endif
+`;
+const BEGIN_F = KEY_SHADOW + BEGIN.replace('if (directLight.visible) {', 'if (directLight.visible) { directLight.color *= lxLamp(UNROLLED_LOOP_INDEX, directLight.direction) * (abs(uKeySlot.x - float(UNROLLED_LOOP_INDEX)) < 0.5 ? lxKey : 1.0);')
+  .replace('getSpotLightInfo( spotLight, geometryPosition, directLight );', 'getSpotLightInfo( spotLight, geometryPosition, directLight ); directLight.color = vec3(0.0); if (false) {')
+  .replace(/(getSpotLightInfo[\s\S]*?RE_Direct\( directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight \);)/, '$1 }');
 
 const LEAN_MAPS = `{
   vec3 wn = transformDirectionByInverseViewMatrix(geometryNormal, viewMatrix);
@@ -91,12 +146,25 @@ const LEAN_MAPS = `{
 export function light(sh, o = {}) {
   const defs = (o.sss && FEEL.sss ? '#define LX_SSS\n' : '') + (o.rim && FEEL.rim ? '#define LX_RIM\n' : '') + (o.lean ? '#define LX_LEAN\n' : '');
   Object.assign(sh.uniforms, LU);
+  const F = !o.lean && !o.noField;
   sh.fragmentShader = defs + sh.fragmentShader
     .replace('#include <lights_physical_pars_fragment>', '#include <lights_physical_pars_fragment>\n' + pars(o))
-    .replace('#include <lights_fragment_begin>', (o.pre || '') + '\n' + BEGIN)
+    .replace('#include <lights_fragment_begin>', (o.pre || '') + (F ? '\nlxField(-vViewPosition, nonPerturbedNormal);' : '') + '\n' + (F ? BEGIN_F : BEGIN))
     .replace('#include <lights_fragment_maps>', (o.lean ? '' : '#include <lights_fragment_maps>\n') + (FEEL.bounce ? `{
       vec3 wn = transformDirectionByInverseViewMatrix(geometryNormal, viewMatrix);
       irradiance += uBounce * saturate(dot(wn, uBounceDir) * 0.6 + 0.4);
+    }` : '') + (F ? `if (lxFK > 0.0) {
+      vec3 wn = transformDirectionByInverseViewMatrix(geometryNormal, viewMatrix);
+      irradiance = mix(irradiance, lxIrr(wn) * PI, lxFK);
+      // reflections follow the light that actually reaches here
+      vec3 rv = transformDirectionByInverseViewMatrix(reflect(-geometryViewDir, geometryNormal), viewMatrix), ri = lxIrr(rv);
+      float rel = dot(ri, vec3(0.2126, 0.7152, 0.0722)) * uFieldK.z;
+      vec3 rs = radiance * clamp(rel, uFieldK.w > 0.5 ? 0.25 : 0.3, uFieldK.w > 0.5 ? 1.8 : 1.15);
+      rs = mix(rs, ri, uFieldK.w * smoothstep(0.3, 0.9, material.roughness) * 0.7);
+      #if defined( USE_ENVMAP ) && defined( ENVMAP_TYPE_PMREM )
+      if (uProbeC.w > 0.5) rs = mix(lxProbe(geometryViewDir, geometryNormal, material.roughness) * mix(1.0, clamp(rel, 0.5, 1.6), 0.5) * (1.0 + 0.8 * metalnessFactor), ri, smoothstep(0.5, 1.0, material.roughness) * 0.6);
+      #endif
+      radiance = mix(radiance, rs, lxFK);
     }` : '') + (o.maps || '') + (o.lean ? LEAN_MAPS : ''))
     .replace('#include <lights_fragment_end>', o.lean ? '' : '#include <lights_fragment_end>')
     .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n' + (o.mat || '') + (o.matte ? `{ float mk = ${o.matte}; material.specularColorBlended *= mix(1.0, 0.5, mk); material.specularColor *= mix(1.0, 0.5, mk); material.specularF90 = mix(1.0, 0.25, mk); }` : ''))

@@ -1,7 +1,7 @@
 // Inside the car the story rides in: light on the faces, lamps sweeping past, and what lies on the dashboard.
 import { THREE } from './lib/scene.js';
 import { rng, clamp, damp, smooth, wrap } from '../../core/util.js';
-import { live } from './lib/light.js';
+import { live, rigFor } from './lib/light.js';
 import { type, fill, grad, dot, grime } from './lib/paint.js';
 import { toCar, toWorld, seatHead } from './lib/ride.js';
 import { T } from './lib/tuning.js';
@@ -37,12 +37,13 @@ export function cabin(S, o = {}) {
   }
 
   // ---- light
-  const K = o.k ?? 1, base = { parent: node, dynamic: true, bounce: false, haze: 0, vol: 0, cast: false, priority: 40 };
-  const key = S.light(0, 1.4, 0.5, { ...base, target: [0, 1.3, 0], angle: 0.4, penumbra: 0.6, color: o.key ?? 0xffd8a8, intensity: 1, range: 4, priority: 60 });
-  const other = S.light(0, 1.4, 0.5, { ...base, target: [0, 1.3, 0], angle: 0.4, penumbra: 0.6, color: o.key ?? 0xffd8a8, intensity: 1, range: 4, min: 1, priority: 40 });
-  const edge = S.light(0, 1.5, -1.3, { ...base, target: [0, 1.3, 0], angle: 0.4, penumbra: 0.6, color: o.rim ?? 0xb0c8b8, intensity: 1, range: 4, min: 1, priority: 40 });
-  const dash = S.light(0.1, 1.12, 0.5, { ...base, color: o.dash ?? 0xffb060, intensity: 0.12 * K, range: 1.4, min: 2, priority: 2 });
-  const sweep = S.light(0, 3, 0, { ...base, type: 'spot', target: [0, 1.2, -0.3], gobo: 'window', size: [1.3, 0.7], through: 1.6, color: o.sweep ?? 0xffc070, intensity: T.cabinSweep * K, range: 7, priority: 30 });
+  const K = o.k ?? 1, own = rigFor(S), base = { parent: node, dynamic: true, rig: true, bounce: false, haze: 0, vol: 0, cast: false, priority: 40 };
+  const rigged = own ? {} : { min: 99 };
+  const key = S.light(0, 1.4, 0.5, { ...base, target: [0, 1.3, 0], angle: 0.4, penumbra: 0.6, color: o.key ?? 0xffd8a8, intensity: 1, range: 4, priority: 60, ...rigged });
+  const other = S.light(0, 1.4, 0.5, { ...base, target: [0, 1.3, 0], angle: 0.4, penumbra: 0.6, color: o.key ?? 0xffd8a8, intensity: 1, range: 4, min: 1, priority: 40, ...rigged });
+  const edge = S.light(0, 1.5, -1.3, { ...base, target: [0, 1.3, 0], angle: 0.4, penumbra: 0.6, color: o.rim ?? 0xb0c8b8, intensity: 1, range: 4, min: 1, priority: 40, ...rigged });
+  const dash = S.light(0.1, 1.12, 0.5, { ...base, color: o.dash ?? 0xffb060, intensity: 0.12 * K, range: 1.4, min: 2, priority: 2, rig: false });
+  const sweep = S.light(0, 3, 0, { ...base, type: 'spot', target: [0, 1.2, -0.3], gobo: 'window', size: [1.3, 0.7], through: 1.6, color: o.sweep ?? 0xffc070, intensity: T.cabinSweep * K, range: 7, priority: 30, rig: false, keep: 0.6 });
   const lamps = (o.lamps || []).filter(l => Math.abs(l.x) < 10);
   const aim = (L, h, az, el, lux, spread = 0.4) => {
     if (!L.obj.target) return;
@@ -173,6 +174,7 @@ function beach(x, w, h) {
 // A snow globe of Shell Beach.
 function globe(S, A) {
   const R = 0.052, root = S.group(GLOBE, S.node('car'), PI + 0.35);
+  S.def('cabBeach', S.paint(A.tex, { lit: 0.7, rough: 0.4, color: 0x303030 }));
   root.scale.setScalar(1.15);
   S.part(m => {
     m.m('glaze', 0xd8d4c8).lathe(0, 0, 0, [[0, 0], [R * 1.12, 0], [R * 1.14, 0.006], [R * 1.08, 0.018], [R * 0.95, 0.022], [0, 0.022]], { n: 32 });
@@ -183,7 +185,7 @@ function globe(S, A) {
     const uv = A.uv('beach'), y0 = 0.026, hh = 0.066, ww = 0.094, edge = [];
     for (let i = 0; i <= 12; i++) { const y = y0 + i / 12 * hh, e = (y - 0.04) / (R * 1.15); edge.push([Math.min(ww / 2, Math.sqrt(Math.max(0.00002, (R * 0.96) ** 2 * (1 - e * e) - 0.012 ** 2))), y]); }
     const outline = [...edge, ...edge.slice().reverse().map(([x, y]) => [-x, y])], du = ww / (uv[2] - uv[0]), dv = hh / (uv[3] - uv[1]);
-    m.use('cabLit').grey(0.75).shape(outline, -0.012, { uv: [-ww / 2 - uv[0] * du, y0 - uv[1] * dv, du, dv] });
+    m.use('cabBeach').shape(outline, -0.012, { uv: [-ww / 2 - uv[0] * du, y0 - uv[1] * dv, du, dv] });
     m.m('matte', 0x2a3a80).at(0, 0, -0.013, PI, () => m.shape(outline, 0));
   }, { parent: root, shadow: false });
   // glass
@@ -207,19 +209,22 @@ function globe(S, A) {
 // held before the lens while a camera tagged 'mirror' is live.
 function mirror(S, c, node) {
   const mat = S.shader('varying vec2 vP; void main(){ vP = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-    `uniform float uT, uA; uniform sampler2D tN; varying vec2 vP;
+    `uniform float uT, uA; varying vec2 vP;
     void main(){
-      vec2 p = vP * vec2(uA, 1.0) * 2.0; vec2 b = vec2(min(uA * 0.82, 1.25), 0.42) - 0.16;
-      vec2 q = abs(p) - b; float d = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - 0.16;
-      float n = texture2D(tN, p * vec2(0.25, 0.5) + vec2(uT * 0.02, 0.0)).r;
-      vec3 back = vec3(0.012, 0.014, 0.011) * (0.5 + n) * (1.0 - 0.5 * length(vP));
+      vec2 p = vP * vec2(uA, 1.0) * 2.0; vec2 b = vec2(min(uA * 0.8, 1.2), 0.36) - 0.14;
+      vec2 q = abs(p) - b; float d = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - 0.14;
+      // the street beyond the glass, far out of focus
+      float n = 0.5 + 0.25 * sin(p.x * 1.7 + uT * 0.3 + sin(p.y * 2.3)) + 0.25 * sin(p.x * 3.1 - p.y * 1.9 - uT * 0.2);
+      vec2 q1 = vec2(fract(p.x * 0.45 + uT * 0.04) - 0.5, p.y * 0.45 - 0.28), q2 = vec2(fract(p.x * 0.3 + 0.4 + uT * 0.025) - 0.5, p.y * 0.3 + 0.22);
+      float l = exp(-dot(q1, q1) * 60.0) + 0.6 * exp(-dot(q2, q2) * 80.0);
+      vec3 back = vec3(0.06, 0.075, 0.055) * (0.7 + 0.6 * n) * (1.0 - 0.4 * length(vP)) + vec3(0.08, 0.08, 0.05) * l;
       float rim = smoothstep(0.07, 0.05, d) * step(0.0, d);
-      vec3 col = mix(back, vec3(0.02) + vec3(0.25, 0.22, 0.16) * smoothstep(0.2, 0.6, p.y) * smoothstep(0.06, 0.02, d), rim);
-      float stalk = step(abs(p.x), 0.05) * step(0.4, p.y); col = mix(col, vec3(0.03), stalk * step(0.05, d));
+      vec3 col = mix(back, vec3(0.008) + vec3(0.12, 0.11, 0.08) * smoothstep(0.2, 0.6, p.y) * smoothstep(0.06, 0.02, d), rim);
+      float stalk = step(abs(p.x), 0.05) * step(0.4, p.y); col = mix(col, vec3(0.008), stalk * step(0.05, d));
       float a = smoothstep(-0.01, 0.01, d);
       float sheen = (1.0 - a) * (0.05 * smoothstep(0.3, 0.0, abs(p.x * 0.6 + p.y - 0.3)) + 0.5 * smoothstep(-0.12, 0.0, d));
       gl_FragColor = vec4(col * a + vec3(0.004) * sheen, max(a, sheen * 0.8));
-    }`, { uA: 1.78, tN: S.noise() }, { transparent: true, depthTest: false, depthWrite: false, side: THREE.DoubleSide });
+    }`, { uA: 1.78 }, { transparent: true, depthTest: false, depthWrite: false, side: THREE.DoubleSide });
   const me = S.mesh(new THREE.PlaneGeometry(1, 1), mat, null, node); me.visible = false; me.renderOrder = 50; me.frustumCulled = false; me.userData.noBake = true;
   const to = new THREE.Vector3();
   S.on(() => {

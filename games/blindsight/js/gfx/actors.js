@@ -8,6 +8,9 @@ import { LIGHT_PARS, BOUNCE_PARS, BOUNCE } from './surface.js';
 import { Pose, AnimLib, TRACKS, UPPER, makePose } from '../anim.js';
 import { qaxis } from '../math.js';
 import { clamp, lerp, damp, smooth } from '../util.js';
+import { hub, reg } from './core/hub.js';
+import { Body } from './core/figure.js';
+import { BONE, LEGACY } from './core/rig.js';
 
 export const look = { rim: { value: new THREE.Color(0.1, 0.1, 0.12) }, fill: { value: new THREE.Color(0.05, 0.05, 0.05) } };
 // roughness, metalness per surface kind
@@ -37,7 +40,46 @@ export async function loadClips() {
 export const clipLength = n => lib?.clips[n]?.dur ?? 1;
 
 const bodies = new Map(); let weave = null;
+// Bodies replaced by an overhaul module load through it; the first cast remains the fallback.
 export function loadBody(name) {
+  const R = reg.bodies[name];
+  if (R && hub.on(R.owner || 'cast') && hub.level >= (R.minLevel ?? 1)) {
+    const k = 'new:' + name + hub.level;
+    if (!bodies.has(k)) bodies.set(k, Promise.all([R.load(name, { hub }), loadClips(), hub.services.act?.load?.(name)]).then(([def]) => ({ ...def, name, via: R })).catch(e => { console.error('[body ' + name + ']', e?.stack || e); hub.errors = (hub.errors || 0) + 1; bodies.delete(k); return legacyBody(name); }));
+    return bodies.get(k);
+  }
+  return legacyBody(name);
+}
+export function makeFigure(def, o = {}) {
+  if (!def.via) return new Figure(def, o);
+  const f = def.via.create(def, o);
+  if (f instanceof Body) {
+    if (o.scale && o.scale !== 1) { f.root.scale.setScalar(o.scale); f.height *= o.scale; f.eyeH *= o.scale; }
+    f.def = def; f.scale = o.scale || 1;
+    const A = hub.services.act;
+    if (!(A?.attach && hub.on('act') && A.attach(f, o) !== false)) drive(f);
+  }
+  return f;
+}
+// Moves a canonical body with the first animator's poses.
+export function drive(f) {
+  const d = Object.create(Figure.prototype), J = new Float32Array(3); J[1] = f.hipHeight;
+  Object.assign(d, { def: { J, expr: false }, o: f.o, u: { uFx: { value: new THREE.Vector4() } }, hip: f.hipHeight, scale: f.scale || 1, t: f.o.seed ?? Math.random() * 10, sp: 0, move: 0, talkW: 0, lookA: 0, lookP: 0,
+    state: '', stateT: 0, fade: 1, fadeT: 0.3, init: false, oneShot: null, cur: new Pose(), from: new Pose(), tgt: new Pose(), bones: [{ position: new THREE.Vector3() }] });
+  d.phase = d.t % 1; d.def.rig = 'human';
+  const map = TRACKS.map(n => BONE[LEGACY[n]]); d.map = map.map(i => ({ quaternion: { set: (x, y, z, w) => f.pose.q.set([x, y, z, w], i * 4) } }));
+  f.onAct = c => d.act(c);
+  f.on('anim', (dt, b, s) => {
+    d.init = b.init; d.u.uFx.value.y = b.fx.meat; d.update(dt, s);
+    const p = d.bones[0].position, k = b.hipHeight; b.pose.hips[0] = p.x / k - b.joints[0] / k; b.pose.hips[1] = p.y / k - 1; b.pose.hips[2] = p.z / k;
+    const F = b.face, m = s.talk ? (s.mouth ?? 0.4) : 0; F.jawOpen = damp(F.jawOpen || 0, m * 0.5, 25, dt);
+    F.mouthSmileL = F.mouthSmileR = s.face === 'smile' ? 0.6 : 0; F.browInnerUp = s.face === 'worry' ? 0.7 : 0; F.browDownL = F.browDownR = s.face === 'frown' ? 0.7 : 0;
+    for (const [S, g] of [['L', 1], ['R', -1]]) for (const n of ['idx', 'idx2', 'fing', 'fing2', 'ring', 'ring2', 'pinky', 'pinky2']) b.pose.q.set(qaxis(0, 0, 1, -0.45 * g, Q), BONE[n + S] * 4);
+  });
+  return d;
+}
+export const clipLib = () => lib;
+export function legacyBody(name) {
   if (!bodies.has(name)) {
     const job = (async () => {
       const [pk, map] = await Promise.all([pack(`cast/${name}.bin`), tex(`cast/${name}.webp`, { repeat: false, flip: false }), loadClips(), settings.detail && !weave ? tex('tex/knit_n.webp', { srgb: false }).then(t => { weave = t; }) : null]);
@@ -212,6 +254,7 @@ export class Figure {
   set aura(v) { this.u.uFx.value.z = v; }
   set dissolve(v) { this.u.uFx2.value.y = v; }
   set pulse(v) { this.u.uFx2.value.z = v; }
+  setAura(c) { this.u.uAura.value.set(c); }
   act(clip) { if (lib.clips[clip]) this.oneShot = { clip, t: 0 }; }
   headPos(out) { const b = this.bone('head') || this.bones[0]; return b.getWorldPosition(out); }
 

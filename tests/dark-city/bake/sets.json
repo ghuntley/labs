@@ -1,0 +1,7 @@
+{
+  "goodwins/inside": { "blend": { "thing": "grow" }, "weight": 1.6 },
+  "chamber:arena=true&open=true&slab=true": { "name": "chamber-arena" },
+  "chamber:open=true&ruin=true": { "name": "chamber-ruin" },
+  "edge/wall": { "blend": { "thing": "plug" } },
+  "dawn/door": { "name": "edge-door" }
+}

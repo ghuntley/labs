@@ -3,10 +3,13 @@
 import * as THREE from '../vendor/three.js';
 import { clamp, damp, smooth, approach } from '../core/util.js';
 import { TUNE as T } from './tuning.js';
+import { onSkin } from './pair.js';
+import { handFrame } from './limbs.js';
 
 const V = () => new THREE.Vector3(), Q = () => new THREE.Quaternion();
 const a3 = V(), b3 = V(), c3 = V(), d3 = V(), n3 = V(), p3 = V(), e3v = V(), w3 = V(), q1 = Q(), q2 = Q();
-const UP = new THREE.Vector3(0, 1, 0);
+const UP = new THREE.Vector3(0, 1, 0), qh = Q(), s3 = V();
+const SKIN = { shoulder: s => ['upperArm' + s, 'chest'], arm: s => 'upperArm' + s, elbow: s => 'foreArm' + s, chest: () => 'chest', back: () => ['chest', 'belly'], cheek: () => 'head', head: () => 'head', neck: () => 'neck', waist: () => ['belly', 'pelvis'], knee: s => 'shin' + s, hip: () => 'pelvis' };
 
 // Finger shapes for touching: [thumb, index, others, spread]
 export const TOUCH_HANDS = { flat: [0.1, 0.08, 0.12, 0.15], rest: [0.2, 0.22, 0.3, 0.1], grip: [0.6, 0.7, 0.75, 0], fist: [0.9, 1, 1, 0], point: [0.7, 0.02, 1, 0],
@@ -16,7 +19,7 @@ const PRESETS = {
   off: { auto: false }, none: { auto: false },
   seat: { seat: 'auto' }, table: { hands: { on: 'table' } }, desk: { hands: { on: 'table' } }, counter: { hands: { on: 'table' } },
   rail: { hands: { on: 'rail' } }, keys: { hands: { on: 'table', grip: 'keys', play: 'keys' } },
-  wheel: { hands: { on: 'wheel' } }, glass: { R: { on: 'wall' } },
+  wheel: { hands: { on: 'wheel' } }, glass: { R: { on: 'glass' } },
 };
 
 // Brings any accepted form of `s.touch` to one shape.
@@ -30,7 +33,7 @@ export function readTouch(t) {
 }
 const hand = h => (h == null || h === false ? null : Array.isArray(h) || h.isVector3 || h.isObject3D || typeof h === 'function' ? { at: h }
   : typeof h === 'string' ? (SURF.has(h) ? { on: h } : h.includes(':') ? { who: h.split(':')[0], part: h.split(':')[1] } : { at: h }) : h);
-const SURF = new Set(['table', 'rail', 'wall', 'wheel', 'auto', 'lap', 'ground']);
+const SURF = new Set(['table', 'rail', 'wall', 'glass', 'wheel', 'auto', 'lap', 'ground']);
 
 // Places on another body: [bone, x, y, z] in metres in that body's frame, for its left side.
 const PARTS = { shoulder: ['upperArm', 0.0, 0.07, 0], arm: ['foreArm', 0.03, 0.12, 0], elbow: ['foreArm', 0.04, 0, 0], hand: ['hand', 0, 0, 0], wrist: ['hand', 0, 0.06, -0.04],
@@ -112,7 +115,7 @@ export class Contact {
     const t = K.t, w = smooth(K.w), u = 1 / this.scale, B = this.B;
     this.handShape = null;
     if (!t || w <= 0) { K.lean = 0; K.hw[0] = K.hw[1] = 0; return; }
-    const free = this.acting && this.acting.mask !== 'head' ? 1 - this.acting.w : 1;
+    const free = this.acting && this.acting.mask !== 'head' && !this.acting.add ? 1 - this.acting.w : 1;
 
     // feet stay on the floor when the seat moves the hips
     if (Math.abs(K.seat) > 0.005 && t.feet !== false) for (const sd of 'LR') this.keepFoot(sd, -K.seat * u);
@@ -145,7 +148,7 @@ export class Contact {
       if (spec.play || spec.move) this.playOn(spec, sd, p3, K.hn[i], K.hf[i]);
       const el = spec.elbow ? e3v.set(spec.elbow[0] * sg, spec.elbow[1], spec.elbow[2]) : e3v.set(sg * 0.6, -1, -0.3);
       const turned = K.hn[i].lengthSq() > 0.5;
-      this.reachTo(sd, p3, k, turned ? K.hf[i] : null, turned ? K.hn[i] : null, spec.elbow ? el : null);
+      if (turned) this.armTo(sd, p3, k, handFrame(sd, K.hf[i], K.hn[i], qh), el); else this.reachTo(sd, p3, k, null, null, spec.elbow ? el : null);
       (this.handShape ||= [null, null])[i] = k > 0.4 ? TOUCH_HANDS[K.hg[i]] || null : null;
     }
     if (t.feet && typeof t.feet === 'object') for (const sd of 'LR') {
@@ -206,15 +209,18 @@ export class Contact {
     if (!side) { this.toWorld(a3.set(0, 0, 0), b3); o.root.worldToLocal(b3); side = b3.x >= 0 ? 'L' : 'R'; }
     const sg = side === 'L' ? 1 : -1, k = o.height / 1.8;
     this.onOther(o, paired ? P[0] + side : P[0], P[1] * sg * k, P[2] * k, P[3] * k, out);
+    // settle onto the other's clothes
+    this.skinN = null;
+    if (SKIN[name] && onSkin(o, this.toWorld(out, s3), SKIN[name](side), 0.012, s3, n3)) { this.toBody(s3, out); this.skinN = this.dirBody(n3.x, n3.y, n3.z, this._skinN ||= V()).negate(); }
     return true;
   }
 
   // Where hand `sd` should go. Fills p, n (the way the palm faces) and f (the way the fingers run).
   handGoal(spec, sd, i, p, n, f, shared) {
     const sg = sd === 'L' ? 1 : -1, u = 1 / this.scale, B = this.B;
-    n.set(0, 0, 0); f.set(0, 0, 1);
+    n.set(0, 0, 0); f.set(0, 0, 1); this.skinN = null;
     this.chain(B['upperArm' + sd], q1, a3); const sh = (this._sh ||= V()).copy(a3);
-    if (spec.who) { const o = this.partnerFig(spec.who); if (!o || !this.onPart(o, spec.part || 'shoulder', spec, p)) return false; }
+    if (spec.who) { const o = this.partnerFig(spec.who); if (!o || !this.onPart(o, spec.part || 'shoulder', spec, p)) return false; if (this.skinN) n.copy(this.skinN); }
     else if (spec.wheel) {
       const W = spec.wheel; if (!this.goalPoint(W.at, c3, spec)) return false;
       const r = (W.r ?? 0.19) * u, tilt = W.tilt ?? 0.5, th = (spec.clock ?? 0.35) + Math.sin(this.time * 0.7) * (W.turn ?? 0.08) * sg;
@@ -224,7 +230,8 @@ export class Contact {
       if (!this.onSurface(spec, sd, i, sh, p, n, f)) return false;
     } else {
       if (!this.goalPoint(spec.at, p, spec)) return false;
-      if (shared) p.x += sg * (spec.spread ?? 0.15) * u;
+      if (this.skinN) n.copy(this.skinN);
+      else if (shared) p.x += sg * (spec.spread ?? 0.15) * u;
     }
     if (spec.off) p.add(b3.set(spec.off[0] * (shared || spec.mirror ? sg : 1), spec.off[1], spec.off[2]).multiplyScalar(u));
     if (spec.palm) { n.set(spec.palm[0] * (spec.mirror ? sg : 1), spec.palm[1], spec.palm[2]); if (spec.world) this.dirBody(n.x, n.y, n.z, n); n.normalize(); }
@@ -241,10 +248,11 @@ export class Contact {
   onSurface(spec, sd, i, sh, p, n, f) {
     const K = this.fit, u = 1 / this.scale, sg = sd === 'L' ? 1 : -1, on = spec.on;
     if (on === 'lap') { this.chain(this.B['thigh' + sd], q1, a3); this.chain(this.B['shin' + sd], q1, b3); p.lerpVectors(a3, b3, 0.6); p.y += 0.09 * u; n.set(0, -1, 0); f.set(-sg * 0.2, 0, 1).normalize(); return true; }
-    if (spec.h != null && on !== 'wall') { // a stated height needs no search
+    const upright = on === 'wall' || on === 'glass';
+    if (spec.h != null && !upright) { // a stated height needs no search
       p.set(sg * (spec.spread ?? 0.2) * u, spec.h * u, (spec.fwdM ?? spec.d ?? 0.4) * u); n.set(0, -1, 0); f.set(-sg * 0.25, 0, 1).normalize(); return true;
     }
-    if (on === 'wall' && spec.d != null) { p.set(sg * (spec.spread ?? 0.2) * u, (spec.h ?? sh.y * this.scale - 0.1) * u, spec.d * u); n.set(0, 0, 1); f.set(0, 1, 0); return true; }
+    if (upright && spec.d != null) { p.set(sg * (spec.spread ?? 0.2) * u, (spec.h ?? sh.y * this.scale - 0.1) * u, spec.d * u); n.set(0, 0, 1); f.set(0, 1, 0); return true; }
     if (!this.surfacesNear()) return false;
     const key = `${on}${K.gen}:${this.root.rotation.y.toFixed(2)}:${this.curName}`, M = (K.memo['h' + i] ||= { p: V(), n: V(), f: V() });
     if (M.key !== key || M.spec !== spec) {
@@ -259,9 +267,10 @@ export class Contact {
           M.p.set(x, y2 + 0.012 * u, z); M.n.set(0, -1, 0); M.f.set(-sg * (on === 'rail' ? 0.1 : 0.3), on === 'rail' ? -0.3 : -0.05, 1).normalize(); M.ok = true; break;
         }
       }
-      if (!M.ok && (on === 'wall' || on === 'auto')) {
+      if (!M.ok && (upright || on === 'auto')) {
         c3.set(x, sh.y - 0.12 * u, 0); b3.set(0, 0, 1);
-        if (this.probe(c3, b3, 1.0 * u, M.p, n3) >= 0) { M.p.addScaledVector(n3, 0.01 * u); M.n.copy(n3).negate(); M.f.set(-sg * 0.15, 1, 0).normalize(); M.ok = true; }
+        const P = on === 'glass' ? this.world.patch(K.at.x, K.at.y + 0.9, K.at.z, 1.3, 1.5, 1.3, null, 'glass') : K.patch;
+        if (this.probe(c3, b3, 1.0 * u, M.p, n3, P) >= 0) { M.p.addScaledVector(n3, 0.01 * u); M.n.copy(n3).negate(); M.f.set(-sg * 0.15, 1, 0).normalize(); M.ok = true; }
       }
       if (on === 'wheel') {
         // the nearest thing before the chest

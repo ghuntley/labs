@@ -1,0 +1,2256 @@
+{
+"sfx:step_stone": [
+{
+"src": "208/208103_2943165",
+"at": 0.08,
+"len": 0.4,
+"by": "Phil25",
+"title": "Stone Steps"
+},
+{
+"src": "208/208103_2943165",
+"at": 6.71,
+"len": 0.4,
+"by": "Phil25",
+"title": "Stone Steps"
+},
+{
+"src": "208/208103_2943165",
+"at": 7.24,
+"len": 0.4,
+"by": "Phil25",
+"title": "Stone Steps"
+},
+{
+"src": "208/208103_2943165",
+"at": 7.73,
+"len": 0.4,
+"by": "Phil25",
+"title": "Stone Steps"
+}
+],
+"sfx:step_wood": [
+{
+"src": "459/459970_6253486",
+"at": 2.64,
+"len": 0.4,
+"by": "florianreichelt",
+"title": "Footsteps on hollow wood"
+},
+{
+"src": "459/459970_6253486",
+"at": 5.48,
+"len": 0.4,
+"by": "florianreichelt",
+"title": "Footsteps on hollow wood"
+},
+{
+"src": "459/459970_6253486",
+"at": 8.42,
+"len": 0.4,
+"by": "florianreichelt",
+"title": "Footsteps on hollow wood"
+},
+{
+"src": "459/459970_6253486",
+"at": 13.18,
+"len": 0.4,
+"by": "florianreichelt",
+"title": "Footsteps on hollow wood"
+}
+],
+"sfx:step_grass": [
+{
+"src": "521/521587_9395330",
+"at": 0.1,
+"len": 0.4,
+"by": "Fission9",
+"title": "Hiking Boot Footsteps on Grass"
+},
+{
+"src": "521/521587_9395330",
+"at": 2.27,
+"len": 0.4,
+"by": "Fission9",
+"title": "Hiking Boot Footsteps on Grass"
+},
+{
+"src": "521/521587_9395330",
+"at": 3.05,
+"len": 0.4,
+"by": "Fission9",
+"title": "Hiking Boot Footsteps on Grass"
+},
+{
+"src": "521/521587_9395330",
+"at": 3.79,
+"len": 0.4,
+"by": "Fission9",
+"title": "Hiking Boot Footsteps on Grass"
+}
+],
+"sfx:step_dirt": [
+{
+"src": "818/818562_9616576",
+"at": 1.07,
+"len": 0.4,
+"by": "IENBA",
+"title": "Footsteps On Gravel"
+},
+{
+"src": "818/818562_9616576",
+"at": 2.05,
+"len": 0.4,
+"by": "IENBA",
+"title": "Footsteps On Gravel"
+},
+{
+"src": "818/818562_9616576",
+"at": 3.52,
+"len": 0.4,
+"by": "IENBA",
+"title": "Footsteps On Gravel"
+},
+{
+"src": "818/818562_9616576",
+"at": 4.53,
+"len": 0.4,
+"by": "IENBA",
+"title": "Footsteps On Gravel"
+}
+],
+"sfx:step_mud": [
+{
+"src": "231/231317_3261532",
+"at": 8.25,
+"len": 0.45,
+"by": "jonccox",
+"title": "Footsteps-Mud&Grass"
+},
+{
+"src": "231/231317_3261532",
+"at": 8.99,
+"len": 0.45,
+"by": "jonccox",
+"title": "Footsteps-Mud&Grass"
+},
+{
+"src": "231/231317_3261532",
+"at": 11.91,
+"len": 0.45,
+"by": "jonccox",
+"title": "Footsteps-Mud&Grass"
+}
+],
+"sfx:step_sand": [
+{
+"src": "384/384082_6892116",
+"at": 2.77,
+"len": 0.4,
+"by": "savataivanov",
+"title": "Foot_Step_grit_Sand.wav"
+},
+{
+"src": "384/384082_6892116",
+"at": 3.9,
+"len": 0.4,
+"by": "savataivanov",
+"title": "Foot_Step_grit_Sand.wav"
+},
+{
+"src": "384/384082_6892116",
+"at": 14.13,
+"len": 0.4,
+"by": "savataivanov",
+"title": "Foot_Step_grit_Sand.wav"
+}
+],
+"sfx:step_water": [
+{
+"src": "861/861369_8154783",
+"at": 0.21,
+"len": 0.5,
+"by": "ChristopherJngs",
+"title": "Splashing Footsteps Shallow Water"
+},
+{
+"src": "861/861369_8154783",
+"at": 0.73,
+"len": 0.5,
+"by": "ChristopherJngs",
+"title": "Splashing Footsteps Shallow Water"
+},
+{
+"src": "861/861369_8154783",
+"at": 3.41,
+"len": 0.5,
+"by": "ChristopherJngs",
+"title": "Splashing Footsteps Shallow Water"
+}
+],
+"sfx:step_metal": [
+{
+"src": "208/208101_2943165",
+"at": 11.68,
+"len": 0.4,
+"by": "Phil25",
+"title": "Metal Steps"
+},
+{
+"src": "208/208101_2943165",
+"at": 14.89,
+"len": 0.4,
+"by": "Phil25",
+"title": "Metal Steps"
+},
+{
+"src": "208/208101_2943165",
+"at": 17.24,
+"len": 0.4,
+"by": "Phil25",
+"title": "Metal Steps"
+}
+],
+"sfx:step_leaves": [
+{
+"src": "420/420390_8376753",
+"at": 6.53,
+"len": 0.45,
+"by": "Magdaadga",
+"title": "walking the leaves"
+},
+{
+"src": "420/420390_8376753",
+"at": 8.04,
+"len": 0.45,
+"by": "Magdaadga",
+"title": "walking the leaves"
+},
+{
+"src": "420/420390_8376753",
+"at": 11.04,
+"len": 0.45,
+"by": "Magdaadga",
+"title": "walking the leaves"
+}
+],
+"sfx:hoof": [
+{
+"src": "792/792860_17060105",
+"at": 4.36,
+"len": 0.35,
+"by": "ebenvie",
+"title": "Horse Running"
+},
+{
+"src": "792/792860_17060105",
+"at": 4.81,
+"len": 0.35,
+"by": "ebenvie",
+"title": "Horse Running"
+},
+{
+"src": "792/792860_17060105",
+"at": 5.28,
+"len": 0.35,
+"by": "ebenvie",
+"title": "Horse Running"
+}
+],
+"sfx:land": [
+{
+"src": "540/540272_11242864",
+"at": 0.0,
+"len": 0.28,
+"by": "zepurple",
+"title": "land a jump.wav"
+},
+{
+"src": "364/364690_2531187",
+"at": 0.01,
+"len": 0.48,
+"by": "alegemaate",
+"title": "Human Impact on Ground"
+}
+],
+"sfx:land_heavy": [
+{
+"src": "504/504626_4437257",
+"at": 0.1,
+"len": 0.9,
+"by": "leonelmail",
+"title": "BODY FALL - V HVY - DIRT"
+}
+],
+"sfx:roll": [
+{
+"src": "417/417994_7482766",
+"at": 0.12,
+"len": 0.7,
+"by": "DylanTheFish",
+"title": "Body fall.wav"
+}
+],
+"sfx:cloth": [
+{
+"src": "493/493505_9961300",
+"at": 0.09,
+"len": 0.49,
+"by": "Joao_Janz",
+"title": "Clothes Rustling Movement 13_22"
+},
+{
+"src": "320/320144_140737",
+"at": 0.05,
+"len": 0.6,
+"by": "OwlStorm",
+"title": "Blanket Movement 6"
+},
+{
+"src": "682/682871_14795335",
+"at": 0.0,
+"len": 0.6,
+"by": "drewsimko",
+"title": "Clothes_1.wav"
+}
+],
+"sfx:jump": [
+{
+"src": "493/493505_9961300",
+"at": 0.09,
+"len": 0.35,
+"by": "Joao_Janz",
+"title": "Clothes Rustling Movement 13_22"
+}
+],
+"sfx:whoosh": [
+{
+"src": "60/60013_71257",
+"at": 0.0,
+"len": 0.43,
+"by": "qubodup",
+"title": "Whoosh"
+},
+{
+"src": "9/9509_26137",
+"at": 0.0,
+"len": 0.16,
+"by": "petenice",
+"title": "whoosh.wav"
+},
+{
+"src": "389/389590_6512973",
+"at": 0.02,
+"len": 0.17,
+"by": "Jofae",
+"title": "Swing Woosh"
+}
+],
+"sfx:whoosh_heavy": [
+{
+"src": "475/475135_2927958",
+"at": 0.05,
+"len": 0.55,
+"by": "bolkmar",
+"title": "FX - Swoosh - Low Pitch"
+},
+{
+"src": "485/485279_9961300",
+"at": 0.03,
+"len": 0.15,
+"by": "Joao_Janz",
+"title": "Wooden Stick Swing 1_4"
+}
+],
+"sfx:punch": [
+{
+"src": "390/390462_1325505",
+"at": 0.0,
+"len": 0.18,
+"by": "Huminaatio",
+"title": "Punch in the face"
+},
+{
+"src": "104/104183_1690027",
+"at": 0.36,
+"len": 0.37,
+"by": "Ekokubza123",
+"title": "punch.wav"
+},
+{
+"src": "118/118513_2136023",
+"at": 0.03,
+"len": 0.21,
+"by": "thefsoundman",
+"title": "Punch_02.wav"
+}
+],
+"sfx:punch_heavy": [
+{
+"src": "517/517744_9996727",
+"at": 0.45,
+"len": 0.19,
+"by": "danlucaz",
+"title": "Punch"
+}
+],
+"sfx:slap": [
+{
+"src": "444/444407_7231443",
+"at": 0.01,
+"len": 0.24,
+"by": "MootMcnoodles",
+"title": "Slap.wav"
+}
+],
+"sfx:bonk": [
+{
+"src": "882/882289_19512113",
+"at": 0.0,
+"len": 0.34,
+"by": "Qvantor",
+"title": "Cartoon Bonk Head Hit"
+}
+],
+"sfx:boing": [
+{
+"src": "537/537060_481768",
+"at": 0.03,
+"len": 1.0,
+"by": "suzenako",
+"title": "boing.wav"
+},
+{
+"src": "518/518645_8956746",
+"at": 0.17,
+"len": 0.62,
+"by": "C-V",
+"title": "jews_harp_boing.wav"
+}
+],
+"sfx:thud": [
+{
+"src": "332/332668_950925",
+"at": 0.02,
+"len": 0.37,
+"by": "Reitanna",
+"title": "big thud2.wav"
+}
+],
+"sfx:body_fall": [
+{
+"src": "417/417994_7482766",
+"at": 0.12,
+"len": 0.9,
+"by": "DylanTheFish",
+"title": "Body fall.wav"
+}
+],
+"sfx:block": [
+{
+"src": "547/547414_7593167",
+"at": 0.0,
+"len": 0.4,
+"by": "Ian_G",
+"title": "wood hit"
+},
+{
+"src": "218/218461_3344538",
+"at": 0.0,
+"len": 0.19,
+"by": "thomasjaunism",
+"title": "wood block"
+}
+],
+"sfx:clang": [
+{
+"src": "275/275159_4745081",
+"at": 0.0,
+"len": 0.54,
+"by": "Bird_man",
+"title": "Sword Clash.wav"
+},
+{
+"src": "439/439540_3928631",
+"at": 0.11,
+"len": 0.39,
+"by": "ethanchase7744",
+"title": "Hilt clang!.wav"
+},
+{
+"src": "326/326868_4077311",
+"at": 0.0,
+"len": 0.2,
+"by": "JohnBuhr",
+"title": "Sword_Clash (7).wav"
+}
+],
+"sfx:sword_draw": [
+{
+"src": "37/37596_199517",
+"at": 0.0,
+"len": 0.63,
+"by": "hello_flowers",
+"title": "Sword.wav"
+}
+],
+"sfx:swish": [
+{
+"src": "367/367182_5065048",
+"at": 0.15,
+"len": 0.26,
+"by": "GaussTheWizard",
+"title": "swing.mp3"
+},
+{
+"src": "60/60024_71257",
+"at": 0.0,
+"len": 0.45,
+"by": "qubodup",
+"title": "swosh swinging sword 37.flac"
+}
+],
+"sfx:grunt": [
+{
+"src": "257/257709_4028838",
+"at": 0.23,
+"len": 0.46,
+"by": "vmgraw",
+"title": "GRUNT 2.wav"
+},
+{
+"src": "257/257710_4028838",
+"at": 0.52,
+"len": 0.5,
+"by": "vmgraw",
+"title": "GRUNT 1.wav"
+},
+{
+"src": "795/795468_13691143",
+"at": 0.0,
+"len": 0.42,
+"by": "aulix24",
+"title": "Grunt 3"
+},
+{
+"src": "464/464679_7358035",
+"at": 0.05,
+"len": 0.5,
+"by": "BranndyBottle",
+"title": "MaleDeepGrunt1.wav"
+}
+],
+"sfx:grab": [
+{
+"src": "667/667271_2531187",
+"at": 0.12,
+"len": 0.4,
+"by": "alegemaate",
+"title": "Cloth Grab"
+}
+],
+"sfx:throw": [
+{
+"src": "346/346373_4882199",
+"at": 0.09,
+"len": 0.12,
+"by": "denao270",
+"title": "Throwing / Whip Effect"
+},
+{
+"src": "523/523230_11537497",
+"at": 0.02,
+"len": 0.4,
+"by": "magnuswaker",
+"title": "Hard Swing 1"
+}
+],
+"sfx:roar": [
+{
+"src": "487/487513_10418401",
+"at": 0.07,
+"len": 1.98,
+"by": "NicknameLarry",
+"title": "Monster Roar"
+},
+{
+"src": "887/887367_19777353",
+"at": 0.02,
+"len": 1.33,
+"by": "SoullistStudio",
+"title": "RPG Fantasy SFX — monster_roar"
+}
+],
+"sfx:roar_small": [
+{
+"src": "744/744795_71257",
+"at": 0.0,
+"len": 0.96,
+"by": "qubodup",
+"title": "Small Evil Creature Warning Shout"
+}
+],
+"sfx:dragon_roar": [
+{
+"src": "85/85568_1206321",
+"at": 0.01,
+"len": 1.56,
+"by": "JoelAudio",
+"title": "DRAGON_ROAR.wav"
+}
+],
+"sfx:fire_breath": [
+{
+"src": "459/459884_6142149",
+"at": 0.0,
+"len": 2.2,
+"by": "LilMati",
+"title": "Flamethrower"
+}
+],
+"sfx:fire_whoosh": [
+{
+"src": "475/475879_10132460",
+"at": 0.02,
+"len": 1.07,
+"by": "EpicSoundEffects",
+"title": "ESE - WHOOSH - CALM - Fire Flame.wav"
+}
+],
+"sfx:wings": [
+{
+"src": "386/386706_5798760",
+"at": 0.12,
+"len": 0.93,
+"by": "tommy_mooney",
+"title": "wings flapping.wav"
+}
+],
+"sfx:bray": [
+{
+"src": "392/392029_7383103",
+"at": 0.26,
+"len": 2.4,
+"by": "rafaelpicoli",
+"title": "Jumento.wav"
+},
+{
+"src": "560/560692_10936067",
+"at": 0.16,
+"len": 1.16,
+"by": "StarNinjas37",
+"title": "Donkey Bray"
+}
+],
+"sfx:meow": [
+{
+"src": "436/436541_1196472",
+"at": 0.01,
+"len": 0.53,
+"by": "Mafon2",
+"title": "Cat Meow"
+},
+{
+"src": "412/412017_3652520",
+"at": 0.07,
+"len": 1.0,
+"by": "skymary",
+"title": "cat meow short"
+},
+{
+"src": "448/448084_9159316",
+"at": 0.0,
+"len": 0.56,
+"by": "Breviceps",
+"title": "Cute Kitten Meow"
+}
+],
+"sfx:hiss": [
+{
+"src": "146/146963_2580450",
+"at": 0.0,
+"len": 1.2,
+"by": "Zabuhailo",
+"title": "catHisses1.wav"
+}
+],
+"sfx:purr": [
+{
+"src": "252/252645_1407536",
+"at": 7.2,
+"len": 3.0,
+"by": "yetcop",
+"title": "Cat Purr / gato ronroneando"
+}
+],
+"sfx:neigh": [
+{
+"src": "269/269571_4564240",
+"at": 0.13,
+"len": 1.19,
+"by": "shadoWisp",
+"title": "horse neigh shortened.wav"
+},
+{
+"src": "826/826753_3339822",
+"at": 0.02,
+"len": 1.82,
+"by": "Salsero_classic",
+"title": "Renill de cavall / Horse Neigh"
+}
+],
+"sfx:oink": [
+{
+"src": "442/442905_71257",
+"at": 0.03,
+"len": 0.56,
+"by": "qubodup",
+"title": "Pig Sound"
+},
+{
+"src": "442/442906_71257",
+"at": 0.0,
+"len": 0.73,
+"by": "qubodup",
+"title": "Pig Oink"
+}
+],
+"sfx:ribbit": [
+{
+"src": "536/536759_1415754",
+"at": 0.1,
+"len": 0.38,
+"by": "egomassive",
+"title": "Frog.ogg"
+}
+],
+"sfx:bark": [
+{
+"src": "89/89213_1301491",
+"at": 0.05,
+"len": 0.8,
+"by": "smokum",
+"title": "DOG 5.WAV"
+},
+{
+"src": "277/277058_4486188",
+"at": 0.0,
+"len": 0.19,
+"by": "kwahmah_02",
+"title": "Single Dog Bark"
+}
+],
+"sfx:howl": [
+{
+"src": "472/472402_9934646",
+"at": 0.0,
+"len": 3.5,
+"by": "JoseAgudelo",
+"title": "22_Lobo_aullando.wav"
+}
+],
+"sfx:tweet": [
+{
+"src": "511/511094_8472935",
+"at": 0.0,
+"len": 1.2,
+"by": "se2001",
+"title": "Happy Bird Singing"
+},
+{
+"src": "233/233254_2531187",
+"at": 0.0,
+"len": 0.91,
+"by": "alegemaate",
+"title": "Single Bird Chirp 2"
+},
+{
+"src": "85/85403_545448",
+"at": 0.04,
+"len": 1.13,
+"by": "ReadeOnly",
+"title": "CanaryArtie-3.wav"
+}
+],
+"sfx:gull": [
+{
+"src": "370/370191_6866982",
+"at": 0.0,
+"len": 1.23,
+"by": "EmilySherlock",
+"title": "Seagulls"
+},
+{
+"src": "787/787348_5629280",
+"at": 0.19,
+"len": 1.5,
+"by": "smedloidian",
+"title": "seagulls-mateo"
+}
+],
+"sfx:squeak": [
+{
+"src": "445/445958_9159316",
+"at": 0.0,
+"len": 0.42,
+"by": "Breviceps",
+"title": "Cartoon - Bat / Mouse Squeak"
+},
+{
+"src": "188/188043_3403708",
+"at": 0.0,
+"len": 0.6,
+"by": "AntumDeluge",
+"title": "Mouse"
+}
+],
+"sfx:growl": [
+{
+"src": "77/77637_237568",
+"at": 0.0,
+"len": 1.23,
+"by": "lendrick",
+"title": "growl6.wav"
+},
+{
+"src": "389/389653_6068748",
+"at": 0.13,
+"len": 0.82,
+"by": "_stubb",
+"title": "growl 9.wav"
+}
+],
+"sfx:creak_tree": [
+{
+"src": "797/797994_17170252",
+"at": 0.14,
+"len": 2.0,
+"by": "Comradar",
+"title": "tree_creak_4"
+},
+{
+"src": "797/797993_17170252",
+"at": 0.08,
+"len": 1.43,
+"by": "Comradar",
+"title": "tree_creak_3"
+}
+],
+"sfx:owl": [
+{
+"src": "465/465697_9159316",
+"at": 0.0,
+"len": 2.5,
+"by": "Breviceps",
+"title": "Owl Hoot"
+}
+],
+"sfx:burp": [
+{
+"src": "214/214451_3201007",
+"at": 0.1,
+"len": 0.79,
+"by": "AquaChannel",
+"title": "Loud Burp"
+},
+{
+"src": "26/26762_190571",
+"at": 0.0,
+"len": 0.75,
+"by": "santuccie",
+"title": "belch1.wav"
+}
+],
+"sfx:fart": [
+{
+"src": "446/446000_9159316",
+"at": 0.0,
+"len": 0.9,
+"by": "Breviceps",
+"title": "Fart 3"
+},
+{
+"src": "324/324453_5581813",
+"at": 0.0,
+"len": 0.96,
+"by": "KataVlogsYT",
+"title": "small fart.wav"
+},
+{
+"src": "555/555418_12455127",
+"at": 0.15,
+"len": 0.96,
+"by": "kuchtaa",
+"title": "wet fart.mp3"
+}
+],
+"sfx:splat": [
+{
+"src": "87/87535_1380975",
+"at": 0.0,
+"len": 0.34,
+"by": "Whiprealgood",
+"title": "Splat!.wav"
+},
+{
+"src": "55/55234_664701",
+"at": 0.0,
+"len": 0.7,
+"by": "SlykMrByches",
+"title": "Splattt.mp3"
+},
+{
+"src": "360/360942_5406151",
+"at": 0.0,
+"len": 0.29,
+"by": "gprosser",
+"title": "splat.ogg"
+}
+],
+"sfx:squelch": [
+{
+"src": "159/159669_544580",
+"at": 0.04,
+"len": 0.8,
+"by": "lolamadeus",
+"title": "Watermelon_Squelch4.wav"
+}
+],
+"sfx:gulp": [
+{
+"src": "445/445970_9159316",
+"at": 0.0,
+"len": 0.56,
+"by": "Breviceps",
+"title": "Drink / Drinking liquid"
+}
+],
+"sfx:chomp": [
+{
+"src": "584/584290_3403708",
+"at": 0.0,
+"len": 0.7,
+"by": "AntumDeluge",
+"title": "Apple Bite"
+},
+{
+"src": "348/348112_6142149",
+"at": 0.0,
+"len": 0.3,
+"by": "LilMati",
+"title": "Crunch"
+}
+],
+"sfx:sneeze": [
+{
+"src": "82/82538_1315778",
+"at": 0.28,
+"len": 0.75,
+"by": "Electron John",
+"title": "Mark sneezing.wav"
+}
+],
+"sfx:cough": [
+{
+"src": "151/151217_140737",
+"at": 0.03,
+"len": 0.71,
+"by": "OwlStorm",
+"title": "Cough (3)"
+},
+{
+"src": "87/87412_485650",
+"at": 0.24,
+"len": 1.2,
+"by": "bowlingballout",
+"title": "woman cough.wav"
+}
+],
+"sfx:snore": [
+{
+"src": "774/774670_13090201",
+"at": 0.2,
+"len": 2.5,
+"by": "studiogreenhill",
+"title": "SNORING"
+}
+],
+"sfx:kiss": [
+{
+"src": "430/430594_7876490",
+"at": 0.13,
+"len": 0.21,
+"by": "Juandamb",
+"title": "Kissing"
+}
+],
+"sfx:baby_laugh": [
+{
+"src": "458/458645_6996390",
+"at": 0.03,
+"len": 1.71,
+"by": "jamesmbock",
+"title": "babygiggle.mp3"
+}
+],
+"sfx:baby_cry": [
+{
+"src": "371/371303_5302340",
+"at": 0.15,
+"len": 2.5,
+"by": "Iamgiorgio",
+"title": "C1_baby_crying.mp3"
+}
+],
+"sfx:giggle": [
+{
+"src": "19/19260_84709",
+"at": 0.0,
+"len": 0.73,
+"by": "martian",
+"title": "cute giggles.wav"
+},
+{
+"src": "135/135387_2424331",
+"at": 0.0,
+"len": 1.5,
+"by": "ashjenx",
+"title": "child laughing.wav"
+}
+],
+"sfx:gasp": [
+{
+"src": "180/180005_3127488",
+"at": 0.29,
+"len": 0.75,
+"by": "GentlemanWalrus",
+"title": "Shocked gasp.wav"
+}
+],
+"sfx:cheer": [
+{
+"src": "400/400590_3372256",
+"at": 0.0,
+"len": 3.5,
+"by": "misjoc",
+"title": "Small crowd cheering"
+},
+{
+"src": "139/139972_968325",
+"at": 0.01,
+"len": 3.5,
+"by": "jessepash",
+"title": "Crowd.Yay.Applause.25ppl.Short.wav"
+}
+],
+"sfx:applause": [
+{
+"src": "277/277022_1402315",
+"at": 0.0,
+"len": 3.5,
+"by": "Sandermotions",
+"title": "Applause 1.WAV"
+}
+],
+"sfx:laugh_crowd": [
+{
+"src": "371/371562_2247456",
+"at": 0.27,
+"len": 3.0,
+"by": "Kinoton",
+"title": "Sitcom Laughter with Applause, Small Audience"
+},
+{
+"src": "17/17121_57789",
+"at": 0.0,
+"len": 3.0,
+"by": "cognito perceptu",
+"title": "small audience laughter.wav"
+}
+],
+"sfx:boo": [
+{
+"src": "403/403060_7005824",
+"at": 0.02,
+"len": 2.67,
+"by": "valeriebbb96",
+"title": "boooh.wav"
+}
+],
+"sfx:aww": [
+{
+"src": "124/124996_687791",
+"at": 0.02,
+"len": 1.98,
+"by": "phmiller42",
+"title": "aww.wav"
+}
+],
+"sfx:scream": [
+{
+"src": "235/235592_3396115",
+"at": 0.2,
+"len": 1.6,
+"by": "tcrocker68",
+"title": "Girl_Scream.wav"
+},
+{
+"src": "203/203594_464940",
+"at": 0.08,
+"len": 0.78,
+"by": "insanity54",
+"title": "man scream.ogg"
+}
+],
+"sfx:whistle": [
+{
+"src": "538/538422_11966684",
+"at": 0.01,
+"len": 0.39,
+"by": "Rosa-Orenes256",
+"title": "Referee whistle sound.wav"
+}
+],
+"sfx:raspberry": [
+{
+"src": "97/97979_1490788",
+"at": 0.05,
+"len": 0.31,
+"by": "oldedgar",
+"title": "Raspberry.aif"
+}
+],
+"sfx:wood_break": [
+{
+"src": "66/66780_242154",
+"at": 0.0,
+"len": 0.49,
+"by": "kevinkace",
+"title": "Crate Break 4.wav"
+},
+{
+"src": "66/66772_242154",
+"at": 0.03,
+"len": 1.14,
+"by": "kevinkace",
+"title": "Barrel Break 4.wav"
+},
+{
+"src": "443/443293_5701973",
+"at": 0.0,
+"len": 0.59,
+"by": "Deathscyp",
+"title": "Wood Break.wav"
+}
+],
+"sfx:glass_break": [
+{
+"src": "212/212698_2585359",
+"at": 0.5,
+"len": 0.55,
+"by": "dasebr",
+"title": "Breaking a glass bottle"
+}
+],
+"sfx:pottery_break": [
+{
+"src": "810/810043_17435303",
+"at": 0.75,
+"len": 1.2,
+"by": "anna_bliss",
+"title": "Breaking pot short"
+},
+{
+"src": "51/51161_179538",
+"at": 0.06,
+"len": 0.65,
+"by": "RutgerMuller",
+"title": "Plate.wav"
+}
+],
+"sfx:stone_break": [
+{
+"src": "746/746473_15607324",
+"at": 0.0,
+"len": 0.57,
+"by": "OutbreakProtocol",
+"title": "Dropping Rock 1"
+},
+{
+"src": "522/522099_11537497",
+"at": 0.0,
+"len": 1.23,
+"by": "magnuswaker",
+"title": "Concrete SMASH 2"
+}
+],
+"sfx:wall_crash": [
+{
+"src": "202/202098_3756348",
+"at": 0.52,
+"len": 3.0,
+"by": "spookymodem",
+"title": "Falling Rock.wav"
+}
+],
+"sfx:crash": [
+{
+"src": "420/420356_7614679",
+"at": 0.0,
+"len": 1.8,
+"by": "CogFireStudios",
+"title": "Crash.wav"
+},
+{
+"src": "536/536777_1415754",
+"at": 0.03,
+"len": 0.79,
+"by": "egomassive",
+"title": "Smash.ogg"
+}
+],
+"sfx:crumble": [
+{
+"src": "389/389618_6068748",
+"at": 0.01,
+"len": 0.86,
+"by": "_stubb",
+"title": "Rock Tumble 2.wav"
+}
+],
+"sfx:explosion": [
+{
+"src": "182/182429_71257",
+"at": 0.0,
+"len": 1.34,
+"by": "qubodup",
+"title": "Explosion"
+},
+{
+"src": "482/482993_8836484",
+"at": 0.0,
+"len": 2.86,
+"by": "V-ktor",
+"title": "large explosion 1"
+}
+],
+"sfx:cannon": [
+{
+"src": "162/162455_311243",
+"at": 0.06,
+"len": 1.8,
+"by": "Kastenfrosch",
+"title": "Cannonball.mp3"
+}
+],
+"sfx:fuse": [
+{
+"src": "45/45650_45914",
+"at": 3.3,
+"len": 2.5,
+"by": "elonen",
+"title": "fuse_burning_48khz.wav"
+}
+],
+"sfx:pop": [
+{
+"src": "202/202230_3725006",
+"at": 0.18,
+"len": 0.16,
+"by": "deraj",
+"title": "Pop sound"
+}
+],
+"sfx:cork": [
+{
+"src": "206/206152_2568776",
+"at": 0.05,
+"len": 0.1,
+"by": "ahill86",
+"title": "bottlepop44.wav"
+}
+],
+"sfx:splash": [
+{
+"src": "398/398032_7586736",
+"at": 0.02,
+"len": 1.26,
+"by": "swordofkings128",
+"title": "Splash"
+},
+{
+"src": "9/9508_26137",
+"at": 0.0,
+"len": 1.3,
+"by": "petenice",
+"title": "SPLASH.wav"
+}
+],
+"sfx:splash_big": [
+{
+"src": "676/676380_7554526",
+"at": 0.0,
+"len": 1.44,
+"by": "SieuAmThanh",
+"title": "Văng Nước - Lớn Tiếng - Đơn Kênh"
+}
+],
+"sfx:drip": [
+{
+"src": "273/273870_1031833",
+"at": 0.0,
+"len": 0.27,
+"by": "beskhu",
+"title": "water drop 1.aif"
+},
+{
+"src": "174/174718_1850811",
+"at": 0.01,
+"len": 0.2,
+"by": "paespedro",
+"title": "Single Water Drop"
+}
+],
+"sfx:bubble": [
+{
+"src": "235/235264_1662097",
+"at": 0.01,
+"len": 0.29,
+"by": "Godowan",
+"title": "bubble1.wav"
+},
+{
+"src": "51/51745_616218",
+"at": 0.05,
+"len": 1.0,
+"by": "erkanozan",
+"title": "Bubbles.wav"
+}
+],
+"sfx:pour": [
+{
+"src": "207/207781_2046066",
+"at": 0.0,
+"len": 2.0,
+"by": "Dvideoguy",
+"title": "Pouring Liquid.wav"
+}
+],
+"sfx:sizzle": [
+{
+"src": "353/353124_1196020",
+"at": 13.5,
+"len": 2.5,
+"by": "BenjaminNelan",
+"title": "Frying Pan Sizzle"
+}
+],
+"sfx:fire_ignite": [
+{
+"src": "687/687010_8907002",
+"at": 0.08,
+"len": 1.29,
+"by": "Jo000",
+"title": "Fire Ignite.wav"
+}
+],
+"sfx:door_open": [
+{
+"src": "219/219499_4056007",
+"at": 0.0,
+"len": 0.95,
+"by": "JarredGibb",
+"title": "Door - Creak.wav"
+},
+{
+"src": "244/244425_2326086",
+"at": 0.0,
+"len": 1.08,
+"by": "Aiyumi",
+"title": "creaking-door-open01.flac"
+}
+],
+"sfx:door_close": [
+{
+"src": "266/266682_4989900",
+"at": 0.33,
+"len": 0.37,
+"by": "wjtaylor",
+"title": "door_close"
+}
+],
+"sfx:door_slam": [
+{
+"src": "164/164664_2104797",
+"at": 0.58,
+"len": 0.42,
+"by": "deleted_user_2104797",
+"title": "Door_slam_1.wav"
+}
+],
+"sfx:door_bash": [
+{
+"src": "315/315935_4874216",
+"at": 0.06,
+"len": 1.5,
+"by": "iamslenderman",
+"title": "Door Bang 1.wav"
+}
+],
+"sfx:knock": [
+{
+"src": "540/540770_10953720",
+"at": 0.55,
+"len": 0.82,
+"by": "SubwaySandwitch420",
+"title": "door knock"
+}
+],
+"sfx:creak": [
+{
+"src": "219/219492_4056007",
+"at": 0.0,
+"len": 1.3,
+"by": "JarredGibb",
+"title": "Door - Creak 02.wav"
+},
+{
+"src": "219/219499_4056007",
+"at": 0.0,
+"len": 0.95,
+"by": "JarredGibb",
+"title": "Door - Creak.wav"
+},
+{
+"src": "377/377552_1196472",
+"at": 0.03,
+"len": 0.85,
+"by": "Mafon2",
+"title": "Wooden Creak"
+}
+],
+"sfx:lock": [
+{
+"src": "397/397314_3366726",
+"at": 0.11,
+"len": 0.7,
+"by": "DesignDean",
+"title": "double door lock"
+}
+],
+"sfx:unlock": [
+{
+"src": "187/187341_3297044",
+"at": 0.02,
+"len": 0.95,
+"by": "baidonovan",
+"title": "Unlocking Door with Key.wav"
+}
+],
+"sfx:gate": [
+{
+"src": "151/151638_71257",
+"at": 0.0,
+"len": 2.2,
+"by": "qubodup",
+"title": "Squeaking Metal Gate Door in the Night of Berlin"
+}
+],
+"sfx:chain": [
+{
+"src": "167/167914_3008343",
+"at": 0.0,
+"len": 1.15,
+"by": "ani_music",
+"title": "Steel chain dragged, shower reverb"
+}
+],
+"sfx:lever": [
+{
+"src": "94/94127_1554918",
+"at": 0.02,
+"len": 0.37,
+"by": "BMacZero",
+"title": "Clank1.wav"
+}
+],
+"sfx:crank": [
+{
+"src": "214/214851_2528670",
+"at": 0.02,
+"len": 1.8,
+"by": "kikuchiyo",
+"title": "crank_01.wav"
+}
+],
+"sfx:rope": [
+{
+"src": "491/491960_10630312",
+"at": 0.0,
+"len": 0.36,
+"by": "cmilo1269",
+"title": "Rope Sliding.wav"
+},
+{
+"src": "527/527422_4986614",
+"at": 0.05,
+"len": 0.8,
+"by": "MPierluissi",
+"title": "ROPEMvmt_Rope Zip Slow_MP_8.wav"
+}
+],
+"sfx:curtain": [
+{
+"src": "347/347237_6323390",
+"at": 0.33,
+"len": 1.21,
+"by": "BraveFrog",
+"title": "curtain.wav"
+}
+],
+"sfx:trapdoor": [
+{
+"src": "202/202106_3756348",
+"at": 0.42,
+"len": 1.3,
+"by": "spookymodem",
+"title": "Wood Thud Underfoot.wav"
+}
+],
+"sfx:magic": [
+{
+"src": "442/442774_71257",
+"at": 0.0,
+"len": 1.12,
+"by": "qubodup",
+"title": "Magic Spell"
+},
+{
+"src": "506/506939_717697",
+"at": 0.32,
+"len": 1.28,
+"by": "Nakhas",
+"title": "Magic spell (small positive)"
+}
+],
+"sfx:poof": [
+{
+"src": "512/512217_10756146",
+"at": 0.0,
+"len": 0.42,
+"by": "Mateusz_Chenc",
+"title": "Poof in cloud"
+}
+],
+"sfx:sparkle": [
+{
+"src": "880/880771_19512113",
+"at": 0.0,
+"len": 1.24,
+"by": "Qvantor",
+"title": "Sparkle Burst"
+},
+{
+"src": "817/817466_71257",
+"at": 0.0,
+"len": 1.5,
+"by": "qubodup",
+"title": "Cliche Magic Spell Sound"
+}
+],
+"sfx:zap": [
+{
+"src": "530/530356_10106687",
+"at": 0.0,
+"len": 0.54,
+"by": "danielpodlovics",
+"title": "Electricity.wav"
+},
+{
+"src": "536/536741_1415754",
+"at": 0.0,
+"len": 0.9,
+"by": "egomassive",
+"title": "Zap.ogg"
+}
+],
+"sfx:fizzle": [
+{
+"src": "400/400929_5586347",
+"at": 0.52,
+"len": 0.82,
+"by": "150112",
+"title": "Tablet faling into water.mp3"
+}
+],
+"sfx:spell_cast": [
+{
+"src": "455/455341_7442087",
+"at": 0.18,
+"len": 1.8,
+"by": "russscott1",
+"title": "Spellcast"
+}
+],
+"sfx:thunder": [
+{
+"src": "193/193170_3012047",
+"at": 0.75,
+"len": 4.5,
+"by": "netaj",
+"title": "thunder"
+},
+{
+"src": "195/195439_3634316",
+"at": 0.01,
+"len": 3.49,
+"by": "Littlebrojay",
+"title": "strike 3 sec.wav"
+}
+],
+"sfx:wind_gust": [
+{
+"src": "738/738085_9523513",
+"at": 0.09,
+"len": 2.01,
+"by": "phuonglamb",
+"title": "WindGust"
+}
+],
+"sfx:bell": [
+{
+"src": "76/76405_1020096",
+"at": 0.0,
+"len": 3.5,
+"by": "dsp9000",
+"title": "Old Church Bell.wav"
+}
+],
+"sfx:gong": [
+{
+"src": "18/18654_4494",
+"at": 0.0,
+"len": 3.5,
+"by": "nkuitse",
+"title": "gong.aiff"
+}
+],
+"sfx:drumroll": [
+{
+"src": "265/265179_1522435",
+"at": 0.0,
+"len": 1.38,
+"by": "lucianodato",
+"title": "Snare roll"
+}
+],
+"sfx:cymbal": [
+{
+"src": "78/78513_1219639",
+"at": 0.0,
+"len": 1.43,
+"by": "irjames",
+"title": "Cymbal.aif"
+}
+],
+"sfx:slide_up": [
+{
+"src": "497/497092_942821",
+"at": 0.02,
+"len": 1.0,
+"by": "v0idation",
+"title": "FX swanee whistle up.wav"
+}
+],
+"sfx:slide_down": [
+{
+"src": "497/497093_942821",
+"at": 0.0,
+"len": 1.0,
+"by": "v0idation",
+"title": "FX swanee whistle down.wav"
+}
+],
+"sfx:record_scratch": [
+{
+"src": "43/43404_465423",
+"at": 0.13,
+"len": 0.99,
+"by": "simkiott",
+"title": "record_scratch.wav"
+}
+],
+"sfx:rimshot": [
+{
+"src": "115/115813_1719286",
+"at": 0.0,
+"len": 1.36,
+"by": "Babij",
+"title": "Ryan_Cheesy_Rimshot.flac"
+}
+],
+"sfx:kazoo": [
+{
+"src": "625/625147_13827492",
+"at": 0.77,
+"len": 1.5,
+"by": "winter-corvid",
+"title": ".kazo"
+}
+],
+"sfx:horn": [
+{
+"src": "392/392180_4478330",
+"at": 0.05,
+"len": 2.2,
+"by": "kirmm",
+"title": "Battle_horn_1.wav"
+}
+],
+"sfx:foghorn": [
+{
+"src": "546/546528_5637404",
+"at": 0.0,
+"len": 2.49,
+"by": "trezz77",
+"title": "powerfull horn"
+}
+],
+"sfx:duck_call": [
+{
+"src": "517/517792_8031303",
+"at": 0.11,
+"len": 1.2,
+"by": "SamuelGremaud",
+"title": "FEMALE DUCK - 1"
+}
+],
+"sfx:coconuts": [
+{
+"src": "810/810320_3976123",
+"at": 0.11,
+"len": 2.0,
+"by": "oscarius3",
+"title": "ANIMAL_HORSE_TROT_HORSESHOE_PAVINGSLAB_FOLEY_COCONUT_01"
+}
+],
+"sfx:carriage": [
+{
+"src": "628/628351_12244617",
+"at": 0.0,
+"len": 3.5,
+"by": "Urkki69",
+"title": "Horse carriage in Vienna"
+}
+],
+"sfx:gallop": [
+{
+"src": "175/175356_2861652",
+"at": 0.6,
+"len": 3.0,
+"by": "Max_Headroom",
+"title": "Horse Galloping.wav"
+}
+],
+"sfx:coins": [
+{
+"src": "338/338260_4136102",
+"at": 0.28,
+"len": 0.39,
+"by": "PhilSavlem",
+"title": "Money Bag"
+},
+{
+"src": "223/223343_3905081",
+"at": 0.0,
+"len": 0.61,
+"by": "jalastram",
+"title": "1_Coins.ogg"
+}
+],
+"sfx:cash": [
+{
+"src": "728/728224_15719741",
+"at": 0.13,
+"len": 1.23,
+"by": "disman",
+"title": "cash register chching"
+}
+],
+"sfx:paper": [
+{
+"src": "353/353125_1196020",
+"at": 0.15,
+"len": 0.8,
+"by": "BenjaminNelan",
+"title": "Paper Rustle"
+},
+{
+"src": "211/211246_1506161",
+"at": 0.23,
+"len": 0.8,
+"by": "Tomoyo Ichijouji",
+"title": "PageRustle"
+}
+],
+"sfx:page": [
+{
+"src": "119/119127_1990695",
+"at": 0.0,
+"len": 0.7,
+"by": "esperri",
+"title": "Book Turn Page 2.wav"
+},
+{
+"src": "457/457767_9570326",
+"at": 0.0,
+"len": 0.35,
+"by": "partheeban",
+"title": "turnPage.mp3"
+}
+],
+"sfx:scribble": [
+{
+"src": "211/211247_1506161",
+"at": 0.0,
+"len": 1.14,
+"by": "Tomoyo Ichijouji",
+"title": "Scribble"
+}
+],
+"sfx:snip": [
+{
+"src": "175/175522_1084891",
+"at": 0.0,
+"len": 0.24,
+"by": "mywhats",
+"title": "scissors cut.wav"
+}
+],
+"sfx:zip": [
+{
+"src": "188/188044_3403708",
+"at": 0.0,
+"len": 0.78,
+"by": "AntumDeluge",
+"title": "Zipper"
+}
+],
+"sfx:rip": [
+{
+"src": "507/507756_9742122",
+"at": 0.04,
+"len": 0.43,
+"by": "Johnny2810",
+"title": "cloth_rip.mp3"
+}
+],
+"sfx:stretch": [
+{
+"src": "645/645710_14177777",
+"at": 0.01,
+"len": 1.0,
+"by": "mikkelcayce",
+"title": "pull-stretch.wav"
+}
+],
+"sfx:squeaky": [
+{
+"src": "468/468443_9159316",
+"at": 0.0,
+"len": 0.45,
+"by": "Breviceps",
+"title": "Squeaky Toy #1"
+},
+{
+"src": "686/686447_14952926",
+"at": 0.09,
+"len": 0.42,
+"by": "donblaxter",
+"title": "Squeaky Toy Sound Effect"
+}
+],
+"sfx:nose_grow": [
+{
+"src": "502/502511_4921277",
+"at": 0.0,
+"len": 1.0,
+"by": "Rudmer_Rotteveel",
+"title": "Wood Creak Single V3"
+}
+],
+"sfx:munch": [
+{
+"src": "364/364924_4921277",
+"at": 0.05,
+"len": 1.3,
+"by": "Rudmer_Rotteveel",
+"title": "Eating a cracker (Mouth closed)"
+}
+],
+"sfx:clink": [
+{
+"src": "104/104815_1657980",
+"at": 0.21,
+"len": 0.71,
+"by": "TheWah",
+"title": "clinking glass.aiff"
+},
+{
+"src": "426/426596_7231443",
+"at": 0.2,
+"len": 0.59,
+"by": "MootMcnoodles",
+"title": "clink.wav"
+}
+],
+"sfx:scrub": [
+{
+"src": "154/154369_2592496",
+"at": 0.0,
+"len": 1.5,
+"by": "semccab",
+"title": "toilet scrub.wav"
+}
+],
+"sfx:dig": [
+{
+"src": "651/651293_13486200",
+"at": 0.0,
+"len": 0.64,
+"by": "f3bbbo",
+"title": "Digging in wet course sand (2)"
+}
+],
+"sfx:arrow": [
+{
+"src": "511/511490_11157357",
+"at": 0.07,
+"len": 0.3,
+"by": "Lydmakeren",
+"title": "FX_bow&arrow.wav"
+}
+],
+"sfx:heartbeat": [
+{
+"src": "541/541434_12082195",
+"at": 0.29,
+"len": 1.6,
+"by": "PollyannaMedia",
+"title": "heartbeat.wav"
+}
+],
+"sfx:whoosh_cine": [
+{
+"src": "179/179779_985466",
+"at": 0.08,
+"len": 0.75,
+"by": "Sclolex",
+"title": "wipe2.wav"
+}
+],
+"sfx:riser": [
+{
+"src": "859/859482_18689440",
+"at": 0.44,
+"len": 1.92,
+"by": "BeaconStudio",
+"title": "Cinematic Riser #3 subtle"
+}
+],
+"sfx:impact_cine": [
+{
+"src": "816/816376_9839964",
+"at": 0.0,
+"len": 2.82,
+"by": "harrisonlace",
+"title": "DSGNStngr_basic trailer boom impact"
+}
+],
+"sfx:hammer": [
+{
+"src": "386/386226_1655965",
+"at": 0.0,
+"len": 0.17,
+"by": "ldezem",
+"title": "Wood - Steel on Wood 1"
+},
+{
+"src": "707/707864_14714586",
+"at": 0.25,
+"len": 1.2,
+"by": "L.i.Z.e.L.l.E_+",
+"title": "Hammer on Wood"
+}
+],
+"sfx:saw": [
+{
+"src": "501/501316_10865671",
+"at": 0.0,
+"len": 0.95,
+"by": "JappeHallunken",
+"title": "Sawing wood"
+}
+],
+"sfx:fireworks": [
+{
+"src": "117/117616_1160789",
+"at": 0.05,
+"len": 2.5,
+"by": "soundmary",
+"title": "fireworks exploding 1.wav"
+}
+],
+"sfx:sword_fight": [
+{
+"src": "30/30247_56897",
+"at": 0.0,
+"len": 0.68,
+"by": "Streety",
+"title": "sword5.flac"
+}
+],
+"bed:room": [
+{
+"src": "454/454170_612689",
+"at": 0.6,
+"len": 17.5,
+"by": "kyles",
+"title": "room tone quiet low ceiling cellar unfinished basement drips and light water pipe hiss +some concrete shoe grit.flac"
+}
+],
+"bed:party": [
+{
+"src": "675/675041_2524442",
+"at": 0.0,
+"len": 17.5,
+"by": "craigsmith",
+"title": "S06-13 Larger crowd walla; louder voices; big cocktail party?.wav"
+}
+],
+"bed:crowd": [
+{
+"src": "472/472606_288104",
+"at": 21.9,
+"len": 17.5,
+"by": "timothyd4y",
+"title": "Large Crowd at an Outdoor Reception"
+}
+],
+"bed:angry": [
+{
+"src": "101/101871_1619873",
+"at": 1.2,
+"len": 17.5,
+"by": "DickBlox",
+"title": "Crowd Shouting.wav"
+}
+],
+"bed:audience": [
+{
+"src": "211/211146_1038806",
+"at": 19.5,
+"len": 17.5,
+"by": "unfa",
+"title": "Another Crowd"
+}
+],
+"bed:tavern": [
+{
+"src": "326/326313_3474310",
+"at": 5.7,
+"len": 17.5,
+"by": "ivolipa",
+"title": "Tavern_Ambience_Inside_Laughter.WAV"
+}
+],
+"bed:market": [
+{
+"src": "578/578072_5020041",
+"at": 10.2,
+"len": 17.5,
+"by": "ramonmineiro",
+"title": "medieval_village_atmosphere.wav"
+}
+],
+"bed:panic": [
+{
+"src": "491/491405_9616576",
+"at": 14.4,
+"len": 17.5,
+"by": "IENBA",
+"title": "Crowd in panic"
+}
+],
+"bed:night": [
+{
+"src": "171/171823_2472317",
+"at": 22.2,
+"len": 17.5,
+"by": "rhapsodize",
+"title": "crickets_creek.wav"
+}
+],
+"bed:garden": [
+{
+"src": "565/565058_5985747",
+"at": 1.5,
+"len": 17.5,
+"by": "Cinetony",
+"title": "Blackbird singing in garden with rustling trees in background"
+}
+],
+"bed:stream": [
+{
+"src": "433/433589_5618682",
+"at": 18.9,
+"len": 17.5,
+"by": "jackthemurray",
+"title": "Stream River Water Up Close"
+}
+],
+"bed:harbour": [
+{
+"src": "254/254130_3530854",
+"at": 0.6,
+"len": 17.5,
+"by": "clif_creates",
+"title": "Harbor Ambience 2"
+}
+],
+"bed:sea": [
+{
+"src": "531/531015_9818404",
+"at": 15.0,
+"len": 17.5,
+"by": "Noted451",
+"title": "Ocean Waves.wav"
+}
+],
+"bed:ship": [
+{
+"src": "483/483355_2524442",
+"at": 40.2,
+"len": 17.5,
+"by": "craigsmith",
+"title": "R28-03-Large Wood Ship Creaking.wav"
+}
+],
+"bed:storm": [
+{
+"src": "425/425174_8323418",
+"at": 17.4,
+"len": 17.5,
+"by": "Audeption",
+"title": "Thunderstorm with heavy rain1.wav"
+}
+],
+"bed:beach": [
+{
+"src": "530/530699_2282212",
+"at": 3.6,
+"len": 17.5,
+"by": "szegvari",
+"title": "Water wave Beach Field-recording 200815_0036.wav"
+}
+],
+"bed:forest": [
+{
+"src": "490/490845_7241289",
+"at": 9.3,
+"len": 17.5,
+"by": "BurghRecords",
+"title": "Birds Singing, Forest (Scotland)"
+}
+],
+"bed:forest_night": [
+{
+"src": "175/175020_2979997",
+"at": 3.3,
+"len": 17.5,
+"by": "sengjinn",
+"title": "AMBIENCE NIGHT FIELD CRICKET 01.wav"
+}
+],
+"bed:fire": [
+{
+"src": "637/637523_612689",
+"at": 14.4,
+"len": 17.5,
+"by": "kyles",
+"title": "fire small campfire crackling short +air tone.flac"
+}
+],
+"bed:swamp": [
+{
+"src": "32/32655_189568",
+"at": 7.5,
+"len": 17.5,
+"by": "greysound",
+"title": "FrogsAndCrickets_ExcerptB_JMA_24Bit_48k.wav"
+}
+],
+"bed:school": [
+{
+"src": "675/675188_2524442",
+"at": 12.6,
+"len": 17.5,
+"by": "craigsmith",
+"title": "S14-09 High school students walla in school hallway; lockers slam 1.wav"
+}
+],
+"bed:gym": [
+{
+"src": "27/27070_197598",
+"at": 2.1,
+"len": 17.5,
+"by": "philippe b",
+"title": "gymnasium2.wav"
+}
+],
+"bed:dungeon": [
+{
+"src": "606/606970_13418598",
+"at": 15.0,
+"len": 17.5,
+"by": "AmaezingNooby",
+"title": "Creepy Dungeon Ambience (Elementary Memories version).mp3"
+}
+],
+"bed:cave": [
+{
+"src": "343/343742_2978883",
+"at": 12.6,
+"len": 17.5,
+"by": "rucisko",
+"title": "cave 01"
+}
+],
+"bed:wind": [
+{
+"src": "117/117136_732072",
+"at": 19.2,
+"len": 17.5,
+"by": "cobratronik",
+"title": "Wind__Artic__Cold.wav"
+}
+],
+"bed:workshop": [
+{
+"src": "383/383726_7146007",
+"at": 4.8,
+"len": 17.5,
+"by": "deleted_user_7146007",
+"title": "Construction Sounds Hammering a Nail"
+}
+],
+"bed:chimes": [
+{
+"src": "437/437337_1738686",
+"at": 8.1,
+"len": 17.5,
+"by": "giddster",
+"title": "Wind chimes 1"
+}
+]
+}

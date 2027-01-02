@@ -56,5 +56,7 @@ export class Voices {
   pause() { if (this.now) { this.held = { l: this.now.l, t: this.now.c.currentTime - this.now.at }; this.stop(); } }
   resume(c, out) { const h = this.held; this.held = null; if (h) this.play(c, out, h.l, h.t); }
   get speaking() { return !!this.now; }
+  // The line playing and the seconds into it.
+  clock() { const m = this.now; if (!m?.src) return null; const c = this.clk ||= {}; c.line = m.l; c.t = m.c.currentTime - m.at; c.dur = this.len(m.l); return c; }
   mouth() { const m = this.now; return m?.src ? this.level(m.v, m.c.currentTime - m.at) : null; }
 }

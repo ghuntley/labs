@@ -360,7 +360,11 @@ export class Modeller {
     const at = (i, j) => P[Math.max(0, Math.min(nv, j)) * (nu + 1) + Math.max(0, Math.min(nu, i))];
     const [su, sv] = o.size || [1, 1], uv = o.uv;
     for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) {
-      const p = at(i, j), a = at(i - 1, j), b = at(i + 1, j), c = at(i, j - 1), d = at(i, j + 1);
+      const p = at(i, j); let a = at(i - 1, j), b = at(i + 1, j), c = at(i, j - 1), d = at(i, j + 1);
+      // where a row or column closes to a point, take the direction from its neighbour
+      const same = (s, t) => Math.abs(s[0] - t[0]) + Math.abs(s[1] - t[1]) + Math.abs(s[2] - t[2]) < 1e-7;
+      if (same(a, b)) { const q = j < nv ? j + 1 : j - 1; a = at(i - 1, q); b = at(i + 1, q); }
+      if (same(c, d)) { const q = i < nu ? i + 1 : i - 1; c = at(q, j - 1); d = at(q, j + 1); }
       const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = d[0] - c[0], vy = d[1] - c[1], vz = d[2] - c[2];
       const u = i / nu, v = j / nv;
       this.v(p[0], p[1], p[2], uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx, uv ? uv[0] + (uv[2] - uv[0]) * u : u * su, uv ? uv[1] + (uv[3] - uv[1]) * v : v * sv, FAR, FAR, FAR, FAR, 0.01, 0, o.k ? o.k(u, v) : 1);

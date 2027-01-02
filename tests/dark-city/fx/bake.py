@@ -1,5 +1,5 @@
 """Bakes the textures used by games/dark-city/js/fx into games/dark-city/assets/fx.
-   python3 tests/dark-city/fx/bake.py [noise smoke fire water detail]
+   python3 tests/dark-city/fx/bake.py [noise fire water detail]
 Needs numpy, scipy and Pillow. Everything is procedural and seeded."""
 import os, sys
 import numpy as np
@@ -62,91 +62,6 @@ def noise():
     w1, w2 = spectral(n, 1.8, 4, 2) , spectral(n, 1.8, 5, 2)
     c = norm(warp(f2 - f1, w1 / w1.std() * 9, w2 / w2.std() * 9))
     save('noise', np.stack([a, b, c], -1), 92)
-
-
-# ------------------------------------------------------------------ smoke
-def worley3(n, cells, seed):
-    r = np.random.default_rng(seed)
-    g = np.stack(np.meshgrid(*[range(cells)] * 3, indexing='ij'), -1)
-    pts = (g + r.random((cells, cells, cells, 3))) / cells
-    c = (np.mgrid[0:n, 0:n, 0:n] + 0.5) / n
-    ci = (c * cells).astype(int)
-    f1 = np.full((n, n, n), 9.0)
-    for d in np.stack(np.meshgrid(*[[-1, 0, 1]] * 3, indexing='ij'), -1).reshape(-1, 3):
-        i = (ci + d[:, None, None, None]) % cells
-        p = np.moveaxis(pts[i[0], i[1], i[2]], -1, 0) - c
-        p -= np.round(p)
-        f1 = np.minimum(f1, np.sqrt((p ** 2).sum(0)) * cells)
-    return f1
-
-
-def smoke():
-    N, S = 96, 256
-    shape = (N, N, N)
-    w = [1 - np.clip(worley3(N, c, 10 + c) / 1.1, 0, 1) for c in (3, 6, 12)]
-    billow = norm(w[0] * 0.6 + w[1] * 0.3 + w[2] * 0.1)
-    fb = norm(spectral(N, 1.5, 21, 2, shape=shape))
-    fine = norm(spectral(N, 1.1, 22, 8, shape=shape))
-    wp = [spectral(N, 2.0, 30 + i, 2, shape=shape) for i in range(3)]
-    wp = [x / x.std() for x in wp]
-    g = np.stack(np.mgrid[0:N, 0:N, 0:N].astype(float))
-    P = (g + 0.5) / N * 2 - 1  # axes: 0 = y (down), 1 = x, 2 = z (depth)
-    A = np.zeros((2 * S, 4 * S, 3)); B = A.copy()
-    r = np.random.default_rng(7)
-    for i in range(8):
-        sh = tuple(r.integers(0, N, 3))
-        roll = lambda a, k=0: np.roll(a, tuple((s + k * 17) % N for s in sh), (0, 1, 2))
-        wisp = i >= 6
-        amt = 10 if wisp else 4
-        Q = g + np.stack([roll(wp[k], k) for k in range(3)]) * amt
-        bl = ndimage.map_coordinates(roll(billow, 1), Q, order=1, mode='grid-wrap')
-        fn = ndimage.map_coordinates(roll(fb, 2), Q, order=1, mode='grid-wrap')
-        # a cluster of lobes
-        base = np.full(shape, -9.0)
-        for k in range(9 if not wisp else 6):
-            c = r.normal(0, 1, 3); c = c / np.linalg.norm(c) * r.uniform(0.3, 0.45) if k else np.zeros(3)
-            rad = r.uniform(0.26, 0.38) if k else 0.55
-            d = rad - np.sqrt(((P - c[:, None, None, None]) ** 2).sum(0))
-            base = np.maximum(base, d) if k == 0 else np.logaddexp(base * 12, d * 12) / 12
-        rr = np.sqrt((P ** 2).sum(0))
-        edge = np.clip((0.95 - rr) / 0.25, 0, 1)
-        if wisp:
-            d = (base + (fn - 0.5) * 1.1 + (bl - 0.5) * 0.3)
-            d = np.clip(d * 1.8, 0, 1) * edge
-            d = d ** 1.6 * 0.07
-        else:
-            soft = [0.16, 0.22, 0.14, 0.28, 0.2, 0.34][i]
-            d = base + (bl - 0.55) * 0.6 + (fn - 0.5) * 0.3 + (roll(fine, 3) - 0.5) * 0.05
-            d = np.clip(d / soft, 0, 1) * edge * (0.13 if i % 2 == 0 else 0.09)
-
-        def trans(axis, rev, k=1.0):
-            v = np.flip(d, axis) if rev else d
-            t = np.exp(-np.cumsum(v, axis) * k * 0.6)
-            return np.flip(t, axis) if rev else t
-        T = np.exp(-np.cumsum(d, 2))
-        T = np.concatenate([np.ones((N, N, 1)), T[:, :, :-1]], 2)
-        alpha = 1 - np.exp(-d.sum(2))
-        wgt = T * (1 - np.exp(-d))
-
-        def lit(axis, rev):
-            t = trans(axis, rev) * 0.75 + trans(axis, rev, 0.25) * 0.25
-            return (wgt * t).sum(2) / np.maximum(wgt.sum(2), 1e-5)
-        chans = [lit(1, True), lit(0, False), lit(2, False), lit(1, False), lit(0, True)]
-        mask = alpha > 0.02
-        idx = ndimage.distance_transform_edt(~mask, return_distances=False, return_indices=True)
-        up = lambda a: np.clip(ndimage.zoom(a, S / N, order=3), 0, 1)
-        chans = [up(ndimage.gaussian_filter(c[tuple(idx)], 0.7)) for c in chans]
-        al = up(alpha)
-        # fine erosion at full resolution
-        det = norm(spectral(S, 1.7, 100 + i, 5))
-        al = np.clip(al * (0.9 + 0.2 * det) - (1 - al) * 0.06 * det, 0, 1)
-        yy, xx = (np.mgrid[0:S, 0:S] + 0.5) / S * 2 - 1
-        al *= np.clip((1 - np.sqrt(xx ** 2 + yy ** 2)) / 0.12, 0, 1)
-        y0, x0 = (i // 4) * S, (i % 4) * S
-        A[y0:y0 + S, x0:x0 + S] = np.stack(chans[:3], -1)
-        B[y0:y0 + S, x0:x0 + S] = np.stack([chans[3], chans[4], al], -1)
-    # top half: light from right, top, front. bottom half: left, bottom, coverage.
-    save('smoke', np.concatenate([A, B], 0), 90)
 
 
 # ------------------------------------------------------------------ fire
@@ -261,5 +176,5 @@ def detail():
 
 
 if __name__ == '__main__':
-    for name in sys.argv[1:] or ['noise', 'smoke', 'fire', 'water', 'detail']:
+    for name in sys.argv[1:] or ['noise', 'fire', 'water', 'detail']:
         globals()[name]()

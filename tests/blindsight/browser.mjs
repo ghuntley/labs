@@ -168,6 +168,8 @@ try {
     await m.tap('#help'); await m.waitForSelector('#dlg-help[open]');
     await touch('touchStart', [195, 650]); for (let y = 640; y > 250; y -= 20) await touch('touchMove', [195, y]); await touch('touchEnd');
     await wait(m, () => document.querySelector('#dlg-help .scroll').scrollTop > 50);
+    // a tap during the fling only stops it
+    await ev(m, async () => { const s = document.querySelector('#dlg-help .scroll'); let y = -1; while (y !== s.scrollTop) { y = s.scrollTop; await new Promise(r => setTimeout(r, 250)); } });
     await m.tap('#dlg-help [data-close]');
     await m.tap('#play'); await playing(m, 'yard');
     await wait(m, () => document.getElementById('net').textContent === 'Offline');
@@ -468,7 +470,7 @@ try {
     await wait(f, () => window.__TRAILER__);
     const bad = await ev(f, async () => {
       const A = window.__TRAILER__, R = A.view.R, { LOOKS } = await import('./js/looks.js');
-      const count = rt => { const b = new Uint16Array(rt.width * rt.height * 4); R.r.readRenderTargetPixels(rt, 0, 0, rt.width, rt.height, b); let n = 0; for (const v of b) if ((v & 0x7c00) === 0x7c00) n++; return n; };
+      const count = rt => { let n = 0; for (let f = 0; f < (rt.isWebGLCubeRenderTarget ? 6 : 1); f++) { const b = new Uint16Array(rt.width * rt.height * 4); R.r.readRenderTargetPixels(rt, 0, 0, rt.width, rt.height, b, f); for (const v of b) if ((v & 0x7c00) === 0x7c00) n++; } return n; };
       if (!R.floatOK) return [];
       const out = [];
       for (const [k, o] of Object.entries(LOOKS)) if (o.ben || o.sky === 'space' || o.sky === 'void') { await R.setEnv(o); if (count(R.envRT)) out.push(k); }
@@ -488,7 +490,7 @@ try {
     await wait(f, () => window.__TRAILER__);
     const seen = await ev(f, async () => {
       const A = window.__TRAILER__, R = A.view.R, { U } = await import('./js/gfx/materials.js');
-      const read = rt => { const b = new Uint16Array(rt.width * rt.height * 4); R.r.readRenderTargetPixels(rt, 0, 0, rt.width, rt.height, b); return b; };
+      const read = rt => { const b = new Uint16Array(rt.width * rt.height * 4); R.r.readRenderTargetPixels(rt, 0, 0, rt.width, rt.height, b, rt.isWebGLCubeRenderTarget ? 2 : undefined); return b; };
       const bad = rt => (R.floatOK && rt ? read(rt).filter(v => (v & 0x7c00) === 0x7c00).length : 0);
       const lit = () => { if (!R.floatOK) return 1; const b = read(R.envRT); let s = 0; for (let i = 1; i < b.length; i += 4 * 97) s += A.THREE.DataUtils.fromHalfFloat(b[i]); return s; };
       const out = [];

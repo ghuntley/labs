@@ -8,6 +8,8 @@ import { hash } from '/games/dark-city/js/core/util.js';
 import { parsePack, decodeAudio } from '/games/dark-city/js/app/voice.js';
 import { lipTrack, lipsAt } from '/games/dark-city/js/core/lips.js';
 import { lines } from '/games/dark-city/js/story/index.js';
+import { World, solid } from '/games/dark-city/js/core/world.js';
+import { TUNE } from '/games/dark-city/js/perform/tuning.js';
 
 const Q = new URLSearchParams(location.search);
 const cv = document.getElementById('gl'), out = document.getElementById('out'), g2 = out.getContext('2d');
@@ -56,11 +58,17 @@ async function setup(spec) {
   const L = [];
   let t = spec.lead ?? 0.5;
   for (const [ref, who = 0, at] of spec.lines || []) { const x = await line(ref); x.who = who; x.at = at ?? t; t = x.at + x.dur + (spec.gap ?? 0.4); L.push(x); }
-  const figs = spec.figs || [{ id: spec.id || VOICE[L[0]?.l.who] || L[0]?.l.who || 'john', s: spec.s, act: spec.act, actAt: spec.actAt, hold: spec.hold, move: spec.move, actOpts: spec.actOpts }];
+  const figs = spec.figs || [{ id: spec.id || VOICE[L[0]?.l.who] || L[0]?.l.who || 'john', s: spec.s, act: spec.act, actAt: spec.actAt, hold: spec.hold, move: spec.move, actOpts: spec.actOpts, script: spec.script, at: spec.pos }];
+  TUNE.autoFit = TUNE.footLock = spec.nofit ? 0 : 1;
   const g = { chapter: { id: L[0]?.ch || spec.ch || 'waking' }, actors: new Map(), line: null, cam: { talk: null }, things: {}, over: [], time: 0, scene: {}, kit: { interior: true }, me: null,
     speakerOf(l) { for (const a of this.actors.values()) if (a.model.split('_')[0] === l.who.split('_')[0]) return a; return null; },
     partner(a) { for (const o of this.actors.values()) if (o !== a) return o; return null; },
     actor(id) { return this.actors.get(id); }, aim(x) { return Array.isArray(x) ? x : this.actors.get(x)?.face(); }, pos(x) { return Array.isArray(x) ? x : this.actors.get(x)?.p; } };
+  if (spec.ground) {
+    g.world = new World();
+    if (spec.ramp) { const [z0, len, rise] = spec.ramp; g.world.add(solid(0, 0, z0 + len / 2, 4, rise, len, { ramp: rise })); g.world.add(solid(0, 0, z0 + len + 5, 4, rise, 10)); }
+    else for (const [w, h, d, x, y, z] of spec.props || []) g.world.add(solid(x, y - h / 2, z, w, h, d));
+  }
   const stage = { figs: new Map(), things: new Map(), root, R, cast, g, rig: { mode: 'shot', key: 's1' }, shot: { subject: null, others: [] } };
   S = { spec, root, recs: [], L, g, stage, t: 0, end: spec.dur || (L.length ? t + 0.3 : 3), cam: null };
   await perform.load({ chapter: g.chapter.id, scene: 'studio', set: 'studio', game: g, models: figs.map(f => f.id) });
@@ -102,6 +110,7 @@ function step(dt, warm) {
     if (f.turn !== undefined) { const d = Math.atan2(Math.sin(f.turn - a.yaw), Math.cos(f.turn - a.yaw)); a.yaw += Math.max(-5 * dt, Math.min(5 * dt, d)); }
     const sp = !warm && f.move ? f.move : 0; a.speed = s.speed = sp || f.s?.speed || 0;
     if (sp) { a.p[0] += Math.sin(a.yaw) * sp * dt; a.p[2] += Math.cos(a.yaw) * sp * dt; }
+    if (g.world) a.p[1] = g.world.floor(a.p[0], a.p[2], a.p[1], 0.45);
     fig.root.position.set(...a.p); fig.root.rotation.y = a.yaw;
     if (a.moodT > 0 && (a.moodT -= dt) <= 0) a.mood = a.baseMood;
     let pose = a.pose;

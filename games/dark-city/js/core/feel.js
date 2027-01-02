@@ -17,7 +17,10 @@ export const F = {
   dodgeMps: 9, dodgeSec: 0.28, dodgeCooldownSec: 0.5,
 
   // interaction
-  reachM: 1.9, reachOutM: 2.8, inputBufferMs: 220, hintAfterSec: 40,
+  reachM: 1.9, reachOutM: 2.8,
+  // stepping up to what is handled: how near the body comes, how far a hand gets, the longest walk, its pace
+  handNearM: 0.65, handReachM: 1.25, approachMaxM: 3.5, approachMps: 2.4, approachMaxSec: 1.4,
+  inputBufferMs: 220, hintAfterSec: 40,
   lineGapSec: 0.35, lineMinSec: 0.3, readCharsPerSec: 15,
 
   // tuning
@@ -61,7 +64,8 @@ export const F = {
   // composed follow camera (js/view/follow.js)
   camCompose: true, camStanceK: 2.5, camLeanK: 2.2, camTiltRad: 0.12, camTiltUpRad: 0.16, camPanRad: 0.1, camRunBackM: 0.4, camAheadM: 0.35, camAheadK: 2.5,
   // closer coverage of staged conversations (js/view/lens.js)
-  closeOn: true, closeFromM: 0.5, closeToM: 1.7, closeNearM: 0.42, closeMidM: 0.55, closeNearK: 0.55, closeMidK: 0.68, closeOutSec: 1.2,
+  closeOn: true, closeFromM: 0.45, closeToM: 1.7, closeNearM: 0.4, closeMidM: 0.5, closeNearK: 0.52, closeMidK: 0.62, closeOutSec: 1.2,
+  closeHeldM: 0.95, closeGestureM: 0.8,
   lensBars: 0.15, lensFollow: 2.5, lensDriftM: 0.006,
   shakeDecay: 1.5, shakeMaxM: 0.12, shakeMaxRad: 0.025,
 

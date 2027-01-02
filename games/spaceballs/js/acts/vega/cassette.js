@@ -2,7 +2,7 @@
 import { scene, bridge } from '../../core/blocking.js';
 
 function crewUp(g, visor) {
-  const B = bridge(g, { visor, crew: 6, helmet: g.free(g.at('radar', 0.4, -2)), sandurz: g.free(g.at('radar', -1.2, -2.2)) });
+  const B = bridge(g, { visor, crew: 6, helmet: g.free([3.0, 8.6]), sandurz: g.free([4.3, 8.2]) });
   B.corporal = g.spawn('corporal', 'officer:corporal', 'radarTech');
   B.corporal.face(B.helmet, true); B.helmet.face(B.corporal, true); B.sandurz.face(B.helmet, true);
   return B;
@@ -49,7 +49,7 @@ const now = scene('now', 'When will then be now?', 35, [2125, 2233], 'bridge', a
     onStop: (g, s, i) => { if (i === 0) { g.bark('forward.5', { force: true }); helmet.do('tantrum'); g.sfx('crash'); } } });
   g.grade.vhs = 0; S.dir = 0; S.caption = 'NOW';
   await g.cut(async () => {
-    if (tv) { helmet.place([-5.2, 0, -14.2]); sandurz.place([-4.6, 0, -15.6]); corporal.place([-6.6, 0, -13.2]); g.pair(helmet, sandurz, true); corporal.face(helmet, true); }
+    if (tv) { helmet.place([-5.3, 0, -14.3]); sandurz.place([-5.3, 0, -15.6]); corporal.place([-6.8, 0, -13.4]); g.pair(helmet, sandurz, true); corporal.face(helmet, true); }
     if (!g.said.has('forward.5')) await g.say('forward.5');
     await g.say('forward.6'); g.sfx('click');
     // The monitor shows the room itself.
@@ -60,9 +60,10 @@ const now = scene('now', 'When will then be now?', 35, [2125, 2233], 'bridge', a
     g.pair(helmet, sandurz, true);
     const glance = async (a, b) => { a.look('cam'); b.look('cam'); await g.wait(0.6); a.look(null); b.look(null); await g.wait(0.2); };
     await g.talk('now', { glance: async () => { g.cam.frame(helmet, 'two', { from: sandurz, push: 0, angle: 0.25, side: tv ? -1 : undefined }); g.post({ vhs: 0.5 }, 0); await glance(helmet, f.actors.h2); await glance(sandurz, f.actors.s2); await glance(helmet, f.actors.h2); g.post({ vhs: 0 }, 0); },
-      cover: (a, L, pre) => { if (pre || g.durOf(L) > 1.6) return false; if (g.cam.s?.kind !== 'pair') { g.cam.frame(helmet, 'two', { from: sandurz, push: 0, angle: 0.25, side: tv ? -1 : undefined }); g.cam.s.kind = 'pair'; } return true; } });
+      cover: (a, L, pre) => { if (pre || g.durOf(L) > 1.6) return false; if (g.cam.s?.kind !== 'pair') { g.cam.frame(helmet, 'two', { from: sandurz, push: 0, angle: 0, side: tv ? -1 : undefined }); g.cam.s.kind = 'pair'; } return true; } });
     if (tv) f.end(); S.caption = 'MOON OF VEGA'; S.v = 0.4; g.screen(S);
-    await g.talk('located', { each: L => { if (L.id === 'located.4') g.screen(null); } });
+    if (tv) { corporal.place([-6.1, 0, -12.8]); sandurz.place([-5.9, 0, -15.7]); helmet.face(corporal, true); corporal.face(helmet, true); sandurz.face(corporal, true); }
+    await g.talk('located', { house: tv ? Math.PI / 2 : undefined, each: L => { if (L.id === 'located.4') g.screen(null); } });
     f.end();
   });
 });

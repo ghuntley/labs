@@ -1,1 +1,1 @@
-export * from '../../../skyspine/vendor/three.module.min.js';
+export * from '../vendor/three.module.min.js';

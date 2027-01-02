@@ -15,7 +15,8 @@ import { Rig } from '../../../games/dark-city/js/view/camera.js';
 import { tier } from '../../../games/dark-city/js/core/quality.js';
 import { Modeller, archPts, gearPts, circle, rect } from '../../../games/dark-city/js/acts/act5/lib/geo.js';
 import { aim, titleCam } from '../../../games/dark-city/js/acts/act5/title.js';
-import { compose, on, lens } from '../../../games/dark-city/js/acts/act5/lib/stage.js';
+import { compose, on, lens, inFrame } from '../../../games/dark-city/js/acts/act5/lib/stage.js';
+import { graded, ownFace, settle, unsettle, shared, LEVELS } from '../../../games/dark-city/js/acts/act5/lib/grade.js';
 import { keyBearing } from '../../../games/dark-city/js/acts/act5/lib/light.js';
 import { HATCH } from '../../../games/dark-city/js/acts/act5/hatch.js';
 import { T } from '../../../games/dark-city/js/acts/act5/lib/tuning.js';
@@ -262,4 +263,34 @@ test('the alley door forms before it opens, and the doctor keeps ahead of John',
   assert.ok(HATCH.formed > 0 && HATCH.formed < 1 && T.hatchFormSec > T.hatchSwingSec);
   const g = resumed('bathhouse', 3, 1); run(g, 0.2);
   assert.ok(g.actor('schreber').p[2] - g.me.p[2] > 5);
+});
+
+test('composed shots keep their framing', () => {
+  for (const key in act.scenes) { const [c, id] = key.split('/'); assert.equal(story[c].scenes.find(s => s.id === id).keepFrames, true, key); }
+  const g = resumed('goodwins', 2, 2), rig = new Rig(); g.me.place([0, 0, 14], 0);
+  assert.equal(on('me', 'ms').fn(g, 0, rig).keep, true);
+  const pos = [2, 1, 0], at = [5, 1, 8], [x, z] = inFrame(pos, at, 0.8, 3, 36), cam = new THREE.PerspectiveCamera(36, 16 / 9, 0.1, 100);
+  cam.position.set(...pos); cam.lookAt(...at); cam.updateMatrixWorld();
+  assert.ok(Math.abs(new THREE.Vector3(x, 1, z).project(cam).x - 0.8) < 0.01);
+});
+
+test('grade and face light never double up with the renderer', () => {
+  const look = { amb: [0.1, 0.1, 0.1], con: 1.2, exposure: 1, mid: [1, 1, 0.8], fog: 0.01 };
+  const mine = graded(look, { shadowRange: 30 }), theirs = graded(look, { ownGrade: false });
+  assert.equal(mine.env.trim, false); assert.equal(mine.env.graded, true); assert.equal(theirs.env.graded, false); assert.equal(mine.env.ownFaceLight, false); assert.equal(mine.env.autoFill, false); assert.equal(mine.lookOpts.con, 1.2);
+  assert.equal(theirs.env.trim, undefined); assert.ok(LEVELS.every(k => !(k in theirs.lookOpts))); assert.deepEqual(theirs.lookOpts.mid, look.mid);
+  for (const id of ['alley', 'goodwinSt', 'avenue']) assert.equal(buildSet(sets[id], {}).def.env.trim, false, id);
+  let told; const R = { q: { level: 2 }, tune: { on: { rig: true } }, shotLight: d => { told = d; } };
+  assert.equal(ownFace(R, mine.env), false); assert.equal(ownFace({}, mine.env), true);
+  assert.equal(ownFace({ ...R, tune: { on: { rig: false } } }, mine.env), true);
+  const own = graded(look, { ownFaceLight: true }); assert.equal(own.env.shotLight, false); assert.equal(own.env.ownFaceLight, true);
+  assert.equal(ownFace({}, graded(look, { ownFaceLight: false }).env), false);
+  const g = resumed('goodwins', 2, 2), rig = new Rig(); g.me.place([0, 0, 14], 0);
+  const cam = on('me', 'cu', { cue: { az: -1.2, k: 0.8 } });
+  try {
+    assert.equal(settle(R, own.env), true); assert.equal(told, false); assert.equal(cam.fn(g, 0, rig).light, undefined);
+    assert.equal(settle(R, mine.env), false); assert.equal(cam.fn(g, 0, rig).light.side, 'left');
+  } finally { unsettle(); }
+  assert.equal(shared(false), false); assert.equal(shared({ k: 0.5 }).key, 0.5);
+  assert.ok(T.playExp > 1 && T.playExp < 2 && T.driveExp > 1);
 });

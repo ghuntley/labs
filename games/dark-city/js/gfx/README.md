@@ -95,7 +95,7 @@ Extended meshes are skipped by the bake unless `userData.bake` is set.
 
 ## Sets and looks
 
-`R.beginSet({ id, look, interior, bounds, env, lookOver })`. `env` is an environment name or `{ map, ground, wear, wet, ambient, exposure, bounce, haze, bake, probe, reflect, center, fogBase, shadowRange, autoFill, batch, shotLight, trim }`.
+`R.beginSet({ id, look, interior, bounds, env, lookOver })`. `env` is an environment name or `{ map, ground, wear, wet, ambient, exposure, bounce, haze, bake, probe, reflect, center, fogBase, shadowRange, autoFill, batch, shotLight, trim, graded, ownFaceLight }`.
 `R.endSet()` bakes occlusion, bounce light and (indoors) a reflection probe. `R.rebake()` repeats it. Mark moving things `userData.dynamic = true`.
 
 `R.setLook(id, overrides, seconds)` returns a promise. Overrides are fields of `looks.js`, e.g. `fog fogCol fogH sun sunDir sunCol sunI amb gnd env envI exp exposure sat con bloom wet rain haze vol lamps rim fill sky`. `exposure` multiplies the look's own; `sunI` or `sunDir` also lets the key light into interiors. `sky: 'none'` hides the sky.
@@ -134,7 +134,7 @@ Shadows of local lamps share one atlas. `high` holds eleven spots and two omni l
 `R.shared` holds the shared uniforms (`uTime uWet uRain uNight uWind uSunDir uSunCol uAmbCol uFogCol uFog uExposure uNoise`).
 `R.glsl.lights` declares `gCell(viewPos)`, `gCellIds`, `gLight(i, P, L, d)`; assign `R.shared` into your uniforms to use it.
 `R.tune` holds live tuning values and `R.tune.on` switches effects off for comparison.
-`?gfx=norig,notaa,noblur,notrim,nobake,noshadows` (and `no` + any switch of `R.tune.on`) turns features off from the address bar. `handheld` and `desktop` force the device class, which `R.handheld` reports.
+`?gfx=nograde,norig,notaa,noblur,notrim,nobake,noshadows` (and `no` + any switch of `R.tune.on`) turns features off from the address bar. `handheld` and `desktop` force the device class, which `R.handheld` reports.
 
 ## Light on faces
 
@@ -152,7 +152,7 @@ Anything that may carry `light` (a shot, `cam(c, o)`, `say(g, o)`, the result of
 | `strength` | 0..1, how far the rig takes over from the set. |
 | `gain`, `ev` | Scale all of the rig's light, as a factor or in stops. |
 | `key`, `rim` | Levels, 1 is usual. A colour given here counts as `color` or `rimColor`. |
-| `fill` | Light on the shadow side as a share of the key (0.08). |
+| `fill` | Light on the shadow side as a share of the key (0.1). |
 | `color`, `fillColor`, `rimColor` | Fixed colours instead of those taken from the set. |
 | `side` | `'left'`, `'right'` (of the screen), `'short'` (the side turned from the lens), `'broad'`. |
 | `angle`, `elevation` | Degrees. Angle 0 is from the lens, 90 from the side, 180 from behind. Fixing either turns off the guards for turned and bowed heads and hats. |
@@ -161,10 +161,11 @@ Anything that may carry `light` (a shot, `cam(c, o)`, `say(g, o)`, the result of
 | `motivate` | 0..1, how far the set's lamp steers the key. |
 | `follow` | 0..1, how far the key's level follows the real light at the subject. |
 | `tint` | 0..1, how much of the lamp's colour the key takes. |
-| `keep` | 0..1 of the set's light left on the subject (0.25). `keepLamps keepSun keepAmbient keepReflections` override parts. |
+| `keep` | 0..1 of the set's light left on the subject (0.22). What is left is also capped against the key; `keepCap: false` lifts the cap. `keepLamps keepSun keepAmbient keepReflections` override parts. |
 | `soft`, `shadow`, `specular` | Softness, strength of the face shadow, strength of highlights. |
 | `dist`, `reach` | Metres from face to key, and how far down the body the key carries. |
-| `rimAngle`, `rimElevation`, `rimSide` | Where the rim comes from; `rimSide` 1 puts it on the key's side. |
+| `rimAngle`, `rimElevation`, `rimSide` | Where the edge light comes from; `rimSide` 1 puts it on the key's side. `outline` 0..1 is the share of it drawn as a plain outline. |
+| `eye` | Level of the faint light that only eyes receive. |
 | `gobo`, `slats`, `flicker` | As for lamps. |
 | `subject`, `with` | Actor ids for the subject and the second face. `second` scales the second face's share, 0 drops it. |
 | `at`, `part` | Light a world point, or another bone, instead of the head. |
@@ -182,13 +183,23 @@ Lamps the acts once hung beside the lens (`dynamic`, `bounce: false`, `haze: 0`,
 
 `R.shotInfo` reports `{ on, strength, subject, second, preset, side, angle, elevation, key, fill, rim, keep, pos, dir, color, source, shadow, span, dist }`. `R.shotPresets` lists the presets.
 
-**In shaders.** The key reaches every lit standard material through `gDirect`, so code wrapped around `gDirect` sees it like any other lamp. Fill arrives in `iblIrradiance` and rim in `reflectedLight.indirectDiffuse`. Materials adopted with `actor: true` (or skinned) are governed over the whole body; other surfaces only close to it. Where `G_RIG` is defined, fragment code after `<lights_fragment_begin>` may read `gRigW` (0..1), `gRigKeep(k)`, `gRigKey(P, L)` (unshadowed key, `L` toward it) and `gRigAmb(E, N)`. Guard such code with `#ifdef G_RIG`, which is absent on `min`. A shader of your own may include `R.glsl.rig` and call `gRigBegin(P, 1.0)` first; `uRig` is bound for you.
+**In shaders.** The key, the edge light and the eye light reach every lit standard material through `gDirect`, so code wrapped around `gDirect` sees them like any other lamp. Fill arrives in `iblIrradiance` and a little outline in `reflectedLight.indirectDiffuse`. Set `gSkin`, `gEye` or `gHair` (0..1) before `<lights_fragment_begin>` to say what a fragment is: skin warms the edges of cast shadows, eyes take the eye light, hair glows against the edge light. The cast's `cSkin`, `cEye` and `cHair` are read automatically. Materials adopted with `actor: true` (or skinned) are governed over the whole body; other surfaces only close to it. Where `G_RIG` is defined, fragment code after `<lights_fragment_begin>` may read `gRigW` (0..1), `gRigKeep(k)`, `gRigKey(P, L)` (unshadowed key, `L` toward it), `gRigEdge(P, L)` and `gRigAmb(E, N)`. Guard such code with `#ifdef G_RIG`, which is absent on `min`. A shader of your own may include `R.glsl.rig` and call `gRigBegin(P, 1.0)` first; `uRig` is bound for you.
+
+## Grade and sets lit by hand
+
+Every look passes through a low-key refit (`grade.js`) after the set's own `lookOpts`: less ambient light, haze and spill at the edge of lamps, firmer exposure adaptation, deeper shadows, held highlights, and a little more exposure and figure fill in play. `looks.js` and `tuning.js` keep their first values.
+
+- `env.graded = true`: this set was lit and graded by hand against the first release. The refit, the trim table and the difference between play and staged shots are all off, so the set renders as it did. A number 0..1 takes back that share of the refit.
+- `env.ownFaceLight = true`: this set lights its own faces. The rig stays off and leaves the set's lamps alone. A shot may still ask for the rig with its own `light`. Same as `env.shotLight = false`.
+- `env.trim = false` drops only the trim table.
+
+`opening`, and the relit `alley`, `goodwinSt` and `avenue`, are treated as both until they say otherwise. `?gfx=nograde` turns the refit off everywhere. `R.shared.uExposure` remains the exposure effects should follow.
 
 ## Trims
 
 A trim corrects the picture of a set, a scene or a shot. It is a number (stops) or `{ ev, contrast, sat, bloom, vignette, grain, haze, ambient, lamps, bounce, fog, sun, rim, fill, warm, magenta, tint, shadows, mid, highlights, black }`. `ev` is in stops, `warm` and `magenta` run -1..1, `black` deepens the darkest values (0.02 is plain to see), colours are `[r, g, b]` multipliers and the rest are multipliers.
 
-`R.trims` (from `trims.js`) maps `setId`, `chapter/*` and `chapter/scene` to trims. These may also carry `look` (fields of `looks.js`), `light` (default shot lighting), `play` and `cine` (further trims for one or the other) and `when` (look ids, or a function). `env.trim` adds a trim of the set's own; `env.trim = false` drops the table's entries for a set that has been relit. `R.trim(t)` lays one over everything until `R.trim(null)`. Trims that change during play act on exposure and grade only.
+`R.trims` (from `trims.js`) maps `setId`, `chapter/*` and `chapter/scene` to trims. These may also carry `look` (fields of `looks.js`), `light` (default shot lighting), `play` and `cine` (further trims for one or the other) `fit` (fields of the refit in `grade.js`) and `when` (look ids, or a function). `env.trim` adds a trim of the set's own; `env.trim = false` drops the table's entries for a set that has been relit. `R.trim(t)` lays one over everything until `R.trim(null)`. Trims that change during play act on exposure and grade only.
 
 ## Baked light
 
@@ -204,7 +215,9 @@ float bkIndirect(vec3 wN, vec3 R, float rough, inout vec3 E, inout vec3 amb, ino
 
 ## Temporal antialiasing
 
-`R.taa` is true when the renderer accumulates frames; it is settled before `createRenderer` resolves. `R.taaFrame` counts frames. `R.settleFrames` is how many frames a converged still wants. History resets on cuts.
+On desktops at `medium` and above the scene is drawn with a sub-pixel jitter and resolved over several frames, in place of multisampling and FXAA. When the game lowers its resolution, the same pass gathers the picture back up to the size of the screen. Phones and `low` keep the older path. `?gfx=notaa` turns it off, `?gfx=taa` forces it on and `?gfx=upscale=0.67` forces a lower internal resolution.
+
+`R.taa` is true when the renderer accumulates frames; it is settled before `createRenderer` resolves. `R.taaFrame` counts frames. `R.settleFrames` is how many frames a converged still wants. History resets on cuts and on sudden jumps of the camera.
 
 In the fragment stage of every lit material (`G_TAA` is defined):
 - `G_TAA_ON`: whether this frame is accumulated.

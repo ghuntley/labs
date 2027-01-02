@@ -1,0 +1,43 @@
+## intro
+narrator sly 0.5 | Morning in the forest was peaceful. Suspiciously peaceful. | Storyteller lowering his voice.
+## wake
+shrek weary 0.5 | Rise and shine, everyone. | Groggy, stretching.
+shrek confused 0.5 | Was that tree always so close? | Suspicious mutter.
+artie pained 0.7 | Ow! My log moved! | Startled awake.
+tree annoyed 0.6 | Morning, sunshine. | Gruff and menacing. | actor=ed; name=Ed
+tree sarcastic 0.6 | Nice nap? | Blunt sneer. | actor=steve; voice=tree2; name=Steve
+## piano
+donkey panicked 0.9 | Run for it! They've brought a piano! | Hysterical alarm. | key
+hook menacing 0.8 | Flatten the lot of them. But save the big one. | Raspy, relishing command.
+hook menacing 0.7 | King Charming has plans for you, ogre. | Low and gloating.
+shrek confused 0.8 | King Charming? | Incredulous, stressing "King".
+hook commanding 1 | Have at them, lads! | Bellowing battle cry.
+pirate excited 0.8 | Arr! My peg leg's stuck! | Battle cry turning to dismay. | voice=pirate2
+## fight
+shrek urgent 0.9 | Artie, get down! | Urgent shout.
+artie triumphant 0.8 | Did you see that kick? | Amazed at himself.
+donkey panicked 0.8 | Somebody get this guy off my tail! | Frantic.
+shrek determined 0.7 | Stick together, everyone! | Rallying shout.
+puss triumphant 0.7 | En garde, sea dogs! | Swashbuckling glee.
+merlin happy 0.6 | Ooh, room for a duet? | Cheerfully joining in at the piano.
+hook annoyed 0.8 | Hands off my keys, wizard! | Outraged.
+## plank
+hook commanding 0.8 | Bring out the plank! | Barking an order.
+pirate amused 0.8 | Walk it, big fella! | Jeering.
+shrek annoyed 0.7 | A plank? In a forest? | Incredulous.
+## chest
+donkey desperate 1 | Shrek! We're in a net! | Shrieking for help.
+artie panicked 0.9 | They've got a cannon! | Terrified.
+shrek determined 0.8 | Hold on! I'm coming! | Straining to break free.
+shrek sly 0.7 | Let's point that somewhere else. | Cunning grin.
+## boom
+hook heartbroken 0.9 | My beautiful piano! | Wailing in anguish.
+hook furious 0.9 | Come back, you lily-livered rats! | Raging at his fleeing crew.
+## grab
+shrek angry 0.9 | Where's Fiona? What has he done? | Fierce and desperate.
+hook smug 0.8 | She'll get her comeuppance. And you can't stop it! | Gloating as he's dragged off.
+## worry
+puss determined 0.7 | We must rescue her! | Urgent resolve.
+donkey desperate 0.8 | But she's miles and miles away! | Despairing.
+shrek sad 0.6 | Head back to school, kid. | Heavy, protective.
+artie determined 0.7 | No way. Wait. I think I know how. | Firm, then inspired. | key

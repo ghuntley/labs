@@ -28,3 +28,5 @@ export const words_keep_to_the_edges = live(u => u.centred === 0);
 const RELIEF_CAP: Record<string, number> = { min: 0, low: 8, medium: 14, high: 28, ultra: 44 };
 export const surface_relief_stays_within_its_quality = ok(u => u.relief >= 0 && u.relief <= (RELIEF_CAP[u.quality] ?? -1));
 export const every_scene_in_play_is_lit = live(u => u.light === 'photo' || u.light === 'painted');
+export const renderer_runs_on_a_current_backend = ok(u => u.backend === 'webgl2' && u.three >= 188);
+export const graphics_modules_never_fail = ok(u => u.faults === 0);

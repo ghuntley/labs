@@ -9,6 +9,9 @@ function pair(g, armed, a = 'a', b = 'b') {
   return { starr, helmet };
 }
 function arm(starr, helmet) { starr.hold('saberGold'); helmet.hold('saber'); for (const a of [starr, helmet]) { a.set('blade', 1); a.pose('guard'); } }
+// Lower the blades to talk, so they stay clear of faces.
+const ease = (...L) => { for (const a of L) if (a.loop === 'guard') a.pose('idle'); };
+const ready = (...L) => { for (const a of L) if (a.st.blade) a.pose('guard'); };
 function disarm(...L) { for (const a of L) { a.hold(null); a.set('blade', 0); a.pose('idle'); } }
 // Square the two off in the middle of the room.
 function square(g, starr, helmet, gap = 2, at = [0, 0]) { starr.place([at[0], 0, at[1] + gap / 2]); helmet.place([at[0], 0, at[1] - gap / 2]); g.pair(starr, helmet, true); }
@@ -21,16 +24,18 @@ const meet = scene('meet', 'Complete strangers', 80, [4337, 4392], 'vault', asyn
   await g.cut(async () => {
     g.prop('door').set('open', 1);
     await g.talk('meet', { upto: 1, each: () => { g.cam.shot({ pos: [0.7, 1.1, -5.6], at: [0, 1.05, -9.4], fov: 36, to: { pos: [0.6, 1.15, -3.6], at: [0, 1.1, -6] }, dur: 3, subject: helmet }); helmet.go('b', { speed: 2 }); }, cams: { 1: 'hold' } });
-    square(g, starr, helmet, 3); g.door('door', 0);
-    await g.talk('meet', { after: 1 });
-    await g.talk('blades', { upto: 1 });
+    square(g, starr, helmet, 1.9); g.door('door', 0);
+    await g.talk('meet', { after: 1, house: 1.57 });
+    await g.talk('blades', { upto: 1, house: 1.57 });
   });
   g.possess(starr, { control: 'none' }); side(g, starr, helmet, 6);
   await g.act('Ignite your Schwartz');
-  await g.chat('blades', { after: 1, turn: false, blades: async () => {
+  await g.chat('blades', { after: 1, turn: false, house: 1.57, kind: 'mcu', blades: async () => {
     side(g, starr, helmet, 6); g.music('duel');
     for (const [a, k] of [[helmet, 'saber'], [starr, 'saberGold']]) { a.hold(k); a.set('blade', 0); a.pose('guard'); g.sfx('saberOn'); await a.tween({ blade: 1 }, 0.4); await g.wait(0.3); }
+    ease(starr, helmet);
   } });
+  ready(starr, helmet);
   g.take(starr);
   await g.play('duel', { ...FIGHT, text: 'Duel Dark Helmet', until: 0.65 });
 });
@@ -45,14 +50,15 @@ const knot = scene('knot', 'Schwartzes in a knot', 80, [4392, 4500], 'vault', as
       g.cam.shot({ pos: [0, 2.2, -0.5], at: [-5.5, 2.4, 3.8], fov: 52 });
       helmet.do('slash3'); g.sfx('clash'); await g.wait(0.3); g.fx('sparks', { at: man }); g.sfx('zap'); man.do('knock');
       await g.leap(man, [-6, 0, 5.5], 0.7, 0.5); g.sfx('crash'); g.music('none'); man.hide();
-      starr.look(man); helmet.look(man); await g.wait(0.5); starr.look(null); helmet.look(null);
+      starr.look(man); helmet.look(man); await g.wait(0.5); starr.look(null); helmet.look(null); ease(starr, helmet);
     } });
   });
+  ready(starr, helmet);
   g.music('duel'); g.take(starr);
   await g.play('duel', { ...FIGHT, text: 'Keep dueling. Mind the crew.', start: 0.65, until: 0.35 });
   await g.cut(async () => {
     square(g, starr, helmet, 1.6);
-    await g.talk('twist', { upto: 4, turn: false, twist: async () => { side(g, starr, helmet, 4); starr.do('slash'); helmet.do('slash2'); await g.wait(0.3); g.sfx('clash'); g.sfx('boing'); g.fx('sparks', { at: [0, 1.4, 0], scale: 1.5 }); starr.pose('strain'); helmet.pose('strain'); await g.wait(0.6); } });
+    await g.talk('twist', { upto: 4, turn: false, cover: (a, L, pre) => { if (!a || a.loop !== 'strain') return false; if (g.cam.s?.kind !== 'two' || g.cam.s.t > 5) g.cam.frame(a, 'two', { from: a === starr ? helmet : starr, angle: 0.25, side: a === starr ? -1 : 1, size: 1.15 }); return true; }, twist: async () => { side(g, starr, helmet, 4); starr.do('slash'); helmet.do('slash2'); await g.wait(0.3); g.sfx('clash'); g.sfx('boing'); g.fx('sparks', { at: [0, 1.4, 0], scale: 1.5 }); starr.pose('strain'); helmet.pose('strain'); await g.wait(0.6); } });
   });
   await g.play('tug', { text: 'Pull your Schwartzes apart', foe: helmet, preset: 'knot' });
   await g.cut(async () => {
@@ -74,13 +80,13 @@ const knot = scene('knot', 'Schwartzes in a knot', 80, [4392, 4500], 'vault', as
 
 const truce = scene('truce', 'The handshake swipe', 80, [4500, 4545], 'vault', async g => {
   g.music('tension');
-  const { starr, helmet } = pair(g, false); square(g, starr, helmet, 2.4);
+  const { starr, helmet } = pair(g, false); square(g, starr, helmet, 2);
   g.prop('locker').set('dent', 1);
-  await g.chat('truce', { upto: 2 });
+  await g.chat('truce', { upto: 2, house: 1.57 });
   g.possess(starr, { control: 'none' }); side(g, starr, helmet, 4);
   await g.act('Shake on it (what could go wrong?)');
-  await g.chat('truce', { after: 2, upto: 4, steal: async () => {
-    await starr.go(helmet, { near: 1, face: helmet }); side(g, starr, helmet, 3.5);
+  await g.chat('truce', { after: 2, upto: 4, house: 1.57, steal: async () => {
+    await starr.go(helmet, { near: 0.85, face: helmet }); side(g, starr, helmet, 3.2);
     starr.do('handshake'); helmet.do('handshake'); await g.wait(0.7); helmet.do('grab'); g.sfx('zip'); helmet.hold('ring'); g.fx('glitter', { at: helmet.chest, color: 0xffc040, scale: 0.5 });
     starr.do('gasp'); g.slide(helmet, g.by(helmet, 0, -1.5), 0.4); await g.wait(0.5);
   } });
@@ -104,7 +110,7 @@ const truce = scene('truce', 'The handshake swipe', 80, [4500, 4545], 'vault', a
 
 const within = scene('within', 'The Schwartz within', 80, [4545, 4590], 'vault', async g => {
   g.music('mystery');
-  const { starr, helmet } = pair(g, false, 'corner', [0.5, 0, 5]);
+  const { starr, helmet } = pair(g, false, 'corner', [3, 0, -1]);
   g.prop('locker').set('dent', 1);
   const mirror = g.item('mirror', 'shelf2', { scale: 1.5 });
   await g.chat('within', { upto: 3, away: () => { g.cam.frame(starr, 'close', { angle: 0.3 }); starr.look(starr.rel(0, 4, 2)); g.fx('glitter', { at: starr.head, color: 0xffc040, scale: 0.6 }); } });
@@ -120,7 +126,7 @@ const within = scene('within', 'The Schwartz within', 80, [4545, 4590], 'vault',
     await g.talk('mirror', { after: 1, turn: false, away: () => g.cam.shot('button'),
       mirror: async () => { mirror.remove(); starr.hold('mirror'); starr.do('catch'); g.sfx('clang', { vol: 0.4 }); },
       reflect: async () => {
-        g.cam.shot({ pos: [-3, 2.5, -4], at: [3, 1.2, 0], fov: 60 }); g.slowmo(0.5, 1);
+        g.cam.shot({ pos: [-0.5, 1.8, -6.5], at: [4.5, 1.1, -3.5], fov: 55 }); g.slowmo(0.5, 1);
         const m = starr.rel(0, 0.9, 0.5);
         await g.bolt(helmet, m, { fx: 'zap', act: 'cast', hit: 'flash', wait: 0.4 }); g.sfx('ricochet');
         await g.bolt(m, helmet, { fx: 'zap', low: true, wait: 0.3 }); helmet.do('groin'); g.shake(0.4);

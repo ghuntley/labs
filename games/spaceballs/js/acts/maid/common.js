@@ -19,16 +19,26 @@ export function orbit(g, o = {}) {
 // A wide view of the maid at work.
 export const wide = (g, maid, o = {}) => g.shipShot(maid, { a: -0.5, a2: -0.35, d: 1.75, d2: o.d ? o.d * 0.92 : 1.6, h: 0.1, look: [0.08, -0.1, 0.1], dur: 6, wait: 0, ...o });
 
+// The three villains in a loose arc, open toward the window.
+export function huddle(g, { skroob, helmet, sandurz }, z = 8) {
+  skroob.place([1.3, 0, z]); helmet.place([0, 0, z - 0.6]); sandurz.place([-1.3, 0, z]);
+  for (const a of [skroob, helmet, sandurz]) a.face([0, z + 1.2], true);
+}
 // The villains on Mega Maid's bridge.
 export function command(g, o = {}) {
   const B = bridge(g, { skroob: true, cap: true, ...o });
+  huddle(g, B);
   g.outside('world', 'druidia', 2600, { y: -0.25 });
   return B;
 }
 export const MAID = { stage: { variant: 'maid' } };
 
-// All four in the cab.
-export function crew(g, o = {}) { const C = cab(g, { back: true, ...o }); C.cover = cabin(g); return C; }
+// All four in the cab, the passengers staggered in the aisle so both show between the seats.
+export function crew(g, o = {}) {
+  const C = cab(g, { back: true, ...o }); C.cover = cabin(g);
+  C.vespa.place([0.36, 0, 2.2, -0.15]); C.dot.place([-0.38, 0, 1.95, 0.15]);
+  return C;
+}
 
 // The oversized switch on the vacuum's handle, framed for close-ups. Its face looks along +z.
 export function bigSwitch(maid, g, sw = 0) {

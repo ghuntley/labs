@@ -1,18 +1,18 @@
 // 29. Check the Cookie.
 import { scene, cab, cabin, wedding } from '../../core/blocking.js';
-import { v3, vadd } from '../../core/util.js';
+import { v3, vadd, vmix } from '../../core/util.js';
 
 const again = scene('again', 'Take two', 96, [5070, 5108], 'grounds', async g => {
   g.music('royal');
   await g.cut(async () => { g.push('sign', 3, 0.2); await g.wait(2.5); });
   await g.stage('chapel', { variant: 'again' });
   wedding(g, { n: 10 });
-  const vespa = g.spawn('vespa', 'vespa', 'vestry', { held: 'bouquet' }), roland = g.spawn('roland', 'roland', 'vestry2'), usher = g.spawn('usher', 'usher', 'usher');
-  g.spawn('dot', 'dot', 'vestry3'); g.pair(vespa, roland, true);
-  usher.do('wave'); await g.chat('again', { upto: 3 });
+  const vespa = g.spawn('vespa', 'vespa', [0.7, 0, -15.5], { held: 'bouquet' }), roland = g.spawn('roland', 'roland', [-0.7, 0, -15.5]), usher = g.spawn('usher', 'usher', 'usher');
+  g.spawn('dot', 'dot', [1.6, 0, -16.8], { face: vespa }); g.pair(vespa, roland, true); usher.face(roland, true);
+  usher.do('wave'); await g.chat('again', { upto: 3, house: 0 });
   g.possess(roland, { control: 'none' });
   await g.act('Tell her the truth');
-  await g.chat('again', { after: 3 });
+  await g.chat('again', { after: 3, house: 0 });
 }, { stage: { variant: 'again' } });
 
 const cookie = scene('cookie', 'Check the cookie', 98, [5108, 5186], 'rv', async g => {
@@ -38,7 +38,7 @@ const cookie = scene('cookie', 'Check the cookie', 98, [5108, 5186], 'rv', async
   });
   await g.act('Thank Yogurt');
   await g.chat('fortune', { after: 7, turn: false, cover: (a, L, pre) => (a === yogurt ? false : cover(a, L, pre)),
-    melt: async () => { g.cam.frame(yogurt, 'full'); g.sfx('shimmer'); g.tween(4, u => { yogurt.effect('dissolve', u * 0.9); yogurt.y = 0.5 - u * 0.4; }); } });
+    melt: async () => { g.cam.frame(yogurt, 'full'); g.sfx('shimmer'); g.tween(4, u => { yogurt.effect('dissolve', u * 0.9); yogurt.y = 0.5 - u * 0.25; }); } });
   await g.cut(async () => { aura.stop(); g.fx('glitter', { at: yogurt, color: 0xffc040, scale: 1.5 }); yogurt.remove(); starr.look(null); barf.look(null); });
 });
 
@@ -68,7 +68,7 @@ const apes = scene('apes', 'So much for the neighborhood', 100, [5226, 5285], 'b
   g.music('none');
   const H = g.mark('head'), gy = g.world.ground(H.x, H.z);
   const head = g.prop('head', { model: 'maidHead', at: [H.x, gy + 500, H.z + 100], yaw: H.yaw, roll: 0.3, st: { noArm: 1 } });
-  const riders = [['ape', 'ape', 0], ['ape2', 'ape:b', 3]].map(([id, cast, dx]) => {
+  const riders = [['ape', 'ape', 0], ['ape2', 'ape:b', 2.4]].map(([id, cast, dx]) => {
     const p = g.at('ride', dx, -dx), horse = g.prop('horse_' + id, { model: 'horse', at: p });
     const a = g.spawn(id, cast, p, { pose: 'ride', solid: false }), s = horse.def.marks.saddle; a.ride(horse, s[0], s[1] - 0.45, s[2]);
     return { a, horse, dx };
@@ -88,16 +88,17 @@ const apes = scene('apes', 'So much for the neighborhood', 100, [5226, 5285], 'b
   for (const r of riders) r.horse.set('gallop', 1);
   await g.play('mash', { text: 'Ride out to investigate the wreck', label: 'Gallop', goalLabel: 'Beach', need: 16, decay: 0, sfx: 'gallop', par: 6,
     onK: (g, s, k, dt) => { s.d = (s.d || 0) + (k - (s.d || 0)) * Math.min(1, dt * 3); for (const r of riders) { r.horse.z = z0 + (z1 - z0) * s.d - r.dx; r.horse.y = g.world.ground(r.horse.x, r.horse.z); } } });
-  for (const r of riders) { r.horse.set('gallop', 0); r.horse.z = z1 - r.dx; r.horse.y = g.world.ground(r.horse.x, r.horse.z); r.horse.face(head); r.a.syncRide(); }
+  for (const r of riders) { r.horse.set('gallop', 0); r.horse.z = z1 - r.dx * 0.4; r.horse.y = g.world.ground(r.horse.x, r.horse.z); r.horse.face(head); r.a.syncRide(); }
   g.sfx('neigh');
   // The survivors climb down the rope from her nostril.
   const nose = head.mark('nose');
-  const on = k => { const q = head.rel(-1.2, (nose.y - head.y) * k, 37.7 - k * 0.8); return [q.x, q.y, q.z, head.yaw + Math.PI]; };
+  // turned out from the rope so their faces show through the binoculars
+  const on = k => { const q = head.rel(-1.2, (nose.y - head.y) * k, 37.7 - k * 0.8); return [q.x, q.y, q.z, head.yaw + 0.75]; };
   const skroob = g.spawn('skroob', 'skroob:cap', on(0.62), { pose: 'climb', fixed: true, solid: false });
   const helmet = g.spawn('helmet', 'helmet', on(0.47), { pose: 'climb', fixed: true, solid: false, st: { visor: 1 } });
   g.spawn('sandurz', 'sandurz', g.by(head, -4, 42), { face: lead });
-  const scope = () => { g.cam.shot({ pos: head.rel(-9, 9, 52), at: head.rel(-1.2, 8.5, 37), fov: 32 }); };
-  await g.chat('apes', { turn: false, crashdown: () => {}, cover: a => { if (a === skroob || a === helmet) { scope(); return true; } return false; },
+  const scope = (a) => { const m = a ? a : vmix(skroob, helmet, 0.5), y = m.y - head.y + 1.1; g.cam.shot({ pos: head.rel(-5.5, y + 0.3, 50), at: head.rel(-1.2, y, 37.3), fov: a ? 11 : 20, subject: a || skroob }); };
+  await g.chat('apes', { turn: false, crashdown: () => {}, cover: a => { if (a === skroob || a === helmet) { scope(a); return true; } return false; },
     look: async () => { B.a.hold('binoculars'); g.cam.frame(B.a, 'close'); await g.wait(0.8); scope(); await g.wait(0.8); },
     each: L => { if (L.id === 'apes.4') B.a.hold(null); } });
 });

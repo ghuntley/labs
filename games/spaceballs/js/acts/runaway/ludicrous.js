@@ -87,10 +87,10 @@ const brake = scene('brake', 'Everybody take five', 30, [1752, 1814], 'bridge', 
     g.sfx('crash'); g.sfx('clang'); g.fx('sparks', { at: helmet }); g.fx('debris', { at: helmet }); g.shake(1); g.flash(0.5); g.hitStop(0.12);
     await g.leap(helmet, g.at('console', 0, -1), 0.5, 0.2); helmet.pose('faint'); g.fx('stars', { at: helmet.head });
     await g.wait(1.5);
-    sandurz.pose('idle'); await sandurz.hurry(g.by(helmet, 1, 0), { face: helmet }); sandurz.do('pickup');
-    const two = crew.slice(-2); two.forEach((c, i) => { c.pose('idle'); c.hurry(g.free(g.by(helmet, i ? -1.2 : 1.2, -1)), { face: helmet }); });
-    await g.getUp(helmet); helmet.pose('stagger'); g.emote(helmet, 'confuse', 30);
-    await g.talk('dazed', { turn: false, timber: async () => { g.cam.frame(helmet, 'full'); g.sfx('slideDown'); await g.flatten(helmet, { act: 'fall', wait: 1.2 }); } });
+    sandurz.pose('idle'); await sandurz.hurry(g.by(helmet, 1.3, 0.5), { face: helmet }); sandurz.do('pickup');
+    const two = crew.slice(-2); two.forEach((c, i) => { c.pose('idle'); c.hurry(g.free(g.by(helmet, i ? -1.6 : 2.2, -0.8)), { face: helmet }); });
+    await g.getUp(helmet); helmet.pose('stagger'); helmet.face(g.by(helmet, 0.8, 1.2)); g.emote(helmet, 'confuse', 30);
+    await g.talk('dazed', { turn: false, house: Math.PI, timber: async () => { g.cam.frame(helmet, 'full'); g.sfx('slideDown'); await g.flatten(helmet, { act: 'fall', wait: 1.2 }); } });
   });
 });
 

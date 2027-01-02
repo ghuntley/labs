@@ -598,58 +598,132 @@ def alley(s):
     s.vista((1, 1.7, 9), (0, 2, -15)); s.cam((-1, 1.7, -10), (1.5, 1.8, -18))
 
 
+def ringpos(a, r, y=0.0): return (math.sin(a) * r, y, math.cos(a) * r)
+def bulbs(s, a, b, n, cols, e=4):
+    a, b = A(a), A(b)
+    with s.mode(lod=1):
+        for i in range(n): p = a + (b - a) * (i + 0.5) / n; s.ball(Mat('plain', cols[i % len(cols)], e=e, mode='pulse', x=0.5 + 0.1 * (i % 3), z=1.0), *p, 0.07, 6)
+
+
 @world('dome')
 def dome(s):
-    R = s.R; s.sound('crowd', 'tense'); s['open'] = False; s.h = 14; s.density = 4; s.cell = 0.6; s.volcell = 2; s.vol = (-18, 0, -18, 18, 10, 18); s.spp = 96
-    s.mood('tech', fog=('#100e14', 0.012, 0.8), vol=dict(d=0.012, far=60, lights=0.6), rim=['#ff6070', 0.16], grade=dict(bloom=0.07, contrast=1.1, vig=0.45, sat=0.95)); s.xk = 0.85
-    s.add(Mat('cfloor', '#5a5a5e', r=0.4), disc(26, 48), lit='lm')
+    R = s.R; s.sound('crowd', 'tense'); s['open'] = False; s.h = 14; s.density = 4; s.cell = 0.6; s.volcell = 2; s.vol = (-18, 0, -18, 18, 10, 18); s.spp = 96; s.lmmax = 1024
+    s.mood('tech', fog=('#0a0c12', 0.008, 0.8), vol=dict(d=0.009, far=60, amb=0.4, lights=0.7), rim=['#ff7050', 0.18], grade=dict(bloom=0.08, contrast=1.06, vig=0.42, sat=1.0, lift=[0.005, 0.005, 0.007], shadows=[0.9, 0.98, 1.12]))
+    s.xk = 0.9; s.knee = 4; s.maxpts = 10000
+    s.add(Mat('cfloor', '#6a6866', r=0.45), disc(26, 48), lit='lm')
+    # the inflated skin, pillowed between its seams
+    n, m_ = 96, 14; th, ph = np.meshgrid(np.linspace(0, TAU, n + 1), np.linspace(0, PI / 2 - 0.01, m_ + 1))
+    bulge = 1 + 0.025 * np.abs(np.sin(th * 12)) * np.cos(ph * 0.7)
+    P = np.stack([np.cos(th) * np.cos(ph) * 26 * bulge, np.sin(ph) * 18 * bulge, np.sin(th) * np.cos(ph) * 26 * bulge], -1)
+    with s.mode(lmk=0.3): s.add(cloth('#7a7e88', 'weave', sc=3), grid(P, np.stack([th * 26, ph * 22], -1), flip=True), lit='lm')
     prof = [(max(0.01, math.cos(a) * 26), math.sin(a) * 18) for a in np.linspace(0, PI / 2, 13)]
-    with s.mode(lmk=0.3): s.add(cloth('#6a6870', 'weave', sc=3), lathe(prof, 48, inside=True), lit='lm')
-    for i in range(16):
-        a = i * TAU / 16; s.tube(iron('#2a2a30'), [(math.cos(a) * r * 0.99, y * 0.99, math.sin(a) * r * 0.99) for r, y in prof], 0.1, 5, caps=False)
+    for i in range(24):
+        a = i * TAU / 24; s.tube(rubber('#1e2026'), [(math.cos(a) * r * 0.995, y * 0.995, math.sin(a) * r * 0.995) for r, y in prof], 0.08, 4, caps=False)
+    for j in (3, 6, 9): s.torus(rubber('#1e2026'), 0, prof[j][1] * 0.995, 0, prof[j][0] * 0.995, 0.07, 48, 4)
+
     # ring
-    s.cyl(enamel('#1a1a20'), 0, 0, 0, 4.4, 0.9, 48, bev=0.03); s.add(Mat('weave', '#4a4c54', r=0.8, mode='std'), disc(4.3, 48), T(0, 0.92, 0), lit='lm')
-    s.torus(paint('#8a1824', 0.8), 0, 0.925, 0, 2.2, 0.04, 48, 4)
-    s.lathe(glow('#ff3050', 2.5), 0, 0.7, 0, [(4.42, 0), (4.42, 0.08)], 48)
+    s.cyl(enamel('#16161a'), 0, 0, 0, 4.4, 0.9, 48, bev=0.03)
+    d_ = disc(4.3, 48); d_.UV = np.c_[d_.P[:, 0] / 8.6 + 0.5, -d_.P[:, 2] / 8.6 + 0.5]; s.add(art.M('ch_ring', '#c8c8c8'), d_, T(0, 0.92, 0), lit='lm')
+    s.torus(rubber('#202024'), 0, 0.92, 0, 4.35, 0.07, 48, 5)
+    for i in range(16):
+        b0 = i * TAU / 16; m = lathe([(4.42, 0.1), (4.42, 0.82)], 3, b0 + 0.01, b0 + TAU / 16 - 0.01, uvfit=True); u0, v0, u1, v1 = ca.boarduv(i)
+        m.UV = np.c_[u0 + m.UV[:, 0] * (u1 - u0), v0 + m.UV[:, 1] * (v1 - v0)]; s.add(litm('ch_board', 0.7), m)
     for i in range(8):
-        a = i * TAU / 8; s.cyl(chrome(r=0.25), math.cos(a) * 4.3, 0.9, math.sin(a) * 4.3, 0.05, 1.2, 8)
-    for y in (1.4, 1.75, 2.05): s.torus(cloth('#a01828'), 0, y, 0, 4.3, 0.02, 8, 4)
+        a = i * TAU / 8; x, z = math.cos(a) * 4.3, math.sin(a) * 4.3
+        s.cyl(chrome(r=0.25), x, 0.9, z, 0.05, 1.25, 8); s.cyl(leather('#8a1820' if i % 2 else '#1c2c6a'), x, 1.3, z, 0.11, 0.85, 8, bev=0.03)
+    for j, y in enumerate((1.4, 1.75, 2.05)): s.torus(cloth(['#a01828', '#c8c8c8', '#203a90'][j]), 0, y, 0, 4.3, 0.025, 8, 4)
     s.lift(-4, -4, 4, 4, 0.9)
+
     # stands
     a0, a1 = PI * 0.12, PI * 1.88
     for t in range(7):
         r0 = 17 + t * 1.1; y = 0.5 + t * 0.55
         s.lathe(Mat('concrete', '#4a4a50'), 0, 0, 0, [(r0, y - 0.55), (r0, y), (r0 + 1.1, y)], 48, inside=True, a0=a0, a1=a1, angle=30)
+        s.lathe(plastic(['#7a1c20', '#7a1c20', '#20306a'][t % 3], 0.5), 0, 0, 0, [(r0 + 0.75, y), (r0 + 0.75, y + 0.45), (r0 + 1.0, y + 0.45)], 48, inside=True, a0=a0, a1=a1, angle=30)
         n = 28
         for j in range(n):
+            if j % 7 == 3: continue
             b0 = a0 + (a1 - a0) * j / n; b1 = a0 + (a1 - a0) * (j + 1) / n
             m = lathe([(r0 + 0.6, y), (r0 + 0.6, y + 1.1)], 2, b0, b1, inside=True, uvfit=True); m.UV = np.c_[m.UV[:, 0], m.UV[:, 1] * 0.4 + 0.3 * ((t + j) % 3) * 0.9]
             s.add(art.M('crowd', '#c0c0c0', mode='cut'), m)
-    s.railing(steel(), [(math.sin(a) * 16.8, math.cos(a) * 16.8) for a in np.linspace(a0, a1, 30)], 1.1, 0, 2.5)
-    for b in s.L['blocks'][1:]:
-        s.cyl(Mat('concrete', '#606068'), b[0], 0, b[1], 0.55, 17, 16, caps=''); s.lathe(glow('#ffb060', 3), b[0], 3, b[1], [(0.57, 0), (0.57, 0.1)], 16)
-        s.lamp(b[0] * 0.9, 3, b[1] * 0.9, '#ffb060', 4, r=9)
-    for i, x in enumerate((-3, 0, 3)): s.put(['stall', 'stall2', 'stall3'][i], x, 0, -15.8 + abs(x) * 0.15, -x * 0.06, light=1.5); s.steam(x, 1.4, -15.5)
-    # lighting truss
-    s.torus(steel('#505458'), 0, 12, 0, 5.5, 0.15, 32, 6); s.torus(steel('#505458'), 0, 12.6, 0, 5.5, 0.15, 32, 6)
-    for i in range(16):
-        a = i * TAU / 16; s.rod(steel('#505458'), (math.cos(a) * 5.5, 12, math.sin(a) * 5.5), (math.cos(a + 0.2) * 5.5, 12.6, math.sin(a + 0.2) * 5.5), 0.04, 4)
+    # hoardings around the floor
+    nb = 30
+    for j in range(nb):
+        b = a0 + (a1 - a0) * (j + 0.5) / nb; w = 16.8 * (a1 - a0) / nb
+        with s.at(*ringpos(b, 16.8), b + PI):
+            s.box(iron('#202024'), -w / 2, 0, -0.1, w / 2, 1.15, 0, 0); s.panel(litm('ch_board', 0.55), 0, 0.58, 0.01, w - 0.1, 1.05, 0, ca.boarduv(j * 3))
+    # banners hung from the skin
+    for j in range(12):
+        b = a0 + (a1 - a0) * (j + 0.5) / 12
+        with s.at(*ringpos(b, 21), b + PI):
+            s.banner('ch_fight', 0, 10.5, 2.2, 4.4, 0, ['#ffffff', '#8090c0', '#c0a080'][j % 3], e=0.12); s.rod(iron(), (0, 10.5, 0.05), (0, 11.5, -1), 0.03, 4)
+
+    # pillars: steel, collared with posters and lamps
+    for i, b in enumerate(s.L['blocks'][1:]):
+        x, z = b[0], b[1]; s.cyl(steel('#50545a'), x, 0, z, 0.5, 17, 16, caps='')
+        s.cyl(Mat('concrete', '#606068'), x, 0, z, 0.62, 0.5, 16, bev=0.03); s.cyl(Mat('hazard'), x, 0.5, z, 0.52, 0.4, 16, caps='')
+        for y in (3.2, 7, 11): s.cyl(iron(), x, y, z, 0.62, 0.15, 16)
+        for j in range(4):
+            a = j * PI / 2 + i; s.panel(art.M('ch_flyers'), x + math.sin(a) * 0.53, 1.9, z + math.cos(a) * 0.53, 0.7, 1.2, a, (j * 0.2, 0.1, j * 0.2 + 0.35, 0.7))
+        s.lathe(lampglow('#ffb060', 3), x, 3.0, z, [(0.53, 0), (0.53, 0.12)], 16)
+        s.lamp(x * 0.9, 3, z * 0.9, '#ffb060', 12 if i != 1 else 4, r=9)
+        s.ibeam((x, 11, z), (x * 0.55, 12.3, z * 0.55), 0.4)
+    for i, x in enumerate((-3, 0, 3)):
+        s.put(['stall', 'stall2', 'stall3'][i], x, 0, -15.8 + abs(x) * 0.15, -x * 0.06, light=1.8); s.plume(x, 1.6, -15.5, 3, '#ffc090', 0.08)
+    s.lanternrow((-6, 3.6, -15.2), (6, 3.6, -15.2), 9, 0.5, (0, 1, 2), 1.0, 8)
+    for sx in (-1, 1):
+        s.put('ch_crates', sx * 5.2, 0, -15.6, 0.3 * sx); s.put('ch_crates2', sx * 5.8, 0, -15.3, 0.2); s.put('ch_keg', sx * 5.0, 0, -16.3)
+        s.put('vending', *ringpos(PI + sx * 0.45, 16.4), sx * 0.45, light=1.0)
+
+    # lighting rig
+    tm = steel('#505458')
+    for y, r in ((12, 5.5), (12.7, 5.5), (12, 6.2), (12.7, 6.2)): s.torus(tm, 0, y, 0, r, 0.07, 32, 4)
+    for i in range(24):
+        a = i * TAU / 24; s.rod(tm, (math.cos(a) * 5.5, 12, math.sin(a) * 5.5), (math.cos(a + 0.26) * 5.5, 12.7, math.sin(a + 0.26) * 5.5), 0.03, 4, caps=False)
+        if i % 6 == 0: s.rod(iron(), (math.cos(a) * 5.8, 12.7, math.sin(a) * 5.8), (math.cos(a) * 5.8, 17.5, math.sin(a) * 5.8), 0.03, 4)
+    for i in range(12):
+        a = i * TAU / 12; s.put('ch_can', math.cos(a) * 5.85, 12, math.sin(a) * 5.85, -a, 1.6, nocast=True, lit='p')
     for i in range(4):
-        a = i * PI / 2 + 0.78; p = (math.cos(a) * 5.5, 11.8, math.sin(a) * 5.5)
-        s.ball(lampglow('#fff0e0', 8), *p, 0.25, 8); s.key(p, (0, 0.9, 0), '#fff0e0', 22, 45, vol=1.0); s.shaft(p, '#fff0e0', 3, 12.3, 0.05, to=(0, 0.9, 0))
+        a = i * PI / 2 + 0.78; p = (math.cos(a) * 5.8, 11, math.sin(a) * 5.8)
+        s.key(p, (0, 0.9, 0), '#fff0e0', 60, 42, vol=0.5); s.shaft(p, '#fff0e0', 3, 11.5, 0.03, to=(0, 0.9, 0))
     for i in range(8):
-        a = i * 0.785; c = ['#ff4050', '#ffb070', '#4070ff', '#c0d0ff'][i % 4]; p = (math.cos(a) * 15, 9, math.sin(a) * 15)
-        s.lamp(*p, c, 14, r=18, key=False, rad=1); s.ball(lampglow(c, 6), *p, 0.3, 8)
-        if i % 2 == 0: s.shaft(p, c, 2.5, 14, 0.06, to=(math.cos(a + 1) * 6, 0, math.sin(a + 1) * 6), sweep=0.25)
-    s.key((-6, 8, 4), (0, 1, 0), '#ff4050', 14, 50); s.key((6, 8, -4), (0, 1, 0), '#4080ff', 14, 50)
-    with s.at(0, 0, -16.8):
-        s.box(iron(), -4, 4, -0.3, 4, 6.4, 0, 0.02); s.neon("SAMMI'S", '#ff3050', 0, 5.2, 1.6, i=8, f='monoton')
-        for o in (-3.5, 3.5): s.rod(iron(), (o, 0, -0.15), (o, 4, -0.15), 0.1)
-    for a in (-1.2, 1.2):
-        with s.at(math.sin(a) * 16.5, 0, -math.cos(a) * 16.5, -a): s.monitor('media0' if a < 0 else 'game2', 0, 7, 5, 3.5, i=10, d=0.3)
+        a = i * 0.785 + 0.4; c = ['#ff5030', '#ffb070', '#3070ff', '#c0d0ff'][i % 4]; p = (math.cos(a) * 6.2, 11.5, math.sin(a) * 6.2); t = (math.cos(a + 0.5) * 11, 0, math.sin(a + 0.5) * 11)
+        s.key(p, t, c, 120, 40, vol=0.6, key=False)
+        if i % 2 == 0: s.shaft(p, c, 2.2, 13, 0.05, to=t, sweep=0.25)
+        q = (math.cos(a) * 14, 10, math.sin(a) * 14); s.key(q, (math.cos(a) * 21, 2, math.sin(a) * 21), '#ffc890' if i % 2 else '#8098d0', 120, 70, key=False, vol=0.3)
+    s.key((-6, 8, 4), (0, 1, 0), '#ff4050', 30, 50); s.key((6, 8, -4), (0, 1, 0), '#4080ff', 30, 50)
+    s.fill(0, 8, 0, '#6070a0', 25, 30)
+    for i in range(4): a = i * PI / 2; s.key((math.cos(a) * 8, 8, math.sin(a) * 8), (math.cos(a) * 14, 16, math.sin(a) * 14), '#8090c0', 80, 90, key=False, vol=0)
+    for i in range(6): a = i * TAU / 6; s.fill(math.cos(a) * 11, 5, math.sin(a) * 11, '#a09080', 10, 14)
+    with s.at(0, 0, -17.5):
+        s.box(iron(), -4.2, 4.4, -0.3, 4.2, 6.8, 0, 0.02); s.neon("SAMMI'S", '#ff3050', 0, 5.6, 1.6, i=8, f='monoton')
+        bulbs(s, (-4.2, 6.9, 0), (4.2, 6.9, 0), 24, ['#ffb040', '#ff4030']); bulbs(s, (-4.2, 4.3, 0), (4.2, 4.3, 0), 24, ['#ffb040', '#ff4030'])
+        for o in (-3.5, 3.5): s.cb(iron(), o, 0, -0.4, 0.3, 6.8, 0.3, 0)
+    for a in (-1.3, 1.3, -2.4, 2.4):
+        with s.at(math.sin(a) * 19, 0, -math.cos(a) * 19, -a):
+            s.monitor('ch_card' if abs(a) < 2 else 'media0', 0, 8, 6, 4, i=30, d=0.3, e=1.4)
+            for o in (-2, 2): s.rod(iron(), (o, 10, 0.1), (o, 13, 0.1), 0.03, 4)
+    # entrance tunnel
     s.box(lampglow('#ffd8a0', 1.5), -1.5, 0, 25.3, 1.5, 3, 25.4, 0)
-    for _ in range(12): s.fdecal(R.choice(['stain', 'oil', 'dirt']), R.uniform(-12, 12), R.uniform(-12, 12), 2.5, ry=R.uniform(0, 6), a=0.6)
-    s.litter(-12, -12, 12, 12, 60)
+    for sx in (-1, 1):
+        s.box(Mat('concrete', '#4a4a50'), sx * 6.3 - 0.2, 0, 16, sx * 6.3 + 0.2, 4.5, 25, 0)
+        s.led((sx * 6.05, 3.5, 16.5), (sx * 6.05, 3.5, 24), '#ffb060', 3, 0.05)
+    s.lamp(0, 3.5, 19, '#ffc890', 20, r=10, key=False)
+    with s.at(0, 0, 20, PI): s.csign('出口  EXIT', 0, 4.2, 0.8, fg='#ffffff', bg='#108040', e=1.5, f='jp'); s.box(iron(), -6.3, 4.6, -0.1, 6.3, 4.8, 0.1, 0)
+
+    # the floor: painted rings, cable runs, mats, stubs
+    s.add(paint('#8a6a20', 0.7), disc(6.2, 64, 6.05), T(0, 0.006, 0)); s.add(paint('#6a1c20', 0.7), disc(14.6, 64, 14.45), T(0, 0.006, 0))
+    for j in range(16):
+        a = j * TAU / 16; s.flat(art.dec('ch_lines', 0.5, '#c8a030'), *ringpos(a, 5.3)[::2], 0.9, 1.4, a + PI / 2, (0.18, 0.1, 0.48, 0.5))
+    for a in (0.9, 2.6, 4.4):
+        with s.at(0, 0, 0, a):
+            s.box(rubber('#1c1c1e'), -0.25, 0, 4.4, 0.25, 0.04, 16.7, 0.015, skip='y'); s.box(paint('#a08020', 0.6), -0.06, 0.04, 4.4, 0.06, 0.045, 16.7, 0, skip='y')
+    for _ in range(16):
+        a, r = R.uniform(0, TAU), R.uniform(5, 15); s.fdecal(R.choice(['stain', 'oil', 'dirt', 'crack1']), math.sin(a) * r, math.cos(a) * r, R.uniform(2, 4), ry=R.uniform(0, 6), a=0.6)
+    for _ in range(18):
+        a, r = R.uniform(0, TAU), R.uniform(5.5, 15.5); s.fdecal('ch_stubs', math.sin(a) * r, math.cos(a) * r, R.uniform(1.5, 2.5), ry=R.uniform(0, 6), a=0.6, c='#a0a0a0')
+    for x in (-3, 0, 3): s.debris(x, -13.8, 3, 0.8)
+    s.litter(-12, -12, 12, 12, 50, kinds=('paper', 'can'))
     s.probe(0, 3, 8)
     s.vista((8, 3, 13), (0, 4, 0)); s.cam((3, 1.8, 9), (0, 2, 0))
 
@@ -671,38 +745,145 @@ def crane(s, x, z):
         s.ball(Mat('plain', '#ff2010', e=10, mode='pulse', x=0.2, z=1.0), 0, 46.5, 0, 0.5, 8)
 
 
+def freighter(s, x, z, ry, L=120, B=20):
+    """A container ship at anchor, hull along local z."""
+    hull = Mat('hull2', '#3a3e48'); red = paint('#5a1c18', 0.6); wh = paint('#a8a8a4', 0.6)
+    with s.at(x, -1.5, z, ry), s.mode(lmk=0.05):
+        o = [(-B / 2, -L / 2), (B / 2, -L / 2), (B / 2, L / 3), (B / 4, L / 2.2), (0, L / 2), (-B / 4, L / 2.2), (-B / 2, L / 3)]
+        s.slab(red, o, 2.5, -1); s.slab(hull, o, 8, 1.5)
+        s.cb(wh, 0, 9.5, -L / 2 + 12, B * 0.8, 14, 9, 0); s.cb(wh, 0, 21, -L / 2 + 14, B * 1.1, 3, 5, 0); s.cb(paint('#8a3a20'), 0, 23.5, -L / 2 + 8, 5, 7, 5, 0)
+        s.box(lampglow('#ffd8a0', 3), -B * 0.55, 22, -L / 2 + 16.5, B * 0.55, 23, -L / 2 + 16.6, 0)
+        for j in range(3): s.box(lampglow('#ffc890', 1.5), -B * 0.4 - 0.05, 12 + j * 3, -L / 2 + 9, B * 0.4 + 0.05, 12.6 + j * 3, -L / 2 + 15, 0, skip='yY')
+        Q = random.Random(int(x))
+        for j in range(int((L * 0.7) / 13)):
+            for i in range(5):
+                h = Q.randint(1, 4) * 2.6; s.cb(Mat('container', Q.choice(['#7a3a2a', '#2a4a6a', '#3a5a4a', '#8a6a3a', '#5a5a60'])), -B / 2 + 2.5 + i * (B - 5) / 4, 9.5, -L / 2 + 26 + j * 13, (B - 5) / 4 - 0.3, h, 12, 0, skip='y')
+        s.ball(Mat('plain', '#ff2010', e=8, mode='pulse', x=0.3, z=1.0), 0, 32, -L / 2 + 14, 0.6, 6)
+
+
+def warehouse(s, x, z, ry, w=40, d=20, h=9, num='7'):
+    with s.at(x, 0, z, ry):
+        wall = Mat('corr', '#5a6268')
+        with s.mode(lmk=0.15):
+            s.box(wall, -w / 2, 0, -d, w / 2, h, 0, 0, skip='yY')
+            s.ext(Mat('rcorr', '#909090'), [(-w / 2 - 0.5, h), (w / 2 + 0.5, h), (w / 4, h + 3), (-w / 4, h + 3)], d + 1, z=-d - 0.5)
+        s.box(Mat('concrete', '#606064'), -w / 2 - 0.1, 0, -d, w / 2 + 0.1, 1.2, 0.1, 0, skip='y')
+        for i in range(4):
+            o = -w / 2 + (i + 0.5) * w / 4
+            if i == 1:
+                s.panel(winmat('#ffc890', 1.2, 'storage', 1, 0.3), o, 3.2, 0.12, 6, 4.2, 0, (0, 0, 2, 1)); s.wash((o, 3, 1), 6, 4, (0, -0.2, 1), '#ffc890', 30)
+            else: s.quad(Mat('shutter', '#6a7078'), (o - 3, 1.2, 0.05), (6, 0, 0), (0, 4.5, 0))
+            s.box(iron(), o - 3.3, 5.8, 0, o + 3.3, 6.0, 2.0, 0); s.ceil(lampglow('#ffb060', 6), o - 0.5, 1.2, o + 0.5, 1.5, 5.79)
+            s.key((o, 5.6, 1.4), (o, 0, 4), '#ffa860', 14, 100, key=False)
+            s.panel(winmat('#a0c0e0', 0.5, None, 1.0 if i % 2 else 0.0, i * 0.3), o, 7.6, 0.03, 7, 1.2, 0, (0, 0, 5, 1))
+        s.cstencil(num, -w / 2 + 1.6, 7.4, 2.2, '#d8d8d0')
+
+
+def mast(s, x, z, tx, tz, c='#ffa860', i=120):
+    s.cyl(steel('#555a60'), x, 0, z, 0.25, 16, 8, r2=0.14, caps='')
+    with s.at(x, 16, z, facing(x, z, tx, tz)):
+        s.cb(iron(), 0, 0, 0, 3.2, 0.15, 0.8, 0)
+        for j in range(4):
+            with s.at(-1.2 + j * 0.8, 0.4, 0.2, rx=0.6): s.cc(iron(), 0, 0, 0, 0.6, 0.45, 0.25, 0); s.panel(lampglow(c, 10), 0, 0, 0.13, 0.5, 0.36)
+    s.key((x + (tx - x) * 0.05, 15.5, z + (tz - z) * 0.05), (tx, 0, tz), c, i, 70, vol=0.6); s.halo((x, 16.2, z), c, 5, 0.5)
+
+
 @world('port')
 def port(s):
     R = s.R; s.sound('port', 'sad'); s['open'] = True
-    outdoor(s, 3, (-14, 0, -24, 14, 8, 24), 0.8); s.volcell = 2.5
-    s.hdri('dusk2', 1.0, face=(1, 0, -0.4), sat=0.6, ground='#404048'); s.sun((1, 0.25, -0.4), '#ffc8a0', 1.6)
-    s.mood('day', wet=0.7, refl=0, reflK=0.8, fog=('#8c8490', 0.0045, 0.75), skyFog=0.7, env='dawn', facade=[0.22, 0.22, 0.26, 1], grime=0.5, wear=0.8, grade=dict(sat=0.8, bloom=0.06, contrast=1.08), vol=dict(d=0.004))
-    s.floor(Mat('asphalt2', '#c0c0c8', mode='wet'), -30, -50, 12, 50)
-    with s.mode(lmk=0.15): s.floor(Mat('asphalt2', '#c0c0c8', mode='wet'), -120, -120, -30, 120); s.floor(Mat('asphalt2', '#c0c0c8', mode='wet'), -30, 50, 12, 120); s.floor(Mat('asphalt2', '#c0c0c8', mode='wet'), -30, -120, 12, -50)
+    outdoor(s, 3, (-14, 0, -24, 14, 8, 24), 0.8); s.volcell = 2.5; s.lmmax = 1024; s.maxpts = 10000; s.subdiv = 6
+    s.hdri('dusk2', 0.7, show=False, sun=False, tint='#a0b0d8'); s.sun((0.8, 0.3, -0.6), '#ffb080', 3.0)
+    s.skyfx('atmos', top='#3a4454', hor='#b0a098', bot='#30343c', sun='#ffb080', sunK=0.9, dir=[0.8, 0.1, -0.6], k=0.8, p=[0.8, 0.3, 0.06, 0])
+    s.mood('day', wet=0.9, refl=0, reflK=1.0, fog=('#70747e', 0.004, 0.8), skyFog=0, env='dawn', facade=[0.3, 0.3, 0.38, 1], grime=0.5, wear=0.8, rooms=0.8,
+           grade=dict(sat=0.95, bloom=0.08, contrast=1.12, vig=0.4, shadows=[0.88, 0.97, 1.14], highs=[1.08, 1.0, 0.92]), vol=dict(d=0.006, sun=1.0, amb=0.5, lights=0.8))
+    s.meta['look']['fog']['sun'] = 0.8; s.xk = 1.1
+    g = Mat('asphalt2', '#b0b0b8', mode='wet')
+    s.floor(g, -30, -50, 12, 50)
+    with s.mode(lmk=0.15): s.floor(g, -120, -120, -30, 120); s.floor(g, -30, 50, 12, 120); s.floor(g, -30, -120, 12, -50)
     s.box(Mat('concrete', '#606060'), 11.5, -4, -120, 12.1, 0.03, 120, 0)
-    s.sea(12, -700, 700, 700, -1.5, '#141c24', 0.35, 0.5)
+    s.box(Mat('hazard'), 11.6, 0.03, -60, 11.9, 0.035, 60, 0, skip='y')
+    s.sea(12, -700, 700, 700, -1.5, '#101820', 0.35, 0.5)
     s.fence((10.3, -40), (10.3, -19)); s.fence((10.3, -13), (10.3, 40))
+    for z in (-19, -13): s.cb(enamel('#b08a20'), 10.3, 0, z, 0.2, 3.2, 0.2, 0)
+    s.box(iron(), 10.2, 3.2, -19.1, 10.4, 3.4, -12.9, 0)
+    with s.at(10.2, 0, -16, W_): s.csign('PIER 7', 0, 3.75, 0.6, fg='#ffffff', bg='#18406a', e=1.0, i=2, lc_='#80b0ff')
+    with s.at(10.3, 0, 4, W_): s.widesign(7, 0, 1.7, 1.4, 0.02, e=0, d=0.02); s.decal('warn1', -6, 1.6, 0.6, z=0.03)
+
+    # the near containers
     s.put('cont0', -7.75, 0, -7); s.put('cont1', -7.75, 0, 7); s.put('cont3', -7.75, 2.6, 7)
-    for i in range(6):
-        for j in range(8):
-            x = -15 - i * 2.8; z = -45 + j * 13
+    with s.at(-6.53, 0, -7, E_): s.cstencil('MAAS 4471', 0, 1.9, 0.5, '#e0e0d8'); s.decal('tag2', 1.2, 1.0, 2.2, a=0.8); s.decal('ruststain', -1.5, 1.5, 1.5, 2, a=0.7)
+    with s.at(-6.53, 0, 7, E_): s.cstencil('CHIBA LINE', 0, 4.2, 0.6, '#e0e0d8'); s.collage(-1.5, 1.4, 1.6, 1.2, 'ch_flyers'); s.decal('tag6', 1.3, 1.2, 2.0, a=0.8)
+    s.put('worklight', -7.5, 2.6, -5, 1.2, 1.0, light=1.5)
+    s.tarp((-9.1, 5.3, 4.2), (-6.4, 5.3, 4.2), (-6.4, 5.3, 7), (-9.1, 5.3, 7), cloth('#2a4a6a'), -0.1)
+    # stacks
+    for i in range(5):
+        for j in range(7):
+            x = -16 - i * 2.8 - (3 if i > 2 else 0); z = -42 + j * 13.5
+            if (i, j) in ((0, 3), (0, 4), (1, 3)): continue
             for t in range(R.randint(1, 4)): s.put(f'cont{R.randrange(5)}', x, t * 2.6, z, R.choice([0, PI]), far=1, lit='p' if i > 1 else 's')
-    crane(s, 4, -48); crane(s, 4, 34)
-    for z in (-2, 18, -26):
-        s.cyl(steel('#555a60'), -11, 0, z, 0.2, 14, 8, r2=0.12); s.cb(iron(), -11, 14, z, 0.6, 0.5, 2.4, 0.02); s.panel(lampglow('#e0f0ff', 10), -10.69, 14.25, z, 2.2, 0.35, E_)
-        s.key((-10.5, 14, z), (0, 0, z), '#d0e0ff', 150, 90, vol=0.5)
+    for j in range(4):
+        for t in range(R.randint(1, 3)): s.put(f'cont{R.randrange(5)}', -8 + j * 2.7, t * 2.6, -27 - (j % 2), 0, far=1)
+        for t in range(R.randint(1, 2)): s.put(f'cont{R.randrange(5)}', -8 + j * 2.7, t * 2.6, 28, PI, far=1)
+    # a rubber-tyred gantry straddling the stacks
+    gm = enamel('#2a5a8a')
+    with s.at(-21.5, 0, -14), s.mode(lmk=0.2):
+        for sx in (-1, 1):
+            for sz in (-1, 1): s.cb(gm, sx * 8, 1, sz * 3, 0.7, 17, 0.7, 0); s.cyl(rubber(), sx * 8 - 0.3, 0.8, sz * 3, 0.8, 0.6, 12, axis='x')
+            s.cb(gm, sx * 8, 1.2, 0, 0.8, 0.8, 8, 0)
+        for sz in (-1, 1): s.cb(gm, 0, 18, sz * 3, 17, 1.4, 0.9, 0)
+        s.cb(enamel('#c8c8c0'), 2, 19.4, 0, 4, 2, 7, 0); s.cb(enamel('#c8a020'), 2, 14, 0, 2.4, 0.4, 6, 0)
+        for o in (-2, 2): s.rod(iron(), (2, 18, o), (2, 14.4, o), 0.04, 4)
+    warehouse(s, -8, -62, 0, 36, 20, 9, '7'); warehouse(s, -40, 10, E_, 50, 20, 10, '12')
+    crane(s, 4, -48); crane(s, 4, 38)
+    for x in (-1, 9):
+        for z0, z1 in ((-70, -40), (30, 70)): s.box(steel('#606468'), x - 0.06, 0, z0, x + 0.06, 0.03, z1, 0, skip='y')
+    freighter(s, 24, -80, 0.0, 80, 18); freighter(s, 160, -160, 1.2, 140, 24); freighter(s, 30, 110, PI, 100, 20)
+    mast(s, -12, -2, 0, -2); mast(s, -12, 20, 0, 12, '#d0e0ff', 90); mast(s, 6, -24, 4, -14); mast(s, -30, -30, -20, -20, '#ffa860', 120)
+
+    # quay edge
     for z in range(-40, 41, 10):
         if abs(z + 16) > 4: s.put('bollard', 11.2, 0, z, 0, 1.4)
+        s.put('ch_fender', 12.3, -0.9, z + 4, E_, 1.2, lod=1)
+    for z in (-22, -10, 5): s.put('ch_bitt', 11.1, 0, z, PI / 2)
     s.box(Mat('rplanks'), 12, -0.25, -18, 23, 0, -14, 0.01)
     for x in range(13, 24, 3):
         for z in (-18, -14): s.cyl(wood('#3a2c20'), x, -4, z, 0.15, 4.8, 8)
+        s.ball(lampglow('#ffc080', 6), x, 0.9, -14, 0.1, 6)
+    s.railing(steel(), [(12.5, -18), (22, -18)], 1.0, 0, 3); s.lamp(17, 2.5, -15, '#ffb070', 6, r=10)
+    s.cable(Mat('hessian', '#a09070'), (22, 0.7, -14), (27, 0, -12), 0.6, 0.04); s.cable(Mat('hessian', '#a09070'), (22, 0.7, -18), (27, 0, -20), 0.6, 0.04)
     s.put('hover', 30, -2.0, -16, 0.2, 1.1, anim=dict(bob=0.08, f=1.0))
-    for _ in range(40): s.add(Mat('foam', '#d8d8d8'), rbox(R.uniform(0.2, 0.8), 0.15, R.uniform(0.2, 0.6)), xf(R.uniform(14, 70), -1.5, R.uniform(-60, 60), R.uniform(0, 6)))
+    s.key((24, 6, -16), (30, 1, -16), '#c0d8ff', 25, 80, key=False); s.halo((30, 4.5, -16), '#ff3020', 1.5, 1.0, blink=3)
+    for _ in range(40): s.add(Mat('foam', '#c8c8c8'), rbox(R.uniform(0.2, 0.8), 0.15, R.uniform(0.2, 0.6)), xf(R.uniform(14, 70), -1.5, R.uniform(-60, 60), R.uniform(0, 6)))
+    for _ in range(6): s.smoke(R.uniform(30, 90), 2, R.uniform(-80, 40), 50, 8, '#8090b0', 0.05, R.uniform(0, 3))
     for i in range(8): s.put('gull', 25, 10 + i, -10, 0, 1.3, anim=dict(orbit=[25, -10, 10 + i * 2, 0.3], ph=i * 0.8, bob=1.0, bank=0.3), nocast=True, lit='p')
     s.put('buoy', 45, -2, 10); s.put('buoy', 60, -2, -50)
-    s.scatter(['barrel', 'barrel2', 'pallet', 'cone', 'cargo4'], -12, -20, -10, 20, 8, lod=0)
-    for z in (-12, 0, 12): s.fdecal('oil', R.uniform(-5, 5), z, 3, ry=z)
-    for z in range(-40, 40, 6): s.box(paint('#c8a020', 0.7), 8.8, 0, z, 9.0, 0.005, z + 3, 0)
-    s.arcology(-320, -150, 1.3, e=0.8, on=0.25); s.arcology(-280, 130, 1.0, e=0.8, on=0.25); s.skyline(-150, 0, 60, 220, 30, a0=1.8, a1=4.4, on=0.25, e=0.9, dress=True, roof=Mat('plain', '#2a2a30', e=1.0, mode='back'))
+
+    # yard clutter outside the walkable apron
+    s.scatter(['barrel', 'barrel2', 'pallet', 'cone', 'cargo4'], -13, -20, -10.8, 20, 10, lod=0)
+    s.put('ch_spool', -12, 0, 8, 0.4); s.put('ch_spool', -12.5, 0, -12, 1.3, 0.8); s.put('generator', -11.5, 0, 2, 0.5); s.put('handtruck', -11, 0, -6, 1.0)
+    for x in (-8, -5.4, 3, 5.6, 8.2): s.put('ch_barrier', x, 0, -21.2, R.uniform(-0.05, 0.05))
+    for x in (-6, -3.4, 2, 4.6): s.put('ch_barrier', x, 0, 21.2)
+    s.put('sedan', 0, 0, -24, 1.4, light=0); s.put('mcrate', 5, 0, -22.5, 0.2); s.put('ch_coil', 7, 0, -22, 0, 2)
+    # guard hut by the gate
+    with s.at(8.5, 0, -25):
+        s.cb(enamel('#8a9098'), 0, 0, 0, 2.6, 2.7, 2.2, 0.03); s.cb(iron(), 0, 2.7, 0, 3.2, 0.15, 2.8, 0)
+        s.window(0, 1.7, 1.8, 1.0, '#ffd8a0', 1.5, 'office', z=1.1, light=4)
+        with s.at(-1.3, 0, 0, W_): s.window(0, 1.7, 1.4, 1.0, '#ffd8a0', 1.5, 'office', light=3)
+    for (x, z) in ((-6.2, -3.6), (-6.2, 3.6), (9.6, -12.5)): s.put('cone', x, 0, z, lod=1)
+
+    # markings
+    yel = art.dec('ch_lines', 0.8, '#d0a020'); wht = art.dec('ch_lines', 0.55, '#c8c8c0')
+    for z in range(-40, 40, 8): s.flat(yel, 8.9, z, 0.2, 8, 0, (0.04, 0, 0.12, 1)); s.flat(wht, -5.5, z, 0.2, 5, 0, (0.04, 0, 0.12, 1))
+    for z in (-7, 7):
+        for o in (-3.6, 3.6): s.flat(yel, -7.75, z + o, 0.2, 3.4, PI / 2, (0.04, 0, 0.12, 1))
+    for i in range(4): s.flat(yel, 7.5, -18.2 + i * 1.5, 2.0, 1.5, 0, (0.18, 0.2, 0.48, 0.45))
+    for i, (x, z) in enumerate(((-3.5, -7), (-3.5, 7), (2, -10), (3, 10))): s.flat(wht, x, z, 2.4, 1.2, 0, art.sub(i * 2 + 1, 2, 4, 0.0))
+    s.flat(art.dec('ch_road', 0.4), 1.5, 0, 1.4, 2.6, 0, (0.55, 0.5, 0.95, 1))
+    for _ in range(6): s.fdecal('ch_tyre', R.uniform(-4, 7), R.uniform(-18, 18), 2.6, 12, ry=R.uniform(-0.3, 0.3), a=0.7)
+    for _ in range(14): s.fdecal(R.choice(['oil', 'crack0', 'crack1', 'patch0', 'stain']), R.uniform(-9, 9), R.uniform(-20, 20), R.uniform(2, 4), ry=R.uniform(0, 6), a=0.7)
+    for z in (-12, 0, 12): s.flat(art.M('ch_drain', '#808080'), 6, z, 2.4, 0.5, PI / 2)
+    s.fdecal('manhole2', -1, -4, 1.0); s.plume(-1, 0, -4, 3, '#c0c8d8', 0.06)
+    s.arcology(-320, -150, 1.3, e=1.0, on=0.3); s.arcology(-280, 130, 1.0, e=1.0, on=0.3); s.arcology(-120, -380, 1.1, e=1.0, on=0.3)
+    s.skyline(-150, 0, 60, 220, 30, a0=1.8, a1=4.4, on=0.3, e=1.1, dress=True, roof=Mat('plain', '#2a2a30', e=1.0, mode='back'))
     s.probe(0, 2, 0)
     s.vista((-4, 2.5, 14), (15, 3, -16)); s.cam((2, 1.8, 5), (-10, 3, -10))

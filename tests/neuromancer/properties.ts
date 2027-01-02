@@ -48,3 +48,5 @@ export const world_textures_fit_the_tier = playing(u => u.tex >= 0 && u.tex <= (
 export const people_and_craft_are_present = playing(u => u.loading || (u.world.startsWith('run:') ? u.cast >= 0 && u.cast <= 8 : u.cast >= 1));
 // Every conversation shot so far kept the speaker's face in frame and lit.
 export const speaker_stays_framed_and_lit = playing(u => u.shot === 0 || u.shot === 1);
+// The follow camera has kept the player in frame while they walk.
+export const follow_camera_keeps_the_player_in_frame = playing(u => u.follow === 0 || u.follow === 1);

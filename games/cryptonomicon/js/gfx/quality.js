@@ -7,11 +7,11 @@ export const QUALITY = {
     pom: 3, refine: 0, pomShade: 0, pomM: 8, bevel: 0, clutter: 0.3, detail: 0 },
   low: { scale: 0.8, maxPx: 0.8e6, shadow: 1024, lights: 3, post: true, bloom: 3, ao: 6, contact: 4, gi: 0, vol: 6, dof: 6, tex: 256, foliage: 0.55, parts: 0.5, msaa: 0, aniso: 2,
     pom: 8, refine: 2, pomShade: 0, pomM: 12, bevel: 300, clutter: 0.5, detail: 1 },
-  medium: { scale: 1, maxPx: 1.5e6, shadow: 2048, lights: 5, post: true, bloom: 4, ao: 8, contact: 8, gi: 6, vol: 12, dof: 12, tex: 512, foliage: 0.8, parts: 0.8, msaa: 2, taa: 1, aniso: 4,
+  medium: { scale: 1, maxPx: 1.5e6, shadow: 2048, lights: 5, post: true, bloom: 4, ao: 8, contact: 8, gi: 6, vol: 12, dof: 12, tex: 512, foliage: 0.8, parts: 0.8, msaa: 2, taa: 1, keyShadow: 1024, probe: 1, aniso: 4,
     pom: 16, refine: 3, pomShade: 4, pomM: 24, bevel: 1200, clutter: 0.8, detail: 2 },
-  high: { scale: 1.5, maxPx: 2.4e6, shadow: 2048, lights: 6, post: true, bloom: 5, ao: 12, contact: 12, gi: 8, vol: 20, dof: 16, rays: 16, tex: 1024, foliage: 1, parts: 1, msaa: 4, taa: 1, aniso: 8,
+  high: { scale: 1.5, maxPx: 2.4e6, shadow: 2048, lights: 6, post: true, bloom: 5, ao: 12, contact: 12, gi: 8, vol: 20, dof: 16, rays: 16, tex: 1024, foliage: 1, parts: 1, msaa: 4, taa: 1, keyShadow: 1024, probe: 1, aniso: 8,
     pom: 24, refine: 4, pomShade: 6, pomM: 34, bevel: 2500, clutter: 1, detail: 2, fine: 1 },
-  ultra: { scale: 2, maxPx: 4.2e6, shadow: 4096, lights: 8, post: true, bloom: 6, ao: 16, contact: 16, gi: 12, vol: 32, dof: 24, rays: 24, tex: 1024, foliage: 1.3, parts: 1.3, msaa: 4, taa: 1, aniso: 16,
+  ultra: { scale: 2, maxPx: 4.2e6, shadow: 4096, lights: 8, post: true, bloom: 6, ao: 16, contact: 16, gi: 12, vol: 32, dof: 24, rays: 24, tex: 1024, foliage: 1.3, parts: 1.3, msaa: 4, taa: 1, keyShadow: 2048, probe: 1, aniso: 16,
     pom: 40, refine: 5, pomShade: 10, pomM: 50, bevel: 4000, clutter: 1.3, detail: 2, fine: 1 },
 };
 export const TIERS = Object.keys(QUALITY);

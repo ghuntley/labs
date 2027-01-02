@@ -27,12 +27,12 @@ void RE_Direct_Surface(const in IncidentLight directLight, const in vec3 geometr
     vec3 soft = saturate((vec3(nl) + w) / (1. + w));
     soft *= soft * (3. - 2. * soft) * .5 + soft * .5;
     vec3 extra = max(soft - hard, 0.) * gScatter;
-    reflectedLight.directDiffuse += raw * mix(.5, 1., gMicro) * extra * material.diffuseColor * RECIPROCAL_PI;
+    reflectedLight.directDiffuse += raw * mix(.5, 1., gMicro) * extra * material.diffuseContribution * RECIPROCAL_PI;
   }
   if (gThrough > 0.) {
     vec3 H = normalize(L.direction + geometryNormal * .35);
     float back = pow(saturate(dot(geometryViewDir, -H)), 4.) + .25 * saturate(-dot(geometryNormal, L.direction));
-    reflectedLight.directDiffuse += raw * back * gThrough * gScatter * material.diffuseColor * RECIPROCAL_PI;
+    reflectedLight.directDiffuse += raw * back * gThrough * gScatter * material.diffuseContribution * RECIPROCAL_PI;
   }
   #endif
 }

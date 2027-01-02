@@ -18,6 +18,16 @@ export const T = {
   fogK: 0.7, fogIndoorK: 0.5, sharpenK: 0.12, meterK: 0.45, meterStops: 0.8, meterPerS: 1.5,
   dofPlayK: 0.35, dofTalkK: 0.8, dofPerS: 4, dofCombatK: 0.15,
 
+  // light
+  fieldFloorK: 0.25, fieldIndoorK: 0.9, fieldContrast: 1.25, fieldOutdoorMinK: 0.3, fieldMixK: 0.9,
+  lampDownK: 1, lampGainK: 0.7, lampReachK: 0.2, lampShadowK: 0.85, keyShadowK: 0.8, probeK: 1.5,
+
+  // rooms
+
+  // land
+
+  // cast
+
   // faces
   lipLeadS: 0.04, lipGain: 1.0, exprGain: 1, moodHoldS: 2.5, blinkS: 0.16, blinkGapS: 1.6, faceRangeM: 14, faceKeyK: 1,
 
@@ -60,4 +70,4 @@ export const T = {
 
 // Switches for individual feel patterns.
 export const FEEL = { buffer: true, mercy: true, lastStand: true, graceShots: true, tokens: true, aimAssist: true, magnet: true, hitStop: true, slowMo: true, regen: true, adaptive: true,
-  relief: true, bevel: true, weather: true, decals: true, clutter: true, bounce: true, rim: true, sss: true, contact: true, volumetric: true, dof: true, taa: true, meter: true };
+  relief: true, bevel: true, weather: true, decals: true, clutter: true, bounce: true, rim: true, sss: true, contact: true, volumetric: true, dof: true, taa: true, meter: true, field: true, keyShadow: true, probe: true };

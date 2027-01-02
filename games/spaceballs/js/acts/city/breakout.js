@@ -14,7 +14,7 @@ const ambush = scene('ambush', 'Nobody move!', 57, [3654, 3690], 'innerhall', as
   halt(all);
   const guard = g.spawn('guard', 'trooper:undies', [1, 0, 8, Math.PI], { held: 'rifle', pose: 'aim' }), guard2 = g.spawn('guard2', 'trooper2:undies', [-1.2, 0, 8.5, Math.PI], { held: 'rifle', pose: 'aim' });
   all.forEach((a, i) => a.place([[0.6, -7], [-0.8, -7.6], [1.6, -9], [-1.8, -9.2]][i]));
-  await g.chat('ambush', { upto: 3, turn: false });
+  await g.chat('ambush', { upto: 3, turn: false, host: starr });
   g.cam.shot({ pos: [2.2, 1.9, -10], at: [0, 1.3, 8], fov: 45 });
   await g.act('Open fire!', null, { kind: 'tap', quiet: false });
   await g.cut(async () => {
@@ -26,8 +26,9 @@ const ambush = scene('ambush', 'Nobody move!', 57, [3654, 3690], 'innerhall', as
       await g.wait(1);
       for (const k of ['west', 'east']) await g.bolt(g.by(k, 0, 0, 0, 1.5), [g.rand.range(-2, 2), 1, -9], { color: 0xff3020 });
     } });
-    shelter(g, P); barf.place([-2.5, 0, -7.5, 0]);
-    await g.talk('pinned', { turn: false });
+    shelter(g, P); vespa.place([-0.9, 0, -10.4, 0.3]); dot.place([0.5, 0, -10.8, -0.3]); barf.place([-1.9, 0, -9.2, 0.6]); starr.place([1.4, 0, -8.6, -0.3]);
+    await g.talk('pinned', { turn: false, house: 0 });
+    shelter(g, P);
   });
   g.merch('m', [-8.5, 0, -9], 'Spaceballs: the prison soap');
   await g.play('shoot', { ...FOES, text: 'Hold off the prison guards', waves: [wave(g, 1, 2, 5), wave(g, 3, 4, 6, 5)], allies: [barf], barks: { kill: 'fightBarks' }, soft: true });
@@ -42,6 +43,7 @@ const pipe = scene('pipe', 'Return to sender', 57, [3690, 3712], 'innerhall', as
   barf.hold(null);
   g.take(barf);
   await g.use('pipes', 'Grab the plumbing', { text: 'Barf has a notion. Get to the pipes!', r: 2.2 });
+  barf.place('pipes'); barf.face(1.57, true);
   await g.chat('empty', { after: 3 });
   g.cam.frame(barf, 'medium', { angle: 1.2 }); barf.pose('pull');
   await g.play('mash', { text: 'Wrench the pipes off the wall', label: 'Heave', goalLabel: 'Plumbing', need: 12, sfx: 'clang', onPress: () => { g.fx('steam', { at: [9.8, 1.2, -6], scale: 0.6 }); g.shake(0.1); } });
@@ -51,7 +53,7 @@ const pipe = scene('pipe', 'Return to sender', 57, [3690, 3712], 'innerhall', as
   starr.place([2.5, 0, -9, 0]);
   g.bark('pipe.1', { force: true });
   await g.play('shoot', { text: 'Send their fire straight back', cast: 'trooper:black', reflect: true, foes: wave(g, 5, 6, 1, 2, 3), barks: { reflect: 'pipe' }, soft: true });
-  await g.chat('piped', { more: async () => { g.cam.shot('est'); g.sfx('alarm'); for (let i = 0; i < 4; i++) { const a = g.spawn('more' + i, 'trooper:black', [i % 2 ? 13 : -13, (i >> 1) * 1.5], { held: 'rifle', extra: true }); a.run([i % 2 ? 7 : -7, i - 2]); } for (let i = 0; i < 4; i++) await g.bolt([i % 2 ? 12 : -12, 1.4, 0], [g.rand.range(-3, 3), 1, -4], { color: 0xff3020, wait: 0.15 }); } });
+  await g.chat('piped', { host: barf, more: async () => { g.cam.shot('est'); g.sfx('alarm'); for (let i = 0; i < 4; i++) { const a = g.spawn('more' + i, 'trooper:black', [i % 2 ? 13 : -13, (i >> 1) * 1.5], { held: 'rifle', extra: true }); a.run([i % 2 ? 7 : -7, i - 2]); } for (let i = 0; i < 4; i++) await g.bolt([i % 2 ? 12 : -12, 1.4, 0], [g.rand.range(-3, 3), 1, -4], { color: 0xff3020, wait: 0.15 }); } });
 });
 
 const dive = scene('dive', 'Everybody dive!', 57, [3712, 3728], 'innerhall', async g => {
@@ -80,18 +82,19 @@ const doubles = scene('doubles', 'The stunt doubles', 58, [3728, 3773], 'guardro
   const G = g.crowd('trooper:black', 'g', { held: 'rifle', pose: 'aim', face: 'mid' });
   const guard = g.spawn('guard', 'trooper:black', [2, 0, 2.5], { held: 'rifle', pose: 'aim', face: D[1] });
   const captain = g.spawn('captain', 'captain', 'door', { visible: false });
-  const behind = () => { g.cam.shot({ pos: [0.8, 2.1, -5.5], at: [0, 1.3, 2], fov: 55 }); g.cam.s.auto = true; };
+  const behind = () => { g.cam.shot({ pos: [0.6, 2.0, -5.2], at: [0.3, 1.3, 2], fov: 48 }); g.cam.s.auto = true; };
   await g.cut(async () => {
     behind();
     await g.talk('doubles', { upto: 2, turn: false, cover: a => { if (a === captain) return false; behind(); return true; },
-      each: async L => { if (L.id === 'doubles.1') D.forEach(a => { a.pose('handsUp'); }); if (L.id === 'doubles.2') { await g.door('door', 1); captain.show(); await captain.go('captain', { speed: 2 }); } } });
+      each: async L => { if (L.id === 'doubles.1') D.forEach(a => { a.pose('handsUp'); }); if (L.id === 'doubles.2') { await g.door('door', 1); captain.show(); await captain.go([0, 0, 2.2, Math.PI], { speed: 2 }); } } });
   });
   g.possess(captain, { control: 'none' }); g.cam.frame(captain, 'medium');
   await g.act('Savor the victory', () => captain.do('laugh'));
-  await g.chat('doubles', { after: 2, turn: false, cues: { turn: async () => {
+  await g.chat('doubles', { after: 2, cues: { turn: async () => {
     g.music('none'); g.sfx('scratch'); D.forEach(a => { a.face(0); a.pose('idle'); });
-    captain.place([1.8, 0, 3.6]); captain.face(D[1], true); g.cam.shot('lineup'); await g.wait(1.6);
+    captain.place([0.6, 0, 2.6]); captain.face(D[1], true); g.cam.shot('lineup'); await g.wait(1.6);
     g.cam.frame(D[3], 'close', { angle: 0.2 }); D[3].do('shrug'); g.fx('smoke', { at: D[3].eye, scale: 0.3 }); await g.wait(1);
+    guard.place([2.1, 0, 2.4]); guard.pose('idle'); g.pair(captain, guard, true);
   } }, each: L => { if (L.id === 'doubles.5') { captain.do('tantrum'); G.forEach((a, i) => { a.pose('idle'); a.run([i % 2 ? 1 : -1, 5.5]).then(() => a.remove()); }); } } });
 });
 
