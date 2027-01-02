@@ -64,6 +64,7 @@ def flatten(c, k=0.5):
 
 # name: (scan, size, options)
 #   rel: relief for parallax mapping. dict(flat, gamma, lo, hi, src='n' to integrate the normals, mix, size, gain)
+#   groove, face: joints cut down from faces near the top. src='d' finds them in the displacement, src='mortar' in the colour.
 #   gain: normal strength. seams: (cols, rows, bond, width, depth) cut into the surface; soft_seams scales how dark they read.
 SET = {
     'board': ('wood_planks_grey', 1024, dict(sat=0.7, mean=0.42, tint='#a8a48a', con=1.25, grime=0.35, streak=0.25, rough=0.85, gain=1.6, rel=dict(groove=.03, face=.3, size=768, budget=180))),
@@ -74,7 +75,7 @@ SET = {
     'plaster': ('worn_plaster_wall', 1024, dict(sat=0.55, mean=0.55, tint='#b4b49a', con=1.3, grime=0.45, streak=0.4, flat=0.3, gain=2.2, rel=dict(src='n', flat=.05, gamma=.8, budget=80))),
     'paint': ('worn_plaster_wall', 512, dict(sat=0.3, mean=0.62, tint='#b8b8a0', con=0.28, grime=0.18, streak=0.1, flat=0.9, bump=0.3, gain=1.0)),
     'peel': ('damaged_plaster', 768, dict(sat=0.5, mean=0.52, tint='#b0ac94', con=1.1, grime=0.35, streak=0.3, gain=1.3, rel=dict(flat=.1, lo=2, hi=90, mix=.3, budget=120))),
-    'brick': ('brick_wall_02', 1024, dict(sat=0.75, mean=0.4, con=1.1, grime=0.35, streak=0.3, flat=0.5, gain=1.4, rel=dict(src='ao', mix=.3, lo=4, hi=75, size=768, budget=260))),
+    'brick': ('brick_wall_02', 1024, dict(sat=0.75, mean=0.4, con=1.1, grime=0.35, streak=0.3, flat=0.5, gain=1.4, rel=dict(groove=.03, face=.35, src='mortar', size=768, budget=260))),
     'brick2': ('yellow_brick', 768, dict(sat=0.6, mean=0.52, tint='#b8ac90', con=1.1, grime=0.35, streak=0.3, flat=0.5, gain=1.3, rel=dict(groove=.03, face=.4, src='d', budget=150))),
     'asphalt': ('asphalt_02', 768, dict(sat=0.5, mean=0.24, con=1.3, grime=0.3, flat=0.6, rough=(0.5, 0.9), gain=1.3, rel=dict(flat=.04, mix=.5, budget=100))),
     'pave': ('concrete_pavement', 768, dict(sat=0.5, mean=0.4, tint='#a8aa9e', con=1.2, grime=0.25, flat=0.9, gain=1.5, rel=dict(groove=.04, face=.35, src='d', budget=130))),
@@ -90,7 +91,7 @@ SET = {
     'gravel': ('bicolour_gravel', 512, dict(sat=0.4, mean=0.35, con=1.3, grime=0.3, gain=1.4, rel=dict(flat=.03, mix=.5, budget=110))),
     'slab': ('large_floor_tiles_02', 512, dict(sat=0.4, mean=0.45, tint='#a4a89c', con=1.3, grime=0.4, flat=0.5, rough=(0.35, 0.8), gain=3, rel=dict(groove=.04, face=.15, ghi=98.5, budget=60))),
     'block': ('concrete_block_wall', 768, dict(sat=0.4, mean=0.45, con=1.1, grime=0.4, streak=0.3, flat=0.5, gain=1.2, rel=dict(groove=.05, face=.4, src='d', budget=120))),
-    'cobble': ('square_cobblestone', 768, dict(sat=0.4, mean=0.36, tint='#a8aa9e', con=1.3, grime=0.3, flat=0.8, rough=(0.55, 0.95), gain=1.2, rel=dict(flat=.015, mix=.5, lo=3, hi=85, gamma=.7, budget=150))),
+    'cobble': ('square_cobblestone', 768, dict(sat=0.4, mean=0.36, tint='#a8aa9e', con=1.3, grime=0.3, flat=0.8, rough=(0.55, 0.95), gain=1.2, rel=dict(groove=.025, face=.3, src='d', ghi=98, soft=1.5, budget=150))),
     'ashlar': ('concrete_wall_008', 768, dict(sat=0.4, mean=0.52, tint='#aeaa9c', con=1.6, grime=0.3, streak=0.25, flat=0.6, gain=2.0, seams=(3, 6, .5, .0045, 1.0), rel=dict(flat=.06, mix=.5, amt=.3, budget=90))),
     'bark': ('tree_bark_03', 512, dict(sat=0.5, mean=0.3, con=1.2, grime=0.2, gain=1.2, rel=dict(flat=.08, mix=.3, budget=80, size=384))),
 }
@@ -104,6 +105,18 @@ def joints(n, cols, rows, bond, width, seed=0):
     fx, fy = xx % 1, (y * rows) % 1
     e = np.minimum(np.minimum(fx, 1 - fx) / cols, np.minimum(fy, 1 - fy) / rows) + wob
     return 1 - sstep(width * .3, width * 1.6, e), rng(seed).random((rows, cols))[row, col].astype(np.float32), fx, fy
+
+
+def mortar(c, h, soft=1.0):
+    """Joints of coursed brick whose mortar lies nearly flush, 1 in a joint. Mortar is pale and grey; bed joints
+    run across the whole tile and head joints stand upright within a course, which keeps stains out."""
+    n = c.shape[0]; u = n / 1024; z = lambda v: (v - v.mean()) / (v.std() + 1e-9)
+    s = blur(z(lum(c)) * .7 - z(c[..., 0] - c[..., 2]) * .6 - z(level(h, flat=.02)) * .5, 2 * u)
+    bed = sstep(.5, 1.2, z(s.mean(1)))[:, None] * (.5 + .5 * sstep(-1, .5, s))
+    v = ndimage.uniform_filter1d(s, int(25 * u), axis=0, mode='wrap')
+    head = sstep(.4, 1.2, v - blur(v, 40 * u))
+    m = blur(np.clip(np.maximum(bed, head) * .75 + sstep(0, 1.2, s) * .35, 0, 1), 2.5 * soft * u)
+    return np.clip(m / np.percentile(m, 97), 0, 1).astype(np.float32)
 
 
 def build(name):
@@ -151,7 +164,7 @@ def build(name):
         if 'groove' in rel:
             # jointed surfaces: faces near the top, joints cut down
             base = tile(depth(f['d'], n)) if rel.get('src') == 'd' else raw_n
-            g = grooves(base, rel['groove'] * n, rel.get('ghi', 97), soft=rel.get('soft', 1.0) * n / 512)
+            g = mortar(raw, base, rel.get('soft', 1.0)) if src == 'mortar' else grooves(base, rel['groove'] * n, rel.get('ghi', 97), soft=rel.get('soft', 1.0) * n / 512)
             face = rel.get('face', .35); h = 1 - face * (1 - level(raw_n, flat=.02)) * (1 - g) - g
             h = np.clip(h, 0, 1); xy = xy + slope(blur(g, n / 400) * -1, 1.5 * n / 512)
         elif src == 'ao': h = level(L('o')[..., 0], kw['lo'], kw['hi']) * (1 - mx) + hn * mx
