@@ -158,7 +158,7 @@ def image(name, a, data=False, alpha=False):
     """A Blender image from an (h, w, c) array with row 0 at the bottom."""
     if a.ndim == 2: a = np.dstack([a, a, a])
     if a.shape[2] == 3: a = np.dstack([a, np.ones(a.shape[:2], np.float32)])
-    im = bpy.data.images.new(name, a.shape[1], a.shape[0], alpha=alpha)
+    im = bpy.data.images.new(name, a.shape[1], a.shape[0], alpha=bool(alpha))
     if data: im.colorspace_settings.name = 'Non-Color'
     im.pixels.foreach_set(np.clip(a, 0, 1).astype(np.float32).ravel())
     p = f'{TMP}/{name}.png'; im.filepath_raw = p; im.file_format = 'PNG'; im.save()
@@ -233,7 +233,7 @@ def scan(name, src, tris=None, tex=512, only=None, skip=None, grade=None, kind=N
     for i, slot in enumerate(o.material_slots):
         m = slot.material
         if not m: continue
-        key = f'{src}_{m.name}_{tex}_{name if grade else ""}'
+        key = f'{src}_{m.name.split(".")[0]}_{tex}_{json.dumps(grade) if grade else ""}'
         done = bpy.data.materials.get('S_' + key)
         if not done:
             done = m.copy(); done.name = 'S_' + key; nt = done.node_tree
@@ -619,3 +619,45 @@ def _finish():
         if o.get('vc'):
             for m in mats:
                 if m and not m.name.startswith('srf_'): m['vc'] = 1
+
+
+# ------------------------------------------------------------------ plants from cut-out cards
+def cell(i, cols, rows, e=.004):
+    """UV rectangle (v up) of cell i, counted from the top left."""
+    c, r = i % cols, i // cols
+    return (c / cols + e, 1 - (r + 1) / rows + e, (c + 1) / cols - e, 1 - r / rows - e)
+
+
+def card(m, mat, uv, base, up, side, w, h, bend=0.0, n=1, anchor=.5, flip=False):
+    """A card rising from `base` along `up`, `w` wide along `side`. anchor .5 centres it on base."""
+    base, up, side = Vector(base), Vector(up).normalized(), Vector(side).normalized(); nrm = side.cross(up).normalized()
+    u0, v0, u1, v1 = uv
+    if flip: u0, u1 = u1, u0
+    def f(u, v): return base + side * ((u - anchor) * w) + up * (v * h) + nrm * (bend * h * (v * v) + abs(u - .5) * bend * w * -.3)
+    m.sheet(mat, 2 if bend else 1, n, f, (u0, v0, u1, v1), smooth=True)
+
+
+def crown(o, centre, radii=(1, 1, 1), k=.85, lift=.25, dark=.55, only=None):
+    """Shade foliage cards as one soft mass: normals point out of an ellipsoid and the inside is darker."""
+    c = np.array(centre, np.float32); R = np.array(radii, np.float32)
+    me = o.data; n = len(me.vertices); mask = np.ones(n, bool)
+    if only is not None:
+        mask[:] = False; ids = [i for i, s in enumerate(o.material_slots) if s.material in only]
+        for p in me.polygons:
+            if p.material_index in ids: mask[list(p.vertices)] = True
+    def nf(co, no):
+        d = (co - c) / R; d /= np.maximum(np.linalg.norm(d, axis=1, keepdims=True), 1e-4); d[:, 1] += lift
+        r = no * (1 - k) + d * k; return np.where(mask[:, None], r, no)
+    normals(o, nf)
+    co = np.empty(n * 3, np.float32); me.vertices.foreach_get('co', co); co = co.reshape(-1, 3); g = np.stack([co[:, 0], co[:, 2], -co[:, 1]], 1)
+    d = (g - c) / R; t = np.clip(np.linalg.norm(d, axis=1) * .8 + d[:, 1] * .3, 0, 1.2) / 1.2
+    v = dark + (1 - dark) * t
+    col = np.ones((n, 3), np.float32)
+    if me.color_attributes:
+        a = np.empty(n * 4, np.float32); me.color_attributes[0].data.foreach_get('color', a); col = a.reshape(-1, 4)[:, :3].copy()
+    col[mask] = v[mask, None]
+    return paint(o, col)
+
+
+def foliage(name, path, px=1024, sway=.6, **extra):
+    return picture(name, path, px, alpha=True, rough=.8, **{'leaf': sway or 1, 'kind': 'foliage', **extra})

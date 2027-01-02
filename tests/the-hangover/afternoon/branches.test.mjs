@@ -45,12 +45,12 @@ for (const id of ids) test(`${id}: other paths`, async () => {
 });
 
 test('scripted drives end on their marks', async () => {
-  for (const [id, scene, place] of [['trunk', 1, 'aft-impound'], ['trunk', 2, 'aft-roadside'], ['exchange', 0, 'lakebed']]) {
+  for (const [id, scene, place, stop = 'car'] of [['trunk', 1, 'aft-impound'], ['trunk', 2, 'aft-roadside'], ['exchange', 0, 'lakebed', 'meet_car']]) {
     for (const autoSkip of [false, true]) {
       let off = null;
       const r = await autoplay(id, { scene, single: true, autoSkip, limit: 200, each(g) {
         const c = g.things.get('car');
-        if (off === null && g.placeId === place && c && !g.cine && g.jobs.some(j => j.kind === 'use' || j.kind === 'reach')) off = c.distTo(g.spot('car'));
+        if (off === null && g.placeId === place && c && !g.cine && g.jobs.some(j => j.kind === 'use' || j.kind === 'reach')) off = c.distTo(g.spot(stop));
       } });
       assert.ok(off !== null && off < 0.5, `${id}/${scene}: car stopped ${off} m from its mark`);
       assert.deepEqual(r.warnings, []);

@@ -1,6 +1,6 @@
 // Staging helpers shared by the afternoon and homecoming acts. Pure simulation.
 import { K } from './tuning.js';
-import { frame, mount, rider, roam, lock, relight, axis, eyeOf, lying, cover, onScreen, dolly } from './lens.js';
+import { frame, mount, rider, roam, lock, relight, axis, eyeOf, lying, cover, onScreen, dolly, setup, hold as shoot } from './lens.js';
 import { clamp, mix, mixV, flat, headingTo, offset, wrapAngle, toward, follow, hash, sub } from '../../core/math.js';
 
 export { K, clamp, mix, follow };
@@ -94,7 +94,7 @@ export async function establish(g, from, at, to, o = {}) {
   await g.cam.shot({ subject: o.subject, light: o.light, focus: o.focus, from, at, fov: o.fov ?? 48, sec: g.quick ? 0.03 : o.sec ?? K.establishSec, blur: o.blur ?? 0.05, ease: 'inOut', to: { from: to || mixV(from, at, 0.15), at: o.at2 || at, fov: o.fov2 ?? o.fov ?? 48 } });
 }
 // ---------------------------------------------------------------- coverage (see lens.js)
-export { frame, mount, rider, roam, dolly, lock, relight, axis };
+export { setup, shoot, frame, mount, rider, roam, dolly, lock, relight, axis };
 // Direction for single lines spoken outside cutscenes: { id: kind | { kind, ...opts } }.
 export const direct = (g, by) => { if (g.director) g.director.by = by; };
 // Speak with coverage while staying in play: for finds made while searching.

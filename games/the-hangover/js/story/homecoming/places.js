@@ -50,12 +50,12 @@ const lakebed = plan({
     ['signpost', -13, 48, 'e', 0.3, 2.4, 0.3, { round: true }],
   ],
   marks: {
-    car_stop: M(0, 34, 'n'), walk_mid: M(0.5, 18, 'n'), trip: M(1.4, 12, 'n'),
+    car_stop: M(0, 34, 'n'), meet_car: M(-0.2, 7.0, PI + 0.4), walk_mid: M(0.5, 18, 'n'), trip: M(1.4, 12, 'n'),
     call_car: M(4, 12, 2.4), call_stu: M(7.5, 9.5, 1.2), call_alan: M(6.5, 14.5, 1.8), call_other: M(8.6, 12.2, -1.6),
     hostage: M(0.9, -6.6, 's'), toss_at: M(0, -4.2, 's'), chase: M(1.5, -7, 'n'),
     photo: M(-13, 20, 'e'), photo2: M(-36, 28, 'e'),
   },
-  loops: [{ fx: 'tumbleweed', pos: [-20, 0, -20] }, { fx: 'heat_haze', pos: [0, 1.5, -80] }],
+  loops: [{ fx: 'heat_haze', pos: [0, 1.5, -80], k: 0.25 }],
   variants: { dawn: {}, day: {} },
 });
 

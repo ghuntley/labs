@@ -271,7 +271,7 @@ def gen(name, area='afternoon', S=None, mode='RGB'):
 
 
 # ------------------------------------------------------------------ cut-outs from generated sheets
-def key(a, lo=.08, hi=.28, bg=None):
+def key(a, lo=.08, hi=.28, bg=None, dry=False):
     """Alpha for a subject shot on a flat chroma background (blue, green or magenta). Returns (colour, alpha)."""
     c = a[..., :3].copy()
     if bg is None:
@@ -284,7 +284,9 @@ def key(a, lo=.08, hi=.28, bg=None):
     # take the background's tint out of the edges
     lim = c[..., off].max(-1)
     for i in np.nonzero(on)[0]: c[..., i] = np.minimum(c[..., i], lim + .02)
-    if on[2] and not on[1] and not on[0]:  # leaves seen through blue turn teal: pull them back to green
+    if dry and on[2]:  # nothing in dry country is bluer than it is red
+        c[..., 2] = np.minimum(c[..., 2], np.minimum(c[..., 0], c[..., 1]) * .92); c[..., 1] = np.minimum(c[..., 1], c[..., 0] * 1.04)
+    elif on[2] and not on[1] and not on[0]:  # leaves seen through blue turn teal: pull them back to green
         teal = ss(.0, .08, c[..., 2] - c[..., 0]) * (1 - ss(.45, .7, c[..., 1]))
         c[..., 2] = c[..., 2] + (np.minimum(c[..., 2], c[..., 0] * .9) - c[..., 2]) * teal
     return c, al
@@ -349,3 +351,52 @@ def surface(path, a, S=1024, small=512, h=False, q=78, rough=None, **g):
     r = o['rough'] if rough is None else np.clip(o['rough'] - o['rough'].mean() + rough, .05, 1)
     pbr(path, col, o['nor'], r, o['ao'], span(o['h']) if h else None, o['metal'], q=q, small=small)
     return o
+
+
+def flatten(col, k=.7, s=None):
+    """Remove broad light and shade from a scan so that repeats are less obvious."""
+    s = s or col.shape[0] / 8; L = lum(col); b = blur(L, s)
+    return np.clip(col * ((L.mean() / np.maximum(b, .02)) ** k)[..., None], 0, 1)
+
+
+def layer(path, a, S=1024, to=None, contrast=1.0, sat=1.0, flat=.7, bump=1.0, res='1k', q=80, edit=None):
+    """One ground layer for land.js: <path>_c colour and <path>_n with normal xy and height in blue."""
+    o = scan(a, S, res); col = flatten(o['col'], flat) if flat else o['col']
+    col = grade(col, sat=sat, to=to, contrast=contrast)
+    if edit: col = edit(col, o)
+    xy = np.clip((o['nor'][..., :2] - .5) * bump + .5, 0, 1)
+    save(col, path + '_c.webp', q)
+    save(np.dstack([xy, span(o['h'])]), path + '_n.webp', q)
+    return o
+
+
+def horizon(name, area, crop=None, lo=.1, hi=.3, erode=1):
+    """Key a panorama off its chroma sky and crop to the land. Returns RGBA with the base on the last row."""
+    a = gen(name, area)
+    if crop: a = a[crop[0]:crop[1]]
+    edge = np.median(a[:8].reshape(-1, 3), 0)
+    on = edge > edge.mean(); off = ~on
+    spill = lambda x: x[..., on].min(-1) - x[..., off].max(-1)
+    full = float(spill(edge[None, None])[0, 0]); s = spill(a) / full
+    al = 1 - ss(lo, hi, s)
+    if erode: al = np.minimum(al, ndimage.grey_erosion(al, size=erode * 2 + 1) * .5 + al * .5)
+    rows = np.nonzero((al > .5).mean(1) > .002)[0]; y0 = max(0, rows[0] - 6)
+    solid = np.nonzero((al > .5).mean(1) > .9)[0]; y1 = solid[-1] + 1 if len(solid) else rows[-1] + 1
+    c = a[y0:y1].copy(); al = al[y0:y1].copy()
+    # colour at the rim comes from just inside
+    inner = ndimage.grey_erosion(al, size=7) > .95
+    idx = ndimage.distance_transform_edt(~inner, return_distances=False, return_indices=True)
+    fill = c[idx[0], idx[1]]; rim = (1 - ndimage.gaussian_filter(inner.astype(np.float32), 1.5))[..., None]
+    c = c * (1 - rim) + fill * rim
+    return np.dstack([c, al])
+
+
+def wrapx(a, band=.12):
+    """Make a strip repeat sideways by folding its right end over its left."""
+    H, W = a.shape[:2]; n = int(W * band); t = np.linspace(0, 1, n, dtype=np.float32)[None, :, None]
+    t = t * t * (3 - 2 * t); out = a[:, :W - n].copy()
+    if a.shape[2] == 4:
+        p, q = a[:, :n].copy(), a[:, W - n:].copy(); p[..., :3] *= p[..., 3:]; q[..., :3] *= q[..., 3:]
+        m = q * (1 - t) + p * t; m[..., :3] /= np.maximum(m[..., 3:], 1e-3); m[..., 3] = ss(.3, .7, m[..., 3]); out[:, :n] = m
+    else: out[:, :n] = a[:, W - n:] * (1 - t) + a[:, :n] * t
+    return out
