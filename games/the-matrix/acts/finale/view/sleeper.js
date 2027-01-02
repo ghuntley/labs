@@ -63,70 +63,127 @@ function solve(fig, rest) {
 function weave() {
   return canvasTex(512, 512, (x, w, h) => {
     let s = 5; const r = () => (s = (s * 16807) % 2147483647) / 2147483647;
-    x.fillStyle = '#5a4c40'; x.fillRect(0, 0, w, h);
+    x.fillStyle = '#56523f'; x.fillRect(0, 0, w, h);
     // worn army wool with two faded bands near each end
-    x.fillStyle = 'rgba(30,26,22,.4)'; for (const o of [60, 90, h - 104, h - 74]) x.fillRect(0, o, w, 12);
-    x.fillStyle = 'rgba(110,60,44,.35)'; for (const o of [78, h - 86]) x.fillRect(0, o, w, 8);
-    for (let i = 0; i < 6000; i++) { x.fillStyle = r() < 0.5 ? 'rgba(0,0,0,.08)' : 'rgba(255,240,220,.04)'; x.fillRect(r() * w, r() * h, 3, 1.5); }
+    x.fillStyle = 'rgba(34,30,24,.5)'; for (const o of [60, 90, h - 104, h - 74]) x.fillRect(0, o, w, 12);
+    x.fillStyle = 'rgba(110,60,44,.4)'; for (const o of [78, h - 86]) x.fillRect(0, o, w, 8);
+    for (let i = 0; i < 9000; i++) { x.fillStyle = r() < 0.5 ? 'rgba(0,0,0,.1)' : 'rgba(255,240,220,.05)'; x.fillRect(r() * w, r() * h, 3, 1.5); }
     for (let i = 0; i < 26; i++) {
       const cx = r() * w, cy = r() * h, rr = 20 + r() * 90, g = x.createRadialGradient(cx, cy, 0, cx, cy, rr);
-      g.addColorStop(0, i % 3 ? 'rgba(20,16,10,.45)' : 'rgba(120,110,90,.25)'); g.addColorStop(1, 'rgba(20,16,10,0)'); x.fillStyle = g; x.fillRect(cx - rr, cy - rr, rr * 2, rr * 2);
+      g.addColorStop(0, i % 3 ? 'rgba(20,16,10,.4)' : 'rgba(130,120,100,.25)'); g.addColorStop(1, 'rgba(20,16,10,0)'); x.fillStyle = g; x.fillRect(cx - rr, cy - rr, rr * 2, rr * 2);
     }
-    x.fillStyle = 'rgba(25,20,15,.5)'; x.fillRect(0, 0, w, 10); x.fillRect(0, h - 10, w, 10); x.fillRect(0, 0, 10, h); x.fillRect(w - 10, 0, 10, h);
+    x.fillStyle = 'rgba(25,20,15,.5)'; x.fillRect(0, 0, w, 8); x.fillRect(0, h - 8, w, 8); x.fillRect(0, 0, 8, h); x.fillRect(w - 8, 0, 8, h);
   });
 }
 
-// A sheet dropped over capsules [a, b, r] and relaxed so it bridges the gaps between them.
+// A sheet of cloth let fall over capsules [a, b, r]. Particles held apart by distance constraints
+// settle under gravity, so the cloth hangs off the knees, bridges gaps and gathers into folds.
 function drape(caps, o) {
-  const N = o.n || 48, M = o.m || 56, H = new Float32Array(N * M), X = new Float32Array(N * M), Z = new Float32Array(N * M), floor = 0.035;
-  const ca = Math.cos(o.turn || 0), sa = Math.sin(o.turn || 0);
-  for (let j = 0; j < M; j++) for (let i = 0; i < N; i++) {
-    const u = i / (N - 1) - 0.5, v = j / (M - 1), lx = u * o.w * (1 + 0.06 * Math.sin(v * 5 + 1)), lz = v * o.l + (o.dip ? o.dip * Math.cos(u * 3.1) * (1 - v) : 0), id = j * N + i;
-    const x = o.x + lx * ca + lz * sa, z = o.z - lx * sa + lz * ca; X[id] = x; Z[id] = z;
+  const N = o.n || 36, M = o.m || 36, n = N * M, floor = 0.03, thick = 0.012;
+  const P = new Float32Array(n * 3), Q = new Float32Array(n * 3), pin = new Uint8Array(n);
+  const ca = Math.cos(o.turn || 0), sa = Math.sin(o.turn || 0), sx = o.w / (N - 1), sz = o.l / (M - 1);
+  const C = caps.map(([a, b, r]) => { const ex = b.x - a.x, ey = b.y - a.y, ez = b.z - a.z; return [a.x, a.y, a.z, ex, ey, ez, 1 / Math.max(1e-6, ex * ex + ey * ey + ez * ez), r + thick]; });
+  const top = (x, z) => {
     let y = floor;
-    for (const [a, b, r] of caps) {
-      const ex = b.x - a.x, ez = b.z - a.z, l2 = ex * ex + ez * ez, t = l2 > 1e-6 ? Math.min(1, Math.max(0, ((x - a.x) * ex + (z - a.z) * ez) / l2)) : 0;
-      const d2 = (x - a.x - ex * t) ** 2 + (z - a.z - ez * t) ** 2;
-      if (d2 < r * r) y = Math.max(y, a.y + (b.y - a.y) * t + Math.sqrt(r * r - d2));
+    for (const [ax, ay, az, ex, ey, ez, , r] of C) {
+      const l2 = ex * ex + ez * ez, t = l2 > 1e-6 ? Math.min(1, Math.max(0, ((x - ax) * ex + (z - az) * ez) / l2)) : 0, d2 = (x - ax - ex * t) ** 2 + (z - az - ez * t) ** 2;
+      if (d2 < r * r) y = Math.max(y, ay + ey * t + Math.sqrt(r * r - d2));
     }
-    H[id] = y;
+    return y;
+  };
+  // start gathered a little, with seeded ripples that grow into folds
+  const H = new Float32Array(n);
+  for (let j = 0; j < M; j++) for (let i = 0; i < N; i++) {
+    const u = i / (N - 1) - 0.5, v = j / (M - 1), id = j * N + i, g = o.gather ?? 0.86;
+    const lx = u * o.w * g, lz = v * o.l * g + (o.dip ? o.dip * Math.cos(u * 3.1) * (1 - v) : 0);
+    P[id * 3] = o.x + lx * ca + lz * sa; P[id * 3 + 2] = o.z - lx * sa + lz * ca; H[id] = top(P[id * 3], P[id * 3 + 2]);
   }
-  const base = H.slice(), step = o.w / (N - 1);
-  // cloth falls away from supports at a limited slope, then smooths out
-  for (let it = 0; it < 40; it++) for (let j = 0; j < M; j++) for (let i = 0; i < N; i++) {
-    const id = j * N + i; let m = H[id];
-    const sl = step * (o.slope || 1.1);
+  for (let it = 0; it < 12; it++) for (let j = 0; j < M; j++) for (let i = 0; i < N; i++) {
+    const id = j * N + i, sl = sx * 1.2; let m = H[id];
     if (i > 0) m = Math.max(m, H[id - 1] - sl); if (i < N - 1) m = Math.max(m, H[id + 1] - sl);
     if (j > 0) m = Math.max(m, H[id - N] - sl); if (j < M - 1) m = Math.max(m, H[id + N] - sl);
     H[id] = m;
   }
-  for (let it = 0; it < 14; it++) {
-    const C = H.slice();
-    for (let j = 1; j < M - 1; j++) for (let i = 1; i < N - 1; i++) { const id = j * N + i; H[id] = Math.max(base[id], (C[id] * 2 + C[id - 1] + C[id + 1] + C[id - N] + C[id + N]) / 6); }
-  }
-  const P = new Float32Array(N * M * 3), UV = new Float32Array(N * M * 2), I = [];
   for (let j = 0; j < M; j++) for (let i = 0; i < N; i++) {
-    const id = j * N + i, u = i / (N - 1), v = j / (M - 1), lift = H[id] - floor;
-    // folds radiating down the slopes, and a rolled hem along the top edge
-    const ridge = (p => 1 - Math.abs(Math.sin(p)) * 2)(u * 19 + v * 7 + Math.sin(v * 6) * 1.5);
-    const fold = (ridge * 0.7 + Math.sin(u * 37 - v * 11 + 1) * 0.3 + Math.sin(v * 15 + u * 8) * 0.5) * 0.02 + 0.012;
-    const edge = Math.min(u, 1 - u, 1 - v), rag = (Math.sin(v * 13 + u * 7) * 0.5 + Math.sin(v * 29) * 0.3) * 0.05 * Math.max(0, 1 - edge * 8);
-    const hem = Math.exp(-(((v - 0.05) / 0.04) ** 2)) * 0.03 - (j === 0 ? 0.06 : 0);
-    P[id * 3] = X[id] + rag * (u < 0.5 ? -1 : 1); P[id * 3 + 1] = Math.max(0.02, H[id] + 0.015 + hem + Math.max(-0.01, fold) * (0.6 + Math.min(1, lift * 4))); P[id * 3 + 2] = Z[id] + rag * 0.5;
-    UV[id * 2] = u; UV[id * 2 + 1] = v;
-    if (i < N - 1 && j < M - 1) I.push(id, id + N, id + 1, id + 1, id + N, id + N + 1);
+    const id = j * N + i, u = i / (N - 1), v = j / (M - 1), sd = o.seed || 0;
+    P[id * 3 + 1] = H[id] + 0.04 + 0.035 * Math.sin(u * 23 + v * 9 + sd) + 0.025 * Math.sin(v * 17 - u * 11 + sd * 2);
+    if (o.pin && j === 0 && Math.abs(u - 0.5) < o.pin) { pin[id] = 1; P[id * 3 + 1] = top(P[id * 3], P[id * 3 + 2]) + 0.01; }
   }
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.BufferAttribute(UV, 2)); g.setIndex(I); g.computeVertexNormals();
+  Q.set(P);
+  const A = [], B = [], R = [], K = [];
+  const link = (a, b, l, k) => { A.push(a); B.push(b); R.push(l); K.push(k); };
+  const dg = Math.hypot(sx, sz);
+  for (let j = 0; j < M; j++) for (let i = 0; i < N; i++) {
+    const id = j * N + i;
+    if (i < N - 1) link(id, id + 1, sx, 1); if (j < M - 1) link(id, id + N, sz, 1);
+    if (i < N - 1 && j < M - 1) { link(id, id + N + 1, dg, 0.4); link(id + 1, id + N, dg, 0.4); }
+    if (i < N - 2) link(id, id + 2, sx * 2, 0.12); if (j < M - 2) link(id, id + 2 * N, sz * 2, 0.12);
+  }
+  const collide = () => {
+    for (let id = 0; id < n; id++) {
+      const k = id * 3; let x = P[k], y = P[k + 1], z = P[k + 2], hit = false;
+      for (let c = 0; c < C.length; c++) {
+        const q = C[c], r = q[7];
+        if (y > q[1] + Math.max(0, q[4]) + r) continue;
+        const t = Math.min(1, Math.max(0, ((x - q[0]) * q[3] + (y - q[1]) * q[4] + (z - q[2]) * q[5]) * q[6]));
+        const cx = q[0] + q[3] * t, cy = q[1] + q[4] * t, cz = q[2] + q[5] * t, dx = x - cx, dy = y - cy, dz = z - cz, d2 = dx * dx + dy * dy + dz * dz;
+        if (d2 < r * r && d2 > 1e-10) { const s = r / Math.sqrt(d2); x = cx + dx * s; y = cy + Math.max(dy, -r * 0.2) * s; z = cz + dz * s; hit = true; }
+      }
+      if (y < floor) { y = floor; hit = true; }
+      if (hit) { Q[k] += (x - Q[k]) * 0.6; Q[k + 2] += (z - Q[k + 2]) * 0.6; }
+      P[k] = x; P[k + 1] = y; P[k + 2] = z;
+    }
+  };
+  for (let step = 0; step < (o.steps || 70); step++) {
+    for (let id = 0; id < n; id++) {
+      if (pin[id]) continue; const k = id * 3;
+      for (let a = 0; a < 3; a++) { const v = (P[k + a] - Q[k + a]) * 0.92; Q[k + a] = P[k + a]; P[k + a] += v; }
+      P[k + 1] -= 0.004;
+    }
+    for (let it = 0; it < 4; it++) {
+      for (let c = 0; c < A.length; c++) {
+        const a = A[c], b = B[c], i = a * 3, j = b * 3, dx = P[j] - P[i], dy = P[j + 1] - P[i + 1], dz = P[j + 2] - P[i + 2], d = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1e-6;
+        const wa = pin[a] ? 0 : pin[b] ? 1 : 0.5, wb = pin[b] ? 0 : pin[a] ? 1 : 0.5, f = (d - R[c]) / d * K[c];
+        P[i] += dx * f * wa; P[i + 1] += dy * f * wa; P[i + 2] += dz * f * wa; P[j] -= dx * f * wb; P[j + 1] -= dy * f * wb; P[j + 2] -= dz * f * wb;
+      }
+      if (it === 3 || it === 1) collide();
+    }
+  }
+  // refine once so folds read as curves, then shade the creases
+  const N2 = N * 2 - 1, M2 = M * 2 - 1, V = new Float32Array(N2 * M2 * 3), UV = new Float32Array(N2 * M2 * 2), col = new Float32Array(N2 * M2 * 3), I = [];
+  const at = (i, j, a) => P[(Math.min(M - 1, Math.max(0, j)) * N + Math.min(N - 1, Math.max(0, i))) * 3 + a];
+  const cr = (p0, p1, p2, p3) => (9 * (p1 + p2) - p0 - p3) / 16;
+  for (let j = 0; j < M2; j++) for (let i = 0; i < N2; i++) {
+    const id = j * N2 + i, gi = i >> 1, gj = j >> 1, u = i / (N2 - 1), v = j / (M2 - 1);
+    for (let a = 0; a < 3; a++) {
+      const row = jj => (i & 1 ? cr(at(gi - 1, jj, a), at(gi, jj, a), at(gi + 1, jj, a), at(gi + 2, jj, a)) : at(gi, jj, a));
+      V[id * 3 + a] = j & 1 ? cr(row(gj - 1), row(gj), row(gj + 1), row(gj + 2)) : row(gj);
+    }
+    // a turned-over hem along the top edge
+    if (o.pin) V[id * 3 + 1] += Math.exp(-(((v - 0.04) / 0.025) ** 2)) * 0.025 - (j === 0 ? 0.03 : 0);
+    UV[id * 2] = u; UV[id * 2 + 1] = v;
+    if (i < N2 - 1 && j < M2 - 1) I.push(id, id + N2, id + 1, id + 1, id + N2, id + N2 + 1);
+  }
+  for (let j = 0; j < M2; j++) for (let i = 0; i < N2; i++) {
+    const id = j * N2 + i; let s = 0, c = 0;
+    for (const [di, dj] of [[-4, 0], [4, 0], [0, -4], [0, 4], [-3, -3], [3, 3], [-3, 3], [3, -3]]) {
+      const a = Math.min(N2 - 1, Math.max(0, i + di)), b = Math.min(M2 - 1, Math.max(0, j + dj)); s += V[(b * N2 + a) * 3 + 1]; c++;
+    }
+    const y = V[id * 3 + 1], k = Math.min(1.1, Math.max(0.45, 1 - (s / c - y) * 9)) * (0.7 + 0.3 * Math.min(1, (y - floor) * 6));
+    col[id * 3] = col[id * 3 + 1] = col[id * 3 + 2] = k;
+  }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(V, 3)); g.setAttribute('uv', new THREE.BufferAttribute(UV, 2)); g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.setIndex(I); g.computeVertexNormals();
   // height of the sheet near a point
-  g.userData.at = (x, z) => { let y = 0; for (let i = 0; i < N * M; i++) if (Math.abs(P[i * 3] - x) < 0.08 && Math.abs(P[i * 3 + 2] - z) < 0.08) y = Math.max(y, P[i * 3 + 1]); return y; };
+  g.userData.at = (x, z) => { let y = 0; for (let i = 0; i < n; i++) if (Math.abs(P[i * 3] - x) < 0.08 && Math.abs(P[i * 3 + 2] - z) < 0.08) y = Math.max(y, P[i * 3 + 1]); return y; };
   return g;
 }
 
 export function sleeper(V, root, id = 'oldman') {
   const tex = weave(); tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
-  const mat = new THREE.MeshStandardMaterial({ map: tex, roughness: 1, side: THREE.DoubleSide, bumpMap: tex, bumpScale: 0.5 }); mat.userData.finish = { kind: 'fabric', wear: 0 };
+  const mat = new THREE.MeshStandardMaterial({ map: tex, roughness: 1, side: THREE.DoubleSide, bumpMap: tex, bumpScale: 0.5, vertexColors: true });
+  const fine = (V.R?.q?.detail ?? 2) >= 2 && !V.R?.q?.handheld ? 36 : 26; mat.userData.finish = { kind: 'fabric', wear: 0 };
   const grp = new THREE.Group(); grp.name = 'sleeper'; root.add(grp);
-  const on = new THREE.Mesh(new THREE.BufferGeometry(), mat), off = new THREE.Mesh(drape([[V3(-0.3, 0.05, 0.3), V3(0.25, 0.08, 0.5), 0.16], [V3(0, 0.05, 0.6), V3(0.3, 0.04, 0.8), 0.12], [V3(-0.2, 0.04, 0.7), V3(-0.35, 0.05, 0.5), 0.1]], { x: 0, z: 0.05, w: 1.2, l: 1.0, turn: 0.3, n: 28, m: 28 }), mat);
+  const on = new THREE.Mesh(new THREE.BufferGeometry(), mat), off = new THREE.Mesh(drape([[V3(-0.3, 0.05, 0.3), V3(0.25, 0.08, 0.5), 0.16], [V3(0, 0.05, 0.6), V3(0.3, 0.04, 0.8), 0.12], [V3(-0.2, 0.04, 0.7), V3(-0.35, 0.05, 0.5), 0.1]], { x: 0, z: 0.05, w: 1.4, l: 1.2, turn: 0.3, n: 24, m: 24, gather: 0.7, seed: 3, steps: 50 }), mat);
   for (const m of [on, off]) { m.castShadow = m.receiveShadow = true; m.visible = false; m.userData.noGI = true; grp.add(m); }
   let fig = null, S = null, w = 0, t = 0; const last = BONES.map(() => new THREE.Quaternion()), src = BONES.map(() => new THREE.Quaternion()), srcH = V3(), lastH = V3(1e9);
   return {
@@ -165,6 +222,6 @@ export function sleeper(V, root, id = 'oldman') {
     c('upperArmR', 'foreArmR', 0.1); c('foreArmR', 'handR', 0.1); c('handR', A.handR.clone().add(V3(0.1, 0, 0.03)), 0.09);
     on.geometry.dispose();
     // from the chest to past the feet, pulled a little askew
-    on.geometry = drape(caps, { x: 0.06, z: A.chest.z - 0.02, w: 1.3, l: 1.25, turn: 0.14, dip: 0.08, slope: 1.5 });
+    on.geometry = drape(caps, { x: 0.06, z: A.chest.z - 0.02, w: 1.75, l: 1.6, turn: 0.14, dip: 0.08, pin: 0.2, n: fine, m: fine, seed: 1 });
   }
 }

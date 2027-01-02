@@ -2,6 +2,8 @@
 // depth: full relief in metres for parallax occlusion mapping (only textures packed with height use it).
 // kind, sss, wear, weather, imperfect: passed on as material.userData.finish for the shared surface finish.
 // shadow, silhouette: optional relief settings.
+import { EXTRA, isAtlas } from './extra/index.js';
+
 const S = (kind, depth = 0, o = {}) => ({ kind, depth, ...o });
 const whole = { silhouette: false };
 // Cut-out cards have no edges to wear. Facades mix wall and window in one texture, so they age gently.
@@ -25,7 +27,10 @@ export const SURFACE = {
   // neutral detail under vertex colours
   dmatte: S('concrete'), dpaint: S('painted'), dgloss: S('plastic'), dsack: S('plastic', 0, { wear: 0 }), dmetal: S('metal'), diron: S('metal'),
   dgrain: S('wood'), dcard: S('fabric', 0, { wear: 0.2 }), dsheet: S('metal', 0.008, { shadow: 0.6 }),
+  ...EXTRA.surface,
 };
+// Atlases of scanned props carry their own wear.
+const SCANS = S('plastic', 0, { wear: 0.2, imperfect: 0.3, weather: 0.3 });
 
 // Mean linear value of the neutral detail textures (tex_detail.py), and metres per repeat of each.
 export const DETAIL = 0.8;
@@ -39,7 +44,7 @@ export const reliefOn = (depth, q) => depth >= (MIN_DEPTH[q.detail] ?? 0) * (q.h
 // Settings for one material. ex may carry `relief` (metres, 0 for none), `whole: 1` (edges stay uncut), `sss`, `kind`, `wear`, `weather` from the model.
 // Returns { pom, march, finish }. `pom` is always set for packed maps, since it also tells the renderer to unpack them.
 export function surfaceOf(name, ex, q, packed) {
-  const s = SURFACE[name]; if (!s) return null;
+  const s = SURFACE[name] || (name.startsWith('scan_') ? SCANS : null); if (!s) return null;
   const { depth: d0, shadow, silhouette, ...finish } = s;
   if (ex.kind) finish.kind = ex.kind;
   if (ex.sss !== undefined) finish.sss = ex.sss;
@@ -59,11 +64,13 @@ export const texBudgetMB = q => (q.detail === 1 ? (q.handheld ? 56 : 72) : q.han
 const bytes = (size, aspect = 1) => size * size * aspect * 4 * 4 / 3;
 // Least visible first: [which maps, slot, longest side].
 const minor = n => isDetail(n) || n.startsWith('fac') || n === 'awning' || n === 'roof';
-const tiling = n => n !== 'decal' && n !== 'signs' && n !== 'walls' && n !== 'shops' && n !== 'roofs' && n !== 'leaves' && n !== 'sprawl';
+const tiling = n => !isAtlas(n) && n !== 'decal' && n !== 'signs' && n !== 'walls' && n !== 'shops' && n !== 'roofs' && n !== 'leaves' && n !== 'sprawl';
+const added = n => n.startsWith('scan_') || EXTRA.atlas.has(n);
 const STEPS = [
   [minor, 'o', 256], [n => n === 'signs', 'n', 512], [minor, 'n', 256], [isDetail, 'c', 256],
   [tiling, 'c', 512], [tiling, 'o', 256], [tiling, 'n', 384], [minor, 'o', 128],
   [tiling, 'n', 256], [tiling, 'c', 384], [tiling, 'o', 128], [minor, 'n', 128],
+  [added, 'n', 512], [added, 'o', 256], [added, 'c', 1024], [added, 'n', 256], [added, 'c', 512],
 ];
 // maps: [{name, slot: 'c'|'n'|'o'|'e', size, aspect, weight}]. Returns the longest side to keep of each.
 // Within a step the maps used by the fewest triangles give way first.
@@ -85,4 +92,5 @@ export function fitTextures(maps, budgetMB) {
 // Finer names for the shared dressing, which would otherwise read the coarser `kind` above.
 const DRESS = { asphalt: 'asphalt', pave: 'paving', cobble: 'paving', carpet: 'carpet', lino: 'lino', paper: 'paper', roof: 'roof', roofs: 'roof',
   fac1: 'facade', fac2: 'facade', fac3: 'facade', fac4: 'facade', bark: 'wood', rock: 'rock', dcard: 'plastic', shops: 'glass' };
+Object.assign(DRESS, EXTRA.dress);
 export const dressOf = name => (DRESS[name] ? { kind: DRESS[name] } : undefined);

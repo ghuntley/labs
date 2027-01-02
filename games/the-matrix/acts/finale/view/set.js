@@ -4,6 +4,8 @@ import * as THREE from '../../../vendor/three.module.min.js';
 import { effects } from './fx.js';
 import { beams } from './beams.js';
 import { load, bare, bareEnv, light, lightPool, halos, fin, envMap } from './kit.js';
+import { trimOf } from './operator.js';
+const NONE = {};
 
 const J = (v, d) => { if (v === undefined) return d; try { return typeof v === 'string' ? JSON.parse(v) : v; } catch { return d; } };
 
@@ -80,8 +82,14 @@ export async function stage(ctx, name, o = {}) {
     dimLights(tag, k) { for (const s of src) if (!tag || s.tag === tag) s.k = k; S.dirty = true; },
     apply() {
       if (pool) pool.update(0);
-      for (const f of fixed) if (f.l && 'intensity' in f.l) f.l.intensity = (f.base ?? f.s.intensity) * (f.s.k ?? 1);
+      const D = S.cueDim;
+      for (const f of fixed) if (f.l && 'intensity' in f.l) {
+        const d = D == null ? 1 : typeof D === 'number' ? D : D[f.s.tag] ?? D['*'] ?? 1;
+        f.l.intensity = (f.base ?? f.s.intensity) * (f.s.k ?? 1) * d;
+      }
     },
+    // per-shot values given as `state` to shot() or cover()
+    cue: NONE, cueDim: null,
   };
   const fx = effects(ctx); S.fx = fx;
   S.beams = beams(ctx);
@@ -97,7 +105,10 @@ export async function stage(ctx, name, o = {}) {
     update(dt, rdt, g) {
       S.t += dt; const F = fin(g);
       if (F !== S.F) { S.F = F; S.dirty = true; x.reset?.(F, g); }
-      for (const t of toggles) t.n.visible = !!F[t.key] !== t.inv;
+      const X = trimOf(g), D = X?.dim ?? F.lampK ?? null;
+      S.cue = X?.state || NONE;
+      if (D !== S.cueDim) { S.cueDim = D; S.dirty = true; }
+      for (const t of toggles) t.n.visible = !!(S.cue[t.key] ?? F[t.key]) !== t.inv;
       for (const ob of live) ob.userData.update(dt);
       x.update?.(dt, rdt, g, F);
       fx.update(dt, rdt, g, F);

@@ -1,7 +1,7 @@
 # Finale act assets
 
 ## Models
-Every `.glb` in this folder (`hotel`, `sewer`, `neb`, `sentinel`, `subway`, `street`, `tenement`, `city`) was modelled procedurally in Blender by the scripts in `tests/the-matrix/finale/art/`. No third-party models are included.
+Every `.glb` in this folder (`hotel`, `sewer`, `neb`, `sentinel`, `subway`, `street`, `tenement`, `city`) was modelled procedurally in Blender by the scripts in `tests/the-matrix/finale/art/`. Props taken from CC0 scans are listed under "Per-set surfaces and props".
 
 ## Scanned surfaces
 These textures are resized, colour graded and weathered from scans published by [Poly Haven](https://polyhaven.com) under [CC0 1.0](https://polyhaven.com/license). `tex_world.py`, `tex_machines.py` and `tex_detail.py` build them, and pack the scans' displacement into the blue channel of the normal maps.
@@ -45,8 +45,37 @@ These textures are resized, colour graded and weathered from scans published by 
 ## Procedural textures
 `tile`, `fac1`–`fac4`, `roof`, `grate`, `fence`, `awning` (`tex_world.py`), `roofs`, `sprawl` (`tex_city.py`), `leaves`, `shops`, `net` (`tex_street.py`), `walls` (`tex_walls.py`), `hull`, `skin`, `tent`, `water` (`tex_machines.py`), `dgloss`, `dsack`, `dmetal`, `dcard`, `dsheet`, `dcanvas` (`tex_detail.py`) and the `decal` and `signs` atlases (`tex_atlas.py`, `tex_atlas_maps.py`) are generated in code. All signage and graffiti text is original.
 
+<!-- per-set credits: written by tests/the-matrix/finale/art/credits.py -->
+## Per-set surfaces and props
+Built by the per-set `tex_*.py` scripts and `scans.py`. All sources are from [Poly Haven](https://polyhaven.com) under [CC0 1.0](https://polyhaven.com/license).
+
+| Files | Source | Licence |
+| --- | --- | --- |
+| `tex/sdec_*` | [Rough Plaster 03](https://polyhaven.com/a/rough_plaster_03) | CC0 1.0 |
+| `tex/sfloor_*` | [Garage Floor](https://polyhaven.com/a/garage_floor), [Concrete Floor Damaged 01](https://polyhaven.com/a/concrete_floor_damaged_01) | CC0 1.0 |
+| `tex/spier_*` | [Concrete Layers](https://polyhaven.com/a/concrete_layers), [Concrete Wall 007](https://polyhaven.com/a/concrete_wall_007) | CC0 1.0 |
+| `tex/sskim_*` | [Grey Plaster 02](https://polyhaven.com/a/grey_plaster_02) | CC0 1.0 |
+| `tex/stile_*` | [Cracked Concrete Wall](https://polyhaven.com/a/cracked_concrete_wall) | CC0 1.0 |
+| `tex/swall_*` | [Worn Mossy Plasterwall](https://polyhaven.com/a/worn_mossy_plasterwall), [Rough Plaster Broken](https://polyhaven.com/a/rough_plaster_broken), [Grey Plaster 02](https://polyhaven.com/a/grey_plaster_02) | CC0 1.0 |
+| `tex/swool_*` | [Poly Wool Herringbone](https://polyhaven.com/a/poly_wool_herringbone) | CC0 1.0 |
+
+Scanned props, simplified and packed into shared atlases:
+
+| Files | Model | Authors | Licence |
+| --- | --- | --- | --- |
+| `tex/scan_subway_*` | [Can Rusted](https://polyhaven.com/a/can_rusted) | Rahul Chaudhary | CC0 1.0 |
+| `tex/scan_subway_*` | [Cardboard Box 01](https://polyhaven.com/a/cardboard_box_01) | Rahul Chaudhary | CC0 1.0 |
+| `tex/scan_subway_*` | [Metal Trash Can](https://polyhaven.com/a/metal_trash_can) | GurJas Studios | CC0 1.0 |
+| `tex/scan_subway_*` | [Trashbag](https://polyhaven.com/a/trashbag) | Benny Weimer | CC0 1.0 |
+| `tex/scan_subway_*` | [Utility Box 01](https://polyhaven.com/a/utility_box_01) | James Ray Cock | CC0 1.0 |
+| `tex/scan_subway_*` | [Vintage Suitcase](https://polyhaven.com/a/vintage_suitcase) | Maximilian Schuster | CC0 1.0 |
+
+Generated in code: `sflute`, `ssign`.
+
+<!-- end of per-set credits -->
+
 ## Fonts rasterised into the atlases
-No font files ship with the game. Lettering in `tex/signs_c.webp` and `tex/decal_c.webp` was drawn with:
+No font files ship with the game. Lettering in `tex/signs_c.webp`, `tex/decal_c.webp` and the per-set atlases was drawn with:
 
 | Font | Licence |
 | --- | --- |

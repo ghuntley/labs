@@ -6,6 +6,7 @@ import * as THREE from '../../../games/the-matrix/vendor/three.module.min.js';
 import { sets } from '../../../games/the-matrix/acts/finale/index.js';
 import { TEX } from '../../../games/the-matrix/acts/finale/view/tex.js';
 import { SURFACE, TILE, surfaceOf, reliefOn, isDetail, fitTextures, texBudgetMB, dressOf } from '../../../games/the-matrix/acts/finale/view/surface.js';
+import { isAtlas } from '../../../games/the-matrix/acts/finale/view/extra/index.js';
 import { projectUV } from '../../../games/the-matrix/acts/finale/view/project.js';
 import { beams, beamBudget } from '../../../games/the-matrix/acts/finale/view/beams.js';
 
@@ -125,7 +126,7 @@ test('phones and the low tier hold each model\'s textures to a memory budget', (
   for (const [q, tc, td] of [[tier(2, { handheld: true }), 768, 512], [tier(1), 512, 512], [tier(1, { handheld: true }), 512, 512]]) for (const [f, J] of models) {
     const maps = [];
     for (const name of new Set(J.materials.map(m => m.extras?.tex).filter(Boolean))) for (const slot of TEX[name].replace('p', '')) {
-      const [w, h] = webp(readFileSync(new URL(`tex/${name}_${slot}.webp`, A))), atlas = name === 'decal' || name === 'signs';
+      const [w, h] = webp(readFileSync(new URL(`tex/${name}_${slot}.webp`, A))), atlas = isAtlas(name);
       maps.push({ name, slot, size: Math.min(Math.max(w, h), (slot === 'n' || slot === 'o' ? td : tc) * (atlas ? 2 : 1)), aspect: Math.min(w, h) / Math.max(w, h) });
     }
     const size = fitTextures(maps, texBudgetMB(q)), mb = size.reduce((s, v, i) => s + v * v * maps[i].aspect * 16 / 3, 0) / 1e6;

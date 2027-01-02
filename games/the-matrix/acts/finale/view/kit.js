@@ -8,6 +8,7 @@ export const A = 'assets/finale/';
 import { TEX } from './tex.js';
 import { surfaceOf, isDetail, DETAIL, TILE, texBudgetMB, fitTextures, dressOf } from './surface.js';
 import { projectUV } from './project.js';
+import { isAtlas } from './extra/index.js';
 export { TEX };
 
 const mats = new Map();
@@ -60,7 +61,7 @@ export function texMaterial(R, name, ex = {}, vc = true) {
   const key = name + JSON.stringify(ex) + vc;
   if (mats.has(key)) return mats.get(key);
   const p = (async () => {
-    const maps = ex.maps || TEX[name] || 'c', clamp = !!ex.clamp || name === 'decal' || name === 'signs';
+    const maps = ex.maps || TEX[name] || 'c', clamp = !!ex.clamp || isAtlas(name);
     const lo = R.q.detail === 0;
     const [c, n, o, e] = await Promise.all([
       maps.includes('c') ? tex(R, name + '_c', true, clamp) : null,
@@ -70,7 +71,7 @@ export function texMaterial(R, name, ex = {}, vc = true) {
     ]);
     const surf = ex.unlit ? null : surfaceOf(name, ex, R.q, !!n && maps.includes('p'));
     // on the minimal tier the surface maps are dropped; fall back to what they average
-    const fb = !o ? FALLBACK_PBR[name] : null;
+    const fb = !o ? FALLBACK_PBR[name] || (name.startsWith('scan_') ? [0.7, 0] : null) : null;
     const m = ex.unlit ? new THREE.MeshBasicMaterial({ map: c, vertexColors: vc }) : new THREE.MeshStandardMaterial({ map: c, vertexColors: vc, roughness: ex.rough ?? (o ? 1 : fb?.[0] ?? 0.7), metalness: ex.metal ?? (o ? 1 : fb?.[1] ?? 0) });
     m.name = 'tx_' + name; m.userData = { ...ex, tex: name };
     if (ex.color) m.color.set(ex.color);
@@ -125,6 +126,9 @@ function fallback(m) {
   o.name = m.name; fb.set(m.name, o); return o;
 }
 
+// Desktop `high` and `ultra` afford extra dressing. Nodes flagged `rich` show only there and `lean` ones only elsewhere.
+export const rich = q => q.detail >= 3 && !q.handheld;
+
 // Load a finale glb through the renderer, bind runtime textures and collapse repeated nodes into instances.
 // Returns { root, node(name), glow: {key: material}, marks, extras, inst: {name: InstancedMesh[]} }.
 export async function load(R, file, o = {}) {
@@ -145,6 +149,7 @@ export async function load(R, file, o = {}) {
     if (isBare) { n.castShadow = !flags.noshadow; n.receiveShadow = true; }
     if (flags.noshadow) n.castShadow = false;
     if (flags.detail && R.q.detail < flags.detail) n.visible = false;
+    if ((flags.rich && !rich(R.q)) || (flags.lean && rich(R.q))) { n.visible = false; continue; }
     const vc = !!n.geometry.attributes.color;
     if (name.startsWith('tx_')) {
       const t = ex.tex || name.slice(3).split('__')[0];
@@ -182,7 +187,7 @@ export async function load(R, file, o = {}) {
     const inv = new THREE.Matrix4(), mm = new THREE.Matrix4();
     for (const list of groups.values()) {
       const first = list[0], parent = first.parent, name = first.userData.inst;
-      if (first.userData.detail && R.q.detail < first.userData.detail) { for (const n of list) n.removeFromParent(); continue; }
+      if ((first.userData.detail && R.q.detail < first.userData.detail) || (first.userData.rich && !rich(R.q)) || (first.userData.lean && rich(R.q))) { for (const n of list) n.removeFromParent(); continue; }
       inv.copy(parent.matrixWorld).invert();
       const parts = []; first.traverse(c => { if (c.isMesh) parts.push(c); });
       const local = parts.map(c => new THREE.Matrix4().copy(first.matrixWorld).invert().multiply(c.matrixWorld));

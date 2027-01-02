@@ -10,6 +10,7 @@ Chapters `subway`, `chase`, `fire-escape`, `the-one` and `flight` (film 6776–7
 | `lines/` | Dialogue. |
 | `lib/tuning.js` | Every feel and pacing value, with units in the names. |
 | `lib/stage.js` | Staging: actors, cameras, scenes, chatter, duels, the ship's deck. |
+| `lib/lens.js` | Composing a shot around a face by size, angle and place in frame. |
 | `lib/play.js` | Bespoke mechanics: `struggle holdOn steady parry seek heartbeat survey turret`. |
 | `lib/chase.js` | Routes, pursuers and bystanders. |
 | `lib/fly.js`, `lib/city-plan.js` | Free flight and the procedural downtown it flies over. |
@@ -54,13 +55,15 @@ Use `g.addProp(id, {model: 'sentinel', pos, data: {...}})` and change `prop.data
 
 ## Cameras, light and cost
 
+- `cover(g, actor, size, o)` composes a shot around a face: sizes `ecu bcu cu mcu ms mws ws` (or metres of height), `a` degrees round toward the subject's right, `up`, `x`/`y` in frame, `with` a second subject, moves (`push arc slide crane`) and `face`/`level` for people lying down. `ots()` frames over a shoulder. The simulation places the camera from an estimate of the pose; `view/operator.js` recomposes it around the head as drawn. On narrow screens subjects move toward the middle and two-shots swing toward the line between them.
+- Any shot also takes per-shot trims, applied by the operator: `ev`, `grade`, `post`, `hand` (handheld drift), `hide`, `focusOn`, `lamps`, `dim` (scales the set's lights, by tag or overall) and `state` (read by set views as `S.cue`, and by `show_`/`hide_` nodes). `g.fin.lampK` dims the set's lights for the beat.
 - `on()` loosens close-ups that sit too tight or too square on a face (`closeMinSpanM`, `closeMinAngleRad`). `exact: true` keeps the framing as written.
-- `view/portrait.js` relights whoever a staged camera frames closely, with a side key, falloff and a rim, inside the characters' shaders. The renderer's own rim is turned down on that subject so the two do not stack, and the key and rim scatter through skin with the characters' own helpers. `LOOKS` holds the values per set. `g.fin.light` overrides them for a beat and `shot(..., {lit})` for one shot; `false` turns it off.
+- Faces in staged shots are lit by the renderer's shot lighting. `lit` on a shot and `light` in `begin()` take its fields or a preset name; `false` turns it off. Where the renderer has none, `view/portrait.js` stands in. It relights whoever a staged camera frames closely, with a side key, falloff and a rim, inside the characters' shaders. The renderer's own rim is turned down on that subject so the two do not stack, and the key and rim scatter through skin with the characters' own helpers. `LOOKS` holds the values per set. `g.fin.light` overrides them for a beat and `shot(..., {lit})` for one shot; `false` turns it off.
 - On the ship's deck, `alertDeck()` keeps the proximity alarm in teal with pulsing beacons, and `hush()` relights the wrecked deck coolly (`hush(g, true)` for the breach and the EMP). Never override `dim` there: `neb-core` scales its lights against its variant's value. `lamps()` adds lights for the rest of a beat.
 - `view/lod.js` simplifies geometry, culls repeated props and limits how many passers-by cast shadows. `crowd(lanes, {cam, lod: crowdLod(q)})` draws only the people in view, the nearest few in full.
 - The street set is split into zones (`zone_*`) that are drawn only when visible. It, the city, the hotel and the tenement cast shadows from merged stand-ins (`shade_*`, built by `k.zones()` or `k.standins()`).
 - The city darkens its sun with a baked shade map, so towers shadow each other on every tier. `g.fin.clear`, `throng` and `wedge` steer the crowd around Neo.
-- `view/sleeper.js` poses the old man in the subway alcove and drapes his blanket.
+- `view/sleeper.js` poses the old man in the subway alcove and lets his blanket settle over him as simulated cloth. `g.fin.doors` opens the doors of the train's lead car.
 - Smith's end in `the-one` is staged for `light_burst` and `shatter_body`: arms spread in a medium shot (the animator poses him while `cracks` is held), then the burst seen from behind the other Agents. Both shots leave the lighting to the effects, with no full-screen flash.
 - A pursuer with `hold > 0` neither moves nor attacks, and `hurt()` respects `hpFloor`. `hurl(..., {wall})` keeps the body upright; pass `clip: 'hit_heavy'` for other impacts that end standing.
 
@@ -68,6 +71,8 @@ Use `g.addProp(id, {model: 'sentinel', pos, data: {...}})` and change `prop.data
 
 - `view/surface.js` says what each texture is made of: its relief depth for parallax occlusion mapping and the `finish` (kind, wear, subsurface scattering) the shared surface finish reads. `texMaterial` in `view/kit.js` applies it. A model can override one material with the extras `relief`, `whole`, `kind`, `sss`, `wear` and `weather`, and opt a node out of relief with `norelief`.
 - Normal maps marked `p` in `view/tex.js` carry height in blue and are stored losslessly. `pack()` in `texlib.py` writes them. Every packed material keeps `userData.pom` set, even where relief is not marched, because that flag also tells the renderer to unpack the normal.
+- Each set may add its own surfaces and atlases: `texlib.declare()` and `texlib.Atlas` record them in `art/extra/<set>.json` and `view/extra/<set>.js`. `k.dec()` and `k.sgn()` find the atlas a cell belongs to. `scans.py` packs simplified CC0 props into one shared atlas per set, and `credits.py` lists every source in `CREDITS.md`.
+- Nodes flagged `rich` (`k.rich()`) are drawn only on desktop `high` and `ultra`; `lean` ones only elsewhere.
 - Textures load unflipped, so `normalScale.y` is negative.
 - Vertex-coloured geometry sits on neutral detail surfaces (`tx_d*__pal`, built by `tex_detail.py`). The models carry no texture coordinates for them; `view/project.js` works them out at load. `k.col(key, colour, class, surface)`, `k.on(surface)` and `k.surf_in` choose them in the Blender scripts.
 - `k.bev` in `kit.py` chamfers plain boxes automatically, and `k.bev_where` limits that to what the camera gets near. `clutter.py` holds mouldings, cornices, wall fittings and procedural clutter; its `Keep` holds anchors, routes and cover clear. `cars.py` builds the vehicles.

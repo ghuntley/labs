@@ -16,9 +16,11 @@ export default {
     kioskglass: { kind: 'glass', pos: [-5.2, 1.12, 10], yaw: Math.PI / 2, size: [4, 1.4, 0.05], mat: 'glass' },
   },
   emitters: [{ fx: 'dust_motes', pos: [-0.5, 2.2, 0], size: [8, 4, 60] }],
-  // Low key with little bounce, so the lamps pool in the dark. Extra rim keeps black coats readable in a fight.
-  env: { interior: true, finish: { imperfect: 1.2, weather: 1.4, wear: 1.3 }, dress, reverb: 'hall', giBox: [-9, -2, -44, 10, 11, 52], key: 0.05, gi: 0.5,
-    grade: { sat: 1.08, contrast: 1.2, strength: 0.75, balance: [0.92, 1.0, 1.2], teal: 0.8 }, fill: { key: 0.65, rim: 1.0 } },
+  // Low key with little bounce, so the lamps pool in the dark. Exposure moves little, which keeps the dark bays dark.
+  env: { interior: true, finish: { imperfect: 1.1, weather: 1.2, wear: 1.1 }, dress, reverb: 'hall', giBox: [-9, -2, -44, 10, 11, 52], key: 0.045, ev: [0.2, 1.1], adapt: 0.6, gi: 0.6,
+    ambient: { sky: '#90a8a0', ground: '#3a3a30', intensity: 0.2 }, fog: { color: '#101a18', density: 0.006, falloff: 0 }, vol: { density: 0.015, ambient: 0.04, lights: 0.8 },
+    grade: { sat: 1.25, contrast: 1.15, strength: 0.75, balance: [0.9, 1.0, 1.12], teal: 0.8 }, fill: { key: 0.6, rim: 0.9 },
+    shotLight: { preset: 'hard', fill: 0.12, rim: 1.0 } },
   assets: ['assets/finale/subway.glb'],
   view: () => import('./fin-subway.view.js'),
 };

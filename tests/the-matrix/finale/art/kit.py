@@ -532,6 +532,12 @@ NEAR = {'dcard': 'dgrain', 'dgrain': 'dpaint', 'dcanvas': 'dmatte', 'dsack': 'dg
 METALS = {'dmetal', 'diron', 'dsheet'}
 
 
+def extras():
+    """Per-set declarations written by texlib.declare and texlib.Atlas."""
+    d = os.path.join(HERE, 'extra')
+    return [json.load(open(os.path.join(d, f))) for f in sorted(os.listdir(d)) if f.endswith('.json') and not f.endswith('.scans.json')] if os.path.isdir(d) else []
+
+
 class Kit:
     def __init__(self, name, seed=1):
         mxb.reset(); self.name = name; self.mats = {}; self.groups = {}; self.M = [np.eye(4)]; self.rnd = random.Random(seed)
@@ -544,6 +550,9 @@ class Kit:
         self.shade = None; self.protos = {}; self.insts = []; self.atlas = {}; self.marks = {}; self.zone = None; self.zoned = {}; self.raw = set()
         ap = os.path.join(HERE, 'atlas.json')
         if os.path.exists(ap): self.atlas = json.load(open(ap))
+        self.cellmat = {}
+        for d in extras():
+            for c, v in d.get('cells', {}).items(): self.atlas[c] = v[:5]; self.cellmat[c] = v[5]
         self.group('static')
 
     # ------------------------------------------------------------ materials
@@ -781,6 +790,10 @@ class Kit:
     def decal(self, name, c, w, h=None, yaw=0, pitch=0, roll=0, mat='decal', off=0.006):
         """Place an atlas cell. Atlas rects are [u0,v0,u1,v1] in top-left image space."""
         x0, y0, x1, y1, asp = self.atlas[name]
+        if mat == 'decal' and name in self.cellmat:
+            # cells of a per-set atlas go to that atlas unless a material is named
+            t = self.cellmat[name]; mat = '_' + t
+            if mat not in self.mats: self.tex(mat, t, alpha='blend')
         if h is None: h = w / asp
         if w is None: w = h * asp
         m = T(*c) @ R(yaw, pitch, roll) @ T(0, 0, off)

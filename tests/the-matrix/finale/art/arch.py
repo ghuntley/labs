@@ -9,6 +9,9 @@ SCALE = {'board': 2.0, 'timber': 1.4, 'ply': 1.6, 'floor': 3.0, 'conc': 3.0, 'pl
          'rust': 1.5, 'plate': 0.8, 'shutter': 2.0, 'corr': 2.0, 'paper': 2.5, 'wood': 2.5, 'carpet': 1.5, 'lino': 2.0, 'cloth': 0.8, 'gravel': 2.0, 'slab': 3.0,
          'block': 2.4, 'tile': 1.6, 'fac1': 14, 'fac2': 24, 'fac3': 14, 'fac4': 12, 'roof': 30, 'grate': 0.6, 'fence': 0.5, 'awning': 1.2,
          'cobble': 2.0, 'ashlar': 3.6, 'bark': 1.0}
+for _d in extras():
+    for _n, _t in _d.get('tex', {}).items():
+        if _t.get('scale'): SCALE[_n] = _t['scale']
 
 
 class Arch(Kit):
@@ -67,6 +70,21 @@ class Arch(Kit):
     def lamp(self, p, color='#ffe8c0', i=10, r=10, **o):
         self.lights.append({'pos': [round(float(v), 2) for v in self.W(p)], 'color': color, 'intensity': i, 'range': r, **o})
 
+    def spot(self, p, target, color='#ffe8c0', i=30, r=10, angle=0.8, pen=0.6, **o):
+        t = [round(float(v), 2) for v in self.W(target)]
+        self.lamp(p, color, i, r, type='spot', target=t, angle=angle, penumbra=pen, **o)
+
+    def rich(self, name='rich'):
+        """Extra dressing drawn only on desktop `high` and `ultra`."""
+        return self.within(name, rich=1, noshadow=1)
+
+    @contextlib.contextmanager
+    def within(self, name, **ex):
+        """Build into another group while keeping the current frame."""
+        prev = self.cur; self.group(name, **ex)
+        try: yield self
+        finally: self.cur = prev
+
     def done(self, **kw):
         bpy.context.scene['lights'] = json.dumps(self.lights)
         for k, v in self.data.items(): bpy.context.scene[k] = json.dumps(v)
@@ -97,7 +115,11 @@ class Arch(Kit):
         d = (b[0] - a[0], b[1] - a[1]); n = (-d[1], d[0])
         return (a, b) if n[0] * (inside[0] - a[0]) + n[1] * (inside[1] - a[1]) > 0 else (b, a)
 
-    def sgn(self, name, c, w, h=None, yaw=0, mat='sign', **k): return self.decal(name, c, w, h, yaw, mat=mat, **k)
+    def sgn(self, name, c, w, h=None, yaw=0, mat='sign', **k):
+        if mat == 'sign' and name in self.cellmat:
+            t = self.cellmat[name]; mat = '_s' + t
+            if mat not in self.mats: self.tex(mat, t)
+        return self.decal(name, c, w, h, yaw, mat=mat, **k)
     def dec(self, name, c, w, h=None, yaw=0, **k): return self.decal(name, c, w, h, yaw, **k)
     def fdec(self, name, x, y, z, w, h=None, roll=None, mat='decal'):
         return self.decal(name, (x, y, z), w, h, 0, -PI / 2, self.r(0, TAU) if roll is None else roll, mat=mat, off=0.008)
