@@ -15,12 +15,13 @@ export { THREE, F, ON, bank, seg };
 
 const RELIEF = {
   paint: [0, 0.5], wall: [0.006, 1], deck: [0.004, 0.8], greeble: [0.03, 1, 1], brushed: [0, 0.5], vent: [0.03, 1], tread: [0.008, 1], grate: [0.03, 1],
-  grid: [0.01, 0.8], buttons: [0.012, 1], ribs: [0.012, 1], circuit: [0, 0.3], rubber: [0, 0.6], carpet: [0.01, 1], panelwood: [0.008, 1], retro: [0, 0.7],
+  grid: [0.01, 0.8], buttons: [0.012, 1], ribs: [0.012, 1], rubber: [0, 0.6], carpet: [0.01, 1], panelwood: [0.008, 1],
   wood: [0, 0.6], walnut: [0, 0.6], cloth: [0, 0.8], leather: [0, 0.8], velvet: [0, 0.8], tuft: [0.04, 1], plaster: [0, 0.7], marble: [0, 0.4], checker: [0.002, 0.6],
-  damask: [0, 0.8], rug: [0, 0.7], coffer: [0.025, 1], gilt: [0.04, 1.1], stained: [0, 0.6], books: [0.03, 1], tapes: [0.02, 1], tiles: [0.008, 1], gingham: [0, 0.6],
+  damask: [0, 0.8], rug: [0, 0.7], coffer: [0.025, 1], gilt: [0.04, 1.1], stained: [0, 0.6], books: [0.03, 1], tapes: [0.02, 1], tiles: [0.008, 1],
   brick: [0.02, 1, 1], planks: [0.006, 1], stone: [0.02, 1, 1], cobble: [0.02, 1], roof: [0.025, 1, 1], leaves: [0.04, 1.1, 1], bark: [0.03, 1], rock: [0.035, 1.1, 1],
-  sand: [0.01, 1], concrete: [0, 0.7], city: [0, 0.5], hull: [0.01, 1],
+  sand: [0.01, 1], concrete: [0, 0.7],
   vinyl: [0, 0.6], cord: [0, 1], velour: [0, 0.8], weave: [0, 0.9], shag: [0.02, 1.1], quilt: [0.04, 1.1], hide: [0, 0.9], console: [0.01, 1], lightbox: [0.008, 0.6], walkway: [0.03, 1],
+  prism: [0.02, 0.8], satin: [0, 0.5], nappa: [0, 0.9], terrazzo: [0.002, 0.6], smudge: [0, 0.5],
 };
 export const setPack = () => loadPack('sets/surf', LAYERS, RELIEF);
 

@@ -257,6 +257,21 @@ def prop(m, src, p=(0, 0, 0), yaw=0, s=1, tris=1200, res=256, tint='#ffffff', fi
     return size * (s if np.isscalar(s) else np.array(s))
 
 
+def baked(m, g, key, c, n=None, arm=None, mean='#808080', metal=0., res=512, src=None, M=None, cut=None, grime=.1):
+    """Add geometry carrying its own baked maps, packed into the model's atlas beside the scanned props.
+    g.UV runs 0..1 over the maps. `c`, `n` (OpenGL normal) and `arm` are image paths."""
+    import mk
+    reg = m.scans if hasattr(m, 'scans') else None
+    if reg is None: reg = m.scans = {}
+    tk = 'baked:' + key
+    reg[tk] = dict(src=src, c=c, n=n, arm=arm, col=[1, 1, 1], rough=1., metal=1., a=cut, res=max(res, reg.get(tk, {}).get('res', 0)), sat=1., gain=1.)
+    mt = mk.Mat('paint', mean, .5, metal, wear=0, grime=grime, tile=1, kind='cut' if cut else 'scan'); mt.scan = tk
+    uv = np.clip(g.UV, .003, .997)
+    w = m.add(g, mt, M, uvoff=(0, 0))
+    if w is not None and len(w.P): w.UV = uv.copy()
+    return w
+
+
 class Atlas:
     """Shared by every level of detail and instanced piece of one export."""
     def __init__(self, cap=2048): self.tex = {}; self.cap = cap; self.rect = None
@@ -297,7 +312,7 @@ class Atlas:
     def write(self, path):
         if not self.tex: return None
         _helper('pack', (path, self.W, self.H, [(self.tex[k], self.rect[k]) for k in self.tex]))
-        return {'w': self.W, 'h': self.H, 'src': sorted({t['src'] for t in self.tex.values()}), 'cut': any(t['a'] for t in self.tex.values())}
+        return {'w': self.W, 'h': self.H, 'src': sorted({t['src'] for t in self.tex.values() if t['src']}), 'cut': any(t['a'] for t in self.tex.values())}
 
 
 # ------------------------------------------------------------------ image side (Pillow)
