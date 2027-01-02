@@ -13,7 +13,7 @@ export const GROUPS = {
  "rcout": "rctrunks rcdrum rcsandbags rcsearchlight rctransformer rcpole rcpostlamp rcsentry rcbarrier rcyagi rchut rctoolbox rccoil rcwinch rcfuel rcjeep rcmast rcfooting",
  "rooms": "inmeet intower inserver inprojscreen inprojcart inwhiteboard inprinter incooler inflightcase inreel inashtray inteajar inenamel infiles inbinders innoodles innameplate inmic inkeyboard incctv inaircon insplit inmoving incarton intv inbrandy inempties inbeercrate inladder inpaint inmattress insuitcase incuerack insofa inarmchair inteatable inbookcase insideboard incrttv infan inradiator inpothos inficus inveg intoys inkidstool infruit inreading incoatrack inslippers inbirchbed instump infirewood incafetable inbentwood inbistro incoffee incafeset incafebar inbarstool ingramophone inglobe incanable inbrokentable infoldchair inchairstack inworklight insteamer inrubble incefan ininterrotable insteelchair inrecorder indesklamp inmixer inwashstand inquilt incoals insatchel indinertable inplasticstool incondiments infridge inwok inbriefcase inshoerack inspeaker ineasel",
  "rooms2": "instove inbreakfast inrecords inlabbench introlley inevidence intripod inshroud inmainframe inaltar inloungeset inwardrobe indresser inbedside incabbage inmeters inmailboxes inoldcabinet inthermosset inbench inscope inenlarger intripodcam inbedroll inpillow inpad inlampstand",
- "trisolaris": "tb_qinman tb_standard tb_hearth tb_cairn tb_waytent tb_snag tb_pendulum tb_firebowl tb_ding tb_seat tb_dragonseat tb_jars tb_stonetable tb_sandglass tb_sconce tb_guardian tb_bells tb_colossus tb_torchbearer tb_longtable tb_pew tb_corona tb_reredos tb_greatscope tb_universe tb_quadrant tb_gnomon tb_scrollrack tb_bigscroll tb_monument tb_console tb_cradle tb_dais3 tb_emitter tb_keystone tb_stack tb_pod tb_tophat tb_lumen tb_battery",
+ "trisolaris": "tb_hearth tb_waytent tb_pendulum tb_firebowl tb_ding tb_seat tb_dragonseat tb_jars tb_stonetable tb_sandglass tb_sconce tb_guardian tb_bells tb_colossus tb_torchbearer tb_longtable tb_pew tb_corona tb_reredos tb_greatscope tb_universe tb_quadrant tb_gnomon tb_scrollrack tb_bigscroll tb_monument tb_console tb_cradle tb_dais3 tb_emitter tb_keystone tb_stack tb_pod tb_tophat tb_lumen tb_battery",
  "veh": "car carlo santana van ambulance heli",
  "world": "bicycle parkbench gardenchair lamp fence booth busstop bollard barrel crate container dumpster lumber rock telescope"
 };
@@ -337,12 +337,8 @@ export const BOUNDS = {
  inpillow: [-0.21,-0.02,-0.12,0.22,0.39,0.11],
  inpad: [-0.3,-0.01,-0.0,0.31,0.61,0.08],
  inlampstand: [-0.24,0.0,-0.23,0.24,1.04,0.26],
- tb_qinman: [-0.27,0.0,-0.15,1.25,3.1,0.15],
- tb_standard: [-0.16,0.0,-0.16,1.5,6.5,0.16],
  tb_hearth: [-0.77,-0.11,-0.78,1.32,0.55,0.76],
- tb_cairn: [-0.5,-0.05,-0.47,0.8,3.0,0.5],
  tb_waytent: [-1.4,-0.07,-1.35,1.94,1.91,0.84],
- tb_snag: [-0.68,-0.24,-1.76,1.58,3.66,0.96],
  tb_pendulum: [-15.03,0.0,-5.08,15.03,43.4,5.08],
  tb_firebowl: [-0.54,-0.02,-0.54,0.54,1.25,0.56],
  tb_ding: [-2.6,-0.07,-1.66,2.6,5.42,1.66],

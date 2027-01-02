@@ -1,7 +1,7 @@
 // Surfaces and shapes for the worlds of Three Body: their own masonry and alloy, layered land that answers the sky,
 // and a small mesh builder for eroded rock and carved architecture.
 import * as THREE from '../gfx/three.js';
-import { loadTex, texOpts } from '../gfx/assets.js';
+import { loadTex, loadPack, texOpts } from '../gfx/assets.js';
 import { patch, shared, SURF } from '../gfx/mats.js';
 import { RELIEF, tier } from '../gfx/relief.js';
 import { obb } from '../gfx/edges.js';
@@ -26,14 +26,15 @@ const SKIN = {
 // Kit material name for one of our surfaces. Geometry is laid in the stand-in, so it is bevelled and carved like any other.
 export const M = Object.fromEntries(Object.entries(SKIN).map(([n, s]) => [n, s[0]]));
 const LAND = ['crust', 'dune', 'strata', 'scree'];
-const DATA = new Set(['macro', 'moon', 'skyfx', 'smoke', 'flame']);
+const CLOTH = new Set(['banners', 'ensigns']);
+const DATA = new Set(['ranks', 'host', 'macro', 'moon', 'skyfx', 'smoke', 'flame']);
 
 function fetchTex(f) {
   if (TX[f]) return null;
   const data = DATA.has(f) || f.endsWith('_n') || f.endsWith('_h');
-  return loadTex(`trisolaris/${f}.webp`, { srgb: !data, max: data && !texOpts.detail ? 256 : texOpts.max, repeat: f !== 'moon' && f !== 'smoke' }).then(t => { TX[f] = t; });
+  return loadTex(`trisolaris/${f}.webp`, { srgb: !data, max: data && !texOpts.detail ? 256 : CLOTH.has(f.replace('_n', '')) && texOpts.max > 256 ? 1536 : texOpts.max, repeat: f !== 'moon' && f !== 'smoke' }).then(t => { TX[f] = t; });
 }
-const filesOf = n => n === 'land' ? [...LAND.flatMap(l => [l, l + '_n']), 'macro'] : SKIN[n] ? [n, n + '_n', n + '_h'] : [n];
+const filesOf = n => n === 'land' ? [...LAND.flatMap(l => [l, l + '_n']), 'macro'] : SKIN[n] ? [n, n + '_n', n + '_h'] : CLOTH.has(n) ? [n, n + '_n'] : [n];
 
 // Prepare a set to use our surfaces. `names` lists what it needs.
 export function skins(S, names, o = {}) {
@@ -41,6 +42,7 @@ export function skins(S, names, o = {}) {
   const jobs = names.flatMap(filesOf).map(fetchTex).filter(Boolean);
   if (!S.inside) { jobs.push(loadSkyMaps(true)); S.air = true; }
   const finish = S.finish.bind(S);
+  if (names.includes('land') && S.R?.q.look !== 0) jobs.push(loadBoulders());
   const ready = Promise.all(jobs);
   S.finish = async (...a) => { await ready; return finish(...a); };
   const swap = k => {
@@ -341,6 +343,11 @@ vec3 strataAt(float h){ float i = floor(h), f = fract(h); float a = h21(vec2(i, 
         alb = mix(ca, cb, sand) * 2.6;
         hgt = mix(na.b, nb.b, sand);
         vec2 dn = mix(na.xy * 2.0 - 1.0, (nb.xy * 2.0 - 1.0) * mat2(0.8, 0.6, -0.6, 0.8), sand);
+        ${lo || rock ? '' : `// drifts of gravel and exposed bedrock break up the floor
+        float gv = smoothstep(0.6, 0.75, mac2.g * 0.6 + texture2D(tMac, vW.xz * 0.006 + 0.7).r * 0.5) * (1.0 - smoothstep(0.7, 0.95, vMix.x));
+        if (gv > 0.01) { vec2 ug = mat2(0.28, 0.96, -0.96, 0.28) * P.xz * 0.45; vec3 ng = texture2D(tRn, ug).rgb, cg = texture2D(tR, ug).rgb;
+          float gk = smoothstep(0.3, 0.6, gv + (ng.b - 0.5) * 0.8);
+          alb = mix(alb, cg * mix(uCA, uS3, 0.5) * 2.5, gk * 0.8); hgt = mix(hgt, ng.b, gk * 0.6); dn = mix(dn, (ng.xy * 2.0 - 1.0) * mat2(0.28, 0.96, -0.96, 0.28) * 0.7, gk); }`}
         wn = normalize(gN + vec3(dn.x, 0.0, -dn.y) * mix(1.0, 0.35, sand) * (0.35 + 0.65 * nearK));
         rgh = mix(0.82, 0.95, sand);
       }
@@ -358,6 +365,10 @@ vec3 strataAt(float h){ float i = floor(h), f = fract(h); float a = h21(vec2(i, 
         float hb = (vW.y + vW.x * uL.z + vW.z * uL.w) / uL.y + (mac.r - 0.5) * 3.0 + (rh - 0.5) * 0.35;
         vec3 st = mix(strataAt(hb), strataAt(hb * 3.7 + 11.0), 0.3);
         vec3 rc = cr * 2.9 * st * (0.55 + 0.6 * rh);
+        ${hi && !rock ? `// close grain and dark streaks washed down the face
+        float ck = 1.0 - smoothstep(15.0, 60.0, gD);
+        if (ck > 0.0) { vec2 uc = (bw.x > bw.z ? ux : uz) * 4.3; vec3 nc = texture2D(tRn, uc).rgb; rn += (bw.x > bw.z ? vec3(0.0, nc.y * 2.0 - 1.0, nc.x * 2.0 - 1.0) : vec3(nc.x * 2.0 - 1.0, nc.y * 2.0 - 1.0, 0.0)) * ck * 0.8; rc *= mix(1.0, 0.7 + 0.6 * nc.b, ck); }
+        rc *= 1.0 - 0.3 * smoothstep(0.55, 0.8, texture2D(tMac, vec2((P.x + P.z) * 0.05, P.y * 0.006)).r);` : ''}
         float ledge = smoothstep(0.55, 0.9, gN.y + (rh - 0.5) * 0.5);
         rc = mix(rc, cr * 2.9 * uDust, ledge * 0.7);
         alb = mix(alb, rc, steep); wn = normalize(mix(wn, normalize(gN + rn * 1.2), steep)); hgt = mix(hgt, rh, steep); rgh = mix(rgh, 0.85, steep);
@@ -422,7 +433,7 @@ export function land(S, fn, pal, { cx = 0, cz = 0, size = 6000, sx = size, sz = 
 // A formation grown as stacked beds around an axis. kind: butte | spire | hoodoo | fin | crag | stone | arch-free shelf
 const FORMS = {
   butte: t => t < 0.3 ? 1.5 - t * 1.7 : t < 0.92 ? 1 - (t - 0.3) * 0.25 : 0.85 * Math.sqrt(Math.max(0, 1 - ((t - 0.92) / 0.08) ** 2)),
-  spire: t => (1.25 - t * 1.15) * (t < 0.2 ? 1.3 - t * 1.5 : 1) * (1 - t ** 6 * 0.9),
+  spire: t => (1.2 - t * 0.85) * (t < 0.22 ? 1.45 - t * 2 : 1) * (1 - smooth(0.6, 1, t) ** 1.5),
   hoodoo: t => t < 0.25 ? 1.4 - t * 2.4 : t < 0.74 ? 0.8 - t * 0.3 + Math.sin(t * 19) * 0.07 : t < 0.8 ? 0.58 + (t - 0.74) / 0.06 * 0.3 : t < 0.9 ? 0.88 : 0.88 * Math.sqrt(Math.max(0, 1 - ((t - 0.9) / 0.1) ** 2)),
   crag: t => (1.25 - t * 0.55) * Math.max(0, 1 - t ** 2.2) ** 0.6,
   stone: t => Math.sqrt(Math.max(0, 1 - (t * 1.15 - 0.15) ** 2)) * 1.05,
@@ -433,8 +444,10 @@ export function formation(g, x, y, z, r, h, { kind = 'crag', seed = 1, sx = 1, s
   const R = rng(seed * 7919 + 13), F = FORMS[kind], o = R() * 100;
   const nb = beds || Math.max(3, Math.round(h / Math.max(0.8, r * 0.45)));
   const B = []; let acc = 0; for (let i = 0; i < nb; i++) { acc += R.range(0.5, 1.6); B.push([acc, R.range(-0.13, 0.13), R.range(0.8, 1.12)]); }
-  const cuts = Array.from({ length: 6 }, (_, i) => [i * 1.05 + R() * 0.8, R.range(0.62, 0.9)]);
-  const nu = Math.max(7, Math.round((kind === 'stone' ? 12 : 22) * detail)), nv = Math.max(5, Math.round((kind === 'stone' ? 7 : Math.min(40, nb * 3 + 6)) * detail));
+  const cuts = Array.from({ length: 7 }, (_, i) => [i * 0.9 + R() * 0.7, R.range(0.58, 0.92), R.range(-0.25, 0.3)]);
+  // buttresses between vertical joints, each broken off at its own height
+  const nj = kind === 'stone' ? 0 : Math.round(R.range(7, 12)), J = Array.from({ length: nj }, () => [R.range(-0.1, 0.14), R.range(0.72, 1.05), R()]);
+  const nu = Math.max(7, Math.round((kind === 'stone' ? 12 : 34) * detail)), nv = Math.max(5, Math.round((kind === 'stone' ? 7 : Math.min(44, nb * 3 + 8)) * detail));
   const cs = Math.cos(ry), sn = Math.sin(ry), tiltA = R() * 6.28, tilt = R.range(0, 0.12);
   g.grid(nu, nv, (u, v, out) => {
     const a = u * PI * 2, ca = Math.sin(a), sa = Math.cos(a);
@@ -447,13 +460,20 @@ export function formation(g, x, y, z, r, h, { kind = 'crag', seed = 1, sx = 1, s
     const gully = Math.abs(vn3(ca * 2.6 + o, t * 1.5, sa * 2.6) * 2 - 1);
     let k = 1 + big * 0.9 * rough - (1 - smooth(0, 0.35, gully)) * 0.16 * rough;
     if (kind !== 'stone') k *= 1 + (B[bi][1] + (0.5 - bf) * 0.06) * rough;
-    for (const [c, d] of cuts) { const q = Math.cos(a - c); if (q > 0.1) k = Math.min(k, d / q * (1 + big * 0.25 + (kind === 'stone' ? 0 : B[bi][1])) + 0.12); }
-    k += (vn3(ca * 7 + o, t * h / r * 4, sa * 7) - 0.5) * 0.12 * rough;
+    for (const [c, d, s] of cuts) { const q = Math.cos(a - c); if (q > 0.1) k = Math.min(k, (d - s * t) / q * (1 + big * 0.25 + (kind === 'stone' ? 0 : B[bi][1])) + 0.12); }
+    let seam = 1;
+    if (nj) {
+      const w = (u * nj + vn(t * 3, o) * 0.5) % nj, ji = Math.floor(w), jf = w - ji, [off, top, q] = J[ji];
+      seam = smooth(0, 0.18, Math.min(jf, 1 - jf));
+      const lift = smooth(0.12, 0.3, t) * (kind === 'shelf' ? 0.5 : 1);
+      k *= 1 + (off + (vn(q * 50, bi * 1.7) - 0.5) * 0.16 - (1 - seam) * 0.1) * lift * rough - (kind === 'shelf' || kind === 'hoodoo' ? 0 : smooth(top, top + 0.08, t) * (kind === 'spire' ? 0.15 : 0.35));
+    }
+    k += (vn3(ca * 7 + o, t * h / r * 4, sa * 7) - 0.5) * 0.14 * rough + (vn3(ca * 15 + o, t * h / r * 9, sa * 15) - 0.5) * 0.06 * rough;
     rad *= k * r;
     const lx = ca * rad * sx, lz = sa * rad * sz;
     const yy = (t * (1 + sink) - sink) * h + (t > 0.8 ? big * h * 0.12 * rough : 0);
     out[0] = x + lx * cs + lz * sn + lean[0] * t * t; out[2] = z - lx * sn + lz * cs + lean[1] * t * t; out[1] = y + yy;
-    out[3] = tint * (0.62 + 0.38 * smooth(0, 0.35, t)) * (0.8 + 0.2 * smooth(0, 0.4, gully)) * (kind === 'stone' ? 1 : B[bi][2]) * (0.9 + 0.2 * smooth(0.3, 0.7, big + 0.5));
+    out[3] = tint * (0.62 + 0.38 * smooth(0, 0.35, t)) * (0.8 + 0.2 * smooth(0, 0.4, gully)) * (0.78 + 0.22 * seam) * (kind === 'stone' ? 1 : B[bi][2]) * (0.9 + 0.2 * smooth(0.3, 0.7, big + 0.5));
     out[4] = 0; out[5] = 1;
   }, { wrap: true });
   return g;
@@ -470,20 +490,72 @@ export function arch(g, x, y, z, span, h, th, { ry = 0, seed = 3, detail = 1 } =
   }, { wrap: true });
   return g;
 }
+// Scanned boulders (tests/three-body-problem/art/trisolaris_scans.py).
+let BOULDERS = null, boulderJob = null;
+const BIG = ['crag', 'split', 'block', 'round', 'pale', 'long'], SMALL = ['chip', 'shard', 'round', 'block', 'long', 'pale'];
+function loadBoulders() {
+  return boulderJob ||= Promise.all([loadPack('trisolaris/boulders.bin', false), loadTex('trisolaris/boulders.webp', { repeat: false, max: texOpts.detail ? 2048 : 1024 }), loadTex('trisolaris/boulders_n.webp', { srgb: false, repeat: false, max: texOpts.detail ? 2048 : 1024 })]).then(([pk, map, nrm]) => {
+    const rocks = {};
+    for (const [n, r] of Object.entries(pk.meta.rocks)) rocks[n] = { h: r.h, lod: r.lod.map(l => {
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.BufferAttribute(Float32Array.from(pk.i16(l.p), v => v / 8000), 3));
+      g.setAttribute('normal', new THREE.BufferAttribute(pk.i8(l.n), 3, true)); g.setAttribute('uv', new THREE.BufferAttribute(pk.u16(l.t), 2, true));
+      g.setIndex(new THREE.BufferAttribute(pk.u16(l.i), 1)); g.computeBoundingSphere(); return g;
+    }) };
+    BOULDERS = { rocks, map, nrm };
+  }).catch(() => { boulderJob = null; });
+}
+function boulderMat(S, pal) {
+  const cli = climate(S), m = new THREE.MeshStandardMaterial({ map: BOULDERS.map, normalMap: BOULDERS.nrm, roughness: 0.88 });
+  m.normalScale.set(1, -1);
+  const u = { uTint: { value: C3(pal.s[3]).lerp(C3(pal.s[1]), 0.35).lerp(C3(pal.a), 0.3) }, uDust: { value: C3(pal.dust) }, uCli: cli.u, tMac: { value: TX.macro } };
+  return patch(m, 'decal', { key: 'triboulder', u, fpars: 'uniform vec3 uTint, uDust; uniform vec4 uCli; uniform sampler2D tMac;\n', frag: [
+    ['#include <map_fragment>', `vec3 sc = texture2D(map, vMapUv).rgb * 3.2; float occ = texture2D(normalMap, vNormalMapUv).b;
+      vec3 gN = normalize(vWN); float mac = texture2D(tMac, vW.xz * 0.05 + vW.y * 0.03).r;
+      float up = smoothstep(0.55, 0.95, gN.y + (mac - 0.5) * 0.5);
+      diffuseColor.rgb = sc * mix(uTint, uDust, up * 0.55);
+      float frost = clamp(uCli.x * 1.6 - 0.3 + (mac - 0.5) * 1.2, 0.0, 1.0) * up;
+      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.62, 0.68, 0.76), frost * 0.85);`],
+    ['#include <aomap_fragment>', '#include <aomap_fragment>\nreflectedLight.indirectDiffuse *= occ; reflectedLight.directDiffuse *= mix(1.0, occ, 0.4);'],
+  ] });
+}
+function placeBoulders(S, pal, list) {
+  const mat = boulderMat(S, pal), groups = new Map(), M4 = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), V = new THREE.Vector3(), Sc = new THREE.Vector3(), C = new THREE.Color();
+  // the largest rocks on screen get the finer mesh
+  const fine = S.k.lo ? 0 : 40; list.slice().sort((a, b) => b.r - a.r).forEach((b, i) => { b.lod = i < fine && b.r > 0.6 ? 0 : 1; });
+  for (const b of list) { const k = b.n + b.lod; if (!groups.has(k)) groups.set(k, []); groups.get(k).push(b); }
+  for (const g of groups.values()) {
+    const R = BOULDERS.rocks[g[0].n], mesh = new THREE.InstancedMesh(R.lod[g[0].lod], mat, g.length);
+    g.forEach((b, i) => {
+      const sy = b.h ? b.h / (R.h * b.r) : b.sy;
+      M4.compose(V.set(b.x, b.y - R.h * b.r * sy * b.sink, b.z), Q.setFromEuler(E.set(b.tx, b.ry, b.tz, 'YXZ')), Sc.set(b.r * b.sx, b.r * sy, b.r * b.sz));
+      mesh.setMatrixAt(i, M4); mesh.setColorAt(i, C.setScalar(b.t));
+    });
+    mesh.computeBoundingSphere(); mesh.name = 'rocks'; mesh.castShadow = !!S.R.q.detail || g[0].r > 1; mesh.receiveShadow = true; mesh.matrixAutoUpdate = false; S.group.add(mesh);
+  }
+}
+
 // Gathers rock for a set and adds it as one or two meshes.
 export function rocks(S, pal, o = {}) {
-  const near = new Geo(), far = new Geo(), small = new Geo();
-  const det = S.dry ? 0 : S.R.q.look === 0 ? 0.45 : S.k.lo ? 0.65 : 1;
+  const near = new Geo(), far = new Geo(), small = new Geo(), scans = [], useScan = !S.dry && S.R.q.look !== 0;
+  const det = S.dry ? 0 : S.R.q.look === 0 ? 0.35 : S.k.lo ? 0.38 : 1;
   const api = {
     near, far, small, det,
-    add(x, y, z, r, h, opt = {}) { if (S.dry) return api; formation(opt.far ? far : near, x, y, z, r, h, { ...opt, detail: (opt.detail || 1) * det * (opt.far ? 0.6 : 1) }); return api; },
-    stone(x, y, z, r, opt = {}) { if (S.dry) return api; formation(small, x, y, z, r, r * (opt.sy || 0.8), { kind: 'stone', beds: 2, rough: 1.1, sink: 0.25, ...opt, detail: det * (r > 1 ? 1.2 : 0.7) }); return api; },
+    // a scanned boulder; r is half its width
+    scan(x, y, z, r, { h = 0, seed = 1, ry, sx = 1, sz = 1, sy = 1, sink = 0.18, kind, tilt = 0.12 } = {}) {
+      if (S.dry) return api; const R = rng(seed * 131 + 7);
+      scans.push({ n: kind || R.pick(r > 0.8 ? BIG : SMALL), x, y, z, r, h, ry: ry ?? R() * 6.28, sx, sz, sy, sink, tx: R.range(-tilt, tilt), tz: R.range(-tilt, tilt), t: R.range(0.85, 1.12) }); return api;
+    },
+    add(x, y, z, r, h, opt = {}) { if (S.dry) return api; if (useScan && !opt.far && (opt.kind === 'stone' || (opt.kind || 'crag') === 'crag' && r < 8)) return api.scan(x, y, z, r * 1.15, { ...opt, h: Math.min(h, r * 2.2), kind: undefined, sink: 0.12 }); formation(opt.far ? far : near, x, y, z, r, h, { ...opt, detail: (opt.detail || 1) * det * (opt.far ? 0.4 : 1) }); return api; },
+    stone(x, y, z, r, opt = {}) { if (S.dry) return api; if (useScan) return r < (S.k.lo ? 0.4 : 0.1) ? api : api.scan(x, y, z, r, { ...opt, sy: (opt.sy || 0.8) * 1.1, sink: 0.25 }); formation(small, x, y, z, r, r * (opt.sy || 0.8), { kind: 'stone', beds: 2, rough: 1.1, sink: 0.25, ...opt, detail: det * (r > 1 ? 1.2 : 0.7) }); return api; },
     // a scatter of fallen stones around a point
     talus(x, z, r, n, s, ground = () => 0, seed = 1) { if (S.dry) return api; const R = rng(seed); for (let i = 0; i < n * S.dens; i++) { const a = R() * 6.28, d = r * (0.7 + R() * 0.8), q = s * (0.25 + R() ** 2); const px = x + Math.cos(a) * d, pz = z + Math.sin(a) * d; api.stone(px, ground(px, pz), pz, q, { seed: i + seed, ry: R() * 6, sx: R.range(0.8, 1.4) }); } return api; },
     done() {
       if (S.dry) return;
       S.after(() => {
         const put = (g, mat, cast) => { if (!g.i.length) return; const m = new THREE.Mesh(g.geometry(), mat); m.name = 'rocks'; m.castShadow = cast; m.receiveShadow = true; m.matrixAutoUpdate = false; S.group.add(m); };
+        if (scans.length && BOULDERS) placeBoulders(S, pal, scans);
+        else for (const b of scans) formation(small, b.x, b.y, b.z, b.r, b.h || b.r * 0.8, { kind: 'stone', beds: 2, detail: 0.6 });
         const big = landMat(S, pal, { band: 2.2, ...o });
         put(near, big, true); put(far, o.far ? landMat(S, pal, { band: 14, scale: 4, ...o.far }) : big, false);
         if (small.i.length) put(small, landMat(S, pal, { rock: true, band: 1.5, ...o }), !!S.R.q.detail);

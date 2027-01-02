@@ -567,45 +567,147 @@ def wheel():
     pack('wheel', col, mixn(nrm(h, 5), s['n'], .3), .8 - m * .45, h, cav(h), m)
 
 
+def _taper(d, pts, w0, w1, fill=255):
+    """A brush stroke along pts, thinning from w0 to w1."""
+    pts = np.asarray(pts, float); n = len(pts)
+    for i in range(n - 1):
+        w = w0 + (w1 - w0) * i / max(n - 2, 1)
+        d.line([tuple(pts[i]), tuple(pts[i + 1])], fill=fill, width=max(1, int(w)))
+        x, y = pts[i + 1]; d.ellipse([x - w / 2, y - w / 2, x + w / 2, y + w / 2], fill=fill)
+
+
+def _curl(cx, cy, r, a0=0, turns=1.6, s=1, n=60):
+    t = np.linspace(0, 1, n); a = a0 + s * t * turns * math.tau; rr = r * (1 - t * .88)
+    return np.stack([cx + np.cos(a) * rr, cy + np.sin(a) * rr], 1)
+
+
+def _cloud(d, cx, cy, r, s=1, fill=255):
+    """An auspicious cloud: three curls on a trailing tail."""
+    for ox, oy, k, sg in ((0, 0, 1, 1), (-1.1, .45, .65, -1), (1.05, .5, .6, 1)):
+        _taper(d, _curl(cx + ox * r * s, cy + oy * r, r * k, math.pi / 2, 1.5, sg * s), r * .3 * k, r * .08, fill)
+    t = np.linspace(0, 1, 30)
+    _taper(d, np.stack([cx + s * t * r * 3.2, cy + r + np.sin(t * 5) * r * .18], 1), r * .28, r * .04, fill)
+
+
+def _dragon(d, e, cx, cy, R):
+    """A coiled dragon in a roundel; d gold thread, e cut lines."""
+    t = np.linspace(0, 1, 160); a = -1.2 + t * 5.0; rr = R * (.78 - .5 * t) + np.sin(t * 18) * R * .05
+    P = np.stack([cx + np.cos(a) * rr, cy + np.sin(a) * rr], 1)
+    _taper(d, P, R * .3, R * .04)
+    for i in range(6, 130, 5):  # scales and dorsal spines
+        (x, y), (x2, y2) = P[i], P[i + 1]; w = R * (.3 - .26 * i / 160)
+        nx, ny = (y2 - y), -(x2 - x); l = math.hypot(nx, ny) or 1; nx, ny = nx / l, ny / l
+        e.arc([x - w * .35, y - w * .35, x + w * .35, y + w * .35], 0, 200, fill=255, width=max(2, int(R * .018)))
+        d.polygon([(x - nx * w * .4, y - ny * w * .4), (x2 - nx * w * .4 + (x2 - x) * 3, y2 - ny * w * .4 + (y2 - y) * 3), (x - nx * w * .85, y - ny * w * .85)], fill=255)
+    for i in (30, 70, 105):  # legs and claws
+        x, y = P[i]; ox, oy = x - cx, y - cy; l = math.hypot(ox, oy); ox, oy = ox / l, oy / l
+        k = (x + ox * R * .22 - oy * R * .1, y + oy * R * .22 + ox * R * .1); f = (x + ox * R * .3 + oy * R * .12, y + oy * R * .3 - ox * R * .12)
+        _taper(d, [(x, y), k, f], R * .12, R * .06)
+        for c in (-1, 0, 1): _taper(d, [f, (f[0] + (ox + oy * c) * R * .09, f[1] + (oy - ox * c) * R * .09)], R * .04, R * .01)
+    x, y = P[0]; hx, hy = x - R * .12, y + R * .02  # head
+    d.ellipse([hx - R * .2, hy - R * .17, hx + R * .2, hy + R * .17], fill=255)
+    d.polygon([(hx, hy - R * .12), (hx - R * .45, hy - R * .02), (hx - R * .42, hy + R * .06), (hx - R * .1, hy + R * .08)], fill=255)
+    d.polygon([(hx, hy + R * .08), (hx - R * .36, hy + R * .2), (hx - R * .05, hy + R * .18)], fill=255)
+    e.ellipse([hx - R * .1, hy - R * .09, hx - R * .02, hy - R * .02], fill=255)
+    for c in (0, 1): _taper(d, [(hx + R * .05, hy - R * .12), (hx + R * (.2 + c * .1), hy - R * (.3 - c * .08)), (hx + R * (.35 + c * .05), hy - R * (.34 - c * .14))], R * .06, R * .015)
+    _taper(d, _curl(hx - R * .42, hy + R * .12, R * .14, -1.6, 1.1, -1), R * .03, R * .01)
+
+
 def banners():
-    """Four hanging cloths side by side, 1024 x 1024: black and gold, crimson, ochre, indigo."""
-    K = 2; im = Image.new('RGB', (1024 * K, 1024 * K)); d = ImageDraw.Draw(im)
-    sets = [((22, 20, 22), (176, 132, 52), (130, 24, 20)), ((112, 20, 18), (206, 160, 70), (30, 20, 18)), ((150, 104, 50), (60, 30, 20), (120, 30, 20)), ((28, 40, 84), (200, 180, 130), (150, 30, 30))]
+    """Four embroidered hangings side by side: black and gold dragon, crimson sun, ochre hexagram, indigo heavens."""
+    W, H, K = 384, 1536, 2; w, h = W * K, H * K
+    sets = [((44, 40, 44), (214, 168, 80), (140, 34, 28)), ((112, 28, 24), (204, 160, 78), (52, 30, 26)), ((150, 112, 66), (62, 36, 24), (122, 40, 26)), ((34, 44, 72), (196, 176, 130), (128, 44, 38))]
+    col = np.zeros((H, W * 4, 3), f32); hgt = np.zeros((H, W * 4), f32); met = np.zeros((H, W * 4), f32)
+    rng = np.random.default_rng(81)
     for i, (bg, fg, ac) in enumerate(sets):
-        x0 = i * 256 * K; w = 256 * K; H = 1024 * K; cx = x0 + w // 2
-        d.rectangle([x0, 0, x0 + w, H], bg)
-        for o, t, col in ((14, 8, fg), (32, 3, fg)):
-            d.rectangle([x0 + o * K, o * K, x0 + w - o * K, H - o * K], outline=col, width=t * K)
-        d.rectangle([x0 + 22 * K, 22 * K, x0 + w - 22 * K, 90 * K], ac)
-        for k in range(5): fret(d, x0 + (30 + k * 40) * K, 38 * K, 32 * K, 4 * K, fg)
-        cy = 330 * K
-        if i == 0:  # a coiled water dragon suggested by rings and waves
-            d.ellipse([cx - 80 * K, cy - 80 * K, cx + 80 * K, cy + 80 * K], outline=fg, width=8 * K)
-            for k in range(3):
-                a = k * 2.094 - 1.57; ox, oy = cx + math.cos(a) * 34 * K, cy + math.sin(a) * 34 * K; d.ellipse([ox - 22 * K, oy - 22 * K, ox + 22 * K, oy + 22 * K], ac if k else fg)
-            for r in range(6):
-                for k in range(4): d.arc([x0 + (48 + k * 40) * K, (700 + r * 36) * K, x0 + (88 + k * 40) * K, (740 + r * 36) * K], 180, 360, fg, 4 * K)
+        L = [Image.new('L', (w, h)) for _ in range(4)]; G, A, E, Dm = [ImageDraw.Draw(l) for l in L]
+        u = w / 100; cx = w / 2
+        # damask ground
+        for r in range(40):
+            for c in range(12):
+                x, y = (c + (r % 2) * .5) * 10 * u, r * 10 * u
+                Dm.polygon([(x, y - 4 * u), (x + 4 * u, y), (x, y + 4 * u), (x - 4 * u, y)], outline=255, width=int(u * .6))
+                Dm.ellipse([x - u, y - u, x + u, y + u], fill=255)
+        # borders
+        A.rectangle([0, 0, w, h], outline=255, width=int(9 * u))
+        for o, t in ((10.5, 1.4), (13.5, .6)): G.rectangle([o * u, o * u, w - o * u, h - o * u], outline=255, width=int(t * u))
+        for k in range(0, 400, 10):
+            for x in (1.5, 91.5): fret(G, x * u, (k + 2) * u, 6.5 * u, int(.9 * u))
+        for k in range(10, 90, 10):
+            for y in (1.5, 391.5): fret(G, (k + 2) * u, y * u, 6.5 * u, int(.9 * u))
+        cy = 120 * u
+        if i == 0:
+            G.ellipse([cx - 33 * u, cy - 33 * u, cx + 33 * u, cy + 33 * u], outline=255, width=int(1.6 * u))
+            A.ellipse([cx - 30 * u, cy - 30 * u, cx + 30 * u, cy + 30 * u], fill=255)
+            _dragon(G, E, cx, cy, 29 * u)
+            for k, y in enumerate((60, 185, 215, 245)): _cloud(G, cx + (-8 if k % 2 else 8) * u, y * u, 7 * u, 1 if k % 2 else -1)
+            for r in range(7):  # standing water
+                for c in range(7 - r % 2):
+                    x, y = (23 + c * 9 + (r % 2) * 4.5) * u, (300 + r * 9) * u
+                    for q in (7, 5, 3): G.arc([x - q * u, y - q * u, x + q * u, y + q * u], 180, 360, fill=255, width=int(.9 * u))
         elif i == 1:
-            for k in range(16):
-                a = k / 16 * math.tau; d.polygon([(cx + math.cos(a - .12) * 50 * K, cy + math.sin(a - .12) * 50 * K), (cx + math.cos(a) * (92 if k % 2 else 74) * K, cy + math.sin(a) * (92 if k % 2 else 74) * K), (cx + math.cos(a + .12) * 50 * K, cy + math.sin(a + .12) * 50 * K)], fg)
-            d.ellipse([cx - 46 * K, cy - 46 * K, cx + 46 * K, cy + 46 * K], fg); d.ellipse([cx - 30 * K, cy - 30 * K, cx + 30 * K, cy + 30 * K], ac)
+            for k in range(24):  # flame rays
+                a = k / 24 * math.tau; t = np.linspace(0, 1, 20); rr = (17 + t * (16 if k % 2 else 11)) * u; aa = a + np.sin(t * 6) * .07
+                _taper(G, np.stack([cx + np.cos(aa) * rr, cy + np.sin(aa) * rr], 1), 4 * u, .5 * u)
+            G.ellipse([cx - 16 * u, cy - 16 * u, cx + 16 * u, cy + 16 * u], fill=255)
+            E.ellipse([cx - 12 * u, cy - 12 * u, cx + 12 * u, cy + 12 * u], outline=255, width=int(u))
+            # the crow in the sun
+            E.polygon([(cx + a * u, cy + b * u) for a, b in ((-9, -3), (-3, -1), (0, -6), (3, -1), (9, -3), (5, 3), (1.5, 4), (2, 9), (-2, 9), (-1.5, 4), (-5, 3))], fill=255)
+            for k in range(4):
+                y = (185 + k * 42) * u; s = 1 if k % 2 else -1
+                _cloud(G, cx - s * 10 * u, y, 8 * u, s); _cloud(G, cx + s * 12 * u, y + 18 * u, 4.5 * u, -s)
+            for k in range(3): _cloud(G, (26 + k * 22) * u, (50 + (k % 2) * 10) * u, 4.5 * u, 1)
         elif i == 2:
+            G.rectangle([cx - 30 * u, 60 * u, cx + 30 * u, 190 * u], outline=255, width=int(1.2 * u))
             for b in range(6):
-                y = (200 + b * 50) * K
-                if (45 >> b) & 1: d.rectangle([cx - 70 * K, y, cx + 70 * K, y + 28 * K], fg)
-                else: d.rectangle([cx - 70 * K, y, cx - 14 * K, y + 28 * K], fg); d.rectangle([cx + 14 * K, y, cx + 70 * K, y + 28 * K], fg)
+                y = (72 + b * 19) * u
+                for x0, x1 in (((-24, 24),) if (45 >> b) & 1 else ((-24, -5), (5, 24))):
+                    t = np.linspace(0, 1, 24); _taper(G, np.stack([cx + (x0 + (x1 - x0) * t) * u, y + np.sin(t * 3 + b) * .6 * u], 1), 10 * u, 8 * u)
+            for c in range(3):  # columns of seal script, invented
+                for r in range(9):
+                    x, y = (30 + c * 20) * u, (212 + r * 17) * u; D_ = A if (r + c) % 7 == 0 else G
+                    st = [[(0, -6), (0, 6)]] if rng.random() < .7 else []
+                    for q in range(3):
+                        yy_ = -5 + q * 4.5; hw = rng.uniform(2.5, 5); dn = rng.choice([-2, 0, 2.5])
+                        st.append([(-hw, yy_ + dn), (-hw * .6, yy_), (hw * .6, yy_), (hw, yy_ + dn)])
+                    for s_ in st: _taper(D_, [(x + p[0] * u, y + p[1] * u) for p in s_], 1.5 * u, 1.2 * u)
         else:
-            d.polygon([(cx, cy - 100 * K), (cx + 80 * K, cy + 60 * K), (cx - 80 * K, cy + 60 * K)], outline=fg, width=8 * K)
-            d.ellipse([cx - 26 * K, cy - 10 * K, cx + 26 * K, cy + 42 * K], ac, fg, 5 * K)
-            for k in range(3): d.ellipse([cx - 90 * K + k * 70 * K, 560 * K, cx - 50 * K + k * 70 * K, 600 * K], fg)
-        if i != 2:
-            for b in range(3):
-                y = (470 + b * 26) * K if i != 3 else (660 + b * 30) * K
-                d.rectangle([cx - 50 * K, y, cx + 50 * K, y + 10 * K], fg)
-    a = np.asarray(im.resize((1024, 1024), Image.LANCZOS)).astype(f32) / 255
-    y, x = np.mgrid[0:1024, 0:1024]
-    weave = (np.sin(x * 1.6) * np.sin(y * 1.6)) * .05 + fbm(1024, 811, 2.2, 3) * .08
-    savew(a * (1 + weave[..., None]) * (1 - .25 * ss(.6, 1, y / 1024))[..., None], 'banners')
+            for r, t in ((33, 1.4), (29, .6), (18, .8)): G.ellipse([cx - r * u, cy - r * u, cx + r * u, cy + r * u], outline=255, width=int(t * u))
+            for k in range(48):
+                a = k / 48 * math.tau; r0 = 29 if k % 4 else 26
+                G.line([(cx + math.cos(a) * r0 * u, cy + math.sin(a) * r0 * u), (cx + math.cos(a) * 32 * u, cy + math.sin(a) * 32 * u)], fill=255, width=int(.7 * u))
+            G.polygon([(cx + math.cos(a) * 27 * u, cy + math.sin(a) * 27 * u) for a in (-math.pi / 2 + k * math.tau / 3 for k in range(3))], outline=255, width=int(1.2 * u))
+            for k in range(3):
+                a = -math.pi / 2 + k * math.tau / 3; x, y = cx + math.cos(a) * 18 * u, cy + math.sin(a) * 18 * u
+                A.ellipse([x - 5 * u, y - 5 * u, x + 5 * u, y + 5 * u], fill=255); G.ellipse([x - 5 * u, y - 5 * u, x + 5 * u, y + 5 * u], outline=255, width=int(u))
+            def star(x, y, r):
+                G.polygon([(x + math.cos(k * math.pi / 8) * (r if k % 2 == 0 else r * .35), y + math.sin(k * math.pi / 8) * (r if k % 2 == 0 else r * .35)) for k in range(16)], fill=255)
+            star(cx, cy, 8 * u); star(cx, 55 * u, 10 * u)
+            for k in range(4):
+                y = (190 + k * 45) * u; star(cx, y, (11 - k) * u)
+                for s in (-1, 1): _taper(G, _curl(cx + s * 20 * u, y + 8 * u, 8 * u, math.pi if s > 0 else 0, 1.4, s), 2.4 * u, .5 * u)
+                A.ellipse([cx - 3 * u, y + 19 * u, cx + 3 * u, y + 25 * u], fill=255)
+        g, a, e, dm = [np.asarray(l.resize((W, H), Image.LANCZOS)).astype(f32) / 255 for l in L]
+        g = g * (1 - e * .85)
+        yy, xx = np.mgrid[0:H, 0:W].astype(f32)
+        nz = lambda s, b=2.2, lo=2: np.tile(fbm(512, s + i * 20, b, lo), (3, 1))[:, :W]
+        slub = np.tile(streak(512, 900 + i, 2, 90), (3, 1))[:, :W] * .6 + np.tile(streak(512, 910 + i, 90, 2), (3, 1))[:, :W] * .4
+        stitch = (np.sin((xx + yy) * 1.9) * .5 + .5) * .6 + (np.sin((xx - yy) * 1.1) * .5 + .5) * .4
+        wear = ss(.6, 2.2, nz(920, 1.8, 6) + (yy / H - .5) * 1.2)
+        g2 = g * (1 - wear * .6)
+        c = np.ones((H, W, 3), f32) * np.float32(bg) / 255
+        c *= (1 + dm * .16 + slub * .05 + nz(930) * .08)[..., None]
+        c = c * (1 - a[..., None]) + np.float32(ac) / 255 * (.85 + .25 * stitch)[..., None] * a[..., None]
+        c = c * (1 - g2[..., None]) + np.float32(fg) / 255 * (.7 + .45 * stitch)[..., None] * g2[..., None]
+        # grime toward the hem and sun fading
+        grime = ss(.55, 1, yy / H + nz(940) * .08)
+        c = c * (1 - grime * .35)[..., None] + np.float32([.2, .16, .12]) * (grime * .12)[..., None]
+        col[:, i * W:(i + 1) * W] = c
+        hgt[:, i * W:(i + 1) * W] = cv2.GaussianBlur(g2, (0, 0), 1.2) * (.7 + .3 * stitch) + a * .25 + dm * .08 + slub * .04 + nz(950, 2.6, 2) * .25
+        met[:, i * W:(i + 1) * W] = g2 * (0 if i == 2 else 1)
+    savew(col, 'banners', 84)
+    n = nrm(hgt, 3.0)
+    save(np.dstack([n[..., 0] * .5 + .5, n[..., 1] * .5 + .5, met]), 'banners_n', 75, 1024)
 
 
 def screens():
@@ -647,20 +749,201 @@ def screens():
 
 
 def ensigns():
-    """Sixteen invented flags, 4 x 4."""
-    S = 1024; im = Image.new('RGB', (S, S)); d = ImageDraw.Draw(im); rng = np.random.default_rng(4)
-    pal = [(150, 40, 40), (40, 70, 130), (210, 170, 70), (50, 110, 80), (220, 215, 200), (40, 40, 48), (200, 110, 50), (90, 140, 170)]
-    for i in range(16):
-        x, y = (i % 4) * 256, (i // 4) * 256; a, b, c = [pal[j] for j in rng.choice(8, 3, replace=False)]
-        d.rectangle([x, y, x + 256, y + 256], a); k = i % 5
-        if k == 0: d.rectangle([x, y + 85, x + 256, y + 170], b); d.rectangle([x, y + 170, x + 256, y + 256], c)
-        elif k == 1: d.rectangle([x + 85, y, x + 170, y + 256], b); d.rectangle([x + 170, y, x + 256, y + 256], c)
-        elif k == 2: d.polygon([(x, y), (x + 130, y + 128), (x, y + 256)], b); d.rectangle([x + 130, y + 110, x + 256, y + 146], c)
-        elif k == 3: d.ellipse([x + 78, y + 58, x + 178, y + 198], b); d.rectangle([x, y + 220, x + 256, y + 256], c)
-        else: d.polygon([(x, y + 256), (x + 256, y), (x + 256, y + 256)], b); d.polygon([(x + 60, y + 40), (x + 90, y + 90), (x + 30, y + 90)], c)
-    savew(np.asarray(im).astype(f32) / 255 * .9, 'ensigns')
+    """Sixteen invented national flags, 4 x 4, sewn from panels of weathered bunting."""
+    W, H, K = 384, 256, 3; w, h = W * K, H * K
+    R_, B_, Y_, G_, Wt, K_, O_, S_, M_, T_ = (150, 32, 38), (28, 52, 112), (222, 172, 52), (34, 104, 66), (226, 222, 210), (30, 30, 34), (204, 104, 40), (86, 140, 190), (112, 26, 44), (30, 110, 120)
+    out = np.zeros((H * 4, W * 4, 3), f32); hgt = np.zeros((H * 4, W * 4), f32)
+    def star(d, x, y, r, c, n=5, k=.4, rot=-math.pi / 2):
+        d.polygon([(x + math.cos(rot + i * math.pi / n) * (r if i % 2 == 0 else r * k), y + math.sin(rot + i * math.pi / n) * (r if i % 2 == 0 else r * k)) for i in range(n * 2)], fill=c)
+    def disc(d, x, y, r, c): d.ellipse([x - r, y - r, x + r, y + r], fill=c)
+    def sun(d, x, y, r, c): star(d, x, y, r, c, 16, .62); disc(d, x, y, r * .55, c)
+    def moon(d, x, y, r, c, bg): disc(d, x, y, r, c); disc(d, x + r * .35, y - r * .1, r * .85, bg)
+    def hs(d, cs):
+        for i, c in enumerate(cs): d.rectangle([0, i * h / len(cs), w, (i + 1) * h / len(cs)], fill=c)
+    def vs(d, cs):
+        for i, c in enumerate(cs): d.rectangle([i * w / len(cs), 0, (i + 1) * w / len(cs), h], fill=c)
+    def cross(d, c, t, x=.36): d.rectangle([0, h / 2 - t, w, h / 2 + t], fill=c); d.rectangle([w * x - t, 0, w * x + t, h], fill=c)
+    def wreath(d, x, y, r, c):
+        for s in (-1, 1):
+            for i in range(9):
+                a = math.pi / 2 + s * (.3 + i * .28); px, py = x + math.cos(a) * r, y + math.sin(a) * r
+                d.ellipse([px - r * .1, py - r * .16, px + r * .1, py + r * .16], fill=c)
+    def shield(d, x, y, r, c, c2):
+        d.polygon([(x - r, y - r), (x + r, y - r), (x + r, y + r * .2), (x, y + r * 1.3), (x - r, y + r * .2)], fill=c)
+        d.polygon([(x - r * .8, y - r * .8), (x, y - r * .8), (x, y + r), (x - r * .8, y + r * .1)], fill=c2)
+    def mount(d, x, y, r, c): d.polygon([(x - r, y), (x - r * .3, y - r * .9), (x, y - r * .5), (x + r * .35, y - r * 1.1), (x + r, y)], fill=c)
+    X, Yc, u = w / 2, h / 2, h / 10
+    def f0(d): hs(d, [B_, Wt, R_]); star(d, X, Yc, u * 1.3, Y_)
+    def f1(d): vs(d, [G_, Wt, O_]); sun(d, X, Yc, u * 2, O_)
+    def f2(d): hs(d, [T_]); cross(d, Wt, u * 1.2); cross(d, M_, u * .65)
+    def f3(d): hs(d, [G_, G_, Y_]); moon(d, X - u, Yc - u * 1.5, u * 2.2, Y_, G_); [star(d, X + u * a, Yc - u * b, u * .6, Y_) for a, b in ((1.3, 2.4), (2.4, 1.2), (1.2, .6))]
+    def f4(d): hs(d, [R_, Wt] * 3 + [R_]); d.rectangle([0, 0, w * .42, h * 4 / 7], fill=B_); [star(d, w * .21 + math.cos(i * .785) * u * 1.8, h * 2 / 7 + math.sin(i * .785) * u * 1.8, u * .5, Wt) for i in range(8)]
+    def f5(d): hs(d, [G_, Y_, R_]); d.polygon([(0, 0), (w * .4, Yc), (0, h)], fill=K_); star(d, w * .14, Yc, u * 1.2, Wt)
+    def f6(d): hs(d, [Wt]); d.rectangle([0, h * .8, w, h], fill=B_); d.rectangle([0, 0, w, h * .2], fill=B_); sun(d, X, Yc, u * 2.6, R_)
+    def f7(d): hs(d, [M_, Wt, M_]); wreath(d, X, Yc, u * 1.3, G_); disc(d, X, Yc, u * .6, Y_)
+    def f8(d): hs(d, [B_]); d.line([(0, 0), (w, h)], fill=Wt, width=int(u * 2.2)); d.line([(0, h), (w, 0)], fill=Wt, width=int(u * 2.2)); d.line([(0, 0), (w, h)], fill=R_, width=int(u * .8)); d.line([(0, h), (w, 0)], fill=R_, width=int(u * .8))
+    def f9(d): hs(d, [K_, S_, Y_]); shield(d, X, Yc - u * .2, u * 1.5, Wt, K_)
+    def f10(d): hs(d, [Y_]); d.polygon([(0, h), (w, 0), (w, h)], fill=T_); mount(d, X + u * 3, h - u, u * 2.6, Wt); disc(d, w * .22, h * .28, u * 1.2, R_)
+    def f11(d): hs(d, [B_]); d.rectangle([0, 0, w * .25, h], fill=Wt); [d.polygon([(w * .25, i * h / 5), (w * .36, (i + .5) * h / 5), (w * .25, (i + 1) * h / 5)], fill=Wt) for i in range(5)]
+    def f12(d): hs(d, [B_, Y_, B_]); d.polygon([(X, Yc - u * 3), (X + u * 4.5, Yc), (X, Yc + u * 3), (X - u * 4.5, Yc)], fill=Wt); disc(d, X, Yc, u * 1.6, B_)
+    def f13(d): hs(d, [G_, Wt, K_]); d.ellipse([X - u * 1.3, Yc - u * 1.3, X + u * 1.3, Yc + u * 1.3], outline=B_, width=int(u * .25)); star(d, X, Yc, u * 1.2, B_, 12, .2)
+    def f14(d): hs(d, [M_]); d.rectangle([0, 0, w * .5, h * .5], fill=Y_); sun(d, w * .25, h * .25, u * 1.8, M_); [star(d, w * a, h * b, u * .7, Wt, 7) for a, b in ((.75, .2), (.65, .45), (.85, .4), (.75, .75), (.25, .75))]
+    def f15(d): vs(d, [R_, Wt, Wt, R_]); star(d, X, Yc, u * 2.6, R_, 8, .5); disc(d, X, Yc, u * .7, Wt)
+    yy, xx = np.mgrid[0:H, 0:W].astype(f32)
+    for i, f in enumerate((f0, f1, f2, f3, f4, f5, f6, f7, f8, f9, f10, f11, f12, f13, f14, f15)):
+        im = Image.new('RGB', (w, h)); f(ImageDraw.Draw(im))
+        a = np.asarray(im.resize((W, H), Image.LANCZOS)).astype(f32) / 255
+        edge = cv2.Canny((a * 255).astype(np.uint8), 40, 100).astype(f32) / 255
+        seam = cv2.GaussianBlur(cv2.dilate(edge, np.ones((3, 3))), (0, 0), 1.2)
+        n1, n2 = fbm(512, 1000 + i, 2.4, 2)[:H, :W], fbm(512, 1100 + i, 1.8, 8)[:H, :W]
+        weave = np.sin(xx * 2.1) * np.sin(yy * 2.1)
+        l = a.mean(-1, keepdims=True); a = l + (a - l) * .85
+        a = a * (.95 + n1 * .03 + weave * .03)[..., None] * (1 - seam * .5)[..., None]
+        hoist = (xx < 9).astype(f32); a = a * (1 - hoist[..., None]) + np.float32([.8, .78, .72]) * hoist[..., None]
+        hem = ((xx > W - 5) | (yy < 4) | (yy > H - 5)).astype(f32)
+        a = a * (1 - .1 * ss(.6, 1, xx / W) * (.7 + .3 * n2))[..., None]
+        r, c = divmod(i, 4)
+        out[r * H:(r + 1) * H, c * W:(c + 1) * W] = a
+        hgt[r * H:(r + 1) * H, c * W:(c + 1) * W] = seam * 2 + hoist + hem * .5 + weave * .05 + n1 * .6
+    savew(out, 'ensigns', 84)
+    n = nrm(hgt, 1.5); save(cv2.resize(np.dstack([n[..., 0] * .5 + .5, n[..., 1] * .5 + .5, np.zeros_like(hgt)]).astype(f32), (768, 512), interpolation=cv2.INTER_AREA), 'ensigns_n', 70)
 
 
-JOBS = dict(screens=screens, ensigns=ensigns, glass=glass, wheel=wheel, banners=banners, land=land, ashlar=ashlar, slabs=flags_, checker=checker, frieze=frieze, glyphs=glyphs, alloy=alloy, deck=deck, moon=moon, skyfx=skyfx, clouds=clouds, smoke=smoke, flame=flame)
+# ---------------------------------------------------------------- the army
+def _capsule(P, a, b, r0, r1=None):
+    a, b = np.float32(a), np.float32(b); r1 = r0 if r1 is None else r1; ab = b - a
+    t = np.clip(((P - a) @ ab) / (ab @ ab), 0, 1)
+    return np.linalg.norm(P - a - t[..., None] * ab, axis=-1) - (r0 + (r1 - r0) * t)
+
+
+def _ell(P, c, r):
+    q = (P - np.float32(c)) / np.float32(r); return (np.linalg.norm(q, axis=-1) - 1) * min(r)
+
+
+def _smin(a, b, k=.04):
+    h = np.clip(.5 + .5 * (b - a) / k, 0, 1); return b + (a - b) * h - k * h * (1 - h)
+
+
+def soldier(rng):
+    """A Qin infantryman in lamellar armour holding up a signal flag. Returns f(P) -> (distance, flag, albedo)."""
+    j = lambda s=.03: rng.normal(0, s)
+    lean, turn, tall = j(.03), j(.15), 1 + j(.025)
+    fx, fz, top = .30 + j(.03), .12 + j(.04), 2.85 + j(.08)
+    fw, fh, ph, yaw = 1.0 + j(.06), .8 + j(.05), rng.uniform(0, 6), j(.2) + .25
+    step = j(.06); skin = rng.uniform(.8, 1.1); cloth_ = rng.uniform(.8, 1.15)
+    cy, sy = math.cos(yaw), math.sin(yaw)
+
+    def f(P):
+        Q = P / tall
+        Q = Q + np.stack([-lean * Q[..., 1], 0 * Q[..., 1], 0 * Q[..., 1]], -1)
+        x, y, z = Q[..., 0], Q[..., 1], Q[..., 2]
+        legs = np.minimum(_capsule(Q, (-.11, .95, 0), (-.13, .08, step), .085, .055), _capsule(Q, (.11, .95, 0), (.13, .08, -step), .085, .055))
+        feet = np.minimum(_ell(Q, (-.13, .05, step + .05), (.06, .05, .13)), _ell(Q, (.13, .05, .05 - step), (.06, .05, .13)))
+        # robe and skirt
+        rr = np.interp(y, [.5, .95, 1.2, 1.42, 1.5], [.25, .17, .18, .2, .08])
+        robe = np.maximum((np.hypot(x, z * 1.45) - rr) * .8, np.maximum(.5 - y, y - 1.5))
+        robe = robe + .006 * np.sin(np.arctan2(z, x) * 14) * (y < .9)
+        sh = np.minimum(_ell(Q, (-.2, 1.38, 0), (.1, .08, .11)), _ell(Q, (.2, 1.38, 0), (.1, .08, .11)))
+        armL = np.minimum(_capsule(Q, (-.22, 1.38, 0), (-.27, 1.1, .02), .06, .05), _capsule(Q, (-.27, 1.1, .02), (-.24, .88, .1), .05, .04))
+        armR = np.minimum(_capsule(Q, (.22, 1.38, 0), (.3, 1.12, .05), .06, .05), _capsule(Q, (.3, 1.12, .05), (fx, 1.2, fz), .05, .04))
+        body = _smin(_smin(robe, sh), np.minimum(armL, armR))
+        body = np.minimum(body, np.minimum(legs, feet))
+        head = _smin(_ell(Q, (0, 1.63, .01), (.085, .11, .1)), _capsule(Q, (0, 1.48, 0), (0, 1.58, 0), .05), .02)
+        knot = _ell(Q, (.05, 1.75, -.01), (.045, .05, .045))
+        hand = _ell(Q, (fx, 1.2, fz), (.045, .05, .045))
+        pole = _capsule(Q, (fx, .5, fz), (fx, top, fz), .022)
+        # the flag, rippling off the pole
+        u = (x - fx) * cy + (z - fz) * sy; w = -(x - fx) * sy + (z - fz) * cy
+        v = top - .03 - y - u * .1
+        w = w - .06 * np.sin(u * 8 + ph + y * 2) * np.clip(u / fw, 0, 1) - v * .7
+        flag = np.maximum(np.abs(w) - .015, np.maximum(np.maximum(-u, u - fw), np.maximum(-v, v - fh))) * .8
+        d = np.minimum.reduce([body, head, knot, hand, pole, flag])
+        isf = (flag <= d + 1e-4).astype(f32)
+        lam = .75 + .25 * (np.sin(y * 90) * .5 + .5) * (np.sin(np.arctan2(z, x) * 22) * .5 + .5)
+        alb = np.where(y > .62, np.where(y < 1.45, .55 * lam, .6), .45) * cloth_
+        alb = np.where((y > .95) & (y < 1.0), .3, alb)
+        alb = np.where(y < .5, .5, alb)
+        alb = np.where(head <= d + 1e-4, np.where((y > 1.68) | (z < -.02), .22, .95 * skin), alb)
+        alb = np.where(knot <= d + 1e-4, .25, alb); alb = np.where(hand <= d + 1e-4, .9, alb)
+        alb = np.where(pole <= d + 1e-4, .4, alb); alb = np.where(isf > 0, .95, alb)
+        return d * tall, isf, alb
+    return f
+
+
+def march(f, O, D, tmax, L, steps=90):
+    t = np.zeros(O.shape[:-1], f32); hit = np.zeros(t.shape, bool); act = np.ones(t.shape, bool)
+    for _ in range(steps):
+        idx = np.nonzero(act)
+        if not len(idx[0]): break
+        P = O[idx] + D * t[idx][:, None]; d = f(P)[0]
+        t[idx] += np.maximum(d, .004)
+        h = d < .006; hit[idx] |= h; act[idx] = ~h & (t[idx] < tmax)
+    P = O + D * t[..., None]; _, isf, alb = f(P)
+    e = .01; n = np.stack([f(P + np.float32(o))[0] - f(P - np.float32(o))[0] for o in ((e, 0, 0), (0, e, 0), (0, 0, e))], -1)
+    n /= np.maximum(np.linalg.norm(n, axis=-1, keepdims=True), 1e-6)
+    ao = np.clip(f(P + n * .12)[0] / .12, 0, 1) * .5 + .5
+    lam = np.clip(n @ np.float32(L), 0, 1); lam = np.where(isf > 0, np.abs(n @ np.float32(L)) * .7 + .3, lam)
+    return hit.astype(f32), isf * hit, (alb * (.35 + .75 * lam) * ao).astype(f32)
+
+
+def army():
+    """ranks: sixteen soldiers abreast seen from the front, two variants. host: eight by eight seen from above.
+    R body, G flag, B shading."""
+    rng = np.random.default_rng(221); men = [soldier(rng) for _ in range(10)]
+    L = np.float32([-.5, .7, .5]); L /= np.linalg.norm(L)
+    # front: cell 1.25 m wide, 3.4 m tall
+    cw, ch = 64, 160; N = 16; out = np.zeros((ch * 2, cw * N, 3), f32)
+    cache = []
+    for f in men:
+        yy, xx = np.mgrid[0:ch, 0:cw * 2].astype(f32)
+        O = np.stack([(xx + .5) / cw * 1.25 - 1.1, (1 - (yy + .5) / ch) * 3.0, np.full_like(xx, 1.5)], -1)
+        cache.append(march(f, O, np.float32([0, 0, -1]), 3, L))
+    for r in range(2):
+        for i in range(N):
+            hit, fl, sh = cache[rng.integers(len(men))]
+            xs = (np.arange(cw * 2) + i * cw - int(cw * .4) + rng.integers(-4, 5)) % (cw * N)
+            blk = out[r * ch:(r + 1) * ch][:, xs]
+            blk = np.where(hit[..., None] > 0, np.dstack([hit - fl, fl, sh]), blk)
+            out[r * ch:(r + 1) * ch, xs] = blk
+    _fill(out, 'ranks')
+    # above, a little from the front: 8 x 8 cells of 1.25 x 1.25 m
+    c = 64; M = 8; out = np.zeros((c * M, c * M, 3), f32); cache = []
+    D = np.float32([0, -.9, -.44]); D /= np.linalg.norm(D)
+    for f in men:
+        yy, xx = np.mgrid[0:c * 2, 0:c * 2].astype(f32)
+        G = np.stack([(xx + .5) / c * 1.25 - 1.1, np.full_like(xx, 1.8), (yy + .5) / c * 1.25 - 1.25], -1)
+        cache.append(march(f, G - D * 2.2, D, 4.4, L))
+    for j in range(M):
+        for i in range(M):
+            hit, fl, sh = cache[rng.integers(len(men))]
+            ys = (np.arange(c * 2) + j * c - c // 2 + rng.integers(-3, 4)) % (c * M); xs = (np.arange(c * 2) + i * c - int(c * .4) + rng.integers(-5, 6)) % (c * M)
+            blk = out[np.ix_(ys, xs)]
+            out[np.ix_(ys, xs)] = np.where(hit[..., None] > 0, np.dstack([hit - fl, fl, sh]), blk)
+    _fill(out, 'host')
+
+
+def _fill(a, name):
+    m = np.clip(a[..., 0] + a[..., 1], 0, 1); mean = (a[..., 2] * m).sum() / m.sum()
+    s = blur(a[..., 2] * m, 6) / np.maximum(blur(m, 6), 1e-3); wgt = np.clip(blur(m, 6) * 5, 0, 1)
+    a[..., 2] = np.where(m > 0, a[..., 2], s * wgt + mean * (1 - wgt))
+    print(name, a.reshape(-1, 3).mean(0))
+    save(a, name, 90)
+
+
+
+def boulders():
+    """Atlas for the scanned rocks of trisolaris_scans.py: neutral albedo, and normal with occlusion in B."""
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    from trisolaris_scans import ROCKS, maps
+    S = 512; C = np.zeros((S * 2, S * 4, 3), f32); N = np.zeros_like(C)
+    rd = lambda f: cv2.resize(np.asarray(Image.open(f).convert('RGB')).astype(f32) / 255, (S, S), interpolation=cv2.INTER_AREA)
+    for i, (pid, *_) in enumerate(ROCKS.values()):
+        d, n, a = map(rd, maps(pid)); y, x = i // 4 * S, i % 4 * S
+        C[y:y + S, x:x + S] = neutral(d, .6, .3, 1.0) * (.6 + .4 * a[..., :1])
+        N[y:y + S, x:x + S] = np.dstack([n[..., 0], n[..., 1], a[..., 0]])
+    save(C, 'boulders', 72); save(N, 'boulders_n', 70)
+
+
+JOBS = dict(boulders=boulders, army=army, screens=screens, ensigns=ensigns, glass=glass, wheel=wheel, banners=banners, land=land, ashlar=ashlar, slabs=flags_, checker=checker, frieze=frieze, glyphs=glyphs, alloy=alloy, deck=deck, moon=moon, skyfx=skyfx, clouds=clouds, smoke=smoke, flame=flame)
 if __name__ == '__main__':
     for j in sys.argv[1:] or JOBS: JOBS[j](); print(j, flush=True)

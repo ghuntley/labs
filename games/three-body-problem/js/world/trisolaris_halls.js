@@ -1,4 +1,5 @@
 // The great halls inside the pyramids, and the observatories on their summits.
+import { clothOf } from './trisolaris_cloth.js';
 import * as THREE from '../gfx/three.js';
 import { geos, M, artMat, artGeo, disc, occupy } from './trisolaris_kit.js';
 import { band, bandRing, lancetPts } from './trisolaris_build.js';
@@ -9,14 +10,8 @@ import { rng } from '../util.js';
 const PI = Math.PI;
 
 // A hanging banner with folds and a swallow tail. (x,y,z) is the middle of its top edge.
-export function banner(g, x, y, z, w, h, a, i = 0, { tail = 0.12, fold = 0.06, n = 8 } = {}) {
-  g.at(x, y, z, a, () => g.grid(n, n * 2, (u, v, o) => {
-    const L = h * (1 - tail * (1 - Math.abs(u * 2 - 1)));
-    o[0] = (u - 0.5) * w; o[1] = -v * L; o[2] = Math.sin(u * 9 + x) * fold * (0.4 + v) + Math.sin(v * 4 + z) * fold * v;
-    o[3] = 0.8 + 0.2 * Math.sin(u * 9 + x); o[4] = (i + 0.01 + u * 0.98) / 4; o[5] = v * L / h;
-  }, { flip: true }));
-}
-export const cloth = S => artGeo(S, () => artMat('banners', { rough: 0.95, side: THREE.DoubleSide }), { shadow: !S.inside });
+export function banner(g, ...a) { g.hang(...a); }
+export const cloth = S => clothOf(S);
 
 // Volumes of lit air. list: [[corner, edgeA, edgeB, travel, colour, gain, bars]]
 export function beamsOfLight(S, list) {
@@ -261,10 +256,25 @@ export function platform(S, half, { c = 0x9a8c78, inlay = true, gaps = [] } = {}
     if (g === fr) { fr.color(c, 1.1); band(fr, -half, half, -0.95, 0.8, half + 0.02, 0); return; }
     st.color(c, 1.05); st.box(0, -0.15, half + 0.1, half * 2 + 0.6, 0.3, 0.5, { skip: '' });
     st.color(c, 0.9); st.box(0, -1.5, half + 0.05, half * 2 + 0.4, 0.5, 0.5, { skip: '', tz: -0.1 });
-    // low parapet of separate merlon-like blocks, open in the middle of each side
-    const n = Math.floor(half * 2 / 1.6);
-    for (let i = 0; i < n; i++) { const x = -half + (i + 0.5) * half * 2 / n; if (Math.abs(x) < 2.2 || gaps.some(q => q[0] === f && Math.abs(x - q[1]) < 1.8)) continue; st.color(c, R.range(0.85, 1.1)); st.box(x, 0.15, half - 0.05, half * 2 / n - 0.08, 0.5, 0.4, { ch: 0.04, tx: 0.03 }); }
   });
+  // a balustrade of carved panels between capped posts, open in the middle of each side
+  for (let f = 0; f < 4; f++) st.at(0, 0, 0, f * PI / 2, () => fr.at(0, 0, 0, f * PI / 2, () => {
+    const n = Math.floor(half * 2 / 1.8), w = half * 2 / n, z = half - 0.08, hi = !S.k.lo;
+    const open = i => { const x = -half + (i + 0.5) * w; return i < 0 || i >= n || Math.abs(x) < 2.2 || gaps.some(q => q[0] === f && Math.abs(x - q[1]) < 1.8); };
+    for (let i = 0; i <= n; i++) {
+      const x0 = -half + i * w;
+      if (!open(i) || !open(i - 1)) {
+        st.color(c, 1.02); st.box(x0, 0.15, z, 0.36, 0.78, 0.36, { ch: 0.03 }); st.box(x0, 0.93, z, 0.44, 0.07, 0.44, { skip: '' });
+        st.lathe([[0.16, 1.0], [0.17, 1.06], [0.1, 1.12], [0.12, 1.2], [0.01, 1.32]], hi ? 10 : 6, { x: x0, z });
+      }
+      if (open(i)) continue;
+      const x = x0 + w / 2, pw = w - 0.36;
+      st.color(c, R.range(0.88, 1.05)); st.box(x, 0.15, z, pw, 0.12, 0.3); st.box(x, 0.27, z, pw, 0.42, 0.16);
+      st.color(c, 1.08); st.box(x, 0.69, z, pw, 0.1, 0.28, { skip: '' }); st.box(x, 0.79, z, pw, 0.05, 0.28, { tz: 0.08, tx: 0 });
+      if (hi) { fr.color(c, 1.15); band(fr, x - pw / 2, x + pw / 2, 0.3, 0.36, z + 0.085, i % 2 ? 2 : 0); fr.at(x, 0, z, PI, () => band(fr, -pw / 2, pw / 2, 0.3, 0.36, 0.085, i % 2 ? 2 : 0)); }
+    }
+  }));
+  for (let i = 0; i < 14; i++) floorMark(S.k, R.pick(['dirt', 'crack2', 'soot', 'chips']), R.range(-half + 1, half - 1), 0.014, R.range(-half + 1, half - 1), R.range(1.5, 3.5), undefined, R() * 6, 0.45);
   if (inlay) {
     au.color(0x5a4a34);
     const ring = (r, w) => au.grid(64, 1, (u, v, o) => { const a = u * PI * 2, rr = r + v * w; o[0] = Math.sin(a) * rr; o[1] = 0.012; o[2] = Math.cos(a) * rr; }, { flip: true });

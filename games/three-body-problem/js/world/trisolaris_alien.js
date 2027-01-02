@@ -1,8 +1,7 @@
 // The later ages: the headquarters on the plain, the precinct of the Pendulum Monument, and the cold geometry of Trisolaris itself.
-import * as THREE from '../gfx/three.js';
 import { geos, M, artMat, artGeo, card, occupy } from './trisolaris_kit.js';
 import { beamsOfLight } from './trisolaris_halls.js';
-import { patch } from '../gfx/mats.js';
+import { clothOf } from './trisolaris_cloth.js';
 import { rng, smooth } from '../util.js';
 
 const PI = Math.PI;
@@ -118,19 +117,16 @@ export function headquarters(S) {
 
 // Many flags in one draw.
 function ensigns(S, list) {
-  const pos = [], uv = [], fl = [], idx = [], nx = S.k.lo ? 5 : 10, ny = 4;
+  const C = clothOf(S, 'ensigns', { thru: 1, lift: 0.22, span: 2.4 }), G = geos(S);
   for (const [x, y, z, h, i] of list) {
-    S.k.cyl('metal', 0xb0b4b8, x, y, z, 0.07, h, { n: 6, r2: 0.045 }); S.k.cyl('concrete', 0x888888, x, y, z, 0.3, 0.4, { n: 8 });
-    const w = 2.6, t = 1.7, b = pos.length / 3, c = i % 16, u0 = (c % 4) / 4, v0 = (c >> 2) / 4;
-    for (let j = 0; j <= ny; j++) for (let k = 0; k <= nx; k++) { const u = k / nx, v = j / ny; pos.push(x + u * w * 0.9, y + h - 0.1 - v * t - u * u * 0.3, z + u * w * 0.4); uv.push(u0 + 0.005 + u * 0.24, v0 + 0.005 + v * 0.24); fl.push(u, i * 1.3); if (j < ny && k < nx) { const a = b + j * (nx + 1) + k; idx.push(a, a + nx + 1, a + 1, a + 1, a + nx + 1, a + nx + 2); } }
+    G('metal').color(0xb0b4b8).lathe([[0.09, 0.4], [0.07, 1.2], [0.04, h]], 10, { x, y, z });
+    G('metal').lathe([[0.001, h - 0.02], [0.09, h + 0.08], [0.001, h + 0.2]], 10, { x, y, z });
+    G('metal').color(0x50555a).beam([x + 0.1, y + 1.2, z], [x + 0.05, y + h, z], 0.008, 3);
+    G('concrete').color(0x8a8a88).lathe([[0.4, 0], [0.4, 0.3], [0.3, 0.42], [0.1, 0.45]], 12, { x, y, z });
+    const c = (i * 5) % 16, u0 = (c % 4) / 4, v0 = (c >> 2) / 4;
+    C.fly(x + 0.05, y + h - 0.15, z, 2.7, 1.8, -0.35 + Math.sin(i * 2.4) * 0.15, [u0 + 0.002, v0 + 0.003, u0 + 0.248, v0 + 0.247]);
   }
-  S.after(() => {
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setAttribute('aFl', new THREE.Float32BufferAttribute(fl, 2)); g.setIndex(idx); g.computeVertexNormals();
-    const m = patch(new THREE.MeshStandardMaterial({ map: artMat('ensigns').map, roughness: 0.9, side: THREE.DoubleSide }), 'actor', { key: 'triensign', vpars: 'attribute vec2 aFl; uniform float uTime;\n',
-      vmain: 'float wv = sin(aFl.x * 7.0 - uTime * 5.0 + aFl.y) * 0.7 + sin(aFl.x * 12.0 - uTime * 8.0 + aFl.y * 2.0 + position.y * 2.0) * 0.3; transformed += normal * wv * aFl.x * 0.25;',
-      frag: [['#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * 0.12;']] });
-    const o = new THREE.Mesh(g, m); o.name = 'flags'; o.receiveShadow = true; S.group.add(o);
-  });
+  G.done();
 }
 
 // Mirrored dehydratories of the last age, growing in clusters like crystal.

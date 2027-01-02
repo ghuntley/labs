@@ -184,3 +184,43 @@ export function rubble(G, x, y, z, r, n, s, c, seed = 1, ground) {
   }
 }
 export { Geo, geos, shade, occupy };
+
+// A walled town seen from far above: quarters of flat-roofed houses and courtyards along avenues, with granaries among them.
+export function town(G, y, r0, r1, { c = 0xa89880, seed = 9, q = 1, arc = [-PI, PI] } = {}) {
+  const R = rng(seed), st = G(M.ashlar), dk = G('matte'), aw = G('matte');
+  const tones = [0xa89880, 0x9a8468, 0xb0a490, 0x8c7a66, 0xa08a78], cloths = [0x6a2a20, 0x8a6a3a, 0x3a4a5a, 0xb0a088];
+  const house = (x, z, w, d, h) => {
+    st.color(R.pick(tones), R.range(0.8, 1.1)); st.box(x, -1, z, w, h + 1, d, { tx: 0.3, sh: [0.7, 0.7, 1, 1] });
+    if (q > 0.6) { st.color(c, 1.1); st.box(x, h, z, w + 0.3, 0.5, d + 0.3); }
+    const k = R();
+    if (k < 0.3) st.box(x + w * 0.15, h, z, w * 0.5, h * 0.6, d * 0.6, { tx: 0.2 });
+    else if (k < 0.45) st.lathe([[w * 0.35, h], [w * 0.3, h + w * 0.2], [0.01, h + w * 0.32]], 8, { x, z });
+    else if (k < 0.6 && q > 0.6) aw.color(R.pick(cloths)).quad([x - w * 0.4, h + 2, z + d / 2 + 4], [x + w * 0.4, h + 2, z + d / 2 + 4], [x + w * 0.4, h + 3, z + d / 2], [x - w * 0.4, h + 3, z + d / 2]);
+    dk.color(0x120e0a).quad([x - 0.8, 0, z + d / 2 + 0.05], [x + 0.8, 0, z + d / 2 + 0.05], [x + 0.8, 2.4, z + d / 2 - 0.1], [x - 0.8, 2.4, z + d / 2 - 0.1]);
+  };
+  const spokes = 10;
+  for (let s = 0; s < spokes; s++) {
+    const a = arc[0] + (s + 0.5) / spokes * (arc[1] - arc[0]), span = (arc[1] - arc[0]) / spokes;
+    for (let r = r0, ring = 0; r < r1; r += 110, ring++) {
+      if (R() < 0.05 + ring * 0.08) continue;
+      const W = (r * span - 30) / 1.6, cx = Math.sin(a) * (r + 50), cz = Math.cos(a) * (r + 50);
+      const both = f => st.at(cx, y, cz, a, () => dk.at(cx, y, cz, a, f, 1.6), 1.6);
+      if (R() < 0.3) { granary(G, cx, y, cz, R.range(2, 3), a + PI, { kind: R.int(0, 2), R, q: 0.4, c }); continue; }
+      both(() => {
+        // courtyard wall
+        st.color(c, 0.85); for (const e of [-1, 1]) { st.box(0, -1, e * 28, W, 4, 1.2); st.box(e * W / 2, -1, 0, 1.2, 4, 56); }
+        const n = Math.max(2, Math.floor(W / (q > 0.6 ? 15 : 24)));
+        for (let i = 0; i < n; i++) for (let j = 0; j < 3; j++) {
+          if (R() < 0.2) continue;
+          const cw = (W - 8) / n; house(-W / 2 + 4 + (i + 0.5) * cw, -18 + j * 17, cw * R.range(0.6, 0.85), R.range(8, 12), R.range(4, 9));
+        }
+      });
+    }
+  }
+  // the outer wall with towers
+  const n = 48;
+  for (let i = 0; i < n; i++) {
+    const a = arc[0] + (i + 0.5) / n * (arc[1] - arc[0]), L = (r1 + 20) * (arc[1] - arc[0]) / n;
+    st.at(Math.sin(a) * (r1 + 20), y, Math.cos(a) * (r1 + 20), a, () => { st.color(c, 0.9); st.box(0, -2, 0, L + 1, 20, 9, { tz: 1.5 }); if (i % 4 === 0) { st.box(0, -2, 0, 20, 34, 20, { tx: 2 }); st.box(0, 32, 0, 18, 3, 18); } });
+  }
+}

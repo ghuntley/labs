@@ -1,8 +1,10 @@
 // The world of three suns, as the game shows it and as it is.
 import { PI, N, E, W, face, THREE, shaft, motes, smoke, smooth, rng, damp, frame, fire, crowd, Fleet, shader, fxMesh, ADD, FOG, globe, starfield, swarm, U } from './common.js';
 import { skins, M, PAL, uvk, disc, climate, land, rocks, ranges, arch, fbm, ridge, terrace, geos } from './trisolaris_kit.js';
-import { greatPyramid, granary, rubble, band } from './trisolaris_build.js';
+import { greatPyramid, granary, rubble, band, town } from './trisolaris_build.js';
 import { headquarters, precinct, vault, palace, screen, screens } from './trisolaris_alien.js';
+import { plant, meadow, CELL } from '../gfx/exteriors_flora.js';
+import { standard } from './trisolaris_cloth.js';
 import { humanComputer } from './trisolaris_qin.js';
 import { greatHall, gothicHall, platform, obelisk, banner, cloth, beamsOfLight } from './trisolaris_halls.js';
 
@@ -11,14 +13,14 @@ const skyAt = (el, az, d = 1000) => { const e = el * PI / 180, a = az * PI / 180
 function skySpot(S, name, el, az, far = 250) { const [x, y, z] = skyAt(el, az); return S.spot(name, x, z, y, { fy: 0, far }); }
 
 // Barren plain ringed by eroded ranges.
-function plain(S, { pal = PAL.waste, r0 = 150, amp = 250, y = 0, size = 6000, cz = 0, seed = 1, step = 0, flat, mix, mat, keep } = {}) {
+function plain(S, { pal = PAL.waste, r0 = 150, amp = 250, y = 0, size = 6000, cz = 0, seed = 1, step = 0, flat, mix, mat, keep, n = 220 } = {}) {
   const f = 2.6 / Math.max(900, r0 + 700);
   const g = (x, z) => {
     const d = Math.hypot(x, z - cz); let k = keep ? keep(x, z) : 1;
     const roll = smooth(r0 * 0.45, r0 * 1.3, d) * (fbm(x * 0.012 + seed, z * 0.012, 3) - 0.35) * Math.min(14, r0 * 0.06 + 3);
     return y + k * (Math.max(roll, -1.5 * smooth(r0 * 0.5, r0, d)) * (flat ? 0.3 : 1) + ranges(x, z, { r0, r1: r0 + Math.max(700, amp * 2.6), amp: amp * 1.25, f, seed, step, cz }));
   };
-  land(S, g, pal, { cz, size, n: 220, warp: 2.3, core: 0.04, mix, mat: { far: Math.max(1, r0 / 300), band: 10 + r0 / 60, scale: r0 > 800 ? 3 : 1, ...mat } });
+  land(S, g, pal, { cz, size, n, warp: 2.3, core: 0.04, mix, mat: { far: Math.max(1, r0 / 300), band: 10 + r0 / 60, scale: r0 > 800 ? 3 : 1, ...mat } });
   S.barren = true; S.L.surface = 'sand'; S.L.amb = 'wind'; S.L.camDist = 1.25;
   return g;
 }
@@ -124,11 +126,10 @@ export const TRISOLARIS = {
       mix: (x, y, z, o) => { const d = Math.abs(x - road(z)); const on = 1 - smooth(1.2, 3.5, d); o.sand = 0.42 + on * 0.5 + smooth(14, 40, Math.abs(x)) * 0.3; o.c.setScalar(1 - on * 0.15); } });
     S.zone(-16, -290, 16, 20); S.barren = true;
     const K = rocks(S, PAL.waste, { band: 1.6, tilt: [0.08, 0.03], far: { band: 9, scale: 3 } });
-    S.need.add('tb_snag'); S.need.add('tb_cairn');
     if (!S.dry) {
       const R = rng(7);
       // authored landmarks along the way
-      const hero = [[-30, -34, 5, 24, 'spire'], [-38, -46, 4, 15, 'spire'], [-33, -52, 3, 9, 'spire'], [40, -75, 9, 16, 'crag'], [-62, -135, 16, 30, 'butte'], [44, -165, 5, 24, 'hoodoo'], [54, -176, 4, 17, 'hoodoo'], [50, -158, 3, 11, 'spire'], [-42, -225, 7, 36, 'spire'], [70, -270, 20, 38, 'butte'], [-75, -320, 14, 44, 'crag'], [-40, 40, 8, 10, 'crag'], [130, -60, 22, 40, 'butte']];
+      const hero = [[-30, -34, 6.5, 22, 'spire'], [-38, -46, 4, 15, 'spire'], [-33, -52, 3, 9, 'spire'], [40, -75, 9, 16, 'crag'], [-62, -135, 16, 30, 'butte'], [44, -165, 5, 24, 'hoodoo'], [54, -176, 4, 17, 'hoodoo'], [50, -158, 3, 11, 'spire'], [-42, -225, 7, 36, 'spire'], [70, -270, 20, 38, 'butte'], [-75, -320, 14, 44, 'crag'], [-40, 40, 8, 10, 'crag'], [130, -60, 22, 40, 'butte']];
       hero.forEach(([x, z, r, h, kind], i) => { K.add(x, g(x, z) - 1, z, r, h, { kind, seed: i + 1, ry: i, sx: 1.2, lean: [R.range(-3, 3), R.range(-3, 3)], detail: 1.3 }); K.talus(x, z, r * 1.2, 14, 1.6, g, i + 1); });
       arch(K.near, -70, g(-70, -95) - 2, -95, 40, 24, 6, { ry: 1.0, detail: K.det });
       arch(K.far, 120, g(120, -420) - 4, -420, 90, 70, 13, { ry: -0.5, seed: 8, detail: K.det });
@@ -136,13 +137,21 @@ export const TRISOLARIS = {
       for (let i = 0; i < 30; i++) { const s = i % 2 ? 1 : -1, x = s * R.range(120, 700), z = R.range(-1300, 200), r = R.range(18, 60); if (z < -500 && Math.abs(x) < 200) continue; const kind = R.pick(['butte', 'butte', 'spire', 'crag']); K.add(x, g(x, z) - 5, z, kind === 'spire' ? r * 0.5 : r, r * R.range(1.2, 2.6), { kind, seed: 300 + i, far: true, beds: 8, ry: R() * 6, sx: 1.4 }); }
       // stones strewn over the valley floor, thicker toward its sides
       for (let i = 0; i < 520 * S.dens; i++) { const x = R.range(-30, 30), z = R.range(-310, 35), d = Math.abs(x - road(z)); if (d < 2.5 || R() > 0.25 + d / 25) continue; const r = 0.06 + R() ** 4 * (Math.abs(x) > 15 ? 1.1 : 0.35); K.stone(x, g(x, z), z, r, { seed: i, ry: R() * 6, sx: R.range(0.8, 1.6), sy: R.range(0.5, 1) }); }
-      for (let i = 0; i < 16; i++) { const x = (i % 2 ? 1 : -1) * R.range(11, 34), z = 10 - i * 19 + R.range(-6, 6); S.prop('tb_snag', x, z, R() * 6, undefined, { y: g(x, z), s: R.range(0.8, 1.5), solid: false }); }
-      for (let i = 0; i < 9; i++) { const z = -12 - i * 34, x = road(z) + (i % 2 ? 4.5 : -4.5); if (Math.abs(z + 100) > 8) S.prop('tb_cairn', Math.abs(x) < 9 ? x + Math.sign(x || 1) * 6 : x, z, R() * 6, R.pick([0x8a2a1a, 0xb08a40, 0x6a6a70]), { solid: false, s: 0.9 }); }
+      for (let i = 0; i < 16; i++) { const x = (i % 2 ? 1 : -1) * R.range(11, 34), z = 10 - i * 19 + R.range(-6, 6); plant(S.k, 'snag', x, g(x, z) - 0.15, z, { ry: R() * 6, s: R.range(0.5, 0.85), R, lod: S.k.lo ? 2 : 1, c: [0.8, 0.75, 0.7] }); }
+      for (let i = 0; i < 9; i++) { const z = -12 - i * 34, x = road(z) + (i % 2 ? 4.5 : -4.5); if (Math.abs(z + 100) < 8) continue;
+        // a waymark of piled stones
+        const cx = Math.abs(x) < 9 ? x + Math.sign(x || 1) * 6 : x; let y = 0;
+        for (let k = 0; k < 6; k++) { const r = 0.6 - k * 0.075; K.scan(cx + R.range(-0.05, 0.05), y, z + R.range(-0.05, 0.05), r, { h: 0.3 - k * 0.02, seed: i * 10 + k, kind: ['long', 'round', 'pale', 'block'][k % 4], sink: 0.15, tilt: 0.06 }); y += 0.22 - k * 0.015; }
+        K.talus(cx, z, 0.6, 6, 0.25, undefined, i + 40);
+      }
+      // boulders fallen along the foot of the valley sides
+      for (let i = 0; i < 40; i++) { const s = i % 2 ? 1 : -1, x = s * R.range(17, 30), z = R.range(-300, 30), r = R.range(0.7, 2.2); if (s > 0 && z > 5 && x < 24) continue; K.scan(x, g(x, z), z, r, { seed: 900 + i }); }
       const G = geos(S);
       for (const [x, z, s, k] of [[-95, -330, 1.6, 0], [110, -380, 2, 1], [-150, -520, 2.6, 2], [190, -600, 3, 0], [-70, 60, 1.2, 1]]) granary(G, x, g(x, z) - 1, z, s, face(x, z, 0, -100), { kind: k, R, c: 0x9a8c7c, q: 0.5 });
       rubble(G, -22, 0, -60, 6, 9, 1.6, 0x9a8c7c, 3, g); rubble(G, 24, 0, -200, 7, 10, 2, 0x9a8c7c, 4, g);
       G.done();
     }
+    meadow(S, { box: [-34, -300, 34, 30], n: 9000, cell: CELL.dry, h: [0.25, 0.6], ground: g, chunk: 60, fade: 90, c0: [0.75, 0.68, 0.58], c1: [0.55, 0.5, 0.45], at: (x, z) => smooth(3, 8, Math.abs(x - road(z))) * smooth(0.5, 0.68, fbm(x * 0.08, z * 0.08, 3)) * 0.7 });
     greatPyramid(S, 0, -5, -1500, 620, 400, { c: 0x9a8e80, courses: 70, faces: [0, 1, 3], detail: 0.7 });
     spindrift(S);
     const sh = S.L.shelters = [];
@@ -176,7 +185,7 @@ export const TRISOLARIS = {
     greatPyramid(S, 0, 0, -270, 420, 280, { c: 0xb09c80, courses: 64, gate: false, wear: 0.5 });
     gateway(S, 0, -52);
     for (const s of [-1, 1]) {
-      bowl(S, s * 7, -38, { r: 12, p: 20, s: 1.6 }); S.prop('tb_standard', s * 13, -40, s > 0 ? PI : 0, 0x7a1a14, { s: 2, solid: false });
+      bowl(S, s * 7, -38, { r: 12, p: 20, s: 1.6 }); standard(S, s * 13, -40, s > 0 ? PI : 0, 1, 2, { solid: false });
       // guardians keep the processional way
       for (let i = 0; i < 3; i++) { S.prop('tb_guardian', s * 13, 8 - i * 18, -s * E, undefined, { s: 1.3, solid: false }); if (i < 2) bowl(S, s * 11.5, -1 - i * 18, { r: 10, p: 12, s: 1.3 }); }
     }
@@ -250,10 +259,10 @@ export const TRISOLARIS = {
     S.start(0, 1, N); S.mark('a', 1.6, 0); S.cam('open', [-5, 1.5, 6], [0, 8, -30], 55);
   },
   summit(S) {
-    S.setMood('golden', { hdri: 'dusk' }); S.L.sky = 'dawn'; S.skyAz = 180; S.skyOver = { fog: 0.00028, fall: 0.0015 };
-    S.skies = { dawn: { sunK: 2.6, el: 14, lightAz: 50, top: '#2a3e66', hor: '#c8a090', sun: '#ffc8a8' }, stable: { top: '#2a4a80', cloud: 0.2, glowK: 0.15, rays: 0.1 } };
+    S.setMood('golden', { hdri: 'dusk' }); S.L.sky = 'dawn'; S.skyAz = 180; S.skyOver = { fog: 0.00016, fall: 0.0015 };
+    S.skies = { dawn: { sunK: 3.0, el: 18, lightAz: 50, top: '#2a3e66', hor: '#b8a8a8', sun: '#ffd0b4', glowK: 0.25, rays: 0.15, contrast: 1.1 }, stable: { top: '#2a4a80', cloud: 0.2, glowK: 0.15, rays: 0.1 } };
     skins(S, ['land', 'ashlar', 'frieze', 'slabs', 'glyphs']); climate(S, { burn: true, react: true });
-    summit(S, 10, 120, 0x8e8070, { flat: true, r0: 1300, amp: 420, size: 9000, seed: 3, mat: { lavaR: [150, 260] } });
+    summit(S, 10, 120, 0x8e8070, { flat: true, r0: 1300, amp: 420, size: 9000, seed: 3, n: 300, mat: { lavaR: [150, 260] }, keep: (x, z) => smooth(850, 1100, Math.hypot(x, z)) });
     platform(S, 10, { c: 0x9a8c78 });
     S.prop('oldscope', -6, -7, PI + 0.4); S.spot('scope', -6, -7, 1.4);
     S.prop('oldscope', -7.6, -5.6, PI + 0.9, undefined, { s: 0.8 }); S.prop('tb_greatscope', -7.4, 7.2, PI * 0.85, undefined, { s: 1.05 }); S.solid(-7.4, 7.2, 2.4, 2.4);
@@ -275,9 +284,10 @@ export const TRISOLARIS = {
       B.done();
     }
     // the town below
-    if (!S.dry) { const R = rng(9), G = geos(S); for (let i = 0; i < 46; i++) { const a = R() * 6.28, d = R.range(280, 800); granary(G, Math.sin(a) * d, -120, Math.cos(a) * d, R.range(1.5, 3), a, { kind: i % 3, R, q: 0.4 }); } G.done(); }
-    lakes(S, -119.7, 40, 320, 1400);
-    starfield(S, 600, (R, p, c) => { const a = R.range(2.2, 4.1), d = R.range(250, 500); p[0] = Math.sin(a) * d; p[1] = -117; p[2] = Math.cos(a) * d; c.set(0xff9040); }, { size: 3, parent: 'torches' });
+    if (!S.dry) { const G = geos(S); town(G, -120, 230, 780, { q: S.R.q.look === 0 ? 0.2 : S.k.lo ? 0.5 : 1 }); G.done(); }
+    { const K = rocks(S, PAL.waste, { far: { band: 12, scale: 4 } }); outcrops(S, K, () => -120, 18, 950, 1500, 30, 55, { kinds: ['crag', 'spire', 'hoodoo'] }); K.done(); }
+    lakes(S, -119.7, 24, 880, 1500);
+    starfield(S, 600, (R, p, c) => { const a = R.range(2.2, 4.1), d = R.range(250, 500); p[0] = Math.sin(a) * d; p[1] = -110; p[2] = Math.cos(a) * d; c.set(0xff9040); }, { size: 3, parent: 'torches' });
     S.layer('torches', () => {}); S.tick((dt, t, cam, fx, g) => S.show('torches', g?.sky === 'night' || g?.sky === 'inferno'));
     const [x, y, z] = skyAt(24, 180, 500); frame(S, 'sun', x, y, z, 160, 100, PI, { sky: true, fy: 0 }); S.cam('track', [0, 2, -8], [x, y, z], 30);
     S.cam('hold', [4, 1.4, -1], [0, 14, -60], 60); S.weather = true;
@@ -347,13 +357,13 @@ export const TRISOLARIS = {
   qin1(S) {
     S.setMood('dawn', { hdri: 'dawn' }); S.L.sky = 'two'; S.skyAz = 180; S.skyOver = { fog: 0.0001, fall: 0.001 };
     S.skies = { two: { sunK: 3.0, el: 26, lightAz: 75, airEl: 10, airAz: 160, top: '#1a3a78', hor: '#a8b4c4', glow: '#ffb080', glowK: 0.3, sun: '#ffe2c4', cloud: 0.4, cloudC: '#fff4ea', airK: 1.3, exp: 1.0, stars: 0, night: 0.2, field: 1, amb: 0.4, sat: 1.05, contrast: 1.1, wet: 0, grade: 0.6, tint: [[0.93, 0.99, 1.08], [1.05, 1, 0.95]] }, dawn: { lightAz: 60, el: 16 } };
-    skins(S, ['land', 'ashlar', 'frieze', 'slabs', 'glyphs']); climate(S, {});
+    skins(S, ['land', 'ashlar', 'frieze', 'slabs', 'glyphs', 'ranks', 'host', 'banners']); climate(S, {});
     const H = 90; summit(S, 9, H, 0x9a8c78, { pal: PAL.qin, r0: 2300, amp: 600, size: 12000, cz: -1500, seed: 5, flat: true, keep: (x, z) => smooth(1300, 1900, Math.max(Math.abs(x), Math.abs(z + 1500))) * smooth(150, 400, Math.hypot(x, z)) });
     platform(S, 9, { c: 0x9a8c78, gaps: [[0, 6]] });
     S.prop('tb_dragonseat', -4, 3, 2.6, undefined, { s: 0.8 });
     // four great bronze cauldrons burn at the corners
     for (const [x, z] of [[-7.6, -7.6], [7.6, -7.6], [-7.6, 7.6], [3.4, 7.8]]) bowl(S, x, z, { s: x > 0 && z > 0 ? 1.2 : 1.7, p: 14, r: 10 });
-    for (const s of [-1, 1]) { S.prop('tb_standard', s * 5.6, -8.3, s > 0 ? PI : 0, 0x18161a, { s: 1.1 }); } S.prop('tb_standard', -8.4, 5, 0, 0x7a1410, { s: 1 });
+    for (const s of [-1, 1]) standard(S, s * 5.6, -8.3, s > 0 ? PI : 0, 0, 1.1); standard(S, -8.4, 5, 0.3, 1, 1);
     S.prop('lowtable', 4, 0, -0.5); S.on('scroll', 4, 0.43, 0, -0.5);
     S.prop('tb_bigscroll', 6.6, 1.8, -1.9, undefined, { s: 0.9 }); S.prop('tb_gnomon', -7.4, -3.5); S.prop('oldscope', 4.5, -7.8, PI + 0.3, undefined, { s: 1.1 }); S.prop('tb_quadrant', -1, 7.6, PI, undefined, { s: 0.9 });
     if (!S.dry) { const B = geos(S); for (const s of [-1, 1]) obelisk(B, s * 2.6, -8.9, 1.9, 0xa89880, 0.6); B.done(); }
@@ -534,21 +544,26 @@ function gateway(S, x, z) {
 // Meltwater lakes scattered over a plain, mirroring the sky.
 function lakes(S, y, n, r0, r1, seed = 4) {
   S.after(() => {
-    const R = rng(seed), pos = [], idx = [];
+    const R = rng(seed), pos = [], idx = [], uv = [];
     for (let i = 0; i < n; i++) {
-      const a = i < n * 0.7 ? R.range(1.6, 4.7) : R() * 6.28, d = R.range(r0, r1), cx = Math.sin(a) * d, cz = Math.cos(a) * d, s = R.range(10, 40) * (0.6 + d / 900), e = R.range(1.2, 2.6), b = pos.length / 3, m = 28;
-      pos.push(cx, y, cz);
-      for (let j = 0; j <= m; j++) { const t = j / m * PI * 2, k = s * (0.55 + 0.9 * fbm(Math.cos(t) * 1.6 + i * 3, Math.sin(t) * 1.6, 3)); pos.push(cx + Math.cos(t) * k * e, y, cz + Math.sin(t) * k); if (j) idx.push(b, b + j + 1, b + j); }
+      const a = i < n * 0.7 ? R.range(1.6, 4.7) : R() * 6.28, d = R.range(r0, r1), cx = Math.sin(a) * d, cz = Math.cos(a) * d, s = R.range(10, 40) * (0.6 + d / 900), e = R.range(1.2, 2.6), b = pos.length / 3, m = 48;
+      pos.push(cx, y, cz); uv.push(0, i);
+      for (let j = 0; j <= m; j++) { const t = j / m * PI * 2, k = s * (0.55 + 0.9 * fbm(Math.cos(t) * 1.6 + i * 3, Math.sin(t) * 1.6, 3)); pos.push(cx + Math.cos(t) * k * e, y, cz + Math.sin(t) * k); uv.push(1, i); if (j) idx.push(b, b + j + 1, b + j); }
     }
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx);
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx);
     const u = S.R.sky.material.uniforms;
     const m = shader(S, FOG + `uniform vec3 uTop, uHor, uGlow, uSunC; uniform float uIce;
       void main(){ vec3 V = normalize(vW - cameraPosition); vec2 w = (texture2D(tN, vW.xz * .02 + uTime * .01).rg - .5) * .08 * (1. - uIce);
         vec3 r = reflect(V, normalize(vec3(w.x, 1., w.y))); float f = .1 + .6 * pow(1. - sat(-V.y), 5.);
         vec3 c = mix(uHor + uGlow, uTop, pow(sat(r.y), .5)); c += uSunC * pow(sat(dot(r, uSunDir)), 60.) * 3.;
-        c = mix(vec3(.02, .03, .035), c, f); c = mix(c, (uHor + uTop) * .35, uIce * .5);
-        gl_FragColor = vec4(fogged(c), 1.); }`, { uTop: u.uTop, uHor: u.uHor, uGlow: u.uGlow, uSunC: u.uSunC, uIce: { value: 0 } }, { polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8 });
-    const o = S.add(fxMesh(g, m, 0));
+        c = mix(vec3(.02, .03, .035), c, f);
+        float n = texture2D(tC, vW.xz * .01).r, cr = texture2D(tN, vW.xz * .05).g;
+        c = mix(c, (uHor + uTop) * (.25 + .2 * cr), uIce * (.4 + .6 * smoothstep(.3, .7, n)));
+        // shallows and a wet margin
+        float sh = vU.x + (n - .5) * .5;
+        c = mix(c, vec3(.05, .045, .04) + c * .3, smoothstep(.5, .85, sh));
+        gl_FragColor = vec4(fogged(c), 1. - smoothstep(.7, .95, max(sh, vU.x * vU.x * vU.x))); }`, { uTop: u.uTop, uHor: u.uHor, uGlow: u.uGlow, uSunC: u.uSunC, uIce: { value: 0 } }, { transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8 });
+    const o = S.add(fxMesh(g, m, 1));
     S.ticks.push((dt, t, cam, fx, G) => { const Mo = S.R.mood; m.uniforms.uFog.value.set(Mo.fog, Mo.fall); m.uniforms.uIce.value = damp(m.uniforms.uIce.value, G?.sky === 'stable' ? 0 : 0.6, 1, dt); o.visible = G?.sky !== 'inferno' && G?.sky !== 'ash'; });
   });
 }
