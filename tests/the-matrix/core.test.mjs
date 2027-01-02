@@ -153,3 +153,14 @@ test('an actor named after its anchor spawns on that anchor', async () => {
   await game(async g => { g.setDef.anchors.spot = at = [3, 0, 4]; a = g.spawn('spot', 'neo', 'spot'); await g.until(() => false); });
   assert.deepEqual([a.pos[0], a.pos[2]], [at[0], at[2]]);
 });
+
+test('a combat remark cut off by the end of a beat never starts', async () => {
+  const g = await game(async g => { g.combat.say('trinity.clear.1'); }, {}, [{ id: 'two', set: 'construct', run: g => g.wait(5) }]);
+  g.keepEvents = true; g.retry(); await secs(g, 0.1);
+  assert.equal(g.beat, 1);
+  assert.ok(!g.drain().some(e => e.type === 'line' && e.line.bark));
+  assert.ok(g.combat.say('trinity.clear.1'));
+  assert.ok(g.drain().some(e => e.type === 'line' && e.line.bark));
+  g.stop();
+  assert.ok(g.drain().some(e => e.type === 'lineEnd' && e.line.bark));
+});

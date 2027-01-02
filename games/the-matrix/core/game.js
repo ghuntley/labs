@@ -104,6 +104,9 @@ export class Game {
     for (const id of this.emitters.keys()) this.event('emitStop', { id });
     this.emitters.clear();
     for (const p of this.props.values()) { if (p.temp) { if (p.col) this.world.remove(p.col); this.props.delete(p.id); } else p.reset(); }
+    // A combat remark that has not reached the speakers yet would only click as the beat ends.
+    const bark = this.combat?.barks?.cur;
+    if (bark) { this.events = this.events.filter(e => e.line !== bark); this.event('lineEnd', { line: bark }); }
     this.combat?.reset();
     const keep = this.ui.hud; this.ui = this.blankUi(); this.ui.hud = keep;
     this.line = null; this.event('lineStop', {});

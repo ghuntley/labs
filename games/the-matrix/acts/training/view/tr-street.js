@@ -2,6 +2,7 @@ import { stage, THREE, TX, instances, cumulusSky } from './kit.js';
 import { crowdView, castCrowd } from './crowd.js';
 import { makeCrowd, stepCrowd, makeThrong, stepThrong, packThrong, inCorridor } from '../crowd.js';
 import { TUNE } from '../tuning.js';
+import { bake, surface, scatter, foliage, named } from './pbr.js';
 
 // A spray of leaves for the canopy cards.
 const leafTex = () => TX.once('leaves', () => TX.canvas(256, 256, (x, w) => {
@@ -13,12 +14,29 @@ const leafTex = () => TX.once('leaves', () => TX.canvas(256, 256, (x, w) => {
   }
 }));
 
+// Water sheeting down the fountain wall: streaks of foam over darker, smoother runs.
+const fallsMaps = () => TX.once('falls', () => {
+  const N = 256, r = TX.rng(6), H = new Float32Array(N * N);
+  for (let i = 0; i < 500; i++) {
+    const k = r() * 0.5, px = r() * N | 0, py = r() * N | 0, l = 20 + r() * 80 | 0, w = 1 + r() * 3 | 0;
+    for (let j = 0; j < l; j++) for (let q = 0; q < w; q++) { const o = ((py + j) % N) * N + ((px + q) % N), e = k * Math.sin(Math.PI * j / l) * 1.4; H[o] += (1 - H[o]) * e; }
+  }
+  const lin = v => (v / 255) ** 2.2;
+  return bake(N, (u, v, k, o) => {
+    const f = Math.min(1, H[k]);
+    o[0] = lin(60 + 160 * f); o[1] = lin(76 + 164 * f); o[2] = lin(76 + 164 * f);
+    o[3] = f; o[4] = 1; o[5] = 0.12 + f * 0.5; o[6] = 0;
+  }, 2.5);
+});
+
 export async function build(ctx) {
-  const ft = TX.once('falls', () => TX.canvas(256, 256, (x, w, h) => { const r = TX.rng(6); x.fillStyle = '#3c4c4c'; x.fillRect(0, 0, w, h); for (let i = 0; i < 500; i++) { x.fillStyle = `rgba(220,240,240,${r() * 0.5})`; const px = r() * w, py = r() * h, l = 20 + r() * 80; x.fillRect(px, py, 1 + r() * 3, l); x.fillRect(px, py - h, 2, l); } }, { repeat: true }));
-  const S = await stage(ctx, 'tr-street', { rt: {
-    falls: () => new THREE.MeshStandardMaterial({ map: ft, emissive: 0x809898, emissiveMap: ft, emissiveIntensity: 0.25, roughness: 0.2 }),
-    pool: () => new THREE.MeshStandardMaterial({ color: 0x1a2a2a, roughness: 0.05, metalness: 0.6 }),
-    leaves: () => new THREE.MeshStandardMaterial({ map: leafTex(), alphaTest: 0.45, side: THREE.DoubleSide, roughness: 0.8 }),
+  const F = fallsMaps(), ft = F.map;
+  const S = await stage(ctx, 'tr-street', { casters: ['bark', 'leaf'], rt: {
+    falls: () => named(new THREE.MeshStandardMaterial({ name: 'pbr_falls', map: ft, normalMap: F.nrm, roughnessMap: F.orm, emissive: 0x809898, emissiveMap: ft, emissiveIntensity: 0.25, roughness: 1 }), 'pbr_falls', false),
+    pool: S => (S.fb ? new THREE.MeshStandardMaterial({ color: 0x1a2a2a, roughness: 0.05, metalness: 0 }) : S.R.material('water', { color: '#142424', reflect: 0 })),
+    leaves: S => scatter(new THREE.MeshStandardMaterial({ name: 'leaves', map: leafTex(), alphaTest: 0.45, side: THREE.DoubleSide, roughness: 0.7 }), 0.8, { thin: 1, wear: 0, weather: 0, tint: 0xc8d8a0, gain: 0.7, detail: S.tier }),
+    leaf: S => foliage(S, 0x34482a, 0.8),
+    bark: S => surface('bark', { color: 0x4a3e34, rough: 0.9, tile: [0.8, 1.2], detail: S.tier, finish: { kind: 'ground', wear: 0, weather: 0.3 } }),
   } });
   S.ambient({ sky: 0xd0e4e0, ground: 0x5a5650, hemi: 1.5, env: 0.5, fog: [0xb8c8c4, 0.003], sun: { dir: [-0.3, 0.9, 0.4], color: 0xfff4e0, i: 2, r: 40 } });
   if (S.fb) cumulusSky(S, { gain: 1, sunDir: S.def.env.sun.dir });
@@ -44,7 +62,7 @@ export async function build(ctx) {
   const list = [], fwd = new THREE.Vector3(), avoid = [];
   S.on((dt, rdt, g, c) => {
     const C = c.crowd || idle, frozen = C.frozen, cz = g.player ? g.player.pos[2] : S.R.camera.position.z, cam = S.R.camera.position;
-    if (!frozen) { ft.offset.y += dt * 1.8; if (C === idle) stepCrowd(idle, dt, [], cz); for (const p of still) p.ph += dt * 1.8; }
+    if (!frozen) { for (const t of [ft, F.nrm, F.orm]) t.offset.y += dt * 1.8; if (C === idle) stepCrowd(idle, dt, [], cz); for (const p of still) p.ph += dt * 1.8; }
     if (!frozen || !extra.placed) { for (const p of extra.list) stepOne(p, frozen ? 0 : dt, cz); extra.placed = true; }
     if (cast && C !== idle && (!frozen || throngFor !== C)) {
       const snap = throngFor !== C; throngFor = C;
