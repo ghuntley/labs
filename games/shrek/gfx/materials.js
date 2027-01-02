@@ -32,6 +32,8 @@ const KINDS = {
   plain: [0, .35, .3, .6, .35, [1.25, 1.22, 1.18], 0],
 };
 const ORGANIC = new Set(['rock', 'cliff', 'basalt', 'mud', 'dirt', 'grass', 'moss', 'forest_floor', 'sand', 'gravel', 'path', 'scorched', 'plaster', 'plaster_white', 'iron_rust', 'lava_crust', 'foliage', 'hay']);
+// natural rock: [strata, share of crater glow]
+const NATURAL = { basalt: [1, 1], lava_crust: [.6, 1], cliff: [0, 1], rock: [0, .8], scorched: [0, .6] };
 const DEFAULT_TINT = { velvet: 0x7a1424, silk: 0xc8a050, cloth: 0xb8a888, linen: 0xd8ccb0 };
 const ALIAS = { wood: 'wood_plank', stone: 'stone_wall', leaves: 'forest_floor', metal: 'iron', planks: 'wood_plank', water: 'glass', flesh: 'leather', gold_coins: 'gold', straw_roof: 'thatch' };
 
@@ -106,18 +108,16 @@ export function createLibrary(R) {
       sG: vec4(g('wet', 0), sss, g('macro', K[4]), K[0]),
       sC: vec4(worn[0], worn[1], worn[2], 1),
       sS: vec4(sc[0], sc[1], sc[2], g('trans', kind === 'leaf' ? .6 : kind === 'cloth' || kind === 'paper' ? .4 : .1)),
-      sM: vec4(1, 0, 0, 0), sT: vec4(kind === 'velvet' ? 1.2 : kind === 'silk' ? .5 : kind === 'cloth' ? .25 : 0, 0, 0, 0),
+      sM: vec4(1, 0, 0, 0), sT: vec4(kind === 'velvet' ? 1.2 : kind === 'silk' ? .5 : kind === 'cloth' ? .25 : 0, 0, 0, 0), sK: vec4(0, num(o.ember, .15), 1, 0),
     });
     s.defs.S_FINISH = o.finish !== false && TUNE.on.finish;
-    s.defs.S_SHEEN = s.uniforms.sT.value.x > 0 && cfg.level >= 1;
     s.patch = patchFor(lib); s.surf = true; s.kind = kind;
     return s;
   }
   function relief(s, depth, carve = true) {
     s.uniforms.sA.value.y = depth; s.depth = depth;
     s.defs.S_POM = depth > 0.0015 && cfg.level >= 2 && TUNE.on.pom;
-    s.defs.S_CARVE = s.defs.S_POM && carve && depth >= 0.012 && cfg.level >= 3 && TUNE.on.silhouette;
-    s.defs.S_SELF = s.defs.S_POM && cfg.level >= 3;
+    s.uniforms.sT.value.w = s.defs.S_POM && carve && depth >= 0.012 && TUNE.on.silhouette ? 1 : 0;
   }
 
   function resolve(id) { return LIBRARY[id] ? id : ALIAS[id] || null; }
@@ -154,15 +154,20 @@ export function createLibrary(R) {
       // `pom` multiplies the default relief; `depth` (or pom.depth) sets it in metres.
       const base = L.relief * Math.min(2, Math.sqrt(k)), pom = p.pom === undefined || p.pom === true ? 1 : p.pom === false ? 0 : num(p.pom, 1);
       relief(s, num(p.depth ?? p.pom?.depth, base * pom), p.carve !== false && L.kind !== 'ground');
-      s.defs.S_ANTI = ORGANIC.has(lid) && cfg.level >= 2 && p.anti !== false;
+      s.uniforms.sT.value.z = ORGANIC.has(lid) && p.anti !== false ? 1 : 0;
+      const nat = NATURAL[lid];
+      if (nat || p.strata !== undefined) s.uniforms.sK.value.set(num(p.strata, nat?.[0] || 0), num(p.ember, nat?.[1] ?? 1), num(p.strataScale, 1), 0);
       if (glass) { Object.assign(m, { transparent: true, opacity: num(p.opacity, .3), depthWrite: false }); m.color.multiplyScalar(.5); m.envMapIntensity = 1.5; }
-      if (L.kind === 'stained') { s.defs.S_GLOW = true; s.uniforms.sT.value.y = num(p.glow, 1.6); m.color.multiplyScalar(.4); m.side = THREE.DoubleSide; }
+      if (L.kind === 'stained') { s.uniforms.sT.value.y = num(p.glow, 1.6); m.color.multiplyScalar(.4); m.side = THREE.DoubleSide; }
       if (p.side === 'double' || p.double) m.side = THREE.DoubleSide;
       if (p.emissive !== undefined) { m.emissive.copy(toColor(p.emissive)); m.emissiveIntensity = num(p.glow, 1); }
-      else if (p.glow && L.kind !== 'stained') { s.defs.S_GLOW = true; s.uniforms.sT.value.y = num(p.glow, 1); }
+      else if (p.glow && L.kind !== 'stained') s.uniforms.sT.value.y = num(p.glow, 1);
       if (p.vertexColors) m.vertexColors = true;
       if (p.opacity !== undefined && !glass) { m.transparent = true; m.opacity = +p.opacity; }
     }
+    // baked maps named in extras (tests/shrek/gfx/bake.py)
+    if (typeof p.lightmap === 'string') track(baked(m, 'lightMap', p.lightmap, num(p.lightmapIntensity, 1)));
+    if (typeof p.aoMap === 'string') track(baked(m, 'aoMap', p.aoMap, num(p.aoIntensity, 1)));
     if (!lid && p.emissive !== undefined && id !== 'emissive') { m.emissive.copy(toColor(p.emissive)); m.emissiveIntensity = num(p.glow, 2); }
     m.name = id; m.userData.lib = id; m.userData.used = epoch; m.userData.shared = true;
     const st = STATE.get(m); if (st) st.shared = true;
@@ -170,6 +175,11 @@ export function createLibrary(R) {
     m.clone = function () { const c = material(id, { ...p, _c: Math.random() }); c.color.copy(this.color); c.emissive.copy(this.emissive); c.emissiveIntensity = this.emissiveIntensity; c.side = this.side; c.vertexColors = this.vertexColors; return c; };
     mats.set(key, m);
     return m;
+  }
+
+  async function baked(m, slot, src, k = 1) {
+    const t = src.isTexture ? src : await R.assets.texture(src, { srgb: slot === 'lightMap', flipY: false });
+    t.channel = 1; t.flipY = false; m[slot] = t; m[slot + 'Intensity'] = (k ?? 1) * (slot === 'lightMap' ? Math.PI : 1); m.needsUpdate = true; return m;
   }
 
   function guessKind(m) {
@@ -200,6 +210,8 @@ export function createLibrary(R) {
     const fin = o.finish && typeof o.finish === 'object' ? o.finish : {};
     const kind = o.kind || fin.kind || guessKind(m);
     const s = hook(m);
+    if (typeof o.aoMap === 'string' && !m.aoMap) track(baked(m, 'aoMap', o.aoMap, num(o.aoIntensity, 1)));
+    if (typeof o.lightmap === 'string' && !m.lightMap) track(baked(m, 'lightMap', o.lightmap, num(o.lightmapIntensity, 1)));
     if (o.character || kind === 'skin' || kind === 'char' || fin.kind === 'character') s.defs.GFX_CHAR = TUNE.on.rim;
     const complex = m.isMeshPhysicalMaterial && (m.anisotropy > 0 || m.clearcoatNormalMap || m.transmission > 0);
     const pom = o.pom && (typeof o.pom === 'number' ? { depth: o.pom } : o.pom);
@@ -234,7 +246,7 @@ export function createLibrary(R) {
   const prepared = new WeakSet();
   function prepare(mesh) {
     const g = mesh.geometry, m = Array.isArray(mesh.material) ? mesh.material[0] : mesh.material, s = m && STATE.get(m);
-    if (!g || !s?.surf || prepared.has(g) || mesh.isSkinnedMesh) return;
+    if (!g || !s?.surf || prepared.has(g) || g.userData.prepared || mesh.isSkinnedMesh) return;
     prepared.add(g);
     const P = g.attributes.position; if (!P) return;
     if (s.defs.S_LIB) fixUv(g, mesh);
@@ -273,7 +285,7 @@ export function createLibrary(R) {
   }
 
   return {
-    material, surface, prepare, textures, resolve, addSss, LIBRARY,
+    material, surface, prepare, textures, resolve, addSss, baked, LIBRARY,
     load: ids => Promise.all((ids || []).map(resolve).filter(Boolean).map(i => textures(i).promise)),
     ready: () => Promise.all([...pending]),
     get busy() { return pending.size; },

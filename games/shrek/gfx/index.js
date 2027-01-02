@@ -6,14 +6,16 @@ import { U } from './shared.js';
 import { makeNoise } from './noise.js';
 import { installLighting, hook, STATE, cfg } from './lighting.js';
 import { createLibrary } from './materials.js';
-import { resolveLook, blendLook, rgb } from './look.js';
+import { resolveLook, blendLook, rgb, mag, tame } from './look.js';
+import { coverMap } from './cover.js';
 import { MOODS } from './moods.js';
 import { createSky, HDRIS } from './sky.js';
 import { createLights } from './lights.js';
 import { createPost } from './post.js';
 import { createReflections } from './reflect.js';
-import { createBounce } from './bounce.js';
+import { createBounce, setAlbedo, albedoOf } from './bounce.js';
 import { terrainOf } from '../engine/terrain.js';
+import { collider } from '../engine/world.js';
 
 export { TUNE, MOODS, HDRIS };
 export const TIERS = ['min', 'low', 'medium', 'high', 'ultra'];
@@ -48,6 +50,7 @@ export async function createRenderer(canvas, o = {}) {
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(55, 16 / 9, 0.05, 3000);
   scene.fog = new THREE.Fog(0x808080, 10, 500);
   U.gNoise.value ||= makeNoise();
+  const open = new THREE.DataTexture(new Uint8Array([255, 255, 0, 255]), 1, 1); open.needsUpdate = true; U.gCoverMap.value = open; U.gCover2.value.z = 0;
 
   const sun = new THREE.DirectionalLight(0xffffff, 3), far = new THREE.DirectionalLight(0xffffff, 0);
   sun.name = 'sun'; far.name = 'sun-far';
@@ -69,16 +72,35 @@ export async function createRenderer(canvas, o = {}) {
     if (!s || (s.hooked && m.onBeforeCompile !== s.fn) || (!s.hooked && !s.skip)) { s = hook(m); if (!s) STATE.set(m, { skip: true }); }
     if (g && s?.surf && !seen.has(g)) { seen.add(g); if (obj.isMesh) lib.prepare(obj); }
   };
+  // Draw calls and triangles per pass of the last frame.
+  const info = renderer.info.render, passes = {}, blankPass = () => ({ calls: 0, tris: 0 });
+  for (const k of ['main', 'shadow', 'reflect', 'post']) passes[k] = blankPass();
+  let pass = null, c0 = 0, t0 = 0;
+  const enter = k => { if (pass) { pass.calls += info.calls - c0; pass.tris += info.triangles - t0; } c0 = info.calls; t0 = info.triangles; const was = pass; pass = k ? passes[k] : null; return was; };
+  const shadowPass = renderer.shadowMap.render;
+  // onShadow(fn): fn(true) before shadow maps draw and fn(false) after, to swap in cheaper casters.
+  const shadowHooks = new Set(); R.onShadow = fn => { shadowHooks.add(fn); return () => shadowHooks.delete(fn); };
+  R.onReflect = fn => { reflHooks.add(fn); return () => reflHooks.delete(fn); }; const reflHooks = new Set();
+  renderer.shadowMap.render = function (...a) {
+    const sm = renderer.shadowMap; if (!sm.enabled || (!sm.autoUpdate && !sm.needsUpdate) || !a[0].length) return;
+    const was = pass; if (was) enter('shadow');
+    for (const h of shadowHooks) h(true);
+    shadowPass.apply(this, a);
+    for (const h of shadowHooks) h(false);
+    if (was) { enter(null); pass = was; }
+  };
   const direct = renderer.renderBufferDirect;
   renderer.renderBufferDirect = function (cam, sc, g, m, obj, grp) { if (sc === scene) adopt(m, obj, g); return direct.call(this, cam, sc, g, m, obj, grp); };
   // Geometry must be prepared before three uploads it, so look over the scene ahead of each draw.
+  const sceneLights = [];
   const scan = n => {
     if (!n.visible) return;
+    if (n.isLight && n.layers.mask & 1) sceneLights.push(n);
     if (n.isMesh && n.geometry && !seen.has(n.geometry)) { const m = Array.isArray(n.material) ? n.material[0] : n.material; adopt(m, n, n.geometry); }
     const c = n.children; for (let i = 0; i < c.length; i++) scan(c[i]);
   };
   const draw = renderer.render;
-  renderer.render = function (sc, cam) { if (sc === scene) scan(scene); return draw.call(this, sc, cam); };
+  renderer.render = function (sc, cam) { if (sc === scene) { sceneLights.length = 0; scan(scene); } return draw.call(this, sc, cam); };
   const compile = renderer.compile;
   renderer.compile = function (root, cam, sc) { root.traverse(n => { if (n.material) for (const m of [].concat(n.material)) adopt(m, n, n.geometry); }); return compile.call(this, root, cam, sc); };
 
@@ -109,15 +131,42 @@ export async function createRenderer(canvas, o = {}) {
     // fog thickens without bound below its base, so a lava pit lowers the base
     const fogY = R.underY !== undefined && R.env.floor === undefined ? Math.min(floorY, R.underY) : floorY;
     set3(U.gFog, L.fogC, L.fogD); U.gFog2.value.set(fogY + L.fogH, L.fogK, L.fogStart, L.fogMax);
-    set3(U.gFogSun, L.glowC.map(v => v * L.fogSun * .6), 6);
+    set3(U.gFogSun, tame(L.glowC, TUNE.glowMax / L.exposure).map(v => v * L.fogSun * .6), 6);
     set3(U.gFog3, L.mistC, L.mistD); U.gFog4.value.set(L.mistH, .6, 0, 0);
     const ch = TUNE.on.rim ? 1 : 0;
+    // character fill borrows the hue of the scene and is capped by how much light the scene has
+    const lum = c => c[0] * .2126 + c[1] * .7152 + c[2] * .0722;
+    const scn = amb.sky.map((v, i) => v + L.sunCol[i] * L.sunI * .12), sl = Math.max(lum(scn), 1e-4), fl = Math.max(lum(L.fill), 1e-4);
+    const cap = Math.min(1, sl * TUNE.charFillMax / fl), tie = TUNE.charFillTie;
+    set3(U.gFill, L.fill.map((v, i) => (v * (1 - tie) + scn[i] / sl * fl * tie) * cap * 1.6 * TUNE.charFill * ch), .6 * ch);
     set3(U.gRim, L.rim.map(v => v * .55 * TUNE.charRim * ch), 3.2);
-    set3(U.gFill, L.fill.map(v => v * 1.6 * TUNE.charFill * ch), .8 * ch);
-    U.gKey.value.set(-.45, .55, .704, ch);
+    U.gKey.value.set(-.55, .55, .63, ch);
+    U.gChar.value.set(L.charK, L.charKnee, .55, .35);
+    // In dim moods characters keep their own exposure, whatever it takes to show the dark set around them.
+    const rig = ch * L.rig, lvl = L.rigLevel * L.charK / L.exposure;
+    const expect = Math.max(.05, mag(amb.sky) * Math.PI * (L.interior ? .7 : 1) + mag(L.sunCol) * L.sunI * (L.interior ? .25 : .6));
+    const gain = Math.min(4, Math.max(.08, (lvl / expect) ** .85));
+    set3(U.gRig, L.rigTint, L.rigClean);
+    U.gRig2.value.set(gain, L.rigLamps * lvl, lvl * L.rigCap, rig);
+    U.gRig3.value.set(L.rigUnder * lvl / Math.PI, L.rigFlat * rig, L.rigKey * lvl / Math.PI, L.rigFloor);
+    if (rig > 0) {
+      U.gChar.value.y = L.charKnee ? L.charKnee + (lvl / Math.PI * TUNE.rigKnee - L.charKnee) * rig : lvl / Math.PI * TUNE.rigKnee;
+    }
     U.gDapple.value.set(TUNE.on.dapple ? L.dapple : 0, .035, .004, 0);
+    U.gCanopy.value.set(TUNE.on.dapple ? L.canopy : 0, L.canopyOpen, L.canopyScale, 0);
+    U.gShape.value.set(R.q.level >= 1 ? L.glint : 0, 0, L.emit, L.canopy > 0 ? L.poolAmb : 0);
+    // Sets built from very dark stone need more light to read; give it to the set alone.
+    const sg = L.adapt > 0 && R.setAlbedo ? Math.min(5, Math.max(.6, (L.adapt / R.setAlbedo) ** L.adaptK)) : 1;
+    R.setGain = sg; U.gShape2.value.set(sg, L.beamHard, L.adapt * 2, L.sheen);
+    U.gLeaf.value.set(TUNE.on.dapple && !L.interior ? L.leaf : 0, L.leafOpen, 0, 0);
     const ug = R.underGlow && !(L.under[0] + L.under[1] > 0) && R.env.under !== false ? R.underGlow : null;
     set3(U.gUnder, ug || L.under, L.underY ?? R.underY ?? floorY); U.gUnder2.value.set(ug ? ug[3] : L.underH, L.interior ? 0 : .12, L.interior, 1);
+    if (U.gUnder.value.x + U.gUnder.value.y > 0) U.gFog4.value.z = L.pitGlow;
+    U.gCover2.value.w = L.coverK;
+    // the glow comes from low on the side opposite the key, so crests read against the cool light
+    const ex = -lightDir.x * .8 - lightDir.z * .6, ez = -lightDir.z * .8 + lightDir.x * .6, el = Math.hypot(ex, ez) || 1;
+    const ek = L.ember + (ug && !L.interior ? .6 * L.emberAuto : 0);
+    if (L.emberDir) U.gEmber.value.set(L.emberDir[0], L.emberDir[1], L.emberDir[2], ek); else U.gEmber.value.set(ex / el * .98, -.2, ez / el * .98, ek);
     const wl = Math.hypot(L.wind[0], L.wind[1]); R.wind.set(L.wind[0], L.wind[1]);
     U.gWind.value.set(wl ? L.wind[0] / wl : 1, wl ? L.wind[1] / wl : 0, wl, 0);
     U.gMisc.value.x = L.glow; U.gMisc.value.z = L.stars > .2 || L.moon > .2 ? 1 : 0;
@@ -130,7 +179,7 @@ export async function createRenderer(canvas, o = {}) {
   function giLight() {
     const L = R.look, v = new THREE.Vector3();
     return { dir: lightDir.toArray(), sun: L.sunCol.map(c => c * L.sunI * .6), sky: amb.sky,
-      lamps: lights.list.filter(e => e.l.visible && !e.d.dynamic).slice(0, 24).map(e => { e.l.getWorldPosition(v); return { pos: v.toArray(), col: [e.l.color.r, e.l.color.g, e.l.color.b].map(c => c * e.l.intensity * .5), range: e.l.distance || 12 }; }) };
+      lamps: lights.list.filter(e => e.l.visible && !e.d.dynamic).slice(0, 24).map(e => { e.l.getWorldPosition(v); return { pos: v.toArray(), col: [e.l.color.r, e.l.color.g, e.l.color.b].map(c => c * e.l.intensity * .5 * L.lampK * L.bounce), range: (e.l.distance || 12) * L.lampReach }; }) };
   }
 
   // ---------------------------------------------------------------- shadows
@@ -206,7 +255,7 @@ export async function createRenderer(canvas, o = {}) {
         if (m.side === THREE.DoubleSide) opt.side = 'double';
         ids.add(id);
         let out = lib.material(id, { ...opt, ...(p.materials?.[id] || {}) });
-        const lm = u.lightmap || p.lightmap;
+        const lm = u.lightmap ? null : p.lightmap;
         if (lm || m.aoMap) {
           out = out.clone();
           if (m.aoMap) { out.aoMap = m.aoMap; out.aoMapIntensity = m.aoMapIntensity; }
@@ -239,10 +288,7 @@ export async function createRenderer(canvas, o = {}) {
     for (const n of mirrors) refl.add(n, typeof n.userData.reflect === 'number' ? { strength: n.userData.reflect } : {});
     root.userData.gltf = gltf; return root;
   }
-  async function lightmap(m, src, k = 1) {
-    const t = src.isTexture ? src : await R.assets.texture(src, { srgb: true, flipY: false });
-    t.channel = 1; t.flipY = false; m.lightMap = t; m.lightMapIntensity = (k ?? 1) * Math.PI; m.needsUpdate = true; return m;
-  }
+  const lightmap = (m, src, k = 1) => lib.baked(m, 'lightMap', src, k);
 
   // ---------------------------------------------------------------- frame
   const tmpV = new THREE.Vector3(), hazeOut = [], shaftOut = [];
@@ -289,7 +335,7 @@ export async function createRenderer(canvas, o = {}) {
     shade(m, key, patch, uniforms = {}, defs = {}) { const s = hook(m), prev = s.patch; Object.assign(s.uniforms, uniforms); Object.assign(s.defs, defs); s.key += '|' + key; s.patch = prev ? (sh, r) => { prev(sh, r); patch(sh, r); } : patch; m.needsUpdate = true; return m; },
 
     beginSet(d, variant) {
-      def = d; R.env = d.env || {}; R.variant = variant; R.underY = undefined; R.underGlow = null; R.groundLib = undefined; lib.next();
+      def = d; R.env = d.env || {}; R.variant = variant; R.underY = undefined; R.underGlow = null; R.underAt = null; R.groundLib = undefined; lib.next();
       floorY = d.floor ?? d.terrain?.base ?? 0; if (R.env.floor !== undefined) floorY = R.env.floor;
       U.gWater.value.x = -1e4; U.gMisc.value.w = 0;
     },
@@ -308,6 +354,9 @@ export async function createRenderer(canvas, o = {}) {
       });
       await Promise.all([lib.ready(), sky.load(to)]);
       sky.bake(); envAge = 0;
+      buildCover(d);
+      R.setAlbedo = undefined;
+      if ((R.look.adapt > 0 || to?.adapt > 0) && measure()) applyLook(R.look);
       try { gi.voxelise(root, d, world); gi.bake(giLight(), true); gi.update(0); } catch (e) { console.warn('gfx: bounce light', e); gi.clear(); }
       giDirty = false; fresh = true; post.reset();
       for (const pr of cubeProbes) pr.capture();
@@ -315,7 +364,7 @@ export async function createRenderer(canvas, o = {}) {
     clearSet(root) {
       lights.clear(); shafts.length = 0; hazes.clear(); refl.clear(); gi.clear();
       for (const pr of cubeProbes.splice(0)) pr.dispose();
-      setRoot = def = world = R.world = R.g = null; R.underGlow = null;
+      setRoot = def = world = R.world = R.g = null; R.underGlow = null; R.underAt = null; R.underBox = null; R.setAlbedo = null; dropCover();
     },
     setLight(id, ov = {}, dur = 0) {
       if (id && typeof id === 'object') { dur = typeof ov === 'number' ? ov : 0; ov = id; id = R.lightId; }
@@ -326,6 +375,7 @@ export async function createRenderer(canvas, o = {}) {
       // set-level sun placement and the like persist; a different mood chosen mid-scene keeps only placement
       const base = def && def.light && def.light !== id ? persistent(R.env) : R.env;
       const L = resolveLook(id, ov, base);
+      if (L.adapt > 0 && setRoot && R.setAlbedo === undefined) measure();
       sky.load(L);
       if (dur > 0 && R.look) { from = R.look; to = L; blendT = 0; blendDur = dur; }
       else { from = null; to = L; blendT = 1; applyLook(L); if (setRoot) { sky.load(L).then(() => { if (to === L) sky.bake(); }); sky.bake(); giDirty = true; } post.reset(); }
@@ -337,7 +387,7 @@ export async function createRenderer(canvas, o = {}) {
       const a = new THREE.Vector3().fromArray(d.from || d.pos || [0, 10, 0]);
       const b = d.to ? new THREE.Vector3().fromArray(d.to) : a.clone().addScaledVector(d.dir ? new THREE.Vector3().fromArray(d.dir).normalize() : lightDir.clone().negate(), d.length || 12);
       const r0 = d.r ?? d.radius ?? d.width ?? 1.5;
-      const s = { a, b, r0, r1: d.r1 ?? d.spread ?? r0 * 1.25, col: new THREE.Color(), k: 1, base: d.intensity ?? 1, noise: d.noise ?? .5, aspect: d.aspect || 1, box: !!d.box, fixed: d.color !== undefined, on: true };
+      const s = { a, b, r0, r1: d.r1 ?? d.spread ?? r0 * 1.25, col: new THREE.Color(), k: 1, base: d.intensity ?? 1, noise: d.noise ?? .5, aspect: d.aspect || 1, box: !!d.box, fixed: d.color !== undefined, on: true, light: d.light ?? 1 };
       if (s.fixed) s.col.set(d.color);
       const h = { shaft: s, set(p) { if (p.from || p.pos) a.fromArray(p.from || p.pos); if (p.to) b.fromArray(p.to); if (p.intensity !== undefined) s.base = p.intensity; if (p.color !== undefined) { s.col.set(p.color); s.fixed = true; } if (p.r) { s.r0 = p.r; s.r1 = p.r1 ?? p.r * 1.25; } return h; }, remove() { const i = shafts.indexOf(s); if (i >= 0) shafts.splice(i, 1); } };
       shafts.push(s); return h;
@@ -396,43 +446,77 @@ export async function createRenderer(canvas, o = {}) {
       if (f.figures) for (const e of f.figures.values()) { const r = e.fig?.root; if (r && (!tagged.has(r) || frame % 45 === 0)) tagged.set(r, tagFigure(r)); }
 
       shadows(f);
+      const ua = R.underAt; if (ua) U.gEmber2.value.set(ua[0], ua[1], ua[2], Math.max(25, ua[2] * .5)); else U.gEmber2.value.z = 0;
+      if (U.gCanopy.value.x > 0 || U.gLeaf.value.x > 0) {
+        const k = 1 / Math.max(.25, lightDir.y); let n = 0;
+        const near = shafts.length > 8 ? [...shafts].sort((a, b) => a.b.distanceToSquared(camera.position) - b.b.distanceToSquared(camera.position)) : shafts;
+        for (const s of near) { if (n >= 8) break; if (s.base <= 0 || (s.fixed && !L.interior)) continue; U.gPools.value[n++].set(s.b.x - lightDir.x * k * s.b.y, s.b.z - lightDir.z * k * s.b.y, Math.max(2.5, s.r1 * 1.5), 1); }
+        U.gCanopy.value.w = n;
+      }
       camera.getWorldDirection(fwd); focusPt.copy(camera.position).addScaledVector(fwd, Math.min(f.focus || 6, 20));
-      lights.update(dt, camera, focusPt, cut, usePost ? L.halo : 0);
+      lights.update(dt, camera, focusPt, cut, usePost ? L.halo : 0, L);
+      if (L.rig > 0) {
+        // the rig's key comes from the side the scene's own key is on
+        tmpV.copy(lightDir).transformDirection(camera.matrixWorldInverse);
+        if (cut) rigSide = tmpV.x > .1 ? 1 : -1;
+        U.gKey.value.set(.7 * rigSide, .55, .45, U.gKey.value.w); tmpV.set(U.gKey.value.x, U.gKey.value.y, U.gKey.value.z).normalize(); U.gKey.value.set(tmpV.x, tmpV.y, tmpV.z, U.gKey.value.w);
+      }
+      let nb = 0;
+      if (L.beam > 0 && shafts.length) {
+        const near = shafts.length > 4 ? [...shafts].sort((a, b) => a.b.distanceToSquared(focusPt) - b.b.distanceToSquared(focusPt)) : shafts;
+        for (const s of near) {
+          if (nb >= 4) break; const k = s.base * s.light * L.beam; if (k <= 0 || s.a.distanceToSquared(s.b) < .01) continue;
+          const soft = 1 - L.beamHard; U.gBeamA.value[nb].set(s.a.x, s.a.y, s.a.z, s.r0 * (1 + .2 * soft)); U.gBeamB.value[nb].set(s.b.x, s.b.y, s.b.z, s.r1 * (1 + .3 * soft));
+          if (s.fixed) U.gBeamC.value[nb].set(s.col.r * k, s.col.g * k, s.col.b * k, L.beamSpill); else U.gBeamC.value[nb].set(L.sunCol[0] * k, L.sunCol[1] * k, L.sunCol[2] * k, L.beamSpill);
+          nb++;
+        }
+      }
+      U.gShape.value.y = nb;
 
       const exposure = L.exposure * Math.max(0, 1 + (p.exposure || 0)); R.exposure = exposure;
       const flash = (p.flash || 0) * (R.settings.flash ?? 1);
-      renderer.info.reset();
+      renderer.info.reset(); for (const k in passes) passes[k].calls = passes[k].tris = 0;
+      enter('main');
 
       if (!usePost) {
         renderer.toneMappingExposure = Math.max(0, exposure * (1 - (p.fade || 0)) + flash + (p.white || 0) * 3);
-        renderer.setRenderTarget(null); renderer.render(scene, camera); fresh = false; return;
+        renderer.setRenderTarget(null); renderer.render(scene, camera); enter(null); fresh = false; return;
       }
-      if (TUNE.on.reflections && refl.items.length) refl.render(R.width, R.height);
+      if (TUNE.on.reflections && refl.items.length) { enter('reflect'); refl.render(R.width, R.height, c => { for (const h of reflHooks) h(true, c); }, () => { for (const h of reflHooks) h(false); }); enter('main'); }
       const ov = R.overlay && R.q.level >= 2 && floatRT && R.overlay.active() ? R.overlay : null;
       if (ov) ov.object.visible = false;
+      // clear water draws after everything else so that it can refract what lies behind it
+      const late = R.q.level >= 2 && TUNE.on.refraction && R.late.size ? lateList() : null;
+      if (late) for (const m of late) m.visible = false;
       renderer.setRenderTarget(post.target); renderer.render(scene, camera);
+      if (late) {
+        grab();
+        for (const m of late) { m.visible = true; m.layers.set(LATE); }
+        for (const l of sceneLights) l.layers.enable(LATE);
+        R.grab.on.value = 1; camera.layers.set(LATE); renderer.autoClear = false; scene.matrixWorldAutoUpdate = false;
+        renderer.setRenderTarget(post.target); draw.call(renderer, scene, camera);
+        renderer.autoClear = true; scene.matrixWorldAutoUpdate = true; camera.layers.set(0); R.grab.on.value = 0;
+        for (const m of late) m.layers.set(0);
+      }
       if (ov) {
         // effects that fade against scene depth draw afterwards, reading a copy of it
         ov.object.visible = true;
         const w = R.width >> 1, h = R.height >> 1;
-        if (!depthCopy) {
-          depthCopy = new THREE.WebGLRenderTarget(w, h, { type: THREE.FloatType, format: THREE.RedFormat, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, depthBuffer: false });
-          const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3));
-          copyQuad = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: { t: { value: null } }, depthTest: false, depthWrite: false, vertexShader: 'varying vec2 vUv; void main(){ vUv = position.xy * .5 + .5; gl_Position = vec4(position.xy, 0., 1.); }', fragmentShader: 'uniform sampler2D t; varying vec2 vUv; void main(){ gl_FragColor = vec4(texture2D(t, vUv).x, 0., 0., 1.); }' }));
-          copyQuad.frustumCulled = false;
-        } else if (depthCopy.width !== w || depthCopy.height !== h) depthCopy.setSize(w, h);
-        copyQuad.material.uniforms.t.value = post.depth; renderer.setRenderTarget(depthCopy); renderer.render(copyQuad, camera);
+        if (!depthCopy) depthCopy = new THREE.WebGLRenderTarget(w, h, { type: THREE.FloatType, format: THREE.RedFormat, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, depthBuffer: false });
+        else if (depthCopy.width !== w || depthCopy.height !== h) depthCopy.setSize(w, h);
+        blit(post.depth, null, depthCopy);
         ov.depth(depthCopy.texture, R.width, R.height, camera.near, camera.far);
         const home = ov.object.parent; ovScene.add(ov.object);
         renderer.autoClear = false; renderer.setRenderTarget(post.target); renderer.render(ovScene, camera); renderer.autoClear = true;
         home.add(ov.object); ov.depth(null);
       }
 
+      enter('post');
       const tf = f.focus || 6, tb = f.blur || 0;
       focusNow = cut ? tf : damp(focusNow, tf, TUNE.dofFocusPerSec, rdt); blurNow = cut ? tb : damp(blurNow, tb, 6, rdt);
 
       shaftOut.length = 0;
-      for (const s of shafts) { if (!s.fixed) s.col.setRGB(L.sunCol[0], L.sunCol[1], L.sunCol[2]).multiplyScalar(Math.min(3, .6 + L.sunI * .6)); s.k = s.base; if (s.k > 0) shaftOut.push(s); }
+      for (const s of shafts) { if (!s.fixed) s.col.setRGB(L.sunCol[0], L.sunCol[1], L.sunCol[2]).multiplyScalar(Math.min(3, .6 + L.sunI * .6)); s.k = s.base * L.shaftK; if (s.k > 0) shaftOut.push(s); }
       if (shaftOut.length > 8) shaftOut.sort((a, b) => a.a.distanceToSquared(camera.position) - b.a.distanceToSquared(camera.position));
       hazeOut.length = 0;
       for (const h of hazes) {
@@ -443,14 +527,65 @@ export async function createRenderer(canvas, o = {}) {
       const cs = cascades(), sm = cs[cs.length - 1];
       post.render({ camera, look: L, post: p, dt: rdt, cut, focus: focusNow, blur: blurNow, sunDir: lightDir, sunCol, shadow: sm?.shadow.map ? (cs[0].shadow.map && nearR > 6 && L.interior ? cs[0].shadow : sm.shadow) : null,
         volRange: L.interior ? 30 : 50, shafts: shaftOut, halos: lights.halos, haze: hazeOut, time: R.time, exposure, flash });
-      fresh = false;
+      enter(null); fresh = false;
     },
     async ready() { await Promise.all([lib.ready(), to && sky.load(to)]); if (sky.dirty) sky.bake(); if (giDirty && gi.grid) { giDirty = false; gi.bake(giLight(), true); } gi.flush(); gi.update(1); },
     trim() { lib.trim(1); refl.free(); renderer.renderLists.dispose(); },
-    stats: () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, tier: R.tier, scale: +dyn.toFixed(2), programs: renderer.info.programs?.length, geos: renderer.info.memory.geometries, tex: renderer.info.memory.textures, light: R.lightId, ...lib.count() }),
-    dispose() { post.free(); refl.free(); gi.clear(); renderer.dispose(); },
+    // `calls` and `tris` count the main pass, which is what set budgets measure; `total` adds shadows, reflections and post.
+    stats: () => ({ calls: passes.main.calls, tris: passes.main.tris, total: { calls: info.calls, tris: info.triangles }, passes: Object.fromEntries(Object.entries(passes).map(([k, v]) => [k, { ...v }])), tier: R.tier, scale: +dyn.toFixed(2), programs: renderer.info.programs?.length, geos: renderer.info.memory.geometries, tex: renderer.info.memory.textures, light: R.lightId, ...lib.count() }),
+    dispose() { post.free(); refl.free(); grabRT?.dispose(); depthCopy?.dispose(); gi.clear(); renderer.dispose(); },
   });
-  let envOf = null, depthCopy = null, copyQuad = null; const cubeProbes = [], ovScene = new THREE.Scene();
+  function measure() {
+    try {
+      R.setAlbedo = setAlbedo(setRoot);
+      if (R.groundLib) { const a = albedoOf({ color: new THREE.Color(1, 1, 1), userData: { lib: R.groundLib } }), g = a[0] * .2126 + a[1] * .7152 + a[2] * .0722; R.setAlbedo = R.setAlbedo ? Math.sqrt(g * R.setAlbedo) : g; }
+    } catch { R.setAlbedo = null; }
+    return R.setAlbedo;
+  }
+  let rigSide = -1;
+  let cover = null;
+  function dropCover() { cover?.dispose(); cover = null; U.gCoverMap.value = open; U.gCover2.value.z = 0; }
+  function buildCover(d) {
+    dropCover();
+    const y = R.look.underY ?? R.underY;
+    if (y === undefined || y === null || d.terrain || R.env.under?.cover === false || !d.colliders?.length) return;
+    const b = d.bounds || [-50, -20, -50, 50, 50, 50], u = R.underBox || [b[0], b[2], b[3], b[5]];
+    const list = []; for (const c of d.colliders) { try { list.push(collider(c)); } catch {} }
+    const M = coverMap(list, y, [Math.max(u[0], b[0] - 20), Math.max(u[1], b[2] - 20), Math.min(u[2], b[3] + 20), Math.min(u[3], b[5] + 20)]);
+    if (!M) return;
+    cover = new THREE.DataTexture(M.data, M.nx, M.nz); cover.minFilter = cover.magFilter = THREE.LinearFilter; cover.needsUpdate = true;
+    U.gCoverMap.value = cover; U.gCover.value.set(M.x0, M.z0, 1 / M.w, 1 / M.d); U.gCover2.value.set(M.y, M.span, 1, R.look.coverK);
+  }
+  let envOf = null, depthCopy = null, copyQuad = null, grabRT = null; const cubeProbes = [], ovScene = new THREE.Scene();
+  function blit(depth, color, target) {
+    if (!copyQuad) {
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3));
+      copyQuad = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: { t: { value: null }, c: { value: null }, k: { value: new THREE.Vector3() } }, depthTest: false, depthWrite: false, vertexShader: 'varying vec2 vUv; void main(){ vUv = position.xy * .5 + .5; gl_Position = vec4(position.xy, 0., 1.); }',
+        fragmentShader: 'uniform sampler2D t, c; uniform vec3 k; varying vec2 vUv; void main(){ float d = texture2D(t, vUv).x; gl_FragColor = k.x > 0. ? vec4(min(texture2D(c, vUv).rgb, vec3(60.)), min(k.y * k.z / (k.z - d * (k.z - k.y)), 6000.)) : vec4(d, 0., 0., 1.); }' }));
+      copyQuad.frustumCulled = false;
+    }
+    const u = copyQuad.material.uniforms; u.t.value = depth; u.c.value = color; u.k.value.set(color ? 1 : 0, camera.near, camera.far);
+    renderer.setRenderTarget(target); renderer.render(copyQuad, camera);
+  }
+  // Colour and view depth of the opaque scene, for refraction.
+  const LATE = 30, lateOut = [], lateFr = new THREE.Frustum(), lateM = new THREE.Matrix4(), lateS = new THREE.Sphere();
+  R.late = new Set(); R.grab = { tex: { value: null }, on: { value: 0 }, px: { value: new THREE.Vector4() } };
+  function lateList() {
+    lateOut.length = 0; lateFr.setFromProjectionMatrix(lateM.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+    for (const m of R.late) {
+      let o = m; while (o && o.visible && o !== scene) o = o.parent; if (o !== scene) continue;
+      const g = m.geometry; if (!g.boundingSphere) g.computeBoundingSphere();
+      if (lateFr.intersectsSphere(lateS.copy(g.boundingSphere).applyMatrix4(m.matrixWorld))) lateOut.push(m);
+    }
+    return lateOut.length ? lateOut : null;
+  }
+  function grab() {
+    const k = R.q.level >= 3 ? 1 : .5, w = Math.max(1, (R.width * k) | 0), h = Math.max(1, (R.height * k) | 0);
+    if (!grabRT) grabRT = new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, depthBuffer: false });
+    else if (grabRT.width !== w || grabRT.height !== h) grabRT.setSize(w, h);
+    blit(post.depth, post.target.texture, grabRT);
+    R.grab.tex.value = grabRT.texture; R.grab.px.value.set(1 / R.width, 1 / R.height, camera.near, camera.far);
+  }
 
   canvas.addEventListener?.('webglcontextlost', e => { e.preventDefault(); lost = true; });
   canvas.addEventListener?.('webglcontextrestored', () => { lost = false; post.free(); refl.free(); sky.restore(); for (const L of [sun, far]) L.shadow.map = null; R.setTier(R.tier); });
@@ -463,7 +598,7 @@ const safeJson = s => { try { return JSON.parse(s); } catch { return s === 'fals
 // What survives from a set's env when a scene switches it to another mood.
 function persistent(env) {
   const o = {};
-  for (const k of ['interior', 'wind', 'under']) if (env[k] !== undefined) o[k] = env[k];
+  for (const k of ['interior', 'wind', 'under', 'ember']) if (env[k] !== undefined) o[k] = env[k];
   if (env.sun && (env.sun.dir || env.sun.azimuth !== undefined)) o.sun = env.sun.dir ? { azimuth: Math.atan2(env.sun.dir[0], env.sun.dir[2]) * 180 / Math.PI } : { azimuth: env.sun.azimuth };
   if (env.keep) Object.assign(o, env.keep === true ? env : Object.fromEntries(env.keep.map(k => [k, env[k]])));
   return o;

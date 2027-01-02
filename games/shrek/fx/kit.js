@@ -18,7 +18,7 @@ const NULL = {};
 
 export function createKit(P, r, R) {
   const K = {
-    r, P, R, keep: false, q: 1, floor: -1e4,
+    r, P, R, keep: false, clear: false, q: 1, floor: -1e4,
     // count scaled by tier
     n: c => { const x = c * K.q; return Math.max(c > 0 ? 1 : 0, Math.floor(x + r())); },
     rr: (a, b) => a + (b - a) * r(),
@@ -32,7 +32,7 @@ export function createKit(P, r, R) {
     // spawn(sprite, x, y, z, life, s0, s1) -> particle (or a dummy when full)
     p(spr, x, y, z, life, s0, s1 = s0) {
       const p = P.add(); if (!p) { NULL.f = -1; return NULL; }
-      p.f = typeof spr === 'string' ? SPR[spr] : spr; p.x = x; p.y = y; p.z = z; p.life = life; p.s0 = s0; p.s1 = s1; p.keep = K.keep || p.keep;
+      p.f = typeof spr === 'string' ? SPR[spr] : spr; p.x = x; p.y = y; p.z = z; p.life = life; p.s0 = s0; p.s1 = s1; p.keep = K.keep || p.keep; p.clear = K.clear || p.clear;
       return p;
     },
   };

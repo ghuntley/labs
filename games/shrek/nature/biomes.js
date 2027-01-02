@@ -1,13 +1,14 @@
 // Ready-made exteriors. Pure data.
 // trees, plants: [kind, per 100 m², extra scatter options]. crops: [kind, density, extra].
+// belt: [kind, per 100 m², extra] thickening the wood away from where play happens, so views end in foliage.
 export const BIOMES = {
   swamp: {
     ground: 'swamp', backdrop: 'swamp', theme: 'swamp', light: 'swamp_day',
-    grass: { color: '#2e3e16', tip: '#6e7c34', dry: '#7a7044', height: .5, density: 1, dryness: .3 },
-    trees: [['swamp_tree', .7, { habitat: 'wet', scale: [.9, 1.4] }], ['willow', .2, { habitat: 'land' }], ['dead_tree', .06]],
-    plants: [['reeds', 30], ['cattail', 14], ['lilypads', 9], ['fern', 6, { clump: .55 }], ['tall_grass', 10, { clump: .55, variant: 0 }], ['bush', 1, { tint: '#c8c8a0', variant: 0 }], ['roots', .5], ['mushrooms', .8], ['log', .25], ['stump', .2], ['rocks', .3, { moss: .7 }]],
-    far: ['swamp_tree', 'oak'], moss: .6, tint: '#d8dcc0', clear: 6,
-    fx: { day: ['gnats', 'dust_motes', 'falling_leaves'], night: ['fireflies', 'mist'] }, shafts: 5,
+    grass: { color: '#2a4414', tip: '#7c9a34', dry: '#8a8440', height: .5, density: 1.1, dryness: .15 },
+    trees: [['swamp_tree', .5, { habitat: 'wet', scale: [.85, 1.25], spacing: 9 }], ['willow', .14, { habitat: 'land' }], ['dead_tree', .04]],
+    plants: [['reeds', 26], ['cattail', 12], ['lilypads', 9], ['fern', 6, { clump: .55 }], ['tall_grass', 10, { clump: .55, variant: 0 }], ['bush', 1, { variant: 0 }], ['roots', .4], ['mushrooms', .7], ['log', .2], ['stump', .15], ['rocks', .3, { moss: .7 }]],
+    far: ['swamp_tree'], moss: .6, clear: 7,
+    fx: { day: ['gnats', 'dust_motes', 'falling_leaves'], night: ['fireflies'] }, shafts: 6, shaftH: 16,
   },
   forest: {
     ground: 'forest', backdrop: 'forest', theme: 'forest', light: 'forest_day',
@@ -15,14 +16,16 @@ export const BIOMES = {
     trees: [['redwood', .8, { spacing: 8, scale: [.7, 1.3] }], ['pine', .12, { variant: 1 }], ['sapling', .2]],
     plants: [['fern', 10, { clump: .5 }], ['bush', 1.2, { scale: [.6, 1.1] }], ['bush_flower', .4, { scale: [.6, 1] }], ['tall_grass', 5, { clump: .6, variant: 0 }], ['flowers', 2, { clump: .65, variant: 1 }], ['boulder', .35, { moss: .6 }], ['rocks', .6, { moss: .6 }], ['log', .25], ['stump', .15], ['mushrooms', .8], ['fallen_leaves', 3], ['branch', .5]],
     far: ['redwood', 'pine'], moss: .5, clear: 6,
+    belt: [['redwood', .5, { spacing: 9, scale: [.7, 1.1] }], ['pine', .8, { spacing: 6, scale: [.8, 1.2] }], ['bush', 2.5, { scale: [1.6, 2.6] }]],
     fx: { day: ['dust_motes', 'falling_leaves'], night: ['fireflies'] }, shafts: 6, shaftH: 22,
   },
   woods: {
     ground: 'woods', backdrop: 'forest', theme: 'forest', light: 'forest_day',
     grass: { color: '#34501a', tip: '#86a03c', dry: '#9a9050', height: .35, density: 1.2, dryness: .15 },
-    trees: [['sycamore', .3, { spacing: 12 }], ['oak', .1], ['birch', .1], ['sapling', .2]],
+    trees: [['sycamore', .36, { spacing: 11 }], ['oak', .16], ['birch', .1], ['sapling', .2]],
     plants: [['bush_red', 1.4, { clump: .4, scale: [.6, 1.1] }], ['bush', .8, { scale: [.6, 1] }], ['fern', 4, { clump: .6 }], ['bluebells', 3, { clump: .7 }], ['flowers', 1.5, { clump: .7, variant: 0 }], ['tall_grass', 3, { clump: .6, variant: 0 }], ['toadstools', .3], ['mushrooms', .6], ['rocks', .5, { moss: .5 }], ['boulder', .15, { moss: .5 }], ['log', .2], ['fallen_leaves', 2], ['clover', 3]],
     far: ['oak', 'elm'], clear: 5,
+    belt: [['oak', .6, { spacing: 8, scale: [1, 1.4] }], ['elm', .5, { spacing: 7, scale: [1, 1.3] }], ['sycamore', .2, { spacing: 10 }], ['bush', 4, { scale: [1.8, 3] }], ['bush_red', 1, { scale: [1.4, 2.2] }]],
     fx: { day: ['dust_motes', 'falling_leaves', 'butterflies'], night: ['fireflies'] }, shafts: 5, shaftH: 14,
   },
   meadow: {
@@ -36,28 +39,28 @@ export const BIOMES = {
   sunflowers: {
     ground: 'sunflowers', backdrop: 'hills', theme: 'meadow', light: 'meadow_day', clear: 60,
     grass: { color: '#3e5c1a', tip: '#9aac44', height: .4, density: .8 },
-    crops: [['sunflowers', 1, { yaw: Math.PI * .85, scale: [.85, 1.15] }]],
+    crops: [['sunflowers', 1, { yaw: Math.PI * .85, scale: [.9, 1.15] }]],
     trees: [['elm', .12]], plants: [['tall_grass', 3, { variant: 1 }]],
     far: ['elm', 'oak'], fx: { day: ['pollen', 'butterflies'], night: ['fireflies'] },
   },
   farmland: {
     ground: 'farmland', backdrop: 'hills', theme: 'village', light: 'meadow_day', clear: 55, plots: 26,
     grass: { color: '#46601c', tip: '#a4ac48', dry: '#b8a458', height: .4, density: 1, dryness: .45 },
-    crops: [['wheat', 1], ['corn', 1], ['cabbage', .8], ['sunflowers', .8, { yaw: Math.PI * .85 }], ['pumpkin', 1.2], ['wheat', 1]],
+    crops: [['wheat', 1], ['corn', 1], ['cabbage', .8], ['sunflowers', 1, { yaw: Math.PI * .85 }], ['pumpkin', 1.2], ['wheat', 1]],
     trees: [['elm', .14], ['oak', .08]], plants: [['stook', .25], ['flowers', 3, { clump: .6 }], ['tall_grass', 5, { clump: .6, variant: 1 }], ['bush', .4]],
     far: ['elm'], fx: { day: ['pollen', 'butterflies'], night: ['fireflies'] },
   },
   volcanic: {
     ground: 'volcanic', backdrop: 'volcanic', theme: null, light: 'volcano', grass: null,
-    trees: [['spire', .3, { scale: [.5, 1.5] }], ['dead_tree', .08, { barkTint: '#504848' }]],
-    plants: [['boulder', .5, { mat: 'basalt', moss: 0 }], ['rocks', 1.5, { mat: 'basalt', moss: 0 }], ['slab', .12, { mat: 'basalt' }], ['pebbles', 1.5, { mat: 'basalt', moss: 0 }]],
-    clear: 12, far: ['spire'], fx: { day: ['ash', 'embers'], night: ['ash', 'embers'] }, decals: [['cracks_glow', .25], ['scorch', .4]],
+    trees: [['spire', .28, { scale: [.6, 1.6], clump: .4, clumpSize: 30 }], ['dead_tree', .06, { barkTint: '#504848' }]],
+    plants: [['boulder', .4, { mat: 'basalt', moss: 0 }], ['rocks', 1.2, { mat: 'basalt', moss: 0 }], ['slab', .1, { mat: 'basalt' }], ['pebbles', 1, { mat: 'basalt', moss: 0 }]],
+    clear: 12, far: ['spire'], fx: { day: ['ash', 'embers'], night: ['ash', 'embers'] }, decals: [['cracks_glow', .15], ['scorch', .3]],
   },
   // the pale ash slope below the volcano
   waste: {
     ground: 'ash', backdrop: 'dunes', theme: null, light: 'overcast', grass: null, clear: 10,
-    trees: [['spire', .2, { scale: [.4, 1], mat: 'cliff' }]],
-    plants: [['boulder', .4, { mat: 'cliff', rockTint: '#a09890' }], ['rocks', 2, { rockTint: '#b0a898', moss: 0 }], ['slab', .1, { rockTint: '#a09890' }], ['pebbles', 2, { moss: 0 }]],
+    trees: [['spire', .16, { scale: [.4, 1.1], mat: 'cliff', rockTint: '#7a767a' }], ['dead_tree', .3, { scale: [.7, 1.3], barkTint: '#8a8480' }]],
+    plants: [['boulder', .35, { mat: 'cliff', rockTint: '#8a8688' }], ['rocks', 1.5, { rockTint: '#8a8688', moss: 0 }], ['slab', .08, { rockTint: '#8a8688' }], ['pebbles', 1.5, { moss: 0, rockTint: '#a09c98' }], ['branch', .6, { barkTint: '#8a8480' }]],
     far: ['spire'], fx: { day: ['ash'], night: [] },
   },
 };
