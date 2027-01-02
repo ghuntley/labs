@@ -158,11 +158,19 @@ export class Camera {
       const sh = small.h * small.size, gap = flat(se, M.at);
       if ((kind === 'over' && big === a) || (kind === 'two' && o.angle === undefined && gap > 2.5 * k && big !== a)) {
         // Low behind the small one, looking up into the giant's face.
-        const back = Math.max(2.4, sh * 2.4) * z, sc = small.chest;
-        pos = place(se, face + (o.angle ?? 0.5 * side), back, -sh * 0.1);
-        const u1 = unit(sub(sc, pos)), u2 = unit(sub(M.at, pos)); look = along(pos, unit(mix3(u1, u2, 0.55)), dist(pos, M.at));
-        const sep = Math.acos(clamp(u1[0] * u2[0] + u1[1] * u2[1] + u1[2] * u2[2], -1, 1));
-        fov = clamp(sep * 57.3 * 1.2 + 24, 44, 68); out = 'two';
+        // Step back until the lens holds everything from the small one's knees to the giant's horns.
+        const low = [small.pos[0], small.pos[1] + sh * 0.2, small.pos[2]], high = [M.back[0], Math.max(M.at[1], M.back[1]) + 1.9 * k, M.back[2]];
+        let back = Math.max(2.4, sh * 2.4) * z;
+        for (let i = 0; i < 8; i++, back *= 1.15) {
+          pos = place(se, face + (o.angle ?? 0.5 * side), back, -sh * 0.1);
+          const el = q => Math.atan2(q[1] - pos[1], flat(q, pos)), e0 = el(low), e1 = Math.max(el(high), el(M.at) + 0.15), mid = (e0 + e1) / 2;
+          const u = unit(mix3(unit(sub(low, pos)), unit(sub(M.at, pos)), 0.55)), yaw = Math.atan2(u[0], u[2]);
+          look = along(pos, [Math.sin(yaw) * Math.cos(mid), Math.sin(mid), Math.cos(yaw) * Math.cos(mid)], dist(pos, M.at));
+          const sep = Math.abs(angle(heading(pos, low) - heading(pos, M.at)));
+          fov = Math.max((e1 - e0) * 57.3 * 1.12, 2 * Math.atan(Math.tan(Math.min(1.3, sep / 2 + 0.25)) / asp) * 57.3);
+          if (fov <= 60) break;
+        }
+        fov = clamp(fov, 44, 68); out = 'two';
       } else {
         // Three-quarter profile of both heads.
         fov = 40; const c = mix3(se, M.at, 0.5), top = Math.max(M.at[1] + 1.5 * k, se[1] + 0.5), bot = Math.min(small.pos[1], M.at[1] - 1.3 * k);

@@ -1,11 +1,8 @@
-// Characters. PLACEHOLDER: the heroes owner replaces this. See app/standin.js for the Figure interface.
-import { standIn } from '../app/standin.js';
+// Shrek, Fiona and Lord Farquaad, and the character runtime shared with beasts and folk.
+import * as shared from './shared/index.js';
+import { HEROES } from './cast.js';
 
 export async function createCast(R, cast) {
-  return {
-    async preload(ids) {},
-    create: (id, o) => standIn(id, o),   // id is 'name' or 'name:costume'; o: { seed, hero }
-    async ready() {},
-    trim() {},
-  };
+  if (cast) cast.shared = shared;
+  return shared.castModule(R, 'assets/heroes/', (c, o) => HEROES[c.id]?.(c.costume, o) || null);
 }

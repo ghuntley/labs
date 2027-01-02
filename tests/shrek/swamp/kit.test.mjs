@@ -1,0 +1,132 @@
+// The shared story kit: cameras, conversation over play, choices, covered moves and world toys.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { autoplay } from '../../../games/shrek/engine/autoplay.js';
+import { SETS } from '../../../games/shrek/engine/registry.js';
+import * as K from '../../../games/shrek/realms/swamp/kit/index.js';
+import { screen, span, set } from '../../../games/shrek/realms/swamp/kit/build.js';
+
+const lines = Object.fromEntries(Array.from({ length: 8 }, (_, i) => [`t.${i + 1}`, { who: i % 2 ? 'shrek' : 'donkey', to: i % 2 ? 'donkey' : 'shrek', mood: 'excited', power: 0.8, text: 'This is a line of ordinary length for testing.' }]));
+const room = set('t-room', { floor: 0, bounds: [-30, -5, -30, 30, 20, 30], colliders: [screen(2, 0, 1.6, 1.4, 4, 1.4)], marks: { a: [0, 0, 0, 0], b: [0, 0, 12, 0], c: [0, 0, -12, 0] }, shots: { c: { from: [3, 2, -9], at: [0, 1, -12] } } });
+async function play(fn, o = {}) {
+  let cine = 0, all = 0;
+  const r = await autoplay(K.chapter('t', lines, 'shrek donkey', [K.scene('s', 'S', [0, 1], 't-room', fn)]), { dt: 1 / 20, env: { sets: { ...SETS, 't-room': room } }, each(g) { all++; if (g.cine) cine++; }, ...o });
+  assert.ifError(r.error); assert.deepEqual(r.warnings, []); assert.equal(r.state, 'done');
+  return { ...r, cine: cine / all };
+}
+
+test('act() frames the way the hero is about to face and avoids blocked views', async () => {
+  await play(async g => {
+    const s = g.hero('shrek', [0, 0, 0, Math.PI]);
+    await K.here(g, async () => {
+      await g.wait(0.6);
+      assert.ok(Math.abs(K.angle(s.yaw)) < 0.01, 'hero faces the target');
+      assert.ok(g.cam.pos[2] > 0, 'camera is in front of the hero');
+      assert.ok(g.world.clear(g.cam.look, g.cam.pos, true));
+      assert.ok(!(g.cam.pos[0] > 1.3 && g.cam.pos[0] < 2.7 && g.cam.pos[2] > 0.9 && g.cam.pos[2] < 2.3), 'camera stays out of the screen');
+      assert.ok(K.dist(g.cam.pos, s.chest) < 5, 'camera is close');
+    }, { face: [0, 5] });
+    await K.act(g, 'c', null, async () => { await g.wait(0.6); assert.deepEqual(g.cam.look, [0, 1, -12]); }, { stand: 'c' });
+  }, { quick: true });
+});
+
+test('walking and talking carries the lines without a cutscene', async () => {
+  const r = await play(async g => {
+    g.hero('shrek', [0, 0, -20, 0]); const d = g.add('donkey', [2, 0, -20, 0]);
+    await K.walkTalk(g, [[-10, 0], [-10, 20]], 't', { with: [d], todo: 'ogre' });
+  });
+  assert.equal(r.said.length, 8); assert.ok(r.cine < 0.2, `cutscene share ${r.cine}`);
+});
+
+test('activities stretch to carry a conversation', async () => {
+  const r = await play(async g => {
+    g.hero('shrek', 'a'); g.add('donkey', [0, 0, 4, 0]);
+    await K.during(g, 't:1-4', () => K.here(g, () => K.scrub(g, {})));
+    await K.during(g, 't:5-6', () => K.here(g, () => g.games.tug({})));
+    await K.pursue(g, 'donkey', [[-8, 0], [-8, 8]], 't:7-');
+  });
+  assert.equal(r.said.length, 8); assert.ok(r.cine < 0.25, `cutscene share ${r.cine}`);
+});
+
+test('choices leave distinct marks', async () => {
+  for (const pick of [0, 1]) {
+    const r = await play(async g => {
+      g.hero('shrek', 'a'); const d = g.add('donkey', [0, 0, 3, 0]);
+      await K.choose(g, '?', [{ text: 'A', me: 'grin laugh', them: 'shock gasp', flag: ['k', 'a'] }, { text: 'B', line: 't.2', me: 'angry scoff', flag: ['k', 'b'] }], { with: d });
+    }, { pick });
+    assert.equal(r.g.memory.k, pick ? 'b' : 'a');
+  }
+});
+
+test('moves in view happen on a camera cut', async () => {
+  await play(async g => {
+    const s = g.hero('shrek', 'a'), d = g.add('donkey', [0, 0, 6, 0]);
+    await g.wait(0.5); const c = g.cam.cuts;
+    K.meet(g, s, d); assert.ok(g.cam.cuts > c);
+  });
+});
+
+test('every world toy finishes', async () => {
+  await play(async g => {
+    const s = g.hero('shrek', [-10, 0, -10, 0]), d = g.add('donkey', [-10, 0, -6, 0]);
+    await K.fry(g, [-10, 1, -9]); await K.pourIn(g, [-10, 2, -9], [-10, 1, -9], { vessel: [0.3, 0.4] });
+    await K.paintOn(g, [-10, 1, -9], Math.PI, [[0, 0], [0.5, 1], [1, 0]]); await K.peel(g); await K.petals(g); await K.inflate(g, 'toad');
+    await K.duet(g, d, { rounds: [[0, 1]] }); await K.wind(g, [-10, 1, -9]); await K.wipe(g, [-10, 0, -9]);
+    await K.swat(g, { targets: [[-10, 1, -6]], need: 2 }); await K.catchHere(g, null, { need: 2 });
+    for (const kind of ['block', 'fall', 'fire', 'roll']) await K.dodgeRun(g, [[-10, -10], [-10, 10]], { kind, count: 2 });
+    await K.errands(g, 't.1', [[[-12, 8], 'Do it']], { todo: 'fiona' }); await K.steps(g, [[[-12, 4], 'Next', 't.2']]);
+    assert.ok(s);
+  });
+});
+
+test('span colliders follow the deck', () => {
+  const S = span({ from: [0, 0, 0], to: [0, 0, -40], sag: 3, width: 2 });
+  assert.equal(S.y(0.5), -3); assert.equal(S.colliders({ id: 'b' }).length, 20);
+});
+
+test('set-piece moves finish and hand control back', async () => {
+  await play(async g => {
+    const s = g.hero('shrek', [-12, 0, -20, 0]), d = g.add('donkey', [-12, 0, -22, 0]);
+    await K.coax(g, d, [[-12, -5]]);
+    await K.bounce(g, [[-12, 0, -5], [-12, 0, 10]], d);
+    await K.haul(g, d, [[-12, 18]]);
+    await K.swingOn(g, [-12, 10, 10], [-12, 0, 2], { kind: 'chain' });
+    assert.ok(s.distTo([-12, 2]) < 0.5);
+    await K.tagAlong(g, d, [[-20, 0], [-20, 12], [-8, 12]]);
+    const rats = [0, 1, 2].map(i => g.add('critter:rat', [-14 + i * 3, 0, 6, 0]));
+    assert.equal(await K.roundUp(g, rats, { need: 2, around: [-12, 6] }), 2);
+    await K.steadyOn(g, { dur: 1 }); await K.combo(g, [['Go', 'punch', () => {}]]);
+    assert.equal(await K.persuade(g, '?', [{ text: 'No', me: 'sad sigh' }, { text: 'Yes', right: true, me: 'grin nod' }], { with: d }), 2);
+    await K.brawl(g, 'Fight', [-12, 0], [{ merryman: 2 }]);
+    assert.equal(s.mode, 'walk'); assert.equal(d.mode, 'walk'); assert.equal(g.control, 'walk');
+    assert.ok(!Object.hasOwn(g.sys, 'spawn'));
+  }, { pick: 0, limit: 400 });
+});
+
+test('mashing stays short and rhythm follows the music', async () => {
+  let took = 0, bpm = 0;
+  await play(async g => {
+    g.hero('shrek', 'a'); g.add('donkey', [0, 0, 4, 0]);
+    await K.during(g, 't', async () => { const t = g.clock; await g.games.tug({ pull: 0.22 }); took = g.clock - t; }, { finish: false });
+  });
+  assert.ok(took <= K.FEEL.tugMaxSec + 1, `tug took ${took}`);
+  await play(async g => {
+    g.hero('shrek', 'a'); g.add('donkey', [0, 0, 4, 0]); g.on('music', e => { bpm = e.bpm ?? bpm; });
+    const r = g.games.rhythm; g.games.rhythm = o => { bpm = o.bpm; return r(o); };
+    await K.perform(g, 't.1', { music: 'romp', bpm: 90 });
+  });
+  assert.equal(bpm, 124);
+});
+
+test('haul finishes for slow tappers and even when left alone', async () => {
+  for (const [every, max] of [[0.35, K.FEEL.tugMaxSec + 2], [Infinity, K.FEEL.tugMaxSec + 6]]) {
+    let took = 0;
+    await play(async g => {
+      g.hero('shrek', 'a'); const d = g.add('donkey', [0, 0, -1.5, 0]);
+      const m = g.minigame.bind(g);
+      g.minigame = def => m({ ...def, bot: (s, i) => { if (K.tick(s, 'slow', every)) i.tap('use'); } });
+      await K.during(g, 't', async () => { const t = g.clock; await K.haul(g, d, [[0, 0, 6]]); took = g.clock - t; }, { finish: false });
+    });
+    assert.ok(took > 1 && took <= max, `haul took ${took}`);
+  }
+});

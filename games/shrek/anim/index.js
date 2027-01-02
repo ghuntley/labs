@@ -17,6 +17,7 @@ export const FEEL = {
   leanRad: 0.1, bankRad: 0.16, landDip: 0.12, lookRate: 7, lookYawMax: 1.25, lookPitchMax: 0.6,
   talkInRate: 5, talkOutRate: 2.5, faceRate: 9, fidgetSec: [6, 12], footIkM: 18, farM: 45,
   stockyWalk: 1.35, walkLookYawMax: 0.85,
+  kissRangeM: 2.4, kissRise: 0.07, kissShare: 0.62, kissGap: 0.14,
 };
 
 const info = n => CLIP_INFO[n] || CLIPS[n];
@@ -87,7 +88,7 @@ function measure(fig) {
 
 class Puppet {
   constructor(lib, fig, a, R) {
-    this.lib = lib; this.fig = fig; this.R = R;
+    this.lib = lib; this.fig = fig; this.R = R; this.actor = a; PUPPETS.set(a, this);
     const I = a.info || fig.info || {};
     this.S = new Skeleton(measure(fig), { girth: fig.girth, body: fig.body, info: I });
     try { this.S.fit(measureShape(fig, this.S, fig.def?.model ? `${fig.def.model}|${fig.meshes?.length}` : null)); } catch (e) { console.warn('anim: shape', e); }
@@ -115,7 +116,40 @@ class Puppet {
       squash: 0, line: null, acc: 0, footY: [0, 0], strafe: 0, back: 1, reachW: { L: 0, R: 0 }, reachP: { L: V3(), R: V3() }, gripW: { L: 0, R: 0 }, prev: null, stanceT: 0, stance: null, vis: 'A', visI: -1 });
     this.beats = []; this.react = null;
   }
-  dispose() {}
+  dispose() { if (PUPPETS.get(this.actor) === this) PUPPETS.delete(this.actor); }
+
+  // Where two people kissing meet, worked out alike by both from their rest poses.
+  partner(a, space) {
+    let o = null, best = FEEL.kissRangeM;
+    for (const b of a.g.actors.values()) {
+      if (b === a || !b.visible || b.act?.clip !== 'kiss' || !PUPPETS.has(b)) continue;
+      const dx = b.pos[0] - a.pos[0], dz = b.pos[2] - a.pos[2], d = Math.hypot(dx, dz);
+      if (d < best && d > 0.1 && (dx * Math.sin(a.yaw) + dz * Math.cos(a.yaw)) / d > 0.6) { best = d; o = b; }
+    }
+    if (!o) return null;
+    const other = PUPPETS.get(o), os = other.bones[0].parent || other.fig.root;
+    space.updateWorldMatrix(true, false); os.updateWorldMatrix(true, false);
+    const rest = (S, m) => { const h = S.J[B.head]; return new THREE.Vector3(0, h.y + S.mouth.y, h.z + S.mouth.z).applyMatrix4(m); };
+    const me = rest(this.S, space.matrixWorld), them = rest(other.S, os.matrixWorld);
+    const k1 = space.matrixWorld.getMaxScaleOnAxis() || 1, k2 = os.matrixWorld.getMaxScaleOnAxis() || 1;
+    // The taller one stoops most of the way; the other rises onto their toes.
+    const tall = me.y >= them.y, [hi, lo, hs, ls] = tall ? [me, them, this.S.leg * k1, other.S.leg * k2] : [them, me, other.S.leg * k2, this.S.leg * k1];
+    const diff = hi.y - lo.y, rise = Math.min(diff / 2, ls * FEEL.kissRise), y = lo.y + rise;
+    const share = mix(0.5, FEEL.kissShare, clamp(diff / (hs * 0.3)));
+    const meet = hi.clone().lerp(lo, share); meet.y = y;
+    const tilt = Math.atan2(diff, Math.max(0.3, Math.hypot(hi.x - lo.x, hi.z - lo.z) + hs * 0.6)) * 0.8;
+    inv.copy(space.matrixWorld).invert();
+    const O = other.S, r = k2 / k1, put = (x, yy, z) => new THREE.Vector3(x, yy, z).applyMatrix4(os.matrixWorld).applyMatrix4(inv);
+    const at = put(0, 0, 0), fwd = put(0, 0, 1).sub(at).normalize();
+    return {
+      meet: meet.applyMatrix4(inv), tall, tilt: tall ? tilt : -tilt, gap: this.S.headR * FEEL.kissGap, at, fwd,
+      // A point on the partner's trunk: h from hips (0) to shoulders (1), a around from their front toward my left.
+      on: (h, ang, side, pad = 0) => {
+        const yy = mix(O.hipY, O.J[B.armL].y, h), [w, f, b] = O.row(yy), cz = (f + b) / 2 + O.J[0].z, rz = (f - b) / 2;
+        return put(-side * Math.sin(ang) * (w + pad / r), yy, cz + Math.cos(ang) * (rz + pad / r));
+      },
+    };
+  }
 
   clip(name) { const C = this.lib.clips; return (this.c.fem && C[name + 'F']) || C[name] || (name.endsWith('2') && this.c.fem && C[name.slice(0, -1) + 'F']) || null; }
   srcOf(d, n = 0) {
@@ -308,6 +342,7 @@ class Puppet {
     // gaze in model space
     const gp = a.gazePoint; c.gaze = null;
     if (gp) { space.updateWorldMatrix(true, false); inv.copy(space.matrixWorld).invert(); c.gaze = this.gazeV.set(gp[0], gp[1], gp[2]).applyMatrix4(inv); }
+    c.pal = a.act?.clip === 'kiss' && a.g?.actors ? this.partner(a, space) : null;
 
     // --- conversation
     const L = a.line;
@@ -587,7 +622,7 @@ class Puppet {
       if (F[k] < 0.01 && !goal) delete F[k]; else out[k] = F[k];
     }
     this.blinkT -= dt; if (this.blinkT < -0.15) this.blinkT = this.rand() < 0.15 ? 0.12 : 1.8 + this.rand() * 3.5;
-    out.blink = face === 'sleep' ? 1 : this.blinkT < 0 ? Math.sin(clamp(-this.blinkT / 0.15) * Math.PI) : 0;
+    out.blink = face === 'sleep' ? 1 : this.c.pal && a.act?.t > a.act.dur * 0.3 ? 1 : this.blinkT < 0 ? Math.sin(clamp(-this.blinkT / 0.15) * Math.PI) : 0;
     fig.setFace?.(out);
     let open = this.mouth, vis = a.line?.viseme;
     if (a.line && !vis) {
@@ -600,4 +635,5 @@ class Puppet {
     fig.setGaze?.(gp || null);
   }
 }
+const PUPPETS = new WeakMap();
 const ZERO = [0, 0, 0, 0, 0], UP = new THREE.Vector3(0, 1, 0), FWD = new THREE.Vector3(0, 0, 1), tmpV = V3(), tmpV2 = V3(), CURL = [1.35, 1.6, 1.1];

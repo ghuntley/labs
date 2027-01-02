@@ -1,11 +1,25 @@
-// Characters. PLACEHOLDER: the beasts owner replaces this. See app/standin.js for the Figure interface.
-import { standIn } from '../app/standin.js';
+// Donkey, Dragon and horses: creatures that animate themselves.
+import { castModule } from '../heroes/shared/index.js';
+import { BeastAnimator } from './animator.js';
+import { STYLES } from './styles.js';
+
+const BUILT = { donkey: ['plain'], dragon: ['plain'], horse: ['white', 'brown'] };
+
+export function beast(id, look) {
+  const have = BUILT[id]; if (!have?.length) return null;
+  const S = STYLES[id] || {};
+  return {
+    model: `assets/beasts/${id}_${have.includes(look) ? look : have[0]}.glb`,
+    ...S.def?.(look),
+    setup(fig) {
+      const an = fig.animator = new BeastAnimator(fig, S);
+      S.init?.(an, fig);
+      fig.animate = (dt, a, ctx) => an.update(dt, a, ctx);
+      fig.onTeleport = () => an.reset();
+    },
+  };
+}
 
 export async function createCast(R, cast) {
-  return {
-    async preload(ids) {},
-    create: (id, o) => standIn(id, o),   // id is 'name' or 'name:costume'; o: { seed, hero }
-    async ready() {},
-    trim() {},
-  };
+  return castModule(R, 'assets/beasts/', c => beast(c.id, c.costume));
 }

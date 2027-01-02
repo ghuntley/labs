@@ -126,6 +126,21 @@ export class Poser {
     T.set(d * xx, S.J[B.armL].y - S.J[B.chest2].y + yy, front + z * L * (1 - 0.4 * k)).applyQuaternion(fr).add(S.P[B.chest2]);
     return this.place(s, o);
   }
+  // Bring the mouth to a point in model space: lean from the waist, then shift the body for the rest.
+  // pitch: how far the face looks down in the end. Returns the body's shift in leg lengths.
+  mouthTo(v, k, pitch = 0, roll = 0) {
+    const S = this.S, P = this.P, L = S.leg, at = () => { this.fk(); return S.point(MT, B.head, 0, S.mouth.y, S.mouth.z); };
+    this.still(1); P.q[0].identity(); this.dirty = true;
+    const m0 = at().clone(), want = MW.copy(v).lerp(m0, 1 - k);
+    const dz = want.z - m0.z, dy = want.y - m0.y, span = Math.max(0.1, m0.y - S.J[B.spine].y);
+    // Bend as far as the drop and the reach ask for, within reason.
+    const lean = clamp(Math.max(dz / span * 0.6, Math.sqrt(Math.max(0, -dy) / span * 1.2) * 0.6), 0, 0.5);
+    this.turn(lean * 0.25).spine(lean * 0.75);
+    this.look(pitch * k - lean, 0, roll * k);
+    const m = at(), sx = (want.x - m.x) / L, sy = clamp((want.y - m.y) / L, -0.35, 0.12), sz = clamp((want.z - m.z) / L, -0.3, 0.9);
+    this.move(sx, sy, sz);
+    return [sx, sy, sz];
+  }
   // In the body's ground frame, in leg lengths from the origin.
   at(s, x, y, z, o) { const L = this.S.leg; fr.identity(); T.set(x * sgn(s) * L, y * L, z * L); return this.place(s, o); }
   // In model metres.
@@ -211,4 +226,4 @@ export class Poser {
   floor(s, x, z, o) { return this.foot(s, x, (this.c?.seat || 0) / this.S.leg, z, o); }
   stand(wide = 0, fwd = 0) { this.foot('L', wide, 0, fwd); this.foot('R', wide, 0, -fwd); return this; }
 }
-const BZ = V3(), EUL = new THREE.Euler(), DL = V3(), DR = V3(), FWD = new THREE.Vector3(0, 0, 0.6), PB = new Pose();
+const MT = V3(), MW = V3(), BZ = V3(), EUL = new THREE.Euler(), DL = V3(), DR = V3(), FWD = new THREE.Vector3(0, 0, 0.6), PB = new Pose();

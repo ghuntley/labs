@@ -1,4 +1,56 @@
-// PLACEHOLDER
+// The Gingerbread Man. Original dialogue.
 export default {
-  'intro.1': { who: 'gingy', text: 'This page of the story is still being written.', mood: 'warm', power: 0.4, dir: 'placeholder' },
+  'dunk.1': { who: "gingy", text: "Dunk me all day! You won't get a crumb out of me!", mood: "determined", power: 0.8, dir: "Sputtering and fast between dunks; stress \"crumb\". Soggy but refusing to break.", stress: "crumb", to: "thelonius" },
+  'dunk.2': { who: "farquaad", text: "That will do. I think he's ready to talk.", mood: "smug", power: 0.6, dir: "Unhurried and silky; stress \"talk\". A man who mistakes cruelty for sophistication.", stress: "talk" },
+
+  'table.1': { who: "farquaad", text: "Ahem.", mood: "embarrassed", power: 0.5, dir: "A pointed little throat-clearing; stress \"Ahem\". Too proud to ask aloud for the table to be lowered.", stress: "Ahem", to: "thelonius" },
+  'table.2': { who: "farquaad", text: "\"Run, run, as fast as you can!\" Oh dear. That'll be rather difficult without these.", mood: "sarcastic", power: 0.7, dir: "Sing-song nursery taunt, then mock sympathy; stress \"difficult\". Dangling the broken legs for his own amusement.", stress: "difficult", to: "gingy", anim: "laugh" },
+
+  'defy.1': { who: "gingy", text: "You are a monster!", mood: "angry", power: 0.8, dir: "Low and seething, then spat out; stress \"monster\". A tiny prisoner with nothing left to lose.", stress: "monster", to: "farquaad" },
+  'defy.2': { who: "farquaad", text: "Me? You creatures are the monsters, the whole storybook rabble, sullying my flawless realm.", mood: "disgusted", power: 0.7, dir: "Offended recoil that turns into cold contempt; stress \"Me\". He truly believes he's the victim.", stress: "Me", to: "gingy", anim: "dismiss" },
+  'defy.3': { who: "farquaad", text: "Speak! Where have your friends gone to ground?", mood: "shouting", power: 0.8, dir: "Sudden bark, leaning in close; stress \"ground\". The polished manners slip.", stress: "ground", to: "gingy", shot: "close" },
+
+  'spit.1': { who: "gingy", text: "Go on, take a bite!", mood: "determined", power: 0.9, dir: "Quick, cocky dare; stress \"bite\". The bravest cookie in the dungeon.", stress: "bite", to: "farquaad" },
+  'spit.2': { who: "gingy", text: "Speak up! I can't hear you from down there!", mood: "smug", power: 0.6, dir: "Brisk and gleeful; stress \"down\". Aiming straight for the one thing that stings.", stress: "down", to: "farquaad" },
+  'spit.3': { who: "farquaad", text: "Ugh! You insolent little biscuit!", mood: "disgusted", power: 0.8, dir: "Spluttering as he wipes milk from his eye; stress \"insolent\". Outrage at being defiled by a snack.", stress: "insolent", to: "gingy", anim: "wipe_face" },
+
+  'buttons.1': { who: "farquaad", text: "I've been more than patient. Now talk, or I'll start plucking...", mood: "menacing", power: 0.8, dir: "Clipped and tightening, then slowing into menace as his fingers reach out. Stress \"more\".", stress: "more", to: "gingy" },
+  'buttons.2': { who: "gingy", text: "No, no! Not my gumdrop buttons!", mood: "panicked", power: 1, dir: "Shrill, frantic squeal; stress \"gumdrop\". The tough guy crumbles the instant his buttons are threatened.", stress: "gumdrop", to: "farquaad" },
+  'buttons.3': { who: "farquaad", text: "Then who's sheltering them?", mood: "sly", power: 0.6, dir: "Slow and satisfied; stress \"sheltering\". He knows he has found the weak spot.", stress: "sheltering", to: "gingy" },
+
+  'muffin.1': { who: "gingy", text: "Fine, I'll talk. Have you heard of... the Muffin Man?", mood: "guilty", power: 0.6, dir: "Hushed and reluctant, with a dramatic pause; stress \"Muffin\". Selling a nursery rhyme as state secrets.", stress: "Muffin", to: "farquaad" },
+  'muffin.2': { who: "farquaad", text: "The Muffin Man?", mood: "confused", power: 0.6, dir: "Quick, baffled echo; stress \"Muffin\". Leaning in despite himself.", stress: "Muffin", to: "gingy" },
+  'muffin.3': { who: "gingy", text: "The Muffin Man.", mood: "determined", power: 0.7, dir: "Grave and deliberate; stress \"Man\". Confirming it like a confession.", stress: "Man", to: "farquaad" },
+  'muffin.4': { who: "farquaad", text: "Yes! The one on Drury Lane?", mood: "excited", power: 0.6, dir: "Eager and quickening; stress \"Drury\". Thrilled to be in on the secret.", stress: "Drury", to: "gingy" },
+  'muffin.5': { who: "gingy", text: "Well, the Muffin Man is her husband!", mood: "shouting", power: 0.8, dir: "Bursting out at full volume; stress \"husband\". Delivering total nonsense as a bombshell.", stress: "husband", to: "farquaad" },
+  'muffin.6': { who: "farquaad", text: "The Muffin Man is her husband?!", mood: "confused", power: 0.8, dir: "Shouted back in rising hysteria; stress \"husband\". Completely swept up and none the wiser.", stress: "husband", to: "gingy", anim: "hands_out" },
+
+  'found.1': { who: "captain", text: "My lord! We've located it!", mood: "excited", power: 0.7, dir: "Breathless announcement from the doorway; stress \"located\". Eager to please.", stress: "located", to: "farquaad" },
+  'found.2': { who: "gingy", text: "Don't tell him a thing!", mood: "shouting", power: 0.9, dir: "Hoarse, urgent cry across the dungeon; stress \"thing\". One last act of defiance.", stress: "thing", to: "mirror" },
+  'found.3': { who: "gingy", text: "Nooo!", mood: "panicked", power: 0.8, dir: "Wailing protest cut short by a lid slamming; stress \"Nooo!\". Furious from inside the bin.", stress: "Nooo!", fx: "muffled" },
+
+  'mirror.1': { who: "farquaad", text: "Mirror, mirror on the wall, is any kingdom half so perfect as mine?", mood: "pompous", power: 0.6, dir: "Smooth recovery into a preening rhyme; stress \"mine\". Fishing for the compliment he expects.", stress: "mine", to: "mirror", anim: "present" },
+  'mirror.2': { who: "mirror", text: "Well, strictly speaking, you're no king.", mood: "awkward", power: 0.5, dir: "Careful, apologetic correction; stress \"king\". Honesty is his job and he regrets it already.", stress: "king", to: "farquaad", fx: "magic" },
+  'mirror.3': { who: "farquaad", text: "Thelonius.", mood: "sly", power: 0.5, dir: "Slow, almost bored summons; stress \"Thelonius\". Letting the threat do the talking.", stress: "Thelonius", to: "thelonius" },
+  'mirror.4': { who: "mirror", text: "I only meant you aren't a king yet! Wed a princess and you shall be one.", mood: "nervous", power: 0.7, dir: "Hasty backpedal that settles into helpfulness; stress \"yet\". Talking for his life.", stress: "yet", to: "farquaad", fx: "magic" },
+
+  'show.1': { who: "mirror", text: "Make yourself comfortable, my lord, and say hello to today's eligible bachelorettes!", mood: "showman", power: 0.8, dir: "Nervous chuckle flipping into full game-show gloss; stress \"eligible\". Survival through showmanship.", stress: "eligible", fx: "magic" },
+  'show.2': { who: "mirror", text: "Bachelorette number one is a shut-in from a faraway kingdom. She loves bubble baths and is always home by midnight.", mood: "showman", power: 0.7, dir: "Brisk, bubbly patter; stress \"midnight\". Glossing over a grim home life with a fixed grin.", stress: "midnight", fx: "magic" },
+  'show.3': { who: "mirror", text: "Her hobbies include scrubbing and cooking for her two wicked sisters. Give it up for Cinderella!", mood: "showman", power: 0.7, dir: "Racing through the chores, then a big showy reveal; stress \"Cinderella\". Selling drudgery as a hobby.", stress: "Cinderella", fx: "magic" },
+  'show.4': { who: "mirror", text: "Number two wears a cape and shares a cottage with seven men. Strictly housemates, folks!", mood: "showman", power: 0.7, dir: "Cheeky build with a knowing wink on the disclaimer; stress \"housemates\". Working an imaginary studio audience.", stress: "housemates", fx: "magic" },
+  'show.5': { who: "mirror", text: "She's a heavy sleeper, but one kiss will wake her wild side. Say hello to Snow White!", mood: "showman", power: 0.7, dir: "Bouncy and suggestive, then booming; stress \"Snow White\". Whipping up applause that isn't there.", stress: "Snow White", fx: "magic" },
+  'show.6': { who: "mirror", text: "And finally, number three is a spirited redhead from a castle guarded by a dragon and ringed with boiling lava!", mood: "showman", power: 0.8, dir: "Building speed and excitement; stress \"boiling\". Pitching mortal danger as a holiday brochure.", stress: "boiling", fx: "magic" },
+  'show.7': { who: "mirror", text: "Don't let that scare you off! This firecracker loves candlelit dinners and walks along the beach. Waiting to be rescued, it's Princess Fiona!", mood: "showman", power: 0.8, dir: "Rapid, dazzling sales pitch cresting on the name; stress \"Fiona\". The grand prize of the night.", stress: "Fiona", fx: "magic" },
+  'show.8': { who: "mirror", text: "The choice is yours, my lord. Number one, number two, or number three?", mood: "showman", power: 0.7, dir: "Measured, suspenseful countdown; stress \"three\". Milking the moment before the choice.", stress: "three", fx: "magic", to: "farquaad" },
+
+  'pick.1': { who: "guards", text: "Two! Pick two! No, three! Three!", mood: "excited", power: 0.8, dir: "Rowdy overlapping chant from the back of the room; stress \"three\". A studio audience losing its head.", stress: "three", fx: "crowd" },
+  'pick.2': { who: "thelonius", text: "Three! Choose number three, my lord!", mood: "excited", power: 0.8, dir: "Booming, childlike enthusiasm; stress \"three\". Holding up entirely the wrong number of fingers.", stress: "three", to: "farquaad" },
+  'pick.3': { who: "mirror", text: "Ooh, I'm afraid she's spoken for. Might I suggest number three?", mood: "nervous", power: 0.6, dir: "Quick wince and a smooth redirect; stress \"three\". Improvising to keep the show on its rails.", stress: "three", to: "farquaad", fx: "magic" },
+
+  'chosen.1': { who: "farquaad", text: "All right, all right! Number three!", mood: "excited", power: 0.8, dir: "Flustered rush giving in to the crowd; stress \"three\". Pretending it was his decision.", stress: "three", to: "mirror", anim: "point" },
+  'chosen.2': { who: "farquaad", text: "Princess Fiona. She's flawless.", mood: "dreamy", power: 0.6, dir: "Hushed, slow admiration; stress \"flawless\". He sees a crown rather than a person.", stress: "flawless", to: "mirror", shot: "close" },
+  'chosen.3': { who: "mirror", text: "I should mention one tiny thing that happens after sunset...", mood: "awkward", power: 0.5, dir: "Tentative and careful; stress \"sunset\". Trying to slip in the small print before he's cut off.", stress: "sunset", to: "farquaad", fx: "magic" },
+  'chosen.4': { who: "farquaad", text: "Silence!", mood: "shouting", power: 0.8, dir: "Sharp crack of command; stress \"Silence\". Vanity slamming the door on good advice.", stress: "Silence", to: "mirror", anim: "dismiss" },
+  'chosen.5': { who: "farquaad", text: "I shall make her my queen, and at long last DuLoc will have its perfect king!", mood: "triumphant", power: 0.8, dir: "Swelling proclamation; stress \"perfect\". Savouring the crown he can already feel.", stress: "perfect", to: "mirror", anim: "fist_pump" },
+  'chosen.6': { who: "farquaad", text: "Captain! Summon your finest knights. We're holding a tournament.", mood: "pompous", power: 0.7, dir: "Crisp order with a sly curl at the end; stress \"tournament\". Someone else will do the dying.", stress: "tournament", to: "captain" },
 };
