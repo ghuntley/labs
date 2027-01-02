@@ -10,7 +10,9 @@ export const SPAN = 7.5; // climbable half width in metres
 export const GAPS = [[3, -3, 1], [5, 1, 5], [7, -6, -2], [9, -1, 3], [11, 2, 6], [12, -5, -1], [6, -2, 0.5], [10, -7, -4]];
 // Wobbly jars that knock Puss down a row if touched: [row, u]
 export const JARS = [[2, 2.5], [4, -1.5], [6, 4], [8, 0.5], [10, 4.5], [11, -2.5], [4, 5.5], [8, -5]];
-const inGap = (row, u) => GAPS.some(([r, a, b]) => r === row && u > a && u < b);
+// Labelled bottles Puss stops to read: [row, u]
+export const STOPS = [[2, -3.5], [6, 3.2], [9, -4.5]];
+export const inGap = (row, u) => GAPS.some(([r, a, b]) => r === row && u > a && u < b);
 
 // Climb until Puss reaches target {u, row}. st persists between legs.
 export function climb(g, puss, st, target, o = {}) {

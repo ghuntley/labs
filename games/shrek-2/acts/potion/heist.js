@@ -2,7 +2,7 @@
 import lines from './lines/heist.js';
 import { npc, chapter, cam, L, T, N, S, E, W, rel, pos, up, face, faceAll, clear, prop, banter, pals, gatherAt, settle, hop, bonk, poof, zap, cheer, shotOn, twoShot, extras, note, coinPath, coinRing, patrol, crowd, fairy, glide, perch, attach, brawl, take, offset, yawTo, mix, flatDist, clamp, lerp, damp, angle } from './lib/kit.js';
 import { trace, hazards, roam, charge, wiggle, route } from './lib/games.js';
-import { climb, shelfCoins, JARS } from './lib/climb.js';
+import { climb, shelfCoins, JARS, STOPS } from './lib/climb.js';
 import { ease, harm } from './lib/tuning.js';
 import * as U from './lib/ui.js';
 import { PRIZE, shelfAt, shelfAngle, rowY, CLIMB_R } from './stages/vault.js';
@@ -108,9 +108,9 @@ export default chapter({
       shelfCoins(g, st, [[1, -1], [2, -2.5], [4, 0.5], [4, 2], [6, 2.5], [7, 1], [8, -1.5], [9, -4], [10, 0], [11, 0.5], [12, 1]]);
       JARS.forEach(([r, u], i) => prop(g, 'jar' + i, 'potion', [...shelfAt(u, rowY(r), CLIMB_R + 0.3), 0], { size: [0.3, 0.45, 0.3], data: { color: '#ff4020', glow: 1.5, wobble: 1 }, scale: 1.3 }));
       const stops = [
-        { u: -3.5, row: 2, color: '#c080ff', label: 'Instant Baldness', say: ['climb.2', 'climb.3'] },
-        { u: 3.2, row: 6, color: '#80e040', label: 'Extra Warts', say: ['climb.4', 'climb.5', 'climb.6'] },
-        { u: -4.5, row: 9, color: '#ffa040', label: 'Less Lumpy', say: ['climb.7'] },
+        { u: STOPS[0][1], row: STOPS[0][0], color: '#c080ff', label: 'Instant Baldness', say: ['climb.2', 'climb.3'] },
+        { u: STOPS[1][1], row: STOPS[1][0], color: '#80e040', label: 'Extra Warts', say: ['climb.4', 'climb.5', 'climb.6'] },
+        { u: STOPS[2][1], row: STOPS[2][0], color: '#ffa040', label: 'Less Lumpy', say: ['climb.7'] },
       ];
       stops.forEach((t, i) => { t.p = prop(g, 'stop' + i, 'potion', [...shelfAt(t.u, rowY(t.row), CLIMB_R + 0.45), 0], { size: [0.25, 0.4, 0.25], data: { color: t.color, glow: 2.5 }, scale: 1.4 }); });
       const B = banter(g); B.add('climb.1');

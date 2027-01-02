@@ -221,7 +221,7 @@ export default chapter({
       g.music('heartbreak', { level: 0.4 });
       await g.reach('window', { text: 'Go to the window', r: 1.2 });
       shrek.place('window'); g.setControl('none'); shrek.idle('bang_door');
-      const inside = () => cam(g, { pos: [0.9, 1.9, -3.6], look: [6, -5.5, -24], fov: 40 });
+      const inside = () => cam(g, { pos: [0.75, 2.0, -5.3], look: [5.6, -5.8, -24], fov: 30 });
       const outside = (o = {}) => cam(g, { pos: [0.3, 1.75, -7.6], look: shrek.eye, fov: 38, ...o });
       outside();
       let bangs = 0; const stop = g.every((dt, r, t) => { if (g.input.pressed.act || Math.floor(t.t * 3) !== bangs) { bangs = Math.floor(t.t * 3); g.sound('impact_glass', { vol: 0.5, rate: 0.9 + g.rand() * 0.2 }); } });

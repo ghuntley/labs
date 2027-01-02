@@ -33,9 +33,10 @@ export default {
   props: {
     door: { kind: 'door', pos: [3, 0, 8.15], yaw: N, size: [2.2, 3.2, 0.1], state: 0 },
     curtains: { kind: 'curtains', pos: [0, 0, -8.1], yaw: S, size: [9, 6.5, 0.3], state: 1 },
-    brew: { kind: 'brew', pos: [0, 1.2, -11.2], size: [2.4, 0.1, 2.4], state: 0 },
+    brew: { kind: 'brew', pos: [0, 1.54, -11.2], size: [2.4, 0.1, 2.4], state: 0 },
   },
   emitters: [{ fx: 'cauldron', pos: [0, 1.4, -11.2], size: 1.4, color: '#ff50c8' }, { fx: 'sparkles', pos: [0, 3, -11], size: 5, color: '#ff90e0' }],
-  env: { interior: true, reverb: 'magic', sun: { dir: [0.8, 0.5, 0.2] } },
+  env: { interior: true, reverb: 'magic', hdri: 'palace', sun: { dir: [0.8, 0.6, 0.2], color: '#ffd8e8', intensity: 1.8, shadow: 0.6 }, ambient: { color: '#d8b8d8', intensity: 0.55 }, fog: { color: '#6a4a70', density: 0.006 }, rim: { color: '#ffa0e0', intensity: 0.8 } },
+  assets: ['assets/potion/study.glb'],
   view: () => import('../view/study.js'),
 };

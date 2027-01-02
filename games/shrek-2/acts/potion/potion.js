@@ -215,7 +215,7 @@ export default chapter({
         hal.run([-1, 0, 12.5]).then(() => hal.idle('kneel')); lil.run([1, 0, 12.5]).then(() => lil.idle('kneel'));
         await g.wait(2.5);
         await cutTo(g, 'pot-farm', { variant: 'storm' });
-        cam(g, { pos: [14, 2.5, -36], look: [0, 4, -60], fov: 45, dur: 5, to: { pos: [12, 2.5, -39] }, blur: 0 });
+        cam(g, { pos: [8, 2.5, -35], look: [0, 4.5, -60], fov: 45, dur: 5, to: { pos: [7, 2.5, -38] }, blur: 0 });
         await g.wait(1); g.intensity(1); g.hook('glow', 1); g.sound('transform'); g.sound('riser');
         const aura = g.emit('magic_aura', { pos: [0, 3, -55], size: 8, color: '#b080ff' });
         for (let i = 0; i < 4; i++) { g.fx('magic_burst', { pos: [g.rand.range(-4, 4), g.rand.range(2, 7), -55.5], color: '#c0a0ff', scale: 2 }); g.flash(0.25, [0.7, 0.6, 1]); await g.wait(0.7); }

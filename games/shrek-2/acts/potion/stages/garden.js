@@ -6,7 +6,7 @@ import { B, post, invisible, N, S, E, W } from './util.js';
 export const TERRACE = { y: 2.4, z: -24 };
 export const FOUNTAIN = [0, 8, 3.2];
 // [x, z] round banquet tables, radius 1.1
-export const TABLES = [[-11, -12], [11, -12], [-16, -3], [16, -3], [-12, 6], [12, 6], [-10, 17], [10, 17], [0, 20], [-18, 13], [18, 14]];
+export const TABLES = [[-11, -12], [11, -12], [-16, -3], [16, -3], [-12, 6], [12, 6], [-10, 17], [10, 17], [0, 20], [-18, 13], [18, 14], [-11.5, -5], [11, -5.5], [-4.5, 14], [22, 10], [-22, -8]];
 // [x, z, r] ribbon-wrapped shade trees
 export const TREES = [[-20, -14, 0.6], [20, -14, 0.6], [-22, 4, 0.7], [22, 5, 0.7], [-6, 26, 0.6], [7, 26, 0.6], [-21, 22, 0.7], [20, 23, 0.6]];
 // Hedges [x0, z0, x1, z1]; the west nook hides a secret.

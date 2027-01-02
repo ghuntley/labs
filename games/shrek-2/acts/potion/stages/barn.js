@@ -9,7 +9,7 @@ export const LOFT = { y: 3.4, z: -5 };
 
 export default {
   id: 'pot-barn', lighting: 'barn', ambience: 'barn', floor: 0, surface: 'dirt', bounds: [-22, -3, -10, 22, 20, 36],
-  surfaceAt: (x, z) => (z > 8 && Math.hypot(x, z - 18) > 11 ? 'grass' : 'dirt'),
+  surfaceAt: (x, z) => (z > 8 && Math.hypot(x * 1.2, z - 15) > 9 ? 'grass' : 'dirt'),
   solids: [
     ...walls(-6, -8, 6, 8, 9, { t: 0.6, doors: [{ side: 's', at: 0, w: BARN.door, h: BARN.doorH }] }),
     ...HAY.map(([x, z, sx, sy, sz]) => block(x, z, sx, sy, sz, { surface: 'grass', tag: 'hay', cam: false })),
@@ -31,10 +31,10 @@ export default {
   },
   props: { doors: { kind: 'door', pos: [0, 0, 8.3], yaw: S, size: [BARN.door, BARN.doorH, 0.15], state: 1 } },
   emitters: [{ fx: 'dust_motes', pos: [0, 2.5, 2], size: 8 }, { fx: 'god_rays', pos: [0, 4, 5], size: 3 }],
-  env: { interior: true, reverb: 'barn', sun: { dir: [0.35, 0.55, 0.75] } },
+  env: { interior: true, reverb: 'barn', outside: 'day', sun: { dir: [0.7, 0.57, 0.45], color: '#ffe0b0', intensity: 3.6, shadow: 0.9 }, ambient: { color: '#c0b4a4', intensity: 0.6 }, fog: { color: '#b8c8d0', density: 0.002, max: 0.6, sun: 0.2 }, vol: 0.8, rays: 0.2, grade: { warmth: -0.3 } },
   variants: {
     morning: {},
-    storm: { lighting: 'storm', ambience: 'rain', emitters: [{ fx: 'rain', pos: [0, 0, 18], size: 20 }, { fx: 'drip', pos: [-2, 5, -2], size: 2 }] },
+    storm: { lighting: 'storm', ambience: 'rain', env: { sun: { dir: [0.3, 0.6, 0.75] }, ambient: {}, fog: { density: 0.0035, max: 0.85 }, wet: 0.5 }, emitters: [{ fx: 'rain', pos: [0, 0, 18], size: 20 }, { fx: 'drip', pos: [-2, 5, -2], size: 2 }] },
   },
   view: () => import('../view/barn.js'),
 };
