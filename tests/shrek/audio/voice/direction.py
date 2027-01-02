@@ -343,9 +343,9 @@ def job(line, ch='', v=None, rnd=0, extra=False):
     d = max(0, k - 1) if hot and k >= 1 else k
     anchored = full if any(q in full.lower() for q in m['cue']) else f"{m['say'][d]}. {cap1(full)}"
     if d < k and k == 2: anchored += '. Play it with some restraint'
-    sub = f". Subtext: {r['under']}" if r['under'] and len(r['under']) < 90 and n > 7 and ch != 'barks' else ''
-    lean = '. Put the stress on ' + ' and '.join(f'"{w}"' for w, _ in r['emph']) if r['emph'] else ''
-    pace = '' if 'low' in m['kind'] or 'slow' in r['mods'] or n < 4 else '. Keep the pace brisk' if c.get('pace', 1) > 1.05 or 'fast' in r['mods'] else '. Keep a lively, natural pace'
+    sub = f". Subtext: {r['under']}" if r['under'] and len(r['under']) < 60 and n > 7 and ch != 'barks' else ''
+    lean = '. Stress ' + ' and '.join(f'"{w}"' for w, _ in r['emph']) if r['emph'] else ''
+    pace = '' if 'low' in m['kind'] or 'slow' in r['mods'] or n < 4 else '. Brisk pace' if c.get('pace', 1) > 1.05 or 'fast' in r['mods'] else ''
     low = ', keeping the voice low and grounded'
     hand = None if extra else r['hand']
     deep = c['f0'] < 125   # low voices lose themselves fastest when pushed up
@@ -369,7 +369,7 @@ def job(line, ch='', v=None, rnd=0, extra=False):
         opt = {'opt': calm} if raised else {}
         first = T(lead(anchored + steady + sub + lean + pace, body(r, calm=raised and (hot or deep or k < 2), stress=False)), 0, **opt, **mild())
         second = T(br(style(r, d) + keep, body(r, calm=raised and k < 2)), 1, **opt, **({'mild': br(m['say'][0] + low + keep, body(r, calm=True))} if raised else {}))
-        if n <= 7 or bark: first, second = second, first   # a long direction before a short line tempts the model to repeat it
+        if n <= 14 or bark: first, second = second, first   # a long direction before a short line tempts the model to repeat it
         if hand: first, second = T(re.sub(r'^\[([^\]]*)\]', lambda q: f'[{q.group(1)}{burr}]', hand) if burr and not re.match(r'\[(laughs|sighs|inhales|clears|chuckles|gasps)', hand) else hand, 0), first
         more = T(br((style(r, min(2, k + 1), own=False) if k < 2 else m['alt'] or m['say'][2]) + keep, body(r)), 2, **{'if': 'more'})
         soft = T(lead(('firm and insistent' if r['mood'] in ('shouting', 'furious', 'angry') else m['say'][0 if raised else max(0, k - 1)]) + low + keep, body(r, False, calm=True)), 3, opt=calm, **{'if': 'soft'})
@@ -380,7 +380,7 @@ def job(line, ch='', v=None, rnd=0, extra=False):
         least = 1 if extra or bark else 3 if big and n > 1 and (r['star'] or (r['p'] >= 0.7 and n < 18)) else 2 if big or hand or (r['p'] >= 0.9 and 1 < n < 20) or ('big' in m['kind'] and r['p'] >= 0.85 and 3 < n < 12 and v in LEADS) else 1
         if r['mood'] == 'shouting' and not hand:
             first, second = T(lead(anchored + low + keep + lean, body(r, calm=True, stress=False)), 0, opt=calm, mild=lead('firm and insistent' + low + keep, body(r, False, calm=True))), T(br(style(r, 1) + low + keep, body(r)), 1, opt=calm, mild=br('firm and insistent' + low + keep, body(r, False, calm=True)))
-            if n <= 7 or bark: first, second = second, first
+            if n <= 14 or bark: first, second = second, first
         if extra: first = T(br(m['say'][0] + low + keep, body(r, False, calm=True)), 0, opt=calm)
         takes = [first, second] + ([third] if least == 3 else []) + [more, soft, brisk, bad, last]
     if big: x['key'] = 1

@@ -1,13 +1,13 @@
 // Mix and feel values for sound. Units are in the names; `on` switches each behaviour.
 export const TUNE = {
-  on: { footsteps: true, ducking: true, reverb: true, emitters: true, variation: true, streaks: true, slowPitch: true, autoMusic: false, layers: true, inKey: true, sprinkle: true, syncSongs: true },
+  on: { footsteps: true, ducking: true, reverb: true, emitters: true, variation: true, streaks: true, slowPitch: true, autoMusic: false, layers: true, inKey: true, sprinkle: true, syncSongs: true, fatigue: true },
 
   // bus levels before the player's sliders
   masterGain: 1, voiceGain: 1.0, musicGain: 0.62, sfxGain: 0.8, ambGain: 0.55, uiGain: 0.7, barkGain: 0.8,
   volumeFadeSec: 0.05,
 
   // ducking under dialogue and big sounds
-  duckMusicDb: -7, duckSungDb: -22, duckBarkDb: -3, duckAmbDb: -4, duckSfxDb: -3, duckImpactDb: -4,
+  duckMusicDb: -7, duckSungDb: -22, duckBarkDb: -3, duckAmbDb: -4, duckSfxDb: -3, duckSfxSungDb: -6, duckImpactDb: -4,
   duckAttackSec: 0.12, duckReleaseSec: 0.7, duckHoldSec: 0.45, sungHoldSec: 1.0, songChainSec: 1.5, impactHoldSec: 0.5,
 
   // music
@@ -25,6 +25,7 @@ export const TUNE = {
   // limits
   maxVoices: 28, maxVoicesPhone: 14, maxSame: 3, minGapSec: 0.035, lateDropSec: 0.4, voiceLateSec: 0.6,
   pitchJitter: 0.06, gainJitterDb: 1.5, streakResetSec: 1.2, slowPitch: 0.18,
+  fatigueAfter: 4, fatigueDb: 1, fatigueMaxDb: 6, fatigueCoolPerSec: 1.5,
 
   // speech
   hushFadeSec: 0.06, tailSec: 1.4, lipLeadSec: 0.03, driftSec: 1.2, preloadLines: 3,

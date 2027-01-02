@@ -32,7 +32,8 @@ Recordings are keyed by a hash of voice, words and direction, so after an edit `
 | `voice/kit/studio.py` | The queue worker. |
 | `voice/kit/ears.py`, `judge.py` | Measure each take and choose the best. |
 | `voice/songs.py`, `sing.py` | Melodies and backing for sung lines, and the singer. |
-| `voice/master.py`, `lips.py`, `pack.py` | Mastering, effects, lip sync and packing. |
+| `voice/master.py`, `pack.py` | Mastering, effects and packing. |
+| `voice/track.py`, `lips.py` | Speech tracks: phonemes aligned to each recording, stress, loudness and pitch. `lips.py` holds the dictionary and the aligner the singer uses. |
 
 `voice/picks.json`, if present, overrides single lines: `{"chapter/id": {"say": prompt, "take": "phase:i", "heard": [accepted spellings], "again": round}}`.
 
@@ -63,6 +64,7 @@ $PY credits.py
 ```sh
 node --test audio.test.mjs          # FULL=1 also demands every line and cue
 node browser.mjs [--all] [--phone]  # the mixer in Chrome, measured on each bus
+node ingame.mjs [chapter] [scene]   # sound and lip sync in the real game
 node listen.mjs [chapter|all]       # plays chapters headless and reports what would be heard
 $PY verify.py /tmp/lines [--sample 200] [--reels DIR]
 ```

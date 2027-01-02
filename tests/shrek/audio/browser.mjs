@@ -14,7 +14,7 @@ await page.goto(`http://127.0.0.1:${port}/blank`);
 
 const out = await page.evaluate(async ({ all, phone }) => {
   const { createAudio } = await import('/games/shrek/audio/index.js'), F = await import('/games/shrek/audio/manifest.js'), M = { voice: F.VOICE, packs: F.PACKS, cues: F.CUES };
-  const { readPack, clipBytes } = await import('/games/shrek/audio/pack.js'), V = await import('/games/shrek/engine/vocab.js');
+  const { readPack, clipBytes, lips } = await import('/games/shrek/audio/pack.js'), V = await import('/games/shrek/engine/vocab.js');
   const wait = ms => new Promise(r => setTimeout(r, ms)), R = {}, log = [];
   const ctx = new AudioContext(); await ctx.resume();
   const A = createAudio({ phone }); A.attach(ctx, ctx.destination); A.volumes({ master: 0.9, music: 0.6, sfx: 0.85, voice: 1 });
@@ -73,10 +73,24 @@ const out = await page.evaluate(async ({ all, phone }) => {
     const ch = chs[0], pk = readPack(await get(`voice/${ch}.mp3`)), ids = Object.keys(pk.index.clips).filter(i => pk.index.clips[i][2] > 2.5);
     g.chapter = { id: ch }; await A.load(ch); await A.load('barks');
     const id = ids[0]; ok('line length', A.length(ch, id) === pk.index.clips[id][2]);
+    {   // the loudness track must sit on the sound this browser decodes
+      const dec = new OfflineAudioContext(1, 1, 24000), score = new Array(9).fill(0);
+      for (const k of ids.slice(0, 12)) {
+        const c = pk.index.clips[k], x = (await dec.decodeAudioData(clipBytes(pk, c))).getChannelData(0), L = lips(c).speech.loud;
+        const e = Array.from(L, (_, i) => { let s = 0; for (let n = Math.max(0, i * 960 - 480); n < Math.min(x.length, i * 960 + 480); n++) s += x[n] * x[n]; return Math.max(-50, 10 * Math.log10(s / 960 + 1e-10)); });
+        for (let d = -4; d <= 4; d++) {
+          let sa = 0, sb = 0, ab = 0, aa = 0, bb = 0, n = 0;
+          for (let i = 4; i < L.length - 4; i++) { const a = L[i], b = e[i + d]; sa += a; sb += b; ab += a * b; aa += a * a; bb += b * b; n++; }
+          score[d + 4] += (ab - sa * sb / n) / Math.sqrt((aa - sa * sa / n) * (bb - sb * sb / n) + 1e-9);
+        }
+      }
+      const lag = (score.indexOf(Math.max(...score)) - 4) * 40; ok('speech tracks sit on the decoded sound', lag === 0, `${lag} ms`);
+    }
     const L1 = line.cur = { id, t: 0, dur: A.length(ch, id), by: me }; A.say(ch, L1);
     let open = 0; const seen = new Set(); const iv = setInterval(() => { open = Math.max(open, A.mouth(L1)); seen.add(L1.viseme); }, 20);
     const h = await hear('voice', 1500); clearInterval(iv);
     ok('speech is audible', h.m > 0.02, h.m.toFixed(3)); ok('mouth moves', open > 0.4 && seen.size > 2, [...seen].join(''));
+    const sp = A.speech(L1); ok('speech track follows playback', sp?.segs.length && L1.heard > 1 && L1.heard < 2.5, `${L1.heard?.toFixed(2)}`);
     if (first) ok('speech ducks music', A.debug().duck === A.tune.duckMusicDb, `${A.debug().duck}`);
     if (M.voice.barks) {
       const bk = readPack(await get('voice/barks.mp3')), bid = Object.keys(bk.index.clips)[0];
@@ -93,13 +107,13 @@ const out = await page.evaluate(async ({ all, phone }) => {
   // consecutive sung lines keep time with each other
   if (chs.length) {
     const pk = readPack(await get(`voice/${chs[0]}.mp3`)), c = Object.values(pk.index.clips).find(c => c[2] > 2.5);
-    const clip = new Uint8Array(clipBytes(pk, c)), e = [0, clip.length, 1.2, 0, c[4], c[5], [], 1, '', [120, 0.1, 1.8]];
+    const clip = new Uint8Array(clipBytes(pk, c)), e = [0, clip.length, 1.2, 0, c[4], c[5], c[6], 1, '', [120, 0.1, 1.8]];
     const j = new TextEncoder().encode(JSON.stringify({ ch: 'song', clips: { a: e, b: e } })), out = new Uint8Array(clip.length + j.length + 8);
     out.set(clip); out.set(j, clip.length); new DataView(out.buffer).setUint32(out.length - 8, j.length, true); out.set([83, 72, 82, 75], out.length - 4);
     const S = createAudio({ phone, manifest: { voice: { song: 1 }, packs: {}, cues: {} }, fetch: async () => out.buffer.slice(0) }); S.attach(ctx, ctx.destination);
     await S.load('song'); await wait(300);
     const l1 = { id: 'a', t: 0, dur: 1.2 }, l2 = { id: 'b', t: 0, dur: 1.2 };
-    S.say('song', l1); const t1 = S.debug().chain; ok('a song ducks the score deeply', S.debug().duck === S.tune.duckSungDb);
+    S.say('song', l1); await wait(100); const t1 = S.debug().chain; ok('a song ducks the score deeply', S.debug().duck === S.tune.duckSungDb);
     await wait(1200); l1.t = 1.2; S.hush(l1); await wait(200); S.say('song', l2);
     const t2 = S.debug().chain; ok('the next sung line follows on the beat', t1 && Math.abs(t2 - t1 - 1.7) < 0.01, `${(t2 - t1).toFixed(3)}`);
     S.dispose();

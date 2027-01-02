@@ -110,6 +110,7 @@ SOUNDS = {
     'door_slam': R('door slam', 'a door slamming', 1.3, 2, 1, tag='Slam|Door'),
     'door_burst': R('door kick|door break|door burst open', 'a door being kicked open violently', 1.6, 2, 2, tag='Slam|Breaking'),
     'knock': R('knock door|knocking wood', 'knocking on a wooden door', 1.3, 3, -3, tag='Knock'),
+    'knock.tap': R('knock door|knocking wood', 'a single knock on a wooden door', .3, 4, -5, tag='Knock', cut='many', find=(.4, 4)),
     'creak': R('wood creak|creaking|floor creak', 'wood creaking', 1.4, 4, -6, tag='Creak|Squeak'),
     'lock_break': R('lock break|padlock break|metal break', 'a metal lock breaking', 1.2, 2, -1),
     'lever': R('lever|lever pull|mechanical lever', 'a heavy lever being pulled', 1.2, 2, -3, tag='Mechanisms'),

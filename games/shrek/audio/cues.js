@@ -11,9 +11,9 @@ export const METER = { whimsy: 3, romance_comic: 3, lullaby: 3, stars: 3, fairyt
 // Cues each chapter is likely to use, fetched while it loads. Any other cue loads on demand.
 export const CHAPTER_CUES = {
   storybook: 'fairytale romp mischief', mob: 'sneaky mischief suspense', bounty: 'mischief suspense whimsy', tagalong: 'travel mischief swamp', squatters: 'sneaky whimsy travel',
-  gingerbread: 'villain gameshow', duloc: 'duloc travel', tournament: 'fanfare brawl', onions: 'travel tender lullaby', bridge: 'dread dragon_theme peril',
+  gingerbread: 'villain mischief suspense', duloc: 'travel mischief chase', tournament: 'fanfare peril brawl', onions: 'travel tender lullaby', bridge: 'dread dragon_theme peril',
   keep: 'dread mischief suspense', tower: 'fairytale whimsy romance_comic', escape: 'romance_comic sneaky suspense', unmasked: 'romp fairytale romance_comic',
   stars: 'travel suspense stars', songbird: 'morning whimsy tender', merrymen: 'travel mischief folkdance', arrow: 'travel mischief', courtship: 'courtship',
-  supper: 'tender longing', secret: 'suspense sorrow', sunrise: 'sorrow fanfare', alone: 'sorrow', apology: 'mischief tender resolve',
-  objection: 'flight wedding suspense', trueform: 'tender triumph peril', everafter: 'tender party title', barks: 'brawl',
+  supper: 'travel courtship whimsy', secret: 'suspense peril longing', sunrise: 'longing morning sorrow', alone: 'sorrow', apology: 'mischief tender resolve',
+  objection: 'flight wedding suspense', trueform: 'longing romance_comic mischief', everafter: 'tender party title', barks: 'brawl',
 };

@@ -27,6 +27,9 @@ export const DEFAULT = { pri: 1, max: 3, gap: 0 };
 export const behaviour = n => S[n] || DEFAULT;
 export const ALIAS = { door_creak: 'creak', land_hard: 'land_heavy', hit: 'punch', coin: 'coins', footstep: 'step', cheer_crowd: 'cheer', crowd_cheer: 'cheer', fire: 'ignite', magic: 'magic_chime' };
 
+// Stand-ins when a long sound marks each beat of a rhythm game: [sound, gain, rate]
+export const BEAT = { bell: ['chime', 0.8, 1], gong: ['drum', 1, 0.8], cymbal: ['drum', 1, 1.3], trumpet: ['chime', 0.8, 0.5] };
+
 // Major pentatonic steps for streaks.
 export const STREAK = [0, 2, 4, 7, 9, 12, 14, 16];
 // Semitones that move a sound written in C onto the key of the cue, the short way round.
