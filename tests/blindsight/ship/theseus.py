@@ -37,7 +37,7 @@ def build(only=None):
              fab=[((0.5, 1.8, 40), [-5.6, 0, 34, 5.6, 4.8, 46])])
     for n in names:
         for p, b in P[n]: S.probe(p, b)
-    S.bake = dict(exposure='auto', target=0.5, maxProbes=16000, cell=0.6, maxPoints=50000, volume=[-6.5, -0.2, z0, 6.5, 6.5 if 'drum' in names else 5, z1], autoLight=False, bounce=1.15, runtime=dict(faceKeyMax=3.5),
+    S.bake = dict(exposure='auto', target=0.5, maxProbes=16000, cell=0.6, maxPoints=50000, spp=64, vspp=160, density=12, maxSize=2048, volume=[-6.5, -0.2, z0, 6.5, 6.5 if 'drum' in names else 5, z1], autoLight=False, bounce=1.15, runtime=dict(faceKeyMax=3.5),
                   cams=[[[1.2, 2.6, 12.5], [-0.5, 3.2, -6], 62]])
     S.look = dict(shade=[0.98, 1.0, 1.03], high=[1.03, 1.0, 0.97], fog=0x0b0c0e, dens=0.006, vig=0.38, bloom=0.07, sat=1.0, vol=0.7, fill=0.18)
     S.variant('ben', share='default'); S.variant('rorschach', share='default')
