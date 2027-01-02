@@ -161,7 +161,7 @@ export function water(o, L, sc) {
       e[2] = _c.x; e[6] = _c.y; e[10] = _c.z + 1 - 0.003; e[14] = _c.w;
       const hide = [mesh, R.sky.mesh, sc.hooks.grass, sc.fx?.root, ...(R.noMirror || [])].filter(h => h?.visible); for (const h of hide) h.visible = false;
       const r = R.r, au = r.shadowMap.autoUpdate; if (R.sun.shadow.map) r.shadowMap.autoUpdate = false;
-      r.setRenderTarget(rt); r.setClearColor(0, 0); r.clear(); r.render(R.scene, cam); r.setRenderTarget(null);
+      const prev = r.getRenderTarget(); r.setRenderTarget(rt); r.setClearColor(0, 0); r.clear(); r.render(R.scene, cam); r.setRenderTarget(prev);
       r.shadowMap.autoUpdate = au; for (const h of hide) h.visible = true;
     };
     const free = mesh.userData.free; mesh.userData.free = () => { free(); R.mirror = null; };

@@ -250,8 +250,8 @@ export class Renderer {
     g.uSun.value.set(tmp.x * 0.5 + 0.5, tmp.y * 0.5 + 0.5, vis, this.rayGain);
     g.uTime.value = this.time;
     const k = this.post.ao.uniforms.uKey.value, kw = k.w; k.set(U.uSunV.value.x, U.uSunV.value.y, U.uSunV.value.z, kw);
-    r.autoClear = true; r.setRenderTarget(this.post.scene); r.setClearColor(this.clear || 0, 1);
-    this.mirror?.();
+    r.autoClear = true; this.mirror?.();
+    r.setRenderTarget(this.post.scene); r.setClearColor(this.clear || 0, 1);
     // a jump of the camera starts the history afresh
     const P = this.post;
     if (P.hist) {

@@ -28,5 +28,6 @@
   "sface": ["11.3", {"who": "Tyler", "face": 1.6}],
   "edenw": ["8.6", {"skip": 0, "idle": 1, "cam": {"pos": [8, 3, 2], "look": [0, 2, -80], "fov": 55}}],
   "deckw": ["2.0", {"skip": 0, "idle": 1, "cam": {"pos": [14, 2, 0], "look": [60, -6, -40], "fov": 55}}],
-  "launch": ["10.2", {"skip": 2}]
+  "launch": ["10.2", {"skip": 2}],
+  "ldusk": ["1.1", {"who": "Luo Ji", "face": 1}]
 }
