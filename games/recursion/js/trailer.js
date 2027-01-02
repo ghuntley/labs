@@ -10,7 +10,7 @@ import { rng, lerp, easeInOut } from '../core/util.js';
 import { Sound, fetchVoices, decodeClip, mouthAt } from './audio.js';
 import { Synth, MOODS } from './synth.js';
 import { PEER_COLORS } from './live.js';
-import { preload } from './gfx/people.js';
+import { preload } from './gfx/view.js';
 
 const settle = () => new Promise(r => setTimeout(r, 30));
 const chapters = new Map(), packs = new Map();
@@ -26,7 +26,7 @@ async function find(n, text) { for (const f of linesOf(await chapter(n))) if (f.
 
 export async function installTrailer({ view, hud, prefs }) {
   await Promise.all(['600 20px Cormorant', 'italic 500 20px Cormorant', '600 20px Figtree', '400 20px DMMono'].map(f => document.fonts.load(f).catch(() => {})));
-  view.R.fixed = 1; view.R.resize(innerWidth, innerHeight, 1);
+  view.fixScale(1, innerWidth, innerHeight);
   const $ = id => document.getElementById(id);
   const style = document.createElement('style'); style.textContent = '#hud, #hud *{transition:none!important;animation:none!important} #pauseb,#skip,#net{visibility:hidden}'; document.head.append(style);
   prefs.subtitles = true;
@@ -36,8 +36,8 @@ export async function installTrailer({ view, hud, prefs }) {
   const reset = (seed, h) => {
     Math.random = rng(seed); g = c = hb = null; log = []; clock = 0; acc = 0; now = 1e6;
     Object.assign(api, { script: null, each: null, peers: null, hold: true, lips: null, live: false, cue: null });
-    Object.assign(view, { t: 20, wt: 20, lastFlash: -9, camHook: null, hideMarks: !h, frame: 0, side: 1, g: null, back: null, mouth: null, speaking: undefined, autoFollow: true });
-    view.fx.seed = 1000 + seed; view.R.time = 20; showHud = !!h; hud.reset(); $('hud').hidden = !h;
+    Object.assign(view, { t: 20, wt: 20, lastFlash: -9, camHook: null, hideMarks: !h, frame: 0, side: 1, g: null, back: null, mouth: null, voice: null, speaking: undefined, autoFollow: true });
+    view.restart(20, 1000 + seed); showHud = !!h; hud.reset(); $('hud').hidden = !h;
   };
   const drain = quiet => {
     const out = [];
@@ -114,7 +114,7 @@ export async function installTrailer({ view, hud, prefs }) {
     // Speak a voiced line now and return its length.
     async line(ch, text, delay = 0) {
       const { l } = await find(ch, text), pk = await pack(ch), e = pk.index[l.v];
-      if (g) { if (g.mode === 'say' || g.mode === 'choose') g.say(l); else { g.cue = l; g.cueT = 1e9; } g.drain(); api.lips = { env: e[3], t0: clock + delay, sec: e[2] }; }
+      if (g) { if (g.mode === 'say' || g.mode === 'choose') g.say(l); else { g.cue = l; g.cueT = 1e9; } g.drain(); api.lips = { id: l.v, env: e[3], t0: clock + delay, sec: e[2] }; }
       return { ch, who: l.w, text: l.t, sec: e[2] };
     },
 
@@ -127,7 +127,7 @@ export async function installTrailer({ view, hud, prefs }) {
         if (i) { g.auto = false; g.update(dt, i); g.auto = true; }
       }
       const out = g || c ? drain() : [];
-      if (api.lips) { const t = clock - api.lips.t0; view.speaking = t >= 0 && t < api.lips.sec; view.mouth = view.speaking ? mouthAt(api.lips.env, t) : null; }
+      if (api.lips) { const t = clock - api.lips.t0; view.speaking = t >= 0 && t < api.lips.sec; view.mouth = view.speaking ? mouthAt(api.lips.env, t) : null; view.voice = view.speaking ? { id: api.lips.id, t } : null; }
       api.each?.(api, dt, clock);
       if (api.peers) view.setPeers(api.peers(api, clock));
       return out;

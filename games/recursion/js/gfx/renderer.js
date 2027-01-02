@@ -7,7 +7,7 @@ import { setPom, uPomK } from './pom.js';
 import { SU, SURF_Q } from './surface.js';
 
 const _v = new THREE.Vector3(), _w = new THREE.Vector3();
-import { loadTex, texCfg } from './assets.js';
+import { loadTex, texCfg, trimTex, canvasTex } from './assets.js';
 
 export function gpuName() {
   try {
@@ -19,9 +19,9 @@ export function gpuName() {
 
 export class Renderer {
   constructor(canvas, tier) {
-    this.canvas = canvas; this.tier = tier; this.q = QUALITY[tier];
+    this.canvas = canvas; this.tier = tier; this.q = QUALITY[tier]; this.backend = 'gl';
     const r = this.r = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', stencil: false });
-    r.toneMapping = THREE.NoToneMapping; r.shadowMap.enabled = !!this.q.shadow; r.shadowMap.type = THREE.PCFSoftShadowMap;
+    r.toneMapping = THREE.NoToneMapping; r.shadowMap.enabled = !!this.q.shadow; r.shadowMap.type = THREE.PCFShadowMap;
     r.info.autoReset = false;
     LITE.on = !!this.q.lite; setPom(this.q.pom); SURF_Q.level = this.q.detail; texCfg.max = this.q.tex; texCfg.skin = this.q.skin || this.q.tex; texCfg.aniso = Math.min(this.q.aniso, r.capabilities.getMaxAnisotropy());
     makeNoise(); clearMats();
@@ -104,7 +104,7 @@ export class Renderer {
     else if (this.near[0]) { const l = this.near[0]; _w.set(l.x, l.y, l.z).sub(this.at || _v.set(0, 0, 0)); _w.y = Math.max(_w.y, 1); a.keyL.value.copy(_w.normalize()).transformDirection(inv); a.keyK.value = 0.3; }
     else a.keyK.value = 0;
     const sm = this.sun.castShadow && this.sun.shadow.map;
-    a.tS.value = sm ? sm.texture : null; a.shM.value.copy(this.sun.shadow.matrix);
+    a.tS.value = sm ? sm.depthTexture : null; a.shM.value.copy(this.sun.shadow.matrix);
     a.sunK.value = sm && L.out ? (L.shafts ?? (sun > 1.4 ? 0.0014 : 0.0008)) : 0;
     a.sunC.value.set(this.sun.color.r, this.sun.color.g, this.sun.color.b).multiplyScalar(sun);
   }
@@ -152,6 +152,37 @@ export class Renderer {
     this.r.setRenderTarget(this.post.main); this.r.clear(); this.r.render(this.scene, this.cam);
     this.feed(dt);
     this.post.render(this.cam, this.grade, this.fx, this.time);
+  }
+  // ------------------------------------------------------------ the rest of what the view asks for
+  add(o) { this.scene.add(o); return o; }
+  setLamps(list) { this.lamps = list; }
+  // Lights that travel with the player and outrank the set's own.
+  carry(list) { this.extra = list; }
+  setClip(near, far) { this.cam.near = near; this.cam.far = far; this.cam.updateProjectionMatrix(); }
+  // Multiplies the fog of the current look.
+  thicken(k) { if (this.look?.fog) this.scene.fog.density = this.look.fog[1] * k; }
+  setScale(dyn) { this.dyn = dyn; this.reach = dyn < 0.9 ? 0.6 : 1; }
+  fixScale(s) { this.fixed = s; }
+  setTime(t) { this.time = t; }
+  cut() {}
+  // Frees textures nothing on stage uses.
+  trim() { const keep = new Set(); this.scene.traverse(o => { for (const m of [o.material].flat()) if (m) { keep.add(m.map); keep.add(m.normalMap); keep.add(m.userData.height); if (m.uniforms?.map) keep.add(m.uniforms.map.value); } }); trimTex(keep); }
+  stats() { const i = this.r.info; return { calls: i.render.calls, tris: i.render.triangles, textures: i.memory.textures, geometries: i.memory.geometries, programs: i.programs?.length }; }
+  capture(type = 'image/jpeg', quality = 0.92) { this.render(0); return this.canvas.toDataURL(type, quality); }
+  // Head-and-shoulders stills of an actor for a screen, one per mouth opening.
+  async portrait(f, opens) {
+    const sc = new THREE.Scene(); sc.background = new THREE.Color('#1a2430'); sc.environment = this.scene.environment;
+    const key = new THREE.DirectionalLight('#ffffff', 2.5); key.position.set(1, 2, 2); sc.add(key, new THREE.AmbientLight('#ffffff', 0.8));
+    f.update(0.016, { x: 0, y: 0, z: 0, yaw: 0.15 }); sc.add(f.root); const h = f.head(new THREE.Vector3(), true); f.light([1.2, 1.2, 1.2]);
+    const cam = new THREE.PerspectiveCamera(30, 16 / 9, 0.1, 10); cam.position.set(h.x, h.y + 0.05, h.z + 1.0); cam.lookAt(h.x, h.y + 0.02, h.z);
+    const W = 384, H = 216, rt = new THREE.WebGLRenderTarget(W, H), px = new Uint8Array(W * H * 4), prev = this.r.getRenderTarget();
+    const lut = Uint8Array.from({ length: 256 }, (_, v) => Math.min(255, 255 * (v / 255) ** (1 / 2.2)));
+    const frames = opens.map(o => {
+      f.mouth(o);
+      this.r.setRenderTarget(rt); this.r.clear(); this.r.render(sc, cam); this.r.readRenderTargetPixels(rt, 0, 0, W, H, px); this.r.setRenderTarget(prev);
+      return canvasTex(W, H, x => { const im = x.createImageData(W, H); for (let j = 0; j < H; j++) for (let i = 0; i < W * 4; i++) im.data[j * W * 4 + i] = i % 4 === 3 ? 255 : lut[px[(H - 1 - j) * W * 4 + i]]; x.putImageData(im, 0, 0); x.fillStyle = 'rgba(0,0,0,0.18)'; for (let y = 0; y < H; y += 3) x.fillRect(0, y, W, 1); });
+    });
+    rt.dispose(); return frames;
   }
   dispose() { this.post.dispose(); this.reflT?.dispose(); this.pmrem.dispose(); clearMats(); this.r.dispose(); this.r.forceContextLoss(); }
 }

@@ -20,7 +20,8 @@ export function stamped() {
   next['index.html'] = String(read('index.html')).replace(/<script data-cfasync="false" type="importmap">[\s\S]*?<\/script>\n/, '')
     .replace('<script data-cfasync="false" type="module" src="../touch-lock.js">', m => map + m)
     .replace(/href="style\.css[^"]*"/, `href="${v('style.css')}"`)
-    .replace(/src="js\/main\.js[^"]*"/, `src="${v('js/main.js')}"`);
+    .replace(/src="js\/main\.js[^"]*"/, `src="${v('js/main.js')}"`)
+    .replace(/(rel="modulepreload" href=")(js\/[^"?]*)[^"]*"/g, (m, a, f) => `${a}${v(f)}"`);
   return Object.entries(next).map(([f, want]) => [f, String(read(f)), want]);
 }
 if (process.argv[1] === fileURLToPath(import.meta.url)) for (const [f, now, want] of stamped()) if (now !== want) { writeFileSync(new URL(f, root), want); console.log('stamped', f); }

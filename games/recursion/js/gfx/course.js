@@ -2,9 +2,9 @@
 import * as THREE from './three.js';
 import { Kit, N, S, E, W, ridged, vnoise } from './kit.js';
 import { outdoor, cool } from './looks.js';
-import { instance } from './models.js';
-import { person, dropPerson, lightPerson } from './people.js';
-import { holoMat, sprite } from './fx.js';
+import { instance, lightModel, dropModel } from './models.js';
+import { createActor } from './seam/actors.js';
+import { hologram, halo, cloud, glow, lines } from './seam/effects.js';
 import { ribbon } from './sets3.js';
 import { damp, rng, hashStr, lerp } from '../../core/util.js';
 
@@ -32,7 +32,7 @@ export class CourseView {
   P(s, x = 0) { return [this.c.cx(s) + x, -s]; }
 
   async load(c, look) {
-    this.c = c; const cfg = c.cfg, th = this.th = THEMES[cfg.course] || THEMES.city, M = c.M;
+    this.c = c; this.rand = rng(hashStr(c.st.id)); const cfg = c.cfg, th = this.th = THEMES[cfg.course] || THEMES.city, M = c.M;
     const k = this.K = new Kit('course-' + c.st.id, cfg.course, { areas: [[-10, -10, 10, 10]], marks: {}, blocks: [] }, this.R.q);
     const g = k.g, r = k.r, L = c.len, far = M.v * 12, s0 = -40, s1 = L + far, step = M.v > 15 ? 10 : 5;
     this.y0 = cfg.mode === 'heli' ? 30 : cfg.mode === 'line' ? 0 : 0;
@@ -117,15 +117,15 @@ export class CourseView {
     await k.finish(); this.group.add(k.group);
     // the traveller
     const me = this.me = new THREE.Group(); this.group.add(me);
-    const lit = o => { o.userData.mat?.userData.u?.uLoc.value.setScalar(k.night || !th.sky ? 0.5 : 0.1); return o; };
+    const lit = o => { const l = k.night || !th.sky ? 0.5 : 0.1; return lightModel(o, [l, l, l]); };
     if (cfg.mode === 'car') { const m = lit(instance(cfg.car || 'sedan')); m.rotation.y = N; me.add(m); this.body = m;
-      if (cfg.siren) { this.sir = [sprite('#ff1010', 2.5, 2), sprite('#1040ff', 2.5, 2)]; this.sir[0].position.set(-0.35, 1.7, 0.2); this.sir[1].position.set(0.35, 1.7, 0.2); me.add(...this.sir); } }
+      if (cfg.siren) { this.sir = [halo('#ff1010', 2.5, 2), halo('#1040ff', 2.5, 2)]; this.sir[0].position.set(-0.35, 1.7, 0.2); this.sir[1].position.set(0.35, 1.7, 0.2); me.add(...this.sir); } }
     else if (cfg.mode === 'heli') { const m = lit(instance('heli')); m.rotation.y = N; me.add(m); this.rotor = instance('rotor'); this.rotor.position.set(0, 3.2, 0.2); me.add(this.rotor); }
-    else if (cfg.mode === 'kayak') { const m = lit(instance('kayak')); m.rotation.y = N; me.add(m); this.fig = await person(look); me.add(this.fig.root); this.figs.push(this.fig); this.paddle = lit(instance('paddle')); this.paddle.position.set(0, 0.85, -0.35); me.add(this.paddle); }
-    else if (cfg.mode === 'foot') { this.fig = await person(look); me.add(this.fig.root); this.figs.push(this.fig); if (cfg.chase) { this.prey = await person(cfg.chase); this.group.add(this.prey.root); this.figs.push(this.prey); } }
-    else { me.add(sprite('#ffd8a0', 3, 2), sprite('#ffffff', 1, 3)); }
+    else if (cfg.mode === 'kayak') { const m = lit(instance('kayak')); m.rotation.y = N; me.add(m); this.fig = await createActor(look); me.add(this.fig.root); this.figs.push(this.fig); this.paddle = lit(instance('paddle')); this.paddle.position.set(0, 0.85, -0.35); me.add(this.paddle); }
+    else if (cfg.mode === 'foot') { this.fig = await createActor(look); me.add(this.fig.root); this.figs.push(this.fig); if (cfg.chase) { this.prey = await createActor(cfg.chase); this.group.add(this.prey.root); this.figs.push(this.prey); } }
+    else { me.add(halo('#ffd8a0', 3, 2), halo('#ffffff', 1, 3)); }
     // obstacles
-    const puff = cfg.mode === 'heli' ? new THREE.SpriteMaterial({ map: sprite('#fff').material.map, color: '#59616c', transparent: true, opacity: 0.6, depthWrite: false }) : null;
+    const puff = cfg.mode === 'heli' ? cloud('#59616c', 0.6) : null;
     if (puff) this.puff = puff;
     for (const it of c.items) {
       if (it.k !== 'o') continue; const [x, z] = this.P(it.s, it.x); let o;
@@ -134,8 +134,8 @@ export class CourseView {
         o.scale.setScalar((SCALE[n] || 1) * (cfg.mode === 'car' && !car ? 1.5 : cfg.mode === 'kayak' && n === 'rock' ? 1.6 : 1)); o.position.set(x, cfg.mode === 'kayak' ? -0.4 : 0, z); o.rotation.y = car ? N + r.range(-0.2, 0.2) : r() * 6; }
       o.userData.it = it; o.visible = false; this.group.add(o); this.objs.push(o);
     }
-    this.R.scene.add(this.group); await this.R.setLook(k.look); this.R.lamps = k.lamps;
-    this.R.cam.near = 0.2; this.R.cam.far = 3000; this.R.cam.updateProjectionMatrix();
+    this.R.add(this.group); await this.R.setLook(k.look); this.R.setLamps(k.lamps);
+    this.R.setClip(0.2, 3000);
     return this;
   }
   event(e) {
@@ -152,13 +152,13 @@ export class CourseView {
     if (this.rotor) this.rotor.rotation.y += dt * 30;
     if (this.sir) { const on = (this.t * 3) % 1 < 0.5; this.sir[0].visible = on; this.sir[1].visible = !on; }
     const l = this.K.lightAt(x, 1.2, z); for (let i = 0; i < 3; i++) l[i] = Math.min(2.5, l[i] + (this.K.night || !this.th.sky ? 0.35 : 0));
-    if (this.fig) { lightPerson(this.fig, l); if (mode === 'kayak') { const a = Math.sin(this.t * 4) * 0.5, b = Math.cos(this.t * 4) * 0.45, P = this.paddle; P.rotation.set(0, a, b); P.updateMatrix();
+    if (this.fig) { this.fig.light(l); if (mode === 'kayak') { const a = Math.sin(this.t * 4) * 0.5, b = Math.cos(this.t * 4) * 0.45, P = this.paddle; P.rotation.set(0, a, b); P.updateMatrix();
         // the figure faces -z, so its frame is the hull's turned about
         const grip = q => { const v = _h.set(q, 0, -0.07).applyMatrix4(P.matrix); return [-v.x, v.y + 0.12, 0.1 - v.z]; };
         this.fig.update(dt, { x: 0, y: -0.12, z: 0.1, yaw: N, pose: 'sit', hands: [grip(-0.3), grip(0.3)] }); } else this.fig.update(dt, { x: 0, y: 0, z: 0, yaw: N, speed: c.done ? 0 : c.v }); }
-    if (this.prey) { const s = Math.min(c.len + 6, c.s + lerp(45, 5, c.progress ** 1.5)), [px, pz] = this.P(s, 0.5); lightPerson(this.prey, [0.8, 0.8, 0.9]); this.prey.update(dt, { x: px, y: 0, z: pz, yaw: N, speed: 1.6 }); this.fx.glow(px, 2.3, pz, 0.25, '#60e0e0', 0.8, 2); }
+    if (this.prey) { const s = Math.min(c.len + 6, c.s + lerp(45, 5, c.progress ** 1.5)), [px, pz] = this.P(s, 0.5); this.prey.light([0.8, 0.8, 0.9]); this.prey.update(dt, { x: px, y: 0, z: pz, yaw: N, speed: 1.6 }); this.fx.glow(px, 2.3, pz, 0.25, '#60e0e0', 0.8, 2); }
     if (mode === 'line') { this.fx.glow(x, 0, z, 1.5, '#ffc070', 0.6, 2); this.fx.burst(x, 0, z, '#ffc070', { n: 2, sp: 1, s: 0.15, g: 0, life: 0.6 }); }
-    if (mode === 'kayak' && Math.random() < 0.5) this.fx.burst(x + (Math.random() - 0.5) * 2, 0.1, z, '#c0d0d8', { n: 1, sp: 1, s: 0.06, e: 0.6, life: 0.5 });
+    if (mode === 'kayak' && this.rand() < 0.5) this.fx.burst(x + (this.rand() - 0.5) * 2, 0.1, z, '#c0d0d8', { n: 1, sp: 1, s: 0.06, e: 0.6, life: 0.5 });
     const view = M.v * 9;
     for (const ob of this.objs) { const d = ob.userData.it.s - c.s; ob.visible = d > -15 && d < view; }
     const sc = mode === 'car' ? 1 : mode === 'heli' ? 3 : mode === 'line' ? 2.5 : 0.5, py = this.y0 + (mode === 'line' ? 0 : 1.1 * Math.max(1, sc * 0.6));
@@ -178,7 +178,7 @@ export class CourseView {
     for (const f of this.K.ticks) f(this.t, dt, cam.position);
     this.R.focus(this.me.position);
   }
-  dispose() { this.group.removeFromParent(); for (const f of this.figs) dropPerson(f); this.group.traverse(o => { if (o.userData.mat?.userData.u) o.userData.mat.dispose(); }); this.puff?.dispose(); this.K?.dispose(); }
+  dispose() { this.group.removeFromParent(); for (const f of this.figs) f.dispose(); this.group.traverse(dropModel); this.puff?.dispose(); this.K?.dispose(); }
 }
 
 // Inside a memory: drift between fragments and link them.
@@ -195,8 +195,8 @@ export class MindView {
     for (let i = 0; i < 160; i++) { const a = r() * 6.283, d = Math.sqrt(r()) * 30; nodes.push([Math.cos(a) * d, -3 - r() * 4 + Math.sin(a * 3) , Math.sin(a) * d]); }
     nodes.forEach((a, i) => { for (let j = i + 1; j < nodes.length; j++) { const b = nodes[j]; if (Math.hypot(a[0] - b[0], a[2] - b[2]) < 5) P.push(...a, ...b); } });
     const lg = new THREE.BufferGeometry(); lg.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
-    k.add(new THREE.LineSegments(lg, new THREE.LineBasicMaterial({ color: dark ? '#a04060' : '#4080e0', transparent: true, opacity: 0.35, blending: THREE.AdditiveBlending, depthWrite: false })));
-    k.add(new THREE.Mesh(new THREE.RingGeometry(c.R + 2, c.R + 2.15, 96).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: new THREE.Color(dark ? '#ff6080' : '#60a0ff').multiplyScalar(1.5), transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending, depthWrite: false })));
+    k.add(new THREE.LineSegments(lg, lines(dark ? '#a04060' : '#4080e0', 0.35)));
+    k.add(new THREE.Mesh(new THREE.RingGeometry(c.R + 2, c.R + 2.15, 96).rotateX(-Math.PI / 2), glow(dark ? '#ff6080' : '#60a0ff', 1.5, { add: true, opacity: 0.5 })));
     // faint photographs of other moments drifting far below
     for (let i = 0; i < (this.R.q.detail ? 22 : 8); i++) {
       const a = r() * 6.283, d = r.range(8, 46), x = Math.cos(a) * d, z = Math.sin(a) * d, y = -9 - r() * 14, w = r.range(3, 6);
@@ -205,10 +205,10 @@ export class MindView {
     for (let i = 0; i < 40; i++) { const a = r() * 6.283, d = r.range(4, 40); k.halo(Math.cos(a) * d, -4 - r() * 10, Math.sin(a) * d, dark ? '#ff4060' : i % 3 ? '#4080ff' : '#ffb060', r.range(2, 7), 0.25); }
     await k.finish(); this.group.add(k.group);
     this.geo = new THREE.IcosahedronGeometry(0.9, 1); this.geo2 = new THREE.OctahedronGeometry(0.8, 0);
-    this.good = holoMat(this.col, 1.6, { fill: 0.3 }); this.dim = holoMat('#8090a0', 0.6, { wire: true }); this.bad = holoMat('#ff3050', 1.8, { fill: 0.4 });
+    this.good = hologram(this.col, 1.6, { fill: 0.3 }); this.dim = hologram('#8090a0', 0.6, { wire: true }); this.bad = hologram('#ff3050', 1.8, { fill: 0.4 });
     this.bits = c.bits.map(b => { const m = new THREE.Mesh(b.fake ? this.geo2 : this.geo, b.fake ? this.bad : this.good); this.group.add(m); return { b, m }; });
-    this.R.scene.add(this.group); await this.R.setLook(k.look); this.R.lamps = [];
-    this.R.cam.near = 0.2; this.R.cam.far = 500; this.R.cam.updateProjectionMatrix();
+    this.R.add(this.group); await this.R.setLook(k.look); this.R.setLamps([]);
+    this.R.setClip(0.2, 500);
     return this;
   }
   event(e) {

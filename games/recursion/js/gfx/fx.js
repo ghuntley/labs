@@ -50,6 +50,7 @@ export class Fx {
   }
   rnd() { this.seed = (this.seed * 16807) % 2147483647; return this.seed / 2147483647; }
   clear() { this.parts.length = 0; }
+  reseed(n) { this.seed = n; }
   // immediate-mode draws for this frame
   glow(x, y, z, s, c, a = 1, e = 1) { _c.set(c); this.add.push(x, y, z, s, 0, 0, 0, 0, _c.r * e, _c.g * e, _c.b * e, a); }
   beam(ax, ay, az, bx, by, bz, w, c, a = 1, e = 3) { _c.set(c); this.add.push((ax + bx) / 2, (ay + by) / 2, (az + bz) / 2, w, bx - ax, by - ay, bz - az, 0, _c.r * e, _c.g * e, _c.b * e, a); }

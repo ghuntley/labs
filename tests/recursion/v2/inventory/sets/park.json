@@ -70,7 +70,7 @@
    "anchors": {},
    "flags": {"open":true},
    "ambience": "park",
-   "materials": {"propCut":12514.2,"grass":1790.9,"prop":234.1,"asphalt":121.6,"bark":14.3},
+   "coverage": {"propCut":12514.2,"grass":1790.9,"prop":234.1,"asphalt":121.6,"bark":14.3},
    "props": [
     {"id":"kit:tree","pos":[-15.53,-0.29,-3.88],"yaw":0,"size":[9.99,14.27,9.99],"variant":"red"},
     {"id":"kit:tree","pos":[-22.77,-0.02,-5.55],"yaw":0,"size":[9.44,13.48,9.44],"variant":"gold"},
@@ -378,6 +378,7 @@
     "blocks": [],
     "keepClear": [{"at":[0,2],"r":0.7}],
     "paths": [],
+    "avoid": ["#weapon"],
     "marks": {"start":[0,0,2]},
     "existing": [
      {"id":"kit:tree","pos":[-15.53,-0.29,-3.88],"size":[9.99,14.27,9.99],"yaw":0},
@@ -499,7 +500,7 @@
    "anchors": {"doom":{"pos":[60,60,-500]}},
    "flags": {"open":true},
    "ambience": "doom",
-   "materials": {"grass":1790.9,"prop":230,"propCut":95.1},
+   "coverage": {"grass":1790.9,"prop":230,"propCut":95.1},
    "props": [
     {"id":"rock","pos":[7.98,-0.3,-22.04],"yaw":2.361,"size":[3.77,2.96,5.3],"scale":2.96},
     {"id":"rock","pos":[-9.4,-0.3,-14.17],"yaw":1.055,"size":[2.51,1.97,3.53],"scale":1.97},
@@ -602,6 +603,7 @@
     "blocks": [],
     "keepClear": [{"at":[0,2],"r":0.7}],
     "paths": [],
+    "avoid": ["#weapon"],
     "marks": {"start":[0,0,2]},
     "existing": [
      {"id":"rock","pos":[7.98,-0.3,-22.04],"size":[3.77,2.96,5.3],"yaw":2.361},

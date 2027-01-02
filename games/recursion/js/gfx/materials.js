@@ -353,3 +353,48 @@ export function decalMat() {
   m.customProgramCacheKey = () => 'rc-decal';
   return m;
 }
+
+// Vertex-coloured PBR with micro relief, scratches, grime and worn edges.
+export function heroMat({ baked = true, tint = '#ffffff', glow = 1, wear = 1, scale = 1 } = {}) {
+  const u = { uK: { value: new THREE.Vector4(glow, wear, scale, 0) }, uFlash: { value: new THREE.Vector4() }, uLoc: { value: new THREE.Vector3() } };
+  if (LITE.on) {
+    const m = new THREE.MeshLambertMaterial({ vertexColors: true, color: tint });
+    m.onBeforeCompile = sh => {
+      Object.assign(sh.uniforms, u, { uAmb: LITE.amb, uBake: U.uBake });
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>\nattribute vec4 aMat; varying vec4 vMat; varying vec3 vBk; ${baked ? 'attribute vec3 aBake;' : ''}`).replace('#include <begin_vertex>', `#include <begin_vertex>\nvMat=aMat; vBk=${baked ? 'aBake' : 'vec3(0.0)'};`);
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec4 vMat; varying vec3 vBk; uniform vec3 uAmb, uLoc; uniform float uBake; uniform vec4 uK, uFlash;')
+        .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += diffuseColor.rgb*vMat.x*uK.x + uFlash.rgb*uFlash.a;')
+        .replace('#include <lights_fragment_maps>', '#include <lights_fragment_maps>\nirradiance += uAmb*3.0+vBk*uBake+uLoc;');
+    };
+    m.customProgramCacheKey = () => 'rc-herolite' + baked; m.userData.u = u; return m;
+  }
+  const m = new THREE.MeshStandardMaterial({ vertexColors: true, color: tint, roughness: 1, metalness: 1 });
+  m.onBeforeCompile = sh => {
+    Object.assign(sh.uniforms, u, SU, { uBake: U.uBake, uGlow: U.uGlow, uNoise: U.uNoise, uTime: U.uTime, uRim: U.uRim });
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>\nattribute vec4 aMat; varying vec4 vMat; varying vec3 vBk; varying vec3 vL; varying vec3 vLN; varying vec3 vHW; varying vec3 vHN; ${baked ? 'attribute vec3 aBake;' : ''}`)
+      .replace('#include <begin_vertex>', `#include <begin_vertex>\nvMat=aMat; vBk=${baked ? 'aBake' : 'vec3(0.0)'}; vL=position; vLN=normal; vHW=(modelMatrix*vec4(position,1.0)).xyz; vHN=normalize(mat3(modelMatrix)*normal);`);
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec4 vMat; varying vec3 vBk; varying vec3 vL; varying vec3 vLN; varying vec3 vHW; varying vec3 vHN; uniform vec3 uLoc; uniform float uBake, uGlow; uniform vec4 uK, uFlash; ${NOISE}${SURF_PARS}`)
+      .replace('#include <metalnessmap_fragment>', `float metalnessFactor = vMat.z; roughnessFactor = vMat.y; vec2 bump = vec2(0.0);
+        { vec2 q = sProj(vL, vLN)*uK.z; float close = 1.0-smoothstep(4.0,14.0,length(vViewPosition));
+          vec3 dm = texture2D(uDetail, q*1.3).rgb, sm = texture2D(uScratch, q*0.9).rgb;
+          float w = uK.y*(1.0-step(0.01,vMat.x)), gloss = 1.0-smoothstep(0.1,0.7,vMat.y);
+          diffuseColor.rgb *= mix(1.0, 0.86+0.28*dm.b, w*0.8);
+          roughnessFactor = clamp(roughnessFactor + ((dm.b-0.5)*0.25 + sm.g*0.25 + sm.r*0.3)*(0.4+gloss)*w, 0.04, 1.0);
+          bump = ((dm.rg*2.0-1.0)*(0.08+0.3*vMat.y) - sm.r*0.12)*w*close;
+          // foliage and soft organic forms skip the grime
+          float leafy = step(vMat.z, 0.01)*step(0.7, vMat.y)*smoothstep(0.0, 0.05, diffuseColor.g-diffuseColor.r);
+          sAge(vHW, normalize(vHN), 0.6*w*(1.0-leafy), 0.0, diffuseColor.rgb, roughnessFactor, metalnessFactor);
+          float wear = clamp(smoothstep(0.55, 0.8, vMat.w*0.75 + sm.b*0.35 + dm.b*0.25 - 0.1)*(0.25+uAge.x*0.7)*w*(1.0-leafy), 0.0, 1.0);
+          float hard = step(0.15, vMat.z);
+          diffuseColor.rgb = mix(diffuseColor.rgb, mix(diffuseColor.rgb*1.35+0.04, vec3(0.6,0.6,0.62), hard), wear*0.8);
+          roughnessFactor = mix(roughnessFactor, 0.3, wear*0.7); metalnessFactor = mix(metalnessFactor, 1.0, wear*hard);
+          leafyK = leafy; }`)
+      .replace('void main() {', 'float leafyK = 0.0;\nvoid main() {')
+      .replace('#include <normal_fragment_maps>', 'normal = normalize(normal + vec3(bump, 0.0));')
+      .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += diffuseColor.rgb*vMat.x*uK.x*uGlow + uFlash.rgb*uFlash.a;')
+      .replace('#include <lights_fragment_begin>', THREE.ShaderChunk.lights_fragment_begin.replace(/(getDirectionalLightInfo[\s\S]*?)RE_Direct\(/, '$1reflectedLight.directDiffuse += leafyK*directLight.color*diffuseColor.rgb*(0.1+0.3*pow(clamp(dot(-geometryViewDir, directLight.direction),0.0,1.0),3.0));\nRE_Direct('))
+      .replace('#include <lights_fragment_maps>', `#include <lights_fragment_maps>\nirradiance += vBk*uBake+uLoc; ${sLight('vHN')} radiance += (vBk*uBake+uLoc)*0.3*metalnessFactor;`)
+      .replace('#include <opaque_fragment>', sRim(0.5) + '\n#include <opaque_fragment>');
+  };
+  m.customProgramCacheKey = () => 'rc-hero' + baked; m.userData.u = u; return m;
+}

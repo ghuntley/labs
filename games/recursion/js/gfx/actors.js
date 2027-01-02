@@ -6,7 +6,7 @@ import { U, LITE, NOISE } from './materials.js';
 import { SU } from './surface.js';
 import { T, T as TUNE } from '../../core/tuning.js';
 
-export const LIB = { clips: null, bodies: new Map(), jobs: new Map() };
+export const LIB = { rand: () => Math.random(), clips: null, bodies: new Map(), jobs: new Map() };
 let NB = 26, PAR = [], B = {}, UPPER, TMP, TMP2;
 
 export function setClips(pk) {
@@ -297,7 +297,7 @@ export class Figure {
     this.mesh.castShadow = !look.holo; this.mesh.receiveShadow = !look.holo; this.mesh.frustumCulled = false;
     this.pivot.add(this.mesh);
     this.root.scale.setScalar(look.h || 1);
-    this.t = Math.random() * 5; this.phase = Math.random(); this.state = ''; this.fade = 1; this.fadeT = 0.2; this.init = false;
+    this.t = LIB.rand() * 5; this.phase = LIB.rand(); this.state = ''; this.fade = 1; this.fadeT = 0.2; this.init = false;
     this.sp = 0; this.move = 0; this.lookA = 0; this.lookP = 0; this.talkW = 0; this.guardW = 0; this.lean = 0; this.flinch = 0;
     this.jaw = 0; this.lips = 0; this.brow = 0; this.energy = 0;
   }

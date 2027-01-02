@@ -71,6 +71,11 @@ export async function castList(time) {
     const base = merge({ seed: hashStr(id) % 100000, sex: p.sex, age: f.age ?? p.age, height: p.height, tier: p.tier }, merge(p.kit, f.kit));
     base.tags = [first]; base.tier = looks[0].tier;
     if (rest.length) base.costumes = Object.fromEntries(rest.map(([k, l]) => [k, { age: l.age ?? p.age, ...l.kit, tier: looks.find(q => q.look === k).tier, tags: [k] }]));
+    // Under 18 the kit keeps a fixed cover under the clothes; colour it to match.
+    for (const c of [base, ...Object.values(base.costumes || {})]) if (c.age < 18) {
+      const [top, bottom] = c.attire.items.map(i => i.hex || i.color);
+      Object.assign(c, { minor: true, cover: { top, bottom } });
+    }
     recipe.cast[id] = base;
   }
   for (const look of Object.keys(CAST)) if (!covered.has(look) && !UNUSED[look] && !CROWD.includes(look)) throw new Error('no notes for look ' + look);

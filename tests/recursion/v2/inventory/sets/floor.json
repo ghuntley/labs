@@ -306,7 +306,7 @@
    "anchors": {},
    "flags": {"torch":true},
    "ambience": "lab",
-   "materials": {"polish":586.4,"ceiling":586.4,"concrete":491.9,"metal":289.4,"hero":100.5,"plain":98.6,"win":25.9,"sign":5.5,"glow":3.8},
+   "coverage": {"polish":586.4,"ceiling":586.4,"concrete":491.9,"metal":289.4,"hero":100.5,"plain":98.6,"win":25.9,"sign":5.5,"glow":3.8},
    "props": [
     {"id":"memchair","pos":[0,0,-36.5],"yaw":0,"size":[1.43,1.39,3.15]},
     {"id":"server","pos":[-4.7,0,-37],"yaw":1.571,"size":[0.65,2.1,1.02]},
@@ -397,6 +397,7 @@
      {"points":[[-12,-10],[-12,-17]],"width":1.2},
      {"points":[[12,-17],[12,-10]],"width":1.2}
     ],
+    "avoid": ["#weapon"],
     "marks": {"start":[0,0,5],"ahead":[0.8,0,2.4],"flank":[-1.2,0,-1.5]},
     "existing": [
      {"id":"memchair","pos":[0,0,-36.5],"size":[1.43,1.39,3.15],"yaw":0},
@@ -848,7 +849,7 @@
    "anchors": {},
    "flags": {},
    "ambience": "lab",
-   "materials": {"polish":586.4,"ceiling":586.4,"concrete":491.9,"metal":289.4,"hero":100.5,"plain":98.6,"glow":28.2,"win":25.9,"sign":5.5},
+   "coverage": {"polish":586.4,"ceiling":586.4,"concrete":491.9,"metal":289.4,"hero":100.5,"plain":98.6,"glow":28.2,"win":25.9,"sign":5.5},
    "props": [
     {"id":"memchair","pos":[0,0,-36.5],"yaw":0,"size":[1.43,1.39,3.15]},
     {"id":"server","pos":[-4.7,0,-37],"yaw":1.571,"size":[0.65,2.1,1.02]},
@@ -939,6 +940,7 @@
      {"points":[[-12,-10],[-12,-17]],"width":1.2},
      {"points":[[12,-17],[12,-10]],"width":1.2}
     ],
+    "avoid": ["#weapon"],
     "marks": {"start":[0,0,5],"near":[1,0,4],"goal":[0,0,-35]},
     "existing": [
      {"id":"memchair","pos":[0,0,-36.5],"size":[1.43,1.39,3.15],"yaw":0},

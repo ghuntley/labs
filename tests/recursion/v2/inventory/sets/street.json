@@ -492,7 +492,7 @@
     {"id":"sidewalk","box":[4,0,-200,8,0.12,60]},
     {"id":"gothic tower","box":[7.6,0,-40,27.6,95,-30]}
    ],
-   "materials": {
+   "coverage": {
     "facade": 7439.3,
     "brick": 4793.9,
     "win": 4103.9,
@@ -789,6 +789,7 @@
       "width": 1
      }
     ],
+    "avoid": ["#weapon"],
     "marks": {"start":[4.5,0.12,8],"near":[3,0,6],"neon":[6,0.12,-8],"ramp":[6,0.12,-33],"across":[-5,0.12,-30],"close":[4.4,0.12,-32]},
     "existing": [
      {"id":"lamppost","pos":[-4.3,0,20],"size":[0.3,7.26,2.48],"yaw":1.571},
@@ -1092,7 +1093,7 @@
    "camAreas": [[-7.5,-60,7.5,20]],
    "ambience": "street",
    "landmarks": [{"id":"road","box":[-4,0,-200,4,0,60]},{"id":"sidewalk","box":[-8,0,-200,-4,0.12,60]},{"id":"sidewalk","box":[4,0,-200,8,0.12,60]}],
-   "materials": {
+   "coverage": {
     "facade": 4157.7,
     "stone": 2572.6,
     "plain": 2390,
@@ -1336,6 +1337,7 @@
       "width": 1
      }
     ],
+    "avoid": ["#weapon"],
     "marks": {"start":[4.5,0.12,8],"near":[3,0,6],"near2":[5.8,0.12,6.2],"view":[0,0,-18]},
     "existing": [
      {"id":"lamppost","pos":[-4.3,0.12,20],"size":[0.3,7.26,2.48],"yaw":1.571},
@@ -1837,7 +1839,7 @@
     {"id":"sidewalk","box":[4,0,-200,8,0.12,60]},
     {"id":"gothic tower","box":[7.6,0,-40,27.6,95,-30]}
    ],
-   "materials": {
+   "coverage": {
     "facade": 7439.3,
     "brick": 4793.9,
     "win": 4103.9,
@@ -2133,6 +2135,7 @@
       "width": 1
      }
     ],
+    "avoid": ["#weapon"],
     "marks": {"start":[4.5,0.12,8],"neon":[6,0.12,-8],"shops":[6,0.12,-20],"ramp":[6,0.12,-33]},
     "existing": [
      {"id":"lamppost","pos":[-4.3,0,20],"size":[0.3,7.26,2.48],"yaw":1.571},
@@ -2559,7 +2562,7 @@
     {"id":"sidewalk","box":[4,0,-200,8,0.12,60]},
     {"id":"Poe Building","box":[-22,0,-260,22,184,-216]}
    ],
-   "materials": {
+   "coverage": {
     "facade": 4157.7,
     "stone": 2572.6,
     "plain": 2390,
@@ -2774,6 +2777,7 @@
     "blocks": [],
     "keepClear": [{"at":[4.5,8],"r":0.7},{"at":[3,6],"r":0.7}],
     "paths": [],
+    "avoid": ["#weapon"],
     "marks": {"start":[4.5,0.12,8],"near":[3,0,6]},
     "existing": [
      {"id":"lamppost","pos":[-4.3,0,20],"size":[0.3,7.26,2.48],"yaw":1.571},
@@ -3146,7 +3150,7 @@
    "camAreas": [[-7.5,-60,7.5,20]],
    "ambience": "fire",
    "landmarks": [{"id":"road","box":[-4,0,-200,4,0,60]},{"id":"sidewalk","box":[-8,0,-200,-4,0.12,60]},{"id":"sidewalk","box":[4,0,-200,8,0.12,60]}],
-   "materials": {
+   "coverage": {
     "facade": 9030.9,
     "win": 4043.8,
     "brick": 3858.1,
@@ -3393,6 +3397,7 @@
     "blocks": [],
     "keepClear": [{"at":[4.5,8],"r":0.7},{"at":[3,6],"r":0.7}],
     "paths": [],
+    "avoid": ["#weapon"],
     "marks": {"start":[4.5,0.12,8],"near":[3,0,6]},
     "existing": [
      {"id":"lamppost","pos":[-4.3,0.12,20],"size":[0.3,7.26,2.48],"yaw":1.571},

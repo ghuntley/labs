@@ -249,7 +249,7 @@
    "layers": ["echo"],
    "ambience": "office",
    "landmarks": [{"id":"aquarium","box":[-6.3,0,1,-5.3,2.25,3.8]}],
-   "materials": {
+   "coverage": {
     "panels": 182.9,
     "parquet": 170.3,
     "plaster": 170.3,
@@ -377,6 +377,7 @@
       "width": 1
      }
     ],
+    "avoid": ["#weapon"],
     "marks": {"start":[0,0,13],"window":[0.5,0,-5.2],"near":[0,0,-2.6],"desk":[-3.1,0,-0.5],"table":[2.2,0,1.6],"bar":[4.7,0,-2.5],"tank":[-4.6,0,2.4]},
     "existing": [
      {"id":"kit:desk","pos":[-3.1,0,-1.65],"size":[2.2,0.78,1.1],"yaw":0,"top":0.78},

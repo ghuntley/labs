@@ -144,7 +144,7 @@
     {"id":"basketball court","box":[9,0,2,16,0.02,12]},
     {"id":"superstructure","box":[-8,0,-17.5,8,17,-12]}
    ],
-   "materials": {
+   "coverage": {
     "water": 3450.8,
     "rust": 3232.3,
     "cfloor": 2808,
@@ -310,6 +310,7 @@
       "width": 1
      }
     ],
+    "avoid": ["#weapon"],
     "marks": {"start":[0,0,14],"meet":[0,0,8],"greet":[0.6,0,11.6],"glass":[4,0,-6],"court":[8,0,6],"crane":[14.5,0,0]},
     "existing": [
      {"id":"poolchair","pos":[-14,0,-6],"size":[0.63,0.97,0.71],"yaw":1.571},
@@ -446,7 +447,7 @@
     {"id":"basketball court","box":[9,0,2,16,0.02,12]},
     {"id":"superstructure","box":[-8,0,-17.5,8,17,-12]}
    ],
-   "materials": {
+   "coverage": {
     "water": 3450.8,
     "rust": 3232.3,
     "cfloor": 2808,
@@ -611,6 +612,7 @@
       "width": 1
      }
     ],
+    "avoid": ["#weapon"],
     "marks": {"start":[0,0,14],"meet":[0,0,8],"greet":[0.6,0,11.6],"pool":[-5,0,-4],"glass":[4,0,-6],"court":[8,0,6],"door":[0,0,-11]},
     "existing": [
      {"id":"heli","pos":[-11,0,11],"size":[2.3,3.29,10.9],"yaw":2.2},
@@ -761,7 +763,7 @@
     {"id":"basketball court","box":[9,0,2,16,0.02,12]},
     {"id":"superstructure","box":[-8,0,-17.5,8,17,-12]}
    ],
-   "materials": {
+   "coverage": {
     "water": 3450.8,
     "rust": 3232.3,
     "cfloor": 2808,
@@ -870,6 +872,7 @@
     "blocks": [[-12,-8,-6,0],[5,-10,13,-2],[-3,-16,3,-12]],
     "keepClear": [{"at":[0,-11],"r":0.7}],
     "paths": [{"points":[[0,-11],[-15,-14]],"width":1}],
+    "avoid": ["#weapon"],
     "marks": {"start":[0,0,14],"door":[0,0,-11]},
     "existing": [
      {"id":"poolchair","pos":[-14,0,-6],"size":[0.63,0.97,0.71],"yaw":1.571},

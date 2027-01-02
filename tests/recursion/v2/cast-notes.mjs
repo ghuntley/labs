@@ -8,13 +8,13 @@ const EU = { european: 1 };
 export const PEOPLE = {
   barry: {
     name: 'Barry Sutton', role: 'NYPD detective, grieving father. Lead.', tier: 'hero', sex: 'm', age: 50, height: 1.8,
-    about: 'Decent, guarded, worn down by eleven years of grief. Sandy hair going silver and thinning, heavier than he was, bags under the eyes, a drinker\'s redness at the nose. Wears a belted wool trench coat over a jacket and shoulder holster.',
+    about: 'Decent, guarded, worn down by eleven years of grief. Sandy hair going silver and thinning, heavier than he was, bags under the eyes, a drinker\'s redness at the nose. Wears a belted wool trench coat over a jacket.',
     pages: [20, 42, 63, 87, 92, 260, 279], rest: 'tired', style: 'tired',
     kit: { build: { weight: 0.45, belly: 0.45, muscle: 0.1, shoulders: 0.2 }, ancestry: EU, face: { jaw: 0.3, jowls: 0.3, noseWidth: 0.2, browRidge: 0.3, asymmetry: 0.5 },
       skin: { tone: 0.2, redness: 0.45, weathering: 0.5, stubble: 0.35, wrinkles: 0.4 }, eyes: { color: 'grey' }, hair: { color: '#8a6c48' } },
     looks: {
       barry: { age: 50, when: '2018 onward', wear: 'Brown-grey wool trench coat, dark jacket and shirt, charcoal trousers, worn shoes.',
-        kit: { attire: { items: [it('trenchcoat', '#5a4c40', { fabric: 'heavywool', opts: { open: true } }), it('shirt_button', '#8c96a0'), it('trousers_suit', '#2a2a2e'), 'shoes_oxford', 'holster'], hair: { style: 'receding', color: '#8a6c48', grey: 0.45 }, beard: 'stubble', wear: 0.35 } } },
+        kit: { attire: { items: [it('trenchcoat', '#5a4c40', { fabric: 'heavywool', opts: { open: true } }), it('shirt_button', '#8c96a0'), it('trousers_suit', '#2a2a2e'), 'shoes_oxford'], hair: { style: 'receding', color: '#8a6c48', grey: 0.45 }, beard: 'stubble', wear: 0.35 } } },
       barry2: { age: 39, when: '2007', wear: 'Casual shirt and jeans, barefoot. About 14 kg lighter, full sandy hair, clear jaw.', pages: [87, 88, 92, 94],
         kit: { build: { weight: 0, belly: 0, muscle: 0.25 }, face: { jowls: -0.2, jaw: 0.45 }, skin: { redness: 0.1, weathering: 0.2, wrinkles: 0.1, stubble: 0.2 },
           attire: { items: [it('shirt_button', '#5a6a80', { opts: { sleeves: 'rolled' } }), it('jeans', '#3a4a66')], hair: { style: 'crop_messy', color: '#8a6c48' } } }, note: 'No shoes: the script mentions his bare feet.' },
@@ -144,7 +144,7 @@ export const PEOPLE = {
     kit: { build: 'average', ancestry: EU, face: { cheekbones: 0.3, eyeSize: 0.2 }, skin: { tone: 0.12, freckles: 0.25 }, eyes: { color: 'green' }, hair: { color: '#8a3c1c' } },
     looks: {
       dorothy: { age: 43, when: '1986', wear: 'Button-down blouse, high-waisted jeans, perm with bangs.', kit: { attire: { items: [it('blouse', '#b8a890'), it('jeans', '#3a4a6a'), 'shoes_flat'], hair: { style: 'curls_long', color: 'auburn' } } } },
-      dorothy2: { age: 74, when: '2010 (65, looks older)', wear: 'Soft lavender cardigan and slacks. Frail and stooped.', kit: { build: { weight: -0.5 }, skin: { wrinkles: 0.8 }, attire: { items: [it('cardigan', '#8a8aa0'), it('blouse', '#d8d4cc'), it('trousers_suit', '#6a6a78'), 'shoes_flat'], hair: { style: 'thinning_f', color: 'silver' } } }, style: 'old' },
+      dorothy2: { age: 65, when: '2010, looks far older', wear: 'Soft lavender cardigan and slacks. Frail and stooped.', kit: { build: { weight: -0.5 }, skin: { wrinkles: 1, weathering: 0.5 }, face: { jowls: 0.5, cheeks: -0.5 }, attire: { items: [it('cardigan', '#8a8aa0'), it('blouse', '#d8d4cc'), it('trousers_suit', '#6a6a78'), 'shoes_flat'], hair: { style: 'thinning_f', color: 'silver' } } }, style: 'old' },
     },
   },
   joe: {

@@ -16,10 +16,10 @@ export const SURFACES = {
   terrazzo: 'terrazzo', lino: 'linoleum', dtiles: 'tile_checker', tiles: 'tile_white', carpet: 'carpet_plain', concrete: 'concrete_wall', grime: 'concrete_worn', brick: 'brick_red',
   mbrick: 'brick_old', cinder: 'concrete_block', plaster: 'plaster_white', peel: 'plaster_peeling', stone: 'stone_ashlar', rstone: 'stone_rubble', clay: 'plaster_clay',
   ceiling: 'ceiling_office', paper: 'wallpaper_damask', roof: 'roof_shingle', wood: 'wood_walnut', panels: 'wood_panels', planks: 'planks_weathered', siding: 'wood_siding',
-  oak: 'wood_oak', walnut: 'wood_walnut', metal: 'metal_brushed', rust: 'metal_rusted', corr: 'metal_corrugated', shutter: 'metal_corrugated', grate: 'metal_diamond',
+  oak: 'wood_oak', walnut: 'wood_walnut', metal: 'metal_brushed', rust: 'metal_rusted', corr: 'metal_corrugated', shutter: 'metal_corrugated', grate: 'grate_steel',
   leather: 'leather_brown', fabric: 'fabric_linen', velvet: 'fabric_velvet', sand: 'sand', desert: 'soil_dry', rock: 'rock_grey', grass: 'grass', meadow: 'grass', gravel: 'gravel',
   snow: 'snow', leaves: 'forest_leaves', forest: 'forest_floor', burnt: 'ground_burnt', rubble: 'scree', bark: 'bark_oak', facade: 'concrete_board',
-  plain: 'plastic', glow: 'emit_panel', glass: 'glass_clear', win: 'window_office', water: 'water', mirror: 'metal_chrome',
+  plain: 'plastic', glow: 'emit_panel', glass: 'glass_clear', win: 'window_office', water: 'nature:water', mirror: 'metal_chrome',
 };
 const SPECIAL = {
   plain: 'untextured; roughness and metal per vertex', glow: 'unlit emitter; strength and flicker per vertex', glass: 'clear glass', win: 'interior-mapped windows; lit share per vertex',
@@ -109,7 +109,7 @@ export async function names() {
   const M = {}, P = {}, F = {}, S = {}, K = {}, E = {}, C = {}, Q = {};
   for (const s of sets) for (const v of Object.values(s.variants)) {
     const sec = v.time.sec, { R } = await record(s.id, v.variant);
-    for (const [m, a] of Object.entries(v.materials)) { const t = tally(M, m, sec, s.id); t.area = (t.area || 0) + a; }
+    for (const [m, a] of Object.entries(v.coverage)) { const t = tally(M, m, sec, s.id); t.area = (t.area || 0) + a; }
     const seen = {}; for (const p of R.props) seen[p.id] = (seen[p.id] || 0) + 1;
     for (const [p, n] of Object.entries(seen)) tally(P, p, sec, s.id, n);
     const fseen = {}; for (const f of v.fx) fseen[f.name] = (fseen[f.name] || 0) + 1;

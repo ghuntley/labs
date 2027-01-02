@@ -83,7 +83,7 @@ function refresh() {
 }
 function stop() {
   runId++; sound.stop(); sound.pause(false); link.leave(); link.state = blankState();
-  game = kase = hub = result = null; busy = false; surge = 0; view.g = null; view.back = null; cues.length = 0; cue = null;
+  game = kase = hub = result = null; busy = false; surge = 0; view.leave(); cues.length = 0; cue = null;
   loading(false);
 }
 async function toTitle() {
@@ -115,9 +115,9 @@ async function startGame(n, scene = 0, at = {}) {
 const mood = () => game?.sc.music || 'mystery';
 
 async function enterScene(g) {
-  input.clear(); sound.stop(); hud.between(); view.back = null;
+  input.clear(); sound.stop(); hud.between(); view.forget();
   if (!await guard(view.enter(g), g.sc.title)) return;
-  sound.setMood(mood()); sound.setAmb(view.K.amb);
+  sound.setMood(mood()); sound.setAmb(view.soundscape);
   const who = `You are ${SPEAKERS[g.p.who] || g.p.who}`, sec = QUICK ? 0.4 : 1; entry = g.score;
   if (g.resumed) { g.resumed = false; hud.card('Resuming', g.ch.title, `${g.sc.title} · ${who}`, 3 * sec); }
   else if (first) hud.card(`${g.ch.book} · Chapter ${g.ch.n}`, g.ch.title, `${g.sc.title} · ${g.sc.date} · ${who}`, 4.5 * sec);
@@ -150,14 +150,14 @@ async function pump() {
       if (['run', 'map', 'sneak'].includes(E.kind)) {
         hud.between(); if (!await guard(view.startGame(E), E.st.title)) return;
         sound.setMood(E.kind === 'run' ? RUNMOOD[E.st.id] || 'chase' : E.kind === 'map' ? (E.cfg.dark ? 'dread' : 'wonder') : 'tense');
-        sound.setAmb(E.kind === 'run' ? view.cv.th.amb : E.kind === 'map' ? 'mind' : view.K.amb);
+        sound.setAmb(view.soundscape);
         if (E.kind !== 'sneak') view.flash([0.8, 0.9, 1], 0.4);
       }
       sound.event(e); teachGame(E); continue;
     }
     if (e.type === 'gameEnd') {
       hud.hint(''); hud.ask(null); hud.say(null); input.clear();
-      if (view.cv || view.back) { hud.between(); if (!await guard(view.endGame(), g.sc.title)) return; sound.setMood(mood()); sound.setAmb(view.K.amb); }
+      if (view.away) { hud.between(); if (!await guard(view.endGame(), g.sc.title)) return; sound.setMood(mood()); sound.setAmb(view.soundscape); }
       if (e.score) { if (surge > 0) g.add(e.score * 0.5); hud.pop(`+${fmt(e.score * (surge > 0 ? 1.5 : 1))}`); link.charge(2); }
       sound.event(e); continue;
     }
@@ -237,13 +237,13 @@ async function caseEvents() {
     if (e.type === 'start') {
       hud.between(); input.clear();
       if (!await guard(view.enterCase(c), c.room.name)) return;
-      sound.setAmb(view.K.amb); sound.setMood('mystery'); progress.start('case-v1');
+      sound.setAmb(view.soundscape); sound.setMood('mystery'); progress.start('case-v1');
       hud.card(`Case ${e.K.level} · ${SIDE[c.side]}`, c.room.name, 'Compare evidence in both timelines. Three differences reveal who used the chair.', QUICK ? 0.5 : 5);
       bark(0, true);
       teach('case', `${K('act')} examine · ${K('echo')} cross timelines · ${K('name')} name the traveler`, 'Examine evidence, cross between timelines, then accuse', 9);
       continue;
     }
-    if (!view.K) continue;
+    if (!view.ready) continue;
     view.event(e); sound.event(e);
     const K_ = c.K;
     switch (e.type) {
@@ -298,7 +298,7 @@ function netLabel() {
     if (W) rows = W.seats.filter(q => q.inv && q.on).map(q => { const me = q.id === (shared ? link.seat : 1), p = link.peers.get(q.id); return [`${me ? 'You' : p?.name || 'Investigator'} · ${fmt(q.score)}`, me ? '#fff' : p?.color || PEER_COLORS[q.id % 8]]; });
     if (kase.solo) rows.push(['Gwen · other timeline', '#8ac8c0']);
   } else if (w) rows = [...link.peers.values()].slice(0, 4).map(p => [`${p.name} · ${p.s.z === N.caseZone ? 'on a case' : p.s.z && p.s.z === link.state.z ? 'here' : 'elsewhere'}`, p.color]);
-  hud.crew(rows); hud.data('peers', view.peers.size);
+  hud.crew(rows); hud.data('peers', view.peerCount);
 }
 function netFrame(dt) {
   const s = link.state;
@@ -344,7 +344,7 @@ function frame(now) {
     if (b >= 0) { if (sheet) { if (b === 1) closeSheet(); } else if (screen === 'title' && (b === 0 || b === 9)) $('play').click(); else if (screen === 'paused' && [0, 1, 9].includes(b)) resume(); else if (screen === 'result' && b === 0) advance(); }
     sound.update(dt, 0, screen === 'title' ? 0.6 : 0.3);
     if (screen === 'result' && result) { endT += dt; const k = Math.min(1, endT / (QUICK ? 0.1 : 0.9)); $('ress').textContent = fmt(result.score * (1 - (1 - k) ** 3)); }
-    if ((screen === 'title' || screen === 'result') && !view.loading && view.K) { view.update(dt); view.render(dt); }
+    if ((screen === 'title' || screen === 'result') && !view.loading && view.ready) { view.update(dt); view.render(dt); }
     return;
   }
   if (busy || !(game || kase)) { sound.update(dt, 0, 0.3); return; }
@@ -366,7 +366,7 @@ function frame(now) {
   netFrame(dt);
   view.autoFollow = input.touch;
   const voiced = l => sound.left(l) !== null;
-  view.mouth = sound.mouth; view.speaking = sound.voiced && sound.cur ? sound.speaking : undefined;
+  view.mouth = sound.mouth; view.voice = sound.voice; view.speaking = sound.voiced && sound.cur ? sound.speaking : undefined;
   view.update(dt);
   const o = { touch: input.touch, live: link.live && link.count > 1, voiced, cue };
   let level = 0.4, speed = 0;
@@ -389,30 +389,32 @@ function frame(now) {
   view.render(dt);
   if (!params.has('q')) {
     const r = gov.sample(raw);
-    if (r === 'resize') { view.R.dyn = gov.dyn; view.R.reach = gov.dyn < 0.9 ? 0.6 : 1; resize(); }
-    else if (r === 'lower' && prefs.quality === 'auto' && TIERS.indexOf(view.R.tier) > 1) { autoTier = lowerTier(view.R.tier); ease(autoTier); setTier(autoTier); }
+    if (r === 'resize') { view.setScale(gov.dyn); resize(); }
+    else if (r === 'lower' && prefs.quality === 'auto' && TIERS.indexOf(view.tier) > 1) { autoTier = lowerTier(view.tier); ease(autoTier); setTier(autoTier); }
   }
 }
-function resize() { view.R.resize(innerWidth, innerHeight, devicePixelRatio || 1); if (screen === 'paused') view.render(0); }
+function resize() { view.resize(innerWidth, innerHeight, devicePixelRatio || 1); if (screen === 'paused') view.render(0); }
 
 // Rebuilding the renderer needs a fresh canvas.
 async function setTier(t) {
-  if (t === view.R.tier || busy) return;
-  const old = $('view'), c = old.cloneNode(); view.dispose(); old.replaceWith(c); makeView(c, t); gov = new Governor();
+  if (t === view.tier || busy) return;
+  const old = $('view'), c = old.cloneNode(); view.dispose(); old.replaceWith(c); busy = true;
+  try { await makeView(c, t); } catch (e) { console.warn(e); return fail('The graphics could not restart. Reload to carry on from where you left off.'); } finally { busy = false; }
+  gov = new Governor();
   if (game) { const g = game; sound.pause(true); await guard(view.enter(g).then(ok => (ok && g.eng ? view.startGame(g.eng) : ok)), 'Adjusting graphics'); if (screen === 'play') sound.pause(false); }
   else if (kase?.K) await guard(view.enterCase(kase), 'Adjusting graphics');
   else await view.backdrop().catch(() => {});
   if (screen === 'paused') { view.fade = 0; view.update(0.016); view.render(0.016); }
 }
-function makeView(c, t) {
-  view = new G.View(c, t); c.dataset.quality = t;
-  c.addEventListener('webglcontextlost', e => { e.preventDefault(); if (view.R.canvas === c) { if (TIERS.indexOf(t) > 1) ease(lowerTier(t)); keep(true); fail('The graphics context was lost. Reload to carry on from where you left off.'); } });
-  Object.assign(view.opt, { shake: prefs.shake, flash: prefs.flash, motion: prefs.motion }); view.R.resize(innerWidth, innerHeight, devicePixelRatio || 1);
+async function makeView(c, t) {
+  view = await G.createView(c, t, { fixed: TRAILER }); c = view.canvas; c.dataset.quality = t; c.dataset.backend = view.backend;
+  c.addEventListener('webglcontextlost', e => { e.preventDefault(); if (view.canvas === c) { if (TIERS.indexOf(t) > 1) ease(lowerTier(t)); keep(true); fail('The graphics context was lost. Reload to carry on from where you left off.'); } });
+  view.comfort(prefs); view.resize(innerWidth, innerHeight, devicePixelRatio || 1);
 }
 
 // ---------------------------------------------------------------- sheets
 function applyPrefs() {
-  Object.assign(view.opt, { shake: prefs.shake, flash: prefs.flash, motion: prefs.motion }); sound.apply();
+  view.comfort(prefs); sound.apply();
   document.documentElement.style.setProperty('--ts', prefs.textSize);
   if (game) { game.o.assist = prefs.assist; if (game.eng) game.eng.assist = prefs.assist ? 1 : 0; }
 }
@@ -469,10 +471,10 @@ function tap(x, y) {
   const g = game || kase; if (!g) return;
   if (game && (g.mode === 'say' || (g.mode === 'game' && g.eng.done))) { input.press('act'); return; }
   if (game && g.mode === 'game' && g.eng.opts && g.eng.solved) { input.press('act'); return; }
-  if ((game && g.mode !== 'explore') || (kase && kase.menu) || !view.K) return;
+  if ((game && g.mode !== 'explore') || (kase && kase.menu) || !view.ready) return;
   let best = null, bd = input.touch ? 60 : 44;
   for (const s of g.targets()) for (const h of [0.2, 0.8, 1.35]) {
-    const p = view.project(s.x, view.K.floorAt(s.x, s.z) + h, s.z); if (p.behind) continue;
+    const p = view.project(s.x, view.floorAt(s.x, s.z) + h, s.z); if (p.behind) continue;
     const d = Math.hypot(p.x * innerWidth - x, p.y * innerHeight - y); if (d < bd) { bd = d; best = s; }
   }
   if (best) g.walkTo(best);
@@ -512,11 +514,10 @@ function onKey(e) {
 
 async function boot() {
   try {
-    const [V, R] = await Promise.all([import('./gfx/view.js'), import('./gfx/renderer.js')]);
-    G = V; const gpu = R.gpuName();
+    G = await import('./gfx/view.js'); const gpu = G.gpuName();
     if (gpu === null) return fail('Recursion needs WebGL 2. Try a current browser with hardware acceleration turned on.');
     autoTier = autoQuality({ gpu, mobile: coarse, cores: navigator.hardwareConcurrency || 4, memory: navigator.deviceMemory || 8, side: Math.min(window.screen?.width || 0, window.screen?.height || 0), cap: TRAILER || !coarse ? null : eased() });
-    const q = params.get('q'); makeView($('view'), TIERS.includes(q) ? q : TRAILER ? 'high' : prefs.quality === 'auto' ? autoTier : prefs.quality);
+    const q = params.get('q'); await makeView($('view'), TIERS.includes(q) ? q : TRAILER ? 'high' : prefs.quality === 'auto' ? autoTier : prefs.quality);
     hud = new Hud(prefs);
     const eng = () => (game?.mode === 'game' && !game.eng.done ? game.eng : null);
     input = new Input($('surface'), $('stick'), { key: onKey, pause: () => setTimeout(pause, 0), name: toggleMenu, tap, mode: t => document.body.classList.toggle('touch', t),
@@ -533,7 +534,7 @@ async function boot() {
   bindUi(); addEventListener('resize', resize);
   // iOS can report the old size while rotating
   addEventListener('orientationchange', () => { resize(); setTimeout(resize, 300); });
-  window.visualViewport?.addEventListener('resize', () => { if (innerWidth !== view.R.cw || innerHeight !== view.R.ch) resize(); });
+  window.visualViewport?.addEventListener('resize', () => { if (!view.sized(innerWidth, innerHeight)) resize(); });
   try { const mod = await import('../../progress.js'); progress = mod.createProgress('recursion', { initial: blank(), valid: validSave, legacy: () => null, describe }); }
   catch { const d = store.get('recursion.local-v1'); if (d && validSave(d)) progress.data = d; }
   view.update(0.016); view.render(0.016);

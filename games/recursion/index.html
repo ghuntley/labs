@@ -7,7 +7,8 @@
 <meta name="description" content="Play through Blake Crouch's Recursion in 23 fully voiced chapters. Investigate false memories, map a mind in the memory chair, and solve a case across two timelines with other players.">
 <meta name="theme-color" content="#07090d">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="modulepreload" href="../skyspine/vendor/three.module.min.js">
+<link rel="modulepreload" href="js/kit/vendor/three.core.js?v=92c55622">
+<link rel="modulepreload" href="js/kit/vendor/three.module.js?v=2938dde5">
 <link rel="stylesheet" href="style.css?v=fb375eb6">
 <link rel="stylesheet" href="../touch-lock.css">
 <script data-cfasync="false" type="importmap">{"imports":{
@@ -20,38 +21,46 @@
 "./core/net.js":"./core/net.js?v=2afa0bfc",
 "./core/tuning.js":"./core/tuning.js?v=e1f17016",
 "./core/util.js":"./core/util.js?v=e6d9bb04",
-"./js/audio.js":"./js/audio.js?v=9acd3d0f",
-"./js/gfx/actors.js":"./js/gfx/actors.js?v=b40af28b",
+"./js/audio.js":"./js/audio.js?v=b8a6cee0",
+"./js/gfx/actors.js":"./js/gfx/actors.js?v=fb65eb25",
 "./js/gfx/assets.js":"./js/gfx/assets.js?v=7fa1d971",
-"./js/gfx/course.js":"./js/gfx/course.js?v=c2fec914",
-"./js/gfx/dress.js":"./js/gfx/dress.js?v=109475b5",
-"./js/gfx/fx.js":"./js/gfx/fx.js?v=11c00f4f",
-"./js/gfx/geo.js":"./js/gfx/geo.js?v=d531c717",
-"./js/gfx/kit.js":"./js/gfx/kit.js?v=f4e41ee0",
+"./js/gfx/course.js":"./js/gfx/course.js?v=5af730a8",
+"./js/gfx/dress.js":"./js/gfx/dress.js?v=5ee3c7d2",
+"./js/gfx/fx.js":"./js/gfx/fx.js?v=c49a467f",
+"./js/gfx/geo.js":"./js/gfx/geo.js?v=de16dfb1",
+"./js/gfx/kit.js":"./js/gfx/kit.js?v=dd102a5a",
 "./js/gfx/looks.js":"./js/gfx/looks.js?v=d09961d8",
-"./js/gfx/materials.js":"./js/gfx/materials.js?v=0928c5ef",
-"./js/gfx/models.js":"./js/gfx/models.js?v=6b5c126d",
-"./js/gfx/people.js":"./js/gfx/people.js?v=91dd1b09",
+"./js/gfx/materials.js":"./js/gfx/materials.js?v=142e6780",
+"./js/gfx/models.js":"./js/gfx/models.js?v=efaf3fb9",
+"./js/gfx/people.js":"./js/gfx/people.js?v=3df21a19",
 "./js/gfx/pom.js":"./js/gfx/pom.js?v=fa512514",
-"./js/gfx/post.js":"./js/gfx/post.js?v=08b8e738",
+"./js/gfx/post.js":"./js/gfx/post.js?v=d8d18d49",
 "./js/gfx/quality.js":"./js/gfx/quality.js?v=b6bd108c",
-"./js/gfx/renderer.js":"./js/gfx/renderer.js?v=af1d6357",
+"./js/gfx/renderer.js":"./js/gfx/renderer.js?v=78217c58",
+"./js/gfx/seam/actors.js":"./js/gfx/seam/actors.js?v=e4d960ca",
+"./js/gfx/seam/effects.js":"./js/gfx/seam/effects.js?v=7e12d1b8",
+"./js/gfx/seam/materials.js":"./js/gfx/seam/materials.js?v=1ac26628",
+"./js/gfx/seam/render.js":"./js/gfx/seam/render.js?v=1208d13f",
 "./js/gfx/sets.js":"./js/gfx/sets.js?v=1477a490",
-"./js/gfx/sets1.js":"./js/gfx/sets1.js?v=f9b8485e",
-"./js/gfx/sets2.js":"./js/gfx/sets2.js?v=5607c08f",
-"./js/gfx/sets3.js":"./js/gfx/sets3.js?v=aee405c7",
+"./js/gfx/sets1.js":"./js/gfx/sets1.js?v=ee4ebb9c",
+"./js/gfx/sets2.js":"./js/gfx/sets2.js?v=6b08ab4f",
+"./js/gfx/sets3.js":"./js/gfx/sets3.js?v=fd44440d",
 "./js/gfx/sight.js":"./js/gfx/sight.js?v=f1917f95",
-"./js/gfx/signs.js":"./js/gfx/signs.js?v=d9313238",
+"./js/gfx/signs.js":"./js/gfx/signs.js?v=b8df5252",
 "./js/gfx/sky.js":"./js/gfx/sky.js?v=e046c23c",
 "./js/gfx/surface.js":"./js/gfx/surface.js?v=feff9517",
-"./js/gfx/three.js":"./js/gfx/three.js?v=2edd75c9",
-"./js/gfx/view.js":"./js/gfx/view.js?v=3c37fa74",
+"./js/gfx/three.js":"./js/gfx/three.js?v=d99eca34",
+"./js/gfx/view.js":"./js/gfx/view.js?v=65096a29",
 "./js/hud.js":"./js/hud.js?v=54930c15",
 "./js/input.js":"./js/input.js?v=06981f60",
+"./js/kit/three.gl.js":"./js/kit/three.gl.js?v=b77fb2d6",
+"./js/kit/three.js":"./js/kit/three.js?v=e93c2e27",
+"./js/kit/vendor/three.core.js":"./js/kit/vendor/three.core.js?v=92c55622",
+"./js/kit/vendor/three.module.js":"./js/kit/vendor/three.module.js?v=2938dde5",
 "./js/live.js":"./js/live.js?v=14d7a432",
-"./js/main.js":"./js/main.js?v=431d8e15",
+"./js/main.js":"./js/main.js?v=2c4ed675",
 "./js/synth.js":"./js/synth.js?v=4122e45b",
-"./js/trailer.js":"./js/trailer.js?v=ce316bc5",
+"./js/trailer.js":"./js/trailer.js?v=600eb610",
 "./story/ch0.js":"./story/ch0.js?v=8dced517",
 "./story/ch1.js":"./story/ch1.js?v=30ddbc7b",
 "./story/ch10.js":"./story/ch10.js?v=63a27332",
@@ -79,7 +88,7 @@
 "./story/index.js":"./story/index.js?v=ec0ff606"
 }}</script>
 <script data-cfasync="false" type="module" src="../touch-lock.js"></script>
-<script data-cfasync="false" type="module" src="js/main.js?v=431d8e15"></script>
+<script data-cfasync="false" type="module" src="js/main.js?v=2c4ed675"></script>
 </head>
 <body data-screen="loading">
 <div id="game">

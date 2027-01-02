@@ -101,7 +101,7 @@
    "flags": {},
    "ambience": "tunnel",
    "landmarks": [{"id":"bunk","box":[-3.8,0,-4,-1.8,0.55,-3.1]},{"id":"tally marks","box":[-1,1.25,-4.3,1.2,1.95,-4.28]}],
-   "materials": {"grime":103.2,"cfloor":74,"planks":74,"wood":38.1,"glass":25.8,"metal":14.7,"plain":12.3,"leather":2.1,"fabric":2,"prop":1.1,"glow":0.6},
+   "coverage": {"grime":103.2,"cfloor":74,"planks":74,"wood":38.1,"glass":25.8,"metal":14.7,"plain":12.3,"leather":2.1,"fabric":2,"prop":1.1,"glow":0.6},
    "props": [
     {"id":"kit:chair","pos":[0,0,1.2],"yaw":3.142,"size":[0.46,0.95,0.5],"color":"#333"},
     {"id":"kit:chair","pos":[0,0,-1.8],"yaw":0,"size":[0.46,0.95,0.5],"color":"#555"},
@@ -146,6 +146,7 @@
     "blocks": [[-4,-4,4,-0.6]],
     "keepClear": [{"at":[2,1.4],"r":0.7}],
     "paths": [],
+    "avoid": ["#weapon"],
     "marks": {"start":[0,0,3],"seatA":[0,0,1.2],"near":[2,0,1.4],"cell":[0,0,-1.8]},
     "existing": [{"id":"kit:chair","pos":[0,0,1.2],"size":[0.46,0.95,0.5],"yaw":3.142},{"id":"kit:chair","pos":[0,0,-1.8],"size":[0.46,0.95,0.5],"yaw":0}]
    }

@@ -173,7 +173,7 @@
    "flags": {"open":true,"night":true},
    "lifts": [[4,-200,7,100,0.1],[-7,-200,-4,100,0.1]],
    "ambience": "suburb",
-   "materials": {
+   "coverage": {
     "propCut": 1007.2,
     "asphalt": 475,
     "leaves": 330,
@@ -301,6 +301,7 @@
     "blocks": [],
     "keepClear": [{"at":[4.5,-6],"r":0.7},{"at":[4.2,-2.5],"r":0.7},{"at":[4.8,-7.3],"r":0.7}],
     "paths": [],
+    "avoid": ["#weapon"],
     "marks": {"start":[0,0,12],"curb":[4.5,0.1,-6],"curb2":[4.8,0.1,-7.3],"shop":[-5.5,0.1,-20],"behind":[4.2,0.1,-2.5]},
     "existing": [
      {"id":"kit:tree","pos":[-9,0,24],"size":[6.37,9.1,6.37],"yaw":0},

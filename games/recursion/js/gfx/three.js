@@ -1,5 +1,5 @@
-import { ShaderChunk as C } from '../../../skyspine/vendor/three.module.min.js';
-export * from '../../../skyspine/vendor/three.module.min.js';
+import { ShaderChunk as C } from '../kit/three.gl.js';
+export * from '../kit/three.gl.js';
 
 // One invalid pixel would spread through the mips of a reflection into white blocks.
 // Degenerate normals and tangent frames fall back to something finite, and no lit surface writes NaN.

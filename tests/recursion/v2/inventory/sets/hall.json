@@ -185,7 +185,7 @@
    "anchors": {},
    "flags": {},
    "ambience": "hall",
-   "materials": {"paper":126,"carpet":109.9,"plaster":109.9,"panels":63,"plain":47.6,"walnut":37.1,"prop":16.5,"sign":2.2,"glow":1.6,"add":1,"hero":0.6},
+   "coverage": {"paper":126,"carpet":109.9,"plaster":109.9,"panels":63,"plain":47.6,"walnut":37.1,"prop":16.5,"sign":2.2,"glow":1.6,"add":1,"hero":0.6},
    "props": [
     {"id":"gbed","pos":[6.1,0,-5.5],"yaw":-1.571,"size":[1.5,1.53,2.04]},
     {"id":"nstand","pos":[6.9,0,-7.3],"yaw":-1.571,"size":[0.57,0.7,0.43]},
@@ -243,6 +243,7 @@
     "blocks": [[4.5,-6.5,7,-4.5]],
     "keepClear": [{"at":[2.6,-4],"r":0.7},{"at":[2.4,-6.6],"r":0.7},{"at":[0.2,-3.2],"r":0.7},{"at":[-0.6,-2.2],"r":0.7},{"at":[2.2,-5],"r":0.7}],
     "paths": [],
+    "avoid": ["#weapon"],
     "marks": {"start":[0,0,4],"door":[2.2,0,-5],"hall":[0.2,0,-3.2],"hall2":[-0.6,0,-2.2],"inside":[2.6,0,-4],"inside2":[2.4,0,-6.6]},
     "existing": [
      {"id":"gbed","pos":[6.1,0,-5.5],"size":[1.5,1.53,2.04],"yaw":-1.571},

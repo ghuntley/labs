@@ -62,7 +62,7 @@
    "anchors": {},
    "flags": {"hideP":true,"open":true},
    "ambience": "sea",
-   "materials": {"water":3402.8,"rock":1545.2,"hero":6.1},
+   "coverage": {"water":3402.8,"rock":1545.2,"hero":6.1},
    "props": [{"id":"kayak","pos":[0,0.05,-3],"yaw":3.142,"size":[0.62,0.35,4.9]}],
    "scatter": {
     "pine": [
@@ -205,6 +205,7 @@
     "blocks": [],
     "keepClear": [],
     "paths": [],
+    "avoid": ["#weapon"],
     "marks": {"start":[0,0,0]},
     "existing": [{"id":"kayak","pos":[0,0.05,-3],"size":[0.62,0.35,4.9],"yaw":3.142}]
    }

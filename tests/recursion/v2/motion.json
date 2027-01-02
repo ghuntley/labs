@@ -1,0 +1,18 @@
+{
+ "game": "recursion",
+ "adapter": "./adapter.mjs",
+ "title": "Recursion in motion",
+ "defaults": { "hud": false, "at": 0.3, "seed": 7, "motion": { "dur": 1.5, "frames": 6 } },
+ "shots": [
+  {"id":"walk","label":"Walking through the lab","tags":["walk"],"scene":"4.chair","opts":{"step":"explore"}},
+  {"id":"walk-street","label":"Walking down a snowy street","tags":["walk"],"scene":"7.snow","opts":{"step":"explore"}},
+  {"id":"talk","label":"Helena talking","tags":["talk"],"scene":"10.confess","opts":{"line":"How did you know what","speak":0.2},"cam":{"native":{"face":"helena","angle":20,"frame":"bust"}}},
+  {"id":"talk-seated","label":"Gwen talking at the bar","tags":["talk"],"scene":"3.isaacs","opts":{"line":"How spooked","speak":0.2}},
+  {"id":"run","label":"Foot chase","tags":["run"],"scene":"9.chase","opts":{"step":"run","at":5}},
+  {"id":"kayak","label":"Paddling","tags":["run"],"scene":"19.cove","opts":{"step":"run","at":5}},
+  {"id":"drive-motion","label":"Driving","tags":["vehicle"],"scene":"12.three","opts":{"step":"run","at":8}},
+  {"id":"mind-motion","label":"Drifting in a memory","tags":["effect"],"scene":"6.control","opts":{"step":"map","at":6}},
+  {"id":"shift","label":"Timeline shift","tags":["effect"],"scene":"4.chair","opts":{"step":"explore","still":true,"fx":[["shift"]]},"at":0},
+  {"id":"deja","label":"Déjà vu","tags":["effect"],"scene":"3.cafe","opts":{"step":"explore","still":true,"fx":[["deja"]]},"at":0}
+ ]
+}

@@ -2,7 +2,7 @@
 import * as THREE from './three.js';
 import { N, S, E, W } from './kit.js';
 import { room, cool, dayRoom, outdoor } from './looks.js';
-import { holoMat } from './fx.js';
+import { glow, lines, points, dim } from './seam/effects.js';
 import { rng } from '../../core/util.js';
 
 const north = e => e.ry === S;
@@ -16,10 +16,10 @@ export function brain(k, x, y, z, R = 0.8, c = '#ffc060') {
     const q = r() < 0.15 ? 4 : 0.6 + r(); C.push(col.r * q, col.g * q, col.b * q);
   }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3));
-  const pts = new THREE.Points(g, new THREE.PointsMaterial({ size: R * 0.045, vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
+  const pts = new THREE.Points(g, points(R * 0.045));
   const L = []; for (let i = 0; i < n; i += 3) { const j = (i * 7 + 2) % n; const d = Math.hypot(P[i * 3] - P[j * 3], P[i * 3 + 1] - P[j * 3 + 1], P[i * 3 + 2] - P[j * 3 + 2]); if (d < R * 0.5) L.push(P[i * 3], P[i * 3 + 1], P[i * 3 + 2], P[j * 3], P[j * 3 + 1], P[j * 3 + 2]); }
   const lg = new THREE.BufferGeometry(); lg.setAttribute('position', new THREE.Float32BufferAttribute(L, 3));
-  pts.add(new THREE.LineSegments(lg, new THREE.LineBasicMaterial({ color: col, transparent: true, opacity: 0.25, blending: THREE.AdditiveBlending, depthWrite: false })));
+  pts.add(new THREE.LineSegments(lg, lines(col, 0.25)));
   k.add(pts, x, y, z); k.tick((t, dt) => { pts.rotation.y += dt * 0.25; });
   return pts;
 }
@@ -334,7 +334,7 @@ export const SETS1 = {
     k.spots.screen = k.tv(3.5, 2.2, -5.2, 1.6, S, k.atlas.news(chaos ? 'STATE OF EMERGENCY' : 'CITY DESK'));
     k.door(1.5, 5.3, N, { w: 1.6, double: true, c: '#5a6a60' });
     k.extra(-4, -0.2, N, 'work', { body: 'cop' }); k.extra(4, 3.3, N, 'idle2', { body: 'civ0' }); k.extra(-2, -3.5, 1, 'talk', { body: 'sec' }); k.extra(-1.2, -3.2, -2, 'idle3');
-    if (chaos) { for (let i = 0; i < 40; i++) { g.push(r.range(-6, 6), 0.01 + i * 0.0005, r.range(-4, 5), r() * 6); k.decal(k.atlas.paper(i % 2), 0, 0, 0, 0.21, 0.28); g.pop(); } k.extra(2, 1, 2, 'stun'); const a = k.halo(0, 2.8, 0, '#ff2010', 4, 1); k.tick(t => { a.material.opacity = 0.5 + 0.5 * Math.sin(t * 5); }); }
+    if (chaos) { for (let i = 0; i < 40; i++) { g.push(r.range(-6, 6), 0.01 + i * 0.0005, r.range(-4, 5), r() * 6); k.decal(k.atlas.paper(i % 2), 0, 0, 0, 0.21, 0.28); g.pop(); } k.extra(2, 1, 2, 'stun'); const a = k.halo(0, 2.8, 0, '#ff2010', 4, 1); k.tick(t => dim(a, 0.5 + 0.5 * Math.sin(t * 5))); }
     k.vista = { pos: [2, 1.8, 4.5], at: [-1, 1.2, -3] };
   },
 
@@ -357,7 +357,7 @@ export const SETS1 = {
     }
     k.seat(-0.85, 0, 0);
     // lights sliding past the windows, seen only through the glass
-    for (let i = 0; i < 10; i++) { const s = i % 2 ? 1 : -1, m = k.add(new THREE.Mesh(new THREE.PlaneGeometry(0.4, 0.04), new THREE.MeshBasicMaterial({ color: new THREE.Color(i % 3 ? '#ffc080' : '#c0d8ff').multiplyScalar(2.5), side: THREE.DoubleSide })), s * 1.55, 1.2 + (i % 4) * 0.1, 0); m.rotation.y = E; k.tick(t => { const z = ((t * (9 + i) + i * 7) % 40) - 20, o = ((z + 8.3) % 1.6 + 1.6) % 1.6; m.position.z = z; m.visible = Math.abs(z + 0.3) < 8.5 && (o < 0.33 || o > 1.27); }); }
+    for (let i = 0; i < 10; i++) { const s = i % 2 ? 1 : -1, m = k.add(new THREE.Mesh(new THREE.PlaneGeometry(0.4, 0.04), glow(i % 3 ? '#ffc080' : '#c0d8ff', 2.5, { both: true })), s * 1.55, 1.2 + (i % 4) * 0.1, 0); m.rotation.y = E; k.tick(t => { const z = ((t * (9 + i) + i * 7) % 40) - 20, o = ((z + 8.3) % 1.6 + 1.6) % 1.6; m.position.z = z; m.visible = Math.abs(z + 0.3) < 8.5 && (o < 0.33 || o > 1.27); }); }
     k.extra(1.0, -3.2, N, 'sit'); k.extra(-1.0, 4.8, N, 'sit'); k.extra(1.1, 3.2, N, 'sit');
     k.door(0, -9.2, S, { c: '#8a8e94' }); k.door(0, 9.2, N, { c: '#8a8e94' });
     k.tight = true; k.vista = { pos: [0.2, 1.6, 4], at: [-0.3, 1.1, -3] };

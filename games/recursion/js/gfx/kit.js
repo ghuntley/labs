@@ -2,14 +2,14 @@
 import * as THREE from './three.js';
 import { Geo, lamp, col } from './geo.js';
 import { Atlas } from './signs.js';
-import { MODELS, CARDS, PROP_MATS, instance } from './models.js';
+import { MODELS, CARDS, instance, lightModel, dropModel } from './models.js';
 import { makeSky } from './sky.js';
-import { shaft, weather, sprite, holoMat } from './fx.js';
+import { shaft, weather, halo, hologram } from './seam/effects.js';
 import { rng, hashStr } from '../../core/util.js';
 import { inside } from '../../core/nav.js';
 import { dress } from './dress.js';
 import { Sight } from './sight.js';
-import { decalMat } from './materials.js';
+import { decal, forSet } from './seam/materials.js';
 
 export const N = Math.PI, S = 0, E = Math.PI / 2, W = -Math.PI / 2;
 
@@ -25,7 +25,7 @@ export class Kit {
     if (id.startsWith('course-')) this.g.plainOnly = true;
     this.g.focus = L.areas.reduce((m, a) => [Math.min(m[0], a[0]), Math.min(m[1], a[1]), Math.max(m[2], a[2]), Math.max(m[3], a[3])], [1e9, 1e9, -1e9, -1e9]);
     this.atlas = new Atlas(q.detail ? 2048 : 1024, hashStr(id) + 1);
-    Object.assign(this.g.custom, PROP_MATS, { sign: this.atlas.mat, add: this.atlas.addMat, cut: this.atlas.cutMat, decal: this.decalM = decalMat() });
+    Object.assign(this.g.custom, forSet({ sign: this.atlas.mat, add: this.atlas.addMat, cut: this.atlas.cutMat, decal: this.decalM = decal() }));
     this.lamps = []; this.group = new THREE.Group(); this.ticks = []; this.look = {}; this.spots = {}; this.seats = []; this.hooks = {};
     this.own = []; this.steam = []; this.fires = []; this.crowd = L.crowd || 0; this.amb = 'room'; this.music = 'calm'; this.lifts = [];
     this.camPad = 0.25; this.layers = {}; this.extras = []; this.flames = [];
@@ -35,14 +35,14 @@ export class Kit {
   m(name, x, y, z, ry = 0, s = 1, o) { this.g.model(MODELS[name], x, y, z, ry, s, o); return this; }
   // model scaled to a height
   mh(name, x, y, z, h, ry = 0, o) { const md = MODELS[name]; if (md) this.g.model(md, x, y, z, ry, h / md.size[1], o); return this; }
-  obj(name, x, y, z, ry = 0, s = 1, o) { const i = instance(name, o); i.position.set(x, y, z); i.rotation.y = ry; i.scale.setScalar(s); this.group.add(i); if (i.userData.mat && !o?.mat && i.userData.mat.userData.u) this.own.push(i.userData.mat); return i; }
+  obj(name, x, y, z, ry = 0, s = 1, o) { const i = instance(name, o); i.position.set(x, y, z); i.rotation.y = ry; i.scale.setScalar(s); this.group.add(i); if (!o?.mat) this.own.push({ model: i }); return i; }
   add(o, x = 0, y = 0, z = 0) { o.position.set(x, y, z); this.group.add(o); this.own.push(o); return o; }
   tick(f) { this.ticks.push(f); }
   sky(kind, o) { this.skyMesh = makeSky(kind, o); this.add(this.skyMesh); return this.skyMesh; }
   weather(kind, n, c, box) { return this.add(weather(kind, Math.round(n * this.q.parts), c, box)); }
   shaft(x, y, z, c, r, h, k, top) { if (!this.d) return null; return this.add(shaft(c, r, h, k, top), x, y, z); }
-  halo(x, y, z, c, s = 1, k = 1) { return this.add(sprite(c, s, k), x, y, z); }
-  holo(geo, c, x, y, z, k = 1, o) { return this.add(new THREE.Mesh(geo, holoMat(c, k, o)), x, y, z); }
+  halo(x, y, z, c, s = 1, k = 1) { return this.add(halo(c, s, k), x, y, z); }
+  holo(geo, c, x, y, z, k = 1, o) { return this.add(new THREE.Mesh(geo, hologram(c, k, o)), x, y, z); }
   // seat for a sitting actor near x,z; y lifts the figure
   seat(x, z, y = 0, swivel = false) { this.seats.push({ x, z, y, swivel }); }
   lift(x0, z0, x1, z1, y) { this.lifts.push([x0, z0, x1, z1, y]); }
@@ -422,7 +422,7 @@ export class Kit {
     for (const [n, L] of Object.entries(this.layers)) { const m = await L.build(lamps); m.visible = n === 'live'; this.group.add(m); this.layerG[n] = m; }
     this.layers = {};
     // give movable props the baked light where they stand
-    for (const o of this.group.children) { const u = o.userData.mat?.userData.u; if (u) u.uLoc.value.fromArray(this.lightAt(o.position.x, o.position.y + 1, o.position.z)); }
+    for (const o of this.group.children) if (o.userData.model) lightModel(o, this.lightAt(o.position.x, o.position.y + 1, o.position.z));
     this.g = null;
     return this;
   }
@@ -449,7 +449,7 @@ export class Kit {
   dispose() {
     this.group.removeFromParent();
     for (const m of [this.static, ...Object.values(this.layerG || {})]) m?.traverse(o => o.geometry?.dispose());
-    for (const o of this.own) { if (o.isMaterial) o.dispose(); else o.traverse(c => { if (c.geometry && !c.isSprite) c.geometry.dispose(); if (c.material) c.material.dispose(); }); }
+    for (const o of this.own) { if (o.model) dropModel(o.model); else if (o.isMaterial) o.dispose(); else o.traverse(c => { if (c.geometry && !c.isSprite) c.geometry.dispose(); if (c.material) c.material.dispose(); }); }
     this.atlas.dispose(); this.decalM?.dispose();
   }
 }

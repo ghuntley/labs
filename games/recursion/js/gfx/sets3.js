@@ -2,6 +2,7 @@
 import * as THREE from './three.js';
 import { N, S, E, W, ridged } from './kit.js';
 import { outdoor, cool } from './looks.js';
+import { glow } from './seam/effects.js';
 
 const AUT = ['gold', 'red', 'gold'];
 const SHOPS = [['DELI GROCERY', '#fff', '#1a6a3a'], ['LIQUORS', '#fff', '#8a1a1a'], ['CLEANERS', '#fff', '#1a4a8a'], ['PHARMACY', '#fff', '#a02020'], ['BOOKS', '#f0e0c0', '#3a2a1a'], ['BANK', '#fff', '#20304a'], ['COFFEE', '#fff', '#4a3020'], ['FLOWERS', '#fff', '#6a3a6a']];
@@ -9,7 +10,7 @@ const SHOPS = [['DELI GROCERY', '#fff', '#1a6a3a'], ['LIQUORS', '#fff', '#8a1a1a
 // A ribbon of light through the air: a life seen from outside.
 export function ribbon(k, pts, c = '#ffc870', w = 0.04, e = 3) {
   const curve = new THREE.CatmullRomCurve3(pts.map(p => new THREE.Vector3(...p)));
-  const m = new THREE.Mesh(new THREE.TubeGeometry(curve, pts.length * 8, w, 6), new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(e), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }));
+  const m = new THREE.Mesh(new THREE.TubeGeometry(curve, pts.length * 8, w, 6), glow(c, e, { add: true, fog: false }));
   return k.add(m);
 }
 function scatter(k, n, R, f, avoid = 2) {

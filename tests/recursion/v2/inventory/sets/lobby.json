@@ -154,7 +154,7 @@
    "anchors": {},
    "flags": {},
    "ambience": "hall",
-   "materials": {
+   "coverage": {
     "marble": 437.3,
     "plaster": 325.9,
     "stone": 280.3,
@@ -272,6 +272,7 @@
       "width": 1
      }
     ],
+    "avoid": ["#weapon"],
     "marks": {"start":[0,0,5.9],"desk":[4.2,0,0],"lift":[-2,0,-7.2]},
     "existing": [
      {"id":"kit:counter","pos":[3.05,0,0],"size":[1.1,1.1,4],"yaw":0,"top":1.1},

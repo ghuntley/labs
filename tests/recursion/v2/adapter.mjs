@@ -2,7 +2,7 @@
 // (tests/book-kit/tools/studio) or under ./capture.mjs. It drives the ?trailer=1 hook and
 // works against both the baseline and the overhauled game.
 //
-// shot.scene is "<chapter>.<scene id>", "coop" or "vista".
+// shot.scene is "<chapter>.<scene id>" (or "<chapter>/<scene id>"), "coop" or "vista".
 // shot.opts: { step, line, at, warm, place:[x,z,yaw], yaw, pitch, echo, fx:[[name,...args]], still, speak, marks, set, look }
 //   step   index, 'explore', an engine ('run', 'map', ...) or a set piece id
 //   line   part of a voiced line to open on
@@ -17,27 +17,65 @@
 
 const DEG = Math.PI / 180;
 const FRAME = { face: 0.5, bust: 0.8, waist: 1.2, body: 2.2 };
+const linesOf = (walk, st) => [...walk(st.body), ...(st.barks || []), ...(st.spots || []).flatMap(p => [...walk(p.body)]), ...(st.cues || []), ...(st.asks || []), ...(st.bits || []).map(b => b.line).filter(Boolean)];
+const pcm = b64 => ({ pcm: b64, channels: 2, rate: 48000 });
 
 export default ctx => {
-  const T = ctx.T, V = () => T.view;
-  let game, chapters = [];
+  let T = ctx.T; const V = () => T.view;
+  let game, chapters = [], lines = null, free = false;
   const cam = () => V().R.cam;
   const vec = v => [v.x, v.y, v.z];
+  const show = (e, a) => { e.alpha = a; if (e.f.opacity) e.f.opacity(a); else e.f.u.uAlpha.value = a; e.f.root.visible = a > 0.03; };
+
+  // The hook draws one frame when a scene opens. Nobody sees it.
+  const undrawn = async fn => { const v = V(); v.render = () => {}; try { return await fn(); } finally { delete v.render; } };
+
+  const allLines = async () => {
+    if (lines) return lines;
+    lines = [];
+    for (const c of chapters) {
+      const index = await fetch(new URL(`assets/voice/ch${c.n}.json`, location.href)).then(r => (r.ok ? r.json() : {}));
+      for (const s of c.scenes) for (const st of s.steps) for (const l of linesOf(game.walk, st)) {
+        const e = l.t && index[l.v];
+        if (e) lines.push({ id: l.v, text: l.t, speaker: l.w, direction: l.m, mood: l.m, duration: e[2], ch: c.n, scene: `${c.n}.${s.id}`, file: `assets/voice/ch${c.n}.bin`, byteOffset: e[0], byteLength: e[1] });
+      }
+    }
+    return lines;
+  };
+  const findLine = async q => {
+    const L = await allLines(), k = typeof q === 'string' ? q : q.id || q.line || q.text, ch = q.ch ?? T.game?.ch.n;
+    const l = L.find(l => l.id === k) || L.find(l => l.ch === ch && l.text.includes(k)) || L.find(l => l.text.includes(k));
+    if (!l) throw new Error(`no voiced line "${k}"`);
+    return l;
+  };
+  const bind = fn => T.camera((c, t) => {
+    const p = fn(1 / 60); if (!p) return;
+    c.position.fromArray(p.pos); c.up.set(0, 1, 0); c.lookAt(...(p.look || p.target));
+    if (p.roll) c.rotateZ(p.roll * DEG);
+    if (p.fov) c.fov = p.fov;
+    if (p.focus) V().R.fx.focus = p.focus;
+    if (p.dof !== undefined) V().R.fx.dof = p.dof;
+  });
 
   const api = {
     slug: 'recursion', title: 'Recursion',
     query: 'trailer=1', tierParam: 'q', hook: '__TRAILER__', reuse: 12,
     ready: c => !!c.T,
     async init() {
+      T = ctx.T;
       game = await ctx.import('core/game.js');
       chapters = await Promise.all(T.CHAPTERS.map(c => ctx.import(`story/ch${c.n}.js`).then(m => m.default)));
+      // The game hides whoever blocks its own shot. Cameras it did not choose keep everyone.
+      const v = V(), own = v.camera;
+      v.camera = function (...a) { const r = own.apply(this, a); if (free) { this.occl.clear(); this.hideMe = false; } return r; };
     },
-    gfx: () => ({ host: V().R, renderer: V().R.r, scene: V().R.scene, camera: cam(), canvas: V().R.canvas }),
+    graphics: () => ({ host: V().R, renderer: V().R.r, scene: V().R.scene, camera: cam(), canvas: V().R.canvas }),
     engine: () => V().R.engine || null,
 
     async load(shot) {
       const { place, yaw, pitch, echo, fx, still, speak, marks, ...o } = shot.opts || {};
       const common = { seed: shot.seed ?? 7, hud: !!shot.hud, ...o };
+      free = false;
       if (still) common.script = (i, t, a) => { if (a.game?.mode !== 'explore') return i; a.game.route = null; return {}; };
       common.prep = a => {
         if (marks) a.view.hideMarks = false;
@@ -46,31 +84,27 @@ export default ctx => {
         if (pitch !== undefined) a.view.pitch = pitch * DEG;
         if (echo) { a.game.setEcho(true); a.view.st.echo = 1; }
       };
-      const [ch, id] = String(shot.scene).split('.');
-      if (ch === 'coop') await T.coop(common);
-      else if (ch === 'vista') await T.vista(common);
-      else await T.scene({ ch: +ch, id, ...common });
+      const [ch, id, look] = String(shot.scene).split(/[./]/);
+      await undrawn(() => (ch === 'coop' ? T.coop(common) : ch === 'vista' ? T.vista({ ...(id ? { set: id, look } : {}), ...common }) : T.scene({ ch: +ch, id, ...common })));
       if (speak !== undefined && o.line) await T.line(+ch, o.line, -speak);
       for (const f of fx || []) T.fx(...f);
     },
     async settle() {
+      await Promise.all([...V().people.values()].map(e => e.job));
       // a recorded face on a screen arrives a moment later
       for (let i = 0; i < 100 && V().screenFor && !V().screen; i++) await new Promise(r => setTimeout(r, 50));
     },
     step: (dt, { speed = 1, draw = true } = {}) => T.step(dt, speed, draw),
     skip: sec => T.skip(sec),
     camera(fn) {
+      free = !!fn;
       if (!fn) return T.camera(null);
-      T.camera((c, t) => {
-        const p = fn(t); if (!p) return;
-        c.position.fromArray(p.pos); c.up.set(0, 1, 0); c.lookAt(...p.look);
-        if (p.roll) c.rotateZ(p.roll * DEG);
-        if (p.fov) c.fov = p.fov;
-        if (p.focus) V().R.fx.focus = p.focus;
-        if (p.dof !== undefined) V().R.fx.dof = p.dof;
-      });
+      const v = V(), g = T.game; v.occl.clear(); v.hideMe = false;
+      for (const e of v.people.values()) if (e.f && !e.leaving && !(e.a.layer === 'echo' && !g?.echo)) show(e, e.want ?? 1);
+      bind(fn);
     },
     nativeCamera(spec) {
+      free = false;
       if (spec.from) return T.camera(spec);
       const v = V();
       let pose = spec;
@@ -94,16 +128,16 @@ export default ctx => {
         }
       }
       for (const w of spec.show || []) api.reveal(w);
-      api.camera(() => pose); return pose;
+      bind(() => pose); return pose;
     },
     hud: on => { document.getElementById('hud').hidden = !on; },
 
     actors() {
       const v = V(), g = T.game || T.kase; if (!g || v.cv) return [];
       const line = v.line;
-      return [...v.people.values()].filter(e => e.f).map(e => {
+      return [...v.people.values()].filter(e => e.f && !e.leaving).map(e => {
         const a = e.a, hero = e.id === 'me', h = v.head(a, e.id), f = T.game ? v.facing(a) : a.yaw, y = v.K.floorAt(a.x, a.z);
-        return { id: a.who, name: a.who, look: e.look, pos: [a.x, y, a.z], yaw: f, head: [h.x, h.y, h.z], forward: [Math.sin(f), 0, Math.cos(f)], height: h.y - y + 0.12, root: e.f.root, hero, speaking: !!line && line.w === a.who && !line.fx };
+        return { id: a.who, name: a.who, look: e.look, pos: [a.x, y, a.z], yaw: f, head: [h.x, h.y, h.z], forward: [Math.sin(f), 0, Math.cos(f)], height: h.y - y + 0.12, root: e.f.root, figure: e.f.figure, hero, speaking: !!line && line.w === a.who && !line.fx };
       });
     },
     // Shows an actor the game's own camera had hidden.
@@ -119,17 +153,9 @@ export default ctx => {
       if (K.sight && t > 0) { const p = to.map((x, i) => from[i] + (x - from[i]) * t), c = K.sight.clear(...from, ...p, 0.4); if (c < d * t) t = Math.max(0.3, c - 0.2) / d; }
       return to.map((x, i) => from[i] + (x - from[i]) * t);
     },
-    stats() {
-      const R = V().R; if (R.stats) return R.stats();
-      const i = R.r.info; return { calls: i.render.calls, tris: i.render.triangles, textures: i.memory.textures, geometries: i.memory.geometries, programs: i.programs?.length };
-    },
-    async capture({ type = 'image/jpeg', quality = 0.92 } = {}) {
-      const R = V().R; if (R.capture) return R.capture(type, quality);
-      V().render(0); return R.canvas.toDataURL(type, quality);
-    },
     state() {
       const v = V(), c = cam();
-      return { ...T.state(), set: v.cv ? 'course' : v.setKey, shot: v.shot?.key || null, cam: { pos: vec(c.position), fov: c.fov } };
+      return { ...T.state(), set: v.cv ? 'course' : v.setKey, shot: v.shot?.key || null, music: T.game?.sc.music, cam: { pos: vec(c.position), fov: c.fov } };
     },
     // Every scene: its opening line, and its first exploration or set piece.
     scenes() {
@@ -138,27 +164,39 @@ export default ctx => {
         const scene = `${c.n}.${s.id}`, tags = [s.set, `${s.set}:${s.look}`];
         s.steps.forEach((st, k) => {
           if (k && st.k === 'talk') return;
-          out.push({ id: `${c.n}-${s.id}-${k}`, label: `${s.title}${st.title ? ': ' + st.title : ''}`, scene, opts: { step: k, ...(st.k === 'game' && !st.asks.length ? { at: 4 } : {}) }, tags: [...tags, st.engine || st.k] });
+          out.push({ id: `${c.n}-${s.id}-${k}`, label: `${s.title}${st.title ? ': ' + st.title : ''}`, group: s.set, scene, opts: { step: k, ...(st.k === 'game' && !st.asks.length ? { at: 4 } : {}) }, tags: [...tags, st.engine || st.k] });
         });
       }
       return out;
     },
     actions: {
-      fx: ([name, ...a]) => T.fx(name, ...a),
+      fx: a => (Array.isArray(a) ? T.fx(...a) : T.fx(a.name, ...(a.args || []))),
       echo: on => T.game.setEcho(on !== false),
-      say: ({ ch, text, delay = 0 }) => T.line(ch, text, delay),
+      place: ([x, z, yaw]) => T.place(x, z, yaw),
+      hold: (on = true) => { T.hold = !!on; },
     },
     cues: () => T.cues(),
-    say: (line, { delay = 0 } = {}) => T.line(line.ch ?? T.game.ch.n, line.text, delay),
+    say: async (line, { delay = 0 } = {}) => { const l = await findLine(line); return (await T.line(l.ch, l.text, delay)).sec; },
     audio: {
-      lines() {
-        const out = [];
-        for (const c of chapters) for (const s of c.scenes) for (const st of s.steps) {
-          const all = [...game.walk(st.body), ...(st.barks || []), ...(st.spots || []).flatMap(p => [...game.walk(p.body)]), ...(st.cues || []), ...(st.asks || []), ...(st.bits || []).map(b => b.line).filter(Boolean)];
-          for (const l of all) if (l.t) out.push({ id: l.v, text: l.t, speaker: l.w, mood: l.m, ch: c.n, scene: `${c.n}.${s.id}` });
-        }
-        return out;
+      lines: allLines,
+      voice: findLine,
+      tracks: () => Object.entries(T.MOODS).map(([id, m]) => ({ id, bpm: m.bpm })),
+      music: async (id, sec = 32) => ({ ...pcm(await T.audio({ sec, moods: [[0, id]], music: 0.8, sfx: 0 })), bpm: T.MOODS[id]?.bpm }),
+      sfx: async (cues, sec) => pcm(await T.audio({ sec, cues, music: 0, sfx: 0.8 })),
+    },
+
+    // Used only by ./capture.mjs. Studio measures and reads back by itself.
+    local: {
+      // Frames that must be drawn before a still. One is enough until the renderer accumulates over time.
+      frames: () => (V().R.engine ? 16 : 1),
+      // Renders fewer pixels without changing the layout the camera frames for.
+      scale(k) { const v = V(); if (v.fixScale) v.fixScale(k, innerWidth, innerHeight); else { v.R.fixed = k; v.R.resize(innerWidth, innerHeight, 1); } },
+      stats() {
+        const R = V().R; if (R.stats) return R.stats();
+        const i = R.r.info; return { calls: i.render.calls, tris: i.render.triangles, textures: i.memory.textures, geometries: i.memory.geometries, programs: i.programs?.length };
       },
+      // The frame just drawn.
+      grab: ({ type = 'image/jpeg', quality = 0.92 } = {}) => (V().R.grab ? V().R.grab(type, quality) : V().R.canvas.toDataURL(type, quality)),
     },
   };
   return api;

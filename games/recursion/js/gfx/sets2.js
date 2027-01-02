@@ -2,6 +2,8 @@
 import * as THREE from './three.js';
 import { N, S, E, W } from './kit.js';
 import { room, cool, dayRoom, outdoor } from './looks.js';
+import { glow } from './seam/effects.js';
+import { plain } from './seam/materials.js';
 
 
 const north = e => e.ry === S;
@@ -127,7 +129,7 @@ export const SETS2 = {
     // the bridge rolling past
     g.set('asphalt', '#444').floor(-8, -400, 8, 200, 0, { seg: 1e9 }); k.water(-900, -900, 900, 900, -40, '#1a1c28', { scale: 0.3 });
     k.skyline(0, -600, 100, 400, 60, { y: -40, h0: 50, h1: 250, on: 0.4, e: 1.5, a0: -2.6, a1: -0.5 });
-    const seg = k.add(new THREE.Group()), mat = new THREE.MeshStandardMaterial({ color: '#4a5058', roughness: 0.6, metalness: 0.5 }), lm = new THREE.MeshBasicMaterial({ color: new THREE.Color(4, 2.6, 1.2) });
+    const seg = k.add(new THREE.Group()), mat = plain({ color: '#4a5058', rough: 0.6, metal: 0.5 }), lm = glow([4, 2.6, 1.2]);
     const post = new THREE.BoxGeometry(0.15, 30, 0.15), rail = new THREE.BoxGeometry(0.3, 1, 400), dash = new THREE.BoxGeometry(0.15, 0.02, 3), bulb = new THREE.SphereGeometry(0.25, 8, 6);
     for (const s of [-1, 1]) { const m = new THREE.Mesh(rail, mat); m.position.set(s * 7, 0.5, -100); seg.add(m); for (let i = 0; i < 40; i++) { const p = new THREE.Mesh(post, mat); p.position.set(s * 7.5, 15, 100 - i * 10); seg.add(p); if (i % 3 === 0) { const b = new THREE.Mesh(bulb, lm); b.position.set(s * 7, 8, 100 - i * 10); seg.add(b); } } }
     for (let i = 0; i < 40; i++) { const d = new THREE.Mesh(dash, lm); d.position.set(2, 0.01, 100 - i * 10); d.scale.set(1, 1, 1); seg.add(d); }

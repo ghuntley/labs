@@ -1,7 +1,6 @@
 // Dresses figures from the cast table.
-import * as THREE from './three.js';
 import { loadBody, Figure, grip } from './actors.js';
-import { instance, loadModels } from './models.js';
+import { instance, loadModels, lightModel, dropModel } from './models.js';
 import { CAST } from '../../core/cast.js';
 
 export async function preload(looks) {
@@ -41,7 +40,7 @@ export function receiver(f) {
 }
 export function lightPerson(f, c) {
   f.u.uLoc.value.set(c[0], c[1], c[2]);
-  for (const g of f.gear) g.userData.mat?.userData.u?.uLoc.value.set(c[0] + 0.3, c[1] + 0.3, c[2] + 0.3);
+  if (!f.gear.length) return;
+  const l = [c[0] + 0.3, c[1] + 0.3, c[2] + 0.3]; for (const g of f.gear) lightModel(g, l);
 }
-export function dropPerson(f) { for (const g of f.gear || []) g.userData.mat?.dispose(); f.dispose(); }
-export const headPos = (f, out = new THREE.Vector3()) => f.bone('head').getWorldPosition(out);
+export function dropPerson(f) { for (const g of f.gear || []) dropModel(g); f.dispose(); }

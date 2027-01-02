@@ -167,7 +167,7 @@
    "anchors": {},
    "flags": {"float":true,"open":true},
    "ambience": "void",
-   "materials": {},
+   "coverage": {},
    "props": [],
    "solids": [],
    "signs": [],
@@ -195,6 +195,7 @@
     "blocks": [],
     "keepClear": [{"at":[0,0],"r":0.7}],
     "paths": [],
+    "avoid": ["#weapon"],
     "marks": {"start":[0,0,0]},
     "existing": []
    }
@@ -245,7 +246,7 @@
    "anchors": {},
    "flags": {"float":true,"open":true},
    "ambience": "void",
-   "materials": {},
+   "coverage": {},
    "props": [],
    "solids": [],
    "signs": [],
@@ -273,6 +274,7 @@
     "blocks": [],
     "keepClear": [{"at":[0,0],"r":0.7}],
     "paths": [],
+    "avoid": ["#weapon"],
     "marks": {"start":[0,0,0]},
     "existing": []
    }

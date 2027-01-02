@@ -621,7 +621,14 @@
    "sec": 264.58,
    "in": ["lab","hotel","lobby"]
   },
-  "water": {"kit":"water","about":"animated water; wave, foam and scale per vertex","areaM2":18006,"count":6,"sec":258.1,"in":["rig","coast","sea","cove"]},
+  "water": {
+   "kit": "nature:water",
+   "about": "animated water; wave, foam and scale per vertex",
+   "areaM2": 18006,
+   "count": 6,
+   "sec": 258.1,
+   "in": ["rig","coast","sea","cove"]
+  },
   "snow": {
    "kit": "snow",
    "source": "polyhaven:snow_02",
@@ -864,7 +871,7 @@
    "in": []
   },
   "grate": {
-   "kit": "metal_diamond",
+   "kit": "grate_steel",
    "source": "polyhaven:metal_plate_02",
    "sizeM": 2,
    "tintable": true,
@@ -919,8 +926,7 @@
    "sec": 0,
    "in": []
   },
-  "mirror": {"kit":"metal_chrome","about":"mirror floor","areaM2":0,"count":0,"sec":0,"in":[]},
-  "decal": {"about":"wear and contact-shadow decals","areaM2":0,"count":0,"sec":0,"in":[]}
+  "mirror": {"kit":"metal_chrome","about":"mirror floor","areaM2":0,"count":0,"sec":0,"in":[]}
  },
  "decals": ["box","round","stain","oil","crack","crack2","leak","soot","foot","scuff","manhole","leaves","grate","moss","grit","vent"],
  "rig": {
@@ -1126,9 +1132,9 @@
    "in": ["4.chair","6.xmas","7.session","16.darpa","18.bunker","21.last"]
   },
   "idle2": {"clip":"idle2","kit":"idle_2","sec":199.27,"count":1,"crowd":14,"in":["1.office"]},
+  "float": {"clip":"float","kit":"float","sec":55.17,"count":0,"crowd":0,"in":[]},
   "lie": {"clip":"knock","t":9,"kit":"lie","sec":10.4,"count":1,"crowd":0,"in":["1.office"]},
   "crouch": {"clip":"crouch","kit":"crouch","sec":0,"count":0,"crowd":0,"in":[]},
-  "float": {"clip":"float","kit":"float","sec":0,"count":0,"crowd":0,"in":[]},
   "talk": {"clip":"talk","kit":"talk","sec":0,"count":0,"crowd":14,"in":[]},
   "stun": {"clip":"stun","kit":"stagger","note":"distress in the precinct","sec":0,"count":0,"crowd":1,"in":[]},
   "idle3": {"clip":"idle3","kit":"idle_wait","sec":0,"count":0,"crowd":2,"in":[]},
@@ -2276,34 +2282,34 @@
   "dispose"
  ],
  "signs": {
-  "photo": {"count":108,"sec":1690.01,"in":["suite","home","bar","poe","flat","station","care"]},
-  "art": {"count":34,"sec":1374.39,"in":["suite","home","bar","poe","flat","hotel","lobby"]},
-  "label": {"count":14,"sec":1297.6,"in":["lab","rig","loft","cafe","precinct","floor","lobby","stealth"]},
-  "news": {"count":11,"sec":763.88,"in":["lab","suite","bar","precinct"]},
-  "data": {"count":31,"sec":678.42,"in":["suite","station","floor","car","stealth"]},
-  "neurons": {"count":7,"sec":662.73,"in":["lab"]},
-  "clock": {"count":10,"sec":634.13,"in":["suite","lobby"]},
-  "board": {"count":7,"sec":614.73,"in":["lab","loft","office","precinct"]},
-  "bottles": {"count":13,"sec":530.46,"in":["bar","poe","hotel"]},
-  "neon": {"count":8,"sec":463.19,"in":["street","bar","diner"]},
-  "box": {"count":2,"sec":358.7,"in":["poe","station"]},
-  "chalk": {"count":3,"sec":303.04,"in":["home","loft","diner"]},
-  "scrawl": {"count":12,"sec":280.32,"in":["home","hall","hotel"]},
-  "world": {"count":1,"sec":240.9,"in":["lab"]},
-  "digital": {"count":3,"sec":228.53,"in":["lab","flat","station"]},
-  "ballgame": {"count":3,"sec":205.75,"in":["home"]},
-  "screen": {"count":1,"sec":149.03,"in":["station"]},
-  "scan": {"count":6,"sec":128.25,"in":["office"]},
-  "chart": {"count":18,"sec":99.62,"in":["loft"]},
-  "checker": {"count":1,"sec":64.7,"in":["diner"]},
-  "goods": {"count":0,"sec":0,"in":[]},
-  "rug": {"count":0,"sec":0,"in":[]},
-  "books": {"count":0,"sec":0,"in":[]},
-  "city": {"count":0,"sec":0,"in":[]},
-  "fence": {"count":0,"sec":0,"in":[]},
-  "blob": {"count":0,"sec":0,"in":[]},
-  "view": {"count":0,"sec":0,"in":[]},
-  "paper": {"count":0,"sec":0,"in":[]}
+  "photo": {"drawn":5,"count":108,"sec":1690.01,"in":["suite","home","bar","poe","flat","station","care"]},
+  "art": {"drawn":13,"count":34,"sec":1374.39,"in":["suite","home","bar","poe","flat","hotel","lobby"]},
+  "label": {"drawn":7,"count":14,"sec":1297.6,"in":["lab","rig","loft","cafe","precinct","floor","lobby","stealth"]},
+  "news": {"drawn":4,"count":11,"sec":763.88,"in":["lab","suite","bar","precinct"]},
+  "data": {"drawn":8,"count":31,"sec":678.42,"in":["suite","station","floor","car","stealth"]},
+  "neurons": {"drawn":2,"count":7,"sec":662.73,"in":["lab"]},
+  "clock": {"drawn":2,"count":10,"sec":634.13,"in":["suite","lobby"]},
+  "board": {"drawn":5,"count":7,"sec":614.73,"in":["lab","loft","office","precinct"]},
+  "bottles": {"drawn":3,"count":13,"sec":530.46,"in":["bar","poe","hotel"]},
+  "neon": {"drawn":1,"count":8,"sec":463.19,"in":["street","bar","diner"]},
+  "box": {"drawn":3,"count":2,"sec":358.7,"in":["poe","station"]},
+  "chalk": {"drawn":3,"count":3,"sec":303.04,"in":["home","loft","diner"]},
+  "scrawl": {"drawn":4,"count":12,"sec":280.32,"in":["home","hall","hotel"]},
+  "world": {"drawn":1,"count":1,"sec":240.9,"in":["lab"]},
+  "digital": {"drawn":3,"count":3,"sec":228.53,"in":["lab","flat","station"]},
+  "ballgame": {"drawn":1,"count":3,"sec":205.75,"in":["home"]},
+  "screen": {"drawn":2,"count":1,"sec":149.03,"in":["station"]},
+  "scan": {"drawn":3,"count":6,"sec":128.25,"in":["office"]},
+  "chart": {"drawn":1,"count":18,"sec":99.62,"in":["loft"]},
+  "checker": {"drawn":1,"count":1,"sec":64.7,"in":["diner"]},
+  "goods": {"drawn":2,"count":0,"sec":0,"in":[]},
+  "rug": {"drawn":1,"count":0,"sec":0,"in":[]},
+  "books": {"drawn":1,"count":0,"sec":0,"in":[]},
+  "city": {"drawn":0,"count":0,"sec":0,"in":[]},
+  "fence": {"drawn":0,"count":0,"sec":0,"in":[]},
+  "blob": {"drawn":0,"count":0,"sec":0,"in":[]},
+  "view": {"drawn":1,"count":0,"sec":0,"in":[]},
+  "paper": {"drawn":3,"count":0,"sec":0,"in":[]}
  },
  "effects": {
   "commands": {
@@ -2355,7 +2361,6 @@
   },
   "grade": {"exposure":1,"bloom":0.06,"sat":1,"contrast":1,"lift":[0,0,0],"gain":[1,1,1],"vig":0.35,"grain":0.025,"ca":0.0015,"streak":0},
   "primitives": {
-   "constructor": {"calls":0},
    "glow": {"kit":"glow","about":"markers, pickups, sparks, flames","calls":16},
    "beam": {"kit":"energy_beam","about":"marker columns, memory links","calls":2},
    "ring": {"kit":"telegraph:ring","about":"markers, pickups","calls":6},
@@ -2385,8 +2390,7 @@
    "weather:rain": {"kit":"weather:rain","count":3,"sec":183.34,"in":["street","rig","highlands"]},
    "weather:snow": {"kit":"weather:snow","count":2,"sec":155.45,"in":["street","ice"]},
    "ribbon": {"kit":"own:ribbon","count":17,"sec":125.1,"in":["cafe","void"]},
-   "weather:embers": {"kit":"weather:ember_storm","count":2,"sec":110.31,"in":["park","ash"]},
-   "holo": {"kit":"hologram","count":0,"sec":0,"in":[]}
+   "weather:embers": {"kit":"weather:ember_storm","count":2,"sec":110.31,"in":["park","ash"]}
   },
   "gameplay": {
    "marker": {"about":"objective marker: rings, orb and column","kit":"fx:marker"},

@@ -36,7 +36,7 @@ export class Post {
     const NL = q.vol ? Math.min(8, Math.max(4, q.lights)) : 0; this.nl = NL;
     if (q.ao) {
       this.aoT = [rt(4, 4, { type }), rt(4, 4, { type })];
-      this.ao = pass(`${LIN} ${SAFE} uniform vec2 proj; uniform vec2 px; uniform vec2 full; uniform sampler2D tC, tS, tN;
+      this.ao = pass(`${LIN} ${SAFE} uniform vec2 proj; uniform vec2 px; uniform vec2 full; uniform sampler2D tC, tN; uniform highp sampler2DShadow tS;
         uniform vec3 keyL; uniform float keyK, giK, volK, sunK, time; uniform vec3 sunC; uniform mat4 camW, shM;
         uniform vec4 lp[${NL}]; uniform vec3 lc[${NL}];
         // read depth at the centre of a full-resolution texel, or grazing surfaces stripe
@@ -77,11 +77,11 @@ export class Post {
           ${q.shafts ? `// sun shafts marched through the shadow map
           if (sunK > 0.0) { float len = min(far_, 45.0), st = len/${q.shafts}.0, acc = 0.0;
             for (int i=0;i<${q.shafts};i++){ vec4 sc = shM*vec4(ro+wd*st*(float(i)+j),1.0); sc.xyz/=sc.w;
-              float lit = (sc.x<0.0||sc.x>1.0||sc.y<0.0||sc.y>1.0) ? 0.4 : step(sc.z-0.002, unpackRGBAToDepth(texture2D(tS,sc.xy)));
+              float lit = (sc.x<0.0||sc.x>1.0||sc.y<0.0||sc.y>1.0) ? 0.4 : texture(tS, vec3(sc.xy, sc.z-0.002));
               acc += lit; }
             float g = 0.6, ct = dot(rd,keyL), ph = (1.0-g*g)/pow(1.0+g*g-2.0*g*ct,1.5)*0.08;
             add += sunC*sunK*acc*st*(0.2+min(ph,0.5))*haze*(1.0-0.5*smoothstep(60.0,400.0,z)); }` : ''}
-          gl_FragColor = vec4(min(add,vec3(8.0)), ao); }`.replace('uniform sampler2D tD;', '#include <packing>\nuniform sampler2D tD;'),
+          gl_FragColor = vec4(min(add,vec3(8.0)), ao); }`,
         { tD: { value: this.main.depthTexture }, nf: { value: new THREE.Vector2() }, proj: { value: new THREE.Vector2() }, full: { value: new THREE.Vector2() }, px: { value: new THREE.Vector2() }, tC: { value: this.main.texture }, tS: { value: null }, tN: U.uNoise,
           keyL: { value: new THREE.Vector3(0, 1, 0) }, keyK: { value: 0 }, giK: { value: 0.5 }, volK: { value: 0 }, sunK: { value: 0 }, time: { value: 0 }, sunC: { value: new THREE.Vector3() }, camW: { value: new THREE.Matrix4() }, shM: { value: new THREE.Matrix4() },
           lp: { value: Array.from({ length: NL }, () => new THREE.Vector4()) }, lc: { value: Array.from({ length: NL }, () => new THREE.Vector3()) } });

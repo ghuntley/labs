@@ -158,7 +158,7 @@
    "anchors": {},
    "flags": {},
    "ambience": "office",
-   "materials": {"cinder":78.4,"lino":49,"ceiling":49,"prop":28.1,"hero":11.9,"sign":6.3,"metal":6,"plain":4.2,"glow":1.7},
+   "coverage": {"cinder":78.4,"lino":49,"ceiling":49,"prop":28.1,"hero":11.9,"sign":6.3,"metal":6,"plain":4.2,"glow":1.7},
    "props": [
     {"id":"desk","pos":[0,0,-1.2],"yaw":3.142,"size":[2,0.79,0.81],"scale":[1,1,0.85]},
     {"id":"officechair","pos":[-0.9,0,-2.4],"yaw":0.6,"size":[0.6,1.08,0.63]},
@@ -230,6 +230,7 @@
      {"at":"guest","r":0.7}
     ],
     "paths": [{"points":[[0,-2.3],[1.19,-1.93],[1.4,-0.69],[0.14,-0.45]],"width":1}],
+    "avoid": ["#weapon"],
     "marks": {"start":[0,0,-2.3],"desk":[0,0,-2.3],"screen":[1.6,0,-2.2],"boxes":[-1.7,0,-1],"wall":[2.6,0,-1],"door":[1.5,0,2.7],"guest":[0,0,0.2]},
     "existing": [
      {"id":"desk","pos":[0,0,-1.2],"size":[2,0.79,0.81],"yaw":3.142},

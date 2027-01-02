@@ -102,7 +102,7 @@
    "anchors": {},
    "flags": {"open":true,"night":true},
    "ambience": "ice",
-   "materials": {"snow":2211.7,"hero":4.5,"plain":2.7},
+   "coverage": {"snow":2211.7,"hero":4.5,"plain":2.7},
    "props": [{"id":"marker","pos":[0,0,-38],"yaw":0,"size":[1.4,1.49,1.16],"scale":1.2}],
    "scatter": {
     "polar": [[0,0,40,3.14,21.4]],
@@ -198,6 +198,7 @@
       "width": 1
      }
     ],
+    "avoid": ["#weapon"],
     "marks": {"start":[0,0,4],"mid":[1,0,-16],"grave":[0,0,-36]},
     "existing": [{"id":"marker","pos":[0,0,-38],"size":[1.4,1.49,1.16],"yaw":0}]
    }

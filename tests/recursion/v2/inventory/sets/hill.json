@@ -89,7 +89,7 @@
    "gaze": [-60,-20,-480],
    "flags": {"open":true,"night":true},
    "ambience": "moor",
-   "materials": {"grass":1532,"propCut":472.9},
+   "coverage": {"grass":1532,"propCut":472.9},
    "props": [
     {"id":"bridge","pos":[-120,-110,-480],"yaw":0.5,"size":[800.51,112.74,27.2],"scale":0.8,"tint":"#ff7050"},
     {"id":"kit:tree","pos":[6.27,-4.01,16.35],"yaw":0,"size":[7,10,7]},
@@ -140,6 +140,7 @@
     "blocks": [],
     "keepClear": [{"at":[0,0],"r":0.7},{"at":[1.4,-1.2],"r":0.7}],
     "paths": [],
+    "avoid": ["#weapon"],
     "marks": {"start":[0,0,0],"near":[1.4,0,-1.2]},
     "existing": [
      {"id":"bridge","pos":[-120,-110,-480],"size":[800.51,112.74,27.2],"yaw":0.5},

@@ -85,7 +85,7 @@
    "flags": {"tight":true,"sway":1.5,"fixedCam":true,"open":true},
    "wheel": [[0.2,0.92,0.37],[-0.2,0.92,0.37]],
    "ambience": "car",
-   "materials": {"asphalt":4800,"plain":41.5,"leather":7.9,"fabric":7.4},
+   "coverage": {"asphalt":4800,"plain":41.5,"leather":7.9,"fabric":7.4},
    "props": [],
    "solids": [
     {"box":[-0.85,0.2,-1.6,0.85,0.3,1.6],"mat":"plain","color":"#1c1c1e"},
@@ -140,6 +140,7 @@
     "blocks": [],
     "keepClear": [],
     "paths": [],
+    "avoid": ["#weapon"],
     "marks": {"start":[0,0,0],"seatA":[-0.4,0,0],"seatB":[0.4,0,0]},
     "existing": []
    }

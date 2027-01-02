@@ -1,10 +1,9 @@
 // Blender-built hero models and simplified scanned props.
 import * as THREE from './three.js';
 import { loadPack, loadTex } from './assets.js';
-import { U, LITE, NOISE, propMat } from './materials.js';
-import { SU, SURF_PARS, loadSurface, sLight, sRim } from './surface.js';
+import * as M from './seam/materials.js';
 
-export const MODELS = {}; export const CARDS = {}; export const PROP_MATS = {};
+export const MODELS = {}; export const CARDS = {};
 const SRGB = Float32Array.from({ length: 256 }, (_, i) => { const c = i / 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; });
 function undelta(a, n, k, signed) {
   const o = signed ? new Int16Array(n * k) : new Uint16Array(n * k);
@@ -48,58 +47,12 @@ function decodeProps(pk) {
   Object.assign(CARDS, pk.meta.cards);
 }
 
-// Vertex-coloured PBR with micro relief, scratches, grime and worn edges.
-export function heroMat({ baked = true, tint = '#ffffff', glow = 1, wear = 1, scale = 1 } = {}) {
-  const u = { uK: { value: new THREE.Vector4(glow, wear, scale, 0) }, uFlash: { value: new THREE.Vector4() }, uLoc: { value: new THREE.Vector3() } };
-  if (LITE.on) {
-    const m = new THREE.MeshLambertMaterial({ vertexColors: true, color: tint });
-    m.onBeforeCompile = sh => {
-      Object.assign(sh.uniforms, u, { uAmb: LITE.amb, uBake: U.uBake });
-      sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>\nattribute vec4 aMat; varying vec4 vMat; varying vec3 vBk; ${baked ? 'attribute vec3 aBake;' : ''}`).replace('#include <begin_vertex>', `#include <begin_vertex>\nvMat=aMat; vBk=${baked ? 'aBake' : 'vec3(0.0)'};`);
-      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec4 vMat; varying vec3 vBk; uniform vec3 uAmb, uLoc; uniform float uBake; uniform vec4 uK, uFlash;')
-        .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += diffuseColor.rgb*vMat.x*uK.x + uFlash.rgb*uFlash.a;')
-        .replace('#include <lights_fragment_maps>', '#include <lights_fragment_maps>\nirradiance += uAmb*3.0+vBk*uBake+uLoc;');
-    };
-    m.customProgramCacheKey = () => 'rc-herolite' + baked; m.userData.u = u; return m;
-  }
-  const m = new THREE.MeshStandardMaterial({ vertexColors: true, color: tint, roughness: 1, metalness: 1 });
-  m.onBeforeCompile = sh => {
-    Object.assign(sh.uniforms, u, SU, { uBake: U.uBake, uGlow: U.uGlow, uNoise: U.uNoise, uTime: U.uTime, uRim: U.uRim });
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>\nattribute vec4 aMat; varying vec4 vMat; varying vec3 vBk; varying vec3 vL; varying vec3 vLN; varying vec3 vHW; varying vec3 vHN; ${baked ? 'attribute vec3 aBake;' : ''}`)
-      .replace('#include <begin_vertex>', `#include <begin_vertex>\nvMat=aMat; vBk=${baked ? 'aBake' : 'vec3(0.0)'}; vL=position; vLN=normal; vHW=(modelMatrix*vec4(position,1.0)).xyz; vHN=normalize(mat3(modelMatrix)*normal);`);
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec4 vMat; varying vec3 vBk; varying vec3 vL; varying vec3 vLN; varying vec3 vHW; varying vec3 vHN; uniform vec3 uLoc; uniform float uBake, uGlow; uniform vec4 uK, uFlash; ${NOISE}${SURF_PARS}`)
-      .replace('#include <metalnessmap_fragment>', `float metalnessFactor = vMat.z; roughnessFactor = vMat.y; vec2 bump = vec2(0.0);
-        { vec2 q = sProj(vL, vLN)*uK.z; float close = 1.0-smoothstep(4.0,14.0,length(vViewPosition));
-          vec3 dm = texture2D(uDetail, q*1.3).rgb, sm = texture2D(uScratch, q*0.9).rgb;
-          float w = uK.y*(1.0-step(0.01,vMat.x)), gloss = 1.0-smoothstep(0.1,0.7,vMat.y);
-          diffuseColor.rgb *= mix(1.0, 0.86+0.28*dm.b, w*0.8);
-          roughnessFactor = clamp(roughnessFactor + ((dm.b-0.5)*0.25 + sm.g*0.25 + sm.r*0.3)*(0.4+gloss)*w, 0.04, 1.0);
-          bump = ((dm.rg*2.0-1.0)*(0.08+0.3*vMat.y) - sm.r*0.12)*w*close;
-          // foliage and soft organic forms skip the grime
-          float leafy = step(vMat.z, 0.01)*step(0.7, vMat.y)*smoothstep(0.0, 0.05, diffuseColor.g-diffuseColor.r);
-          sAge(vHW, normalize(vHN), 0.6*w*(1.0-leafy), 0.0, diffuseColor.rgb, roughnessFactor, metalnessFactor);
-          float wear = clamp(smoothstep(0.55, 0.8, vMat.w*0.75 + sm.b*0.35 + dm.b*0.25 - 0.1)*(0.25+uAge.x*0.7)*w*(1.0-leafy), 0.0, 1.0);
-          float hard = step(0.15, vMat.z);
-          diffuseColor.rgb = mix(diffuseColor.rgb, mix(diffuseColor.rgb*1.35+0.04, vec3(0.6,0.6,0.62), hard), wear*0.8);
-          roughnessFactor = mix(roughnessFactor, 0.3, wear*0.7); metalnessFactor = mix(metalnessFactor, 1.0, wear*hard);
-          leafyK = leafy; }`)
-      .replace('void main() {', 'float leafyK = 0.0;\nvoid main() {')
-      .replace('#include <normal_fragment_maps>', 'normal = normalize(normal + vec3(bump, 0.0));')
-      .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += diffuseColor.rgb*vMat.x*uK.x*uGlow + uFlash.rgb*uFlash.a;')
-      .replace('#include <lights_fragment_begin>', THREE.ShaderChunk.lights_fragment_begin.replace(/(getDirectionalLightInfo[\s\S]*?)RE_Direct\(/, '$1reflectedLight.directDiffuse += leafyK*directLight.color*diffuseColor.rgb*(0.1+0.3*pow(clamp(dot(-geometryViewDir, directLight.direction),0.0,1.0),3.0));\nRE_Direct('))
-      .replace('#include <lights_fragment_maps>', `#include <lights_fragment_maps>\nirradiance += vBk*uBake+uLoc; ${sLight('vHN')} radiance += (vBk*uBake+uLoc)*0.3*metalnessFactor;`)
-      .replace('#include <opaque_fragment>', sRim(0.5) + '\n#include <opaque_fragment>');
-  };
-  m.customProgramCacheKey = () => 'rc-hero' + baked; m.userData.u = u; return m;
-}
-
-let job, built;
+let job;
 export async function loadModels() {
-  const [a, n] = await (job ||= Promise.all([loadPack('models/hero.bin'), loadPack('models/props.bin'), loadTex('models/props.webp', { max: LITE.on ? 1024 : 4096 }), loadTex('models/props_n.webp', { srgb: false, max: LITE.on ? 512 : 2048 }), loadSurface()]).then(([h, p, a, n]) => {
+  const [a, n] = await (job ||= Promise.all([loadPack('models/hero.bin'), loadPack('models/props.bin'), loadTex('models/props.webp', { max: M.lite() ? 1024 : 4096 }), loadTex('models/props_n.webp', { srgb: false, max: M.lite() ? 512 : 2048 }), M.load()]).then(([h, p, a, n]) => {
     Object.assign(MODELS, decodeHero(h)); decodeProps(p); return [a, n];
   }).catch(e => { job = null; throw e; }));
-  if (built === LITE.on) return; built = LITE.on;
-  PROP_MATS.hero = heroMat(); PROP_MATS.prop = propMat(a, LITE.on ? null : n); PROP_MATS.propCut = propMat(a, LITE.on ? null : n, true);
+  M.bakeModels(a, n);
 }
 
 const geos = new Map();
@@ -121,9 +74,13 @@ export function geometry(name) {
 export function instance(name, o = {}) {
   const gs = geometry(name), grp = new THREE.Group(); if (!gs) return grp;
   for (const { g, key } of gs) {
-    const mat = o.mat || (key === 'hero' ? heroMat({ baked: false, ...o }) : PROP_MATS[key]);
+    const mat = o.mat || M.model(key, o);
     const m = new THREE.Mesh(g, mat); m.castShadow = o.shadow ?? true; m.receiveShadow = true; grp.add(m); grp.userData.mat = mat;
   }
   grp.userData.model = MODELS[name];
   return grp;
 }
+// The light falling on a movable instance, as linear rgb.
+export const lightModel = (o, c) => { M.light(o.userData.mat, c); return o; };
+// Frees what one instance owns.
+export const dropModel = o => M.drop(o.userData.mat);

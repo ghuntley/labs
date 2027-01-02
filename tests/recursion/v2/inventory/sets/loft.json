@@ -221,7 +221,7 @@
    "anchors": {},
    "flags": {},
    "ambience": "loft",
-   "materials": {
+   "coverage": {
     "concrete": 154.8,
     "cfloor": 154.8,
     "brick": 150.4,
@@ -319,6 +319,7 @@
      {"at":[-1.2,-1.4],"r":0.7}
     ],
     "paths": [{"points":[[-4.2,2.6],[-2.96,2.89],[-1.74,2.94],[-0.53,2.99],[0.41,2.22],[1.52,1.74],[2.71,1.54],[3.91,1.33]],"width":1}],
+    "avoid": ["#weapon"],
     "marks": {"start":[2,0,4.3],"stove":[-5.7,0,2],"frame":[1.5,0,1.2],"board":[5.8,0,1],"window":[-1,0,-3.9],"window2":[0.8,0,-3.9],"cook":[-4.2,0,2.6]},
     "existing": [
      {"id":"bigbend","pos":[-120,-18,-650],"size":[83.2,341.78,23.2],"yaw":0.3},
@@ -536,7 +537,7 @@
    "anchors": {},
    "flags": {},
    "ambience": "loft",
-   "materials": {
+   "coverage": {
     "concrete": 154.8,
     "cfloor": 154.8,
     "brick": 150.4,
@@ -647,6 +648,7 @@
       "width": 1
      }
     ],
+    "avoid": ["#weapon"],
     "marks": {"start":[2,0,4.3],"shelf":[5.8,0,1],"papers":[5.8,0,-3],"table":[-2.7,0,3.1],"host":[3.2,0,2.2]},
     "existing": [
      {"id":"bridge","pos":[100,-18,-400],"size":[800.51,112.74,27.2],"yaw":0.2},

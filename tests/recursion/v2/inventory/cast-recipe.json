@@ -18,8 +18,7 @@
      {"id":"trenchcoat","hex":"#5a4c40","fabric":"heavywool","opts":{"open":true}},
      {"id":"shirt_button","hex":"#8c96a0"},
      {"id":"trousers_suit","hex":"#2a2a2e"},
-     "shoes_oxford",
-     "holster"
+     "shoes_oxford"
     ],
     "hair": {"style":"receding","color":"#8a6c48","grey":0.45},
     "beard": "stubble",
@@ -96,7 +95,9 @@
       "hair": {"style":"shoulder_wavy","color":"copper"}
      },
      "tier": "support",
-     "tags": ["helena3"]
+     "tags": ["helena3"],
+     "minor": true,
+     "cover": {"top":"#8a4a7a","bottom":"#4a5c80"}
     },
     "helena4": {
      "age": 49,
@@ -252,7 +253,9 @@
       "items": [{"id":"sweater","hex":"#2a9898"},{"id":"jeans","hex":"#3a4a6a"},{"id":"shoes_sneaker","hex":"#d8d8d8"},"backpack"],
       "hair": {"style":"ponytail","color":"chestnut"}
      },
-     "tags": ["meg"]
+     "tags": ["meg"],
+     "minor": true,
+     "cover": {"top":"#2a9898","bottom":"#3a4a6a"}
     }
    }
   },
@@ -449,9 +452,10 @@
    "tags": ["dorothy"],
    "costumes": {
     "dorothy2": {
-     "age": 74,
+     "age": 65,
      "build": {"weight":-0.5},
-     "skin": {"wrinkles":0.8},
+     "skin": {"wrinkles":1,"weathering":0.5},
+     "face": {"jowls":0.5,"cheeks":-0.5},
      "attire": {
       "items": [{"id":"cardigan","hex":"#8a8aa0"},{"id":"blouse","hex":"#d8d4cc"},{"id":"trousers_suit","hex":"#6a6a78"},"shoes_flat"],
       "hair": {"style":"thinning_f","color":"silver"}

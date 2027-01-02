@@ -80,7 +80,7 @@
    "anchors": {},
    "flags": {"open":true},
    "ambience": "forest",
-   "materials": {"grass":1271.6,"hero":1042.3,"propCut":171.2,"planks":121.2,"concrete":89.8,"roof":76.8,"prop":44.2,"plain":37.5,"brick":9.8,"win":5.3},
+   "coverage": {"grass":1271.6,"hero":1042.3,"propCut":171.2,"planks":121.2,"concrete":89.8,"roof":76.8,"prop":44.2,"plain":37.5,"brick":9.8,"win":5.3},
    "props": [
     {"id":"pine","pos":[-15.7,-0.05,15.51],"yaw":1.638,"size":[5.17,12.08,5.2],"scale":1.04},
     {"id":"pine","pos":[-18.58,0.61,21.88],"yaw":4.521,"size":[5.21,12.19,5.25],"scale":1.05},
@@ -284,6 +284,7 @@
     "blocks": [],
     "keepClear": [{"at":[0,0],"r":0.7},{"at":[1.4,-1.2],"r":0.7}],
     "paths": [],
+    "avoid": ["#weapon"],
     "marks": {"start":[0,0,0],"near":[1.4,0,-1.2]},
     "existing": [
      {"id":"pine","pos":[-15.7,-0.05,15.51],"size":[5.17,12.08,5.2],"yaw":1.638},

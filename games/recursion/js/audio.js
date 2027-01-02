@@ -90,6 +90,8 @@ export class Sound {
     return 1;
   }
   get speaking() { return this.cur?.st === 'play'; }
+  // The line being spoken and how many seconds into it the voice is.
+  get voice() { const c = this.cur; return c?.st === 'play' ? { id: c.line.v, t: this.ctx.currentTime - c.t0 } : null; }
   get mouth() { const c = this.cur; return c?.st === 'play' ? mouthAt(c.env, this.ctx.currentTime - c.t0) : null; }
 
   update(dt, speed = 0, level = 0.6) {

@@ -62,7 +62,7 @@
    "anchors": {},
    "flags": {"open":true},
    "ambience": "moor",
-   "materials": {"grass":1519.1,"gravel":300,"siding":264.6,"concrete":145.6,"roof":137.3,"plain":78.2,"hero":74.1,"planks":36.7,"brick":10.9,"win":9.2},
+   "coverage": {"grass":1519.1,"gravel":300,"siding":264.6,"concrete":145.6,"roof":137.3,"plain":78.2,"hero":74.1,"planks":36.7,"brick":10.9,"win":9.2},
    "props": [
     {"id":"truck","pos":[1.5,0,-5],"yaw":3.142,"size":[2.01,1.78,5.22]},
     {"id":"kit:house","pos":[18,0,5],"yaw":-1.571,"size":[9,6,7],"mat":"siding","color":"#d8d0c0","floors":2,"lit":1},
@@ -101,6 +101,7 @@
     "blocks": [],
     "keepClear": [],
     "paths": [],
+    "avoid": ["#weapon"],
     "marks": {"start":[0,0,0]},
     "existing": [{"id":"truck","pos":[1.5,0,-5],"size":[2.01,1.78,5.22],"yaw":3.142}]
    }

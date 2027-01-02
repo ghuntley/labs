@@ -185,7 +185,7 @@
    "flags": {},
    "layers": ["echo"],
    "ambience": "room",
-   "materials": {"plaster":227.3,"parquet":121,"plain":42.1,"glass":40.3,"hero":39.9,"sign":22.8,"prop":21.1,"wood":8.1,"walnut":4.1},
+   "coverage": {"plaster":227.3,"parquet":121,"plain":42.1,"glass":40.3,"hero":39.9,"sign":22.8,"prop":21.1,"wood":8.1,"walnut":4.1},
    "props": [
     {"id":"dintable","pos":[0,0,-1],"yaw":0,"size":[1.27,0.65,1.27],"scale":0.85},
     {"id":"chair","pos":[-1.1,0,-1],"yaw":1.571,"size":[0.44,0.97,0.58]},
@@ -242,6 +242,7 @@
     "blocks": [{"at":[0,-1],"r":0.6},[-6,-2,-5.4,2],[5.4,-1,6,2],[-3.5,2.1,-1.5,2.9]],
     "keepClear": [{"at":[0.66,-1.96],"r":0.7},{"at":[2.5,-3.8],"r":0.7}],
     "paths": [],
+    "avoid": ["#weapon"],
     "marks": {"start":[1,0,3.6],"seatA":[-1.1,0,-1],"window":[2.5,0,-3.8]},
     "existing": [
      {"id":"dintable","pos":[0,0,-1],"size":[1.27,0.65,1.27],"yaw":0},
@@ -465,7 +466,7 @@
    "flags": {"night":true},
    "layers": ["echo"],
    "ambience": "room",
-   "materials": {"rock":217.7,"floorw":121,"plaster":121,"rstone":106.3,"plain":45.1,"glass":40.3,"hero":35.5,"prop":24.1,"sign":22.8,"wood":8.1,"walnut":4.1},
+   "coverage": {"rock":217.7,"floorw":121,"plaster":121,"rstone":106.3,"plain":45.1,"glass":40.3,"hero":35.5,"prop":24.1,"sign":22.8,"wood":8.1,"walnut":4.1},
    "props": [
     {"id":"kit:rtable","pos":[0,0,-1],"yaw":0,"size":[1.2,0.76,1.2],"color":"#3a2a20","top":0.76,"round":true},
     {"id":"bottle","pos":[0.1,0.76,-1.1],"yaw":0,"size":[0.08,0.3,0.07]},
@@ -561,6 +562,7 @@
       "width": 1
      }
     ],
+    "avoid": ["#weapon"],
     "marks": {"start":[1,0,3.6],"door":[3,0,4],"seatA":[-1.1,0,-1],"seatB":[1.1,0,-1],"fire":[-4.8,0,0],"shelf":[-4.8,0,3],"window":[2.5,0,-3.8]},
     "existing": [
      {"id":"kit:rtable","pos":[0,0,-1],"size":[1.2,0.76,1.2],"yaw":0,"top":0.76},
@@ -772,7 +774,7 @@
    "flags": {},
    "layers": ["echo"],
    "ambience": "room",
-   "materials": {"plaster":227.3,"parquet":121,"plain":45.1,"glass":40.3,"hero":35.5,"sign":22.8,"prop":21.1,"wood":8.1,"walnut":4.1},
+   "coverage": {"plaster":227.3,"parquet":121,"plain":45.1,"glass":40.3,"hero":35.5,"sign":22.8,"prop":21.1,"wood":8.1,"walnut":4.1},
    "props": [
     {"id":"kit:rtable","pos":[0,0,-1],"yaw":0,"size":[1.2,0.76,1.2],"color":"#3a2a20","top":0.76,"round":true},
     {"id":"bottle","pos":[0.1,0.76,-1.1],"yaw":0,"size":[0.08,0.3,0.07]},
@@ -841,6 +843,7 @@
      {"at":"table","r":0.7}
     ],
     "paths": [{"points":[[1,3.6],[0.64,2.4],[0.29,1.24],[1.52,1.04],[2.72,0.84],[3.88,0.45],[4.21,-0.72],[4.54,-1.89]],"width":1}],
+    "avoid": ["#weapon"],
     "marks": {"start":[1,0,3.6],"door":[3,0,4],"table":[0,0,0.3],"tv":[4.8,0,0.5],"clock":[4.8,0,-2.8]},
     "existing": [
      {"id":"kit:rtable","pos":[0,0,-1],"size":[1.2,0.76,1.2],"yaw":0,"top":0.76},
@@ -1013,7 +1016,7 @@
    "flags": {},
    "layers": ["echo"],
    "ambience": "room",
-   "materials": {"plaster":227.3,"parquet":121,"plain":45.1,"glass":40.3,"hero":35.5,"sign":22.8,"prop":21.1,"wood":8.1,"walnut":4.1},
+   "coverage": {"plaster":227.3,"parquet":121,"plain":45.1,"glass":40.3,"hero":35.5,"sign":22.8,"prop":21.1,"wood":8.1,"walnut":4.1},
    "props": [
     {"id":"bridge","pos":[30,-60,-330],"yaw":0.35,"size":[700.44,98.64,23.8],"scale":0.7},
     {"id":"kit:rtable","pos":[0,0,-1],"yaw":0,"size":[1.2,0.76,1.2],"color":"#3a2a20","top":0.76,"round":true},
@@ -1091,6 +1094,7 @@
       "width": 1
      }
     ],
+    "avoid": ["#weapon"],
     "marks": {"start":[1,0,3.6],"door":[3,0,4],"window":[2.5,0,-3.8],"tv":[4.8,0,0.5],"cam":[-2.5,0,-3.8]},
     "existing": [
      {"id":"bridge","pos":[30,-60,-330],"size":[700.44,98.64,23.8],"yaw":0.35},
@@ -1280,7 +1284,7 @@
    "flags": {"night":true},
    "layers": ["echo"],
    "ambience": "room",
-   "materials": {"plaster":227.3,"parquet":121,"plain":42.1,"glass":40.3,"hero":39.9,"sign":22.8,"prop":21.1,"wood":8.1,"walnut":4.1},
+   "coverage": {"plaster":227.3,"parquet":121,"plain":42.1,"glass":40.3,"hero":39.9,"sign":22.8,"prop":21.1,"wood":8.1,"walnut":4.1},
    "props": [
     {"id":"dintable","pos":[0,0,-1],"yaw":0,"size":[1.27,0.65,1.27],"scale":0.85},
     {"id":"chair","pos":[-1.1,0,-1],"yaw":1.571,"size":[0.44,0.97,0.58]},
@@ -1337,6 +1341,7 @@
     "blocks": [{"at":[0,-1],"r":0.6},[-6,-2,-5.4,2],[5.4,-1,6,2],[-3.5,2.1,-1.5,2.9]],
     "keepClear": [],
     "paths": [],
+    "avoid": ["#weapon"],
     "marks": {"start":[1,0,3.6],"seatA":[-1.1,0,-1],"seatB":[1.1,0,-1]},
     "existing": [
      {"id":"dintable","pos":[0,0,-1],"size":[1.27,0.65,1.27],"yaw":0},
@@ -1517,7 +1522,7 @@
    "flags": {},
    "layers": ["echo"],
    "ambience": "room",
-   "materials": {"plaster":227.3,"parquet":121,"plain":45.1,"glass":40.3,"hero":35.5,"sign":22.8,"prop":21.1,"wood":8.1,"walnut":4.1},
+   "coverage": {"plaster":227.3,"parquet":121,"plain":45.1,"glass":40.3,"hero":35.5,"sign":22.8,"prop":21.1,"wood":8.1,"walnut":4.1},
    "props": [
     {"id":"bridge","pos":[30,-60,-330],"yaw":0.35,"size":[700.44,98.64,23.8],"scale":0.7,"tint":"#806050"},
     {"id":"kit:rtable","pos":[0,0,-1],"yaw":0,"size":[1.2,0.76,1.2],"color":"#3a2a20","top":0.76,"round":true},
@@ -1580,6 +1585,7 @@
     "blocks": [{"at":[0,-1],"r":0.6},[-6,-2,-5.4,2],[5.4,-1,6,2],[-3.5,2.1,-1.5,2.9]],
     "keepClear": [{"at":[2.5,-3.8],"r":0.7}],
     "paths": [],
+    "avoid": ["#weapon"],
     "marks": {"start":[1,0,3.6],"window":[2.5,0,-3.8]},
     "existing": [
      {"id":"bridge","pos":[30,-60,-330],"size":[700.44,98.64,23.8],"yaw":0.35},
@@ -1750,7 +1756,7 @@
    "flags": {"night":true},
    "layers": ["echo"],
    "ambience": "room",
-   "materials": {"plaster":227.3,"parquet":121,"plain":45.1,"glass":40.3,"hero":35.5,"sign":22.8,"prop":21.1,"wood":8.1,"walnut":4.1},
+   "coverage": {"plaster":227.3,"parquet":121,"plain":45.1,"glass":40.3,"hero":35.5,"sign":22.8,"prop":21.1,"wood":8.1,"walnut":4.1},
    "props": [
     {"id":"bridge","pos":[30,-60,-330],"yaw":0.35,"size":[700.44,98.64,23.8],"scale":0.7},
     {"id":"kit:rtable","pos":[0,0,-1],"yaw":0,"size":[1.2,0.76,1.2],"color":"#3a2a20","top":0.76,"round":true},
@@ -1813,6 +1819,7 @@
     "blocks": [{"at":[0,-1],"r":0.6},[-6,-2,-5.4,2],[5.4,-1,6,2],[-3.5,2.1,-1.5,2.9]],
     "keepClear": [{"at":[1,3.6],"r":0.7},{"at":[1.8,1.6],"r":0.7},{"at":[3,4],"r":0.7}],
     "paths": [],
+    "avoid": ["#weapon"],
     "marks": {"start":[1,0,3.6],"door":[3,0,4],"near":[1.8,0,1.6]},
     "existing": [
      {"id":"bridge","pos":[30,-60,-330],"size":[700.44,98.64,23.8],"yaw":0.35},
@@ -1982,7 +1989,7 @@
    "flags": {"night":true},
    "layers": ["echo"],
    "ambience": "room",
-   "materials": {"plaster":227.3,"parquet":121,"plain":45.1,"glass":40.3,"hero":35.5,"sign":22.8,"prop":21.1,"wood":8.1,"walnut":4.1},
+   "coverage": {"plaster":227.3,"parquet":121,"plain":45.1,"glass":40.3,"hero":35.5,"sign":22.8,"prop":21.1,"wood":8.1,"walnut":4.1},
    "props": [
     {"id":"kit:rtable","pos":[0,0,-1],"yaw":0,"size":[1.2,0.76,1.2],"color":"#3a2a20","top":0.76,"round":true},
     {"id":"bottle","pos":[0.1,0.76,-1.1],"yaw":0,"size":[0.08,0.3,0.07]},
@@ -2041,6 +2048,7 @@
     "blocks": [{"at":[0,-1],"r":0.6},[-6,-2,-5.4,2],[5.4,-1,6,2],[-3.5,2.1,-1.5,2.9]],
     "keepClear": [{"at":[2.5,-3.8],"r":0.7},{"at":[3.2,-1.8],"r":0.7}],
     "paths": [],
+    "avoid": ["#weapon"],
     "marks": {"start":[1,0,3.6],"window":[2.5,0,-3.8],"visitor":[3.2,0,-1.8]},
     "existing": [
      {"id":"kit:rtable","pos":[0,0,-1],"size":[1.2,0.76,1.2],"yaw":0,"top":0.76},

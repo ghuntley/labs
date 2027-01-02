@@ -92,7 +92,7 @@
    "anchors": {},
    "flags": {"open":true},
    "ambience": "desert",
-   "materials": {
+   "coverage": {
     "desert": 2419,
     "prop": 249.1,
     "concrete": 159,
@@ -320,6 +320,7 @@
       "width": 1
      }
     ],
+    "avoid": ["#weapon"],
     "marks": {"start":[0,0,3],"seatA":[-0.9,0,0],"seatB":[0.9,0,0],"trail":[3,0,-14],"top":[-2,0,-30]},
     "existing": [
      {"id":"kit:rtable","pos":[0,0,0],"size":[1,0.74,1],"yaw":0,"top":0.74},

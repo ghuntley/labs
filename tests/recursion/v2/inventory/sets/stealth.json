@@ -334,7 +334,7 @@
    "anchors": {},
    "flags": {},
    "ambience": "lab",
-   "materials": {"polish":395.8,"ceiling":395.8,"concrete":365.2,"metal":190.7,"hero":100.5,"plain":68.1,"win":17.3,"glow":17.3,"sign":3.9},
+   "coverage": {"polish":395.8,"ceiling":395.8,"concrete":365.2,"metal":190.7,"hero":100.5,"plain":68.1,"win":17.3,"glow":17.3,"sign":3.9},
    "props": [
     {"id":"memchair","pos":[0,0,-31.5],"yaw":0,"size":[1.43,1.39,3.15]},
     {"id":"server","pos":[-3.7,0,-32],"yaw":1.571,"size":[0.65,2.1,1.02]},
@@ -407,6 +407,7 @@
     "blocks": [],
     "keepClear": [{"at":"goal","r":0.7}],
     "paths": [{"points":[[-8,-8.5],[8,-8.5]],"width":1.2},{"points":[[8,-20.5],[-8,-20.5]],"width":1.2}],
+    "avoid": ["#weapon"],
     "marks": {"start":[0,0,5],"goal":[0,0,-30]},
     "existing": [
      {"id":"memchair","pos":[0,0,-31.5],"size":[1.43,1.39,3.15],"yaw":0},

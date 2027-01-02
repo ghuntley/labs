@@ -52,7 +52,7 @@
    "anchors": {},
    "flags": {"hideP":true,"open":true},
    "ambience": "sea",
-   "materials": {"water":3402.8,"hero":74.5},
+   "coverage": {"water":3402.8,"hero":74.5},
    "props": [{"id":"heli","pos":[0,-1,0],"yaw":3.142,"size":[2.3,3.29,10.9]},{"id":"rotor","pos":[0,2.2,0.2],"yaw":0,"size":[11,0.2,11],"moving":true}],
    "solids": [],
    "signs": [],
@@ -83,6 +83,7 @@
     "blocks": [],
     "keepClear": [],
     "paths": [],
+    "avoid": ["#weapon"],
     "marks": {"start":[0,0,0]},
     "existing": [{"id":"heli","pos":[0,-1,0],"size":[2.3,3.29,10.9],"yaw":3.142}]
    }

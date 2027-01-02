@@ -1,6 +1,6 @@
 // Per-set canvas atlas for signs, screens, photographs and boards.
 import { canvasTex, freeCanvas } from './assets.js';
-import { signMat } from './materials.js';
+import { sign } from './seam/materials.js';
 import { rng } from '../../core/util.js';
 
 const SANS = '"Helvetica Neue", Arial, sans-serif';
@@ -12,7 +12,7 @@ export class Atlas {
     this.S = size; this.x = 0; this.y = 0; this.row = 0; this.r = rng(seed); this.cache = new Map();
     this.tex = canvasTex(size, size, (x) => { this.c = x; });
     this.tex.flipY = false; // top row first, like every other texture
-    this.mat = signMat(this.tex); this.addMat = signMat(this.tex, { add: true }); this.cutMat = signMat(this.tex, { cut: true });
+    this.mat = sign(this.tex); this.addMat = sign(this.tex, { add: true }); this.cutMat = sign(this.tex, { cut: true });
   }
   // returns uv [u0,v0,u1,v1]
   cell(key, w, h, draw) {

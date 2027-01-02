@@ -5,7 +5,6 @@
  "defaults": {
   "hud": false,
   "at": 0.5,
-  "settle": 2,
   "seed": 7
  },
  "shots": [
@@ -15,7 +14,7 @@
   {"id":"home","label":"San Jose house at dawn","tags":["interior","explore"],"scene":"2.house","opts":{"step":"explore","still":true,"place":[0.3,1.2,3.14]}},
   {"id":"office","label":"Basement lab under Stanford","tags":["interior","talk"],"scene":"2.lab","opts":{"line":"What if we gave"}},
   {"id":"cafe","label":"Brunch on the Hudson","tags":["exterior","talk","seated"],"scene":"3.cafe","opts":{"line":"I wonder what"}},
-  {"id":"echo","label":"Echo sight at the café","tags":["exterior","effect","explore"],"scene":"3.cafe","opts":{"step":"explore","still":true,"echo":true,"marks":true,"place":[-2.4,3.2,-2.6]},"expect":["desaturated"]},
+  {"id":"echo","label":"Echo sight at the café","tags":["exterior","effect","explore"],"scene":"3.cafe","opts":{"step":"explore","still":true,"echo":true,"marks":true,"place":[-2.4,3.2,-2.6]},"expect":["mono"]},
   {"id":"bar","label":"Isaac's bar","tags":["interior","talk","seated"],"scene":"3.isaacs","opts":{"line":"How spooked"}},
   {"id":"flat","label":"Apartment at four in the morning","tags":["interior","night"],"scene":"3.night","opts":{},"expect":["dark"]},
   {"id":"rig","label":"The rig deck","tags":["exterior","explore"],"scene":"4.deck","opts":{"step":"explore","still":true}},

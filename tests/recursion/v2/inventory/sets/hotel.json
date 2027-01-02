@@ -256,7 +256,7 @@
    "flags": {},
    "ambience": "hall",
    "landmarks": [{"id":"back bar","box":[6,0,-5.5,8.3,3.6,2.5]},{"id":"pigeonholes","box":[-2.2,1.2,-7.3,2.2,3,-7]}],
-   "materials": {"wood":484.8,"panels":330.5,"marble":242.4,"plain":66.2,"prop":52.1,"sign":47.9,"metal":8.3,"add":4,"hero":2.5,"leather":1.6,"glow":0.9},
+   "coverage": {"wood":484.8,"panels":330.5,"marble":242.4,"plain":66.2,"prop":52.1,"sign":47.9,"metal":8.3,"add":4,"hero":2.5,"leather":1.6,"glow":0.9},
    "props": [
     {"id":"kit:counter","pos":[3.9,0,-1.5],"yaw":0,"size":[0.8,1.08,7],"mat":"panels","color":"#e0c0a0","top":1.08},
     {"id":"kit:stool","pos":[2.9,0,-4.6],"yaw":0,"size":[0.4,0.7,0.4],"color":"#4a1410"},
@@ -344,6 +344,7 @@
      {"at":"napkin","r":0.7}
     ],
     "paths": [{"points":[[0,6],[0.59,4.9],[1.17,3.83],[1.74,2.76],[2.31,1.69],[2.68,0.5]],"width":1}],
+    "avoid": ["#weapon"],
     "marks": {
      "start": [0,0,6],
      "bar": [5,0,-1.5],

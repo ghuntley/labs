@@ -1,7 +1,7 @@
 // Static geometry builder. Collects triangles per material, bakes lamp light
 // into vertices and emits one mesh per material.
 import * as THREE from './three.js';
-import { MATS, getMat } from './materials.js';
+import { SURFACES as MATS, surface } from './seam/materials.js';
 
 const _c = new THREE.Color();
 export const col = c => { if (Array.isArray(c)) return c; _c.set(c); return [_c.r, _c.g, _c.b]; };
@@ -353,7 +353,7 @@ export class Geo {
     if (this.faces.length) this.outline();
     const baked = this.bake(lamps), group = new THREE.Group();
     const keys = [...this.bufs.keys()].filter(k => this.bufs.get(k).nv);
-    const mats = await Promise.all(keys.map(k => this.custom[k] || getMat(k)));
+    const mats = await Promise.all(keys.map(k => this.custom[k] || surface(k)));
     keys.forEach((k, j) => {
       const b = this.bufs.get(k), g = new THREE.BufferGeometry();
       g.setAttribute('position', new THREE.Float32BufferAttribute(b.p, 3));

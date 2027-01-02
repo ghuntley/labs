@@ -148,7 +148,7 @@
    "anchors": {},
    "flags": {},
    "ambience": "home",
-   "materials": {"plaster":156.1,"floorw":65.4,"plain":27.3,"sign":17.8,"hero":15.3,"wood":12.1,"prop":4.5,"fabric":2.8},
+   "coverage": {"plaster":156.1,"floorw":65.4,"plain":27.3,"sign":17.8,"hero":15.3,"wood":12.1,"prop":4.5,"fabric":2.8},
    "props": [
     {"id":"couch","pos":[-3.6,0,-0.2],"yaw":1.571,"size":[2.14,0.9,0.91],"tint":"#7080a0"},
     {"id":"kit:shelf","pos":[-2.8,0,-3.62],"yaw":0,"size":[2.4,2.2,0.35],"mat":"wood"},
@@ -190,6 +190,7 @@
     "blocks": [[-4,-1.5,-3.1,1.2],{"at":[1.5,-0.5],"r":0.4},[-4,-3.5,-1.5,-2.9]],
     "keepClear": [{"at":[0,-0.4],"r":0.7},{"at":[0.6,1.6],"r":0.7}],
     "paths": [],
+    "avoid": ["#weapon"],
     "marks": {"start":[0,0,1.8],"sofa":[-3.4,0,-0.2],"guest":[0.6,0,1.6],"host":[0,0,-0.4]},
     "existing": [
      {"id":"couch","pos":[-3.6,0,-0.2],"size":[2.14,0.9,0.91],"yaw":1.571},
@@ -324,7 +325,7 @@
    "anchors": {},
    "flags": {},
    "ambience": "home",
-   "materials": {"brick":90.7,"floorw":65.4,"plaster":65.4,"plain":27.1,"prop":18.5,"hero":18.1,"sign":17.8,"wood":12.1,"fabric":2.8},
+   "coverage": {"brick":90.7,"floorw":65.4,"plaster":65.4,"plain":27.1,"prop":18.5,"hero":18.1,"sign":17.8,"wood":12.1,"fabric":2.8},
    "props": [
     {"id":"couch","pos":[-3.6,0,-0.2],"yaw":1.571,"size":[2.14,0.9,0.91],"tint":"#c0a060"},
     {"id":"kit:shelf","pos":[-2.8,0,-3.62],"yaw":0,"size":[2.4,2.2,0.35],"mat":"wood"},
@@ -377,6 +378,7 @@
      {"at":"near","r":0.7}
     ],
     "paths": [{"points":[[0,1.8],[0.13,0.56],[0.26,-0.65],[0.39,-1.86],[1.63,-2.13],[2.44,-1.2],[2.41,0.02]],"width":1}],
+    "avoid": ["#weapon"],
     "marks": {"start":[0,0,1.8],"window":[0.5,0,-2.9],"floor":[2.6,0,1.8],"near":[1.6,0,1.2],"bike":[3.4,0,-2.4],"aside":[2.2,0,2.9]},
     "existing": [
      {"id":"couch","pos":[-3.6,0,-0.2],"size":[2.14,0.9,0.91],"yaw":1.571},
@@ -493,7 +495,7 @@
    "anchors": {},
    "flags": {},
    "ambience": "home",
-   "materials": {"plaster":156.1,"floorw":65.4,"plain":26.2,"sign":16.6,"hero":15.3,"wood":12.1,"prop":4.8,"fabric":2.8},
+   "coverage": {"plaster":156.1,"floorw":65.4,"plain":26.2,"sign":16.6,"hero":15.3,"wood":12.1,"prop":4.8,"fabric":2.8},
    "props": [
     {"id":"couch","pos":[-3.6,0,-0.2],"yaw":1.571,"size":[2.14,0.9,0.91],"tint":"#a08060"},
     {"id":"kit:shelf","pos":[-2.8,0,-3.62],"yaw":0,"size":[2.4,2.2,0.35],"mat":"wood"},
@@ -538,6 +540,7 @@
     "blocks": [[-4,-1.5,-3.1,1.2],{"at":[1.5,-0.5],"r":0.4},[-4,-3.5,-1.5,-2.9]],
     "keepClear": [{"at":[1.3,1.1],"r":0.7}],
     "paths": [],
+    "avoid": ["#weapon"],
     "marks": {"start":[0,0,1.8],"seatA":[0.7,0,-0.5],"seatB":[2.3,0,-0.5],"watch":[1.3,0,1.1]},
     "existing": [
      {"id":"couch","pos":[-3.6,0,-0.2],"size":[2.14,0.9,0.91],"yaw":1.571},

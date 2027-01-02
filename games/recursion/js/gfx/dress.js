@@ -1,7 +1,7 @@
 // The last pass over every set: contact shadows under whatever stands on the floor, decals of
 // wear and weather, small clutter, and the light each lamp throws back off the floor.
 import * as THREE from './three.js';
-import { MATS } from './materials.js';
+import { SURFACES as MATS } from './seam/materials.js';
 import { lamp, col } from './geo.js';
 import { rng, hashStr } from '../../core/util.js';
 import { blocked } from '../../core/nav.js';
