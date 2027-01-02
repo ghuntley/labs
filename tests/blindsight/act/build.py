@@ -9,10 +9,11 @@ and split into low and high byte planes. `mid` is the midpoint of the hip joints
 import os, re, sys
 import numpy as np
 from scipy.ndimage import gaussian_filter1d, uniform_filter1d
+from scipy.signal import find_peaks
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path[:0] = [HERE, os.path.join(HERE, '../art')]
-from motion import Clip, TRACKS, BI, PI, quats, mats, mix, yaw_of, ry, rot, mean_rot, norm
+from motion import Clip, TRACKS, quats, yaw_of, norm
 from pack import Pack
 import clips
 
@@ -67,7 +68,7 @@ def prepare(name, o):
         c, stride = cycle(c, o); meta['stride'] = round(float(stride), 3); loop = True
     else:
         loop = not once
-        if loop: c = window(c, o.get('len', 10 if kind != 'sit' else 8), name.startswith(('say', 'present', 'seethe', 'fret')))
+        if loop: c = window(c, o.get('len', 16 if name.startswith('say') else 10 if kind != 'sit' else 8), name.startswith(('say', 'seethe', 'fret')))
         face = o.get('face', 'mean' if loop else 'start')
         P = c.fk()
         if face == 'back':
@@ -99,9 +100,14 @@ def prepare(name, o):
     if kind == 'sit':
         P = c.fk(); meta['seat'] = round(float(c.mid[:, 1].mean() - 0.12), 3)
         meta['hands'] = [round(float(v), 3) for v in P[:, [9, 13]].mean((0, 1))]
-    if name.startswith('say') or name in ('argue', 'present', 'presentF'):
-        a = activity(c); step = max(1, int(round(c.fps / 2)))
-        meta['act'] = ''.join(str(int(min(9, a[i:i + step].mean() * 10))) for i in range(0, len(a), step))
+    if name.startswith('say') or name in ('argue', 'crouchSay', 'crouchSayF'):
+        # strokes: moments when a raised hand moves fastest
+        P = c.fk(); h = P[:, [9, 13]] - c.mid[:, None]
+        v = np.linalg.norm(np.gradient(h, axis=0), axis=2) * c.fps
+        up = np.clip((h[:, :, 1] - 0.02) / 0.2, 0, 1) + np.clip((h[:, :, 2] - 0.12) / 0.2, 0, 1) * 0.5
+        e = gaussian_filter1d((v * (0.3 + up)).max(1) + up.max(1) * 0.15, c.fps * 0.15, mode='wrap')
+        pk, _ = find_peaks(e, height=0.22, distance=int(c.fps * 0.8))
+        meta['strokes'] = [x for i in pk for x in (round(i / c.fps, 2), round(float(min(1.5, e[i])), 2), int(np.argmax(up[i] + v[i])))]
     # mean heading of the head, so the runtime can aim it
     f = c.W[:, 5] @ [0, 0, 1.]; m = norm(f.mean(0))
     meta['look'] = [round(float(np.arctan2(m[0], m[2])), 3), round(float(np.arcsin(np.clip(m[1], -1, 1))), 3)]

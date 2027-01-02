@@ -11,7 +11,7 @@ const BASE = {
 
 export const PEOPLE = {
   susan: { expr: 1.1, gesture: 0.85, lean: 0.03, tilt: 0.05, chin: 0.02, rest: 'warm', restK: 0.22, nod: 1.3, empathy: 1.3, side: 1,
-    idle: ['idle', 'idle2'], sit: ['sit', 'sit4'], say: { neutral: ['say', 'sayCalm', 'say2'], thinking: ['say', 'say2', 'sayCalm'] }, fidget: ['touch', 'look'] },
+    idle: ['idle', 'idle2'], sit: ['sit', 'sit4'], say: { neutral: ['say', 'sayCalm', 'say4'], thinking: ['say4', 'say5', 'sayCalm'], warm: ['sayCalm', 'sayCalm2'] }, fidget: ['touch', 'look'] },
   sascha: { expr: 1.15, lips: 1.1, gesture: 1.1, tempo: 1.15, lean: -0.07, chin: -0.1, tilt: -0.09, twist: 0.16, weight: 0.035, stance: 0.05, asym: 0.4, side: -1,
     rest: 'smug', restK: 0.4, hold: 'hips', nod: 0.5, empathy: 0.5, avert: 0.5, idle: ['idle3', 'seethe'], sit: ['sit2'], table: ['table2'], listen: ['listenAngry', 'listenCalm'],
     say: { neutral: ['sayCool', 'sayProud'], thinking: ['sayCool'], angry: ['sayAngry', 'sayAngry2'], disgust: ['sayCool', 'sayAngry'], amused: ['sayCool', 'sayExcited'] }, fidget: ['roll'] },
@@ -25,12 +25,12 @@ export const PEOPLE = {
 
   bates: { expr: 0.75, gesture: 0.45, tempo: 0.95, lean: -0.03, chin: 0.04, spread: 0.07, stance: 0.07, shrug: -0.02, avert: 0.4, blink: 0.7, saccade: 0.7, head: 0.7, asym: 0.2,
     rest: 'determined', restK: 0.25, hold: 'behind', prop: 'ball', nod: 0.7, empathy: 0.6, idle: ['still', 'idle'], sit: ['sit3', 'sit'], listen: ['listen'], walk: 'brisk',
-    say: { neutral: ['say', 'say2'], determined: ['say2', 'say'], angry: ['sayAngry'] }, fidget: ['roll'], sitFidget: [] },
+    say: { neutral: ['say', 'say4'], determined: ['say4', 'say5'], angry: ['sayAngry'] }, fidget: ['roll'], sitFidget: [] },
   dead: { expr: 0, gesture: 0, still: 1, blink: 0, avert: 0, saccade: 0, head: 0.1, breath: 0, rest: null, hold: null, prop: null, face: { eyeWideL: 0.3, eyeWideR: 0.3 } },
 
   ike: { expr: 1.25, lips: 1.1, gesture: 1.25, tempo: 1.2, lean: 0.12, chin: -0.06, tilt: 0.08, round: 0.1, shrug: 0.05, weight: -0.03, asym: 0.45, side: -1, tic: 1,
     blink: 1.4, saccade: 1.6, avert: 1.2, head: 1.3, rest: 'amused', restK: 0.25, nod: 1.3, idle: ['idle3', 'wait', 'idle2'], sit: ['sit2', 'sit4', 'sitFret'],
-    say: { neutral: ['say3', 'sayExcited', 'say2'], thinking: ['say3', 'say2'], amused: ['sayExcited', 'say3'], warm: ['say3', 'sayCalm'] },
+    say: { neutral: ['say3', 'sayExcited', 'say5'], thinking: ['say3', 'say5', 'sayExcited2'], amused: ['sayExcited', 'sayExcited2', 'say3'], warm: ['say3', 'sayCalm2'] },
     fidget: ['shake', 'scratch', 'touch', 'roll'], sitFidget: ['sitTouch', 'sitLook'] },
 
   sarasti: { expr: 0.55, lips: 0.9, gesture: 0, still: 1, tempo: 1, lean: 0.05, chin: 0.1, tilt: 0, spread: 0.04, blink: 0.15, avert: 0, saccade: 0.15, head: 0.5, breath: 0.3, snap: 1,
@@ -43,9 +43,9 @@ export const PEOPLE = {
     say: { neutral: ['say'], thinking: ['say'] } },
 
   chelsea: { expr: 1.2, gesture: 1, tempo: 1.05, tilt: 0.07, chin: -0.03, weight: 0.03, rest: 'warm', restK: 0.35, nod: 1.2, empathy: 1.4, asym: 0.2,
-    idle: ['idle3', 'idle'], sit: ['sit2'], say: { neutral: ['say3', 'sayCalm'], warm: ['sayCalm', 'say3'], amused: ['sayExcited', 'say3'] }, fidget: ['touch'] },
+    idle: ['idle3', 'idle'], sit: ['sit2'], say: { neutral: ['say3', 'sayCalm2'], warm: ['sayCalm', 'say3'], amused: ['sayExcited2', 'say3'] }, fidget: ['touch'] },
   pag: { expr: 1.1, gesture: 1, lean: 0.05, tilt: 0.05, weight: 0.02, rest: 'warm', restK: 0.3, nod: 1.3, empathy: 1.3, sit: ['sit2'],
-    say: { neutral: ['sayCalm', 'say2', 'say3'], amused: ['sayCool', 'say3'] } },
+    say: { neutral: ['sayCalm2', 'say5', 'say3'], amused: ['sayCool', 'say3'] } },
   jim: { expr: 0.6, gesture: 0.45, lean: -0.05, chin: -0.02, stance: 0.04, avert: 0.5, blink: 0.7, head: 0.7, rest: 'stern', restK: 0.25, hold: 'behind', nod: 0.6, empathy: 0.6,
     idle: ['still', 'idle'], listen: ['listen'], say: { neutral: ['say'], angry: ['argue', 'sayAngry'] }, fidget: [] },
   helen: { expr: 1, gesture: 0.8, lean: -0.05, chin: -0.08, tilt: 0.05, asym: 0.3, rest: 'smug', restK: 0.25, nod: 0.8, empathy: 0.6, idle: ['idle', 'idle3'],
@@ -76,9 +76,9 @@ export function persona(person, who, meta = {}) {
 
 // Gesture takes by mood.
 export const SAY = {
-  neutral: ['say', 'say2', 'sayCalm'], warm: ['sayCalm', 'say'], joy: ['sayExcited'], amused: ['say3', 'sayCool', 'sayCalm'], smug: ['sayProud', 'sayCool'], sly: ['sayCool', 'say'],
-  cold: ['say'], stern: ['say2', 'say'], angry: ['sayAngry', 'sayAngry2', 'argue'], afraid: ['sayNervous'], surprised: ['sayExcited', 'say2'], awe: ['sayCalm', 'say'],
-  sad: ['saySad', 'sayCalm'], grief: ['saySad', 'sayNervous'], pain: ['sayNervous', 'saySad'], tired: ['sayCalm', 'say'], disgust: ['sayCool', 'sayAngry'],
-  determined: ['say2', 'sayProud', 'say'], urgent: ['sayExcited', 'say3', 'sayAngry'], thinking: ['say', 'say2', 'say3'],
+  neutral: ['say', 'say2', 'say4', 'say5', 'sayCalm'], warm: ['sayCalm', 'sayCalm2', 'say4'], joy: ['sayExcited', 'sayExcited2'], amused: ['say3', 'sayCool', 'sayCalm2', 'say5'], smug: ['sayProud', 'sayCool'], sly: ['sayCool', 'say4'],
+  cold: ['say', 'say4'], stern: ['say2', 'say', 'say4'], angry: ['sayAngry', 'sayAngry2', 'argue'], afraid: ['sayNervous', 'say5'], surprised: ['say5', 'say3', 'sayExcited2'], awe: ['sayCalm2', 'say5'],
+  sad: ['saySad', 'sayCalm', 'sayCalm2'], grief: ['saySad', 'sayNervous'], pain: ['sayNervous', 'saySad'], tired: ['sayCalm', 'sayCalm2'], disgust: ['sayCool', 'sayAngry'],
+  determined: ['say2', 'sayProud', 'say5'], urgent: ['sayExcited', 'sayExcited2', 'say3', 'sayAngry'], thinking: ['say', 'say3', 'say4', 'say5'],
 };
 export const LISTEN = { angry: 'listenAngry', disgust: 'listenAngry', afraid: 'listenNervous', urgent: 'listenNervous', grief: 'listenNervous', warm: 'listenCalm', amused: 'listenCalm', joy: 'listenCalm' };

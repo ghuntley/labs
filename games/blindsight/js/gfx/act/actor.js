@@ -14,6 +14,7 @@ const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const v1 = V(), v2 = V(), v3 = V(), v4 = V(), v5 = V(), v6 = V(), q1 = new THREE.Quaternion(), m1 = new THREE.Matrix4();
 const F1 = new Frame(), F2 = new Frame(), F3 = new Frame();
 const SEAT_UP = mask((n, i) => (i === 0 || i >= 14 ? 0 : i === 1 ? 0.25 : i === 2 ? 0.6 : i < 6 ? 0.8 : 1));
+const SEAT_L = mask((n, i) => (i >= 10 && i < 14 ? 0.15 : SEAT_UP[i])), SEAT_R = mask((n, i) => (i >= 6 && i < 10 ? 0.15 : SEAT_UP[i]));
 const AIR_UP = mask((n, i) => (i >= 6 && i < 14 ? 1 : i >= 4 && i < 6 ? 0.6 : i === 3 ? 0.4 : 0));
 const nz = (t, s) => noise(t, s * 7.31, 11) * 2 - 1;
 const SIDES = [['L', 1, 0], ['R', -1, 1]];
@@ -55,7 +56,7 @@ export class Actor {
     this.feet = [0, 1].map(() => ({ p: V(), from: V(), to: V(), yaw: 0, fy: 0, ty: 0, u: 1, lock: false, w: 0, off: V() }));
     this.drop = 0; this.last = V(); this.lastYaw = 0; this.stress = 0; this.breath = this.r() * 6; this.table = undefined; this.seatW = 0;
     this.ticT = 2; this.tic = 0; this.ticDir = V(); this.busy = { t: 0, mode: 'hold', next: 2 + this.r() * 4, w: 0, n: 0 };
-    this.eye = V(); this.offset = V(); this.turnBy = 0; this.gazeAt = null; this.teeth = 0; this.who = null;
+    this.eye = V(); this.offset = V(); this.shiftTo = V(); this.recoil = 0; this.turnBy = 0; this.gazeAt = null; this.teeth = 0; this.who = null;
     this.st = {};
     if (this.P.prop === 'ball' && !this.suit && !o.ghost) this.ball = makeBall(body);
     if (this.P.prop === 'cigarette' && !this.suit && !o.ghost && !meta.props?.cigarette) {
@@ -93,7 +94,7 @@ export class Actor {
     this.speaking = !!L && t < L.end + 0.15 && t > -0.2;
     this.ltNow = t;
     if (!L) { if (this.line) { this.line = null; this.gHold = A.gestureHoldS; } this.speaking = !!s.talk && !S; }
-    if (this.speaking) this.moodT = A.exprHoldS;
+    if (this.speaking) { this.moodT = A.exprHoldS; this.spokeT = 3; } else this.spokeT = (this.spokeT || 0) - dt;
     // someone else's
     const HL = H && H.who !== 'n' ? sp.get(H) : null;
     if (HL && HL !== this.heard) {
@@ -131,11 +132,21 @@ export class Actor {
       this.who = who;
     }
     const P = this.P;
-    if (P.gesture > 0.05 && L.dur > 1.1 && (this.r() < 0.35 + P.gesture * 0.6 * (0.5 + L.e))) {
+    this.talkHand = this.r() < 0.65 ? 1 : 0; if (this.smokes || this.ball) this.talkHand = 0;
+    this.both = L.e > 0.6 && this.r() < 0.5;
+    if (P.gesture > 0.05 && L.dur > 0.9 && (this.r() < 0.5 + P.gesture * 0.6 * (0.5 + L.e))) {
       const list = P.say?.[L.mood] || (L.mood === 'neutral' || !SAY[L.mood] ? P.say?.neutral : null) || SAY[L.mood] || SAY.neutral;
-      let n = this.pick(list); if (n === this.gest?.n && list.length > 1) n = this.pick(list);
+      let n = this.pick(list); if (n === this.gest?.n && list.length > 1) n = this.pick(list.filter(x => x !== n)) || n;
       const c = this.clipFor(n);
-      if (c) this.gesture(c, n, this.lib.entry(c, clamp(L.e * P.gesture, 0.1, 1), this.r, Math.min(4, L.dur)), true, clamp(0.55 + P.gesture * 0.45, 0, 1) * (0.75 + 0.35 * L.e));
+      if (c) {
+        // land the stroke on the strongest early accent
+        let b = null; for (const q of L.cues) if (q.k === 'beat' && q.t > t + 0.25 && q.t < t + 2.2 && (!b || q.s > b.s)) b = q;
+        const lead = clamp(b ? b.t - t : 0.6, 0.35, 1.6);
+        const E = this.lib.entry(c, clamp(0.3 + L.e * P.gesture * 0.9, 0.3, 1.3), this.r, lead * P.tempo, this.lastStroke);
+        this.lastStroke = E.at; if (!this.smokes && !this.ball) this.talkHand = E.hand;
+        if (this.P.hold === 'hips') this.talkHand = 1;
+        this.gesture(c, n, E.t, true, clamp(0.6 + P.gesture * 0.45, 0, 1) * (0.85 + 0.25 * L.e));
+      }
     }
     // speakers often look away as they start
     if (P.avert > 0 && L.dur > 2 && this.r() < A.avertChance * P.avert * (L.mood === 'thinking' || L.flags.away ? 2 : 1)) this.avert(L.flags.away || L.mood === 'sad' || L.mood === 'grief' ? -1 : 1);
@@ -151,7 +162,7 @@ export class Actor {
   cue(c) {
     const P = this.P; this.face.cue(c, P);
     switch (c.k) {
-      case 'beat': this.beatTo = Math.max(this.beatTo, c.s * (0.5 + this.energy)); this.beatYaw = (this.r() - 0.5) * 1.2; break;
+      case 'beat': this.beatTo = Math.max(this.beatTo, c.s * (0.5 + this.energy)); this.beatYaw = (this.r() - 0.5) * 1.2; this.stroke = Math.max(this.stroke || 0, 0.5 + c.s * 0.6); this.strokeX = (this.r() - 0.3) * 0.12; this.strokeY = (this.r() - 0.5) * 0.08; break;
       case 'yes': case 'no': if (P.still < 1 && (c.s > 0.6 || this.r() < 0.4)) this.nods.push({ k: c.k, t: 0, s: c.s }); break;
       case 'shrug': this.shrug = 1; break;
       case 'ask': this.askT = 1.2; this.avT = 0; break;
@@ -170,7 +181,7 @@ export class Actor {
     const P = this.P, stress = this.stress > 0.45 && P.still < 0.5;
     if (this.force) return this.force;
     if (state === 'sit') {
-      if (this.table) return stress ? 'tableFret' : this.pick(P.table);
+      if (this.table && this.leans) return stress ? 'tableFret' : this.pick(P.table);
       if (stress) return this.stress > 0.8 && this.person === 'susan' && !this.speaking ? 'despair' : 'sitFret';
       return this.pick(P.sit);
     }
@@ -233,7 +244,9 @@ export class Actor {
     this.lastYaw = yaw;
 
     const state = this.resolve(s);
-    if (state === 'sit' && this.table === undefined) this.table = this.findTable(s);
+    if (state === 'sit' && this.table === undefined) { this.table = this.findTable(s); const T = this.table, S = this.S, sh = (s.seat ?? 0.46) + this.M.seat + (S.bind[K.uaL].y - S.bindMid.y);
+      const can = T && Math.hypot(T.d + 0.08 - 0.2 * S.k, sh - T.y) < S.arm * 0.92;
+      this.leans = !!can && (s.lean ?? (T.d < 0.42 || (this.r() < 0.7 && !this.suit))); }
     if (state !== 'sit') this.table = undefined;
     let changed = false;
     if (state !== this.state) {
@@ -296,6 +309,7 @@ export class Actor {
         let m = state === 'sit' ? SEAT_UP : air ? AIR_UP : UPPER;
         if (this.smokes && !air) m = this.leftOnly ||= mask((n, i) => (i >= 10 && i < 14 ? 0 : UPPER[i]));
         if (this.ball && this.busy.mode !== 'hold') m = this.leftOnly ||= mask((n, i) => (i >= 10 && i < 14 ? 0 : UPPER[i]));
+        if (state === 'sit' && G.talk && m === SEAT_UP) m = this.both ? SEAT_UP : this.talkHand ? SEAT_R : SEAT_L;
         T.blend(this.gfr, smooth(this.gw) * (state === 'sit' ? 0.85 : 1), m);
       } else if (!on) { this.gest = null; this.ginertia.reset(); }
     }
@@ -326,6 +340,7 @@ export class Actor {
     const r = this.b.root;
     const want = this.turnTo != null && !s.actor.path ? wrap(this.turnTo - s.actor.yaw) : 0;
     this.turnBy = this.b.init && this.turnBy !== undefined ? this.turnBy + wrap(want - this.turnBy) * (1 - Math.exp(-4 * (this.dt || 0))) : want;
+    if (this.b.init) this.offset.lerp(this.shiftTo, 1 - Math.exp(-5 * (this.dt || 0))); else this.offset.copy(this.shiftTo);
     r.position.set(s.actor.x + this.offset.x, s.actor.y + this.offset.y, s.actor.z + this.offset.z); r.rotation.y = s.actor.yaw + this.turnBy;
   }
 
@@ -378,8 +393,9 @@ export class Actor {
     if (sit) {
       const seat = (s.seat ?? 0.46) / scale;
       S.getMid(v1); const dy = seat + M.seat - v1.y;
-      S.wp[0].y += dy; S.wp[0].z -= A.seatBackM * k; S.fk();
-      for (const f of [footL, footR]) { f.z -= A.seatBackM * k; if (dy > 0) f.z -= Math.min(0.12, dy); }
+      const back = this.table && this.leans && this.table.d > 0.42 ? -0.06 : A.seatBackM * k;
+      S.wp[0].y += dy; S.wp[0].z -= back; S.fk();
+      for (const f of [footL, footR]) { f.z -= back; if (dy > 0) f.z -= Math.min(0.12, dy); }
     }
     if (state === 'lie' || state === 'dead' || state === 'seize') {
       const lift = state === 'lie' ? (s.seat || 0) / scale : 0;
@@ -400,7 +416,8 @@ export class Actor {
       const moodChin = { sad: 0.14, grief: 0.2, tired: 0.12, smug: -0.08, awe: -0.1, afraid: 0.04, cold: 0.04, angry: 0.06 }[this.mood] || 0;
       const moodShrug = { afraid: 0.08, urgent: 0.04, grief: 0.05, pain: 0.08, tired: -0.03 }[this.mood] || 0;
       const mk = this.moodK * Math.min(1, P.expr + 0.2) * (P.still >= 1 ? 0.2 : 1);
-      const leanT = moodLean * mk + st * 0.08 + (sit && this.speaking ? 0.05 * this.energy : 0);
+      const reachIn = sit && this.table && this.leans ? clamp((this.table.d - 0.3) * 1.1, 0, 0.3) : 0;
+      const leanT = moodLean * mk + st * 0.08 + (sit && this.speaking ? 0.05 * this.energy : 0) + reachIn;
       const lean = Q.lean + (snap ? this.lean.set(leanT) : this.lean.to(leanT, 2.5, dt));
       this.mchin = snap ? moodChin * mk : damp(this.mchin || 0, moodChin * mk, 3, dt);
       this.mshrug = snap ? moodShrug * mk : damp(this.mshrug || 0, moodShrug * mk + st * 0.06, 3, dt);
@@ -467,7 +484,8 @@ export class Actor {
     }
     if (state === 'lie' && this.clip[0] === '#') S.bend(K.chest2, -Math.sin(t * 1.2) * 0.012, 0, 0);
     if (state === 'huddle') { S.bend(K.chest, Math.sin(t * 1.8) * 0.03, 0, 0); S.bend(K.head, 0, nz(t * 0.7, this.ns) * 0.15, 0); }
-    if (state === 'pull') S.bend(K.chest, Math.sin(t * 3) * 0.03, 0, 0);
+    if (state === 'pull') { S.bend(K.spine, 0.08, 0, 0); S.bend(K.chest, 0.1 + Math.sin(t * 3) * 0.03, 0, 0); }
+    if (this.recoil > 0.01) { S.bend(K.chest, -0.1 * this.recoil, 0, 0); this.recoil = damp(this.recoil, 0, 3, dt); }
 
     // tics of the body
     if (P.tic && !limp) {
@@ -499,7 +517,7 @@ export class Actor {
     else if (s.lookAt) target = (s.lookWho === 'siri' && this.ctx.viewer?.(s)) || s.lookAt;
     else if (!limp && s.actor) target = this.ctx.idleGaze?.(this, s) || null;
     else if (s.holo) target = this.ctx.viewer?.(s) || null;
-    const fixed = limp || state === 'gawk' || state === 'point' || (this.shot && this.shot.c.k !== 'stand') || state === 'curl';
+    const fixed = limp || state === 'gawk' || state === 'point' || (this.shot && this.shot.c.k !== 'stand') || (state === 'curl' && !(this.spokeT > 0));
     let ty = 0, tp = 0, has = false;
     S.at(K.head, S.eyeOff.x, S.eyeOff.y, S.eyeOff.z, v1);
     if (target && !fixed) {
@@ -691,20 +709,24 @@ export class Actor {
     // resting hands when seated
     if (sit && free) {
       for (const [sd, g, i] of SIDES) {
-        const w = (1 - smooth(this.gw * 1.5)) * (1 - this.holdW);
+        const busy = this.gest?.talk && !this.both && i !== this.talkHand ? 0.15 : 1;
+        const w = (1 - smooth(this.gw * 1.5 * busy)) * (1 - this.holdW);
+        const hand = S.wp[K['hand' + sd]], T = this.table;
+        if (T && hand.z > T.d - 0.05 && hand.y < T.y + 0.03 && hand.y > T.y - 0.25) S.reach('arm' + sd, v1.set(hand.x, T.y + 0.04, hand.z), null, 1, true);
         if (w < 0.01) continue;
-        const hand = S.wp[K['hand' + sd]];
-        if (this.table) {
-          const T = this.table; // { y, d } in model space
-          v1.set(g * 0.17 * S.k, T.y + 0.012, Math.max(T.d + 0.1, Math.min(T.d + 0.22, hand.z)));
-          if (v1.distanceTo(S.wp[K['ua' + sd]]) < S.arm * 1.05) { rest(S, M, sd, v1, w, v2.set(0, 0, 1)); for (let j = 0; j < 5; j++) this.curl[i][j] = lerp(this.curl[i][j], 0.18 + j * 0.04, w); }
-        } else if (this.clip !== 'despair') {
+        let done = false;
+        if (T && this.leans) { // { y, d } in model space
+          v1.set(g * 0.16 * S.k, T.y + 0.012, clamp(hand.z, T.d + 0.07, T.d + 0.2));
+          if (v1.distanceTo(S.wp[K['ua' + sd]]) < S.arm + M.palm) { rest(S, M, sd, v1, w, v2.set(0, 0, 1)); for (let j = 0; j < 5; j++) this.curl[i][j] = lerp(this.curl[i][j], 0.18 + j * 0.04, w); done = true; }
+        }
+        if (!done && this.clip !== 'despair') {
           const L = S.limbs['leg' + sd]; v1.lerpVectors(S.wp[L.u], S.wp[L.l], 0.6);
-          if (hand.distanceTo(v1) < 0.3 * S.k) lap(S, M, sd, w * 0.85, clamp(v2.subVectors(hand, S.wp[L.u]).dot(v3.subVectors(S.wp[L.l], S.wp[L.u]).normalize()) / L.L1, 0.45, 0.85));
+          if (hand.distanceTo(v1) < (this.table ? 0.5 : 0.3) * S.k) lap(S, M, sd, w * 0.85, clamp(v2.subVectors(hand, S.wp[L.u]).dot(v3.subVectors(S.wp[L.l], S.wp[L.u]).normalize()) / L.L1, 0.45, 0.85));
         }
       }
     }
     if (this.hold && this.holdW > 0.01) HOLDS[this.hold]?.(S, M, smooth(this.holdW), o);
+    this.strokes(dt, state, free && this.move < 0.3, snap);
     if (state === 'point') { this.curl[1].set([0.7, 0, 1, 1, 1]); }
     if (state === 'huddle' || state === 'curl') hug(S, M, smooth(this.stateT * 2.5), o);
     if (state === 'pull' && this.ctx.reachFor) {
@@ -730,6 +752,34 @@ export class Actor {
     }
     if (P.tic && !limp) for (let i = 0; i < 2; i++) for (let j = 1; j < 5; j++) this.curl[i][j] += nz(t * 3 + j * 0.7, this.ns + i * 5 + j) * 0.12;
     for (let i = 0; i < 2; i++) for (let j = 0; j < 5; j++) this.curl[i][j] = clamp(this.curl[i][j], 0, 1);
+  }
+
+  // Small open-handed beats that carry the rhythm of speech where the capture is quiet, and whenever seated.
+  strokes(dt, state, free, snap) {
+    const S = this.S, M = this.M, P = this.P, sit = state === 'sit', k = S.k;
+    const on = free && this.speaking && P.gesture > 0.15 && !(this.hold && this.hold !== 'hips' && this.holdW > 0.5) && !(this.line?.flags.whisper);
+    const want = on ? clamp(P.gesture, 0, 1.2) * (sit ? 0.9 : 0.55) * (0.5 + this.energy * 0.7) : 0;
+    this.sw = snap ? want : damp(this.sw || 0, want, want > (this.sw || 0) ? 4 : 2.5, dt);
+    this.stroke = damp(this.stroke || 0, 0, 3.5, dt);
+    const hit = (this.hit ||= new Spring()).to(this.stroke, 8, dt);
+    this.sx = damp(this.sx || 0, this.strokeX || 0, 6, dt); this.syy = damp(this.syy || 0, this.strokeY || 0, 6, dt);
+    if (this.sw < 0.01) return;
+    for (const [sd, g, i] of SIDES) {
+      if (i !== this.talkHand && !(this.both && !(i === 1 && (this.smokes || this.ball)))) continue;
+      const L = S.limbs['arm' + sd];
+      // where the hand talks from
+      S.at(K.chest2, g * (0.17 + this.sx) * k, M.chestY - (sit ? 0.2 : 0.3) * k + (this.syy + hit * 0.07 - 0.03) * k, M.front + (0.2 + hit * 0.06) * k, v1);
+      if (sit && this.table) v1.y = Math.max(v1.y, this.table.y + 0.1 + hit * 0.06);
+      // yield to the capture when it already has the hand up
+      S.getMid(v4); const raised = sit ? 0 : smooth((S.wp[L.e].y - v4.y - 0.02) / 0.15);
+      const w = clamp(this.sw, 0, 1) * (1 - raised * 0.8);
+      const open = this.mood === 'angry' || this.mood === 'determined' || this.mood === 'urgent';
+      S.dir(K.chest2, g * (0.25 + this.sx * 3), 0.15 + hit * 0.3, 1, v2).normalize();
+      if (open) S.dir(K.chest2, -g * 0.8, -0.6, 0, v3); else S.dir(K.chest2, -g * 0.6, 0.8, 0.1, v3);
+      place(S, M, sd, v1, v2, v3.normalize(), v5.set(g * 0.5, -1, -0.4), w);
+      for (let j = 0; j < 5; j++) this.curl[i][j] = lerp(this.curl[i][j], open ? 0.45 + j * 0.05 : 0.12 + j * 0.05, w);
+      this.spread[i] = Math.max(this.spread[i], open ? 0 : 0.4 * w);
+    }
   }
 
   playBall(dt, s, state, free, snap) {

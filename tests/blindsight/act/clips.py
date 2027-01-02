@@ -25,7 +25,8 @@ pair('look', 'idle_look_around_01', once=True, face='start'); pair('scratch', 'i
 pair('touch', 'idle_touch_face_01', 'idle_touch_hair_01', once=True); pair('roll', 'idle_roll_head_01', once=True)
 pair('shake', 'idle_shake_arms_01', once=True); pair('cough', 'idle_cough_01', once=True)
 # talking
-pair('say', 'gestic_talk_neutral_01', len=14); pair('say2', 'gestic_talk_neutral_02', len=14); pair('say3', 'gestic_talk_neutral_03', len=14)
+pair('say', 'gestic_talk_neutral_01'); pair('say2', 'gestic_talk_neutral_02'); pair('say3', 'gestic_talk_neutral_03')
+pair('say4', 'gestic_talk_neutral_04'); pair('say5', 'gestic_talk_neutral_05'); pair('sayCalm2', 'gestic_talk_relaxed_02'); pair('sayExcited2', 'gestic_talk_excited_02')
 pair('sayCalm', 'gestic_talk_relaxed_01'); pair('sayCool', 'gestic_talk_cool'); pair('sayAngry', 'gestic_talk_angry_01', keep=.3)
 pair('sayAngry2', 'gestic_talk_angry_02', keep=.3); rb('saySadF', 'f_gestic_talk_sad_01'); pair('sayExcited', 'gestic_talk_excited_01')
 pair('sayNervous', 'gestic_talk_nervous_01'); pair('sayProud', 'gestic_talk_self_assured_01', 'gestic_talk_self-assured_01')

@@ -37,15 +37,16 @@ export class Library {
     for (let i = 0; i < 8; i++) out.curl[i] = c.curl[i0 * 8 + i] + (c.curl[i1 * 8 + i] - c.curl[i0 * 8 + i]) * w;
     return out;
   }
-  // A start time whose next seconds carry about the wanted liveliness (0..1).
-  entry(c, want, r, span = 2.5) {
-    if (!c.act) return r() * c.dur;
-    const n = c.act.length, k = Math.max(1, Math.round(span * 2)); let best = 0, bs = 1e9;
-    for (let i = 0; i < n; i++) {
-      let s = 0; for (let j = 0; j < k; j++) s += c.act.charCodeAt((i + j) % n) - 48;
-      const e = Math.abs(s / k / 7 - want) + r() * 0.35; if (e < bs) { bs = e; best = i; }
+  // A start time that lands one of the clip's strokes, of about the wanted strength, `lead` seconds from now.
+  entry(c, want, r, lead = 0.6, avoid = -1) {
+    const S = c.strokes; if (!S?.length) return { t: r() * c.dur, hand: 1 };
+    let best = 0, bs = 1e9;
+    for (let i = 0; i < S.length; i += 3) {
+      let more = 0; for (let j = 0; j < S.length; j += 3) { const d = (S[j] - S[i] + c.dur) % c.dur; if (d > 0 && d < 2.5) more++; }
+      const e = Math.abs(S[i + 1] - want) - Math.min(more, 2) * 0.12 + r() * 0.4 + (Math.abs(S[i] - avoid) < 2 ? 1 : 0);
+      if (e < bs) { bs = e; best = i; }
     }
-    return best * 0.5;
+    return { t: (S[best] - lead + c.dur) % c.dur, hand: S[best + 2], at: S[best] };
   }
 }
 

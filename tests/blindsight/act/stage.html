@@ -42,7 +42,7 @@ window.show = async (o) => {
     if (S || H) await A.speech.use((S || H).ch);
     const a = fig.actor; if (o.clip) a.force = o.clip; if (o.mood) a.face.force = o.mood; if (o.scene) a.scene = o.scene;
     if (o.as) { const { persona } = await import('/games/blindsight/js/gfx/act/persona.js'); a.P = persona(a.person, o.as, fig.meta); a.who = o.as; }
-    st = { pose: o.pose || 'idle', seat: o.seat, air: !!o.air, speed: o.speed || 0, composure: o.comp, asleep: o.pose === 'lie', table: o.table || null, id: o.who };
+    st = { pose: o.pose || 'idle', seat: o.seat, air: !!o.air, speed: o.speed || 0, composure: o.comp, asleep: o.pose === 'lie', table: o.table || null, lean: o.lean, id: o.who };
     if (o.look !== false) { const d = o.ld || 2, y = o.ly ?? 0; st.lookAt = new THREE.Vector3(Math.sin(y) * d, o.lh ?? (o.pose === 'sit' ? 1.25 : fig.eyeH), Math.cos(y) * d); st.lookWho = 'x'; }
     seat.visible = o.pose === 'sit'; seat.scale.y = o.seat || 0.46; seat.position.set(0, seat.scale.y / 2, -0.05);
     table.visible = !!o.table; if (o.table) table.position.set(0, o.table.y - 0.02, o.table.d + 0.35);
