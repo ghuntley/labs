@@ -140,7 +140,8 @@ export const procedural = {
 
     // ---- speech nods
     if (a.speaking || Math.abs(sp[NOD]) > 1e-3) {
-      const tgt = a.speaking ? (a.talk || 0) * 0.05 * (0.5 + (a.speaking.int ?? 0.6)) * Math.max(0.4, this.style.gesture) : 0;
+      // with the melody of a recording to follow, less of the raw loudness reaches the head
+      const tgt = a.speaking ? (a.talk || 0) * (this.face.track?.voiced ? 0.025 : 0.05) * (0.5 + (a.speaking.int ?? 0.6)) * Math.max(0.4, this.style.gesture) : 0;
       spring(sp, NOD, tgt, 0.08, dt);
       if (this.lod < 2) { qeuler(_q, 0, sp[NOD], noise(this.time * 0.9, this.seed) * sp[NOD] * 1.5, noise(this.time * 0.7, this.seed + 3) * sp[NOD]); qmul(P.q, HEAD * 4, P.q, HEAD * 4, _q, 0); sk.fk(P, HEAD, 6); }
     }
@@ -152,9 +153,10 @@ export const procedural = {
 
     // ---- aim or look
     const pin = this.nearHead(P);
+    const held = this.holdHead(dt, a, P);
     const aiming = this.aim(dt, a, P);
     this.look(dt, a, P, aiming);
-    if (pin && this.lookW > 0.01) this.pinHead(P, pin);
+    if (pin && (this.lookW > 0.01 || held)) this.pinHead(P, pin);
     if (this.actClip && this.layerW > 0.01 && !this.swaps(a)) this.reachOut(a, P);
     this.fitProps(dt, a, P);
     if (this.glassW > 0 || this.actClip?.name === 'glasses_on' || this.actClip?.name === 'glasses_off') this.fitGlasses(dt, a, P);
@@ -473,6 +475,7 @@ export const procedural = {
     const sk = this.sk, sp = this.sp;
     let tgt = T.lookAt && !aiming && !this.dead && this.lod < 3 ? this.lookTarget(dt, a) : null;
     let w = tgt ? P.c[CH.look] * (a.lookW ?? 1) : 0, yaw = 0, pitch = 0;
+    const who = tgt ? (a.lookAt ? (Array.isArray(a.lookAt) ? null : a.lookAt) : this.glance) : null;
     if (tgt && w > 0) {
       this.toModel(tgt[0], tgt[1], tgt[2], _v, 0);
       sk.point(_v2, 0, HEAD, 0, 0.08 * this.k, 0.05 * this.k);
@@ -490,18 +493,39 @@ export const procedural = {
         qrot(_v, 0, _q, 0, 0, 0, 1);
       } else { qrot(_v, 0, sk.wq, HEAD * 4, 0, 0, 1); qirot(_v, 0, sk.wq, UCHEST * 4, _v[0], _v[1], _v[2]); }
       const hy = Math.atan2(_v[0], _v[2]), hp = Math.asin(clamp(_v[1], -1, 1));
-      yaw = clamp(yaw, -T.lookYawMaxRad, T.lookYawMaxRad) - hy; pitch = clamp(pitch, -T.lookPitchMaxRad, T.lookPitchMaxRad) - hp;
+      yaw = clamp(yaw, -T.lookYawMaxRad, T.lookYawMaxRad); pitch = clamp(pitch, -T.lookPitchMaxRad, T.lookPitchMaxRad);
+      const eyes = T.gaze && this.lod < 2 && !!(this.fig.bones.eyeL || this.fig.bones.eyeR);
+      const H = this.steadyHead(dt, hy, hp);
+      sp[LOOK_Y] += H[8]; sp[LOOK_P] += H[9]; sp[EYE_Y] += H[8]; sp[EYE_P] += H[9];
+      const by = H[0] + H[6] * H[5], bp = H[1] + H[7] * H[5];
+      // a glance of one's own stays modest in a framed shot; the eyes make up the rest
+      if (!a.lookAt && this.inShot(a)) { yaw = this.shotTurn(yaw, by); pitch = bp + clamp(pitch - bp, -T.shotGlanceRad * 0.6, T.shotGlanceRad * 0.6); }
+      // the head stops a little short and leaves the rest to the eyes
+      if (eyes) {
+        const R = this.face.rig?.range, sh = T.gazeEyeShare * (who ? 1 : 0.6);
+        yaw -= clamp(yaw * sh, -T.gazeEyeShareMaxRad, T.gazeEyeShareMaxRad);
+        pitch -= clamp(pitch * T.gazeEyePitchShare, -(R ? R.down : 0.2) * 0.7, (R ? R.up : 0.1) * 0.7);
+      }
+      yaw -= H[0]; pitch -= H[1];
       // listening nods and a lowered chin ride on the gaze
       if (T.bearing && !this.addOn && this.lod < 2) {
         pitch -= (this.nodNow || 0) + sp[MOOD_H] * 0.5;
-        if (this.pf) { pitch += this.pf.ap - this.pf.nod; yaw += this.pf.ay; }
+        if (this.pf) { const f = eyes ? T.avertHead : 1; pitch += this.pf.ap * f - this.pf.nod; yaw += this.pf.ay * f + (this.pf.turn || 0); }
+      }
+      // the head sets off a moment after the eyes
+      if (eyes && !this.fresh) {
+        const G = this.gz, key = who || 'point';
+        if (G && (key !== G.key || Math.abs(yaw - G.ly) + Math.abs(pitch - G.lp) > 0.25)) { if (G.key && this.lookW > 0.5 && Math.abs(yaw - sp[LOOK_Y]) + Math.abs(pitch - sp[LOOK_P]) > 0.15) { G.wait = T.headLagSec; G.wy = sp[LOOK_Y]; G.wp = sp[LOOK_P]; } G.key = key; }
+        if (G) { G.ly = yaw; G.lp = pitch; }
+        if (G && G.wait > 0) { G.wait -= dt; yaw = G.wy; pitch = G.wp; }
       }
       if (this.fresh) { sp[LOOK_Y] = yaw; sp[LOOK_P] = pitch; sp[EYE_Y] = yaw; sp[EYE_P] = pitch; }
-      if (Math.abs(yaw - sp[EYE_Y]) > 0.5) this.face.blink();
+      if (!eyes && Math.abs(yaw - sp[EYE_Y]) > 0.5) this.face.blink();
     }
+    this.gazeOn(tgt, w, who);
     const r = dt / T.lookFadeSec;
     this.lookW = this.fresh ? w : this.lookW + clamp(w - this.lookW, -r, r);
-    if (!tgt || w <= 0) { yaw = sp[LOOK_Y]; pitch = sp[LOOK_P]; }
+    if (!tgt || w <= 0) { yaw = sp[LOOK_Y]; pitch = sp[LOOK_P]; if (this.steady) { const H = this.steady; if (this.lookW <= 0) { sp[LOOK_Y] += H[2]; sp[LOOK_P] += H[3]; sp[EYE_Y] += H[2]; sp[EYE_P] += H[3]; yaw = sp[LOOK_Y]; pitch = sp[LOOK_P]; H[2] = H[3] = H[4] = 0; } } if (this.gz) this.gz.key = null; }
     spring(sp, LOOK_Y, yaw, T.lookHalflifeSec, dt); spring(sp, LOOK_P, pitch, T.lookHalflifeSec, dt);
     spring(sp, EYE_Y, yaw, T.eyeHalflifeSec, dt); spring(sp, EYE_P, pitch, T.eyeHalflifeSec, dt);
     const W = smooth(this.lookW);
@@ -509,7 +533,8 @@ export const procedural = {
     const lead = clamp(-this.lag * 0.7, -0.8, 0.8) * (1 - W);
     if (Math.abs(lead) > 1e-3) { twist(sk, P, UCHEST, lead * 0.3, 0, 0); twist(sk, P, HEAD, lead * 0.7, 0, 0, 6); }
     if (W > 0.001) {
-      const y = sp[LOOK_Y] * W, p = sp[LOOK_P] * W;
+      const H = this.steady;
+      const y = (sp[LOOK_Y] + (H ? H[2] : 0)) * W, p = (sp[LOOK_P] + (H ? H[3] : 0)) * W;
       const upright = !this.cur?.m.noik && !/^lie/.test(this.baseName);
       const busy = /type|operate|eat|drive|bound|carry|phone|offer|hands_head/.test(this.cur?.name || '') || (this.layerW > 0.3 && this.actMode !== 'full');
       const s = upright ? T.lookSpine * (this.gun && this.aiming ? 0 : busy ? 0.3 : 1) : 0, n = T.lookNeck, h = 1 - s - n;
@@ -523,6 +548,7 @@ export const procedural = {
       if (s > 0) { part(CHEST, s * 0.5, 14); part(UCHEST, s * 0.5, 14); }
       part(NECK, n, 6); part(HEAD, h, 6);
     }
+    if (T.gaze) return;
     // eyes lead the head, plus small saccades
     this.sacT = (this.sacT || 0) - dt;
     if (this.sacT <= 0) { this.sacT = 0.4 + this.rand() * 2.2; const r2 = W > 0.5 ? 0.04 : 0.18; this.sacY = (this.rand() - 0.5) * 2 * r2; this.sacP = (this.rand() - 0.5) * r2; }
@@ -767,7 +793,7 @@ export const procedural = {
     if (bones[0]) bones[0].position.set(P.p[0], P.p[1], P.p[2]);
     this.seatProps();
     const fb = this.fig.bones;
-    if (fb.eyeL || fb.eyeR) { qeuler(_q, 0, -this.eyeP, this.eyeY, 0); fb.eyeL?.quaternion.set(_q[0], _q[1], _q[2], _q[3]); fb.eyeR?.quaternion.set(_q[0], _q[1], _q[2], _q[3]); }
+    if (!this.gaze(dt, a) && (fb.eyeL || fb.eyeR)) { qeuler(_q, 0, -this.eyeP, this.eyeY, 0); fb.eyeL?.quaternion.set(_q[0], _q[1], _q[2], _q[3]); fb.eyeR?.quaternion.set(_q[0], _q[1], _q[2], _q[3]); }
     // world-space eye point for others to look at
     this.sk.point(_v, 0, HEAD, 0, this.eyeAt[0], this.eyeAt[1]);
     this.toWorld(_v[0], _v[1], _v[2], (this.eyeW ||= [0, 0, 0]), 0);
@@ -794,7 +820,7 @@ export const procedural = {
       // nor does a line carry on from a body that has hit the floor
       if (T.bearing) this.faceLife(dt, a);
       this.face.hush = a.alive === false && (this.actClip ? !!this.actClip.m.thud && this.actT > this.actClip.m.thud : this.posture === 'down');
-      if (P.c[CH.mouth] > 0.01 && !a.speaking) { const t = a.talk; this.mouthProxy ||= {}; this.face.update(dt, Object.assign(this.mouthProxy, { face: a.face, faceW: a.faceW, alive: a.alive, talk: Math.max(t || 0, P.c[CH.mouth]), speaking: null, fx: a.fx }), this.fig, ex, ew, this.fresh); }
+      if (P.c[CH.mouth] > 0.01 && !a.speaking) { const t = a.talk; this.mouthProxy ||= {}; this.face.update(dt, Object.assign(this.mouthProxy, { face: a.face, faceW: a.faceW, alive: a.alive, talk: Math.max(t || 0, P.c[CH.mouth]), speaking: null, fx: a.fx, clipMouth: true }), this.fig, ex, ew, this.fresh); }
       else this.face.update(dt, a, this.fig, ex, ew, this.fresh);
     }
   },

@@ -1,6 +1,6 @@
 # anim
 
-Animation library and runtime animator. `createAnim(R)` loads `assets/anim/*.mxa`; `bind(fig, actor)` returns `{update(dt, actor, ctx), reset(), dispose()}`.
+Animation library and runtime animator. `createAnim(R)` loads `assets/anim/*.mxa` and `lips.mxl`; `bind(fig, actor)` returns `{update(dt, actor, ctx), reset(), dispose()}`.
 
 ## What the animator reads from an actor
 
@@ -14,13 +14,13 @@ Animation library and runtime animator. `createAnim(R)` loads `assets/anim/*.mxa
 | `aim` | `{yaw, pitch, w}` in world yaw with pitch positive up, or `{to:[x,y,z], w}`. `{yaw, pitch, rel:true}` is relative to the actor. Works seated, kneeling and lying. |
 | `ik` | `{handL, handR, footL, footR}`: world `[x,y,z]` or `{pos, w}`. Hands bring the palm to the point and glide when a target jumps. |
 | `hands`, `held` | Finger poses. Held guns select the matching stance; props select a grip and carry pose. |
-| `face`, `faceW`, `talk`, `speaking` | Blended expressions, blinking, lip flap. `speaking.viseme` overrides the guessed mouth shape. Speaking actors gesture automatically. |
+| `face`, `faceW`, `talk`, `speaking` | Blended expressions, blinking and lip sync (see Faces below). Speaking actors gesture automatically. |
 | `ragdoll` | `{impulse:[x,y,z], t, point?, power?, blend?, w?, free?}`. Impulse is m/s. Clearing it blends back to animation. Deaths on stairs and slopes settle with physics. |
 | `flinch` | `{dir, k, seq}` adds a physical flinch. Drops in `hp` flinch automatically. |
 | `fx.cracks` | A standing actor holding this effect is drawn into a held, trembling pose: arms flung wide, chest forward, head a little back. See below. |
 | `baseSpeed` | Playback rate of the base loop. `climb` and `shimmy` pace themselves to movement. |
 
-`actor.data` switches: `seat` (seat or bed height in metres), `style` (overrides fields in `style.js`), `gestures: false`, `glance: false`, `stance: false` (no automatic fight stance), `ragdoll: false` (no death physics), `phone: true|false`, `shift: false` (no automatic posture transitions), `vary: false` (no crowd variants), `fidget: false`, `listen: false` (no listening performance), `avert: false` (no glances away while speaking), `sway: false` (no shifts of weight), `steps: false` (no captured starts and stops).
+`actor.data` switches: `seat` (seat or bed height in metres), `style` (overrides fields in `style.js`), `gestures: false`, `glance: false`, `stance: false` (no automatic fight stance), `ragdoll: false` (no death physics), `phone: true|false`, `shift: false` (no automatic posture transitions), `vary: false` (no crowd variants), `fidget: false`, `listen: false` (no listening performance), `avert: false` (no glances away while speaking), `sway: false` (no shifts of weight), `steps: false` (no captured starts and stops), `roam: true` (lets the head wander freely even in a framed shot).
 
 ## Automatic adaptation
 
@@ -29,8 +29,7 @@ Animation library and runtime animator. `createAnim(R)` loads `assets/anim/*.mxa
 - **Setting off and pulling up.** Actors walking or running a path take their first steps from captured starts, paced by the ground covered, and brake into captured stops timed to end where the path does. A sudden stop takes the last steps of one. Diagonal movement turns the hips onto the path instead of mixing two directions. Each character, and each extra, has a walk of their own (`walk` and `jog` in `style.js`).
 - **Posture changes.** Switching `base` directly between standing and `kneel`, `sit`, `down` or `sit_floor` plays the move between them, unless the camera cut at the same moment.
 - **Life.** Each actor plays ambient loops at a slightly different pace. Extras (`civilian`, `cop`, `guard`, `soldier` and the like) get varied sitting, dancing and corpse poses, and diners eat out of step. Idle and seated actors fidget now and then. `face` carries into the posture, and listeners lean in and nod.
-- **Conversation.** Each line gets one of several captured takes for its emotion, posture and character, and consecutive lines differ. The take is started and paced so that its gestures land on the stressed words of the text, and head, chest and hands beat with those words. Speakers sometimes glance away and return for the end of the line. Listeners nearby take on a listening manner that fits the mood, hold it through pauses, and now and then answer with a nod or a shake of the head. Standing actors shift their weight from leg to leg.
-- **Faces over time.** The expression a line brings builds, bursts or fades through it, peaks on stressed words and lingers briefly afterwards. Listeners' faces answer. Figures with the richer face channels (`cast.faceChannels`) also get finer expressions, brow emphasis, one-sided brows and asymmetry.
+- **Conversation.** Each line gets one of several captured takes for its emotion, posture and character, and consecutive lines differ. The take is started and paced so that its gestures land on the stressed words, heard in the recording or guessed from the text, and head, chest and hands beat with those words. The head also follows the pitch of the voice and the chest draws breath between phrases. Speakers sometimes glance away as a phrase begins and return for the end of the line. Listeners nearby take on a listening manner that fits the mood, hold it through pauses, and now and then answer with a nod or a shake of the head. Standing actors shift their weight from leg to leg.
 - **Staying seated.** An actor in `fixed` mode who is seated and then given `offer_hands`, `phone_talk`, `smoke`, `struggle`, `hands_head`, `arms_crossed`, `talk` or similar stays in the seat.
 - **Phones and drinks.** Holding a `cellphone` while speaking, or after `phone_answer`, raises it to the ear. A `handset` is always at the ear, with its mouthpiece by the mouth. `drink` brings the rim of a `glass_drink`, `mug` or `bottle` to the lips and tips it. `glasses_on` and `glasses_off` pinch the corners of the frame, and a held `glasses` prop sits between the hands on the way.
 - **Partners.** `handshake`, `embrace`, `kiss` and `give`/`take` find the nearest partner within 1.9 m and close small gaps. `embrace` wraps the arms around the partner's back. When one partner sits or kneels, `give`/`take` and `handshake` meet at a point both can reach, and whoever stands steps in. `take` or `give` alone reaches for a `lookAt` point within 1.2 m. `kiss` facing someone lying down becomes `kiss_over` and closes the last few centimetres. One-armed gestures use the left hand when only it holds something.
@@ -42,6 +41,15 @@ Animation library and runtime animator. `createAnim(R)` loads `assets/anim/*.mxa
 - **Airborne cartwheel.** `cartwheel` played with `root: false` on an actor in `fixed` mode, outside combat's own moves, is airborne. Timing and travel stay the script's. The player faces the nearest foe; others turn away from a nearby wall.
 - **Frozen walkers.** An actor in `fixed` mode with base `walk`, `jog`, `run` or `sprint` who stays put is posed mid-stride.
 - **Running stumbles.** `stumble` on an actor sent running along a path plays on the upper body.
+
+## Faces
+
+- **Lip sync** (`lips.js`). Every recorded line has its phonemes timed against the audio in `assets/anim/lips.mxl`. The mouth at each moment blends the sounds around it: lips round ahead of "oo" and "w", keep the shape of the neighbouring vowels through "k" and "t" while the jaw rises, and always meet for "m", "b" and "p". Diphthongs glide, stressed vowels open wider, and sighs, laughs and gasps in a recording move the mouth too. Emotion and intensity scale how widely someone speaks. Lines without a recording are sounded out from their spelling. If the voice starts late the lips follow it; `speaking.clock` (seconds into the recording) is used when the audio system provides it.
+- **Expression** (`express.js`, `face.js`). Each emotion has its own manner: a held set of brow, lid and cheek actions and several ways of marking a stressed word, varied from one word to the next. Brows follow the pitch, rise for yes-or-no questions and lower for "why" questions. Expressions that hold the jaw open give way while words are formed. Sudden feelings arrive fast and overshoot; sad ones arrive slowly. Feeling builds, bursts or fades through a line and lingers afterwards. Listeners react a moment after the speaker's stresses, and faces at rest near the camera press their lips or shift a brow now and then. Figures without the richer channels (`cast.faceChannels`) get the same through small amounts of the standard expressions.
+- **Eyes** (`gaze.js`). Gaze holds a point in the world while the head moves and travels in saccades that last longer the further they go. On a face it moves between the eyes and the mouth. The eyes lead and the head follows 50 ms later, stopping a little short so the eyes carry the rest. Both eyes converge on near targets. An attending head stays steady and nearly level over the motion of the clip underneath.
+- **Blinks** close fast and open slowly, come at uneven intervals, more often while speaking or afraid, and accompany wide shifts of gaze and the starts of phrases.
+- **Framed shots.** In a cutscene or any hand-placed camera, the turns a body makes by itself stay modest: idle and listening heads keep within about 14° of the facing they were given, glances toward a speaker turn the head at most about 17° and never past a three-quarter view, and glances away are mostly in the eyes and go toward the camera side. An explicit `lookAt` is not limited.
+- **Figure hooks** (`facerig.js`). A figure may offer `setLips({A, E, I, O, U, M, F, L, S, C, jaw} | null)` for mixed mouth shapes shown without easing, `setGaze(yaw, pitch, vergence)` or `setGaze(null)` for exact eye angles in radians without added darts, and `gazeRange = {side, up, down}`. Cast figures that lack them are driven through their face state; other figures get the leading viseme through `setMouth`.
 
 ## In combat
 
@@ -138,7 +146,7 @@ Origins are on the floor; offsets are in the actor's frame.
 ## Runtime extras
 
 `V.anim.tuning` (live values and switches, see `tuning.js`), `V.anim.onStep = (actor, side, pos, speed) => …`, `V.anim.sample(clip, t)`, `V.anim.list()`.
-Weapon models may set `userData.gripL` for the support hand. Switches in `tuning.js` include `contact`, `autoPair`, `variety`, `easeTurns`, `autoShift`, `bearing`, `fitProps`, `liftComp`, `touch`, `trueSpeed`, `strain`, `aerial`, `stressSync`, `listening`, `faceLife`, `transitions` and `sectors`. `tremorRad: 0` stills the tremor.
+Weapon models may set `userData.gripL` for the support hand. Switches in `tuning.js` include `contact`, `autoPair`, `variety`, `easeTurns`, `autoShift`, `bearing`, `fitProps`, `liftComp`, `touch`, `trueSpeed`, `strain`, `aerial`, `stressSync`, `listening`, `faceLife`, `lipSync`, `gaze`, `holdFrame`, `transitions` and `sectors`. `tremorRad: 0` stills the tremor.
 
 Rebuild with `tests/the-matrix/anim/` (see its README).
 

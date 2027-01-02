@@ -18,6 +18,9 @@ import { strain } from './strain.js';
 import { touch } from './touch.js';
 import { acting } from './act.js';
 import { gaiting } from './gait.js';
+import { gazing } from './gaze.js';
+import { expressing } from './express.js';
+import { voiceLine, lineClock } from './lips.js';
 
 const _q = new Float64Array(4);
 const SPINES = [SPINE, CHEST, UCHEST];
@@ -144,10 +147,11 @@ export class Animator {
     this.acc_dt = 0; this.due = (this.seed % 4) / 4; this.face.reset(); this.talkHold = 0; this.stanceHold = 0; this.recoil = 0;
     this.whirl = this.whirl0 = this.whirlTo = 0; this.snapT = 0; this.lead = this.leadTo = this.sync = 0; this.carry = null; this.fallFrom = 0; this.prevClip = null; this.rawV = this.rawH = 0; this.overT = 0; this.halt = 0; this.paced = this.posed = false; this.paceV = 0; this.rdt = 0; this.clock = undefined; this.strainW = 0; this.strainOn = false; this.glassW = 0;
     this.pf = null; this.heard = this.hearClip = this.lisClip = this.reply = this.line = null; this.lisW = this.hearHold = 0; this.upRate = 1;
-    this.tr = null; this.handT = 0; this.sector = 0; this.began = this.ended = false; this.haltV0 = 0;
+    this.gz = null; this.heldW = this.levelW = 0; this.steady = null; this.tr = null; this.handT = 0; this.sector = 0; this.began = this.ended = false; this.haltV0 = 0;
   }
   dispose() {
     this.disposed = true; if (this.lib.live.get(this.actor) === this) this.lib.live.delete(this.actor);
+    this.face.rig?.release(); this.face.rig = null;
     this.unseatProps(); this.ragdoll = this.vic = this.link = this.partner = this.holder = this.holdP = this.glance = this.blow = this.ctx = this.touchS = this.heard = this.reply = this.pf = this.tr = null;
   }
 
@@ -186,6 +190,8 @@ export class Animator {
     else { this.rp = a.pos || [0, 0, 0]; qeuler(this.rootQ, 0, a.pitch || 0, a.yaw || 0, a.roll || 0); }
     this.rootInv[0] = -this.rootQ[0]; this.rootInv[1] = -this.rootQ[1]; this.rootInv[2] = -this.rootQ[2]; this.rootInv[3] = this.rootQ[3];
     this.time += dt;
+    if (a.speaking && voiceLine(this.lib, a.speaking, ctx.g)) lineClock(a.speaking, dt);
+    else if (ctx.g?.line && this.lod === 0) voiceLine(this.lib, ctx.g.line, ctx.g);
     this.sense(dt, a);
     this.evaluate(dt, a);
     this.procedural(dt, a, ctx);
@@ -713,4 +719,4 @@ export class Animator {
 
   talkFor(L, baseName) { return this.chooseTalk(L, baseName); }
 }
-Object.assign(Animator.prototype, procedural, context, props, fight, react, strain, touch, acting, gaiting);
+Object.assign(Animator.prototype, procedural, context, props, fight, react, strain, touch, acting, gaiting, gazing, expressing);

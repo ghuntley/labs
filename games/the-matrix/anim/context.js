@@ -58,6 +58,7 @@ const FIDGETS = {
   sf: ['fid_sit_look_f', 'fid_sit_face_f', 'fid_sit_think_f', 'fid_sit_hair_f', 'fid_sit_head_f'],
   // quieter ones for reserved characters and for anyone in a conversation
   qm: ['fid_look', 'fid_look2', 'fid_breath'], qf: ['fid_look_f', 'fid_look_f2', 'fid_breath_f'], qsm: ['fid_sit_look', 'fid_sit_think'], qsf: ['fid_sit_look_f', 'fid_sit_think_f'],
+  hm: ['fid_breath'], hf: ['fid_breath_f'],
 };
 
 export const context = {
@@ -75,6 +76,8 @@ export const context = {
     const seated = /^sit(_[2-5]|_f[2-5]?|_nervous)?$/.test(baseName);
     if (!seated && baseName !== this.style.idle) return null;
     if (a.held && (a.held.handR || a.held.handL)) return null;
+    // in a framed shot nobody looks about by themselves
+    if (!a.lookAt && this.inShot(a)) return seated ? null : FIDGETS['h' + g];
     const quiet = this.style.fidget < 0.6 || !!a.lookAt || !!this.ctx.g?.line;
     return FIDGETS[(quiet ? 'q' : '') + (seated ? 's' : '') + g];
   },

@@ -1,11 +1,11 @@
 // Performance in conversation, mixed into Animator: which take of a line's gestures to use, landing
 // gestures on stressed words, listening, glances away, shifts of weight and feeling that moves through a face.
-import { EMOTION_FACE } from '../core/vocab.js';
 import { clamp, damp, smooth, qaxis, qmul, qeuler, qrot, wobble } from './math.js';
 import { CH, Pose, HIPS, SPINE, CHEST, UCHEST, NECK, HEAD } from './skeleton.js';
 import { MASKS, additive, layer } from './blend.js';
 import { EMO_TALK } from './style.js';
 import { TUNE as T } from './tuning.js';
+import { voiced, phraseAt, pitchAt } from './lips.js';
 
 const _q = new Float64Array(4), _v = new Float64Array(3);
 const WEAK = new Set('a an the of to in on at is it and or but for as be by we i you he she they me my your his her its our that this with from was are am do so if have has had been will would there their them then than just'.split(' '));
@@ -14,7 +14,14 @@ const STRESS = new WeakMap();
 
 // Where the stressed words of a line fall: { list: [{t, k}], starts, ask, cry }, times in seconds.
 export function stresses(L) {
-  let r = STRESS.get(L); if (r) return r;
+  let r = STRESS.get(L); const V = voiced(L);
+  if (r && (r.heard || !V)) return r;
+  if (V) {
+    // heard in the recording itself
+    const text = String(L.text || ''), k = 1 / V.rate;
+    STRESS.set(L, r = { heard: true, list: V.tr.beats.map(b => ({ t: b.t * k, k: b.k })), starts: V.tr.phrases.map(p => p.a * k), ask: /\?\s*["'”’)]?$/.test(text), cry: /!\s*["'”’)]?$/.test(text) });
+    return r;
+  }
   const text = String(L.text || ''), n = Math.max(1, text.length), dur = Math.max(0.3, (L.dur || 1) - 0.2), out = [], starts = [0], words = [];
   const re = /[A-Za-z']+/g; let m;
   while ((m = re.exec(text))) words.push({ w: m[0], i: m.index });
@@ -38,20 +45,6 @@ export function stresses(L) {
   return r;
 }
 
-// Richer expressions for each emotion, used when the figure has them: [expression, share].
-const SHADE = {
-  urgent: ['shout', 0.35], shouting: ['shout', 0.7], furious: ['shout', 0.4], desperate: ['strain', 0.5], confused: ['doubt', 0.8], sarcastic: ['contempt', 0.5],
-  smug: ['contempt', 0.4], cold: ['contempt', 0.35], anxious: ['worry', 0.8], pleading: ['worry', 0.6], afraid: ['worry', 0.3], weary: ['tired', 0.8],
-  amused: ['laugh', 0.3], joking: ['laugh', 0.25], determined: ['resolve', 0.7], commanding: ['resolve', 0.5], pained: ['wince', 0.6], tender: ['relief', 0.4],
-};
-// How feeling moves through a line: [at the start, at its height, at the end].
-const ARC = { rise: [0.7, 1.08, 1], burst: [1.15, 0.9, 0.7], fall: [1, 0.85, 0.75], even: [0.85, 1, 0.9] };
-const ARC_OF = { angry: 'rise', furious: 'rise', desperate: 'rise', triumphant: 'rise', awed: 'rise', pleading: 'rise', determined: 'rise', amused: 'rise', joking: 'rise',
-  surprised: 'burst', confused: 'burst', shouting: 'burst', panicked: 'burst', disgusted: 'burst', weary: 'fall', sad: 'fall', pained: 'fall' };
-// How a listener's face answers what is said.
-const ECHO = { amused: ['smile', 0.35], joking: ['smile', 0.4], warm: ['smile', 0.3], tender: ['smile', 0.25], sad: ['sad', 0.3], grieving: ['sad', 0.4], surprised: ['surprise', 0.3],
-  angry: ['focus', 0.4], furious: ['fear', 0.3], menacing: ['fear', 0.25], panicked: ['fear', 0.3], awed: ['awe', 0.25], triumphant: ['smile', 0.35], confused: ['focus', 0.3],
-  sarcastic: ['smirk', 0.25], urgent: ['focus', 0.35], desperate: ['sad', 0.25], pained: ['sad', 0.3], commanding: ['focus', 0.3] };
 const AVERT = { sad: 1.6, grieving: 1.8, anxious: 1.6, afraid: 1.3, confused: 1.6, weary: 1.3, pleading: 0.7, angry: 0.5, furious: 0.3, menacing: 0.3, commanding: 0.4, determined: 0.6, cold: 0.4 };
 const LISTEN = { angry: 'angry', nervous: 'nervous', sad: 'sad', intense: 'intense', calm: 'calm', sure: 'sure', cool: 'calm' };
 const AGREE = /^(warm|tender|amused|joking|calm|neutral|reverent|awed|determined|triumphant|commanding|sad)$/;
@@ -218,7 +211,8 @@ export const acting = {
     const L = a.speaking && !dead ? a.speaking : null, k = clamp(this.style.gesture, 0.25, 1.2), d = a.data;
     const roam = d?.glance !== false && d?.avert !== false && T.avertChance > 0;
     if (L && L !== S.line) {
-      S.line = L; S.i = 0; S.st = stresses(L);
+      S.line = L; S.i = 0; S.st = stresses(L); S.ph = 0;
+      while (S.ph < S.st.starts.length && S.st.starts[S.ph] <= (L.t || 0) + 0.25) S.ph++;
       while (S.i < S.st.list.length && S.st.list[S.i].t < (L.t || 0) - 0.1) S.i++;
       S.tiltTo = (this.rand() - 0.5) * 2 * T.speechTiltRad * k;
       if (this.rand() < 0.5) this.face.blink();
@@ -228,10 +222,18 @@ export const acting = {
       if (this.rand() < 0.3) S.shiftT = Math.min(S.shiftT, 0.2);
     } else if (!L && S.line) { S.line = null; S.tiltTo = 0; S.awayT = 0; }
     if (L) {
+      if (!S.st.heard && voiced(L)) S.st = stresses(L);
       const list = S.st.list; let hit = 0;
       while (S.i < list.length && list[S.i].t <= (L.t || 0) + 0.08) { hit = list[S.i].k; S.i++; }
       if (hit) { S.sp[1] += hit * 22 * (0.55 + (L.int ?? 0.6) * 0.7); if (this.rand() < 0.35) S.tiltTo = (this.rand() - 0.5) * 2 * T.speechTiltRad * k; }
-      if (roam && S.awayT <= 0 && L.dur - L.t > 1.4 && this.rand() < dt * 0.1 * (AVERT[L.emo] ?? 1) * (this.style.gaze ?? 1)) this.avert(L);
+      // and again where a new phrase begins
+      const st = S.st.starts; let fresh = false;
+      while (S.ph < st.length && st[S.ph] <= (L.t || 0) + 0.25) { if (S.ph > 0) fresh = true; S.ph++; }
+      if (fresh) {
+        const odds = (AVERT[L.emo] ?? 1) * (this.style.gaze ?? 1);
+        if (roam && S.awayT <= 0 && L.dur - L.t > 1.2 && this.rand() < T.avertChance * 0.8 * odds) this.avert(L);
+        if (this.rand() < 0.55) this.face.blink();
+      } else if (roam && S.awayT <= 0 && L.dur - L.t > 1.4 && this.rand() < dt * 0.06 * (AVERT[L.emo] ?? 1) * (this.style.gaze ?? 1)) this.avert(L);
       S.arc = clamp((L.t || 0) / Math.max(0.5, L.dur || 1), 0, 1);
     }
     // emphasis: a quick push that settles
@@ -241,14 +243,33 @@ export const acting = {
     S.ay = damp(S.ay, S.wy * on, 8, dt); S.ap = damp(S.ap, S.wp * on, 8, dt);
     S.tilt = damp(S.tilt, S.tiltTo, 3, dt);
 
+    // the head follows the melody of the voice: up as pitch rises and before a phrase, down as a statement closes
+    const V = L && !this.link && !this.partner && !this.shifted && !/chok|struggl|held|grab|bound/.test(this.baseName || '') && voiced(L); let lift = 0, sway = 0, draw = 0;
+    if (V) {
+      const tr = V.tr, t = V.t + 0.08, ph = phraseAt(tr, t);
+      if (ph) {
+        const u = clamp((t - ph.a) / Math.max(0.4, ph.b - ph.a), 0, 1), inside = smooth((t - ph.a + 0.3) / 0.3) * smooth((ph.b + 0.5 - t) / 0.5);
+        lift = clamp(pitchAt(tr, t) / 5, -1, 1) * 0.6 + (0.4 - 0.8 * u) * (ph.ask && !ph.wh ? -0.6 : 1) * inside;
+        const n = tr.phrases.indexOf(ph);
+        sway = ((n + this.seed) & 1 ? 1 : -1) * inside * (0.5 + 0.5 * Math.sin(u * Math.PI));
+        // breath drawn in the pause before a phrase
+        const nx = t > ph.b ? tr.phrases[n + 1] : n > 0 ? ph : null;
+        if (nx) draw = t < nx.a ? smooth((t - nx.a + 0.4) / 0.4) : 1 - smooth((t - nx.a) / 0.8);
+      }
+    }
+    const hk = k * (L ? 0.6 + (L.int ?? 0.6) * 0.6 : 1);
+    S.lift = damp(S.lift || 0, lift * hk, 7, dt); S.sway = damp(S.sway || 0, sway * hk, 3, dt); S.draw = damp(S.draw || 0, draw, 8, dt);
+
     const free = !dead && this.actW < 0.5 && !this.strainOn && !this.gun && !this.aiming && d?.gestures !== false && (this.posture === 'stand' || this.posture === 'sit');
     S.beat = damp(S.beat, free ? S.emph * k : 0, 30, dt);
-    const e = S.beat, tilt = free ? S.tilt : 0;
-    S.nod = e * T.stressNodRad;
-    if (Math.abs(e) < 0.01 && Math.abs(tilt) < 0.002) return;
+    S.free = damp(S.free ?? (free ? 1 : 0), free ? 1 : 0, 6, dt);
+    const e = S.beat, tilt = free ? S.tilt : 0, mel = T.speechHeadRad * S.free;
+    S.nod = e * T.stressNodRad - S.lift * mel;
+    S.turn = S.sway * mel * 1.2;
+    if (Math.abs(e) < 0.01 && Math.abs(tilt) < 0.002 && Math.abs(S.nod) + Math.abs(S.turn) + S.draw * S.free * 0.02 < 0.002) return;
     const sk = this.sk;
-    qaxis(_q, 0, 1, 0, 0, e * T.stressLeanRad); qmul(P.q, CHEST * 4, P.q, CHEST * 4, _q, 0);
-    qeuler(_q, 0, S.nod, 0, tilt); qmul(P.q, HEAD * 4, P.q, HEAD * 4, _q, 0);
+    qaxis(_q, 0, 1, 0, 0, e * T.stressLeanRad - S.draw * S.free * T.speechBreathRad); qmul(P.q, CHEST * 4, P.q, CHEST * 4, _q, 0);
+    qeuler(_q, 0, S.nod, S.turn, tilt + S.turn * 0.6); qmul(P.q, HEAD * 4, P.q, HEAD * 4, _q, 0);
     sk.fk(P, CHEST, 14);
     // the hands beat down with the word
     if (this.upW > 0.2 && this.upClip === this.talkClip && Math.abs(e) > 0.02 && this.layerW < 0.3 && !hasIK(a)) {
@@ -264,9 +285,13 @@ export const acting = {
   },
   avert(L) {
     const S = this.pf, low = /sad|griev|anxious|afraid|weary|plead/.test(L.emo || '');
+    const shot = this.inShot(this.actor || {}), k = T.avertRad * (shot ? T.shotAvert : 1);
+    let side = this.rand() < 0.5 ? -1 : 1;
+    // in a framed shot the glance goes toward the open side of the face
+    if (shot) { const c = this.camSide(); if (Math.abs(c) > 0.15 && Math.abs(c) < 2) side = Math.sign(c); }
     S.awayT = 0.5 + this.rand() * 0.8;
-    S.wy = (this.rand() < 0.5 ? -1 : 1) * T.avertRad * (0.6 + this.rand() * 0.6);
-    S.wp = low ? -T.avertRad * 0.8 : (this.rand() - 0.4) * T.avertRad * 0.6;
+    S.wy = side * k * (0.6 + this.rand() * 0.6);
+    S.wp = low ? -k * 0.8 : (this.rand() - 0.4) * k * 0.6;
   },
   // Weight moving from one leg to the other while standing about. Returns true when the hips moved.
   weightShift(dt, a, P) {
@@ -289,62 +314,5 @@ export const acting = {
     qaxis(_q, 0, 0, 0, 1, r * 0.5); qmul(P.q, NECK * 4, P.q, NECK * 4, _q, 0);
     this.sk.fk(P);
     return true;
-  },
-
-  // Feeling that moves through a line. Fills this.face.perf.
-  faceLife(dt, a) {
-    const F = this.face, S = this.pf, fig = this.fig;
-    if (F.rich === undefined) F.rich = !!(fig.faceChannels || (fig.face && typeof fig.face.lean === 'number'));
-    const L = a.speaking && !this.dead && !a.speaking.bark ? a.speaking : null;
-    const H = !L && this.lisW > 0.1 ? this.ctx.g?.line : null;
-    if (!F.perf && !L && !H) return;
-    const O = (F.perf ||= { gain: 1, x: {}, on: false, echo: null, echoW: 0, shade: null, shadeW: 0, of: null, linger: null, lingerW: 0, lingerT: 0 });
-    const X = O.x; for (const k in X) X[k] = 0;
-    O.shade = null; O.echo = null; O.on = false;
-    if (!S || this.dead || !T.faceLife || this.lod > 0) { O.gain = 1; O.linger = null; return; }
-    const k = clamp(0.4 + this.style.gesture * 0.6, 0.4, 1.1), rich = F.rich, side = this.seed & 1 ? 'L' : 'R';
-    // slow channels move in steps, so a face at rest costs nothing
-    const q = v => Math.round(v * 20) / 20;
-    if (L) {
-      // feeling gathers, bursts or fades through the line and peaks on its stresses
-      const u = S.line === L ? S.arc : 0, A = ARC[ARC_OF[L.emo] || 'even'];
-      const arc = u < 0.55 ? A[0] + (A[1] - A[0]) * smooth(u / 0.55) : A[1] + (A[2] - A[1]) * smooth((u - 0.55) / 0.45);
-      O.gain = damp(O.gain, arc + Math.max(0, S.emph) * 0.1, 10, dt);
-      O.of = a.face;
-      const own = !L.face && EMOTION_FACE[L.emo] === a.face;
-      const sh = rich && own && SHADE[L.emo];
-      if (sh) { O.shade = sh[0]; O.shadeW = sh[1]; }
-      if (own && a.face !== 'neutral') { O.linger = a.face; O.lingerW = (a.faceW ?? 1) * 0.45; O.lingerT = T.faceLingerSec; }
-      if (rich) {
-        const int = L.int ?? 0.6;
-        X.emphasis = clamp(S.emph, 0, 1) * k * (0.5 + int * 0.6);
-        if (S.st?.ask) X.browUp = q(smooth((u - 0.6) / 0.3) * 0.35 * k);
-        if (S.awayT > 0) { X.squint = 0.15; X.browInner = 0.2; }
-        if (/sarcastic|smug|confused/.test(L.emo || '')) X['browOuter' + side] = q(0.4 * k * smooth(u / 0.4));
-        if (/angry|furious|menacing/.test(L.emo || '')) X['sneer' + side] = q(0.25 * int * smooth(u / 0.5));
-        if (/cold|weary|smug/.test(L.emo || '')) X.lid = 0.15;
-        X.asym = (this.seed & 1 ? 1 : -1) * (0.15 + 0.2 * q(Math.max(0, S.emph)));
-        O.on = true;
-      }
-    } else {
-      O.gain = damp(O.gain, 1, 4, dt); if (Math.abs(O.gain - 1) < 0.005) O.gain = 1;
-      // what was felt fades after the line has ended
-      if (O.linger) {
-        O.lingerT -= dt;
-        if (O.lingerT <= 0 || (a.face && a.face !== 'neutral')) O.linger = null;
-        else { O.echo = O.linger; O.echoW = O.lingerW * smooth(O.lingerT / T.faceLingerSec); }
-      }
-      if (H && H.actorRef && H.actorRef !== a && !O.linger) {
-        const E = ECHO[H.emo], u = clamp((H.t || 0) / Math.max(0.5, H.dur || 1), 0, 1), grow = smooth((u - 0.2) / 0.5);
-        if (E && grow > 0) { O.echo = E[0]; O.echoW = q(E[1] * grow * k * (H.int ?? 0.6) * 1.4); }
-        if (rich) {
-          const hard = /angry|furious|menac|cold|commanding/.test(H.emo || '');
-          if (hard) { X.press = q(0.3 * k * grow); X.browDown = q(0.15 * k * grow); }
-          else if (this.reply?.t > 0) X[/_no/.test(this.reply.clip.name) ? 'browDown' : 'browUp'] = 0.2;
-          else if (/sad|griev|desperate|pained|anxious/.test(H.emo || '')) X.browInner = q(0.25 * k * grow);
-          O.on = grow > 0;
-        }
-      }
-    }
   },
 };

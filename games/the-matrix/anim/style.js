@@ -2,21 +2,22 @@
 // gesture scales conversational hand motion, keepArms holds the arms in their idle pose, breath scales breathing.
 // gaze scales how often a speaker looks away, sway how far weight shifts while standing,
 // walk and jog name a gait of their own, carriage how much of it shows through starts and stops.
+// face scales how much the face moves in conversation and mouth how widely it articulates.
 // explain is the chance that a long line is presented with the broad gestures of someone addressing a room.
 
 const S = (idle, o = {}) => ({ idle, gesture: 1, breath: 1, fidget: 1, talk: null, walk: null, fight: 'fight_idle', ...o });
 
 export const STYLES = {
   neo: S('idle_guarded', { walk: 'walk_guarded', gesture: 0.45, fidget: 0.5, talk: 'calm', gaze: 1.3 }),
-  trinity: S('idle_alert', { gesture: 0.45, fidget: 0.4, talk: 'sure', walk: 'walk_f_cool2', gaze: 0.6 }),
-  morpheus: S('idle_poised', { walk: 'walk_poised', gesture: 0.5, fidget: 0, talk: 'sure', breath: 0.8, fight: 'fight_idle_b', keepArms: 0.6, gaze: 0.4, sway: 0.4 }),
-  smith: S('idle_agent', { walk: 'walk_agent', gesture: 0.15, fidget: 0, talk: 'calm', breath: 0.4, fight: 'fight_idle_agent', keepArms: 0.85, blink: 0.3, gaze: 0.15, sway: 0.15 }),
-  brown: S('idle_agent2', { walk: 'walk_agent', gesture: 0.1, fidget: 0, talk: 'calm', breath: 0.4, fight: 'fight_idle_agent', keepArms: 0.9, blink: 0.3, gaze: 0.1, sway: 0.1 }),
-  jones: S('idle_agent2', { walk: 'walk_agent', gesture: 0.1, fidget: 0, talk: 'calm', breath: 0.4, fight: 'fight_idle_agent', keepArms: 0.9, blink: 0.3, gaze: 0.1, sway: 0.1 }),
+  trinity: S('idle_alert', { gesture: 0.45, fidget: 0.4, talk: 'sure', walk: 'walk_f_cool2', gaze: 0.6, mouth: 0.92 }),
+  morpheus: S('idle_poised', { walk: 'walk_poised', gesture: 0.5, fidget: 0, talk: 'sure', breath: 0.8, fight: 'fight_idle_b', keepArms: 0.6, gaze: 0.4, sway: 0.4, face: 0.85, mouth: 1.05 }),
+  smith: S('idle_agent', { walk: 'walk_agent', gesture: 0.15, fidget: 0, talk: 'calm', breath: 0.4, fight: 'fight_idle_agent', keepArms: 0.85, blink: 0.3, gaze: 0.15, sway: 0.15, face: 0.8, mouth: 1.15 }),
+  brown: S('idle_agent2', { walk: 'walk_agent', gesture: 0.1, fidget: 0, talk: 'calm', breath: 0.4, fight: 'fight_idle_agent', keepArms: 0.9, blink: 0.3, gaze: 0.1, sway: 0.1, face: 0.5, mouth: 0.9 }),
+  jones: S('idle_agent2', { walk: 'walk_agent', gesture: 0.1, fidget: 0, talk: 'calm', breath: 0.4, fight: 'fight_idle_agent', keepArms: 0.9, blink: 0.3, gaze: 0.1, sway: 0.1, face: 0.5, mouth: 0.9 }),
   cypher: S('idle_loose', { gesture: 1.1, talk: 'cool', walk: 'walk_strut', fidget: 1.3, sit: 'sit_2' }),
   tank: S('idle_eager', { walk: 'walk_eager', jog: 'jog_2', gesture: 1.1 }),
   dozer: S('idle_heavy', { walk: 'walk_heavy', gesture: 0.7 }),
-  mouse: S('idle_eager', { walk: 'walk_eager', jog: 'jog_3', gesture: 1.2, talk: 'intense', fidget: 1.4 }),
+  mouse: S('idle_eager', { walk: 'walk_eager', jog: 'jog_3', gesture: 1.2, talk: 'intense', fidget: 1.4, face: 1.2, mouth: 1.1 }),
   apoc: S('idle_5', { walk: 'walk_2', gesture: 0.6 }),
   switch: S('idle_alert', { walk: 'walk_f_cool2', gesture: 0.5, talk: 'sure' }),
   oracle: S('idle_homely', { gesture: 1.0, talk: 'calm', walk: 'walk_f_soft', keepArms: 0.3 }),

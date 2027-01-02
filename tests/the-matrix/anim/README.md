@@ -1,7 +1,7 @@
 # Animation pipeline
 
 ```
-node --test tests/the-matrix/anim/anim.test.mjs    # from the repo root; needs nothing else
+node --test tests/the-matrix/anim/*.test.mjs       # from the repo root; needs nothing else
 ```
 
 Rebuilding the library, from this directory:
@@ -37,6 +37,26 @@ node gen/run.mjs take hit_face=P_face.6            # or choose one
 
 Chosen takes live in `gen/takes.mxa` with their prompts in `gen/takes.json`, so rebuilding needs no model.
 
+## Lip sync
+
+```
+node lips/build.mjs                                # writes assets/anim/lips.mxl from lips/aligned.json.gz
+```
+
+To align new or changed recordings (needs ffmpeg):
+
+```
+export MX_LIPS=/tmp/mxlips
+sh lips/setup.sh                                   # once; installs the wav2vec2 phoneme recogniser and the CMU dictionary
+node ../tools/lines.mjs $MX_LIPS/lines
+$MX_LIPS/venv/bin/python lips/align.py [chapter]   # only lines that are new or changed
+node lips/build.mjs
+```
+
+`lips/align.py` lays each line's pronunciation over the recogniser's scores and keeps the timing, loudness and pitch of every phoneme. `lips/build.mjs` works out which words the voice leaned on, where phrases fall and where breaths and laughs sound between them.
+
+## Reviewing
+
 Reviewing (needs Chrome and `npm i --prefix /tmp/pw playwright-core`):
 
 ```
@@ -45,6 +65,8 @@ node sheet.mjs /tmp/out.jpg jab,cross --view side       # contact sheets; --pair
 node live.mjs /tmp/out.jpg stairs,finisher:finisher_b   # runtime scenes from preview/scenes.js; --cast, --at
 node close.mjs /tmp/out.jpg neo/drink/glass_drink@1.2   # close-ups: cast/clip/prop/base/flags@seconds
 node review.mjs /tmp/review [filter]                    # the standard review set
+node faces.mjs /tmp/out.jpg red-pill/greet.3 --frame mouth --vs /tmp/old   # lip sync in close-up; --beats, --every, --hear
+node faces.mjs /tmp/out.mp4 red-pill/greet.3            # the same as a video with the voice
 ```
 
 The preview page lives in `preview/` and is not shipped. `--cast` uses whatever character models are in `games/the-matrix/cast`.

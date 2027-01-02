@@ -5,7 +5,7 @@ export const TUNE = {
   autoGestures: true, autoStance: true, autoAir: true, flinch: true, ragdoll: true, deathPhysics: true, turnSteps: true, throttle: true,
   autoPair: true, autoPhone: true, meet: true, liftComp: true, keepSeat: true, fitProps: true, contact: true,
   variety: true, easeTurns: true, autoShift: true, bearing: true, trueSpeed: true, strain: true, aerial: true, touch: true,
-  stressSync: true, listening: true, faceLife: true, transitions: true, matchSteps: true, sectors: true,
+  stressSync: true, listening: true, faceLife: true, lipSync: true, lipFollowVoice: true, gaze: true, holdFrame: true, transitions: true, matchSteps: true, sectors: true,
 
   // blending
   fadeSec: 0.15, fadeOutSec: 0.22, baseFadeSec: 0.3, strikeFadeSec: 0.07, hitFadeSec: 0.05, layerFadeSec: 0.35,
@@ -34,6 +34,13 @@ export const TUNE = {
   lookYawMaxRad: 1.3, lookPitchMaxRad: 0.7, lookHalflifeSec: 0.14, eyeHalflifeSec: 0.04, eyeMaxRad: 0.4,
   lookSpine: 0.25, lookNeck: 0.3, lookFadeSec: 0.3, glanceEverySec: 4, glanceRangeM: 6,
 
+  // eyes
+  saccadeSec: 0.025, saccadeSecPerRad: 0.12, saccadeFromRad: 0.06, gazeScan: 1, gazeRoamRad: 0.24, gazeDriftRad: 0.003, gazeRange: 1,
+  gazeEyeShare: 0.18, gazeEyeShareMaxRad: 0.1, gazeEyePitchShare: 0.35, vergence: 0.8, vergenceMaxRad: 0.05, avertHead: 0.4,
+  headLagSec: 0.05, headGiveRad: 0.04, headGiveTalkRad: 0.09, headRollRad: 0.2,
+  // turns a body makes by itself while a shot is framed: idle wandering, glances, and how far from the lens a face may go
+  shotWanderRad: 0.24, shotGlanceRad: 0.3, shotFaceRad: 0.9, shotAvert: 0.8, talkWanderRad: 0.6, idleWanderRad: 0.9,
+
   // aim
   aimYawMaxRad: 1.4, aimSeatedYawMaxRad: 2.0, aimPitchMaxRad: 1.2, aimDampK: 18, aimHoldSec: 1.2,
 
@@ -42,7 +49,7 @@ export const TUNE = {
   paceJitter: 0.08, listenNodRad: 0.07, listenEverySec: 5, moodRad: 0.06,
 
   // conversation
-  stressGapSec: 0.7, stressNodRad: 0.07, stressLeanRad: 0.025, stressBeatRad: 0.14, speechTiltRad: 0.05,
+  stressGapSec: 0.7, stressNodRad: 0.07, stressLeanRad: 0.025, stressBeatRad: 0.14, speechTiltRad: 0.05, speechHeadRad: 0.045, speechBreathRad: 0.02,
   avertChance: 0.35, avertRad: 0.3, listenWeight: 1, listenFadeSec: 0.9, listenHoldSec: 2.5, replyChance: 0.45,
   weightShiftM: 0.028, weightShiftEverySec: 7, faceLingerSec: 1.4,
 
@@ -65,7 +72,10 @@ export const TUNE = {
   aerialWallM: 2.4,
 
   // face
-  faceInK: 9, faceOutK: 5, blinkEverySec: 3.6, blinkSec: 0.16, mouthK: 30,
+  faceInK: 9, faceOutK: 5, blinkEverySec: 3.6, blinkCloseSec: 0.075, blinkHoldSec: 0.03, blinkOpenSec: 0.17, mouthK: 30,
+  faceLifeGain: 1, faceIdle: 1, faceNearM: 8, browLeadSec: 0.2, browFallSec: 0.6, hearLagSec: 0.35,
+  // lip sync: how far ahead of the sound the lips move, how far sounds blend into each other, how long and hard lips meet
+  lipLeadSec: 0.03, lipGain: 1.08, lipReach: 1, lipShutSec: 0.08, lipShut: 1, lipReleaseK: 18,
 
   // ragdoll
   gravity: 13, ragdollIters: 8, ragdollDamp: 0.6, ragdollFriction: 0.5, deathPowerSec: 0.5, ragdollSleepSec: 1.0, ragdollRestSec: 6, ragdollMaxM: 6,

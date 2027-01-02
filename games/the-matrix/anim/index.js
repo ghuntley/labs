@@ -7,6 +7,7 @@ import { Animator } from './animator.js';
 import { TUNE } from './tuning.js';
 import { noteBlow } from './react.js';
 import { Pose } from './skeleton.js';
+import { readLips } from './lips.js';
 
 // Stand-ins for clip names the library does not have.
 const FALLBACK = [[/kick|knee|sweep/, 'kick_front'], [/death|die/, 'death_back'], [/knock|launch|thrown|fall/, 'knockdown'], [/hit|hurt|stagger/, 'hit_face'],
@@ -27,7 +28,11 @@ export async function createAnim(R = {}) {
       })().catch(e => { console.warn('anim: could not load', name, e); delete this.loaded[name]; }));
     },
   };
-  const all = () => Promise.all(PACKS.map(p => lib.load(p)));
+  const lips = () => (lib.lipsLoad ||= (async () => {
+    assets ||= (await import('../app/assets.js')).assets;
+    lib.lips = readLips(await inflate(await assets.buffer('assets/anim/lips.mxl')));
+  })().catch(e => { console.warn('anim: could not load lip sync', e); }));
+  const all = () => Promise.all([...PACKS.map(p => lib.load(p)), lips()]);
   await all();
   let hooked = null, unhook = null;
   const listen = g => {

@@ -46,7 +46,7 @@ test('listeners take part', () => withRig({ cast: 'tank' }, r => {
 }));
 
 test('richer faces get finer channels', () => withRig({ cast: 'tank' }, r => {
-  const o = r.add('b', 'mouse', [3, 0, 0, 0]); r.fig.faceChannels = {};
+  const o = r.add('b', 'mouse', [3, 0, 0, 0]); r.fig.faceChannels = {}; r.a.data.fidget = false;
   r.step(0.2); r.g.say(line(), { actor: 'a' });
   let emph = 0, shade = 0; r.after = () => { emph = Math.max(emph, r.fig.face.emphasis || 0); shade = Math.max(shade, r.fig.face.resolve || 0); };
   r.step(6.5); r.after = null; r.step(3);

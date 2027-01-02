@@ -11,3 +11,8 @@ Motion in `assets/anim/` was retargeted, trimmed, retimed, mirrored and edited f
 - **Project Motion** by Jake Vallens, whose mapping, cleaning and tagging of the Kyokushin and other recordings taken from it is licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). https://jakevallens.com/motion
 
 Some reactions, falls and gestures were generated with **NVIDIA ARDY** (ARDY-SOMA-RP-30FPS-Horizon60), used under the [NVIDIA Open Model Agreement](https://www.nvidia.com/en-us/agreements/enterprise-software/nvidia-open-model-agreement). The model itself is not distributed here. Prompts and chosen takes are kept in `tests/the-matrix/anim/gen/`.
+
+Lip sync in `lips.mxl` was timed against the game's own voice recordings.
+
+- Phonemes were located with **wav2vec2-lv-60-espeak-cv-ft** by Qiantong Xu, Alexei Baevski and Michael Auli (Meta AI), trained on Common Voice. [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0). https://huggingface.co/facebook/wav2vec2-lv-60-espeak-cv-ft. The model itself is not distributed here.
+- Pronunciations come from the **CMU Pronouncing Dictionary**, Copyright (C) 1993-2015 Carnegie Mellon University. BSD-style licence (see `LICENSE-cmudict.txt`). https://github.com/cmusphinx/cmudict
