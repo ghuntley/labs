@@ -120,7 +120,7 @@ def world(p):
     return P, N, (p['I'][:, ::-1] if np.linalg.det(M[:3, :3]) < 0 else p['I'])
 
 
-def pom_rects(g, hasd):
+def pom_rects(g, hasd, Bk=None):
     """Per-vertex UV rectangle of each flat rectangular face and the sides that are convex outer edges."""
     from scipy.sparse import coo_matrix
     from scipy.sparse.csgraph import connected_components
@@ -138,7 +138,7 @@ def pom_rects(g, hasd):
     cen = P[I].mean(1); pairs = {}
     for j in same:
         a, b = et[o[j]], et[o[j + 1]]
-        if tc[a] != tc[b]: pairs.setdefault(tc[a], []).append((a, b, o[j])); pairs.setdefault(tc[b], []).append((b, a, o[j]))
+        if tc[a] != tc[b]: pairs.setdefault(tc[a], []).append((a, b, o[j])); pairs.setdefault(tc[b], []).append((b, a, o[j + 1]))
     order = np.argsort(tc, kind='stable'); bounds = np.r_[0, np.nonzero(np.diff(tc[order]))[0] + 1, len(order)]
     for s0, s1 in zip(bounds[:-1], bounds[1:]):
         ts = order[s0:s1]; c = tc[ts[0]]
@@ -150,15 +150,28 @@ def pom_rects(g, hasd):
         t = g.UV[I[ts]].astype(np.float64)
         ua = 0.5 * np.abs((t[:, 1, 0] - t[:, 0, 0]) * (t[:, 2, 1] - t[:, 0, 1]) - (t[:, 2, 0] - t[:, 0, 0]) * (t[:, 1, 1] - t[:, 0, 1])).sum()
         if ua < 0.97 * ext[0] * ext[1]: continue
-        side, closed, tol = np.zeros(4), np.zeros(4), ext * 0.01 + 1e-4
+        side, closed, tol = np.zeros(4), np.zeros(4), ext * 0.01 + 1e-4; segs = [[] for _ in range(4)]
         for a, b, k in pairs.get(c, []):
             q = g.UV[e[k]].mean(0); L = np.linalg.norm(g.UV[e[k][0]] - g.UV[e[k][1]])
             dd = [abs(q[0] - lo[0]) / tol[0], abs(q[1] - lo[1]) / tol[1], abs(q[0] - hi[0]) / tol[0], abs(q[1] - hi[1]) / tol[1]]
             sd = int(np.argmin(dd))
             if dd[sd] > 1: continue
-            (side if (cen[b] - cen[a]) @ n0 < -1e-4 and fn[b] @ n0 < 0.7 else closed)[sd] += L
+            if (cen[b] - cen[a]) @ n0 < -1e-4 and fn[b] @ n0 < 0.7: side[sd] += L; segs[sd].append(P[e[k]])
+            else: closed[sd] += L
         full = [ext[1], ext[0], ext[1], ext[0]]
-        B[vs] = [*lo, *hi]; F[vs] = sum(1 << i for i in range(4) if side[i] > 0.9 * full[i] and closed[i] < 0.05 * full[i]) | 16
+        f = 16; mid = P[vs].mean(0)
+        for i in range(4):
+            if not (side[i] > 0.9 * full[i] and closed[i] < 0.05 * full[i]): continue
+            if Bk is not None:
+                # an edge buried against other geometry is an inside corner: carving it would open a crack
+                sg = np.array(segs[i]); q = np.concatenate([sg[:, 0] * (1 - w) + sg[:, 1] * w for w in (0.2, 0.5, 0.8)])
+                out_ = norm(np.cross(n0, sg[0, 1] - sg[0, 0])); out_ = out_ if out_ @ (q.mean(0) - mid) > 0 else -out_
+                O = q - out_ * 0.01 + n0 * 0.01; Dr = np.tile(out_, (len(q), 1))
+                O2 = q + out_ * 0.01 + n0 * 0.01; Dr2 = np.tile(-n0, (len(q), 1))  # a flush neighbour continues the surface
+                O3 = q - out_ * 0.01 + n0 * 0.01; Dr3 = np.tile(n0, (len(q), 1))
+                if (Bk.cast(np.r_[O, O2, O3], np.r_[Dr, Dr2, Dr3], 0.05)[:, 1] >= 0).reshape(3, -1).mean(1).max() > 0.15: continue
+            f |= 1 << i
+        B[vs] = [*lo, *hi]; F[vs] = f
     return B, F
 
 
@@ -371,7 +384,7 @@ def build(id, src, fast=False, preview=False):
             W_.mesh(f'{mode}{len(W_.g["meshes"])}', at, s.I, extras=ex)
 
     def rects(g):
-        if hasd[g.M].any(): g.x['B'], g.x['F'] = pom_rects(g, hasd)
+        if hasd[g.M].any(): g.x['B'], g.x['F'] = pom_rects(g, hasd, B)
         return g
 
     tris = 0
@@ -401,6 +414,7 @@ def build(id, src, fast=False, preview=False):
         half = lambda a: cv2.resize(a, (max(4, W // 2), max(4, H // 2)), interpolation=cv2.INTER_AREA)
         dd = dvi * 0.5 + 0.5; dd[~near] = 0.5; save_img(half(dd), f'{tmp}/lmdir.webp', 85)
         aux = np.dstack([prep(o[:, 10]) if sun else np.zeros((H, W), np.float32), prep(o[:, 12]), prep(o[:, 13])]); aux[~near] = 0.5
+        if sun: aux[..., 0] = np.where(near, ndimage.grey_dilation(aux[..., 0], size=(5, 5)), 0.5)  # a generous mask for the real-time shadow map
         save_img(half(aux), f'{tmp}/lmaux.webp', 85)
         meta['lightmap'] = {'e': 'lm.webp', 'dir': 'lmdir.webp', 'aux': 'lmaux.webp', 'size': [W, H]}
         g.x['lm'] = g.x['lm'] / [W, H]; emit(g, 'lm'); tris += len(g.I)
@@ -464,10 +478,13 @@ def build(id, src, fast=False, preview=False):
     W_.save(f'{src}/raw.glb')
     subprocess.run(['node', os.path.join(HERE, 'pack.mjs'), f'{src}/raw.glb', f'{tmp}/geo.bin'], check=True)
     meta['geo'] = 'geo.bin'
+    for f in ('CREDITS.md', 'extra'):  # hand-made files survive a rebake
+        if os.path.isdir(f'{out}/{f}'): shutil.copytree(f'{out}/{f}', f'{tmp}/{f}')
+        elif os.path.exists(f'{out}/{f}'): shutil.copy(f'{out}/{f}', f'{tmp}/{f}')
     shutil.rmtree(out, ignore_errors=True); shutil.copytree(tmp, out)
     os.makedirs(f'{GAME}/js/sets/data', exist_ok=True)
     open(f'{GAME}/js/sets/data/{id}.js', 'w').write('// Generated by tests/gravitys-rainbow/art/pipe/build.py\nexport default ' + json.dumps(meta, separators=(',', ':')) + ';\n')
-    size = sum(os.path.getsize(f'{out}/{f}') for f in os.listdir(out))
+    size = sum(os.path.getsize(os.path.join(r, f)) for r, _, fs in os.walk(out) for f in fs)
     log(f'{id}: {tris} tris, {len(W_.g["meshes"])} draws, {size / 1e6:.2f} MB (geometry {os.path.getsize(out + "/geo.bin") / 1e6:.2f}), {time.time() - t0:.0f}s')
 
 

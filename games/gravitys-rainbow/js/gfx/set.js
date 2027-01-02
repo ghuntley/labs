@@ -9,9 +9,18 @@ export async function loadSet(engine, id, onProgress = () => {}) {
   const meta = await setData(id), layout = layoutOf(id, meta);
   const set = meta ? await baked(engine, id, meta, layout, onProgress) : standIn(engine, id, layout);
   set.layout = layout; set.id = id;
+  if (layout.ride) tile(set, layout.ride.tile || 60);
   const hook = BUILT[id]?.hook;
   if (hook) { try { set.hook = await (await hook()).default?.(engine, set); } catch (e) { console.error('set hook', id, e); } }
   return set;
+}
+
+// Repeats a length of tunnel end to end. scroll(m) slides it past the origin.
+function tile(set, len) {
+  const strip = new THREE.Group(); strip.add(...set.root.children); set.root.add(strip);
+  for (const k of [-1, 1, 2, 3]) { const c = strip.clone(); c.position.z = -k * len; strip.parent.add(c); }
+  set.scroll = m => { set.root.position.z = ((m % len) + len) % len; };
+  set.scroll(0);
 }
 
 function base(engine, meta) {

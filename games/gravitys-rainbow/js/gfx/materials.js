@@ -58,7 +58,7 @@ export function surface(d, maps, ctx) {
     const r = parallax(maps.orm, d.depth, q.pom);
     st = r.xy; grad = [dFdx(uv()), dFdy(uv())];
     if (geo.attributes._rect && q.level >= 2) {
-      const R = attribute('_rect', 'vec4'), E = attribute('_edge', 'float');
+      const R = attribute('_rect', 'vec4'), E = attribute('_edge', 'float').add(0.5).floor();
       const bit = k => E.div(k).floor().mod(2).greaterThan(0.5);
       const cut = bit(1).and(st.x.lessThan(R.x)).or(bit(2).and(st.y.lessThan(R.y))).or(bit(4).and(st.x.greaterThan(R.z))).or(bit(8).and(st.y.greaterThan(R.w)));
       m.maskNode = cut.not(); m.maskShadowNode = bool(true);
@@ -110,6 +110,7 @@ export function surface(d, maps, ctx) {
     const s = probes.nodes(positionWorld.add(normalWorldGeometry.mul(0.3))); irr = shIrradiance(s); sun = s.sun;
   }
   if (irr) {
+    if (ctx.sun && ctx.sunShadow && sun) { const gate = sun.smoothstep(0.02, 0.3); m.receivedShadowNode = Fn(([sh]) => sh.mul(gate)); }
     if (ctx.sun && !ctx.sunShadow && sun) irr = irr.add(vec3(...ctx.sun.color).mul(dot(normalWorld, vec3(...ctx.sun.dir)).max(0)).mul(sun));
     if (d.sss || d.kind === 'foliage') irr = irr.mul(1 + (d.sss ?? 0.4) * 0.5);
     useBaked(m, irr, q.level > 0 ? env : null);

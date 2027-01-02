@@ -53,13 +53,62 @@ Clips: `idle talk walk run sit sittalk listen point shrug laugh cower look` (loo
 ## Props (`js/props/index.js`)
 `install(engine)` → `{ ids, load(ids), create(id, opts) → prop, update, dispose }`.
 `prop = { id, root, parts: {name: Object3D}, play(clip,o), set(key,value), update(dt), dispose() }`. Origin at ground centre unless noted.
-Ids: `octopus` (≈3 m span; clips idle swim reach grab; `set('reach', vec3)`), `crab`, `banana`, `pie`, `splat`, `balloon` (basket floor at origin, 1.6 m square inside, open top), `plane` (light 1940s spotter plane, ≈11 m span, origin at centre; `set('splat', 0..1)`), `cart` (rail cart, ≈1.6×2.4 m), `buffer` `beam` `crates` (ride obstacles; beam hangs at 1.3–2 m), `debris`, `bulb` (Byron, origin at centre, ≈0.5 m tall stylised-real; `set('glow',0..1)`, `set('talk',0..1)`), `socket`, `inspector`, `car` (black 1930s saloon), `rocket` (distant, abstract silhouette only), `fragment`, `ukulele`, `harmonica`, `phone`, `parcel`, `node` (co-op relay node; `set('on',0..1)`), `pin`, `projector`.
+Ids: `octopus` (≈3 m span; clips idle swim reach grab; `set('reach', vec3)`), `crab`, `banana`, `pie`, `splat`, `balloon` (basket floor at origin, 1.6 m square inside, open top), `plane` (light 1940s spotter plane, ≈11 m span, origin at centre; `set('splat', 0..1)`), `cart` (rail cart, ≈1.6×2.4 m), `buffer` `beam` `crates` (ride obstacles; beam hangs at 1.3–2 m), `debris`, `bulb` (Byron, origin at centre, ≈0.5 m tall stylised-real; `set('glow',0..1)`, `set('talk',0..1)`), `socket`, `inspector`, `car` (black 1930s saloon), `rocket` (distant, abstract silhouette only), `fragment`, `ukulele`, `harmonica`, `phone`, `parcel`, `node` (co-op relay node; `set('on',0..1)`), `pin`, `projector`, `paper`.
 
 ## Effects (`js/fx/index.js`)
-`install(engine)` → `{ names, spawn(name,{pos,dir,scale,color,target,duration,seed}) → {obj,set(k,v),stop(),done}, thread(a,b,{color,width}) → {set(a,b),cut(),stop()}, weather(kind,k), enter(set), clear(), update(dt), dispose() }`.
+`install(engine)` → `{ names, spawn(name,{pos,dir,scale,color,target,duration,seed,range,angle,radius}) → {obj,set(k,v),stop(),done}, thread(a,b,{color,width}) → {set(a,b),cut(),stop()}, weather(kind,k), enter(set), clear(), update(dt), dispose() }`.
 `enter(set)` starts the set's ambient effects from `set.meta.fx`.
 Names: `trail strike dust debris smoke steam fire sparks embers splash spray custard explosion glow marker` (interactable glint) `clue` (suspect highlight) `cone` (watcher's view; `set('alert',0..1)`) `danger` (ground telegraph; `set('k',0..1)`) `searchlight` `arc` (electric) `pulse` `ghost` `rainbow` `film` `burner` `leaves` `notes` (song feedback) `pickup` `peer`.
 Weather: `rain snow ash fog dust none`.
 
 ## Audio (`js/audio/index.js`)
 `createAudio()` → `{ unlock(), ctx, out: {voice, music, sfx}, volume(bus,v), music(name,{fade}), intensity(k), ambience(set), sfx(name,{vol,pan,rate}), song(name) → {bpm, beats, start(), stop(), time()}, duck(on), suspend(), resume(), render(cues, seconds) → AudioBuffer }`.
+
+## How the game drives these modules
+The game's view lives in `js/view/`. Positions passed to fx are `THREE.Vector3`. Every call below must be safe even if unsupported.
+
+### Engine
+- `engine.frame(dt)` updates the set, then each system in `add` order, then draws. The game's own system is added first.
+- `engine.loadSet(id)` disposes the previous set. The game disposes its actors, props and fx before loading another.
+- `engine.stats()` → `{backend, tier, calls, tris, textures, geometries}` for one frame.
+- For the `ride` set the game keeps the camera near the origin and expects the engine to tile the geometry: when `set.layout.ride` exists, `set.scroll(metres)` shifts the repeated tiles toward +z by that distance (wrapping every `ride.tile`), lights and probes included. The game's ride camera sits at about `(x, 1.5, 0)` looking toward -z.
+- `engine.fx.fade` 1 is black. `engine.fx.aperture` 0 disables depth of field; ~0.5 in conversation.
+- `engine.warm?.()` may be awaited after loading a set to compile shaders.
+- Dynamic light for fx: `engine.light?.({pos, color, power, range})` → `{set(power, pos), stop()}` if supported.
+
+### Sets
+- `set.event(name, args, quiet)`: `args` is an array of strings, `quiet` is true when replaying after a reload (jump to the end state). Extra events: `take` ([mark]) when an item is taken, `lit` ([index, on]) in `grid`, `beat` ([lane]) during songs, `scene` ([sceneTitle]).
+- A tag named after an item mark is hidden by the game when that item is taken.
+- `set.meta.props`: `[{id, pos, yaw, scale}]` placed by the game through the props module. Do not place `octopus`, `plane`, `balloon`, `cart`, `bulb` this way; the game owns those.
+- `set.meta.spawns.crowd`: `[{kind, count, area:[x0,z0,x1,z1] | paths:[[[x,z],...]], seed}]`, passed to `cast.crowd`. `spawns.seats`: `[[x,y,z,yaw], ...]`.
+- `set.meta.extra`: `indoors: [[x0,y0,z0,x1,y1,z1]]`, `tank: {pos, scale}`, `cams: {sceneTitle: {pos, at, fov}}` optional establishing shots, `sit: [mark names]` where a chair stands and the cast member should sit, `floor: 'wood'|'stone'|'dirt'|'grass'|'metal'|'sand'` or `floors: [[x0,z0,x1,z1,kind]]` for footsteps.
+- Fixed cameras: `grid` looks from about (0, 5, 16) toward (0, 4.5, -2); override with `extra.cams.grid`. `visitation` grid task looks down on mark `grid` from the +z side; the game draws a 2.5 × 1.8 m overlay there.
+
+### Cast
+- `await cast.load(ids)` before `create`. `create` is synchronous.
+- The game calls `actor.place` every frame for moving actors and `actor.move(speed)`; `move(0)` returns to the current clip. `play` with the same clip again is a no-op.
+- `say({id, text, mood, duration})`; `id` is the voice id (`v` in the story). `seek(t)` is called every frame while the line plays.
+- `lookAt(vec3)` turns head and eyes; the game also turns the body toward the player in conversation.
+- Crowd `desc.seats` may carry `spawns.seats`.
+
+### Props
+- `await props.load(ids)`; `create` is synchronous and adds `root` to the scene. `opts.scale` multiplies size. The game moves `root` and calls `prop.update(dt)`.
+- `octopus`: clips `idle swim reach grab`; `set('warn', 0..1)` rears up before a lunge; `set('reach', vec3|null)` world target.
+- `plane`: nose toward +z; `set('bank', -1..1)`.
+- `balloon`: basket floor at origin, interior at least 1.6 m square, rim at 1.05 m; `set('burn', 0..1)`; `parts.burner` where the flame goes.
+- `cart`: forward is +z, deck at about 0.5 m; the rider's eye is 1.5 m above the rails.
+- `buffer`, `crates`: fill one 3 m lane, about 2.2 m wide. `beam`: spans all three lanes (10 m along x), underside at 1.3 m. `debris`: a falling chunk about 1 m across.
+- `bulb`, `pie`, `crab`, `banana`, `fragment`, `pin`, `splat`: origin at centre. `socket`: origin where the bulb sits. `inspector`: origin at centre, about 0.8 m.
+- `parcel` about 0.4 m. `node` about 1 m tall on the ground. `paper` (a loose sheet, ~0.3 m, origin at centre) is also wanted.
+
+### Effects
+- One-shot effects end by themselves (`done` true). Persistent ones (`trail smoke steam fire embers glow marker clue cone danger searchlight arc ghost rainbow film burner peer leaves`) run until `stop()`.
+- `set('pos', vec3)` moves any persistent effect; `set('dir', vec3)` turns it.
+- `cone`: `pos` at the watcher's feet, `dir` horizontal, `range` metres, `angle` half-angle radians, `set('alert', 0..1)`.
+- `danger`: `pos` on the ground, `radius` metres, `set('k', 0..1)` fills toward impact.
+- `searchlight`: `pos` is the lit spot on the ground, `radius`, `set('k', 0..1)`.
+- `marker`, `clue`: `set('focus', 0..1)`. `clue` must stay vivid under the suspect look.
+- `arc`: from `pos` to `target`. `ghost`: `set('k', 0..1)` strength. `peer`: tinted ring under another player, `color`.
+- `trail`: `pos` is the far point in the sky the trail climbs toward. `strike`: `pos` on the far ground. `rainbow`: `pos` is the centre of the arc far away. `film`: `pos` projector, `target` screen; `set('burn', 0..1)`.
+- `thread(a, b, {color, width, slack})`: `set(a, b)` moves the ends, `cut()` snaps and removes it.
+- `clear()` removes everything, including weather.

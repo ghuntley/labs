@@ -62,4 +62,4 @@ Light units follow three.js: `power` of a point or spot is irradiance at 1 m. Th
 
 ## Output
 
-`games/gravitys-rainbow/assets/sets/<id>/` and `js/sets/data/<id>.js`. HDR values are stored as `log2(1 + 256x) / 14`. `lm` is irradiance without direct sun, `lmdir` the dominant direction, `lmaux` = sun visibility, occlusion, sky visibility. Optional behaviour goes in `js/sets/hooks/<id>.js`.
+`games/gravitys-rainbow/assets/sets/<id>/` and `js/sets/data/<id>.js`. HDR values are stored as `log2(1 + 256x) / 14`. `lm` is irradiance without direct sun, `lmdir` the dominant direction, `lmaux` = sun visibility, occlusion, sky visibility. Optional behaviour goes in `js/sets/hooks/<id>.js`. A rebake replaces the folder except `CREDITS.md` and an `extra/` subfolder for files the hook loads.
