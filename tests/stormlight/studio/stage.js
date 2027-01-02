@@ -80,7 +80,7 @@ window.READY = (async () => {
     await S.scene(o.env || 'plains', o.mood || 'day', 1, true);
     const cam = o.cam ?? sunSide(), b = body(name, o); b.root.rotation.y = cam + (o.yaw ?? 0.4); pose(b, o);
     let q, d = o.d ?? 2.2, y;
-    if (b.fig) { q = b.fig.bones[5].getWorldPosition(new M.THREE.Vector3()); y = o.y ?? q.y - 0.1 - (d > 1.2 ? 0.17 : 0); if (d > 3.5) y = o.y ?? b.height * 0.52; }
+    if (b.fig) { q = b.fig.bones[5].getWorldPosition(new M.THREE.Vector3()); y = o.y ?? q.y - 0.1 - (d > 1.2 ? 0.17 : 0); if (d > 3.5) y = o.y ?? b.height * 0.52; if (o.dy !== undefined) { y = q.y + (o.dy * b.fig.height) / 1.8; V.keyK = 1; } }
     else { q = { x: 0, z: 0 }; d = o.d ?? b.height * 3.2; y = o.y ?? b.height * 0.5 + b.hover; }
     S.cam([q.x + Math.sin(cam) * d, y + (o.up ?? (b.fig ? 0.05 : d * 0.15)), q.z + Math.cos(cam) * d], [q.x, y, q.z], o.fov || 36, { dof: 0 });
     return { env: o.env || 'plains', mood: o.mood || 'day' };

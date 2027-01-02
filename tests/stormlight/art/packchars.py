@@ -152,7 +152,7 @@ def chars(which='mfc'):
         pk.add('uv', np.round(np.clip(C['uv'], 0, 1) * 65535), 'u2'); pk.add('j', top, 'u1'); pk.add('w', wq, 'u1'); pk.add('m', np.round(C['m']), 'u1')
         pk.add('idx', C['t'], 'u2')
         pk.save(f'{OUT}/body_{key}.slk')
-        np.savez(f'{CH}/{key}.parts.npz', **{f'{n}|{f}': (getattr(m, f) if f in ('v', 't', 'n') else m.a[f]) for n, m in parts.items() if n in ('head', 'lashes') or n in hair.BEARDS for f in ('v', 't', 'n', 'layer', 'src') if f in ('v', 't', 'n') or f in m.a})
+        np.savez(f'{CH}/{key}.parts.npz', **{f'{n}|{f}': (getattr(m, f) if f in ('v', 't', 'n') else m.a[f]) for n, m in parts.items() if n in ('head', 'lashes') or n in hair.BEARDS for f in ('v', 't', 'n', 'layer', 'src', 'uv') if f in ('v', 't', 'n') or f in m.a})
 
 
 def hair_tex():

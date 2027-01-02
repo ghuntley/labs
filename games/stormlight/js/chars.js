@@ -2,13 +2,15 @@
 import * as THREE from './three.js';
 import { pack, image } from './assets.js';
 import { LIGHT, LIGHT_PARS, litShader, BOUNCE, KEY, rim } from './light.js';
+import { EYE, CAST_PARS, CAST_LIGHT, reliefOf, skinTint, castUniforms, dressUniforms } from './cast.js';
 
 const SLOTS = ['skin', 'main', 'second', 'trim', 'leather', 'metal', 'hair', 'glow', 'under', 'eye', 'shell', 'dark', 'accent'];
 // layer -> [roughness, metalness, detail cell, detail scale]
 const LAYERS = [[0.55, 0, -1, 0], [0.9, 0, 0, 7], [0.6, 0, 1, 5], [0.36, 0.85, 2, 3], [0.48, 0.05, 3, 5], [0.4, 0, -1, 0], [0.08, 0, -1, 0], [0.6, 0, 4, 8], [0.72, 0.0, 5, 5], [0.95, 0, 6, 6], [0.5, 0, -1, 0]];
 const isClothLayer = l => l === 1 || l === 8 || l === 9;
 const DEFAULT = { skin: '#e0b090', main: '#27406e', second: '#c8bca0', trim: '#c9a24a', leather: '#4a3020', metal: '#8a9098', hair: '#1c1410', glow: '#60c0ff', under: '#3a3430', eye: '#6a4a30', shell: '#a8452a', dark: '#15151a', accent: '#7a2a24' };
-export const SKINS = ['skin_m', 'skin_f', 'skin_m2', 'skin_f2', 'skin_f3', 'skin_k', 'skin_o', 'skin_o2', 'skin_of', 'skin_c'];
+export const SKINS = ['skin_m', 'skin_f', 'skin_m2', 'skin_f2', 'skin_f3', 'skin_k', 'skin_o', 'skin_o2', 'skin_of', 'skin_c', 'skin_m3', 'skin_f4'];
+const RELIEFS = ['skin_no', 'skin_nf', 'skin_nof'];
 
 export const kit = { bodies: {}, skins: {}, anims: null, ready: false };
 
@@ -24,7 +26,7 @@ const pixels = img => canvasOf(img)[1].getImageData(0, 0, img.width, img.height)
 /** Phones keep skin at half size. */
 const skinTex = (img, srgb = true) => tex(kit.texK < 1 ? canvasOf(img, kit.texK)[0] : img, srgb);
 
-/** On phones, skins beyond the first two arrive when someone first wears them. */
+/** On phones, skins beyond the first two arrive when someone first wears them; so do the extra ones everywhere. */
 function wearSkin(mat, name) {
   const s = kit.skins[name];
   if (s?.isTexture) { mat.map = s; return; }
@@ -34,13 +36,13 @@ function wearSkin(mat, name) {
 }
 
 export async function loadKit(low = false, coarse = low) {
-  const names = low ? SKINS.slice(0, 2) : SKINS;
-  const [m, f, c, anims, faces, hair, detail, nrm, nrmO, fuzz, fuzz2, wear, ...skins] = await Promise.all([pack('body_m'), pack('body_f'), pack('body_c'), pack('anims'), pack('faces').catch(() => null), image('tex/hair'), image('tex/detail'),
-    image('tex/skin_n'), low ? null : image('tex/skin_no'), image('tex/skin_h'), image('tex/skin_h2'), image('tex/wear'), ...names.map(n => image('tex/' + n))]);
+  const names = low ? SKINS.slice(0, 2) : SKINS.slice(0, 10);
+  const [m, f, c, anims, faces, hair, detail, nrm, rel, fuzz, fuzz2, wear, ...skins] = await Promise.all([pack('body_m'), pack('body_f'), pack('body_c'), pack('anims'), pack('faces').catch(() => null), image('tex/hair'), image('tex/detail'),
+    image('tex/skin_n'), low ? [] : Promise.all(RELIEFS.map(n => image('tex/' + n))), image('tex/skin_h'), image('tex/skin_h2'), image('tex/wear'), ...names.map(n => image('tex/' + n))]);
   kit.bodies = { m, f, c }; kit.anims = anims; kit.faces = faces; kit.low = low; kit.coarse = coarse; kit.texK = low ? 0.5 : 1;
   anims.q = new Float32Array(anims.v.rot.length); for (let i = 0; i < anims.q.length; i++) anims.q[i] = anims.v.rot[i] / 32767;
   names.forEach((n, i) => { kit.skins[n] = skinTex(skins[i]); });
-  kit.skinN = skinTex(nrm, false); kit.skinNO = nrmO ? skinTex(nrmO, false) : kit.skinN; kit.fuzz = tex(fuzz, false); kit.fuzz2 = tex(fuzz2, false);
+  kit.skinN = skinTex(nrm, false); kit.relief = { skin_n: kit.skinN }; rel.forEach((img, i) => { kit.relief[RELIEFS[i]] = skinTex(img, false); }); kit.fuzz = tex(fuzz, false); kit.fuzz2 = tex(fuzz2, false);
   kit.wear = tex(wear, false); kit.wear.wrapS = kit.wear.wrapT = THREE.RepeatWrapping;
   for (const k in kit.bodies) kit.bodies[k].wear = convexity(kit.bodies[k]);
   const px = pixels(detail), C = 256, NC = 11, arr = new Uint8Array(C * C * 4 * NC);
@@ -76,27 +78,6 @@ const SHADOW_V = THREE.ShaderChunk.shadowmap_vertex.replace('shadowWorldPosition
 const softShadow = fs => fs.replace('getShadow( directionalShadowMap[ i ], directionalLightShadow.shadowMapSize, directionalLightShadow.shadowIntensity, directionalLightShadow.shadowBias, directionalLightShadow.shadowRadius, vDirectionalShadowCoord[ i ] ) : 1.0;',
   'mix(0.25, 1.0, getShadow( directionalShadowMap[ i ], directionalLightShadow.shadowMapSize, directionalLightShadow.shadowIntensity, directionalLightShadow.shadowBias, directionalLightShadow.shadowRadius, vDirectionalShadowCoord[ i ] )) : 1.0;');
 
-const EYE = `
-// An eye drawn in its own frame: e is the direction from the centre of the eyeball.
-vec3 eyeColor(vec2 e, vec3 iris, vec3 V, out float inIris) {
-  vec2 q = e - uGaze.xy; float R = 0.41;
-  float r0 = length(q) / R;
-  // the iris lies behind the cornea
-  vec2 qi = q - V.xy / max(V.z, 0.35) * 0.07 * (1.0 - smoothstep(0.6, 1.0, r0));
-  float r = length(qi) / R, a = atan(qi.y, qi.x);
-  float fib = textureLod(tWear, vec2(a * 0.9, r * 0.12), 0.0).r, fib2 = sin(a * 37.0 + fib * 9.0) * 0.5 + 0.5;
-  iris = mix(vec3(dot(iris, vec3(0.3, 0.6, 0.1))), iris, 0.7 + 0.3 * uEyeGlow) * 0.8;
-  vec3 ic = iris * (0.6 + 0.8 * fib * (0.7 + 0.3 * fib2));
-  ic = mix(ic, ic * vec3(1.3, 1.05, 0.75) + 0.015, smoothstep(0.75, 0.4, r) * 0.5);  // warmer collar
-  ic *= 1.0 - 0.6 * smoothstep(0.75, 1.02, r);                                        // limbal ring
-  ic *= 0.7 + 0.6 * smoothstep(0.3, -0.8, qi.y / R);                                  // light gathers low in the iris
-  ic = mix(vec3(0.006), ic, smoothstep(0.28, 0.36, r));
-  float edge = smoothstep(0.9, 2.2, r0);
-  vec3 white = mix(vec3(0.6, 0.56, 0.53), vec3(0.48, 0.3, 0.26), edge * 0.7) * (0.85 + 0.15 * smoothstep(1.0, 1.4, r0));
-  float w = max(fwidth(r0), 0.06); inIris = 1.0 - smoothstep(1.0 - w, 1.0 + w, r0);
-  return mix(white, ic, inIris);
-}`;
-
 const CLOCK = { value: 0 };
 /** Keeps the light on every body drifting in step. */
 export const tickKit = t => { CLOCK.value = t; };
@@ -105,8 +86,10 @@ function bodyMaterial(skin) {
   const mat = new THREE.MeshStandardMaterial({ map: kit.skins.skin_m, vertexColors: true, side: THREE.DoubleSide, roughness: 1, metalness: 1 });
   wearSkin(mat, skin);
   const U = v => ({ value: v });
-  const u = mat.userData.u = { uDetail: U(kit.detail), uSkinN: U(/^skin_o/.test(skin) ? kit.skinNO : kit.skinN), tFuzz: U(kit.fuzz), tFuzz2: U(kit.fuzz2), uFuzz2: U(new THREE.Vector3()), uGlow: U(new THREE.Color(0, 0, 0)), uFlash: U(new THREE.Color(0, 0, 0)), uMarble: U(0), uFade: U(1), tWear: U(kit.wear), uDirt: U(1),
-    uFuzz: U(new THREE.Vector4()), uHairC: U(new THREE.Color()), uGaze: U(new THREE.Vector4()), uHeadInv: U(new THREE.Matrix3()), uEyeGlow: U(0), uBrow: U(1.6), uWeave: U(0), uClock: CLOCK };
+  const u = mat.userData.u = { uDetail: U(kit.detail), uSkinN: U(kit.relief[reliefOf(skin)] || kit.skinN), tFuzz: U(kit.fuzz), tFuzz2: U(kit.fuzz2), uFuzz2: U(new THREE.Vector3()), uGlow: U(new THREE.Color(0, 0, 0)), uFlash: U(new THREE.Color(0, 0, 0)), uMarble: U(0), uFade: U(1), tWear: U(kit.wear), uDirt: U(1),
+    uFuzz: U(new THREE.Vector4()), uHairC: U(new THREE.Color()), uGaze: U(new THREE.Vector4()), uHeadInv: U(new THREE.Matrix3()), uEyeGlow: U(0), uBrow: U(1.6), uWeave: U(0), uClock: CLOCK, ...castUniforms() };
+  // Figure builds its geometry just before asking for the material.
+  dressUniforms(u, lastLook);
   mat.onBeforeCompile = sh => {
     Object.assign(sh.uniforms, LIGHT, u);
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 surf; attribute vec2 fin; varying vec4 vSurf; varying vec2 vFin; varying vec3 vRest; varying vec3 vRestN; varying vec3 vPX; varying vec3 vPY; uniform vec3 uSunW;')
@@ -116,7 +99,7 @@ function bodyMaterial(skin) {
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
 precision highp sampler2DArray; uniform sampler2DArray uDetail; uniform sampler2D uSkinN; uniform sampler2D tWear; uniform sampler2D tFuzz, tFuzz2; uniform vec3 uFuzz2; uniform vec3 uGlow, uFlash, uHairC; uniform vec3 uKeyC; uniform float uWeave, uClock, uMarble, uFade, uDirt, uEyeGlow, uBrow;
 uniform vec4 uFuzz, uGaze; uniform mat3 uHeadInv;
-varying vec4 vSurf; varying vec2 vFin;${LIGHT_PARS} varying vec3 vRest; varying vec3 vRestN; varying vec3 vPX; varying vec3 vPY;${EYE}`)
+varying vec4 vSurf; varying vec2 vFin;${LIGHT_PARS} varying vec3 vRest; varying vec3 vRestN; varying vec3 vPX; varying vec3 vPY;${CAST_PARS}${EYE}`)
       .replace('#include <map_fragment>', `
 float lay = floor(vSurf.z + 0.5); vec3 tx = texture2D(map, vMapUv).rgb; vec3 dn = vec3(0.0); float isSkin = lay < 0.5 ? 1.0 : 0.0; float rgh = vSurf.x;
 bool isEye = lay > 5.5 && lay < 6.5; float fuzz = 0.0, inIris = 0.0; vec3 sn = vec3(0.5, 0.5, 0.55);
@@ -124,6 +107,7 @@ vec3 base = vColor.rgb; float det = 0.5;
 if (lay < 0.5) {
   base *= tx * 1.05;
   sn = texture2D(uSkinN, vMapUv).rgb; rgh = sn.b;
+  vec3 fm = texture2D(tFuzz2, vMapUv).rgb; gThin = fm.g * uFace.z;
   if (uMarble > 0.0) {
     // marbled singer skin: flowing bands mirrored about the midline, sweeping out from the nose
     vec3 p = vec3(abs(vRest.x), vRest.y - uBrow, vRest.z) * 30.0; float sd = uMarble * 40.0;
@@ -138,14 +122,18 @@ if (lay < 0.5) {
     base = mix(a * (0.9 + 0.15 * sin(ph * 0.5)), b, band * 0.9) * l;
   } else {
     // brows, the hair under the hair and the shadow of a beard
-    vec3 fz = texture2D(tFuzz, vMapUv).rgb * uFuzz.xyz, fz2 = texture2D(tFuzz2, vMapUv).rgb * uFuzz2;
+    vec3 fz = texture2D(tFuzz, vMapUv).rgb * uFuzz.xyz, fz2 = fm * uFuzz2;
+    ${kit.coarse ? '' : `// each complexion has its own drift of blood and pigment
+    vec3 drift = texture2D(tWear, vMapUv * 1.3 + uFace.x * 7.0).rgb - 0.5;
+    base *= 1.0 + uFace.z * (drift.r * vec3(0.03, 0.08, 0.08) + drift.b * vec3(0.03, 0.05, 0.06));`}
     fuzz = clamp(max(max(fz.r, fz.g), fz.b), 0.0, 1.0); float stub = clamp(max(fz2.r, fz2.g), 0.0, 1.0);
     base *= mix(vec3(1.0), vec3(0.62, 0.55, 0.5), fz2.b);
     base = mix(base, mix(base * vec3(0.5, 0.52, 0.58), uHairC, 0.35 + 0.6 * stub), stub);
     base = mix(base, uHairC * (0.7 + 0.6 * vFin.x), fuzz);
     rgh = mix(rgh, 0.75, max(fuzz, max(stub, fz2.b)));
   }
-} else if (isEye) { base = eyeColor(vMapUv * 2.0 - 1.0, vColor.rgb, normalize(uHeadInv * normalize(vViewPosition)), inIris) * vFin.x; }
+} else if (isEye) { base = eyeColor(vMapUv * 2.0 - 1.0, vColor.rgb, normalize(uHeadInv * normalize(vViewPosition)), -sign(vRest.x), inIris) * vFin.x; }
+else if (lay > 9.5) gMouth = 1.0;
 ${kit.coarse ? '' : kit.low ? `else if (vSurf.w > 0.0) {
   vec3 an = abs(vRestN), p = vRest * mod(vSurf.w, 16.0); float cell = floor(vSurf.w / 16.0);
   bool sx = an.x > an.y && an.x > an.z, sy = !sx && an.y > an.z;
@@ -196,7 +184,8 @@ if (isSkin > 0.5 || isMetal || isHide || isShell || isCloth) {
     dirt = clamp((low*0.8 + (1.0 - vFin.x)*0.7 + (0.5 - det)*0.6)*uAge.x*uAge.w*uDirt*1.5, 0.0, 0.7);
     base = mix(base, base*uGrimeC*1.8 + uGrimeC*0.12, dirt);
     rgh = mix(rgh, 0.95, dirt*0.8);
-  } else { gScatter = vec3(0.36, 0.14, 0.08) * (1.0 - fuzz * 0.7); gThrough = 0.08 * (1.0 - fuzz); }
+  } else { gScatter = vec3(0.36, 0.14, 0.08) * (1.0 - fuzz * 0.7); gThrough = 0.08 * (1.0 - fuzz);
+    ${kit.coarse ? '' : 'gSkin = 1.0; gScatter = vec3(0.3, 0.11, 0.06) * (1.0 - fuzz * 0.7) * (0.8 + 0.6 * gThin); gThin *= 1.0 - fuzz;'} }
   if (isShell) gScatter = vec3(0.3, 0.12, 0.06);
   if (isCloth) { gScatter = vec3(0.2); }
 }
@@ -208,19 +197,26 @@ if (uFade < 1.0 && fract(sin(dot(floor(gl_FragCoord.xy), vec2(12.9898, 78.233)))
       .replace('#include <normal_fragment_maps>', kit.coarse ? '' : `
 mat3 posed = mat3(normalize(vPX), normalize(vPY), normalize(cross(vPX, vPY)));
 if (isSkin > 0.5) {
-  vec2 mn = (sn.xy * 2.0 - 1.0) * 0.6;
+  vec2 mn = (sn.xy * 2.0 - 1.0) * 0.6 * uFace.w;
   vec3 q0 = dFdx(-vViewPosition), q1 = dFdy(-vViewPosition); vec2 s0 = dFdx(vMapUv), s1 = dFdy(vMapUv);
   vec3 q1p = cross(q1, normal), q0p = cross(normal, q0);
   vec3 T = q1p * s0.x + q0p * s1.x, B = q1p * s0.y + q0p * s1.y; float dt2 = max(dot(T, T), dot(B, B)); float sc = dt2 == 0.0 ? 0.0 : inversesqrt(dt2);
   ${kit.low ? '' : `// pores, close up
   float near = 1.0 - smoothstep(1.0, 3.5, vViewPosition.z);
-  if (near > 0.0) { vec3 an = abs(vRestN); vec2 pq = an.x > an.z ? vRest.zy : vRest.xy; vec3 pr = texture(uDetail, vec3(pq * 14.0, 7.0)).rgb;
-    vec3 pd = an.x > an.z ? vec3(0.0, pr.y - 0.5, pr.x - 0.5) : vec3(pr.x - 0.5, pr.y - 0.5, 0.0); dn = pd * near * 0.07 * (1.0 - fuzz); }`}
+  if (near > 0.0) { vec3 an = abs(vRestN); vec2 pq = an.x > an.z ? vRest.zy : vRest.xy; vec3 pr = texture(uDetail, vec3(pq * 22.0, 7.0)).rgb;
+    vec3 pd = an.x > an.z ? vec3(0.0, pr.y - 0.5, pr.x - 0.5) : vec3(pr.x - 0.5, pr.y - 0.5, 0.0); dn = pd * near * 0.06 * (1.0 - fuzz) * uFace.w;
+    gCav = 1.0 - clamp((0.5 - pr.b) * 1.5, 0.0, 0.25) * near; }`}
+  gSoft = normalize(normal + (T * sc * mn.x - B * sc * mn.y) * 0.3);
   normal = normalize(T * sc * mn.x - B * sc * mn.y + normal + posed * dn);
+} else if (isEye) {
+  // the cornea bulges over the iris
+  vec2 cq = (vMapUv * 2.0 - 1.0 - uGaze.xy) / 0.4; float bulge = (1.0 - smoothstep(0.6, 1.3, length(cq))) * 0.45;
+  normal = normalize(normal + posed * vec3(cq * bulge, 0.0));
 } else normal = normalize(normal + (posed * dn) * 0.9);`)
       .replace('#include <lights_physical_fragment>', `#include <lights_physical_fragment>
-if (isSkin > 0.5) { material.specularColor = vec3(0.028); material.specularF90 = 0.6; }
+if (isSkin > 0.5) { material.specularColor = vec3(0.028); material.specularF90 = 0.7; }
 if (isEye) material.specularColor = vec3(0.03);
+if (gMouth > 0.5) { material.specularColor = vec3(0.03); material.specularF90 = 0.3; }
 if (isCloth) { material.specularColor = vec3(0.02); material.specularF90 = 0.4; }
 material.specularColorBlended = mix(material.specularColor, diffuseColor.rgb, metalnessFactor);`)
       .replace('#include <emissivemap_fragment>', `
@@ -240,18 +236,40 @@ if (lay > 4.5 && lay < 5.5) totalEmissiveRadiance += vColor.rgb * 4.0;
 if (isEye) {
   // a catchlight keeps eyes alive in any light
   vec3 rv = reflect(-normalize(vViewPosition), normal);
-  float cl = smoothstep(0.975, 0.995, dot(rv, normalize(vec3(-0.35, 0.45, 0.82))));
-  totalEmissiveRadiance += (uRimC * 1.2 + 0.04) * cl * vFin.x + vColor.rgb * inIris * uEyeGlow * 3.0;
+  vec3 cd = rv - normalize(vec3(-0.4, 0.42, 0.8));
+  float cl = (1.0 - smoothstep(0.03, 0.075, length(cd.xy * vec2(1.0, 1.3)))) * step(0.0, rv.z);
+  float sky = smoothstep(-0.1, 0.6, rv.y) * 0.05;
+  vec3 amb = uRimC + uKeyC * 1.5;
+  totalEmissiveRadiance += (amb * 1.0 + 0.04) * (cl + sky) * smoothstep(0.2, 0.8, vFin.x) + vColor.rgb * inIris * uEyeGlow * 3.0;
 }`);
     sh.fragmentShader = softShadow(litShader(sh.fragmentShader, true))
+      .replace(/void main\s*\(\s*\)\s*\{/, m => (kit.coarse ? '' : CAST_LIGHT) + m)
       .replace('#include <lights_fragment_maps>', `#include <lights_fragment_maps>
 vec3 wP = cameraPosition + (-vViewPosition)*mat3(viewMatrix), wN = transformDirectionByInverseViewMatrix(normal, viewMatrix); vec4 fld = fieldAt(wP); vec3 irr0 = irradiance; ${BOUNCE} irradiance = mix(irr0, irradiance, 0.3);`)
-      .replace('#include <aomap_fragment>', `reflectedLight.indirectDiffuse *= vFin.x; reflectedLight.indirectSpecular *= isEye ? vFin.x * vFin.x : vFin.x;
-if (isEye) { reflectedLight.directSpecular *= vFin.x; reflectedLight.directDiffuse *= 0.75; }
-if (isSkin > 0.5) reflectedLight.indirectSpecular *= 0.7;
+      .replace('#include <aomap_fragment>', `if (gSkin > 0.5) {
+  // light that reaches a crease in skin has bounced off skin, so it comes back redder
+  float occ = clamp((vFin.x - 0.55) / 0.45, 0.0, 1.0), form = 0.82 + 0.18 * clamp(wN.y * 0.8 + 0.6, 0.0, 1.0);
+  vec3 ao = pow(vec3(0.55 + 0.45 * occ) * form, vec3(0.85, 1.1, 1.2));
+  reflectedLight.indirectDiffuse *= ao * 1.05; reflectedLight.indirectSpecular *= occ * occ * 0.55 * gCav;
+} else {
+  reflectedLight.indirectDiffuse *= vFin.x; reflectedLight.indirectSpecular *= isEye ? vFin.x * vFin.x : vFin.x;
+  if (isSkin > 0.5) reflectedLight.indirectSpecular *= 0.7;
+}
+if (isEye) { reflectedLight.directSpecular *= vFin.x; reflectedLight.directDiffuse *= 0.8; }
+if (gMouth > 0.5) { reflectedLight.indirectSpecular *= 0.4; }
 // the soft sheen of fibres seen edge on
 if (isCloth) { float sh = pow(1.0 - clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0), 2.5); vec3 tint = 0.6 + 0.8 * material.diffuseContribution / max(max(material.diffuseContribution.r, max(material.diffuseContribution.g, material.diffuseContribution.b)), 0.02); reflectedLight.directDiffuse += (reflectedLight.directDiffuse * 0.5 + reflectedLight.indirectDiffuse * 0.3) * sh * tint; }
-if (!isEye) { ${KEY} ${rim(0.5)} }`);
+if (gSkin > 0.5) {
+  // the same key and rim as everything else, held to what skin can take
+  vec3 lit0 = reflectedLight.directDiffuse; reflectedLight.directDiffuse = vec3(0.0);
+  ${KEY}
+  vec3 key = reflectedLight.directDiffuse * (0.6 + 0.4 * vFin.x);
+  reflectedLight.directDiffuse = vec3(0.0);
+  ${rim(0.5)}
+  vec3 edgeL = reflectedLight.directDiffuse * (material.diffuseContribution * 1.6 + 0.02) / (0.25 + material.diffuseContribution * 1.5);
+  reflectedLight.directDiffuse = lit0 + key * 0.95 + min(edgeL, vec3(0.25)) * 0.6 * vFin.x;
+} else if (gMouth > 0.5) { vec3 lit0 = reflectedLight.directDiffuse; ${KEY} reflectedLight.directDiffuse = mix(lit0, reflectedLight.directDiffuse, 0.8); }
+else if (!isEye) { ${KEY} ${rim(0.5)} }`);
   };
   mat.customProgramCacheKey = () => 'body' + kit.low + kit.coarse;
   return mat;
@@ -333,12 +351,14 @@ function shape(key, part, face, pos, nor, o) {
   });
 }
 
+let lastLook = null;
 function build(look, low) {
+  lastLook = look;
   const key = JSON.stringify(look) + low;
   if (geoCache.has(key)) return geoCache.get(key);
   const bk = look.body || 'm', B = kit.bodies[bk], V = B.v;
   const pal = SLOTS.map(s => new THREE.Color(look[s] || DEFAULT[s]));
-  pal[0].setRGB(pal[0].r / SKIN_BASE.r, pal[0].g / SKIN_BASE.g, pal[0].b / SKIN_BASE.b);
+  if (look.kind || look.lurk) pal[0].setRGB(pal[0].r / SKIN_BASE.r, pal[0].g / SKIN_BASE.g, pal[0].b / SKIN_BASE.b); else skinTint(pal[0], SKIN_BASE);
   const names = look.parts.map(nameOf), list = names.includes('brows') && !low ? [...look.parts, 'lashes'] : look.parts;
   const make = card => {
     const parts = list.map(p => (typeof p === 'string' ? [p] : p)).filter(([n]) => B.parts[n] && !!B.parts[n][4] === card);
@@ -408,8 +428,8 @@ function faceRig(src, key, teeth, face) {
     g.setAttribute('skinIndex', grow('skinIndex', each((a, o, i) => { a[o + i * 4] = 5; })));
     g.setAttribute('skinWeight', grow('skinWeight', each((a, o, i) => { a[o + i * 4] = 1; })));
     g.setAttribute('color', grow('color', each((a, o, i) => { for (let k = 0; k < 3; k++) a[o + i * 3 + k] = (tc[i * 3 + k] / 255) ** 2.2; })));
-    g.setAttribute('surf', grow('surf', each((a, o, i) => { a[o + i * 4] = 0.4; a[o + i * 4 + 2] = 10; })));
-    g.setAttribute('fin', grow('fin', each((a, o, i) => { a[o + i * 2] = 0.7; })));
+    g.setAttribute('surf', grow('surf', each((a, o, i) => { a[o + i * 4] = 0.3; a[o + i * 4 + 2] = 10; })));
+    g.setAttribute('fin', grow('fin', each((a, o, i) => { a[o + i * 2] = 0.9; })));
     const idx = new Uint32Array(src.index.count + ti.length); idx.set(src.index.array); for (let i = 0; i < ti.length; i++) idx[src.index.count + i] = ti[i] + n0;
     g.setIndex(new THREE.BufferAttribute(idx, 1)); parts.push(['teeth', n0]);
   } else { for (const k in src.attributes) if (k !== 'position') g.setAttribute(k, src.attributes[k]); g.setIndex(src.index); }
