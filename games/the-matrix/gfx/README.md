@@ -76,12 +76,14 @@ Every field is optional. The same fields work as overrides in `g.look(id, overri
 | `interior` | Enclosed space. Changes ambient handling, shadow fitting and probes. |
 | `sky` | `overcast haze clear dusk night rain storm white black none`, a colour, or `{type, zenith, horizon, ground, gain, clouds, cloudDark, cloudScale, sunGlow, sunDisc, city, glow, stars, storm, speed}`. A sky dome of your own (BackSide, no depth write) replaces it. |
 | `background` | Flat background colour. |
-| `sun` | `{dir, color, intensity, soft, shadow}`. `dir` points toward the sun. Daylight is 2.5–4.5. `false` turns it off. Interiors have none unless given one. |
+| `sun` | `{dir, color, intensity, soft, shadow}`. `dir` points toward the sun (a downward `dir` is flipped). Daylight is 2.5–4.5. `false` turns it off. Interiors have none unless given one. |
 | `ambient` | `{sky, ground, intensity, fill}` or a number. `fill` is the share added on top of bounce light. |
-| `fog` | Density number, colour, `false`, or `{color, density, height, falloff, start, max, sun, gain}`. 0.003 is outdoor haze, 0.01–0.03 is a murky interior. |
+| `fog` | Density number, colour, `false`, or `{color, density, height, falloff, start, max, sun, gain, exp2, fit, exact}`. 0.003 is outdoor haze, 0.01–0.03 is a murky interior. See [Fog](#fog). |
 | `vol` | Volumetric light: density, boolean, or `{density, aniso, ambient, sun, lights, noise, dist, color, height, falloff}`. |
 | `exposure` | Fixed compensation in stops. |
-| `key`, `ev`, `autoExposure` | Target brightness (0.18 mid grey), allowed range in stops, or `false`. |
+| `key`, `ev`, `adapt`, `autoExposure` | Target brightness (0.18 mid grey), allowed range in stops, strength 0..1, or `false`. See [Exposure](#exposure). |
+| `levels`, `range` | 0..1 adaptive levels, and the spread in stops they aim for. |
+| `charLimit` | Multiplier on the limits for lamp light on characters; `false` turns them off. |
 | `dim` | 0..1 overall light level, for night and power-cut variants. |
 | `practical`, `lightmap`, `lightmapTint`, `emissive` | Multipliers for placed lights, bakes and library emission. |
 | `wet`, `rain` | 0..1 surface wetness and rain ripples. |
@@ -96,7 +98,75 @@ Every field is optional. The same fields work as overrides in `g.look(id, overri
 | `shadowRange`, `cascades`, `spotShadows`, `near`, `far` | Shadow distance, reserved shadowed spots, camera planes. |
 | `code`, `pulse` | Code vision and alarm pulsing. |
 
-The `code` and `construct` looks ignore a set's own sun, sky and fog. `alarm` ignores its ambient and grade.
+The `code` and `construct` looks ignore a set's own sun, sky, fog and exposure. `alarm` ignores its ambient and grade.
+
+## Exposure
+
+Auto exposure meters the frame and moves toward `key`: `stops = clamp(log2(key / mean) * adapt, ev[0], ev[1])`, then `exposure` is added. The meter is centre weighted and ignores the darkest 10% and brightest 3%. It gives up at most one stop to keep broad highlights under 3.5.
+
+| look | key | ev |
+| --- | --- | --- |
+| `matrix-noir`, `club` | 0.05 | -2 … 2 |
+| `matrix-night`, `matrix-rain` | 0.06 | -2 … 2 |
+| `pod`, `warm-interior` | 0.065 | -2 … 2 |
+| `real-world` | 0.07 | -2 … 2 |
+| `wasteland`, `alarm` | 0.07 | -2 … 1.5 |
+| `subway` | 0.075 | -2 … 2 |
+| `matrix-interior` | 0.09 | -2 … 2.5 |
+| `office` | 0.1 | -2 … 2.5 |
+| `oracle` | 0.115 | -2 … 2.5 |
+| `matrix-day`, `lobby` | 0.12 | -2 … 2.5 |
+| `dojo` | 0.14 | -2 … 2.5 |
+| `neutral` | 0.16 | -2 … 2.5 |
+| `rooftop` | 0.2 | -1.5 … 2 |
+| `interrogation` | 0.26 | -1.5 … 1.5 |
+| `code` | 0.12 | -1 … 1.5 |
+| `construct` | fixed | 0 |
+
+`adapt` defaults to 0.8. `key` means the same as in the first release. Most real sets settle between +0.5 and +2 stops.
+
+`levels` (default 1, or 0 when auto exposure is off) gently removes a veil that lifts the darkest 5% of the frame and stretches contrast by up to 20% when the spread between the 5th and 95th percentile is under `range` stops (default 4.5).
+
+### Reading the exposure
+
+`R.exposure` is the multiplier applied to scene-linear light before tone mapping: metered auto exposure × `2^env.exposure`. Divide by it to make an emissive colour or a character light land at a chosen brightness. `0.18 / R.exposure` is middle grey.
+
+- `R.fxLight.sceneExposure` and the uniform `R.uniforms.mxExposure` carry the same value. In a shader, bind `uniforms: { mxExposure: R.uniforms.mxExposure }` and declare `uniform float mxExposure;`. Hooked materials already have that uniform bound.
+- It is read back from the GPU a few times a second. Before the first reading it equals `R.steadyExposure`.
+- `R.steadyExposure` (also `R.fxLight.steadyExposure`) is one value per set and look, measured from the reflection probe at load. Use it for anything that fills much of the frame, such as backdrops or room lights. Driving those from the live value makes auto exposure chase itself.
+- Neither includes the transient `g.grade({exposure})`, so story ramps still show through compensated content.
+- `R.fxLight.exposure` is a partial compensation multiplier for effects, and `R.look.exposure` is the fixed offset in stops. `R.fxLight.key` is the current key.
+
+## Fog
+
+- The curve is unchanged: exponential, with the look's height falloff. `exp2: true` selects the `FogExp2` curve.
+- Authored density passes unchanged up to 0.004 outdoors and 0.01 indoors. Above that, half of the excess counts: 0.012 outdoors becomes 0.008, 0.03 indoors becomes 0.02.
+- Unless `start` is given, the first 8 m outdoors and 3 m indoors stay clear. Opacity stops at 0.95 outdoors and 0.85 indoors.
+- Fog colour is dimmed until, at the set's steady exposure, it is no brighter than 4 × `key` outdoors or 1 × `key` indoors. `fit: 0..1` scales that; `gain` sets the level yourself.
+- `exact: true` turns all of this off.
+- `R.fxLight.fog`, `fogDensity` and `fog2` (`[height, falloff, start, max]`) describe the fog in use. With `fogExp2`, `fogDensity` is an exponential approximation.
+
+Volumetrics run at 70% of their earlier strength, thin out near the camera and roll off around 0.6 exposed. Authored shafts from `R.addVolume` run at 80% and half compensate for exposure.
+
+## Atmosphere cards
+
+Faked atmosphere under a set's root is recognised and softened. Set `userData.atmosphere` on the material or object to `'haze'`, `'beam'`, `'glow'` or `false` to decide yourself.
+
+- **haze**: normal-blended sprites 1.5 m or larger, and instanced drifting mist shaders. Colour is kept but eased down above 1.5 × the set's mean radiance. Opacity × 0.75. Fades near the camera and at geometry.
+- **beam**: crossed additive quads (in one geometry, or siblings sharing a material) and additive open-cylinder shaders. Strength × 0.8, half compensated for exposure above 1, eased toward 0.4 exposed. Fades near the camera, at geometry and, for quads, at grazing angles.
+- **glow**: only when tagged. Like a beam without the 0.8 and with a much higher ceiling.
+- Single flat additive quads (light pools, decals) and additive sprites are left alone.
+
+## Light on characters
+
+Lamp light on characters is limited in exposed units, so a lamp beside a face cannot burn it out. The sun is not limited.
+
+- Each lamp's light is untouched below half of `R.charLimits.light` (exposed irradiance / π, 1.6 at key 0.1, scaled by `sqrt(key / 0.1)` within 0.65–1.4) and eases toward it above. Several lamps together get a third more.
+- Lamp highlights are compressed above a quarter of `R.charLimits.specular` (0.7 at key 0.1) and end near it.
+- Lamps closer than `R.charLimits.radius` (0.4 m) stop getting stronger.
+- `material.userData.charLimits = false` opts one material out, for materials that limit themselves. `env.charLimit` scales or disables the limits per set.
+
+A prefiltered studio `envMap` on a material (such as `RoomEnvironment`) is dimmed to suit the light around it. `material.userData.exactEnv = true` keeps it as is. Live cube captures are never touched.
 
 ## Lights
 
@@ -112,7 +182,7 @@ The result is an Object3D. Animate `intensity`, `color`, `position`, `distance`,
 
 `R.flashLight(pos, color, intensity = 20, dur = 0.08, range = 10)`: 20 is a muzzle flash.
 
-Native three.js lights still work and count as authored lighting.
+Native three.js point and spot lights present when the set is built are drawn through the same clusters, with their exact `decay`, and count as authored lighting. Keep animating the original object.
 
 ## Reflections, probes, volumes
 
@@ -140,7 +210,8 @@ Return `cache: true` from `build()` to keep a set alive across intercuts. `R.sta
 
 - `R.onBeforeRender(fn(renderer, scene, camera), {set})` → unsubscribe. `{set: true}` ties it to the current set.
 - `R.fxScene()` / `R.getSceneBuffers()` → `{color, depth, near, far, width, height, texel}`. Called from an object's `onBeforeRender` during the main pass it holds what has been drawn so far this frame. Colour is linear HDR; depth is the raw depth buffer.
-- `R.fxLight` → `{sunDir, sunColor, ambient, ground, fog, fogDensity, exposure, lightGain, sceneExposure, interior, lights}`. Colours are irradiance / π. `exposure` is a multiplier for emissive effects.
+- `R.exposure`, `R.steadyExposure`, `R.charLimits`: see [Exposure](#exposure).
+- `R.fxLight` → `{sunDir, sunColor, ambient, ground, fog, fogDensity, fog2, fogExp2, exposure, lightGain, sceneExposure, steadyExposure, key, interior, lights}`. Colours are irradiance / π. `exposure` is a multiplier for emissive effects.
 - `R.fxAddLight(desc)`: a sustained light the caller owns.
 - `R.precompile(obj)` warms shaders.
 - `R.uniforms` exposes the shared lighting uniforms.
@@ -148,7 +219,7 @@ Return `cache: true` from `build()` to keep a set alive across intercuts. `R.sta
 
 ## Quality
 
-Tiers `min low medium high ultra`. `R.q` has the contract fields plus `maxLights`. With `auto`, a governor lowers resolution and then the tier. `?gfx=noao,novol,nossr,norefl,nogi,nobloom,nodof,nomblur,noaa,nograin,noexp,nofill` switches features off for comparison. Tunables live in `tuning.js` (`R.tune`).
+Tiers `min low medium high ultra`. `R.q` has the contract fields plus `maxLights`. With `auto`, a governor lowers resolution and then the tier. `?gfx=noao,novol,nossr,norefl,nogi,nobloom,nodof,nomblur,noaa,nograin,noexp,nofill,nolevels,nolimits,nocards` switches features off for comparison. Tunables live in `tuning.js` (`R.tune`).
 
 ## Blender pipeline
 

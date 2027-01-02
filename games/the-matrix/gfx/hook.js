@@ -1,6 +1,7 @@
 // Attaches the shared lighting uniforms and defines to every built-in material as it is drawn.
 import * as THREE from '../vendor/three.module.min.js';
-import { G, installChunks } from './shaders.js';
+import { G, SH_TILES, SH_STRIDE, COMMON, installChunks } from './shaders.js';
+import { classify, patchCard, cardSize, CARD } from './cards.js';
 
 const HOOK = Symbol('mxHook');
 const MAPS = ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap', 'emissiveMap', 'alphaMap', 'lightMap', 'bumpMap', 'clearcoatMap', 'clearcoatNormalMap', 'clearcoatRoughnessMap', 'sheenColorMap', 'sheenRoughnessMap', 'specularMap', 'specularIntensityMap', 'specularColorMap', 'transmissionMap', 'thicknessMap', 'iridescenceMap', 'anisotropyMap'];
@@ -8,8 +9,8 @@ const MAPS = ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap', 'emis
 export function createGlobals() {
   const data = new Float32Array(G.COUNT * 4);
   const U = {
-    mxG: { value: data }, mxLights: { value: null }, mxGI: { value: null }, mxNoise: { value: null },
-    mxRefl: { value: null }, mxReflMat: { value: new THREE.Matrix4() }, mxHist: { value: null }, mxPrevVP: { value: new THREE.Matrix4() },
+    mxG: { value: data }, mxSh: { value: new Float32Array(SH_TILES * SH_STRIDE * 4) }, mxShadow: { value: null }, mxLights: { value: null }, mxGI: { value: null }, mxNoise: { value: null },
+    mxRefl: { value: null }, mxReflMat: { value: new THREE.Matrix4() }, mxHist: { value: null }, mxDepth: { value: null }, mxPrevVP: { value: new THREE.Matrix4() }, mxExposure: { value: 1 }
   };
   const set = (i, x = 0, y = 0, z = 0, w = 0) => { const o = i * 4; data[o] = x; data[o + 1] = y; data[o + 2] = z; data[o + 3] = w; };
   const setC = (i, c, w = 0, k = 1) => set(i, c.r * k, c.g * k, c.b * k, w);
@@ -17,7 +18,7 @@ export function createGlobals() {
   return { U, data, set, setC, get };
 }
 
-function isCharacter(o) {
+export function isCharacter(o) {
   if (o.isSkinnedMesh) return true;
   let top = o;
   for (let p = o; p; p = p.parent) {
@@ -38,25 +39,29 @@ function isCharacter(o) {
 
 export function installHook(renderer, globals, lib) {
   installChunks();
-  const state = { q: null, key: '', hooked: new Set(), onDraw: null };
+  const state = { q: null, key: '', hooked: new Set(), target: null, scene: null, kept: [] };
   const base = THREE.Material.prototype;
 
   function definesFor(m, h) {
+    if (h.card) return;
     const q = state.q, d = { ...(m.defines || {}) };
     for (const k in d) if (k.startsWith('MX')) delete d[k];
-    d.MX = ''; d.MX_Q = q.detail; d.MX_TAPS = Math.max(1, q.shadowTaps);
+    d.MX = '';
+    if (q.detail === 0) { d.MX_LITE = ''; if (state.ll && h.lit) d.MX_LLIGHTS = ''; }
     if (m.blending === THREE.AdditiveBlending) d.MX_ADDITIVE = '';
     if (h.lit) {
-      if (h.char) d.MX_CHAR = '';
+      if (q.detail > 0) d.MX_Q = Math.min(q.detail, 3);
+      if (q.shadows > 0) { d.MX_SHADOW = ''; d.MX_TAPS = Math.max(1, q.shadowTaps); }
       if (m.lightMap) d.MX_BAKED = '';
       if (m.userData.sunBaked) d.MX_SUNBAKED = '';
-      if (m.envMap) d.MX_OWNENV = '';
+      if (m.envMap) { d.MX_OWNENV = ''; if (m.envMap.mapping === THREE.CubeUVReflectionMapping && !m.userData.exactEnv) d.MX_FITENV = ''; }
       if (m.isMeshStandardMaterial) {
-        let used = 2 + q.cascades + q.spotShadows + 1;
+        let used = 5;
         for (const k of MAPS) if (m[k]) used++;
-        const room = renderer.capabilities.maxTextures - used - (h.char ? 3 : 1);
+        const room = renderer.capabilities.maxTextures - used - (h.inner ? 5 : 1);
+        // Characters never take planar or traced reflections; leaving them out keeps their programs small.
         if (!h.char && q.refl && room > 1) d.MX_REFL = '';
-        if (!h.char && q.ssr && room > 2 && (m.userData.mx ? m.userData.mx.glossy : (m.roughness < 0.45 || m.roughnessMap))) d.MX_SSR = q.ssr;
+        if (!h.char && q.ssr && room > 2) d.MX_SSR = q.ssr;
       }
     }
     if (m.userData.mx && lib) lib.defines(m, d, q);
@@ -68,10 +73,18 @@ export function installHook(renderer, globals, lib) {
     if (h && m.onBeforeCompile === h.fn && h.key === state.key) return h;
     const lit = !!(m.isMeshStandardMaterial || m.isMeshLambertMaterial || m.isMeshPhongMaterial || m.isMeshToonMaterial);
     if (!h) {
-      if (m.isShaderMaterial || m.isRawShaderMaterial || m.userData?.noMx || !(lit || m.isMeshBasicMaterial || m.isPointsMaterial || m.isSpriteMaterial || m.isLineBasicMaterial || m.isMeshMatcapMaterial)) { m[HOOK] = { skip: true }; return m[HOOK]; }
-      h = m[HOOK] = { lit, char: false, inner: null, innerKey: null };
-      h.char = lit && !m.userData.mx ? (m.userData.character ?? isCharacter(obj)) : !!m.userData.character;
-      if (h.char && obj.isMesh && obj.receiveShadow === false && m.userData.receiveShadow !== false) obj.receiveShadow = true;
+      const card = state.cards !== false ? classify(m, obj) : 0;
+      if (card) {
+        h = m[HOOK] = { lit: false, char: false, inner: null, innerKey: null, card, size: cardSize(obj) };
+        if (card !== CARD.glow) state.wantDepth?.();
+        if (m.side === THREE.DoubleSide) m.forceSinglePass = true;
+      } else if (m.isShaderMaterial || m.isRawShaderMaterial || m.userData?.noMx || !(lit || m.isMeshBasicMaterial || m.isPointsMaterial || m.isSpriteMaterial || m.isLineBasicMaterial || m.isMeshMatcapMaterial)) { m[HOOK] = { skip: true }; return m[HOOK]; }
+      else {
+        h = m[HOOK] = { lit, char: false, inner: null, innerKey: null };
+        h.force = m.userData.character;
+        h.obj = m.userData.charLimits === false ? FREE : CHAR;
+        h.char = lit && (h.force ?? (!m.userData.mx && isCharacter(obj)));
+      }
     }
     if (m.onBeforeCompile !== h.fn) {
       // first sight, or the owner replaced onBeforeCompile after we hooked it
@@ -84,43 +97,102 @@ export function installHook(renderer, globals, lib) {
       h.busy = true;
       try { if (h.inner) h.inner.call(this, shader, r); } finally { h.busy = false; }
       shader.mxDone = true;
+      if (h.card) { patchCard(shader, h.card, this, globals, state.q.detail > 0 && h.card !== CARD.glow, h.size); return; }
       Object.assign(shader.uniforms, globals.U);
+      // A material that brings its own BRDF (skin, hair) gets it for clustered lights too.
+      if (h.inner && this.isMeshStandardMaterial && !shader.fragmentShader.includes('#include <lights_physical_pars_fragment>')) shader.fragmentShader = '#define MX_OWNBRDF\n' + shader.fragmentShader;
+      // stand-in reflections some materials add without an environment map must follow the scene's level
+      if (state.q.detail === 0 && h.inner && shader.fragmentShader.includes('vec3 cEnv(vec3 r, float rough){')) shader.fragmentShader = shader.fragmentShader.replace('vec3 cEnv(vec3 r, float rough){', `${COMMON}\nvec3 cEnv0(vec3 r, float rough);\nvec3 cEnv(vec3 r, float rough){ return cEnv0(r, rough) * min(mxG[${G.AMB0}].rgb * 0.6, vec3(1.0)); }\nvec3 cEnv0(vec3 r, float rough){`);
       if (this.userData.mx && lib) lib.compile(this, shader, state.q);
     };
-    h.keyFn = function () { if (h.kbusy) return ''; h.kbusy = true; let k; try { k = h.innerKey ? h.innerKey.call(this) : h.innerStr; } finally { h.kbusy = false; } return k + '|mx' + state.key + (this.userData.mx && lib ? lib.key(this) : ''); };
+    h.keyFn = function () { if (h.kbusy) return ''; h.kbusy = true; let k; try { k = h.innerKey ? h.innerKey.call(this) : h.innerStr; } finally { h.kbusy = false; } return k + '|mx' + state.key + (h.card ? 'c' + h.card : '') + (this.userData.mx && lib ? lib.key(this) : ''); };
     m.onBeforeCompile = h.fn; m.customProgramCacheKey = h.keyFn;
     h.key = state.key;
     definesFor(m, h);
     m.needsUpdate = true;
     if (!state.hooked.has(m)) { state.hooked.add(m); m.addEventListener('dispose', () => state.hooked.delete(m)); }
-    return h;
+    return m[HOOK];
+  }
+
+  // Per-draw vec4, written straight to the bound program.
+  const gl = renderer.getContext(), KEEP = [0, 1, 1, 0], CHAR = [0, 1, 1, 1], FREE = [0, 1, 1, 2];
+  let slots = new WeakMap(), want = null;
+  function wrapState() {
+    const st = renderer.state; if (st.__mx) return; st.__mx = true;
+    const use = st.useProgram;
+    st.useProgram = function (prog) {
+      const changed = use.call(this, prog);
+      if (want !== null && prog) {
+        let s = slots.get(prog);
+        if (s === undefined) slots.set(prog, (s = { loc: gl.getUniformLocation(prog, 'mxObj'), v: null }));
+        if (s.loc !== null && s.v !== want) { gl.uniform4f(s.loc, want[0], want[1], want[2], want[3]); s.v = want; }
+      }
+      return changed;
+    };
+  }
+  wrapState();
+
+  // three.js destroys a program with its last material. Hold on to recent ones so the next set
+  // or the next character does not compile them again.
+  let seen = 0;
+  function retain() {
+    const list = renderer.info.programs; if (!list || list.length === seen) return;
+    for (const p of list) if (!p.__mxKept && p.cacheKey.includes('|mx')) { p.__mxKept = true; p.usedTimes++; state.kept.push(p); }
+    while (state.kept.length > 160) state.kept.shift().usedTimes--;
+    seen = list.length;
   }
 
   const draw = renderer.renderBufferDirect;
   renderer.renderBufferDirect = function (camera, scene, geometry, material, object, group) {
     let h = material[HOOK];
-    if (h === undefined || (!h.skip && (h.key !== state.key || material.onBeforeCompile !== h.fn))) h = hook(material, object);
-    if (!h.skip) {
-      if (h.char && !object.receiveShadow && material.userData.receiveShadow !== false) object.receiveShadow = true;
+    if (h === undefined || (!h.skip && (h.key !== state.key || material.onBeforeCompile !== h.fn))) {
+      // materials living in somebody else's offscreen scene keep stock lighting
+      if (h === undefined && state.scene && scene !== state.scene) return draw.call(this, camera, scene, geometry, material, object, group);
+      h = hook(material, object);
+    }
+    if (!h.skip && h.lit) {
       if (material.userData.mx !== undefined && lib) {
         lib.rebind(material);
-        // three.js uploads geometry before this call, so a late swap takes effect next frame
-        if (object.__mxFit !== geometry) { lib.fitGeometry(material, object); object.__mxFit = object.geometry; }
+        want = h.force ? h.obj : object.isSkinnedMesh ? KEEP : lib.uvMode(material, geometry);
+      } else {
+        let c = h.force;
+        if (c === undefined) { c = object.__mxC; if (c === undefined || object.__mxP !== object.parent) { c = object.__mxC = isCharacter(object); object.__mxP = object.parent; } }
+        if (c && !object.receiveShadow && material.userData.receiveShadow !== false) object.receiveShadow = true;
+        want = c ? h.obj : KEEP;
       }
+      draw.call(this, camera, scene, geometry, material, object, group);
+      want = null; return;
     }
     return draw.call(this, camera, scene, geometry, material, object, group);
   };
-  const pre = root => { root.updateMatrixWorld(true); root.traverse(o => {
-    const m = o.material; if (!m) return;
-    if (Array.isArray(m)) m.forEach(x => x && !(x[HOOK]?.skip) && hook(x, o));
-    else if (!m[HOOK]?.skip) { hook(m, o); if (m.userData.mx && lib) { lib.fitGeometry(m, o); o.__mxFit = o.geometry; } }
-  }); };
+  const pre = root => root.traverse(o => { const m = o.material; if (!m) return; if (Array.isArray(m)) m.forEach(x => x && !(x[HOOK]?.skip) && hook(x, o)); else if (!m[HOOK]?.skip) hook(m, o); });
+  const rekey = () => { if (state.q) state.key = state.q.tier + (state.q.detail ? '' : state.ll ? 'l' : ''); };
+  // Whoever asks for a warm-up gets programs for the offscreen target the scene is drawn into.
   const compile = renderer.compile;
-  renderer.compile = function (scene, camera, target) { pre(scene); return compile.call(this, scene, camera, target); };
+  renderer.compile = function (scene, camera, target) {
+    const into = target || scene;
+    if (state.scene && into !== state.scene) return compile.call(this, scene, camera, target);
+    pre(scene);
+    const prev = renderer.getRenderTarget(), t = !prev && state.target?.();
+    if (t) renderer.setRenderTarget(t);
+    try { return compile.call(this, scene, camera, target); } finally { if (t) renderer.setRenderTarget(prev); retain(); }
+  };
 
   return {
-    state, hook, pre,
+    state, hook, pre, retain,
+    reset() { slots = new WeakMap(); state.kept = []; seen = 0; wrapState(); },
     refresh(m) { const h = m[HOOK]; if (h && !h.skip) { definesFor(m, h); m.needsUpdate = true; } },
-    setQuality(q) { state.q = q; state.key = q.tier; },
+    setQuality(q) { state.q = q; rekey(); },
+    // On the minimal tier clustered lights are compiled in only once a set uses them.
+    lite(lights) { if (lights === !!state.ll) return; state.ll = lights; rekey(); },
   };
+}
+
+// Stand-in for a mipmapped HDR texture. Matching format and filtering keeps drivers that
+// specialise shaders per sampler state from building another variant.
+export function hdrStandIn(hdr = true) {
+  const d = hdr ? new Uint16Array(16) : new Uint8Array(16);
+  const t = new THREE.DataTexture(d, 2, 2, THREE.RGBAFormat, hdr ? THREE.HalfFloatType : THREE.UnsignedByteType);
+  t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.needsUpdate = true;
+  return t;
 }

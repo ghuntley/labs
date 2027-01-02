@@ -108,7 +108,7 @@ export function lightVoxels(V, lights, sun) {
       if (d2 > L.r * L.r) continue;
       const d = Math.sqrt(d2) || 1e-3; dx /= d; dy /= d; dz /= d;
       const q = d2 / (L.r * L.r), w = Math.max(0, 1 - q * q);
-      let a = (w * w) / Math.max(d2, 0.25);
+      let a = (w * w) / (L.decay && L.decay !== 2 ? Math.pow(Math.max(d, 0.5), L.decay) : Math.max(d2, 0.25));
       if (L.co > -1.5) { const cs = -(dx * L.d[0] + dy * L.d[1] + dz * L.d[2]); const t = Math.min(1, Math.max(0, (cs - L.co) / Math.max(1e-4, L.ci - L.co))); a *= t * t * (3 - 2 * t); }
       if (a <= 0) continue;
       a *= hasN ? Math.max(0.15, mx * dx + my * dy + mz * dz) : 0.6;

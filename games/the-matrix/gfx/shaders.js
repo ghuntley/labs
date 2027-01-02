@@ -7,14 +7,14 @@ import * as THREE from '../vendor/three.module.min.js';
 export const G = {
   TIME: 0,    // time, wetness, rain, code
   GRID: 1,    // origin x, origin z, 1/cell, cells per side
-  LIGHTS: 2,  // count, texels per cell, frame noise, unused
+  LIGHTS: 2,  // count, texels per cell, frame noise, loop guard (always 0)
   GI0: 3,     // origin xyz, strength
   GI1: 4,     // 1/extent xyz, enabled
   GI2: 5,     // dims xyz, normal offset
   FOG0: 6,    // density, base height, falloff, start
   FOG1: 7,    // rgb, max opacity
   FOG2: 8,    // sun inscatter rgb, exponent
-  SUN: 9,     // dir toward sun xyz, cascade count
+  SUN: 9,     // dir toward sun xyz, live cascade count
   REFL0: 10,  // plane normal, d
   REFL1: 11,  // strength, tolerance, distortion, max lod
   BOX0: 12,   // probe box min, enabled
@@ -24,17 +24,23 @@ export const G = {
   KEY1: 16,   // key rgb, 
   RIM: 17,    // rim rgb, power
   AMB0: 18,   // ambient sky irradiance, 
-  AMB1: 19,   // ambient ground irradiance
+  AMB1: 19,   // ambient ground irradiance, exp2 fog
   MISC: 20,   // lit window fraction, window glow, floor height, lightmap scale
   MISC2: 21,  // ssr strength, emissive scale, shadow softness, daylight
   SSRP: 22,    // history texel size xy, near, far
-  CASC: 23,   // cascade depth ranges xyz, blend
+  SUNC: 23,   // sun rgb * intensity, shadow strength
   TINT: 24,   // lightmap tint rgb, sun specular on lightmaps
-  GI3: 25,    // gi tint rgb, exposure estimate
-  COUNT: 26,
+  GI3: 25,    // gi tint rgb, exposure
+  EXT0: 26,   // 1/limit for lamp highlights, the same on characters, 1/limit for lamp light on characters, min light radius on characters
+  EXT1: 27,   // atmosphere cards (see cards.js)
+  EXT2: 28,
+  EXT3: 29,
+  COUNT: 30,
 };
+// Shadow atlas: tiles 0..2 are sun cascades, the rest spots. Per tile: mat4, atlas rect, params.
+export const SH_TILES = 7, SH_STRIDE = 6, SH_SPOT0 = 3;
 const GDEF = Object.entries(G).filter(([k]) => k !== 'COUNT').map(([k, v]) => `#define MX_${k} mxG[${v}]`).join('\n');
-export const LIGHT_TEX_W = 128, LIGHT_ROWS = 4;
+export const LIGHT_TEX_W = 128, LIGHT_ROWS = 5;
 
 export const COMMON = /* glsl */`
 #ifndef MX_COMMON
@@ -42,10 +48,27 @@ export const COMMON = /* glsl */`
 uniform vec4 mxG[${G.COUNT}];
 ${GDEF}
 #define mxTime MX_TIME.x
+#define MX_EXPOSURE MX_GI3.w
+#define MXN(n) ((n) + int(MX_LIGHTS.w)) // loop bound the compiler cannot unroll
 float mxLum(vec3 c){ return dot(c, vec3(0.2126, 0.7152, 0.0722)); }
 float mxHash(vec2 p){ vec3 p3 = fract(vec3(p.xyx) * 0.1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
 float mxHash3(vec3 p){ p = fract(p * 0.1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y) * p.z); }
 float mxIgn(vec2 p){ return fract(52.9829189 * fract(dot(p, vec2(0.06711056, 0.00583715)))); }
+// Leaves c alone below half of 1/inv, then eases toward 1/inv. inv = 0 disables it.
+float mxKneeK(float x, float inv){
+  float t = x * inv;
+  if (t <= 0.5) return 1.0;
+  float e = t - 0.5;
+  return (0.5 + e / (1.0 + 2.0 * e)) / t;
+}
+vec3 mxKnee(vec3 c, float inv){ return c * mxKneeK(max(c.r, max(c.g, c.b)), inv); }
+// Compresses highlights above 0.25/inv on a log scale, so their shape survives, and caps them near 1/inv.
+float mxSoftK(float x, float inv){
+  float t = x * inv * 4.0;
+  if (t <= 1.0) return 1.0;
+  float o = 1.0 + 1.1 * log(t);
+  return o / (1.0 + max(o - 1.0, 0.0) * 0.12) / t;
+}
 
 // Height fog. Returns in-scattered colour and opacity.
 vec4 mxFog(vec3 wp){
@@ -58,10 +81,19 @@ vec4 mxFog(vec3 wp){
     float t = k * rd.y * len;
     amt = abs(t) > 1e-3 ? a * len * (1.0 - exp(clamp(-t, -40.0, 40.0))) / t : a * len;
   } else amt = MX_FOG0.x * len;
-  float f = min(1.0 - exp(-max(amt, 0.0)), MX_FOG1.w);
+  amt = max(amt, 0.0);
+  amt = mix(amt, amt * amt, MX_AMB1.w); // MX_AMB1.w: 1 = FogExp2 curve
+  float f = min(1.0 - exp(-amt), MX_FOG1.w);
   float s = pow(max(dot(rd, MX_SUN.xyz), 0.0), MX_FOG2.w);
   return vec4(MX_FOG1.rgb + MX_FOG2.rgb * s, f);
 }
+#ifdef MX_LITE
+vec4 mxFogLite(float d){
+  d = max(d, 0.0);
+  float a = mix(d, d * d, MX_AMB1.w);
+  return vec4(MX_FOG1.rgb, min(a * (1.0 + 0.5 * a) / (1.0 + a * (1.0 + 0.5 * a)), MX_FOG1.w));
+}
+#endif
 #endif
 `;
 
@@ -81,6 +113,13 @@ float mxAtten(float d2, float range, float rad){
   float w = clamp(1.0 - r2 * r2, 0.0, 1.0);
   return w * w / max(d2, rad * rad + 0.01);
 }
+// Row 4: decay exponent, unused x3.
+float mxAttenL(int li, float d2, float range, float rad){
+  float r2 = d2 / (range * range);
+  float w = clamp(1.0 - r2 * r2, 0.0, 1.0);
+  float q = max(d2, rad * rad + 0.01), e = mxLd(li, 4).x;
+  return w * w * (e == 2.0 ? 1.0 / q : pow(max(q, 0.01), -0.5 * e));
+}
 `;
 
 const GI = /* glsl */`
@@ -98,7 +137,40 @@ vec3 mxGIEval(vec4 r, vec4 g, vec4 b, vec3 n){
 }
 `;
 
-const CODE = /* glsl */`
+const SHADOW_COMMON = /* glsl */`
+uniform highp sampler2DShadow mxShadow;
+uniform vec4 mxSh[${SH_TILES * SH_STRIDE}];
+vec3 mxShCoord(int t, vec3 wp){
+  int o = t * ${SH_STRIDE};
+  vec4 c = mat4(mxSh[o], mxSh[o + 1], mxSh[o + 2], mxSh[o + 3]) * vec4(wp, 1.0);
+  return c.w > 0.0 ? c.xyz / c.w : vec3(-1.0);
+}
+float mxShTap(vec4 r, vec2 uv, float z){ return texture(mxShadow, vec3(r.xy + uv * r.zw, z)); }
+`;
+
+const PARS = /* glsl */`
+#ifdef MX
+#define MX_LIT
+${COMMON}
+${LIGHTS}
+${GI}
+uniform vec4 mxObj; // per draw: uv mode, uv scale xy, flags (1 character, 2 character without limits)
+#ifdef MX_REFL
+uniform sampler2D mxRefl;
+uniform mat4 mxReflMat;
+#endif
+#ifdef MX_SSR
+uniform sampler2D mxHist;
+uniform mat4 mxPrevVP;
+#endif
+float mxSunVis = 1.0;
+vec3 mxWorldPos = vec3(0.0);
+vec3 mxWorldN = vec3(0.0, 1.0, 0.0);
+float mxReflK = 1.0;
+float mxAmb = 1.0;
+bool mxChar = false;
+bool mxLim = false;
+#ifdef MX_SCREEN
 // Procedural glyph: strokes on a 4x5 lattice.
 float mxGlyph(vec2 f, float id){
   vec2 g = (f - vec2(0.14, 0.1)) / vec2(0.72, 0.8);
@@ -136,190 +208,274 @@ vec3 mxCode(vec3 wp, vec3 n, float shade, float boost, float dist){
   c += vec3(0.0, 0.05, 0.012) * shade * boost;
   return c;
 }
-`;
-
-const PARS = /* glsl */`
-#ifdef MX
-#define MX_LIT
-${COMMON}
-${LIGHTS}
-${GI}
-${CODE}
-#ifdef MX_REFL
-uniform sampler2D mxRefl;
-uniform mat4 mxReflMat;
 #endif
-#ifdef MX_SSR
-uniform sampler2D mxHist;
-uniform mat4 mxPrevVP;
-#endif
-float mxSunVis = 1.0;
-vec3 mxWorldPos = vec3(0.0);
-vec3 mxWorldN = vec3(0.0, 1.0, 0.0);
-float mxReflK = 1.0;
-float mxAmb = 1.0;
+vec3 mxRoll(vec3 c, float inv){ return c / (1.0 + max(c.r, max(c.g, c.b)) * inv); }
 #endif
 `;
 
-// Soft cascaded shadows. Replaces getShadow for our cascades.
+// Soft shadows from the shared atlas. One call site serves every cascade.
 const SHADOW = /* glsl */`
-#if defined(MX) && defined(MX_LIT) && defined(USE_SHADOWMAP) && NUM_DIR_LIGHT_SHADOWS > 0
-float mxPcf(sampler2D sm, vec2 uv, float z, vec2 texel, float radius, float rot){
-  float s = 0.0;
-  #if MX_TAPS <= 1
-  return texture2DCompare(sm, uv, z);
-  #else
+#if defined(MX_LIT) && defined(MX_SHADOW)
+${SHADOW_COMMON}
+float mxPcf(int t, vec3 c, float rot, int taps){
+  vec4 r = mxSh[t * ${SH_STRIDE} + 4], P = mxSh[t * ${SH_STRIDE} + 5];
+  float z = c.z - P.x, rad = P.z;
+  vec2 lo = vec2(P.w), hi = vec2(1.0 - P.w);
   float a = rot * 6.2831853;
-  for (int i = 0; i < MX_TAPS; i++) {
-    float r = sqrt((float(i) + 0.5) / float(MX_TAPS));
-    float t = float(i) * 2.39996323 + a;
-    s += texture2DCompare(sm, uv + vec2(cos(t), sin(t)) * r * radius * texel, z);
+  vec2 d = vec2(cos(a), sin(a));
+  const mat2 turn = mat2(-0.7373688, 0.6754903, -0.6754903, -0.7373688);
+  float s = 0.0, inv = 1.0 / float(taps);
+  for (int i = 0; i < taps; i++) {
+    float k = sqrt((float(i) + 0.5) * inv) * rad;
+    s += mxShTap(r, clamp(c.xy + d * k, lo, hi), z);
+    d = turn * d;
   }
-  return s / float(MX_TAPS);
-  #endif
+  return s * inv;
 }
-float mxCascade(sampler2D sm, DirectionalLightShadow sh, vec4 coord, float rot, float scale, out float edge){
-  vec3 c = coord.xyz / coord.w;
-  vec2 e = abs(c.xy - 0.5) * 2.0;
-  edge = max(e.x, e.y);
-  if (edge >= 1.0 || c.z >= 1.0) { edge = 2.0; return 1.0; }
-  vec2 texel = 1.0 / sh.shadowMapSize;
-  float z = c.z + sh.shadowBias;
-  float radius = sh.shadowRadius * scale;
-  #if MX_TAPS >= 12
-  // contact hardening: estimate blocker distance
-  float bs = 0.0, bn = 0.0;
-  for (int i = 0; i < 6; i++) {
-    float t = float(i) * 2.39996323 + rot * 6.2831853;
-    float d = unpackRGBAToDepth(texture2D(sm, c.xy + vec2(cos(t), sin(t)) * (float(i) + 1.0) * 1.6 * scale * texel));
-    if (d < z) { bs += d; bn += 1.0; }
-  }
-  if (bn < 0.5) {
-    // nothing found nearby; one centre tap keeps thin casters
-    return mix(1.0, texture2DCompare(sm, c.xy, z), sh.shadowIntensity);
-  }
-  float pen = (z - bs / bn) * MX_CASC.x;
-  radius = clamp(radius * (0.5 + pen * 1.5), 0.8, 9.0 * max(scale, 0.5));
-  #endif
-  return mix(1.0, mxPcf(sm, c.xy, z, texel, radius, rot), sh.shadowIntensity);
-}
-float mxSunShadow(){
+float mxSunShadow(vec3 wp, vec3 n){
+  int cnt = int(MX_SUN.w);
   float rot = mxIgn(gl_FragCoord.xy + MX_LIGHTS.z);
-  float edge, s = 1.0;
-  s = mxCascade(directionalShadowMap[0], directionalLightShadows[0], vDirectionalShadowCoord[0], rot, 1.0, edge);
-  #if NUM_DIR_LIGHT_SHADOWS > 1
-  if (MX_SUN.w > 1.5 && edge > 0.85) {
-    float e2; float s2 = mxCascade(directionalShadowMap[1], directionalLightShadows[1], vDirectionalShadowCoord[1], rot, 0.6, e2);
-    #if NUM_DIR_LIGHT_SHADOWS > 2
-    if (MX_SUN.w > 2.5 && e2 > 0.85) {
-      float e3; float s3 = mxCascade(directionalShadowMap[2], directionalLightShadows[2], vDirectionalShadowCoord[2], rot, 0.4, e3);
-      s3 = mix(s3, 1.0, smoothstep(0.85, 1.0, e3));
-      s2 = mix(s2, s3, smoothstep(0.85, 1.0, e2)); e2 = 0.0;
-    }
-    #endif
-    s2 = mix(s2, 1.0, smoothstep(0.85, 1.0, e2));
-    s = mix(s, s2, smoothstep(0.85, 1.0, edge));
+  float acc = 0.0, left = 1.0;
+  for (int i = 0; i < cnt; i++) {
+    vec3 c = mxShCoord(i, wp + n * mxSh[i * ${SH_STRIDE} + 5].y);
+    vec2 e = abs(c.xy - 0.5) * 2.0;
+    float edge = max(e.x, e.y);
+    if (edge >= 0.98 || c.z >= 1.0) continue;
+    float w = left * (1.0 - smoothstep(0.82, 0.98, edge));
+    acc += w * mxPcf(i, c, rot, MXN(MX_TAPS));
+    left -= w;
+    if (left < 0.02) break;
   }
-  #else
-  s = mix(s, 1.0, smoothstep(0.85, 1.0, edge));
+  return mix(1.0, acc + left, MX_SUNC.w);
+}
+#endif
+`;
+
+// Minimal path for software rendering, where every branch is paid for.
+const LITE = /* glsl */`
+#if defined(MX_LIT) && defined(MX_LITE)
+#define MX_GEO
+mxWorldN = inverseTransformDirection(geometryNormal, viewMatrix);
+#if defined(RE_Direct)
+#ifdef STANDARD
+reflectedLight.directDiffuse += MX_SUNC.rgb * (saturate(dot(mxWorldN, MX_SUN.xyz)) * RECIPROCAL_PI) * (material.diffuseColor + material.specularColor * 0.5);
+#else
+directLight.color = MX_SUNC.rgb; directLight.direction = mat3(viewMatrix) * MX_SUN.xyz; directLight.visible = true;
+RE_Direct(directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight);
+#endif
+#if defined(MX_LLIGHTS)
+mxWorldPos = cameraPosition + transpose(mat3(viewMatrix)) * geometryPosition;
+{
+  int cell = mxCell(mxWorldPos);
+  if (cell >= 0) {
+    vec4 ids = mxCellFetch(cell);
+    for (int j = 0; j < 2; j++) {
+      if (ids[j] < 0.5) break;
+      int li = int(ids[j]) - 1;
+      vec4 A = mxLd(li, 0), B = mxLd(li, 1), C = mxLd(li, 2);
+      vec3 Lw = A.xyz - mxWorldPos; float d2 = dot(Lw, Lw);
+      vec3 L = Lw * inversesqrt(max(d2, 1e-4));
+      float att = mxAttenL(li, d2, A.w, 0.3) * (C.w > -1.5 ? smoothstep(C.w, C.w + 0.15, dot(-L, C.xyz)) : 1.0);
+      #ifdef MX_BAKED
+      if (mod(B.w, 2.0) > 0.5) att = 0.0;
+      #endif
+      reflectedLight.directDiffuse += B.rgb * (att * saturate(dot(mxWorldN, L) * 0.85 + 0.15) * RECIPROCAL_PI) * material.diffuseColor;
+    }
+  }
+}
+#endif
+#endif
+#endif
+`;
+const LITE_IND = /* glsl */`
+#if defined(MX_GEO) && defined(MX_LITE)
+{
+  float hemi = mxWorldN.y * 0.5 + 0.5;
+  vec3 irr = mix(MX_AMB1.rgb, MX_AMB0.rgb, hemi);
+  #if defined(USE_LIGHTMAP)
+  irr = lightMapTexel.rgb * lightMapIntensity * MX_MISC.w * MX_TINT.rgb; irradiance = vec3(0.0);
+  #elif defined(MX_VBAKE)
+  irr = mxVBake * PI * MX_MISC.w * MX_TINT.rgb; irradiance = vec3(0.0);
   #endif
-  return s;
+  #ifdef STANDARD
+  iblIrradiance = irr + irradiance; irradiance = vec3(0.0);
+  reflectedLight.indirectDiffuse += iblIrradiance * RECIPROCAL_PI * material.diffuseColor;
+  reflectedLight.indirectSpecular += iblIrradiance * RECIPROCAL_PI * material.specularColor * (1.2 - material.roughness * 0.5);
+  if (mxObj.w > 0.5) reflectedLight.directDiffuse += MX_KEY1.rgb * MX_KEY1.w * saturate(dot(geometryNormal, MX_KEY0.xyz) * 0.5 + 0.5) * material.diffuseColor * RECIPROCAL_PI;
+  #else
+  irradiance += irr;
+  #endif
 }
 #endif
 `;
 
 const DIRECT = /* glsl */`
-#ifdef MX_LIT
+#if defined(MX_LIT) && !defined(MX_LITE)
 #define MX_GEO
 mxWorldPos = cameraPosition + transpose(mat3(viewMatrix)) * geometryPosition;
 mxWorldN = inverseTransformDirection(geometryNormal, viewMatrix);
+mxChar = mxObj.w > 0.5;
+mxLim = mxChar && mxObj.w < 1.5;
 #if defined(RE_Direct)
 {
+  mat3 toView = mat3(viewMatrix);
+  vec3 gNw = inverseTransformDirection(nonPerturbedNormal, viewMatrix);
+  // sun
+  if (MX_SUNC.r + MX_SUNC.g + MX_SUNC.b > 0.0) {
+    directLight.color = MX_SUNC.rgb;
+    directLight.direction = toView * MX_SUN.xyz;
+    directLight.visible = true;
+    #ifdef MX_SHADOW
+    float facing = dot(gNw, MX_SUN.xyz);
+    #if defined(MX_SSS)
+    bool lit = true;
+    #elif defined(MX_OWNBRDF)
+    bool lit = facing > -0.5;
+    #else
+    bool lit = dot(mxWorldN, MX_SUN.xyz) > -0.1 || (mxChar && facing > -0.4);
+    #endif
+    if (lit && receiveShadow && MX_SUN.w > 0.5) mxSunVis = mxSunShadow(mxWorldPos, gNw);
+    directLight.color *= mxSunVis;
+    #endif
+    #ifdef MX_SUNBAKED
+    vec3 keepD = reflectedLight.directDiffuse;
+    #endif
+    RE_Direct(directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight);
+    #ifdef MX_SUNBAKED
+    reflectedLight.directDiffuse = keepD;
+    #endif
+    #ifdef MX_SSS
+    if (mxSSS > 0.0) reflectedLight.directDiffuse += directLight.color * material.diffuseColor * mxSSS * 0.4 * pow(saturate(dot(geometryViewDir, -directLight.direction)), 3.0) * RECIPROCAL_PI;
+    #endif
+  }
   int cell = MX_LIGHTS.x > 0.5 ? mxCell(mxWorldPos) : -1;
   if (cell >= 0) {
     #ifdef STANDARD
     vec3 Rv = reflect(-geometryViewDir, geometryNormal);
     #endif
-    int nt = int(MX_LIGHTS.y);
-    bool more = true;
-    for (int t = 0; t < 4; t++) {
-      if (t >= nt || !more) break;
-      vec4 ids = mxCellFetch(cell + t);
-      for (int j = 0; j < 4; j++) {
-        float fid = ids[j];
-        if (fid < 0.5) { more = false; break; }
-        int li = int(fid) - 1;
-        vec4 A = mxLd(li, 0);
-        vec3 Lw = A.xyz - mxWorldPos;
-        float d2 = dot(Lw, Lw);
-        if (d2 > A.w * A.w) continue;
-        vec4 B = mxLd(li, 1), C = mxLd(li, 2), Dd = mxLd(li, 3);
-        int flags = int(B.w + 0.5);
-        #if defined(MX_CHAR)
-        if ((flags & 8) != 0) continue;
-        #else
-        if ((flags & 4) != 0) continue;
-        #endif
-        vec3 L = Lw * inversesqrt(max(d2, 1e-6));
-        float att = mxAtten(d2, A.w, Dd.y);
-        if (C.w > -1.5) att *= smoothstep(C.w, Dd.x, dot(-L, C.xyz));
+    int nl4 = int(MX_LIGHTS.y) * 4;
+    vec4 ids = vec4(0.0);
+    vec3 sunD = reflectedLight.directDiffuse, sunS = reflectedLight.directSpecular;
+    #ifdef USE_CLEARCOAT
+    vec3 sunCC = clearcoatSpecularDirect;
+    #endif
+    float specLim = mxLim ? MX_EXT0.y : mxChar ? 0.0 : MX_EXT0.x;
+    for (int j = 0; j < nl4; j++) {
+      if ((j & 3) == 0) ids = mxCellFetch(cell + (j >> 2));
+      float fid = ids.x; ids = ids.yzwx;
+      if (fid < 0.5) break;
+      int li = int(fid) - 1;
+      vec4 A = mxLd(li, 0);
+      vec3 Lw = A.xyz - mxWorldPos;
+      float d2 = dot(Lw, Lw);
+      if (d2 > A.w * A.w) continue;
+      vec4 B = mxLd(li, 1), C = mxLd(li, 2), Dd = mxLd(li, 3);
+      int flags = int(B.w + 0.5);
+      if ((flags & (mxChar ? 8 : 4)) != 0) continue;
+      float inv = inversesqrt(max(d2, 1e-6));
+      vec3 L = Lw * inv;
+      float att = mxAttenL(li, d2, A.w, mxLim ? max(Dd.y, MX_EXT0.w) : Dd.y);
+      if (C.w > -1.5) att *= smoothstep(C.w, Dd.x, dot(-L, C.xyz));
+      if (att <= 0.0) continue;
+      #ifdef MX_SHADOW
+      if (flags >= 16 && receiveShadow) {
+        int t = (flags >> 4) - 1;
+        vec3 sc = mxShCoord(t, mxWorldPos + gNw * (mxSh[t * ${SH_STRIDE} + 5].y / inv));
+        if (sc.x > 0.0 && sc.y > 0.0 && sc.x < 1.0 && sc.y < 1.0 && sc.z < 1.0) att *= mxPcf(t, sc, mxIgn(gl_FragCoord.xy), MXN(MX_TAPS > 8 ? 8 : 4));
         if (att <= 0.0) continue;
-        vec3 Lv = mat3(viewMatrix) * L;
-        directLight.color = B.rgb * att;
-        directLight.direction = Lv;
-        directLight.visible = true;
-        #ifdef STANDARD
-        // representative point for sized sources widens highlights
-        vec3 specL = Lv;
-        if (Dd.y > 0.02) {
-          vec3 Lvv = mat3(viewMatrix) * Lw;
-          vec3 cr = dot(Lvv, Rv) * Rv - Lvv;
-          specL = normalize(Lvv + cr * clamp(Dd.y / max(length(cr), 1e-4), 0.0, 1.0));
-        }
-        float nl = saturate(dot(geometryNormal, Lv));
-        #ifdef MX_CHAR
-        float wr = saturate((dot(geometryNormal, Lv) + 0.25) / 1.25);
-        float dif = mix(nl, wr * wr, 0.6);
-        #else
-        float dif = nl;
-        #endif
-        #ifdef MX_BAKED
-        if ((flags & 1) != 0) dif = 0.0;
-        #endif
-        reflectedLight.directDiffuse += directLight.color * dif * BRDF_Lambert(material.diffuseColor);
-        if (nl > 0.0) {
-          float r0 = material.roughness;
-          float a0 = r0 * r0, a1 = saturate(a0 + Dd.y * 0.5 * inversesqrt(max(d2, 0.01)));
-          material.roughness = sqrt(a1);
-          vec3 sp = BRDF_GGX(specL, geometryViewDir, geometryNormal, material);
-          material.roughness = r0;
-          reflectedLight.directSpecular += min(sp * nl, vec3(40.0)) * directLight.color * Dd.z;
-          #ifdef USE_CLEARCOAT
-          clearcoatSpecularDirect += directLight.color * saturate(dot(geometryClearcoatNormal, Lv)) * BRDF_GGX_Clearcoat(specL, geometryViewDir, geometryClearcoatNormal, material);
-          #endif
-        }
-        #ifdef USE_SHEEN
-        sheenSpecularDirect += directLight.color * nl * BRDF_Sheen(Lv, geometryViewDir, geometryNormal, material.sheenColor, material.sheenRoughness);
-        #endif
-        #ifdef MX_SSS
-        reflectedLight.directDiffuse += directLight.color * material.diffuseColor * mxSSS * (0.25 * saturate(0.5 - 0.5 * dot(geometryNormal, Lv)) + 0.5 * pow(saturate(dot(geometryViewDir, -Lv)), 4.0)) * RECIPROCAL_PI;
-        #endif
-        #else
-        #ifdef MX_BAKED
-        if ((flags & 1) != 0) continue;
-        #endif
-        RE_Direct(directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight);
+      }
+      #endif
+      vec3 Lv = toView * L;
+      directLight.color = B.rgb * att;
+      // lamps placed close to actors behave like soft boxes; flashes keep their punch
+      if (mxLim) directLight.color *= mxKneeK(mxLum(directLight.color) * RECIPROCAL_PI, (flags & 2) == 0 ? MX_EXT0.z : MX_EXT0.z * 0.35);
+      directLight.direction = Lv;
+      directLight.visible = true;
+      #if defined(STANDARD) && !defined(MX_OWNBRDF)
+      // representative point for sized sources widens highlights
+      vec3 specL = Lv;
+      if (Dd.y > 0.02) {
+        vec3 Lvv = toView * Lw;
+        vec3 cr = dot(Lvv, Rv) * Rv - Lvv;
+        specL = normalize(Lvv + cr * clamp(Dd.y / max(length(cr), 1e-4), 0.0, 1.0));
+      }
+      float ndl = dot(geometryNormal, Lv);
+      float nl = saturate(ndl);
+      float dif = nl;
+      if (mxChar) { float wr = saturate((ndl + 0.25) / 1.25); dif = mix(nl, wr * wr, 0.6); }
+      #ifdef MX_BAKED
+      if ((flags & 1) != 0) dif = 0.0;
+      #endif
+      reflectedLight.directDiffuse += directLight.color * dif * BRDF_Lambert(material.diffuseColor);
+      if (nl > 0.0) {
+        float r0 = material.roughness;
+        float a0 = r0 * r0, a1 = saturate(a0 + Dd.y * 0.5 * inv);
+        material.roughness = sqrt(a1);
+        vec3 sp = BRDF_GGX(specL, geometryViewDir, geometryNormal, material) * nl;
+        material.roughness = r0;
+        sp *= directLight.color * Dd.z;
+        reflectedLight.directSpecular += mxChar ? sp : mxRoll(sp, specLim);
+        #ifdef USE_CLEARCOAT
+        vec3 ccs = directLight.color * Dd.z * saturate(dot(geometryClearcoatNormal, Lv)) * BRDF_GGX_Clearcoat(specL, geometryViewDir, geometryClearcoatNormal, material);
+        clearcoatSpecularDirect += mxChar ? ccs : mxRoll(ccs, specLim);
         #endif
       }
+      #ifdef USE_SHEEN
+      sheenSpecularDirect += directLight.color * nl * BRDF_Sheen(Lv, geometryViewDir, geometryNormal, material.sheenColor, material.sheenRoughness);
+      #endif
+      #ifdef MX_SSS
+      if (mxSSS > 0.0) reflectedLight.directDiffuse += directLight.color * material.diffuseColor * mxSSS * (0.25 * saturate(0.5 - 0.5 * ndl) + 0.5 * pow(saturate(dot(geometryViewDir, -Lv)), 4.0)) * RECIPROCAL_PI;
+      #endif
+      #else
+      #ifdef MX_BAKED
+      if ((flags & 1) != 0) continue;
+      #endif
+      #ifdef STANDARD
+      vec3 keepS = reflectedLight.directSpecular; reflectedLight.directSpecular = vec3(0.0);
+      float r0 = material.roughness, a0 = r0 * r0, wide = min(Dd.y, 0.5) * 0.5 * inv;
+      material.roughness = sqrt(saturate(a0 + wide));
+      #ifdef USE_CLEARCOAT
+      vec3 keepC = clearcoatSpecularDirect; clearcoatSpecularDirect = vec3(0.0);
+      float c0 = material.clearcoatRoughness; material.clearcoatRoughness = sqrt(saturate(c0 * c0 + wide));
+      #endif
+      RE_Direct(directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight);
+      material.roughness = r0;
+      vec3 sp = reflectedLight.directSpecular * Dd.z;
+      reflectedLight.directSpecular = keepS + (mxChar ? sp : mxRoll(sp, specLim));
+      #ifdef USE_CLEARCOAT
+      material.clearcoatRoughness = c0;
+      vec3 ccs = clearcoatSpecularDirect * Dd.z;
+      clearcoatSpecularDirect = keepC + (mxChar ? ccs : mxRoll(ccs, specLim));
+      #endif
+      #else
+      RE_Direct(directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight);
+      #endif
+      #endif
     }
+    #ifdef STANDARD
+    if (mxLim) {
+      // several lamps together get a little more room than one
+      vec3 ld = reflectedLight.directDiffuse - sunD;
+      float alb = max(mxLum(material.diffuseColor), 0.25);
+      reflectedLight.directDiffuse = sunD + ld * mxKneeK(mxLum(ld) / alb, MX_EXT0.z * 0.75);
+      vec3 ls = reflectedLight.directSpecular - sunS;
+      #ifdef USE_CLEARCOAT
+      vec3 lc = clearcoatSpecularDirect - sunCC, lt = ls + lc;
+      float ks = mxSoftK(max(lt.r, max(lt.g, lt.b)), MX_EXT0.y);
+      clearcoatSpecularDirect = sunCC + lc * ks;
+      #else
+      float ks = mxSoftK(max(ls.r, max(ls.g, ls.b)), MX_EXT0.y);
+      #endif
+      reflectedLight.directSpecular = sunS + ls * ks;
+    }
+    #endif
   }
 }
 #endif
 #endif
 `;
-
 const INDIRECT = /* glsl */`
-#ifdef MX_GEO
+#if defined(MX_GEO) && !defined(MX_LITE)
 {
   vec3 gN = inverseTransformDirection(nonPerturbedNormal, viewMatrix);
   float hemi = mxWorldN.y * 0.5 + 0.5;
@@ -374,6 +530,13 @@ const INDIRECT = /* glsl */`
         #endif
         norm = mix(1.0, clamp(local / max(MX_BOX2.w, 1e-4), 0.08, 2.5), MX_BOX1.w);
       }
+      #elif defined(MX_FITENV)
+      if (MX_EXT1.w > 0.0) {
+        // a studio environment brought by a material is dimmed to suit the light around it
+        float own = (mxLum(textureCubeUV(envMap, vec3(0.0, 1.0, 0.0), 1.0).rgb) + mxLum(textureCubeUV(envMap, vec3(1.0, 0.0, 0.0), 1.0).rgb) + mxLum(textureCubeUV(envMap, vec3(-0.7, 0.0, 0.7), 1.0).rgb)) / 3.0;
+        float local = max(mxLum(irr) * RECIPROCAL_PI, MX_EXT2.z);
+        norm = min(1.0, local * MX_EXT1.w / max(own, 1e-4));
+      }
       #endif
       rad *= norm;
       float horizon = saturate(1.0 + 1.2 * dot(R, gN));
@@ -417,8 +580,7 @@ const INDIRECT = /* glsl */`
       #endif
     }
     #endif
-    #ifdef MX_CHAR
-    {
+    if (mxChar) {
       // camera-relative key and rim, scaled to the light already on the character
       float here = mxLum(iblIrradiance) + mxLum(reflectedLight.directDiffuse) / max(mxLum(material.diffuseColor), 0.08);
       float lvl = clamp(here, MX_KEY1.w, MX_KEY1.w * 6.0);
@@ -430,7 +592,6 @@ const INDIRECT = /* glsl */`
       reflectedLight.directDiffuse += rimC * (material.diffuseColor * 0.6 + 0.04) * RECIPROCAL_PI * 2.0;
       reflectedLight.directSpecular += rimC * 0.02 * (1.0 - material.roughness * 0.6);
     }
-    #endif
   #else
     irradiance += irr;
   #endif
@@ -445,7 +606,7 @@ vec4 mxTraceSSR(vec3 o, vec3 d, float rough){
   float stepL = 0.25 + 0.02 * length(o - cameraPosition);
   float t = stepL * (0.75 + 0.5 * mxIgn(gl_FragCoord.xy));
   float prevT = 0.0;
-  for (int i = 0; i < MX_SSR; i++) {
+  for (int i = 0; i < MXN(MX_SSR); i++) {
     vec3 p = o + d * t;
     vec4 c = mxPrevVP * vec4(p, 1.0);
     if (c.w <= 0.0) break;
@@ -455,7 +616,7 @@ vec4 mxTraceSSR(vec3 o, vec3 d, float rough){
     float dz = c.w - hz;
     if (dz > 0.02 && dz < max(0.3, stepL * 1.2)) {
       float a = prevT, b = t;
-      for (int k = 0; k < 5; k++) {
+      for (int k = 0; k < MXN(5); k++) {
         float m = 0.5 * (a + b);
         vec4 cm = mxPrevVP * vec4(o + d * m, 1.0);
         vec2 um = cm.xy / cm.w * 0.5 + 0.5;
@@ -477,21 +638,13 @@ const OUT = /* glsl */`
 #ifdef MX_PRE_OUT
 MX_PRE_OUT
 #endif
-if (MX_TIME.w > 0.0) {
-  float dist = length(vViewPosition);
-  float facing = saturate(dot(geometryNormal, geometryViewDir));
-  float sh = mxLum(outgoingLight) * MX_GI3.w;
-  sh = sh / (1.0 + sh);
-  #ifdef MX_CHAR
-  vec3 cc = mxCode(mxWorldPos, mxWorldN, 0.35 + sh + (1.0 - facing) * 0.8, 2.6, dist);
-  cc += vec3(0.05, 0.9, 0.25) * (0.12 + 0.5 * pow(1.0 - facing, 2.0)) ;
-  #else
-  vec3 cc = mxCode(mxWorldPos, inverseTransformDirection(nonPerturbedNormal, viewMatrix), 0.12 + sh * 1.5 + mxLum(totalEmissiveRadiance) * 0.5, 1.0, dist);
-  #endif
-  float rv = MX_TIME.w >= 0.999 ? 1.0 : smoothstep(0.0, 0.15, MX_TIME.w * 1.3 - mxHash(floor(mxWorldPos.xz * 6.0)) * 0.3 - clamp(dist / 60.0, 0.0, 0.8));
-  outgoingLight = mix(outgoingLight, cc, rv);
-}
 outgoingLight = min(outgoingLight, vec3(200.0));
+#endif
+`;
+// Opaque characters leave a marker in alpha for the code vision pass.
+const MARK = /* glsl */`
+#if defined(MX_GEO) && defined(OPAQUE) && !defined(USE_TRANSMISSION)
+if (MX_TIME.w > 0.0 && mxObj.w > 0.5) gl_FragColor.a = 0.5;
 #endif
 `;
 
@@ -501,62 +654,42 @@ export function installChunks() {
   const C = THREE.ShaderChunk;
   const rep = (name, a, b) => { if (!C[name].includes(a)) { console.warn('gfx: chunk mismatch', name); return; } C[name] = C[name].replace(a, b); };
 
-  C.lights_pars_begin += PARS + SSR;
-  C.shadowmap_pars_fragment += SHADOW;
-
-  // Sun: cascade selection replaces the stock lookup for light 0; helper cascades add no light.
-  const stock = 'directLight.color *= ( directLight.visible && receiveShadow ) ? getShadow( directionalShadowMap[ i ], directionalLightShadow.shadowMapSize, directionalLightShadow.shadowIntensity, directionalLightShadow.shadowBias, directionalLightShadow.shadowRadius, vDirectionalShadowCoord[ i ] ) : 1.0;';
-  rep('lights_fragment_begin', stock, `
-#if defined(MX_LIT)
-  #if UNROLLED_LOOP_INDEX == 0
-  #ifdef MX_SSS
-  mxSunVis = receiveShadow ? mxSunShadow() : 1.0;
-  #else
-  mxSunVis = (receiveShadow && dot(geometryNormal, directLight.direction) > -0.1) ? mxSunShadow() : 1.0;
-  #endif
-  if (MX_SUN.w < 0.5) { mxSunVis = 1.0; ${stock} } else
-  directLight.color *= mxSunVis;
-  #else
-  if (float(UNROLLED_LOOP_INDEX) >= MX_SUN.w) { ${stock} }
-  #endif
-#else
-  ${stock}
-#endif`);
-  const dl = 'getDirectionalLightInfo( directionalLight, directLight );';
-  rep('lights_fragment_begin', dl, `${dl}
-#if defined(MX_LIT) && defined(MX_SUNBAKED) && UNROLLED_LOOP_INDEX == 0
-  vec3 mxSunKeep = reflectedLight.directDiffuse;
-#endif`);
-  const reDir = /(getDirectionalLightInfo[\s\S]*?)RE_Direct\( directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight \);/;
-  C.lights_fragment_begin = C.lights_fragment_begin.replace(reDir, `$1
-#if defined(MX_LIT) && UNROLLED_LOOP_INDEX > 0
-  if (float(UNROLLED_LOOP_INDEX) < MX_SUN.w) directLight.color = vec3(0.0); else
-#endif
-  RE_Direct( directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight );
-#if defined(MX_LIT) && defined(MX_SUNBAKED) && UNROLLED_LOOP_INDEX == 0
-  reflectedLight.directDiffuse = mxSunKeep;
-#endif
-#if defined(MX_LIT) && defined(MX_SSS) && UNROLLED_LOOP_INDEX == 0
-  reflectedLight.directDiffuse += directLight.color * material.diffuseColor * mxSSS * 0.4 * pow(saturate(dot(geometryViewDir, -directLight.direction)), 3.0) * RECIPROCAL_PI;
-#endif`);
-  rep('lights_fragment_begin', '#if defined( RE_IndirectDiffuse )', DIRECT + '\n#if defined( RE_IndirectDiffuse )');
-  C.lights_fragment_maps += INDIRECT;
-  C.opaque_fragment = OUT + C.opaque_fragment;
+  C.lights_pars_begin += PARS + SHADOW + SSR;
+  // library materials build their own tangent frame
+  rep('normal_fragment_begin', '#if defined( USE_NORMALMAP_TANGENTSPACE ) || defined( USE_CLEARCOAT_NORMALMAP ) || defined( USE_ANISOTROPY )', '#if (defined( USE_NORMALMAP_TANGENTSPACE ) || defined( USE_CLEARCOAT_NORMALMAP ) || defined( USE_ANISOTROPY )) && !defined(MX_NOTBN)');
+  rep('lights_fragment_begin', '#if defined( RE_IndirectDiffuse )', LITE + DIRECT + '\n#if defined( RE_IndirectDiffuse )');
+  // Our own indirect light replaces the stock environment lookups.
+  C.lights_fragment_maps = C.lights_fragment_maps
+    .replace('iblIrradiance += getIBLIrradiance( geometryNormal );', '#ifndef MX_LIT\niblIrradiance += getIBLIrradiance( geometryNormal );\n#endif')
+    .replace('#if defined( USE_ENVMAP ) && defined( RE_IndirectSpecular )', '#if defined( USE_ENVMAP ) && defined( RE_IndirectSpecular ) && !defined(MX_LIT)')
+    + LITE_IND + INDIRECT;
+  C.lights_fragment_end = '#if !(defined(MX_LITE) && defined(STANDARD))\n' + C.lights_fragment_end + '\n#endif\n';
+  C.opaque_fragment = OUT + C.opaque_fragment + MARK;
 
   // Fog
-  C.fog_pars_vertex += '\n#if defined(MX) && defined(USE_FOG)\nvarying vec3 vMxFogW;\n#endif\n';
-  C.fog_vertex += '\n#if defined(MX) && defined(USE_FOG)\nvMxFogW = cameraPosition + transpose(mat3(viewMatrix)) * mvPosition.xyz;\n#endif\n';
-  C.fog_pars_fragment += `\n#if defined(MX) && defined(USE_FOG)\nvarying vec3 vMxFogW;\n${COMMON}\n#define MX_FOG_ON\n#endif\n`;
+  C.fog_pars_vertex += '\n#if defined(MX) && defined(USE_FOG)\n#ifdef MX_LITE\nvarying float vMxFogD; uniform vec4 mxG[' + G.COUNT + '];\n#else\nvarying vec3 vMxFogW;\n#endif\n#endif\n';
+  C.fog_vertex += '\n#if defined(MX) && defined(USE_FOG)\n#ifdef MX_LITE\nvMxFogD = max(-mvPosition.z - mxG[' + G.FOG0 + '].w, 0.0) * mxG[' + G.FOG0 + '].x;\n#else\nvMxFogW = cameraPosition + transpose(mat3(viewMatrix)) * mvPosition.xyz;\n#endif\n#endif\n';
+  C.fog_pars_fragment += `\n#if defined(MX) && defined(USE_FOG)\n#ifdef MX_LITE\nvarying float vMxFogD;\n#else\nvarying vec3 vMxFogW;\n#endif\n${COMMON}\n#define MX_FOG_ON\n#endif\n`;
   C.fog_fragment = `#if defined(MX_FOG_ON)
-  { vec4 fg = mxFog(vMxFogW);
+  #if defined(MX_LITE)
+  { vec4 fg = mxFogLite(vMxFogD);
   #ifdef MX_ADDITIVE
   gl_FragColor.rgb *= 1.0 - fg.a;
   #else
-  gl_FragColor.rgb = mix(gl_FragColor.rgb, fg.rgb * (1.0 - MX_TIME.w), fg.a);
+  gl_FragColor.rgb = mix(gl_FragColor.rgb, fg.rgb, fg.a);
   #endif
   }
+  #else
+  if (MX_FOG0.x > 0.0) { vec4 fg = mxFog(vMxFogW);
+  #ifdef MX_ADDITIVE
+  gl_FragColor.rgb *= 1.0 - fg.a;
+  #else
+  gl_FragColor.rgb = mix(gl_FragColor.rgb, fg.rgb, fg.a);
+  #endif
+  }
+  #endif
 #else
 ${C.fog_fragment}
 #endif`;
 }
-export { LIGHTS as LIGHTS_GLSL, GI as GI_GLSL, CODE as CODE_GLSL };
+export { LIGHTS as LIGHTS_GLSL, GI as GI_GLSL, SHADOW_COMMON as SHADOW_GLSL };

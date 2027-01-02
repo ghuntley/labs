@@ -14,6 +14,9 @@ import { Voxels, lightVoxels, gather, evalSH, encodeGI, decodeGI } from '../../.
 import { flicker } from '../../../games/the-matrix/gfx/lights.js';
 import { SKIES } from '../../../games/the-matrix/gfx/sky.js';
 import { libTable } from './dump_lib.mjs';
+import * as THREE from '../../../games/the-matrix/vendor/three.module.min.js';
+import { autoEv, trimmedMean, fitFogDensity, fogCap, knee } from '../../../games/the-matrix/gfx/exposure.js';
+import { classify, CARD } from '../../../games/the-matrix/gfx/cards.js';
 
 const GAME = new URL('../../../games/the-matrix/', import.meta.url);
 
@@ -47,7 +50,7 @@ test('every look resolves', () => {
 
 test('env accepts loose forms', () => {
   const e = normalizeEnv({ fog: 0.02, sun: false, wet: true, sky: { type: 'storm', clouds: 0.5 }, saturation: 0.5, contrast: 1.2, autoExposure: false, vol: true });
-  assert.deepEqual(e.fog, { density: 0.02 }); assert.equal(e.sun.intensity, 0); assert.equal(e.wet, 1);
+  assert.equal(e.fog.density, 0.02); assert.equal(e.sun.intensity, 0); assert.equal(e.wet, 1);
   assert.equal(e.sky, 'storm'); assert.equal(e.skyParams.clouds, 0.5);
   assert.deepEqual(e.grade, { sat: 0.5, contrast: 1.2 }); assert.deepEqual(e.ev, [0, 0]);
   const l = resolveLook('lobby', { fog: { density: 0.1 }, dim: 0.5 }, { fog: { color: '#fff' } });
@@ -127,4 +130,52 @@ test('irradiance volume: open sky, enclosure and bounce', () => {
   assert.ok(down[0] > down[1] * 2, 'red bounce from the floor');
   const back = decodeGI(encodeGI({ ...P, sh }));
   assert.deepEqual(back.n, P.n); assert.ok(Math.abs(back.sh[5] - sh[5]) < 1e-3);
+});
+
+test('heavy fog is eased off and light fog is left alone', () => {
+  assert.equal(fitFogDensity(0.002, false), 0.002);
+  assert.equal(fitFogDensity(0.008, true), 0.008);
+  assert.ok(Math.abs(fitFogDensity(0.012, false) - (TUNE.fogKneeOutside + (0.012 - TUNE.fogKneeOutside) * TUNE.fogExcess)) < 1e-9);
+  assert.ok(fitFogDensity(0.04, true) < 0.04 && fitFogDensity(0.04, true) > fitFogDensity(0.03, true));
+  assert.ok(resolveLook('lobby', { fog: 0.03 }).fog.authored);
+  assert.ok(!resolveLook('lobby', { fog: { color: '#fff' } }).fog.authored);
+  assert.equal(resolveLook('lobby', { fog: { density: 0.03, exp2: true } }).fog.falloff, 0);
+  assert.ok(resolveLook('alarm', { fog: 0.03 }).fog.authored);
+  assert.equal(fogCap(0.1, 2, false), fogCap(0.1, 1, false) / 2);
+});
+
+test('exposure and light limits', () => {
+  assert.equal(autoEv(0.1, 0.1, 0.8, [-2, 2]), 0);
+  assert.equal(autoEv(0.0001, 0.1, 0.8, [-2, 2]), 2);
+  assert.ok(Math.abs(autoEv(0.05, 0.1, 0.5, [-2, 2]) - 0.5) < 1e-9);
+  const logs = Array.from({ length: 100 }, (_, i) => (i < 5 ? -11 : -4));
+  assert.equal(trimmedMean(logs), -4);
+  assert.equal(knee(0.4, 1), 0.4);
+  let prev = 0;
+  for (let x = 0; x < 50; x += 0.1) { const y = knee(x, 1.5); assert.ok(y >= prev && y <= 1.5); prev = y; }
+  assert.equal(knee(9, 0), 9);
+  assert.equal(normalizeEnv({ levels: false }).levels, 0);
+  assert.equal(resolveLook('construct', { levels: 1 }).levels, 0);
+});
+
+test('atmosphere cards are told apart from decals', () => {
+  const root = new THREE.Group(); root.name = 'set:x';
+  const map = new THREE.DataTexture(new Uint8Array(4), 1, 1);
+  const add = () => new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
+  const put = (o, p = root) => { p.add(o); root.updateMatrixWorld(true); return o; };
+  const haze = put(new THREE.Sprite(new THREE.SpriteMaterial({ map, transparent: true, depthWrite: false }))); haze.scale.setScalar(4); root.updateMatrixWorld(true);
+  assert.equal(classify(haze.material, haze), CARD.haze);
+  const glow = put(new THREE.Sprite(new THREE.SpriteMaterial({ map, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })));
+  assert.equal(classify(glow.material, glow), 0);
+  const pool = put(new THREE.Mesh(new THREE.PlaneGeometry(2, 12), add()));
+  assert.equal(classify(pool.material, pool), 0, 'a single flat card is not a beam');
+  const g = put(new THREE.Group()), m = add(), q = new THREE.PlaneGeometry(1, 6);
+  const a = put(new THREE.Mesh(q, m), g), b = put(new THREE.Mesh(q, m), g); b.rotation.y = 1.5; root.updateMatrixWorld(true);
+  assert.equal(classify(m, a), CARD.beam);
+  const cone = put(new THREE.Mesh(new THREE.CylinderGeometry(0.1, 1, 5, 12, 1, true), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, vertexShader: 'void main(){}', fragmentShader: 'void main(){ gl_FragColor = vec4(1.); }' })));
+  assert.equal(classify(cone.material, cone), CARD.cone);
+  m.userData.atmosphere = false; assert.equal(classify(m, a), 0);
+  pool.userData.atmosphere = 'beam'; assert.equal(classify(pool.material, pool), CARD.beam);
+  const loose = new THREE.Sprite(haze.material); loose.scale.setScalar(4); loose.updateMatrixWorld(true);
+  assert.equal(classify(loose.material, loose), 0, 'only inside sets');
 });

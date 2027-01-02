@@ -71,7 +71,7 @@ vec2 mxG2 = mxUvM / mxM[6].xy;
 vec2 mxFw = fwidth(mxG2);
 float mxUs = dot(dFdx(vMxW), cross(vec3(0.0, 1.0, 0.0), mxNw)) * dFdx(mxUvM.x) + dot(dFdy(vMxW), cross(vec3(0.0, 1.0, 0.0), mxNw)) * dFdy(mxUvM.x);
 if (abs(mxNw.y) < 0.6) {
-  float style = float(MX_FACADE);
+  float style = mxM[10].z;
   vec2 bay = mxM[6].xy;
   vec2 g = mxG2;
   vec2 id = floor(g), f = fract(g);
@@ -121,9 +121,7 @@ if (abs(mxNw.y) < 0.6) {
   // tangent frame
   vec3 Nw = mxNw;
   vec3 Tw = normalize(cross(vec3(0.0, 1.0, 0.0), Nw));
-  #if !defined(MX_WORLDUV)
-  if (mxUs < 0.0) Tw = -Tw; // follow the authored u direction
-  #endif
+  if (mxUs < 0.0 && mxM[10].y < 0.5) Tw = -Tw; // follow the authored u direction
   vec3 V = normalize(vMxW - cameraPosition);
   vec3 rd = vec3(dot(V, Tw), V.y, dot(V, Nw));
 
@@ -192,7 +190,7 @@ if (abs(mxNw.y) < 0.6) {
   nrm.xy = mix(nrm.xy, wob, win);
   mxEmit = inside * glassK * (1.0 - fres) * (refl > 0.0 ? 0.55 : 0.85);
   mxGlass = glassK;
-} else if (float(MX_FACADE) < 3.5) {
+} else if (mxM[10].z < 3.5) {
   diffuseColor.rgb = vec3(0.09, 0.09, 0.085) * (0.7 + 0.6 * nz.g);
   roughnessFactor = 0.9; metalnessFactor = 0.0;
 }
@@ -219,7 +217,6 @@ export const GLASS_OUT = /* glsl */`
   float a = diffuseColor.a + (1.0 - diffuseColor.a) * fr;
   gl_FragColor = vec4(min(totalDiffuse * diffuseColor.a + spec * (1.0 - mxDirt * 0.5) + totalEmissiveRadiance, vec3(100.0)), a);
   gl_FragColor.rgb += diffuse * 0.02 * mxLum(iblIrradiance) * (1.0 - fr);
-  if (MX_TIME.w > 0.0) gl_FragColor = vec4(outgoingLight * a, a);
 }
 #endif
 `;
@@ -253,9 +250,7 @@ export const SCREEN = /* glsl */`
 #ifdef MX_SCREEN
 {
   vec2 suv = mxM[6].x > 4.5 ? vMxUv : fract(mxUvM * mxM[0].xy);
-  #ifdef MX_SCREENFIT
-  suv = vec2(vMxUv.x, mxM[0].z > 0.0 ? vMxUv.y : 1.0 - vMxUv.y);
-  #endif
+  if (mxM[10].z > 0.5) suv = vec2(vMxUv.x, mxM[0].z > 0.0 ? vMxUv.y : 1.0 - vMxUv.y);
   int mode = int(mxM[6].x + 0.5);
   vec3 s;
   float t = mxTime + mxM[6].w * 10.0;

@@ -14,24 +14,29 @@ const SCREEN_MODES = { text: 0, noise: 1, static: 1, bars: 2, code: 3, flat: 4, 
 const lum = c => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
 const col = v => (v && v.isColor ? v.clone() : Array.isArray(v) ? new THREE.Color().setRGB(v[0], v[1], v[2], THREE.SRGBColorSpace) : new THREE.Color(v));
 
-function solid(r, g, b, a = 255, srgb = false) {
-  const t = new THREE.DataTexture(new Uint8Array([r, g, b, a]), 1, 1);
-  t.wrapS = t.wrapT = THREE.RepeatWrapping; if (srgb) t.colorSpace = THREE.SRGBColorSpace;
-  t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true; return t;
-}
 const to8 = v => Math.round(255 * (v <= 0.0031308 ? v * 12.92 : 1.055 * Math.pow(v, 1 / 2.4) - 0.055));
 
 export function createMaterials(R) {
   const cache = new Map(), sets = new Map(), pending = new Set();
-  const flatN = solid(128, 128, 128), white = solid(255, 255, 255, 255, true);
+  // Placeholders carry the same filtering as real maps so they share driver variants.
+  const stand = (r, g, b, srgb) => {
+    const d = new Uint8Array(16); for (let i = 0; i < 16; i += 4) d.set([r, g, b, 255], i);
+    const t = new THREE.DataTexture(d, 2, 2); t.wrapS = t.wrapT = THREE.RepeatWrapping; if (srgb) t.colorSpace = THREE.SRGBColorSpace;
+    t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter;
+    t.anisotropy = Math.min(R.q.aniso, R.renderer.capabilities.getMaxAnisotropy()); t.needsUpdate = true; return t;
+  };
+  const flatN = stand(128, 128, 128), white = stand(255, 255, 255, true), flatO = stand(255, 128, 0);
 
   async function loadTex(path, srgb) {
     const t = await R.assets.texture(path, { srgb, repeat: true, aniso: R.q.aniso });
     t.anisotropy = Math.min(R.q.aniso, R.renderer.capabilities.getMaxAnisotropy());
     const max = R.q.texSize, img = t.image;
-    if (img && img.width > max && max <= 512) {
-      const c = typeof OffscreenCanvas !== 'undefined' ? new OffscreenCanvas(max, max) : Object.assign(document.createElement('canvas'), { width: max, height: max });
-      c.getContext('2d').drawImage(img, 0, 0, max, max);
+    let size = img && img.width > max && max <= 512 ? max : img?.width || 0;
+    // software rasterisers build a new shader variant for each mix of power-of-two and other sizes
+    if (R.software && size & (size - 1)) size = THREE.MathUtils.floorPowerOfTwo(size);
+    if (img && size !== img.width) {
+      const c = typeof OffscreenCanvas !== 'undefined' ? new OffscreenCanvas(size, size) : Object.assign(document.createElement('canvas'), { width: size, height: size });
+      c.getContext('2d').drawImage(img, 0, 0, size, size);
       const s = new THREE.Texture(c);
       Object.assign(s, { colorSpace: t.colorSpace, wrapS: t.wrapS, wrapT: t.wrapT, anisotropy: t.anisotropy, flipY: t.flipY });
       s.needsUpdate = true; t.dispose(); return s;
@@ -45,9 +50,9 @@ export function createMaterials(R) {
     if (s) return s;
     const info = TEX[key], lowQ = R.q.detail === 0;
     s = { key, info, users: [], maps: {}, ready: false };
-    s.maps.c = info.maps.includes('c') ? solid(to8(info.avg[0]), to8(info.avg[1]), to8(info.avg[2]), 255, true) : white;
+    s.maps.c = info.maps.includes('c') ? stand(to8(info.avg[0]), to8(info.avg[1]), to8(info.avg[2]), true) : white;
     s.maps.n = info.maps.includes('n') ? flatN : null;
-    s.maps.o = info.maps.includes('o') ? solid(255, Math.round(info.rough * 255), Math.round(info.metal * 255)) : null;
+    s.maps.o = info.maps.includes('o') ? stand(255, Math.round(info.rough * 255), Math.round(info.metal * 255)) : null;
     sets.set(key, s);
     const want = [...info.maps].filter(m => !(lowQ && m !== 'c' && info.maps.includes('c')));
     const p = Promise.all(want.map(m => loadTex(`assets/gfx/tex/${key}_${m}.webp`, m === 'c').then(t => { t.repeat.set(1 / info.size, 1 / info.size); s.maps[m] = t; }).catch(e => console.warn('gfx: texture', key, m, e?.message || e))))
@@ -81,7 +86,7 @@ export function createMaterials(R) {
     m.name = 'lib_' + id;
     const tint = p.tint ?? p.color;
     const base = tint !== undefined ? col(tint) : d.color ? col(d.color) : null;
-    const P = new Array(40).fill(0);
+    const P = new Array(48).fill(0);
     const put = (i, a = 0, b = 0, c = 0, e = 0) => { P[i * 4] = a; P[i * 4 + 1] = b; P[i * 4 + 2] = c; P[i * 4 + 3] = e; };
     const avg = info ? info.avg : [1, 1, 1];
     const hasC = !!info && info.maps.includes('c'), hasN = !!info && info.maps.includes('n') && (!lowQ || !hasC), hasO = !!info && info.maps.includes('o') && !lowQ;
@@ -148,10 +153,11 @@ export function createMaterials(R) {
       P[0] = P[1] = 1 / ((info ? info.size : 1)); P[22] = 0;
       if (d.style === 3) { P[0] = P[1] = 1 / 4; }
       cfg.style = d.style; cfg.anti = 0;
-      if (d.style === 4) { cfg.n = cfg.o = false; P[11] = 0; m.metalness = 0; }
+      if (d.style === 4) { cfg.n = cfg.o = false; P[11] = 0; P[10] = 0; P[3] = 0; m.metalness = 0; }
+      P[42] = d.style;
     } else if (kind === 'glass') {
       put(6, p.dirt ?? d.dirt, p.opacity ?? d.opacity, 0, 0);
-      m.transparent = true; m.depthWrite = false; m.side = THREE.DoubleSide;
+      m.transparent = true; m.depthWrite = false; m.side = THREE.DoubleSide; m.forceSinglePass = true;
       m.blending = THREE.CustomBlending; m.blendSrc = THREE.OneFactor; m.blendDst = THREE.OneMinusSrcAlphaFactor;
       m.blendSrcAlpha = THREE.OneFactor; m.blendDstAlpha = THREE.OneMinusSrcAlphaFactor;
       cfg.noShadow = true;
@@ -165,7 +171,7 @@ export function createMaterials(R) {
       const e = col(emit ?? tint ?? (userMap || mode === 2 || mode === 3 ? '#ffffff' : d.color));
       m.emissive.copy(e); m.emissiveIntensity = emitK ?? (userMap ? 1.5 : d.emitK);
       put(6, mode, p.scroll ?? 0.5, 0, p.seed ?? 0);
-      cfg.fit = p.fit ?? true; cfg.emit = [e.r, e.g, e.b].map(v => v * m.emissiveIntensity * 0.3);
+      cfg.fit = p.fit ?? true; P[42] = cfg.fit ? 1 : 0; cfg.emit = [e.r, e.g, e.b].map(v => v * m.emissiveIntensity * 0.3);
       if (userMap) { m.map = userMap; cfg.userMap = true; cfg.c = true; }
       if (!cfg.fit && p.repeat === undefined) { P[0] = 1 / (0.4 * (p.scale ?? 1)); P[1] = P[0]; }
     } else if (kind === 'water') {
@@ -183,30 +189,35 @@ export function createMaterials(R) {
     m.userData.mx = cfg; m.userData.surface = d.surf; m.userData.lib = id; m.userData.avg = cfg.avg;
     if (p.sunBaked) m.userData.sunBaked = true;
 
+    P[40] = kind === 'std' ? cfg.anti : 0; P[41] = cfg.world || !cfg.c ? 1 : 0;
+    // Above the minimal tier every ordinary surface shares one program.
+    cfg.uber = !lowQ && (kind === 'std' || kind === 'emissive' || kind === 'mirror' || kind === 'facade');
+    if (cfg.uber) { m.map = white; m.normalMap = flatN; m.roughnessMap = flatO; if (!cfg.o) { P[10] = 0; if (P[11] < 0) P[11] = 0; } if (!cfg.n) P[3] = 0; }
     const s = texSet(d.tex);
     if (s) { bind(m, s); if (!s.ready) s.users.push(m); }
     return m;
   }
 
   // ---------------------------------------------------------------- shader hooks
-  function defines(m, d) {
+  function defines(m, d, q) {
     const c = m.userData.mx;
-    d.MX_LIB = '';
-    if (c.c && m.map) d.MX_TEXC = '';
-    if (c.n && m.normalMap) d.MX_TEXN = '';
-    if (c.o && m.roughnessMap) d.MX_TEXO = '';
-    if (c.anti && c.kind === 'std') d.MX_ANTI = c.anti;
-    if (c.world || !m.map) d.MX_WORLDUV = '';
-    if (c.rot) d.MX_ROTUV = '';
-    if (c.sss) d.MX_SSS = '';
+    d.MX_LIB = ''; d.MX_Q = q.detail;
+    if (c.uber && m.map && m.normalMap && m.roughnessMap) {
+      d.MX_TEXC = d.MX_TEXN = d.MX_TEXO = '';
+      if (c.kind !== 'facade') { d.MX_UBER = ''; d.MX_SSS = ''; }
+    } else {
+      if (c.c && m.map) d.MX_TEXC = '';
+      if (c.n && m.normalMap) d.MX_TEXN = '';
+      if (c.o && m.roughnessMap) d.MX_TEXO = '';
+    }
     if (c.vbake) { d.MX_VBAKE = ''; d.MX_VCOL = ''; d.MX_BAKED = ''; }
     else if (c.masks) { d.MX_MASKS = ''; d.MX_VCOL = ''; }
-    if (c.kind === 'facade') d.MX_FACADE = c.style;
+    if (c.kind === 'facade') d.MX_FACADE = '';
     if (c.kind === 'glass') d.MX_GLASS = '';
     if (c.kind === 'water') d.MX_WATER = '';
     if (c.kind === 'mirror') d.MX_MIRROR = '';
     if (c.kind === 'void') d.MX_VOID = '';
-    if (c.kind === 'screen') { d.MX_SCREEN = ''; if (c.fit) d.MX_SCREENFIT = ''; }
+    if (c.kind === 'screen') d.MX_SCREEN = '';
   }
   const keyOf = m => 'L';
 
@@ -228,8 +239,8 @@ export function createMaterials(R) {
     if (k === 'void') {
       fs = fs.replace('#include <opaque_fragment>', `
 { float sh = 1.0;
-  #if defined(USE_SHADOWMAP) && NUM_DIR_LIGHT_SHADOWS > 0
-  sh = mxSunShadow();
+  #ifdef MX_SHADOW
+  if (MX_SUN.w > 0.5) sh = mxSunShadow(vMxW, mxNw);
   #endif
   float fd = smoothstep(8.0, 40.0, length(vViewPosition));
   outgoingLight = MX_FOG1.rgb * mix(mix(0.12, 1.0, sh), 1.0, fd) ; }
@@ -239,42 +250,23 @@ export function createMaterials(R) {
       .replace('#include <map_fragment>', body)
       .replace('#include <roughnessmap_fragment>', '')
       .replace('#include <metalnessmap_fragment>', '')
+      .replace('#include <normal_fragment_begin>', '#define MX_NOTBN\n#include <normal_fragment_begin>')
       .replace('#include <normal_fragment_maps>', nrm)
       .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n' + pre)
       .replace('#include <aomap_fragment>', '#include <aomap_fragment>\n' + post)
       .replace('#include <opaque_fragment>', '#include <opaque_fragment>\n' + out);
-    if (k === 'glass') fs = fs.replace('#include <fog_fragment>', '#ifdef MX_FOG_ON\n{ vec4 fg = mxFog(vMxFogW); gl_FragColor.rgb = mix(gl_FragColor.rgb, fg.rgb * gl_FragColor.a, fg.a); }\n#endif');
+    if (k === 'glass') fs = fs.replace('#include <fog_fragment>', '#if defined(MX_FOG_ON) && defined(MX_LITE)\n{ vec4 fg = mxFogLite(vMxFogD); gl_FragColor.rgb = mix(gl_FragColor.rgb, fg.rgb * gl_FragColor.a, fg.a); }\n#elif defined(MX_FOG_ON)\n{ vec4 fg = mxFog(vMxFogW); gl_FragColor.rgb = mix(gl_FragColor.rgb, fg.rgb * gl_FragColor.a, fg.a); }\n#endif');
     sh.vertexShader = vs; sh.fragmentShader = fs;
   }
   const uniformsOf = new WeakMap();
 
   // ---------------------------------------------------------------- metre UVs for three.js primitives
-  // Stock primitives carry 0..1 UVs. Meshes using them get a copy with UVs in metres.
-  const fixed = new WeakMap();
-  const PRIM = /^(Box|RoundedBox|Plane|Cylinder|Cone|Sphere|Circle|Ring|Torus|Capsule|Lathe|Shape|Extrude|Dodecahedron|Icosahedron|Octahedron|Tetrahedron|Polyhedron|TorusKnot)Geometry$/;
+  // Stock primitives carry 0..1 UVs. They are remapped to metres in the vertex shader, per draw,
+  // so the caller's geometry is never touched.
   function rebind(m) { const c = m.userData.mx; if (c.c && m.map && m.map.isDataTexture || m.normalMap === flatN) { const s = sets.get(MATLIB[c.id]?.tex); if (s && s.ready) bind(m, s); } }
-  // Returns true when obj.geometry was replaced.
-  function fitGeometry(m, obj) {
-    const c = m.userData.mx, cur = obj.geometry; if (!cur || !obj.isMesh) return false;
-    const g = cur.__mxSrc || cur;
-    if (c.keepUv || c.world || !c.c || !PRIM.test(g.type) || g.userData.mxKeepUv || obj.isSkinnedMesh || Array.isArray(obj.material)) return false;
-    const e = obj.matrixWorld.elements;
-    let sx = Math.hypot(e[0], e[1], e[2]), sy = Math.hypot(e[4], e[5], e[6]), sz = Math.hypot(e[8], e[9], e[10]);
-    if (obj.isInstancedMesh || !(sx > 0 && sy > 0 && sz > 0)) sx = sy = sz = 1;
-    const k = `${+sx.toPrecision(3)},${+sy.toPrecision(3)},${+sz.toPrecision(3)}`;
-    if (cur.__mxKey === k) return false;
-    let per = fixed.get(g);
-    if (!per) { fixed.set(g, (per = new Map())); g.addEventListener('dispose', () => { for (const f of per.values()) f.dispose(); }); }
-    let f = per.get(k);
-    if (f === undefined) {
-      if (per.size > 24) { if (cur.__mxSrc) return false; f = per.values().next().value; } // animated scale: stop making variants
-      else { f = metreUv(g, sx, sy, sz); f.__mxSrc = g; f.__mxKey = k; per.set(k, f); }
-    }
-    obj.geometry = f; return true;
-  }
 
   return {
-    material, defines, compile, key: keyOf, fitGeometry, rebind, texSet,
+    material, defines, compile, key: keyOf, rebind, uvMode: (m, g) => { const c = m.userData.mx; return c.keepUv || c.world || !c.c ? KEEP : uvModeOf(g); }, texSet,
     async load(ids) { await Promise.all((ids || []).map(id => { const r = resolveMaterial(id); return r && texSet(MATLIB[r].tex)?.promise; })); },
     settle: () => Promise.all([...pending]),
     get pending() { return pending.size; },
@@ -299,34 +291,36 @@ export function createMaterials(R) {
   };
 }
 
-// Copy of a primitive with UVs in metres.
-export function metreUv(g, sx = 1, sy = 1, sz = 1) {
-  const f = g.clone(), pos = f.attributes.position, nor = f.attributes.normal, uv = f.attributes.uv, P = g.parameters || {};
-  f.type = g.type; f.parameters = g.parameters;
-  if (!uv || !nor) return f;
-  const t = g.type;
-  for (let i = 0; i < pos.count; i++) {
-    const x = pos.getX(i) * sx, y = pos.getY(i) * sy, z = pos.getZ(i) * sz;
-    let u = uv.getX(i), v = uv.getY(i);
-    if (t === 'CylinderGeometry' || t === 'ConeGeometry') {
-      const r = Math.max(P.radiusTop ?? P.radius ?? 0.5, P.radiusBottom ?? 0) * (sx + sz) / 2;
-      if (Math.abs(nor.getY(i)) > 0.9) { u = x; v = -z; } else { u *= 2 * Math.PI * r; v *= (P.height ?? 1) * sy; }
-    } else if (t === 'SphereGeometry' || t === 'CapsuleGeometry') {
-      const r = (P.radius ?? 0.5) * sx; u *= 2 * Math.PI * r; v *= Math.PI * (P.radius ?? 0.5) * sy + (P.length ?? P.height ?? 0) * sy;
-    } else if (t === 'TorusGeometry' || t === 'TorusKnotGeometry') {
-      u *= 2 * Math.PI * (P.radius ?? 1) * sx; v *= 2 * Math.PI * (P.tube ?? 0.4) * sx;
-    } else if (t === 'LatheGeometry') {
-      u *= 2 * Math.PI * Math.max(0.2, Math.hypot(x, z)); v = y;
-    } else {
-      const nx = Math.abs(nor.getX(i)), ny = Math.abs(nor.getY(i)), nz = Math.abs(nor.getZ(i));
-      if (t === 'PlaneGeometry' || t === 'CircleGeometry' || t === 'RingGeometry' || t === 'ShapeGeometry') { u = x; v = y; }
-      else if (t === 'ExtrudeGeometry') { u *= sx; v *= sy; }
-      else if (ny >= nx && ny >= nz) { u = x; v = nor.getY(i) > 0 ? -z : z; }
-      else if (nx >= nz) { u = nor.getX(i) > 0 ? -z : z; v = y; }
-      else { u = nor.getZ(i) > 0 ? x : -x; v = y; }
+// [mode, a, b, c]. 0 keep, 1 box projection, 2 cylinder (circumference, height), 3 scaled uv.
+const KEEP = [0, 1, 1, 0];
+const BOX = [1, 1, 1, 0];
+const modes = new WeakMap();
+export function uvModeOf(g) {
+  let r = modes.get(g);
+  if (r !== undefined) return r;
+  r = KEEP;
+  const t = g.type, P = g.parameters || {}, uv = g.attributes?.uv;
+  if (uv && t && t.endsWith('Geometry') && t !== 'BufferGeometry' && !g.userData.mxKeepUv) {
+    const TAU = Math.PI * 2;
+    switch (t) {
+      case 'BoxGeometry': case 'RoundedBoxGeometry': case 'PlaneGeometry': case 'CircleGeometry': case 'RingGeometry':
+      case 'DodecahedronGeometry': case 'IcosahedronGeometry': case 'OctahedronGeometry': case 'TetrahedronGeometry': case 'PolyhedronGeometry': r = BOX; break;
+      case 'CylinderGeometry': case 'ConeGeometry': r = [2, TAU * Math.max(P.radiusTop ?? P.radius ?? 0.5, P.radiusBottom ?? 0) * ((P.thetaLength ?? TAU) / TAU), P.height ?? P.depth ?? 1, 0]; break;
+      case 'SphereGeometry': r = [3, TAU * (P.radius ?? 1), Math.PI * (P.radius ?? 1), 0]; break;
+      case 'CapsuleGeometry': r = [3, TAU * (P.radius ?? 1), Math.PI * (P.radius ?? 1) + (P.height ?? P.length ?? 1), 0]; break;
+      case 'TorusGeometry': r = [3, (P.arc ?? TAU) * (P.radius ?? 1), TAU * (P.tube ?? 0.4), 0]; break;
+      case 'TorusKnotGeometry': r = [3, TAU * 3 * (P.radius ?? 1), TAU * (P.tube ?? 0.4), 0]; break;
+      case 'LatheGeometry': { let R = 0.1, lo = 1e9, hi = -1e9; for (const q of P.points || []) { R = Math.max(R, q.x); lo = Math.min(lo, q.y); hi = Math.max(hi, q.y); } r = [3, TAU * R, Math.max(0.1, hi - lo), 0]; break; }
+      case 'TubeGeometry': r = [3, P.path?.getLength?.() ?? 1, TAU * (P.radius ?? 1), 0]; break;
+      case 'ShapeGeometry': case 'ExtrudeGeometry': r = [4, 1, 1, 0]; break; // already in local units
     }
-    uv.setXY(i, u, v);
+    if (r !== KEEP && r[0] !== 4) {
+      // UVs the author already rewrote are left alone
+      const n = uv.count, st = Math.max(1, Math.floor(n / 64));
+      for (let i = 0; i < n; i += st) { const u = uv.getX(i), v = uv.getY(i); if (u < -0.01 || u > 1.01 || v < -0.01 || v > 1.01) { r = KEEP; break; } }
+      if (r !== KEEP && n) { const u = uv.getX(n - 1), v = uv.getY(n - 1); if (u > 1.01 || v > 1.01 || u < -0.01 || v < -0.01) r = KEEP; }
+    }
   }
-  uv.needsUpdate = true;
-  return f;
+  modes.set(g, r);
+  return r;
 }

@@ -5,6 +5,9 @@ import * as S from './postshaders.js';
 import { buildLUT, LUT_SIZE } from './grade.js';
 import { TUNE } from './tuning.js';
 import { G } from './shaders.js';
+import { glyphAtlas } from './codevision.js';
+import { hdrStandIn } from './hook.js';
+import { trimmedMean } from './exposure.js';
 
 const v4 = (x = 0, y = 0, z = 0, w = 0) => ({ value: new THREE.Vector4(x, y, z, w) });
 const v2 = () => ({ value: new THREE.Vector2() });
@@ -22,7 +25,7 @@ export function createPost(R, globals) {
   const qcam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
   const one = new THREE.DataTexture(new Uint16Array([15360, 0, 0, 15360]), 1, 1, THREE.RGBAFormat, THREE.HalfFloatType); one.needsUpdate = true;
   const black = new THREE.DataTexture(new Uint8Array([0, 0, 0, 0]), 1, 1); black.needsUpdate = true;
-  globals.U.mxHist.value = black;
+  const noHist = hdrStandIn(hdr); globals.U.mxHist.value = noHist;
 
   const cam = v4(0.05, 2000, 1, 1), tDepth = tx();
   const mats = new Map();
@@ -51,12 +54,49 @@ export function createPost(R, globals) {
     return t;
   }
 
+  const finalU = {
+        tColor: tx(), tBloom: tx(), tExp: tx(), tBlur: tx(), tNoise: globals.U.mxNoise, tLutA: tx(), tLutB: tx(), texel: v2(),
+        L0: v4(), L1: v4(), L2: v4(), F0: v4(), F1: v4(), F2: v4(), F3: v4(), F4: v4(), fadeC: v3(0, 0, 0), halC: v3(), flashC: v3(), slowC: v3(0.9, 1.04, 0.98),
+      };
   let T = {};
-  const free = () => { for (const k in T) for (const t of [].concat(T[k])) t?.dispose?.(); T = {}; globals.U.mxHist.value = black; };
+  const free = () => { for (const k in T) for (const t of [].concat(T[k])) t?.dispose?.(); T = {}; globals.U.mxHist.value = noHist; };
   const vp = new THREE.Matrix4(), prevVP = new THREE.Matrix4(), inv = new THREE.Matrix4();
-  let expI = 0, histI = 0, frame = 0;
+  let expI = 0, histI = 0, frame = 0, glyphs = null;
+
+  // The metered exposure, for CPU-side consumers. Read back without stalling, except on cuts
+  // during capture so that output stays deterministic.
+  let rbBusy = false, rbGen = 0, rbT = null, rbAge = 0, rbWant = false, cubeT = null;
+  const unpack = (b, i = 0) => ((b[i] + b[i + 1] / 255) / 255) * 32 - 16;
+  const take = b => { P.metered = Math.pow(2, unpack(b)); };
+  function readback(t, snap, rdt) {
+    rbAge += rdt;
+    if (snap) { rbGen++; rbWant = true; }
+    if (R.capture ? !(snap || rbAge >= 0.25) : rbBusy || (!rbWant && rbAge < TUNE.exposureReadSec)) return;
+    rbAge = 0; rbWant = false;
+    rbT ||= new THREE.WebGLRenderTarget(1, 1, { depthBuffer: false, ...NEAR });
+    const m = pass('packexp', S.PACKEXP, { tExp: tx() }); m.uniforms.tExp.value = t.texture; draw(m, rbT);
+    const buf = new Uint8Array(4);
+    if (R.capture || !r3.readRenderTargetPixelsAsync) { r3.readRenderTargetPixels(rbT, 0, 0, 1, 1, buf); take(buf); return; }
+    rbBusy = true; const gen = rbGen;
+    r3.readRenderTargetPixelsAsync(rbT, 0, 0, 1, 1, buf).then(() => { if (gen === rbGen) take(buf); }).catch(() => {}).finally(() => { rbBusy = false; });
+  }
 
   const P = {
+    metered: 0,
+    // Forget the metered value; the next frame snaps.
+    resnap(keep = false) { P.snap = true; rbGen++; if (!keep) P.metered = 0; },
+    // Mean luminance around the horizon of a cubemap.
+    measureCube(tex) {
+      if (!hdr) return 0;
+      cubeT ||= new THREE.WebGLRenderTarget(32, 8, { depthBuffer: false, ...NEAR });
+      const m = pass('cubemeter', S.CUBEMETER, { tCube: tx() }); m.uniforms.tCube.value = tex;
+      const ac = r3.autoClear, prev = r3.getRenderTarget(); r3.autoClear = false;
+      draw(m, cubeT);
+      const b = new Uint8Array(32 * 8 * 4); r3.readRenderTargetPixels(cubeT, 0, 0, 32, 8, b);
+      r3.setRenderTarget(prev); r3.autoClear = ac; m.uniforms.tCube.value = null;
+      const logs = []; for (let i = 0; i < b.length; i += 4) logs.push(unpack(b, i));
+      return Math.pow(2, trimmedMean(logs) + TUNE.meterBias);
+    },
     hdr, w: 0, h: 0, lutA: null, lutB: null, lutMix: 1, snap: true, histValid: false, focus: 5, debug: {},
     get target() { return T.scene; },
     get targets() { return T; },
@@ -79,6 +119,7 @@ export function createPost(R, globals) {
       const hw = Math.ceil(w / 2), hh = Math.ceil(h / 2);
       T.a = rt(w, h); T.b = rt(w, h);
       T.prep = [rt(hw, hh, q.ssr ? { generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter } : {}), ...(q.ssr ? [rt(hw, hh, { generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter })] : [])];
+      if (T.prep.length > 1) { histI = 0; r3.initRenderTarget(T.prep[0]); globals.U.mxHist.value = T.prep[0].texture; }
       if (q.ao) { T.ao = rt(hw, hh, NEAR); T.ao2 = rt(hw, hh, NEAR); }
       if (q.vol) { T.vol = rt(hw, hh); T.vol2 = rt(hw, hh); }
       if (q.dof) { T.dof = rt(hw, hh); T.dof2 = rt(hw, hh); }
@@ -86,10 +127,10 @@ export function createPost(R, globals) {
       let bw = hw, bh = hh;
       for (let i = 0; i < q.bloom && bw >= 4 && bh >= 4; i++) { T.down.push(rt(bw, bh)); T.up.push(rt(bw, bh)); bw = Math.ceil(bw / 2); bh = Math.ceil(bh / 2); }
       T.blur = [rt(w / 2, h / 2), rt(w / 4, h / 4), rt(w / 8, h / 8), rt(w / 16, h / 16), rt(w / 4, h / 4), rt(w / 2, h / 2)];
-      if (hdr) { T.meter = rt(16, 16, NEAR); T.exp = keepExp || [rt(1, 1, NEAR), rt(1, 1, NEAR)]; if (!keepExp) P.snap = true; }
+      if (hdr) { T.meter = rt(16, 16, NEAR); T.exp = keepExp || [rt(3, 1, NEAR), rt(3, 1, NEAR)]; if (!keepExp) P.snap = true; }
     },
-    reset() { T = {}; P.key = ''; P.snap = true; globals.U.mxHist.value = black; },
-    dispose() { free(); for (const m of mats.values()) m.dispose(); for (const t of luts.values()) t.dispose(); },
+    reset() { T = {}; rbT = null; cubeT = null; rbBusy = false; P.key = ''; P.resnap(); globals.U.mxHist.value = noHist; },
+    dispose() { free(); rbT?.dispose(); cubeT?.dispose(); for (const m of mats.values()) m.dispose(); for (const t of luts.values()) t.dispose(); },
 
     // Called before the scene is drawn.
     begin(camera, cut) {
@@ -99,6 +140,7 @@ export function createPost(R, globals) {
       cam.value.set(camera.near, camera.far, 1 / e[0], 1 / e[5]);
       globals.U.mxPrevVP.value.copy(prevVP);
       const s = globals.get(G.MISC2);
+      if (T.prep?.length > 1) globals.U.mxHist.value = T.prep[histI].texture;
       if (!P.histValid || !T.prep || T.prep.length < 2 || P.debug.nossr) s[0] = 0;
       else { const h = T.prep[histI]; globals.U.mxHist.value = h.texture; globals.set(G.SSRP, 1 / h.width, 1 / h.height, camera.near, camera.far); }
     },
@@ -112,9 +154,20 @@ export function createPost(R, globals) {
       const swap = () => { src = alt; alt = alt === T.a ? T.b : T.a; };
       let expTex = one, bloomTex = black, blurTex = black;
 
+      const codePass = () => {
+        if (!(f.code > 0.001)) return;
+        glyphs ||= glyphAtlas(q.post ? 48 : 24);
+        if (!alt) alt = T.a = rt(P.w, P.h);
+        const m = pass('code', S.CODE, { tColor: tx(), tGlyph: tx(), tExp: tx(), camWorld: m4(), cp: v4(), cp2: v4() });
+        const U = m.uniforms; U.tColor.value = src.texture; U.tGlyph.value = glyphs; U.tExp.value = expTex; U.camWorld.value.copy(camera.matrixWorld);
+        U.cp.value.set(f.code, f.time, 0, f.exposure * (expTex === one ? f.estExposure : 1)); U.cp2.value.set(1 / P.w, 1 / P.h, f.codeOverlay, 0);
+        draw(m, alt); swap();
+      };
+      if (!(q.post && T.a)) codePass();
+
       if (q.post && T.a) {
         const hw = T.prep[0].width, hh = T.prep[0].height;
-        const useAO = !!T.ao && L.ao > 0 && !D.noao;
+        const useAO = !!T.ao && L.ao > 0 && !D.noao && !(f.code > 0.99);
         const useVol = !!T.vol && !D.novol && (f.vol.on || f.volumes.count > 0);
         if (useAO || T.prep.length > 1) {
           histI = T.prep.length > 1 ? 1 - histI : 0;
@@ -132,23 +185,23 @@ export function createPost(R, globals) {
         if (useVol) {
           const V = f.vol;
           if (V.on) {
-            const sh = V.cascades, sp = V.spots;
+            const sp = V.spots;
             const m = pass('vol', S.VOL, {
-              mxG: globals.U.mxG, mxLights: globals.U.mxLights, mxGI: globals.U.mxGI, tNoise: globals.U.mxNoise, camWorld: m4(), v0: v4(), v1: v4(), v2: v4(), sunC: v3(), ambC: v3(), tint: v3(),
-              tSh0: tx(), mSh0: m4(), tSh1: tx(), mSh1: m4(), tSp0: tx(), mSp0: m4(), tSp1: tx(), mSp1: m4(), tSp2: tx(), mSp2: m4(),
+              mxG: globals.U.mxG, mxLights: globals.U.mxLights, mxGI: globals.U.mxGI, mxSh: globals.U.mxSh, mxShadow: globals.U.mxShadow, tNoise: globals.U.mxNoise, camWorld: m4(), v0: v4(), v1: v4(), v2: v4(), v3: v4(), sunC: v3(), ambC: v3(), tint: v3(),
               spA: { value: [0, 1, 2].map(() => new THREE.Vector4()) }, spB: { value: [0, 1, 2].map(() => new THREE.Vector4()) }, spC: { value: [0, 1, 2].map(() => new THREE.Vector4()) },
-            }, { STEPS: q.vol, SSTEPS: Math.max(6, q.vol >> 1), CASC: sh.length, SPOTS: sp.length, LTEX: q.detail >= 3 ? 2 : 1 });
+            }, { STEPS: q.vol, SSTEPS: Math.max(6, q.vol >> 1), LTEX: q.detail >= 3 ? 2 : 1 });
             const U = m.uniforms;
             U.camWorld.value.copy(camera.matrixWorld);
-            U.v0.value.set(V.density, V.aniso, V.ambient, V.dist); U.v1.value.set(V.sun, V.lights, V.noise, 0); U.v2.value.set(V.height, V.falloff, 0, 0);
+            U.v0.value.set(V.density, V.aniso, V.ambient, V.dist); U.v1.value.set(V.sun, V.lights, V.noise, 0); U.v2.value.set(V.height, V.falloff, sp.length, V.outside);
+            U.v3.value.set((f.liveExposure ?? f.exposure * f.estExposure) / TUNE.volCeiling, TUNE.volExtinction, V.near, 0);
             U.sunC.value.set(V.sunC.r, V.sunC.g, V.sunC.b); U.ambC.value.set(V.ambC.r, V.ambC.g, V.ambC.b); U.tint.value.set(V.tint.r, V.tint.g, V.tint.b);
-            sh.forEach((l, i) => { U['tSh' + i].value = l.shadow.map.texture; U['mSh' + i].value.copy(l.shadow.matrix); });
-            sp.forEach((s, i) => {
-              U['tSp' + i].value = s.light.shadow.map.texture; U['mSp' + i].value.copy(s.light.shadow.matrix);
-              U.spA.value[i].set(s.light.position.x, s.light.position.y, s.light.position.z, s.light.distance);
-              U.spB.value[i].set(s.light.color.r, s.light.color.g, s.light.color.b, s.k);
-              U.spC.value[i].set(s.dir.x, s.dir.y, s.dir.z, Math.cos(s.light.angle));
-            });
+            for (let i = 0; i < 3; i++) U.spB.value[i].w = 0;
+            for (const s of sp) {
+              const i = s.i, l = s.light;
+              U.spA.value[i].set(l.position.x, l.position.y, l.position.z, l.distance);
+              U.spB.value[i].set(s.src.power.r, s.src.power.g, s.src.power.b, s.k);
+              U.spC.value[i].set(s.dir.x, s.dir.y, s.dir.z, Math.cos(l.angle));
+            }
             draw(m, T.vol);
           } else { r3.setRenderTarget(T.vol); r3.setClearColor(0x000000, 0); r3.clear(true, false, false); r3.setClearColor(f.clear, 1); }
           if (f.volumes.count > 0) {
@@ -169,17 +222,25 @@ export function createPost(R, globals) {
         // exposure
         if (T.meter) {
           const auto = TUNE.autoExposure && (L.ev[0] !== 0 || L.ev[1] !== 0) && !D.noexp;
-          if (auto) {
+          const lvs = D.nolevels ? 0 : (L.levels ?? 1);
+          if (auto || (lvs > 0 && !D.noexp)) {
             const m = pass('meter', S.METER, { tSrc: tx(), cell: v2() });
             m.uniforms.tSrc.value = src.texture; m.uniforms.cell.value.set(1 / 16, 1 / 16); draw(m, T.meter);
-            const a = pass('adapt', S.ADAPT, { tMeter: tx(), tPrev: tx(), ep: v4(), er: v4() });
+            const a = pass('adapt', S.ADAPT, { tMeter: tx(), tPrev: tx(), ep: v4(), er: v4(), mt: v4(), lv: v4(), lv2: v4() });
             a.uniforms.tMeter.value = T.meter.texture; a.uniforms.tPrev.value = T.exp[expI].texture;
-            a.uniforms.ep.value.set(Math.log2(f.key), L.ev[0], L.ev[1], L.adapt ?? 0.8);
+            a.uniforms.ep.value.set(Math.log2(f.key), auto ? L.ev[0] : 0, auto ? L.ev[1] : 0, L.adapt ?? 0.8);
+            a.uniforms.mt.value.set(TUNE.meterTrimLow, TUNE.meterTrimHigh, TUNE.meterBias, TUNE.highlightPull);
             const k = f.cut ? 4 : 1;
-            a.uniforms.er.value.set(1 - Math.exp(-f.rdt * TUNE.adaptUpPerSec * k), 1 - Math.exp(-f.rdt * TUNE.adaptDownPerSec * k), P.snap ? 1 : 0, 0);
+            const snap = P.snap;
+            a.uniforms.er.value.set(1 - Math.exp(-f.rdt * TUNE.adaptUpPerSec * k), 1 - Math.exp(-f.rdt * TUNE.adaptDownPerSec * k), snap ? 1 : 0, Math.log2(f.baseExposure ?? 1));
+            a.uniforms.lv.value.set(TUNE.veilRemoval, TUNE.veilMax, L.range ?? TUNE.rangeStops, TUNE.rangeGainMax);
+            a.uniforms.lv2.value.set(Math.log2(TUNE.highlightCeiling), Math.log2(TUNE.veilFloor * f.key), 1 - Math.exp(-f.rdt * TUNE.levelsPerSec * k), lvs);
             expI = 1 - expI; draw(a, T.exp[expI]); expTex = T.exp[expI].texture; P.snap = false;
-          } else P.snap = true;
-        }
+            readback(T.exp[expI], snap, f.rdt);
+          } else P.resnap();
+        } else P.metered = 0;
+
+        codePass();
 
         // antialiasing
         if (!D.noaa && (q.msaa === 0 || q.aa !== false) && TUNE.fxaa !== false) {
@@ -245,10 +306,9 @@ export function createPost(R, globals) {
         }
       }
 
-      const m = pass('final', S.FINAL, {
-        tColor: tx(), tBloom: tx(), tExp: tx(), tBlur: tx(), tNoise: globals.U.mxNoise, tLutA: tx(), tLutB: tx(), texel: v2(),
-        L0: v4(), L1: v4(), L2: v4(), F0: v4(), F1: v4(), F2: v4(), F3: v4(), F4: v4(), fadeC: v3(0, 0, 0), halC: v3(), flashC: v3(), slowC: v3(0.9, 1.04, 0.98),
-      }, { Q: q.post });
+      const FU = finalU;
+      const mask = q.post ? 0 : (C.glitch + C.glitchMove > 0.001 ? 1 : 0) | (C.blur > 0.001 ? 2 : 0) | (C.aberration > 0.01 || C.glitch > 0.001 ? 4 : 0) | (P.lutMix < 0.999 ? 8 : 0) | (C.slowmo + C.desat + C.damage > 0.001 ? 16 : 0) | (f.letterbox > 0 ? 64 : 0);
+      const m = q.post ? pass('final', S.FINAL, FU, { Q: q.post }) : pass('lite', S.FINAL_LITE, FU, { FXMASK: mask });
       const U = m.uniforms;
       U.tColor.value = src.texture; U.tBloom.value = bloomTex; U.tExp.value = expTex; U.tBlur.value = blurTex;
       U.tLutA.value = P.lutA; U.tLutB.value = P.lutB; U.texel.value.set(1 / P.w, 1 / P.h);
@@ -260,8 +320,8 @@ export function createPost(R, globals) {
       U.F0.value.set(C.fade, C.flash * TUNE.flashGain, C.desat, C.blur);
       U.F1.value.set(C.damage, C.damagePulse * (0.5 + 0.5 * Math.sin(f.realTime * TUNE.damagePulseHz * 6.2832)), C.whiteout, C.whiteoutBloom);
       U.F2.value.set(C.slowmo, C.warp, C.glitch, C.glitchMove);
-      U.F3.value.set(C.glitchShake, Math.floor(f.realTime * TUNE.glitchHz * (0.35 + 0.65 * C.flashK)) % 997, f.letterbox, f.codeOverlay);
-      U.F4.value.set(C.vignette, C.aberration, 0, bloomTex === black ? 0 : 1);
+      U.F3.value.set(C.glitchShake, Math.floor(f.realTime * TUNE.glitchHz * (0.35 + 0.65 * C.flashK)) % 997, f.letterbox, 0);
+      U.F4.value.set(C.vignette, C.aberration, expTex === one || D.nolevels ? 0 : 1 - Math.min(1, (f.code || 0) * 2), bloomTex === black ? 0 : 1);
       U.fadeC.value.set(f.fadeC[0], f.fadeC[1], f.fadeC[2]);
       U.halC.value.set(f.halC.r, f.halC.g, f.halC.b);
       U.flashC.value.set(f.flashC[0], f.flashC[1], f.flashC[2]);

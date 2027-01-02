@@ -2,6 +2,7 @@
 // mirrored render inside its own BRDF, so puddles, polish and normal maps all apply.
 import * as THREE from '../vendor/three.module.min.js';
 import { G } from './shaders.js';
+import { hdrStandIn } from './hook.js';
 
 const _n = new THREE.Vector3(), _p = new THREE.Vector3(), _c = new THREE.Vector3(), _v = new THREE.Vector3(), _t = new THREE.Vector3(), _l = new THREE.Vector3();
 const _rot = new THREE.Matrix4(), _plane = new THREE.Plane(), _clip = new THREE.Vector4(), _q = new THREE.Vector4(), _s = new THREE.Sphere();
@@ -30,8 +31,8 @@ export function meshPlane(mesh, prefer) {
 }
 
 export function createReflections(R, globals) {
-  const cam = new THREE.PerspectiveCamera(); cam.matrixAutoUpdate = true;
-  const dummy = new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1); dummy.needsUpdate = true;
+  const cam = new THREE.PerspectiveCamera(); cam.matrixAutoUpdate = true; cam.userData.fxSkip = true;
+  const dummy = hdrStandIn(R.renderer.extensions.has('EXT_color_buffer_float') || R.renderer.extensions.has('EXT_color_buffer_half_float'));
   globals.U.mxRefl.value = dummy;
   const frustum = new THREE.Frustum(), pm = new THREE.Matrix4();
   let rt = null;
@@ -68,10 +69,12 @@ export function createReflections(R, globals) {
     clear() { F.list.length = 0; F.active = null; globals.set(G.REFL1, 0, 0, 0, 0); },
     setSize(w, h) {
       const k = R.q.refl; if (!k) { rt?.dispose(); rt = null; globals.U.mxRefl.value = dummy; return; }
-      const W = Math.max(64, Math.round(w * k)), H = Math.max(64, Math.round(h * k));
+      const fit = v => (R.software ? THREE.MathUtils.floorPowerOfTwo(Math.max(64, v)) : Math.max(64, Math.round(v)));
+      const W = fit(w * k), H = fit(h * k);
       if (rt && rt.width === W && rt.height === H) return;
       rt?.dispose();
       rt = new THREE.WebGLRenderTarget(W, H, { type: R.hdr === false ? THREE.UnsignedByteType : THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, depthBuffer: true });
+      R.renderer.initRenderTarget(rt);
       globals.U.mxRefl.value = rt.texture;
     },
     disable() { globals.get(G.REFL1)[0] = 0; },
@@ -117,7 +120,7 @@ export function createReflections(R, globals) {
       if (hide) best.mesh.visible = false;
       r3.shadowMap.autoUpdate = false;
       globals.U.mxRefl.value = dummy;
-      r3.setRenderTarget(rt); r3.clear(); r3.render(R.scene, cam);
+      R.auxRender(cam, rt, 0);
       globals.U.mxRefl.value = rt.texture;
       r3.setRenderTarget(prev); r3.shadowMap.autoUpdate = sm;
       if (hide) best.mesh.visible = true;

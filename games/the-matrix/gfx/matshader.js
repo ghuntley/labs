@@ -4,6 +4,7 @@ export const VERT_PARS = /* glsl */`
 varying vec3 vMxW;
 varying vec3 vMxN;
 varying vec2 vMxUv;
+uniform vec4 mxObj; // per draw: uv mode and scale for stock primitives, flags
 #ifdef MX_VCOL
 varying vec4 vMxCol;
 #endif
@@ -19,6 +20,22 @@ export const VERT_MAIN = /* glsl */`
   #endif
   vMxW = (modelMatrix * mw).xyz;
   vMxUv = uv;
+  if (mxObj.x > 0.5) {
+    mat4 om = modelMatrix;
+    #ifdef USE_INSTANCING
+    om = modelMatrix * instanceMatrix;
+    #endif
+    vec3 sc = vec3(length(om[0].xyz), length(om[1].xyz), length(om[2].xyz));
+    vec3 an = abs(normal);
+    bool cap = an.y > 0.9;
+    if (mxObj.x < 1.5 || (mxObj.x < 2.5 && cap)) {
+      vec3 q = position * sc;
+      if (an.y >= an.x && an.y >= an.z) vMxUv = vec2(q.x, normal.y > 0.0 ? -q.z : q.z);
+      else if (an.x >= an.z) vMxUv = vec2(normal.x > 0.0 ? -q.z : q.z, q.y);
+      else vMxUv = vec2(normal.z > 0.0 ? q.x : -q.x, q.y);
+    } else if (mxObj.x < 3.5) vMxUv = uv * mxObj.yz * vec2((sc.x + sc.z) * 0.5, sc.y);
+    else vMxUv = uv * sc.xy;
+  }
   vMxN = inverseTransformDirection(transformedNormal, viewMatrix);
   #ifdef MX_VCOL
   vMxCol = mxCol;
@@ -33,12 +50,13 @@ varying vec2 vMxUv;
 #ifdef MX_VCOL
 varying vec4 vMxCol;
 #endif
-uniform vec4 mxM[10];
+uniform vec4 mxM[12];
 uniform sampler2D mxNoise;
 // 0: uv scale xy, v sign, normal k     1: mean albedo, desaturate
 // 2: rough target, rough mean, rough variation, metal override
 // 3: macro, grime, wet, wear           4: wear rgb, wear metal
 // 5: porosity, sheen, glow, sss        6..8: kind specific     9: uv offset xy, rotation, wet receptivity
+// 10: anti-tiling mode, world uv, facade style or screen fit, spare
 float mxAO = 1.0, mxH = 0.5, mxPuddle = 0.0, mxWetK = 0.0;
 vec3 mxEmit = vec3(0.0);
 vec3 mxNw; vec2 mxUvM; // world geometric normal, uv in metres
@@ -46,9 +64,7 @@ vec3 mxNw; vec2 mxUvM; // world geometric normal, uv in metres
 #ifdef MX_VBAKE
 vec3 mxVBake;
 #endif
-#ifdef MX_SSS
 #define mxSSS mxM[5].w
-#endif
 
 float mxH12(vec2 p){ vec3 p3 = fract(vec3(p.xyx) * 0.1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
 vec2 mxH22(vec2 p){ vec3 p3 = fract(vec3(p.xyx) * vec3(0.1031, 0.1030, 0.0973)); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.xx + p3.yz) * p3.zy); }
@@ -78,14 +94,10 @@ vec2 mxRipple(vec2 p, float t){
 // Sampling with optional stochastic tiling. Leaves alb (vec4), orm (vec3), nrm (vec3: xy, height).
 export const SAMPLE = /* glsl */`
 mxNw = normalize(vMxN) * (gl_FrontFacing ? 1.0 : -1.0);
-#ifdef MX_WORLDUV
-mxUvM = mxPlanar(vMxW, mxNw);
-#else
-mxUvM = vec2(vMxUv.x, vMxUv.y * mxM[0].z);
-#endif
+vec2 mxPl = mxPlanar(vMxW, mxNw);
+mxUvM = mxM[10].y > 0.5 ? mxPl : vec2(vMxUv.x, vMxUv.y * mxM[0].z);
 if (mxM[9].z != 0.0) { float cs = cos(mxM[9].z), sn = sin(mxM[9].z); mxUvM = mat2(cs, sn, -sn, cs) * mxUvM; }
 mxUvM += mxM[9].xy;
-vec2 mxPl = mxPlanar(vMxW, mxNw);
 vec2 tuv = mxUvM * mxM[0].xy;
 float mxDist = length(vViewPosition);
 vec4 alb = vec4(1.0); vec3 orm = vec3(1.0, mxM[2].y, 0.0); vec3 nrm = vec3(0.0, 0.0, 0.5);
@@ -95,29 +107,30 @@ nz = texture(mxNoise, mxPl * 0.043 + 0.17).rgb;
 nz2 = texture(mxNoise, mxPl * 0.21 + 0.61).rgb;
 #endif
 #ifdef MX_TEXC
-  #if defined(MX_ANTI) && MX_Q >= 2
-  {
-    vec2 dx = dFdx(tuv), dy = dFdy(tuv);
-    float k = texture(mxNoise, tuv * 0.11).r * 6.0;
+  #if defined(MX_UBER) && MX_Q >= 2
+  vec2 dx = dFdx(tuv), dy = dFdy(tuv);
+  if (mxM[10].x > 0.5) {
+    float k = textureLod(mxNoise, tuv * 0.11, 0.0).r * 6.0;
     float ia = floor(k), f = fract(k);
     vec2 oa = mxH22(vec2(ia, 1.7)), ob = mxH22(vec2(ia + 1.0, 1.7));
     mat2 ra = mat2(1.0), rb = mat2(1.0);
-    #if MX_ANTI == 2
-    float aa = floor(oa.x * 4.0) * 1.5707963, ab = floor(ob.x * 4.0) * 1.5707963;
-    ra = mat2(cos(aa), sin(aa), -sin(aa), cos(aa)); rb = mat2(cos(ab), sin(ab), -sin(ab), cos(ab));
-    #endif
+    if (mxM[10].x > 1.5) {
+      float aa = floor(oa.x * 4.0) * 1.5707963, ab = floor(ob.x * 4.0) * 1.5707963;
+      ra = mat2(cos(aa), sin(aa), -sin(aa), cos(aa)); rb = mat2(cos(ab), sin(ab), -sin(ab), cos(ab));
+    }
     vec2 ua = ra * tuv + oa, ub = rb * tuv + ob;
-    vec4 ca = textureGrad(map, ua, ra * dx, ra * dy), cb = textureGrad(map, ub, rb * dx, rb * dy);
+    vec2 ax = ra * dx, ay = ra * dy, bx = rb * dx, by = rb * dy;
+    vec4 ca = textureGrad(map, ua, ax, ay), cb = textureGrad(map, ub, bx, by);
     float bl = smoothstep(0.25, 0.75, f + 0.3 * dot(ca.rgb - cb.rgb, vec3(1.0)) / max(dot(mxM[1].rgb, vec3(1.0)), 0.05) * 0.5);
     alb = mix(ca, cb, bl);
-    #ifdef MX_TEXN
-    vec3 na = textureGrad(normalMap, ua, ra * dx, ra * dy).xyz, nb = textureGrad(normalMap, ub, rb * dx, rb * dy).xyz;
+    vec3 na = textureGrad(normalMap, ua, ax, ay).xyz, nb = textureGrad(normalMap, ub, bx, by).xyz;
     na.xy = (na.xy * 2.0 - 1.0) * ra; nb.xy = (nb.xy * 2.0 - 1.0) * rb;
     nrm = mix(na, nb, bl);
-    #endif
-    #ifdef MX_TEXO
-    orm = mix(textureGrad(roughnessMap, ua, ra * dx, ra * dy).rgb, textureGrad(roughnessMap, ub, rb * dx, rb * dy).rgb, bl);
-    #endif
+    orm = mix(textureGrad(roughnessMap, ua, ax, ay).rgb, textureGrad(roughnessMap, ub, bx, by).rgb, bl);
+  } else {
+    alb = textureGrad(map, tuv, dx, dy);
+    nrm = textureGrad(normalMap, tuv, dx, dy).xyz; nrm.xy = nrm.xy * 2.0 - 1.0;
+    orm = textureGrad(roughnessMap, tuv, dx, dy).rgb;
   }
   #else
   alb = texture2D(map, tuv);
@@ -231,7 +244,6 @@ export const NORMAL = /* glsl */`
 {
   #if defined(MX_TEXN)
   vec3 mapN = vec3(nrm.xy, sqrt(max(1.0 - dot(nrm.xy, nrm.xy), 0.05)));
-  #if defined(MX_WORLDUV) || defined(MX_ROTUV)
   vec3 q0 = dFdx(-vViewPosition), q1 = dFdy(-vViewPosition);
   vec2 s0 = dFdx(mxUvM), s1 = dFdy(mxUvM);
   vec3 q1p = cross(q1, normal), q0p = cross(normal, q0);
@@ -239,10 +251,6 @@ export const NORMAL = /* glsl */`
   float det = max(dot(T, T), dot(B, B));
   float sc = det == 0.0 ? 0.0 : inversesqrt(det);
   normal = normalize(mat3(T * sc, B * sc, normal) * mapN);
-  #else
-  mapN.y *= mxM[0].z;
-  normal = normalize(tbn * mapN);
-  #endif
   #endif
   #if MX_Q >= 2
   if (MX_TIME.z > 0.0 && mxWetK > 0.2 && mxNw.y > 0.85 && mxDist < 30.0) {
@@ -254,6 +262,10 @@ export const NORMAL = /* glsl */`
 `;
 
 export const POSTLIGHT = /* glsl */`
+#ifdef MX_LITE
+if (mxM[5].z > 0.0) totalEmissiveRadiance += diffuseColor.rgb * mxM[5].z * (0.35 + 0.65 * MX_MISC2.w);
+totalEmissiveRadiance = totalEmissiveRadiance * MX_MISC2.y + mxEmit;
+#else
 {
   reflectedLight.indirectDiffuse *= mxAO;
   float nv = saturate(dot(geometryNormal, geometryViewDir));
@@ -266,4 +278,5 @@ export const POSTLIGHT = /* glsl */`
   if (mxM[5].z > 0.0) totalEmissiveRadiance += diffuseColor.rgb * mxM[5].z * (0.35 + 0.65 * MX_MISC2.w + mxLum(iblIrradiance) * 0.3);
   totalEmissiveRadiance = totalEmissiveRadiance * MX_MISC2.y + mxEmit;
 }
+#endif
 `;

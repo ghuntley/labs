@@ -45,6 +45,18 @@ float dens(vec2 p){
   if (ex.x > 0.01) n = mix(n, n * 0.6 + (1.0 - abs(texture2D(noiseTex, p * 1.9 - w * 2.0).b * 2.0 - 1.0)) * 0.45, ex.x);
   return smoothstep(1.0 - cl.x - 0.15, 1.0 - cl.x + 0.35, n + cl.x * 0.25);
 }
+#if SKY_Q == 0
+void main(){
+  vec3 d = normalize(vDir);
+  float up = max(d.y, 0.0);
+  vec3 col = mix(horizon, zenith, sqrt(up));
+  col = mix(col, mix(horizon, zenith, 0.5) * mix(1.0, cl.y, 0.4), cl.x * 0.5 * smoothstep(0.0, 0.3, up));
+  col += glowCol * sk.z * 0.5 * (1.0 - smoothstep(0.0, 0.3, up)) + boltCol * ex.y * 0.3;
+  col = mix(col, ground, smoothstep(0.0, 0.08, -d.y));
+  col = mix(col, fogCol, ex.z * (1.0 - smoothstep(0.0, 0.25, up)));
+  gl_FragColor = vec4(ex.w > 0.5 ? horizon : col, 1.0);
+}
+#else
 void main(){
   vec3 d = normalize(vDir);
   if (ex.w > 0.5) { gl_FragColor = vec4(horizon, 1.0); return; }
@@ -92,7 +104,8 @@ void main(){
   // meet the fog at the horizon
   col = mix(col, fogCol, ex.z * exp(-up * 9.0));
   gl_FragColor = vec4(max(col, 0.0), 1.0);
-}`;
+}
+#endif`;
 
 export function createSky(R) {
   const U = {

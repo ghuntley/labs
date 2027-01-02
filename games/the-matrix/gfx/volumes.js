@@ -93,7 +93,7 @@ void main(){
   float ph = 1.0;
   #endif
   vec3 acc = vec3(0.0); float T = 1.0;
-  for (int i = 0; i < STEPS; i++) {
+  for (int i = 0; i < MXN(STEPS); i++) {
     float t = ta + (float(i) + j) * dt;
     vec3 p = lo + ld * t;
     float s = shape(p);
@@ -109,6 +109,9 @@ void main(){
       float n = nz3(sp + b.w);
       s *= mix(1.0, smoothstep(0.2, 0.8, n) * 1.8, b.x);
     }
+    #if SHAPE >= 2
+    s *= smoothstep(0.4, 3.0, t); // thin out around the lens
+    #endif
     float ext = s * a.x * dt;
     vec3 L = col * ph + amb;
     #if LIT > 0
@@ -123,7 +126,7 @@ void main(){
           if (d2 > A.w * A.w) continue;
           vec4 B = mxLd(li, 1), C = mxLd(li, 2), D = mxLd(li, 3);
           vec3 l = Lw * inversesqrt(max(d2, 1e-4));
-          float att = mxAtten(max(d2, 0.5), A.w, D.y);
+          float att = mxAttenL(li, max(d2, 0.5), A.w, D.y);
           if (C.w > -1.5) att *= smoothstep(C.w, D.x, dot(-l, C.xyz));
           L += B.rgb * att * phase(dot(rd, l), b.z) * 0.6 * c.w;
         }
@@ -149,7 +152,7 @@ export function createVolumes(R, globals) {
   const scene = new THREE.Scene();
   const shared = { depthTex: { value: null }, res: { value: new THREE.Vector4() }, noiseTex: globals.U.mxNoise };
   const V = {
-    list: [], scene, shared, ambient: new THREE.Color(0.05, 0.05, 0.05), gain: 1, deferred: false, sunDir: new THREE.Vector3(0, 1, 0), sunCol: new THREE.Color(1, 1, 1),
+    list: [], scene, shared, ambient: new THREE.Color(0.05, 0.05, 0.05), gain: 1, lightGain: 1, fogGain: 1, deferred: false, sunDir: new THREE.Vector3(0, 1, 0), sunCol: new THREE.Color(1, 1, 1),
 
     add(d = {}) {
       const type = d.type || d.kind || (d.light ? 'cone' : d.target || d.dir || d.to ? 'shaft' : 'fog');
@@ -176,13 +179,14 @@ export function createVolumes(R, globals) {
     setQuality() { V.deferred = R.q.vol > 0; for (const v of V.list) { configure(v); attach(v); } },
     get count() { let n = 0; for (const v of V.list) if (v.object.visible) n++; return n; },
     update() {
+      if (!V.deferred) return;
       for (const v of V.list) {
         const d = v.d, U = v.U;
-        let k = v.intensity * V.gain;
+        let k = v.intensity * (v.shape < 2 ? V.fogGain : d.light || d.sun ? V.lightGain : V.gain);
         if (d.light) {
           const l = d.light;
           if (!l.parent || !l.visible || l.intensity <= 0) k = 0;
-          else { followLight(v, l); U.col.value.copy(l.power || l.color).multiplyScalar(k * (d.gain ?? 0.006)); }
+          else { followLight(v, l); U.col.value.copy(l.power || l.color).multiplyScalar(k * (d.gain ?? 0.006) * (l.equiv ?? 1)); }
           v.object.visible = v.enabled && k > 0; continue;
         }
         if (d.parent || d.follow) layout(v);
@@ -209,7 +213,7 @@ export function createVolumes(R, globals) {
     m.defines = { SHAPE: v.shape, STEPS: steps, LIT: lit, ...(V.deferred ? { USE_DEPTH: '' } : {}) };
     m.needsUpdate = true;
   }
-  function attach(v) { (V.deferred ? scene : R.scene).add(v.object); }
+  function attach(v) { if (V.deferred) scene.add(v.object); else v.object.removeFromParent(); } // off on the minimal tier
 
   const _p = new THREE.Vector3(), _t = new THREE.Vector3(), _d = new THREE.Vector3(), _x = new THREE.Vector3(), _z = new THREE.Vector3(), _s = new THREE.Vector3(), _m = new THREE.Matrix4();
   function place(v, origin, dir, sx, sy, sz, side) {

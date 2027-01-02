@@ -6,8 +6,8 @@ export const TIERS = ['min', 'low', 'medium', 'high', 'ultra'];
 // Contract fields: scale maxPixels shadows texSize lights particles debris cloth crowd post detail.
 // `lights` is the number set authors may comfortably place; `maxLights` is the hard clustered budget.
 export const QUALITY = {
-  min: { scale: 0.5, maxPixels: 3e5, shadows: 0, texSize: 256, lights: 4, particles: 0.2, debris: 0.2, cloth: 0, crowd: 0.3, post: 0, detail: 0,
-    maxLights: 6, perCell: 4, cascades: 0, spotShadows: 0, msaa: 0, ao: 0, ssr: 0, refl: 0, vol: 0, dof: 0, mblur: 0, bloom: 0, probe: 64, gi: 0, aniso: 1, shadowTaps: 0 },
+  min: { scale: 0.5, maxPixels: 2.4e5, shadows: 0, texSize: 256, lights: 3, particles: 0.2, debris: 0.2, cloth: 0, crowd: 0.3, post: 0, detail: 0,
+    maxLights: 6, perCell: 2, cascades: 0, spotShadows: 0, msaa: 0, ao: 0, ssr: 0, refl: 0, vol: 0, dof: 0, mblur: 0, bloom: 0, probe: 64, gi: 0, aniso: 1, shadowTaps: 0 },
   low: { scale: 0.7, maxPixels: 8e5, shadows: 1024, texSize: 512, lights: 8, particles: 0.4, debris: 0.4, cloth: 0, crowd: 0.5, post: 1, detail: 1,
     maxLights: 16, perCell: 6, cascades: 1, spotShadows: 0, msaa: 0, ao: 0, ssr: 0, refl: 0, vol: 8, dof: 0, mblur: 0, bloom: 4, probe: 128, gi: 600, aniso: 2, shadowTaps: 4 },
   medium: { scale: 0.85, maxPixels: 1.5e6, shadows: 2048, texSize: 1024, lights: 16, particles: 0.7, debris: 0.7, cloth: 1, crowd: 0.75, post: 2, detail: 2,

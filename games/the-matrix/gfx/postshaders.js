@@ -1,5 +1,6 @@
 // GLSL for the post-processing chain.
-import { COMMON, LIGHTS_GLSL, GI_GLSL } from './shaders.js';
+import { COMMON, LIGHTS_GLSL, GI_GLSL, SHADOW_GLSL, SH_SPOT0 } from './shaders.js';
+import { CODE_FRAG } from './codevision.js';
 import { LUT_SIZE, LOG_MIN, LOG_MAX } from './grade.js';
 
 export const VERT = 'varying vec2 vUv; void main(){ vUv = position.xy * 0.5 + 0.5; gl_Position = vec4(position.xy, 0.0, 1.0); }';
@@ -94,50 +95,26 @@ void main(){
 
 // Ray-marched participating media lit by the sun (through its shadow cascades), clustered
 // lights, shadowed spots and the irradiance volume.
-export const VOL = HEAD + DEPTH + COMMON + LIGHTS_GLSL + GI_GLSL + /* glsl */`
+export const VOL = HEAD + DEPTH + COMMON + LIGHTS_GLSL + GI_GLSL + SHADOW_GLSL + /* glsl */`
 uniform mat4 camWorld;
 uniform vec4 v0; // density, aniso, ambient, max dist
 uniform vec4 v1; // sun gain, light gain, noise, frame
-uniform vec4 v2; // height base, height falloff, 0, 0
+uniform vec4 v2; // height base, height falloff, spot count, sun visibility outside cascades
 uniform vec3 sunC, ambC, tint;
+uniform vec4 v3; // 1/ceiling, extinction share, near fade, unused
 uniform sampler2D tNoise;
-#if CASC > 0
-uniform sampler2D tSh0; uniform mat4 mSh0;
-#endif
-#if CASC > 1
-uniform sampler2D tSh1; uniform mat4 mSh1;
-#endif
-#if SPOTS > 0
-uniform sampler2D tSp0; uniform mat4 mSp0;
-#if SPOTS > 1
-uniform sampler2D tSp1; uniform mat4 mSp1;
-#endif
-#if SPOTS > 2
-uniform sampler2D tSp2; uniform mat4 mSp2;
-#endif
 uniform vec4 spA[3], spB[3], spC[3];
-#endif
-#include <packing>
-#define unp unpackRGBAToDepth
 float hg(float c, float g){ float g2 = g * g; return 0.0795775 * (1.0 - g2) / pow(max(1.0 + g2 - 2.0 * g * c, 1e-3), 1.5); }
 float ph(float c){ return mix(hg(c, v0.y), hg(c, -0.2), 0.25); }
+float tileVis(int t, vec3 c, float b){ return mxShTap(mxSh[t * 6 + 4], c.xy, c.z - b); }
 float sunVis(vec3 w){
-  #if CASC > 0
-  vec4 s = mSh0 * vec4(w, 1.0); s.xyz /= s.w;
-  if (all(lessThan(abs(s.xy - 0.5), vec2(0.49))) && s.z < 1.0) return step(s.z - 0.0005, unp(textureLod(tSh0, s.xy, 0.0)));
-  #if CASC > 1
-  s = mSh1 * vec4(w, 1.0); s.xyz /= s.w;
-  if (all(lessThan(abs(s.xy - 0.5), vec2(0.49))) && s.z < 1.0) return step(s.z - 0.0008, unp(textureLod(tSh1, s.xy, 0.0)));
-  #endif
-  return 0.6;
-  #else
-  return 1.0;
-  #endif
-}
-float spotVis(sampler2D t, mat4 m, vec3 w){
-  vec4 s = m * vec4(w, 1.0); s.xyz /= s.w;
-  if (s.w <= 0.0 || any(greaterThan(abs(s.xy - 0.5), vec2(0.5)))) return 0.0;
-  return step(s.z - 0.001, unp(textureLod(t, s.xy, 0.0)));
+  int n = int(MX_SUN.w);
+  if (n == 0) return v2.w;
+  for (int i = 0; i < n; i++) {
+    vec3 c = mxShCoord(i, w);
+    if (all(lessThan(abs(c.xy - 0.5), vec2(0.49))) && c.z < 1.0) return tileVis(i, c, 0.0005);
+  }
+  return v2.w;
 }
 float dens(vec3 w){
   float d = v0.x;
@@ -160,12 +137,12 @@ void main(){
   vec3 acc = vec3(0.0); float T = 1.0;
   float sp = ph(dot(rd, MX_SUN.xyz));
   float prev = 0.0;
-  for (int i = 0; i < STEPS; i++) {
+  for (int i = 0; i < MXN(STEPS); i++) {
     float f1 = (float(i) + 1.0) / float(STEPS);
     float t1 = maxT * f1 * (0.4 + 0.6 * f1);
     float dt = t1 - prev, t = prev + dt * j; prev = t1;
     vec3 w = ro + rd * t;
-    float d = dens(w);
+    float d = dens(w) * smoothstep(0.0, v3.z, t);
     vec3 L = vec3(0.0);
     if (v1.x > 0.0) L += sunC * sunVis(w) * sp * v1.x;
     vec3 A = ambC;
@@ -174,18 +151,19 @@ void main(){
     if (v1.y > 0.0 && MX_LIGHTS.x > 0.5) {
       int cell = mxCell(w);
       if (cell >= 0) {
-        for (int q = 0; q < LTEX; q++) {
-          if (float(q) >= MX_LIGHTS.y) break;
-          vec4 ids = mxCellFetch(cell + q);
-          for (int k = 0; k < 4; k++) {
-            if (ids[k] < 0.5) break;
-            int li = int(ids[k]) - 1;
+        int nk = min(int(MX_LIGHTS.y), LTEX) * 4; vec4 ids = vec4(0.0);
+        {
+          for (int k = 0; k < nk; k++) {
+            if ((k & 3) == 0) ids = mxCellFetch(cell + (k >> 2));
+            float fid = ids.x; ids = ids.yzwx;
+            if (fid < 0.5) break;
+            int li = int(fid) - 1;
             vec4 LA = mxLd(li, 0); vec3 Lw = LA.xyz - w; float d2 = dot(Lw, Lw);
             if (d2 > LA.w * LA.w) continue;
             vec4 LD = mxLd(li, 3); if (LD.w <= 0.0) continue;
             vec4 LB = mxLd(li, 1), LC = mxLd(li, 2);
             vec3 l = Lw * inversesqrt(max(d2, 1e-4));
-            float att = mxAtten(d2 + 0.6 + LA.w * 0.02, LA.w, LD.y);
+            float att = mxAttenL(li, d2 + 0.6 + LA.w * 0.02, LA.w, LD.y);
             if (LC.w > -1.5) att *= smoothstep(LC.w, LD.x, dot(-l, LC.xyz));
             L += min(LB.rgb * att, vec3(12.0)) * ph(dot(rd, l)) * LD.w * v1.y;
           }
@@ -196,9 +174,8 @@ void main(){
     acc += T * L * (1.0 - tr);
     T *= tr;
   }
-  #if SPOTS > 0
   // shadowed spots get their own samples inside their cone's bounding sphere
-  for (int s = 0; s < SPOTS; s++) {
+  for (int s = 0; s < (v2.z > 0.0 ? 3 : 0); s++) {
     if (spB[s].w <= 0.0) continue;
     vec3 c = spA[s].xyz + spC[s].xyz * spA[s].w * 0.5; float rr = spA[s].w * 0.5 * max(1.0, 2.0 * sqrt(max(1.0 - spC[s].w * spC[s].w, 0.0)) / max(spC[s].w, 0.3));
     vec3 oc = ro - c; float bq = dot(oc, rd), cq = dot(oc, oc) - rr * rr, h = bq * bq - cq;
@@ -207,7 +184,7 @@ void main(){
     if (tb <= ta) continue;
     float dt = (tb - ta) / float(SSTEPS);
     vec3 sa = vec3(0.0);
-    for (int i = 0; i < SSTEPS; i++) {
+    for (int i = 0; i < MXN(SSTEPS); i++) {
       vec3 w = ro + rd * (ta + (float(i) + j) * dt);
       vec3 Lw = spA[s].xyz - w; float d2 = dot(Lw, Lw);
       if (d2 > spA[s].w * spA[s].w) continue;
@@ -215,20 +192,16 @@ void main(){
       float cs = dot(-l, spC[s].xyz);
       if (cs < spC[s].w) continue;
       float att = mxAtten(max(d2, 0.3), spA[s].w, 0.3) * smoothstep(spC[s].w, mix(spC[s].w, 1.0, 0.5), cs);
-      float vis;
-      if (s == 0) vis = spotVis(tSp0, mSp0, w);
-      #if SPOTS > 1
-      else if (s == 1) vis = spotVis(tSp1, mSp1, w);
-      #endif
-      #if SPOTS > 2
-      else vis = spotVis(tSp2, mSp2, w);
-      #endif
+      int tile = ${SH_SPOT0} + s;
+      vec3 sc = mxShCoord(tile, w);
+      float vis = (sc.x > 0.0 && sc.y > 0.0 && sc.x < 1.0 && sc.y < 1.0 && sc.z < 1.0) ? tileVis(tile, sc, 0.001) : 0.0;
       sa += spB[s].rgb * min(att, 8.0) * vis * ph(dot(rd, l)) * dens(w) * dt * spB[s].w;
     }
     acc += sa * v1.y * exp(-v0.x * ta);
   }
-  #endif
-  gl_FragColor = vec4(min(acc * tint, vec3(60.0)), 1.0 - T);
+  acc *= tint;
+  acc /= 1.0 + lum(acc) * v3.x;
+  gl_FragColor = vec4(min(acc, vec3(60.0)), (1.0 - T) * v3.y);
 }`;
 
 export const VOLBLUR = HEAD + DEPTH + /* glsl */`
@@ -360,7 +333,7 @@ void main(){
   vec3 j = S(vec2(-1, 1)), k = S(vec2(1, 1)), l = S(vec2(-1, -1)), m = S(vec2(1, -1));
   vec3 o;
   if (bp.z > 0.5) {
-    float ex = bp.w * texture2D(tExp, vec2(0.5)).r;
+    float ex = bp.w * texelFetch(tExp, ivec2(0, 0), 0).r;
     vec3 g0 = (j + k + l + m) * 0.25 * ex, g1 = (a + b + d + e) * 0.25 * ex, g2 = (b + c + e + f) * 0.25 * ex, g3 = (d + e + g + h) * 0.25 * ex, g4 = (e + f + h + i) * 0.25 * ex;
     float w0 = kw(g0) * 0.5, w1 = kw(g1) * 0.125, w2 = kw(g2) * 0.125, w3 = kw(g3) * 0.125, w4 = kw(g4) * 0.125;
     o = (g0 * w0 + g1 * w1 + g2 * w2 + g3 * w3 + g4 * w4) / (w0 + w1 + w2 + w3 + w4);
@@ -382,30 +355,76 @@ void main(){
   gl_FragColor = vec4(mix(texture2D(tBase, vUv).rgb, s / 16.0, spread), 1.0);
 }`;
 
-// Exposure metering: log luminance with centre weighting.
+// Exposure metering: one log luminance per cell, with a centre weight and a low sample.
 export const METER = HEAD + /* glsl */`
 uniform sampler2D tSrc; uniform vec2 cell;
 void main(){
-  float s = 0.0;
+  float s = 0.0, lo = 99.0, lo2 = 99.0;
   for (int i = 0; i < 4; i++) for (int j = 0; j < 4; j++) {
     vec2 uv = vUv + (vec2(float(i), float(j)) - 1.5) * 0.25 * cell;
-    s += log2(clamp(lum(safe(texture2D(tSrc, uv).rgb)), 0.0005, 30.0));
+    float l = log2(clamp(lum(safe(texture2D(tSrc, uv).rgb)), 0.0005, 30.0));
+    s += l;
+    if (l < lo) { lo2 = lo; lo = l; } else if (l < lo2) lo2 = l;
   }
   vec2 c = (vUv - vec2(0.5, 0.48)) * vec2(1.3, 1.6);
   float w = 0.15 + exp(-dot(c, c) * 5.0);
-  gl_FragColor = vec4(s / 16.0 * w, w, 0.0, 1.0);
+  gl_FragColor = vec4(s / 16.0, w, mix(lo2, s / 16.0, 0.5), 1.0);
 }`;
+// Histogram reduction into a 3x1 target. Texels 0 and 1 (so both the origin and uv 0.5):
+// exposure, ev, mean, 1. Texel 2: contrast gain, pivot, veil, range.
 export const ADAPT = HEAD + /* glsl */`
 uniform sampler2D tMeter, tPrev; uniform vec4 ep; // log2 key, min ev, max ev, strength
-uniform vec4 er; // rate up, rate down, snap, bias
+uniform vec4 er; // rate up, rate down, snap, fixed exposure (stops)
+uniform vec4 mt; // trim low, trim high, bias, max highlight pull
+uniform vec4 lv; // veil removal, max veil share, wanted range (stops), max gain
+uniform vec4 lv2; // highlight ceiling (log2 exposed), floor (log2 exposed), levels rate, enabled
+#define NB 32
+#define L0 -11.0
+#define LS 0.5
 void main(){
-  vec2 s = vec2(0.0);
-  for (int i = 0; i < 16; i++) for (int j = 0; j < 16; j++) s += texelFetch(tMeter, ivec2(i, j), 0).rg;
-  float avg = s.x / max(s.y, 1e-4);
-  float target = clamp((ep.x - avg) * ep.w, ep.y, ep.z);
-  float prev = texelFetch(tPrev, ivec2(0), 0).g;
-  float cur = er.z > 0.5 ? target : prev + (target - prev) * (target < prev ? er.x : er.y);
-  gl_FragColor = vec4(exp2(cur), cur, avg, 1.0);
+  float H[NB]; float W[NB]; float D[NB];
+  for (int i = 0; i < NB; i++) { H[i] = 0.0; W[i] = 0.0; D[i] = 0.0; }
+  float tw = 0.0, plain = 0.0;
+  for (int i = 0; i < 16; i++) for (int j = 0; j < 16; j++) {
+    vec3 m = texelFetch(tMeter, ivec2(i, j), 0).rgb;
+    int b = clamp(int((m.r - L0) / LS), 0, NB - 1);
+    H[b] += 1.0; W[b] += m.g; tw += m.g; plain += m.r * m.g;
+    D[clamp(int((m.b - L0) / LS), 0, NB - 1)] += 1.0;
+  }
+  float acc = 0.0, accd = 0.0, lo = L0, dark = L0, hi = L0, sum = 0.0, ws = 0.0, accw = 0.0, full = 0.0;
+  for (int i = 0; i < NB; i++) {
+    float c0 = L0 + float(i) * LS;
+    float d0 = accd / 256.0, d1 = (accd + D[i]) / 256.0;
+    if (D[i] > 0.0 && d0 <= 0.05 && d1 > 0.05) dark = c0 + LS * (0.05 - d0) / (d1 - d0);
+    accd += D[i];
+    if (H[i] > 0.0) {
+      float a0 = acc / 256.0, a1 = (acc + H[i]) / 256.0, n = a1 - a0;
+      if (a0 <= 0.05 && a1 > 0.05) lo = c0 + LS * (0.05 - a0) / n;
+      if (a0 <= 0.95 && a1 > 0.95) hi = c0 + LS * (0.95 - a0) / n;
+      // trimmed, centre-weighted mean
+      float w0 = accw / tw, w1 = (accw + W[i]) / tw;
+      float part = max(min(w1, mt.y) - max(w0, mt.x), 0.0);
+      sum += part * (c0 + LS * 0.5); ws += part; full += (w1 - w0) * (c0 + LS * 0.5);
+    }
+    acc += H[i]; accw += W[i];
+  }
+  // apply the trim as a correction, so binning adds no steps
+  float avg = plain / max(tw, 1e-4) + (sum / max(ws, 1e-4) - full) + mt.z;
+  float target = (ep.x - avg) * ep.w;
+  // keep broad highlights from clipping
+  target = min(target, max(lv2.x - hi - er.w, target - mt.w));
+  target = clamp(target, ep.y, ep.z);
+  vec4 P0 = texelFetch(tPrev, ivec2(0, 0), 0), P1 = texelFetch(tPrev, ivec2(2, 0), 0);
+  float cur = er.z > 0.5 ? target : P0.g + (target - P0.g) * (target < P0.g ? er.x : er.y);
+  if (gl_FragCoord.x < 2.0) { gl_FragColor = vec4(exp2(cur), cur, avg, 1.0); return; }
+  float e = cur + er.w;
+  float mid = exp2(avg + e), l = exp2(dark + e);
+  float veil = clamp((l - exp2(lv2.y)) * lv.x, 0.0, lv.y * mid) * lv2.w;
+  float range = hi - lo;
+  // frames left underexposed at the end of the range keep their shadows
+  float gain = mix(1.0, clamp(lv.z / max(range, 1.0), 1.0, lv.w), lv2.w * (1.0 - smoothstep(0.5, 1.5, ep.x - (avg + cur))));
+  float k = er.z > 0.5 ? 1.0 : lv2.z;
+  gl_FragColor = vec4(mix(P1.r, gain, k), mix(P1.g, avg + e, k), mix(P1.b, veil, k), range);
 }`;
 
 // Final: lens, bloom, grade and every gameplay channel.
@@ -420,7 +439,7 @@ uniform vec4 F0; // fade, flash, desat, blur
 uniform vec4 F1; // damage, damage pulse, whiteout, whiteout bloom
 uniform vec4 F2; // slowmo, warp, glitch, glitch move
 uniform vec4 F3; // glitch shake, glitch tick, letterbox, code overlay
-uniform vec4 F4; // extra vignette, extra aberration, pulse, has bloom
+uniform vec4 F4; // extra vignette, extra aberration, levels, has bloom
 uniform vec3 fadeC, halC, flashC, slowC;
 
 vec3 lut(vec3 c){
@@ -455,7 +474,8 @@ void main(){
     uv += (vec2(h12(vec2(tick, 5.0)), h12(vec2(tick, 6.0))) - 0.5) * 0.012 * F3.x;
   }
 
-  float ex = L0.x * texture2D(tExp, vec2(0.5)).r;
+  vec4 E0 = texelFetch(tExp, ivec2(0, 0), 0);
+  float ex = L0.x * E0.r;
   vec2 ca = cc * dot(cc, cc) * 4.0;
   float ab = (L1.z * 0.004 + F4.y * 0.03 + F2.x * 0.006 + gl * 0.02);
   vec3 c;
@@ -500,6 +520,21 @@ void main(){
   #endif
   c *= ex;
   #if Q > 0
+  if (F4.z > 0.0) {
+    // adaptive levels: lift off a veil of stray light, then restore missing range
+    vec4 E1 = texelFetch(tExp, ivec2(2, 0), 0);
+    float y = max(lum(c), 1e-6), piv = exp2(E1.g), b = E1.b * F4.z;
+    float y2 = y;
+    if (b > 0.0) {
+      float r = y / b;
+      y2 = r < 2.0 ? b * r * r * 0.25 : y - b;      // soft toe into a straight subtraction
+      float pr = piv / b, pm = pr < 2.0 ? b * pr * pr * 0.25 : piv - b;
+      y2 *= piv / pm;
+    }
+    float g = mix(1.0, E1.r, F4.z);
+    if (g > 1.001) { float o = log2(max(y2, 1e-6) / piv); y2 = piv * exp2(o + clamp(o, -4.0, 4.0) * (g - 1.0)); }
+    c *= y2 / y;
+  }
   if (F4.w > 0.5) {
     vec3 b = texture2D(tBloom, uv).rgb;
     c += b * (L0.y + F2.x * 0.05 + F1.w * 0.6);
@@ -532,16 +567,6 @@ void main(){
     o *= 1.0 - gl * 0.18 * step(0.5, fract(gl_FragCoord.y * 0.25 + tick * 0.37));
     o += (h12(gl_FragCoord.xy + tick) - 0.5) * 0.12 * gl;
   }
-  if (F3.w > 0.001) {
-    // code rain over the frame where no geometry carries it
-    vec2 g = vec2(uv.x * aspect, uv.y) * 42.0; vec2 id = floor(g), f = fract(g);
-    float hc = h12(vec2(id.x, 2.0));
-    float head = fract(-L2.y * (0.15 + hc * 0.3) + hc * 7.0) * 60.0 - 10.0;
-    float tr = clamp(1.0 - (id.y - head) / 16.0, 0.0, 1.0) * step(head, id.y);
-    vec2 sf = floor(f * vec2(4.0, 5.0));
-    float bit = step(0.45, h12(sf + id * 7.0 + floor(L2.y * 4.0 + hc * 9.0))) * step(0.15, f.x) * step(f.x, 0.85) * step(0.1, f.y);
-    o += vec3(0.1, 0.9, 0.35) * bit * tr * tr * F3.w;
-  }
   if (F1.x > 0.001) {
     float e = smoothstep(0.35, 1.05, rr);
     float y = lum(o);
@@ -567,6 +592,52 @@ void main(){
   gl_FragColor = vec4(clamp(o, 0.0, 1.0), 1.0);
 }`;
 
+// Minimal final pass. Optional effects are compiled in only while active (FXMASK).
+export const FINAL_LITE = HEAD + /* glsl */`
+uniform sampler2D tColor; uniform highp sampler3D tLutA, tLutB;
+uniform vec4 L0, L1, L2, F0, F1, F2, F3, F4; uniform vec3 fadeC, flashC, slowC;
+void main(){
+  vec2 uv = vUv; vec2 cc = uv - 0.5;
+  float gblock = 0.0;
+  #if (FXMASK & 1) != 0
+  float row = floor(uv.y * 24.0);
+  float hr = h12(vec2(row, F3.y));
+  uv.x += (h12(vec2(row, F3.y + 7.0)) - 0.5) * 0.15 * F2.w * step(1.0 - F2.w * 0.6, hr);
+  gblock = step(1.0 - F2.z * 0.18, h12(floor(uv * vec2(16.0, 9.0)) + F3.y * 1.7));
+  #endif
+  vec3 c = texture2D(tColor, uv).rgb;
+  #if (FXMASK & 2) != 0
+  vec2 o2 = vec2(0.008, 0.012) * F0.w;
+  c = (c + texture2D(tColor, uv + o2).rgb + texture2D(tColor, uv - o2).rgb + texture2D(tColor, uv + vec2(o2.x, -o2.y)).rgb + texture2D(tColor, uv + vec2(-o2.x, o2.y)).rgb) * 0.2;
+  #endif
+  #if (FXMASK & 4) != 0
+  c.r = texture2D(tColor, uv + vec2(F4.y * 0.008 + F2.z * 0.01, 0.0)).r;
+  #endif
+  float rr = dot(cc, cc) * 2.0;
+  c *= L0.x * max(1.0 - (L1.x + F4.x * 0.9 + F2.x * 0.25) * (rr * rr * 1.1 + rr * 0.35), 0.0);
+  c = c * (1.0 + F0.y * 1.5 + F1.w * 6.0) + flashC * F0.y * 0.35 + F1.w * F1.w * 0.5;
+  vec3 u = clamp((log2(clamp(c, vec3(1e-4), vec3(100.0))) - (${LOG_MIN.toFixed(1)})) / ${(LOG_MAX - LOG_MIN).toFixed(1)}, 0.0, 1.0) * ${((LUT_SIZE - 1) / LUT_SIZE).toFixed(6)} + ${(0.5 / LUT_SIZE).toFixed(6)};
+  vec3 o = texture(tLutB, u).rgb;
+  #if (FXMASK & 8) != 0
+  o = mix(texture(tLutA, u).rgb, o, L0.w);
+  #endif
+  #if (FXMASK & 16) != 0
+  float y = lum(o);
+  o = mix(o, clamp((mix(vec3(y), o, 0.72) * slowC - 0.45) * 1.12 + 0.45, 0.0, 1.0), F2.x * 0.85);
+  o = mix(o, vec3(y), max(F0.z, F1.x * 0.45));
+  o = mix(o, vec3(0.42, 0.02, 0.02) * (0.5 + y), clamp(smoothstep(0.15, 1.0, rr) * F1.x * 0.85, 0.0, 1.0));
+  #endif
+  #if (FXMASK & 1) != 0
+  o = mix(o, vec3(0.1, 1.0, 0.45) * (lum(o) * 1.4 + 0.08), gblock * F2.z * 0.8);
+  #endif
+  o = mix(o, vec3(1.0), smoothstep(0.35, 1.0, F1.z));
+  o = mix(o, fadeC, F0.x);
+  #if (FXMASK & 64) != 0
+  if (abs(vUv.y - 0.5) > 0.5 - F3.z * 0.105) o = vec3(0.0);
+  #endif
+  gl_FragColor = vec4(o, 1.0);
+}`;
+
 // Edge antialiasing (FXAA 3.11 style) on scene light, judged in a perceptual encoding so that
 // grain added afterwards stays crisp.
 export const FXAA = HEAD + /* glsl */`
@@ -575,7 +646,7 @@ float K;
 float P(vec3 c){ float l = max(dot(c, vec3(0.299, 0.587, 0.114)) * K, 0.0); return sqrt(l / (1.0 + l)); }
 float L(vec2 uv){ return P(texture2D(tSrc, uv).rgb); }
 void main(){
-  K = expo * texture2D(tExp, vec2(0.5)).r * 1.5;
+  K = expo * texelFetch(tExp, ivec2(0, 0), 0).r * 1.5;
   vec3 rgb = texture2D(tSrc, vUv).rgb;
   float m = P(rgb);
   float n = L(vUv + vec2(0, texel.y)), s = L(vUv - vec2(0, texel.y)), e = L(vUv + vec2(texel.x, 0)), w = L(vUv - vec2(texel.x, 0));
@@ -610,3 +681,20 @@ void main(){
 }`;
 
 export const COPY = HEAD + 'uniform sampler2D tSrc; void main(){ gl_FragColor = vec4(texture2D(tSrc, vUv).rgb, 1.0); }';
+
+export const CODE = HEAD + DEPTH + CODE_FRAG;
+export const PACKEXP = HEAD + 'uniform sampler2D tExp; void main(){ float v = clamp((texelFetch(tExp, ivec2(0, 0), 0).g + 16.0) / 32.0, 0.0, 1.0) * 255.0; gl_FragColor = vec4(floor(v) / 255.0, fract(v), 0.0, 1.0); }';
+// Log luminance around the horizon of a captured cubemap, packed in two bytes.
+export const CUBEMETER = HEAD + /* glsl */`
+uniform samplerCube tCube;
+void main(){
+  float s = 0.0;
+  for (int i = 0; i < 4; i++) {
+    vec2 uv = vUv + (vec2(float(i & 1), float(i >> 1)) - 0.5) * vec2(1.0 / 64.0, 1.0 / 16.0);
+    float az = uv.x * 6.2831853, el = mix(-0.45, 0.45, uv.y);
+    vec3 c = safe(textureLod(tCube, vec3(cos(az) * cos(el), sin(el), sin(az) * cos(el)), 0.0).rgb);
+    s += log2(clamp(lum(c), 0.0005, 30.0));
+  }
+  float v = clamp((s * 0.25 + 16.0) / 32.0, 0.0, 1.0) * 255.0;
+  gl_FragColor = vec4(floor(v) / 255.0, fract(v), 0.0, 1.0);
+}`;

@@ -28,14 +28,12 @@ test('contract surface is present', { skip }, async () => {
   for (const k of ['scale', 'maxPixels', 'shadows', 'texSize', 'lights', 'particles', 'debris', 'cloth', 'crowd', 'post', 'detail', 'tier']) assert.ok(q.includes(k), k);
 });
 
-test('intercutting reuses a stashed set', { skip }, async () => {
+test('intercutting reuses a stashed set', { skip: skip || (process.env.MX_Q === 'min' && 'no caching on min') }, async () => {
   const r = await run(async () => {
     const { SETS } = await import('/games/the-matrix/core/registry.js');
     const { makeDef } = await import('./scenes.js');
     await L.load('ship');
     const g = L.g, R = L.R, V = L.V;
-    // app/view.js keeps one stashed set below detail 3 and evicts it before looking it up
-    const detail = R.q.detail; R.q.detail = Math.max(3, detail);
     const other = makeDef('home'); let builds = 0; const view = other.view;
     other.view = async () => { const m = await view(); return { build: c => { builds++; return m.build(c); } }; };
     SETS[other.id] = other;
@@ -47,7 +45,7 @@ test('intercutting reuses a stashed set', { skip }, async () => {
     const back = { same: V.root === rootA, lights: R.sys.lights.list.length, kept: lamp.intensity, gi: R.sys.gi.vol === giA, env: R.scene.environment === envA, look: R.lookId, col: mean(), vols: R.sys.vols.list.length, stashed: R.stats().stashed };
     await g.stage(other.id); await L.step(1);
     const again = { builds, vols: R.sys.vols.list.length };
-    V.clearSet(); R.q.detail = detail;
+    V.clearSet();
     return { lightsA, colA, mid, back, again, ms, end: { stashed: R.stats().stashed, lights: R.sys.lights.list.length, vols: R.sys.vols.list.length, probes: R.sys.probes.list.length, gi: !!R.sys.gi.vol } };
   });
   assert.equal(r.mid.stashed, 1); assert.equal(r.mid.look, 'oracle'); assert.equal(r.mid.attached, false); assert.equal(r.mid.leak, false); assert.equal(r.mid.vols, 1);
@@ -105,6 +103,33 @@ test('lights, fx hooks and tier switching', { skip }, async () => {
   });
   assert.equal(r.n, 2); assert.ok(r.valid); assert.ok(r.power > 10); assert.ok(r.amb > 0 && r.at > 0); assert.ok(r.gone);
   assert.ok(r.min > 3 && r.back > 3 && r.tier, JSON.stringify(r));
+});
+
+test('exposure is published and character light is limited', { skip }, async () => {
+  const r = await run(async () => {
+    const R = L.R, T = R.THREE; await L.load('bare');
+    R.setLook('matrix-interior', { autoExposure: false, fill: false, vol: false, fog: false, bloom: 0 }, 0);
+    await L.step(2);
+    const fixed = [R.exposure, R.steadyExposure, R.fxLight.sceneExposure, R.uniforms.mxExposure.value];
+    R.setEnv({ exposure: 1 }); await L.step(1); const up = R.exposure;
+    R.setLook('matrix-interior', { fill: false, vol: false, fog: false, bloom: 0, key: 0.02 }, 0); await L.step(2);
+    const live = R.exposure, metered = R.sys.post.metered;
+    R.setLook('matrix-interior', { autoExposure: false, fill: false, vol: false, fog: false, bloom: 0 }, 0);
+    const cam = R.camera, f = cam.getWorldDirection(new T.Vector3()), at = cam.position.clone().addScaledVector(f, 1.5);
+    const ball = new T.Mesh(new T.SphereGeometry(0.6, 32, 16), new T.MeshStandardMaterial({ color: 0x808080, roughness: 1 }));
+    ball.material.userData.character = true; ball.position.copy(at); R.scene.add(ball);
+    const lamp = R.addLight({ pos: cam.position.clone().addScaledVector(f, 0.5).toArray(), intensity: 60, range: 6, only: 'chars', specular: 0 });
+    const centre = () => { const c = document.createElement('canvas'); c.width = c.height = 8; const x = c.getContext('2d'); x.drawImage(R.canvas, R.canvas.width * 0.45, R.canvas.height * 0.42, R.canvas.width * 0.1, R.canvas.height * 0.16, 0, 0, 8, 8); const d = x.getImageData(0, 0, 8, 8).data; let s = 0; for (let i = 0; i < d.length; i += 4) s += d[i + 1] / 64; return s; };
+    await L.step(2); const limited = centre(), limit = R.charLimits.light;
+    R.setEnv({ charLimit: false }); await L.step(2); const free = centre(), off = R.charLimits.light;
+    lamp.remove(); ball.removeFromParent();
+    return { fixed, up, live, metered, limited, free, limit, off };
+  });
+  assert.deepEqual(r.fixed, [1, 1, 1, 1]);
+  assert.equal(r.up, 2);
+  if (r.metered) { assert.ok(Math.abs(r.live - r.metered) < 1e-6); assert.ok(r.live < 1, `low key darkens (${r.live})`); }
+  assert.ok(r.limit > 0 && r.off === 0);
+  if ((process.env.MX_Q || 'low') !== 'min') assert.ok(r.free > r.limited + 8, `${r.limited} vs ${r.free}`);
 });
 
 test('every material and look renders', { skip }, async () => {

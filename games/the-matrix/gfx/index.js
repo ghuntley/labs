@@ -2,7 +2,7 @@
 import * as THREE from '../vendor/three.module.min.js';
 import { TUNE } from './tuning.js';
 import { TIERS, QUALITY, pickTier, Governor } from './tiers.js';
-import { G } from './shaders.js';
+import { G, SH_SPOT0 } from './shaders.js';
 import { createGlobals, installHook } from './hook.js';
 import { createMaterials } from './materials.js';
 import { createLights, toColor, toVec } from './lights.js';
@@ -18,6 +18,7 @@ import { resolveLook, LOOK_DEFS, merge } from './looks.js';
 import { buildState, mixState, lumC } from './lookstate.js';
 import { FlashLimiter, Lightning, comfortPost, comfortOf } from './comfort.js';
 import { MATLIB } from './matlib.js';
+import { autoEv, fogCap, expEquivalent } from './exposure.js';
 
 export { TIERS, pickTier, QUALITY, TUNE, LOOK_DEFS, MATLIB, SKIES };
 
@@ -38,13 +39,15 @@ export async function createRenderer(canvas, o = {}) {
   const fog = new THREE.FogExp2(0x000000, 0); scene.fog = fog;
 
   const globals = createGlobals();
-  const R = { THREE, renderer, scene, camera, canvas, tier: first, q: { ...QUALITY[first], tier: first }, assets: o.assets, settings: o.settings || {}, capture, tune: TUNE, env: {}, look: null };
+  let gpu = ''; try { const gl = renderer.getContext(), ext = gl.getExtension('WEBGL_debug_renderer_info'); gpu = String(ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER)); } catch { /* unknown */ }
+  const R = { software: /swiftshader|llvmpipe|softpipe|software/i.test(gpu), THREE, renderer, scene, camera, canvas, tier: first, q: { ...QUALITY[first], tier: first }, assets: o.assets, settings: o.settings || {}, capture, tune: TUNE, env: {}, look: null };
   const lib = createMaterials(R);
-  const hook = installHook(renderer, globals, lib);
+  const hook = installHook(renderer, globals, lib); hook.state.scene = scene;
   const lights = createLights(R, globals), shadows = createShadows(R, globals), gi = createGI(R, globals), sky = createSky(R);
   const probes = createProbes(R, globals), refl = createReflections(R, globals), vols = createVolumes(R, globals), post = createPost(R, globals);
-  R.hdr = post.hdr;
-  const rig = new THREE.Group(); rig.name = 'mx:rig'; rig.add(shadows.group, lights.group, sky.mesh); scene.add(rig);
+  R.hdr = post.hdr; hook.state.target = () => post.target;
+  probes.measure = tex => post.measureCube(tex);
+  const rig = new THREE.Group(); rig.name = 'mx:rig'; rig.add(lights.group, sky.mesh); scene.add(rig);
 
   // shared noise
   const nz = new THREE.DataTexture(new Uint8Array([128, 128, 128, 255]), 1, 1); nz.needsUpdate = true;
@@ -64,7 +67,10 @@ export async function createRenderer(canvas, o = {}) {
   const _v = new THREE.Vector3(), _c = new THREE.Color(), _c2 = new THREE.Color(), _fwd = new THREE.Vector3();
   // Light summary for effects. Colours are outgoing radiance of a white surface (irradiance / pi).
   // `exposure` multiplies emissive effect colours so they keep their apparent brightness.
-  const fxLight = { sunDir: [0, 1, 0], sunColor: [0, 0, 0], ambient: [0.1, 0.1, 0.1], ground: [0.05, 0.05, 0.05], fog: [0, 0, 0], fogDensity: 0, exposure: 1, lightGain: 1, sceneExposure: 1, interior: false, lights: [] };
+  const fxLight = { sunDir: [0, 1, 0], sunColor: [0, 0, 0], ambient: [0.1, 0.1, 0.1], ground: [0.05, 0.05, 0.05], fog: [0, 0, 0], fogDensity: 0, fog2: [0, 0, 0, 1], fogExp2: false, exposure: 1, lightGain: 1, sceneExposure: 1, steadyExposure: 1, key: 0.13, interior: false, lights: [] };
+  // R.exposure is the multiplier from scene light to exposed light, before tone mapping.
+  R.exposure = 1; R.steadyExposure = 1;
+  const charLimits = R.charLimits = { light: TUNE.charLightLimit, specular: TUNE.charSpecularLimit, radius: TUNE.charLightRadius };
   const debug = post.debug;
   try { const d = new URLSearchParams(globalThis.location?.search || '').get('gfx'); if (d) for (const k of d.split(',')) debug[k] = true; } catch { /* no location */ }
 
@@ -95,6 +101,7 @@ export async function createRenderer(canvas, o = {}) {
   function stateFor(id, over) { const env = envFor(); return buildState(resolveLook(id, env, over || {}), sky, env); }
 
   function genEnv(st) {
+    if (R.q.detail === 0) { probes.release(); return; } // the minimal tier lights without an environment map
     if (st.interior || (st.sky.flat && lumC(st.sky.horizon) < 0.01)) {
       const A = st.raw.autoLight || {}, lamp = toColor(A.color ?? '#ffffff');
       const base = st.ambSky.clone().multiplyScalar(0.35);
@@ -106,7 +113,7 @@ export async function createRenderer(canvas, o = {}) {
   }
 
   function applyStatic(st) {
-    sky.apply(st.sky, st.sunDir, _c.copy(st.sunCol).multiplyScalar(Math.min(st.sunI, 4) * 0.5), st.fogCol, st.fogD > 0 ? clamp(st.fogD * 150, 0, 0.85) : 0);
+    sky.apply(st.sky, st.sunDir, _c.copy(st.sunCol).multiplyScalar(Math.min(st.sunI, 4) * 0.5), st.fogCol, st.fogD > 0 ? clamp(st.fogD * (st.fogSq > 0.5 ? 250 : 150), 0, 0.85) : 0);
     vols.sunDir.copy(st.sunDir); vols.sunCol.copy(st.sunCol).multiplyScalar(st.sunI);
   }
 
@@ -120,14 +127,14 @@ export async function createRenderer(canvas, o = {}) {
     R.look = next.raw;
     if (dur > 0 && cur && !S.building) { from = cur; to = next; blendT = 0; blendDur = dur; post.setGrade(next.raw.grade, false); }
     else { cur = to = next; from = null; blendDur = 0; post.setGrade(next.raw.grade, true); applyStatic(cur); }
-    if (S.building || S.idle) { applyStatic(next); genEnv(next); S.envKey = key; return; }
+    if (S.building || S.idle) { applyStatic(next); genEnv(next); S.envKey = key; post.resnap(); publishExposure(next); return; }
     relight(next, !(dur > 0));
   }
 
   // Lighting changed inside a live set.
   function relight(next, instant) {
     const needSun = next.sunI > 0 || next.lightning > 0 && !next.interior;
-    if (needSun && !shadows.sun.length) { S.rigCfg = { ...S.rigCfg, sun: true }; configureRig(); }
+    if (needSun && !shadows.on) { S.rigCfg = { ...S.rigCfg, sun: true }; configureRig(); }
     const sig = lightSig(next);
     if (sig !== S.solved) {
       if (S.autoLit) placeAutoLights(next);
@@ -137,7 +144,9 @@ export async function createRenderer(canvas, o = {}) {
       S.solved = sig; S.envKey = lookKey;
       if (!instant) { cur = prev; applyStatic(cur); }
     }
-    if (instant) { post.snap = true; forceCut = true; }
+    else settle(next);
+    if (instant) { post.resnap(true); forceCut = true; }
+    publishExposure(next);
   }
   const lightSig = st => [st.interior, st.skyType, st.sunI.toFixed(2), st.sunDir.toArray().map(v => v.toFixed(2)), st.sunCol.getHexString(), st.ambSky.getHexString(), lumC(st.ambSky).toFixed(3), st.practical.toFixed(2), st.gi > 0, st.lightmap.toFixed(2), st.lmTint.getHexString()].join('|');
 
@@ -146,6 +155,8 @@ export async function createRenderer(canvas, o = {}) {
     const g = globals;
     const pulse = st.pulse > 0 ? 1 - st.pulse * 0.35 * comfortOf(R.settings, 'flash') * (0.5 + 0.5 * Math.sin(clock * 4.2)) : 1;
     const code = Math.max(st.code, fx.code || 0);
+    if (lights.list.length || lights.flashes.length) S.liteLights = true;
+    hook.lite(!!S.liteLights);
     g.set(G.TIME, clock, st.wet, st.rain, code);
     const bk = boltK * (st.interior ? 0 : 1);
     _c.copy(st.sunCol).multiplyScalar(st.sunI);
@@ -156,29 +167,42 @@ export async function createRenderer(canvas, o = {}) {
     const useGI = !!gi.vol && st.gi > 0 && !debug.nogi;
     g.get(G.GI1)[3] = useGI ? 1 : 0; g.get(G.GI0)[3] = st.gi * pulse;
     const lift = bk * 0.25;
-    g.set(G.AMB0, st.ambSky.r * pulse + lift * 0.6, st.ambSky.g * pulse + lift * 0.8, st.ambSky.b * pulse + lift, st.ambFill);
-    g.setC(G.AMB1, st.ambGround, 0, pulse);
+    const la = R.q.detail === 0 ? S.liteAmb || 0 : 0;
+    g.set(G.AMB0, st.ambSky.r * pulse + lift * 0.6 + la, st.ambSky.g * pulse + lift * 0.8 + la, st.ambSky.b * pulse + lift + la, st.ambFill);
+    g.set(G.AMB1, st.ambGround.r * pulse + la * 0.5, st.ambGround.g * pulse + la * 0.5, st.ambGround.b * pulse + la * 0.5, st.fogSq);
     g.set(G.FOG0, st.fogD, st.fogH, st.fogF, st.fogS);
-    g.set(G.FOG1, st.fogCol.r + lift * 0.2, st.fogCol.g + lift * 0.26, st.fogCol.b + lift * 0.33, st.fogMax);
+    const fc = fitFog(st);
+    g.set(G.FOG1, fc.r + lift * 0.2, fc.g + lift * 0.26, fc.b + lift * 0.33, st.fogMax);
     g.setC(G.FOG2, st.fogSun, 8);
-    fog.color.copy(st.fogCol); fog.density = st.fogD * 0.6;
+    fog.color.copy(fc); fog.density = st.fogD * (st.fogSq > 0.5 ? 1 : 0.6);
     g.set(G.MISC, st.windows, st.windowGlow, S.floor ?? 0, st.lightmap * pulse);
     g.set(G.MISC2, R.q.ssr ? st.ssr : 0, st.emissive, st.sunSoft, st.daylight);
     g.setC(G.TINT, st.lmTint, 1);
-    g.setC(G.GI3, st.giTint, S.est * Math.pow(2, st.exposure));
+    const est = publishExposure(st);
+    g.setC(G.GI3, st.giTint, est);
+    // darker looks hold characters to a lower level
+    const cl = debug.nolimits ? 0 : st.charLimit * clamp(Math.sqrt(st.key / 0.1), 0.65, 1.4);
+    charLimits.light = cl > 0 ? TUNE.charLightLimit * cl : 0; charLimits.specular = cl > 0 ? TUNE.charSpecularLimit * cl : 0; charLimits.radius = cl > 0 ? TUNE.charLightRadius : 0;
+    g.set(G.EXT0, est / TUNE.specularLimit, cl > 0 ? est / charLimits.specular : 0, cl > 0 ? est / charLimits.light : 0, charLimits.radius);
     const fk = TUNE.charFill && !debug.nofill ? TUNE.charFillScale : 0;
     _v.set(-0.55, 0.6, 0.58).normalize();
     g.set(G.KEY0, _v.x, _v.y, _v.z, 0.4);
-    g.setC(G.KEY1, st.fillKey, Math.max(0.05, (st.key / Math.max(S.est, 0.05)) * Math.PI * 1.2), fk);
+    g.setC(G.KEY1, st.fillKey, Math.max(0.02, (st.key / Math.max(est, 0.05)) * Math.PI * 1.4), fk);
     g.setC(G.RIM, st.fillRim, 3, fk);
     scene.environmentIntensity = st.envI * (probes.current?.intensity ?? 1);
     lights.dim = st.practical * pulse;
     refl.gain = debug.norefl ? 0 : st.refl;
     vols.ambient.copy(st.ambSky).multiplyScalar(0.5);
     if (useGI && gi.vol.mean) vols.ambient.setScalar(gi.vol.mean / Math.PI * 1.2).lerp(_c2.copy(st.ambSky).multiplyScalar(gi.vol.mean / Math.PI / Math.max(lumC(st.ambSky), 1e-3)), 0.5);
+    // authored atmosphere cards
+    const cardK = Math.pow(1 / Math.max(est, 1), TUNE.cardCompensation);
+    const mean = Math.max(S.avg || 0.1, 1e-3);
+    g.set(G.EXT1, cardK, est / TUNE.cardCeiling, TUNE.beamCardGain, S.avg ? TUNE.ownEnvLevel : 0);
+    g.set(G.EXT2, 1 / (mean * TUNE.hazeCardLight * 2), TUNE.hazeCardOpacity, mean, 0);
+    sky.U.fogCol.value.copy(fc);
     clearC.copy(st.sky.flat || st.sky.hidden ? st.sky.horizon : st.fogCol);
     const showSky = !st.sky.hidden && !S.ownSky;
-    if (code > 0) { clearC.multiplyScalar(1 - code); sky.mesh.visible = showSky && code < 0.5; } else sky.mesh.visible = showSky;
+    sky.mesh.visible = showSky;
     renderer.setClearColor(clearC, 1);
   }
 
@@ -212,9 +236,15 @@ export async function createRenderer(canvas, o = {}) {
     if (!geo.isEmpty() && def) { const i = box.clone().intersect(geo.clone().expandByScalar(0.5)); if (!i.isEmpty() && i.max.y - i.min.y > 1) box = i; else if (!i.isEmpty()) { box.min.x = i.min.x; box.min.z = i.min.z; box.max.x = i.max.x; box.max.z = i.max.z; } }
     const c = anchorCentre(S.def, box), lim = st.interior ? 40 : 45;
     for (const ax of ['x', 'z']) if (box.max[ax] - box.min[ax] > lim * 2) { const m = clamp(c[ax], box.min[ax] + lim, box.max[ax] - lim); box.min[ax] = m - lim; box.max[ax] = m + lim; }
-    const fl = S.def.floor ?? c.y;
-    box.min.y = Math.max(box.min.y, Math.min(fl, c.y) - (st.interior ? 1 : 6));
-    box.max.y = Math.min(Math.max(box.max.y, box.min.y + 3), Math.max(fl, c.y) + (st.interior ? 24 : 20));
+    // vertical span of the places play happens; `floor` may be a street far below a rooftop
+    const ys = Object.values(S.def.anchors || {}).map(a => a[1]); if (!ys.length) ys.push(c.y);
+    let lo = Math.min(...ys), hi = Math.max(...ys);
+    if (S.def.floor != null && S.def.floor > lo - 8) lo = Math.min(lo, S.def.floor);
+    const cap = st.interior ? 30 : 40;
+    if (hi - lo > cap) { lo = clamp(c.y - cap / 2, lo, hi - cap); hi = lo + cap; }
+    S.floor = S.def.floor != null && S.def.floor > lo - 8 ? S.def.floor : lo;
+    box.min.y = Math.max(Math.min(box.min.y, lo), lo - (st.interior ? 1 : 4));
+    box.max.y = Math.min(Math.max(box.max.y, hi + 3), hi + (st.interior ? 16 : 14));
     if (box.max.y - box.min.y < 2.5) box.max.y = box.min.y + 3;
     return box;
   }
@@ -223,9 +253,9 @@ export async function createRenderer(canvas, o = {}) {
     for (const l of [...lights.list]) if (l.auto) l.remove();
     const A = st.raw.autoLight || {}; if (!(A.intensity > 0)) return;
     const box = S.box, size = box.getSize(new THREE.Vector3()), c = anchorCentre(S.def, box);
-    const fl = S.def.floor ?? c.y;
+    const fl = S.floor ?? c.y;
     let sp = A.spacing || 6;
-    const maxN = st.interior ? 16 : 10;
+    const maxN = R.q.detail === 0 ? 4 : st.interior ? 16 : 10;
     while (Math.ceil(size.x / sp) * Math.ceil(size.z / sp) > maxN * 1.5 && sp < 60) sp *= 1.2;
     const nx = Math.max(1, Math.round(size.x / sp)), nzc = Math.max(1, Math.round(size.z / sp));
     const pts = [];
@@ -252,11 +282,11 @@ export async function createRenderer(canvas, o = {}) {
       if (!l.visible || l.intensity <= 0 || l.only === 'chars' || l.bounce <= 0 || l.temp || !inScene(l)) continue;
       lights.eval(l, 0);
       const k = l.intensity * l.bounce * (l.noDim ? 1 : lights.dim) * (l.flicker && /strobe|police|beacon|alarm/.test(l.flicker) ? 0.5 : 1), spot = l.kind === 'spot';
-      out.push({ p: l.wpos.toArray(), c: [l.color.r * k, l.color.g * k, l.color.b * k], r: l.distance, d: l.wdir.toArray(), co: spot ? Math.cos(l.angle) : -2, ci: spot ? Math.cos(l.angle * (1 - l.penumbra)) : -1 });
+      out.push({ p: l.wpos.toArray(), c: [l.color.r * k, l.color.g * k, l.color.b * k], r: l.distance, decay: l.decay, eq: l.equiv, d: l.wdir.toArray(), co: spot ? Math.cos(l.angle) : -2, ci: spot ? Math.cos(l.angle * (1 - l.penumbra)) : -1 });
     }
     // native three.js lights placed by set authors
     S.root?.traverseVisible(l => {
-      if (!(l.isPointLight || l.isSpotLight) || l.intensity <= 0) return;
+      if (!(l.isPointLight || l.isSpotLight) || l.intensity <= 0 || l.__mxAdopted) return;
       const p = l.getWorldPosition(new THREE.Vector3()), r = l.distance || 30;
       // approximate other decay exponents at a third of the range
       const dref = Math.max(1, r / 3), k = l.intensity * Math.pow(dref, 2 - (l.decay ?? 2));
@@ -277,24 +307,56 @@ export async function createRenderer(canvas, o = {}) {
       const up = sky.radiance(0, 1, 0), hz = sky.radiance(1, 0.1, 0);
       const skyE = Math.PI * (0.2126 * (up[0] + hz[0]) + 0.7152 * (up[1] + hz[1]) + 0.0722 * (up[2] + hz[2])) * 0.5;
       const ambE = lumC(st.ambSky);
-      const k = st.interior ? (st.raw.skyLight ?? 1) * (skyE > 0 ? Math.min(1.5, (ambE * 2.5) / skyE + 0.2) : 0) : skyE > 1e-4 ? clamp(ambE / skyE, 0.25, 4) : 0;
-      const gnd = st.ambGround;
+      const k = st.interior ? (st.raw.skyLight ?? 1) * (skyE > 0 ? Math.min(1.5, (ambE * 2.5) / skyE + 0.2) : 0) : skyE > 1e-6 ? ambE / skyE : 0;
+      const gnd = st.ambGround, flat = skyE <= 1e-6 || st.sky.hidden || (S.ownSky && !st.interior);
       const skyFn = (x, y, z, out) => {
-        if (skyE <= 1e-4 || st.sky.hidden) { const c = y > 0 ? st.ambSky : gnd, s = st.interior ? 0.3 : 1; out[0] = (c.r * s) / Math.PI; out[1] = (c.g * s) / Math.PI; out[2] = (c.b * s) / Math.PI; return out; }
+        if (flat) { const c = y > 0 ? st.ambSky : gnd, s = st.interior ? 0.3 : 1; out[0] = (c.r * s) / Math.PI; out[1] = (c.g * s) / Math.PI; out[2] = (c.b * s) / Math.PI; return out; }
         sky.radiance(x, y, z, out);
         if (y < 0 && !st.interior) { out[0] = gnd.r / Math.PI; out[1] = gnd.g / Math.PI; out[2] = gnd.b / Math.PI; return out; }
-        out[0] *= k; out[1] *= k; out[2] *= k; return out;
+        out[0] *= k; out[1] *= k; out[2] *= k;
+        // keep half of the authored ambient hue
+        if (!st.interior) { const l = (0.2126 * out[0] + 0.7152 * out[1] + 0.0722 * out[2]) / Math.max(ambE, 1e-5); out[0] += (st.ambSky.r * l - out[0]) * 0.5; out[1] += (st.ambSky.g * l - out[1]) * 0.5; out[2] += (st.ambSky.b * l - out[2]) * 0.5; }
+        return out;
       };
       const q = R.q.detail;
       gi.solve(L, sun, skyFn, { rays: q >= 3 ? 64 : q >= 2 ? 48 : 32, bounces: q >= 2 ? 2 : 1, bounce: st.bounce * (st.interior ? 1.3 : 1), maxT: st.interior ? 30 : 60 });
     } else if (gi.vol) { gi.tex?.dispose(); gi.tex = null; gi.vol = null; }
     // exposure estimate, used where GPU metering is off and to scale view-dependent effects
     let E = lumC(st.ambSky) * (gi.vol ? st.ambFill : 1) + (gi.vol ? gi.vol.mean * st.gi : 0);
-    E += lumC(st.sunCol) * st.sunI * Math.max(0.2, st.sunDir.y) * (st.interior ? 0.15 : 0.6);
-    if (L.length) { let s = 0; for (const l of L) s += ((0.2126 * l.c[0] + 0.7152 * l.c[1] + 0.0722 * l.c[2]) / 9); E += (s / L.length) * (st.interior ? 0.8 : 0.3); }
+    E += lumC(st.sunCol) * st.sunI * Math.max(0.2, st.sunDir.y) * (st.interior ? 0.1 : 0.4);
+    // irradiance at a typical distance, which grows with the light's reach
+    let lamps = 0;
+    if (L.length) { for (const l of L) { const d = clamp(l.r / 3, 2, 60); lamps += (0.2126 * l.c[0] + 0.7152 * l.c[1] + 0.0722 * l.c[2]) / Math.pow(d, l.decay ?? 2); } lamps *= (st.interior ? 0.8 : 0.3) / L.length; E += lamps; }
+    // the minimal tier draws two lights per spot; a share of the rest arrives as ambient
+    S.liteAmb = Math.min(lamps, 2) * 0.5;
     if (S.baked > 0.3 && !gi.vol) E = Math.max(E, 1.2 * st.lightmap);
-    const avg = Math.max(1e-3, (E * 0.3) / Math.PI + (!st.interior ? lumC(st.sky.horizon) * 0.15 : 0));
-    S.est = Math.pow(2, clamp(Math.log2(st.key / avg) * st.adapt, st.ev[0], st.ev[1]));
+    // calibrated against metered frames of real sets
+    const avg = Math.max(1e-3, (E * (gi.vol ? 0.12 : 0.16)) / Math.PI + (!st.interior ? lumC(st.sky.horizon) * 0.04 : 0));
+    S.guess = avg; S.avg = avg; S.measured = 0;
+    settle(st);
+  }
+  // The set's steady exposure: what auto exposure settles on for the set as a whole.
+  function settle(st) {
+    if (!S.avg) return;
+    S.est = TUNE.autoExposure && !debug.noexp ? Math.pow(2, autoEv(S.avg, st.key, st.adapt, st.ev)) : 1;
+  }
+  function publishExposure(st) {
+    const base = Math.pow(2, st.exposure);
+    const live = (post.metered || S.est) * base, steady = S.est * base;
+    R.exposure = fxLight.sceneExposure = globals.U.mxExposure.value = live;
+    R.steadyExposure = fxLight.steadyExposure = steady;
+    fxLight.key = st.key;
+    return live;
+  }
+  // Fog scatters the light that is actually around. Outdoors that is far less than open sky
+  // inside a street canyon, so its level is held near what the set is exposed for.
+  const fogNow = new THREE.Color();
+  function fitFog(st) {
+    fogNow.copy(st.fogCol);
+    if (!(st.fogFit > 0) || !S.avg) return fogNow;
+    const cap = fogCap(st.key, S.est, st.interior), l = lumC(fogNow);
+    if (l > cap) fogNow.multiplyScalar(1 + (cap / l - 1) * st.fogFit);
+    return fogNow;
   }
 
   const flatWhite = st => st.sky.flat && !st.interior && lumC(st.sky.horizon) > 1;
@@ -338,6 +400,10 @@ export async function createRenderer(canvas, o = {}) {
       probes.capture(p);
     });
     probes.select(probes.list[0]);
+    // the capture is a better guide to the set's brightness than any estimate from its lights
+    let sum = 0, n = 0;
+    for (const p of probes.list) if (p.measured > 0) { sum += Math.log2(p.measured); n++; }
+    if (n && !debug.nomeasure) { S.measured = S.avg = Math.pow(2, sum / n); settle(st); }
   }
   R.captureScope = fn => {
     const hidden = [];
@@ -350,9 +416,8 @@ export async function createRenderer(canvas, o = {}) {
     lights.snap = true; lights.update(camera, 0, 0, shadows.assign(lights, camera, 0), true);
     shadows.update(camera, true);
     const disc = sky.U.sk.value.y; sky.U.sk.value.y = Math.min(disc, 2);
-    const sm = renderer.shadowMap.autoUpdate; renderer.shadowMap.autoUpdate = true;
     try { fn(); } finally {
-      renderer.shadowMap.autoUpdate = sm; sky.U.sk.value.y = disc;
+      sky.U.sk.value.y = disc;
       for (const c of hidden) c.visible = true;
       t[3] = code; m2[0] = ssr; camera.position.copy(camSave); camera.quaternion.copy(qSave); camera.updateMatrixWorld();
       lights.snap = true; forceCut = true;
@@ -386,13 +451,27 @@ export async function createRenderer(canvas, o = {}) {
     });
   };
 
-  function configureRig() {
-    const c = S.rigCfg || { sun: true, cascades: 3, spots: 0 };
-    const key = JSON.stringify([c.sun, c.cascades, c.spots, c.fixed, R.tier]);
-    if (key !== shadows.key) { shadows.configure(c); shadows.key = key; }
-    shadows.bounds = c.bounds; shadows.range = c.range || 80; shadows.fixed = !!c.fixed;
-    for (const s of shadows.spots) s.userData.src = null;
-  }
+  function configureRig() { shadows.configure(S.rigCfg || { sun: false, cascades: 3, spots: 0 }); }
+
+  // Draw the scene for a probe face or a reflection. Software rasterisers compile a separate
+  // variant per framebuffer layout, so there these views borrow a corner of the main target.
+  R.auxRender = (cam, dst, face = 0) => {
+    const t = post.target;
+    if (!R.software || !t || !t.samples || debug.noaux) { renderer.setRenderTarget(dst, face); renderer.clear(); renderer.render(scene, cam); renderer.setRenderTarget(null); return; }
+    const W = Math.min(dst.width, t.width), H = Math.min(dst.height, t.height);
+    t.viewport.set(0, 0, W, H); t.scissor.set(0, 0, W, H); t.scissorTest = true;
+    try { renderer.setRenderTarget(t); renderer.clear(); renderer.render(scene, cam); }
+    finally { t.viewport.set(0, 0, t.width, t.height); t.scissor.set(0, 0, t.width, t.height); t.scissorTest = false; }
+    renderer.setRenderTarget(dst, face);
+    const gl = renderer.getContext(), sp = renderer.properties.get(t), dp = renderer.properties.get(dst);
+    const to = dst.isWebGLCubeRenderTarget ? dp.__webglFramebuffer[face] : dp.__webglFramebuffer;
+    renderer.state.bindFramebuffer(gl.READ_FRAMEBUFFER, sp.__webglFramebuffer);
+    renderer.state.bindFramebuffer(gl.DRAW_FRAMEBUFFER, to);
+    renderer.state.setScissorTest(false);
+    gl.blitFramebuffer(0, 0, W, H, 0, 0, dst.width, dst.height, gl.COLOR_BUFFER_BIT, W === dst.width && H === dst.height ? gl.NEAREST : gl.LINEAR);
+    if (dst.texture.generateMipmaps) { renderer.state.bindTexture(gl.TEXTURE_2D, renderer.properties.get(dst.texture).__webglTexture); gl.generateMipmap(gl.TEXTURE_2D); }
+    renderer.setRenderTarget(null);
+  };
 
   // ---------------------------------------------------------------- lifecycle
   function adoptPending() {
@@ -446,7 +525,7 @@ export async function createRenderer(canvas, o = {}) {
     S.boxes = sceneBox(S.root, S.def); S.box = playBox(st);
     let foreign = 0, meshes = 0;
     S.root.traverse(n => {
-      if (n.isLight && (n.isPointLight || n.isSpotLight || n.isRectAreaLight || n.isDirectionalLight)) foreign++;
+      if (n.isLight && (n.isPointLight || n.isSpotLight || n.isRectAreaLight || n.isDirectionalLight)) { if (n.intensity > 0 || !lights.adopt(n)) { foreign++; lights.adopt(n); } }
       if (n.isMesh) {
         meshes++;
         const cfg = [].concat(n.material)[0]?.userData?.mx;
@@ -463,7 +542,7 @@ export async function createRenderer(canvas, o = {}) {
     // narrow cones are too thin for the global march; give them their own
     if (st.volD > 0 && R.q.vol > 0) {
       let n = 0;
-      for (const l of lights.list) if (l.kind === 'spot' && !l.beam && l.angle < 0.45 && l.volumetric > 0 && (!l.castShadow || l.baked || !R.q.spotShadows) && n < 16) { n++; attachBeam(l, { intensity: Math.min(l.volumetric, 2) * st.volL * clamp(st.volD / 0.03, 0.3, 1.5) }); }
+      for (const l of lights.list) if (l.kind === 'spot' && !l.beam && !l.native && l.angle < 0.45 && l.volumetric > 0 && (!l.castShadow || l.baked || !R.q.spotShadows) && n < 16) { n++; attachBeam(l, { intensity: Math.min(l.volumetric, 2) * st.volL * clamp(st.volD / 0.03, 0.3, 1.5) }); }
     }
     const spots = lights.list.filter(l => l.castShadow && !l.baked && (l.kind === 'spot' || l.castShadow === 'down')).length;
     const size = S.box.getSize(new THREE.Vector3());
@@ -499,7 +578,7 @@ export async function createRenderer(canvas, o = {}) {
     enterLive();
     stats.loadMs = Math.round(performance.now() - t0);
   }
-  function enterLive() { post.snap = true; post.histValid = false; forceCut = true; lights.snap = true; gov.reset(); lastNow = 0; }
+  function enterLive() { post.resnap(); if (to) publishExposure(to); post.histValid = false; forceCut = true; lights.snap = true; gov.reset(); lastNow = 0; }
   function idle() { S = newSet(); S.building = false; S.idle = true; lookKey = ''; R.env = {}; }
 
   function clearSet() { releaseLive(); idle(); }
@@ -543,7 +622,7 @@ export async function createRenderer(canvas, o = {}) {
   }
   function refreshForTier() {
     if (S.idle || S.building) { genEnv(to); return; }
-    shadows.key = ''; configureRig(); pushGlobals(to, 0);
+    configureRig(); pushGlobals(to, 0);
     if (R.q.gi > 0 && !gi.V && !S.giFile && to.gi > 0 && S.env.gi !== false && S.meshes && !S.env.void) { gi.prepare(S.root, S.box, R.q.gi); if (!gi.filled) gi.V = null; solveGI(to); }
     pushGlobals(to, 0);
     genEnv(to);
@@ -566,6 +645,7 @@ export async function createRenderer(canvas, o = {}) {
     const W = post.w, H = post.h, d = new THREE.DepthTexture(W, H, THREE.UnsignedIntType); d.minFilter = d.magFilter = THREE.NearestFilter;
     fxBuf.rt = new THREE.WebGLRenderTarget(W, H, { type: post.hdr ? THREE.HalfFloatType : THREE.UnsignedByteType, depthTexture: d, depthBuffer: true });
     renderer.initRenderTarget(fxBuf.rt);
+    globals.U.mxDepth.value = d;
     Object.assign(fxBuf.api, { color: fxBuf.rt.texture, depth: d, width: W, height: H, texel: [1 / W, 1 / H], valid: false });
   }
   function grabFx() {
@@ -578,9 +658,12 @@ export async function createRenderer(canvas, o = {}) {
     gl.bindFramebuffer(gl.READ_FRAMEBUFFER, from); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, dst);
     gl.blitFramebuffer(0, 0, src.width, src.height, 0, 0, src.width, src.height, gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT, gl.NEAREST);
     gl.bindFramebuffer(gl.FRAMEBUFFER, from);
+    globals.set(G.EXT3, 1 / post.w, 1 / post.h, camera.near, camera.far);
     fxBuf.frame = fxBuf.n; fxBuf.api.valid = true; fxBuf.api.near = camera.near; fxBuf.api.far = camera.far;
   }
   sentinel.onBeforeRender = grabFx;
+  hook.state.wantDepth = () => { if (R.q.detail > 0 && !fxBuf.on) { fxBuf.on = true; sentinel.visible = true; fxBuf.want = true; } };
+  hook.state.cards = !debug.nocards;
   function getSceneBuffers() {
     if (fxBuf.inMain) { if (renderer.getRenderTarget() !== post.target) return null; grabFx(); return fxBuf.api.valid ? fxBuf.api : null; }
     if (!fxBuf.on) { fxBuf.on = true; sentinel.visible = true; if (post.w && !fxBuf.rt) sizeFx(); }
@@ -588,7 +671,7 @@ export async function createRenderer(canvas, o = {}) {
   }
 
   // ---------------------------------------------------------------- frame
-  const volF = { on: false, cascades: [], spots: [], sunC: new THREE.Color(), ambC: new THREE.Color(), tint: new THREE.Color() };
+  const volF = { on: false, outside: 0, spots: [], sunC: new THREE.Color(), ambC: new THREE.Color(), tint: new THREE.Color() };
   const frameF = { vol: volF, volumes: vols, fx, clear: clearC, fadeC: [0, 0, 0], flashC: [1, 1, 1] };
   const domBars = () => !!globalThis.document?.getElementById?.('bars');
   let hasBars = null;
@@ -637,49 +720,51 @@ export async function createRenderer(canvas, o = {}) {
 
     // lighting summary for effects
     const exposure = Math.pow(2, st.exposure + fx.exposure);
-    updateFxLight(st, exposure);
+    updateFxLight(st);
 
     renderer.info.reset();
     if (refl.list.length && R.q.refl) {
-      // shadows must exist before the mirrored view samples them
-      if (cut || shadows.sun.some(l => l.castShadow && !l.shadow.map) || shadows.spots.some(l => !l.shadow.map)) { renderer.shadowMap.needsUpdate = true; reflPrime(); }
       const s2 = globals.get(G.MISC2), keep = s2[0]; s2[0] = 0;
       refl.render(camera); s2[0] = keep;
     } else refl.disable();
-    renderer.setRenderTarget(post.target);
-    renderer.clear();
-    if (fxBuf.want && !fxBuf.rt) { renderer.setRenderTarget(null); sizeFx(); renderer.setRenderTarget(post.target); }
-    fxBuf.inMain = true; fxBuf.n++;
-    try { renderer.render(scene, camera); } finally { fxBuf.inMain = false; }
-    renderer.setRenderTarget(null);
-    stats.calls = renderer.info.render.calls; stats.tris = renderer.info.render.triangles;
-
-    // post inputs
     const code = Math.max(st.code, fx.code);
-    volF.on = R.q.vol > 0 && st.volD > 0 && code < 0.5;
-    if (volF.on) {
-      Object.assign(volF, { density: st.volD, aniso: st.volA, ambient: st.volAmb, dist: st.volDist, sun: shadows.intensity > 0 ? st.volSun * (st.interior ? 0.6 : 1.5) : 0, lights: st.volL * 1.2, noise: st.volN, height: st.volH, falloff: st.volF });
-      volF.sunC.copy(shadows.color).multiplyScalar(shadows.intensity); volF.ambC.copy(st.ambSky).multiplyScalar(1 / Math.PI); volF.tint.copy(st.volTint);
-      const cs = shadows.sun.filter(l => l.castShadow && l.shadow.map);
-      volF.cascades = cs.length > 2 ? [cs[1], cs[2]] : cs.slice(0, 2);
-      if (cs.length > 2 && st.volDist < 25) volF.cascades = cs.slice(0, 2);
-      volF.spots = shadows.spots.filter(s => s.userData.src && s.shadow.map && s.userData.src.volumetric > 0).slice(0, 3).map(s => ({ light: s, k: s.userData.src.volumetric, dir: new THREE.Vector3().subVectors(s.target.position, s.position).normalize() }));
-    }
-    vols.gain = 1 - code;
     if (hasBars === null) hasBars = domBars();
     const fc = p.fadeColor;
     frameF.fadeC = Array.isArray(fc) ? fc : fc !== undefined && fc !== null ? toColor(fc).convertLinearToSRGB().toArray() : [0, 0, 0];
+    frameF.letterbox = hasBars && !R.drawLetterbox ? 0 : fx.letterbox;
+    frameF.code = code; frameF.codeOverlay = S.meshes ? 0.25 : 0.8;
+
+    globals.set(G.EXT3, 1, 1, 0, 0);
+    if (fxBuf.want && !fxBuf.rt) sizeFx();
+    renderer.setRenderTarget(post.target);
+    renderer.clear();
+    fxBuf.inMain = true; fxBuf.n++;
+    try { renderer.render(scene, camera); } finally { fxBuf.inMain = false; globals.set(G.EXT3, 1, 1, 0, 0); }
+    renderer.setRenderTarget(null);
+    hook.retain();
+    stats.calls = renderer.info.render.calls; stats.tris = renderer.info.render.triangles;
+
+    // post inputs
+    volF.on = R.q.vol > 0 && st.volD > 0 && code < 0.5;
+    if (volF.on) {
+      Object.assign(volF, { density: st.volD, aniso: st.volA, ambient: st.volAmb * TUNE.volGain, dist: st.volDist, near: st.interior ? 3 : 8, sun: shadows.intensity > 0 ? st.volSun * (st.interior ? 0.6 : 1.0) * TUNE.volGain : 0, lights: st.volL * TUNE.volGain, noise: st.volN, height: st.volH, falloff: st.volF });
+      volF.sunC.copy(shadows.color).multiplyScalar(shadows.intensity); volF.ambC.copy(st.ambSky).multiplyScalar(1 / Math.PI); volF.tint.copy(st.volTint);
+      volF.outside = st.interior ? 0 : 0.6;
+      volF.spots = shadows.spots.slice(0, 3).filter(s => s.src && s.drawn && s.src.volumetric > 0).map(s => ({ i: s.i - SH_SPOT0, light: s.light, src: s.src, k: s.src.volumetric, dir: new THREE.Vector3().subVectors(s.light.target.position, s.light.position).normalize() }));
+    }
+    vols.fogGain = 1 - code; vols.lightGain = (1 - code) * TUNE.shaftGain;
+    vols.gain = vols.lightGain * Math.pow(1 / Math.max(R.exposure, 0.05), TUNE.shaftCompensation);
     frameF.flashC = Array.isArray(p.flashColor) ? p.flashColor : [1, 1, 1];
     Object.assign(frameF, {
-      look: st, rdt, time: clock, realTime: realClock, cut, exposure, estExposure: S.est, key: st.key, halC: st.halC,
+      look: st, rdt, time: clock, realTime: realClock, cut, exposure, baseExposure: Math.pow(2, st.exposure), estExposure: S.est, liveExposure: R.exposure, key: st.key, halC: st.halC,
       focus: f.focus > 0 ? f.focus : 5, aperture: f.aperture || 0, follow: f.g?.cam?.mode === 'follow',
-      letterbox: hasBars && !R.drawLetterbox ? 0 : fx.letterbox, codeOverlay: code * (S.meshes ? 0.12 : 0.8),
     });
     post.render(camera, frameF);
+    publishExposure(st);
   }
   const _e1 = [0, 0, 0], _e2 = [0, 0, 0];
-  function updateFxLight(st, exposure) {
-    const F = fxLight, k = 1 / Math.PI, total = exposure * S.est;
+  function updateFxLight(st) {
+    const F = fxLight, k = 1 / Math.PI, total = R.exposure;
     F.sunDir[0] = shadows.dir.x; F.sunDir[1] = shadows.dir.y; F.sunDir[2] = shadows.dir.z;
     // indoors most of the air is in shadow
     const sk = shadows.intensity * k * (st.interior ? 0.25 : 1);
@@ -695,7 +780,7 @@ export async function createRenderer(canvas, o = {}) {
       if (!l.l || l.l.fxOwned) continue;
       const dx = l.x - at[0], dy = l.y - at[1], dz = l.z - at[2], d2 = dx * dx + dy * dy + dz * dz, rr = l.r * l.r * 1.5;
       if (d2 > rr) continue;
-      const w = (1 - d2 / rr) / Math.max(d2, 4) * 0.5;
+      const w = (1 - d2 / rr) / Math.pow(Math.max(d2, 4), (l.decay ?? 2) / 2) * 0.5;
       for (let i = 0; i < 3; i++) loc[i] += l.c[i] * w;
       const sc = w * (l.c[0] + l.c[1] + l.c[2]); if (sc > bw) { bw = sc; best = l; }
       if (F.lights.length < 8) F.lights.push({ pos: [l.x, l.y, l.z], color: l.c, range: l.r });
@@ -710,28 +795,20 @@ export async function createRenderer(canvas, o = {}) {
       F.sunDir[0] = _v.x; F.sunDir[1] = _v.y; F.sunDir[2] = _v.z;
       for (let i = 0; i < 3; i++) F.sunColor[i] = Math.max(F.sunColor[i], loc[i] * k * 1.5);
     }
-    F.fog[0] = st.fogCol.r; F.fog[1] = st.fogCol.g; F.fog[2] = st.fogCol.b; F.fogDensity = st.fogD; F.interior = st.interior;
-    F.sceneExposure = total;
+    F.fog[0] = fogNow.r; F.fog[1] = fogNow.g; F.fog[2] = fogNow.b; F.interior = st.interior;
+    F.fogDensity = expEquivalent(st.fogD, st.fogSq > 0.5, st.interior); F.fogExp2 = st.fogSq > 0.5;
+    F.fog2[0] = st.fogH; F.fog2[1] = st.fogF; F.fog2[2] = st.fogS; F.fog2[3] = st.fogMax;
     // partial compensation: effects stay punchy at night without blowing out
     F.exposure = clamp(Math.pow(1 / total, 0.6), 0.35, 2.5);
     F.lightGain = clamp(Math.pow(1 / total, 0.5), 0.5, 2);
   }
-  // Render shadow maps once without drawing the scene.
-  function reflPrime() {
-    renderer.shadowMap.needsUpdate = true;
-    const t = post.target, sv = sentinel.visible; sentinel.visible = false;
-    t.scissor.set(0, 0, 1, 1); t.scissorTest = true; renderer.setRenderTarget(t); // a one-pixel scissor keeps the colour pass cheap
-    renderer.render(scene, camera);
-    t.scissorTest = false; renderer.setRenderTarget(null); sentinel.visible = sv;
-  }
-
   // ---------------------------------------------------------------- context loss
   const onLost = e => { e.preventDefault?.(); lost = true; R.contextLost = true; };
   const onRestored = () => {
     lost = false; R.contextLost = false;
-    post.reset(); refl.reset(); probes.reset(); shadows.key = ''; fxBuf.rt = null; fxBuf.api.valid = false;
+    post.reset(); refl.reset(); probes.reset(); shadows.reset(); fxBuf.rt = null; fxBuf.api.valid = false;
     for (const t of stashes) { t.probes.rt = null; t.probes.current = null; for (const p of t.probes.list) p.rt = null; }
-    hook.state.key = ''; hook.setQuality(R.q); for (const m of hook.state.hooked) m.needsUpdate = true;
+    hook.reset(); hook.state.key = ''; hook.setQuality(R.q); for (const m of hook.state.hooked) m.needsUpdate = true;
     layout(); configureRig(); if (cur) { applyStatic(cur); refreshForTier(); }
   };
   canvas?.addEventListener?.('webglcontextlost', onLost, false);
@@ -746,7 +823,7 @@ export async function createRenderer(canvas, o = {}) {
     setTier(t) {
       auto = !QUALITY[t]; const n = pickTier(t); gov.scale = 1;
       const changed = n !== R.tier; applyQuality(n); layout();
-      if (changed && cur) { shadows.key = ''; configureRig(); refreshForTier(); S.tier = R.tier; }
+      if (changed && cur) { configureRig(); refreshForTier(); S.tier = R.tier; }
     },
     resize(W, H) { w = Math.max(1, W); h = Math.max(1, H); layout(); },
     loadMaterials: ids => lib.load(ids || Object.keys(MATLIB)),
@@ -761,7 +838,7 @@ export async function createRenderer(canvas, o = {}) {
     addLight(d = {}) {
       const l = lights.add(d);
       if (d.beam || d.cone) attachBeam(l, { temp: d.temp, ...(typeof (d.beam || d.cone) === 'object' ? d.beam || d.cone : {}) });
-      if (!S.building && l.castShadow && !l.baked && (l.kind === 'spot' || l.castShadow === 'down') && S.rigCfg && shadows.spots.length < R.q.spotShadows && !S.idle) { S.rigCfg = { ...S.rigCfg, spots: shadows.spots.length + 1 }; configureRig(); }
+      if (!S.building && l.castShadow && !l.baked && (l.kind === 'spot' || l.castShadow === 'down') && S.rigCfg && shadows.spots.length < R.q.spotShadows && !S.idle) { S.rigCfg = { ...S.rigCfg, spots: shadows.spots.length + 1 }; shadows.reserveSpots(S.rigCfg.spots); forceCut = true; }
       return l;
     },
     // Sustained light owned by the effects system; it manages the lifetime itself.
@@ -782,7 +859,7 @@ export async function createRenderer(canvas, o = {}) {
     lightAt(pos, n) {
       const p = toVec(pos).toArray(), e = gi.sample(p, n) || [0, 0, 0], k = gi.vol ? cur.ambFill : 1;
       const out = [e[0] * cur.gi + cur.ambSky.r * k, e[1] * cur.gi + cur.ambSky.g * k, e[2] * cur.gi + cur.ambSky.b * k];
-      for (const l of lights.active) { const d2 = (l.x - p[0]) ** 2 + (l.y - p[1]) ** 2 + (l.z - p[2]) ** 2; if (d2 < l.r * l.r) { const a = 1 / Math.max(d2, 0.25); for (let i = 0; i < 3; i++) out[i] += l.c[i] * a; } }
+      for (const l of lights.active) { const d2 = (l.x - p[0]) ** 2 + (l.y - p[1]) ** 2 + (l.z - p[2]) ** 2; if (d2 < l.r * l.r) { const a = 1 / Math.pow(Math.max(d2, 0.25), (l.decay ?? 2) / 2); for (let i = 0; i < 3; i++) out[i] += l.c[i] * a; } }
       return out;
     },
     onBeforeRender(fn, opt = {}) {
@@ -797,7 +874,7 @@ export async function createRenderer(canvas, o = {}) {
     render,
     stats: () => ({ calls: stats.calls, tris: stats.tris, tier: R.tier, scale: +gov.scale.toFixed(2), size: [post.w, post.h], frameMs: +stats.ms.toFixed(1), lights: lights.active.length, lightsTotal: lights.list.length, programs: renderer.info.programs?.length || 0, textures: renderer.info.memory.textures, geometries: renderer.info.memory.geometries, giMs: Math.round(gi.ms || 0), loadMs: stats.loadMs, stashed: stashes.size, look: R.lookId }),
     dispose() {
-      for (const t of [...stashes]) dropSet(t); clearSet(); post.dispose();
+      for (const t of [...stashes]) dropSet(t); clearSet(); post.dispose(); shadows.dispose();
       canvas?.removeEventListener?.('webglcontextlost', onLost); canvas?.removeEventListener?.('webglcontextrestored', onRestored);
       renderer.dispose();
     },

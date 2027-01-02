@@ -35,19 +35,16 @@ export const toSrgb = c => (c <= 0.0031308 ? c * 12.92 : 1.055 * Math.pow(c, 1 /
 export const toLin = c => (c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4));
 
 // Filmic sigmoid in log space. Middle grey 0.18 lands near 0.46 display.
-// contrast scales the slope; toe and shoulder shape the ends.
+// The toe is steeper than the shoulder, which keeps blacks dense and rolls highlights off.
 export function filmic(x, contrast = 1, pivotOut = 0.46) {
   if (x <= 0) return 0;
   const ev = Math.log2(x / 0.18);
-  // logistic curve in stops, asymmetric
-  const k = 0.62 * contrast;
+  const k = 0.64 * contrast, toe = k * 1.1, sh = k * 0.92;
   const c = Math.log(pivotOut / (1 - pivotOut));
-  const s = ev > 0 ? k * 0.92 : k * 1.08;
-  let y = 1 / (1 + Math.exp(-(c + ev * s)));
-  // pin the extremes so black is black and white is reachable
-  const lo = 1 / (1 + Math.exp(-(c - 10 * k * 1.08))), hi = 1 / (1 + Math.exp(-(c + 7.5 * k * 0.92)));
-  y = clamp((y - lo) / (hi - lo));
-  return y;
+  const f = (e, s) => 1 / (1 + Math.exp(-(c + e * s)));
+  const y = f(ev, toe + (sh - toe) * sstep(-2, 2, ev));
+  const lo = f(-9, toe), hi = f(7.5, sh);
+  return clamp((y - lo) / (hi - lo));
 }
 
 // Build per-band gains (display space, luminance neutral) from measured ratios.

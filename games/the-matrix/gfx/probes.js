@@ -72,7 +72,14 @@ export function createProbes(R, globals) {
       const size = R.q.probe;
       if (!cubeRT || cubeRT.width !== size) { cubeRT?.dispose(); cubeRT = new THREE.WebGLCubeRenderTarget(size, { type: THREE.HalfFloatType, generateMipmaps: false }); cubeCam = new THREE.CubeCamera(0.1, 1500, cubeRT); }
       cubeCam.position.copy(p.pos); cubeCam.updateMatrixWorld(true);
-      P.capturing = p.pos; R.captureScope(() => cubeCam.update(R.renderer, R.scene)); P.capturing = null;
+      P.capturing = p.pos;
+      R.captureScope(() => {
+        if (cubeCam.coordinateSystem !== R.renderer.coordinateSystem) { cubeCam.coordinateSystem = R.renderer.coordinateSystem; cubeCam.updateCoordinateSystem(); }
+        cubeCam.updateMatrixWorld(true);
+        for (let i = 0; i < 6; i++) R.auxRender(cubeCam.children[i], cubeRT, i);
+      });
+      P.capturing = null;
+      if (P.measure) p.measured = P.measure(cubeRT.texture);
       if (p.rt && p.rt.width !== 3 * Math.max(size, 112)) { if (p.rt === P.rt) P.rt = null; p.rt.dispose(); p.rt = null; }
       p.rt = pmrem.fromCubemap(cubeRT.texture, p.rt);
       return p;
@@ -96,11 +103,12 @@ export function createProbes(R, globals) {
       }
       if (best && best !== P.current) P.select(best);
     },
+    release() { if (P.rt && !P.list.some(p => p.rt === P.rt)) P.rt.dispose(); P.rt = null; P.current = null; R.scene.environment = null; globals.set(G.BOX0, 0, 0, 0, 0); globals.set(G.BOX1, 0, 0, 0, 0); },
     stash() { const s = { list: P.list, current: P.current, rt: P.rt, mean: P.mean }; P.list = []; P.current = null; P.rt = null; return s; },
     unstash(s) {
       P.clear(); const old = P.rt; P.list = s.list; P.rt = s.rt; P.mean = s.mean; P.current = null;
       if (old && old !== s.rt) old.dispose();
-      if (s.current?.rt) P.select(s.current); else if (s.rt) { R.scene.environment = s.rt.texture; globals.set(G.BOX0, 0, 0, 0, 0); globals.set(G.BOX1, 0, 0, 0, 0); }
+      if (s.current?.rt) P.select(s.current); else { R.scene.environment = s.rt ? s.rt.texture : null; globals.set(G.BOX0, 0, 0, 0, 0); globals.set(G.BOX1, 0, 0, 0, 0); }
     },
     drop(s) { if (!s) return; const all = new Set(s.list.map(p => p.rt)); all.add(s.rt); for (const t of all) t?.dispose(); },
     clear() { for (const p of P.list) if (p.rt && p.rt !== P.rt) p.rt.dispose(); P.list.length = 0; P.current = null; },

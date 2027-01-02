@@ -62,6 +62,15 @@ export class MxLight extends THREE.Object3D {
     this.name = d.name || '';
     if (d.userData) Object.assign(this.userData, d.userData);
   }
+  sync() {
+    const s = this.native;
+    this.visible = inScene(s, this.sys.scene);
+    this.intensity = s.intensity; this.color.copy(s.color); this.distance = s.distance || 30; this.decay = s.decay ?? 2;
+    s.updateWorldMatrix(true, false); this.position.setFromMatrixPosition(s.matrixWorld); this.updateMatrixWorld();
+    if (s.isSpotLight) { this.angle = s.angle; this.penumbra = s.penumbra; s.target.updateWorldMatrix(true, false); this.target.position.setFromMatrixPosition(s.target.matrixWorld); this.target.updateMatrixWorld(); }
+  }
+  // Inverse-square intensity that matches this light a third of the way out.
+  get equiv() { return this.decay === 2 ? 1 : Math.pow(Math.max(1, this.distance / 3), 2 - this.decay); }
   get range() { return this.distance; } set range(v) { this.distance = v; }
   remove(o) { if (o) return super.remove(o); this.removeFromParent(); this.target.removeFromParent(); this.sys.drop(this); return this; }
   dispose() { this.remove(); }
@@ -87,7 +96,7 @@ export function createLights(R, globals) {
   const group = new THREE.Group(); group.name = 'mx:lights';
 
   const sys = {
-    list: [], flashes: [], active: [], seedN: 1, group, tex, dim: 1, gain: 1,
+    list: [], flashes: [], active: [], seedN: 1, group, scene: R.scene, tex, dim: 1, gain: 1,
     add(d) {
       const l = new MxLight(sys, d);
       (d.parent || group).add(l);
@@ -96,7 +105,16 @@ export function createLights(R, globals) {
       l.persist = !!d.persist; l.temp = !!d.temp; l.auto = !!d.auto; l.owner = d.owner || sys.owner; l.desc = d;
       sys.list.push(l); return l;
     },
-    drop(l) { l.dead = true; const i = sys.list.indexOf(l); if (i >= 0) sys.list.splice(i, 1); },
+    // Native three.js point and spot lights are drawn through the clusters as well, so adding or
+    // removing one never recompiles materials. The owner's object stays the control surface.
+    adopt(src) {
+      if ((src.__mxAdopted && !src.__mxAdopted.dead) || !(src.isPointLight || src.isSpotLight) || src.map) return null;
+      const mask = src.layers.mask; src.layers.disableAll();
+      const l = sys.add({ type: src.isSpotLight ? 'spot' : 'point', color: src.color, intensity: src.intensity, range: src.distance || 30, decay: src.decay, angle: src.angle, penumbra: src.penumbra, shadow: !!src.castShadow && src.isSpotLight, noDim: true });
+      l.native = src; l.mask = mask; src.__mxAdopted = l; l.sync();
+      return l;
+    },
+    drop(l) { l.dead = true; if (l.native) { l.native.layers.mask = l.mask; l.native.__mxAdopted = null; } const i = sys.list.indexOf(l); if (i >= 0) sys.list.splice(i, 1); },
     // Detach the current set's lights, keeping them alive.
     stash() { const keep = [], out = []; for (const l of [...sys.list]) { if (l.persist) keep.push(l); else if (l.temp) l.remove(); else out.push(l); } sys.list = keep; sys.flashes.length = 0; return out; },
     unstash(list) { for (const l of list) { if (l.dead) continue; l.fade = 1; sys.list.push(l); } sys.snap = true; },
@@ -123,9 +141,7 @@ export function createLights(R, globals) {
       const comfort = comfortOf(R.settings, 'flash');
       if (comfort < 1 && l.flicker && typeof l.flicker !== 'function') { const rest = /strobe|police|beacon|alarm/.test(l.flicker) ? 0.6 : 1; fl = rest + (fl - rest) * comfort; }
       l.level = fl;
-      // other decay exponents are matched a third of the way out
-      const dk = l.decay === 2 ? 1 : Math.pow(Math.max(1, l.distance / 3), 2 - l.decay);
-      l.power.copy(l.color).multiplyScalar(Math.max(0, l.intensity) * dk * fl * (l.noDim ? 1 : sys.dim) * sys.gain);
+      l.power.copy(l.color).multiplyScalar(Math.max(0, l.intensity) * fl * (l.noDim ? 1 : sys.dim) * sys.gain);
     },
     update(camera, dt, time, shadowed, all) {
       const q = R.q;
@@ -133,13 +149,13 @@ export function createLights(R, globals) {
       pm.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); frustum.setFromProjectionMatrix(pm);
       const cp = camera.position, cand = [];
       for (const l of sys.list) {
+        if (l.native) l.sync();
         if (!l.visible || l.intensity <= 0 || !inScene(l, R.scene)) { l.fade = 0; continue; }
         sys.eval(l, time);
-        if (shadowed && shadowed.has(l)) continue;
         _s.center.copy(l.wpos); _s.radius = l.distance;
         const d = Math.max(0, l.wpos.distanceTo(cp) - l.distance * 0.5);
         const vis = all || frustum.intersectsSphere(_s);
-        l.score = (l.power.r + l.power.g + l.power.b + 0.01) * l.priority / (4 + d * d) * (vis ? 1 : 0.02) * (l.wasActive ? 1.3 : 1);
+        l.score = ((l.power.r + l.power.g + l.power.b) * l.equiv + 0.01) * l.priority * (shadowed?.has(l) ? 100 : 1) / (4 + d * d) * (vis ? 1 : 0.02) * (l.wasActive ? 1.3 : 1);
         if (l.power.r + l.power.g + l.power.b <= 0) { l.score *= 0.001; }
         cand.push(l);
       }
@@ -156,9 +172,10 @@ export function createLights(R, globals) {
       const items = [];
       if (!all) for (const f of sys.flashes) { const u = 1 - f.t / f.dur, k = f.intensity * Math.pow(u, TUNE.flashDecayPow); items.push({ x: f.pos.x, y: f.pos.y, z: f.pos.z, r: f.range, c: [f.color.r * k, f.color.g * k, f.color.b * k], flags: 2, dx: 0, dy: -1, dz: 0, co: -2, ci: -1, rad: 0.1, spec: 1, vol: 1, e: 1e9 }); }
       for (const l of act) {
+        const tile = shadowed?.get(l), down = tile !== undefined && l.kind !== 'spot';
         const spot = l.kind === 'spot', co = spot ? Math.cos(l.angle) : -2, ci = spot ? Math.cos(l.angle * (1 - l.penumbra)) + 1e-4 : -1;
         const c = [l.power.r * l.fade, l.power.g * l.fade, l.power.b * l.fade], e = Math.max(c[0], c[1], c[2]);
-        items.push({ x: l.wpos.x, y: l.wpos.y, z: l.wpos.z, r: Math.max(0.01, l.distance), r0: Math.max(0.01, l.distance), c, flags: (l.baked ? 1 : 0) | (l.only === 'chars' ? 4 : l.only === 'world' ? 8 : 0), dx: l.wdir.x, dy: l.wdir.y, dz: l.wdir.z, co, ci, rad: l.radius, spec: l.specular, vol: l.beam ? 0 : l.volumetric, l, e });
+        items.push({ x: l.wpos.x, y: l.wpos.y, z: l.wpos.z, r: Math.max(0.01, l.distance), r0: Math.max(0.01, l.distance), c, flags: (l.baked ? 1 : 0) | (l.only === 'chars' ? 4 : l.only === 'world' ? 8 : 0) | (tile === undefined ? 0 : (tile + 1) << 4), dx: l.wdir.x, dy: down ? -1 : l.wdir.y, dz: l.wdir.z, co: down ? Math.cos(1.2) : co, ci: down ? Math.cos(0.5) : ci, rad: l.radius, spec: l.specular, decay: l.decay, vol: l.beam || tile !== undefined ? 0 : l.volumetric, l, e });
       }
       sys.active = items;
       let ext = 24;
@@ -183,12 +200,12 @@ export function createLights(R, globals) {
       };
       // When more lights overlap than a cell holds, pull every range in smoothly (the falloff
       // window follows) so that no light ends in a hard seam.
-      const trim = cut => { for (const it of items) if (it.l) it.r = Math.min(it.r0, Math.max(Math.min(it.r0, 1.5), Math.sqrt(Math.max(it.l.intensity * sys.gain * (it.l.noDim ? 1 : sys.dim), 1e-3) / cut))); };
+      const trim = cut => { for (const it of items) if (it.l) it.r = Math.min(it.r0, Math.max(Math.min(it.r0, 1.5), Math.pow(Math.max(it.l.intensity * sys.gain * (it.l.noDim ? 1 : sys.dim), 1e-3) / cut, 1 / Math.max(it.decay, 0.5)))); };
       const overflow = () => { counts.fill(0); let worst = 0; for (const it of items) if (it.l) each(it, i => { if (counts[i] < 255 && ++counts[i] > worst) worst = counts[i]; }); return worst; };
       let cut = 0;
       const fresh = all || sys.cutN !== items.length || !(sys.cutAge++ < 20) || sys.cutPer !== per;
       if (!fresh) cut = sys.cut || 0;
-      else if (items.length > per && overflow() > per) {
+      else if (per > 2 && items.length > per && overflow() > per) {
         let lo = 0.002, hi = 0.002;
         for (let i = 0; i < 12; i++) { hi *= 2; trim(hi); if (overflow() <= per) break; lo = hi; }
         for (let i = 0; i < 4; i++) { const m = (lo + hi) / 2; trim(m); if (overflow() <= per) hi = m; else lo = m; }
@@ -197,13 +214,15 @@ export function createLights(R, globals) {
       if (!all) { if (fresh) { sys.cutAge = 0; sys.cutN = items.length; sys.cutPer = per; } sys.cut = cut; }
       if (cut) trim(cut);
       if (cut) items.sort((p, q2) => q2.e - p.e);
+      else if (per <= 2 && items.length > per) items.sort((p, q2) => (q2.l ? q2.l.score : 1e12) - (p.l ? p.l.score : 1e12)); // the minimal tier keeps the strongest
       data.fill(0, base, base + GRID * GRID * nt * 4); counts.fill(0);
       items.forEach((it, i) => {
         let o = i * 4;
         data[o] = it.x; data[o + 1] = it.y; data[o + 2] = it.z; data[o + 3] = it.r; o += W;
         data[o] = it.c[0]; data[o + 1] = it.c[1]; data[o + 2] = it.c[2]; data[o + 3] = it.flags; o += W;
         data[o] = it.dx; data[o + 1] = it.dy; data[o + 2] = it.dz; data[o + 3] = it.co; o += W;
-        data[o] = it.ci; data[o + 1] = it.rad; data[o + 2] = it.spec; data[o + 3] = it.vol;
+        data[o] = it.ci; data[o + 1] = it.rad; data[o + 2] = it.spec; data[o + 3] = it.vol; o += W;
+        data[o] = it.decay ?? 2;
         each(it, ci2 => { const n = counts[ci2]; if (n >= per) return; data[base + ci2 * nt * 4 + n] = i + 1; counts[ci2] = n + 1; });
       });
       tex.needsUpdate = true;

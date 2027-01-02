@@ -7,6 +7,7 @@ import { createServer } from 'node:http';
 import { readFile, stat, mkdir } from 'node:fs/promises';
 import { extname, resolve, join } from 'node:path';
 import { createRequire } from 'node:module';
+import { existsSync } from 'node:fs';
 
 const root = resolve(import.meta.dirname, '../../..');
 const types = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.wasm': 'application/wasm', '.glb': 'model/gltf-binary', '.woff2': 'font/woff2' };
@@ -15,7 +16,7 @@ export function serve(port = 0, extra = {}) {
     const p = decodeURIComponent(new URL(req.url, 'http://x').pathname);
     let f = resolve(root, '.' + p);
     for (const [pre, dir] of Object.entries(extra)) if (p.startsWith(pre)) f = join(dir, p.slice(pre.length));
-    try { if ((await stat(f)).isDirectory()) f = join(f, 'index.html'); res.writeHead(200, { 'content-type': types[extname(f)] || 'application/octet-stream', 'cache-control': 'no-store' }).end(await readFile(f)); }
+    try { if ((await stat(f)).isDirectory()) f = join(f, 'index.html'); const body = await readFile(f); res.writeHead(200, { 'content-type': types[extname(f)] || 'application/octet-stream', 'cache-control': 'no-store' }).end(body); }
     catch { res.writeHead(404).end(); }
   });
   return new Promise(r => s.listen(port, '127.0.0.1', () => r(s)));
@@ -25,7 +26,7 @@ export async function open({ q = 'high', size = '960x540', args = '', extra } = 
   for (const p of [process.env.PW, 'playwright-core', 'playwright', '/tmp/pw/node_modules/playwright-core'].filter(Boolean)) { try { pw = req(p); break; } catch { /* next */ } }
   if (!pw) throw new Error('playwright-core missing: npm i --prefix /tmp/pw playwright-core');
   const srv = await serve(0, extra), [width, height] = size.split('x').map(Number);
-  const browser = await pw.chromium.launch({ executablePath: process.env.CHROME || '/usr/local/bin/google-chrome', args: ['--no-sandbox', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--use-angle=swiftshader'] });
+  const browser = await pw.chromium.launch({ executablePath: process.env.CHROME || '/usr/local/bin/google-chrome', args: ['--no-sandbox', ...(!process.env.SWIFTSHADER && existsSync('/usr/lib/x86_64-linux-gnu/libEGL_mesa.so.0') ? ['--use-gl=angle', '--use-angle=gl', '--ignore-gpu-blocklist'] : ['--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--use-angle=swiftshader'])] });
   const page = await browser.newPage({ viewport: { width, height } }); page.setDefaultTimeout(600000);
   const errors = [], seen = new Set();
   page.on('console', m => { if (m.type() === 'error' || m.type() === 'warning') { const t = m.text(); if (m.type() === 'error') errors.push(t); const k = t.slice(0, 200); if (!seen.has(k)) { seen.add(k); console.log(`[${m.type()}]`, t.slice(0, 2500)); } } });
