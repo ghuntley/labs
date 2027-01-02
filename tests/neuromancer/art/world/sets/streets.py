@@ -51,13 +51,13 @@ def ninsei(s):
                vol=dict(d=0.012, sun=1.2, amb=0.6), grade=dict(sat=0.95, bloom=0.07, contrast=1.1, shadows=[0.88, 0.97, 1.12], highs=[1.08, 1.0, 0.9]))
         s.meta['look']['fog']['sun'] = 1.0; s.xk = 1.15
     else:
-        s.hdri('overcast', 0.3, show=False, tint='#8090c0')
+        s.hdri('overcast', 0.7, show=False, tint='#8098d0'); s.env['bounce'] = 1.4
         s.skyfx('atmos', top='#4a4e58', hor='#8a8c94', bot='#202024', k=0.5, p=[0.75, 0.25, 0.12, 0])
         s.mood('night', wet=1.15, rain=0 if empty else 1, refl=0, reflK=1.1, fog=('#1a1c2a', 0.011, 1.0), rim=['#ff70a0', 0.15], facade=[0.6, 0.6, 0.7, 1],
                vol=dict(d=0.012, amb=0.6, lights=0.9), rooms=0.9,
-               grade=dict(sat=0.5, contrast=1.1) if empty else dict(sat=1.05, contrast=1.12, streak=0.35, bloom=0.08, shadows=[0.9, 0.98, 1.12]))
+               grade=dict(sat=0.5, contrast=1.04, lift=[0.003, 0.003, 0.004]) if empty else dict(sat=1.12, contrast=1.06, vig=0.36, streak=0.35, bloom=0.08, lift=[0.002, 0.002, 0.004], shadows=[0.92, 0.98, 1.1]))
         if not empty: s.weather('rain', 3600 if late else 2400, '#8090b0')
-        s.xk = 1.3; s.knee = 4
+        s.xk = 1.5; s.knee = 3.5
     s['umbrellas'] = not dawn and not empty
     s.street(5.2, 30, -100, 'asphalt', 'paving', 1.0, c='#70707a')
     folk = []
@@ -176,7 +176,8 @@ def ninsei(s):
     for z in (-1, -34): s.flat(road, -1.6, z, 1.5, 3.6, 0, (0.05, 0, 0.45, 1)); s.flat(road, 1.8, z - 8, 1.4, 2.4, 0, (0.55, 0.5, 0.95, 1))
     for z in (-13, -44):
         for i in range(8): s.flat(art.dec('ch_road', 0.5), -3.3 + i * 0.95, z, 0.45, 3.0, 0, (0.71, 0.53, 0.79, 0.72))
-    for _ in range(16): s.fdecal(R.choice(['crack0', 'crack1', 'patch0', 'patch2', 'oil']), R.uniform(-3.5, 3.5), R.uniform(-60, 12), R.uniform(1.5, 3), ry=R.uniform(0, 6), a=0.7)
+    for _ in range(16): s.fdecal(R.choice(['crack0', 'crack1', 'oil', 'stain']), R.uniform(-3.5, 3.5), R.uniform(-60, 12), R.uniform(1.5, 3), ry=R.uniform(0, 6), a=0.55)
+    for z in range(10, -64, -12): s.fill(0, 6, z, '#7088c8', 4 * max(lit, 0.5), 12)
     for _ in range(4): s.fdecal('ch_tyre', R.uniform(-2, 2), R.uniform(-50, 5), 2.0, 8, ry=R.uniform(-0.1, 0.1), a=0.6)
     for _ in range(14): s.debris(R.choice([-1, 1]) * R.uniform(3.2, 3.9), R.uniform(-60, 12), 1.6, 0.7)
     s.litter(-4, -60, 4, 12, 40, kinds=('paper', 'paper', 'butt'))
@@ -367,13 +368,13 @@ def alley(s):
         s.skyfx('atmos', top='#3a4458', hor='#6a7488', bot='#202024', k=0.12 if dark else 0.3, p=[0.75, 0.25, 0.12, 0])
         s.mood('night', wet=1.1, rain=0 if dark else 1, refl=0, fog=('#0c1220' if dark else '#141c2c', 0.014 if dark else 0.011, 1.0),
                vol=dict(d=0.008, amb=0.4, lights=0.6), rim=['#90a8d8', 0.2], grade=dict(sat=0.85, contrast=1.12, shadows=[0.88, 0.97, 1.14], highs=[1.04, 1.0, 0.95]))
-        if dark: s.xk = 1.0; s.look(emit=0.5, rooms=0.35)
+        if dark: s.xk = 0.95; s.look(emit=0.5, rooms=0.4); s.grade(contrast=1.05, vig=0.4, sat=1.0, lift=[0.001, 0.0015, 0.003])
         else: s.xk = 2.3; s.knee = 4; s.weather('rain', 3000, '#90a0c0', 18)
     else:
         s.hdri('overcast', 0.6, show=False, tint='#7090c8')
         s.skyfx('atmos', top='#4a4e58', hor='#8a8c94', bot='#202024', k=0.45, p=[0.75, 0.25, 0.12, 0])
         s.mood('night', wet=1.2, rain=1, refl=0, reflK=1.1, fog=('#10141e', 0.012, 1.0), vol=dict(d=0.01, amb=0.4, lights=0.7), rim=['#ff6080', 0.18], facade=[0.6, 0.6, 0.7, 1],
-               grade=dict(sat=1.0, contrast=1.12, streak=0.3, shadows=[0.88, 0.98, 1.14]))
+               grade=dict(sat=1.0, contrast=1.06, streak=0.3, lift=[0.002, 0.002, 0.004], shadows=[0.9, 0.98, 1.12]))
         s.xk = 1.65; s.knee = 4
         s.weather('rain', 3600 if rain else 1400, '#90a0c0', 18)
     fl = Mat('cobble', '#a0a4ac', mode='wet') if ist else Mat('paving', '#d8c8b0') if summ else Mat('asphalt2', '#a0a0a8', mode='wet')
@@ -549,7 +550,7 @@ def alley(s):
         for j, (z, sd) in enumerate(((7.5, -1), (-6, 1), (-15.5, -1), (-26, 1), (-32, -1))):
             c = ('#ffd0a0' if j % 2 == 0 else '#c8d8ff') if ist else ['#ffb070', '#ffb070', '#90c0ff', '#ffb070', '#90c0ff'][j]
             with s.at(sd * 2.9, 0, z, W_ if sd > 0 else E_): wallamp(s, 0, 4.2, c, (5 if ist else 5) * k, out=0.9, shaft=False, vol=0.6)
-            if ist: s.fill(0, 7, z - 4, '#6880c0', 2.2 if dark else 1.2, 10)
+            if ist: s.fill(0, 5, z - 4, '#6880c0', 2.6 if dark else 1.4, 10)
         if dark:
             for z in (4, -8, -20): s.key((-2.5, 9, z - 3), (1.5, 0, z), '#7890d0', 14, 60, vol=0.3, key=False)
     # overhead

@@ -115,8 +115,8 @@ def ch_pubchair(g):
 def ch_pendant(g):
     """Enamel factory shade; bulb at the origin, cord rising 1.25 m."""
     sh = enamel('#1f3a30'); pr = [(0.26, -0.06), (0.265, -0.045), (0.24, -0.02), (0.16, 0.08), (0.09, 0.13), (0.07, 0.2), (0.04, 0.24), (0, 0.25)]
-    g.lathe(sh, 0, 0, 0, pr, 16); g.lathe(Mat('plain', '#e8dcc0', 0.5, e=0.5), 0, 0, 0, pr[1:6], 16, inside=True)
-    g.ball(lampglow(lc(2400), 9), 0, 0.0, 0, 0.05, 10, sy=1.2); g.cyl(brass(), 0, 0.24, 0, 0.025, 0.06, 8)
+    g.lathe(sh, 0, 0, 0, pr, 14); g.lathe(Mat('plain', '#e8dcc0', 0.5, e=0.5), 0, 0, 0, pr[1:6:2], 14, inside=True)
+    g.ball(lampglow(lc(2400), 9), 0, 0.0, 0, 0.05, 8, sy=1.2); g.cyl(brass(), 0, 0.24, 0, 0.025, 0.06, 6, caps='')
     g.rod(rubber(), (0, 0.3, 0), (0, 1.25, 0), 0.006, 4, caps=False)
 
 def _lantern(g, i, e=1.8):
