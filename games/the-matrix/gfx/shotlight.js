@@ -240,7 +240,7 @@ function hue(c, most = 1.2, out = [1, 1, 1]) {
 
 export function createShotLight(R, globals, { lights, shadows, gi }) {
   const info = { on: false, strength: 0, subject: null, second: null, side: 1, angle: 0, elevation: 0, key: 0, fill: 0, rim: 0, keep: 1, pos: [0, 0, 0], dir: [0, 0, 1], color: [1, 1, 1], source: null, shadow: false, legacy: false, preset: 'auto', grade: null };
-  const skin = { color: 0, exposure: 0 };
+  const skin = { color: 0, exposure: 0, asked: false, managed: false };
   let standing = null, standGen = null, standG = null;
   let simSeen = null, simGen = null, simG = null;
   const S = { k: 0, who: null, other: null, group: [], spread: 0, side: 1, angle: 70, el: 25, ex: 0, age: 0, shot: null, cuts: -1, mode: '', cfg: null, at: V3(), fwd: V3(), up: V3(), toCam: V3(), right: V3(), axis: V3(), dir: V3(), rimDir: V3(), fillDir: V3(), src: null, m: null, fixed: false, fresh: true, seenCfg: null, desc: null, behind: 3, locked: false, was: 1 };
@@ -524,7 +524,10 @@ export function createShotLight(R, globals, { lights, shadows, gi }) {
     // skin, everywhere in the set
     const es = normSkin(raw.skinLight) || {}, ss = normSkin(cfg.skin) || {};
     const sc = ss.color ?? es.color, se = ss.exposure ?? es.exposure;
-    skin.color = sc ?? TUNE.skinColor; skin.exposure = se ?? TUNE.skinExposure;
+    // characters that set their own resting balance say so with R.skinLight.managed = true
+    const own = !!skin.managed;
+    skin.color = sc ?? (own ? 0 : TUNE.skinColor); skin.exposure = se ?? (own ? 0 : TUNE.skinExposure);
+    skin.asked = sc !== undefined || se !== undefined;
     globals.set(G.SKIN, D.noskin ? 0 : skin.color, D.noskin ? 0 : skin.exposure, 0, 0);
     globals.set(G.SKIN2, 0, 0, 0, 0);
 

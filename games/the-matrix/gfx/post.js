@@ -92,7 +92,7 @@ export function createPost(R, globals) {
     },
     // lutA and lutB are a compatibility surface: fx/grade.js edits lutB in place (see gradetables.js).
     hdr, w: 0, h: 0, lutA: null, lutB: null, grade: luts.api, lutMix: 1, snap: true, histValid: false, focus: 5, playK: 0, farDof: false, debug: R.debug || {},
-    taa, outW: 0, outH: 0,
+    taa, outW: 0, outH: 0, hooks: [],
     get target() { return T.scene; },
     get targets() { return T; },
     setGrade(grade, instant) {
@@ -183,7 +183,17 @@ export function createPost(R, globals) {
         U.cp.value.set(f.code, f.time, 0, f.exposure * (expTex === one ? f.estExposure : 1)); U.cp2.value.set(1 / P.w, 1 / P.h, f.codeOverlay, (44 * P.h) / lens.h);
         draw(m, alt); swap();
       };
-      if (!(q.post && T.a)) codePass();
+      const postHooks = stage => {
+        for (const fn of P.hooks) {
+          if (!alt) { alt = pa = T.a = rt(P.w, P.h); pb = T.b = rt(P.w, P.h); }
+          let done = false;
+          try { done = fn({ stage, color: src.texture, depth: tDepth.value, target: alt, exposure: f.liveExposure || f.exposure * f.estExposure, exposureTex: expTex, code: f.code || 0, time: f.time, rdt: f.rdt, camera, width: P.w, height: P.h, renderer: r3 }); }
+          catch (e) { console.warn('gfx: post hook', e); }
+          r3.autoClear = false;
+          if (done) swap();
+        }
+      };
+      if (!(q.post && T.a)) { codePass(); postHooks('code'); }
 
       if (q.post && T.a) {
         const hw = T.prep[0].width, hh = T.prep[0].height;
@@ -270,7 +280,8 @@ export function createPost(R, globals) {
             a.uniforms.tMeter.value = T.meter.texture; a.uniforms.tPrev.value = T.exp[expI].texture;
             a.uniforms.ep.value.set(Math.log2(f.key), auto ? L.ev[0] : 0, auto ? L.ev[1] : 0, L.adapt ?? 0.8);
             a.uniforms.mt.value.set(TUNE.meterTrimLow, TUNE.meterTrimHigh, TUNE.meterBias, TUNE.highlightPull);
-            const k = f.cut ? 4 : 1;
+            const hold = 1 - Math.min(1, Math.max(0, +R.fxExposure?.hold || 0));
+            const k = (f.cut ? 4 : 1) * hold;
             const snap = P.snap;
             a.uniforms.er.value.set(1 - Math.exp(-f.rdt * TUNE.adaptUpPerSec * k), 1 - Math.exp(-f.rdt * TUNE.adaptDownPerSec * k), snap ? 1 : 0, Math.log2(f.baseExposure ?? 1));
             a.uniforms.lv.value.set(TUNE.veilRemoval, TUNE.veilMax, L.range ?? TUNE.rangeStops, TUNE.rangeGainMax);
@@ -281,6 +292,7 @@ export function createPost(R, globals) {
         } else P.metered = 0;
 
         codePass();
+        postHooks('code');
 
         // antialiasing
         if (temporal) {
@@ -375,7 +387,7 @@ export function createPost(R, globals) {
       const U = m.uniforms;
       U.tColor.value = src.texture; U.tBloom.value = bloomTex; U.tExp.value = expTex; U.tBlur.value = blurTex;
       U.tLutB.value = luts.shown(P.lutB); U.tLutA.value = P.lutA === P.lutB ? U.tLutB.value : luts.shown(P.lutA); U.texel.value.set(1 / OW, 1 / OH);
-      const tr = f.trim, tk = tr ? Math.pow(2, tr.ev) : 1;
+      const tr = f.trim, tk = Math.pow(2, (tr ? tr.ev : 0) + Math.min(4, Math.max(-4, +R.fxExposure?.bias || 0)));
       const exposure = f.exposure * (expTex === one ? f.estExposure : 1) * tk;
       if (tr && f.trimOn) {
         U.T0.value.set(tr.gain[0], tr.gain[1], tr.gain[2], tr.contrast); U.T1.value.set(tr.shadows[0], tr.shadows[1], tr.shadows[2], tr.sat);

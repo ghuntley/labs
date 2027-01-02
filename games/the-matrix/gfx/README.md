@@ -292,7 +292,7 @@ Presets: `auto` `side` `back` `three` `front` `top` `under` `soft` `hard` `noir`
 
 Without a description the rig runs in close and medium shots and fades out in wide ones. A shot that gives its own `light` is lit at any distance. `subject` on the camera call only says whom to prefer.
 
-**Skin.** `skin: {color, exposure}` (or one number for both), and `env.skinLight` for a whole set, say how far faces take on the light around them. `color` 1 keeps the full colour of the light, 0 neutralises it. `exposure` 1 follows the level of the light, 0 draws every face to the same brightness. `R.skinLight` holds the values in use.
+**Skin.** `skin: {color, exposure}` (or one number for both), and `env.skinLight` for a whole set, say how far faces take on the light around them. `color` 1 keeps the full colour of the light, 0 neutralises it. `exposure` 1 follows the level of the light, 0 draws every face to the same brightness. `R.skinLight` holds the values in use (`asked` is true when a set or shot chose them). Character code with its own resting balance sets `R.skinLight.managed = true` to drop the renderer's default.
 
 **Older per-act rigs.** Where `acts/awakening/view/rig.js`, `acts/betrayal/view/rig.js` or `acts/finale/view/portrait.js` still light a shot, the renderer stands aside. Any description of your own (even `env.shotLight: true`) takes over and silences them. Their field names (`k`, `r`, `ang`, `el`, `rang`, `rel`, `rside`, `who`, `on`, `fillC`, `spec`, `solo`, colours in `key` and `rim`) are accepted. Mark other rig lights with `shotRig: true`. A light with `keep: true` (or `userData.keep`) is never turned down on the subject, and neither are flashes and effect lights.
 
@@ -369,7 +369,7 @@ Opt out with `fig.root.userData.keepDetail = true` for one figure, `fig.root.use
 
 ## Temporal antialiasing and motion blur
 
-On desktop `medium`, `high` and `ultra` the scene is drawn with a sub-pixel jitter and resolved over several frames, with motion vectors for moving, skinned and instanced objects. When the scene is drawn below full resolution (the `medium` tier, or the governor) the same pass upscales it. Motion blur uses those vectors per object. `low` and handhelds keep multisampling and FXAA. `R.taa` is true while it runs.
+On desktop `medium`, `high` and `ultra` the scene is drawn with a sub-pixel jitter and resolved over several frames, with motion vectors for moving, skinned and instanced objects. When the scene is drawn below full resolution (the `medium` tier, or the governor) the same pass upscales it. Motion blur uses those vectors per object. `low` and handhelds keep multisampling and FXAA. While it runs `R.taa` is `{frame, phase, jitter, scale}` (`phase` is a 0..1 offset for per-pixel noise, `scale` the internal resolution); otherwise it is `null`. `R.q.taa` says whether the tier offers it. In shaders `MX_TAA.x` is the frame index 0..63.
 
 - History resets on camera cuts and on sudden jumps of the camera.
 - `R.grab(canvas, redraw)` gathers several frames of a still moment. `R.grabFrames` sets how many.
@@ -438,6 +438,8 @@ You may keep library materials and their clones across chapters. Their textures 
 - `R.fxAddLight(desc)`: a sustained light the caller owns.
 - `R.grade` gives access to the colour grade. `color(r, g, b, out)` returns the display colour (0..1) for exposed scene light. `key` changes with the grade and `spec` is `R.look.grade`. `edit(fn, {where, amount})` lays a change over every grade: `fn(r, g, b, out, spec)` alters the display colour in `out`, `where(r, g, b)` limits it to part of the range. The handle has `set(amount)`, `refresh()` and `remove()`. Edits outlive sets.
 - fx protects fire colours by editing `R.sys.post.lutB` in place and importing `gfx/grade.js`. Both stay as they are; `tests/the-matrix/gfx/grade.test.mjs` guards them.
+- `R.fxExposure = {hold, bias}` or `R.holdExposure(k)`: `hold` 0..1 slows auto exposure and levels to a stop; `bias` adds stops to the final picture.
+- `R.onPost(fn)` → unsubscribe. `fn({stage, color, depth, target, exposure, exposureTex, code, time, rdt, camera, width, height, renderer})` runs after the code vision pass, before antialiasing. Draw into `target` and return true to replace the picture.
 - `R.precompile(obj)` warms shaders.
 - `R.uniforms` exposes the shared lighting uniforms.
 - Any built-in three.js material receives the lighting automatically, and existing `onBeforeCompile` hooks keep working. Statements a hook inserts right after `getDirectionalLightInfo( directionalLight, directLight );`, such as `directLight.color *= shade;`, apply to the sun. `material.userData.noMx = true` opts out. `userData.character = true|false` on a material or object controls character fill. `object.userData.noGI` or `noAO` excludes it from bounce light. There is no depth prepass to opt out of.

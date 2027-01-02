@@ -985,7 +985,7 @@ export async function createRenderer(canvas, o = {}) {
     fxBuf.inMain = true; fxBuf.n++;
     ext('pass', true);
     const taa = post.taa;
-    if (taa.on) { taa.apply(camera); if (taa.still < 0) hook.state.track = velocity; }
+    if (taa.on) { taaInfo.frame = taa.phase; taaInfo.phase = ((taa.phase % 64) * 0.61803398875) % 1; taaInfo.scale = 1 / taa.ratio; taa.apply(camera); if (taa.still < 0) hook.state.track = velocity; }
     try { renderer.render(scene, camera); } finally { hook.state.track = null; taa.restore(camera); ext('pass', false); figures.done(); fxBuf.inMain = false; globals.set(G.EXT3, 1, 1, 0, 0); }
     renderer.setRenderTarget(null);
     hook.retain();
@@ -1126,6 +1126,12 @@ export async function createRenderer(canvas, o = {}) {
     shotLight: desc => shot.set(desc),
     shotInfo: shot.info, skinLight: shot.skin,
     // Standing grade trim over the look; null clears it.
+    // Effects may hold auto exposure (0..1) and bias it in stops: R.fxExposure = {hold, bias}.
+    fxExposure: { hold: 0, bias: 0 },
+    holdExposure(k = 1) { R.fxExposure = { ...(R.fxExposure || {}), hold: clamp(+k || 0, 0, 1) }; return R.fxExposure; },
+    // fn({stage, color, depth, target, exposure, code, time, rdt, camera, width, height, renderer}) after the code pass.
+    // Return true when `target` was drawn into.
+    onPost(fn) { post.hooks.push(fn); return () => { const i = post.hooks.indexOf(fn); if (i >= 0) post.hooks.splice(i, 1); }; },
     gradeTrim(t) { trimStand = t ?? null; trimG = undefined; return trimNow; },
     addReflector: (mesh, p) => refl.add(mesh, p || {}),
     addVolume: d => vols.add(d),
@@ -1162,7 +1168,7 @@ export async function createRenderer(canvas, o = {}) {
       const taa = post.taa;
       if (taa.on && !lost) {
         const n = Math.max(1, Math.round(R.grabFrames ?? TUNE.taaSettle));
-        again(); // lets exposure and anything pending land
+        if (post.snap || forceCut || !taa.valid) again(); // lets exposure and anything pending land
         taa.still = 0; taa.phase = 0;
         try { for (let i = 0; i < n; i++) { taa.quiet = i < n - 1; again(); } }
         finally { taa.still = -1; taa.quiet = false; }
@@ -1187,8 +1193,9 @@ export async function createRenderer(canvas, o = {}) {
     debug, sys: { giLights, lights, shadows, shot, figures, contact, gi, sky, hdri, probes, refl, vols, post, lib, hook, globals, gov, get set() { return S; }, get state() { return cur; } },
   });
   R.fxScene = getSceneBuffers;
-  // True while temporal antialiasing runs; materials may then dither their coverage.
-  Object.defineProperty(R, 'taa', { get: () => post.taa.on, enumerable: true });
+  // While temporal antialiasing runs: {frame, phase, jitter, scale}. Otherwise null.
+  const taaInfo = { frame: 0, phase: 0, jitter: post.taa.jitter, scale: 1 };
+  Object.defineProperty(R, 'taa', { get: () => (post.taa.on ? taaInfo : null), enumerable: true });
   try { X = (await installRelief(R)) || {}; } catch (e) { console.warn('relief: install', e); }
   R.ext = hook.state.ext = X;
   try { BK = (await installBake(R)) || {}; } catch (e) { console.warn('bake: install', e); }

@@ -63,7 +63,7 @@ export const TUNE = {
   taaReactive: 1.0,            // how readily transparent effects shed their history
   taaSharpen: 0.6,             // 0..1 contrast-adaptive sharpening after the resolve
   taaLodBias: -0.3,            // textures are sampled a little finer to make up for it
-  taaSettle: 8,                // frames gathered for a still
+  taaSettle: 6,                // frames gathered for a still
   taaJumpM: 6, taaJumpCos: 0.8, // a camera that moves further in one frame has cut
   taaMinScale: 0.5,            // lowest internal resolution upscaling starts from
   velocityDraws: 400, velocityInstances: 4096, velocityJumpM: 2.5,

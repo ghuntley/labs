@@ -51,7 +51,7 @@ function dataTex(n) {
 // Whether a transparent draw should loosen the history behind it.
 export function reactive(m, o) {
   const u = o.userData?.reactive ?? m.userData?.reactive;
-  if (u !== undefined) return !!u;
+  if (u !== undefined) return !!u && u > 0;
   if (!m.transparent || m.colorWrite === false || m.depthWrite) return false;
   if (m.userData?.mx || m.userData?.kind) return false; // glass of the library, soft hair and lashes
   if (m.isMeshStandardMaterial || m.isMeshLambertMaterial || m.isMeshPhongMaterial) return false; // glass and decals stay put
