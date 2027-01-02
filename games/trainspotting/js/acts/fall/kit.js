@@ -40,7 +40,7 @@ export function shoot(g, c) { g.cam(c); return c.dur ? g.wait(c.dur) : undefined
 export const move = (pos, to, at, dur = 6, fov = 45, o = {}) => cam(pos, at, fov, { to, dur, ...o });
 
 // Where someone's eyes are, allowing for lying and sitting.
-const HEADS = [[/lie|sleep|sprawl|fall/, -0.68, 0.2], [/recline|bonnet/, -0.28, 0.9], [/sitGround/, 0.15, 0.88], [/slump/, 0.22, 1.24], [/kneel/, 0.3, 0.96], [/crouch|cower/, 0.07, 0.97], [/lean/, 0.26, 1.5], [/drive/, -0.14, 1.2], [/sit/, -0.1, 1.3]];
+const HEADS = [[/lieFront/, 0.47, 0.56], [/fall/, -1.2, 0.25], [/lie|sleep|sprawl/, -0.68, 0.25], [/recline|bonnet/, -0.28, 0.9], [/sitGround/, 0.13, 0.88], [/sitThink/, 0.28, 1.24], [/sitTable/, 0.1, 1.3], [/slump/, 0.1, 1.24], [/kneelUp/, 0.02, 1.26], [/kneel/, 0.37, 0.93], [/crouch/, 0.29, 0.99], [/cower/, 0.36, 1.12], [/sneakIdle/, 0.3, 1.39], [/lean/, 0.29, 1.47], [/rail/, 0.46, 1.47], [/guard/, -0.08, 1.51], [/drive/, -0.14, 1.2], [/sit/, -0.09, 1.33]];
 export function eyes(g, who) {
   const p = g.who(who), b = p.b; let f = 0, h = 1.62;
   if (p.animal) h = 0.4; else for (const [re, ff, hh] of HEADS) if (re.test(p.anim)) { f = ff; h = hh; break; }

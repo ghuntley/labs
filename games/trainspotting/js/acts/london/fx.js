@@ -109,3 +109,100 @@ export function mural(g) {
     return { dispose: () => scrap(kit) };
   });
 }
+
+// A motorway at night streaming past a coach that faces -Z, centred on x = cx. Sodium lamps, lane markings, cat's eyes
+// and oncoming headlights. st: { speed, on }
+export function motorway(g, { cx = 0, ground = -1.3, speed = 26, lanes = [-1.8, 1.8], oncoming = 9, lamps = true, cars = 4, len = 220 } = {}) {
+  const st = { speed, z: 0, on: true };
+  g.every(dt => { st.z += st.speed * dt; });
+  st.h = g.gfx(kit => {
+    const { THREE } = kit, root = kit.add(new THREE.Group()), low = kit.q.mat < 2;
+    const wrapZ = z => ((z % len) + len) % len - len / 2;
+    // markings: one tile of 18 m, repeated
+    const tile = 18, marks = [], eyes_ = [];
+    for (let z = -len / 2; z < len / 2 + tile; z += 9) for (const x of lanes) { marks.push([0.14, 0.01, 3, cx + x, ground + 0.02, z, [0.16, 0.16, 0.15]]); eyes_.push([0.1, 0.03, 0.1, cx + x, ground + 0.03, z + 6, [1.6, 1.3, 0.9]]); }
+    const M = blocks(kit, marks), Ey = blocks(kit, eyes_); root.add(M, Ey);
+    const glow = (c, s) => { const h = haloOf(kit, c, s); root.add(h); return h; };
+    // sodium lamps on a 36 m pitch
+    const L = [], pitch = 36, n = 6, posts = [];
+    if (lamps) {
+      for (let i = 0; i < n; i++) {
+        const z = i * pitch - n * pitch / 2, x = cx + 6.5;
+        posts.push([0.2, 10, 0.2, x, ground + 5, z, [0.02, 0.02, 0.025]], [2.4, 0.15, 0.15, x - 1.1, ground + 10, z, [0.02, 0.02, 0.025]], [0.7, 0.1, 0.3, x - 2.2, ground + 9.9, z, [3, 1.5, 0.4]]);
+      }
+      var P = blocks(kit, posts); root.add(P);
+      for (let i = 0; i < n; i++) { const h = glow([1.6, 0.7, 0.2], 9); h.userData.z = i * pitch - n * pitch / 2; h.position.set(cx + 4.3, ground + 9.8, 0); L.push(h); }
+    }
+    // oncoming traffic
+    const C = [];
+    for (let i = 0; i < (low ? Math.min(cars, 3) : cars); i++) {
+      const grp = new THREE.Group(); root.add(grp);
+      const body = blocks(kit, [[1.8, 0.8, 4.2, 0, 0.7, 0, [0.01, 0.01, 0.015]], [1.5, 0.5, 2.2, 0, 1.35, -0.2, [0.012, 0.012, 0.018]], [0.3, 0.14, 0.05, -0.6, 0.75, 2.12, [6, 5.5, 4.5]], [0.3, 0.14, 0.05, 0.6, 0.75, 2.12, [6, 5.5, 4.5]]]);
+      grp.add(body); const h = haloOf(kit, [1.4, 1.3, 1.1], 5); h.position.set(0, 0.8, 2.4); grp.add(h);
+      C.push({ grp, z: i * len / cars * 1.7, x: cx + oncoming + (i % 2) * 3.4 });
+    }
+    // a smear of distant town light on the horizon
+    const far = []; let q = 5; const R = () => ((q = (q * 16807) % 2147483647) / 2147483647);
+    for (let i = 0; i < 90; i++) { const c = [[2, 1, 0.3], [1.6, 1.4, 1], [1.8, 0.3, 0.2]][i % 3]; far.push([0.5, 0.4, 0.5, cx + (R() - 0.5) * 300, ground + 1 + R() * 8, -190 - R() * 30, c]); }
+    root.add(blocks(kit, far));
+    return {
+      update: () => {
+        root.visible = st.on; if (!st.on) return;
+        M.position.z = Ey.position.z = st.z % tile - tile / 2;
+        if (lamps) { const o = st.z % pitch; P.position.z = o; for (const h of L) h.position.z = h.userData.z + o; }
+        for (const c of C) { const z = wrapZ(c.z + st.z * 2); c.grp.position.set(c.x, ground, z); }
+      },
+      dispose: () => scrap(kit),
+    };
+  });
+  return st;
+}
+// A soft round glow that always faces the camera.
+export function haloOf(kit, color = [1, 0.7, 0.3], s = 1) {
+  const { THREE } = kit;
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { uC: { value: new THREE.Color(...color) }, uS: { value: s } },
+    vertexShader: 'uniform float uS; varying vec2 vUv; void main(){ vUv = uv; vec4 mv = modelViewMatrix * vec4(0.,0.,0.,1.); mv.xy += position.xy * uS; gl_Position = projectionMatrix * mv; }',
+    fragmentShader: 'uniform vec3 uC; varying vec2 vUv; void main(){ float r = max(0.0, 1.0 - length(vUv - .5) * 2.0); gl_FragColor = vec4(uC * r * r * r, 1.0); }' }));
+  m.frustumCulled = false; m.renderOrder = 7; return m;
+}
+
+// Headlights flaring at the front of a vehicle prop.
+export function headlights(g, P, { half = 0.9, up = 0.9, fwd = 6.3, s = 4 } = {}) {
+  const L = g.light([P.x, P.y + 1, P.z], '#fff0d0', 0.6, 12);
+  const put = () => { L.p = [P.x + Math.sin(P.ry) * (fwd + 3), P.y + 1.2, P.z + Math.cos(P.ry) * (fwd + 3)]; };
+  put(); const t = g.every(put);
+  const h = g.gfx(kit => {
+    const H = [-1, 1].map(sg => ({ sg, m: kit.add(haloOf(kit, [1.4, 1.3, 1.1], s)) }));
+    return { update: () => { for (const { sg, m } of H) { const c = Math.cos(P.ry), n = Math.sin(P.ry); m.visible = !P.hidden; m.position.set(P.x + n * fwd + c * half * sg, P.y + up, P.z + c * fwd - n * half * sg); } }, dispose: () => scrap(kit) };
+  });
+  return { remove() { t.remove(); h.remove(); L.remove(); } };
+}
+
+// Speed streaks at the edges of the frame and a warm wash. st: { k, warm }
+export function rush(g, st) {
+  return g.gfx(kit => {
+    const u = veil(kit, `vec2 p = (vUv - .5) * vec2(uA, 1.0); float r = length(p), a = atan(p.y, p.x);
+      float s = fract(sin(floor(a * 60.0) * 91.7) * 437.5); float streak = step(0.82, s) * smoothstep(0.45, 1.0, r) * (0.5 + 0.5 * sin(r * 14.0 - uT * 30.0 + s * 40.0));
+      c = vec4(vec3(1.0, 0.95, 0.85) * streak * 0.35 * uK + vec3(0.5, 0.28, 0.1) * uW * smoothstep(0.2, 1.1, r), 1.0);`, { uK: { value: 0 }, uW: { value: 0 } }, { add: true });
+    return { update: () => { u.uK.value = (st.k || 0) * (kit.view.motion ?? 1); u.uW.value = st.warm || 0; }, dispose: () => scrap(kit) };
+  });
+}
+
+// Sheer net curtains breathing in the draught of an open window. list: [{ x, y, z, w, h, ry }]
+export function nets(g, list, k = 1.6) {
+  return g.gfx(kit => {
+    const { THREE } = kit;
+    list.forEach((n, i) => {
+      const m = kit.add(new THREE.Mesh(new THREE.PlaneGeometry(n.w, n.h, 16, 8), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { uT: kit.G.uTime, uP: { value: i * 2.3 }, uK: { value: k } },
+        vertexShader: `uniform float uT, uP; varying vec2 vUv; varying float vF;
+          void main(){ vUv = uv; vec3 p = position; float hang = 1.0 - uv.y; float f = sin(uv.x * 38.0 + uP); vF = f;
+            p.z += f * 0.02 + hang * hang * (0.06 + 0.07 * sin(uT * 0.9 + uP + uv.x * 3.0)) + hang * 0.02 * sin(uT * 2.1 + uv.x * 9.0);
+            gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0); }`,
+        fragmentShader: `uniform float uK; varying vec2 vUv; varying float vF;
+          void main(){ float weave = 0.5 + 0.5 * sin(vUv.x * 400.0) * sin(vUv.y * 600.0); float a = 0.3 + 0.16 * vF + 0.06 * weave + 0.25 * smoothstep(0.06, 0.0, vUv.y);
+            gl_FragColor = vec4(vec3(1.0, 0.97, 0.92) * uK * (0.8 + 0.2 * vF), a); }` })));
+      m.position.set(n.x, n.y, n.z); m.rotation.y = n.ry; m.renderOrder = 4;
+    });
+    return { dispose: () => scrap(kit) };
+  });
+}
