@@ -1,6 +1,7 @@
 // Common runtime for finale sets built with tests/the-matrix/finale/art/arch.py.
 // Node conventions: prop_<id> (extras swing/hinge/slide), show_<key> / hide_<key> follow per-beat state.
 import * as THREE from '../../../vendor/three.module.min.js';
+import { effects } from './fx.js';
 import { load, bare, bareEnv, light, lightPool, halos, fin, envMap } from './kit.js';
 
 const J = (v, d) => { if (v === undefined) return d; try { return typeof v === 'string' ? JSON.parse(v) : v; } catch { return d; } };
@@ -81,6 +82,7 @@ export async function stage(ctx, name, o = {}) {
       for (const f of fixed) if (f.l && 'intensity' in f.l) f.l.intensity = (f.base ?? f.s.intensity) * (f.s.k ?? 1);
     },
   };
+  const fx = effects(ctx); S.fx = fx;
   S.view = (x = {}) => ({
     props, noPlaceholders: true, cache: true, S,
     resume(g) { S.F = undefined; S.dirty = true; x.resume?.(g); },
@@ -96,10 +98,11 @@ export async function stage(ctx, name, o = {}) {
       for (const t of toggles) t.n.visible = !!F[t.key] !== t.inv;
       for (const ob of live) ob.userData.update(dt);
       x.update?.(dt, rdt, g, F);
+      fx.update(dt, rdt, g, F);
       if (S.dirty) { S.dirty = false; S.apply(); } else pool?.update(dt);
       env?.update();
     },
-    dispose() { x.dispose?.(); env?.dispose(); },
+    dispose() { fx.dispose(); x.dispose?.(); env?.dispose(); },
   });
   return S;
 }

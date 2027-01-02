@@ -283,7 +283,9 @@ for i in range(3):
     base.alpha_composite(piece(400 + i, ['RAZE', 'SMOG', 'KILO'][i], 512, 256), (60 * i, 0))
     for j in range(4): base.alpha_composite(tag(500 + i * 9 + j, 256, 128), ((j * 150) % 380, (j % 2) * 128))
     a = arr(base.convert('RGB')); y = np.linspace(0, 1, h)[:, None, None]
-    S.add(f'hoard{i}', img(np.clip(a * (0.55 + 0.75 * y ** 1.5), 0, 1)))
+    l = a.mean(-1, keepdims=True); a = (l + (a - l) * 0.45) * np.array([0.85, 1.0, 1.0])
+    a = a * (0.6 + 0.5 * fbm(h, (3, 8), 5, 70 + i, m=w))[..., None]
+    S.add(f'hoard{i}', img(np.clip(a * (0.3 + 1.0 * y ** 1.6), 0, 1)))
 # transit map
 im, d = canvas(256, 192, (225, 222, 210)); R = random.Random(1)
 for c in PAL[:5]:
