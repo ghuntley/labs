@@ -4,7 +4,7 @@ import { TRACKS } from './tracks.js';
 import { VOICES } from './voices.js';
 import { T } from './tuning.js';
 
-const REV = 'ec5e4a02'; // content hash written by tests/three-body-problem/stamp.mjs
+const REV = '17b700e1'; // content hash written by tests/three-body-problem/stamp.mjs
 const url = p => new URL(`../assets/${p}?v=${REV}`, import.meta.url).href;
 const hz = m => 440 * 2 ** ((m - 69) / 12);
 const SCALE = [0, 2, 4, 7, 9, 12, 14, 16];
@@ -335,6 +335,8 @@ export class Sound {
   }
   // Loudness of the current line, for lip movement. -1 when nothing is playing.
   level() { const l = this.line; if (!l?.s) return -1; return l.env[Math.floor((this.c.currentTime - l.at) * 50)] || 0; }
+  // Seconds into the recording of the current line, or -1.
+  clock(line) { const l = this.line; return l?.s && l.line === line ? this.c.currentTime - l.at : -1; }
 
   play(name, v = 1, r = 1) {
     if (!this.syn || this.prefs.muted) return;

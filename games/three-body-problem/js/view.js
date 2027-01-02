@@ -2,7 +2,8 @@
 import * as THREE from './gfx/three.js';
 import { Renderer } from './gfx/renderer.js';
 import { loadCommon, loadSurfs, TEX } from './gfx/mats.js';
-import { loadTex } from './gfx/assets.js';
+import { loadTex, loadPack } from './gfx/assets.js';
+import { feelingOf, reactionTo, spellTrack } from './acting.js';
 import { loadModels, model, MODELS } from './gfx/models.js';
 import { BOUNDS } from './gfx/modelindex.js';
 import { Actor, loadBody, loadClips, trimBodies, LIB, turn, grip, arm, setRot } from './gfx/actors.js';
@@ -17,6 +18,7 @@ import { Sheet, Tuner, Orrery, Billiards } from './gfx/scope.js';
 import { along } from './beats.js';
 import { walk } from './campaign.js';
 import { bodyOf, EMO } from './cast.js';
+import { VOICES } from './voices.js';
 import { T, FEEL } from './tuning.js';
 import { clamp, lerp, damp, dampAngle, wrap, rng } from './util.js';
 
@@ -56,8 +58,16 @@ function wield(a, w) {
   a.prop = m;
 }
 const fire = a => { if (a?.gun) a.gun.kick = 1; };
+// Mouth shapes baked for the lines of a chapter. Lines without them are mouthed from their spelling.
+const SILENT = { hz: 25, data: new Uint8Array(1) };
+async function loadLips(ch) {
+  if (!VOICES[ch]) return null;
+  try { const pk = await loadPack(`lips/${ch}.bin`); return { hz: pk.meta.hz, of: id => { const r = pk.meta.lines[id]; return r ? { hz: pk.meta.hz, data: pk.u8(r) } : null; } }; } catch { return null; }
+}
 
 export class View {
+  // The one way the game makes its view, so that a renderer which starts asynchronously can take this place.
+  static async create(canvas, level) { return new View(new Renderer(canvas, level)); }
   constructor(canvas, level) {
     this.R = canvas.cam ? canvas : new Renderer(canvas, level);
     this.opts = { shake: 1, flash: 1, motion: 1 };
@@ -76,18 +86,22 @@ export class View {
 
   async enter(scene) {
     const gen = ++this.gen, S = buildSet(scene, this.R), cast = castOf(scene, S.L);
-    await Promise.all([loadModels([...S.props.map(p => p.name), ...S.need, ...modelsOf(scene, S)]), loadSurfs(S.k.need), ...cast.map(loadBody), S.L.crowd && loadCrowd()]);
+    const lips = (this.R.q.look || 0) > 0 ? loadLips(scene.ch.id) : null;
+    await Promise.all([loadModels([...S.props.map(p => p.name), ...S.need, ...modelsOf(scene, S)]), loadSurfs(S.k.need), ...cast.map(loadBody), S.L.crowd && loadCrowd(), lips]);
     if (gen !== this.gen) return null;
     this.clear();
     await S.finish();
     trimBodies(new Set(cast), this.R.q.detail ? 16 : 10);
-    this.S = S; this.scene = scene; this.reset();
+    this.S = S; this.scene = scene; this.reset(); this.lips = await lips; this.speaker = '';
+    if (this.R.canvas?.dataset) Object.assign(this.R.canvas.dataset, { set: S.id, speaker: '' });
     this.actors = new Map(); this.root = new THREE.Group(); S.group.add(this.root);
     this.sky.attach(S);
     this.extras = S.L.extras.filter((e, i) => this.R.q.crowd >= 0.8 || i % 2 === 0 || e.layer || e.slump || e.keep).map((e, i) => {
-      const a = new Actor(e.body, { seed: i * 1.37, shadow: !!this.R.q.detail && i < 8, idle: e.clip && e.clip !== 'lie' ? e.clip : undefined, ghost: e.ghost, tint: e.tint });
+      const a = new Actor(e.body, { still: !this.R.q.detail, seed: i * 1.37, shadow: !!this.R.q.detail && i < 8, idle: e.clip && e.clip !== 'lie' ? e.clip : undefined, ghost: e.ghost, tint: e.tint });
       a.root.position.set(e.x, e.y, e.z); a.root.rotation.y = e.a; a.e = e; a.i = i;
-      if (e.clip === 'lie') { a.setPose('lie', 0); a.update(0); }
+      if (e.clip === 'lie') { if (a.face) a.face.shut = true; a.setPose('lie', 0); a.update(0); }
+      if (a.face && e.slump) a.face.shut = true;
+      if (a.face && e.raise) { a.face.mood = feelingOf('angry'); a.face.k = 0.6; }
       if (e.slump) { a.rate = 0; a.mod = P => { turn(P, 'spine', 1, 0, 0, 0.25); turn(P, 'chest', 1, 0, 0, 0.2); turn(P, 'neck', 1, 0, 0, 0.35); turn(P, 'head', 1, 0, 0, 0.3); turn(P, 'head', 0, 0, 1, 0.2); }; a.update(0); }
       if (e.chop) { wield(a, 'axe'); a.next = i * 0.7; }
       if (e.clip === 'armed') { wield(a, 'pistol'); a.gun.aim = true; }
@@ -200,6 +214,7 @@ export class View {
     // speech and attention
     const L = g.line, speaking = L && L.b.w === c.id && !L.thought;
     a.talkT = speaking ? 1 : 0; a.jaw = speaking && this.voiceLevel ? this.voiceLevel() : -1;
+    this.perform(a, L, speaking, dt);
     if (a.vio) {
       const F = a.vf, s = 0.24 + Math.sin(this.time * 2.6) * 0.12, frog = a.bowM.position.copy(F.at).addScaledVector(F.dir, -s);
       a.grasp('R', frog, F.rf, F.rp, [-1, -0.8, -0.2]); a.grasp('L', F.neck, F.lf, F.lp, [-0.3, -1, 0.3]);
@@ -238,6 +253,39 @@ export class View {
     if (a.gun) holdGun(a, dt, !a.act && (!c.pose || c.pose === 'aim' || c.pose === 'sit') && !a.pose);
     if (!a.posed) { a.posed = true; a.root.updateMatrixWorld(true); }
   }
+  // Who is speaking which line, and how far into it.
+  speaking() {
+    const L = this.g?.line; if (!L) return null;
+    const t = this.voiceClock ? this.voiceClock(L) : -1;
+    return { who: L.b.w, id: L.b.id, t: t >= 0 ? t : L.t, voiced: t >= 0, emotion: L.b.e };
+  }
+  // The face each person wears: their own line's feeling and speech, or a share of what they hear.
+  perform(a, L, speaking, dt) {
+    const c = a.c, g = this.g, F = a.face;
+    a.speech = speaking ? this.speaking() : null;
+    if (!F) return;
+    F.shut = DOWN.has(c.pose); a.far = a.root.position.distanceToSquared(this.camPos) > T.faceFarM ** 2;
+    F.track = null;
+    if (L && L.b.w === c.id) {
+      F.mood = a.felt = feelingOf(L.b.e); F.k = 1; a.feltAt = this.time;
+      if (speaking) {
+        if (a.speech.voiced) { F.track = (L.lips === undefined ? (L.lips = this.lips?.of(L.b.id) || null) : L.lips); F.t = a.speech.t; }
+        else if (L.held) F.track = SILENT;
+        else if (a.jaw < 0) { F.track = L.spelt ||= spellTrack(L.b.t, Math.min(L.dur, 30)); F.t = L.t; }
+      }
+      return;
+    }
+    const by = L && !L.thought && g.cast[L.b.w];
+    const heard = by && !by.gone && Math.hypot(by.x - c.x, by.z - c.z) < 8 && (c.me || (by.me && (!g.partner || g.partner === c)));
+    if (a.felt && this.time - a.feltAt < T.lingerS && !(heard && reactionTo(L.b.e))) { F.mood = a.felt; F.k = T.lingerFeelK; }
+    else if (heard) { F.mood = reactionTo(L.b.e); F.k = T.hearFeelK; }
+    else { F.mood = null; F.k = 0; }
+    // listeners nod along now and then
+    if (heard && L.t > 1.5 && (!c.pose || c.pose === 'sit')) {
+      a.hearT = (a.hearT ?? T.hearNodS * (0.3 + F.R())) - dt;
+      if (a.hearT < 0) { a.hearT = T.hearNodS * (0.6 + F.R()); if (!['angry', 'furious', 'shouting', 'menacing', 'disgusted'].includes(L.b.e)) a.nod(); }
+    }
+  }
   updateExtras(dt) {
     const g = this.g; this.frame = (this.frame || 0) + 1;
     for (const a of this.extras) {
@@ -269,7 +317,7 @@ export class View {
       if ((this.frame + a.i) % every === 0 || this.snap) {
         const step = Math.min(a.acc, 0.3);
         if (e.raise) { const st = STANCES[e.raise], u = Math.sin(this.time * st.rate * (0.9 + (a.i % 5) * 0.05) + a.i * 2.4) * 0.5 + 0.5; a.rate = 0; st.pose(a, u * u * (3 - 2 * u)); }
-        a.update(step); a.acc = 0;
+        a.far = d > T.faceFarM * 0.6; a.update(step); a.acc = 0;
         if (a.gun) { aimGun(a, g.p.x * 0.5, 1.3, -4); holdGun(a, step, a.speed < 1); }
       }
     }
@@ -926,6 +974,8 @@ export class View {
     for (const l of this.later) { l.t -= dt; if (l.t <= 0) l.f(); } this.later = this.later.filter(l => l.t > 0);
     this.updateForm(dt);
     for (const c of g.people) { const a = this.actor(c); if (a) this.updateActor(a, dt); }
+    const who = g.line && !g.line.thought && this.actors.has(g.line.b.w) ? g.line.b.w : '';
+    if (who !== this.speaker && R.canvas?.dataset) R.canvas.dataset.speaker = this.speaker = who;
     // camera
     const B = g.beat, free = B && !this.shot;
     this.close = false;
@@ -1020,7 +1070,7 @@ export class View {
     if (this.g.form !== 'foot' || (this.shot && !this.shot.fixed)) { for (const v of this.peerV.values()) v.root.visible = false; return; }
     for (const p of this.peers) {
       let v = this.peerV.get(p.id);
-      if (!v) { const body = bodyOf(this.scene.who, this.scene); if (!body || !LIB.bodies.has(body)) continue; v = new Actor(body, { ghost: 0.35, seed: p.id }); this.root.add(v.root); this.peerV.set(p.id, v); }
+      if (!v) { const body = bodyOf(this.scene.who, this.scene); if (!body || !LIB.bodies.has(body)) continue; v = new Actor(body, { ghost: 0.35, seed: p.id, still: true }); this.root.add(v.root); this.peerV.set(p.id, v); }
       const col = [0x60c0ff, 0x80ffa0, 0xffa060, 0xd080ff, 0xff6080, 0xffe060, 0x60ffe0, 0xffffff][p.id % 8];
       v.root.visible = Math.hypot(p.x - this.camPos.x, p.z - this.camPos.z) > 1;
       v.root.position.set(p.x, p.y, p.z); v.root.rotation.y = p.yaw; v.speed = p.speed; v.talkT = p.a === 2 ? 1 : 0;
