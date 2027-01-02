@@ -67,6 +67,7 @@ export class Devices {
     if (!this.enabled || !this.g) return;
     if (a === 'emote') return this.onEmote?.();
     this.held.set(src, { a, n: ++this.order });
+    if (!LABELS[a] && a !== 'emote') (this.taps ||= new Set()).add(a);
     if (a === 'sprint' && this.prefs.toggle) { this.latch = !this.latch; this.latch ? this.g.input.press(a) : this.g.input.release(a); return; }
     if (LABELS[a]) this.g.input.press(a);
   }
@@ -74,7 +75,7 @@ export class Devices {
   tap(a) { if (this.enabled && this.g) this.g.input.tap(a); }
   last(a) { let n = 0; for (const h of this.held.values()) if (h.a === a && h.n > n) n = h.n; return n; }
   axis(n, p) { const a = this.last(n), b = this.last(p); return a === b ? 0 : b > a ? 1 : -1; }
-  clear() { this.held.clear(); this.latch = false; this.autoRun = false; this.look = [0, 0]; this.stick = [0, 0]; this.pt = null; this.g?.input.clear(); this.resetTouch?.(); }
+  clear() { this.held.clear(); this.taps?.clear(); this.latch = false; this.autoRun = false; this.look = [0, 0]; this.stick = [0, 0]; this.pt = null; this.g?.input.clear(); this.resetTouch?.(); }
 
   poll() {
     let gp = null; try { for (const p of navigator.getGamepads?.() || []) if (p?.connected && p.mapping === 'standard') { gp = p; break; } } catch { /* blocked */ }
@@ -98,7 +99,8 @@ export class Devices {
   apply(dt) {
     const g = this.g, I = g.input; I.device = this.device; I.namer ||= a => this.label(a);
     if (g.auto) return;
-    let x = this.axis('left', 'right'), y = this.axis('down', 'up'); if (x && y) { x *= Math.SQRT2 / 2; y *= Math.SQRT2 / 2; }
+    let x = this.axis('left', 'right'), y = this.axis('down', 'up');
+    if (this.taps?.size) { const k = a => (this.taps.has(a) ? 1 : 0); x ||= k('right') - k('left'); y ||= k('up') - k('down'); this.taps.clear(); } if (x && y) { x *= Math.SQRT2 / 2; y *= Math.SQRT2 / 2; }
     const run = !!(this.stick[0] || this.stick[1]) && this.far && g.free;
     if (this.stick[0] || this.stick[1]) [x, y] = this.stick;
     if (run !== !!this.autoRun) { this.autoRun = run; run ? I.press('sprint') : I.release('sprint'); }

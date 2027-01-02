@@ -9,6 +9,7 @@ export const TUNE = {
   turnRadPerSec: 15, leanRad: 0.1,
   jumpHeightM: 1.5, jumpApexSec: 0.38, fallGravityMul: 1.7, apexHangMul: 0.55, apexBandFrac: 0.15, jumpCutFrac: 0.6, maxFallMps: 28, airJumpFrac: 0.85,
   coyoteMs: 110, jumpBufferMs: 130, ledgeCatchM: 0.5, hardLandMps: 16, idleFidgetSec: 7,
+  squeezeSec: 0.6, squeezeFrac: 0.08,
   surfaceGrip: { mud: 0.55, sand: 0.8, water: 0.7 },
 
   // fighting
