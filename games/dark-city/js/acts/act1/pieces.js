@@ -3,6 +3,7 @@ import * as THREE from '../../vendor/three.js';
 import { Builder, gearOutline, soften, arc } from './geo.js';
 import { motion, flashK, wob } from './set.js';
 import { T } from './tune.js';
+import { C, PR } from './arch.js';
 import { damp, clamp } from '../../core/util.js';
 
 const make = (c, fn, parent = c.root, o) => { const b = new Builder(c, 5); fn(b); return b.build(parent, o); };
@@ -250,4 +251,89 @@ export function halos(c, list, o = {}) {
   const mesh = new THREE.Mesh(g, mat); mesh.userData.own = mesh.userData.ownMat = true; mesh.userData.noShadow = true; mesh.renderOrder = 6; mesh.frustumCulled = false;
   (o.parent || c.root).add(mesh);
   return { mesh, set: v => { mat.uniforms.uK.value = base * v; mesh.visible = v > 0.01; } };
+}
+
+// A coin telephone on the wall.
+export function payphone(b) {
+  b.use('woodDark', { color: 0x2c1c14 }); b.box(0, 1.0, 0.015, 0.5, 0.9, 0.03); b.box(0, 1.0, 0.12, 0.5, 0.03, 0.24);
+  C.gloss(b, 0x141414); b.box(0, 1.15, 0.1, 0.24, 0.56, 0.14, { bev: 0.015 }); b.box(0, 1.15, 0.18, 0.22, 0.2, 0.06, { bev: 0.01 });
+  b.use('chrome', { color: 0xb0b4b8 }); b.turn(0, 1.5, 0.17, [[0.06, 0], [0.06, 0.015], [0.02, 0.02], [0, 0.02]], { seg: 16 }); b.box(0, 1.62, 0.175, 0.14, 0.05, 0.01);
+  for (let i = 0; i < 3; i++) b.box(-0.06 + i * 0.06, 1.71, 0.1, 0.03, 0.03, 0.05);
+  C.gloss(b, 0x141414); b.rod([-0.17, 1.38, 0.12], [-0.17, 1.58, 0.12], 0.018); b.ball(-0.17, 1.6, 0.12, 0.035); b.ball(-0.17, 1.36, 0.12, 0.035);
+  b.use('rubber'); b.tube([[-0.17, 1.33, 0.12], [-0.2, 1.1, 0.14], [-0.14, 1.08, 0.12], [-0.1, 1.2, 0.1]], 0.007, { n: 10 });
+  C.paper(b, 0x8a8070); b.box(0.05, 1.03, 0.14, 0.22, 0.06, 0.16, { yaw: 0.2 });
+}
+// A clock face with moving hands, facing +Z. Stands still while the world is frozen.
+// Draw the dial with ART.clock({ hands: false }).
+export const clockFace = (s, r, o = {}) => async c => {
+  await s.piece(b => {
+    const uv = b.pic(o.pic || 'dial'); b.disc(0, 0, 0, r, { uv, seg: 40 });
+    b.use(o.mat || ['woodDark', { color: 0x3a2618 }]); b.turn(0, 0, -0.04, [[r * 1.25, 0], [r * 1.28, 0.04], [r * 1.2, 0.09], [r * 1.1, 0.1], [r * 1.04, 0.08], [r, 0.04]], { seg: 40 });
+    b.use('brass'); b.ring(0, 0, 0.045, r * 1.03, r * 0.03, { seg: 40 });
+  })(c);
+  const hand = (len, w, z, mat, tail = 0.15) => { let g; return s.piece(b => { b.use(mat); b.extrude([[-w, -len * tail], [w, -len * tail], [w * 0.6, len * 0.8], [0, len], [-w * 0.6, len * 0.8]], 0.004, 0, 0, z); }, { shadow: false, then: q => { g = q; } })(c).then(() => g); };
+  const dark = ['rubber', {}];
+  const [hh, mm, ss] = await Promise.all([hand(r * 0.5, r * 0.045, 0.01, dark), hand(r * 0.78, r * 0.03, 0.016, dark), hand(r * 0.82, r * 0.012, 0.022, ['enamel', { color: 0xa02018 }], 0.3)]);
+  let t = o.t ?? 0;
+  const lay = () => { const sec = Math.floor(t / T.clockTickSec); ss.rotation.z = -sec / 60 * 6.2832; mm.rotation.z = -t / 3600 * 6.2832; hh.rotation.z = -t / 43200 * 6.2832; };
+  lay();
+  return { update(dt) { if (!c.game.frozen) { t += dt; lay(); } } };
+};
+
+// The folding lattice gate of a lift, drawn from x = 0 to x = w.
+export function lattice(b, w, h, o = {}) {
+  const n = Math.max(3, Math.round(w / 0.14)), step = w / n;
+  b.use(o.mat || ['brass', { color: 0x7a6034 }]);
+  for (let i = 0; i <= n; i++) b.box(i * step, 0.02, 0, i === 0 || i === n ? 0.04 : 0.018, h - 0.04, 0.025, { bev: 0 });
+  if (!b.level) return;
+  const rows = Math.round(h / 0.4), rh = (h - 0.1) / rows;
+  for (let i = 0; i < n; i++) for (let j = 0; j < rows; j++) {
+    const x = i * step, y = 0.05 + j * rh;
+    b.beam([x, y, 0], [x + step, y + rh, 0], 0.012, 0.008, { bev: 0 }); b.beam([x + step, y, 0.008], [x, y + rh, 0.008], 0.012, 0.008, { bev: 0 });
+  }
+}
+// A lift car behind an opening in the wall at z = 0, its floor at y = 0.
+export function liftCar(b, w = 1.6, h = 2.4, d = 1.6, o = {}) {
+  const wood = o.wood || ['woodDark', { color: 0x3a261a }], metal = o.metal || ['brass', { color: 0x7a6034 }];
+  b.use(['floorboards', { color: 0x3a2a1e }]); b.flat(0, 0.005, -d / 2 - 0.2, w + 0.2, d);
+  b.use(wood);
+  b.at(0, 0, -d - 0.2, 0, () => { b.face(0, h / 2, 0, w + 0.2, h); b.box(0, 0.9, 0.03, w, 0.05, 0.05); for (const q of [-0.4, 0.4]) b.frame(PR.casing(0.05, 0.02), q * w / 1.6, 1.6, 0, 0.55, 1.0); });
+  for (const q of [-1, 1]) b.at(q * (w / 2 + 0.1), 0, -d / 2 - 0.2, -q * Math.PI / 2, () => { b.face(0, h / 2, 0, d, h); b.frame(PR.casing(0.05, 0.02), 0, 1.6, 0, d * 0.6, 1.0); b.with(metal, () => b.rod([-d * 0.4, 0.95, 0.06], [d * 0.4, 0.95, 0.06], 0.02)); });
+  b.flat(0, h, -d / 2 - 0.2, w + 0.2, d, { down: true });
+  b.use(metal); b.box(w / 2 + 0.08, 1.1, -0.45, 0.03, 0.4, 0.16);
+  b.glow(o.glow || 0xffd8a0, 2.5); b.box(0, h - 0.04, -d / 2 - 0.2, 0.5, 0.04, 0.5);
+  b.use(metal); for (let i = -1; i <= 1; i++) b.box(i * 0.15, h - 0.06, -d / 2 - 0.2, 0.02, 0.02, 0.56, { bev: 0 });
+}
+// The surround and floor dial of a lift on the wall face.
+export function liftFront(b, w = 1.6, h = 2.4, o = {}) {
+  const metal = o.metal || ['brass', { color: 0x7a6034 }];
+  b.use(o.trim || ['woodDark', { color: 0x3a261a }]); b.frame(PR.deco(0.2, 0.07), 0, h / 2, 0, w, h, { open: true });
+  b.use(metal); b.box(0, h - 0.06, -0.08, w, 0.06, 0.08); b.box(0, 0, -0.1, w, 0.012, 0.2, { bev: 0 });
+  const y = h + 0.3;
+  b.extrude(arc(0, y, 0.42, 0, Math.PI, 16), 0.04); b.use(['porcelain', { color: 0xb8ae90 }]); b.extrude(arc(0, y + 0.03, 0.35, 0, Math.PI, 16), 0.01, 0, 0, 0.04);
+  b.use('rubber'); for (let i = 0; i <= 8; i++) { const a = 0.2 + i / 8 * 2.74; b.box(Math.cos(a) * 0.29, y + 0.03 + Math.sin(a) * 0.29, 0.052, 0.015, 0.06, 0.005, { rz: a - Math.PI / 2, c: true, bev: 0 }); }
+  b.box(w / 2 + 0.36, 1.15, 0.01, 0.1, 0.2, 0.02); b.use(metal); b.box(w / 2 + 0.36, 1.14, 0.008, 0.12, 0.22, 0.016); b.glow(0xffb060, 3); b.ball(w / 2 + 0.36, 1.25, 0.02, 0.02, { seg: 8 });
+}
+// Two halves of a lattice gate that fold aside as v goes to 1.
+export const liftGate = (s, w = 1.6, h = 2.4, o = {}) => async c => {
+  const G = [];
+  for (const q of [-1, 1]) await s.piece(b => lattice(b, w / 2, h - 0.06, o), { at: [q * w / 2, 0, -0.08], yaw: q > 0 ? Math.PI : 0, then: g => { G.push(g); } })(c);
+  let needle; await s.piece(b => { b.use('rubber'); b.extrude([[-0.015, 0], [0.015, 0], [0, 0.3]], 0.006); }, { at: [0, h + 0.33, 0.058], then: g => { needle = g; } })(c);
+  const rest = o.needle ?? 1.2; needle.rotation.z = o.from ?? rest;
+  return { set: v => { for (const g of G) g.scale.x = 1 - v * 0.85; if (v > 0) needle.rotation.z = rest; }, update(dt) { needle.rotation.z = damp(needle.rotation.z, rest, 0.8, dt); } };
+};
+
+// A gooseneck desk lamp; the shade hangs over +Z.
+export function deskLamp(b, o = {}) {
+  b.with(o.mat || ['enamel', { color: 0x1e2422 }], () => {
+    b.lathe(0, 0, 0, [[0.09, 0], [0.09, 0.02], [0.03, 0.04], [0.012, 0.05]], { seg: 14 });
+    b.tube([[0, 0.04, 0], [0, 0.3, -0.02], [0, 0.46, 0.06], [0, 0.44, 0.18]], 0.011, { n: 12 });
+    b.at(0, 0.36, 0.22, 0, () => b.lathe(0, 0, 0, [[0.1, 0], [0.09, 0.03], [0.05, 0.08], [0.02, 0.1], [0, 0.1]], { seg: 16 }), 0.35);
+  });
+  b.keep(() => { b.glow(o.glow || 0xffd8a0, 3); b.at(0, 0.36, 0.22, 0, () => b.disc(0, 0.005, 0, 0.095, { up: true, back: true, seg: 14 }), 0.35); });
+}
+// A banker's lamp with a green glass shade.
+export function bankLamp(b, o = {}) {
+  b.with('brass', () => { b.lathe(0, 0, 0, [[0.08, 0], [0.08, 0.015], [0.02, 0.04], [0.012, 0.3], [0, 0.31]], { seg: 12 }); b.rod([0, 0.3, 0], [0, 0.33, 0.06], 0.01); });
+  b.keep(() => { b.at(0, 0.32, 0.07, Math.PI / 2, () => { b.glow(o.glow || 0x40a060, 0.9); b.push(0, 0, 0, 0, Math.PI / 2); b.lathe(0, -0.13, 0, [[0.07, 0], [0.075, 0.02], [0.075, 0.24], [0.07, 0.26]], { seg: 10, arc: Math.PI, a0: -Math.PI / 2 }); b.pop(); }); b.glow(0xffe0a0, 3); b.box(0, 0.315, 0.07, 0.22, 0.01, 0.1); });
 }

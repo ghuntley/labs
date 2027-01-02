@@ -14,7 +14,7 @@ export function clone(o) {
 
 // ---------------------------------------------------------------- editing command lists
 const isSay = (c, g) => c === g || (c && typeof c === 'object' && c.say === g);
-const test = m => (typeof m === 'function' ? m : typeof m === 'string' ? c => isSay(c, m) : c => c && typeof c === 'object' && !Array.isArray(c) && !('cam' in m && 'say' in c) && Object.entries(m).every(([k, v]) => (v === true && k in c && typeof c[k] !== 'boolean') || JSON.stringify(c[k]) === JSON.stringify(v)));
+const test = m => (typeof m === 'function' ? m : typeof m === 'number' ? c => c === m : typeof m === 'string' ? c => isSay(c, m) : c => c && typeof c === 'object' && !Array.isArray(c) && !('cam' in m && 'say' in c) && Object.entries(m).every(([k, v]) => (v === true && k in c && typeof c[k] !== 'boolean') || JSON.stringify(c[k]) === JSON.stringify(v)));
 
 export class Edit {
   constructor(scene) { this.s = clone(scene); this.where = scene.id; }

@@ -2,7 +2,7 @@
 import { define, N, S, E, W, motion, wob, rot } from './set.js';
 import { room, PR, C, door, sconce, bottle, tumbler, framed, coat, hat, vent, crate, panels, globe } from './arch.js';
 import { ART, text, fill, vgrad, hgrad, blob, age, spiral, paper, lines } from './art.js';
-import { cones, halos } from './pieces.js';
+import { cones, halos, payphone } from './pieces.js';
 import { soften, arc, circle } from './geo.js';
 import { rng, damp } from '../../core/util.js';
 
@@ -24,8 +24,8 @@ const look = { amb: [0.035, 0.05, 0.055], gnd: [0.02, 0.024, 0.02], envI: 0.18, 
 
 export default define({ look: 'club', lookOpts: look, env: { probe: [0, 1.8, 0] }, mats: ['velvet', 'woodDark', 'brass', 'parquet', 'plaster'] }, (s, k) => {
   // ---------------------------------------------------------------- pictures
-  s.pic('sign', 1000, 220, ART.neon('Limbo Room', '#ff5a6e', { font: 'serif', style: 'italic', weight: 'bold', k: 0.66 }), 'add');
-  s.pic('drum', 256, 256, (g, w, h, r) => { paper(g, w, h, r, '#a89e88', 0.6); g.fillStyle = '#1c2a3a'; g.beginPath(); g.ellipse(w / 2, h / 2, w * 0.4, h * 0.22, -0.15, 0, 7); g.fill(); g.save(); g.translate(w / 2, h / 2); g.rotate(-0.15); text(g, 'Limbo', 0, -10, 52, { font: 'serif', style: 'italic', weight: 'bold', color: '#d8c898' }); text(g, 'FIVE', 0, 28, 22, { font: 'geo', weight: '600', color: '#d8c898' }); g.restore(); age(g, w, h, r, 1); });
+  s.pic('sign', 1000, 220, ART.neon('Limbo Room', '#ff5a6e', { font: 'script', weight: '', k: 0.8 }), 'add');
+  s.pic('drum', 256, 256, (g, w, h, r) => { paper(g, w, h, r, '#a89e88', 0.6); g.fillStyle = '#1c2a3a'; g.beginPath(); g.ellipse(w / 2, h / 2, w * 0.4, h * 0.22, -0.15, 0, 7); g.fill(); g.save(); g.translate(w / 2, h / 2); g.rotate(-0.15); text(g, 'Limbo', 0, -10, 60, { font: 'script', color: '#d8c898' }); text(g, 'FIVE', 0, 28, 22, { font: 'geo', weight: '600', color: '#d8c898' }); g.restore(); age(g, w, h, r, 1); });
   [['JAZZ', 'NIGHTLY AT ELEVEN', '#1e3448', '#cfc4a4', 1], ['SUPPER', 'DANCING TILL LATE', '#6a1a20', '#d0bca0', 3], ['TONIGHT', 'SONGS FOR THE LONELY', '#24403a', '#c8c0a8', 0], ['MAMBO', 'THE LIMBO FIVE', '#7a4a14', '#d4c4a0', 2]].forEach((a, i) => s.pic('ad' + i, 192, 288, ART.poster(...a)));
   s.pic('private', 256, 64, (g, w, h) => text(g, 'PRIVATE', w / 2, h / 2 + 2, 46, { font: 'serif', weight: 'bold', color: '#b89a58', max: 240 }), 'cut');
   s.pic('exit', 192, 72, ART.label('EXIT', { bg: '#200808', fg: '#ff5040', glow: '#ff3020', age: 0 }), 'glow');
@@ -430,16 +430,6 @@ function backBar(b, L) {
 function barStool(b, h) {
   b.use('leather', { color: 0x4a1418 }); b.lathe(0, h - 0.08, 0, [[0.17, 0], [0.19, 0.03], [0.18, 0.07], [0.12, 0.09], [0, 0.09]], { seg: 14 });
   b.use(CHROME); b.cyl(0, 0, 0, 0.025, h - 0.08, { seg: 8 }); b.lathe(0, 0, 0, [[0.2, 0], [0.18, 0.02], [0.03, 0.06]], { seg: 14 }); b.ring(0, h * 0.4, 0, 0.15, 0.01, { up: true, seg: 14, m: 4 });
-}
-// A coin telephone on the wall.
-function payphone(b) {
-  b.use(WOOD); b.box(0, 1.0, 0.015, 0.5, 0.9, 0.03); b.box(0, 1.0, 0.12, 0.5, 0.03, 0.24);
-  C.gloss(b, 0x141414); b.box(0, 1.15, 0.1, 0.24, 0.56, 0.14, { bev: 0.015 }); b.box(0, 1.15, 0.18, 0.22, 0.2, 0.06, { bev: 0.01 });
-  b.use(CHROME); b.turn(0, 1.5, 0.17, [[0.06, 0], [0.06, 0.015], [0.02, 0.02], [0, 0.02]], { seg: 16 }); b.box(0, 1.62, 0.175, 0.14, 0.05, 0.01);
-  for (let i = 0; i < 3; i++) b.box(-0.06 + i * 0.06, 1.71, 0.1, 0.03, 0.03, 0.05);
-  C.gloss(b, 0x141414); b.rod([-0.17, 1.38, 0.12], [-0.17, 1.58, 0.12], 0.018); b.ball(-0.17, 1.6, 0.12, 0.035); b.ball(-0.17, 1.36, 0.12, 0.035);
-  b.use('rubber'); b.tube([[-0.17, 1.33, 0.12], [-0.2, 1.1, 0.14], [-0.14, 1.08, 0.12], [-0.1, 1.2, 0.1]], 0.007, { n: 10 });
-  C.paper(b, 0x8a8070); b.box(0.05, 1.03, 0.14, 0.22, 0.06, 0.16, { yaw: 0.2 });
 }
 function mural(g, w, h, r) {
   vgrad(g, 0, 0, w, h, '#1a2a30', '#3a4a48', '#6a5a40');

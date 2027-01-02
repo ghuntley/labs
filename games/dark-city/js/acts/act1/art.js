@@ -6,13 +6,15 @@ import { rng } from '../../core/util.js';
 
 export const FONT = {
   deco: 'Deco, "Copperplate", Georgia, serif', geo: 'Geo, "Futura", "Century Gothic", sans-serif', type: 'Type, "Courier New", monospace',
-  serif: 'Georgia, "Times New Roman", serif', sans: '"Arial Narrow", "Helvetica Neue", Arial, sans-serif', hand: '"Bradley Hand", "Segoe Print", "Comic Sans MS", cursive',
-  script: 'italic Georgia, serif',
+  serif: 'A1serif, Georgia, "Times New Roman", serif', sans: '"Arial Narrow", "Helvetica Neue", Arial, sans-serif', hand: 'A1hand, "Bradley Hand", "Segoe Print", cursive',
+  script: 'A1script, "Brush Script MT", cursive', cond: 'A1cond, Impact, "Arial Narrow", sans-serif', scrawl: 'A1scrawl, "Bradley Hand", cursive', child: 'A1child, "Comic Sans MS", cursive', cursive: 'A1cursive, "Brush Script MT", cursive',
 };
+const OWN = ['hand', 'scrawl', 'serif', 'cond', 'script', 'child', 'cursive'];
 let fonts;
 export function loadFonts() {
   if (typeof document === 'undefined' || !document.fonts) return Promise.resolve();
-  return (fonts ||= Promise.race([Promise.allSettled(['20px Deco', '20px Geo', '600 20px Geo', '20px Type'].map(f => document.fonts.load(f))), new Promise(r => setTimeout(r, 1500))]));
+  const mine = typeof FontFace === 'undefined' ? [] : OWN.map(n => bytes(`act1/${n}.woff`).then(b => new FontFace('A1' + n, b).load()).then(f => document.fonts.add(f)));
+  return (fonts ||= Promise.race([Promise.allSettled([...mine, ...['20px Deco', '20px Geo', '600 20px Geo', '20px Type'].map(f => document.fonts.load(f))]), new Promise(r => setTimeout(r, 4000))]));
 }
 
 export function canvas(w, h) { const c = document.createElement('canvas'); c.width = Math.max(2, Math.round(w)); c.height = Math.max(2, Math.round(h)); return [c, c.getContext('2d')]; }
