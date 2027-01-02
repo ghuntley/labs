@@ -140,7 +140,7 @@ export default chapter({
 
       await scene(g, async () => {
         // Grazed.
-        cam(g, D(2.2, 1.1, 0.6), D(0.1, 0.75, -0.4), { fov: 40, aperture: 0.5 });
+        cam(g, D(2.5, 1.0, 0.5), D(0.1, 0.62, -0.3), { fov: 40, aperture: 0.5 });
         g.fx('blood_mist', { pos: D(0.15, 0.65, -0.2) }); g.sfx('impact_flesh'); g.sfx('hurt'); hurt(g, 0.7);
         neo.effect('blood', 0.3);
         await pause(g, 0.5);
@@ -156,7 +156,7 @@ export default chapter({
         face(g, jones, { d: 1.4, ang: -0.75, up: -0.3 });
         await g.say('human.1');
       }, { keepCamera: true });
-      neo.stopAnim(); lyingUp(g, neo); neo.place('duel'); neo.effect('blood', 0.3);
+      neo.stopAnim(); delete neo.data.arch; lyingUp(g, neo); neo.place('duel'); neo.effect('blood', 0.3);
       jones.place('agent_near'); jones.turn(neo, true); jones.aim = { to: D(0, 0.3, -0.5), w: 1 };
 
       // Hand over to Trinity for the finish.

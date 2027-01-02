@@ -61,3 +61,29 @@ test('the orbit plays out in the chapter and hands everything back', async () =>
   assert.ok(hidden);
   assert.deepEqual(after, { shown: true, left: 0, roll: 0, clip: 'matrix_dodge', litter: true });
 });
+
+test('the held arch matches the points the camera and rounds are fitted to', async () => {
+  const { fakeFig } = await import('../anim/harness.mjs');
+  const { Poser } = await import('../../../games/the-matrix/acts/rescue/view/pose.js');
+  const { arch, archDriver } = await import('../../../games/the-matrix/acts/rescue/view/arch.js');
+  const fig = fakeFig(POSE.height / 1.8), P = new Poser(fig);
+  const at = (n, off) => { const v = P.at(n, off); return [-v.x, v.y, v.z]; };
+  const bones = { hips: 'hips', chest: 'upperChest', head: 'head', kneeL: 'shinL', kneeR: 'shinR', footL: 'footL', footR: 'footR', handL: 'handL', handR: 'handR' };
+  for (const u of [0.1, 0.55, 1]) {
+    arch(P, u);
+    for (const b in bones) {
+      const d = len(sub(at(bones[b], b === 'head' ? [0, 0.08, 0.02] : undefined), POSE[b]));
+      assert.ok(d < (b === 'handL' ? 0.3 : 0.15), `${b} is ${d.toFixed(2)} m off at ${u}`);
+    }
+    assert.ok(at('head')[1] < at('hips')[1] - 0.05, 'the head hangs below the hips');
+    assert.ok(at('upperChest')[1] >= at('hips')[1] - 0.02, 'the back arches over');
+  }
+  // It eases in with the clip and lets go afterwards, leaving the animator's pose untouched.
+  const f2 = fakeFig(1), a = { data: { arch: { u: 0.5 } }, act: { clip: 'matrix_dodge', t: 1.2, dur: 2.4 } };
+  const f = { fig: f2, an: { update() {} } }, V = { figs: new Map([[a, f]]) }, drive = archDriver(V);
+  drive(0.03); f.an.update(0.03, a, {});
+  assert.ok(f2.bones.hips.position.y < 0.7);
+  a.act = { clip: 'knockdown', t: 0, dur: 1 };
+  for (let i = 0; i < 30; i++) { drive(0.03); f.an.update(0.03, a, {}); }
+  assert.equal(f2.bones.hips.position.y, 0.98);
+});

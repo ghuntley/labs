@@ -3,6 +3,7 @@ import { TUNE } from '../tuning.js';
 import { makeCity, daylight, TOWER } from './city.js';
 import { ROOF_ENV, ROOF_SUN } from '../looks.js';
 import { ROOF as F } from '../layout.js';
+import { archDriver } from './arch.js';
 
 // The deck sits 12 m above the tower's crown in city space.
 const OFF = [0, -TOWER.top - 12, -22];
@@ -48,12 +49,13 @@ export async function build({ R, root, q, g, V, variant }) {
   // Bounce light on Neo while the bullet-time camera circles him, strongest on his shaded side.
   const [bounce] = rig(R, root, [{ pos: [F.duel[0], 2, F.duel[2]], color: '#fff0dc', intensity: TUNE.orbitFillLight, range: 7, radius: 1, only: 'chars', bounce: 0, volumetric: 0 }]);
   bounce.set(0);
-  const sun = Math.hypot(ROOF_SUN[0], ROOF_SUN[2]);
+  const sun = Math.hypot(ROOF_SUN[0], ROOF_SUN[2]), arch = archDriver(V);
 
   return {
     cache: true, noPlaceholders: true, props,
     resume() { S.apply(); },
     update(dt, rdt, g2) {
+      arch(rdt, g2);
       const d = g2.props.get('hutdoor')?.state || 0; hinge.rotation.y = -d * 1.9;
       if (g2.cam.custom?.orbit) {
         const c = g2.cam.pos, l = g2.cam.look, dx = c[0] - l[0], dz = c[2] - l[2], d = Math.hypot(dx, dz) || 1;
