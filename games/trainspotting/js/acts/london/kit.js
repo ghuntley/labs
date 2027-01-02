@@ -91,3 +91,21 @@ export function handheld(g, pos, at, fov = 45, amp = 0.03) {
 }
 // Puts several people in place at once: place(g, { spud: ['t1', 'sit'], ... })
 export function arrange(g, map) { for (const id in map) { const [a, an] = Array.isArray(map[id]) && typeof map[id][1] === 'string' ? map[id] : [map[id], 'idle']; g.who(id).place(a, an).show(); } }
+
+// Locker 309 in the `lockers` set.
+export function locker(g, open = false) {
+  const shut = PI / 2, wide = shut - 1.9, D = g.prop('s_lockerdoor', { x: -1.9, y: 0.9, z: 0.3, ry: open ? wide : shut });
+  const swing = (to, sec = 0.7) => { const a = D.ry; return g.tween(sec, u => { D.ry = lerp(a, to, u); }, 'out'); };
+  return { D, inside: (dx = 0, dz = 0, ry = PI / 2) => ({ x: -2.15 + dx, y: 0.92, z: dz, ry }),
+    open() { g.sfx('lock'); g.after(0.2, () => g.sfx('creak', 0.5, 1.4)); return swing(wide); },
+    close() { g.after(0.35, () => { g.sfx('slam', 0.5, 1.5); g.sfx('lock'); }); return swing(shut, 0.4); } };
+}
+
+// Lorries going past the front windows of the A1 flat.
+export function rumble(g) {
+  const st = { k: 1 };
+  st.T = traffic(g, [{ x: -8.4, dir: -1, z0: -90, z1: 90, n: 4, speed: 16, y: -1.2 }, { x: -11.8, dir: -1, z0: -90, z1: 90, n: 3, speed: 18, y: -1.2 }, { x: -15.4, dir: 1, z0: -90, z1: 90, n: 3, speed: 17, y: -1.2 }], HEAVY,
+    { at: 1.5, far: 50, focus: 0, pass: P => { if (P.model === 's_lorry' && st.k) { g.sfx('engine', 0.5 * st.k, 0.7); g.sfx('rattle', 0.4 * st.k); g.shake(0.12 * st.k); } } });
+  st.big = () => { const P = g.prop('s_lorry', { x: -8.2, y: -1.2, z: 30, ry: PI }); g.tween(3.5, u => { P.z = 30 - u * 60; }, 'linear'); g.after(3.5, () => P.remove()); g.after(1.2, () => { g.sfx('engine', 1, 0.6); g.sfx('horn', 0.6); g.sfx('rattle'); g.shake(0.5); }); };
+  return st;
+}
