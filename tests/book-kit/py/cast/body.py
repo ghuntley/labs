@@ -167,6 +167,10 @@ class Body:
         m = self.mask(mask) if not isinstance(mask, np.ndarray) else np.asarray(mask, float)
         self.paints.append(dict(layer=layer, mask=m, color=color, **kw))
 
+    def set_cover(self, top=None, bottom=None, fabric=None):
+        """Colours and fabric for the fixed cover under a minor's outer garments. It cannot be removed."""
+        self.cover = {k: v for k, v in dict(top=top, bottom=bottom, fabric=fabric).items() if v is not None}
+
     # ------------------------------------------------------------ posing
     def _mats(self):
         M = np.zeros((len(self.bones), 3, 4))

@@ -1,6 +1,7 @@
 { "cast": {
   "base_m": { "preset": "base_m" },
   "base_f": { "preset": "base_f" },
+  "base_k": { "preset": "base_k" },
   "base_c": { "preset": "base_c" },
   "base_t": { "preset": "base_t" }
 } }

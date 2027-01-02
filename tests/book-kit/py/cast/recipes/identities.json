@@ -1,0 +1,6 @@
+{
+  "kofi":  { "image": "m45", "sex": "m", "age": 45, "ancestry": { "african": 1 }, "tone": 0.86, "eyes": "dark", "hairColor": "#15110f" },
+  "mei":   { "image": "f31", "sex": "f", "age": 31, "ancestry": { "east_asian": 1 }, "tone": 0.24, "eyes": "brown", "hairColor": "#17110e" },
+  "edith": { "image": "f72", "sex": "f", "age": 72, "ancestry": { "european": 1 }, "tone": 0.16, "eyes": "blue", "hairColor": "#b9b5ae" },
+  "marcus": { "image": "m52", "sex": "m", "age": 52, "ancestry": { "african": 0.7, "european": 0.3 }, "tone": 0.62, "eyes": "brown", "hairColor": "#2a2522" }
+}
