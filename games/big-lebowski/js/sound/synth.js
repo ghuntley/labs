@@ -1,5 +1,10 @@
 // Synthesised effects. `new Synth(ctx, out).play(name, time, volume, rate)` works on live and offline contexts alike.
 const hz = m => 440 * 2 ** ((m - 69) / 12);
+// Stand-ins while a recording is missing: [name, volume, rate].
+const ALIAS = { pin: ['pins', 0.5, 1.2], keys: ['ice', 0.8, 1.2], cash: ['paper', 1, 1.3], whack: ['punch', 1, 1.2], bonk: ['boing', 1, 1.6], splat: ['splash', 0.8, 1.4], gurgle: ['bubbles', 1, 0.7],
+  cough: ['gasp', 1, 0.7], sneeze: ['gasp', 1.2, 1.3], scream: ['squeal', 1, 0.5], boo: ['groan', 1, 0.8], ooh: ['cheer', 0.7, 1.1], tape: ['lock', 0.7, 1], skid: ['brake', 1, 0.9],
+  fireworks: ['boom', 0.4, 1.6], chopper: ['engine', 0.8, 0.6], lighter: ['match', 0.8, 1.4], fizz: ['sizzle', 0.7, 1.2], crinkle: ['paper', 1, 1.5], rip: ['paper', 1.6, 0.7],
+  gunshot: ['shot', 0.8, 1], munch: ['crunch', 0.3, 2], yawn: ['gasp', 0.8, 0.6] };
 
 export class Synth {
   constructor(c, out) {
@@ -38,26 +43,38 @@ export class Synth {
 
   play(name, t = this.c.currentTime, v = 1, r = 1) {
     const smp = this.samples[name];
-    if (smp) { const s = this.c.createBufferSource(), g = this.c.createGain(); s.buffer = smp; s.playbackRate.value = r; g.gain.value = v; s.connect(g).connect(this.out); g.connect(this.verb); s.start(t); return; }
+    if (smp) {
+      let i = Math.floor(this.r() * smp.takes.length); if (i === smp.last && smp.takes.length > 1) i = (i + 1) % smp.takes.length; smp.last = i;
+      const [at, len] = smp.takes[i], s = this.c.createBufferSource(), g = this.c.createGain(), w = this.c.createGain();
+      s.buffer = smp.b; s.playbackRate.value = r; g.gain.value = v; w.gain.value = 0.25 * (this.wet ?? 1);
+      s.connect(g).connect(this.out); g.connect(w).connect(this.verb); s.start(t, at, len); return;
+    }
+    const al = ALIAS[name]; if (al) return this.play(al[0], t, v * al[1], r * al[2]);
     const O = (dt, ...a) => this.tone(t + dt, ...a), N = (dt, ...a) => this.hiss(t + dt, ...a), R = () => this.r();
     switch (name) {
-      case 'ui': O(0, 520, 480, 0.05, 0.05 * v, 'triangle', { wet: 0.05 }); break;
-      case 'back': O(0, 400, 330, 0.06, 0.05 * v, 'triangle', { wet: 0.05 }); break;
+      case 'ui': O(0, 660, 640, 0.07, 0.06 * v, 'sine', { wet: 0.05 }); O(0, 1320, 1300, 0.02, 0.02 * v, 'sine', { wet: 0 }); break;
+      case 'back': O(0, 494, 440, 0.08, 0.06 * v, 'sine', { wet: 0.05 }); break;
+      case 'whistle': O(0, 1800, 2800, 0.18, 0.06 * v, 'sine', { a: 0.03 }); O(0.25, 2000, 2900, 0.3, 0.06 * v, 'sine', { a: 0.03 }); break;
+      case 'scratch': N(0, 0.12, 0.3 * v, 'bandpass', 600, 3000, { q: 4 }); N(0.13, 0.15, 0.3 * v, 'bandpass', 3000, 500, { q: 4 }); break;
+      case 'chime': this.bell(t, 84, 0.1 * v, 2); break;
+      case 'burstfire': for (let i = 0; i < 6; i++) this.play('shot', t + i * 0.09, v * 0.5); break;
+      case 'dun': [[0, 0.3], [0.4, 0.3], [0.8, 2]].forEach(([d, l], i) => [43, 50, 55, 58].forEach(m => O(d, hz(m - (i === 2 ? 1 : 0)), hz(m - (i === 2 ? 1 : 0)), l, 0.07 * v, 'sawtooth', { lp: 1200, a: 0.02, wet: 0.6 }))); break;
+      case 'tada': [[0, 67, 0.15], [0.18, 72, 1.2], [0.18, 76, 1.2], [0.18, 79, 1.2]].forEach(([d, m, l]) => O(d, hz(m), hz(m), l, 0.06 * v, 'sawtooth', { lp: 2500, a: 0.02, wet: 0.4 })); break;
       case 'page': case 'paper': N(0, 0.16, 0.09 * v, 'bandpass', 3200 * r, 1800, { a: 0.03, wet: 0.05 }); N(0.08, 0.1, 0.05 * v, 'highpass', 4000); break;
       case 'pen': for (let i = 0; i < 4; i++) N(i * 0.06, 0.05, 0.06 * v, 'bandpass', 3500 + R() * 1500, 2500, { q: 3, wet: 0 }); break;
       case 'step': N(0, 0.07, 0.09 * v, 'lowpass', 600 * r, 200, { wet: 0.08 }); O(0, 90 * r, 60, 0.05, 0.06 * v, 'sine', { wet: 0 }); break;
       case 'stepOut': N(0, 0.12, 0.06 * v, 'bandpass', 1400 * r, 700, { a: 0.02, wet: 0.03 }); N(0, 0.06, 0.06 * v, 'lowpass', 300, 150, { wet: 0 }); break;
       case 'stepWet': N(0, 0.25, 0.1 * v, 'bandpass', 900 * r, 400, { a: 0.03 }); break;
-      case 'use': this.keys(t, 76, 0.05 * v, 1.2); break;
+      case 'use': this.keys(t, 74, 0.05 * v, 0.8); break;
       case 'lore': this.keys(t, 79, 0.05 * v, 1.4); this.keys(t + 0.1, 83, 0.04 * v, 1.6); break;
       case 'take': N(0, 0.12, 0.12 * v, 'bandpass', 1200 * r, 600, { a: 0.02 }); O(0.02, 300, 220, 0.08, 0.06 * v); break;
       case 'nothing': O(0, 180, 160, 0.06, 0.03 * v, 'sine', { wet: 0 }); break;
-      case 'goal': this.keys(t, 64, 0.06 * v, 2); this.keys(t + 0.14, 71, 0.05 * v, 2.4); break;
-      case 'good': this.keys(t, 67, 0.06 * v); this.keys(t + 0.09, 74, 0.06 * v); break;
+      case 'goal': this.keys(t, 67, 0.06 * v, 1.6); this.keys(t + 0.14, 74, 0.05 * v, 2); break;
+      case 'good': this.keys(t, 71, 0.06 * v, 1.2); this.keys(t + 0.09, 79, 0.06 * v, 1.4); break;
       case 'mid': this.keys(t, 64, 0.05 * v, 1.2); break;
       case 'bad': O(0, 130, 110, 0.5, 0.12 * v, 'triangle', { lp: 500 }); O(0, 138, 116, 0.5, 0.08 * v, 'triangle', { lp: 500 }); break;
-      case 'hit': this.keys(t, 64 + [0, 2, 4, 7, 9, 12, 14, 16][Math.round(r) % 8], 0.07 * v, 1); break;
-      case 'perfect': this.play('hit', t, v, r); this.bell(t + 0.04, 88, 0.04 * v, 1); break;
+      case 'hit': this.keys(t, 67 + [0, 2, 4, 7, 9, 12, 9, 7][Math.abs(Math.round(r)) % 8], 0.07 * v, 0.8); break;
+      case 'perfect': this.play('hit', t, v, r); this.bell(t + 0.04, 91, 0.035 * v, 0.9); this.keys(t + 0.08, 86, 0.04 * v, 0.8); break;
       case 'miss': O(0, 120, 95, 0.18, 0.12 * v, 'triangle'); break;
       case 'push': N(0, 0.12, 0.1 * v, 'lowpass', 500 * r, 250, { a: 0.02 }); break;
       case 'tick': O(0, 1800 * r, 1500, 0.03, 0.08 * v, 'triangle', { wet: 0.1 }); N(0, 0.02, 0.1 * v, 'highpass', 3000); break;
@@ -98,17 +115,16 @@ export class Synth {
       case 'sting': [40, 41, 47, 52].forEach(m => O(0, hz(m), hz(m), 2.5, 0.08 * v, 'sawtooth', { lp: 700, a: 0.02, wet: 0.7 })); O(0, 70, 30, 1.5, 0.6 * v); break;
       case 'memory': [64, 71, 76, 79, 83].forEach((m, i) => this.bell(t + i * 0.12, m, 0.05 * v, 2.5)); N(0, 1.5, 0.08 * v, 'bandpass', 500, 3000, { a: 0.8, wet: 0.8 }); break;
       case 'gasp': N(0, 0.3, 0.25 * v, 'bandpass', 900, 1800, { a: 0.08, q: 2 }); break;
-      case 'cry': case 'whoop': case 'baby': this.play('sting', t, v * 0.4); break;
-      case 'notice': O(0, 330, 392, 0.25, 0.07 * v, 'triangle'); break;
+            case 'notice': O(0, 330, 392, 0.25, 0.07 * v, 'triangle'); break;
       case 'spotted': [52, 58, 64].forEach(m => O(0, hz(m), hz(m), 0.8, 0.1 * v, 'sawtooth', { lp: 1500, wet: 0.5 })); O(0, 90, 40, 0.5, 0.5 * v); break;
       case 'lost': O(0, 392, 294, 0.4, 0.05 * v, 'triangle'); break;
       case 'lure': N(0, 0.2, 0.08 * v, 'bandpass', 600, 1500, { a: 0.08 }); this.play('clank', t + 0.4, 0.6 * v, 1.4); break;
       case 'deny': O(0, 150, 130, 0.1, 0.08 * v, 'triangle'); break;
-      case 'warn': for (let i = 0; i < 3; i++) O(i * 0.35, 220, 220, 0.25, 0.12 * v, 'sawtooth', { lp: 900, a: 0.03 }); break;
+      case 'warn': for (let i = 0; i < 2; i++) O(i * 0.16, 330, 392, 0.12, 0.1 * v, 'triangle', { a: 0.01 }); break;
       case 'clear': this.keys(t, 62, 0.05 * v); this.keys(t + 0.12, 69, 0.05 * v); break;
-      case 'aid': [64, 71, 76].forEach((m, i) => this.bell(t + i * 0.1, m, 0.07 * v, 1.5)); break;
-      case 'done': [52, 59, 64, 67, 71].forEach((m, i) => { this.keys(t + i * 0.16, m + 12, 0.07 * v, 3); O(i * 0.1, hz(m), hz(m), 2.5, 0.025 * v, 'sawtooth', { lp: 900, a: 0.6, wet: 0.7 }); }); break;
-      case 'fail': [59, 55, 52].forEach((m, i) => this.keys(t + i * 0.3, m, 0.09 * v, 2)); O(0, 80, 35, 1.2, 0.3 * v); break;
+      case 'aid': [67, 71, 74].forEach((m, i) => this.bell(t + i * 0.1, m, 0.07 * v, 1.5)); break;
+      case 'done': [55, 59, 62, 66, 69].forEach((m, i) => { this.keys(t + i * 0.16, m + 12, 0.07 * v, 3); O(i * 0.1, hz(m), hz(m), 2.5, 0.025 * v, 'sawtooth', { lp: 900, a: 0.6, wet: 0.7 }); }); break;
+      case 'fail': [62, 61, 60, 59].forEach((m, i) => O(i * 0.28, hz(m - 12), hz(m - 12) * (i === 3 ? 0.94 : 0.99), i === 3 ? 0.9 : 0.25, 0.09 * v, 'sawtooth', { lp: 800, a: 0.03 })); break;
       case 'find': this.keys(t, 79, 0.05 * v, 1.2); this.keys(t + 0.1, 83, 0.04 * v, 1.4); break;
       case 'jab': O(0, 200, 120, 0.15, 0.1 * v, 'triangle'); break;
       case 'whoosh': N(0, 0.25, 0.15 * v, 'bandpass', 500, 1800, { a: 0.08 }); break;
@@ -155,6 +171,7 @@ export class Synth {
       case 'creak': O(0, 300, 420, 0.5, 0.03 * v, 'sawtooth', { lp: 900, a: 0.1 }); break;
       case 'hammer': this.knock(t, v * 1.5); this.play('clank', t, v * 0.3, 2); break;
       case 'count': O(0, 1200, 1200, 0.02, 0.025 * v, 'sine', { wet: 0 }); break;
+      default: N(0, 0.08, 0.08 * v, 'bandpass', 1200 * r, 800, { wet: 0.1 }); return false;
     }
   }
 }

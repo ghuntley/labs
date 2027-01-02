@@ -4,6 +4,7 @@
 import { T } from './tuning.js';
 import { clamp, damp, wrap, dist2 } from './world.js';
 import { Car, grade } from './sim.js';
+import { TEMPO } from './cues.js';
 
 const call = (f, ...a) => { if (f) { const r = f(...a); if (r && typeof r.next === 'function') a[0].spawn(r); } };
 const base = (kind, o, mode, act) => ({ kind, o, mode, goal: o.goal || '', hint: o.hint || '', cam: o.cam, buttons: o.buttons || (act ? { act } : {}), hits: 0, misses: 0, perfect: 0 });
@@ -52,13 +53,21 @@ export function timing(o = {}) {
 
 // Notes arrive in time with a beat. o: { bpm, beats: [beat numbers] or [[beat, lane]], n, lanes: 1..4, verb, onHit(g, i, q, lane), onMiss }
 // With one lane press act; with more use directions (left, down, up, right) or act for any.
+// Without `bpm` it follows the playing track's TEMPO; either way notes land on the music's beat when the tempi agree.
 export function rhythm(o = {}) {
   const lanes = o.lanes || 1, spb = 60 / (o.bpm || 100), G = base('rhythm', o, lanes > 1 ? 'move' : 'tap', o.verb || 'Hit');
   const src = o.beats || Array.from({ length: o.n || 8 }, (_, i) => [i * (o.every || 2), i % lanes]);
   const DIRS = lanes === 2 ? ['left', 'right'] : lanes === 3 ? ['left', 'up', 'right'] : ['left', 'down', 'up', 'right'];
   return Object.assign(G, {
     skip: skipped(src.length), notes: src.map((b, i) => { const [beat, lane = 0] = [].concat(b); return { t: T.rhythmLeadSec + 0.6 + beat * spb, lane, i, done: 0 }; }),
-    start(g) { G.len = G.notes[G.notes.length - 1].t + 0.6; },
+    start(g) {
+      const bpm = TEMPO[g.music], at = g.h?.beat?.();
+      if (bpm && (!o.bpm || o.bpm === bpm)) {
+        const b = 60 / bpm, lead = T.rhythmLeadSec + 0.6, shift = at == null ? 0 : (b - ((at + lead) % b)) % b;
+        G.notes.forEach((nt, i) => { nt.t = lead + shift + [].concat(src[i])[0] * b; });
+      }
+      G.len = G.notes[G.notes.length - 1].t + 0.6;
+    },
     update(dt, inp, g) {
       const now = G.t, win = T.beatWindowMs * 1.3 / 1000 * g.window;
       let lane = -1;
@@ -211,7 +220,7 @@ export function mix(o = {}) {
     update(dt, inp, g) {
       const [name, want, col] = parts[G.i];
       if (G.lock) { if (!inp.held) G.lock = false; }
-      else if (inp.held) { if (!G.on) g.sfx('pour', 0.7); G.on = true; G.v += dt * 0.28 / g.ease; g.loop('pour', 0.6); }
+      else if (inp.held) { G.on = true; G.v += dt * 0.28 / g.ease; g.loop('pour', 0.6); }
       if (G.on && (!inp.held || G.v > want + 0.2 || G.total + G.v >= 1)) {
         G.on = false; G.lock = true; g.loop('pour', 0);
         const err = Math.abs(G.v - want);

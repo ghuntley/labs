@@ -33,7 +33,7 @@ export const TEMPO = { psych: 112, swagger: 104, techno: 120, lounge: 100, recit
 export const AMBIENCE = ['room', 'hall', 'alley', 'bar', 'diner', 'store', 'city', 'suburb', 'night', 'wind', 'desert', 'sea', 'pool', 'fire', 'car', 'freeway', 'party', 'drone', 'void', 'none', 'office', 'theater', 'gallery', 'bath', 'street', 'crowd', 'club', 'underwater'];
 export const LOOPS = ['engine', 'roll', 'pour', 'wind', 'scrub', 'motor', 'breath', 'projector', 'siren', 'crowd', 'static', 'hum', 'fire', 'waves', 'rain', 'whale', 'compressor', 'chopper', 'traffic', 'fan', 'bubbles', 'murmur', 'bike'];
 export const SFX = ['ui', 'back', 'tick', 'deny', 'use', 'find', 'take', 'goal', 'hit', 'perfect', 'miss', 'good', 'bad', 'done', 'fail', 'warn', 'jab', 'aid', 'count', 'whoosh', 'scrub', 'step',
-  'bowlrelease', 'pins', 'strike', 'gutter', 'ballreturn', 'sweep', 'buzzer',
+  'bowlrelease', 'pin', 'pins', 'strike', 'gutter', 'ballreturn', 'sweep', 'buzzer',
   'knock', 'door', 'slam', 'doorbell', 'phone', 'cellphone', 'beeper', 'beep', 'hangup', 'dial', 'switch', 'click', 'register', 'typewriter', 'camera',
   'paper', 'pen', 'zipper', 'cloth', 'glass', 'clink', 'ice', 'pour', 'gulp', 'sip', 'cork', 'can',
   'thud', 'punch', 'slap', 'bump', 'crash', 'smash', 'crunch', 'clank', 'clang', 'boom', 'splash', 'splashbig', 'flush', 'bubbles', 'drip', 'sizzle', 'match', 'snip',

@@ -4,7 +4,7 @@ import { Director } from './core/director.js';
 import { pilot } from './core/pilot.js';
 import { clamp, wrap } from './core/world.js';
 import { CHAPTERS, ACTS, chapterIndex } from './core/chapters.js';
-import { loadChapter, loadLayout, prepare } from './core/load.js';
+import { loadChapter, loadLayout, prepare, override } from './core/load.js';
 import { blank, validSave, isDone, countDone, where, mark, record, recordLeague, describe } from './core/save.js';
 import { MODE, NET, ACT, EV, encode, decode, sceneKey, buddyName } from './core/net.js';
 import { Input, ACTIONS, DEFAULT_KEYS, keyName } from './app/input.js';
@@ -69,7 +69,7 @@ function syncInput() {
   if (m !== input.mode) { input.mode = m; input.clear(); }
   document.body.classList.toggle('touch', t); hud.data('ctl', m);
   const on = t && screen === 'play' && ['walk', 'move', 'tap', 'hold', 'drive', 'drag'].includes(m);
-  hud.vis('touch', on); hud.cls('hud', 'ctl', on); if (!on) return;
+  hud.vis('touch', on); hud.cls('hud', 'ctl', on); hud.cls('hud', 'nostick', on && !['walk', 'move', 'drive'].includes(m)); if (!on) return;
   $('touch').dataset.mode = m; hud.vis('stickzone', ['walk', 'move', 'drive'].includes(m));
   const L = m === 'walk' ? { act: g.focus ? 'Use' : '' } : g.hud.buttons || (m === 'tap' || m === 'hold' ? { act: 'Go' } : {});
   for (const b of $('pads').children) { const l = L[b.dataset.act]; b.hidden = !l; if (l && b.firstChild.textContent !== l) b.firstChild.textContent = l; }
@@ -144,7 +144,7 @@ function openSelect() {
 const hooks = id => ({
   dur: QUICK ? undefined : l => voices.dur(l),
   busy: s => voices.busy(s),
-  beat: () => sound.musicTime?.() ?? null,
+  beat: () => (game && sound.cur?.n === game.music ? sound.musicTime() : null),
   on: (e, x) => { if (id === runId && game) handle(game, e, x); },
 });
 
@@ -153,6 +153,7 @@ async function enter(id, getCh, si, o = {}) {
     const ch = await getCh(); if (id !== runId) return;
     si = clamp(si, 0, ch.scenes.length - 1);
     const sc = ch.scenes[si];
+    if (!QUICK) sound.warm(sc.music);
     await build(async () => {
       if (id !== runId) return;
       if (perf.down && prefs.quality === 'auto') { autoQ = perf.down; perf.down = null; makeView(autoQ); applyPrefs(); await view.init(); }
@@ -171,7 +172,7 @@ async function enter(id, getCh, si, o = {}) {
         if (o.resumed) hud.banner(`${ch.n}. ${ch.title}`, sc.title, 'Picking up where you left off', 3);
         else if (!sc.quiet) hud.banner(si === 0 ? `Chapter ${ch.n}` : ch.title, si === 0 ? ch.title : sc.title, si === 0 && sc.title !== ch.title ? sc.title : '', QUICK ? 0.5 : 3.4);
         autosave();
-        const nx = ch.scenes[si + 1]; if (nx && !QUICK) setTimeout(() => { if (game === g) S.preload(nx).catch(() => {}); }, 6000);
+        const nx = ch.scenes[si + 1]; if (nx && !QUICK) setTimeout(() => { if (game === g) { S.preload(nx).catch(() => {}); sound.warm(nx.music); } }, 6000);
       }
       sound.score(g.music); attach();
       for (const [e, x] of pending) if (e === 'line' || e === 'ahead' || e === 'game' || e === 'cueLine' || e === 'banner' || e === 'cue' || e === 'toast') handle(g, e, x);
@@ -229,7 +230,7 @@ function onward() {
 function ending() {
   drop(); progress.menu(); const d = progress.data;
   $('estats').replaceChildren(...[['Chapters played', `${countDone(d)} / ${CHAPTERS.length}`], ['Total score', fmt(d.total)], ['Best chapter', fmt(d.best)], ['Things found', fmt(d.found)]].flatMap(([k, v]) => [el('dt', '', k), el('dd', '', v)]));
-  show('ending'); sound.score('mellow'); focus('eleague'); startDemo();
+  show('ending'); sound.score('credits'); focus('eleague'); startDemo();
 }
 function pause() {
   if (screen !== 'play' || !game) return;
@@ -342,7 +343,7 @@ function adapt(raw) {
   else if (fps > high && d < 1 && ++perf.good > 3) { d = Math.min(1, d + 0.05); perf.good = 0; perf.slow = 0; }
   if (d !== (view.dynScale || 1)) { view.dynScale = d; view.resize(); }
 }
-function stamp(g) { hud.data('ch', g.ch.i); hud.data('scene', g.si); hud.data('mark', g.markAt); hud.data('score', g.score); hud.data('mellow', g.mellow.toFixed(2)); hud.data('voiced', voices.played); hud.data('game', g.game?.kind || ''); hud.data('mode', g.mode); }
+function stamp(g) { hud.data('chap', g.ch.i); hud.data('scene', g.si); hud.data('mark', g.markAt); hud.data('score', g.score); hud.data('mellow', g.mellow.toFixed(2)); hud.data('voiced', voices.played); hud.data('game', g.game?.kind || ''); hud.data('mode', g.mode); }
 function draw(dt) { view.render(dt); if (!view.post) $('veil').style.opacity = view.grade.fade.toFixed(2); }
 
 function frame(now) {
@@ -513,6 +514,6 @@ async function boot() {
   const watch = new MutationObserver(() => { if (document.querySelector('.labs-offline')) { offline(); watch.disconnect(); } });
   watch.observe($('host').parentNode, { childList: true });
   if (!progress.mount) offline(); else setTimeout(offline, 8000);
-  if (params.has('debug') || AUTO) window.BL = { get game() { return game; }, get screen() { return screen; }, get progress() { return progress.data; }, get view() { return view; }, get stage() { return stage; }, hud, input, link, net, prefs, sound, voices, launch, launchLeague, autosave, carryOn, again, T, CHAPTERS, pilot };
+  if (params.has('debug') || AUTO) window.BL = { get game() { return game; }, get screen() { return screen; }, get demo() { return demo; }, get progress() { return progress.data; }, get view() { return view; }, get stage() { return stage; }, hud, input, link, net, prefs, sound, voices, launch, launchLeague, override, loadChapter, autosave, carryOn, again, T, CHAPTERS, pilot };
 }
 boot();
