@@ -18,6 +18,7 @@
 // }
 import * as THREE from '../../../vendor/three.module.min.js';
 import { random, hash } from '../../../engine/math.js';
+import { loadModel } from './models.js';
 
 const shows = (e, v) => (!e.only || e.only.includes(v || 'base')) && !(e.not && e.not.includes(v || 'base'));
 
@@ -32,7 +33,7 @@ export async function build(ctx, extra = {}) {
   K.look = L;
 
   const models = (L.glb || []).map(e => (typeof e === 'string' ? { path: e } : e)).filter(e => shows(e, variant));
-  const loaded = await Promise.all(models.map(e => R.model(e.path).catch(err => { console.warn('model', e.path, err); return null; })));
+  const loaded = await Promise.all(models.map(e => loadModel(R, e.path).catch(err => { console.warn('model', e.path, err); return null; })));
   loaded.forEach((m, i) => { if (!m) return; const e = models[i]; if (e.at) m.position.fromArray(pos3(world, e.at)); if (e.yaw) m.rotation.y = e.yaw; if (e.scale) m.scale.setScalar(e.scale); K.adopt(m); });
   for (const e of L.inst || []) if (shows(e, variant)) await K.instance(e);
   await Promise.all((L.props || []).filter(e => shows(e, variant)).map(async e => { const m = await V.model(e.model, { size: e.size || [1, 1, 1], data: e.data || {}, ...e }); if (!m) return; m.position.fromArray(pos3(world, e.at)); m.rotation.y = e.yaw || 0; root.add(m); if (m.userData.update) K.tick(dt => m.userData.update(dt, e)); }));
@@ -108,7 +109,7 @@ export function kit(ctx) {
       return w;
     },
     async instance(e) {
-      const src = await R.model(e.glb).catch(() => null); if (!src) return;
+      const src = await loadModel(R, e.glb).catch(() => null); if (!src) return;
       const node = e.node ? src.getObjectByName(e.node) : src; if (!node) return;
       src.updateMatrixWorld(true);
       const inv = new THREE.Matrix4().copy(node.matrixWorld).invert();
@@ -133,6 +134,7 @@ export function kit(ctx) {
         else if (e.area) { const x = r.range(e.area[0], e.area[2]), z = r.range(e.area[1], e.area[3]); C.set(i, [x, e.y ?? groundY(world, x, z), z], e.face ? Math.atan2(e.face[0] - x, e.face[1] - z) : e.yaw ?? r() * 6.28); }
       }
       if (C.object && !C.object.parent) root.add(C.object);
+      if (C.object?.isInstancedMesh) { C.object.computeBoundingSphere(); C.object.frustumCulled = false; }
       C.mood?.(e.mood || 'idle'); C.home = e.mood || 'idle';
       crowds[e.id || 'crowd' + Object.keys(crowds).length] = C;
       K.tick(dt => C.update?.(dt));

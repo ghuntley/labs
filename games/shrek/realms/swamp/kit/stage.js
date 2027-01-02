@@ -57,15 +57,18 @@ export function face(a, b, now = true) { a.turn(b, now); b.turn(a, now); }
 export function unface(...list) { for (const a of list.flat()) if (a) { a.turn(null); a.look(null); } }
 // Put b in front of a, facing each other.
 export function meet(g, a, b, gap = 2.4) { const p = rel(g, a, 0, gap, 'back'); b.place(p); face(a, b); return b; }
-export function sit(a, at, seat = 0.5, clip = 'sit') { a.place(at); a.data.seat = seat; a.pose(clip); return a; }
-export function lie(a, at, seat = 0, clip = 'lie') { a.place(at); a.data.seat = seat; a.pose(clip); if (clip === 'sleep') a.emote('sleep'); return a; }
-export function stand(a, at) { a.halt(); a.pose(null); delete a.data.seat; if (a.face === 'sleep') a.emote('neutral'); if (at) a.place(at); return a; }
+// Seated and lying actors are pinned so furniture colliders cannot lift them.
+function pin(a, at, seat, clip) { a.halt(); a.turn(null); if (a.mode === 'walk') a.data.pinned = true; a.mode = 'fixed'; if (at != null) a.place(at); a.data.seat = seat; a.pose(clip); return a; }
+export function sit(a, at, seat = 0.5, clip = 'sit') { return pin(a, at, seat, clip); }
+export function lie(a, at, seat = 0, clip = 'lie') { pin(a, at, seat, clip); if (clip === 'sleep') a.emote('sleep'); return a; }
+export function stand(a, at) { a.halt(); a.pose(null); delete a.data.seat; if (a.data.pinned) { delete a.data.pinned; a.mode = 'walk'; } if (a.face === 'sleep') a.emote('neutral'); if (at) a.place(at); return a; }
 export function fixed(g, who, at, o = {}) { return g.add(who, at, { mode: 'fixed', ...o }); }
 export function pal(g, who, o = {}) { const a = g.actor(o.id || who.split(':')[0]) || g.add(who, o.at || rel(g, g.player, o.side ?? 1.8, -1)); a.follow(g.player, { gap: o.gap ?? 1.4, side: o.side ?? 1.8 }); return a; }
 // Walk with a time cap so a blocked path never stalls a scene.
 export async function go(g, a, t, o = {}) {
-  const max = o.max ?? 8; let done = false;
-  (o.run ? a.run(t, o) : a.walk(t, o)).then(() => { done = true; });
+  const max = o.max ?? 8; let done = false; const { max: _, snap, ...w } = o;
+  a.turn(null);
+  (o.run ? a.run(t, w) : a.walk(t, w)).then(() => { done = true; });
   await g.until(() => done, g.quick ? 0.5 : max);
   if (!done) { a.stop(); if (o.snap !== false) a.place(Array.isArray(t) && typeof t[0] !== 'number' ? t.at(-1) : t); }
   return a;
@@ -91,8 +94,10 @@ export function idle(g, list, clips = ['look_around', 'scratch', 'shrug', 'nod',
 // Carry someone over the shoulder or in the arms.
 export function shoulder(carrier, who, o = {}) {
   const h = carrier.h;
-  who.attach(carrier, { at: o.at || [0.32 * h / 2.2, h * 0.72, -0.1], pose: o.pose || 'carried', yaw: o.yaw ?? Math.PI });
-  carrier.pose(o.hold || 'carry'); return who;
+  who.halt(); who.turn(null);
+  if (who.info.rig === 'biped' && !o.at) { who.attach(carrier, { at: [0.14 * h, h * 0.78, 0], socket: 'shoulder', ...(o.pose ? { pose: o.pose } : {}), yaw: o.yaw ?? 0 }); carrier.pose(o.hold || 'carry_shoulder'); }
+  else { who.attach(carrier, { at: o.at || [0.3 * h, h * 0.38, 0.05], pose: o.pose || 'carried', yaw: o.yaw ?? 0 }); carrier.pose(o.hold || 'carry'); }
+  return who;
 }
 export function drop(g, carrier, who, at) { who.attach(null); who.mode = 'walk'; who.pose(null); carrier.pose(null); who.place(at || rel(g, carrier, 1.3, 0.3)); return who; }
 export function mount(rider, beast, o = {}) { return rider.attach(beast, { pose: 'ride', socket: o.socket || 'seat', ...o }); }
@@ -112,7 +117,11 @@ export function ids(g, spec) {
 export function talk(g, spec, o = {}) {
   let list = ids(g, spec);
   if (o.on) list = list.flatMap(id => (typeof id !== 'string' ? [id] : [o.on[id], id, o.on[id + '+']].filter(Boolean)));
-  if (o.turn !== false && (o.cam ?? g.cine)) for (const id of list) if (typeof id === 'string') { const l = g.lines[id]; const a = l && g.speaker(l); if (a && a.stance === 'idle' && a.mode === 'walk' && l.to && g.actor(l.to) && o.turn) a.turn(g.actor(l.to)); }
+  if (o.turn) {
+    // turn only those standing free; g.talk's own turn would twist seated actors
+    list = list.flatMap(id => (typeof id !== 'string' ? [id] : [() => { const l = g.lines[id], a = l && g.speaker(l), b = l?.to && g.actor(l.to); if (a && b && a !== b) for (const [x, y] of [[a, b], [b, a]]) if (x.mode === 'walk' && !x.goal && !x.act?.hold) x.turn(y); }, id]));
+    return g.talk(list, { ...o, turn: false });
+  }
   return g.talk(list, o);
 }
 // Background conversation. Returns { done(), stop() }.
@@ -192,7 +201,7 @@ export function gag(g, at, label, what, o = {}) {
 }
 // Choice among voiced replies: choose(g, ask, [['label', 'line.1', 'reply'], ...])
 export function choose(g, ask, opts, o = {}) {
-  return g.choose(opts.map(([text, line, then, value], i) => ({ text, line: line || undefined, value: value ?? i, then: then ? (typeof then === 'function' ? then : () => talk(g, then, o.talk || {})) : undefined })), o);
+  return g.choose(opts.map(([text, line, then, value], i) => ({ text, line: line || undefined, value: value ?? i, then: then ? (typeof then === 'function' ? then : () => talk(g, then, o.talk || {})) : undefined })), { ask, ...o });
 }
 // Try options until the right one; wrong ones are used up. opts: [[label, line, reply, right]]
 export async function persuade(g, ask, opts, o = {}) {
@@ -212,12 +221,12 @@ export const hold = (g, label, o = {}) => g.prompt({ kind: 'hold', label, ...o }
 export const timing = (g, label, o = {}) => g.prompt({ kind: 'timing', label, ...o });
 // A prompt staged from a fixed camera, returning to the follow camera after.
 export async function staged(g, cam, fn) {
-  const keep = { ...g.cam.opts }, was = g.control;
-  g.control = 'none';
+  const keep = { ...g.cam.opts }, was = g.control, yaw = g.cam.yaw;
+  g.control = 'none'; if (g.player) g.player.speed = 0;
   if (cam) typeof cam === 'function' ? cam(g) : g.cam.shot({ blend: 0.5, ...cam });
   const r = await fn(g);
   if (g.control === 'none') g.control = was === 'none' ? 'walk' : was;
-  if (cam && !g.cine) g.cam.follow({ ...keep, blend: FEEL.camBlendSec });
+  if (cam && !g.cine) g.cam.follow({ ...keep, yaw: keep.yaw ?? yaw, blend: FEEL.camBlendSec });
   return r;
 }
 
@@ -329,3 +338,30 @@ export function carryProp(g, p, a, at = [0, 1.2, 0.6]) { return g.every(() => { 
 export function when(g, at, r, fn) { const stop = g.every(() => { if (g.player && g.near(at, r)) { stop(); g.also(fn); } }); return stop; }
 // Remember a small choice across chapters.
 export const remember = (g, k, v) => { g.memory[k] = v; return v; };
+
+// A camera shot given relative to a place: shot(g, at, [dx,dy,dz], [lx,ly,lz]).
+export const shot = (g, at, from, look = [0, 1.2, 0], o = {}) => { const p = g.pos(at), f = [p[0] + from[0], p[1] + from[1], p[2] + from[2]], l = [p[0] + look[0], p[1] + look[1], p[2] + look[2]]; return g.cam.shot({ from: f, at: l, fov: 42, blur: 0.3, ...(o.push ? { to: { from: mix3(f, l, o.push) }, dur: o.dur || 4 } : {}), ...o }); };
+// Walk the hero to a spot and lock in for a staged activity.
+export async function stepTo(g, at, o = {}) { const p = g.player; if (p.distTo(at) > 0.3) await go(g, p, at, { max: o.max ?? 3, ...o }); const s = g.spot(at); if (s.yaw !== undefined) p.turn(s.yaw); if (o.face) p.turn(g.pos(o.face)); }
+// Make the hero perform a looping pose during an activity.
+export async function doing(g, pose, fn) { const p = g.player, was = p.stance; p.pose(pose); const r = await fn(g); p.stance = was; return r; }
+// Let the player trigger something with the signature roar or the use button.
+export function roarAt(g, at, label, o = {}) {
+  let hit = false; const r = o.r ?? 5;
+  const off = g.on('roar', () => { if (at == null || g.near(at, r + 2)) hit = true; });
+  g.hint(o.hint || '{roar} to roar', 5);
+  return g.race(g.use(at, label, { r, ...o }), g.until(() => hit)).then(() => { off(); for (const j of [...g.jobs]) if (j.kind === 'use') g.endJob(j, true); });
+}
+// Drive an actor along a path by progress 0..1 (for creep, balance and similar toys).
+export function track(g, a, path, o = {}) {
+  const P3 = path.map(p => g.pos(p)), L = pathLength(P3), mode = a.mode; let last = 0; a.stop(); a.turn(null); a.mode = 'fixed';
+  const f = (u, dt = 1 / 60, side = 0) => {
+    const d = clamp(u) * L, q = alongPath(P3, d), p = offset(q.pos, q.yaw, side, 0, 0);
+    p[1] = (o.flat ? p[1] : ground(g, p[0], p[2], q.pos[1])[1]) + (o.up || 0);
+    a.speed = Math.abs(d - last) / Math.max(dt, 1e-3); last = d; a.pos = p; if (o.turn !== false) a.yaw = q.yaw + (o.yaw || 0);
+  };
+  f.end = () => { a.speed = 0; a.mode = mode; };
+  f(0); return f;
+}
+// Opening title for a chapter.
+export function open(g, music) { const c = chapterInfo(g.chapter.id); if (music) g.music(music); if (c && !g.quick) g.title(c.title, `Chapter ${CHAPTERS.indexOf(c) + 1}`, 3.5); }

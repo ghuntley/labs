@@ -1,11 +1,120 @@
-// PLACEHOLDER
 import lines from './lines/stars.js';
-export default {
-  id: 'stars', lines, sets: ['meadow'], cast: ['shrek'],
-  scenes: [{ id: 'start', title: "Stories in the Stars", film: [2660,2960], set: 'meadow', async play(g) {
-    g.hero('shrek', 'start');
-    { const l = lines['advice.1']; if (l.to && l.to !== 'dragon' && !g.actor(l.to)) g.add(l.to, 'c'); }
-    await g.say('advice.1');
-    await g.reach('c', 'Walk to the marker');
-  } }],
-};
+import { G, act, beat, burst, chapter, chat, choose, cut, dip, drop, film, fixed, go, hold, impact, lie, mash, meet, open, pal, press, prop, regroup, rel, scene, shoulder, sit, stand, talk, trace, walkTalk } from './kit/index.js';
+
+const SHAPES = [
+  [[-0.4, -0.3], [-0.3, 0.1], [-0.45, 0.35], [-0.15, 0.25], [0.1, 0.3], [0.3, 0.4], [0.2, 0.1], [0.3, -0.3]],
+  [[-0.5, 0], [-0.25, 0.3], [0.05, 0.35], [0.3, 0.15], [0.25, -0.2], [-0.1, -0.3], [-0.5, 0]],
+  [[-0.3, -0.3], [-0.2, 0.1], [-0.25, 0.5], [-0.05, 0.2], [0.1, 0.5], [0.1, 0.1], [0.4, -0.1], [0.4, -0.35]],
+];
+// Trace a constellation in the sky above the camp.
+async function stargaze(g, k, text) {
+  const c = [2.6, 7.5, -2], pts = SHAPES[k].map(([x, y]) => [x * 90, y * 60, 0]);
+  const con = prop(g, 'con' + k, 'k_stars', [2.6, 70, -90], [1, 1, 1], { data: { pts, s: 7 } });
+  g.cam.shot({ from: c, at: [2.6, 70, -90], fov: 50, blend: 0.8, blur: 0 });
+  await trace(g, { text, world: pts.map(p => [2.6 + p[0], 70 + p[1], -90]), color: '#a8c8ff', sound: 'twinkle', onPoint: (g, i) => con.set({ state: i + 1 }) });
+  con.set({ state: pts.length }); await beat(g, 0.8);
+}
+function campers(g, hero = 'shrek') {
+  const s = g[hero === 'shrek' ? 'hero' : 'add']('shrek', 'lieA', { control: 'none' }), d = g[hero === 'donkey' ? 'hero' : 'add']('donkey', 'lieB', { control: 'none' });
+  lie(s, 'lieA', 0, 'stargaze'); lie(d, 'lieB', 0, 'lie'); g.control = 'none';
+  g.cam.shot({ from: [2.6, 13, 2], at: [2.6, 6, -3], fov: 45 });
+  return { s, d };
+}
+const door = (g, on = true) => prop(g, 'barkdoor', 'sw_barkdoor', [-7.6, 6, -1.75, 1.4], [2.6, 3.2, 0.4], { visible: on, scale: 1.25 });
+
+export default chapter('stars', lines, 'shrek donkey fiona farquaad:nightshirt mirror', [
+  scene('road', 'Carried Away', [2642, 2700], 'swamp-cliff', async g => {
+    const s = g.hero('shrek', 't0'), f = shoulder(s, g.add('fiona', 't0')), d = pal(g, 'donkey');
+    open(g, 'travel');
+    await walkTalk(g, ['t1'], 'advice', { with: [d], text: 'Carry the princess toward DuLoc' });
+    await film(g, async () => { drop(g, s, f, rel(g, s, -1.5, 1.5)); f.play('land'); impact(g, f, { sound: 'body_fall' }); regroup(g, d); await talk(g, 'groom:1-3', { turn: true }); });
+    await choose(g, 'What is Lord Farquaad like?', [['Mention his stature', 'groom.4'], ['Be diplomatic', 'groom.4']]);
+    await chat(g, 'groom.5', { on: { 'groom.5+': () => s.play('laugh') } });
+    await walkTalk(g, ['t2'], 'groom:6-', { with: [f, d], text: 'Keep walking' });
+  }),
+
+  scene('dusk', 'Make Camp Now', [2700, 2765], 'swamp-cliff', async g => {
+    const s = g.hero('shrek', 't2'), f = meet(g, s, g.add('fiona', 't2'), 2.6), d = g.add('donkey', rel(g, s, 2, 1));
+    g.music('suspense', { energy: 0.3 }); g.light('sunset', {}, 40);
+    await chat(g, 'dusk:1-2');
+    await choose(g, 'Fiona insists on stopping.', [['Keep walking', null], ['Ask why', null]]);
+    await chat(g, 'dusk:3-', { on: { 'dusk.6': () => { g.shake(0.5); g.sound('sting_shock'); d.play('startle'); } } });
+    g.secret('acorn', 'secret1', 'A suspiciously bandit-shaped acorn');
+    f.follow(s, { gap: 2 }); d.follow(s, { gap: 2.5, side: 1.5 });
+    await g.reach('t4', { text: 'Find somewhere to camp before sunset', r: 4 });
+    await g.games.search({ text: 'Look for shelter', spots: {
+      edge: { at: [8, -10], label: 'Check the cliff edge', do: () => g.toast('A lovely view. Far too exposed.') },
+      tree: { at: [9, 5], label: 'Check the old tree', do: () => g.toast('No room under there.') },
+      cave: { at: 'cave', label: 'Check the cave', right: true },
+    } });
+    f.follow(null); d.follow(null); f.place(rel(g, 'cave', 1.5, -1.5)); d.place(rel(g, 'cave', -1.5, -2.5)); s.place(rel(g, 'cave', -0.5, -3));
+    const bd = door(g, false);
+    await chat(g, 'cave:1-4', { turn: true });
+    await act(g, [9, 5], 'Tear off a slab of bark', () => g.games.tug({ text: 'Rip the bark loose! Tap {use}', button: 'Rip', sound: 'wood_crack' }), { text: 'Fetch a door for the cave', pose: 'pull', face: [11, 4] });
+    g.sound('wood_break'); s.pose('carry');
+    await g.use('cave', 'Hand over the door', { text: 'Bring the bark to Fiona', r: 3 });
+    s.pose(null);
+    await film(g, async () => {
+      s.place(rel(g, 'cave', -1, -2.5)); d.place(rel(g, 'cave', 1.2, -2));
+      await talk(g, 'cave.5'); await go(g, f, 'caveIn', { max: 2 }); bd.show(true); g.sound('door_slam'); f.show(false);
+      await talk(g, 'cave:6-', { on: { 'cave.7': () => { g.cam.shot({ from: [-2, 8, 2], at: [-7.6, 7.5, -1.7], fov: 45 }); g.shake(0.3); } } });
+    });
+    await act(g, 'boulder', 'Pick up a boulder', () => hold(g, 'Heave the boulder', { hold: 1.2 }), { text: 'Make sure she stays put', pose: 'pull' });
+    await chat(g, 'boulder', { turn: true });
+  }),
+
+  scene('stars', 'Stories in the Stars', [2765, 2812], 'swamp-cliff/night', async g => {
+    const s = g.hero('shrek', 'top'), d = pal(g, 'donkey'); door(g);
+    g.music('stars');
+    g.secret('ember', 'secret2', 'A star-shaped pebble');
+    await g.games.collect({ items: ['wood1', 'wood2', 'wood3'], model: 'sw_firewood', size: [0.7, 0.4, 0.4], text: 'Gather firewood', label: 'Firewood' });
+    await act(g, G(g, 'fire', 0, 1.8), 'Feed the fire', () => g.games.charge({ text: 'Blow on the embers', label: 'Breath', button: 'Blow', onRound: () => { g.sound('ignite'); g.fx('embers_burst', { at: 'fire', scale: 2 }); } }), { text: 'Build up the campfire', face: 'fire' });
+    d.follow(null);
+    await dip(g, () => { lie(s, 'lieA', 0, 'stargaze'); lie(d, 'lieB', 0, 'lie'); g.control = 'none'; });
+    g.control = 'none';
+    await stargaze(g, 0, 'Trace Grubnose the Far-Spitter');
+    await chat(g, 'stars:1-3');
+    await stargaze(g, 1, 'Trace Gutbucket the Gassy');
+    await chat(g, 'stars:4-');
+  }),
+
+  scene('wall', 'Everybody', [2812, 2872], 'swamp-cliff/night', async g => {
+    const { s, d } = campers(g, 'donkey'); door(g);
+    g.music('stars', { energy: 0.3 });
+    await chat(g, 'ours');
+    const asks = [['Ask about the wall', 'push:1-2'], ['Ask what he is hiding', 'push:3-4'], ['Bring up onions', 'push:5-6']];
+    for (let i = 0; i < 3; i++) {
+      const k = await choose(g, 'Get Shrek to open up', asks.map(([t, l], j) => [t, null, () => chat(g, l), j]));
+      asks.splice(k, 1);
+    }
+    for (const [q, a] of [[7, 8], [9, 10], [11, 12]]) {
+      await press(g, 'Keep pushing', { window: 3 });
+      await chat(g, `push:${q}-${a}`);
+    }
+    await mash(g, 'Demand an answer!', { count: 8 });
+    await chat(g, 'push:13-', { on: { 'push.14': () => { stand(s); g.shake(0.6); g.music('none'); g.fx('embers_burst', { at: 'fire', scale: 2 }); } } });
+  }),
+
+  scene('truth', 'Before They Know Me', [2872, 2982], 'swamp-cliff/night', async g => {
+    const { s, d } = campers(g, 'donkey'); const bd = door(g);
+    const f = g.add('fiona:ogre', [-7.0, 6, -1.6, 1.4], { mode: 'fixed', fx: { shadow: 0.8 } }); f.show(false);
+    g.music('longing');
+    await chat(g, 'truth:1-4', { on: { 'truth.3': () => { bd.set({ pos: [-7.4, 6, -3.2] }); f.show(true); g.cam.shot({ from: [-1, 8, -1], at: [-7, 7.6, -1.6], fov: 40 }); } } });
+    await choose(g, 'What do you say to Shrek?', [['Tell him the truth', 'truth.5'], ['Remind him how you met', 'truth.5']]);
+    await chat(g, 'truth.6', { before: () => { f.show(false); } });
+    await chat(g, 'moon.1'); await g.use(null, 'Look for a donkey in the stars');
+    await stargaze(g, 2, 'Find Blabbermouth the Bothersome'); await chat(g, 'moon.2');
+    await film(g, async () => {
+      stand(s, 'sitA'); stand(d, 'sitB'); sit(s, 'sitA', 0, 'sit_ground'); sit(d, 'sitB', 0, 'sit');
+      g.cam.shot({ from: [4, 8, -5], at: [4, 10, -30], fov: 50 });
+      await talk(g, 'moon:3-', { cam: false });
+      await g.cam.shot({ from: [4, 8, -5], at: [4, 10, -30], to: { from: [4, 12, 6] }, fov: 50, dur: 3 });
+    });
+    await cut(g, 'duloc-palace');
+    const q = lie(g.hero('farquaad:nightshirt', 'bed', { control: 'none' }), 'bed', 0.95, 'lie');
+    const m = fixed(g, 'mirror', 'mirror'); g.music('romance_comic', { energy: 0.3 });
+    g.cam.shot({ from: [4.5, 2.6, -3], at: [0, 1.6, -8], fov: 45 });
+    await g.use(null, 'Admire your future queen');
+    await chat(g, 'farquaad', { on: { 'farquaad.1+': () => burst(g, 'magic_burst', m, 'magic_chime', { up: 1.4 }) } });
+  }),
+], { sets: ['duloc-palace'] });
