@@ -8,8 +8,10 @@ import { createCast } from './cast.js';
 import { assets } from './assets.js';
 import { viewFov } from '../core/layout.js';
 import { SEEN } from '../core/par.js';
+import { followHead } from '../core/coverage.js';
+import { T } from '../core/tuning.js';
 
-const _v = new THREE.Vector3();
+const _v = new THREE.Vector3(), _h = new THREE.Vector3(), _aim = new THREE.Vector3();
 
 export async function createView(canvas, o = {}) {
   const R = await createRenderer(canvas, { tier: o.tier, capture: o.capture, assets, settings: o.settings });
@@ -130,6 +132,14 @@ export async function createView(canvas, o = {}) {
       for (const s in a.held) if (!f.held[s]) { const obj = V.held(a.held[s]); if (obj) fig.attach(s, obj); f.held[s] = { id: a.held[s], obj }; }
       ctx.held = f.held; ctx.dist = cam.position.distanceTo(fig.root.position);
       safe('figure ' + a.cast, () => fig.update(dt * a.timeScale, a, ctx));
+    }
+    // Keep a performed head inside a framed shot.
+    const star = c.mode === 'shot' && c.subject, sf = star && V.figs.get(star)?.fig;
+    let want = null;
+    if (sf?.facePoint && star.visible && sf.mesh !== null) { _h.fromArray(sf.facePoint()); sf.root.localToWorld(_h); const e = star.eye; want = followHead(c.kind, [_h.x - e[0], _h.y - e[1], _h.z - e[2]], star.frame); }
+    if (want) {
+      if (V.aimFor !== c.s || c.cuts !== V.aimCut) { _aim.fromArray(want); V.aimFor = c.s; V.aimCut = c.cuts; } else _aim.lerp(_h.fromArray(want), 1 - Math.exp(-T.followK * rdt));
+      if (_aim.lengthSq() > 1e-8) { cam.position.addScaledVector(_aim, 0.5); cam.up.set(0, 1, 0); cam.lookAt(_v.fromArray(c.look).add(_aim)); cam.rotateZ(c.roll * mo + c.shake[2] * sh); cam.updateMatrixWorld(); }
     }
     for (const [id, e] of V.props) { if (g.props.get(id) !== e.pr) { e.obj.removeFromParent(); V.props.delete(id); } else { sync(e); if (e.obj.userData.update) safe('prop', () => e.obj.userData.update(dt, e.pr.data, e.pr)); } }
     for (const [id, o] of V.pickups) if (!g.pickups.has(id)) { o.removeFromParent(); V.pickups.delete(id); }

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { Game, flush } from '../../games/shrek-the-third/core/game.js';
 import { makeEnv } from '../../games/shrek-the-third/core/headless.js';
 import { project } from '../../games/shrek-the-third/core/layout.js';
-import { SIZES, solve } from '../../games/shrek-the-third/core/coverage.js';
+import { SIZES, solve, followHead } from '../../games/shrek-the-third/core/coverage.js';
 import { T } from '../../games/shrek-the-third/core/tuning.js';
 
 const EMOS = ['calm', 'tender', 'furious', 'theatrical', 'sad', 'joking', 'surprised', 'calm'];
@@ -74,4 +74,11 @@ test('authored shots infer their subject', async () => {
   assert.equal(g.cam.subject, null); assert.equal(g.cam.star, b);
   g.cam.shot({ pos: [1, 1.7, 0.8], look: [0, 1.6, 2.5], subject: null });
   assert.equal(g.cam.star, null);
+});
+
+test('framed shots follow a straying head within limits', () => {
+  assert.deepEqual(followHead('close', [0, -T.followBiasM, 0]), [0, 0, 0]);
+  const d = followHead('close', [0, -0.3, 0]); assert.ok(d[1] < -0.1 && d[1] > -0.3);
+  assert.ok(Math.abs(Math.hypot(...followHead('close', [0, -3, 0])) - T.followMaxM) < 1e-9);
+  assert.equal(followHead('wide', [0, -1, 0]), null); assert.equal(followHead('shot', [0, -1, 0]), null);
 });

@@ -230,3 +230,14 @@ export function subjectOf(g, cam) {
   }
   return best;
 }
+
+// An operator's correction for framed shots: when the performed head strays from where the simulation expects it,
+// ease the aim after it. `off` is head minus expected eye in metres; returns the offset to add to the aim.
+const FOLLOW = { ecu: 1, close: 1, mcu: 0.9, ots: 0.8, medium: 0.6, low: 0.5, high: 0.4 };
+export function followHead(kind, off, k = 1) {
+  const w = FOLLOW[kind]; if (!w) return null;
+  const d = [off[0], off[1] + T.followBiasM * k, off[2]], l = Math.hypot(...d), dead = T.followDeadM * k;
+  if (!(l > dead)) return [0, 0, 0];
+  const s = Math.min(T.followMaxM * k, (l - dead) * w) / l;
+  return [d[0] * s, d[1] * s, d[2] * s];
+}
