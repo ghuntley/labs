@@ -20,13 +20,13 @@ export default {
   props: {
     door: { kind: 'door', pos: [1.8, 0, 2.9], yaw: N, size: [1.1, 2.15, 0.06] },
     chair: { kind: 'chair', pos: [-1.3, 0, -1.65], yaw: N, size: [0.55, 1, 0.55] },
-    book: { kind: 'book', pos: [1.9, 1.05, -2.5], size: [0.2, 0.06, 0.26] },
-    phone: { kind: 'phone', pos: [-1.0, 0.9, 2.5], yaw: N, size: [0.22, 0.12, 0.22] },
-    clock: { kind: 'clock', pos: [-1.45, 0.9, 2.5], yaw: W, size: [0.24, 0.08, 0.14] },
+    book: { kind: 'book', pos: [1.9, 1.05, -2.52], size: [0.2, 0.06, 0.26] },
+    phone: { kind: 'phone', pos: [-0.9, 0.9, 2.5], yaw: N, size: [0.22, 0.12, 0.22] },
+    clock: { kind: 'clock', pos: [-1.22, 0.9, 2.45], yaw: -2.0, size: [0.24, 0.08, 0.14] },
   },
   emitters: [{ fx: 'dust_motes', pos: [0, 1.5, 0], size: [5, 2, 4] }],
   env: { interior: true, reverb: 'room' },
   // Main monitor screen centre, facing +Z.
-  layout: { screen: [-1.3, 1.08, -2.22], shelfTop: 1.05 },
+  layout: { screen: [-1.3, 1.011, -2.333], screenSize: [0.368, 0.289], window: [-3.5, 1.7, 0.9] },
   variants: { morning: { look: 'matrix-interior', ambience: 'apartment', env: { morning: true } } },
 };

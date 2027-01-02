@@ -22,18 +22,15 @@ const main = [
 ];
 const closed = [{ min: [-4, 0, 4.3], max: [-2, 3, 4.5], clip: true }, { min: [5.3, 0, 0], max: [5.5, 3, 2], clip: true }];
 
-// Corridor x -9..7, z 4.2..6.8. Stairwell landing x -13..-9, z 3..8. Operations room x 5.2..13.2, z -4..4.
+// Corridor x -9..7, z 4.2..6.8, opening west onto a stairwell landing. The well is centred on (-12.6, 5.5). Operations room x 5.2..13.2, z -4..4.
 const wings = [
   ...room(-9, 4.2, 7, 6.8, 3.4, { skip: 'nw' }),
   { min: [-9, 0, 4], max: [-5, 3.4, 4.2], mat: 'plaster' }, { min: [5, 0, 4], max: [7, 3.4, 4.2], mat: 'plaster' },
-  ...room(-13, 3, -9, 8, 6, { skip: 'e' }),
-  { min: [-9.1, 0, 3], max: [-8.9, 6, 4.2], mat: 'plaster' }, { min: [-9.1, 0, 6.8], max: [-8.9, 6, 8], mat: 'plaster' },
-  { min: [-9.1, 3.4, 4.2], max: [-8.9, 6, 6.8], mat: 'plaster' },
-  { min: [-13, 0, 3], max: [-10.6, 3, 8], clip: true }, { min: [-10.6, 0, 3], max: [-9, 3, 4.2], clip: true }, { min: [-10.6, 0, 6.8], max: [-9, 3, 8], clip: true },
+  ...room(-10.6, 4.2, -9, 6.8, 3.4, { skip: 'e', ceiling: false }),
   ...room(5.2, -4, 13.2, 4, H, { skip: 'w' }),
-  block(8.2, -3.4, 3.6, 0.8, 0.9, { mat: 'wood', tag: 'cover' }),
-  block(12.6, -1.6, 0.9, 0.8, 3, { mat: 'wood', tag: 'cover' }),
-  block(8.6, 3.4, 3.2, 0.8, 0.9, { mat: 'wood', tag: 'cover' }),
+  block(8.2, -3.4, 3.6, 1.0, 0.9, { mat: 'wood', tag: 'cover' }),
+  block(12.6, -1.6, 0.9, 1.0, 3, { mat: 'wood', tag: 'cover' }),
+  block(8.6, 3.4, 3.2, 1.0, 0.9, { mat: 'wood', tag: 'cover' }),
   block(11.6, 3.5, 1.2, 1.6, 0.7, { mat: 'metal' }),
 ];
 
@@ -57,7 +54,7 @@ const props = { chair_a: { kind: 'armchair', pos: [-1.3, 0, -0.5], yaw: E, size:
 };
 
 export default {
-  id: 'lafayette', look: 'matrix-noir', ambience: 'storm', floor: 0, floorMat: 'wood', bounds: [-14, -2, -6, 15, 8, 10],
+  id: 'lafayette', look: 'matrix-noir', ambience: 'storm', floor: 0, floorMat: 'wood', bounds: [-17, -2, -6, 15, 8, 10],
   colliders: [...main, ...wings], anchors, props,
   emitters: [{ fx: 'dust_motes', pos: [0, 2, -1], size: [8, 3, 5] }],
   env: { interior: true, reverb: 'room' },

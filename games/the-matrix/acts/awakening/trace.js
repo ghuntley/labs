@@ -93,7 +93,7 @@ export default {
       let sm, br, jo;
       await scene(g, async () => {
         reveal(g, 0.6);
-        await shot(g, [L.sign[0] - 5, 11, 3], [L.sign[0], 12, L.sign[2]], { fov: 45, dur: q(g, 3), to: { pos: [1, 3.2, 3.5], look: [L.neon[0], L.neon[1], L.neon[2]] } });
+        await shot(g, [L.sign[0] - 6, 10, 4], [L.sign[0], 12, L.sign[2]], { fov: 45, dur: q(g, 3), to: { pos: [0.5, 3.0, 4.5], look: [L.neon[0], L.neon[1], L.neon[2]] } });
         g.sfx('engine'); shot(g, [8, 5, -5], [-8, 0.5, 1], { fov: 45, to: { look: [-2, 0.8, 1] }, dur: 3.5 });
         await g.all(drive(g, s1, [h1], 14, { stop: true, brake: 16 }), drive(g, s2, [h2], 14, { stop: true, brake: 16 }));
         g.sfx('car_door');

@@ -19,11 +19,10 @@ export default {
     exit1: [-1.2, 0, 1.7, S], exit2: [-2.2, 0, -1.3, S], exit3: [-7.5, 0, 0.9, E],
     lobby: [0, 0, 9.3, S], cop1: [-3, 0, 8.6, 2.6], cop2: [4.2, 0, 8.8, -2.6], cop3: [6, 0, 6.4, -1.8], cop4: [-5.5, 0, 6.8, 1.6], cop5: [14, 0, 6.5, W] },
   props: night,
-  emitters: [{ fx: 'police_lights', pos: [-9, 1.7, 4.2] }, { fx: 'police_lights', pos: [11, 1.7, 3.6] }],
   env: { interior: false, sky: 'night', wet: 0.6, fog: 0.012 },
-  layout: { road: 6, facade: 10, len: 70, sign: [5, 6, 9.2], neon: [-3.4, 3.6, 9.9] },
+  layout: { road: 6, facade: 10, len: 70, sign: [5, 9, 8.6], neon: [-3.4, 3.3, 9.8] },
   variants: {
-    day: { look: 'matrix-day', ambience: 'city_day', emitters: [], env: { sky: 'overcast', wet: 0.1, fog: 0.006 },
+    day: { look: 'matrix-day', ambience: 'city_day', env: { sky: 'overcast', wet: 0.1, fog: 0.006 },
       anchors: { start: [-12, 0, -1.5, E], bike: [-12, 0, -1.5, E], lobby: [0, 0, 9.3, N], curb: [1, 0, 6.6, N], cardoor: [1.2, 0, 5.9, N] },
       props: { cruiser1: car(10, 4.6, W, { data: { type: 'police' } }), cruiser2: null, cruiser3: null, cruiser4: null,
         sedan1: car(1, 4.6, W, { data: { type: 'sedan' } }), sedan2: car(-24, 3, E, { data: { type: 'taxi' } }),

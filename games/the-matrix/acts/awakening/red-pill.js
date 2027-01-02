@@ -17,12 +17,12 @@ function crew(g) {
 function storm(g, every = 14) { let t = 5; g.every(dt => { t -= dt; if (t <= 0) { t = every * (0.6 + g.rand() * 0.8); thunder(g, 0.6); } }); }
 
 export default {
-  id: 'red-pill', lines, sets: ['lafayette'], cast: ['neo:casual', 'morpheus', 'trinity', 'apoc', 'switch', 'cypher:coat'], clips: ['offer_hands', 'handshake', 'drink', 'swallow'], fx: ['lightning', 'ripple', 'goo'],
+  id: 'red-pill', lines, sets: ['lafayette'], cast: ['neo:casual', 'morpheus', 'trinity', 'apoc', 'switch', 'cypher:coat'], clips: ['handshake', 'drink', 'swallow'], fx: ['lightning', 'ripple', 'goo'],
   beats: [
     { id: 'arrive', title: 'Hotel Lafayette', film: [1510, 1542], set: 'lafayette', stage: NIGHT, async run(g) {
       begin(g); g.music('mystery', { level: 0.4 }); g.prop('door').set({ state: 0 }); storm(g);
       const neo = hero(g, 'neo:casual', 'stairs', { walkOnly: true }), tr = npc(g, 'trinity', 'trinity', [-8.6, 0, 5.6, Math.PI / 2]);
-      await scene(g, async () => { reveal(g, 0.8); await shot(g, [-11.8, 5.5, 5.5], [-11.8, -20, 5.6], { fov: 60, dur: q(g, 3.5), to: { pos: [-11.8, 4.5, 5.5], roll: 1.2 }, linear: true }); });
+      await scene(g, async () => { reveal(g, 0.8); await shot(g, [-12.6, 5.5, 5.5], [-12.6, -20, 5.6], { fov: 60, dur: q(g, 3.5), to: { pos: [-12.6, 4.5, 5.5], roll: 1.2 }, linear: true }); });
       tr.walk('hall_door2', { speed: 1.5 });
       await explore(g, { at: 'hall_door', label: 'Join Trinity at the door', text: 'Follow Trinity', r: 1.8, autoExtras: 0 }, {
         far: { at: 'hall_end', label: 'Try the far door', text: 'Locked. Behind it, something hums like a hundred machines.', r: 1.6 },
@@ -91,26 +91,26 @@ export default {
 
     { id: 'pills', title: 'Red or blue', film: [1731, 1792], set: 'lafayette', stage: NIGHT, async run(g) {
       const st = begin(g, { dim: 0.6 }); g.music('none'); const { neo, mo } = pair(g);
-      const hands = () => { mo.pose('offer_hands'); st.pills = 1; };
-      // Seen from Neo, Morpheus's right hand (red) is on the left in the film; here red sits on screen right to match the selector.
+      // Blue in the right hand (screen left from Neo's seat), red in the left.
+      const hands = () => { mo.ik.handR = [-0.92, 0.93, -0.75]; mo.ik.handL = [-0.92, 0.93, -0.25]; mo.hands.R = mo.hands.L = 'open'; mo.data.gestures = false; st.pills = 1; };
       await scene(g, async () => {
         WIDE(mo, neo, 0, 6); await g.say('pills.1'); g.sfx('click'); hands(); g.music('wonder', { level: 0.5 });
-        shot(g, [-0.2, 1.45, -0.75], [-0.85, 0.95, -0.75], { fov: 30 }); await g.say('pills.2');
-        shot(g, [-0.2, 1.45, -0.25], [-0.85, 0.95, -0.25], { fov: 30 }); await g.say('pills.3');
+        shot(g, [-0.45, 1.4, -0.8], [-0.85, 0.96, -0.75], { fov: 30 }); await g.say('pills.2');
+        shot(g, [-0.45, 1.4, -0.2], [-0.85, 0.96, -0.25], { fov: 30 }); await g.say('pills.3');
       }, { keep: true });
       for (;;) {
         st.reflect = 1; st.sel = 0; neo.show(false);
-        camSet(g, [-0.72, 1.27, -0.5], [-1.3, 1.27, -0.5], 30);
+        camSet(g, [-0.72, 1.27, -0.5], [-1.3, 1.27, -0.5], 24);
         g.say('pills.4', { wait: false });
         let k = 0;
-        const pick = await pills(g, { onStep: (sel, p) => { st.sel = sel; st.pick = p; k = damp(k, sel, 5, 1 / 60); camSet(g, [-0.72 - p * 0.12, 1.27, -0.5 + k * 0.03], [-1.3, 1.27, -0.5 + k * 0.035], 30); } });
+        const pick = await pills(g, { onStep: (sel, p) => { st.sel = sel; st.pick = p; k = damp(k, sel, 5, 1 / 60); camSet(g, [-0.72 - p * 0.12, 1.27, -0.5 + k * 0.03], [-1.3, 1.27, -0.5 + k * 0.035], 24); } });
         g.endLine(); st.reflect = 0; neo.show();
         if (pick === 'red') break;
         await scene(g, async () => { neo.anim('swallow'); g.sfx('gulp'); await g.fadeOut(q(g, 1), [0.02, 0.05, 0.2]); overlay(g, 'card', { text: 'Mr. Anderson', sub: 'Employee of the month. Every month.', bg: '#040a1c', color: '#8fb4ff' }); await g.say('blue.1'); await hold(g, 1.5); g.screen(null); g.post.fadeColor = [0, 0, 0]; FRONT.morpheus(mo, neo, 0, 3); await reveal(g, 0.6); await g.say('blue.2'); }, { keep: true });
       }
       g.score(250, 'red');
       await scene(g, async () => {
-        st.pills = 0; st.sel = 0; FRONT.neo(neo, mo, 0, 4); neo.anim('swallow'); await g.wait(0.6); g.sfx('gulp');
+        st.pills = 0; st.sel = 0; mo.ik = {}; mo.hands.R = mo.hands.L = null; FRONT.neo(neo, mo, 0, 4); neo.anim('swallow'); await g.wait(0.6); g.sfx('gulp');
         g.prop('water').show(false); neo.hold('glass_drink'); await neo.anim('drink'); neo.hold(null); g.prop('water').show();
         mo.pose('sit'); mo.emote('smile'); thunder(g); FRONT.morpheus(mo, neo, 0, 2); await hold(g, 1.2);
         stand(mo, [-0.6, 0, 0.4, 1.4]); WIDE(mo, neo, 0, 2); await g.say('follow.1');

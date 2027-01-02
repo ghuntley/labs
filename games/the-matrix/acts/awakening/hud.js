@@ -192,7 +192,7 @@ export const DRAW = {
   pills(c, w, h, s) {
     const u = unit(w, h);
     for (const [k, col, name, side] of [[-1, '#3a7bff', 'BLUE', 'Wake at home'], [1, '#ff3a3a', 'RED', 'See the truth']]) {
-      const on = s.sel === k, x = w / 2 + k * u * 3.2, y = h * 0.8;
+      const on = s.sel === k, x = w / 2 + k * Math.min(u * 4.5, w * 0.36), y = h * 0.5;
       c.globalAlpha = on ? 1 : 0.55; glow(c, col, on ? 24 : 6); c.beginPath(); c.ellipse(x, y, u * 0.42, u * 0.18, -0.4, 0, 7); c.fill();
       if (on) { c.strokeStyle = '#fff'; c.lineWidth = 4; c.beginPath(); c.arc(x, y, u * 0.65, -Math.PI / 2, -Math.PI / 2 + 6.283 * Math.max(0.02, s.p)); c.stroke(); }
       flat(c); c.textAlign = 'center'; sans(c, u * 0.3, 700); c.fillStyle = '#fff'; c.fillText(name, x, y + u * 1.05); sans(c, u * 0.22, 400); c.fillText(side, x, y + u * 1.4);

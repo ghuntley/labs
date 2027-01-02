@@ -73,7 +73,7 @@ export default {
         tr.anim('leap', { dur: 2.2, hold: true });
         const fly = g.leap(tr, [3, -3, 171], 2.2, { arc: 4.5, stay: true });
         // The rolled tracking shot: the facade slides beneath her.
-        g.cam.drive(c => { c.pos = [tr.pos[0] + 9, tr.pos[1] + 3.5, tr.pos[2] - 1]; c.look = [tr.pos[0], tr.pos[1] + 0.8, tr.pos[2]]; c.fov = 50; c.roll = 1.35; c.aperture = 0.2; });
+        g.cam.drive(c => { c.pos = [tr.pos[0] + 4.5, tr.pos[1] + 3.2, tr.pos[2] - 1.5]; c.look = [tr.pos[0], tr.pos[1] + 0.9, tr.pos[2]]; c.fov = 55; c.roll = 1.2; c.aperture = 0.2; });
         await fly; g.slowmo(1); g.cam.roll = 0; g.music('chase', { level: 0.8 });
         shot(g, [6, -2.6, 176], [3, -2.4, 171], { fov: 45 }); g.sfx('land_hard'); g.fx('land_dust', { pos: [...tr.pos], scale: 1.5 }); g.shake(0.4);
         tr.anim('roll'); await g.leap(tr, [3, -3, 174], 0.7); tr.mode = 'ground';
@@ -100,7 +100,7 @@ export default {
       await qte(g, { action: 'jump', label: 'Dive', slow: 0.4 });
       await scene(g, async () => {
         g.slowmo(0.5, 0, { now: true }); g.sfx('whoosh_heavy'); tr.anim('dive', { dur: 1.1, hold: true });
-        g.cam.drive(c => { c.pos = [tr.pos[0] - 6, tr.pos[1] + 1, tr.pos[2] - 2]; c.look = [tr.pos[0], tr.pos[1] + 1, tr.pos[2] + 1]; c.fov = 55; c.roll = -0.9; });
+        g.cam.drive(c => { c.pos = [tr.pos[0] - 4, tr.pos[1] + 1.2, tr.pos[2] - 2]; c.look = [tr.pos[0], tr.pos[1] + 1, tr.pos[2] + 1]; c.fov = 55; c.roll = -0.9; });
         await g.leap(tr, [2, -0.6, 207.6], 1.1, { arc: 1.5, stay: true });
         g.slowmo(1); g.cam.roll = 0; st.beacon = 0;
         g.prop('glass').destroy({ dir: [0, 0, 1], force: 8 }); g.sfx('glass_break'); g.sfx('wood_break'); g.shake(0.8); g.freeze(0.08);
@@ -117,7 +117,7 @@ export default {
       tr.hold('pistol'); tr.hold('pistol', 'handL'); tr.aim = { to: STAIR.win, w: 1 }; tr.effect('blood', 0.3);
       await scene(g, async () => {
         shot(g, [2.5, -5.6, 215], STAIR.win, { fov: 50, dur: 3, to: { fov: 42 } }); g.sfx('breath'); g.emit('dust_motes', { pos: [2, -2, 210], size: [3, 4, 4] }); await hold(g, 2.6);
-        shot(g, [3.2, -4.2, 212.3], [2, -5.8, 213.8], { fov: 40 }); await g.say('stair.1');
+        shot(g, [3.6, -4.6, 211.6], [2, -5.7, 214], { fov: 45 }); await g.say('stair.1');
       }, { keep: true });
       await holdFill(g, { label: 'Hold {interact} to force yourself up', sec: 2, drain: 0.6, sfx: 'grunt', color: '#e8c9a0', onStep: v => { tr.effect('blood', 0.3); g.grade({ vignette: 0.8 - v * 0.6, desat: 0.5 * (1 - v) }); } });
       await g.say('stair.2'); g.grade({ vignette: 0, desat: 0 });
@@ -132,46 +132,47 @@ export default {
       await scene(g, async () => {
         reveal(g, 0.4); tr.walk([7, 0, 2]);
         await shot(g, [4, 1.6, 6], [8, 1.4, 0], { fov: 40, dur: q(g, 1.8) });
-        g.sfx('skid'); g.sfx('engine');
-        shot(g, [6, 1.2, 60], [-4, 1.5, 88], { fov: 40 });
-        await drive(g, truck, [[-6, 0, 80], [-3, 0, 74], [1, 0, 76], [1, 0, 84]], 9, { from: 6 });
-        // The truck circles the block and comes up behind her.
-        truck.set({ pos: [-1, 0, -A.truckStartM * 0.5], yaw: 0 });
+        g.sfx('skid'); g.sfx('engine'); truck.set({ pos: [-7, 0, 70], yaw: 0 });
+        shot(g, [6, 1.2, 58], [-3, 1.5, 80], { fov: 45 });
+        await drive(g, truck, [[-7, 0, 76], [-4, 0, 80], [0, 0, 79], [1, 0, 74]], 9, { from: 6 });
         st.ring = 1; g.sfx('phone_ring', { pos: BOOTH });
         shot(g, [7, 1.6, 50], [5.8, 1.4, 62], { fov: 30, dur: 1.6, to: { fov: 24 } }); await hold(g, 1.4);
         g.cam.frame(tr, 'close'); await g.say('booth.1');
       });
       tr.place([7, 0, 2, 0]); g.music('chase', { level: 1 }); st.ring = 1;
-      let ringT = 0, tz = -40; const sp = A.truckSpeedMps * diff(g, 0.85, 1, 1.1);
-      await chase(g, tr, { route: [[7, 0, 2], [7, 0, 61]], text: 'Beat the truck to the phone', leaps: false, r: 2.2, speed: A.raceSpeedMps, autoSprint: false, gapLabel: 'Distance to the truck',
+      // The truck bears down from the far end of the street, so its headlights fill the view.
+      let ringT = 0, left = A.truckStartM; const sp = A.truckSpeedMps * 0.62 * diff(g, 0.8, 1, 1.12);
+      await chase(g, tr, { route: [[7, 0, 2], [7, 0, 61]], text: 'Beat the truck to the phone', leaps: false, r: 2.2, speed: A.raceSpeedMps, gapLabel: 'Truck distance',
         onTick: (s, dt) => {
           ringT -= dt; if (ringT <= 0) { ringT = 2.2; g.sfx('phone_ring', { pos: BOOTH }); }
-          // Rubber band: the truck stays a visible threat and only overtakes a player who stalls.
-          const lead = tr.pos[2] - tz, v = sp * clamp(0.55 + (lead - A.truckHoldM) / 30, 0.45, 1.5) * (g.quick ? 3 : 1);
-          tz += (s.t < 1.5 ? 0 : v) * dt; if (g.auto) tz = Math.min(tz, tr.pos[2] - 10);
-          truck.pos = [lerp(-1, 3.2, clamp(tz / 60, 0, 1)), 0, tz]; truck.rot[1] = 0.05;
-          s.gap = clamp(lead / 30, 0, 1); s.danger = clamp(1 - lead / 12, 0, 1);
-          if (tz > 58) return g.fail('The truck reached the booth first. Keep sprinting.');
+          // Rubber band: the truck closes in step with the runner and only wins if the player stalls.
+          const mine = clamp(1 - tr.pos[2] / 60, 0, 1), want = mine * A.truckStartM + A.truckHoldM * 0.5;
+          const v = sp * clamp(1 + (left - want) / 25, 0.55, 1.6) * (g.quick ? 3 : 1);
+          if (s.t > 0.8) left -= v * dt; if (g.auto) left = Math.max(left, 12);
+          const u = clamp(1 - left / A.truckStartM, 0, 1);
+          truck.pos = [lerp(-3, 3.6, u), 0, 66 + left]; truck.rot[1] = Math.PI - 0.07;
+          s.gap = clamp(left / A.truckStartM, 0, 1); s.danger = clamp(1 - left / 25, 0, 1);
+          if (left <= 0) return g.fail('The truck reached the booth first. Keep sprinting.');
         } });
       await qte(g, { action: 'interact', label: 'Answer', slow: 0.3, window: 1.8 });
       await scene(g, async () => {
         st.ring = 0; seat(tr, 'booth', 'phone_talk'); tr.hold('handset'); g.sfx('phone_pickup'); g.music('none');
-        truck.set({ pos: [3.5, 0, 48], yaw: 0.12 }); tr.turn(-Math.PI / 2 - 0.6, true);
+        truck.set({ pos: [3.6, 0, 80], yaw: Math.PI - 0.12 }); tr.turn(-0.5, true);
         shotOn(g, tr, [0.1, 0, 0.75], { fov: 40, dur: 1.5, push: 0.2 });
-        truck.to({ pos: [5.4, 0, 58] }, 1.3, t => t); g.tween(1.3, u => { st.glare = u; g.grade({ exposure: u * 1.5, whiteout: u * u * 0.8 }, true); });
-        await hold(g, 1.2); g.fx('jack_out', { actor: tr, pos: tr.chest }); g.sfx('jack_out'); tr.show(false);
+        truck.to({ pos: [5.2, 0, 67] }, 1.3, t => t); g.tween(1.3, u => { st.glare = u; g.grade({ exposure: u * 1.5, whiteout: u * u * 0.8 }, true); });
+        await hold(g, 1.2); g.fx('jack_out', { actor: tr, dur: 0.5 }); g.sfx('jack_out'); g.after(0.1, () => tr.show(false));
         g.grade({ exposure: 0, whiteout: 0 }, true); g.flash(1);
         shot(g, [-4, 2, 52], [6, 1.2, 62], { fov: 50 });
-        g.prop('booth').destroy({ dir: [0.6, 0.2, 1], force: 14 }); g.sfx('crash'); g.sfx('glass_break'); g.sfx('wall_break'); g.shake(1);
+        g.prop('booth').destroy({ dir: [0.6, 0.2, -1], force: 14 }); g.sfx('crash'); g.sfx('glass_break'); g.sfx('wall_break'); g.shake(1);
         g.fx('debris', { pos: [6, 1, 62], scale: 3, surface: 'brick' }); g.fx('sparks', { pos: [6, 1, 62], scale: 2 }); g.fx('smoke_puff', { pos: [6, 1, 62], scale: 4 });
-        await truck.to({ pos: [6.2, 0, 60.5], yaw: 0.45 }, 0.35); g.prop('wreck').show(); st.glare = 0.3;
+        await truck.to({ pos: [5.6, 0, 64.5], yaw: Math.PI - 0.4 }, 0.35); g.prop('wreck').show(); st.glare = 0.3;
         await hold(g, 1.5); await g.fadeOut(q(g, 0.5));
       }, { keep: true });
     } },
 
     { id: 'wreck', title: 'The next target', film: [351, 402], set: 'awk-booth', async run(g) {
       const st = begin(g, { glare: 0.4 }); g.music('dread', { level: 0.4 });
-      g.prop('booth').show(false); g.prop('wreck').show(); const hs = g.prop('handset').show(); g.prop('truck').set({ pos: [6.2, 0, 64.5], yaw: 0.5 });
+      g.prop('booth').show(false); g.prop('wreck').show(); const hs = g.prop('handset').show(); g.prop('truck').set({ pos: [3.2, 0, 66.5], yaw: Math.PI });
       g.emit('smoke', { pos: [7.5, 0.5, 64], scale: 1.5 }); g.emit('dust_motes', { pos: [4, 1.5, 60], size: [8, 3, 8] });
       const sm = hero(g, 'smith', [3.6, 0, 62, -2.4], { walkOnly: true, outdoor: true });
       await scene(g, async () => { reveal(g, 0.8); shot(g, [2.4, 0.25, 60.8], [3.6, 0.3, 62], { fov: 35 }); g.sfx('car_door'); sm.walk([3.4, 0, 60.5]); await hold(g, 1.6); });

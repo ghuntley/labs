@@ -31,7 +31,7 @@ export default {
       neo.anim('look_hands'); await g.say('wake.1');
       const ph = g.prop('phone');
       const ring = g.every(dt => { st.r = (st.r || 0) - dt; if (st.r <= 0) { st.r = 2.4; g.sfx('phone_ring', { pos: ph.pos }); } }); st.ring = 1;
-      await scene(g, async () => { g.music('mystery', { level: 0.3 }); await shot(g, [-1.0, 1.5, 1.2], [ph.pos[0], 0.95, ph.pos[2]], { fov: 35, dur: q(g, 2.6), to: { pos: [-1.0, 1.25, 1.9] } }); });
+      await scene(g, async () => { g.music('mystery', { level: 0.3 }); await shot(g, [ph.pos[0] + 0.2, 1.5, 1.2], [ph.pos[0], 0.95, ph.pos[2]], { fov: 35, dur: q(g, 2.6), to: { pos: [ph.pos[0] + 0.1, 1.2, 1.95] } }); });
       stand(neo, 'bedside');
       await g.interact('phone', 'Answer', { text: 'Answer the phone', r: 1.5, sfx: 'phone_pickup' }); ring(); st.ring = 0;
       g.control('none'); neo.place([-1.1, 0, 1.7, Math.PI * 0.8]); neo.hold('handset'); neo.pose('phone_talk');
@@ -130,7 +130,7 @@ export default {
         await bug.to({ state: 0 }, q(g, 2.5));
         await cut(g, 'awk-street', { variant: 'lafayette' }); begin(g);
         reveal(g, 0.6); thunder(g, 0.7);
-        await shot(g, [-6, 0.8, 1], [2, 14, 10], { fov: 60, roll: 0.35, dur: q(g, 3.2), to: { pos: [-5, 0.8, 2], look: [0, 22, 10], roll: 0.5 } });
+        await shot(g, [-9, 1.0, -4], [0, 6, 9], { fov: 60, roll: 0.3, dur: q(g, 3.2), to: { pos: [-8, 1.0, -3], look: [0, 16, 10], roll: 0.45 } });
         await g.fadeOut(q(g, 0.6));
       }, { keep: true });
     } },

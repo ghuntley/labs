@@ -20,7 +20,7 @@ export default {
     { id: 'late', title: 'A cog in the machine', film: [717, 776], set: 'awk-apartment', stage: { variant: 'morning' }, async run(g) {
       const st = begin(g, { alarm: 1, screen: '' }); g.music('none');
       let neo = seat(hero(g, 'neo:casual', 'bed', { control: 'none' }), 'bed', 'lie');
-      const ck = g.prop('clock').pos; shot(g, [ck[0] - 0.45, ck[1] + 0.12, ck[2] - 0.1], [ck[0], ck[1] + 0.04, ck[2]], { fov: 30, dur: 4, to: { fov: 24 } });
+      const ck = g.prop('clock').pos; shot(g, [ck[0] - 0.4, ck[1] + 0.1, ck[2] - 0.19], [ck[0], ck[1] + 0.04, ck[2]], { fov: 30, dur: 4, to: { fov: 24 } });
       const buzz = g.every(dt => { st.b = (st.b || 0) - dt; if (st.b <= 0) { st.b = 0.5; g.sfx('beep', { rate: 1.3 }); } });
       await holdFill(g, { label: '9:18. Hold {interact} to kill the alarm', sec: 0.5, color: '#ff7a5a' }); buzz(); st.alarm = 0;
       await g.say('alarm.1');
@@ -165,7 +165,7 @@ export default {
       npc(g, 'cop1', 'cop', [3, 0, 6.6, -2], { seed: 5 });
       await scene(g, async () => {
         reveal(g, 0.4); [neo, sm, br].forEach((a, i) => a.walk([[1, 1.8, 0.2][i], 0, 6.4 + (i ? 0.4 : 0)], { speed: 1, direct: true }));
-        await shot(g, [5, 1.5, 3], [0.5, 1.4, 8], { fov: 40, dur: q(g, 2.6) });
+        await shot(g, [-5, 1.6, 6.6], [0.5, 1.4, 8], { fov: 40, dur: q(g, 2.6) });
       }, { keep: true });
       overlay(g, 'mirror'); tr.show(false);
       await lookAround(g, [-11.4, 1.25, -1.2], 0.75, [{ at: [1, 1.5, 6.4], label: 'They have him', r: 0.12 }], { label: 'Watch through the mirror', limit: 0.7, dwell: 0.8, fov: 22 });
