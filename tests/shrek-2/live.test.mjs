@@ -106,7 +106,7 @@ test('checkpoints round-trip and stay small', () => {
 });
 
 test('stars and completion', () => {
-  assert.equal(rate({ skipped: 1, perfect: 3 }), 1); assert.equal(rate({ fails: TUNE.starMaxFails + 1 }), 1); assert.equal(rate({ fails: 1 }), 2); assert.equal(rate({ fails: 0 }), 2); assert.equal(rate({ fails: 0, secrets: 1 }), 3);
+  assert.equal(rate({ skipped: 1, tries: 1, flair: 10 }), 1); assert.equal(rate({ fails: TUNE.starMaxFails + 1 }), 1); assert.equal(rate({ fails: 2, tries: 2, flair: 20 }), 2); assert.equal(rate({ fails: 0, tries: 4, flair: 20 }), 2); assert.equal(rate({ fails: 0, tries: 4, flair: 32 }), 3); assert.equal(rate({ fails: 0, secrets: 1 }), 3);
   assert.equal(finalScore({ score: 100, fails: 0 }), 100 + TUNE.clearBonus + TUNE.cleanBonus);
   const s = fresh(); let r = complete(s, 0, { score: 100, coins: 5, secrets: 1, fails: 0 }, { a: 1 });
   assert.ok(r.first && r.improved); assert.equal(s.ch, 1); assert.equal(s.stars[0], 3);

@@ -1,0 +1,148 @@
+// Directing helpers shared by the act's scenes. Pure simulation.
+import { clamp, lerp, mix, offset, yawTo, flatDist, damp, dampAngle, smooth } from '../../../core/math.js';
+import { T } from './tuning.js';
+import { route } from './geo.js';
+export { clamp, lerp, mix, offset, yawTo, flatDist, damp, dampAngle, smooth, T };
+
+export const N = Math.PI, S = 0, E = Math.PI / 2, W = -Math.PI / 2;
+export const P = (g, t) => [...g.locate(t).pos];
+export const at = (g, t, dx = 0, dz = 0, yaw, dy = 0) => { const w = g.locate(t), p = [w.pos[0] + dx, w.pos[1] + dy, w.pos[2] + dz]; if (yaw !== undefined || w.yaw !== undefined) p.push(yaw ?? w.yaw); return p; };
+export const up = (p, y) => [p[0], p[1] + y, p[2]];
+export const ids = (g, group, a = 1, b = 99) => g.group(group).slice(a - 1, b);
+
+// An act model as a temporary prop.
+export const prop = (g, id, model, where, o = {}) => g.addProp(id, { model: 'arr-' + model, at: where, ...o });
+// A shared fx model.
+export const fxProp = (g, id, model, where, o = {}) => g.addProp(id, { model, at: where, ...o });
+
+export const say = (g, id, o) => g.say(id, { gap: g.quick ? 0 : 0.2, ...o });
+export const bark = (g, id, o) => { if (!g.line) g.say(id, { wait: false, ...o }); };
+export const chat = (g, list, o = {}) => g.chatter(list, { look: false, ...o });
+
+// Queued background banter that never cuts itself off.
+export function banter(g) {
+  const q = []; let busy = false;
+  const run = async () => { busy = true; while (q.length) { await g.until(() => !g.line, 8); const it = q.shift(); if (typeof it === 'function') await it(g); else await g.talk(it, { cam: false, look: false }); } busy = false; };
+  const f = list => { q.push(Array.isArray(list) || typeof list === 'function' ? list : list.includes('.') ? [list] : list); if (!busy) { busy = true; g.side(run); } return f; };
+  f.idle = () => !busy; f.done = (max = 12) => g.until(() => !busy, max); f.clear = () => { q.length = 0; };
+  return f;
+}
+
+// Camera shorthand. shot(g, pos, look, {to, dur, fov})
+export const shot = (g, pos, look, o = {}) => g.cam.shot({ pos, look, fov: 42, ...o });
+export const push = (g, pos, look, dur = 3, k = 0.15, o = {}) => g.cam.shot({ pos, look, fov: 42, dur, ease: 'linear', to: { pos: mix(pos, g.cam.point(look), k) }, ...o });
+// A shot placed relative to an actor: r right, u up, f forward.
+export const rel = (g, a, r, u, f, o = {}) => g.cam.shot({ pos: a.at(r, u, f), look: a, fov: 40, ...o });
+// Speak one line on a chosen framing.
+export async function line(g, id, kind = 'medium', o = {}) {
+  const l = g.lineDef(id), a = g.speaker(l, o);
+  if (a && kind) g.cam.frame(a, kind, { dur: g.lineDur(l) + 0.4, push: 0.05, ...o });
+  return say(g, id, o);
+}
+// Conversation with a fixed set of authored angles: map who -> () => shot, or a list cycled.
+export async function converse(g, list, angles, o = {}) {
+  if (typeof list === 'string') list = g.group(list);
+  let n = 0; const prev = {};
+  for (const id of list) {
+    if (typeof id === 'function') { await id(g); continue; }
+    if (typeof id === 'number') { await g.wait(id); continue; }
+    const l = g.lineDef(id), a = g.speaker(l), dur = g.lineDur(l) + 0.4;
+    const f = angles[id] || angles[l.actor || l.who] || angles['*'];
+    const pick = Array.isArray(f) ? f[(prev[l.who] = (prev[l.who] ?? -1) + 1) % f.length] : f;
+    if (typeof pick === 'function') pick(a, dur, n);
+    else if (pick && pick.pos) g.cam.shot({ fov: 40, dur, ease: 'linear', ...pick, to: pick.to || { pos: mix(pick.pos, g.cam.point(pick.look), 0.05) } });
+    else if (a) g.cam.frame(a, typeof pick === 'string' ? pick : 'medium', { dur, push: 0.05, side: o.side ?? 1, from: o.from?.[a.id] });
+    if (o.look !== false && a) { const b = g.actor(l.to) || g.actor(o.from?.[a.id]); if (b) a.lookAt(b); }
+    n++; await say(g, id, o.gap !== undefined ? { gap: o.gap } : {});
+  }
+}
+
+export function sit(a, where, seat = 0.5, pose = 'sit') { if (where) a.place(where); a.data.seat = seat; a.idle(pose); return a; }
+export function stand(a, where) { delete a.data.seat; a.idle('idle'); a.stopMove(); if (where) a.place(where); return a; }
+export function face(a, b) { a.turn(b, true); b.turn(a, true); }
+export function hover(a, amp = 0.12, rate = 1.6) {
+  a.mode = 'fly'; let base = a.pos[1], last = base, t = a.uid;
+  return a.g.every(dt => { if (a.gone || a.trip || a.mode !== 'fly') { base = last = a.pos[1]; return; } if (Math.abs(a.pos[1] - last) > 1e-6) base = a.pos[1]; t += dt; a.pos[1] = last = base + Math.sin(t * rate) * amp; });
+}
+// Move an actor smoothly in a straight line regardless of mode.
+export function glide(g, a, to, dur, o = {}) {
+  const p0 = [...a.pos], p1 = P(g, to), mode = a.mode; a.halt(); a.mode = 'fixed';
+  if (o.face !== false && flatDist(p0, p1) > 0.2) a.yaw = yawTo(p0, p1);
+  if (o.speed) a.speed = o.speed;
+  return g.tween(dur, u => { a.pos = mix(p0, p1, u); if (o.speed) a.speed = o.speed; }, o.ease || 'inOut').then(() => { a.speed = 0; a.mode = o.mode || mode; });
+}
+export async function cut(g, fn, d = 0.35) { await g.fadeOut(d); await fn(); await g.fadeIn(d); }
+export const door = (g, id, open = 1, dur = 0.6) => { const p = g.prop(id); p.data.manual = true; g.sound(open ? 'door_open' : 'door_close', { at: p.pos }); return p.to({ state: open }, dur); };
+export const shut = (g, id) => { const p = g.prop(id); p.data.manual = true; p.set({ state: 0 }); return p; };
+export const opened = (g, id) => { const p = g.prop(id); p.data.manual = true; p.set({ state: 1 }); return p; };
+
+export function poof(g, where, o = {}) { g.fx(o.fx || 'poof', { at: where, scale: o.scale || 1, color: o.color }); g.sound(o.sound || 'poof', { at: where }); }
+export function appear(g, thing, o = {}) {
+  thing.show(true); g.fx(o.fx || 'conjure', { pos: up(thing.pos, 1), color: o.color }); g.sound(o.sound || 'magic', { at: thing.pos });
+  if (thing.to) { thing.set({ scale: 0.05 }); return thing.to({ scale: o.scale || 1 }, 0.5, 'back'); }
+  return g.wait(0.3);
+}
+export async function vanish(g, thing, o = {}) {
+  g.fx(o.fx || 'dispel', { pos: up(thing.pos, 1), color: o.color }); g.sound(o.sound || 'poof', { at: thing.pos });
+  if (thing.to) await thing.to({ scale: 0.05 }, 0.3, 'in'); else await g.wait(0.2);
+  thing.show(false); if (thing.to) thing.set({ scale: 1 });
+}
+export function zap(g, from, to, o = {}) { from.play?.('cast'); g.sound('wand', { at: from.pos }); g.fx(o.fx || 'wand_bolt', { pos: from.chest ? up(from.chest, 0.4) : from, to: to.chest || up(to.pos || to, 1), color: o.color }); return g.wait(o.wait ?? 0.5); }
+
+// Optional secret.
+export const secret = (g, where, label, name, lines, fn) => g.extras({ s: { at: where, label, secret: name, run: async g => { await fn?.(g); if (lines) await g.talk(lines.includes('.') ? [lines] : lines, { cam: false }); } } });
+export function coinArc(g, c, r, n, a0 = 0, a1 = Math.PI * 2, o) { const p = P(g, c); g.coins(Array.from({ length: n }, (_, i) => { const a = lerp(a0, a1, n > 1 ? i / (a1 - a0 >= 6.28 ? n : n - 1) : 0); return [p[0] + Math.sin(a) * r, p[2] + Math.cos(a) * r]; }), o); }
+export function coinPath(g, pts, per = 4, o) { for (let i = 1; i < pts.length; i++) g.coinLine(pts[i - 1], pts[i], per, o); }
+
+// A crowd drawn by the view. Returns a handle whose `mood` and `show` fields the view follows.
+export function crowd(g, id, n, o) {
+  const h = g.addProp('crowd_' + id, { kind: 'crowd', model: 'arr-crowd', pos: [0, o.y || 0, 0], size: [0.1, 0.1, 0.1], data: { n, mood: 'idle', ...o } });
+  return h;
+}
+
+// Vehicles with fixed seats [r,u,f].
+export const SEATS = {
+  onion: { size: [2.8, 3.4, 3.6], seats: { driver: [0, 1.5, 1.9], a: [0.55, 1.05, -0.2], b: [-0.55, 1.05, -0.2], back: [0, 1.5, -1.9] } },
+  fairy: { size: [2.6, 3.2, 5], seats: { driver: [0, 1.6, 2.6], a: [0.5, 1, -0.8], b: [-0.5, 1, -0.8], c: [0, 1, 0.6] } },
+};
+export function vehicle(g, id, kind, where, o = {}) {
+  const v = prop(g, id, kind, where, { size: SEATS[kind].size, seats: SEATS[kind].seats, ...o });
+  v.team = [];
+  if (kind === 'onion' && o.horses !== false) {
+    for (const s of [-0.6, 0.6]) { const h = g.spawn(`${id}_h${s}`, 'horse:white', v.at(s, 0, 4.2), { mode: 'fixed', solid: false }); v.team.push(h); }
+    if (o.driver !== false) v.driver = g.spawn(o.driverId || 'dwarf', 'dwarf:driver', v.pos).ride(v, 'driver', { pose: 'sit_drive' });
+    g.every(() => { v.team.forEach((h, i) => { h.pos = v.at(i ? 0.6 : -0.6, 0, 4.2); if (o.ground !== false) { const gr = g.world.ground(h.pos[0], h.pos[1] + 2, h.pos[2]); if (gr && Math.abs(gr.y - v.pos[1]) < 2.5) h.pos[1] = gr.y; } h.yaw = v.yaw; h.speed = v.speed; h.visible = v.visible; }); });
+  }
+  return v;
+}
+// Smooth travel along a list of points.
+export async function travel(g, v, pts, speed = 8, o = {}) {
+  const R = route([[...v.pos], ...pts.map(p => P(g, p))], 1);
+  const dur = o.dur || R.len / speed; let last = 0;
+  await g.tween(dur, (u, raw) => { const d = u * R.len; v.pos = R.at(d); v.yaw = v.rot[1] = R.yaw(d); v.speed = raw < 1 ? R.len / dur : 0; last = d; }, o.ease || 'linear');
+  v.speed = 0; v.sync(); return last;
+}
+
+// Pick one of several lines; remembers the choice.
+export async function pick(g, group, o = {}) {
+  const list = g.group(group);
+  if (o.frame !== false && g.cine) { const a = g.speaker(g.lineDef(list[0])); if (a) g.cam.frame(a, o.frame || 'medium', { from: o.from, side: o.side ?? 1 }); }
+  return g.choose(list.map((l, i) => ({ line: l, value: i })), { prompt: o.prompt || '', key: o.key || group, limit: o.limit });
+}
+
+export const diff = g => T.easyMul[g.difficulty] ?? 1;
+export const lenient = g => T.windowMul[g.difficulty] ?? 1;
+export const sfx = (g, name, o = {}) => g.sound(name, { rate: 0.94 + g.rand() * 0.12, ...o });
+
+// g.cam.shot throws in core when `dur` is missing, so every scene of this act goes through a guard.
+export function guard(g) {
+  const c = g.cam; if (c.guarded) return; c.guarded = true; const raw = c.shot.bind(c);
+  c.shot = o => { if (o.dur) return raw(o); raw({ ...o, dur: 1e-4 }); const s = c.shotState; if (s) { s.t = 1; c.update(0, 0); } return g.promise(r => r(true)); };
+}
+// Wrap a chapter so each scene installs the guard first.
+export const chapter = def => ({ ...def, scenes: def.scenes.map(sc => ({ ...sc, run: g => { guard(g); return sc.run(g); } })) });
+// npc(g, ref, where, o) or npc(g, id, ref, where, o); safe with bare mark names.
+export function npc(g, a, b, c, d) {
+  if (typeof c === 'string' || Array.isArray(c) || (c && c.pos)) return g.spawn(a, b, c, d || {});
+  return g.spawn(a.split(':')[0], a, b, c || {});
+}

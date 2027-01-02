@@ -144,7 +144,7 @@ export function reduce(w, s, prev, { seatId, now }) {
 // o   coins collected overall, x secrets found, u best rumble score, v best rumble wave
 // m   story choices: [[key, value], ...] with key prefixed 'v.' (chapter) or 'm.' (campaign)
 export const SAVE_KEYS = ['on', 'c', 's', 'b', 'g', 't', 'o', 'x', 'u', 'v', 'm'];
-export const TALLY = [['score', N.score], ['coins', 99999], ['kos', 9999], ['fails', 999], ['time', 99999], ['perfect', 9999], ['secrets', 99], ['combo', 9999], ['skipped', 99], ['full', 1]];
+export const TALLY = [['score', N.score], ['coins', 99999], ['kos', 9999], ['fails', 999], ['time', 99999], ['perfect', 9999], ['secrets', 99], ['combo', 9999], ['tries', 9999], ['flair', 99999], ['skipped', 99], ['full', 1]];
 export const MEMO = { count: 48, bytes: 1500, key: /^[vm]\.[A-Za-z0-9_.-]{1,40}$/, str: /^[\w .,:;'!?&()+-]{0,48}$/ };
 export const memoOk = e => row(e, 2) && typeof e[0] === 'string' && MEMO.key.test(e[0]) &&
   (typeof e[1] === 'boolean' || (typeof e[1] === 'number' && Number.isFinite(e[1]) && Math.abs(e[1]) <= 1e9) || (typeof e[1] === 'string' && MEMO.str.test(e[1])));

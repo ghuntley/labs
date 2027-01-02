@@ -16,7 +16,7 @@ export const TUNE = {
   hintDelaySec: 50, skipHoldSec: 0.6, timeEaseRate: 10,
   coinValue: 10, coinMagnetM: 2.5, coinPickM: 0.9,
   // results
-  clearBonus: 500, cleanBonus: 250, starMaxFails: 2, starCoins: 10, starScore: 1500,
+  clearBonus: 500, cleanBonus: 250, starMaxFails: 3, starFlair: 0.75,
   resultDelaySec: 0.8, failDelaySec: 0.6, countUpSec: 0.8, starGapSec: 0.28, hpLagDelaySec: 0.4, hpLagPerSec: 1.6, resultGuardMs: 450,
   // live play
   sendHz: 10, idleSendHz: 3, eventGapSec: 0.15, retryMs: 1500, retryMaxMs: 30000, peerSmoothRate: 12, peerSnapM: 8, peerLeadSec: 0.12,

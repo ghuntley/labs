@@ -41,11 +41,12 @@ export function checkpoint(s, ch, scene, tally, vars, memo) {
 }
 const clone = o => { try { return JSON.parse(JSON.stringify(o || {})); } catch { return {}; } };
 
-// One star for finishing, two for playing it through, three for a clean run with flair.
+// How well the chances in a chapter were taken, 0..1. Secrets and coins sweeten it.
+export const flair = t => Math.min(1, (t.tries ? t.flair / (t.tries * 10) : t.fails ? 0.6 : 1) + Math.min(0.3, (t.secrets || 0) * 0.15) + Math.min(0.15, (t.coins || 0) / 200));
+// One star for finishing, two for playing it through, three for doing it with flair.
 export function rate(t) {
-  if (t.skipped > 0) return 1;
-  if (t.fails > TUNE.starMaxFails) return 1;
-  return t.fails === 0 && (t.perfect > 0 || t.secrets > 0 || t.kos > 0 || t.coins >= TUNE.starCoins || t.score >= TUNE.starScore) ? 3 : 2;
+  if (t.skipped > 0 || t.fails > TUNE.starMaxFails) return 1;
+  return (t.fails || 0) <= 1 && flair(t) >= TUNE.starFlair ? 3 : 2;
 }
 export const finalScore = t => ci(t.score + (t.skipped ? 0 : TUNE.clearBonus + (t.fails ? 0 : TUNE.cleanBonus)), N.score);
 

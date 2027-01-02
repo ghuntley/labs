@@ -5,7 +5,7 @@ import { STAGES, ACT_MODELS, LOADERS, loadChapter, fixture } from '../core/regis
 import { makeEnv } from '../core/autoplay.js';
 import { TUNE } from '../core/tuning.js';
 import { N, BOARD, RUMBLE_BOARD, validSave } from '../core/net.js';
-import { fresh, encode, decode, BLANK, checkpoint, complete, recordRumble, totals, describe, createJournal } from '../core/save.js';
+import { fresh, encode, decode, BLANK, checkpoint, complete, recordRumble, totals, flair, describe, createJournal } from '../core/save.js';
 import { Coop, peerColor } from '../core/coop.js';
 import { Rumble, RUMBLE_HEROES } from '../core/rumble.js';
 import { speakerName } from '../core/ids.js';
@@ -267,13 +267,13 @@ function finish(g) {
   const c = CHAPTERS[R.ch];
   if (!won) return result({ kind: 'lost', kicker: c?.title || '', title: 'Oh, bother!', text: g.failText, retry, skipfail: skip, tomenu: title,
     easier: R.fails >= 2 && settings.difficulty > 0 ? () => { settings.difficulty = 0; applySettings('difficulty'); retry(); } : null });
-  const t = tally(g), stats = [['Time', clock(t.time)], t.coins && ['Coins', t.coins], t.kos && ['Foes bonked', t.kos], t.perfect && ['Perfect hits', t.perfect], t.secrets && ['Secrets', t.secrets], t.combo > 2 && ['Best combo', t.combo], t.fails && ['Retries', t.fails]];
+  const t = tally(g), stats = [['Time', clock(t.time)], t.coins && ['Coins', t.coins], t.kos && ['Foes bonked', t.kos], t.perfect && ['Perfect hits', t.perfect], t.tries && ['Flair', `${Math.round(flair(t) * 100)}%`], t.secrets && ['Secrets', t.secrets], t.combo > 2 && ['Best combo', t.combo], t.fails && ['Retries', t.fails]];
   if (!c) return result({ kind: 'won', kicker: 'Well done', title: 'Complete', score: t.score, stats, next: title, nextLabel: 'Back to menu', again: () => load(g.chapter).catch(() => {}) });
   const r = complete(app.save, R.ch, t, g.memo);
   if (KEEP) journal.finish(ranked && t.full && !t.skipped ? r.score : null, ...packed());
   sfx(r.last ? 'fanfare' : 'success');
   const nx = CHAPTERS[R.ch + 1], T = totals(app.save);
-  const why = r.stars === 3 ? 'A flawless telling.' : t.skipped ? 'Play every scene to earn more stars.' : r.stars === 1 ? `Finish with ${TUNE.starMaxFails} retries or fewer for a second star.` : t.fails ? 'Finish without a retry for the third star.' : 'Find a secret, land a perfect hit or gather coins for the third star.';
+  const why = r.stars === 3 ? 'Told with real flair!' : t.skipped ? 'Play every scene to earn more stars.' : r.stars === 1 ? `Finish with ${TUNE.starMaxFails} retries or fewer for a second star.` : t.fails > 1 ? 'Finish with one retry at most for the third star.' : 'Sharper timing, cleaner challenges, coins or a secret earn the third star.';
   result({ kind: 'won', kicker: r.last ? 'The end' : `Chapter ${R.ch + 1} complete`, title: r.last ? 'Happily Ever After' : c.title, stars: r.stars, score: r.score,
     text: [r.last ? `You have ${T.stars} of ${T.of * 3} stars across ${T.done} chapters.` : '', !r.first && r.improved ? `New best! Up from ${fmt(r.before)}.` : !r.first && r.before > r.score ? `Your best is ${fmt(r.before)}.` : '', why].filter(Boolean).join(' '),
     stats, next: nx ? () => begin(R.ch + 1) : title, nextLabel: nx ? 'Continue' : 'Back to the swamp', nextSub: nx ? `Chapter ${R.ch + 2}: ${nx.title}` : '', again: () => begin(R.ch), tomenu: nx ? title : null });
