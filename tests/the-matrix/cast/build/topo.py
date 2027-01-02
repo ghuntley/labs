@@ -55,15 +55,39 @@ class Part:
 
 @functools.lru_cache(None)
 def head_topo():
+    H = gnm.head(); V = H.V
+    k = H.faces(H.g('skin'))
     def make():
-        H = gnm.head(); V = H.V
-        k = H.faces(H.g('skin'))
         src, uv, T = split_uv(H.T[k], H.TUV[k])
         lock = np.zeros(len(V), bool); lock[loops(H.T[k])[0]] = True
         imp = [(np.array([0, 0.265, 0.12]), 0.06, 1.8)]
         L = lods(V, src, uv, T, [11000, 4200, 1300], lock, imp)
         return Part(src, uv, L)
-    p = cached('headtopo2', make)
+    def refine():
+        # The close-up LOD keeps the full mesh around eyes and mouth. Vertices it adds go after the
+        # original ones, whose indices hair and headwear refer to.
+        p = cached('headtopo2', make)
+        src, uv, T = split_uv(H.T[k], H.TUV[k])
+        lock = np.zeros(len(V), bool); lock[loops(H.T[k])[0]] = True
+        ext = H.g('skin_exterior')
+        for j in (2, 3): lock |= ext & (np.linalg.norm((V - H.J[j] - [0, 0.002, 0]) * [0.85, 1.1, 1], axis=1) < 0.024)
+        lock |= ext & (np.linalg.norm((V - [0, 0.232, 0.128]) * [0.8, 1.3, 1], axis=1) < 0.026)
+        fine = simplify(imp_space(V, [(np.array([0, 0.265, 0.12]), 0.06, 1.8)])[src], T, 15000, uv, [0.3, 0.3], lock[src])
+        # rebuild render vertices: match old ones by (vertex, uv)
+        key = {(int(s), round(a, 5), round(b, 5)): i for i, (s, (a, b)) in enumerate(zip(src, uv))}
+        rmap = np.array([key[(int(p.vid[s]), round(a, 5), round(b, 5))] for s, (a, b) in zip(p.src, p.uv)])
+        L = [fine, rmap[p.L[1]], rmap[p.L[2]]]
+        used = np.unique(np.concatenate([t.ravel() for t in L]))
+        extra = np.setdiff1d(np.unique(src[used]), p.vid)
+        q = Part.__new__(Part)
+        q.vid = np.concatenate([p.vid, extra]); q.nv = len(q.vid); q.n0 = p.nv
+        q.loc = {v: i for i, v in enumerate(q.vid)}
+        have = set(rmap.tolist()); more = [i for i in used if i not in have]
+        order = np.concatenate([rmap, np.array(more, int)])
+        rm = np.full(len(src), -1); rm[order] = np.arange(len(order))
+        q.src = np.array([q.loc[v] for v in src[order]]); q.uv = uv[order]; q.L = [rm[t] for t in L]
+        return q
+    p = cached('headtopo3', refine)
     p.uv = np.stack([np.interp(p.uv[:, 0], *gnm._WU), np.interp(p.uv[:, 1], *gnm._WV)], 1)
     return p
 

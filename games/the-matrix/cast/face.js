@@ -5,11 +5,12 @@ const VISEME = { sil: null, A: 'vA', AA: 'vA', AH: 'vA', E: 'vE', EH: 'vE', I: '
   M: 'vM', B: 'vM', P: 'vM', PP: 'vM', F: 'vF', V: 'vF', FF: 'vF', L: 'vL', TH: 'vL', D: 'vL', T: 'vL', N: 'vL', DD: 'vL', NN: 'vL', K: 'vE', G: 'vE', KK: 'vE',
   S: 'vS', Z: 'vS', SS: 'vS', C: 'vC', CH: 'vC', SH: 'vC', J: 'vC', R: 'vO', RR: 'vO' };
 const CLOSED = { vM: 1, vF: 1 };
-// How much each expression drives wrinkles (forehead, crow's feet, frown) and how open the jaw is.
-const WR = { surprise: [1, 0, 0], fear: [0.8, 0, 0.3], awe: [0.7, 0, 0], sad: [0.6, 0, 0.3], grief: [0.8, 0.6, 0.6], smile: [0, 0.8, 0.5], smirk: [0.2, 0.2, 0.3],
-  angry: [0, 0.3, 1], rage: [0, 0.6, 1], pain: [0.4, 1, 0.8], disgust: [0, 0.6, 1], focus: [0, 0.2, 0.5], effort: [0, 0.8, 1] };
-const JAW = { rage: 0.45, surprise: 0.4, fear: 0.18, awe: 0.22, grief: 0.15, pain: 0.12, smile: 0.08, effort: 0.06, vA: 0.3, vE: 0.16, vI: 0.1, vO: 0.22, vU: 0.1, vL: 0.2, vC: 0.1, jaw: 0.6 };
-const LIDS = { sleep: 1, pain: 0.55, grief: 0.45, sad: 0.2, focus: 0.1 };
+// How much each expression drives wrinkles (forehead, around the eyes, frown and folds) and how open the jaw is.
+const WR = { surprise: [0.8, 0, 0], fear: [0.6, 0, 0.2], awe: [0.5, 0, 0], sad: [0.5, 0, 0.3], grief: [0.7, 0.5, 0.5], smile: [0, 0.6, 0.25], smirk: [0.15, 0.15, 0.1],
+  angry: [0, 0.3, 0.9], rage: [0, 0.5, 1], pain: [0.4, 0.9, 0.7], disgust: [0, 0.5, 0.9], focus: [0, 0.2, 0.4], effort: [0, 0.7, 0.8] };
+const JAW = { rage: 0.4, surprise: 0.35, fear: 0.12, awe: 0.18, grief: 0.13, pain: 0.12, smile: 0.08, effort: 0.06, vA: 0.3, vE: 0.16, vI: 0.1, vO: 0.22, vU: 0.1, vL: 0.2, vC: 0.1, jaw: 0.6 };
+// Expressions that mostly live in the mouth give way while speaking.
+const MOUTHY = { smile: 0.35, smirk: 0.45, effort: 0.4, disgust: 0.3 };
 
 export class Face {
   constructor(K, base, scale, head, rand) {
@@ -17,7 +18,7 @@ export class Face {
     this.P = new Float32Array(base); this.target = {}; this.cur = {}; this.vis = {};
     this.open = 0; this.openS = 0; this.viseme = null; this.blinkIn = null; this.blink = 0; this.autoBlink = 0; this.nextBlink = 1 + rand() * 3; this.blinkT = -1;
     this.dart = [0, 0]; this.dartT = [0, 0]; this.nextDart = 0.5; this.gaze = [0, 0]; this.seal = 0;
-    this.wr = [0, 0, 0]; this.jaw = 0; this.lids = 0; this.dirty = true; this.extra = {}; this.auto = 0; this.meshes = [];
+    this.wr = [0, 0, 0]; this.jaw = 0; this.lids = 0; this.lidTop = 0; this.lidBot = 0; this.gain = 1; this.dirty = true; this.extra = {}; this.auto = 0; this.meshes = [];
   }
   set(w) {
     this.target = {};
@@ -84,28 +85,34 @@ export class Face {
     for (let i = 0, j = 0; i < I.length; i++, j += 3) { const o = I[i] * 3; P[o] += D[j] * s; P[o + 1] += D[j + 1] * s; P[o + 2] += D[j + 2] * s; }
   }
   evaluate() {
-    const M = this.K.morphs; this.P.set(this.base);
+    const M = this.K.morphs, LM = this.K.lidmove || {}; this.P.set(this.base);
     let talk = 0; for (const k in this.vis) talk = Math.max(talk, this.vis[k]);
-    const free = 1 - this.seal; let jaw = 0, lids = 0; const wr = this.wr; wr[0] = wr[1] = wr[2] = 0;
+    talk = Math.min(1, talk);
+    const free = 1 - this.seal; let jaw = 0, lids = 0, top = 0, bot = 0; const wr = this.wr; wr[0] = wr[1] = wr[2] = 0;
+    const put = (k, w) => { this.add(M[k], w); const l = LM[k]; if (l) { top += l[1] * w; bot += l[2] * w; } };
     let total = 0; for (const k in this.cur) total += this.cur[k];
     const norm = total > 1.3 ? 1.3 / total : 1;
     for (const k in this.cur) {
-      let w = this.cur[k] * norm;
-      if (JAW[k] > 0.1) w *= (1 - 0.45 * Math.min(1, talk)) * free;
-      this.add(M[k], w); jaw += (JAW[k] || 0) * w; lids += (LIDS[k] || 0) * w;
+      let w = this.cur[k] * norm * (k === 'sleep' ? 1 : this.gain);
+      const shut = LM[k] ? LM[k][0] * Math.min(1, w) : 0;
+      lids = shut >= 0.99 ? 1 : lids + shut;
+      if (JAW[k] > 0.1) w *= (1 - 0.45 * talk) * free; else if (MOUTHY[k]) w *= 1 - MOUTHY[k] * talk;
+      put(k, w); jaw += (JAW[k] || 0) * w;
       const q = WR[k]; if (q) { wr[0] += q[0] * w; wr[1] += q[1] * w; wr[2] += q[2] * w; }
     }
     // overlapping visemes share one mouth
     let vt = 0; for (const k in this.vis) vt += this.vis[k];
     const vn = (vt > 1.1 ? 1.1 / vt : 1) * free * (1 - 0.5 * Math.min(1, jaw));
     for (const k in this.vis) { const w = this.vis[k] * vn; this.add(M[k], w); jaw += (JAW[k] || 0) * w; }
-    for (const k in this.extra) this.add(M[k], this.extra[k]);
-    const b = this.blink * Math.max(0, 1 - lids);
+    for (const k in this.extra) put(k, this.extra[k]);
+    // every closure goes through the blink fitted to this head
+    lids = Math.min(1, lids);
+    const b = lids + this.blink * (1 - lids);
     if (b > 0.003) { this.add(M.blink, b); this.add(this.head.blink, b); }
-    const open = Math.max(0, 1 - b - lids), gx = this._gx, gy = this._gy;
-    if (gy < 0) this.add(M.lookDown, Math.min(1, -gy * 2.5) * open); else if (gy > 0) this.add(M.lookUp, Math.min(1, gy * 2.5) * open);
+    const open = Math.max(0, 1 - b), gx = this._gx, gy = this._gy;
+    if (gy < 0) put('lookDown', Math.min(1, -gy * 2.5) * open); else if (gy > 0) put('lookUp', Math.min(1, gy * 2.5) * open);
     if (gx > 0) this.add(M.lookLeft, Math.min(0.8, gx * 1.5) * open); else if (gx < 0) this.add(M.lookRight, Math.min(0.8, -gx * 1.5) * open);
     if (this.seal > 0) this.add(M.seal, this.seal);
-    this.jaw = Math.min(1, jaw); this.lids = Math.min(1, lids + b);
+    this.jaw = Math.min(1, jaw); this.lids = Math.min(1, b); this.lidTop = top * open; this.lidBot = bot * open;
   }
 }

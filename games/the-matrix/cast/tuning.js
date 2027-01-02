@@ -6,7 +6,8 @@ export const TUNING = {
   blinkEvery: [2.2, 6],
   blinkDur: 0.16,
   dartEvery: [0.35, 2.6],
-  dartAmp: 0.07,           // radians
+  dartAmp: 0.05,           // radians
+  gazeSide: 0.32, gazeUp: 0.1, gazeDown: 0.2, // radians the eyes may turn, eased toward
   lodDist: [7, 18],        // camera distance for LOD 1 and 2 (at a 50 degree lens)
   closeDist: 2.6,          // nearer than this, faces use full detail even on lower tiers
   faceDist: 14,            // beyond this faces stop animating
@@ -55,12 +56,33 @@ export const TUNING = {
   // limits in exposed units (1 = bright white on screen)
   skinSpecMax: 0.35,
   metalSpecMax: 6,
-  // Skin keeps its colour in dark, strongly tinted scenes.
-  skinGuard: 1,            // 0..1 strength of the two measures below
-  skinKnee: 2,             // exposed skin brightness, in multiples of the scene's key, where compression starts
-  skinCompress: 0.5,       // 0 none .. 1 flat
-  skinBalance: 0.75,       // share of a strong colour cast taken out of the light on skin
-  clothCompress: 0.3,      // the same, gentler, for pale clothing
+  // Skin keeps its form and colour in flat, dark and strongly tinted scenes (cast/skinlight.js).
+  skinGuard: 1,            // 0..1 strength of the exposure and colour measures below
+  skinTarget: 0.15,        // exposed brightness fair skin is drawn toward in a scene keyed at 0.1
+  skinFollow: 0.6,         // how closely that follows the scene's key (0 fixed, 1 proportional)
+  skinCompress: 0.7,       // 0 none .. 1 full: how firmly brighter faces are brought down
+  skinLift: 0.5,           // the same for lifting dimmer faces
+  skinLiftMax: 2.2,        // most a dim face may be brightened
+  skinLamp: 9,             // irradiance from one lamp, in multiples of the target, where that lamp is eased
+  skinEven: 0.35,          // share of the gap between dark and fair skin made up with light
+  skinBalance: 0.8,        // share of a strong colour cast taken out of the light on skin
+  skinSatMax: 0.8,         // most saturated lit skin may get (linear RGB)
+  skinGrade: 0.6,          // share of the grade's tint on skin that is taken back
+  skinShape: 1.0,          // 0..1 modelling given to faces lit mostly by ambient light
+  skinShapeLit: 0.4,       // share of that modelling kept under directional light
+  skinShapeDir: 0.6,       // how much of it also applies to direct light
+  skinContrast: 0.85,      // depth of the soft key's shadows
+  skinSheen: 0.12,         // sheen the soft key leaves on skin
+  skinFill: 0.3,           // share of the renderer's character key kept on skin
+  skinRim: 0.6,            // and of its rim light
+  hairFollow: 0.6,         // how far hair follows the exposure gain of the face
+  eyeGlint: 1.0,           // brightness of the catchlight in the eyes
+  irisMute: 0.35,          // share of saturation taken out of iris colours
+  // Sunglasses (cast/lens.js).
+  lensDark: 0.07,          // share of the surroundings a dark lens mirrors
+  lensMirror: 0.3,         // the same for a fully mirrored lens
+  lensRoom: 0.6,           // 0..1 structure lent to reflections of featureless surroundings
+  clothCompress: 0.3,      // gentler compression for pale clothing
   lightKnee: 1.3,          // irradiance on a character where compression starts
   lightCeiling: 2.6,
 };

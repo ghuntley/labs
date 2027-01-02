@@ -226,6 +226,9 @@ acc('webbing', 'm_avg', lambda F: belted(F, 1.02, 0.05, 0.03, [(a, [0.07, 0.12, 
 
 
 # ------------------------------------------------------------------ Neo
+import office
+add('neo_shirt', 'm_lean', office.office, hide=office.covered)
+add('neo_tie', 'm_lean', office.office_tie, hide=False, keep=True, nomap=True)
 add('neo_jacket', 'm_lean', lambda F, n: jacket(F, n, 0.84, 1.97, 0.014, col=dict(height=0.04, off=0.012, flare=0.006, gap=0.0, hug=0.8, front_drop=0.008), neck=dict(front=0.0, rise=0.005),
                                                 seed=7, n=1024, shoulder=0.006, folds=0.5, paint=paints(p_pockets(F, [(0.11, 0.98, 0.12, 0.02), (-0.11, 0.98, 0.12, 0.02)], 0), p_yoke(F, 1.39))))
 add('neo_top', 'm_lean', lambda F, n: basic_top(F, n, 0.97, 1.97, 0.006, 0.4, 0.2, 0.4, 8, front=0.0, extra=[lambda g, F: collar(F, g, 0.03, 0.006, 0.002, 0, 0.0, thick=0.003)], paint=p_zip(F, 1.38)))
@@ -500,24 +503,24 @@ add('robe', 'f_lean', wrap_robe, hide=lambda F, P: P[:, 1] > F.y(0.6))
 # Woman in red
 def red_dress(F, n):
     s = F.s
-    def f(C):  # halter: straight neckline, bare shoulders and back
-        fr = C['z'] > zc(F) - 0.01
-        return np.where(fr, F.y(1.375) - 0.012 * np.exp(-(C['x'] / 0.06) ** 2) - C['y'], F.y(1.22) + 0.14 * ss(0.04, 0.17, C['ax']) - C['y'])
+    nk = F.nk; y0, y1 = F.y(1.33), nk['c'][1] - 0.01
+    def f(C):  # halter: one panel narrowing from the bust to the neck, bare shoulders and an open back
+        t = np.clip((C['y'] - y0) / (y1 - y0), 0, 1)
+        half = lerp(0.17, nk['rx'] * 0.95, t ** 0.75) * 1.0
+        front = np.maximum(y0 - C['y'], half - C['ax'])
+        back = F.y(1.20) + (y0 - F.y(1.20)) * ss(0.03, 0.15, C['ax']) - C['y']
+        return lerp(back, front, ss(-0.03, 0.02, C['z'] - zc(F)))
     def straps(g, F):
-        c = F.nk['c']; S = F.mS; out = []
-        for sg in (1, -1):
-            out.append(strap(S, [[sg * 0.085 * s, F.y(1.36), 0.15], [sg * 0.075 * s, F.y(1.43), 0.12], [sg * 0.06 * s, c[1] + 0.01, c[2] + 0.03], [sg * 0.045 * s, c[1] + 0.03, c[2] - 0.04], [0, c[1] + 0.03, c[2] - 0.07]],
-                             0.028 * s, 0.008, 0.003, 16, 0, F=F))
-        return merge(out)
+        return collar(F, None, 0.022, 0.009, 0.0, 0, 0.0, n=32, rise=0.006, thick=0.003, hug=1.0)
     def cowl(B):
         x, y, z = B.P.T; m = frontm(B, F)
-        u = (y - F.y(1.37) + 0.05 * np.exp(-(x / 0.09) ** 2) * 1.0) / 0.035
-        B.h += m * 0.0015 * np.sin(u * 2 * np.pi) * ss(-3.5, -1.5, u) * ss(0.14, 0.06, np.abs(x))
+        u = (y - F.y(1.40) + 0.05 * np.exp(-(x / 0.09) ** 2) * 1.0) / 0.035
+        B.h += m * 0.0008 * np.sin(u * 2 * np.pi) * ss(-3.5, -1.5, u) * ss(0.14, 0.06, np.abs(x))
         # soft gathers at the waist sides
         w = np.exp(-((y - F.y(1.10)) / 0.07) ** 2) * ss(0.05, 0.13, np.abs(x))
         B.h += (torm(B) | B.issk) * w * 0.0012 * np.sin(y * 150 + (fbm3(B.P, 10, 2, 3) - 0.5) * 12)
     return dress(F, n, 0.50, 1.08, -0.01, 0.006, 0.0, False, 56, field=f, folds=0.3, famp=0.002, skease=0.012, fall=0.3, n=1024, drape=0.7, front=0.0, follow=0.75,
-                 extra=[straps], paint=cowl)
+                 extra=[straps], paint=cowl, rise=0.012)
 
 
 add('reddress', 'f_lean', red_dress, hide=lambda F, P: P[:, 1] > F.y(0.75))

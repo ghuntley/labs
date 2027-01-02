@@ -55,8 +55,8 @@ function extras(n, make) {
   };
 }
 const person = (r, [head, tex, hairs, eyes, tint]) => ({ head, skin: tint ? { tex, tint } : { tex }, hairColor: pick(r, hairs), eyes });
-const manHair = (r, p) => (p.skin.tex === 'm_dark' ? pick(r, ['h_coils', 'h_buzz', null]) : pick(r, ['h_crop', 'h_parted', 'h_swept', 'h_buzz', 'h_agent2', 'h_shaggy']));
-const womanHair = (r, p) => (p.skin.tex === 'f_dark' ? pick(r, ['h_afro', 'h_bun', 'h_curly', 'h_locks']) : pick(r, ['h_bob', 'h_bob2', 'h_long', 'h_shoulder', 'h_wavy', 'h_pony', 'h_bun', 'h_bangs']));
+const manHair = (r, p) => (p.skin.tex === 'm_dark' ? pick(r, ['h_coils', 'h_buzz', null]) : pick(r, ['h_crop', 'h_parted', 'h_slickback', 'h_buzz', 'h_agent2', 'h_shaggy']));
+const womanHair = (r, p) => (p.skin.tex === 'f_dark' ? pick(r, ['h_afro', 'h_bun', 'h_curly', 'h_locks']) : pick(r, ['h_bob', 'h_glam', 'h_long', 'h_bob', 'h_wavy', 'h_pony', 'h_bun', 'h_bangs']));
 
 const civilian = extras(8, (r, c, v) => {
   if (c === 'old') {
@@ -151,18 +151,19 @@ const KIDS = {
 
 // ---------------------------------------------------------------- the cast
 export const ROSTER = {
-  neo: { hero: 1, body: 'm_lean', head: 'neo', skin: { tex: 'm_fair', tint: '#f4ece8' }, eyes: '#3a2414', hairColor: '#15110e', hair: 'h_neo', groom: { brow: 0 },
+  neo: { hero: 1, body: 'm_lean', head: 'neo', skin: { tex: 'm_fair', tint: '#f6eeea' }, eyes: '#4a2e1a', hairColor: '#15110e', hair: 'h_neo', groom: { brow: 0, browColor: '#1c1510' }, lashes: 1.1,
     wear: {
       coat: { glasses: 'neo', wear: W(NEO_LEGS, ['neo_top', 'jersey:#141416'], ['neo_coat', 'heavywool:#141416']) },
       casual: { hair: 'h_neo_loose', groom: { beard: 0.18 }, wear: W(shoe('#1c1a18', 'ankleboots'), ['jeans', 'denim:#1e2024'], ['longtee', 'jersey:#1c1d1f']) },
       office: { hair: 'h_neo_loose', wear: W(SHOE, suit('#34383a', '#d0d4d4', '#3a3e44')) },
+      shirt: { hair: 'h_neo_loose', wear: W(SHOE, ['neo_shirt', 'shirt:#cfd3d2', 'suiting:#2e3234', 'leather:#151312', 'metal', 'plastic:#c8c8c8'], ['neo_tie', { t: 'silk', c: '#26292e', r: 0.5, sh: 0.4 }]) },
       black: { glasses: 'neo', wear: W(NEO_LEGS, ['neo_jacket', 'heavywool:#17171a']) },
       ship: { hair: 'h_buzz', groom: { scalp: 0.7, beard: 0.15 }, skin: { grime: 0.15 }, wear: W(WORKBOOT, ['shippants', worn('#4a463e', 0.8, 'canvas')], ['rags', worn('#6e6658', 0.8)]) },
       dojo: { wear: W(['gipants', 'canvas:#c8b48c'], ['gi', 'canvas:#c8b48c', 'cotton:#1a1a1c', 'canvas:#1a1a1c']) },
       pod: { hair: null, groom: { brow: 7, browK: 0.4 }, skin: { tint: '#f0e0e0', oil: 0.25, flush: 0.4, muscle: 0.3 }, wear: W(['briefs', 'skinlike:#c8a898'], JACKS) },
       shirtless: { hair: 'h_neo_loose', wear: W(SHOE, ['trousers', 'suiting:#34383a'], BELT) },
     } },
-  trinity: { hero: 1, body: 'f_lean', head: 'trinity', skin: { tex: 'f_fair', tint: '#f6f0ee', muscle: 0.3 }, eyes: '#3c5a6a', hairColor: '#0e0c0c', hair: 'h_pixie', hairP: { rough: 0.3, shine: 1.4 }, groom: { brow: 1 }, makeup: { lip: '#7a2a2a', lipK: 0.6, eye: '#120c0c', eyeK: 0.5 },
+  trinity: { hero: 1, body: 'f_lean', head: 'trinity', skin: { tex: 'f_fair', tint: '#f8ece6', muscle: 0.3 }, eyes: '#4c6070', hairColor: '#0e0c0c', hair: 'h_pixie', hairP: { rough: 0.3, shine: 1.4 }, groom: { brow: 1, browColor: '#1e1614' }, makeup: { lip: '#7a3030', lipK: 0.55, eye: '#120c0c', eyeK: 0.55, shadow: '#4a3430', shadowK: 0.3, blush: 0.25 }, lashes: 1.5,
     wear: {
       leather: { glasses: 'trinity', wear: W(TRIN_SUIT) },
       coat: { glasses: 'trinity', wear: W(TRIN_SUIT, ['trinity_coat', 'vinyl:#0c0c0e']) },
@@ -172,7 +173,7 @@ export const ROSTER = {
       dress: { glasses: 'trinity', wear: W(TRIN_LEGS, ['trinity_dress', 'vinyl:#0c0c0e', 'patent:#0a0a0a', 'metal']) },
       assault: { glasses: 'trinity', wear: W(TRIN_LEGS, ['trinity_assault', 'vinyl:#0c0c0e', 'patent:#0a0a0a', 'metal'], ['f_gloves', 'leather:#101010']) },
     } },
-  morpheus: { hero: 1, body: 'm_bulk', head: 'morpheus', skin: { tex: 'm_dark2', muscle: 1 }, eyes: '#2a1a10', hairColor: '#120e0c', groom: { brow: 2 },
+  morpheus: { hero: 1, body: 'm_bulk', head: 'morpheus', skin: { tex: 'm_dark2', muscle: 1 }, eyes: '#3a2414', lashes: 1.0, hairColor: '#120e0c', groom: { brow: 2 },
     wear: {
       coat: { glasses: 'morpheus', wear: W(BOOT, ['trousers', 'leather:#141816'], ['turtleneck', 'knit:#1a2420'], ['morph_coat', 'croc:#1c2a22']) },
       suit: { glasses: 'morpheus', wear: W(SHOE, suit('#26282a', '#1e2420', '#5a7a48', 'suit', 'stripe')) },
@@ -180,21 +181,21 @@ export const ROSTER = {
       dojo: { wear: W(['gipants', 'canvas:#1c1c1e'], ['gi_bulk', 'canvas:#1c1c1e', 'cotton:#c0a878', 'canvas:#1c1c1e']) },
       captive: { fx: { sweat: 0.7 }, wear: W(SHOE, ['trousers', 'suiting:#26282a'], BELT, ['electrodes', 'plastic:#c8c8c0', 'gunmetal'], ['headpads', 'metal', 'rubber:#151515']) },
     } },
-  smith: agent('smith', 'h_agent', '#3a2a1e', { hero: 1, wear: { noglasses: { ...AGENT, glassesOn: false } } }),
+  smith: agent('smith', 'h_agent', '#3a2a1e', { hero: 1, eyes: '#56645e', skin: { tex: 'm_fair', age: 0.25 }, lashes: 1.0, wear: { noglasses: { ...AGENT, glassesOn: false } } }),
   brown: agent('brown', 'h_agent2', '#6a5034', { skin: { tex: 'm_fair2' }, eyes: '#5a6a70' }),
   jones: agent('jones', 'h_slickback', '#1e1814', { skin: { tex: 'm_fair2' }, eyes: '#3a2a20' }),
 
-  cypher: { body: 'm_avg', head: 'cypher', skin: { tex: 'm_mid', tint: '#f0d8c8' }, eyes: '#3a2a1c', hairColor: '#2a201a', groom: { brow: 3, goatee: 1, tache: 1, beard: 0.12 },
+  cypher: { body: 'm_avg', head: 'cypher', skin: { tex: 'm_mid' }, eyes: '#3a2a1c', hairColor: '#2a201a', groom: { brow: 3, goatee: 0.85, tache: 0.85, beard: 0.12, beardColor: '#2e241e' },
     wear: {
       ship: { skin: { grime: 0.15 }, wear: W(WORKBOOT, ['shippants', worn('#3e3a34', 0.8, 'canvas')], ['rags_vest', worn('#6a2e2c', 0.8, 'jersey')], ['wraps', worn('#a09888', 0.7, 'linen')]) },
       coat: { glasses: 'small', wear: W(BOOT, ['trousers', 'leather:#1a1a18'], ['turtleneck', 'knit:#3a3a2a'], ['cypher_coat', 'snake:#3a3a2c']) },
-      dinner: { wear: W(SHOE, ['trousers', 'suiting:#1e1e1c'], ['turtleneck', 'rib:#6a6440'], ['dinnerjacket', 'suiting:#1e1e1c', BTN, BTN]) },
+      dinner: { wear: W(SHOE, ['trousers', 'suiting:#1e1e1c'], ['turtleneck', 'rib:#4a4a3c'], ['dinnerjacket', 'suiting:#1e1e1c', BTN, BTN]) },
     } },
   tank: { body: 'm_avg', head: 'tank', skin: { tex: 'm_tan', grime: 0.12 }, eyes: '#2a1a10', hairColor: '#120e0c', hair: 'h_coils', groom: { brow: 4 },
     wear: { ship: { wear: TANK }, burned: { fx: { burn: 0.8 }, skin: { grime: 0.5 }, wear: TANK } } },
   dozer: { body: 'm_bulk', head: 'dozer', skin: { tex: 'm_dark', grime: 0.15, muscle: 1 }, eyes: '#24160e', hairColor: '#100d0c', groom: { brow: 2, scalp: 0.45, beard: 0.3 },
     wear: { ship: { wear: W(WORKBOOT, ['shippants', worn('#3a3a34', 0.8, 'canvas')], ['muscle', worn('#5c5c54', 0.8, 'rib')], ['wraps', worn('#4a4038', 0.7, 'matte')]) } } },
-  mouse: { body: 'm_slight', head: 'mouse', skin: { tex: 'm_fair2', tint: '#f0dccc' }, eyes: '#4a5a60', hairColor: '#4a3424', hair: 'h_shaggy', groom: { brow: 4 },
+  mouse: { body: 'm_slight', head: 'mouse', skin: { tex: 'm_fair2', tint: '#f8eee8' }, eyes: '#4a5a60', hairColor: '#4a3424', hair: 'h_shaggy', groom: { brow: 4 },
     wear: {
       ship: { hair: null, groom: { scalp: 0.8 }, skin: { grime: 0.12 }, wear: W(WORKBOOT, ['shippants', worn('#4a4840', 0.8, 'canvas')], ['sweater3', worn('#6c665a', 0.8)], ['beanie', worn('#3a3e44', 0.6, 'knit'), worn('#3a3e44', 0.6, 'rib')]) },
       coat: { glasses: 'round', wear: W(BOOT, ['cargo', 'canvas:#1e201e'], ['inner', 'jersey:#2a2c2a'], ['mouse_coat', 'matte:#1c1e1c']) },
@@ -204,10 +205,10 @@ export const ROSTER = {
       coat: { glasses: 'wrap', wear: W(NEO_LEGS, ['apoc_coat', 'matte:#161618', BTN]) },
       ship: { hair: 'h_buzz', groom: { scalp: 0.7, beard: 0.4 }, skin: { grime: 0.12 }, wear: W(WORKBOOT, ['shippants', worn('#3c3a36', 0.8, 'canvas')], ['sweater', worn('#5e584e', 0.8)]) },
     } },
-  switch: { body: 'f_lean', head: 'switch', skin: { tex: 'f_fair', tint: '#f2e0d6' }, eyes: '#5a7080', hairColor: '#d8d0b8', hair: 'h_spikes', groom: { brow: 5, browColor: '#8a7a60' }, makeup: { lip: '#8a5a54', lipK: 0.4 },
+  switch: { body: 'f_lean', head: 'switch', skin: { tex: 'f_fair', tint: '#f8eee8' }, eyes: '#5a7080', hairColor: '#d8d0b8', hair: 'h_spikes', groom: { brow: 5, browColor: '#8a7a60' }, makeup: { lip: '#8a5a54', lipK: 0.4 },
     wear: {
       white: { glasses: 'switch', wear: W(fboot('#c8c6c0'), ['f_trousers', 'suiting:#cfcfc8'], ['switch_top', 'satin:#b8b4a8'], ['switch_coat', 'suiting:#d4d4cc']) },
-      ship: { hair: 'h_buzz', groom: { scalp: 0.7 }, makeup: {}, skin: { grime: 0.12, tint: '#ead2c4' }, wear: W(FWORKBOOT, ['f_cargo', worn('#4a463e', 0.8, 'canvas')], ['f_rags2', worn('#56605e', 0.8, 'jersey')]) },
+      ship: { hair: 'h_buzz', groom: { scalp: 0.7 }, makeup: {}, skin: { grime: 0.12 }, wear: W(FWORKBOOT, ['f_cargo', worn('#4a463e', 0.8, 'canvas')], ['f_rags2', worn('#56605e', 0.8, 'jersey')]) },
     } },
 
   oracle: { body: 'f_heavy', head: 'oracle', skin: { tex: 'f_darkold', age: 0.5 }, eyes: '#24160e', hairColor: '#2a2624', hair: 'h_afro', hairP: { c2: '#6a6660', mix: 0.5, shine: 0.6 }, groom: { brow: 4 }, makeup: { lip: '#6a2a24', lipK: 0.5 },
@@ -231,8 +232,8 @@ export const ROSTER = {
     wear: { suit: { wear: W(SHOE, suit('#23262c', '#d8dcdc', '#4a1e22', 'suit3')) } } },
   courier: { body: 'm_avg', head: 'courier', skin: { tex: 'm_olive' }, eyes: '#2e1e14', hairColor: '#1a1410', groom: { brow: 0, scalp: 0.8 },
     wear: { uniform: { wear: W(shoe('#151515'), ['workpants', 'canvas:#2a2440'], ['courier_shirt', 'cotton:#3a2e58', 'plastic:#c8c8c8'], BELT, ['cap', 'cotton:#2e2648', 'cotton:#b05a20']) } } },
-  reddress: { body: 'f_lean', head: 'reddress', skin: { tex: 'f_fair', muscle: 0.2 }, eyes: '#4a6a80', hairColor: '#b08a50', hair: 'h_updo', hairP: { shine: 1.2 }, groom: { brow: 1, browColor: '#6a4a2a' }, makeup: { lip: '#b00a14', lipK: 1, eye: '#120c0c', eyeK: 0.7, blush: 0.4 },
-    wear: { dress: { wear: W(['f_flats', 'patent:#8a0a10'], ['reddress', 'satin:#b00c18'], ['earrings', 'gold']) } } },
+  reddress: { body: 'f_lean', head: 'reddress', skin: { tex: 'f_fair', tint: '#f6e6da', muscle: 0.2, define: 0.75 }, eyes: '#4c6474', hairColor: '#7a5430', hair: 'h_glam', hairP: { shine: 0.8, rough: 0.5 }, groom: { brow: 1, browColor: '#5a3e26' }, makeup: { lip: '#9a1018', lipK: 0.85, eye: '#1a100c', eyeK: 0.6, shadow: '#5a3c30', shadowK: 0.25, blush: 0.3 }, lashes: 1.6, express: 0.6,
+    wear: { dress: { wear: W(['f_flats', 'patent:#8a0a10'], ['reddress', 'satin:#a01018'], ['earrings', 'gold']) } } },
 
   lieutenant: { body: 'm_heavy', head: 'lieutenant', skin: { tex: 'm_mid', age: 0.4, flush: 0.3 }, eyes: '#4a5a60', hairColor: '#5a5048', groom: { brow: 6, scalp: 0.7 },
     wear: { coat: { wear: W(copShirt(), ['blazer', 'wool:' + NAVY, 'gold', 'gold'], COPCAP) } } },

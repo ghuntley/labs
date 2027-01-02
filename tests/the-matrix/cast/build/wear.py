@@ -21,6 +21,7 @@ def build_item(name):
         hide = opt.get('hide', True)
         if hide == 'feet': hide = wearpack.hidden_feet(F, g)
         elif hide is True: hide = hidden_body(F, g, **opt.get('hideopt', {}))
+        elif callable(hide) and len(inspect.signature(hide).parameters) == 1: hide = hide(F)
         elif callable(hide): hide = hidden_body(F, g, extra=lambda P: hide(F, P), **opt.get('hideopt', {}))
         return dict(kind=kind, body=body, g=g, map=mp, cloth=cloth, hide=hide)
     g, mp = fn(name)

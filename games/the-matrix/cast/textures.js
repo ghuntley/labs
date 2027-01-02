@@ -252,7 +252,7 @@ export function layerSet(T, paths, size, fills, o = {}) {
 }
 
 export function headLayers(T, detail) {
-  return (T.head ||= layerSet(T, [0, 1, 2, 3, 4, 5].map(i => `skin/h${i}.webp`), detail >= 2 ? 1024 : detail >= 1 ? 512 : 128, [[255, 140, 128, 128], [128, 128, 0, 0]]));
+  return (T.head ||= layerSet(T, [0, 1, 2, 3, 4, 5].map(i => `skin/h${i}.webp`), detail >= 2 ? 1024 : detail >= 1 ? 512 : 128, [[255, 140, 128, 106], [128, 128, 106, 106]]));
 }
 export function poreLayer(T, detail) { return (T.pore ||= layerSet(T, ['skin/pores.webp'], detail >= 1 ? 256 : 16, [[128, 128, 128, 0]], { repeat: true })); }
 

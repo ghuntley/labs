@@ -1,7 +1,7 @@
 // One character instance.
 import * as THREE from '../vendor/three.module.min.js';
 import { SOCKETS, REF_HEIGHT } from '../core/rig.js';
-import { computeNormals, expand, facePositions, fixNormals } from './kit.js';
+import { faceNormals, expand, facePositions, fixNormals } from './kit.js';
 import { buildSkeleton, updateHelpers } from './skeleton.js';
 import { Face } from './face.js';
 import { castMaterial, makeFx, setFxEnabled, FX_SLOTS } from './shaders.js';
@@ -9,6 +9,7 @@ import { TUNING as T } from './tuning.js';
 import { seatProp } from './props.js';
 import { headLayers, poreLayer } from './textures.js';
 import { lodIndex, useLod } from './assemble.js';
+import { skinUniforms } from './skinlight.js';
 
 const _v = new THREE.Vector3(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _m4 = new THREE.Matrix4();
 const col = c => ({ value: new THREE.Color(c) });
@@ -20,6 +21,7 @@ export function rng(seed) {
   return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 }
 
+const ease = (a, m) => m * Math.tanh(a / m);
 const attr = (a, k, norm = false) => new THREE.BufferAttribute(a, k, norm);
 
 function eyeGeometry(K, centers, r, seg, rings) {
@@ -28,7 +30,7 @@ function eyeGeometry(K, centers, r, seg, rings) {
   for (let s = 0; s < 2; s++) {
     const o = P.length / 3, c = centers[s], bone = K.bi[s ? 'eyeR' : 'eyeL'];
     const push = (x, y, z) => {
-      const rr = Math.hypot(x, y), bulge = z > 0 ? 0.11 * Math.max(0, 1 - (rr / 0.45) ** 2) : 0, k = r * (1 + bulge);
+      const rr = Math.hypot(x, y), bulge = z > 0 ? 0.05 * Math.max(0, 1 - (rr / 0.45) ** 2) : 0, k = r * (1 + bulge);
       P.push(c.x + x * k, c.y + y * k, c.z + z * k); E.push(x, y, z); S.push(s ? -1 : 1); J.push(bone, 0, 0, 0); W.push(255, 0, 0, 0);
     };
     push(0, 0, 1);
@@ -125,6 +127,7 @@ export class Figure {
   }
 
   mat(kind, uniforms, o = {}) {
+    if (this.lightU && (kind === 'skin' || kind === 'body' || kind === 'mouth' || kind === 'eye' || kind === 'hair' || kind === 'lens')) uniforms = { ...this.lightU, ...uniforms };
     const m = castMaterial(kind, { fx: this.fxU, uniforms, physical: this.detail > 0, ...o });
     // the shader ignores `color`; it only describes the surface to outside readers (fx snapshots)
     const u = uniforms || {}, c = o.tint || u.uHairC?.value || u.uLensC?.value || (kind === 'skin' || kind === 'body' ? this.tone : null) || '#202020';
@@ -148,6 +151,8 @@ export class Figure {
     const tone = new THREE.Color().setRGB(...(K.skins[sk.tex] || [0.75, 0.58, 0.5]), THREE.SRGBColorSpace);
     const tint = new THREE.Color(sk.tint || '#ffffff');
     this.tone = tone.clone().multiply(tint);
+    const mid = this.eyesB[0].clone().add(this.eyesB[1]).multiplyScalar(0.5); mid.y -= 0.02 * this.body.s; mid.z -= 0.03 * this.body.s;
+    this.lightU = skinUniforms(mid.multiplyScalar(this.k), K.bi.head, this.tone);
     const skinP = v4(sk.rough ?? 0, sk.pores ?? 0.5, sk.oil ?? 0.0, sk.grime ?? 0);
     this.skinP = skinP;
     const g = rec.groom || {}, hairC = g.color || rec.hairColor || '#1a1410';
@@ -160,9 +165,9 @@ export class Figure {
       uLipC: col(mk.lip || '#802020'), uEyeC: col(mk.eye || '#100c0c'), uShadowC: col(mk.shadow || mk.eye || '#2a1c1c'),
       uBrowSel: v4(...brow), uBrowP: v4(bi >= 4 ? 1 : 0, g.browY || 0, sc ? 1 : 0, mk.blush ?? 0), uWr: v3(0, 0, 0),
       uGroom: v4(g.scalp ?? (sc ? 0.85 : 0), g.beard ?? 0, g.goatee ?? 0, g.tache ?? 0), uGroom2: v4(g.recede ?? 0, g.bald ?? 0, 0, 0),
-      uMake: v4(mk.lipK ?? (mk.lip ? 0.8 : 0), mk.eyeK ?? (mk.eye ? 0.6 : 0), sk.age ?? 0, sk.flush ?? 0), uMake2: v4(mk.shadowK ?? (mk.shadow ? 0.5 : mk.eye ? 0.3 : 0), 0, 0, 0), uSkinP: skinP,
+      uMake: v4(mk.lipK ?? (mk.lip ? 0.8 : 0), mk.eyeK ?? (mk.eye ? 0.6 : 0), sk.age ?? 0, sk.flush ?? 0), uMake2: v4(mk.shadowK ?? (mk.shadow ? 0.5 : mk.eye ? 0.25 : 0), 0, sk.define ?? 1, 0), uSkinP: skinP,
     };
-    const P = this.face.P; computeNormals(P, K.faceTris, this.faceN, F.n);
+    const P = this.face.P; faceNormals(K, P, this.faceN, this.headDef); this.face.gain = rec.express ?? 1;
     this.seamN = this.asm.seamN; this.fixSeam();
     const mkPart = part => {
       const geo = new THREE.BufferGeometry(), n = part.src.length;
@@ -184,7 +189,19 @@ export class Figure {
     // eyes
     const ec = this.eyesB.map(e => e.clone().multiplyScalar(this.k));
     const eg = eyeGeometry(K, ec, 0.0146 * this.body.s * this.k, this.headMin ? 12 : 20, this.headMin ? 6 : 10); this.own.push(eg);
-    this.eyeU = { tEye: tx.get('skin/eye.webp'), uIris: col(rec.eyes || '#4a2c18'), uEyeP: v4(0.36, 0, 0, 0), uEyeRotL: { value: new THREE.Matrix3() }, uEyeRotR: { value: new THREE.Matrix3() } };
+    const L2 = this.headDef.lids || [[-0.73, 0.87, 0.22, -0.36], [-0.73, 0.87, 0.22, -0.36]];
+    this.opening = [0, 1, 2, 3].map(i => (L2[0][i] + L2[1][i]) / 2);
+    const iris = new THREE.Color(rec.eyes || '#4a2c18'), il = 0.2126 * iris.r + 0.7152 * iris.g + 0.0722 * iris.b;
+    iris.lerp(new THREE.Color(il, il, il), T.irisMute);
+    // keep every iris inside the narrow range real ones span
+    iris.multiplyScalar((0.03 + 0.06 * (1 - Math.exp(-il / 0.09))) / Math.max(il, 0.004));
+    // the white of the eye sits near the brightness of the skin around it
+    const sl = 0.2126 * this.tone.r + 0.7152 * this.tone.g + 0.0722 * this.tone.b;
+    const o = this.opening;
+    // the iris rests with its lower edge on the lower lid and its top under the upper one
+    const drop = Math.max(-0.1, Math.min(0.03, 0.6 * (o[3] + 0.39) + 0.4 * (o[2] - 0.27)));
+    this.eyeU = { tEye: tx.get('skin/eye.webp'), uIris: { value: iris }, uEyeP: v4(0.38, 0, Math.min(1, Math.max(0.6, 0.45 + sl * 1.5)), drop),
+      uLids: v4(...this.opening), uEyeRotL: { value: new THREE.Matrix3() }, uEyeRotR: { value: new THREE.Matrix3() } };
     this.eyeMesh = this.mesh(eg, this.mat('eye', this.eyeU), 'eyes', { shadow: false });
     // lashes
     if (this.headMin < 1 && rec.lashes !== 0) {
@@ -194,7 +211,7 @@ export class Figure {
       geo.setAttribute('uv', attr(L.uv, 2)); geo.setAttribute('aKind', attr(Float32Array.from(L.kind), 1));
       const [j, w] = rigid(n, K.bi.head); geo.setAttribute('skinIndex', j); geo.setAttribute('skinWeight', w); geo.setIndex(attr(L.tri, 1));
       this.own.push(geo); this.lashPart = { geo, src, n };
-      this.lashMesh = this.mesh(geo, this.mat('lash', { tLash: tx.get('skin/lash.webp'), uLashC: col(g.lash || '#0c0908'), uLashA: { value: rec.lashes ?? 1.3 } },
+      this.lashMesh = this.mesh(geo, this.mat('lash', { tLash: tx.get('skin/lash.webp'), uLashC: col(g.lash || '#0c0908'), uLashA: { value: rec.lashes ?? 1.3 }, uLashS: { value: 0 } },
         { params: { transparent: true, depthWrite: false, side: THREE.DoubleSide } }), 'lashes', { shadow: false });
       this.lashMesh.renderOrder = 2; this.lashMesh.userData.fx = true;
     }
@@ -302,25 +319,31 @@ export class Figure {
       else this.wind.set(0, 0, 0);
     }
     if (this.cloth) this.cloth.update(dt, ctx, dist < T.clothDist);
-    if (this.held?.length) { this.held = this.held.filter(h => h.obj.parent === h.s); for (const h of this.held) h.up(dt); }
+    if (this.held?.length) { this.held = this.held.filter(h => { if (h.obj.parent === h.s) return true; h.up.end?.(); return false; }); for (const h of this.held) h.up(dt); }
   }
 
   updateFace(dt, active) {
     const f = this.face, E = [this.bones.eyeL, this.bones.eyeR];
     for (let i = 0; i < 2; i++) { const q = E[i].quaternion; if (!q.equals(this.eyeOut[i])) this.eyeBase[i].copy(q); }
     _v.set(0, 0, 1).applyQuaternion(this.eyeBase[0]);
-    f.gaze[0] = Math.atan2(_v.x, _v.z) + f.dart[0]; f.gaze[1] = Math.asin(Math.max(-1, Math.min(1, _v.y))) + f.dart[1];
+    // wide glances are eased in, so the eyes never roll to show their whites
+    const gx = ease(Math.atan2(_v.x, _v.z) + f.dart[0], T.gazeSide), gy0 = Math.asin(Math.max(-1, Math.min(1, _v.y))) + f.dart[1];
+    const gy = ease(gy0, gy0 > 0 ? T.gazeUp : T.gazeDown);
+    f.gaze[0] = gx; f.gaze[1] = gy;
     const changed = f.update(dt, active);
-    _q.setFromEuler(_e.set(-f.dart[1], f.dart[0], 0, 'YXZ'));
+    _q.setFromEuler(_e.set(-gy, gx, 0, 'YXZ'));
     const still = f.lids > 0.9 ? 0 : 1;
     for (let i = 0; i < 2; i++) {
-      const q = E[i].quaternion; q.copy(this.eyeBase[i]); if (still) q.multiply(_q); this.eyeOut[i].copy(q);
+      const q = E[i].quaternion; if (still) q.copy(_q); else q.identity(); this.eyeOut[i].copy(q);
       (i ? this.eyeU.uEyeRotR : this.eyeU.uEyeRotL).value.setFromMatrix4(_m4.makeRotationFromQuaternion(q));
     }
     if (!changed) return;
     this.bones.jaw.rotation.x = f.jaw * 0.35;
-    this.headU.uWr.value.set(f.wr[0], f.wr[1], f.wr[2]); this.eyeU.uEyeP.value.y = f.lids;
-    const K = this.K; computeNormals(f.P, K.faceTris, this.faceN, K.face.n); this.fixSeam();
+    this.headU.uWr.value.set(f.wr[0], f.wr[1], f.wr[2]); this.headU.uMake2.value.y = f.lids;
+    const o = this.opening, bot = o[3] + f.lidBot, top = o[2] + f.lidTop, meet = bot + (top - bot) * 0.2;
+    this.eyeU.uEyeP.value.y = f.lids; this.eyeU.uLids.value.set(o[0], o[1], top + (meet - top) * f.lids, bot + (meet - bot) * f.lids);
+    if (this.lashMesh) this.lashMesh.material.userData.u.uLashS.value = f.lids;
+    const K = this.K; faceNormals(K, f.P, this.faceN, this.headDef); this.fixSeam();
     for (const p of [this.headPart, this.mouthPart, this.lashPart]) {
       if (!p) continue; const a = p.geo.attributes; expand(p.src, f.P, 3, a.position.array); a.position.needsUpdate = true;
       if (p !== this.lashPart) { expand(p.src, this.faceN, 3, a.normal.array); a.normal.needsUpdate = true; }

@@ -13,8 +13,8 @@ const HAIRS = ['#15110e', '#2a1c12', '#5a3c22', '#b09060', '#9a968e', '#0e0c0c',
 const SUITS = ['#1c1f24', '#2c3036', '#232c3e', '#3e4348', '#5a5e60', '#7c7e7a', '#4a4036', '#6e604c', '#8a7e68', '#34382e', '#16171a', '#46505e', '#20242a', '#30343a'];
 const STYLES = {
   // A business crowd in muted tones. Red is kept out so that one red dress owns the street.
-  business: { v: ['suit_m', 'suit_m', 'suit_bag', 'suit_bag', 'suit_heavy', 'suit_open', 'suit_lean', 'suit_lean', 'suit_old', 'suit_hat', 'shirt_m', 'vest_m',
-    'suit_f', 'suit_f2', 'suit_f3', 'suit_f4', 'blouse_f', 'dress_f3', 'knit_f', 'coat_m', 'coat_m2', 'coat_long', 'coat_f', 'coat_f2'],
+  business: { v: ['suit_m', 'suit_m', 'suit_tall', 'suit_bag', 'suit_bag2', 'suit_heavy', 'suit_open', 'suit_lean', 'suit_old', 'suit_hat', 'shirt_m', 'vest_m',
+    'suit_f', 'suit_f2', 'suit_f3', 'suit_f4', 'blouse_f', 'dress_f3', 'dress_f4', 'knit_f', 'coat_m', 'coat_m2', 'coat_m3', 'coat_long', 'coat_f', 'coat_f2'], vary: 1,
     top: SUITS, coat: ['#8c7a5c', '#2a2c30', '#9a8c70', '#5e5a50', '#3c4450', '#6a5a44', '#23262a', '#6e6e68'],
     shirt: ['#c8ccc8', '#8ea4b8', '#b8ae94', '#98a8a0', '#a8a8b0', '#7e8c9c'],
     soft: ['#5a6470', '#7a6e5a', '#4a5a50', '#8a8478', '#3e4a5e', '#6a5a50', '#94886c'],
@@ -98,12 +98,15 @@ function bake(J, par) {
 const VERT = `
 uniform highp sampler2D tAnim; attribute vec4 aSkin; attribute float aShade; attribute vec4 iAnim; attribute vec3 iTop; attribute vec3 iLegs; attribute vec4 iLook;
 varying vec3 vCC; varying float vGl; varying vec3 vCP;
-uniform vec3 uSkin[6]; uniform vec3 uHair[8]; uniform vec3 uAcc[4]; uniform vec3 uTie[6]; uniform vec3 uBag[6];
+uniform vec3 uSkin[6]; uniform vec3 uHair[8]; uniform vec3 uAcc[4]; uniform vec3 uTie[6]; uniform vec3 uBag[6]; uniform vec3 uSoft[8]; uniform vec2 uVary;
 mat4 cBone(float b, float row){ int x = int(b) * 3, y = int(row);
   return mat4(texelFetch(tAnim, ivec2(x, y), 0), texelFetch(tAnim, ivec2(x + 1, y), 0), texelFetch(tAnim, ivec2(x + 2, y), 0), vec4(0., 0., 0., 1.)); }
 vec3 cXf(mat4 m, vec4 p){ return vec3(dot(m[0], p), dot(m[1], p), dot(m[2], p)); }
 `;
+// aSkin.w: colour region in the low four bits, and above them which people wear this part
 const SKINNING = `
+int cw8 = int(aSkin.w + 0.5), rg = cw8 & 15, part = cw8 >> 4; int lk = int(iLook.z + 0.5), hs = (lk * 73 + 41) % 251;
+bool worn = part == 0 || (part < 4 ? part == hs % 3 + 1 : part == 4 ? (hs / 3) % 3 == 0 : (hs / 9) % 3 != 0);
 float cf = fract(iAnim.x) * ${FR}.0; float c0 = floor(cf), c1 = mod(c0 + 1.0, ${FR}.0), cw = cf - c0; float cr = iAnim.y * ${FR}.0;
 mat4 mA = cBone(aSkin.x, cr + c0) * (1.0 - cw) + cBone(aSkin.x, cr + c1) * cw;
 mat4 mB = cBone(aSkin.y, cr + c0) * (1.0 - cw) + cBone(aSkin.y, cr + c1) * cw;
@@ -116,9 +119,24 @@ function patch(mat, U, lit) {
     Object.assign(sh.uniforms, U);
     let v = VERT + sh.vertexShader;
     if (lit) v = v.replace('#include <beginnormal_vertex>', `${SKINNING}\nvec3 objectNormal = normalize(cXf(mS, vec4(normal, 0.0)));\n#ifdef USE_TANGENT\nvec3 objectTangent = vec3(tangent.xyz);\n#endif`);
-    v = v.replace('#include <begin_vertex>', `${lit ? '' : SKINNING}\nvec3 transformed = cXf(mS, vec4(position, 1.0));
-int rg = int(aSkin.w + 0.5); int lk = int(iLook.z + 0.5); vCP = position;
-vCC = rg == 0 ? uSkin[int(iLook.x)] : rg == 1 ? iTop : rg == 2 ? iLegs : rg == 3 ? uHair[int(iLook.y)] : rg == 4 ? uBag[lk / 24] * 0.5 : rg == 5 ? uAcc[lk % 4] : rg == 6 ? uTie[(lk / 4) % 6] : uBag[lk / 24];
+    v = v.replace('#include <begin_vertex>', `${lit ? '' : SKINNING}\nvec3 transformed = worn ? cXf(mS, vec4(position, 1.0)) : vec3(0.0);
+vCP = position; int bag = (lk / 24) % 6, pick8 = (hs / 2) % 8;
+vec3 topC = iTop, legC = iLegs;
+if (uVary.x > 0.0) {
+  // a pale top over dark legs is the one pairing that repeats most; dress some of those people otherwise
+  float lt = dot(topC, vec3(0.3, 0.6, 0.1)), ll = dot(legC, vec3(0.3, 0.6, 0.1));
+  if (uVary.x > 1.5 && lt < 0.05 && (hs / 13) % 2 == 0) { topC = uSoft[pick8] * 0.8; legC = topC * 0.85; }
+  else if (lt > 0.16 && ll < lt * 0.4) {
+    int w = (hs / 5) % 4;
+    if (w == 0) { topC = uSoft[pick8]; legC = topC * 0.9; }
+    else if (w == 1) topC = uSoft[pick8];
+    else if (w == 2) legC = uSoft[(pick8 + 3) % 8] * 0.8;
+  }
+}
+if (uVary.y > 0.0) legC = topC;
+vec3 skinC = uSkin[int(iLook.x)];
+vCC = rg == 0 ? skinC : rg == 1 ? topC : rg == 2 ? legC : rg == 3 ? uHair[int(iLook.y)] : rg == 4 ? uBag[bag] * 0.5 : rg == 5 ? uAcc[lk % 4] : rg == 6 ? uTie[(lk / 4) % 6]
+  : rg == 8 ? (uVary.x > 0.0 && (hs / 7) % 2 == 0 ? vec3(0.03, 0.028, 0.03) : skinC) : rg == 9 ? (uVary.x > 0.0 && (hs / 11) % 3 != 0 ? uSoft[(pick8 + 5) % 8] : uAcc[lk % 4]) : uBag[bag];
 vCC *= aShade * mix(0.72, 1.0, smoothstep(0.0, 1.3, position.y)); vGl = (rg == 1 || rg == 2 || rg == 4) ? iLook.w : rg == 0 ? 0.3 : 0.0;`);
     sh.vertexShader = v;
     if (lit) sh.fragmentShader = 'varying vec3 vCC; varying float vGl; varying vec3 vCP;\n' + sh.fragmentShader.replace('#include <color_fragment>', 'diffuseColor.rgb = vCC * (0.93 + 0.07 * sin(vCP.y * 38.0 + sin(vCP.x * 23.0 + vCP.z * 17.0) * 2.0));').replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix(roughness, 0.3, vGl);');
@@ -128,7 +146,13 @@ vCC *= aShade * mix(0.72, 1.0, smoothstep(0.0, 1.3, position.y)); vGl = (rg == 1
 }
 
 // walkers carrying a bag in one hand keep that arm still
-const GAIT = { suit_bag: 8, shirt_m: 8, suit_lean: 8, suit_f3: 8, coat_m2: 8, suit_old: 7 };
+const GAIT = { suit_bag: 8, suit_bag2: 8, shirt_m: 8, suit_lean: 8, coat_m2: 8, suit_old: 7 };
+// Many copies of one business figure are spread over close relatives that walk the same way.
+const KIN = {
+  suit_m: ['suit_m', 'suit_tall', 'suit_m', 'suit_old', 'suit_tall'], suit_bag: ['suit_bag', 'suit_bag2', 'suit_lean'], suit_f: ['suit_f', 'dress_f3', 'suit_f3', 'suit_f'],
+  suit_f2: ['suit_f2', 'suit_f4', 'knit_f'], blouse_f: ['blouse_f', 'dress_f4'], shirt_m: ['shirt_m', 'vest_m'], coat_m: ['coat_m', 'coat_m3'], coat_f: ['coat_f', 'coat_f2'],
+};
+const SOFT = ['#4a5462', '#6e6450', '#44544a', '#7a7468', '#36425a', '#5e5048', '#84785e', '#2e3438'];
 // Deal from a shuffled deck so that neighbours rarely match.
 function dealer(r, list) {
   let deck = [], last;
@@ -140,7 +164,7 @@ function dealer(r, list) {
 const cols = (l, n) => Array.from({ length: n }, (_, i) => new THREE.Color(l[i % l.length]));
 
 /**
- * o: {kind|style: 'city'|'business'|'market'|'club', anim: 'walk'|'idle'|'run'|'dance'|'dance2'|'talk', seed, colors, shadow, variants}
+ * o: {kind|style: 'city'|'business'|'market'|'club', anim: 'walk'|'idle'|'run'|'dance'|'dance2'|'talk', seed, colors, shadow, variants, exact}
  * Or let the crowd move itself: lanes: [{a:[x,y,z], b:[x,y,z], w}] or area: [x0,z0,x1,z1] (with y).
  */
 export function makeCrowd(n, o = {}, C) {
@@ -149,7 +173,11 @@ export function makeCrowd(n, o = {}, C) {
   if (!D || !n) return { object: root, count: n, set() {}, update() {}, dispose() { root.removeFromParent(); } };
   const key = [o.style, o.kind, o.type].find(k => STYLES[k] || ALIAS[k]) || 'city', st = STYLES[key] || STYLES[ALIAS[key]];
   const r = rng((o.seed ?? 7) + n);
-  const vars = (o.variants || st.v).filter(v => D.v[v]);
+  let vars = (o.variants || st.v).filter(v => D.v[v]);
+  if (o.variants && vars.length === 1 && n >= 8 && !o.exact && st.vary && KIN[vars[0]]) vars = KIN[vars[0]].filter(v => D.v[v]);
+  // every silhouette is a draw call, so smaller crowds and lower tiers use fewer
+  const most = Math.min([6, 10, 14, 99, 99][C.detail ?? 3] ?? 99, Math.max(6, Math.ceil(n / 3)));
+  if (!o.variants && new Set(vars).size > most) { const d = dealer(r, [...new Set(vars)]), keep = new Set(Array.from({ length: most }, d)); vars = vars.filter(v => keep.has(v)); }
   const base = CLIPS.includes(o.anim) ? o.anim : st.anim;
   const people = [], groups = {}, deal = dealer(r, vars);
   for (let i = 0; i < n; i++) {
@@ -158,7 +186,7 @@ export function makeCrowd(n, o = {}, C) {
     const p = { i, g, k: g.list.length, x: 0, y: -1000, z: 0, yaw: 0, s: 0.93 + r() * 0.12, w: 0.92 + r() * 0.16, ph: r(), gait: GAIT[v] ?? [1, 1, 6, 6, 7][Math.floor(r() * 5)], clip: CLIPS.indexOf(clip), rate: 0.85 + r() * 0.3, fixed: false, moved: 0, vis: true, auto: !o.anim && base === 'walk' };
     g.list.push(p); people.push(p);
   }
-  const shared = { uSkin: { value: cols(SKINS, 6) }, uHair: { value: cols(st.hair || HAIRS, 8) }, uAcc: { value: cols(st.acc, 4) }, uTie: { value: cols(st.tie, 6) }, uBag: { value: cols(BAGS, 6) } };
+  const shared = { uSkin: { value: cols(SKINS, 6) }, uHair: { value: cols(st.hair || HAIRS, 8) }, uAcc: { value: cols(st.acc, 4) }, uTie: { value: cols(st.tie, 6) }, uBag: { value: cols(BAGS, 6) }, uSoft: { value: cols(SOFT, 8) } };
   const c = new THREE.Color(), G = Object.values(groups), decks = new Map();
   const next = l => { if (!decks.has(l)) decks.set(l, dealer(r, l)); return decks.get(l)(); };
   for (const g of G) {
@@ -173,7 +201,7 @@ export function makeCrowd(n, o = {}, C) {
       const sk = Math.floor(r() * 6); look.set([sk, sk === 4 || sk === 2 ? (r() < 0.8 ? 0 : 4) : Math.floor(r() * 8), Math.floor(r() * 144), st.gloss ? (r() < 0.6 ? 0.8 : 0.3) : r() * 0.15], i * 4);
     }
     geo.setAttribute('iAnim', g.anim); geo.setAttribute('iTop', new THREE.InstancedBufferAttribute(top, 3)); geo.setAttribute('iLegs', new THREE.InstancedBufferAttribute(legs, 3)); geo.setAttribute('iLook', new THREE.InstancedBufferAttribute(look, 4));
-    d.users = (d.users || 0) + 1; const U = { ...shared, tAnim: { value: d.anim } };
+    d.users = (d.users || 0) + 1; const U = { ...shared, tAnim: { value: d.anim }, uVary: { value: new THREE.Vector2(st.vary && !o.exact && /_f/.test(g.v) ? (/^(dress|knit)/.test(g.v) ? 2 : 1) : 0, g.v.startsWith('dress') ? 1 : 0) } };
     if (g.v === 'vest_m') U.uAcc = { value: cols(['#23262b', '#2e3238', '#3a332c', '#222a3a'], 4) };
     const mat = patch(new THREE.MeshStandardMaterial({ roughness: 0.8, side: THREE.DoubleSide }), U, true);
     const mesh = g.mesh = new THREE.InstancedMesh(geo, mat, m); mesh.frustumCulled = false;

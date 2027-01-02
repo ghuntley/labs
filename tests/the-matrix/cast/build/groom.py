@@ -261,14 +261,14 @@ class Groom:
         ns = int(o['strands'] * (n / 1024) ** 1.5)
         P = self.roots(ns)
         # extra fine strands feather the hairline
-        ne = int(ns * 0.35)
+        ne = int(ns * 0.5)
         Pe = self.roots(ne, lo=-o['fade'] * 0.6, hi=0.02, fade=o['fade'] * 1.6)
         P = np.concatenate([P, Pe]); edge = np.r_[np.zeros(ns, bool), np.ones(len(Pe), bool)]; ns = len(P)
         e0 = self.at(self.E, P)
         _, gi = cKDTree(G0).query(P)
         L = self.at(self.L, P) * rng.uniform(0.75, 1.2, ns)
         L = lerp(L, GL[gi] * rng.uniform(0.85, 1.1, ns), 0.6)
-        L = np.where(edge, np.minimum(L, 0.02) * rng.uniform(0.4, 1.1, ns), L)
+        L = np.where(edge, np.minimum(L, 0.014) * rng.uniform(0.4, 1.1, ns), L)
         # short, tapered hair at the nape and sideburns
         L = L * lerp(1.0, 0.35 + 0.65 * ss(0.0, 0.04, e0), ss(0.32, 0.27, P[:, 1]) * o.get('taper_low', 1.0))
         SP, slen = self.trace(P, L, steps, o['jitter'] * 0.6, phase=gph[gi] + rng.normal(0, 0.3, ns), bias=gbias[gi])
@@ -308,21 +308,31 @@ class Groom:
         lo_, hi_ = -o['fade'] * 0.7, o['solid'] * (1 + 0.7 * lowE)
         if o.get('wisp', 0) > 0:
             reach = np.maximum(grid_lookup(self.STOP, A, B) - E, 0.004)
-            fr = ss(0.014, 0.026, reach) * ss(0.32, 0.345, PP[..., 1])
-            lo_, hi_ = lo_ - 0.006 * fr, hi_ * (1 - 0.6 * fr)
+            fr = ss(0.007, 0.016, reach) * ss(0.31, 0.34, PP[..., 1])
+            # hair that falls over the line stays dense right up to it, also where the fringe runs out at the temples
+            dense = ss(0.33, 0.35, PP[..., 1]) * ss(0.02, 0.06, PP[..., 2])
+            lo_, hi_ = lo_ - 0.006 * fr, hi_ * (1 - 0.6 * np.maximum(fr, dense))
         strands = np.clip(acc * 1.15, 0, 1)
         # the strand pattern shifts the ramp a little, so the edge is made of fine hairs
-        fine = ndimage.gaussian_filter(strands, 0.8 * S * k)
-        fine = fine - ndimage.gaussian_filter(fine, 8 * S * k)
-        ramp_ = np.clip((E + fine * 0.016 * (1 - 0.6 * lowE) - lo_) / (hi_ - lo_), 0, 1)
+        fine = ndimage.gaussian_filter(strands, 0.7 * S * k)
+        fine = fine - ndimage.gaussian_filter(fine, 5 * S * k)
+        # held to a few millimetres: pushed further, the edge turns into a row of teeth
+        fine = np.tanh(fine * 3.0) * o.get('feather', 0.0035)
+        ramp_ = np.clip((E + fine * (1 - 0.5 * lowE) - lo_) / (hi_ - lo_), 0, 1)
         ramp_ = ramp_ * ramp_ * (3 - 2 * ramp_)
-        cov = ramp_ * (1 - (1 - ramp_) * 0.5 * (1 - strands))
+        cov = ramp_ * (1 - (1 - ramp_) * 0.35 * (1 - strands))
         solid = ss(0.85, 1.0, ramp_)
         # strands that hang past the hairline (fringes) thin out toward their tips
         if o.get('wisp', 0) > 0:
             out_ = np.clip(-E / reach, 0, 1)
             blur = ndimage.gaussian_filter(strands, 3 * S * k)
-            hang_ = np.maximum((0.8 * strands + 0.35 * blur) * (1 - out_) ** 0.6, np.clip(blur * 1.3, 0, 1) * (1 - ss(0.0, 0.5, out_))) * o['wisp'] * fr
+            # The fringe stays dense for most of its length and breaks into locks of uneven length near the tips.
+            # A long translucent falloff would read as a grey band across the forehead.
+            lock = ndimage.gaussian_filter(strands, 5 * S * k)
+            lock = np.tanh((lock - ndimage.gaussian_filter(lock, 20 * S * k)) * 4)
+            q = np.clip(out_ - 0.07 * lock - fine / 0.0035 * 0.08, 0, 1.2)
+            body_ = (1 - ss(0.3, 0.85, q)) * np.clip(0.55 + blur, 0, 1)
+            hang_ = np.maximum(body_, strands * (1 - ss(0.5, 1.0, q)) * 0.75) * o['wisp'] * fr
             cov = np.maximum(cov, np.clip(hang_, 0, 1))
         soft = ndimage.gaussian_filter(cov, 1.2 * S * k)
         cov = lerp(cov, soft, 0.5 * (1 - solid))
@@ -455,7 +465,7 @@ class Groom:
         tiles = [self.tile_uv(k) for k in range(8)]
         import topo
         HV = gnm.head().V[topo.head_topo().vid]
-        sh = ss(-0.012, 0.016, self.at(self.E, HV) + 0.004 * ss(0.33, 0.29, HV[:, 1])) * (HV[:, 1] > 0.2) * ~gnm.head().g('ears')[topo.head_topo().vid]
+        sh = ss(-0.010, 0.012, self.at(self.E, HV) + 0.004 * ss(0.33, 0.29, HV[:, 1]) - o.get('scalp_in', 0.0)) * (HV[:, 1] > 0.2) * ~gnm.head().g('ears')[topo.head_topo().vid]
         if o.get('density'): sh = sh * o['density'](HV, self.at(self.E, HV))
         hm.scalp = sh * o.get('scalp', 1.0)
         return hm, dict(tex=f'hair/{name}.webp', tiles=tiles, **meta)
