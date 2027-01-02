@@ -247,12 +247,17 @@ export class Sound {
     if (tok !== this.tok) return;
     this.pending = null; if (!b) return;
     const s = this.c.createBufferSource(); s.buffer = b; s.connect(this.vox); s.start();
-    const cur = this.say = { s, id: l.id, end: this.c.currentTime + b.duration };
+    const cur = this.say = { s, id: l.id, at: this.c.currentTime, end: this.c.currentTime + b.duration };
     this.duck(true);
     s.onended = () => { if (this.say === cur) { this.say = null; this.duck(false); } };
   }
   hush() { this.tok++; this.pending = null; if (this.say) { const s = this.say.s; this.say = null; try { s.stop(); } catch { /* done */ } this.duck(false); } }
   speaking(id) { return this.c?.state === 'running' && (this.pending === id || (this.say?.id === id && this.c.currentTime < this.say.end)); }
+  // Seconds into line `id` on the audio clock: 0 while it decodes, undefined when it is not being played.
+  clock(id) {
+    if (!this.speaking(id)) return undefined;
+    return this.pending === id ? 0 : this.c.currentTime - this.say.at;
+  }
   level() {
     if (!this.say) return this.voiced && this.voices.blob ? 0 : undefined;
     this.an.getFloatTimeDomainData(this.anBuf); let e = 0; for (let i = 0; i < 512; i += 4) e += this.anBuf[i] ** 2;

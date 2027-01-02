@@ -78,4 +78,4 @@ Cinzel and Alegreya Sans, SIL Open Font License 1.1.
 See OFL-Cinzel.txt and OFL-AlegreyaSans.txt.
 
 ENGINE
-three.js, MIT License, Copyright 2010-2024 three.js authors.
+three.js, MIT License, Copyright 2010-2026 three.js authors.

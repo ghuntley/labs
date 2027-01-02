@@ -1,0 +1,95 @@
+{
+ "commit": "8a28d168",
+ "storage": {
+  "labs.red-rising.auto-v1": "{\"data\":{\"at\":28,\"best\":750,\"total\":2250,\"deeds\":6,\"cross\":0,\"done\":[65548,0,0,0]},\"rev\":\"local:0\",\"dirty\":true}",
+  "red-rising.mark-v1": "{\"top\":11,\"log\":[[\"c\",0]],\"insight\":0,\"score\":150,\"stats\":{\"good\":1,\"perfect\":0,\"picks\":0,\"gates\":0,\"foes\":0,\"spots\":0,\"notes\":1},\"k\":\"act\",\"i\":28,\"id\":\"13.1\",\"base\":28,\"pct\":52}",
+  "red-rising.prefs-v1": "{\"quality\":\"min\",\"voice\":1,\"music\":0.6,\"sfx\":0.8,\"muted\":false,\"subs\":true,\"auto\":true,\"shake\":0.5,\"flash\":1,\"motion\":1,\"rumble\":true,\"invert\":false,\"sens\":1,\"difficulty\":\"normal\",\"hints\":true,\"toggle\":false,\"text\":1,\"live\":true,\"keys\":{\"up\":[\"KeyW\",\"ArrowUp\"],\"down\":[\"KeyS\",\"ArrowDown\"],\"left\":[\"KeyA\",\"ArrowLeft\"],\"right\":[\"KeyD\",\"ArrowRight\"],\"act\":[\"Space\",\"KeyJ\"],\"alt\":[\"ShiftLeft\",\"ShiftRight\",\"KeyK\"],\"use\":[\"KeyE\",\"Enter\",\"KeyF\"],\"run\":[\"KeyR\"],\"share\":[\"KeyG\"],\"lookL\":[\"KeyZ\",\"KeyQ\"],\"lookR\":[\"KeyC\"],\"journal\":[\"Tab\",\"KeyN\"],\"pause\":[\"Escape\",\"KeyP\"]}}"
+ },
+ "expect": {
+  "title": {
+   "label": "Continue",
+   "progress": {
+    "at": 28,
+    "best": 750,
+    "total": 2250,
+    "deeds": 6,
+    "cross": 0,
+    "done": [
+     65548,
+     0,
+     0,
+     0
+    ]
+   },
+   "prefs": {
+    "quality": "min",
+    "shake": 0.5,
+    "difficulty": "normal",
+    "music": 0.6
+   }
+  },
+  "scene": {
+   "id": "13.1",
+   "top": 11,
+   "score": 150,
+   "log": [
+    [
+     "c",
+     0
+    ]
+   ],
+   "parley": 1
+  }
+ },
+ "marks": [
+  {
+   "top": 4,
+   "log": [
+    [
+     "v",
+     1
+    ]
+   ],
+   "insight": 0,
+   "score": 80,
+   "stats": {
+    "good": 0,
+    "perfect": 0,
+    "picks": 0,
+    "gates": 0,
+    "foes": 0,
+    "spots": 1,
+    "notes": 2
+   },
+   "k": "act",
+   "pos": [
+    -8.54,
+    9.96,
+    -2.15
+   ],
+   "i": 7,
+   "id": "3.1"
+  },
+  {
+   "top": 3,
+   "log": [],
+   "insight": 0,
+   "score": 50,
+   "stats": {
+    "good": 0,
+    "perfect": 0,
+    "picks": 1,
+    "gates": 0,
+    "foes": 0,
+    "spots": 0,
+    "notes": 0
+   },
+   "k": "act",
+   "road": {
+    "d": 80
+   },
+   "i": 44,
+   "id": "21.1"
+  }
+ ]
+}

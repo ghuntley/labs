@@ -7,17 +7,18 @@
 <meta name="description" content="Play the whole of Pierce Brown's Red Rising. Rise from the mines of Mars, infiltrate the Golds and lead an army through the war games of the Institute, alone or with other players.">
 <meta name="theme-color" content="#140b09">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="modulepreload" href="../skyspine/vendor/three.module.min.js">
+<link rel="modulepreload" href="js/kit/vendor/three.core.js?v=92c55622">
+<link rel="modulepreload" href="js/kit/vendor/three.module.js?v=2938dde5">
 <link rel="preload" href="assets/cinzel.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css?v=37f78a17">
 <link rel="stylesheet" href="../touch-lock.css">
 <script data-cfasync="false" type="importmap">{"imports":{
-"./js/audio.js":"./js/audio.js?v=787a7697",
+"./js/audio.js":"./js/audio.js?v=94f8cea8",
 "./js/bot.js":"./js/bot.js?v=d757aba2",
 "./js/campaign.js":"./js/campaign.js?v=653f012c",
 "./js/cast.js":"./js/cast.js?v=66c1210b",
 "./js/courses.js":"./js/courses.js?v=02cc10fb",
-"./js/gfx/actors.js":"./js/gfx/actors.js?v=06d2a8d0",
+"./js/gfx/actors.js":"./js/gfx/actors.js?v=06a93a42",
 "./js/gfx/assets.js":"./js/gfx/assets.js?v=7f052f65",
 "./js/gfx/baked.js":"./js/gfx/baked.js?v=c613c699",
 "./js/gfx/beasts.js":"./js/gfx/beasts.js?v=566d8ebb",
@@ -26,21 +27,37 @@
 "./js/gfx/fx.js":"./js/gfx/fx.js?v=0a84b0f5",
 "./js/gfx/glsl.js":"./js/gfx/glsl.js?v=957be4c8",
 "./js/gfx/ground.js":"./js/gfx/ground.js?v=7224bb02",
+"./js/gfx/index.js":"./js/gfx/index.js?v=26607220",
 "./js/gfx/kit.js":"./js/gfx/kit.js?v=52c905a2",
-"./js/gfx/materials.js":"./js/gfx/materials.js?v=5b39a985",
-"./js/gfx/post.js":"./js/gfx/post.js?v=852b299d",
+"./js/gfx/legacy.js":"./js/gfx/legacy.js?v=5323b1c9",
+"./js/gfx/materials.js":"./js/gfx/materials.js?v=7f5a8ead",
+"./js/gfx/post.js":"./js/gfx/post.js?v=876fa8e3",
 "./js/gfx/relief.js":"./js/gfx/relief.js?v=1b07b6c8",
-"./js/gfx/renderer.js":"./js/gfx/renderer.js?v=9b133c0d",
+"./js/gfx/renderer.js":"./js/gfx/renderer.js?v=a59043b1",
+"./js/gfx/seam.js":"./js/gfx/seam.js?v=6aeb3dcc",
 "./js/gfx/sky.js":"./js/gfx/sky.js?v=5ecf51c1",
 "./js/gfx/stage.js":"./js/gfx/stage.js?v=403f5ab4",
 "./js/gfx/surface.js":"./js/gfx/surface.js?v=39e4e853",
-"./js/gfx/three.js":"./js/gfx/three.js?v=730c7ba1",
+"./js/gfx/three.js":"./js/gfx/three.js?v=3471da1d",
 "./js/hud.js":"./js/hud.js?v=24591d96",
 "./js/input.js":"./js/input.js?v=17bfeb29",
 "./js/journey.js":"./js/journey.js?v=be6bc966",
+"./js/kit/core/assets.js":"./js/kit/core/assets.js?v=c7e4c126",
+"./js/kit/core/engine.js":"./js/kit/core/engine.js?v=219fd8e0",
+"./js/kit/core/figure.js":"./js/kit/core/figure.js?v=f634ba87",
+"./js/kit/core/lighting.js":"./js/kit/core/lighting.js?v=bde971cb",
+"./js/kit/core/pack.js":"./js/kit/core/pack.js?v=52be6ada",
+"./js/kit/core/quality.js":"./js/kit/core/quality.js?v=2d45e7ad",
+"./js/kit/core/rig.js":"./js/kit/core/rig.js?v=8af7a9a1",
+"./js/kit/core/util.js":"./js/kit/core/util.js?v=620d2b3a",
+"./js/kit/render/index.js":"./js/kit/render/index.js?v=d2c42ffe",
+"./js/kit/three.gl.js":"./js/kit/three.gl.js?v=b77fb2d6",
+"./js/kit/three.js":"./js/kit/three.js?v=e93c2e27",
+"./js/kit/vendor/three.core.js":"./js/kit/vendor/three.core.js?v=92c55622",
+"./js/kit/vendor/three.module.js":"./js/kit/vendor/three.module.js?v=2938dde5",
 "./js/live.js":"./js/live.js?v=813d7c7f",
 "./js/looks.js":"./js/looks.js?v=da69907a",
-"./js/main.js":"./js/main.js?v=7021998a",
+"./js/main.js":"./js/main.js?v=cba127e0",
 "./js/modes.js":"./js/modes.js?v=2b075a72",
 "./js/net.js":"./js/net.js?v=5a6eeee5",
 "./js/pack.js":"./js/pack.js?v=70eb0eff",
@@ -96,12 +113,12 @@
 "./js/trailer.js":"./js/trailer.js?v=40002c3c",
 "./js/tuning.js":"./js/tuning.js?v=a4167dab",
 "./js/util.js":"./js/util.js?v=904260ad",
-"./js/view.js":"./js/view.js?v=e36c9019",
+"./js/view.js":"./js/view.js?v=1f01ca16",
 "./js/voices.js":"./js/voices.js?v=a72a9298",
 "./js/world.js":"./js/world.js?v=95a4cb8a"
 }}</script>
 <script data-cfasync="false" type="module" src="../touch-lock.js"></script>
-<script data-cfasync="false" type="module" src="js/main.js?v=7021998a"></script>
+<script data-cfasync="false" type="module" src="js/main.js?v=cba127e0"></script>
 </head>
 <body data-screen="loading">
 <div id="game">

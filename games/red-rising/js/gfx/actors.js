@@ -356,6 +356,17 @@ export class Figure {
     this.height = (def.eye[1] + 0.12) * this.scale;
   }
   bone(n) { return this.bones[LIB.B[n]]; }
+  get female() { return this.def.female; }
+  get glow() { return this.u.uFx.value.w; }
+  set glow(v) { this.u.uFx.value.w = v; }
+  // Put a prop in the right hand or on the left forearm.
+  hold(obj, slot, kind) {
+    if (slot === 'shield') { this.bone('faL').add(obj); obj.position.set(0.14, 0.06, 0); return obj; }
+    this.bone('handR').add(obj);
+    if (kind === 'cube' || kind === 'scanner') { obj.position.set(-0.1, -0.06, 0.03); obj.scale.setScalar(kind === 'cube' ? 1.1 : 1.2); }
+    else { obj.position.set(-0.08, -0.02, 0.02); obj.rotation.x = Math.PI / 2; if (kind === 'knife') obj.scale.setScalar(1.2); }
+    return obj;
+  }
   hit(k = 1) { this.flash = k; this.flinch = 1; }
   attach(n, obj, x = 0, y = 0, z = 0) { obj.position.set(x, y, z); this.bone(n).add(obj); return obj; }
   worldOf(n, out) { return this.bone(n).getWorldPosition(out); }

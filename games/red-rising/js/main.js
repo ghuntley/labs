@@ -622,7 +622,7 @@ async function boot() {
   $('loadbar').style.setProperty('--v', 0.4);
   try {
     const V = await import('./view.js');
-    try { view = new V.View($('scene'), wantQuality() || (TRAILER ? 'high' : undefined)); }
+    try { view = await V.createView($('scene'), wantQuality() || (TRAILER ? 'high' : undefined), { fixedStep: TRAILER }); }
     catch (e) { console.warn(e); return fail('This game needs WebGL 2. Try a current browser with hardware acceleration turned on.'); }
     await V.ready();
     view.lean = !TRAILER && (coarse || navigator.maxTouchPoints > 1 || params.has('lean'));
@@ -631,7 +631,7 @@ async function boot() {
   $('scene').addEventListener('webglcontextlost', e => { e.preventDefault(); fail('The graphics context was lost. Reload to continue; your progress is saved.'); });
   hud = new Hud(view, prefs); input = new Input($('scene'), prefs); input.bindTouch($('touch'));
   sound = new Sound(prefs); link = new Link(net);
-  view.voice = () => sound.level();
+  view.voice = () => sound.level(); view.voiceClock = id => sound.clock(id);
   applyPrefs(); resize(); addEventListener('resize', resize);
   // rotating a phone can report the old size first
   addEventListener('orientationchange', () => setTimeout(resize, 300));

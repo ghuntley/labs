@@ -103,7 +103,13 @@ export const isTex = n => n in ALBEDO;
 export const hasEdges = n => !/^(glow|leaf|glass|pane|holo|vista|grid|lava|facade|banner|tent|fur|thrust|peak|ice|pool|skin|scan.*)$/.test(n);
 export const useMaterial = m => { for (const t of m.userData.maps || []) touch(t); return m; };
 
+// A backend chosen through seam.js may supply its own surfaces; returning nothing keeps these.
+let provider = null;
+export const provideMaterials = f => { provider = f; };
 export function material(name, baked = false) {
+  return provider?.(name, baked) || legacyMaterial(name, baked);
+}
+export function legacyMaterial(name, baked = false) {
   const k = name + (baked ? '*' : '') + settings.pom + settings.clip + settings.detail;
   if (!cache.has(k)) cache.set(k, make(name, baked).catch(e => { cache.delete(k); throw e; }));
   return cache.get(k);

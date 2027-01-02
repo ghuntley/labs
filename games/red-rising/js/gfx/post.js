@@ -126,8 +126,7 @@ export class Post {
 
     // Light scattered in the air: sunbeams cut by the shadow map, and halos around lamps.
     this.vol = pass(DEPTH + `
-      #include <packing>
-      uniform sampler2D tShadow, tNoise; uniform mat4 uCamW, uShM; uniform vec3 uCamP, uSunD, uSunC;
+      uniform highp sampler2DShadow tShadow; uniform sampler2D tNoise; uniform mat4 uCamW, uShM; uniform vec3 uCamP, uSunD, uSunC;
       uniform vec4 uVol; // sun scatter, reach, lamp scatter, time
       uniform vec4 uLP[6]; uniform vec3 uLC[6];
       void main(){
@@ -142,7 +141,7 @@ export class Post {
             vec3 w=uCamP+rd*t*len;
             vec4 sc=uShM*vec4(w,1.); sc.xyz/=sc.w;
             float lit=1.;
-            if (sc.x>0.&&sc.x<1.&&sc.y>0.&&sc.y<1.) lit=step(sc.z-.002,unpackRGBAToDepth(texture2D(tShadow,sc.xy)));
+            if (sc.x>0.&&sc.x<1.&&sc.y>0.&&sc.y<1.) lit=texture(tShadow,vec3(sc.xy,sc.z-.002));
             float dust=.6+.8*texture2D(tNoise,w.xz*.02+w.y*.03+uVol.w*.01).r;
             s+=lit*dust*(2.*sqrt(t)+.05);
           }

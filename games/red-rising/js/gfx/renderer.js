@@ -31,7 +31,7 @@ export class Renderer {
   constructor(canvas, level) {
     this.canvas = canvas;
     const r = this.r = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: false, stencil: false, powerPreference: 'high-performance' });
-    r.setPixelRatio(1); r.toneMapping = THREE.NoToneMapping; r.shadowMap.type = THREE.PCFSoftShadowMap;
+    r.setPixelRatio(1); r.toneMapping = THREE.NoToneMapping; r.shadowMap.type = THREE.PCFShadowMap;
     this.gl = r.getContext();
     this.floatOK = r.extensions.has('EXT_color_buffer_float') || r.extensions.has('EXT_color_buffer_half_float');
     this.auto = pickQuality(this.gl);
@@ -54,7 +54,7 @@ export class Renderer {
     if (!this.floatOK) for (const t of [this.post.scene, ...this.post.mips, ...(this.post.volRT || []), this.post.rayRT]) if (t) t.texture.type = THREE.UnsignedByteType;
     cfg.aniso = Math.min(q.aniso, this.r.capabilities.getMaxAnisotropy()); cfg.half = !q.detail; settings.detail = !!q.detail; settings.pom = q.pom; settings.clip = !!q.clip; look.detail = !!q.detail;
     this.r.shadowMap.enabled = q.shadow > 0; this.sun.castShadow = q.shadow > 0;
-    if (this.sun.shadow.map) { this.sun.shadow.map.dispose(); this.sun.shadow.map = null; }
+    if (this.sun.shadow.map) { this.sun.shadow.map.depthTexture?.dispose(); this.sun.shadow.map.dispose(); this.sun.shadow.map = null; }
     this.sun.shadow.mapSize.set(q.shadow || 512, q.shadow || 512);
     for (const l of this.pool) this.scene.remove(l);
     this.pool = Array.from({ length: q.lights }, () => { const l = new THREE.PointLight(0xffffff, 0, 20, 1.6); this.scene.add(l); return l; });
@@ -152,6 +152,23 @@ export class Renderer {
 
   // Static point lights are virtual; the nearest few get real lights.
   setLights(list) { this.lights = list; }
+  // One extra light the caller moves about. Survives until the lights are next replaced.
+  carry(color, i, range) {
+    if (!this.carried || this.lights !== this.carried) this.setLights(this.carried = [{ pos: new THREE.Vector3(), color, i, range, quiet: true }, ...this.lights]);
+    return this.carried[0].pos;
+  }
+
+  // ---- what the view steers each frame (see seam.js)
+  get shadowed() { return this.sun.castShadow; }
+  get hasFaceKey() { return !!this.keyCol; }
+  faceKey(k) { look.key.value.copy(this.keyCol).multiplyScalar(this.keyBase * k); }
+  subject(pos) { U.uPlayer.value.copy(pos); }
+  cutaway(x, y, z, k) { U.uSee.value.set(x, y, z, k); }
+  flashColor(c) { this.post.grade.uFlashCol.value.set(c); }
+  screen(s) {
+    const G = this.post.grade;
+    G.uShift.value = s.shift; G.uFx.value.set(s.blur, s.hurt, s.flash, s.fade); G.uDof.value.set(s.focus, s.dof);
+  }
   flashLight(pos, color, intensity, range = 14, life = 0.12) {
     if (!this.pool.length) return;
     this.flashes ||= [];
@@ -204,7 +221,7 @@ export class Renderer {
     this.post.ao.uniforms.uSunV.value.set(U.uSunV.value.x, U.uSunV.value.y, U.uSunV.value.z, lit ? this.q.contact * Math.min(1, sun.intensity / 2) : 0);
     if (this.post.volRT) {
       const v = this.post.vol.uniforms;
-      v.tShadow.value = lit ? sun.shadow.map.texture : null; v.uShM.value.copy(sun.shadow.matrix);
+      v.tShadow.value = lit ? sun.shadow.map.depthTexture : null; v.uShM.value.copy(sun.shadow.matrix);
       v.uSunD.value.copy(this.sunDir); v.uSunC.value.copy(sun.color).multiplyScalar(sun.intensity);
       v.uVol.value.set(lit ? this.volK : 0, this.shadowR * 1.6, this.haloK, 0);
       for (let i = 0; i < 6; i++) {
