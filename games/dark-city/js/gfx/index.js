@@ -293,6 +293,7 @@ export async function createRenderer(canvas, { quality = 'medium', capture = fal
     // bounced light fills shadows; in a brightly lit room it must not wash them out
     let bGain = L.bounce * tune.bounceGain;
     if (vol && ins && L.night > 0.5) { const bl = (vol.avg[0] * 0.2126 + vol.avg[1] * 0.7152 + vol.avg[2] * 0.0722) * bGain; bGain /= 1 + bl / tune.bounceCap; }
+    if (vol?.gain != null) bGain = vol.gain;
     bounceK = bGain * (E.bounce ?? 1);
     // without a probe the panorama lights the room diffusely; hold it near what a probe would give
     const envD = ins && T.bake && !probe ? 0.2 : 1;
@@ -364,8 +365,10 @@ export async function createRenderer(canvas, { quality = 'medium', capture = fal
     R.setLook(def.look || (def.interior ? 'interior' : 'night'), def.lookOver || def.overrides || {});
     return R.set;
   };
+  R.baker = null; // { prepare(def), supply(input), clear() }, see js/bake/index.js
+  R.albedoOf = m => albedoOf(m);
   R.clearSet = () => {
-    dropBake();
+    dropBake(); R.baker?.clear?.();
     world.traverse(o => { if (o.userData.own) o.geometry?.dispose(); });
     world.clear();
     lamps.clear(false, world); shafts.clear(); refl.clear(); contacts.clear(scene); ripples.list = [];
@@ -403,7 +406,7 @@ export async function createRenderer(canvas, { quality = 'medium', capture = fal
     }
     const probeG = makeGrid(b, T.bake, ins ? 0.2 : 1);
     const pad = probeG.cell;
-    const g = makeGrid([b[0] - pad, b[1] - pad, b[2] - pad, b[3] + pad, b[4] + pad, b[5] + pad], T.bake, ins ? 0.2 : 1);
+    let g = makeGrid([b[0] - pad, b[1] - pad, b[2] - pad, b[3] + pad, b[4] + pad, b[5] + pad], T.bake, ins ? 0.2 : 1);
     const A = new THREE.Vector3(), B = new THREE.Vector3(), C = new THREE.Vector3(), M = new THREE.Matrix4(), IM = new THREE.Matrix4(), size = new THREE.Vector3();
     let budget = 400000;
     for (const o of meshes) {
@@ -436,12 +439,16 @@ export async function createRenderer(canvas, { quality = 'medium', capture = fal
     }
     lights.sort((a, b2) => b2.w - a.w);
     const sun = key.intensity > 0.05 ? { dir: sunDir.toArray(), c: look.sunCol.map(c => c * key.intensity) } : null;
-    const res = solve(g, lights.slice(0, q.level >= 3 ? 48 : 20), { interior: ins, sun, rays: q.level >= 3 ? 256 : 128, vpl: q.level >= 3 ? 48 : q.level === 2 ? 32 : 16, aoReach: ins ? 1.6 : 8 });
+    const opts = { interior: ins, sun, rays: q.level >= 3 ? 256 : 128, vpl: q.level >= 3 ? 48 : q.level === 2 ? 32 : 16, aoReach: ins ? 1.6 : 8 };
+    // Light traced ahead of time (js/bake/) may stand in for the live solve.
+    const pre = R.baker?.supply?.({ def, env: E, interior: ins, bounds: b, grid: g, meshes, lights, sun, opts, albedoOf, look, world }) || null;
+    let res;
+    if (pre?.g && pre.res) { g = pre.g; res = pre.res; } else res = solve(g, lights.slice(0, q.level >= 3 ? 48 : 20), opts);
     const enc = encode(g, res);
     const tex = new THREE.Data3DTexture(enc.data, g.nx, g.ny, g.nz); tex.magFilter = tex.minFilter = THREE.LinearFilter; tex.unpackAlignment = 1; tex.needsUpdate = true;
-    vol = { tex, max: enc.max, avg: enc.avg, g, res };
+    vol = { tex, max: enc.max, avg: enc.avg, g, res, gain: pre?.gain };
     G.tVol.value = tex; G.uVolLo.value.set(...g.lo); G.uVolK.value.set(1 / (g.nx * g.cell), 1 / (g.ny * g.cell), 1 / (g.nz * g.cell));
-    G.uVolP.value.set(enc.max, g.cell * 0.75, ins ? 0.8 : 0.6, 0); G.uWear.value.w = 1;
+    G.uVolP.value.set(enc.max, g.cell * 0.75, pre?.ao ?? (ins ? 0.8 : 0.6), 0); G.uWear.value.w = 1;
   }
   const sampleVol = p => {
     if (!vol) return [0, 0, 0];
@@ -478,6 +485,7 @@ export async function createRenderer(canvas, { quality = 'medium', capture = fal
     for (const L of lamps.list) if (visible(L.obj, scene, true)) L.seen = true;
     for (const r of refl.list) if (visible(r.mesh, scene, true)) r.seen = true;
     for (const c of contacts.list) if (visible(c.obj, scene, true)) c.seen = true;
+    if (R.baker?.prepare && T.bake) { try { await R.baker.prepare(R.set || {}); } catch (e) { console.warn('bake: prepare failed', e); } if (gen !== setGen) return; }
     try { R.rebake(); } catch (e) { console.warn('gfx: bake failed', e); }
     fresh = true;
     if (!simple && !capture) { try { renderer.setRenderTarget(post ? post.main || null : null); renderer.compile(scene, camera); } catch { /* compiled on first draw instead */ } renderer.setRenderTarget(null); }

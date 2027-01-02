@@ -68,3 +68,22 @@ Keep every dialogue group, keep scene ids and their order, and keep gameplay wor
 ## Rules
 
 No text in the middle of the screen. Deterministic under `R.capture`. Keep `low` light enough for phones and `min` nearly free. Budget 10 MB of assets per act. Commit only inside `js/acts/actN/`, `assets/actN/` and `tests/dark-city/actN/`.
+
+## Comparing with the film
+
+`tests/dark-city/bench/shots.json` lists fixed shots across the game, each tied to a second of the film.
+
+```
+node tests/dark-city/bench/shoot.mjs /tmp/after --tag act2        # or --only regex, --tag face,hero,hotel --q medium --size 960x540
+python3 tests/dark-city/bench/sheet.py /tmp/cmp.jpg --cols film,before=/tmp/before,after=/tmp/after
+node tests/dark-city/bench/check.mjs                              # headless: every shot is still reached
+```
+
+## Light on faces, contact and performance
+
+- `R.render` receives `shot: { mode, key, cut, cine, fov, at, subject, others, light, vision }`. `subject` and each of `others` is `{ a, id, model, fig, root, head, yaw, fwd, alien, speaking }`.
+- Any shot, `cam(c, o)`, `say(g, o)` or the result of a shot `fn` may carry `subject` (an actor id, or `null`) and `light` (data defined in `js/gfx/README.md`, or `false`). `{ shotLight: l }` and the scene field `light` set it for what follows.
+- `{ touch: [who, spec] }` and the cast option `touch` describe how a body meets the world; `js/perform/README.md` defines `spec`. `act(who, name, { at, o })` aims an act at an actor, thing or point.
+- Figures receive `s.line` (what they say) and `s.heard` (what another says): `{ key, id, ch, text, mood, dir, fx, t, dur, voiced, over, inner, a, fig, next }`, plus `s.touch`, `s.actor`, `s.game`, `s.cine`, `s.subject`.
+- `R.beginSet` receives `opts`, `chapter` and `scene`. `js/bake/` supplies light traced ahead of time through `R.baker`.
+- `A.advance(secs)` steps without drawing and `A.settle()` lets exposure and accumulation converge (`R.settleFrames`).

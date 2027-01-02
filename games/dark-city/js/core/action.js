@@ -76,11 +76,11 @@ class Fight extends Task {
     g.emit('fx', { name: 'tuneHit', pos: f.a.head(), scale: 1 });
     if (f.hp <= 0) {
       if (f.spare || this.b.spare) { f.s = 'dead'; f.a.pose = 'kneel'; f.a.knock = [0, 0]; }
-      else { f.s = 'dead'; f.a.pose = null; g.emit('act', { a: f.a, name: 'knockdown', hold: true }); f.a.down = true; f.downT = 0; }
+      else { f.s = 'dead'; f.a.pose = null; g.emit('act', { a: f.a, name: 'knockdown', hold: true, at: this.me }); f.a.down = true; f.downT = 0; }
       this.kills++; g.hitStop(F.killStopMs); g.shake(0.4); g.sfx('bodyFall', f.a.p); f.a.held = null;
       this.play(f.then, true); if (this.b.each?.[this.kills - 1]) this.play(this.b.each[this.kills - 1], true);
       if (this.kills >= this.need) g.slow = F.slowMoSec;
-    } else { f.s = 'stagger'; f.t = F.foeStaggerSec; g.emit('act', { a: f.a, name: 'hitHeavy' }); g.hitStop(); g.shake(0.2); }
+    } else { f.s = 'stagger'; f.t = F.foeStaggerSec; g.emit('act', { a: f.a, name: 'hitHeavy', at: this.me }); g.hitStop(); g.shake(0.2); }
   }
   strike() {
     const g = this.g, me = this.me, T = g.tuner;
@@ -97,7 +97,7 @@ class Fight extends Task {
     this.cool = F.shoveCooldownSec * (weak ? 1.6 : 1);
     if (!this.b.melee) T.spend(F.shoveCost * 0.6);
     if (best) me.yaw = yawTo(me.p, best.a.p);
-    g.emit('act', { a: me, name: this.b.melee ? 'punch' : 'tuneBurst' });
+    g.emit('act', { a: me, name: this.b.melee ? 'punch' : 'tuneBurst', at: best?.a });
     g.sfx(this.b.melee ? 'whoosh' : 'tunePush', me.p);
     if (!this.b.melee) { const h = me.head(); g.emit('fx', { name: 'shockwave', pos: [h[0] + Math.sin(me.yaw), h[1] - 0.3, h[2] + Math.cos(me.yaw)], dir: [Math.sin(me.yaw), 0, Math.cos(me.yaw)], scale: 0.8 }); me.tune = 1; T.strain = 1; }
     if (best) {
@@ -147,7 +147,7 @@ class Fight extends Task {
       } else if (f.s === 'wind') {
         a.overlay = 'aim'; a.tremble = 1;
         if (f.t <= 0) {
-          a.tremble = 0; g.emit('act', { a, name: 'slash' }); g.sfx('whoosh', a.p);
+          a.tremble = 0; g.emit('act', { a, name: 'slash', at: this.me }); g.sfx('whoosh', a.p);
           if (d < F.foeReachM + 0.7) this.hitMe(f.dmg || F.foeDamage, f);
           if (f.s === 'wind') { f.s = 'rest'; f.t = F.foeRecoverSec; f.cd = 1.5 + g.rand() * 1.5; }
         }

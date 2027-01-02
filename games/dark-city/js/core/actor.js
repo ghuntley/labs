@@ -22,7 +22,7 @@ export class Actor {
     this.ride = o.ride || null; this.seat = o.seat || [0, 0, 0]; this.fixed = !!o.fixed; this.fly = !!o.fly;
     this.coyote = 0; this.jumpBuf = 0; this.stride = 0; this.speed = 0; this.air = false; this.dodge = 0; this.knock = [0, 0];
     this.warped = 0; this.safe = [0, 0, 0]; this.safeOn = null; this.follow = o.follow || null; this.wet = o.wet || 0;
-    this.alien = isStranger(model);
+    this.alien = isStranger(model); this.touch = o.touch || null;
   }
   get voice() { return CAST[this.model]?.[1] || ''; }
   get label() { return this.name ?? CAST[this.model]?.[0] ?? ''; }

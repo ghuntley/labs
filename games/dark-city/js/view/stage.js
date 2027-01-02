@@ -50,8 +50,9 @@ const KNOCK = { glass: 'glassBreak', wood: 'woodBreak', metal: 'thud', brick: 'b
 const safe = (p, what) => Promise.resolve(p).catch(e => { console.warn(what, e?.message || e); return null; });
 
 export class Stage {
-  constructor(R, { cast, fx, props, audio }) {
-    Object.assign(this, { R, THREE: R.THREE, cast, fx, props, audio });
+  constructor(R, { cast, fx, props, audio, perform, baker }) {
+    Object.assign(this, { R, THREE: R.THREE, cast, fx, props, audio, perform, baker });
+    this.shot = { mode: 'follow', key: '', cine: 0, subject: null, others: [], light: undefined, cut: false, at: [0, 0, 0] };
     this.rig = new Rig(); this.figs = new Map(); this.things = new Map(); this.hooks = []; this.v3 = new R.THREE.Vector3();
     this.flashK = 0; this.flashC = 0xffffff; this.fadeIn = 0; this.time = 0; this.extra = []; this.loops = {}; this.rocks = new Map(); this.texCache = new Map();
     this.post = {};
@@ -68,7 +69,7 @@ export class Stage {
     this.cleanups = []; this.vistas = []; this.fires = 0; this.auraK = null;
     this.g = g; this.sceneN = g.sceneN;
     const root = this.root = new this.THREE.Group(); R.world.add(root);
-    R.beginSet({ id: g.setId, look: g.look, interior: k.interior, bounds: k.bounds, env: k.def.env, lookOver: k.def.lookOpts });
+    R.beginSet({ id: g.setId, opts: g.scene.opts || {}, chapter: g.chapter?.id, scene: g.scene.id, look: g.look, interior: k.interior, bounds: k.bounds, env: k.def.env, lookOver: k.def.lookOpts });
     R.setLook(g.look, k.def.lookOpts || {}, 0); this.look = g.look;
     if (this.fx.setColliders) { // debris meets walls but not the edge of the play area
       const W = g.world;
@@ -83,9 +84,10 @@ export class Stage {
     const vis = R.q.level ? [...visions(g.scene.beats), ...visions(g.scene.init)].map(v => { const f = imageFor(v, 0, 0, true); return f && safe(picture(f.src), v).then(i => { if (i && token === this.token) this.seen[v] = { i, f }; }); }) : [];
     const warm = R.q.level && this.fx.preload ? [...effectsIn(g.scene.beats)].filter(n => !(this.warmed ||= new Set()).has(n)) : [];
     if (warm.length) { warm.forEach(n => this.warmed.add(n)); await safe(this.fx.preload(warm), 'fx'); }
-    await Promise.all([...vis, safe(R.preload?.(mats), 'materials'), safe(this.props.preload?.(pids), 'props'), safe(this.cast.preload?.(models), 'cast'), k.def.load && safe(Promise.resolve().then(() => k.def.load(R, g)), 'set')]);
+    const info = { id: g.setId, set: g.setId, opts: g.scene.opts || {}, chapter: g.chapter?.id, scene: g.scene.id, look: g.look, game: g, models };
+    await Promise.all([...vis, safe(this.perform?.load?.(info), 'perform'), safe(this.baker?.load?.(info), 'bake'), safe(this.fx.load?.(info), 'fx'), safe(R.preload?.(mats), 'materials'), safe(this.props.preload?.(pids), 'props'), safe(this.cast.preload?.(models), 'cast'), k.def.load && safe(Promise.resolve().then(() => k.def.load(R, g)), 'set')]);
     if (token !== this.token) return;
-    this.ctx = { THREE: this.THREE, R, root, fx: this.fx, props: this.props, cast: this.cast, city: g.city, game: g, kit: k, stage: this, vehicle: (kind, o) => vehicle(R, kind, o), streetProp: (kind, o) => streetProp(R, kind, o) };
+    this.ctx = { THREE: this.THREE, R, root, fx: this.fx, props: this.props, cast: this.cast, perform: this.perform, city: g.city, game: g, kit: k, stage: this, vehicle: (kind, o) => vehicle(R, kind, o), streetProp: (kind, o) => streetProp(R, kind, o) };
     const jobs = [];
     if (g.city) jobs.push(safe(createCityView(R, g.city, { parent: root, fx: this.fx, streets: true, traffic: !k.interior, ...k.cityOpts }), 'city').then(v => { if (token === this.token) this.cityView = v; else v?.dispose(); }));
     const decals = R.decals ? [] : null;
@@ -108,6 +110,8 @@ export class Stage {
     this.batch(root);
     this.syncThings(0);
     for (const a of g.actors.values()) this.syncActor(a, 0.016);
+    if (this.perform?.attach) { await safe(Promise.resolve().then(() => this.perform.attach(this.ctx)), 'perform'); if (token !== this.token) return; }
+    if (this.fx.attach) { await safe(Promise.resolve().then(() => this.fx.attach(this.ctx)), 'fx'); if (token !== this.token) return; }
     await safe(R.endSet(), 'endSet');
     await safe(R.ready?.(), 'ready');
     this.fx.weather?.(g.weather || null, g.weather ? 1 : 0); this.weather = g.weather;
@@ -118,6 +122,7 @@ export class Stage {
   clear() {
     this.token = null; this.loaded = false;
     for (const h of this.hooks) try { h.dispose?.(); } catch (e) { console.warn(e); }
+    try { this.perform?.clear?.(); } catch (e) { console.warn(e); }
     for (const f of this.figs.values()) { f.fig?.dispose(); f.old?.dispose(); }
     for (const f of this.spares?.values() || []) f?.dispose();
     this.spares = new Map();
@@ -182,7 +187,7 @@ export class Stage {
       case 'decal': { const m = R.decal?.(o.kind, o.pos, o.normal, o.size, th ? { ...o, parent } : o); if (m && th && m.parent !== parent) parent.add(m); return; }
       case 'emit': { const h = this.fx.emit(o.kind, { pos: o.pos, size: o.size, rate: o.rate, color: o.color, dir: o.dir, parent: th ? parent : undefined, ...(o.o || {}) }); if (h) this.later(() => h.stop()); if (o.kind === 'fire' && !th && this.audio.city && (this.fires = (this.fires || 0) + 1) <= 3) { const l = this.audio.loop('fire', { pos: o.pos, vol: 0.5, power: clamp((+o.size || 1) / 4, 0.2, 1) }); if (l) this.later(() => l.stop()); } return; }
       case 'water': { const { t, kind, ...w } = o; const h = this.fx.water({ ...w, kind, parent, ...o.o }); if (h) { this.later(() => h.remove()); if (th) th._water = h; } return; }
-      case 'crowd': { const n = Math.min(o.n, R.q.crowd); if (!n) return; return safe(this.cast.crowd(n, { seed: 7, ...o }), 'crowd').then(c => { if (!c) return; parent.add(c.root); this.hooks.push({ update: dt => c.update(dt, { frozen: this.g.frozen }), dispose: () => c.dispose() }); }); }
+      case 'crowd': { const n = Math.min(o.n, this.cast.crowdCap ?? R.q.crowd); if (!n) return; return safe(this.cast.crowd(n, { seed: 7, ...o, asked: o.n, staged: true }), 'crowd').then(c => { if (!c) return; parent.add(c.root); const cs = { frozen: false, game: this.g, camera: R.camera, avoid: [] }; this.hooks.push({ update: dt => { cs.frozen = this.g.frozen; cs.avoid.length = 0; for (const a of this.g.actors.values()) if (a.show) cs.avoid.push(a.p); c.update(dt, cs); }, dispose: () => c.dispose() }); }); }
       case 'vista': return safe(createVista(R, o.kind, { ...o, parent }), o.kind).then(v => { if (!v) return; if (o.fit) { // bring a vista of unknown size to the radius the shots were framed for
         v.set({ ...(o.init || {}) }); v.update(0, R.camera); v.root.updateMatrixWorld(true);
         const bb = new this.THREE.Box3(); v.root.traverse(m => { if (m.isMesh && m.geometry) { m.geometry.computeBoundingBox?.(); const b = m.geometry.boundingBox; if (b && !b.isEmpty()) { const w = (m.isInstancedMesh ? (m.computeBoundingBox(), m.boundingBox) : b).clone().applyMatrix4(m.matrixWorld); if (w.max.x - w.min.x < 1e5) bb.union(w); } } });
@@ -308,7 +313,51 @@ export class Stage {
     s.talk = speaking ? 1 : 0; s.lips = speaking ? (g.o.voice?.lips?.() || null) : null;
     if (speaking && !s.lips) s.talk = 0.5 + 0.5 * Math.sin(ln.t * 17) * Math.sin(ln.t * 5.3);
     s.fade = a.ghost ? 0.45 : Math.max(near, a.fade || 0); s.asleep = a.asleep; s.tune = a.tune; s.wet = a.wet || (g.weather === 'rain' ? 1 : 0); s.air = a.air; s.tremble = a.tremble; s.wind = g.kit.interior ? 0 : 0.3;
+    // What is being said, for speech and acting worked out ahead of time.
+    const sp = r.sp ||= { key: '', id: '', ch: '', text: '', mood: '', dir: '', fx: '', t: 0, dur: 0, voiced: false, over: false, inner: false, a: null, fig: null, next: null };
+    if (ln) {
+      const l = ln.l, ck = ln.voiced ? g.o.voice?.clock?.() : null;
+      sp.key = l.key; sp.id = l.id; sp.ch = g.chapter.id; sp.text = l.text; sp.mood = l.mood; sp.dir = l.dir; sp.fx = l.fx; sp.t = ck ?? ln.t; sp.dur = ln.dur; sp.voiced = ln.voiced; sp.over = !!ln.over; sp.inner = !!ln.inner; sp.a = ln.a || null; sp.fig = ln.a ? this.figs.get(ln.a.id)?.fig || null : null;
+      const T = g.cam.talk; sp.next = T && !ln.over ? T.lines[T.i + 1] || null : g.over[0] || null;
+    }
+    s.line = ln && ln.a === a ? sp : null; s.heard = ln && ln.a !== a && !ln.inner ? sp : null;
+    s.touch = a.touch || null; s.actor = a; s.game = g; s.cine = this.rig.mode !== 'follow'; s.subject = this.shot.subject?.a === a;
+    if (this.perform?.drive) { const info = r.info ||= { a, g, fig: f, stage: this }; info.fig = f; try { this.perform.drive(dt, s, info); } catch (e) { this.fault('perform', e); } }
     f.update(dt, s);
+  }
+  fault(what, e) { if (!(this.faults ||= new Set()).has(what)) { this.faults.add(what); console.warn(what, e?.stack || e); } }
+
+  // Who the camera is looking at, so that the renderer can light them.
+  describe(rig) {
+    const g = this.g, S = this.shot, cine = rig.mode !== 'follow';
+    const of = a => {
+      const r = a && a.show && this.figs.get(a.id), f = r?.fig; if (!f || !f.root.visible) return null;
+      const d = r.d ||= { a, id: a.id, model: a.model, fig: f, root: f.root, head: [0, 0, 0], yaw: 0, fwd: [0, 0, 1], alien: a.alien, speaking: false };
+      if (f.bone) { f.bone('head', this.v3); d.head[0] = this.v3.x; d.head[1] = this.v3.y; d.head[2] = this.v3.z; } else d.head = a.face();
+      d.yaw = a.yaw; d.fwd[0] = Math.sin(a.yaw); d.fwd[2] = Math.cos(a.yaw); d.speaking = g.line?.a === a && !g.line.inner;
+      return d;
+    };
+    let who = cine ? rig.who : g.me;
+    const others = S.others; others.length = 0;
+    if (cine) {
+      const c = rig.pos, f = [rig.at[0] - c[0], rig.at[1] - c[1], rig.at[2] - c[2]], L = Math.hypot(...f) || 1, tn = Math.tan(rig.fov * Math.PI / 360);
+      let best = 1e9; const seen = [];
+      for (const a of g.actors.values()) {
+        if (!a.show) continue;
+        const h = a.face(), d = [h[0] - c[0], h[1] - c[1], h[2] - c[2]], z = (d[0] * f[0] + d[1] * f[1] + d[2] * f[2]) / L;
+        if (z < 0.2 || z > 14) continue;
+        const off = Math.sqrt(Math.max(0, d[0] * d[0] + d[1] * d[1] + d[2] * d[2] - z * z)) / (z * tn);
+        if (off > 1.8) continue;
+        const score = off + z * 0.08 + Math.abs(z - rig.focus) * 0.3 - (g.line?.a === a ? 0.6 : 0) - (a === this.shotWho && rig.key === S.key ? 0.5 : 0);
+        seen.push([score, a, z]);
+        if (!rig.who && !rig.named && score < best && 2 * z * tn < 4) { best = score; who = a; }
+      }
+      seen.sort((x, y) => x[0] - y[0]);
+      for (const [, a] of seen) if (a !== who && others.length < 3) { const d = of(a); if (d) others.push(d); }
+    }
+    this.shotWho = who;
+    S.mode = rig.mode; S.key = rig.key; S.cut = rig.cut; S.at = rig.at; S.subject = of(who); S.light = rig.light; S.cine = cine ? 1 : 0; S.fov = rig.fov; S.vision = !!g.vision;
+    return S;
   }
 
   // ---------------------------------------------------------------- events
@@ -317,7 +366,7 @@ export class Stage {
     switch (e.type) {
       case 'sfx': A.sfx(e.id, { pos: e.pos || undefined, vol: e.vol ?? 1, rate: e.rate || (A.city ? 1 : 1 + (Math.random() - 0.5) * 2 * F.pitchJitter) }); break;
       case 'fx': this.fx.burst(e.name, { ...(e.o || {}), pos: e.pos, scale: e.scale, color: e.color, dir: e.dir, to: e.to }); if (e.name === 'tuneShieldHit') (this.ward || this.guard)?.hit?.(e.pos, 1); break;
-      case 'act': { const r = this.figs.get(e.a?.id); if (r && r.a === e.a && r.model !== e.a.model) this.syncActor(e.a, 0.016); const f = this.figs.get(e.a?.id)?.fig; f?.act(e.name, { hold: !!e.hold, rate: e.rate }); break; }
+      case 'act': { const r = this.figs.get(e.a?.id); if (r && r.a === e.a && r.model !== e.a.model) this.syncActor(e.a, 0.016); const f = this.figs.get(e.a?.id)?.fig; f?.act(e.name, { ...(e.o || {}), hold: !!e.hold, rate: e.rate, at: e.at == null ? undefined : g.aim(e.at), target: e.at == null ? undefined : this.figs.get(e.at === 'me' ? g.me?.id : e.at.id || e.at)?.fig, thing: this.things.get(e.thing || e.at)?.g }); break; }
       case 'debris': this.fx.debris({ pos: e.pos, count: Math.ceil(e.count * Math.max(0.3, this.R.q.particles)), kind: e.kind, size: e.size, spread: 1.5, ...(e.o || {}) }); break;
       case 'shatter': { const r = this.things.get(e.id); if (r) { const c = r.g.clone(); c.visible = true; this.root.add(c); c.updateMatrixWorld(true); try { this.fx.shatter(c, { point: g.aim(e.id), kind: e.kind, force: e.force ?? 1.5, ...(e.o || {}) }); } catch { c.removeFromParent(); } } break; }
       case 'flash': this.flashK = Math.max(this.flashK, e.k); this.flashC = e.color || 0xffffff; break;
@@ -345,6 +394,8 @@ export class Stage {
     this.syncThings(dt);
     for (const a of g.actors.values()) this.syncActor(a, dt);
     for (const [id, r] of this.figs) if (g.actors.get(id) !== r.a) { r.fig?.dispose(); r.old?.dispose(); this.figs.delete(id); }
+    if (this.perform?.update) try { this.perform.update(dt, g, this); } catch (e) { this.fault('perform', e); }
+    if (this.baker?.update) try { this.baker.update(dt, g, this); } catch (e) { this.fault('bake', e); }
     this.cityView?.update(dt, cam);
     this.props.update?.(dt);
     for (const h of this.hooks) h.update?.(dt, this.time);
@@ -370,7 +421,7 @@ export class Stage {
     if (!g.leaving) this.bars = damp(this.bars || 0, rig.mode !== 'follow' && g.task && !g.task.free || (g.locked && rig.mode !== 'follow') ? 1 : 0, 4, dt);
     P.letterbox = this.noBars ? 0 : Math.max(P.letterbox || 0, this.bars * 0.6);
     if (this.noFade) P.fade = 0;
-    R.render({ dt, time: this.time, focus: rig.focus, aperture: rig.aperture, cut: rig.cut, post: P });
+    R.render({ dt, time: this.time, focus: rig.focus, aperture: rig.aperture, cut: rig.cut, post: P, shot: this.describe(rig) });
   }
 
   // A remembered picture held in front of the lens, or a paper held up to be read.

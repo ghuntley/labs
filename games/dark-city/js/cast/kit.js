@@ -1,6 +1,7 @@
 // Loading and decoding of the cast kit built by tests/dark-city/cast/art/build.py.
 import * as THREE from '../vendor/three.js';
 import * as assets from '../core/assets.js';
+import { loadAnims } from '../perform/index.js';
 
 // Column-major first differences -> interleaved floats.
 function undelta(a, n, k, s) {
@@ -33,11 +34,11 @@ const load = (p) => assets.bytes('cast/' + p).then(assets.unpack);
 export class Kit {
   constructor(R) { this.R = R; this.cache = new Map(); this.level = R.q?.level ?? 2; }
   async init() {
-    const [k, a] = await Promise.all([assets.json('cast/kit.json'), load('anims.bin')]);
+    const [k, a] = await Promise.all([assets.json('cast/kit.json'), loadAnims()]);
     Object.assign(this, k); this.wearInfo = k.wear; delete this.wear;
     this.B = Object.fromEntries(k.bones.map((b, i) => [b, i]));
     this.S = Object.fromEntries(k.shapes.map((b, i) => [b, i]));
-    this.anim = decodeAnims(a);
+    this.anim = a;
     return this;
   }
   get(key, make) { let p = this.cache.get(key); if (!p) { p = make(); p.catch(() => this.cache.delete(key)); this.cache.set(key, p); } return p; }
@@ -74,21 +75,6 @@ export class Kit {
     p.then((v) => { if (v?.isTexture) assets.release(v); else { assets.release(v?.map); assets.release(v?.nrm); } }).catch(() => {});
   }
   dispose() { for (const k of [...this.cache.keys()]) this.drop(k); }
-}
-
-function decodeAnims(a) {
-  const nt = a.tracks.length, total = a.v.root.length / 3, rot = new Float32Array(total * nt * 4), root = new Float32Array(total * 3), grip = new Float32Array(total * 2);
-  const Q = a.v.rot, Rt = a.v.root, G = a.v.grip;
-  for (const name in a.clips) {
-    const c = a.clips[name]; c.name = name; c.dur = (c.loop ? c.n : Math.max(1, c.n - 1)) / c.fps;
-    for (let b = 0; b < nt; b++) for (let k = 0; k < 4; k++) {
-      let v = 0; const o = c.s * nt * 4 + (b * 4 + k) * c.n;
-      for (let f = 0; f < c.n; f++) { v += Q[o + f]; rot[((c.s + f) * nt + b) * 4 + k] = v / 2047; }
-    }
-    for (let k = 0; k < 3; k++) { let v = 0; for (let f = 0; f < c.n; f++) { v += Rt[(c.s + f) * 3 + k]; root[(c.s + f) * 3 + k] = v / 4000; } }
-  }
-  for (let i = 0; i < grip.length; i++) grip[i] = G[i] / 255;
-  return { clips: a.clips, alias: a.alias || {}, rot, root, grip, nt, hip: a.hip, seat: a.seat };
 }
 
 // ------------------------------------------------------------------ shared atlas of garment maps

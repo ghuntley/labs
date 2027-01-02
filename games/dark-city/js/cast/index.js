@@ -3,12 +3,12 @@ import * as THREE from '../vendor/three.js';
 import { CAST } from '../core/vocab.js';
 import { hash } from '../core/util.js';
 import { Kit, Atlas } from './kit.js';
-import { Anims } from './anim.js';
+import { Anims } from '../perform/anim.js';
 import { Figure } from './figure.js';
 import { outfit, hairGeometry, headGeometry, setLod } from './build.js';
 import { clothMaterial, headMaterial, hairMaterial, figureUniforms, shared } from './shade.js';
 import { createCrowd } from './crowd.js';
-import { disposeHeld } from './held.js';
+import { disposeHeld } from '../perform/held.js';
 import { TUNE } from './tuning.js';
 
 export { TUNE };

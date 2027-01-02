@@ -148,7 +148,7 @@ class Find extends Task {
     const p = g.pos(it.at); if (dist2(p, this.me.p) > 0.3) this.me.faceTo = yawTo(this.me.p, p);
     const a = g.actors.get(it.at); if (a && !a.pose && !a.asleep && !it.still) a.faceTo = yawTo(a.p, this.me.p);
     g.sfx(it.sfx || (it.take ? 'found' : 'uiOk'), p, 0.7);
-    if (it.act !== null && !a) g.emit('act', { a: this.me, name: it.act || (it.take ? 'pickUp' : 'reach') });
+    if (it.act !== null && !a) g.emit('act', { a: this.me, name: it.act || (it.take ? 'pickUp' : 'reach'), at: g.things[it.at] || Array.isArray(it.at) ? g.aim(it.at) : undefined, thing: g.things[it.at] ? it.at : undefined });
     if (it.take && g.things[it.at]) { g.things[it.at].show = false; syncThing(g.things[it.at]); }
     if (it.opt) this.bonus += F.scorePerfect;
     this.play(it.cmds, it.free);

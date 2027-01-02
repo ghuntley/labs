@@ -52,6 +52,8 @@ export class Voices {
     this.tok++; const c = this.cur; if (!c) return; this.cur = null;
     const t = this.ctx.currentTime; c.g.gain.setTargetAtTime(0, t, 0.02); try { c.s.stop(t + 0.1); } catch { /* ended */ }
   }
+  // Seconds into the clip now sounding, or null.
+  clock() { const c = this.cur; return c ? this.ctx.currentTime - c.at : null; }
   lips() { const c = this.cur; return c ? lipsAt(c.clip.env, this.ctx.currentTime - c.at, this.mouth) : null; }
   pause() { this.held = this.cur ? { l: this.cur.l, from: this.ctx.currentTime - this.cur.at } : null; this.stop(); }
   resume() { const h = this.held; this.held = null; if (h) this.say(h.l, h.from); }

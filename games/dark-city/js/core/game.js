@@ -61,7 +61,7 @@ export class Game {
     this.intensity = 0; this.weather = sc.weather ?? k.def.weather ?? null; this.vista = {};
     if (this.city) { this.city.frozen = this.frozen; this.city.chaos = sc.chaos || 0; }
     this.actors = new Map(); this.me = null; this.watch = null;
-    this.cam.shot = null; this.cam.shake = 0; this.cam.n++; this.cam.talk = null;
+    this.cam.shot = null; this.cam.shake = 0; this.cam.n++; this.cam.talk = null; this.cam.light = sc.light;
     this.health = F.healthMax; this.hurtT = 9; this.goal = ''; this.hint = ''; this.caption = ''; this.captionT = 0;
     this.canJump = !!sc.jump; this.canRun = sc.run ?? true; this.locked = false; this.sneaking = false;
     for (const id in sc.cast || {}) this.spawn(id, sc.cast[id]);
@@ -308,7 +308,7 @@ export class Game {
       if (i >= L.length) { this.cam.talk = null; return true; }
       const h = c.on?.[i + 1]; if (h) this.runSide(h);
       const ln = this.startLine(L[i]);
-      if (!c.free) this.cam.talk = { a: ln.a, i, lines: L, fixed: c.cam };
+      if (!c.free) this.cam.talk = { a: ln.a, i, lines: L, fixed: c.cam, light: c.light, subject: c.subject };
       return false;
     };
     if (next()) return null;
@@ -557,7 +557,7 @@ export const COMMANDS = {
   upper: (g, [who, p]) => { g.actor(who).overlay = p || null; },
   gait: (g, [who, p]) => { g.actor(who).gait = p || null; },
   mood: (g, [who, m]) => { const a = g.actor(who); a.mood = a.baseMood = m; },
-  act: (g, [who, name], c) => { const a = g.actor(who); g.emit('act', { a, name, hold: c.hold, rate: c.rate }); if (c.then) a.pose = c.then; return c.dur && !g.fast ? g.timer(c.dur) : null; },
+  act: (g, [who, name], c) => { const a = g.actor(who); g.emit('act', { a, name, hold: c.hold, rate: c.rate, at: c.at, o: c.o }); if (c.then) a.pose = c.then; return c.dur && !g.fast ? g.timer(c.dur) : null; },
   hold: (g, [who, item]) => { g.actor(who).held = item || null; },
   show: (g, v, c) => { for (const id of pair(v)) { const a = id === 'me' ? g.me : g.actors.get(id); if (a) { a.show = true; if (c.at) { const m = g.where(c.at); a.place(m.p, m.yaw); g.settle(a); } } else { const t = g.thing(id); t.show = true; syncThing(t); } } },
   hide: (g, v) => { for (const id of pair(v)) { const a = id === 'me' ? g.me : g.actors.get(id); if (a) { a.show = false; a.route = null; } else { const t = g.thing(id); t.show = false; syncThing(t); } } },
@@ -569,6 +569,10 @@ export const COMMANDS = {
   follow: (g, [who, to]) => { g.actor(who).follow = to || null; },
   tuning: (g, [who, k]) => { g.actor(who).tuning = k; },
   actor: (g, [who, props]) => { Object.assign(g.actor(who), props); },
+  // How a body meets the world: free-form data read by js/perform/. null lets go.
+  touch: (g, [who, spec]) => { g.actor(who).touch = spec || null; },
+  // Light for the faces in frame until changed: free-form data read by js/gfx/, false for none, null for the default.
+  shotLight: (g, v) => { g.cam.light = v ?? undefined; },
   // Hands control to another actor in the scene.
   control: (g, who, c) => { g.me = who ? g.actor(who) : null; g.gift = giftOf(g.me?.model); g.power = c.power ?? (g.gift === 'tune' ? g.chapter.power ?? 1 : 0); if (g.me) { g.me.follow = null; g.cam.yaw = g.me.yaw; } g.cam.n++; },
   power: (g, v) => { g.power = v; },

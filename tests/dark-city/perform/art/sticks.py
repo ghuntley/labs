@@ -1,5 +1,6 @@
 """Contact sheet of clips as stick figures, for checking poses. python sticks.py out.png [names...]"""
 import sys, pickle, os
+sys.path.insert(1, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'cast', 'art'))
 import numpy as np
 from PIL import Image, ImageDraw
 from common import WORK

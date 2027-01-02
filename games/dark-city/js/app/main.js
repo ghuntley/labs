@@ -70,14 +70,17 @@ const quality = () => (LEVELS.includes(Q.get('q')) && Q.get('q') !== 'auto' ? Q.
 function resize() { const d = Math.min(devicePixelRatio || 1, 2) * scale; R.resize(Math.round(innerWidth * d), Math.round(innerHeight * d)); hud.resize(); }
 
 async function makeStage() {
-  const [{ createRenderer }, { createCast }, { createFx }, { createProps }, { Stage }] = await Promise.all(['../gfx/index.js', '../cast/index.js', '../fx/index.js', '../props/index.js', '../view/stage.js'].map(m => import(m)));
+  const [{ createRenderer }, { createCast }, { createFx }, { createProps }, { Stage }, { createPerform }, { createBaker }] = await Promise.all(['../gfx/index.js', '../cast/index.js', '../fx/index.js', '../props/index.js', '../view/stage.js', '../perform/index.js', '../bake/index.js'].map(m => import(m)));
   const cv = $('scene');
   R = await createRenderer(cv, { quality: quality(), capture: TRAILER, settings: { shake: prefs.shake, flash: prefs.flash, motion: prefs.motion } });
   cv.dataset.quality = quality();
   cv.addEventListener('webglcontextlost', e => { e.preventDefault(); autosave(); fail('The graphics context was lost. Reload to carry on; your place is saved.'); });
   const [cast, fx, props] = await Promise.all([createCast(R), createFx(R), createProps(R)]);
   cast.useProps?.(props);
-  stage = new Stage(R, { cast, fx, props, audio });
+  const soft = (p, what) => Promise.resolve(p).catch(e => { console.warn(what, e?.message || e); return null; });
+  const [perform, baker] = await Promise.all([soft(createPerform(R, { cast, props }), 'perform'), soft(createBaker(R), 'bake')]);
+  if (baker) R.baker = baker;
+  stage = new Stage(R, { cast, fx, props, audio, perform, baker });
 }
 
 function apply() {

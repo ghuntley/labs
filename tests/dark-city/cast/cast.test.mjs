@@ -7,8 +7,8 @@ import * as THREE from '../../../games/dark-city/js/vendor/three.js';
 import { CAST, POSES, ACTS, GAITS, MOODS as MOOD_IDS, HELD } from '../../../games/dark-city/js/core/vocab.js';
 import { tier } from '../../../games/dark-city/js/core/quality.js';
 import { createCast } from '../../../games/dark-city/js/cast/index.js';
-import { MOODS, CARRIAGE } from '../../../games/dark-city/js/cast/moods.js';
-import { GRIPS, IMPLIED } from '../../../games/dark-city/js/cast/held.js';
+import { MOODS, CARRIAGE } from '../../../games/dark-city/js/perform/moods.js';
+import { GRIPS, IMPLIED } from '../../../games/dark-city/js/perform/held.js';
 
 globalThis.fetch = async (u) => { const p = fileURLToPath(String(u).split('?')[0]); return existsSync(p) ? new Response(readFileSync(p)) : new Response('', { status: 404 }); };
 const A = new URL('../../../games/dark-city/assets/cast/', import.meta.url);

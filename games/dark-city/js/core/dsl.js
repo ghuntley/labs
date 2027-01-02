@@ -40,6 +40,8 @@ export const face = (who, to) => ({ face: [who, to] });
 export const look = (who, to) => ({ look: [who, to] });
 export const pose = (who, p = null) => ({ pose: [who, p] });
 export const act = (who, a, o) => ({ act: [who, a], ...o });
+export const touch = (who, spec = null) => ({ touch: [who, spec] });
+export const shotLight = (l = null) => ({ shotLight: l });
 export const hold = (who, i = null) => ({ hold: [who, i] });
 export const show = (id, at) => ({ show: id, at });
 export const hide = id => ({ hide: id });

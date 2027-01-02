@@ -42,7 +42,7 @@ export class Rig {
       const at = add(h, 0, -drop, 0);
       const base = kind === 'back' ? a.yaw + Math.PI : yaw;
       const pos = this.around(g, at, base + (s.ang || 0), s.dist || dist, s.up ?? up, s.ang !== undefined ? [0, 0.3, -0.3, 0.7, -0.7] : undefined);
-      return { pos, at, fov: s.fov || fov, ap: kind === 'close' ? 0.8 : kind === 'mid' ? 0.5 : 0.2 };
+      return { pos, at, fov: s.fov || fov, ap: kind === 'close' ? 0.8 : kind === 'mid' ? 0.5 : 0.2, who: a };
     }
     const at = g.aim(ref), th = g.things[ref], b = !th && g.city?.get(ref);
     const size = b ? Math.max(b.w, b.h) * 0.6 : th ? Math.max(0.4, th.size) : 1;
@@ -56,13 +56,13 @@ export class Rig {
     const at = add(h, 0, -0.12, 0);
     let pos = [k[0] + Math.sin(yaw) * 0.9 + sx * 0.55, k[1] + 0.08, k[2] + Math.cos(yaw) * 0.9 + sz * 0.55];
     const q = this.fit(g, at, pos);
-    if (dist3(q, at) < d + 0.3) return { pos: this.around(g, at, yaw, 1.8, 0), at, fov: 40, ap: 0.6 };
-    return { pos: q, at, fov: clamp(30 + d * 2, 32, 45), ap: 0.6 };
+    if (dist3(q, at) < d + 0.3) return { pos: this.around(g, at, yaw, 1.8, 0), at, fov: 40, ap: 0.6, who: a };
+    return { pos: q, at, fov: clamp(30 + d * 2, 32, 45), ap: 0.6, who: a };
   }
   two(g, a, o, s = {}) {
     const h = faceOf(a), k = faceOf(o), mid = V(h, k, 0.5), d = Math.max(1, dist2(h, k)), yaw = yawTo(h, k);
     const at = add(mid, 0, -0.35, 0), dist = s.dist || d * 1.1 + 2.2;
-    return { pos: this.around(g, at, yaw, dist, s.up ?? 0.1, [1.57, 1.2, 1.9, -1.57, -1.2, -1.9, 0.6, 2.5]), at, fov: s.fov || 45, ap: 0.3 };
+    return { pos: this.around(g, at, yaw, dist, s.up ?? 0.1, [1.57, 1.2, 1.9, -1.57, -1.2, -1.9, 0.6, 2.5]), at, fov: s.fov || 45, ap: 0.3, who: a, also: o };
   }
 
   cover(g) {
@@ -84,6 +84,11 @@ export class Rig {
   }
 
   authored(g, s, t) {
+    const v = this.frame(g, s, t);
+    if (v && (s.light !== undefined || s.subject !== undefined)) return { ...v, light: v.light ?? s.light, subject: v.subject ?? s.subject };
+    return v;
+  }
+  frame(g, s, t) {
     if (s.fn) return s.fn(g, t, this);
     if (s.on) {
       if (s.track || !this.cache || this.cache.s !== s) this.cache = { s, v: this.subject(g, s) };
@@ -162,7 +167,7 @@ export class Rig {
       key += ':' + this.talkN;
       if (key !== this.key || !this.cov) this.cov = this.cover(g);
       v = this.cov; mode = 'talk'; blend = 0;
-      if (v) { const u = Math.min(0.12, (this.covT = key === this.key ? this.covT + dt : 0) * 0.012); v = { ...v, pos: V(v.pos, v.at, u) }; }
+      if (v) { const u = Math.min(0.12, (this.covT = key === this.key ? this.covT + dt : 0) * 0.012); v = { ...v, pos: V(v.pos, v.at, u) }; if (c.talk.light !== undefined) v.light = c.talk.light; if (c.talk.subject !== undefined) v.subject = c.talk.subject; }
     }
     // A shot outlasts its beat: through the fade that ends a scene, and through a pause before the next shot.
     if (v) { this.last = { v, key, mode, n: c.freed }; this.held = 0; }
@@ -184,6 +189,8 @@ export class Rig {
     if (this.from) { this.blend = Math.min(1, this.blend + dt / this.blendT); const u = smooth(this.blend); pos = V(this.from.pos, pos, u); at = V(this.from.at, at, u); fov = lerp(this.from.fov, fov, u); if (this.blend >= 1) this.from = null; }
     else if (mode === 'follow' && !cut) fov = damp(this.fov, fov, 4, dt);
     this.pos = pos; this.at = at; this.fov = fov; this.cut = cut; this.roll = v.roll || 0;
+    this.who = v.subject !== undefined ? (v.subject === 'me' ? g.me : g.actors.get(v.subject) || null) : v.who || null; this.also = v.also || null; this.named = v.subject !== undefined;
+    this.light = v.light !== undefined ? v.light : c.light;
     this.focus = v.focus ?? dist3(pos, at); this.aperture = damp(this.aperture, v.ap || 0, cut ? 100 : 5, dt);
     // portrait screens need a taller lens to keep the same width in view
     this.vfov = aspect < 1.3 ? Math.min(95, fov * (1 + (1.3 - aspect) * 0.75)) : fov;

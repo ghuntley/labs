@@ -13,14 +13,14 @@ export function shot(o = {}) {
     t += dt; const u = Math.min(1, t / (o.dur || 3)), e = o.linear ? u : smooth(u);
     const L = (k, d) => (Array.isArray(o[k]) ? lerp(o[k][0], o[k][1], e) : o[k] ?? d);
     const mix = (a, b) => a.map((v, i) => lerp(v, b[i], e));
-    if (o.pos) return { pos: mix(o.pos, o.to || o.pos), at: mix(o.at, o.at2 || o.at), fov: L('fov', 45), ap: o.ap ?? 0.2, roll: L('roll', 0) };
+    if (o.pos) return { pos: mix(o.pos, o.to || o.pos), at: mix(o.at, o.at2 || o.at), fov: L('fov', 45), ap: o.ap ?? 0.2, roll: L('roll', 0), subject: o.subject, light: o.light };
     const w = g.where(o.on || 'me');
     if (base === null) base = o.abs ? 0 : o.yaw ?? w.yaw;
     anchor = anchor && o.damp ? anchor.map((v, i) => v + (w.p[i] - v) * (1 - Math.exp(-o.damp * dt))) : w.p.slice();
     const a = (o.follow ? w.yaw : base) + L('a', 0), d = L('d', 5), side = L('side', 0);
     const pos = [anchor[0] + Math.sin(a) * d + Math.cos(a) * side, anchor[1] + L('h', 1.5), anchor[2] + Math.cos(a) * d - Math.sin(a) * side];
     const at = o.look ? (Array.isArray(o.look) ? o.look : g.aim(o.look)) : [anchor[0] + Math.cos(a) * side * 0.5, anchor[1] + L('ly', 1.3), anchor[2] - Math.sin(a) * side * 0.5];
-    return { pos, at, fov: L('fov', 45), ap: o.ap ?? 0.3, roll: L('roll', 0) };
+    return { pos, at, fov: L('fov', 45), ap: o.ap ?? 0.3, roll: L('roll', 0), subject: o.subject ?? (o.look ? undefined : o.on || 'me'), light: o.light };
   };
 }
 
@@ -37,6 +37,7 @@ export async function install({ R, stage, audio, voices, hud, SETS, STORY, Game,
     dur: l => l.dur || (voices.pack?.index[l.key]?.[2] || 0) / 100,
     say: l => { cur = { l, at: g ? g.time : 0 }; if (!quiet && !mute) spoken.push({ t: clock, key: l.key, id: l.id, text: l.text, ch: g?.chapter.id }); },
     stop: () => { cur = null; },
+    clock: () => (cur ? g.time - cur.at : null),
     lips: () => { const c = cur && clips.get(cur.l.key); return c ? lipsAt(c.env, g.time - cur.at, mouth) : null; },
   };
   const input = () => {

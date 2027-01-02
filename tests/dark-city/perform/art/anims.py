@@ -1,11 +1,13 @@
-"""Every pose, act and gait, as clips in assets/cast/anims.bin.
+"""Every pose, act and gait, as clips in assets/perform/anims.bin.
 python anims.py [names...]"""
 import sys, os, pickle
+sys.path.insert(1, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'cast', 'art'))
 import numpy as np
 from multiprocessing import Pool
 from scipy.spatial.transform import Rotation as Rot
 from scipy.ndimage import gaussian_filter1d
 from common import Pack, OUT, WORK, norm
+OUT = os.path.join(os.path.dirname(OUT), 'perform')
 from rig import TRACKS, PARENT
 from mocap import *
 from poise import *
