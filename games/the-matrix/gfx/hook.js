@@ -54,7 +54,6 @@ export function installHook(renderer, globals, lib) {
       if (q.detail > 0) d.MX_Q = Math.min(q.detail, 3);
       if (q.shadows > 0) { d.MX_SHADOW = ''; d.MX_TAPS = Math.max(1, q.shadowTaps); }
       if (m.lightMap) d.MX_BAKED = '';
-      if (m.userData.pom && !m.userData.mx) d.MX_POM = '';
       if (m.userData.sunBaked) d.MX_SUNBAKED = '';
       if (m.envMap) { d.MX_OWNENV = ''; if (m.envMap.mapping === THREE.CubeUVReflectionMapping && !m.userData.exactEnv) d.MX_FITENV = ''; }
       if (m.isMeshStandardMaterial) {
@@ -67,6 +66,7 @@ export function installHook(renderer, globals, lib) {
       }
     }
     if (m.userData.mx && lib) lib.defines(m, d, q);
+    if (h.lit) state.ext?.defines?.(m, d, q, h);
     m.defines = d;
   }
 
@@ -107,8 +107,9 @@ export function installHook(renderer, globals, lib) {
       if (state.q.detail === 0 && h.inner && shader.fragmentShader.includes('vec3 cEnv(vec3 r, float rough){')) shader.fragmentShader = shader.fragmentShader.replace('vec3 cEnv(vec3 r, float rough){', `${COMMON}\nvec3 cEnv0(vec3 r, float rough);\nvec3 cEnv(vec3 r, float rough){ return cEnv0(r, rough) * min(mxG[${G.AMB0}].rgb * 0.6, vec3(1.0)); }\nvec3 cEnv0(vec3 r, float rough){`);
       if (h.inner && h.lit) shader.fragmentShader = carrySunPatch(shader.fragmentShader);
       if (this.userData.mx && lib) lib.compile(this, shader, state.q);
+      if (h.lit) state.ext?.compile?.(this, shader, state.q, h);
     };
-    h.keyFn = function () { if (h.kbusy) return ''; h.kbusy = true; let k; try { k = h.innerKey ? h.innerKey.call(this) : h.innerStr; } finally { h.kbusy = false; } return k + '|mx' + state.key + (h.card ? 'c' + h.card : '') + (this.userData.mx && lib ? lib.key(this) : ''); };
+    h.keyFn = function () { if (h.kbusy) return ''; h.kbusy = true; let k; try { k = h.innerKey ? h.innerKey.call(this) : h.innerStr; } finally { h.kbusy = false; } return k + '|mx' + state.key + (h.card ? 'c' + h.card : '') + (this.userData.mx && lib ? lib.key(this) : '') + (h.lit && state.ext?.key ? state.ext.key(this) : ''); };
     m.onBeforeCompile = h.fn; m.customProgramCacheKey = h.keyFn;
     h.key = state.key;
     definesFor(m, h);
@@ -154,6 +155,7 @@ export function installHook(renderer, globals, lib) {
       h = hook(material, object);
     }
     if (!h.skip && h.lit) {
+      if (state.ext?.draw) geometry = state.ext.draw(material, object, geometry) || geometry;
       if (material.userData.mx !== undefined && lib) {
         lib.rebind(material);
         want = h.force ? h.obj : object.isSkinnedMesh ? KEEP : lib.uvMode(material, geometry);

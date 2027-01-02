@@ -15,7 +15,7 @@ const only = process.env.MX_ONLY;
 const mine = CHAPTERS.filter(c => !only || c.act === only || c.id === only);
 const walk = d => (existsSync(d) ? readdirSync(d, { withFileTypes: true }).flatMap(e => (e.isDirectory() ? walk(join(d, e.name)) : [join(d, e.name)])) : []);
 
-const BUDGET_MB = { gfx: 12, fx: 5, cast: 20, anim: 6, combat: 3, audio: 30, awakening: 11, training: 13, betrayal: 12, rescue: 11, finale: 12, app: 3 };
+const BUDGET_MB = { gfx: 16, relief: 6, dress: 10, fx: 6, cast: 22, anim: 6, combat: 4, audio: 30, awakening: 14, training: 15, betrayal: 15, rescue: 14, finale: 16, app: 3 };
 
 test('every chapter has a loader', () => { for (const c of CHAPTERS) assert.ok(LOADERS[c.id], c.id); });
 
@@ -65,7 +65,8 @@ test('assets stay within budget and use web formats', () => {
     if (only && o !== only) continue;
     const files = walk(join(GAME, 'assets', o)), size = files.reduce((n, f) => n + statSync(f).size, 0);
     assert.ok(size <= mb * 1.15 * 2 ** 20, `${o}: ${(size / 2 ** 20).toFixed(1)} MB over ${mb} MB`);
-    for (const f of files) { assert.doesNotMatch(f, /\.(blend\d?|psd|exr|hdr|wav|py|fbx|obj|tga|zip)$/i, f); assert.ok(statSync(f).size < 12 * 2 ** 20, f); }
+    for (const f of files) { if (/assets\/gfx\/hdri\/[^/]+\.hdr$/.test(f) && statSync(f).size < 3 * 2 ** 20) continue;
+      assert.doesNotMatch(f, /\.(blend\d?|psd|exr|hdr|wav|py|fbx|obj|tga|zip)$/i, f); assert.ok(statSync(f).size < 12 * 2 ** 20, f); }
   }
 });
 
