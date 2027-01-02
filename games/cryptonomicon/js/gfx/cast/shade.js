@@ -39,7 +39,7 @@ const srgb = a => new THREE.Color().setRGB(a[0], a[1], a[2], THREE.SRGBColorSpac
 const dye = (c, k = 1) => { const v = new THREE.Vector4(0, 0, 0, 0); if (c != null) { const q = new THREE.Color(c); v.set(q.r, q.g, q.b, k); } return { value: v }; };
 
 // how far below the eyes each garment's neckline sits on a woman's chest
-const NECK = { amy: -0.3, glory: -0.185, mary: -0.18, woman: -0.19, wren: -0.16, nurse: -0.165 };
+const NECK = { amy: -0.4, glory: -0.178, mary: -0.19, woman: -0.2, wren: -0.165, nurse: -0.17 };
 
 // Uniforms shared by the body and head of one person.
 export function castUniforms(f, look) {
@@ -48,6 +48,8 @@ export function castUniforms(f, look) {
   const gain = B.src === H.src ? new THREE.Color(1, 1, 1) : new THREE.Color(hs.r / Math.max(bs.r, 0.02), hs.g / Math.max(bs.g, 0.02), hs.b / Math.max(bs.b, 0.02));
   for (const k of ['r', 'g', 'b']) gain[k] = Math.min(3, Math.max(0.25, gain[k]));
   const collar = look.top != null ? new THREE.Color(look.top) : srgb(B.top);
+  // the cloth beside the neck is often lighter than the garment's average
+  if (look.top != null) { const t = srgb(B.top); collar.multiplyScalar(Math.min(1.5, Math.max(0.7, Math.pow((t.r * 0.3 + t.g * 0.59 + t.b * 0.11) / Math.pow(Math.max(B.mean[0], 0.06), 2.2), 0.9)))); }
   const [lo, mid, hi] = H.hair, lift = look.hair != null && new THREE.Color(look.hair).getRGB({}, THREE.SRGBColorSpace).g > mid * 1.3;
   return {
     uTop: dye(look.top), uBot: dye(look.bot), uHair: dye(look.hair, look.hairK ?? 1),
@@ -112,15 +114,20 @@ if (uHair.a > 0.0 && hair > 0.0) {
 float rough = dtl.b; vec2 mn = (dtl.xy * 2.0 - 1.0) * mix(1.0, 0.6, hair);
 if (cls == 0) {
   // carry the garment up over the chest that belongs to the head
-  float edge = uCollar.w - 0.03 * exp(-q.x * q.x / 0.003) * smoothstep(-0.1, -0.03, q.z) + 0.04 * smoothstep(-0.06, -0.14, q.z);
-  float k = (1.0 - smoothstep(edge - 0.003, edge + 0.003, q.y)) * smoothstep(-0.2, -0.16, q.z) * skin;
-  c = mix(c, uCollar.rgb * clamp(0.8 + 0.2 * l / max(uSkinL, 0.02), 0.8, 1.15) * mix(1.15, 1.0, smoothstep(0.004, 0.012, edge - q.y)), k);
-  cloth = k; skin -= k; rough = mix(rough, 0.85, k); mn *= 1.0 - k * 0.8;
+  // a rounded neckline, lower in front, finished with a ribbed band
+  float fr_ = smoothstep(-0.12, -0.02, q.z);
+  float edge = uCollar.w - 0.022 * fr_ * exp(-q.x * q.x / 0.0025) + 0.05 * (1.0 - fr_) + q.x * q.x * 4.0;
+  float de = edge - q.y, k = smoothstep(-0.0012, 0.0012, de) * skin;
+  float band = 1.0 - smoothstep(0.010, 0.012, de), rib = 0.5 + 0.5 * sin(atan(q.x, q.z + 0.08) * 160.0);
+  c *= 1.0 - 0.25 * (1.0 - smoothstep(0.0, 0.006, -de)) * (1.0 - k) * step(-0.35, uCollar.w);
+  c = mix(c, uCollar.rgb * clamp(0.95 + 0.05 * l / max(uSkinL, 0.02), 0.95, 1.05) * mix(1.0, 0.9 + 0.08 * rib, band), k);
+  cav = mix(cav, 1.0, k);
+  cloth = k; skin -= k; rough = mix(rough, 0.88, k); mn *= 1.0 - k * 0.9;
 }
 // ears and the tip of the nose let light through
 vec3 ea = (vec3(abs(q.x), q.yz) - vec3(0.078, -0.012, -0.085)) / vec3(0.015, 0.03, 0.025), na = q - vec3(0.0, -0.035, 0.04);
 float thin = skin * (exp(-dot(ea, ea)) + 0.5 * exp(-dot(na, na) / 0.0003));
-float ao = vInfo.x * mix(1.0, cav, skin * 0.6);
+float ao = mix(vInfo.x, max(vInfo.x, 0.9), cloth) * mix(1.0, cav, skin * 0.6);
 #ifdef REAL
 ${EYE_SURF}
 #else

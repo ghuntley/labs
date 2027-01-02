@@ -231,6 +231,13 @@ def build_body(work, out, name):
     # where each texel sits on the body
     F, _ = texels(pb, 512, np.c_[pb['P'], pb['N'][:, 2], np.isin(pb['JI'][:, 0], [7, 8, 9, 10, 11, 13, 14, 15, 16, 17])])
     F = np.repeat(np.repeat(F, 2, 0), 2, 1); X, Y, Z, NZ, ARM = [F[..., i] for i in range(5)]; AX = np.abs(X)
+    if o.get('modest'):
+        # carry the knit up over the bare chest and cover the shins
+        bare_ = (mask == 0) & (AX < .3)
+        knitc = np.median(col[(mask == 1) & cover & (Y > hip + .2)], 0); legc = np.median(col[(mask == 2) & cover], 0)
+        sh_ = np.clip(lum(col) / (lum(ref) + 1e-3), .7, 1.2)[..., None]
+        col = np.where((bare_ & (Y > hip))[..., None], knitc * sh_, col); col = np.where((bare_ & (Y <= hip))[..., None], legc * sh_, col)
+        mask = np.where(bare_, np.where(Y > hip, 1, 2), mask)
     if o.get('gloves'): mask = np.where(mask == 0, 5, mask)
     bare = (mask == 0)
     skinref = np.median(col[bare & cover], 0) if (bare & cover).sum() > 50 else ref
@@ -332,7 +339,7 @@ def build_head(work, out, name):
     _, comp = connected_components(G, directed=False); tc = comp[T[:, 0]]
     pc = P[T].mean(1)
     main = tc[np.argmin(np.linalg.norm(pc - (eye * (0, 1, 1) + (0, -.03, .02)), axis=1))]
-    mouth, extra, drop, cap = (np.zeros(len(T), bool) for _ in range(4))
+    mouth, extra, drop, cap, knit = (np.zeros(len(T), bool) for _ in range(5))
     for k in np.unique(tc):
         if k == main: continue
         sel = tc == k
@@ -341,10 +348,11 @@ def build_head(work, out, name):
         if abs(m[0]) < .03 and abs(m[1]) < .04 and -.1 < m[2] < .01: mouth |= sel; continue
         e = pc[sel].mean(0) - eye; ext = np.ptp(pc[sel], 0).max()
         if o.get('cap'): cap |= sel
+        elif o.get('knit'): knit |= sel
         elif (e[1] < -.1 and e[2] > -.1) or (ext < .02 and e[1] < -.02) or (o.get('crop') and e[1] < -.05): drop |= sel   # jewellery, ponytails
         elif ext >= .02: extra |= sel
     if drop.any():
-        k = ~drop; ph = take(ph, k); iseye, mouth, extra, cap = iseye[k], mouth[k], extra[k], cap[k]; T = ph['T']; P = ph['P']
+        k = ~drop; ph = take(ph, k); iseye, mouth, extra, cap, knit = iseye[k], mouth[k], extra[k], cap[k], knit[k]; T = ph['T']; P = ph['P']
     # eyes turn about their own centres, on two extra bones
     eyes = [eye.copy(), eyeR.copy()]
     for i in range(2):
@@ -354,10 +362,10 @@ def build_head(work, out, name):
             if np.linalg.norm(sol - eyes[i]) < .01: eyes[i] = sol
             ph['JI'][v] = [26 + i, 0, 0, 0]; ph['JW'][v] = [1, 0, 0, 0]; ph['S'][v] = 0
     tv = lambda t: np.isin(np.arange(len(P)), T[t]).astype(np.float32)
-    cls = np.zeros(len(P), np.uint8); cls[T[extra]] = 5; cls[T[cap]] = 6; cls[T[mouth]] = 2; cls[T[iseye]] = 1
+    cls = np.zeros(len(P), np.uint8); cls[T[extra]] = 5; cls[T[cap]] = 6; cls[T[knit]] = 6; cls[T[mouth]] = 2; cls[T[iseye]] = 1
     ph['cls'] = cls
     M = 512
-    F, cov = texels(ph, M, np.c_[P, tv(iseye), tv(mouth), tv(extra), ph['EW'][:, 2], tv(cap), ph['N']])
+    F, cov = texels(ph, M, np.c_[P, tv(iseye), tv(mouth), tv(extra), ph['EW'][:, 2], tv(cap | knit), ph['N']])
     up = lambda a: np.asarray(Image.fromarray(np.asarray(a, np.float32)).resize((S, S), Image.BILINEAR))
     down = lambda a: np.asarray(Image.fromarray(np.asarray(a, np.float32)).resize((M, M), Image.BILINEAR))
     bl = lambda a, s: ndimage.gaussian_filter(np.asarray(a, np.float32), s)
@@ -377,6 +385,7 @@ def build_head(work, out, name):
     skin_s = valid & (((oval < .6) & (front > .9) & (np.abs(Y) > .012) & (lips < .1) & ((Y > -.05) | fem)) | ((Y < -.17) & (Z > -.1)))
     hair_s = cov & ~inner & ~isC & (crown > .9)
     if hair_s.sum() < 30: hair_s = cov & isX
+    if o.get('knit'): hair_s = cov & isC
     def model(m):
         s_ = feat[m][::max(1, m.sum() // 3000)]; mu = np.median(s_, 0)
         return mu, np.maximum(np.percentile(np.abs(s_ - mu), 75, 0) * 1.6, [.1, .08, .2, .1, .15])
@@ -395,6 +404,31 @@ def build_head(work, out, name):
             logit = np.maximum(logit, (np.clip((ds - dh) * .6, -6, 6) - 1) * zone - (1 - zone) * 9)
         logit = logit + o.get('bias', 0) * (1 - (1 - ss(.7, 1.2, oval)) * front) * ss(-.12, -.06, Y)
         hair = 1 / (1 + np.exp(-logit)) * (1 - ss(.3, .8, lips))
+    if o.get('beard'):
+        # beards are darker or greyer than the skin around them
+        ly = lip[1] - eye[1]; ax = np.abs(X)
+        top = np.interp(ax, [0, .012, .022, .03, .045, .058, .066, .075], [ly + .022, ly + .021, ly + .015, ly + .008, ly + .014, ly + .03, ly + .06, ly + .07])
+        zone = ss(top + .006, top - .006, Y) * ss(ly - .1, ly - .07, Y) * ss(-.1, -.08, Z) * valid
+        c0 = sm / (sm.sum(-1, keepdims=True) + 1e-3); rc = skin / skin.sum()
+        diff = np.maximum(ss(.8, .6, lum(sm) / lum(skin)), ss(.025, .05, rc[0] - c0[..., 0]))
+        hair = np.maximum(hair, diff * zone * (1 - ss(.3, .8, lips)))
+    # hair painted onto the neck and chest belongs to the source's own hairstyle; take it off
+    chest = valid & (Y < -.1) & ((Z > -.1) | (Y < -.17)) & (np.abs(X) < .2)
+    if fem:
+        c0 = small / (small.sum(-1, keepdims=True) + 1e-3); rc = skin / skin.sum()
+        odd = chest & ((l0 < lum(skin) * .72) | (np.abs(c0[..., :2] - rc[:2]).sum(-1) > .07) | (hair > .3))
+        odd = ndimage.binary_dilation(ndimage.binary_opening(odd, iterations=1), iterations=4) & chest
+        if odd.sum() > 200:
+            w = (valid & ~odd & (Y < -.06) & (hair < .3)).astype(np.float32)
+            fill = np.zeros_like(small); got = np.zeros_like(w)
+            for sg in (6, 16, 40):
+                bw = bl(w, sg); f_ = ndimage.gaussian_filter(small * w[..., None], (sg, sg, 0)) / (bw[..., None] + 1e-5)
+                a_ = np.clip(bw * 4, 0, 1) * (1 - got); fill += f_ * a_[..., None]; got += a_
+            fill += skin * (1 - got)[..., None]
+            mm = up(bl(odd, 2.))[..., None]
+            col = col * (1 - mm) + np.dstack([up(fill[..., i]) for i in range(3)]) * (1 + noise(S, 2, 8)[..., None] * .015) * mm
+            nrm = nrm * (1 - mm) + .5 * mm
+        hair = np.where(chest, 0, hair)
     hair = np.where(inner | isC, 0, bl(np.maximum(hair, isX * 1.), 1.2))
     hm = (hair > .6) & cov
     hstat = np.percentile(l0[hm], [5, 50, 97]) if hm.sum() > 20 else np.array([.1, .2, .3])

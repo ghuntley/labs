@@ -11,6 +11,7 @@ import { castMaterials, MAXM } from './cast/shade.js';
 import { Face, loadLips, performance } from './cast/face.js';
 import { STAGE, keyLight } from './cast/light.js';
 import { driveEyes } from './cast/eyes.js';
+import { groom } from './cast/hair.js';
 
 const A = { clips: null };
 let NB = 26, PAR = [], B = {}, UPPER;
@@ -97,7 +98,7 @@ export class Actor {
     this.fade = 1; this.fadeT = 0.2; this.key = ''; this.move = 0; this.lookA = 0; this.lookT = 0; this.flinch = 0; this.flash = 0; this.aim = 0; this.ready = false;
     this.lookA = 0; this.lookT = 0; this.lookP = 0; this.lookPT = 0; this.line = null; this.heard = null; this.chatter = false; this.sway = new THREE.Vector3();
     const q = quality();
-    this.loaded = track(loadClips().then(() => loadFigure(look.body, look.head, { fine: look.extra ? 0 : q.fine ? 2 : q.detail > 1 ? 1 : 0, crop: !!look.hat })).then(def => this.attach(def)).catch(e => { this.lost = true; throw e; }));
+    this.loaded = track(loadClips().then(() => loadFigure(look.body, look.head, { fine: look.extra ? 0 : q.fine ? 2 : q.detail > 1 ? 1 : 0, crop: !!look.hat, groom: !look.extra })).then(def => this.attach(def)).catch(e => { this.lost = true; throw e; }));
   }
   attach(def) {
     if (this.dead) { release(def); return; }
@@ -120,6 +121,7 @@ export class Actor {
       h.scale.set(clamp(K.hw / 0.085, 0.9, 1.15), clamp((K.top - def.eye[1] - 0.035) / 0.09, 0.9, 1.2), clamp(depth / 0.2, 0.9, 1.2));
       this.bones[B.head].add(h); this.hat = h;
     }
+    this.hair = groom(def, u, this.look, MAXM); if (this.hair) this.bones[B.head].add(this.hair);
     if (this.look.hold) this.hold(this.look.hold);
     if (this.rim) this.setRim(...this.rim);
     this.ready = true; this.update(0);
@@ -273,6 +275,7 @@ export class Actor {
     this.lookA = damp(this.lookA, clamp(this.lookT, -1.1, 1.1) * 0.85, 5, dt); this.lookP = damp(this.lookP, this.lookPT * 0.7, 4, dt);
     if (near || this.line) F.update(dt, this.lookT - this.lookA, this.lookPT - this.lookP); else if (F.u.uNM.value) F.pose({});
     if (near || this.line) driveEyes(this, F, dt);
+    if (this.hair) this.hair.visible = !STAGE.on || Math.hypot(STAGE.cam.x - this.x, STAGE.cam.z - this.z) < T.hairRangeM;
     if (Math.abs(this.lookA) > 0.01) { rot(P, 'chest2', 0, 1, 0, this.lookA * 0.15); rot(P, 'neck', 0, 1, 0, this.lookA * 0.35); rot(P, 'head', 0, 1, 0, this.lookA * 0.5); }
     let nod = this.lookP + F.accent * 0.05 + Math.sin(F.nod * Math.PI * 3) * F.nod * 0.08;
     if (F.mood === 'grief' || F.mood === 'sad') nod += 0.08 * F.k; else if (F.mood === 'proud' || F.mood === 'smug') nod -= 0.06 * F.k;
@@ -307,5 +310,5 @@ export class Actor {
     }
     keyLight(this, this.u, dt);
   }
-  dispose() { if (this.dead) return; this.dead = true; this.root.removeFromParent(); if (this.mats) { for (const m of this.mats) m.dispose(); this.mesh.skeleton.dispose(); release(this.def); } }
+  dispose() { if (this.dead) return; this.dead = true; this.root.removeFromParent(); if (this.mats) { for (const m of this.mats) m.dispose(); this.hair?.children.forEach(c => c.material.dispose()); this.mesh.skeleton.dispose(); release(this.def); } }
 }

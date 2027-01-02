@@ -32,3 +32,21 @@ test('every head has measured eyes', async () => {
   }
   assert.ok(has('ext/cast/eye.webp'));
 });
+
+test('groomed leads have whole locks that sit on the head', async () => {
+  const { GROOMS, HAIR_BUDGET, ribbons } = await import('../../games/cryptonomicon/js/gfx/cast/hair.js');
+  assert.ok(has('ext/cast/strands.webp'));
+  assert.equal(HAIR_BUDGET[0].share, 0);
+  for (const n of GROOMS) {
+    const pk = pack(`ext/cast/hair_${n}.bin`), h = head(n);
+    const G = { m: pk.meta, P: Float32Array.from(pk.i16(pk.meta.p), v => v / 32767 * 2), N: Float32Array.from(pk.i8(pk.meta.n), v => v / 127), M: pk.u8(pk.meta.m) };
+    const locks = G.m.groups.reduce((s, [c]) => s + c, 0), pts = G.m.groups.reduce((s, [c, k]) => s + c * k, 0);
+    assert.equal(G.M.length, locks * 5, n); assert.equal(G.P.length, pts * 3, n);
+    for (let i = 0; i < G.P.length; i += 3) assert.ok(Math.hypot(G.P[i], G.P[i + 1] - h.m.eye[1], G.P[i + 2] - h.m.eye[2]) < 0.6, n);
+    if (n === 'avi') {
+      const J = new Float32Array(78); J.set(h.m.at, 15);
+      const f = { head: h, J, eye: h.m.eye }, all = ribbons(G, f, 1), some = ribbons(G, f, 0.35), hat = ribbons(G, f, 1, true);
+      assert.ok(some.index.count < all.index.count && hat.index.count < all.index.count);
+    }
+  }
+});
