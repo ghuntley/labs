@@ -13,4 +13,5 @@ encode([
          events=[(3.4, 'mood', 'angry'), (3.4, 'moodK', 0.9)]),
     dict(id='thought', dur=2.0, expr='worried', k=0.7, silent=True, segs=[('AA', 0.2, 1.5, 0.8, 2, 1)], events=[(0.3, 'beat', 1.0), (0.4, 'nod', 1.0)]),
     dict(id='empty', dur=0.5),
+    dict(id='stare', dur=8.0, expr='cold', k=0.7, opts={'blink': 0, 'mouth': 0.5}, segs=[('AA', 0.2, 7.5, 0.8, 2, 1)], events=[(1.0, 'end', 1.0), (4.0, 'end', 1.0)]),
 ], os.path.join(HERE, '../../assets/face/sample.bin'))

@@ -266,11 +266,14 @@ def emissions(P):
     top = np.log(P.max(1) + 1e-6)
     fill = (top - 1.2)[:, None]
     blank = np.log(P[:, 0] + 1e-4)
-    return np.concatenate([strict, loose, fill], 1), blank, 2 * n
+    # a stretch left to the audio: cheaper than a poor fit, dearer than a good one
+    span = np.where(P[:, 1:].max(1) > 0.3, np.log(P[:, 1:].max(1) + 1e-6) - 0.9, blank - 0.02)[:, None]
+    return np.concatenate([strict, loose, fill, span], 1), blank, 2 * n
 
 
 def align_phones(P, words, filler=True, cue_at=()):
-    """words: text.Word list. -> dict(toks=[(word, unit, [phones], f0, f1, score)], fills=[(f0, f1)], conf)"""
+    """words: text.Word list. -> dict(toks=[(word, unit, [phones], f0, f1, score)], fills=[(f0, f1)], spans=[(first word, end word, f0, f1)], conf)
+    Runs of words marked `free` take whatever audio lies between their neighbours."""
     E, blank, F = emissions(P); n = len(UNITS) + 1
     G = Graph()
 
@@ -278,8 +281,14 @@ def align_phones(P, words, filler=True, cue_at=()):
         if not filler: return cur
         f = G.add(F, [(p, c + cost) for p, c in cur], None, True)
         return cur + [(f, 0.0)]
-    cur = gap([(-1, 0.0)], -3.0 if 0 in cue_at else -7.0)
+    cur = [(-1, 0.0)] if words and getattr(words[0], 'free', False) else gap([(-1, 0.0)], -3.0 if 0 in cue_at else -7.0)
     for wi, w in enumerate(words):
+        if getattr(w, 'free', False):
+            if wi == 0 or not words[wi - 1].free:
+                j = wi
+                while j < len(words) and words[j].free: j += 1
+                cur = [(G.add(F + 1, cur, ('free', wi, j), True), 0.0)]
+            continue
         off = 0 if w.known else n
         outs, seen = [], set()
         for k, pr in enumerate(w.prons):
@@ -296,25 +305,27 @@ def align_phones(P, words, filler=True, cue_at=()):
             if p not in best or c > best[p]: best[p] = c
         cur = sorted(best.items(), key=lambda x: -x[1])[:6] or cur
         last = wi == len(words) - 1
-        if wi + 1 in cue_at: cur = gap(cur, -3.0)
+        if not last and getattr(words[wi + 1], 'free', False): pass
+        elif wi + 1 in cue_at: cur = gap(cur, -3.0)
         elif last: cur = gap(cur, -7.0)
         elif w.brk: cur = gap(cur, -9.0)
     if not G.col: return dict(toks=[], fills=[], conf=0.0)
     path, score = G.run(E, blank, cur)
     if score <= NEG / 2: return dict(toks=[], fills=[], conf=0.0)
-    toks, fills = [], []
+    toks, fills, free = [], [], []
     for node, a, b in spans(path):
         info = G.info[node]
         if info is None: fills.append((a, b)); continue
+        if info[0] == 'free': free.append((info[1], info[2], a, b)); continue
         c = G.col[node] % n
         toks.append((*info, a, b, float(np.exp(E[a:b, c]).max())))
-    return dict(toks=toks, fills=fills, conf=confidence(P, toks, words))
+    return dict(toks=toks, fills=fills, spans=free, conf=confidence(P, toks, words, free))
 
 
-def confidence(P, toks, words):
+def confidence(P, toks, words, free=()):
     """Agreement between the free phone recognition and the aligned transcript, 0..1."""
     if not toks: return 0.0
-    heard = free_phones(P)
+    heard = [h for h in free_phones(P) if not any(a <= h[1] < b for _, _, a, b in free)]
     sc = np.array([t[5] for t in toks]); kn = np.array([words[t[0]].known for t in toks])
     s = sc[kn] if kn.sum() >= 3 else np.minimum(1, sc * 1.5)
     mean = float(np.mean(np.minimum(1, s * 1.6)))

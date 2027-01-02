@@ -26,7 +26,8 @@ def lexicon():
     plain = {}
     for e, ws in L['plain'].items():
         for w in ws.split(): plain[w] = (e.split('@')[0], float(e.split('@')[1]))
-    return dict(av=L['av'], plain=plain, syn=syn, tags=tags, dl=dl, tx=tx, up=set(L['up'].split()), down=set(L['down'].split()), neg=set(L['neg'].split()))
+    return dict(av=L['av'], plain=plain, syn=syn, tags=tags, dl=dl, tx=tx, up=set(L['up'].split()), down=set(L['down'].split()), neg=set(L['neg'].split()),
+                mild=set(L.get('mild', '').split()), weak={w: 1 for w in L.get('weak', '').split()}, held=set(L.get('held', '').split()))
 
 
 def norm(s): return re.sub(r'[\s\-]+', '_', str(s).strip().lower())
@@ -60,7 +61,7 @@ def parse_override(v):
     if isinstance(v, str):
         e, _, k = v.partition('@'); return dict(expr=e, k=float(k) if k else None, delivery=[])
     if isinstance(v, (list, tuple)): return dict(expr=v[0], k=float(v[1]) if len(v) > 1 else None, delivery=list(v[2]) if len(v) > 2 else [])
-    return dict(expr=v.get('expr') or v.get('mood'), k=v.get('k'), delivery=list(v.get('delivery') or []))
+    return dict(expr=v.get('expr') or v.get('mood'), k=v.get('k'), delivery=list(v.get('delivery') or []), loose=bool(v.get('loose')))
 
 
 class Reader:
@@ -87,7 +88,9 @@ class Reader:
         h = self.plain(s)
         if h: return dict(expr=h[0], k=h[1], delivery=[], exact=True, plain=True)
         if use_over and n in self.over:
-            o = self.over[n]; return dict(expr=o['expr'], k=o['k'] if o['k'] is not None else 0.75, delivery=list(o['delivery']), exact=True)
+            o = self.over[n]; r = dict(expr=o['expr'], k=o['k'] if o['k'] is not None else 0.75, delivery=list(o['delivery']), exact=True, loose=o.get('loose'))
+            return soften(r) if n in self.L['mild'] else r
+        if n in self.L['mild']: return dict(expr='warm', k=0.5, delivery=[], mild=True)
         d = [self.L['dl'][n]] if n in self.L['dl'] else []
         if n in self.L['tags']: e, k = self.L['tags'][n]; return dict(expr=e, k=k, delivery=d)
         if n in self.L['av']: return dict(expr=n, k=0.75, delivery=d)
@@ -96,36 +99,59 @@ class Reader:
         if d: return dict(expr=None, k=0, delivery=d)
         return None
 
+    def mild(self, s): return any(w in self.L['mild'] for w in toks(s))
+
     def scan(self, s):
         """Free text -> ({expr: [score, k]}, set(delivery))."""
-        L = self.L; T = toks(s); sc = {}; dl = set(); i = 0; rank = 0; mod = 1.0; neg = 0
+        L = self.L; T = toks(s); sc = Scores(); dl = set(); i = 0; rank = 0; mod = 1.0; neg = 0; found = []; boost = 1.0; held = False
         while i < len(T):
             w = T[i]
-            if w in ',.;:!?': neg = 0; mod = 1.0; i += 1; continue
-            hit = d = None; n = 1; kind = None
+            if w in ',.;:!?': neg = 0; mod = 1.0; boost = 1.0; held = False; i += 1; continue
+            hit = d = None; n = 1; kind = None; weak = False
             for m in (5, 4, 3, 2, 1):
                 if i + m > len(T): continue
                 g = '_'.join(T[i:i + m])
                 if g in self.over: o = self.over[g]; hit = (o['expr'], o['k'] or 0.75); dl.update(o['delivery']); n = m; break
+                if g in L['mild']: hit = ('warm', 0.5); weak = True; n = m; break
                 if g in L['neg']: kind = 'neg'; n = m; break
+                if g in L['held']: kind = 'held'; n = m; break
                 if g in L['up']: kind = 'up'; n = m; break
                 if g in L['down'] and not (m == 1 and g in L['syn'] and (i + 1 >= len(T) or T[i + 1] in ',.;' or T[i + 1] == 'and')): kind = 'down'; n = m; break
                 d = L['dl'].get(g) if m > 1 else find(L['dl'], g)
                 hit = L['syn'].get(g) if m > 1 else find(L['syn'], g)
-                if hit or d: n = m; break
+                if hit or d:
+                    n = m; weak = g in L['weak'] or (m == 1 and find(L['weak'], g) is not None); break
             if kind == 'neg': neg = 3
             elif kind == 'up': mod = 1.25
             elif kind == 'down': mod = 0.7
+            elif kind == 'held': held = True
             elif hit or d:
                 if neg <= 0:
-                    if d: dl.add(d)
+                    if d and not held: dl.add(d)
                     if hit:
-                        e, k = hit; wt = (1.0 / (1 + 0.25 * rank)) * (0.5 if e == 'neutral' else 1.0) * (1.3 if n > 1 else 1.0)
-                        cur = sc.setdefault(e, [0.0, 0.0]); cur[0] += wt * mod; cur[1] = max(cur[1], min(1.0, k * mod)); rank += 1
-                mod = 1.0; neg = 0
-            elif w in ('but', 'yet', 'though'): neg = 0
+                        e, k = hit; wt = (1.0 / (1 + 0.25 * rank)) * (0.5 if e == 'neutral' else 1.0) * (1.3 if n > 1 else 1.0) * boost
+                        if held: mod = 0.6; wt *= 0.5; weak = True
+                        found.append((e, wt * mod, min(1.0, k * mod), weak)); rank += 0.5 if weak else 1
+                mod = 1.0; neg = 0; held = False
+            elif w in ('but', 'yet', 'though'): neg = 0; boost = 1.6 if w != 'though' else 1.0   # "gentle but firm": the second half carries it
             if neg > 0 and kind != 'neg' and w not in ('a', 'an', 'the', 'too', 'very', 'so', 'at', 'all', 'any', 'being', 'be', 'quite', 'entirely', 'really'): neg -= 1
             i += n
+        clear = any(not f[3] and f[0] != 'neutral' for f in found)
+        calm = not clear and sum(f[0] == 'neutral' for f in found) >= 2      # "gruff, calm and natural"
+        for e, wt, k, weak in found:
+            cur = sc.setdefault(e, [0.0, 0.0]); cur[0] += wt * (0.4 if weak and (clear or calm) else 1.0); cur[1] = max(cur[1], k)
+            if not weak and e != 'neutral': sc.clear.add(e)
+        # "a joyful cry", "a cry of rage": that cry is a shout
+        low = str(s).lower()
+        if 'cry' in dl and re.search(r'\bcr(y|ies)\b', low) and not re.search(r'sob|weep|tear|wail|whimper|crying|cried|grie|sad|anguish|mourn', low):
+            rest = {e: v[0] for e, v in sc.items() if e != 'grief'}
+            top = max(rest, key=rest.get) if rest else None
+            if SHOUTED.search(low) or top in ('joy', 'surprised', 'shocked', 'angry', 'rage', 'determined', 'proud', 'amused', 'urgent', 'stern'):
+                dl.discard('cry'); sc.pop('grief', None); sc.clear.discard('grief')
+                if top not in ('surprised', 'amused'): dl.add('shout')
+        if 'shout' in dl:
+            if re.search(r'(scream|shriek|howl|roar|shout)\w* (with|in) laughter', low): dl.discard('shout'); dl.add('laugh')
+            elif re.search(r'(scream|shriek|shout|yell)\w* (inside|inwardly|silently|internally)|silent(ly)? (scream|shriek|shout)', low): dl.discard('shout')
         return sc, dl
 
     def text(self, s):
@@ -151,13 +177,14 @@ class Reader:
 
     def read(self, direction=None, tags=(), text='', cues=()):
         """-> dict(expr, k, delivery:set, source, shift:(expr,k)|None, scores)"""
-        items = flatten(direction) + [t for t in tags]
+        items = [x for it in flatten(direction) for x in self.unlead(it)] + [t for t in tags]
         hits = [h for h in (self.plain(it[0] if isinstance(it, tuple) else it) for it in items) if h]
         if hits:
             e, k = min(hits, key=lambda h: h[1])
             return dict(expr=e, k=k, delivery=set(), source='override', shift=None, fixed=True)
+        mild = any(self.mild(it[0] if isinstance(it, tuple) else it) for it in items)
         total, dl, src = {}, set(), None
-        shift = None
+        shift = None; turn = None; lead = None; loose = None; clear = set()
 
         def put(e, w, k):
             if not e: return
@@ -171,18 +198,25 @@ class Reader:
             if r:
                 wt = (3.0 if r.get('exact') else 2.2) * (1 if n == 0 else 0.7) * (0.6 if r['expr'] == 'neutral' else 1)
                 if norm(it) in MANNER: wt = 0.6          # a manner of speaking says little about the feeling
+                elif r.get('loose'): wt = 0.6; loose = loose or r['expr']
+                elif r.get('mild'): wt = 0.5
+                elif n == 0 and r['expr']: lead = r['expr']
+                elif r['expr'] and r['expr'] != 'neutral' and not find(self.L['weak'], norm(it)): clear.add(r['expr'])
                 put(r['expr'], wt, r['k']); dl.update(r['delivery'])
                 if r['expr']: src = 'direction'
                 continue
-            parts = re.split(r',?\s+\b(?:then|before|turning(?: into| to)?|turns(?: to)?|becoming|becomes|shifting(?: to| into)?|giving way to|gives way to|melting into|hardening into|dissolving into|breaking into|until)\b\s+|->|→', str(it), maxsplit=1)
+            it = self.unglue(str(it))
+            m = TURN.search(it); parts = [it[:m.start()], it[m.end():]] if m else [it]
             sc, d = self.scan(parts[0]); dl |= d
             for e, (w, k) in sc.items(): put(e, w, k); src = src or 'direction'
+            clear |= sc.clear
             if len(parts) > 1:
-                sc2, d2 = self.scan(parts[1]); dl |= d2
+                sc2, d2 = self.scan(parts[1])
                 if sc2:
                     e2 = max(sc2, key=lambda e: sc2[e][0])
-                    if sc or total: shift = (e2, sc2[e2][1])
+                    if sc or total: shift = (e2, 0.0 if e2 == 'neutral' else sc2[e2][1]); turn = m.group(1)
                     else:
+                        dl |= d2
                         for e, (w, k) in sc2.items(): put(e, w, k)
                         src = 'direction'
             if not sc and not d and len(str(it).split()) <= 2 and not shift: self.unknown[str(it)] = 1
@@ -200,12 +234,51 @@ class Reader:
             # related expressions support each other a little
             adj = {e: v[0] + 0.25 * sum(o[0] for f, o in total.items() if f != e and near(e, f)) for e, v in total.items()}
             e = max(adj, key=adj.get); k = total[e][1]
+            # the tag a game chose stands unless the note clearly says otherwise
+            if lead and lead != e and lead != 'neutral' and total[lead][0] >= 0.6 * adj[e]: e = lead; k = total[e][1]
+            # a loose tag gives way only to a plainly named feeling
+            elif loose and e != loose and e not in clear:
+                e = max(clear, key=adj.get) if clear else loose; k = total[e][1]
             if e == 'neutral': k = 0.0
-            return dict(expr=e, k=k, delivery=dl, source=src or 'cue', shift=shift if shift and shift[0] != e else None)
+            shift = shift if shift and shift[0] != e else None
+            if mild:
+                k = soften(dict(expr=e, k=k))['k']
+                if shift: shift = (shift[0], soften(dict(expr=shift[0], k=shift[1]))['k'])
+            return dict(expr=e, k=k, delivery=dl, source=src or 'cue', shift=shift, turn=turn if shift else None)
         if tx:
             e = max(tx, key=tx.get)
             if tx[e] >= 1.0: return dict(expr=e, k=min(0.7, 0.4 + 0.12 * tx[e]), delivery=dl, source='text', shift=None)
         return dict(expr='neutral', k=0.0, delivery=dl, source='none', shift=None)
+
+
+    def unlead(self, it):
+        """'tag: free note' -> [tag, note]."""
+        if not isinstance(it, str) or norm(it) in self.over: return [it]
+        m = re.match(r'\s*([\w-]+(?: [\w-]+)?)\s*[:|]\s*(\S.*)', it, re.S)
+        if m and (norm(m.group(1)) in self.over or self.tag(m.group(1))): return [m.group(1), m.group(2)]
+        return [it]
+
+    def unglue(self, s):
+        """Repairs 'thengently', left behind when a marker was stripped carelessly."""
+        def fix(m):
+            w = m.group(1).lower()
+            return 'then ' + m.group(1) if w in ('a', 'an') or find(self.L['syn'], w) or find(self.L['dl'], w) or w in self.L['up'] or w in self.L['down'] else m.group(0)
+        return re.sub(r'\bthen([a-z]+)\b', lambda m: m.group(0) if m.group(0).lower() in ('thence', 'thenceforth') else fix(m), s)
+
+
+class Scores(dict):
+    def __init__(self): super().__init__(); self.clear = set()
+
+
+# Where a direction turns to another feeling. "then@Word" names the word it turns at.
+TURN = re.compile(r',?\s+\b(?:and )?(?:then|before (?=\w+ing\b)|(?<!without )turning(?: into| to)?(?= \w)|turns (?:into|to)|becoming|becomes|shifting(?: to| into)?|giving way to|gives way to|melting into|softening into|hardening into|dissolving into|breaking into|brightening into|warming (?:in)?to|sliding into|building (?:in)?to|rising (?:in)?to)\b(?:@(\S+))?\s*|->|→')
+SHOUTED = re.compile(r'(joyful|joyous|triumphant|happy|glad|exultant|jubilant|angry|furious|fierce|wild|victory|victorious|rallying|defiant|savage|war|battle)\W+(?:\w+\W+)?cr(?:y|ies)\b|\bcr(?:y|ies) of (?:joy|triumph|delight|victory|rage|anger|fury|defiance|relief|laughter)')
+WARM = {'warm', 'tender', 'joy', 'amused', 'shy', 'relieved', 'smug', 'sly', 'wry'}
+
+
+def soften(r):
+    if r.get('expr') in WARM: r['k'] = min(r['k'], 0.55)
+    return r
 
 
 MANNER = {'whisper', 'whispering', 'whispered', 'hushed', 'hush', 'shout', 'shouting', 'loud', 'soft', 'quiet', 'sing', 'singing', 'song', 'chant'}
@@ -252,7 +325,7 @@ def combine(r, f, base, text='', emphasis=1.0):
     av = lexicon()['av']; e, k, dl = r['expr'], r['k'], set(r['delivery'])
     a = arousal(f, base)
     if f:
-        if f.get('voiced', 1) < 0.12 and f.get('active', 0) > 0.5 and 'shout' not in dl and f.get('tilt', -20) > -8: dl.add('whisper')
+        if f.get('voiced', 1) < 0.12 and f.get('active', 0) > 0.5 and 'shout' not in dl and f.get('tilt', -20) > -8 and (r['source'] != 'direction' or av.get(e, (0.4,))[0] < 0.6 or 'soft' in dl): dl.add('whisper')
         if a is not None and a > 0.93 and f.get('f0') is not None and base.get('f0') is not None and f['f0'] - base['f0'] > 7 and e in ('angry', 'rage', 'urgent', 'afraid', 'joy', 'determined', 'stern'): dl.add('shout')
     if 'whisper' in dl: dl.discard('soft'); dl.discard('shout')
     if r['source'] in ('none', 'text', 'cue') and a is not None:

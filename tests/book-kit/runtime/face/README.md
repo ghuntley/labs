@@ -2,7 +2,7 @@
 
 Lip sync, expressions, gaze and listener reactions for kit characters.
 
-An offline tool turns each voiced line into a small performance track (about 100 KB per hour of speech). At runtime a `Performer` plays that track on a figure and keeps the face alive between lines. The runtime has no shading, so the same code serves WebGL and WebGPU.
+An offline tool turns each voiced line into a small performance track (about 100–130 KB per hour of speech). At runtime a `Performer` plays that track on a figure and keeps the face alive between lines. The runtime has no shading, so the same code serves WebGL and WebGPU.
 
 ## Quick start
 
@@ -31,6 +31,8 @@ function frame(dt) {
 
 `sync` follows the audio clock, so pausing, seeking and skipping need no extra handling.
 
+When the engine falls back from WebGPU to WebGL, the service and its loaded packs move to the new engine by themselves. Performers on figures that were disposed are dropped; call `face.performer` on the replacements.
+
 ## 1. Building tracks
 
 ### Manifest
@@ -49,15 +51,17 @@ A JSON array, JSON Lines, or an object `{ lines: [...], ...options }`.
 | `offset`, `duration` | Seconds into `file`, for audio sprites. |
 | `byteOffset`, `byteLength` | A self-contained clip inside a concatenated pack. `offset` together with `bytes` is read the same way. |
 | `text` | What is said. `[tags]`, `{cues}` and `<tags>` are not spoken. A tag at the start sets the mood, a later tag changes it there, and `{laugh}`, `{sigh}`, `{gasp}`, `{sob}` shape the matching sound. |
-| `speaker` | Loudness and pitch are judged against each speaker's own average. |
-| `direction` | Your emotion tag, free acting notes, a list of both, or an object. "calm, then angry" changes mood partway. |
+| `said` | The script with its cues still in place. Used instead of `text` when present. |
+| `speaker` | Loudness and pitch are judged against each speaker's own average. `voice` groups several speakers that share one voice. |
+| `direction` | Your emotion tag, free acting notes, both (`["fear", "shaking"]` or `"fear: shaking"`), or an object. The leading tag decides unless it only names a manner such as `whisper`. "calm, then angry" changes mood partway, and "calm, then@Now angry" changes it at that word. |
 | `mood`, `k` | Force an expression and intensity (0..1). |
 | `delivery` | Force flags: `whisper shout laugh sing cry soft strained`. |
 | `emphasis` | Multiplier on intensity. |
 | `group` | With `--split group`, one pack per value. |
-| `parts` | `[{ text, mood?, k?, direction?, emphasis?, mute?, lang? }]` instead of `text`. Each part can carry its own mood. `mute` parts (narration in the same clip) are aligned but leave the mouth still. |
+| `parts` | `[{ text, mood?, k?, direction?, emphasis?, mute?, lang?, align? }]` instead of `text`. Each part can carry its own mood and language. `mute` parts (narration in the same clip) are aligned but leave the mouth still. A part with `align: "free"` takes the sounds heard between its neighbours. |
 | `silent` | `true` marks an inner thought: the face shows the feeling and the mouth stays closed. |
-| `lang` | Language hint such as `fr` or `la`. Non-English words get a matching pronunciation that the aligner may correct from the audio. |
+| `mouth`, `blink` | Scales on speech and blinking for this line. `mouth: 0` equals `silent`; `blink: 0` holds a stare. |
+| `lang` | Language such as `fr` or `la`. French, Spanish, Italian, German, Latin and Portuguese have their own rules, and quotations in them inside English are recognised without a hint. Other languages get an approximate reading. The aligner may correct any of these from the audio. |
 | `align` | `"free"` ignores the text and follows the sounds heard. Use it for invented chants and gibberish. |
 
 Other fields are ignored, and `--where` can filter on them.
@@ -65,13 +69,14 @@ Other fields are ignored, and `--where` can filter on them.
 Options beside `lines`, or in `--config file.json`:
 
 ```json
-{ "moods": { "noir": "solemn", "grand": ["proud", 0.8], "hushed": { "expr": "tense", "k": 0.4, "delivery": ["whisper"] } },
+{ "moods": { "noir": "solemn", "grand": ["proud", 0.8], "hushed": { "expr": "tense", "k": 0.4, "delivery": ["whisper"] },
+             "ask": { "expr": "curious", "k": 0.6, "loose": true } },
   "lexicon": { "Agea": "ah jee ah", "Eo": "/EY1 OW0/" },
   "replace": [["([bB])loodydamn", "$1loody damn"]],
-  "speakers": { "sevro": { "gain": 1.1, "rest": "sly" } } }
+  "speakers": { "sevro": { "gain": 1.1, "rest": "sly" }, "voice": { "silent": true }, "taken": { "blink": 0 } } }
 ```
 
-`moods` maps your vocabulary onto expressions. Most common words already resolve. `lexicon` takes a respelling or `/ARPAbet/`. `replace` is a list of regular expressions; `$1` works.
+`moods` maps your vocabulary onto expressions. Most common words already resolve. A `loose` entry is a fallback for a broad family and gives way when the note names a clearer feeling. `lexicon` takes a respelling or `/ARPAbet/`, also for hyphenated names. `replace` is a list of regular expressions; `$1` works. `"detectLang": false` turns off recognition of quotations.
 
 ### Command
 
@@ -87,13 +92,15 @@ Options beside `lines`, or in `--config file.json`:
 | `--aligner phoneme\|char\|energy` | default is the best one installed. `phoneme` runs at about 10× real time on four cores with 15 ms mean boundary error; `char` at about 22× with 23 ms. |
 | `--jobs N`, `--root DIR`, `--config F`, `--no-cache` | |
 
-Analysis is cached per line, so changing only moods or rebuilding after edits is quick. Build a whole game at once where you can, because each speaker's baseline comes from the lines in the run.
+Analysis is cached per line and the acoustic pass per clip, so changing moods, text or direction later is quick. Build a whole game at once where you can, because each speaker's baseline comes from the lines in the run.
 
-Read the report. `doubtful` lists lines whose audio disagrees with their text; those fall back to the sounds heard. `unknownTags` lists direction tags to add to `moods`.
+Read the report. `doubtful` lists lines whose audio disagrees with their text; those fall back to the sounds heard. `unknownTags` lists direction tags to add to `moods`. Each line also lists mid-line turns (`then`) and languages found (`lang`).
+
+`/tmp/kit/face/venv/bin/python tests/book-kit/tools/face/check.py MANIFEST [--by speaker] [--agree]` measures alignment on your own voices without a reference.
 
 ### Writing an extractor
 
-An extractor is a short script that walks your story data and prints the manifest. `tools/face/extract/` has working examples for red-rising (byte ranges), recursion (sidecar index) and hyperion (several speakers and moods in one clip, split by time), and `common.mjs` has helpers.
+An extractor is a short script that walks your story data and prints the manifest. `tools/face/extract/` has working examples for red-rising (byte ranges), recursion (sidecar index), hyperion (several speakers and moods in one clip, split by time), wrinkle-in-time (thoughts, telepathy, possession, marked turns) and snow-crash (free-text directions and chanting), and `common.mjs` has helpers.
 
 ```js
 // tests/mygame/face-lines.mjs
@@ -128,7 +135,7 @@ emit({ lines });
 
 ### Performer options
 
-`seed`, `rest` and `restK` (resting expression), `gain` (expression strength), `mouth` (speech strength), `headGain`, `life` (idle motion), `blink` (rate, 0 = never), `stance`, `mirror`, `profile`, `speech` (`auto shapes visemes`), `head` (`auto full additive off`), `calibrate` (`{ channel: gain }`), `controls: false` (leave `pupil tears flush pallor` alone), `driveLook: false`.
+`seed`, `rest` and `restK` (resting expression), `gain` (expression strength), `mouth` (speech strength), `headGain`, `life` (idle motion), `blink` (rate, 0 = never), `stance`, `mirror`, `profile`, `speech` (`auto shapes visemes`), `head` (`auto full additive off`), `calibrate` (`{ channel: gain }`), `controls: false` (leave `pupil tears flush pallor` alone), `driveLook: false`, `gestures: false` (no unprompted body gestures).
 
 ### Methods
 
@@ -140,6 +147,7 @@ emit({ lines });
 | `setMood(mood, k, { hold, fade, snap })` | Any expression or synonym. `setMood(null)` returns to rest. |
 | `lookAt(target, { weight, snap })` | `Vector3`, `[x,y,z]`, `Object3D`, figure, performer, beast or function. |
 | `react(name, k)` | `nod shake shrug laugh sigh gasp wince startle smile frown browRaise squint swallow glance tilt eyeroll`. Other names go to anim as gestures. |
+| `set({ blink, gain, mouth, life, headGain, rest, restK, stance, head, gestures })` | Change options while running. `setBlink(rate)` is shorthand; `0` or `false` stops blinking. |
 | `think(sec)`, `blink()` | |
 | `layer(name, weights, fade)` | Add shapes. `layer('chew', 1)`, `'pant'` and `'shiver'` are built-in habits. `layer(name, null)` removes. |
 | `pose(weights)` | Hold fixed shapes. |
@@ -147,11 +155,11 @@ emit({ lines });
 | `on(event, fn)` | `start end beat phrase gesture mood *` |
 | `state`, `out` | Read-only status and reduced outputs. |
 
-Line options: `mood`, `k`, `to` (look target), `silent`, `gesture`, `hold` (seconds the mood lingers), `onEnd`, `clock`, `rate`.
+Line options: `mood`, `k`, `to` (look target), `silent`, `mouth` (scale, 0 = silent), `blink` (scale), `gesture` (a name, or `false`), `hold` (seconds the mood lingers), `onEnd`, `clock`, `rate`.
 
 **Lines without a track.** Pass `text`, `audio` (an `AudioBuffer` or `{ pcm, sampleRate }`), `duration` or `direction` in the options. `audio` may also be an `AnalyserNode`, any `AudioNode`, or `() => level` for live input. With nothing at all the mouth babbles until stopped.
 
-**Thoughts and telepathy.** `sync(id, t, { silent: true })` plays the emotion with a closed mouth and tells anim the character is not speaking.
+**Thoughts and telepathy.** `sync(id, t, { silent: true })` or `{ mouth: 0 }` plays the emotion with a closed mouth and tells anim the character is not speaking.
 
 **Conversations.**
 
@@ -166,7 +174,11 @@ Core moods: `neutral warm joy amused smug sly cold stern angry afraid surprised 
 Finer: `tender relieved proud wry skeptical curious confused shy worried pleading dread tense solemn contempt rage shocked deadpan trance`.
 States: `focus effort asleep dead`.
 
-`figure.intent.mood` always holds a core mood and `figure.intent.expr` the finer one. Flirtatious, seductive and amorous words resolve to `neutral` or a mild `warm`, even when a game overrides them. For a possessed look use `performer(fig, { rest: 'joy', restK: 0.6, blink: 0, life: 0.2 })`.
+`figure.intent.mood` always holds a core mood and `figure.intent.expr` the finer one. Within a line the feeling builds toward the strongest accent and releases after it (`tuning.arcDepth`).
+
+Flirtatious, seductive and amorous words resolve to `neutral` or a mild `warm`, even when a game overrides them. Words such as "loving" or "passionate" do the same on their own; beside another feeling they leave it standing and keep any warmth restrained.
+
+For a possessed look: `p.set({ blink: 0, life: 0.2 }); p.layer('stare', { mouthSmile: 0.6, eyeWide: 0.3 })`. Undo with `p.set({ blink: 1, life: 1 }); p.layer('stare', null)`.
 
 ### Creatures and other rigs
 
@@ -181,15 +193,19 @@ Performers on objects without figure stages are stepped by the engine unless you
 
 ### Working with anim and cast
 
-With an animator on the figure, anim turns the head toward `figure.look` and face adds small offsets. Without one, face turns the head itself. `head: 'off'` leaves the pose untouched. `figure.intent` carries `mood moodK expr energy arousal valence speaking thinking listening beat beatId gesture delivery breath head headDriven`.
+With an animator on the figure, anim turns the head toward `figure.look` and face adds smaller offsets on top of anim's own posture. Eyes also follow a target given only to the animator. Without an animator, face turns the head itself. `head: 'off'` leaves the pose untouched. On a cut call `anim.reset(); p.reset(); figure.update(0)`.
+
+`figure.intent` carries `mood moodK expr energy arousal valence speaking silent thinking listening beat beatId gesture delivery breath head headDriven`.
+
+Expressions are tuned to cast's shape calibration revision 2 (`meta.face.calRev`). Heads from another revision are compensated automatically.
 
 ### Cost and tiers
 
-About 0.02 ms per speaking face per frame on a desktop core, and no draw calls or textures. Lower tiers update less often and `min` drops minor shapes. Tune in `face.tuning`.
+About 0.02–0.03 ms per speaking face per frame on a desktop core, and no draw calls or textures. Lower tiers update less often and `min` drops minor shapes. Tune in `face.tuning`.
 
 ## 3. Track format
 
-A kit pack with `meta.kind = 'face-tracks'`, 100 ticks per second. Per line: `ids dur expr k aro val flags conf nseg nev`. Per segment: `cls len att`. Per event: `evt evk evv`. `runtime/face/track.js` documents the classes, events and flags. Lists only grow, and readers skip what they do not know.
+A kit pack with `meta.kind = 'face-tracks'`, 100 ticks per second. `meta.silent` lists silent lines and `meta.opts` per-line `blink` and `mouth`. Per line: `ids dur expr k aro val flags conf nseg nev`. Per segment: `cls len att`. Per event: `evt evk evv`. `runtime/face/track.js` documents the classes, events and flags. Lists only grow, and readers skip what they do not know.
 
 ## 4. Reviewing
 
@@ -197,6 +213,9 @@ A kit pack with `meta.kind = 'face-tracks'`, 100 ticks per second. Per line: `id
 cd tests/book-kit
 sh tools/face/devhead.sh m                                   # stand-in head
 node tools/face/capture.mjs stills /tmp/s joy,angry,phone:AA
+node tools/face/capture.mjs stills /tmp/s 'a~joy,b~mouth~phone:M/angry' --query 'cast=a,b&manifest=/lib/cast/mine/cast.bin'
+node tools/face/capture.mjs stills /tmp/s all --scene ./face-talk.js   # two figures in conversation
 node tools/face/trace.mjs pack.bin /tmp/t.json id1,id2 --stats && python tools/face/plot.py /tmp/t.json /tmp/t.jpg
-node --test test/face.test.mjs
+node --test test/face*.test.mjs
+/tmp/kit/face/venv/bin/python tools/face/selftest.py
 ```

@@ -10,6 +10,8 @@ The runtime code and the authored expressions are original to this kit. Performa
 | [wav2vec2-base-960h](https://huggingface.co/facebook/wav2vec2-base-960h) | Meta AI (Alexei Baevski, Henry Zhou, Abdelrahman Mohamed, Michael Auli) | Apache-2.0 | optional character alignment |
 | [CMU Pronouncing Dictionary](https://github.com/cmusphinx/cmudict) | Carnegie Mellon University | BSD-2-Clause style (below) | pronunciations |
 | [LibriSpeech Alignments](https://huggingface.co/datasets/ppground/librispeech-alignments), from [LibriSpeech](https://www.openslr.org/12/) | ppground; Vassil Panayotov et al. | CC BY 4.0 | fitting the phoneme boundary table in `py/face/perform.py` and measuring accuracy |
+| [FLEURS](https://huggingface.co/datasets/google/fleurs) | Google (Alexis Conneau et al.) | CC BY 4.0 | measuring alignment of mixed-language lines |
+| [MediaPipe Face Landmarker](https://ai.google.dev/edge/mediapipe/solutions/vision/face_landmarker) | Google | Apache-2.0 | measuring lip and brow motion in reference footage while tuning |
 
 ## Development head only (harness, not shipped)
 
