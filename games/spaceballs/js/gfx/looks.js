@@ -66,5 +66,8 @@ export function resolveLook(l, more) {
   const id = typeof l === 'string' ? l : l?.base;
   const o = typeof l === 'string' ? { ...(LOOKS[l] || LOOKS.studio) } : { ...(LOOKS[l?.base] || LOOKS.studio), ...l };
   o.id = LOOKS[id] ? id : 'studio';
-  return more ? { ...o, ...more } : o;
+  const r = more ? { ...o, ...more } : o;
+  // which fields the set itself chose, so that a look authored afresh keeps them
+  Object.defineProperty(r, 'own', { value: [...(l && typeof l === 'object' ? Object.keys(l) : []), ...(more ? Object.keys(more) : [])], configurable: true });
+  return r;
 }

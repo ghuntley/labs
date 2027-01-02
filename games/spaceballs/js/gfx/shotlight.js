@@ -39,6 +39,9 @@ export const SHOT_PRESETS = {
   off: { off: true },
 };
 
+// Behind the gameplay camera the rig adds a broad, gentle key over the scene's own light, so the player reads.
+export const SHOT_PLAY = { angle: 32, range: [20, 48], elevation: 28, key: 1.1, fill: 0.65, keep: 1, fixedKeep: true, rim: 1.1, soft: 1.8, reach: 2.2, motivate: 0.4, offFace: 180, second: 0.8, fixedEl: true, specular: 0.6 };
+
 // Any accepted form as a plain object, or null when nothing was said.
 export function normShot(d) {
   if (d === undefined || d === null) return null;
@@ -168,8 +171,8 @@ export class ShotRig {
       const s = w * (0.35 + 0.65 * Math.hypot(d.x, d.z));
       if (s > bw) { bw = s; best = { d: d.clone(), c: c.clone(), name, fire }; }
     };
-    const sun = R.sun.intensity * lum(R.sun.color);
-    if (sun > 0.01) take(R.sunDir, sun * (R.inside ? 0.25 : 1), R.sun.color, 'sun');
+    const sun = R.sun.intensity * lum(R.sun.color), baked = R.gi?.on && R.inside;
+    if (sun > 0.01 && !baked) take(R.sunDir, sun * (R.inside ? 0.25 : 1), R.sun.color, 'sun');
     for (const l of R.sources()) {
       _b.subVectors(l.pos, p); const d2 = _b.lengthSq(), r = l.range || 14;
       if (d2 > r * r * 1.5 || d2 < 0.01) continue;
@@ -177,7 +180,10 @@ export class ShotRig {
       direct += w; take(_b.normalize(), w, l.color, l.name || 'lamp', l.fire);
     }
     const gi = R.gi?.lean?.(p, _c);
-    if (gi > 0) lean.addScaledVector(_c, gi);
+    if (gi > 0) { // what the bake says arrives here outweighs the guess from nearby lamps
+      const w = Math.max(gi, total); lean.addScaledVector(_c, w); total += w;
+      if (!best) best = { d: _c.clone(), c: R.ambientAt(p).c.clone(), name: 'bake' };
+    }
     let named = null;
     if (cfg.from !== undefined && cfg.from !== null) {
       const l = typeof cfg.from === 'string' && R.sources().find(q => q.name === cfg.from);
@@ -194,18 +200,19 @@ export class ShotRig {
     if (!S || !g) { this.k = 0; this.off(); return; }
     if (g.shotLight !== this.simSeen) { this.simSeen = this.sim = g.shotLight; }
     const base = R.shotBase || SHOT_BASE, own = S.light;
-    const cfg = this.cfg = mergeShot(base, this.sim, this.standing, own);
+    const playing = !S.cine && base.play > 0 && !saysLight(own);
+    const cfg = this.cfg = playing ? mergeShot({ ...base, ...SHOT_PLAY, ...(base.playLight || {}) }, this.sim, this.standing, own) : mergeShot(base, this.sim, this.standing, own);
     this.grade = own && isObj(own) ? own.grade : undefined;
     const said = saysLight(own);
     const find = w => { if (!w) return null; const a = typeof w === 'string' ? g.thing(w, true) : w; return a?.isActor && !a.gone && a.visible !== false && !a.feed ? a : null; };
-    let who = cfg.off ? null : find(cfg.subject) || find(S.subject);
+    let who = cfg.off ? null : find(cfg.subject) || find(S.subject) || (!S.cine && cfg.play > 0 ? find(g.player) : null);
     const cam = R.cam;
     let want = 0;
     if (who) {
       this.pose(who, this.at, this.fwd);
       const k = clamp((who.h || 1.8) / 1.8, 0.55, 1.4), span = 2 * this.at.distanceTo(cam.position) * Math.tan(cam.fov * RAD / 2) / k;
       want = clamp(cfg.strength, 0, 1) * (said ? (cfg.wide === base.wide ? 1 : framing(span, cfg.wide)) : framing(span, cfg.wide));
-      if (!S.cine && !said) want *= cfg.play;
+      if (!S.cine && !said) want = cfg.play > 0 ? clamp(cfg.strength, 0, 1) * cfg.play * framing(span, [GT.shotPlayFullM, GT.shotPlayGoneM]) : 0;
       if (who.fx?.holo || who.fx?.ghost || who.fx?.gold) want = 0;
     }
     const cut = R.cut || S.cut || this.fresh;

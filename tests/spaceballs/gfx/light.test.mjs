@@ -115,7 +115,7 @@ test('trims fit looks and sets, and step aside for fresh ones', () => {
   assert.equal(trimmed(l, trimFor(l, 'vault', '', { fresh: true })).exp, 1.45);
   assert.deepEqual(trimFor(resolveLook('canal'), 'space', ''), {});
   const f = trimmed(l, trimFor(l, 'vault', '', {}, { 'vault|bridge': [0.5, 1.1, 0.9, 0.8, 0.02] }));
-  assert.equal(f.expK, 0.5); assert.deepEqual(f.gainC, [1.1, 1, 0.9]); near(f.sat, l.sat * LOOK_TRIMS.bridge.k.sat * 0.8); assert.equal(f.toe, 0.02);
+  assert.equal(f.expK, 0.5); assert.deepEqual(f.gainC, [1.1, 1, 0.9]); near(f.sat, l.sat * LOOK_TRIMS.bridge.k.sat * 0.8); near(f.toe, LOOK_TRIMS.bridge.look.toe + 0.02);
   assert.equal(trimFor(l, 'x', '', { meter: false }).meter, false);
 });
 
