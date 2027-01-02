@@ -66,7 +66,7 @@ export function rigOf(kit) {
   }
   const full = VISEMES.every(has), vis = [];
   VISEMES.forEach((v, i) => {
-    if (has(v) && (full || v !== 'aa')) vis.push(i, S[v], T.visemeGain);
+    if (has(v) && (full || v !== 'aa')) vis.push(i, S[v], v === 'PP' ? 1 : T.visemeGain); // a closure must be whole
     else for (const n in LEGACY[v]) if (has(n)) vis.push(i, S[n], LEGACY[v][n] * T.legacyGain);
   });
   r = { map: Float32Array.from(map), half, vis: Float32Array.from(vis), full, rich: has('cheekL'), n: kit.shapes.length, S };

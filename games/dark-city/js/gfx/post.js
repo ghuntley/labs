@@ -3,6 +3,7 @@
 import * as THREE from '../vendor/three.js';
 import { U } from './shared.js';
 import { GOBO } from './glsl.js';
+import { extPars } from './glsl2.js';
 
 const VS = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }';
 const HEAD = `varying vec2 vUv; uniform sampler2D tCol; uniform sampler2D tDepth; uniform vec2 uPx; uniform float uNear, uFar; uniform vec2 uTan, uShift;
@@ -56,17 +57,22 @@ void main(){ float z = lin(texture2D(tDepth, vUv).x); vec4 acc = vec4(0.0); floa
   gl_FragColor = ws > 0.0 ? acc / ws : texture2D(tSrc, vUv); }`;
 
 // Light scattered in the air.
-const volFrag = (N, NL, NS, NSP, SN) => HEAD + `#include <packing>\n${GOBO}
+const volFrag = (N, NL, NS, NSP, SN, C) => HEAD + `${GOBO}
 uniform mat4 uCamW; uniform float uTime; uniform sampler2D uNoise;
 uniform vec4 uFog; // density, base, falloff, reach
 uniform vec3 uBoxLo, uBoxHi; uniform float uHazeCap;
 uniform vec4 uLP[${NL}]; uniform vec4 uLC[${NL}]; uniform vec4 uLD[${NL}];
 float hg(float c, float g){ float g2 = g * g; return (1.0 - g2) / (12.566 * pow(1.0 + g2 - 2.0 * g * c, 1.5)); }
 float dust(vec3 p){ return 0.55 + 0.9 * texture2D(uNoise, p.xz * 0.11 + p.y * 0.07 + vec2(uTime * 0.01, uTime * 0.004)).r; }
-${N ? `uniform sampler2D tShadow; uniform mat4 uShadowM; uniform vec3 uSunCol, uSunDir; uniform float uOut;` : ''}
-${NSP ? `uniform sampler2D tSpot${0}; ${NSP > 1 ? 'uniform sampler2D tSpot1;' : ''}
-uniform mat4 uSpotM[${NSP}]; uniform vec4 uSpotP[${NSP}]; uniform vec4 uSpotC[${NSP}]; uniform vec4 uSpotD[${NSP}]; uniform vec4 uSpotG[${NSP}];
-vec3 spotVol(sampler2D sm, int k, vec3 ro, vec3 rd, float far, float j){
+${N ? `uniform highp sampler2DShadow tShadow; uniform mat4 uShadowM; uniform vec3 uSunCol, uSunDir; uniform float uOut;` : ''}
+${NSP ? `uniform highp sampler2D tLights; uniform highp sampler2DShadow tShade; ${extPars(C)}
+float airVis(int v, vec3 p){
+  mat4 M = mat4(gqS(v, 0), gqS(v, 1), gqS(v, 2), gqS(v, 3)); vec4 R = gqS(v, 4);
+  vec4 c = M * vec4(p, 1.0); c.xyz /= c.w;
+  return texture(tShade, vec3(R.xy + clamp(c.xy, 0.002, 0.998) * R.zw, c.z - 0.0005));
+}
+uniform float uSpotV[${NSP}]; uniform vec4 uSpotP[${NSP}]; uniform vec4 uSpotC[${NSP}]; uniform vec4 uSpotD[${NSP}]; uniform vec4 uSpotG[${NSP}];
+vec3 spotVol(int k, vec3 ro, vec3 rd, float far, float j){
   if (uSpotC[k].w <= 0.0) return vec3(0.0);
   vec3 lp = uSpotP[k].xyz; float range = uSpotP[k].w; vec3 ax = uSpotD[k].xyz; float cosO = uSpotD[k].w;
   // bound the march by the sphere around the cone
@@ -82,8 +88,7 @@ vec3 spotVol(sampler2D sm, int k, vec3 ro, vec3 rd, float far, float j){
     float cs = dot(v, ax); if (cs <= cosO || d > range) continue;
     float m = uSpotG[k].x > 0.5 ? gGobo(uSpotG[k].x, vec2(dot(v, bx), dot(v, by)) / cs * uSpotG[k].zw, uSpotG[k].y, 0.05) : smoothstep(cosO, mix(cosO, 1.0, 0.5), cs);
     if (m <= 0.0) continue;
-    vec4 sc = uSpotM[k] * vec4(p, 1.0); sc.xyz /= sc.w;
-    float vis = step(sc.z - 0.001, unpackRGBAToDepth(texture2D(sm, sc.xy)));
+    float vis = airVis(int(uSpotV[k]), p);
     float w = clamp(1.0 - pow(d / range, 4.0), 0.0, 1.0);
     acc += vis * m * w * w / max(d * d, 2.0) * dust(p) * mix(hg(dot(rd, -v), 0.4), 0.08, 0.5);
   }
@@ -133,7 +138,7 @@ void main(){
       float f = (float(i) + 1.0) / ${N}.0, t1 = inBox * f * (0.5 + 0.5 * f), st = t1 - t0; vec3 p = ro + rd * (t0 + st * j); t0 = t1;
       float den = uFog.x * exp(-max(p.y - uFog.y, 0.0) * uFog.z) * (0.6 + 0.8 * texture2D(uNoise, p.xz * 0.03 + p.y * 0.02 + uTime * 0.004).r);
       vec4 sc = uShadowM * vec4(p, 1.0); sc.xyz /= sc.w; float vis = uOut;
-      if (sc.x > 0.0 && sc.x < 1.0 && sc.y > 0.0 && sc.y < 1.0 && sc.z < 1.0) vis = step(sc.z - 0.002, unpackRGBAToDepth(texture2D(tShadow, sc.xy)));
+      if (sc.x > 0.0 && sc.x < 1.0 && sc.y > 0.0 && sc.y < 1.0 && sc.z < 1.0) vis = texture(tShadow, vec3(sc.xy, sc.z - 0.002));
       lit += vis * den * st * tr; tr *= exp(-den * st);
     }
     acc += uSunCol * lit * ph; }` : ''}
@@ -156,7 +161,7 @@ void main(){
     hz += uLC[i].rgb * k * uLC[i].w;
   }
   { float hl = lum(hz) * uHazeCap; acc += hz / (1.0 + hl); } // many lamps must not fog the street over
-  ${NSP ? 'acc += spotVol(tSpot0, 0, ro, rd, inBox, j);' : ''}${NSP > 1 ? 'acc += spotVol(tSpot1, 1, ro, rd, inBox, j);' : ''}
+  ${NSP ? `for (int i = 0; i < ${NSP}; i++) acc += spotVol(i, ro, rd, inBox, j);` : ''}
   ${NS ? `for (int i = 0; i < ${NS}; i++) { if (uShA[i].w <= 0.0) break; acc += shaft(i, ro, rd, dist, j); }` : ''}
   gl_FragColor = vec4(min(acc, vec3(16.0)), 1.0);
 }`;
@@ -372,7 +377,7 @@ void main(){
 }`;
 
 export class Post {
-  constructor(r, T, G, tune) {
+  constructor(r, T, G, tune, grid) {
     this.r = r; this.T = T; this.tune = tune;
     this.cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, 2, 0, 0, 2], 2));
@@ -383,11 +388,11 @@ export class Post {
     this.base = { tCol: U(null), tDepth: U(null), uPx: U(new THREE.Vector2()), uNear: U(0.1), uFar: U(1000), uTan: U(new THREE.Vector2()), uShift: U(new THREE.Vector2()) };
     if (T.ao) this.ao = mk(aoFrag(T.ao, T.contact, T.gi), { ...this.base, uRad: U(0.7), uContact: U(0), uGI: U(0.3), uAOExp: U(1), uL: U(new THREE.Vector4(0, 1, 0, 0)) });
     this.bilat = mk(BILAT, { ...this.base, tSrc: U(null), uDir: U(new THREE.Vector2()), uTol: U(0.05) });
-    const NL = this.NL = T.volLights, NS = this.NS = T.shafts, NSP = this.NSP = T.vol ? Math.min(2, T.spots) : 0;
-    this.vol = mk(volFrag(T.vol, NL, NS, NSP, T.vol ? Math.max(12, T.vol) : 8), { ...this.base, uCamW: U(new THREE.Matrix4()), uTime: G.uTime, uNoise: G.uNoise, uFog: U(new THREE.Vector4(0.01, 0, 0.05, 60)),
+    const NL = this.NL = T.volLights, NS = this.NS = T.shafts, NSP = this.NSP = T.vol && T.atlas ? T.spots : 0;
+    this.vol = mk(volFrag(T.vol, NL, NS, NSP, T.vol ? Math.max(12, T.vol) : 8, grid), { ...this.base, uCamW: U(new THREE.Matrix4()), uTime: G.uTime, uNoise: G.uNoise, uFog: U(new THREE.Vector4(0.01, 0, 0.05, 60)),
       uHazeCap: U(0), uBoxLo: V3(-1e5, -1e5, -1e5), uBoxHi: V3(1e5, 1e5, 1e5), uLP: V4s(NL), uLC: V4s(NL), uLD: V4s(NL),
       tShadow: U(null), uShadowM: U(new THREE.Matrix4()), uSunCol: C(), uSunDir: V3(0, 1, 0), uOut: U(0.6),
-      tSpot0: U(null), tSpot1: U(null), uSpotM: U([new THREE.Matrix4(), new THREE.Matrix4()].slice(0, Math.max(1, NSP))), uSpotP: V4s(Math.max(1, NSP)), uSpotC: V4s(Math.max(1, NSP)), uSpotD: V4s(Math.max(1, NSP)), uSpotG: V4s(Math.max(1, NSP)),
+      tLights: G.tLights, tShade: G.tShade, uSpotV: U(new Array(Math.max(1, NSP)).fill(0)), uSpotP: V4s(Math.max(1, NSP)), uSpotC: V4s(Math.max(1, NSP)), uSpotD: V4s(Math.max(1, NSP)), uSpotG: V4s(Math.max(1, NSP)),
       uShA: V4s(NS), uShB: V4s(NS), uShC: V4s(NS), uShD: V4s(NS), uShE: V4s(NS) });
     this.blur = mk(BLUR, { tCol: U(null), uDir: U(new THREE.Vector2()) });
     this.down = mk(DOWN, { tCol: U(null), uPx: U(new THREE.Vector2()), uThr: U(0), uCap: U(48) });

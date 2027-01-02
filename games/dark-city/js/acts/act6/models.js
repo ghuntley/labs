@@ -125,9 +125,10 @@ export async function pieces(name, lo) {
 // put(g, piece, x, y, z, yaw | { ry, rx, rz, s }); span(g, piece, a, b, len) stretches a piece drawn along +Y from a to b.
 export function kit(D, name) {
   D.kits ||= {};
-  return D.kits[name] ||= pieces(name, D.lo).catch(e => { console.warn('act6', name, e?.message || e); return { meta: {}, has: () => false, stamp: g => g }; }).then(K => {
+  return D.kits[name] ||= pieces(name, D.lo).catch(e => { console.warn('act6', name, e?.message || e); return { meta: {}, B: { names: [] }, has: () => false, stamp: g => g }; }).then(K => {
     const M = new THREE.Matrix4(), q = new THREE.Quaternion(), Y = new THREE.Vector3(0, 1, 0), d = new THREE.Vector3(), s = new THREE.Vector3(), p = new THREE.Vector3();
     return slots => ({
+      K,
       put(g, piece, x, y, z, t = 0, over) { g.at(x, y, z, t, () => K.stamp(g, piece, over ? { ...slots, ...over } : slots)); return this; },
       span(g, piece, a, b, len = 6, w = 1, over) {
         d.set(b[0] - a[0], b[1] - a[1], b[2] - a[2]); const l = d.length();
