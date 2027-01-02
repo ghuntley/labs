@@ -143,3 +143,65 @@ def sculpt(f, lo, hi, n=64, tris=None, sharp=60, flat=False):
     if flat: return g_flat(P, I)
     if sharp < 89: return g_smooth(P, I, sharp)
     N = unit(grad(f, P, h * .5)); return G(P, N, boxuv(P, N), I)
+
+
+def onto(f, pts, d=(0, 0, -1), far=3., off=0.):
+    """March points along d until they meet the surface of f. `off` lifts them back off it."""
+    P = np.atleast_2d(np.asarray(pts, float)).copy(); D = np.broadcast_to(unit(np.asarray(d, float)), P.shape)
+    P = P - D * far * .5; t = np.zeros(len(P))
+    for _ in range(120):
+        s = f(P + D * t[:, None]); t = np.clip(t + np.clip(s * .8, -far * .05, far * .05), 0, far)
+    return P + D * (t - off)[:, None]
+
+
+def paint_by(g, f):
+    """Per-vertex multiplier f(P, N)."""
+    c = np.asarray(f(g.P, g.N), float); C = np.ones((len(g.P), 4)); C[:, :3] = c[:, None] if c.ndim == 1 else c
+    return G(g.P, g.N, g.UV, g.I, g.E, C)
+
+
+def cavity(f, P, N, r):
+    """0 in the open, 1 deep in a crease of the field."""
+    o = np.zeros(len(P))
+    for i, k in enumerate((.25, .5, 1.)):
+        o += np.clip(1 - f(P + N * r * k) / (r * k), 0, 1) / 3
+    return o
+
+
+def split(g, mask):
+    """Split a mesh by a per-triangle mask."""
+    def part(I):
+        u, inv = np.unique(I, return_inverse=True)
+        return G(g.P[u], g.N[u], g.UV[u], inv.reshape(-1, 3), g.E[u], None if g.C is None else g.C[u])
+    return part(g.I[mask]), part(g.I[~mask])
+
+
+def triplanar(g):
+    """Split vertices along projection seams so box mapping does not smear across them."""
+    T_ = g.P[g.I]; fn = np.abs(np.cross(T_[:, 1] - T_[:, 0], T_[:, 2] - T_[:, 0])); ax = fn.argmax(1)
+    key = g.I * 3 + ax[:, None]; u, inv = np.unique(key, return_inverse=True); v, a = u // 3, u % 3
+    P = g.P[v]; UV = np.empty((len(v), 2))
+    for i, (p, q) in enumerate(((2, 1), (0, 2), (0, 1))):
+        m = a == i; UV[m, 0] = P[m, p]; UV[m, 1] = P[m, q]
+    return G(P, g.N[v], UV, inv.reshape(-1, 3), None, None if g.C is None else g.C[v])
+
+
+def narrow(f, lo, hi, n, band=3.):
+    """Evaluate an expensive field only near its surface."""
+    lo, hi = _v(lo), _v(hi); h = (hi - lo).max() / n; c = 4; H = h * c
+    N = np.ceil((hi - lo) / H).astype(int) + 2
+    ax = [lo[i] + np.arange(N[i]) * H for i in range(3)]
+    D = f(np.stack(np.meshgrid(*ax, indexing='ij'), -1).reshape(-1, 3)).reshape(N)
+    def g(P):
+        q = np.clip(np.round((P - lo) / H).astype(int), 0, N - 1); d = D[q[:, 0], q[:, 1], q[:, 2]]
+        near = np.abs(d) < H * band * .6
+        if near.any(): d = d.copy(); d[near] = f(P[near])
+        return d
+    g.full = f
+    return F(g)
+
+
+def carve(f, lo, hi, n, tris):
+    """sculpt() for costly fields, with smooth normals from the field itself."""
+    g = sculpt(narrow(f, lo, hi, n), lo, hi, n, tris, 90)
+    return g

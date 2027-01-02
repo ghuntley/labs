@@ -5,7 +5,7 @@ import { ambience, addFx } from './common.js';
 import { outside } from './outside.js';
 import { beam } from '../fleet/glow.js';
 
-const art = { glove: ink('TIARA STORAGE', '#d8b868', { f: 'serif', px: 256 }) };
+export const art = { glove: ink('TIARA STORAGE', '#d8b868', { f: 'serif', px: 256 }) };
 
 export default built('car', { art, sky: 0xc0b8b0, gnd: 0x605850, amb: 0.35, gain: 1.2, direct: 0.6, surf: { grime: 0.3, amb: 0.8, unit: 0.5, low: 0 }, decalAmb: 0.3, atlas: 1024 }, (S, B, def) => {
   const out = outside(B, def.outside || 'space', def.outside === 'day' ? { y: -40 } : {});

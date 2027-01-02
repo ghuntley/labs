@@ -24,8 +24,8 @@ export const tierId = () => { const t = tier(); return `${+t.detail}${+t.maps}${
 // Relief depth (share of one tile), normal strength, silhouette cutting, for each layer.
 export const RELIEF = {
   paint: [0, 0.6], hull: [0.012, 1], greeble: [0.035, 1.1, 1], brushed: [0, 0.5], siding: [0.004, 0.7], vent: [0.03, 1], tread: [0.01, 1],
-  windows: [0.008, 1], plaid: [0, 0.8], monogram: [0, 0.6], fur: [0, 0.7], scales: [0.02, 1, 1], rubber: [0, 0.6], tyre: [0.03, 1],
-  cloth: [0, 0.8], leather: [0, 0.8], stone: [0.02, 1, 1], rock: [0.035, 1.1, 1], wood: [0, 0.7], rust: [0.008, 1],
+  windows: [0.008, 1], plaid: [0, 0.8], tapestry: [0, 0.7], fur: [0, 0.7], scales: [0.02, 1, 1], rubber: [0, 0.6], tyre: [0.03, 1],
+  cloth: [0, 0.8], leather: [0, 0.8], stone: [0.02, 1, 1], chisel: [0.015, 1.1], wood: [0, 0.7], rust: [0.008, 1],
 };
 
 function pixels(im, w, h) {

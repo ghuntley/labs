@@ -5,7 +5,7 @@ import { ambience, swingDoors, near, addFx } from './common.js';
 import { drift } from './fx.js';
 import { tier } from '../fleet/surf.js';
 
-const art = {
+export const art = {
   score: { px: 192, draw(c, w, h) { fill(c, w, h, '#f4eedc'); const r = rnd(3); c.fillStyle = '#333'; for (let s = 0; s < 3; s++) { for (let l = 0; l < 5; l++) c.fillRect(w * 0.05, h * (0.25 + s * 0.25) + l * 4, w * 0.9, 1); for (let i = 0; i < 14; i++) c.fillRect(w * (0.08 + i * 0.062), h * (0.25 + s * 0.25) + r() * 16, 5, 4); } text(c, 'START / STOP / START', w * 0.05, h * 0.03, w * 0.9, h * 0.16, { f: 'marker', fill: '#a01818', size: 1 }); } },
   guest: { px: 192, draw(c, w, h) { fill(c, w, h, '#f8f4e8'); c.fillStyle = '#ccc'; c.fillRect(w / 2, 0, 2, h); text(c, ['Guests', '', 'V.I.P.s', 'only'], w * 0.05, h * 0.1, w * 0.4, h * 0.8, { f: 'script', fill: '#334', size: 0.9 }); text(c, ['Gifts', 'non-', 'refundable'], w * 0.55, h * 0.15, w * 0.4, h * 0.7, { f: 'script', fill: '#822', size: 0.9 }); } },
   exitl: ink('BRIDES’ EMERGENCY EXIT', '#6a4a28', { f: 'serif', px: 512 }),

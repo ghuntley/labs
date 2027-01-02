@@ -7,7 +7,7 @@ const NOTICES = [
   ['THINK BEFORE YOU BEAM', 'Then beam anyway'], ['LOOSE LIPS WASTE AIR', 'Breathe through one nostril'], ['HAVE YOU SALUTED TODAY?', 'Quota: 40 per shift'],
   ['SMILE FOR THE PRESIDENT', 'He is watching. Probably.'], ['NO RUNNING IN CONTROL', 'Unless something explodes'], ['REPORT ALL HEROES', 'Reward: one extra breath'],
 ];
-const art = {
+export const art = {
   title: ink('CENTRAL CONTROL', '#1c1e22', { f: 'wide', px: 768, track: 0.08 }),
   doorl: ink('AUTHORISED VILLAINS ONLY', '#1c1e22', { px: 512 }),
   podl: lit(['MATTER TRANSMITTER', 'CHECK ALL PARTS ON ARRIVAL'], '#ffc060', { px: 512 }),

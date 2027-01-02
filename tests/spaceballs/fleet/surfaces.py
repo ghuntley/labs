@@ -309,38 +309,68 @@ def plaid():
     return L(col * (1 + (n - .5) * .3)[..., None], np.clip(h, 0, 1), (n - .5) * .1, bump=2, keep=True)
 
 
-def monogram():
-    """An invented royal monogram: little crowns and four-point stars on coated canvas."""
-    S = 4; im = Image.new('L', (N * S, N * S), 0); d = ImageDraw.Draw(im)
-    def crown(cx, cy, s):
-        p = [(-1, .5), (-1.1, -.5), (-.5, 0), (0, -.8), (.5, 0), (1.1, -.5), (1, .5)]
-        d.polygon([(cx + a * s, cy + b * s) for a, b in p], fill=255)
-        d.rectangle([cx - s, cy + .7 * s, cx + s, cy + .95 * s], fill=255)
-        for a, b in ((-1.1, -.7), (0, -1.05), (1.1, -.7)): d.ellipse([cx + a * s - s * .16, cy + b * s - s * .16, cx + a * s + s * .16, cy + b * s + s * .16], fill=255)
-    def star(cx, cy, s):
-        p = []
-        for i in range(8):
-            a = i * math.pi / 4; rr = s if i % 2 == 0 else s * .3
-            p.append((cx + math.cos(a) * rr, cy + math.sin(a) * rr))
-        d.polygon(p, fill=255)
-    def flower(cx, cy, s):
-        for i in range(4):
-            a = i * math.pi / 2 + .785; px, py = cx + math.cos(a) * s * .55, cy + math.sin(a) * s * .55
-            d.ellipse([px - s * .42, py - s * .42, px + s * .42, py + s * .42], fill=255)
-        d.ellipse([cx - s * .25, cy - s * .25, cx + s * .25, cy + s * .25], fill=0)
-    k = 4; st = N * S / k
-    for i in range(-1, k + 1):
-        for j in range(-1, k + 1):
-            cx, cy = (i + .5) * st, (j + .5) * st
-            (crown if (i + j) % 2 == 0 else flower)(cx, cy, st * .2)
-            star(cx + st / 2, cy + st / 2, st * .16)
-    m = np.asarray(im.resize((N, N), Image.LANCZOS), np.float32) / 255
-    x, y = grid(); weave = np.sin(x * math.pi * 300) * np.sin(y * math.pi * 300)
-    n = fbm(N, 8, 91); n2 = fbm(N, 80, 92, 2)
-    base = np.array([.09, .045, .022], np.float32); gold = np.array([.55, .36, .16], np.float32)
-    col = base * (1 - m[..., None]) + gold * m[..., None]
-    col = col * (1 + (n - .5) * .3 + weave * .06 + (n2 - .5) * .2)[..., None]
-    return L(col, .7 + weave * .1 + m * .1, -m * .1 + (n - .5) * .2, bump=2, keep=True)
+def tapestry():
+    """Woven floral tapestry for the princess's matched luggage: cabbage roses and leaves on oatmeal."""
+    S = 3; W = N * S; r = rng(91)
+    im = Image.new('RGB', (W, W), (222, 208, 184)); d = ImageDraw.Draw(im)
+    hm = Image.new('L', (W, W), 90); e = ImageDraw.Draw(hm)
+    def sh(c, k): return tuple(int(max(0, min(255, v * k))) for v in c)
+    def poly(pts, c, z=160):
+        xs = [p[0] for p in pts]; ys = [p[1] for p in pts]
+        for ox in (-W, 0, W):
+            if max(xs) + ox < 0 or min(xs) + ox > W: continue
+            for oy in (-W, 0, W):
+                if max(ys) + oy < 0 or min(ys) + oy > W: continue
+                q = [(x + ox, y + oy) for x, y in pts]; d.polygon(q, fill=c); e.polygon(q, fill=z)
+    def petal(cx, cy, a, ln, wd, off=0.):
+        ca, sa = math.cos(a), math.sin(a); P = []
+        for i in range(13):
+            t = i / 12; w = wd * math.sin(math.pi * t) ** .8; P.append((off + t * ln, w))
+        P += [(x, -y) for x, y in P[-2:0:-1]]
+        return [(cx + x * ca - y * sa, cy + x * sa + y * ca) for x, y in P]
+    def disc(cx, cy, rad, c, z=160): poly([(cx + rad * math.cos(i * .4), cy + rad * math.sin(i * .4)) for i in range(16)], c, z)
+    greens = [(128, 138, 100), (112, 124, 96), (146, 148, 108), (122, 134, 116)]
+    def leaf(cx, cy, a, ln):
+        g = greens[r.integers(4)]; k = r.uniform(.85, 1.15)
+        poly(petal(cx, cy, a, ln, ln * .3), sh(g, k * .8), 130); poly(petal(cx, cy, a + .05, ln * .9, ln * .2), sh(g, k * 1.1), 150)
+        poly(petal(cx, cy, a, ln * .85, ln * .03), sh(g, k * 1.45), 160)
+    def rose(cx, cy, R, c):
+        for ring in range(5):
+            f = 1 - ring * .19; n = 7 - ring; a0 = r.uniform(0, 6)
+            for i in range(n):
+                a = a0 + i * 6.283 / n + r.uniform(-.2, .2)
+                poly(petal(cx, cy, a, R * f, R * f * .62), sh(c, .78 + ring * .02), 170 + ring * 12)
+                poly(petal(cx, cy, a, R * f * .8, R * f * .52, R * f * .16), sh(c, 1.18 - ring * .1), 180 + ring * 12)
+                poly(petal(cx, cy, a, R * f * .5, R * f * .36, R * f * .1), sh(c, .95 - ring * .08), 180 + ring * 12)
+        disc(cx, cy, R * .13, sh(c, .55), 230)
+    def daisy(cx, cy, R, c):
+        a0 = r.uniform(0, 6)
+        for i in range(6): poly(petal(cx, cy, a0 + i * 1.047, R, R * .4), sh(c, r.uniform(.85, 1.1)), 170)
+        disc(cx, cy, R * .3, (190, 140, 50), 200)
+    roses = [(196, 112, 112), (214, 150, 146), (184, 98, 104), (226, 178, 166), (204, 128, 112)]
+    small = [(140, 146, 176), (214, 184, 120), (236, 226, 206), (176, 136, 156)]
+    # scattered sprigs fill the ground
+    for _ in range(170):
+        x, y = r.uniform(0, W, 2); a = r.uniform(0, 6.3); ln = r.uniform(60, 120)
+        for i in range(3): leaf(x + math.cos(a) * i * ln * .5, y + math.sin(a) * i * ln * .5, a + (i % 2 - .5) * 1.4, ln * r.uniform(.6, 1))
+    for _ in range(110):
+        x, y = r.uniform(0, W, 2); daisy(x, y, r.uniform(18, 30), small[r.integers(4)])
+    k = 5; st = W / k
+    for i in range(k):
+        for j in range(k):
+            cx = (i + .5 + (j % 2) * .4) * st + r.uniform(-50, 50); cy = (j + .5) * st + r.uniform(-50, 50)
+            for q in range(11): leaf(cx, cy, q * .57 + r.uniform(-.2, .2), r.uniform(100, 150))
+            a = r.uniform(0, 6.3)
+            rose(cx + math.cos(a) * 85, cy + math.sin(a) * 85, r.uniform(45, 58), roses[r.integers(5)])
+            rose(cx + math.cos(a + 2.3) * 90, cy + math.sin(a + 2.3) * 90, r.uniform(36, 46), roses[r.integers(5)])
+            rose(cx, cy, r.uniform(68, 84), roses[r.integers(5)])
+    col = (np.asarray(im.resize((N, N), Image.LANCZOS), np.float32) / 255) ** 2.2
+    hgt = np.asarray(hm.resize((N, N), Image.LANCZOS), np.float32) / 255
+    x, y = grid(); weave = np.sin(x * math.pi * 256) * np.sin(y * math.pi * 256)
+    n = fbm(N, 8, 91); n2 = fbm(N, 90, 92, 2)
+    lum = (col * [.3, .6, .1]).sum(-1, keepdims=True); col = (lum + (col - lum) * .62) * np.array([1.08, 1.04, .96], np.float32)
+    col = col * (1 + (n - .5) * .25 + weave * .12 + (n2 - .5) * .3)[..., None]
+    return L(col, np.clip(.4 + blur(hgt, 1.2) * .45 + weave * .1, 0, 1), (n - .5) * .15, bump=2.5, keep=True)
 
 
 def fur():
@@ -378,6 +408,25 @@ def tyre():
     h = blur(h, 1)
     n = fbm(N, 20, 131)
     return L((.5 + .5 * h) * (1 + (n - .5) * .4), h, (n - .5) * .2, bump=5, cav=1 - h)
+
+
+def chisel():
+    """Gouged, hammered stone for the temple idol: overlapping scoops with sharp ridges between."""
+    from scipy.spatial import cKDTree
+    r = rng(141); x, y = grid()
+    wx = (x + (fbm(N, 6, 142, 3) - .5) * .05) % 1; wy = (y + (fbm(N, 6, 143, 3) - .5) * .05) % 1
+    def scoops(n, ax=1.):
+        pts = r.uniform(0, 1, (n, 2)); tree = cKDTree(pts * [1, ax], boxsize=[1, ax])
+        d, i = tree.query(np.stack([wx.ravel(), wy.ravel() * ax], 1), k=2)
+        k = math.sqrt(n * ax)
+        return (d[:, 0] * k).reshape(N, N), ((d[:, 1] - d[:, 0]) * k).reshape(N, N), i[:, 0].reshape(N, N)
+    d, e, i = scoops(420, .7); d2, e2, _ = scoops(1600)
+    depth = r.uniform(.6, 1.2, 420)[i]
+    h = np.clip(d * 1.1, 0, 1) ** 1.5 * depth * .75 + np.clip(d2, 0, 1) * .2 + (fbm(N, 40, 144, 3) - .5) * .3
+    h = blur(h, .8); h = (h - h.min()) / (h.max() - h.min())
+    n1 = fbm(N, 5, 145); n2 = fbm(N, 60, 146, 2)
+    alb = (.72 + h * .5) * (1 + (n1 - .5) * .35 + (n2 - .5) * .2)
+    return L(alb, h, (.5 - h) * .3, bump=7, cav=np.clip((.5 - h) * 1.5, 0, 1))
 
 
 # ------------------------------------------------------------------ scanned layers
@@ -488,11 +537,11 @@ def pack(layers, out, cols=4, preview=None):
 
 FLEET = {
     'paint': paint, 'hull': hull, 'greeble': greeble, 'brushed': brushed, 'siding': siding, 'vent': vent, 'tread': tread,
-    'windows': windows, 'plaid': plaid, 'monogram': monogram, 'fur': fur, 'scales': scales, 'rubber': rubber, 'tyre': tyre,
+    'windows': windows, 'plaid': plaid, 'tapestry': tapestry, 'fur': fur, 'scales': scales, 'rubber': rubber, 'tyre': tyre,
     'cloth': lambda: scan('rough_linen', 0, 2.0, 1, 1.6, flat=True),
     'leather': lambda: scan('leather_white', 0, 1.6, 1, 1.4, flat=True),
     'stone': lambda: scan('sandstone_cracks', .3, 1.1, 1, 1.2, drift=4),
-    'rock': lambda: scan('rock_face_03', .3, 1.0, 1, 1.2, drift=3),
+    'chisel': chisel,
     'wood': lambda: scan('oak_veneer_01', .5, 1.3, 1, 1.0, flat=True),
     'rust': lambda: scan('rust_coarse_01', 1, 1.0, 1, 1.0, drift=6, keep=True),
 }
