@@ -37,6 +37,7 @@ class P {
     this.collide = 0; this.bounce = 0.3; this.floor = -Infinity; this.soft = -1; this.bias = 0; this.flick = 0; this.minPx = 1;
     this.light = null; this.owner = null; this.hold = false; this.sub = null; this.subAcc = 0; this.extra = 0; this.near = 1;
     this.orbit = 0; this.pull = 0; this.cx = this.cy = this.cz = 0; this.local = false; this.temp = 0; this.temp1 = 0; this.prio = 0;
+    this.shade = 1; this.coh = 0;
     return this;
   }
 }
@@ -78,7 +79,7 @@ export class Particles {
     const L = this.live, w = this.fx.windV, t = this.fx.time, ground = this.fx.groundFn, terrain = this.fx.terrain;
     for (let i = L.length - 1; i >= 0; i--) {
       const p = L[i];
-      if (p.hold) { p.age += dt * (p.owner ? p.owner.rate : 1); continue; }
+      if (p.hold) { p.age += dt * (p.owner ? p.owner.rate : 1); p.rot += p.spin * dt; continue; }
       const d = p.owner ? dt * p.owner.rate : dt;
       p.age += d;
       if (p.age < 0) continue;
@@ -91,7 +92,7 @@ export class Particles {
       }
       p.vy -= p.grav * d;
       if (p.turb) {
-        const s = p.seed, f = p.turbF, a = p.turb * d;
+        const s = p.coh ? p.coh : p.seed, f = p.turbF, a = p.turb * d;
         p.vx += (Math.sin(t * 1.7 + s + p.y * f) + 0.5 * Math.sin(t * 3.1 + s * 2.1 + p.z * f * 2.3)) * a;
         p.vy += Math.sin(t * 1.3 + s * 1.7 + p.z * f) * a * 0.6;
         p.vz += (Math.cos(t * 1.5 + s * 2.3 + p.x * f) + 0.5 * Math.sin(t * 2.9 + s * 0.7 + p.y * f * 2.1)) * a;
@@ -135,7 +136,7 @@ export class Particles {
     const rx = m[0], ry = m[1], rz = m[2], ux = m[4], uy = m[5], uz = m[6], bx = m[8], by = m[9], bz = m[10], ex = m[12], ey = m[13], ez = m[14];
     const pe = cam.projectionMatrix.elements, ortho = !!cam.isOrthographicCamera;
     const pxK = 2 / (pe[5] * Math.max(1, viewH)); // world size of a pixel at depth 1
-    const tanX = 1 / pe[0], tanY = 1 / pe[5];
+    const tanX = (1 + Math.abs(pe[8])) / pe[0], tanY = (1 + Math.abs(pe[9])) / pe[5];
     const all = this.all || (this.all = []); all.length = 0;
     const order = this.order; order.length = 0;
     const consider = p => {
@@ -163,7 +164,7 @@ export class Particles {
       const u = p.hold ? 0.5 : Math.min(1, p.age / p.life);
       let a = p.a, fade = 0;
       if (p.fin > 0 && u < p.fin) a *= u / p.fin;
-      if (p.fout > 0 && u > 1 - p.fout) { fade = (u - (1 - p.fout)) / p.fout; a *= 1 - fade * fade * (3 - 2 * fade); }
+      if (p.fout > 0 && u > 1 - p.fout) { fade = (u - (1 - p.fout)) / p.fout; a *= 1 - fade * fade * (3 - 2 * fade) * (p.erode > 0 ? 0.6 + 0.4 * fade : 1); }
       if (p.owner) a *= p.owner.alpha;
       if (p.flick) a *= 1 - p.flick * (0.5 + 0.5 * Math.sin(fx.time * 23 + p.seed * 40) * Math.sin(fx.time * 13.7 + p.seed * 17));
       const g = p.grow > 0 ? (1 - Math.exp(-p.grow * u)) / (1 - Math.exp(-p.grow)) : u;
@@ -249,7 +250,7 @@ export class Particles {
       const fogK = fogD > 0 ? 1 - Math.exp(-fogD * Math.max(z, 0)) : 0;
       B[o + 40] = fog[0]; B[o + 41] = fog[1]; B[o + 42] = fog[2]; B[o + 43] = fogK;
       B[o + 31] = bk.mode + 4 * p.ramp;
-      B[o + 27] = Math.min(0.95, p.erode * (0.25 + 0.75 * u) + (p.erode > 0 ? fade * 0.4 : 0));
+      B[o + 27] = Math.min(0.9, p.erode * u * u + (p.erode > 0 ? fade * 0.35 : 0));
       B[o + 44] = p.add; B[o + 45] = p.cover >= 0 ? p.cover : bk.cover; B[o + 47] = p.extra;
 
       const lit = bk.mode === MODE.lit || bk.mode === MODE.blast || (bk.mode === MODE.mask && p.lit > 0);
@@ -271,9 +272,12 @@ export class Particles {
         B[o + 24] = kd[0] * Tx + kd[1] * Ty + kd[2] * Tz; B[o + 25] = kd[0] * Ux + kd[1] * Uy + kd[2] * Uz; B[o + 26] = kd[0] * Nx + kd[1] * Ny + kd[2] * Nz;
         // forward scattering when the key is behind the cloud
         const dl = Math.hypot(dx, dy, dz) || 1, fw = Math.max(0, (kd[0] * dx + kd[1] * dy + kd[2] * dz) / dl), boost = gS * (1 + TUNE.smokeForward * fw * fw * fw);
-        B[o + 28] = L.key[0] * boost; B[o + 29] = L.key[1] * boost; B[o + 30] = L.key[2] * boost;
+        const kb = boost * p.shade;
+        B[o + 28] = L.key[0] * kb; B[o + 29] = L.key[1] * kb; B[o + 30] = L.key[2] * kb;
         const sh = L.sh;
-        B[o + 32] = Math.max(0, sh[0] + sh[6] * 0.3) * gA; B[o + 33] = Math.max(0, sh[1] + sh[7] * 0.3) * gA; B[o + 34] = Math.max(0, sh[2] + sh[8] * 0.3) * gA;
+        const a0 = Math.max(0, sh[0] + sh[6] * 0.4), a1 = Math.max(0, sh[1] + sh[7] * 0.4), a2 = Math.max(0, sh[2] + sh[8] * 0.4), al = (a0 * 0.3 + a1 * 0.5 + a2 * 0.2), ds = TUNE.smokeSkyTint;
+        const ga = gA * (0.5 + 0.5 * p.shade);
+        B[o + 32] = (al + (a0 - al) * ds) * ga; B[o + 33] = (al + (a1 - al) * ds) * ga; B[o + 34] = (al + (a2 - al) * ds) * ga;
         let c0 = L.col2[0], c1 = L.col2[1], c2 = L.col2[2], lx = L.dir2[0], ly = L.dir2[1], lz = L.dir2[2];
         if (hasLocal) {
           fx.light.local(p.x, p.y, p.z, s, _l, p.owner?.selfLight);

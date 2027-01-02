@@ -24,7 +24,7 @@ ${OUT_GLSL}
 void main() {
   int st = int(vS.x + 0.5); float u = vUv.x, v = vUv.y, d = abs(v), seed = vS.z, add = vS.y;
   float pk = max(vCol.r, max(vCol.g, vCol.b));
-  vec3 white = mix(vCol.rgb, vec3(pk), 0.75);
+  vec3 white = mix(vCol.rgb, vec3(pk), 0.6);
   float edge = 1.0 - smoothstep(0.7, 1.0, d);
   vec3 g = vec3(0.0); float a = 0.0; vec3 body = vec3(0.0);
   if (st == 0) { g = vCol.rgb * exp(-d * d * 4.5) * edge; }
@@ -46,12 +46,16 @@ void main() {
     float rim = exp(-(1.0 - v - 0.08) * (1.0 - v - 0.08) * 250.0) * smoothstep(1.0, 0.95, v);
     g = (vCol.rgb * e * e * cut + white * rim * 1.5 * lead) * lead;
   } else if (st == 5) { // smoke trail
-    float n = texture2D(uNoise, vec2(u * 0.3 + seed, v * 0.2 + uTime * 0.05)).r;
-    a = clamp((1.0 - d) * 1.6 - (n - 0.3) * 1.2, 0.0, 1.0) * edge; body = vCol.rgb * (0.75 + 0.5 * n);
+    vec2 q = vec2(u * 0.5 + seed, v * 0.12 + seed * 0.37);
+    float n = texture2D(uNoise, q).r, n2 = texture2D(uNoise, q * 2.3 + 0.5).b, n3 = texture2D(uNoise, q * 3.1).g;
+    float prof = 1.0 - d * d;
+    a = smoothstep(0.1, 0.7, prof * (0.55 + n * 1.1 + (n2 - 0.4) * 0.6 + (n3 - 0.5) * 0.6) - (1.0 - vCol.a) * 0.2) * edge;
+    body = vCol.rgb * (0.55 + 0.9 * n2 * (0.6 + 0.4 * n));
   } else if (st == 6) { // beam
-    float n = texture2D(uNoise2, vec2(u * 0.4 - uTime * 2.5 + seed, v * 0.4)).g;
-    float core = exp(-d * d * 30.0), mid = exp(-d * d * 6.0);
-    g = white * core * 2.5 + vCol.rgb * (mid * (0.5 + n) + exp(-d * 3.5) * 0.25) * edge;
+    float n = texture2D(uNoise2, vec2(u * 0.25 - uTime * 2.0 + seed, v * 0.3)).g, n2 = texture2D(uNoise, vec2(u * 0.4 - uTime * 3.0, v * 0.25 + seed)).r;
+    float pulse = 0.8 + 0.4 * n2;
+    float core = exp(-d * d * 45.0 / pulse), mid = exp(-d * d * 7.0);
+    g = white * core * 1.8 + vCol.rgb * (mid * (0.3 + 1.2 * n * n2 * 2.0) + exp(-d * 3.5) * 0.2) * edge;
   } else { a = 1.0 - smoothstep(0.6, 1.0, d); body = vCol.rgb; }
   float k = vCol.a * smoothstep(0.1, 0.6, vZ);
   float fog = uFog.a > 0.0 ? 1.0 - exp(-uFog.a * vZ) : 0.0;
@@ -60,10 +64,10 @@ void main() {
 }`;
 
 export class RibbonBatch {
-  constructor(U, src) {
+  constructor(U, src, order = 24) {
     this.mat = new THREE.ShaderMaterial({ ...PREMUL, vertexShader: RIB_VS, fragmentShader: RIB_FS, uniforms: U }); this.mat.name = 'fx-ribbons';
     this.geo = new THREE.BufferGeometry(); this.bind(src);
-    this.mesh = tag(new THREE.Mesh(this.geo, this.mat), 24); this.mesh.name = 'fx:ribbons'; this.mesh.visible = false;
+    this.mesh = tag(new THREE.Mesh(this.geo, this.mat), order); this.mesh.name = 'fx:ribbons'; this.mesh.visible = false;
   }
   bind(src) {
     this.src = src; this.ib = interleaved(this.geo, src.v, RIB, [['position', 3], ['aUv', 2], ['aCol', 4], ['aS', 3]]);
@@ -95,7 +99,7 @@ void main() {
   float a = m.r * vCol.a;
   float h = clamp((m.g - (1.0 - vHot.a) * 0.8) * 1.6, 0.0, 1.5) * min(1.0, vHot.a * 3.0);
   if (a < 0.004 && h < 0.004) discard;
-  gl_FragColor = fxOut(vCol.rgb * (0.3 + 1.4 * m.b), a, vHot.rgb * h * h * 2.0);
+  gl_FragColor = fxOut(vCol.rgb * (0.3 + 1.4 * m.b), a, vHot.rgb * h * h * 1.2);
 }`;
 export class MarkBatch {
   constructor(U, src) {
@@ -122,14 +126,14 @@ export class MarkBatch {
 export function debrisGeometry(shape) {
   const R = Rand(11 + shape * 7), name = SHAPES[shape];
   let g;
-  if (name === 'rock') g = new THREE.IcosahedronGeometry(1, 1);
+  if (name === 'rock') g = new THREE.IcosahedronGeometry(1, 0);
   else if (name === 'chunk') g = new THREE.BoxGeometry(1.5, 1.2, 1.3, 2, 2, 2);
   else if (name === 'splinter') g = new THREE.OctahedronGeometry(1, 0).scale(0.25, 0.2, 2.2);
   else if (name === 'shard') g = new THREE.TetrahedronGeometry(1.2, 0).scale(1, 0.25, 1.3);
   else g = new THREE.BoxGeometry(1.8, 0.18, 1.2, 2, 1, 2);
   if (g.index) g = g.toNonIndexed();
   g.deleteAttribute('uv');
-  const P = g.attributes.position, seen = new Map(), jit = name === 'rock' ? 0.28 : name === 'chunk' ? 0.18 : 0.12;
+  const P = g.attributes.position, seen = new Map(), jit = name === 'rock' ? 0.35 : name === 'chunk' ? 0.18 : 0.12;
   const cut = new THREE.Vector3(...R.dir()), cut2 = new THREE.Vector3(...R.dir()), v = new THREE.Vector3();
   for (let i = 0; i < P.count; i++) {
     v.fromBufferAttribute(P, i); const k = v.toArray().map(c => c.toFixed(3)).join();

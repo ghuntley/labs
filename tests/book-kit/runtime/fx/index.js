@@ -12,7 +12,10 @@ export async function install(engine, options = {}) {
       try { fx.backend = (await import('./gpu/index.js')).create(fx); } catch { warn('the gpu backend for fx is not installed; effects run without drawing'); }
     } else fx.backend = (await import('./gl/index.js')).create(fx);
   }
-  engine.services.fx = fx; engine.add(fx);
+  engine.services.fx = fx;
+  // With `manual: true` the host calls fx.update(dt) itself.
+  fx.system = options.manual ? { beforeRender: () => fx.beforeRender(), setTier: q => fx.setTier(q), dispose: () => fx.dispose() } : fx;
+  engine.add(fx.system);
   fx.light.ensurePool();
   if (fx.backend) await fx.load(options.load || []);
   return fx;

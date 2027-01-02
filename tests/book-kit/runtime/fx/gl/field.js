@@ -2,7 +2,7 @@
 // Descriptor: { kind, count, box:[x,y,z], size, sizeVar, len, color, color2, opacity, glow, sway, swayHz, blink, near }
 // Live state: amount 0..1, offset (accumulated travel), vel, light, center, floor, fixed, shelter.
 import * as THREE from '../../three.gl.js';
-import { PREMUL, SCENE_GLSL, OUT_GLSL, tag } from './common.js';
+import { PREMUL, OUT_GLSL, tag } from './common.js';
 import { Rand } from '../util.js';
 
 export const FIELD = { rain: 0, snow: 1, mote: 2, ember: 3, leaf: 4, ash: 5, splash: 6, ripple: 7, streak: 8, firefly: 9 };
@@ -52,13 +52,13 @@ void main() {
 #if KIND == 0 || KIND == 8
   vec3 v = uVel; float vl = max(length(v), 1e-3); vec3 ax = v / vl;
   vec3 sd = cross(ax, toC / dist); float sl = length(sd); sd = sl > 1e-3 ? sd / sl : right;
-  float wd = max(sz, px * 0.7); a *= clamp(sz / wd, 0.2, 1.0);
+  float wd = max(sz, px * 0.9); a *= clamp(sqrt(sz / wd), 0.35, 1.0);
   R = sd * wd; U = ax * max(uP.z * vl * (0.7 + 0.6 * aSeed2.w), wd);
 #elif KIND != 6 && KIND != 7
-  float wd = max(sz, px * 0.9); a *= mix(1.0, (sz * sz) / (wd * wd), 0.7);
+  float wd = max(sz, px * 1.1); a *= mix(1.0, (sz * sz) / (wd * wd), 0.6);
   #if KIND == 1
   // flakes close to the lens spread into soft discs
-  float blur = clamp(1.0 - dist / 2.5, 0.0, 1.0); wd *= 1.0 + blur * 2.5; a *= 1.0 / (1.0 + blur * 3.0);
+  float blur = clamp(1.0 - dist / 2.0, 0.0, 1.0); wd *= 1.0 + blur * 2.0; a *= 1.0 / (1.0 + blur * 4.0);
   #endif
   float an = ph + t * (aSeed2.w - 0.5) * 3.0; float c = cos(an), s = sin(an);
   vec3 r2 = right * c + up * s, u2 = up * c - right * s;
@@ -88,22 +88,24 @@ ${OUT_GLSL}
 void main() {
   vec2 q = vQ; float r = length(q), m;
 #if KIND == 0 || KIND == 8
-  m = exp(-q.x * q.x * 3.0) * (1.0 - q.y * q.y) * (0.6 + 0.4 * q.y);
+  m = exp(-q.x * q.x * 2.5) * (1.0 - q.y * q.y) * (0.55 + 0.45 * q.y) * (0.6 + 0.4 * sin(q.y * 5.0 + vX.y * 40.0));
 #elif KIND == 1
-  m = smoothstep(1.0, 0.25, r + 0.08 * sin(atan(q.y, q.x + 1e-5) * 5.0 + vX.y * 20.0));
+  m = smoothstep(1.0, 0.3, length(q * vec2(1.0, 1.0 + 0.3 * vX.y)));
 #elif KIND == 4
   float w = 0.55 * (1.0 - q.y * q.y); m = smoothstep(w, w - 0.12, abs(q.x));
 #elif KIND == 5
   m = smoothstep(0.9, 0.6, max(abs(q.x) * 1.2, abs(q.y)) + 0.2 * sin(q.x * 7.0 + vX.y * 30.0));
 #elif KIND == 6
-  float l = vX.x; vec2 c = vec2(q.x, q.y * 0.5 + 0.5);
-  float spread = 0.25 + l * 0.7, hgt = sin(l * 3.14159) * 0.8;
-  float side = exp(-pow(abs(abs(c.x) - spread * (0.4 + c.y)), 2.0) * 60.0) * step(c.y, hgt) * smoothstep(hgt, hgt * 0.3, c.y);
-  float drop = exp(-dot(vec2(abs(c.x) - spread, c.y - hgt), vec2(abs(c.x) - spread, c.y - hgt)) * 80.0);
-  float jet = exp(-c.x * c.x * 80.0) * step(c.y, hgt * 1.1) * 0.6;
-  m = (side * 0.6 + drop + jet) * (1.0 - l);
+  float l = vX.x; vec2 c = vec2(q.x, q.y * 0.5 + 0.5); m = 0.0;
+  for (int i = 0; i < 5; i++) { // droplets thrown up and out
+    float fi = float(i), hsh = fract(sin(fi * 12.9 + vX.y * 78.2) * 437.5);
+    float vx = (fi / 4.0 - 0.5) * 1.7 + (hsh - 0.5) * 0.4, vy = 2.2 + hsh * 1.6;
+    vec2 d = c - vec2(vx * l, vy * l - 3.6 * l * l);
+    m += exp(-(d.x * d.x * 160.0 + d.y * d.y * 60.0));
+  }
+  m = min(m, 1.0) * (1.0 - l) + exp(-(c.x * c.x * 8.0 + c.y * c.y * 30.0)) * 0.35 * (1.0 - l);
 #elif KIND == 7
-  float l = vX.x; m = (exp(-pow(abs(r - 0.85), 2.0) * 150.0) + 0.4 * exp(-pow(abs(r - 0.55), 2.0) * 150.0)) * (1.0 - l) * (1.0 - l);
+  float l = vX.x; m = (exp(-pow(abs(r - 0.8), 2.0) * 90.0) + 0.4 * exp(-pow(abs(r - 0.5), 2.0) * 90.0)) * (1.0 - l) * (1.0 - l) * (0.55 + 0.45 * q.y);
 #else
   m = exp(-r * r * 6.0) * smoothstep(1.0, 0.7, r);
 #endif
@@ -141,12 +143,18 @@ export class FieldMesh {
     u.uCenter.value.fromArray(f.center); u.uOffset.value.fromArray(f.offset); u.uVel.value.fromArray(f.vel); u.uLight.value.fromArray(f.light);
     u.uS.value.set(f.amount, f.time || 0, Number.isFinite(f.floor) ? f.floor : -1e6, fx.ribbons.px);
     if (f.glow) u.uM.value.w = f.glow * fx.light.emit;
-    const ls = f.glow ? [] : fx.light.active.filter(l => l.cur > 0).sort((a, b) => (b.score || 0) - (a.score || 0));
+    const ls = [];
+    if (!f.glow) {
+      const c = f.center, near = (p, r) => Math.hypot(p.x - c[0], p.y - c[1], p.z - c[2]) < r + f.box[0] * 0.5;
+      for (const l of fx.light.active) if (l.cur > 0 && near(l.pos, l.range)) ls.push({ p: l.pos, r: l.range, c: l.color, k: l.cur });
+      for (const l of fx.light.scene) { const r = l.range || 20; if (near(l.pos, r)) ls.push({ p: l.pos, r, c: l.c, k: 1 }); }
+      ls.sort((a, b) => (b.c[1] * b.k) - (a.c[1] * a.k));
+    }
     for (let i = 0; i < 4; i++) {
       const l = ls[i];
       if (!l) { u.uL.value[i].w = 0; continue; }
-      u.uL.value[i].set(l.pos.x, l.pos.y, l.pos.z, l.range); const k = l.cur / Math.PI * (f.catch ?? 1);
-      u.uLC.value[i].set(l.color[0] * k, l.color[1] * k, l.color[2] * k, 0);
+      u.uL.value[i].set(l.p.x, l.p.y, l.p.z, l.r); const k = l.k / Math.PI * (f.catch ?? 1);
+      u.uLC.value[i].set(l.c[0] * k, l.c[1] * k, l.c[2] * k, 0);
     }
   }
   get tris() { return this.mesh.visible ? this.geo.instanceCount * 2 : 0; }

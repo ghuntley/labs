@@ -5,7 +5,7 @@ import { Rand } from '../runtime/fx/util.js';
 
 export default async (engine, P, { THREE }) => {
   const S = engine.scene, cam = engine.camera;
-  const base = P.get('fxbase') || '/lib/fx/';
+  const base = P.get('fxbase') || 'fx/';
   const fx = await install(engine, { base, load: ['all'], seed: 5, ground: 0 });
   const world = new THREE.Group(); S.add(world);
 
@@ -61,12 +61,16 @@ export default async (engine, P, { THREE }) => {
     const o = put(g, m); o.castShadow = false; return o;
   }
   function rock(r, m, x, z, seed, flat = 0.7) {
-    const g = new THREE.IcosahedronGeometry(r, 3), p = g.attributes.position, R = Rand(seed), ph = [R() * 9, R() * 9, R() * 9], v = new THREE.Vector3();
-    for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).normalize(); const k = 1 + 0.18 * Math.sin(v.x * 3 + ph[0]) * Math.sin(v.y * 3.3 + ph[1]) + 0.1 * Math.sin(v.z * 7 + v.x * 5 + ph[2]); p.setXYZ(i, v.x * r * k, v.y * r * k * flat, v.z * r * k); }
+    const g = new THREE.SphereGeometry(r, 28, 18), p = g.attributes.position, uv = g.attributes.uv, R = Rand(seed), ph = [R() * 9, R() * 9, R() * 9], v = new THREE.Vector3();
+    const cuts = [0, 1, 2, 3].map(() => new THREE.Vector3(R.sym(), R.range(-0.2, 1), R.sym()).normalize());
+    for (let i = 0; i < p.count; i++) {
+      v.fromBufferAttribute(p, i).normalize();
+      const k = 1 + 0.16 * Math.sin(v.x * 3 + ph[0]) * Math.sin(v.y * 3.3 + ph[1]) + 0.06 * Math.sin(v.z * 7 + v.x * 5 + ph[2]) + 0.03 * Math.sin(v.x * 17 + v.y * 13 + v.z * 11);
+      v.multiplyScalar(k); for (const c of cuts) { const d = v.dot(c); if (d > 0.75) v.addScaledVector(c, (0.75 - d) * 0.8); }
+      p.setXYZ(i, v.x * r * 1.15, v.y * r * flat, v.z * r); uv.setXY(i, uv.getX(i) * Math.max(1, Math.round(r * 3)), -uv.getY(i) * Math.max(0.5, r * 1.5));
+    }
     g.computeVertexNormals();
-    const uv = new Float32Array(p.count * 2); for (let i = 0; i < p.count; i++) { uv[i * 2] = (p.getX(i) + p.getY(i) * 0.5) / 1.5; uv[i * 2 + 1] = (p.getZ(i) + p.getY(i) * 0.5) / 1.5; }
-    g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
-    return put(g, m, x, r * flat * 0.3, z, R() * 6);
+    return put(g, m, x, r * flat * 0.25, z, R() * 6);
   }
   function hills(col = [0.12, 0.12, 0.1]) {
     const g = new THREE.CylinderGeometry(220, 160, 60, 96, 6, true), p = g.attributes.position;
@@ -74,7 +78,7 @@ export default async (engine, P, { THREE }) => {
     g.computeVertexNormals();
     const o = put(g, new THREE.MeshStandardMaterial({ color: new THREE.Color(...col), roughness: 1, side: THREE.BackSide })); o.castShadow = false;
   }
-  function scatter(m, n, r0, r1, s0, s1, seed = 1) { const R = Rand(seed); for (let i = 0; i < n; i++) { const a = R() * 6.283, d = R.range(r0, r1); rock(R.range(s0, s1), m, Math.cos(a) * d, Math.sin(a) * d, seed * 100 + i); } }
+  function scatter(m, n, r0, r1, s0, s1, seed = 1) { const R = Rand(seed); for (let i = 0; i < n; i++) { const a = Math.PI * R.range(0.85, 2.15), d = R.range(r0, r1); rock(R.range(s0, s1), m, Math.cos(a) * d, Math.sin(a) * d, seed * 100 + i); } }
   function ruins(m, seed = 3) {
     const R = Rand(seed);
     box(14, 3.2, 0.8, m, -4, 0, -9); box(5, 5, 0.8, m, -8.5, 0, -9); box(0.8, 4, 8, m, -11, 0, -5.4);
@@ -82,9 +86,9 @@ export default async (engine, P, { THREE }) => {
     for (let i = 0; i < 10; i++) box(R.range(0.6, 1.4), R.range(0.4, 0.8), R.range(0.5, 1), m, R.range(-10, 12), 0, R.range(-7.5, -5.5), R() * 3);
   }
   function firepit(x = 0, z = 0) {
-    const st = mat('rock_grey'), wd = mat('bark_pine', { tint: [0.35, 0.3, 0.28] }), R = Rand(4);
-    for (let i = 0; i < 11; i++) { const a = i / 11 * 6.283; rock(R.range(0.13, 0.18), st, x + Math.cos(a) * 0.68, z + Math.sin(a) * 0.68, 50 + i); }
-    for (let i = 0; i < 5; i++) { const a = i / 5 * 6.283 + 0.3, l = cyl(0.05, 0.065, 0.75, wd, x + Math.cos(a) * 0.2, -0.2, z + Math.sin(a) * 0.2, 10); l.rotation.set(0, -a, 1.05, 'YXZ'); l.position.y = 0.2; }
+    const st = mat('rock_grey', { tint: [0.6, 0.58, 0.55] }), wd = mat('bark_pine', { tint: [0.2, 0.17, 0.15] }), R = Rand(4);
+    for (let i = 0; i < 11; i++) { const a = i / 11 * 6.283; rock(R.range(0.12, 0.16), st, x + Math.cos(a) * 0.68, z + Math.sin(a) * 0.68, 50 + i); }
+    for (let i = 0; i < 5; i++) { const a = i / 5 * 6.283 + 0.3, l = cyl(0.05, 0.065, 0.75, wd, x + Math.cos(a) * 0.2, -0.2, z + Math.sin(a) * 0.2, 10); l.rotation.set(0, -a, 1.15, 'YXZ'); l.position.y = 0.14; }
   }
   function figure(x, z, m) { // a neutral stand-in for scale
     const g = new THREE.Group(); g.position.set(x, 0, z); world.add(g);
@@ -103,8 +107,8 @@ export default async (engine, P, { THREE }) => {
     golden: { preset: 'golden', sun: { dir: [-0.75, 0.28, 0.45], temp: 3600, intensity: 3.5 }, fog: { density: 0.003, falloff: 0.03 }, volumetric: false, gi: false, look: 'filmic' },
     dusk: { preset: 'dusk', sun: { dir: [-0.8, 0.12, -0.4], temp: 2600, intensity: 1.0 }, fog: { density: 0.004, falloff: 0.04 }, gi: false, look: 'filmic' },
     night: { preset: 'night', sun: { dir: [-0.4, 0.6, 0.3], color: [0.6, 0.72, 1], intensity: 0.35 }, fog: { density: 0.004, falloff: 0.03 }, gi: false, look: 'filmic' },
-    overcast: { preset: 'overcast', fog: { density: 0.012, falloff: 0.03 }, gi: false, look: 'cold' },
-    storm: { preset: 'overcast', sun: { intensity: 0.3 }, sky: { type: 'overcast', intensity: 0.25 }, fog: { density: 0.008, falloff: 0.02 }, gi: false, look: 'cold' },
+    overcast: { preset: 'overcast', fog: { density: 0.015, falloff: 0.03 }, gi: false, look: 'cold', exposure: 0.6 },
+    storm: { preset: 'overcast', sun: { intensity: 0.25 }, sky: { type: 'overcast', intensity: 0.3 }, fog: { density: 0.01, falloff: 0.02 }, gi: false, look: 'cold', exposure: -1.3 },
   };
   let envNow = '';
   function env(name, extra = {}) {
@@ -123,10 +127,10 @@ export default async (engine, P, { THREE }) => {
   const yard = (o) => { ground(mat('paving_slabs', o)); hills(); ruins(mat('stone_grey')); };
   const SHOTS = {
     campfire: { len: 3, t: 1.5, setup() { env('dusk'); field(); firepit(); const l = cyl(0.2, 0.22, 2, mat('bark_pine'), -1.9, 0, -0.8); l.rotation.set(0, 0.9, Math.PI / 2, 'YXZ'); l.position.y = 0.2; rock(0.7, mat('rock_grey'), 1.8, -1.6, 9); at(0, 'campfire', { pos: [0, 0.05, 0] }); look([1.3, 1.15, 3.0], [0, 0.65, 0]); } },
-    explosion: { len: 4.5, t: 0.75, setup() { env('day'); field(); ruins(mat('concrete_worn')); at(0.2, 'explosion', { pos: [0, 0, 0], seed: 3 }); look([4, 3.2, 19], [0, 4.2, 0], 50); } },
-    explosion_late: { len: 4.5, t: 2.6, setup() { SHOTS.explosion.setup(); } },
+    explosion: { len: 4.5, t: 0.6, setup() { env('day'); field(); ruins(mat('concrete_worn')); at(0.2, 'explosion', { pos: [0, 0, 0], seed: 3 }); look([4, 3.0, 21], [0, 5.5, 0], 50); } },
+    explosion_late: { len: 4.5, t: 1.6, setup() { SHOTS.explosion.setup(); } },
     smoke_column: { len: 3, t: 1.5, setup() { env('golden'); field(); at(0, 'smoke_column', { pos: [0, 0, 0], height: 22 }); at(0, 'campfire', { pos: [0, 0, 0], scale: 2.2, smoke: false }); look([6, 3, 30], [4, 9, 0], 50); } },
-    blaster_impact: { len: 2.5, t: 0.62, setup() {
+    blaster_impact: { len: 2.5, t: 0.56, setup() {
       env('dusk'); ground(mat('concrete_floor')); hills(); box(8, 4, 0.6, mat('concrete_worn'), 0, 0, -1.3); box(1, 1, 1, mat('metal_painted'), -2.2, 0, 0.2, 0.4);
       const hits = [[0, 1.5], [1.1, 1.1], [-0.9, 1.9], [0.5, 2.2], [-0.3, 0.9]];
       hits.forEach(([x, y], i) => at(0.3 + i * 0.22 + (i > 1 ? 0.3 : 0), 'blaster_bolt', { pos: [3.5, 1.3, 6], to: [x, y, -1], hitNormal: [0, 0, 1], speed: 60, ...(i === 3 ? { color: [0.1, 1, 0.3] } : {}) }));
@@ -141,11 +145,11 @@ export default async (engine, P, { THREE }) => {
       const R = Rand(2); for (let i = 0; i < 6; i++) { const d = new THREE.Vector3(R.range(-0.2, 1), R.range(-0.1, 0.7), R.range(0.5, 1)).normalize(); at(0.6 + i * 0.3, '_hit', { pos: [d.x * 1.6, 1 + d.y * 1.6, d.z * 1.6] }); }
       look([2.2, 1.8, 5], [0, 1.2, 0]); } },
     thrust: { len: 3, t: 1.2, setup() {
-      env('dusk'); ground(mat('concrete_floor')); hills(); ruins(mat('concrete_worn'));
+      env('night'); ground(mat('concrete_floor')); hills(); ruins(mat('concrete_worn'));
       const body = cyl(0.55, 0.6, 3, mat('metal_painted'), -4, 0, 0); body.rotation.z = Math.PI / 2; body.position.y = 1.8;
-      const noz = put(new THREE.CylinderGeometry(0.35, 0.5, 0.7, 32, 1, true), new THREE.MeshStandardMaterial({ color: 0x555555, metalness: 1, roughness: 0.4, side: THREE.DoubleSide }), -2.2, 1.8, 0); noz.rotation.z = Math.PI / 2;
+      const noz = put(new THREE.CylinderGeometry(0.46, 0.3, 0.7, 32, 1, true), new THREE.MeshStandardMaterial({ color: 0x555555, metalness: 1, roughness: 0.4, side: THREE.DoubleSide }), -2.2, 1.8, 0); noz.rotation.z = -Math.PI / 2;
       box(0.3, 1.4, 0.3, dark, -4.5, 0, 0); box(0.3, 1.4, 0.3, dark, -3.2, 0, 0);
-      at(0, 'thrust', { pos: [-2.0, 1.8, 0], dir: [1, 0, 0], radius: 0.42, length: 4.5 }); look([2.5, 2.2, 6.5], [-0.3, 1.7, 0]); } },
+      at(0, 'thrust', { pos: [-2.1, 1.8, 0], dir: [1, 0, 0], radius: 0.42, length: 4.5 }); look([2.5, 2.2, 6.5], [-0.3, 1.7, 0]); } },
     dust_burst: { len: 3, t: 0.9, setup() { env('golden'); field('soil'); at(0.2, 'dust_burst', { pos: [0, 0, 0], scale: 1.3 }); look([2, 1.8, 8], [0, 1.2, 0]); } },
     steam_vent: { len: 3, t: 1.5, setup() { env('day'); ground(mat('concrete_floor')); hills(); box(8, 4, 0.6, mat('concrete_worn'), 0, 0, -2); const p = cyl(0.1, 0.1, 1, steel, -2, 0, -1.3); p.rotation.z = Math.PI / 2; p.position.y = 1.2; at(0, 'steam_vent', { pos: [-1.5, 1.2, -1.3], dir: [1, 0.15, 0.1] }); look([1, 1.8, 5], [0.3, 1.6, -1.3]); } },
     energy_beam: { len: 2.5, t: 1.2, setup() { env('night'); yard(); cyl(0.3, 0.4, 1.3, dark, -3.5, 0, 0); box(0.6, 3, 3, mat('stone_grey'), 3.8, 0, 0); at(0.1, 'energy_beam', { pos: [-3.5, 1.5, 0], to: [3.5, 1.5, 0] }); look([0.5, 2, 8], [0, 1.4, 0]); } },
@@ -153,7 +157,8 @@ export default async (engine, P, { THREE }) => {
     runes: { len: 3, t: 2, setup() { env('night'); yard(); at(0, 'runes', { pos: [0, 0, 0], radius: 2.2 }); look([0, 3.6, 5], [0, 0.3, 0]); } },
     heal: { len: 2.5, t: 1.0, setup() { env('dusk'); yard(); figure(0, 0, clay); at(0.1, 'heal', { pos: [0, 0, 0] }); look([1.5, 1.8, 5], [0, 1.1, 0]); } },
     frost_impact: { len: 2.5, t: 0.55, setup() { env('dusk'); yard(); at(0.2, 'frost_impact', { pos: [0, 0, 0] }); look([2, 2.4, 7], [0, 0.8, 0]); } },
-    telegraph: { len: 2, t: 1.1, setup() { env('day'); yard(); at(0, 'telegraph', { pos: [-2.5, 0, 0], radius: 2.2, dur: 1.8 }); at(0, 'telegraph', { pos: [1.5, 0, -2.5], shape: 'cone', length: 5, angle: 1.1, dir: [0.3, 0, 1], dur: 1.8 }); at(0, 'zone', { pos: [5.5, 0, 1], radius: 1.5 }); at(0, 'telegraph', { pos: [-6, 0, 3.5], shape: 'line', length: 8, width: 1.2, dir: [1, 0, 0], dur: 1.8, style: 'tech' }); look([0.5, 9, 10], [0.5, 0, 0.5]); } },
+    telegraph_snow: { len: 2, t: 1.1, extra: true, setup() { SHOTS.telegraph.setup('snow'); } },
+    telegraph: { len: 2, t: 1.1, setup(g) { env('day'); if (g) { ground(mat(g)); hills(); } else yard(); at(0, 'telegraph', { pos: [-2.5, 0, 0], radius: 2.2, dur: 1.8 }); at(0, 'telegraph', { pos: [1.5, 0, -2.5], shape: 'cone', length: 5, angle: 1.1, dir: [0.3, 0, 1], dur: 1.8 }); at(0, 'zone', { pos: [5.5, 0, 1], radius: 1.5 }); at(0, 'telegraph', { pos: [-6, 0, 3.5], shape: 'line', length: 8, width: 1.2, dir: [1, 0, 0], dur: 1.8, style: 'tech' }); look([0.5, 9, 10], [0.5, 0, 0.5]); } },
     impact: { len: 2, t: 0.5, setup() { env('golden'); yard(); box(6, 3, 0.5, mat('stone_grey'), -1.5, 0, -1); box(2, 2.5, 0.2, mat('metal_painted'), 2.5, 0, -0.8); for (let i = 0; i < 6; i++) at(0.2 + i * 0.25, i % 2 ? 'impact_metal' : 'impact_stone', { pos: i % 2 ? [2.2 + i * 0.1, 1.3 + (i % 3) * 0.2, -0.7] : [-0.8 + i * 0.3, 1.4 - i * 0.1, -0.75], normal: [0, 0, 1] }); look([1.2, 1.6, 4.5], [0.8, 1.3, -1]); } },
     materials: { len: 3, t: 1.5, setup() {
       env('dusk'); yard();
@@ -171,7 +176,7 @@ export default async (engine, P, { THREE }) => {
     for (const o of [...world.children]) { o.removeFromParent(); o.traverse(c => c.geometry?.dispose()); }
     fx.setGround(0);
   }
-  function advance(t) { const n = Math.round(t * 60); for (let i = 0; i < n; i++) { clock += 1 / 60; anim?.(clock); fx.step(1 / 60); } fx.prepare(); }
+  function advance(t) { const n = Math.round(t * 60); for (let i = 0; i < n; i++) { clock += 1 / 60; anim?.(clock); fx.step(1 / 60); } fx.prepare(); fx.frame++; fx.built = fx.frame; }
   async function shot(name, still = true) {
     reset(); clock = 0;
     let s = SHOTS[name];
@@ -182,14 +187,14 @@ export default async (engine, P, { THREE }) => {
       s = { len: 3, t: i.loop ? 1.5 : Math.min(1, i.dur * 0.4), setup() { env('dusk'); yard(); if (i.kind === 'weather') at(0, 'weather:' + name, { blendS: 0 }); else at(0, name, { pos: [0, i.kind === 'beam' ? 1.5 : 0, 0], ...(i.params.includes('to') ? { to: [4, 1.5, 0] } : {}) }); look([d * 0.3, d * 0.35 + 0.5, d], [0, Math.min(i.size, 20) * 0.5, 0]); } };
     }
     cur = s; s.name = name; s.setup();
-    engine.render(0); // let the environment settle before effects sample it
+    fx.prepare(); engine.cut?.(); engine.render(0); engine.render(0); // let the environment settle before effects sample it
     fx.light.scanT = -1e9; fx.light.update(0);
     if (still) advance(P.has('t') ? +P.get('t') : s.t);
   }
   await shot(P.get('shot') || P.get('fx') || 'campfire', engine.fixedStep);
 
   return {
-    fx, shots: Object.keys(SHOTS), len: n => SHOTS[n]?.len ?? 3,
+    fx, shots: Object.keys(SHOTS).filter(n => !SHOTS[n].extra), len: n => SHOTS[n]?.len ?? 3,
     shot: n => shot(n, true), play: n => shot(n, false), advance,
     update(dt) {
       if (engine.fixedStep) return;

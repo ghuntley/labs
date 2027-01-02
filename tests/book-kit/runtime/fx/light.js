@@ -73,14 +73,27 @@ export class Lighting {
       const f = impl.environment?.fog; // height fog of the kit renderer, flattened for the distances effects live at
       if (f?.falloff > 0 && this.fogDensity > 0) { const h = e.camera.position.y - (f.height || env.groundY || 0); this.fogDensity *= Math.exp(Math.min(2, Math.max(-10, -f.falloff * h))); }
     }
-    let ex = o.exposure ?? (typeof impl.exposure === 'number' ? env.exposureSteady ?? impl.exposure : env.exposureSteady ?? env.exposureNow);
-    if (o.exposure == null && e.embedded && impl.mode && !impl.mode.post) ex = e.renderer?.toneMappingExposure ?? 1;
-    if (ex == null) ex = e.embedded ? (e.renderer?.toneMappingExposure ?? 1) : (env.exposure || 1);
+    this.readExposure();
+    this.stepLights(dt);
+    if (rescan || !this.primed) { this.primed = true; this.sampleAt(e.camera.getWorldPosition(_w), this.global); }
+  }
+
+  // Emission follows the exposure in use, so fire reads the same at noon and at midnight.
+  readExposure() {
+    const e = this.engine, env = e.env, o = this.override || {}, impl = this.impl;
+    let ex = o.exposure;
+    if (ex == null) {
+      const live = typeof impl.exposure === 'number' ? impl.exposure : env.exposureNow;
+      if (e.embedded && (!impl.mode || !impl.mode.post)) ex = e.renderer?.toneMappingExposure ?? 1;
+      else if (live > 0 && (typeof impl.exposure === 'number' || env.exposureSteady != null)) {
+        ex = live / 2 ** (this.fx.screenFx?.routed ? this.fx.screenFx.state.exposure || 0 : 0); // our own kick must show
+        if (env.exposureSteady > 0) ex = Math.min(env.exposureSteady * 4, Math.max(env.exposureSteady / 6, ex));
+      } else ex = env.exposure || 1;
+    }
     this.exposure = Math.min(50, Math.max(0.02, ex || 1));
     this.emit = TUNE.emissionGain / this.exposure ** TUNE.exposureFollow;
     this.fireEmit = TUNE.emissionGain * TUNE.fireGain / this.exposure ** TUNE.fireExposureFollow;
-    this.stepLights(dt);
-    if (rescan || !this.primed) { this.primed = true; this.sampleAt(e.camera.getWorldPosition(_w), this.global); }
+    this.lightK = TUNE.lightGain / this.exposure ** TUNE.lightExposureFollow;
   }
 
   // Fills `L` with the light arriving at pos.
@@ -166,7 +179,7 @@ export class Lighting {
     const ranked = live.filter(l => l.score > 0).sort((a, b) => b.score - a.score);
     const keep = new Set(ranked.slice(0, fx.q.lights));
     for (const l of live) if (!keep.has(l)) this.release(l);
-    const gain = TUNE.lightGain;
+    const gain = this.lightK;
     for (const l of keep) {
       const I = l.cur * gain;
       if (!l.handle && !l.slot) {

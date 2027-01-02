@@ -1,6 +1,6 @@
 // Procedural behaviours shared by recipes and exposed as layer types: bolts, beams, projectiles, trails.
 import { RSTYLE } from './batches.js';
-import { sprite, billboard, arr, add, sub, mul, len, norm, cross, mix3, plane } from './draw.js';
+import { sprite, billboard, arr, add, sub, mul, len, norm, mix3, plane } from './draw.js';
 import { Rand, sat, anchor } from './util.js';
 import * as THREE from '../three.js';
 
@@ -28,7 +28,7 @@ export function makeBolt(seed, a, b, { depth = 6, jag = 0.16, branches = 6, reac
   const out = [{ P: main, n, w: 1, t0: 0, t1: 1 }];
   const fork = (src, count, scale, level) => {
     for (let i = 0; i < count; i++) {
-      const k = 1 + R.int(Math.floor(src.n * 0.8)), s = [src.P[k * 3], src.P[k * 3 + 1], src.P[k * 3 + 2]];
+      const k = Math.floor(src.n * 0.12) + 1 + R.int(Math.floor(src.n * 0.7)), s = [src.P[k * 3], src.P[k * 3 + 1], src.P[k * 3 + 2]];
       const dir = R.cone(d[0], d[1], d[2], 0.9), l = L * reach * scale * R.range(0.4, 1.2) * (1.1 - k / src.n);
       const P = boltPath(R, s, add(s, dir, l), Math.max(3, depth - 2 - level), jag * 1.3), t0 = src.t0 + (src.t1 - src.t0) * k / (src.n - 1);
       const st = { P, n: P.length / 3, w: src.w * R.range(0.35, 0.6), t0, t1: Math.min(1.2, t0 + l / L) };
@@ -40,13 +40,13 @@ export function makeBolt(seed, a, b, { depth = 6, jag = 0.16, branches = 6, reac
   return out;
 }
 
-export function drawBolt(fx, strands, { width, color, gain = 3, alpha = 1, grow = 1.3, fork = 1, taper = 0.3 }) {
+export function drawBolt(fx, strands, { width, color, gain = 3, alpha = 1, grow = 1.3, fork = 1, taper = 0.3, fadeTop = false }) {
   for (let s = 0; s < strands.length; s++) {
     const st = strands[s]; if (grow < st.t0) continue;
     const n = grow >= st.t1 ? st.n : Math.max(2, Math.ceil(st.n * (grow - st.t0) / (st.t1 - st.t0)));
     const w = width * st.w, a = alpha * (s ? fork * (0.5 + st.w) : 1);
     if (a <= 0.01) continue;
-    fx.ribbons.strip(st.P, n, { width: (i, t) => w * (1 - (s ? 0.8 : taper) * t), alpha: (i, t) => a * (s ? 1 - t * 0.7 : 1), color, gain, style: RSTYLE.bolt, minPx: 6 });
+    fx.ribbons.strip(st.P, n, { width: (i, t) => w * (1 - (s ? 0.8 : taper) * t), alpha: (i, t) => a * (s ? 1 - t * 0.7 : fadeTop ? Math.min(1, t * 6) : 1), color, gain, style: RSTYLE.bolt, minPx: 6 });
   }
 }
 
@@ -139,3 +139,59 @@ export function trailSmooth(T, off, sub = 3) {
   return { P, ts, n: m };
 }
 export const pointOf = a => { const f = anchor(a), v = new THREE.Vector3(); return () => arr(f(v)); };
+
+// ------------------------------------------------------------------ streaking debris trails
+// Ballistic fragments that leave a continuous smoke or light ribbon. Cheaper and cleaner than
+// emitting puffs along the path.
+// o: { count, from, speed:[a,b], spread, up, life:[a,b], width, grow, linger, color, glow, drag, gravity }
+export function streaks(e, o) {
+  const R = e.rand, S = e.scale, n = Math.max(1, Math.round((o.count ?? 8) * Math.min(1, e.fx.q.density + 0.25)));
+  const list = (e.state.streaks ||= []);
+  const d0 = o.dir || arr(e.dir);
+  for (let i = 0; i < n; i++) {
+    const d = R.cone(d0[0], d0[1], d0[2], o.spread ?? 1.2), sp = R.val(o.speed, 15) * S;
+    list.push({ o, p: o.from.slice(), v: mul(d, sp), wob: mul(R.dir(), sp * (o.wobble ?? 0.5)), life: R.val(o.life, 1), age: -(o.delay || 0) - R() * (o.stagger || 0), pts: [], acc: 1, seed: R() * 10, w: (o.width ?? 0.2) * S * R.range(0.7, 1.3), dead: false });
+  }
+}
+export function streaksStep(e, dt) {
+  const list = e.state.streaks; if (!list) return;
+  for (const s of list) {
+    const o = s.o; s.age += dt; if (s.age < 0) continue;
+    const linger = o.linger ?? 1.5;
+    while (s.pts.length && e.age - s.pts[0][3] > linger) s.pts.shift();
+    if (s.dead) continue;
+    const k = Math.exp(-(o.drag ?? 0.6) * dt);
+    const wb = Math.sin(s.age * 5 + s.seed) * dt;
+    s.v = [s.v[0] * k + s.wob[0] * wb, s.v[1] * k - (o.gravity ?? 9.8) * dt + s.wob[1] * wb, s.v[2] * k + s.wob[2] * wb];
+    s.p = add(s.p, s.v, dt); s.acc += dt; s.dist = (s.dist || 0) + len(s.v) * dt;
+    const g = e.fx.groundFn(s.p[0], s.p[2]);
+    if (s.p[1] < g) { s.p[1] = g; s.dead = true; }
+    if (s.age > s.life) s.dead = true;
+    if (s.acc > 0.05 || s.dead) { s.acc = 0; s.pts.push([...s.p, e.age, s.dist, (s.i = (s.i || 0) + 1)]); }
+  }
+}
+export function streaksDraw(e, fx) {
+  const list = e.state.streaks; if (!list) return;
+  const L = e.light, w = fx.windV;
+  const amb = [0, 1, 2].map(c => (Math.max(0, L.sh[c] + L.sh[6 + c] * 0.3) + L.key[c] * 0.5) / Math.PI);
+  for (const s of list) {
+    const o = s.o, n = s.pts.length + (s.dead || s.age < 0 ? 0 : 1); if (n < 2) continue;
+    const linger = o.linger ?? 1.5, P = new Float32Array(n * 3), U = new Float32Array(n);
+    for (let i = 0; i < n; i++) {
+      const q = i < s.pts.length ? s.pts[i] : [...s.p, e.age], t = e.age - q[3]; U[i] = sat(t / linger);
+      const dr = o.glowOnly ? 0 : t * 0.8;
+      P[i * 3] = q[0] + w.x * dr; P[i * 3 + 1] = q[1] + (o.glowOnly ? 0 : t * 0.3); P[i * 3 + 2] = q[2] + w.z * dr;
+    }
+    const grow = o.grow ?? 3, al = (o.opacity ?? 0.6) * e.opacity, taper = i => Math.min(1, 0.35 + (n - 1 - i) * 0.25 + (s.dead ? 1 : 0));
+    if (!o.glowOnly) {
+      const c = o.color || [0.15, 0.14, 0.13];
+      fx.trails.strip(P, n, { width: i => s.w * (1 + grow * Math.sqrt(U[i])) * taper(i) * (0.85 + 0.3 * Math.sin((s.pts[i]?.[5] ?? 0) * 1.3 + s.seed)), alpha: i => al * (1 - U[i]) ** 1.5, color: [c[0] * amb[0], c[1] * amb[1], c[2] * amb[2]], style: RSTYLE.smoke, add: 1, seed: s.seed, u0: s.pts[0][4] * 0.25 / Math.max(s.w, 0.02), uScale: 0.25 / Math.max(s.w, 0.02) });
+    }
+    if (o.glow) {
+      const gl = o.glowLife ?? 0.25, f = i => 1 - sat(U[i] * linger / gl), heat = s.dead ? 0 : 1 - 0.6 * sat(s.age / s.life);
+      fx.ribbons.strip(P, n, { width: i => s.w * 0.45 * f(i), alpha: i => f(i) * heat, color: o.glow, gain: (o.gain ?? 4) * e.intensity, style: RSTYLE.glow, minPx: 1.5 });
+      if (!s.dead) sprite(fx, 'glow', s.p, s.w * 1.1, o.glow, heat, { gain: (o.gain ?? 4) * e.intensity, hot: 0.6 });
+    }
+  }
+}
+export const streaksBusy = e => !!e.state.streaks?.some(s => !s.dead || s.pts.length > 1);

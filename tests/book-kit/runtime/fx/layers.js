@@ -2,7 +2,7 @@
 import { SHAPES } from './batches.js';
 import { card, billboard, axial, distort, arr, add, mul } from './draw.js';
 import { RSTYLE } from './batches.js';
-import { makeBolt, drawBolt, beamEnds, trailStep, trailSmooth } from './behave.js';
+import { makeBolt, drawBolt, beamEnds, trailStep, trailSmooth, streaks, streaksStep, streaksDraw } from './behave.js';
 import { easeOut, sat } from './util.js';
 import { TUNE } from './tuning.js';
 
@@ -102,6 +102,11 @@ export const LAYERS = {
 
 // ------------------------------------------------------------------ data-driven forms of the behaviours
 Object.assign(LAYERS, {
+  // { type:'streaks', count, speed, spread, life, width, grow, linger, color, glow }
+  streaks(fx, e, L, s) {
+    if (!e.state.streaks) { (e.ups ||= []).push(d => streaksStep(e, d)); drawer(e, () => streaksDraw(e, fx)); }
+    streaks(e, { ...L, count: (L.count ?? 8) * (s.k ?? 1), from: where(e, L, s), glow: L.glow && e.tinted && e.color && L.tint !== false ? e.color : L.glow });
+  },
   // { type:'bolt', from, to, width, life, color, gain, jag, branches, flicker }
   bolt(fx, e, L) {
     const t0 = e.age, life = L.life ? L.life * e.stretchT : e.loop ? Infinity : 0.4, seed = e.rand.int(1e6); let cache = null, key = -1;

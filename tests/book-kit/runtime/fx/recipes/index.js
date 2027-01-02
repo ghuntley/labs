@@ -12,7 +12,7 @@ export const RECIPES = { ...fire, ...combat, ...magic, ...space, ...weather, ...
 export const BOOKS = {
   fire_loop: 'fire', fire_small: 'fire', fireball: 'fire', wisp: 'fire',
   explosion: 'blast', explosion_air: 'blast',
-  smoke_puff: 'lit', smoke_wisp: 'lit', dust_burst: 'lit', dust_kick: 'lit', steam_loop: 'lit',
+  smoke_puff: 'lit', smoke_billow: 'lit', smoke_wisp: 'lit', dust_burst: 'lit', dust_kick: 'lit', steam_loop: 'lit',
 };
 
 export function booksOf(r) {

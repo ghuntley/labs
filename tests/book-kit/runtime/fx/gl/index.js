@@ -45,11 +45,11 @@ export function create(fx) {
   Object.assign(root.userData, { noShadow: true, kit: { noShadow: true, noGI: true, noProbe: true, dynamic: true } });
 
   const sprites = new SpriteBatch(U, fx.parts, fx.q);
-  const ribbons = new RibbonBatch(U, fx.ribbons), marks = new MarkBatch(U, fx.marks), debris = new DebrisBatch(fx, root);
+  const ribbons = new RibbonBatch(U, fx.ribbons), trails = new RibbonBatch(U, fx.trails, 19), marks = new MarkBatch(U, fx.marks), debris = new DebrisBatch(fx, root);
   const decals = new QuadBatch(U, fx.decals, { order: 11, kind: 'decal', detail: fx.q.detail });
   const distort = new QuadBatch(U, fx.distorts, { order: 12, kind: 'distort' });
   const quads = new QuadBatch(U, fx.quads, { order: 22, kind: 'fx', detail: fx.q.detail });
-  const batches = [marks, decals, distort, sprites, quads, ribbons];
+  const batches = [marks, decals, distort, trails, sprites, quads, ribbons];
   let grabbed = -1, tried = false, texBytes = 0, coreBytes = 0, atlas = [], core = [];
   const fields = new Set(), shells = new Set(), geos = {};
 
@@ -94,7 +94,7 @@ export function create(fx) {
     sync() {
       const L = fx.light;
       U.uTime.value = fx.time; U.uEmit.value = L.emit; U.uFog.value.set(L.fog[0], L.fog[1], L.fog[2], L.fogDensity);
-      sprites.flush(fx.parts.n); ribbons.flush(); marks.flush(); debris.flush(); decals.flush(); quads.flush(); distort.flush();
+      sprites.flush(fx.parts.n); ribbons.flush(); trails.flush(); marks.flush(); debris.flush(); decals.flush(); quads.flush(); distort.flush();
       for (const f of fields) f.sync(fx);
       for (const s of shells) { const m = s.impl.mesh; m.position.copy(s.pos); m.scale.copy(s.scale); m.quaternion.copy(s.quat); m.visible = !s.hidden; }
       const sc = fx.screenFx, st = sc.state;
@@ -141,7 +141,7 @@ export function create(fx) {
     stats() {
       let calls = debris.calls, tris = debris.tris + fx.parts.n * 2;
       if (fx.parts.n) calls++;
-      for (const b of [marks, decals, distort, quads, ribbons, ...fields]) if (b.mesh.visible) { calls++; tris += b.tris; }
+      for (const b of [marks, decals, distort, trails, quads, ribbons, ...fields]) if (b.mesh.visible) { calls++; tris += b.tris; }
       for (const s of shells) { calls++; const g = s.impl.mesh.geometry; tris += (g.index ? g.index.count : g.attributes.position.count) / 3; }
       return { calls, tris: Math.round(tris), texMB: +((texBytes + coreBytes) / 1048576).toFixed(1), soft: grab.hasDepth };
     },

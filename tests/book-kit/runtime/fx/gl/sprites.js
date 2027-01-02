@@ -16,7 +16,8 @@ vec3 unpackDir(float p) {
   if (n.z < 0.0) n.xy = (1.0 - abs(n.yx)) * vec2(n.x >= 0.0 ? 1.0 : -1.0, n.y >= 0.0 ? 1.0 : -1.0);
   return n;
 }
-#define AX(comp, sgn) (i7.rgb * (w.comp * step(0.0, sgn k.comp)) + i9.rgb * (w2.comp * step(0.0, sgn l2.comp)) + amb * (1.0 + 0.6 * sgn up.comp))
+// ambient leans on the sky-facing maps and the one facing the viewer, which keeps the billows readable
+#define AX(comp, sgn, face) (i7.rgb * (w.comp * step(0.0, sgn k.comp)) + i9.rgb * (w2.comp * step(0.0, sgn l2.comp)) + amb * (0.16 + 0.75 * max(sgn up.comp, 0.0) + face))
 void main() {
   vec2 c = position.xy * 0.5 + 0.5; c.y = 1.0 - c.y;
   vec3 wp = i0.xyz + i1.xyz * position.x + i2.xyz * position.y;
@@ -30,8 +31,8 @@ void main() {
   vec3 k = i6.xyz, w = k * k, l2 = unpackDir(i9.w), w2 = l2 * l2;
   vec3 up = layout_ > 2.5 ? vec3(0.0, 1.0, 0.0) : unpackDir(i11.w);
   // ambient: sky-weighted share per axis, summing to about one
-  vec3 amb = i8.rgb * 0.36;
-  vR = AX(x, +); vL = AX(x, -); vT = AX(y, +); vB = AX(y, -); vF = AX(z, +); vK = AX(z, -);
+  vec3 amb = i8.rgb;
+  vR = AX(x, +, 0.0); vL = AX(x, -, 0.0); vT = AX(y, +, 0.0); vB = AX(y, -, 0.0); vF = AX(z, +, 0.45); vK = AX(z, -, 0.0);
   if (layout_ > 2.5) { vR = i7.rgb * 0.6 + i9.rgb * 0.6 + i8.rgb; vL = vec3(i11.x, i11.w, 0.0); }
   vCover = i11.y;
 }`;
@@ -99,11 +100,12 @@ void main() {
   #if BLEND > 0
   if (t > 0.01) Bm = mix(Bm, textureGrad(uB, ub, gx, gy), t);
   #endif
-  vec3 L = vR * Bm.r + vL * Bm.g + vB * Bm.b + vK * Bm.a + vT * A.b + vF * A.a;
+  Bm = Bm * (0.55 + 0.75 * Bm); vec2 tf = A.ba * (0.55 + 0.75 * A.ba); // deepen the creases
+  vec3 L = vR * Bm.r + vL * Bm.g + vB * Bm.b + vK * Bm.a + vT * tf.x + vF * tf.y;
   vec3 body = mix((rp > 6.5 ? vec3(0.12) : vCol.rgb) * L, vFog.rgb, fogK);
   if (lay < 0.5 && vP.y > 0.0) { // light from inside the cloud
-    float fold = clamp(1.2 - (A.b + A.a + Bm.a) * 0.6, 0.2, 1.2);
-    glow = (rp > 6.5 ? vCol.rgb : ramp(0.25 + 0.4 * vP.y * fold, rp)) * vP.y * vM.w * a * fold * fogG;
+    float fold = clamp((Bm.b * 1.6 + (0.5 - A.b)) * 1.4, 0.0, 1.5); fold *= fold;
+    glow = (rp > 6.5 ? vCol.rgb : ramp(0.2 + 0.35 * vP.y * fold, rp)) * vP.y * vM.w * a * fold * 1.5 * fogG;
     if (rp > 6.5) body = vCol.rgb * L * 0.5;
   }
   float alpha = a + (1.0 - a) * cover * k;

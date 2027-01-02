@@ -286,7 +286,7 @@ def marks():
     out.append((a, heat, n2))
     # 1 blaster scorch
     a = np.clip(sstep(0.5, 0.2, MR + (n1 - .5) * .4) + sstep(0.95, 0.3, MR + (st - .5) * .9) * 0.6, 0, 1)
-    out.append((a, sstep(0.4, 0.05, MR + (n2 - .5) * .3), n2))
+    out.append((a, sstep(0.35, 0.0, MR + (n2 - .5) * .3) * (0.45 + 0.55 * (1 - sstep(0, 0.2, ce))) + sstep(0.15, 0, MR) * 0.4, n2))
     # 2 stone hole
     hole = sstep(0.2, 0.13, MR + (n2 - .5) * .15); rim = sstep(0.55, 0.3, MR + (n1 - .5) * .6)
     out.append((np.clip(hole + rim * .55 + cracks(1, 6, .9, 5) * .8, 0, 1), hole * 0, 0.6 * (1 - hole) + 0.3 * n2))

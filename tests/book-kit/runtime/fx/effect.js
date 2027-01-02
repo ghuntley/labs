@@ -4,7 +4,6 @@ import { TUNE } from './tuning.js';
 import { FACE, COLLIDE, TINT_RAMP } from './particles.js';
 import { MODE } from './atlas.js';
 import { RAMP_NAMES } from './ramp.js';
-import { SHAPES } from './batches.js';
 import { makeLight } from './light.js';
 import { Rand, vec, rgb, anchor, flicker, sat, noise1 } from './util.js';
 
@@ -203,6 +202,7 @@ export class Effect {
   get finished() {
     if (!this.started) return false;
     if (this.recipe.busy?.(this)) return false;
+    if (this.state.streaks && !this.stopping && this.state.streaks.some(s => !s.dead || s.pts.length > 1)) return false;
     if (this.loop || this.recipe.hold) return this.stopping && this.fade <= 0 && this.parts - this.held.length <= 0;
     if (this.stopping) return this.fade <= 0;
     return this.age >= this.dur && (this.parts <= 0 || this.age > this.dur + 20);
@@ -248,7 +248,7 @@ export class Effect {
   tint(p, L) {
     const mode = p.book.mode;
     let c = L.color;
-    const useTint = this.tinted && this.color && L.tint !== false;
+    const useTint = (this.tinted || L.tint === true) && this.color && L.tint !== false;
     if (mode === MODE.fire || mode === MODE.blast) {
       p.ramp = useTint ? TINT_RAMP : Math.max(0, RAMP_NAMES.indexOf(L.ramp || 'fire'));
       if (useTint) c = this.color;
@@ -313,10 +313,10 @@ export class Effect {
     p.grow = L.grow ?? (vol ? 2 : 0); p.aspect = R.val(L.aspect, 1);
     p.a = R.val(L.opacity, 1); p.fin = L.fadeIn ?? (vol ? 0.1 : 0.05); p.fout = L.fadeOut ?? 0.5;
     p.drag = L.drag ?? 0; p.grav = (L.gravity ?? 0) * (L.gravity > 5 ? 1 : S); p.wind = L.wind ?? 0; p.turb = (L.turb ?? 0) * S; p.turbF = (L.turbF ?? 1) / Math.max(S, 0.1);
-    p.seed = R() * 100;
+    p.seed = R() * 100; if (L.coherent) p.coh = 1 + (this.seed % 50);
     p.face = FACE[L.face || (L.stretch ? 'stretch' : book.anchor ? 'upright' : 'camera')];
     if (p.face === FACE.upright || p.face === FACE.axis) { p.rot = R.val(L.rot, 0); p.spin = 0; }
-    else { p.rot = L.rot != null ? R.val(L.rot) : R() * 6.2832; p.spin = R.val(L.spin, vol ? [-0.4, 0.4] : 0); }
+    else { p.rot = L.rot != null ? R.val(L.rot) : R() * 6.2832; p.spin = R.val(L.spin ?? (vol ? [-0.4, 0.4] : 0)); }
     p.flip = L.flip === false || !vol ? 1 : R() < 0.5 ? -1 : 1;
     p.stretch = L.stretch || 0; p.len = (L.len || 0) * S;
     if (p.face === FACE.flat || p.face === FACE.axis || L.orbit) { const a = L.flatUp ? UP : this.dir; p.ax = a.x; p.ay = a.y; p.az = a.z; }
@@ -338,6 +338,12 @@ export class Effect {
     p.orbit = R.val(L.orbit, 0); p.pull = (L.pull || 0) * S; p.local = L.local || 0;
     if (L.sub) p.sub = L.sub;
     if (L.hold) { p.hold = true; p.life = 1e9; p.fin = p.fout = 0; p.ox = x; p.oy = y; p.oz = z; p.base = p.s0 / S; p.baseA = p.a; this.held.push(p); }
+    if (L.shadow) { // `shadow` is the radius of the body this particle belongs to
+      const kd = this.light.keyDir, o = L.shadowAt || [0, 0, 0], rr = L.shadow;
+      this.vecTo(x - o[0], L.shadowAxis ? 0 : y - o[1], z - o[2], _p);
+      const d = (_p[0] * kd[0] + _p[1] * kd[1] + _p[2] * kd[2]) / rr;
+      p.shade = Math.min(1.25, Math.max(0.25, 0.75 + d * 0.6));
+    }
     L.init?.(p, this, i, n);
     return p;
   }

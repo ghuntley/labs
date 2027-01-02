@@ -104,7 +104,7 @@ export class Debris {
       if (d.age < 0) continue;
       let O = this.out[d.shape];
       if (!O || O.cap < this.max) O = this.out[d.shape] = { cap: this.max, n: 0, m: new Float32Array(this.max * 16), c: new Float32Array(this.max * 3), e: new Float32Array(this.max * 3) };
-      const s = sat((d.life - d.age) / TUNE.debrisFadeS), i = O.n++;
+      const s = sat((d.life - d.age) / TUNE.debrisFadeS) * (d.grow ? 1 - (1 - sat(d.age / d.grow)) ** 3 : 1), i = O.n++;
       const cx = Math.cos(d.rx), sx = Math.sin(d.rx), cy = Math.cos(d.ry), sy = Math.sin(d.ry), cz = Math.cos(d.rz), sz = Math.sin(d.rz);
       const X = d.sx * s, Y = d.sy * s, Z = d.sz * s, m = O.m, o = i * 16;
       m[o] = cy * cz * X; m[o + 1] = (sx * sy * cz + cx * sz) * X; m[o + 2] = (-cx * sy * cz + sx * sz) * X; m[o + 3] = 0;
@@ -135,7 +135,7 @@ export const MARKS = {
   footprint: { tile: 6, color: [0.08, 0.06, 0.045], a: 0.5, size: 0.3 },
   footprint_snow: { tile: 6, color: [0.45, 0.5, 0.6], a: 0.6, size: 0.3 },
   blood: { tile: 7, color: [0.12, 0.008, 0.006], a: 0.8, size: 0.5 },
-  frost: { tile: 8, color: [0.7, 0.8, 0.9], a: 0.7, size: 2, grid: 4 },
+  frost: { tile: 8, color: [0.6, 0.72, 0.85], a: 0.75, size: 2, grid: 4 },
   wet: { tile: 9, color: [0.02, 0.02, 0.02], a: 0.4, size: 1 },
   soot: { tile: 10, color: [0.03, 0.03, 0.03], a: 0.6, size: 1.5, grid: 3 },
 };

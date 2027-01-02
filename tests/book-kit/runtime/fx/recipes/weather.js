@@ -7,7 +7,7 @@ const R = {};
 // Light arriving on small airborne particles, as outgoing radiance per unit albedo.
 function ambient(fx, out, k = 1) {
   const L = fx.light.global, sh = L.sh;
-  for (let c = 0; c < 3; c++) out[c] = (Math.max(0, sh[c] + sh[6 + c] * 0.5) + L.key[c] * 0.45 + L.col2[c] * 0.4) / Math.PI * k;
+  for (let c = 0; c < 3; c++) out[c] = (Math.max(0, sh[c] + sh[6 + c] * 0.8) + L.key[c] * 0.5) / Math.PI * k;
   return out;
 }
 
@@ -52,14 +52,14 @@ function weather({ channels = {}, fields, gust = 0, extra, books = [] }) {
 }
 
 const rain = (o = {}) => [
-  { kind: 'rain', share: 0.55, box: [22, 14, 22], size: 0.006, len: 0.022, fall: 9, wind: 1, opacity: 0.32, color: [0.8, 0.85, 0.95], bright: 1.6, catch: 1.5, ...o },
-  { kind: 'rain', share: 0.3, box: [50, 26, 50], size: 0.014, len: 0.03, fall: 9, wind: 1, opacity: 0.22, color: [0.8, 0.85, 0.95], bright: 1.5, min: 1, ...(o.far || {}) },
-  { kind: 'splash', splash: true, share: 0.06, box: [16, 1, 16], size: 0.07, swayHz: 3.5, opacity: 0.5, color: [0.85, 0.9, 1], bright: 1.6, min: 1 },
-  { kind: 'ripple', splash: true, share: 0.05, box: [16, 1, 16], size: 0.16, swayHz: 1.8, opacity: 0.35, color: [0.85, 0.9, 1], bright: 1.8, min: 1 },
+  { kind: 'rain', share: 0.5, box: [14, 10, 14], size: 0.005, len: 0.028, fall: 9, wind: 1, opacity: 0.4, color: [0.85, 0.9, 1], bright: 2.2, catch: 3, ...o },
+  { kind: 'rain', share: 0.4, box: [36, 20, 36], size: 0.012, len: 0.035, fall: 9, wind: 1, opacity: 0.3, color: [0.85, 0.9, 1], bright: 2.1, min: 1, ...(o.far || {}) },
+  { kind: 'splash', splash: true, share: 0.1, box: [14, 1, 14], size: 0.06, swayHz: 4, opacity: 0.55, color: [0.9, 0.93, 1], bright: 2.6, catch: 2, min: 1 },
+  { kind: 'ripple', splash: true, share: 0.06, box: [14, 1, 14], size: 0.16, swayHz: 1.8, opacity: 0.35, color: [0.9, 0.93, 1], bright: 2.6, catch: 2, min: 1 },
 ];
 R.rain = weather({ channels: { rain: 1 }, fields: rain(), gust: 0.3 });
 R.drizzle = weather({ channels: { rain: 0.3 }, fields: rain({ share: 0.3, size: 0.004, len: 0.015, fall: 5, opacity: 0.25 }) });
-R.storm = weather({ channels: { rain: 1 }, gust: 0.6, fields: rain({ share: 0.8, fall: 11, wind: 1.5, drift: [4, 0, 1], len: 0.028, opacity: 0.38, far: { share: 0.4, fall: 11, wind: 1.5, drift: [4, 0, 1] } }),
+R.storm = weather({ channels: { rain: 1 }, gust: 0.6, fields: rain({ share: 0.8, fall: 11, wind: 1.5, drift: [4, 0, 1], len: 0.032, opacity: 0.45, far: { share: 0.4, fall: 11, wind: 1.5, drift: [4, 0, 1] } }),
   extra(e, dt, k) {
     if (e.o.lightning === false || k < 0.4) return;
     if ((e.state.next -= dt) > 0) return;
@@ -69,8 +69,8 @@ R.storm = weather({ channels: { rain: 1 }, gust: 0.6, fields: rain({ share: 0.8,
   } });
 
 const snow = (o = {}) => [
-  { kind: 'snow', share: 0.5, box: [16, 10, 16], size: 0.016, sizeVar: 0.6, fall: 1.1, wind: 0.8, sway: 0.35, swayHz: 1.2, opacity: 0.9, color: [0.95, 0.97, 1], bright: 1.3, ...o },
-  { kind: 'snow', share: 0.4, box: [40, 20, 40], size: 0.035, sizeVar: 0.5, fall: 1.2, wind: 0.8, sway: 0.5, swayHz: 1, opacity: 0.8, color: [0.95, 0.97, 1], bright: 1.3, min: 1, ...o, ...(o.share ? { share: o.share * 0.7 } : {}) },
+  { kind: 'snow', share: 0.55, box: [12, 8, 12], size: 0.017, sizeVar: 0.7, fall: 1.1, wind: 0.8, sway: 0.35, swayHz: 1.2, opacity: 0.95, color: [0.95, 0.97, 1], bright: 1.7, ...o },
+  { kind: 'snow', share: 0.45, box: [32, 16, 32], size: 0.045, sizeVar: 0.5, fall: 1.2, wind: 0.8, sway: 0.5, swayHz: 1, opacity: 0.85, color: [0.95, 0.97, 1], bright: 1.7, min: 1, ...o, ...(o.share ? { share: o.share * 0.7 } : {}) },
 ];
 R.snow = weather({ channels: { snow: 1 }, fields: snow(), gust: 0.4 });
 R.blizzard = weather({ channels: { snow: 1, fog: 0.5 }, gust: 0.5, fields: snow({ fall: 2.5, wind: 2, drift: [9, 0, 3], len: 0.02, share: 0.6, opacity: 0.8 }) });

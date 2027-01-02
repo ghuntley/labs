@@ -13,7 +13,7 @@ const settle = +opt('settle', mode === 'video' ? 0 : 4);
 const save = (f, d) => fs.writeFileSync(f, Buffer.from(d.split(',')[1], 'base64'));
 const server = await serve();
 const start = async () => { const browser = await launch(); const s = await open({ scene: 'fx.js', tier, size, query, server, browser }); s.done = async () => { await s.close(); await browser.close(); }; return s; };
-const grab = (s, n) => s.eval(n => (n ? KIT.capture('image/jpeg', { settle: n }) : (KIT.engine.render(0), KIT.engine.renderer.domElement.toDataURL('image/jpeg', 0.93))), n);
+const grab = (s, n) => s.eval(n => { KIT.engine.render(1e-6); return n ? KIT.capture('image/jpeg', { settle: n }) : KIT.engine.renderer.domElement.toDataURL('image/jpeg', 0.93); }, n);
 
 let code = 0;
 const first = await start();
@@ -47,7 +47,7 @@ try {
         const [n, i] = j; await s.eval(n => { KIT.demo.play(n); KIT.engine.cut?.(); }, n);
         const len = Math.min(max, await s.eval(n => KIT.demo.len(n), n)), N = Math.round(len * fps);
         await grab(s, 2);
-        for (let f = 0; f < N; f++) { await s.eval(d => { KIT.demo.advance(d); KIT.engine.update(0); }, 1 / fps); save(path.join(dir, `${String(i).padStart(3, '0')}_${String(f).padStart(4, '0')}.jpg`), await grab(s, settle)); }
+        for (let f = 0; f < N; f++) { await s.eval(d => { KIT.demo.advance(d); }, 1 / fps); save(path.join(dir, `${String(i).padStart(3, '0')}_${String(f).padStart(4, '0')}.jpg`), await grab(s, settle)); }
         console.log(n, N, 'frames');
       }
       if (s.errors.length) code = 1; await s.done();

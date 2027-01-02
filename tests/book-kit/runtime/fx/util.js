@@ -57,7 +57,7 @@ export function Rand(seed) {
   r.sym = (a = 1) => (r() * 2 - 1) * a;
   r.int = n => Math.min(n - 1, (r() * n) | 0);
   r.pick = a => a[Math.min(a.length - 1, (r() * a.length) | 0)];
-  r.val = (v, d = 0) => (v == null ? d : typeof v === 'number' ? v : v[0] + (v[1] - v[0]) * r());
+  r.val = (v, d = 0) => { if (v == null) v = d; return typeof v === 'number' ? v : v[0] + (v[1] - v[0]) * r(); };
   r.count = n => { const f = Math.floor(n); return f + (r() < n - f ? 1 : 0); };
   r.dir = (o = [0, 0, 0]) => { const z = r() * 2 - 1, a = r() * 6.2831853, s = Math.sqrt(1 - z * z); o[0] = s * Math.cos(a); o[1] = z; o[2] = s * Math.sin(a); return o; };
   // Direction inside a cone of half angle `ang` around unit axis (x,y,z).

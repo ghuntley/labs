@@ -22,6 +22,8 @@ varying vec2 vQ; varying vec4 vCol; varying vec4 vP; varying vec4 vA; varying ve
 #define TAU 6.2831853
 vec4 nz(vec2 p) { return texture2D(uNoise, p); }
 vec4 nz2(vec2 p) { return texture2D(uNoise2, p); }
+vec4 nzL(vec2 p) { return textureLod(uNoise, p, 1.0); }
+vec4 nz2L(vec2 p) { return textureLod(uNoise2, p, 1.0); }
 mat2 rot(float a) { float c = cos(a), s = sin(a); return mat2(c, s, -s, c); }
 float line(float d, float w) { float aa = max(fwidth(d), 1e-4); return 1.0 - smoothstep(w - aa, w + aa, abs(d)); }
 float band(float d, float w) { float x = d / w; return exp(-x * x); }
@@ -31,11 +33,11 @@ const FS = /* glsl */`
 ${VARY}
 ${SCENE_GLSL}
 ${OUT_GLSL}
-vec3 hot(vec3 c, float e) { // energy that whitens as it grows
+vec3 hot(vec3 c, float e) { // energy that keeps its hue and only whitens at the very core
   float pk = max(c.r, max(c.g, c.b));
-  return c * e + mix(c, vec3(pk), 0.8) * max(e - 0.8, 0.0) * 1.2;
+  vec3 n = c / max(pk, 1e-4);
+  return c * e + mix(n * n, vec3(1.0), 0.55) * pk * pow(max(e - 1.2, 0.0), 1.5) * 0.5;
 }
-
 // portal. p0 time, p1 openness. A: seed, aspect, depth, swirl. B: second colour, cover.
 vec4 portal(vec2 q, out vec3 body, out vec3 glow) {
   float t = vP.y, open = vP.z, seed = vA.x;
@@ -45,77 +47,83 @@ vec4 portal(vec2 q, out vec3 body, out vec3 glow) {
   float R0 = max(open, 0.02);
   vec2 dir = p / max(r, 1e-4);
   // ragged rim
-  float n1 = nz(dir * 0.35 + vec2(t * 0.07, seed)).r, n2 = nz(dir * 0.9 + vec2(-t * 0.2, seed + 0.3)).g;
-  float rr = r / R0 + (n1 - 0.5) * 0.16 + (n2 - 0.5) * 0.05;
-  float inside = smoothstep(1.02, 0.96, rr);
+  float n1 = nz(dir * 0.35 + vec2(t * 0.07, seed)).r, n2 = nz(dir * 1.1 + vec2(-t * 0.25, seed + 0.3)).g;
+  float rr = r / R0 + (n1 - 0.5) * 0.12 + (n2 - 0.5) * 0.06;
+  float inside = smoothstep(1.01, 0.97, rr);
   // tunnel behind the surface
   vec3 V = normalize(vView + vec3(0.0, 0.0, 1e-4)); vec2 par = V.xy / max(abs(V.z), 0.35);
   par.y *= vA.y;
   vec3 inner = vec3(0.0);
-  #if DETAIL > 0
-  const int N = DETAIL > 2 ? 6 : 3;
+  #if DETAIL > 2
+  const int N = 6;
+  #elif DETAIL > 0
+  const int N = 4;
   #else
   const int N = 2;
   #endif
-  for (int i = 0; i < N; i++) {
+  if (inside > 0.0) for (int i = 0; i < N; i++) {
     float z = float(i) / float(N);
-    vec2 s = p / R0 - par * z * vA.z * 0.6;
-    float sr = length(s);
-    vec2 w = rot(t * (0.5 + z * 0.6) * vA.w + sr * 2.2 - z * 1.5) * s;
-    float f = nz(w * (0.45 + z * 0.3) + seed + z * 3.1).r;
-    float fil = nz2(w * 0.6 + z * 1.7 + seed).r;
-    float wall = smoothstep(0.15 + z * -0.1, 1.0 - z * 0.55, sr);
-    vec3 col = mix(c1, c2, z);
-    inner += col * (wall * smoothstep(0.35, 0.8, f) * 1.3 + fil * fil * wall * 0.9) * (1.0 - z * 0.7) * (3.0 / float(N));
+    vec2 s = p / R0 - par * z * vA.z * 0.7;
+    float sr = length(s), wallR = 1.0 - z * 0.6;
+    vec2 w = rot(t * (0.4 + z * 0.5) * vA.w + sr * 2.5 - z * 1.5) * s / max(wallR, 0.3);
+    float f = nz(w * 0.5 + seed + z * 3.1).r;
+    float fil = nz2(w * 0.55 + z * 1.7 + seed).r;
+    float wall = smoothstep(wallR * 0.35, wallR, sr) * smoothstep(wallR * 1.25, wallR, sr);
+    vec3 col = mix(c1, c2, smoothstep(0.0, 0.8, z));
+    inner += col * (wall * (smoothstep(0.45, 0.8, f) * 0.7 + fil * fil * fil * 1.6)) * (1.0 - z * 0.6) * (2.4 / float(N));
   }
-  vec2 deep = p / R0 - par * vA.z * 0.6;
-  inner += c2 * exp(-dot(deep, deep) * 5.0) * 0.5;
-  // stars in the depth
-  vec2 sg = deep * 14.0; vec2 sc = floor(sg); float sh = fract(sin(dot(sc, vec2(12.9898, 78.233))) * 43758.5453);
-  inner += vec3(max(c1.r, max(c1.g, c1.b))) * step(0.93, sh) * smoothstep(0.12, 0.0, length(fract(sg) - 0.5)) * (0.5 + 0.5 * sin(t * 3.0 + sh * 90.0)) * 0.6;
-  // surface swirl
-  vec2 w = rot(t * 0.9 * vA.w + r * 3.0) * p;
-  float sw = nz(w * 0.5 + seed).r, sw2 = nz2(w * 0.7 - seed).r;
-  float surf = smoothstep(0.45, 1.0, rr) * (smoothstep(0.4, 0.75, sw) * 0.9 + sw2 * sw2 * 1.2);
-  // rim and flames licking outward
-  float rim = band(rr - 1.0, 0.025) * (1.2 + 1.5 * n2) + band(rr - 1.0, 0.09) * 0.6;
-  vec2 o = rot(t * 0.6 * vA.w + r * 2.0) * dir;
-  float lick = nz(o * 0.5 + vec2(t * 0.15, -t * 0.1) + (r - t * 0.25) * 0.4).r;
-  float outer = smoothstep(1.0, 1.03, rr) * exp(-max(rr - 1.0, 0.0) * 9.0) * smoothstep(0.35, 0.7, lick) * 2.2;
-  float halo = exp(-abs(rr - 1.0) * 5.0) * 0.18;
-  float edge = smoothstep(1.0, 0.8, length(q));
-  glow = (inner * 0.55 * inside + hot(c1, surf * inside * 0.8 + rim + outer) + c1 * halo) * edge;
-  body = vec3(0.0);
+  vec2 deep = p / R0 - par * vA.z * 0.7;
+  float neb = nz(rot(t * 0.05) * deep * 0.6 + seed).r;
+  inner += c2 * (exp(-dot(deep, deep) * 6.0) * 0.35 + smoothstep(0.45, 0.8, neb) * 0.12);
+  vec2 sg = deep * 16.0; vec2 sc = floor(sg); float sh = fract(sin(dot(sc, vec2(12.9898, 78.233))) * 43758.5453);
+  vec2 so = vec2(fract(sh * 13.1), fract(sh * 71.7)) * 0.6 + 0.2;
+  inner += mix(c2, vec3(max(c2.r, max(c2.g, c2.b))), 0.6) * step(0.9, sh) * smoothstep(0.1, 0.0, length(fract(sg) - so)) * (0.5 + 0.5 * sin(t * 3.0 + sh * 90.0)) * 1.2;
+  // filaments racing round the rim
+  float a2 = ang / TAU;
+  vec2 sp = vec2(a2 * 2.0 - t * 0.35 * vA.w + rr * 0.8, rr * 1.5);
+  float sw = nz2L(vec2(sp.x, rr * 0.8 + seed)).g, sw2 = nz2(rot(t * 0.8 * vA.w + r * 3.5) * p * 0.6 - seed).r;
+  float surf = smoothstep(0.55, 1.0, rr) * (smoothstep(0.5, 0.85, sw) * 0.8 + sw2 * sw2 * sw2 * 1.8);
+  float rim = band(rr - 1.0, 0.018) * (1.0 + 2.5 * n2) + band(rr - 1.0, 0.07) * 0.45;
+  // flames torn off the rim and swept round
+  vec2 o = vec2(a2 * 3.0 - t * 0.3 * vA.w - (rr - 1.0) * 1.5, (rr - 1.0) * 1.2 - t * 0.5);
+  float lick = nzL(o + seed).r * 0.65 + nzL(o * vec2(2.0, 2.3) + 0.4).g * 0.35;
+  float out_ = max(rr - 1.0, 0.0);
+  float outer = step(1.0, rr) * smoothstep(0.42 + out_ * 1.6, 0.75 + out_ * 1.6, lick) * 2.0;
+  float halo = exp(-abs(rr - 1.0) * 7.0) * 0.15;
+  float edge = smoothstep(1.0, 0.85, length(q));
+  glow = (inner * inside + hot(c1, surf * inside + rim + outer) + c1 * halo) * edge;
+  body = c2 * 0.01;
   return vec4(0.0, 0.0, 0.0, inside * vB.a);
 }
 
 // plume. q.y -1 nozzle .. 1 tail. p0 time, p1 throttle. A: seed, diamonds, nozzle share of width, flare. B: second colour, core.
 vec4 plume(vec2 q, out vec3 body, out vec3 glow) {
-  float t = vP.y, th = vP.z, y = q.y * 0.5 + 0.5, seed = vA.x;
-  float nzW = vA.z;
-  float n = nz2(vec2(q.x * 0.5 + seed, y * 0.5 - t * 2.2)).g;
-  float n2 = nz(vec2(q.x * 0.8 + seed, y * 1.2 - t * 3.1)).r;
-  float n3 = nz(vec2(q.x * 1.7, y * 2.0 - t * 4.3) + seed).g;
-  // shock cells pinch the jet
-  float cells = vA.y, ph = y * cells * TAU;
-  float pinch = cells > 0.0 ? cos(ph) : 0.0;
-  float w = nzW * (1.0 + vA.w * sqrt(y)) * (1.0 - 0.18 * pinch * (1.0 - y));
-  w *= 1.0 - 0.55 * smoothstep(0.3, 1.0, y);
-  float x = (q.x + (n2 - 0.5) * 0.35 * y * y) / max(w, 1e-3);
-  float d = abs(x);
-  float turb = (n - 0.5) * 1.2 + (n2 - 0.5) * 1.4 * (0.3 + y) + (n3 - 0.5) * 0.6;
-  float len = 1.0 - y;
-  float outer = exp(-d * d * 1.6) * clamp(len * 1.5 + turb * 0.8 - 0.15, 0.0, 1.5);
-  float core = exp(-d * d * 5.0) * clamp(1.0 - y * 1.7 + turb * 0.5, 0.0, 1.0);
-  float dia = cells > 0.0 ? pow(max(0.5 + 0.5 * cos(ph), 0.0), 3.0) * exp(-d * d * 9.0) * smoothstep(0.75, 0.1, y) * smoothstep(0.0, 0.05, y) : 0.0;
-  float streak = smoothstep(0.45, 0.8, n) * exp(-d * d * 2.5) * len;
-  float mouth = exp(-y * 14.0) * exp(-d * d * 1.5);
-  float edge = smoothstep(1.0, 0.6, abs(q.x)) * smoothstep(1.0, 0.85, y) * smoothstep(0.0, 0.015, y);
-  float halo = exp(-abs(q.x) * 3.5) * len * len * 0.25;
+  float t = vP.y, th = vP.z, y = q.y * 0.5 + 0.5, seed = vA.x, nzW = vA.z, cells = vA.y;
+  // flow-stretched turbulence
+  vec2 f = vec2(q.x * 0.9 + seed, y * 0.35 - t * 1.8);
+  float n = nz2(f).g, n2 = nz(vec2(q.x * 0.6 + seed, y * 0.8 - t * 2.6)).r, n3 = nz(vec2(q.x * 2.2 - seed, y * 1.6 - t * 4.0)).g;
+  float ph = y * cells * TAU, cell = cells > 0.0 ? cos(ph) : 0.0, decay = exp(-y * 3.0);
+  // jet boundary: slight swell, pinched by shock cells, closing toward the tail
+  float w = nzW * (0.95 + vA.w * 0.5 * sqrt(y)) * (1.0 - 0.12 * cell * decay) * (1.0 - 0.7 * smoothstep(0.15, 1.0, y));
+  float x = (q.x + (n2 - 0.5) * 0.3 * y * y * nzW * 2.0) / max(w, 1e-3), d = abs(x);
+  float turb = ((n - 0.5) * 0.9 + (n2 - 0.5) * 0.8 + (n3 - 0.5) * 0.5) * (0.15 + y);
+  // chord through a cylinder gives the jet volume
+  float chord = sqrt(max(1.0 - d * d, 0.0));
+  float len = clamp(1.05 - y * 1.1 + turb * 0.6, 0.0, 1.2);
+  float sheath = (chord * chord * 0.9 + exp(-d * d * 1.5) * 0.25) * len * (0.4 + 0.6 * len);
+  float lip = exp(-(d - 0.85) * (d - 0.85) * 30.0) * exp(-y * 5.0) * 0.5;
+  float core = exp(-d * d * (5.0 + y * 10.0)) * clamp(1.0 - y * 2.4 + turb * 0.5, 0.0, 1.0);
+  float u = fract(y * cells + 0.5) - 0.5; // diamond at each node
+  float dia = cells > 0.0 ? smoothstep(1.0, 0.2, abs(u) * 2.6 + d * 2.2) * exp(-y * 4.0) * smoothstep(0.03, 0.1, y) : 0.0;
+  float fil = smoothstep(0.5, 0.85, n) * chord * len * 0.8;
+  float mouth = exp(-y * 18.0) * chord;
+  float edge = smoothstep(1.0, 0.55, abs(q.x)) * smoothstep(1.0, 0.8, y) * smoothstep(0.0, 0.01, y);
+  float halo = exp(-abs(q.x) / max(nzW, 0.05) * 1.3) * exp(-y * 3.0) * 0.3;
   vec3 c1 = vCol.rgb, c2 = vB.rgb;
-  glow = (mix(c1, c2, smoothstep(0.1, 0.8, y)) * (outer * 0.9 + streak * 0.7 + halo) + hot(c1, core * vB.a * 1.6 + dia * 2.5 + mouth * 2.0)) * edge * th;
+  vec3 sc = mix(c1, c2, smoothstep(0.15, 0.7, y + turb * 0.3));
+  glow = (sc * (sheath * 1.2 + fil + halo) + c1 * lip + hot(mix(c1, sc, 0.5), core * core * vB.a * 1.8 + dia * 2.6 + mouth * 1.2)) * edge * th;
   body = vec3(0.0);
-  return vec4(0.0, 0.0, 0.0, clamp(outer, 0.0, 1.0) * 0.25 * edge * th);
+  return vec4(0.0, 0.0, 0.0, clamp(sheath, 0.0, 1.0) * 0.45 * edge * th);
 }
 
 // ring. p0 progress, p1 width. A: seed, noise, fill.
@@ -125,7 +133,7 @@ vec4 ring(vec2 q, out vec3 body, out vec3 glow) {
   float rr = r + (n - 0.5) * vA.y * 0.25;
   float w = max(vP.z, 0.01);
   float front = smoothstep(1.0 + w * 0.3, 1.0, rr) * exp(-max(1.0 - rr, 0.0) / w);
-  float brk = mix(1.0, smoothstep(0.3 + vP.y * 0.25, 0.7, n2 * 0.6 + n * 0.5), vA.y);
+  float brk = mix(1.0, smoothstep(0.35 + vP.y * 0.25, 0.75, n2 * 0.6 + n * 0.5), vA.y);
   float fill = smoothstep(0.0, 1.0, rr) * step(rr, 1.0) * vA.z * (0.5 + n);
   glow = hot(vCol.rgb, front * brk * 1.3) + vCol.rgb * fill;
   glow *= smoothstep(1.0, 0.95, length(q));
@@ -140,14 +148,14 @@ float runeBand(float r, float a, float r0, float r1, float reps, float off) {
 float poly(vec2 p, float n, float rad) { float a = atan(p.x, p.y) + 3.14159, s = TAU / n; return cos(floor(0.5 + a / s) * s - a) * length(p) - rad; }
 vec4 runes(vec2 q, out vec3 body, out vec3 glow) {
   vec2 p = q * 1.15; float r = length(p), a = atan(p.y, p.x), t = vP.y * vA.y, seed = vA.x;
-  float w = 0.008;
+  float w = 0.006;
   float L = line(r - 1.0, w * 1.6) + line(r - 0.965, w * 0.6) + line(r - 0.82, w) + line(r - 0.79, w * 0.5) + line(r - 0.42, w) + line(r - 0.3, w * 0.6);
   L += runeBand(r, a, 0.835, 0.955, 2.0, t * 0.02 + seed);
   L += runeBand(r, -a, 0.315, 0.405, 1.0, t * 0.04 + seed * 0.3);
   vec2 s = rot(t * 0.15) * p;
   L += line(poly(s, 3.0, 0.395), w) + line(poly(-s, 3.0, 0.395), w);
   vec2 s2 = rot(-t * 0.25) * p;
-  L += line(poly(s2, 4.0, 0.2), w * 0.8) + line(poly(rot(0.785) * s2, 4.0, 0.2), w * 0.8);
+  L += (line(poly(s2, 3.0, 0.14), w * 0.8) + line(r - 0.1, w * 0.6) + line(poly(rot(1.047) * s2, 3.0, 0.14), w * 0.8)) * 0.8;
   // nodes at the star points
   float sa = atan(s.y, s.x), k = TAU / 6.0; float na = mod(sa + k * 0.5 + 0.5236, k) - k * 0.5;
   vec2 np = vec2(cos(na), sin(na)) * r - vec2(0.79, 0.0);
@@ -158,8 +166,9 @@ vec4 runes(vec2 q, out vec3 body, out vec3 glow) {
   float sweep = fract(a / TAU + 0.5 + seed);
   float rev = smoothstep(sweep, sweep + 0.08, vP.z * 1.1);
   float pulse = 0.75 + 0.35 * sin(vP.y * 2.0 - r * 8.0) + 0.6 * band(fract(sweep - vP.y * 0.2) - 0.5, 0.06);
-  float halo = (band(r - 0.9, 0.12) * 0.25 + band(r - 0.4, 0.1) * 0.15 + smoothstep(1.1, 0.0, r) * 0.08) * vA.z;
-  glow = (hot(vCol.rgb, min(L, 1.5) * pulse * 1.2) + vCol.rgb * halo) * rev * smoothstep(1.15, 1.0, r);
+  float halo = (band(r - 0.9, 0.1) * 0.12 + band(r - 0.36, 0.08) * 0.08) * vA.z;
+  float grain = 0.7 + 0.6 * nz(p * 1.5 + seed).g;
+  glow = (hot(vCol.rgb, min(L, 1.2) * pulse * grain) + vCol.rgb * halo) * rev * smoothstep(1.15, 1.0, r);
   body = vec3(0.0); return vec4(0.0, 0.0, 0.0, 0.25 * smoothstep(1.05, 0.95, r) * rev);
 }
 
@@ -185,10 +194,13 @@ vec4 telegraph(vec2 q, out vec3 body, out vec3 glow) {
   else if (st == 3) pat = nz2(m * 0.15 + t * 0.03).r * 0.8;                                     // arcane
   else { vec2 g = abs(fract(m * 2.0) - 0.5); pat = smoothstep(0.44, 0.5, max(g.x, g.y)) * 0.6 + band(fract(along - t * 0.7) - 0.5, 0.05); }
   if (sh == 3) pat = smoothstep(0.3, 0.5, abs(fract((m.y - abs(m.x) * 0.8) * 0.8 - t * 1.2) - 0.5) * 2.0 - 0.4) * 0.6;
-  float e = border * 1.6 + inner * 0.45 + inside * 0.06 + filled * (0.22 + pat * 0.35) + lead * 1.2;
-  glow = hot(vCol.rgb, e);
-  body = vec3(0.0);
-  return vec4(0.0, 0.0, 0.0, inside * (0.18 + filled * 0.15 + border * 0.3));
+  // A dark keyline and a tinted body keep the shape legible on snow; the glow carries it at night.
+  float key = inside * (1.0 - smoothstep(bw * 2.2, bw * 2.2 + aa, -d)) * (1.0 - border);
+  float e = border * 1.4 + inner * 0.3 + filled * (0.1 + pat * 0.25) + lead * 1.0;
+  glow = hot(vCol.rgb, e) * (1.0 - key * 0.8);
+  float pk = max(vCol.r, max(vCol.g, max(vCol.b, 1e-3)));
+  body = vCol.rgb / pk * (pk * 0.25) * (1.0 - key);
+  return vec4(0.0, 0.0, 0.0, inside * clamp(0.16 + filled * (0.22 + pat * 0.15) + border * 0.6 + key * 0.55 + inner * 0.15, 0.0, 0.9));
 }
 
 // orb. p0 time, p1 charge. A: seed, turbulence, core size.

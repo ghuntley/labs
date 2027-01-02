@@ -11,6 +11,7 @@ import { Rand, vec, rgb, objectOf, findSocket, inScene } from './util.js';
 import { RECIPES, BOOKS, booksOf, surfaceOf, standinFor } from './recipes/index.js';
 import { Screen } from './screen.js';
 import { LAYERS } from './layers.js';
+import { immediate } from './immediate.js';
 
 const warned = new Set();
 export const warn = m => { if (!warned.has(m)) { warned.add(m); console.warn('fx: ' + m); } };
@@ -32,10 +33,10 @@ export class FX {
     this.camPos = new THREE.Vector3(); this.cam = { pos: [0, 0, 0], right: [1, 0, 0], up: [0, 1, 0], back: [0, 0, 1] };
     this.buffers = o.depth === 'auto' ? { auto: true } : { depth: o.depth, color: o.color };
     this.parts = new Particles(this, this.q.particles);
-    this.ribbons = new Ribbons(this.q.ribbonVerts); this.debris = new Debris(this, this.q.debris); this.marks = new Marks(this, this.q.marks);
+    this.ribbons = new Ribbons(this.q.ribbonVerts); this.trails = new Ribbons(this.q.ribbonVerts >> 1); this.debris = new Debris(this, this.q.debris); this.marks = new Marks(this, this.q.marks);
     this.quads = new Quads(256); this.decals = new Quads(96); this.distorts = new Quads(this.q.distort);
     this.light = new Lighting(this); this.light.override = o.lighting || null; this.lightBudget = 8;
-    this.screenFx = new Screen(this);
+    this.screenFx = new Screen(this); this.draw = immediate(this);
     this.sheets = new Map(); this.packs = new Map(); this.loading = new Map(); this.missing = new Set(); this.books = {}; this.shells = []; this.fields = [];
     this.cpuMs = 0; this.backend = null; this.base = o.base ?? 'fx/';
     this.setGround(o.ground);
@@ -62,12 +63,12 @@ export class FX {
   settle() {
     const job = (this._settling || Promise.resolve()).then(async () => {
       if (this.disposed) return this;
-      const max = Math.min(this.q.atlas, this.backend?.maxTex || 4096);
+      const cap = this.backend?.maxTex || 4096, max = Math.min(this.q.atlas, cap), maxH = Math.min(this.q.atlasH || this.q.atlas, cap);
       const items = [...this.packs].map(([id, p]) => {
         const [w, h] = p.meta.size, keep = id === 'core';
-        return { id, w, h, keep, scale: Math.min(keep ? Math.max(0.5, this.q.texScale) : this.q.texScale, max / Math.max(w, h)) };
+        return { id, w, h, keep, scale: Math.min(keep ? Math.max(0.5, this.q.texScale) : this.q.texScale, max / w, maxH / h) };
       });
-      const k = fitScale(items, max, max);
+      const k = fitScale(items, max, maxH);
       let changed = false;
       await Promise.all(items.map(async i => {
         const want = i.keep ? i.scale : i.scale * k, have = this.sheets.get(i.id);
@@ -85,10 +86,10 @@ export class FX {
     const sheets = [...this.sheets.values()];
     if (!this.sheets.has('core')) sheets.push(this.fallback ||= fallbackSheet());
     const area = sheets.reduce((a, s) => a + s.W * s.H, 0);
-    const max = Math.min(this.q.atlas, this.backend?.maxTex || 4096);
+    const cap = this.backend?.maxTex || 4096, max = Math.min(this.q.atlas, cap), maxH = Math.min(this.q.atlasH || this.q.atlas, cap);
     let W = 512; while (W < max && W * W < area * 1.3) W *= 2;
-    let A = assemble(sheets, W, max);
-    if (A.dropped.length && W < max) A = assemble(sheets, max, max);
+    let A = assemble(sheets, W, maxH);
+    if (A.dropped.length && W < max) A = assemble(sheets, max, maxH);
     if (A.dropped.length) warn('atlas full, dropped ' + A.dropped.join(', '));
     this.books = {}; this.standins = {};
     for (const b of Object.values(A.books)) Object.assign(this.books, split(b));
@@ -296,14 +297,16 @@ export class FX {
   setWind(w) { this.windOverride = w ? vec(w) : null; if (w) this.windV.copy(this.windOverride); }
   setLighting(l) { this.light.override = l; this.light.update(0); this.light.sampleAt(this.camPos, this.light.global); for (const e of this.live) this.light.sampleAt(e.lightPos(), e.light); }
   setTimeScale(k) { this.timeScale = k; }
+  // Restarts the random stream and the clock, for repeatable captures.
+  reseed(seed = 1) { this.rand = Rand(seed); this.time = 0; this.clock = 0; this.acc = 0; this.light.flashes = []; this.light.lastWeak = -1; this.light.scanT = -1e9; return this; }
   setSceneBuffers(b = {}) { this.buffers = { ...b }; }
   setDepth(depth, o = {}) { this.buffers = depth === 'auto' ? { ...o, auto: true } : { ...this.buffers, ...o, depth }; }
   render(renderer = this.engine.renderer, camera = this.engine.camera, target = null) { this.backend?.renderAlone(renderer, camera, target); }
 
   // ------------------------------------------------------------ timeline
-  schedule(t, name, o = {}) { this.timeline.push({ t, name, o: { seed: this.timeline.length * 7919 + 1, ...o }, fired: false }); this.timeline.sort((a, b) => a.t - b.t); return this; }
+  schedule(t, name, o = {}) { if (!this.timeline.length) this.clock = 0; this.timeline.push({ t, name, o: { seed: this.timeline.length * 7919 + 1, ...o }, fired: false }); this.timeline.sort((a, b) => a.t - b.t); return this; }
   seek(t) {
-    this.clear({ keep: 'timeline' }); this.light.clear(); this.time = 0; this.acc = 0;
+    this.clear({ keep: 'timeline' }); this.light.clear(); this.time = 0; this.clock = 0; this.acc = 0;
     for (const ev of this.timeline) ev.fired = false;
     const step = t > 6 ? TUNE.seekStepS : TUNE.stepS;
     this.seeking = true;
@@ -311,7 +314,7 @@ export class FX {
     this.prepare();
   }
   runTimeline() {
-    for (const ev of this.timeline) if (!ev.fired && ev.t <= this.time + 1e-9) {
+    for (const ev of this.timeline) if (!ev.fired && ev.t <= this.clock + 1e-9) {
       ev.fired = true;
       if (ev.name.startsWith('weather:')) this.weather(ev.name.slice(8), ev.o.k ?? 1, ev.o); else this.spawn(ev.name, ev.o);
     }
@@ -321,18 +324,17 @@ export class FX {
     for (const e of [...this.live]) if (!keep(e)) this._end(e, true);
     for (let i = this.parts.live.length - 1; i >= 0; i--) if (!this.parts.live[i].owner) this.parts.kill(i);
     this.parts.events.length = 0;
-    this.debris.clear(); this.marks.clear(); this.screenFx.clear();
+    this.debris.clear(); this.marks.clear(); this.screenFx.clear(); this.draw._clear();
     for (const [id, e] of this.keyed) if (!e.alive) this.keyed.delete(id);
     for (const l of this.light.active) if (l.flash) this.light.remove(l);
     if (o.keep !== 'timeline') this.timeline = [];
   }
 
   // ------------------------------------------------------------ frame
-  // Called by the engine. With `manual: true` the host calls fx.tick(dt) instead.
-  update(dt) { if (!this.o.manual) this.tick(dt); }
+  update(dt) { this.tick(dt); }
   tick(dt) {
     const t0 = performance.now();
-    dt = Math.max(0, dt || 0) * this.timeScale; this.frame++;
+    dt = Math.max(0, dt || 0) * this.timeScale; this.frame++; this.draw._next();
     for (const [id, e] of this.keyed) if (!e.alive || this.frame - e.touched > 2) { e.kill(); this.keyed.delete(id); }
     if (this.engine.fixedStep) {
       this.acc += dt; let n = 0;
@@ -345,7 +347,7 @@ export class FX {
     // the camera may have moved since the update
     const m = this.engine.camera.matrixWorld.elements, c = this.cam;
     this.engine.camera.updateMatrixWorld();
-    if (this.backend && (this.built !== this.frame || m[12] !== c.pos[0] || m[13] !== c.pos[1] || m[14] !== c.pos[2] || m[8] !== c.back[0] || m[10] !== c.back[2])) this.prepare();
+    if (this.backend && (this.built !== this.frame || Math.abs(this.light.exposure / (this.engine.impl?.exposure || this.light.exposure) - 1) > 0.03 || m[12] !== c.pos[0] || m[13] !== c.pos[1] || m[14] !== c.pos[2] || m[8] !== c.back[0] || m[10] !== c.back[2])) this.prepare();
   }
   readCamera() {
     const c = this.engine.camera; c.updateMatrixWorld(); const m = c.matrixWorld.elements, C = this.cam;
@@ -357,7 +359,7 @@ export class FX {
     if (this.groundSpec === undefined) this.terrain = !!this.engine.services?.nature?.groundAt;
     if (this.windOverride || this.engine.env?.wind) this.windV.copy(this.windOverride || this.engine.env.wind);
     this.runTimeline();
-    this.time += dt; this.lightBudget = 6;
+    this.time += dt; this.clock = (this.clock || 0) + dt; this.lightBudget = 6;
     this.stepWeather(dt);
     for (const e of this.live.slice()) {
       if (!e.alive) continue;
@@ -408,20 +410,23 @@ export class FX {
   prepare() {
     this.readCamera(); this.built = this.frame;
     const cam = this.engine.camera, h = this.engine.height > 1 ? this.engine.height : this.engine.renderer?.domElement?.height || 720;
+    this.light.readExposure();
     this.parts.clearImm(); this.ribbons.clear(); this.quads.clear(); this.decals.clear(); this.distorts.clear();
     this.ribbons.cam = this.cam.pos; this.ribbons.px = 2 / (cam.projectionMatrix.elements[5] * h); this.ribbons.gain = this.light.emit;
+    this.trails.clear(); this.trails.cam = this.cam.pos; this.trails.px = this.ribbons.px; this.trails.gain = 1;
     for (const e of this.live) {
       if (!e.started || e.hidden || e.culled) continue;
       e.recipe.draw?.(e, this);
       if (e.draws) for (const d of e.draws) d(e, this);
     }
+    this.draw._flush();
     this.screenFx.apply();
     if (this.backend) { this.parts.build(cam, h); this.backend.sync(this); }
   }
 
   setTier(q) {
     const old = this.q; this.q = this.tierFor(q);
-    this.parts.resize(this.q.particles); this.ribbons.resize(this.q.ribbonVerts); this.debris.max = this.q.debris; this.marks.resize(this.q.marks); this.distorts.resize(this.q.distort);
+    this.parts.resize(this.q.particles); this.ribbons.resize(this.q.ribbonVerts); this.trails.resize(this.q.ribbonVerts >> 1); this.debris.max = this.q.debris; this.marks.resize(this.q.marks); this.distorts.resize(this.q.distort);
     this.light.ensurePool(); this.backend?.setTier(this.q);
     if (old.texScale !== this.q.texScale && this.packs.size) { this.sheets.clear(); this._trimmed = true; this.settle(); }
   }
@@ -433,7 +438,7 @@ export class FX {
   dispose() {
     if (this.disposed) return;
     this.clear(); this.disposed = true; this.sheets.clear(); this.packs.clear(); this.light.dispose(); this.screenFx.dispose(); this.backend?.dispose();
-    this.root.removeFromParent(); this.engine.remove?.(this);
+    this.root.removeFromParent(); this.engine.remove?.(this.system || this);
     if (this.engine.services.fx === this) delete this.engine.services.fx;
   }
 }

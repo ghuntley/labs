@@ -73,7 +73,7 @@ def fireball():
     es = [f[..., E] for f in fr]; g = expose(es, 0.9, 0.6, lim=(0.6, 2.2)); out = []
     for k, e in enumerate(es):
         u = k / (len(es) - 1); die = sstep(0.65, 1.0, u)
-        out.append(fire_only(np.maximum(punch(e * g[k], 0.6, 8) - die * 1.2, 0) * (1 - die * 0.7)))
+        out.append(fire_only(np.maximum(core_heat(punch(e * g[k], 0.6, 8), e * 0, 0.5) - die * 1.2, 0) * (1 - die * 0.7)))
     ref = out[10][..., E] > 0.25
     return Seq('fireball', out, centroid(ref.astype(float)), radius(ref) * 1.1, 'fire', t=times(idx), px=90, cover=0.85, source='gas', sizeM=2, budget=0.9).recentre()
 
@@ -83,14 +83,27 @@ GROUND = ('cx=140 cy=0 cz=-150 ppv=2 pitch=6 yaw=20 tg=0 fg=0.5 dcut=0.01 ext=1.
           'emit=0.1 pow=3.2 fext=0.04 sheet=0.35 iso=0.6 ab=0.06 tk=0.1 tail=4 cap=8 sw=0.6 h0=0.2 h1=0.8 hp=1.5 hmax=3 var=0.8 rimv=0.6 sblur=1 rag=0.5 glow=5 glowR=10')
 
 
+def core_heat(e, a, amt=0.6):
+    """Cools the rim of a fireball and heats its heart, so it reads as one hot body."""
+    body = np.maximum(a, np.minimum(e, 1)); S = max(4.0, radius(body > 0.3) * 0.45)
+    c = blur(body, S); c = c / max(c.max(), 1e-3)
+    return e * (1 - amt + amt * 1.9 * c ** 1.5)
+
+
+def retime(idx, keys):
+    """Maps source frames to playback time through (frame, t) keys."""
+    k = np.array(keys, float); return list(np.interp(idx, k[:, 0], k[:, 1]))
+
+
 def blast_frames(fr, idx, target, burn_end, glow=1.0, thick=1.0, follow=0.5):
     g = expose([f[..., E] for f in fr], target, follow, q=60, lim=(0.5, 2.5))
     gl = max(np.percentile(f[..., G], 99.5) for f in fr[::3]) or 1
     n = len(fr); S = fr[0].shape[0] / 500
     for k, f in enumerate(fr):
         i = idx[k]; u = k / (n - 1); live = 1 - sstep(burn_end * 0.8, burn_end * 1.25, i)
-        e = punch(f[..., E] * g[k], 0.5, 8 * S) * live * (1 + 0.5 * (1 - sstep(idx[0], idx[0] + 10, i)))
-        f[..., E] = e + np.minimum(f[..., G] / gl, 1.5) * 0.35 * glow * live
+        e = punch(f[..., E] * g[k], 0.8, 8 * S) * live * (1 + 0.6 * (1 - sstep(idx[0], idx[0] + 14, i)))
+        e = core_heat(np.power(e, 1.25), f[..., A], 0.55)
+        f[..., E] = e + np.minimum(f[..., G] / gl, 1.5) * 0.22 * glow * live
         f[..., A] = thicken(f[..., A], 1 + thick * sstep(burn_end, idx[-1], i)) * (1 - 0.3 * sstep(0.85, 1, u))
     return norm_light(fr, 99, 1.0)
 
@@ -99,11 +112,12 @@ def blast_frames(fr, idx, target, burn_end, glow=1.0, thick=1.0, follow=0.5):
 def explosion():
     idx = keyed([(6, 0), (16, 6), (40, 10), (70, 8), (140, 8)])
     fr, o = render(pick('ground', idx), GROUND, drift=0.05)
-    fr = blast_frames(fr, idx, 1.15, 68, thick=1.5)
+    fr = blast_frames(fr, idx, 1.0, 68, thick=1.5)
     ref = fr[min(range(len(idx)), key=lambda k: abs(idx[k] - 30))]
     b = extent(content(ref)); c = centroid(ref[..., A] + ref[..., E])
-    return Seq('explosion', fr, (c[0], o[1]), (b[2] - b[0]) / 2, 'blast', t=times(idx), anchor=True, px=150, even=0.7, tail=0.7, cover=0.8,
-               source='ground', sizeM=4, budget=2.6, maxpx=384, meta={'burn': round((60 - idx[0]) / (idx[-1] - idx[0]), 3)})
+    t = retime(idx, [(6, 0), (16, 0.03), (40, 0.13), (70, 0.32), (140, 1)])
+    return Seq('explosion', fr, (c[0], o[1]), (b[2] - b[0]) / 2, 'blast', t=t, anchor=True, px=150, even=0.7, tail=0.7, cover=0.8,
+               source='ground', sizeM=4, budget=2.6, maxpx=384, meta={'burn': 0.26})
 
 
 def unbg(f):
@@ -121,15 +135,36 @@ def explosion_air():
     g = expose([r[0] for r in raw], 1.1, 0.6, q=80, lim=(0.05, 3.0)); fr = []
     for k, (e, a, l) in enumerate(raw):
         f = blank(*a.shape); live = 1 - sstep(50, 66, idx[k])
-        e = punch(np.power(e * g[k], 0.85) * live, 0.4, 6)
+        e = core_heat(punch(np.power(e * g[k], 1.1) * live, 0.6, 6), a, 0.45)
         f[..., A] = a * (1 - 0.35 * sstep(0.8, 1, k / len(idx)))
-        f[..., E] = e + blur(np.minimum(e, 3), 10) * 0.25 * a
+        f[..., E] = e + blur(np.minimum(e, 3), 10) * 0.18 * a
         f[..., :6] = synth_light(a, np.clip(l / 0.5, 0, 1.2))
         fr.append(f)
     norm_light(fr)
     ref = fr[10][..., A] > 0.4
-    return Seq('explosion_air', fr, centroid(fr[2][..., A]), radius(ref), 'blast', t=times(idx), px=110, even=0.7, tail=0.7, cover=0.8,
-               source='Explosion01-light', sizeM=3, budget=1.3, meta={'burn': round((45 - 4) / 84, 3)})
+    return Seq('explosion_air', fr, centroid(fr[2][..., A]), radius(ref), 'blast', t=retime(idx, [(4, 0), (16, 0.05), (44, 0.25), (88, 1)]), px=110, even=0.7, tail=0.7, cover=0.8,
+               source='Explosion01-light', sizeM=3, budget=1.3, meta={'burn': 0.27})
+
+
+# ------------------------------------------------------------------ dense billows from the tail of the ground explosion
+@recipe
+def smoke_billow():
+    idx = [int(v) for v in np.linspace(50, 116, 24)]
+    def look(k):
+        u = k / 23
+        return f'cx=140 cy=0 cz=-150 ppv=1.6 yaw=60 ext={1.3 + 2.4 * u:.2f} dpow=0.8 lext=1.1 sharpen=0.8 cav=0.6 '
+    fr, o = render(pick('ground', idx), look, only='density')
+    from sprites import fnoise
+    H, W = fr[0].shape[:2]; nz = cv2.resize(fnoise(256, 3.2, 5), (W, H)) - 0.5
+    yy, xx = np.mgrid[0:H, 0:W].astype(np.float32)
+    for f in fr:  # drop the stem along a ragged line
+        a = f[..., A]; b = extent(a > 0.3); top = np.where(yy < b[1] + (b[3] - b[1]) * 0.6, a, 0)
+        c = centroid(top); r = radius(top > 0.3)
+        f[..., A] = a * sstep(1.6, 0.95, np.hypot(xx - c[0], (yy - c[1]) * np.where(yy > c[1], 1.15, 0.7)) / r + nz * 1.6)
+    fr, o = pad(fr, o, 12); norm_light(fr, 99, 1.0)
+    for k, f in enumerate(fr): f[..., A] = thicken(f[..., A], 1.3) * (1 - 0.4 * sstep(0.7, 1, k / 23))
+    r = fr[8][..., A]
+    return Seq('smoke_billow', fr, centroid(r), radius(r > 0.3) * 1.15, 'lit', px=90, even=0.9, source='ground', sizeM=2, budget=1.0).recentre(1.0, 4)
 
 
 # ------------------------------------------------------------------ smoke and dust from the solver
@@ -146,7 +181,7 @@ def puff(id, sim, look, px, ref=0.4, **kw):
 
 
 @recipe
-def smoke_puff(): return puff('smoke_puff', 'puff', 'ext=0.3 lext=1.2 cav=0.6', 84, sizeM=1, budget=0.8)
+def smoke_puff(): return puff('smoke_puff', 'puff', 'ext=0.3 lext=1.6 cav=0.8 sharpen=0.5', 84, sizeM=1, budget=0.8)
 
 
 @recipe
@@ -162,11 +197,11 @@ def grounded(id, sim, look, px, curve=1.5, **kw):
 
 
 @recipe
-def dust_burst(): return grounded('dust_burst', 'dust', 'ext=0.22 lext=1.0 ms=0.45', 100, sizeM=2, budget=0.9)
+def dust_burst(): return grounded('dust_burst', 'dust', 'ext=0.25 lext=2.2 ms=0.35 cav=0.9 sharpen=0.6', 100, sizeM=2, budget=0.9)
 
 
 @recipe
-def dust_kick(): return grounded('dust_kick', 'kick', 'ext=0.25 lext=1.0 ms=0.45', 80, sizeM=1, budget=0.5)
+def dust_kick(): return grounded('dust_kick', 'kick', 'ext=0.25 lext=2.0 ms=0.35 cav=0.8 sharpen=0.6', 80, sizeM=1, budget=0.5)
 
 
 @recipe

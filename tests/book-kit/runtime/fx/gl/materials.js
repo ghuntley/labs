@@ -87,45 +87,49 @@ void main() {
 
 const SHIELD = HEAD + /* glsl */`
 uniform float uCells; uniform float uRim; uniform vec4 uHits[6]; uniform float uHitK[6]; uniform float uScale;
-vec3 hexCell(vec2 p) { // xy local, z edge distance
+vec4 hexCell(vec2 p) { // xy local, z edge distance, w cell hash
   const vec2 s = vec2(1.0, 1.7320508); vec4 c = floor(vec4(p, p - vec2(0.5, 1.0)) / s.xyxy) + 0.5;
   vec4 h = vec4(p - c.xy * s, p - (c.zw + 0.5) * s);
-  vec2 l = dot(h.xy, h.xy) < dot(h.zw, h.zw) ? h.xy : h.zw; vec2 a = abs(l);
-  return vec3(l, 0.5 - max(dot(a, s * 0.5), a.x));
+  vec4 r = dot(h.xy, h.xy) < dot(h.zw, h.zw) ? vec4(h.xy, c.xy) : vec4(h.zw, c.zw + 0.5); vec2 a = abs(r.xy);
+  return vec4(r.xy, 0.5 - max(dot(a, s * 0.5), a.x), fxHash(r.zw + 17.0));
 }
-vec2 pattern(vec2 p) {
+vec3 pattern(vec2 p) { // line, edge distance, cell id
 #if PATTERN == 0
-  vec3 h = hexCell(p); float aa = fwidth(h.z) + 1e-4; return vec2(1.0 - smoothstep(0.02, 0.06 + aa, h.z), h.z);
+  vec4 h = hexCell(p); float aa = fwidth(h.z) + 1e-4; return vec3((1.0 - smoothstep(0.015, 0.04 + aa, h.z)) * clamp(0.08 / aa, 0.3, 1.0), h.z, h.w);
 #elif PATTERN == 1
-  vec2 g = abs(fract(p) - 0.5); float e = 0.5 - max(g.x, g.y); return vec2(1.0 - smoothstep(0.02, 0.05 + fwidth(e), e), e);
+  vec2 g = abs(fract(p) - 0.5); float e = 0.5 - max(g.x, g.y); return vec3(1.0 - smoothstep(0.015, 0.04 + fwidth(e), e), e, fxHash(floor(p)));
 #elif PATTERN == 2
-  float r = texture2D(uNoise2, p * 0.08 + uTime * 0.02).r; return vec2(r * r * 1.5, 0.3);
+  float r = texture2D(uNoise2, p * 0.08 + uTime * 0.02).r; return vec3(r * r * 1.5, 0.3, 0.5);
 #else
-  return vec2(0.0, 0.3);
+  return vec3(0.0, 0.3, 0.5);
 #endif
 }
 void main() {
   vec3 N = fxSafeNorm(vN), V = fxSafeNorm(cameraPosition - vW);
-  float ndv = abs(dot(N, V)), fr = pow(1.0 - ndv, 3.0) * uRim;
-  vec3 lp = vL * uCells; vec3 bw = pow(abs(fxSafeNorm(vL + 1e-4)), vec3(6.0)); bw /= (bw.x + bw.y + bw.z + 1e-5);
-  vec2 pt = pattern(lp.zy) * bw.x + pattern(lp.xz) * bw.y + pattern(lp.xy) * bw.z;
-  float flow = fxNoise3(vL * 2.5 + vec3(0.0, -uTime * 0.5, uTime * 0.2));
-  float e = fr * 1.2 + pt.x * (0.04 + fr * 0.9) * (0.4 + flow) + 0.03 * flow;
+  float ndv = abs(dot(N, V)), fr = pow(1.0 - ndv, 4.0) * uRim, edgeL = smoothstep(0.25, 0.0, ndv) * uRim;
+  vec3 lp = vL * uCells; vec3 an = abs(fxSafeNorm(vL + 1e-4));
+  // one projection per region keeps the lattice crisp; the seams hide in the flow
+  vec3 pt = an.x > an.y && an.x > an.z ? pattern(lp.zy) : an.y > an.z ? pattern(lp.xz) : pattern(lp.xy);
+  float flow = fxNoise3(vL * 2.0 + vec3(0.0, -uTime * 0.4, uTime * 0.15));
+  float sweep = exp(-pow(abs(fract(vL.y * 0.5 - uTime * 0.25) - 0.5), 2.0) * 200.0);
+  float twinkle = pow(max(sin(uTime * 1.5 + pt.z * 40.0), 0.0), 12.0) * step(0.8, pt.z);
+  float e = fr * 0.9 + edgeL * 0.6 + pt.x * (0.06 + fr * 1.2 + sweep * 0.25) * (0.5 + flow) + twinkle * 0.12 * (0.4 + pt.x) + 0.015 * flow;
   #ifdef PATCH
   e = 0.0;
   #endif
   float hit = 0.0;
   for (int i = 0; i < 6; i++) {
-    float age = uTime - uHits[i].w; if (age < 0.0 || age > 1.5 || uHitK[i] <= 0.0) continue;
-    float d = distance(vW, uHits[i].xyz) / uScale;
-    float front = age * 1.6, fade = (1.0 - age / 1.5); fade *= fade * uHitK[i];
-    float ringv = exp(-pow(abs(d - front), 2.0) * 60.0);
-    float wake = smoothstep(front, front * 0.3, d) * exp(-d * 1.5);
-    hit += (ringv * 1.5 + wake * (pt.x * 2.5 + 0.35 * (1.0 - pt.y)) + exp(-d * 8.0) * exp(-age * 8.0) * 4.0) * fade;
+    float age = uTime - uHits[i].w; if (age < 0.0 || age > 1.4 || uHitK[i] <= 0.0) continue;
+    float d = distance(vW, uHits[i].xyz) / uScale + (pt.z - 0.5) * 0.25;
+    float front = 1.6 * (1.0 - exp(-age * 3.0)), fade = 1.0 - age / 1.4; fade *= fade * uHitK[i];
+    float ringv = exp(-(d - front) * (d - front) * 40.0);
+    float wake = smoothstep(front + 0.05, front - 0.3, d) * exp(-max(d, 0.0) * 1.6);
+    float cellFill = (0.25 + 0.75 * pt.z) * smoothstep(0.0, 0.3, pt.y + 0.1);
+    hit += ((ringv * (0.5 + pt.x * 2.0 + cellFill * 0.6)) + wake * (pt.x * 1.8 + cellFill * 0.35) + exp(-max(d, 0.0) * 7.0) * exp(-age * 7.0) * 4.0) * fade;
   }
-  float face = gl_FrontFacing ? 1.0 : 0.5;
-  vec3 c = (uColor * e * face + mix(uColor, vec3(1.0), clamp(hit * 0.25, 0.0, 0.6)) * hit) * uIntensity * uEmit;
-  gl_FragColor = fxOut(vec3(0.0), clamp((fr * 0.2 + hit * 0.1) * uOpacity, 0.0, 0.8), c * uOpacity * fxFogK());
+  float face = gl_FrontFacing ? 1.0 : 0.35;
+  vec3 c = (uColor * e * face + mix(uColor, vec3(1.0), clamp(hit * 0.2 - 0.1, 0.0, 0.6)) * hit) * uIntensity * uEmit;
+  gl_FragColor = fxOut(uColor * 0.05 * uEmit, clamp((fr * 0.35 + pt.x * 0.06 * face + hit * 0.15) * uOpacity, 0.0, 0.8), c * uOpacity * fxFogK());
 }`;
 
 const PART = HEAD + SCENE_GLSL + /* glsl */`
