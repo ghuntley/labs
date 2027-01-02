@@ -225,23 +225,3 @@ def sl_cage(g):
         a = i * TAU / 16; g.tube(GILT, [(math.cos(a) * r, y, math.sin(a) * r) for r, y in ((0.4, 1.15), (0.42, 1.8), (0.3, 2.15), (0.05, 2.35))], 0.008, 3, caps=False)
     for y, r in ((1.5, 0.41), (1.8, 0.42), (2.15, 0.3)): g.torus(GILT, 0, y, 0, r, 0.012, 20, 4)
     g.ball(GILT, 0, 2.4, 0, 0.06, 8); g.ball(lampglow('#ffb060', 4), 0, 1.6, 0, 0.1, 10)
-
-
-@piece(cell=0.4, maxpts=80)
-def sl_seat(g):
-    """A white-enamelled pool chair with gilt scrollwork."""
-    w = Mat('plain', '#e4e0d6', 0.35); c = cloth('#c8b8a0')
-    g.add(c, cushion(0.62, 0.12, 0.6, 0.3, 4), T(0, 0.34, 0.03))
-    g.add(w, torus(0.36, 0.025, 20, 5), T(0, 0.33, 0))
-    for sx in (-1, 1):
-        for sz in (-1, 1): g.tube(w, spline([(sx * 0.3, 0, sz * 0.3), (sx * 0.24, 0.18, sz * 0.24), (sx * 0.27, 0.34, sz * 0.25)], 3), 0.02, 5)
-        g.tube(w, spline([(sx * 0.3, 0.34, 0.25), (sx * 0.36, 0.62, 0.25), (sx * 0.36, 0.62, -0.2)], 4), 0.02, 5)
-        g.ball(GILT, sx * 0.36, 0.62, 0.28, 0.035, 6)
-    # fan back
-    for i in range(11):
-        a = (i - 5) * 0.16; e = (math.sin(a) * 0.75, 0.4 + math.cos(a) * 0.85, -0.38 - 0.05 * math.cos(a))
-        g.tube(w, [(math.sin(a) * 0.2, 0.36, -0.28), (e[0] * 0.6, 0.4 + (e[1] - 0.4) * 0.55, -0.36), e], 0.014, 4, caps=False); g.ball(GILT, *e, 0.025, 5)
-    for k in (0.5, 0.8):
-        g.tube(w, [(math.sin(a) * 0.75 * k, 0.4 + math.cos(a) * 0.85 * k, -0.37) for a in np.linspace(-0.8, 0.8, 9)], 0.014, 4, caps=False)
-    g.add(sa.M('sl_silk', SILK, mode='cloth'), fit(pillow(0.45, 0.4, 0.16, 5), sa.sub(1, 2, 2)), xf(0, 0.62, -0.24, rx=1.3))
-    g.mark('seat', 0, 0.46, 0)
