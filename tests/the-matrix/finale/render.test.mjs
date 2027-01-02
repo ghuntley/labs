@@ -5,7 +5,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import * as THREE from '../../../games/the-matrix/vendor/three.module.min.js';
 import { sets } from '../../../games/the-matrix/acts/finale/index.js';
 import { TEX } from '../../../games/the-matrix/acts/finale/view/tex.js';
-import { SURFACE, TILE, surfaceOf, reliefOn, isDetail } from '../../../games/the-matrix/acts/finale/view/surface.js';
+import { SURFACE, TILE, surfaceOf, reliefOn, isDetail, fitTextures, texBudgetMB } from '../../../games/the-matrix/acts/finale/view/surface.js';
 import { projectUV } from '../../../games/the-matrix/acts/finale/view/project.js';
 import { beams, beamBudget } from '../../../games/the-matrix/acts/finale/view/beams.js';
 
@@ -111,6 +111,27 @@ test('light shafts keep to the tier budget and follow their stand-in', () => {
   all[0].set(0.5); assert.equal(all[0].v.intensity, 0.25);
   R.camera.position.z = 55; B.update(0.1); assert.ok(all[11].v?.enabled && !all[2].v.enabled);
   B.dispose(); assert.ok(made.every(v => v.gone));
+});
+
+// Pixel size from a WebP header.
+function webp(b) {
+  const kind = b.subarray(12, 16).toString();
+  if (kind === 'VP8X') return [1 + b.readUIntLE(24, 3), 1 + b.readUIntLE(27, 3)];
+  if (kind === 'VP8L') { const v = b.readUInt32LE(21); return [1 + (v & 0x3fff), 1 + ((v >> 14) & 0x3fff)]; }
+  return [b.readUInt16LE(26) & 0x3fff, b.readUInt16LE(28) & 0x3fff];
+}
+test('phones and the low tier hold each model\'s textures to a memory budget', () => {
+  assert.equal(texBudgetMB(tier(2)), Infinity); assert.equal(texBudgetMB(tier(3)), Infinity);
+  for (const [q, tc, td] of [[tier(2, { handheld: true }), 768, 512], [tier(1), 512, 512], [tier(1, { handheld: true }), 512, 512]]) for (const [f, J] of models) {
+    const maps = [];
+    for (const name of new Set(J.materials.map(m => m.extras?.tex).filter(Boolean))) for (const slot of TEX[name].replace('p', '')) {
+      const [w, h] = webp(readFileSync(new URL(`tex/${name}_${slot}.webp`, A))), atlas = name === 'decal' || name === 'signs';
+      maps.push({ name, slot, size: Math.min(Math.max(w, h), (slot === 'n' || slot === 'o' ? td : tc) * (atlas ? 2 : 1)), aspect: Math.min(w, h) / Math.max(w, h) });
+    }
+    const size = fitTextures(maps, texBudgetMB(q)), mb = size.reduce((s, v, i) => s + v * v * maps[i].aspect * 16 / 3, 0) / 1e6;
+    assert.ok(mb <= texBudgetMB(q), `${f} holds ${mb.toFixed(0)} MB`);
+    maps.forEach((m, i) => { if (m.slot === 'c' && (m.name === 'decal' || m.name === 'signs')) assert.equal(size[i], m.size, 'lettering stays sharp'); });
+  }
 });
 
 test('every set view loads', async () => {

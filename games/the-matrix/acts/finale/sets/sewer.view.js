@@ -6,6 +6,8 @@ import { mist, water, fall } from '../view/atmos.js';
 export async function build(ctx) {
   const { V, R, root, variant, q, g } = ctx;
   const M = await load(R, 'sewer'); root.add(M.root);
+  // The key light hangs inside the vault, so the walls shade next to nothing. Lower tiers let only the machines cast.
+  if (q.detail < 3 || q.handheld) M.root.traverse(n => { if (n.isMesh) n.castShadow = false; });
   const attack = variant === 'attack', landed = variant === 'landed';
   const shoal = M.node('shoal'); if (shoal) shoal.visible = landed;
   const fogC = attack ? 0x101a28 : 0x121c28;

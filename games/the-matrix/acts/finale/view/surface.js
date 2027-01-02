@@ -52,3 +52,32 @@ export function surfaceOf(name, ex, q, packed) {
   if (silhouette === false || depth < 0.008 || ex.whole) pom.silhouette = false;
   return { pom, march: depth > 0 && reliefOn(depth, q), finish };
 }
+
+// Decoded texture memory one model may hold, in MB. Only phones and the low tier are held to it.
+export const texBudgetMB = q => (q.detail === 1 ? (q.handheld ? 56 : 72) : q.handheld && q.detail === 2 ? 100 : q.handheld && q.detail === 3 ? 150 : Infinity);
+
+const bytes = (size, aspect = 1) => size * size * aspect * 4 * 4 / 3;
+// Least visible first: [which maps, slot, longest side].
+const minor = n => isDetail(n) || n.startsWith('fac') || n === 'awning' || n === 'roof';
+const tiling = n => n !== 'decal' && n !== 'signs' && n !== 'walls' && n !== 'shops' && n !== 'roofs' && n !== 'leaves' && n !== 'sprawl';
+const STEPS = [
+  [minor, 'o', 256], [n => n === 'signs', 'n', 512], [minor, 'n', 256], [isDetail, 'c', 256],
+  [tiling, 'c', 512], [tiling, 'o', 256], [tiling, 'n', 384], [minor, 'o', 128],
+  [tiling, 'n', 256], [tiling, 'c', 384], [tiling, 'o', 128], [minor, 'n', 128],
+];
+// maps: [{name, slot: 'c'|'n'|'o'|'e', size, aspect, weight}]. Returns the longest side to keep of each.
+// Within a step the maps used by the fewest triangles give way first.
+export function fitTextures(maps, budgetMB) {
+  const size = maps.map(m => m.size), cost = i => bytes(size[i], maps[i].aspect);
+  let total = maps.reduce((s, _, i) => s + cost(i), 0); const budget = budgetMB * 1e6;
+  if (total <= budget) return size;
+  const order = maps.map((_, i) => i).sort((a, b) => (maps[a].weight || 0) - (maps[b].weight || 0) || a - b);
+  for (const [which, slot, cap] of STEPS) {
+    for (const i of order) {
+      if (total <= budget) return size;
+      const m = maps[i]; if (m.slot !== slot || size[i] <= cap || !which(m.name)) continue;
+      total -= cost(i); size[i] = cap; total += cost(i);
+    }
+  }
+  return size;
+}

@@ -6,7 +6,7 @@ import { asShadow } from './lod.js';
 export const A = 'assets/finale/';
 // Which maps each runtime texture ships. c colour, n normal, o ao/rough/metal, e emissive.
 import { TEX } from './tex.js';
-import { surfaceOf, isDetail, DETAIL, TILE } from './surface.js';
+import { surfaceOf, isDetail, DETAIL, TILE, texBudgetMB, fitTextures } from './surface.js';
 import { projectUV } from './project.js';
 export { TEX };
 
@@ -14,12 +14,27 @@ const mats = new Map();
 // Lower tiers keep smaller copies in memory. Atlases of signs and decals get twice the usual size.
 // Phones hold normal and surface maps smaller than colour, as the renderer does for its own.
 function shrink(R, t, atlas, data) {
-  const q = R.q, img = t.image, lim = ((data && q.dataSize) || q.texSize || 1024) * (atlas ? 2 : 1);
-  if (R.q.detail > 2 || !img?.width || Math.max(img.width, img.height) <= lim || t.userData.shrunk) return t;
+  const q = R.q;
+  return R.q.detail > 2 || t.userData.shrunk ? t : cap(t, ((data && q.dataSize) || q.texSize || 1024) * (atlas ? 2 : 1));
+}
+function cap(t, lim) {
+  const img = t.image; if (!img?.width || Math.max(img.width, img.height) <= lim) return t;
   const k = lim / Math.max(img.width, img.height), c = document.createElement('canvas');
   c.width = Math.max(1, Math.round(img.width * k)); c.height = Math.max(1, Math.round(img.height * k));
   const x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(img, 0, 0, c.width, c.height);
   t.dispose(); t.image = c; t.userData.shrunk = true; t.needsUpdate = true; return t;
+}
+// Hold the maps of one model to the tier's memory budget. used: Map of material -> triangles.
+function fit(R, used) {
+  const budget = texBudgetMB(R.q); if (!(budget < Infinity)) return;
+  const seen = new Map();
+  for (const [m, tris] of used) for (const [k, slot] of [['map', 'c'], ['normalMap', 'n'], ['roughnessMap', 'o'], ['emissiveMap', 'e']]) {
+    const t = m[k], img = t?.image; if (!img?.width) continue;
+    let e = seen.get(t);
+    if (!e) seen.set(t, e = { t, name: m.userData.tex, slot, size: Math.max(img.width, img.height), aspect: Math.min(img.width, img.height) / Math.max(img.width, img.height), weight: 0 });
+    e.weight += tris;
+  }
+  const maps = [...seen.values()]; fitTextures(maps, budget).forEach((s, i) => cap(maps[i].t, s));
 }
 const tex = (R, f, srgb, clamp) => R.assets.texture(`${A}tex/${f}.webp`, { srgb, repeat: !clamp, flipY: false, aniso: R.q.detail > 1 ? 8 : 2 }).then(t => shrink(R, t, clamp, !srgb));
 
@@ -118,7 +133,7 @@ export async function load(R, file, o = {}) {
   const root = isBare ? src.scene.clone(true) : await R.loadModel(path, o.gfx);
   const extras = src.scene.userData || {};
   const glow = {}, own = new Map(), jobs = [], L = lease();
-  const meshes = []; root.traverse(n => { if (n.isMesh) meshes.push(n); });
+  const meshes = [], used = new Map(); root.traverse(n => { if (n.isMesh) meshes.push(n); });
   // Original material names survive in the source gltf even if the renderer renamed them.
   const srcMat = new Map(); src.scene.traverse(n => { if (n.isMesh && !Array.isArray(n.material)) srcMat.set(n.geometry, n.material); });
   for (const n of meshes) {
@@ -134,7 +149,7 @@ export async function load(R, file, o = {}) {
       const t = ex.tex || name.slice(3).split('__')[0];
       if (isDetail(t) && !n.geometry.attributes.uv) projectUV(n.geometry, 1 / (TILE[t] * (ex.tile || 1)), t === 'dgrain');
       jobs.push(texMaterial(R, t, ex, vc).then(m => {
-        L.hold(m);
+        L.hold(m); const g = n.geometry; used.set(m, (used.get(m) || 0) + (g.index ? g.index.count : g.attributes.position.count) / 3);
         if (o.own?.includes(t) || ex.own) { if (!own.has(m)) { const c = L.own(m.clone()); own.set(m, c); glow[t] = c; } n.material = own.get(m); } else n.material = m;
         if (m.transparent || m.isMeshBasicMaterial || ex.noshadow) n.castShadow = false;
         if (m.userData.still || flags.norelief) n.userData.pom = false;
@@ -156,6 +171,7 @@ export async function load(R, file, o = {}) {
     }
   }
   await Promise.all(jobs);
+  fit(R, used);
   // instances
   const inst = {};
   if (o.instance !== false) {
