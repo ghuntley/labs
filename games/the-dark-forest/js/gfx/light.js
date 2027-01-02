@@ -10,6 +10,10 @@ import * as THREE from './three.js';
 export const STRIDE = 16;
 
 const PARS = `
+#ifndef FAR_SUN
+#define FAR_SUN
+float gFarSun = 1.;
+#endif
 float gFieldW = 0.; float gFieldSun = 1.; float gFieldOpen = 1.; float gFieldLamp = 1.;
 vec3 gFieldC = vec3(0.); vec3 gFieldX = vec3(0.); vec3 gFieldY = vec3(0.); vec3 gFieldZ = vec3(0.);
 vec3 gFieldP = vec3(0.); vec4 gFieldA = vec4(0.); vec4 gFieldB = vec4(0.); vec4 gFieldD = vec4(0.);
@@ -42,7 +46,7 @@ void fieldRead(vec3 p, vec3 n){
   vec4 s2 = textureLod(probesSH[0], vec3(uvw.xy, (z + res.z*2.) / D), 0.);
   vec4 s3 = textureLod(probesSH[0], vec3(uvw.xy, (z + res.z*3.) / D), 0.);
   gFieldC = s0.rgb * gFieldA.x; gFieldX = s1.rgb * gFieldA.x; gFieldY = s2.rgb * gFieldA.x; gFieldZ = s3.rgb * gFieldA.x;
-  gFieldSun = mix(1., s0.a, gFieldW * gFieldA.z); gFieldOpen = mix(1., s1.a, gFieldW); gFieldLamp = mix(1., s2.a, gFieldW * gFieldA.w);
+  gFieldSun = mix(1., s0.a, gFieldW * max(gFieldA.z, 0.)); gFarSun = gFieldA.z < 0. ? mix(1., s0.a, gFieldW * -gFieldA.z) : 1.; gFieldOpen = mix(1., s1.a, gFieldW); gFieldLamp = mix(1., s2.a, gFieldW * gFieldA.w);
   gFieldP = p;
 }
 #endif

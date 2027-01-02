@@ -65,29 +65,31 @@ export class Voxels {
       }
       const l = Math.hypot(x, y, z); if (l > 0) { this.nrm[o * 3] = x / l; this.nrm[o * 3 + 1] = y / l; this.nrm[o * 3 + 2] = z / l; }
     }
-    return this;
+    let top = 0; for (let i = 0; i < this.N; i++) if (K[i]) { const j = ((i % this.sz) / nx) | 0; if (j > top) top = j; }
+    this.top = top; return this;
   }
   // March a ray. Returns the cell hit or -1; `this.t` is the distance and `this.pass` the share let through by leaves.
   // `skip` is a mask of kinds the ray ignores. `glow` stops at glowing cells too.
   cast(x, y, z, dx, dy, dz, max, skip = 0, glow = false) {
-    const [nx, ny, nz] = this.n, inv = this.inv, K = this.kind, mask = (SOLID | SHELL | (glow ? GLOW : 0)) & ~skip;
-    let px = (x - this.lo[0]) * inv, py = (y - this.lo[1]) * inv, pz = (z - this.lo[2]) * inv;
+    const nx = this.n[0], ny = this.n[1], nz = this.n[2], sz = this.sz, top = this.top ?? ny, inv = this.inv, K = this.kind, mask = (SOLID | SHELL | (glow ? GLOW : 0)) & ~skip;
+    const px = (x - this.lo[0]) * inv, py = (y - this.lo[1]) * inv, pz = (z - this.lo[2]) * inv;
     let i = Math.floor(px), j = Math.floor(py), k = Math.floor(pz);
     this.pass = 1; this.t = max;
     if (i < 0 || j < 0 || k < 0 || i >= nx || j >= ny || k >= nz) return -1;
     const si = dx > 0 ? 1 : -1, sj = dy > 0 ? 1 : -1, sk = dz > 0 ? 1 : -1;
     const ddx = Math.abs(1 / (dx || 1e-9)), ddy = Math.abs(1 / (dy || 1e-9)), ddz = Math.abs(1 / (dz || 1e-9));
     let tx = (dx > 0 ? i + 1 - px : px - i) * ddx, ty = (dy > 0 ? j + 1 - py : py - j) * ddy, tz = (dz > 0 ? k + 1 - pz : pz - k) * ddz;
-    const lim = max * inv; let t = 0, o = i + j * nx + k * this.sz, pass = 1;
-    const leaf = !(skip & LEAF);
+    const lim = max * inv; let t = 0, o = i + j * nx + k * sz, pass = 1;
+    const leaf = !(skip & LEAF), lk = this.leafK ?? 0.8;
+    if (sj > 0 && j > top) return -1;
     for (;;) {
       if (tx < ty && tx < tz) { t = tx; tx += ddx; i += si; o += si; if (i < 0 || i >= nx) break; }
-      else if (ty < tz) { t = ty; ty += ddy; j += sj; o += sj * nx; if (j < 0 || j >= ny) break; }
-      else { t = tz; tz += ddz; k += sk; o += sk * this.sz; if (k < 0 || k >= nz) break; }
+      else if (ty < tz) { t = ty; ty += ddy; j += sj; o += sj * nx; if (j < 0 || j >= ny || (sj > 0 && j > top)) break; }
+      else { t = tz; tz += ddz; k += sk; o += sk * sz; if (k < 0 || k >= nz) break; }
       if (t > lim) { t = lim; break; }
       const c = K[o]; if (!c) continue;
       if (c & mask) { this.t = t * this.cell; this.pass = pass; return o; }
-      if (leaf && (c & LEAF)) { pass *= this.leafK ?? 0.8; if (pass < 0.08) { this.t = t * this.cell; this.pass = 0; return o; } }
+      if (leaf && (c & LEAF)) { pass *= lk; if (pass < 0.08) { this.t = t * this.cell; this.pass = 0; return o; } }
     }
     this.t = Math.min(t, lim) * this.cell; this.pass = pass; return -1;
   }
@@ -229,8 +231,8 @@ export function clean(g, blur = 1) {
     if (!add.length) break; for (const p of add) v[p] = 1;
   }
   for (let it = 0; it < blur; it++) {
-    const s = Float32Array.from(d);
-    for (let p = 0; p < P; p++) { if (!v[p]) continue; const a = new Float32Array(STRIDE); let w = 2; for (let e = 0; e < STRIDE; e++) a[e] = s[p * STRIDE + e] * 2; nb(p, q => { if (v[q]) { w++; for (let e = 0; e < STRIDE; e++) a[e] += s[q * STRIDE + e]; } }); for (let e = 0; e < STRIDE; e++) d[p * STRIDE + e] = a[e] / w; }
+    const s = Float32Array.from(d), a = new Float32Array(STRIDE);
+    for (let p = 0; p < P; p++) { if (!v[p]) continue; let w = 2; for (let e = 0; e < STRIDE; e++) a[e] = s[p * STRIDE + e] * 2; nb(p, q => { if (v[q]) { w++; for (let e = 0; e < STRIDE; e++) a[e] += s[q * STRIDE + e]; } }); for (let e = 0; e < STRIDE; e++) d[p * STRIDE + e] = a[e] / w; }
   }
   return g;
 }

@@ -5,27 +5,10 @@ import { pack } from './assets.js';
 import { decodeField } from './light.js';
 import { Voxels, solve, clean, falloff, STRIDE, SOLID, SHELL, LEAF, GLOW } from './voxels.js';
 import { ALBEDO } from './baked.js';
-import { U } from './materials.js';
-import { fullscreen } from './post.js';
+import { U, gainFor } from './materials.js';
+import { measureEnv, lum, placeSun } from './daylight.js';
+export { measureEnv };
 
-const lum = (r, g, b) => r * 0.2126 + g * 0.7152 + b * 0.0722;
-
-// ---------------------------------------------------------------- what the surroundings give
-let meter;
-// Mean radiance of the environment toward each of the six axes: +x -x +y -y +z -z.
-export function measureEnv(R) {
-  if (!R.floatOK || !R.envRT) { const L = R.env.L, h = L.hor, z = L.zen; return [h, h, z, h.clone().multiplyScalar(0.35), h, h].map(c => [c.r, c.g, c.b]); }
-  if (!meter) {
-    const fs = fullscreen(), rt = new THREE.WebGLRenderTarget(6, 1, { type: THREE.FloatType, depthBuffer: false });
-    fs.mesh.material = new THREE.ShaderMaterial({ uniforms: { tE: { value: null }, uL: { value: 5 } }, depthTest: false, depthWrite: false, vertexShader: 'void main(){ gl_Position=vec4(position.xy,0.,1.); }',
-      fragmentShader: `uniform samplerCube tE; uniform float uL; void main(){ int i=int(gl_FragCoord.x); float s=(i/2*2==i)?1.:-1.; vec3 d=i<2?vec3(s,0,0):i<4?vec3(0,s,0):vec3(0,0,s); gl_FragColor=vec4(textureLod(tE,d,uL).rgb,1.); }` });
-    meter = { fs, rt, buf: new Float32Array(24) };
-  }
-  const { fs, rt, buf } = meter, r = R.r, prev = r.getRenderTarget();
-  fs.mesh.material.uniforms.tE.value = R.envRT.texture; fs.mesh.material.uniforms.uL.value = Math.max(0, (R.envRT.texture.mipmaps.length || 8) - 1);
-  r.setRenderTarget(rt); r.render(fs.mesh, fs.cam); r.readRenderTargetPixels(rt, 0, 0, 6, 1, buf); r.setRenderTarget(prev);
-  return [0, 1, 2, 3, 4, 5].map(i => [0, 1, 2].map(c => (Number.isFinite(buf[i * 4 + c]) ? Math.max(0, buf[i * 4 + c]) : 0)));
-}
 const cube = (E, x, y, z, o) => { const a = E[x > 0 ? 0 : 1], b = E[y > 0 ? 2 : 3], c = E[z > 0 ? 4 : 5]; for (let i = 0; i < 3; i++) o[i] = a[i] * x * x + b[i] * y * y + c[i] * z * z; return o; };
 
 // ---------------------------------------------------------------- albedo of surfaces
@@ -128,27 +111,29 @@ function gather(v, o) {
   else if (L.eva?.box) { const b = L.eva.box; lo = b.map(x => -x - 0.8); hi = b.map(x => x + 0.8); }
   else if (indoor) { lo = [B.x0, 0, B.z0]; hi = [B.x1, L.ceil || 4, B.z1]; }
   else {
-    let x0 = B.x0 - 8, x1 = B.x1 + 8, z0 = B.z0 - 8, z1 = B.z1 + 8; const cap = 150;
+    let x0 = B.x0 - 10, x1 = B.x1 + 10, z0 = B.z0 - 10, z1 = B.z1 + 10; const cap = 110;
     const fit = (a, b, c) => { if (b - a <= cap) return [a, b]; const s = Math.max(a, Math.min(b - cap, c - cap / 2)); return [s, s + cap]; };
-    [x0, x1] = fit(x0, x1, (B.x0 + B.x1) / 2); [z0, z1] = fit(z0, z1, (B.z0 + B.z1) / 2);
+    const sp = L.spawn || { x: (B.x0 + B.x1) / 2, z: (B.z0 + B.z1) / 2 };
+    [x0, x1] = fit(x0, x1, sp.x); [z0, z1] = fit(z0, z1, sp.z);
     let y0 = 1e9, y1 = -1e9; for (let i = 0; i <= 8; i++) for (let j = 0; j <= 8; j++) { const h = L.ground(x0 + (x1 - x0) * i / 8, z0 + (z1 - z0) * j / 8); y0 = Math.min(y0, h); y1 = Math.max(y1, h); }
-    lo = [x0, y0 - 0.5, z0]; hi = [x1, Math.min(y1, y0 + 30) + 10, z1];
+    lo = [x0, y0 - 0.5, z0]; hi = [x1, Math.min(y1, y0 + 24) + 9, z1];
   }
   if (o.lo) { lo = o.lo; hi = o.hi; }
   const span = [0, 1, 2].map(i => hi[i] - lo[i]), vol = span[0] * span[1] * span[2];
-  const cell = Math.max(indoor ? 0.2 : 0.6, Math.cbrt(vol / (fine ? K.vox : K.vox * 0.4)));
-  const pad = indoor ? cell * 2 : cell * 6;
-  const V = new Voxels([lo[0] - pad, lo[1] - cell * 2, lo[2] - pad], [hi[0] + pad, hi[1] + (indoor ? cell * 2 : 12), hi[2] + pad], cell);
+  const cell = Math.max(indoor ? 0.2 : 0.7, Math.cbrt(vol / (fine ? K.vox : K.vox * 0.4)));
+  const pad = indoor ? cell * 2 : 14;
+  const V = new Voxels([lo[0] - pad, lo[1] - cell * 2, lo[2] - pad], [hi[0] + pad, hi[1] + (indoor ? cell * 2 : 10), hi[2] + pad], cell);
   V.leafK = Math.pow(0.75, cell / 0.8);
   const H = v.sc.hooks, skip = new Set([H.ground, H.grass, H.water, H.clouds, H.cloudsea, ...(H.planets || []), ...[...v.figs.values()].map(f => f.root), ...v.crowd.map(e => e.f.root)]);
   const wins = [];
   voxelise(V, [v.sc.root, v.root], skip, indoor, wins);
   const floor = (x, z) => Math.max(L.height(x, z), L.water ? L.water.y : -1e9);
   if (!indoor) {
-    const T = L.terrain, gc = T && ALBEDO[T.a] ? ALBEDO[T.a].map((a, i) => Math.min(0.6, a * (Array.isArray(T.tintA) ? T.tintA[i] : 1) * 1.3)) : [0.2, 0.2, 0.2];
+    const T = L.terrain, tint = T ? (Array.isArray(T.tintA) ? T.tintA : new THREE.Color(T.tintA ?? 0xffffff).toArray()) : null;
+    const gc = T && ALBEDO[T.a] ? ALBEDO[T.a].map((a, i) => Math.min(0.6, a * tint[i] * gainFor(T.a))) : [0.2, 0.2, 0.2];
     for (let k = 0; k < V.n[2]; k++) for (let i = 0; i < V.n[0]; i++) {
       const x = V.lo[0] + (i + 0.5) * cell, z = V.lo[2] + (k + 0.5) * cell, h = floor(x, z), wet = L.water && L.height(x, z) < L.water.y;
-      if (T || wet) for (let y = Math.min(h, V.lo[1] + V.n[1] * cell) - cell * 0.5; y > V.lo[1]; y -= cell) V.put(x, y, z, wet ? [0.03, 0.05, 0.07] : gc, SOLID);
+      if (T || wet) { const top = Math.min(h, V.lo[1] + V.n[1] * cell) - cell * 0.5; for (let y = top; y > Math.max(V.lo[1], top - cell * 4); y -= cell) V.put(x, y, z, wet ? [0.03, 0.05, 0.07] : gc, SOLID); }
     }
   }
   V.finish();
@@ -174,6 +159,20 @@ function gather(v, o) {
     const w = W[0], d = w.n.clone().negate(); d.y = 0; d.normalize(); d.applyAxisAngle(UP, 0.35); d.y = K.keyEl; d.normalize();
     R.sunDir.copy(d); R.sun.intensity = R.sunBase = R.sunBase0 * K.keyK; R.sun.shadow.intensity = Math.max(R.shadowK0, 0.85);
   } else if (closed && o.key !== false) { R.sun.intensity = R.sunBase = R.sunBase0 * K.keyK0; R.sun.shadow.intensity = Math.max(R.shadowK0, 0.8); }
+  // out of doors, find a bearing from which the sun reaches the ground
+  if (!indoor && R.air?.turn && env.turn !== false && !env.bodies && L.spawn && !L.marks.sun) {
+    const pts = [], sp = L.spawn;
+    for (let i = 0; i < 6; i++) for (let j = 0; j < 6; j++) {
+      const x = B.x0 + (B.x1 - B.x0) * (i + 0.5) / 6, z = B.z0 + (B.z1 - B.z0) * (j + 0.5) / 6, y = floor(x, z) + 1.6, c = V.at(x, y, z);
+      if (c >= 0 && !(V.kind[c] & SOLID)) pts.push([x, y, z]);
+    }
+    for (const m of Object.values(L.marks).slice(0, 12)) if (m.x !== undefined && !m.star) { const y = floor(m.x, m.z) + 1.6, c = V.at(m.x, y, m.z); if (c >= 0 && !(V.kind[c] & SOLID)) pts.push([m.x, y, m.z], [m.x, y, m.z]); }
+    if (pts.length > 8) {
+      const d = R.sunDir, az = Math.atan2(d.z, d.x), el = Math.asin(d.y), f = sp.face || [0, 0], view = Math.atan2(f[1] - sp.z, f[0] - sp.x);
+      const t = placeSun(az, el, view, R.air, (x, y, z) => { let s = 0; for (const p of pts) if (V.cast(p[0], p[1], p[2], x, y, z, 200) < 0) s += V.pass; return s / pts.length; });
+      if (t.az !== az || t.el !== el) R.turnSun(t.az, t.el);
+    }
+  }
   const sunC = [R.sun.color.r, R.sun.color.g, R.sun.color.b].map(c => c * R.sunBase);
   const sun = R.sunBase > 0.05 ? { d: R.sunDir.toArray(), c: sunC } : null;
 
@@ -214,11 +213,16 @@ function gather(v, o) {
 
   const pc = Math.max(indoor ? 0.5 : 2.5, Math.cbrt(vol / (fine ? K.probes : K.probes * 0.35)));
   const n = span.map((s, i) => Math.max(i === 1 ? 3 : 4, Math.round(s / (i === 1 && !indoor ? pc * 0.7 : pc))));
+  const sat = R.air?.sat ?? 1, far = [0, 0, 0];
+  if (!indoor) { before(0, 1, 0, t3); const T = L.terrain, a = T && ALBEDO[T.a] ? ALBEDO[T.a].map(c => Math.min(0.5, c * gainFor(T.a))) : [0.18, 0.18, 0.18];
+    for (let c = 0; c < 3; c++) far[c] = (t3[c] + (sun ? sunC[c] * Math.max(0, R.sunDir.y) * 0.7 : 0)) * a[c] / Math.PI; }
   const sky = closed ? (x, y, z, out) => { for (let c = 0; c < 3; c++) out[c] = mean[c] / Math.PI * K.leak; return out; }
-    : (x, y, z, out) => { before(x, y, z, out); for (let c = 0; c < 3; c++) out[c] /= Math.PI; return out; };
+    : (x, y, z, out) => {
+      if (y < 0 && !indoor) { for (let c = 0; c < 3; c++) out[c] = far[c]; return out; } // ground beyond the traced patch
+      before(x, y, z, out); const l = lum(out[0], out[1], out[2]); for (let c = 0; c < 3; c++) out[c] = Math.max(0, l + (out[c] - l) * sat) / Math.PI; return out; };
   const fill = mean.map(c => c * K.fill);
-  const leafC = mean.map((c, i) => c / Math.PI * [0.25, 0.35, 0.15][i] + (sun ? sunC[i] * 0.02 : 0));
-  const g = solve(V, { n, lo, hi }, { sky, sun, sunSkip: closed ? SHELL : 0, lamps: lamps.filter(l => !l.off), fill, leafC, reach: indoor ? 50 : 36, rays: fine ? K.rays : 32, bounces: 2, bounceK: K.bounce, glowK: K.glow, aoR: indoor ? Math.min(4, span[1]) : 8, floor: indoor ? null : floor });
+  const leafC = mean.map((c, i) => c / Math.PI * [0.3, 0.4, 0.18][i] + (sun ? sunC[i] * [0.012, 0.018, 0.005][i] : 0));
+  const g = solve(V, { n, lo, hi }, { sky, sun, sunSkip: closed ? SHELL : 0, lamps: lamps.filter(l => !l.off), fill, leafC, reach: indoor ? 50 : 30, rays: fine ? K.rays : 32, bounces: 2, bounceK: K.bounce, glowK: K.glow, aoR: indoor ? Math.min(4, span[1]) : 8, floor: indoor ? null : floor });
 
   const d = g.data, P = n[0] * n[1] * n[2];
   if (indoor) {
@@ -239,9 +243,9 @@ function gather(v, o) {
     for (let p = 0; p < P; p++) {
       const a = p * STRIDE; if (!g.valid[p]) continue;
       for (let c = 0; c < 3; c++) {
-        const l = d[a + c] * K.level, fl = mean[c] * K.floor;
+        const fl = mean[c] * K.floor * (0.6 + 0.4 * d[a + 13]);
         for (let q = 0; q < 4; q++) d[a + q * 3 + c] *= K.level;
-        if (l < fl) d[a + c] = fl;
+        d[a + c] += fl; d[a + 6 + c] += fl * 0.5;
       }
       for (let c = 0; c < 12; c++) d[a + c] += g.lampE[p * 12 + c];
     }
@@ -252,7 +256,7 @@ function gather(v, o) {
   }
   clean(g, 1);
   let ref = lum(...[0, 1, 2].map(c => E.reduce((s, e) => s + e[c], 0) / 6)) * amb;
-  const opt = { gain: 1, fade: indoor ? 0 : -10, sun: K.sun, lamp: K.lampVis, ref: Math.max(0.02, ref) };
+  const opt = { gain: 1, fade: indoor ? 0 : -14, sun: K.sun < 0 && !R.q.shadow ? -K.sun : K.sun, lamp: K.lampVis, ref: Math.max(0.02, ref) };
   R.field.set(g, opt);
   if (indoor && !env.meter) { // pale rooms are meant to look pale
     let a = 0, c = 0; for (let i = 0; i < V.N; i += 3) if (V.cnt[i]) { a += lum(V.alb[i * 3], V.alb[i * 3 + 1], V.alb[i * 3 + 2]); c++; }
@@ -269,7 +273,7 @@ function restore(v) {
   const R = v.R;
   R.lampK = 1; R.setSpots(null);
   for (const l of v.sc.lights || []) if (l.i0 !== undefined) { l.i = l.i0; l.i0 = undefined; l.decay = undefined; l.haze = undefined; }
-  if (R.kept && R.kept.env === R.env) { const k = R.kept; R.sun.intensity = R.sunBase = k.i; R.sunDir.copy(k.d); R.sun.shadow.intensity = k.s; R.scene.environment = R.envRT.texture; R.scene.environmentIntensity = k.e; }
+  if (R.kept && R.kept.env === R.env) { const k = R.kept; if (R.air) R.turnSun(Math.atan2(k.d.z, k.d.x), Math.asin(k.d.y)); R.sun.intensity = R.sunBase = k.i; R.sunDir.copy(k.d); R.sun.shadow.intensity = k.s; R.scene.environment = R.envRT.texture; R.scene.environmentIntensity = k.e; }
   R.kept = { env: R.env, i: R.sunBase, d: R.sunDir.clone(), s: R.sun.shadow.intensity, e: R.scene.environmentIntensity };
   R.sunBase0 = R.sunBase; R.shadowK0 = R.sun.shadow.intensity;
   R.localRT?.dispose(); R.localRT = null;
@@ -309,5 +313,5 @@ function reflect(v, g, opt, at, lo, hi) {
 export const TUNE = {
   in: { vox: 120000, probes: 2200, rays: 64, direct: 0.15, lampB: 1.6, lamp: 1.1, decay: 1.8, spotK: 1.6, rest: 0.35, keyK: 1.8, keyK0: 1.6, keyEl: 0.75, winB: 3, winD: 0.5,
     leak: 0.5, fill: 0.35, bounce: 1.3, glow: 1.0, base: 0.35, ao0: 0.15, top: 0.6, level: 0.55, kmin: 0.3, kmax: 3, dir: 1.25, sun: 0, lampVis: 0.8, probe: 1, haze: 0.5, thin: 0.12 },
-  out: { vox: 160000, probes: 2600, rays: 48, direct: 0.2, lampB: 1.5, fill: 0.3, bounce: 1.2, glow: 1.0, level: 1.0, floor: 0.3, dir: 1.1, sun: 0, lampVis: 0.6 },
+  out: { vox: 90000, probes: 1800, rays: 48, direct: 0.2, lampB: 1.5, fill: 0.2, bounce: 2.0, glow: 1.0, level: 1.0, floor: 0.25, dir: 1.15, sun: -0.8, lampVis: 0.6 },
 };

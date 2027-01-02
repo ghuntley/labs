@@ -199,7 +199,7 @@ export function grass({ density = 1, height, cx = 0, cz = 0, span = 256, spanZ =
         vG=mix(uC1*uG.w,mix(uC1,uC2,off.w*.8+gust*.3),t)*(.7+.6*nz);`);
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vG; uniform vec3 uSunV, uSunC;')
       .replace('#include <color_fragment>', 'diffuseColor.rgb=vG;')
-      .replace('#include <aomap_fragment>', '{ float back=pow(saturate(dot(-normalize(vViewPosition),uSunV)),4.); reflectedLight.directDiffuse+=vG*uSunC*vec3(.9,1.,.5)*back*.25; }').replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\nnormal=normalize((viewMatrix*vec4(0.,1.,0.,0.)).xyz);');
+      .replace('#include <aomap_fragment>', '{ float back=pow(saturate(dot(-normalize(vViewPosition),uSunV)),4.); reflectedLight.directDiffuse+=vG*uSunC*vec3(.9,1.,.5)*back*.25*gSunVis; }').replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\nnormal=normalize((viewMatrix*vec4(0.,1.,0.,0.)).xyz);');
   };
   mat.customProgramCacheKey = () => 'grass';
   const mesh = new THREE.Mesh(base, mat); mesh.frustumCulled = false; mesh.receiveShadow = true;

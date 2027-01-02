@@ -20,6 +20,26 @@ float linZ(float d){ float z=d*2.-1.; return 2.*uNF.x*uNF.y/(uNF.y+uNF.x-z*(uNF.
 vec3 vpos(vec2 uv){ float z=linZ(texture2D(tDepth,uv).x); return vec3((uv*2.-1.)*uTan*z, -z); }
 `;
 
+const FOG = `
+      uniform mat4 uCamW; uniform vec3 uCamP,uSunD; uniform vec4 uFog,uFogSun,uFogP;
+      vec3 fogged(vec3 c, vec2 uv){
+        if (uFog.a<=0.) return c;
+        float d=texture2D(tDepth,uv).x;
+        float z=linZ(d); vec3 vp=vec3((uv*2.-1.)*uTan*z,-z);
+        vec3 rd=normalize(mat3(uCamW)*vp); float dist=length(vp);
+        bool sky=d>=.99999;
+        if (sky) dist=uFogP.w;
+        float k=uFogSun.a; float h0=clamp((uCamP.y-uFogP.x)*k,-3.,30.); float dy=rd.y*dist*k;
+        float integ=abs(dy)>1e-3?(1.-exp(-clamp(dy,-20.,40.)))/dy:1.;
+        float amt=1.-exp(-max(uFog.a*exp(-h0)*integ*max(dist-uFogP.z,0.),0.));
+        amt=min(amt,uFogP.y);
+        if (sky) amt*=(1.-smoothstep(-.02,.45,rd.y));
+        float sd=max(dot(rd,uSunD),0.);
+        vec3 fc=uFog.rgb+uFogSun.rgb*(pow(sd,6.)*.6+pow(sd,32.)*.8);
+        return mix(c,fc,amt);
+      }
+`;
+
 export class Post {
   constructor(renderer, q) {
     this.r = renderer; this.q = q;
@@ -146,12 +166,12 @@ export class Post {
       }`, { ...this.common, tSrc: U(null), uPx: U(new THREE.Vector2()) });
     // Light scattered by the air: the key light marched through its shadow map, and the glow around lamps.
     this.vol = pass(DEPTH + `
-      uniform mat4 uCamW, uShM; uniform vec3 uCamP, uSunD, uKeyC; uniform highp sampler2DShadow tSh; uniform sampler2D tNoise;
-      uniform vec4 uVol; // density, reach, lamp gain, time
+      uniform mat4 uCamW, uShM; uniform vec2 uShT; uniform vec3 uCamP, uSunD, uKeyC; uniform highp sampler2DShadow tSh; uniform sampler2D tNoise;
+      uniform vec4 uVol; uniform vec2 uVolP; // density, reach, lamp gain, time; veil, forward share
       uniform vec4 uLP[6]; uniform vec3 uLC[6];
       float lit(vec3 w){
         vec4 s=uShM*vec4(w,1.); vec3 c=s.xyz/s.w;
-        if(c.x<0.||c.x>1.||c.y<0.||c.y>1.||c.z>1.) return 1.;
+        if(c.x<uShT.x||c.x>uShT.x+uShT.y||c.y<0.||c.y>1.||c.z>1.) return 1.;
         return texture(tSh, vec3(c.xy, c.z-.001));
       }
       void main(){
@@ -165,7 +185,7 @@ export class Post {
             sum+=lit(w)*nz;
           }
           float mu=dot(rd,uSunD), g=.6; float ph=(1.-g*g)/pow(1.+g*g-2.*g*mu,1.5)*.08;
-          acc+=uKeyC*(sum/${q.vol || 1}.0)*(1.-exp(-uVol.x*L))*(.25+ph*2.);
+          acc+=uKeyC*(sum/${q.vol || 1}.0)*(1.-exp(-uVol.x*L))*(uVolP.x+ph*uVolP.y);
         }
         for(int i=0;i<6;i++){
           if(uLP[i].w<=0.) continue;
@@ -175,8 +195,8 @@ export class Post {
           acc+=uLC[i]*I*fall*uVol.z;
         }
         gl_FragColor=vec4(min(acc,vec3(8.)),1.);
-      }`, { ...this.common, uCamW: U(new THREE.Matrix4()), uShM: U(new THREE.Matrix4()), uCamP: U(new THREE.Vector3()), uSunD: U(new THREE.Vector3(0, 1, 0)), uKeyC: U(new THREE.Color()),
-      tSh: U(null), tNoise: U(null), uVol: U(new THREE.Vector4(0, 60, 0, 0)), uLP: U(Array.from({ length: 6 }, () => new THREE.Vector4())), uLC: U(Array.from({ length: 6 }, () => new THREE.Color())) });
+      }`, { ...this.common, uCamW: U(new THREE.Matrix4()), uShM: U(new THREE.Matrix4()), uShT: U(new THREE.Vector2(0, 1)), uCamP: U(new THREE.Vector3()), uSunD: U(new THREE.Vector3(0, 1, 0)), uKeyC: U(new THREE.Color()),
+      tSh: U(null), tNoise: U(null), uVol: U(new THREE.Vector4(0, 60, 0, 0)), uVolP: U(new THREE.Vector2(0.25, 2)), uLP: U(Array.from({ length: 6 }, () => new THREE.Vector4())), uLC: U(Array.from({ length: 6 }, () => new THREE.Color())) });
 
     this.rays = pass(DEPTH + `
       uniform sampler2D tSrc; uniform vec3 uSun; uniform float uAsp;
@@ -192,19 +212,24 @@ export class Post {
         gl_FragColor=vec4(acc/28.*uSun.z,1.);
       }`, { ...this.common, tSrc: U(null), uSun: U(new THREE.Vector3()), uAsp: U(1) });
 
-    // Metering: the log brightness of the frame, weighted toward the middle.
-    this.lum = pass(`
-      uniform sampler2D tSrc; uniform vec2 uCell; uniform float uExp0;
+    // Metering: the log brightness of the frame as it will be shown, weighted toward the middle.
+    this.lum = pass(DEPTH + FOG + `
+      uniform sampler2D tSrc, tVol; uniform vec2 uCell; uniform float uExp0; uniform vec2 uSkyW;
       void main(){
-        float s=0.;
+        float s=0., sky=0.;
         for(int i=0;i<4;i++)for(int j=0;j<4;j++){
-          vec3 c=texture2D(tSrc,vUv+(vec2(i,j)-1.5)*.25*uCell).rgb;
-          float l=luma(c); l=(l>=0.&&l<1e4)?l:0.;
-          s+=log2(clamp(l*uExp0,.004,16.));
+          vec2 uv=vUv+(vec2(i,j)-1.5)*.25*uCell;
+          vec3 c=texture2D(tSrc,uv).rgb; c=(c.r>=0.&&c.g>=0.&&c.b>=0.)?min(c,vec3(200.)):vec3(0.);
+          if(texture2D(tDepth,uv).x>=.99999){ sky+=1.; c*=uSkyW.y; }
+          c=fogged(c,uv);
+          #ifdef VOL
+          c+=texture2D(tVol,uv).rgb;
+          #endif
+          s+=log2(clamp(luma(c)*uExp0,.004,16.));
         }
-        vec2 d=(vUv-.5)*vec2(1.2,1.5); float w=exp(-dot(d,d)*5.)+.15;
+        vec2 d=(vUv-.5)*vec2(1.2,1.5); float w=(exp(-dot(d,d)*5.)+.15)*mix(1.,uSkyW.x,sky/16.);
         gl_FragColor=vec4(s/16.,w,0.,1.);
-      }`, { tSrc: U(null), uCell: U(new THREE.Vector2(1 / 32, 1 / 18)), uExp0: U(1) });
+      }`, { ...this.common, tSrc: U(null), tVol: U(null), uCell: U(new THREE.Vector2(1 / 32, 1 / 18)), uExp0: U(1), uSkyW: U(new THREE.Vector2(1, 1)) }, { defines: this.volRT ? { VOL: 1 } : {} });
     this.adapt = pass(`
       uniform sampler2D tSrc, tPrev; uniform vec4 uM; uniform vec2 uRate; // key, strength, lowest, highest (stops); blend, fresh
       void main(){
@@ -231,31 +256,16 @@ export class Post {
       uFlashCol: U(new THREE.Color(1, 1, 1)),
       uCamW: U(new THREE.Matrix4()), uCamP: U(new THREE.Vector3()), uSunD: U(new THREE.Vector3(0, 1, 0)),
       uFog: U(new THREE.Vector4(0.5, 0.5, 0.5, 0)), uFogSun: U(new THREE.Vector4(0, 0, 0, 0.02)), uFogP: U(new THREE.Vector4(0, 1, 0, 0)),
-      uDof: U(new THREE.Vector2(10, 0)), uShift: U(new THREE.Vector4(0, 0, 0, 0)), uEdge: U(new THREE.Color(0.5, 0.02, 0.01)), // shift: frost, warp, flat, warmth
+      uDof: U(new THREE.Vector2(10, 0)), uSkyK: U(new THREE.Vector2(1, 0)), uShift: U(new THREE.Vector4(0, 0, 0, 0)), uEdge: U(new THREE.Color(0.5, 0.02, 0.01)), // shift: frost, warp, flat, warmth
     };
+    for (const k of ['uCamW', 'uCamP', 'uSunD', 'uFog', 'uFogSun', 'uFogP', 'tVol']) this.lum.uniforms[k] = this.grade[k];
     const defs = {};
     if (q.bloom) defs.BLOOM = 1; if (q.ao) defs.AO = 1; if (q.rays) defs.RAYS = 1; if (q.flare) defs.FLARE = 1; if (q.blur) defs.BLUR = 1; if (q.dof) defs.DOF = q.dof > 1 ? 14 : 8; if (this.giRT) defs.GI = 1; if (this.expRT) defs.METER = 1; if (this.volRT) defs.VOL = 1;
-    this.comp = pass(DEPTH + `
+    this.comp = pass(DEPTH + FOG + `
       uniform sampler2D tSrc, tBloom, tAO, tRays, tStreak, tGI, tVol, tExp; uniform float uGI;
       uniform float uExp,uBloom,uTime,uAsp; uniform vec2 uPx;
       uniform vec4 uSun,uLook,uFx,uFx2; uniform vec3 uSunCol,uLift,uGain,uShadowTint,uHighTint,uFlashCol;
-      uniform mat4 uCamW; uniform vec3 uCamP,uSunD; uniform vec4 uFog,uFogSun,uFogP; uniform vec2 uDof; uniform vec4 uShift; uniform vec3 uEdge;
-      vec3 fogged(vec3 c, vec2 uv){
-        if (uFog.a<=0.) return c;
-        float d=texture2D(tDepth,uv).x;
-        float z=linZ(d); vec3 vp=vec3((uv*2.-1.)*uTan*z,-z);
-        vec3 rd=normalize(mat3(uCamW)*vp); float dist=length(vp);
-        bool sky=d>=.99999;
-        if (sky) dist=uFogP.w;
-        float k=uFogSun.a; float h0=clamp((uCamP.y-uFogP.x)*k,-3.,30.); float dy=rd.y*dist*k;
-        float integ=abs(dy)>1e-3?(1.-exp(-clamp(dy,-20.,40.)))/dy:1.;
-        float amt=1.-exp(-max(uFog.a*exp(-h0)*integ*max(dist-uFogP.z,0.),0.));
-        amt=min(amt,uFogP.y);
-        if (sky) amt*=(1.-smoothstep(-.02,.45,rd.y));
-        float sd=max(dot(rd,uSunD),0.);
-        vec3 fc=uFog.rgb+uFogSun.rgb*(pow(sd,6.)*.6+pow(sd,32.)*.8);
-        return mix(c,fc,amt);
-      }
+      uniform vec2 uDof; uniform vec2 uSkyK; uniform vec4 uShift; uniform vec3 uEdge;
       // ACES fitted (Hill)
       vec3 aces(vec3 c){
         c=mat3(.59719,.07600,.02840,.35458,.90834,.13383,.04823,.01566,.83777)*c;
@@ -317,6 +327,8 @@ export class Post {
         #endif
         c*=mix(ao.r,1.,keep*.8+.25)*mix(ao.g,1.,keep);
         #endif
+        float isSky=step(.99999,texture2D(tDepth,uv).x);
+        c*=mix(1.,uSkyK.x,isSky);
         c=fogged(c,uv);
         #ifdef VOL
         c+=texture2D(tVol,uv).rgb;
@@ -355,7 +367,7 @@ export class Post {
         #endif
         c*=uExp;
         #ifdef METER
-        c*=exp2(texelFetch(tExp,ivec2(0),0).r);
+        { float ev=texelFetch(tExp,ivec2(0),0).r; c*=exp2(ev*(1.-isSky*uSkyK.y)); }
         #endif
         // a flash mostly lifts exposure, so black space doesn't turn grey
         c=c*(1.+uFlashCol*uFx.z*5.)+uFlashCol*vec3(1.,.8,.6)*uFx.z*.08;

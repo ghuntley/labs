@@ -52,7 +52,7 @@ export async function model(name) {
 }
 
 const noShadow = n => { const s = surfaceSpec(n); if (s && s.kind !== 'tile') return s.shadow === false || !!s.unlit || s.opacity !== undefined; return n === 'glow' || n === 'glass' || n === 'clear' || n === 'lamp' || n === 'pane' || n === 'rug' || n === 'screen'; };
-const noRecv = n => n === 'glow' || n === 'leaf' || !!surfaceSpec(n)?.unlit || surfaceSpec(n)?.recv === false;
+const noRecv = n => n === 'glow' || (n === 'leaf' && !settings.q?.field) || !!surfaceSpec(n)?.unlit || surfaceSpec(n)?.recv === false;
 export function instance(md, { shadow = true } = {}) {
   const g = new THREE.Group();
   for (const p of md.parts) {

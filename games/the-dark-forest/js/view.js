@@ -479,7 +479,10 @@ export class View {
     G.uShift.value.set(z(frost), z(this.warp * Math.max(0.15, mo)), this.sc.env.flat || 0, z(warm));
     G.uFx.value.set(blur * mo, edge * fl, this.fl * fl * 0.6, clamp(Math.max(this.fade, this.dip, this.dark * 0.75), 0, 1));
     G.uDof.value.set(this.dofAt, this.dof * this.opts.dof);
-    R.render(dt, this.cine && this.camAt.distanceTo(this.focus) > 15 && !this.L.space ? this.camAt : this.focus);
+    // shadows gather on whatever the camera is looking at
+    let at = this.focus;
+    if (!this.L.space && (this.cine || this.talking || g.mode === 'rig')) { const d = Math.min(this.camPos.distanceTo(this.camAt), this.dof > 0.15 ? this.dofAt : 12); at = P3.subVectors(this.camAt, this.camPos).setLength(Math.max(0.5, d)).add(this.camPos); if (this.cine && this.camAt.distanceTo(this.focus) <= 15 && R.q.cascades < 2) at = this.focus; }
+    R.render(dt, at);
   }
 
   // Screen position of a scene point: [x, y, visible].
@@ -492,6 +495,6 @@ export class View {
   peerAt(g, pr) { const f = this.peerFigs.get(pr.id); if (!f?.root.visible) return null; const p = f.root.position; return [p.x, p.y + f.h, p.z]; }
 }
 Object.assign(View.prototype, STAGE, ...Object.values(AREA.MODES));
-const P1 = V3(), P2 = V3();
+const P1 = V3(), P2 = V3(), P3 = V3();
 // blue, through gold, to red
 const HALO = new THREE.Color(), HALO_C = [new THREE.Color(0.2, 0.4, 1), new THREE.Color(1, 0.65, 0.15), new THREE.Color(1, 0.18, 0.04)];

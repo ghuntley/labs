@@ -116,3 +116,8 @@ per surface (a lightmap, say). `R.field.sample(x, y, z)` reads it on the CPU.
 The renderer gathers this field when a place loads (`js/gfx/bake.js`). `L.field` or `env.field` may be `false`, or
 `{ file, gain, fade, sun, lamp, k }` for an offline bake written by `A.field(...)`. `RIG` in the same file is the key
 and rim light for faces in conversation.
+`gSunVis` holds how much of the sun reaches the fragment after shadows; multiply any added sunlight by it.
+
+Out of doors the renderer sets the ratio of sun to skylight from the look's `air` (`clear`, `haze`, `low`, `dusk`,
+`grey`, `night`, or `false`), adjusts it with `airK: {...}` (see `AIR` in `js/gfx/daylight.js`), and may swing the sun
+round to reach walkable ground unless `turn: false`. `nearR` and `farR` size the nearest and farthest shadow cascades.

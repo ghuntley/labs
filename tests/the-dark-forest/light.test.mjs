@@ -28,3 +28,29 @@ test('a roof keeps the sky out and a lamp lights only its own side of a wall', (
   clean(g); assert.ok(g.data.every(Number.isFinite));
   assert.ok(falloff(2, 10) > falloff(5, 10) && falloff(10, 10) === 0);
 });
+
+const { AIR, airOf, balance, placeSun } = await import('../../games/the-dark-forest/js/gfx/daylight.js');
+const THREE = await import('../../games/the-dark-forest/js/gfx/three.js');
+const { Sun, installCascades } = await import('../../games/the-dark-forest/js/gfx/cascades.js');
+
+test('sun and sky are rebalanced without losing the overall light', () => {
+  const b = balance(3, 2, 0.7, AIR.clear);
+  assert.ok(Math.abs(3 * b.sun / (2 * b.sky) - AIR.clear.ratio) < 0.01);
+  assert.equal(airOf({ sky: 'space' }), null); assert.equal(airOf({ sky: 'grad', noSky: true }), null); assert.equal(airOf({ sky: 'day' }).kind, 'clear');
+  // a wall to the east: the sun moves west
+  const s = placeSun(0, 0.6, 1.57, AIR.clear, x => (x < 0 ? 1 : 0)); assert.ok(Math.cos(s.az) < 0);
+});
+
+test('each shadow cascade holds its centre inside its own tile', () => {
+  for (const n of [1, 2, 3]) {
+    installCascades(5, n); assert.match(THREE.ShaderChunk.shadowmap_pars_fragment, new RegExp(`SUN_LIGHT_CASCADES ${n}`));
+    const sun = new Sun(0xffffff, 1), S = sun.shadow; sun.position.set(0.3, 0.8, 0.2).normalize(); sun.updateMatrixWorld(); S.setCount(n);
+    for (let i = 0; i < n; i++) { S.boxes[i].c.set(10, 2, -5); S.boxes[i].r = 5 * 3 ** i; }
+    S.updateMatrices(sun);
+    for (let i = 0; i < n; i++) {
+      const p = S.boxes[i].c.clone().applyMatrix4(S.getMatrix(i)), C = S._cascadeData[i];
+      assert.ok(Math.abs((p.x - C.z) / C.w - 0.5) < 0.01 && Math.abs(p.y - 0.5) < 0.01 && p.z > 0 && p.z < 1);
+      assert.ok(S.getFrustum(i).containsPoint(S.boxes[i].c));
+    }
+  }
+});

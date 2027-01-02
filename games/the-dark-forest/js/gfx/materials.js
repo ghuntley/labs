@@ -5,7 +5,7 @@ import * as THREE from './three.js';
 import { tex } from './assets.js';
 import { ALBEDO } from './baked.js';
 import { SURFACES } from '../areas/index.js';
-import './light.js';
+import './cascades.js';
 
 const C = (r, g, b) => ({ value: new THREE.Color(r, g, b) });
 export const U = {
@@ -131,7 +131,7 @@ export function patch(mat, key, o = {}) {
       .replace('#include <lights_fragment_maps>', '#include <lights_fragment_maps>\n' + (o.indirect || ''))
       .replace('#include <aomap_fragment>', `reflectedLight.indirectDiffuse *= vAO; reflectedLight.indirectSpecular *= vAO; reflectedLight.directDiffuse *= mix(1., vAO, .35);
         ${o.light || ''}
-        { float rimF = pow(1. - saturate(dot(normal, geometryViewDir)), 4.); reflectedLight.indirectDiffuse += uRimW * rimF * (.35 + .65*saturate(dot(normal, uSunV)*.5+.5)) * vAO; }`)
+        { float rimF = pow(1. - saturate(dot(normal, geometryViewDir)), 4.); reflectedLight.indirectDiffuse += uRimW * rimF * (.35 + .65*saturate(dot(normal, uSunV)*.5+.5)) * vAO * mix(.3, 1., gSunVis); }`)
       .replace('#include <opaque_fragment>', (o.out || '') + '\n#include <opaque_fragment>');
   };
   mat.customProgramCacheKey = () => key;
@@ -401,7 +401,7 @@ async function make(name) {
     }
     case 'petal': // thin leaves, lit through from behind
       return patch(new THREE.MeshStandardMaterial({ ...base, side: THREE.DoubleSide, roughness: 0.55 }), 'petal', { fhead: 'uniform vec3 uLeafTint;', color: 'diffuseColor.rgb *= uLeafTint;', pre: 'gSSS = vec3(.8, 1., .5);',
-        light: `{ float back = pow(saturate(dot(-normalize(vViewPosition), uSunV)), 2.); reflectedLight.directDiffuse += diffuseColor.rgb * uSunC * (.04 + .22*back) * vAO; }` });
+        light: `{ float back = pow(saturate(dot(-normalize(vViewPosition), uSunV)), 2.); reflectedLight.directDiffuse += diffuseColor.rgb * uSunC * (.04 + .22*back) * vAO * gSunVis; }` });
     case 'mirror': return plain('mirror', { rough: 0.05, metal: 1, wear: 0.1, edge: 0, imp: 0.6 });
     case 'shell': return plain('shell', { rough: 0.42, metal: 0.05, wear: 0.25, edge: 0.5, imp: 0.8, seam: 1.8, worn: [0.6, 0.6, 0.62] });
     case 'gloss': return plain('gloss', { rough: 0.32, metal: 0.05, wear: 0.3, edge: 0.5, imp: 0.9, worn: [0.55, 0.55, 0.55] });
@@ -428,7 +428,7 @@ async function make(name) {
     case 'leaf': {
       const map = await tex('tex/foliage.webp', { repeat: false });
       const mat = new THREE.MeshStandardMaterial({ ...base, map, alphaTest: 0.4, side: THREE.DoubleSide, roughness: 0.75 });
-      mat.shadowSide = THREE.DoubleSide; mat.color.setScalar(1.25);
+      mat.shadowSide = THREE.DoubleSide; mat.color.setScalar(1.25); mat.defines.SUN_THROUGH = '.7';
       return patch(mat, 'leaf', {
         vbegin: `{ vec3 ip = vec3(0.);
           #ifdef USE_INSTANCING
@@ -448,7 +448,7 @@ async function make(name) {
         pre: 'gSSS = vec3(.9, 1., .5);',
         light: `{ float back = pow(saturate(dot(-normalize(vViewPosition), uSunV)), 3.);
           float wrapL = saturate(dot(normal, uSunV)*.5+.5);
-          reflectedLight.directDiffuse += diffuseColor.rgb * uSunC * vec3(1.,1.05,.8) * (back*.16 + .04*wrapL); }`,
+          reflectedLight.directDiffuse += diffuseColor.rgb * uSunC * vec3(1.,1.05,.8) * (back*.16 + .04*wrapL) * gSunVis; }`,
       });
     }
     case 'cloth2': {
@@ -483,6 +483,7 @@ async function baked(name, s) {
   if (det && (s.coat || s.sheen)) { mat = new THREE.MeshPhysicalMaterial(P); if (s.coat) { mat.clearcoat = s.coat; mat.clearcoatRoughness = s.coatRough ?? 0.1; } if (s.sheen) { mat.sheen = s.sheen; mat.sheenRoughness = 0.5; mat.sheenColor.set(0.5, 0.5, 0.5); } }
   else mat = new THREE.MeshStandardMaterial(P);
   if (s.alpha) mat.shadowSide = THREE.DoubleSide;
+  if (s.leaf) mat.defines.SUN_THROUGH = '.7';
   const key = `baked${orm ? 'o' : ''}${s.sss ? 's' : ''}${s.lamp ? 'l' : ''}${s.leaf ? 'f' : ''}${s.wear ? 'w' : ''}`;
   patch(mat, key, {
     uniforms: { tOrm: { value: orm || U.uNoise.value }, uSSS: { value: new THREE.Vector3(...(s.sss || [0, 0, 0])) }, uWear: { value: s.wear || 0 } },
@@ -501,7 +502,7 @@ async function baked(name, s) {
     normal: s.leaf && !nrm ? 'normal = normalize(vNormal);' : undefined,
     pre: s.sss ? 'gSSS = uSSS;' : s.leaf ? 'gSSS = vec3(.9, 1., .5);' : '',
     light: `reflectedLight.indirectDiffuse *= orm.r; reflectedLight.indirectSpecular *= orm.r; reflectedLight.directDiffuse *= mix(1., orm.r, .3);
-      totalEmissiveRadiance *= ${s.lamp ? 'uLamp' : 'uGlow'};${s.leaf ? '{ float back = pow(saturate(dot(-normalize(vViewPosition), uSunV)), 3.); reflectedLight.directDiffuse += diffuseColor.rgb * uSunC * vec3(1.,1.05,.8) * (back*.16 + .04*saturate(dot(normal, uSunV)*.5+.5)); }' : ''}`,
+      totalEmissiveRadiance *= ${s.lamp ? 'uLamp' : 'uGlow'};${s.leaf ? '{ float back = pow(saturate(dot(-normalize(vViewPosition), uSunV)), 3.); reflectedLight.directDiffuse += diffuseColor.rgb * uSunC * vec3(1.,1.05,.8) * (back*.16 + .04*saturate(dot(normal, uSunV)*.5+.5)) * gSunVis; }' : ''}`,
   });
   mat.userData.spec = s;
   return mat;

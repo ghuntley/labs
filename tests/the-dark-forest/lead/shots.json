@@ -1,0 +1,20 @@
+{
+  "street": ["5.0", {"skip": 0.3, "idle": 1}],
+  "yard": ["3.0", {"skip": 2}],
+  "cdusk": ["4.4", {"skip": 2}],
+  "pnight": ["7.0", {"skip": 2}],
+  "sunset": ["11.3", {"skip": 2}],
+  "fusion": ["15.2", {"skip": 2}],
+  "meadow": ["32.0", {"skip": 2}],
+  "overcast": ["26.2", {"skip": 2}],
+  "rain": ["31.0", {"skip": 2}],
+  "vnight": ["22.0", {"skip": 2}],
+  "cityw": ["19.0", {"skip": 2}],
+  "desert": ["8.5", {"skip": 2}],
+  "froad": ["9.3", {"skip": 6}],
+  "lake": ["9.2", {"skip": 5}],
+  "bamboo": ["8.3", {"skip": 2}],
+  "snowl": ["9.4", {"wide": 1}],
+  "winter": ["13.0", {"skip": 2}],
+  "chaos": ["28.0", {"skip": 2}]
+}

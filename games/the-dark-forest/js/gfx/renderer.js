@@ -6,6 +6,8 @@ import { U, settings, noiseTexture } from './materials.js';
 import { cfg } from './assets.js';
 import { look } from './actors.js';
 import { Field, RIG } from './light.js';
+import { Sun, installCascades } from './cascades.js';
+import { measureEnv, airOf, balance, lum } from './daylight.js';
 
 import { QUALITY, tier, pickQuality, safer } from '../quality.js';
 
@@ -25,7 +27,7 @@ export class Renderer {
     this.scene = new THREE.Scene();
     this.cam = new THREE.PerspectiveCamera(55, 1, 0.1, 9000);
     this.sky = new Sky(); this.scene.add(this.sky.mesh);
-    this.sun = new THREE.DirectionalLight(0xffffff, 3); this.scene.add(this.sun, this.sun.target);
+    this.sun = new Sun(0xffffff, 3); this.scene.add(this.sun);
     this.hemi = new THREE.HemisphereLight(0xffffff, 0x000000, 0); this.scene.add(this.hemi);
     this.sunDir = new THREE.Vector3(0, 1, 0);
     this.field = new Field(); this.rig = RIG;
@@ -44,8 +46,10 @@ export class Renderer {
     if (q.field) this.scene.add(this.field); else this.field.removeFromParent();
     this.r.shadowMap.enabled = q.shadow > 0; this.sun.castShadow = q.shadow > 0;
     if (this.sun.shadow.map) { this.sun.shadow.dispose(); this.sun.shadow.map = null; }
-    this.sun.shadow.radius = 2.5;
-    this.sun.shadow.mapSize.set(q.shadow || 512, q.shadow || 512);
+    installCascades(q.cascades > 2 ? 8 : 5, q.cascades || 1);
+    this.sun.shadow.setCount(q.cascades || 1); 
+    const sm = q.cascades > 1 ? Math.min(q.shadow, q.cascades > 2 ? 2048 : 1536, Math.floor(this.r.capabilities.maxTextureSize / q.cascades)) : q.shadow;
+    this.sun.shadow.mapSize.set(sm || 512, sm || 512);
     for (const l of this.spots || []) { this.scene.remove(l, l.target); l.dispose(); }
     // shadowed lamps for interiors; they join the scene only where they are used
     this.spots = Array.from({ length: q.shadow ? q.spots || 0 : 0 }, () => {
@@ -56,7 +60,7 @@ export class Renderer {
     for (const l of this.pool) this.scene.remove(l);
     this.pool = Array.from({ length: q.lights }, () => { const l = new THREE.PointLight(0xffffff, 0, 20, 1.5); this.scene.add(l); return l; });
     this.scene.traverse(o => { if (o.material) [].concat(o.material).forEach(m => { m.needsUpdate = true; }); });
-    this.kept = null; this.lampK = 1; this.field.set(null); if (this.env) { this.scene.environment = this.envRT.texture; this.scene.environmentIntensity = this.env.o.amb ?? 1; }
+    this.kept = null; this.lampK = 1; this.field.set(null); if (this.env) this.scene.environment = this.envRT.texture;
     if (this.env) { this.applyLook(this.env); this.bakeSky(); }
     this.dyn = 1; this.w = 0;
     if (this.cssW) this.resize(this.cssW, this.cssH, this.dpr);
@@ -88,26 +92,45 @@ export class Renderer {
     this.envRT?.dispose(); this.envRT = rt;
     this.scene.environment = rt.texture;
     this.scene.environmentIntensity = o.amb ?? 1;
-    this.env = { o, L };
+    this.env = { o, L }; this.env.E = measureEnv(this);
     this.applyLook(this.env);
     this.bakeSky();
     return L;
   }
 
+  // Swing the sun round to another bearing, sky and all.
+  turnSun(az, el) {
+    const u = this.sky.u, d = u.uSunDir.value, was = Math.atan2(d.z, d.x), e0 = Math.asin(Math.max(-1, Math.min(1, d.y)));
+    u.uRot.value += az - was; d.set(Math.cos(az) * Math.cos(e0), Math.sin(e0), Math.sin(az) * Math.cos(e0));
+    this.sunDir.set(Math.cos(az) * Math.cos(el), Math.sin(el), Math.sin(az) * Math.cos(el));
+    if (Math.abs(az - was) > 0.01) this.bakeSky();
+  }
+
   bakeSky() { this.sky.bake(this.r, this.sky.mesh.visible && this.floatOK ? this.q.skyBake || 0 : 0); }
 
-  applyLook({ o, L }) {
+  applyLook({ o, L, E }) {
     this.sunDir.copy(L.dir);
     this.sun.color.copy(L.sun); this.sun.intensity = L.power * (o.sunK ?? 1);
+    // under the open sky, sun and skylight keep the ratio of that kind of weather
+    const A = this.air = this.q.field && E ? airOf(o) : null; let skyK = 1;
+    this.sun.shadow.radius = A ? A.soft : o.noSky ? 3 : 1.4;
+    if (A) {
+      const y = Math.sin(A.el);
+      if (this.sunDir.y < y) { const h = Math.hypot(this.sunDir.x, this.sunDir.z) || 1, c = Math.sqrt(1 - y * y) / h; this.sunDir.set(this.sunDir.x * c, y, this.sunDir.z * c); }
+      const hc = o.hemiC !== undefined ? new THREE.Color(o.hemiC) : L.zen.clone().lerp(L.hor, 0.5);
+      const b = balance(lum(L.sun.r, L.sun.g, L.sun.b) * this.sun.intensity, lum(...E[2]) * Math.PI * (o.amb ?? 1) + lum(hc.r, hc.g, hc.b) * (o.hemi ?? 0.3), this.sunDir.y, A);
+      this.sun.intensity *= b.sun; skyK = b.sky;
+    }
+    this.skyK = skyK; this.scene.environmentIntensity = (o.amb ?? 1) * skyK;
     this.sunBase = this.sun.intensity;
     const g = this.post.grade;
     const fogC = o.fog !== undefined ? new THREE.Color(o.fog) : L.hor.clone();
     if (o.fogK) fogC.multiplyScalar(o.fogK);
-    g.uFog.value.set(fogC.r, fogC.g, fogC.b, o.dens ?? 0.004);
+    g.uFog.value.set(fogC.r, fogC.g, fogC.b, (o.dens ?? 0.004) * (A ? A.fog : 1));
     const fs = L.sun.clone().multiplyScalar((o.fogSun ?? 0.5) * Math.min(1, L.power / 2));
     g.uFogSun.value.set(fs.r, fs.g, fs.b, o.fall ?? 0.02);
     g.uFogP.value.set(o.fogY ?? 0, o.fogMax ?? 0.96, o.fogStart ?? 0, o.fogSky ?? 1500);
-    g.uSunD.value.copy(this.sky.u.uSunDir.value);
+    g.uSunD.value = this.sky.u.uSunDir.value;
     g.uSunCol.value.copy(L.sun);
     g.uExp.value = o.exp ?? 1; g.uBloom.value = (o.bloom ?? 0.07) * 0.85; g.uGI.value = o.gi ?? 0.6;
     const v3 = (u, a, d = [1, 1, 1]) => u.value.set(...(a || d));
@@ -117,13 +140,15 @@ export class Renderer {
     this.rayGain = o.rays ?? 0.5;
     // metered exposure: [target, strength, lowest, highest]
     const sp = o.sky === 'space' || o.sky === 'void', mt = o.meter || (sp ? [0.05, 0.25, -0.6, 0.4] : o.noSky ? [0.16, 0.6, -1, 1] : (o.lamp ?? 0) >= 1 && (o.power ?? 2.6) < 1.8 ? [0.07, 0.5, -0.8, 0.8] : [0.17, 0.5, -0.8, 0.8]);
-    this.post.adapt.uniforms.uM.value.set(...mt); this.post.fresh = true;
+    this.post.adapt.uniforms.uM.value.set(...(A && !o.meter ? A.meter : mt)); this.post.fresh = true;
+    const skyG = A ? o.skyK ?? A.sky : 1;
+    g.uSkyK.value.set(skyG, A ? 0.6 : 0); this.post.lum.uniforms.uSkyW.value.set(A ? 0.3 : 1, skyG);
     this.post.down.uniforms.uThr.value.set(o.thr ?? 1.1, 0.6);
     U.uWet.value = o.wet ?? 0; U.uRain.value = o.storm ? 1 : 0; this.sun.shadow.intensity = o.shadowK ?? 1; U.uWind.value = o.wind ?? 1; U.uGlow.value = o.glowK ?? 1; U.uLamp.value = o.lamp ?? 1; U.uPane.value.set(o.pane ?? 0x8090b0).multiplyScalar(o.paneK ?? 1);
     U.uLeafTint.value.set(o.leaf ?? 0xffffff);
     U.uSunC.value.copy(L.sun).multiplyScalar(this.sun.intensity);
     const amb = (L.zen.r + L.zen.g + L.zen.b) > 0 ? L.zen.clone().lerp(L.hor, 0.5) : new THREE.Color(0.2, 0.2, 0.25);
-    this.hemi.color.copy(o.hemiC !== undefined ? new THREE.Color(o.hemiC) : amb); this.hemi.groundColor.set(o.bounce ?? 0x302820); this.hemi.intensity = o.hemi ?? 0.3;
+    this.hemi.color.copy(o.hemiC !== undefined ? new THREE.Color(o.hemiC) : amb); this.hemi.groundColor.set(o.bounce ?? 0x302820); this.hemi.intensity = (o.hemi ?? 0.3) * skyK;
     look.fill.value.copy(amb).lerp(new THREE.Color(1, 1, 1), 0.5).multiplyScalar(o.fill ?? 0.12);
     look.rim.value.copy(L.sun).lerp(amb, 0.4).multiplyScalar(o.rim ?? 0.25);
     // without point lights, interiors lean on ambient light instead
@@ -135,11 +160,12 @@ export class Renderer {
     U.uAge.value.set(o.age ?? 0.5, o.moss ?? 0, o.floorY ?? 0, o.grime ?? (o.noSky ? 1 : 0.5));
     look.sun.value.copy(L.sun).multiplyScalar(this.sun.intensity);
     const vu = this.post.vol.uniforms;
-    vu.uKeyC.value.copy(L.sun).multiplyScalar(Math.min(this.sun.intensity, 3));
-    this.volK = this.q.shadow ? o.vol ?? (o.noSky ? 0 : 0.004) : 0;
+    vu.uKeyC.value.copy(L.sun).multiplyScalar(Math.min(A ? Math.min(this.sun.intensity, L.power * 1.3) : this.sun.intensity, 3));
+    vu.uVolP.value.set(A ? 0.07 : 0.25, A ? 1.6 : 2);
+    this.volK = this.q.shadow ? (o.vol ?? (o.noSky ? 0 : 0.004)) * (A ? A.vol : 1) : 0;
     vu.uVol.value.set(this.volK, o.volReach ?? Math.min(80, (o.shadowR ?? 30) * 2.2), (o.haze ?? (o.noSky ? 0.012 : 0.004)) * 0.12, 0);
     this.post.ao.uniforms.uKey.value.w = this.sun.intensity > 0.2 ? (o.contact ?? 0.55) * (o.shadowK ?? 1) : 0;
-    this.shadowR = o.shadowR ?? 30; this.centred = !!o.centred;
+    this.shadowR = o.shadowR ?? 30; this.centred = !!o.centred; this.nearR = o.nearR || 0; this.farR = o.farR || (o.noSky ? this.shadowR * 1.6 : 0);
     this.sky.mesh.visible = !o.noSky;
     this.clear = new THREE.Color(o.noSky ? (o.fog ?? 0) : 0);
   }
@@ -179,20 +205,19 @@ export class Renderer {
     });
   }
 
-  // Centre the key light's shadows on a point.
+  // Centre the key light's shadows on a point: a tight box on the subject and wider ones around it.
   aim(focus) {
-    const { cam, sun } = this;
-    if (this.q.shadow) {
-      const R = this.shadowR, sc = sun.shadow.camera;
-      if (sc.right !== R) { sc.left = sc.bottom = -R; sc.right = sc.top = R; sc.near = 1; sc.far = R * 6; sc.updateProjectionMatrix(); sun.shadow.bias = -0.0004; sun.shadow.normalBias = R / 900; }
-      // snap to texels to stop shimmering
-      cam.getWorldDirection(fwd); fwd.y = 0; fwd.normalize();
-      tmp.copy(focus).addScaledVector(fwd, this.centred ? 0 : R * 0.35);
-      const tx = (R * 2) / this.q.shadow;
-      tmp.x = Math.round(tmp.x / tx) * tx; tmp.z = Math.round(tmp.z / tx) * tx;
-      sun.target.position.copy(tmp); sun.position.copy(tmp).addScaledVector(this.sunDir, R * 3);
-    } else { sun.target.position.copy(focus); sun.position.copy(focus).addScaledVector(this.sunDir, 100); }
-    sun.target.updateMatrixWorld(); sun.updateMatrixWorld();
+    const { cam, sun } = this, S = sun.shadow, R = this.shadowR;
+    sun.position.copy(this.sunDir); sun.updateMatrixWorld();
+    if (!this.q.shadow) return;
+    cam.getWorldDirection(fwd); const ahead = this.centred ? 0 : 1; fwd.y = 0; if (fwd.lengthSq() > 1e-6) fwd.normalize();
+    const n = S.count, dist = cam.position.distanceTo(focus);
+    // the tight box must still hold what the camera sees of the subject
+    // stepped so that a moving camera does not make the texels swim
+    const r0 = Math.min(R, Math.max(this.nearR || Math.min(R * 0.3, 5), 2 ** (Math.ceil(Math.log2(Math.max(1, dist * 0.5)) * 2) / 2))), r2 = this.farR || R * 3.2;
+    const radii = n === 1 ? [R] : n === 2 ? [Math.min(R, r0 * 1.6), Math.max(R * 1.5, Math.min(r2, R * 1.8))] : [r0, Math.max(r0 * 2.2, R * 0.85), Math.max(r2, R * 1.6)];
+    S.reach = Math.max(60, R * 3);
+    radii.forEach((r, i) => { const b = S.boxes[i]; b.r = r; b.c.copy(focus).addScaledVector(fwd, ahead * r * (n === 1 ? 0.35 : i === 0 ? 0.3 : 0.5)); });
   }
 
   render(dt, focus) {
@@ -220,7 +245,7 @@ export class Renderer {
     if (this.post.volRT) {
       const vu = this.post.vol.uniforms;
       vu.uCamW.value.copy(cam.matrixWorld); vu.uCamP.value.copy(cam.position); vu.uSunD.value.copy(this.sunDir); vu.tNoise.value = noiseTexture(); vu.uVol.value.w = this.time;
-      if (sun.shadow.map) { vu.tSh.value = sun.shadow.map.depthTexture; vu.uShM.value.copy(sun.shadow.matrix); vu.uVol.value.x = this.volK; } else vu.uVol.value.x = 0;
+      if (sun.shadow.map && this.q.shadow) { const S = sun.shadow; let i = S.count - 1; while (i > 0 && S.boxes[i - 1].r > vu.uVol.value.y * 0.6) i--; const C = S._cascadeData[i]; vu.tSh.value = sun.shadow.map.depthTexture; vu.uShM.value.copy(S.getMatrix(i)); vu.uShT.value.set(C.z, C.w); vu.uVol.value.x = this.volK; } else vu.uVol.value.x = 0;
       for (let i = 0; i < 6; i++) {
         const l = this.pool[i];
         if (l && l.intensity > 0) { vu.uLP.value[i].set(l.position.x, l.position.y, l.position.z, l.distance); vu.uLC.value[i].copy(l.color).multiplyScalar(l.intensity * (l.userData.haze ?? 1)); }
