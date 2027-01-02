@@ -191,7 +191,7 @@ const S = {
   morph: () => { const f = fig('smith'); cam([0.5, 1.5, 2.6], [0, 1.1, 0]); fx.spawn('agent_morph', { figure: f, actor: actorFor(f), onActor: true, pos: [0, 0, 0] }); return 0.6; },
   glitch: () => { fig('neo'); cam([0.5, 1.5, 3], [0, 1.1, 0]); fx.spawn('glitch', { intensity: 1.5 }); return 0.05; },
   code_burst: () => { const f = fig('neo'); cam([1, 1.5, 3.5], [0, 1.2, 0]); fx.spawn('code_burst', { figure: f, actor: actorFor(f), pos: [0, 1.3, 0] }); return 0.25; },
-  light_burst: () => { setStage('corridor'); const f = fig('smith'); f.bones.upperArmL.rotation.z = 0; f.bones.upperArmR.rotation.z = 0; cam([0, 1.5, 5], [0, 1.3, 0], 55); fx.spawn('light_burst', { figure: f, actor: actorFor(f), onActor: true, pos: [0, 0, 0], screen: false }); return [1.0, 1.9]; },
+  light_burst: () => { setStage('corridor'); const f = fig('smith'); f.bones.upperArmL.rotation.z = 0; f.bones.upperArmR.rotation.z = 0; cam([0, 1.5, 5], [0, 1.3, 0], 55); fx.spawn('light_burst', { figure: f, actor: actorFor(f), onActor: true, pos: [0, 0, 0] }); return [1.0, 1.9]; },
   shatter_body: () => { setStage('corridor'); const f = fig('smith'); cam([1, 1.5, 4.5], [0, 1.2, 0], 55); fx.spawn('shatter_body', { figure: f, actor: actorFor(f), pos: [0, 1.3, 0] }); f.root.visible = false; return [0.1, 0.35]; },
   sonic: () => { setStage('day'); cam([8, 12, 14], [0, 12, 0], 60); fx.spawn('sonic_boom', { pos: [0, 12, 0], dir: [0, 1, 0.2], screen: false }); return 0.3; },
   goo: () => { cam([1, 1.4, 2.5], [0, 0.8, 0]); fx.liquid({ pos: [0, 0.3, 0], w: 2, h: 3, kind: 'goo', shape: 'ellipse' }).ripple([0, 0.3, 0], 2); fx.spawn('goo', { pos: [0, 0.5, 0], scale: 1.5 }); return 0.3; },

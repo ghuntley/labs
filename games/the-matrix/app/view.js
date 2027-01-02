@@ -6,6 +6,7 @@ import { createAnim } from '../anim/index.js';
 import { createFx } from '../fx/index.js';
 import { createCombatView } from '../combat/view.js';
 import { assets } from './assets.js';
+import { createDress } from '../dress/index.js';
 import { WEAPONS } from '../core/vocab.js';
 import { viewFov } from '../core/layout.js';
 
@@ -13,6 +14,7 @@ const _v = new THREE.Vector3();
 
 export async function createView(canvas, o = {}) {
   const R = await createRenderer(canvas, { tier: o.tier, capture: o.capture, assets, settings: o.settings });
+  if (R.q.detail < 2 || (R.q.handheld && R.q.detail < 3)) assets.capTextures(R.q.detail < 2 ? 768 : 1024);
   const [cast, anim, fx] = await Promise.all([createCast(R), createAnim(R), createFx(R)]);
   const V = {
     THREE, R, scene: R.scene, camera: R.camera, cast, anim, fx, assets, audio: o.audio, settings: o.settings || {},
@@ -25,10 +27,11 @@ export async function createView(canvas, o = {}) {
     held(id) { return WEAPONS[id] || WEAPONS[id.replace('dual_', '')] ? V.combat.weapon(id) : cast.prop(id) || V.set?.held?.(id) || null; },
     preload, loadSet, clearSet, frame,
     // Between chapters: drop the old set and let go of what earlier chapters used.
-    sweep() { for (const a of [...V.figs.keys()]) dropFig(a); clearSet(); V.g = null; V.chapterOf = null; if (R.trim) R.trim(); else assets.trim(R.q.detail > 2 ? 2 : 1); cast.trim?.(); fx.trim?.(); },
+    sweep() { for (const a of [...V.figs.keys()]) dropFig(a); clearSet(); V.g = null; V.chapterOf = null; if (R.trim) R.trim(); else assets.trim(R.q.detail > 2 ? 2 : 1); cast.trim?.(); fx.trim?.(); V.dress.trim?.(R.q.keep ?? 1); },
     clearAll() { for (const a of [...V.figs.keys()]) dropFig(a); clearSet(); V.g = null; R.renderer.clear?.(); }, resize: (w, h) => R.resize(w, h),
   };
   V.combat = await createCombatView(V);
+  V.dress = await Promise.resolve().then(() => createDress(R)).catch(e => { console.warn('dress', e); return {}; });
 
   async function preload(ch) {
     const sets = (ch.sets || []).map(s => V.g?.env.sets[s] || o.sets?.[s]).filter(Boolean);
@@ -37,12 +40,12 @@ export async function createView(canvas, o = {}) {
   }
   // Recently left sets stay built (hidden) so intercutting is instant. Needs R.stashSet/R.unstashSet.
   const stash = new Map();
-  function drop(e) { try { e.set?.dispose?.(); } catch (err) { console.error(err); } e.root.removeFromParent(); if (e.token !== undefined) R.dropSet?.(e.token); else R.clearSet(e.root); }
+  function drop(e) { try { e.dress?.dispose?.(); } catch (err) { console.error(err); } try { e.set?.dispose?.(); } catch (err) { console.error(err); } e.root.removeFromParent(); if (e.token !== undefined) R.dropSet?.(e.token); else R.clearSet(e.root); }
   function clearSet(keep) {
     for (const e of V.emitters.values()) e.stop(); V.emitters.clear();
     fx.clear(); V.combat.clear();
     if (V.root) {
-      const e = { root: V.root, set: V.set, props: new Map([...V.props].filter(([, p]) => !p.pr.temp)) };
+      const e = { root: V.root, set: V.set, dress: V.dressed, props: new Map([...V.props].filter(([, p]) => !p.pr.temp)) };
       for (const p of V.props.values()) if (p.pr.temp) p.obj.removeFromParent();
       if (keep && V.key && R.stashSet && V.set?.cache && R.q.detail > 0) {
         e.token = R.stashSet(V.root) ?? null; V.root.removeFromParent(); stash.set(V.key, e);
@@ -50,7 +53,7 @@ export async function createView(canvas, o = {}) {
       } else drop(e);
     }
     if (!keep) { for (const e of stash.values()) drop(e); stash.clear(); }
-    V.root = null; V.set = null; V.key = null; V.props.clear(); V.hooks = [];
+    V.root = null; V.set = null; V.dressed = null; V.key = null; V.props.clear(); V.hooks = [];
   }
   async function loadSet(g, def, p = {}) {
     const key = def.id + '/' + g.variant;
@@ -58,7 +61,7 @@ export async function createView(canvas, o = {}) {
     const hit = keep ? stash.get(key) : null; if (hit) stash.delete(key); // claim it before eviction runs
     clearSet(keep);
     if (hit) {
-      V.root = hit.root; V.set = hit.set; V.key = key; R.scene.add(V.root);
+      V.root = hit.root; V.set = hit.set; V.dressed = hit.dress; V.key = key; R.scene.add(V.root);
       await R.unstashSet(hit.token, def, V.root); R.setLook(g.lookId, g.lookOver, 0); fx.setWorld(g.world, def);
       for (const pr of g.props.values()) { const e = hit.props.get(pr.id); if (e) { e.pr = pr; e.rev = e.state = undefined; V.props.set(pr.id, e); syncProp(e); } else await addProp(pr); }
       V.set.resume?.(g); return;
@@ -66,11 +69,13 @@ export async function createView(canvas, o = {}) {
     const root = V.root = new THREE.Group(); root.name = 'set:' + def.id; R.scene.add(root); V.key = key;
     R.beginSet(def, g.variant); R.setLook(g.lookId, g.lookOver, 0); fx.setWorld(g.world, def);
     let S = {};
-    const ctx = { V, R, THREE, root, def, variant: g.variant, g, q: R.q, opts: p };
+    const ctx = { V, R, THREE, root, def, variant: g.variant, g, q: R.q, opts: p, dress: V.dress };
     try { if (def.view) { const m = await def.view(); S = (await m.build(ctx)) || {}; } else greybox(ctx); }
     catch (e) { console.error(e); g.warn(`set ${def.id} view failed: ${e.message}`); root.clear(); greybox(ctx); S = { cache: false }; }
     V.set = S;
     for (const pr of g.props.values()) await addProp(pr);
+    V.dressed = null;
+    if (V.dress.apply) try { V.dressed = (await V.dress.apply(ctx, S)) || null; } catch (e) { console.error('dress:', e); }
     await R.endSet(def, root);
   }
   async function addProp(pr) {
@@ -162,10 +167,11 @@ export async function createView(canvas, o = {}) {
     if (g.combat) safe('bullets', () => fx.bullets(g.combat.bullets, g));
     safe('combat view', () => V.combat.update(g, dt, rdt));
     if (V.set?.update) safe('set ' + g.setId, () => V.set.update(dt, rdt, g));
+    if (V.dressed?.update) safe('dress', () => V.dressed.update(dt, rdt, g));
     for (const h of V.hooks) safe('view hook', () => h(dt, rdt, g));
     safe('fx', () => fx.update(dt, rdt, cam));
     if (V.audio) safe('audio', () => V.audio.update(rdt, { pos: c.pos, fwd: c.forward }, { scale: g.scale, paused: false, g }));
-    if (!noDraw) R.render({ dt, rdt, time: g.time, realTime: g.realTime, post: g.post, focus: c.focus, aperture: c.aperture, cut, g });
+    if (!noDraw) R.render({ dt, rdt, time: g.time, realTime: g.realTime, post: g.post, focus: c.focus, aperture: c.aperture, cut, g, figs: V.figs });
   }
   return V;
 }
