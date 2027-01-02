@@ -29,9 +29,9 @@ export const chapel = {
   },
   props: {
     door: { at: [0, 0, -20], size: [4, 5, 0.3], st: { open: 0 } },
-    // additions: petals drift down the aisle; exit opens the side door; lights dims the hall
+    // additions: exitDoor opens the side door; fx.petals drift down the aisle; fx.lights dims the hall
     exitDoor: { at: [10, 0, 9.4, W], size: [2, 3.2, 0.3], st: { open: 0 } },
-    fx: { at: [0, 0, 0], size: [1, 1, 1], st: { lights: 1, petals: 0, organ: 0 } },
+    fx: { at: [0, 0, 0], size: [1, 1, 1], st: { lights: 1, petals: 0 } },
   },
   shots: {
     est: shot([0, 5.6, -14.5], [0, 2.0, 12], 55), altar: shot([0, 2.3, 6.8], [0, 2.0, 13.5], 45), back: shot([0, 3.2, 15.8], [0, 2.2, -10], 55),
