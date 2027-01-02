@@ -387,7 +387,7 @@ def cowl(o, mat, vol=0.035, top=0.0, open_=62, brow=0.062, fwd=0.035, peak=0.02,
     return G
 
 
-def mantle_cloak(o, mat, y1=0.06, flare=0.16, gap=0.035, open0=0.03, open1=0.25, folds=13, famp=0.03, n=64, rows=24, width=1.0, over=None, pw=1.5, follow=0.8, neck=None, top_gap=0.015, back=0.04, close_to=0.0, rig=None):
+def mantle_cloak(o, mat, y1=0.06, flare=0.16, gap=0.035, open0=0.03, open1=0.25, folds=13, famp=0.03, n=64, rows=24, width=1.0, over=None, pw=1.5, follow=0.8, neck=None, top_gap=0.015, back=0.04, close_to=0.0, rig=None, cap=1.3, rise=0.0):
     """A full cloak hanging from the neck all round the body, enclosing the hanging arms.
     over: skirt grid it must clear."""
     b, T, k = o.b, o.T, o.k; a0 = float(b.limbs['upperarm'][2][0])
@@ -412,16 +412,16 @@ def mantle_cloak(o, mat, y1=0.06, flare=0.16, gap=0.035, open0=0.03, open1=0.25,
             v = lerp(tp(a), ysh, s); P = T.at(a, v, lerp(top_gap, gap, s) * k)
             if i == 0: P0 = P
             rel = (P - A(0, 0, zc)) * A(1, 0, 1); r = np.linalg.norm(rel, axis=1); r0 = np.linalg.norm((P0 - A(0, 0, zc)) * A(1, 0, 1), axis=1)
-            ext = (o.ua[0] + a0 * 1.3) * width
+            ext = (o.ua[0] + a0 * cap) * width
             # elliptical shoulder outline, sloping over the deltoids
             e = 1 / np.sqrt((d[:, 0] / ext) ** 2 + (d[:, 2] / (dep * k)) ** 2)
             r = np.maximum(r, lerp(r0, np.maximum(r, e), math.sin(s * np.pi / 2) ** 1.3)); r = np.maximum(r, prev); prev = r
-            y = lerp(P0[:, 1], ysh, s ** 1.5)
+            y = lerp(P0[:, 1], ysh, s ** 1.5) + rise * k * side ** 2 * math.sin(s * np.pi)
             G.append(A(0, 0, zc) + d * r[:, None] + A(0, 1, 0) * y[:, None]); continue
         q = (i - ntop) / (rows - 1 - ntop); y = lerp(ysh, y1, q ** 1.1)
         O = np.tile(A(0, max(y, b.secs[0][0] + 0.06), zc), (n, 1)); r = np.maximum(b.torso.cast(O, d, b.H, mode=2), 0.03) + gap * k
         # room for hanging arms
-        dy = min(max(o.ua[1] - y, 0), ln * math.sin(down)); ax = o.ua[0] + dy / math.tan(down) * 0.6 + a0 * 1.3
+        dy = min(max(o.ua[1] - y, 0), ln * math.sin(down)); ax = o.ua[0] + dy / math.tan(down) * 0.6 + a0 * cap
         ext = ax * width; e = 1 / np.sqrt((d[:, 0] / ext) ** 2 + (d[:, 2] / (dep * k)) ** 2)
         r = np.maximum(r, e)
         if over is not None:
@@ -453,3 +453,67 @@ def mantle_cloak(o, mat, y1=0.06, flare=0.16, gap=0.035, open0=0.03, open1=0.25,
     o.lk.meta['colliders'] = o.lk.meta.get('colliders') or leg_colliders(b, 1.05)
     o.add(m, mat, name='cloak')
     return G, rig
+
+
+def ermine_mat(col='#e2ddd2', size=0.05, **kw):
+    def f(t):
+        u, v = t.u, t.v; j = np.floor(v / size); x = ((u / (size * 0.7) + 0.5 * (j % 2)) % 1 - 0.5) * size * 0.7; y = ((v / size) % 1 - 0.5) * size
+        m = sstep(0.002, -0.001, np.abs(x) - 0.005 * np.clip((0.012 - y) / 0.024, 0, 1)) * (np.abs(y) < 0.012)
+        t.mix('#1e1a18', m * 0.9)
+    return M('fur', col, 0.85, [vary(0.06, 20), f], p1=kw.pop('p1', 0.7), **kw)
+
+
+def shoulder_loop(o, src, drop=0.10, bdrop=0.05, w=0.13, n=64, gap=0.0, pw=1.5):
+    """A U-shaped loop around the neck lying on garment `src`."""
+    k = o.k; T = o.T; zc, rx, rz, y0 = o.neck_r(); a = np.linspace(-np.pi, np.pi, n, endpoint=False)
+    ca = np.cos(a)
+    vf = T.v_of(o.b.front(0, y0 - drop * k))[1]; vb = T.v_of(o.b.front(0, y0 - bdrop * k, back=True))[1]
+    vs_ = np.linspace(T.piv, T.piv + T.reach * 1.4, 100); X = T.at(np.full(100, np.pi / 2), vs_)[:, 0]
+    vs = vs_[np.argmin(np.abs(X - w * k))]
+    v = vs + (vf - vs) * np.maximum(ca, 0) ** pw + (vb - vs) * np.maximum(-ca, 0) ** pw
+    C, D = T.rays(a, v)
+    raw = src.sub(src.a['lining'][src.f].max(1) < 0.5) if 'lining' in src.a else src
+    if 'part' in raw.a: raw = raw.sub(np.abs(raw.a['part'][raw.f]).max(1) < 0.5)
+    bv = raw.bvh(); t, i, uv = bv.cast(C + D * 1.0, -D, 1.0); ok = i >= 0
+    P = np.where(ok[:, None], C + D * (1.0 - t)[:, None], T.at(a, v, 0.01))
+    N = D.copy(); N[ok] = norm(bv.sample(raw.n, i[ok], uv[ok]))
+    for _ in range(10): P = P * 0.5 + (np.roll(P, 1, 0) + np.roll(P, -1, 0)) * 0.25; N = norm(N + np.roll(N, 1, 0) + np.roll(N, -1, 0))
+    return P + N * gap, N
+
+
+def roll_on(o, src, mat, P, N, w=0.03, th=0.016, name='fur'):
+    k = o.k; s = np.arange(len(P)); ww = w * k * (1 + 0.04 * np.sin(s * 1.7))
+    m = sweep(P + N * th * 0.5 * k, np.stack([ww, np.full(len(P), th * k)], 1), 10, up=N, closed=True)
+    return o.on(m, src, mat, name=name)
+
+
+def capelet(o, mat, drop=0.22, front=0.04, gap=0.03, opening=0.08, n=56, rows=10, famp=0.012, folds=12, width=1.0, follow=0.6):
+    """Short shoulder cape shaped around the hanging arms; its sides ride partway with the upper arms."""
+    b, T, k = o.b, o.T, o.k; a0 = float(b.limbs['upperarm'][2][0]); down = o.lk.meta['body'].get('armDown', 75)
+    tp = T.neckline(*o.high(0.02)); zc = -0.01
+    u = np.linspace(0, 1, n); a = opening + (2 * np.pi - 2 * opening) * u; d = np.stack([np.sin(a), 0 * a, np.cos(a)], 1)
+    P0 = T.at(a, tp(a), 0.015 * k); r0 = np.linalg.norm((P0 - A(0, 0, zc)) * A(1, 0, 1), axis=1)
+    y1 = o.sy - drop * k - front * k * np.maximum(np.cos(a), 0) ** 2
+    O = np.stack([0 * a, y1, np.full(n, zc)], 1); rb = np.maximum(b.torso.cast(O, d, b.H, mode=2), 0.05) + gap * k
+    ext = (o.ua[0] + drop * k / math.tan(math.radians(down)) + a0 * 1.5) * width
+    dep = float(rb.max()) + 0.02 * k
+    r1 = np.maximum(rb, 1 / np.sqrt((d[:, 0] / ext) ** 2 + (d[:, 2] / dep) ** 2))
+    G = []
+    for s in np.linspace(0, 1, rows):
+        r = lerp(r0, r1, math.sin(s * np.pi / 2) ** 0.9) + famp * k * s * np.sin(a * folds)
+        y = lerp(P0[:, 1], y1, (1 - math.cos(s * np.pi / 2)) * 0.6 + 0.4 * s)
+        G.append(A(0, 0, zc) + d * r[:, None] + A(0, 1, 0) * y[:, None])
+    G = np.array(G)
+    m = cloth(G, False, 0.0, (False, True)); inn = grid(G, flip=False); inn.v = inn.v + inn.n * 0.005; inn.fill('lining', 1.0)
+    for key in ('edge', 'hem', 'along', 'side'): inn.a[key] = m.a[key].copy()
+    m = merge([m, inn]); m.a['u'] = m.a['uv'][:, 0]
+    # carry the sides back toward the T-pose by the share of rotation they will follow
+    share = 0.5; sk = o.sk; P = m.v.copy(); W = {}
+    th = _ang(P, zc); f = follow * np.abs(np.sin(th)) ** 3 * sstep(0.1, 0.8, m.a['along'])
+    for s_, sf in ((1, '_l'), (-1, '_r')):
+        hn = sk.add('cp' + sf, 'clavicle' + sf, o.ua * A(s_, 1, 1), k='half', src='upperarm' + sf, f=share)
+        sel = P[:, 0] * s_ > 0; W[hn] = f * sel
+        piv = o.ua * A(s_, 1, 1); ang = np.radians(down * share * s_) * f[sel]
+        P[sel] = rot_about(P[sel], piv, (0, 0, 1), ang); m.n[sel] = rot_about(m.n[sel], A(0, 0, 0), (0, 0, 1), ang)
+    m.v = P; W['upperchest'] = 1 - f; sk.blend(m, W); m.meta.update(nohelp=True, norebind=True)
+    return o.add(m, mat, name='capelet')
