@@ -112,6 +112,7 @@ export function palette(R) {
       const f = P.finish(m[1]), col = m[2] ? parseInt(m[2].slice(1), 16) : null, k = m[3] ? +m[3] : f.glow ? 2 : 1;
       let c;
       if (f.glow || f.halo) { c = lin(col ?? 0xffc890); const g = f.glow && R.q.level === 0 ? Math.min(k, 1.3) : k; c = c.map(v => v * g); }
+      else if (f.raw) c = lin(col ?? 0xffffff).map(v => v * k);
       else if (f.tint) c = lin(col ?? f.base).map((v, i) => v * f.inv[i] * k);
       else if (col !== null && f.mat.color) { const a = f.mat.color, w = lin(col); c = [w[0] / Math.max(a.r, 0.02), w[1] / Math.max(a.g, 0.02), w[2] / Math.max(a.b, 0.02)].map(v => Math.min(v, 6) * k); }
       else if (col !== null) c = lin(col).map(v => v * k);
@@ -151,7 +152,7 @@ function haloMat() {
 }
 
 class Buf {
-  constructor(f) { this.f = f; this.p = []; this.n = []; this.u = []; this.c = []; this.e = []; this.s = []; this.i = []; this.k = 0; }
+  constructor(f) { this.f = f; this.p = []; this.n = []; this.u = []; this.c = []; this.e = []; this.s = []; this.i = []; this.k = 0; this.x = []; }
 }
 
 const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _v = new THREE.Vector3(), _s = new THREE.Vector3();
@@ -274,6 +275,7 @@ export class Geo {
     const s = this.sc;
     if (s === 1 || Math.abs(s - 1) < 1e-4) b.e.push(e[0], e[1], e[2], e[3]); else b.e.push(e[0] < FAR ? e[0] * s : FAR, e[1] < FAR ? e[1] * s : FAR, e[2] < FAR ? e[2] * s : FAR, e[3] < FAR ? e[3] * s : FAR);
     b.s.push(lim, clip, Math.min(0.95, o), 1);
+    if (this.f.aux) { const a = this.aux || [0, 0, 0, 0]; if (typeof a === 'function') b.x.push(...a(x, y, z, X, Yy, Zz)); else b.x.push(a[0], a[1], a[2], a[3]); }
     return b.k++;
   }
   t(a, b, c) { if (this.flip) this.b.i.push(a, c, b); else this.b.i.push(a, b, c); }
@@ -382,6 +384,18 @@ export class Geo {
   }
   // The same lying flat: outline in (x, z) at height y, facing up.
   polyY(pts, y = 0, o = {}) { return this.at(0, y, 0, { rx: -H }, () => this.poly(pts.map(([x, z]) => [x, -z]), 0, { ...o, holes: o.holes?.map(h => h.map(([x, z]) => [x, -z])) })); }
+
+  // A raised panel on the XY plane: front at z1, chamfered back to z0. Ten triangles.
+  tile(x0, y0, x1, y1, z0, z1, c = 0.01, o = {}) {
+    this._begin(); c = Math.min(c, (x1 - x0) / 3, (y1 - y0) / 3);
+    const w = x1 - x0, h = y1 - y0, s0 = this.b.k, ou = o.world ? 0 : this.ou, ov = o.world ? 0 : this.ov;
+    const P = [[x0 + c, y0 + c], [x1 - c, y0 + c], [x1 - c, y1 - c], [x0 + c, y1 - c]], Q = [[x0, y0], [x1, y0], [x1, y1], [x0, y1]], D = [[-1, -1], [1, -1], [1, 1], [-1, 1]];
+    for (let i = 0; i < 4; i++) { const [x, y] = P[i]; this.v(x, y, z1, 0, 0, 1, x + ou, y + ov, [x - x0, x1 - x, y - y0, y1 - y], Math.min(0.02, (z1 - z0) * 0.8 + 0.002)); }
+    for (let i = 0; i < 4; i++) { const [x, y] = Q[i]; this.v(x, y, z0, D[i][0], D[i][1], 0.6, x + ou, y + ov, [x - x0, x1 - x, y - y0, y1 - y], 0.002, 0, 0.3); }
+    this.q(s0, s0 + 1, s0 + 2, s0 + 3);
+    if (z1 - z0 > 1e-4 && w > 0 && h > 0) for (let i = 0; i < 4; i++) { const j = (i + 1) % 4; this.q(s0 + 4 + i, s0 + 4 + j, s0 + j, s0 + i); }
+    return this;
+  }
 
   // ---- extruded
   // Extrudes an outline in XY from z0 to z1. o: holes, caps 'fb', bev, crease
@@ -682,6 +696,7 @@ export class Geo {
     if (!f.glow || f.keepUv) g.setAttribute('uv', new THREE.Float32BufferAttribute(b.u, 2));
     if (!f.glow && !f.shade && !f.halo) g.setAttribute('normal', new THREE.Float32BufferAttribute(b.n, 3));
     if (f.halo || (this.P.real && !f.glow && !f.shade && !f.plain)) { g.setAttribute('edge', new THREE.Float32BufferAttribute(b.e, 4)); if (!f.halo) g.setAttribute('surf', new THREE.Float32BufferAttribute(b.s, 4)); }
+    if (f.aux) g.setAttribute('aux', new THREE.Float32BufferAttribute(b.x, 4));
     g.setIndex(b.k > 65535 ? new THREE.Uint32BufferAttribute(b.i, 1) : new THREE.Uint16BufferAttribute(b.i, 1));
     g.computeBoundingBox(); g.computeBoundingSphere();
     if (f.halo) g.boundingSphere.radius += 5;

@@ -285,6 +285,8 @@ class Dressing {
     this.own(name, m, { glow: true, noShadow: true, keepUv: !!o.uv });
     return m;
   }
+  // A finish drawn by a shader of its own. Vertices carry `color` and, with aux, a vec4 from g.aux.
+  custom(name, o, f = {}) { const m = this.shader({ vertexColors: true, ...o }); this.P.own(name, m, { raw: true, aux: true, plain: true, noShadow: true, ...f }); return m; }
   // A ShaderMaterial with the renderer's fog available as fogK(worldPos) and uFogCol.
   shader(o) {
     const G = this.R.shared || {};
