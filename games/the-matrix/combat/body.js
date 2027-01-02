@@ -27,15 +27,23 @@ export function setState(a, s, dur = 0) { const f = a.f; f.state = s; f.st = 0; 
 
 // Play a clip owned by combat. `root:false` tells the animator that combat moves the body.
 // `alt` names a preferred variant: used directly when the library lists it, otherwise offered to the view.
+// `flip` mirrors a clip whose travel combat mirrors too, whichever animator draws it.
 export function play(a, clip, o = {}) {
-  const listed = o.alt && a.g.env.clips?.[o.alt];
+  // A context-aware animator picks these variants itself, and shared clip names replicate over the network.
+  const auto = adaptive(a.g), listed = !auto && o.alt && a.g.env.clips?.[o.alt];
   a.anim(listed ? o.alt : clip, { fade: 0.08, root: false, hold: false, ...o });
-  if (a.act) { if (o.mirror) a.act.mirror = true; if (o.alt && !listed) a.act.alt = o.alt; }
+  if (a.act && !auto) { if (o.mirror && !listed) a.act.mirror = true; if (o.alt && !listed) a.act.alt = o.alt; }
+  if (a.act && o.flip) a.act.mirror = true;
   if (a.f) a.f.seq = a.act?.seq;
   return a.act;
 }
 // True when the animation library supplies authored spacing and travel.
 export const authored = g => !!g.env.clips?.jab?.limb;
+// True when the runtime animator itself adapts clips to combat state (juggles, carried lift, variants).
+// The view confirms it; headless runs infer it from a clip that shipped with that animator.
+export const adaptive = g => g.combat?.adaptive ?? !!g.env.clips?.dive_shoot_f;
+// True when that animator keeps the height baked into combat's own airborne strikes.
+export const keepsLift = g => g.combat?.keepsLift ?? !!g.env.clips?.throw_hip?.throws;
 export const ownAct = a => !!a.act && a.act.seq === a.f?.seq;
 export function stopOwn(a) { if (ownAct(a)) a.stopAnim(); }
 
@@ -60,7 +68,7 @@ export function followRoot(g, a, dt) {
   if (a.act !== r.act) { a.f.root = null; return null; }
   const t = Math.min(r.act.t, r.act.dur), p0 = rootAt(r.meta, r.t), p1 = rootAt(r.meta, t); r.t = t;
   if (t >= r.act.dur) a.f.root = null;
-  const x = (p1[0] - p0[0]) * r.k, z = (p1[2] - p0[2]) * r.k, c = Math.cos(a.yaw), s = Math.sin(a.yaw);
+  const x = (p1[0] - p0[0]) * r.k * (r.flip ? -1 : 1), z = (p1[2] - p0[2]) * r.k, c = Math.cos(a.yaw), s = Math.sin(a.yaw);
   const dx = x * c + z * s, dz = -x * s + z * c;
   const hit = safeMove(g, a, dx, dz), l = Math.hypot(dx, dz);
   if (!hit || hit.edge || l < 1e-5) return null;
