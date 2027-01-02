@@ -217,20 +217,21 @@ def n_rug(m):
 
 
 # ---- the cafe and the interview
-def _shake(m, c, top):
-    m.m('ceramic', '#e8e8e0'); m.lathe([(0, 0), (.04, 0), (.04, .008), (.012, .02), (.012, .04), (.03, .06)], 14)
-    m.m('wax', c); m.lathe([(.03, .06), (.045, .14), (.048, .2), (0, .2)], 16)
-    m.m('wax', '#f8f4ec'); m.lathe([(.046, .2), (.04, .225), (.02, .24), (0, .255)], 12)
-    m.m('gloss', top); m.ball(0, .258, 0, .012, 8)
-    m.m('plastic', '#e03040'); m.rod((.015, .15, 0), (.05, .3, .01), .004, 6)
+
+def _tall(m, c):
+    """A tall flared sundae glass of milkshake."""
+    m.m('gloss', '#c8d0d0'); m.lathe([(0, 0), (.04, 0), (.04, .007), (.012, .02), (.01, .04), (.014, .055)], 16)
+    m.m('wax', c); m.lathe([(.014, .055), (.026, .13), (.045, .25), (0, .25)], 20)
+    m.m('wax', '#faf6ee'); m.lathe([(.044, .25), (.04, .268), (.022, .28), (0, .292)], 14)
+    m.m('plastic', '#e03040'); m.rod((.01, .21, 0), (.04, .34, .01), .004, 6)
 
 
-@prop
-def n_shake(m): _shake(m, '#f0a0b8', '#c01020')
+@held
+def n_shake(m): _tall(m, '#f0e8e0')
 
 
-@prop
-def n_shake2(m): _shake(m, '#8a5a3a', '#c01020')
+@held
+def n_shake2(m): _tall(m, '#f0c0c8')
 
 
 @prop

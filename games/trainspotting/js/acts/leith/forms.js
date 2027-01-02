@@ -9,7 +9,8 @@ const lerp = (a, b, u) => a + (b - a) * u;
 const S = Math.sin, H = Math.PI / 2;
 const DOWN = { upperArmL: [0, -0.1, -1.3], foreArmL: [0, -0.25, 0] };
 
-// Each returns { full, reach, y, lie, roll, over, off: [x, y, z] } from time t and k.
+// Each returns { full, reach, y, lie, roll, over, level, body } from time t and k.
+// `level` gives reach targets upright in the body's frame whatever the lean of the chest; `body` gives wrists in metres from the feet.
 export const FORMS = {
   // ---- down the pan. k: 0 kneeling over the bowl, 1 head and shoulders inside.
   plunge(t, k) {
@@ -54,6 +55,17 @@ export const FORMS = {
   },
   // ---- sitting back with a newspaper
   loungeRead(t) { return { y: 0.24, full: mir({ hips: [-0.6, 0, 0], thighL: [-1.25, 0, 0.12], shinL: [0.75, 0, 0], footL: [0.3, 0, 0], spine: [0.12, 0, 0], chest: [0.1, 0, 0], head: [0.35, 0, 0] }), reach: both([[0.3, 0.05 + S(t) * 0.005, 0.36], [1, -1, 0], [-0.2, 0.8, 0.5], [-1, 0, 0], 0.8]) }; },
+  // ---- seated and leaning in, hands everywhere
+  gabble(t, k) { const a = S(t * 9), b = S(t * 7.3 + 1), e = 0.5 + k * 0.7; return { level: true, over: { spine: [0.2, a * 0.08 * e, b * 0.05], chest: [0.1, b * 0.1 * e, 0], head: [-0.2, 0, a * 0.06] },
+    reach: { L: [[0.25 + a * 0.12 * e, -0.05 + b * 0.14 * e, 0.38], [1, -1, 0], [0.3 * a, 0.5, 1], [-0.6, 0.6, 0.3], 0.3], R: [[-0.25 - b * 0.12 * e, -0.05 - a * 0.14 * e, 0.38], [-1, -1, 0], [-0.3 * b, 0.5, 1], [0.6, 0.6, 0.3], 0.3] } }; },
+  // ---- a glass raised across the table. k: 0 on the table, 1 clinking.
+  cheers(t, k) { return { body: true, over: { spine: [0.15 * k, 0, 0], chest: [0.1 * k, 0, 0] }, reach: { R: [[lerp(-0.15, -0.06, k), lerp(0.88, 1.05, k), lerp(0.36, 0.6, k)], [-0.7, -1, -0.3], [0.35, 0.05, 1], [1, 0, -0.35], 1.0] } }; },
+  // ---- arms out like a tightrope walker. k: -1..1 lean.
+  wobble(t, k) { const l = k * 0.3 + S(t * 7) * 0.03; return { over: { spine: [0, 0, l], chest: [0, 0, l * 0.5] }, reach: { L: [[0.6, 0.1 + k * 0.3, 0.1], [0.3, -1, -0.3], [1, 0.2, 0.1], [0, -1, 0], 0.2], R: [[-0.6, 0.1 - k * 0.3, 0.1], [-0.3, -1, -0.3], [-1, 0.2, 0.1], [0, -1, 0], 0.2] } }; },
+  // ---- recoiling in a chair
+  recoil(t, k) { return { level: true, over: { spine: [-0.18 * k, 0, 0], chest: [-0.1 * k, 0, 0] }, reach: both([[0.2, -0.05 + 0.1 * k, 0.3], [1, -1, 0], [0, 1, 0.2], [0, 0, 1], 0.2]) }; },
+  // ---- elbows on knees
+  hunch(t) { return { level: true, over: { spine: [0.3, 0, 0], chest: [0.15, 0, 0], head: [-0.25, 0, 0] }, reach: both([[0.08, -0.25, 0.36], [1, -1, 0], [-0.5, -0.4, 0.8], [-1, 0, 0], 0.6]) }; },
   // ---- a receiver held to the right ear
   phone(t) { return { over: { head: [0.05, 0, 0.08] }, reach: { R: [[-0.12, 0.17, 0.1], [-0.5, -1, 0.3], [0.1, 1, -0.2], [1, 0, 0], 1.0] } }; },
   // ---- doubled over with cramp
@@ -64,7 +76,7 @@ export const FORMS = {
     return { y: 0.13, lie: -H, full: mir({ thighL: [-0.35, 0, 0.55], shinL: [1.3, 0, 0], footL: [0.1, 0, 0] }), reach: both([[0.3, 0.06, lerp(0.24, 0.56, u)], [1, -0.4, -0.5], [0, 0.2, 1], [0, 1, 0], 1.3]) };
   },
   // ---- hauling on something held in both hands
-  haul(t, k) { return { over: { spine: [-0.25 - k * 0.15, 0, S(t * 8) * 0.03], chest: [-0.1, 0, 0], head: [0.2, 0, 0] }, reach: both([[0.1, -0.12, 0.42 - k * 0.1], [1, -0.8, -0.3], [-0.2, 0, 1], [-1, 0, 0], 1.3]) }; },
+  haul(t, k) { return { level: true, over: { spine: [-0.25 - k * 0.15, 0, S(t * 8) * 0.03], chest: [-0.1, 0, 0], head: [0.2, 0, 0] }, reach: both([[0.1, -0.12, 0.42 - k * 0.1], [1, -0.8, -0.3], [-0.2, 0, 1], [-1, 0, 0], 1.3]) }; },
   // ---- arms thrown wide
   wide(t, k) { return { over: { chest: [-0.1, 0, 0], head: [-0.15, 0, 0] }, reach: both([[0.62, 0.2 + S(t * 6) * 0.05, 0.12], [0.3, -1, -0.3], [1, 0.4, 0.1], [0, 0, 1], 0.15]) }; },
   // ---- both hands up in surrender or triumph
@@ -90,9 +102,18 @@ export const FORMS = {
 // Lets everyone in the scene use `form`.
 export function forms(g) {
   return g.gfx(kit => {
-    const hooked = new Map();
+    const { THREE } = kit, hooked = new Map(), q = new THREE.Quaternion(), qi = new THREE.Quaternion(), qb = new THREE.Quaternion(), e = new THREE.Euler(), c = new THREE.Vector3(), v = new THREE.Vector3();
     const hook = (f, id) => {
-      const base = f.update.bind(f), st = { name: null, def: null };
+      const base = f.update.bind(f), reach = f.reach.bind(f), st = { name: null, def: null, mode: null, lie: 0, roll: 0 };
+      f.reach = (r, w) => {
+        if (!st.mode || r !== f.reachOver && r !== st.def?.reach) return reach(r, w);
+        q.identity(); c.set(f.rp[0] * f.hip, f.rp[1] * f.hip, f.rp[2] * f.hip);
+        for (let b = 0; b <= 3; b++) { if (b) c.add(v.copy(f.bones[b].position).applyQuaternion(q)); q.multiply(qb.fromArray(f.pose, b * 4)); }
+        qi.copy(q).invert(); const k = f.hip / 0.92, out = {};
+        const rot = a => v.set(a[0], a[1], a[2]).applyQuaternion(qi).toArray();
+        for (const s in r) { const [to, pole, hand, palm, curl] = r[s]; out[s] = [rot(st.mode === 'body' ? [(to[0] - c.x) / k, (to[1] - c.y) / k, (to[2] - c.z) / k] : to), rot(pole), rot(hand), rot(palm), curl]; }
+        return reach(out, w);
+      };
       f.update = dt => {
         const p = g.cast[id], name = p?.form || null, F = name && FORMS[name];
         if (F) {
@@ -101,23 +122,32 @@ export function forms(g) {
           if (f.look && p.formTurn === undefined) { const v = f.root.worldToLocal(f.look.clone()); turn = Math.max(-0.9, Math.min(0.9, Math.atan2(v.x, Math.max(0.2, v.z)))); }
           st.turn = (st.turn ?? turn) + (turn - (st.turn ?? turn)) * Math.min(1, dt * 5);
           const d = F(f.time, p.formK || 0, { talk, turn: st.turn });
+          st.mode = d.body ? 'body' : d.level ? 'level' : null;
           if (d.full) {
             if (st.name !== name || f.def !== st.def) { f.snapshot(st.name === null && f.fade >= 1 && f.time > 0 && !st.fresh ? 0.25 : 0); st.def = { base: 'idle' }; }
             Object.assign(st.def, { full: d.full, reach: d.reach, y: d.y, lie: d.lie || 0, roll: d.roll || 0 });
             f.def = st.def; f.loco = false; st.name = name; f.overOn = false;
           } else {
             if (st.def) release(f, st);
-            f.overlay = d.over || null; f.reachOver = d.reach || null; f.overOn = true; f.overName = 'form'; st.name = name;
+            if (st.name && st.name !== name && f.overW > 0.5) f.snapshot(0.2);
+            f.overlay = d.over || null; f.reachOver = d.reach || null; f.overClip = null; f.overOn = true; if (st.fresh || !dt) f.overW = 1; f.overName = 'form'; st.name = name;
           }
         } else if (st.name) release(f, st, p);
+        const lie = st.def?.lie || 0, roll = st.def?.roll || 0;
+        if (lie) { f.look = null; f.lookW = 0; }
         base(dt);
+        if (lie || st.lie) {
+          const u = f.fade < 1 ? Math.min(1, dt * 10) : 1; st.lie = lerp(st.lie, lie, u); st.roll = lerp(st.roll, roll, u);
+          if (!lie && Math.abs(st.lie) < 0.01) st.lie = st.roll = 0;
+          if (st.lie) f.bones[0].quaternion.premultiply(q.setFromEuler(e.set(st.lie, st.roll, 0, 'XYZ')));
+        }
       };
       hooked.set(f, st);
     };
     const release = (f, st, p) => {
       if (st.def) { if (f.def === st.def) { const n = f.name; f.name = ''; if (n === 'move') f.move(0.25); else f.play(n, 0.25); } st.def = null; }
       else if (f.overName === 'form') f.setOverlay(p?.overlay || null);
-      st.name = null;
+      st.name = null; st.mode = null;
     };
     return {
       update() { for (const id in g.cast) { const p = g.cast[id]; if (!p.form || p.animal) continue; const f = kit.figure(id); if (f && f.bones && !hooked.has(f)) { hook(f, id); hooked.get(f).fresh = true; f.update(0.016); hooked.get(f).fresh = false; f.root.updateMatrixWorld(true); } } },
