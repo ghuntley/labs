@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Children of Time · A playable journey through two civilisations</title>
+<meta name="description" content="Play the whole of Adrian Tchaikovsky's Children of Time: hunt, build and ascend with Portia's spiders while the last humans aboard the Gilgamesh search for a home. Solo or in a live shared weave.">
+<meta name="theme-color" content="#070b0a">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="format-detection" content="telephone=no">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="modulepreload" href="../skyspine/vendor/three.module.min.js">
+<link rel="preload" href="assets/serif.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css?v=027597bf">
+<link rel="stylesheet" href="../touch-lock.css">
+<script data-cfasync="false" type="importmap">{"imports":{
+"./js/assets.js":"./js/assets.js?v=3e95eb2b",
+"./js/audio.js":"./js/audio.js?v=fcd5f3a3",
+"./js/bookmark.js":"./js/bookmark.js?v=8d818e9e",
+"./js/bot.js":"./js/bot.js?v=ddd340a0",
+"./js/creature.js":"./js/creature.js?v=5195ad27",
+"./js/dressing.js":"./js/dressing.js?v=95c4cc75",
+"./js/env.js":"./js/env.js?v=fc9504db",
+"./js/flight.js":"./js/flight.js?v=0d440ab1",
+"./js/flightview.js":"./js/flightview.js?v=5722c0b7",
+"./js/fx.js":"./js/fx.js?v=d7950eb6",
+"./js/gfx.js":"./js/gfx.js?v=fef3931b",
+"./js/human.js":"./js/human.js?v=e542e818",
+"./js/input.js":"./js/input.js?v=6b94afaf",
+"./js/layout.js":"./js/layout.js?v=0e6714bd",
+"./js/main.js":"./js/main.js?v=6125cf95",
+"./js/materials.js":"./js/materials.js?v=46b1e529",
+"./js/net.js":"./js/net.js?v=532b13aa",
+"./js/puzzle.js":"./js/puzzle.js?v=ec69a89c",
+"./js/relief.js":"./js/relief.js?v=c926f6fd",
+"./js/scatter.js":"./js/scatter.js?v=529e75cf",
+"./js/shade.js":"./js/shade.js?v=2e87c720",
+"./js/sim.js":"./js/sim.js?v=37a1de20",
+"./js/sky.js":"./js/sky.js?v=97ad4e25",
+"./js/story.js":"./js/story.js?v=6dd852eb",
+"./js/tuning.js":"./js/tuning.js?v=72083d3b",
+"./js/ui.js":"./js/ui.js?v=8cea6c20",
+"./js/util.js":"./js/util.js?v=52fc19c1",
+"./js/view.js":"./js/view.js?v=63982327",
+"./js/voice.js":"./js/voice.js?v=b5a293b0",
+"./js/world.js":"./js/world.js?v=7e4473fd",
+"./vendor/addons.js":"./vendor/addons.js?v=a5a7e140"
+}}</script>
+<script data-cfasync="false" type="module" src="../touch-lock.js"></script>
+<script data-cfasync="false" type="module" src="js/main.js?v=6125cf95"></script>
+</head>
+<body data-screen="loading">
+<div id="game">
+  <canvas id="scene" aria-label="Game view"></canvas>
+  <div id="fade"></div>
+  <div id="tags" aria-hidden="true"></div>
+
+  <div id="touch" data-game-controls hidden>
+    <div id="stickzone"></div><div id="lookzone"></div>
+    <div id="stick" aria-label="Move stick"><i></i></div>
+    <div id="pads">
+      <button data-act="act" class="big" aria-pressed="false"><span>Act</span></button>
+      <button data-act="alt" aria-pressed="false"><span>Special</span></button>
+      <button data-act="jump" aria-pressed="false"><span>Jump</span></button>
+      <button data-act="dash" aria-pressed="false"><span>Dodge</span></button>
+      <button data-act="sneak" aria-pressed="false"><span>Sneak</span></button>
+    </div>
+  </div>
+
+  <div id="hud" hidden>
+    <div id="top">
+      <div id="tl">
+        <div id="where"></div>
+        <div id="scene-title"></div>
+        <div id="objective"></div>
+        <div class="bar" id="progbar"><i></i></div>
+        <div id="vitals"><div class="bar hp"><b></b><i></i></div><span id="hpv">100</span></div>
+        <div id="meter" hidden><span id="meterl"></span><div class="bar"><i></i></div></div>
+        <div id="way" hidden><i></i><span></span></div>
+      </div>
+      <div id="tc">
+        <div id="boss" hidden><span></span><div class="bar hp"><i></i></div></div>
+        <div id="banner"></div>
+      </div>
+      <div id="tr">
+        <div class="row"><div id="tally"><div id="score">0</div><div id="streak"></div></div><button id="pause" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M7 5h4v14H7zm6 0h4v14h-4z"/></svg></button></div>
+        <div id="weave"><div id="net">Solo</div><div class="bar kin" title="Kinship"><i></i></div><div id="kinl"></div><ul id="peers"></ul></div>
+        <button id="signal" hidden><b>The Messenger is calling</b><span>Answer</span></button>
+        <button id="joinpeer" hidden></button>
+        <div id="feed" aria-live="polite"></div>
+      </div>
+    </div>
+    <div id="foot">
+      <div id="lure" hidden><div id="lurebox"><div id="lurering"></div><div id="lurecore"></div></div><div id="lurepips"></div></div>
+      <div id="prompt" hidden></div>
+      <div id="bark" aria-live="polite"></div>
+      <div id="keys"></div>
+    </div>
+  </div>
+
+  <section id="puzzle" hidden aria-label="Puzzle"></section>
+
+  <section id="talk" hidden aria-live="polite">
+    <div id="talkbox">
+      <div id="who"></div>
+      <p id="line" role="button" tabindex="-1"></p>
+      <div id="choices"></div>
+      <div class="row end"><span id="count"></span><button id="replay" class="ghost" title="Hear this line again" hidden>Replay</button><button id="flow" class="ghost" aria-pressed="true" title="Advance dialogue automatically">Auto</button><button id="skip" class="ghost">Skip</button><button id="next" class="primary">Continue</button></div>
+    </div>
+  </section>
+
+  <div id="card" role="button" tabindex="-1" aria-label="Continue" hidden><div id="cardbox"><div id="cardpart"></div><h2 id="cardtitle"></h2><p id="cardblurb"></p><div id="cardside"></div></div></div>
+
+  <section id="result" class="screen dock" hidden>
+    <div class="panel">
+      <div class="eyebrow" id="reyebrow"></div>
+      <h2 id="rtitle"></h2>
+      <p id="rtext"></p>
+      <div id="rscore">0</div>
+      <dl id="rstats"></dl>
+      <div class="row"><button id="rgo" class="primary">Continue</button><button id="ralt">Skip scene</button><button id="rquit">Title</button></div>
+    </div>
+  </section>
+
+  <main id="title" class="screen" hidden>
+    <div class="brand">
+      <div class="eyebrow">After the novel by Adrian Tchaikovsky</div>
+      <h1>Children <em>of</em> Time</h1>
+      <p class="tag">Two civilisations. Ten thousand years. One green world.</p>
+      <nav class="menu">
+        <button id="play" class="primary">Begin</button>
+        <button id="solo">Play offline</button>
+        <button id="chapters">Chapters</button>
+        <div class="row"><button id="codex">Codex</button><button id="settings">Settings</button><button id="help">How to play</button></div>
+      </nav>
+      <div id="place" hidden></div>
+      <div id="record"></div>
+      <div id="host"></div>
+      <div id="credit"><a href="https://fish.audio" target="_blank" rel="noopener">Built with Fish Audio</a></div>
+    </div>
+  </main>
+
+  <section id="pausemenu" class="screen dock" hidden>
+    <div class="panel">
+      <div class="eyebrow" id="pwhere"></div>
+      <h2>Paused</h2>
+      <p id="pausenote"></p>
+      <div id="ppeers"></div>
+      <nav class="menu">
+        <button id="resume" class="primary">Resume</button>
+        <button id="restart">Restart scene</button>
+        <button id="skipscene">Skip scene</button>
+        <div class="row"><button id="chapters2">Chapters</button><button id="codex2">Codex</button><button id="settings2">Settings</button></div>
+        <button id="quit">Save and quit</button>
+      </nav>
+    </div>
+  </section>
+
+  <div id="loading"><div class="spinner"></div><div id="loadtext">Waking the Sentry Pod…</div></div>
+</div>
+
+<dialog id="dlg-chapters"><header><h2>Chapters</h2><button data-close aria-label="Close">×</button></header><div class="scroll" id="chapterlist"></div></dialog>
+<dialog id="dlg-codex"><header><h2>Codex</h2><button data-close aria-label="Close">×</button></header><div class="scroll" id="codexlist"></div></dialog>
+<dialog id="dlg-settings"><header><h2>Settings</h2><button data-close aria-label="Close">×</button></header><div class="scroll" id="opts"></div></dialog>
+<dialog id="dlg-help"><header><h2>How to play</h2><button data-close aria-label="Close">×</button></header><div class="scroll prose">
+  <p>Live through all fifty-six chapters of <i>Children of Time</i>, switching between the rising civilisation of Portia's spiders and the last humans aboard the ark ship <i>Gilgamesh</i>. Progress saves automatically as you play, down to the line being spoken and what you have found or fought in a scene. Come back later and choose <b>Continue</b> to carry on. Any chapter can be opened from <b>Chapters</b>, where unfinished chapters resume or restart.</p>
+  <h3>Controls</h3>
+  <table>
+    <tr><th></th><th>Keyboard and mouse</th><th>Touch</th></tr>
+    <tr><td>Move</td><td>WASD or arrows</td><td>Left stick</td></tr>
+    <tr><td>Camera</td><td>Q / E, right-drag, wheel</td><td>Drag on the right</td></tr>
+    <tr><td>Act, attack, boost</td><td>J, F or left click</td><td>Large button</td></tr>
+    <tr><td>Special</td><td>K or right click</td><td>Special</td></tr>
+    <tr><td>Jump</td><td>Space</td><td>Jump</td></tr>
+    <tr><td>Dodge</td><td>Shift</td><td>Dodge</td></tr>
+    <tr><td>Sneak</td><td>C</td><td>Sneak</td></tr>
+    <tr><td>Answer the Messenger</td><td>R</td><td>Tap the signal</td></tr>
+    <tr><td>Dialogue</td><td>Space, Enter, 1–4</td><td>Tap</td></tr>
+    <tr><td>Pause</td><td>Esc or P</td><td>Pause button</td></tr>
+  </table>
+  <p>Gamepads work too: X acts, Y is special, A jumps, B dodges.</p>
+  <h3>Scenes</h3>
+  <p><b>Explore</b> to find each marked discovery; the arrow under your objective points to the nearest. <b>Run</b> through checkpoints, jumping barriers and dodging marked danger. <b>Hunt</b> by plucking the web in rhythm and striking from behind, or slip past patrols and bluff when they grow suspicious. <b>Fight</b> with three-hit combos; dodge just before a blow lands for a perfect dodge, and strike back quickly to recover lost health. <b>Fly</b> through the rings and out of the warning circles. <b>Puzzles</b> and <b>councils</b> always offer a hint.</p>
+  <p>Any scene can be retried or skipped. Story difficulty softens every fight. Every line is voiced: <b>Auto</b> lets the story flow on its own, <b>Replay</b> repeats a line, and one press moves on. Voice volume and subtitles are in Settings.</p>
+  <h3>The Shared Weave</h3>
+  <p>Up to eight travellers share a weave. Everyone's deeds fill one Kinship meter; when it is full, all receive a boon of greater strength and score. The first to answer the Messenger's signal adds to it. Travellers in the same scene appear beside you, their blows wound your foes and their discoveries count for you. Use <b>Join</b> to leap to another traveller's scene. Offline, the same meter fills from your own deeds.</p>
+  <h3>Credits</h3>
+  <p>An unofficial fan adaptation of <i>Children of Time</i> (2015) by Adrian Tchaikovsky. The story text here is an abridged retelling.</p>
+  <p>Creatures, ships, sets and architecture were modelled and baked in Blender for this game. Human characters and motion capture are adapted from the <a href="https://github.com/microsoft/Microsoft-Rocketbox" target="_blank" rel="noopener">Microsoft Rocketbox</a> avatar library (<a href="assets/LICENSE-rocketbox.txt" target="_blank" rel="noopener">MIT licence</a>). Scanned surfaces, plants, rocks, props and skies are CC0 from <a href="https://polyhaven.com" target="_blank" rel="noopener">Poly Haven</a>. The planets are rearranged from public-domain NASA Blue Marble and VIIRS imagery. Music is original, rendered with the FluidR3 soundfont. The voices are synthetic and original to this game. They were designed with <a href="https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign" target="_blank" rel="noopener">Qwen3-TTS</a>, some aged with <a href="https://huggingface.co/Zyphra/ZONOS3-Mini" target="_blank" rel="noopener">Zyphra ZONOS3-Mini</a> (both Apache 2.0), and performed with <a href="https://huggingface.co/fishaudio/drama-3" target="_blank" rel="noopener">Fish Audio Drama 3</a> under the Fish Audio Community License. <b>Built with Fish Audio.</b> Fonts: <a href="assets/OFL-DMSerifDisplay.txt" target="_blank" rel="noopener">DM Serif Display</a> and <a href="assets/OFL-Outfit.txt" target="_blank" rel="noopener">Outfit</a>. Rendering by <a href="vendor/LICENSE.txt" target="_blank" rel="noopener">three.js</a>.</p>
+</div></dialog>
+</body>
+</html>

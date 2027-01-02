@@ -36,6 +36,7 @@ import { eisenhorn } from './eisenhorn.mjs';
 import { anathem } from './anathem.mjs';
 import { azad } from './azad.mjs';
 import { childrenOfMen } from './children-of-men.mjs';
+import { childrenOfTime } from './children-of-time.mjs';
 import { justSendIt } from './just-send-it.mjs';
 import { ghostDriver } from './ghost-driver.mjs';
 import { flickerbeams } from './flickerbeams.mjs';
@@ -730,6 +731,7 @@ export const registry = new Map([
   ['anathem', anathem(exact, integer)],
   ['azad', azad()],
   ['children-of-men', childrenOfMen(exact, integer)],
+  ['children-of-time', childrenOfTime(exact, integer)],
   ['just-send-it', justSendIt(exact, integer)],
   ['chrono-fantasy', chronoFantasy(exact, integer)],
   ['ai-showdown', aiShowdown(exact, integer)],
