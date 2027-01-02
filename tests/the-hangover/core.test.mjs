@@ -8,6 +8,7 @@ import { CHAPTERS } from '../../games/the-hangover/js/core/chapters.js';
 import { TUNE } from '../../games/the-hangover/js/core/tuning.js';
 import { lines } from '../../games/the-hangover/js/core/lines.js';
 import { clean, rebind, rebindPad, DEFAULTS } from '../../games/the-hangover/js/ui/prefs.js';
+import { CLIPS } from '../../games/the-hangover/js/core/catalog.js';
 import { KEYS, PAD } from '../../games/the-hangover/js/core/input.js';
 import { stamped } from './stamp.mjs';
 
@@ -22,6 +23,11 @@ async function game(run, o = {}, extra = {}) {
   return g;
 }
 const forever = g => g.until(() => false);
+
+test('every clip has a length and strikes land inside it', () => {
+  for (const [id, c] of Object.entries(CLIPS)) { assert.ok(c.sec > 0, id); if (c.hit !== null) assert.ok(c.hit > 0 && c.hit < c.sec, id); }
+  assert.equal(CLIPS.punch.hit, 0.25);
+});
 
 test('lines parse direction and extras', () => {
   assert.deepEqual(L['hi.1'], { who: 'stu', text: 'Where is my tooth?', mood: 'panicked', power: 3, dir: 'too fast', gesture: 'gasp', to: 'phil' });
@@ -86,6 +92,8 @@ test('cars drive along paths and the baby rides safely', async () => {
   const car = g.car('car', 'classic', [0, 0, 0, 0]); 
   let done = false; car.driveAlong([[0, 0, 10]], { sec: 1 }).then(() => { done = true; }); await g.run(70);
   assert.ok(done); assert.ok(Math.abs(car.pos[2] - 10) < 0.01);
+  car.seat(g.me, 0); const off = g.every(() => { car.pos[2] += 1; }); await g.run(3); off();
+  assert.ok(Math.abs(g.me.pos[2] - car.at(...g.me.ride.off)[2]) < 1e-9, 'riders keep up with a car moved by a job'); car.unseat(g.me);
   const c2 = g.car('c', 'classic', [0, 0, 0]); c2.place('c'); assert.equal(c2.pos[2], -8, 'a thing sent to its own name goes to the mark');
   const baby = g.add('baby', 'a'); baby.carriedBy(g.me); assert.equal(g.me.marks.carrier, 1);
   baby.carriedBy(null, 'a'); car.seat(baby, 3); assert.ok(g.things.has('carseat:baby'));
