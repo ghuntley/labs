@@ -1,87 +1,196 @@
 # Outdoors in Chiba: Ninsei, the alleys, Sammi's dome and the port.
-from tk import *
-
-JP = ['居酒屋', '寿司', '焼鳥', '薬局', '質屋', '電脳', 'ホテル', '麻雀', '夜食', '拉麺', '喫茶', '千葉', 'カラオケ', '義体']
-EN = ['BAR', 'PACHINKO', 'SUSHI', 'CLINIC', 'RAM', 'SAKE', 'HOTEL', 'NOODLE', 'CHIPS', 'LIVE', 'OPEN 24H', 'GENE']
-SHOPFOR = {'BAR': 'bar', 'PACHINKO': 'pachinko', 'SUSHI': 'sushi', 'CLINIC': 'clinic', 'RAM': 'electro', 'SAKE': 'bar', 'HOTEL': 'lounge', 'NOODLE': 'ramen', 'CHIPS': 'electro', 'LIVE': 'club', 'OPEN 24H': 'konbini', 'GENE': 'pharmacy'}
-SIGNBG = ['#a01818', '#18408a', '#1a6a3a', '#b07010', '#e8e0d0']
+from chibakit import *
 
 def chiba_wall(R):
-    return R.choice([Mat('concrete', '#6a6c74'), Mat('concrete2'), Mat('ftile', '#8a8478'), Mat('ftile2'), Mat('cladding', '#5a6068'), Mat('brick', '#b0a8a0'), Mat('grime', '#a0a0a0'), Mat('cpanels', '#7a7068'), Mat('dbrick')])
+    return R.choice([Mat('concrete', '#62646c'), Mat('concrete2', '#b0b0b8'), Mat('ftile', '#7a746c'), Mat('ftile2', '#c0c0c0'), Mat('brick', '#a09890'), Mat('dbrick')])
+
 
 def outdoor(s, density=5, vol=None, cell=0.5):
     s.density = density; s.cell = cell; s.volcell = 1.5; s.spp = 96; s.maxkeys = 64; s.emitreach = 10
     if vol: s.vol = vol
 
 
+def gantry(s, z, text, c, lit, y=5.2):
+    """A lit arch spanning the street."""
+    m = iron('#2a2c30')
+    for sx in (-1, 1):
+        s.cb(m, sx * 4.95, 0, z, 0.22, y + 1.2, 0.22, 0.01); s.beam(lampglow(c, 3), (sx * 4.83, 2.6, z), (sx * 4.83, y, z), 0.04, 0.06, 0)
+    s.truss((-5, y + 1.1, z), (5, y + 1.1, z), 0.35, m)
+    s.box(m, -2.6, y - 0.1, z - 0.1, 2.6, y + 0.95, z + 0.1, 0.01)
+    for ry in (0, PI):
+        with s.at(0, 0, z, ry):
+            s.cneon(text, c, 0, y + 0.42, 0.95, z=0.1, i=3 * lit, e=2.6, maxw=5, plate=False, f='jpbold')
+            for sx in (-1, 1): s.glyph(int(-z) + sx, sx * 3.6, y + 0.4, 1.0, 0.0, e=2.2)
+    for sx in (-1, 1): s.box(m, sx * 3.6 - 0.5, y - 0.1, z - 0.01, sx * 3.6 + 0.5, y + 0.95, z + 0.01, 0)
+    s.led((-4.8, y - 0.15, z), (4.8, y - 0.15, z), c, 3, 0.04, i=3 * lit, d=(0, -1, 0), key=False)
+
+
+def skybridge(s, z, y, lit):
+    m = Mat('concrete', '#55575e')
+    with s.mode(lmk=0.4):
+        s.box(m, -5.4, y, z - 1.3, 5.4, y + 0.4, z + 1.3, 0); s.box(m, -5.4, y + 2.8, z - 1.4, 5.4, y + 3.2, z + 1.4, 0)
+    for sz in (-1, 1):
+        s.panel(winmat('#a0c8ff', 1.0, 'office', 1, 0.4), 0, y + 1.6, z + sz * 1.2, 10.4, 2.4, 0 if sz > 0 else PI, (0, 0, 4, 1))
+        for i in range(9): s.cb(iron(), -5 + i * 1.25, y + 0.4, z + sz * 1.25, 0.08, 2.4, 0.08, 0)
+        s.box(m, -5.4, y + 0.4, z + sz * 1.25 - 0.05, 5.4, y + 1.1, z + sz * 1.25 + 0.05, 0)
+    for x in (-3, 0, 3):
+        s.ceil(lampglow('#c0d8ff', 5), x - 0.6, z - 0.1, x + 0.6, z + 0.1, y - 0.01); s.key((x, y - 0.2, z), (x, 0, z), '#a8c4ff', 7 * lit, 70, vol=1.0)
+
+
 @world('ninsei', share={'late': '', 'dawn': '', 'empty': ''})
 def ninsei(s):
     v = s.v; R = s.R; dawn, empty, late = v == 'dawn', v == 'empty', v == 'late'
-    lit = 0.3 if dawn else 0.6 if empty else 1.0
+    lit = 0.25 if dawn else 0.6 if empty else 1.0
     s.sound('dawn' if dawn else 'void' if empty else 'street', 'sad' if dawn else 'eerie' if empty else 'tense' if late else 'chiba')
-    s['crowd'] = 5 if dawn else 0 if empty else 18 if late else 26
-    outdoor(s, 5, (-7, 0, -66, 7, 8, 18))
+    s['crowd'] = 5 if dawn else 0 if empty else 18 if late else 24
+    outdoor(s, 4, (-8, 0, -66, 8, 8, 18), 0.7); s.maxpts = 30000; s.lmmax = 1024
     if dawn:
-        s.hdri('dawn', 3.0, show=False); s.skyfx('atmos', top='#6a7488', hor='#c8b0a8', bot='#404048', sun='#ffb080', dir=[0.4, 0.12, -1], k=1, p=[0.6, 0.25, 0.04, 0])
-        s.mood('day', wet=0.6, refl=0, emit=0.45, rooms=0.6, fog=('#8c8e96', 0.012, 0.9), skyFog=0, facade=[0.5, 0.5, 0.55, 1], grade=dict(sat=0.8, bloom=0.05), env='dawn')
+        s.hdri('dawn', 1.3, show=False, sun=False, tint='#a8b8f0'); s.sun((-0.45, 0.75, -1), '#ffa060', 8.0)
+        s.skyfx('atmos', top='#4a5a80', hor='#f0a878', bot='#40383c', sun='#ffb070', sunK=1.5, dir=[0.12, 0.12, -1], k=1.1, p=[0.55, 0.3, 0.03, 0])
+        s.mood('day', wet=0.75, refl=0, emit=0.3, rooms=0.5, fog=('#a08078', 0.007, 0.8), skyFog=0, facade=[0.5, 0.45, 0.5, 1], env='dawn',
+               vol=dict(d=0.012, sun=1.2, amb=0.6), grade=dict(sat=0.95, bloom=0.07, contrast=1.1, shadows=[0.88, 0.97, 1.12], highs=[1.08, 1.0, 0.9]))
+        s.meta['look']['fog']['sun'] = 1.0; s.xk = 1.15
     else:
-        s.hdri('overcast', 0.25, show=False, tint='#a0a8c0')
-        s.skyfx('atmos', top='#5a5e66', hor='#8a8c90', bot='#202024', k=0.55, p=[0.75, 0.25, 0.12, 0])
-        s.mood('night', wet=1, rain=0 if empty else 1, refl=0, fog=('#26262e', 0.012, 1.0), rim=['#ff60a0', 0.15], facade=[0.6, 0.6, 0.7, 1],
-               grade=dict(sat=0.5, contrast=1.1) if empty else dict(sat=1.1, streak=0.5))
-        if not empty: s.weather('rain', 4000 if late else 2600, '#8090b0')
-        s.xk = 0.9
+        s.hdri('overcast', 0.3, show=False, tint='#8090c0')
+        s.skyfx('atmos', top='#4a4e58', hor='#8a8c94', bot='#202024', k=0.5, p=[0.75, 0.25, 0.12, 0])
+        s.mood('night', wet=1.15, rain=0 if empty else 1, refl=0, reflK=1.1, fog=('#1a1c2a', 0.011, 1.0), rim=['#ff70a0', 0.15], facade=[0.6, 0.6, 0.7, 1],
+               vol=dict(d=0.012, amb=0.6, lights=0.9), rooms=0.9,
+               grade=dict(sat=0.5, contrast=1.1) if empty else dict(sat=1.05, contrast=1.12, streak=0.35, bloom=0.08, shadows=[0.9, 0.98, 1.12]))
+        if not empty: s.weather('rain', 3600 if late else 2400, '#8090b0')
+        s.xk = 1.3; s.knee = 4
     s['umbrellas'] = not dawn and not empty
-    s.street(5.2, 30, -100, 'asphalt', 'paving', 1.0, c='#707078')
-    named = {(1, 4.5): ('CHATSUBO', '#ffb030', 'bar'), (1, -16): ('JARRE DE THÉ', '#ff2020', 'coffee'), (-1, -26): ('ARCADE', '#30c0ff', 'pachinko'), (1, -36): ('MARINE', '#40ff90', 'electro'),
-             (-1, -36): ('CLINIC', '#60ffc0', 'clinic'), (1, -48): ('SHIGA', '#ff5030', 'ramen'), (-1, -54): ('J. DEANE', '#ffd080', 'bookshop'), (1, -58): ('NAMBAN', '#c060ff', 'club'), (-1, 0): ('BEAUTIFUL GIRL', '#ff70b0', 'coffee')}
+    s.street(5.2, 30, -100, 'asphalt', 'paving', 1.0, c='#70707a')
+    folk = []
+    # name: (kind, arg, colour, neon)
+    named = {(1, 4.5): ('CHATSUBO', '#ffb030', 'door', 'bar'), (1, -16): ('JARRE DE THÉ', '#ff2020', 'glass', 'coffee'), (-1, -26): ('ARCADE', '#30c0ff', 'glass', 'pachinko'),
+             (1, -36): ('MARINE', '#40ff90', 'open', 'stars'), (-1, -36): ('CLINIC', '#60ffc0', 'door', 'clinic'), (1, -48): ('SHIGA', '#ff5030', 'open', 'food'),
+             (-1, -54): ('J. DEANE', '#ffd080', 'door', 'storage'), (1, -58): ('NAMBAN', '#c060ff', 'door', 'club'), (-1, 0): ('BEAUTIFUL GIRL', '#ff70b0', 'glass', 'coffee')}
+    # the stretch every visit begins on is laid out by hand
+    fixed = {(1, -2.5): ('open', 'food'), (1, -9.2): ('lane', None), (1, 11.5): ('open', 'softs'), (-1, -7): ('open', 'elec'), (-1, 7): ('open', 'bar'),
+             (1, -23): ('open', 'carp'), (-1, -13.5): ('shut', 'mural'), (-1, -19.5): ('open', 'cages'), (1, -29): ('open', 'mags'), (-1, -43): ('open', 'food'), (1, -42): ('lane', None), (-1, -60.5): ('open', 'meds')}
+    kinds = ['food', 'softs', 'elec', 'meds', 'books', 'mags', 'bar', 'cages', 'carp']
+    n_ = 0
     for sd in (-1, 1):
-        for cz, w, m in lots(R, 30, -100, [k[1] for k in named if k[0] == sd], 5, 8, 7):
-            near = -68 < cz < 20; x = sd * 5.2; ry = W_ if sd > 0 else E_; h = R.uniform(10, 24); mat = chiba_wall(R)
-            if m is not None:
-                nm, nc, room = named[(sd, m)]
-                kind = 'door' if nm in ('J. DEANE', 'CLINIC', 'CHATSUBO', 'NAMBAN') else 'shop'
-                ex = None
-                if nm == 'CHATSUBO': ex = lambda s: (s.noren(0, 2.5, 1.6, 0.6, '#1c2a4a', 4, 0.1), [s.put('chochin', o, 2.3, 0.5, 0, 1.2) for o in (-1.3, 1.3)])
-                if nm == 'BEAUTIFUL GIRL': ex = lambda s: s.sign('珈琲', 2.3, 2.6, 0.4, fg='#ffffff', bg='#c03070')
-                s.front(x, cz, ry, w, h, mat, kind, room, nc if kind == 'door' else None, lit, neon=nm, nc=nc, light=5, extra=ex)
+        anchors = [k[1] for k in named if k[0] == sd] + [(k[1], 6.6) for k in fixed if k[0] == sd]
+        for cz, w, m in lots(R, 30, -100, anchors, 5, 8, 7):
+            Q = random.Random(int(cz * 100) * 2 + (sd > 0)); n_ += 1
+            near = -68 < cz < 22; x = sd * 5.2; ry = W_ if sd > 0 else E_; h = Q.uniform(11, 24) if sd > 0 else Q.uniform(8, 14); mat = chiba_wall(Q)
+            key_ = (sd, m[0] if isinstance(m, tuple) else m)
+            if key_ in named:
+                nm, nc, kind, arg = named[key_]
+                def ex(s, nm=nm, nc=nc, w=w, kind=kind):
+                    s.neon(nm, nc, 0, 4.25, 0.8, z=0.05, i=3.0 * lit, e=2.6, maxw=w - 0.8, r=9)
+                    if nm == 'CHATSUBO':
+                        s.eave(-0.6, 3.55, 4.6, 1.1, 0.45); s.curtainjp(0, 0, 2.5, 1.7, 0.75, -0.05, 4, e=0.15)
+                        for o in (-1.25, 1.25): s.put('chochin', o, 2.45, 0.75, 0, 1.2); s.rod(rubber(), (o, 2.75, 0.75), (o, 3.25, 0.75), 0.006, 3)
+                        s.lamp(0, 2.6, 1.0, '#ff7030', 2.5 * lit, r=6, key=False)
+                        s.put('ch_crates', -3.0, 0.1, 0.3, -0.2); s.put('ch_aframe', 1.15, 0.1, 0.3, 0.4, light=lit)
+                    elif nm == 'BEAUTIFUL GIRL': s.awning(0, 3.0, w - 1, 1.0, 0.4, '#c04080', True); s.outglyph(4, -w / 2 + 0.3, 3.3, 0.9, light=lit)
+                    elif nm == 'J. DEANE':
+                        s.box(iron('#3a3c40'), -1.4, 2.6, 0, 1.4, 2.8, 0.8, 0.01); s.quad(Mat('shutter', '#5a5048'), (1.3, 0, 0.03), (1.9, 0, 0), (0, 2.8, 0)); s.decal('warn1', -2.2, 2.9, 0.5)
+                    elif nm == 'CLINIC':
+                        # the darkened boutique window: vat flesh on a jade stand
+                        bx = w / 4 + 0.42; s.box(paint('#0a0c0c', 0.3), bx - 0.9, 0.9, -0.28, bx + 0.9, 2.4, -0.26, 0)
+                        s.cb(Mat('plain', '#3a8a68', 0.2), bx, 0.9, -0.14, 0.3, 0.45, 0.2, 0.02); s.ball(Mat('plain', '#c89080', 0.4, x=1.0), bx, 1.45, -0.14, 0.2, 14, sc=(1.6, 0.5, 0.6))
+                        s.panel(art.lit('data2', 2.0, z=1.0), bx, 1.46, -0.015, 0.16, 0.07); s.key((bx, 2.35, 0.1), (bx, 1.4, -0.14), '#c0ffe0', 0.6 * max(lit, 0.5), 50, key=False)
+                    elif nm == 'SHIGA':
+                        s.curtainjp(2, 0, 2.8, w - 1.2, 0.7, 0.05, 6, e=0.1); s.lanternrow((-w / 2 + 0.3, 3.3, 0.5), (w / 2 - 0.3, 3.3, 0.5), 6, 0.15, (0, 1), 0.8, 2 * lit)
+                    elif nm == 'ARCADE':
+                        for i in range(14): s.ball(Mat('plain', NEON[i % 4], e=5, mode='pulse', x=0.6, z=1.0), -w / 2 + 0.6 + i * (w - 1.2) / 13, 3.0, 0.1, 0.06, 6)
+                        s.box(iron(), -w / 2 + 0.4, 2.85, 0, w / 2 - 0.4, 3.15, 0.08, 0)
+                    elif nm == 'NAMBAN': s.outglyph(15, w / 2 - 0.3, 3.2, 1.0, light=lit); s.led((-0.9, 0.1, 0.03), (-0.9, 2.55, 0.03), nc, 4); s.led((0.9, 0.1, 0.03), (0.9, 2.55, 0.03), nc, 4)
+                    elif nm == 'JARRE DE THÉ': s.neonframe(0, 1.45, w - 1.1, 2.6, '#ff2020', -0.3, 4)
+                    elif nm == 'MARINE': s.awning(0, 3.05, w - 1, 0.9, 0.35, '#1e5a40')
+                gm = Mat('dbrick') if nm in ('CHATSUBO', 'J. DEANE') else Mat('ftile', '#4a5058') if nm in ('CLINIC', 'JARRE DE THÉ') else None
+                s.frontage(x, cz, ry, w, h, mat, kind, Q, lit, near, arg, nc if kind == 'door' else None, 6, folk, gm, extra=ex)
             else:
-                en = R.choice(EN); ji = R.randrange(len(JP)); kind = R.choice(['shop', 'shop', 'shop', 'shutter', 'door'])
-                useN = R.random() < 0.4 and near
-                s.front(x, cz, ry, w, h, mat, kind, SHOPFOR[en], None, lit, neon=en if useN else None, nc=NEON[EN.index(en) % 8],
-                        sign=None if useN or kind == 'door' else (JP[ji], '#ffffff' if ji % 5 != 4 else '#a01818', SIGNBG[ji % 5]),
-                        awn=R.choice(['#802020', '#204060', '#306040']) if R.random() < 0.3 and kind == 'shop' else None, near=near)
-                if near and R.random() < 0.4:
-                    if R.random() < 0.5: s.put('vending', x - sd * 0.4, 0.1, cz + w / 2 - 0.9, ry, light=lit, tint=R.choice([None, '#80a0ff', '#a0ffa0']))
-                    else: s.trash(x - sd * 0.4, cz - 1, 2)
-            if R.random() < 0.8:
-                bi = R.randrange(len(JP)); bh = R.uniform(2.2, 3.8); by = 6.2 + R.random() * 3
-                with s.at(x, 0, cz - w / 2 + 0.3, ry):
-                    if bi % 3: s.blade(JP[bi], NEON[(bi * 3) % 8], 0, by, bh, i=4 * lit if near else 0)
-                    else: s.blade(JP[bi], '#ffffff', 0, by, bh, 'box', SIGNBG[bi % 4], i=3 * lit if near else 0)
+                if key_ in fixed: kind, arg = fixed[key_]
+                elif near: kind = Q.choice(['open', 'open', 'glass', 'glass', 'shut', 'door']); arg = Q.choice(kinds) if kind == 'open' else Q.choice(SHOPS) if kind != 'shut' else None
+                else: kind, arg = 'glass', Q.choice(SHOPS)
+                def ex(s, kind=kind, arg=arg, w=w, Q=Q, near=near, i=n_):
+                    if kind == 'open' and arg in ('food', 'bar'):
+                        s.eave(0, 3.5, w - 0.6, 1.0, 0.4); s.curtainjp(1 + i % 3, 0, 2.8, w - 1.4, 0.65, 0.02, 5, e=0.1)
+                        s.lanternrow((-w / 2 + 0.4, 3.05, 1.0), (w / 2 - 0.4, 3.05, 1.0), 5, 0.1, (i % 2, 2 + i % 2), 0.75, 2.0 * lit)
+                    elif kind in ('open', 'glass') and Q.random() < 0.5: s.awning(0, 3.0, w - 1, 1.0, 0.4, Q.choice(['#802020', '#204060', '#306040', '#806020']), Q.random() < 0.5)
+                    if kind == 'lane': s.widesign(0, 0, 3.35, 2.6, 0.05, light=lit)
+                    elif Q.random() < 0.75 or not near: s.widesign(i * 3, Q.uniform(-0.5, 0.5), 4.2, min(w - 1.2, 3.4), 0.05, light=1.5 * lit if near else 0)
+                    else:
+                        for o in (-1, 1): s.glyph(i + o, o * 1.2, 4.2, 0.95, light=lit)
+                    if near and kind != 'lane':
+                        t = Q.random(); o = Q.choice([-1, 1]) * (w / 2 - 0.75)
+                        if kind == 'shut': s.put('vending', -0.9, 0.1, 0.36, 0, 0.95, light=lit); s.put('vending', 0.1, 0.1, 0.36, 0, 0.95, light=lit, tint='#80a0ff'); s.put('ch_gacha', 1.5, 0.1, 0.25, 0, 0.9)
+                        elif t < 0.3: s.put('ch_aframe', o, 0.1, 0.3, Q.uniform(-0.6, 0.6), light=lit)
+                        elif t < 0.55: s.put('ch_crates', o, 0.1, 0.28, 0.1); s.put('ch_crates2', o - 0.55 * (1 if o > 0 else -1), 0.1, 0.28, -0.1)
+                        elif t < 0.75: s.put('ch_bike', o * 0.6, 0.1, 0.3, 0.05, rx=0.08, lod=1)
+                        elif t < 0.85: s.put('bag', o, 0.1, 0.3, 1, 0.9, lod=1, far=1)
+                s.frontage(x, cz, ry, w, h, mat, kind, Q, lit, near, arg, None, 5, folk if near else None, extra=ex)
+            # projecting signs at two heights give the street its layers
+            if Q.random() < 0.85:
+                with s.at(x, 0, cz + (w / 2 - 0.25) * (1 if Q.random() < 0.5 else -1), ry):
+                    bh = Q.uniform(2.4, 4.0); s.tallsign(n_ * 5 + Q.randrange(3), 0, 5.4 + bh / 2 + Q.uniform(0, 2.5), bh, 0.3, light=2.5 * lit if near else 0)
+            if near and Q.random() < 0.6:
+                with s.at(x, 0, cz - w / 2 + 0.6, ry):
+                    if Q.random() < 0.5: s.outglyph(Q.randrange(16), 0, 3.9 + Q.uniform(0, 0.6), 1.1, 0.5, light=1.2 * lit)
+                    else: s.tallsign(Q.randrange(8), 0, 4.6, 1.8, 1.0, light=1.2 * lit)
+            if near and h > 14 and Q.random() < 0.4:
+                with s.at(x, 0, cz, ry): s.box(iron(), -2, 9, 0, 2, 13, 0.3, 0); s.panel(art.scr(Q.choice(['ch_ad', 'media8', 'media3']), 1.6, z=1.0, x=Q.random()), 0, 11, 0.31, 3.8, 3.8)
+
     for (x, z, ry, n) in ((-3.45, -6.9, E_, 'stall'), (3.45, -28.9, W_, 'stall2'), (-3.45, -42.9, E_, 'stall3')):
-        s.put(n, x, 0, z, ry, 0.95, light=max(lit, 0.5) * 1.3); s.steam(x, 1.4, z)
-        for o in (-0.6, 0.5): s.put('wstool', x + (0.7 if x < 0 else -0.7), 0, z + o)
-    s.put('vending', 4.6, 0.1, 2.6, W_, light=lit); s.put('util', -4.7, 0.1, -19.5, E_); s.put('bin', -4.6, 0.1, -14); s.trash(-4.6, -13, 2)
-    z = 20
-    while z > -90:
-        y = R.uniform(5.5, 9); s.cables((-5.2, y, z), (5.2, y + R.uniform(-1, 1), z + R.uniform(-3, 3)), 3, R.uniform(0.4, 1.2), 0.015)
-        if R.random() < 0.45 and -64 < z < 12:
-            P = catenary((-5.2, 4.8, z), (5.2, 4.8, z), 0.5, 6); s.tube(rubber(), P, 0.01, 4, caps=False)
-            for p in P[1:-1]: s.put('chochin', p[0], p[1] - 0.3, p[2], 0, 0.9, nocast=True)
-            s.lamp(0, 3.9, z, '#ff7040', 5 * lit, r=7, rad=0.5)
-        z -= R.uniform(3, 7)
-    s.front(0, -100, S_, 12, 26, Mat('concrete', '#606068'), 'shop', 'club', None, lit, neon='NIGHT CITY', nc='#ff3070', near=False)
-    s.front(0, 30, N_, 12, 20, Mat('brick'), 'shutter', near=False)
-    for z in (-10, -40): s.fdecal('manhole', R.uniform(-2, 2), z, 0.8)
-    for _ in range(14): s.fdecal(R.choice(['crack0', 'crack1', 'patch0', 'patch2', 'oil']), R.uniform(-3.5, 3.5), R.uniform(-60, 12), R.uniform(1.5, 3), ry=R.uniform(0, 6), a=0.7)
-    s.litter(-4, -60, 4, 12, 60)
-    s.skyline(0, -30, 70, 240, 45, on=0.35, e=1.3)
+        s.put(n, x, 0, z, ry, 0.95, light=max(lit, 0.5) * 1.3); s.plume(x, 1.4, z, 2.6, '#ffc090', 0.1)
+        o_ = 0.75 if x < 0 else -0.75
+        for o in (-0.6, 0.5): s.put('wstool', x + o_, 0, z + o)
+        s.debris(x + o_, z, 2.0, 0.7)
+    s.put('vending', 4.6, 0.1, 2.6, W_, light=lit); s.put('util', -4.7, 0.1, -19.5, E_); s.put('bin', -4.75, 0.1, -14); s.put('bag', -4.8, 0.1, -13.3, 1, lod=1)
+
+    # overhead: poles, looms of cable, lanterns, arches and a bridge
+    poles = [(-1, 3.6), (1, -12.5), (-1, -16.5), (-1, -31), (1, -32.5), (-1, -47), (1, -53)]
+    for i, (sd, z) in enumerate(poles):
+        s.put('ch_pole', sd * 4.95, 0.1, z, 0.0 if sd > 0 else PI, 1.0, lit='p')
+        if i: pd, pz = poles[i - 1]; s.bundle((pd * 4.95, 9.4, pz), (sd * 4.95, 9.4, z), 5, 0.9); s.bundle((pd * 4.95, 6.2, pz), (sd * 4.95, 6.0, z), 3, 0.7, 0.02)
+        if i > 1: pd, pz = poles[i - 2]; s.bundle((pd * 4.95, 8.7, pz), (sd * 4.95, 8.7, z), 4, 1.0)
+    z = 16
+    while z > -80:
+        y = R.uniform(5.5, 9); s.bundle((-5.2, y, z), (5.2, y + R.uniform(-1, 1), z + R.uniform(-3, 3)), 3, R.uniform(0.4, 1.1))
+        z -= R.uniform(4, 8)
+    for i, z in enumerate((8, -3.5, -11, -20, -33, -45, -51, -57)):
+        s.lanternrow((-5.2, 4.6, z), (5.2, 4.6, z - 1.5), 7, 0.6, ((0, 2), (1, 3), (0, 1))[i % 3], 0.9, 9 * lit, '#ff7040' if i % 3 != 1 else '#ffb060')
+    gantry(s, -14.5, 'ナイトシティ', '#ff3060', lit)
+    gantry(s, -39.5, '千葉', '#30c0ff', lit, 5.6)
+    skybridge(s, -67, 7.5, lit); skybridge(s, 20, 8, lit)
+    for z in (-18, -30.5):   # tarpaulins slung over the stalls' side of the street
+        sx = 1 if z < -25 else -1
+        s.tarp((sx * 5.2, 4.4, z + 2), (sx * 5.2, 4.4, z - 2), (sx * 2.6, 3.7, z - 1.6), (sx * 2.6, 3.7, z + 1.6), cloth('#6a2a20' if sx > 0 else '#2a4a5a'), 0.15)
+    s.front(0, -100, S_, 12, 12, Mat('concrete', '#606068'), 'shop', 'club', None, max(lit, 0.3), neon='NIGHT CITY', nc='#ff3070', near=False)
+    s.front(0, 30, N_, 12, 20, Mat('brick'), 'shop', 'pachinko', None, max(lit, 0.3), near=False)
+    with s.at(-16, 0, -104, 0.2):
+        s.box(iron(), -7, 14, 0, 7, 28, 0.5, 0); s.panel(art.scr('ch_ad', 2.2, z=1.0), 0, 21, 0.55, 13, 13)
+        for o in (-4, 4): s.cb(iron(), o, 0, 0, 0.6, 14, 0.6, 0)
+
+    # the road
+    for sx in (-1, 1):
+        for z in range(14, -64, -6): s.flat(art.M('ch_drain', '#909090'), sx * 4.05, z, 1.2, 0.28, PI / 2)
+        for z in range(12, -64, -5): s.flat(art.dec('ch_grime', 0.6), sx * 3.7, z, 5.5, 1.0, -sx * PI / 2)
+    for (x, z) in ((1.2, -4), (-1.5, -22), (0.8, -40), (-1, -55)):
+        s.fdecal('manhole', x, z, 0.9); s.plume(x, 0, z, 3.2, '#a0b0d0', 0.07)
+    road = art.dec('ch_road', 0.6)
+    for z in (-1, -34): s.flat(road, -1.6, z, 1.5, 3.6, 0, (0.05, 0, 0.45, 1)); s.flat(road, 1.8, z - 8, 1.4, 2.4, 0, (0.55, 0.5, 0.95, 1))
+    for z in (-13, -44):
+        for i in range(8): s.flat(art.dec('ch_road', 0.5), -3.3 + i * 0.95, z, 0.45, 3.0, 0, (0.71, 0.53, 0.79, 0.72))
+    for _ in range(16): s.fdecal(R.choice(['crack0', 'crack1', 'patch0', 'patch2', 'oil']), R.uniform(-3.5, 3.5), R.uniform(-60, 12), R.uniform(1.5, 3), ry=R.uniform(0, 6), a=0.7)
+    for _ in range(4): s.fdecal('ch_tyre', R.uniform(-2, 2), R.uniform(-50, 5), 2.0, 8, ry=R.uniform(-0.1, 0.1), a=0.6)
+    for _ in range(14): s.debris(R.choice([-1, 1]) * R.uniform(3.2, 3.9), R.uniform(-60, 12), 1.6, 0.7)
+    s.litter(-4, -60, 4, 12, 40, kinds=('paper', 'paper', 'butt'))
+
+    # people minding the shops and waiting under the eaves
+    random.Random(3).shuffle(folk); folk.sort(key=lambda f: abs(f[2] + 12) // 25)
+    for i, (x, y, z, ry) in enumerate(folk[:8]): s.crowd_at(x, z, ry + (0.5 if i % 2 else -0.4), ['', 'crossed', 'talk', 'look'][i % 4], y)
+
+    s.skyline(0, -30, 70, 240, 45, on=0.35, e=1.3, dress=True)
     s.arcology(-40, -320, 0.8); s.arcology(130, -300, 0.6)
     if not dawn:
         s.holo('knot', (30, 75, -210), '#ff3050', 14, 1.5, freq=1.5, spin=0.2, tumble=0.1)
-        s.holo('ico', (0, 7.5, -20), '#40e0ff', 1.1, 1.2, wire=True, spin=0.8, tumble=0.3)
-        s.holo('fish', (0, 9, -45), '#ff6030', 1.6, 1.3, orbit=2.5, sp=0.5)
+        s.holo('fish', (0, 7.5, -24), '#ff6030', 1.5, 1.3, orbit=2.2, sp=0.5)
+        s.holo('dna', (-1, 8.5, -50), '#40e0ff', 1.3, 1.2, spin=0.6)
         s.fx('traffic', p=(0, 20, -60))
     for z in (5, -20, -45): s.probe(0, 2, z, (-5.5, 0, z - 14, 5.5, 20, z + 14))
     s.vista((2.5, 2.2, 13), (-0.5, 3.5, -20)); s.cam((-1.5, 1.7, 8), (4, 2, 3)); s.cam((1, 1.7, -20), (-4, 2.5, -30)); s.cam((0, 1.7, -50), (0, 3, -20))
