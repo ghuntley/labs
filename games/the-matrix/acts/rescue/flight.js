@@ -8,7 +8,7 @@ import { path } from './city.js';
 import * as H from './hud.js';
 
 // ------------------------------------------------------------ rig
-export function setHeli(h, pos, yaw, pitch = 0, roll = 0) { h.pos = [...pos]; h.rot = [pitch, yaw, roll]; h.yaw = yaw; }
+export function setHeli(h, pos, yaw, pitch = 0, roll = 0) { h.pos = [...pos]; h.rot = [pitch, yaw, roll]; h.yaw = yaw; if (h.riders) for (const f of h.riders) f(); }
 // Gentle hover drift around a base pose.
 export function hover(g, h, base = AIR.hover, amp = 1) {
   const st = { base: [...base], amp, t: 0 };
@@ -46,7 +46,7 @@ export function pilot(g, h, o) {
     const back = o.camBack || 17, y = camYaw, side = o.camSide || 0;
     const fx = Math.sin(y), fz = Math.cos(y);
     const c = h.pos;
-    return { pos: [c[0] - fx * back - fz * side, c[1] + (o.camUp || 5.5), c[2] - fz * back + fx * side], look: [c[0] + fx * 14, c[1] + 1.5, c[2] + fz * 14], fov: 58 + clamp((st?.speed || 0) - 30, 0, 15) * 0.5, roll: (st?.bank || 0) * 0.25 };
+    return { pos: [c[0] - fx * back - fz * side, c[1] + (o.camUp || 5.5), c[2] - fz * back + fx * side], look: [c[0] + fx * 14, c[1] + (o.camLook ?? 1.5), c[2] + fz * 14], fov: 58 + clamp((st?.speed || 0) - 30, 0, 15) * 0.5, roll: (st?.bank || 0) * 0.25 };
   }, { aperture: 0 });
   return act(g, {
     kind: 'flight', control: 'none', touch: o.drift ? [] : ['attack'], draw: H.drawFlight,
@@ -159,12 +159,13 @@ export function minigun(g, h, neo, o) {
   const mk = (t, i) => ({ ...t, hp: (t.hp || T.agentHp) * (g.difficulty === 2 ? 1.2 : 1), max: (t.hp || T.agentHp) * (g.difficulty === 2 ? 1.2 : 1), dodge: 0, dodgeCd: 0.6 + i * 0.5, fire: 2.5 + i * 1.3, tele: 0, move: 2 + i, spot: 0, shots: 0 });
   const waves = o.waves.map(w => w);
   let wi = 0, st = null;
-  // Over Neo's shoulder, inside the cabin.
+  // Just outside the door, over the barrels, so the gun frames the lower corner and the office fills the view.
   ride(g, () => {
-    const y = (st?.y || 0) * 0.35, p = (st?.p || 0) * 0.3, d = dirOf(y, p);
-    const pos = heliPoint(h, [0.45, 1.86, 1.2]);
-    return { pos, look: madd(pos, d, 14), fov: 50 };
-  }, { aperture: 0.1 });
+    const y = (st?.y || 0) * 0.3, p = (st?.p || 0) * 0.3, d = dirOf(y, p);
+    const pos = heliPoint(h, [B212.gun[0] + 0.15, B212.gun[1] + 0.36, B212.gun[2] + 0.42]);
+    const look = madd(heliPoint(h, B212.gun), d, 13);
+    return { pos, look: [look[0] - 0.3, look[1] - 0.5, look[2]], fov: 40 };
+  }, { aperture: 0.05 });
   const spawnWave = s => { for (const [i, t] of waves[wi](g).entries()) s.targets.push(mk(t, i)); wi++; };
   return act(g, {
     kind: 'minigun', control: 'none', touch: ['attack'], draw: H.drawGun,
@@ -217,7 +218,7 @@ export function minigun(g, h, neo, o) {
           s.acc -= 1; s.n++;
           const sd = norm([d[0] + g.rand.range(-0.012, 0.012), d[1] + g.rand.range(-0.012, 0.012), d[2] + g.rand.range(-0.012, 0.012)]);
           const mz = madd(piv, d, B212.muzzle + 0.1);
-          if (s.n % 3 === 0) { g.fx('muzzle_big', { pos: mz, dir: d, weapon: 'minigun', scale: 0.8 }); g.fx('tracer', { pos: mz, to: madd(piv, sd, far), dir: sd, weapon: 'minigun' }); }
+          if (s.n % 3 === 0) { g.fx('muzzle_big', { pos: mz, dir: d, weapon: 'minigun', scale: 0.45 }); g.fx('tracer', { pos: mz, to: madd(piv, sd, far), dir: sd, weapon: 'minigun' }); }
           if (s.n % 4 === 0) g.sfx('minigun', { pos: piv, vol: 0.9, rate: 0.95 + g.rand() * 0.1 });
           if (s.n % 5 === 0) g.fx('shell', { pos: piv, dir: [0, -1, 0], weapon: 'minigun' });
           if (s.n % 20 === 0) g.fx('brass_rain', { pos: heliPoint(h, [-1.6, 0.6, 0.3]), scale: 1 });
@@ -310,7 +311,7 @@ export function minigun(g, h, neo, o) {
       inp.mx = clamp(-ey * 25, -1, 1); inp.my = clamp(ep * 25, -1, 1);
       if (Math.abs(ey) < 0.04 && Math.abs(ep) < 0.04 && s.over <= 0 && (s.heat < 0.9 || (inp.down.attack && s.heat < 0.97))) inp.press('attack'); else inp.release('attack');
     },
-    end(s, g) { g.input.release('attack'); h.data.fire = 0; h.data.spin = 0; neo.lookAt = null; dmgP.sync(); for (const t of s.targets) t.a.effect('ghost', 0); },
+    end(s, g) { g.input.release('attack'); h.data.fire = 0; h.data.spin = 0; h.data.heat = 0; neo.lookAt = null; dmgP.sync(); for (const t of s.targets) t.a.effect('ghost', 0); },
   });
 }
 const inside = p => p[2] > O.bay.z - 0.5 && p[2] < O.z1 + 0.5 && Math.abs(p[0]) < O.x1 + 0.5;

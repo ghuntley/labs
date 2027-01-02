@@ -19,6 +19,9 @@ const colliders = [
   c([L.x0 - 0.5, y, L.z0], [L.x0, y + 6, L.z1], { clip: true }),
   c([L.x0 - 0.5, y, L.z1], [L.x1, y + 6, L.z1 + 0.5], { clip: true }),
   c([L.x1, y, L.z0], [L.x1 + 0.5, y + 6, L.z1], { clip: true }),
+  // the tower around the office stops stray rounds
+  c([-22, AIR.street, -6.2], [22, -1, 34], { mat: 'metal' }), c([-22, O.cove + 0.3, -6.2], [22, AIR.tower.top, 34], { mat: 'metal' }),
+  c([-22, -1, -6.2], [O.x0 - 0.2, O.cove + 0.3, 34], { mat: 'metal' }), c([O.corr.x1 + 0.2, -1, -6.2], [22, O.cove + 0.3, 34], { mat: 'metal' }),
   // glass tower
   c([G.x - G.w / 2, AIR.street, G.z - G.d], [G.x + G.w / 2, G.top, G.z], { mat: 'glass' }),
   ...city().filter(b => Math.abs(b.x) < 160 && b.z < 100 && b.z > -600).map(b => c([b.x - b.w / 2, AIR.street, b.z - b.d / 2], [b.x + b.w / 2, b.top, b.z + b.d / 2], { mat: 'glass', tag: 'tower' })),
@@ -26,7 +29,7 @@ const colliders = [
 
 const door = (P.z0 + P.z1) / 2 - 4;
 export default {
-  id: 'gov-air', look: 'rooftop', ambience: 'helicopter', floor: null, floorMat: 'concrete',
+  id: 'gov-air', look: 'rooftop', assets: ['assets/rescue/air.glb', 'assets/rescue/office.glb', 'assets/rescue/heli.glb'], view: () => import('../view/gov-air.view.js'), ambience: 'helicopter', floor: null, floorMat: 'concrete',
   bounds: [-400, AIR.street - 10, -700, 400, 200, 300], killY: AIR.street,
   colliders,
   anchors: {
@@ -46,15 +49,14 @@ export default {
     heli: { kind: 'heli', model: 'b212', pos: AIR.hover.slice(0, 3), yaw: AIR.hover[3], size: [3, 4, 13], mat: 'metal', state: 1 },
     rope: { kind: 'marker', pos: [0, 0, 0], hidden3d: true },
     facade: { kind: 'marker', pos: AIR.impact, hidden3d: true },
-    crack: { kind: 'marker', pos: [cx, y - 12, L.z0], hidden3d: true },
+    crack: { kind: 'marker', pos: [cx, y - 10, L.z0], hidden3d: true },
     plantdoor: { kind: 'door', pos: [P.x0, y, door], yaw: W, size: [1.4, 2.4, 0.1], mat: 'metal' },
     harness: { kind: 'harness', pos: [cx + 0.4, y, door + 1.2], size: [0.6, 0.1, 0.6], mat: 'fabric', visible: false },
-    wreckfire: { kind: 'marker', pos: AIR.impact, hidden3d: true },
   },
   emitters: sprinklers().slice(0, 4),
-  env: { interior: false, sky: 'overcast', sun: { dir: [0.5, 0.65, 0.55], color: '#f4f6dc', intensity: 3 }, fog: { color: '#c4d2bc', density: 0.0011 }, wind: [4, 0, 2], reverb: 'open', far: 2400 },
+  env: { interior: false, sky: 'overcast', sun: { dir: [-0.55, 0.62, -0.56], color: '#f4f6dc', intensity: 3 }, fog: { color: '#c4d2bc', density: 0.0011 }, wind: [4, 0, 2], reverb: 'outdoor', far: 2400 },
   variants: {
-    after: { ambience: 'wind_high', emitters: [{ fx: 'smoke', pos: [G.x, y - 30, G.z + 8], scale: 12 }, { fx: 'fire', pos: [G.x, y - 40, G.z + 6], scale: 8 }],
+    after: { ambience: 'wind_high', emitters: [{ fx: 'embers', pos: [G.x, AIR.impact[1], G.z + 6], size: [24, 20, 10] }],
       props: { facade: { kind: 'marker', pos: AIR.impact, hidden3d: true, state: 1 }, heli: { kind: 'heli', model: 'b212', pos: [G.x, AIR.street, G.z + 10], size: [3, 4, 13], visible: false } } },
   },
 };

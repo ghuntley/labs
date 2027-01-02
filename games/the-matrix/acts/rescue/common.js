@@ -90,7 +90,12 @@ export const captive = (g, o = {}) => {
 // Head position for an actor in any pose.
 export function headOf(a) {
   if (a.act?.hold && a.act.t > a.act.dur * 0.6 && /death|knockdown|collapse|launched/.test(a.act.clip)) return a.at(0, 0.25, a.act.clip === 'death_front' ? 0.7 : -0.7);
-  return a.eye;
+  const k = a.height / 1.8;
+  if (a.base === 'sit_brace') return a.at(0, 0.82 * k, -0.22 * k);
+  if (a.base === 'kneel' || a.base === 'kneel_both') return a.at(0, (a.base === 'kneel' ? 1.26 : 1.16) * k, 0.1);
+  if (a.base === 'lie_chair') return a.at(0, (a.data.seat ?? 0.6) + 0.46 * k, -0.66 * k);
+  const e = a.eye;
+  return a.base.startsWith('sit') ? [e[0], e[1] + 0.04, e[2]] : e;
 }
 // Close framing that respects seated and lying poses. ang is relative to the actor's facing.
 export function face(g, a, o = {}) {
@@ -196,8 +201,8 @@ export function mount(g, a, h, p, yaw = 0, hands) {
     a.pos = heliPoint(h, p); a.yaw = h.rot[1] + yaw; a.pitch = h.rot[0] * Math.cos(yaw) + h.rot[2] * Math.sin(yaw); a.roll = h.rot[2] * Math.cos(yaw) - h.rot[0] * Math.sin(yaw);
     if (hands) { const k = hands(); a.ik = k ? { handL: heliPoint(h, k[0]), handR: heliPoint(h, k[1]) } : {}; }
   };
-  f(); const off = g.every(f);
-  return () => { off(); if (hands) a.ik = {}; };
+  f(); const off = g.every(f), riders = (h.riders ||= new Set()); riders.add(f);
+  return () => { off(); riders.delete(f); if (hands) a.ik = {}; };
 }
 // An extra clip from the animation library when it exists.
 export const clipOr = (g, extra, fallback) => (g.env?.clips?.[extra] ? extra : fallback);

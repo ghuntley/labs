@@ -31,11 +31,12 @@ function cockpit() {
 function blur() {
   return blurTex ||= canvasTex(256, 256, x => {
     x.translate(128, 128);
-    for (let k = 0; k < 2; k++) for (let i = 0; i < 40; i++) {
-      x.save(); x.rotate(k * Math.PI + i * 0.035); x.fillStyle = `rgba(30,34,36,${0.22 * (1 - i / 40)})`; x.fillRect(10, -5, 116, 10); x.restore();
+    const g = x.createRadialGradient(0, 0, 8, 0, 0, 128); g.addColorStop(0, 'rgba(40,44,46,0.3)'); g.addColorStop(0.15, 'rgba(40,44,46,0.1)'); g.addColorStop(0.9, 'rgba(40,44,46,0.08)'); g.addColorStop(1, 'rgba(40,44,46,0)');
+    x.fillStyle = g; x.fillRect(-128, -128, 256, 256);
+    for (let k = 0; k < 2; k++) for (let i = 0; i < 60; i++) {
+      x.save(); x.rotate(k * Math.PI + i * 0.03); x.fillStyle = `rgba(30,34,36,${0.16 * (1 - i / 60) ** 2})`; x.fillRect(10, -4, 112, 8); x.restore();
     }
-    x.strokeStyle = 'rgba(40,44,46,0.12)'; x.lineWidth = 110; x.beginPath(); x.arc(0, 0, 70, 0, 7); x.stroke();
-    x.strokeStyle = 'rgba(180,160,70,0.18)'; x.lineWidth = 6; x.beginPath(); x.arc(0, 0, 122, 0, 7); x.stroke();
+    x.strokeStyle = 'rgba(120,110,70,0.08)'; x.lineWidth = 6; x.beginPath(); x.arc(0, 0, 122, 0, 7); x.stroke();
   });
 }
 function disc(R) {
@@ -62,7 +63,7 @@ export async function b212(V, params = {}) {
   const pitch = group(take(M, 'gunbody')); yaw.add(pitch);
   const barrels = take(M, 'barrels'); pitch.add(barrels);
   const hotMats = own(barrels);
-  const flash = glow(0xffb050, 1.6, 3, 'star'); flash.position.z = K.muzzle + 0.25; flash.visible = false; pitch.add(flash);
+  const flash = glow(0xffb050, 1.6, 2, 'star'); flash.position.z = K.muzzle + 0.25; flash.visible = false; pitch.add(flash);
   const flash2 = glow(0xff9030, 3, 1); flash2.position.z = K.muzzle + 0.2; flash2.visible = false; pitch.add(flash2);
   let flashLight = null;
   if (R.q.lights > 4 && params.id === 'heli') { flashLight = new THREE.PointLight(0xffa050, 0, 9, 2); flashLight.position.set(K.gun[0] - 1.3, K.gun[1], K.gun[2]); root.add(flashLight); }
@@ -75,7 +76,7 @@ export async function b212(V, params = {}) {
   const inv = new THREE.Matrix4(), v = new THREE.Vector3();
   const W = p => v.fromArray(p).applyMatrix4(root.matrixWorld).toArray();
   const real = !bareFx(V);
-  const smoke = new Puffs(Math.round(160 * Math.max(0.4, R.q.particles)), { drag: 1.2, grav: -1.2 });
+  const smoke = new Puffs(Math.round(160 * Math.max(0.4, R.q.particles)), { drag: 1.2, grav: -2.5, gain: 2 });
   const fire = new Puffs(60, { add: true, drag: 2, grav: -2 });
   const cg = new THREE.CylinderGeometry(0.012, 0.012, 0.07, 6);
   const brass = new Chips(cg, new THREE.MeshStandardMaterial({ color: 0xd8a848, metalness: 1, roughness: 0.3, emissive: 0x302008 }), 300, { floor: -1e4 });
@@ -83,7 +84,7 @@ export async function b212(V, params = {}) {
   const tailFire = glow(0xff6020, 3, 2); tailFire.position.fromArray(K.tail); tailFire.visible = false; root.add(tailFire);
   const flame = new THREE.Color(3, 1.2, 0.3);
 
-  let spun = false, t = r() * 10, rot = 0, spin = 0, gy = 0, gp = 0, acc = 0, bacc = 0, d = {};
+  let heat = 0, spun = false, t = r() * 10, rot = 0, spin = 0, gy = 0, gp = 0, acc = 0, bacc = 0, d = {};
   const apply = (data, pr) => {
     d = data || {};
     rot = d.rotor ?? (pr?.state ?? params.state ?? 0); spin = d.spin || 0; gy = d.gunYaw || 0; gp = d.gunPitch || 0;
@@ -98,7 +99,7 @@ export async function b212(V, params = {}) {
     blades.rotation.y += dt * rot * 34;
     const bl = THREE.MathUtils.smoothstep(rot, 0.35, 0.8);
     rdisc.material.opacity = bl; rdisc.visible = bl > 0.01; rdisc.rotation.y += dt * 3;
-    blades.visible = bl < 0.95 || (Math.floor(t * 30) % 3 === 0);
+    blades.visible = bl < 0.9;
     const dmg = d.damage || 0;
     trotor.children[0].rotation.x += dt * rot * (dmg ? 6 : 60);
     tdisc.material.opacity = dmg ? 0 : bl; tdisc.visible = !dmg && bl > 0.01;
@@ -112,10 +113,10 @@ export async function b212(V, params = {}) {
       const f = !!d.fire;
       pitch.position.z = f ? (r() - 0.5) * 0.012 : 0;
       flash.visible = f && r() < 0.8; flash2.visible = f && !real;
-      if (f) { flash.material.rotation = r() * 6; flash.scale.setScalar(1.1 + r() * 0.9); }
-      if (flashLight) flashLight.intensity = f ? 12 + r() * 14 : 0;
-      const h = Math.max(0, (d.heat || 0) - 0.3) / 0.7;
-      for (const m of hotMats) m.emissive?.setRGB(h * 1.6, h * h * 0.4, 0);
+      if (f) { flash.material.rotation = r() * 6; flash.scale.setScalar(0.6 + r() * 0.6); }
+      if (flashLight) flashLight.intensity = f ? 4 + r() * 6 : 0;
+      heat = damp(heat, d.heat || 0, d.heat ? 10 : 0.8, dt); const h = Math.max(0, heat - 0.4) / 0.6;
+      for (const m of hotMats) m.emissive?.setRGB(h * 0.5, h * h * 0.1, 0);
     }
 
     tailFire.visible = dmg > 0;
@@ -125,12 +126,12 @@ export async function b212(V, params = {}) {
       tailFire.scale.setScalar(2 + r() * 1.5);
       acc += dt * 30 * dmg;
       const p = W(K.tail);
-      while (acc >= 1) { acc--; smoke.add([p[0] + r() - 0.5, p[1] + r() - 0.5, p[2] + r() - 0.5], [(r() - 0.5) * 2, 1 + r(), (r() - 0.5) * 2], 3 + r() * 1.5, 1.2, 6 + r() * 3, 0x1a1a1a, 0.55); if (r() < 0.6) fire.add(p, [(r() - 0.5) * 2, r() * 2, (r() - 0.5) * 2], 0.35, 1.2, 0.4, flame, 0.9); }
+      while (acc >= 1) { acc--; smoke.add([p[0] + r() - 0.5, p[1] + r() - 0.5, p[2] + r() - 0.5], [(r() - 0.5) * 2, 1 + r(), (r() - 0.5) * 2], 3.5 + r() * 1.5, 2, 9 + r() * 4, 0x141414, 0.8); if (r() < 0.6) fire.add(p, [(r() - 0.5) * 2, r() * 2, (r() - 0.5) * 2], 0.3, 1.8, 0.6, flame, 0.9); }
     }
-    const rate = d.brass ? 90 : d.fire ? 25 : 0;
+    const rate = d.brass ? 140 : d.fire ? 25 : 0;
     if (rate && dt > 0) {
       bacc += dt * rate; const p = W([K.gun[0] - 0.1, K.gun[1] - 0.2, K.gun[2]]);
-      while (bacc >= 1) { bacc--; const s = d.brass ? 2.2 : 1.3; brass.add([p[0] + (r() - 0.5) * 0.3, p[1] - (d.brass ? r() * 14 : 0), p[2] + (r() - 0.5) * 0.3], [(r() - 0.5) * 2.5, -r() * 4, (r() - 0.5) * 2.5], s, { floor: p[1] - 60 }); }
+      while (bacc >= 1) { bacc--; const s = d.brass ? 2.6 : 1.3, sp = d.brass ? 3 : 0.3; brass.add([p[0] + (r() - 0.5) * sp, p[1] - (d.brass ? r() * 16 : 0), p[2] + (r() - 0.5) * sp], [(r() - 0.5) * 2.5, -r() * 6, (r() - 0.5) * 2.5], s, { floor: p[1] - 60 }); }
     }
     smoke.update(dt); fire.update(dt); brass.update(dt);
   };

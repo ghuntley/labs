@@ -170,7 +170,7 @@ export class Puffs {
     for (let i = 0; i < max; i++) this.b.array[i * 4 + 3] = -1;
     g.instanceCount = max;
     this.mat = new THREE.ShaderMaterial({
-      uniforms: { map: { value: sprite(o.kind || 'smoke') }, time: { value: 0 }, grav: { value: o.grav ?? 0 }, drag: { value: o.drag ?? 1 }, stretch: { value: o.stretch ?? 0 }, tint: { value: new THREE.Color(1, 1, 1) } },
+      uniforms: { map: { value: sprite(o.kind || 'smoke') }, time: { value: 0 }, gain: { value: o.gain ?? 1 }, grav: { value: o.grav ?? 0 }, drag: { value: o.drag ?? 1 }, stretch: { value: o.stretch ?? 0 }, tint: { value: new THREE.Color(1, 1, 1) } },
       vertexShader: `attribute vec4 a, b, c, d; uniform float time, grav, drag, stretch; varying vec2 vU; varying vec4 vC;
         void main(){ float age = time - a.w, u = age / b.w;
           if (b.w <= 0. || u < 0. || u > 1.) { gl_Position = vec4(2.,2.,2.,1.); return; }
@@ -184,8 +184,8 @@ export class Puffs {
           float f = smoothstep(0.,0.12,u)*(1.-smoothstep(0.45,1.,u));
           f *= smoothstep(0.2, 0.2+s*0.8, -mv.z);
           vC = vec4(d.rgb, d.a*f); gl_Position = projectionMatrix*mv; }`,
-      fragmentShader: `uniform sampler2D map; uniform vec3 tint; varying vec2 vU; varying vec4 vC;
-        void main(){ float a = texture2D(map, vU).a; gl_FragColor = vec4(vC.rgb*tint, a*vC.a);
+      fragmentShader: `uniform sampler2D map; uniform vec3 tint; uniform float gain; varying vec2 vU; varying vec4 vC;
+        void main(){ float a = min(1., texture2D(map, vU).a*gain); gl_FragColor = vec4(vC.rgb*tint, a*vC.a);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
         }`,

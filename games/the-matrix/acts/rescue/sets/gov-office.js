@@ -84,7 +84,7 @@ export function officeProps(o = {}) {
   return props;
 }
 
-export const sprinklers = () => O.sprinklers.map(([x, z]) => ({ fx: 'sprinkler', pos: [x, (x > O.x1 ? O.corr.h : O.h) - 0.05, z], size: [3.5, 3, 3.5], radius: 2.2 }));
+export const sprinklers = () => O.sprinklers.map(([x, z]) => ({ fx: 'sprinkler', pos: [x, (x > O.x1 ? O.corr.h : O.h) - 0.05, z], size: [3.5, 3, 3.5], radius: 2.2, rate: 0.5 }));
 
 export default {
   id: 'gov-office', look: 'office', assets: ['assets/rescue/office.glb'], view: () => import('../view/gov-office.view.js'), ambience: 'office', floor: 0, floorMat: 'carpet',

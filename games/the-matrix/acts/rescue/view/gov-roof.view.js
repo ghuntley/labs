@@ -2,7 +2,7 @@ import { load, take, group, haze, Puffs, rng, bareFx } from './kit.js';
 import { makeCity, daylight, towers, TOWER } from './city.js';
 import { ROOF as F } from '../layout.js';
 
-export const ROOF_SUN = [0.25, 0.62, -0.74];
+const ROOF_SUN = [0.25, 0.62, -0.74];
 
 export async function build({ R, root, q, g, V, variant }) {
   const M = await load(R, 'roof'), r = rng(17);

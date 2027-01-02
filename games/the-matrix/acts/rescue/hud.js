@@ -13,8 +13,15 @@ function text(c, s, x, y, px, o = {}) {
   c.font = `${o.w || 600} ${px}px ${o.mono ? MONO : 'system-ui, sans-serif'}`; c.textAlign = o.align || 'center'; c.textBaseline = 'middle';
   c.shadowColor = 'rgba(0,0,0,0.9)'; c.shadowBlur = px * 0.4; c.fillStyle = o.color || '#eafff0'; c.fillText(s, x, y); c.shadowBlur = 0;
 }
+// Lowest row for a bar that stays clear of subtitles.
+const low = h => h - Math.max(h * 0.2, 110);
 function title(c, w, h, s, sub) {
-  const u = U(w, h), y = Math.max(h * 0.13, 60);
+  const u = U(w, h), y = Math.max(h * 0.1, 40);
+  if (s || sub) {
+    c.font = `600 ${u}px system-ui, sans-serif`; const tw = Math.max(c.measureText(sub || '').width, c.measureText(s || '').width * 1.3) + 120;
+    const gr = c.createLinearGradient(w / 2 - tw / 2, 0, w / 2 + tw / 2, 0); gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(0.2, 'rgba(0,0,0,0.5)'); gr.addColorStop(0.8, 'rgba(0,0,0,0.5)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
+    c.fillStyle = gr; c.fillRect(w / 2 - tw / 2, y - u * 1.3, tw, u * (sub ? 4 : 2.6));
+  }
   if (s) text(c, s, w / 2, y, Math.round(u * 1.25), { w: 700 });
   if (sub) text(c, sub, w / 2, y + u * 1.6, u, { w: 500, color: '#cfe8d6' });
 }
@@ -57,7 +64,7 @@ const norm = a => { const l = Math.hypot(...a) || 1; return [a[0] / l, a[1] / l,
 
 // ------------------------------------------------------------ Morpheus resisting
 export function drawResist(c, w, h, s, g) {
-  const u = U(w, h), bw = Math.min(560, w * 0.8), x0 = w / 2 - bw / 2, y = h * 0.7;
+  const u = U(w, h), bw = Math.min(560, w * 0.8), x0 = w / 2 - bw / 2, y = low(h) - 84;
   edgeGlow(c, w, h, 'rgba(160,20,10,0.9)', (1 - s.will) * 0.8 + (s.warn > 0 ? 0.25 : 0));
   title(c, w, h, s.label, `${key(g, 'move')} left and right to keep your mind steady`);
   c.fillStyle = INK; c.fillRect(x0 - 10, y - 46, bw + 20, 92);
@@ -127,12 +134,12 @@ export function drawRide(c, w, h, s, g) {
     c.beginPath(); c.moveTo(p[0], p[1] - r); c.lineTo(p[0] + r, p[1] + r * 0.8); c.lineTo(p[0] - r, p[1] + r * 0.8); c.closePath(); c.stroke();
   }
   const bw = Math.min(360, w * 0.6);
-  bar(c, w / 2 - bw / 2, h * 0.86, bw, 8, s.prog, 'ASCENT', { u, right: `LEVEL ${Math.round(8 + s.prog * 33)}` });
+  bar(c, w / 2 - bw / 2, low(h), bw, 8, s.prog, 'ASCENT', { u, right: `LEVEL ${Math.round(8 + s.prog * 33)}` });
 }
 
 // ------------------------------------------------------------ dodge
 export function drawDodge(c, w, h, s, g) {
-  const u = U(w, h), cx = w / 2, cy = h * 0.7;
+  const u = U(w, h), cx = w / 2, cy = Math.min(h * 0.7, low(h) - 70);
   title(c, w, h, s.label, s.sub);
   if (s.mode === 'fire') { bar(c, cx - 150, cy, 300, 8, s.ammo, 'AMMUNITION', { u, color: s.ammo > 0 ? AMBER : RED, right: s.ammo > 0 ? '' : 'EMPTY' }); return; }
   edgeGlow(c, w, h, 'rgba(200,20,10,0.8)', s.hurt);
@@ -147,7 +154,7 @@ export function drawDodge(c, w, h, s, g) {
 
 // ------------------------------------------------------------ program search
 export function drawSearch(c, w, h, s, g) {
-  const u = U(w, h), pw = Math.min(760, w * 0.92), ph = Math.min(460, h * 0.62), x0 = w / 2 - pw / 2, y0 = h * 0.2;
+  const u = U(w, h), pw = Math.min(760, w * 0.92), ph = Math.min(460, h * 0.58), x0 = w / 2 - pw / 2, y0 = Math.max(h * 0.2, Math.max(h * 0.1, 40) + u * 3.2);
   title(c, w, h, 'Find the B-212 flight program', `${key(g, 'move')} to browse, ${key(g, 'interact')} to load`);
   c.fillStyle = 'rgba(2,14,24,0.88)'; c.fillRect(x0, y0, pw, ph); c.strokeStyle = '#5cd6ff'; c.lineWidth = 2; c.strokeRect(x0, y0, pw, ph);
   const gw = pw * 0.6, cw = gw / s.cols, ch = (ph - 20) / s.rows;
@@ -160,7 +167,7 @@ export function drawSearch(c, w, h, s, g) {
   });
   const it = s.items[s.i], px = x0 + gw + 24, mw = pw - gw - 40;
   text(c, it.code, px, y0 + 34, Math.round(u * 1.4), { align: 'left', mono: true, color: '#bff0ff' });
-  text(c, it.name, px, y0 + 34 + u * 1.8, Math.round(u * 0.85), { align: 'left', mono: true, w: 400, color: '#9fd8f0' });
+  text(c, it.name, px, y0 + 34 + u * 1.8, Math.round(Math.min(u * 0.85, mw / (it.name.length * 0.62))), { align: 'left', mono: true, w: 400, color: '#9fd8f0' });
   // wireframe glyph
   const gx = px + mw / 2, gy = y0 + ph * 0.52, k = Math.min(mw, ph) * 0.3; c.strokeStyle = '#7fe0ff'; c.lineWidth = 1.5; c.beginPath();
   if (it.kind === 'ROTOR') { c.ellipse(gx, gy, k * 0.6, k * 0.32, 0, 0, 7); c.moveTo(gx + k * 0.5, gy); c.lineTo(gx + k * 1.3, gy - k * 0.15); c.moveTo(gx - k, gy - k * 0.5); c.lineTo(gx + k, gy - k * 0.5); c.moveTo(gx, gy - k * 0.5); c.lineTo(gx, gy - k * 0.3); c.moveTo(gx - k * 0.6, gy + k * 0.5); c.lineTo(gx + k * 0.6, gy + k * 0.5); }
@@ -190,14 +197,14 @@ export function drawFlight(c, w, h, s, g) {
     if (p) { brackets(c, p[0], p[1], 40, s.locked ? GREEN : AMBER, 3); if (s.hold > 0) ring(c, p[0], p[1], 54, s.hold); }
   }
   // attitude
-  const ax = Math.max(70, w * 0.1), ay = h * 0.8;
+  const ax = Math.max(64, w * 0.07), ay = low(h) - 30;
   c.save(); c.translate(ax, ay); c.fillStyle = INK; c.beginPath(); c.arc(0, 0, 44, 0, 7); c.fill(); c.clip(); c.rotate(-(s.bank || 0));
   c.strokeStyle = GREEN; c.lineWidth = 2; c.beginPath(); c.moveTo(-50, (s.pitch || 0) * 80); c.lineTo(50, (s.pitch || 0) * 80); c.stroke(); c.restore();
   c.strokeStyle = '#fff'; c.lineWidth = 2; c.beginPath(); c.moveTo(ax - 18, ay); c.lineTo(ax - 5, ay); c.moveTo(ax + 5, ay); c.lineTo(ax + 18, ay); c.stroke();
   text(c, `ALT ${Math.round(s.alt || 0)}`, ax + 58, ay - u * 0.7, u, { align: 'left', mono: true, color: GREEN });
   text(c, `${Math.round((s.speed || 0) * 1.94)} KT`, ax + 58, ay + u * 0.7, u, { align: 'left', mono: true, color: GREEN });
-  if (s.prog !== undefined) { const bw = Math.min(320, w * 0.5); bar(c, w / 2 - bw / 2, h * 0.88, bw, 8, s.prog, s.progLabel || 'APPROACH', { u, color: s.warn ? AMBER : GREEN }); }
-  if (s.warn) text(c, s.warn, w / 2, h * 0.62, Math.round(u * 1.3), { color: AMBER, w: 800 });
+  if (s.prog !== undefined) { const bw = Math.min(220, w * 0.25); bar(c, w - bw - 30, low(h), bw, 8, s.prog, s.progLabel || 'APPROACH', { u, color: s.warn ? AMBER : GREEN }); }
+  if (s.warn) text(c, s.warn, w / 2, h * 0.3, Math.round(u * 1.3), { color: AMBER, w: 800 });
 }
 
 // ------------------------------------------------------------ minigun
@@ -207,7 +214,7 @@ export function drawGun(c, w, h, s, g) {
   if (s.t < 6) title(c, w, h, 'Clear the office', `${key(g, 'move')} to aim, hold ${key(g, 'attack')} to fire. Keep off Morpheus.`);
   for (const t of s.targets) {
     if (!t.a.alive) continue; const p = project(g, t.a.chest, w, h); if (!p) continue;
-    const r = Math.max(14, 420 / p[2]);
+    const r = Math.max(14, h * 0.6 / p[2]);
     brackets(c, p[0], p[1], r, t.tele > 0 ? RED : t.dodge > 0 ? 'rgba(200,200,255,0.6)' : AMBER, t.tele > 0 ? 3 : 2);
     c.fillStyle = INK; c.fillRect(p[0] - r, p[1] - r - 10, r * 2, 5); c.fillStyle = RED; c.fillRect(p[0] - r, p[1] - r - 10, r * 2 * Math.max(0, t.hp / t.max), 5);
     if (t.tele > 0) text(c, '!', p[0], p[1] - r - 24, Math.round(u * 1.4), { color: RED, w: 900 });
@@ -215,41 +222,41 @@ export function drawGun(c, w, h, s, g) {
   }
   if (s.friend) {
     const p = project(g, s.friend, w, h);
-    if (p) { const r = Math.max(14, 380 / p[2]); c.strokeStyle = s.danger ? RED : GREEN; c.lineWidth = 2; c.setLineDash([5, 5]); c.beginPath(); c.arc(p[0], p[1], r, 0, 7); c.stroke(); c.setLineDash([]); text(c, s.danger ? 'CHECK FIRE' : 'MORPHEUS', p[0], p[1] + r + 12, Math.round(u * 0.8), { mono: true, color: s.danger ? RED : GREEN }); }
+    if (p) { const r = Math.max(14, h * 0.55 / p[2]); c.strokeStyle = s.danger ? RED : GREEN; c.lineWidth = 2; c.setLineDash([5, 5]); c.beginPath(); c.arc(p[0], p[1], r, 0, 7); c.stroke(); c.setLineDash([]); text(c, s.danger ? 'CHECK FIRE' : 'MORPHEUS', p[0], p[1] + r + 12, Math.round(u * 0.8), { mono: true, color: s.danger ? RED : GREEN }); }
   }
   const p = project(g, s.aim, w, h) || [w / 2, h / 2], r = 16 + s.spin * 6;
   c.strokeStyle = s.over > 0 ? RED : s.on ? AMBER : '#fff'; c.lineWidth = 2.5; c.beginPath(); c.arc(p[0], p[1], r, 0, 7);
   for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + s.rot; c.moveTo(p[0] + Math.cos(a) * (r - 6), p[1] + Math.sin(a) * (r - 6)); c.lineTo(p[0] + Math.cos(a) * (r + 10), p[1] + Math.sin(a) * (r + 10)); }
   c.stroke();
   if (s.hitT > 0) { c.strokeStyle = '#fff'; c.beginPath(); for (const [a, b] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) { c.moveTo(p[0] + a * 8, p[1] + b * 8); c.lineTo(p[0] + a * 16, p[1] + b * 16); } c.stroke(); }
-  const bw = Math.min(240, w * 0.36), y = h * 0.88;
-  bar(c, w / 2 - bw - 20, y, bw, 8, s.heat, s.over > 0 ? 'OVERHEATED' : 'BARREL HEAT', { u, color: s.heat > 0.75 ? RED : AMBER });
-  bar(c, w / 2 + 20, y, bw, 8, s.hull, 'AIRFRAME', { u, color: s.hull < 0.35 ? RED : GREEN, right: `${s.targets.filter(t => t.a.alive).length} LEFT` });
+  const bw = Math.min(240, w * 0.24), y = h - Math.max(40, h * 0.08);
+  bar(c, 30, y, bw, 8, s.heat, s.over > 0 ? 'OVERHEATED' : 'BARREL HEAT', { u, color: s.heat > 0.75 ? RED : AMBER });
+  bar(c, 30, y - u * 2.8, bw, 8, s.hull, 'AIRFRAME', { u, color: s.hull < 0.35 ? RED : GREEN, right: `${s.targets.filter(t => t.a.alive).length} LEFT` });
 }
 
 // ------------------------------------------------------------ catch
 export function drawCatch(c, w, h, s, g) {
-  const u = U(w, h), k = Math.min(w, h) * 0.32, X = v => w / 2 + v * k, Y = v => h / 2 - v * k;
+  const u = U(w, h), k = Math.min(w, h) * 0.3, X = v => w / 2 + v * k, Y = v => h / 2 - v * k;
   title(c, w, h, 'Reach him', `${key(g, 'move')} to steer your dive onto Morpheus`);
   c.strokeStyle = s.inside ? GREEN : AMBER; c.lineWidth = 3; c.beginPath(); c.arc(X(s.tx), Y(s.ty), s.r * k, 0, 7); c.stroke();
   ring(c, X(s.tx), Y(s.ty), s.r * k + 8, s.hold, GREEN, 5);
   c.strokeStyle = '#fff'; c.lineWidth = 3; const x = X(s.x), y = Y(s.y); c.beginPath(); c.moveTo(x - 18, y); c.lineTo(x + 18, y); c.moveTo(x, y - 18); c.lineTo(x, y + 18); c.stroke();
-  bar(c, w / 2 - 140, h * 0.88, 280, 8, 1 - s.prog, 'DISTANCE', { u, color: s.prog > 0.7 ? RED : '#cfe8d6' });
+  bar(c, 30, low(h), Math.min(220, w * 0.25), 8, 1 - s.prog, 'DISTANCE', { u, color: s.prog > 0.7 ? RED : '#cfe8d6' });
 }
 
 // ------------------------------------------------------------ rope
 export function drawRope(c, w, h, s, g) {
-  const u = U(w, h), bw = Math.min(420, w * 0.7), y = h * 0.76;
+  const u = U(w, h), bw = Math.min(360, w * 0.6), y = Math.max(h * 0.1, 40) + u * 5;
   edgeGlow(c, w, h, 'rgba(200,30,10,0.8)', 1 - s.grip * 1.6);
   title(c, w, h, s.label, s.sub);
   bar(c, w / 2 - bw / 2, y, bw, 12, s.grip, s.gripLabel || 'GRIP', { u, color: s.grip < 0.35 ? RED : GREEN });
-  if (s.prog !== undefined) bar(c, w / 2 - bw / 2, y + u * 2.6, bw, 6, s.prog, '', { u, color: '#cfe8d6' });
-  if (s.pull) text(c, s.pull > 0 ? '◀ ◀  LEAN' : 'LEAN  ▶ ▶', w / 2, y - u * 3, Math.round(u * 1.3), { color: AMBER, w: 800 });
+  if (s.prog !== undefined) bar(c, w / 2 - bw / 2, y + 22, bw, 5, s.prog, '', { u, color: '#cfe8d6' });
+  if (s.pull) text(c, s.pull > 0 ? '◀ ◀  LEAN' : 'LEAN  ▶ ▶', w / 2, low(h), Math.round(u * 1.3), { color: AMBER, w: 800 });
 }
 
 // ------------------------------------------------------------ breakout sprint
 export function drawRun(c, w, h, s, g) {
-  const u = U(w, h), cx = w / 2, cy = h * 0.66;
+  const u = U(w, h), cx = w / 2, cy = Math.min(h * 0.66, low(h) - 80);
   edgeGlow(c, w, h, 'rgba(200,20,10,0.8)', s.hurt);
   title(c, w, h, 'Run for the window', `Hold ${key(g, 'move')} forward, or ${key(g, 'jump')}, and sidestep the shots`);
   if (s.cue) {
@@ -257,7 +264,7 @@ export function drawRun(c, w, h, s, g) {
     c.save(); c.translate(cx + s.cue * 80, cy); c.rotate(s.cue > 0 ? 0 : Math.PI);
     c.fillStyle = GREEN; c.beginPath(); c.moveTo(30, 0); c.lineTo(-10, -24); c.lineTo(-2, 0); c.lineTo(-10, 24); c.fill(); c.restore();
   }
-  bar(c, cx - 140, h * 0.8, 280, 8, s.prog, 'WINDOW', { u });
+  bar(c, cx - 140, low(h), 280, 8, s.prog, 'WINDOW', { u });
 }
 
 // ------------------------------------------------------------ monitor insert

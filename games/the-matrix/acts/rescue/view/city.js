@@ -19,7 +19,7 @@ const STYLES = {
   round: [0xb8bcb4, 0x20302e, 2.4, 3.6, 0.8, 0.55, 0.6, 2],
   spire: [0x9aa09a, 0x1e2c30, 2.0, 3.8, 0.7, 0.7, 0.7, 0],
   dome: [0x8c948c, 0x22343a, 2.5, 3.8, 0.6, 0.65, 0.6, 0],
-  gov: [0x1c2022, 0x0e1416, 1.6, 3.8, 0.6, 0.95, 0.6, 3],
+  gov: [0x30363a, 0x1a2a2e, 1.6, 3.8, 0.62, 0.9, 0.9, 3],
   sand: [0xb0aa94, 0x26302e, 3.0, 3.7, 0.55, 0.55, 0.45, 0],
   low: [0x7a7468, 0x20282a, 3.5, 3.6, 0.5, 0.5, 0.4, 0],
   solid: [0x808480, 0x000000, 4, 4, 0, 0, 0, 0],
@@ -265,12 +265,12 @@ function govTower(A, hole) {
     seg(x0, x1, z0, z1, y0, hy0); seg(x0, x1, z0, z1, hy1, top); seg(x0, hx0, z0, z1, hy0, hy1); seg(hx1, x1, z0, z1, hy0, hy1); seg(hx0, hx1, hz, z1, hy0, hy1);
     // spandrels above and below the bay
     const b = O.bay, fp = [[-b.x - 0.1, z0 + 0.3], [-b.fx - 0.05, b.z - 0.12], [b.fx + 0.05, b.z - 0.12], [b.x + 0.1, z0 + 0.3]];
-    A.solid(0x1c2022); A.prism(fp, -1.2, -0.02); A.prism(fp, b.top + 0.05, b.top + 1.0);
+    A.solid(0x262b2e); A.prism(fp, -1.2, -0.02); A.prism(fp, b.top + 0.05, b.top + 1.0);
     seg(hx0, -b.x, z0, z0 + 0.2, hy0, hy1); seg(b.x, O.corr.x0, z0, z0 + 0.2, hy0, hy1); seg(O.corr.x1, hx1, z0, z0 + 0.2, hy0, hy1);
     seg(-b.x, b.x, z0, z0 + 0.2, b.top + 0.2, hy1); seg(O.corr.x0, O.corr.x1, z0, z0 + 0.2, O.corr.h, hy1); seg(hx0, hx1, z0, z0 + 0.2, hy0, 0);
   } else A.box(cx, y0, cz, w, top - y0, d);
   // vertical ribs and stepped shoulders
-  A.solid(0x2a2e30);
+  A.solid(0x444a4e);
   for (let x = x0; x <= x1 + 0.01; x += 1.6 * 1.0) {
     const inHole = hole && x > O.x0 - 0.6 && x < O.corr.x1 + 0.6;
     if (inHole) { A.box(x, y0, z0 - 0.25, 0.5, -1.3 - y0, 0.6); A.box(x, O.cove + 0.4, z0 - 0.25, 0.5, top - O.cove - 0.4, 0.6); }
@@ -281,7 +281,7 @@ function govTower(A, hole) {
   A.style('gov', 0.61, 120);
   for (const s of [-1, 1]) { A.box(s * (x1 + 5), y0, cz + 4, 10, 118, d - 12); A.box(s * (x1 + 3), y0, cz + 6, 6, 140, d - 22); }
   A.box(0, y0, z1 + 6, w - 8, 100, 12);
-  A.solid(0x30343a); A.box(0, y0, cz, w + 24, 14, d + 20);
+  A.solid(0x4a4e52); A.box(0, y0, cz, w + 24, 14, d + 20);
 }
 
 function groundMat(U) {

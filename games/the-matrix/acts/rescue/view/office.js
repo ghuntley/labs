@@ -27,7 +27,8 @@ function sprinklerRain(heads, n) {
   const r = rng(4), g = new THREE.InstancedBufferGeometry(), q = new THREE.PlaneGeometry(1, 1);
   g.index = q.index; g.attributes.position = q.attributes.position; g.attributes.uv = q.attributes.uv;
   const a = new Float32Array(n * 4), b = new Float32Array(n * 4);
-  for (let i = 0; i < n; i++) { const h = heads[i % heads.length], an = r() * 6.283, sp = 0.4 + Math.sqrt(r()) * 3.2; a.set([h[0], h[1], h[2], r()], i * 4); b.set([Math.cos(an) * sp, -0.5 - r(), Math.sin(an) * sp, 0.6 + r() * 0.8], i * 4); }
+  for (let i = 0; i < n; i++) { const h = heads[i % heads.length], an = r() * 6.283, d = Math.sqrt(r()) * 2.6, sp = 0.3 + r() * 0.8; const c = h[0] > O.x1, x = THREE.MathUtils.clamp(h[0] + Math.cos(an) * d, (c ? O.corr.x0 : O.x0) + 0.1, (c ? O.corr.x1 : O.x1) - 0.1), z = THREE.MathUtils.clamp(h[2] + Math.sin(an) * d, O.z0, (c ? O.corr.z1 : O.z1) - 0.1);
+    a.set([x, h[1] - d * 0.2 - r() * 0.3, z, r()], i * 4); b.set([Math.cos(an) * sp, -2 - r() * 2, Math.sin(an) * sp, 0.5 + r() * 0.8], i * 4); }
   g.setAttribute('a', new THREE.InstancedBufferAttribute(a, 4)); g.setAttribute('b', new THREE.InstancedBufferAttribute(b, 4)); g.instanceCount = n;
   const m = new THREE.ShaderMaterial({
     uniforms: { t: { value: 0 }, k: { value: 1 }, color: { value: new THREE.Color(0.75, 1.0, 0.98) } },
@@ -37,7 +38,7 @@ function sprinklerRain(heads, n) {
         vec4 mv = viewMatrix*modelMatrix*vec4(p,1.); vec3 vv = (viewMatrix*vec4(v,0.)).xyz; vec2 d = normalize(vv.xy+1e-4);
         float wd = max(0.006, -mv.z*0.0016); mv.xy += vec2(d.y,-d.x)*position.x*wd + d*position.y*0.22*b.w; vU = uv; vA = step(0., p.y)*smoothstep(0.3,1.2,-mv.z);
         gl_Position = projectionMatrix*mv; }`,
-    fragmentShader: 'uniform vec3 color; uniform float k; varying vec2 vU; varying float vA; void main(){ gl_FragColor = vec4(color, sin(vU.y*3.14)*0.3*vA*k); }',
+    fragmentShader: 'uniform vec3 color; uniform float k; varying vec2 vU; varying float vA; void main(){ gl_FragColor = vec4(color, sin(vU.y*3.14)*0.2*vA*k); }',
     transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
   });
   const mesh = new THREE.Mesh(g, m); mesh.frustumCulled = false; mesh.renderOrder = 6; mesh.userData.noAO = true; return mesh;
@@ -129,7 +130,7 @@ export async function buildOffice(ctx, o = {}) {
   if (o.env) water.material.envMap = o.env;
   water.position.y = 0.012; water.visible = false; water.renderOrder = 1; grp.add(water);
   const heads = O.sprinklers.map(([x, z]) => [x, (x > O.x1 ? O.corr.h : O.h + 0.12) - 0.06, z]);
-  const rain = sprinklerRain(o.outside ? heads.slice(0, 4) : heads, Math.round(5000 * Math.max(0.25, q.particles))); rain.visible = false; grp.add(rain);
+  const rain = sprinklerRain(o.outside ? heads.slice(0, 4) : heads, Math.round((o.outside ? 2200 : 4000) * Math.max(0.25, q.particles))); rain.visible = false; grp.add(rain);
 
   // lights
   const L = {};
@@ -142,7 +143,7 @@ export async function buildOffice(ctx, o = {}) {
       L.l1 = light(R, grp, { pos: [-3.7, 1.9, -5.1], color: 0xffe8c8, intensity: 3, range: 4.5 });
       L.l2 = light(R, grp, { pos: [3.7, 1.9, -5.1], color: 0xffe8c8, intensity: 3, range: 4.5 });
     }
-    if (q.lights > 6 && !o.outside) { L.c1 = light(R, grp, { pos: [6, 2.6, -1], color: 0xd8f0ff, intensity: 6, range: 8 }); L.c2 = light(R, grp, { pos: [6, 2.6, 7], color: 0xd8f0ff, intensity: 6, range: 8 }); }
+    if (q.lights > 6 || (o.outside && q.lights > 4)) { L.c1 = light(R, grp, { pos: [6, 2.6, -1], color: 0xd8f0ff, intensity: 6, range: 8 }); L.c2 = light(R, grp, { pos: [6, 2.6, 7], color: 0xd8f0ff, intensity: 6, range: 8 }); }
   }
   // soft bloom around the cove
   const coveGlow = new THREE.Mesh(new THREE.PlaneGeometry(6.4, 6.4), new THREE.MeshBasicMaterial({ map: canvasTex(128, 128, (x, w) => { x.filter = 'blur(6px)'; x.strokeStyle = '#fff'; x.lineWidth = 8; x.strokeRect(12, 12, w - 24, w - 24); }), color: new THREE.Color(0.5, 0.62, 0.56), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));

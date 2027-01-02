@@ -51,7 +51,7 @@ function fireColumn() {
 }
 
 export async function build({ R, root, q, g, V }) {
-  const M = await load(R, 'shaft'), r = rng(5), C = H.car, [cx, cz] = H.cable,
+  const M = await load(R, 'shaft'), r = rng(5), C = H.car, [cx, cz] = H.cable;
   const env = bare(R) ? envFrom(R, 'shaft', ({ panel, shell }) => {
     shell(0x1c2424, 1); panel(12, 12, [0, 14, 0], 0xd0f0e8, 3);
     for (const s of [-1, 1]) { panel(2, 20, [s * 14, 0, -6], 0xe0f0ff, 5); panel(2, 20, [s * 14, 0, 6], 0xe0f0ff, 5); }

@@ -1,8 +1,9 @@
 // Batch capture for reviewing the rescue sets. Takes a JSON file or .mjs default export listing shots:
-//   [{ out, set, variant, cast, ch, beat, at, until, after, warm, cam:[x,y,z,lx,ly,lz,fov], setup, eval, hud }]
+//   [{ out, set, variant, cast, ch, beat, at, until, after, warm, cam:[x,y,z,lx,ly,lz,fov], setup, eval, hud, keep, next }]
+// keep: leave the run going after an `until` shot; next: continue that run.
 // node tests/the-matrix/rescue/shots.mjs list.json [--q high] [--size 1280x720] [--dir /tmp/s] [--only substr]
 import { createRequire } from 'node:module';
-import { mkdirSync, readFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, existsSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { serve } from '../tools/serve.mjs';
@@ -13,10 +14,11 @@ let list = av[0].endsWith('.json') ? JSON.parse(readFileSync(av[0], 'utf8')) : (
 if (A.only) list = list.filter(s => s.out.includes(A.only));
 const [w, h] = (A.size || '1280x720').split('x').map(Number), dir = A.dir || '/tmp/s';
 const srv = await serve(0), port = srv.address().port;
-const browser = await pw.chromium.launch({ executablePath: process.env.CHROME || '/usr/local/bin/google-chrome', args: ['--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--use-angle=swiftshader'] });
+const GL = !process.env.SWIFTSHADER && existsSync('/usr/lib/x86_64-linux-gnu/libEGL_mesa.so.0') ? ['--use-gl=angle', '--use-angle=gl', '--ignore-gpu-blocklist'] : ['--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--use-angle=swiftshader'];
+const browser = await pw.chromium.launch({ executablePath: process.env.CHROME || '/usr/local/bin/google-chrome', args: GL });
 const page = await browser.newPage({ viewport: { width: w, height: h } });
 let errs = 0; const seen = new Set();
-const log = (...a) => { const s = a.join(' ').slice(0, 600); if (!seen.has(s)) { seen.add(s); console.log(s); } };
+const log = (...a) => { const s = a.join(" ").slice(0, 3000); if (!seen.has(s)) { seen.add(s); console.log(s); } };
 page.on('console', m => { if (m.type() === 'error' || m.type() === 'warning') { if (m.type() === 'error') errs++; log(`[${m.type()}]`, m.text()); } });
 page.on('pageerror', e => { errs++; log('[pageerror]', e.stack || e); });
 page.on('response', r => { if (r.status() >= 400) log('[http]', r.status(), r.url()); });
@@ -27,7 +29,7 @@ for (const s of list) {
   const key = JSON.stringify([s.set, s.variant, s.cast, s.ch, s.beat, s.setup, s.manual]);
   const t0 = Date.now();
   try {
-    if (key !== cur || (s.at ?? 0) < now) {
+    if (key !== cur || (!s.next && (s.at ?? 0) < now)) {
       cur = key; now = 0;
       await page.evaluate(async s => {
         const T = window.__TRAILER__;
@@ -41,13 +43,17 @@ for (const s of list) {
     await page.evaluate(async ({ s, d }) => {
       const T = window.__TRAILER__, g = T.app.g, V = T.app.V;
       T.hud(!!s.hud);
-      if (d > 0) await T.skip(d, Math.min(d, s.warm || 0));
-      if (s.until) { const f = new Function('g', `return (${s.until})`); for (let i = 0; i < 600 && !f(g); i++) await T.skip(0.25); if (s.after) await T.skip(s.after, Math.min(s.after, s.warm || 0)); }
+      const dt = 1 / 30; let n = 0;
+      const tick = async warm => { await g.advance(1, dt); g.events = g.events.filter(e => !/^(sfx|shake|hit|score)$/.test(e.type) && (warm || e.type !== 'fx' || /explosion|fireball|shatter|shockwave/.test(e.name))); if (warm || ++n % 6 === 0) V.frame(g, warm ? g.dt : g.dt * 6, warm ? dt : dt * 6, true); };
+      const run = async (sec, warm = 0) => { for (let t = 0; t < sec - 1e-6; t += dt) await tick(t >= sec - warm); };
+      if (d > 0) await run(d, s.warm || 0);
+      if (s.until) { const f = new Function('g', `return (${s.until})`); let i = 0; for (; i < 5400 && !f(g); i++) await tick(false); if (i >= 5400) throw new Error('timed out waiting for ' + s.until); }
+      if (s.after) await run(s.after, s.warm ?? Math.min(s.after, 0.5));
       if (s.eval) await new Function('g', 'V', 'T', `return (async()=>{${s.eval}})()`)(g, V, T);
       if (s.cam) T.camera(s.cam.slice(0, 3), s.cam.slice(3, 6), s.cam[6] || 50);
-      await T.step(1 / 30, s.settle ?? 2);
+      for (let i = 1; i < (s.settle ?? 2); i++) await tick(true); await T.step(dt, 1);
     }, { s, d });
-    if (s.until) cur = '';
+    if (s.until && !s.keep) cur = '';
     const f = `${dir}/${s.out}.jpg`; mkdirSync(dirname(f), { recursive: true });
     await page.screenshot({ path: f, type: 'jpeg', quality: 88, timeout: 240000 });
     const st = await page.evaluate(() => window.__TRAILER__.state());
