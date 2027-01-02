@@ -35,13 +35,14 @@ export function findVault(world, p, dir) {
 
 export class Runner {
   constructor(g, a, o = {}) {
-    Object.assign(this, { g, a, o, vx: 0, vy: 0, vz: 0, coyote: 0, buffer: 0, grounded: true, move: null, boost: 0, safe: [...a.pos], leaps: 0, vaults: 0, perfect: 0, falls: 0 });
+    Object.assign(this, { g, a, o, vx: 0, vy: 0, vz: 0, coyote: 0, buffer: 0, grounded: true, air: 0, jumped: false, move: null, boost: 0, safe: [...a.pos], leaps: 0, vaults: 0, perfect: 0, falls: 0 });
     a.mode = 'fixed'; a.stop();
   }
   get speed() { return Math.hypot(this.vx, this.vz); }
-  reset(p) { this.a.place(p); this.a.mode = 'fixed'; this.vx = this.vy = this.vz = 0; this.move = null; this.grounded = true; this.buffer = 0; this.a.stopAnim(); this.a.pose(null); }
+  reset(p) { this.a.place(p); this.a.mode = 'fixed'; this.vx = this.vy = this.vz = 0; this.move = null; this.grounded = true; this.air = 0; this.jumped = false; this.buffer = 0; this.a.stopAnim(); this.a.pose(null); }
   start(kind, to, dur, arc) {
-    const a = this.a; this.move = { kind, from: [...a.pos], to, t: 0, dur, arc }; this.buffer = 0; this.coyote = 0; this.grounded = false;
+    const a = this.a; this.move = { kind, from: [...a.pos], to, t: 0, dur, arc }; this.buffer = 0; this.coyote = 0; this.grounded = false; this.air = 0; this.jumped = false;
+    if (a.base === 'fall') a.pose(null);
     a.yaw = yawTo(a.pos, to);
     if (kind === 'leap') { a.anim('leap', { dur, hold: true }); this.g.sfx('jump'); this.g.sfx('whoosh'); this.g.fx('dust', { pos: [...a.pos] }); }
     else { a.anim('vault', { dur }); this.g.sfx('cloth'); }
@@ -81,6 +82,8 @@ export class Runner {
         const d = dist2(a.pos, L.to); this.start('leap', L.to, clamp(d / A.leapSpeedMps, 0.55, 1.3), Math.max(0.8, d * A.leapArcRatio)); this.move.perfect = perfect; this.o.onLeap?.(this.move); return;
       }
       this.vy = V0; this.grounded = false; this.coyote = this.buffer = 0; g.sfx('jump');
+      // The take-off replaces any landing still playing, and fades into the airborne pose beneath it.
+      this.jumped = true; a.anim('jump_start', { dur: A.jumpClipSec, fade: 0.06 });
     }
     const p = a.pos, before = [...p];
     p[0] += this.vx * dt; p[2] += this.vz * dt;
@@ -90,12 +93,20 @@ export class Runner {
     if (this.grounded && gr && p[1] - gr.y < 0.45) { p[1] = gr.y; this.vy = 0; this.safe = [...p]; }
     else {
       this.grounded = false; this.vy = Math.max(-A.maxFallMps, this.vy - GRAV * (this.vy < 0 ? A.fallGravityMul : 1) * dt); p[1] += this.vy * dt;
-      if (gr && p[1] <= gr.y && this.vy <= 0) { if (this.vy < -9) { g.sfx('land'); g.fx('land_dust', { pos: [...p] }); } p[1] = gr.y; this.vy = 0; this.grounded = true; this.safe = [...p]; }
+      this.air += dt;
+      if (gr && p[1] <= gr.y && this.vy <= 0) {
+        if (this.vy < -9) { g.sfx('land'); g.fx('land_dust', { pos: [...p] }); }
+        if (this.jumped || a.base === 'fall') {
+          if (this.vy < -5 && (!a.act || a.act.clip === 'jump_start')) a.anim('land', { dur: sp > 2 ? A.landRunClipSec : A.landClipSec, fade: 0.05 });
+          else if (a.act?.clip === 'jump_start') a.stopAnim();
+        }
+        p[1] = gr.y; this.vy = 0; this.grounded = true; this.safe = [...p]; this.air = 0; this.jumped = false;
+      }
       else if (p[1] < this.safe[1] - A.fallResetM) { this.falls++; this.o.onFall?.(this); }
     }
     a.speed = this.grounded ? sp : 0; a.vel = [this.vx, this.vy, this.vz]; a.grounded = this.grounded;
     if (sp > 0.1) a.moveDir = [this.vx / sp, 0, this.vz / sp];
-    const want = !this.grounded && this.vy < -6 ? 'fall' : 'idle'; if (a.base !== want) a.pose(want);
+    const want = !this.grounded && (this.jumped || this.air > A.fallPoseDelaySec) ? 'fall' : 'idle'; if (a.base !== want) a.pose(want);
   }
 }
 

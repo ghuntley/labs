@@ -82,7 +82,7 @@ export default {
         cr.place('courier'); neo.pose('sit'); neo.turn(0.3, true);
         await cover(g, ['courier.1', 'courier.2'], map, { pair: [neo, cr] });
       }, { keep: true });
-      frame(g, cr, 'ms', { from: neo, ang: -18, el: -6, h: 1.0 });
+      frame(g, cr, 'ms', { from: neo, ang: -18, el: -6, h: 1.0, fov: 40 });
       await sign(g);
       const env = g.prop('envelope'), cell = g.prop('cell');
       await scene(g, async () => {

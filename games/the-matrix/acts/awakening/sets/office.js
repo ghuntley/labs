@@ -50,7 +50,7 @@ export default {
   ],
   anchors: {
     start: [-16, 0, -7.4, N], boss: [-16, 0, -10.2, S], boss_door: [-11, 0, -9.5, E],
-    desk: [1.6, 0, -3.85, N], courier: [2.1, 0, -2.3, N], hide1: cellSpot(HIDE_CELL), hide2: cellSpot(HIDE2_CELL),
+    desk: [1.6, 0, -3.85, N], courier: [1.94, 0, -2.8, N], hide1: cellSpot(HIDE_CELL), hide2: cellSpot(HIDE2_CELL),
     lift: [0, 0, 11, N], lift2: [-1.2, 0, 11.2, N], lift3: [1.2, 0, 11.2, N], lift4: [2.4, 0, 10.6, N], lift5: [-2.4, 0, 10.6, N], greeter: [3.5, 0, 9.6, W],
     aisle_w: [-13, 0, -1, E], aisle_e: [13, 0, -1, W], cross_w: [-4, 0, -1, S], cross_e: [4, 0, -1, N], north_w: [-9, 0, -10, E], north_e: [12.5, 0, -10, W],
     south_w: [-9, 0, 7.5, E], south_e: [12.5, 0, 7.5, W], east: [13, 0, 4, N],

@@ -4,6 +4,7 @@ export const A = {
   runSpeedMps: 7.6, sprintSpeedMps: 8.8, accelSec: 0.12, decelSec: 0.1, turnRateRad: 12,
   airControl: 0.7, jumpHeightM: 1.5, jumpApexSec: 0.4, fallGravityMul: 1.5, maxFallMps: 40,
   coyoteMs: 130, jumpBufferMs: 150,
+  jumpClipSec: 0.3, fallPoseDelaySec: 0.1, landClipSec: 0.4, landRunClipSec: 0.25,
   leapReachM: 11, leapMinGapM: 1.2, leapEdgeM: 3.2, leapSpeedMps: 11, leapArcRatio: 0.16, leapLandInM: 2.2,
   leapPerfectM: 1.0, leapBoostMps: 1.5, boostDecaySec: 1.2,
   vaultMaxM: 1.3, vaultProbeM: 0.9, vaultSec: 0.5,
