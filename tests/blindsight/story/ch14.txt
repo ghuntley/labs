@@ -1,0 +1,191 @@
+# 14 | Charybdis | The endgame. One witness is sent home to a world that may no longer be human.
+
+== crippled | Crippled
+set theseus alarm
+music dread
+play deck1
+cast bates bates s3
+opt {"holo":"herd"}
+file 332-334 | Aftermath | There were always three scramblers in the lab. Rorschach's shot crippled Theseus's drive, and the artifact dove behind Big Ben. It is expected back within two hours.
+file 334-336 | The bottleneck | An enemy would target the human commanding the grunts. Killing Bates would only unleash them. Her role depends on that.
+talk
+333 n:dread/grim | There had always been three. And now Theseus was paralyzed from the waist down.
+end
+explore Find Bates
+need bates | Ask Bates what comes next
+335 siri:fear/small voice | What if he's right?
+335-336 bates:dry/rueful | We could engineer awareness out of ourselves. Hardly a victory.
+done
+end
+game read bottleneck | See Bates clearly
+pages 336
+cfg {"who":["bates"],"tells":2}
+words The obvious target | Grunts fight better without her
+ask ? | What happens to her troops if the enemy kills her? | They are unleashed | They shut down | They retreat
+end
+talk
+336 siri:tender/softly | I'm sorry.
+336 bates:hope/stubborn, to herself | It tried to scare us off. So there's still a chance.
+end
+
+== faces | Endgame
+set tent sarasti
+music void
+play me
+cast sarasti sarasti him
+opt {"holo":"faces"}
+file 337-339 | Chernoff faces | Sarasti displays Rorschach's growth statistics as anguished faces. The software tailors output to its user. Theseus carries enough antimatter to take Rorschach with it.
+file 340-342 | The folktale | A laser sent to find darkness sees light wherever it looks. Sarasti says Siri, forbidden opinions of his own, projected them onto the crew.
+talk
+337 siri:fear/recoiling | My God. What is this?
+337-338 sarasti:cold/mild | Statistics. I am wired for hunting.
+338 siri:plead/desperate | Why did we wait so long?
+338 sarasti:cold/even | We need to learn. For next time.
+339 siri:weary/defeated | We can't win.
+339 sarasti:cold/simply | No. We can't.
+340 sarasti:curious/quietly probing | Susan is four times as sentient as you. Is she afraid of you?
+341 sarasti:firm/insistent | Transmitting is not enough now. You must convince. You must believe.
+341 siri:whisper/stunned | You've been playing me all along.
+341-342 sarasti:eerie/storytelling | A laser is sent to find the dark. Everywhere it looks, it sees light. So it decides there is no darkness.
+342 sarasti:cold/flat | Amanda is not planning a mutiny.
+end
+game read self | Read yourself
+pages 342
+cfg {"who":["sarasti"],"tells":3,"mode":"self"}
+words Contempt you felt from the crew | A mutiny only you foresaw | Opinions you weren't allowed to have
+ask ? | Whose feelings were those? | Your own, projected onto them | Sarasti's | The Captain's
+end
+talk
+342 sarasti:sly/almost kind | Half of us is you. Though lately you improve.
+342 sarasti:firm/solemn | Time to do your job. Survive and bear witness.
+342 siri:bitter/overwhelmed | I'm just a stenographer, and it all rests on me?
+342 sarasti:sad/unexpectedly gentle | Yes. Forgive me for that.
+! holo off
+342 sarasti:hollow/quiet confession | I don't know what I'm doing.
+end
+
+== seizure | Seizure
+set theseus alarm
+music hunt
+play spineF
+cast sarasti sarasti spineF2
+cast g1 grunt spineA
+file 343-346 | The unauthorized burn | Skimmers vanish behind Big Ben. Someone barricades the bridge and fires the drive. Sarasti, whose suppressant was apparently tampered with, falls into a seizure.
+talk
+343 bates:urgent/over comms | Skimmers are going missing behind Ben. Twenty-eight and counting.
+343 sarasti:urgent/pressing | Time to go. Charybdis is ready.
+! fx jolt
+! sfx alarm
+345 captain:cold/calm over alarms | Susan James has seized the bridge and begun an unauthorized burn.
+! pose sarasti seize
+346 captain:cold/flat | Reactor offline.
+346 n:panic/frantic | Sarasti was having a seizure. Someone had tampered with his drugs.
+end
+game hold drag | Drag Sarasti toward BioMed
+pages 346-347
+cfg {"time":8,"zone":0.28,"drift":1.2,"label":"Push","shove":1}
+tip Haul him along the shuddering spine.
+cue 0.3 347 panic:panic/shrieking over comms | Strap in! We're getting out of here!
+end
+talk
+348 panic:panic/hysterical | Somebody start the reactor!
+! put g1 spineF4
+! sfx stab
+! fx hurt
+! pose sarasti dead
+348 n:fear/frozen | A grunt drove a spike into his skull.
+! show bates bates spineF3
+349 siri:angry/accusing | You killed him!
+349 bates:urgent/sharp | It went rogue! I shut it down!
+350 bates:tense/grim | That burn sent us the wrong way. Something new woke up in her head, and it's panicking.
+end
+
+== boarded | Boarded
+set theseus alarm
+music hunt
+play spineM
+cast bates bates spineF
+cast sarasti sarasti spineF2 dead
+cast g1 grunt spineA
+cast g2 grunt spineF3
+file 350-353 | The Captain | Hundreds of armed scramblers board Theseus. The Captain takes control of Sarasti's body to get Siri to Charybdis.
+talk
+350-351 bates:firm/steady | Hundreds of them, armed. They're already on the hull.
+end
+game guard boarded | Hold the spine
+pages 351
+cfg {"n":10,"mode":"spine"}
+tip Direct the grunts' fire at the boarders.
+end
+talk
+! pose sarasti idle
+! sfx click
+351 bates:firm/commanding | Go with him. That's an order.
+351 siri:plead/pleading | Come with us!
+351 bates:tender/a small, sad smile | Can't leave yourself a back door. Go.
+! hide bates
+end
+explore Follow him to Charybdis
+go charybdis | Reach Charybdis
+! put sarasti charybdis2
+352 siri:cross/shaken | Why did you kill him?
+352 captain:cold/halting | Seizing. Could not control.
+353 siri:urgent/demanding | Was it ever him? Or was it you all along?
+353 captain:cold/even | You dislike orders from machines. Happier this way.
+done
+end
+
+== escape | Escape
+set space escape
+music finale
+play eye
+file 353-354 | Last transmission | Theseus dove toward Rorschach with her antimatter. Big Ben shielded Charybdis from the blast. The flare resembled the one recorded in 2076.
+game fly escape | Flee in Charybdis
+pages 353-354
+cfg {"course":"escape","gates":9,"hazards":1.1,"speed":1.2}
+tip Get behind Big Ben before the blast.
+cue 0.2 353 n:dread/awed | Theseus fell toward Rorschach, and Rorschach opened its arms to meet her.
+end
+talk
+! fx flash
+! sfx boom
+354 n:hollow/exhausted | I don't know who fired first. Theseus sent me everything. I don't know what any of it means.
+end
+
+== home | The long fall home
+set pod
+music finale
+play me
+file 357-360 | Charybdis | Siri wakes for one hour in every ten thousand. Fourteen years have passed. The Icarus stream is gone. He suspects Rorschach planted the persona that seized the bridge, and that the Captain guided the crew all along.
+file 360-362 | Signals from home | Traffic from the inner system has thinned to telemetry, pursuits, and something full of clicks. Siri believes the vampires are reclaiming Earth.
+talk
+357 chelsea:sad/tender farewell | You poor guy. Sometimes I think you'll never be lonely.
+357 n:sad/lonely | I wish she'd been right. I live one hour in every ten thousand now.
+358 n:dry/faint, tired humor | A memoir from flesh to machine. Anyone with half a brain could tell it.
+end
+game tune letter | Catch the broadcast from home
+pages 358
+cfg {"n":3,"mode":"radio","label":"Receive"}
+tip Pull the faint signal out of the noise.
+end
+talk
+358 jim:sad/distant, weary | Siri. Helen's gone. Heaven failed. Things are unsettled here.
+358-359 n:dread/uneasy | I think he was warning me to stay away.
+359 jim:tender/voice breaking | I love you, son.
+359 n:grief/deeply moved | God, how I treasure every word.
+end
+game tune home | Listen to Earth
+pages 360-361
+cfg {"n":3,"mode":"radio","label":"Listen"}
+tip Search the bands for human voices.
+cue 0.4 361 radio:panic/desperate, breaking up | They're right behind us! We can't shake them!
+end
+talk
+! sfx click
+361 n:dread/chilled | I can't remember the last time I heard music. Only clicks. My brainstem knows that sound.
+361-362 n:solemn/grave | I can't mourn Sarasti. But I understand him now. This world was always meant for his kind.
+362 n:sad/bittersweet | Out there, I finally became human again. Maybe the last one.
+362 n:think/uncertain | If I am even that. Cunningham said the zombies would be good at faking it.
+362 n:eerie/intimate, a final confidence | So I can't tell you for certain. You'll just have to imagine you're Siri Keeton.
+! finale
+end

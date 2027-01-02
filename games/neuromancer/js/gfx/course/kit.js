@@ -7,6 +7,7 @@ import { Batcher, surfaces } from '../world/batch.js';
 import { worldMaterial, MAXL, MAXO } from '../world/shader.js';
 import { piece, grime, black, BUDGET } from '../world/world.js';
 import { Probes, LEVELS } from '../world/probes.js';
+import { WHEELS, splitWheels } from '../world/parts.js';
 
 const V4 = (x = 0, y = 0, z = 0, w = 0) => ({ value: new THREE.Vector4(x, y, z, w) });
 const V3 = (x = 0, y = 0, z = 0) => ({ value: new THREE.Vector3(x, y, z) });
@@ -53,13 +54,22 @@ export class Kit {
     k.sq = { ...Q, dyn: true, sun: true, nowear: false, a2c: Q.a2c && !!R.q.msaa };
     ids.forEach((n, i) => {
       const g = geos[i]; if (!g) return;
-      const S = surfaces(g, g.names, bank), lod = Math.min(g.lods.length - 1, Q.lod + want.get(n)), B = new Batcher(0);
-      B.add(g, S, g.lods[lod], 'dyn', { pom: !!Q.pom });
-      const box = new THREE.Box3(), parts = [];
-      for (const m of B.build((kind, lit, pom) => { const mat = k.material(kind, lit, pom); mat.userData.key = [kind, lit, pom]; return mat; })) {
-        box.union(m.geometry.boundingBox); k.own.push(m.geometry); parts.push({ geo: m.geometry, kind: m.userData.kind, key: m.material.userData.key, order: m.renderOrder });
-      }
-      k.models[n] = { parts, box, marks: g.m.marks || {}, size: box.getSize(new THREE.Vector3()), tris: g.lods[lod].length / 3 };
+      const S = surfaces(g, g.names, bank), lod = Math.min(g.lods.length - 1, Q.lod + want.get(n)), box = new THREE.Box3();
+      const build = (I, M) => {
+        const B = new Batcher(0), parts = []; B.add(g, S, I, 'dyn', { pom: !!Q.pom, M });
+        for (const m of B.build((kind, lit, pom) => { const mat = k.material(kind, lit, pom); mat.userData.key = [kind, lit, pom]; return mat; })) {
+          k.own.push(m.geometry); parts.push({ geo: m.geometry, kind: m.userData.kind, key: m.material.userData.key, order: m.renderOrder });
+        }
+        return parts;
+      };
+      const W = WHEELS[n], cut = W && splitWheels(g, g.lods[lod], W), parts = build(cut ? cut.rest : g.lods[lod]);
+      for (const p of parts) box.union(p.geo.boundingBox);
+      const wheels = (W || []).map(([x, y, z, r], j) => {
+        const wp = build(cut.parts[j], [1, 0, 0, -x, 0, 1, 0, -y, 0, 0, 1, -z]), at = new THREE.Vector3(x, y, z);
+        for (const p of wp) box.union(p.geo.boundingBox.clone().translate(at));
+        return { at, r, parts: wp };
+      }).filter(w => w.parts.length);
+      k.models[n] = { parts, wheels, box, marks: g.m.marks || {}, size: box.getSize(new THREE.Vector3()), tris: g.lods[lod].length / 3 };
     });
     return k;
   }
@@ -79,11 +89,17 @@ export class Kit {
     if (!M) { g.userData.u = controls(o); return g; }
     const u = o.own || o.tint || o.glow || o.fog || o.emit !== undefined ? controls(o) : null;
     if (u) g.userData.u = u;
-    for (const p of M.parts) {
-      const m = new THREE.Mesh(p.geo, this.material(...p.key, u)); m.matrixAutoUpdate = false; m.renderOrder = p.order; m.userData.kind = p.kind;
-      if (o.cast && (p.kind === 'opaque' || p.kind === 'cut')) m.layers.enable(1);
-      g.add(m);
-    }
+    const mats = new Map(), mat = key => { const id = key.join(); if (!mats.has(id)) mats.set(id, this.material(...key, u)); return mats.get(id); };
+    const fill = (to, parts) => {
+      for (const p of parts) {
+        const m = new THREE.Mesh(p.geo, mat(p.key)); m.matrixAutoUpdate = false; m.renderOrder = p.order; m.userData.kind = p.kind;
+        if (o.cast && (p.kind === 'opaque' || p.kind === 'cut')) m.layers.enable(1);
+        to.add(m);
+      }
+      return to;
+    };
+    fill(g, M.parts);
+    if (M.wheels.length) g.userData.wheels = M.wheels.map(w => { const h = fill(new THREE.Group(), w.parts); h.position.copy(w.at); h.userData.r = w.r; g.add(h); return h; });
     return g;
   }
   // Many copies of one model, placed each frame or once.
