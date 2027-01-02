@@ -1,5 +1,6 @@
 // Standing about, talking and doing things.
 import { pose, clip, PALM_UP, PALM_DOWN, CUP, FIST, POINT, STOP, clamp, ss, env, wave, mix3, n1, breathe } from './lib.js';
+import { carry } from './sip.js';
 import { phoneHold, heldAs, holding, put, grasp, cupHold, pageHold, readHold, before, dirOf, add, norm } from './holding.js';
 import { bowlHold, bowlReady } from './bowl.js';
 
@@ -177,6 +178,7 @@ M('write', (P, t, p, A) => {
   P.look(0.1);
 });
 M('drinkHold', (P, t, p, A) => {
+  if (A.carry && !A.seated) return carry(P, t, A);
   const h = heldAs(A, 'cup', 'small'), low = A.seated ? 0.04 : 0;
   cupHold(P, A, before(P, -0.15, -0.25 + low - Math.max(0, h.top - 0.08) * 0.4 + wave(t, 0.3) * 0.005, 0.3));
 }, { mask: 'armR' });

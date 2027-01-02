@@ -18,7 +18,7 @@ Parameters read from `person.v`:
 
 The mood and direction of a line choose how it is carried (`styles.js`). Words in the direction such as *whispering*, *lecturing*, *rambling*, *jabbing*, *chopping*, *pounding* or *dismissive* change the delivery or call for a particular stroke.
 
-`point`, `fist`, `shrug`, `nod`, `yes`, `no`, `headshake`, `clap`, `laughOnce` and `offerUp` are performed by `beats.js`. A point goes toward whoever the person looks at, with the nearer hand. `fist` is a pump of triumph in glad moods or outside talk, and an emphatic blow in an argument.
+`point`, `fist`, `shrug`, `nod`, `yes`, `no`, `headshake`, `clap`, `laughOnce`, `offerUp`, `flinch`, `gasp`, `facepalm` and `slam` are performed by `beats.js`. `slam` lands 0.25 s in (`BEAT.slamSec`) on the table, armrest, wheel or thigh at hand. `drink`, `eat` and `toast` (`sip.js`) fill the time given to `person.act()` between 1 and 4 s, with the rim at the lips from about 40% of the way through. A point goes toward whoever the person looks at, with the nearer hand. `fist` is a pump of triumph in glad moods or outside talk, and an emphatic blow in an argument.
 
 In conversation the torso turns partway toward whoever is attended to, the head goes no more than about 45° beyond the chest (and about 50° from the way a seat faces), and the eyes cover the rest. Tuning is in `TUNE` (`animator.js`) and `ACT` (`acting.js`).
 
@@ -40,6 +40,7 @@ Moves defined here with `scene: true` replace a scene's move of the same name. S
 | `seats.js`, `ways.js` | Seated postures, fitted to the seat found around the sitter. Tuning in `SITTING`. |
 | `stance.js` | Standing postures and shifts of weight. Tuning in `STANDING`. |
 | `beats.js` | Conversational gestures called by scenes. |
+| `sip.js` | Drinking, eating and toasting, with the arm solved after the head turns. Tuning in `SIP`. |
 | `hands.js` | Finger poses. Empty hands in conversation get their own model (`fingerPose(..., free)`), a cascade from forefinger to little finger (`cascade()`) and a slow stir; hands holding props keep the grip those props were fitted to. |
 | `contact.js`, `world.js` | Foot locking, and the survey of seats, tables (with the run of their near edge), armrests and floors. |
 | `skin.js`, `rest.js` | The surface of the dressed body (from `fig.shape` when present) and limbs resting on surfaces. |

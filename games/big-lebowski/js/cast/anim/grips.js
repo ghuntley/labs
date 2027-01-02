@@ -15,7 +15,7 @@ const K = (kind, o = {}) => ({ kind, ...o });
 // at: where along the prop the hand closes (0 bottom .. 1 top; metres above the origin for clubs). r: radius there.
 // straw: where a straw ends, in the prop's frame. ear: height of a receiver's earpiece. stem: [x, y] of a short handle.
 export const GRIPS = {
-  drink: K('cup'), coffee: K('cup', { mug: true }), late_mug: K('cup', { mug: true }), soda: K('cup', { at: 0.35, straw: [0.035, 0.19, 0.01] }),
+  drink: K('cup', { at: 0.4 }), coffee: K('cup', { mug: true }), late_mug: K('cup', { mug: true }), soda: K('cup', { at: 0.35, straw: [0.035, 0.19, 0.01] }),
   early_cocktail: K('cup', { at: 0.42, r: 0.036, straw: [0.03, 0.25, 0.005] }),
   beer: K('cup', { at: 0.36 }), sarsaparilla: K('cup', { at: 0.36 }), carton: K('cup', { at: 0.42 }),
   bottle_k: K('cup', { at: 0.42 }), bottle_v: K('cup', { at: 0.42 }), pin: K('cup', { at: 0.74, r: 0.024, over: null }),

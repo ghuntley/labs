@@ -22,6 +22,7 @@ import './gestures.js';
 import './dance.js';
 import './scenes.js';
 import './beats.js';
+import { reach } from './sip.js';
 import { styleOf } from './styles.js';
 
 export { MOVES };
@@ -151,7 +152,7 @@ export class Animator {
     this.loco = true; this.cur = { name: 'move', mv: MOVES.idle, c: this.clip('idle'), loop: true, dur: 4 };
     this.then = null; this.t = this.time; this.fadeNext = this.started ? fade : 0; this.moveW = this.speed > TUNE.moveMinMps ? 1 : 0;
   }
-  get done() { return !this.loco && !!this.cur && !this.cur.loop && this.t >= this.cur.dur; }
+  get done() { return !this.loco && !!this.cur && !this.cur.loop && this.t >= (this.cur.mv.late && this.A.g?.sec && this.cued === this.cur ? this.A.g.sec : this.cur.dur); }
 
   setOverlay(name) {
     this.lateGrip = false; this.asked = name || null;
@@ -217,7 +218,7 @@ export class Animator {
     const g = this.G ||= { head: [0, 0, 0], busy: [false, false], v: 0, n: 0 };
     if (this.cued !== mv) {
       this.cued = mv; g.n++; g.v = (hash(`${this.act.id}/${g.n}`) % 1000) / 1000;
-      g.style = null; g.age = 0;
+      g.style = null; g.age = 0; g.fresh = true;
       // point with the hand on the side of whoever is pointed at
       g.left = (!H || H.kind === 'worn') && !this.leftFull && (mv.mv.name === 'point' || mv.mv.name === 'fist') && this.lookW > 0.3 && this.lookYaw > 0.45;
     }
@@ -237,7 +238,23 @@ export class Animator {
     g.look = this.lookW > 0.3; g.yaw = this.lookYaw * this.lookW; g.pitch = this.lookPitch * this.lookW;
     g.busy[0] = !!this.leftFull || (!!H && TWO_HANDED.has(H.kind)); g.busy[1] = !!H && H.kind !== 'worn';
     g.table = this.seat.on && !!this.seat.table;
+    const G = this.scene?.gesture; g.sec = G && G.anim === mv.name && !G.auto ? clamp(G.sec, mv.mv.picks ? 0.8 : 1, 4) : 0;
+    if (g.age <= 0.25) g.says = this.perf?.state === 'speak' || this.perf?.state === 'ready';
+    g.late = null;
+    // the arm may be solved late when the body beneath is one of ours
+    g.free = mv === this.cur ? !!this.under : this.seat.on || (this.stance.on && this.stood) || (!mv.mv.picks && !this.cur.mv.custom && !this.cur.mv.legacy && !this.cur.mv.lie && !this.cur.mv.full);
+    if (g.fresh) { g.fresh = false; g.ground = mv.mv.name === 'slam' && mv === this.cur && this.around ? this.surface() : null; }
     this.A.g = g;
+  }
+
+  /** A surface within reach before a standing body, for a fist to come down on. */
+  surface() {
+    const W = this.around(); if (!W) return null;
+    for (const [x, z] of [[-0.18, 0.36], [-0.18, 0.44], [0, 0.4], [-0.28, 0.4], [-0.15, 0.52]]) {
+      const d = W.probe(x, 1.3, z, 0, -1, 0, 0.6);
+      if (d < 0.7 && d > 0.1) return [x, 1.3 - d, z];
+    }
+    return null;
   }
 
   /** Settles whether a scene's move holds the prop itself. */
@@ -252,6 +269,8 @@ export class Animator {
   makeWay(mv) {
     const H = this.A.held; if (!H || !H.c || mv.loop || !mv.fn || mv.full || H.kind === 'worn') return null;
     if (TWO_HANDED.has(H.kind)) return OTHER_HAND.has(mv.name) || KEEP_HOLD.has(mv.name) ? 'both' : null;
+    // these choose their own hand
+    if (mv.picks && this.A.g?.free && this.cued?.mv === mv && (mv.name !== 'slam' || H.kind === 'cup')) return 'keep';
     if (OTHER_HAND.has(mv.name)) return H.kind === 'wand' && mv.name === 'point' ? null : 'swap';
     if (H.kind === 'phone' && /^(drink|eat|sniff|toast|offerUp)$/.test(mv.name)) return 'keep';
     return KEEP_HOLD.has(mv.name) ? 'keep' : null;
@@ -335,7 +354,17 @@ export class Animator {
     A.eyesShut = !!this.eyesShut;
     const H = A.held, gripMv = H?.over ? moveFor(H.over) : null;
     A.seated = !this.loco && !!this.cur.mv.seat; A.base = this.loco ? 'move' : this.cur.mv.name;
+    // the same gesture asked for again starts over
+    const G = this.scene?.gesture;
+    if (G && G.n !== this.gestureN) {
+      if (this.gestureN !== undefined && this.overOn && this.over && !this.over.mv.loop && this.overT > 0.1 && this.over.name === G.anim) { this.overT = 0; this.cued = null; this.fadeNext = Math.max(this.fadeNext, 0.15); }
+      this.gestureN = G.n;
+    }
     this.perform(dt, H, gripMv); this.cue(H);
+    if (this.acting && H && (this.stance.on || this.loco)) {
+      const c = A.carry ||= { low: ((this.act.id >>> 3) % 100) / 100, talk: 0, beat: 0 };
+      c.talk = this.act.w * clamp(this.act.amp, 0, 1.2); c.beat = this.act.pulse[0] * 8;
+    } else A.carry = null;
     if (this.loco) this.walk(dt, out);
     else {
       this.t += dt * this.rate;
@@ -391,8 +420,8 @@ export class Animator {
       const om = this.over.mv;
       if (this.overW > 0.01) { // the same held move laid over itself would only double it
         if (!(owned && om === gripMv) && !(!this.loco && om === mv && om.loop)) {
-          const beat = A.g && this.cued === this.over && this.seat.on && om.mask !== 'head', was = beat ? [P.grip(0), P.grip(1)] : null;
-          this.overlay(this.over, om.loop ? this.overT : Math.min(this.overT, this.over.dur), out, this.overW, A.g?.left && this.cued === this.over ? 'swap' : owned && !placed && !(this.seat.on && this.seat.held) ? null : this.makeWay(om));
+          const beat = A.g && this.cued === this.over && this.seat.on && om.mask !== 'head' && !(om.name === 'slam' && A.g.free), was = beat ? [P.grip(0), P.grip(1)] : null;
+          this.overlay(this.over, om.loop ? this.overT : Math.min(this.overT, (A.g?.sec && om.late && A.g.sec) || this.over.dur), out, this.overW, A.g?.left && this.cued === this.over ? 'swap' : owned && !placed && !(this.seat.on && this.seat.held) ? null : this.makeWay(om));
           if (beat) for (let i = 0; i < 2; i++) { const q = P.grip(i), o = was[i], m = Math.hypot(q[0] - o[0], q[1] - o[1], q[2] - o[2]); if (m > 0.02 && !A.g.busy[i]) this.seat.clear(P, i, Math.min(1, (m - 0.02) * 8)); }
         } }
       else if (!this.overOn) this.over = null;
@@ -423,6 +452,12 @@ export class Animator {
       // the eyes make up what the head left undone
       qrot(_v, 0, P.fk().wq, HEAD * 4, 0, 0, 1);
       this.gaze[0] = wrap(this.aimAt[0] - Math.atan2(_v[0], _v[2])); this.gaze[1] = this.aimAt[1] + Math.asin(clamp(_v[1], -1, 1));
+    }
+    // what goes to the mouth follows the head; cut short, it is let down again
+    if (A.g?.late) { this.late = A.g.late; this.lateW = this.cued === this.over ? this.overW : 1; this.lateOf = H; A.g.late = null; reach(P, A, this.late, this.lateW); }
+    else if (this.late) {
+      this.lateW = this.lateOf === H && this.acting ? this.lateW - dt * 4 : 0;
+      if (this.lateW > 0) reach(P, A, this.late, this.lateW); else this.late = null;
     }
     // a receiver stays at the ear as the head turns
     if (pin === 'phone') { const I = this.inertia, u = I.on ? clamp(I.t / I.dur, 0, 1) : 1; phoneHold(P, A, u * u * (3 - 2 * u)); }

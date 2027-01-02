@@ -22,6 +22,7 @@ export const ACT = {
   turnSec: 0.25, turnHoldSec: 3, hipShare: 0.2,
   fidgetEverySec: 16, reactChance: 0.55,
   aimShare: 0.5, aimMaxRad: 0.6,   // how far gestures turn toward the listener
+  raiseM: 0.14,           // how far emphatic strokes rise when standing
   carry: 0.45,            // how much of a phrase's carriage a standing torso takes on
   armInPerSec: 3.2, armOutPerSec: 2.4,
   armAheadSec: 0.3,       // a hand sets off this long before its gesture
@@ -73,6 +74,7 @@ export function chuckle(P, t, k) {
   const u = Math.max(0, Math.sin(t * 27)) * (0.6 + 0.4 * Math.sin(t * 2.3));
   P.shoulders(0.07 * u * k, 0.03 * k); P.rot(2, 0.025 * u * k); P.rot(5, 0.03 * u * k);
 }
+const EMPHATIC = /angry|irked|firm|proud|lively|frantic|plead/;
 const MILD = /calm|warm|easy|cool|firm|doubt|proud/;
 const spaces = {};
 function blendSpace(a, b) {
@@ -558,7 +560,7 @@ export class Acting {
         e = Math.max(e, extra(V.c, Math.min(V.c.dur, V.t + ACT.armAheadSec), V.flip ? 1 - i : i));
         const hit = V.hit && i === lead && this.clock > V.beats[0] - 0.7 && this.clock < V.beats[V.beats.length - 1] + 0.5;
         // weak delivery waits for a clearer gesture
-        const th = lerp(0.7, 0.35, clamp(this.amp, 0, 1)) + (1 - room.arms[i]) * 0.5;
+        const th = lerp(0.7, 0.35, clamp(this.amp, 0, 1)) + (1 - room.arms[i]) * 0.5 - (room.stand && V.space === 'forth' && i === this.lead ? 0.2 : 0);
         const bout = !V.bouts || V.bouts.some(([p, q]) => this.clock > p && this.clock < q);
         const go = this.u > 0.3 && bout, want = go && (hit || e > (this.armOn[i] ? th * 0.5 : th));
         // and a hand once raised waits out short lulls
@@ -589,16 +591,17 @@ export class Acting {
         return talkFingers(P, i, k, loose);
       }
       const g = handOf(T.c, i, T.flip);
-      const sp = T.space && (base === 'table' || base === 'car') ? blendSpace(T.space, base) : SPACES[base === 'seat' && T.space === 'loose' ? 'lap' : room.stand && T.space === 'forth' ? 'forthUp' : T.space || base];
+      const strong = room.stand && T.space !== 'loose' && (T.space === 'forth' || EMPHATIC.test(this.R?.name || ''));
+      const sp = T.space && (base === 'table' || base === 'car') ? blendSpace(T.space, base) : SPACES[base === 'seat' && T.space === 'loose' ? 'lap' : strong ? (T.space === 'forth' ? 'forthUp' : 'raised') : T.space || base];
       const size = this.me.size * clamp(0.55 + this.amp * 0.5, 0.6, 1.15) * (0.6 + 0.4 * room.arms[i]);
       if (room.busy?.[i] && !(T.hit && leads)) return pivot(P, i, this.restEl[i], g?.m || null, k, aim, size, beat);
-      reshape(P, i, sp, g?.m || null, room.stand && !T.space && !this.solo ? k * 0.5 : k, aim, size);
+      reshape(P, i, sp, g?.m || null, room.stand && !T.space && !this.solo && !strong ? k * 0.5 : k, aim, size);
       ease(P, i, k, loose ? 0.8 : 0.5, loose ? 0.45 : 0.25, loose ? 0.12 : 0);
       talkFingers(P, i, k, loose, beat);
       if (T.hit && leads) {
         const b = T.beats, c = T.clock ?? this.clock, s = strokeAt(b, c), env = smooth((c - b[0] + 0.7) / 0.4) * smooth((b[b.length - 1] + 0.7 - c) / 0.4);
         this.hitNow = s * k * env * clamp(this.amp, 0.6, 1.2);
-        stroke(P, i, T.hit, s * clamp(this.amp, 0.6, 1.2), k * env * 0.85, aim, sp.at, 0.4, room.table ? 0.04 : room.stand && T.space === 'forth' ? 0.07 : 0);
+        stroke(P, i, T.hit, s * clamp(this.amp, 0.6, 1.2), k * env * 0.85, aim, sp.at, 0.4, room.table ? 0.04 : strong ? ACT.raiseM : 0);
       }
     };
     if (this.prev.c && m < 1) one(this.prev, w * (1 - m));

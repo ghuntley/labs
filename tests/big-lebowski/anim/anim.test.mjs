@@ -388,3 +388,62 @@ test('at the corner of a table the hands and the glass find its top', async () =
   assert.ok(P.at('hips')[2] > 0 && P.at('hips')[0] > 0.02, `drawn up to it (${P.at('hips')})`);
   f.dispose();
 });
+
+const vessel = async (w, h) => { const THREE = await mod('gfx/three.js'), g = new THREE.Group(), b = new THREE.BoxGeometry(w, h, w); b.translate(0, h / 2, 0); g.add(new THREE.Mesh(b)); return g; };
+const act = (f, n) => { if (f.an.cur.mv.seat) f.setOverlay(n); else { f.setOverlay(null); f.play(n, 0.15, { restart: true }); } };
+
+test('a drink rises upright, meets the lips wherever the head is turned, and comes back', async () => {
+  const THREE = await mod('gfx/three.js'), { propNow } = await mod('cast/anim/holding.js'), { rimNow, lipOf, course } = await mod('cast/anim/sip.js');
+  assert.equal(course(0, 1.6).up, 0); assert.equal(course(0.8, 1.6).up, 1); assert.ok(course(1.6, 1.6).up < 1e-6);
+  for (const [id, n, w, h, mv] of [['dude', 'drink', 0.086, 0.1, 'sitSlouch'], ['walter', 'beer', 0.062, 0.23, 'sit'], ['walter', 'beer', 0.062, 0.23, 'idle'], ['maude', 'soda', 0.09, 0.19, 'sitTable']]) {
+    const f = await body(id), P = f.an.P; f.an.act.fidgetIn = 1e9;
+    f.carry(n, await vessel(w, h)); f.setOverlay(f.gripOver);
+    if (mv !== 'idle') place(f, sofa()); f.play(mv, 0, { restart: true });
+    f.look = new THREE.Vector3(1.2, 1.3, 1.2); hush(f, 0.8);
+    const H = f.held.info, home = propNow(P, H).at, C = course(0, 1.6);
+    act(f, 'drink');
+    let worst = 0, jump = 0, last = home, early = 1, turned = 0;
+    run(f, 1.6, (f, t) => {
+      const now = propNow(P, H); jump = Math.max(jump, dist(now.at, last)); last = now.at;
+      if (t < C.a * 0.4) early = Math.min(early, now.up[1]);
+      if (t > C.a + 0.05 && t < C.end - 0.05) { worst = Math.max(worst, dist(rimNow(P, H), lipOf(P, H))); const d = P.dir('head', 0, 0, 1); turned = Math.atan2(d[0], d[2]); }
+    });
+    assert.ok(worst < 0.01, `${id} ${n} ${mv}: rim ${worst} off the lips`);
+    assert.ok(early > 0.97, `${id} ${n} ${mv}: lifted upright (${early})`);
+    assert.ok(jump < 0.12, `${id} ${n} ${mv}: smooth (${jump})`);
+    assert.ok(turned > 0.15, `${id} ${n} ${mv}: still half turned to company (${turned})`);
+    if (mv === 'idle') f.play('idle', 0.3); f.setOverlay(f.gripOver); run(f, 0.8);
+    assert.ok(dist(propNow(P, H).at, home) < 0.06, `${id} ${n} ${mv}: set down again`);
+    for (const g of ['toast', 'drink']) { act(f, g); run(f, 0.6); f.setOverlay(f.gripOver); if (mv === 'idle') f.play('idle', 0.3); run(f, 0.5); assert.ok(finite(f)); }
+    f.dispose();
+  }
+});
+
+test('a slammed fist lands on what is there', async () => {
+  const { landing } = await mod('cast/anim/beats.js');
+  for (const [mv, B, on] of [['sit', [...sofa(), ...table()], 'table'], ['sit', sofa(), 'thigh'], ['sitChair', [], 'rest'], ['idle', [[-1, 0, 0.3, 1, 0.9, 1]], 'table']]) {
+    const f = await body('walter'), P = f.an.P; f.an.act.fidgetIn = 1e9; place(f, B); f.play(mv, 0, { restart: true }); hush(f, 0.5);
+    act(f, 'slam'); run(f, 0.5);
+    const L = landing(P, f.an.A, 1), d = dist(P.grip(1), L.p);
+    assert.equal(L.on, on); assert.ok(d < 0.09, `${mv} ${on}: ${d}`);
+    f.dispose();
+  }
+  const f = await body('donny');
+  for (const base of ['idle', 'sit']) for (const n of ['flinch', 'gasp', 'facepalm', 'eat', 'slam']) {
+    f.play(base, 0); run(f, 0.2, null, 0.1); act(f, n); run(f, 0.6, null, 0.05); assert.ok(finite(f), `${base} ${n}`);
+    if (n === 'facepalm') assert.ok(dist(f.an.P.grip(1), f.an.P.F('brow')) < 0.1, 'hand on the brow');
+    run(f, 1, null, 0.1); f.setOverlay(null);
+  }
+  f.dispose();
+});
+
+test('emphatic gestures made standing reach chest height', async () => {
+  fresh({}); const f = await body('walter', 'angry'), P = f.an.P; f.an.act.fidgetIn = 1e9; hush(f, 0.5);
+  let sum = 0, n = 0;
+  for (let k = 0; k < 3; k++) speak(f, line('furious', undefined, { key: 'e' + k }), () => { for (let i = 0; i < 2; i++) if (f.an.act.arm[i] > 0.9) { sum += P.grip(i)[1] - P.at(i ? 'upperArmR' : 'upperArmL')[1]; n++; } });
+  assert.ok(n > 50 && sum / n > -0.15, `mean height from the shoulder ${sum / n}`);
+  hush(f, 1); f.perf.mood = 'furious'; f.play('fist', 0.15, { restart: true }); let low = 9;
+  run(f, 0.6, (f, t) => { if (t > 0.25) low = Math.min(low, Math.max(P.grip(0)[1], P.grip(1)[1]) - P.at('upperArmR')[1]); });
+  assert.ok(low > -0.12, `fist ${low}`);
+  f.dispose();
+});

@@ -9,7 +9,7 @@
 //   { shot: 'trio', ... }                 the same, from a comparison shot of ../bench/shots.json
 //   With `on: 'walter'` (or a list) the camera stands off that person at `yaw` from their facing, `dist` away,
 //   framing `size` metres of height about `y` above their feet. Without it the game's own camera is used.
-//   `pose` and `v` with `on` override what that person does.
+//   `pose` and `v` with `on` override what that person does. `act` (with `by`, `sec`) has them make a gesture once `from` has passed.
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -51,6 +51,7 @@ async function stage(e) {
       if (who.length > 1) { const one = cam; T.camera(Object.assign(() => ({ ...one(), subject: null }), { lens: true, keepFov: true })); } else T.camera(cam);
     }
     if (e.from) T.skip(e.from);
+    if (e.act) { const a = g.who(e.by || [].concat(e.on)[0] || 'me'); if (e.hold) { a.hold(e.hold); T.skip(0.3); } a.act(e.act, e.sec ?? 1.6); if (e.lead) T.skip(e.lead); }
     return;
   }
   const { SEAT } = await import('/games/big-lebowski/js/core/moves.js');

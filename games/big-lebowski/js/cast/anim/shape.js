@@ -60,7 +60,9 @@ export const SPACES = {
   lap: { at: [-0.03, -0.25, 0.29], pull: 0.8, size: 0.7, wide: 0.1, high: -0.08, low: -0.34 },
   shrug: { at: [0.1, -0.27, 0.24], pull: 0.85, size: 0.8, wide: 0.18, high: -0.1, low: -0.42 },
   // emphatic: out in front, toward whoever is addressed
-  forthUp: { at: [-0.05, -0.12, 0.36], pull: 0.7, size: 0.9, wide: 0.14, high: 0.06, low: -0.3 },
+  forthUp: { at: [-0.03, -0.05, 0.34], pull: 0.85, size: 0.8, wide: 0.16, high: 0.1, low: -0.17, dip: 0.05 },
+  // strong delivery standing, high enough to read in a medium close-up
+  raised: { at: [0.0, -0.1, 0.32], pull: 0.75, size: 0.9, wide: 0.22, high: 0.1, low: -0.22, dip: 0.05 },
   forth: { at: [-0.06, -0.17, 0.36], pull: 0.7, size: 0.9, wide: 0.12, high: 0.02, low: -0.34 },
 };
 
@@ -73,7 +75,7 @@ function side(S) { qrot(_v, 0, S.wq, B.upperChest * 4, 1, 0, 0); const l = Math.
 function bound(o, sp, across = 0.17) {
   o[0] = -soft(-soft(o[0], sp.wide), across);
   // the nearer the middle of the body, the lower the hand stays, clear of the face
-  const high = sp.high - 0.1 * smooth(clamp(-o[0] / 0.16, 0, 1));
+  const high = sp.high - (sp.dip ?? 0.1) * smooth(clamp(-o[0] / 0.16, 0, 1));
   o[1] = -soft(-soft(o[1], high), -sp.low);
   o[2] = -soft(-o[2], -0.12);
   return o;
@@ -219,9 +221,11 @@ export function stroke(P, i, K, s, w, aim = 0, mean = null, keep = 0.35, lift = 
   const ox = wp[L.u * 3], oy = wp[L.u * 3 + 1], oz = wp[L.u * 3 + 2];
   const dx = wp[L.e * 3] - ox, dy = wp[L.e * 3 + 1] - oy, dz = wp[L.e * 3 + 2] - oz;
   const cur = [(dx * cx + dz * cz) * L.s / r, dy / r, (dz * cx - dx * cz) / r];
-  const o = aimed([K.at[0] + K.go[0] * s, K.at[1] + K.go[1] * s + lift, K.at[2] + K.go[2] * s], aim, L.s);
+  // raised strokes keep to the chest and travel less far down
+  const tall = lift > 0.08, y0 = tall ? Math.max(K.at[1] + lift, -0.08) : K.at[1] + lift;
+  const o = aimed([K.at[0] + K.go[0] * s + (tall ? 0.04 : 0), y0 + K.go[1] * s * (tall ? 0.6 : 1), K.at[2] + K.go[2] * s], aim, L.s);
   if (mean) { const mm = aimed(mean.slice(), aim, L.s); for (let j = 0; j < 3; j++) o[j] += clamp(cur[j] - mm[j], -0.15, 0.15) * keep; }
-  o[0] = -soft(-o[0], 0.2); o[1] = soft(o[1], 0.04 + Math.max(0, lift - 0.04) - 0.1 * smooth(clamp(-o[0] / 0.16, 0, 1)));
+  o[0] = -soft(-o[0], 0.2); o[1] = soft(o[1], 0.04 + Math.max(0, lift - 0.04) - (tall ? 0.05 : 0.1) * smooth(clamp(-o[0] / 0.16, 0, 1)));
   const mx = o[0] * r * L.s, mz = o[2] * r + P.deep * 0.6;
   const t = [mx * cx - mz * cz, o[1] * r, mx * cz + mz * cx];
   const tilt = K.go[1] * s * 2, open = smooth(clamp(s * 1.3 + 0.35, 0, 1));

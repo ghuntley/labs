@@ -21,6 +21,12 @@ export default [
   { name: 'armchair-side', ref: 2470, shot: 'armchair', on: 'me', yaw: 0.7, dist: 2.2, size: 1.6 },
   { name: 'sofa-side', ref: 4230, shot: 'goodcop', on: ['me', 'walter'], yaw: -0.4, size: 1.6 },
   { name: 'car-game', ref: 1990, shot: 'walter-car' },
+  // gestures that touch something
+  { name: 'sip-dude', ref: 545, ch: 'tied', s: 1, line: 'That was a cherished rug', on: 'me', yaw: -0.7, dist: 1.8, size: 1.0, y: 1.0, up: 0.1, act: 'drink', sec: 1.6, gap: 0.25, n: 6, lead: 0.15, from: 1 },
+  { name: 'sip-walter', ref: 575, ch: 'tied', s: 1, line: 'Yeah, man. That rug held', on: 'walter', yaw: -0.3, dist: 1.8, size: 1.0, y: 1.05, up: 0.1, act: 'drink', sec: 1.6, gap: 0.25, n: 6, lead: 0.15, from: 1 },
+  { name: 'slam-table', ref: 3175, ch: 'marmot', s: 0, line: 'Will you let go of the damn toe', on: 'walter', yaw: 0.0, dist: 1.6, size: 1.2, y: 1.0, up: 0.4, act: 'slam', sec: 1.2, gap: 0.15, n: 6, from: 0.8 },
+  { name: 'facepalm', ref: 485, ch: 'tied', s: 1, line: 'Donny. I beg you', on: 'walter', yaw: -0.3, dist: 1.8, size: 1.0, y: 1.05, act: 'facepalm', sec: 1.4, gap: 0.2, n: 6, lead: 0.1, from: 0.8 },
+  { name: 'flinch', ref: 520, ch: 'tied', s: 1, line: 'Yeah, Walter. Where', on: 'donny', yaw: -0.4, dist: 2, size: 1.2, y: 1.0, act: 'flinch', sec: 1, gap: 0.15, n: 6, from: 0.8 },
   // standing
   { name: 'stand-rant', ref: 5880, ch: 'showdown', s: 5, line: 'A million dollars meant for', on: ['walter', 'me'], yaw: 0.2, dist: 3.2, size: 2.2 },
   { name: 'stand-game', ref: 5880, ch: 'showdown', s: 5, line: 'A million dollars meant for' },
