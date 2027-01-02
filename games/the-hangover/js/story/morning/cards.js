@@ -81,7 +81,7 @@ export const speech = note('REMARKS (p. 1 of 9)', ['Good evening.', 'Wolf pack: 
 export const wedding = card((c, w, h, k) => {
   bg(c, w, h, '#f7f2ea'); c.fillStyle = '#e9b7c6'; c.fillRect(w * 0.05, h * 0.07, w * 0.9, h * 0.72);
   const fig = (x, s, suit, hair) => { c.fillStyle = suit; c.fillRect(x - 18 * s, h * 0.5, 36 * s, h * 0.29); c.fillStyle = '#e0b090'; c.beginPath(); c.arc(x, h * 0.42, 13 * s, 0, 7); c.fill(); c.fillStyle = hair; c.beginPath(); c.arc(x, h * 0.4, 14 * s, Math.PI, 0); c.fill(); };
-  fig(w * 0.2, k, '#c9d3e0', '#5a3a20'); fig(w * 0.36, k, '#c9d3e0', '#222'); fig(w * 0.5, k * 1.05, '#f3e3a0', '#e8c060'); fig(w * 0.64, k * 1.05, '#c9d3e0', '#4a3020'); fig(w * 0.8, k, '#c9d3e0', '#8a6a40');
+  fig(w * 0.1, k, '#c9d3e0', '#5a3a20'); fig(w * 0.26, k, '#c9d3e0', '#222'); fig(w * 0.44, k * 1.05, '#f3e3a0', '#e8c060'); fig(w * 0.62, k * 1.05, '#c9d3e0', '#4a3020'); fig(w * 0.8, k, '#c9d3e0', '#8a6a40');
   txt(c, 'Just Married!', w / 2, h * 0.89, 18 * k, '#c2185b', { w: 'italic 700' });
 });
 export const merch = card((c, w, h, k) => {

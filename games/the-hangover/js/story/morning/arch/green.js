@@ -48,7 +48,7 @@ function paint() {
   });
   at('grass', () => { for (let i = 0; i < 70; i++) { const x = 128 + (r() - 0.5) * 90, h = 90 + r() * 150, b = (x - 128) * 1.2 + (r() - 0.5) * 40; c.fillStyle = g(130 + r() * 110, 40); c.beginPath(); c.moveTo(x - 4, 256); c.quadraticCurveTo(x, 256 - h * 0.6, x + b, 256 - h); c.quadraticCurveTo(x + 4, 256 - h * 0.6, x + 4, 256); c.fill(); } });
   at('mesh', () => { c.strokeStyle = '#d0d0d0'; c.lineWidth = 4; for (let i = -256; i < 512; i += 32) { c.beginPath(); c.moveTo(i, 0); c.lineTo(i + 256, 256); c.moveTo(i, 256); c.lineTo(i + 256, 0); c.stroke(); } });
-  at('lattice', () => { c.strokeStyle = '#ffffff'; c.lineWidth = 12; for (let i = -256; i < 512; i += 64) { c.beginPath(); c.moveTo(i, 0); c.lineTo(i + 256, 256); c.moveTo(i, 256); c.lineTo(i + 256, 0); c.stroke(); } c.lineWidth = 16; c.strokeRect(8, 8, 240, 240); });
+  at('lattice', () => { c.strokeStyle = '#ffffff'; c.lineWidth = 12; for (let i = -256; i < 512; i += 64) { c.beginPath(); c.moveTo(i, 0); c.lineTo(i + 256, 256); c.moveTo(i, 256); c.lineTo(i + 256, 0); c.stroke(); } });
   at('far', () => { // a whole distant tree
     c.fillStyle = '#6a5a48'; c.fillRect(120, 150, 16, 106);
     for (let i = 0; i < 700; i++) { const a = r() * TAU, d = Math.sqrt(r()) * 100, x = 128 + Math.cos(a) * d * 1.1, y = 110 + Math.sin(a) * d * 0.9; c.fillStyle = g(90 + (200 - y) * 0.6 + r() * 50); c.beginPath(); c.arc(x, y, 9, 0, 7); c.fill(); }

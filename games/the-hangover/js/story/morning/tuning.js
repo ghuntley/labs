@@ -2,24 +2,19 @@
 export const FEEL = {
   // staging
   establishSec: 3.2,
-  beatSec: 0.6,
   reactHoldSec: 0.9,
-  fadeSec: 0.5,
   gatherRadiusM: 1.5,
   gatherWalkM: 7,          // friends further than this are placed instead of walked
 
   // idle life
   idleMinSec: 5,
   idleMaxSec: 10,
-  glanceRadiusM: 4,
 
   // choices under pressure
-  choiceSec: 9,
   easyChoiceScale: 1.6,
 
   // timed pickups and rescues
   almondSec: 30,
-  rescueGraceSec: 0,
 
   // following a sound
   cooEverySec: 2.6,
@@ -43,17 +38,15 @@ export const FEEL = {
 
   // chases on foot
   chaseLeadM: 7,
-  chaseWaitM: 11,
   docMps: 2.6,
 
   // impact
   shakeLight: 0.25,
-  shakeHeavy: 0.6,
   hitStopSec: 0.08,
 
   // points
   pointsChoice: 80,
   pointsBonus: 150,
 
-  on: { idle: true, glance: true, slowmo: true, gather: true },
+  on: { idle: true, slowmo: true, gather: true },
 };

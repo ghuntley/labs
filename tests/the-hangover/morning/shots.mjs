@@ -1,18 +1,18 @@
 // Batch screenshots in one browser.
 //   node tests/the-hangover/morning/shots.mjs list.json outdir [--q medium] [--size 960x540]
 // list: [{ name, place, variant, look, cast, props, mark, ch, scene, at, until, cam: [x,y,z,lx,ly,lz,fov], eval, hud }]
-//   node tests/the-hangover/morning/shots.mjs --scenes friday,morning outdir   (one frame per scene)
+//   node tests/the-hangover/morning/shots.mjs --scenes friday,morning outdir [--at 4] [--hud] [--touch]   (one frame per scene)
 import { readFileSync, mkdirSync } from 'node:fs';
 import { serve } from '../tools/serve.mjs';
 import { launch } from '../tools/chrome.mjs';
 
 const args = process.argv.slice(2), opt = (f, d) => { const i = args.indexOf('--' + f); return i < 0 ? d : args.splice(i, 2)[1]; };
-const q = opt('q', 'medium'), [w, h] = opt('size', '960x540').split('x').map(Number), acts = opt('scenes', ''), at = +opt('at', 4), only = opt('only', ''), warm = +opt('warm', 2), touch = args.includes('--touch');
+const q = opt('q', 'medium'), [w, h] = opt('size', '960x540').split('x').map(Number), acts = opt('scenes', ''), at = +opt('at', 4), only = opt('only', ''), warm = +opt('warm', 2), touch = args.includes('--touch'), hud = args.includes('--hud');
 let list, out;
 if (acts) {
   out = args[0]; list = [];
   const { CHAPTERS } = await import('../../../games/the-hangover/js/core/chapters.js'); const { loadChapter } = await import('../../../games/the-hangover/js/core/registry.js');
-  for (const c of CHAPTERS) if (acts.split(',').some(a => a === c.act || a === c.id)) (await loadChapter(c.id)).scenes.forEach((s, i) => list.push({ name: `${c.id}-${i}-${s.id}`, ch: c.id, scene: i, at, film: s.film }));
+  for (const c of CHAPTERS) if (acts.split(',').some(a => a === c.act || a === c.id)) (await loadChapter(c.id)).scenes.forEach((s, i) => list.push({ name: `${c.id}-${i}-${s.id}`, ch: c.id, scene: i, at, clear: true, hud }));
 } else { list = JSON.parse(readFileSync(args[0], 'utf8')); out = args[1]; }
 if (only) list = list.filter(s => new RegExp(only).test(s.name));
 mkdirSync(out, { recursive: true });
@@ -37,6 +37,7 @@ try {
         if (s.until) await c.skipTo(600, new Function('g', `return (${s.until})`));
         if (s.eval) await new Function('g', 'view', 'c', `return (async () => { ${s.eval} })()`)(c.g, c.view, c);
         if (s.at) await c.skipTo(s.at);
+        if (s.clear) await c.skipTo(6, g => g.fx.fade < 0.05 && !g.loading);
       }
       c.camera(s.cam ? s.cam.slice(0, 3) : null, s.cam?.slice(3, 6), s.cam?.[6] || 50, s.cam?.[7] || 0);
       await c.step(1 / 30, 1); await c.settle();

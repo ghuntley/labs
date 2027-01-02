@@ -26,13 +26,13 @@ export const build = place(async (k, { variant, def }) => {
   // facade
   k.span(white, -60, 0, -14, 60, 12, -10, 0);
   k.box(trim, 122, 1.0, 5, 0, 12, -12, 0.05); k.box(trim, 121, 0.4, 4.6, 0, 11.4, -12, 0.03);
-  F.balustrade(k, -40, -10.2, 40, -10.2, 13, { m: trim, gap: 0.5 });
+  F.balustrade(k, -40, -10.2, 40, -10.2, 13, { m: trim, gap: 0.7 });
   k.on('n', -10, 0, () => {
     for (let x = -36; x <= 36; x += 6) {
       const main = Math.abs(x) < 7;
       F.archway(k, trim, main ? 3.6 : 3, main ? 6 : 5.2, x, 0, { t: 0.4, d: 0.35, fill: gilt });
       if (main) { k.glazing(3.4, 3.2, x, 0, 0.05, { n: 4, rows: 1, frame: gold, glass: k.glow('#ffcf90', eve ? 1.4 : 0.7) }); k.box(gold, 3.6, 0.2, 0.1, x, 3.2, 0.06); }
-      else { k.box(marble, 0.9, 1.1, 0.6, x, 0, 0.35, 0.03); F.put(k, (x / 6) % 2 ? 'muse' : 'emperor', x, 0.4, 0, { stone: marble }, 1.25, 1.1); if (eve) k.atlas.halo(x, 2.5, 0.04, 3.5, 5, '#ffc070', 0.5, 0, 0); }
+      else { k.box(marble, 0.9, 1.1, 0.6, x, 0, 0.35, 0.03); if (Math.abs(x) < (k.lo ? 13 : 25)) F.put(k, (x / 6) % 2 ? 'muse' : 'emperor', x, 0.4, 0, { stone: marble }, 1.25, 1.1); else F.put(k, 'urn', x, 0.4, 0, { stone: marble }, 1.3, 1.1); if (eve) k.atlas.halo(x, 2.5, 0.04, 3.5, 5, '#ffc070', 0.5, 0, 0); }
       k.box(trim, 0.9, 11.4, 0.3, x + 3, 0, 0.15, 0.03);
     }
     for (let x = -33; x <= 33; x += 6) if (Math.abs(x) > 26) { k.box(k.c('#2a3440', 'gloss'), 1.8, 2.6, 0.05, x + 3 - 3, 7.6, 0.02, 0); }

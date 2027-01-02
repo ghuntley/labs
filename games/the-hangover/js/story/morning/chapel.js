@@ -85,9 +85,9 @@ export default {
       eddie.hold(null); stu.hold('frame'); g.music('none'); g.sound('sting_reveal');
       g.cam.shot({ from: [1.5, 1.7, -5.8], at: [-0.5, 1.5, -3], fov: 45 });
       await K.inspect(g, 'Wedding photo', 'Fresh from the Littlest Chapel darkroom.', C.wedding, [
-        { id: 'groom', label: 'The groom', x: 0.64, y: 0.38, line: 'photo.1', clue: 'married' },
-        { id: 'face', label: 'The bride', x: 0.47, y: 0.62, line: 'photo.3' },
-        { id: 'doug', label: 'Doug, best man', x: 0.3, y: 0.4, text: 'Doug was here for the ceremony, grinning.' },
+        { id: 'groom', label: 'The groom', x: 0.62, y: 0.42, line: 'photo.1', clue: 'married' },
+        { id: 'face', label: 'The bride', x: 0.44, y: 0.46, line: 'photo.3' },
+        { id: 'doug', label: 'Doug, best man', x: 0.26, y: 0.43, text: 'Doug was here for the ceremony, grinning.' },
       ], { art: PHOTO, model: 'frame' });
       stu.hold(null);
       await g.cut(async () => { await g.talk(['photo.2']); stu.setPose('hands_head'); await g.talk('handle'); stu.setPose('idle'); });

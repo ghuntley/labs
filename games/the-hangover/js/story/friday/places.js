@@ -61,7 +61,7 @@ const garden = {
     post(-1.8, -12, 0.3, 3, { tag: 'arbor' }), post(1.8, -12, 0.3, 3, { tag: 'arbor' }),
     block(-14, 6, 1.2, 0.9, 4, { tag: 'flowers' }),
     post(13, -6, 0.9, 0.8, { tag: 'round' }), post(14, 1, 0.9, 0.8, { tag: 'round' }), post(13, 8, 0.9, 0.8, { tag: 'round' }),
-    block(-14, -8, 1, 1.1, 4, { tag: 'bar' }),
+    block(-14, -8, 1, 1.1, 4, { tag: 'bar' }), block(-16.3, 11.6, 5.2, 2.3, 2, { tag: 'van' }),
     block(0, -17, 40, 2.6, 1.2, { tag: 'hedge' }), block(-19.5, 0, 1.2, 2.6, 34, { tag: 'hedge' }), block(19.5, 0, 1.2, 2.6, 34, { tag: 'hedge' }),
   ],
   marks: {
@@ -130,6 +130,7 @@ const home = {
     block(-4.7, -0.5, 0.5, 1.8, 2.2, { tag: 'shelf' }),
     block(0.8, -3.7, 1.6, 0.9, 0.5, { tag: 'sideboard' }),
     block(6.7, 1.8, 0.55, 2.2, 1.8, { tag: 'wardrobe' }),
+    block(1.7, -1.6, 0.6, 0.92, 2.8, { tag: 'kitchen' }), block(-3.9, 1.6, 0.8, 0.8, 0.8, { tag: 'armchair' }),
   ],
   marks: {
     start: M(3.6, 0.6, 2.6), bag: M(3.9, -1.4, 'e'), mel: M(3.2, 2.4, 2.6), mel2: M(-0.4, -0.6, -1.2),

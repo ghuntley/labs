@@ -182,7 +182,7 @@ const lot = {
     out1: M(14, 10, 'e'), out2: M(20, -6, 'n'), back: M(12, -29, 'w'), backdoor: M(7, -24, 'e'), pickup: M(9.5, -26, 2.4),
     pen: M(-18.8, 2, 'w'), photo: M(-14, -6, 'e'), photo2: M(13, -12, 'w'),
   },
-  loops: [{ fx: 'fountain', pos: [-9, 1.2, -1] }],
+  loops: [{ fx: 'fountain', pos: [-9.7, 2.5, -1.2], scale: 0.6 }],
 };
 
 export const places = { villa, corridor, elevator, forecourt, strip, 'mor-pool': pool, 'mor-hospital': hospital, 'mor-chapel': chapel, 'mor-lot': lot };

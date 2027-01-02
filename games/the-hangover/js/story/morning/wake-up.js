@@ -1,6 +1,5 @@
 import lines from './lines/wake-up.js';
 import * as K from './kit.js';
-import * as C from './cards.js';
 
 const W = { variant: 'wrecked' };
 const STU_FLOOR = [-1.5, 0, 3.0, 1.9];
