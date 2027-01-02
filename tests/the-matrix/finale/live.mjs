@@ -1,7 +1,8 @@
 // Plays a finale chapter in a real browser using only keyboard and mouse events, or only touch with --touch.
 // The autopilot is consulted for intent, but every action goes through Playwright's input devices.
 // node tests/the-matrix/finale/live.mjs <chapter> [--beat n] [--beats k] [--q min] [--out /tmp/live] [--noskip]
-//   [--touch] [--size 390x844] [--pick n] [--shots]
+//   [--touch] [--anywhere] [--size 390x844] [--pick n] [--shots]
+// --anywhere answers mechanics that allow it by tapping empty space instead of their button.
 import { createRequire } from 'node:module';
 import { mkdirSync, existsSync } from 'node:fs';
 import { serve } from '../tools/serve.mjs';
@@ -75,7 +76,7 @@ for (;;) {
     const g = __MX__.g, L = __L, taps = Object.keys(L.taps); L.taps = {};
     const e = g.combat?.enc && g.combat.enemies[0], p = g.player; let fight = null;
     if (e && p && g.free) { const dx = e.pos[0] - p.pos[0], dz = e.pos[2] - p.pos[2], d = Math.hypot(dx, dz) || 1, y = g.cam.yaw; fight = { d, my: (dx * Math.sin(y) + dz * Math.cos(y)) / d, mx: (-dx * Math.cos(y) + dz * Math.sin(y)) / d, gun: p.weapon !== 'fists', tele: !!e.f?.tele }; }
-    return { screen: __MX__.screen, state: g.state, beat: g.beat, id: g.chapter.beats[g.beat]?.id, cine: g.cine, skipping: g.skipping, line: !!g.line, kind: g.ui.activity?.kind || g.tasks.find(t => t.bot)?.kind || '', label: g.ui.qte?.label || g.ui.objective || g.ui.choices?.prompt || '', qte: g.ui.qte?.action, act: !!g.ui.activity, dev: g.input.device, want: L.want, taps, fight, err: __MX__.app?.err || __MX__.err || (g.error && String(g.error.stack)), warn: g.errors, reason: g.failReason, t: g.beatT };
+    return { screen: __MX__.screen, state: g.state, beat: g.beat, id: g.chapter.beats[g.beat]?.id, cine: g.cine, skipping: g.skipping, line: !!g.line, kind: g.ui.activity?.kind || g.tasks.find(t => t.bot)?.kind || '', label: g.ui.qte?.label || g.ui.objective || g.ui.choices?.prompt || '', qte: g.ui.qte?.action, act: !!g.ui.activity, any: !!g.ui.tap, pads: Object.values(g.ui.labels || {}).join('/'), dev: g.input.device, want: L.want, taps, fight, err: __MX__.app?.err || __MX__.err || (g.error && String(g.error.stack)), warn: g.errors, reason: g.failReason, t: g.beatT };
   });
   tick++;
   if (A.touch && tick > 5 && s.dev !== 'touch') { errors.push('device is ' + s.dev); ok = false; break; }
@@ -92,7 +93,7 @@ for (;;) {
   }
   if (Date.now() - t0 > 240000) { console.log(`${s.id} timed out at ${s.kind} ${s.label}`); ok = false; break; }
   const sig = `${s.id}:${s.kind}:${s.label}`;
-  if (s.kind && !seen.has(sig)) { seen.add(sig); console.log(`  ${s.id} ${s.t.toFixed(1)}s ${s.kind} ${s.label}`); if (A.shots) await page.screenshot({ path: `${out}/${String(seen.size).padStart(3, '0')}-${s.id}-${s.kind}.jpg`, type: 'jpeg', quality: 70 }); }
+  if (s.kind && !seen.has(sig)) { seen.add(sig); console.log(`  ${s.id} ${s.t.toFixed(1)}s ${s.kind} ${s.label}${A.touch && s.pads ? ` [${s.pads}]` : ''}`); if (A.shots) await page.screenshot({ path: `${out}/${String(seen.size).padStart(3, '0')}-${s.id}-${s.kind}.jpg`, type: 'jpeg', quality: 70 }); }
   const w = s.want;
   if (A.touch) {
     if (s.cine) {
@@ -111,6 +112,7 @@ for (;;) {
     for (const k of [...pads.keys()]) if (!w.down[k]) await finger(k, '', false);
     for (const a in w.down) if (w.down[a] && (s.act || a !== 'sprint')) await finger(a, `[data-act=${a}]`, true);
     if (s.qte && tick % 4 === 0) await poke('qte', '#qte');
+    else if (!s.qte && A.anywhere && s.any) { if (taps.length) { const id = nextId++; await press(id, [W * 0.7, H * 0.45]); await page.waitForTimeout(50); await lift(id); } }
     else if (!s.qte) for (const a of new Set(taps)) await poke(a, `[data-act=${a}]`);
     await page.waitForTimeout(30); continue;
   }

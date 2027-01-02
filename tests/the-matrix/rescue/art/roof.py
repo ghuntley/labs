@@ -5,7 +5,7 @@ from kit import *
 from roofkit import *
 
 Lo = layout(); F = Lo['ROOF']; PD = F['pad']; HUT = F['hut']
-b = B('roof'); R = random.Random(8)
+b = B('roof', micro=0.012, least=0.025, most=40); R = random.Random(8)
 X, Z0, Z1, PX, PZ0, PY = F['x'], F['z0'], F['z1'], F['pad']['x'], F['pad']['z0'], F['pad']['y']
 PAV = T('pavers', 3.6, '#c8ccc4'); PADC = T('concrete', 4, '#b4b8b0')
 
@@ -44,6 +44,9 @@ for x in range(-12, 16, 6):
 b.mm(-PX, -3, PZ0, PX, PY - 0.12, Z0, COND, skip='yY')
 b.mm(-PX - 0.08, PY - 0.14, PZ0 - 0.08, PX + 0.08, PY - 0.002, Z0 + 0.06, CON, bev=0.02, skip='Y')
 for i in range(13): b.box(-12 + i * 2, 0.43, Z0 + 0.004, 0.03, 0.86, 0.01, COND.k(0.6), skip='z')
+for x, k in ((-10, 'vent'), (-1, 'vent'), (11, 'vent'), (1.2, 'hatch'), (-10.9, 'warning')):
+    b.mark(k, x, 0.45, Z0 + 0.006, 0.7 if k != 'warning' else 0.4)
+for x in (-3.5, 9.5, -11.5): b.mark('rust', x, 0.5, Z0 + 0.008, 1.2, 0.7, SOFT)
 for x in range(-11, 12, 4): b.decal(8, x, 0.45, Z0 + 0.012, 3, 0.8, WEAR)
 # kerb and edge lights
 for (a, c) in (((-PX, Z0), (-PX, PZ0)), ((-PX, PZ0), (PX, PZ0)), ((PX, PZ0), (PX, Z0))):
@@ -75,6 +78,11 @@ for i in range(12):
     if any(abs(x - s['x']) < s['w'] / 2 + 0.5 for s in (F['steps'], F['steps2'])): continue
     b.floor(x - 0.5, Z0 - 0.4, x + 0.5, Z0 - 0.15, PY + 0.006, YL)
 weather(b, -10, -30, 10, -14, PY + 0.004, 12, 5)
+for dz in (-1.35, 1.35): b.fmark('skid', hx + 0.4, PY + 0.014, hz + dz, 5, 1.2, 0, SOFT)
+for (x, z) in ((-4.5, -4.5), (4.5, -4.5), (-4.5, 4.5), (4.5, 4.5)):
+    b.fmark('drain', hx + x, PY + 0.012, hz + z, 0.35)
+for (x, z, a) in ((-8, -26, 0.4), (7, -17, 2.0), (9, -27, 1.1), (-6, -16, 2.6)): b.fmark('crack', x, PY + 0.012, z, 3.5, 3.5, a, SOFT)
+b.fmark('tar', 8.5, PY + 0.011, -22, 2.4, 2.0, 0.2, SOFT); b.fmark('hatch', -10.5, PY + 0.012, -21, 1.0)
 b.fdecal(9, hx - 1, PY + 0.012, hz, 5, 3, 0.3, WEAR)
 # stairs
 for s in (F['steps'], F['steps2']):
@@ -83,6 +91,7 @@ for s in (F['steps'], F['steps2']):
         za = Z0 + L - L * i / n; top = PY * (i + 1) / n
         b.mm(s['x'] - w / 2, 0, Z0, s['x'] + w / 2, top - 0.0, za, CON, bev=0.015, skip='yz')
         b.box(s['x'], top + 0.002, za - 0.05, w - 0.1, 0.006, 0.06, YL, skip='y')
+        with b.fine(): b.box(s['x'], top - 0.012, za + 0.002, w - 0.1, 0.03, 0.008, DARK)   # nosing
     for sd in (-1, 1):
         x = s['x'] + sd * (w / 2 + 0.15)
         with b.at(x, 0, Z0, ry=-PI / 2): b.slab([(0, 0), (L + 0.1, 0), (L + 0.1, 0.35), (0.3, PY + 0.25), (0, PY + 0.25)], 0.3, CON, bev=0.02)
@@ -96,6 +105,10 @@ with b.at(12, PY, -13.2):
     b.cyl(0, 0.15, 0, 0.2, 0.9, RED, 14, bev=0.05); b.box(0, 1.1, 0, 0.1, 0.1, 0.1, DARK)
     for s in (-1, 1):
         with b.at(s * 0.25, 0.18, 0, rz=PI / 2): b.cyl(0, -0.03, 0, 0.18, 0.06, BLACK, 12)
+    with b.fine():
+        b.tube(bend([(-0.22, 0.18, -0.1), (-0.22, 1.2, -0.25), (0.22, 1.2, -0.25), (0.22, 0.18, -0.1)], 0.08), 0.015, DARK, 6)
+        b.tube(arc((0, 0.65, -0.24), 0.18, 0, 4 * PI, 24)[:-1], 0.018, BLACK, 5)
+        b.cyl(0, 0.6, 0, 0.203, 0.2, P('#c8c8bc', 'matte'), 14, caps=False)
 
 # ------------------------------------------------------------------ access hut
 hx0, hx1, hz0, hz1, hh = HUT['x'] - HUT['sx'] / 2, HUT['x'] + HUT['sx'] / 2, HUT['z'] - HUT['sz'] / 2, HUT['z'] + HUT['sz'] / 2, HUT['h']
@@ -107,12 +120,19 @@ b.mm(HUT['x'] - dw / 2 + 0.01, 0, hz0 + 0.25, HUT['x'] + dw / 2 - 0.01, dh - 0.0
 b.mm(hx0 - 0.2, hh, hz0 - 0.3, hx1 + 0.2, hh + 0.2, hz1 + 0.2, COND, bev=0.03)
 b.mm(hx0 - 0.05, 0, hz0 - 0.05, HUT['x'] - dw / 2, 0.25, hz1 + 0.05, COND, skip='y'); b.mm(HUT['x'] + dw / 2, 0, hz0 - 0.05, hx1 + 0.05, 0.25, hz1 + 0.05, COND, skip='y')
 # corrugation ribs
-for i in range(20):
-    x = hx0 + 0.1 + i * 0.2
-    if abs(x - HUT['x']) > dw / 2 + 0.1: b.box(x, hh / 2 + 0.1, hz0 - 0.015, 0.05, hh - 0.3, 0.03, HM.k(0.85), skip='Z')
-    b.box(x, hh / 2 + 0.1, hz1 + 0.015, 0.05, hh - 0.3, 0.03, HM.k(0.85), skip='z')
-    z = hz0 + 0.1 + i * 0.2
-    for s, xx in ((-1, hx0), (1, hx1)): b.box(xx + s * 0.015, hh / 2 + 0.1, z, 0.03, hh - 0.3, 0.05, HM.k(0.85), skip='X' if s < 0 else 'x')
+with b.sharp():
+    RB = HM.k(0.85)
+    ribs(b, (hx1, hz0), (hx0, hz0), 0.25, hh, 0.2, RB, skip=lambda u: abs(u - HUT['sx'] / 2) < dw / 2 + 0.1)
+    ribs(b, (hx0, hz1), (hx1, hz1), 0.25, hh, 0.2, RB); ribs(b, (hx0, hz0), (hx0, hz1), 0.25, hh, 0.2, RB); ribs(b, (hx1, hz1), (hx1, hz0), 0.25, hh, 0.2, RB)
+for (x, z) in ((hx0, hz0), (hx1, hz0), (hx0, hz1), (hx1, hz1)): b.blk(x, 0.25, z, 0.1, hh - 0.25, 0.1, DARKP)
+with b.fine():
+    b.box(HUT['x'], hh - 0.04, hz0 - 0.03, HUT['sx'], 0.08, 0.06, DARKP)
+    for x in (hx0, hx1): b.box(x, hh - 0.04, HUT['z'], 0.1, 0.08, HUT['sz'], DARKP)
+    b.tube(bend([(hx0 - 0.08, hh, hz1 - 0.3), (hx0 - 0.08, 0.2, hz1 - 0.3), (hx0 - 0.3, 0.08, hz1 - 0.3)], 0.1), 0.045, GALV, 8)   # downpipe
+    for yy in (1.68, 2.72): b.box(hx1 + 0.05, yy, HUT['z'], 0.06, 0.05, 2.1, DARKP)
+    for zz in (-1.02, 1.02): b.box(hx1 + 0.05, 2.2, HUT['z'] + zz, 0.06, 1.1, 0.05, DARKP)
+b.wmark('warning', hx1 + 0.278, 1.25, hz0 + 0.6, PI / 2, 0.3)
+b.wmark('rust', hx1 + 0.035, 1.1, HUT['z'] + 0.3, PI / 2, 1.6, 1.1, SOFT); b.wmark('rust', hx0 - 0.035, 2.2, HUT['z'], -PI / 2, 2.4, 1.6, SOFT)
 for s in (-1, 1): b.blk(HUT['x'] + s * (dw / 2 + 0.05), 0, hz0, 0.1, dh + 0.1, 0.14, DARK)
 b.box(HUT['x'], dh + 0.05, hz0, dw + 0.2, 0.1, 0.14, DARK)
 b.box(HUT['x'], dh + 0.4, hz0 - 0.1, 0.3, 0.15, 0.2, DARK, bev=0.02); b.box(HUT['x'], dh + 0.32, hz0 - 0.12, 0.24, 0.02, 0.14, P('#ffe8c0', 'glow'))
@@ -153,7 +173,7 @@ crate(b, 9.5, 15.3, 0, 0.1); crate(b, 9.6, 15.3, 0.5, -0.1, (0.9, 0.4, 0.5))
 pipes(b, [(-15.6, 0.3, 8), (-15.6, 0.3, 15.6), (-9, 0.3, 15.6)], 2, 0.06, 0.18, axis=(0, 1, 0))
 
 # ------------------------------------------------------------------ lower roof and crown of the tower
-b.part('crown', solo=1, noao=1)
+b.part('crown', solo=1, noao=1, nopom=1); b.micro = 0
 LOW = -3.2; cx0, cx1, cz0, cz1 = -22, 22, -36, 22
 TAR = T('concrete', 6, '#70746e'); SKIN = P('#23282a', 'satin'); RIB = P('#30363a', 'satin')
 b.floor(cx0, cz0, cx1, cz1, LOW, TAR)
@@ -175,6 +195,12 @@ cooler(b, -18.5, -28, LOW, 4.5); cooler(b, 18, -30, LOW, 4.5); tank(b, -19, 12, 
 mast(b, -19.5, -6, 12, LOW); gantry(b, 18.5, 6, LOW, -PI / 2)
 b.blk(11, LOW, 19, 5, 6.5, 4, PAINTG); b.box(11, LOW + 4.5, 16.98, 4, 2.5, 0.05, LOUV); b.blk(11, LOW + 6.5, 19, 5.3, 0.3, 4.3, COND)
 for i in range(3): vent(b, -19 + (i % 2), -1 + i * 1.5 - 14, LOW, 0.4, 3 + i)
+# railings and roof plant along the crown break up its outline
+for (a, c) in (((cx0 + 0.25, cz1 - 0.25), (cx0 + 0.25, cz0 + 0.25)), ((cx1 - 0.25, cz0 + 0.25), (cx1 - 0.25, cz1 - 0.25)), ((cx1 - 0.25, cz1 - 0.25), (cx0 + 0.25, cz1 - 0.25))):
+    railing(b, a, c, LOW + 1.2, 1.0, DARK, 4.0, 2)
+b.blk(-10, LOW + 5, 19, 8.3, 0.25, 4.3, COND); vent(b, -12, 19, LOW + 5.25, 0.4, 1.2); vent(b, 11, 19, LOW + 6.8, 0.5, 1.5)
+for i in range(5): b.box(-13.2 + i * 1.6, LOW + 2.5, 16.94, 0.12, 3.6, 0.1, DARKP)
+for i in range(3): b.box(9.7 + i * 1.3, LOW + 4.5, 16.94, 0.12, 2.6, 0.1, DARKP)
 hvac(b, 18.5, -1, 3, 2.5, 4, LOW, fans=1)
 pipes(b, [(-21, LOW + 0.5, -24), (-21, LOW + 0.5, 8)], 3, 0.12, 0.35, GALV, axis=(0, 1, 0))
 

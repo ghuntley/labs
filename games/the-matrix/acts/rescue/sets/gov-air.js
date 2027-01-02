@@ -2,6 +2,7 @@
 import { AIR, OFFICE as O, N, E, W } from '../layout.js';
 import { city } from '../city.js';
 import { AIR_ENV } from '../looks.js';
+import { SHARED } from '../clutter.js';
 import { officeColliders, officeAnchors, officeProps, sprinklers } from './gov-office.js';
 
 const L = AIR.land, P = AIR.plant, G = AIR.glass, y = L.y, cx = (L.x0 + L.x1) / 2, cz = (L.z0 + L.z1) / 2;
@@ -58,7 +59,7 @@ export default {
     harness: { kind: 'harness', pos: [cx + 0.4, y, door + 1.2], size: [0.6, 0.1, 0.6], mat: 'fabric', visible: false },
   },
   emitters: sprinklers().slice(0, 4),
-  env: AIR_ENV,
+  env: { ...AIR_ENV, dress: SHARED['gov-air'] },
   variants: {
     after: { ambience: 'wind_high', emitters: [{ fx: 'embers', pos: [G.x, AIR.impact[1], G.z + 6], size: [24, 20, 10] }],
       props: { facade: { kind: 'marker', pos: AIR.impact, hidden3d: true, state: 1 }, heli: { kind: 'heli', model: 'b212', pos: [G.x, AIR.street, G.z + 10], size: [3, 4, 13], visible: false } } },

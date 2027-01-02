@@ -58,7 +58,7 @@ export function fly(g, a, o) {
   };
   g.cam.drive(cam, { blend: o.blend ?? 1 });
 
-  return g.activity({ kind: 'fly', control: 'fly', real: true, touch: n ? ['sprint'] : ['sprint', 'interact'], state: { ...s0, draw },
+  return g.activity({ kind: 'fly', control: 'fly', real: true, touch: n ? ['sprint'] : ['sprint', 'interact'], labels: { sprint: 'Boost', interact: 'Finish' }, state: { ...s0, draw },
     init(s) { S = s; },
     update(s, dt, g, inp) {
       if (g.quick) { if (s.t < 0.3) return; while (s.i < n) pass(s, 0); return { perfect: n }; }
@@ -162,7 +162,7 @@ export function fly(g, a, o) {
     }
     const t = rings[s.i], dev = g.input.device, D = hud(c, w, h, g), L = D.L;
     const steer = D.touch ? 'Stick or drag to steer' : `${keyName(g, 'move')} to steer`;
-    const boost = D.touch ? `tap or hold ${keyName(g, 'sprint')} to boost` : `hold ${keyName(g, dev === 'pad' ? 'attack' : 'sprint')} to boost`;
+    const boost = D.touch ? `tap or hold ${keyName(g, 'sprint')}` : `hold ${keyName(g, dev === 'pad' ? 'attack' : 'sprint')} to boost`;
     let d = 0;
     if (t) {
       d = Math.round(dist(a.pos, t.pos));
