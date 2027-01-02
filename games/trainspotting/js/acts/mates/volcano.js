@@ -2,7 +2,7 @@
 import { chapter, scene } from '../../core/script.js';
 import { Dance } from '../../play/games.js';
 import lines from './lines/volcano.js';
-import { PI, ask, over, cuts, cover, camAt, camOn, end, cast, roam, quiet, forms, pair, twoShot, face, ride, traffic, Heard } from './kit.js';
+import { PI, ask, over, cuts, cover, camAt, camOn, end, cast, roam, quiet, forms, pair, twoShot, face, ride, traffic, Heard, single, group } from './kit.js';
 import { disco } from './fx.js';
 
 const CLUB = { set: 'club', look: 'night', inside: 'club', amb: 'club', music: 'club', loud: true, place: 'The Volcano, Leith Walk',
@@ -44,7 +44,7 @@ function lounge(g, show) {
   tom.look(spud); spud.look(tom); me.look(tom);
   const C = camAt;
   return {
-    wide: C([-3.6, 1.5, 0.2], [-8.4, 1.75, 0], 52, { to: [-5.2, 1.3, 0.1], atTo: [-8.4, 1.3, 0], dur: 12, dof: 0.1 }),
+    wide: C([-4.4, 1.45, 0.3], [-8.4, 1.5, 0.2], 50, { to: [-5.6, 1.3, 0.2], atTo: [-8.4, 1.3, 0.2], dur: 4, dof: 0.1 }),
     two: C([-6.3, 1.2, 0.1], [-8.3, 1.15, 0], 40),
     cv: {
       tommy: [C([-6.9, 1.2, -0.5], [-8.2, 1.15, 0.3], 34), C([-7.9, 1.15, -1.3], [-8.2, 1.15, 0.2], 40, { dof: 0.7 })],
@@ -54,7 +54,7 @@ function lounge(g, show) {
     },
   };
 }
-const unlean = (...L) => { for (const p of L) { p.form = null; p.look(null); } };
+const unlean = (...L) => { for (const p of L) { p.form = null; p.formOn = null; p.formK = 0; p.look(null); } };
 
 // Stand the player in front of someone and return coverage for the pair.
 function chat(g, who, { d = 1.2, side = 1, at } = {}) {
@@ -65,11 +65,16 @@ function chat(g, who, { d = 1.2, side = 1, at } = {}) {
 
 // Two people swaying together.
 function couple(g, a, b, x, z, ry = 0) {
-  const dx = Math.sin(ry) * 0.23, dz = Math.cos(ry) * 0.23;
+  const D = 0.2, dx = Math.sin(ry) * D, dz = Math.cos(ry) * D;
   a.place([x - dx, z - dz, ry], 'idle'); b.place([x + dx, z + dz, ry + PI], 'idle'); a.show(); b.show();
-  a.form = 'hold'; b.form = 'holdUp'; a.look(b); b.look(a);
   const c = { a, b, x, z, ry, ph: g.rand() * 6 };
-  c.h = g.every(() => { const q = ry + Math.sin(g.time * 0.5 + c.ph) * 0.5, ex = Math.sin(q) * 0.23, ez = Math.cos(q) * 0.23; a.b.x = x - ex; a.b.z = z - ez; a.b.ry = q; b.b.x = x + ex; b.b.z = z + ez; b.b.ry = q + PI; });
+  a.form = 'hold'; b.form = 'holdUp'; a.formOn = b; b.formOn = a; a.formK = b.formK = c.ph; a.look(null); b.look(null);
+  // they turn slowly and shift their weight from foot to foot together
+  const lay = () => {
+    const q = ry + Math.sin(g.time * 0.5 + c.ph) * 0.5, s = Math.sin(q), k = Math.cos(q), sw = Math.sin(g.time * 2.2 + c.ph) * 0.035, mx = x + k * sw, mz = z - s * sw;
+    a.b.x = mx - s * D; a.b.z = mz - k * D; a.b.ry = q; b.b.x = mx + s * D; b.b.z = mz + k * D; b.b.ry = q + PI;
+  };
+  lay(); c.h = g.every(lay);
   return c;
 }
 
@@ -90,7 +95,7 @@ export default chapter({ id: 'volcano', lines, games: { groove: Groove, heard: H
       yield over(g, 'intro', camAt([-2.5, 2.0, 1.0], [-7, 1.5, 0.5], 50, { to: [-3.8, 1.7, 0.5], atTo: [-8, 1.5, 0], dur: 5, dof: 0.1 }));
 
       let S; yield g.cut(() => { S = lounge(g, show); g.intensity = 0.4; g.cam(S.wide); });
-      yield over(g, 'wait1', S.wide, { keep: true });
+      yield cover(g, 'wait1', S.cv, { keep: true, at: { 0: S.wide, 3: S.two } });
       yield cover(g, 'wait2', S.cv, { keep: true, at: { 0: S.two } });
       yield cover(g, 'wait3', S.cv, { keep: true });
       tom.look(me); spud.look(me);
@@ -125,8 +130,9 @@ export default chapter({ id: 'volcano', lines, games: { groove: Groove, heard: H
       clear(L, -5, 0, 2.5);
       gail.place([-6.7, 0.45, -PI / 2], 'arms'); liz.place([-6.7, -0.35, -PI / 2], 'arms'); gail.show(); liz.show();
       unlean(tom, spud, me); tom.look(liz); spud.look(gail); me.look(gail); liz.look(tom); gail.look(spud);
-      const girls = camAt([-8.0, 1.35, 0.9], [-6.7, 1.5, 0.05], 48), boys = camAt([-6.2, 1.5, -1.3], [-8.2, 1.15, 0], 42);
-      yield cuts(g, 'caught', [girls, boys, camAt([-6.9, 1.4, -1.1], [-8.2, 1.15, -0.3], 36), camAt([-7.9, 1.5, 0.2], [-6.7, 1.55, 0.45], 32)], { keep: true, gap: 0.2 });
+      const men = [tom, spud, me], women = [gail, liz];
+      const girls = group(g, women, { from: [-8.0, 1.35, 0.9], pad: 0.5, min: 1.1, hide: men }), boys = group(g, [tom, spud], { from: [-6.3, 1.45, -0.7], pad: 0.5, min: 1.1, hide: [...women, me] });
+      yield cuts(g, 'caught', [girls, boys, single(g, spud, { from: [-6.9, 1.4, -1.1], size: 0.9, hide: [...women, me] }), single(g, gail, { from: [-7.9, 1.5, 0.4], size: 0.8, hide: [...men, liz] })], { keep: true, gap: 0.2 });
       yield g.freeze('FOOTBALL', 'And shopping.', { sec: 1.8 });
       unlean(tom, spud, me, gail, liz);
     } }),
@@ -188,8 +194,8 @@ export default chapter({ id: 'volcano', lines, games: { groove: Groove, heard: H
       me.hold(null);
       const r = yield g.play('groove', { goal: 'Have a dance. Try to look like you mean it', partner: 'tommy', style: ['dance3', 'dance', 'dance3', 'dance2'], n: 24, bpm: 120, pass: 0.6, soft: true, comments: 'danceBarks', show, meter: 'Passing for normal' });
       yield quiet(g, 2);
-      me.pose(r.won ? 'dance' : 'idle2'); tom.pose('dance');
-      yield over(g, r.won ? 'danceGood' : 'danceBad', camOn(g, me, { a: 0.5, d: 2.4, h: -0.3, ly: -0.4, fov: 45, push: 0.15 }));
+      me.place([0.3, 1.0, PI], r.won ? 'dance' : 'idle2'); tom.place([1.9, -0.6, -2.2], 'dance');
+      yield over(g, r.won ? 'danceGood' : 'danceBad', single(g, me, { a: -0.35, d: 2.6, h: -0.25, size: 2.0, drop: 0.27, push: 0.12, k: 1.2, alone: true, dof: 0.3, hide: [tom, spud, gail, liz, sb] }));
 
       // the slow ones
       let C1, C2;
