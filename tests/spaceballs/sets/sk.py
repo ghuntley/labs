@@ -58,7 +58,9 @@ class Set(Model):
 
     # ---- records
     def light(self, p, c='#ffe0c0', i=1., r=6., to=None, real=0, ch=0, **k):
-        """A fill light. With `to` it is a strip from p to to. real>0 also asks the renderer for a point light of that power."""
+        """A fill light. With `to` it is a strip from p to to. real>0 also asks the renderer for a point light of that power.
+        dir and cone (full angle in degrees) make it a spot; size is the source radius; name lets shot lighting refer to it."""
+        if 'dir' in k: k['dir'] = r3(unit(self.wd(k['dir'])))
         e = {'p': r3(self.w(p)), 'c': [round(float(v), 3) for v in rgb(c)], 'i': i, 'r': r, **k}
         if to is not None: e['to'] = r3(self.w(to))
         if real: e['real'] = real
@@ -220,20 +222,24 @@ class Set(Model):
         return [(r, y0)] + [(x, y + y0) for x, y in top] + [(-r, y0)]
 
 
-def export_set(build, name, reach=1.5, lods=(0, 1), cell=.8, ground=False, strength=.8, owner='sets', layers=None, **kw):
+def export_set(build, name, reach=1.5, lods=(0, 1), cell=.8, ground=False, strength=.8, owner='sets', layers=None, compact=0., **kw):
     """Writes assets/<owner>/<name>.bin. `layers` maps layer names to indices when the set uses its own pack."""
-    layers = layers or SET_LAYERS
+    layers = layers or SET_LAYERS; mk.COMPACT[0] = compact
     t0 = time.time(); pk = Pack(); meta = {'parts': {}, 'lods': len(lods)}; report = []
-    lib = {}
-    for li, lod in enumerate(lods):
-        m = Set(name, lod, cell, **kw); m.layers = layers; build(m); lib = m.lib
-        meshes = {k: merge(p.items, m.layers) for k, p in m.parts.items() if p.items}
+    path = f'{GAME}/assets/{owner}/{name}.bin'
+    built = []
+    for lod in lods:
+        m = Set(name, lod, cell, **kw); m.layers = layers; build(m); libs = {}
+        for key, f in m.lib.items():
+            lm = Set(key, lod, cell); lm.layers = layers; lm.minfeat = m.minfeat; f(lm); libs[key] = lm
+        built.append((m, libs))
+    remap = scan_atlas([q for m, libs in built for q in (m, *libs.values())], path[:-4], meta)
+    for li, (m, libs) in enumerate(built):
+        lib = m.lib
+        meshes = {k: remap(merge(p.items, m.layers)) for k, p in m.parts.items() if p.items}
         # instances occlude the static set
         occ = []
-        libm = {}
-        for key, f in lib.items():
-            lm = Set(key, lod, cell); lm.layers = layers; lm.minfeat = m.minfeat; f(lm)
-            d = merge(lm.cur.items, layers); libm[key] = (d, lm)
+        libm = {key: (remap(merge(lm.cur.items, layers)), lm) for key, lm in libs.items()}
         if li == 0 or True:
             for (key, part), lst in m.inst.items():
                 d = libm[key][0]
@@ -265,7 +271,6 @@ def export_set(build, name, reach=1.5, lods=(0, 1), cell=.8, ground=False, stren
             if reach: bake_ao([d], min(reach, 1.), True, 10 if m.hi else 6, strength)
             meta['lib'].setdefault(key, [None] * li).append(write_mesh(pk, d)[0])
         report.append(tris)
-    path = f'{GAME}/assets/{owner}/{name}.bin'
     pk.save(path, meta)
     print(f'MODEL {name}: tris {report} {os.path.getsize(path) // 1024}K {time.time() - t0:.1f}s', flush=True)
     return meta

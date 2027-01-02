@@ -399,6 +399,66 @@ def city():
     return L(t, np.where(t == 1, .9, .6), m * 0, m, bump=2)
 
 
+def vinyl():
+    """Vinyl wall covering: a fine pebbled grain and the faintest mottling."""
+    l = scan('leather_white', 0, .5, 2, .7, flat=True)
+    n = fbm(N, 3, 441); g = noise(N, 180, 442)
+    l.alb = l.alb * (1 + (n - .5) * .07 + (g - .5) * .05)[..., None]
+    l.rough = l.rough * .5 + (n - .5) * .15; l.cav = l.cav * .3
+    return l
+
+
+def cord():
+    """Wide-wale corduroy, ribs running up v."""
+    x, y = grid(); k = 48
+    f = (x * k) % 1; rib = np.sin(f * math.pi) ** .7
+    fz = noise(N, 200, 451); st = fbm(N, 12, 452, 3, aniso=(.3, 3)); n = fbm(N, 4, 453)
+    h = np.clip(rib * .8 + (fz - .5) * .25, 0, 1)
+    return L((.62 + .45 * rib) * (1 + (st - .5) * .3 + (n - .5) * .2 + (fz - .5) * .2), h, (1 - rib) * .1, bump=2.5, cav=(1 - rib) * .5)
+
+
+def velour():
+    """Crushed velour upholstery with a soft sheen."""
+    l = scan('scuba_suede', 0, 1.4, 1, 1.2, flat=True)
+    n = fbm(N, 5, 461, 4); fz = noise(N, 220, 462)
+    l.alb = l.alb * (1 + (n - .5) * .3 + (fz - .5) * .18)[..., None]
+    l.rough = (n - .5) * .3
+    return l
+
+
+def weave():
+    """Heavy slubbed curtain cloth."""
+    l = scan('hessian_230', 0, 1.1, 1, 1.0, flat=True)
+    s = fbm(N, 30, 471, 3, aniso=(.15, 4))
+    l.alb = l.alb * (1 + (s - .5) * .22)[..., None]
+    return l
+
+
+def shag():
+    """Deep pile carpet in clumps."""
+    l = scan('curly_teddy_natural', 0, 1.5, 2, 1.6)
+    n = fbm(N, 4, 481); c = fbm(N, 24, 482, 3)
+    l.alb = l.alb * (1 + (n - .5) * .3 + (c - .5) * .4)[..., None]
+    l.h = np.clip(l.h * .7 + c * .3, 0, 1)
+    return l
+
+
+def quilt():
+    """Square padded panels, as lining a cabin."""
+    x, y = grid(); k = 4
+    u, v = (x * k) % 1, (y * k) % 1
+    a, b = 1 - np.abs(u * 2 - 1), 1 - np.abs(v * 2 - 1)
+    h = ((1 - (1 - a) ** 4) * (1 - (1 - b) ** 4)) ** .6
+    n = fbm(N, 30, 491, 3); w = fbm(N, 10, 492, 3)
+    h = np.clip(h + (n - .5) * .06 + (w - .5) * .1 * (1 - h), 0, 1)
+    return L((.6 + .45 * h) * (1 + (n - .5) * .08), h, (1 - h) * .1, bump=7, cav=(1 - h) * .6)
+
+
+def hide2():
+    """Worn, creased leather."""
+    return scan('leather_red_02', 0, 1.2, 1, 1.3, flat=True)
+
+
 SETS = {
     'paint': paint, 'wall': wall, 'deck': deck, 'greeble': greeble, 'brushed': brushed, 'vent': vent, 'tread': tread, 'grate': grate,
     'grid': lightgrid, 'buttons': buttons, 'ribs': ribs, 'circuit': circuit, 'rubber': rubber,
@@ -417,6 +477,7 @@ SETS = {
     'rock': lambda: scan('rock_face_03', .3, 1.0, 1, 1.2, drift=3), 'sand': sand,
     'concrete': lambda: scan('hangar_concrete_floor', .3, 1.2, 1, 1.0, flat=True),
     'city': city, 'hull': hull,
+    'vinyl': vinyl, 'cord': cord, 'velour': velour, 'weave': weave, 'shag': shag, 'quilt': quilt, 'hide': hide2,
 }
 
 if __name__ == '__main__':

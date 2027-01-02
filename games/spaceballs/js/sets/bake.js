@@ -30,7 +30,7 @@ export function surfaceOf(geo, pack, chan) {
     for (let k = 0; k < 3; k++) {
       const c = lin(C[j + k] / 255);
       if (kind >= 4 && kind <= 6) { albedo[i * 3 + k] = c * 0.08; emit[i * 3 + k] = c * e * (kind === 6 ? 1 : 0.6); }
-      else { albedo[i * 3 + k] = kind === 7 ? c : Math.min(1, c * L.a[k]); emit[i * 3 + k] = c * e * (kind === 2 ? L.mask : 1); }
+      else { albedo[i * 3 + k] = kind >= 7 ? c : Math.min(1, c * L.a[k]); emit[i * 3 + k] = c * e * (kind === 2 ? L.mask : 1); }
     }
   }
   return { albedo, emit, metal, rough, ch };

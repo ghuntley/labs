@@ -84,3 +84,13 @@ For your own surface pack, build it with `pack(build(table), out, cols)` from `t
 - `sky`, `ground`, `direct`, `lo`, `hi`, and `level`, the current dimming of the steady lamps.
 
 As `SEAMS.gi.k` rises, steady fill and the sky gradient fade to `SEAMS.gi.fill` (default 0) and the set's scaling of direct light eases to 1 (`SEAMS.gi.direct = 0` keeps it).
+
+`Set.light()` also takes `dir` and `cone` (full angle in degrees) for a spot, `size` for the source radius, `name` for shot lighting and `live=True`. Channels 4, 5 and 6 are live by default. Mark temporary parts `nobake=1`.
+
+`built()` options for light: `wrap` (how far lamps wrap round forms), `env` and `refl` (scale the renderer's ambient and reflections until a bake arrives), `litDecals` (labels take the same light as the walls), `lighting` (passed to `B.lighting`).
+
+## Finer forms and scanned props
+
+`tests/spaceballs/sets/craft.py` adds upholstery (`cush`, `pads`, `throw`), pleated and simulated cloth (`curtain`, `simcloth`, `rag`, `hung`), mouldings and fittings (`run`, `bezel`, `reveal`, `downlight`, `puck`, `ledpanel`).
+
+`prop(m, 'boombox', (x, y, z), yaw, tris=1200, res=256)` from `tests/spaceballs/fleet/scan.py` places a CC0 Poly Haven model with its own textures. Exporting packs them into `<name>_sa.webp` and `<name>_sn.webp` beside the model, and `rig()` and `stage()` load them. It needs a Python with Pillow (`SB_PY`). `export_set(..., compact=.0006)` stores dense sets more tightly.
