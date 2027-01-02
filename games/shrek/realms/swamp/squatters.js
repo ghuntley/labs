@@ -192,11 +192,11 @@ export default chapter('squatters', lines, 'shrek donkey mouse dwarf snowwhite w
     await beat(g, 0.55);
     pig.reach = {}; delete pig.data.still; s.touch('both', null); g.sound('page');
     // held up before him in both hands
-    const page = [0, 1.52, 0.78];
-    s.reach = { handR: s.at(0.2, 1.45, 0.74), handL: s.at(-0.2, 1.45, 0.74) };
-    notice.data.held = { on: s.id, at: page, tilt: 0.8 }; notice.scale = 1.4;
+    const page = [0, 1.58, 0.98];
+    s.reach = { handR: s.at(0.32, 1.48, 0.86), handL: s.at(-0.32, 1.48, 0.86) };
+    notice.data.held = { on: s.id, at: page, tilt: 0.9 }; notice.scale = 1.7;
     s.look(s.at(...page)); s.emote('annoyed');
-    lensAt(g, s, [-1.5, 2.0, 2.6], [0, 1.6, 0.4], 34, { subject: s, wide: 1.8, kind: 'medium', light: lit('left', { ev: -0.2 }) });
+    lensAt(g, s, [-1.3, 2.5, -0.4], [0, 1.6, 0.8], 36, { subject: s, wide: 1.8, kind: 'medium', light: lit('left', { ev: -0.2 }) });
     makeWay(g, [d, pin, ...R], { keep: [s], width: 0.8 });
     await beat(g, 1.0);
     g.sound('paper_rip', { vol: 0.6 }); g.fx('paper', { pos: s.at(...page), scale: 0.5 }); clearAway(g, notice); s.reach = {}; s.look(null); delete s.data.still;
@@ -286,7 +286,7 @@ export default chapter('squatters', lines, 'shrek donkey mouse dwarf snowwhite w
     await during(g, 'speech:2-3', (g, b) => {
       each(all, (a, i) => { if (a === d) return; const side = i % 2 ? 1 : -1; a.halt(); a.pose(null); a.place(at(g, side * (2.6 + (i % 3) * 0.8), -1 + i * 0.5)); a.turn(s, true); });
       d.place(at(g, 1.9, -3.2)); d.turn(s, true);
-      throng(g, { clear: [] });
+      throng(g, { clear: [], gather: { at: [MX, MZ], r: 14, k: 0.65, near: 3.0 } });
       const tag = g.every(dt => { const q = at(g, s.pos[0] + 1.9, s.pos[2] - 1.2), gap = flat(q, d.pos); if (gap > 0.3) { const k = Math.min(1, dt * 2.2); d.pos = mix3(d.pos, q, k); d.yaw = 0; d.speed = gap * 2.2; } else d.speed = 0; });
       d.mode = 'fixed'; d.turn(null);
       return rally(g, s, all.filter(a => a !== d && a.visible), b, { to: 4.5 }).then(() => { tag(); d.mode = 'walk'; d.speed = 0; });
@@ -295,7 +295,7 @@ export default chapter('squatters', lines, 'shrek donkey mouse dwarf snowwhite w
     await film(g, async () => {
       // they take it for a promise
       const z = s.pos[2], x = s.pos[0];
-      throng(g, { mood: 'cheer', face: s, look: s, sight: null });
+      throng(g, { mood: 'cheer', face: s, look: s, sight: null, gather: null });
       each(all, (a, i) => { if (a !== d) { a.pose(i % 3 ? 'cheer' : 'clap'); a.emote('grin'); a.turn(s, true); } });
       each(all, (a, i) => { if (a !== d && Math.abs(a.pos[0] - x - 0.6) < 2.6 && a.pos[2] > z) a.place(at(g, x + (i % 2 ? 3.6 : -3.4), a.pos[2] - 2)); });
       pigs.forEach((p, i) => { p.place(at(g, x + 1.4 - i * 0.75, z + 3.6 + (i % 2) * 0.6)); p.turn(s, true); });
@@ -322,15 +322,15 @@ export default chapter('squatters', lines, 'shrek donkey mouse dwarf snowwhite w
     g.music('travel');
     const torch = lit('left', { angle: 75, elevation: 28 });
     const pair = { off: [0.9, 1.6, 4.6], look: [0.8, 1.55, 0.4], fov: 36, light: torch };
-    await setOff(g, s, d, [[0.6, 14], [0.2, 24], [0, 30], [2.4, 38], [3.6, 44]], ['speech.5', 'road'], { text: 'Set off for DuLoc',
+    await setOff(g, s, d, [[0.6, 14], [0.2, 24], [0, 30], [1.2, 35]], ['speech.5', 'road'], { text: 'Set off for DuLoc',
       shots: {
         'speech.5': pair,
         // low and wide, the cheering camp behind them
-        'road.1': { off: [2.6, 1.2, 6.5], look: [0.6, 1.5, -0.4], fov: 38, light: lit('left', { angle: 80, elevation: 25 }), kind: 'full' },
-        'road.2': { off: [1.2, 1.95, 3.0], look: [0.1, 1.95, 0.2], fov: 32, who: [s], light: lit('left', { angle: 70, elevation: 28 }) },
+        'road.1': { off: [2.2, 1.3, 6.2], look: [0.6, 1.5, -0.4], fov: 38, light: lit('left', { angle: 80, elevation: 25 }), kind: 'full' },
+        'road.2': { off: [1.2, 2.0, 3.3], look: [0, 2.05, 0.2], fov: 34, who: [s], light: lit('left', { angle: 70, elevation: 28 }) },
         'road.3': { off: [2.8, 1.4, 3.6], look: [1.6, 1.25, 1.0], fov: 32, who: [d], light: torch },
         'road.4': { off: [2.2, 1.7, 4.4], look: [0.8, 1.55, 0.4], fov: 36, light: torch },
-        'road.6': { off: [4.0, 1.8, 6.0], look: [0.8, 1.4, 0], fov: 38, light: torch, kind: 'full' },
+        'road.6': { off: [1.8, 1.6, 5.4], look: [0.8, 1.5, 0], fov: 40, light: torch, kind: 'full' },
       },
       on: { 'speech.5': () => d.play('hop'), 'road.1': () => { d.pose('prance'); g.ambience('swamp_night'); }, 'road.2': () => d.pose(null) } });
   }),

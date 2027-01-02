@@ -182,13 +182,13 @@ for (let i = 0; i < 4000 && refugees.length < 200; i++) {
 }
 const walks = [[[-1, 11], [0.6, 18], [0, 30]], [[1.2, 26], [-0.5, 16], [0.8, 10]], [[-13, 7.6], [-8.6, 8.2], [-7.5, 9]], [[8, 14.5], [1.5, 17], [-2, 17.5]]];
 // Trodden bare where the camp stands.
-const campGround = { ellipse: [0, 6, 13, 13] }, campLane = { path: [[0, 10], [0, 30]], width: 14 };
+const campGround = { ellipse: [0, 6, 13, 13] }, campLane = { path: [[0, 10], [0, 30], [2.5, 40]], width: 14 };
 const campNature = { ...nature, fx: false, ground: { ...nature.ground, wet: 0.25 },
-  clearings: [...nature.clearings, glade(0, 8, 16, 0), glade(-14, 16, 10, 0.1), lane([[0, 10], [0, 32]], 16, 0)],
+  clearings: [...nature.clearings, glade(0, 8, 16, 0), glade(-14, 16, 10, 0.1), lane([[0, 10], [0, 30], [3, 42]], 16, 0)],
   avoid: [...nature.avoid, { ...campGround, bare: true }, { ...campLane, bare: true }, ...L.tents.map(([x, z]) => ({ disc: [x, z, 3], bare: true }))],
   plants: nature.plants.filter(p => p.kind !== 'stump').map(p => (p.points || p.kind === 'reeds' || p.kind === 'cattail' || p.kind === 'lilypads' ? p : { ...p, avoid: [...(p.avoid || []), campGround, campLane, ...L.tents.map(([x, z]) => [x, z, 3.5])] })),
   paint: [...nature.paint, { layer: 'path', ellipse: [0, 5, 12, 11], edge: 3, rough: 1, k: 1 }, { layer: 'path', disc: [CAMP.cauldron[0], CAMP.cauldron[1], 3.5], edge: 2, rough: 1, k: 1 }, { layer: 'path', ellipse: [0, 18, 9, 9], edge: 3, rough: 1, k: 0.9 }, { mat: 'mud', ellipse: [1, 6, 5, 4], edge: 3, rough: 1, k: 0.35 }],
-  items: [...nature.items.filter(i => !['stump_axe', 'firewood', 'basket', 'driftwood'].includes(i.id)), ...dress([['straw_pile', -8.6, 1.6, 0.4], ['sacks', 7.6, 14.0, 1], ['firewood', 9.6, -1.0, 1.2], ['rope_coil', 2.4, 14.5, 0], ['barrels', -8.6, 19.5, 0.5], ['crates', 3.4, 24.8, 2], ['basket', -2.6, 15.2, 0], ['cookpot', -9.4, 17.4, 1], ['veg_crate', -8.4, 15.6, 0.3], ['dishes', 7.4, 15.6, 0]])] };
+  items: [...nature.items.filter(i => !['stump_axe', 'firewood', 'basket', 'driftwood'].includes(i.id)), ...dress([['straw_pile', -8.6, 1.6, 0.4], ['sacks', 7.6, 14.0, 1], ['firewood', 9.6, -1.0, 1.2], ['barrels', -8.6, 19.5, 0.5], ['crates', 4.6, 24.0, 2], ['basket', -3.4, 15.6, 0], ['cookpot', -9.4, 17.4, 1], ['veg_crate', -8.4, 15.6, 0.3], ['dishes', 7.4, 15.6, 0]])] };
 const night = { light: 'swamp_night', amb: 'swamp_night', emitters: [{ fx: 'fireflies', pos: [0, 1.5, 5], size: [40, 3, 40] }, { fx: 'fireflies', pos: [px, 0.5, pz], size: [20, 2, 20] }, { fx: 'mist', pos: [px, -0.3, pz], size: [30, 2, 30] }] };
 
 export default set('swamp-home', {

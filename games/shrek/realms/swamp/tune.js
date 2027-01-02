@@ -19,7 +19,7 @@ export const SWAMP = {
   stompBeats: 8, ratMps: 1.6, rats: 12, ratM: 0.46,
   scanOpenSec: 2.2, scanRadPerSec: 1.6, scanDwellSec: 0.55, scanAssistSec: 10, scanReachRad: 0.22,
   rallyMps: 0.9, rallyCoolSec: 1.1, rallyAssistSec: 4,
-  roadGlow: 8, roadMinMps: 1.2, roadMaxMps: 1.9, roadWaitSec: 2.5,
+  roadGlow: 8, roadMinMps: 1.0, roadMaxMps: 1.8, roadWaitSec: 2.5,
   spareBeyondM: 4.5,
   on: { spray: true, assist: true },
 };

@@ -387,7 +387,7 @@ def hallway(s):
     s.light(0, 1.6, back + .9, '#ffb070', 8, 5, flicker=.5, halo=0)
 
 
-TORCHES = ((-3.6, -3.4), (3.4, -3.6), (-2.4, 12.4), (2.6, 10.6), (-2.8, 17.2), (3.0, 18.0), (-9.2, 3.0), (9.4, 9.0))
+TORCHES = ((-3.6, -3.4), (3.4, -3.6), (-2.4, 12.4), (2.6, 10.6), (-3.4, 16.8), (3.6, 17.6), (-9.2, 3.0), (9.4, 9.0))
 
 
 def camp(s, G, L):
@@ -430,13 +430,13 @@ def camp(s, G, L):
     # torches staking out the muster ground and the lane
     for (x, z) in TORCHES:
         with s.at(x, on(x, z), z): torchpost(s)
-    for (x, z) in ((-3.0, 25), (3.2, 26.5)):
+    for (x, z) in ((-4.0, 24.6), (4.2, 25.6)):
         with s.at(x, on(x, z), z, PI if x > 0 else 0): lanternpost(s)
         s.light(x * .85, 2.2, z, '#ffb060', 10, 10, min=2)
     washing(s, (-13.8, 2.6, -1.5), (-14.4, 2.6, 2.5)); washing(s, (-8.6, 3.0, 12.6), (-9.6, 3.0, 15.0))
     washing(s, (7.6, 3.0, 11.0), (8.6, 3.0, 13.6))
     # bedrolls and bundles left about the edges
-    for (x, z, yaw) in ((-8.4, -5.4, 1.2), (-3.6, 16.6, 2.0), (3.8, 17.0, -.6), (-9.6, 5.8, .3)):
+    for (x, z, yaw) in ((-8.4, -5.4, 1.2), (-4.6, 17.2, 2.0), (4.8, 17.2, -.6), (-9.6, 5.8, .3)):
         with s.at(x, on(x, z), z, yaw): bedroll(s, 0, 0)
         with s.at(x + .9, on(x + .9, z), z + .3): bundle(s, .28)
     # stakes and reeds along the road out

@@ -42,16 +42,51 @@ function motes(n, color, size, o = {}) {
     } };
 }
 
+// A flame that travels with whatever carries it: a camera-facing tongue of fire with a soft glow and a few sparks.
+function carriedFlame(k) {
+  const g = new THREE.Group(), U = { uT: { value: 0 }, uLean: { value: 0 }, uS: { value: new THREE.Vector2(0.5 * k, 0.75 * k) } };
+  const geo = new THREE.PlaneGeometry(1, 1).translate(0, 0.5, 0);
+  const flame = new THREE.Mesh(geo, new THREE.ShaderMaterial({ uniforms: U, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+    vertexShader: `uniform vec2 uS; varying vec2 vU; void main(){ vU = uv; vec4 c = modelViewMatrix * vec4(0., 0., 0., 1.);
+      vec3 up = normalize((viewMatrix * vec4(0., 1., 0., 0.)).xyz); vec3 rt = normalize(cross(up, vec3(0., 0., 1.)));
+      c.xyz += rt * position.x * uS.x * 2. + up * (position.y - .2) * uS.y * 1.4; gl_Position = projectionMatrix * c; }`,
+    fragmentShader: `uniform float uT, uLean; varying vec2 vU;
+      float h(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5); }
+      float n(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(h(i), h(i + vec2(1, 0)), f.x), mix(h(i + vec2(0, 1)), h(i + vec2(1, 1)), f.x), f.y); }
+      void main(){ float y = (vU.y - .2) / .72, x = (vU.x - .5) * 4. - uLean * max(y, 0.) * 1.2;
+        float w = n(vec2(x * 2.2, y * 3. - uT * 4.5)) * .65 + n(vec2(x * 5., y * 7. - uT * 7.)) * .35;
+        x += (w - .5) * 1.3 * (.3 + y);
+        float body = (1. - abs(x) / (.62 * sin(clamp(y * 1.25 + .18, 0., 1.) * 3.1416) + .02)) - y * .9 + (w - .5) * 1.1 * y;
+        body *= smoothstep(-.12, .08, y);
+        float f = clamp(body, 0., 1.);
+        vec3 c = mix(vec3(1., .22, .03), vec3(1., .62, .18), smoothstep(.1, .6, f)); c = mix(c, vec3(1., .85, .5), smoothstep(.7, 1., f));
+        vec2 q = (vU - vec2(.5, .38)) * vec2(1., 1.05); float halo = max(0., 1. - length(q) * 2.6);
+        gl_FragColor = vec4(c * smoothstep(0., .5, f) * (1.1 + f * 1.5) + vec3(1., .45, .12) * halo * halo * .35, 1.); }` }));
+  flame.frustumCulled = false; flame.userData.noGi = true; g.add(flame);
+  const sparks = motes(14, '#ff9a40', 0.035, { gain: 3 }); g.add(sparks.obj);
+  const r = random(5), last = V3(), vel = V3(), rt = V3(); let acc = 0, init = false;
+  flame.onBeforeRender = (rr, sc, cam) => { rt.setFromMatrixColumn(cam.matrixWorld, 0); U.uLean.value = THREE.MathUtils.clamp(-vel.dot(rt) * 0.35, -0.8, 0.8); };
+  return { obj: g, step(dt, p) {
+    if (init && dt > 0) { a4.subVectors(p, last).divideScalar(dt); if (a4.length() < 12) vel.lerp(a4, Math.min(1, dt * 6)); }
+    last.copy(p); init = true; flame.position.copy(p); U.uT.value += dt;
+    for (acc += dt * 9; acc >= 1; acc--) sparks.add(p.x + (r() - 0.5) * 0.1, p.y + 0.2 * k, p.z + (r() - 0.5) * 0.1, (r() - 0.5) * 0.6, 0.8 + r() * 0.8, (r() - 0.5) * 0.6, 0.5 + r() * 0.6);
+    sparks.step(dt);
+  } };
+}
+
 export const make = {
   // A modelled tool held in a hand and aimed at what it works on.
   // data: { model, hand: anchor, tip: anchor, dir, len, face: [x,y,z] | anchor, pin: 'tip' | 'hand', stretch, flame }
-  // With `flame` (a scale) fire burns at the tip while state > 0.
+  // With `flame` (a scale) fire burns at the tip while state > 0. `carried` keeps that flame on a moving tip. `k` scales the model.
   async sv_tool(V, p) {
     const g = new THREE.Group(), m = await V.model(p.data.model, { size: p.size, data: {} }); g.add(m);
+    if (p.data.k) m.scale.multiplyScalar(p.data.k);
+    const own = p.data.carried && p.data.flame ? carriedFlame(p.data.flame) : null, root = own ? new THREE.Group() : g;
+    if (own) { root.add(g, own.obj); root.userData.fixed = true; root.userData.noGi = true; }
     g.userData.fixed = true; let fire = null;
-    const out = () => { fire?.stop(); fire = null; };
+    const out = () => { fire?.stop(); fire = null; if (own) own.obj.visible = false; };
     g.addEventListener('removed', out);
-    g.userData.update = (dt, pr) => {
+    root.userData.update = (dt, pr) => {
       const d = pr.data, H = anchor(V, d.hand, a1), T = anchor(V, d.tip, a2);
       m.visible = !!(H && T); if (!m.visible) { out(); return; }
       const y = d.dir ? a3.fromArray(d.dir) : a3.subVectors(T, H), L = y.length() || 1e-3; y.divideScalar(L);
@@ -63,12 +98,13 @@ export const make = {
       g.quaternion.setFromRotationMatrix(m4.makeBasis(x, y, z));
       if (d.pin === 'tip') g.position.copy(T).addScaledVector(y, -len); else g.position.copy(H);
       if (d.stretch) m.scale.set(1, THREE.MathUtils.clamp(L / len, 0.7, 1.4), 1);
-      if (d.flame) {
+      if (own) { own.obj.visible = pr.state > 0; if (own.obj.visible) own.step(dt, a1.copy(g.position).addScaledVector(y, len)); }
+      else if (d.flame) {
         if (pr.state > 0 && !pr.gone) { const pos = a1.copy(g.position).addScaledVector(y, len).toArray(); if (fire) fire.set({ pos }); else fire = V.fx.emit('torch', { pos, scale: d.flame, light: false }); }
         else out();
       }
     };
-    return g;
+    return root;
   },
 
   // A painted picture revealed dab by dab. data: { tex, pts: [[u, v]], r }. state = dabs done.
@@ -171,6 +207,7 @@ export const make = {
     g.userData.update = (dt, pr) => {
       const H = pr.data.held, a = H && V.g.actor(H.on);
       g.userData.fixed = !!a; if (!a) return;
+      g.scale.setScalar(pr.scale || 1);
       t += dt; const yw = a.yaw + (H.turn || 0), c = Math.cos(yw), s = Math.sin(yw), k = (H.tilt ?? 0.7) + Math.sin(t * 1.7) * 0.015, o = H.out ? -1 : 1;
       X.set(-c * o, 0, s * o); Z.set(-s * o, k, -c * o).normalize(); Y.crossVectors(Z, X);
       g.quaternion.setFromRotationMatrix(m4.makeBasis(X, Y, Z));
@@ -265,7 +302,7 @@ export const make = {
   // data: { n, dir, spread: [r, h], floor }
   sv_chaff(V, p) {
     const d = p.data, lvl = V.R.q?.level ?? 2, N = Math.round((d.n || 260) * (lvl < 1 ? 0.25 : lvl < 3 ? 0.6 : 1)), r = random(17);
-    const geo = new THREE.BoxGeometry(0.012, 0.006, 1);
+    const geo = new THREE.BoxGeometry(0.018, 0.008, 1);
     const mat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.6 });
     const m = new THREE.InstancedMesh(geo, mat, N); m.frustumCulled = false; m.userData.noGi = true; m.castShadow = false; m.receiveShadow = true;
     const cols = ['#b89a58', '#a08448', '#c4a868', '#8a7038'].map(c => new THREE.Color(c));

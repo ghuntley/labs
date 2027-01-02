@@ -3,7 +3,7 @@ import { CAMP } from './sets/home.js';
 import { SWAMP, clearAway, lens, on, shift, tall, tmp, tool } from './common.js';
 import { toSegment, turn } from '../../engine/math.js';
 import { TUNE } from '../../engine/tune.js';
-import { alongPath, angle, award, banter, beat, clamp, draw, each, flat, follow, follow3, frameOn, gag, grip, ground, heading, idle, lamp, makeWay, mix, mix3, offset, onBeat, pathLength, press, spline, staged, talk, tick, toy } from './kit/index.js';
+import { alongPath, angle, award, banter, beat, clamp, draw, each, flat, follow, follow3, frameOn, gag, grip, ground, heading, lamp, makeWay, mix, mix3, offset, onBeat, pathLength, press, spline, staged, tick, toy } from './kit/index.js';
 
 export const PI = Math.PI;
 export const [MX, MZ] = CAMP.muster;
@@ -175,10 +175,10 @@ async function huff(g, s, T) {
     blow(0.5, 6); g.after(0.15, () => blow(0.3, 4));
     g.fx('dust', { pos: S(0, 0.1, -0.4), surface: 'dirt', color: '#6a5a40', scale: 1.3 });
     // the walls fold away downwind
-    g.tween(0.35, u => { wall.rot = [-1.3 * u, S.yaw, 0]; wall.pos = S(0, -0.2 * u, -1.2 * u); wall.scale = 1 - 0.5 * u; }, 'in').then(() => clearAway(g, wall));
+    g.tween(0.3, u => { wall.rot = [-0.7 * u, S.yaw, 0.5 * u]; wall.pos = S(-0.8 * u, -0.6 * u, -0.8 * u); wall.scale = 1 - 0.6 * u; }, 'in').then(() => clearAway(g, wall));
     tmp(g, 'hp_strawheap', S(0, 0, -0.3), [2.4, 0.4, 2.2], { yaw: S.yaw });
-    roof.pos = home; roof.to({ rot: [-2.6, S.yaw + 1, 0.8] }, 1.1); g.arc(roof, S(-0.8, 0.9, -3.2), 1.1, { height: 2.2 });
-    for (let k = 0; k < 8; k++) { const p = tmp(g, 'hp_sheaf', S(Math.sin(k * 2.4) * 0.8, 0.3 + (k % 3) * 0.3, Math.cos(k * 2.4) * 0.8), [0.3, 0.8, 0.3]); p.to({ rot: [-1.57, k * 1.7, 0] }, 0.9); g.arc(p, S.g(((k % 4) - 1.5) * 1.1, -1.5 - (k >> 2) * 1.1 - (k % 3) * 0.3), 0.6 + k * 0.06, { height: 0.8 + (k % 3) * 0.5 }); }
+    roof.pos = home; roof.to({ rot: [-2.6, S.yaw + 1, 0.8] }, 1.1); g.arc(roof, S(-2.2, 0.9, -2.8), 1.1, { height: 1.6 });
+    for (let k = 0; k < 8; k++) { const p = tmp(g, 'hp_sheaf', S(Math.sin(k * 2.4) * 0.8, 0.3 + (k % 3) * 0.3, Math.cos(k * 2.4) * 0.8), [0.3, 0.8, 0.3]); p.to({ rot: [-1.57, k * 1.7, 0] }, 0.9); g.arc(p, S.g(((k % 4) - 2.2) * 0.9, -1.4 - (k >> 2) * 1.0 - (k % 3) * 0.3), 0.6 + k * 0.06, { height: 0.6 + (k % 3) * 0.4 }); }
     pig.pose(null); pig.emote('shock'); g.sound('squeak', { at: pig });
     pig.play('launched', { dur: 0.8 });
     await g.arc(pig, S.g(-2.2, -0.8), sec(g, 0.7), { height: 0.6, turn: false, walk: true });
@@ -192,7 +192,7 @@ async function huff(g, s, T) {
 // Haul a stubborn miner out of his hole by the shoulders.
 async function pluck(g, s, T) {
   const { D, miner, mate } = T;
-  await visit(g, s, D, [0.05, 1.1], () => D.cam([-3.3, 1.5, 0.5], [0, 1.05, 0.6], 38, { subject: [s, miner], wide: 3.0, light: lit('right', { angle: 55, elevation: 25 }) }), async () => {
+  await visit(g, s, D, [0.05, 1.1], () => D.cam([-3.4, 1.6, 0.5], [0, 1.15, 0.6], 40, { subject: [s, miner], wide: 3.0, light: lit('right', { angle: 55, elevation: 25 }) }), async () => {
     mate.place(D.g(1.6, 0.5)); mate.turn(s, true); mate.pose('nervous'); mate.look(s);
     const low = D(0, -0.15, 0.15);
     miner.pos = [...low]; miner.hold(null); miner.pose('struggle'); miner.turn(D.yaw + 0.6, true); miner.data.still = true;
@@ -217,7 +217,7 @@ async function pluck(g, s, T) {
     // up he comes, kicking
     g.fx('mud_splash', { pos: D(0, 0.2, 0), scale: 0.5 }); g.sound('pop'); g.shake(0.2);
     miner.pose('dangle'); miner.emote('fear'); s.emote('brow'); s.touch('handR', null);
-    const hold = [-0.5, 0.75, 1.0], from = [...miner.pos], up = s.at(...hold), y0 = miner.yaw, dy = angle(s.yaw + PI / 2 - y0);
+    const hold = [-0.5, 0.65, 1.0], from = [...miner.pos], up = s.at(...hold), y0 = miner.yaw, dy = angle(s.yaw + PI / 2 - y0);
     miner.turn(null);
     await g.tween(sec(g, 0.45), u => { miner.pos = mix3(from, up, u); miner.yaw = y0 + dy * u; }, 'out');
     miner.attach(s, { at: hold, yaw: PI / 2, pose: 'dangle' });
@@ -284,7 +284,7 @@ async function lid(g, s, T) {
     // and the witch takes to the air
     witch.pose(null); witch.emote('laugh');
     const B = broom(g, witch); g.sound('magic_swirl'); g.sound('whoosh_big', { vol: 0.6 });
-    B.fly([C(-1.4, 1.0, 0.3), C(-2.4, 2.4, -1.2), C(-5, 5, -6), C(-10, 10, -16)], 2.6, { ease: 'in' }).then(() => { B.off(); witch.remove(); });
+    B.fly([C(-1.3, 0.8, 0.0), C(-1.8, 1.8, -1.8), C(-3.5, 4, -6), C(-8, 9, -16)], 2.6, { ease: 'in' }).then(() => { B.off(); witch.remove(); });
     g.tween(3, u => s.fx('soot', 0.4 * (1 - u)));
     await beat(g, 0.6);
     s.play('cough', { dur: 0.9 }); await beat(g, 0.7);
@@ -314,7 +314,7 @@ async function stamp(g, s, T) {
       onUpdate: st => { if (tick(st, 'n', 1.2)) { g.fx('notes', { pos: piper.at(0, 1.6, 0.4), scale: 0.5 }); g.sound('chime', { vol: 0.25, rate: 1 + (Math.floor(st.t) % 4) * 0.12 }); } } });
     left().forEach(flee); T.circling();
     // close in and take the pipe
-    M.cam([3.0, 1.95, -0.3], [0, 1.7, 0.65], 36, { subject: [s, piper], wide: 2.6, light: lit('left', { angle: 55 }) });
+    M.cam([3.1, 2.0, 0.1], [0, 1.7, 0.7], 36, { subject: [s, piper], wide: 2.6, light: lit('left', { angle: 55 }) });
     s.place(M.g(0.1, 1.15)); s.turn(piper, true);
     piper.data.still = true;
     await press(g, 'Confiscate the pipe', { window: 4 });
@@ -322,12 +322,12 @@ async function stamp(g, s, T) {
     await beat(g, 0.35);
     piper.hold(null); piper.pose(null); delete piper.data.still; s.touch('handR', null);
     g.sound('wood_crack', { vol: 0.5, rate: 1.6 }); piper.emote('shock'); piper.play('gasp');
-    const flute = tool(g, 'hp_flute', on(s, 'handR', [0, -0.15, 0]), on(s, 'handR', [0, 1, 0]), { len: 0.45 }); flute.scale = 1.6;
+    const flute = tool(g, 'hp_flute', on(s, 'handR', [0, -0.2, 0.05]), on(s, 'handR', [0, 1, 0.1]), { len: 0.7, k: 1.6 });
     s.reach = { handR: s.at(0.3, 1.7, 0.7) }; s.emote('smug');
     await beat(g, 0.4);
     // one dreadful note
-    s.reach = { handR: s.at(0.06, 1.62, 0.72), handL: s.at(-0.06, 1.72, 0.58) };
-    Object.assign(flute.data, { hand: on(s, 'head', [0, 0.07, 0.27]), tip: on(s, 'head', [0, -0.45, 1.1]) });
+    s.reach = { handR: s.at(0.08, 1.7, 0.74), handL: s.at(-0.08, 1.73, 0.62) };
+    Object.assign(flute.data, { hand: on(s, 'head', [0, 0.08, 0.28]), tip: on(s, 'head', [0, -0.12, 1.3]) });
     s.emote('pucker');
     g.sound('trumpet', { rate: 1.7, vol: 0.6 }); g.sound('squeak', { rate: 0.6 }); g.fx('notes', { pos: s.at(0, 1.8, 0.9), scale: 0.8 });
     piper.play('cover_ears', { dur: 1.1 }); piper.emote('pain');
@@ -549,10 +549,10 @@ export async function rally(g, s, list, talk, o = {}) {
   throng(g, { part: 1.7, face: s, look: s, mood: 'idle', sight: 0.7 });
   const MOVES = ['point', 'hands_out', 'fist_pump', 'dismiss', 'point', 'present'];
   const shots = [
-    // close, the house behind
-    { off: [1.5, 1.95, 3.0], look: [-0.25, 1.85, 0], fov: 32, light: lit('left') },
     // back through the crowd
     { off: [1.0, 1.8, 7.0], look: [0.4, 1.8, 0], fov: 30, light: lit('right', { ev: 0.5 }), sight: 0.4 },
+    // close, the house behind
+    { off: [1.5, 1.95, 3.0], look: [-0.25, 1.85, 0], fov: 32, light: lit('left') },
     // low on the other side
     { off: [-1.7, 1.5, 2.8], look: [0.3, 1.8, 0], fov: 32, light: lit('right') },
     // over his shoulder into the crowd
@@ -568,8 +568,8 @@ export async function rally(g, s, list, talk, o = {}) {
       const f = tall(g) ? 1.4 : 1;
       c.look = [base[0] + S.look[0], base[1] + S.look[1], base[2] + S.look[2]];
       c.pos = [base[0] + S.off[0] * f, base[1] + S.off[1], base[2] + S.off[2] * f]; c.fov = S.fov; c.roll = 0;
-    }, { subject: s, light: S.light, blur: 0.4, kind: i % shots.length === 1 || i % shots.length === 3 ? 'full' : 'medium' });
-    makeWay(g, list, { keep: [s], width: 0.8, face: s });
+    }, { subject: s, light: S.light, blur: 0.4, kind: i % shots.length === 0 || i % shots.length === 3 ? 'full' : 'medium' });
+    makeWay(g, list, { keep: [s], width: S.sight ? 1.3 : 0.8, face: s });
   };
   const point = () => {
     const side = n % 2 ? 1 : -1, aim = s.at(side * 2.5, 1.2, 3);
@@ -607,7 +607,7 @@ export async function rally(g, s, list, talk, o = {}) {
 // ------------------------------------------------------------------ the road out
 // Carry a torch high. Returns a function that puts it away.
 export function bearTorch(g, s) {
-  const t = tool(g, 'hp_torch', on(s, 'handL'), on(s, 'handL', [-0.12, 1, 0.12]), { len: 0.7, flame: SWAMP.torchScale * 1.3 }); t.scale = 1.4; t.state = 1;
+  const t = tool(g, 'hp_torch', on(s, 'handL'), on(s, 'handL', [-0.12, 1, 0.12]), { len: 0.68, k: 1.4, flame: SWAMP.torchScale * 1.3, carried: true }); t.state = 1;
   const glow = lamp(g, { actor: s, off: [-0.9, 2.7, 0.8], color: '#ffbc78', intensity: SWAMP.roadGlow, range: 11, flicker: 0.7, halo: 0.1, priority: 6 });
   let ph = 0;
   const stop = g.every(dt => { ph += dt * 5 * Math.min(1, s.speed); s.reach = { handL: s.at(-0.68, 1.9 + Math.sin(ph) * 0.03, 0.42) }; });
@@ -627,7 +627,7 @@ export async function setOff(g, s, d, path, spec, o = {}) {
       base = rdt ? follow3(base, s.pos, 5, rdt) : [...s.pos];
       const f = tall(g) ? 1.45 : 1, look = offset(base, yaw, ...S.look);
       const pos = S.at ? (tall(g) ? mix3(look, S.at, 1.2) : [...S.at]) : offset(base, yaw, S.off[0] * f, S.off[1], S.off[2] * f);
-      const gy = g.world.base(pos[0], pos[2]) ?? 0; if (pos[1] < gy + 0.6) pos[1] = gy + 0.6;
+      const gy = g.world.base(pos[0], pos[2]) ?? 0; pos[1] = Math.max(pos[1], gy + Math.min(1.4, S.off?.[1] ?? 1.2));
       c.pos = pos; c.look = look; c.fov = S.fov || 34; c.roll = 0;
     }, { subject: S.who || [s, d], light: S.light || lit('right', { angle: 70, elevation: 25 }), blur: 0.25, kind: S.kind || 'medium' });
   };
