@@ -163,7 +163,7 @@ export async function ask(g, title, opts, o = {}) {
     if (who.ride) { if (who.ride.host.vehicle) rider(g, who, 'pair'); }
     else frame(g, who, o.kind || (b && b !== who && flat(b.pos, who.pos) < 3.5 ? 'two' : 'medium'), { with: b && b !== who ? b : null, lift: K.menuLift, side: o.side });
   }
-  const i = await g.choose(list.map((c, i) => ({ line: c.line || undefined, text: c.text, need: c.need, tag: c.tag, value: i })), { cover: o.cam !== false, title, limit: o.limit ? o.limit * (g.easy ? K.easyScale : 1) : 0, auto: best, timeout: best });
+  const i = await g.choose(list.map((c, i) => ({ line: c.line || undefined, text: c.text, need: c.need, tag: c.tag, value: i })), { cover: o.cover ?? o.cam !== false, title, limit: o.limit ? o.limit * (g.easy ? K.easyScale : 1) : 0, auto: best, timeout: best });
   const c = list[i];
   if (o.key) g.memo[o.key] = c.value;
   if (c.good) { g.points(K.choicePts, 'choice'); g.sound('good'); }

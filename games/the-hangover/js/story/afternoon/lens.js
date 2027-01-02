@@ -947,8 +947,9 @@ export function direct(g) {
           const b = (l.to && g.actors.get(l.to)) || w || (D.last !== a && present(D.last) && g.clock - D.lastT < 10 ? D.last : null) || (a !== g.me ? g.me : partner(g, a));
           engage(g, a, present(b) ? b : null, !!(l.to || w), {});
           const hot = weight(l) >= 2, k = (D.by && D.by[id]) || l.cam || (BROAD.test(l.gesture || '') ? 'medium' : (hot ? ['close', 'over'] : ['over', 'close', 'medium', 'close'])[T.n++ % (hot ? 2 : 4)]);
-          const x = k && typeof k === 'object' ? k : {};
-          auto(g, () => frame(g, a, x.kind || k, { with: present(b) ? b : null, sec: g.length(l) + 0.5, lift: D.talking && !chose ? K.playLift : 0, ...x }));
+          const set = typeof k === 'function' ? k(g, a, b) : null, x = k && typeof k === 'object' ? k : {};
+          if (set) auto(g, () => { const [from, at, fov, y] = set; g.cam.shot({ ...y, from, at, fov, light: y.light ?? D.light, sec: g.length(l) + 0.5, ease: 'linear', to: K.on.pushIn ? { from: mixV(from, at, 0.05) } : undefined }); D.subject = y.subject; D.kind = 'set'; });
+          else auto(g, () => frame(g, a, x.kind || k, { with: present(b) ? b : null, sec: g.length(l) + 0.5, lift: D.talking && !chose ? K.playLift : 0, ...x }));
           D.last = a; D.other = b; D.lastT = g.clock;
           if (b) g.after(g.length(l) + 0.5, () => { if (a.gaze === b) a.watch(null); if (b.gaze === a) b.watch(null); });
         }
@@ -1027,7 +1028,7 @@ export const directed = load => async () => {
 };
 
 // A directed long-lens shot of one or more people, for `by` tables and k.cam.
-// yaw: heading from the subject toward the camera. o: { h (metres of height in frame), fov, sx, sy, rise, with, ... }
+// yaw: heading from the subject toward the camera. o: { h (metres of height in frame), fov, sx, sy, rise, also, pad, max, rel, x: extra shot fields }
 export function setup(g, who, yaw, o = {}) {
   const list = [who, ...(o.also || [])].map(x => body(g, x)).filter(Boolean), eyes = list.map(eyeOf);
   const e = [0, 1, 2].map(i => eyes.reduce((s, p) => s + p[i], 0) / eyes.length);
@@ -1036,7 +1037,7 @@ export function setup(g, who, yaw, o = {}) {
   let fov = o.fov ?? 16; const r = [Math.cos(yaw), 0, -Math.sin(yaw)], across = eyes.map(p => (p[0] - e[0]) * r[0] + (p[2] - e[2]) * r[2]);
   const lo = Math.min(...across), hi = Math.max(...across), span = hi - lo;
   e[0] += r[0] * (lo + hi) / 2; e[2] += r[2] * (lo + hi) / 2;
-  const H = Math.max(o.h ?? 1.1, (span + 1.1) / Math.max(aspectOf(g), 1.3));
+  const H = Math.max(o.h ?? 1.1, (span + (o.pad ?? 1.1)) / Math.max(aspectOf(g), 1.3));
   let D = H / (2 * Math.tan(fov * RAD / 2));
   // `max` keeps the lens short of whatever stands behind it, widening to hold the same frame.
   if (o.max && D > o.max) { D = o.max; fov = 2 * Math.atan(H / (2 * D)) / RAD; }
@@ -1047,5 +1048,7 @@ export function setup(g, who, yaw, o = {}) {
 export function hold(g, who, yaw, o = {}) {
   const [from, at, fov, x] = setup(g, who, yaw, o);
   const push = K.on.pushIn ? o.push ?? 0.04 : 0;
-  return g.cam.shot({ from, at, fov, ...x, light: x.light ?? g.director?.light, sec: o.sec ?? 5, ease: 'linear', to: push ? { from: mixV(from, at, push) } : undefined });
+  const p = g.cam.shot({ from, at, fov, ...x, light: x.light ?? g.director?.light, sec: o.sec ?? 5, ease: 'linear', to: push ? { from: mixV(from, at, push) } : undefined });
+  if (g.director) { g.director.subject = x.subject; g.director.kind = 'set'; }
+  return p;
 }

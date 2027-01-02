@@ -661,3 +661,49 @@ def crown(o, centre, radii=(1, 1, 1), k=.85, lift=.25, dark=.55, only=None):
 
 def foliage(name, path, px=1024, sway=.6, **extra):
     return picture(name, path, px, alpha=True, rough=.8, **{'leaf': sway or 1, 'kind': 'foliage', **extra})
+
+
+def colours(o):
+    me = o.data; n = len(me.vertices)
+    if not me.color_attributes: return np.ones((n, 3), np.float32)
+    a = np.empty(n * 4, np.float32); me.color_attributes[0].data.foreach_get('color', a); return a.reshape(-1, 4)[:, :3].copy()
+
+
+def shaded(o, **kw):
+    """Like done(), keeping the shading painted by Model.skin()."""
+    c = colours(o); occlude([o], **kw); paint(o, colours(o) * c); return keep(o)
+
+
+def leafcard(m, mat, uv, c, nrm, w, h=None, spin=0.0, shade=1.0, cup=0.0, flip=False, n=1):
+    """A card centred on c facing nrm, with its own shade. cup bends its edges back."""
+    h = h or w; c = Vector(c); nrm = Vector(nrm).normalized()
+    up = Vector((0, 1, 0)) - nrm * nrm.y
+    if up.length < .1: up = nrm.orthogonal()
+    up.normalize(); side = up.cross(nrm)
+    cs, sn = math.cos(spin), math.sin(spin); side, up = side * cs + up * sn, up * cs - side * sn
+    u0, v0, u1, v1 = uv
+    if flip: u0, u1 = u1, u0
+    f = lambda u, v: c + side * ((u - .5) * w) + up * ((v - .5) * h) - nrm * (cup * w * ((u - .5) ** 2 + (v - .5) ** 2) * 2)
+    m.skin(mat, n, n, f, shade if callable(shade) else (lambda u, v: shade), (u0, v0, u1, v1))
+
+
+def mass(o, blobs, k=.85, lift=.2, only=None):
+    """Point foliage normals out of the nearest of several ellipsoids [(centre, radii)]."""
+    me = o.data; n = len(me.vertices); mask = np.ones(n, bool)
+    if only is not None:
+        mask[:] = False; ids = [i for i, s in enumerate(o.material_slots) if s.material in only]
+        for p in me.polygons:
+            if p.material_index in ids: mask[list(p.vertices)] = True
+    C = np.array([b[0] for b in blobs], np.float32); R = np.array([b[1] if hasattr(b[1], '__len__') else (b[1],) * 3 for b in blobs], np.float32)
+    def nf(co, no):
+        d = (co[:, None] - C[None]) / R[None]; L = np.linalg.norm(d, axis=2); i = L.argmin(1)
+        v = d[np.arange(n), i]; v /= np.maximum(np.linalg.norm(v, axis=1, keepdims=True), 1e-4)
+        g = (co - C.mean(0)) / (R.max(0) + (C.max(0) - C.min(0)) * .5); g /= np.maximum(np.linalg.norm(g, axis=1, keepdims=True), 1e-4)
+        v = v * .6 + g * .6; v[:, 1] += lift
+        return np.where(mask[:, None], no * (1 - k) + v * k, no)
+    return normals(o, nf)
+
+
+def outside(tag, **extra):
+    """A stand-in for a material the view supplies at runtime (Kit.model swap by tag)."""
+    return hgb.surface('skin', tag, **extra)

@@ -253,10 +253,17 @@ class Model:
             for l in f.loops:
                 p = l.vert.co
                 l[uv].uv = (p.x, -p.z) if ax == 1 else ((p.x if n.z > 0 else -p.x), p.y) if ax == 2 else ((-p.z if n.x > 0 else p.z), p.y)
+        shades = None
+        if getattr(self, 'shades', None):
+            bm.verts.index_update(); shades = [(1, 1, 1)] * len(bm.verts)
+            for v, s in self.shades: shades[v.index] = s
         bmesh.ops.transform(bm, matrix=Matrix.Rotation(PI / 2, 4, 'X'), verts=bm.verts)
         me = bpy.data.meshes.new(self.name); bm.to_mesh(me); bm.free()
         for m in self.mats: me.materials.append(m)
         o = bpy.data.objects.new(self.name, me); bpy.context.scene.collection.objects.link(o)
+        if shades:
+            at = me.color_attributes.new('Col', 'FLOAT_COLOR', 'POINT')
+            at.data.foreach_set('color', [c for s in shades for c in (*s, 1.0)]); me.color_attributes.active_color = at; me.color_attributes.render_color_index = 0; o['vc'] = 1
         print(f'{self.name}: {sum(len(p.vertices) - 2 for p in me.polygons)} tris')
         return o
 
@@ -288,3 +295,51 @@ def bez(p0, p1, p2, p3=None, n=10):
 
 def export(path):
     hgb.export(path, export_texcoords=True, export_normals=True)
+
+
+def _limb(self, mat, pts, radii, seg=8, caps=False, wobble=0.0, seed=0):
+    """A tube whose UVs run around and along it in metres, for trunks, branches and poles."""
+    pts = [Vector(p) for p in pts]; n = len(pts)
+    d0 = (pts[1] - pts[0]).normalized(); up = Vector((0, 1, 0)) if abs(d0.y) < .9 else Vector((1, 0, 0))
+    nrm = d0.cross(up).normalized(); rings = []; along = [0.0]; mi = self._mi(mat); M = self.stack[-1]
+    circ = TAU * max(radii)
+    for i, p in enumerate(pts):
+        if i: along.append(along[-1] + (p - pts[i - 1]).length)
+        d = (pts[min(i + 1, n - 1)] - pts[max(i - 1, 0)]).normalized()
+        nrm = (nrm - d * nrm.dot(d)).normalized(); bn = d.cross(nrm); ring = []
+        for j in range(seg):
+            a = TAU * j / seg; o = nrm * math.cos(a) + bn * math.sin(a)
+            r = radii[i] * (1 + wobble * noise.noise(p * 1.7 + o * 1.3 + Vector((seed, 0, 0))))
+            ring.append(self.bm.verts.new(M @ (p + o * r)))
+        rings.append(ring)
+    for i in range(n - 1):
+        for j in range(seg):
+            k = (j + 1) % seg; u0, u1 = circ * j / seg, circ * (j + 1) / seg
+            f = self.bm.faces.new((rings[i][j], rings[i][k], rings[i + 1][k], rings[i + 1][j])); f.material_index = mi; f.smooth = True
+            self.fixed[f] = [(u0, along[i]), (u1, along[i]), (u1, along[i + 1]), (u0, along[i + 1])]
+    if caps:
+        for ring, flip in ((rings[0], True), (rings[-1], False)):
+            f = self.bm.faces.new(ring[::-1] if flip else ring); f.material_index = mi
+    return self
+
+
+def _skin(self, mat, nu, nv, fn, shade=None, uv=(0, 0, 1, 1), flip=False, closed=False):
+    """A grid through fn(u, v) carrying per-vertex shade(u, v) (a number or rgb) for pack.shaded()."""
+    cols = nu if closed else nu + 1; M = self.stack[-1]; mi = self._mi(mat)
+    V = [[self.bm.verts.new(M @ Vector(fn(i / nu, j / nv))) for j in range(nv + 1)] for i in range(cols)]
+    if shade is not None:
+        if not hasattr(self, 'shades'): self.shades = []
+        for i in range(cols):
+            for j in range(nv + 1):
+                s = shade(i / nu, j / nv); self.shades.append((V[i][j], (s, s, s) if isinstance(s, (int, float)) else tuple(s)))
+    T = lambda i, j: (uv[0] + (uv[2] - uv[0]) * i / nu, uv[1] + (uv[3] - uv[1]) * j / nv)
+    for i in range(nu):
+        for j in range(nv):
+            q = [(i, j), (i + 1, j), (i + 1, j + 1), (i, j + 1)]
+            if flip: q.reverse()
+            f = self.bm.faces.new([V[a % cols][b] for a, b in q]); f.material_index = mi; f.smooth = True; self.fixed[f] = [T(a, b) for a, b in q]
+    return self
+
+
+Model.limb = _limb
+Model.skin = _skin

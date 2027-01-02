@@ -400,3 +400,38 @@ def wrapx(a, band=.12):
         m = q * (1 - t) + p * t; m[..., :3] /= np.maximum(m[..., 3:], 1e-3); m[..., 3] = ss(.3, .7, m[..., 3]); out[:, :n] = m
     else: out[:, :n] = a[:, W - n:] * (1 - t) + a[:, :n] * t
     return out
+
+
+def clean(rgba, keep=.04):
+    """Drop stray islands that strayed in from a neighbouring cell."""
+    lab, n = ndimage.label(ndimage.binary_dilation(rgba[..., 3] > .3, iterations=4))
+    if n < 2: return rgba
+    size = ndimage.sum(rgba[..., 3] > .3, lab, range(1, n + 1)); ok = np.concatenate([[False], size >= size.max() * keep])
+    o = rgba.copy(); o[..., 3] *= ok[lab]; return o
+
+
+def keyed2(name, area, cols, rows, W=512, H=None, anchor='c', keep=.04, **kw):
+    """Like keyed(), without strays from neighbouring cells."""
+    c, al = key(gen(name, area), **kw); rgba = np.dstack([c, al])
+    out = sheet([fit(trim(clean(x, keep)), W, H, anchor) for x in cells(rgba, cols, rows)], cols, rows)
+    return cutout(out[..., :3], out[..., 3])
+
+
+def despill(rgba, k=.8):
+    """For foliage keyed off magenta: no texel keeps more red and blue than green."""
+    c = rgba[..., :3].copy(); m = np.minimum(c[..., 0], c[..., 2]) - c[..., 1] * k
+    s = np.maximum(m, 0); c[..., 0] -= s; c[..., 2] -= s
+    c[..., 2] = np.minimum(c[..., 2], c[..., 1] * .8)
+    return np.dstack([c, rgba[..., 3]])
+
+
+def derim(rgba, px=6, k=1.0):
+    """Pull the rim of keyed foliage toward its interior hue."""
+    c = rgba[..., :3].copy(); al = rgba[..., 3]
+    inner = ndimage.grey_erosion(al, size=px * 2 + 1) > .9
+    if not inner.any(): return rgba
+    w = ndimage.gaussian_filter(inner.astype(np.float32), px * 2) + 1e-4
+    avg = np.dstack([ndimage.gaussian_filter(c[..., i] * inner, px * 2) / w for i in range(3)])
+    hue = avg / np.maximum(lum(avg)[..., None], .02)
+    rim = (1 - ndimage.gaussian_filter(inner.astype(np.float32), px * .5))[..., None] * k
+    return np.dstack([c * (1 - rim) + np.clip(lum(c)[..., None] * hue, 0, 1) * rim, al])

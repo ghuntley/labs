@@ -76,7 +76,7 @@ export function frenchWindow(k, x, y, w, h, glass, o = {}) {
 // The garden front of the Garner house, facing +Z with its face at z = 0.
 export function houseFront(k, w, o = {}) {
   const wall = k.m('plaster', { color: '#d9cdb8', wear: 1.5, dirt: 1.5 }), trim = k.m('plaster', '#ece4d4'), stone = k.m('limestone', { color: '#cfc4b0' });
-  const glass = o.lit ? k.glow('#ffb868', o.lit) : k.m('lacquer', { color: '#1c2428', rough: 0.08 }), dim = o.lit ? k.glow('#ffb868', o.lit * 0.35) : glass;
+  const glass = o.glass || (o.lit ? k.glow('#ffb868', o.lit) : k.m('lacquer', { color: '#1c2428', rough: 0.08 })), dim = o.dim || (o.lit ? k.glow('#ffb868', o.lit * 0.35) : glass);
   const block = (x, bw, h, z, n) => k.at(x, 0, z, 0, () => {
     k.box(wall, 0, 0, -5, bw, h, 10, { b: 0 });
     k.box(stone, 0, 0, 0.04, bw + 0.1, 0.6, 0.12, { b: 0 });
@@ -91,8 +91,9 @@ export function houseFront(k, w, o = {}) {
       const u = (i - (n - 1) / 2) * (bw - 2) / n;
       frenchWindow(k, u, 0.15, 2.0, 3.0, i % 3 === 1 ? dim : glass, { trim });
       frenchWindow(k, u, 4.5, 1.4, 1.9, i % 2 ? dim : glass, { trim });
-      if (o.lit && i % 2 === 0) k.model('lantern', u + 1.7, 2.5, 0);
-      if (Math.abs(x + u - (o.door ?? 1e9)) > 2.5) { bush(k, u + (bw - 2) / n / 2, 0.9, 1.4); if (i % 2) k.model('cypress', u + (bw - 2) / n / 2, 0, 0.8, i, 0.55); }
+      if (o.lit && i % 2 === 0) { if (o.lamp) o.lamp(u + 1.7); else k.model('lantern', u + 1.7, 2.5, 0); }
+      if (o.plant) { if (Math.abs(x + u - (o.door ?? 1e9)) > 2.5) o.plant(u + (bw - 2) / n / 2, i); }
+      else if (Math.abs(x + u - (o.door ?? 1e9)) > 2.5) { bush(k, u + (bw - 2) / n / 2, 0.9, 1.4); if (i % 2) k.model('cypress', u + (bw - 2) / n / 2, 0, 0.8, i, 0.55); }
     }
   });
   const mid = Math.min(22, w * 0.5), wing = (w - mid) / 2;
