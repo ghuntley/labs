@@ -101,7 +101,7 @@ export class Physics {
       else b.still = Math.max(0, b.still - h);
       if (b.age > 12 && sp < 1) { b.sleep = true; b.v.fill(0); b.w.fill(0); }
       b.stacked = false;
-      if (b.p[1] < C.killY - 5) b.fallen = true;
+      if (b.p[1] < C.killY - 5 || (b.ghost && b.age > 8)) { b.fallen = true; b.sleep = true; }
     }
     this.pairs();
   }

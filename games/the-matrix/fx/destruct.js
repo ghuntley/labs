@@ -177,13 +177,16 @@ export class Destruction {
 
   // Build shards for a pane. map(u,v,w) -> world; toL(u,v,w) -> local 3D in frame q.
   pane(rec, w, h, th, cu, cv, map, q, toL, hit, tint) {
-    const ctx = this.ctx, r = ctx.rng, area = w * h, k = clamp(ctx.qd, 0.4, 1.3);
-    const spokes = Math.round(clamp(9 + area * 2, 8, 16) * (0.6 + 0.4 * k)), rings = Math.round(clamp(3 + Math.sqrt(area) * 1.5, 3, 7) * (0.7 + 0.3 * k));
+    const ctx = this.ctx, r = ctx.rng, area = w * h;
+    // When many panes go at once, or the pane is far away, each gets fewer shards.
+    const load = clamp(1 - ctx.phys.awake / (this.budget() * 2), 0.25, 1) * clamp(1.4 - ctx.camDist(hit.point) / 40, 0.5, 1);
+    const k = clamp(ctx.qd, 0.4, 1.3) * load;
+    const spokes = Math.max(6, Math.round(clamp(9 + area * 2, 8, 16) * (0.5 + 0.5 * k))), rings = Math.max(2, Math.round(clamp(3 + Math.sqrt(area) * 1.5, 3, 7) * (0.5 + 0.5 * k)));
     let polys = glassPattern(w, h, cu, cv, r, spokes, rings);
     // Large panes: subdivide big outer shards so none is enormous.
-    const maxA = Math.max(0.08, area / (160 * k));
+    const maxA = Math.max(0.08, area / (140 * k));
     polys = polys.flatMap(p => splitPoly(p, maxA, r, 0));
-    const cap = Math.round(220 * k); if (polys.length > cap) { polys.sort((a, b) => area2(b) - area2(a)); polys.length = cap; }
+    const cap = Math.max(16, Math.round(180 * k)); if (polys.length > cap) { polys.sort((a, b) => area2(b) - area2(a)); polys.length = cap; }
     const parts = [], qa = q.toArray(), keep = hit.cfg?.keep ?? 0.12;
     for (const poly of polys) {
       let cx = 0, cy = 0; for (const p of poly) { cx += p[0] / poly.length; cy += p[1] / poly.length; }
@@ -332,7 +335,7 @@ export class Destruction {
     const max = this.budget() * 2.5; let n = this.liveBodies() + k, guard = 0;
     // Temporary bursts go first, then the oldest shattered props (which stay hidden until restored).
     while ((n > max || this.sets.length > 40) && this.sets.length && guard++ < 100) {
-      const rec = this.sets.find(s => s.temp && !s.fading) || this.sets.find(s => !s.fading && s.age > 1);
+      const rec = this.sets.find(s => s.temp && !s.fading) || this.sets.find(s => !s.fading && s.age > (n > max * 1.6 ? 0.3 : 1));
       if (!rec) break;
       if (rec.obj) { this.retire(rec); } else this.drop(rec);
       n = this.liveBodies() + k;
@@ -368,6 +371,7 @@ export class Destruction {
     for (let i = this.sets.length - 1; i >= 0; i--) {
       const rec = this.sets[i]; rec.age += dt; if (!rec.set) continue;
       let s = 1;
+      if (rec.bodies.length && rec.bodies.every(b => b.fallen)) { if (rec.obj) this.retire(rec); else this.drop(rec); continue; }
       if (rec.temp) { const life = rec.surf === 'glass' ? TUNE.shardLifeSec : TUNE.debrisLifeSec * 1.5; if (rec.age > life) { s = 1 - (rec.age - life) / TUNE.debrisFadeSec; if (s <= 0) { this.drop(rec); continue; } } }
       for (const b of rec.bodies) {
         if (b.sleep && b.drawn === s || b.fixed && b.drawn === s) continue;

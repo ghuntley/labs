@@ -58,7 +58,7 @@ export function effects(ctx, K) {
     if (shot) { b.sx *= 1.4; b.sy *= 1.4; }
   };
   E.brass_rain = e => {
-    const n = Math.round((e.o.count || 40) * clamp(ctx.qd, 0.3, 1.2)), sz = e.size || [1.5 * e.scale, 0.5, 1.5 * e.scale], dur = e.o.dur ?? 1.5;
+    const n = Math.round((e.o.count || 40 * clamp(e.scale, 0.1, 3)) * clamp(ctx.qd, 0.3, 1.2)), sz = e.size || [1.5 * e.scale, 0.5, 1.5 * e.scale], dur = e.o.dur ?? 1.5;
     for (let i = 0; i < n; i++) { const b = ctx.debris.add('shell', e.pos[0] + R.sym(sz[0] / 2), e.pos[1] + R.sym(sz[1] / 2), e.pos[2] + R.sym(sz[2] / 2), R.sym(1), R.range(-1, 1.5), R.sym(1), 0.04, BRASS); b.age = -R() * dur; }
   };
 

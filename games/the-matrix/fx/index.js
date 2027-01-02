@@ -332,7 +332,7 @@ export async function createFx(R) {
       if (!R.renderer?.compile || ctx.warm || ctx.detail < 1) return; ctx.warm = true;
       try {
         const hidden = []; group.traverse(o => { if (o.isMesh && !o.visible) { hidden.push(o); o.visible = true; } });
-        const p = R.renderer.compileAsync ? R.renderer.compileAsync(group, R.camera, R.scene) : R.renderer.compile(group, R.camera, R.scene);
+        const par = R.renderer.extensions?.has?.('KHR_parallel_shader_compile'); const p = par && R.renderer.compileAsync ? R.renderer.compileAsync(group, R.camera, R.scene) : R.renderer.compile(group, R.camera, R.scene);
         hidden.forEach(o => (o.visible = false)); await p;
       } catch (e) { /* best effort */ }
     },
