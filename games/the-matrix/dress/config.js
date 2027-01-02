@@ -38,6 +38,9 @@ export function merge(a, b) {
   return o;
 }
 
+// Merge one layer of an author's settings over another, remembering that the table was replaced.
+const over = (a, b) => { const m = merge(a, b); return m && (a?.replace || norm(b)?.replace) ? { ...m, replace: true } : m; };
+
 function amount(v, d = 1) { return v === false ? 0 : v === true || v == null ? d : typeof v === 'number' ? Math.max(0, v) : typeof v === 'object' ? (v.density ?? d) : d; }
 
 // Apply per-layer edits to a recipe.
@@ -80,15 +83,15 @@ export function resolve(def = {}, variant = '', calls = [], o = {}) {
       user = { ...user };
       for (const k of ['keepOut', 'arenas', 'layers', 'avoid', 'add', 'zones']) if (k in v) delete user[k];
     }
-    user = user === undefined ? v : merge(user, v);
+    user = user === undefined ? v : over(user, v);
   }
-  for (const c of calls) user = user === undefined ? norm(c) : merge(user, c);
+  for (const c of calls) user = user === undefined ? norm(c) : over(user, c);
   if (user === false) return null;
   let cfg;
   if (table === undefined) {
     const g = guessTheme(def);
     cfg = merge(g ? { theme: g, guessed: true } : {}, user || {});
-  } else if (table === false) cfg = user ? { ...user } : null;
+  } else if (table === false) cfg = user ? merge(false, user) : null;
   else {
     cfg = merge(table, user);
     // an author's own density or theme replaces the table's balance

@@ -8,8 +8,8 @@ const whole = { silhouette: false };
 const cutout = { wear: 0, weather: 0.25 }, facade = { ...whole, imperfect: 0.2, weather: 0.5, wear: 0 };
 
 export const SURFACE = {
-  brick: S('brick', 0.018), brick2: S('brick', 0.016), block: S('concrete', 0.016), ashlar: S('stone', 0.012),
-  cobble: S('stone', 0.03), pave: S('concrete', 0.012), asphalt: S('ground', 0.008, { shadow: 0.6 }), gravel: S('ground', 0.025),
+  brick: S('brick', 0.012), brick2: S('brick', 0.016), block: S('concrete', 0.016), ashlar: S('stone', 0.012),
+  cobble: S('stone', 0.012), pave: S('concrete', 0.012), asphalt: S('ground', 0.008, { shadow: 0.6 }), gravel: S('ground', 0.008),
   floor: S('concrete', 0.006, { shadow: 0.5 }), conc: S('concrete', 0.008, { shadow: 0.6 }), slab: S('tile', 0.005, { shadow: 0.5 }), tile: S('tile', 0.004, { shadow: 0.3 }),
   plaster: S('plaster', 0.005, { shadow: 0.5 }), peel: S('plaster', 0.012), paper: S('plaster', 0.004, { shadow: 0.4, ...whole }), paint: S('plaster'),
   board: S('wood', 0.012), timber: S('wood', 0.008), wood: S('wood', 0.005, { shadow: 0.5 }), ply: S('wood'), bark: S('organic', 0.02),

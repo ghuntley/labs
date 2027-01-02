@@ -148,6 +148,12 @@ test('variants merge over the set and lists add up', () => {
   const merged = { ...def, env: def.variants.v.env };
   assert.equal(resolve(merged, 'v', [], { baseEnv: def.env.dress }).recipe.name, 'home');
   assert.deepEqual(merge({ theme: 'home', density: 2 }, { replace: true, theme: 'ship' }), { theme: 'ship' });
+  // replacing the table holds for variants and for calls made during build
+  const own = { replace: true, theme: 'hotel', keepOut: [[0, 0, 1, 1]] }, alt = { replace: true, theme: 'hotel', keepOut: [[2, 2, 3, 3]] };
+  const laf = { id: 'lafayette', view() {}, env: { dress: own }, variants: { bricked: { env: { dress: alt } } } };
+  const rv = resolve(laf, 'bricked'), rc = resolve(laf, '', [{ density: 0.5 }]);
+  assert.deepEqual(rv.keepOut, alt.keepOut); assert.ok(!rv.arenas && !rv.avoid && !rv.add);
+  assert.deepEqual(rc.keepOut, own.keepOut); assert.ok(!rc.avoid && rc.k.clutter === 0.5);
 });
 
 test('layers can be scaled, replaced and extended', () => {
