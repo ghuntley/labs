@@ -351,7 +351,7 @@ const blank = () => { if (!white) { white = new THREE.DataTexture(new Uint8Array
 const plain = (name, o) => surface(new THREE.MeshStandardMaterial({ vertexColors: true, map: blank(), roughness: o.rough, metalness: o.metal || 0, color: o.color ?? 0xffffff }), name, { depth: 0, wear: 0.4, edge: 0.6, imp: 0.8, ...o });
 
 export function material(name) {
-  if (!cache.has(name)) cache.set(name, make(name).catch(e => { cache.delete(name); throw e; }));
+  if (!cache.has(name)) cache.set(name, make(name).then(m => { m.name = name; return m; }).catch(e => { cache.delete(name); throw e; }));
   return cache.get(name);
 }
 

@@ -58,7 +58,7 @@ export function serve(root, port = 0) {
 }
 
 // Runs in the page.
-async function take([id, o, N]) {
+export async function take([id, o, N]) {
   const A = window.__TRAILER__, v = A.view, T = A.THREE, talk = !!(o.who || o.wide || o.line);
   await A.scene(id, { skip: o.skip || 0, until: o.until, talk, cue: o.cue, warm: o.warm ?? 1, pos: o.pos, idle: o.idle, hud: o.hud, cam: o.cam, seed: o.seed });
   const g = A.game;

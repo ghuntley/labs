@@ -34,6 +34,10 @@ export class Post {
     this.rayRT = q.rays ? new THREE.WebGLRenderTarget(4, 4, hdr) : null;
     this.giRT = q.ao && q.gi ? [new THREE.WebGLRenderTarget(4, 4, hdr), new THREE.WebGLRenderTarget(4, 4, hdr)] : null;
     this.volRT = q.vol ? [new THREE.WebGLRenderTarget(4, 4, hdr), new THREE.WebGLRenderTarget(4, 4, hdr)] : null;
+    const near1 = { ...hdr, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter };
+    this.lumRT = q.meter ? new THREE.WebGLRenderTarget(32, 18, hdr) : null;
+    this.expRT = q.meter ? [new THREE.WebGLRenderTarget(1, 1, near1), new THREE.WebGLRenderTarget(1, 1, near1)] : null;
+    this.expI = 0; this.fresh = true;
     this.ldr = new THREE.WebGLRenderTarget(4, 4, { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, depthBuffer: false });
 
     const U = v => ({ value: v });
@@ -188,7 +192,34 @@ export class Post {
         gl_FragColor=vec4(acc/28.*uSun.z,1.);
       }`, { ...this.common, tSrc: U(null), uSun: U(new THREE.Vector3()), uAsp: U(1) });
 
+    // Metering: the log brightness of the frame, weighted toward the middle.
+    this.lum = pass(`
+      uniform sampler2D tSrc; uniform vec2 uCell; uniform float uExp0;
+      void main(){
+        float s=0.;
+        for(int i=0;i<4;i++)for(int j=0;j<4;j++){
+          vec3 c=texture2D(tSrc,vUv+(vec2(i,j)-1.5)*.25*uCell).rgb;
+          float l=luma(c); l=(l>=0.&&l<1e4)?l:0.;
+          s+=log2(clamp(l*uExp0,.004,16.));
+        }
+        vec2 d=(vUv-.5)*vec2(1.2,1.5); float w=exp(-dot(d,d)*5.)+.15;
+        gl_FragColor=vec4(s/16.,w,0.,1.);
+      }`, { tSrc: U(null), uCell: U(new THREE.Vector2(1 / 32, 1 / 18)), uExp0: U(1) });
+    this.adapt = pass(`
+      uniform sampler2D tSrc, tPrev; uniform vec4 uM; uniform vec2 uRate; // key, strength, lowest, highest (stops); blend, fresh
+      void main(){
+        float s=0., w=0.;
+        for(int j=0;j<18;j++)for(int i=0;i<32;i++){ vec2 t=texelFetch(tSrc,ivec2(i,j),0).rg; s+=t.r*t.g; w+=t.g; }
+        float avg=s/w;
+        float want=clamp((log2(uM.x)-avg)*uM.y,uM.z,uM.w);
+        float prev=texelFetch(tPrev,ivec2(0),0).r;
+        if(!(prev>-8.&&prev<8.)) prev=want;
+        float k=uRate.y>.5?1.:(want<prev?min(1.,uRate.x*1.8):uRate.x);
+        gl_FragColor=vec4(mix(prev,want,k),avg,0.,1.);
+      }`, { tSrc: U(null), tPrev: U(null), uM: U(new THREE.Vector4(0.18, 0.5, -1, 1)), uRate: U(new THREE.Vector2(0.05, 1)) });
+
     this.grade = {
+      tExp: U(null),
       tSrc: U(this.scene.texture), tBloom: U(null), tAO: U(null), tGI: U(null), tVol: U(null), uGI: U(0.5), tRays: U(null), tStreak: U(null),
       ...this.common,
       uExp: U(1), uBloom: U(0.06), uTime: U(0), uAsp: U(1), uPx: U(new THREE.Vector2()),
@@ -203,9 +234,9 @@ export class Post {
       uDof: U(new THREE.Vector2(10, 0)), uShift: U(new THREE.Vector4(0, 0, 0, 0)), uEdge: U(new THREE.Color(0.5, 0.02, 0.01)), // shift: frost, warp, flat, warmth
     };
     const defs = {};
-    if (q.bloom) defs.BLOOM = 1; if (q.ao) defs.AO = 1; if (q.rays) defs.RAYS = 1; if (q.flare) defs.FLARE = 1; if (q.blur) defs.BLUR = 1; if (q.dof) defs.DOF = q.dof > 1 ? 14 : 8; if (this.giRT) defs.GI = 1; if (this.volRT) defs.VOL = 1;
+    if (q.bloom) defs.BLOOM = 1; if (q.ao) defs.AO = 1; if (q.rays) defs.RAYS = 1; if (q.flare) defs.FLARE = 1; if (q.blur) defs.BLUR = 1; if (q.dof) defs.DOF = q.dof > 1 ? 14 : 8; if (this.giRT) defs.GI = 1; if (this.expRT) defs.METER = 1; if (this.volRT) defs.VOL = 1;
     this.comp = pass(DEPTH + `
-      uniform sampler2D tSrc, tBloom, tAO, tRays, tStreak, tGI, tVol; uniform float uGI;
+      uniform sampler2D tSrc, tBloom, tAO, tRays, tStreak, tGI, tVol, tExp; uniform float uGI;
       uniform float uExp,uBloom,uTime,uAsp; uniform vec2 uPx;
       uniform vec4 uSun,uLook,uFx,uFx2; uniform vec3 uSunCol,uLift,uGain,uShadowTint,uHighTint,uFlashCol;
       uniform mat4 uCamW; uniform vec3 uCamP,uSunD; uniform vec4 uFog,uFogSun,uFogP; uniform vec2 uDof; uniform vec4 uShift; uniform vec3 uEdge;
@@ -323,6 +354,9 @@ export class Post {
         }
         #endif
         c*=uExp;
+        #ifdef METER
+        c*=exp2(texelFetch(tExp,ivec2(0),0).r);
+        #endif
         // a flash mostly lifts exposure, so black space doesn't turn grey
         c=c*(1.+uFlashCol*uFx.z*5.)+uFlashCol*vec3(1.,.8,.6)*uFx.z*.08;
         // grade in scene light
@@ -385,7 +419,7 @@ export class Post {
     this.fs.mesh.material = mat; this.r.setRenderTarget(target); this.r.render(this.fs.mesh, this.fs.cam);
   }
 
-  render(cam) {
+  render(cam, dt = 1 / 60) {
     const r = this.r, g = this.grade;
     r.autoClear = false;
     this.common.uNF.value.set(cam.near, cam.far);
@@ -420,13 +454,19 @@ export class Post {
       else { r.setRenderTarget(this.rayRT); r.setClearColor(0, 1); r.clear(); }
       g.tRays.value = this.rayRT.texture;
     }
+    if (this.expRT) {
+      this.lum.uniforms.tSrc.value = g.tSrc.value; this.lum.uniforms.uExp0.value = g.uExp.value; this.draw(this.lum, this.lumRT);
+      const a = this.expRT[this.expI], b = this.expRT[this.expI ^= 1], u = this.adapt.uniforms;
+      u.tSrc.value = this.lumRT.texture; u.tPrev.value = a.texture; u.uRate.value.set(1 - Math.exp(-dt * 1.5), this.fresh ? 1 : 0); this.fresh = false;
+      this.draw(this.adapt, b); g.tExp.value = b.texture;
+    }
     if (this.q.fxaa === false) { this.draw(this.comp, null); return; }
     this.draw(this.comp, this.ldr);
     this.draw(this.fxaa, null);
   }
 
   dispose() {
-    for (const t of [this.scene, this.ldr, ...this.mips, ...(this.aoRT || []), ...(this.giRT || []), ...(this.volRT || []), this.rayRT]) t?.dispose();
-    for (const m of [this.down, this.up, this.ao, this.aoBlur, this.gi, this.vol, this.rays, this.comp, this.fxaa]) m.dispose();
+    for (const t of [this.scene, this.ldr, ...this.mips, ...(this.aoRT || []), ...(this.giRT || []), ...(this.volRT || []), this.rayRT, this.lumRT, ...(this.expRT || [])]) t?.dispose();
+    for (const m of [this.down, this.up, this.ao, this.aoBlur, this.gi, this.vol, this.rays, this.comp, this.fxaa, this.lum, this.adapt]) m.dispose();
   }
 }

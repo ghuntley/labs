@@ -44,7 +44,7 @@ export class View {
   }
   async init() { await Promise.all([loadShared(), loadClips(), loadLips(), loadProps(), AREA.all('init', this), tex('tex/moon.webp', { clampV: true }).then(t => { this.K.moon = t; })]); }
   resize(w, h, dpr) { this.R.resize(w, h, dpr); this.w = w; this.h = h; }
-  setQuality(l) { this.R.setQuality(l); this.fx.k = this.R.q.fx; if (this.sc.env && this.sc.root) { this.sc.base.fog.copy(this.R.post.grade.uFog.value); this.sc.base.hemi = this.R.hemi.intensity; } }
+  setQuality(l) { this.R.setQuality(l); this.fx.k = this.R.q.fx; if (this.sc.env && this.sc.root) { this.sc.base.fog.copy(this.R.post.grade.uFog.value); this.sc.base.hemi = this.R.hemi.intensity; if (this.root) this.relighting = lightPlace(this).catch(e => console.warn(e)); } }
 
   // ------------------------------------------------------------------ loading
   needs(g) {
