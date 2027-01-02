@@ -4,7 +4,7 @@ export default {
   id: 'duloc', lines, sets: ['meadow'], cast: ['shrek'],
   scenes: [{ id: 'start', title: "Welcome to DuLoc", film: [1060,1190], set: 'meadow', async play(g) {
     g.hero('shrek', 'start');
-    await g.say('intro.1');
+    await g.say('arrive.1');
     await g.reach('c', 'Walk to the marker');
   } }],
 };

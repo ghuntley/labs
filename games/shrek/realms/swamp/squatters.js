@@ -4,7 +4,7 @@ export default {
   id: 'squatters', lines, sets: ['meadow'], cast: ['shrek'],
   scenes: [{ id: 'start', title: "Get Out of My Swamp", film: [640,830], set: 'meadow', async play(g) {
     g.hero('shrek', 'start');
-    await g.say('intro.1');
+    await g.say('noise.1');
     await g.reach('c', 'Walk to the marker');
   } }],
 };
