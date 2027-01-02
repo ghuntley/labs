@@ -1,6 +1,7 @@
 # Villa Straylight and the beach inside the construct.
 from tk import *
 from straykit import *
+from straykit2 import *
 
 GOTH = ['art12', 'art13', 'art14', 'art3', 'art0', 'art1', 'art4', 'art9', 'art17', 'art16']
 
@@ -19,129 +20,252 @@ def dim(s, k):
     s.emitk *= k
 
 
+def stripped(s, H):
+    """The unfinished corridors: raw steel, scabrous epoxy and the leavings of a work crew."""
+    R = s.R
+    s.mood('tech', wear=0.9, grime=0.5, rim=['#ffb060', 0.16], vol=dict(d=0.012, amb=0.5), fog=('#100c08', 0.012, 0.7), grade=dict(sat=0.85, contrast=1.08, shadows=[0.92, 0.98, 1.1])); s.xk = 0.85
+    plate = Mat('mplates2', '#b0b4b8', sc=1.2); ep = Mat('plain', '#5a3a1c', 0.25, x=0.4)
+    s.shell(Mat('polish', '#5a5a5c', r=0.4), plate, Mat('hull2', '#5a5c60'), h=H, pad=0.6)
+    i = 0
+    for w in s.longwalls(2):
+        with w:
+            s.pipes((-w.half, 3.9, 0.15), (w.half, 3.9, 0.15), 3, 0.07, side=(0, 0, 1))
+            s.box(iron(), -w.half, 0, 0, w.half, 0.25, 0.08, 0.01, skip='z')
+            for x in w.slots(4, 1.5):
+                i += 1; s.ibeam((x + 1.9, 0, 0.12), (x + 1.9, H, 0.12), 0.24)
+                # seams smeared with epoxy
+                ey = R.choice([1.0, 2.0, 3.0]) + R.uniform(-0.05, 0.05); L_ = R.uniform(1.2, 3); x0 = x - 1.6 + R.uniform(0, 3.2 - L_)
+                u, v = np.meshgrid(np.linspace(0, 1, 12), [-1, 0, 1]); wd_ = (0.05 + 0.08 * noise2(u * 6 + i, u * 0 + 1, 4)) * np.sin(u * PI) ** 0.5
+                s.add(ep, grid(np.stack([x0 + u * L_, ey + v * wd_ + 0.04 * np.sin(u * 7 + i), 0.004 + 0.012 * (1 - np.abs(v))], -1)))
+                for _ in range(3):
+                    q = x0 + L_ * R.uniform(0.2, 0.8); s.box(ep, q, ey - R.uniform(0.1, 0.35), 0, q + 0.025, ey, 0.008, 0, skip='z')
+                if i % 2: s.sconce(x, 3.0, '#ffb050', 4.5, 'bulk')
+                elif i % 4 == 0: s.wallpanel('breakers', x, 1.5, 1.2, 1.2); s.put('powerbox', x + 1.2, 1.6, 0, 0, 1.0, lod=2)
+                else:
+                    s.greebles(x - 1.5, x + 1.5, 0.5, 3, 5, dmax=0.15)
+                s.decal(R.choice(['leak', 'ruststain', 'drip']), x + R.uniform(-1, 1), 2.6, 1.6, a=0.6)
+    for z in range(10, -80, -4):
+        if -29 < z or z < -47: s.ibeam((-2.8, H - 0.15, z), (2.8, H - 0.15, z), 0.3)
+    for z in range(9, -80, -6):
+        if -48 < z < -28: continue
+        s.put('sl_ganglia', -1.3, H - 0.35, z, 0, nocast=True); s.put('sl_ganglia', 1.5, H - 0.4, z, PI, (1.3, 1.5, 1), nocast=True, far=True)
+    for z in range(8, -28, -9):
+        s.crates(2.4, z - 2, 3, ('mcrate', 'barrel', 'cargo3')); s.cables((-2.6, 4.2, z), (2.6, 4.2, z - 3), 3, 1.0, 0.02, cols=('#c08020', '#151515'))
+    s.floorcables((1.5, 0, 10), (1.0, 0, -28), 3, 0.02); s.floorcables((-1.5, 0, -48), (-1.2, 0, -76), 2, 0.02)
+    # the core column in the hall, wrapped in scaffolding
+    s.cyl(Mat('hull2', '#70747a'), 0, 0, -38, 2, H, 24, caps='')
+    for y in (0.5, 2.2, 4.0): s.torus(iron(), 0, y, -38, 2.02, 0.08, 32, 6)
+    for k in range(8):
+        a = k * TAU / 8; s.rod(steel('#808488'), (math.cos(a) * 2.08, 0, -38 + math.sin(a) * 2.08), (math.cos(a) * 2.08, H, -38 + math.sin(a) * 2.08), 0.06, 6)
+    for z in (-43, -38, -33): s.truss((-8.5, H - 0.6, z), (8.5, H - 0.6, z), 0.5, iron(), 0.03)
+    s.lamp(0, 3.2, -33.5, '#ffb050', 6); s.lamp(4, 3.2, -42, '#ffb050', 5); s.lamp(-4, 3.2, -40, '#ffb050', 5)
+    s.put('worklight', 7.6, 0, -31, -2.2); s.put('scaffold', -8.0, 0, -33, E_); s.put('welder', 7.8, 0, -44, 2); s.put('scaffold', 8.0, 0, -38, W_)
+    s.put('rack2', -8.2, 0, -43, E_); s.put('generator', 5, 0, -46.1, 0.3); s.crates(-5, -46, 4, ('cargo', 'cargo2', 'barrel', 'canister')); s.crates(5, -29.6, 3, ('cargo', 'barrel2', 'canister'))
+    for (x, z) in ((-2.75, 3), (-2.75, -10), (2.75, -26), (-2.75, -55), (2.75, -74), (-8.55, -38)): s.put('sl_toolcab', x, 0, z, E_ if x < 0 else W_)
+    for (x, z, ry) in ((-2.4, -25, 0.6), (2.4, -60, -0.8), (2.4, 9, -2.4)):
+        s.put('worklight', x, 0, z, ry); s.key((x * 0.8, 2.4, z), (-x * 0.5, 0.5, z - 4), '#ffe0b0', 5, 60, vol=0.8)
+    s.put('scaffold', 8.0, 0, -67, W_); s.put('toolcart', -7.8, 0, -17, E_); s.put('welder', -5, 0, -20, 0.4)
+    s.lamp(-5.5, 3.2, -17, '#ffb050', 4); s.lamp(5.5, 3.2, -67, '#80a0ff', 4)
+    for z in (-14, -52, -70): s.lamp(0, 3.4, z, '#7090d0', 2.5, r=9, key=False)
+    for z in (-52, -64, -76): s.crates(-2.4 if z != -64 else 2.4, z, 3, ('mcrate', 'barrel', 'cargo3'))
+    s.steam(-2.3, 0.3, -18); s.steam(2.3, 0.3, -58)
+    s.grime(14, a=0.5, floor=('oil', 'stain', 'ruststain'), fn=16)
+
+
 @world('stray', share={'dark': ''})
 def stray(s):
     R = s.R; dark, raw = s.v == 'dark', s.v == 'stripped'; H = 4.5
-    s.sound('hum' if raw else 'villa', 'stray'); s.hall(6, 0.4); s.volcell = 1.2; s.maxkeys = 64
-    wd = wood('#2e1e14')
+    s.sound('hum' if raw else 'villa', 'stray'); s.hall(5, 0.4); s.volcell = 1.2; s.maxkeys = 64
+    wd = Mat('dwood', '#807c78'); br = brass('#a88448', 0.35)
     if raw:
-        s.mood('tech', wear=0.9, grime=0.5, rim=['#ffb060', 0.16], vol=dict(d=0.012), fog=('#100c08', 0.015, 0.7), grade=dict(sat=0.8)); s.xk = 0.7
-        s.shell(Mat('deckplate', '#6a6c70'), Mat('hull', '#7a7c80'), Mat('hull2', '#5a5c60'), h=H, pad=0.5)
-        i = 0
-        for w in s.longwalls(2):
-            with w:
-                s.pipes((-w.half, 3.9, 0.15), (w.half, 3.9, 0.15), 3, 0.07, side=(0, 0, 1))
-                for x in w.slots(4, 1.5):
-                    i += 1; s.ibeam((x + 1.9, 0, 0.12), (x + 1.9, H, 0.12), 0.24)
-                    for _ in range(2):
-                        ey = R.uniform(0.6, 3.2); s.box(Mat('plain', '#c8a060', 0.25), x - 1.6, ey, 0, x + R.uniform(0, 1.6), ey + 0.07, 0.015, 0)
-                    if i % 2: s.sconce(x, 3.0, '#ffb050', 4.5, 'bulk')
-                    elif i % 4 == 0: s.wallpanel('breakers', x, 1.5, 1.2, 1.2)
-                    else: s.greebles(x - 1.5, x + 1.5, 0.5, 3, 8, dmax=0.15)
-        for z in range(10, -80, -4):
-            if -29 < z or z < -47: s.ibeam((-2.7, H - 0.15, z), (2.7, H - 0.15, z), 0.3)
-        for z in range(8, -28, -9):
-            s.crates(2.1, z - 2, 3, ('cargo2', 'cargo3', 'canister')); s.cables((-2.5, 4.2, z), (2.5, 4.2, z - 3), 3, 1.0, 0.02, cols=('#c08020', '#151515'))
-        s.floorcables((1.5, 0, 10), (1.0, 0, -28), 3, 0.02)
-        s.cyl(Mat('hull2', '#70747a'), 0, 0, -38, 2, H, 24, caps='')
-        for y in (0.5, 2.2, 4.0): s.torus(iron(), 0, y, -38, 2.02, 0.08, 32, 6)
-        s.lamp(0, 3.2, -33.5, '#ffb050', 6); s.lamp(4, 3.2, -42, '#ffb050', 5); s.lamp(-4, 3.2, -40, '#ffb050', 5)
-        s.put('worklight', 5, 0, -33, -1.2); s.put('scaffold', -6.5, 0, -32, E_); s.put('welder', 6.5, 0, -44, 2); s.put('scaffold', 6.8, 0, -38, W_)
-        s.grime(14, a=0.5, floor=('oil', 'stain', 'ruststain'), fn=16)
+        stripped(s, H)
     else:
-        villa(s, **({'emit': 0.12, 'rim': ['#8090c0', 0.12], 'fog': ('#040406', 0.02, 0.7)} if dark else {}))
-        s.shell(Mat('carpetpat', '#6a2020'), cloth('#6a5a44', 'damask'), Mat('coffer', '#3e2c22'), h=H, pad=0.5, wains=(Mat('dpanels'), 1.3), trimc=wd, skirt='skirt2', crown='crown2')
-        # claimed spans
+        look(s, **({'emit': 0.25, 'rim': ['#8090c0', 0.14], 'fog': ('#05060a', 0.012, 0.7)} if dark else
+                   {'fog': ('#0c0a0a', 0.01, 0.7), 'vol': dict(d=0.01, amb=0.5), 'grade': dict(contrast=1.08, shadows=[0.92, 0.97, 1.1], highs=[1.06, 1.0, 0.93])}))
+        conc = Mat('sl_vault', '#7c766e')
+        s.shell(Mat('dcarpet', '#4a3a34'), conc, conc.k(0.85), h=H, pad=0.7)
+        for w in s.longwalls(1.5):
+            with w:
+                hall = -47 < w.z < -28.5
+                if abs(w.z + 80.7) > 0.1: cove(s, conc, -w.half, w.half, H, 1.5 if hall else 1.1, wob=0.15)
         def claim(x, z, w):
             wl, lx = s.wallat(x, z); wl.take(lx, w); return s.at_wall(x, z)
-        with claim(2.5, -6, 6):
-            for o in (-1.9, 0, 1.9): s.put('vitrine', o, 0, 0.35)
-            s.banner('art15', 0, 4.1, 2.4, 2.1, 0.06)
-        with claim(-8.3, -40, 3.5): s.put('bigdoor', 0, 0, 0, 0, 1.15); s.lamp(0, 3.2, 1.5, 2600, 4)
-        for z in (-34, -43.5):
-            with claim(-8.3, z, 2.4): s.door(0, 1.4, 2.8, Mat('walnut'), wd)
-        with claim(2.5, -58, 3):
-            s.box(iron('#151515'), -1.1, 0.4, 0, 1.1, 3.8, 0.08, 0.01); s.panel(art.M('largeglass', e=0.12), 0, 2.1, 0.09, 2.0, 3.2)
-            s.quad(glass('#c0d0d8', 0.06), (-1.0, 0.5, 0.16), (2.0, 0, 0), (0, 3.2, 0)); s.lamp(0, 3.2, 1.3, '#e0e8ff', 3.5, r=6)
+        def globe(x, i=2.8, y=2.6):
+            s.put('sl_globe', x, y, 0); s.lamp(x, y + 0.2, 0.75, 3400, i, r=10, vol=0.5)
+        with claim(2.5, -6, 5.4):
+            for o, n in ((-1.7, 'sl_case4'), (0, 'sl_case0'), (1.7, 'sl_case3')): s.put(n, o, 0, 0.05)
+            s.key((0, 4.2, 2.2), (0, 1.5, 0.3), 3400, 3, 80, key=False)
+        with claim(-8.3, -40, 3.5): s.put('bigdoor', 0, 0, 0, 0, 1.05); s.lamp(0, 3.2, 1.8, 2800, 4)
+        for z in (-34, -44):
+            with claim(-8.3, z, 2.6): s.door(0, 1.4, 2.7, Mat('dwood'), wd); globe(1.15, 1.8, 2.3)
+        with claim(2.5, -58, 3.2):
+            s.box(conc, -1.4, 0, 0, 1.4, 4.0, 0.3, 0.05, skip='z')
+            s.box(iron('#151515'), -1.1, 0.4, 0.3, 1.1, 3.8, 0.36, 0.01); s.panel(art.M('largeglass', e=0.15), 0, 2.1, 0.37, 2.0, 3.2)
+            s.quad(glass('#c0d8d8', 0.06), (-1.0, 0.5, 0.42), (2.0, 0, 0), (0, 3.2, 0))
+            s.lamp(0, 3.0, 1.8, '#e0e8ff', 3.5, r=6)
         with claim(-2.5, -61.5, 8):
-            s.box(Mat('bmarble', mode='std'), -3.8, 0, 0, 3.8, 3.6, 0.1, 0.02, skip='z')
+            s.box(Mat('bmarble', mode='std'), -3.8, 0, 0, 3.8, 3.7, 0.3, 0.02, skip='z')
             for a in range(5):
-                for b in range(2): s.put('cryptdoor', -3 + a * 1.5, 1.0 + b * 1.6, 0.1)
-            s.lamp(0, 2.5, 1.3, '#60a0ff', 4, r=8)
-        with claim(-2.5, 6, 3):
-            s.box(iron(), -1.1, 0.15, 0, 1.1, 2.3, 0.06, 0.01); s.quad(Mat('grate', '#808080'), (-1, 0.25, 0.07), (2, 0, 0), (0, 1.95, 0))
+                for b in range(2): s.put('cryptdoor', -3 + a * 1.5, 1.0 + b * 1.6, 0.3)
+            s.box(chrome(r=0.2), -3.9, 3.6, 0, 3.9, 3.7, 0.4, 0.01)
+            s.lamp(0, 2.5, 1.6, '#60a0ff', 4, r=8); s.lamp(2.5, 1, 1.2, '#60a0ff', 1, r=5, key=False)
+        with claim(-2.5, 6, 3): s.put('sl_grille', 0, 0, 0.02); globe(1.3, 2.5)
         with claim(-2.5, -2, 2.5): pass
         with claim(0, 12.3, 4): s.door(0, 2.4, 3, steel('#70767e'), iron(), 'slide', light='#40ff80', double=True)
         with claim(0, -80.3, 6):
-            s.box(Mat('rock', '#4a4440'), -2.8, 0, 0, 2.8, H, 0.3, 0)
+            s.box(Mat('rock', '#4a4440'), -2.9, 0, 0, 2.9, H, 0.3, 0)
             s.archway(Mat('rock', '#5a544e'), 0, 3, 1.8, 0.8, 0.6, 0.6); s.quad(paint('#000000', 1), (-1.5, 0, 0.32), (3, 0, 0), (0, 3.4, 0))
-        for (x, z, nm) in ((-8.3, -17, 'gcab'), (-4.5, -13.7, 'drawers'), (-6.2, -13.7, 'gcommode'), (-4.5, -20.3, 'gcommode'), (-6.5, -20.3, 'drawers'), (8.3, -67, 'gcab'), (5, -70.3, 'gclock'),
-                           (-6.5, -46.3, 'console'), (6.5, -46.3, 'drawers'), (5, -29.2, 'drawers'), (-5, -29.2, 'gcommode'), (8.3, -36, 'vcab'), (8.3, -41, 'drawers'), (5.5, -63.7, 'gcommode')):
-            with claim(x, z, 2.0): s.against(nm, 0)
-        i = 0
+            for (x, y, k) in ((-2.2, 0, 1.0), (2.2, 0.2, 0.9), (-1.8, 2.8, 0.8), (1.9, 3.0, 0.8), (0, 3.7, 0.7)): s.put('crag', x, y - 0.2, 0.5, x * 3, k, tint='#807870')
+            s.lamp(0, 3, 2.2, '#ffc060', 2.5, r=6, key=False)
+        # the closet of tool cabinets
+        with claim(-8.3, -17, 5):
+            for o in (-1.8, -0.6, 0.6, 1.8): s.put('sl_toolcab', o, 0, 0.05)
+        with claim(-5.6, -13.7, 4):
+            for o in (-1.2, 0, 1.2): s.put('sl_toolcab', o, 0, 0.05)
+        with claim(-5.6, -20.3, 4): s.put('sl_chest', -0.9, 0, 0.05); s.put('sl_toolcab', 1.2, 0, 0.05)
+        with claim(8.3, -67, 3): s.put('vcab', 0, 0, 0.4)
+        with claim(8.3, -38, 2.4): s.put('gclock', 0, 0, 0.3); globe(0.9, 2.5)
+        ribs = [10, 2.5, -10.5, -24, -51, -74]
+        for z in ribs:
+            for sx in (-1, 1): claim(sx * 2.5, z, 0.9)
+        # the drawers Molly searches
+        for (x, z) in ((-5.2, -29.2), (5.4, -46.3)):
+            with claim(x, z, 4.4):
+                for o in (-1.0, 1.0): s.put('sl_chest', o, 0, 0.05)
+                s.put('sl_masks', 0, 2.3, 0.02, 0, 1.3); s.key((0, 3.6, 2.2), (0, 1.2, 0.3), 3200, 3, 70, key=False)
+        with claim(8.3, -42.5, 2.2): s.put('sl_whale', 0, 0, 0.8, 0.8); s.key((0, 3.6, 2.4), (0, 1.5, 0.8), 3600, 3, 50, key=False)
+        with claim(8.3, -33.5, 2.2): s.put('sl_whale', 0, 0, 0.8, -0.8); s.key((0, 3.6, 2.4), (0, 1.5, 0.8), 3600, 3, 50, key=False)
+        # everything else: cases, hoards, hangings
+        i = 0; last = -1
         for w in s.longwalls(2.5):
             with w:
-                for x in w.slots(3.6, 1.4):
-                    if not w.free(x, 2.0): continue
-                    i += 1; t = i % 5
-                    if t == 0: s.sconce(x, 2.4, 2600, 4.5)
-                    elif t == 1: s.put('vitrine', x, 0, 0.35); s.key((x, 4.2, 1.4), (x, 1, 0.3), 3000, 3, 60)
-                    elif t == 2: s.pic(GOTH[i % 10], x, 2.6, 1.7, light=3)
-                    elif t == 3: s.door(x, 1.4, 2.8, Mat('walnut'), wd); s.sconce(x + 1.3, 2.4, 2600, 3)
-                    else:
-                        s.put(R.choice(['armor', 'urn', 'orb', 'gclock']), x, 0, 0.4); s.pic(GOTH[(i + 3) % 10], x, 3.0, 1.1, light=2.5)
-                    if w.free(x + 1.8, 0.4): s.pilaster(wd, x + 1.8, H, 0.25, 0.1, gold('#a08040', 0.4))
-        for j, z in enumerate(range(8, -78, -7)):
-            if -28 < z or z < -48: s.rug(f'rug{j % 4}', 0, z, 2.8, 4.4, c='#c0b0a0')
-        for j in range(12): s.rug(f'rug{(j * 3) % 4}', -6 + (j % 4) * 4, -32.5 - (j // 4) * 5.5, 3.9, 5.4, ry=R.uniform(-0.05, 0.05), y=j * 0.002, c='#c0b0a0')
-        for z in range(10, -80, -4):
-            if -29 < z or z < -47: s.box(wd, -2.7, H - 0.3, z - 0.15, 2.7, H, z + 0.15, 0.02, skip='YxX')
-        s.cyl(Mat('bmarble', mode='std'), 0, 0, -38, 2.2, 0.1, 40, bev=0.02); s.add(gold(), disc(2.0, 40, 1.9), T(0, 0.105, -38))
-        s.put('crystaltree', 0, H, -38, 0, 1.0, nocast=True, lit='p')
-        s.lamp(0, 2.2, -38, 2700, 10, r=16, rad=1.2); s.lamp(3, 3.2, -35, 2700, 3); s.lamp(-3, 3.2, -41, 2700, 3)
-        s.put('statue', 7.5, 0, -30.5, -0.7, 1.2); s.put('statue', -7.5, 0, -30.5, 0.7, 1.2)
-        s.lamp(-5.5, 3.2, -17, 2600, 4); s.lamp(5.5, 3.2, -67, '#ff6040', 4)
-        for z in (-8, -24, -52, -72): s.chandelier('chand2', 0, z, H, 2700, 4, 0.2)
-        if dark: dim(s, 0.15); s.xk = 0.25
+                for a, b in w.gaps():
+                    x = a + 0.05
+                    if b - a > 3.5: globe(x + 0.25); x += 0.6
+                    while x < b - 1.8:
+                        i += 1; t = R.random(); c = x + 0.95
+                        if i % 5 == 0 and b - x > 2.6:
+                            globe(x + 0.25); x += 0.6; continue
+                        if t < 0.55:
+                            n = R.choice([q for q in range(8) if q != last]); last = n
+                            s.put(f'sl_case{n}', c, 0, 0.04 + R.uniform(0, 0.06), R.uniform(-0.03, 0.03)); x += 1.85
+                        elif t < 0.75 and b - x > 2.4:
+                            n = R.randint(1, 3); s.put(f'sl_hoard{n}', c + 0.25, 0, 0.03, R.uniform(-0.06, 0.06), 0.95)
+                            if n != 3: s.put('sl_masks', c + 0.25, 2.5, 0.02)
+                            x += 2.5
+                        elif t < 0.85:
+                            tapestry(s, 'sl_misc', R.choice([1, 2]), c, 3.2, 1.9, 2.6, 0.08, c='#c8c0b8'); x += 2.1
+                        elif t < 0.92:
+                            s.door(c, 1.3, 2.6, Mat('dwood'), wd); x += 2.0
+                        else:
+                            s.put('sl_chest', c, 0, 0.05); s.put(R.choice(PAINTINGS), c, 2.4, 0, 0, 1.6); x += 1.95
+                        x += R.uniform(0.03, 0.25)
+        for z in ribs: s.put('sl_rib', 0, 0, z, 0, (1.08, 1.0, 1))
+        for z in range(9, -80, -6):
+            if -48 < z < -28: continue
+            s.put('sl_ganglia', 0.7 if z % 4 else -0.7, H - 0.1, z, 0, nocast=True)
+        # hundreds of rugs
+        rug = Rugs(s)
+        for z in np.arange(11, -80, -1.5):
+            if -46 < z < -29: continue
+            for o in (-1.1, 0.0, 1.1): rug(o + R.uniform(-0.4, 0.4), z + R.uniform(-0.6, 0.6), R.uniform(1.4, 2.4), R.uniform(1.8, 3.0))
+        for gx in range(-6, 7, 3):
+            for gz in range(-44, -30, 3): rug(gx + R.uniform(-0.8, 0.8), gz + R.uniform(-0.8, 0.8), R.uniform(2.4, 3.6), R.uniform(2.8, 4.2))
+        for _ in range(24): rug(R.uniform(-6.8, 6.8), R.uniform(-44.8, -30.8), R.uniform(1.5, 2.6), R.uniform(2, 3.2))
+        for _ in range(8): rug(R.uniform(3, 7), R.uniform(-69, -65), 2, 2.6); rug(R.uniform(-7, -3), R.uniform(-19, -15), 2, 2.6)
+        # the hall and its inverted tree of crystal
+        s.cyl(Mat('bmarble', '#505050', r=0.5, mode='std'), 0, 0, -38, 2.2, 0.1, 40, bev=0.02); s.add(gold('#a08040', 0.4), disc(2.0, 40, 1.9), T(0, 0.105, -38))
+        s.put('crystaltree', 0, H, -38, 0, 1.05, nocast=True, lit='p')
+        s.lamp(0, 2.2, -38, 2900, 12, r=16, rad=1.2); s.lamp(3.5, 3.4, -34.5, 2900, 3); s.lamp(-3.5, 3.4, -41.5, 2900, 3)
+        s.add(conc.k(0.9), lathe([(0, H - 0.15), (3.0, H - 0.15), (3.3, H - 0.38), (3.9, H - 0.38), (4.2, H - 0.12), (6.0, H - 0.12), (6.4, H - 0.3), (7.0, H - 0.28), (7.5, H)], 48), T(0, 0, -38))
+        for r_, y in ((6.0, H - 0.14), (3.0, H - 0.17)): s.torus(br, 0, y, -38, r_, 0.04, 48, 5)
+        s.torus(br, 0, H - 0.14, -38, 5.1, 0.05, 48, 4)
+        for j in range(4):
+            a = j * TAU / 4 + PI / 4; s.put('sl_ganglia', math.cos(a) * 6.5, H - 0.4, -38 + math.sin(a) * 6.5, PI / 2 - a, (1, 1.3, 0.8), nocast=True)
+        s.put('statue', 7.9, 0, -29.9, -0.7, 1.1); s.put('statue', -7.9, 0, -45.8, 2.4, 1.1, far=True)
+        s.lamp(-5.5, 3.4, -17, 4000, 3); s.lamp(5.5, 3.2, -67, '#ff6040', 4)
+        for z in (-6, -17, -54, -68): s.key((0, 4.3, z), (0, 0, z), 3200, 3, 60, vol=0.8); s.put('sl_lantern', 0, H, z, 0, 0.8, nocast=True)
+        if dark: dim(s, 0.15); s.xk = 0.26
         else: s.xk = 0.85
     with s.at(-2.7, 0, -2, E_):
+        s.box(iron() if raw else wd, -0.9, 0, -0.2, 0.9, 2.9, 0, 0.01)
         s.console(0, 1.4, 'data4', 'luxpanel', Mat('dwood') if not raw else None, h=1.5); s.callscreen(0, 2.3, 1.3, 0.8, 0, 'data4', '#80c0ff', 2 if not dark else 0.3)
-    if raw: s.doorat(0, 12.5, N_, w=2.4, h=3, double=True, kind='slide', mat=steel('#70767e'), light='#40ff80')
+    if raw: s.doorat(0, 12.6, N_, w=2.4, h=3, double=True, kind='slide', mat=steel('#70767e'), light='#40ff80')
     s.spare('straycart', 0, 0, -8, 'cart'); s.spare('braun', 0, 0.3, -8, 'drone')
-    s.probe(0, 1.7, -8, (-2.7, 0, -29, 2.7, H, 12.5)); s.probe(4, 1.7, -38, (-8.5, 0, -46.5, 8.5, H, -29)); s.probe(0, 1.7, -62, (-2.7, 0, -80.5, 2.7, H, -46.5))
+    s.probe(0, 1.7, -8, (-2.9, 0, -29, 2.9, H, 12.7)); s.probe(4, 1.7, -38, (-8.7, 0, -46.7, 8.7, H, -28.8)); s.probe(0, 1.7, -62, (-2.9, 0, -80.7, 2.9, H, -46.7))
     s.cams(((1, 1.8, 10), (0, 1.8, -20)), ((-4, 1.8, -31), (2, 2.2, -40)), ((0.5, 1.7, -53), (0, 1.8, -62)))
 
 
 @world('chamber')
 def chamber(s):
-    R = s.R; H = 4.2; s.sound('villa', 'dread'); s.density = 10
-    villa(s, rim=['#ff8060', 0.16], fog=('#120806', 0.015, 0.6), vol=dict(d=0.016)); s.xk = 0.7
-    wd = wood('#24140c')
-    s.shell(Mat('parquet', '#a08070'), cloth('#5a181c', 'damask'), Mat('coffer', '#3a2620'), h=H, wains=(Mat('dpanels'), 1.2), trimc=wd, skirt='skirt2', crown='crown2')
-    s.rug('rug0', 0.5, 0.5, 5, 7); s.rug('rug2', 2.5, -3, 3, 3, y=0.004)
-    s.put('fourposter', -4.25, 0, -4.0, 0, 1.05)
-    s.put('quiltshape', -4.2, 0, -2.2, 0.05, 0.8)
-    s.put('nstand', -2.75, 0, -5.9); s.candle(-2.75, 0.7, -5.9, 0.15, 0.6)
-    # throne
-    s.cyl(wd, 2.5, 0, -3.5, 1.0, 0.12, 32, bev=0.02); s.put('armor', 2.5, 0.12, -3.6, 0, 1.1)
-    s.seatmark('throne', 'throne', 0.1)
-    s.rtab(3.6, -2.2, 0.4, 0.7, Mat('dwood'), gold())
-    for i in range(7):
-        a = i * 0.9; r = 0.1 + 0.15 * (i % 2); s.put(['bottle8', 'tumbler', 'bottle2', 'jar', 'bottle6', 'wineglass', 'jar'][i], 3.6 + math.cos(a) * r, 0.7, -2.2 + math.sin(a) * r, a)
-    s.put('execdesk', 0.25, 0, -5.7, 0, 1.05); s.put('banklamp', -0.4, 0.83, -5.8, 0.3, light=1.5); s.clutter(0.3, 0.83, -5.6, 0.3, 0.2, 'desk', 3)
-    s.put('gcab', 5.7, 0, 0, W_); s.put('gcab', 5.7, 0, 2, W_); s.put('gclock', -6.0, 0, 3, E_); s.put('gcommode', -5.95, 0, 0.5, E_); s.put('candelabra', -5.95, 1.21, 0.5, E_)
-    for (x, z, nm) in ((0.2, -6, 'art12'), (4.3, -6, 'art14'), (6, -3.5, 'art13'), (-3, 6, 'art3'), (-6, -0.8, 'art16')):
-        with s.at_wall(x, z): s.pic(nm, 0, 2.5, 1.5, light=1.2)
-    with s.at_wall(-6, -4): s.drapes(0, 3, H, '#3a0a10', 'velvet', 1.0)
-    with s.at_wall(6, 4.6): s.banner('art15', 0, 3.7, 2.2, 2.6, 0.06)
-    s.chandelier('chand', 1, -0.5, H, 2400, 5, 0.2, sc=1.3)
-    for (x, z) in ((-6, 1.8), (3, 6), (2.3, -6), (6, -1.8)):
-        with s.at_wall(x, z): s.sconce(0, 2.3, '#ff9050', 2.5)
-    s.key((1.5, 3.8, 0.5), (2.5, 1.2, -2.2), '#ffc090', 5, 40)
-    with s.at_wall(6, -3.5): s.lancet(-1.8, 1.4, 0.9, 1.4, e=0.8, i=1.5, c='#a060c0')
-    s.put('candelabra', 0.9, 0.83, -5.9); s.put('brazier', -1.6, 0, -5.6, 0, 0.8); s.fire(-1.6, 0.85, -5.6, 0.5); s.lamp(-1.6, 1.4, -5.2, 1900, 2.5, r=6)
-    s.walldoor(0, 6, w=1.8, h=2.8, double=True, mat=Mat('walnut'), frame=wd)
-    s.put('urn', 5.6, 0, -5.6, -0.8); s.put('chest', -5.6, 0, 5.5, 2.4); s.put('gchair', 4.5, 0, 5.6, PI); s.scatter(['bookstack', 'bottle0', 'papers'], -1, 3, 4, 5, 5, lod=1)
+    R = s.R; H = 4.6; E = 6.6; s.sound('villa', 'dread'); s.density = 10; s.cell = 0.25
+    look(s, rim=['#ff9060', 0.18], fog=('#0e0808', 0.01, 0.6), vol=dict(d=0.012, amb=0.5), grime=0.3,
+         grade=dict(bloom=0.08, contrast=1.08, vig=0.5, sat=0.92, shadows=[0.92, 0.97, 1.1], highs=[1.07, 1.0, 0.92])); s.xk = 1.0
+    wd = Mat('dwood', '#8a8078'); br = brass('#a88448', 0.35)
+    s.shell(Mat('parquet', '#907868'), cloth('#4a2224', 'damask'), Mat('dwood', '#6a5c54'), h=H, pad=0.6, wains=(Mat('dpanels'), 1.2), trimc=wd, skirt='skirt2', crown='crown2')
+    s.coffers(wd, -E, -E, E, E, H, 2.2, 0.22, 0.3)
+    for i in range(6):
+        for j in range(6):
+            cx, cz = -E + 1.1 + i * 2.2, -E + 1.1 + j * 2.2
+            s.box(Mat('dwood', '#a09080'), cx - 0.7, H - 0.06, cz - 0.7, cx + 0.7, H, cz + 0.7, 0.02, skip='Y')
+            s.lathe(br, cx, H - 0.06, cz, [(0.25, 0), (0.2, 0.03), (0.08, 0.06), (0.04, 0.12), (0, 0.14)], 10, axis='-y')
+    rug = Rugs(s)
+    for (n, x, z, w, d, r) in (('rug0', 0.5, 0.5, 5, 6.5, 0.03), ('rug2', 2.6, -2.2, 3.4, 3.4, -0.1), ('rug3', -2.5, 2.8, 3, 3.6, 0.2), ('rug1', -3.6, -1.4, 3.2, 2.6, 0.05), ('rug2', 3.5, 3.5, 2.6, 3, -0.3), ('rug3', 0, -3.8, 2.6, 2, 0.1), ('rug1', 3.8, 0.8, 2.2, 2.8, 0.15), ('rug3', -4.3, 1.0, 2.0, 2.6, -0.2)):
+        rug(x, z, w, d, r, n)
+    # bed
+    s.put('sl_brassbed', -4.25, 0, -4.0); contact(s, -4.25, -4, 3.4, 3.6)
+    s.put('quiltshape', -4.2, 0.03, -2.2, 0.05, 0.8, tint='#c8b8a8')
+    s.fdecal('stain', -3.5, -2.0, 1.1, 0.9, y=0.05, a=0.5, c='#c04030')
+    with s.at_wall(-4.25, -6):
+        tapestry(s, 'sl_misc', 1, 0, 4.1, 3.0, 2.9, 0.06)
+        for sx in (-1, 1): s.curtain(cloth('#3a0a10', 'velvet'), sx * 1.75, 0.7, H - 0.3, 0.02, 0.2, depth=0.07)
+    with s.at_wall(-6, -4): s.curtain(cloth('#3a0a10', 'velvet'), 0, 3.4, H - 0.3, 0.02, 0.15, depth=0.07)
+    s.put('nstand', -2.6, 0, -6.2); candles(s, -2.6, 0.7, -6.2, 5, 0.12, 1.2); s.put('sl_strewn', -2.3, 0.02, -4.9, 1, lod=1)
+    s.key((-1.5, 3.8, -1.8), (-4.2, 0.6, -3.4), '#8098e0', 4, 55, vol=0.6)
+    # Ashpool's chair
+    s.seatmark('throne', 'sl_armchair', 0.0); contact(s, 2.5, -2.3, 2, 2, y=0.05)
+    s.put('sl_bottles', 3.6, 0, -2.2, 0.4, 0.95)
+    s.put('sl_strewn', 4.1, 0.02, -1.2, 2, lod=1); s.put('sl_strewn', 1.2, 0.02, -3.3, 4, 0.8, lod=1)
+    s.key((0.6, 3.2, -0.6), (2.5, 1.2, -2.2), '#ffc898', 4.5, 40, vol=0.5, key=True)
+    s.key((4.2, 3.4, -4.2), (2.5, 1.3, -2.2), '#7090ff', 3, 40, vol=0.4)
+    # the clutter heaped behind him
+    s.put('sl_case1', 2.3, 0, -4.45, 0, 0.85)
+    lx, lz = 3.3, -3.75
+    s.cyl(br, lx, 0, lz, 0.018, 1.6, 8); s.lathe(br, lx, 0, lz, [(0.17, 0), (0.16, 0.02), (0.04, 0.06), (0.02, 0.1)], 16)
+    s.lathe(lampglow('#ffb070', 1.4), lx, 1.45, lz, [(0.24, 0), (0.16, 0.3)], 20); s.lathe(lampglow('#ffb070', 3), lx, 1.45, lz, [(0.238, 0), (0.158, 0.3)], 20, inside=True)
+    s.lamp(lx, 1.35, lz, 2200, 2.0, r=7, rad=0.15)
+    # behind him: the rack of monitors, records and the great console
+    with s.at_wall(2.9, -6): s.put('sl_monitors', 0, 0, 0.05); s.wash((0, 1.4, 0.9), 1.8, 2, (0, 0, 1), '#70a0ff', 3.5, vol=0.5); s.put('sl_masks', 0, 3.4, 0.02)
+    with s.at_wall(5.2, -6): s.put('sl_records', 0, 0, 0.05); salon(s, -0.9, 0.9, 2.7, 4.2, k=(1.1, 1.4))
+    with s.at_wall(6, -4.3): s.put('sl_hifi', 0, 0, 0.05); s.put('sl_painting2', 0, 2.7, 0, 0, 2.2); s.key((0, 4.0, 1.2), (0, 2.6, 0), 3000, 1.5, 60, key=False); candles(s, -0.9, 1.34, 0.3, 4, 0.1, 0.8); s.lamp(0, 0.7, 1.0, '#ff9030', 1.0, r=4, key=False)
+    with s.at_wall(6, -2.1): s.put('sl_records', 0, 0, 0.05, 0, (0.8, 1, 1))
+    # worktable
+    s.put('sl_bench', 0.25, 0, -5.75); s.rig(0.75, 0.85, -5.7, -0.1, False); s.put('banklamp', -0.45, 0.85, -6.05, 0.3, light=1.5)
+    with s.at_wall(0.25, -6): salon(s, -1.4, 1.4, 1.6, 4.2, k=(1.2, 1.9)); s.key((0, 4.1, 1.5), (0, 2.6, 0), 3000, 2, 70, key=False)
+    # east cabinets
+    s.put('gcab', 5.95, 0, 0, W_); s.put('sl_case4', E - 0.05, 0, 2.0, W_); s.put('sl_hoard1', E - 0.05, 0, 4.2, W_)
+    with s.at_wall(6, 2.0): s.put('sl_masks', 0, 3.5, 0.02, 0, 0.9); s.key((0, 4.2, 1.6), (0, 1.5, 0.3), 3000, 1.5, 70, key=False)
+    with s.at_wall(6, 4.3): tapestry(s, 'sl_misc', 2, 0, 4.0, 2.2, 2.2)
+    # west wall
+    with s.at_wall(-6, -0.6): s.put('sl_case5', 0, 0, 0.05); s.put('sl_painting4', 0, 3.5, 0, 0, 1.2)
+    s.put('gclock', -6.3, 0, 1.2, E_); s.put('gcommode', -6.25, 0, 2.8, E_); s.put('candelabra', -6.25, 1.21, 2.8, E_)
+    with s.at_wall(-6, 2.8): s.put('sl_painting1', 0, 2.7, 0, 0, 2.0); s.key((0, 4.0, 1.2), (0, 2.6, 0), 3000, 1.5, 60, key=False)
+    with s.at_wall(-6, 5.0): s.put('sl_hoard3', 0, 0, 0.05)
+    s.put('brazier', -6.1, 0, -1.95, 0, 0.7); s.fire(-6.1, 0.75, -1.95, 0.45); s.lamp(-5.8, 1.4, -1.95, 1900, 2.5, r=7)
+    # south wall
+    s.walldoor(0, 6, w=1.8, h=2.8, double=True, mat=Mat('dwood'), frame=wd)
+    with s.at_wall(-3.4, 6): tapestry(s, 'sl_misc', 2, 0, 3.9, 2.6, 2.6); s.put('sl_chest', 0, 0, 0.05)
+    with s.at_wall(3.2, 6): s.lancet(0, 1.4, 1.2, 1.6, e=0.7, i=2.5, c='#8070ff', frame=wd)
+    s.put('gchair', -5.4, 0, 6.2, PI); s.put('gchair', 1.7, 0, 6.2, PI)
+    s.key((3.2, 3.5, 5.8), (1.5, 0, 1.5), '#7080ff', 5, 45, vol=1.0, key=False)
+    s.put('sl_strewn', -1.8, 0.02, 3.6, 0.5, lod=1); s.put('sl_strewn', 4.3, 0.02, 3.2, 3, lod=1); s.put('sl_strewn', -0.8, 0.02, -3.6, 5, 0.8, lod=1)
+    s.chandelier('chand', 0.5, 0.5, H, 2400, 3, 0.3, sc=1.3)
+    for (x, z, w, d, r) in ((-0.5, 4.6, 3, 2.4, 0.1), (-1.5, -1.2, 2.4, 2.0, -0.25), (1.8, 2.2, 2.0, 2.6, 0.3), (-4.6, 4.6, 2.4, 2.4, 0.4), (4.8, -4.6, 2.4, 2.4, 0.2), (-1.8, -4.8, 1.8, 2.2, 0), (-2.4, 0.6, 2.6, 2.6, 0.5), (2.2, 4.8, 2.4, 2.2, -0.2)): rug(x, z, w, d, r)
+    s.put('sl_hoard2', 4.9, 0, 6.55, PI, 0.8)
+    for (x, z) in ((-6, 3.9), (-1.6, 6), (-1.9, -6), (6, 3.05)):
+        with s.at_wall(x, z): s.put('sl_globe', 0, 2.5, 0.02, 0, 0.8); s.lamp(0, 2.7, 0.6, 2400, 1.6, r=6, key=False)
+    s.put('throne', -1.9, 0, -6.0, 0.2, 0.85); keep(s, 'fourposter')
+    s.weather('motes', 120, '#ffc8a0', 10)
     s.roomprobe()
     s.cams(((-1.5, 1.8, 5.5), (1.5, 1.2, -3)), ((1, 1.7, 1), (-4, 1, -3.5)))
 
