@@ -3,6 +3,8 @@ import * as THREE from './three.js';
 import { pack, image } from './assets.js';
 import { LIGHT, LIGHT_PARS, litShader, BOUNCE, KEY, rim } from './light.js';
 import { ARMOUR_CELLS, MARBLE, ARMOUR_PARS, ARMOUR, ARMOUR_N, outfit, armourTint } from './armour.js';
+import { hostHeroes, heroFor, wakeHero, dropHero } from './hero.js';
+export { preloadHeroes, heroesReady } from './hero.js';
 import { EYE, CAST_PARS, CAST_LIGHT, TAILOR_PARS, TAILOR, RELIEF, reliefOf, skinTint, castUniforms, dressUniforms } from './cast.js';
 
 const SLOTS = ['skin', 'main', 'second', 'trim', 'leather', 'metal', 'hair', 'glow', 'under', 'eye', 'shell', 'dark', 'accent'];
@@ -53,6 +55,7 @@ export async function loadKit(low = false, coarse = low) {
   const dt = new THREE.DataArrayTexture(arr, C, C, NC); dt.wrapS = dt.wrapT = THREE.RepeatWrapping; dt.magFilter = THREE.LinearFilter; dt.minFilter = THREE.LinearMipmapLinearFilter; dt.generateMipmaps = true; dt.needsUpdate = true;
   kit.detail = dt;
   kit.hairTex = skinTex(hair, false);
+  hostHeroes({ kit, build, faceRig, SHADOW_V, softShadow });
   kit.ready = true;
 }
 
@@ -354,16 +357,16 @@ function shape(key, part, face, pos, nor, o) {
 }
 
 let lastLook = null;
-function build(look, low) {
+function build(look, low, hero) {
   lastLook = look;
   const key = JSON.stringify(look) + low;
-  if (geoCache.has(key)) return geoCache.get(key);
+  if (!hero && geoCache.has(key)) return geoCache.get(key);
   const bk = look.body || 'm', B = kit.bodies[bk], V = B.v;
   const pal = SLOTS.map(s => new THREE.Color(look[s] || DEFAULT[s]));
   if (look.kind || look.lurk) pal[0].setRGB(pal[0].r / SKIN_BASE.r, pal[0].g / SKIN_BASE.g, pal[0].b / SKIN_BASE.b); else skinTint(pal[0], SKIN_BASE);
   const names = look.parts.map(nameOf), worn = outfit(look.parts), list = names.includes('brows') && !low ? [...worn, 'lashes'] : worn, mailed = names.includes('plate');
   const make = card => {
-    const parts = list.map(p => (typeof p === 'string' ? [p] : p)).filter(([n]) => B.parts[n] && !!B.parts[n][4] === card);
+    const parts = list.map(p => (typeof p === 'string' ? [p] : p)).filter(([n]) => B.parts[n] && !!B.parts[n][4] === card && !hero?.skip(n));
     if (!parts.length) return null;
     const I = low ? 5 : 2; let nv = 0, ni = 0; for (const [n] of parts) { nv += B.parts[n][1]; ni += B.parts[n][I + 1]; }
     if (!ni) return null;
@@ -403,7 +406,7 @@ function build(look, low) {
         c[d * 3] = col.r * f; c[d * 3 + 1] = col.g * f; c[d * 3 + 2] = col.b * f;
         const L = LAYERS[layer]; surf[d * 4] = L[0]; surf[d * 4 + 1] = L[1]; surf[d * 4 + 2] = layer; surf[d * 4 + 3] = L[2] < 0 ? 0 : L[2] * 16 + L[3];
       }
-      shape(bk, n, look.face, pos, nor, o);
+      if (hero) hero.fit(n, pos, o, cnt); else shape(bk, n, look.face, pos, nor, o);
       for (let i = 0; i < icnt; i++) idx[io + i] = V.idx[i0 + i] + o;
       o += cnt; io += icnt;
     }
@@ -417,6 +420,7 @@ function build(look, low) {
     return g;
   };
   const r = { body: make(false), hair: make(true) };
+  if (hero) return r;
   geoCache.set(key, r);
   // Disposing only frees GPU memory; a figure still using it uploads again.
   if (geoCache.size > 60) { const [k, o] = geoCache.entries().next().value; geoCache.delete(k); o.body?.dispose(); o.hair?.dispose(); }
@@ -510,6 +514,7 @@ export class Figure {
     const g5 = has(/^plate$/) ? 1.12 : 1; if (g5 !== 1 || w !== 1) { const q = g5 / Math.sqrt(w); this.bones[5].scale.set(q, g5, q); }
     this.cur = null; this.prev = null; this.fade = 1; this.fadeDur = 0.2; this.lean = 0; this.lookYaw = 0; this.pitch = 0;
     this.play('idle', 0); this.cur.t = Math.random() * 2;
+    heroFor(this, low);
   }
   get u() { return this.mat.userData.u; }
   attach(obj, bone = 'handR') {
@@ -630,6 +635,7 @@ export class Figure {
   /** Gives this figure a moving face. Returns false when it has none. */
   wake() {
     if (this.face !== undefined) return !!this.face;
+    const own = wakeHero(this); if (own) { this.face = { rigs: own, w: new Float32Array(FACE.length), want: new Float32Array(FACE.length), blink: 1 + Math.random() * 3, dirty: false }; return true; }
     const key = this.look.body || 'm', has = this.mesh.geometry.userData.moving?.some(p => p[0] === 'head');
     if (!kit.faces || !has) return (this.face = null), false;
     const rigs = [faceRig(this.mesh.geometry, key, true, this.look.face)]; this.mesh.geometry = rigs[0].g;
@@ -649,5 +655,5 @@ export class Figure {
     if (moved) for (const r of f.rigs) r.apply(f.w);
   }
   setFade(v) { this.u.uFade.value = v; if (this.hair) this.hair.visible = v > 0.5; }
-  dispose() { this.face?.rigs.forEach(r => r.g.dispose()); this.root.removeFromParent(); this.mat.dispose(); this.hair?.material.dispose(); this.fringe?.material.dispose(); this.mesh.skeleton.dispose(); }
+  dispose() { dropHero(this); this.face?.rigs.forEach(r => r.g.dispose()); this.root.removeFromParent(); this.mat.dispose(); this.hair?.material.dispose(); this.fringe?.material.dispose(); this.mesh.skeleton.dispose(); }
 }

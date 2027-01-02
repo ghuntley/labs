@@ -3,6 +3,7 @@ import { rng, hash } from './util.js';
 import { FOES } from './data.js';
 import { traitsIn, garbIn } from './traits.js';
 import { PEOPLE as KNOWN } from './people.js';
+import { heroOf } from './heroes.js';
 
 const SKIN = { alethi: '#b88a6c', tan: '#a87a5c', fair: '#d6aa90', pale: '#e0b6a0', dark: '#744e38', deep: '#62402e', brown: '#8e6248', herdaz: '#a67658' };
 const HAIR = ['#1a1410', '#241a14', '#2e2016', '#16110e', '#3a281c'];
@@ -385,7 +386,7 @@ export function lookFor(name, look, note = '', ctx = lookCtx(null, 0)) {
     let l = N[name](x);
     if (look === 'shardbearer' && !l.kind && !l.parts.includes('plate') && !['Kaladin', 'Shallan', 'Szeth', 'Nale'].includes(name)) l = plate({ body: l.body === 'f' ? 'f' : 'm', ...(name === 'Dalinar' ? { metal: '#5e646c', trim: '#8a8e94', glow: '#a0c0ff', scale: 1.1, bulk: 1.1 } : {}) });
     if (!x.fight && l.parts?.includes('helm') && name !== 'Radiant') l = bare(l, N[name]({ ...x, look: '', civil: true }));
-    return person(l, who(name));
+    return heroOf(person(l, who(name)), who(name), x);
   }
   const kind = look || POV_LOOK[name] || 'commoner_m', said = note || (name === 'Puuli' || name === 'Ym' ? 'old man' : '');
   let l = generic(kind, name || '?', said);
@@ -394,7 +395,7 @@ export function lookFor(name, look, note = '', ctx = lookCtx(null, 0)) {
 }
 
 // ---------------------------------------------------------------- foes
-export function foeLook(kind, name = '', ctx = lookCtx(null, 0), v = 0) { return person(foe(kind, name, ctx, v), N[name] ? who(name) : `${kind}${name}${v}`); }
+export function foeLook(kind, name = '', ctx = lookCtx(null, 0), v = 0) { return N[name] ? heroOf(person(foe(kind, name, ctx, v), who(name)), who(name), ctx) : person(foe(kind, name, ctx, v), `${kind}${name}${v}`); }
 function foe(kind, name, ctx, v) {
   const D = FOES[kind] || FOES.soldier;
   if (D.model) return { kind: 'creature', model: D.model, scale: D.scale, fly: kind === 'swarm' ? 1 : 0 };

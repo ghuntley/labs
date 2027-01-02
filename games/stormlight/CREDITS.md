@@ -11,6 +11,8 @@ Outfits, armour, carapace, weapons, props, architecture and creatures were model
 - Hair by culturalibre, Margaret Toigo and Rehman Polanski, and skins by OnlyTheGhosts, CutOff3D and Mindfront, from the MakeHuman community packs, CC0.
 - Eyes, brows, beards and the crests of singers were made for this game.
 - Facial expression targets by Mika Suominen (faceunits01), CC0.
+- Close-up heads of the adult leads are shaped with [Google GNM](https://github.com/google/GNM), Apache-2.0, fitted to generated portraits of invented people.
+- Skin detail, eyes and unseen skin on those heads come from [Vitruvian for CharMorph](https://github.com/Upliner/CharMorph-Vitruvian) by Sean Buckley and Olaf Delgado-Friedrichs, CC0.
 
 ## Animation
 

@@ -68,8 +68,7 @@ vec3 eyeColor(vec2 e, vec3 iris, vec3 V, float inner, out float inIris) {
   return mix(white, ic, inIris);
 }`;
 
-/** Wraps whatever direct light the shared lighting set up. */
-export const CAST_LIGHT = `
+const castLight = EYE_DIRECT => `
 void RE_Direct_Cast(const in IncidentLight L, const in vec3 P, const in vec3 N, const in vec3 V, const in vec3 CN, const in PhysicalMaterial m, inout ReflectedLight out_) {
   if (gSkin > 0.5) {
     float nl = dot(N, L.direction), ns = dot(gSoft, L.direction);
@@ -100,12 +99,20 @@ void RE_Direct_Cast(const in IncidentLight L, const in vec3 P, const in vec3 N, 
     if (gCoat > 0.0 && ndl > 0.0) { PhysicalMaterial s = m; s.roughness = 0.22; s.specularColor = vec3(0.04); s.specularColorBlended = vec3(0.04); s.specularF90 = 1.0; out_.directSpecular += L.color * ndl * BRDF_GGX(L.direction, V, N, s) * gCoat; }
     return;
   }
-  if (gMouth > 0.5) { IncidentLight l = L; l.color *= 0.85; RE_Direct(l, P, N, V, CN, m, out_); return; }
+  ${EYE_DIRECT}  if (gMouth > 0.5) { IncidentLight l = L; l.color *= 0.85; RE_Direct(l, P, N, V, CN, m, out_); return; }
   RE_Direct(L, P, N, V, CN, m, out_);
 }
 #undef RE_Direct
 #define RE_Direct RE_Direct_Cast
 `;
+/** Wraps whatever direct light the shared lighting set up. */
+export const CAST_LIGHT = castLight('');
+/** The same, with eyes that take soft light and keep a glint of their own. */
+export const CAST_LIGHT2 = castLight(`if (gEye > 0.5) {
+    float ng = dot(N, L.direction); out_.directDiffuse += L.color * RECIPROCAL_PI * m.diffuseContribution * clamp(ng * 0.6 + 0.4, 0.0, 1.0) * 0.75;
+    float nh = clamp(dot(N, normalize(L.direction + V)), 0.0, 1.0); gGlint += L.color * (pow(nh, 900.0) * 2.0 + pow(nh, 120.0) * 0.03) * step(0.0, ng); return;
+  }
+  `);
 
 /** Reads the tailoring atlas (tests/stormlight/art/weave.py) at a point of the body. */
 export const TAILOR_PARS = `
@@ -182,4 +189,55 @@ vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition); vec2 dh = clamp(vec2(
 if (kind > 0.5) {
   vec3 r1 = cross(sy, normal), r2 = cross(normal, sx); float det = dot(sx, r1) * faceDirection;
   vec3 g = sign(det) * (dh.x * r1 + dh.y * r2); normal = normalize(abs(det) * normal - g);
+}`;
+
+/** A closer eye, drawn from the donor's iris and veins (assets/hero/eye.webp).
+ *  e: direction from the centre of the eyeball, gaze removed. V: toward the viewer in the head's frame.
+ *  lid: x from the inner corner (0) to the outer (1), y from the lower lid (0) to the upper (1). */
+export const EYE2 = `
+uniform sampler2D tEye; float gEye = 0.0, gTear = 0.0, gOcc = 1.0, gIris = 0.0; vec3 gGlint = vec3(0.0);
+vec3 eyeColor2(vec2 e, vec3 iris, vec3 V, float side, vec2 lid, float aa) {
+  const float IR = 0.41;
+  float r0 = length(e), ez = sqrt(max(1.0 - r0 * r0, 0.05));
+  // refract through the cornea onto the iris behind it
+  vec3 cn = normalize(vec3(e, sqrt(max(0.62 * 0.62 - r0 * r0, 0.04))));
+  vec3 rd = refract(-V, normalize(mix(vec3(e, ez), cn, 0.7)), 0.727);
+  float tt = clamp((0.81 - ez) / min(rd.z, -0.1), 0.0, 0.5);
+  vec2 q = (e + rd.xy * tt) / IR; float r = length(q);
+  float soft = max(0.04, aa);
+  float inI = 1.0 - smoothstep(IR - soft, IR + soft * 0.8, r0);
+  float lum = dot(iris, vec3(0.3, 0.6, 0.1));
+  iris = mix(vec3(lum), iris, 0.65 + 0.35 * uEyeGlow);
+  iris = iris / (1.0 + lum * 2.2) * 1.2 + vec3(0.016, 0.009, 0.005);
+  float pup = 0.34, rr = r < pup ? r / pup * 0.34 : 0.34 + (r - pup) / (1.0 - pup) * 0.66;
+  vec2 qd = q / max(r, 1e-4); qd.x *= side;
+  vec3 it = textureLod(tEye, 0.5 + qd * min(rr, 1.0) * 0.25, clamp(log2(aa * 300.0), 0.0, 6.0)).rgb;
+  vec3 ic = mix(iris, iris * vec3(1.3, 1.05, 0.75) + vec3(0.012, 0.007, 0.002), it.g * 0.7) * mix(1.0, it.r * 2.0, 0.85);
+  float limb = smoothstep(0.72, 1.0, max(r, r0 / IR * 0.98));
+  ic *= 1.0 - 0.65 * limb;
+  float pw = max(pup * 0.12, aa / IR); ic = mix(vec3(0.004), ic, smoothstep(pup - pw, pup + pw, r));
+  ic *= 0.72 + 0.5 * smoothstep(0.5, -0.8, q.y) * (1.0 - limb);
+  float edge = min(lid.x, 1.0 - lid.x);
+  float occ = mix(0.3, 1.0, smoothstep(-0.05, 0.6, 1.0 - lid.y)) * mix(0.7, 1.0, smoothstep(-0.05, 0.22, lid.y)) * mix(0.5, 1.0, smoothstep(0.0, 0.3, edge));
+  float vein = textureLod(tEye, 0.5 + vec2(e.x * side, e.y) * 0.5, 1.0).b;
+  vec3 scl = vec3(0.56, 0.51, 0.47);
+  scl = mix(scl * vec3(0.86, 0.88, 0.93), scl, smoothstep(IR, IR * 1.35, r0));
+  float corner = 1.0 - smoothstep(0.0, 0.35, edge);
+  scl = mix(scl, vec3(0.48, 0.30, 0.26), clamp(corner * 0.45 + vein * 0.3 + smoothstep(0.6, 0.95, r0) * 0.25, 0.0, 0.7));
+  scl = mix(scl, vec3(0.40, 0.19, 0.16), (1.0 - smoothstep(0.02, 0.12, lid.x)) * 0.75);
+  gEye = 1.0; gOcc = occ; gIris = inI;
+  float tw = max(0.05, aa * 2.0);
+  gTear = (1.0 - smoothstep(0.0, tw, abs(lid.y - 0.05))) * (0.05 / tw) * smoothstep(0.08, 0.3, edge) * (0.6 + 0.4 * sin(lid.x * 23.0 + side * 2.0) * sin(lid.x * 9.0));
+  return max(mix(scl, ic, inI) * (occ + (1.0 - occ) * vec3(0.12, 0.06, 0.05)), vec3(0.005));
+}
+// The wet surface of the eye, scaled by the light falling on it.
+vec3 eyeSheen(vec3 N, vec3 V, vec3 here, vec3 glint, float foot) {
+  vec3 Nc = normalize(N + (N - V * dot(N, V)) * 0.6 * gIris), R = reflect(-V, Nc);
+  vec3 W = normalize(vec3(-0.42, 0.42, 0.85));
+  float d = length(R - W), rr = max(0.07, foot * 0.9), k = 0.0049 / (rr * rr);
+  float win = (1.0 - smoothstep(rr * 0.55, rr * 1.15, d)) * k;
+  float d2 = length(R - normalize(vec3(0.5, 0.1, 0.9))), win2 = (1.0 - smoothstep(rr * 0.4, rr * 1.3, d2)) * k;
+  float fr = 0.025 + 0.4 * pow(1.0 - clamp(dot(N, V), 0.0, 1.0), 5.0), env = smoothstep(-0.3, 0.8, R.y), vis = smoothstep(0.2, 0.7, gOcc);
+  return min(glint, vec3(0.8)) * vis + here * vis * ((win + win2 * 0.25) * 2.2 * (0.3 + 0.7 * gIris) + exp(-d * d * 6.0) * 0.05 + fr * env + smoothstep(0.1, 0.5, R.y) * 0.05 * gIris)
+    + here * gTear * 0.3 * smoothstep(0.1, 0.5, gOcc);
 }`;

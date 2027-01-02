@@ -53,3 +53,32 @@ test('recurring people keep their features from chapter to chapter', () => {
   }
   assert.ok(Object.keys(seen).length > 0); for (const [n, L] of Object.entries(seen)) assert.ok(L.every(v => !v), n);
 });
+
+test('hero heads are whole and share the eight face shapes', async () => {
+  const { HEROES } = await import('../../games/stormlight/core/heroes.js'), { existsSync } = await import('node:fs');
+  const K = await load('hero/kit'), F = await load('faces');
+  assert.deepEqual(K.shapes, F.shapes);
+  const n = K.v.src.length; assert.equal(K.v.uv.length, n * 2); assert.ok(K.v.idx.every(i => i < n)); assert.ok(K.v.src.every(i => i < K.n));
+  assert.equal(K.v['m.d'].length, K.v['m.i'].length * 3 * 8);
+  for (const [who, h] of Object.entries(HEROES)) {
+    const H = await load('hero/' + h), l = lookFor(who, '', '', lookCtx(C, 300));
+    assert.equal(l.hero, h, who); assert.equal(H.body, l.body, who);
+    assert.equal(H.v.pos.length, K.n * 3); assert.equal(H.v.lpos.length / 3, K.v.luv.length / 2); assert.equal(H.v.warp.length, K.grid ** 3 * 3);
+    assert.equal(H.v['b.d'].length, H.v['b.i'].length * 3); assert.ok(H.v['b.i'].length > 100);
+    for (const s of ['', '_n', '_m']) assert.ok(existsSync(new URL(`../../games/stormlight/assets/hero/${h}${s}.webp`, import.meta.url)), h + s);
+  }
+});
+
+test('children, youths and old memories never wear a hero head', async () => {
+  const { HEROES } = await import('../../games/stormlight/core/heroes.js');
+  for (const n of ['Shallan', 'Lift', 'Tien', 'Gawx', 'Yanagawn', 'Oroden', 'Cenn', 'Rysn', 'Renarin', 'Veil', 'Radiant', 'Dabbid']) assert.ok(!HEROES[n], n);
+  let seen = 0;
+  for (const e of index) {
+    const ch = chapters[e.id], ctx = lookCtx(C, C.at[e.id], { era: ch.era });
+    for (const c of ch.cast) {
+      const l = lookFor(c.name, c.look, c.note, ctx); if (!l.hero) continue; seen++;
+      assert.notEqual(l.body, 'c'); assert.notEqual(c.look, 'child'); assert.ok(!ch.era || /One|Fourteen|A year/.test(ch.era), `${e.id} ${c.name}`);
+    }
+  }
+  assert.ok(seen > 100, String(seen));
+});

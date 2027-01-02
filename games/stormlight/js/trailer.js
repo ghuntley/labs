@@ -10,6 +10,7 @@ import { rng } from '../core/util.js';
 import { cueFor, renderOffline } from './audio.js';
 import { Body } from './view.js';
 import { preloadCreatures } from './creatures.js';
+import { preloadHeroes } from './chars.js';
 import { lookFor, foeLook, lookCtx } from '../core/looks.js';
 import { url } from './assets.js';
 import { decodeClip } from './voice.js';
@@ -17,7 +18,7 @@ import { lineKey, parseVoices } from '../core/script.js';
 import { envelope, ENV_RATE } from '../core/mood.js';
 import { perform } from '../core/visemes.js';
 
-await preloadCreatures();
+await Promise.all([preloadCreatures(), preloadHeroes()]);
 
 export function install(app) {
   const v = app.view, g = app.gfx; let clock = 0, log = [], script = [], camFn = null, drive = null, hud = false, auto = true, extras = [], hold = false, said = null;
