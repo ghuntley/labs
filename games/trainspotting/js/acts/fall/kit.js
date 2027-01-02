@@ -90,7 +90,7 @@ export function cover(g, ref, cams, hooks = {}, o = {}) {
   L.forEach((l, i) => {
     hooksOut[i] = () => {
       const who = l.vo ? 'vo' : l.who, by = g.speaker(l);
-      let c = cams[i] ?? (by && cams[by.id]) ?? cams[who] ?? cams['*'];
+      let c = cams[l.id] ?? cams[i] ?? (by && cams[by.id]) ?? cams[who] ?? cams['*'];
       if (typeof c === 'function') c = c(g, l, i);
       if (c && c !== g.camState) g.cam(c); else if (c === null) g.autoCam();
       hooks[i]?.(g, l);

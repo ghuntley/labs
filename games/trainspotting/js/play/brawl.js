@@ -224,8 +224,8 @@ export class Cross extends Play {
     this.a = g.pos(me); this.b = this.spot(o.to ?? (g.has('cross') ? 'cross' : g.near(me, 16)));
     const L = dist2(this.a, this.b); this.len = Math.max(6, L); this.fx = L > 0.1 ? (this.b.x - this.a.x) / L : 0; this.fz = L > 0.1 ? (this.b.z - this.a.z) / L : -1;
     const T = typeof o.traffic === 'object' && !Array.isArray(o.traffic) ? o.traffic : { models: Array.isArray(o.traffic) ? o.traffic : null, k: typeof o.traffic === 'number' ? o.traffic : 1 };
-    const kerb = o.kerb ?? Math.min(2.5, this.len * 0.15), road = Math.max(3, this.len - kerb * 2), n = clamp(o.lanes || Math.floor(road / P.crossLaneM), 1, Math.max(1, Math.min(6, Math.floor(road / 3)))), lw = road / n;
-    this.lanes = Array.from({ length: n }, (_, i) => ({ s: kerb + lw * (i + 0.5), w: lw, dir: i < n / 2 ? 1 : -1, v: (T.speed || P.crossCarMps) * this.r(0.8, 1.2) * this.harder(1, 0.4), gap: (T.gap || P.crossGapSec) / (T.k || 1) * this.easier(1), cars: [], next: 0 }));
+    const kerb = o.kerb ?? (g.sc.set === 'london' && Math.abs(this.fx) > 0.9 ? clamp(Math.abs(this.a.x) - 6.4, 0.5, 6) : Math.min(2.5, this.len * 0.15)), road = Math.max(3, this.len - kerb * 2), n = clamp(o.lanes || Math.round(road / P.crossLaneM / 2) * 2 || 1, 1, Math.max(1, Math.min(6, Math.floor(road / 3)))), lw = road / n;
+    this.lanes = Array.from({ length: n }, (_, i) => ({ s: kerb + lw * (i + 0.5), w: lw, dir: i < n / 2 ? -1 : 1, v: (T.speed || P.crossCarMps) * this.r(0.8, 1.2) * this.harder(1, 0.4), gap: (T.gap || P.crossGapSec) / (T.k || 1) * this.easier(1), cars: [], next: 0 }));
     this.models = T.models || (g.sc.set === 'london' ? [...CARS, 'cab', 'cab', 'redbus'] : CARS); this.span = o.span || P.crossSpanM;
     for (const l of this.lanes) { for (let x = -this.span + this.r(0, 15); x < this.span; x += l.v * l.gap * this.r(0.8, 1.5)) this.car(l, x); l.next = this.r(0.5, l.gap); }
     this.group = (o.group || []).map((id, i, L) => { const off = (i - (L.length - 1) / 2) * 1.1 + (i >= L.length / 2 ? 0.6 : -0.6); const p = this.cast(id, this.at(0, off)); p.gait = o.gait || 'swagger'; return { p, off }; });
@@ -233,7 +233,9 @@ export class Cross extends Play {
     this.hits = 0; this.max = (o.hits || P.crossHits) + Math.round(this.ease * 3); this.mercy = 0; this.hop = 0; this.cool = 0; this.close = 0;
     g.mark([this.b]);
     const ry = Math.atan2(this.fx, this.fz);
-    this.view(() => { const s = this.along(me); const c = this.at(s - 6, this.side(me) * 0.6 + 1.5), t = this.at(s + 4, this.side(me) * 0.6); return { pos: [c.x, me.y + 3.6, c.z], at: [t.x, me.y + 0.8, t.z], fov: 55, k: 5 }; }, { yaw: ry });
+    // the camera backs up only as far as the buildings behind allow
+    const room = s0 => Math.max(1.8, g.w.ray(this.a.x, this.a.z, -this.fx, -this.fz, 8, 3) + s0 - 0.5);
+    this.view(() => { const s = this.along(me), back = Math.min(5.5, room(s)), c = this.at(s - back, this.side(me) * 0.6 + 0.5), t = this.at(s + 4.5, this.side(me) * 0.6); return { pos: [c.x, me.y + 3.2, c.z], at: [t.x, me.y + 0.4, t.z], fov: 58 + (5.5 - back) * 4, k: 5 }; }, { yaw: ry });
   }
   at(s, off = 0) { const x = this.a.x + this.fx * s - this.fz * off, z = this.a.z + this.fz * s + this.fx * off; return { x, z, y: this.g.w.height(x, z), ry: Math.atan2(this.fx, this.fz) }; }
   along(p) { return (p.x - this.a.x) * this.fx + (p.z - this.a.z) * this.fz; }
@@ -264,7 +266,7 @@ export class Cross extends Play {
         } else if (!c.near && Math.abs(rel) < 1 && Math.abs(s - l.s) < 2.2 && Math.abs(s - l.s) >= 1.0) { c.near = true; this.close++; g.sfx('whoosh', 0.7); }
       }
     }
-    g.count(this.max - this.hits, this.max, 'lives');
+    g.count(this.max - this.hits, this.max, 'chances left');
     if (s > this.len - 1) this.finish(clamp(1 - this.hits * 0.25, 0.3, 1), { hits: this.hits }, 0.4);
   }
   clear(l, secs) { const off = this.side(this.me) * l.dir; return !l.cars.some(c => { const rel = off - c.x; return rel > -c.L - 1 && rel < c.L + 1.5 + c.v * secs; }); }

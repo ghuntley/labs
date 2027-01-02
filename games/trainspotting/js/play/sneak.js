@@ -1,5 +1,5 @@
 // Getting away with things: sneaking, carrying, searching, juggling demands and herding friends.
-import { Play, routeTo, P, clamp, damp, dampAngle, wrap, lerp, dist2, spec, isRef } from './base.js';
+import { Play, routeTo, P, clamp, damp, dampAngle, wrap, lerp, dist2, spec, isRef, ring, halo, freeAll } from './base.js';
 
 const LOOT = ['g_wallet', 'g_jewel', 'g_cash', 'g_stereo', 'g_loot4'];
 const norm = (it, d = {}) => ({ ...d, ...spec(it) });
@@ -17,14 +17,14 @@ class Errand extends Play {
   }
   focus(list) { let best = null, bd = 1e9; for (const it of list) { if (it.done || it.off) continue; const d = dist2(this.me, it.p); if (d < it.r && d < bd) { bd = d; best = it; } } return best; }
   // Hold (or tap) to work on the item in reach. Returns the item when finished.
-  work(dt, inp, list, sec, verb = 'Take') {
+  work(dt, inp, list, sec, verb = 'Take', gauge = true) {
     const it = this.focus(list); this.prompt = it ? it.label || verb : '';
     if (this.cur && this.cur !== it) { this.cur.k = 0; this.cur = null; }
     if (!it) { if (inp.act && this.t > 0.5) this.g.emit('nothing'); this.buf.clear(); this.g.meter('work', null); return null; }
     if (this.pressed()) { this.cur = it; this.me.face(it.p, false); this.me.act(it.act || 'reach', Math.max(0.5, sec)); this.g.sfx(it.start || 'rattle', 0.4); }
     if (this.cur !== it) { this.g.meter('work', null); return null; }
     it.k += dt / Math.max(0.01, sec);
-    if (sec > 0.3) this.g.meter('work', it.label || verb, it.k);
+    if (sec > 0.3 && gauge) this.g.meter('work', it.label || verb, it.k);
     if (it.k >= 1) { this.cur = null; it.k = 0; this.g.meter('work', null); this.prompt = ''; return it; }
     return null;
   }
@@ -149,17 +149,20 @@ export class Carry extends Play {
     this.controls = { move: true, act: 'Heave left', alt: 'Heave right' }; this.help = 'Keep the load level with the two buttons as you walk.';
     this.to = this.spot(o.to ?? this.far(15)); const R = routeTo(g, this.to); this.len = R.len;
     this.sp = o.speed || (g.w.indoor ? P.carryMps : P.carryOutMps);
-    this.load = this.prop(o.prop || 'g_tv', me, { s: o.s || 1 }); me.overlay = 'hands'; me.gait = 'carry'; me.pose('carry');
-    if (o.helper) { this.helper = this.cast(o.helper, g.w.free(g.near(me, 1.1))); this.helper.overlay = 'hands'; }
+    this.load = this.prop(o.prop || 'bigtv', me, { s: o.s || 1 }); me.gait = 'carry'; me.pose('carry');
+    if (o.helper) { this.helper = this.cast(o.helper, g.w.free(g.near(me, 1.1))); this.helper.gait = 'carry'; this.helper.pose('carry'); }
+    // alone, the load sits in the carrier's own hands
+    this.inHands = !this.helper && o.h === undefined; this.lift(true);
     this.lean = 0.05; this.vel = 0; this.drops = 0; this.down = 0; this.max = (o.drops || P.carryDrops) + Math.round(this.ease * 4);
     this.left = o.sec ? this.easier(o.sec) : 0; g.mark([this.to]); this.follow({ dist: g.w.indoor ? 3 : 4.5, shoulder: 0.9, pitch: 0.3 });
     this.hold();
   }
-  hold() { const b = this.me.b, f = this.helper ? 0.6 : 0.42; Object.assign(this.load, { x: b.x + b.fx * f, y: b.y + (this.o.h ?? 0.85), z: b.z + b.fz * f, ry: b.ry + Math.PI, rz: this.lean * 0.4 }); }
+  lift(on) { const me = this.me; if (this.inHands) { me.haul = on ? this.o.s || 1 : 0; me.hold(on ? this.load.model : null); this.load.hidden = on; } else { me.overlay = on ? 'hands' : null; if (this.helper) this.helper.overlay = on ? 'hands' : null; } }
+  hold() { const b = this.me.b, f = this.helper ? 0.6 : 0.42; this.me.wobble = this.lean * 0.35; Object.assign(this.load, { x: b.x + b.fx * f, y: b.y + (this.o.h ?? 0.9), z: b.z + b.fz * f, ry: b.ry, rz: this.lean * 0.4 }); }
   tick(dt, inp) {
     const g = this.g, me = this.me, b = me.b; this.down -= dt;
     if (this.o.sec) { this.left -= dt; g.timer(this.left); if (this.left <= 0) return this.fail('Too slow'); }
-    if (this.down > 0) { b.move(g.w, 0, 0, 2, dt); if (this.down <= 0) { me.overlay = 'hands'; me.pose('carry'); } return; }
+    if (this.down > 0) { b.move(g.w, 0, 0, 2, dt); if (this.down <= 0) { this.lift(true); me.pose('carry'); } return; }
     const hit = b.move(g.w, inp.mx || 0, inp.mz || 0, this.sp, dt);
     const moving = clamp(b.speed / this.sp, 0, 1), push = (inp.altHeld || inp.alt ? 1 : 0) - (inp.held || inp.act ? 1 : 0);
     const drift = (Math.sin(this.t * 1.1) * 0.8 + Math.sin(this.t * 2.3 + 2) * 0.6 + this.lean * 0.8) * this.harder(P.carryWobblePerSec) * (0.35 + moving);
@@ -168,14 +171,15 @@ export class Carry extends Play {
     this.hold(); me.roll = -this.lean * 0.06;
     if (this.helper) { const h = this.helper.b, tx = b.x + b.fx * 1.2, tz = b.z + b.fz * 1.2; h.x = damp(h.x, tx, 8, dt); h.z = damp(h.z, tz, 8, dt); h.y = b.y; h.ry = b.ry + Math.PI; h.speed = b.speed; }
     g.show({ k: 'balance', v: this.lean, zone: P.carryZone, label: Math.abs(this.lean) > 0.6 ? 'Slipping!' : this.o.label || 'Keep it level' });
-    g.count(this.max - this.drops, this.max, 'chances');
+    g.count(this.max - this.drops, this.max, 'chances left');
     if (Math.abs(this.lean) >= 1) {
-      this.drops++; this.lean = 0; this.vel = 0; this.down = P.carryDropSec; g.sfx(this.o.dropSfx || 'thud'); g.shake(0.4); g.burst('dust', this.load, 8, 0.8, 0); me.overlay = null; me.act('pick', 1.1);
+      this.drops++; this.lean = 0; this.vel = 0; this.down = P.carryDropSec; g.sfx(this.o.dropSfx || 'thud'); g.shake(0.4); g.burst('dust', this.load, 8, 0.8, 0); this.lift(false); me.act('pick', 1.1);
       this.load.y = b.y; this.load.rz = 0.3; this.bark(this.o.barks);
       if (this.drops >= this.max) return this.fail('You dropped it once too often');
     }
     if (dist2(me, this.to) < (this.o.r || (g.w.indoor ? 1.2 : 2.2))) { g.sfx('thud', 0.6); this.finish(1 - this.drops / this.max * 0.7, { drops: this.drops }, 0.3); }
   }
+  end_() { if (this.inHands) this.me.held = this.lent.get(this.me)?.held ?? null; }
   auto() { const i = this.walk(this.to, false), e = this.lean + this.vel * 0.5; if (e > 0.15) i.held = true; if (e < -0.15) i.altHeld = true; return i; }
 }
 
@@ -240,12 +244,30 @@ export class Juggle extends Errand {
       g.meter('d' + d.i, d.label || 'Wanted', d.wait, { kind: d.wait < 0.35 ? 'bad' : 'warn' });
       if (d.wait <= 0) { this.close(d); this.strikes++; g.sfx('bad'); g.shake(0.3); g.toast(`Missed: ${d.label || 'a demand'}`, 'bad'); this.bark(o.missBarks); if (this.strikes >= this.max) return this.fail('It all got on top of you'); }
     }
-    const it = this.work(dt, inp, this.list, o.serve ?? P.juggleServeSec, 'Deal with it');
+    const it = this.work(dt, inp, this.list, o.serve ?? P.juggleServeSec, 'Deal with it', false);
     if (it) { this.close(it); this.served++; g.sfx(it.okSfx || 'good', 0.8, 1 + Math.min(this.served, 10) * 0.04); if (it.over) this.bark(it.over); this.call(it.fn, it); this.call(o.onServe, it, this.served); }
     this.marks(this.list.filter(d => !d.off), true, 1.6);
-    g.timer(this.left); g.count(this.max - this.strikes, this.max, 'chances'); g.intensity = 0.4 + u * 0.6;
+    g.timer(this.left); g.count(this.max - this.strikes, this.max, 'chances left'); g.intensity = 0.4 + u * 0.6;
     if (o.need ? this.served >= o.need : this.left <= 0) this.finish(clamp(1 - this.strikes / this.max * 0.7, 0.3, 1), { served: this.served }, 0.4);
     else if (o.need && this.left <= 0) this.fail('Not enough done');
+  }
+  // Each open demand gets a ring where to stand and a dial overhead that drains with its patience.
+  draw(kit) {
+    const { THREE } = kit, geo = new THREE.RingGeometry(0.17, 0.24, 32), back = new THREE.CircleGeometry(0.25, 24);
+    const L = this.list.map(d => {
+      const r = ring(kit, 0.55, [2, 1, 0.3], 0.07, 0.8), glow = halo(kit, [1, 0.6, 0.2], 1.1);
+      const dial = kit.add(new THREE.Group()), bg = new THREE.Mesh(back, new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.55, depthTest: false, depthWrite: false }));
+      const arc = new THREE.Mesh(geo.clone(), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, depthTest: false, depthWrite: false, side: THREE.DoubleSide }));
+      const dot = new THREE.Mesh(new THREE.CircleGeometry(0.08, 16), arc.material); bg.renderOrder = 20; arc.renderOrder = dot.renderOrder = 21; arc.rotation.z = Math.PI / 2;
+      dial.add(bg, arc, dot); return { d, r, glow, dial, arc };
+    });
+    return { update: () => { for (const { d, r, glow, dial, arc } of L) {
+      const on = !d.off && this.outro < 0; r.visible = glow.visible = dial.visible = on; if (!on) continue;
+      const k = clamp(d.wait, 0, 1), pulse = 1 + Math.sin(this.t * (k < 0.35 ? 14 : 7)) * 0.1, y = d.p.y + (d.h ?? 1.6);
+      r.position.set(d.s.x, d.s.y + 0.04, d.s.z); r.scale.setScalar(pulse); glow.position.set(d.p.x, y, d.p.z); dial.position.set(d.p.x, y, d.p.z); dial.quaternion.copy(kit.camera.quaternion);
+      dial.scale.setScalar(clamp(kit.camera.position.distanceTo(dial.position) / 5, 0.7, 1.8) * pulse);
+      arc.geometry.setDrawRange(0, Math.ceil(k * 32) * 6); arc.material.color.setRGB(2, 0.3 + k * 1.1, 0.2); r.material.color.copy(arc.material.color); glow.material.uniforms.uC.value.setRGB(1, 0.15 + k * 0.55, 0.1);
+    } }, dispose: () => { geo.dispose(); freeAll(kit); } };
   }
   close(d) { d.off = true; this.g.meter('d' + d.i, null); if (d.obj) d.obj.rz = 0; }
   auto() { const open = this.list.filter(d => !d.off).sort((a, b) => a.wait - b.wait + (dist2(a.p, this.me) - dist2(b.p, this.me)) * 0.05); return open.length ? this.seek([this.cur || open[0]]) : {}; }

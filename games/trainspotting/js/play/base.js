@@ -9,7 +9,7 @@ export { Game, Person, walkTo, isSeated, clamp, damp, dampAngle, wrap, dist2, P 
 export const isRef = v => typeof v === 'string' || Array.isArray(v);
 export const lerp = (a, b, u) => a + (b - a) * u;
 export const isGen = v => v && typeof v.next === 'function' && typeof v[Symbol.iterator] === 'function';
-const KEEP = ['anim', 'gait', 'held', 'hidden', 'dy', 'tilt', 'roll', 'lockPose', 'cone', 'overlay', 'leader', 'gap', 'route', 'moodName', 'lookAt', 'fixed', 'eyes'];
+const KEEP = ['anim', 'gait', 'held', 'hidden', 'dy', 'tilt', 'roll', 'lockPose', 'cone', 'overlay', 'leader', 'gap', 'route', 'moodName', 'lookAt', 'fixed', 'eyes', 'haul', 'wobble'];
 
 export class Play extends Game {
   constructor(g, o) {
@@ -148,10 +148,11 @@ export class Play extends Game {
       let x = this.me.x, z = this.me.z, n = 2; x *= 2; z *= 2;
       for (const o of others()) if (dist2(o, this.me) < 7) { x += o.x; z += o.z; n++; }
       f.x = damp(f.x, x / n, 4, dt); f.z = damp(f.z, z / n, 4, dt);
-      const dx = Math.sin(best), dz = Math.cos(best), lim = Math.max(1.2, Math.min(dist, w.ray(f.x, f.z, dx, dz, dist + 0.3, 2.2) - 0.3));
+      const dx = Math.sin(best), dz = Math.cos(best), lim = Math.max(1.2, Math.min(dist, w.ray(f.x, f.z, dx, dz, dist + 0.6, 2.2) - 0.6));
       R = R === null ? lim : damp(R, lim, lim < R ? 10 : 2, dt);
       const y = Math.min(this.me.y + up, Math.max(w.ceil, this.me.y + 2.4) - 0.25);
-      return { pos: [f.x + dx * R, y, f.z + dz * R], at: [f.x, this.me.y + 0.9, f.z], fov: 58 + clamp((dist - R) * 5, 0, 14) };
+      const m = Math.min(0.7, (w.b[2] - w.b[0]) / 6, (w.b[3] - w.b[1]) / 6);
+      return { pos: [clamp(f.x + dx * R, w.b[0] + m, w.b[2] - m), y, clamp(f.z + dz * R, w.b[1] + m, w.b[3] - m)], at: [f.x, this.me.y + 0.9, f.z], fov: 58 + clamp((dist - R) * 5, 0, 14) };
     }, { yaw: wrap(best + Math.PI) });
   }
   view(fn, o = {}) { if (this.o.cam) this.g.cam(this.o.cam); else this.g.cam({ mode: 'fn', fn, ...o }); }

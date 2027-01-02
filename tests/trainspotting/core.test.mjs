@@ -62,3 +62,12 @@ test('a game inside a task hands the other tasks back', async () => {
   }));
   assert.equal(n, 2); assert.deepEqual(log.fails, []);
 });
+
+test('a rehearsal finds what a scene brings in later without touching the real run', async () => {
+  const { rehearse } = await mod('core/director.js');
+  const ch = mk(function* (g) { yield 1; g.flags.n = 2; g.add('t', 'tommy', 'mid'); g.me.hold('pint'); yield 1; yield g.play('carry', {}); });
+  const d = new Director(ch, { load() {} }, { games: GAMES, layouts: await layoutsFor(ch) }); d.start(0);
+  const r = rehearse(d, 5000);
+  assert.ok(r.models.includes('tommy')); assert.ok(r.props.includes('pint')); assert.ok(r.props.includes('bigtv'));
+  assert.deepEqual(d.flags, {}); assert.equal(d.mode, 'load');
+});
