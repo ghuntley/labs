@@ -316,6 +316,10 @@ class Duel extends Task {
   bot(inp) {
     this.g.health = Math.max(this.g.health, 50); this.g.tuner.will = Math.max(this.g.tuner.will, 40);
     if (!this.me.fly) inp.lx = -clamp(wrap(yawTo(this.me.p, this.foe.p) - this.g.cam.yaw), -0.3, 0.3);
+    if (this.g.o.deft) { // for show: ward what comes
+      const c = this.center(this.me);
+      if (this.grab || this.rocks.some(r => r.foe && !(r.wait > 0) && dist3(r.p, c) < (this.me.fly ? 20 : 10)) || this.rings.some(w => w.warn <= 0.2)) { inp.tune = true; return; }
+    }
     if (this.cool <= 0) press(inp);
   }
 }

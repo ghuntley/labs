@@ -11,6 +11,11 @@ if [ "$1" = "--reset" ]; then
   exit 0
 fi
 git fetch -q origin "$1"
+if command -v node >/dev/null; then # keep what is here when the branch does not parse
+  tmp=$(mktemp -d); git archive FETCH_HEAD "$code" | tar -x -C "$tmp"
+  for f in $(find "$tmp" -name '*.js'); do node --check "$f" 2>/dev/null || { echo "skipped $o: ${f#$tmp/} does not parse on $1"; rm -rf "$tmp"; exit 0; }; done
+  rm -rf "$tmp"
+fi
 for p in $paths; do
   if git cat-file -e "FETCH_HEAD:$p" 2>/dev/null; then git rm -rqf --ignore-unmatch "$p"; git checkout -q FETCH_HEAD -- "$p"; git reset -q -- "$p"; fi
 done
