@@ -242,8 +242,10 @@ export async function become(g, a, o = {}) {
 export async function blink(g, fn, d = 0.3) { await g.fadeOut(d); await fn?.(); g.fadeIn(d + 0.1); }
 export async function outro(g, d = 1) { await g.wait(0.4); await g.fadeOut(d); }
 // A prompt that never blocks the story: returns whether it was hit.
-export const tryQte = async (g, label, o = {}) => (await g.qte({ label, action: 'attack', retry: false, window: 2.2, ...o })) !== 'miss';
-export const mustQte = (g, label, o = {}) => g.qte({ label, action: 'attack', window: 2.4, ...o });
+// Control is held while a prompt is up, or the fighter would swallow the press.
+async function prompt(g, o) { const was = g.ctrl; if (!g.cine) g.control('none'); const r = await g.qte(o); if (!g.cine && g.ctrl === 'none') g.control(was); return r; }
+export const tryQte = async (g, label, o = {}) => (await prompt(g, { label, action: 'attack', retry: false, window: 2.2, ...o })) !== 'miss';
+export const mustQte = (g, label, o = {}) => prompt(g, { label, action: 'attack', window: 2.4, ...o });
 // Wait until the player does anything or time passes; used for gentle beats.
 export const beat = (g, s = 0.6) => g.wait(g.quick ? 0.05 : s);
 
