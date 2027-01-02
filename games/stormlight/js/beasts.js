@@ -130,7 +130,7 @@ totalEmissiveRadiance += uGlow * (base * 0.6 + 0.4) * glw * glw * uHeat * pulse;
       .replace('getShadow( directionalShadowMap[ i ], directionalLightShadow.shadowMapSize, directionalLightShadow.shadowIntensity, directionalLightShadow.shadowBias, directionalLightShadow.shadowRadius, vDirectionalShadowCoord[ i ] ) : 1.0;',
         'mix(0.2, 1.0, getShadow( directionalShadowMap[ i ], directionalLightShadow.shadowMapSize, directionalLightShadow.shadowIntensity, directionalLightShadow.shadowBias, directionalLightShadow.shadowRadius, vDirectionalShadowCoord[ i ] )) : 1.0;')
       .replace('#include <lights_fragment_maps>', `#include <lights_fragment_maps>
-vec3 wP = cameraPosition + (-vViewPosition)*mat3(viewMatrix), wN = transformDirectionByInverseViewMatrix(normal, viewMatrix); vec4 fld = fieldAt(wP); vec3 irr0 = irradiance; ${BOUNCE} irradiance = mix(irr0, irradiance, ${L.fill.toFixed(2)});`)
+vec3 wP = cameraPosition + (-vViewPosition)*mat3(viewMatrix), wN = transformDirectionByInverseViewMatrix(normal, viewMatrix); vec4 fld = fieldAt(wP); vec3 irr0 = irradiance; ${BOUNCE} irradiance = mix(irr0, irradiance*uBodyK, mix(${L.fill.toFixed(2)}, 1.0, gProbe));`)
       .replace('#include <aomap_fragment>', `
 float ao = 0.12 + 0.88 * occ;
 reflectedLight.indirectDiffuse *= ao; reflectedLight.indirectSpecular *= clamp(ao * ao * 1.2, 0.0, 1.0);
