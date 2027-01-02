@@ -15,6 +15,7 @@ export async function serve(mounts = {}) {
   const srv = http.createServer((q, s) => {
     const u = decodeURIComponent(q.url.split('?')[0]); let f = path.join(root, u);
     for (const [m, d] of Object.entries(mounts)) if (u.startsWith(m)) f = path.join(d, u.slice(m.length));
+    if (u.endsWith('/')) f = path.join(f, 'index.html');
     fs.readFile(f, (e, b) => { if (e) { s.writeHead(404); s.end(); return; } s.writeHead(200, { 'content-type': MIME[path.extname(f)] || 'application/octet-stream' }); s.end(b); });
   }).listen(0);
   await new Promise(r => srv.once('listening', r));

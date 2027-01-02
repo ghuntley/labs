@@ -40,7 +40,7 @@ def scifi_wall(n, seed=11, wear=0.35, grime=0.35):
     Z, D = 2.4, 0.035
     S = Sheet(n, Z, D, DARK, seed)
     rng = S.rng
-    A, B, C = Mat('#9a9d9c', 0.46), Mat('#7d8285', 0.5), Mat('#4a4f54', 0.5)
+    A, B, C = Mat('#9a9d9c', 0.44), Mat('#83888a', 0.48), Mat('#4f5458', 0.5, 0, 0.55)
     ACC, MARK, LAB = Mat('#b06a2c', 0.5), Mat('#c9a23a', 0.55, 0, 0.6), Mat('#d8d8d0', 0.6, 0, 0.3)
     top = 0.026
     # y runs down the image: 0 is the top of the wall section
@@ -58,7 +58,7 @@ def scifi_wall(n, seed=11, wear=0.35, grime=0.35):
             S.inset(cx, cy, hw - 0.07, hh - 0.06, 0.012, 0.006, ch=0.03, mat=C)
             S.louvres(cx - 0.18, cy, 0.24, hh - 0.085, 0.028, 0.012, GUN, DARK)
             S.add(cx + 0.27, cy, 0.14, hh - 0.09, lambda x, y: box(x, y, 0.14, hh - 0.09, 0.01), 0.008, 0.005, A, mode='rel')
-            S.text(cx + 0.27, cy - 0.03, 'C-14', 0.045, C)
+            S.text(cx + 0.27, cy - 0.03, 'VENT', 0.036, C, 0.7)
             for i in range(3):
                 S.paint(cx + 0.2 + i * 0.05, cy + 0.05, 0.018, 0.006, lambda x, y: box(x, y, 0.018, 0.006), ACC if i == 0 else C)
         else:
@@ -75,8 +75,8 @@ def scifi_wall(n, seed=11, wear=0.35, grime=0.35):
             # latch
             S.inset(cx + hw - 0.15, cy + 0.1, 0.028, 0.08, 0.012, 0.004, r=0.012, mat=DARK)
             S.add(cx + hw - 0.15, cy + 0.1, 0.01, 0.06, lambda x, y: box(x, y, 0.009, 0.06, 0.008), top - 0.002, 0.004, ACC)
-            S.paint(cx - 0.2, cy - 0.3, 0.09, 0.012, lambda x, y: box(x, y, 0.09, 0.012), ACC)
-            S.text(cx - 0.22, cy - 0.25, 'ACCESS 07', 0.028, C)
+            S.paint(cx - 0.22, cy - 0.3, 0.06, 0.008, lambda x, y: box(x, y, 0.06, 0.008), ACC)
+            S.text(cx - 0.22, cy - 0.26, 'ACCESS', 0.024, C, 0.7)
             for i in range(4):
                 S.paint(cx - 0.25 + 0.01 * (i % 2), cy + 0.02 + i * 0.018, 0.06 - 0.01 * i, 0.004, lambda x, y, w=0.06 - 0.01 * i: box(x, y, w, 0.004), C, 0.7)
         else:
@@ -86,21 +86,21 @@ def scifi_wall(n, seed=11, wear=0.35, grime=0.35):
             S.perf(cx, cy - 0.22, hw - 0.12, 0.22, 0.022, 0.008, DARK)
             S.add(cx, cy + 0.27, hw - 0.1, 0.17, lambda x, y: box(x, y, hw - 0.1, 0.17, 0.012), 0.006, 0.006, B, mode='rel')
             S.bolts(cx, cy + 0.27, hw - 0.1, 0.17, 0.022, 0.006, STEEL, 'slot')
-            S.hazard(cx, cy + 0.36, hw - 0.15, 0.018, 0.05, MARK)
-            S.text(cx, cy + 0.22, 'PWR 2', 0.04, LAB)
+            S.hazard(cx, cy + 0.37, hw - 0.16, 0.012, 0.04, MARK, 0.75)
+            S.text(cx, cy + 0.22, 'POWER', 0.03, LAB, 0.7)
             S.bolts(cx, cy, hw, hh, 0.025, 0.007, STEEL)
             # conduit chase
             px0, px1 = x0 + 0.62, x1
-            S.plate(px0, 0.42, px1, 1.62, 0.006, C, bev=0.004)
+            S.plate(px0, 0.42, px1, 1.62, 0.012, C, bev=0.008)
             for y in np.arange(0.5, 1.6, 0.12):
-                S.add((px0 + px1) / 2, y, (px1 - px0) / 2 - 0.01, 0.012, lambda x, y, w=(px1 - px0) / 2 - 0.01: box(x, y, w, 0.012), 0.004, 0.004, GUN, mode='rel')
-            S.pipe(px0 + 0.09, 0.40, px0 + 0.09, 1.64, 0.02, 0.012, STEEL, GUN, 0.4)
-            S.pipe(px0 + 0.16, 0.40, px0 + 0.16, 1.64, 0.014, 0.016, Mat('#b07a58', 0.35, 1.0), GUN, 0.4)
+                S.add((px0 + px1) / 2, y, (px1 - px0) / 2 - 0.01, 0.012, lambda x, y, w=(px1 - px0) / 2 - 0.01: box(x, y, w, 0.012), 0.002, 0.004, GUN, mode='rel')
+            S.pipe(px0 + 0.09, 0.425, px0 + 0.09, 1.615, 0.02, 0.012, STEEL, GUN, 0.4)
+            S.pipe(px0 + 0.16, 0.425, px0 + 0.16, 1.615, 0.014, 0.016, Mat('#b07a58', 0.35, 1.0), GUN, 0.4)
             for i, col in enumerate(('#2a2a2a', '#3a3d42', '#7a3a22', '#2a2a2a')):
-                S.pipe(px0 + 0.23 + i * 0.026, 0.40, px0 + 0.23 + i * 0.026, 1.64, 0.011, 0.014 + 0.003 * (i % 2), Mat(col, 0.6, 0, 0), None)
-            S.pipe(px0 + 0.40, 0.40, px0 + 0.40, 1.64, 0.022, 0.011, B, GUN, 0.6)
+                S.pipe(px0 + 0.23 + i * 0.026, 0.425, px0 + 0.23 + i * 0.026, 1.615, 0.011, 0.014 + 0.003 * (i % 2), Mat(col, 0.6, 0, 0), None)
+            S.pipe(px0 + 0.40, 0.425, px0 + 0.40, 1.615, 0.022, 0.011, B, GUN, 0.6)
             for y in (0.72, 1.32):
-                S.add((px0 + px1) / 2, y, (px1 - px0) / 2, 0.03, lambda x, y, w=(px1 - px0) / 2: box(x, y, w, 0.03, 0.004), D - 0.002, 0.006, C)
+                S.add((px0 + px1) / 2, y, (px1 - px0) / 2, 0.03, lambda x, y, w=(px1 - px0) / 2: box(x, y, w, 0.03, 0.004), D - 0.003, 0.012, C)
                 S.bolt(px0 + 0.03, y, 0.007, STEEL); S.bolt(px1 - 0.03, y, 0.007, STEEL)
         # waist rail
         cx, cy, hw, hh = S.plate(x0, 1.62, x1, 1.74, D - 0.003, GUN, bev=0.008, var=0.02)
@@ -122,7 +122,12 @@ def scifi_wall(n, seed=11, wear=0.35, grime=0.35):
 
     bay(0.05, 1.15, 0)
     bay(1.25, 2.35, 1)
-    return S.finish(wear=wear, grime=grime, streak=0.35)
+    # hands and trolleys scuff the waist, boots and mop water soil the foot
+    _, v = grid(n)
+    y = v * Z
+    S.wear = (0.35 + 0.9 * np.exp(-((y - 1.5) / 0.35) ** 2) + 0.9 * sstep(1.9, 2.3, y)).astype(np.float32)
+    S.soil = (0.5 * sstep(1.8, 2.4, y)).astype(np.float32)
+    return S.finish(wear=wear, grime=grime, streak=0.2)
 
 
 @gen('hull')

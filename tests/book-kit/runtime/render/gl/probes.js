@@ -130,7 +130,7 @@ export function createProbes(renderer, ctx) {
       p.dispose = p.remove; P.list.push(p); return p;
     },
     clear(owner) { P.list = owner === undefined ? [] : P.list.filter(p => p.owner !== owner); for (const q of P.list) q.ready = false; },
-    pending: () => P.atlas && P.list.some((p, i) => i < P.max && !p.ready),
+    pending: () => !!P.atlas && P.list.length > 0 && P.live().some((p, i) => !p.ready || p.slot !== i + 1),
     // draw(cubeCamera) renders the scene for capture.
     capture(draw, limit = 99) {
       if (!P.atlas) return 0; let n = 0;

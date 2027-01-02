@@ -30,7 +30,7 @@ export function attenuation(d2, range, radius = 0.05, decay = 2) {
 
 let nextId = 1;
 const SIMPLE = new Set(['pos', 'color', 'intensity', 'range', 'enabled', 'radius', 'priority']);
-const _v = new THREE.Vector3();
+const _v = new THREE.Vector3(), _s = new THREE.Sphere();
 
 export class LightHandle {
   constructor(list, desc) {
@@ -117,18 +117,26 @@ export class LightList {
     l.power = l.enabled ? Math.max(0, l.intensity * k * (d.power ?? 1)) : 0;
   }
   // Choose up to `max` lights for this view. frustum: THREE.Frustum or null.
-  select(eye, frustum, max) {
+  // With `fade`, lights near the cut-off dim toward zero, so that selection changes do not pop.
+  select(eye, frustum, max, fade = false) {
     const all = this.flashes.length ? this.items.concat(this.flashes) : this.items, c = [];
-    const s = new THREE.Sphere();
+    const s = _s;
     for (const l of all) {
       if (l.power <= 0 || l.range <= 0) { l.wasActive = false; continue; }
       const reach = l.range + (l.type === 'tube' ? l.desc.length / 2 : 0);
       if (frustum) { s.center.copy(l.world); s.radius = reach; if (!frustum.intersectsSphere(s)) { l.wasActive = false; continue; } }
       const dist = Math.max(0, l.world.distanceTo(eye) - reach * 0.5);
-      l.score = (l.power * luminance(l.color.r, l.color.g, l.color.b) * l.priority * (l.wasActive ? 1.3 : 1)) / (16 + dist * dist);
-      c.push(l);
+      l.rank = (l.power * luminance(l.color.r, l.color.g, l.color.b) * l.priority) / (16 + dist * dist);
+      l.score = fade ? l.rank : l.rank * (l.wasActive ? 1.3 : 1);
+      l.fade = 1; c.push(l);
     }
-    if (c.length > max) { c.sort((a, b) => b.score - a.score); for (let i = max; i < c.length; i++) c[i].wasActive = false; c.length = max; }
+    this.overflow = 0;
+    if (c.length > max) {
+      c.sort((a, b) => b.score - a.score); for (let i = max; i < c.length; i++) c[i].wasActive = false;
+      this.overflow = c.length - max;
+      if (fade) { const cut = c[max].rank; for (let i = 0; i < max; i++) c[i].fade = smooth(cut, cut * 1.8 + 1e-9, c[i].rank); }
+      c.length = max;
+    }
     for (const l of c) l.wasActive = true;
     return (this.active = c);
   }
@@ -137,6 +145,7 @@ export class LightList {
     const o = [0, 0, 0], c = [];
     for (const l of this.items) {
       if (l.power <= 0 || l.desc.only === 'world' || (filter && !filter(l))) continue;
+      if (Math.abs(l.world.x - x) > l.range + 8 || Math.abs(l.world.z - z) > l.range + 8) continue;
       const k = lightToward(l, x, y, z, o) * l.power * l.diffuse; if (k <= 0) continue;
       const w = k * luminance(l.color.r, l.color.g, l.color.b); if (w < 1e-3) continue;
       c.push({ l, w, dir: [o[0], o[1], o[2]], col: [l.color.r * k, l.color.g * k, l.color.b * k] });

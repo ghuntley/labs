@@ -16,7 +16,7 @@ export function createClusters(ctx) {
       C.list = lights.slice(0, n); C.index.clear();
       const per = Math.min(f.perCell, 16), texels = Math.ceil(per / 4);
       for (let i = 0; i < n; i++) {
-        const l = C.list[i], d = l.desc, o = i * LIGHT_TEXELS, sh = shadowOf(l), k = l.power;
+        const l = C.list[i], d = l.desc, o = i * LIGHT_TEXELS, sh = shadowOf(l), k = l.power * (l.fade ?? 1);
         C.index.set(l, i);
         const flags = TYPE[l.type] | (l.baked ? 8 : 0) | (d.only === 'chars' ? 16 : 0) | (d.only === 'world' ? 32 : 0) | (sh?.cube ? 64 : 0) | (l.isFlash ? 128 : 0);
         ctx.put(o, l.world.x, l.world.y, l.world.z, l.range);

@@ -24,7 +24,7 @@ export function hemisphereSH(sky, ground, sh = new Float32Array(12)) {
 export function blendSample(a, b, t) {
   for (let i = 0; i < 12; i++) a.sh[i] += (b.sh[i] - a.sh[i]) * t;
   a.sun += (b.sun - a.sun) * t; a.spec += (b.spec - a.spec) * t;
-  a.keys = b.keys; a.rim = b.rim;
+  a.keys = b.keys; a.rim = b.rim; if (b.live !== undefined || a.live !== undefined) a.live = !!b.live;
   return a;
 }
 

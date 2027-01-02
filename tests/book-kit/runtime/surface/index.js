@@ -22,10 +22,11 @@ export async function install(engine, options = {}) {
   const ctx = {
     engine, options, base, items: man.items, T: TIERS[engine.q.name] || TIERS.high,
     tex: new Map(), shared: {}, recs: new Set(), bytes: 0, prepMs: 0, prepared: 0,
-    g: { wear: 1, dirt: 1, dust: 1, streak: 1, imperfect: 1, wet: 0, snow: 0, moss: 0, rain: 0, relief: 1, macro: 1, groundY: null,
+    g: { wear: 1, dirt: 1, dust: 1, streak: 1, imperfect: 1, wet: 0, snow: 0, moss: 0, rain: 0, relief: 1, macro: 1, emissive: 1, groundY: null,
          dustColor: TUNE.dustColor, dirtColor: TUNE.dirtColor, debug: 0 },
   };
-  const backend = engine.backend === 'gl' ? (await import('./gl/index.js')).create(ctx) : fallbackBackend(ctx);
+  const backend = engine.backend === 'gl' ? (await import('./gl/index.js')).create(ctx)
+    : engine.impl?.surfaceBackend ? standInBackend(ctx, engine.impl.surfaceBackend(ctx)) : fallbackBackend(ctx);
   ctx.backend = backend;
 
   const maxAniso = engine.renderer?.capabilities?.getMaxAnisotropy?.() || 1;
@@ -98,20 +99,23 @@ export async function install(engine, options = {}) {
     const kit = {
       ...prev,
       set(name, v) {
+        if (name === 'bake') { kit.setBake(v); return kit; }
         if (name === 'relief' || name in rec.p || OWN.has(name)) {
           rec.o[name] = v; rec.p = params(rec); m.userData.avg = rec.p.avg;
-          backend.update(rec, STRUCTURAL.has(name)); return kit;
+          backend.update(rec, STRUCTURAL.has(name) || name === 'relief' || name === 'depth'); return kit;
         }
-        prev.set?.(name, v); return kit;
+        if (backend.forward) backend.forward(rec, name, v); else prev.set?.(name, v); return kit;
       },
       get: name => (name in rec.o ? rec.o[name] : name in rec.p ? rec.p[name] : prev.get?.(name)),
-      setLight: s => (backend.setLight ? backend.setLight(rec, s, prev) : prev.setLight?.(s)),
-      setBake: b => { rec.o.bake = b; prev.setBake ? prev.setBake(b) : backend.setBake?.(rec, b); },
+      setLight: s => { if (backend.setLight) backend.setLight(rec, s); else prev.setLight?.(s); return kit; },
+      setBake: b => { rec.o.bake = b; if (backend.setBake) backend.setBake(rec, b); else prev.setBake?.(b); return kit; },
       dispose: () => m.dispose(),
     };
-    m.userData.kit = kit;
+    Object.defineProperty(m.userData, 'kit', { value: kit, enumerable: false, configurable: true, writable: true });
+    if (o.bake && !prev.setBake) backend.setBake?.(rec, o.bake);
     m.addEventListener('dispose', () => { ctx.recs.delete(rec); if (key && cache.get(key) === m) cache.delete(key); });
     rec.base = prev;
+    m.clone = () => material(rec.asked, { ...rec.o, unique: true });
     ctx.recs.add(rec);
     if (key) cache.set(key, m);
     return m;
@@ -198,7 +202,8 @@ export async function install(engine, options = {}) {
   }
 
   // ---- automatic preparation of meshes that show up in the scene
-  let scanT = 0, budget = ctx.T.prepTris; const queue = [], seen = new WeakSet();
+  const prepBudget = () => (ctx.T.prepTris && backend.prepared ? options.prepTris ?? ctx.T.prepTris : 0);
+  let scanT = 0, budget = prepBudget(); const queue = [], seen = new WeakSet();
   function scan() {
     engine.scene.traverse(c => {
       if (!c.isMesh || seen.has(c) || c.isSkinnedMesh || c.userData.relief === false) return;
@@ -210,16 +215,17 @@ export async function install(engine, options = {}) {
     const t0 = performance.now();
     while (queue.length && performance.now() - t0 < ms) {
       const c = queue.shift(), g = c.geometry;
+      if (g.attributes.relief0 && !g.userData.relief) prepareGeometry(g);
       if (g.userData.relief) { backend.prepared?.(c, g); continue; }
       const n = (g.index ? g.index.count : g.attributes.position.count) / 3;
-      if (!prepared.has(g)) { if (n > budget) continue; budget -= n; }
+      if (!prepared.has(g)) { if (n > budget) { backend.prepared?.(c, g); continue; } budget -= n; }
       prepOne(c);
     }
   }
 
   const sys = engine.add({
     update(dt) {
-      if (options.auto !== false && ctx.T.prepTris) {
+      if (options.auto !== false) {
         scanT -= dt;
         if (scanT <= 0) { scanT = TUNE.scanEveryS; scan(); }
         if (queue.length) work(engine.fixedStep ? 1e9 : TUNE.prepFrameMs);
@@ -228,7 +234,7 @@ export async function install(engine, options = {}) {
     },
     beforeRender() { backend.frame?.(0); },
     setTier(q) {
-      const was = ctx.T; ctx.T = TIERS[q.name] || TIERS.high; budget = ctx.T.prepTris;
+      const was = ctx.T; ctx.T = TIERS[q.name] || TIERS.high; budget = prepBudget();
       if (was === ctx.T) return;
       backend.setTier?.();
       for (const r of ctx.recs) backend.update(r, true);
@@ -252,19 +258,43 @@ export async function install(engine, options = {}) {
     },
     find: (q, hints) => find(Object.keys(man.items).length ? man.items : CATALOG, q, hints),
     textures(id) { const e = ctx.tex.get(resolve(id)); return e?.ready ? { a: e.a, n: e.n, h: e.h, e: e.e, info: e.info } : null; },
+    async array(ids, o = {}) {
+      const want = expand(ids), size = o.size || Math.min(ctx.T.texPx, 1024), got = await Promise.all(want.map(i => loadOne(i)));
+      const list = [...new Set(got.filter(Boolean))], layers = {}, out = { a: null, n: null, h: null, layers, info: list.map(e => e.info) };
+      want.forEach((i, k) => { if (got[k]) layers[i] = layers[got[k].id] = list.indexOf(got[k]); });
+      if (!list.length) return out;
+      for (const k of ['a', 'n', 'h']) {
+        if (!list.some(e => e[k])) continue;
+        const data = new Uint8Array(size * size * 4 * list.length);
+        list.forEach((e, i) => data.set(pixels(e[k]?.image || e.a.image, size), i * size * size * 4));
+        const t = out[k] = new THREE.DataArrayTexture(data, size, size, list.length);
+        t.colorSpace = k === 'a' ? THREE.SRGBColorSpace : THREE.NoColorSpace;
+        t.wrapS = t.wrapT = THREE.RepeatWrapping; t.generateMipmaps = true;
+        t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter;
+        t.anisotropy = Math.min(maxAniso, ctx.T.aniso); t.needsUpdate = true;
+      }
+      out.dispose = () => ['a', 'n', 'h'].forEach(k => out[k]?.dispose());
+      return out;
+    },
+    trimUv(id, strip) { const s = man.items[resolve(id)]?.strips?.[strip]; return s ? [s[0], s[1]] : [0, 1]; },
     mesh(geometry, id, o = {}, po = {}) {
       const m = new THREE.Mesh(geometry, material(id, o));
       m.castShadow = m.receiveShadow = true;
-      if (ctx.T.prepTris && po !== false) prepOne(m, po);
+      if (ctx.T.prepTris && backend.prepared && po !== false) prepOne(m, po); else backend.prepared?.(m, geometry);
       return m;
     },
-    set(g) { for (const k in g) ctx.g[k] = /Color$/.test(k) ? rgb(g[k]) : g[k]; backend.frame?.(0); return api; },
+    set(g) {
+      for (const k in g) ctx.g[k] = /Color$/.test(k) ? rgb(g[k]) : g[k];
+      if ('emissive' in g) backend.glow?.(ctx.g.emissive);
+      backend.changed?.(g);
+      backend.frame?.(0); return api;
+    },
     globals: ctx.g,
     decal: (...a) => backend.decal?.(...a) || new THREE.Group(),
     decals: (...a) => backend.decals?.(...a) || new THREE.Group(),
     async settle() {
       await Promise.all([...ctx.tex.values()].map(e => e.job));
-      if (options.auto !== false && ctx.T.prepTris) { scan(); work(1e9); }
+      if (options.auto !== false) { scan(); work(1e9); }
       return api;
     },
     trim(keep = []) {
@@ -288,6 +318,8 @@ export async function install(engine, options = {}) {
     },
   };
 
+  ctx.stretched = stretched;
+
   if (engine.backend === 'gl') {
     registerMaterial('gl', 'surface', (p, eng) => {
       const s = eng.services.surface || api;
@@ -305,7 +337,18 @@ export async function install(engine, options = {}) {
   return api;
 }
 
-const OWN = new Set(['scale', 'sizeM', 'recolor', 'age', 'relief', 'emissiveIntensity', 'under', 'uv', 'seed']);
+const OWN = new Set(['scale', 'sizeM', 'recolor', 'age', 'relief', 'emissiveIntensity', 'under', 'uv', 'seed', 'bevel', 'flipV']);
+
+// True when UVs fill 0..1 once over a mesh several tiles across.
+function stretched(mesh, sizeM) {
+  const g = mesh.geometry, uv = g.attributes.uv;
+  if (!g.boundingSphere) g.computeBoundingSphere();
+  mesh.updateWorldMatrix(true, false);
+  const r = g.boundingSphere.radius * new THREE.Vector3().setFromMatrixScale(mesh.matrixWorld).x;
+  if (r < sizeM * 1.5) return false;
+  for (let i = 0, n = uv.count, s = Math.max(1, (n / 2000) | 0); i < n; i += s) { const u = uv.getX(i), v = uv.getY(i); if (u < -0.001 || u > 1.001 || v < -0.001 || v > 1.001) return false; }
+  return true;
+}
 
 // True when UVs look like a 0..1 unwrap stretched over something much larger than one tile.
 function needsUv(mesh) {
@@ -317,7 +360,41 @@ function needsUv(mesh) {
   return lo >= -0.001 && hi <= 1.001 && r > 0.05;
 }
 
-// Until a gpu family exists: plain standard materials with the right colour and repeat.
+// RGBA bytes of a decoded image at size x size.
+function pixels(img, size) {
+  if (img.data) {
+    const out = new Uint8Array(size * size * 4), c = img.data.length / (img.width * img.height);
+    for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
+      const s = (Math.floor(y * img.height / size) * img.width + Math.floor(x * img.width / size)) * c;
+      for (let k = 0; k < 4; k++) out[(y * size + x) * 4 + k] = k < c ? img.data[s + k] : 255;
+    }
+    return out;
+  }
+  const cv = typeof OffscreenCanvas !== 'undefined' ? new OffscreenCanvas(size, size) : Object.assign(document.createElement('canvas'), { width: size, height: size });
+  const g = cv.getContext('2d', { willReadFrequently: true });
+  g.imageSmoothingQuality = 'high'; g.drawImage(img, 0, 0, size, size);
+  return g.getImageData(0, 0, size, size).data;
+}
+
+// The stand-in backend webgpu offers until surface has its own gpu family. It reads per-material values only,
+// so scene-wide settings are folded in here.
+function standInBackend(ctx, b) {
+  const fold = rec => {
+    const g = ctx.g, p = rec.p, w = p.weather >= 0 ? p.weather : 1;
+    return { ...p, wet: Math.max(p.wet, g.wet * w), snow: Math.max(p.snow, g.snow * w), wear: p.wear * g.wear, dirt: p.dirt * g.dirt,
+      macro: p.macro * g.macro, imperfect: p.imperfect * g.imperfect, depth: p.depth * g.relief, emissive: p.emissive.map(v => v * g.emissive) };
+  };
+  const via = (rec, fn) => { const p = rec.p; rec.p = fold(rec); try { return fn(); } finally { rec.p = p; } };
+  const update = (rec, structural) => via(rec, () => b.update(rec, structural));
+  return {
+    ...b,
+    make: rec => via(rec, () => b.make(rec)),
+    update,
+    changed() { for (const r of ctx.recs) update(r, false); },
+  };
+}
+
+// Without any gpu backend: plain standard materials with the right colour and repeat.
 function fallbackBackend(ctx) {
   const { engine } = ctx;
   const set = rec => {

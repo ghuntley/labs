@@ -50,6 +50,9 @@ class Sheet:
         self.m = np.full((n, n), base.m, np.float32)
         self.p = np.full((n, n), base.paint, np.float32)
         self.e = None
+        self.bump = None                                 # extra slope for shading only, where relief is shallower than the form
+        self.wear = np.ones((n, n), np.float32)          # how exposed each place is to knocks
+        self.soil = np.zeros((n, n), np.float32)         # extra grime painted in by the author
 
     # ---- local windows
     def win(self, cx, cy, hw, hh):
@@ -218,10 +221,23 @@ class Sheet:
             q = np.abs(((a + L) % every) - every / 2)
             band = self.cover(q - r * 0.6)
             rr = r * (1 + 0.25 * self.prof(q - r * 0.6, r * 0.2))
-        z = np.sqrt(np.maximum(rr * rr - b * b, 0))
-        inside = (np.abs(b) < rr) & (np.abs(a) <= L)
+        # Parallax cannot show an undercut, so the pipe is a half round rising from the floor, and the
+        # roundness it loses in height is given back in the shading normal.
         h = self.h[I]
-        self.h[I] = np.where(inside, np.maximum(h, lift + z), h)
+        floor = float(np.median(h))
+        rise = max(min(lift + r, self.depth - 0.004) - floor, 0.002)
+        q = np.clip(b / rr, -1, 1)
+        z = (1 - q * q) ** 0.75 * rise * (rr / r) ** 0.5
+        inside = (np.abs(b) < rr) & (np.abs(a) <= L)
+        self.h[I] = np.where(inside, np.maximum(h, floor + z), h)
+        if self.bump is None:
+            self.bump = np.zeros((self.n, self.n, 2), np.float32)
+        true = q / np.sqrt(np.maximum(1 - q * q, 0.12))
+        have = 1.5 * q * np.maximum(1 - q * q, 0.05) ** -0.25 * rise / rr
+        extra = np.clip(true - have, -2.5, 2.5) * inside
+        bb = self.bump[I]
+        bb[..., 1 if horiz else 0] = np.where(inside, -extra if horiz else extra, bb[..., 1 if horiz else 0])
+        self.bump[I] = bb
         cov = self.cover(np.maximum(np.abs(b) - rr, np.abs(a) - L))
         self.fill(I, cov, mat)
         if clamp is not None:
@@ -250,7 +266,7 @@ class Sheet:
     # ---- finishing
     def finish(self, wear=0.4, grime=0.4, streak=0.3, bare=None, micro=1.0, grain=None):
         n, px, s = self.n, self.px, self.seed
-        bare = bare or Mat('#a4a6a8', 0.34, 1.0)
+        bare = bare or Mat('#9a9c9e', 0.4, 1.0)
         h = np.clip(self.h, 0, self.depth)
         hn = h / self.depth
         dpx = self.depth / px
@@ -275,13 +291,16 @@ class Sheet:
         r += (g['r'] - 0.5) * 0.22 * micro + (mid - 0.5) * 0.08
 
         # chipped paint along convex edges, gathered in stretches
-        gate = sstep(0.35, 0.75, fbm(n, s + 5, 5, 4))
-        w = edge * (0.35 + 0.9 * gate) + (fine - 0.5) * 0.7 + (chipn - 0.5) * 0.35 + (mid - 0.5) * 0.4
-        th = 1.05 - wear * 0.75
-        chip = sstep(th, th + 0.06, w) * self.p * (wear > 0)
-        halo = sstep(th - 0.25, th, w) * self.p * (wear > 0)
-        c = c * (1 - 0.18 * halo[..., None])
-        c = c * (1 - chip[..., None]) + bare.c * (0.8 + 0.3 * fine[..., None]) * chip[..., None]
+        gate = sstep(0.5, 0.85, fbm(n, s + 5, 5, 4)) * self.wear
+        flake = fbm(n, s + 7, 24, 5, 0.65)
+        w = np.minimum(edge, 1.0) * (0.25 + 0.85 * gate) + (flake - 0.5) * 0.8 + (chipn - 0.5) * 0.25 + (mid - 0.5) * 0.3
+        th = 1.1 - wear * 0.75
+        on = np.minimum(self.p * 1.5, 1) * (wear > 0)
+        w = w - (1 - self.p) * 0.4
+        chip = sstep(th, th + 0.05, w) * on
+        halo = sstep(th - 0.2, th, w) * on
+        c = c * (1 - 0.15 * halo[..., None])
+        c = c * (1 - chip[..., None]) + bare.c * (0.75 + 0.3 * fine[..., None]) * chip[..., None]
         r = r * (1 - chip) + (bare.r + (fine - 0.5) * 0.15) * chip
         m = m * (1 - chip) + bare.m * chip
 
@@ -292,12 +311,13 @@ class Sheet:
             small = resize(src, 512)
             run = np.zeros_like(small)
             acc = small.copy()
-            for i in range(1, 90):
-                acc = np.maximum(np.roll(acc, 1, 0) * 0.965, small)
+            for i in range(1, 60):
+                acc = np.maximum(np.roll(acc, 1, 0) * 0.95, small)
                 run = np.maximum(run, acc)
             lines = fbm(n, s + 6, 6, 6, 0.6, aniso=(0.12, 3.0))
-            run = resize(run, n) * sstep(0.45, 0.8, lines) * sstep(0.3, 0.7, big)
+            run = resize(run, n) * sstep(0.55, 0.85, lines) * sstep(0.45, 0.8, big)
             dirt = dirt + run * streak * 1.5
+        dirt = dirt + self.soil * (0.5 + mid)
         dirt = np.clip(dirt * grime * 1.6 + sstep(0.55, 0.9, big) * grime * 0.25, 0, 0.85)[..., None]
         dc = np.array([0.045, 0.038, 0.03], np.float32)
         c = c * (1 - dirt * 0.75) + dc * dirt * 0.75
@@ -308,6 +328,8 @@ class Sheet:
         nrm = normal_from_height(hs - chip * (0.0003 / self.depth), dpx)
         gn = g['n'].copy(); gn[..., :2] *= micro
         nrm = blend_normals(nrm, gn)
+        if self.bump is not None:
+            nrm = unit(nrm + np.dstack([self.bump * nrm[..., 2:], np.zeros_like(hn)]))
         out = dict(c=np.clip(c, 0, 1).astype(np.float32), n=nrm.astype(np.float32), r=np.clip(r, 0.05, 1).astype(np.float32),
                    m=np.clip(m, 0, 1).astype(np.float32), ao=(0.15 + 0.85 * ao).astype(np.float32), h=hs.astype(np.float32))
         if self.e is not None:

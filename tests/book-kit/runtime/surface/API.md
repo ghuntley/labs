@@ -30,10 +30,11 @@ node tests/book-kit/tools/surface/fetch.mjs brick_red soil --to games/<slug>/ass
 
 ## 2. Runtime API
 
-`install(engine, { base: 'surface/', hero, weather: true, auto: true, fallback: true })`
+`install(engine, { base: 'surface/', hero, weather: true, auto: true, prepTris, lighting })`
 - `base`: folder under the asset base, or an absolute URL such as `'/lib/surface/'`.
 - `hero`: `true` or a list of ids to load at 2K when the 2K files exist (library only; games ship one size).
-- `auto`: prepare geometry that uses surface materials as it appears in the scene, within a per-tier budget.
+- `auto`: prepare geometry that uses surface materials as it appears in the scene, within a per-tier budget (30k triangles on low, 80k medium, 200k high, 300k ultra; `prepTris` overrides it). Meshes beyond the budget keep plain parallax.
+- `weather: false` ignores `engine.env`. `lighting: 'host'` forces the plain three.js lighting path.
 
 | call | returns |
 | --- | --- |
@@ -45,13 +46,15 @@ node tests/book-kit/tools/surface/fetch.mjs brick_red soil --to games/<slug>/ass
 | `find(nameOrTags, hints)` | Nearest installed id for a free-text name (`'Wall_Brick_Old_01'`) or `['stone','floor']`. `hints: { color, rough, metal }`. |
 | `resolve(id)` | The installed id that will be drawn for `id`. |
 | `textures(id)` | `{ a, n, h, e, info }` raw `THREE.Texture`s in the packing of section 4, for other modules' shaders. |
-| `await array(ids, { size })` | *(full)* `{ a, n, h, layers: {id: index} }` as `DataArrayTexture`s, for terrain and batching. |
+| `await array(ids, { size })` | `{ a, n, h, layers: {id: index}, info, dispose() }` as `DataArrayTexture`s in the same packing, for terrain and batching. `size` defaults to the tier's texture size, at most 1024. |
 | `prepare(objectOrGeometry, opts)` | Adds relief data (section 5). Returns the prepared geometry or object. |
-| `mesh(geometry, id, overrides, opts)` | `Mesh` with material and prepared geometry. |
-| `apply(root, mapping, opts)` | Replaces host materials under `root`. `mapping`: `{ hostName: id \| [id, overrides] }` or `(material, mesh) => ...`. Unmapped names go through `find` when `opts.auto`. |
-| `set(globals)` | Scene-wide `{ wear, dirt, dust, streak, imperfect, wet, snow, moss, rain, relief, groundY, dustColor, dirtColor }`. |
+| `mesh(geometry, id, overrides, opts)` | `Mesh` with material, shadows and prepared geometry. `opts === false` skips preparation. |
+| `apply(root, mapping, opts)` | Replaces host materials under `root`. `mapping`: `{ hostName: id \| [id, overrides] }` or `(material, mesh) => ...`. Unmapped names go through `find` when `opts.auto`. `opts`: `{ auto, overrides, uv: 'box'\|'m'\|'tile', keepColor }`. Returns `{ replaced, ready, undo() }`. |
+| `set(globals)` | Scene-wide `{ wear, dirt, dust, streak, imperfect, macro, relief, emissive }` (multipliers, 1 = as authored), `{ wet, snow, moss, rain }` (amounts), `{ groundY, dustColor, dirtColor }`. `globals` reads them. |
+| `await settle()` | Waits for every pending texture and prepares all geometry in the scene now. |
+| `glass(params)`, `emissive(params)` | Section 6. |
 | `decal(id, opts)`, `decals(list)` | Section 8. |
-| `trim(keep)`, `stats()`, `dispose()` | `stats()` → `{ surfaces, materials, texMB, bytes, prepared, prepMs }`. |
+| `trim(keep)`, `stats()`, `dispose()` | `stats()` → `{ surfaces, materials, texMB, prepared, prepMs, tier }`. |
 
 Unknown or uninstalled ids never throw. They resolve to the nearest installed surface by shared tags, kind and name, and `material.userData.surface` records `{ id, asked }`.
 
@@ -70,6 +73,7 @@ Every material carries `userData.avg` (mean linear albedo after tint), `userData
 | `sizeM` | from info | Absolute metres per repeat, instead of `scale`. |
 | `rotate`, `offset` | 0, `[0,0]` | Texture rotation in radians and offset in metres. |
 | `uv` | `'m'` | `'m'`: UVs in metres. `'tile'`: one UV unit is one repeat. `'auto'`: `'m'` unless all UVs lie in 0..1 on a surface much larger than a tile, then triplanar. |
+| `flipV` | false | For geometry whose v runs up (three.js and OpenGL convention). Normals follow automatically. |
 | `triplanar` | false | `true`/`'world'` or `'object'`. Ignores UVs. Recompiles. |
 | `rough` | from info | Target mean roughness; the texture's variation is kept around it. |
 | `metal` | from info | Replaces metalness. |
@@ -81,28 +85,36 @@ Every material carries `userData.avg` (mean linear albedo after tint), `userData
 | `shadow` | 0.85 | Self-shadowing strength inside the relief. |
 | `wear` | per kind, ~0.25 | Edge wear exposing the substrate. |
 | `under` | per kind | Substrate exposed by wear: `{ color, rough, metal }`. |
+| `rust` | 0.85 painted, 0.15 panel | How much exposed metal has rusted. 0 keeps it bright. |
 | `dirt` | per kind, ~0.25 | Dirt in cavities, inner corners and rising from the ground. |
-| `streak` | ~0.5 × dirt | Streaks running down from ledges and top edges. |
+| `streak` | 0.2–0.6 × dirt | Streaks running down from ledges and top edges. |
 | `dust` | ~0.15 | Dust settled on upward faces. `dustColor`, `dirtColor` override colours. |
 | `imperfect` | per kind, ~0.4 | Smudges, fingerprints and scratches in roughness. |
 | `age` | – | Shorthand that sets `wear`, `dirt`, `streak`, `dust` and `imperfect` together. `age: 0` is factory clean. |
-| `wet` | 0 | Wetness. Porous surfaces darken; above ~0.4 water gathers in hollows, then puddles. |
+| `wet` | 0 | Wetness. Porous surfaces darken. From ~0.3 water gathers in hollows; 0.5–0.8 is drying ground with puddles in damp halos; 1 is soaked everywhere. |
 | `puddles` | 1 | Share of standing water on wet floors. |
+| `porous` | per kind | How much water darkens the surface. |
 | `rain` | `env.rain` | Ripples in puddles. |
 | `snow` | 0 | Snow cover on upward faces. |
 | `moss` | 0 | Moss in crevices, on upward faces and near the ground. |
 | `weather` | 1 | How much `engine.env.wet`, `snow`, `rain`, `dust` affect this material. 0 for sheltered interiors. Indoors (`env.indoor`) the default is 0. |
-| `maskB` | auto | What `mask.b` drives: `'wet' 'moss' 'snow' 'layer' 'dust'`. Auto: `layer` if a layer is set, else `moss` if `moss > 0`, else `wet`. |
+| `maskB` | auto | What `mask.b` drives: `'wet' 'moss' 'snow' 'layer' 'dust'`. Auto: `layer` if `layer.by` is `'mask'`, else `moss` if `moss > 0`, else `wet`. |
 | `emissive` | – | Colour or number. Multiplies the emission map, or makes the whole surface glow by its albedo. `emissiveIntensity` scales it. |
 | `macro` | per kind | Strength of broad colour and roughness variation. |
-| `tiling` | from info | `'hex'` (rotated stochastic), `'shift'` (offset only, keeps direction), `'none'`. Recompiles. |
-| `layer` | – | Second surface blended by height: `'moss'` or `{ id, amount, by: 'mask'|'up'|'cavity'|'noise'|'slope', sharp, ...overrides }`. Recompiles. |
+| `tiling` | from info | `'hex'` (rotated stochastic), `'shift'` (offset only, keeps direction), `'bays'` (reshuffles interchangeable panels of `scifi_wall`), `'courses'` (deals the bricks or courses of relaid masonry afresh, so walls never repeat), `'none'`. Recompiles. |
+| `seed` | 0 | Shifts stochastic cells, bays, courses, macro noise and puddles. |
+| `layer` | – | Second surface blended by height: `'grass'` or `{ id, amount, by: 'noise'|'mask'|'up'|'cavity'|'slope', sharp, ...overrides }`. Recompiles. |
 | `groundY` | `env.groundY` ?? 0 | Floor height for rising dirt when geometry carries none. |
 | `side` | `'front'` | `'front' 'back' 'double'`. |
 | `vertexColors` | auto | Multiply albedo by `color`. |
 | `anchor` | `'world'` | `'object'` fixes ageing patterns to moving objects. |
+| `bevel` | 1 | Shading bevel on sharp convex edges. |
+| `chip` | per kind | Rounding of cut silhouettes at convex edges, in units of depth. |
+| `flank` | per kind | Hides stretching on steep flanks of the relief (high and up). |
+| `sheen`, `scatter` | per kind | Cloth sheen and soft subsurface wrap. |
 | `bake` | – | render's baked light descriptor, forwarded untouched. |
-| `unique` | false | Do not share this material. |
+| `cutaway` | true | Whether render's occluder fade (`engine.setCutaway`) may open this surface. |
+| `unique` | false | Do not share this material. `material.clone()` also gives an independent copy. |
 
 ## 4. Textures and files
 
@@ -133,12 +145,12 @@ The library in `/tmp/kit/lib/surface/` has the same layout plus `<id>_<x>_2k.web
 - Textures use `flipY = false` and repeat wrapping. `_h` may be half the size of `_a`.
 - `shared/detail`: R smudges and fingerprints, G scratches, B chipping noise (uniform 0..1). `shared/noise`: R, G, B three scales of tileable noise (uniform 0..1).
 
-Standard size 1024, hero 2048. Runtime caps follow `engine.q.tex`.
+Standard size 1024, hero 2048. Runtime caps follow the tier table in section 10.
 
 ### `info` fields
 `id group kind impact sizeM` (metres per repeat; all tiles are square) `avg` (mean linear albedo) `rough metal` (means) `depthM tags tile aux`
 `hq` (heights at the 10th, 35th, 65th, 95th percentile) `hMean` `res` `maps` (`'anh'` or `'anhe'`)
-optional `sub` ([r,g,b,rough,metal] substrate), `cut` (alpha tested), `emit` (mean emission), `strips` (trim sheets).
+optional `sub` ([r,g,b,rough,metal] substrate), `cut` (alpha tested), `emit` (mean emission), `bays` (interchangeable panels), `courses` (grid of relaid masonry: bands per tile, blocks per band, stagger, tone variation), `strips` (trim sheets).
 
 Kinds: `brick stone concrete plaster marble tile wood fabric leather asphalt ground sand grass snow ice rock bark metal painted rust panel rubber plastic ceramic paper organic`.
 
@@ -164,15 +176,16 @@ r and g say *where* wear and dirt can happen; the `wear` and `dirt` amounts say 
 
 **Relief data.** `prepare(target, { depth, floor, cut, open })` analyses any triangle mesh for convex and concave edges, bevels and curvature and returns a copy with up to three extra attributes `relief0`, `relief1`, `relief2` (float32 × 4). Vertices may be split; all other attributes, groups and the index ranges are preserved. Treat the contents as private to `surface`.
 - `cut: false` skips silhouette data. `open: true` also cuts open borders. `floor`: height of the floor in object space, or a function.
-- Offline: `surface.prepare(mesh_or_arrays, depth=0.02)` in Python, or `node tools/surface/prepare.mjs in.bin out.bin`. Save with `kitgeo.save(m, path, exact=('relief0','relief1','relief2'))`.
+- Offline: `surface.prepare(mesh_or_arrays, depth=None)` in Python (depth defaults to that of the mesh's materials), or `node tools/surface/prepare.mjs in.bin out.bin`. Save with `kitgeo.save(m, path, exact=('relief0','relief1','relief2'))`.
 - Without relief data, parallax still works on the surface interior and curvature is estimated from the shading normal; hard edges are not cut.
-- `object.userData.relief = false` opts a mesh out.
+- `object.userData.relief = false` opts a mesh out. `object.userData.depthOffset = true` asks for written parallax depth on that mesh.
+- `boxUv(geometry)` in `surface/geometry.js` makes metric UVs for boxy host geometry.
 
 ## 6. Families
 
 - `surface`: `engine.material('surface', { id, ...overrides })`. Without `id` it takes your own maps `{ map, normalMap, ormMap, heightMap, depth, kind, sizeM, uv:'tile' }` in standard glTF packing and adds relief and ageing.
-- `glass`: `{ tint, opacity, rough, dirt, frost, rain, thickness, interior }`. `interior: { room, size:[w,h,d], lit, seed, blinds, light }` draws an interior-mapped room behind the pane *(full)*.
-- `emissive`: `{ color, intensity, map, kind: 'panel'|'screen'|'strip'|'neon', flicker, scan }`. Reach it through the `emit_*` ids or `surface.emissive(params)`; `engine.material('emissive')` stays render's when render provides one.
+- `glass`: `{ tint, opacity, rough, dirt, frost, rain, thickness, interior }`. `interior: { room, size:[w,h,d], lit, seed, blinds, light }` draws an interior-mapped room behind the pane *(full)*. Until then glass is a plain translucent pane and windows are dark reflective ones.
+- `emissive`: `{ color, intensity, map, vertexColors, side, kind: 'panel'|'screen'|'strip'|'neon' }`. `map` may be a `CanvasTexture`. `flicker` and `scan` are *(full)*; drive `set({ emissive })` or `kit.set('intensity', v)` meanwhile. Reach it through the `emit_*` ids or `surface.emissive(params)`; `engine.material('emissive')` stays render's when render provides one.
 
 Ids usable anywhere a surface id is: `glass_clear glass_dirty glass_frosted glass_tinted window_home window_office window_shop window_dark emit_panel emit_strip emit_screen emit_neon`.
 
@@ -194,7 +207,7 @@ s = surface.get(id, res=1024)          # entry + files {'a','n','h'[,'e']}; res=
 m = surface.maps(id, res=512)          # float32 arrays, row 0 = v 0: albedo (linear), normal (xyz), rough, metal, ao, height, cavity, [alpha], [emissive]
 r = surface.resolve(id, res=512, params=None)   # entry + paths to standard images: albedo, normal, orm (glTF), height, [emissive]
 surface.ship(ids, dest, res=1024, hero=(), budget_mb=None)   # writes a game's assets/kit/surface
-surface.prepare(mesh, depth=0.02, **opts)       # kitgeo.Mesh or dict of arrays -> with relief attributes
+surface.prepare(mesh, depth=None, **opts)       # kitgeo.Mesh or dict of arrays -> with relief attributes
 ```
 For an id that is not built yet, `get`, `maps` and `resolve` return the nearest built surface with `standIn` and `asked` set; `info` returns provisional values with `ready: False`.
 
@@ -204,19 +217,21 @@ Regenerate: `python -m surface.make <ids|globs|groups> [--publish]`. Recipes liv
 
 | | min | low | medium | high | ultra |
 | --- | --- | --- | --- | --- | --- |
-| textures | 256, albedo only | 512 | 1024 | 1024 / 2048 hero | 2048 |
+| textures | 256, albedo only | 512 | 1024, data 512 | 1024 / 2048 hero | 1024 / 2048 hero |
 | parallax steps | – | 4–10 | 6–16 | 8–32 | 12–48 |
 | reach | – | 8 m | 14 m | 24 m | 36 m |
 | self-shadow | – | – | sun | sun + 1 | sun + 2 |
-| silhouettes | – | near, deep relief | yes | yes | yes |
-| depth offset | – | – | – | near | yes |
-| anti-tiling | macro | macro | stochastic | stochastic | stochastic |
+| silhouettes | – | 4 m, relief ≥ 18 mm | 8 m, ≥ 12 mm | 16 m, ≥ 8 mm | 24 m, ≥ 6 mm |
+| depth offset | – | – | – | 8 m, with silhouettes | 16 m |
+| anti-tiling | – | macro, courses, bays | + stochastic | + stochastic | + stochastic |
+| rain ripples, streaks, bevels | – | – | yes | yes | yes |
 
 ## 11. Seams
-- **render**: families are built with `engine.impl.lit` when present and fall back to a patched `MeshStandardMaterial`. `s.sunVis` carries parallax self-shadow. Up to 4 samplers, 6 with a layer or emission.
+- **render**: families are built with `engine.impl.lit` when present and fall back to a patched `MeshStandardMaterial`. Parallax self-shadow is applied in the `direct` hook. `cutaway` defaults to true. Five samplers, one more with emission, three more with a layer.
 - **light**: `params.bake` is forwarded; `userData.avg` is set; `surface.resolve` has the shape you asked for, with file paths.
 - **build**: `find` and automatic stand-ins cover missing ids. `wear_path` decals will be in the decal set.
-- **nature**: same `_a`/`_n` layout; `textures(id)` now and `array(ids)` later.
+- **nature**: same `_a`/`_n` layout; use `textures(id)` or `array(ids)`.
+- **webgpu**: until `surface/gpu/` lands, `install` draws through `impl.surfaceBackend(ctx)` when the engine offers it.
 
 ## 12. Surface ids
 
@@ -227,7 +242,7 @@ Regenerate: `python -m surface.make <ids|globs|groups> [--publish]`. Recipes liv
 
 | id | | size m | depth mm | tags |
 | --- | --- | --- | --- | --- |
-| `brick_red` | ● | 1.5 | 22 | wall masonry red victorian georgian city period modern |
+| `brick_red` | ● | 1.35 | 14 | wall masonry red victorian georgian city period modern |
 | `brick_old` |  | 2 | 25 | wall masonry red old worn medieval period |
 | `brick_dark` |  | 1.9 | 20 | wall masonry dark brown industrial soot city |
 | `brick_yellow` |  | 2.4 | 18 | wall masonry yellow london victorian period |
@@ -255,12 +270,12 @@ Regenerate: `python -m surface.make <ids|globs|groups> [--publish]`. Recipes liv
 
 | id | | size m | depth mm | tags |
 | --- | --- | --- | --- | --- |
-| `concrete_wall` | ● | 2.7 | 8 | wall plain modern brutalist tintable |
-| `concrete_worn` | ● | 2.5 | 12 | wall worn stained industrial brutalist |
+| `concrete_wall` | ● | 2.7 | 5 | wall plain modern brutalist tintable |
+| `concrete_worn` | ● | 2.5 | 6 | wall worn stained industrial brutalist |
 | `concrete_board` |  | 3 | 15 | wall board brutalist formed |
 | `concrete_block` |  | 2.4 | 15 | wall block cinder industrial |
 | `concrete_damaged` |  | 1.5 | 20 | wall cracked damaged ruin |
-| `concrete_floor` | ● | 3 | 4 | floor worn industrial garage |
+| `concrete_floor` | ● | 3 | 3 | floor worn industrial garage |
 | `concrete_polished` |  | 3 | 0 | floor polished smooth modern |
 
 ### plaster
@@ -340,7 +355,7 @@ Regenerate: `python -m surface.make <ids|globs|groups> [--publish]`. Recipes liv
 
 | id | | size m | depth mm | tags |
 | --- | --- | --- | --- | --- |
-| `cobble_grey` | ● | 2 | 40 | stone floor street exterior cobble cobblestone setts grey european period |
+| `cobble_grey` | ● | 1.6 | 15 | stone floor street exterior cobble cobblestone setts grey european period |
 | `cobble_old` |  | 2 | 45 | stone floor street exterior cobble cobblestone old worn medieval |
 | `cobble_mossy` |  | 2 | 40 | stone floor street exterior cobble moss grass |
 | `paving_slabs` | ● | 3 | 12 | stone floor street exterior slabs pavement sidewalk city |

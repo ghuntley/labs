@@ -12,8 +12,13 @@ Options
   m       fixed metalness or 'map'
   k       normal strength
   rot     quarter turns anticlockwise
-  h       height shaping: dict(hp, keep, lo, hi, gamma, soft, mix)
-  tile    'hex' (rotated stochastic), 'shift' (offset stochastic), 'none'
+  h       height shaping: dict(hp, keep, lo, hi, gamma, soft, mix, level, stones, dome, slope, fit)
+          stones = typical stone size as a share of the tile; seats and tones each stone on its own
+          crisp / dress = shoulder width for rebuilt brickwork / setts; hull traces tight setts one by one
+          relay = dict(...) lifts sound faces out of the scan and lays them afresh in true courses (relay.py)
+  tone, spread, hue   even out and re-scatter the colour of individual stones
+  joint   brightness of what lies in the joints of rebuilt masonry
+  tile    'hex' (rotated stochastic), 'shift' (offset stochastic), 'bays', 'courses' (relaid masonry), 'none'
   sub     substrate exposed by wear: (hex, rough, metal)
 """
 
@@ -23,9 +28,9 @@ _g = {}
 
 # kind -> defaults. kinds drive wear style, porosity, impact sounds.
 KINDS = {
-    'brick':    dict(alb=(0.08, 0.30), r=(0.72, 0.95), h=dict(hp=0.12, keep=0.4, lo=0.7, hi=96, gamma=0.9), tile='none', flat=0.3),
-    'stone':    dict(alb=(0.10, 0.45), r=(0.65, 0.95), h=dict(hp=0.12, keep=0.4, lo=0.7, hi=96), tile='none', flat=0.3),
-    'concrete': dict(alb=(0.15, 0.42), r=(0.70, 0.95), h=dict(hp=0.08, keep=0.3, lo=1, hi=93, soft=1.0), tile='hex', flat=0.5),
+    'brick':    dict(alb=(0.08, 0.30), r=(0.72, 0.95), h=dict(level=0.06, keep=0.25, lo=1.0, hi=90, top=0.85), tile='none', flat=0.3),
+    'stone':    dict(alb=(0.10, 0.45), r=(0.65, 0.95), h=dict(level=0.1, keep=0.3, lo=1.0, hi=92, top=0.8), tile='none', flat=0.3),
+    'concrete': dict(alb=(0.15, 0.42), r=(0.70, 0.95), h=dict(hp=0.05, keep=0.2, lo=0.5, hi=90, soft=1.2), tile='hex', flat=0.5),
     'plaster':  dict(alb=(0.25, 0.70), r=(0.75, 0.95), h=dict(hp=0.06, keep=0.25, lo=1, hi=93, soft=1.4), tile='hex', flat=0.6),
     'marble':   dict(alb=(0.04, 0.72), r=(0.12, 0.28), tile='none', flat=0.2),
     'tile':     dict(alb=(0.08, 0.65), r=(0.15, 0.55), h=dict(hp=0.05, keep=0.2, lo=0.7, hi=85), tile='none', flat=0.3),
@@ -74,7 +79,14 @@ def S(id, src, size, depth=0.0, tags='', kind=None, **o):
 
 # ------------------------------------------------------------------ masonry
 group('brick', 'brick', 'wall masonry')
-S('brick_red', 'ph:red_brick_03', 1.5, 0.022, 'red victorian georgian city period modern', alb=0.13, sat=1.15)
+# 225 x 75 mm courses, 12 mm joints raked about 9 mm
+S('brick_red', 'acg:Bricks022', 1.35, 0.014, 'red victorian georgian city period modern', tile='courses', alb=0.11, sat=1.05, warm=0.03, con=1.1, knee=1.7, even=0.55,
+  h=dict(slope=2.5, relay=dict(
+        stones=0.055, rows=18, cols=6, aspect=4.1, bond='running', inset=0.09, trim=0.92, gap=0.012, gapVary=0.08,
+        shoulder=0.006, out=0.5, round=0.5, corner=0.002, cut=0.004, skew=0.0008, rot=0.004, shift=0.0008,
+        wobble=0.0008, chips=1.2, chipSize=0.012, chipTone=1.1, tilt=0.0008, jit=0.0012, scan=0.0006, edge=0.3,
+        edgeW=0.006, bed=0.1, bedVary=0.15, bank=0.08, top=0.86, tone=0.5, spread=0.08, hue=0.03, deal=0.1,
+        fillSrc='ph:white_plaster_rough_01', fillReps=2, fill='#8f867a', fillCon=1.3, bedGrain=0.03, grain=1.1)))
 S('brick_old', 'ph:medieval_red_brick', 2.0, 0.025, 'red old worn medieval period')
 S('brick_dark', 'ph:brick_wall_10', 1.9, 0.02, 'dark brown industrial soot city')
 S('brick_yellow', 'acg:Bricks105', 2.4, 0.018, 'yellow london victorian period')
@@ -82,7 +94,7 @@ S('brick_painted', 'ph:painted_brick', 1.8, 0.018, 'painted white tintable moder
 S('brick_floor', 'ph:herringbone_brick', 2.0, 0.015, 'floor herringbone paving')
 
 group('stone', 'stone', 'masonry')
-S('stone_grey', 'ph:medieval_blocks_03', 2.5, 0.035, 'wall grey castle medieval gothic dungeon ashlar', alb=0.2, sat=0.6)
+S('stone_grey', 'ph:stone_brick_wall_001', 2.5, 0.035, 'wall grey castle medieval gothic dungeon ashlar', alb=0.2, sat=0.5)
 S('stone_rubble', 'ph:stone_wall', 2.0, 0.06, 'wall rubble rustic village medieval')
 S('stone_blocks', 'ph:medieval_blocks_05', 2.5, 0.05, 'wall rough dungeon medieval')
 S('stone_ashlar', 'ph:white_sandstone_blocks_02', 2.5, 0.02, 'wall ashlar classical baroque pale')
@@ -97,12 +109,12 @@ S('flagstone_slate', 'ph:slate_floor', 2.5, 0.012, 'floor slate dark')
 
 # ------------------------------------------------------------------ concrete and plaster
 group('concrete', 'concrete', '')
-S('concrete_wall', 'ph:concrete_wall_008', 2.7, 0.008, 'wall plain modern brutalist tintable', alb=0.3, sat=0.5, tile='shift')
-S('concrete_worn', 'ph:concrete_wall_006', 2.5, 0.012, 'wall worn stained industrial brutalist', alb=0.22, sat=0.7)
+S('concrete_wall', 'ph:concrete_wall_008', 2.7, 0.005, 'wall plain modern brutalist tintable', alb=0.3, sat=0.5, tile='shift')
+S('concrete_worn', 'ph:concrete_wall_006', 2.5, 0.006, 'wall worn stained industrial brutalist', alb=0.22, sat=0.45, tile='shift', k=0.7)
 S('concrete_board', 'ph:concrete', 3.0, 0.015, 'wall board brutalist formed', tile='shift')
 S('concrete_block', 'ph:concrete_block_wall', 2.4, 0.015, 'wall block cinder industrial', tile='none')
 S('concrete_damaged', 'ph:cracked_concrete_wall', 1.5, 0.02, 'wall cracked damaged ruin')
-S('concrete_floor', 'ph:concrete_floor_worn_001', 3.0, 0.004, 'floor worn industrial garage', alb=0.2, sat=0.6, r=(0.55, 0.85))
+S('concrete_floor', 'ph:concrete_floor_worn_001', 3.0, 0.003, 'floor worn industrial garage', alb=0.22, sat=0.6, con=0.8, flat=0.8, r=(0.62, 0.82), h=dict(hp=0.015, keep=0.1, lo=0.5, hi=97))
 S('concrete_polished', 'ph:smooth_concrete_floor', 3.0, 0.0, 'floor polished smooth modern', alb=0.25, sat=0.3, r=(0.2, 0.4))
 
 group('plaster', 'plaster', 'wall')
@@ -168,7 +180,15 @@ S('leather_tufted', 'acg:Leather034C', 0.8, 0.02, 'leather tufted chesterfield',
 
 # ------------------------------------------------------------------ streets
 group('paving', 'stone', 'floor street exterior')
-S('cobble_grey', 'ph:cobblestone_floor_08', 2.0, 0.04, 'cobble cobblestone setts grey european period', alb=0.2, sat=0.75, r=(0.55, 0.9), h=dict(hp=0.1, keep=0.3, hi=97))
+# hand-cut granite setts of about 11 cm in loose courses
+S('cobble_grey', 'acg:PavingStones033', 1.6, 0.015, 'cobble cobblestone setts grey european period', tile='courses', col='#6c6964', keep=0.5, sat=0.8, con=1.15, r=(0.55, 0.92),
+  h=dict(slope=2.5, relay=dict(
+        stones=0.06, rows=15, cols=14, band=3, rowVary=0.08, bond='random', vary=0.15, lean=0.006, gap=0.009,
+        gapVary=0.2, shoulder=0.008, out=0.5, round=0.6, corner=0.004, cut=0.01, skew=0.003, rot=0.025, shift=0.0015,
+        shrink=0.001, wobble=0.0012, own=0.004, chips=0.8, chipSize=0.014, tilt=0.0015, jit=0.0012, crown=0.0012,
+        scan=0.0007, turn=True, sweep=True, clean=0.8, fillSrc='ph:gravel_floor', fillReps=4, fill='#4c453c',
+        fillSat=0.7, bed=0.15, bedVary=0.2, bedGrain=0.05, bank=0.12, top=0.82, tone=0.4, spread=0.1, hue=0.02,
+        polish=0.1, edge=0.3, edgeW=0.008)))
 S('cobble_old', 'ph:cobblestone_floor_07', 2.0, 0.045, 'cobble cobblestone old worn medieval')
 S('cobble_mossy', 'ph:mossy_cobblestone', 2.0, 0.04, 'cobble moss grass')
 S('paving_slabs', 'ph:large_grey_tiles', 3.0, 0.012, 'slabs pavement sidewalk city', alb=0.22)
@@ -240,7 +260,7 @@ S('metal_patina', 'acg:Metal058C', 1.0, 0.0, 'copper patina verdigris roof', m='
 S('metal_foil', 'acg:Foil002', 0.8, 0.01, 'foil insulation spacecraft gold', r=(0.2, 0.4))
 S('metal_rust', 'ph:rust_coarse_01', 1.5, 0.006, 'rust corroded', kind='rust')
 S('metal_rusted', 'ph:rusty_metal_04', 1.5, 0.006, 'rusted corroded scrap wasteland', kind='rust', m='map', r=(0.45, 0.95))
-S('metal_painted', 'ph:green_metal_rust', 1.5, 0.0, 'painted paint industrial tintable green', kind='painted', alb=0.3, sat=0.0, con=0.8, r=(0.38, 0.58))
+S('metal_painted', 'ph:green_metal_rust', 1.5, 0.0, 'painted paint industrial tintable green', kind='painted', alb=0.3, sat=0.0, con=0.9, k=1.0, r=(0.3, 0.6), sub=('#b4b3b0', 0.42, 1.0))
 S('metal_painted_worn', 'acg:PaintedMetal006', 1.2, 0.004, 'painted chipped worn industrial', kind='painted', m='map', r=(0.4, 0.9))
 S('metal_diamond', 'acg:DiamondPlate008C', 1.0, 0.005, 'floor diamond tread plate industrial', tile='none', m='map', r=None)
 S('metal_plates', 'ph:metal_plate_02', 2.0, 0.012, 'plates riveted industrial floor wall', tile='none', m='map', r=(0.4, 0.8), alb=(0.1, 0.5))
@@ -256,7 +276,7 @@ group('scifi', 'panel', 'scifi')
 S('hull_panel', 'gen:hull', 4.0, 0.04, 'wall hull exterior spacecraft panels grey')
 S('hull_panel_dark', 'gen:hull_dark', 4.0, 0.04, 'wall hull exterior spacecraft dark military')
 S('hull_greeble', 'gen:greeble', 4.0, 0.12, 'hull greeble machinery dense exterior')
-S('scifi_wall', 'gen:scifi_wall', 2.4, 0.035, 'wall interior panels corridor spacecraft')
+S('scifi_wall', 'gen:scifi_wall', 2.4, 0.035, 'wall interior panels corridor spacecraft', tile='bays', bays=[2, 0.175, 0.675, 0.925])
 S('scifi_wall_clean', 'gen:scifi_clean', 2.4, 0.015, 'wall interior clean white utopia lab')
 S('scifi_wall_worn', 'gen:scifi_worn', 2.4, 0.035, 'wall interior worn industrial grimy')
 S('scifi_floor', 'gen:scifi_floor', 2.4, 0.015, 'floor deck plates spacecraft')

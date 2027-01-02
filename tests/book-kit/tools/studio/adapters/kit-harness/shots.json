@@ -1,0 +1,10 @@
+{
+  "game": "kit-harness", "title": "book-kit harness",
+  "shots": [
+    { "id": "check", "label": "Render check", "demo": "render-check", "scene": "neutral" },
+    { "id": "check-filmic", "label": "Render check, filmic", "demo": "render-check", "scene": "filmic" },
+    { "id": "check-dusk", "label": "Render check at dusk", "demo": "render-check", "query": "env=dusk", "cam": { "game": true, "push": 0.2 } },
+    { "id": "cast-body", "label": "Cast", "demo": "cast", "query": "src=repo", "scene": "view=body" },
+    { "id": "cast-face", "label": "Cast close-up", "demo": "cast", "query": "src=repo", "scene": "id=0;view=body;light=outdoor", "cam": { "face": 0, "angle": 20 } }
+  ]
+}

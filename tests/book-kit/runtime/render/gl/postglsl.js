@@ -7,11 +7,11 @@ const SAFE = `vec3 safe(vec3 c){ uvec3 e = floatBitsToUint(c) & uvec3(0x7f800000
 float h12(vec2 p){ vec3 p3 = fract(vec3(p.xyx) * .1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
 `;
 export const DEPTH = SAFE + `
-uniform highp sampler2D tDepth; uniform vec4 cam; // near, far, tanX, tanY
-float linZ(float d){ return cam.x * cam.y / (cam.y - d * (cam.y - cam.x)); }
+uniform highp sampler2D tDepth; uniform vec4 cam; uniform vec2 camO; // near, far, tanX, tanY; shift of an off-centre projection
+float linZ(float d){ return cam.x / ((1.0 - d) + d * (cam.x / cam.y)); }
 float zAt(vec2 uv){ return linZ(textureLod(tDepth, uv, 0.0).r); }
-vec3 vpos(vec2 uv, float z){ return vec3((uv * 2.0 - 1.0) * cam.zw * z, -z); }
-vec2 toUv(vec3 p){ return p.xy / (max(-p.z, 1e-4) * cam.zw) * 0.5 + 0.5; }
+vec3 vpos(vec2 uv, float z){ return vec3((uv * 2.0 - 1.0 + camO) * cam.zw * z, -z); }
+vec2 toUv(vec3 p){ return (p.xy / (max(-p.z, 1e-4) * cam.zw) - camO) * 0.5 + 0.5; }
 `;
 
 export const COPY = SAFE + `uniform sampler2D tSrc; void main(){ gl_FragColor = vec4(safe(texture2D(tSrc, vUv).rgb), 1.0); }`;
@@ -61,28 +61,31 @@ void main(){
   float vis = 1.0;
 #if SLICES > 0
   if (aoP.y > 0.0) {
-    float R = aoP.x * (1.0 + z * 0.03);
+    // The radius grows with distance so that buildings get broad occlusion and props fine contact.
+    float R = aoP.x * (1.0 + z * 0.06);
     vec2 ruv = R / (cam.zw * z) * 0.5; if (ruv.y > aoP.w) { R *= aoP.w / ruv.y; ruv *= aoP.w / ruv.y; }
     if (ruv.y > texel.y * 1.5) {
-      float acc = 0.0;
+      float acc = 0.0, fall = 0.6 * R, fmul = -1.0 / fall, fadd = (R - fall) / fall + 1.0;
       for (int s = 0; s < SLICES; s++) {
         float phi = (float(s) + n1) / float(SLICES) * 3.14159265; vec2 dir = vec2(cos(phi), sin(phi));
         vec3 D = vec3(dir, 0.0), ortho = D - dot(D, V) * V, axis = normalize(cross(ortho, V));
         vec3 pN = N - axis * dot(N, axis); float pl = length(pN);
         float cosN = clamp(dot(pN, V) / max(pl, 1e-4), 0.0, 1.0), n = sign(dot(ortho, pN)) * acos(cosN);
-        vec2 hc = vec2(-1.0);
+        vec2 low = vec2(cos(n + 1.5707963), cos(n - 1.5707963)), hc = low;
         for (int i = 0; i < STEPS; i++) {
-          float f = (float(i) + n2) / float(STEPS); f = f * f * 0.8 + f * 0.2;
-          vec2 off = dir * (ruv * f + texel * 1.5);
+          float f = (float(i) + n2) / float(STEPS); f = f * f;
+          vec2 off = dir * (ruv * f + texel * 1.3);
           vec3 S1 = vpos(vUv + off, Z(vUv + off)) - P, S2 = vpos(vUv - off, Z(vUv - off)) - P;
           float d1 = max(length(S1), 1e-5), d2 = max(length(S2), 1e-5);
-          hc = max(hc, vec2(mix(-1.0, dot(S1 / d1, V), clamp((R * 1.5 - d1) / R, 0.0, 1.0)), mix(-1.0, dot(S2 / d2, V), clamp((R * 1.5 - d2) / R, 0.0, 1.0))));
+          vec2 wt = clamp(vec2(d1, d2) * fmul + fadd, 0.0, 1.0);
+          hc = max(hc, mix(low, vec2(dot(S1 / d1, V), dot(S2 / d2, V)), wt));
         }
-        float h1 = n + max(-acos(clamp(hc.y, -1.0, 1.0)) - n, -1.5707963), h2 = n + min(acos(clamp(hc.x, -1.0, 1.0)) - n, 1.5707963), sn = sin(n);
+        pl = mix(pl, 1.0, 0.05);
+        float h1 = n + clamp(-acos(clamp(hc.y, -1.0, 1.0)) - n, -1.5707963, 1.5707963), h2 = n + clamp(acos(clamp(hc.x, -1.0, 1.0)) - n, -1.5707963, 1.5707963), sn = sin(n);
         acc += pl * 0.25 * ((cosN + 2.0 * h1 * sn - cos(2.0 * h1 - n)) + (cosN + 2.0 * h2 * sn - cos(2.0 * h2 - n)));
       }
-      vis = pow(clamp(acc / float(SLICES), 0.0, 1.0), aoP.y);
-      vis = mix(vis, 1.0, smoothstep(80.0, 150.0, z));
+      vis = max(pow(clamp(acc / float(SLICES), 0.0, 1.0), aoP.y), 0.04);
+      vis = mix(vis, 1.0, smoothstep(90.0, 150.0, z));
     }
   }
 #endif
@@ -99,7 +102,7 @@ export const OCC_BLUR = `uniform highp sampler2D tSrc; uniform vec2 dir;
 void main(){ vec4 c = textureLod(tSrc, vUv, 0.0); vec3 s = c.rgb; float w = 1.0;
   for (int i = 1; i <= 3; i++) for (int k = -1; k <= 1; k += 2) {
     vec4 t = textureLod(tSrc, vUv + dir * float(i * k), 0.0);
-    float wt = exp(-float(i * i) * 0.18) * clamp(1.0 - abs(t.a - c.a) / (0.03 * c.a + 0.02), 0.0, 1.0); s += t.rgb * wt; w += wt; }
+    float wt = exp(-float(i * i) * 0.12) * clamp(1.0 - abs(t.a - c.a) / (0.04 * c.a + 0.03), 0.0, 1.0); s += t.rgb * wt; w += wt; }
   gl_FragColor = vec4(s / w, c.a); }`;
 
 // Optional one-bounce screen-space gather.
@@ -119,12 +122,14 @@ uniform mat4 camWorld; uniform sampler2D tNoise;
 uniform vec4 v0; // density, anisotropy, ambient, max distance
 uniform vec4 v1; // sun gain, light gain, noise, frame
 uniform vec4 v2; // base height, falloff, 1/ceiling, sun visibility outside cascades
-uniform vec4 v3; // fog volume count, shaft count, extinction, 0
+uniform vec4 v3; // fog volume count, shaft count, extinction, near fade
+uniform vec4 v4; // isotropic share, 0, 0, 0
 uniform vec3 tint;
 uniform vec4 fA[${MAX_FOGV}], fB[${MAX_FOGV}], fC[${MAX_FOGV}], fD[${MAX_FOGV}]; // centre+density, half+falloff, colour+noise, emissive+sphere
 uniform vec4 sA[${MAX_SHAFTS}], sB[${MAX_SHAFTS}], sC[${MAX_SHAFTS}], sD[${MAX_SHAFTS}], sE[${MAX_SHAFTS}];
 float hg(float c, float g){ float g2 = g * g; return 0.0795775 * (1.0 - g2) / pow(max(1.0 + g2 - 2.0 * g * c, 1e-3), 1.5); }
-float phase(float c){ return mix(hg(c, v0.y), hg(c, -0.25), 0.3); }
+// Two lobes; the isotropic share keeps shafts visible from the side and the cap stops a veil toward the sun.
+float phase(float c){ return min(mix(hg(c, v0.y), 0.0795775, v4.x), 0.6); }
 float nz(vec3 w){ vec3 p = w * 0.05 + kitWind() * kitTime() * 0.01; return textureLod(tNoise, p.xz + p.y * 0.61, 0.0).r * 0.6 + textureLod(tNoise, p.xy * 2.1 + p.z * 0.7, 0.0).g * 0.4; }
 float tap(int t, vec3 c){ vec4 r = kitFetch(${SHADOW_BASE} + t * ${SHADOW_TEXELS} + 4);
 #ifdef KIT_SHADOWS
@@ -168,22 +173,36 @@ void main(){
       if (e <= 0.0) continue;
       float ld = fA[k].w * smoothstep(0.0, max(fB[k].w, 1e-3), e) * mix(1.0, smoothstep(0.25, 0.75, n) * 2.0, fC[k].w);
       d += ld; alb += fC[k].rgb * ld; em += fD[k].rgb * ld; }
-    d *= smoothstep(0.0, 1.0, t);
     if (d < 1e-6) continue;
-    alb /= max(d, 1e-6); alb = min(alb, vec3(1.5));
+    alb /= d; em /= d;
+    d *= smoothstep(0.0, max(v3.w, 1e-3), t);
+    if (d < 1e-6) continue;
     kit_loadField(w);
     vec3 L = kit_vc0 * KIT_INV_PI * v0.z;
-    if (v1.x > 0.0) L += KG_SUNC.rgb * (sunVis(w) * sp * v1.x);
+    if (v1.x > 0.0) {
+      float sv = sunVis(w);
+      #if STEPS >= 16
+      // a second tap inside the step resolves thinner shafts
+      sv = 0.5 * (sv + sunVis(ro + rd * (prev - dt + dt * fract(j + 0.5))));
+      #endif
+      if (sv > 0.0 && v1.z > 0.0) { // streaks running along the beam
+        vec3 sd = KG_SUN.xyz, ta = normalize(cross(sd, abs(sd.y) > 0.99 ? vec3(1, 0, 0) : vec3(0, 1, 0))), tb = cross(sd, ta);
+        vec2 q = vec2(dot(w, ta), dot(w, tb));
+        float st = textureLod(tNoise, q * 0.11 + kitTime() * 0.002, 0.0).b * 0.65 + textureLod(tNoise, q * 0.37, 0.0).r * 0.35;
+        sv *= mix(1.0, 0.25 + 1.6 * smoothstep(0.3, 0.75, st), clamp(v1.z * 1.6, 0.0, 1.0));
+      }
+      L += KG_SUNC.rgb * (sv * sp * v1.x);
+    }
     if (v1.y > 0.0) {
       int cnt = min(kitLightCount(w), LCNT); KitLight l;
       for (int k = 0; k < KIT_N(LCNT); k++) { if (k >= cnt) break; int li = kit_lightIndex(k); if (li < 0) break;
         float g = kitFetch(li * ${LIGHT_TEXELS} + 4).z; if (g <= 0.0) continue;
         kit_bakedHere = 0.0; if (!kit_evalLight(li, w, l)) continue;
-        float soft = (l.dist * l.dist) / (l.dist * l.dist + 0.5);
+        float soft = (l.dist * l.dist) / (l.dist * l.dist + 0.35 + dt * dt * 0.25);
         L += min(l.color * soft, vec3(16.0)) * (localVis(w) * phase(dot(rd, l.L)) * g * v1.y); }
     }
     float tr = exp(-d * dt);
-    acc += T * (L * alb + em / max(d, 1e-6)) * (1.0 - tr); T *= tr;
+    acc += T * (L * alb + em) * (1.0 - tr); T *= tr;
   }
   int ns = int(v3.y + 0.5);
   for (int k = 0; k < ${MAX_SHAFTS}; k++) { if (k >= ns) break;
@@ -199,13 +218,14 @@ void main(){
       s += m * (0.6 + 0.8 * nz(w * 2.0)); }
     acc += sE[k].rgb * s * dt * 0.08 * (0.4 + 4.0 * hg(dot(rd, -A), 0.5));
   }
-  acc /= 1.0 + lum(acc) * v2.z;
+  // Highlights of in-scatter roll off so that haze never turns into a veil.
+  float la = lum(acc) * v2.z; if (la > 0.5) { float e = la - 0.5; acc *= (0.5 + e / (1.0 + e * 1.5)) / la; }
   gl_FragColor = vec4(safe(acc), (1.0 - T) * v3.z);
 }`;
 export const VOL_BLUR = DEPTH + `uniform sampler2D tSrc; uniform vec2 dir;
 void main(){ float z = zAt(vUv); vec4 s = texture2D(tSrc, vUv); float w = 1.0;
-  for (int i = 1; i <= 3; i++) for (int k = -1; k <= 1; k += 2) { vec2 uv = vUv + dir * float(i * k) * 1.25;
-    float wt = exp(-float(i * i) * 0.12) * clamp(1.0 - abs(zAt(uv) - z) / (0.1 * z + 0.1), 0.0, 1.0); s += texture2D(tSrc, uv) * wt; w += wt; }
+  for (int i = 1; i <= 3; i++) for (int k = -1; k <= 1; k += 2) { vec2 uv = vUv + dir * float(i * k);
+    float wt = exp(-float(i * i) * 0.22) * clamp(1.0 - abs(zAt(uv) - z) / (0.1 * z + 0.1), 0.0, 1.0); s += texture2D(tSrc, uv) * wt; w += wt; }
   gl_FragColor = s / w; }`;
 
 // Applies volumetrics (and, without forward application, occlusion) with depth-aware upsampling.
@@ -253,6 +273,7 @@ void main(){
   vec3 h = ycc(tm(safe(hist(huv)))), ext = sd * g + 0.002, dv = h - m1, u = abs(dv / ext); float mx = max(u.x, max(u.y, u.z));
   if (mx > 1.0) h = m1 + dv / mx;
   float a = mix(tp.x, 0.25, clamp(speed / 30.0, 0.0, 1.0));
+  if (hasVel > 0.5) a = mix(a, 0.8, clamp(textureLod(tVel, vUv, 0.0).a, 0.0, 1.0));
   gl_FragColor = vec4(itm(rgc(mix(h, ycc(tm(cur)), a))), 1.0); }`;
 
 export const MBLUR = DEPTH + VEL + `uniform sampler2D tColor; uniform vec4 mb; // shutter, max length, aspect
@@ -263,7 +284,8 @@ void main(){ float d = textureLod(tDepth, vUv, 0.0).r; vec2 vel = velAt(vUv, d) 
   for (int i = 0; i < TAPS; i++) { vec2 uv = vUv + vel * ((float(i) + 0.5 + j) / float(TAPS) - 0.5); float k = zAt(uv) < z * 0.85 ? 0.25 : 1.0; s += min(texture2D(tColor, uv).rgb, vec3(32.0)) * k; w += k; }
   gl_FragColor = vec4(s / w, 1.0); }`;
 
-const COC = `uniform vec4 dof; float coc(float z){ return clamp(dof.y * (1.0 - dof.x / max(z, 0.05)), -dof.z, dof.z); }`;
+const COC = `uniform vec4 dof; uniform vec3 dof2; // half depth of the sharp band, near weight, far weight
+float coc(float z){ z = max(z, 0.05); float c = 1.0 - dof.x / z, m = max(abs(c) - dof2.x / z, 0.0) * dof.y; return clamp(c < 0.0 ? -m * dof2.y : m * dof2.z, -dof.z, dof.z); }`;
 export const DOF_PREP = DEPTH + COC + `uniform sampler2D tColor; uniform vec2 texel;
 void main(){ vec3 s = vec3(0.0); float lo = 1e3, sum = 0.0;
   for (int i = 0; i < 4; i++) { vec2 uv = vUv + (vec2(float(i & 1), float(i >> 1)) - 0.5) * texel; s += min(texture2D(tColor, uv).rgb * dof.w, vec3(24.0)); float k = coc(zAt(uv)); lo = min(lo, k); sum += k; }
@@ -297,6 +319,17 @@ vec3 S(float x, float y){ return texture2D(tSrc, vUv + vec2(x, y) * texel).rgb; 
 void main(){ vec3 s = S(0., 0.) * 4.0 + (S(1., 0.) + S(-1., 0.) + S(0., 1.) + S(0., -1.)) * 2.0 + S(1., 1.) + S(-1., 1.) + S(1., -1.) + S(-1., -1.);
   gl_FragColor = vec4(mix(texture2D(tBase, vUv).rgb, s / 16.0, spread), 1.0); }`;
 
+// Local exposure: a blurred log-luminance base layer. Large-scale contrast is reduced, detail is kept.
+// r = edge-aware base, g = wide blur.
+export const LOCAL_DOWN = SAFE + `uniform sampler2D tSrc; uniform vec2 texel;
+void main(){ float s = 0.0; for (int i = 0; i < 4; i++) for (int j = 0; j < 4; j++) { vec2 o = (vec2(float(i), float(j)) - 1.5) * 0.25;
+  s += log2(clamp(lum(safe(textureLod(tSrc, vUv + o * texel, 0.0).rgb)), 2e-4, 256.0)); } s /= 16.0; gl_FragColor = vec4(s, s, 0.0, 1.0); }`;
+export const LOCAL_BLUR = `uniform sampler2D tSrc; uniform vec2 dir;
+void main(){ vec2 c = textureLod(tSrc, vUv, 0.0).rg, s = vec2(0.0), w = vec2(0.0);
+  for (int i = -6; i <= 6; i++) { vec2 v = textureLod(tSrc, vUv + dir * float(i), 0.0).rg; float g = exp(-float(i * i) / 18.0), d = v.r - c.r;
+    vec2 k = vec2(g * exp(-d * d * 0.5), g); s += v * k; w += k; }
+  gl_FragColor = vec4(s / w, 0.0, 1.0); }`;
+
 // Meter: log2 luminance packed into 16 bits, plus subject coverage.
 export const METER = SAFE + `uniform sampler2D tSrc; uniform vec2 cell; uniform vec4 subj[${2}];
 void main(){ float s = 0.0; for (int i = 0; i < 4; i++) for (int j = 0; j < 4; j++) s += log2(clamp(lum(safe(textureLod(tSrc, vUv + (vec2(float(i), float(j)) - 1.5) * 0.25 * cell, 0.0).rgb)), 0.0002, 200.0));
@@ -305,28 +338,45 @@ void main(){ float s = 0.0; for (int i = 0; i < 4; i++) for (int j = 0; j < 4; j
   gl_FragColor = vec4(floor(v) / 255.0, fract(v), m, 1.0); }`;
 
 export const FINAL = SAFE + `
+#ifndef RTAPS
+#define RTAPS 8
+#endif
+
 uniform sampler2D tColor, tBloom, tBlur; uniform highp sampler3D tLut; uniform vec2 texel;
 uniform vec4 L0; // exposure, bloom, sharpen, aspect
 uniform vec4 L1; // vignette, grain, aberration, time
 uniform vec4 L2; // desaturate, blur, distort, letterbox
 uniform vec4 cFade, cFlash, cDamage, cTint; uniform vec4 L3; // frost, wet, extra vignette, heat
 uniform vec4 L4; uniform vec4 waves[4]; // glitch; waves: uv, radius, strength
+uniform vec4 L5; uniform sampler2D tLocal; // highlight contrast, shadow contrast, log2 pivot, on
+uniform vec4 L6; uniform vec3 cBal; // veil, contrast gain, 0, 0; white balance
+uniform vec4 L7, L8; uniform vec3 L9; // radial blur, warp, swirl, ripple; ghost, posterize, static, thermal; warmth, centre
 vec3 grade(vec3 c){ vec3 u = clamp((log2(max(c, vec3(1e-6))) - (${LOG_MIN}.0)) / ${(LOG_MAX - LOG_MIN).toFixed(1)}, 0.0, 1.0); return texture(tLut, u * ${((LUT_SIZE - 1) / LUT_SIZE).toFixed(6)} + ${(0.5 / LUT_SIZE).toFixed(6)}).rgb; }
 void main(){
   vec2 uv = vUv, cc = uv - 0.5;
+  vec2 ctr = L9.yz, asp = vec2(L0.w, 1.0);
+  if (L7.y > 0.0) uv += L7.y * 0.012 * vec2(sin(uv.y * 9.0 + L1.w * 2.3) + 0.5 * sin(uv.y * 23.0 - L1.w * 3.1), cos(uv.x * 8.0 + L1.w * 1.9));
+  if (L7.z != 0.0) { vec2 d = (uv - ctr) * asp; float r = length(d), a = L7.z * 2.5 * (1.0 - smoothstep(0.0, 0.8, r)), s = sin(a), k = cos(a); uv = ctr + mat2(k, s, -s, k) * d / asp; }
+  if (L7.w > 0.0) { vec2 d = (uv - ctr) * asp; float r = length(d); uv += d / max(r, 1e-3) / asp * sin(r * 45.0 - L1.w * 8.0) * 0.008 * L7.w * (1.0 - smoothstep(0.2, 1.2, r)); }
+  if (L4.x > 0.0) { float row = floor(uv.y * 24.0), t = floor(L1.w * 18.0), r = h12(vec2(row, t)); if (r < L4.x * 0.4) uv.x += (h12(vec2(t, row)) - 0.5) * 0.12 * L4.x; }
 #ifndef LITE
   if (L2.z > 0.0) uv = 0.5 + cc * (1.0 - L2.z * 0.15 * dot(cc, cc) * 2.0) + L2.z * 0.004 * vec2(sin(uv.y * 30.0 + L1.w * 6.0), cos(uv.x * 24.0 + L1.w * 5.0));
   for (int i = 0; i < 4; i++) { if (waves[i].w == 0.0) continue; vec2 d = (uv - waves[i].xy) * vec2(L0.w, 1.0); float r = length(d), x = (r - waves[i].z) / (0.03 + waves[i].z * 0.15);
     uv -= d / max(r, 1e-4) / vec2(L0.w, 1.0) * exp(-x * x) * waves[i].w * 0.03; }
   if (L3.w > 0.0) uv += L3.w * 0.0025 * vec2(sin(uv.y * 90.0 + L1.w * 9.0 + sin(uv.x * 40.0)), cos(uv.x * 70.0 + L1.w * 7.0));
-  if (L4.x > 0.0) { float row = floor(uv.y * 24.0), t = floor(L1.w * 18.0), r = h12(vec2(row, t)); if (r < L4.x * 0.4) uv.x += (h12(vec2(t, row)) - 0.5) * 0.12 * L4.x; }
   if (L3.y > 0.0) { vec2 g = uv * vec2(L0.w, 1.0) * 14.0, id = floor(g), f = fract(g) - 0.5; float r = h12(id); vec2 o = (vec2(h12(id + 3.1), h12(id + 7.7)) - 0.5) * 0.5;
     float drop = smoothstep(0.22, 0.05, length(f - o)) * step(1.0 - L3.y * 0.6, r); uv -= (f - o) * drop * 0.03; }
 #endif
   vec3 c = safe(texture2D(tColor, uv).rgb);
-#ifndef LITE
   if (L1.z + L4.x > 0.0) { vec2 o = cc * L1.z * 0.012 + vec2(L4.x * 0.01, 0.0); c.r = safe(texture2D(tColor, uv + o).rgb).r; c.b = safe(texture2D(tColor, uv - o).rgb).b; }
-  else if (L0.z > 0.0) { // contrast-adaptive sharpening in a compressed range
+  if (L7.x > 0.0) { // zoom blur toward the centre, sharp in the middle
+    vec2 d = (ctr - uv) * L7.x * 0.12 * smoothstep(0.05, 0.5, length((uv - ctr) * asp)); float j = ign(gl_FragCoord.xy);
+    for (int i = 1; i < RTAPS; i++) c += min(safe(texture2D(tColor, uv + d * ((float(i) + j) / float(RTAPS))).rgb), vec3(16.0 / max(L0.x, 1e-3)));
+    c /= float(RTAPS);
+  }
+  if (L8.x > 0.0) { vec2 o = vec2(0.018 + 0.006 * sin(L1.w * 1.3), 0.004 * cos(L1.w)) * L8.x * 1.5; c = mix(c, 0.5 * (safe(texture2D(tColor, uv + o).rgb) + safe(texture2D(tColor, uv - o * 0.7).rgb)), 0.45 * min(L8.x * 1.5, 1.0)); }
+#ifndef LITE
+  if (L1.z + L4.x + L7.x + L8.x <= 0.0 && L0.z > 0.0) { // contrast-adaptive sharpening in a compressed range
     vec3 n = texture2D(tColor, uv + vec2(0, texel.y)).rgb, s = texture2D(tColor, uv - vec2(0, texel.y)).rgb, e = texture2D(tColor, uv + vec2(texel.x, 0)).rgb, w = texture2D(tColor, uv - vec2(texel.x, 0)).rgb;
     float x = L0.x;
 #define T(v) ((v) * x / (1.0 + (v) * x))
@@ -335,15 +385,33 @@ void main(){
     vec3 r = clamp((C + (N + S + E + W) * wt) / (1.0 + 4.0 * wt), 0.0, 0.999); c = r / (1.0 - r) / x; }
   if (L2.y > 0.0) c = mix(c, texture2D(tBlur, uv).rgb, L2.y);
 #endif
-  c *= L0.x;
+  c *= L0.x * cBal;
+  if (L9.x != 0.0) c *= vec3(1.0 + 0.3 * L9.x, 1.0, 1.0 - 0.35 * L9.x);
 #ifndef LITE
-  c += texture2D(tBloom, uv).rgb * L0.y;
+  if (L5.w > 0.0) {
+    float px = log2(max(lum(c), 1e-5)); vec2 lb = texture2D(tLocal, uv).rg + log2(L0.x);
+    // where the base disagrees with the pixel, follow the pixel to avoid halos
+    float base = mix(lb.r, lb.g, 0.4); base = mix(base, px, 0.2 + 0.6 * smoothstep(0.75, 3.0, abs(px - base)));
+    float d = base - L5.z; c *= exp2(clamp(d * ((d > 0.0 ? L5.x : L5.y) - 1.0), -2.0, 1.5));
+  }
+  if (L6.x > 0.0 || L6.y > 1.001) { // adaptive levels
+    float y = max(lum(c), 1e-6), piv = exp2(L5.z), b = L6.x, y2 = y;
+    if (b > 0.0) { float r = y / b, pr = piv / b; y2 = r < 2.0 ? b * r * r * 0.25 : y - b; y2 *= piv / (pr < 2.0 ? b * pr * pr * 0.25 : piv - b); }
+    if (L6.y > 1.001) { float o = log2(max(y2, 1e-6) / piv); y2 = piv * exp2(o + clamp(o, -4.0, 4.0) * (L6.y - 1.0)); }
+    c *= y2 / y;
+  }
+  c += texture2D(tBloom, uv).rgb * L0.y * cBal;
 #endif
   float rr = length(cc * vec2(mix(1.0, L0.w, 0.5), 1.0)) * 1.25;
   c *= 1.0 - clamp(L1.x + L3.z, 0.0, 1.0) * smoothstep(0.35, 1.25, rr) * 0.85;
   c += cFlash.rgb * cFlash.a;
   vec3 o = grade(c);
   o = mix(o, vec3(lum(o)), L2.x);
+  if (L8.w > 0.0) { float t = clamp(lum(o) * 1.3, 0.0, 1.0);
+    vec3 th = t < 0.25 ? mix(vec3(0.02, 0.0, 0.15), vec3(0.35, 0.0, 0.6), t * 4.0) : t < 0.5 ? mix(vec3(0.35, 0.0, 0.6), vec3(0.9, 0.1, 0.2), t * 4.0 - 1.0) : t < 0.75 ? mix(vec3(0.9, 0.1, 0.2), vec3(1.0, 0.7, 0.0), t * 4.0 - 2.0) : mix(vec3(1.0, 0.7, 0.0), vec3(1.0), t * 4.0 - 3.0);
+    o = mix(o, th, L8.w); }
+  if (L8.y > 0.0) { float n = mix(24.0, 3.0, L8.y); o = floor(o * n + 0.5) / n; }
+  if (L8.z > 0.0) { vec2 q = floor(gl_FragCoord.xy / 2.0); float n = h12(q + floor(L1.w * 30.0) * 17.0); o = mix(o, vec3(n * (0.85 + 0.15 * sin(gl_FragCoord.y * 1.5))), L8.z); }
   o = mix(o, o * cTint.rgb * 1.6, cTint.a);
   if (cDamage.a > 0.0) { float m = smoothstep(0.35, 1.1, rr) * cDamage.a; o = mix(o * (1.0 - 0.3 * m), cDamage.rgb, m * 0.75); }
   if (L3.x > 0.0) { float n = h12(floor(uv * 180.0)) * 0.15; o = mix(o, vec3(0.82, 0.9, 1.0), clamp(smoothstep(1.1 - L3.x, 1.4 - L3.x * 0.6, rr + n) * L3.x, 0.0, 0.85)); }
@@ -363,7 +431,10 @@ void main(){ vec3 nw = texture2D(tSrc, vUv + vec2(-1, -1) * texel).rgb, ne = tex
   vec3 B = A * 0.5 + 0.25 * (texture2D(tSrc, vUv - dir * 0.5).rgb + texture2D(tSrc, vUv + dir * 0.5).rgb); float lb = lum(B);
   gl_FragColor = vec4(lb < lo || lb > hi ? A : B, 1.0); }`;
 
-export const customPass = body => DEPTH + `uniform sampler2D tColor; uniform float uKitTime; uniform vec2 uKitTexel;
+// uv runs from (0,0) at the bottom left to (1,1) at the top right; kitPassUv() is the same point with y down.
+export const customPass = body => DEPTH + `uniform sampler2D tColor; uniform float uKitTime; uniform vec2 uKitTexel; uniform vec4 uKitComfort; uniform vec2 uKitPass;
 vec3 kitPassColor(vec2 uv){ return texture2D(tColor, uv).rgb; } float kitPassDepth(vec2 uv){ return zAt(uv); } float kitTime(){ return uKitTime; } vec2 kitTexel(){ return uKitTexel; }
+float kitRealTime(){ return uKitPass.x; } float kitExposure(){ return uKitPass.y; } vec2 kitPassUv(vec2 uv){ return vec2(uv.x, 1.0 - uv.y); }
+float kitComfortDof(){ return uKitComfort.w; } float kitComfortShake(){ return uKitComfort.x; } float kitComfortFlash(){ return uKitComfort.y; } float kitComfortMotion(){ return uKitComfort.z; }
 ${body}
 void main(){ gl_FragColor = vec4(max(kitPass(texture2D(tColor, vUv).rgb, vUv), 0.0), 1.0); }`;

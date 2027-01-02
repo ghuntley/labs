@@ -46,6 +46,10 @@ def one(id):
                 x.pop('sizeM')
             if extra:
                 s['uses'] = extra
+        fill = (R[id]['h'].get('relay') or {}).get('fillSrc')
+        if fill:
+            x = sources.credit(fill); x.pop('sizeM')
+            s['uses'] = [x]
         json.dump(s, open(os.path.join(d, 'info.json'), 'w'))
         print(f'{id:22s} {s["bytes"] / 1e3:5.0f}K / {s["bytes2k"] / 1e3:5.0f}K avg {s["avg"]} r {s["rough"]} m {s["metal"]} {time.time() - t:.0f}s', flush=True)
         return s
