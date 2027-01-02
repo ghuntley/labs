@@ -1,0 +1,96 @@
+# 6 | Flashbulb | Book One | The chair plays a memory back, and Slade reveals how far he intends to go.
+
+== control | Day 366 | October 31, 2008
+set lab rig
+music lab
+play helena bay
+cast raj a work
+cast sergei b
+cast lenore c
+talk
+47 raj:proud/quietly delighted | Just wait.
+! holo
+47 n:wonder/spellbound | On the great screen her brain comes alive, neurons flaring like fireflies on a summer night.
+47 raj:curious/smiling | You promised to tell us what we're looking at.
+end
+game map fishing | Map the fly-fishing memory
+pages 47-48
+cfg {"goal":120}
+tip Link the true fragments. Avoid the intrusions.
+bit Water over stones | 48 helena:tender/remembering fondly | I was six. My dad took me fly-fishing in the Rockies. Water chattering over the rocks.
+bit Aspen leaves like coins | 48 helena:wonder/soft | Yellow aspen leaves drifting past like gold coins.
+bit A cutthroat trout | 48 helena:warm/smiling | He showed me the red slash under its jaw. That's why they call it a cutthroat.
+bit The hook in her thumb | 48 helena:sad/wincing, then tender | Then a hook went into my thumb. He held my hand in the icy water until it went numb.
+fake The smell of jet fuel
+fake A ringing telephone
+end
+talk
+48 helena:tender/sincere | It's the day he was most himself.
+end
+
+== xmas | Day 420 | December 24, 2008
+set lab rig
+music lab
+play helena seat recline
+cast sergei b work
+cast raj a
+cast lenore c
+talk
+48-49 n:tense/hushed | Christmas Eve. Sergei has loaded one fragment. Nobody will tell her which, or when.
+end
+game hold clear | Clear your mind
+pages 49
+cfg {"mode":"steady","time":7,"label":"Empty your mind"}
+tip Hold to focus, release to let go. Stay inside the band.
+cue 0.1 49 helena@inner:calm/meditative, slow | A museum bench. A wall fading from white to black. One shade at a time.
+cue 0.8 49 helena:surprise/sharp cry | Ow! My thumb!
+end
+talk
+49 helena:urgent/breathless | Was that you? Did you do that?
+! sfx cheer
+49-50 n:joy/elated | The control room erupts. Helena weeps.
+end
+explore Catalog the crew's flashbulb memories
+! pose helena idle
+need c | Lenore's memory | Lenore: a disaster on a waiting-room television, 1986.
+50 lenore:sad/subdued | I was eight, in a dentist's waiting room. The launch on the little television. My mother whispering. A nurse crying behind her mask.
+done
+need a | Rajesh's memory | Rajesh: a campfire with his father in the Spiti Valley.
+50-51 raj:tender/nostalgic | The Spiti Valley, high in the Himalayas. Prayer flags, pale blue lakes. My father told me everything he felt, as the fire burned low.
+done
+need b | Sergei's memory | Sergei: a crash on a Moscow road, time slowing down.
+51 sergei:tense/clipped, haunted | Moscow. A motorcycle hits my car. Everything slows down. I can still taste the rust.
+done
+end
+
+== track | Day 500 | March 14, 2009
+set rig day
+music dread
+play helena start
+cast slade greet
+talk
+51 helena:hope/eager | We're ahead of everything. I want to publish. I want to start on Alzheimer's patients.
+52 slade:cold/flat disappointment | And I think we've hit a wall. Reactivation is a letdown.
+53 helena:angry/furious | My mother has maybe a year before there's nothing left to save!
+53 slade:sly/silky | First I want an immersive platform for projecting long-term, explicit, episodic memories.
+53 helena:fear/stunned whisper | That's the title of my patent. I never filed it.
+end
+explore What else did Slade know too soon?
+need court@echo | The offer | Jee-woon knew about human trials.
+54 jee@echo:sly/echoing | The infrastructure for human trials.
+done
+need crane@echo | The processors | Slade bought exactly two quantum processors in advance.
+54 helena@inner:tense/piecing it together | Two processors. Ordered before I ever hit the wall.
+done
+need glass@echo | The smile at dinner | He smiled when she said the veil couldn't be pierced.
+54 slade@echo:sly/echoing | Pierce the veil.
+done
+then meet | Face Slade
+done
+end
+talk
+53 slade:cold/commanding | Build an isolation pod. Float the subject inside, cut off every sense, and drive the pattern past every limit you've set.
+54 helena:cross/appalled | That deep, a mind could come apart. Who would volunteer for that?
+54 slade:cold/smiling menace | I'll pay. Do it, and then, only then, you can bring your mother here.
+54-55 n:dread/chilling | He drops these hints as if he wants her afraid. She wonders whether Rajesh could hide a second account in the system. Just in case.
+end

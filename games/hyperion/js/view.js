@@ -255,7 +255,7 @@ export class View {
         if (e.how === 'shot' && !e.ally) this.shake(0.05);
         break;
       }
-      case 'kill': this.shake(e.f.boss ? 0.7 : g.arms === 'rifle' ? 0.15 : 0.3); fx.puff(at(e, -0.8), { n: 8, size: 0.8 }); if (g.arms === 'chrome') fx.wave(at(e), 0xc0d8ff, 3, 0.4); break;
+      case 'kill': this.shake(e.f.boss ? 0.7 : g.arms === 'rifle' ? 0.15 : 0.3); fx.puff(at(e, -0.8), { n: 8, size: 0.8 }); if (g.arms === 'chrome') fx.wave(at(e), 0xc0d8ff, 2.2, 0.35, 1.6); break;
       case 'final': this.flash(0.25); break;
       case 'shot': {
         const src = e.ally ? this.figs.get(g.allies.find(a => a.x === e.x)?.id) : this.hero;
@@ -268,27 +268,27 @@ export class View {
       case 'burst': { const q = at(e); fx.beam(V3(e.fx, e.fy, e.fz), q, 0xffa040, 0.12, 0.25); fx.explode(q, 1); this.shake(0.45); break; }
       case 'foeShot': fx.glowAt(at(e.f, 1.4), RED, 0.35, 0.1, 3); break;
       case 'impact': fx.burst(at(e), { n: 8, color: 0xff6040 }); break;
-      case 'slam': fx.puff(at(e, 0.2), { n: 14, size: 1.2, speed: e.r * 1.5 }); fx.wave(at(e, 0.3), 0xffa060, e.r * 1.3, 0.35, 2); this.shake(0.4); break;
+      case 'slam': fx.puff(at(e, 0.2), { n: 14, size: 1.2, speed: e.r * 1.5 }); fx.wave(at(e, 0.3), 0xffa060, e.r * 1.5, 0.35, 2, true); this.shake(0.4); break;
       case 'hurt': this.hurtV = Math.min(1, 0.5 + e.n / 30); this.shake(0.45); this.hero?.hit(0.6); break;
       case 'roll': fx.puff(at(e, 0.1), { n: 4, size: 0.5, a: 0.25 }); break;
-      case 'perfect': fx.wave(at(p, 1), 0xa0d0ff, 2, 0.35, 1.5); break;
-      case 'shift': if (e.on) { fx.wave(at(p, 1), 0xffd080, 8, 0.5, 1.2); this.flash(0.1, 0xffd080); } break;
+      case 'perfect': fx.wave(at(p, 0.2), 0xa0d0ff, 2.4, 0.4, 1.8, true); break;
+      case 'shift': if (e.on) { fx.wave(at(p, 0.25), 0xffd080, 9, 0.6, 1.6, true); this.flash(0.1, 0xffd080); } break;
       case 'blink': fx.wave(at(e, 1.5), 0xff4030, 2, 0.3, 1.2); fx.burst(at(e, 1.5), { color: 0xff4030, n: 14 }); break;
-      case 'rescue': case 'phase': this.shake(0.3); fx.wave(at(p, 1), GOLD, 3, 0.4, 1.2); break;
+      case 'rescue': case 'phase': this.shake(0.3); fx.wave(at(p, 0.2), GOLD, 3.5, 0.5, 1.6, true); break;
       case 'coreHit': this.domeHit = 1; fx.burst(at(e.f, 1.3), { color: 0x60b0ff, n: 10 }); break;
       case 'barrageEnd': for (let i = 0; i < 4; i++) fx.explode(V3(rnd(20), 1, rnd(20)), 1.5); this.shake(0.6); break;
       case 'pickup': fx.burst(at(e), { color: e.kind === 'heal' ? 0x60ff90 : GOLD, n: 14, speed: 3, grav: -1, life: 0.6 }); fx.wave(at(e), e.kind === 'heal' ? 0x60ff90 : GOLD, 1.5, 0.35); break;
       case 'visited': fx.burst(at(e.st, 1), { color: GOLD, n: 16, speed: 2.5, grav: -1.5, life: 0.9 }); break;
       case 'right': fx.burst(at(p, 1.5), { color: GOLD, n: 16, speed: 2.5, grav: 0 }); break;
-      case 'rallied': fx.wave(at(p, 1), 0x80ffb0, g.veh ? g.veh.r * 3 : 3, 0.6); fx.burst(at(p, 1), { color: 0x80ffb0, n: 20, speed: 3, grav: -2, life: 0.8 }); break;
+      case 'rallied': fx.wave(at(p, g.veh ? 1 : 0.2), 0x80ffb0, g.veh ? g.veh.r * 3 : 3.5, 0.6, 3, !g.veh); fx.burst(at(p, 1), { color: 0x80ffb0, n: 20, speed: 3, grav: -2, life: 0.8 }); break;
       case 'shrike': this.flash(0.35, 0xff2010); this.shake(0.5); fx.wave(at(e, 1.6), RED, 4, 0.6, 1.2); this.revealT = 2.6; this.shownShrike = false; break;
       case 'strikeAt': {
         const q = at(e, 0.2), near = clamp(1 - dist2(e, p) / 20, 0.1, 1);
         if (e.hz === 'tesla') {
           let src = null, bd = 1e9; for (const t of g.L.teslas || []) { const d = dist2(t, e); if (d < bd) { bd = d; src = t; } }
           const a = src && bd < 70 ? V3(src.x, src.y + 24 * src.s, src.z) : V3(e.x + 5, e.y + 40, e.z);
-          fx.bolt(a, q, 0xa0b0ff, 0.18, 0.35); fx.bolt(a, q, 0xffffff, 0.07, 0.2);
-          fx.glowAt(q, 0x8090ff, e.r * 0.8, 0.25, 2.5); fx.burst(q, { color: 0xa0b0ff, n: 24, speed: 9 }); fx.wave(q, 0x8090ff, e.r, 0.3, 1.5);
+          fx.bolt(a, q, 0x7080ff, 0.07, 0.4, 0.1);
+          fx.glowAt(q, 0x8090ff, e.r * 0.8, 0.25, 2.5); fx.burst(q, { color: 0xa0b0ff, n: 24, speed: 9 }); fx.wave(q, 0x8090ff, e.r * 1.3, 0.35, 1.5, true);
           this.R.flashLight(at(e, 3), 0x8090ff, 30, 25, 0.3); this.flash(0.05 * near, 0x8090ff); this.shake(0.35 * near);
         } else { fx.explode(q, 0.6, e.hz === 'chase' ? 0xa080ff : 0xff8030); this.shake(0.4 * near); }
         break;
@@ -307,7 +307,7 @@ export class View {
   strike() {
     const c = this.R.cam.position, d = this.R.cam.getWorldDirection(V3()); d.y = 0; d.normalize();
     const b = c.clone().addScaledVector(d, 220).add(V3(rnd(120), 0, rnd(60))); b.y = -40;
-    this.fx.bolt(V3(b.x + rnd(30), 260, b.z), b, 0xb0b8ff, 1.6, 0.4, 0.15);
+    this.fx.bolt(V3(b.x + rnd(30), 260, b.z), b, 0x9098ff, 0.9, 0.45, 0.12);
     this.lightning = 1; this.onCue?.('thunder');
   }
 

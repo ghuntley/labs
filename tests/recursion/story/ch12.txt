@@ -1,0 +1,74 @@
+# 12 | Anniversary | Book Two | Eleven years on, the night Barry left catches up with everyone he loves.
+
+== drinks | Drinks with Meghan | 2018
+set bar chic
+music tender
+play barry seatA sit
+cast megan seatB sit
+talk
+135 n:warm/proud | Salutatorian. Then college, and a quiet house, and a marriage that ends slowly instead of all at once.
+136 n:sad/brief | His mother dies exactly as he remembers.
+137 megan:tense/searching | Did you and Mom stay together for me?
+137 barry:tender/honest | No. I swear. Sometimes it just runs its course.
+137 megan:joke/teasing | I can't wait to hear about your terrible dates.
+138 barry:warm/hopeful | Brunch on Sunday? Your mom and me both. It'll be weird.
+138 megan:warm/smiling | I'm in.
+end
+
+== poe2 | The same corner | November 2, 2018
+set street poe
+music dread
+play barry start
+cast cop near
+talk
+138-139 n:tense/uneasy | Driving home, full of something like peace, he hits a wall of stopped traffic.
+139 cop:tense/harried | Woman collapsed up on forty-one. Another FMS case. They can't wake her.
+! look
+139 n:dread/chilling | The white tower. The crown of glass and steel. Ann Voss Peters.
+140 n:eerie/dawning | Two days later, at brunch beside the Hudson with his living daughter, the old life comes back as clear as water.
+end
+
+== three | Three in the morning | November 6, 2018
+set flat night
+music dread
+play barry host
+cast julia guest
+talk
+! sfx pound
+140-141 julia:fear/frantic, tearful | Barry, I think I have it. False Memory Syndrome.
+141 julia:grief/distraught | Meghan died at fifteen. I married a man named Anthony. Which one is true? Is our daughter alive?
+142 barry@inner:fear/horrified realization | Tonight's the night I was sent back. If Julia remembers, so does Meghan.
+142 barry:urgent/commanding | You're not losing your mind. We have to get to her. Now.
+end
+game run drive | Race through the snow to NoHo
+pages 142-143
+cfg {"mode":"car","course":"city","len":1300,"car":"cruiser","snow":1}
+tip Weave through the empty, snowbound streets.
+cue 0.2 142 julia:plead/into the phone | Meghan, sweetheart, call me. We're coming.
+cue 0.7 143 n:urgent/driving | Six flights up a walk-up on Bond Street. Her bicycle by the window.
+end
+
+== studio | Apartment J | November 6, 2018
+set flat studio
+music tender
+play barry start
+cast megan floor sit
+cast julia aside
+talk
+143-144 megan:fear/faint, disoriented | Dad? I remember headlights. I remember the road. Am I gone?
+144 barry:tender/fierce and gentle | You're here. You're with us.
+end
+explore Help them sort the two lives
+need window@echo | Julia's gray life
+145 julia:confused/shaken | Neither one feels falser. I lived them both.
+done
+need bike | Meghan's life here
+145 barry:firm/grounding | This is your apartment. That's your bike. This is now.
+done
+then near | Tell them the truth
+145-146 barry:solemn/confessing at last | In that other life I found a hotel, and a chair. A man sent me back to the night we lost you. I ran after you.
+146 julia:wonder/whispering | You saved her.
+146 megan:sad/shaken | It feels like I don't belong in either life.
+146 barry:tender/unwavering | You belong right here, with us.
+done
+end

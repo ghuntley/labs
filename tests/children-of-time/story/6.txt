@@ -1,0 +1,173 @@
+# 6.1 | The Balloon Goes Up | portia | On the eve of history, a restless astronaut slips away from her own celebration.
+@ talk metropolis 370-372 | The Night Before
+= cast=fabian time=night props=sculpture
+> Three artists spin the life of the martyr Fabian in shifting silk. All twelve crew are honoured. Yours is the riskiest task, and you are bored.
+> You climb above the bioluminescent glare of the Great Nest district of Seven Trees. Your assistant follows.
+Fabian: It is overwhelming, is it not?
+? He is one of countless males named for the liberator. He dances only for you.
+* Watch him dance. | > The old killing urge flickers and is set aside. Such things hardly ever happen now.
+* Look for the stars. | > You carry a huntress's memories and sometimes long for that simpler life.
+~ Sculpture-Telling | A kinetic art in which performers spin a story in silk, each scene built on the bones of the last. Afterwards the artists eat their masterpiece.
+~ City Libraries | Any citizen can take on a new Understanding, at the cost of some older skill. Polymaths like Bianca hold far more than most and change their minds often.
+
+@ run plantation 373-375 | Board the Sky Nest
+= allies=fabian,viola props=airship len=short
+> Bianca, architect of the mission, has checked her figures all night. She knows she stands on the backs of giants.
+> Three hundred metres of silver gasbag drifts over the farmland. Lines drop a hundred metres to the ground.
+
+@ fly sky 375-378 | Ascent of the Sky Nest
+= craft=airship goal=reach
+> Viola sets her palps in the lectern and the ship's living brain reports. Bioelectric god-engines spin their propellers.
+^ > The envelope swells and reshapes itself against the wind.
+^ > Seven Trees shrinks to a scrawl like a child's knotted picture.
+^ > Alone, you knot the old mathematics of the first Message for comfort.
+!
+> Below, Bianca hails God: We are coming.
+~ The Sky Nest | A shape-shifting hydrogen airship flown by a colony of tiny ants linked through cultured nerves. Its crew of twelve rides in a double-hulled silk cabin.
+~ God-Engines | Rotary motion came from the Messenger. Bioelectric fields now turn light metal propellers.
+
+# 6.2 | An Old Man in a Harsh Season | holsten | Woken by smoke, Holsten bolts from yet another welcoming committee.
+@ talk cryo 379-382 | Do You Answer to Your Name?
+= cast=ailen,welcomer,engineer fx=dim
+Ailen: Classicist Doctor Holsten Mason. Do you answer to your name?
+Welcomer: Note that as a positive. There is no cause for alarm. Your chamber is unstable. You are being relocated.
+Holsten: I've had enough of being hauled out every century. Tell me what's going on, Ailen. You're not Ailen.
+Welcomer: Please, Doctor Mason.
+Holsten: You don't know who I am!
+> You heave the torn-off lid at them and run.
+
+@ run wreckship 383-384 | Run
+= foes=engineer:2
+> Panels stripped, wiring exposed. Someone has been flaying the Gilgamesh from inside.
+^ Welcomer: Doctor Mason, wait!
+^ > Two workers in orange step aside and stare at a wild-eyed old man in an open sleep-suit.
+
+@ talk cupola 384-387 | We Are Engineering
+= cast=ailen,welcomer,engineer
+Welcomer: Not this one. Special instructions.
+Holsten: What's wrong with us? Why can't we live in this eggshell without tearing at each other? Where did you all come from?
+> It has been a rough few weeks. The universe had centuries to absorb them.
+Engineer: We are Engineering. We are crew.
+Ailen: Ailen was my grandmother.
+Holsten: How long will it take to fix the ship?
+Ailen: As long as it takes.
+Holsten: Your chief wants to see me. It's Lain, isn't it? Isa Lain?
+Ailen: Come with us.
+
+# 6.3 | Communion | bianca | A polymath tries to make God understand her.
+@ puzzle lab 388-390 | What God Understands
+= kind=deduce props=machine
++ How high does the Messenger orbit? | About three hundred kilometres | Beyond the moon | Just above the clouds | > A sentient entity, deeply interested in your kind.
++ What does it grasp most readily? | Numbers and equations | Touch and taste | Daily events below | > Like the radio-equipped stomatopods, who adore mathematics.
++ What does speaking to it resemble? | An advanced ant colony | A fellow spider | The weather | > Would the two feel the same?
+~ The Stomatopod State | The sea-dwellers have weathered coups and revolutions of their own. They now have radio and scientists, and a passion for mathematics.
+
+@ puzzle lab 391-393 | Send a Picture
+= kind=decode n=3 props=machine
+> God rants on about a coming catastrophe. Your peers call it bluster. You suspect desperation.
++ Encode the Sky Nest | Light and dark dots spiralling out from the centre. ;; > The Messenger falls silent.
++ Describe the spiral | God asks for clarification in Her old procedural voice.
++ Wait for recognition | God's language already has a word for airship. ;; Kern: Show me more.
+!
+> She cannot see the world beneath Her. The Messenger is blind.
+~ Spiral Images | A colony of seeing ants assembles pictures from countless pinpoints, encoded as a spiral of dots. To spiders this is the obvious way to read an image.
+
+@ talk lab 394-394 | This Is Us
+= props=machine
+> You send a second image: Seven Trees from within, its scaffolds crowded with inhabitants.
+> Far above, the Sky Nest levels off, half a kilometre long. God is silent. You wait.
+
+# 6.4 | Epiphany | kern | Avrana Kern finally sees who has been answering her.
+@ explore mind 395-398 | Cast-Off Memories
+> Eliza never throws anything away. The things you could not bear are still here.
++ A burning barrel | The monkeys burned. The virus got through.
++ A drone's last frame | Serpents in your garden. You had an almost infinite capacity to overlook.
++ The other pole | Kern: Eliza, I need your assistance. ;; Whisper: where are my monkeys so cold I can't see ;; > If that is the organic mind, then you must be... The thought slips away.
++ A distant speck | It calls itself the last hope of the human race.
+
+@ talk mind 399-401 | They Are Earth
+= cast=eliza
+> This is us. Eight eyes. You have been a cornerstone of their civilization for lifetimes.
+? Reject them, and the Gilgamesh will end it all.
+* Remember why your people seeded the stars. | > Earth life was the only life there was. It had to survive in as many forms as possible.
+* Listen again to the old conversations. | > Stop telling. Start listening. So much falls into place.
+Kern: They are Earth too. Never mind their shape. These are my children.
+Kern: I am here. I am here for you.
+
+# 6.5 | Things Fall Apart | holsten | Lain has carried the ship for generations, and she has one last thing to ask.
+@ explore wreckship 402-405 | The Long Way to Comms
+= cast=terata,refugee
+> They give you a shipsuit labelled "Mallori". Yours wore out long ago.
++ Dormitory | Forty thawed colonists in hammocks, desperate for news. ;; Holsten: I'm just a classicist.
++ Terata | Terata: The longest anyone's been out is two years. We're doing all we can. What's so great about you? ;; Holsten: I'm nobody. Just an old man.
++ Schoolroom | Children watch a recording of an older Lain teaching repairs. ;; Terata: They're ours. How else would we keep the work going?
++ The comms hatch | You dread what waits behind it: a face on a screen, a thing in tubes, or a stranger.
+~ Generations of Engineers | Lain's crews raised their own successors aboard ship under strict population limits. Embryos the ship cannot support are frozen for a hoped-for future.
+
+@ talk comms 406-412 | Time, Old Man
+= cast=laingrey fx=dim
+Lain: Look at you, old man.
+Holsten: You've been busy.
+Lain: You haven't changed. Oh, come here, Holsten.
+Lain: Four or five half-Guyens fighting for space. But there was a bigger enemy all along.
+Holsten: The spiders?
+Lain: Time. This ship's been flying close to twenty-five centuries. Things wear out.
+? Generations of engineers have served under her.
+* "You never considered uploading?" | Lain: And if the copy wanted to live? Would it remember which was the real me?
+* "You could have woken me." | Lain: I came so close. I'd have burned you up like a candle. I wanted to keep you.
+Lain: You go back under. We're following Guyen's plan. What else is there? We'll clear the bugs off the green planet. Maybe ride the spiders.
+Holsten: Promise me—
+Lain: Nothing. The universe promises us nothing.
+Holsten: Then let me stay with you!
+Lain: If you say grow old together I'll thump you. Come and see the future.
+
+@ talk medlab 413-416 | The Future
+= cast=laingrey props=embryos
+Holsten: Embryos.
+Lain: That one. I was young and foolish. A dinner under dying stars, aboard a station ten millennia old.
+Holsten: I don't believe you.
+Lain: It's a girl. Will be a girl. I kept thinking there would be a tomorrow. There was always some other thing.
+Lain: Wake up at the green planet. Turn it into a place she can live in. Understood, old man?
+? She has carried this alone for a lifetime.
+* "I hear you." | Lain: This one you take responsibility for.
+* "Come with us." | Lain: I'll have done everything humanly possible. After that it's down to you.
+> Later, at your chamber, you glimpse the name still stitched to her ragged shawl.
+
+# 6.6 | And Touched the Face of God | portia | At the edge of the sky, two spiders carry their world's first satellite.
+@ fly edge 417-421 | Rise in the Star Nest
+= craft=balloon goal=reach
+Viola: Portia, Fabian, to your station.
+> The plan calls for two, in case one fails. A thousand tiny lines part and the Star Nest lifts away like a jellyfish.
+^ > You are going where no other has gone. There is always another horizon.
+^ > Tumult from the ground. God has apologised and invites questions.
+~ The Star Nest | A gossamer hydrogen balloon for two suited crew, launched from the back of the Sky Nest. Its daughter colony handles life support.
+
+@ talk edge 422-424 | Why Are We Here?
+= cast=fabian shot=edge
+Bianca: Why is it that you dwell up there, while we dwell down here?
+> Kern reaches for her memories and finds them overwritten. She stitches together what remains.
+Kern: Around one of those stars was a world like yours. A few of its people made new worlds and a catalyst to quicken life, to see if it would look back and understand.
+Kern: The rest made war, and they died.
+Portia: So you are our creator?
+Kern: You are Mine, yes, and the universe's as well. Choose your own purpose. Endure, flourish, and keep seeking to understand.
+
+@ puzzle edge 425-428 | Free the Satellite
+= kind=sequence shot=edge
+> The payload will not detach. If its rockets fire now, the Star Nest burns.
++ Spin an airlock | Seal yourself between the hulls and cut through.
++ Chip away the ice | Inside the swollen suit your own heat has nowhere to go.
++ Wrench it free | A dull glow. The rockets are lighting.
++ Leap and throw | Your suit tears. The satellite corkscrews away. There must be an easier way than this.
+!
+> Your safety line holds. You have nothing left.
+~ The First Satellite | A double-hulled glass biosphere of ants and stomatopod algae, with silk vanes and chemical rockets. With no fossil fuels on so young a world, balloons do most of the lifting.
+
+@ talk edge 429-431 | Can Anybody Receive Me?
+= pov=fabian cast=portia shot=edge
+Fabian: Can you receive me? Can anybody receive me?
+Kern: Yes, I receive you. I understand your position. I cannot help you. I am sorry.
+Fabian: I have a plan. Can you explain to them all?
+Kern: That I can do. My own ancestors paid with their lives on the road to the stars. The price is worth paying. I salute you.
+> There is air enough, perhaps, for one. Fabian gives what he has so that Portia may live.
+> She wakes aboard the Sky Nest, maimed and alive. She will never fly again, but she will plan safer roads to orbit.
+> And now the Messenger can finally make Her warning understood.

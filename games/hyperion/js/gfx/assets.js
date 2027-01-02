@@ -2,7 +2,7 @@
 import * as THREE from './three.js';
 import { inflate, decode } from '../pack.js';
 
-const REV = 'd76f42f6'; // set by tests/hyperion/stamp.mjs
+const REV = '00af8f05'; // set by tests/hyperion/stamp.mjs
 const base = new URL('../../assets/', import.meta.url);
 export const assetUrl = name => new URL(`${name}?v=${REV}`, base).href;
 

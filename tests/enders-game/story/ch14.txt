@@ -1,0 +1,298 @@
+# 14 | Ender's Teacher | Inside the asteroid Eros, an old soldier prepares Ender for his final examination.
+
+== admiral | Admiral Chamrajnagar
+set eros
+music eros
+play graff a
+cast cham b
+talk
+cham:wry/cutting elegance | You took your time, Colonel. It's only the fate of the world. And he's such a very small boy.
+graff:firm/quiet conviction | There's greatness in him.
+cham:grand/lyrical pride | Here he will learn the ghost dance among the stars. You have the soul of a stone, Colonel, but I sing to stones as readily as to singers.
+graff:flat/blunt | I came for Ender. Neither of us came for you.
+end
+
+== eros | Inside Eros
+set eros
+music eros
+play ender:endercmd a
+talk
+n:dread/uneasy | Ender hated Eros at once. The tunnels sloped downward, gravity was half of Earth's, and the ceilings hung too low. Ten thousand strangers lived inside the rock, and he was kept apart from all of them.
+end
+explore Find your way through Command School
+see x1 | The sloping tunnel
+think:ask/uneasy | Why are these rooms shaped so strangely? Nothing here feels built for people.
+done
+see x2 | The other students
+n:tell/detached | The other students were years older. He met each once and never again.
+done
+go x3 | The simulator room
+n:awe/rising wonder | And then there was the simulator, the finest game he had ever played.
+done
+end
+
+== duel | The simulator
+set sim
+music fleet
+play ender:endercmd a
+opt {"vision":true}
+talk
+n:explain/crisp | A cube of darkness ten meters across. His fighter was one point of light, the enemy another.
+end
+game fleet duel | Single fighter
+cfg {"m":"duel"}
+tip Fly your fighter, avoid debris and destroy the enemy. Watch your fuel.
+cue 0.4 think:think/intrigued | Whatever trick I try, the computer uses it against me minutes later.
+end
+game fleet squadron | Four fighters
+cfg {"m":"squadron"}
+tip Command the whole squadron. Choose which objective matters most.
+cue 0.1 n:explain/instructive | Soon he commanded four fighters. Whenever he flew one himself, the other three were lost.
+cue 0.6 think:firm/realizing | Stop flying. Start commanding.
+end
+talk
+n:tell/passing time | Within a year he had mastered all fifteen levels. Silent observers came to watch and left without a word.
+ender:wry/bored | Is that all the simulator can do? It hasn't gotten harder in ages.
+graff:flat/noncommittal | Oh.
+end
+
+== stranger | The old man
+set cell
+music dread
+play ender:endercmd a
+cast mazer b lotus
+talk
+n:dread/hushed suspense | The next morning Graff was gone. An old man sat cross-legged on the floor, and the door was locked.
+ender:cross/impatient | All right. Why is the door locked?
+n:tense/slow | For hours the stranger said nothing. Then, as Ender turned away, the old man moved.
+! sfx thud
+! fx jolt
+! pose ender lie
+! pose mazer idle
+ender:pain/gasping | Fine! You win!
+old:cold*/soft, rasping | Since when do you tell the enemy that he has won?
+old:menace*/low and intense | From today I am your enemy, and the first one cleverer than you. An enemy is the only real teacher. Only an enemy reveals your weakness.
+! pose ender idle
+end
+game rhythm spar | Strike back
+cfg {"bpm":104,"beats":10,"label":"Counter","fight":"mazer","color":"#e0c080"}
+tip Watch for the opening and counter.
+end
+talk
+old:wry/grudging approval | Better. Slow, but better. From now on I'll plan your battles. The enemy will always be stronger and cleverer. You will always be about to lose.
+old:firm/quiet conviction | And you will win.
+ender:ask/breathless | Do you have a name, teacher?
+mazer:grave*/simple, momentous | Mazer Rackham.
+end
+
+== queen | The queen's ship
+set sim archive
+music mystery
+play ender:endercmd a
+opt {"vision":true}
+talk
+ender:ask/baffled | You fought seventy years ago. How are you alive?
+mazer:weary/dry weariness | Relativity. Fifty years out and back, eight for me. A very dull voyage, all so I could teach whoever came next.
+ender:firm/insistent | Show me how you won.
+n:dread/hushed | One dive into the heart of the armada. One explosion. And every Formic ship went still.
+mazer:explain/intense conviction | They don't converse. Every ship moves like part of one body. They're like ants or bees. One queen, and her workers.
+mazer:stern/challenging | Now find me the queen's ship.
+end
+game fleet queen | Find the queen
+cfg {"m":"queen"}
+tip Watch how the swarm moves. Choose the ship at the hidden center of its motion.
+cue 0.2 mazer:sly/low | She moves like any other. They know she's their weakness.
+on end mazer:proud/quiet satisfaction | You see it. That makes two of us.
+end
+talk
+mazer:explain/grim | Eros was their outpost. A thousand marines died clearing it. We learned to bend gravity here.
+ender:think/hesitant | Then maybe they didn't know they were killing us.
+mazer:stern/sharp | Don't excuse them. In all these wars they've killed thousands of us. We've killed exactly one.
+mazer:explain/brisk | Their hive thinks fast, but only one brilliant idea at a time. Each of our pilots thinks alone. And we have Doctor Device.
+end
+
+== reunion | Salaam
+set sim
+music dragon
+play ender:endercmd a
+opt {"vision":true}
+talk
+mazer:explain/matter of fact | No more flying. You'll command squadron leaders through that headset. They're listening now.
+ralai:whisper*/a warm whisper | Salaam.
+ender:shock/overjoyed disbelief | Alai!
+rbean:tease/cheeky | And me, the dwarf.
+ender:joy/delighted | Bean!
+rdink:wry/dry | They've been drilling us on this thing for three months.
+rpetra:smug/swaggering | I'm easily the finest tactician here. Poor Dink does his best with that childish brain.
+end
+game fleet drill | Learn your squadron leaders
+cfg {"m":"drill"}
+tip Each leader has strengths. Give Alai the big force and Bean the small, precise strike.
+cue 0.1 think:think/assessing | Dink follows orders perfectly. Bean handles a few ships like a scalpel. Alai can run half a fleet on a hint.
+on end mazer:ask/probing | Watch it from the enemy's side. What does it remind you of?
+end
+talk
+ender:awe/hushed | We look like a Formic fleet.
+mazer:grave/heavy | You'll always be outnumbered, and after every battle they'll adapt.
+mazer:bitter*/old grief and steel | My wife and children died while I waited for you. You aren't my first student, but you're the last. I will grind you to dust if I can.
+ender:defy/fierce | You can't. I'm stronger than you.
+mazer:wry/thin smile | We'll see about that.
+end
+
+== globe | The globe
+set sim
+music fleet
+play ender:endercmd a
+opt {"vision":true}
+talk
+mazer:joke/singsong mockery | Sleep early, rise early, and you'll wake up a fool.
+n:tense/building | Three starships, thirty-six fighters. The enemy outnumbered them two to one, packed into a globe around a single ship.
+ender:cmd/calm command | Alai, take the lead. Bean, slip below them. Probe the globe, but hold your fire.
+ralai:wry/relaxed | This one's easy, Ender.
+ender:firm/steady | Then let's win it without losing a ship.
+end
+game fleet globe | Break the globe
+cfg {"m":"globe"}
+tip Draw the enemy together, then fire Doctor Device into the densest cluster.
+cue 0.2 ralai:wry/skeptical | Attack where they're thickest? That defies four thousand years of military history.
+cue 0.35 ender:cmd/decisive | It'll only work once. Make it spectacular. Fire at will!
+on chain n:awe/awestruck | The field leapt from ship to ship in a blaze of light.
+end
+talk
+mazer:flat/unimpressed | There had to be one battle where they didn't know our weapon. Now the work begins.
+end
+
+== grind | Ground down
+set sim
+music fleet
+play ender:endercmd a
+opt {"vision":true}
+game fleet belt | The asteroid belt
+cfg {"m":"belt"}
+tip The enemy keeps its distance now. Hunt them through the asteroids and avoid the mines.
+on loss mazer:angry/shouting | You can't absorb losses like that!
+end
+talk
+ender:defy/defiant | I can't win if I'm too afraid to risk a single ship.
+mazer:proud/approving | Excellent. You're learning.
+ralai:tease/dripping sarcasm | You're far too kind to us. Keep coddling us and we'll think you like us.
+ender:cold/icy | Again. This time without the self-pity.
+ender:cross/accusing | I think you're cheating, Mazer.
+mazer:flat/dismissive | You need more sleep.
+rpetra:plead/a faint whisper | Sometimes we make mistakes.
+ender:cold/cold | And sometimes we don't.
+end
+game fleet collapse | Petra's flank
+cfg {"m":"collapse"}
+tip When a leader falters, hand command to another and salvage the battle.
+on collapse ender:urgent/alarmed | Petra? Petra, answer me! Tom, take her ships!
+on save rtom:shout/fierce | Going through the gap!
+end
+talk
+rpetra:grief*/sobbing | Tell him I'm sorry. I was so tired. I couldn't think. Tell Ender I'm sorry.
+n:sad/heavy | After that he rotated his leaders and carried more of the weight himself.
+ender:fear/shaken, in the dark | Mazer, I'm afraid to sleep. What happened to the ones who failed? I think Bonzo died.
+mazer:firm/gruff reassurance | Nobody dies. You're playing games, boy.
+ender:tender/aching | Part of what I am is Petra.
+rbean:weary/exhausted deadpan | You know, this game isn't as much fun as it used to be.
+! fx dark 0.7
+graff:whisper/distant, dreamlike | You haven't been kind to him.
+mazer:whisper/distant | That wasn't the assignment.
+graff:grief/hushed | I can't bear what this is doing to him.
+mazer:tender*/barely a whisper | I know. I love him too.
+end
+
+== exam | The final examination
+set simroom
+music dread
+play ender:endercmd a
+cast mazer b, graff c, anderson d
+talk
+n:dread/ominous | One morning his door stood open. In the simulator room waited a crowd of observers, Graff and Anderson among them.
+mazer:stern/formal | Today is your final examination. The battle takes place around a planet.
+ender:ask/quiet | Does the Little Doctor work against a planet?
+mazer:cold/rigid | The Formics never attacked civilians. Decide for yourself whether to invite reprisals.
+think:plead/aching | Please take me home, Graff. I dreamed you said you loved me.
+end
+
+== final | The homeworld
+set sim final
+music final
+play ender:endercmd a
+opt {"vision":true}
+talk
+rbean:tease/light | You're late for practice.
+ender:wry/tired | Sorry. I overslept.
+think:weary/hollow | I'm eleven. I don't even remember my birthday. If I fail, maybe they'll send me home.
+n:dread*/vast, overwhelming | Then the enemy appeared, thousands of green lights filling the dark. Ender had eighty fighters on twenty aging starships.
+rbean:joke*/sly, then laughing | Remember. The enemy's gate is down.
+think:defy*/fierce, liberating | You want to cheat? Then I'll cheat too. I'll break the rules before you can break me.
+end
+game fleet final | The enemy's gate is down
+cfg {"m":"final"}
+tip Feint toward the planet, scatter, regroup beyond the swarm, then dive and fire Doctor Device at the planet.
+cue 0.05 ender:whisper/urgent whisper | Form a cylinder. Drift closer with every turn.
+on scatter ender:whisper/sharp whisper | Scatter!
+on regroup ender:cmd/low and fierce | Regroup! Now!
+on close think:cold/cold anticipation | Closer. Come closer.
+on dive ender:cmd*/fierce | Dive! Focus everything on the planet!
+on end n:awe*/terrible awe | The world burst into a sphere of burning dust, and the swarm vanished with it.
+end
+
+== truth | No games
+set simroom
+music dread
+play ender:endercmd a
+cast graff b, mazer c, anderson d
+talk
+n:shock/bewildered | He took off the headset. The room was roaring. Officers embraced, wept, knelt in prayer.
+graff:grief*/weeping with gratitude | Thank you. Thank you, Ender.
+mazer:grand/solemn triumph | You made the hard choice. All or nothing. You beat them, and it's over.
+ender:ask/confused | I beat you.
+mazer:grave*/grave revelation | You never played me, Ender. There were no games. Those battles were real. Today you destroyed their homeworld and every queen on it.
+! fx dark 0.5
+! fade
+end
+
+== after | The morning after
+set cell
+music sad
+play ender:endercmd a
+cast graff b, mazer c
+talk
+graff:warm/gentle | You're a hero, Ender. The whole world watched.
+ender:grief/hollow | I killed them all. All their queens. All their children.
+ender:angry*/anguished fury | I never wanted to kill anyone! You wanted Peter, and you tricked me into it!
+graff:grave/heavy, honest | Of course we tricked you. We needed someone compassionate enough to understand them. Someone like that could never choose to destroy them.
+mazer:grave/somber | And it had to be a child. Reckless, brilliant, and young.
+ender:shock/horrified | There were pilots in our ships.
+graff:sad/quietly | We aimed you. The responsibility is ours.
+mazer:urgent/pressing | Now Earth is turning on itself, and every nation wants you.
+ender:weary/empty | You're finished with me. Leave me alone.
+end
+
+== truce | After the League War
+set cell dark
+music sad
+play ender:endercmd a
+cast alai:alaicmd b
+talk
+! sfx boom
+n:eerie/dreamlike | For the five days of the League War, Ender drifted through dreams. At the end of each, the face in the mirror slowly became his own.
+alai:shock/startled | Ender, it's me! It's me!
+ender:weary/weak | Alai. What's that thumping?
+alai:warm/awed | A war. Can you believe it? We won. We're just kids, and it was us all along.
+! look default
+! show bean beancmd c
+! show petra petracmd d
+! show dink dinkcmd e
+bean:calm/simple | It's over.
+petra:warm/gentle | There's a truce. They accepted the Locke Proposal. Are you all right? You scared us.
+ender:grief/tearful relief | I missed you. I wanted to see you so badly.
+dink:joke/wry | Nothing five days hiding in a blackout couldn't cure.
+ender:sad/pleading softly | I can stop being your commander now, can't I?
+dink:tender/warm | You don't have to command anyone. But you'll always be our commander.
+alai:ask/wondering | So what do we do now?
+petra:joke*/deadpan | We're kids. They'll probably make us go to school.
+n:warm/bittersweet | And they laughed until they cried.
+end

@@ -23,12 +23,16 @@ const gearIcon = g => ['sword', 'shield', 'gem'][g.slot];
 const item = (o) => `<${o.btn ? `button data-do="${o.btn}" data-v="${o.v ?? ''}"` : 'div'} class="item ${o.cls || ''}"${o.id ? ` id="${o.id}"` : ''}>${o.icon ? ic(o.icon, o.col) : ''}<div>${o.tag ? `<span class="tag"${o.col ? ` style="--c:${o.col}"` : ''}>${o.tag}</span>` : ''}<b>${o.t}</b>${o.s ? `<small>${o.s}</small>` : ''}</div>${o.right || ''}</${o.btn ? 'button' : 'div'}>`;
 const btn = (d, v, t, o = '') => `<button data-do="${d}" data-v="${v}" ${o}>${t}</button>`;
 
-/** Chapter list shared by the title screen and the journal. */
-export function chapterList(ch, inGame) {
+/** Chapter list shared by the title screen and the journal. `all` opens later chapters for a visit. */
+export function chapterList(ch, inGame, all = false) {
   let h = '', act = -1;
+  if (!inGame && ch < STORY.length - 1) h += '<div class="list">' + item({ icon: all ? 'book' : 'lock', col: '#6fd6ff', t: all ? 'Every chapter is open' : 'Skip ahead',
+    s: all ? 'Visiting a later chapter lends you its hero. Your own campaign stays where you left it.' : 'Open every chapter, titles and all, and play any of them on its own.',
+    right: btn('all', all ? 0 : 1, all ? 'Hide later chapters' : 'Show all chapters', `id="chall" aria-pressed="${all}"`) }) + '</div>';
   for (const q of STORY) {
     if (q.act !== act) { if (act >= 0) h += '</div>'; act = q.act; h += `<h3>${ACTS[act]}</h3><div class="list">`; }
     const done = q.n < ch, cur = q.n === ch;
+    if (all && q.n > ch) { h += item({ icon: 'play', col: '#6fd6ff', t: `${q.n}. ${esc(q.title)}`, s: esc(q.sum), right: btn('visit', q.n, 'Visit') }); continue; }
     h += item({ icon: done ? 'check' : cur ? 'play' : 'lock', col: done ? '#6fe39a' : cur ? '#ffc94a' : '#667', cls: cur ? 'on' : done ? '' : 'dim', t: `${q.n ? q.n + '. ' : ''}${done || cur ? esc(q.title) : 'Undiscovered'}`, s: done || cur ? esc(q.sum) : '',
       right: done ? btn('replay', q.n, 'Replay') : cur ? btn('continue', q.n, inGame ? 'Continue' : 'Play', 'class="primary"') : '' });
   }
@@ -325,6 +329,7 @@ export class UI {
     h += '<div class="list">' + LORE.map((l, i) => (g.loreFound(i) ? item({ icon: 'book', col: '#6fd6ff', t: esc(l[0]), s: esc(l[1]), right: btn('lore', i, 'Listen') }) : '')).join('') + '</div>';
     const best = Object.values(GAMES).filter(x => x.slot !== undefined && g.d.best[x.slot]);
     h += `<h3>Record</h3><div class="stats">${[['Foes defeated', fmt(g.d.kills)], ['World bosses', fmt(g.d.raids)], ['Contracts', `${countBits(g.d.side)} / ${SIDE.length}`], ['Time played', `${Math.floor(g.d.time / 3600)}h ${Math.floor(g.d.time / 60) % 60}m`], ...best.map(x => [x.name, fmt(g.d.best[x.slot])])].map(([a, b]) => `<div><span class="lbl">${a}</span><b>${b}</b></div>`).join('')}</div>`;
+    if (g.d.ch < STORY.length - 1) h += '<p class="note">To skip ahead, choose <b>Chapters</b> on the title screen and show all chapters.</p>';
     return h + chapterList(g.d.ch, true);
   }
   p_contracts(g, m) {

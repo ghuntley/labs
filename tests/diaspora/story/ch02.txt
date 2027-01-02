@@ -1,0 +1,115 @@
+# 2 | Truth Mining | Konishi polis, Earth · 18 May 2975 | Bend a torus through a fourth dimension and descend into the mines of proof.
+
+== oak | Radiya's clearing
+set oak
+music mines
+body yat
+cast rad rad near
+talk
+n:calm/unhurried, pastoral | Three days later, which in Konishi was a good many years, Yatima sat with a teacher made of twigs in a forest of oaks.
+rad:calm/patient teacher | What is troubling you today?
+yat:cross/frustrated but engaged | Curvature. I thought I could flatten any surface I liked. Some of them refuse.
+rad:curious/testing | And a torus? Can you make a torus flat?
+yat:proud/eagerly | I found a way. Come and stand on it.
+end
+
+== torus | Inside the torus
+set torus
+music mines
+body yat
+cast rad rad near
+talk
+n:wonder/intrigued | They stood on the skin of the torus, where light itself ran along the curve. Ahead, Yatima could see the back of their own head.
+rad:curious/Socratic | The geometry here is bent. How will you straighten it without cutting anything?
+yat:think/explaining with growing excitement | In three dimensions I can't. So I'll turn every ring sideways, into a fourth.
+end
+play tune torus | Turn the rings into the fourth dimension until the torus lies flat
+@0.5 think:think/concentrating | The smeared horizon is shrinking. The lines are straightening out.
+end
+talk
+yat:proud/pleased | Same shape, no cuts. It only looks flat because we're seeing the fourth direction edge on.
+rad:warm/approving, then challenging | Elegant. Now try it with a sphere.
+yat:weary/groaning | {sigh} I've tried everything.
+rad:sly/offering a hint | Divide it into eight triangles, meeting at six corners. Count what you have.
+end
+play tune sphere | Balance the angles of the eight-triangle net
+end
+talk
+yat:surprise/sudden delighted insight | Each corner needs a full circle to lie flat, and each triangle only gives half of one. There isn't enough flatness to go around!
+rad:wry/dryly amused | Very good. You have more or less rediscovered Gauss and Bonnet. Go and read what they actually said.
+end
+
+== mines | The Truth Mines
+set mines
+music mines
+body yat
+talk
+n:wonder/reverent, echoing | In the Truth Mines, every proof ever found lay buried in dark rock, and every tunnel was paved with the jewels of its reasoning.
+n:think/remembering | Once, Yatima had asked why mindless programs couldn't dig out every theorem for them.
+rad:wry/droning on deliberately | Thirteen is prime. Seventeen is prime. Nineteen is prime. Twenty-three is...
+yat:cross/laughing in protest | Stop! I see your point.
+rad:warm/with quiet relish | Besides. Why would we give away the pleasure?
+end
+play flight mines | Follow the azure path down to the theorem
+@0.15 think:wonder/enraptured | Nothing in any sky is as beautiful as this.
+@0.5 think:firm/quietly resolved | I could copy another miner's understanding straight into my head. But then I'd only ever walk in their shadow.
+@0.8 n:calm/reflective | To find a new vein one day, Yatima would need a map of the mines that was nobody else's.
+end
+
+== savanna | The savanna
+set savanna
+music forum
+body yat
+cast ino ino near
+talk
+ino:scorn/disdainful, breezing in | What is that hideous thing?
+yat:calm/serenely unbothered | A proof that a torus has no overall curvature. I'm thinking of keeping it.
+ino:tease/mischievous | Not if I scribble on it.
+yat:wry/amused | One more face, one more edge. It still adds up to zero.
+ino:cross/exasperated | You're turning into mine fodder. Hashim has a new piece. It's happening now, and only once.
+yat:wry/flat refusal | I never understand anything from Ashton-Laval.
+ino:sly/lowering voice conspiratorially | With the proper outlook, you would.
+end
+talk
+n:think/explaining | An outlook was a program that leaned on a mind, steadying whatever its owner chose to value.
+yat:surprise/scandalised | It makes me care ten times more about death?
+ino:tease/cheeky | Only because you barely think about it now.
+yat:weary/giving in fondly | {sigh} Why do I let you talk me into these things?
+ino:joke/grandly | Because somebody has to rescue you from the mines.
+end
+
+== art | Hashim's piece
+set art
+music art
+body mote
+talk
+n:wonder/dreamlike | Two figures walked hand in hand while cities rose and crumbled around them. Flesh became glass, glass became metal, parent became child.
+end
+play flight art | Stay close to the two figures as the artwork pushes you away
+@0.2 think:wonder/deeply moved | Friends, across every border there is. I'm glad I came.
+@0.55 think:tense/straining | It's pushing me back. I have to stay with them.
+@0.85 n:dread/mounting anguish | Their hands were slipping. The ground split open, and the sky tore in two.
+end
+talk
+n:grief/hushed and shaken | Someone cried out in rage and loss. Only in the dark did Yatima understand whose voice it had been.
+end
+
+== net | The invariant
+set savanna2
+music mines
+body yat
+talk
+n:calm/pensive | Afterwards Yatima stood by a copy of the old fountain, marooned in the dry grass beside a buried asteroid.
+end
+roam Visit the keepsakes in the savanna
+need fountain | The fountain
+think:think/musing | This fountain obeys physics only when it feels like it. Everything here is a choice.
+done
+need rock | The buried asteroid
+think:wry/fondly | I keep this rock mostly because I refuse to tidy it away.
+done
+then net | The six-cornered net
+think:firm/with growing conviction | But this net will never lie flat, however I twist it. Something in it can't be changed.
+think:hope/quiet determination | A mind must have something like that too. Something that stays the same through every change. I'm going to find it.
+done
+end

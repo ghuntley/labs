@@ -45,6 +45,13 @@ export function saveAt(ch, base) {
   if (!base) d.cr = ch * 400;
   return d;
 }
+/** A borrowed hero for visiting any chapter outside the campaign: that chapter's level, gear and perks. */
+export function visitAt(ch, base) {
+  const d = saveAt(ch);
+  for (let i = 0; i < Math.floor(d.lvl / 10); i++) d.perks[i % d.perks.length]++;
+  if (base) d.skin = base.skin;
+  return d;
+}
 function grant(d, id) {
   const g = gearById(id); if (!g) return false;
   const b = 1 << GEAR_BIT[id]; if (d.own & b) return false;

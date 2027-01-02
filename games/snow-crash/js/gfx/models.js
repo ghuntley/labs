@@ -24,6 +24,10 @@ const srgb = v => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
 const LIVED = { cars: [0.25, 0.5, 0], traffic: [0.25, 0.5, 0], bikes: [0.3, 0.3, 0], props: [0.5, 0.15, 0], air: [0.5, 0.5, 1.6], boats: [0.8, 0.9, 0], ships: [1, 1.2, 6], street: [0.9, 0.8, 0] };
 const CLEAN = new Set(['pizza', 'metabike', 'ngvan', 'card', 'vial', 'computer', 'terminal', 'egg', 'drone', 'monorail', 'katana', 'waki', 'tablet', 'pizzabox']);
 
+// Steel blades, drawn a little broader than life so they read from the chase camera: [thickness, breadth]
+const BLADES = { katana: [1.8, 1.3], waki: [1.8, 1.3], machete: [1.5, 1.15] };
+const isSteel = m => m[4] > 0.9 && Math.abs(m[0] - m[2]) < 0.12;
+
 function build(pk, group) {
   const mats = pk.meta.mats.map(([r, g, b, ro, me, em, pa]) => [srgb(r), srgb(g), srgb(b), ro, me, em, pa]);
   for (const [name, M] of Object.entries(pk.meta.models)) {
@@ -41,6 +45,10 @@ function build(pk, group) {
       for (let i = 0; i < n; i++) {
         const m = mats[mi[i]];
         c.set([m[0], m[1], m[2], m[6]], i * 4); s.set([m[3], m[4], m[5], m[5] > 0.3 ? 1 : ao[i] / 255], i * 4);
+        if (BLADES[name] && isSteel(m)) {
+          pos[i * 3] *= BLADES[name][0]; pos[i * 3 + 2] *= BLADES[name][1];
+          s[i * 4] = Math.max(m[3], 0.25); s[i * 4 + 1] = 0.75; s[i * 4 + 3] = 1;
+        }
         const glassy = m[3] < 0.1 || m[5] > 0.1, soft = m[3] >= 0.85 && m[4] === 0;
         // wear, grime, height above the model's foot, texture scale (negative marks seams)
         x.set([glassy || soft ? 0 : lw, glassy ? lg * 0.2 : lg, (pos[i * 3 + 1] - M.lo[1]) / Math.max(0.01, def.size[1]), seam && !glassy ? -seam : scale], i * 4);
@@ -114,7 +122,13 @@ function modelMat(inst, u) {
       ['#include <emissivemap_fragment>', `float isTail = step(vC.g * 4.0, vC.r) * step(0.7, vS.z) * step(vS.z, 0.9);
         totalEmissiveRadiance += base * vS.z * uGlow.x * mix(1.0, PAINT.a, isTail) + vec3(uGlow.y) * (0.4 + 0.6 * vS.a);
         { float rimF = pow(1. - clamp(dot(normal, normalize(vViewPosition)), 0., 1.), 4.);
-          totalEmissiveRadiance += uRimC * rimF * smoothstep(-.2, .6, vWN.y + .3) * vS.a * (.3 + diffuseColor.rgb) * .5; }`],
+          totalEmissiveRadiance += uRimC * rimF * smoothstep(-.2, .6, vWN.y + .3) * vS.a * (.3 + diffuseColor.rgb) * .5; }
+        if (uGlow.w > 0.) { // steel blades mirror a dark world as black, so they carry a sheen of their own
+          float steel = step(.5, vS.y) * step(abs(vC.r - vC.b), .12);
+          vec3 rf = reflect(-normalize(vViewPosition), normal);
+          float band = .55 + .45 * sin(rf.y * 5. + rf.x * 3. + vO.y * 4.);
+          totalEmissiveRadiance += mix(vec3(.62, .68, .76), uRimC * 2., .3) * steel * band * uGlow.w * (.5 + .5 * vC.g);
+        }`],
       ['#include <aomap_fragment>', 'reflectedLight.indirectDiffuse *= vS.a; reflectedLight.indirectSpecular *= mix(0.3, 1.0, vS.a); reflectedLight.directDiffuse *= mix(0.6, 1.0, vS.a);'],
     ] : [
       ['#include <color_fragment>', `vec3 base = mix(vC.rgb, vC.rgb * PAINT.rgb, vC.a);
@@ -126,19 +140,27 @@ function modelMat(inst, u) {
       ['#include <emissivemap_fragment>', `float isTail = step(vC.g * 4.0, vC.r) * step(0.7, vS.z) * step(vS.z, 0.9);
         totalEmissiveRadiance += base * vS.z * uGlow.x * mix(1.0, PAINT.a, isTail) + vec3(uGlow.y) * (0.4 + 0.6 * vS.a);
         { float rimF = pow(1. - clamp(dot(normal, normalize(vViewPosition)), 0., 1.), 4.);
-          totalEmissiveRadiance += uRimC * rimF * smoothstep(-.2, .6, vWN.y + .3) * vS.a * (.3 + diffuseColor.rgb) * .5; }`],
+          totalEmissiveRadiance += uRimC * rimF * smoothstep(-.2, .6, vWN.y + .3) * vS.a * (.3 + diffuseColor.rgb) * .5; }
+        if (uGlow.w > 0.) { // steel blades mirror a dark world as black, so they carry a sheen of their own
+          float steel = step(.5, vS.y) * step(abs(vC.r - vC.b), .12);
+          vec3 rf = reflect(-normalize(vViewPosition), normal);
+          float band = .55 + .45 * sin(rf.y * 5. + rf.x * 3. + vO.y * 4.);
+          totalEmissiveRadiance += mix(vec3(.62, .68, .76), uRimC * 2., .3) * steel * band * uGlow.w * (.5 + .5 * vC.g);
+        }`],
       ['#include <aomap_fragment>', 'reflectedLight.indirectDiffuse *= vS.a; reflectedLight.indirectSpecular *= mix(0.3, 1.0, vS.a); reflectedLight.directDiffuse *= mix(0.6, 1.0, vS.a);'],
     ],
   });
 }
 export const GLOW = { value: new THREE.Vector4(4, 0, 1, 0) };
+const SHEEN = { value: new THREE.Vector4(4, 0, 0.5, 0.5) };
 
 // A movable instance with separate parts. paint tints paintable surfaces.
 export function model(name, paint = 0x808080, { shadow = true, own = false } = {}) {
   const def = MODELS[name]; if (!def) throw new Error('model not loaded: ' + name);
   const c = new THREE.Color(paint);
-  const make = () => modelMat(false, { uPaint: { value: new THREE.Vector4(c.r, c.g, c.b, 1) }, uGlow: own ? { value: GLOW.value.clone() } : GLOW });
-  const mat = own ? make() : shared('model' + c.getHex() + LOOK.tier, make);
+  const glow = BLADES[name] ? SHEEN : GLOW;
+  const make = () => modelMat(false, { uPaint: { value: new THREE.Vector4(c.r, c.g, c.b, 1) }, uGlow: own ? { value: glow.value.clone() } : glow });
+  const mat = own ? make() : shared('model' + c.getHex() + LOOK.tier + (glow === SHEEN ? 'b' : ''), make);
   const root = new THREE.Group(); root.userData.def = def; root.userData.parts = {}; root.userData.mat = mat;
   for (const [pn, P] of Object.entries(def.parts)) {
     const mesh = new THREE.Mesh(P.g, mat); mesh.position.set(...P.piv); mesh.castShadow = shadow; mesh.receiveShadow = true; mesh.name = pn;

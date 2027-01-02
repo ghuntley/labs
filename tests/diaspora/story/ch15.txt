@@ -1,0 +1,54 @@
+# 15 | 5 + 1 | Swift orbit · 3 April 4953 | Learn the inside-out physics of a five-dimensional universe.
+
+== frame | The road to Weyl
+set starbow
+music pursuit
+body yat
+cast pao pao near
+talk
+yat:sad/wistful | Blanca should be here with us. And Orlando.
+pao:joke/laughing | My father? He'd be miserable.
+yat:confused/puzzled | Why? He could travel in any comfort he liked.
+pao:wry/knowing | You don't know him as well as you think.
+end
+
+== hall | The Great Macrosphere Exhibition
+set exhibit
+music exhibit
+body yat
+cast pao pao near
+cast orl orl2 near2
+talk
+n:calm/airy | Fewer than a hundred citizens would cross over. In a hall of iron and glass, the physics of the other side was laid out like a country fair.
+gui:calm/polished guide | In three dimensions, gravity weakens with the square of distance. In five, it weakens with the fourth power.
+end
+play orbit well3 | Launch a world into a stable orbit in three dimensions
+end
+talk
+gui:calm/polished guide | Now try the same in five dimensions.
+end
+play orbit well5 | Try to hold an orbit under five-dimensional gravity
+@0.5 orl:cross/grumbling | Either it crashes or it flies off the table!
+end
+talk
+gui:calm/serenely | In five dimensions there are no stable orbits.
+orl:wry/uneasy humour | Well. At least there won't be any more Lacertas.
+end
+roam Tour the exhibition
+need stars | Stars without worlds
+orl:confused/frowning | Stars with no planets. Where would anyone live?
+pao:think/explaining | On the stars themselves. Out there, nuclear fire and chemistry burn at much the same heat.
+done
+need hydron | The hydron
+orl:surprise/delighted understanding | So the electron falls right inside the nucleus!
+pao:warm/pleased | Blanca calls it a hydron. Atom twenty-seven plays the part of carbon, with fifteen bonds.
+done
+need dual | The sign marked U-star
+pao:think/clear | U is our universe. U-star is its mirror twin, with the large dimensions made small and the small made large. Turned inside out.
+done
+end
+talk
+orl:fear/quiet, raw honesty | Inside out. That's how I feel. Some part of me still thinks I could climb out of the wreckage if this city ever broke.
+orl:fear/plainly | Out there, that comfort is gone. I'm afraid, Paolo. But I have to go.
+pao:brave/warm and bracing | Anything can be understood. Stay a while longer and five dimensions will follow you into your dreams.
+end

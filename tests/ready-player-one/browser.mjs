@@ -118,7 +118,7 @@ try {
     await ev(a, () => { RPO.game.sim.clear(e => e.team === 1); RPO.game.sim.p.combat = 0; });
     await a.keyboard.press('KeyG'); await wait(a, () => RPO.game.sim.p.mount && RPO.view.horse);
     await a.click('#quick [data-panel=journal]'); await modal(a, 'panel');
-    await a.click('#ptabs [data-tab=board]'); assert.ok(await a.locator('.board tr.me').count());
+    await a.click('#ptabs [data-tab=board]'); await a.waitForSelector('.board tr.me');
     await a.click('#ptabs [data-tab=map]'); await a.click('#pbody [data-do=go][data-v=incipio]'); await settled(a);
     assert.equal(await ev(a, () => RPO.game.zone), 'incipio');
     await a.keyboard.press('KeyB'); await modal(a, 'panel'); await a.click('#pbody [data-do=emote] >> nth=0'); await wait(a, () => RPO.view.emote);
@@ -148,8 +148,10 @@ try {
     const cdp = await m.context().newCDPSession(m);
     const touch = (type, ...pts) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: pts.map(([x, y, id = 0]) => ({ x, y, id })) });
     const mid = async (sel, id = 1) => { const b = await m.locator(sel).boundingBox(); assert.ok(b.width >= 40 && b.height >= 40, sel); return [b.x + b.width / 2, b.y + b.height / 2, id]; };
+    // Rest before lifting: a tap that stops a fling is spent on stopping it.
+    const swipe = async () => { await touch('touchStart', [195, 650]); for (let y = 640; y > 250; y -= 20) await touch('touchMove', [195, y]); await m.waitForTimeout(250); await touch('touchEnd'); };
     await m.tap('#help'); await m.waitForSelector('#dlg-help[open]');
-    await touch('touchStart', [195, 650]); for (let y = 640; y > 250; y -= 20) await touch('touchMove', [195, y]); await touch('touchEnd');
+    await swipe();
     await wait(m, () => document.querySelector('#dlg-help .scroll').scrollTop > 50);
     await m.tap('#dlg-help [data-close]');
     await start(m, '#play', 'tap');
@@ -181,7 +183,7 @@ try {
     await m.tap('[data-act=dodge]'); await wait(m, () => RPO.game.sim.p.dodgeCd > 0);
 
     await m.tap('#quick [data-panel=map]'); await modal(m, 'panel');
-    await touch('touchStart', [195, 650]); for (let y = 640; y > 250; y -= 20) await touch('touchMove', [195, y]); await touch('touchEnd');
+    await swipe();
     await wait(m, () => document.getElementById('pbody').scrollTop > 50);
     await m.tap('#pclose'); await modal(m, '');
 
@@ -260,6 +262,25 @@ try {
     const one = await shoot(), two = await shoot();
     assert.ok(Math.abs(one.dt - 3) < 0.05); assert.deepEqual(one, two); assert.deepEqual(net, []); assert.equal(one.line, 'c08');
     console.log('capture: deterministic and offline OK');
+  }
+
+  if (want('visit')) { // any later chapter can be played on its own without touching the campaign
+    const v = await open();
+    await v.click('#chapters'); assert.equal(await v.locator('#chlist [data-do=visit]').count(), 0);
+    await v.click('#chall'); assert.equal(await v.locator('#chlist [data-do=visit]').count(), 39);
+    await v.click('#chlist [data-do=visit][data-v="17"]'); await settled(v);
+    assert.ok(await ev(v, () => RPO.game.cur.ch === 17 && RPO.game.level >= RPO.STORY[17].lvl));
+    assert.match(await v.textContent('#qch'), /Visit/);
+    await ev(v, () => { const g = RPO.game; g.modal = null; g.skipStep(); RPO.handle(g); RPO.pause(); }); await screen(v, 'paused');
+    assert.equal(await v.textContent('#quit'), 'Leave visit');
+    await v.click('#quit'); await screen(v, 'title');
+    await v.reload(); await screen(v, 'title');
+    assert.equal(await v.textContent('#playlabel'), 'Enter the OASIS', 'the campaign is untouched');
+    await v.click('#chapters'); assert.equal(await v.getAttribute('#chall', 'aria-pressed'), 'true');
+    await v.click('#chlist [data-do=continue]'); await settled(v);
+    assert.ok(await ev(v, () => RPO.game.cur.ch === 0 && !RPO.sandbox));
+    await v.context().close();
+    console.log('visit: any chapter opens on its own and leaves the campaign alone OK');
   }
 
   if (want('render')) { // every shader family compiles, indoors and out, on a phone tier and a desktop tier

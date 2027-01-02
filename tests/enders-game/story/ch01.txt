@@ -1,0 +1,110 @@
+# 1 | Third | The monitor comes out, and nobody is watching over Ender anymore.
+
+== watch | Through his eyes
+set briefing
+music tense
+play graff a
+cast officer b
+talk
+graff:firm/low, certain, confiding | I've seen what he sees and heard what he hears for years. This is the boy. As near to what we need as we'll ever find.
+officer:wry/skeptical, unimpressed | You told me the same about his brother.
+graff:flat/dismissive | The brother was impossible. Brilliant, and impossible.
+officer:cross/pressing | And the sister was too gentle. This one worries me too. He bends too easily to other people's will.
+graff:sly/quietly knowing | Not when the other person is his enemy.
+officer:shock/incredulous | So what's your plan? Keep him surrounded by enemies?
+graff:cold*/flat, unblinking | If that's what it takes.
+officer:wry/dry reproach | I thought you were fond of the child.
+graff:bitter/grim gallows humor | If the Formics reach him, I'll look like his favorite uncle.
+officer:weary/sighing, conceding | {sigh} Fine. It's the world we're saving. Take him.
+end
+
+== monitor | The monitor
+set clinic
+music mystery
+play ender:enderhome s1 sit
+cast monitor:nurse b
+talk
+n:tell/measured, intimate storytelling | Andrew Wiggin was six years old, the third child in a world that allowed only two. Since he was three, a small device at the back of his neck had carried everything he saw and heard to strangers far away.
+monitor:warm/sugary, overly cheerful | Andrew, sweetheart, I bet you're tired of that nasty old monitor. Good news! Today it comes out, and you won't feel a thing.
+think:wry/dry, private realization | Grown-ups always say that right before something hurts. Sometimes a lie tells you more than the truth.
+! hide monitor
+! show doctor doctor b
+doctor:calm/brisk bedside manner | This is quick, Andrew. Afterward you may feel that something's missing. You'll go looking for it and forget what it was. That's the monitor. It passes.
+! sfx zap
+! fx chill
+doctor:shout/panicked alarm | Deedee! Get in here! He's seizing!
+end
+game hold seizure | Hold on
+cfg {"mode":"resist","time":8,"zone":0.32,"label":"Hold on","color":"#8ad0ff"}
+tip Hold to push the needle forward. Let go to ease it back. Keep it inside the band.
+cue 0.05 doctor:urgent/urgent, strained | Hold him still. Easy with that dose, not all of it!
+cue 0.6 n:tense/hushed, easing | Slowly the burning faded, and his muscles let go.
+end
+talk
+doctor:fear/shaken, trembling voice | Three years they leave these in a child. We could have switched him off for good.
+! fade
+end
+
+== class | Miss Pumphrey's class
+set classroom
+music home
+play ender:enderhome door
+cast teacher b, stilson c
+talk
+teacher:warm/concerned but brisk | Andrew, are you all right? You look pale.
+ender:weary/faint and dazed | I'm okay.
+teacher:firm/gently directing | Your seat is over there, dear.
+think:think/puzzled, searching | I was looking for something. What was I looking for?
+stilson:tease/mocking whisper across the aisle | Washed out, Andy?
+teacher:stern/sharp reprimand | That's enough, Mister Stilson.
+end
+explore Get through the last minutes of class
+need x1 | Sit at your desk
+n:tell/lightly amused | Miss Pumphrey droned on about multiplication. Valentine had taught Ender arithmetic when he was three, so he drew contour maps of mountain islands on his desk and turned them in the air.
+done
+see x2 | Look at your hands
+think:ask/wondering, idle | How do grown-ups draw anything fine with such thick fingers? I once drew a spiral with seventy-nine turns, and the lines never touched.
+done
+then x1 | Read the marching message
+n:dread/quiet, pointed | A single word crawled around the edge of his screen. Third.
+think:wry/faint, ironic smile | I invented marching messages. Even his insult is a compliment.
+think:sad/quiet resignation | The government allowed me to be born. Now the experiment has failed.
+! sfx bell
+done
+end
+
+== stilson | Stilson's gang
+set schoolhall
+music tense
+play ender:enderhome door
+cast stilson b, gang1:kid1 c, gang2:kid2 d
+talk
+n:tense/low and watchful | The others had gone ahead. Without the monitor, nobody would come to help him.
+! go ender a
+stilson:smug/taunting, swaggering | Hey, Third! Lost your little birdie, Thirdie?
+ender:calm/steady, controlled | Are you going to let me pass?
+stilson:joke/cruel laughter | {laugh} Sure. One piece at a time.
+! act stilson punch
+! act ender hit
+! sfx thud
+n:tense/tight and quick | They shoved him back and forth between them, calling it tennis, calling it ping-pong.
+ender:defy*/a forced, scornful laugh | {chuckle} Does it really take this many of you to fight one Third?
+stilson:angry/stung, barking | Let go of him! I can handle him myself!
+end
+game rhythm stilson | Break free
+cfg {"bpm":96,"beats":12,"label":"Counter","fight":"stilson"}
+tip Press as each mark reaches the ring.
+cue 0.1 think:firm/cold, focused | This won't end well. I'd rather it didn't end worst for me.
+cue 0.7 n:shock/sudden | One hard shove, and Stilson went down.
+end
+talk
+! pose stilson lie
+think:cold/cold calculation | If I stop now, they'll come for me again tomorrow. I have to win this once, for good.
+! fade
+! sfx thud
+n:grave/restrained, grave | What Ender did next, he did so that none of them would ever try again.
+ender:cold*/icy, deliberate warning | Remember what happens to people who hurt me. Next time it will be worse.
+! go ender x1
+n:sad/soft and sorrowful | Around the corner, alone, he leaned against the wall and wept until the bus came.
+think:grief*/whispered, horrified at himself | Take away my monitor, and I'm just like Peter.
+end

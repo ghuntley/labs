@@ -23,8 +23,10 @@ import { leftHandOfDarkness } from './left-hand-of-darkness.mjs';
 import { antimemetics } from './antimemetics.mjs';
 import { rendezvousWithRama } from './rendezvous-with-rama.mjs';
 import { templeos } from './templeos.mjs';
+import { endersGame } from './enders-game.mjs';
 import { wrinkleInTime } from './wrinkle-in-time.mjs';
 import { neuromancer } from './neuromancer.mjs';
+import { recursion } from './recursion.mjs';
 import { hammersSlammers } from './hammers-slammers.mjs';
 import { readyPlayerOne } from './ready-player-one.mjs';
 import { howlingDark } from './howling-dark.mjs';
@@ -32,6 +34,10 @@ import { playerOfGames } from './player-of-games.mjs';
 import { slaughterhouseFive } from './slaughterhouse-five.mjs';
 import { eisenhorn } from './eisenhorn.mjs';
 import { anathem } from './anathem.mjs';
+import { azad } from './azad.mjs';
+import { childrenOfMen } from './children-of-men.mjs';
+import { childrenOfTime } from './children-of-time.mjs';
+import { diaspora } from './diaspora.mjs';
 import { theMatrix } from './the-matrix.mjs';
 import { justSendIt } from './just-send-it.mjs';
 import { ghostDriver } from './ghost-driver.mjs';
@@ -714,8 +720,10 @@ export const registry = new Map([
   ['antimemetics', antimemetics(exact, integer)],
   ['rendezvous-with-rama', rendezvousWithRama(exact, integer)],
   ['templeos', templeos(exact, integer)],
+  ['enders-game', endersGame(exact, integer)],
   ['wrinkle-in-time', wrinkleInTime(exact, integer)],
   ['neuromancer', neuromancer(exact, integer)],
+  ['recursion', recursion(exact, integer)],
   ['hammers-slammers', hammersSlammers(exact, integer)],
   ['ready-player-one', readyPlayerOne(exact, integer)],
   ['howling-dark', howlingDark(exact, integer)],
@@ -723,6 +731,10 @@ export const registry = new Map([
   ['slaughterhouse-five', slaughterhouseFive(exact, integer)],
   ['eisenhorn', eisenhorn()],
   ['anathem', anathem(exact, integer)],
+  ['azad', azad()],
+  ['children-of-men', childrenOfMen(exact, integer)],
+  ['children-of-time', childrenOfTime(exact, integer)],
+  ['diaspora', diaspora(exact, integer)],
   ['the-matrix', theMatrix(exact, integer)],
   ['just-send-it', justSendIt(exact, integer)],
   ['chrono-fantasy', chronoFantasy(exact, integer)],

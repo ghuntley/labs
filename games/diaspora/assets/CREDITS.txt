@@ -1,0 +1,68 @@
+Diaspora: credits and licences
+
+An unofficial, non-commercial fan adaptation of the novel Diaspora by
+Greg Egan (1997). All narration and dialogue were written anew for this
+game. The story is abridged, and some events are altered or left out.
+
+Buildings, machines, ships, crystals, alien life, trees, foliage, deep sky,
+invented worlds, effects, sound and the score were made for this game. The
+following freely licensed assets and models were used, adapted, recoloured,
+redressed or retargeted for it.
+
+VOICES
+Built with Fish Audio.
+Every line was performed with Fish Audio Drama 3 (https://huggingface.co/fishaudio/drama-3),
+in the compressed 4-bit English edition (https://huggingface.co/ps-naman/drama-3-en-hi-gguf),
+under the Fish Audio Community License 1.0. Fish Audio does not sponsor or endorse this game.
+Each character's voice is an original synthetic voice designed from a text description
+with Qwen3-TTS 12Hz 1.7B VoiceDesign (https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign),
+Apache License 2.0. No real person's voice was cloned.
+Both models ran on audio.cpp (https://github.com/0xShug0/audio.cpp), Apache License 2.0.
+
+CHARACTERS AND MOTION CAPTURE
+Microsoft Rocketbox Avatar Library
+https://github.com/microsoft/Microsoft-Rocketbox
+Copyright (c) 2020 Microsoft. MIT License, see MIT-rocketbox.txt.
+
+ANIMATION
+Universal Animation Library and Universal Animation Library 2 by Quaternius
+https://quaternius.com
+CC0 1.0 Universal.
+
+Some motion capture: The data used in this project was obtained from
+mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217.
+(BVH conversion by Bruce Hahne.)
+
+TEXTURES, SKIES AND SCANNED ROCKS
+Poly Haven, https://polyhaven.com, CC0 1.0 Universal.
+aerial_grass_rock, aerial_rocks_02, aerial_sand, belfast_sunset_puresky,
+boulder_01, burned_ground_01, clay_roof_tiles_02, cliff_side,
+concrete_debris, concrete_wall_008, dark_rock, dry_ground_rocks,
+forest_ground_04, forest_leaves_04, industrial_workshop_foundry,
+jolcham_oak_bark_01, kloofendal_28d_misty_puresky,
+kloofendal_48d_partly_cloudy_puresky, kloofendal_overcast_puresky,
+kloppenheim_02_puresky, kloppenheim_06_puresky, large_floor_tiles_02,
+leafy_grass, leather_white, marble_01, marble_rock_01, metal_plate,
+metal_plate_02, monastery_stone_floor, moon_01, moon_dusted_01,
+moon_rock_01, mossy_rock, mud_cracked_dry_03, namaqualand_boulder_04,
+neon_photostudio, overcast_soil_puresky, palm_bark, poly_wool_herringbone,
+qwantani_dawn_puresky, red_sand, rock_face_03, rock_moss_set_01,
+rough_linen, rough_wood, rust_coarse_01, small_cathedral,
+smooth_concrete_floor, studio_small_09, warm_bar, weathered_brown_planks,
+white_plaster_02, white_sandstone_blocks_02, withered_grass, wood_floor,
+wood_table_worn.
+
+EARTH
+NASA Blue Marble and Blue Marble cloud composite (public domain).
+
+MUSIC
+Original score rendered with FluidSynth and the FluidR3_GM soundfont by
+Frank Wen (MIT License).
+
+FONTS
+Outfit (The Outfit Project Authors) and Literata (The Literata Project
+Authors), SIL Open Font License 1.1. See fonts/OFL-Outfit.txt and
+fonts/OFL-Literata.txt.
+
+ENGINE
+three.js r170, MIT License, Copyright 2010-2024 three.js authors.

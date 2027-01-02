@@ -194,6 +194,8 @@ export const T = {
   countUpS: 0.7,
   textCharsPerS: 70,
   autosaveS: 15,
+  hudReachFrac: 0.39, // share of the screen height the top stack may fill on an upright phone
+  hudUnfoldS: 1,
 
   // audio
   pitchJitter: 0.07,

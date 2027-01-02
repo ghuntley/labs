@@ -5,13 +5,13 @@ import { U, noiseTexture } from './materials.js';
 const PVERT = `attribute vec3 ipos; attribute vec4 icol; attribute vec3 imisc; varying vec2 vUv; varying vec4 vC; varying float vK; varying float vSeed;
 void main(){ vUv=position.xy; vC=icol; vK=imisc.z; vSeed=imisc.y*7.;
   float s=sin(imisc.y), c=cos(imisc.y); vec2 q=mat2(c,s,-s,c)*position.xy;
-  vec4 mv=viewMatrix*vec4(ipos,1.); mv.xy+=q*imisc.x; gl_Position=projectionMatrix*mv; }`;
+  vec4 mv=imisc.z>3.5 ? viewMatrix*vec4(ipos+vec3(q.x,0.,-q.y)*imisc.x,1.) : viewMatrix*vec4(ipos,1.); if(imisc.z<3.5) mv.xy+=q*imisc.x; gl_Position=projectionMatrix*mv; }`;
 const PFRAG = `uniform sampler2D tNoise; uniform float uTime; varying vec2 vUv; varying vec4 vC; varying float vK; varying float vSeed;
 void main(){ float r=length(vUv); if(r>1.) discard; float a;
   if(vK<.5) a=pow(1.-r,2.);
   else if(vK<1.5){ float n=texture2D(tNoise,vUv*.25+vSeed).r; a=smoothstep(1.,.2,r+(n-.5)*.9)*.8; }
   else if(vK<2.5){ float n=texture2D(tNoise,vUv*.3+vec2(vSeed,-uTime*.8)).g; a=smoothstep(1.,.1,r+(n-.5)*1.1); }
-  else a=smoothstep(.15,0.,abs(r-.8));
+  else { float e=abs(r-.8); a=smoothstep(.07,0.,e)*.8+smoothstep(.2,0.,e)*.3; }
   gl_FragColor=vec4(vC.rgb, vC.a*a); }`;
 
 class Pool {
@@ -74,7 +74,7 @@ export class FX {
     for (let j = 0; j < n; j++) this.emit(p.x + rnd(0.2), p.y, p.z + rnd(0.2), { soft: true, k: 1, vx: rnd(speed), vy: Math.random() * up, vz: rnd(speed), color, life: life * (0.7 + Math.random() * 0.6), s0: size * 0.5, s1: size * 1.6, a, drag: 2, spin: rnd(), fin: 8 });
   }
   glowAt(p, color, size = 1, life = 0.15, i = 4) { this.emit(p.x, p.y, p.z, { color, i, s0: size, s1: size * 1.3, life }); }
-  wave(p, color, size = 4, life = 0.5, i = 3) { this.emit(p.x, p.y, p.z, { color, i, s0: size * 0.2, s1: size, life, k: 3 }); }
+  wave(p, color, size = 4, life = 0.5, i = 3, flat = false) { this.emit(p.x, p.y, p.z, { color, i, s0: size * 0.2, s1: size, life, k: flat ? 4 : 3 }); }
   explode(p, s = 1, color = 0xff8030) {
     this.glowAt(p, color, 5 * s, 0.35, 6); this.wave(p, color, 8 * s, 0.5);
     for (let j = 0; j < 14 * this.k; j++) this.emit(p.x, p.y, p.z, { k: 2, vx: rnd(6 * s), vy: rnd(6 * s), vz: rnd(6 * s), color, i: 3, life: 0.5 + Math.random() * 0.6, s0: 1.2 * s, s1: 3 * s, drag: 3 });
@@ -87,17 +87,55 @@ export class FX {
     m.position.copy(a); m.lookAt(b); m.scale.set(w, w, a.distanceTo(b)); m.renderOrder = 21;
     this.root.add(m); this.temp.push({ o: m, t: 0, life, w });
   }
+  // A forked discharge: a fractal path drawn as a soft ribbon with a white-hot core.
   bolt(a, b, color = 0x90a0ff, w = 0.08, life = 0.25, jag = 0.12) {
-    const len = a.distanceTo(b), N = 14, pts = [];
-    for (let i = 0; i <= N; i++) { const p = a.clone().lerp(b, i / N); if (i && i < N) p.add(new THREE.Vector3(rnd(), rnd(), rnd()).multiplyScalar(len * jag * 0.5)); pts.push(p); }
-    const pos = [], cam = this.R.cam.position, side = new THREE.Vector3(), d = new THREE.Vector3();
-    const strip = (P, W) => { for (let i = 0; i < P.length - 1; i++) { d.subVectors(P[i + 1], P[i]); side.subVectors(cam, P[i]).cross(d).normalize().multiplyScalar(W);
-      const p = P[i], q = P[i + 1]; pos.push(p.x - side.x, p.y - side.y, p.z - side.z, p.x + side.x, p.y + side.y, p.z + side.z, q.x + side.x, q.y + side.y, q.z + side.z, p.x - side.x, p.y - side.y, p.z - side.z, q.x + side.x, q.y + side.y, q.z + side.z, q.x - side.x, q.y - side.y, q.z - side.z); } };
-    strip(pts, w);
-    for (let k = 0; k < 3; k++) { let p = pts[3 + k * 3].clone(); const br = [p]; const dir = b.clone().sub(a).multiplyScalar(0.05).add(new THREE.Vector3(rnd(), rnd(), rnd()).multiplyScalar(len * 0.06)); for (let i = 0; i < 5; i++) { p = p.clone().add(dir).add(new THREE.Vector3(rnd(), rnd(), rnd()).multiplyScalar(len * 0.02)); br.push(p); } strip(br, w * 0.5); }
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-    const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: new THREE.Color(color).multiplyScalar(8), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
-    m.frustumCulled = false; this.root.add(m); this.temp.push({ o: m, t: 0, life, own: true });
+    const len = a.distanceTo(b), cam = this.R.cam.position, pos = [], att = [], idx = [];
+    const d = new THREE.Vector3(), side = new THREE.Vector3(), off = new THREE.Vector3();
+    const path = (p, q, depth, amp) => {
+      let P = [p.clone(), q.clone()]; const ax = q.clone().sub(p).normalize();
+      for (let l = 0; l < depth; l++, amp *= 0.55) {
+        const N = [P[0]];
+        for (let i = 1; i < P.length; i++) {
+          off.set(rnd(), rnd(), rnd()); off.addScaledVector(ax, -off.dot(ax)).normalize().multiplyScalar(amp * (0.3 + Math.random() * 0.7));
+          N.push(P[i - 1].clone().lerp(P[i], 0.5).add(off), P[i]);
+        }
+        P = N;
+      }
+      return P;
+    };
+    const strip = (P, W, taper, gain) => {
+      const base = pos.length / 3;
+      for (let i = 0; i < P.length; i++) {
+        const p = P[i], u = i / (P.length - 1), far = p.distanceTo(cam);
+        d.subVectors(P[Math.min(i + 1, P.length - 1)], P[Math.max(i - 1, 0)]);
+        side.subVectors(cam, p).cross(d).normalize();
+        // never thinner than a pixel or two, never a slab across the lens
+        const r = Math.min(Math.max(W * (1 - taper * u), far * 0.006), far * 0.05) * 3;
+        const k = gain * (1 - taper * u * 0.8) * Math.min(1, Math.max(0, (far - 1) / 5));
+        pos.push(p.x - side.x * r, p.y - side.y * r, p.z - side.z * r, p.x + side.x * r, p.y + side.y * r, p.z + side.z * r);
+        att.push(-1, k, 1, k);
+        if (i) { const j = base + i * 2; idx.push(j - 2, j - 1, j + 1, j - 2, j + 1, j); }
+      }
+    };
+    const main = path(a, b, 6, len * jag * 0.9);
+    strip(main, w, 0, 1);
+    const dir = b.clone().sub(a).normalize(), forks = this.k < 0.6 ? 3 : 6;
+    for (let f = 0; f < forks; f++) {
+      const from = main[Math.floor(main.length * (0.1 + 0.7 * Math.random()))], l = len * (0.12 + Math.random() * 0.2);
+      const to = from.clone().addScaledVector(dir.clone().add(new THREE.Vector3(rnd(0.9), rnd(0.5), rnd(0.9))).normalize(), l);
+      const br = path(from, to, 4, l * 0.16); strip(br, w * 0.6, 0.9, 0.6);
+      if (f % 2 === 0) { const m = br[8], e = m.clone().addScaledVector(to.clone().sub(from).normalize().add(new THREE.Vector3(rnd(), rnd(0.5), rnd())).normalize(), l * 0.45); strip(path(m, e, 3, l * 0.08), w * 0.4, 0.9, 0.4); }
+    }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('edge', new THREE.Float32BufferAttribute(att, 2)); g.setIndex(idx);
+    const m = new THREE.Mesh(g, new THREE.ShaderMaterial({
+      transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide,
+      uniforms: { uC: { value: new THREE.Color(color) }, uA: { value: 1 } },
+      vertexShader: 'attribute vec2 edge; varying vec2 vE; void main(){ vE=edge; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
+      fragmentShader: `uniform vec3 uC; uniform float uA; varying vec2 vE;
+        void main(){ float x=abs(vE.x); float core=smoothstep(.3,0.,x), halo=pow(1.-x,3.);
+          gl_FragColor=vec4((mix(uC,vec3(1.),.6)*core*7.+uC*halo*1.6)*vE.y*uA,1.); }`,
+    }));
+    m.frustumCulled = false; m.renderOrder = 21; this.root.add(m); this.temp.push({ o: m, t: 0, life, own: true, arc: Math.random() * 10 });
   }
 
   // Ground telegraphs keyed by id; call each frame they live.
@@ -176,7 +214,7 @@ export class FX {
       }
     }
     this.add.update(dt); this.soft.update(dt);
-    this.temp = this.temp.filter(t => { t.t += dt; const u = t.t / t.life; if (u >= 1) { this.drop(t); return false; } t.o.material.opacity = 1 - u; if (t.w) t.o.scale.x = t.o.scale.y = t.w * (1 - u * 0.7); return true; });
+    this.temp = this.temp.filter(t => { t.t += dt; const u = t.t / t.life; if (u >= 1) { this.drop(t); return false; } t.o.material.opacity = 1 - u; if (t.arc !== undefined) t.o.material.uniforms.uA.value = (1 - u * u) * (0.65 + 0.35 * Math.sin(t.t * 70 + t.arc)); if (t.w) t.o.scale.x = t.o.scale.y = t.w * (1 - u * 0.7); return true; });
     for (const [id, d] of this.decals) { if (!d.live) { this.dropDecal(d); this.decals.delete(id); } else d.live = false; }
   }
 }

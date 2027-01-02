@@ -1,0 +1,395 @@
+# Every spoken line in Azad, with its direction.
+# @ chapter   # scene   who mood | direction | text
+# [..] inside the text turns the delivery; {sighs} and the like are sounds. Neither is shown.
+
+@ learn
+# intro
+narr sly | a confiding storyteller opening a tale, enjoying himself | This is the story of a game so large that an empire took its name. [with relish] And of one man who crossed a hundred thousand light years to play it.
+narr wry | amused, painting the scene | His classroom was an old warship, the Limiting Factor. In place of its weapons, three great boards now filled the bulges at its waist.
+ship warm | gracious, welcoming host | Welcome aboard, Jernau Gurgeh. Step onto the board whenever you are ready. I confess I have been looking forward to this.
+gurgeh awe | quiet wonder, taking in the scale | Five hundred square metres of it. And this is only the first board.
+ship eager | fond enthusiasm, a teacher who loves the subject | The Board of Origin. Then Form, then Becoming. Walk about a little. Get the feel of the ground.
+
+# walk
+ship calm | clear, friendly instruction | Go on, walk across the board. In Azad the players stand among their pieces.
+# look
+ship calm | clear, patient instruction | Now look around you. Whenever you want the whole picture, you can take the high seat and see the board from above.
+# select
+ship tell | clear instruction with a hint of pleasure | Choose one of your troops. Each turn you have a handful of orders, and moving a piece spends one.
+# move
+ship tell | clear, encouraging instruction | Move it onto open ground. Troops claim the land around them, and every cell you hold is worth points.
+# crux
+ship tell | leaning in, marking something important | See the lit pillar ahead? That is a crux-point. Hold one through your rival's reply and it pays you every round. Take it.
+# end
+ship calm | matter-of-fact and kind | Good. End your turn and let me answer.
+# attack
+ship firm | brisker now, businesslike | I have brought a piece within reach. Choose your attacker, then choose my piece. Before you strike you will see the odds.
+ship dry | dry, slightly amused aside | On the first two boards a clash is settled by matching dice. Luck has a voice, but a quiet one.
+# flank
+ship sly | conspiratorial, sharing a trick | Pieces have handedness. They face one way, and one side is weaker than the other. Strike that side and you hit harder.
+# charge
+ship lively | animated, enjoying the demonstration | Light-attackers live on momentum. Give one a long run before it strikes. They are fierce early in a game and tire toward the end.
+# snare
+ship tell | instructive, a little cautionary | A trip-piece ties up whatever stands beside it. Use one to pin a light-attacker down.
+# spare
+ship muse | thoughtful, weighing a moral choice | A shaken piece can be spared. Raze it for points at once, or accept its surrender and it joins you. That choice says a good deal about a player.
+# terrain
+ship tell | clear and engaging | Ground matters. Forest gives cover, marsh drags at your feet, and high ground lends strength. Every piece has its own harmonics, ground it loves and ground it hates.
+# merge
+ship lively | pleased, showing off a favourite feature | Three troops standing together can merge into a single composite piece. Later it can break apart again.
+# source
+ship tell | instructive and warm | Plant a power-source near a crux-point. It restores tired friends and makes the crux pay more.
+# trap
+ship scheme | lowered voice, delighting in mischief | Now the cards. Deposit one face down with the Adjudicator and it waits on the board like a mine. Lay a trap in my path.
+# trap2
+ship wry | dry good humour at being caught | [chuckles] Well laid. You see the principle.
+# seed
+ship curious | intrigued, almost tender | This one is alive. A biotech. Read its colour, its heft, its scent. Two signs are enough to know its strain.
+gurgeh annoy | frustrated, turning something over in his hands | It feels like a carved vegetable.
+ship tease | gently teasing | Most students say that. Some of them end up sleeping with the things in their arms.
+# seed2
+ship tell | clear instruction | Where you plant it decides what it becomes. The right ground gives you a battleship. The wrong ground gives you cannon fodder.
+# ghost
+ship mystery | hushed, playful secrecy | Ghost-pieces vanish in forest. An observer can find them, and find hidden traps too.
+# elements
+ship awe | reverent, opening a door on something beautiful | And this is the Board of Becoming. Here the dice are put away and the elements decide.
+ship lively | rhythmic, like reciting an old rhyme | Blade cuts cloth. Cloth wraps stone. Stone dams water. Water quenches fire. Fire melts blade. And above them all, Air and Life.
+# elem2
+ship tell | clear and vivid | Element cards change the land itself. Water on earth makes a swamp. Try one.
+# link
+ship tell | instructive | On this board, pieces linked to their neighbours lend each other strength. Build a web, and cut your enemy's.
+# play
+ship eager | cheerful challenge | Enough theory. Play a short game against me. I promise to be gentle. [dryly] Within reason.
+# won
+ship proud | genuinely pleased | Very good indeed. You learn quickly, Jernau Gurgeh.
+gurgeh wry | dry, faintly proud | I usually do.
+# lost
+ship warm | reassuring, unbothered | A respectable first attempt. The board will be here when you want another.
+# praise
+ship warm | brief approval | Well done.
+ship warm | brief, pleased | Exactly so.
+ship tease | amused approval | You have a feel for this.
+
+@ common
+# begin
+adj formal | stately ceremonial announcement | Players, take your places. Let play commence.
+adj formal | solemn herald | The Board of Origin.
+adj formal | solemn herald | The Board of Form.
+adj formal | solemn herald | The Board of Becoming.
+adj formal | measured reminder | It is your move.
+adj formal | formal announcement | A card deposited with the Adjudicator is revealed.
+adj formal | grave announcement | A premise has fallen.
+adj formal | formal, final | Play on this board is concluded.
+adj formal | sonorous proclamation | Victory is awarded.
+adj formal | grave, impartial | The game is lost.
+adj formal | formal | A pact is sworn before the Adjudicator.
+adj formal | cold disapproval | The pact is broken.
+adj formal | formal | The players agree to end the game as it stands.
+adj formal | formal | The lesser games will now begin.
+# hints
+ship muse | thoughtful adviser | If I may. This is the move I would consider.
+ship dry | polite understatement | An interesting choice. Not mine, but interesting.
+ship worry | concerned but composed | You are falling behind. There are still ways out.
+ship proud | quietly impressed | That was rather elegant.
+flere tease | prim and sarcastic | Do try to look as if you meant that.
+flere annoy | exasperated | Oh, for pity's sake. Concentrate.
+flere smug | grudging approval | Hm. Not entirely hopeless.
+gurgeh calm | quiet resolve | My move.
+gurgeh firm | low, focused | Now we begin.
+gurgeh cold | cold satisfaction | That settles it.
+# lesser
+ship tell | clear, brisk explanation | Strategy cards. Three courts are at stake. Build pairs and runs, and favour each court's suit. You may give up a card to see what your rival holds, and call an early end when you are ahead.
+ship tell | clear explanation | Precedence. A small board and a few pieces. Seize the far gate, or hold the most ground when the moves run out.
+ship tell | clear explanation | Die-matching. Each of you holds the same six tiles and commits one in secret. The higher tile takes the prize, but the lowest tile topples the highest.
+ship tell | clear explanation | The Nursery. Read each biotech and plant it where it will thrive.
+ship tell | clear explanation | Encirclement. Place stones in turn. Surround an enemy group to capture it, and fence off more ground than your rival.
+ship tell | clear explanation | The game of elements. Each hand, you both choose in secret. Every element may be used only twice, so read your rival's habits.
+# pacts
+ship tell | instructive, a touch wry | With more than two players you may swear pacts. Allies cannot strike each other. Pacts end, and some players end them early.
+
+@ arrival
+# intro
+narr tell | sweeping, vivid narration | After two years in flight, Gurgeh came down to Eä and the capital, Groasnachek, under the light of a double sun.
+pequil eager | flustered, effusive official | Morat Gurgeh! What an honour. Lo Pequil, of the Alien Affairs Bureau. I shall be looking after you.
+flere annoy | muttering, irritated inside a clumsy shell | This disguise hums. It crackles. I sound like a faulty kettle.
+narr lively | grand and glittering | That night the Great Palace blazed. Twelve thousand candles burned on gilded scaffolds, one for every player in the Main Series.
+za joke | roguish, hearty, drink in hand | [laughs] So you're the game-player! Have some grif. Comes from the Fire Planet.
+za grave | dropping the act for a moment, low and serious | One piece of advice, mate. Don't bet. Not on anything.
+narr mystery | hushed, the room falling silent | Then the music stopped. The Emperor-Regent Nicosar, dressed in plain mourning black, came down the line.
+flere urgent | urgent hiss | Kneel. Kneel now!
+nicosar tease | soft, faintly amused, unhurried | One knee. How original. [gently] No, stay as you are. You may always greet us so. We wish you a good game.
+pequil relief | breathless, giddy relief | He spoke to you! Most people simply freeze.
+# trinev
+narr tell | quieter, more intimate | Later he was introduced to another outsider. Trinev Dutleysdaughter, one of the very few women in the games.
+trinev shy | soft, tired, careful | Nobody is forbidden to play, sir. It is in the Constitution. The great colleges simply admit only apices.
+gurgeh curious | gentle curiosity | And what do you hope for?
+trinev wistful | wistful, with a thread of hope | If I reach the second round I may join the civil service. I might travel.
+trinev bitter | quiet, controlled bitterness | But the first round is played in tens. The outsider is removed first. Somehow the draw has never once put two of us together.
+trinev urgent | fierce, urgent whisper | Win. You must win.
+flere confuse | puzzled | Are you all right? You look as though you've seen a ghost.
+gurgeh realize | low, unsettled | She knew exactly where the microphone in my robe was.
+
+@ ten
+# intro
+narr wry | dry amusement | The first round was held in a converted public hall on the edge of the city. White walls, a creaking floor, and nine opponents.
+narr sly | knowing | The draw was said to be random. One of the nine was a young imperial priest named Lin Goforiev Tounse.
+flere indig | indignant | Barred from the hall during play? Me? This is outrageous.
+tounse sneer | haughty, pious disdain | The stranger may sit with us. The holy game is generous, even to those who cannot understand it.
+gurgeh dry | cool and polite | How kind. Shall we deal?
+# cards
+narr sly | admiring the cunning | At strategy cards Gurgeh gave away points early, buying knowledge of every other hand. Then, while the rest were still probing, he played for the finish.
+# origin
+adj formal | ceremonial | The configuration is set. The order of play is announced for the Board of Origin.
+narr tense | tension creeping in | For two days it went beautifully. On the third morning, a dozen scattered moves snapped together into a single assault, with the priest at its head.
+tounse smug | silky false courtesy | You are beaten, Morat. It is customary to concede. There is less disgrace in that.
+gurgeh weary | tired but stubborn | I'll see you in the morning.
+# night
+gurgeh bitter | bitter, alone in the dark | Ship. Is there any way out of this?
+ship grave | frank and gentle | No one in the history of the Main Series has recovered from so far behind.
+gurgeh annoy | sharp, impatient | That isn't what I asked.
+ship calm | calm certainty | There is a way. Several, in fact, all of them most unlikely. I could outline—
+gurgeh firm | cutting in, suddenly steady | That's all I needed. Good night, ship.
+# comeback
+narr tense | hushed suspense | Next day he sat for a long while, turning a biotech in his hands. Then he gave his strongest cards to the Adjudicator.
+gurgeh scheme | inner thought, sly and focused | Moves are a language. And I think I know enough of it now to lie.
+# sprung
+tounse shock | shocked disbelief | What? Those cards... When did you place those?
+gurgeh cold | quiet and cutting | While you were busy winning.
+narr excite | exhilarated, sweeping | Leaderless, the alliance fell to squabbling. Gurgeh tore across the board and did not stop to regroup.
+# originwon
+pequil excite | ecstatic, gushing | A record! Nobody has ever come back from so far! You simply must speak to the press!
+gurgeh dry | flat refusal | No.
+flere tease | needling | You were outrageously lucky, you know.
+ship curious | curious, mildly hurt | Why did you not let me explain the way out?
+gurgeh fond | quiet sincerity | I didn't need the way, ship. I needed to know there was one.
+# form
+narr grave | steady and grim | On the Board of Form came the slow grind. Gurgeh walled himself into a tight enclave and let them break against it.
+tounse command | shrill command | Again! All of you, press him together!
+narr sly | knowing | But each attacker feared leaving a flank exposed, and by the third day someone in high office had told them to ease off.
+# formwon
+narr tell | brisk | On the fifth day the priest's position simply fell apart.
+flere indig | outraged squawk | The news is calling me a computer!
+gurgeh wry | wry and weary | And me a cheat. They do say life is cruel here.
+# becoming
+adj formal | formal | The second-placed player has filed a special objective. He plays for second place.
+gurgeh sly | suspicious, amused | A decoy, perhaps. Let's pull on it and see.
+narr lively | gleeful | He split his army and raided the priest for the sheer joy of it. The others rounded on him until he took the hint and gave the priest room.
+# won
+adj formal | proclamation | The status quo is agreed. Morat Gurgeh is a First Winner.
+pequil plead | pleading, anxious | One interview! They adore an enigma today. Tomorrow they will turn on you.
+gurgeh cold | cold and final | I'm here to play. Nothing else.
+# lost
+tounse gloat | sanctimonious gloating | The game has spoken, as it always does.
+
+@ ram
+# intro
+ship formal | precise, a little proud | For the single games I have registered your philosophical premises with the Bureau. I kept them suitably vague.
+flere worry | worried | Your opponent is Lo Wescekibold Ram. Level Five. One of the sixty best in the Empire.
+narr lively | bustling | They raised a great marquee in a city park to hold the crowds, and still it overflowed.
+ram firm | blunt, clipped, appraising | Six lesser games before we touch a board. I like to know how long a man can last.
+gurgeh firm | even, accepting the challenge | Then let's find out.
+# origin
+ram smug | gruff satisfaction | You're behind already. Clever openings don't win wars.
+gurgeh calm | unbothered | It's a long way to the end.
+# form
+narr tense | tightening | He clawed back the first board. The second was a knife's edge from start to finish, and outside, the press had begun to howl.
+flere grave | unusually serious | They're calling your premises a recipe for anarchy. This is deadly serious, Gurgeh.
+gurgeh joke | laughing it off | Nobody believes that nonsense.
+# becoming
+ram bitter | grudging, through his teeth | Four days on this board. My advisers tell me to resign. I don't resign.
+gurgeh firm | focused | Plant the power-sources. Hold the crux. Close the pincer.
+# won
+narr tense | sudden danger | Leaving the marquee, he saw three figures in the crowd move like ghost-pieces in a forest. Then came the gunfire.
+narr relief | exhale | Pequil took a wound in the arm. Gurgeh came through untouched, and the next day he finished the match.
+ram firm | stiff, grudging respect | A clean win. I underestimated you. Others won't.
+# lost
+ram dry | curt | Endurance. It always comes down to endurance.
+
+@ services
+# intro
+narr wry | wry | The Bureau gave him no rest. The third round, another game of ten, began at once in the hall of an entertainment complex.
+tounse bitter | seething resentment | I won my way back through the second series, alien. Heaven is not mocked twice.
+gurgeh smug | slow, deliberate, savouring it | I remember you. I enjoyed it the first time.
+flere indig | scandalised | They're locking me in an office across the city! To calm uninformed suspicion!
+# rant
+tounse fury | shrieking, unhinged rage | Heathen! Cheat! You and your filthy drugs!
+adj formal | embarrassed, stiff apology | On behalf of the Bureau, I apologise for that outburst.
+# board
+narr tell | analytical | Three from the Admiralty, an army colonel, a judge, three bureaucrats. Important people, each guarding a career.
+ship sly | instructive, amused | There is a thing here called inter-service rivalry. The Fleet and the Army loathe each other. A nudge may be enough.
+admiral sneer | polished contempt | The Fleet does not take instruction from a colonel of infantry.
+gurgeh scheme | inner thought, cool | Let them come to me. And let them find each other on the way.
+# won
+narr content | satisfied, understated | It was plain, workmanlike play. He won narrowly. A vice-admiral came second, and the priest finished last of all.
+admiral formal | stiff courtesy | Well played. Echronedal will be less forgiving.
+# lost
+admiral smug | smooth | Better luck in the next Great Year.
+
+@ judge
+# intro
+flere worry | anxious warning | From here on they will use the physical option. Real wagers, paid in flesh. The ship can pull you out whenever you ask.
+gurgeh firm | stubborn | I'm not leaving.
+narr grave | measured, impressed | In a conference centre by the shuttleport waited Lo Prinest Bermoiya, judge of the Supreme Court. Tall, silver-haired, unhurried.
+bermoiya calm | deep, grave courtesy | I have studied your games. You play like a man who has never had to pay for a mistake.
+gurgeh dry | dry | I've never had the currency.
+# wager
+narr tense | slow dread | An hour into the Board of Origin, the judge raised one hand for the Adjudicator.
+bermoiya grave | heavy, reluctant solemnity | I am obliged to propose a wager of the body. Upon this single game. Do you accept?
+gurgeh realize | inner thought | Obliged. So someone ordered this.
+gurgeh firm | after a breath, resolute | I accept.
+adj grave | solemn | The wager is recorded and cannot be withdrawn.
+# behind
+narr grave | sombre | By nightfall he was losing, and the commentators were calling it a classic. That night the drone showed him the cruelty the Empire kept out of sight.
+flere plead | frightened, pleading beneath the fuss | Call the ship. Please. No game is worth this.
+gurgeh cold | cold, distant, changed | You showed me what this empire is, drone. Now let me answer it.
+# turn
+narr tense | coiled tension | The next day Gurgeh stood on the board and moved every piece with his own hands. His play was shapeless, wasteful, impossible to read.
+bermoiya confuse | uneasy, probing | Sacrifices without purpose. What are you doing?
+# strike
+narr excite | fierce momentum | Then the judge reached a little too far, and the answer came down like a hammer.
+bermoiya shock | shaken, struggling to hold composure | A hundred years I have played. I have never seen such savagery.
+# won
+narr sad | quiet, heavy | Bermoiya stumbled across the board, crushing pieces underfoot, and looked into the stranger's eyes. For the first time he understood what the condemned had seen in his.
+narr grave | restrained | Gurgeh left the hall without a single word.
+# lost
+bermoiya sad | sorrowful, heavy | I take no pleasure in this. None.
+# island
+hamin joke | wheezing, genial old schemer | [chuckles] Sit, sit. An island, all your own, for as long as you like. You need only retire.
+gurgeh cold | flat | No.
+hamin sly | silky menace | In this empire one is either the player or the piece. Consider which you are.
+gurgeh firm | unmoved | I'll play on Echronedal.
+hamin weary | sighing, then matter-of-fact | [sighs] Then whatever happens there, the public will be told you lost. Would you help us make it convincing?
+gurgeh joke | sudden delighted laugh | [laughs] Gladly. It's the game that matters, isn't it?
+
+@ pact
+# intro
+narr awe | awe, vast scale | Echronedal. A world girdled by a single continent, and around that continent walks a wall of fire that never goes out.
+narr tell | grand | On a spur of rock stood Castle Klaff, where for three centuries the finals had been timed to meet the flames.
+yomonul wry | gravelly good humour | Admire my cage if you like. I wagered my freedom once. The Emperor was kind enough to make the prison portable.
+# council
+admiral formal | formal, persuasive | Tradition on the Fire Planet is five against five. We would have you in our five.
+admiral firm | solemn oath | We swear before God to keep faith until the other side has fallen.
+gurgeh firm | simple sincerity | You have my word.
+# origin
+narr warm | warm, surprised | To his surprise he loved it. They guarded one another, struck as one hand, and drove the enemy back.
+gurgeh wistful | wistful inner thought | A pity that soon we'll have to turn on each other.
+# broken
+adj formal | formal | The opposing side has fallen. The pact is dissolved.
+admiral sly | smooth, unapologetic | We kept to the letter of our oath. You really should have watched where we were standing.
+gurgeh bitter | rueful | The weakest of the five. I should have seen it.
+# form
+narr tell | steady | He was the first of the five to fall, but he had points enough to go on. On the Board of Form he scraped fifth.
+# becoming
+ship calm | candid | You cannot win this match. You can, narrowly, qualify. It will come down to a handful of points.
+gurgeh content | relaxed, at home | Then it's lucky this is my favourite board.
+# won
+adj formal | deliberate, weighty | The Qualifier advances. By the narrowest of margins.
+flere tease | mocking | Perilously close to talk of destiny, that face of yours.
+gurgeh muse | half to himself, smiling | It does feel a little like destiny.
+hamin tease | sly congratulations | I hear you qualified. Officially, of course, you came fourth.
+gurgeh wry | dry | Generous of you.
+# lost
+admiral calm | courteous dismissal | So close. The margins here are cruel.
+
+@ krowo
+# intro
+flere scheme | low, confidential | Your next opponent, Lo Tenyos Krowo, runs Naval Intelligence. He knows the truth about the Culture.
+gurgeh angry | sharp anger | And when were you going to tell me that?
+flere nervous | defensive, hurried | Just now. I'm telling you just now.
+krowo joke | booming, jovial | [laughs] The man from far away! I've been dying to meet you. I know such interesting things about your home.
+gurgeh cold | icy | Then you know I came to play.
+# origin
+narr tell | appreciative | Krowo's style was dazzling, flamboyant, a little reckless. It should have been a wonderful match.
+krowo surprise | startled, half laughing | Ha! Where did that come from?
+# form
+narr cold | colder, clinical | Instead Gurgeh took him apart. Traps, diversions, killing grounds. Less a game than a dissection.
+krowo bitter | joviality cracking | Twenty days of this. Have you no mercy at all?
+gurgeh cold | flat, merciless | You'd only waste it.
+# won
+krowo weary | exhausted, rueful dignity | Enough. It's yours. I'm only sorry it had to look like that.
+flere worry | troubled, to itself | He's been speaking their language too long. It's starting to speak through him.
+# lost
+krowo joke | hearty laugh | [laughs] Don't look so glum! Buy you a drink?
+
+@ three
+# intro
+narr tell | setting the scene | A game of three. On one side Star Marshal Yomonul, in his walking prison. On the other, Colonel Lo Frag Traff, young and scarred and hungry.
+traff taunt | brash, scornful | Stay out of the way, alien. This is between me and the relic.
+yomonul tease | amused, unhurried | The boy once kept his word to spare a library by sorting every word into alphabetical order. Do watch him.
+adj formal | formal | By imperial command, no wagers will be laid on this match.
+# origin
+gurgeh realize | amused realisation | They aren't playing me at all. They're playing each other.
+traff angry | furious | Face me, old man!
+yomonul calm | serene | In my own time, Colonel.
+# hamin
+hamin grave | low, earnest, without the usual chuckle | Win this, and then refuse the final. I ask it for the Emperor's sake.
+gurgeh confuse | puzzled | Why would you protect him from me?
+hamin sad | old sorrow | He always longed to beat his predecessor. That chance died. Now he sees the same ghost in you.
+gurgeh dry | evasive | I'll consider it.
+# becoming
+yomonul curious | friendly curiosity | Does it please you, winning while we tear each other apart? Is it victory you want, or the contest?
+gurgeh warm | candid | Both, if I can have them.
+yomonul content | hearty, content | [chuckles] I'm enjoying myself enormously. I have a trick or two left for the lad.
+gurgeh curious | hopeful | Could I beat Nicosar?
+yomonul firm | blunt, kindly | No. When he must, he plays beyond anyone. Still, make him work.
+# ruse
+traff worry | rattled, suspicious | What did he say to you? Have you two made a deal?
+# won
+narr wry | wry | That small conversation was trick enough. Traff guarded against an attack that never came, and the old marshal slipped past him.
+# lost
+traff gloat | crowing | That's how a soldier plays!
+
+@ emperor
+# intro
+narr grave | solemn grandeur | The final was played in the prow-hall of Castle Klaff, a bowl of grey stone built to face the coming fire.
+narr wry | dry irony | To the Empire it was an exhibition. The real final, they were assured, was being played elsewhere. Only two people cared who won.
+nicosar calm | soft, courteous, unreadable | Our guest of one knee. You have come a long way to stand on our board.
+gurgeh respect | respectful, steady | I've watched you play, Your Highness. It's an honour.
+nicosar menace | gentle, chilling | We shall see what it is.
+# origin
+narr awe | admiring | Nicosar played like slow water, gathering small advantages, and then struck with moves that looked like madness until they proved to be genius.
+nicosar smug | mild, almost kind | You are counting points. We stopped counting some time ago.
+# form
+gurgeh weary | drained, frustrated | I'm missing something. Something simple.
+flere eager | bright, trying to cheer him | I've jammed their listening devices. We can speak Marain again! Look, here is a model of reality. Isn't it marvellous?
+gurgeh weary | distracted | Fascinating.
+# reveal
+gurgeh awe | breathless revelation | He's built the Empire. His whole side is Azad itself. [stunned] And I... I've been playing as the Culture all along.
+nicosar cold | soft cruelty | You spare what you take. We burn it. That is the difference between us.
+gurgeh realize | gathering ferocity | No more caution, then. If this is a war between two ways of living, I'll fight it like one.
+narr excite | surging | He tore up his own defences, gave ground, scorched it, and rebuilt himself as something that could endure the blows.
+nicosar realize | quiet recognition | Ah. There you are.
+# becoming
+narr awe | hushed wonder | On the Board of Becoming the galleries filled. The two of them built and hunted, made and unmade, and spoke through the pieces alone.
+gurgeh calm | serene, flowing | Fire after fire. Let it come. I have water enough.
+nicosar tense | tight, controlled | You invite us in. Why do you invite us in?
+gurgeh sad | inner voice, aching | It's over. He hasn't seen it yet. [grieving] And I wish it could go on a little longer.
+# tower
+narr mystery | dark, hushed | That night, with the western sky glowing, the Emperor found him on the battlements of a tower.
+nicosar bitter | low, shaking with contempt | You treat our holy struggle as a dance. You have defiled it.
+gurgeh wistful | earnest, moved | Half of that game was yours. It was beautiful.
+nicosar fury | sudden eruption | Do not praise me!
+nicosar angry | harsh | Is life fair? Tell me. Is it?
+gurgeh firm | steady, quiet conviction | No. But we can choose to make it fairer.
+nicosar cold | dead calm | Go to your room. The fire will be here by morning.
+# fire
+flere nervous | uneasy chatter | They've let me watch at last. Why do I feel that's a bad sign?
+flere panic | rising panic | The fire is minutes away. It should be an hour. Someone has lit a new front!
+narr tense | mounting dread | Nicosar walked to the centre of the board with four cards in his hand.
+nicosar grave | ritual incantation, slow | Fire upon water.
+nicosar command | rising | Fire upon air. Fire upon earth.
+nicosar menace | almost tender | And fire upon life.
+gurgeh shock | horrified | What have you done?
+nicosar gloat | terrible calm triumph over the roar | We have made the game real.
+flere command | sudden, commanding, all fuss gone | Gurgeh! Get down and cover your head. Now!
+narr grave | stark, spare | The Emperor seized a guard's weapon and fired. For an instant Gurgeh saw only his own startled face, held in a mirror. Then Nicosar fell among the scattered pieces.
+# won
+narr wistful | ash and silence | By morning the board was buckled metal and the colours had burned to grey.
+flere formal | crisp, a new authority | I should introduce myself properly. I was never a librarian.
+flere tell | frank | The night before the final I told Nicosar that if you won, the Culture would come in and break his empire.
+gurgeh bitter | hollow, bitter laugh | So I was a piece too.
+flere fond | unexpectedly gentle | You were the player we needed. Azad held this empire together. Only a game could bring it down.
+gurgeh weary | very tired | Take me home.
+narr sly | the storyteller leans in one last time | And who am I, to know all this? [playfully] Come now. You've been listening to me the whole time. A narrator is allowed one secret.
+# lost
+nicosar calm | serene, final | The Empire endures. It always has.

@@ -1,0 +1,19 @@
+# 21 | The Long Pursuit | Shared expedition | Follow the Transmuters' trail with other travellers.
+
+== pursuit | The Long Pursuit
+set ascent
+music ascent
+body mote
+bark start1 yat:brave/encouraging | The trail goes on. Stay close, everyone.
+bark start2 pao:joy/eager | Another universe. Let's see what they left us this time.
+bark start3 yat:wonder/hushed awe | Every light out here is a doorway. Follow the markers.
+bark slip1 pao:urgent/alarmed | The doorway is slipping! Gather the markers before it closes!
+bark slip2 yat:urgent/urgent | Hold the link together! We need every marker we can reach!
+bark held1 yat:joy/relieved and glad | The link held. Well flown, all of you.
+bark held2 pao:joy/triumphant | We made it through together!
+bark lost1 pao:wry/rueful | That one got away from us. Onward anyway.
+bark lost2 yat:calm/reassuring | A few lost centuries. The trail is still ahead.
+bark next1 yat:hope/bright | The next gate is open. Up we go.
+bark next2 pao:brave/spirited | Higher still. They can't be far now.
+bark gift1 yat:warm/grateful | Thank you. I needed that.
+bark gift2 pao:warm/friendly | Here, take some of my momentum.

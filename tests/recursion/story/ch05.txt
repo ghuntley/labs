@@ -1,0 +1,98 @@
+# 5 | Six Pinewood Lane | Book One | A fifteen-year-old police report contradicts Ann's story, and Barry follows it to the end of Long Island.
+
+== precinct | The 24th Precinct | November 5, 2018
+set precinct day
+music noir
+play barry start
+explore Pull the old file
+need desk | Read the 2003 report | July 11, 2003: Joe Behrman came up and took Franny home.
+28-29 n:noir/reading a case file | July eleventh, two thousand three. Officer Rivelli finds Franny Behrman lost and confused on the forty-first floor.
+29 n:surprise/pointed | Her husband arrives. He talks to her. They leave together.
+done
+need monitor | Search the records | Joe and Franny Behrman, 6 Pinewood Lane, Montauk.
+30 barry@inner:think/intrigued | Both of them, alive and well. Six Pinewood Lane, Montauk.
+done
+see files | The stack of open cases
+30 barry@inner:dry/guilty | No crime here. Just a puzzle. I never could leave one alone.
+done
+then door | Catch the train to Montauk
+done
+end
+game deduce report | Find the contradiction
+pages 28-30
+tip Present the evidence that breaks Ann's account.
+ask 29 ann@echo:sad/distant | Franny walked out that night and was never seen again. | The 2003 report: Joe took her home | The visitor log | The rare Scotch
+ask 30 barry@inner:think/puzzling | So where is Franny now? | Records: 6 Pinewood Lane, Montauk | Middlebury, Vermont | The Poe Building
+end
+
+== train | End of the line | November 5, 2018
+set train night
+music noir
+play barry seatA sit
+talk
+41-42 n:noir/slow and cold | He sleeps through Long Island and wakes to freezing rain. Montauk is shuttered for the winter. Twenty years ago he brought his family here in summer.
+end
+
+== montauk | The glass house | November 5, 2018
+set suite montauk
+music mystery
+play barry start
+cast joe seatB sit
+cast franny door
+talk
+42 franny@intercom:tense/guarded | Behrman residence.
+42-43 n:noir/uneasy | A gate marked with a Roman six. A house made of glass above the sea. Joe Behrman has gone silver. Franny is gracious, and frightened.
+43 joe:tense/forced politeness | It's unnerving, a detective at dinnertime.
+end
+explore Look around Joe's study
+need fire@live | The mantel photograph | Joe and Franny, married for decades.
+43 barry@inner:think/observing | Decades of photographs. Same wife in every one.
+done
+need shelf@echo | What Ann remembered | Ann's memory: a landscaping business in Vermont with Joe.
+44 ann@echo:tender/far away | We ran a landscaping business together. Joe and me.
+done
+need window@echo | Sam | Ann's memory: their nine-year-old son, Sam.
+44 ann@echo:sad/faint | Sam. He was nine.
+done
+then seatA | Sit down with Joe
+done
+end
+talk
+! pose barry sit
+44 barry:firm/level and direct | A woman named Ann Voss Peters believed she was your wife. She knew about Franny, and about that office.
+end
+game deduce joe | Press Joe Behrman
+pages 44-45
+tip Answer each denial with what doesn't fit.
+ask 44 joe:tense/too quickly | I never knew her. | She knew Franny's private history | She lived in Vermont | She was a banker
+ask 44 joe:cross/defensive | Whatever she told you was a delusion. | She named your son, Sam | It was raining that night | I read the report twice
+ask 45 joe:angry/cracking | I've done nothing wrong. Get out of my house. | His hands are shaking | The fire is lit | Dinner is waiting
+end
+talk
+45 barry:calm/leaving a card, quietly | If you change your mind.
+45 n:dread/certain | Joe stares into the fire, gripping his own hands to keep them still. He is lying.
+end
+
+== diner | The diner | November 5, 2018
+set diner night
+music dread
+play barry seatA sit
+cast vince booth sit
+talk
+45 n:tense/watchful | In a nearly empty diner, a man with a shaved head pretends to read his phone. His eyes never stop moving.
+! shift
+45-46 n:fear/sudden and disorienting | Pain flares behind Barry's eyes. Blood runs from his nose. And another weekend floods in.
+end
+game sort diner | Two weekends at once
+pages 46
+tip Which memories did Barry live?
+cfg {"a":"Lived","b":"Gray"}
+ask 46 barry@inner:confused/reeling | I drove home Friday. No call ever came. | Gray | Lived
+ask 46 barry@inner:firm/holding on | I stood in that office with Ann. | Lived | Gray
+ask 46 barry@inner:confused/shaken | I was in my recliner watching the Knicks. | Gray | Lived
+ask 46 barry@inner:firm/strained | I just questioned Joe Behrman. | Lived | Gray
+end
+talk
+46 barry@inner:fear/panicking quietly | Did I catch it from her?
+46-47 n:dread/bleak | On the platform, in rain turning to sleet, the man from the diner waits too. Barry lets the cold bite his hands. It is the only thing he trusts.
+end

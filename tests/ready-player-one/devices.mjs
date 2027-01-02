@@ -124,6 +124,16 @@ async function run(browser, [dev, , opts]) {
   await ev(() => { RPO.hud.caption('Aech', 'Z! Over here, I could use a hand with this thing before it flattens us both!', 30); RPO.game.findPrompt = function () { this.prompt = { label: 'Enter the Tomb of Horrors', act() {} }; }; });
   await check('fight');
   await quiet();
+  // the busiest the tracker gets: a contract, a world boss elsewhere, a notice and damage numbers
+  await ev(() => {
+    const g = RPO.game; Object.assign(g.local.b, { id: 90, r: 1, hp: 500, max: 1000, st: 1, t0: 0, end: 1e12, by: [] }); g.syncRaid();
+    g.accept(g.contracts().find(c => c.open).i); RPO.handle(g);
+    window.hitting = setInterval(() => RPO.hud.num('1,465!', '#ffc94a', 1.3), 300);
+  });
+  await check('crowded');
+  await quiet(); await check('tracker');
+  await ev(() => { clearInterval(window.hitting); const g = RPO.game; g.dropSide(); Object.assign(g.local.b, { st: 0, end: 1e12 }); g.syncRaid(); RPO.handle(g); });
+  await quiet();
   await ev(() => { const g = RPO.game, s = g.sim, q = s.p; delete g.findPrompt; s.clear(e => e.team === 1); const e = s.spawn('redDragon', q.x + Math.sin(RPO.view.yaw) * 20, q.z + Math.cos(RPO.view.yaw) * 20, { exact: 1, y: q.y, aggro: 1 }); e.cd = 999; window.foe = e; });
   await p.waitForSelector('#boss:not([hidden])'); await quiet();
   await ev(() => RPO.hud.hint('Step out of the red zone or dodge at the last instant', 30)); await check('boss');

@@ -22,6 +22,8 @@ export const one_overlay_matches_the_modal = play(u => (u.modal ? u.open.length 
 export const dialogue_always_has_a_line = play(u => u.modal !== 'talk' || (u.line.length > 0 && u.who.length > 0));
 export const questions_always_have_answers = play(u => !(u.modal === 'choose' || u.modal === 'quiz') || (u.ask.length > 0 && u.opts >= 2));
 export const chapter_card_follows_completion = play(u => u.modal !== 'chapter' || (u.card >= 0 && u.card < u.done));
+export const visits_are_labelled_and_skip_ahead = play(u => (u.visit ? u.ch > 0 && (u.chapterTag.startsWith('Visit') || u.chapterTag === 'Free roam') : !u.chapterTag.startsWith('Visit')));
+export const pause_menu_never_promises_to_save_a_visit = ok(u => u.screen !== 'paused' || (u.visit ? u.quitLabel === 'Leave visit' && u.pauseNote.includes('untouched') : u.quitLabel === 'Save and quit'));
 export const panels_are_never_empty = play(u => u.modal !== 'panel' || u.panelRows > 0);
 export const arcade_phase_is_known = play(u => u.modal !== 'game' || ['intro', 'play', 'end'].includes(u.phase));
 export const peers_fit_one_instance = play(u => u.peers <= 7);

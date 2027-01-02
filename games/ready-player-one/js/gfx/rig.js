@@ -476,6 +476,8 @@ const GUN_R = new THREE.Matrix4().makeBasis(new THREE.Vector3(0, -1, 0), new THR
 const GUN_L = new THREE.Matrix4().makeBasis(new THREE.Vector3(0, 1, 0), new THREE.Vector3(0, 0, 1), new THREE.Vector3(1, 0, 0)).setPosition(0.08, -0.03, 0);
 const GRIP_L = new THREE.Matrix4().makeBasis(new THREE.Vector3(0, -1, 0), new THREE.Vector3(0, 0, 1), new THREE.Vector3(-1, 0, 0)).setPosition(0.085, -0.03, 0);
 
+const GRIPQ = new THREE.Quaternion().setFromRotationMatrix(GRIP_R);
+
 // Facial shapes, in the order tests/ready-player-one/art/rb_extract.py bakes them.
 const SH = { open: 0, round: 1, wide: 2, press: 3, blink: 4, smile: 5, frown: 6, anger: 7, raise: 8, smirk: 9, lookL: 10, lookU: 11 };
 /** Expressions: weights of smile, frown, anger, raise, smirk. */
@@ -547,7 +549,7 @@ export class Actor {
     this.held.push(m); if (where === 'R') this.armed = kind; if (where === 'L') this.armedL = true; if (where === 'shield') this.shield = true;
     return m;
   }
-  drop() { for (const h of this.held) h.removeFromParent(); this.held = []; this.armed = null; this.armedL = this.shield = false; }
+  drop() { for (const h of this.held) h.removeFromParent(); this.held = []; this.armed = null; this.pole = 0; this.armedL = this.shield = false; }
   flash(a, c = [1, 1, 1]) { this.U.uFlash.value.set(c[0], c[1], c[2], a); }
   aura(a, c = [1, 1, 1]) { this.U.uAura.value.set(c[0], c[1], c[2], a); }
   set opacity(a) { this.U.uFade.value = 1 - a; this.root.visible = a > 0.01; }
@@ -563,7 +565,18 @@ export class Actor {
     else if (v > jog.v) { a = jog; b = run; k = (v - jog.v) / (run.v - jog.v); }
     else k = clamp((v - walk.v * 1.25) / (jog.v * 0.85 - walk.v * 1.25), 0, 1);
     this.phase += dt * Math.min(v, 12) / lerp(a.v * a.d, b.v * b.d, k);
-    sample(C[s.idle || L.idle || (F ? 'idleF' : 'idle')], this.t, P);
+    const rest = C[L.idle || (F ? 'idleF' : 'idle')];
+    sample(rest, this.t, P);
+    // ease into conversation gestures; a hand that holds something keeps still and the chin stays up
+    if (s.idle) this.gest = C[s.idle];
+    const gw = s.idle ? 1 : 0; this.gw = this.init ? damp(this.gw || 0, gw, 5, dt) : gw;
+    if (this.gest && this.gw > 0.01) {
+      sample(this.gest, this.t, TMP);
+      if (this.armed && !this.sheathed) blend(TMP, P, 1, ARMR);
+      if (this.armedL || this.shield) blend(TMP, P, 1, ARML);
+      if (this.gest === C.talk) { rx(TMP, 'neck', -0.07); rx(TMP, 'head', -0.07); }
+      blend(P, TMP, this.gw);
+    }
     const g = s.combat ? 1 : 0; this.guard = this.init ? damp(this.guard, g, 8, dt) : g;
     if (this.guard > 0.01) blend(P, sample(C[this.armed === 'gun' ? 'gun' : this.shield ? 'shield' : L.guard || 'guard'], this.t, TMP), this.guard);
     const mv = clamp((sp - 0.15) / 0.7, 0, 1); this.move = this.init ? damp(this.move, mv, 16, dt) : mv;
@@ -637,10 +650,24 @@ export class Actor {
     for (let i = 0; i < NB; i++) this.bones[i].quaternion.fromArray(q, i * 4).normalize();
     this.bones[0].position.set(h[0] * leg, h[1] * leg, h[2] * leg + this.b.J[2]);
     this.inner.rotation.x = s.pitch || 0;
+    if (this.pole) this.carry(dt, key === 'loco' && !s.reach && !this.sheathed && !s.air);
     if (s.reach) {
       this.root.updateMatrixWorld(true); const w = smooth(this.poseT / 0.5);
       for (const r of s.reach) reach(this, r, w);
     }
+  }
+  /** Out of a fight a staff or spear stands upright beside its bearer. */
+  carry(dt, on) {
+    const want = on ? (1 - this.guard) * (1 - clamp((this.sp - 2.5) / 1.5, 0, 1)) : 0;
+    this.up0 = this.up0 === undefined ? want : damp(this.up0, want, on ? 8 : 20, dt);
+    const w = smooth(clamp(this.up0, 0, 1)), m = this.held[0];
+    m.quaternion.copy(GRIPQ); m.rotateX(-0.35 * (1 - w));
+    if (w < 0.01) return;
+    const k = this.b.leg / 0.9, r = this.carryR ||= { s: 'R', at: new THREE.Vector3(), pole: new THREE.Vector3(-0.5, -1, -0.6), dir: new THREE.Vector3(0.15, -0.1, 1), palm: new THREE.Vector3(1, 0, -0.15) };
+    this.root.updateMatrixWorld(true);
+    const sway = Math.sin(this.phase * 6.283) * 0.05 * this.move;
+    this.mesh.localToWorld(r.at.set(-0.3 * k, Math.max(0.95 * k, this.pole / this.size + 0.03), 0.2 * k + sway));
+    reach(this, r, w);
   }
   at(n, out = new THREE.Vector3()) { this.root.updateMatrixWorld(true); return this.bone(n).getWorldPosition(out); }
   dispose() { this.root.removeFromParent(); this.mat.dispose(); this.gmat?.dispose(); this.bmat?.dispose(); this.skel.dispose(); }

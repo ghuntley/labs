@@ -1,0 +1,177 @@
+# 3 | Bridgers | Atlanta, Earth · 21 May 2975 | Borrow a robot body and walk into a city of living flesh.
+
+== wake | Borrowed bodies
+set jungle
+music jungle
+body robot
+cast ino robot2 near
+talk
+n:tense/hushed, adventurous | At dawn, in a jungle outside Atlanta, two copies woke inside robot bodies that had lain abandoned for centuries.
+yat:tense/uncertain, calling softly | Inoshiro? Are you in there?
+ino:joke/gleeful | I'm here. Stop panicking.
+n:wry/dryly | Their thoughts now crawled at an eight-hundredth of their usual pace, and for the first time in their lives, they had weight.
+ino:tease/needling | Thousands of moments gone already, back home. Having second thoughts?
+yat:firm/a little too quickly | No! Though we might not need the whole day.
+end
+roam Walk north through the jungle to the border
+need border | The edge of the enclave
+n:calm/informative | The little drone that linked them home stopped dead at the border. An eight-hundred-year treaty kept the fleshers' enclaves private.
+ino:curious/breezy | So what's the worst that could happen?
+yat:wry/deadpan | Quicksand. We sink and wait six thousand years for our power to run out.
+ino:think/suddenly sincere | I think I'd want to keep living, even then.
+yat:tender/quietly | So would I. Just not alone.
+ino:warm/offering gently | Then give me your hand. There's room in here for both of us.
+! sfx chime
+n:tender/softly | Palm to palm, they traded snapshots of their minds.
+done
+end
+
+== can | The relic
+set jungle2
+music jungle
+body robot
+cast ino robot2 near
+talk
+ino:fear/gasping in horror | {gasp} Get back! It's a replicator!
+yat:confused/unimpressed | It's a crushed old can.
+ino:dread/ominous, conspiratorial | Before the Introdus, this thing enslaved whole nations. The drink was mostly acid. The ideas wrapped around it did the real damage.
+! sfx sizzle
+ino:firm/grimly heroic | I'm burning it.
+end
+talk
+! cue appear orl
+orl:joke/dryly amused, strolling up | Let me guess. You're lighting a fire so you won't startle us.
+orl:wry/chuckling | {laugh} I'd shake hands, but yours are still glowing. Orlando Venetti. Welcome to Atlanta.
+ino:shy/flustered | Inoshiro. And this is Yatima. We're from Konishi.
+orl:curious/casual | And where is Konishi, exactly?
+yat:calm/helpfully | About a hundred...
+ino:urgent/hissing | Don't tell him that!
+orl:joke/laughing it off | Relax. I wasn't planning to bomb it. I trust nobody was living in those machines?
+ino:cross/scandalised | Of course they were!
+orl:wry/sardonic | Good. Robots belong in space. Come on, I'll show you the city.
+end
+roam Follow Orlando through the parting forest
+need path | Keep up with Orlando
+yat:joke/half joking | Any quicksand around here?
+orl:wry/without looking back | Not if you stay close.
+done
+end
+
+== atlanta | Atlanta
+set atlanta
+music atlanta
+body robot
+cast orl orl near
+cast ino robot2 near2
+talk
+n:wonder/open and sunlit | The forest ended, and across wide fields stood a low city of sweeping, brightly coloured curves.
+orl:proud/easy pride | Twelve thousand of us. In ten years we'll feed four thousand more. What's ten years to you?
+yat:calm/matter of fact | Roughly eight thousand.
+orl:surprise/stunned laugh | {laugh} Good grief.
+orl:joke/mock ceremony | Should I be scattering petals for visiting dignitaries?
+ino:cross/offended | We're not dignitaries! We're delinquents!
+end
+roam Explore Atlanta with Orlando
+need house | Orlando's house
+yat:curious/touching the wall | Is this stone?
+orl:warm/fondly | It's alive, just barely. It mends itself and keeps us cool.
+done
+see kite | The kite field
+think:wonder/wistful | Warm sun. Soft grass. I almost wish I'd let myself feel it properly.
+done
+see scope | A telescope
+think:curious/intrigued | They look at the stars through glass, one narrow window at a time.
+done
+end
+
+== tree | The bridgers
+set house
+music atlanta
+body robot
+cast orl orl near
+cast lia lia near2
+cast ino robot2 near3
+talk
+orl:warm/introducing | Meet Liana Zabini. She shapes the minds of our children. The bridgers would be lost without her.
+ino:curious/eager | Who are the bridgers?
+lia:think/earnest, explaining | Since the Introdus, people have remade themselves in thousands of ways. Gills for the sea. Wings. New instincts, new kinds of thought.
+ino:curious/interrupting | Like the Dream Apes?
+lia:sad/regretful | At the far edge. They gave up language, and now they can't choose to take it back.
+lia:plead/passionate and worried | The trouble is we're drifting apart. Whole peoples can barely understand each other any more.
+orl:firm/simply | So we fill in the gaps.
+lia:hope/warming to it | Each generation here is more varied than the last. Any two of us are joined by a chain of relatives, four steps at most.
+end
+play bridge chain | Carry a message across the bridgers' chain of minds
+@0.5 lia:hope/inspiring | One day that chain will reach every person on Earth.
+end
+
+== foundry | Questions
+set foundry
+music atlanta
+body robot
+cast orl orl near
+cast bri bri near2
+talk
+orl:joke/wry tour guide | This is the gene foundry. Those are my offal trees. Be grateful you can't smell them.
+end
+roam Answer the foundry workers' questions
+need q1 | A worker's question
+bri:curious/odd, lilting curiosity | Inside your cities, how do you tell which piece of the world is you?
+yat:think/charmed and thoughtful | The piece that answers when I ask it to.
+done
+need q2 | Another question
+bri:curious/sincere and strange | Do any of your people feed on music?
+yat:joke/laughing softly | {laugh} Not that I know of. Though I know someone who might try.
+done
+need q3 | A third question
+bri:wonder/hushed wonder | Having no body. Is it like falling and falling, and never going anywhere?
+yat:think/struck by it | I've never thought of it that way. Maybe it is.
+done
+end
+
+== stars | Under the stars
+set atlanta2
+music night
+body robot
+cast orl orl near
+cast lia lia near2
+cast ino robot2 near3
+talk
+orl:bitter/contemptuous | Give the gleisners a thousand years and they'll be marking the whole galaxy like dogs.
+lia:cross/affectionately scolding | Oh, stop it. They've hardly touched Mars. If anyone runs wild again, it'll be us.
+bri:curious/skeptical | If travelling to the stars is so wise, where are all the visitors?
+orl:weary/yawning | Who's walking our guests out at four in the morning?
+lia:tease/sweetly | You are.
+ino:surprise/astonished | You still sleep? You never engineered it away?
+orl:wry/grumbling fondly | Sleep is lovely. You've no idea what you're missing.
+! cue vanish orl
+lia:tender/softly, late at night | I'm glad you came. Even if you never return, speak of us in there. Don't let us fade away.
+ino:brave/fervent | We'll come back! We'll bring everyone!
+lia:joke/gentle, disbelieving laugh | {laugh} Of course you will. You're an odd one. I'll miss you.
+end
+
+== leave | The border at dawn
+set jungle3
+music night
+body robot
+cast ino robot2 near
+talk
+ino:sad/forlorn but resolved | You go on. I'm staying here.
+yat:cross/disbelieving | Don't be ridiculous.
+ino:plead/raw and overwhelmed | I've started to feel things, Yatima. It isn't data any more. It's happening on my skin. Going back would tear it off me.
+yat:firm/trying to reassure | It's an illusion. It'll fade the moment you're home.
+ino:bitter/hurt | Then crawl home without me. Go and bury yourself in the mines.
+think:tense/troubled | I still have the last snapshot. I could wake that Inoshiro at home, and leave this one here.
+end
+ask What do you do with the snapshot?
+> Erase it and wait
+think:firm/quietly certain | No. This isn't what we promised it for.
+> Keep it, just in case
+think:sad/after a struggle | I can't. Whatever happens, it has to be Inoshiro's choice.
+end
+talk
+! sfx erase
+n:sad/patient and tender | Yatima erased the copy, knelt in the undergrowth, and waited while the sky grew light.
+ino:calm/subdued, after a long silence | Will we ever see this place again?
+yat:sad/honestly, after thought | I doubt it.
+end
