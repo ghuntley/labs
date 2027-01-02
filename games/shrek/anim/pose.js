@@ -93,6 +93,8 @@ export class Skeleton {
     this.unit = this.hipY; this.lift = J('hips').y - this.hipY;
     this.shoulder = Math.abs(J('armL').x); this.stance = Math.abs(J('thighL').x);
     this.torso = J('neck').y - this.hipY;
+    // A body without legs shuffles along on its stumps.
+    this.legless = this.hipY < this.torso * 0.45; this.stride = this.legless ? this.torso * 0.9 : this.unit;
     this.girth = o.girth ?? GIRTH[info.build] ?? 0.2;
     const g = this.girth, k = this.torso / 0.59;
     this.wide = body.belly?.[0] ?? Math.max(this.shoulder * (0.85 + 0.35 * g), (0.15 + 0.2 * g) * k);
@@ -113,6 +115,7 @@ export class Skeleton {
     if (joints.eyeL && body.head) this.headC.set(0, this.eye.y - this.headR * 0.05, this.eye.z - this.headR * 0.7);
     // 0 for human proportions, 1 for a big head on short arms.
     this.chibi = Math.min(1, Math.max(0, (this.headR / this.arm - 0.36) / 0.1));
+    this.belly = this.front / this.arm; this.skirt = false;
     this.rest = this.back * 0.9;   // hip height above the floor when lying on the back
     this.limb = {};
     for (const [s, d] of [['L', 1], ['R', -1]]) {
@@ -125,7 +128,9 @@ export class Skeleton {
   fit(M) {
     if (!M) return this;
     this.shape = M; this.wide = M.wide; this.front = M.front; this.back = M.back; this.deep = (M.front + M.back) / 2; this.seatDrop = M.seat; this.armR = M.arm;
-    this.rest = M.back * 0.92;
+    this.rest = M.back * 0.92; this.skirt = !!M.skirt;
+    // How much belly stands in front of the shoulders, in arm lengths.
+    this.belly = Math.max(0, M.front - (this.J[B.armL].z - this.J[0].z)) / this.arm;
     return this;
   }
   // [halfWidth, front, back] of the trunk at bind height y, depths from the hips' axis.

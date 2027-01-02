@@ -88,6 +88,27 @@ export class Poser {
     T.set(x * d * S.wide, y * S.leg, z * S.leg + (z > 0 ? S.deep * 0.6 : z < 0 ? -S.deep * 0.6 : 0)).applyQuaternion(fr).add(S.P[0]);
     return this.place(s, o);
   }
+  // On the surface of the trunk. h: 0 at the hip joints, 1 at the shoulders. a: angle around from the front
+  // (0 front, 1.57 side, 3.14 back). out: arm lengths off the surface. x: extra sideways shift in arm lengths.
+  trunk(s, h, a, out = 0, o, x = 0) {
+    const S = this.fk(), d = sgn(s), y = mix(S.hipY, S.J[B.armL].y, h), i = h < 0.3 ? 0 : h < 0.65 ? B.chest : B.chest2;
+    const [w, f, b] = S.row(y), cz = (f + b) / 2, rz = (f - b) / 2, pad = out * S.arm;
+    // Deep bellies keep each hand toward its own side.
+    const deep = clamp((S.belly - 0.35) / 0.35); if (deep > 0 && a < 1.2) a = mix(a, 0.45 + a * 0.6, deep);
+    fr.copy(S.W[i]);
+    T.set(d * (Math.sin(a) * (w + pad) + x * S.arm) - S.J[i].x, y - S.J[i].y, cz + Math.cos(a) * (rz + pad) + S.J[0].z - S.J[i].z).applyQuaternion(fr).add(S.P[i]);
+    return this.place(s, o);
+  }
+  // In front of the trunk for gestures. x: 1 is the edge of the trunk; y and z in arm lengths, as for mid.
+  fore(s, x, y, z, o) {
+    const S = this.fk(), d = sgn(s), k = clamp((S.belly - 0.3) / 0.45), L = Math.min(S.arm, S.torso * 1.15);
+    const yy = y * L, at = S.J[B.armL].y + yy, [w, f] = S.row(at), half = Math.min(Math.max(w, S.shoulder * 0.8), S.shoulder * 1.3 + S.arm * 0.05);
+    const front = Math.max(f, S.row(at - L * 0.15)[1], S.row(at + L * 0.1)[1]) + S.J[0].z - S.J[B.chest2].z;
+    const xx = (x <= 1 ? x * half : half + (x - 1) * 0.32 * L * (1 - 0.4 * k));
+    fr.copy(S.W[B.chest2]);
+    T.set(d * xx, S.J[B.armL].y - S.J[B.chest2].y + yy, front + z * L * (1 - 0.4 * k)).applyQuaternion(fr).add(S.P[B.chest2]);
+    return this.place(s, o);
+  }
   // In the body's ground frame, in leg lengths from the origin.
   at(s, x, y, z, o) { const L = this.S.leg; fr.identity(); T.set(x * sgn(s) * L, y * L, z * L); return this.place(s, o); }
   // In model metres.

@@ -126,8 +126,8 @@ export class Game {
     if (this.index + 1 < this.chapter.scenes.length) return this.enter(this.index + 1);
     this.gen++; this.jobs = []; this.state = 'done'; this.control = 'none'; this.ui.sub = this.ui.use = null; this.emitEvent('done', { stats: this.stats });
   }
-  retry() { if (this.state === 'failed') this.tries = (this.tries || 0) + 1; this.again = true; this.vars = JSON.parse(JSON.stringify(this.saved)); this.post.fade = 0; this.enter(this.index); }
-  skipScene() { if (this.state === 'play' || this.state === 'failed') { this.post.fade = 0; this.state = 'play'; this.next(); } }
+  retry() { if (this.state === 'failed') this.tries = (this.tries || 0) + 1; this.again = true; this.vars = JSON.parse(JSON.stringify(this.saved)); if (this.savedStats) Object.assign(this.stats, this.savedStats, { falls: this.stats.falls, time: this.stats.time, found: this.stats.found }); this.post.fade = 0; this.enter(this.index); }
+  skipScene() { if (this.state === 'play' || this.state === 'failed' || this.state === 'error') { this.error = null; this.post.fade = 0; this.state = 'play'; this.next(); } }
   fail(why = 'That could have gone better.') {
     if (this.state !== 'play') return never();
     this.state = 'failed'; this.why = why; this.stats.falls++; this.gen++; this.jobs = []; this.control = 'none'; this.line = this.barking = null;
@@ -306,7 +306,7 @@ export class Game {
     }
     this.emitEvent('line', { line: L, chapter: this.chapter?.id });
     const p = this.job((dt, j) => { L.t = j.t; return this.skipping || j.t >= dur + (o.gap || 0) || (!this.auto && j.t > TUNE.lineSkipAfterSec && (this.cine || (this.still && !this.ui.use && this.idle)) && (this.input.take('use') || this.input.take('jump'))); },
-      { real: true, kind: 'line', start: j => { L.job = j; }, end: () => { if (this.line !== L) return; if (a) { a.line = null; if (!l.keep) a.emote(...L.before); } this.line = null; this.ui.sub = null; this.emitEvent('lineEnd', { line: L }); } });
+      { real: true, voice: true, kind: 'line', start: j => { L.job = j; }, end: () => { if (this.line !== L) return; if (a) { a.line = null; if (!l.keep) a.emote(...L.before); } this.line = null; this.ui.sub = null; this.emitEvent('lineEnd', { line: L }); } });
     return o.wait === false ? this.later(r => r(true)) : p;
   }
   // A short shout that never interrupts the story. `group` names lines in the barks pack.
@@ -320,7 +320,7 @@ export class Game {
     const id = this.lastBark = R.pick(ids), l = B[id], L = this.barking = { ...l, id, name: a.name || speakerName(l.who), chapter: 'barks', bark: true, t: 0, dur: this.env.voice?.('barks', id) || lineLength(l.text), by: a };
     a.line = L; this.barkAt = this.clock + L.dur + TUNE.barkGapSec;
     this.emitEvent('line', { line: L, chapter: 'barks' });
-    this.job((dt, j) => { L.t = j.t; return j.t >= L.dur || a.gone; }, { real: true, kind: 'bark', start: j => { L.job = j; }, end: () => { if (a.line === L) a.line = null; if (this.barking === L) this.barking = null; this.emitEvent('lineEnd', { line: L }); } });
+    this.job((dt, j) => { L.t = j.t; return j.t >= L.dur || a.gone; }, { real: true, voice: true, kind: 'bark', start: j => { L.job = j; }, end: () => { if (a.line === L) a.line = null; if (this.barking === L) this.barking = null; this.emitEvent('lineEnd', { line: L }); } });
     return L;
   }
   hush() { if (this.barking) this.endJob(this.barking.job, true); if (this.line) this.endJob(this.line.job, true); }
@@ -492,7 +492,7 @@ export class Game {
     Object.assign(this.ui, { game: s, buttons: def.buttons || ['use'], labels: def.labels || null });
     this.input.cx = this.input.cy = 0; def.init?.(s, this);
     return this.job((dt, j) => { s.t = j.t; if (!this.auto) this.input.steer(dt); const r = def.update(s, dt, this, this.input); return r === undefined || r === null || r === false ? false : { v: r }; },
-      { kind: 'minigame', real: def.real, bot: (i, j) => (def.bot ? def.bot(s, i, this, this.rdt || TUNE.stepSec) : j.t > 0.5 && j.stop(def.result ?? true)),
+      { kind: 'minigame', real: def.real, voice: def.voice, bot: (i, j) => (def.bot ? def.bot(s, i, this, this.rdt || TUNE.stepSec) : j.t > 0.5 && j.stop(def.result ?? true)),
         end: () => { def.end?.(s, this); Object.assign(this.ui, { game: null, buttons: null, labels: null, use: null }); this.control = before; for (const b of def.buttons || ['use']) this.input.release(b); } });
   }
   // Shared mechanics from play/.
@@ -538,7 +538,7 @@ export class Game {
       const gen = this.gen;
       for (const j of [...this.jobs]) {
         if (gen !== this.gen) break; if (!this.jobs.includes(j)) continue;
-        const d = j.real && !this.skipping ? rdt : dt; j.t += d;
+        const d = j.real && !this.skipping ? rdt + (j.voice ? this.lag || 0 : 0) : dt; j.t += d;
         const r = j.fn(d, j); if (r) this.endJob(j, r === true ? true : r.v);
       }
     } catch (e) { this.crash(e); return; }
