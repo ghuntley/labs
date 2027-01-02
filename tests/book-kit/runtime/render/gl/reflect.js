@@ -45,7 +45,7 @@ export function createReflections(renderer, ctx) {
       up.set(0, 1, 0).applyMatrix4(rot).reflect(n);
       cam.position.copy(mirror(eye.clone())); cam.up.copy(up); cam.lookAt(look);
       cam.near = camera.near; cam.far = camera.far; cam.layers.mask = camera.layers.mask; cam.updateMatrixWorld();
-      cam.projectionMatrix.copy(camera.projectionMatrix);
+      cam.projectionMatrix.copy(camera.projectionMatrix); cam.projectionMatrix.elements[8] *= -1; // off-centre projections mirror too
       ctx.U.kitReflMat.value.multiplyMatrices(BIAS, cam.projectionMatrix).multiply(cam.matrixWorldInverse);
       plane.setFromNormalAndCoplanarPoint(n, p).applyMatrix4(cam.matrixWorldInverse);
       clip.set(plane.normal.x, plane.normal.y, plane.normal.z, plane.constant);
@@ -58,8 +58,8 @@ export function createReflections(renderer, ctx) {
       const vis = best.mesh?.visible; if (best.mesh) best.mesh.visible = false;
       try { draw(cam, R.rt); } finally { if (best.mesh) best.mesh.visible = vis; }
       ctx.U.kitReflTex.value = R.rt.texture; R.active = best;
-      ctx.set(G.REFL0, n.x, n.y, n.z, -n.dot(p));
-      ctx.set(G.REFL1, best.strength, best.tolerance, best.distortion, Math.log2(Math.max(rw, rh)) * 0.75);
+      ctx.set(G.REFL0, n.x, n.y, n.z, -n.dot(p)); ctx.set(G.REFL2, best.stretch ?? 1, best.blur ?? 1);
+      ctx.set(G.REFL1, best.strength, best.tolerance, best.distortion, Math.log2(Math.max(rw, rh)));
     },
     bytes: () => targetBytes(R.rt),
     reset() { R.rt = null; },

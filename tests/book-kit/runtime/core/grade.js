@@ -31,7 +31,7 @@ export function prepareGrade(g = {}) {
   const t = G.temperature || 0, m = G.tint || 0;
   G.wb = neutralGain([1 + 0.25 * t + 0.05 * m, 1 - 0.15 * m, 1 - 0.3 * t + 0.05 * m]);
   G.sh = neutralGain(G.shadows); G.hi = neutralGain(G.highlights);
-  G.plain = G.contrast === 1 && G.saturation === 1 && !t && !m && !G.vibrance && !G.bleach && !G.mono && !G.lut
+  G.plain = G.contrast === 1 && G.saturation === 1 && !t && !m && !G.vibrance && !G.bleach && !G.mono && !G.lut && !G.toe && !G.shoulder
     && [0, 1, 2].every(i => G.lift[i] === 0 && G.gamma[i] === 1 && G.gain[i] === 1 && G.shadows[i] === 1 && G.highlights[i] === 1);
   return G;
 }
@@ -56,6 +56,16 @@ export function gradeColor(r, g, b, G, out = [0, 0, 0]) {
   if (G.plain || G.strength <= 0) { aces(r, g, b, _a); out[0] = toSrgb(_a[0]); out[1] = toSrgb(_a[1]); out[2] = toSrgb(_a[2]); return out; }
   if (G.strength < 1) { aces(r, g, b, _n); for (let i = 0; i < 3; i++) _n[i] = toSrgb(_n[i]); }
   r *= G.wb[0]; g *= G.wb[1]; b *= G.wb[2];
+  // Easing ahead of ACES: `toe` opens the deepest shadows, `shoulder` holds back highlights.
+  if (G.toe || G.shoulder) {
+    const L = lum(r, g, b);
+    if (L > 1e-7) {
+      const e = Math.log2(L / 0.18); let o = 0;
+      if (e < -1.5 && G.toe) { const d = Math.min(-e - 1.5, 8); o += (G.toe * 0.16 * d * d) / (1 + d * 0.4); }
+      else if (e > 1 && G.shoulder) { const h = Math.min(e - 1, 8); o -= (G.shoulder * 0.15 * h * h) / (1 + h * 0.4); }
+      if (o) { const k = Math.pow(2, o); r *= k; g *= k; b *= k; }
+    }
+  }
   // contrast in stops around middle grey, mostly on luminance so hues hold
   if (G.contrast !== 1) {
     const L = lum(r, g, b);

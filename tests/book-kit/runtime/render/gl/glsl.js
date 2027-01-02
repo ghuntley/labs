@@ -16,7 +16,7 @@ export const G = {
   VOL0: 14,   // min xyz, intensity
   VOL1: 15,   // 1/extent xyz, enabled
   VOL2: 16,   // dims xyz, normal offset
-  VOL3: 17,   // 1/fade, has sun, mean level, 0
+  VOL3: 17,   // 1/fade, has sun, mean level, margin
   ENV: 18,    // intensity, probe count, rotation, levels-1
   ENV2: 19,   // slot stride v, normalise, sky mean radiance, atlas on
   FOG0: 20,   // density, height, falloff, start
@@ -28,11 +28,15 @@ export const G = {
   SCREEN: 26, // 1/w, 1/h, near, far
   SCREEN2: 27,// ao on, contact on, ssr strength, scene buffers valid
   CHAR: 28,   // rim, fill, light limit (1/limit), min level
-  CHARKEY: 29,// fill dir xyz (world), 0
+  CHARKEY: 29,// fill dir xyz (world), close-up boost
   MISC: 30,   // output mode (0 hdr, 1 tonemap), debug view, specular limit, pass kind
-  CONTACT: 31,// contact light index, 0, 0, 0
+  CONTACT: 31,// contact light index, occlusion on unshadowed lights, glow gain, 0
   SUNMASK: 32,// strength, on, 0, 0
-  COUNT: 34,
+  CUT0: 33,   // cutaway target xyz, radius
+  CUT1: 34,   // amount, softness, margin, floor y
+  CUT2: 35,   // eye xyz, near
+  REFL2: 36,  // stretch, blur, 0, 0
+  COUNT: 37,
 };
 export const DATA_W = 256, LIGHT_TEXELS = 6, MAX_LIGHTS = 128;
 export const SHADOW_BASE = MAX_LIGHTS * LIGHT_TEXELS, SHADOW_TEXELS = 6, MAX_SHADOW_TILES = 40, MAX_CASCADES = 4;
@@ -79,13 +83,13 @@ vec4 kitFetch(int i){ return texelFetch(kitData, ivec2(i & ${DATA_W - 1}, i >> 8
 #ifdef KIT_VOLUME
 uniform highp sampler3D kitVol;
 #endif
-// Per-draw: x = object sample slot + 1, y = flags (1 character, 2 no receive)
+// Per-draw: x = object sample slot + 1, y = flags (1 character, 2 no receive, 4 cutaway, 8 never cut)
 uniform vec4 kitObj;
-int kit_obj = 0; bool kit_char = false; bool kit_objLive = false; bool kit_recv = true;
+int kit_obj = 0; int kit_flags = 0; bool kit_char = false; bool kit_objLive = false; bool kit_recv = true;
 vec4 kit_o0 = vec4(0.0); // sun, spec, key count, flags
 void kit_begin(){
   kit_obj = int(kitObj.x + 0.5);
-  int f = int(kitObj.y + 0.5);
+  int f = int(kitObj.y + 0.5); kit_flags = f;
   kit_char = (f & 1) != 0; kit_recv = (f & 2) == 0;
   #ifdef KIT_CHAR
   kit_char = true;
@@ -105,7 +109,7 @@ void kit_loadField(vec3 P){
     vec3 u = (P - KG_VOL0.xyz) * KG_VOL1.xyz;
     vec3 dim = KG_VOL2.xyz;
     vec3 out3 = max(max(-u, u - 1.0), 0.0) / KG_VOL1.xyz;
-    float w = 1.0 - kitSat(max(out3.x, max(out3.y, out3.z)) * KG_VOL3.x);
+    float w = 1.0 - kitSat((max(out3.x, max(out3.y, out3.z)) - KG_VOL3.w) * KG_VOL3.x);
     if (w > 0.0) {
       vec3 t = (kitSat3(u) * (dim - 1.0) + 0.5) / dim; t.x *= 0.25;
       vec4 r = textureLod(kitVol, t, 0.0), g = textureLod(kitVol, t + vec3(0.25, 0.0, 0.0), 0.0), b = textureLod(kitVol, t + vec3(0.5, 0.0, 0.0), 0.0), v = textureLod(kitVol, t + vec3(0.75, 0.0, 0.0), 0.0);
@@ -123,10 +127,38 @@ void kit_loadField(vec3 P){
     kit_inVol = 1.0;
   }
 }
-vec3 kit_field(vec3 n){ return kitSH(kit_vc0, kit_vcx, kit_vcy, kit_vcz, n); }
+// Geomerics' reconstruction keeps strongly directional L1 light from clipping to black on the far side.
+vec3 kit_field(vec3 n){
+  vec3 lin = kitSH(kit_vc0, kit_vcx, kit_vcy, kit_vcz, n);
+  #if KIT_Q > 0
+  float r0 = kitLum(kit_vc0); vec3 r1 = 0.5 * vec3(kitLum(kit_vcx), kitLum(kit_vcy), kitLum(kit_vcz)); float l1 = length(r1);
+  if (r0 > 1e-5 && l1 > r0 * 0.05) {
+    float t = min(l1 / r0, 0.95), q = 0.5 + 0.5 * dot(r1 / l1, n), p = 1.0 + 2.0 * t, a = (1.0 - t) / (1.0 + t);
+    float g = r0 * (a + (1.0 - a) * (p + 1.0) * pow(max(q, 1e-4), p)), ll = kitLum(lin);
+    vec3 hue = mix(kit_vc0 / r0, lin / max(ll, 1e-5), kitSat(ll / (r0 * 0.5)));
+    return mix(lin, hue * g, kit_inVol);
+  }
+  #endif
+  return lin;
+}
 vec3 kit_fieldDir(){ return vec3(kitLum(kit_vcx), kitLum(kit_vcy), kitLum(kit_vcz)) / max(2.0 * kitLum(kit_vc0), 1e-4); }
 vec3 kitIrradiance(vec3 P, vec3 N){ kit_loadField(P); return kit_field(N); }
 float kitSkyVis(vec3 P){ kit_loadField(P); return kit_skyVis; }
+
+float kitGlow(){ return KG_CONTACT.z; }
+// Share of a surface left visible by the camera cutaway (1 = untouched). Mirrors cutawayAt() in core/view.js.
+float kitCutaway(vec3 P){
+  if (KG_CUT1.x <= 0.0) return 1.0;
+  vec3 a = KG_CUT0.xyz - KG_CUT2.xyz, q = P - KG_CUT2.xyz; float len = max(length(a), 1e-4); a /= len;
+  float t = dot(q, a), cut = 0.0;
+  if (t > 0.0 && t < len) {
+    float R = KG_CUT0.w * max(t / len, 0.15), r = length(q - a * t);
+    cut = (1.0 - smoothstep(R * (1.0 - KG_CUT1.y), R, r)) * (1.0 - smoothstep(len - KG_CUT1.z * 2.0, len - KG_CUT1.z * 0.5, t));
+    cut *= smoothstep(KG_CUT1.w, KG_CUT1.w + 0.3, P.y);
+  }
+  if (KG_CUT2.w > 0.0) cut = max(cut, 1.0 - smoothstep(KG_CUT2.w * 0.5, KG_CUT2.w, length(q)));
+  return 1.0 - cut * KG_CUT1.x;
+}
 
 // ---- local lights
 int kit_cell = -1; int kit_nLocal = 0; int kit_nKeys = 0;
@@ -268,6 +300,12 @@ float kitSunShadow(vec3 P, vec3 N){ return 1.0; }
 
 const FRAG = /* glsl */`
 float kitNoise(){ return kitIGN(gl_FragCoord.xy + KG_TIME.y * 5.588238); }
+// Discards fragments the cutaway removes. Built-in and lit() materials call it themselves.
+void kitApplyCutaway(vec3 P){
+  if ((kit_flags & 4) == 0 || KG_CUT1.x <= 0.0) return;
+  float v = kitCutaway(P);
+  if (v < 1.0 && v <= kitIGN(gl_FragCoord.xy * 1.0 + 31.0 + KG_TIME.y * 5.588238)) discard;
+}
 vec2 kitScreenUv(){ return gl_FragCoord.xy * KG_SCREEN.xy; }
 float kitViewDepth(vec3 P){ return -(viewMatrix * vec4(P, 1.0)).z; }
 ${SHADOWS}
@@ -367,7 +405,11 @@ bool kitGetLight(int i, vec3 P, vec3 N, out KitLight l){
   #endif
   if (kit_shadowTile >= 0 && kit_recv) l.shadow = kit_localShadow(kit_shadowTile, P, kit_Ng, l.dist);
   #ifdef KIT_SCREEN
-  else if (kit_recv && float(li) == KG_CONTACT.x) l.shadow = kit_scr.b;
+  else if (kit_recv) {
+    // Lights without a shadow map still darken in creases, less so close to the source.
+    l.shadow = mix(1.0, kit_scr.r, KG_CONTACT.y * smoothstep(0.3, 1.5, l.dist));
+    if (float(li) == KG_CONTACT.x) l.shadow = min(l.shadow, kit_scr.b);
+  }
   #endif
   l.color = l.unshadowed * l.shadow;
   return l.shadow > 0.001;
@@ -446,13 +488,23 @@ vec4 kitPlanarReflection(vec3 P, vec3 N, float rough){
   vec2 uv = c.xy / c.w;
   vec3 dn = mat3(viewMatrix) * (N - KG_REFL0.xyz * dot(N, KG_REFL0.xyz));
   uv += dn.xy * vec2(0.6, 1.0) * 0.12 * KG_REFL1.z / (1.0 + c.w * 0.08);
-  float lod = rough * KG_REFL1.w * 1.4;
+  // Blur width follows the GGX lobe: about 2*alpha radians across, in texels of the reflection.
+  float spread = rough * rough * 1.6 * exp2(KG_REFL1.w) * 0.8 * KG_REFL2.y;
+  float lod = clamp(log2(max(spread, 1.0)) - 0.5, 0.0, KG_REFL1.w - 2.0);
   vec3 col = textureLod(kitReflTex, uv, lod).rgb;
-  #if KIT_Q >= 3
-  if (lod > 0.7) { float st = lod * 0.008; col = col * 0.4 + 0.3 * (textureLod(kitReflTex, uv + vec2(0.0, st), lod).rgb + textureLod(kitReflTex, uv - vec2(0.0, st), lod).rgb); }
+  #if KIT_Q >= 2
+  if (KG_REFL2.x > 1.01) { // long vertical smear of wet asphalt
+    float st = max(exp2(lod), 3.0) / exp2(KG_REFL1.w) * KG_REFL2.x * (0.6 + rough * 2.0), j = kitNoise() - 0.5; vec3 acc = col;
+    for (int i = 1; i <= 4; i++) { float o = (float(i) + j) * st * 0.5; acc += min(textureLod(kitReflTex, uv + vec2(0.0, o), lod).rgb, vec3(32.0)) + min(textureLod(kitReflTex, uv - vec2(0.0, o), lod).rgb, vec3(32.0)); }
+    col = acc / 9.0;
+  } else if (lod > 0.5) { // stretched along the view, as rough floors smear reflections
+    float st = exp2(lod) / exp2(KG_REFL1.w) * 0.9; vec2 o = vec2(st * 0.6, st * 1.6);
+    col = col * 0.28 + 0.18 * (textureLod(kitReflTex, uv + vec2(o.x, o.y), lod).rgb + textureLod(kitReflTex, uv + vec2(-o.x, o.y * 0.5), lod).rgb
+      + textureLod(kitReflTex, uv + vec2(o.x * 0.5, -o.y), lod).rgb + textureLod(kitReflTex, uv + vec2(-o.x, -o.y * 0.6), lod).rgb);
+  }
   #endif
   vec2 e = smoothstep(vec2(0.0), vec2(0.03), uv) * smoothstep(vec2(0.0), vec2(0.03), 1.0 - uv);
-  return vec4(min(col, vec3(64.0)), KG_REFL1.x * e.x * e.y * (1.0 - smoothstep(0.5, 0.85, rough)));
+  return vec4(min(col, vec3(32.0)), KG_REFL1.x * e.x * e.y * (1.0 - smoothstep(0.45, 0.8, rough)));
   #else
   return vec4(0.0);
   #endif
@@ -562,7 +614,7 @@ float kit_bakeAO = 0.5;
 KitIndirect kitGatherIndirect(KitSurface s){
   KitIndirect i;
   float NoV = max(dot(s.N, s.V), 1e-3);
-  i.ao = s.ao * kit_scr.r;
+  i.ao = min(s.ao, kit_scr.r) * mix(1.0, max(s.ao, kit_scr.r), 0.5);
   if (s.baked > 0.5) {
     float lam = (dot(s.N, s.bakeD) * 0.5 + 0.5) / max(dot(s.Ng, s.bakeD) * 0.5 + 0.5, 0.25);
     i.E = s.bakeE * clamp(lam, 0.4, 1.8); i.dir = s.bakeD;
@@ -650,7 +702,7 @@ vec3 kit_limit(vec3 c, float inv){ float x = kitLum(c) * inv; if (x <= 0.5) retu
 // Prepares per-fragment state. Call once before evaluating lights yourself.
 void kitBeginSurface(KitSurface s){
   kit_Ng = s.Ng; kit_bakedHere = s.baked; kit_bakeE = s.bakeE;
-  kit_loadField(s.P + s.Ng * KG_VOL2.w);
+  kit_loadField(s.P + (s.Ng * 0.8 + s.V * 0.3) * KG_VOL2.w);
   #ifdef KIT_SCREEN
   kit_loadScreen(s.P);
   #endif
@@ -687,12 +739,13 @@ void kitShadeSplit(KitSurface s, out vec3 diffuse, out vec3 specular){
   kit_dbgE = ind.E;
   vec3 id = vec3(0.0), is = vec3(0.0);
   kit_hookIndirect(s, ind, id, is);
-  #if KIT_Q > 0
+  #if KIT_Q > 0 && !defined(KIT_NOASSIST)
   if (kit_char) {
     vec3 dc = s.albedo * (1.0 - s.metal);
     float lvl = clamp(kitLum(ind.E), KG_CHAR.w, KG_CHAR.w * 6.0);
     float kd = kitSat(dot(s.N, KG_CHARKEY.xyz) * 0.6 + 0.4);
-    id += dc * (lvl * KG_CHAR.y * kd * kd * KIT_INV_PI) * mix(vec3(1.0), ind.E / max(kitLum(ind.E), 1e-4), 0.5);
+    float close = 1.0 + KG_CHARKEY.w * (1.0 - smoothstep(1.5, 6.0, length(cameraPosition - s.P)));
+    id += dc * (lvl * KG_CHAR.y * close * kd * kd * KIT_INV_PI) * mix(vec3(1.0), ind.E / max(kitLum(ind.E), 1e-4), 0.5);
     vec3 rn = kitNorm(mix(s.Ng, s.N, 0.4));
     float fr = pow(1.0 - kitSat(dot(rn, s.V)), 4.0);
     vec3 rc = kit_field(kitNorm(rn - s.V)) * KG_CHAR.x;

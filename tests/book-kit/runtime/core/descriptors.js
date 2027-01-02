@@ -5,16 +5,23 @@ import { clamp } from './util.js';
 
 // ------------------------------------------------------------------ values
 const _c = new THREE.Color();
-const srgbToLin = c => (c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4));
 
-// Blackbody colour in linear RGB, brightest channel 1.
-export function kelvin(k) {
-  const t = clamp(k, 1000, 20000) / 100;
-  const r = t <= 66 ? 255 : 329.698727446 * Math.pow(t - 60, -0.1332047592);
-  const g = t <= 66 ? 99.4708025861 * Math.log(t) - 161.1195681661 : 288.1221695283 * Math.pow(t - 60, -0.0755148492);
-  const b = t >= 66 ? 255 : t <= 19 ? 0 : 138.5177312231 * Math.log(t - 10) - 305.0447927307;
-  const c = [r, g, b].map(v => srgbToLin(clamp(v, 0, 255) / 255)), m = Math.max(...c, 1e-4);
-  return c.map(v => v / m);
+// Blackbody colour in linear RGB (Planckian locus, Kim et al.), brightest channel 1, 6500 K near white.
+export function blackbody(k) {
+  const T = clamp(k, 1667, 25000), t = 1e3 / T;
+  const x = T <= 4000 ? -0.2661239 * t ** 3 - 0.2343589 * t ** 2 + 0.8776956 * t + 0.17991 : -3.0258469 * t ** 3 + 2.1070379 * t ** 2 + 0.2226347 * t + 0.24039;
+  const y = T <= 2222 ? -1.1063814 * x ** 3 - 1.3481102 * x ** 2 + 2.18555832 * x - 0.20219683 : T <= 4000 ? -0.9549476 * x ** 3 - 1.37418593 * x ** 2 + 2.09137015 * x - 0.16748867 : 3.081758 * x ** 3 - 5.8733867 * x ** 2 + 3.75112997 * x - 0.37001483;
+  const X = x / y, Z = (1 - x - y) / y;
+  // divided by the locus at 6500 K so that daylight is neutral
+  const c = [(3.2406 * X - 1.5372 - 0.4986 * Z) / 1.0425, (-0.9689 * X + 1.8758 + 0.0415 * Z) / 0.9839, (0.0557 * X - 0.204 + 1.057 * Z) / 1.0352].map(v => Math.max(v, 0));
+  const m = Math.max(...c); return c.map(v => v / m);
+}
+// Light colour for a colour temperature as an adapted eye sees it: warm sources keep their hue
+// but lose part of the cast a raw blackbody has. `adapt` 0 gives the physical colour.
+export function kelvin(k, adapt = 0.35) {
+  if (adapt <= 0) return blackbody(k);
+  const w = 1e6 / 6500, m = 1e6 / clamp(k, 1000, 25000); // shift along the locus, in mireds
+  return blackbody(1e6 / (w + (m - w) * (1 - adapt))).map(v => Math.max(v, 0.03));
 }
 
 // Arrays and Color objects are linear. Numbers and strings are sRGB, as in three.js.
@@ -69,10 +76,10 @@ export function mix(a, b, t) {
 // ------------------------------------------------------------------ environment
 // Sky colours are radiance. `sun` is the matching direct light.
 export const SKIES = {
-  clear:    { zenith: [0.16, 0.32, 0.78], horizon: [0.62, 0.74, 0.9], ground: [0.2, 0.18, 0.15], clouds: 0.3, glow: 1 },
+  clear:    { zenith: [0.2, 0.34, 0.7], horizon: [0.66, 0.74, 0.84], ground: [0.24, 0.2, 0.15], clouds: 0.3, glow: 1 },
   hazy:     { zenith: [0.36, 0.48, 0.72], horizon: [0.85, 0.86, 0.88], ground: [0.24, 0.22, 0.2], clouds: 0.15, glow: 1.4 },
   overcast: { zenith: [0.78, 0.82, 0.88], horizon: [0.6, 0.62, 0.65], ground: [0.16, 0.16, 0.15], clouds: 1, glow: 0.2 },
-  golden:   { zenith: [0.14, 0.24, 0.5], horizon: [0.95, 0.62, 0.38], ground: [0.14, 0.1, 0.08], clouds: 0.35, glow: 1.6 },
+  golden:   { zenith: [0.2, 0.3, 0.52], horizon: [1.05, 0.78, 0.56], ground: [0.24, 0.19, 0.14], clouds: 0.35, glow: 1.6 },
   dusk:     { zenith: [0.05, 0.08, 0.2], horizon: [0.5, 0.28, 0.22], ground: [0.04, 0.035, 0.04], clouds: 0.3, glow: 1.2, stars: 0.2 },
   night:    { zenith: [0.012, 0.018, 0.04], horizon: [0.035, 0.045, 0.075], ground: [0.01, 0.01, 0.012], clouds: 0.15, glow: 0.4, stars: 1 },
   studio:   { zenith: [0.5, 0.5, 0.52], horizon: [0.32, 0.32, 0.33], ground: [0.12, 0.12, 0.12], clouds: 0, glow: 0, studio: true },
@@ -94,16 +101,17 @@ export const ENV_DEFAULT = {
   reflections: { intensity: 1, auto: true, normalize: 1 },
   gi: { mode: 'off', intensity: 1, bounce: 1, bounds: null, probes: 0 },
   fog: { color: null, density: 0, height: 0, falloff: 0, start: 0, max: 0.95, sun: 1, aerial: 1 },
-  volumetric: { density: 0, anisotropy: 0.6, sun: 1, lights: 1, ambient: 1, color: [1, 1, 1], noise: 0.3, distance: 60, height: 0, falloff: 0 },
+  volumetric: { density: 0, anisotropy: 0.6, sun: 1, lights: 1, ambient: 0.25, color: [1, 1, 1], noise: 0.3, distance: 60, height: 0, falloff: 0 },
   wind: [1, 0, 0.3], wet: 0, snow: 0, rain: 0, dust: 0, exposure: 0, look: null,
+  glow: 1,                  // gain on emission of every lit material
   lights: [], probes: [], volumes: [], reflectors: [],
 };
 
 export const ENVIRONMENTS = {
   // Matches the values core/engine.js starts with, so demos written against the skeleton look the same.
   default: { ambient: { sky: [1.2, 1.4, 1.8], ground: [0.4, 0.35, 0.3] }, background: null },
-  day: { sun: { dir: [0.45, 0.7, 0.4], temp: 5800, intensity: 4 }, sky: 'clear', fog: { density: 0.0015, falloff: 0.02 }, gi: 'auto' },
-  golden: { sun: { dir: [-0.8, 0.2, -0.35], temp: 3400, intensity: 4 }, sky: 'golden', fog: { density: 0.003, falloff: 0.04 }, volumetric: { density: 0.006 }, gi: 'auto', look: 'golden' },
+  day: { sun: { dir: [0.45, 0.7, 0.4], temp: 5000, intensity: 5 }, sky: 'clear', fog: { density: 0.0015, falloff: 0.02 }, gi: 'auto' },
+  golden: { sun: { dir: [-0.8, 0.2, -0.35], temp: 3600, intensity: 5 }, sky: 'golden', fog: { density: 0.002, falloff: 0.04, start: 10 }, volumetric: { density: 0.004 }, gi: 'auto', look: 'golden' },
   dusk: { sun: { dir: [-0.9, 0.08, -0.3], temp: 2400, intensity: 1.6 }, sky: 'dusk', fog: { density: 0.004, falloff: 0.04 }, gi: 'auto' },
   overcast: { sun: { dir: [0.3, 0.9, 0.2], color: [0.95, 0.97, 1], intensity: 0.8, softness: 4 }, sky: 'overcast', fog: { density: 0.004, falloff: 0.02 }, gi: 'auto', look: 'overcast' },
   night: { sun: { dir: [-0.4, 0.6, 0.3], color: [0.6, 0.72, 1], intensity: 0.25 }, sky: 'night', fog: { density: 0.004, falloff: 0.03 }, gi: 'auto', look: 'night' },
@@ -218,6 +226,9 @@ export function resolveEnvironment(desc, base = null) {
   delete o.sky.reset;
   if (o.hdri) o.hdri = { rotation: 'auto', intensity: 1, background: !o.indoor, extractSun: true, normalize: true, ...o.hdri };
   o.sunGiven = !!(d.sun || (base && base.sunGiven) || (d.preset && ENVIRONMENTS[d.preset]?.sun));
+  // Which sun fields were authored; the rest may come from an HDRI.
+  const keys = d.sun ? Object.keys(d.sun).filter(k => d.sun[k] !== undefined) : [];
+  o.sunKeys = d.preset && ENVIRONMENTS[d.preset]?.sun ? ['dir', 'color', 'intensity'] : [...new Set([...(base?.sunKeys || []), ...keys])];
   if (o.indoor && !base && !d.sun?.range) o.sun = { ...o.sun, range: 40 };
   if (o.indoor && !base && d.volumetric && d.volumetric.distance === undefined) o.volumetric = { ...o.volumetric, distance: 30 };
   return o;
@@ -225,33 +236,36 @@ export function resolveEnvironment(desc, base = null) {
 
 // ------------------------------------------------------------------ looks
 export const LOOK_DEFAULT = {
-  exposure: { auto: true, bias: 0, key: 0.16, min: -2.5, max: 2.5, speedUp: 3, speedDown: 1.5, adapt: 0.8, subject: 0.6, fixed: 1 },
-  grade: { contrast: 1, saturation: 1, temperature: 0, tint: 0, lift: [0, 0, 0], gamma: [1, 1, 1], gain: [1, 1, 1], shadows: [1, 1, 1], highlights: [1, 1, 1],
+  exposure: { auto: true, bias: 0, key: 0.125, min: -2.5, max: 2.5, speedUp: 3, speedDown: 1.5, adapt: 0.75, subject: 0.6, fixed: 1, anchor: null,
+    dim: 1, local: 0.7, levels: 0.8, balance: 0.3 },
+  grade: { contrast: 1, toe: 0.8, shoulder: 0.25, saturation: 1, temperature: 0, tint: 0, lift: [0, 0, 0], gamma: [1, 1, 1], gain: [1, 1, 1], shadows: [1, 1, 1], highlights: [1, 1, 1],
     vibrance: 0, skinProtect: 0.5, bleach: 0, mono: null, monoAmount: 0, lut: null, strength: 1 },
   bloom: { strength: 0.05, threshold: 1, radius: 0.7 },
-  dof: { enabled: true, strength: 1 },
+  dof: { enabled: true, strength: 1, near: 1, far: 1 },
   motionBlur: 0, vignette: 0.12, grain: 0.012, sharpen: 0.35, aberration: 0,
   ao: 1, contact: 1, ssr: 1, ssgi: 0, bounce: 1,
-  character: { rim: 0.3, fill: 0.15, limit: 1 },
+  character: { rim: 0.3, fill: 0.15, limit: 1, closeUp: 0.5 },
 };
 
 export const LOOKS = {
   neutral: {},
-  reference: { exposure: { auto: false }, vignette: 0, grain: 0, bloom: { strength: 0.03 }, character: { rim: 0, fill: 0, limit: 0 } },
-  filmic: { grade: { contrast: 1.08, saturation: 0.96, shadows: [0.95, 1.0, 1.06], highlights: [1.04, 1.0, 0.95], bleach: 0.15 }, vignette: 0.18 },
-  warm: { exposure: { key: 0.14 }, grade: { contrast: 1.05, temperature: 0.25, saturation: 1.02, shadows: [1.03, 0.98, 0.95], highlights: [1.05, 1.0, 0.93] }, vignette: 0.18 },
-  cold: { grade: { contrast: 1.06, temperature: -0.3, saturation: 0.85, shadows: [0.92, 0.99, 1.1] } },
-  golden: { exposure: { key: 0.15 }, grade: { contrast: 1.06, temperature: 0.15, vibrance: 0.15, shadows: [0.97, 0.97, 1.06], highlights: [1.06, 1.0, 0.92] }, bloom: { strength: 0.07 } },
-  overcast: { exposure: { key: 0.17 }, grade: { contrast: 1.04, saturation: 0.82, temperature: -0.1, shadows: [0.97, 1.0, 1.03] } },
-  night: { exposure: { key: 0.07, min: -2, max: 3 }, grade: { contrast: 1.05, saturation: 0.85, temperature: -0.2, shadows: [0.9, 0.98, 1.14] }, bloom: { strength: 0.08 }, vignette: 0.2 },
-  moonlit: { exposure: { key: 0.06, min: -2, max: 3.5 }, grade: { saturation: 0.6, temperature: -0.45, shadows: [0.88, 0.97, 1.18], skinProtect: 0.2 } },
-  neon: { exposure: { key: 0.08, min: -2, max: 3 }, grade: { contrast: 1.1, saturation: 1.12, shadows: [0.92, 0.98, 1.14], highlights: [1.05, 0.97, 1.03] }, bloom: { strength: 0.1, threshold: 0.8 } },
+  reference: { exposure: { auto: false, local: 0, levels: 0, balance: 0 }, grade: { toe: 0, shoulder: 0 }, vignette: 0, grain: 0, bloom: { strength: 0.03 }, character: { rim: 0, fill: 0, limit: 0 } },
+  // Matched to photographers' renderings of measured scenes: brighter, open shadows, gentler contrast.
+  photo: { exposure: { key: 0.16, dim: 0.5, local: 1, levels: 0.3, balance: 0.5 }, grade: { contrast: 0.92, saturation: 0.95, toe: 1, skinProtect: 0.7 }, vignette: 0.08, grain: 0.008 },
+  filmic: { grade: { contrast: 1.06, saturation: 0.97, vibrance: 0.1, shadows: [0.98, 1.0, 1.03], highlights: [1.03, 1.0, 0.96], bleach: 0.1 }, vignette: 0.18 },
+  warm: { exposure: { key: 0.115, balance: 0.2 }, grade: { contrast: 1.05, temperature: 0.15, saturation: 0.98, shadows: [1.02, 0.99, 0.97], highlights: [1.04, 1.0, 0.94] }, vignette: 0.18 },
+  cold: { exposure: { balance: 0.15 }, grade: { contrast: 1.06, temperature: -0.3, saturation: 0.85, shadows: [0.92, 0.99, 1.1] } },
+  golden: { exposure: { balance: 0.1 }, grade: { contrast: 1.06, temperature: 0.12, vibrance: 0.15, shadows: [0.97, 0.97, 1.06], highlights: [1.06, 1.0, 0.92] }, bloom: { strength: 0.07 } },
+  overcast: { exposure: { key: 0.145, levels: 0.5 }, grade: { contrast: 1.04, saturation: 0.82, temperature: -0.1, shadows: [0.97, 1.0, 1.03] } },
+  night: { exposure: { key: 0.065, dim: 0.5, min: -2, max: 3, balance: 0.15 }, grade: { contrast: 1.05, saturation: 0.88, temperature: -0.2, shadows: [0.9, 0.98, 1.14] }, bloom: { strength: 0.08 }, vignette: 0.2 },
+  moonlit: { exposure: { key: 0.055, dim: 0.5, min: -2, max: 3.5, balance: 0 }, grade: { saturation: 0.6, temperature: -0.45, shadows: [0.88, 0.97, 1.18], skinProtect: 0.2 } },
+  neon: { exposure: { key: 0.075, dim: 0.5, min: -2, max: 3, balance: 0 }, grade: { contrast: 1.1, saturation: 1.12, shadows: [0.92, 0.98, 1.14], highlights: [1.05, 0.97, 1.03] }, bloom: { strength: 0.1, threshold: 0.8 } },
   bleach: { grade: { contrast: 1.18, saturation: 0.6, bleach: 0.4 }, grain: 0.025 },
-  horror: { exposure: { key: 0.08, min: -2, max: 2.5 }, grade: { contrast: 1.12, saturation: 0.7, tint: -0.1, shadows: [0.93, 1.03, 1.02] }, vignette: 0.3, grain: 0.03 },
-  vintage: { grade: { contrast: 0.94, saturation: 0.85, temperature: 0.2, lift: [0.02, 0.018, 0.012], shadows: [1.0, 1.02, 0.96], highlights: [1.05, 1.0, 0.9] }, grain: 0.035, vignette: 0.25 },
+  horror: { exposure: { key: 0.07, dim: 0.5, min: -2, max: 2.5, balance: 0.1 }, grade: { contrast: 1.12, toe: 0.3, saturation: 0.7, tint: -0.1, shadows: [0.93, 1.03, 1.02] }, vignette: 0.3, grain: 0.03 },
+  vintage: { exposure: { levels: 0.4 }, grade: { contrast: 0.94, saturation: 0.85, temperature: 0.2, lift: [0.02, 0.018, 0.012], shadows: [1.0, 1.02, 0.96], highlights: [1.05, 1.0, 0.9] }, grain: 0.035, vignette: 0.25 },
   vivid: { grade: { contrast: 1.08, saturation: 1.12, vibrance: 0.25 } },
-  desert: { exposure: { key: 0.18 }, grade: { contrast: 1.06, temperature: 0.2, saturation: 0.95, highlights: [1.04, 1.0, 0.94], bleach: 0.2 } },
-  arctic: { exposure: { key: 0.24 }, grade: { contrast: 1.03, temperature: -0.2, saturation: 0.9, shadows: [0.93, 0.99, 1.1] } },
+  desert: { exposure: { key: 0.155, balance: 0.15 }, grade: { contrast: 1.06, temperature: 0.2, saturation: 0.95, highlights: [1.04, 1.0, 0.94], bleach: 0.2 } },
+  arctic: { exposure: { key: 0.18, levels: 0.4 }, grade: { contrast: 1.03, temperature: -0.2, saturation: 0.9, shadows: [0.93, 0.99, 1.1] } },
 };
 
 const tri = v => (typeof v === 'number' ? [v, v, v] : rgb(v));
@@ -331,7 +345,7 @@ export function resolveReflector(d = {}) {
   if (d.isObject3D) d = { mesh: d };
   const n = norm(vec(d.normal, [0, 1, 0]));
   return { mesh: d.mesh || null, pos: d.pos ? vec(d.pos) : [0, d.y ?? 0, 0], normal: n, size: d.size || null, strength: d.strength ?? 1,
-    distortion: d.distortion ?? 1, tolerance: d.tolerance ?? 0.15, priority: d.priority ?? 0, fixed: !!(d.pos || d.y !== undefined) };
+    distortion: d.distortion ?? 1, stretch: d.stretch ?? 1, blur: d.blur ?? 1, tolerance: d.tolerance ?? 0.15, priority: d.priority ?? 0, fixed: !!(d.pos || d.y !== undefined) };
 }
 
 export function resolveVolume(d = {}) {

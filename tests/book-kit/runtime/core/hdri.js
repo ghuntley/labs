@@ -79,25 +79,59 @@ export function panoStats(p) {
   return { mean: sum / wsum, peak, at, up: up.map(v => v / nu), horizon: hor.map(v => v / Math.max(nh, 1)) };
 }
 
-// Removes a compact, very bright source and returns it as a directional light. Mutates a copy.
-export function extractSun(p, { ratio = 12, coneDeg = 6 } = {}) {
-  const st = panoStats(p);
-  if (st.peak < st.mean * ratio * 2) return { pano: p, sun: null };
+// Mean luminance with the brightest texels held down, so that a sun does not inflate it.
+function robustMean(p) {
+  const st = panoStats(p); let m = st.mean;
+  for (let it = 0; it < 3; it++) {
+    let sum = 0, ws = 0; const cap = m * 8, step = Math.max(1, p.width >> 8);
+    for (let j = 0; j < p.height; j += step) { const w = Math.sin(((j + 0.5) / p.height) * Math.PI); for (let i = 0; i < p.width; i += step) { const o = (j * p.width + i) * 3; sum += Math.min(luminance(p.rgb[o], p.rgb[o + 1], p.rgb[o + 2]), cap) * w; ws += w; } }
+    m = sum / ws;
+  }
+  return { ...st, robust: m };
+}
+
+// Removes a compact, very bright source and returns it as a directional light. Works on a copy.
+// Energy above `ratio` x the sky mean inside the cone moves to the sun; the glow around it is rolled off.
+export function extractSun(p, { ratio = 10, coneDeg = 8, glowDeg = 24, minShare = 0.15 } = {}) {
+  const st = robustMean(p);
+  if (st.peak < st.robust * ratio * 3) return { pano: p, sun: null };
   const W = p.width, H = p.height, c0 = dirOf(((st.at % W) + 0.5) / W, (Math.floor(st.at / W) + 0.5) / H);
-  const out = { width: W, height: H, rgb: Float32Array.from(p.rgb) }, cap = st.mean * ratio, cosC = Math.cos((coneDeg * Math.PI) / 180);
+  const out = { width: W, height: H, rgb: Float32Array.from(p.rgb) }, cap = st.robust * ratio, cosC = Math.cos((coneDeg * Math.PI) / 180), cosG = Math.cos((glowDeg * Math.PI) / 180);
   const E = [0, 0, 0], D = [0, 0, 0], d = [0, 0, 0];
-  for (let j = 0; j < H; j++) {
+  const rows = Math.ceil((glowDeg / 180) * H) + 1, j0 = Math.floor(st.at / W);
+  for (let j = Math.max(0, j0 - rows); j < Math.min(H, j0 + rows + 1); j++) {
     const sa = ((2 * Math.PI) / W) * (Math.PI / H) * Math.sin(((j + 0.5) / H) * Math.PI);
     for (let i = 0; i < W; i++) {
-      const o = (j * W + i) * 3, l = luminance(p.rgb[o], p.rgb[o + 1], p.rgb[o + 2]); if (l <= cap) continue;
-      dirOf((i + 0.5) / W, (j + 0.5) / H, d); if (d[0] * c0[0] + d[1] * c0[1] + d[2] * c0[2] < cosC) continue;
-      const k = cap / l;
-      for (let c = 0; c < 3; c++) { const ex = p.rgb[o + c] * (1 - k); E[c] += ex * sa; out.rgb[o + c] = p.rgb[o + c] * k; D[c] += d[c] * l * sa; }
+      const o = (j * W + i) * 3, l = luminance(p.rgb[o], p.rgb[o + 1], p.rgb[o + 2]); if (l <= cap * 0.5) continue;
+      dirOf((i + 0.5) / W, (j + 0.5) / H, d); const cs = d[0] * c0[0] + d[1] * c0[1] + d[2] * c0[2]; if (cs < cosG) continue;
+      // soft knee toward the cap, relaxing outside the cone
+      const lim = cap * lerp(3, 1, smooth(cosG, cosC, cs)), knee = lim * 0.5; if (l <= knee) continue;
+      const ex = (l - knee) / knee, kept = knee + (knee * ex) / (1 + ex), k = kept / l;
+      for (let c = 0; c < 3; c++) { E[c] += p.rgb[o + c] * (1 - k) * sa; out.rgb[o + c] = p.rgb[o + c] * k; if (cs >= cosC) D[c] += d[c] * l * sa; }
     }
   }
   const m = Math.max(...E), len = Math.hypot(...D);
-  if (m <= 1e-4 || len <= 0) return { pano: p, sun: null };
+  // A clipped or feeble source is not worth a shadow-casting light.
+  if (m <= 1e-4 || len <= 0 || luminance(...E) < st.robust * Math.PI * minShare) return { pano: p, sun: null };
   return { pano: out, sun: { dir: D.map(v => v / len), color: E.map(v => v / m), intensity: m } };
+}
+
+// Rolls off isolated highlights left in a panorama used for lighting.
+export function tameHighlights(p, ratio = 12) {
+  const st = robustMean(p), cap = st.robust * ratio; if (st.peak <= cap) return p;
+  const o = { width: p.width, height: p.height, rgb: Float32Array.from(p.rgb) };
+  for (let q = 0; q < o.rgb.length; q += 3) { const l = luminance(o.rgb[q], o.rgb[q + 1], o.rgb[q + 2]); if (l > cap) { const k = (cap + Math.sqrt((l - cap) * cap) * 0.5) / l; o.rgb[q] *= k; o.rgb[q + 1] *= k; o.rgb[q + 2] *= k; } }
+  return o;
+}
+
+// Replaces what lies below the horizon with lit ground. `rad` is the ground radiance.
+export function withGround(p, rad, amount = 1) {
+  const o = { width: p.width, height: p.height, rgb: Float32Array.from(p.rgb) };
+  for (let j = p.height >> 1; j < p.height; j++) {
+    const y = -Math.cos(((j + 0.5) / p.height) * Math.PI), t = smooth(0, 0.12, y) * amount;
+    for (let i = 0; i < p.width; i++) for (let c = 0; c < 3; c++) { const q = (j * p.width + i) * 3 + c; o.rgb[q] += (rad[c] - o.rgb[q]) * t; }
+  }
+  return o;
 }
 
 // ------------------------------------------------------------------ codecs
@@ -163,10 +197,10 @@ export function skyFunction(sky, sun) {
     const toward = ((x * sd[0] + z * sd[2]) / (sl * (Math.hypot(x, z) || 1))) * 0.5 + 0.5;
     const h = Math.max(y, 0), t = 1 - Math.pow(1 - h, 4);
     // at low sun the warm horizon gathers around the sun's azimuth
-    const warm = lerp(1, 0.35 + 0.9 * toward * toward, low * 0.8);
+    const warm = lerp(1, 0.6 + 0.7 * toward * toward, low * 0.8);
     const g = glow * (0.05 * Math.pow(Math.max(mu, 0), 6) + 0.25 * Math.pow(Math.max(mu, 0), 48)) * (1 + low);
     for (let c = 0; c < 3; c++) {
-      const hz = lerp(lerp(Hz[c], (Hz[0] + Hz[1] + Hz[2]) / 3 * (0.8 + c * 0.25), low * (1 - toward) * 0.6), Hz[c], toward) * warm;
+      const hz = lerp(lerp(Hz[c], (Hz[0] + Hz[1] + Hz[2]) / 3 * (0.9 + c * 0.12), low * (1 - toward) * 0.6), Hz[c], toward) * warm;
       o[c] = lerp(hz, Z[c], t) + sc[c] * g * 0.25;
     }
     if (cover > 0 && y > 0.01) {
