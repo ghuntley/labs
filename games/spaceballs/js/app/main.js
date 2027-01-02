@@ -10,10 +10,11 @@ import { ACTS, CHAPTERS, chapter } from '../core/chapters.js';
 import { loadChapter, content } from '../core/content.js';
 import { DIFF, ON } from '../core/tuning.js';
 import * as save from '../core/save.js';
-import { devChapter, backdrop } from './dev.js';
+import { devChapter, backdrop, bench } from './dev.js';
 
 const Q = new URLSearchParams(location.search);
-const AUTO = Q.has('auto'), DEV = ['play', 'set', 'cast', 'model', 'fx'].some(k => Q.has(k));
+// ?demo=1 plays quickly on autopilot for automated checks, saving and joining the audience as usual.
+const DEMO = Q.has('demo'), AUTO = Q.has('auto') || DEMO, QUICK = Q.has('quick') || DEMO, DEV = ['play', 'set', 'cast', 'model', 'fx'].some(k => Q.has(k));
 const store = { get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* private */ } } };
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const prefs = { quality: 'auto', diff: 1, voice: 1, music: 0.7, sfx: 0.8, muted: false, subs: true, subSize: 1, shake: calm ? 0 : 1, flash: calm ? 0.3 : 1, motion: calm ? 0 : 1, focus: true, timing: true, assist: false, hold: false, autoTalk: true, laugh: true, sens: 1, invert: false, invertFly: false, rumble: true, live: true, ...(store.get('spaceballs.prefs') || {}) };
@@ -119,15 +120,15 @@ async function launch(id, scene = 0, score = 0, extra = {}) {
   show('loading'); mix.music('none');
   try {
     const found = save.bit(progress.data.merch, C.i) && !DEV ? ['*'] : [];
-    const [s] = await Promise.all([open(V, id, { diff: prefs.diff, auto: AUTO, quick: Q.has('quick'), speed: +Q.get('speed') || 1, assist: prefs.assist, timing: prefs.timing, autoTalk: prefs.autoTalk, holdToMash: prefs.hold, score, found, voiceClock: (l, dt) => mix.clock(l, dt), ...extra }), AUTO && Q.has('quick') ? null : mix.load(id)]);
+    const [s] = await Promise.all([open(V, id, { diff: prefs.diff, auto: AUTO, quick: QUICK, speed: +Q.get('speed') || (DEMO ? 8 : 1), assist: prefs.assist, timing: prefs.timing, autoTalk: prefs.autoTalk, holdToMash: prefs.hold, score, found, voiceClock: (l, dt) => mix.clock(l, dt), ...extra }), AUTO && QUICK ? null : mix.load(id)]);
     if (my !== run) { s.close(); return; }
-    S = s; S.id = id; S.saving = !AUTO && !DEV && !!C.act;
+    S = s; S.id = id; S.saving = (!AUTO || DEMO) && !DEV && !!C.act;
     S.onEvent = e => onEvent(e, s);
     if (S.saving) progress.start('boxoffice-v1');
     await s.start(scene);
     if (my !== run) return;
     show('play'); last = performance.now();
-    if (prefs.live && !DEV && (!AUTO || Q.has('live'))) live?.join(s);
+    if (prefs.live && !DEV && (!AUTO || DEMO || Q.has('live'))) live?.join(s);
   } catch (e) { console.error(e); if (my === run) { $('lBlurb').textContent = 'The projector jammed. ' + (e.message || ''); setTimeout(toMenu, 4000); } }
 }
 function autosave() { if (!S?.saving || S.g.done) return; const g = S.g; progress.checkpoint(save.mark(progress.data, g.ch.i, g.sceneI, g.saved?.score ?? g.score, g.stats.merch > 0)); }
@@ -154,6 +155,7 @@ function onEvent(e, s) {
     case 'hush': case 'skipped': mix.hush(); break;
     case 'rate': if (e.r === 'perfect') { ctl.rumble(0.3, 60); if (g.cutscene) mix.sfx('perfect', { vol: 0.35 }); } break;
     case 'hurt': ctl.rumble(0.6, 120); break;
+    case 'error': document.body.dataset.errors = String(+(document.body.dataset.errors || 0) + 1); break;
     case 'fail': mix.hush(); ctl.rumble(0.8, 250); break;
     case 'play': mix.sound?.intensity?.(e.on ? 1 : 0.3); break;
     case 'merch': autosave(); break;
@@ -163,18 +165,22 @@ function onEvent(e, s) {
 function results(s) {
   const g = s.g, st = g.stats, C = g.ch, n = st.perfect + st.good + st.ok + st.miss, k = n ? (st.perfect + st.good * 0.7 + st.ok * 0.35) / n : 1;
   const stars = k > 0.8 && st.fails < 2 ? 3 : k > 0.5 ? 2 : 1;
-  if (s.saving) progress.finish(g.score > 0 ? Math.min(g.score, save.LIMITS.best) : null, save.finish(progress.data, C.i, g.score, st));
+  if (s.saving) progress.finish(g.score > 0 && !DEMO ? Math.min(g.score, save.LIMITS.best) : null, save.finish(progress.data, C.i, g.score, st));
   live?.cleared(); mix.stopLoops();
   $('rTitle').textContent = C.title || ''; $('rScore').textContent = fmt(g.score); $('rStars').textContent = '★'.repeat(stars) + '☆'.repeat(3 - stars);
   const dl = $('rStats'); dl.textContent = '';
   for (const [a, b] of [['Nailed it', st.perfect], ['Got a laugh', st.good], ['Polite coughs', st.ok], ['Bombed', st.miss], ['Retakes', st.fails], ['Merch found', st.merch]]) dl.append(el('dt', '', a), el('dd', '', String(b)));
   const next = CHAPTERS[C.i + 1]; $('rNext').hidden = !next || DEV; $('rNext').onclick = () => launch(next.id, 0); $('rAgain').onclick = () => launch(s.id, 0, 0, DEV ? { chapter: g.ch } : {});
+  document.body.dataset.wrapped = String(+(document.body.dataset.wrapped || 0) + 1); document.body.dataset.final = g.score;
   mix.music('triumph'); show('results');
 }
 function pause(on) {
   if (!S) return;
-  if (on && screen === 'play') { live?.leave(); $('pWhere').textContent = `${S.g.ch.title || ''} · ${S.g.scene?.title || ''}`; mix.pause(true); autosave(); show('paused'); }
-  else if (!on && screen === 'paused') { mix.pause(false); if (prefs.live && !DEV && (!AUTO || Q.has('live'))) live?.join(S); show('play'); last = performance.now(); }
+  if (on && screen === 'play') {
+    const J = $('pJoin'); J.textContent = '';
+    if (!DEV && S.saving) for (const o of (live?.others() || []).filter(o => o.ch !== S.g.ch.i && CHAPTERS[o.ch]).slice(0, 2)) { const b = el('button', '', `Join ${o.name} in ${CHAPTERS[o.ch].title}`); b.onclick = () => { autosave(); launch(CHAPTERS[o.ch].id, 0); }; J.append(b); }
+    live?.leave(); $('pWhere').textContent = `${S.g.ch.title || ''} · ${S.g.scene?.title || ''}`; mix.pause(true); autosave(); show('paused'); }
+  else if (!on && screen === 'paused') { mix.pause(false); if (prefs.live && !DEV && (!AUTO || DEMO || Q.has('live'))) live?.join(S); show('play'); last = performance.now(); }
 }
 
 function bind() {
@@ -217,19 +223,20 @@ function frame(now) {
       hud.update(s.g, V, dt);
       const b = document.body.dataset, g = s.g, st = g.failed ? 'fail' : g.loading ? 'load' : g.choice ? 'choice' : g.cue || g.qte ? 'cue' : g.cutscene ? 'cut' : g.activity ? 'act' : 'walk';
       if (b.state !== st) b.state = st; const sc = `${g.ch.id}/${g.scene?.id}`; if (b.scene !== sc) b.scene = sc; if (b.score !== String(g.score)) b.score = g.score;
+      const ch = String(g.ch.i ?? -1), si = String(g.sceneI); if (b.ch !== ch) b.ch = ch; if (b.si !== si) b.si = si;
     } else if (bg && !S) { bg.frame(dt, () => ({})); if (!bg.g.loading && screen !== 'loading') V.render(dt); mix.update(dt, null); }
     else if (S && screen === 'results') V.render(0);
-  } catch (e) { console.error(e); }
+  } catch (e) { console.error(e); document.body.dataset.errors = String(+(document.body.dataset.errors || 0) + 1); }
 }
 
 async function boot() {
   try { V = new View($('scene'), Q.get('q') || (prefs.quality === 'auto' ? undefined : prefs.quality), lib); }
-  catch (e) { console.error(e); $('bootMsg').textContent = 'This browser cannot show WebGL, so the projector stays dark.'; return; }
+  catch (e) { console.error(e); document.body.dataset.screen = 'error'; $('bootMsg').textContent = 'This browser cannot show WebGL, so the projector stays dark.'; return; }
   ctl = new Controls($('scene'), prefs); ctl.bindTouch($('touch')); hud = new Hud(ctl, prefs); mix = new Mixer(prefs);
   V.voice = l => mix.mouth(l);
   applyPrefs(); resize(); addEventListener('resize', resize); addEventListener('orientationchange', () => setTimeout(resize, 300));
   addEventListener('pointerdown', e => { if (e.pointerType === 'touch') ctl.setDevice('touch'); }, { capture: true, passive: true });
-  window.__SB__ = { get g() { return S?.g; }, get S() { return S; }, get screen() { return screen; }, get save() { return progress.data; }, get live() { return live; }, V, hud, ctl, mix, prefs, launch, content, pause, toMenu };
+  window.__SB__ = { get g() { return S?.g; }, get S() { return S; }, get screen() { return screen; }, get save() { return progress.data; }, get live() { return live; }, V, hud, ctl, mix, prefs, launch, content, pause, toMenu, bench: i => launch('bench', i, 0, bench()) };
   if (Q.has('trailer') || Q.has('capture')) { $('boot').hidden = true; document.body.dataset.screen = 'capture'; const m = await import('./capture.js'); await m.install({ V, hud, ctl, prefs, Q }); return; }
   bind();
   let mod = null;
@@ -237,7 +244,8 @@ async function boot() {
   mod?.lifecycle(() => { autosave(); if (!AUTO) pause(true); }, () => { last = performance.now(); });
   try { live = (await import('./live.js')).createLive({ hud, mix, V, prefs }); } catch (e) { console.error(e); }
   last = performance.now(); requestAnimationFrame(frame);
-  if (DEV) launch('dev', 0, 0, { chapter: devChapter(Q) });
+  if (Q.has('bench')) launch('bench', +Q.get('bench') || 0, 0, bench());
+  else if (DEV) launch('dev', 0, 0, { chapter: devChapter(Q) });
   else if (chapter(Q.get('ch'))) launch(Q.get('ch'), +Q.get('scene') || 0);
   else toMenu();
   progress.mount?.({ hosts: [$('labsHost')], boards: { 'boxoffice-v1': 'Best chapter box office' }, describe: save.describe, apply: refresh, formatScore: fmt, ready: c => live?.setClient(c) });

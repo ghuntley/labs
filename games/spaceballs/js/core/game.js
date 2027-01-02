@@ -252,6 +252,7 @@ export class Game {
     F.add = (id, c, m, opt = {}) => { const a = this.spawn(id, c, at(m), { ...opt, fixed: true, solid: false }); a.feed = F; F.actors[id] = a; return a; };
     // Frame one caller in the booth.
     F.close = (id, d = 1.6, fov = 36) => { const a = F.actors[id] || id, e = a.eye; F.cam = { pos: [e.x + Math.sin(a.yaw) * d, e.y, e.z + Math.cos(a.yaw) * d], at: [e.x, e.y - 0.12, e.z], fov }; return F; };
+    F.wide = (d = 3.2, fov = 40) => { const L = Object.values(F.actors).filter(a => a.visible), c = L.reduce((s, a) => ({ x: s.x + a.x / L.length, y: s.y + a.eye.y / L.length, z: s.z + a.z / L.length }), { x: 0, y: 0, z: 0 }); F.cam = { pos: [c.x, c.y, c.z + d], at: [c.x, c.y - 0.3, c.z], fov }; return F; };
     F.end = () => { this.emit('feed', { screen, on: false }); for (const a of Object.values(F.actors)) if (!a.gone) a.remove(); if (this.feeds.get(screen) === F) this.feeds.delete(screen); };
     this.feeds.set(screen, F); this.emit('feed', { screen, on: true });
     return F;
@@ -433,9 +434,12 @@ export class Game {
     this.cover_ = { side: o.side, kind: o.kind, off: o.nocam, turn: o.turn, away: o.away, fn: o.cover };
     this.talking++; this.covN = 0;
     let started = !o.from;
+    // `after: n` resumes right behind line n, cues included
+    const skipTo = o.after ? list.findIndex(l => l.id === `${group}.${o.after}`) : -1;
     try {
       for (let i = 0; i < list.length; i++) {
         const L = list[i];
+        if (i <= skipTo) continue;
         if (!started) { if (L.id === `${group}.${o.from}`) started = true; else continue; }
         if (L.wait) { await this.wait(L.wait); continue; }
         if (L.cue) { const f = o.cues?.[L.cue] || (typeof o[L.cue] === 'function' && !['each', 'away'].includes(L.cue) ? o[L.cue] : null) || this.cues?.[L.cue]; if (f) await f(...L.args, L); else this.defaultCue(L); if (gen !== this.gen) return NEVER; continue; }
@@ -562,7 +566,7 @@ export class Game {
       const r = await this.until(dt => {
         const I = this.input; q.t += dt;
         if (this.auto) { if (this.quick) return 'perfect'; if (kind === 'tap' ? q.t >= q.dur * 0.7 : kind === 'now' ? q.t > 0.4 : (q.v += dt / (kind === 'mash' ? 1.2 : q.dur)) >= 1) return 'perfect'; if (kind !== 'tap') return; }
-        if (kind === 'now') { if (I.take(b)) return 'good'; if (o.limit && q.t > o.limit) return 'miss'; return; }
+        if (kind === 'now') { if (I.take(b)) return 'good'; if (o.limit && q.t > o.limit) return o.pass ? 'pass' : 'miss'; return; }
         if (kind === 'tap') { // ring closes at 70% of dur
           const e = (q.t - q.dur * 0.7) / q.dur;
           if (I.take(b)) return Math.abs(e) <= q.win * 0.5 ? 'perfect' : Math.abs(e) <= q.win * 1.4 ? 'good' : 'miss';
@@ -579,6 +583,7 @@ export class Game {
       }, Infinity, { skip: o.soft === false ? false : true });
       this.qte = null;
       const res = r === true ? 'good' : r;
+      if (res === 'pass') return res;
       if (res === 'miss') { this.sfx('miss'); this.emit('rate', { r: 'miss' }); if (o.retry) { await o.onMiss?.(); continue; } if (o.fail) return this.fail(o.fail); this.stats.miss++; this.streak = 0; return res; }
       if (!o.quiet) { this.sfx(res === 'perfect' ? 'perfect' : 'good', { vol: 0.6 }); this.rate(res, 0.6); }
       return res;

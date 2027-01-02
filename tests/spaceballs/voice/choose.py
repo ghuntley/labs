@@ -15,14 +15,15 @@ shift = {v: float(t.split(':')[1]) for v, t in force.items() if ':' in t}; force
 takes = {}
 for f in sorted(glob.glob(f'{Q}/castout/*.json')):
     k = os.path.basename(f)[:-5]; o = json.load(open(f)); o['id'] = k
-    if k.split('.')[0] in RECAST and int(k.split('.')[1]) < 10: continue
+    v0, t0 = k.split('.')
+    if v0 in RECAST and int(t0) < 10 and force.get(v0) != t0: continue
     if o.get('f0') and o['acc'] > .9: takes.setdefault(k.split('.')[0], []).append(o)
 
 def fit(v, o):
     sex, age, f0, _, text = CAST[v]
     g = o['g'][1 if sex == 'm' else 0]
     st = abs(12 * math.log2(o['f0'] / f0))
-    return 2 * g - .35 * max(0, st - 1.5) - .04 * max(0, abs(o['age'] - age) - 6) + 1.2 * (o['mos'] - 4) + .04 * min(o['rng'], 12) - (.6 if o['text'] != text else 0)
+    return 2 * g - .35 * max(0, st - 1.5) - .04 * max(0, abs(o['age'] - age) - 6) + 1.2 * (o['mos'] - 4) + .04 * min(o['rng'], 12)
 
 chosen = {}
 for v in CAST:

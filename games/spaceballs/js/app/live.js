@@ -7,7 +7,7 @@ import { $ } from './hud.js';
 
 export function createLive({ hud, mix }) {
   const box = $("live"), btn = $("cheer");
-  let g = null, view = null, shown = '', t = 0;
+  let g = null, view = null, shown = '', t = 0, lastLaugh = -9;
   const ghosts = new Map();
   const name = p => p?.name || 'Someone';
   const say = m => hud.toast(m, 'live');
@@ -44,15 +44,16 @@ export function createLive({ hud, mix }) {
 
   return {
     link,
+    others: () => [...link.peers.values()].map(p => ({ name: name(p), ch: p.ch })),
     setClient: c => link.setClient(c),
     timeout() { if (!link.client) { link.unavailable = true; if (link.status === 'connecting') link.set('off'); } },
-    join(s) { g = s.g; view = s.V; clear(); link.attach(g, 0); },
+    join(s) { g = s.g; lastLaugh = -9; view = s.V; clear(); link.attach(g, 0); },
     leave() { link.leave(); clear(); g = null; box.hidden = btn.hidden = true; shown = ''; document.body.dataset.live = '0'; },
     cleared() { link.wrapped(); },
     cheer() { const r = link.cheer(); if (r) { mix.sfx('applause', { vol: 0.4 }); say(r === 'answer' ? 'You joined the applause' : 'You cheered the audience'); link.emit(EV.wave); } },
     event(e) {
       if (!link.live) return;
-      if (e.type === 'rate' && (e.r === 'perfect' || e.r === 'good')) { link.laugh(e.r === 'perfect' ? 2 : 1); if (e.r === 'perfect') link.emit(EV.perfect); }
+      if (e.type === 'rate' && (e.r === 'perfect' || e.r === 'good')) { if (g?.activity && g.time - lastLaugh < 3) return; lastLaugh = g?.time || 0; link.laugh(e.r === 'perfect' ? 2 : 1); if (e.r === 'perfect') link.emit(EV.perfect); }
       else if (e.type === 'fail') link.blooper();
       else if (e.type === 'merch') link.laugh(3);
     },
