@@ -5,7 +5,7 @@ import { loadSurfs, U } from '../gfx/mats.js';
 import { model, Fleet, loadModels, MODELS } from '../gfx/models.js';
 import { BOUNDS } from '../gfx/modelindex.js';
 import { makeWater } from '../gfx/water.js';
-import { decalMat, plateMat, aspect } from '../gfx/decals.js';
+import { decalMat, plateMat, aspect, loadDecals } from '../gfx/decals.js';
 import { MOODS } from '../gfx/sky.js';
 import { Layout } from '../layout.js';
 import { loadEnv, envFor } from '../gfx/hdri.js';
@@ -256,7 +256,7 @@ export class Stage {
     // in daylit rooms the walls keep the sun out, so that it falls through the windows
     this.sunlit = (this.mood === 'office' || this.inside && this.sunIn) && this.windows.length > 0 && this.rooms.length > 0 && (this.R.q.look || 0) >= 2;
     dress(this);
-    await Promise.all([loadSurfs(kits.flatMap(k => [...k.need])), loadModels([...this.props.map(p => p.name), ...this.need, ...more]), loadEnv(envFor(this.mood, this.over))]);
+    await Promise.all([loadSurfs(kits.flatMap(k => [...k.need])), loadModels([...this.props.map(p => p.name), ...this.need, ...more]), loadEnv(envFor(this.mood, this.over)), loadDecals()]);
     const R = this.R;
     R.setMood(this.mood, this.sunlit ? { ...this.over, sunK: this.M.sunK * (this.M.cloud > 0.6 ? 1.6 : 2.6), amb: this.M.amb * 1.3, env: this.M.env * 1.3 } : this.over);
     if (this.sunlit) for (const { r, t } of this.rooms) this.k.box('concrete', 0x777777, r.cx, r.y + r.h + 0.02, r.cz, r.w + t * 2, 0.3, r.d + t * 2, { skip: '', sharp: true });

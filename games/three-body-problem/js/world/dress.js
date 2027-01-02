@@ -6,6 +6,7 @@ import { floorMark, wallMark, ceilMark } from '../gfx/marks.js';
 import { Shafts } from '../gfx/shafts.js';
 import { rockGeo } from '../gfx/nature.js';
 import { dressOutside } from './scatter.js';
+import { cove, sweep } from './interiors_kit.js';
 import { rng, hash, clamp } from '../util.js';
 
 const PI = Math.PI;
@@ -38,6 +39,7 @@ class Space {
       if (p.rx || p.rz) ex = ez = Math.max(ex, ez, B[4] * s * 0.5);
       this.boxes.push({ lo: [x - ex, p.y + B[1] * s, z - ez], hi: [x + ex, p.y + B[4] * s, z + ez], flat: p.name === 'rug' });
     }
+    for (const b of S.taken || []) this.boxes.push(b);
     for (const q of Object.values(S.L.spots)) this.keep.push({ x: q.x, z: q.z, r: q.a === undefined ? 1.3 : 0.9 });
     for (const c of S.crowds || []) for (const p of c.people) this.keep.push({ x: p.x, z: p.z, r: 0.5 });
     for (const e of S.L.extras) this.keep.push({ x: e.x, z: e.z, r: e.clip === 'lie' ? 1.3 : 0.8 });
@@ -104,6 +106,8 @@ const STOCK = {
 // ---------------------------------------------------------------- interiors
 function dressRoom(S, R, sp, style, age, room) {
   const { r, wall, wc, floor, ceil, cc } = room, k = S.k, fine = !k.lo, W = sides(S, room);
+  // Rooms built by hand say what, if anything, is left to add: { trim, fit, stock, n, wear }.
+  const own = room.own, auto = !own; if (own?.wear !== undefined) age = own.wear;
   const masonry = ['concrete', 'block', 'precast', 'brick'].includes(wall), soft = ['carpet', 'hex'].includes(floor);
   const shade = (c, f) => new THREE.Color(c).multiplyScalar(f);
   const onWall = (w, t, y, wd, ht, d) => { const [lo, hi] = w.span(t - wd / 2, t + wd / 2, y, y + ht, 0.03, d); return w.solid(t - wd / 2, t + wd / 2, y, y + ht) && sp.free(lo, hi); };
@@ -113,10 +117,10 @@ function dressRoom(S, R, sp, style, age, room) {
   const runs = (w, y0, y1) => { const out = []; let t = 0; for (const g of w.gaps.filter(g => g.y0 < y1 && g.y1 > y0).sort((a, b) => a.t0 - b.t0)) { if (g.t0 - t > 0.2) out.push([t, g.t0 - 0.02]); t = Math.max(t, g.t1 + 0.02); } if (w.len - t > 0.2) out.push([t, w.len]); return out; };
   const strip = (w, y, h, d, mat, c) => { for (const [a, b] of runs(w, y, y + h)) put(w, (a + b) / 2, d / 2, () => k.box(mat, c, 0, y, 0, b - a, h, d, { skip: 'k' })); };
 
-  if (style !== 'bare' && style !== 'clean' && style !== 'hall') for (const w of W) {
-    // mouldings
-    if (ceil && (style === 'home' || style === 'study' || (style === 'ruin' && !masonry))) { const c = wall === 'panel' ? 0x2a1a10 : shade(cc, 1.05); strip(w, r.h - 0.07, 0.07, 0.09, 'satin', c); strip(w, r.h - 0.13, 0.06, 0.045, 'satin', c); if (fine) strip(w, r.h - 0.16, 0.03, 0.02, 'satin', c); }
-    if (room.trim !== null && fine && (style === 'home' || style === 'office')) strip(w, 0.1, 0.025, 0.035, 'satin', room.trim);
+  if (style !== 'bare' && style !== 'clean' && style !== 'hall' && (auto || own.trim)) for (const w of W) {
+    // mouldings, each swept as one smooth profile
+    if (ceil && (style === 'home' || style === 'study' || (style === 'ruin' && !masonry))) { const c = wall === 'panel' ? 0x2a1a10 : shade(cc, 1.05); for (const [a, b] of runs(w, r.h - 0.16, r.h)) put(w, (a + b) / 2, 0, () => cove(k, c, b - a, r.h)); }
+    if (room.trim !== null && fine && (style === 'home' || style === 'office')) for (const [a, b] of runs(w, 0.1, 0.13)) put(w, (a + b) / 2, 0, () => sweep(k, 'satin', room.trim, [[0.026, 0.09], [0.03, 0.1], [0.026, 0.115], [0, 0.13]], -(b - a) / 2, (b - a) / 2));
     if (masonry && room.trim === null && style === 'works') strip(w, 0, 0.18, 0.04, 'concrete', shade(wc, 0.7));
     // architraves around doorways
     for (const g of w.gaps) if (g.y0 === 0 && g.y1 < r.h - 0.15 && g.t1 - g.t0 < 3) {
@@ -127,7 +131,7 @@ function dressRoom(S, R, sp, style, age, room) {
   }
 
   // structure overhead
-  if (ceil && (style === 'works' || style === 'hall') && r.h >= 3) {
+  if (auto && ceil && (style === 'works' || style === 'hall') && r.h >= 3) {
     const alongZ = r.d >= r.w, L = alongZ ? r.d : r.w, span = alongZ ? r.w : r.d, step = style === 'hall' ? 8 : 3, dep = clamp(span * 0.03, 0.16, 0.6), bw = dep * 0.9;
     const ix = alongZ ? 0.9 : 0, iz = alongZ ? 0 : 0.9;
     for (let t = step / 2 + 0.4; t < L - 0.5; t += step) {
@@ -144,7 +148,7 @@ function dressRoom(S, R, sp, style, age, room) {
     }
   }
   // a run of conduit or ducting under the ceiling
-  if (ceil && fine && (style === 'works' || (style === 'clinic' && age > 0.5) || (style === 'ruin' && masonry)) && r.h >= 3) {
+  if (auto && ceil && fine && (style === 'works' || (style === 'clinic' && age > 0.5) || (style === 'ruin' && masonry)) && r.h >= 3) {
     const w = W.slice().sort((a, b) => b.len - a.len).find(w => w.len > 5 && sp.free(...w.span(0.5, w.len - 0.5, r.h - 0.75, r.h - 0.62, 0.05, 0.5)) && sp.free(...w.span(0.5, w.len - 0.5, r.h - 1.1, r.h - 0.4, 0.005, 0.1)));
     if (w) {
       const y = r.h - 0.68; put(w, w.len / 2, 0.25, () => {
@@ -159,7 +163,7 @@ function dressRoom(S, R, sp, style, age, room) {
   // fittings
   const fit = (n, tries, f) => { for (let i = 0, got = 0; i < tries && got < n; i++) { const w = R.pick(W); if (w && f(w, R.range(0.4, w.len - 0.4))) got++; } };
   const per = W.reduce((s, w) => s + w.len, 0);
-  if (['office', 'clinic', 'home', 'works', 'ruin', 'study'].includes(style) && W.length) {
+  if (['office', 'clinic', 'home', 'works', 'ruin', 'study'].includes(style) && W.length && (auto || own.fit)) {
     if (wall !== 'panel' && wall !== 'brick') fit(Math.round(per / 9), 30, (w, t) => { // sockets
       const y = room.dado ? 1.1 : 0.3; if (!onWall(w, t, y - 0.05, 0.3, 0.25, 0.15)) return false;
       put(w, t, 0.008, () => { k.box('satin', 0xd8d6cc, 0, y, 0, 0.14, 0.085, 0.016, { skip: 'k' }); for (const s of [-0.035, 0.035]) k.box('matte', 0x222222, s, y + 0.03, 0.009, 0.025, 0.025, 0.003, { skip: 'k' }); }); claim(w, t, y, 0.2, 0.1, 0.05); return true;
@@ -180,7 +184,7 @@ function dressRoom(S, R, sp, style, age, room) {
       put(w, t, 0.08, () => { for (let i = 0; i < wd / 0.07; i++) k.box('satin', 0xa8a498, -wd / 2 + i * 0.07, 0.18, 0, 0.05, 0.5, 0.08, { skip: '' }); k.rod('metal', 0x999999, [-wd / 2 - 0.05, 0.22, 0], [wd / 2, 0.22, 0], 0.015, 5); }); claim(w, t, 0.1, wd, 0.6, 0.15);
     }
   }
-  if (ceil === 'ceiling' && fine) for (let i = 0, n = Math.min(6, Math.round(r.w * r.d / 25)); i < n * 3 && n > 0; i++) {
+  if (ceil === 'ceiling' && fine && (auto || own.fit)) for (let i = 0, n = Math.min(6, Math.round(r.w * r.d / 25)); i < n * 3 && n > 0; i++) {
     const x = R.range(r.x0 + 1, r.x1 - 1), z = R.range(r.z0 + 1, r.z1 - 1);
     if (S.lampsAt.some(l => Math.abs(l.x - x) < l.w / 2 + 0.6 && Math.abs(l.z - z) < l.d / 2 + 0.6) || !sp.free([x - 0.4, r.y + r.h - 0.3, z - 0.4], [x + 0.4, r.y + r.h, z + 0.4])) continue;
     if (i % 2) { k.cyl('satin', 0xdddddd, x, r.y + r.h - 0.04, z, 0.06, 0.04, { r2: 0.07, n: 10 }); } else { ceilMark(k, 'vent', x, r.y + r.h, z, 0.7, 0.9); }
@@ -209,14 +213,14 @@ function dressRoom(S, R, sp, style, age, room) {
       if (!sp.free([x - s * 0.4, r.y - 0.01, z - s * 0.4], [x + s * 0.4, r.y + 0.03, z + s * 0.4])) continue;
       floorMark(k, R.pick(kinds), x, r.y + 0.002 + (i % 5) * 0.0006, z, s, s, R() * 6.28, clamp(age * (soft ? 0.5 : 0.75), 0.15, 0.65));
     }
-    if ((style === 'works' || style === 'clinic') && !soft && area > 30) for (let i = 0; i < 6; i++) { const x = R.range(r.x0 + 1, r.x1 - 1), z = R.range(r.z0 + 1, r.z1 - 1); if (sp.clear(x, z) && sp.free([x - 0.3, r.y - 0.01, z - 0.3], [x + 0.3, r.y + 0.2, z + 0.3])) { floorMark(k, 'drain', x, r.y + 0.004, z, 0.4); break; } }
+    if (auto && (style === 'works' || style === 'clinic') && !soft && area > 30) for (let i = 0; i < 6; i++) { const x = R.range(r.x0 + 1, r.x1 - 1), z = R.range(r.z0 + 1, r.z1 - 1); if (sp.clear(x, z) && sp.free([x - 0.3, r.y - 0.01, z - 0.3], [x + 0.3, r.y + 0.2, z + 0.3])) { floorMark(k, 'drain', x, r.y + 0.004, z, 0.4); break; } }
     if (ceil && age > 0.45) for (let i = 0; i < Math.min(8, area / 15); i++) { const x = R.range(r.x0 + 1, r.x1 - 1), z = R.range(r.z0 + 1, r.z1 - 1); if (!S.lampsAt.some(l => Math.hypot(l.x - x, l.z - z) < 1.6)) ceilMark(k, R() < 0.6 ? 'damp' : 'crack', x, r.y + r.h, z, R.range(1.2, 2), undefined, R() * 6, age); }
   }
 
   // clutter gathers along the walls and in corners
-  const stock = STOCK[style === 'works' && age < 0.4 ? 'lab' : style];
+  const stock = own ? own.stock : STOCK[style === 'works' && age < 0.4 ? 'lab' : style];
   if (stock && W.length) {
-    const narrow = Math.min(r.w, r.d) < 4.5, n = Math.round(clamp(per / (style === 'ruin' ? 4 : style === 'works' ? 5 : 8), 1, 18) * (0.4 + S.dens * 0.6));
+    const narrow = Math.min(r.w, r.d) < 4.5, n = Math.round((own?.n ?? clamp(per / (style === 'ruin' ? 4 : style === 'works' ? 5 : 8), 1, 18)) * (0.4 + S.dens * 0.6));
     fit(n, n * 8, (w, t) => {
       const kind = R.pick(stock), s = SIZE[kind]; if (narrow && s > 0.3) return false; if (s > 0.5 && r.w * r.d < 60) return false;
       if (R() < 0.35) t = R() < 0.5 ? s + 0.08 : w.len - s - 0.08;
@@ -229,7 +233,7 @@ function dressRoom(S, R, sp, style, age, room) {
 
 // Odds and ends on desks and tables that the story leaves alone.
 function dressTops(S, R, sp, style) {
-  if (!['office', 'works', 'home', 'ruin', 'clinic', 'study', 'rustic'].includes(style)) return;
+  if (!['office', 'works', 'home', 'ruin', 'clinic', 'study', 'rustic'].includes(style) || S.rooms[0]?.own) return;
   const k = S.k, tops = { woodtable: [0.775, 0.55, 0.3], wooddesk: [0.785, 0.6, 0.26], desk: [0.76, 0.7, 0.32], table: [0.76, 0.7, 0.36], trestle: [0.76, 0.8, 0.3], cabinet: [1.32, 0.15, 0.2], drawers: [0.9, 0.45, 0.18] };
   let budget = Math.round(26 * S.dens);
   for (const p of S.props) {
@@ -256,6 +260,7 @@ function dressTops(S, R, sp, style) {
 function shafts(S) {
   const V = new Shafts(), M = S.M, el = M.el * PI / 180, az = M.az * PI / 180, sun = [Math.cos(el) * Math.sin(az), Math.sin(el), Math.cos(el) * Math.cos(az)];
   if (S.inside || S.shafts) for (const w of S.windows) {
+    if (w.gain === 0) continue;
     let nx = Math.sin(w.a), nz = Math.cos(w.a);
     if (!w.fake) { const room = S.rooms.find(({ r }) => w.x > r.x0 - 0.5 && w.x < r.x1 + 0.5 && w.z > r.z0 - 0.5 && w.z < r.z1 + 0.5); if (!room) continue; if ((room.r.cx - w.x) * nx + (room.r.cz - w.z) * nz < 0) { nx = -nx; nz = -nz; } }
     const tx = nz, tz = -nx; // along the wall
@@ -266,11 +271,12 @@ function shafts(S) {
     else if (w.fake || into / l < 0.35) { dx = nx + tx * 0.25; dz = nz + tz * 0.25; }
     const h = Math.hypot(dx, dz);
     const d = [dx / h * run, -drop, dz / h * run];
-    V.add([w.x - tx * w.w / 2, w.y, w.z - tz * w.w / 2], [tx * w.w, 0, tz * w.w], [0, w.h, 0], d, w.c ?? M.sun, w.fake ? 0.08 : M.cloud > 0.6 ? 0.04 : 0.08, Math.max(1, Math.round(w.w / (w.fake ? 0.9 : 1.6))));
+    V.add([w.x - tx * w.w / 2, w.y, w.z - tz * w.w / 2], [tx * w.w, 0, tz * w.w], [0, w.h, 0], d, w.c ?? M.sun, (w.fake ? 0.08 : M.cloud > 0.6 ? 0.04 : 0.08) * (w.gain ?? 1), Math.max(1, Math.round(w.w / (w.fake ? 0.9 : 1.6))));
   }
+  for (const v of S.beams || []) V.add(...v);
   // dusty air under the lamps of old and industrial rooms
   const [style, age] = styleOf(S);
-  if (S.inside && S.R.q.look !== 1 && (style === 'works' || style === 'ruin' || style === 'ancient' || (style === 'clinic' && age > 0.5))) {
+  if (S.inside && S.R.q.look !== 1 && !S.beams && (style === 'works' || style === 'ruin' || style === 'ancient' || (style === 'clinic' && age > 0.5))) {
     const lamps = S.lampsAt.filter(l => l.y < 8), every = Math.ceil(lamps.length / (S.R.q.look === 3 || S.R.q.look === 4 ? 8 : 4)) || 1;
     lamps.forEach((l, i) => { if (i % every) return; const w = Math.max(l.w, 0.5) * 1.3, d = Math.max(l.d, 0.5) * 1.3; V.add([l.x - w / 2, l.y - 0.06, l.z - d / 2], [w, 0, 0], [0, 0, d], [0, -Math.min(l.y, 4), 0], l.c, 0.03); });
   }
