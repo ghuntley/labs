@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>The Children of Men</title>
+<meta name="description" content="Play the whole of P. D. James's The Children of Men. In an England where no child has been born for twenty-five years, an Oxford historian is drawn into a secret that could change everything. Fully voiced, alone or in live company.">
+<meta name="theme-color" content="#14110e">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="modulepreload" href="../skyspine/vendor/three.module.min.js">
+<link rel="preload" href="assets/fonts/garamond.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css?v=0706bc11">
+<link rel="stylesheet" href="../touch-lock.css">
+<script data-cfasync="false" type="importmap">{"imports":{
+"./js/audio.js":"./js/audio.js?v=719819ae",
+"./js/campaign.js":"./js/campaign.js?v=1f6ff19e",
+"./js/core/director.js":"./js/core/director.js?v=0b884737",
+"./js/core/layout.js":"./js/core/layout.js?v=fb4d1e0b",
+"./js/core/lips.js":"./js/core/lips.js?v=15d0e58a",
+"./js/core/moods.js":"./js/core/moods.js?v=5b0c0890",
+"./js/core/run.js":"./js/core/run.js?v=da35832e",
+"./js/core/script.js":"./js/core/script.js?v=14d623dc",
+"./js/core/sim.js":"./js/core/sim.js?v=994f97ef",
+"./js/core/subs.js":"./js/core/subs.js?v=acb6a0e8",
+"./js/core/tuning.js":"./js/core/tuning.js?v=4de418c5",
+"./js/core/world.js":"./js/core/world.js?v=42e4b00d",
+"./js/gfx/actor.js":"./js/gfx/actor.js?v=c98f46ec",
+"./js/gfx/assets.js":"./js/gfx/assets.js?v=d173200c",
+"./js/gfx/backdrop.js":"./js/gfx/backdrop.js?v=56b5e33d",
+"./js/gfx/clutter.js":"./js/gfx/clutter.js?v=83627d99",
+"./js/gfx/flora.js":"./js/gfx/flora.js?v=772c954e",
+"./js/gfx/fx.js":"./js/gfx/fx.js?v=ed25a617",
+"./js/gfx/geo.js":"./js/gfx/geo.js?v=eed73f68",
+"./js/gfx/land.js":"./js/gfx/land.js?v=0389359d",
+"./js/gfx/looks.js":"./js/gfx/looks.js?v=f97409be",
+"./js/gfx/materials.js":"./js/gfx/materials.js?v=a66e9eb8",
+"./js/gfx/meta.js":"./js/gfx/meta.js?v=2b0f3065",
+"./js/gfx/post.js":"./js/gfx/post.js?v=e58c67d9",
+"./js/gfx/sight.js":"./js/gfx/sight.js?v=bc287a29",
+"./js/gfx/sky.js":"./js/gfx/sky.js?v=b6f89510",
+"./js/gfx/surfaces.js":"./js/gfx/surfaces.js?v=4020816e",
+"./js/gfx/three.js":"./js/gfx/three.js?v=730c7ba1",
+"./js/gfx/view.js":"./js/gfx/view.js?v=f8c00a14",
+"./js/hud.js":"./js/hud.js?v=f42d2bdb",
+"./js/input.js":"./js/input.js?v=eba008eb",
+"./js/live.js":"./js/live.js?v=59d1353c",
+"./js/main.js":"./js/main.js?v=6302a1de",
+"./js/net.js":"./js/net.js?v=b3efc673",
+"./js/stage.js":"./js/stage.js?v=cdc3b6d2",
+"./js/story/book1a.js":"./js/story/book1a.js?v=87ccbaa8",
+"./js/story/book1b.js":"./js/story/book1b.js?v=e22092ec",
+"./js/story/book1c.js":"./js/story/book1c.js?v=4296e470",
+"./js/story/book2a.js":"./js/story/book2a.js?v=15dfcbe4",
+"./js/story/book2b.js":"./js/story/book2b.js?v=9ff2548e",
+"./js/story/dsl.js":"./js/story/dsl.js?v=8f1c038b",
+"./js/story/index.js":"./js/story/index.js?v=bbc46c74",
+"./js/tracks.js":"./js/tracks.js?v=ef05c410",
+"./js/trailer.js":"./js/trailer.js?v=1882d44b",
+"./js/voice.js":"./js/voice.js?v=9183c18c"
+}}</script>
+<script data-cfasync="false" type="module" src="../touch-lock.js"></script>
+<script data-cfasync="false" type="module" src="js/main.js?v=6302a1de"></script>
+</head>
+<body data-screen="loading">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="fish" viewBox="0 0 64 32"><path d="M4 26C20 2 42 2 60 16 42 30 20 30 4 6" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></symbol></svg>
+<div id="game">
+  <canvas id="scene" aria-label="Game view"></canvas>
+  <div id="veil"></div>
+  <canvas id="marks" aria-hidden="true"></canvas>
+
+  <div id="hud" hidden>
+    <section id="tl">
+      <div id="banner"><div class="lbl" id="bkicker"></div><h2 id="btitle"></h2><p id="bsub"></p></div>
+      <div id="chapter" class="lbl"></div>
+      <div id="goal"></div>
+      <div id="count"></div>
+      <div id="timer" hidden></div>
+      <div id="meter" hidden><span id="meterlabel"></span><div class="bar"><b id="meterlag"></b><i id="meterbar"></i></div></div>
+      <div id="alert" hidden></div>
+    </section>
+    <section id="tr">
+      <div id="trrow">
+        <span id="net">Solo</span>
+        <button id="journalbtn" class="icon" aria-label="Diary"><svg viewBox="0 0 24 24"><path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3zM5 17a3 3 0 0 1 3-3h11" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></button>
+        <button id="pause" class="icon" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" stroke="currentColor" stroke-width="3"/></svg></button>
+      </div>
+      <div id="party" hidden>
+        <div class="lbl">Company resolve</div><div class="bar"><i id="resolvebar"></i></div>
+        <ul id="roster"></ul>
+        <button id="aid">Lend a hand</button>
+      </div>
+      <ul id="feed" aria-live="polite"></ul>
+    </section>
+
+    <div id="reticle" hidden><i></i></div>
+
+    <div id="touch" data-game-controls hidden>
+      <div id="stickzone"><div id="stick"><i></i></div></div>
+      <div id="lookzone"></div>
+      <div id="pads">
+        <button data-act="sneak" aria-pressed="false"><span>Quiet</span></button>
+        <button data-act="alt" aria-pressed="false"><span>Distract</span></button>
+        <button data-act="act" id="t-act" aria-pressed="false"><span>Act</span></button>
+      </div>
+    </div>
+
+    <div id="dock">
+      <div id="caption"></div>
+      <div id="over" hidden aria-live="polite"><b id="overwho"></b><span id="overtext"></span></div>
+      <button id="prompt" hidden><kbd id="promptkey">E</kbd><span id="prompttext"></span></button>
+      <div id="game-act" hidden>
+        <div id="acthead"><div id="actverb"></div><div id="pips"></div><div id="actpop"></div></div>
+        <div id="track"><i id="zone"></i><b id="needle"></b><u id="fill"></u></div>
+        <div class="bar thin"><i id="actprog"></i></div>
+      </div>
+      <div id="hint"></div>
+    </div>
+    <div id="dash" hidden><b id="speed">0</b><span>mph</span><div class="bar"><i id="carbar"></i></div><div class="bar fuel" id="fuelrow" hidden><i id="fuelbar"></i></div></div>
+
+    <section id="talk" hidden aria-live="polite">
+      <div id="talkbox">
+        <div id="said"><div id="verdict"></div><div id="who"></div><p id="line"></p></div>
+        <div id="asktimer" class="bar thin" hidden><i id="askbar"></i></div>
+        <div id="choices"></div>
+      </div>
+      <div id="talkbar"><button id="skiptalk">Skip</button><button id="next">Continue</button></div>
+    </section>
+
+    <section id="card" hidden><div class="inner"><svg class="fish"><use href="#fish"/></svg><h1 id="cardtitle"></h1><p id="cardtext"></p></div></section>
+    <section id="doc" hidden><div id="docbox">
+      <article class="scroll"><svg class="fish"><use href="#fish"/></svg><h2 id="doctitle"></h2><div id="doctext"></div></article>
+      <button id="docclose" class="primary">Put it away</button>
+    </div></section>
+
+    <section id="result" class="modal" hidden>
+      <div class="panel scroll">
+        <div class="lbl" id="rkicker"></div>
+        <h2 id="rtitle"></h2>
+        <div id="rscore">0</div>
+        <dl id="rstats"></dl>
+        <p id="rnext"></p>
+        <nav class="menu"><button id="rgo" class="primary">Continue</button><div class="row"><button id="ralt">Skip this</button><button id="rquit">Chapters</button></div></nav>
+      </div>
+    </section>
+  </div>
+
+  <section id="title" class="screen" hidden aria-label="Main menu">
+    <div class="titlebox scroll">
+      <svg class="fish"><use href="#fish"/></svg>
+      <div class="lbl">After the novel by P. D. James</div>
+      <h1>The Children <br>of Men</h1>
+      <p class="tag">England, 2021. No child has been born for twenty-five years.</p>
+      <nav class="menu">
+        <button id="play" class="primary"><b id="playlabel">Begin</b><small id="playsub"></small></button>
+        <button id="chapters"><b>Chapters</b><small id="chapsub"></small></button>
+        <button id="run"><b>Leaflet Run</b><small>Co-operative night round with the Five Fishes</small></button>
+      </nav>
+      <div id="modes" role="radiogroup" aria-label="Company">
+        <button id="m-live" role="radio">In company</button><button id="m-solo" role="radio">Alone</button>
+      </div>
+      <div class="row small"><button id="journal">Diary</button><button id="settings">Settings</button><button id="help">Guide</button></div>
+      <div id="record"></div>
+      <div id="host"></div>
+      <p id="built">Built with Fish Audio</p>
+    </div>
+  </section>
+
+  <section id="select" class="screen" hidden aria-label="Chapters">
+    <header><button id="back">Back</button><h2>Chapters</h2><span id="selcount" class="lbl"></span></header>
+    <div id="chaplist" class="scroll"></div>
+  </section>
+
+  <section id="pausemenu" class="screen modal" hidden aria-label="Paused">
+    <div class="panel scroll">
+      <div class="lbl" id="pausekicker"></div>
+      <h2>Paused</h2>
+      <p id="pausenote"></p>
+      <nav class="menu">
+        <button id="resume" class="primary">Resume</button>
+        <div class="row"><button id="restart">Restart scene</button><button id="skipstep">Skip ahead</button></div>
+        <div class="row"><button id="journal2">Diary</button><button id="settings2">Settings</button><button id="help2">Guide</button></div>
+        <div id="follow"></div>
+        <div class="row"><button id="tochapters">Chapters</button><button id="quit">Main menu</button></div>
+      </nav>
+    </div>
+  </section>
+
+  <section id="ending" class="screen modal" hidden aria-label="The end">
+    <div class="panel scroll">
+      <svg class="fish"><use href="#fish"/></svg>
+      <div class="lbl">Wychwood Forest</div>
+      <h2>So it begins again</h2>
+      <p>The Warden of England is dead, and a child is born.</p>
+      <dl id="estats"></dl>
+      <nav class="menu"><button id="ehome" class="primary">Return</button><button id="ejournal">Read the diary</button></nav>
+    </div>
+  </section>
+
+  <dialog id="dlg-journal" aria-labelledby="h-journal">
+    <header><h2 id="h-journal">Diary</h2><select id="jchap" aria-label="Chapter"></select><button class="close" data-close aria-label="Close">✕</button></header>
+    <div class="scroll" id="jbody"></div>
+  </dialog>
+  <dialog id="dlg-settings" aria-labelledby="h-settings">
+    <header><h2 id="h-settings">Settings</h2><button class="close" data-close aria-label="Close">✕</button></header>
+    <div class="scroll" id="opts"></div>
+  </dialog>
+  <dialog id="dlg-help" aria-labelledby="h-help">
+    <header><h2 id="h-help">Guide</h2><button class="close" data-close aria-label="Close">✕</button></header>
+    <div class="scroll help">
+      <table id="helptable"></table>
+      <h3>Playing the story</h3>
+      <ul>
+        <li>Follow the gold markers. Pale rings mark optional memories for the diary.</li>
+        <li>Every line is voiced and moves on by itself. Press on to hurry, or skip a conversation. The diary keeps what was said.</li>
+        <li><b>Arguments</b> test your composure. Choose with care; a poor answer costs you.</li>
+        <li><b>Actions</b> ask you to press in time, hold and release in the band, press repeatedly, or keep your balance.</li>
+        <li><b>Stealth:</b> move quietly, keep out of the torchlight and throw something to draw a patrol away.</li>
+        <li>Your place is saved as you play. <b>Continue</b> picks up where you left off.</li>
+        <li>Every chapter is open from the start and anything can be skipped. Each failure makes the next try a little kinder. Story mode, in Settings, removes time limits in arguments.</li>
+      </ul>
+      <h3>In company</h3>
+      <ul>
+        <li>Up to five players share a company. Those in your scene walk beside you, and what they find or gather counts for you too.</li>
+        <li><b>Lend a hand</b> steadies every companion: composure returns, patrols lose the scent and time is added. When a patrol sweep comes, answer it together.</li>
+        <li>Deeds build the company's resolve. Pause to join a companion in their scene.</li>
+        <li><b>Leaflet Run</b> is a two-minute co-operative round. Post leaflets along St John Street before dawn. Three captures raise the alarm.</li>
+      </ul>
+      <h3>Credits</h3>
+      <p class="note">An unofficial fan adaptation of <i>The Children of Men</i> by P. D. James (1992). The text is paraphrased and some material is abridged or left out. All voices are synthetic. <b>Built with Fish Audio</b>: performed with Drama 3 (Fish Audio Community License) in voices cast with Ming-3.0-tts (MIT) and MOSS-VoiceGenerator (Apache 2.0), and blended from the VCTK corpus (University of Edinburgh, CC BY 4.0). Sets and models built in Blender. Characters and animation adapted from Microsoft Rocketbox (MIT) and Quaternius (CC0). Textures, skies and some models from Poly Haven and ambientCG (CC0). Paintings from the Art Institute of Chicago (CC0). Music rendered with the FluidR3 soundfont. Fonts: EB Garamond and Source Sans 3 (OFL). <a href="assets/CREDITS.txt" target="_blank" rel="noopener">Full credits</a></p>
+    </div>
+  </dialog>
+
+  <div id="loading"><svg class="fish"><use href="#fish"/></svg><div class="lbl" id="loadkicker">The Children of Men</div><div id="loadtext">Opening the diary</div><div class="bar"><i id="loadbar"></i></div></div>
+  <div id="error" hidden><h2>The diary will not open</h2><p id="errmsg"></p><button id="reload" class="primary">Try again</button></div>
+</div>
+<noscript><p class="noscript">The Children of Men needs JavaScript and WebGL 2.</p></noscript>
+</body>
+</html>
