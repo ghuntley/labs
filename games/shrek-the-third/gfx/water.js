@@ -310,16 +310,41 @@ export function createVolume(R, d = {}, home) {
   if (beam) {
     aim();
     const r1 = d.radius ?? (d.angle ? Math.tan(d.angle) * len : Array.isArray(d.size) ? d.size[0] / 2 : d.size ?? 1.5), r0 = d.radius0 ?? d.top ?? (type === 'shaft' || type === 'god' || type === 'ray' || type === 'godrays' ? r1 * 0.7 : Math.min(0.15, r1 * 0.2));
-    geo = new THREE.CylinderGeometry(r0 / r1, 1, 1, 32, 8, true); geo.translate(0, -0.5, 0);
+    // A closed shell a little larger than the beam. Each pixel measures how near its view ray passes the axis,
+    // so the glow stays soft from every side, from inside, and where the floor cuts the shell.
+    const k0 = Math.max(0.02, r0 / r1);
+    geo = new THREE.CylinderGeometry(k0 * 1.08, 1.08, 1, 20, 1, false); geo.translate(0, -0.5, 0);
+    u.uK0 = U(k0);
     mat = new THREE.ShaderMaterial({ uniforms: u, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
-      vertexShader: 'varying vec3 vW, vN; varying vec2 vUv; varying float vT; void main(){ vUv = uv; vT = -position.y; vec4 w = modelMatrix * vec4(position, 1.); vW = w.xyz; vN = normalize(mat3(modelMatrix) * normal); gl_Position = projectionMatrix * viewMatrix * w; }',
-      fragmentShader: COMMON + FOG + `uniform vec3 uCol; uniform float uI, uTime, uSeed; uniform sampler2D tNoise; varying vec3 vW, vN; varying vec2 vUv; varying float vT;
-        void main(){ vec3 V = cameraPosition - vW; float dist = length(V); V /= dist;
-          float f = abs(dot(normalize(vN), V)); f = f * f * (3. - 2. * f); f *= f;
-          float a = vUv.x * 6.2832; vec2 q = vec2(cos(a), sin(a)) * .35;
-          float st = texture2D(tNoise, q + vec2(uSeed, vT * .15 - uTime * .02)).r; float dust = texture2D(tNoise, vW.xy * .15 + vW.z * .1 + uTime * .015).g;
-          float k = f * smoothstep(0., .12, vT) * (1. - smoothstep(.55, 1., vT)) * (.45 + .9 * st) * (.7 + .6 * dust) * smoothstep(.3, 3., dist);
-          gl_FragColor = vec4(uCol * k * uI * .16 * (1. - fogAmt(vW) * .7), 1.); }` });
+      vertexShader: `varying vec3 vW, vL, vE; varying vec2 vSc;
+        void main(){ vL = position; vE = (inverse(modelMatrix) * vec4(cameraPosition, 1.)).xyz; vSc = vec2(length(modelMatrix[0].xyz), length(modelMatrix[1].xyz));
+          vec4 w = modelMatrix * vec4(position, 1.); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`,
+      fragmentShader: COMMON + FOG + `uniform vec3 uCol; uniform float uI, uTime, uSeed, uK0; uniform sampler2D tNoise; varying vec3 vW, vL, vE; varying vec2 vSc;
+        float rad(float t){ return mix(uK0, 1., t); }
+        void main(){
+          // work in metres along the beam's own axes
+          vec3 sc = vec3(vSc.x, vSc.y, vSc.x), E = vE * sc, P = vL * sc, rd = P - E; float dist = length(rd); rd /= max(dist, 1e-4);
+          float et = clamp(-vE.y, 0., 1.), inE = 1. - smoothstep(.9, 1.6, length(vE.xz) / rad(et));
+          inE *= 1. - smoothstep(0., .15, max(vE.y, -1. - vE.y));
+          // seen from outside only the near wall is drawn, from inside only the far wall
+          float inside = step(length(vE.xz), rad(et) * 1.1) * step(-1.01, vE.y) * step(vE.y, 0.01);
+          if ((inside > .5) == gl_FrontFacing) discard;
+          // closest approach between the view ray and the axis
+          float a2 = dot(rd.xz, rd.xz), s = a2 > 1e-5 ? -dot(E.xz, rd.xz) / a2 : dist * .5;
+          s = clamp(s, 0., gl_FrontFacing ? 1e5 : dist);
+          vec3 Q = E + rd * s; float t = -Q.y / sc.y;
+          if (t < 0. || t > 1.) { float tc = clamp(t, 0., 1.); if (abs(rd.y) > 1e-4) s = max((-tc * sc.y - E.y) / rd.y, 0.); Q = E + rd * s; t = clamp(-Q.y / sc.y, 0., 1.); }
+          float R0 = max(rad(t) * sc.x, 1e-3), x = sat(length(Q.xz) / R0);
+          float f = 1. - x * x; f *= f;
+          // looking straight down the beam, and standing in it, thin it out
+          float along = abs(rd.y);
+          f *= mix(1., .45, smoothstep(.75, 1., along)) * mix(1., .25, inE);
+          vec2 q = Q.xz / max(R0, .3) * .35;
+          float st = texture2D(tNoise, q + vec2(uSeed, t * .15 - uTime * .02)).r;
+          vec3 W = cameraPosition + normalize(vW - cameraPosition) * s;
+          float dust = texture2D(tNoise, W.xy * .15 + W.z * .1 + uTime * .015).g;
+          float k = f * smoothstep(0., .12, t) * (1. - smoothstep(.55, 1., t)) * (.45 + .9 * st) * (.7 + .6 * dust) * smoothstep(.3, 3., s);
+          gl_FragColor = vec4(uCol * k * uI * .26 * (1. - fogAmt(W) * .7), 1.); }` });
     const m = new THREE.Mesh(geo, mat); m.scale.set(r1, len, r1 * (d.flatten || 1)); m.renderOrder = 5; obj.add(m);
     if (Array.isArray(d.size) && d.size.length === 3 && !d.radius) m.scale.z = d.size[2] / 2;
   } else {

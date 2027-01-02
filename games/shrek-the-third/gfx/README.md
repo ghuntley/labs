@@ -126,7 +126,7 @@ All 31 looks in `LOOKS` are defined in `looks.js`. `def.env` and the `over` argu
 | `interior` | Indoor looks are interiors already. An outdoor look (say `night`) used in a set marked `interior` keeps its sky. `false` turns an indoor look's backdrop off. |
 | `sun` | `false` or `{ dir:[x,y,z]` (toward the sun) or `el, az` in degrees, `color, intensity, shadow` (0..1 or false), `shadowRange, disc }` |
 | `sky` | `'#rrggbb'` flat colour, `false`, a probe name, or `{ zenith, horizon, ground, glow, glowK, intensity, clouds, cloudLit, cloudDark, stars, moon, disc, discSize, probe, visible }` |
-| `fog` | density number, `false`, or `{ color, density, falloff, height, max, sun, start }` |
+| `fog` | density number, `false`, or `{ color, density, falloff, height, max, sun, start }`. `height` is the world height where fog is densest; it defaults to `groundY`. |
 | `ambient` | number or `{ intensity, color, ground }` |
 | `wind` | strength number (1 is a breeze, 3 a storm), `[x, z]` vector, or `{ strength, dir }` |
 | `rim` | number or `{ intensity, color }` |

@@ -78,7 +78,7 @@ export async function createRenderer(canvas, o = {}) {
     G.uFill.value.setRGB(L.sun[0] * 0.5 + 0.5, L.sun[1] * 0.5 + 0.5, L.sun[2] * 0.5 + 0.5).lerp(tmpC.setRGB(...L.amb).multiplyScalar(1 / Math.max(0.2, ...L.amb)), 0.35).multiplyScalar(L.fill * 0.55 * ex);
     G.uFogC.value.setRGB(...L.fog).multiplyScalar(L.flat ? 1 : L.interior > 0.5 ? 1 : L.skyK * 0.95);
     G.uFogS.value.setRGB(...L.glow).multiplyScalar(L.fogSun * 0.4 * Math.min(1, L.power / 2.5));
-    G.uFogP.value.set(L.fogD, Math.max(1e-4, L.fogFall), L.fogY + groundY, L.fogMax); G.uFogStart.value = L.fogStart;
+    G.uFogP.value.set(L.fogD, Math.max(1e-4, L.fogFall), L.fogY + groundY * (1 - (L.fogAbs || 0)), L.fogMax); G.uFogStart.value = L.fogStart;
     G.uAge.value.set(L.age, L.moss, L.dust, L.soot); G.uWet.value = L.interior > 0.5 && !R.lookEnv?.wet ? L.wet * 0.5 : L.wet;
     G.uWind.value.set(L.windDir[0], L.windDir[1], L.wind, 0); G.uLeaf.value.setRGB(...L.leaf); G.uAutumn.value = L.autumn || 0;
     R.wind = G.uWind.value; R.exposure = L.exposure;

@@ -88,7 +88,7 @@ const ALIAS = { exposure: 'exposure', bloom: 'bloom', saturation: 'sat', sat: 's
 export function resolveLook(id, env = {}) {
   const d = LOOK_DEFS[id] || LOOK_DEFS.neutral, o = { ...d, id: LOOK_DEFS[id] ? id : 'neutral' };
   for (const k of COLORS) o[k] = rgb(d[k]);
-  o.dir = sunDir(d.el, d.az); o.windDir = [0.8, 0.6]; o.shadowR = 0; o.flat = 0; o.moonLight = d.moonLight || 0; o.far = 0; o.near = 0;
+  o.dir = sunDir(d.el, d.az); o.windDir = [0.8, 0.6]; o.shadowR = 0; o.flat = 0; o.fogAbs = 0; o.moonLight = d.moonLight || 0; o.far = 0; o.near = 0;
   for (const k of ['shade', 'high', 'lift', 'gain', 'leaf']) o[k] = [...d[k]];
   applyEnv(o, env || {});
   return o;
@@ -127,7 +127,7 @@ export function applyEnv(o, e) {
   else if (typeof f === 'number') o.fogD = f;
   else if (f && typeof f === 'object') {
     if (isCol(f.color)) o.fog = rgb(f.color);
-    o.fogD = num(f.density, o.fogD); o.fogFall = num(f.falloff, o.fogFall); o.fogY = num(f.height ?? f.y, o.fogY); o.fogMax = num(f.max, o.fogMax); o.fogSun = num(f.sun, o.fogSun); o.fogStart = num(f.start, o.fogStart);
+    o.fogD = num(f.density, o.fogD); o.fogFall = num(f.falloff, o.fogFall); if (Number.isFinite(f.height ?? f.y)) { o.fogY = f.height ?? f.y; o.fogAbs = 1; } o.fogMax = num(f.max, o.fogMax); o.fogSun = num(f.sun, o.fogSun); o.fogStart = num(f.start, o.fogStart);
   }
   const a = e.ambient;
   if (typeof a === 'number') o.ambient = a;
