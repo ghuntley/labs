@@ -237,3 +237,17 @@ test('seated hands rest on the table, the lap or the wheel', async () => {
     for (const g of grips({ pose: 'sit_drive', seat: 0.3, ride: { host } })) assert.ok(Math.abs(Math.hypot(g[0], g[1] - wheel.y) - wheel.r) < 0.05 && Math.abs(g[2] - wheel.z) < 0.08, `${who} wheel hand ${g}`);
   }
 });
+
+test('crowded scenes spend detail and shadows on the nearest and most important', async () => {
+  const { budget } = await import('../../../games/the-hangover/js/people/detail.js');
+  const fig = (d, rank, o = {}) => ({ dist: d, real: d, seen: true, rank, star: false, lod: 0, casts: false, groomed: rank === 0, ...o });
+  const L = [fig(3, 0), fig(3.5, 2), fig(8, 2), fig(7, 0), fig(7, 2, { star: true }), fig(4, 0, { seen: false }), fig(10, 0, { seen: false })];
+  for (let i = 0; i < 12; i++) L.push(fig(5 + i, i % 3));
+  budget(L, 2);
+  assert.deepEqual(L.slice(0, 4).map(f => [f.wantFar, f.wantCast]), [[0, true], [0, true], [1, false], [0, true]]);
+  assert.ok(L[4].wantCast && !L[6].wantCast);
+  const two = [fig(4, 0, { seen: false }), fig(10, 0, { seen: false })]; budget(two, 2); assert.ok(two[0].wantCast && !two[1].wantCast);
+  assert.ok(L.filter(f => !f.wantFar).length <= FEEL.fullDetailMax[2] && L.filter(f => f.wantCast).length <= FEEL.shadowMax[2]);
+  assert.ok(L.filter(f => f.wantSoft).length <= FEEL.softHairMax[2]);
+  budget(L, 0); assert.ok(L.every(f => !f.wantCast && !f.wantSoft));
+});

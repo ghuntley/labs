@@ -131,14 +131,19 @@ class Ribbons:
         ramp = lambda r: np.tile(np.asarray(r) if np.ndim(r) and len(r) == k and k != 2 else mix(r[0], r[1], t), C)
         s.V.append(V.reshape(-1, 3)); s.N.append(NN.reshape(-1, 3)); s.UV.append(U); s.T.append(T + s.n)
         s.AO.append(ramp(ao)); s.SW.append(ramp(sway)); s.FADE.append(ramp(fade)); s.R.append(np.tile(P[0] if root is None else root, (C * k, 1)))
-        s.L.append(np.full(len(T), bool(far))); s.S.append(False); s.n += C * k; s.count += 1
+        if far:   # at a distance every other joint will do
+            j = np.unique(np.r_[np.arange(0, k - 1, 2 if k > 3 else 1), k - 1]); a, b = j[:-1], j[1:]; e = (C - 1) * k
+            s.L.append(np.concatenate([np.stack([a, a + e, b + e], 1), np.stack([a, b + e, b], 1)]) + s.n)
+        s.S.append(False); s.n += C * k; s.count += 1
     def mesh(s, V, N, UV, T, ao, far=True, sway=None):
         s.V.append(V); s.N.append(N); s.UV.append(UV); s.T.append(T + s.n); s.AO.append(ao); s.SW.append(np.zeros(len(V)) if sway is None else sway)
-        s.FADE.append(np.zeros(len(V))); s.R.append(V); s.L.append(np.full(len(T), far)); s.S.append(True); s.n += len(V)
+        s.FADE.append(np.zeros(len(V))); s.R.append(V); s.S.append(True)
+        if far is not False: s.L.append((T if far is True else far) + s.n)
+        s.n += len(V)
     def part(s, name):
         V = np.concatenate(s.V); p = Part(name, V, np.concatenate(s.T), np.concatenate(s.UV), rigid(len(V), 'head'), norm(np.concatenate(s.N)), kind='hair', alpha=True)
         p.ao = np.concatenate(s.AO); p.aux = np.concatenate(s.SW); p.aux2 = np.concatenate(s.FADE); p.roots = np.concatenate(s.R)
-        p.auv = np.stack([p.uv[:, 0], 1 - p.uv[:, 1]], 1); p.shared = True; p.farT = np.concatenate(s.L)
+        p.auv = np.stack([p.uv[:, 0], 1 - p.uv[:, 1]], 1); p.shared = True; p.farI = np.concatenate(s.L) if s.L else np.zeros((0, 3), int)
         p.vtint = np.concatenate([np.full(len(v), 3 if sh else (2 if name == 'beard' else 1)) for v, sh in zip(s.V, s.S)])
         return p
 
@@ -292,7 +297,9 @@ def under(vol, R, f, m_end, ao=.5, rows=9, cols=28):
     ff = f * (1 - ss(.75, 1, t) * .8)
     P = vol.at(A, M, ff); N = vol.normal(A, M)
     v, tri, uv = grid(P); uv = cell_uv('solid', np.abs(((uv[:, 0] * 6) % 2) - 1), 1 - uv[:, 1])
-    R.mesh(v, N.reshape(-1, 3), uv, tri, np.full(len(v), ao))
+    ri, ci = np.unique(np.r_[np.arange(0, rows - 1, 2), rows - 1]), np.unique(np.r_[np.arange(0, cols, 2), cols])
+    ids = np.arange(len(v)).reshape(rows, cols + 1)[np.ix_(ri, ci)]
+    R.mesh(v, N.reshape(-1, 3), uv, tri, np.full(len(v), ao), far=ids.ravel()[grid(P[np.ix_(ri, ci)])[1]])
 
 
 def m_at(vol, y):

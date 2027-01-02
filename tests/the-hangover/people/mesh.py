@@ -32,7 +32,10 @@ class Part:
         s.E = {k: e[idx] for k, e in s.E.items()}; s.t = t; return s
     def keep(s, m):
         t = s.t[m]
-        if getattr(s, 'farT', None) is not None: s.farT = s.farT[m]
+        F = getattr(s, 'farI', None)
+        if F is not None:
+            u = np.unique(t); ok = np.zeros(len(s.v), bool); ok[u] = True; rank = np.zeros(len(s.v), int); rank[u] = np.arange(len(u))
+            s.farI = rank[F[ok[F].all(1)]]
         if not len(t): s.t = t; return s
         return s.take(*sub(t))
     def reduce(s, target, err=.02, flags=()):

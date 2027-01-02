@@ -74,7 +74,8 @@ def emit_cards(pk, cards, shapes):
     u, f = np.unique(T.ravel(), return_index=True); order = u[np.argsort(f)]; rank = np.zeros(off[-1], int); rank[order] = np.arange(len(order))
     L = []
     for c, o in zip(cards, off):
-        if getattr(c, 'farT', None) is not None: L.append(c.t[c.farT] + o)
+        if getattr(c, 'farI', None) is not None:
+            if len(c.farI): L.append(c.farI + o)
         elif c.name == 'cards':
             keep = c.vtint[c.t[:, 0]] > 0
             if keep.sum() > 200: L.append(c.t[keep] + o)

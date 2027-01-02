@@ -66,7 +66,7 @@ export function makeCrowd(R, n, o, kit, game) {
   o = o || {};
   const T = new Throng(n, o), level = () => clamp(R.q?.detail ?? 2, 0, 4);
   let K = null, dead = false, batches = null, data = null, tex = null, dirty = true, since = 1, frame = 0, guessed = !!KINDS[o.kind] && o.kind !== 'street';
-  const local = new Float32Array(CB * 12);
+  const local = new Float32Array(CB * 12), near = [], cnt = [0, 0], lo = [0, 0];
 
   function free() {
     if (!batches) return;
@@ -89,10 +89,14 @@ export function makeCrowd(R, n, o, kit, game) {
     const attrs = { position: new THREE.BufferAttribute(pos, 3), normal: new THREE.BufferAttribute(nrm, 3), uv: new THREE.BufferAttribute(uv, 2), crJ: new THREE.BufferAttribute(j, 4), crI: new THREE.BufferAttribute(id, 1) };
     batches = [true, false].map(shadow => {
       const g = new THREE.BufferGeometry(); for (const k in attrs) g.setAttribute(k, attrs[k]);
-      const ix = new THREE.BufferAttribute(nv > 65535 ? new Uint32Array(ni) : new Uint16Array(ni), 1); ix.setUsage(THREE.DynamicDrawUsage); g.setIndex(ix); g.setDrawRange(0, 0);
+      const len = shadow ? ni * 2 : ni, ix = new THREE.BufferAttribute(nv > 65535 ? new Uint32Array(len) : new Uint16Array(len), 1); ix.setUsage(THREE.DynamicDrawUsage); g.setIndex(ix); g.setDrawRange(0, 0);
       g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e5); g.boundingBox = new THREE.Box3(new THREE.Vector3(-1, 0, -1), new THREE.Vector3(1, 2, 1));
       const m = new THREE.Mesh(g, material(R, K.map, tex, false)); m.frustumCulled = false; m.castShadow = shadow; m.receiveShadow = true; m.userData.hgIgnore = true; m.visible = false;
-      if (shadow) m.customDepthMaterial = material(R, null, tex, true);
+      if (shadow) {
+        m.customDepthMaterial = material(R, null, tex, true);
+        // the cheaper figures follow in the same buffer and cast the shadows
+        m.onBeforeShadow = () => g.setDrawRange(lo[0], lo[1]); m.onAfterShadow = () => g.setDrawRange(0, cnt[0]);
+      }
       root.add(m); return m;
     });
     since = 1;
@@ -118,26 +122,35 @@ export function makeCrowd(R, n, o, kit, game) {
     root.updateWorldMatrix(true, false);
     if (cam) { cam.updateMatrixWorld(); _m.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse); _f.setFromProjectionMatrix(_m); }
     const zoom = cam ? clamp((cam.fov || 55) / 55, 0.4, 1.5) : 1;
-    for (const e of T.list) {
-      let st = 1; e.dist = 10;
-      if (cam) {
-        _v.set(e.pos[0], e.pos[1] + 0.9, e.pos[2]).applyMatrix4(root.matrixWorld);
-        const d = (e.dist = _v.distanceTo(cam.position) * zoom); _s.center.copy(_v); _s.radius = 1.5;
-        const shadow = d < FEEL.crowdShadowM[lv], seen = d < FEEL.crowdFarM[lv] && _f.intersectsSphere(_s);
-        const far = d > FEEL.crowdLodM[lv] * (e.state === 2 ? 0.92 : 1.08);
-        st = !seen && !(shadow && d < 6) ? 0 : shadow ? 3 : far ? 2 : 1;
+    let reach = FEEL.crowdShadowM[lv];
+    if (cam) {
+      near.length = 0;
+      for (const e of T.list) {
+        _v.set(e.pos[0], e.pos[1] + 0.9, e.pos[2]).applyMatrix4(root.matrixWorld); _s.center.copy(_v); _s.radius = 1.5;
+        e.real = _v.distanceTo(cam.position); e.dist = e.real * zoom; e.seen = e.dist < FEEL.crowdFarM[lv] && _f.intersectsSphere(_s);
+        if (e.real < reach && (e.seen || e.real < 4)) near.push(e.real);
       }
+      const most = FEEL.crowdShadowMax[lv];
+      if (near.length > most) { near.sort((a, b) => a - b); reach = most ? near[most] : 0; }
+    }
+    for (const e of T.list) {
+      let st = 1;
+      if (cam) {
+        const d = e.dist, shadow = e.real < reach;
+        const far = d > FEEL.crowdLodM[lv] * (e.state === 2 ? 0.92 : 1.08);
+        st = !e.seen && !(shadow && e.real < 4) ? 0 : shadow ? 3 : far ? 2 : 1;
+      } else e.dist = 10;
       if (st !== e.state) { e.state = st; changed = true; }
     }
     if (!changed) return;
-    const cnt = [0, 0];
-    for (const e of T.list) {
-      if (!e.state) continue;
-      const b = e.state === 3 ? 0 : 1, I = e.state === 2 ? e.mesh.far : e.mesh.near, out = batches[b].geometry.index.array; let o1 = cnt[b];
-      for (let i = 0; i < I.length; i++) out[o1++] = I[i] + e.base;
-      cnt[b] = o1;
-    }
-    batches.forEach((m, b) => { const g = m.geometry; g.setDrawRange(0, cnt[b]); m.visible = cnt[b] > 0; if (cnt[b]) { g.index.clearUpdateRanges(); g.index.addUpdateRange(0, cnt[b]); g.index.needsUpdate = true; } });
+    cnt[0] = cnt[1] = 0;
+    const put = (b, I, base) => { const out = batches[b].geometry.index.array; let o1 = cnt[b]; for (let i = 0; i < I.length; i++) out[o1++] = I[i] + base; cnt[b] = o1; };
+    for (const e of T.list) if (e.state) put(e.state === 3 ? 0 : 1, e.state === 2 ? e.mesh.far : e.mesh.near, e.base);
+    const drawn = cnt[0];
+    for (const e of T.list) if (e.state === 3) put(0, e.mesh.far, e.base);
+    lo[0] = drawn; lo[1] = cnt[0] - drawn;
+    batches.forEach((m, b) => { const g = m.geometry, n = b ? cnt[1] : drawn; g.setDrawRange(0, n); m.visible = n > 0; if (n) { g.index.clearUpdateRanges(); g.index.addUpdateRange(0, cnt[b]); g.index.needsUpdate = true; } });
+    cnt[0] = drawn;
   }
 
   function update(dt, g) {

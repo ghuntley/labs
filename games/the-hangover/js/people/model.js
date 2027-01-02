@@ -72,12 +72,15 @@ export function geometry(mesh, own) {
 
 export function setLevel(g, mesh, far) { if (mesh.far) far ? g.setDrawRange(mesh.near, mesh.far) : g.setDrawRange(0, mesh.near); }
 
-// Shadows are cast by the cheaper level of detail.
+// Shadows are cast by the cheaper level of detail. A mesh kept only for its shadow draws nothing to the camera.
 export function cheapShadow(m, mesh) {
-  if (!mesh.far) return;
-  let s = 0, c = 0; const g = m.geometry;
-  m.onBeforeShadow = () => { s = g.drawRange.start; c = g.drawRange.count; g.setDrawRange(mesh.near, mesh.far); };
-  m.onAfterShadow = () => g.setDrawRange(s, c);
+  let s = 0, c = 0; const g = m.geometry, u = m.userData;
+  if (mesh.far) {
+    m.onBeforeShadow = () => { s = g.drawRange.start; c = g.drawRange.count; if (!u.fine) g.setDrawRange(mesh.near, mesh.far); };
+    m.onAfterShadow = () => g.setDrawRange(s, c);
+  }
+  m.onBeforeRender = () => { if (u.unseen) { s = g.drawRange.start; c = g.drawRange.count; g.setDrawRange(0, 0); } };
+  m.onAfterRender = () => { if (u.unseen) g.setDrawRange(s, c); };
 }
 
 // Mixes facial shapes on the CPU; only the vertices that move are touched.

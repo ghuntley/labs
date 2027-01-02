@@ -9,6 +9,7 @@ import { Face, S as SH, SHAPES, EXPR, measureMouth } from './face.js';
 import { holdOf } from './acting.js';
 import { decodeMesh, geometry, setLevel, cheapShadow, morph, skeleton, skinned, shrink, lapDepth } from './model.js';
 import { findTable, findWheel } from './around.js';
+import { budget } from './detail.js';
 import { makeShading, figureUniforms, hairDepth } from './shade.js';
 import { FEEL } from './tuning.js';
 import { buildGear, palette, GEAR } from './gear.js';
@@ -16,6 +17,7 @@ import { resolve, wanted, voiceOf, GENERIC } from './casting.js';
 import { makeCrowd, crowdKit } from './crowd.js';
 
 const DIR = 'assets/people/';
+const LEADS = new Set(['phil', 'stu', 'alan', 'doug']);
 const srgb = a => new THREE.Color().setRGB(a[0], a[1], a[2], THREE.SRGBColorSpace);
 
 export async function createPeople(R) {
@@ -71,6 +73,23 @@ export async function createPeople(R) {
   }
 
   function create(actor) { return new Figure(actor); }
+  // The budget is shared out once a frame, when the first figure comes round again.
+  const shown = [], turn = new Set(); let round = 0;
+  function share(f, cam, g) {
+    if (turn.has(f) || f.round !== round) {
+      turn.clear(); shown.length = 0; round++;
+      _m.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse); _f.setFromProjectionMatrix(_m);
+      const zoom = clamp((cam.fov || 55) / 55, 0.4, 1.5);
+      for (const o of live) {
+        if (!o.body || (!o.root.visible && o !== f)) continue;
+        const p = o.root.position; _v.set(p.x, p.y + 1, p.z);
+        o.real = _v.distanceTo(cam.position); o.dist = o.real * zoom; _s.center.copy(_v); _s.radius = 1.6;
+        o.seen = _f.intersectsSphere(_s); o.star = !!o.a.line || g?.me === o.a; o.round = round; shown.push(o);
+      }
+      budget(shown, level());
+    }
+    turn.add(f);
+  }
 
   // Background crowds share one set of light figures.
   let kit = null; const crowds = new Set();
@@ -86,6 +105,7 @@ export async function createPeople(R) {
       this.root = new THREE.Group(); this.root.name = 'person:' + this.who; this.height = this.def.height;
       this.sockets = {}; for (const n of ['R', 'L', 'head', 'chest', 'back']) { const s = (this.sockets[n] = new THREE.Object3D()); s.name = 'socket_' + n; this.root.add(s); }
       const k = this.height / 1.8; this.sockets.chest.position.set(0, 0.95 * k, 0.28); this.sockets.head.position.set(0, 1.65 * k, 0.05); this.sockets.R.position.set(-0.25, 0.9 * k, 0.1); this.sockets.L.position.set(0.25, 0.9 * k, 0.1); this.sockets.back.position.set(0, 1.3 * k, -0.2);
+      this.rank = LEADS.has(this.who) ? 0 : GENERIC.has(this.who) || Array.isArray(cast?.cast[this.who]?.[a.look]) ? 2 : 1;
       this.seed = a.seed ?? a.uid ?? 1; this.U = figureUniforms(); this.bodyU = { ...this.U, ppSkin: { value: new THREE.Color(1, 1, 1) }, ppTint1: { value: new THREE.Color(1, 1, 1) }, ppTint2: { value: new THREE.Color(1, 1, 1) } }; this.items = {}; this.acc = 0; this.flash = 0; this.flashOn = false; this.lod = 0; this.gen = 0;
       this.face = new Face(this.seed);
       live.add(this); this.wear(a.look);
@@ -135,17 +155,17 @@ export async function createPeople(R) {
       this.meshes = []; this.morphs = []; this.soft = null; this.hairMesh = null; this.headMesh = null; this.gearKey = null;
       const add = (src, m) => {
         const g = geometry(m, true), mat = m.alpha ? shading.hair(src.hair || hairTex, U) : shading.body(src.map, src.nrm, src === Bd ? this.bodyU : U);
-        const s = skinned(g, mat, skel); s.userData.src = m; this.group.add(s); this.meshes.push(s);
+        const s = skinned(g, mat, skel); s.userData.src = m; cheapShadow(s, m); this.group.add(s); this.meshes.push(s);
         if (g.userData.morph) this.morphs.push({ g, map: m.shapes.list.map(x => SH[x.name] ?? 0) });
         return s;
       };
       for (const m of Bd.meshes) add(Bd, m);
       for (const m of H.meshes) {
         const s = add(H, m);
-        if (m.alpha) { this.hairMesh = s; s.customDepthMaterial = hairDepth(H.hair || hairTex); if (H.pk.groom) cheapShadow(s, m); if (FEEL.softHairM[level()] > 0) { const sm = skinned(s.geometry, shading.hairSoft(H.hair || hairTex, U), skel); sm.castShadow = false; sm.renderOrder = 2; sm.userData.soft = true; this.group.add(sm); this.meshes.push(sm); this.soft = sm; } }
+        if (m.alpha) { this.hairMesh = s; s.customDepthMaterial = hairDepth(H.hair || hairTex); if (FEEL.softHairM[level()] > 0) { const sm = skinned(s.geometry, shading.hairSoft(H.hair || hairTex, U), skel); sm.castShadow = false; sm.renderOrder = 2; sm.userData.soft = true; this.group.add(sm); this.meshes.push(sm); this.soft = sm; } }
         else { this.headMesh = s; this.face.bind(m.shapes ? m.shapes.list.map(x => x.name) : [], (m.gape ||= measureMouth(m.attrs.ppM.array, m.shapes, fit))); }
       }
-      this.lod = 0; this.groomed = !!H.pk.groom; U.ppCut.value.set(0.42, this.groomed ? 1 : 0, 0, 0);
+      this.lod = 0; this.casts = true; this.round = -1; this.groomed = !!H.pk.groom; U.ppCut.value.set(0.42, this.groomed ? 1 : 0, 0, 0);
       // sockets ride the bones
       const pin = (n, bone, x, y, z) => { const s = this.sockets[n]; bones[bone].add(s); s.position.set(x - J[bone * 3], y - J[bone * 3 + 1], z - J[bone * 3 + 2]); s.quaternion.identity(); };
       for (const S of SIDE) { const s = this.sockets[S.s]; bones[S.hand].add(s); s.position.set(S.sg * F.palm, -0.03 * F.k, 0); }
@@ -190,7 +210,7 @@ export async function createPeople(R) {
       this.gearKey = key; this.dropGear();
       if (!key) return;
       const g = buildGear(this.F, want, this.chestAt); if (!g) return;
-      const P = palette(); this.gear = skinned(g, shading.body(P.map, P.nrm, this.U), this.skel); this.group.add(this.gear);
+      const P = palette(); this.gear = skinned(g, shading.body(P.map, P.nrm, this.U), this.skel); this.bulky = !!(want.carrier || want.satchel || want.hood); this.gear.castShadow = this.casts && !this.lod && this.bulky; this.group.add(this.gear);
     }
     reset() { this.anim?.reset(); this.face.snap = true; }
 
@@ -201,23 +221,21 @@ export async function createPeople(R) {
       // distance decides detail
       let dist = 5, seen = true;
       const cam = ctx.camera;
-      if (cam) {
-        _v.set(this.root.position.x, this.root.position.y + 1, this.root.position.z);
-        dist = _v.distanceTo(cam.position) * clamp((cam.fov || 55) / 55, 0.4, 1.5);
-        _m.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse); _f.setFromProjectionMatrix(_m); _s.center.copy(_v); _s.radius = 1.6;
-        seen = _f.intersectsSphere(_s);
-      }
-      const far = dist > FEEL.lodM[lv] * (this.lod ? 0.9 : 1.1) ? 1 : 0;
+      if (cam) { share(this, cam, ctx.g); dist = this.dist; seen = this.seen; }
+      else { this.wantFar = 0; this.wantCast = true; this.wantSoft = true; }
+      const far = this.wantFar, casts = this.wantCast;
       if (far !== this.lod) { this.lod = far; for (const m of this.meshes) { const s = m.userData.src; if (s?.far) setLevel(m.geometry, s, far); } }
-      const vis = seen || dist < 12;
-      for (const m of this.meshes) m.visible = vis;
+      const vis = seen || casts;
+      this.casts = casts;
+      for (const m of this.meshes) { m.visible = vis; if (!m.userData.soft) { m.castShadow = casts; m.userData.unseen = !seen; } }
+      if (this.headMesh) this.headMesh.userData.fine = !far && dist < FEEL.alwaysFullM; // close-ups keep exact self-shadowing on the face
       if (this.soft) {
-        this.soft.visible = seen && dist < (this.groomed ? FEEL.groomSoftM[lv] : FEEL.softHairM[lv]) && !this.hooded;
+        this.soft.visible = seen && this.wantSoft && !this.hooded;
         // with the blended pass on, only the dense core is drawn solid
         this.U.ppCut.value.x = this.soft.visible && this.groomed ? 0.62 : 0.42;
       }
       if (this.hairMesh && (this.hooded || dist > FEEL.hairM[lv])) this.hairMesh.visible = false;
-      if (this.gear) this.gear.visible = vis && dist < FEEL.gearM[lv];
+      if (this.gear) { this.gear.visible = seen && dist < FEEL.gearM[lv]; this.gear.castShadow = casts && !far && this.bulky; }
       this.acc += dt;
       if (!an.snap && dt > 0) {
         if (!seen && dist > 6 && this.acc < 0.25) return;
@@ -271,7 +289,7 @@ export async function createPeople(R) {
       const x = [y[1] * z[2] - y[2] * z[1], y[2] * z[0] - y[0] * z[2], y[0] * z[1] - y[1] * z[0]];
       qbasis(_q, 0, x[0], x[1], x[2], y[0], y[1], y[2], z[0], z[1], z[2]); sock.quaternion.fromArray(_q);
     }
-    dispose() { this.dead = true; this.clear(); live.delete(this); this.root.removeFromParent(); }
+    dispose() { this.dead = true; this.clear(); live.delete(this); turn.delete(this); this.root.removeFromParent(); }
   }
 
   return {
