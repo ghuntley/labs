@@ -67,7 +67,7 @@ export const MARKS = words('sweat dirt sunburn bruise bandage cuffs hood shades 
 export const CLIPS = {};
 const clips = (flags, list) => {
   for (const e of words(list)) {
-    const [id, sec, hit] = e.split(':');
+    const [id, sec, hit] = e.split(/[:,]/);
     CLIPS[id] = { sec: +sec, loop: flags.includes('l'), hold: flags.includes('h'), upper: flags.includes('u'), hit: hit ? +hit : null };
   }
 };
