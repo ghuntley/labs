@@ -21,7 +21,9 @@ export const TUNE = {
   taaStrandFramesMoving: 10,  // and under fast motion
   taaStrandClip: 2.5,         // width of the accepted colour range there
   taaStrandSmooth: 0.7,       // how far sparse strands are smoothed over their neighbours while history is young
+  taaStrandCalmPx: [2, 7],    // motion per frame, in pixels at 1080p, over which that leeway fades
   taaStrandSharpen: 0.5,      // share of the sharpening left on strands
+  taaGroomSteady: 1,          // steadiness given to the cast's dithered strand grooms
   taaHairSteady: 0,           // steadiness given to the cast's existing hair cards, which are mostly solid
   velocityDraws: 400, velocityInstances: 4096,
   velocityJumpM: 4,           // an object that moves further in one frame has jumped
@@ -55,6 +57,7 @@ export const TUNE = {
   lightSoftM: 0.006,          // penumbra of the face shadow
   lightBiasM: 0.004,          // depth bias of the face shadow
   lightSunShadowM: 2.0,       // in daylight, frames narrower than this get a fine shadow of the sun on the face
+  lightSunReachM: 0.26,        // how far round the head that shadow reaches
   lightSunSoft: 0.5,          // softness of that shadow
   lightSunGain: 0.3, lightSunCut: 0.22, // sun added and sky taken off a face under that shadow
   lightShapeSun: 0.65, lightSunOwn: 0.6, // the cast's shaping and fill kept under that shadow
@@ -65,6 +68,7 @@ export const TUNE = {
   lightBalance: 0.5,          // share of the cast's colour correction kept
   lightCheek: 0.75,           // share of the key the lit cheek returns
   lightHair: 0.7,             // key on hair relative to skin
+  lightGroom: 1.0, lightGroomFill: 1.4, lightGroomRim: 0.6, // key, fill and rim on strand grooms
   lightCloth: 1.0,            // key on clothing relative to skin
   lightClothFollow: 0.5,      // share of the levelling of skin that clothing follows
   lightSunFill: 0.35,         // bounce added in full sun, relative to the sky's light

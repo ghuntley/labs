@@ -9,7 +9,7 @@ import { TEMPORAL_PARS } from './hooks.js';
 // 7 kept of lamps, sun, ambient, reflections   8 from head to hips, scale on specular
 // 9 tile x, tile width, softness (uv), depth bias   10 normal offset (m), texels per tile, warmth in the penumbra
 // 11 position of a lamp left to the set alone, on
-// 12 w: strength of the figure's own shadow from the sun
+// 12 x: reach of the fine shadow round the head (m), w: strength of the figure's own shadow from the sun
 export const RIG_N = 13;
 
 const pars = taps => `${TEMPORAL_PARS}
@@ -17,6 +17,14 @@ const pars = taps => `${TEMPORAL_PARS}
 uniform vec4 gfxRig[${RIG_N}]; uniform vec4 gfxRigK; // per material: key, fill, rim, kept ambient
 ${taps ? `uniform highp sampler2D gfxRigMap; uniform mat4 gfxRigM;
 float gfxRigVis(vec3 P, vec3 N){
+#ifdef C_STRAND
+  // grooms carry their own shading; they look up the shadow from outside their mass
+  #ifdef C_BEARD
+  P += N * 0.015;
+  #else
+  P += N * 0.03;
+  #endif
+#endif
   vec4 c = gfxRigM * vec4(P + N * gfxRig[10].x, 1.0); vec3 s = c.xyz / c.w;
   vec2 e = min(s.xy, 1.0 - s.xy); float edge = smoothstep(0.0, 0.06, min(e.x, e.y));
   if (edge <= 0.0 || s.z >= 1.0) return 1.0;
@@ -69,7 +77,11 @@ if (gfxW > 0.0) {
   float fr = pow(1.0 - saturate(dot(nonPerturbedNormal, geometryViewDir)), gfxRig[5].w);
   float rs = saturate(dot(nonPerturbedNormal, R) * 0.9 + 0.35);
   vec3 rc = gfxRig[6].rgb * fr * rs * fall * gfxRigK.z;
+#ifdef C_STRAND
+  reflectedLight.directDiffuse += rc * (material.diffuseColor * 1.2 + 0.015) * RECIPROCAL_PI;
+#else
   reflectedLight.directDiffuse += rc * (material.diffuseColor * 0.8 + 0.06) * RECIPROCAL_PI;
+#endif
   reflectedLight.directSpecular += rc * 0.04 * gfxRig[8].w;
 }
 `;
@@ -102,8 +114,16 @@ export function rigShader(fs, taps = 8) {
   // the figure's finer shadow from the sun joins the set's coarser one
   if (taps) loop = loop.replace(SUN_SHADOW, () => `${SUN_SHADOW}
     if (gfxRig[12].w > 0.0 && gfxW0 > 0.0 && directLight.visible && receiveShadow) {
-      float gv = gfxRigVis(cameraPosition + geometryPosition * mat3(viewMatrix), inverseTransformDirection(nonPerturbedNormal, viewMatrix));
-      directLight.color *= mix(vec3(1.0), pow(vec3(gv), vec3(0.85, 1.0, 1.1)), gfxRig[12].w);
+      vec3 gP = cameraPosition + geometryPosition * mat3(viewMatrix);
+      // it fades out round the head and neck, well inside the edges of its map
+      float gk = gfxRig[12].w * (1.0 - smoothstep(gfxRig[12].x * 0.65, gfxRig[12].x, distance(gP, gfxRig[0].xyz)));
+      #ifdef C_WEAR
+      gk = 0.0; // coarse folds of clothing stay with the set's shadow
+      #endif
+      if (gk > 0.0) {
+        float gv = gfxRigVis(gP, inverseTransformDirection(nonPerturbedNormal, viewMatrix));
+        directLight.color *= mix(vec3(1.0), pow(vec3(gv), vec3(0.85, 1.0, 1.1)), gk);
+      }
     }`);
   const lamp = `directLight.color *= mix(1.0, gfxRig[7].x, gfxW0); ${RE}`,
     point = `if (gfxRig[11].w > 0.5 && distance(pointLight.position, (viewMatrix * vec4(gfxRig[11].xyz, 1.0)).xyz) < 0.01) directLight.color *= 1.0 - gfxW0; ${lamp}`, sun = `directLight.color *= mix(1.0, gfxRig[7].y, gfxW0); ${RE}`;

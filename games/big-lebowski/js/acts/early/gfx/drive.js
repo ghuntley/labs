@@ -153,7 +153,7 @@ export default function (S, g) {
   const stream = { at: [0, 0, 0], still: null }; // tells the renderer that the world outside flows past
   const rides = o => { o.traverse(c => { c.userData.velocity = false; if (c.isPoints) c.userData.reactive = false; }); return o; };
   const key = V.addLight([0, 1, -1], '#ffb060', 0, 5, 'fill'), key2 = V.addLight([0, 1, 0], '#ffb060', 0, 5, 'fill'), dashL = V.addLight([0, 0.8, -1], '#ffc890', 0, 4, 'fill');
-  key.sweep = key2.sweep = true; dashL.quiet = true; // passing light motivates the shot light a little; the dash fill does not
+  key.sweep = key2.sweep = true; dashL.quiet = true; // neither passing light nor the dash fill motivates the shot light
   const D = () => g.vars.drive || {};
   const treeCol = l => l.amb.clone().add(l.sunC.clone().multiplyScalar(0.4));
 

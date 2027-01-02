@@ -91,6 +91,9 @@ if (hasTAA) {
     const m1 = new THREE.MeshStandardMaterial({ color: 0x553322, side: THREE.DoubleSide });
     m1.userData.strand = true; m1.userData.sceneLight = true; m1.userData.rig = 'hair';
     m1.userData.velocity = { now: 'transformed.x += 0.01;', prev: 'transformed.x -= 0.005;' };
+    // fibres written against a lit material's vertex shader, as the cast's grooms are
+    const beard = f.fig.bodyMesh || f.fig.headMesh, kept = beard.material.userData.velocity;
+    const fib = beard.material.userData.velocity = { vertexShader: THREE.ShaderLib.depth.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n{ mvPosition.xyz += mat3(skinMatrix) * vec3(0.0); gl_Position = projectionMatrix * mvPosition; }') };
     m1.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\nif (gfxTaaOn && gfxCut(0.5, gfxFrame * 0.0)) discard;'); };
     const a = new THREE.Mesh(g, m1); f.root.add(a); a.position.copy(f.root.worldToLocal(at.clone())); a.castShadow = true;
     const { TEMPORAL_PARS } = await import('./js/gfx/hooks.js');
@@ -98,9 +101,10 @@ if (hasTAA) {
     const m2 = new THREE.ShaderMaterial({ vertexShader: vs, side: THREE.DoubleSide, fragmentShader: TEMPORAL_PARS + 'void main(){ if (gfxCut(0.5, 3.0)) discard; gl_FragColor = vec4(0.2, 0.1, 0.05, 1.0); }' });
     m2.userData.velocity = { vertexShader: vs };
     const b = new THREE.Mesh(g, m2); b.position.copy(at).y += 0.2; v.dyn.add(b);
-    v.render(1 / 60); v.render(1 / 60); v.render(1 / 60);
-    const d = count(), V = v.post.taa.velocity;
-    const followed = !!V.custom.get(m1.userData.velocity)?.s && !!V.custom.get(m2.userData.velocity)?.ok, strands = v.post.taa.strands;
+    v.render(1 / 60); v.render(1 / 60); f.root.position.x += 0.01; f.root.updateMatrixWorld(true); v.render(1 / 60); f.root.position.x -= 0.01; f.root.updateMatrixWorld(true);
+    const d = count(), V = v.post.taa.velocity, fe = V.custom.get(fib);
+    const followed = !!V.custom.get(m1.userData.velocity)?.s && !!V.custom.get(m2.userData.velocity)?.ok && !!fe?.s && !fe.broken, strands = v.post.taa.strands;
+    if (kept === undefined) delete beard.material.userData.velocity; else beard.material.userData.velocity = kept;
     a.removeFromParent(); b.removeFromParent(); m1.dispose(); m2.dispose(); g.dispose();
     return { sc: c.sc, share: +c.share.toFixed(2), active, diff: +diff.toFixed(1), called, st: d.st, strands, followed };
   });

@@ -93,6 +93,7 @@ A whole world sliding past a still camera is described once: `v.flow = { at: [x,
 `velocity: { now, prev, pars, uniforms, defines, vertexShader, fragmentShader, tolerance, always }`
 - Built-in materials: `now` is GLSL that deforms `transformed` as the material does, `prev` moves it back to where it was a frame ago. Both run before skinning. `pars` declares what they use.
 - `ShaderMaterial`: give a `vertexShader` that writes `gl_Position`. It is run twice; `bool gfxThen` (under `#ifdef GFX_VELOCITY`) is true for the previous frame, so it can read last frame's positions from another texture. `track: ['uName']` also supplies last frame's value of those uniforms.
+- A depth-style `vertexShader` may use `skinMatrix`, `objectNormal` and `transformedNormal` as a lit material does.
 - `fragmentShader` may `discard`. `tolerance` is the relative depth error accepted (0.03 for strands).
 
 ### Knowing whether TAA is on
@@ -117,7 +118,7 @@ These are available in the fragment shader of any built-in material that names t
 - `gfxStrand = 0..1`: marks this pixel as a strand without cutting.
 - `gfxT.z`: texture bias, `gfxT.w`: the same as a scale on gradients.
 
-Around marked pixels the resolve follows the nearest strand's motion, does not mistake gaps for disocclusion, gathers longer and clips more loosely, easing off as motion quickens. Draw strands opaque with depth writes. The fixed pattern `fract(52.9829189 * ...)` and `alphaHash` are converted automatically.
+Around marked pixels the resolve follows the nearest strand's motion, does not mistake gaps for disocclusion, gathers longer and clips more loosely, easing off as motion quickens. Draw strands opaque with depth writes. The fixed pattern `fract(52.9829189 * ...)` and `alphaHash` are converted automatically. The cast's strand grooms (`defines.C_STRAND`) are treated as strands without asking; `userData.strand = false` opts out.
 
 ## Subsurface scattering
 On `high` and `ultra` the diffuse light on skin can be spread in screen space after shading and before frames are gathered. It is off until a material asks.

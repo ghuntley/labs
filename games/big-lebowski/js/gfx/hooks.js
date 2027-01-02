@@ -112,14 +112,15 @@ export const SHARED_BLOCK = /#ifndef GFX_TEMPORAL[\s\S]*?#endif\n?/g;
 
 // ---------------------------------------------------------------- marks
 // on: marks are being written. auto: existing skin scatters without asking. hair: steadiness given to existing hair.
-export const MARKS = { on: false, scatter: false, auto: 0, hair: 0.6 };
+// groom: steadiness given to the cast's strand grooms, which dither their coverage themselves.
+export const MARKS = { on: false, scatter: false, auto: 0, hair: 0.6, groom: 1 };
 
 const num = (v, d = 1) => (v === true ? d : typeof v === 'number' ? v : v && typeof v === 'object' ? (v.strength ?? d) : 0);
 // What a material asks to be marked as: { strand, scatter, mask }.
 export function markOf(m) {
   const u = m.userData || {};
   if (m.transparent || m.colorWrite === false || m.blending === THREE.CustomBlending || u.gfxOwn) return null;
-  let strand = u.strand !== undefined ? num(u.strand) : u.kind === 'hair' || u.kind === 'fur' ? MARKS.hair : 0;
+  let strand = u.strand !== undefined ? num(u.strand) : m.defines?.C_STRAND ? MARKS.groom : u.kind === 'hair' || u.kind === 'fur' ? MARKS.hair : 0;
   let scatter = 0, mask = null;
   if (MARKS.scatter) {
     if (u.scatter !== undefined) { scatter = num(u.scatter); if (u.scatter && typeof u.scatter.mask === 'string') mask = u.scatter.mask; }

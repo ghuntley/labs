@@ -103,7 +103,7 @@ uniform vec4 uJit;   // jitter in input pixels, exposure, reset
 uniform vec4 uT;     // most frames gathered, most under motion, clip width, reactive on
 uniform vec4 uT2;    // still accumulation, kernel scale, disocclusion tolerance, clip width under motion
 uniform vec4 uT3;    // fast motion in pixels, strands about, frames gathered on strands, on strands in motion
-uniform vec4 uT4;    // clip width on strands, smoothing of young history on strands
+uniform vec4 uT4;    // clip width on strands, smoothing of young history on strands, motion in pixels over which leeway fades
 float strandOf(float a){ return a > 1.5 && a < 3.5 ? clamp(a - 2.0, 0.0, 1.0) : 0.0; }
 
 float K;
@@ -143,6 +143,7 @@ void main(){
   }
   // Strands and dithered coverage come and go from frame to frame. Look wider for them, and follow the nearest.
   float st = 0.0, dens = 0.0;
+  vec4 vn0 = vn;
   if (uT3.y > 0.5) {
     for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) {
       ivec2 t = clamp(c0 + ivec2(x, y), ivec2(0), lim);
@@ -156,6 +157,8 @@ void main(){
       if (s > 0.0) { st = max(st, s * 0.6); vec4 v = texelFetch(tVel, t, 0); if (v.b < vn.b) vn = v; }
     }
   }
+  // in fast motion strands are followed like anything else
+  if (st > 0.0 && length(vn.xy * uOut.xy) > uT4.w) { st = 0.0; dens = 0.0; vn = vn0; }
   vec2 vel = vn.xy, huv = vUv - vel;
   float speed = length(vel * uOut.xy);
   bool valid = uJit.w < 0.5 && huv.x > 0.0 && huv.y > 0.0 && huv.x < 1.0 && huv.y < 1.0;
@@ -218,8 +221,8 @@ void main(){
   float most = mix(uT.x, uT.y, moving);
   float gamma = mix(uT.z, uT2.w, max(moving, react));
   // the faster they move, the less leeway history is given
-  float calm = st * (1.0 - smoothstep(0.25, 0.8, moving));
-  if (st > 0.0) { most = mix(most, mix(uT3.z, uT3.w, moving), st); gamma = mix(gamma, uT4.x, calm * (1.0 - react)); }
+  float calm = st * (1.0 - smoothstep(uT4.z, uT4.w, speed));
+  if (st > 0.0) { most = mix(most, mix(uT3.z, uT3.w, moving), calm); gamma = mix(gamma, uT4.x, calm * (1.0 - react)); }
   most = mix(most, 1.5, react);
   vec3 blo = max(lo, mean - sd * gamma), bhi = min(hi, mean + sd * gamma);
   if (!live) { most = 60.0; blo = lo - sd; bhi = hi + sd; }
@@ -229,7 +232,7 @@ void main(){
     float room = calm * (1.0 - react);
     vec3 pad = (sd * 0.75 + vec3(0.03, 0.015, 0.015) * (held > 0.0 && dens < 0.3 ? 1.5 : 0.5)) * room;
     blo = min(blo, mix(blo, lo, room) - pad); bhi = max(bhi, mix(bhi, hi, room) + pad);
-    cur = mix(cur, mean, sparse * uT4.y * (1.0 - smoothstep(1.0, 6.0, n)));
+    cur = mix(cur, mean, sparse * uT4.y * (1.0 - smoothstep(1.0, 6.0, n)) * (1.0 - smoothstep(uT4.z, uT4.w, speed)));
   }
   vec3 hc = clipBox(blo, bhi, h);
   // history that had to move far is trusted less

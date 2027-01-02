@@ -166,6 +166,8 @@ test('surfaces leave marks only when they ask', () => {
     delete m.userData.strand; m.userData.scatter = { strength: 0.5, mask: 'diffuseColor.r' };
     const out = markShader(src, m); assert.ok(out.includes('0.500 * clamp(float(diffuseColor.r)') && out.includes('gfxDiffuse = max(totalDiffuse'));
     const cut = new THREE.MeshStandardMaterial(); assert.ok(markShader(src.replace('void main() {', 'void main() { if (gfxCut(0.5)) discard;'), cut).includes('gfxMarkStrand(gs)'));
+    const groom = new THREE.MeshStandardMaterial(); groom.userData.kind = 'hair'; groom.defines = { C_STRAND: 1 }; assert.ok(markOf(groom).strand > 0);
+    groom.userData.strand = false; assert.equal(markOf(groom), null);
     const glass = new THREE.MeshStandardMaterial({ transparent: true }); glass.userData.scatter = 1; assert.equal(markOf(glass), null);
     MARKS.scatter = false; assert.equal(markShader(src, m), src);
   } finally { Object.assign(MARKS, was); }
@@ -191,6 +193,10 @@ test('strand geometry can say where it was', () => {
   const s = velocityShader(THREE.ShaderLib.depth.vertexShader, 'void main(){ }', { now: 'transformed.x += 1.0;', prev: 'transformed.x -= 0.5;' });
   assert.ok(s.vs.indexOf('transformed.x += 1.0') < s.vs.indexOf('vec3 gvRest') && s.vs.indexOf('vec3 gvPrev') < s.vs.indexOf('#include <skinning_vertex>'));
   assert.ok(wrapVertex('void main(){ gl_Position = projectionMatrix * vec4(position, 1.0); }').includes('gfxThen = true;'));
+  // code written for a lit material finds the skinning matrix in a depth shader too
+  const f = velocityShader(THREE.ShaderLib.depth.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n{ vec3 t = mat3(skinMatrix) * position; }'), 'void main(){ }');
+  assert.ok(!f.vs.includes('#ifdef USE_DISPLACEMENTMAP') && f.vs.includes('#include <skinnormal_vertex>') && f.vs.includes('#include <normal_pars_vertex>'));
+  assert.ok(s.vs.includes('#ifdef USE_DISPLACEMENTMAP'));
 });
 
 test('any standard material can take the light of the set', () => {

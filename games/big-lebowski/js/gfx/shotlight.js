@@ -30,7 +30,7 @@ function rigOf(root) {
   let R = root[TAG];
   if (!R) {
     R = root[TAG] = { ...block(), on: false, K: {} };
-    for (const k of ['skin', 'eye', 'hair', 'cloth']) R.K[k] = { value: new THREE.Vector4(1, 1, 1, 1) };
+    for (const k of ['skin', 'eye', 'hair', 'groom', 'cloth']) R.K[k] = { value: new THREE.Vector4(1, 1, 1, 1) };
   }
   return R;
 }
@@ -48,7 +48,7 @@ function install() {
       const src = p.fragmentShader; let out = cache.get(src);
       if (out === undefined) { out = rigShader(src, taps); if (cache.size > 200) cache.clear(); cache.set(src, out); }
       if (!out) return;
-      const root = rootOf(o), R = root ? rigOf(root) : IDLE, cls = CLASS[m.userData.rig] || CLASS[m.userData.kind] || (m.userData.strand ? 'hair' : m.userData.scatter ? 'skin' : 'cloth');
+      const root = rootOf(o), R = root ? rigOf(root) : IDLE, cls = m.defines?.C_STRAND && !m.userData.rig ? 'groom' : CLASS[m.userData.rig] || CLASS[m.userData.kind] || (m.userData.strand ? 'hair' : m.userData.scatter ? 'skin' : 'cloth');
       p.fragmentShader = out;
       p.uniforms.gfxRig = R.gfxRig; p.uniforms.gfxRigM = R.gfxRigM; p.uniforms.gfxRigMap = MAP;
       p.uniforms.gfxRigK = R.K ? R.K[cls] : { value: new THREE.Vector4(1, 1, 1, 1) };
@@ -500,7 +500,7 @@ export class ShotLight {
       s.sunK = s.sunShadow ? 1 - smooth(TUNE.lightSunShadowM * 0.7, TUNE.lightSunShadowM, size) : 0;
       this.solve(s, dt);
       const shadowed = !s.sunShadow && room && s.key > 0;
-      if (s.sunShadow) this.drawShadow(s, i, radius, v.sunDir, TUNE.lightSunSoft * Math.max(0.3, cfg.soft / 1.2));
+      if (s.sunShadow) this.drawShadow(s, i, Math.max(radius, TUNE.lightSunReachM * 1.5), v.sunDir, TUNE.lightSunSoft * Math.max(0.3, cfg.soft / 1.2));
       else if (shadowed) this.drawShadow(s, i, radius);
       s.shadowed = !!shadowed;
       this.apply(s, this.k * Math.min(1, s.share));
@@ -635,11 +635,13 @@ export class ShotLight {
     U[8].set(s.axis.x, s.axis.y, s.axis.z, cfg.specular ?? 0.8);
     U[10].z = 1;
     U[12].set(0, 0, 0, 0);
+    if (s.sunShadow) U[12].x = TUNE.lightSunReachM;
     if (s.sunShadow) U[12].w = clamp(cfg.shadow, 0, 1) * Math.min(1, w / Math.max(0.05, cfg.amount)) * Math.min(1, s.sunK * 2);
     const sp = this.legacy; if (sp && sp.mute > 0 && sp.mute < 1 && !sp.off) U[11].set(sp.p[0], sp.p[1], sp.p[2], 1); else U[11].w = 0;
     // clothing takes none of the cast's levelling, so it is given part of it here
     const ck = Math.pow(s.g, TUNE.lightClothFollow) * TUNE.lightCloth;
     R.K.skin.value.set(1, 1, 0.8, 1); R.K.eye.value.set(0.8, 1, 0, 1); R.K.hair.value.set(TUNE.lightHair, 1, 1, 1);
+    R.K.groom.value.set(TUNE.lightGroom, TUNE.lightGroomFill, TUNE.lightGroomRim, 1);
     R.K.cloth.value.set(ck, ck, ck, 1);
     if (s.u) { R.steer = (u, cam) => this.steer(s, u, cam, w); if (R.raw) { put(s.u, R.raw); R.steer(s.u, this.v.cam); } }
   }

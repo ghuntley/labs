@@ -228,7 +228,8 @@ export class TAA {
     // strands are remembered for a few frames after the last was drawn
     this.strandFor = this.strands ? 4 : Math.max(0, (this.strandFor || 0) - 1);
     U.uT3.value.set(TUNE.taaFastPx * Math.max(0.5, this.H / 1080), this.strandFor > 0 && TUNE.taaStrand > 0 ? 1 : 0, Math.min(48, TUNE.taaStrandFrames * more), TUNE.taaStrandFramesMoving * Math.sqrt(more));
-    U.uT4.value.set(TUNE.taaStrandClip, TUNE.taaStrandSmooth, 0, 0);
+    const px = Math.max(0.5, this.H / 1080);
+    U.uT4.value.set(TUNE.taaStrandClip, TUNE.taaStrandSmooth, TUNE.taaStrandCalmPx[0] * px, TUNE.taaStrandCalmPx[1] * px);
     this.post.pass(this.mRes[this.up ? 1 : 0], to);
     TEMPORAL.age = this.age + 1;
     this.i = 1 - this.i; this.valid = true; this.fresh = false; this.age++; this.phase = (this.phase + 1) % 4096;

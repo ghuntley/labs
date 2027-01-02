@@ -41,10 +41,23 @@ void main(){
 }`;
 const FRAG = 'void main(){ }';
 
+// Code written for a lit material's vertex shader may lean on `skinMatrix` and the normals, which a depth shader leaves out.
+const DEPTH_NORMALS = /#ifdef USE_DISPLACEMENTMAP\s*#include <beginnormal_vertex>\s*#include <morphnormal_vertex>\s*#include <skinnormal_vertex>\s*#endif/;
+export function withNormals(vs, extra = '') {
+  const all = vs + extra;
+  if (!/\b(skinMatrix|objectNormal|transformedNormal|vNormal)\b/.test(all)) return vs;
+  const N = '#include <beginnormal_vertex>\n#include <morphnormal_vertex>\n#include <skinnormal_vertex>\n#include <defaultnormal_vertex>\n#include <normal_vertex>';
+  let v;
+  if (DEPTH_NORMALS.test(vs)) v = vs.replace(DEPTH_NORMALS, N);
+  else if (vs.includes('#include <skinbase_vertex>') && !vs.includes('#include <beginnormal_vertex>')) v = vs.replace('#include <skinbase_vertex>', '#include <skinbase_vertex>\n' + N);
+  else return vs;
+  return v.includes('#include <normal_pars_vertex>') ? v : v.replace('#include <common>', '#include <common>\n#include <normal_pars_vertex>');
+}
+
 // Turns a depth-style shader pair into one that writes motion. Returns null when it cannot.
 export function velocityShader(vs, fs, o = {}) {
   if (!vs.includes('#include <project_vertex>') || !MAIN.test(vs) || !MAIN.test(fs)) return null;
-  let v = vs;
+  let v = withNormals(vs, (o.now || '') + (o.prev || '') + (o.pars || ''));
   const skin = '#include <skinning_vertex>', at = v.includes(skin) ? skin : '#include <project_vertex>';
   // deformation of the author's own, now and a frame ago, before skinning
   let pre = o.now ? `{\n${o.now}\n}\n` : '';
@@ -193,9 +206,10 @@ export class Velocity {
         if (s) e.sh = { ...s, uniforms: sh.uniforms, defines: { ...(src?.defines || {}), ...(own?.defines || {}) } };
       } catch (err) { console.warn('gfx: velocity', err); }
     }
-    if (!e.sh) return null;
+    if (!e.sh || e.broken) return null;
     const k = inst ? 'i' : 's';
-    return (e[k] ||= this.make(e.sh.vs, e.sh.fs, e.sh.uniforms, { ...e.sh.defines, ...(inst ? { GV_OLD_INST: '' } : {}) }));
+    if (!e[k]) { e[k] = this.make(e.sh.vs, e.sh.fs, e.sh.uniforms, { ...e.sh.defines, ...(inst ? { GV_OLD_INST: '' } : {}) }); e[k].userData.of = e; }
+    return e[k];
   }
 
   // What can be followed of a hand-written shader.
@@ -364,7 +378,7 @@ export class Velocity {
         else if (own && !o.isSkinnedMesh) continue;
         else { m = this.stock(s.inst); if (o.isSkinnedMesh) tol = 0.03; }
       }
-      if (own?.tolerance) tol = own.tolerance; else if (d.m.userData.strand) tol = Math.max(tol, 0.03);
+      if (own?.tolerance) tol = own.tolerance; else if (d.m.userData.strand || d.m.defines?.C_STRAND) tol = Math.max(tol, 0.03);
       U.gvOldModel.value.fromArray(s.prev); U.gvJump.value = s.jump; if (s.bind) U.gvOldBindInv.value.fromArray(s.bind);
       U.gvOldData.value = o.isSkinnedMesh && s.k ? s.k.tex : s.inst ? s.itex : this.none;
       U.gvVelP.value.set(camera.near, camera.far, tol, s.mark);
@@ -374,6 +388,9 @@ export class Velocity {
       r.start = d.start; r.count = d.count; if (ix !== d.index) g.index = d.index;
       try { this.r.renderBufferDirect(camera, null, g, m, o, d.grp); }
       finally { r.start = st; r.count = ct; if (ix !== d.index) g.index = ix; }
+      // a description that does not compile gives way to the plain one
+      const of = m.userData.of;
+      if (of && !m.userData.tried) { m.userData.tried = true; if (this.r.properties.get(m).currentProgram?.diagnostics?.runnable === false) of.broken = true; }
     }
   }
   // Whether a depth material carries code of its author's. linkFog wraps every material, so look at what it does.

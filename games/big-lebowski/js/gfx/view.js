@@ -139,7 +139,7 @@ export class View {
     this.hemi = new THREE.HemisphereLight(0xffffff, 0x444444, 0); this.scene.add(this.hemi);
     this.pool = []; for (let i = 0; i < q.lights; i++) { const l = new THREE.PointLight(0xffaa66, 0, 10, 1.6); this.scene.add(l); this.pool.push(l); }
     this.spot = new THREE.SpotLight(0xfff0d8, 0, 40, 0.5, 0.5, 1.2); this.scene.add(this.spot, this.spot.target);
-    MARKS.auto = this.sw.sss > 0 ? Math.min(1, this.sw.sss) : TUNE.scatterAuto; MARKS.hair = TUNE.taaHairSteady;
+    MARKS.auto = this.sw.sss > 0 ? Math.min(1, this.sw.sss) : TUNE.scatterAuto; MARKS.hair = TUNE.taaHairSteady; MARKS.groom = TUNE.taaGroomSteady;
     this.post = q.post && hdr ? new Post(r, q) : null;
     if (!this.post) { r.toneMapping = THREE.ACESFilmicToneMapping; MARKS.on = false; Scatter.off(); TEMPORAL.on = false; }
     this.world = new THREE.Group(); this.scene.add(this.world);
