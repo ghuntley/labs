@@ -68,6 +68,25 @@ function rope(p) {
   m.position.copy(a).lerp(b, 0.5); m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), b.clone().sub(a).normalize()); g.add(m); g.userData.fixed = true; return g;
 }
 
+// Glinting cat eyes. With data.actor they sit on that figure's own eyes.
+function eyes(V) {
+  const g = new THREE.Group(), pair = [], A = new THREE.Vector3(), B = new THREE.Vector3(), F = new THREE.Vector3();
+  for (const s of [-1, 1]) {
+    const e = new THREE.Group(), ball = new THREE.Mesh(new THREE.SphereGeometry(0.02, 12, 8), glow('#98e040', 2)); ball.scale.set(1.15, 0.85, 0.5);
+    const pu = new THREE.Mesh(new THREE.SphereGeometry(0.012, 8, 6), new THREE.MeshBasicMaterial({ color: 0 })); pu.scale.set(0.35, 1.35, 0.4); pu.position.z = 0.009;
+    e.add(ball, pu); e.position.x = s * 0.045; g.add(e); pair.push(e);
+  }
+  const h = halo('#90ff60', 0.22, 0.08); g.add(h);
+  g.userData.update = (dt, d, pr) => {
+    const a = d.actor && pr.g.actor(d.actor), fig = a && V.figs?.get(a)?.fig, L = fig?.bones?.eye_l, R = fig?.bones?.eye_r;
+    if (!L || !R) return;
+    L.getWorldPosition(A); R.getWorldPosition(B); const gap = A.distanceTo(B); if (gap < 0.01) return;
+    F.set(Math.sin(a.yaw), 0, Math.cos(a.yaw));
+    g.position.copy(A).add(B).multiplyScalar(0.5).addScaledVector(F, gap * 0.24); g.rotation.set(0, a.yaw, 0); g.scale.setScalar(gap / 0.09);
+  };
+  return g;
+}
+
 export async function make(name, V, p = {}) {
   bind(V.R); const d = p.data || {};
   switch (name) {
@@ -77,7 +96,7 @@ export async function make(name, V, p = {}) {
     case 'rope': return rope(p);
     case 'orb': return orb(d.color || '#ff80d0', 0.22);
     case 'firefly': return orb(HUES[(d.hue || 0) % 6], 0.1, 5);
-    case 'eyes': { const g = new THREE.Group(); for (const s of [-1, 1]) { const e = new THREE.Mesh(new THREE.SphereGeometry(0.028, 10, 8), glow('#b8ff60', 3)); e.scale.set(1, 0.8, 0.4); e.position.x = s * 0.055; const pu = new THREE.Mesh(new THREE.SphereGeometry(0.012, 6, 6), new THREE.MeshBasicMaterial({ color: 0 })); pu.scale.set(0.5, 2.2, 1); pu.position.set(s * 0.055, 0, 0.012); g.add(e, pu); } g.add(halo('#90ff60', 0.35, 0.25)); return g; }
+    case 'eyes': return eyes(V);
   }
   const kit = await loadKit('props');
   if (kit.extras[name]) return vehicle(kit, name, p);

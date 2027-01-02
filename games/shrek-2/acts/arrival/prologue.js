@@ -118,7 +118,7 @@ export default chapter({ id: 'prologue', lines, stages: ['arr-book', 'arr-ride',
         ch.play('hat_off'); await g.wait(0.5); ch.wear('armor'); g.sound('cloth');
         g.cam.frame(ch, 'medium', { angle: 0.3 });
       });
-      g.cam.frame(ch, 'close', { angle: 0.5, zoom: 1.3 });
+      g.cam.frame(ch, 'medium', { angle: 0.5 });
       await g.timing({ action: 'act', label: 'Toss that hair!', window: 2.2 });
       await g.cinema(async () => {
         g.slowmo(0.4, 1.6, true); g.sound('slow_in'); g.fx('sparkle', { actor: ch, color: '#ffe9a0' });
@@ -126,7 +126,7 @@ export default chapter({ id: 'prologue', lines, stages: ['arr-book', 'arr-ride',
         await say(g, 'reveal.2'); g.slowmo(1);
         await line(g, 'reveal.3', 'low');
       });
-      g.cam.frame(ch, 'close', { angle: 1.2, zoom: 1.2 });
+      g.cam.frame(ch, 'medium', { angle: 0.9 });
       ch.hold('spray');
       await crank(g, { dur: 1.5, text: 'Freshen your breath: tap {act}', label: 'Spritz', gauge: 'Freshness', sound: 'hiss', color: '#7cc4ff', update: (v, dt, s) => { if (Math.floor(v * 4) > (s.q || 0)) { s.q = Math.floor(v * 4); g.fx('steam_puff', { pos: ch.at(0, 1.65, 0.3), scale: 0.3, color: '#bfe8ff' }); } } });
       ch.hold(null);
@@ -171,10 +171,10 @@ export default chapter({ id: 'prologue', lines, stages: ['arr-book', 'arr-ride',
         await g.prop('veil').to({ state: 1 }, 1.2);
         g.music('none', { fade: 0.1 }); g.sound('record_scratch');
         ch.place([0.7, 0.5, -2.6, -2.9]);
-        const A = { wolf: [{ pos: [-0.5, 2.5, -2.2], look: wolf, fov: 38 }, { pos: [-0.6, 2.3, -3.6], look: wolf, fov: 34 }], charming: [{ pos: [-0.3, 2.4, -4.8], look: ch, fov: 36 }, { pos: [0.1, 2.3, -4.2], look: ch, fov: 32 }] };
+        const A = { wolf: [{ pos: [-0.5, 2.5, -2.2], look: wolf, fov: 38 }, { pos: [-0.6, 2.3, -3.6], look: wolf, fov: 34 }], charming: [{ pos: [-0.3, 2.3, -4.8], look: [0.7, 2.05, -2.6], fov: 36 }, { pos: [0.1, 2.3, -4.2], look: ch, fov: 32 }] };
         await converse(g, ['wolf.1', 'wolf.2', 'wolf.3', 'wolf.4', 'wolf.5', 'wolf.6', 'wolf.7'], A);
         g.music('comedy'); g.sound('sting_drama'); ch.emote('rage');
-        g.cam.frame(ch, 'close', { angle: 0.2, dur: 0.4, push: 0.3 });
+        g.cam.shot({ pos: [0.2, 2.2, -4.6], look: [0.68, 2.1, -2.6], fov: 34, dur: 0.4, ease: 'out', to: { pos: [0.35, 2.15, -4.0] } });
         await say(g, 'wolf.8'); await g.wait(0.6);
         await g.fadeOut(0.5);
       });

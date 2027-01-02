@@ -1,5 +1,5 @@
 import lines from './lines/journey.js';
-import { chapter, npc, P, at, up, prop, say, chat, bark, banter, line, converse, sit, vehicle, ids, T, N, S, E, W, lerp, mix, clamp } from './lib/kit.js';
+import { chapter, GOLDEN, npc, P, at, up, prop, say, chat, bark, banter, line, converse, sit, vehicle, ids, T, N, S, E, W, lerp, mix, clamp } from './lib/kit.js';
 import { drive, echo, nerve } from './lib/games.js';
 import { C } from './lib/hud.js';
 import { ROADS } from './stages/arr-road.js';
@@ -78,7 +78,7 @@ export default chapter({ id: 'journey', lines, vars: { calm: 1 }, stages: ['arr-
       await g.timing({ kind: 'mash', action: 'act', label: 'Lose it!', count: 8 });
       await g.cinema(async () => {
         g.shake(0.6); await converse(g, ['end.1'], { shrek: { pos: [0.6, 1.6, 0.4], look: [0.95, 1.55, -0.9], fov: 40 } });
-        g.music('kingdom'); g.hook('vista', true);
+        g.music('kingdom'); g.hook('vista', true); g.light('golden', GOLDEN, 1);
         await converse(g, ['end.2', 'end.3'], { fiona: ANG.fiona[0], donkey: ANG.donkey[0] });
         fi.turn(2.6); sh.turn(-2.6); d.show(false);
         await g.cam.shot({ pos: [0, 1.7, 1.5], look: [0, 1.8, -3], fov: 50, dur: 2.5, to: { pos: [0, 1.9, -1.6], look: [0, 2.6, -10] } });

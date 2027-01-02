@@ -18,7 +18,7 @@ export async function build(ctx) {
     layers: [{ set: 'grass', color: '#6f7a34', scale: 4 }, { set: 'dirt', color: '#a88a62', scale: 4 }, { set: 'mud', color: '#6a5236', scale: 3, rough: 0.5 }],
     splat: (x, z, y) => { const n = fbm(x / 6, z / 6, 2, 3); return [clamp(yard(x, z) + (n - 0.5) * 0.5), clamp(smooth((-y - 0.02) * 5) + (Math.hypot(x - BATH[0], z - BATH[1]) < 4.5 ? 1 : 0) + (n > 0.62 ? 0.6 * yard(x, z) : 0)), 0.85 + 0.25 * n]; } });
   await water(S, { kind: 'swamp', pos: [POND[0] + 2, WATER, POND[1]], size: [26, 32], height: H, scum: 0.35, color: '#2a2c14', shallow: '#4a4626' });
-  await water(S, { kind: 'mud', pos: [BATH[0], -0.2, BATH[1]], radius: 2.9, depth: 1 });
+  await water(S, { kind: 'mud', pos: [BATH[0], -0.2, BATH[1]], radius: 2.9, depth: 1, color: '#4a3018', shallow: '#6a4828', rough: 0.5 });
 
   treeline(S, { r: 110, h: 26, center: [0, 10], color: night ? '#101820' : '#4a5428', top: night ? '#1a2634' : '#7a8040' });
   // trees
@@ -83,5 +83,5 @@ export async function build(ctx) {
   await standIn(S);
   const party = halos(S, [[-3.6, 1.9, -9.6, 2.5, '#ff80c0'], [0, 1.8, -8.3, 3, '#ffc060']], { k: 0.6, flicker: 0.4 }); party.visible = false;
   S.hooks.party = on => { party.visible = on; glowW.visible = on || night; };
-  return done(S, { cache: true, doors: { door: { swing: 1 } } });
+  return done(S, { cache: true, reset: () => S.hooks.party(false), doors: { door: { swing: 1 } } });
 }

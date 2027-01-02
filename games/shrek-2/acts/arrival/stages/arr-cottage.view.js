@@ -21,8 +21,8 @@ function title(S) {
   const n = pts.length, P = new Float32Array(n * 3), from = pts.map(() => [r.range(-8, 8), r.range(-3, 5), r.range(-4, 4), r() * 0.4]);
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3));
   const m = new THREE.PointsMaterial({ map: softTex(), color: new THREE.Color(2.4, 2.6, 0.6), size: 0.15, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
-  const o = new THREE.Points(g, m); o.position.set(0, 3.3, 8); o.visible = false; o.frustumCulled = false; o.renderOrder = 8; S.add(o);
-  const back = new THREE.Mesh(new THREE.PlaneGeometry(60, 40), new THREE.MeshBasicMaterial({ color: 0x120a10 })); back.position.z = -6; back.userData.own = back.userData.ownMat = true; o.add(back);
+  const o = new THREE.Points(g, m); o.position.set(0, 40, 8); o.visible = false; o.frustumCulled = false; o.renderOrder = 8; S.add(o);
+  const back = new THREE.Mesh(new THREE.PlaneGeometry(80, 60), new THREE.MeshBasicMaterial({ color: 0x120a10 })); back.position.z = -5; back.userData.own = back.userData.ownMat = true; o.add(back);
   let t = 0;
   S.hooks.title = on => { o.visible = !!on; t = 0; };
   S.tick((dt, time) => {
@@ -71,5 +71,5 @@ export async function build(ctx) {
   const outside = S.root.children.filter(c => c !== parts.interior);
   let was = null;
   S.tick((dt, t, g) => { const inside = g.cam.pos[0] > 45; if (inside === was) return; was = inside; parts.interior.visible = inside; for (const c of outside) if (c.name.startsWith('flora') || c === parts.static || c === cart) c.visible = !inside; });
-  return done(S, { doors: { door: { swing: -1 } } });
+  return done(S, { reset: () => S.hooks.title?.(false), doors: { door: { swing: -1 } } });
 }

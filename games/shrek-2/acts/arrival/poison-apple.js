@@ -40,7 +40,7 @@ export default chapter({ id: 'poison-apple', lines, stages: ['tavern'], cast: ['
         g.prop('frontdoor').data.hatch = 1; g.prop('frontdoor').sync(); g.sound('click');
         await g.cam.shot({ pos: [0, 1.9, 8.4], look: [0, 1.9, 7.1], fov: 30, dur: 1 });
         await door(g, 'frontdoor'); cy.place([0, 0, 6.8, S]);
-        await line(g, 'door.1', 'low', { from: k }); k.play('shush'); await line(g, 'door.2', 'ots', { from: cy });
+        await line(g, 'door.1', 'low', { from: k }); k.play('shush'); await line(g, 'door.2', 'close', { from: cy, angle: 0.7 });
         await g.fadeOut(0.4);
       });
     } },
@@ -95,11 +95,11 @@ export default chapter({ id: 'poison-apple', lines, stages: ['tavern'], cast: ['
     { id: 'hire', title: 'The Specialist', film: [1724, 1762], stage: 'tavern', variant: 'night', async run(g) {
       const k = king(g, [6.5, 0, -2.5, E]); shut(g, 'backdoor'); g.music('mystery', { level: 0.4 });
       const puss = npc(g, 'puss', [14.2, 0, -1, W], { fx: { shadow: 1 }, name: 'Stranger', mode: 'fixed' }); puss.pos[1] = 0.6;
-      const eyes = prop(g, 'eyes', 'eyes', [14.05, 1.15, -1, W], { size: [0.2, 0.05, 0.05], visible: false });
+      const eyes = prop(g, 'eyes', 'eyes', [14.08, 1.23, -1, W], { size: [0.2, 0.05, 0.05], visible: false, data: { actor: 'puss' } });
       await g.use('backdoor', 'Peek inside', { text: 'Enter the back room', r: 1.5 });
       g.sound('door_creak'); await door(g, 'backdoor', 1, 1.2);
       await g.reach('back1', { text: 'Step into the dark', r: 1 });
-      const K = { pos: [13.4, 1.6, 0.2], look: [11, 1.5, -1], fov: 40 }, D = { pos: [11.4, 1.5, -2.6], look: [14, 1.1, -1], fov: 40 };
+      const K = { pos: [13.4, 1.6, 0.2], look: [11, 1.5, -1], fov: 40 }, D = { pos: [12, 1.5, -2.4], look: [14.1, 1.15, -1], fov: 40 };
       await g.cinema(async () => {
         k.place('back1'); door(g, 'backdoor', 0); g.hook('dark', true); g.grade({ exposure: -0.8, vignette: 0.7 }); g.ambience('none');
         g.cam.shot(D); await say(g, 'back.1');
@@ -115,7 +115,7 @@ export default chapter({ id: 'poison-apple', lines, stages: ['tavern'], cast: ['
         g.cam.shot({ pos: [11.7, 1.25, -0.6], look: [12.8, 1.05, -1.05], fov: 40 }); await g.wait(0.8);
         g.sound('claw'); g.fx('claw_marks', { pos: up(purse.pos, 0.15) }); purse.set({ state: 1 }); g.fx('coins', { pos: up(purse.pos, 0.15) }); g.sound('cash');
         await say(g, 'back.6');
-        g.cam.shot({ pos: [13, 1.15, -1], look: [14.05, 1.15, -1], fov: 30, dur: 3, to: { pos: [13.5, 1.15, -1] } });
+        g.cam.shot({ pos: [13, 1.23, -1], look: [14.05, 1.23, -1], fov: 30, dur: 3, to: { pos: [13.5, 1.23, -1] } });
         await say(g, 'back.7'); g.sound('sting_drama'); await g.wait(0.8);
         await g.fadeOut(0.8); g.hook('dark', false);
       });

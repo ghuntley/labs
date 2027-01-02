@@ -4,8 +4,9 @@ import { T } from './tuning.js';
 import { hud, ring, arrow, mark, C, project, pill } from './hud.js';
 
 const press = g => T.easyMul[g.difficulty] ?? 1, wide = g => T.windowMul[g.difficulty] ?? 1;
-const hit = (i, a = 'act') => { const r = i.take(a) | (a === 'act' ? i.take('use') : 0); return !!r; };
-const held = (i, a = 'act') => !!(i.down[a] || (a === 'act' && i.down.use));
+// None of the button mechanics use jump for anything else, so Space works as well.
+const hit = (i, a = 'act') => { const r = i.take(a) | (a === 'act' ? i.take('use') | i.take('jump') : 0); return !!r; };
+const held = (i, a = 'act') => !!(i.down[a] || (a === 'act' && (i.down.use || i.down.jump)));
 const blip = (g, n, k = 0, vol = 0.6) => g.sound(n, { vol, rate: 1 + Math.min(k, 12) * 0.05 });
 // 0..1 help that grows once a mechanic drags on.
 const help = (s, after = T.assistAfterSec) => clamp((s.t - after) / 15);
@@ -127,7 +128,7 @@ export function catcher(g, o) {
         }
       }
     },
-    bot: (s, i) => { const it = items[0]; if (!it) return; i.x = clamp((it.x - s.x) * 6, -1, 1); i.y = clamp((it.y - s.y) * 6, -1, 1); },
+    bot: (s, i) => { const it = items[0]; if (!it) return; i.x = clamp((it.x - s.x) * 3, -0.6, 0.6); i.y = clamp((it.y - s.y) * 3, -0.6, 0.6); },
     end: () => { for (const it of items) it.p?.remove?.(); } });
 }
 
@@ -353,6 +354,7 @@ export function herd(g, a, to, o = {}) {
       if (o.balk && g.rand() < dt * o.balk) { balk = 1.2; o.onBalk?.(a); }
     } else { a.speed = damp(a.speed, 0, 10, dt); if (balk <= 0) a.yaw = dampAngle(a.yaw, yawTo(a.pos, p.pos), 3, dt); }
     o.update?.(1 - left / d0, dt);
+    if (t > 45 && left >= (o.r || 1.2)) { const u = Math.min(1, (Q.wanderMps * 2 * dt) / left); a.pos = mix(a.pos, goal, u); a.yaw = yawTo(a.pos, goal); a.speed = Q.wanderMps * 2; }
     return left < (o.r || 1.2) ? { value: { won: true, score: 1 } } : false;
   }, { kind: 'herd', bot: () => { const l = flatDist(a.pos, goal) || 1; const b = [a.pos[0] - ((goal[0] - a.pos[0]) / l) * 1.2, a.pos[1], a.pos[2] - ((goal[2] - a.pos[2]) / l) * 1.2]; const p = g.player.pos, dx = b[0] - p[0], dz = b[2] - p[2], m = Math.hypot(dx, dz); if (m > 0.2) g.steerTo(dx / m, dz / m); if (mem.t > 30) a.place(goal); },
     end: () => { a.speed = 0; g.meter(null); g.goal(''); } });
@@ -425,15 +427,27 @@ export function nerve(g, o = {}) {
 // Cycle through options laid out in a row and confirm. o: { items:[{label, pos}], rounds:[{want, text, ask}], onPick(item, ok, round) }
 export function choose3(g, o) {
   const n = o.items.length;
-  return game(g, { kind: o.kind || 'select', buttons: ['act'], labels: { act: o.label || 'Choose' }, tap: false,
-    state: { text: '', r: 0, k: Math.floor(n / 2), lock: false, miss: 0, wait: 0, pips: [0, o.rounds.length],
-      cues: (c, w, h, s, g) => { o.items.forEach((it, k) => { const p = typeof it.pos === 'function' ? it.pos() : it.pos; const [x, y, d] = project(g, p, w, h); if (d < 0.1) return; if (k === s.k) { ring(c, x, y, 30, C.gold, 5); arrow(c, x, y - 48 + Math.sin(s.t * 6) * 4, 12, 'down', C.gold); } else ring(c, x, y, 14, 'rgba(255,255,255,0.45)', 2); }); } },
-    init: s => ask(s),
+  const where = it => (typeof it.pos === 'function' ? it.pos() : it.pos);
+  // The option nearest a pointer position, if close enough.
+  const under = (s, ptr) => { const [w, h] = s.size; let best = -1, bd = Math.max(60, h * 0.12); o.items.forEach((it, k) => { const [x, y, d] = project(g, where(it), w, h), e = Math.hypot(x - ptr[0] * w, y - ptr[1] * h); if (d > 0.1 && e < bd) { bd = e; best = k; } }); return best; };
+  const move = (s, k) => { if (k === s.k || k < 0) return; s.k = k; g.sound('ui_move', { vol: 0.5 }); o.onMove?.(o.items[k], k); };
+  return game(g, { kind: o.kind || 'select', buttons: ['act', 'special'], labels: { act: o.label || 'Choose', special: 'Next' }, tap: false,
+    state: { text: '', r: 0, k: Math.floor(n / 2), lock: false, miss: 0, wait: 0, size: [1280, 720], seen: null, pips: [0, o.rounds.length],
+      cues: (c, w, h, s, g) => { s.size = [w, h]; o.items.forEach((it, k) => { const [x, y, d] = project(g, where(it), w, h); if (d < 0.1) return; if (k === s.k) { ring(c, x, y, 30, C.gold, 5); arrow(c, x, y - 48 + Math.sin(s.t * 6) * 4, 12, 'down', C.gold); } else ring(c, x, y, 14, 'rgba(255,255,255,0.45)', 2); }); } },
+    init: s => { g.input.pointer = null; ask(s); },
     update: (s, dt, g, i) => {
       s.wait -= dt; const R = o.rounds[s.r];
-      if (Math.abs(i.x) < 0.3) s.lock = false; else if (Math.abs(i.x) > 0.5 && !s.lock) { s.lock = true; s.k = (s.k + Math.sign(i.x) + n) % n; g.sound('ui_move', { vol: 0.5 }); o.onMove?.(o.items[s.k], s.k); }
+      if (Math.abs(i.x) < 0.3) s.lock = false; else if (Math.abs(i.x) > 0.5 && !s.lock) { s.lock = true; move(s, (s.k + Math.sign(i.x) + n) % n); }
+      if (i.take('special')) move(s, (s.k + 1) % n);
+      let tapped = false;
+      if (i.pointer && i.pointer !== s.seen && !g.auto) {
+        s.seen = i.pointer; const k = under(s, i.pointer);
+        // A tap picks an option and a second tap confirms it; a mouse selects by hovering.
+        if (i.device === 'touch') { if (k >= 0 && k === s.k) tapped = true; i.pointer = null; }
+        move(s, k);
+      }
       s.text = `${R.text}  ‹ ${o.items[s.k].label} ›`;
-      if (s.wait <= 0 && hit(i)) {
+      if (s.wait <= 0 && (hit(i) || tapped)) {
         const ok = R.want === undefined || R.want === s.k || (Array.isArray(R.want) && R.want.includes(s.k));
         o.onPick?.(o.items[s.k], ok, s.r, s.k); s.wait = o.pause ?? 0.8;
         if (ok || o.any || ++s.tries >= (o.tries || 2)) { if (ok) { g.score(80); g.sound('prompt_hit', { vol: 0.6 }); } else g.sound('prompt_miss', { vol: 0.5 }); if (!ok) s.miss++; s.r++; s.pips[0] = s.r; if (s.r >= o.rounds.length) return { won: true, score: clamp(1 - s.miss / o.rounds.length, 0.2, 1), miss: s.miss }; ask(s); }

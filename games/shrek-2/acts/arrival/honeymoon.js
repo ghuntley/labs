@@ -1,12 +1,12 @@
 import lines from './lines/honeymoon.js';
-import { chapter, P, at, up, prop, say, chat, bark, banter, line, converse, sit, stand, face, glide, cut, door, shut, opened, secret, coinArc, coinPath, N, S, E, W, lerp, mix, clamp, flatDist } from './lib/kit.js';
+import { chapter, cradle, P, at, up, prop, say, chat, bark, banter, line, converse, sit, stand, face, glide, cut, door, shut, opened, secret, coinArc, coinPath, N, S, E, W, lerp, mix, clamp, flatDist } from './lib/kit.js';
 import { strike, charge, steady, crank, catcher, evade, game } from './lib/games.js';
 import { IN } from './stages/arr-cottage.js';
 import { SEA } from './stages/arr-beach.js';
 import { BATH } from './stages/swamp.js';
 
 const inside = (x, y, z, yaw) => (yaw === undefined ? [IN[0] + x, y, IN[2] + z] : [IN[0] + x, y, IN[2] + z, yaw]);
-function carryPose(sh, fi) { fi.ride(sh, 'carry', { pose: 'carried' }); sh.play('carry_person', { loop: true, upper: true }); }
+const carryPose = cradle;
 const ROOM = { ambient: { intensity: 0.6 }, sun: { intensity: 2.2 } };
 function setDown(sh, fi, to) { sh.stopMove(); fi.dismount(to); }
 
@@ -16,7 +16,7 @@ export default chapter({ id: 'honeymoon', lines, stages: ['arr-cottage', 'arr-be
       const sh = g.hero('shrek', 'start', { speed: 0.8, noJump: true }), fi = g.spawn('fiona', 'fiona:white', 'start');
       g.music('honeymoon'); carryPose(sh, fi);
       await g.cinema(async () => {
-        g.cam.shot({ pos: [1.5, 2.2, 8], look: sh, track: true, fov: 42, dur: 5, to: { pos: [2.5, 2.6, 4] } });
+        g.cam.shot({ pos: [-3.2, 2.0, 6], look: sh, track: true, fov: 45, dur: 5, to: { pos: [-3.4, 2.1, 4] } });
         sh.walk([0, 0, 10, N]); await say(g, 'cottage.1'); await say(g, 'cottage.2');
       });
       g.coinLine([0, 0, 8], [0, 0, 0], 5, { kind: 'gumdrop' });
@@ -31,9 +31,9 @@ export default chapter({ id: 'honeymoon', lines, stages: ['arr-cottage', 'arr-be
         await cut(g, () => { g.light('cottage', ROOM); setDown(sh, fi, 'in_a'); sh.place('in_b'); face(sh, fi); g.cam.shot({ pos: inside(0.3, 1.9, 3.7), look: inside(0, 1.6, 0), fov: 50 }); });
         sh.play('kiss'); fi.play('kiss'); g.sound('kiss'); g.fx('hearts', { pos: inside(0, 2.3, 0) });
         await g.cam.shot({ pos: inside(0.3, 1.9, 3.7), look: inside(0, 1.6, 0), fov: 50, dur: 2.2, to: { pos: inside(0, 1.9, 3.1) } });
-        await cut(g, () => { g.light('sunset'); sh.show(false); fi.show(false); g.hook('title', true); g.emit('fireflies', { pos: [0, 3, 9], size: [8, 5, 4] }); });
+        await cut(g, () => { g.light('sunset'); sh.show(false); fi.show(false); g.hook('title', true); g.emit('fireflies', { pos: [0, 40, 9], size: [10, 6, 4] }); });
         g.sound('shimmer');
-        await g.cam.shot({ pos: [0, 3, 19], look: [0, 3.2, 7], fov: 45, dur: 3, to: { pos: [0, 3, 16] } });
+        await g.cam.shot({ pos: [0, 40, 19], look: [0, 40, 8], fov: 45, dur: 3, to: { pos: [0, 40, 16] } });
         g.hook('title', false); await g.fadeOut(0.4);
       });
     } },
@@ -67,7 +67,7 @@ export default chapter({ id: 'honeymoon', lines, stages: ['arr-cottage', 'arr-be
       g.music('honeymoon', { level: 0.4 }); g.possess(sh); sh.place([-0.6, 0, -3, S]);
       await g.use([0.3, 0, -1.4], 'Take the basket', { text: 'Claim breakfast' });
       g.prop('basket').remove(); sh.hold('basket'); g.sound('munch');
-      await g.cinema(() => line(g, 'morning.4', 'two', { from: fi }));
+      await g.cinema(async () => { sh.place([-0.7, 0, -2.2, 0.5]); fi.place([0.7, 0, -2.4, -0.5]); g.cam.shot({ pos: [0.4, 1.9, 2.2], look: [0, 1.6, -2.3], fov: 42 }); await say(g, 'morning.4'); });
     } },
 
     { id: 'beach', title: 'Washed Ashore', film: [202, 221], stage: 'arr-beach', variant: 'day', async run(g) {
@@ -123,7 +123,7 @@ export default chapter({ id: 'honeymoon', lines, stages: ['arr-cottage', 'arr-be
       secret(g, 'bench', 'Sniff the bottle', 'Beard oil', 'secret.2', async () => { sh.play('sniff'); });
       await g.reach('anvil', { text: 'Join the dwarves at the anvil', r: 1.2 });
       sh.place('anvil'); sh.hold('hammer');
-      g.cam.shot({ pos: [3.4, 2.3, 60.8], look: [0, 1.2, 59.4], fov: 45, blend: 0.5 });
+      g.cam.shot({ pos: [3.4, 2.3, 60.8], look: [0, 1.2, 59.4], fov: 45 });
       await say(g, 'forge.1');
       await strike(g, { n: 5, text: 'Hammer the ring: press {act} in the gold', label: 'Hammer', sound: 'anvil', speed: 1.1,
         onHit: (k, pf) => { sh.play('hammer'); g.fx('sparks', { pos: [0, 1, 59], scale: pf ? 1.6 : 1 }); g.shake(0.15); ring.data.heat = 1 - k * 0.15; if (k === 2) bark(g, 'forge.2'); },
@@ -187,12 +187,11 @@ export default chapter({ id: 'honeymoon', lines, stages: ['arr-cottage', 'arr-be
 
     { id: 'bath', title: 'Mud Bath', film: [262, 278], stage: 'swamp', variant: 'night', async run(g) {
       const [bx, bz] = BATH, sh = g.hero('shrek', [bx + 2, -0.7, bz + 4, N]), fi = g.spawn('fiona', [bx, -0.7, bz - 0.8, S], { mode: 'fixed', pose: 'sit_floor' });
-      g.light('dusk', { sun: { intensity: 2.2 }, ambient: { intensity: 0.6 }, exposure: 1.3 }); g.music('tender');
-      sh.place([16, 0, -2.6, 2]);
+      g.light('dusk', { sun: { dir: [-0.5, 0.7, 0.4], color: '#ffb070', intensity: 1.6 }, ambient: { color: '#a89890', intensity: 0.6 }, grade: { adapt: 0.7, target: 52, warmth: 0.15 } }); g.music('tender');
+      sh.place([16.2, 0, -4.2, -1.9]);
       const jars = [[-2.8, 1.2], [-2.6, -1.4], [0, 3], [2.8, 1], [2.6, -1.6], [0, -3]].map(([x, z], i) => prop(g, 'jar' + i, 'jar', [bx + x, Math.max(-0.1, g.world.height(bx + x, bz + z)), bz + z], { size: [0.35, 0.5, 0.35], data: { lit: 0, hue: i } }));
       const c = [17.5, 1.9, -6.5];
       g.cam.shot({ pos: [11.5, 2.4, -6.5], look: c, fov: 52 });
-      sh.turn(c, true);
       const net = prop(g, 'catcher', 'jar', c, { size: [0.4, 0.55, 0.4], data: { lit: 0.3 } });
       await catcher(g, { center: c, right: [0, 0, 1], span: [2.6, 1.3], n: 6, catcher: net, text: 'Catch fireflies for the jars with {move}', sound: 'sparkle', fx: 'fairy_dust',
         make: (k, p) => prop(g, 'ff' + k, 'firefly', p, { size: [0.2, 0.2, 0.2], data: { hue: k } }),

@@ -28,7 +28,7 @@ export default chapter({ id: 'invitation', lines, stages: ['swamp'], cast: ['shr
       await g.cinema(async () => {
         await h.walk([-1.6, 0, 5.6]); h.turn(list[0], true); h.play('slap'); g.sound('slap'); g.fx('bonk', { actor: list[0] }); list[0].idle('idle'); list[0].play('hit_head');
         await line(g, 'fanfare.1', 'medium', { from: list[0] });
-        h.place('herald'); g.music('pompous', { level: 0.3 });
+        h.place(g.stageDef.marks.herald); g.music('pompous', { level: 0.3 });
         g.cam.shot({ pos: [3, 2.5, 8], look: [0, 1.6, -5], fov: 45 });
         sh.walk([0.9, 0, -1.5, S]); fi.walk([-0.9, 0, -1.5, S]); d.walk([3, 0, -1, -0.3]); await g.wait(2.5);
       });
