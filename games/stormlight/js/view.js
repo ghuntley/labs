@@ -43,7 +43,7 @@ const freeObj = o => { o.removeFromParent(); o.traverse(c => { if (c.isMesh && !
 /** Anything that stands in the world for an actor. */
 export class Body {
   constructor(look, { low = false, env, weapon, fine = false } = {}) {
-    this.look = look; this.root = new THREE.Group(); this.t = Math.random() * 10; this.kind = look.kind || 'figure'; this.hover = 0; this.height = 1.8; this.pitch = 0;
+    this.look = look; this.root = new THREE.Group(); this.root.userData.body = this; this.t = Math.random() * 10; this.kind = look.kind || 'figure'; this.hover = 0; this.height = 1.8; this.pitch = 0;
     const full = look.full || env === 'shadesmar';
     if (this.kind === 'figure' || this.kind === 'spren' || this.kind === 'cryptic') {
       let L = look;
@@ -104,14 +104,14 @@ export class Body {
     if (this.swarm) this.swarm.forEach((c, i) => { const a = this.t * 1.5 + i * 2.4; c.root.position.set(Math.cos(a) * 0.35, 0.2 + (i / 10) * 1.6 + Math.sin(a * 2) * 0.1, Math.sin(a) * 0.35); c.root.rotation.y = -a; c.update(dt, 2, 0, false); });
     if (this.fig) this.fig.update(dt);
     if (this.soles) {
-      const near = this.root.position.distanceToSquared(cam.position) < 400 && this.root.position.y < 0.5;
+      const near = !Body.shaded && this.root.position.distanceToSquared(cam.position) < 400 && this.root.position.y < 0.5;
       if (near) this.root.updateMatrixWorld();
       for (const { o, bone } of this.soles) {
         o.visible = near; if (!near) continue;
         const p = this.root.worldToLocal(tmp.setFromMatrixPosition(bone.matrixWorld)), lift = clamp(1 - (p.y - 0.1) / 0.35, 0, 1);
         o.position.set(p.x, 0.035, p.z + 0.05); o.material.uniforms.uA.value = 0.6 * lift;
       }
-      this.blob.visible = this.root.position.y < 1.5;
+      this.blob.visible = !Body.shaded && this.root.position.y < 1.5;
     }
   }
   dispose() { this.fig?.dispose(); if (this.fig) this.fig.root.removeFromParent(); this.cr?.dispose(); this.swarm?.forEach(c => c.dispose()); this.wpn?.removeFromParent(); if (this.kind === 'prop' || this.kind === 'sword') for (const c of [...this.root.children]) if (c !== this.orb) c.removeFromParent(); freeObj(this.root); }
@@ -939,6 +939,7 @@ export class View {
     if (this.timers?.length) { for (const t of this.timers) if ((t.t -= dt) <= 0) t.fn(); this.timers = this.timers.filter(t => t.t > 0); }
     let focus = this.cam.focus;
     if (this.m && this.W && !this.loading) { this.sync(dt); this.updateCam(dt); focus = this.m.w.p; } else if (!this.m) this.g.shift(0, 0);
+    Body.shaded = this.g.q.post && this.g.q.ao > 0;
     this.lights(dt, focus); this.fx.update(dt, this.W ? focus : null);
     const G = this.g.grade;
     if (this.fx.struck) { this.boltV = 1; this.onThunder?.(); }

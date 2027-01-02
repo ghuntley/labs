@@ -17,6 +17,7 @@ export const CASCADE = {
   uCascR: U(new THREE.Matrix3()),
   uClouds: U(new THREE.Vector4(0, 0, 0, 0.5)),
   uCloudF: U(new THREE.Vector4(0, 0, 16, 1 / 90)),
+  uSplit: U(0),
 };
 
 export const CLOUDS = `
@@ -160,6 +161,34 @@ export function cascadeShader(fs, cloud = false) {
   return fs;
 }
 
+const lumOf = v => `dot(${v}, vec3(0.3, 0.6, 0.1))`;
+const DIR0 = '#if ( NUM_DIR_LIGHTS > 0 ) && defined( RE_Direct )', DIR1 = '#if ( NUM_RECT_AREA_LIGHTS > 0 ) && defined( RE_Direct_RectArea )';
+/** Records in alpha how much of a pixel's light came straight from the sun, so that occlusion
+ * in post can fall on the right share. Bodies are written negative. 1 means unknown. */
+export function splitShader(fs, body = false) {
+  if (!fs.includes(DIR0) || !fs.includes(DIR1) || !fs.includes('#include <dithering_fragment>') || !fs.includes('totalEmissiveRadiance')) return fs;
+  const at = fs.search(/void\s+main\s*\(/); if (at < 0) return fs;
+  const D = lumOf('reflectedLight.directDiffuse + reflectedLight.directSpecular');
+  fs = fs.slice(0, at) + 'uniform float uSplit;\n' + fs.slice(at);
+  return fs.replace(DIR0, () => `float splitA = ${D};\n${DIR0}`).replace(DIR1, () => `float splitB = ${D};\n${DIR1}`)
+    .replace('#include <dithering_fragment>', () => `#include <dithering_fragment>
+#ifdef OPAQUE
+if (uSplit > 0.5) { float all = ${lumOf('reflectedLight.directDiffuse + reflectedLight.directSpecular + reflectedLight.indirectDiffuse + reflectedLight.indirectSpecular + totalEmissiveRadiance')};
+  float share = clamp((splitB - splitA)/max(all, 1e-5), 0.0, 1.0);
+  #if defined( USE_FOG ) && defined( FOG_EXP2 )
+  share *= exp(-fogDensity*fogDensity*vFogDepth*vFogDepth);
+  #endif
+  gl_FragColor.a = ${body ? '-' : ''}(0.1 + 0.8*share); }
+#endif`);
+}
+
+/** While surfaces record their sunlight in alpha, whatever is blended over them leaves it alone. */
+export function keepAlpha(r) {
+  const gl = r.getContext(), sep = gl.blendFuncSeparate.bind(gl), both = gl.blendFunc.bind(gl);
+  gl.blendFuncSeparate = (a, b, c, d) => (CASCADE.uSplit.value ? sep(a, b, gl.ZERO, gl.ONE) : sep(a, b, c, d));
+  gl.blendFunc = (a, b) => (CASCADE.uSplit.value ? sep(a, b, gl.ZERO, gl.ONE) : both(a, b));
+}
+
 /** Gives any other lit material under `root` the cascaded lookup. */
 export function adoptShadows(root) {
   root.traverse(o => { if (o.material) adoptAll(o.material); });
@@ -185,6 +214,7 @@ function adopt(m) {
     } else if (this.alphaTest > 0 || this.userData.o?.cards || this.userData.leafy) fs = '#define CASC_FLAT\n' + fs;
     // any dithering averages out over frames
     if (fs.includes('uTaaPhase;')) fs = fs.replaceAll('dot(gl_FragCoord.xy, vec2(0.06711056', 'dot(gl_FragCoord.xy + uTaaPhase*5.588238, vec2(0.06711056');
+    if (this.isMeshStandardMaterial) fs = splitShader(fs, fs.includes('uKeyC'));
     sh.fragmentShader = fs;
   };
   m.customProgramCacheKey = function () { return (key === THREE.Material.prototype.customProgramCacheKey ? was.toString() : key.call(this)) + '|casc'; };

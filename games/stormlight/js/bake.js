@@ -166,7 +166,7 @@ const SUNLIT = { night: 0.25, festive: 0.2, gloom: 0.3, highstorm: 0.15, eversto
 
 /** Relights a walled room from its windows and lamps. Called once the mood is set. */
 export function relight(g, W, mood) {
-  unbind(); W.lampShare = 1; W.traced = false;
+  unbind(); W.lampShare = 1; W.traced = false; g.world = W;
   shadeFor(g, W, mood);
   if (W.pane) { const d = DAY[mood] ?? 1, c = OUTSIDE[mood]; W.pane.color.set(c || '#ffffff').multiplyScalar(3.5 * (0.1 + 0.9 * d ** 1.5)); }
   const S = W.style, R = W.room;
