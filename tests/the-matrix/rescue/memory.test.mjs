@@ -70,3 +70,9 @@ test('following the shared trim call is optional and stacks once', () => {
   followTrim(A, k => seen.push('a' + k)); followTrim(A, k => seen.push('b' + k));
   assert.equal(A.trim(2), 2); assert.deepEqual(seen, ['a2', 'b2', 'inner2']);
 });
+
+test('the public trim hook is used when the shell offers it', () => {
+  const hooks = [], trim = k => hooks.forEach(f => f(k)), A = { trim, onTrim: f => hooks.push(f) }, seen = [];
+  assert.equal(followTrim(A, k => seen.push(k)), true);
+  assert.equal(A.trim, trim); A.trim(1); assert.deepEqual(seen, [1]);
+});

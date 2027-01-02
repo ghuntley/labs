@@ -9,6 +9,7 @@ export const TUNE = {
   assistScale: 1.35,
   difficultyScale: [1.5, 1, 0.8], // forgiveness multiplier per difficulty
   cutFadeSec: 0.25,
+  heardMaxSec: 8,                // longest a cut waits for a line to finish
 
   // reframing scripted shots for narrow screens
   frameMargin: 0.82, frameOpenMax: 1.3, frameOpenKeep: 1.6, frameFollowK: 3,

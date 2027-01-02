@@ -1,6 +1,6 @@
 // Chapter 22: the lobby shootout and the cable ride.
 import lines from './lines/lobby.js';
-import { chapter, tallOr, TUNE, q, pause, scene, cut, cam, push, seat, captive, face, fall, corpse, shoot, burst, arm, chatter, ride, glide, hurt, slow, stop, squad, fresh,
+import { chapter, tallOr, TUNE, q, pause, heard, unheard, scene, cut, cam, push, seat, captive, face, fall, corpse, shoot, burst, arm, chatter, ride, glide, hurt, slow, stop, squad, fresh,
   LOADOUTS, EDGES, setLoadout, hasLoadout, loadout, remember, seatPilot, heliPoint, clamp, lerp, easeOut } from './common.js';
 import { timing, cableRide, strain } from './mech.js';
 import { assault, preWreck, wear, allyCartwheel } from './assault.js';
@@ -95,6 +95,7 @@ export default chapter({
         await pause(g, 1.6);
         neo.place([0, 0, 8.4, N]); g1.place([1.0, 0, 7.5]); g1.turn(neo, true); neo.turn(g1, true);
         push(g, [-2.6, 1.4, 6.6], [0.5, 1.4, 8.0], { fov: 40, dur: 5, keep: [g1, neo] });
+        await heard(g);
         g1.anim('point');
         await g.say('guard.1', { to: neo });
       }, { keepCamera: true });
@@ -348,11 +349,14 @@ export default chapter({
       say(g, 'lift.2');
       await g.interact('hatch', 'Open the hatch', { text: 'Open the ceiling hatch', r: 1.4 });
       await scene(g, async () => {
+        // Give Trinity the floor for whatever part of her line the climb will not cover.
+        if (unheard(g) > 1.6) { face(g, trinity, { d: 1.3, ang: 0.5, up: 0.1, dur: 3 }); await heard(g, 1.5); }
         neo.place('hatch'); neo.anim('reach');
         cam(g, [-0.6, 0.9, 0.9], [H.hatch[0], 2.2, H.hatch[1]], { fov: 55 });
         g.sfx('lever'); await g.prop('hatch').to({ state: 1 }, q(g, 0.6));
         neo.anim('climb_up', { root: false });
         await g.leap(neo, [H.hatch[0], 2.6, H.hatch[1]], q(g, 0.9), { stay: true, face: false });
+        await heard(g);
       }, { keepCamera: true });
 
       await cut(g, 'gov-office', { variant: 'seated' });

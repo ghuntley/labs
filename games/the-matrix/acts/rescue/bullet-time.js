@@ -1,6 +1,6 @@
 // Chapter 23: the rooftop, the dodge and the flight program.
 import lines from './lines/bullet-time.js';
-import { chapter, tallOr, TUNE, q, pause, scene, cut, cam, push, seat, captive, face, fall, corpse, shoot, arm, morph, ship, TANK, seatPilot, heliPoint, reclined, sub, norm, madd, mix3, hurt, slow, stop, squad, fresh, release, loadout, remember, local, lerp } from './common.js';
+import { chapter, tallOr, TUNE, q, pause, heard, scene, cut, cam, push, seat, captive, face, fall, corpse, shoot, arm, morph, ship, TANK, seatPilot, heliPoint, reclined, sub, norm, madd, mix3, hurt, slow, stop, squad, fresh, release, loadout, remember, local, lerp } from './common.js';
 import { dodge, volley, search } from './mech.js';
 import { bulletOrbit } from './orbit.js';
 import { ROOF as R, duelAt as D, B212, N, S, E, W } from './layout.js';
@@ -236,7 +236,7 @@ export default chapter({
       cam(g, local(o, o[3], 0.7, 1.9, -1.4), local(o, o[3], 0, 1.7, 1.4), { fov: 46 });
       g.sfx('typing');
       await search(g, { onFound: () => g.say('call.4', { wait: false }) });
-      await g.until(() => !g.line, 3);
+      await heard(g);
       await scene(g, async () => {
         reclined(g, c.trinity, { d: 0.75, dur: 1.5 });
         c.trinity.effect('code', 0.6); c.trinity.anim('spasm', { dur: 1, upper: true });

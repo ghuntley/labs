@@ -1,6 +1,6 @@
 // Chapter 24: the helicopter rescue.
 import lines from './lines/helicopter.js';
-import { chapter, narrow, TUNE, q, pause, scene, cut, cam, push, captive, face, corpse, shoot, burst, arm, morph, ship, TANK, heliPoint, crew, clipOr, chatter, ride, slow, stop, fresh, recall, remember, loadout,
+import { chapter, narrow, TUNE, q, pause, heard, scene, cut, cam, push, captive, face, corpse, shoot, burst, arm, morph, ship, TANK, heliPoint, crew, clipOr, chatter, ride, slow, stop, fresh, recall, remember, loadout,
   lerp, mix3, local, damp, easeOut, add, sub, norm, madd } from './common.js';
 import { track, strain } from './mech.js';
 import { setHeli, hover, flyTo, rope, noRope, pilot, settle, minigun, sprint, drag, shatterAll, aimGun, gunPivot } from './flight.js';
@@ -361,6 +361,7 @@ export default chapter({
         neo.anim('roll', { root: false }); m.anim('roll', { root: false });
         await g.all(g.leap(neo, add(land, [0, 0, -3]), q(g, 0.7)), g.leap(m, add(land2, [0, 0, -3]), q(g, 0.7)));
         await pause(g, 0.5);
+        await heard(g);
       }, { keepCamera: true });
     } },
 

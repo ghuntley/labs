@@ -60,15 +60,28 @@ export function handBack(g, fo, blend = TUNE.camBlendSec) {
   g.cam.follow({ ...fo, blend: near < 1.1 || l2 > 64 ? 0 : blend });
 }
 
+// Voiced lines can run longer than their estimate. Let whatever is being said finish before cutting away,
+// less `spare` seconds that the action in between will cover anyway.
+const pending = new WeakMap();
+const speaking = g => (g.line && g.lines[g.line.id] ? g.line : null);
+const queued = g => { const p = pending.get(g); return p && p.gen === g.gen && !p.over ? p : null; };
+export const unheard = g => { const L = speaking(g); return L ? Math.max(0, L.dur - L.t) : 0; };
+export async function heard(g, spare = 0) {
+  if (g.skipping || g.quick) return;
+  const busy = () => !g.skipping && (queued(g) || unheard(g) > spare);
+  if (busy()) await g.until(() => !busy(), TUNE.heardMaxSec);
+}
+
 // Hard cut to another set, as the film intercuts.
 export async function cut(g, set, o = {}) {
+  await heard(g);
   if (o.fade) await g.fadeOut(o.fade);
   g.endLine();
   await g.stage(set, { fadeIn: o.fade || 0.2, ...o });
 }
 // Every beat of a rescue chapter starts with framing that adapts to the screen.
 export function chapter(def) {
-  return { ...def, beats: def.beats.map(b => ({ ...b, run(g) { FR.install(g, headOf); return b.run(g); } })) };
+  return { ...def, beats: def.beats.map(b => ({ ...b, async run(g) { FR.install(g, headOf); await b.run(g); await heard(g); } })) };
 }
 // Pick the portrait version of a value on tall screens.
 export const tallOr = (g, tall, wide) => (FR.narrow(g) > 0.4 ? tall : wide);
@@ -269,7 +282,13 @@ export const held = (inp, list = FIRE) => list.some(a => inp.down[a]);
 export function botTap(s, inp, a = 'interact', hz = 8) { const k = Math.floor(s.t * hz); if (k !== s._tap) { s._tap = k; inp.tap(a); } }
 
 // Background chatter that never blocks play.
-export function chatter(g, ids, gap = 0.3) { g.bg(async () => { for (const id of ids) { if (typeof id === 'number') await pause(g, id); else await g.say(id, { gap: g.quick ? 0 : gap }); } }); }
+export function chatter(g, ids, gap = 0.3) {
+  const p = { gen: g.gen, over: false }; pending.set(g, p);
+  g.bg(async () => {
+    for (const id of ids) { if (typeof id === 'number') await pause(g, id); else { if (id === ids.at(-1)) p.over = true; await g.say(id, { gap: g.quick ? 0 : gap }); } }
+    p.over = true;
+  });
+}
 
 // Optional examinations available while another objective runs.
 export function examine(g, map) {
