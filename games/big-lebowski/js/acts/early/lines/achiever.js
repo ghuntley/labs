@@ -99,7 +99,7 @@ brandt [flustered | edging in]: I'm afraid our visitor is just leaving, Mrs. Leb
 dude [surprise | putting it together]: Ohh. So you're Bunny.
 bunny [sly | stretching out, enjoying the mischief]: My sunglasses fell in the deep end. Fish them out and I'll give you a thousand dollars.
 brandt [laugh | [laughs] far too loud, covering desperately]: Isn't she a delight! Such a free spirit! We adore her!
-bunny [smug | adding fuel]: Brandt has to chip in a hundred if he watches.
+bunny [smug | adding fuel]: And Brandt has to fetch you a towel. The fluffy kind.
 
 #atm
 dude [deadpan | over his shoulder as he's led off]: Hang tight. I'll go hunt down a cash machine.

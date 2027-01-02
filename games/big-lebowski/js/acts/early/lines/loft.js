@@ -50,10 +50,10 @@ uli/tv [flat | stiff, reciting from memory]: Good day. My dispatcher reports tro
 uli/tv [proud | wooden and self-important]: That is why they send me. I am an expert.
 
 #helga
-bunny/tv [playful | breezy, to nobody in particular]: That's my pal. She just dropped by to stretch.
+bunny/tv [playful | breezy, to nobody in particular]: That's my pal. She's here for lumberjack aerobics.
 maude [contempt | appalled]: The plot is beneath contempt.
 woman/tv [flat | reading off a cue card]: You must be the man who fixes cable.
-maude [weary | reaching for the remote]: Good heavens. You can guess how this proceeds.
+maude [weary | reaching for the remote]: Good heavens. Now comes forty minutes of chopping invisible wood.
 ~ 0.8
 *dude [innocent | honestly taking a stab at it]: He gets the cable working?
 maude [exasperated | switching it off]: Don't be obtuse, Jeffrey.

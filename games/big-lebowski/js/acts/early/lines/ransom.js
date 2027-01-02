@@ -61,7 +61,7 @@ lebowski [weary | closing his eyes briefly]: I was speaking of the spirit.
 #right
 lebowski [solemn | pressing on, hand raised]: Is it the will to do what is right, no matter the price? Is that the measure of a man?
 ~ 0.8
-*dude [mellow | agreeable, adding a practical footnote]: Sure, that. That and a full set of the factory equipment.
+*dude [mellow | agreeable, adding a practical footnote]: Sure, that. That and a really solid spare game.
 ~ 1.0
 lebowski [wry | after long consideration, conceding]: You jest. And yet there may be something in it.
 
