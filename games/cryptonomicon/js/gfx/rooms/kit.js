@@ -2,6 +2,8 @@
 import * as THREE from '../three.js';
 import { plain, surf } from '../materials.js';
 import { budget } from './budget.js';
+import { F } from './surfaces.js';
+import { FIN } from './schemes.js';
 
 export const PI = Math.PI, H = PI / 2;
 export const P = (c, r = 0.6, m = 0) => plain(c, r, m);
@@ -11,21 +13,17 @@ export const fine = () => budget().fine;
 
 // Shared finishes. Scanned where the library has a fitting scan.
 export const M = {
-  walnut: ['wood', { color: 0x8a5a38, desat: 0.6, alb: 0.09, rough: 0.7, grime: 0.02, macro: 0.08 }],
-  oak: ['wood', { color: 0xb08860, desat: 0.6, alb: 0.17, rough: 0.75, grime: 0.02, macro: 0.08 }],
-  ebony: ['wood', { color: 0x6a4a38, desat: 0.6, alb: 0.05, rough: 0.6, grime: 0.02, macro: 0.06 }],
+  walnut: FIN.walnut(), oak: FIN.oak(), ebony: FIN.ebony(),
   pine: ['pine', { desat: 0.4, alb: 0.16, grime: 0.05, macro: 0.1 }],
-  marble: ['marble', { desat: 0.7, alb: 0.42, grime: 0.02, macro: 0.05 }],
+  marble: FIN.marble(), darkmarble: FIN.darkmarble(),
   stone: ['stone', { desat: 0.6, alb: 0.18, grime: 0.08 }],
   brick: ['brick', { desat: 0.3, alb: 0.12, grime: 0.05 }],
-  gilt: ['marble', { color: 0xffc060, desat: 1, alb: 0.75, metal: 0.9, rough: 0.6, grime: 0, macro: 0.1 }],
-  steel: ['concrete', { color: 0x9aa0a8, desat: 1, alb: 0.22, metal: 0.6, rough: 0.6, macro: 0.08, grime: 0.05, seam: 0 }],
-  conc: ['concrete', { color: 0xd8d4cc, desat: 1, alb: 0.2, macro: 0.15, grime: 0.08, seam: 0 }],
-  leather: ['leather', { desat: 0.3, alb: 0.06 }],
+  gilt: FIN.gilt(), steel: FIN.steel(0.25), conc: FIN.conc(),
+  leather: FIN.hide(0x8a5a38, 0.07),
 };
-export const cloth = (c, a = 0.25) => ['cloth', { color: c, desat: 1, alb: a, grime: 0, macro: 0.08, relief: 0.002 }];
-export const paint = (c, a = 0.4) => ['plaster', { color: c, desat: 1, alb: a, grime: 0.01, macro: 0.03, bump: 0.2, relief: 0.001 }];
+export const cloth = FIN.cloth, velvet = FIN.velvet, hide = FIN.hide, paint = FIN.paint;
 export const brass = () => P(0xb08a48, 0.35, 1), iron = () => P(0x2a2a2c, 0.5, 0.8), chrome = () => P(0xb8bcc0, 0.25, 1), black = () => P(0x161616, 0.5), cream = () => P(0xd8d0bc, 0.6);
+export { F };
 
 // A box whose UVs run in its own frame, so grain follows the piece.
 const cache = new Map();
@@ -40,7 +38,8 @@ export function grid(b, mat, f, nu, nv, o = {}) {
     pos.push(...f(i / nu, j / nv)); uv.push(i / nu * su, j / nv * sv);
     if (i < nu && j < nv) { const k = j * (nu + 1) + i; o.back ? idx.push(k, k + nu + 1, k + 1, k + 1, k + nu + 1, k + nu + 2) : idx.push(k, k + 1, k + nu + 1, k + 1, k + nu + 2, k + nu + 1); }
   }
-  b.add(geo(pos, idx, uv), mat, { uv: 'keep', relief: 0.3, ...o });
+  b.add(geo(pos, idx, uv), mat, { uv: 'keep', metres: true, relief: 0.3, ...o });
+  if (o.occ) { const g = b.piece(mat, o).g, c0 = (g.count - pos.length / 3) * 3; for (let j = 0, i3 = c0; j <= nv; j++) for (let i = 0; i <= nu; i++, i3 += 3) { const k = o.occ(i / nu, j / nv); g.c[i3] *= k; g.c[i3 + 1] *= k; g.c[i3 + 2] *= k; } }
 }
 // Turned profile [[r, y], ...] around the y axis.
 export function lathe(b, mat, prof, x = 0, y = 0, z = 0, o = {}) {
@@ -144,7 +143,8 @@ export function curtain(b, mat, w, h, x, y, z, o = {}) {
     const zz = (Math.sin(a) + 0.35 * Math.sin(a * 2.3 + ph)) * amp * (0.7 + 0.5 * (1 - v)) / Math.sqrt(k);
     return [x + off + (u - 0.5) * w * k, y + v * h + (o.scallop ? o.scallop * (1 - v) * Math.cos((u - 0.5) * PI) : 0), z + zz + side * 0.006];
   };
-  grid(b, mat, (u, v) => f(u, v, 1), nu, nv, { su: w, sv: h, relief: 0, ...o.m });
+  const occ = (u, v) => 0.72 + 0.28 * Math.max(-1, Math.min(1, (f(u, v, 0)[2] - z) / amp)) * 0.9 + 0.03;
+  grid(b, mat, (u, v) => f(u, v, 1), nu, nv, { su: w, sv: h, relief: 0, occ, ...o.m });
   if (o.two) grid(b, mat, (u, v) => f(u, v, -1), nu, nv, { su: w, sv: h, relief: 0, back: true, ...o.m });
 }
 export const at = (b, x, y, z, ry, fn, s = 1) => b.at(x, y, z, ry, fn, s);

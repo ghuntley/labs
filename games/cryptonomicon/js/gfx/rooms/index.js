@@ -3,6 +3,9 @@ import { rng, hash } from '../../../core/util.js';
 import { sweep } from './art.js';
 import { placeOf } from './place.js';
 import * as A from './pictures.js';
+import { adopt, sweepSurfaces } from './surfaces.js';
+import { scheme, vaultScheme } from './schemes.js';
+import { fitOut } from './fitout.js';
 
 export const INDOOR = new Set('study hut lab hotel house cabinwood office hospital hall tokyo church castle bar sub plane tunnel vault crypt jail hold'.split(' '));
 
@@ -49,9 +52,13 @@ const SWAP = {
 export const SWAPS = SWAP;
 
 export function prepare(S) {
-  sweep();
+  sweep(); sweepSurfaces();
+  adopt(S.b); adopt(S.far);
   if (!INDOOR.has(S.name)) return;
   S.place = placeOf(S); S.rr = rng(hash(`rooms${S.seed}${S.name}${S.v.kind || ''}`)); S.deal = A.dealer(S.rr); S.taste = taste(S);
+  S.scheme = scheme(S); S.vaultScheme = vaultScheme(S);
+  const room = S.room.bind(S);
+  S.room = (w, d, h, o = {}) => room(w, d, h, { ...o, ...S.scheme });
   const b = S.b, put = b.put.bind(b);
   b.raw = put;
   b.put = (name, x = 0, y = 0, z = 0, ry = 0, s = 1, o = {}) => {
@@ -68,4 +75,4 @@ export function prepare(S) {
 export const SIZE = { painting: [1.3, 1, 0.07], mapboard: [2.5, 2.25, 0.11], papers: [0.3, 0.04, 0.37], deck: [0.32, 0.02, 0.11], shelfbooks: [1.66, 2.4, 0.41], globe: [0.65, 1.38, 0.56], crt: [0.45, 0.49, 0.74], servers: [0.7, 2.1, 1.03], gauges: [1.6, 2, 0.2] };
 
 export const DRESS = {};
-export function build(S) { if (S.rr) DRESS[S.name]?.(S); }
+export function build(S) { if (!S.rr) return; fitOut(S); DRESS[S.name]?.(S); }

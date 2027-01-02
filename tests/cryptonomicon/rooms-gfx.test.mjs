@@ -34,3 +34,17 @@ test('interior budgets grow with the tier and assets stay within budget', () => 
   assert.ok(size(dir) < 14e6, `${size(dir)} bytes`);
   assert.ok(!/Mesh(Lambert|Phong|Toon|Basic)Material/.test(src()));
 });
+
+test('every interior surface ships its maps and every room has a scheme', async () => {
+  const { SURFS } = await import('../../games/cryptonomicon/js/gfx/rooms/surfs.js');
+  const { scheme, vaultScheme } = await import('../../games/cryptonomicon/js/gfx/rooms/schemes.js');
+  const { SURF } = await import('../../games/cryptonomicon/js/gfx/relief.js');
+  for (const [k, s] of Object.entries(SURFS)) {
+    for (const x of ['', '_n', '_h']) assert.ok(existsSync(new URL(`mat/${k}${x}.webp`, dir)), k + x);
+    assert.ok(SURF[s.kind] && s.scale > 0 && s.depth >= 0 && s.avg.every(v => v > 0), k);
+  }
+  for (const ch of CHAPTERS) for (const sc of ch.scenes) if (INDOOR.has(sc.set)) {
+    const S = { name: sc.set, v: sc.v, era: ch.era, place: placeOf(sc) };
+    for (const m of Object.values({ ...scheme(S), ...vaultScheme(S) })) if (m?.room) assert.ok(SURFS[m.room.name] && m[1].alb > 0 && m[1].alb < 3, sc.set);
+  }
+});
