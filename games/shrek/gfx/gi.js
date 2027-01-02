@@ -108,3 +108,16 @@ export function baker(G, light, rays = 20) {
   }
   return { A, B, out, step(count = N) { const e = Math.min(N, cur + count); for (; cur < e; cur++) cell(cur); if (cur < N) return false; finish(); return true; } };
 }
+
+// Transmittance from world point p along unit direction d for up to `len` metres. The first cells are skipped.
+export function through(G, p, d, len, skip = 1.2) {
+  const [nx, ny, nz] = G.n, cs = [G.size[0] / nx, G.size[1] / ny, G.size[2] / nz], st = Math.min(...cs) * .7;
+  let T = 1;
+  for (let t = st * skip * 1.4; t < len; t += st) {
+    const i = Math.floor((p[0] + d[0] * t - G.min[0]) / cs[0]), j = Math.floor((p[1] + d[1] * t - G.min[1]) / cs[1]), k = Math.floor((p[2] + d[2] * t - G.min[2]) / cs[2]);
+    if (i < 0 || j < 0 || k < 0 || i >= nx || j >= ny || k >= nz) break;
+    const o = G.occ[(k * ny + j) * nx + i];
+    if (o > .05) { T *= 1 - o * .7; if (T < .1) return 0; }
+  }
+  return T;
+}
