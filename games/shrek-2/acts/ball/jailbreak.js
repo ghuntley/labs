@@ -13,7 +13,7 @@ function prisoners(g, hero) {
   const mk = (ref, at, o) => (hero === ref ? g.hero(ref, at, { ...o, control: 'none' }) : npc(g, ref, at, o));
   const s = mk(HERO, 'hang_c', { mode: 'fixed', pose: 'shackled' }), d = mk(STEED, 'hang_w', { mode: 'fixed', pose: 'shackled' }), p = mk('puss', 'hang_e', { mode: 'fixed', pose: 'shackled' });
   for (const a of [s, d, p]) { a.mode = 'fixed'; a.idle('shackled'); }
-  d.yaw = 0.5;
+  d.data.chained = true;
   return { s, d, p, all: [s, d, p] };
 }
 function freed(g, hero = HERO) {
@@ -210,7 +210,7 @@ export default {
         g.sound('chain'); g.prop('chains').to({ state: 1 }, 0.5);
         shot(g, CELLCAM.pos, CELLCAM.look, { fov: 55 });
         const l = say(g, 'free.2');
-        const drop = async (a, to, wait) => { await g.wait(wait); a.idle('idle'); await g.arc(a, to, 0.45, { ease: 'in', land: true, face: false }); g.sound('body_fall', { at: a }); g.fx('land_dust', { pos: a.pos }); g.shake(0.3); a.play('knockdown', { dur: 0.6 }); };
+        const drop = async (a, to, wait) => { await g.wait(wait); a.idle('idle'); delete a.data.chained; await g.arc(a, to, 0.45, { ease: 'in', land: true, face: false }); g.sound('body_fall', { at: a }); g.fx('land_dust', { pos: a.pos }); g.shake(0.3); a.play('knockdown', { dur: 0.6 }); };
         await g.all(drop(s, 'floor_c', 0.1), drop(p, 'floor_e', 0.5), drop(d, 'floor_w', 1.4)); await l;
         for (const a of all) a.play('get_up', { dur: 1 }); await g.wait(1);
       });

@@ -1,5 +1,5 @@
-"""Procedurally painted textures: wallpaper, tiles, rugs, gingerbread, foliage cards, decals, noise.
-   python3 painted.py"""
+"""Procedurally painted textures: checked tiles, a rug, foliage cards, decals, paintings and noise.
+   python3 painted.py [name...]   (needs numpy and Pillow)"""
 import os, math, random
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
@@ -35,31 +35,6 @@ def family(name, c, h, rough, k=4.0, ao=None):
     ao = 0.6 + 0.4 * h if ao is None else ao
     r = np.dstack([ao, np.broadcast_to(rough, h.shape), np.zeros_like(h)])
     Image.fromarray((np.clip(r, 0, 1) * 255).astype(np.uint8)).resize((256, 256)).save(f'{OUT}/{name}_r.webp', 'WEBP', quality=80)
-
-
-def mask(n, draw, ss=2, blur=0):
-    im = Image.new('L', (n * ss, n * ss), 0); d = ImageDraw.Draw(im)
-    for ox in (-1, 0, 1):
-        for oy in (-1, 0, 1): draw(d, n * ss, ox * n * ss, oy * n * ss)
-    im = im.resize((n, n), Image.LANCZOS)
-    if blur: im = im.filter(ImageFilter.GaussianBlur(blur))
-    return np.asarray(im).astype(np.float32) / 255
-
-
-def damask():
-    n = 512
-    def motif(d, S, ox, oy):
-        for cx, cy in ((0.25, 0.25), (0.75, 0.75), (0.75, -0.25), (-0.25, 0.75)):
-            X, Y, u = ox + cx * S, oy + cy * S, S * 0.16
-            for i in range(8):
-                a = i * math.pi / 4; px, py = X + math.cos(a) * u * 0.55, Y + math.sin(a) * u * 0.7
-                d.ellipse([px - u * 0.22, py - u * 0.3, px + u * 0.22, py + u * 0.3], fill=255)
-            d.ellipse([X - u * 0.3, Y - u * 0.3, X + u * 0.3, Y + u * 0.3], fill=90)
-            d.polygon([(X, Y - u * 1.7), (X + u * 0.18, Y - u * 1.2), (X, Y - u), (X - u * 0.18, Y - u * 1.2)], fill=255)
-            d.polygon([(X, Y + u * 1.7), (X + u * 0.18, Y + u * 1.2), (X, Y + u), (X - u * 0.18, Y + u * 1.2)], fill=255)
-    m = mask(n, motif); g = fbm(n, 8, 4, 1)
-    c = (0.74 + 0.16 * m + 0.05 * (g - 0.5))[..., None] * np.ones(3)
-    family('damask', c, m * 0.7 + g * 0.3, 0.75 - 0.2 * m, 1.5)
 
 
 def check():
@@ -104,24 +79,6 @@ def rug():
     g = fbm(n, 64, 2, 3); w = fbm(n, 3, 3, 4)
     c = c * (0.85 + 0.25 * g[..., None]) * (0.88 + 0.2 * w[..., None])
     family('rug', c, g, 0.95, 1.0, np.ones_like(g))
-
-
-def cake():
-    n = 512; g = fbm(n, 16, 4, 6); p = fbm(n, 48, 2, 7); pores = np.clip((p - 0.62) * 6, 0, 1)
-    h = np.clip(g * 0.8 + 0.2 - pores * 0.5, 0, 1); c = (0.62 + 0.3 * g - 0.25 * pores)[..., None] * np.array([1, 0.93, 0.85])
-    family('cake', c, h, 0.85, 5)
-
-
-def paint():
-    n = 256; g = fbm(n, 4, 5, 8); s = fbm(n, 32, 2, 9)
-    c = (0.9 + 0.1 * (g - 0.5) + 0.04 * (s - 0.5))[..., None] * np.ones(3)
-    family('paint', c, g * 0.7 + s * 0.3, 0.45 + 0.3 * g, 1.2, np.ones_like(g))
-
-
-def fabric():
-    n = 256; y, x = np.mgrid[0:n, 0:n]; w = (np.sin(x * math.pi / 2) * 0.5 + 0.5) * ((y // 4 + x // 4) % 2) + (np.sin(y * math.pi / 2) * 0.5 + 0.5) * (1 - (y // 4 + x // 4) % 2)
-    g = fbm(n, 4, 4, 10); c = (0.78 + 0.12 * w + 0.12 * (g - 0.5))[..., None] * np.ones(3)
-    family('fabric', c, w * 0.6 + g * 0.4, 0.9, 1.0)
 
 
 def noise():
@@ -284,6 +241,6 @@ def art():
 
 if __name__ == '__main__':
     import sys
-    for f in (damask, check, rug, cake, paint, fabric, noise, foliage, decals, art):
+    for f in (check, rug, noise, foliage, decals, art):
         if len(sys.argv) < 2 or f.__name__ in sys.argv[1:]: f()
     print('painted')

@@ -33,6 +33,9 @@ export class Camera {
     this.endShot(); this.mode = 'shot'; this.custom = null; this.blur = o.blur ?? 0.4; this.focusAt = o.focus; this.cut(o.blend ?? 0);
     const tr = o.track === true ? o.look : o.track || (o.look !== undefined && !Array.isArray(o.look) && this.g.locate(o.look).actor) || null;
     const s = this.shotState = { A, B, t: 0, dur: o.dur ?? 0, ease: typeof o.ease === 'function' ? o.ease : EASE[o.ease] || EASE.inOut, track: tr, trackUp: o.trackUp, attach: o.attach ? this.g.actor(o.attach) || this.g.thing(o.attach) : null, rel: o.rel, path: o.path?.map(p => this.point(p)), subject: o.subject || (tr && this.g.locate(tr).actor) || null };
+    // Remember where the shot expects faces, so the view can settle it on the drawn ones.
+    const faces = o.faces || (s.subject && !o.attach && o.trackUp === undefined ? [s.subject] : null);
+    if (faces) s.faces = { kind: o.kind || 'track', live: !!tr, list: faces.map(a => ({ a, eye: sub(a.eye, a.pos) })) };
     const p = this.g.promise(done => { s.done = done; });
     this.update(0, 0);
     if (!s.dur) this.finish(s);
@@ -44,14 +47,14 @@ export class Camera {
     const b = o.from ? this.g.actor(o.from) : null, eye = a.eye, side = o.side ?? 1;
     const k = clamp(a.frameScale || a.data.frame || (a.rig === 'quad' ? a.height / 1.5 : a.height / 1.8), 0.22, 30);
     const yaw = b ? yawTo(a.pos, b.pos) : a.yaw;
-    let pos, look, fov;
+    let pos, look, fov, faces = [a], as = kind;
     if (kind === 'ots' && b && Math.abs(b.eye[1] - eye[1]) < 1.2) {
       const kb = clamp(b.height / 1.8, 0.4, 20), y2 = yawTo(b.pos, a.pos);
       pos = offset(b.pos, y2, Math.max(0.55 * kb, b.radius + 0.3) * side, 0, -1.3 * kb); pos[1] = b.eye[1] + 0.1 * kb;
       look = [eye[0], eye[1] - 0.12 * k, eye[2]]; fov = clamp((100 * k) / Math.max(0.5, dist(pos, look)), 22, 45);
     } else if ((kind === 'two' || kind === 'ots') && b) {
       const mid = mix(eye, b.eye, 0.5), span = Math.max(dist(eye, b.eye), a.height * 0.6, b.height * 0.6);
-      look = [mid[0], mid[1] - 0.15 * Math.max(a.height, b.height), mid[2]];
+      look = [mid[0], mid[1] - 0.15 * Math.max(a.height, b.height), mid[2]]; faces = [a, b]; as = 'two';
       pos = offset(look, yaw + (Math.PI / 2) * side, 0, 0.1 * k, Math.max(1.2, span * 1.9)); fov = 40;
     } else {
       const [d, dy, f, an] = FRAMES[kind] || FRAMES.medium;
@@ -67,7 +70,7 @@ export class Camera {
     const dir = sub(pos, look), l = Math.hypot(...dir), n = norm(dir), hit = o.noclip ? null : this.g.world.ray(look, n, l, 'cam');
     if (hit) pos = along(look, n, Math.max(0.3 * k, hit.t - 0.15));
     const push = o.push ?? (o.dur ? 0.08 : 0);
-    return this.shot({ pos, look, fov: o.fov ?? fov, dur: o.dur, blend: o.blend, blur: o.blur ?? (kind === 'wide' || kind === 'full' ? 0.2 : 0.6), to: push ? { pos: mix(pos, look, push) } : undefined, track: o.track, subject: a, ease: 'linear' });
+    return this.shot({ pos, look, fov: o.fov ?? fov, dur: o.dur, blend: o.blend, blur: o.blur ?? (kind === 'wide' || kind === 'full' ? 0.2 : 0.6), to: push ? { pos: mix(pos, look, push) } : undefined, track: o.track, subject: a, faces: o.fit === false ? [] : faces, kind: as, ease: 'linear' });
   }
   orbit(subject, o = {}) {
     this.endShot(); const w = this.g.locate(subject), base = o.abs ? 0 : w.yaw || 0, h = w.actor?.height || 1.8;

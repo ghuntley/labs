@@ -26,12 +26,12 @@ export async function build(ctx) {
   S.cover('tallgrass', [-50, 10, 50, 50], { mask: (x, z) => z - shore(x) > 24 || Math.abs(x) > 24, density: 0.5, max: 1500, color: '#a8b060' });
 
   const on = (x, z, yaw = 0, s = 1) => [x, H(x, z), z, yaw, s];
-  many(S, 'lib_wood', [on(-7, 4, 0.5), on(9, 6, 2, 1.2), on(-16, 10, 1), on(20, 14, 0.2, 1.4)]);
+  many(S, 'lib_wood', [on(-7, 4, 0.5), on(10, 8, 2, 1.2), on(-16, 10, 1), on(20, 14, 0.2, 1.4)]);
   const bits = n => Array.from({ length: n }, () => { const x = r.range(-20, 20); return on(x, shore(x) + r.range(1.5, 14), r() * 6, r.range(0.8, 1.6)); });
   many(S, 'lib_star', bits(14), { shadow: false }); many(S, 'lib_shell', bits(50), { shadow: false });
   if (!moon) {
-    put(S, part(S.kit, 'lib_umbrella'), -3.2, H(-3.2, 0.5), 0.5, 0.4);
-    put(S, part(S.kit, 'lib_castle'), 6.5, H(6.5, -2), -2, 0.3);
+    put(S, part(S.kit, 'lib_umbrella'), -3.6, H(-3.6, -2.2), -2.2, 0.4);
+    put(S, part(S.kit, 'lib_castle'), -6.5, H(-6.5, -3.5), -3.5, 0.3, 0.8);
   } else S.light([0, 4, 5], '#a8c0ff', 14, 14, { haze: 0 });
   put(S, part(S.kit, 'lib_boat'), -12, H(-12, 2) - 0.1, 2, 0.8);
   const D = new Decals(); D.add('shadow', [-12, H(-12, 2) + 0.02, 2], 3, 5, 'up', 0.8, 0.4); await D.build(S);

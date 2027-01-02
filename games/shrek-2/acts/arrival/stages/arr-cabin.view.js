@@ -3,7 +3,6 @@ import { setup, done, placeAll, Geo, part, many } from '../art/stage.js';
 import { sky, range, treeline } from '../art/land.js';
 import { plant } from '../art/flora.js';
 import { hillsideSign } from '../art/kingdom.js';
-import { GOLDEN } from '../lib/kit.js';
 import { smooth } from '../../../core/math.js';
 
 const SPAN = 120;
@@ -43,10 +42,9 @@ export async function build(ctx) {
   let off = 0, speed = 9;
   S.hooks.vista = on => {
     kingdom.visible = !!on; world.visible = tl.visible = rg.visible = !on; speed = on ? 0 : 9;
-    if (on) S.g?.light('golden', GOLDEN, 1);
   };
   S.tick(dt => { off = (off + dt * speed) % SPAN; world.position.z = -off; });
   S.light([0, 2.6, 1.8], '#fff0e0', 10, 8, { always: true, haze: 0 });
   S.light([0, 2.2, -2.2], '#e0ecff', 5, 6, { always: true, haze: 0 });
-  return done(S);
+  return done(S, { reset: () => S.hooks.vista(false) });
 }

@@ -5,7 +5,7 @@ export function installCapture({ app, load, sandbox, show }) {
     const g = app.g, c = g.cam, keep = lens && { pos: c.pos, look: c.look, fov: c.fov, roll: c.roll, focus: c.focus, blur: c.blur }, b = g.post.bars;
     if (lens) { const o = lens(g, clock) || {}; Object.assign(c, o); if (o.pos && o.focus === undefined) c.focus = Math.hypot(...c.pos.map((v, i) => v - c.look[i])); }
     if (!bars) g.post.bars = 0;
-    try { V.frame(g, dt, rdt, skip); if (!skip) app.hud(g, rdt); } finally { if (keep) Object.assign(c, keep); g.post.bars = b; }
+    c.lensed = !!lens; try { V.frame(g, dt, rdt, skip); if (!skip) app.hud(g, rdt); } finally { c.lensed = false; if (keep) Object.assign(c, keep); g.post.bars = b; }
   };
   const tick = async dt => {
     const g = app.g; each?.(g, dt); await g.advance(1, dt); clock += dt;

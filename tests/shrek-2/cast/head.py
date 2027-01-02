@@ -318,24 +318,38 @@ class Head:
         def on(P): return self.clay.project(P, it=10)
         edge = on(C + outdir * h[:, None] + cdir * (M['corner_in'] * 0.5) * (sg_ == 0)[:, None])
         lip_rings = []
+        fan = M.get('fan', 0.0)
+        if fan:
+            # open the collapsed rings at the corners into a small fan
+            cw_ = sstep(0.55, 1.0, a_s)
+            fdir = norm(outdir * (1 - 0.5 * cw_)[:, None] + cdir * cw_[:, None])
+            fo_ = (fdir * (fan * cw_)[:, None])
+            edge = on(C + outdir * h[:, None] + fo_)
+            sink_ = (fan * 0.3 * sstep(0.8, 1.0, a_s))[:, None]
         for f in lipf:
-            base = on(C + outdir * (h * f)[:, None]) if f > 0 else C.copy()
+            base = on(C + outdir * (h * f)[:, None] + (fo_ * f if fan else 0)) if f > 0 else C.copy()
             bulge = np.interp(f, [0, 0.18, 0.42, 0.7, 1.0], [0.0, 0.75, 1.0, 0.7, 0.12])
             nn = self.clay.n(base, 0.002)
             p = base + nn * (full * bulge)[:, None]
-            if f == 0: p = C - Nn * (M['roll'] * 0.45) + outdir * M['gap']
+            if f == 0: p = C - Nn * (M['roll'] * 0.45 * ((1 - 0.6 * cw_)[:, None] if fan else 1)) + outdir * M['gap']
+            if fan: p = p - Nn * sink_ * (1 - f)
             lip_rings.append(p)
         # outer rings from lip edge to boundary, interpolated in chart space
         out_rings = []
         eab = ch.inv(edge); bab = self.attrs['ab'][0][1][L]
         cab = ch.inv(C)
         # even out the boundary correspondence: aim first along the perpendicular, later at the boundary vertex
-        oab = eab - cab; oab[sg_ == 0] = (cab - ch.inv(self.mouth_line(s * 0.9)))[sg_ == 0] * 0.5
+        oab = eab - cab
+        if not fan: oab[sg_ == 0] = (cab - ch.inv(self.mouth_line(s * 0.9)))[sg_ == 0] * 0.5
         odir = oab / np.maximum(np.linalg.norm(oab, axis=1, keepdims=True), 1e-9)
         span = np.linalg.norm(bab - eab, axis=1, keepdims=True)
         mid = eab + odir * span * 0.45
+        if fan:
+            d3 = norm(edge - C); sp3 = np.linalg.norm(B - edge, axis=1, keepdims=True)
+            d3 = norm(lerp(d3, norm(B - edge), 0.4)); mid3 = edge + d3 * sp3 * 0.5
         for k in range(1, outer):
             t = (k / outer) ** 1.2
+            if fan: out_rings.append(on((1 - t) ** 2 * edge + 2 * (1 - t) * t * mid3 + t * t * B)); continue
             q2 = (1 - t) ** 2 * eab + 2 * (1 - t) * t * mid + t * t * bab
             out_rings.append(ch.hit(q2[:, 0], q2[:, 1]))
         allr = lip_rings + out_rings; self.n_lip = len(lip_rings)
@@ -370,6 +384,10 @@ class Head:
             follow = (C - cen) - np.outer((C - cen) @ A(1, 0, 0), A(1, 0, 0))
             p = c0 + np.outer(xs, A(1, 0, 0)) + np.outer(ys, mup) + follow * (1 - dd) ** 1.5 * 0.9
             if 'path' in M: p = lerp(r1 + inward * dep * dd * 0.3 + outdir * oh * hh * 0.5, p, min(1, dd * 1.6))
+            if fan:
+                # keep the bag inside the skin
+                O_ = p - inward * 0.3; tt_ = self.clay.cast(O_, np.tile(inward, (len(p), 1)), 0.6)
+                push = np.where(tt_ > 0, np.maximum(tt_ - 0.3 + 0.006, 0), 0); p = p + inward * push[:, None]
             specs.append((p, 1.0))
         pid = ids[0]; self.bag = []
         for k, (p, dk) in enumerate(specs):
@@ -493,7 +511,13 @@ class Head:
             for it in range(self.kw['even']):
                 S = m.smoothed(2, 0.5, 0, w2); S[fr2] = self.clay.project(S[fr2], it=3); m.v = S
         if 'post' in self.kw: self.kw['post'](self, m)
-        m.normals(); self.m = m
+        m.normals()
+        if self.M.get('fan'):
+            # soften normals where rings crowd at the mouth corners
+            cw2 = np.where(isM & (a['bag'] == 0), sstep(0.7, 0.95, np.abs(a['ms'])) * sstep(1.0, 0.9, a['mring']), 0)
+            sn = norm(m.smoothed(6, 0.6, 0, None, m.n)); cn = self.clay.n(m.v, 0.004)
+            m.n = norm(lerp(m.n, norm(sn + cn), cw2[:, None]))
+        self.m = m
         return m
 
 
@@ -794,6 +818,20 @@ def head_uv(h, mag=2.2, sigma=None):
     for k in range(2):
         # seam vertices have a = -amax; features are far from the seam
         ab[:, k] = harmonic(m, inner_fixed, ab[:, k])
+    if h.M.get('fan'):
+        # concentric layout inside each feature block: never folds, whatever the 3D shape
+        def rings_uv(ids, L, inner, wts):
+            Bq = ab[L]; c1 = Bq.mean(0); rel = Bq - c1
+            # smooth the boundary shape for the inner rings
+            sm = rel.copy()
+            for _ in range(4): sm = sm * 0.5 + (np.roll(sm, 1, 0) + np.roll(sm, -1, 0)) * 0.25
+            sm *= np.ptp(rel, 0) / np.maximum(np.ptp(sm, 0), 1e-9)
+            for r_, f in zip(ids, wts):
+                ab[r_] = c1 + lerp(sm * A(inner), rel, f) if f < 1 else Bq
+        n_ = len(h.mouth_rings); nl = h.n_lip
+        rings_uv(h.mouth_rings, h.mouth_L, (0.62, 0.12), [0.45 * k / (nl - 1) if k < nl else 0.45 + 0.55 * (k - nl + 1) / (n_ - nl + 1) for k in range(n_)])
+        for ids, L in ((h.eyeL, h.eyeL_loop), (h.eyeR, h.eyeR_loop)):
+            rings_uv(ids, L, (0.45, 0.25), list(np.linspace(0, 1, len(ids) + 1)[:-1]))
     # magnify around the face centre
     fc = A(0, (h.lm[5][1] + h.lm[0][1]) / 2)
     sg = sigma or ch.R * 0.75

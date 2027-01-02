@@ -63,7 +63,7 @@ class FaceParts:
         a = m.a; V = m.v; fs, er, U = r.fs, r.er, r.U
         ao = m.bvh().ao(V + m.n * 0.0005, m.n, 24, fs * 0.5, fs * 0.004)
         ao = np.where(a['bag'] > 0, np.minimum(ao, 0.5 - 0.1 * a['bag']).clip(0.08), ao)
-        m.a['ao'] = np.clip(0.25 + 0.75 * ao, 0, 1) if 'ao' not in a else a['ao']
+        fl_ = S.get('aoF', 0.25); m.a['ao'] = np.where(a['bag'] > 0, np.clip(0.25 + 0.75 * ao, 0, 1), np.clip(fl_ + (1 - fl_) * ao, 0, 1)) if 'ao' not in a else a['ao']
         m.a['lp'] = V.copy()
         # smooth lip mask for painting
         m.a['lipm'] = np.clip(m.smoothed(1, 0.5, 0, None, a['lip']), 0, 1)
@@ -84,19 +84,19 @@ class FaceParts:
             t.mix(S['blush'], bl * S['blushA']); t.mask = np.clip(bl * 1.2, 0, 1) * (S.get('cls', 'skin') == 'skin')
             so = falloff(Q, ec + A(0, er * 0.2, er * 0.5), A(er * 2.0, er * 1.6, er * 2.5))
             t.mix(S['shadow'], so * S['socketA'])
-            t.mix(S['lid'], t['lidm'] * (0.4 + 0.6 * t['lidu']) * S['lidA'])
+            lo_ = S.get('lidLo', 0.4); t.mix(S['lid'], t['lidm'] * (lo_ + (1 - lo_) * t['lidu']) * S['lidA'])
             if S.get('brow') is not None and hasattr(self, 'browline'):
                 d, _ = cKDTree(self.browline).query(Q); t.mix(S['brow'], sstep(self.broww * 1.5, self.broww * 0.3, d) * S['browA'])
             if S.get('stubble') is not None:
                 sm = S['stubbleMask'](Q, t) if 'stubbleMask' in S else sstep(r.mc[1] + fs * 0.45, r.mc[1] + fs * 0.1, L[:, 1]) * sstep(-fs * 0.6, fs * 0.2, L[:, 2] - r.hinge[2])
                 t.mix(S['stubble'], sm * S.get('stubbleA', 0.3) * (0.75 + 0.5 * fbm(L, 300, 1, 5)))
-            lip = sstep(0.25, 0.7, t['lipm'])
+            lip = sstep(*S.get('lipE', (0.25, 0.7)), t['lipm'])
             for f in extra: f(t, Q, L)
             t.mix(S['lip'], lip * S['lipA'])
             t.rough = t.rough + 0.06 * n2 - 0.08 * falloff(Q, nose, fs * 0.3)
             t.rough = lerp(t.rough, S.get('lipR', 0.36), lip)
             t.h = t.h + lip * 0.00015 * fs / 0.1 * np.sin(L[:, 0] / U * 60)
-            if S.get('liner') is not None: t.mix(S['liner'], np.clip(t['marg'] * 1.6, 0, 1) * (0.35 + 0.65 * t['lidu']) * S['linerA'])
+            if S.get('liner') is not None: t.mix(S['liner'], np.clip(t['marg'] * 1.6, 0, 1) * (S.get('linerLo', 0.35) + (1 - S.get('linerLo', 0.35)) * t['lidu']) * S['linerA'])
             else: t.mix(S['shadow'], t['marg'] * 0.5)
             t.mul(1 - 0.55 * t['seam'] * S.get('seamA', 1.0))
             cav = t['cav']; t.mix(S['gum'], sstep(0.1, 0.4, cav)); t.mix(S['cavity'], sstep(0.45, 0.9, cav)); t.mask = t.mask * (1 - cav)
@@ -110,23 +110,38 @@ class FaceParts:
         return m
 
     # ---- mouth furniture
-    def teeth(self, w=None, h=None, n=10, depth=None, gap=0.0, lower=True, upper=True, over=0.30, size=1.0, fangs=0, arch=0.75, y=0.0, gums=True, col=None, buck=0.0, skip=(), uneven=0.0, lw=1.0, block=False, lh=1.0):
+    def teeth(self, w=None, h=None, n=10, depth=None, gap=0.0, lower=True, upper=True, over=0.30, size=1.0, fangs=0, arch=0.75, y=0.0, gums=True, col=None, buck=0.0, skip=(), uneven=0.0, lw=1.0, block=False, lh=1.0, tuck=0.0, strip=False, sweep_=1.25):
         hd, M_ = self.h, self.h.M; r = self.r
         w = w or M_['w'] * 0.72; th = h or M_['w'] * 0.26 * size
         c = hd.mouth_c + hd.mouth_up * y; inw, up = hd.mouth_in, hd.mouth_up; X = A(1, 0, 0)
         rec = depth if depth is not None else M_['roll'] * 1.8 + th * 0.35
         # follow the recession of the lip line toward the corners
         line = hd.mouth_line(np.linspace(0, 1, 12)); rec_c = (line[-1] - line[0]) @ inw
-        rng = np.random.default_rng(3)
+        rng = np.random.default_rng(3); self.strip = strip
         tm = M('gloss', col or self.S['teeth'], 0.28, lambda t: t.mix('#b8a888', t['root'] * 0.6), dens=0.35)
         gm = M('mouth', self.S['gum'], 0.35, dens=0.25)
         for jawside in ([1] if upper else []) + ([-1] if lower else []):
             ww = w * (1 if jawside > 0 else 0.93 * lw); rc = rec + (0 if jawside > 0 else th * 0.40)
             def arc(s):
-                ang = s * 1.25
-                return c + np.outer(np.sin(ang) / math.sin(1.25) * ww, X) + np.outer(rc + (1 - np.cos(ang)) / (1 - math.cos(1.25)) * max(rec_c * arch, ww * 0.55), inw)
+                ang = s * sweep_
+                return c + np.outer(np.sin(ang) / math.sin(sweep_) * ww, X) + np.outer(rc + (1 - np.cos(ang)) / (1 - math.cos(sweep_)) * max(rec_c * arch, ww * 0.55), inw)
             pieces = []
-            ss = (np.arange(n) + 0.5) / n * 2 - 1
+            if strip:
+                # one continuous arch with shallow grooves between teeth
+                K_ = n * 4 + 1; ss_ = np.linspace(-1, 1, K_); P_ = arc(ss_); tg_ = norm(np.gradient(P_, axis=0))
+                fw_ = norm(np.cross(tg_, up)); fw_ = fw_ * np.sign(-(fw_ @ inw))[:, None]
+                ph_ = (np.arange(K_) % 4) / 4; grv = np.array([1.0, 0.15, 0.0, 0.15])[np.arange(K_) % 4]
+                fr_ = 1 - np.abs(ss_); ln_ = th * (0.8 + 0.3 * fr_) * (lh if jawside < 0 else 1)
+                tip_ = -over * th if jawside > 0 else th * 0.30
+                G_, R_ = [], []
+                for hh_, dd_, gk in ((0.0, 0.5, 0.0), (0.04, 0.12, 1.0), (0.18, 0.0, 1.0), (0.6, -0.04, 0.8), (1.2, 0.1, 0.3)):
+                    G_.append(P_ + up * jawside * (tip_ + hh_ * ln_ + grv * gk * th * (0.08 if hh_ < 0.1 else 0))[:, None] - fw_ * ((dd_ * 0.4 + grv * gk * 0.07) * th)[:, None])
+                    R_.append(np.full(K_, hh_) + grv * 0.3)
+                g = grid(np.array(G_)); g.a['root'] = np.clip(np.array(R_).ravel(), 0, 1)
+                if (g.n[2 * K_:3 * K_] * fw_).sum() < 0: g.flip()
+                pieces.append(g); n_ = 0
+            else: n_ = n
+            ss = (np.arange(n_) + 0.5) / n * 2 - 1
             for k, s in enumerate(ss):
                 if (jawside, k) in skip: continue
                 p = arc(np.array([s]))[0]; tg = norm(arc(np.array([s + 0.02]))[0] - arc(np.array([s - 0.02]))[0])
@@ -148,19 +163,35 @@ class FaceParts:
                 g.v = g.v * A(wd, ln, wd * 0.62); g.a['root'] = np.clip(g.v[:, 1] / ln, 0, 1)
                 tipoff = -over * th if jawside > 0 else th * 0.30
                 g.xform(t=p + up * jawside * tipoff, rot=R3); g.normals(); pieces.append(g)
-            T = merge(pieces); T.a['ao'] = np.clip(1.0 - 0.5 * np.abs((T.v - c) @ X) / ww - 0.3 * T.a['root'], 0.3, 1) * (0.85 if jawside > 0 else 0.7)
+            T = merge(pieces)
+            if tuck:
+                # keep every tooth behind the lips
+                back = self.clearance(T.v, inw, tuck)
+                if back > 0: T.v = T.v + inw * back; rc_extra = back
+                else: rc_extra = 0.0
+            else: rc_extra = 0.0
+            T.a['ao'] = np.clip(1.0 - 0.5 * np.abs((T.v - c) @ X) / ww - 0.3 * T.a['root'], 0.3, 1) * (0.85 if jawside > 0 else 0.7)
+            if strip: T.a['ao'] = np.clip(1.0 - 0.45 * (np.abs((T.v - c) @ X) / ww) ** 2 - 0.2 * T.a['root'], 0.4, 1) * (0.95 if jawside > 0 else 0.8)
             mo = self.teeth_mo(T.v, jawside, th)
             self.add(T, tm, mo)
             if gums:
-                pth = arc(np.linspace(-1.05, 1.05, 14)) + up * jawside * th * 0.95 + inw * th * 0.12
+                pth = arc(np.linspace(-1.05, 1.05, 14)) + up * jawside * th * 0.95 + inw * (th * 0.12 + rc_extra)
                 G = sweep(pth, np.stack([np.full(14, th * 0.3), np.full(14, th * 0.42)], 1), 6, up=up)
                 G.fill('ao', 0.5); self.add(G, gm, self.teeth_mo(G.v, jawside, th))
         self.teeth_at = (c + inw * rec, w, th)
+
+    def clearance(self, P, inw, gap):
+        """How far points must move along `inw` to sit `gap` behind the outer skin."""
+        O = P - inw * 0.5; t, i, _ = self.obvh.cast(O, np.tile(inw, (len(P), 1)), 1.0)
+        need = np.where((i >= 0) & (t - 0.5 < 0.015 * self.r.fs / 0.08), t - 0.5 + gap, 0.0); return float(min(max(need.max(), 0.0), 0.02 * self.r.fs / 0.08))
 
     def teeth_mo(self, P, side, th):
         # teeth tuck back when the lips push forward or press, so they never poke through
         inw = self.h.mouth_in; X = A(1, 0, 0); mo = {} if side > 0 else {'jawOpen': self.jaw_delta(P)}
         nar = -np.outer(P[:, 0], X * 0.25)
+        if getattr(self, 'strip', False):
+            for sf, s in (('L', 1), ('R', -1)): mo['smile' + sf] = np.outer(np.clip(P[:, 0] * s / (th * 2.5), 0, 1) ** 1.5, X * s * th * 0.35 - inw * th * 0.1)
+            mo['wide'] = np.outer(P[:, 0], X * 0.1)
         mo['pucker'] = nar + inw * th * 0.8; mo['funnel'] = nar * 0.7 + inw * th * 0.4; mo['press'] = np.tile(inw * th * 0.5, (len(P), 1))
         return mo
 

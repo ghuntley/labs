@@ -23,8 +23,8 @@ def build(k):
             for c_ in range(cols):
                 a = lo + (hi - lo) * c_ / (cols - 1); G[r_, c_] = pt(a, t); UV[r_, c_] = (a * 2.7, t * 4.6)
                 rib = math.cos(a * 16) * 0.5 + 0.5; C[r_, c_] = (0.82 + 0.18 * rib) * np.array([1, 0.95 + 0.05 * t, 0.97])
-        k.m('paint', '#f4e8ee'); k.grid(G, UV, C=C, flip=True)
-    k.m('paint', '#e8d4e0')
+        k.m('petal', '#f6eef0'); k.grid(G, UV, C=C, flip=True)
+    k.m('petal', '#ecdde6')
     for h in holes:
         edge = [pt(h[0] + half(h, t), t) for t in np.linspace(h[2], h[3], 20)] + [pt(h[0] - half(h, t), t) for t in np.linspace(h[3], h[2], 20)][1:]
         k.tube(edge, 0.07, 8)

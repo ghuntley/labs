@@ -23,9 +23,18 @@ export function arrow(c, x, y, r, dir, fill) {
 }
 // A docked gauge. b: { label, v, lo, hi, color, ghost, ticks }
 export function gauge(c, L, b, side = 'bottom') {
-  const o = { size: Math.max(13, L.px * 0.85), max: 380, plate: false }, lh = b.label && !L.short ? measure(c, b.label, o).h : 0;
-  const r = L.slot(side, lh + 20, 360), y = r.b - 16;
+  if (b.label && L.short) {
+    // Short screens: the label sits beside the bar.
+    const o = { size: 12, max: 130, plate: false }, m = measure(c, b.label, o), r = L.slot(side, 20, 400), x = r.x + m.w + 10, w = r.r - x;
+    label(c, b.label, r.x + m.w / 2, r.cy, o); return bar(c, { x, w, r: r.r, b: r.b }, b);
+  }
+  const o = { size: Math.max(13, L.px * 0.85), max: 380, plate: false }, lh = b.label ? measure(c, b.label, o).h : 0;
+  const r = L.slot(side, lh + 20, 360);
   if (lh) label(c, b.label, r.cx, r.y + lh / 2, o);
+  return bar(c, r, b);
+}
+function bar(c, r, b) {
+  const y = r.b - 16;
   pill(c, r.x - 3, y - 3, r.w + 6, 18, C.ink, 'rgba(255,215,106,0.5)');
   if (b.ghost !== undefined) pill(c, r.x, y, r.w * clamp(b.ghost), 12, 'rgba(255,240,220,0.6)');
   if (b.lo !== undefined) {
