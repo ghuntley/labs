@@ -68,7 +68,7 @@ async function capture(id) {
     let base = [mat.color?.r ?? 0.5, mat.color?.g ?? 0.5, mat.color?.b ?? 0.5], emi = [0, 0, 0];
     if (key && kind !== 'pic') base = meanCol(key).toArray();
     else if (th && kind === 'pic') base = base.map((v, i) => v * th.mean[i]);
-    if (mat.emissive && mat.emissiveIntensity > 0) emi = mat.emissive.toArray().map((v, i) => v * mat.emissiveIntensity * (mat.emissiveMap && th ? th.mean[i] : 1));
+    if (mat.emissive && mat.emissiveIntensity > 0 && !(mat.userData.sheet)) emi = mat.emissive.toArray().map((v, i) => v * mat.emissiveIntensity * (mat.emissiveMap && th ? th.mean[i] : 1));
     if (mat.isMeshBasicMaterial) { emi = base.map((v, i) => v * (th ? th.mean[i] : 1)); base = [0.05, 0.05, 0.05]; }
     const U = mat.userData.U, metal = mat.metalness > 0.6 && !mat.metalnessMap ? 0.6 : 1;
     const flags = (mat.side === T.DoubleSide || AC ? 1 : 0) | (o.castShadow ? 0 : 2);

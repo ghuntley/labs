@@ -1,7 +1,7 @@
 // Asset loading. REV is stamped by tests/project-hail-mary/stamp.mjs.
 import * as THREE from 'three';
 
-const REV = '377e265f';
+const REV = '7610ccf6';
 export const url = f => new URL(`../../assets/${f}?v=${REV}`, import.meta.url).href;
 const TYPES = { f32: Float32Array, i16: Int16Array, u16: Uint16Array, u8: Uint8Array, i8: Int8Array, u32: Uint32Array };
 const cache = new Map();

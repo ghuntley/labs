@@ -5,6 +5,7 @@ import { atmos, look } from './atmos.js';
 import { model, info } from './models.js';
 import { painted } from './paint.js';
 import { clearMat } from './rocky.js';
+import { hullCabin } from './ship-cabin.js';
 import { rng, TAU, clamp } from '../util.js';
 
 export const sm = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
@@ -369,38 +370,8 @@ export function pendant(k, x, y, z, top, col = '#ffc080', i = 6) {
   if (i) k.lamp(x, y - 0.2, z, col, i, 7);
 }
 
-/**
- * One deck of the Hail Mary: a round cabin cut away toward the camera.
- * Returns helpers for placing things against the wall. Angle 0 is straight back, positive to the right.
- */
-export function cabin(k, R = 3, H = 3.1, o = {}) {
-  const wall = o.wall || '#d6d6d2:plastic', trim = o.trim || '#8c9298:hull', a0 = -PI / 2 - (o.span || 2.25), a1 = -PI / 2 + (o.span || 2.25);
-  k.cyl(o.floor || 'rubber', 0, -0.3, 0, R + 0.3, 0.3, { seg: 48, ao: false });
-  k.cyl(trim, 0, -0.9, 0, R + 0.32, 0.6, { seg: 48 });
-  const band = arcWall(k, wall, R, H, { a0, a1, trim, skirt: trim });
-  band(o.band || '#b8bcc0:hull', 0.95, 0.08, R - 0.04, a0, a1, 0.05);
-  band(trim, H - 0.7, 0.12, R - 0.12, a0, a1, 0.14);
-  if (o.light !== false) band(`glow:${o.light || '#e8f0ff'}:${o.lightK || 2.2}`, H - 0.78, 0.07, R - 0.1, a0 + 0.05, a1 - 0.05, 0.1);
-  band(trim, 0.25, 0.06, R - 0.08, a0, a1, 0.1);
-  // ceiling over the back half
-  k.add(o.ceil || '#c4c6c8:plastic', new THREE.CircleGeometry(R + 0.4, 40, a0, a1 - a0).rotateX(PI / 2), { y: H, cast: false, ao: false, shape: { kind: 'sheet' } });
-  const C = {
-    R, H, band,
-    /** position on the wall: angle from straight back, inset from the wall */
-    at: (ang, inset = 0) => [Math.sin(ang) * (R - inset), -Math.cos(ang) * (R - inset), -ang],
-    put(name, ang, inset = 0.3, y = 0, s = 1, m) { const [x, z, ry] = C.at(ang, inset); return k.put(name, x, y, z, ry, s, m); },
-    on(ang, inset, fn) { const [x, z, ry] = C.at(ang, inset); k.at(x, 0, z, ry, fn); },
-    screen(name, ang, y, w, so) { const [x, z, ry] = C.at(ang, 0.08); screen(k, name, x, y, z, w, ry, so); },
-    pic(name, ang, y, w, h, inset = 0.03) { const [x, z, ry] = C.at(ang, inset); k.pic(name, x, y, z, w, h, { ry }); },
-  };
-  const n = o.ribs || 9;
-  for (let i = 0; i <= n; i++) {
-    const ang = -2.2 + 4.4 * i / n;
-    C.on(ang, 0.05, () => { k.box(trim, 0, 0, 0, 0.12, H, 0.12); k.box(trim, 0, H - 0.12, 0.6, 0.1, 0.12, 1.2, { cast: false }); });
-  }
-  k.height = () => 0; k.round = R; k.ceil = H;
-  return C;
-}
+/** One deck of the Hail Mary: a round cabin cut away toward the camera. Angle 0 is straight back, positive to the right. */
+export function cabin(k, R = 3, H = 3.1, o = {}) { return hullCabin(k, R, H, o, screen); }
 
 /** Clear xenonite enclosure with a faceted frame. */
 export function enclosure(k, x, y, z, w, h, d, o = {}) {

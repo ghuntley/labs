@@ -14,7 +14,7 @@ function cabinLook(k, o) {
   if (o.red) Object.assign(L, { light: '#ff4030', lightK: 2.5 });
   if (o.dark) L.light = false;
   if (o.dim || o.dark2 || o.night) Object.assign(L, { light: o.night ? '#6080ff' : '#ffb070', lightK: 0.7 });
-  if (o.wreck) Object.assign(L, { wall: '#b8b4ac:plastic' });
+  if (o.wreck) Object.assign(L, { tint: '#c8c0b4' });
   if (o.night) k.over = { sunC: '#7090ff', sunI: 0.7, sky: '#405080', rim: [0.35, 0.5, 1] };
   if (o.dark2) k.over = { sunC: '#8090b0', sunI: 0.7, sky: '#506080', rim: [0.4, 0.5, 0.8], sat: 0.8 };
   if (o.wreck) { k.weather = 'smoke,sparks'; k.roll = 0.06; }
@@ -35,7 +35,8 @@ function holes(k, C, angs) { for (const a of angs) C.on(a, 0.02, () => { k.box('
 
 // ------------------------------------------------------------------ dormitory
 function dorm(k, o) {
-  const R = 3.1, H = 3.3, C = cabin(k, R, H, cabinLook(k, o));
+  const R = 3.1, H = 3.3, C = cabin(k, R, H, { ...cabinLook(k, o), style: 'dorm', seed: 3 });
+  C.keep(-0.95, 1.1, 0, 1.2); if (!o.rocky) C.keep(1.15, 1.1, 0, 2.4); C.keep(0.3, 0.7, 1.0, 2.0);
   const lk = lampK(o);
   // Grace's bunk on the left, the other two stacked on the right
   const [bx, bz, bry] = C.at(-0.95, 0.75);
@@ -44,12 +45,11 @@ function dorm(k, o) {
   spot(k, 'bed', bx + fx * 0.75, bz + fz * 0.75, bry, { lie: [bx, 0.62, bz, bry + PI / 2], sit: [bx + fx * 0.12, 0.14, bz + fz * 0.12, bry] });
   k.bot = nannybot(k, bx * 0.8, H, bz * 0.8);
   k.on.arms = () => { k.bot.userData.stir = 1; };
-  C.put('stowage', -1.75, 0.35); C.pic('panelwall', -1.75, 1.2, 1, 1); C.screen('status', -0.95, 1.75, 0.9, { off: o.dark, k: 1.1 });
+  C.put('stowage', -1.75, 0.35); C.screen('status', -0.95, 1.75, 0.9, { off: o.dark, k: 1.1 });
   C.on(-0.2, 0.25, () => { ladder(k, 0, 0, H, 0); });
   const hatch = k.put('hatch', ...(([x, z]) => [x, H - 0.05, z])(C.at(-0.2, 0.75))); hatch.rotation.x = PI / 2;
   { const [x, z] = C.at(-0.2, 0.75); spot(k, 'ladder', x, z, 0.3); }
   { const [x, z, ry] = C.at(0.35, 0.9); spot(k, 'wall', x - 0.5, z, 0.2); const [wx, wz, wry] = C.at(0.3, 0.06); const m = sub(k, s => s.pic('math', 0, 0, 0, 1.3, 0.98), wx, 1.0, wz, wry); prop(k, 'scrawl', m); }
-  C.pic('vent', 0.3, 2.05, 0.5, 0.4);
   if (o.rocky) {
     // Rocky's quarters: a clear enclosure filling the right of the room
     const ex = 1.75, ez = -0.55;
@@ -82,11 +82,11 @@ function dorm(k, o) {
   if (o.holes) holes(k, C, [1.0, 1.5]);
   if (o.bags) { const r = rng(4); for (let i = 0; i < 9; i++) adrift(k, model('duffel'), r.r(0.2, 2.2), r.r(1.7, 2.7), r.r(-2.0, -0.8), { a: 0.12, sp: 0.15, ph: i * 2 }); }
   if (o.wreck) wreckage(k, R, 3);
-  C.put('locker', 1.95, 0.3); C.pic('label', -1.75, 2.3, 0.5, 0.25);
+  C.put('locker', 1.95, 0.3);
   C.on(0.75, 0.1, () => pipes(k, [-0.1, 0, 0], [-0.1, H, 0], 3, { step: [0.12, 0, 0] }));
   spot(k, 'floor', -0.3, 0.5, 0.35); spot(k, 'float', -0.7, 0.5, 0.6, { y: 0.4 }); spot(k, 'bags', 0.9, 0.5, -0.8, { y: 0.5 });
   if (lk) { k.lamp(0, 2.8, -0.5, o.night ? '#6080ff' : '#e8f0ff', 7 * lk, 7); glowPool(k, 0, 0.01, 0, 4, 4, '#c0d0ff', 0.06 * lk); }
-  k.wide = { y: 1.5, z: -0.5, size: 2.0, half: 3.2, pitch: 0.18 }; k.swing = 0.8;
+  C.finish(); k.wide = { y: 1.5, z: -0.5, size: 2.0, half: 3.2, pitch: 0.18 }; k.swing = 0.8;
   if (o.wake) { k.over = { exp: 1.05, bloom: 0.7 }; 
     // seen from the bunk, looking up at the arms and the light
     const ex = bx + fx * 0.5, ez = bz + fz * 0.5 + 0.9, tx = bx * 0.75, tz = bz * 0.9 - 0.2, dy = 1.55, dh = Math.hypot(ex - tx, ez - tz);
@@ -95,13 +95,12 @@ function dorm(k, o) {
 
 // ------------------------------------------------------------------ laboratory
 function lab(k, o) {
-  const R = 3.3, H = 3.3, C = cabin(k, R, H, { ...cabinLook(k, o), floor: '#6a7078:hull' }), lk = lampK(o);
-  k.disc('grate', 0, 0, 1.3, 0.005);
+  const R = 3.3, H = 3.3, C = cabin(k, R, H, { ...cabinLook(k, o), style: 'lab', seed: 5 }), lk = lampK(o);
   C.put('sem', -1.75, 0.45); C.put('mill', -1.05, 0.5); C.put('printer', -0.5, 0.4); C.put('chamber', 1.85, 0.45);
   C.on(0.05, 0.25, () => ladder(k, 0, 0, H));
   const h1 = k.put('hatch', ...(([x, z]) => [x, H - 0.05, z])(C.at(0.05, 0.75))); h1.rotation.x = PI / 2;
   C.screen(scr(o, 'cells'), -1.4, 2.3, 0.8, { off: o.dark }); C.screen(o.rocky ? 'wave' : 'screen', 0.6, 2.35, 0.9, { off: o.dark });
-  C.pic('switches', 0.55, 1.2, 0.9, 0.45); C.put('locker', 1.25, 0.3);
+  C.put('locker', 1.25, 0.3);
   C.on(-0.78, 0.1, () => pipes(k, [0, 0, 0], [0, H, 0], 2, { step: [0.12, 0, 0] }));
   // the central bench
   const tx = -0.35, tz = -0.75;
@@ -141,17 +140,17 @@ function lab(k, o) {
   spot(k, 'float', -0.6, 0.5, 0.6, { y: 0.4 }); spot(k, 'ball', 1.0, 0.5, -0.8, { y: 0.5 });
   spot(k, 'floor', -0.4, 0.6, 0.7);
   if (lk) k.lamp(-0.3, 2.8, -0.3, o.dim ? '#ffb070' : '#e0ecff', 7 * lk, 7);
-  k.wide = { y: 1.5, z: -0.6, size: 2.0, half: 3.3, pitch: 0.16 }; k.swing = 0.8;
+  C.finish(); k.wide = { y: 1.5, z: -0.6, size: 2.0, half: 3.3, pitch: 0.16 }; k.swing = 0.8;
 }
 
 // ------------------------------------------------------------------ control room
 function cockpit(k, o) {
-  const R = 2.7, H = 3.0, C = cabin(k, R, H, { ...cabinLook(k, o), wall: '#a8acb2:plastic', trim: '#5a6068:hull', floor: 'deck' }), lk = lampK(o);
+  const R = 2.7, H = 3.0, C = cabin(k, R, H, { ...cabinLook(k, o), style: 'cockpit', seed: 9, tint: '#a8aeb6', floor: 'flooring:#b0b4ba', taper: 0.12 }), lk = lampK(o);
   const off = !!o.dark, main = o.red ? 'alert' : o.adrian ? 'planetview' : o.dark2 ? 'scope' : 'status';
   const names = [main, o.zero && !o.rocky ? 'radar' : 'nav', 'screen', o.rocky ? 'wave' : 'scope', 'status', 'nav'];
   [-1.5, -0.9, -0.3, 0.3, 0.9, 1.5].forEach((a, i) => { C.screen(o.red && i % 2 ? 'alert' : names[(i + 4) % 6], a, 1.75, 1.25, { off, k: o.dark2 || o.dim ? 0.6 : 1.3 }); C.screen(names[(i + 1) % 6], a + 0.0, 2.5, 0.8, { off: off || o.dark2, k: 0.9 }); });
   C.put('console', -1.2, 0.45); C.put('console', -0.55, 0.45); if (!o.rocky) C.put('console', 0.75, 0.45); else C.put('console', 0.1, 0.45);
-  C.pic('crest', -1.95, 1.5, 0.6, 0.6, 0.05); C.pic('switches', 1.95, 1.1, 0.8, 0.4);
+  C.pic('crest', -1.95, 1.5, 0.6, 0.6, 0.05);
   const sx = -0.45, sz = -0.2, sry = 1.0;
   const seat = k.put('seat', sx, 0, sz, sry);
   if (o.wreck) { seat.rotation.z = 1.3; seat.position.y = 0.3; seat.position.x -= 0.5; wreckage(k, R, 2); }
@@ -173,22 +172,22 @@ function cockpit(k, o) {
   k.fx = fx => fx.stream(10, () => { if (smoke || o.wreck) fx.alpha.add(0.9 + Math.random() * 0.4 - 0.2, 0.5, 0.5 + Math.random() * 0.3, 0.05, 0.5, 0, 3, 0.2, 0.9, 0.1, 0.09, 0.08, 0.4, 1); });
   if (lk) { k.lamp(-0.8, 1.8, -1.4, o.red ? '#ff4030' : o.adrian ? '#70e0a0' : '#60a0ff', 6 * lk, 6); k.lamp(0.8, 2.2, -1.6, o.red ? '#ff6030' : '#80b0ff', 4 * lk, 6); }
   if (o.red) k.tick((dt, t) => { if (k.lamps[0]) k.lamps[k.lamps.length - 1].i = 3 + 3 * Math.sin(t * 5); });
-  k.wide = { y: 1.4, z: -0.5, size: 1.8, half: 2.8, pitch: 0.16 }; k.swing = 0.7; k.shotK = 0.95;
+  C.finish(); k.wide = { y: 1.4, z: -0.5, size: 1.8, half: 2.8, pitch: 0.16 }; k.swing = 0.7; k.shotK = 0.95;
 }
 
 // ------------------------------------------------------------------ airlock
 function airlock(k, o) {
-  const R = 2.0, H = 2.7, C = cabin(k, R, H, { ...cabinLook(k, o), wall: '#b8bcc0:hull', floor: 'grate', span: 2.4, ribs: 7 });
-  C.on(0.35, 0.1, () => { k.box('#8c9298:hull', 0, 0, -0.05, 2.0, 2.5, 0.2); k.pic('hazard', 0, 2.3, 0.06, 1.8, 0.15); });
+  const R = 2.0, H = 2.7, C = cabin(k, R, H, { ...cabinLook(k, o), style: 'airlock', seed: 4, tint: '#c0c4c8', floor: 'grate', span: 2.4, bays: 6 });
+  C.on(0.35, 0.1, () => { C.keep(0.35, 1.0); k.box('#8c9298:hull', 0, 0, -0.05, 2.0, 2.5, 0.2); k.pic('hazard', 0, 2.3, 0.06, 1.8, 0.15); });
   C.put('hatch', 0.35, 0.22, 1.25, 1.55);
-  C.put('valve', -0.45, 0.15, 1.3, 1.3); C.screen(scr(o, 'status'), -0.45, 1.85, 0.6); C.pic('switches', -0.95, 1.1, 0.8, 0.4);
+  C.put('valve', -0.45, 0.15, 1.3, 1.3); C.screen(scr(o, 'status'), -0.45, 1.85, 0.6); 
   C.on(-1.5, 0.3, () => { k.box('#70767c:hull', 0, 0, 0, 1, 2.1, 0.4); });
   C.put('evashell', -1.5, 0.65, 1.3, 1); C.put('helmet', -1.5, 0.65, 1.8, 1);
   C.on(1.3, 0.2, () => { for (let i = 0; i < 3; i++) k.cyl(i === 1 ? '#3a7a4a:smooth' : '#c8c8c8:smooth', -0.3 + i * 0.3, 0.3, 0, 0.12, 1.3, { seg: 14 }); pipes(k, [-0.6, 2, 0], [0.6, 2, 0], 2); });
   const [hx, hz] = C.at(0.35, 0.3); k.fxAt.vent = [hx, 1.25, hz];
   spot(k, 'door', -0.35, 0.3, 0.9, o.zero ? { y: 0.3 } : {});
   k.lamp(0, 2.4, 0, o.red ? '#ff4030' : '#d0e0ff', 5, 6);
-  k.wide = { y: 1.4, z: -0.3, size: 1.7, half: 2.4 }; k.swing = 0.6;
+  C.finish(); k.wide = { y: 1.4, z: -0.3, size: 1.7, half: 2.4 }; k.swing = 0.6;
 }
 
 // ------------------------------------------------------------------ the tunnel

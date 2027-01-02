@@ -19,6 +19,10 @@ const SCANS = {
   laminate: [2.5, 0.6, 'wood', 0.5], walnut: [1.5, 0.5, 'wood', 0.5, 1.2], panel: [2.2, 3, 'wood', 0.55], plywood: [2, 0.8, 'wood', 0.7, 1.3], oak: [2.5, 1, 'wood', 0.5],
   carpet: [2, 1, 'cloth', 0.95, 1.2], leather: [1, 0.8, 'cloth', 0.45], linen: [1, 0.8, 'cloth', 0.9],
 };
+// Authored sheets (tests/project-hail-mary/art/sheets.py): [metres across, relief in cm, stuff, gain, emission, atlas].
+// h_<name> holds height, metalness and emission. An atlas is mapped by whoever uses it.
+const SHEETS = { cabin: [3.2, 3.5, 'built', 1, 3, 1], flooring: [2, 1.2, 'built', 1.1, 0] };
+export const addSheets = o => { for (const k in o) { SHEETS[k] = o[k]; reg(k); } };
 const col = i => Object.fromEntries(Object.entries(SCANS).filter(e => e[1][i] !== undefined).map(([k, v]) => [k, v[i]]));
 export const SCALE = col(0);
 const DEPTH = col(1), STUFF = col(2), ROUGH = col(3), GAIN = col(4);
@@ -26,13 +30,15 @@ const METAL = { metal: 0.45, deck: 0.5, grate: 0.5, corrugated: 0.5 };
 // natural ground: a second, rotated sample hides the repeat
 const WILD = new Set(['sand', 'gravel', 'regolith', 'desert', 'snow', 'rock', 'tiger', 'asphalt', 'concrete']);
 // ageing, metal-like wear, imperfection in the sheen, natural ground
-const KIND = { ground: [0.3, 0, 0.3, 1], rock: [0.5, 0, 0.2, 0.6], stone: [1, 0, 0.5, 0], polish: [0.45, 0, 1, 0], plaster: [0.7, 0, 0.4, 0], wood: [0.7, 0, 0.9, 0], metal: [1, 1, 1, 0], cloth: [0.3, 0, 0.2, 0] };
+const KIND = { built: [0.5, 0.4, 0.8, 0], ground: [0.3, 0, 0.3, 1], rock: [0.5, 0, 0.2, 0.6], stone: [1, 0, 0.5, 0], polish: [0.45, 0, 1, 0], plaster: [0.7, 0, 0.4, 0], wood: [0.7, 0, 0.9, 0], metal: [1, 1, 1, 0], cloth: [0.3, 0, 0.2, 0] };
 // light creeping under the surface
 const SSS = { marble: [0.35, 0.3, 0.25], snow: [0.3, 0.4, 0.55], carpet: [0.2, 0.2, 0.22], linen: [0.3, 0.28, 0.25], leather: [0.25, 0.1, 0.08], sand: [0.15, 0.1, 0.06], tiger: [0.15, 0.1, 0.06] };
 const SEAM = { concrete: 2.4, metal: 1.2, paintmetal: 1.0 };
+function reg(k) { const [rep, d, st, g] = SHEETS[k]; SCALE[k] = rep; DEPTH[k] = d; STUFF[k] = st; GAIN[k] = g || 1; }
+Object.keys(SHEETS).forEach(reg);
 /** Depth of a scan's relief as a share of one repeat. */
 export const depthOf = n => (DEPTH[n] || 0) / 100 / (SCALE[n] || 1);
-export const stuffOf = key => { const [n, k] = key.split(':'); return SCALE[n] ? STUFF[n] : n === 'pic' ? 'pic' : n[0] === '#' ? ({ metal: 'metal', gold: 'metal', chrome: 'metal', hull: 'metal', cloth: 'cloth', rock: 'rock', xeno: 'rock' }[k] || 'paint') : n; };
+export const stuffOf = key => { const [n, k] = key.split(':'); return SCALE[n] ? STUFF[n] : n === 'pic' ? 'pic' : n[0] === '#' ? ({ metal: 'metal', alloy: 'metal', gold: 'metal', chrome: 'metal', hull: 'metal', cloth: 'cloth', rock: 'rock', xeno: 'rock' }[k] || 'paint') : n; };
 
 export const UNPACK = 'vec3 unpackN(vec2 t){ vec2 n = t * 2.0 - 1.0; return vec3(n, sqrt(max(0.0, 1.0 - dot(n, n)))); }\n';
 let NOISE = null;
@@ -41,7 +47,7 @@ const texs = {};
 export async function loadSurfaces(names) {
   const [nz] = await Promise.all([tex('noise.webp', { srgb: false }), loadFinish()]);
   NOISE = nz;
-  await Promise.all([...new Set(names)].filter(n => SCALE[n] && !texs[n]).map(async n => { texs[n] = await Promise.all([tex(`t_${n}.webp`), tex(`n_${n}.webp`, { srgb: false }), tex(`h_${n}.webp`, { srgb: false })]); }));
+  await Promise.all([...new Set(names)].filter(n => (SCALE[n] || SHEETS[n]) && !texs[n]).map(async n => { texs[n] = await Promise.all([tex(`t_${n}.webp`), tex(`n_${n}.webp`, { srgb: false }), tex(`h_${n}.webp`, { srgb: false })]); }));
 }
 export const surfTex = n => texs[n];
 export const noiseTex = () => NOISE;
@@ -73,7 +79,7 @@ float seamD(vec2 m, out vec2 id) {
 }
 float seamH(vec2 uv) { vec2 id; return smoothstep(gSeamW * 0.35, gSeamW * 1.6, seamD(uv * uRel.y, id)); }
 float baseH(vec2 uv) {
-#if defined(K_SCAN)
+#if defined(K_SCAN) || defined(K_SHEET)
   float h = textureLod(tH, uv, gLod).r;
   #ifdef K_WILD
   if (gMix > 0.01) h = mix(h, textureLod(tH, ${ROT} * uv * 0.61 + 0.37, max(gLod - 0.7, 0.0)).r, gMix);
@@ -116,7 +122,7 @@ bool kFramed = kmode > 0.5 && kmode < 2.5;
 if (kgl > 1e-6 && kmode > 0.5) {
   float rep = 1.0 / kgl; // metres per repeat
   kD = uRel.x * rep * vAux.y;
-  #if !defined(K_PIC)
+  #if !defined(K_PIC) && !defined(K_FREE)
   if (rep < uRel.y * 0.2 || rep > uRel.y * 12.0) kD = 0.0; // a smeared seam in the mapping
   #endif
   if (vAux.z > 0.0 && uRel.z > 0.0) {
@@ -193,6 +199,12 @@ vec4 knr = textureGrad(normalMap, kuv, kdu1, kdu2);
 Surf ks = Surf(diffuse * kalb.rgb, roughness * knr.b, metalness * knr.a);
 vec3 kmapN = unpackN(knr.xy);
 `;
+const SHEET = `
+vec4 kalb = textureGrad(map, kuv, kdu1, kdu2);
+vec3 knr = textureGrad(normalMap, kuv, kdu1, kdu2).xyz, khm = textureGrad(tH, kuv, kdu1, kdu2).xyz;
+Surf ks = Surf(diffuse * kalb.rgb, knr.b, khm.g);
+vec3 kmapN = unpackN(knr.xy); kmapN.xy *= normalScale;
+`;
 const FLAT = `
 vec3 knr = textureGrad(tRelief, vec3(kuv, uRel.w), kdu1, kdu2).xyz;
 Surf ks = Surf(diffuse * (1.0 + (knr.b - 0.5) * uFin.y), roughness, metalness);
@@ -223,6 +235,9 @@ if (gSeam > 0.0) {
 #if LOOK_TIER > 0
 ageSurf(ks, kW, kWN, kh, vAux.w > 0.0 ? kEdge / max(vAux.w, 0.05) : 1e4, uKind, kpx);
 #endif
+#ifdef K_SHEET
+ks.c = mix(ks.c, ks.c * 0.3, khm.b);
+#endif
 diffuseColor.rgb = ks.c;
 `;
 
@@ -238,7 +253,7 @@ if (kp.on > 0.0) {
 gSSS = uSSS + gSnow * vec3(0.2, 0.3, 0.45);
 `;
 
-function kitShader(sh, tier, U, defs, body) {
+function kitShader(sh, tier, U, defs, body, emit) {
   Object.assign(sh.uniforms, U, finish, { tNoise: { value: NOISE } });
   sh.vertexShader = VERT_PARS + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>' + VERT_MAIN);
   pars(sh, defs + 'varying vec4 vEdge; flat varying vec4 vAux; varying vec3 vFA, vFN; varying vec2 vKUv;\n' + UNPACK + FINISH_GLSL + pomGLSL(HEIGHT, tier) + CORNER);
@@ -248,7 +263,7 @@ function kitShader(sh, tier, U, defs, body) {
     .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = ks.r;')
     .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = ks.m;')
     .replace('#include <normal_fragment_maps>', NORMALS)
-    .replace('#include <emissivemap_fragment>', '#ifdef USE_EMISSIVEMAP\ntotalEmissiveRadiance *= kalb.rgb;\n#endif');
+    .replace('#include <emissivemap_fragment>', emit || '#ifdef USE_EMISSIVEMAP\ntotalEmissiveRadiance *= kalb.rgb;\n#endif');
 }
 
 const v4 = a => ({ value: new THREE.Vector4(...a) });
@@ -265,6 +280,8 @@ const PLAIN = {
   chrome: [0.08, 1, LAYER.polish, 0, 0, 0.08, 0, [0.1, 1, 0.5, 0]],
   hull: [0.5, 0.3, LAYER.brushed, 0.003, 0.2, 0.5, 0.9, [0.8, 1, 1, 0]],
   plastic: [0.4, 0, LAYER.paint, 0.002, 0.06, 0.3, 0.8, [0.35, 0, 0.8, 0]],
+  enamel: [0.42, 0.05, LAYER.paint, 0.0015, 0.08, 0.3, 0, [0.5, 0.6, 0.9, 0]],
+  alloy: [0.4, 0.7, LAYER.brushed, 0.002, 0.15, 0.4, 0, [0.6, 1, 1, 0]],
   smooth: [0.4, 0, LAYER.paint, 0.001, 0.05, 0.2, 0, [0.3, 0, 0.8, 0]],
   top: [0.55, 0, LAYER.polish, 0.0006, 0.06, 0.12, 0, [0.25, 0.2, 0.6, 0]],
   steel: [0.35, 1, LAYER.brushed, 0.002, 0.15, 0.4, 0, [0.5, 1, 1, 0]],
@@ -279,6 +296,7 @@ const isPlain = n => n[0] === '#';
 /** How the kit should prepare geometry for a surface: metres of relief, seam pitch, metres per uv repeat. */
 export function reliefOf(key) {
   const [n, k] = key.split(':');
+  if (SHEETS[n]) return { depth: DEPTH[n] / 100, seam: 0, rep: SCALE[n] };
   if (SCALE[n]) return { depth: (DEPTH[n] || 1) / 100, seam: SEAM[n] || 0, rep: SCALE[n] };
   if (isPlain(n)) { const P = PLAIN[k] || PLAIN.matte; return { depth: Math.max(P[3] * PLAIN_REPEAT, P[6] ? 0.012 : 0.004), seam: P[6], rep: PLAIN_REPEAT }; }
   if (n === 'pic') return { depth: 0.01, seam: 0, rep: 0 };
@@ -290,7 +308,14 @@ export function surfaceMat(key) {
   if (mats.has(key)) return mats.get(key);
   const [name, tint, extra] = key.split(':');
   let m = null;
-  if (SCALE[name] && texs[name]) {
+  if (SHEETS[name] && texs[name]) { // name[:tint[:emission]]
+    const [a, n, h] = texs[name], [rep, d, st, g, em] = SHEETS[name], e = extra !== undefined ? +extra : em || 0;
+    const U = { tH: { value: h }, uRel: v4([d / 100 / rep, rep, 0, 0]), uKind: v4(KIND[st]), uFin: v4([1, 1, 0, 0.8]), uSSS: { value: new THREE.Vector3(...(SSS[name] || [0, 0, 0])) } };
+    m = new THREE.MeshStandardMaterial({ map: a, normalMap: n, color: new THREE.Color(tint || 0xffffff).multiplyScalar(g || 1), normalScale: new THREE.Vector2(1, 1), emissive: new THREE.Color(1, 1, 1), emissiveIntensity: e, vertexColors: true });
+    m.userData.sheet = true;
+    const free = !!SHEETS[name][5];
+    patch(m, free ? 'sheetf' : 'sheet', (sh, r, tier) => kitShader(sh, tier, U, '#define K_SHEET\n' + (free ? '#define K_FREE\n' : ''), SHEET, 'totalEmissiveRadiance *= kalb.rgb * khm.b;'), { sss: true });
+  } else if (SCALE[name] && texs[name]) {
     const [a, n, h] = texs[name], wild = WILD.has(name), wet = extra === 'wet';
     const U = { tH: { value: h }, uRel: v4([depthOf(name), SCALE[name], SEAM[name] ? 0.015 : 0, 0]), uKind: v4(KIND[STUFF[name]]),
       uFin: v4([wet ? 0.45 : 0.95, wild ? 0.74 : 0.86, wild ? 0.52 : 0.28, 1]), uSSS: { value: new THREE.Vector3(...(SSS[name] || [0, 0, 0])) } };
