@@ -67,8 +67,8 @@ export async function build(ctx) {
 
   // ---- interview room
   for (const m of ['i1', 'i2', 'i3', 'o1', 'o2']) { const [x, , z, h] = ctx.def.marks[m]; FURN.chair(k, x, z, h); }
-  k.clutter('office', [-7.6, -3.5, -5.4, -3.1], { y: 0.76, count: 5, only: ['folder', 'mug', 'pen', 'stack'] });
-  k.box('steel', -6.5, 0.76, -3.9, 0.2, 0.01, 0.06); k.torus('steel', -6.5, 0.78, -3.9, 0.05, 0.01, { rx: 0 });
+  k.clutter('office', [-7.5, -3.6, -6.9, -3.4], { y: 0.76, count: 2, only: ['folder', 'pen'] });
+  k.box('steel', -6.5, 0.76, -3.75, 0.2, 0.01, 0.06); k.torus('steel', -6.5, 0.78, -3.75, 0.05, 0.01, { rx: 0 });
   panelLight(k, -7.3, 3, -3.6, 12); panelLight(k, -5.7, 3, -3.6, 12);
   onWall(k, iv.r, 'e', -3.6, () => { k.box('steel', 0, 0.95, 0.02, 2.6, 1.3, 0.04); k.quad(k.m('lacquer', { color: '#10161a', rough: 0.05, metal: 0.8 }), 0, 1.0, 0.045, 2.5, 1.2); });
   k.shaft([-6.5, 2.2, -6.9], [-6.5, 0.8, -4], [3, 1.2], '#e0f0ff', 0.3);

@@ -6,15 +6,22 @@ import { photo } from '../afternoon/photos.js';
 function standoff(g, lead = 'phil', era = 'robbed') {
   const f = k.crew(g, [lead, ...['phil', 'stu', 'alan'].filter(n => n !== lead)], 'f1', era, { swap: false, still: true });
   f.car = k.car(g, 'car', 'classic', 'car', 'trashed', { lights: true });
-  f.suv = k.car(g, 'suv', 'suv', [10, 0, 5.5, -1.75], 'dented', { lights: true });
-  f.suv2 = k.car(g, 'suv2', 'suv', [12, 0, -3, -1.3], 'clean', { lights: true });
+  f.suv = k.car(g, 'suv', 'suv', SUV, 'dented', { lights: false });
+  f.suv2 = k.parked(g, 'suv2', 'suv', [13, 0, -3, -1.3], { state: 'clean', lights: true });
+  aftermath(g, f.car);
   k.put(g, { phil: 'f2', stu: 'f1', alan: 'f3' });
   f.chow = g.add('chow', 'chow:suit', 'chow', { name: 'Stranger' });
   f.t1 = g.add('thug1', 'th1'); f.t2 = g.add('thug2', 'th2');
   g.loop('steam', { pos: f.car.at(0, 1, 2), scale: 0.8 });
   return f;
 }
-const WIDE = [[-3, 2.2, 11], [4.5, 1.2, 5]];
+const WIDE = [[1.0, 1.8, 10.2], [4, 1.2, 5.6]], SUV = [10.5, 0, 5.0, -2.0];
+// What the crash left on the road.
+function aftermath(g, c) {
+  c.data.hazard = true;
+  k.scuff(g, 'glass_bits', [4.2, 0.01, 2.2], { size: 2.5 }); k.scuff(g, 'oil', [c.pos[0] + 0.6, 0.01, c.pos[2] + 0.8], { size: 1.8, opacity: 0.8 });
+  k.loose(g, { what: ['soda', 'bottle_empty', 'paper'], n: 3, at: [[4.6, 0.02, 1.2], [3.6, 0.02, 2.6], [5.2, 0.02, 2.4]], rest: true, lie: true });
+}
 
 export default {
   id: 'ransom', lines, places: ['outskirts', 'hom-crash', 'casino', 'villa'], cast: [...k.castOf('hurt'), ...k.castOf('lost', 'phil', 'stu', 'alan', 'doug'), 'chow:suit', 'thug1', 'thug2', 'otherdoug:hooded', 'dealer'], props: ['classic', 'suv'],
@@ -46,28 +53,29 @@ export default {
       const suv = k.car(g, 'suv', 'suv', [45, 0, 1.5, k.W], 'clean', { lights: true });
       k.open(g, 'none');
       await g.cut(async () => {
-        k.mount(g, c, 'hood');
+        k.mount(g, c, 'dash');
         const a = k.roll(g, c, [[3.5, 0, 8]], { sec: 2.4, rolling: true, through: true });
-        const b = k.roll(g, suv, [[14, 0, 1.5]], { sec: 2.4, rolling: true, through: true });
-        await k.wait(g, 1.2); await k.talk(g, 'crash', { cam: false }); await g.all(a, b);
+        const b = k.roll(g, suv, [[12, 0, 1.5]], { sec: 2.4, rolling: true, through: true });
+        await k.wait(g, 1.2); k.rider(g, f.stu); await k.talk(g, 'crash', { cam: false }); await g.all(a, b);
       }, { keepCam: true });
-      g.cam.shot({ from: [-6, 2, -8], at: [5, 1, 3], fov: 50 });
+      g.cam.shot({ from: [-1.5, 1.5, -3.0], at: [6.5, 1, 4], fov: 52, blur: 0.05 });
       await k.press(g, 'Brace!', { once: true, sec: 1.2 });
       await g.cut(async () => {
-        await g.all(k.roll(g, c, ['car_hit'], { sec: 0.3, rolling: true, through: true }), k.roll(g, suv, ['suv_hit'], { sec: 0.3, rolling: true, through: true }));
-        k.hit(g, [4.5, 1, 1.8], { sound: 'crash', shake: 1, stop: 0.15, fx: 'glass', scale: 2 }); g.effect('debris', { pos: [4.5, 1, 1.8] }); g.effect('sparks', { pos: [4.5, 1, 1.8] }); g.flash(0.5);
+        await g.all(k.roll(g, c, ['car_hit'], { sec: 0.3, rolling: true, through: true }), k.roll(g, suv, [[6.9, 0, 1.8]], { sec: 0.3, rolling: true, through: true }));
+        k.hit(g, [4.5, 1, 1.8], { sound: 'crash', shake: 1, stop: 0.15, fx: 'glass', scale: 2 }); g.effect('debris', { pos: [4.5, 1, 1.8] }); g.effect('sparks', { pos: [4.5, 1, 1.8], scale: 1.5 }); g.effect('glass', { pos: [4.5, 1.2, 2.4], dir: [-1, 0.5, -0.5], scale: 1.5 }); g.flash(0.5); k.slowmo(g, 0.4, 0.5);
+        k.loose(g, { what: ['soda', 'bottle_empty', 'paper', 'shoes', 'cigar'], n: 6, pos: [3.5, 1.3, 1.5], vel: [-3, 3, -1.5], jit: 1.5, ignore: 'thing:car' });
         c.state = 'trashed'; suv.state = 'dented';
         await c.glide(k.mark(g, 'car'), 0.7, { ease: 'out' }); c.speed = suv.speed = 0;
         g.grade({ daze: 0.8, blur: 0.5 }, true); g.grade({ daze: 0, blur: 0 });
-        g.loop('steam', { pos: c.at(0, 1, 2) });
-        k.mount(g, c, 'hood'); await k.wait(g, 1.2); await k.talk(g, 'dazed.1', { cam: false });
-        const chow = g.add('chow', 'chow:suit', [8, 0, 4.5, -1.8], { name: 'Stranger' });
-        g.add('thug1', [6.5, 0, -1.5, k.W]); g.add('thug2', [7, 0, 6, k.W]);
+        g.loop('steam', { pos: c.at(0, 1, 2) }); c.data.hazard = true; k.scuff(g, 'glass_bits', [4.2, 0.01, 2.2], { size: 2.5 }); g.effect('dust', { pos: c.pos, scale: 1.5 });
+        k.mount(g, c, 'dash'); await k.wait(g, 1.2); await k.talk(g, 'dazed.1', { cam: false });
+        const chow = g.add('chow', 'chow:suit', [7.5, 0, 4.2, -2.0], { name: 'Stranger' });
+        g.add('thug1', [5.6, 0, -0.6, -1.8]); g.add('thug2', [6.4, 0, 5.4, -2.2]); suv.doors = 1;
         g.music('menace', { energy: 0.6 });
         k.frame(g, chow, 'low', { sec: 3 }); await k.talk(g, 'dazed.2', { cam: false });
         await k.talk(g, ['out.1', 'out.2']);
-        k.alight(g, c); g.sound('car_door');
-        suv.place([10, 0, 5.5, -1.75]);
+        k.alight(g, c); g.sound('car_door'); suv.doors = 0;
+        suv.place(SUV); suv.lights = false;
         k.go(g, { phil: 'f2', stu: 'f1', alan: 'f3', thug1: 'th1', thug2: 'th2', chow: 'chow' }, { speed: 2.5 });
         k.cam(g, ...WIDE, { fov: 48 }); await k.talk(g, 'out.3', { cam: false }); await k.wait(g, 1);
         k.put(g, { phil: 'f2', stu: 'f1', alan: 'f3', thug1: 'th1', thug2: 'th2', chow: 'chow' });
@@ -80,18 +88,19 @@ export default {
       await g.cut(async () => { await k.talk(g, 'story'); g.sound('whoosh_cut'); await g.fadeOut(0.4, [1, 1, 1]); });
       await g.go('casino', { variant: 'flashback', fade: false });
       g.grade({ warm: 0.6, vignette: 0.6 }, true);
-      const f = k.crew(g, ['alan', 'phil', 'stu', 'doug'], 'craps4', 'lost', { spots: ['craps1', 'craps2', [-6.5, 0, -2.8, k.W]], swap: false, still: true });
-      const chow = g.add('chow', 'chow:suit', 'craps3', { name: 'Stranger' });
-      g.add('dealer', [-9.5, 0, -4.8, k.E], { pose: 'deal' });
+      const f = k.crew(g, ['alan', 'phil', 'stu', 'doug'], [-8, 0, -1.5, k.N], 'lost', { spots: [[-6.6, 0, -3.0, k.W], [-6.6, 0, -4.1, k.W], [-6.6, 0, -5.2, k.W]], swap: false, still: true });
+      const chow = g.add('chow', 'chow:suit', [-9.4, 0, -3.0, k.E], { name: 'Stranger' });
+      g.add('dealer', [-9.4, 0, -4.6, k.E], { pose: 'deal' });
+      const fans = k.extras(g, { kind: 'casino', seed: 8, spots: [[-10.6, -5.6, 1.4, 'idle'], [-10.7, -2.2, 1.8, 'arms_crossed'], [-9.2, -7.2, 0.4, 'idle'], [-7.0, -7.3, -0.4, 'talk'], [-5.4, -6.2, -1.0, 'idle'], [-10.4, -0.8, 2.2, 'idle']] });
       g.music('swagger', { energy: 0.9 }); g.title('Earlier that night', 'The Bellavista');
       await g.fadeIn(0.5);
-      await k.talk(g, 'flash');
-      await g.play('craps', { stake: 5000, target: 80000, rolls: 5, table: [-8, 0, -4], text: 'Ride the hot streak', onRoll: (g, S) => {
+      await k.talk(g, 'flash', { with: { chow: f.alan, alan: chow } });
+      await g.play('craps', { stake: 5000, target: 80000, rolls: 5, table: [-8, 0, -4], text: 'Ride the hot streak', view: [[-5.0, 2.5, -7.2], [-8.2, 1.1, -3.3], 48], onRoll: (g, S) => {
         for (const a of [chow, f.phil, f.stu, f.doug]) a.play(S.streak ? 'fist_pump' : 'gasp', { upper: true });
-        if (S.streak) g.effect('chips', { pos: [-8, 1.2, -4] });
+        if (S.streak) { g.effect('chips', { pos: [-8, 1.2, -4] }); g.effect('sparkle', { pos: [-8, 1.3, -3], scale: 1 }); fans.react(['cheer', 'clap']); g.after(2, () => fans.react(null)); }
       } });
       g.clue('streak');
-      await g.cut(async () => { for (const a of [...f.all, chow]) a.setPose('cheer'); g.sound('crowd_cheer'); await g.cam.orbit([-8, 0, -4], { r: 5, h: 2.4, sec: g.quick ? 0.05 : 2.5, a0: 0.6, a1: 1.4, abs: true }); await g.fadeOut(0.4, [1, 1, 1]); });
+      await g.cut(async () => { for (const a of [...f.all, chow]) a.setPose('cheer'); fans.react('cheer'); g.sound('crowd_cheer'); g.effect('cash', { pos: [-8, 2, -4], scale: 1.5 }); g.effect('chips', { pos: [-8, 1.3, -3], scale: 1.5 }); await g.cam.orbit([-8, 0, -3.6], { r: 4.6, h: 2.2, sec: g.quick ? 0.05 : 2.5, a0: 2.2, a1: 2.9, abs: true }); await g.fadeOut(0.4, [1, 1, 1]); });
     } },
 
     { id: 'charm', title: 'Lucky charm', place: 'hom-crash', script: [2202, 2226], film: [4220, 4267], async run(g) {
@@ -103,13 +112,14 @@ export default {
       ] });
       await g.cut(async () => {
         f.chow.hold(null); f.alan.mark('satchel', 0);
-        f.t2.place(f.alan.at(0, 0, 1.1)); await k.strike(g, f.t2, f.alan, { clip: 'shove', sound: 'shove' });
+        f.alan.place([2.6, 0, 7.4, 1.6]); f.t2.place(f.alan.at(0, 0, 1.0)); await k.strike(g, f.t2, f.alan, { clip: 'shove', sound: 'shove', yaw: 0.3 });
+        k.loose(g, { what: ['candy', 'gum', 'candy'], n: 4, pos: f.alan.at(0, 0.8, 0), vel: [-1, 2, 0.5], jit: 1, life: 10 });
         f.chow.play('laugh'); await k.talk(g, 'hit');
-        f.t2.place('th2'); await k.getUp(g, f.alan);
+        f.t2.place('th2'); await k.getUp(g, f.alan); f.alan.place('f3');
         await k.talk(g, 'charm'); g.clue('charm');
         f.stu.setPose('laugh_loop');
       });
-      k.frame(g, f.phil, 'close');
+      k.frame(g, f.phil, 'close', { with: f.chow, lift: k.K.playLift });
       await k.nerve(g, { text: 'Don’t laugh at the kidnapper', label: 'Keep it in', sec: 4, drain: 0.3, step: s => f.phil.emote(s.v < 0.5 ? 'laugh' : 'determined', 0.8) });
       await g.cut(async () => { f.phil.emote('laugh'); f.phil.play('laugh'); k.frame(g, f.chow, 'close'); f.chow.emote('furious'); await k.wait(g, 1.4); });
     } },
@@ -119,30 +129,33 @@ export default {
       const h = g.add('hostage', 'otherdoug:hooded', f.suv.pos, { name: 'Hostage', marks: ['hood'] }); f.suv.seat(h, 2);
       await g.cut(async () => {
         await k.talk(g, ['hostage.1', 'hostage.2']);
-        f.suv.doors = 1; k.cam(g, f.suv.at(-4, 1.6, -0.2), f.suv.at(-0.4, 1.4, -0.7), { fov: 40, sec: 3 });
+        f.suv.doors = { rl: 1 }; const glow = k.lamp(g, { pos: f.suv.at(-1.6, 2.0, -0.7), color: '#ffe0c0', power: 6, range: 5 }); k.cam(g, f.suv.at(-3.6, 1.7, -0.1), f.suv.at(-0.4, 1.5, -0.7), { fov: 38, sec: 3 });
         g.sound('sting_reveal'); await k.wait(g, 1.2);
-        f.alan.run(f.suv.at(-2.2, 0, 0.5), { limit: 1.5 }); await k.talk(g, 'hostage.3');
+        f.alan.place([6.6, 0, 8.2]); f.alan.turn(h, true); f.t1.place([7.3, 0, 7.4]); await k.talk(g, 'hostage.3', { with: h, by: { 'hostage.3': [[8.4, 1.6, 9.8], [6.6, 1.5, 8.2], 40] } });
         await k.strike(g, f.t1, f.alan, { clip: 'shove', sound: 'shove', react: 'stagger' }); await k.talk(g, 'hostage.4');
-        f.alan.place('f3'); f.suv.doors = 0; g.clue('ransom');
+        f.alan.place('f3'); f.t1.place('th1'); f.suv.doors = 0; glow.stop(); g.clue('ransom');
         await k.ask(g, 'Make an offer', [['fix.a', 'fix.ar', { need: 'phil' }], ['fix.b', 'fix.br', { need: 'stu' }]]);
         await k.talk(g, 'bored');
-        k.board(g, f.suv, [f.chow, f.t1]); f.t2.remove(); f.suv2.remove(); g.sound('car_door'); g.sound('engine_start');
+        k.board(g, f.suv, [f.t1, f.chow]); f.t2.remove(); f.suv2.remove(); g.sound('car_door'); f.suv.lights = true; f.suv.place([10, 0, 5.5, -1.75]); k.rev(g, f.suv, 'engine_start');
         k.put(g, { phil: [-1, 0, 10.5, 2.2], alan: [-2, 0, 9.5, 2.0], stu: [0.5, 0, 9, 2.4] });
       });
+      k.roam(g, { yaw: 1.9, dist: 6, up: 0.8, fov: 48, lead: 0.4 });
       await g.reach([3, 0, 6.2], { text: 'Block the SUV', r: 1.5 });
       f.stu.place([3, 0, 6.2, k.E]); f.stu.setPose('hands_up');
-      await k.talk(g, 'block', { keepCam: true });
-      k.cam(g, [0, 1.5, 3.6], [7, 1.2, 6], { fov: 50 });
-      g.sound('engine_rev', { at: f.suv }); f.suv.set({ solid: false });
+      await k.talk(g, 'block', { keepCam: true, gaze: false, by: { 'block.1': [[6.2, 1.5, 7.6], [3, 1.5, 6.2], 40] } });
+      k.cam(g, [1.2, 1.5, 3.4], [5.2, 1.2, 6.1], { fov: 50, push: 0 });
+      k.rev(g, f.suv); f.suv.set({ solid: false });
       await k.nerve(g, { text: 'Hold your ground', label: 'Stand firm', sec: 3, step: (s, dt) => { f.suv.pos[0] -= dt * 0.5; } });
       await k.press(g, 'Dive clear!', { slow: 0.4 });
       await g.cut(async () => {
         f.stu.setPose('idle'); f.stu.play('dodge_r'); g.sound('whoosh');
         await f.stu.glide([3, 0, 9.6, k.N], 0.5, { ease: 'out' });
         await k.roll(g, f.suv, [[2.5, 0, 6.6]], { sec: 1.2, face: k.W });
-        k.cam(g, [4.2, 1.6, 11], f.suv.at(-0.4, 1.5, 0.3), { fov: 40 });
-        await k.talk(g, ['dawn.1', 'dawn.2'], { cam: false });
-        g.sound('skid'); k.roll(g, f.suv, ['suv_out'], { sec: 3, through: true });
+        // Chow leans out of the passenger window.
+        f.chow.stand([...f.suv.at(1.5, 0, 0.2)]); f.chow.turn(f.stu, true); f.suv.doors = { fr: 1 };
+        await k.talk(g, ['dawn.1', 'dawn.2'], { with: f.stu });
+        f.suv.seat(f.chow, 1); f.suv.doors = 0; g.sound('car_door');
+        k.skid(g, f.suv, { scale: 1.6 }); k.roll(g, f.suv, ['suv_out'], { sec: 3, through: true });
         f.stu.turn(f.suv); await k.talk(g, 'dawn.3'); await g.fadeOut(0.5);
       });
     } },
@@ -152,18 +165,23 @@ export default {
       k.open(g, 'mystery', 'The villa', 'Hours until dawn');
       k.bg(g, 'search');
       g.photo('dice', [-12.2, 0, -1.2]); g.photo('bags', [12.3, 0, 1.0]);
-      const dig = (line, fx = 'paper') => async () => { g.sound('rummage'); g.me.play('rummage', { sec: 1 }); g.effect(fx, { pos: g.me.at(0, 1, 0.8) }); await k.wait(g, 0.8); if (line) await k.over(g, line); };
+      k.loose(g, { what: ['bottle_empty', 'soda', 'beer', 'pillow'], n: 6, at: [[0.6, 0.02, -1.2], [-1.5, 0.02, 1.5], [-4.2, 0.02, -0.5], [4.5, 0.02, 2.2], [-5.5, 0.02, 1.4], [1.6, 0.02, 2.4]], rest: true, lie: true });
+      const dig = (line, fx = 'paper', junk = ['paper', 'paper', 'receipt']) => async () => {
+        g.sound('rummage'); g.me.play('rummage', { sec: 1 }); g.effect(fx, { pos: g.me.at(0, 1, 0.8) });
+        const back = g.me.at(0, 0, -1); k.loose(g, { what: junk, n: 3, pos: g.me.at(0, 1.0, 0.5), vel: [(back[0] - g.me.pos[0]) * 1.8, 2.6, (back[2] - g.me.pos[2]) * 1.8], jit: 1.2 });
+        await k.wait(g, 0.8); if (line) await k.over(g, line);
+      };
       await g.play('search', { text: 'Find the satchel full of chips', items: {
-        couch: { at: [-2, 0, 0.5], label: 'Dig through the sofa', need: 'phil', run: dig('couch', 'feathers') },
-        piano: { at: 'piano', label: 'Look inside the piano', need: 'alan', run: async () => { g.sound('piano_chord'); await k.over(g, 'piano'); } },
-        bar: { at: 'bar', label: 'Empty the bar', need: 'stu', run: dig('bar') },
+        couch: { at: [-2, 0, 0.5], label: 'Dig through the sofa', need: 'phil', run: dig('couch', 'feathers', ['pillow', 'remote', 'pillow']) },
+        piano: { at: 'piano', label: 'Look inside the piano', need: 'alan', run: async () => { g.sound('piano_chord'); f.alan.place([-4.2, 0, -1.7, k.N]); await k.over(g, 'piano'); } },
+        bar: { at: 'bar', label: 'Empty the bar', need: 'stu', run: dig('bar', 'puff', ['bottle_empty', 'soda', 'beer']) },
         bed: { at: 'doug_room', label: 'Check Doug’s room', run: async () => { await dig()(); g.note('Still no mattress. Still no satchel.'); } },
-        closet: { at: 'closet', label: 'Search the closet', extra: true, run: async () => { await dig()(); g.note('One bathrobe. Not his.'); } },
+        closet: { at: 'closet', label: 'Search the closet', extra: true, run: async () => { await dig('', 'puff', ['jacket', 'shoes'])(); g.note('One bathrobe. Not his.'); } },
       } });
       await g.cut(async () => {
-        k.put(g, { phil: [-1.2, 0, -2.2, k.E], stu: [1.2, 0, -2.2, k.W], alan: [0, 0, -3.6, k.S] });
+        k.put(g, { phil: [-1.1, 0, -2.0, 1.9], stu: [1.1, 0, -2.0, -1.9], alan: [0.1, 0, -3.3, k.S] });
         await k.talk(g, 'money');
-        f.alan.hold('pizza'); await k.talk(g, 'pizza'); f.alan.hold(null);
+        f.alan.hold('pizza'); await k.talk(g, 'pizza'); f.alan.hold(null); k.loose(g, { what: 'pizza', pos: f.alan.at(0.2, 1.0, 0.3), vel: [0.3, 0.5, 0.5] });
         await k.talk(g, 'plan.1');
         f.alan.hold('book'); g.music('heist', { energy: 0.6 });
         await k.talk(g, 'plan.2');

@@ -1,5 +1,6 @@
 // Movable things used by both acts: doors, loose items and small props.
 import { Kit, THREE, PI, label } from './kit.js';
+import { resting } from './life.js';
 
 const DOORS = {
   flat: ['painted_metal', '#4a4e58'], white: ['plastic', '#ece8e0'], station: ['painted_metal', '#2a5a8a'], dark: ['wood_dark'], grand: ['wood_dark', '#3a2416'],
@@ -26,12 +27,7 @@ export function makeDoor(V, p) {
   root.userData.dispose = () => k.done().dispose();
   return root;
 }
-export function makeItem(V, p) {
-  const d = p.data || {}, root = new THREE.Group(), it = V.props.item(d.item);
-  if (it) { const hold = new THREE.Group(); hold.add(it); hold.scale.setScalar(d.scale || 1); if (d.lie) { hold.rotation.x = -PI / 2 + (d.tilt || 0); } root.add(hold);
-    const b = new THREE.Box3().setFromObject(hold); if (isFinite(b.min.y)) hold.position.y -= b.min.y; }
-  return root;
-}
+export const makeItem = (V, p) => resting(V, p.data?.item, p.data || {});
 const PROPS = {
   vetkit(k) { k.box(k.m('plastic', '#b8281e'), 0, 0, 0, 0.4, 0.26, 0.15, { b: 0.02 }); k.box(k.m('plastic', '#8a1a14'), 0, 0.26, 0, 0.16, 0.05, 0.03); for (const s of [-1, 1]) { k.box(k.m('plastic', '#ffffff'), 0, 0.07, s * 0.077, 0.05, 0.13, 0.005, { b: 0 }); k.box(k.m('plastic', '#ffffff'), 0, 0.11, s * 0.077, 0.13, 0.05, 0.005, { b: 0 }); } },
   // Dressing for the lost-night snapshots.

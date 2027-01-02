@@ -348,20 +348,144 @@ export function tower(k, mat, x, y, z, w, h, d, ry = 0) {
   for (let i = 0; i < uv.count; i++) { const sx = Math.abs(n.getX(i)) > 0.5 ? d : w; if (Math.abs(n.getY(i)) > 0.5) uv.setXY(i, 0.01, 0.01); else uv.setXY(i, uv.getX(i) * sx / 24, uv.getY(i) * h / 48); }
   k.add(g, mat, x, y + h / 2, z, ry);
 }
-// The Strip on the horizon.
+// Facades for the horizon: four styles side by side in one texture, tinted per building.
+// Each strip covers 48 x 96 m. The bottom-left corner is plain wall for roofs and trim.
+function skyFacades(k, night) {
+  const key = 'skyfac' + (night ? 'n' : 'd'); if (k.mats.has(key)) return k.mats.get(key);
+  const px = k.min ? 256 : k.lo ? 512 : 1024;
+  const t = canvasTex(key + px, px, px / 2, (c, W, H) => {
+    const r = random(21), sw = W / 4;
+    const lit = ['#ffd890', '#ffe8b8', '#ffc070', '#fff2d8', '#c8dcff'];
+    for (let i = 0; i < 4; i++) {
+      c.save(); c.translate(i * sw, 0); c.beginPath(); c.rect(0, 0, sw, H); c.clip();
+      c.fillStyle = night ? ['#1c1a22', '#14161e', '#221c1c', '#181a20'][i] : ['#ffffff', '#c8d4e0', '#f4f0ea', '#e8e8e8'][i]; c.fillRect(0, 0, sw, H);
+      const rows = [32, 36, 28, 32][i], cols = [16, 20, 12, 14][i], cw = sw / cols, rh = H / rows;
+      for (let y = 0; y < rows; y++) {
+        const floor = r();
+        for (let x = 0; x < cols; x++) {
+          if (night) { const on = r() < 0.22 + floor * 0.35; c.fillStyle = on ? r.pick(lit) : '#262632'; c.globalAlpha = on ? r.range(0.55, 1) : 1; }
+          else { const v = r.range(0.85, 1.15); c.fillStyle = i === 1 ? `rgb(${100 * v},${120 * v},${145 * v})` : `rgb(${60 * v},${72 * v},${88 * v})`; }
+          const [mx, my, fw, fh] = [[0.18, 0.22, 0.64, 0.56], [0.04, 0.06, 0.92, 0.84], [0.25, 0.15, 0.5, 0.7], [0, 0.3, 1, 0.45]][i];
+          c.fillRect((x + mx) * cw, (y + my) * rh, cw * fw, rh * fh);
+        }
+        c.globalAlpha = 1;
+        if (!night && i === 3) { c.fillStyle = 'rgba(0,0,0,.18)'; c.fillRect(0, (y + 0.75) * rh, sw, rh * 0.08); }
+      }
+      if (i === 1 && !night) { const g = c.createLinearGradient(0, 0, sw, H); g.addColorStop(0, 'rgba(255,255,255,.35)'); g.addColorStop(0.5, 'rgba(255,255,255,0)'); g.addColorStop(1, 'rgba(40,50,70,.25)'); c.fillStyle = g; c.fillRect(0, 0, sw, H); }
+      if (i === 2) { c.fillStyle = night ? '#2a2224' : '#ffffff'; for (let x = 0; x <= cols; x += 2) c.fillRect(x * cw - cw * 0.15, 0, cw * 0.3, H); }
+      c.restore();
+    }
+    c.fillStyle = night ? '#201e26' : '#f2f2f2'; c.fillRect(0, H - 6, 6, 6);
+  });
+  const p = { map: t, roughness: 0.55, vertexColors: true };
+  if (night) Object.assign(p, { emissive: new THREE.Color(0xffffff), emissiveMap: t, emissiveIntensity: 2.0, color: new THREE.Color(0.3, 0.3, 0.3) });
+  const m = k.custom(p, false); k.mats.set(key, m); return m;
+}
+// A prism over an outline of [x, z] points, wrapped in one facade style.
+function prism(k, mat, pts, y, h, style, s = 1, top = 1) {
+  const P = [], N = [], U = [], I = [], u0 = style / 4 + 0.004, uw = 0.242, TW = 48 * s, TH = 96 * s;
+  let cx = 0, cz = 0; for (const p of pts) { cx += p[0] / pts.length; cz += p[1] / pts.length; }
+  const T = pts.map(p => [cx + (p[0] - cx) * top, cz + (p[1] - cz) * top]);
+  let run = 0;
+  for (let i = 0; i < pts.length; i++) {
+    const j = (i + 1) % pts.length, a = pts[i], b = pts[j], A = T[i], B = T[j], L = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    let nx = (b[1] - a[1]) / L, nz = -(b[0] - a[0]) / L; const flip = nx * ((a[0] + b[0]) / 2 - cx) + nz * ((a[1] + b[1]) / 2 - cz) < 0; if (flip) { nx = -nx; nz = -nz; }
+    const segs = Math.max(1, Math.ceil(L / TW)), rows = Math.max(1, Math.ceil(h / TH));
+    for (let q = 0; q < segs; q++) for (let w = 0; w < rows; w++) {
+      const t0 = q / segs, t1 = (q + 1) / segs, v0 = w / rows, v1 = (w + 1) / rows;
+      const at = (t, v) => { const bx = a[0] + (b[0] - a[0]) * t, bz = a[1] + (b[1] - a[1]) * t, tx = A[0] + (B[0] - A[0]) * t, tz = A[1] + (B[1] - A[1]) * t; return [bx + (tx - bx) * v, y + h * v, bz + (tz - bz) * v]; };
+      const fu = L / segs / TW, fv = h / rows / TH, o = ((run / TW) % 1) * (1 - fu), n = P.length / 3;
+      P.push(...at(t0, v0), ...at(t1, v0), ...at(t1, v1), ...at(t0, v1)); for (let e = 0; e < 4; e++) N.push(nx, 0, nz);
+      U.push(u0 + o * uw, 0.02, u0 + (o + fu) * uw, 0.02, u0 + (o + fu) * uw, 0.02 + fv * 0.97, u0 + o * uw, 0.02 + fv * 0.97);
+      if (flip) I.push(n, n + 1, n + 2, n, n + 2, n + 3); else I.push(n, n + 2, n + 1, n, n + 3, n + 2);
+    }
+    run += L;
+  }
+  const n = P.length / 3; P.push(cx, y + h, cz); N.push(0, 1, 0); U.push(0.002, 0.004);
+  for (const p of T) { P.push(p[0], y + h, p[1]); N.push(0, 1, 0); U.push(0.002, 0.004); }
+  for (let i = 0; i < T.length; i++) {
+    const a = T[i], b = T[(i + 1) % T.length], cr = (a[0] - cx) * (b[1] - cz) - (a[1] - cz) * (b[0] - cx), ia = n + 1 + i, ib = n + 1 + (i + 1) % T.length;
+    if (cr < 0) I.push(n, ia, ib); else I.push(n, ib, ia);
+  }
+  k.add(geo(P, N, U, I), mat);
+}
+const rectPts = (x, z, w, d, ry = 0) => { const c = Math.cos(ry), s = Math.sin(ry); return [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([i, j]) => [x + (i * w / 2) * c + (j * d / 2) * s, z - (i * w / 2) * s + (j * d / 2) * c]); };
+const roundPts = (x, z, r, n = 12, rz = r) => Array.from({ length: n }, (_, i) => [x + Math.cos(i / n * TAU) * r, z + Math.sin(i / n * TAU) * rz]);
+const bendPts = (x, z, w, d, bend, n = 6) => { const A = [], B = []; for (let i = 0; i <= n; i++) { const t = i / n * 2 - 1, o = (1 - t * t) * bend; A.push([x + t * w / 2, z + o - d / 2]); B.unshift([x + t * w / 2, z + o + d / 2]); } return [...A, ...B]; };
+
+// The Strip on the horizon: resort towers in clusters, a few landmarks, and low sprawl in front.
 export function skyline(k, cx, cz, o = {}) {
-  const r = random(o.seed || 8), n = o.n || 16, spread = o.spread || 500, s = o.s || 1, night = !!o.night;
+  const r = random(o.seed || 8), n = Math.round((o.n || 16) * (k.min ? 0.8 : k.lo ? 1.1 : 1.6)), spread = o.spread || 500, s = o.s || 1, night = !!o.night;
+  const F = skyFacades(k, night), col = c => { const q = new THREE.Color(c); return { vc: true, mat: F, c: [q.r, q.g, q.b] }; };
+  const TONES = night ? ['#ffffff', '#ffd8a0', '#c8d8ff', '#ffc8e0', '#fff0d0'] : ['#e0d4bc', '#d0b890', '#c09048', '#a8b4c0', '#a08c78', '#e4e0d8', '#5a6878', '#b08060', '#88a4b0', '#4a4c54'];
+  const NEON = ['#ff4080', '#40c0ff', '#ffb040', '#b060ff', '#40ffb0', '#ff6040'].map(c => k.neon(c, 3));
+  const trim = c => (night ? k.glow(c, 0.5) : k.vc('concrete', c, { relief: false }));
+  const solid = c => (night ? k.m('concrete', { color: '#2a2830', glow: c, glowK: 0.25 }) : k.vc('concrete', c, { relief: false }));
+  // Which way the viewer is.
+  const toward = o.face ?? (Math.abs(cz) > 100 ? -Math.sign(cz) : 1);
   k.flat(() => {
     for (let i = 0; i < n; i++) {
-      const x = cx + (i / n - 0.5) * spread + r.range(-10, 10), z = cz + r.range(-60, 60) * s, h = r.range(50, 150) * s, w = r.range(30, 70) * s;
-      const mat = facade(k, i, night, { key: 'sky', tones: ['#c8b088', '#a8b0b8', '#d8c8b0', '#8a7060', '#b89a70'], glow: 2.2 });
-      tower(k, mat, x, -2, z, w, h, 25 * s, r.range(-0.5, 0.5));
-      if (night) k.box(k.neon(r.pick(['#ff4080', '#40c0ff', '#ffb040', '#b060ff']), 3), x, h - 4, z, w + 1, 2.5 * s, 26 * s, { b: 0 });
+      const u = (i + r.range(0.1, 0.9)) / n - 0.5, x = cx + u * spread, z = cz + r.range(-70, 70) * s;
+      const swell = 0.5 + 0.5 * Math.exp(-((u * 2.2) ** 2)) + 0.2 * Math.sin(u * 11 + (o.seed || 8));
+      const h = r.range(70, 140) * s * swell, w = r.range(32, 68) * s, d = r.range(20, 30) * s, ry = r.range(-0.45, 0.45);
+      const style = r.int(0, 3), tone = r.pick(TONES), m = col(tone), form = r.int(0, 5), y = -2;
+      const cap = (pts, yy, hh, tp = 1) => prism(k, m, pts, yy, hh, style, s, tp);
+      if (form === 0) { // stepped slab
+        cap(rectPts(x, z, w, d, ry), y, h * 0.8); cap(rectPts(x, z, w * 0.7, d * 0.85, ry), y + h * 0.8, h * 0.2);
+      } else if (form === 1) { // curved front
+        cap(bendPts(x, z, w * 1.3, d * 0.8, d * 1.2 * toward, k.lo ? 4 : 7), y, h);
+      } else if (form === 2) { // three wings
+        for (let a = 0; a < 3; a++) { const t = ry + a * TAU / 3; cap(rectPts(x + Math.cos(t) * w * 0.25, z - Math.sin(t) * w * 0.25, w * 0.55, d * 0.7, t), y, h); }
+        cap(roundPts(x, z, d * 0.6, 8), y + h, 10 * s);
+      } else if (form === 3) { // round tower
+        cap(roundPts(x, z, w * 0.35, k.lo ? 8 : 14), y, h); cap(roundPts(x, z, w * 0.25, 10), y + h, 12 * s, 0.7);
+      } else if (form === 4) { // twins
+        for (const e of [-1, 1]) cap(rectPts(x + e * w * 0.3, z, w * 0.42, d, ry * 0.5), y, h * (e > 0 ? 1 : 0.85));
+      } else { // tapering glass
+        prism(k, m, rectPts(x, z, w * 0.8, d * 1.2, ry), y, h * 1.1, 1, s, 0.8);
+      }
+      // crown, rooftop plant and podium
+      if (form === 0 || form === 1 || form === 4) {
+        const cw = form === 4 ? w * 0.42 : form === 0 ? w * 0.7 : w * 1.3, ox = form === 4 ? w * 0.3 : 0, oz = form === 1 ? d * 0.6 * toward : 0, cr = form === 0 ? ry : form === 4 ? ry * 0.5 : 0;
+        if (form !== 1) {
+          k.box(night ? NEON[i % 6] : trim(r.pick(['#f0e8d8', '#8a4a3a', '#4a6a7a', '#c8a050'])), x + ox, y + h - 5 * s, z + oz, cw + 1.5, 5 * s, d * (form === 0 ? 0.85 : 1) + 1.5, { ry: cr, b: 0 });
+          if (!k.min) k.box(solid('#b8b0a4'), x + ox, y + h, z, cw * 0.4, 8 * s, d * 0.5, { ry: cr, b: 0 });
+        } else if (night) k.box(NEON[i % 6], x, y + h - 3 * s, z + oz, cw * 0.8, 3 * s, d, { b: 0 });
+      } else if (night) k.cyl(NEON[i % 6], x, y + h * (form === 5 ? 1.1 : 1) - 3 * s, z, (form === 3 ? w * 0.35 : form === 5 ? w * 0.3 : d * 0.62) + 1, 3 * s, { seg: 10 });
+      if (!k.min && r() < 0.3) k.cyl(solid('#8a8a8a'), x, y + h, z, 1.2 * s, 25 * s, { rt: 0.4, seg: 4 });
+      if (!k.lo || i % 2) prism(k, col(r.pick(TONES)), rectPts(x, z + toward * 10 * s, w * 1.5, d * 2.4, ry * 0.3), y, r.range(14, 28) * s, 3, s);
     }
-    // a needle and a pyramid for a familiar horizon
-    const m = night ? k.glow('#c8b8ff', 0.8) : k.m('concrete', '#c8c0b8'), px = cx + spread * 0.42;
-    k.cyl(m, px, 0, cz, 7 * s, 230 * s, { rt: 4 * s, seg: 8 }); k.cyl(m, px, 200 * s, cz, 16 * s, 18 * s, { rt: 18 * s, seg: 12 }); k.cyl(m, px, 218 * s, cz, 2 * s, 60 * s, { rt: 0.5, seg: 6 });
-    k.add(new THREE.ConeGeometry(70 * s, 80 * s, 4), night ? k.m('lacquer', { color: '#1a1a20', glow: '#302818', glowK: 0.5 }) : k.m('concrete', '#5a5c64'), cx - spread * 0.4, 38 * s, cz + 40, 0.6);
+    // landmarks: a needle, a pyramid, a lattice tower, a bell tower, a wheel
+    const stone = solid('#d8d0c4'), px = cx + spread * 0.44;
+    k.cyl(night ? k.glow('#c8b8ff', 0.7) : stone, px, 0, cz, 9 * s, 230 * s, { rt: 5 * s, seg: 8 });
+    for (let a = 0; a < 3; a++) { const t = a * TAU / 3; k.beam(stone, [px + Math.cos(t) * 22 * s, 0, cz + Math.sin(t) * 22 * s], [px + Math.cos(t) * 5 * s, 120 * s, cz + Math.sin(t) * 5 * s], 6 * s); }
+    k.cyl(stone, px, 195 * s, cz, 8 * s, 12 * s, { rt: 20 * s, seg: 12 }); k.cyl(night ? NEON[1] : solid('#3a4450'), px, 207 * s, cz, 20 * s, 10 * s, { seg: 12 });
+    k.cyl(stone, px, 217 * s, cz, 20 * s, 8 * s, { rt: 12 * s, seg: 12 }); k.cyl(stone, px, 225 * s, cz, 2.5 * s, 60 * s, { rt: 0.5, seg: 6 });
+    const qx = cx - spread * 0.4;
+    k.add(new THREE.ConeGeometry(80 * s, 90 * s, 4), night ? k.m('lacquer', { color: '#1a1a20', glow: '#403018', glowK: 0.6 }) : k.m('concrete', { color: '#4a4c54', relief: false, rough: 0.2, metal: 0.5 }), qx, 43 * s, cz + 40 * toward, 0.6);
+    k.add(new THREE.ConeGeometry(16 * s, 18 * s, 4), night ? k.glow('#fff0c0', 4) : k.m('concrete', { color: '#e8e0c8', relief: false }), qx, 79.5 * s, cz + 40 * toward, 0.6);
+    if (!k.min) {
+      const ex = cx + spread * 0.12, ez = cz + toward * 90 * s, iron = night ? k.glow('#ffc060', 1.6) : solid('#7a6a58');
+      for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { k.beam(iron, [ex + a * 26 * s, 0, ez + b * 26 * s], [ex + a * 10 * s, 60 * s, ez + b * 10 * s], 6 * s); k.beam(iron, [ex + a * 10 * s, 60 * s, ez + b * 10 * s], [ex + a * 3 * s, 130 * s, ez + b * 3 * s], 4 * s); }
+      k.box(iron, ex, 30 * s, ez, 42 * s, 5 * s, 42 * s, { b: 0 }); k.box(iron, ex, 60 * s, ez, 26 * s, 5 * s, 26 * s, { b: 0 }); k.box(iron, ex, 128 * s, ez, 10 * s, 10 * s, 10 * s, { b: 0 }); k.cyl(iron, ex, 138 * s, ez, 2 * s, 25 * s, { rt: 0.5, seg: 4 });
+      const bx = cx - spread * 0.15, bz = cz + toward * 95 * s;
+      k.box(solid('#b86a48'), bx, 0, bz, 16 * s, 95 * s, 16 * s, { b: 0 }); k.box(stone, bx, 95 * s, bz, 18 * s, 18 * s, 18 * s, { b: 0 });
+      k.add(new THREE.ConeGeometry(12 * s, 28 * s, 4), solid('#5a8a78'), bx, 127 * s, bz, PI / 4);
+      const wx = cx + spread * 0.28, wz = cz - toward * 20, R = 70 * s, wy = 85 * s, wm = night ? NEON[3] : solid('#e8e8ec');
+      k.add(new THREE.TorusGeometry(R, 2.2 * s, 4, 32), wm, wx, wy, wz);
+      for (let a = 0; a < 12; a++) { const t = a / 12 * TAU; k.beam(wm, [wx, wy, wz], [wx + Math.cos(t) * R, wy + Math.sin(t) * R, wz], 1.2 * s); if (a % 2 === 0) k.box(wm, wx + Math.cos(t) * R, wy + Math.sin(t) * R - 4 * s, wz, 8 * s, 8 * s, 8 * s, { b: 0 }); }
+      for (const e of [-1, 1]) k.beam(wm, [wx + e * 30 * s, 0, wz], [wx, wy, wz], 4 * s);
+      // a castle with turrets
+      const kx = cx - spread * 0.28, kz = cz + toward * 80 * s;
+      prism(k, col(night ? '#fff0d0' : '#f0ece4'), rectPts(kx, kz, 90 * s, 30 * s), -2, 80 * s, 2, s);
+      for (let a = 0; a < 5; a++) { const tx = kx + (a - 2) * 20 * s, th = (a % 2 ? 95 : 80) * s; k.cyl(stone, tx, 0, kz + toward * 16 * s, 7 * s, th, { seg: 8 }); k.cyl(night ? NEON[a % 2 ? 0 : 1] : solid(['#c83a30', '#3a5ac8', '#d8a830'][a % 3]), tx, th, kz + toward * 16 * s, 9 * s, 20 * s, { rt: 0.5, seg: 8 }); }
+    }
+    // sprawl in front and beyond the ends
+    const low = Math.round(n * (k.min ? 1 : k.lo ? 2 : 4)), LOW = night ? TONES : ['#b8a890', '#a89880', '#c0b4a0', '#988878', '#b0a090'];
+    for (let i = 0; i < low; i++) {
+      const x = cx + r.range(-0.85, 0.85) * spread, z = cz + toward * r.range(60, o.depth ?? 220) * s, w = r.range(16, 44) * s, h = r.range(6, 16) * s * (r() < 0.1 ? 2 : 1);
+      prism(k, col(r.pick(LOW)), rectPts(x, z, w, r.range(15, 40) * s, r.range(-0.2, 0.2)), -2, h, r.int(0, 3), s);
+    }
   });
 }
 
