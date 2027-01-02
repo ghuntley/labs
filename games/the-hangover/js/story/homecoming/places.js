@@ -1,0 +1,139 @@
+// Sets of the homecoming act. North is -Z.
+import { plan, block, post, wall, fence, M, PI, thing, door, toward as T } from '../afternoon/plan.js';
+import { VIEWS as view } from './views.js';
+
+// ---------------------------------------------------------------- casino
+// Main table at the origin, craps west, cage north, entrance south.
+const casino = plan({
+  view: view('casino'),
+  props: [
+    ['bjtable', 8, 2.5, 's', 2.6, 0.95, 1.4], ['bjtable', -13.5, 2, 'e', 2.6, 0.95, 1.4], ['bjtable', 13.5, -9, 'w', 2.6, 0.95, 1.4],
+    ['roulette', -3.5, -8.5, 's', 3.2, 0.95, 1.6], ['crapstable', 13.5, 1, 's', 1.8, 0.95, 4],
+    ['podium', 4.2, -6.2, -0.5, 1.0, 1.15, 0.7],
+    ['slots', -16.8, -9, 'e', 10, 1.9, 1.0], ['slots', -11, -16.8, 's', 8, 1.9, 1.0], ['slots', 11, -16.8, 's', 8, 1.9, 1.0],
+    ['slots', -11, 13.5, 'n', 7, 1.9, 1.2], ['slots', 11, 13.5, 'n', 7, 1.9, 1.2], ['slots', 17, 8, 'w', 6, 1.9, 1.0],
+    ['column', -5, -11, 0, 1.1, 6, 1.1, { round: true }], ['column', 5, -11, 0, 1.1, 6, 1.1, { round: true }],
+    ['column', -5, 10.5, 0, 1.1, 6, 1.1, { round: true }], ['column', 5, 10.5, 0, 1.1, 6, 1.1, { round: true }],
+    ['column', -12.5, -11, 0, 1.1, 6, 1.1, { round: true }], ['column', -12.5, 5, 0, 1.1, 6, 1.1, { round: true }],
+    ['barcounter', -16.8, 11, 'e', 6, 1.1, 1.0, { style: 'casino' }],
+    ['cagewall', -4.1, -16.3, 0, 0.2, 3, 3.4], ['cagewall', 4.1, -16.3, 0, 0.2, 3, 3.4],
+  ],
+  marks: {
+    walk1: M(0, 11, 'n'), walk2: M(-1.1, 11.8, 'n'), walk3: M(1.1, 11.8, 'n'),
+    tumble: M(4.6, 1.6, -1.2), tumble_by: M(5.6, 0.4, -0.7), tumble_stu: M(3.6, 2.6, 2.3),
+    pit2: M(1.8, -3.2, -0.4), pit3: M(5.5, -7.5, -0.6), guard1: M(-5.5, -6, 0.8), guard2: M(6.5, -10, 'w'), guard3: M(-7, -10.5, 'e'),
+    sneak1: M(-11.5, -6.5, 'n'), sneak2: M(-9, -13.5, 'e'),
+    craps_d: M(-9.5, -4.8, 'e'), crowd1: M(-3.2, 0.4, 1.7), crowd2: M(3.0, -0.2, -1.6), crowd3: M(-1.4, 3.6, 2.8), crowd4: M(1.3, 3.8, -2.8), crowd5: M(-3.0, -1.6, 1.1),
+    g_t2: M(8, 3.9, 'n'), g_t2b: M(8.9, 3.8, 'n'), d_t2: M(8, -5.3, 's'), d_t3: M(8, 1.2, 's'),
+    photo: M(-15, -15, 0.8), photo2: M(16, 16, -2.4), bar: M(-15.4, 11, 'w'),
+  },
+  variants: { main: {}, flashback: { look: 'casino', env: { flashback: true } } },
+});
+
+// ---------------------------------------------------------------- lakebed
+// Keep the middle clear: the cold open stages its call around (4..20, 8..16).
+const lakebed = plan({
+  view: view('lakebed'),
+  props: [
+    ...Array.from({ length: 14 }, (_, i) => ['fencepost', 34 + (i % 2) * 0.2, -40 + i * 7, 0, 0.2, 1.3, 0.2, { round: true, ghost: true, seed: i }]),
+    ['boulder', -34, 30, 0.5, 3, 1.6, 2.4], ['boulder', 48, -30, 1.2, 4, 2.2, 3], ['boulder', -40, -30, 2, 2.2, 1.1, 1.8],
+    ['signpost', 30, 40, 'w', 0.3, 2.4, 0.3, { round: true }],
+  ],
+  marks: {
+    car_stop: M(0, 34, 'n'), walk_mid: M(0.5, 18, 'n'), trip: M(1.4, 12, 'n'),
+    call_car: M(4, 12, 2.4), call_stu: M(7.5, 9.5, 1.2), call_alan: M(6.5, 14.5, 1.8), call_other: M(8.6, 12.2, -1.6),
+    hostage: M(0.9, -6.6, 's'), toss_at: M(0, -4.2, 's'), chase: M(1.5, -7, 'n'),
+    photo: M(31, 20, 'w'), photo2: M(-30, 28, 'e'),
+  },
+  loops: [{ fx: 'tumbleweed', pos: [-20, 0, -20] }, { fx: 'heat_haze', pos: [0, 1.5, -80] }],
+  variants: { dawn: {}, day: {} },
+});
+
+// ---------------------------------------------------------------- crash intersection
+// Main road north-south, cross road east-west. Strip mall on the north-east corner.
+const crash = plan({
+  look: 'vegas_night', amb: 'strip_night', ground: 'hard', bounds: [-50, -2, -60, 60, 20, 60], view: view('crash'),
+  solids: [...fence(-26, -30, 30, 30)],
+  props: [
+    ['mall', 30, -24, 's', 30, 5.5, 10], ['mall', -30, -24, 's', 24, 5, 10, { seed: 2 }], ['mall', -30, 26, 'n', 24, 5, 10, { seed: 3 }],
+    ['signal', 10, -10, 0, 0.4, 6, 0.4, { round: true }], ['signal', -10, 10, PI, 0.4, 6, 0.4, { round: true }], ['signal', 10, 10, -PI / 2, 0.4, 6, 0.4, { round: true }],
+    ['pylon', 14, -13, -0.8, 1.2, 9, 0.6], ['hydrant', 12, 11.5, 0, 0.4, 0.8, 0.4, { round: true }],
+    ['parked', 22, -15, 'n', 1.9, 1.5, 4.7, { car: 'sedan', seed: 3 }], ['parked', 28, -15, 'n', 1.9, 1.5, 4.7, { car: 'pickup', seed: 5 }],
+    ['newsbox', -12, -12, 's', 1.2, 1.1, 0.6],
+  ],
+  marks: {
+    start: M(0, 6, 'n'), car_in: M(3.5, 50, 'n'), car_hit: M(3.5, 2, 'n'), car: M(1.5, -1, 2.3),
+    suv_in: M(55, 1, 'w'), suv_hit: M(7, 1.5, 'w'), suv: M(9, 4, -1.9), suv2: M(12, -3, -1.2), suv2_in: M(58, -4, 'w'), suv_out: M(-48, 6, 'w'),
+    f1: M(2.5, 4.2, 1.4), f2: M(2.2, 5.6, 1.7), f3: M(2.8, 7.0, 2.0),
+    chow: M(5.6, 5.6, 'w'), th1: M(5.4, 3.6, -1.2), th2: M(5.8, 7.6, -2.0),
+    window: M(7.6, 5.4, 'w'), block: M(3.5, 9.5, 'e'), dive: M(3.5, 13, 's'),
+    photo: M(13, -11.5, 's'),
+  },
+});
+
+// ---------------------------------------------------------------- wedding garden
+// Ceremony: aisle along x 0 from the house (south, z 22) to the arbor at z -6.
+// Reception to the east around (30, 4).
+const rows = [];
+for (let i = 0; i < 7; i++) for (const s of [-1, 1]) rows.push(['chairrow', s * 4.1, -1.5 + i * 1.6, 'n', 5.4, 0.9, 0.5]);
+const tables = [[21, -6], [21, 13], [39, -6], [39, 13], [30, 16], [42, 4]];
+const garden = plan({
+  look: 'golden', amb: 'garden', ground: 'grass', bounds: [-20, -2, -22, 52, 20, 28], view: view('garden'),
+  solids: [block(10, 27, 60, 9, 8, { tag: 'house' }), ...fence(-16, -18, 48, 23)],
+  props: [
+    ...rows,
+    ['arborpost', -2.2, -6.5, 0, 0.5, 3.4, 0.5, { round: true }], ['arborpost', 2.2, -6.5, 0, 0.5, 3.4, 0.5, { round: true }],
+    ['hedge', 0, -14, 0, 30, 3, 1.4], ['hedge', -14, 2, 'e', 32, 3, 1.4],
+    ['flowers', -1.5, 10, 0, 0.6, 1.8, 0.6, { round: true }], ['flowers', 1.5, 10, 0, 0.6, 1.8, 0.6, { round: true }],
+    ['stage', 30, -9, 's', 9, 0.5, 4],
+    ...tables.map(([x, z], i) => ['banquet', x, z, 0, 1.9, 0.78, 1.9, { round: true, seed: i }]),
+    ['barcounter', 18, 4, 'e', 5, 1.1, 0.9, { style: 'wedding' }], ['caketable', 36, -11, 0, 1.4, 0.8, 1.4, { round: true }],
+    ['gifts', 24, -11, 's', 2.4, 0.8, 0.9],
+    ...[[19, -12], [41, -12], [19, 18], [41, 18]].map(([x, z]) => ['tentpost', x, z, 0, 0.4, 5, 0.4, { round: true }]),
+  ],
+  marks: {
+    start: M(0, 16, 'n'), groom: M(0.8, -5.2, 'w'), bride: M(-0.8, -5.2, 'e'), minister: M(0, -6.6, 's'),
+    gm1: M(2.4, -5.0, -0.9), gm2: M(3.4, -4.6, -0.8), gm3: M(4.4, -4.2, -0.7), bm1: M(-2.4, -5.0, 0.9), bm2: M(-3.4, -4.6, 0.8), bm3: M(-4.4, -4.2, 0.7),
+    aisle0: M(0, 14, 'n'), aisle1: M(0, 4, 'n'), aisle2: M(-0.4, -3.6, 'n'), prep: M(6, 14, -2.4), prep2: M(5, 12.8, 0.7), prep3: M(7.2, 13, -1.2),
+    linda: M(-2.2, -1.5, 'n'), sid_seat: M(-3.0, -1.5, 'n'),
+    r_start: M(22, 8, 1.9), floor: M(30, 4, 'n'), fl1: M(28.5, 3, 0.8), fl2: M(31.5, 3.5, -0.8), fl3: M(29.5, 6, 2.6), fl4: M(32, 6.5, -2.4), fl5: M(27, 6, 1.2), fl6: M(33.5, 1.5, -1),
+    singer: [30, 0.5, -8, 0],
+    steph: M(36.5, 10, -1.8), son: M(35.6, 11.2, -2.2), fam: M(35, 9.6, 1.3),
+    mel: M(23.5, -2.5, 1.2), mel_stu: M(25, -1.9, -1.95), mel_alan: M(25.6, -3.4, -1.3),
+    bar: M(19.6, 4, 'w'), cake: M(36, -9.6, 'n'), gifts: M(24, -9.8, 'n'), couple: M(33, -3, -0.4), couple2: M(34, -3.2, -0.6),
+    photo: M(-11, -10, 0.8), photo2: M(45, 18, -2.4),
+  },
+  variants: { vows: {}, party: { look: 'golden', amb: 'reception', env: { party: true } } },
+});
+
+// ---------------------------------------------------------------- Sid's study
+const study = plan({
+  indoor: true, look: 'la_interior', amb: 'interior', ground: 'wood', bounds: [-8, -2, -7, 8, 6, 8], view: view('study'),
+  rooms: [{ id: 'study', r: [-5, -4.5, 5, 4.5], h: 3.4, doors: [{ side: 's', at: 2.5, w: 1.3 }], style: 'study' }, { id: 'hall', r: [0.5, 4.7, 4.5, 7], h: 3.2, skip: 'n', style: 'hall' }],
+  props: [
+    ['bookcase', -4.75, 0, 'e', 7, 3.1, 0.45], ['bookcase', -1.5, -4.25, 's', 5, 3.1, 0.45],
+    ['bigdesk', 1.5, -1.8, 's', 2.4, 0.8, 1.1], ['armchair', -2.6, 1.2, 1.2, 1.0, 1.0, 1.0, { style: 'leather' }], ['armchair', -2.4, -1.2, 1.9, 1.0, 1.0, 1.0, { style: 'leather' }],
+    ['sidetable', -3.4, 0, 0, 0.6, 0.6, 0.6, { round: true }], ['globe', 4.2, -3.7, 0, 0.7, 1.2, 0.7, { round: true }], ['sideboard', 4.7, 1, 'w', 2.4, 0.95, 0.5],
+  ],
+  things: { studydoor: door(2.5, 4.6, 's', 1.3, { style: 'dark' }) },
+  marks: { start: M(2.5, 6.2, 'n'), door: M(2.5, 5.4, 'n'), in: M(2.3, 3.2, 'n'), sid: M(1.5, -3.0, 's'), sid2: M(0.6, 0.2, 0.5), doug: M(1.4, 1.6, -2.6), desk: M(1.5, -0.6, 'n'), photo: M(-4, 3.8, 'e') },
+});
+
+// ---------------------------------------------------------------- patio at dusk
+const patio = plan({
+  look: 'wedding_night', amb: 'garden', ground: 'hard', bounds: [-16, -2, -16, 16, 12, 12], view: view('patio'),
+  solids: [block(0, 11, 30, 8, 6, { tag: 'house' }), ...fence(-12, -10, 12, 8)],
+  props: [
+    ['patiosofa', 0, -2.6, 's', 3.2, 0.8, 1.0], ['patiosofa', -3.0, 0.4, 'e', 2.6, 0.8, 1.0], ['patiosofa', 3.0, 0.4, 'w', 2.6, 0.8, 1.0],
+    ['firebowl', 0, 0.4, 0, 1.3, 0.45, 1.3, { round: true }],
+    ['urn', -6, -5, 0, 1, 1.5, 1, { round: true }], ['urn', 6, -5, 0, 1, 1.5, 1, { round: true }],
+  ],
+  marks: {
+    start: M(0, 5, 'n'), p1: M(-0.8, -2.5, 's'), p2: M(0.8, -2.5, 's'), p3: M(-2.9, 0.4, 'e'), p4: M(2.9, 0.4, 'w'),
+    h1: M(-0.9, 2.6, 'n'), h2: M(0, 2.4, 'n'), h3: M(0.9, 2.6, 'n'), h4: M(1.8, 3.0, -2.6), huddle: M(0, 3.2, 's'),
+    photo: M(9, -7, 'w'),
+  },
+  loops: [{ fx: 'embers', pos: [0, 0.6, 0.4] }],
+});
+
+export const places = { casino, lakebed, 'hom-crash': crash, 'hom-garden': garden, 'hom-study': study, 'hom-patio': patio };
