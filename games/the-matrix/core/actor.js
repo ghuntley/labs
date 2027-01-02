@@ -34,6 +34,7 @@ export class Actor {
     this.aim = null;                // {yaw, pitch, w} upper body aim
     this.ik = {};                   // {handL:[x,y,z], handR:[x,y,z]}
     this.ragdoll = null;            // {impulse:[x,y,z], t}
+    this.glasses = o.glasses ?? null; // null = costume default
     this.timeScale = 1;
     this.speed = 0; this.moveDir = [0, 0, 0]; this.crouch = false;
     this.weapon = o.weapon || 'fists';
@@ -42,8 +43,15 @@ export class Actor {
     this.data = o.data || {};
     this.removed = false;
   }
-  get eye() { return [this.pos[0], this.pos[1] + this.height * (this.base.startsWith('sit') ? 0.68 : this.base.startsWith('lie') ? 0.4 : 0.93), this.pos[2]]; }
-  get chest() { return [this.pos[0], this.pos[1] + this.height * 0.72, this.pos[2]]; }
+  get eye() {
+    const b = this.base, k = this.height / 1.8, seat = this.data.seat;
+    if (b === 'lie_chair') return local(this.pos, this.yaw, 0, (seat ?? 0.6) + 0.42 * k, -0.55 * k);
+    if (b === 'lie' || b === 'lie_front') return local(this.pos, this.yaw, 0, (seat ?? 0.5) + 0.2, -0.7 * k);
+    if (/^(dead|down)/.test(b)) return local(this.pos, this.yaw, 0, 0.2, -0.7 * k);
+    const y = b === 'sit_floor' || b === 'meditate' ? (seat ?? 0) + 0.78 * k : b.startsWith('sit') ? (seat ?? 0.45) + 0.78 * k : b === 'kneel' || b === 'cower' || b.startsWith('crouch') || this.crouch ? 1.15 * k : this.height * 0.93;
+    return [this.pos[0], this.pos[1] + y, this.pos[2]];
+  }
+  get chest() { const e = this.eye; return [e[0], Math.max(this.pos[1] + 0.15, e[1] - this.height * 0.21), e[2]]; }
   at(r, u, f) { return local(this.pos, this.yaw, r, u, f); }
   distTo(t) { return dist2(this.pos, this.g.where(t).pos); }
 
