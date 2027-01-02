@@ -10,6 +10,8 @@ import { FIT } from './fit.js';
 //   surf, surfSat                            tint and saturation of the set's own surfaces
 //   fire, fireLight                          the ground's own fire glow, the light of burning effects
 //   alarm, calm                              red alarm lamps of a shared set, alarm beacons
+//   alarmDepth, alarmKeep                    how far that set tints itself in an alarm, how much baked light it keeps
+//   gi, giTint, giFace, giDirect, giShadow   gain and tint of baked light, its gain on people, share given as direct light, body shadows
 
 // Interiors: far less ambient and frontal fill, deeper blacks, lamps and the key doing the work.
 const ROOM = { k: { amb: 0.5, hemi: 0.35, fill: 0.3, rim: 0.5, counter: 0.4, dens: 0.6, bounceK: 0.6, gi: 0.6, sat: 0.92 },
@@ -59,7 +61,14 @@ export const LOOK_TRIMS = {
 
 // Per set, then per 'set:variant'. These correct values the first release's sets carry and step aside when a set
 // says `fresh: true`. `only` limits an entry to some looks; `looks` adds more for one look.
+// Rebuilt shared sets balance their own fill, so the general correction of that fill steps aside.
+const BUILT = { fill: 1, grad: 1, contrast: 0, fillTint: [1, 1, 1], shotLight: { play: 0.35 } };
 export const SET_TRIMS = {
+  rv: { ...BUILT, k: { expK: 1.12, sat: 0.8 }, look: { shade: [1, 1.01, 0.97], high: [1, 1, 0.98], gainC: [0.95, 1.01, 1.03], lift: [0.014, 0.013, 0.01] }, giTint: [0.97, 1.01, 1.05], meter: { key: 0.09 }, level: 1 },
+  'rv:desert': { k: { expK: 1.05 }, gi: 0.9, giFace: 0.85, level: 0.9 },
+  'rv:day': { k: { expK: 1.05 }, gi: 0.9, giFace: 0.85, level: 0.9 },
+  bridge: { ...BUILT, look: { toe: 0, lift: [0.012, 0.012, 0.013], gainC: [0.98, 1, 1.03] }, gi: 1.08, giTint: [0.93, 1, 1.12], fillTint: [0.93, 1, 1.12], giFace: 0.9,
+    looks: { alarm: { alarm: 0.08, alarmDepth: 0.12, alarmKeep: 1, calm: 0.95, look: { sat: 0.8, lampTintK: 0, gainC: [0.97, 1, 1.01], iblTint: [1, 1, 1], sun: 0xfff4ee }, meter: { key: 0.085 }, shotLight: { rimColor: 0xff9080, rim: 1, tint: 0.1 } } } },
   temple: { look: { iblTint: [1, 1.02, 0.95], sun: 0xffe0c0, hemiC: 0x8c9088 } },
   'temple:night': { look: { iblTint: [0.95, 1, 1.05], sun: 0xffd8b8, hemiC: 0x70788a } },
   shop: { look: { iblTint: [1, 1, 0.98], sun: 0xffe6cc, hemiC: 0x989890, power: 1.2, exp: 1.3 } },
@@ -75,6 +84,13 @@ export const SET_TRIMS = {
   podbay: { look: { exp: 1.3 } },
 };
 
+// Sets that carry their own baked light (js/stage). `*` applies to all of them; entries per set follow.
+// What such a set writes into its own look stands as written.
+export const OWN_TRIMS = {
+  '*': { shotLight: { play: 0.9 }, meter: { adapt: 0.4, range: [-0.4, 0.4] } },
+  vault: { only: ['bridge'], giFace: 1.25, giTint: [1.05, 1, 0.92], look: { gainC: [1.02, 1, 0.97] } },
+};
+
 const isObj = v => !!v && typeof v === 'object' && !Array.isArray(v);
 function over(a, b) {
   if (!b) return a;
@@ -88,22 +104,39 @@ export function trimFor(look, set, variant, lit = {}, fit = FIT) {
   // interior looks borrowed for flights through open space keep their old balance
   if (set === 'space') return {};
   let t = over({}, LOOK_TRIMS[look.id]);
-  if (set && !look.fresh && !lit.fresh) {
+  const fresh = !!(look.fresh || lit.fresh);
+  if (fresh) {
+    const own = new Set(look.own || []);
+    if (t.look) t.look = Object.fromEntries(Object.entries(t.look).filter(([k]) => !own.has(k)));
+    if (t.k) t.k = Object.fromEntries(Object.entries(t.k).filter(([k]) => !own.has(k)));
+    if (lit.own) {
+      // the set's bake decides the colour of the room, alarms included
+      for (const k of ['calm', 'alarm', 'surf', 'surfSat', 'lampSat', 'fillTint']) delete t[k];
+      if (look.id === 'alarm' || look.id === 'bridgeRed') { t.look = { ...ROOM.look }; t.shotLight = { tint: 0.8 }; t.k = { ...t.k, sat: 1 }; }
+      for (const key of ['*', set, variant && `${set}:${variant}`]) {
+        const s = key && OWN_TRIMS[key]; if (!s) continue;
+        if (s.only && !s.only.includes(look.id)) continue;
+        t = over(t, s);
+        if (s.looks?.[look.id]) t = over(t, s.looks[look.id]);
+      }
+    }
+  }
+  if (set && !fresh) {
     for (const key of [set, variant && `${set}:${variant}`]) {
       const s = key && SET_TRIMS[key]; if (!s) continue;
       if (s.only && !s.only.includes(look.id)) continue;
       t = over(t, s);
       if (s.looks?.[look.id]) t = over(t, s.looks[look.id]);
     }
-    const F = fit[`${set}${variant ? ':' + variant : ''}|${look.id}`] || fit[`${set}|${look.id}`];
-    if (F) { // fitted exposure, white balance, saturation and black point
-      const [e, r, b, sat, toe] = F, g0 = t.look?.gainC || look.gainC || [1, 1, 1];
-      t = over(t, { k: { expK: (t.k?.expK ?? 1) * e, ...(sat !== undefined ? { sat: (t.k?.sat ?? 1) * sat } : {}) }, look: { gainC: [g0[0] * r, g0[1], g0[2] * b], ...(toe !== undefined ? { toe } : {}) } });
-    }
   }
-  for (const src of [look, lit]) for (const k of ['meter', 'shotLight', 'gradeTrim', 'level', 'fill', 'grad', 'contrast', 'direct', 'fillTint', 'surf', 'surfSat', 'lampSat']) {
+  const F = set && (!fresh || lit.own) && (fit[`${set}${variant ? ':' + variant : ''}|${look.id}`] || fit[`${set}|${look.id}`]);
+  if (F) { // fitted exposure, white balance, saturation and black point
+    const [e, r, b, sat, toe] = F, g0 = t.look?.gainC || look.gainC || [1, 1, 1];
+    t = over(t, { k: { expK: (t.k?.expK ?? 1) * e, ...(sat !== undefined && sat !== null ? { sat: (t.k?.sat ?? 1) * sat } : {}) }, look: { gainC: [g0[0] * r, g0[1], g0[2] * b], ...(toe ? { toe: (t.look?.toe ?? look.toe ?? 0) + toe } : {}) } });
+  }
+  for (const src of [look, lit]) for (const k of ['meter', 'shotLight', 'gradeTrim', 'level', 'fill', 'grad', 'contrast', 'direct', 'fillTint', 'surf', 'surfSat', 'lampSat', 'gi', 'giTint', 'giFace', 'giDirect', 'giShadow']) {
     if (src === look && (k === 'fill')) continue; // a look's `fill` is the light kept for faces
-    if (src[k] !== undefined) t[k] = k === 'shotLight' ? [...[].concat(t.shotLight ?? []), src[k]] : src[k];
+    if (src[k] !== undefined) t[k] = k === 'shotLight' ? [...[].concat(t.shotLight ?? []), src[k]] : k === 'meter' && isObj(src[k]) && isObj(t[k]) ? { ...t[k], ...src[k] } : src[k];
   }
   return t;
 }

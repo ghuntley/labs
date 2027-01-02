@@ -541,7 +541,7 @@ function beacon(siren) {
         else { const P = L.P ||= new Float32Array(6); put(P, 0, p); put(P, 1, B); F.rib.strip(P, 2, u => (0.04 + u * 0.25) * s, c, u => (1 - u) * 0.5 * k, RB.soft); }
       }
       if (siren && (L.ping = (L.ping ?? 0) - L.dt) <= 0) { L.ping = 0.45; F.ring(p, L.c, 0.6 * s, 0.5, { i: 1, w: 0.05, fill: 0 }); }
-      if (L.light) { L.light.pos.set(p.x + Math.cos(a) * 1.2 * L.s + (siren ? D.x : 0), p.y + (siren ? 0.1 : -0.3), p.z + Math.sin(a) * 1.2 * L.s + (siren ? D.z : 0)); L.light.i = (siren ? 4 : 10) * L.s * k * (siren ? 1 : 1 - 0.7 * (F.R.calm || 0)) * strobe(F, 0.5 + 0.5 * Math.sin(a), 0.7); if (L.o.police) L.light.color.copy(Math.sin(a) > 0 ? L.c : L.c2); }
+      if (L.light) { L.light.pos.set(p.x + Math.cos(a) * 1.2 * L.s + (siren ? D.x : 0), p.y + (siren ? 0.1 : -0.3), p.z + Math.sin(a) * 1.2 * L.s + (siren ? D.z : 0)); L.light.i = (siren ? 4 : 10) * L.s * k * (siren ? 1 : 1 - 0.8 * (F.R.calm || 0)) * strobe(F, 0.5 + 0.5 * Math.sin(a), 0.7); if (!siren && F.R.calm) L.light.range = 14 * L.s * (1 - 0.5 * F.R.calm); if (L.o.police) L.light.color.copy(Math.sin(a) > 0 ? L.c : L.c2); }
       if (L.o.wash !== false) F.wash(L.c, (siren ? 0.025 * sat(1 - dist / 8) : 0.03 * (1 - (F.R.calm || 0))) * k * strobe(F, 0.5 + 0.5 * Math.sin(a), 0.5));
     },
   };

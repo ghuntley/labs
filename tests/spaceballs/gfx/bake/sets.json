@@ -1,0 +1,8 @@
+{
+  "rv": { "keep": ["dash"], "also": ["rv:night", "rv:city", "rv:hyper"], "bounceSat": 0.6, "lamps": { "tv": 0.5, "cabkey": 0.6 } },
+  "rv:desert": { "keep": ["dash"], "bounceSat": 0.6, "lamps": { "tv": 0.5, "cabkey": 0.6 } },
+  "rv:day": { "keep": ["dash"], "bounceSat": 0.6, "lamps": { "tv": 0.5, "cabkey": 0.6 } },
+  "rv:canal": { "keep": ["dash"], "bounceSat": 0.6, "lamps": { "tv": 0.5, "cabkey": 0.6 } },
+  "bridge": { "also": ["bridge:alarm", "bridge:red"], "cells": 90000 },
+  "bridge:maid": { "also": ["bridge:maidAlarm"], "cells": 90000 }
+}

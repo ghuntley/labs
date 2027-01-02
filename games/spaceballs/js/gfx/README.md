@@ -16,6 +16,7 @@ Every builder method, material, decal, look and uniform of the baseline still wo
 | `shotlight.js`, `light.js`, `seams.js` | light on the people in a shot, and how it reaches every material |
 | `meter.js`, `trims.js`, `fit.js`, `probe.js` | metered exposure, per-place corrections, grade trims |
 | `tuning.js` | `GT` numbers and `GON` switches for all of the above |
+| `gi.js`, `bakes.js` | baked light volumes, written by `tests/spaceballs/gfx/bake/` |
 | `ground.js`, `kit.js`, `relief.js`, `contact.js` | terrain and water, Blender models, edge measuring, contact shadows |
 
 ## Surfaces
@@ -160,7 +161,7 @@ Presets: `auto` `three` `side` `back` `front` `top` `under` `soft` `hard` `low` 
 | `group` | `true` lights everyone near the subject in a wider shot. |
 | `wide` | `true` keeps the rig at any distance, or `[full, none]` frame height in metres. |
 | `lock` | `'world'` holds the direction through the shot, `'camera'` follows the lens. |
-| `play` | Share kept behind the gameplay camera. |
+| `play` | Strength behind the gameplay camera, where the rig lights the player with a broad, gentle key over the scene's own light. `playLight: { ... }` beside it adjusts that key. |
 | `flicker` | `true` or 0..1 for firelight. Near a fire outdoors the rig turns to `fire` by itself; `fire: { ... }` on a look adjusts that. |
 | `fade` | Seconds to ease a change within a shot. Cuts are instant. |
 | `grade` | A grade trim for this shot (below). `{ grade }` alone leaves the light automatic. |
@@ -175,15 +176,13 @@ Without a description the rig runs in close and medium shots and fades out in wi
 
 ## Exposure
 
-Exposure is metered per shot within a range set for each place, weighted toward the subject's face. It holds still through flashes and eases gently across cuts. `meter: false` or `meter: { key, adapt, range: [lo, hi] }` on a look, `env` or `B.lighting()` adjusts it. gfx keeps per-set trims in `js/gfx/trims.js` that correct the bright `exp` and `power` values the first release's sets carry. If you rebuild a set and author its light afresh, set `fresh: true` in its look or `B.lighting()` and those legacy corrections step aside. The general balance of each look (less ambient, deeper blacks) stays.
+Exposure is metered per shot within a range set for each place, weighted toward the subject's face. It holds still through flashes and eases gently across cuts. `meter: false` or `meter: { key, adapt, range: [lo, hi] }` on a look, `env` or `B.lighting()` adjusts it. gfx keeps per-set trims in `js/gfx/trims.js` that correct the bright `exp` and `power` values the first release's sets carry. If you rebuild a set and author its light afresh, set `fresh: true` in its look or `B.lighting()`: those legacy corrections step aside and every field you wrote into that look stands as written. Fields you leave out keep the general balance of the look (less ambient, deeper blacks).
 
-Looks also take `toe` (black point), `shoulder` (highlight roll-off), `pivot` (the grey contrast turns about), `vibrance` and `shadeDesat`. A look, `env` or `B.lighting()` may set `level` (brightness of a lit face), `fill`, `grad`, `contrast`, `direct` and `fillTint` (balance of a shared set's fill lights), `surf` and `surfSat` (tint and saturation of set surfaces) and `lampSat`.
+Looks also take `toe` (black point), `shoulder` (highlight roll-off), `pivot` (the grey contrast turns about), `vibrance` and `shadeDesat`. A look, `env` or `B.lighting()` may set `level` (brightness of a lit face), `fill`, `grad`, `contrast`, `direct` and `fillTint` (balance of a shared set's fill lights), `surf` and `surfSat` (tint and saturation of set surfaces), `lampSat`, and `gi`, `giTint`, `giFace`, `giDirect`, `giShadow` for baked light (below).
 
 ## Baked light
 
-The interface below is settled; the baker and the first bakes land in the next change.
-
-`node tests/spaceballs/gfx/bake/bake.mjs [set[:variant] ... | all]` builds each set in a headless browser, captures geometry, albedo, emission, lights and sky, path traces it with Embree and writes `assets/gfx/bake/`. Baked light is stored in world space, so it needs no lightmap UVs and survives LOD changes and small edits. When a set has changed a lot since its bake, or has none, the renderer falls back to live light. Ask me for a rebake, or run the command yourself and tell me.
+`node tests/spaceballs/gfx/bake/bake.mjs [set[:variant] ... | all]` builds each set in a headless browser, captures geometry, albedo, emission, lights and sky, path traces it with Embree, measures its level against the live picture and writes `assets/gfx/bake/` and `js/gfx/bakes.js`. Per-set options live in `tests/spaceballs/gfx/bake/sets.json`. It needs g++, curl and Python with numpy (`BAKE_PY`); `--draft` is quick, `--reuse` retraces the last capture. Baked light is stored in world space, so it needs no lightmap UVs and survives LOD changes and small edits. The eight strongest lamps keep a shadow mask each and are shaded per pixel; the rest arrive as directional irradiance, part of it as a real light with highlights. When a set has changed a lot since its bake, or has none, the renderer falls back to live light. Baked light runs on `low` and up.
 
 Nothing is required of set authors beyond declaring lights. Optional controls:
 
@@ -197,8 +196,9 @@ B.light(x, y, z, color, i, range, flicker, {
   bake: 'only',          // 'only': exists in the bake alone. false: stays live and unbaked
   shadow: true,          // prefer this lamp for a live shadow
 });
-B.lighting({ bake: false | { box: [x0, y0, z0, x1, y1, z1], gain, bounce, emit, sky, sun } });
+B.lighting({ bake: false | { box: [x0, y0, z0, x1, y1, z1], gain, bounce, emit, sky, sun, k } });
 mesh.userData.bake = false;      // leave out of the bake (moving or temporary things); 'dynamic' is the same
+mesh.userData.bake = 'static';   // include even while hidden, for parts struck only for the lens
 mesh.userData.bake = 'occluder'; // blocks light but takes none
 material.userData.bake = { albedo: [r, g, b], emit: [r, g, b], opacity }; // override what is captured
 ```
@@ -207,11 +207,15 @@ material.userData.bake = { albedo: [r, g, b], emit: [r, g, b], opacity }; // ove
 - Emissive surfaces (`glow`, `light`, `neon`, emissive glTF materials, lit layers of `fleet/surf.js`) emit into the bake. Opaque `MeshBasicMaterial` screens count as emitters.
 - Lights that flicker or pulse, and lights switched on later, stay live. Dimming or recolouring baked lights at runtime scales and tints the baked light with them. `R.dim` still works.
 - Transparent and additive things are ignored. Walls and ceilings block light in the bake even where they cast no live shadow.
-- Indoors the bake replaces the sun-through-the-ceiling key, hemisphere and environment fill. Outdoors it adds bounce and sky occlusion and leaves the sun live.
+- Indoors the bake replaces the sun-through-the-ceiling key, hemisphere and environment fill. The sun's shadow map then holds only people and props, whose soft shadows fall across the baked light. Outdoors it adds bounce and sky occlusion and leaves the sun live.
+- Light on people is eased toward the level faces are exposed for, so they stay readable in dark corners.
+- Live controls on a look, `env` or `B.lighting()`: `gi` (gain), `giTint` ([r, g, b]), `giFace` (gain on people only), `giDirect` (0..1 share given as direct light), `giShadow` (strength of body shadows).
 
-**Shared sets (`sets/stage.js`), proposed to world.** The baker reads `B.out.stage.lights` (and `meta.lights` beyond the live cap) as shadowed point and strip lights with the same falloff. While a bake is active gfx replaces their diffuse contribution and the `uSky`/`uGnd` gradient with baked light, and keeps their specular highlights, masked by baked visibility. Channels 4, 5 and 6 (alarm and switched glows) stay live; a light may say `live: true` or `bake: false` in its meta to stay live too, and accepts the same `dir`, `cone`, `size`, `name` fields. `S.dim()` and `uFill` keep working: the baked light follows the level and tint of the lights it came from. Where a fill light also has `real`, the two are treated as one source. Please keep `B.out.stage` and the `uFA/uFB/uFC/uFill/uSky/uGnd/uDirK` uniforms, or tell me if they move. Extra keyword arguments on `Set.light()` already reach the meta.
+**Sets with their own bake (`js/stage/`).** Nothing more is baked for them. The renderer reads the irradiance volume behind `B.baked` and lights people and props with it, following `stBake` as the set dims or tints itself. The set's surfaces are left alone, its `keys` motivate shot light, and its `baked: true` lamps keep adding highlights to its surfaces only. There is no need to push `sources` into `B.lights`.
 
-**Reading it.** `SEAMS.gi.k.value` is 0..1. `SEAMS.gi.sample(pos, out, normal?)` writes the irradiance arriving at `pos` (average over all directions, or on a surface facing `normal`) into a `THREE.Color` and returns it, or null without a bake. `SEAMS.gi.dir(pos, out)` writes the dominant direction. `R.gi` scales it live: `R.gi.gain`, `R.gi.tint`.
+**Shared sets (`sets/stage.js`).** The baker reads `B.bake`. Steady fill lamps become shadowed point, spot and strip lights with the same falloff; the set fades its own fill as `SEAMS.gi.k` rises, and their highlights remain, masked by baked visibility. Lamps marked `live` stay hand-driven. `S.dim()` and `uFill` keep working: the baked light follows the level and tint of the lamps it came from. Where a fill lamp also has `real`, the two count as one source.
+
+**Reading it.** `SEAMS.gi.k.value` is 0..1. `SEAMS.gi.sample(pos, out, normal?)` writes the irradiance arriving at `pos` (average over all directions, or on a surface facing `normal`) into a `THREE.Color` and returns it, or null without a bake. `SEAMS.gi.dir(pos, out)` writes the dominant direction. `R.gi` scales it live: `R.gi.gain`, `R.gi.tint`. `R.gi.why` says why a set has none.
 
 ## Shaders
 

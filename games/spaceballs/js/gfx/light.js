@@ -36,7 +36,7 @@ export const slot = i => arr.subarray(i * 4, i * 4 + 4);
 // Outside the main scene the same programs run with everything neutral.
 const idle = new Float32Array(N * 4);
 const rest = (i, ...v) => idle.set(v, i * 4);
-rest(SL.set, 1, 1, 0, 1); rest(SL.setT, 1, 1, 1, 1); rest(SL.misc, 1, 1, 1, 1); rest(SL.fire, 1, 1, 1, 1); rest(SL.surf, 1, 1, 1, 1);
+rest(SL.set, 1, 1, 0, 1); rest(SL.setT, 1, 1, 1, 1); rest(SL.misc, 1, 1, 1, 1); rest(SL.fire, 1, 1, 1, 1); rest(SL.surf, 1, 1, 1, 1); rest(SL.gi + 5, 1, 0, 0, 0); rest(SL.gi + 7, 1, 1, 1, 1); rest(SL.gi + 8, 1, 1, 1, 1);
 export function neutral() { arr.set(idle); }
 export function gate(scene) {
   LU.sbU.value = idle;
@@ -165,11 +165,11 @@ export function inject(sh, mat, family) {
   if (!f.includes(PARS) || !f.includes(END) || !f.includes('#include <common>')) { sh.fragmentShader = f.replace('#include <common>', '#include <common>\n' + STUB); return; }
   if (!LC.on) { sh.fragmentShader = f.replace('#include <common>', '#include <common>\n' + STUB); return; }
   Object.assign(sh.uniforms, LU);
-  const fig = isFigure(family), own = !!mat.userData.sbOwnFill, gi = LC.gi;
+  const fig = isFigure(family), own = !!mat.userData.sbOwnFill, gi = mat.userData.baked === true ? null : LC.gi;
   if (gi) Object.assign(sh.uniforms, gi.uniforms);
 
   // ---- legacy hand-made terms give way
-  const stage = !fig && /uniform vec4 uFill, uDirK;/.test(f);
+  const stage = !fig && /uniform vec4 uFill, uDirK\b/.test(f);
   if (!own) {
     const keep = '(sbKeepA * (1. - sbGi * .85))';
     if (fig) {
@@ -181,7 +181,14 @@ export function inject(sh, mat, family) {
     }
     f = shadowName(f, 'vec3', 'uBounce', `uBounce * ${S('setT')}.w * ${keep}`);
     f = shadowName(f, 'vec3', 'sBounce', `sBounce * ${S('setT')}.w * ${keep}`);
-    if (stage) {
+    if (stage && f.includes('uFC[i].a')) {
+      // a shared set that fades its own fill under a bake
+      f = f.replace('vec3 dif = mix(uGnd, uSky, nW.y * .5 + .5) * keep, spc = vec3(0.);', 'vec3 dif = mix(uGnd, uSky, nW.y * .5 + .5) * keep * sbSet.y, spc = vec3(0.);')
+        .replace('vec3 c = uFC[i].rgb * att * mix(1., keep, uFC[i].a);', `vec3 c = uFC[i].rgb * att * mix(1., sbSet.x, uFC[i].a); float sbLive = mix(1., keep, uFC[i].a); if (${S('fire')}.z < 1.) { float red = smoothstep(3., 8., c.r / max(c.g, 1e-4)); c = mix(c * ${S('fire')}.w, mix(c, vec3(c.r * .5), .5) * ${S('fire')}.z, red); }`)
+        .replace('dif += c * clamp(dot(nW, d) * (1. - uShape.x) + uShape.x, 0., 1.);', 'float sbWr = uShape.x * (1. - sbSet.z); dif += c * sbLive * clamp(dot(nW, d) * (1. - sbWr) + sbWr, 0., 1.);')
+        .replace('spc += c * pow(', 'spc += c * mix(1., sbVis * .6, uDirK.y * uFC[i].a) * pow(')
+        .replace('float dk0 = mix(uDirK.x, 1., uDirK.z);', `float dk0 = mix(uDirK.x * sbSet.w, 1., uDirK.z); dif *= ${S('setT')}.rgb;`);
+    } else if (stage) {
       f = f.replace('vec3 dif = mix(uGnd, uSky, nW.y * .5 + .5), spc = vec3(0.);', 'vec3 dif = mix(uGnd, uSky, nW.y * .5 + .5) * sbSet.y * (1. - sbGi), spc = vec3(0.);')
         .replace('vec3 c = uFC[i].rgb * att;', `vec3 c = uFC[i].rgb * att * sbSet.x; float sbLive = 1. - sbGi * uFC[i].w; if (${S('fire')}.z < 1.) { float red = smoothstep(3., 8., c.r / max(c.g, 1e-4)); c = mix(c * ${S('fire')}.w, mix(c, vec3(c.r * .5), .4) * ${S('fire')}.z, red); }`)
         .replace('dif += c * clamp(dot(nW, d) * .8 + .2, 0., 1.);', 'dif += c * sbLive * clamp(dot(nW, d) * (.8 + .2 * sbSet.z) + .2 * (1. - sbSet.z), 0., 1.);')
@@ -191,7 +198,13 @@ export function inject(sh, mat, family) {
     if (family === 'ground') f = f.replace('vec3(1., .5, .18) * uFire.w', `vec3(1., .5, .18) * uFire.w * ${S('fire')}.x`);
   }
 
-  const head = COMMON() + (fig && f.includes('vec3 sssC = vec3(0.);') ? '#define SB_SCATTER\n' : '') + `float sbRefl = 1., sbVis = 1.; vec4 sbSet = vec4(1., 1., 0., 1.);\n` + (fig ? RIG() : PLAIN()) + (gi ? gi.pars(family, fig) : '');
+  // surfaces that scale ambient light afterwards are given baked light in full
+  let ambK = '1.';
+  if (gi && !fig) {
+    if (f.includes('reflectedLight.indirectDiffuse = reflectedLight.indirectDiffuse * uK2.y')) ambK = '1. / max(uK2.y, .3)';
+    else { const m = /reflectedLight\.indirectDiffuse \*= ([0-9.]+); reflectedLight\.indirectSpecular \*= [0-9.]+;/.exec(f); if (m) ambK = (1 / Math.max(0.3, +m[1])).toFixed(3); }
+  }
+  const head = COMMON() + (fig && f.includes('vec3 sssC = vec3(0.);') ? '#define SB_SCATTER\n' : '') + `float sbRefl = 1., sbVis = 1., sbAmbK = 1.; vec4 sbSet = vec4(1., 1., 0., 1.);\n` + (fig ? RIG() : PLAIN()) + (gi ? gi.pars(family, fig) : '');
   f = f.replace('#include <common>', '#include <common>\n' + head);
 
   // ---- coverage spread over frames
@@ -223,12 +236,19 @@ export function inject(sh, mat, family) {
   diffuseColor.rgb *= sf.rgb; }
 #include <lights_physical_fragment>`);
   const pre = `sbBegin(-vViewPosition, normal);
-${gi ? gi.begin(family, fig) : ''}
+${gi ? gi.begin(family, fig) : ''}${ambK !== '1.' ? ` sbAmbK = mix(1., ${ambK}, sbIn);` : ''}
 sbSet = ${S('set')}; ${fig ? `sbRefl = mix(${S('fire')}.y, ${S('misc')}.y, sbShot);` : ''}
 `;
   f = f.replace('vec3 geometryPosition = - vViewPosition;', () => pre + 'vec3 geometryPosition = - vViewPosition;');
-  f = f.replace('getPointLightInfo( pointLight, geometryPosition, directLight );', `getPointLightInfo( pointLight, geometryPosition, directLight ); directLight.color *= sbLampK(UNROLLED_LOOP_INDEX)${gi ? ' * sbLampVis(UNROLLED_LOOP_INDEX)' : ''};`);
-  f = f.replace('getDirectionalLightInfo( directionalLight, directLight );', `getDirectionalLightInfo( directionalLight, directLight ); directLight.color *= mix(1., ${S('shot')}.z, sbShot)${gi ? ' * sbSunVis' : ''};`);
+  // live lamps on a shared set keep the weight the set gave them
+  const held = gi && stage ? ' * mix(1., uDirK.x, sbGi)' : '';
+  f = f.replace('getPointLightInfo( pointLight, geometryPosition, directLight );', `getPointLightInfo( pointLight, geometryPosition, directLight ); directLight.color *= sbLampK(UNROLLED_LOOP_INDEX)${gi ? ' * sbLampVis(UNROLLED_LOOP_INDEX)' : ''}${held};`);
+  f = f.replace('getDirectionalLightInfo( directionalLight, directLight );', `getDirectionalLightInfo( directionalLight, directLight ); directLight.color *= mix(1., ${S('shot')}.z, sbShot);`);
+  if (gi) {
+    f = f.replace(/directionalLightShadow = directionalLightShadows\[ i \];\s*directLight\.color \*= \( directLight\.visible && receiveShadow \) \? (getShadow\([^;]*\)) : 1\.0;/, (_, call) =>
+      `directionalLightShadow = directionalLightShadows[ i ];\n{ float sbSh0 = ( directLight.visible && receiveShadow ) ? ${call} : 1.0; directLight.color *= sbSh0; ${gi.shadow(fig)} }`);
+    f = f.replace(/(getDirectionalLightInfo\( directionalLight, directLight \);[\s\S]*?)RE_Direct\(/, (_, a) => `${a}directLight.color *= sbSunVis;\n\t\tRE_Direct(`);
+  }
   const ind = '#if defined( RE_IndirectDiffuse )\n\tvec3 irradiance';
   if (!f.includes(ind)) { sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\n' + STUB); return; }
   f = f.replace(ind, (fig ? RIG_DIRECT : '') + (gi ? gi.direct(family, fig) : '') + '\n' + ind);
@@ -243,8 +263,8 @@ ${END}`);
 export function install(o = {}) {
   Object.assign(LC, o);
   if (!LU.sbShadow.value) LU.sbShadow.value = blank();
-  LC.key = LC.on ? `sb1.${LC.shadow}.${LC.taps}.${LC.gi?.key || ''}` : 'sb0';
-  SEAMS.light = inject; SEAMS.lightKey = LC.key; SEAMS.lightTag = m => { const u = m.userData; return u.sbLight === false ? 'x' : `${u.sbOwnFill ? 'o' : ''}${u.dither ?? ''}`; };
+  LC.key = LC.on ? `sb2.${LC.shadow}.${LC.taps}.${LC.gi?.key || ''}` : 'sb0';
+  SEAMS.light = inject; SEAMS.lightKey = LC.key; SEAMS.lightTag = m => { const u = m.userData; return u.sbLight === false ? 'x' : `${u.sbOwnFill ? 'o' : ''}${u.baked === true ? 'b' : ''}${u.dither ?? ''}`; };
   if (!arr[SL.set * 4]) neutral();
 }
 

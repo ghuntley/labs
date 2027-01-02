@@ -16,17 +16,18 @@ import { ShotRig, SHOT_BASE, mergeShot } from './shotlight.js';
 import { normMeter, METER } from './meter.js';
 import { trimFor, trimmed, mixGrade } from './trims.js';
 import { meanLight } from './probe.js';
+import { BakedLight, shader as giShader, bakeKey } from './gi.js';
 
 // pom: relief tier; vol: volumetric light steps; gi: screen-space bounce and contact shadows; dress: clutter and decals;
 // mirror: size of floor reflections (0 off); stars: share of the star catalogue
 // meter: metered exposure; rig: shot lighting; rigShadow: size of the shadow map across the subject's face;
-// taa: temporal antialiasing (on medium, only away from phones)
+// taa: temporal antialiasing (on medium, only away from phones); bake: baked light
 export const QUALITY = {
-  min: { name: 'Minimal', taa: 0, meter: 0, rig: 0, rigShadow: 0, pom: 0, vol: 0, gi: 0, dress: 0, scale: 0.5, maxPx: 0.16e6, msaa: 0, bloom: 0, ao: 0, rays: 0, flare: 0, blur: 0, dof: 0, shadow: 0, fx: 0.3, detail: 0, grass: 0, density: 0.3, lights: 0, aniso: 1, fxaa: false, skyBake: 256, mirror: 0, stars: 0.3 },
-  low: { name: 'Low', taa: 0, meter: 1, rig: 1, rigShadow: 0, pom: 1, vol: 0, gi: 0, dress: 0.5, scale: 0.75, maxPx: 0.9e6, msaa: 0, bloom: 4, ao: 0, rays: 0, flare: 0, blur: 0, dof: 0, shadow: 1024, fx: 0.5, detail: 0, grass: 0.35, density: 0.6, lights: 2, aniso: 2, skyBake: 512, mirror: 0, stars: 0.5 },
-  medium: { name: 'Medium', taa: 1, meter: 1, rig: 1, rigShadow: 512, pom: 2, vol: 10, gi: 1, dress: 0.8, scale: 1, maxPx: 1.5e6, msaa: 0, bloom: 5, ao: 1, rays: 1, flare: 0, blur: 0, dof: 1, shadow: 2048, fx: 0.8, detail: 1, grass: 0.7, density: 0.85, lights: 4, aniso: 4, skyBake: 1024, mirror: 0, stars: 0.8 },
-  high: { name: 'High', taa: 1, meter: 1, rig: 1, rigShadow: 1024, pom: 3, vol: 18, gi: 2, dress: 1, scale: 1, maxPx: 2.4e6, msaa: 0, bloom: 6, ao: 1, rays: 1, flare: 1, blur: 1, dof: 2, shadow: 2048, fx: 1, detail: 1, grass: 1, density: 1, lights: 6, aniso: 8, mirror: 0.4, stars: 1 },
-  ultra: { name: 'Ultra', taa: 1, meter: 1, rig: 1, rigShadow: 2048, pom: 3, vol: 28, gi: 2, dress: 1.2, scale: 1, maxPx: 4.2e6, msaa: 0, bloom: 6, ao: 1, rays: 1, flare: 1, blur: 1, dof: 2, shadow: 4096, fx: 1.3, detail: 1, grass: 1.5, density: 1.2, lights: 8, aniso: 16, mirror: 0.6, stars: 1 },
+  min: { name: 'Minimal', bake: 0, taa: 0, meter: 0, rig: 0, rigShadow: 0, pom: 0, vol: 0, gi: 0, dress: 0, scale: 0.5, maxPx: 0.16e6, msaa: 0, bloom: 0, ao: 0, rays: 0, flare: 0, blur: 0, dof: 0, shadow: 0, fx: 0.3, detail: 0, grass: 0, density: 0.3, lights: 0, aniso: 1, fxaa: false, skyBake: 256, mirror: 0, stars: 0.3 },
+  low: { name: 'Low', bake: 1, taa: 0, meter: 1, rig: 1, rigShadow: 0, pom: 1, vol: 0, gi: 0, dress: 0.5, scale: 0.75, maxPx: 0.9e6, msaa: 0, bloom: 4, ao: 0, rays: 0, flare: 0, blur: 0, dof: 0, shadow: 1024, fx: 0.5, detail: 0, grass: 0.35, density: 0.6, lights: 2, aniso: 2, skyBake: 512, mirror: 0, stars: 0.5 },
+  medium: { name: 'Medium', bake: 1, taa: 1, meter: 1, rig: 1, rigShadow: 512, pom: 2, vol: 10, gi: 1, dress: 0.8, scale: 1, maxPx: 1.5e6, msaa: 0, bloom: 5, ao: 1, rays: 1, flare: 0, blur: 0, dof: 1, shadow: 2048, fx: 0.8, detail: 1, grass: 0.7, density: 0.85, lights: 4, aniso: 4, skyBake: 1024, mirror: 0, stars: 0.8 },
+  high: { name: 'High', bake: 1, taa: 1, meter: 1, rig: 1, rigShadow: 1024, pom: 3, vol: 18, gi: 2, dress: 1, scale: 1, maxPx: 2.4e6, msaa: 0, bloom: 6, ao: 1, rays: 1, flare: 1, blur: 1, dof: 2, shadow: 2048, fx: 1, detail: 1, grass: 1, density: 1, lights: 6, aniso: 8, mirror: 0.4, stars: 1 },
+  ultra: { name: 'Ultra', bake: 1, taa: 1, meter: 1, rig: 1, rigShadow: 2048, pom: 3, vol: 28, gi: 2, dress: 1.2, scale: 1, maxPx: 4.2e6, msaa: 0, bloom: 6, ao: 1, rays: 1, flare: 1, blur: 1, dof: 2, shadow: 4096, fx: 1.3, detail: 1, grass: 1.5, density: 1.2, lights: 8, aniso: 16, mirror: 0.6, stars: 1 },
 };
 export const LEVELS = Object.keys(QUALITY);
 
@@ -64,7 +65,7 @@ export class Renderer {
     this.mirror = new Mirror(this); this.set = null; this.dim = 1; this.stages = new Set(); this.stage = null;
     this.dyn = 1; this.shadowR = 40; this.time = 0;
     this.rig = new ShotRig(this); this.shotInfo = this.rig.info; this.trim = {}; this.exposure = 1; this.place = null; this._src = []; this._amb = { c: new THREE.Color(), l: 0 };
-    gate(this.scene); this.LU = LU;
+    gate(this.scene); this.LU = LU; this.gi = new BakedLight(this);
     // draws of the main pass are watched for motion
     const direct = r.renderBufferDirect; this.direct3 = direct;
     r.renderBufferDirect = (camera, scene, geometry, material, object, group) => {
@@ -82,7 +83,8 @@ export class Renderer {
     const phone = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
     if (q.taa && (!GON.taa || !this.floatOK || (level === 'medium' && phone && !FLAGS.taa))) { q.taa = 0; if (level === 'high' || level === 'ultra') q.msaa = 4; if (level === 'ultra') q.scale = 1.25; }
     SEAMS.taa.on = !!q.taa; this.settleFrames = q.taa ? GT.taaSettleFrames : 0;
-    install({ on: level !== 'min', shadow: q.rigShadow ? 1 : 0, taps: q.rigShadow > 512 ? 12 : 8 });
+    if (!GON.gi) q.bake = 0;
+    install({ on: level !== 'min', shadow: q.rigShadow ? 1 : 0, taps: q.rigShadow > 512 ? 12 : 8, gi: q.bake ? giShader(true) : null });
     this.rig.setQuality(q.rigShadow); SEAMS.shot.on = !!q.rig;
     this.post?.dispose();
     this.post = new Post(this.r, q);
@@ -101,6 +103,7 @@ export class Renderer {
     this.pool = Array.from({ length: q.lights }, () => { const l = new THREE.PointLight(0xffffff, 0, 20, 1.6); this.scene.add(l); return l; });
     this.scene.traverse(o => { if (o.material) [].concat(o.material).forEach(m => { m.needsUpdate = true; }); });
     if (this.env) { this.applyLook(this.env); this.bakeSky(); }
+    if (this.B && this.gi && !!this.gi.vol !== !!q.bake && (this.gi.vol || this.gi.why === 'off')) this.gi.enter(this.B).then(() => this.applyGi());
     this.dyn = 1; this.w = 0;
     if (this.cssW) this.resize(this.cssW, this.cssH, this.dpr);
   }
@@ -142,7 +145,8 @@ export class Renderer {
   // o: sky options plus fog, grade and ambience.
   // Fit the look to the place it lights.
   fit() {
-    const P = this.place, lit = this.set?.light || {};
+    const P = this.place; let lit = this.set?.light || {};
+    if (this.stage?.baked && this.set) lit = { ...lit, own: true };
     this.trim = GON.trim ? trimFor(this.raw, P?.set, P?.variant, lit) : {};
     if (this.trimHook) this.trim = this.trimHook(this.trim, this.raw);
     const o = this.fitted = trimmed(this.raw, this.trim);
@@ -275,7 +279,24 @@ export class Renderer {
     this.calm = T.calm || 0; this.fireK = T.fireLight ?? 1; this.lampRange = T.lampRange ?? 1;
     this.rigMisc(0.8, 0.6);
     this.lampSat = T.lampSat ?? 1; this.lampHue = T.lampHue !== undefined ? new THREE.Color(T.lampHue) : null;
+    this.giBase = { sun: this.sunBase, counter: this.counterBase, gi: A.uGI.value.y, cs: A.uGI.value.x, lo: g.uRoomLo.value.w, hi: g.uRoomHi.value.w, pool: U.uRoomC.value.z };
+    this.gi?.fit(); this.applyGi();
   }
+  // Where baked light stands in for the sun through the ceiling and the hand-made shading.
+  applyGi() {
+    const b = this.giBase, k = this.gi?.on ? this.gi.k : 0, g = this.post.grade, A = this.post.air;
+    if (!b) return;
+    const inside = k && this.gi.vol.m.inside ? k : 0;
+    // the sun stays on indoors only to carry the shadows of people; materials take no light from it
+    this.sun.intensity = this.sunBase = inside ? Math.max(b.sun, 0.5) : b.sun; this.counter.intensity = this.counterBase = b.counter * (1 - inside);
+    this.sun.shadow.radius = inside ? GT.giShadowSoft : 2;
+    U.uSunC.value.copy(this.sun.color).multiplyScalar(b.sun * (1 - inside)); A.uSunL.value.copy(U.uSunC.value);
+    A.uGI.value.x = b.cs * (1 - inside); A.uGI.value.y = b.gi * (1 - 0.7 * k);
+    g.uRoomLo.value.w = b.lo * (1 - 0.6 * inside); g.uRoomHi.value.w = b.hi * (1 - inside); U.uRoomC.value.z = b.pool * (1 - inside);
+    this.handoff(this.B);
+    const cards = this.stage?.cardMesh; if (cards?.material?.uniforms?.uK && this.q.lights) cards.material.uniforms.uK.value = 1 - 0.6 * inside;
+  }
+  preload(ch) { return this.q.bake ? this.gi.preload((ch?.scenes || []).map(s => s.set && bakeKey(s.set, s.stage?.variant || ''))) : null; }
   rigMisc(spec, refl) { const T = this.trim || {}; put(SL.misc, spec, refl, T.face ?? 1, T.faceRim ?? 1); }
 
   // ------------------------------------------------------------ hooks the view calls
@@ -288,11 +309,19 @@ export class Renderer {
     if (V?.stage) V.stage.userData.reactiveRoot = true;
     this.velocity?.reset(); this.post.taa?.reset();
     this.tendGlows(B);
+    if (this.gi.vol) { this.gi.leave(); this.applyGi(); }
+    await this.gi.enter(B);
+    this.applyGi();
+  }
+  // Shared sets read the share of baked light on their next tick; give it to them now.
+  handoff(B) {
+    const U = B?.out?.stage?.U, k = this.gi.on ? this.gi.k : 0;
+    if (U?.uDirK && B.bake) { const d = U.uDirK.value; d.y = k * (1 - (SEAMS.gi.fill ?? B.bake.keep ?? 0)); d.z = k * (SEAMS.gi.direct ?? B.bake.directK ?? 1); d.w = k; }
   }
   relight() { if (this.post.meter) this.post.meter.fresh = true; this.rig.fresh = true; }
   clearStage() { this.rig.clear(); this.standing = null; this.simGradeSeen = this.view?.g?.gradeTrim; this.simGrade = null; this.clearFlashes(); this.velocity?.clear(); this.post.taa?.reset(); }
-  leave() { this.B = this.g = null; }
-  features() { return { shotlight: !!this.q.rig, meter: !!this.post.meter, taa: !!this.post.taa }; }
+  leave() { this.gi.leave(); this.B = this.g = null; }
+  features() { return { shotlight: !!this.q.rig, meter: !!this.post.meter, taa: !!this.post.taa, baked: this.gi.on }; }
   // Gather frames of a held picture until it has converged.
   settle(n = this.settleFrames, focus) {
     const T = this.post.taa; if (!T || !n) return;
@@ -327,8 +356,13 @@ export class Renderer {
   sources() {
     const out = this._src; let n = 0;
     const add = (x, y, z, c, i, range, name, fire) => { const s = out[n] ||= { pos: new THREE.Vector3(), color: new THREE.Color() }; n++; s.pos.set(x, y, z); s.color.copy(c); s.i = i; s.range = range; s.name = name; s.fire = fire; };
+    const keys = this.gi?.on && this.gi.lent?.keys;
+    if (keys?.length) for (const q of keys) {
+      const m = Math.max(q.c[0], q.c[1], q.c[2], 1e-4), g = this.gi._g; tc.setRGB(q.c[0] / m * g.r, q.c[1] / m * g.g, q.c[2] / m * g.b);
+      add(q.p[0], q.p[1], q.p[2], tc, m * 0.4, Math.min(q.r, 16), q.name, !!q.flick);
+    }
     for (const l of this.lights) {
-      if (l.fx || !(l.i > 0)) continue;
+      if (l.fx || !(l.i > 0) || (keys?.length && l.baked) || (this.B && !this.B.lights.includes(l))) continue; // blades and carried lamps motivate nothing
       this.lampColor(l, tc);
       add(l.pos.x, l.pos.y, l.pos.z, tc, l.i * (l.k ?? 1) * (this.lampK ?? 1) * this.dim, l.range, l.name, !!l.fire || (!!l.flicker && !this.inside));
     }
@@ -345,8 +379,9 @@ export class Renderer {
   // Shared sets flood the room red in an alarm; keep that to an accent.
   calmAlarm() {
     const T = this.trim, st = this.B?.out?.stage; if (!st?.U?.uTint || !(T?.alarm < 1)) return;
-    const t = st.U.uTint.value, a = Math.min(1, Math.max(0, (1 - t.g / Math.max(t.r, 1e-3)) / 0.35)), sf = T.surf || [1, 1, 1], k = 0.8;
-    put(SL.surf, sf[0], sf[1] / (1 - 0.35 * a * k), sf[2] / (1 - 0.4 * a * k), T.surfSat ?? 1);
+    const t = st.U.uTint.value, dg = 1 - t.g / Math.max(t.r, 1e-3), db = 1 - t.b / Math.max(t.r, 1e-3);
+    const a = Math.min(1, Math.max(0, dg / (T.alarmDepth ?? 0.35))), sf = T.surf || [1, 1, 1], k = 0.8;
+    put(SL.surf, sf[0], sf[1] / (1 - Math.min(0.6, Math.max(0, dg)) * k), sf[2] / (1 - Math.min(0.6, Math.max(0, db)) * k), T.surfSat ?? 1);
     slot(SL.fire)[3] = 1 / (1 - 0.6 * a);
     this.alarmed = a;
   }
@@ -367,7 +402,7 @@ export class Renderer {
       c.r += (this.hemi.color.r + this.hemi.groundColor.r) * 0.5 * this.hemi.intensity; c.g += (this.hemi.color.g + this.hemi.groundColor.g) * 0.5 * this.hemi.intensity; c.b += (this.hemi.color.b + this.hemi.groundColor.b) * 0.5 * this.hemi.intensity;
       if (this.counter.visible) { const k = this.counter.intensity * 0.4; c.r += this.counter.color.r * k; c.g += this.counter.color.g * k; c.b += this.counter.color.b * k; }
     }
-    const f = look.fill.value, k = Math.PI * 0.7 * (this.trim?.face ?? 1);
+    const f = look.fill.value, k = Math.PI * 0.7 * (this.trim?.face ?? 1) * (baked ? 0.15 : 1);
     c.r += f.r * k; c.g += f.g * k; c.b += f.b * k;
     A.l = lum(c); return A;
   }
@@ -406,7 +441,7 @@ export class Renderer {
     for (const l of this.fxLights) if (l.i > 0.01) near.push({ l, d: rank(l) });
     const fxCap = Math.max(1, Math.ceil(this.pool.length / 2));
     if (near.length > fxCap) { near.sort((a, b) => a.d - b.d); near.length = fxCap; }
-    for (const l of this.lights) if (l.i > 0 && l.bake !== 'only' && !l.baked) near.push({ l, d: l.pos.distanceToSquared(focus) / 196 - (l.pri || 0) });
+    for (const l of this.lights) if (l.i > 0 && l.bake !== 'only' && !l.giOff) near.push({ l, d: l.pos.distanceToSquared(focus) / 196 - (l.pri || 0) });
     near.sort((a, b) => a.d - b.d);
     const room = this.pool.length - act.length, t = this.time;
     const edge = near.length > room ? near[room].d : Infinity;
@@ -420,11 +455,13 @@ export class Renderer {
       // lights about to lose their place fade, so swaps do not pop
       if (edge < Infinity && !l.fx) k *= Math.min(1, 0.35 + (edge - d) * 4);
       const own = !l.fx && this.B?.lights.includes(l) !== false && !l.keep;
-      act.push({ pos: l.pos, color: l.color, i: l.i, range: own && l.flicker ? l.range * (this.lampRange ?? 1) : l.range, k, haze: l.haze, fx: l.fx, fire: l.fire, own });
+      // a self-baked set's own lamps only add highlights to its surfaces once its light reaches the people
+      const lent = !!l.baked && !!this.gi?.on;
+      act.push({ pos: l.pos, color: l.color, i: l.i, range: own && l.flicker ? l.range * (this.lampRange ?? 1) : l.range, k, haze: lent ? 0.3 : l.haze, fx: l.fx, fire: l.fire, own, vis: lent ? 0 : 1 });
     }
     this.pool.forEach((p, i) => {
       const a = act[i];
-      if (i < 8) slot(SL.lamp + (i >> 2))[i & 3] = a?.own ? 1 : 0;
+      if (i < 8) { slot(SL.lamp + (i >> 2))[i & 3] = a?.own ? 1 : 0; this.gi?.lamp(i, a?.vis ?? 1); }
       if (!a) { p.intensity = 0; return; }
       p.position.copy(a.pos); if (i >= this.flashing && (!a.fx || a.fire)) this.lampColor(a, p.color); else p.color.set(a.color); p.intensity = a.i * a.k; p.distance = a.range; p.userData.haze = a.haze ?? 1;
     });
@@ -448,6 +485,7 @@ export class Renderer {
     } else { sun.target.position.copy(focus); sun.position.copy(focus).addScaledVector(this.sunDir, 100); }
     sun.target.updateMatrixWorld();
     this.alarmed = 0; this.calmAlarm();
+    this.gi.update(dt);
     this.updateLights(dt, focus);
     const V = this.stage?.V;
     if (this.sunBase !== undefined && (this.pulse || this.dim !== 1 || this.dimmed)) {

@@ -91,3 +91,5 @@ Subset to Latin and converted to WOFF2 by `tests/spaceballs/gfx/fonts.py`. The f
 ## Generated
 
 Every other surface, the wear and grain layers, the decal atlases and `sky/galaxy.webp` were generated procedurally for this game by the scripts in `tests/spaceballs/gfx/` and by `js/gfx/marks.js`.
+
+The light volumes in `bake/` were path traced for this game by `tests/spaceballs/gfx/bake/`, which uses Embree (Apache-2.0) at build time only.
