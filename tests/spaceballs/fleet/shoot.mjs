@@ -21,7 +21,7 @@ try {
     const t0 = Date.now();
     mkdirSync(dirname(j.out + 'x'), { recursive: true });
     await p.evaluate(o => window.__CAP__.open(o), { query: j.query, ch: j.ch, scene: j.scene });
-    const settle = () => p.evaluate(async () => { const C = window.__CAP__; for (let i = 0; i < 400; i++) { C.V.sync(0); if ([...C.V.objs.values()].every(o => o.inner || !o.root) || i > 150 && [...C.g.props.values()].every(q => !q.model || C.V.objs.get(q)?.inner)) break; await new Promise(r => setTimeout(r, 50)); } await C.ready(); });
+    const settle = () => p.evaluate(async () => { const C = window.__CAP__; for (let i = 0; i < 400; i++) { C.V.sync(0); if ([...C.g.props.values()].every(q => !(q.model || q.shape || q.o.build || q.o.item) || C.V.objs.get(q)?.inner) || i > 200) break; await new Promise(r => setTimeout(r, 50)); } await C.ready(); });
     await settle();
     if (j.eval) { const r = await p.evaluate(e => window.__CAP__.eval(e), j.eval); if (r !== undefined) console.log(JSON.stringify(r)); await settle(); }
     await p.evaluate(s => window.__CAP__.skip(s), j.wait ?? 0.3);

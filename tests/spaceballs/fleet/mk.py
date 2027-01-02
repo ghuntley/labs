@@ -111,7 +111,7 @@ def frame(o, ydir, xdir=None):
 
 def look(o, zdir, up=(0, 1, 0)):
     """Matrix at o whose +Z points along zdir."""
-    z = unit(zdir); up = np.asarray(up, float)
+    z = unit(zdir); up = unit(up)
     if abs(z.dot(up)) > .99: up = np.array([1., 0, 0]) if abs(z[0]) < .9 else np.array([0, 0, 1.])
     x = unit(np.cross(up, z)); y = np.cross(z, x)
     m = np.eye(4); m[:3, 0] = x; m[:3, 1] = y; m[:3, 2] = z; m[:3, 3] = o
@@ -823,7 +823,7 @@ class Model:
     def beam(self, m, a, b, w, h=None, bev=0., up=None, **k):
         a, b = np.asarray(a, float), np.asarray(b, float); L_ = np.linalg.norm(b - a)
         if L_ < 1e-9: return
-        F = look(a, b - a, up or (0, 1, 0))
+        F = look(a, b - a, up if up is not None else (0, 1, 0))
         return self.add(g_box(w, h or w, L_, bev, self._seg(bev)), m, F @ T(0, 0, L_ / 2), **k)
 
     def tube(self, m, pts, r, n=8, **k):

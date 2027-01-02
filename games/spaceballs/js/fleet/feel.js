@@ -16,6 +16,8 @@ export const F = {
   gallopHz: 2.3, walkHz: 1.1, breathHz: 0.35,
   // vacuum
   vacShakeM: 1.2, vacShakeHz: 9, bagSwellK: 0.9,
+  // cabin dressing
+  dangleK: 30, dangleDamp: 2.5, dangleShake: 40, bobbleHz: 2.2, bobbleRad: 0.12, curtainS: 0.8, scopeDropM: 1.3,
   // shadow coverage for capital ships
   shadowMaxM: 1400, shadowMinM: 30,
 };
