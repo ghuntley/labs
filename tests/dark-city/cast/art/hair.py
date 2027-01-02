@@ -181,7 +181,7 @@ STYLES = {
     'crop': ('short02', lambda w: w.volume(.75), 0),
     'slick': ('short04', lambda w: w.volume(1.2).lift(.005, (0, .1, -.03)), 0),
     'quiff': ('culturalibre_hair_02', lambda w: w.volume(1.1), 0),
-    'wild': ('elvs_maxwell_hair', lambda w: w.volume(.95).mess(.005, .05, 4).lift(.012, (.02, .08, 0), d=(.2, -.6, .8)), 0),
+    'wild': ('elvs_maxwell_hair', lambda w: w.volume(.55).recede(.08).mess(.0025, .07, 4), 0),
     'receding': ('short04', lambda w: w.recede(.9).volume(1.3), 0),
     'thin': ('short04', lambda w: w.recede(1.3).volume(1.3), 0),
     'fringe': ('short04', lambda w: w.cut(lambda q: (q[:, 1] > .07 - .2 * np.maximum(q[:, 2] + .12, 0)) | ((q[:, 2] > -.06) & (np.abs(q[:, 0]) < .055))).volume(1.3), 0),

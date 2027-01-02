@@ -3,7 +3,7 @@
 #ui{position:fixed;left:8px;top:8px;display:flex;flex-wrap:wrap;gap:4px;max-width:900px}#ui select,#ui button{background:#222;color:#ddd;border:1px solid #444}#labels{position:fixed;inset:0;pointer-events:none}#labels div{position:absolute;transform:translateX(-50%);color:#ff0;text-shadow:0 0 3px #000}</style>
 <canvas></canvas><div id="labels"></div><div id="ui"></div>
 <script type="module">
-// ?ids=john,emma&pose=sit&act=nod&at=.5&gait=walk&speed=1.4&mood=angry&view=face|body|side|back&q=high&look=day&sheet=poses|acts|gaits|moods|cast&from=0&n=12&crowd=10&angs=0,.7,1.57&hold=cane&each=key:v1,v2 (one value per cell)&fade=.45&ghost&cy=.5&lod=1
+// ?ids=john,emma&pose=sit&act=nod&at=.5&gait=walk&speed=1.4&mood=angry&view=face|body|side|back&q=high&look=day&sheet=poses|acts|gaits|moods|cast&from=0&n=12&crowd=10&angs=0,.7,1.57&hold=cane&each=key:v1,v2 (one value per cell)&fade=.45&ghost&cy=.5&lod=1&ahead
 const G = '/games/dark-city/js/', P = new URLSearchParams(location.search), num = (k, d) => (P.has(k) ? +P.get(k) : d);
 const [{ createRenderer }, { createCast }, V] = await Promise.all(['gfx/index.js', 'cast/index.js', 'core/vocab.js'].map((m) => import(G + m)));
 const live = !P.has('shot');
@@ -89,6 +89,7 @@ function draw() {
   r.setScissorTest(false); figs.forEach((g) => (g.root.visible = true));
 }
 if (P.has('lookat')) for (const c of cells) c.s.look = P.get('lookat').split(',').map(Number);
+if (P.has('ahead')) cells.forEach((c, i) => (c.s.look = [figs[i].root.position.x, figs[i].height * 0.93, 5]));
 step(num('warm', 45));
 figs.forEach((f, i) => { const a = cells[i].act; if (a) { const d = f.act(a, { hold: true }); const n = Math.round((d * num('at', 0.45)) * 30); for (let k = 0; k < n; k++) f.update(1 / 30, cells[i].s); } });
 wide(); draw();

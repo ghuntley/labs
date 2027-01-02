@@ -263,7 +263,7 @@ export function hairMaterial(R, tex, color, U, soft = false, core = false) {
     f = patch(f, 'map_fragment', `vec4 tx = texture2D(map, vMapUv);
       float lodB = 1.0 + 0.25 * max(0.0, log2(max(length(fwidth(vMapUv)) * 1024.0, 1.0)));
       // thin edges break up along the strands
-      float ha = min(tx.a * lodB, 1.0) * clamp(vOp + (tx.b - 0.5 + (tx.g - 0.5) * 0.6) * 1.6 * vOp * (1.0 - vOp) * 2.0, 0.0, 1.0);
+      float ha = min(tx.a * lodB, 1.0) * clamp(vOp + (tx.b - 0.5 + (tx.g - 0.5) * 0.4) * 1.2 * vOp * (1.0 - vOp) * 2.0, 0.0, 1.0);
       diffuseColor = vec4(diffuse * pow(tx.r * 2.0, 1.25) * (0.85 + 0.3 * tx.g) * mix(0.5, 1.0, vAO), tx.a);
       ${alpha}
       cAO = mix(0.3, 1.0, vAO); cHair = max(0.01, vAO * (0.7 + 0.5 * uCFx.x) * (0.6 + 0.8 * tx.b)); cTan = normalize(vTan + (tx.g - 0.5) * 0.25);

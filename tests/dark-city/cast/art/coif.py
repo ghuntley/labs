@@ -306,7 +306,7 @@ class Panel:
     def put(s, v0=.1, v1=.8, ao=1., op=1., **kw):
         s.c.mass(s.G, v0=v0, v1=v1, ao=ao, N=s.N, op=op, **kw); return s
 
-    def locks(s, n, w=(.018, .03), lift=.0015, kinds=(0, 1, 2), t0=(0, .3), t1=(.7, 1.), seg=9, drift=0., flare=0., ao=1., span=(.03, .97), cup=.1, op=1.):
+    def locks(s, n, w=(.018, .03), lift=.0015, kinds=(0, 1, 2), t0=(0, .3), t1=(.7, 1.), seg=9, drift=0., flare=0., ao=1., span=(.03, .97), cup=.1, op=1., mask=None, var=(.88, 1.08)):
         r = s.c.rng
         for i in range(n):
             s0 = mix(span[0], span[1], (i + r.random()) / n); a, b = r.uniform(*t0), r.uniform(*t1)
@@ -314,17 +314,17 @@ class Panel:
             ss = s0 + drift * r.normal() * u
             P = sample_grid(s.G, t, ss); N = norm(sample_grid(s.N, t, ss))
             h = lift * (.6 + .8 * r.random()) * sstep(0, .25, u) + flare * r.random() * u ** 2 - .0008
-            s.c.lock(P + N * h[:, None], r.uniform(*w), N, int(r.choice(kinds)), ao * r.uniform(.88, 1.08), cup, op=op)
+            s.c.lock(P + N * h[:, None], r.uniform(*w), N, int(r.choice(kinds)), ao * r.uniform(*var), cup, op=op if mask is None else op * mask(norm(sample_grid(s.d, t, ss))))
         return s
 
 
-def cap(c, field, recede=0., fem=False, pole=(0, 1, -.5), C=56, R=12, inset=-.06, ao=.8, soft=.2, gap=None):
+def cap(c, field, recede=0., fem=False, pole=(0, 1, -.5), C=56, R=12, inset=-.06, ao=.8, soft=.2, gap=None, fine=False):
     """The layer next to the scalp. In front the strands leave the hairline; behind they run down to it."""
     t, s_ = grid(C, R); az = mix(-PI, PI, s_)
     E = D(az, hairline(az, recede, fem) + inset)
-    d = slerp(norm(pole), E, .02 + .98 * t ** .8)
+    d = slerp(norm(pole), E, .02 + .98 * ((1 - (1 - t) ** 1.5) if fine else t ** .8))
     h = above(d, recede, fem) - inset
-    p = Panel(c, d, field(d) + .0014 * sstep(0, .1, h) - .0004)
+    p = Panel(c, d, field(d) + (.0012 * sstep(0, .12, h) + .0012 if fine else .0014 * sstep(0, .1, h) - .0004))
     op = sstep(0, soft, h)
     if gap is not None: op = op * (1 - gap(d))
     q = C // 4 - 4
@@ -347,9 +347,9 @@ def front_z(x, recede=0., fem=False):
     return 0.
 
 
-def crop(c, vol=1., wave=0., recede=0., quiff=1., side=1, mess=0., back=False, locks=36, px=.4, fringe=0., sides=1.):
+def crop(c, vol=1., wave=0., recede=0., quiff=1., side=1, mess=0., back=False, locks=36, px=.4, fringe=0., sides=1., clump=1., ridge=0.):
     """A man's cut. Parted on `side` with the top combed across and back, or combed straight back."""
-    X = np.array([side, 1, 1.]); r = c.rng
+    X = np.array([side, 1, 1.]); r = c.rng; ncl = 6
     zf = front_z(px, recede); zb = -.42
     onpart = lambda x, y, z: G_(x, px, .04) * sstep(zb - .15, zb + .1, z) * sstep(.3, .5, y)
 
@@ -360,26 +360,31 @@ def crop(c, vol=1., wave=0., recede=0., quiff=1., side=1, mess=0., back=False, l
         th = .0026 * sides + .005 * up + .0015 * sstep(.2, -.6, z) * sstep(-.3, .4, y)
         if back: th = th + .012 * quiff * G_(z, .5, .32) * G_(x, 0, .55) * sstep(.35, .7, y)
         else:
+            th = th * mix(1., .75, sstep(px - .05, px + .15, x) * up)
             th = th + .011 * quiff * G_(z, zf - .15, .3) * G_(x, px - .42, .36) * sstep(.4, .75, y)
             th = th + .003 * G_(x, -.45, .35) * up
-            th = th * (1 - .8 * G_(x, px, .08) * sstep(zb - .2, zb + .1, z) * sstep(.3, .6, y))
+            if ridge: th = th + ridge * .004 * G_(x, px - .22, .18) * sstep(-.35, .2, z) * sstep(.5, .8, y)
+            th = th * (1 - .7 * G_(x, px, .08) * sstep(zb - .2, zb + .1, z) * sstep(.3, .6, y))
         if wave: th = th + wave * .0016 * np.sin((x * .7 - z * .7) * 12) * up
         if mess: th = th + mess * .0015 * noise3(d * 2.5, 3)
-        return np.maximum(th, .0012) * vol * sstep(-.02, .4, h)
+        return np.maximum(th, .0012) * vol * sstep(-.02, .3, h)
 
-    gap = None if back else (lambda d: np.clip(onpart(*(d * X).transpose(2, 0, 1)) * 1.6, 0, 1) * .85)
-    base = cap(c, lambda d: field(d) * .7, recede, pole=np.array([px * .5, 1, -.55]) * X if not back else (0, .8, .6), ao=.8, gap=gap)
+    gap = None if back else (lambda d: np.clip(onpart(*(d * X).transpose(2, 0, 1)) * 1.6, 0, 1) * .7)
+    base = cap(c, lambda d: field(d) * .7, recede, pole=np.array([px * .5, 1, -.55]) * X if not back else (0, .8, .6), ao=.85, gap=gap, fine=True, R=14, soft=.24)
     ramp = lambda t, a=.12, b=.3: sstep(0, a, t) * (1 - .85 * sstep(1 - b, 1, t))
-    fade = lambda d: sstep(-.02, .2, above(d, recede))
+    fade = lambda d: sstep(-.04, .2, above(d, recede))
+    edge = lambda d: sstep(.04, .24, above(d, recede))
+    rib = lambda t, s_, n: np.cos(TAU * n * s_ + .9 * np.sin(s_ * 11 + t * 2.5)) * sstep(.04, .25, t) * sstep(.95, .55, t) * sstep(0, .1, s_) * sstep(1, .85, s_)
+    L_ = dict(mask=edge, var=(.92, 1.05))
 
     if back:
         t, s_ = grid(40, 24); x = mix(-.95, .95, s_); q = np.sqrt(1 - x ** 2)
         th0 = np.array([next((a for a in np.linspace(-.3, 1.6, 240) if above(np.array([xx, np.sqrt(1 - xx * xx) * np.sin(a), np.sqrt(1 - xx * xx) * np.cos(a)]), recede) > 0), 1.2) for xx in x[0]])[None]
         th1 = PI - mix(-.75, .05, np.abs(x) ** 2)
         th = mix(th0, th1, t); d = keep(np.stack(np.broadcast_arrays(x, q * np.sin(th), q * np.cos(th)), -1), recede, slack=0)
-        e = np.minimum(s_, 1 - s_)
-        P = Panel(c, d, field(d) * (.6 + .4 * ramp(t, .1, .3)) * sstep(0, .1, e) + .002)
-        P.put(op=fade(d) * sstep(0, .08, e) * sstep(1, .8, t)).locks(locks, (.02, .032), .0015, t0=(.02, .2), t1=(.6, .95), span=(.06, .94), drift=mess * .06, flare=mess * .005)
+        e = np.minimum(s_, 1 - s_); rb = rib(t, s_, ncl + 2) * clump
+        P = Panel(c, d, field(d) * (.6 + .4 * ramp(t, .1, .3)) * sstep(0, .1, e) + .0032 + .0012 * rb)
+        P.put(ao=1 - .1 * np.maximum(-rb, 0), op=fade(d) * sstep(0, .08, e) * sstep(1, .8, t)).locks(locks, (.02, .032), .0015, t0=(.02, .2), t1=(.6, .95), span=(.06, .94), drift=mess * .06, flare=mess * .005, **L_)
     else:
         # heavy side: from the parting across the top and back
         t, s_ = grid(40, 22)
@@ -391,12 +396,13 @@ def crop(c, vol=1., wave=0., recede=0., quiff=1., side=1, mess=0., back=False, l
         M2 = D(-mix(.75, 2.3, s_), mix(hairline(.75, recede) + .15, .85, sstep(0, .7, s_)))
         d = bez(A, M1, M2, B)(t + 0 * s_)
         a0 = float(AZ(A[0, 0])); la = mix(a0, -1.15, t) + 0 * s_
-        along = D(la, hairline(la, recede) + .01 + s_ * 1.5 + .1 * t ** 2)
+        along = D(la, hairline(la, recede) - .02 + s_ * 1.5 + .1 * t ** 2)
         d = norm(mix(along, d, sstep(.0, .35, s_)[..., None]))
-        d = keep(d * X, recede, slack=0)
-        th = field(d) * (.45 + .55 * ramp(t, .08, .4)) * sstep(0, .12, s_) * (.3 + .7 * sstep(1, .75, s_)) + .0022
+        d = keep(d * X, recede, slack=.03)
+        rb = rib(t, s_, ncl) * clump
+        th = field(d) * (.45 + .55 * ramp(t, .08, .4)) * sstep(0, .12, s_) * (.3 + .7 * sstep(1, .75, s_)) + .0032 + .0012 * rb
         P1 = Panel(c, d, th)
-        P1.put(ao=.7 + .3 * sstep(0, .12, t) + 0 * s_, op=np.minimum(fade(d) + .0, 1) * sstep(1, .8, s_) * sstep(1, .75, t) + 0 * t)
+        P1.put(ao=(.7 + .3 * sstep(0, .12, t) + 0 * s_) * (1 - .12 * np.maximum(-rb, 0)), op=fade(d) * sstep(1, .8, s_) * sstep(1, .75, t))
         # light side: down and back
         t2, s2 = grid(24, 12)
         zz2 = mix(zf, zb, s2); A2 = top(px + .035, zz2)
@@ -404,17 +410,18 @@ def crop(c, vol=1., wave=0., recede=0., quiff=1., side=1, mess=0., back=False, l
         M = D(mix(1.0, 2.1, s2), mix(hairline(1., recede) + .12, .7, s2))
         d2 = bez(A2, M, B2)(t2 + 0 * s2)
         la2 = mix(a0, 1.3, t2) + 0 * s2
-        d2 = norm(mix(D(la2, hairline(la2, recede) + .01 + s2 * 1.2 + .1 * t2 ** 2), d2, sstep(0, .4, s2)[..., None]))
-        d2 = keep(d2 * X, recede, slack=0)
-        P2 = Panel(c, d2, field(d2) * (.45 + .55 * ramp(t2, .1, .4)) * sstep(0, .15, s2) * (.3 + .7 * sstep(1, .7, s2)) + .002)
-        P2.put(ao=.7 + .3 * sstep(0, .15, t2) + 0 * s2, op=fade(d2) * sstep(1, .75, s2) * sstep(1, .75, t2))
-        P1.locks(locks, (.018, .03), .0015, t0=(.0, .25), t1=(.5, .9), span=(.06, .95), drift=.02 + mess * .08, flare=mess * .006)
-        P2.locks(locks // 2, (.016, .026), .0012, t0=(.0, .25), t1=(.6, .92), seg=7, span=(.08, .95), drift=.02 + mess * .08, flare=mess * .004)
+        d2 = norm(mix(D(la2, hairline(la2, recede) - .02 + s2 * 1.2 + .1 * t2 ** 2), d2, sstep(0, .4, s2)[..., None]))
+        d2 = keep(d2 * X, recede, slack=.03)
+        rb2 = rib(t2, s2, 3) * clump
+        P2 = Panel(c, d2, field(d2) * (.45 + .55 * ramp(t2, .1, .4)) * sstep(0, .15, s2) * (.3 + .7 * sstep(1, .7, s2)) + .003 + .001 * rb2)
+        P2.put(ao=(.7 + .3 * sstep(0, .15, t2) + 0 * s2) * (1 - .1 * np.maximum(-rb2, 0)), op=fade(d2) * sstep(1, .75, s2) * sstep(1, .75, t2))
+        P1.locks(locks, (.018, .03), .0018, t0=(.0, .25), t1=(.5, .9), span=(.06, .95), drift=.02 + mess * .08, flare=mess * .006, **L_)
+        P2.locks(locks // 2, (.016, .026), .0014, t0=(.0, .25), t1=(.6, .92), seg=7, span=(.08, .95), drift=.02 + mess * .08, flare=mess * .004, **L_)
     for sp in ((.02, .28), (.72, .98)): base.locks(int(locks * .3), (.018, .026), .001, (2, 3, 7), (.35, .6), (.85, .95), 6, span=sp, ao=.92, flare=mess * .003)
     for i in range(int(fringe)):   # a few fine strands astray over the brow
         a = r.uniform(-.6, .3) * side; tt = np.linspace(0, 1, 9); hl = hairline(a, recede)
-        dd = D(a - side * r.uniform(.1, .4) * tt, mix(hl + .3, hl - r.uniform(.08, .22), tt ** 1.3))
-        c.lock(c.dome(dd, .003 + .006 * np.sin(tt * PI * .8)), r.uniform(.02, .03), dd, int(r.choice([3, 4, 5])), op=.8)
+        dd = D(a - side * r.uniform(.1, .4) * tt, mix(hl + .3, hl - r.uniform(.08, .2), tt ** 1.3))
+        c.lock(c.dome(dd, .004 + .005 * np.sin(tt * PI * .8)), r.uniform(.02, .03), dd, int(r.choice([4, 5, 6])), op=.8)
 
 
 # ------------------------------------------------------------------ women
@@ -431,13 +438,15 @@ def wave_prof(ph, ridge=.5):
 
 
 def fall(c, length=.18, vol=.012, lift=.016, part=.38, open_=.95, full=.02, flare=.015, roll=.012, flick=0., sweep=.35, back=.5, over=0., fore=.0, tuckL=0.,
-         wave=.006, pitch=.085, swing=.1, ridge=.4, slant=1., seed=0, C=48, R=32, n=30, cards=24, asym=.005, scallop=.01, tuck=.0, w0=.06, body=.007, tip=.5):
+         wave=.006, pitch=.085, swing=.1, ridge=.4, slant=1., seed=0, C=48, R=40, n=24, cards=8, asym=.005, scallop=.01, tuck=.0, w0=.06, body=.007, tip=.5,
+         deep=.035, jaw=.01, lobes=9, lobe=.004, rake=0.):
     """Set hair of the 1940s: from a side parting over the crown, framing the face, down to `length` below the eyes.
-    wave, pitch and swing shape the finger waves; roll turns the ends under; open_ is the half angle kept clear for the face."""
+    wave, pitch and swing shape the finger waves; roll turns the ends under; open_ is the half angle kept clear for the face;
+    deep is how far the edges beside the face turn in, jaw and lobes fill out the fall."""
     r = c.rng; sg = 1 if part >= 0 else -1; px = abs(part); X = np.array([sg, 1, 1.])
     zf = front_z(px, 0, True); zb = -.45
     gap = lambda d: np.clip(G_((d * X)[..., 0], px, .04) * sstep(zb - .15, zb + .1, d[..., 2]) * sstep(.3, .5, d[..., 1]) * 1.6, 0, 1) * .8
-    cap(c, lambda d: .004 * sstep(0, .25, above(d, 0, True)), 0, True, pole=np.array([px * .6, 1, -.4]) * X, ao=.6, gap=gap)
+    cap(c, lambda d: (.004 + .9 * max(vol, .01) * sstep(.3, -.3, d[..., 2]) * sstep(.5, .85, d[..., 1])) * sstep(0, .25, above(d, 0, True)), 0, True, pole=np.array([px * .6, 1, -.4]) * X, ao=.8, gap=gap)
     a0 = float(AZ(top(px, zf)))
     oL = open_ + .1 + tuckL * .5
     s_ = np.linspace(0, 1, C + 1); A = mix(open_, TAU - oL, s_)
@@ -456,20 +465,21 @@ def fall(c, length=.18, vol=.012, lift=.016, part=.38, open_=.95, full=.02, flar
     # the arch that frames the face: a quarter ellipse from the part down to the temple
     def arch(e_):
         th = u * PI / 2
-        la = a0 + (e_ - a0) * np.sin(th) ** 1.1
+        la = a0 + (e_ - a0) * mix(np.sin(th) ** 1.1, 1 - (1 - u) ** 1.6, .5)
         e0 = float(hairline(a0, 0, True)) + .01
-        le = elE + (e0 - elE) * np.cos(th) ** 1.1 + (.03 - fore if e_ < 0 else .02) * np.sin(2 * th)
+        le = elE + (e0 - elE) * mix(np.cos(th) ** 1.1, 1 - u ** 1.5, .5) + (.03 - fore if e_ < 0 else .02) * np.sin(2 * th)
         return D(la, le)
     free = bez(root, norm(root + E + np.array([0, .35, 0])), E)(u + 0 * s_)
     ar = np.where(isH[None, :, None], arch(-open_), arch(oL))
     b = sstep(0, .7, k)[None] + 0 * u
     d = slerp(ar, free, b)
     d = norm(mix(d, root, sstep(.25, 0, u)[..., None] * (b < 1)[..., None]))
-    d = norm(gsmooth(d, 4, .5))
+    d = slerp(d, E[None] + 0 * d, sstep(.35, 1., u) + 0 * s_)   # each strand arrives where its fall begins
+    d = norm(gsmooth(d, 4, .5)); d[-1] = E
     lf = lift * (.2 + .8 * heavy) * (1 - .65 * k)
     v = vol + asym * heavy
     e = .6 + .4 * sstep(0, .1, lead)
-    th = (v * (.6 + .4 * u) + lf * np.sin(PI * np.minimum(u * 1.15, 1)) ** 1.2) * e * (.25 + .75 * sstep(0, .15, u)) + .0025
+    th = (v * (.6 + .4 * u) + lf * np.sin(PI * np.minimum(u * 1.15, 1)) ** 1.2) * e * mix(mix(.25, .85, sstep(.7, 1, k)), 1., sstep(0, .15, u)) + .0025
     G1 = c.dome(d, th)
 
     # ---- the fall
@@ -482,14 +492,22 @@ def fall(c, length=.18, vol=.012, lift=.016, part=.38, open_=.95, full=.02, flar
     am2 = am + sweep * u2 * sstep(2.6, 1., am) * (1 - fw * .7)
     am2 = am2 + low * back * np.maximum(2.5 - am2, 0) * .7 * (1 - fw) - low * fw * np.maximum(am2 - .85, 0) * .6
     az2 = sx * am2
-    rr = r0 + full * sstep(0, .55, u2) * (.75 + .25 * sstep(0, .2, lead)) * (.8 + .3 * heavy) + flare * u2 ** 1.5 - tuck * G_(u2, .4, .2)
+    rr = r0 + full * sstep(0, .55, u2) * (1 - rake * sstep(1.8, 2.8, am)) * (.75 + .25 * sstep(0, .2, lead)) * (.8 + .3 * heavy) + flare * u2 ** 1.5 - tuck * G_(u2, .4, .2)
     rr = rr + roll * .8 * G_(u2, .8, .1) - roll * 1.8 * sstep(.82, 1., u2) ** 1.4 + flick * sstep(.75, 1, u2) ** 2
+    rr = rr + jaw * G_(y, -.1, .06) * G_(am, 1.5, .6)
+    lb = np.cos(s_ * lobes * TAU + seed)
+    rr = rr + lobe * lb * sstep(.3, 1, u2)
     need = np.minimum(c.env(az2 * sg, y), .15) + .012 + .012 * low
     rr = np.maximum(rr, need)
     for i in range(1, n2): rr[i] = np.maximum(rr[i], rr[i - 1] - .004 - .012 * (u2[i, 0] > .8) * (roll > 0))
     rr = ndimage.gaussian_filter(rr, (1.5, 2.), mode='nearest')
     G2 = np.stack([np.sin(az2) * rr, y + 0 * rr, np.cos(az2) * rr], -1)
     G = resample(gsmooth(np.concatenate([G1, G2]), 6, .5), R + 1)
+    t0_ = np.linspace(0, 1, R + 1)[:, None]
+    G = mix(G, gsmooth(G, 30, .5, axes=(0,)), (G_(t0_, .42, .14) * sstep(.3, 0, lead)[None])[..., None])
+    G = mix(G, gsmooth(G, 16, .5), (G_(s_, .5, .12)[None] * sstep(.5, .15, t0_))[..., None])
+    dd = norm(G); th_ = np.maximum(np.linalg.norm(G, axis=-1) - c.rad(dd), max(vol, .01) * mix(.8, 1.2, sstep(.6, 1, k))[None] * sstep(0, .1, lead)[None])
+    G = mix(G, dd * (c.rad(dd) + th_)[..., None], sstep(-.02, .03, G[..., 1])[..., None])
 
     # ---- waves
     du, dv = glen(G); t = np.linspace(0, 1, R + 1)[:, None] + 0 * s_
@@ -497,11 +515,12 @@ def fall(c, length=.18, vol=.012, lift=.016, part=.38, open_=.95, full=.02, flar
     ph = (.1 - G[..., 1] + .15 * dv) / pitch * TAU + slant * am[None] + seed
     wk = sstep(w0, w0 + .08, dv) * (1 - .6 * sstep(.88, 1, t) * (roll > 0))
     prof = wave_prof(ph, ridge)
-    sw = -sx[None] * np.cos(ph) * swing * .1 * wk * (.35 + .65 * sstep(PI, 1.2, am))[None]
+    sw = -sx[None] * np.cos(ph) * swing * .1 * wk * (.35 + .65 * sstep(PI, 1.2, am))[None] * mix(.5, 1., sstep(0, .15, lead))[None]
     G = G + side * sw[..., None] + N0 * (prof * wave * wk * (.8 + .3 * heavy))[..., None]
-    G = (G - N0 * (.006 * sstep(.04, 0, lead) ** 1.5 * sstep(.3, .5, t))[..., None]) * X
-    N = outn(G, k=.45)
-    ao = (1 - .35 * sstep(.4, -1., prof) * wk * min(1, wave / .005)) * (.6 + .4 * sstep(0, .08, t))
+    G = (G - N0 * (.007 * sstep(.06, 0, lead) ** 1.5 * sstep(-.03, .03, G[..., 1]) * sstep(0, .1, t))[..., None]) * X
+    N = outn(G, k=.35)
+    ao = (1 - .45 * sstep(.4, -1., prof) * wk * min(1, wave / .005)) * mix(mix(.6, .9, sstep(.7, 1, k))[None], 1., sstep(0, .08, t))
+    ao = ao * (1 - .12 * min(1, lobe / .004) * (.5 - .5 * lb)[None] * sstep(.5, .9, t))
     ctr = np.array([0, -.05, -.01])
 
     # ---- the body of the hair
@@ -510,18 +529,25 @@ def fall(c, length=.18, vol=.012, lift=.016, part=.38, open_=.95, full=.02, flar
     if roll:
         e_ = G[-1] - N[-1] * .003; n_ = norm(e_ * [1, 0, 1]); ang = np.linspace(0, PI * 1.2, 6)[1:, None, None]; rad = roll * .6
         c.mass(np.concatenate([e_[None], e_ - n_ * rad + n_ * np.cos(ang) * rad - np.array([0, 1, 0]) * np.sin(ang) * rad]), 0, 1., .4, .76, ao=.6, out=ctr)
-    i0 = int(R * .3); c.mass((G - N * .016)[i0::2, ::2], .1, .8, .2, .92, ao=.45, out=ctr)
-    j0 = int(R * .22)
-    for j, jj in ((0, 2), (C, C - 2)):
-        sl = slice(j0, None); e_ = G[sl, j]; n_ = N[sl, j]; o_ = norm(G[sl, j] - G[sl, jj])
-        ang = np.linspace(0, PI, 5)[None, :, None]; rad = (.001 + .0075 * sstep(.22, .45, t[sl, 0]))[:, None, None]
-        c.mass(e_[:, None] - n_[:, None] * rad + (n_[:, None] * np.cos(ang) + o_[:, None] * np.sin(ang)) * rad, span=.06, v0=.12, v1=.8, ao=.8, out=ctr)
+    # the edges beside the face turn in toward the neck, so that the hair has depth seen from before
+    i0 = int(R * .3); sl = slice(int(R * .2), None)
+    for j, jj in ((0, 3), (C, C - 3)):
+        e_ = G[sl, j] - N[sl, j] * .003
+        ease_ = lambda q: norm(gsmooth((q * [1, 0, 1])[:, None], 10, .5, axes=(0,))[:, 0])
+        o_, r_ = ease_(G[sl, j] - G[sl, jj]), ease_(e_)
+        room = np.maximum(np.hypot(e_[:, 0], e_[:, 2]) - np.minimum(c.env(AZ(e_), e_[:, 1]), .15) - .004, 0)
+        D_ = ndimage.gaussian_filter1d(np.minimum(deep * sstep(.03, -.06, e_[:, 1]) * (1 - .5 * sstep(.85, 1, t[sl, 0])), room), 2)[:, None, None] + .002
+        an = np.linspace(0, PI * .9, 7)[None, :, None]
+        T_ = e_[:, None] + (o_[:, None] * np.sin(an) * .4 - r_[:, None] * (1 - np.cos(an)) * .55) * D_
+        Tn = norm(r_[:, None] * np.cos(an) * .8 + o_[:, None] * (np.sin(an) + .3))
+        c.mass(T_, span=.12, v0=.3, v1=.76 if roll else .95, ao=(ao[sl, j][:, None] * .9 * (1 - .3 * an[0, :, 0] / PI)), N=Tn)
+    c.mass((G - N * .016)[i0::2, 2:-2:2], .1, .8, .2, .92, ao=.45, out=ctr)
 
     # ---- broad locks laid over it, each a shallow arch cut from the surface itself
     for i in range(n):
-        s0 = (i + .5 + r.uniform(-.3, .3)) / n; hw = r.uniform(1.1, 1.6) / n
+        s0 = (i + .5 + r.uniform(-.3, .3)) / n; hw = r.uniform(1.1, 1.6) / n; s0 = np.clip(s0, hw * .8, 1 - hw * .8)
         a_ = r.uniform(0, .25) if i % 3 else r.uniform(0, .05); b_ = r.uniform(.9, 1.)
-        tt = np.linspace(a_, b_, 16)[:, None]; uu = np.linspace(0, 1, 16)[:, None]; cc = np.linspace(-1, 1, 4)[None]
+        M_ = max(16, R * 5 // 8); tt = np.linspace(a_, b_, M_)[:, None]; uu = np.linspace(0, 1, M_)[:, None]; cc = np.linspace(-1, 1, 4)[None]
         ss = s0 + cc * hw * (1 - tip * sstep(.6, 1, uu)) + r.normal(0, .4 / n) * uu
         P = sample_grid(G, tt, ss); Nn = norm(sample_grid(N, tt, ss)); A_ = sample_grid(ao[..., None], tt, ss)[..., 0]
         h = body * r.uniform(.5, 1.1) * (1 - cc ** 2) * sstep(0, .2, uu) * (1 - .6 * sstep(.8, 1, uu)) - .002
@@ -530,7 +556,7 @@ def fall(c, length=.18, vol=.012, lift=.016, part=.38, open_=.95, full=.02, flar
         if r.random() < .5: cu = 1 - cu
         uv = np.stack(np.broadcast_arrays((kind + .03 + cu * .94) / 8, .503 + (.08 + .9 * uu if not roll else .08 + .6 * uu) * .494), -1)
         Nl = norm(Nn + norm(np.gradient(P, axis=1)) * cc[..., None] * .5)
-        c.add(P + Nn * h[..., None], uv, A_ * r.uniform(.85, 1.1) * (1 - .25 * cc ** 2), N=Nl, lod=1 if i % 2 else 0)
+        c.add(P + Nn * h[..., None], uv, A_ * r.uniform(.88, 1.08) * (1 - .25 * cc ** 2), N=Nl, lod=1 if i % 2 else 0)
     for i in range(cards):
         s0 = r.uniform(.0, 1.); a_ = r.uniform(.05, .5); b_ = min(1., a_ + r.uniform(.35, .8))
         tt = np.linspace(a_, b_, 10); uu = np.linspace(0, 1, 10)
@@ -583,18 +609,18 @@ def horseshoe(c, vol=1.):
 
 
 STYLES = {
-    'sidepart': (lambda c: crop(c, 1., 1., .1, 1.), 0),
-    'neat': (lambda c: crop(c, .85, 0, 0, .7, -1, locks=28), 0),
-    'rumpled': (lambda c: crop(c, 1.05, 1., .1, 1., 1, .7, fringe=4), 0),
-    'slicked': (lambda c: crop(c, .8, .5, .25, .8, back=True, locks=28), 0),
-    'thinning': (lambda c: crop(c, .6, 0, .8, .3, locks=20), 0),
-    'damp': (lambda c: crop(c, .5, .5, .1, .3, 1, 1., fringe=10, locks=44), 0),
+    'sidepart': (lambda c: crop(c, 1., 1., .1, 1.1, sides=.9, clump=1.2, ridge=.6), 0),
+    'neat': (lambda c: crop(c, .85, 0, 0, .7, -1, locks=28, clump=.6), 0),
+    'rumpled': (lambda c: crop(c, 1.05, 1., .1, 1., 1, .7, fringe=4, clump=1.5), 0),
+    'slicked': (lambda c: crop(c, .8, .5, .25, .8, back=True, locks=28, clump=.8), 0),
+    'thinning': (lambda c: crop(c, .6, 0, .8, .3, locks=20, clump=.5), 0),
+    'damp': (lambda c: crop(c, .5, .5, .1, .3, 1, 1., fringe=10, locks=44, clump=1.2), 0),
     'bald': (lambda c: horseshoe(c), 0),
-    'fingerwave': (lambda c: fall(c, .2, .011, .018, .38, .9, .028, .018, over=1., back=1., sweep=.18, fore=.03, wave=.0075, pitch=.08, swing=.15, body=.009), .8),
-    'set': (lambda c: fall(c, .155, .012, .02, -.42, .92, .033, .022, .017, sweep=.2, back=.3, wave=.0085, pitch=.07, swing=.15, ridge=.7, body=.009, seed=2), .6),
-    'pageboy': (lambda c: fall(c, .16, .01, .01, .3, 1.0, .018, .01, .022, sweep=.25, back=.4, wave=.002, pitch=.1, swing=.03, n=26, cards=12, body=.005, scallop=.002), .6),
-    'flowing': (lambda c: fall(c, .25, .01, .012, -.3, .92, .02, .03, 0, sweep=.3, back=1., over=.6, wave=.007, pitch=.09, swing=.12, seed=4, n=26, cards=16), 1),
-    'bob': (lambda c: fall(c, .11, .01, .008, .3, 1.0, .018, .012, .014, sweep=.2, back=0, wave=.004, pitch=.07, swing=.08, n=24, cards=12, body=.006, C=40, R=24), .5),
+    'fingerwave': (lambda c: fall(c, .19, .008, .017, .38, .9, .028, .016, .014, over=1., back=1., sweep=.3, fore=.03, wave=.008, pitch=.09, swing=.18, body=.008, slant=1.6, jaw=.012, lobe=.005, rake=.3), .8),
+    'set': (lambda c: fall(c, .155, .011, .019, -.42, .92, .03, .02, .017, sweep=.25, back=.3, wave=.0085, pitch=.075, swing=.15, ridge=.6, body=.008, seed=2, jaw=.008), .6),
+    'pageboy': (lambda c: fall(c, .16, .01, .01, .3, 1.0, .018, .01, .022, sweep=.25, back=.4, wave=.002, pitch=.1, swing=.03, body=.005, scallop=.002, R=36, lobe=.002, jaw=.006), .6),
+    'flowing': (lambda c: fall(c, .25, .009, .012, -.3, .92, .02, .026, 0, sweep=.3, back=1., over=.6, wave=.007, pitch=.1, swing=.12, seed=4, cards=10, R=44), 1),
+    'bob': (lambda c: fall(c, .11, .01, .008, .3, 1.0, .018, .012, .014, sweep=.2, back=0, wave=.004, pitch=.07, swing=.08, n=22, body=.006, C=40, R=28, deep=.02, jaw=.004, lobe=.002), .5),
     'chignon': (lambda c: updo(c, vol=.8), 0),
 }
 _sheet = None
