@@ -19,13 +19,17 @@ Chapters `back-in`, `oracle`, `ambush`, `walls` and `unplugged` (film 4028–548
 
 ## Sets
 
-`btr-alley`, `btr-drive`, `btr-tenement`, `btr-oracle` (variant `dim`), `btr-stairs` (`dark`), `btr-eighth`, `btr-walls`, `btr-streets` (`chase`), `btr-tvshop`. The shared `neb-core` and `lafayette` (`day`, `bricked`) are also used. Every set view returns `cache: true`. Models, materials and textures unused for a chapter or two are released (`trim` in `view/core.js`). Baked occlusion travels in vertex alpha and is folded in at a strength that suits the renderer and tier.
+`btr-alley`, `btr-drive`, `btr-tenement`, `btr-oracle` (variant `dim`), `btr-stairs` (`dark`), `btr-eighth`, `btr-walls`, `btr-streets` (`chase`), `btr-tvshop`. The shared `neb-core` and `lafayette` (`day`, `bricked`) are also used. Every set view returns `cache: true`. Models, materials and textures unused for a chapter or two are released (`trim` in `view/core.js`), also after the act has ended, through `assets.onTrim`. Baked occlusion travels in vertex alpha and is folded in at a strength that suits the renderer and tier.
 
 ## Shared models
 
 - `btr-cat`: animated black cat. `prop.state` or `data.state`: 0 idle, 1 walk, 2 shiver. Each walk starts on the same step.
 - `btr-sedan`: the crew's black 1960s sedan.
 - `btr-kit`: any prop in `view/models.js` `KINDS`, chosen by `data.kind` (for example `rotary`, `deskphone`, `guncase`, `arcrifle`, `cruiser`).
+
+## Dialogue
+
+Lines started over play are heard out: `say`, `talk` and the end of every beat wait for the current line (`heard` in `director.js`). Await `heard(g)` before a cut that follows a quick player action.
 
 ## Extensions read by the views
 
@@ -45,7 +49,7 @@ sh tests/the-matrix/betrayal/build/build.sh [set ...]      # rebuild models and 
 node tests/the-matrix/betrayal/trace.mjs <chapter>         # autoplay with timing, unsaid lines, teleports
 node tests/the-matrix/betrayal/shots.mjs list.json out/    # batch captures
 node tests/the-matrix/betrayal/clutter.mjs neb-core        # regenerate clutter.js
-node --test tests/the-matrix/betrayal/play.test.mjs        # touch play and overlay placement
+node --test tests/the-matrix/betrayal/play.test.mjs        # touch play, overlay placement, lines heard out
 node tests/the-matrix/betrayal/touch.mjs [--size 844x390]  # the same mechanics in a real browser
 node tests/the-matrix/betrayal/live.mjs <chapter> [--mouse] # whole chapter by keyboard and mouse
 node tests/the-matrix/betrayal/cache.mjs [--webkit]        # set caches load, expire and reload

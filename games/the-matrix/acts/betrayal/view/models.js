@@ -108,26 +108,14 @@ export const KINDS = {
   stash: K => { const tarp = proto(K, 'k_tarp'), g = grp(proto(K, 'k_stash'), tarp); g.userData.update = (dt, d, p) => { const s = Math.min(1, p.state); tarp.position.set(0, 0, -s * 0.6); tarp.scale.y = 1 - s * 0.7; }; return g; },
 };
 
-/** Thin the haze cards and light cones of a shared set, which the full renderer already lights volumetrically. */
-function thinHaze(root) {
-  const back = [];
-  for (const o of root?.children || []) {
-    const u = o.material?.uniforms?.opacity;
-    if (u && o.material.isShaderMaterial) { const v = u.value; u.value = v * 0.35; back.push(() => { u.value = v; }); }
-    else if (o.userData.tick && o.children[0]?.isSprite) for (const s of o.children) { const v = s.material.opacity; s.material.opacity = v * 0.25; back.push(() => { s.material.opacity = v; }); }
-  }
-  return () => back.forEach(f => f());
-}
-
 /** Rides along in shared sets as a temporary prop, drawing torches and head-worn props. */
 function guest(V) {
   const g = new THREE.Group(), S = { V, R: V.R, root: g, def: {}, q: V.q, ups: [], t: 0, fb: isFallback(V.R), guest: true }, worn = new Map();
   import('./set.js').then(m => m.torches(S));
   if (V.g?.setId === 'neb-core') shotRig(S, { key: '#ffe8d8', rim: '#80c8c0', k: 3, r: 5, at: 4 });
-  let undo = null;
-  if (V.g?.setId === 'lafayette') { shotRig(S, { key: '#fff0d8', rim: '#d8f0e0', k: 3, r: 4 }); if (!S.fb) undo = thinHaze(V.root); }
+  if (V.g?.setId === 'lafayette') { shotRig(S, { key: '#fff0d8', rim: '#d8f0e0', k: 3, r: 4 }); }
   const release = retain(V);
-  g.addEventListener('removed', () => { undo?.(); undo = null; release(); dispose(g); for (const c of [...g.children]) if (c.isMxLight) c.remove(); });
+  g.addEventListener('removed', () => { release(); dispose(g); for (const c of [...g.children]) if (c.isMxLight) c.remove(); });
   g.userData.update = dt => {
     const G = V.g; if (!G) return; S.t += dt; for (const f of S.ups) f(dt, G);
     for (const a of G.actors.values()) {
