@@ -1,10 +1,19 @@
-// SHARED SET. Other acts rely on these anchor, prop and variant names and on this rough layout.
-// Keep every anchor listed here within about a metre of its place, or update core consumers via the lead.
+// SHARED SET. Other acts rely on these anchor, prop and variant names and on this layout.
+// Every placeholder anchor, prop and variant keeps its name and position. See ../README.md.
 import { room, block, pillar, N, S, E, W } from '../../../core/kit.js';
 
+// Two-storey timber hall. The long axis runs along X; the shrine alcove is in the +X wall.
+// A camera at -X looking toward +X sees the classic wide: Morpheus left, Neo right, sun from the -Z clerestory.
+// Tatami field spans x -7..6.5, z -4.5..4.5, in nine rows running along X. Gallery posts at z = ±5. Ceiling 7 m.
+const posts = [[-5, -5], [5, -5], [-5, 5], [5, 5], [0, -5], [0, 5], [7, -1.8], [7, 1.8], [7, -5], [7, 5], [-8.5, -5], [-8.5, 5]];
 export default {
-  id: 'dojo', look: 'dojo', ambience: 'dojo', floor: 0, floorMat: 'wood', bounds: [-9, -2, -9, 9, 8, 9],
-  colliders: [...room(-8, -8, 8, 8, 5, { mat: 'wood' }), ...[[-5, -5], [5, -5], [-5, 5], [5, 5]].map(([x, z], i) => pillar(x, z, 0.2, 5, { mat: 'wood', id: 'post' + i }))],
-  anchors: { start: [0, 0, -3, S], center: [0, 0, 0, S], neo: [0, 0, -2.5, S], morpheus: [0, 0, 2.5, N], a: [4, 0, 4, N], b: [-4, 0, 4, N], c: [4, 0, -4, S], d: [-4, 0, -4, S] },
-  props: {}, env: { interior: true },
+  id: 'dojo', look: 'dojo', ambience: 'dojo', floor: 0, floorMat: 'wood', bounds: [-12, -2, -9, 11, 9, 9],
+  colliders: [...room(-11, -7, 9.5, 7, 7, { mat: 'wood' }), ...posts.map(([x, z], i) => pillar(x, z, 0.2, 7, { mat: 'wood', id: 'post' + i })),
+    block(9.1, 0, 0.8, 2.2, 1.4, { mat: 'wood', cam: false }), block(9.1, -4.2, 0.8, 1.8, 2, { mat: 'wood', cam: false })],
+  anchors: { start: [0, 0, -3, S], center: [0, 0, 0, S], neo: [0, 0, -2.5, S], morpheus: [0, 0, 2.5, N], a: [4, 0, 4, N], b: [-4, 0, 4, N], c: [4, 0, -4, S], d: [-4, 0, -4, S],
+    shrine: [6.2, 0, 0, E], entry: [-9.5, 0, 0, E], wall_n: [-2.5, 0, -6.3, S], wall_s: [2.5, 0, 6.3, N] },
+  props: {}, env: { interior: true, sun: { dir: [-0.35, 0.62, -0.7], color: '#fff0dc', intensity: 3.4, soft: 2 }, vol: { density: 0.006, sun: 0.5, ambient: 0.1 }, fog: { density: 0.002, color: '#4a4438' },
+    ambient: { sky: '#d8d8c8', ground: '#5a5040', intensity: 0.45 }, exposure: -0.1, bloom: 0.05, grade: { warm: -0.3, contrast: 1.16, sat: 0.82, balance: [0.97, 1.01, 0.98] }, reverb: 'hall' },
+  emitters: [{ fx: 'dust_motes', pos: [0, 2.5, -1], size: [12, 5, 7], count: 150 }],
+  assets: ['assets/training/dojo.glb'], view: () => import('../view/dojo.js'),
 };

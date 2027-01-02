@@ -83,8 +83,9 @@ export function bot(c, inp) {
   // choose arms
   if (g.can('guns') && f.slots.length) {
     const slot = f.slots.find(s => s.ammo + s.reserve > 0 || s.weapon === p.weapon && f.ammo + f.reserve > 0);
-    const agentClose = A.bulletDodge && d < 5 && !(e.f.tired > 0) && g.can('melee');
-    if (armed && g.can('melee') && (wantsMelee || agentClose || (A.bulletDodge && (S.shotT || 0) > 5 && !(e.f.tired > 0)))) { if (tap('swap')) { S.meleeUntil = S.t + 8; if (f.slots.length > 1) c.equip(p, 'fists'); } return; }
+    const gunDuel = e.f?.def?.style === 'gun';
+    const agentClose = !gunDuel && A.bulletDodge && d < 5 && !(e.f.tired > 0) && g.can('melee');
+    if (armed && g.can('melee') && (wantsMelee || agentClose || (!gunDuel && A.bulletDodge && (S.shotT || 0) > 5 && !(e.f.tired > 0)))) { if (tap('swap')) { S.meleeUntil = S.t + 8; if (f.slots.length > 1) c.equip(p, 'fists'); } return; }
     if (!armed && slot && !wantsMelee && (S.meleeUntil || 0) < S.t && (!A.bulletDodge || d > 8)) { if (tap('swap')) S.shotT = 0; return; }
   }
 
@@ -99,7 +100,7 @@ export function bot(c, inp) {
     // strafe gently
     const sg = Math.floor(S.t / 1.7) % 3 - 1;
     if (d < 4 && !A.bulletDodge) move(-to[0] - to[2] * sg * 0.5, -to[2] + to[0] * sg * 0.5, 0.8); else if (sg && f.state === 'idle') { const q = [p.pos[0] - to[2] * sg, p.pos[1], p.pos[2] + to[0] * sg]; if (g.world.walkable(p.pos, q)) move(-to[2] * sg, to[0] * sg, 0.6); }
-    if (A.bulletDodge) { S.shotT = (S.shotT || 0) + dt; if (d > 6) move(to[0], to[2]); }
+    if (A.bulletDodge) { S.shotT = (S.shotT || 0) + dt; if (d > (e.f.def.style === 'gun' ? 10 : 6)) move(to[0], to[2]); }
     inp.down.attack = true; if (S.cd <= 0) { S.cd = 0.25; S.n++; }
     return;
   }
