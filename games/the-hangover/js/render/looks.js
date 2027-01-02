@@ -108,9 +108,9 @@ export const LOOK = {
     shadows: [0.01, 0.0, -0.004], highlights: [0.03, 0.015, -0.02], bloom: 0.13, glow: 0.8, haze: 0.012, lamps: { color: '#ffa850', power: 1.3 }, rim: { color: '#ffb060', power: 0.8 }, key: 0.1 }, ROOM_NIGHT),
 
   clinical: L({ hdri: 'room_cool', sun: { power: 0, shadow: false }, ambient: 0.85, ambientTint: [0.86, 1.02, 1.12], tint: [0.92, 1.02, 1.08], sat: 0.8, contrast: 1.04,
-    shadows: [-0.012, 0.006, 0.016], highlights: [-0.01, 0.012, 0.016], lamps: { color: '#d8f0ff', power: 1.2 }, rim: { color: '#c8ecff', power: 0.4 }, rig: { fill: 0.3, soft: 1.4 }, key: 0.2, haze: 0.008 }, ROOM),
+    shadows: [-0.012, 0.006, 0.016], highlights: [-0.01, 0.012, 0.016], lamps: { color: '#d8f0ff', power: 1.2 }, rim: { color: '#c8ecff', power: 0.4 }, rig: { key: 0.8, fill: 0.3, soft: 1.4 }, key: 0.2, haze: 0.008 }, ROOM),
   office: L({ hdri: 'room_cool', sun: { az: 200, el: 40, color: '#f4f8ff', power: 2.0 }, ambient: 0.75, ambientTint: [0.9, 1.03, 1.05], tint: [0.95, 1.03, 1.03], sat: 0.75,
-    shadows: [-0.01, 0.008, 0.01], highlights: [-0.008, 0.015, 0.01], lamps: { color: '#e4f4f0', power: 1.1 }, rim: { color: '#d0f0f0', power: 0.4 }, rig: { fill: 0.26 }, key: 0.18, haze: 0.01 }, ROOM),
+    shadows: [-0.01, 0.008, 0.01], highlights: [-0.008, 0.015, 0.01], lamps: { color: '#e4f4f0', power: 1.1 }, rim: { color: '#d0f0f0', power: 0.4 }, rig: { key: 0.9, fill: 0.28 }, key: 0.18, haze: 0.01 }, ROOM),
   chapel_day: L({ hdri: 'room_home', sun: { az: 160, el: 40, color: '#fff0e0', power: 2.6 }, ambient: 0.7, ambientTint: [1.08, 0.98, 0.98], sat: 0.88, contrast: 1.0, lift: [0.015, 0.01, 0.008],
     tint: [1.04, 1.0, 0.97], lamps: { color: '#ffd8c0', power: 1 }, key: 0.15 }, ROOM),
   home_day: L({ hdri: 'room_home', sun: { az: 260, el: 25, color: '#ffe8cc', power: 3.8 }, ambient: 0.4, ambientTint: [1.06, 1.0, 0.9], skyK: 1.5, tint: [1.04, 1.0, 0.94], sat: 0.95,

@@ -68,7 +68,7 @@ vec3 hgEnvE = vec3(0.0); float hgAO = 1.0; float hgSunVis = 1.0; float hgSelf = 
 vec3 hgWorld(vec3 vp){ return cameraPosition + vp * mat3(viewMatrix); }
 #define HG_SHOT
 uniform vec4 hgShot[11];
-float hgShotW = 0.0; float hgShotM2 = 0.0; float hgShotFall = 1.0; vec3 hgShotKey = vec3(0.0, 0.0, 1.0);
+float hgShotW = 0.0; float hgShotM2 = 0.0; float hgShotOwn = 0.0; float hgShotFall = 1.0; vec3 hgShotKey = vec3(0.0, 0.0, 1.0);
 // How fully a point belongs to the body under a head.
 float hgBody(vec3 p, vec3 h, float r, float reach){
   vec3 q = p - h; float below = max(-q.y - 0.2, 0.0);
@@ -86,7 +86,8 @@ if (hgShot[0].w > 0.0) {
   // others standing with them share the same light
   vec3 gq = sp - hgShot[10].xyz; float grp = hgShot[10].w > 0.0 && hgObj.z > 0.0 ? (1.0 - smoothstep(hgShot[10].w * 0.7, hgShot[10].w, length(gq.xz))) * step(abs(gq.y + 0.6), 1.6) : 0.0;
   hgShotM2 = b / max(a + b, 1e-3);
-  hgShotW = max(max(a, b), grp) * hgShot[0].w * who;
+  hgShotOwn = max(a, b);
+  hgShotW = max(hgShotOwn, grp) * hgShot[0].w * who;
   vec3 h = mix(hgShot[0].xyz, hgShot[1].xyz, step(0.5, hgShotM2));
   hgShotFall = mix(1.0, 0.45, smoothstep(0.15, hgShot[7].w, h.y - sp.y));
   hgShotKey = normalize(mat3(viewMatrix) * mix(hgShot[2].xyz, hgShot[8].xyz, hgShotM2));
@@ -115,7 +116,7 @@ if (hgShotW > 0.0) {
   vec3 kc = hgShot[3].rgb * share * hgShotFall;
   if (kc.r + kc.g + kc.b > 0.0) {
     vec3 wn = normalize(nonPerturbedNormal * V3);
-    float vis = dot(wn, normalize(hgShotKey * V3)) > -0.5 ? hgShotVis(wp, wn) : 1.0;
+    float vis = hgShotOwn > 0.0 && dot(wn, normalize(hgShotKey * V3)) > -0.5 ? mix(1.0, hgShotVis(wp, wn), hgShotOwn) : 1.0;
     // light that has passed the terminator through skin keeps a little warmth
     vec3 sh = mix(vec3(vis), vec3(vis, vis * vis, vis * vis) * 0.5 + vis * 0.5, 0.5);
     float soft = hgShot[3].w;

@@ -20,7 +20,7 @@ export class ShotRig {
     this.R = R; this.lights = lights; this.probe = probe;
     this.view = undefined; this.viewGrade = null;
     this.light = new THREE.DirectionalLight(); this.light.castShadow = true; this.light.name = 'shot-key';
-    this.casters = { visible: true, layers: new THREE.Layers(), children: [], isMesh: false };
+    this.casters = new THREE.Object3D(); // borrows the subjects for the shadow pass without reparenting them
     this.info = { on: false }; this.grade = GRADE; this.pending = null;
     this.clear();
   }
@@ -31,7 +31,7 @@ export class ShotRig {
       if (this.pending && camera === R.camera) {
         const job = this.pending; this.pending = null;
         const au = sm.autoUpdate, nu = sm.needsUpdate; sm.autoUpdate = true;
-        try { job(() => draw.call(sm, [this.light], this.casters, camera)); } finally { sm.autoUpdate = au; sm.needsUpdate = nu; }
+        try { job(() => draw.call(sm, [this.light], this.casters, camera)); } catch (e) { G.hgShot.value[9].x = 0; if (!this.warned) { this.warned = true; console.warn('render: shot shadow', e); } } finally { sm.autoUpdate = au; sm.needsUpdate = nu; }
       }
       return draw.call(sm, list, scene, camera);
     };
@@ -164,7 +164,7 @@ export class ShotRig {
     const ref = (L.key || 0.16) * Math.PI / RT.shotAlbedo;
     const pull = clamp(0.35 + (L.autoExposure || 0) * 0.6, 0, 0.85);
     let E = Math.exp(Math.log(Math.max(local, ref * 0.12)) * (1 - pull) + Math.log(ref) * pull) * RT.shotLevel;
-    E = Math.min(E, Math.max(local, ref * 0.5) * RT.shotLift);
+    E = Math.min(E, Math.max(local * RT.shotLift, ref * 0.6));
 
     let key = o.key, fill = o.fill, rim = o.rim, mode = 'rig';
     // leave only as much of the scene's light as the wanted fill allows
@@ -234,9 +234,10 @@ export class ShotRig {
       let b = null;
       if (o.with !== false && o.second > 0 && a) {
         b = this.actor(o.with, g);
+        const eyeOf = c => { const v = new THREE.Vector3(); this.head(c, f.figs, v); return v.toArray(); };
         if (!b) for (const c of S.cast || []) {
           if (c === a || c.creature === 'baby' || c.creature === 'chicken') continue;
-          const e = c.eye, dist = Math.hypot(e[0] - head.x, e[2] - head.z), sz = this.sizeOf(c), s0 = this.sizeOf(a);
+          const e = eyeOf(c), dist = Math.hypot(e[0] - head.x, e[2] - head.z), sz = this.sizeOf(c), s0 = this.sizeOf(a);
           const facing = Math.cos(Math.atan2(cam.position.x - e[0], cam.position.z - e[2]) - c.heading);
           if (dist < 3 && sz > s0 * 0.65 && sz < s0 * 1.6 && facing > -0.2) { b = c; break; }
         }
@@ -244,9 +245,9 @@ export class ShotRig {
       // a third and fourth face nearby join in
       let grp = null;
       if (o.with !== false && o.second > 0 && a) {
-        const near = (S.cast || []).filter(c => c !== a && c !== b && !c.creature && Math.hypot(c.eye[0] - head.x, c.eye[2] - head.z) < 3.5 && this.sizeOf(c) > this.sizeOf(a) * 0.6);
+        const near = (S.cast || []).filter(c => c !== a && c !== b && (!c.creature || c.creature === 'tiger') && this.sizeOf(c) > this.sizeOf(a) * (c.creature ? 0.3 : 0.6)).map(eyeOf).filter(e => Math.hypot(e[0] - head.x, e[2] - head.z) < 3.5);
         if (near.length) {
-          const all = [a, ...(b ? [b] : []), ...near].map(c => c.eye), m = [0, 1, 2].map(i => all.reduce((s, e) => s + e[i], 0) / all.length);
+          const all = [head.toArray(), ...(b ? [eyeOf(b)] : []), ...near], m = [0, 1, 2].map(i => all.reduce((s, e) => s + e[i], 0) / all.length);
           grp = [...m, Math.max(...all.map(e => Math.hypot(e[0] - m[0], e[2] - m[2]))) + 1.1];
         }
       }
@@ -264,14 +265,14 @@ export class ShotRig {
     let k = P.E * o.gain * 2 ** o.ev;
     if (o.flicker) { const t = (f.time || 0) * 7; k *= 1 - o.flicker * (R.settings.flash ?? 1) * 0.5 * (0.5 + 0.5 * Math.sin(t) * Math.sin(t * 2.7 + 1)); }
     // a key from behind needs more to read on the cheek
-    const comp = 1 + clamp((P.angle - 55) / 70, 0, 1) * 0.6;
+    const comp = 1 + clamp((P.angle - 55) / 70, 0, 1) * 0.4;
     const keyE = k * P.key * comp;
     // fill makes up what the kept ambient does not already give
     const kept = (P.ambE + P.lampE * 0.5) * P.keep;
     const fillE = Math.max(0, k * P.fill * RT.shotFill - (P.mode === 'rig' ? kept * 0.8 : 0));
     const rimE = k * P.rim * RT.shotRim;
 
-    const big = a?.creature === 'tiger' ? 1.7 : 1;
+    const big = a?.creature === 'tiger' ? 1.7 : C.b?.creature === 'tiger' ? 1.3 : 1;
     const T = { w, head, kd, fd, rd, dist, key: P.kc.map(v => v * keyE), fill: P.fc.map(v => v * fillE), rim: P.rc.map(v => v * rimE),
       keep: P.keep, keepSun: P.keepSun, soft: o.soft, shadow: P.key > 0 ? o.shadow : 0, reach: o.reach * big, radius: RT.shotRadiusM * big, spill: o.spill, grp: C.grp, head2: null, kd2: kd, k2: 0 };
     if (C.b && C.b.visible && !C.b.gone) {

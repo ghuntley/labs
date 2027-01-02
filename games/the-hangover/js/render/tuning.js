@@ -38,13 +38,13 @@ export const RT = {
 
   // shot lighting
   shotAlbedo: 0.2,        // reflectance assumed when turning the look's key into light on a face
-  shotLevel: 1.6,
+  shotLevel: 1.45,
   shotFill: 1.2,
   shotRim: 0.7,
   shotShadow: 0.9,
   shotKeyDistM: 2.2,
   shotRadiusM: 0.6,
-  shotLift: 2.2,          // most the key may exceed the light already there
+  shotLift: 1.5,          // most the key may exceed the light already there
   shotSunKeep: 0.4,       // share of a frontal sun left on the subject
   shotSunBounce: 0.3,     // share of the sun bounced back into a backlit face
   charLift: 0.8,          // scales the old charFill outside lit shots
