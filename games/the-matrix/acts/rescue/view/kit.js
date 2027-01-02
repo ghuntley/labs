@@ -206,13 +206,14 @@ export async function load(R, file) {
     if (host && o.parent) { o.position.sub(host.position); host.add(o); } else o.removeFromParent();
   }
   // Desktop tiers swap in the richer twin of a part.
+  const coarse = {};
   for (const n in parts) {
     const o = parts[n]; if (!o.userData.hi) continue;
-    const base = n.slice(0, -3);
+    const base = n.slice(0, -3); coarse[base] = parts[base];
     if (R.q.detail >= o.userData.hi && !R.q.handheld) { parts[base]?.removeFromParent(); parts[base] = o; o.name = base; } else o.removeFromParent();
     delete parts[n];
   }
-  return { root, parts };
+  return { root, parts, coarse };
 }
 // Whether this tier can afford desktop-only extras.
 export const rich = R => R.q.detail >= 3 && !R.q.handheld;
