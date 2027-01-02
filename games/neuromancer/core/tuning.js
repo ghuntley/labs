@@ -39,7 +39,7 @@ export const T = {
   voiceGapSec: 0.45, voiceMinSec: 1.1, voiceLeadSec: 0.5, voiceWaitSec: 4, voiceFadeSec: 0.06, voiceCueSec: 0.7, voiceDuckHoldSec: 0.9,
   voiceRunGapSec: 0.5, voiceRunLeadSec: 1.2, voiceRunStretch: 2, voiceRunMaxM: 2400, voiceGain: 1.15,
   voiceDuckMusic: 0.5, voiceDuckAmb: 0.6, voiceDuckSfx: 0.7, voiceDuckInSec: 0.12, voiceDuckOutSec: 0.7,
-  voiceRunDuckMusic: 0.32, voiceRunDuckSfx: 0.4, voiceRunHoldSec: 8, voiceRunHoldPace: 0.35, jawOpenRad: 0.11,
+  voiceRunDuckMusic: 0.32, voiceRunDuckSfx: 0.4, voiceRunHoldSec: 8, voiceRunHoldPace: 0.35, jawOpenRad: 0.11, phoneLiftSec: 0.35,
 
   // net
   surgeScore: 1.5, sendHz: 8, interpDelayMs: 120, retryMs: 1000, retryMaxMs: 15000,

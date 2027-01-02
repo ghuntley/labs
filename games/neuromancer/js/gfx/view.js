@@ -6,13 +6,13 @@ import { buildSet } from './sets.js';
 import { CourseView } from './course.js';
 import { Fx } from './fx.js';
 import { Stage, DECK_VOICES } from './stage.js';
-import { person, preload, lightPerson, dropPerson, arm } from './people.js';
+import { person, preload, lightPerson, dropPerson, arm, receiver } from './people.js';
 import { instance } from './models.js';
 import { loadBody } from './actors.js';
 import { T, FEEL, FOES } from '../../core/tuning.js';
 import { CAST } from '../../core/cast.js';
 import { free, inside, blocked } from '../../core/layouts.js';
-import { walk, castOf } from '../../core/script.js';
+import { walk, castOf, calls } from '../../core/script.js';
 import { clamp, damp, dampAngle, wrap, rng, hashStr, sat, dist2 } from '../../core/util.js';
 
 const _l = [0, 0, 0], _v = new THREE.Vector3(), _d = new THREE.Vector3();
@@ -69,7 +69,7 @@ export class View {
     walk(sc.steps, s => { if (s.t === 'do' && s.cmd === 'show') for (const c of s.args) looks.push(castOf(c).look); if (s.t === 'fight') for (const f of s.foes) looks.push(FOES[f].look); if (s.t === 'sneak') looks.push(sc.opts.watch || 'guard'); if (s.who && (s.t === 'chase' || s.t === 'flee')) looks.push(s.who); });
     const ok = await this.loadSet(sc.set, sc.variant, looks);
     if (!ok) return false;
-    this.yaw = g.camYaw; this.pitch = 0.16; this.snap = true; this.lastWho = null; this.hideMe = false; this.wasTalking = false; this.solo = null; this.deckN = 0; this.shotLine = null; this.occl = new Set(); this.reveal = false; this.intro = 1; this.mode = 'play';
+    this.yaw = g.camYaw; this.pitch = 0.16; this.snap = true; this.lastWho = null; this.hideMe = false; this.wasTalking = false; this.solo = null; this.deckN = 0; this.shotLine = null; this.occl = new Set(); this.reveal = false; this.intro = 1; this.calls = calls(sc.steps); this.call = false; this.mode = 'play';
     if (sc.set === 'stacks' && sc.id === '20.2' || sc.id === '15.3') this.stage.run('drone', 1);
     await Promise.all([this.ensure('me', g.p), ...[...g.actors.values()].map(a => this.ensure(a.id, a))]);
     // a long session would otherwise keep every texture ever seen on the GPU
@@ -249,7 +249,9 @@ export class View {
     const who = g.line && g.actor(g.line.who), talk = !!g.line && g.mode === 'say' && (isMe ? g.line.who && g.line.who === a.look.replace(/\d+$/, '') || g.line.who === a.look : who === a);
     const fighting = g.goal?.t === 'fight' && g.mode === 'play';
     let look = 0;
-    if (!a.d && !talk && !fighting) {
+    const phone = isMe && this.call;
+    if (phone) receiver(f);
+    if (!a.d && !talk && !fighting && !phone) {
       // listeners turn toward whoever is speaking; the player glances at what is in reach
       let o = null;
       if (isMe) o = g.mode === 'say' ? who || this.lastWho : g.mode === 'choose' ? this.lastWho : g.mode === 'play' && g.p.speed < 3 ? this.glance : null;
@@ -262,7 +264,7 @@ export class View {
     if (f.held && ['fletcher', 'pistol'].includes(f.prop)) f.held.visible = !isMe && (pose === 'aim' || !!a.d || f.prop === 'pistol') || isMe && (e.gunT > 0 || pose === 'aim');
     if (isMe && !f.prop && (e.gunT > 0)) arm(f, 'pistol');
     e.gunT = (e.gunT || 0) - dt; e.clawT = (e.clawT || 0) - dt; if (f.claws && e.clawT <= 0) f.claws.visible = false;
-    f.update(dt, { x, y, z, yaw, speed: a.speed, st: stt, stT, act: a.act, pose, floor, talk: talk && (g.speaking ?? g.lineT < 4), mouth: talk ? g.mouth : null, combat: (isMe && fighting) || (!!a.d && !a.watch && !a.d.ranged), wind: a.d?.wind, ranged: a.d?.ranged, hits: a.hits, heavy: a.heavy, look, limp: isMe && g.sc.opts.limp, zeroG: zg });
+    f.update(dt, { x, y, z, yaw, speed: a.speed, st: stt, stT, act: a.act, pose, floor, talk: talk && (g.speaking ?? g.lineT < 4), mouth: talk ? g.mouth : null, combat: (isMe && fighting) || (!!a.d && !a.watch && !a.d.ranged), wind: a.d?.wind, ranged: a.d?.ranged, hits: a.hits, heavy: a.heavy, look, lookP: phone ? 0.1 : 0, phone, limp: isMe && g.sc.opts.limp, zeroG: zg });
     // light and fades
     K.lightAt(x, y + 1.2, z, _l); const ex = this.stage.exposure * (K.look.bake ?? 3) / 3 * (K.v === 'dark' && K.id === 'stray' ? 3 : 1);
     _l[0] *= Math.min(1.5, ex); _l[1] *= Math.min(1.5, ex); _l[2] *= Math.min(1.5, ex);
@@ -350,7 +352,10 @@ export class View {
 
   drawGame(wdt, dt) {
     const g = this.g, p = g.p, K = this.K;
-    const live = new Set(['me']); this.glance = g.mode === 'play' ? g.focus() : null;
+    const live = new Set(['me']);
+    this.call = (g.mode === 'say' || g.mode === 'next' || g.mode === 'wait') && !!this.calls?.has(g.cur) && !p.pose;
+    if (this.call && K.call && !this.camHook && (p.x !== K.call.at[0] || p.z !== K.call.at[1])) { [p.x, p.z] = K.call.at; this.yaw = K.call.leave; this.cut = true; }
+    this.glance = g.mode === 'play' ? g.focus() : null;
     this.ensure('me', p); this.drawPerson(this.people.get('me'), p, wdt, true);
     for (const a of g.actors.values()) { live.add(a.id); this.ensure(a.id, a); this.drawPerson(this.people.get(a.id), a, wdt); }
     for (const f of g.foes) { live.add(f.id); this.ensure(f.id, f); this.drawPerson(this.people.get(f.id), f, wdt); }
@@ -409,7 +414,8 @@ export class View {
     if (!scr && !thing && (g.mode === 'choose' || (line && !who))) { // keep framing the last speaker, or the nearest listener
       const prev = this.lastWho && g.actors.get(this.lastWho.id) === this.lastWho ? this.lastWho : null;
       const onLine = this.stage.screen || (atDeck && this.deckN > 0);
-      if (heard) solo = !AMBIENT.has(spk) && !staged;
+      if (this.call && !staged) solo = true;
+      else if (heard) solo = !AMBIENT.has(spk) && !staged;
       else if (prev && spk && !onLine) who = prev;
       else if (g.mode === 'choose' || (meTalks && !onLine)) { let bd = meTalks ? (this.solo ? 3.5 : 12) : 6; for (const a of g.actors.values()) { const d = dist2(a, p); if (d < bd && !a.leaving && !['dead', 'lie'].includes(a.pose) && (CAST[a.look]?.h || 1) < 3) { bd = d; who = a; } } }
       if (meTalks && !who && !staged) solo = true;
@@ -418,7 +424,8 @@ export class View {
     if (who && !g.camOn && (dist2(who, p) > 32 || dist2(who, p) < 0.3)) { who = null; solo = !staged; }
     if (solo) {
       // an unseen listener in front of the player, fixed for the length of the exchange
-      if (!this.solo || dist2(this.solo.o, p) > 0.5) {
+      if (this.call && K.call) this.solo = { x: p.x + Math.sin(K.call.yaw) * 2.4, z: p.z + Math.cos(K.call.yaw) * 2.4, o: { x: p.x, z: p.z }, yaw: K.call.yaw, id: 'solo' };
+      else if (!this.solo || dist2(this.solo.o, p) > 0.5) {
         const to = this.stage.screen || (atDeck ? { position: { x: spot[0], z: spot[2] } } : null);
         let yaw = to ? Math.atan2(to.position.x - p.x, to.position.z - p.z) : p.yaw;
         if (!p.pose) { // turn away from a wall or desk so there is room for the camera
@@ -475,7 +482,7 @@ export class View {
         // keep the listener out of the line of sight
         const lx = px - B.x, lz = pz - B.z, ll = Math.hypot(lx, lz) || 1, along = ((A.x - B.x) * lx + (A.z - B.z) * lz) / ll, perp = Math.abs((A.x - B.x) * lz - (A.z - B.z) * lx) / ll;
         const hit = !solo && along > 0 && along < ll + 0.4 && perp < 0.35 + 0.3 * along / ll;
-        let score = ll - off * 0.3 - (hit ? 2 : 0) - (off < 0.2 ? 0.6 : 0) + (s === this.side ? 0.1 : 0);
+        let score = ll - off * 0.3 - (hit ? 2 : 0) - (off < 0.2 ? 0.6 : 0) + (this.call ? (s < 0 ? 0.25 : 0) : s === this.side ? 0.1 : 0);
         // prefer open floor to standing in the furniture
         if (!own) { const b = blocked(L, px, pz, 0) || blocked(L, (px + B.x) / 2, (pz + B.z) / 2, 0); if (b) score -= 0.5; }
         for (const o of g.actors.values()) {
@@ -485,8 +492,10 @@ export class View {
         }
         if (!best || score > best.score) best = { score, s, x: px, z: pz, ll, blocked: hit };
       }
+      if (solo && this.call && K.call) { const [cx, cz] = K.call.cam; best = { s: 1, x: cx, z: cz, ll: Math.hypot(cx - B.x, cz - B.z), blocked: false }; }
       this.side = best.s;
-      if (solo && !p.pose && !this.camHook) {
+      if (solo && this.call && K.call) { if (!this.camHook) p.yaw = K.call.yaw; }
+      else if (solo && !p.pose && !this.camHook) {
         // boxed in by furniture: turn with the camera so the face stays in view
         const toCam = Math.atan2(best.x - p.x, best.z - p.z), off = wrap(toCam - who.yaw), aim = who.yaw + off - clamp(off, -0.5, 0.5);
         p.yaw = this.snap || this.cut || this.shotOf !== 'solotrue' || !this.wasTalking ? aim : dampAngle(p.yaw, aim, 6, dt);

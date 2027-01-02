@@ -1,7 +1,7 @@
 // Dresses figures from the cast table.
 import * as THREE from './three.js';
-import { loadBody, Figure } from './actors.js';
-import { instance, loadModels } from './models.js';
+import { loadBody, Figure, grip } from './actors.js';
+import { instance, loadModels, MODELS } from './models.js';
 import { CAST } from '../../core/cast.js';
 
 export async function preload(looks) {
@@ -54,6 +54,28 @@ export function arm(f, prop) {
   else if (prop === 'bow') { m.position.set(0, -0.1, -0.16); m.rotation.z = 0.5; f.bone('chest2').add(m); f.held = m; return; }
   else m.rotation.x = 0.18;
   f.held = f.hold(m);
+}
+
+// A telephone receiver, +x toward the face and +y toward the ear, held in the right hand.
+function receiverModel() {
+  if (MODELS.receiver) return;
+  const P = [], N = [], C = [], M = [], idx = [];
+  const part = (g, x, y, z, rz = 0) => {
+    g.rotateZ(rz).translate(x, y, z); const o = P.length / 3, a = g.attributes;
+    for (let i = 0; i < a.position.count; i++) { P.push(a.position.getX(i), a.position.getY(i), a.position.getZ(i)); N.push(a.normal.getX(i), a.normal.getY(i), a.normal.getZ(i)); C.push(0.03, 0.03, 0.035); M.push(0, 0.35, 0, 0); }
+    for (const i of g.index.array) idx.push(o + i);
+    g.dispose();
+  };
+  part(new THREE.CapsuleGeometry(0.016, 0.12, 4, 10), -0.012, 0, 0);
+  for (const s of [1, -1]) part(new THREE.CylinderGeometry(0.027, 0.034, 0.04, 16), 0.004, s * 0.078, 0, 0, Math.PI / 2);
+  MODELS.receiver = { name: 'receiver', size: [0.05, 0.2, 0.06], marks: {}, parts: [{ key: 'hero', P: Float32Array.from(P), N: Float32Array.from(N), C: Float32Array.from(C), M: Float32Array.from(M), idx: Uint16Array.from(idx) }] };
+}
+export function receiver(f) {
+  if (f.receiver) return f.receiver;
+  receiverModel(); const G = grip(f.def), m = instance('receiver', { wear: 0.2 }), inv = G.q.clone().invert();
+  m.quaternion.copy(inv); m.position.copy(G.wrist).negate().applyQuaternion(inv); m.visible = false;
+  f.gear.push(m); f.bone('handR').add(m);
+  return f.receiver = m;
 }
 
 export function lightPerson(f, c) {

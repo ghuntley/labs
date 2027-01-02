@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, existsSync } from 'node:fs';
 import { inflateSync } from 'node:zlib';
 import { CHAPTERS } from '../../games/neuromancer/js/story/index.js';
-import { parse, walk, castOf } from '../../games/neuromancer/core/script.js';
+import { parse, walk, castOf, calls } from '../../games/neuromancer/core/script.js';
 import { Game } from '../../games/neuromancer/core/game.js';
 import { LAYOUTS, free } from '../../games/neuromancer/core/layouts.js';
 import { COURSES } from '../../games/neuromancer/core/course.js';
@@ -143,4 +143,10 @@ test('every challenge can be skipped', () => {
 
 test('players start on open floor', () => {
   for (const s of scenes) { const [x, z] = LAYOUTS[s.set].marks[s.at]; assert.ok(free(LAYOUTS[s.set], x, z, 0.2), `${s.id} starts blocked at ${s.at}`); }
+});
+
+test('telephone calls last from picking up until hanging up or turning away', () => {
+  const heard = scenes.flatMap(s => [...calls(s.steps)]).filter(s => s.t === 'say').map(s => s.text).join('\n');
+  for (const t of ['Five rings', 'Snake Man', 'cash flow', 'Istanbul. Tonight', 'Hello, Case']) assert.ok(heard.includes(t), t);
+  for (const t of ['Iffy', 'another night', 'Each one rings', 'Yo?']) assert.ok(!heard.includes(t), t);
 });

@@ -160,6 +160,71 @@ function floorSit(P) {
   aimLimb(P, 'thR', down, -0.45, 0.02, 0.89); aimLimb(P, 'shR', down, 0.6, -0.08, 0.8); aimLimb(P, 'ftR', [0, 0, 1], 0.6, 0.1, 0.8);
 }
 
+// Position and orientation of a bone in model space.
+function place(P, def, i, pos, q) {
+  const J = def.J, p = PAR[i];
+  if (p < 0) { pos.set(P.h[0] * def.leg, P.h[1] * def.leg, P.h[2] * def.leg + J[2]); return q.fromArray(P.q, i * 4).normalize(); }
+  place(P, def, p, pos, q);
+  pos.add(_a.set(J[i * 3] - J[p * 3], J[i * 3 + 1] - J[p * 3 + 1], J[i * 3 + 2] - J[p * 3 + 2]).applyQuaternion(q));
+  return q.multiply(_q.fromArray(P.q, i * 4).normalize());
+}
+const _m = new THREE.Matrix4(), _x = new THREE.Vector3(), _y = new THREE.Vector3(), _z = new THREE.Vector3();
+const basis = (x, y, out) => { _x.copy(x).normalize(); _z.crossVectors(_x, y).normalize(); _y.crossVectors(_z, _x); return out.setFromRotationMatrix(_m.makeBasis(_x, _y, _z)); };
+// Rotation taking the bind frame (bx, by) onto the posed frame (x, y).
+const _b0 = new THREE.Quaternion();
+const turnTo = (bx, by, x, y, out) => basis(x, y, out).multiply(basis(bx, by, _b0).invert());
+
+// Where a telephone receiver sits against the right ear, in the head's bind space.
+function receiverAt(def) {
+  const [, ey, ez] = def.eye, w = clamp(def.hd?.[0] || 0.09, 0.075, 0.095);
+  const ear = new THREE.Vector3(-w - 0.012, ey - 0.012, ez - 0.085), mouth = new THREE.Vector3(-w + 0.012, ey - 0.115, ez + 0.035);
+  const up = ear.clone().sub(mouth).normalize(), face = new THREE.Vector3(1, 0, -0.25);
+  const side = new THREE.Vector3().crossVectors(face, up).normalize(); face.crossVectors(up, side);
+  // local frame: +x toward the face, +y toward the ear
+  const q = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(face, up, side));
+  return { at: ear.add(mouth).multiplyScalar(0.5), q };
+}
+const IK = { s: new THREE.Vector3(), h: new THREE.Vector3(), t: new THREE.Vector3(), e: new THREE.Vector3(), d: new THREE.Vector3(), n: new THREE.Vector3(), u: new THREE.Vector3(), f: new THREE.Vector3(),
+  qc: new THREE.Quaternion(), qh: new THREE.Quaternion(), qt: new THREE.Quaternion(), qu: new THREE.Quaternion(), qf: new THREE.Quaternion() };
+// The grip on the receiver, in the receiver's frame: wrist position and hand orientation.
+export function grip(def) {
+  if (def.grip) return def.grip;
+  const R = receiverAt(def);
+  // bind hand: fingers along -x, palm toward -y, thumb toward +z. Here the palm faces the head and the fingers run up and back.
+  const fingers = new THREE.Vector3(0, 0.9, -0.45).normalize(), palm = new THREE.Vector3(1, 0, 0);
+  const q = turnTo(new THREE.Vector3(-1, 0, 0), new THREE.Vector3(0, -1, 0), fingers, palm, new THREE.Quaternion());
+  const wrist = fingers.clone().multiplyScalar(-0.08).addScaledVector(palm, -0.042); wrist.y -= 0.02;
+  return def.grip = { R, q, wrist };
+}
+function toEar(P, def, w) {
+  const J = def.J, G = grip(def), { s, h, t, e, d, n, u, f, qc, qh, qt, qu, qf } = IK;
+  copyPose(TMP, P);
+  place(P, def, B.head, h, qh);
+  qt.copy(qh).multiply(G.R.q);
+  t.copy(G.wrist).applyQuaternion(qt).add(u.copy(G.R.at).sub(f.set(J[B.head * 3], J[B.head * 3 + 1], J[B.head * 3 + 2])).applyQuaternion(qh)).add(h);
+  qt.multiply(G.q);
+  place(P, def, B.clavR, s, qc);
+  const off = (i, o) => o.set(J[i * 3] - J[PAR[i] * 3], J[i * 3 + 1] - J[PAR[i] * 3 + 1], J[i * 3 + 2] - J[PAR[i] * 3 + 2]);
+  s.add(off(B.uaR, u).applyQuaternion(qc));
+  const L1 = off(B.faR, u).length(), L2 = off(B.handR, f).length();
+  d.subVectors(t, s); const len = clamp(d.length(), 0.1, (L1 + L2) * 0.995); d.normalize();
+  n.set(-0.15, -1, 0.5).applyQuaternion(qc); n.addScaledVector(d, -n.dot(d)).normalize();
+  const a = (L1 * L1 - L2 * L2 + len * len) / (2 * len);
+  e.copy(s).addScaledVector(d, a).addScaledVector(n, Math.sqrt(Math.max(0, L1 * L1 - a * a)));
+  t.copy(s).addScaledVector(d, len);
+  // in the bind pose the elbow bends toward +z
+  const hinge = new THREE.Vector3().crossVectors(d, n).negate(), bindHinge = new THREE.Vector3(0, 1, 0);
+  const bu = off(B.faR, new THREE.Vector3()), bf = off(B.handR, new THREE.Vector3());
+  turnTo(bu, bindHinge, u.subVectors(e, s), hinge, qu);
+  turnTo(bf, bindHinge, f.subVectors(t, e), hinge, qf);
+  const set = (b, parent, world) => _q.copy(parent).invert().multiply(world).toArray(P.q, B[b] * 4);
+  set('uaR', qc, qu); set('faR', qu, qf); set('handR', qf, qt);
+  for (const [b, c] of [['fingR', 1.05], ['fing2R', 1.1]]) _q.setFromAxisAngle(_a.set(0, 0, 1), c).toArray(P.q, B[b] * 4);
+  for (const b of ['uaR', 'faR', 'handR', 'fingR', 'fing2R']) {
+    const o = B[b] * 4; _q.fromArray(TMP.q, o).slerp(_w.fromArray(P.q, o), w).toArray(P.q, o);
+  }
+}
+
 // Static poses layered over clips.
 const POSES = {
   lie: { clip: 'knock', t: 9 }, dead: { clip: 'die', t: 9 }, sit: { clip: 'sit' }, crouch: { clip: 'crouch' }, float: { clip: 'float' },
@@ -212,7 +277,7 @@ export class Figure {
     else k = sat((v - walk.v * 1.2) / (jog.v * 0.85 - walk.v * 1.2));
     this.phase += dt * Math.min(v, 11) / lerp(a.v * a.d, b.v * b.d, k);
     sample(C[this.look.idle || (F ? 'idleF' : 'idle')], this.t, P);
-    this.talkW = damp(this.talkW, s.talk ? 0.8 : 0, 5, dt);
+    this.talkW = damp(this.talkW, s.talk && !s.phone ? 0.8 : 0, 5, dt);
     if (this.talkW > 0.01) blend(P, sample(C.talk, this.t, TMP), this.talkW, UPPER);
     this.guardW = this.init ? damp(this.guardW, s.combat ? 1 : 0, 8, dt) : +!!s.combat;
     if (this.guardW > 0.01) blend(P, sample(C.guard, this.t, TMP), this.guardW);
@@ -293,6 +358,9 @@ export class Figure {
       ry(P, 'neck', this.lookA * 0.4); ry(P, 'head', this.lookA * 0.6); rx(P, 'head', this.lookP);
       if (s.talk) { const e = s.mouth ? 0.4 + this.energy * 1.6 : 1; rx(P, 'head', (Math.sin(this.t * 7) * 0.025 + Math.sin(this.t * 3.1) * 0.03) * e); }
     }
+    this.earW = this.init ? clamp((this.earW || 0) + (s.phone ? dt : -dt) / TUNE.phoneLiftSec, 0, 1) : +!!s.phone;
+    if (this.earW > 0) toEar(P, this.def, smooth(this.earW));
+    if (this.receiver) this.receiver.visible = this.earW > 0.35;
     this.face(dt, s);
     if (key !== this.state) { if (this.init) { copyPose(this.from, this.cur); this.fade = 0; this.fadeT = fadeT; } this.state = key; }
     if (!this.init) { copyPose(this.cur, P); this.fade = 1; this.init = true; }

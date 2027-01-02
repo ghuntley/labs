@@ -88,3 +88,17 @@ export function walk(steps, f) {
     if (s.t === 'run') walk(s.lines, f);
   }
 }
+
+// Steps spoken over a telephone: from answering or dialling one until it is hung up,
+// someone in the room stirs, or the next objective begins.
+export function calls(steps) {
+  const on = new Set(); let live = false;
+  for (const s of steps) {
+    if (/^phones?$/.test(s.at || '')) { live = true; continue; }
+    if (!live) continue;
+    if (s.t === 'say' || s.t === 'note') on.add(s);
+    else if (s.t === 'task' && s.kind === 'dial') on.add(s);
+    else if (s.t !== 'do' || (s.cmd === 'sfx' ? s.args[0] === 'hangup' : s.cmd !== 'wait')) live = false;
+  }
+  return on;
+}

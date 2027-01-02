@@ -395,6 +395,8 @@ export const SETS2 = {
     k.spots.phones = [];
     for (const z of [-5, -9.5]) { k.m('payphones', -1.78, 0, z, E); for (let i = 0; i < 5; i++) k.spots.phones.push([-1.5, 1.9, z + 1.6 - i * 0.8]); }
     k.spots.phones.sort((a, b) => a[2] - b[2]);
+    // where a call is staged, and which way the camera faces afterwards
+    k.call = { at: [-0.8, -8.4], yaw: -2.85, cam: [-0.55, -9.9], leave: 0 };
     k.m('vending', 0, 0, -13.9, S); k.lamp(0, 1.5, -13, '#ff8060', 2, 5);
     for (const z of [-4, -8, -12]) k.panelLight(0, 4, z, 0.6, 0.6, '#fff0d8', 3, 7);
     k.vista = { pos: [1.5, 1.8, 9.5], at: [-0.5, 1.5, -6] };
