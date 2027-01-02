@@ -4,12 +4,12 @@ export const K = {
   bufferMs: 180, mercySec: 1.2, reactSec: 1.6, keyLight: 0.2, hurtMul: 0.75,
 
   // the tumbleweed
-  weedSpeedMps: 9, weedGustMps: 15, weedAccelPerSec: 1.6, weedSteerMps: 7, weedSteerPerSec: 6, weedRadiusM: 0.45,
+  weedSpeedMps: 7.5, weedGustMul: 1.3, weedGustSec: 1.6, weedAccelPerSec: 1.8, weedSteerMps: 7, weedSteerPerSec: 6, weedRadiusM: 0.45,
   weedHopM: 1.5, weedHopSec: 0.38, weedFallMul: 1.3, weedCutMul: 0.55, weedCoyoteMs: 120, weedBounce: 0.35,
-  weedPickMul: 1.8, weedBumpKeep: 0.45, weedCamDistM: 4.2, weedCamHeightM: 1.5, weedCamPerSec: 5, weedStreetMps: 11,
+  weedPickMul: 1.8, weedBumpKeep: 0.45, weedCamDistM: 3.8, weedCamHeightM: 1.9, weedCamDropM: 1.6, weedCamPerSec: 5, weedStreetMps: 10, weedSandMul: 0.75, weedWaitMul: 0.75,
 
   // the dunking
-  dunkHoldSec: 1.6, dunkRisePerSec: 0.9, dunkSinkPerSec: 0.35, dunkPerPress: 0.09,
+  dunkHoldSec: 1.6, dunkRisePerSec: 0.9, dunkSinkPerSec: 0.35, dunkPerPress: 0.09, dunkDriftPerSec: 0.1, rushMps: 2.3, braceWindowM: 1.1, chequeSec: 7,
 
   // keeping cool under a tirade
   coolDrainPerSec: 0.07, coolGainPerSec: 0.3, coolJab: 0.22, coolJabHeld: 0.07,

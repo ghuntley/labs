@@ -165,7 +165,8 @@ export function sceneryLight(L, sunDir, name) {
     return { sun: sunDir.clone(), sunC: C(L.sunCol).multiplyScalar(0.05 * L.sunI + 0.01), amb: new THREE.Color(0.022 + warm * 0.02, 0.026 + warm * 0.008, 0.04), haze: C(L.fogCol).multiplyScalar(0.75), zen: new THREE.Color(0.006, 0.009, 0.02), night: 1, fogD: 900 };
   }
   const haze = C(L.fogCol || info.hor), zen = C(info.zen).multiplyScalar(L.skyI);
-  return { sun: sunDir.clone(), sunC: C(L.sunCol).multiplyScalar(L.sunI * 0.5), amb: C(info.avg).lerp(new THREE.Color(0.55, 0.55, 0.55), 0.4).multiplyScalar(0.5 * L.env * (dusk ? 0.8 : 1)), haze, zen, night: dusk ? 0.55 : 0, fogD: Math.min(1400, Math.max(260, 2.6 / Math.max(L.fog, 0.0015))) };
+  const k = L.far ?? 1;
+  return { sun: sunDir.clone(), sunC: C(L.sunCol).multiplyScalar(L.sunI * 0.5 * k), amb: C(info.avg).lerp(new THREE.Color(0.55, 0.55, 0.55), 0.4).multiplyScalar(0.5 * L.env * (dusk ? 0.8 : 1) * k), haze, zen, night: L.farNight ?? (dusk ? 0.55 : 0), fogD: Math.min(1400, Math.max(260, 2.6 / Math.max(L.fog, 0.0015))) };
 }
 
 export async function sceneryMaterial(light, o = {}) {

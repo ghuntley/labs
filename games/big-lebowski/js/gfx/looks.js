@@ -3,6 +3,7 @@
 // A scene may override any field with `opts: { look: {...}, ins: {...} }`.
 // skyTint, desat: grade of the sky. smog, smogH, smogCol: the band of haze on the horizon. fogOwn: share of fogCol kept over the sky's own.
 // city: glow of the city in a night sky; stars, moon: how much of them shows. shade, high: split toning of the grade.
+// far, farNight: how brightly the distant scenery is lit and how far its lights have come on.
 export const LOOKS = {
   day: { sky: 'sunny', sun: [46, 210], sunCol: [1.0, 0.92, 0.8], sunI: 3.7, env: 0.95, skyI: 1.05, skyTint: [1.08, 1.0, 0.94], desat: 0.12, smog: 0.55, smogH: 0.1, smogCol: [0.82, 0.8, 0.76],
     fog: 0.0024, fogH: 0.012, fogCol: [0.78, 0.76, 0.72], fogOwn: 0.7, exp: 0.95, sat: 1.06, tint: [1.04, 1.0, 0.95], con: 1.07, shade: [-0.005, 0.0, 0.012], high: [0.015, 0.005, -0.012] },

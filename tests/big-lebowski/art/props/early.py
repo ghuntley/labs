@@ -213,3 +213,86 @@ def _(m):
     m.m('matte', '#f4f0e6'); qb(m, -.045, 0, -.001, .045, .055, .001)
     m.m('matte', '#1a2a4a'); qb(m, -.03, .035, .001, .03, .04, .0015); qb(m, -.02, .02, .001, .02, .023, .0015)
 
+
+
+# ------------------------------------------------------------------ things in the tumbleweed's way
+@P('cone')
+def _(m):
+    m.m('rubber', '#1a1a1a'); soft(m, -.2, 0, -.2, .2, .04, .2, .015, 1)
+    m.m('plastic', '#f05a14'); m.lathe([(.15, .04), (.035, .72), (0, .72)], 16)
+    m.m('gloss', '#f0f0f0')
+    for a, b in ((.36, .46), (.52, .58)):
+        f = lambda y: .15 + (.035 - .15) * (y - .04) / .68 + .004
+        m.lathe([(f(a), a), (f(b), b)], 16)
+
+
+@P('sawhorse')
+def _(m):
+    """A striped road barrier lying across X."""
+    m.m('wood', '#c8b898')
+    for x in (-1.3, 1.3):
+        for s in (-1, 1): m.beam((x, 0, s * .3), (x, .62, 0), .06, .04)
+    for i in range(10):
+        m.m('paint', '#f06a14' if i % 2 else '#f0ece0'); x = -1.6 + i * .32; qb(m, x, .38, -.02, x + .32, .6, .02)
+    m.m('glow', '#ffa020')
+    for x in (-1.3, 1.3): m.ball(x, .68, 0, .06, 8)
+
+
+@P('boxes')
+def _(m):
+    """A stack of cardboard boxes."""
+    for x, y, z, w, h, a in ((0, 0, 0, .7, .45, .1), (.05, .45, 0, .5, .35, -.3), (.45, 0, .2, .4, .35, .5)):
+        with m.at(x, y, z, ry=a):
+            m.m('matte', '#a88458'); bx(m, -w / 2, 0, -w * .4, w / 2, h, w * .4)
+            m.m('gloss', '#c8b088'); qb(m, -.04, h, -w * .4, .04, h + .003, w * .4)
+
+
+@P('bin')
+def _(m):
+    m.m('metal', '#8a8e90'); m.lathe([(0, 0), (.26, 0), (.32, .85), (.33, .86)], 16)
+    for y in (.2, .45, .7): ring(m, 0, y, 0, .275 + y * .07, .012, 16, 4)
+    m.m('metal', '#7a7e80'); m.lathe([(.35, .85), (.34, .9), (.2, .96), (0, .98)], 16); m.rod((-.08, 1.0, 0), (.08, 1.0, 0), .015, 5)
+
+
+def rock(m, r, seed, c='#8a7a68', sy=.7):
+    rr = random.Random(seed); ph = [rr.uniform(0, 6) for _ in range(6)]
+    G = []
+    for j in range(9):
+        el = -PI / 2 + PI * j / 8; row = []
+        for i in range(15):
+            a = 2 * PI * (i % 14) / 14
+            k = 1 + .18 * math.sin(a * 2 + ph[0] + el) + .12 * math.sin(a * 3 + ph[1] - el * 2) + .08 * math.sin(el * 4 + ph[2] + a)
+            row.append((r * k * math.cos(el) * math.cos(a), r * sy * (k * math.sin(el) * .9 + .55), r * .85 * k * math.cos(el) * math.sin(a)))
+        G.append(row)
+    m.m('rubble', c); m.sheet(G, lambda p: p - [0, r * sy * .5, 0])
+
+
+@P('rock')
+def _(m):
+    rock(m, .9, 3); 
+    with m.at(.8, 0, .3): rock(m, .4, 5, '#7a6a5a')
+
+
+@P('shrub')
+def _(m):
+    """A dry desert shrub."""
+    r = random.Random(11)
+    m.m('bark', '#5a4a3a')
+    for i in range(9):
+        a = i * 2.4; e = (math.cos(a) * .6, r.uniform(.6, 1.0), math.sin(a) * .6)
+        m.tube([(0, 0, 0), (e[0] * .4, e[1] * .5, e[2] * .4), e], [.03, .02, .008], 4)
+    for i in range(46):
+        a = r.uniform(0, 6.3); el = r.uniform(.1, 1.4); d = V(math.cos(a) * math.cos(el), math.sin(el), math.sin(a) * math.cos(el))
+        leafcard(m, 'shrub' if i % 3 else 'tuft', d * .35 + [0, .15, 0], d + [0, .3, 0], r.uniform(.5, .75), tint=(.75, .7, .5) if i % 2 else (.6, .62, .45), ctr=(0, .3, 0))
+
+
+@P('yucca')
+def _(m):
+    r = random.Random(4)
+    m.m('bark', '#6a5a48'); m.cyl(0, 0, 0, .14, .5, 8, .1)
+    for i in range(40):
+        a = i * 2.4; el = .1 + 1.3 * i / 40; d = V(math.cos(a) * math.cos(el), math.sin(el), math.sin(a) * math.cos(el))
+        m.m('matte', r.choice(['#6a7a50', '#7a8458', '#8a8a60'])); b = V(0, .5, 0); m.rod(b, b + d * r.uniform(.55, .75), .025, 3, .002, False)
+    m.m('bark', '#7a6a50'); m.rod((0, .5, 0), (.05, 2.2, 0), .03, 5, .015)
+    m.m('matte', '#d8ccb0')
+    for i in range(16): m.ball(.04 + r.uniform(-.12, .12), 1.6 + i * .04, r.uniform(-.12, .12), .05, 5)

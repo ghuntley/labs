@@ -3,6 +3,7 @@
 import * as THREE from '../../../gfx/three.js';
 import { lit, mesh, pbr, canvasTex, dispose, propMesh, loadProps } from '../../../app/kit.js';
 import { glow, rng } from './util.js';
+import { loadPoses, grips } from './poses.js';
 
 export { THREE, lit, mesh, pbr, canvasTex, dispose, propMesh, loadProps, glow, rng };
 
@@ -78,6 +79,8 @@ export function chapter(make = () => ({})) {
     const B = bag(S), m = make(S, g, B) || {};
     return {
       ...m,
+      update(dt, S, g) { grips(S, g); m.update?.call(this, dt, S, g); },
+      async load(S, g) { await loadPoses(); await m.load?.call(this, S, g); },
       build: { tumbler: () => B.keep(tumbler(B)), ...m.build },
       after(dt, S, g) { unclutter(S, g); keyLight(S, g); m.after?.(dt, S, g); },
       dispose(S, g) { m.dispose?.(S, g); if (S._ek) { S.v.removeLight(S._ek); S._ek = null; } B.free(); },
