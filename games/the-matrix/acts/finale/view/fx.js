@@ -18,7 +18,7 @@ function trailMat() {
   return new THREE.ShaderMaterial({
     uniforms: { t: { value: 0 }, k: { value: 1 } },
     vertexShader: 'varying vec2 vU; varying float vF; void main(){ vU=uv; vec4 mv=modelViewMatrix*instanceMatrix*vec4(position,1.); vec3 n=normalize(normalMatrix*mat3(instanceMatrix)*normal); vF=abs(dot(n,normalize(-mv.xyz))); gl_Position=projectionMatrix*mv; }',
-    fragmentShader: 'uniform float t,k; varying vec2 vU; varying float vF; void main(){ float r=pow(.5+.5*sin(vU.y*90.-t*6.),6.); float e=pow(1.-vF,2.); float a=(e*.5+r*.35*(.3+e))*vU.y*vU.y*k; gl_FragColor=vec4(vec3(.75,.9,.85)*a,1.); }',
+    fragmentShader: 'uniform float t,k; varying vec2 vU; varying float vF; void main(){ float r=pow(.5+.5*sin(vU.y*90.-t*6.),6.); float e=pow(1.-vF,2.); float a=(e*.22+r*.2*(.3+e))*vU.y*vU.y*k; gl_FragColor=vec4(vec3(.75,.9,.85)*a,1.); }',
     transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: 2,
   });
 }

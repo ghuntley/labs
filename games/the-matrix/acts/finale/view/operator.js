@@ -45,7 +45,7 @@ export function trimOf(g) {
 export function operator(V) {
   if (V.finOperator) return V.finOperator;
   const R = V.R; if (!R?.render || !R.camera) return null;
-  const st = V.finOperator = { s: null, P: null, t: 0, spec: null, hidden: [], post: {}, lamps: [], lit: null, near: 0 };
+  const st = V.finOperator = { s: null, P: null, t: 0, spec: null, hidden: [], post: {}, lamps: [], lit: null, near: 0, moved: [] };
   const inner = R.render;
   const drop = () => { for (const l of st.lamps) l.l.remove(); st.lamps.length = 0; st.lit = null; };
 
@@ -82,6 +82,7 @@ export function operator(V) {
     if (!g?.fin || g.fin.gen !== g.gen || !f.figs) { if (st.lit) drop(); return f; }
     const c = g.cam, s = c.mode === 'shot' ? c.s : null, L = s?.lens, X = trimOf(g);
     if (X?.hide) for (const a of X.hide) { const r = V.figs.get(a)?.fig.root; if (r?.visible) { r.visible = false; st.hidden.push(r); } }
+    if (X?.nudge) for (const [a, d] of X.nudge) { const r = V.figs.get(a)?.fig.root; if (r) { r.position.x += d[0]; r.position.y += d[1]; r.position.z += d[2]; r.updateMatrixWorld(true); st.moved.push(r, d); } }
     const cam = R.camera, sh = V.settings?.shake ?? 1, sw = V.settings?.motion ?? 1;
     const now = g.realTime ?? g.time;
     let focus = f.focus, P = null;
@@ -142,7 +143,11 @@ export function operator(V) {
   R.render = function (f) {
     let o = f;
     if (f) try { o = operate(f); } catch (e) { if (!st.failed) { st.failed = true; console.error('operator', e); } o = f; }
-    return inner.call(this, o);
+    if (!st.moved.length) return inner.call(this, o);
+    try { return inner.call(this, o); } finally {
+      for (let i = 0; i < st.moved.length; i += 2) { const r = st.moved[i], d = st.moved[i + 1]; r.position.x -= d[0]; r.position.y -= d[1]; r.position.z -= d[2]; r.updateMatrixWorld(true); }
+      st.moved.length = 0;
+    }
   };
   return st;
 }

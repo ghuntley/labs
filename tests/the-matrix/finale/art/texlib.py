@@ -223,20 +223,88 @@ class Atlas:
         f = lambda a: a if isinstance(a, Image.Image) else img(a)
         self.items.append((cell, f(im), {k: f(v) for k, v in maps.items()})); return self
 
-    def done(self, **fills):
-        self.items.sort(key=lambda t: -t[1].size[1]); x = y = row = 0; p = self.pad
+    def done(self, shrink=True, **fills):
+        """Pack everything. With `shrink`, cells are scaled down together until they fit."""
+        keep = self.items
+        for k in range(12 if shrink else 1):
+            s = .96 ** k; f = lambda im: im if not k else im.resize((max(4, int(im.size[0] * s)), max(4, int(im.size[1] * s))), Image.LANCZOS)
+            self.items = [(c, f(im), {q: f(v) for q, v in m.items()}) for c, im, m in keep]
+            try:
+                out = self._done(**fills)
+                if k: print(f'atlas {self.name}: cells at {s:.2f}')
+                return out
+            except OverflowError as e: err = e
+        raise SystemExit(str(err))
+
+    def _done(self, **fills):
+        x = y = 0; p = self.pad
         mode = 'RGBA' if any(t[1].mode == 'RGBA' for t in self.items) else 'RGB'
         sheet = Image.new(mode, (self.w, self.h), self.fill[:len(mode)]); more = {}
         for _, _, m in self.items:
             for k in m: more.setdefault(k, Image.new('RGB', (self.w, self.h), fills.get(k, (128, 128, 255) if k == 'n' else (255, 200, 0) if k == 'o' else (0, 0, 0))))
         d = _load(self.owner); d['cells'] = {c: v for c, v in d['cells'].items() if v[5:] != [self.name]}
+        # skyline packing: each cell goes where it ends lowest
+        self.items.sort(key=lambda t: (-max(t[1].size), -t[1].size[0] * t[1].size[1]))
+        sky = np.zeros(self.w, int)
         for cell, im, m in self.items:
-            w, h = im.size
-            if x + w + 2 * p > self.w: x = 0; y += row; row = 0
-            if y + h + 2 * p > self.h: raise SystemExit(f'atlas {self.name} is full at {cell}')
+            w, h = im.size; W, H = w + 2 * p, h + 2 * p; best = None
+            if W <= self.w:
+                xs = np.unique(np.r_[0, np.nonzero(np.diff(sky))[0] + 1, self.w - W]); xs = xs[xs + W <= self.w]
+                for cx in xs:
+                    cy = int(sky[cx:cx + W].max())
+                    if best is None or cy < best[1]: best = (int(cx), cy)
+            if best is None or best[1] + H > self.h: raise OverflowError(f'atlas {self.name} is full at {cell}: ' + ' '.join(f'{c}:{i.size[0]}x{i.size[1]}' for c, i, _ in self.items))
+            x, y = best; sky[x:x + W] = y + H
             for S_, a in [(sheet, im)] + [(more[k], v) for k, v in m.items()]:
                 a = np.pad(np.asarray(a.convert(S_.mode)), ((p, p), (p, p), (0, 0)), mode='edge'); S_.paste(Image.fromarray(a), (x, y))
             d['cells'][cell] = [round((x + p) / self.w, 5), round((y + p) / self.h, 5), round((x + p + w) / self.w, 5), round((y + p + h) / self.h, 5), round(w / h, 4), self.name]
-            x += w + 2 * p; row = max(row, h + 2 * p)
         d['tex'].setdefault(self.name, {})['atlas'] = True; _store(self.owner, d)
         return (sheet, more) if more else sheet
+
+
+# Open fonts fetched on demand from the google/fonts repository: key -> (path, name, licence)
+WEBFONTS = {
+    'tag': ('ofl/sedgwickavedisplay/SedgwickAveDisplay-Regular.ttf', 'Sedgwick Ave Display', 'OFL'),
+    'tag2': ('ofl/sedgwickave/SedgwickAve-Regular.ttf', 'Sedgwick Ave', 'OFL'),
+    'marker': ('apache/permanentmarker/PermanentMarker-Regular.ttf', 'Permanent Marker', 'Apache'),
+    'scrawl': ('apache/rocksalt/RockSalt-Regular.ttf', 'Rock Salt', 'Apache'),
+    'hand': ('ofl/coveredbyyourgrace/CoveredByYourGrace.ttf', 'Covered By Your Grace', 'OFL'),
+    'wet': ('ofl/rubikwetpaint/RubikWetPaint-Regular.ttf', 'Rubik Wet Paint', 'OFL'),
+    'brush': ('ofl/knewave/Knewave-Regular.ttf', 'Knewave', 'OFL'),
+    'script': ('ofl/mrdafoe/MrDafoe-Regular.ttf', 'Mr Dafoe', 'OFL'),
+    'bubble': ('ofl/rubikbubbles/RubikBubbles-Regular.ttf', 'Rubik Bubbles', 'OFL'),
+    'outline': ('ofl/londrinaoutline/LondrinaOutline-Regular.ttf', 'Londrina Outline', 'OFL'),
+    'comic': ('ofl/bangers/Bangers-Regular.ttf', 'Bangers', 'OFL'),
+    'cjk2': ('ofl/zcoolkuaile/ZCOOLKuaiLe-Regular.ttf', 'ZCOOL KuaiLe', 'OFL'),
+}
+
+
+def webfont(owner, kind, px):
+    """A font from WEBFONTS, credited for `owner`. Falls back to a system font when it cannot be fetched."""
+    import urllib.request
+    path = WEBFONTS[kind][0]; d = os.path.join(os.environ.get('PH_CACHE', '/tmp/ph/dl'), 'fonts'); os.makedirs(d, exist_ok=True)
+    p = os.path.join(d, os.path.basename(path))
+    if not os.path.exists(p):
+        try: open(p, 'wb').write(urllib.request.urlopen(urllib.request.Request('https://raw.githubusercontent.com/google/fonts/main/' + path, headers={'User-Agent': 'labs-finale-build'}), timeout=60).read())
+        except Exception as e: print('font', kind, e); return font('bold', px)
+    x = _load(owner)
+    if kind not in x.get('fonts', []): x['fonts'] = sorted(x.get('fonts', []) + [kind]); _store(owner, x)
+    return ImageFont.truetype(p, int(px))
+
+
+# ------------------------------------------------------------ scanned sources from ambientCG (CC0)
+def acg(sid, res='1K'):
+    """Fetch an ambientCG material. Returns {c, n, r, ao, m, h, a: path}. Credit it as 'acg:<id>'."""
+    import urllib.request, zipfile, glob
+    d = os.path.join(os.environ.get('PH_CACHE', '/tmp/ph/dl'), 'acg', f'{sid}_{res}')
+    if not os.path.isdir(d) or not os.listdir(d):
+        os.makedirs(d, exist_ok=True)
+        req = urllib.request.Request(f'https://ambientcg.com/get?file={sid}_{res}-JPG.zip', headers={'User-Agent': 'labs-finale-build'})
+        z = zipfile.ZipFile(io.BytesIO(urllib.request.urlopen(req, timeout=180).read()))
+        for n in z.namelist():
+            if n.lower().endswith(('.jpg', '.png')): open(os.path.join(d, os.path.basename(n)), 'wb').write(z.read(n))
+    out = {}
+    for k, s in (('c', 'Color'), ('n', 'NormalGL'), ('r', 'Roughness'), ('ao', 'AmbientOcclusion'), ('m', 'Metalness'), ('h', 'Displacement'), ('a', 'Opacity')):
+        f = glob.glob(os.path.join(d, f'*_{s}.*'))
+        if f: out[k] = f[0]
+    return out

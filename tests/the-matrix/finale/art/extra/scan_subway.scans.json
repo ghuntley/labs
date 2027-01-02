@@ -17,6 +17,12 @@
 ],
 "name": "Metal Trash Can"
 },
+"plastic_bottle_gallon": {
+"authors": [
+"Rahul Chaudhary"
+],
+"name": "Plastic Bottle Gallon"
+},
 "trashbag": {
 "authors": [
 "Benny Weimer"

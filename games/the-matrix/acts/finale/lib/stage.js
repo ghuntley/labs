@@ -99,11 +99,12 @@ export function shot(g, pos, look, o = {}) {
 //   ev      exposure trim in stops.  post  other post channels, e.g. {vignette: 0.3}
 //   hand    handheld drift (1 is subtle); handRate speeds it up
 //   hide    actors kept out of frame.  focusOn, focusPart  focus on someone else
+//   nudge   [[actor, [dx, dy, dz]]] cheats where someone is drawn for this shot alone
 //   lamps   [{pos | at, target, color, intensity, range, ...}] lights for this shot alone. `at` is [right, up, toward camera]
 //           in metres from the subject; `to` likewise for the target. `lux` sets intensity from the exposed level wanted at the subject.
 //   dim     scale of the set's own lights, or {tag: scale, '*': scale}. g.fin.lampK does the same for the beat
 //   state   values the set view reads through S.cue (see ../view/set.js)
-const TRIM = ['ev', 'post', 'hand', 'handRate', 'hide', 'focusOn', 'focusPart', 'lamps', 'dim', 'state', 'near'];
+const TRIM = ['ev', 'post', 'hand', 'handRate', 'hide', 'nudge', 'focusOn', 'focusPart', 'lamps', 'dim', 'state', 'near'];
 export function trim(g, o) {
   let t = null;
   for (const k of TRIM) if (o[k] !== undefined && o[k] !== null) (t ||= {})[k] = o[k];

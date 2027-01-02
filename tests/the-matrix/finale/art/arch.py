@@ -936,3 +936,155 @@ class Arch(Kit):
         if collide:
             L, hw, h = {'bus': (11, 1.25, 3), 'van': (5, .95, 2.1)}.get(kind, (4.6, .9, 1.4))
             with self.at(*p, yaw): self.solid(-hw, 0, -L / 2, hw, h, L / 2, 'metal', tag='cover')
+
+
+# ------------------------------------------------------------ surfaces mapped from per-set sheets
+def _skinmat(self, cell):
+    t = self.cellmat[cell]; key = '_s' + t
+    if key not in self.mats: self.tex(key, t)
+    return key
+
+
+def _celluv(self, cell, uv):
+    u0, v0, u1, v1 = self.cell(cell); uv = np.clip(np.asarray(uv, float), 0, 1)
+    return np.c_[u0 + (u1 - u0) * uv[:, 0], v0 + (v1 - v0) * uv[:, 1]]
+
+
+def _skin(self, cell, g, m=None, mode='box', part=(0, 0, 1, 1), mat=None, tint=None, axes=None, scale=None, off=(0, 0)):
+    """Add geometry wearing one cell of an opaque per-set atlas. mode 'box' fits the cell to each side of the
+    piece's bounds, 'uv' fits the piece's own coordinates, 'flat' projects along `axes` (iu, iv). part crops the cell.
+    scale (metres across the cell) keeps texel density instead of stretching, up to the size of the cell."""
+    mat = mat or self.skinmat(cell)
+    if mode == 'uv':
+        lo, hi = g.uv.min(0), g.uv.max(0); uv = (g.uv - lo) / np.maximum(hi - lo, 1e-6)
+    elif mode == 'box':
+        g, idx = project(g, 1.0); uv = g.uv.copy()
+        if idx is not None and tint is not None and np.ndim(tint) == 2: tint = np.asarray(tint)[idx]
+        t = g.v[g.f]; fn = norm(np.cross(t[:, 1] - t[:, 0], t[:, 2] - t[:, 0])) + .3 * g.n[g.f].mean(1)
+        ax = np.abs(fn).argmax(1); side = ax * 2 + (fn[np.arange(len(fn)), ax] > 0); S_ = np.zeros(len(g.v), int); S_[g.f.ravel()] = np.repeat(side, 3)
+        for s in np.unique(S_):
+            k = S_ == s; lo, hi = uv[k].min(0), uv[k].max(0); e = np.maximum(hi - lo, 1e-6)
+            if scale:
+                r = np.minimum(e / scale, 1); o = (1 - r) * np.array(off); uv[k] = o + (uv[k] - lo) / e * r
+            else: uv[k] = (uv[k] - lo) / e
+    else:
+        lo, hi = g.v.min(0), g.v.max(0); e = np.maximum(hi - lo, 1e-6); uv = ((g.v - lo) / e)[:, list(axes or (0, 1))]
+    uv = np.c_[part[0] + (part[2] - part[0]) * uv[:, 0], part[1] + (part[3] - part[1]) * uv[:, 1]]
+    return self.add(mat, Geo(g.v, g.n, self.celluv(cell, uv), g.f), m, world_uv=False, tint=tint)
+
+
+def _sbox(self, cell, c, s, b=0.0, yaw=0, pitch=0, roll=0, skip='', **k):
+    return self.skin(cell, g_box(*s, b, skip), T(*c) @ R(yaw, pitch, roll), **k)
+
+
+def _sspan(self, cell, x0, y0, z0, x1, y1, z1, b=0.0, skip='', **k):
+    x0, x1 = sorted((x0, x1)); y0, y1 = sorted((y0, y1)); z0, z1 = sorted((z0, z1))
+    return self.sbox(cell, ((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2), (x1 - x0, y1 - y0, z1 - z0), b, skip=skip, **k)
+
+
+def _mwall(self, mat, L, y0, y1, uvf, holes=(), depth=0.0, reveal=None, cell=None, z=0.0, x0=0.0):
+    """Wall in a face frame whose texture coordinates come from uvf(u, v) -> (s, t)."""
+    us = sorted({x0, L, *[min(L, max(x0, h[i])) for h in holes for i in (0, 1)]}); vs = sorted({y0, y1, *[min(y1, max(y0, h[i])) for h in holes for i in (2, 3)]})
+    for i in range(len(us) - 1):
+        for j in range(len(vs) - 1):
+            u0, u1, v0, v1 = us[i], us[i + 1], vs[j], vs[j + 1]; cu, cv = (u0 + u1) / 2, (v0 + v1) / 2
+            if u1 - u0 < 1e-4 or v1 - v0 < 1e-4 or any(h[0] <= cu <= h[1] and h[2] <= cv <= h[3] for h in holes): continue
+            self.mpanel(mat, u0, v0, u1, v1, uvf, z, cell)
+    if depth > 0:
+        rm = reveal or mat
+        for u0, u1, v0, v1 in holes:
+            self.add(rm, g_quad(depth, v1 - v0), T(u0, (v0 + v1) / 2, z - depth / 2) @ R(PI / 2))
+            self.add(rm, g_quad(depth, v1 - v0), T(u1, (v0 + v1) / 2, z - depth / 2) @ R(-PI / 2))
+            if v1 < y1: self.add(rm, g_quad(u1 - u0, depth), T((u0 + u1) / 2, v1, z - depth / 2) @ R(0, PI / 2))
+            if v0 > y0: self.add(rm, g_quad(u1 - u0, depth), T((u0 + u1) / 2, v0, z - depth / 2) @ R(0, -PI / 2))
+
+
+def _mpanel(self, mat, u0, v0, u1, v1, uvf, z=0.0, cell=None, tint=None):
+    w, h = u1 - u0, v1 - v0
+    if w < 1e-4 or h < 1e-4: return
+    nx = max(1, round(w / cell)) if cell else 1; ny = max(1, round(h / cell)) if cell else 1
+    g = xf(g_quad(w, h, nx=nx, ny=ny), T((u0 + u1) / 2, (v0 + v1) / 2, z))
+    return self.add(mat, Geo(g.v, g.n, uvf(g.v[:, 0], g.v[:, 1]), g.f), world_uv=False, tint=tint)
+
+
+def _fitmap(self, cell, u0, v0, u1, v1):
+    """uvf laying one atlas cell over a rectangle of a face frame."""
+    return lambda u, v: self.celluv(cell, np.c_[(np.asarray(u) - u0) / (u1 - u0), (np.asarray(v) - v0) / (v1 - v0)])
+
+
+def stripmap(w, h, off=0.0, base=0.0):
+    """uvf for a sheet w x h metres that repeats along the wall and spans its height once."""
+    return lambda u, v: np.c_[(np.asarray(u) + off) / w, np.clip((np.asarray(v) - base) / h, .002, .998)]
+
+
+def softbox(s, r=.05, n=3, mid=1, puff=0.0):
+    """Rounded block with smooth normals."""
+    h = np.array(s, float) / 2; r = min(r, h.min() * .98); inner = h - r
+    ang = np.linspace(0, PI / 4, n)
+    def ticks(i):
+        e = [r * math.tan(a) for a in ang[1:]]
+        return np.array([-inner[i] - x for x in e[::-1]] + list(np.linspace(-inner[i], inner[i], mid + 2)) + [inner[i] + x for x in e])
+    T3 = [ticks(i) for i in range(3)]; parts = []
+    for ax in range(3):
+        u, w = (ax + 1) % 3, (ax + 2) % 3
+        A, B = np.meshgrid(T3[u], T3[w], indexing='ij')
+        for sg in (-1, 1):
+            P = np.zeros(A.shape + (3,)); P[..., ax] = sg * h[ax]; P[..., u] = A; P[..., w] = B
+            Q = np.clip(P, -inner, inner); N = norm(P - Q)
+            b = puff * np.clip(1 - (A / h[u]) ** 2, 0, 1) * np.clip(1 - (B / h[w]) ** 2, 0, 1)
+            G = Q + N * (r + b)[..., None]
+            g = grid(G, flip=sg > 0); parts.append(Geo(g.v, N.reshape(-1, 3), g.uv, g.f))
+    return merge(parts)
+
+
+def drape(caps, x, z, w, l, n=28, m=28, turn=0.0, gather=.8, floor=.01, steps=60, seed=0, top=None, boxes=(), bend=.15):
+    """Cloth let fall over capsules [(a, b, r)] and boxes [(x0, y0, z0, x1, y1, z1)]. Returns a (m, n, 3) grid."""
+    rr = np.random.default_rng(seed); sx, sz = w / (n - 1), l / (m - 1)
+    ca, sa = math.cos(turn), math.sin(turn)
+    I, J = np.meshgrid(np.linspace(-.5, .5, n), np.linspace(-.5, .5, m))
+    lx, lz = I * w * gather, J * l * gather
+    P = np.stack([x + lx * ca + lz * sa, np.zeros_like(lx), z - lx * sa + lz * ca], -1)
+    C = [(np.array(a, float), np.array(b, float) - np.array(a, float), r) for a, b, r in caps]
+    hi = max([max(a[1], a[1] + e[1]) + r for a, e, r in C] + [b[4] for b in boxes] + [floor])
+    P[..., 1] = (top if top is not None else hi + .05) + .03 * np.sin(I * 17 + J * 7 + seed) + .02 * np.sin(J * 13 - I * 9 + seed * 2) + rr.normal(0, .004, I.shape)
+    Q = P.copy()
+    def link(A, B, L, k):
+        d = B - A; dist = np.linalg.norm(d, axis=-1, keepdims=True) + 1e-9; c = d * ((dist - L) / dist * .5 * k); A += c; B -= c
+    def collide():
+        F = P.reshape(-1, 3); hit = np.zeros(len(F), bool)
+        for a, e, r in C:
+            t = np.clip(((F - a) @ e) / max(e @ e, 1e-9), 0, 1); c = a + t[:, None] * e; d = F - c; dist = np.linalg.norm(d, axis=1)
+            k = dist < r
+            if k.any(): F[k] = c[k] + d[k] / (dist[k, None] + 1e-9) * r; hit |= k
+        for b in boxes:
+            lo, up = np.array(b[:3]), np.array(b[3:]); k = ((F > lo) & (F < up)).all(1)
+            if k.any():
+                q = F[k]; pen = np.c_[q - lo, up - q]; pen[:, 1] = 9; ax = pen.argmin(1); idx = np.arange(len(q))
+                q[idx, ax % 3] = np.where(ax < 3, lo[ax % 3], up[ax % 3]); F[k] = q; hit |= k
+        k = F[:, 1] < floor; F[k, 1] = floor; hit |= k
+        G = Q.reshape(-1, 3); G[hit, 0] += (F[hit, 0] - G[hit, 0]) * .7; G[hit, 2] += (F[hit, 2] - G[hit, 2]) * .7
+    dg = math.hypot(sx, sz)
+    for _ in range(steps):
+        V = (P - Q) * .95; Q = P.copy(); P = P + V; P[..., 1] -= .006
+        for it in range(5):
+            link(P[:, 0:-1:2], P[:, 1::2], sx, 1); link(P[:, 1:-1:2], P[:, 2::2], sx, 1)
+            link(P[0:-1:2], P[1::2], sz, 1); link(P[1:-1:2], P[2::2], sz, 1)
+            link(P[:-1, :-1], P[1:, 1:], dg, .3); link(P[:-1, 1:], P[1:, :-1], dg, .3)
+            link(P[:, :-2], P[:, 2:], sx * 2, bend); link(P[:-2], P[2:], sz * 2, bend)
+            if it % 2 == 0: collide()
+    return P
+
+
+def cloth(k, mat, P, cell=None, uv=None, shade=.5):
+    """Add a draped grid facing up, darkened in its folds."""
+    g = grid(P, uv=uv)
+    if g.n[:, 1].mean() < 0: g = grid(P, uv=uv, flip=True)
+    y = P[..., 1]; pad = np.pad(y, 3, mode='edge'); avg = sum(pad[3 + i:3 + i + y.shape[0], 3 + j:3 + j + y.shape[1]] for i, j in ((-3, 0), (3, 0), (0, -3), (0, 3))) / 4
+    s = np.clip(1 - (avg - y) * 14 * shade * 2, .45, 1).ravel()
+    base = k.mats[mat]['c'] if mat in k.mats and k.mats[mat].get('c') is not None else np.ones(3)
+    col = np.clip(base * s[:, None], 0, 1) ** (1 / 2.2)
+    if cell: return k.skin(cell, g, mode='uv', tint=col)
+    return k.add(mat, g, world_uv=False, tint=col)
+
+
+for _f in (_skinmat, _celluv, _skin, _sbox, _sspan, _mwall, _mpanel, _fitmap): setattr(Arch, _f.__name__[1:], _f)

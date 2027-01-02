@@ -16,7 +16,7 @@
  {"id": "s15-empty", "act": "finale", "ch": "subway", "beat": 3, "ref": 6907, "at": 0.8, "bars": true, "line": "empty.1"},
  {"id": "s16-duel", "act": "finale", "ch": "subway", "beat": 4, "ref": 6917, "at": 0.8, "bars": true, "line": "duel.1"},
  {"id": "s17-threat", "act": "finale", "ch": "subway", "beat": 4, "ref": 6944, "at": 1.2, "bars": true, "line": "threat.1"},
- {"id": "s18-hurl", "act": "finale", "ch": "subway", "beat": 5, "ref": 6984, "at": 0.7, "bars": true, "until": "g.player?.act?.clip==='launched'"},
+ {"id": "s18-hurl", "act": "finale", "ch": "subway", "beat": 5, "ref": 6984, "at": 0.85, "bars": true, "until": "g.player?.act?.clip==='launched'"},
  {"id": "s19-down", "act": "finale", "ch": "subway", "beat": 6, "ref": 6996, "at": 0.6, "bars": true, "until": "g.ui.activity?.kind==='struggle'"},
  {"id": "s20-comeon", "act": "finale", "ch": "subway", "beat": 6, "ref": 7005, "at": 0.6, "bars": true, "line": "rise.3"},
  {"id": "s21-crater", "act": "finale", "ch": "subway", "beat": 7, "ref": 7050, "at": 1.0, "bars": true, "line": "crush.2"},

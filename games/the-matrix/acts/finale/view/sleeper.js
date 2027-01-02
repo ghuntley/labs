@@ -1,7 +1,6 @@
-// The old man asleep in the subway alcove: a slumped pose laid over the animator's, and a blanket
+// The old man asleep in a corner of the subway: a slumped pose laid over the animator's, and a blanket
 // draped over whatever that pose turns out to be. Driven by actor.data.slump (0..1).
 import * as THREE from '../../../vendor/three.module.min.js';
-import { canvasTex } from './kit.js';
 
 const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const _q = new THREE.Quaternion(), _p = new THREE.Quaternion(), _a = V3(), _b = V3(), _e = new THREE.Euler();
@@ -10,11 +9,11 @@ const _q = new THREE.Quaternion(), _p = new THREE.Quaternion(), _a = V3(), _b = 
 const POSE = {
   hips: [0, 0.15, -0.05],
   // pitch (negative leans back), yaw, roll for each link of the spine
-  spine: { hips: [-0.8, 0.1, -0.08], spine: [0.12, 0.04, -0.05], chest: [0.16, 0.06, -0.06], upperChest: [0.2, 0.08, -0.06], neck: [0.28, 0.15, -0.12], head: [0.2, 0.3, -0.22] },
+  spine: { hips: [-0.62, 0.08, -0.06], spine: [0.14, 0.04, -0.04], chest: [0.16, 0.06, -0.05], upperChest: [0.18, 0.08, -0.05], neck: [0.22, 0.12, -0.1], head: [0.12, 0.25, -0.2] },
   // [end target, pole]
   limbs: {
-    L: { leg: [[0.32, 0.1, 0.74], [0.6, 0.5, 0.4]], arm: [[0.24, 0.36, 0.16], [0.7, 0.5, -0.2]] },
-    R: { leg: [[-0.2, 0.1, 0.66], [-0.7, 0.6, 0.3]], arm: [[0.04, 0.33, 0.08], [-0.5, 0.15, -0.1]] },
+    L: { leg: [[0.24, 0.1, 0.74], [0.5, 0.6, 0.4]], arm: [[0.2, 0.36, 0.2], [0.6, 0.3, -0.1]] },
+    R: { leg: [[-0.12, 0.1, 0.46], [-0.15, 1.0, 0.3]], arm: [[0.03, 0.52, -0.02], [-0.5, 0.15, 0.05]] },
   },
 };
 const CHAIN = { leg: ['thigh', 'shin', 'foot'], arm: ['upperArm', 'foreArm', 'hand'] };
@@ -60,26 +59,10 @@ function solve(fig, rest) {
   return out;
 }
 
-function weave() {
-  return canvasTex(512, 512, (x, w, h) => {
-    let s = 5; const r = () => (s = (s * 16807) % 2147483647) / 2147483647;
-    x.fillStyle = '#56523f'; x.fillRect(0, 0, w, h);
-    // worn army wool with two faded bands near each end
-    x.fillStyle = 'rgba(34,30,24,.5)'; for (const o of [60, 90, h - 104, h - 74]) x.fillRect(0, o, w, 12);
-    x.fillStyle = 'rgba(110,60,44,.4)'; for (const o of [78, h - 86]) x.fillRect(0, o, w, 8);
-    for (let i = 0; i < 9000; i++) { x.fillStyle = r() < 0.5 ? 'rgba(0,0,0,.1)' : 'rgba(255,240,220,.05)'; x.fillRect(r() * w, r() * h, 3, 1.5); }
-    for (let i = 0; i < 26; i++) {
-      const cx = r() * w, cy = r() * h, rr = 20 + r() * 90, g = x.createRadialGradient(cx, cy, 0, cx, cy, rr);
-      g.addColorStop(0, i % 3 ? 'rgba(20,16,10,.4)' : 'rgba(130,120,100,.25)'); g.addColorStop(1, 'rgba(20,16,10,0)'); x.fillStyle = g; x.fillRect(cx - rr, cy - rr, rr * 2, rr * 2);
-    }
-    x.fillStyle = 'rgba(25,20,15,.5)'; x.fillRect(0, 0, w, 8); x.fillRect(0, h - 8, w, 8); x.fillRect(0, 0, 8, h); x.fillRect(w - 8, 0, 8, h);
-  });
-}
-
 // A sheet of cloth let fall over capsules [a, b, r]. Particles held apart by distance constraints
 // settle under gravity, so the cloth hangs off the knees, bridges gaps and gathers into folds.
 function drape(caps, o) {
-  const N = o.n || 36, M = o.m || 36, n = N * M, floor = 0.03, thick = 0.012;
+  const N = o.n || 36, M = o.m || 36, n = N * M, floor = 0.035, thick = 0.015;
   const P = new Float32Array(n * 3), Q = new Float32Array(n * 3), pin = new Uint8Array(n);
   const ca = Math.cos(o.turn || 0), sa = Math.sin(o.turn || 0), sx = o.w / (N - 1), sz = o.l / (M - 1);
   const C = caps.map(([a, b, r]) => { const ex = b.x - a.x, ey = b.y - a.y, ez = b.z - a.z; return [a.x, a.y, a.z, ex, ey, ez, 1 / Math.max(1e-6, ex * ex + ey * ey + ez * ez), r + thick]; });
@@ -94,8 +77,8 @@ function drape(caps, o) {
   // start gathered a little, with seeded ripples that grow into folds
   const H = new Float32Array(n);
   for (let j = 0; j < M; j++) for (let i = 0; i < N; i++) {
-    const u = i / (N - 1) - 0.5, v = j / (M - 1), id = j * N + i, g = o.gather ?? 0.86;
-    const lx = u * o.w * g, lz = v * o.l * g + (o.dip ? o.dip * Math.cos(u * 3.1) * (1 - v) : 0);
+    const u = i / (N - 1) - 0.5, v = j / (M - 1), id = j * N + i, g = o.gather ?? 0.86, gl = o.gatherL ?? g;
+    const lx = u * o.w * g, lz = v * o.l * gl + (o.dip ? o.dip * Math.cos(u * 3.1) * (1 - v) : 0);
     P[id * 3] = o.x + lx * ca + lz * sa; P[id * 3 + 2] = o.z - lx * sa + lz * ca; H[id] = top(P[id * 3], P[id * 3 + 2]);
   }
   for (let it = 0; it < 12; it++) for (let j = 0; j < M; j++) for (let i = 0; i < N; i++) {
@@ -106,8 +89,10 @@ function drape(caps, o) {
   }
   for (let j = 0; j < M; j++) for (let i = 0; i < N; i++) {
     const id = j * N + i, u = i / (N - 1), v = j / (M - 1), sd = o.seed || 0;
-    P[id * 3 + 1] = H[id] + 0.04 + 0.035 * Math.sin(u * 23 + v * 9 + sd) + 0.025 * Math.sin(v * 17 - u * 11 + sd * 2);
-    if (o.pin && j === 0 && Math.abs(u - 0.5) < o.pin) { pin[id] = 1; P[id * 3 + 1] = top(P[id * 3], P[id * 3 + 2]) + 0.01; }
+    // long diagonal ripples grow into the folds of a blanket pulled over the knees
+    const amp = o.fold ?? 1;
+    P[id * 3 + 1] = H[id] + 0.04 + amp * (0.045 * Math.sin(u * 26 + v * 10 + sd + 1.5 * Math.sin(v * 5 + sd)) * (0.4 + v) + 0.02 * Math.sin(v * 14 - u * 9 + sd * 2));
+    if (o.pin && j === 0 && Math.abs(u - 0.5) < o.pin && (!o.pins || o.pins.some(p => Math.abs(u - 0.5 - p) < 0.6 / N))) { pin[id] = 1; P[id * 3 + 1] = top(P[id * 3], P[id * 3 + 2]) + 0.01; }
   }
   Q.set(P);
   const A = [], B = [], R = [], K = [];
@@ -116,8 +101,8 @@ function drape(caps, o) {
   for (let j = 0; j < M; j++) for (let i = 0; i < N; i++) {
     const id = j * N + i;
     if (i < N - 1) link(id, id + 1, sx, 1); if (j < M - 1) link(id, id + N, sz, 1);
-    if (i < N - 1 && j < M - 1) { link(id, id + N + 1, dg, 0.4); link(id + 1, id + N, dg, 0.4); }
-    if (i < N - 2) link(id, id + 2, sx * 2, 0.12); if (j < M - 2) link(id, id + 2 * N, sz * 2, 0.12);
+    if (i < N - 1 && j < M - 1) { link(id, id + N + 1, dg, 0.25); link(id + 1, id + N, dg, 0.25); }
+    const bend = o.bend ?? 0.1; if (i < N - 2) link(id, id + 2, sx * 2, bend); if (j < M - 2) link(id, id + 2 * N, sz * 2, bend);
   }
   const collide = () => {
     for (let id = 0; id < n; id++) {
@@ -160,16 +145,33 @@ function drape(caps, o) {
       V[id * 3 + a] = j & 1 ? cr(row(gj - 1), row(gj), row(gj + 1), row(gj + 2)) : row(gj);
     }
     // a turned-over hem along the top edge
-    if (o.pin) V[id * 3 + 1] += Math.exp(-(((v - 0.04) / 0.025) ** 2)) * 0.025 - (j === 0 ? 0.03 : 0);
+    if (o.pin) V[id * 3 + 1] += Math.exp(-(((v - 0.03) / 0.02) ** 2)) * 0.015 - (j === 0 ? 0.02 : 0);
     UV[id * 2] = u; UV[id * 2 + 1] = v;
     if (i < N2 - 1 && j < M2 - 1) I.push(id, id + N2, id + 1, id + 1, id + N2, id + N2 + 1);
+  }
+  if (o.crease) {
+    // Long creases fanning out from where the cloth is held up. They only ever push outward.
+    const g0 = new THREE.BufferGeometry(); g0.setAttribute('position', new THREE.BufferAttribute(V, 3)); g0.setIndex(I); g0.computeVertexNormals();
+    const Nn = g0.attributes.normal.array, sd = o.seed || 0;
+    for (let j = 0; j < M2; j++) for (let i = 0; i < N2; i++) {
+      const id = j * N2 + i, u = i / (N2 - 1) * o.w, v = j / (M2 - 1) * o.l;
+      let h = 0;
+      for (const [cu, cv, n, k] of o.crease) {
+        const dx = u - cu * o.w, dy = v - cv * o.l, d = Math.hypot(dx, dy), a = Math.atan2(dy, dx);
+        // narrow ridges between broad valleys
+        const w = 1 - Math.abs(Math.sin(a * n * 0.5 + sd + 0.6 * Math.sin(d * 3 + a * 2)));
+        h += k * w * w * w * Math.min(1, d * 6) * Math.exp(-d * 1.1);
+      }
+      h *= o.creaseH ?? 0.035;
+      for (let a = 0; a < 3; a++) V[id * 3 + a] += Nn[id * 3 + a] * h;
+    }
   }
   for (let j = 0; j < M2; j++) for (let i = 0; i < N2; i++) {
     const id = j * N2 + i; let s = 0, c = 0;
     for (const [di, dj] of [[-4, 0], [4, 0], [0, -4], [0, 4], [-3, -3], [3, 3], [-3, 3], [3, -3]]) {
       const a = Math.min(N2 - 1, Math.max(0, i + di)), b = Math.min(M2 - 1, Math.max(0, j + dj)); s += V[(b * N2 + a) * 3 + 1]; c++;
     }
-    const y = V[id * 3 + 1], k = Math.min(1.1, Math.max(0.45, 1 - (s / c - y) * 9)) * (0.7 + 0.3 * Math.min(1, (y - floor) * 6));
+    const y = V[id * 3 + 1], k = Math.min(1.1, Math.max(0.35, 1 - (s / c - y) * 16)) * (0.6 + 0.4 * Math.min(1, (y - floor) * 6));
     col[id * 3] = col[id * 3 + 1] = col[id * 3 + 2] = k;
   }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(V, 3)); g.setAttribute('uv', new THREE.BufferAttribute(UV, 2)); g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.setIndex(I); g.computeVertexNormals();
@@ -178,12 +180,11 @@ function drape(caps, o) {
   return g;
 }
 
-export function sleeper(V, root, id = 'oldman') {
-  const tex = weave(); tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
-  const mat = new THREE.MeshStandardMaterial({ map: tex, roughness: 1, side: THREE.DoubleSide, bumpMap: tex, bumpScale: 0.5, vertexColors: true });
-  const fine = (V.R?.q?.detail ?? 2) >= 2 && !V.R?.q?.handheld ? 36 : 26; mat.userData.finish = { kind: 'fabric', wear: 0 };
+export function sleeper(V, root, id = 'oldman', mat = null) {
+  mat ||= new THREE.MeshStandardMaterial({ color: 0x56523f, roughness: 1, side: THREE.DoubleSide, vertexColors: true });
+  const fine = (V.R?.q?.detail ?? 2) >= 2 && !V.R?.q?.handheld ? 44 : 28;
   const grp = new THREE.Group(); grp.name = 'sleeper'; root.add(grp);
-  const on = new THREE.Mesh(new THREE.BufferGeometry(), mat), off = new THREE.Mesh(drape([[V3(-0.3, 0.05, 0.3), V3(0.25, 0.08, 0.5), 0.16], [V3(0, 0.05, 0.6), V3(0.3, 0.04, 0.8), 0.12], [V3(-0.2, 0.04, 0.7), V3(-0.35, 0.05, 0.5), 0.1]], { x: 0, z: 0.05, w: 1.4, l: 1.2, turn: 0.3, n: 24, m: 24, gather: 0.7, seed: 3, steps: 50 }), mat);
+  const on = new THREE.Mesh(new THREE.BufferGeometry(), mat), off = new THREE.Mesh(drape([[V3(-0.3, 0.03, 0.3), V3(0.25, 0.05, 0.5), 0.1], [V3(0, 0.03, 0.6), V3(0.3, 0.03, 0.8), 0.08], [V3(-0.2, 0.03, 0.7), V3(-0.35, 0.03, 0.5), 0.07]], { x: 0, z: 0.05, w: 1.4, l: 1.2, turn: 0.3, n: 28, m: 28, gather: 0.62, seed: 3, steps: 60 }), mat);
   for (const m of [on, off]) { m.castShadow = m.receiveShadow = true; m.visible = false; m.userData.noGI = true; grp.add(m); }
   let fig = null, S = null, w = 0, t = 0; const last = BONES.map(() => new THREE.Quaternion()), src = BONES.map(() => new THREE.Quaternion()), srcH = V3(), lastH = V3(1e9);
   return {
@@ -210,18 +211,27 @@ export function sleeper(V, root, id = 'oldman') {
       on.scale.y = 1 + br * 0.012;
       f.root.updateMatrixWorld(true); f.update?.(0, { dist: 1 });
     },
-    dispose() { on.geometry.dispose(); off.geometry.dispose(); mat.dispose(); tex.dispose(); },
+    dispose() { on.geometry.dispose(); off.geometry.dispose(); },
   };
   function build(A) {
     const caps = [], c = (p, q, r) => caps.push([A[p] || p, A[q] || q, r]);
-    c('hips', 'spine', 0.2); c('spine', 'chest', 0.19); c('chest', 'upperChest', 0.18);
+    // the trunk as a row of capsules, so the cloth lies on a chest and not on a barrel
+    const row = (p, q, w, r) => { for (const s of [-1, 0, 1]) c(A[p].clone().add(V3(s * w, 0, 0)), A[q].clone().add(V3(s * w, 0, 0)), r); };
+    row('hips', 'spine', 0.07, 0.15); row('spine', 'chest', 0.06, 0.145); row('chest', 'upperChest', 0.07, 0.14);
     for (const s of ['L', 'R']) {
-      c('hips', 'thigh' + s, 0.15); c('thigh' + s, 'shin' + s, 0.15); c('shin' + s, 'shin' + s, 0.15); c('shin' + s, 'foot' + s, 0.11); c('foot' + s, 'toe' + s, 0.11);
-      c('toe' + s, A['toe' + s].clone().add(V3(0, 0, 0.06)), 0.1);
+      c('upperChest', 'upperArm' + s, 0.11);
+      c('hips', 'thigh' + s, 0.13); c('thigh' + s, 'shin' + s, 0.11); c('shin' + s, 'shin' + s, 0.11); c('shin' + s, 'foot' + s, 0.1); c('foot' + s, 'toe' + s, 0.1); c('toe' + s, A['toe' + s].clone().add(V3(0, -0.03, 0.06)), 0.08);
     }
-    c('upperArmR', 'foreArmR', 0.1); c('foreArmR', 'handR', 0.1); c('handR', A.handR.clone().add(V3(0.1, 0, 0.03)), 0.09);
+    // heavy wool spans the gap between the legs
+    for (const t of [0.3, 0.6, 1]) { const a = A.thighL.clone().lerp(A.shinL, t), b = A.thighR.clone().lerp(A.shinR, t); a.y -= 0.04; b.y -= 0.04; c(a, b, 0.08); }
+    for (const t of [0.5, 0.9]) { const a = A.shinL.clone().lerp(A.footL, t), b = A.shinR.clone().lerp(A.footR, t); a.y -= 0.05; b.y -= 0.05; c(a, b, 0.07); }
+    // and hangs in a skirt from the raised knee out to the floor
+    const K = A.shinR, out = (x, z) => V3(K.x + x, 0, K.z + z);
+    c(K.clone().add(V3(0, -0.05, 0)), out(-0.3, 0.05), 0.07); c(K.clone().add(V3(0, -0.05, 0)), out(-0.05, 0.5), 0.07); c(K.clone().add(V3(0, -0.06, 0)), out(0.45, 0.45), 0.06);
+    c('upperArmR', 'foreArmR', 0.085); c('foreArmR', 'handR', 0.075); c('handR', A.handR.clone().add(V3(0.08, 0, 0.02)), 0.07);
+    c('upperArmL', 'foreArmL', 0.08);
     on.geometry.dispose();
-    // from the chest to past the feet, pulled a little askew
-    on.geometry = drape(caps, { x: 0.06, z: A.chest.z - 0.02, w: 1.75, l: 1.6, turn: 0.14, dip: 0.08, pin: 0.2, n: fine, m: fine, seed: 1 });
+    // from the upper chest to past the feet, pulled askew and gathered so it falls in long folds off the raised knee
+    on.geometry = drape(caps, { x: 0.04, z: A.neck.z + 0.08, w: 1.9, l: 1.75, turn: 0.14, dip: 0.07, pin: 0.22, pins: [-0.16, -0.08, 0, 0.08, 0.16], gather: 0.72, gatherL: 0.8, fold: 1.6, bend: 0.2, crease: [[0.4, 0.4, 12, 1.3], [0.62, 0.1, 14, 0.7]], creaseH: 0.04, n: fine, m: fine, seed: 1, steps: 90 });
   }
 }
