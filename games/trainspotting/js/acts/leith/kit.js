@@ -1,5 +1,6 @@
 // Staging helpers shared by the chapters of `leith` and `mates`.
 import { clamp, damp, dist2, wrap } from '../../core/world.js';
+import { Talk } from '../../play/talk.js';
 export { clamp, damp, dist2, wrap };
 export const PI = Math.PI;
 export const lerp = (a, b, u) => a + (b - a) * u;
@@ -11,7 +12,7 @@ export const N = {
   chatterMinSec: 6, chatterMaxSec: 11,
   choiceSec: 8,
   // keeping a hundred worries at bay
-  worrySec: 16, worryEverySec: 0.9, worrySpeed: 0.42, worryZone: 0.22, worryCoolSec: 0.18, worryMax: 8,
+  worrySec: 22, worryEverySec: 1.0, worrySpeed: 0.42, worryZone: 0.2, worryCoolSec: 0.15, worryShutSec: 0.7,
   // the goalkeeper's one save
   saveShots: 3, saveFlightSec: 1.1, saveReachM: 1.0, saveMps: 5.5,
   // bracing in the wall
@@ -29,7 +30,14 @@ export const N = {
 // A choice between lettered lines: ask(g, 'Well?', 'bond') offers bondA, bondB, bondC and plays bondAr and so on.
 export function* ask(g, q, key, letters = 'ABC', o = {}) {
   const L = [...letters], has = k => !!g.ch.lines[k];
-  const i = yield g.choose(q, L.map((c, n) => ({ say: key + c, text: o.text?.[n], flag: o.flags?.[n] })), o);
+  const opts = L.map((c, n) => ({ say: key + c, text: o.text?.[n], flag: o.flags?.[n] }));
+  if (o.cover) {
+    if (o.hold) g.cam(o.hold);
+    const i = yield g.choose(q, opts.map(c => ({ text: c.text || g.lines(c.say)[0].text, flag: c.flag })), { ...o, cam: false });
+    yield cover(g, [key + L[i], ...(has(key + L[i] + 'r') ? [key + L[i] + 'r'] : [])], o.cover, { keep: o.keep, on: o.on?.[i] });
+    return i;
+  }
+  const i = yield g.choose(q, opts, o);
   const r = key + L[i] + 'r';
   if (has(r)) yield g.say(r, o.cam !== undefined ? { cam: o.cam } : {});
   return i;
@@ -59,9 +67,39 @@ export function on(g, who, { a = 0.5, d = 2, h = 0, ly = -0.15, fov = 40, abs = 
   return g.shot([c.x + Math.sin(ang) * d, c.y + h, c.z + Math.cos(ang) * d], [c.x, c.y + ly, c.z], { fov, ...o });
 }
 export const camOn = (g, who, { a = 0.5, d = 2, h = 0, ly = -0.15, fov = 40, abs = false, ...o } = {}) => {
-  const p = g.who(who), c = headOf(g, who), ang = (abs || !p ? 0 : p.ry) + a;
-  return { mode: 'shot', pos: [c.x + Math.sin(ang) * d, c.y + h, c.z + Math.cos(ang) * d], at: [c.x, c.y + ly, c.z], fov, ...o };
+  const p = g.who(who), c = headOf(g, who), ang = (abs || !p ? 0 : p.ry) + a, w = g.w;
+  let y = c.y + h;
+  if (w.indoor) {
+    const r = Math.max(0.6, Math.min(d, w.ray(c.x, c.z, Math.sin(ang), Math.cos(ang), d + 0.25, 1.7) - 0.25));
+    if (r < d) { fov = Math.min(80, fov * Math.pow(d / r, 0.7)); d = r; }
+    y = clamp(y, 0.15, w.ceil - 0.15);
+  }
+  return { mode: 'shot', pos: [c.x + Math.sin(ang) * d, y, c.z + Math.cos(ang) * d], at: [c.x, c.y + ly, c.z], fov, ...o };
 };
+// A shot the stage finds for itself, clear of walls and bystanders.
+export const fr = (who, kind = 'mid', side, o = {}) => ({ mode: 'frame', on: who, kind, side, ...o });
+// Over `from`'s shoulder onto `who`.
+export function ots(g, from, who, { side = 1, back = 0.7, off = 0.38, h = 0.05, fov = 36, ...o } = {}) {
+  const A = headOf(g, from), B = headOf(g, who), L = Math.hypot(B.x - A.x, B.z - A.z) || 1, fx = (B.x - A.x) / L, fz = (B.z - A.z) / L;
+  return { mode: 'shot', pos: [A.x - fx * back - fz * off * side, A.y + h, A.z - fz * back + fx * off * side], at: [B.x, B.y - 0.1, B.z], fov, ...o };
+}
+// Coverage by speaker: cover(g, 'block', { begbie: cam, renton: [cam, cam], vo: cam, '*': cam }).
+// `o.at` overrides single lines by index; `o.on` runs alongside.
+export function* cover(g, ref, map, o = {}) {
+  const n = {}, on_ = {}; let last = null;
+  g.lines(ref).forEach((l, i) => {
+    const k = l.vo ? 'vo' : l.who;
+    on_[i] = () => {
+      o.on?.[i]?.();
+      let c = o.at?.[i] ?? map[k] ?? map['*'];
+      if (Array.isArray(c)) { n[k] = (n[k] ?? -1) + 1; c = c[n[k] % c.length]; }
+      if (typeof c === 'function') c = c();
+      if (c && c !== last) { g.cam(c); last = c; }
+    };
+  });
+  yield g.say(ref, { cam: false, on: on_, gap: o.gap });
+  if (!o.keep) g.autoCam();
+}
 export const camAt = (pos, at, fov = 45, o = {}) => ({ mode: 'shot', pos, at, fov, ...o });
 
 // A camera riding with someone: `a` round from their facing (0 is in front), easing round as they turn.
@@ -92,6 +130,54 @@ export function* cuts(g, ref, cams, o = {}) {
   g.lines(ref).forEach((_, i) => { const c = cams[i] ?? (o.cycle ? cams[i % cams.length] : null); on_[i] = () => { if (typeof c === 'function') c(); else if (c) g.cam(c); o.on?.[i]?.(); }; });
   yield g.say(ref, { cam: false, on: on_, gap: o.gap });
   if (!o.keep) g.autoCam();
+}
+
+// The `talk` game, shot with hand-picked coverage: { cover: map, hold: cam, onRound(i), onPick(i, opt, G) }.
+export class Parley extends Talk {
+  static id = 'talk';
+  start() { this.o = { ...this.o, cam: this.o.hold || { mode: 'auto' } }; super.start(); }
+  advance() {
+    const o = this.o, g = this.g; this.i++;
+    const r = o.rounds[this.i];
+    if (!r) { this.i--; return super.advance(); }
+    let best = 0, bs = -9; r.opts.forEach((c, i) => { const s = this.rope ? -Math.abs(this.v + c.v) : c.v; if (s > bs) { bs = s; best = i; } });
+    const self = this, say = (ref, x = {}) => o.cover ? cover(g, ref, o.cover, { keep: true, ...x }) : g.say(ref);
+    const task = this.task = this.own(g.fork((function* () {
+      if (r.pre) yield r.pre(g);
+      o.onRound?.(self.i, self);
+      if (r.ask) yield say(r.ask, { at: r.at, on: r.on });
+      if (r.hold || o.hold) g.cam(r.hold || o.hold);
+      const i = yield g.choose(r.q || o.q || '', r.opts.map(c => ({ text: c.text || g.lines(c.say)[0].text, flag: c.flag })), { limit: r.limit ?? o.limit, best, fallback: r.fallback ?? (best + 1) % r.opts.length, cam: o.cover ? false : undefined });
+      const c = r.opts[i]; self.v = clamp(self.v + c.v, self.rope ? -1 : 0, 1); self.show();
+      if (c.say) yield say(c.say);
+      const good = self.rope ? Math.abs(self.v) <= (o.zone || 0.5) : c.v > 0; if (!o.mute) g.sfx(good ? 'good' : 'bad', 0.6); o.onPick?.(self.i, c, self, i);
+      if (c.reply) yield say(c.reply);
+      if (self.rope && Math.abs(self.v) >= 1) return self.lose(o.why || 'You fell off the tightrope');
+      self.advance();
+    })()));
+    task.remove = () => task.cancel();
+  }
+}
+
+// g.play from inside a task: the engine clears the task list and goal when a game ends, so put them back.
+export function* playIn(g, name, o) {
+  const items = g.items, goal = g.goalText, counter = g.counter, order = g.order;
+  const r = yield g.play(name, o);
+  g.items = items; g.goal(goal); g.counter = counter; g.order = order;
+  return r;
+}
+
+// g.tasks for staged encounters: while one plays out, nothing else can be started and the counter stays hidden.
+export function* roam(g, goal, list, o = {}) {
+  const W = g.tasks(goal, list.map(it => ({ ...it, say: undefined, run: function* (g, x) {
+    const R = g.roam, items = g.items, c = g.counter, order = g.order;
+    g.roam = null; g.items = []; g.counter = null; g.goal(''); g.cam({ mode: 'auto' });
+    if (it.say) yield g.say(it.say);
+    if (it.run) yield it.run(g, x);
+    g.roam = R; g.items = items; g.counter = c; g.order = order; g.goal(goal);
+    g.cam({ mode: 'follow', ...(o.cam || {}) });
+  } })), o);
+  return yield W;
 }
 
 // ---- blocking
