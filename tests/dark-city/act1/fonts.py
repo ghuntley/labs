@@ -1,5 +1,5 @@
 """Cuts the lettering used by the act 1 pictures down to Latin subsets. python3 fonts.py"""
-import os, re
+import os
 from texlib import FONTS, SRC, OUT, fetch
 from fontTools import subset
 from fontTools.ttLib import TTFont
@@ -23,5 +23,14 @@ for out, (name, w) in PICK.items():
     f.flavor = 'woff'; p = f'{OUT}/{out}.woff'; f.save(p)
     d = os.path.dirname(path); lf = 'OFL.txt' if d.startswith('ofl') else 'LICENSE.txt'
     t = open(fetch(base + d + '/' + lf, f'{SRC}/fonts/{name}.lic')).read()
-    open(f'{SRC}/fonts/{out}.txt', 'w').write(t)
+    lic.append((out, credit, lf, t))
     print(out, credit, os.path.getsize(p) // 1024, 'K |', t.strip().splitlines()[0][:150])
+
+# The licences travel with the fonts.
+ofl = [(o, c, t.split('This Font Software')[0].strip()) for o, c, lf, t in lic if lf == 'OFL.txt']
+body = 'This Font Software' + next(t for _, _, lf, t in lic if lf == 'OFL.txt').split('This Font Software', 1)[1]
+open(f'{OUT}/OFL.txt', 'w').write(''.join(f'{o}.woff, cut down from {c.split(" (")[0]}: {n}\n' for o, c, n in ofl) + '\n' + body)
+for o, c, lf, t in lic:
+    if lf != 'OFL.txt':
+        n = TTFont(f'{SRC}/fonts/{PICK[o][0]}.ttf')['name'].getDebugName(0)
+        open(f'{OUT}/LICENSE-{o}.txt', 'w').write(f'{o}.woff, cut down from {c.split(" (")[0]}: {n}\n' + t)

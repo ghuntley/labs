@@ -9,7 +9,7 @@ OUT = os.path.normpath(os.path.join(HERE, '../../../games/dark-city/assets/act1'
 SRC = os.environ.get('ACT1_SRC', '/tmp/act1src')
 os.makedirs(OUT, exist_ok=True)
 
-# Fonts are only rasterised into pictures.
+# Fonts rasterised into pictures, or cut down for the page by fonts.py.
 FONTS = {
     'deco': ('ofl/limelight/Limelight-Regular.ttf', 'Limelight (OFL)'),
     'geo': ('ofl/josefinsans/JosefinSans%5Bwght%5D.ttf', 'Josefin Sans (OFL)'),
@@ -38,7 +38,7 @@ USED = set()
 def fetch(url, path):
     if not os.path.exists(path):
         os.makedirs(os.path.dirname(path), exist_ok=True)
-        subprocess.run(['curl', '-sSfL', '--retry', '3', '-A', 'dark-city-act1-build/1.0', '-H', 'AIC-User-Agent: dark-city-act1-build', '-o', path + '.part', url], check=True)
+        subprocess.run(['curl', '-sSfL', '--retry', '3', '-A', 'dark-city-act1-build/1.0', '-o', path + '.part', url], check=True)
         os.replace(path + '.part', path)
     return path
 

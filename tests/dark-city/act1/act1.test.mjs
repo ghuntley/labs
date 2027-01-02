@@ -5,7 +5,6 @@ import fs from 'node:fs';
 import * as THREE from '../../../games/dark-city/js/vendor/three.js';
 import act from '../../../games/dark-city/js/acts/act1/index.js';
 import base from '../../../games/dark-city/js/sets/index.js';
-import a1 from '../../../games/dark-city/js/story/act1.js';
 import { sets, story } from '../../../games/dark-city/js/story/content.js';
 import { buildSet } from '../../../games/dark-city/js/core/kit.js';
 import { Game, botInput } from '../../../games/dark-city/js/core/game.js';
@@ -14,6 +13,9 @@ import { Rig } from '../../../games/dark-city/js/view/camera.js';
 import { tier } from '../../../games/dark-city/js/core/quality.js';
 import { Builder } from '../../../games/dark-city/js/acts/act1/geo.js';
 import { cut, runs } from '../../../games/dark-city/js/acts/act1/arch.js';
+
+// content.js writes refined scenes into the original chapters, so read them afresh.
+const { default: a1 } = await import('../../../games/dark-city/js/story/act1.js?original');
 
 const uses = {};
 for (const c in story) for (const s of story[c].scenes) if (act.sets[s.set] || act.dress[s.set]) (uses[s.set] ||= new Map()).set(JSON.stringify(s.opts || {}), s.opts || {});
@@ -31,7 +33,30 @@ test('scenes keep their ids, order and kinds of play', () => {
     const t = story[ch.id].scenes[i];
     assert.equal(t.id, s.id); assert.equal(t.set, s.set);
     assert.deepEqual(t.beats.map(b => b.k), s.beats.map(b => b.k), `${ch.id}/${s.id}`);
+    assert.ok(act.scenes[`${ch.id}/${s.id}`], `${ch.id}/${s.id} is not staged`);
   });
+});
+
+test('restaging leaves the original scenes alone and raises no warnings', () => {
+  const warn = console.warn, said = [];
+  console.warn = (...a) => said.push(a.join(' '));
+  try {
+    for (const ch of a1) for (const s of ch.scenes) {
+      const before = JSON.stringify(s), t = act.scenes[`${ch.id}/${s.id}`](s);
+      assert.notEqual(t, s); assert.equal(JSON.stringify(s), before, `${ch.id}/${s.id} was changed in place`);
+    }
+  } finally { console.warn = warn; }
+  assert.deepEqual(said, []);
+});
+
+test('the opening plays on the plain chamber too', () => {
+  const g = new Game({ sets: { ...sets, chamber: base.chamber }, lines }); g.start(story.waking, { scene: 0 });
+  const rig = new Rig();
+  for (let n = 0; n < 30 * 60 && !g.leaving; n++) {
+    const i = botInput(g); i.next = false; g.update(1 / 30, i); g.events.length = 0; rig.update(g, 1 / 30, null, 1.78);
+    assert.ok([...rig.pos, ...rig.at].every(Number.isFinite));
+  }
+  assert.ok(g.leaving && g.frozen && g.things.clock.v === 1 && g.things.lever.v === 1);
 });
 
 test('staged cameras stay finite and out of the walls', async () => {
@@ -114,4 +139,6 @@ test('assets stay within 10 MB and are credited', () => {
   const files = fs.readdirSync(d), size = files.reduce((n, f) => n + fs.statSync(new URL(f, d)).size, 0);
   assert.ok(size < 10e6, `${(size / 1e6).toFixed(1)} MB`);
   assert.ok(files.includes('CREDITS.md'));
+  const terms = files.filter(f => /^(OFL|LICENSE)/.test(f)).map(f => fs.readFileSync(new URL(f, d), 'utf8')).join('\n');
+  for (const f of files.filter(f => f.endsWith('.woff'))) assert.ok(terms.includes(f), `${f} has no licence`);
 });

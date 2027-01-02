@@ -14,6 +14,7 @@ import bridge from './bridge.js';
 import automatScenes from './scenes/automat.js';
 import billboardScenes from './scenes/billboard.js';
 import bridgeScenes from './scenes/bridge.js';
+import clockScenes from './scenes/clock.js';
 import clubScenes from './scenes/club.js';
 import corridorScenes from './scenes/corridor.js';
 import flatScenes from './scenes/flat.js';
@@ -28,7 +29,7 @@ import images from './images.js';
 export default {
   sets: { hotel, automat, club, lobby, office, precinct, billboard, may, street, corridor, flat, bridge },
   dress: {},
-  scenes: { ...automatScenes, ...billboardScenes, ...bridgeScenes, ...clubScenes, ...corridorScenes, ...flatScenes, ...hotelScenes, ...lobbyScenes, ...mayScenes, ...officeScenes, ...precinctScenes, ...streetScenes },
+  scenes: { ...automatScenes, ...billboardScenes, ...bridgeScenes, ...clockScenes, ...clubScenes, ...corridorScenes, ...flatScenes, ...hotelScenes, ...lobbyScenes, ...mayScenes, ...officeScenes, ...precinctScenes, ...streetScenes },
   images,
   extra: [],
 };

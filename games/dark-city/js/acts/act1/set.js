@@ -7,6 +7,7 @@ import { solid } from '../../core/world.js';
 import { PROPS } from '../../core/vocab.js';
 import { rng, hash } from '../../core/util.js';
 import { T } from './tune.js';
+import { comfort } from './stage.js';
 
 export const N = Math.PI, S = 0, E = Math.PI / 2, W = -Math.PI / 2;
 export const rot = (x, z, yaw) => { const c = Math.cos(yaw), s = Math.sin(yaw); return [x * c + z * s, -x * s + z * c]; };
@@ -104,7 +105,7 @@ export class Stage {
     k.draw(async c => {
       await s.ready(c);
       const level = c.R.q?.level ?? 2, b = s.builder(c, hash(k.def.id || 'a'));
-      s.c = c; s.b = b;
+      s.c = c; s.b = b; if (c.R.settings) comfort.settings = c.R.settings;
       for (const j of s.jobs) if (level >= j.min) {
         try { j.fn(b, c); } catch (e) { console.warn('act1 build', k.def.id, e.stack || e.message); }
         if (b.stack.length) { b.M = b.stack[0]; b.stack.length = 0; b.sync(); }

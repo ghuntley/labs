@@ -215,10 +215,12 @@ export function cuts(...list) {
     return rig.authored(g, s, t);
   } };
 }
+// The player's comfort settings, handed over by the set being drawn.
+export const comfort = { settings: {} };
 // Handheld drift laid over a shot.
 export function handheld(s, k = 1) {
   return { dur: s.dur, fn(g, t, rig) {
-    const v = rig.authored(g, s, t), a = T.handM * k * 3, w = t * T.handHz * 6.28;
+    const v = rig.authored(g, s, t), a = T.handM * k * 3 * (comfort.settings.shake ?? 1), w = t * T.handHz * 6.28;
     return { ...v, at: [v.at[0] + Math.sin(w) * a + Math.sin(w * 2.3) * a * 0.4, v.at[1] + Math.sin(w * 1.3 + 1) * a, v.at[2] + Math.cos(w * 0.9) * a] };
   } };
 }
