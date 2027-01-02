@@ -239,4 +239,10 @@ export const PROPS = {
   ceiling_tile: {"on":"floor","tags":"debris indoor office","flat":1,"b":[-0.3,0,-0.316,0.351,0.088,0.3],"tris":32},
   glass_shards: {"on":"floor","tags":"debris indoor","flat":1,"b":[-0.28,0,-0.285,0.359,0.004,0.201],"tris":112},
   ash_rocks: {"on":"floor","tags":"rubble rock wasteland","b":[-0.867,0,-0.539,0.627,0.395,0.523],"tris":426},
+  granite_chips: {"on":"floor","tags":"granite debris","flat":1,"b":[-0.547,0,-0.41,0.599,0.047,0.447],"tris":82},
+  granite_shards: {"on":"floor","tags":"granite debris","flat":1,"b":[-0.514,0,-0.4,0.543,0.055,0.523],"tris":112},
+  granite_grit: {"on":"floor","tags":"granite debris","flat":1,"b":[-0.708,0,-0.553,0.685,0.025,0.45],"tris":90},
+  granite_chunks: {"on":"floor","tags":"granite debris","b":[-0.463,0,-0.481,0.471,0.162,0.438],"tris":110},
+  granite_heap: {"on":"floor","tags":"granite debris pile","b":[-0.875,0,-0.592,0.786,0.276,0.575],"tris":187},
+  granite_slab: {"on":"floor","tags":"granite debris slab","b":[-0.825,0,-0.689,0.787,0.219,0.671],"tris":107},
 };

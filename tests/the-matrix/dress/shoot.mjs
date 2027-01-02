@@ -1,7 +1,8 @@
 // Before-and-after captures of dressed sets.
 //   node tests/the-matrix/dress/shoot.mjs btr-alley,hotel:day --out /tmp/dress [--views 2] [--q high] [--size 960x540]
 //   node tests/the-matrix/dress/shoot.mjs --ch back-in:2,ambush:1 --at 4,12 --out /tmp/dress
-//   --cam x,y,z,lx,ly,lz[,fov]   fixed camera      --after   skip the "before" frame
+//   --cam 'x,y,z,lx,ly,lz[,fov];...'  fixed cameras   --after   skip the "before" frame
+//   --state 'p*=1'               set the state of matching props first
 //   --sheet file.jpg             compose pairs into one sheet (needs python3 with Pillow)
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
@@ -30,7 +31,7 @@ async function pair(name, label) {
 // Choose viewpoints that look at clusters of placed items from reachable floor.
 function views([n, fixed]) {
   const T = window.__TRAILER__, V = T.V, g = T.app.g, D = V.dressed;
-  if (fixed) return [fixed];
+  if (fixed) return fixed;
   const anchors = Object.values(g.setDef.anchors || {});
   const dbg = D?.debug;
   if (!dbg || !D.items.length) { const a = anchors[0] || [0, 0, 0, 0]; return [[a[0], a[1] + 1.6, a[2], a[0] + Math.sin(a[3] || 0) * 5, a[1] + 1.2, a[2] + Math.cos(a[3] || 0) * 5, 60]]; }
@@ -91,19 +92,20 @@ function views([n, fixed]) {
   return res;
 }
 
-const fixed = A.cam ? String(A.cam).split(',').map(Number) : null;
+const fixed = A.cam ? String(A.cam).split(';').map(c => c.split(',').map(Number)) : null;
 let count = 0;
 for (const key of A._.flatMap(s => s.split(','))) {
   if (++count % 8 === 0) await H.open();
   const [id, variant = ''] = key.split(':');
-  await H.page.evaluate(async ([id, variant, look]) => {
+  await H.page.evaluate(async ([id, variant, look, state]) => {
     const T = window.__TRAILER__; await T.sandbox(id, { cast: '', variant });
     if (look) T.app.g.look(look, {}, 0);
+    for (const s of (state || '').split(',').filter(Boolean)) { const [k, v] = s.split('='), re = new RegExp('^' + k.replace('*', '.*') + '$'); for (const p of T.app.g.props.values()) if (re.test(p.id)) p.set({ state: +v }); }
     // background people only get in the way of a comparison
     const { crowds } = await import('./dress/collect.js');
     for (const m of crowds(T.V.root)) m.layers.disableAll();
     await T.skip(1.0, 0.1);
-  }, [id, variant, A.look || null]);
+  }, [id, variant, A.look || null, A.state || null]);
   const st = await H.page.evaluate(() => { const s = window.__TRAILER__.V.dressed?.stats; return s && `${s.theme} props=${s.props} decals=${s.decals} tris=${s.tris} calls=${s.batches} ${s.totalMs}ms`; });
   console.log(key, st || 'undressed');
   const vs = await H.page.evaluate(views, [+(A.views || 1), fixed]);

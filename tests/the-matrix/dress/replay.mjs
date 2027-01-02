@@ -3,6 +3,7 @@
 // into or that crosses a scripted shot. In the game the live guard hides such items.
 //   node tests/the-matrix/dress/replay.mjs [chapter|act|all,...] [--seed 11] [--q medium] [--cache file.json]
 //   --reckless drops the safety margins, to prove the check finds conflicts
+//   --fights also replays every fight with simulated players the traces never saw
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { launch, args } from './harness.mjs';
 import { CHAPTERS } from '../../../games/the-matrix/core/chapters.js';
@@ -18,8 +19,9 @@ const LYING = /^(lie|dead|down|sit_floor|meditate|crawl|sleep|prone|fall|knock)/
 // 1. record where actors and cameras go
 const runs = [], used = new Set();
 for (const c of list) {
-  const ch = await loadChapter(c.id), frames = []; let n = 0;
+  const ch = await loadChapter(c.id), frames = [], fights = new Set(); let n = 0;
   await autoplay(ch, { seed, retries: 2, limit: 400, each: g => {
+    if (g.combat?.enc && TABLE[g.setId]) fights.add(g.beat);
     if (n++ % 4 || !TABLE[g.setId]) return;
     const key = g.setId + ':' + (g.variant || ''); used.add(key);
     const actors = [];
@@ -29,6 +31,18 @@ for (const c of list) {
     frames.push({ key, beat: g.beat, actors, shot });
   } });
   runs.push({ id: c.id, frames });
+  if (A.fights && fights.size) {
+    const { play } = await import('../combat/players.mjs'), ff = [];
+    for (const beat of fights) for (const [i, who] of ['average', 'cautious', 'aggressive', 'novice', 'touch'].entries()) {
+      let m = 0;
+      await play(ch, who, { seed: 900 + i, difficulty: i % 3, beat, single: true, story: true, limit: 200, each: g => {
+        if (m++ % 4 || !g.combat.enc || !TABLE[g.setId]) return;
+        const key = g.setId + ':' + (g.variant || ''); used.add(key);
+        ff.push({ key, beat: g.beat, shot: null, actors: g.combat.fighters.filter(a => a.visible && a.alive && a.pos).map(a => [a.id, a.pos[0], a.pos[1], a.pos[2], 1.7]) });
+      } }).catch(e => console.log(c.id, beat, who, e.message));
+    }
+    runs.push({ id: c.id + '/fights', frames: ff });
+  }
 }
 
 // 2. dress those sets
@@ -38,7 +52,7 @@ if (todo.length) {
   const H = await launch({ q: A.q || 'medium', size: [160, 90], quiet: true });
   const arm = () => H.page.evaluate(reckless => {
     const D = window.__TRAILER__.V.dress;
-    if (reckless) { const apply = D.apply; D.apply = (ctx, s) => { D.config({ clearance: 0.01, traces: false, routes: false, passage: 0.1, density: 3, layers: { open: { rate: 30, mix: 'crate drum', max: 200 } } }); return apply(ctx, s); }; }
+    if (reckless) { const apply = D.apply; D.apply = (ctx, s) => { D.config({ clearance: 0.01, traces: false, arenas: false, routes: false, passage: 0.1, density: 3, layers: { open: { rate: 30, mix: 'crate drum', max: 200 } } }); return apply(ctx, s); }; }
   }, !!A.reckless);
   await arm(); let n = 0;
   for (const key of todo) {

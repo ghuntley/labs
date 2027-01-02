@@ -45,6 +45,12 @@ export const TUNE = {
   anchorClearM: 0.9,
   useClearM: 1.0,
   fightClearM: 1.1,
+  arenaClearM: [1.5, 3],    // margin around the floor a fight was seen to cover, small to large fights
+  arenaClearK: 0.3,         // margin per metre of the fight's radius
+  arenaSnapM: 2.5,          // strips narrower than this between an arena and a wall are cleared too
+  arenaRoomM2: 400,         // an enclosed space up to this size is cleared whole
+  arenaRoomShare: 0.4,      // when the fight covers this share of it
+  arenaProudM: 0.1,         // deepest wall fitting allowed beside an arena
   lieClearM: 0.6,
   doorClearM: 1.0,
   stairClearM: 0.7,

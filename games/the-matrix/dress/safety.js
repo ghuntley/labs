@@ -1,6 +1,7 @@
 // Where clutter must not go. Marks floor cells and keeps volumes and sight lines for 3D tests. Pure.
 import { K } from './layout.js';
 import { TUNE } from './tuning.js';
+import { hullDist, hullBox, hullArea, arenasOf } from './arena.js';
 import { areaBox, vec, segBox, boxHit, boxDist, dist, clamp } from './util.js';
 
 // Bits that forbid anything with height, and bits that forbid even flat litter.
@@ -35,6 +36,7 @@ export class Safety {
     this.k = o.clearance ?? 1;
     this.routes = [];
     this.cores = new Map();
+    this.arenas = [];  // {y, hull, pad} floors kept clear for fights
   }
   addCore(x, y, z) { const k = Math.floor(x) * 65536 + Math.floor(z); let a = this.cores.get(k); if (!a) this.cores.set(k, a = []); a.push([x, y, z]); }
   core(x, y, z, r) {
@@ -70,7 +72,11 @@ export class Safety {
   // Fill from everything known about play in this set.
   // src: {anchors, colliders, props:[{box,moving,kind}], trace, keepOut, emitters}
   gather(src) {
-    const T = this.T, L = this.L, tr = src.trace;
+    const T = this.T, L = this.L;
+    // after the fighting nobody plays here: only cameras, doors, stairs and keep-outs still count
+    const after = !!src.aftermath;
+    const tr = after && src.trace ? { ...src.trace, walk: [], lie: [], fight: [], arenas: [], use: [] } : src.trace;
+    if (after) src = { ...src, anchors: {}, allAnchors: src.anchors, routes: false, paths: [], lanes: [], people: [], colliders: (src.colliders || []).filter(c => c.type === 'ramp') };
     // cramped rooms get tighter margins, or nothing would fit at all
     const area = L.nodes.length * L.cell * L.cell;
     const k = this.k *= src.adapt === false ? 1 : clamp(T.crampedK + (1 - T.crampedK) * (area - 40) / 260, T.crampedK, 1);
@@ -90,11 +96,17 @@ export class Safety {
       if (src.wide) for (const p of tr.walk) this.mark(p[0], p[1], p[2], src.wide, K.COVER, 1.5);
       for (const p of tr.walk) { this.mark(p[0], p[1], p[2], T.walkClearM * k, K.WALK, 1.0); this.addCore(p[0], p[1], p[2]); }
       for (const p of tr.lie) this.mark(p[0], p[1], p[2], T.lieClearM * k, K.LIE, 1.0);
-      for (const p of tr.fight) this.mark(p[0], p[1], p[2], T.fightClearM * k, K.FIGHT, 1.5);
+      if (src.arenas !== false) {
+        for (const p of tr.fight) this.mark(p[0], p[1], p[2], T.fightClearM * k, K.FIGHT, 1.5);
+        // traces without outlines still yield them from the cells
+        const found = tr.arenas?.length ? tr.arenas : tr.fight.length > 6 ? arenasOf(tr.fight, 6).filter(a => a.n > 6) : [];
+        for (const a of found) this.arena(a);
+      }
       for (const u of tr.use) { this.mark(u.pos[0], u.pos[1], u.pos[2], Math.max(u.r, T.useClearM * 0.6) * k, K.USE, 2); this.spots.push({ c: u.pos, r: 0.6 * k, h: 2.2, what: 'clutter' }); }
       for (const b of tr.props) { if ((b[3] - b[0]) * (b[5] - b[2]) > 400) continue; this.markBox(b, 0.3, K.PROP); this.vols.push({ box: b, pad: 0.15 }); }
       for (const c of tr.cams) this.camera(c.pos, c.look);
     }
+    if (src.arenas) for (const a of [].concat(Array.isArray(src.arenas) && typeof src.arenas[0] === 'number' ? [src.arenas] : src.arenas)) this.keepArena(a, src.allAnchors || src.anchors);
     for (const p of src.people || []) this.mark(p[0], p[1], p[2], T.crowdClearM, K.WALK, 1.0);
     for (const l of [].concat(src.lanes || [])) {
       const a = vec(l.a || l[0]), b = vec(l.b || l[1]); if (!a || !b) continue;
@@ -110,6 +122,7 @@ export class Safety {
       if (!p.box) continue;
       const b = p.box, big = (b[3] - b[0]) * (b[5] - b[2]) > 400; if (big) continue;
       const door = /door|gate|lift|hatch|elevator/i.test(p.kind + ' ' + p.id);
+      if (after && src.broken?.has(p.id)) { this.markBox(b, 0.1, K.PROP); this.vols.push({ box: b, pad: 0 }); continue; }
       const pad = (door ? T.doorClearM : p.moving ? T.movingClearM : T.propClearM) * k;
       this.markBox(b, pad, door ? K.DOOR : K.PROP);
       this.vols.push({ box: b, pad: door ? Math.max(0.4, Math.min(0.9, Math.max(b[3] - b[0], b[5] - b[2]) * 0.8)) : p.moving ? 0.3 : 0.08 });
@@ -118,8 +131,75 @@ export class Safety {
     const stairs = L.nodes.filter(n => n.k & K.STAIR);
     const st = Math.max(1, Math.floor(stairs.length / 1500));
     for (let i = 0; i < stairs.length; i += st) this.mark(stairs[i].x, stairs[i].y, stairs[i].z, T.stairClearM * 0.7 * k, K.COVER);
-    for (const z of [].concat(src.keepOut || [])) this.keep(keepOut(z, src.anchors));
+    for (const z of [].concat(src.keepOut || [])) this.keep(keepOut(z, src.allAnchors || src.anchors));
     return this;
+  }
+
+  // Clear the floor a recorded fight covered, grown outward over connected floor so that it
+  // reaches nearby walls and fills small rooms without passing through walls.
+  arena(a) {
+    const L = this.L, T = this.T, H = a.hull; if (!H?.length) return;
+    const b = hullBox(H), rad = Math.sqrt(Math.max(hullArea(H), 1) / Math.PI);
+    const pad = a.pad ?? clamp(T.arenaClearM[0] + rad * T.arenaClearK, T.arenaClearM[0], T.arenaClearM[1]);
+    this.arenas.push({ y: a.y, hull: H, pad });
+    const seen = new Map(), q = [];
+    const take = (n, d) => { seen.set(n, d); n.k |= K.FIGHT; q.push(n); };
+    const i0 = Math.max(0, Math.floor((b[0] - 1 - L.x0) / L.cell)), i1 = Math.min(L.W - 1, Math.floor((b[2] + 1 - L.x0) / L.cell));
+    const j0 = Math.max(0, Math.floor((b[1] - 1 - L.z0) / L.cell)), j1 = Math.min(L.H - 1, Math.floor((b[3] + 1 - L.z0) / L.cell));
+    const core = Math.max(0.5, L.cell);
+    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
+      const c = L.cols.get(j * L.W + i); if (!c) continue;
+      for (const n of c) if (Math.abs(n.y - a.y) < 1.3 && hullDist(H, n.x, n.z) <= core) take(n, 0);
+    }
+    if (!q.length) return;
+    // doorways the fight did not pass through hold it in
+    const doors = L.doors.filter(d => Math.abs(d.y - a.y) < 1.3 && hullDist(H, d.x, d.z) > core);
+    const door = n => doors.some(d => Math.abs(d.x - n.x) < d.w && Math.abs(d.z - n.z) < d.w && Math.hypot(d.x - n.x, d.z - n.z) < d.w * 0.6 + L.cell);
+    for (let i = 0; i < q.length; i++) {
+      const n = q[i], d = seen.get(n) + L.cell;
+      if (d > pad * 1.5) continue;
+      for (const m of n.nb) if (m && !seen.has(m) && Math.abs(m.y - a.y) < 1.3 && hullDist(H, m.x, m.z) <= pad && !door(m)) take(m, d);
+    }
+    // no leftover strips against walls
+    const snap = Math.round(T.arenaSnapM / L.cell), edge = q.length;
+    for (let i = 0; i < edge; i++) for (let e = 0; e < 4; e++) {
+      let m = q[i].nb[e]; if (!m || seen.has(m)) continue;
+      const run = [];
+      while (m && run.length <= snap && !seen.has(m) && !door(m)) { run.push(m); if (m.k & K.OUT) { m = m.nb[e] || m; break; } m = m.nb[e]; }
+      if (run.length <= snap && !(m && m.k & K.OUT)) for (const r of run) take(r, pad);
+    }
+    // a room the fight mostly fills is cleared whole
+    const cap = T.arenaRoomM2 / (L.cell * L.cell);
+    const room = q.slice(), inRoom = new Set(room); let open = false;
+    for (let i = 0; i < room.length && !open; i++) {
+      if (room[i].k & K.OUT) { open = true; break; }
+      for (const m of room[i].nb) {
+        if (!m || inRoom.has(m) || Math.abs(m.y - a.y) > 1.3 || m.k & K.STAIR || door(m)) continue;
+        inRoom.add(m); room.push(m);
+        if (room.length > cap) { open = true; break; }
+      }
+    }
+    if (!open && q.length >= room.length * T.arenaRoomShare) for (const n of room) { n.k |= K.FIGHT; if (!seen.has(n)) { seen.set(n, pad); q.push(n); } }
+    // pockets left between an arena and the walls around it
+    const lim = 12 / (L.cell * L.cell), tried = new Set();
+    for (let i = 0; i < q.length; i++) for (const s of q[i].nb) {
+      if (!s || seen.has(s) || tried.has(s)) continue;
+      const P = [s]; tried.add(s); let big = false;
+      for (let j = 0; j < P.length && !big; j++) for (const m of P[j].nb) {
+        if (!m || seen.has(m) || tried.has(m) || door(m)) continue;
+        tried.add(m); P.push(m); if (P.length > lim || m.k & K.OUT) { big = true; break; }
+      }
+      if (!big) for (const n of P) take(n, pad);
+    }
+  }
+
+  // An arena declared in the configuration, in any keep-out form.
+  keepArena(a, anchors) {
+    const z = keepOut(a, anchors); if (!z) return;
+    const pad = (a && a.pad) || 0;
+    if (z.box) { this.markBox(z.box, pad, K.FIGHT); this.arenas.push({ box: z.box, pad }); }
+    else if (z.path) for (let i = 1; i < z.path.length; i++) this.markLine(z.path[i - 1], z.path[i], z.r + pad, K.FIGHT);
+    else { this.mark(z.c[0], z.c[1], z.c[2], z.r + pad, K.FIGHT, Math.max(1.2, z.h)); this.arenas.push({ c: z.c, r: z.r + pad }); }
   }
 
   keep(z) {

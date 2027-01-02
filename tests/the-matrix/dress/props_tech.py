@@ -900,3 +900,126 @@ def _(K, R):
 
 @prop('ash_rocks', tags='rubble rock wasteland')
 def _(K, R): rubble(K, R, 10, 0.7, 0.3, '#4a4644', heap=0.1, seed=9)
+
+
+# ------------------------------------------------------------------ shattered stone cladding
+# Broken granite: one dark polished face per piece and paler, rough fractures. Kept cheap, since
+# these are scattered in numbers.
+GRANITE, FRACTURE, SCORCH = '#4a544e', '#8e938b', '#3a3b39'
+
+
+def stone(R, burnt=0.0):
+    if R.random() < burnt:
+        return M('concrete', tone(SCORCH, R, .2), .95, wear=0, scale=.4), M('concrete', tone('#444845', R, .2), .6, wear=0, scale=.4)
+    return M('concrete', tone(FRACTURE, R, .18), .9, wear=0, scale=.35), M('concrete', tone(GRANITE, R, .15), .28, wear=0, scale=.5)
+
+
+def _piece(K, pts, mats, at, ry=0, rx=0, rz=0, face=None, floor=0.0, open_below=True):
+    """Convex hull of pts, turned and set down on `floor`. face(normal) -> True for the polished side."""
+    bm = bmesh.new()
+    vs = [bm.verts.new(p) for p in pts]
+    r = bmesh.ops.convex_hull(bm, input=vs)
+    bmesh.ops.delete(bm, geom=list({g for g in r['geom_interior'] + r['geom_unused'] if isinstance(g, bmesh.types.BMVert)}), context='VERTS')
+    bmesh.ops.dissolve_limit(bm, angle_limit=0.03, verts=bm.verts[:], edges=bm.edges[:])
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces); bm.normal_update()
+    for f in bm.faces:
+        if face and face(f.normal):
+            f.material_index = 1
+    bmesh.ops.transform(bm, matrix=T(0, 0, 0, ry=ry, rx=rx, rz=rz), verts=bm.verts[:])
+    lo = min(v.co.y for v in bm.verts)
+    bmesh.ops.translate(bm, vec=(at[0], floor - lo, at[1]), verts=bm.verts[:])
+    bm.normal_update()
+    if open_below:
+        bmesh.ops.delete(bm, geom=[f for f in bm.faces if f.normal.y < -0.8], context='FACES_ONLY')
+    return K.add(bm, mats[0], smooth=15, weighted=False, mats={1: (mats[1], None)})
+
+
+def chip(K, R, x, z, s, floor=0.0, burnt=0.0, n=4):
+    """An angular splinter."""
+    a0 = R.uniform(0, 6.3); h = s * R.uniform(.3, .5); el = R.uniform(1, 1.7)
+    pts = [(math.cos(a0 + i * math.tau / n + R.uniform(-.3, .3)) * s * .5 * el * R.uniform(.7, 1.1), 0, math.sin(a0 + i * math.tau / n) * s * .5 * R.uniform(.7, 1.1)) for i in range(n)]
+    pts += [(R.uniform(-.2, .2) * s, h, R.uniform(-.15, .15) * s), (R.uniform(.1, .3) * s * el, h * .7, R.uniform(-.2, .2) * s)]
+    _piece(K, pts, stone(R, burnt), (x, z), ry=R.uniform(0, 360), floor=floor, face=lambda q: q.z > 0.5)
+
+
+def shard(K, R, x, z, s, t=0.03, floor=0.0, tilt=0.0, burnt=0.0, n=5, flip=False):
+    """A broken piece of cladding slab, polished side up."""
+    a0 = R.uniform(0, 6.3); el = R.uniform(1.1, 1.6); pts = []
+    for i in range(n):
+        a = a0 + (i + R.uniform(-.25, .25)) * math.tau / n; r = s * .5 * R.uniform(.75, 1.1)
+        u, v = math.cos(a) * r * el, math.sin(a) * r
+        k = R.uniform(.7, .95)
+        pts += [(u, t, v), (u * k, 0, v * k)]
+    _piece(K, pts, stone(R, burnt), (x, z), ry=R.uniform(0, 360), rx=(180 if flip else 0) + tilt, rz=tilt * .4, floor=floor, face=lambda q: q.y > 0.95, open_below=abs(tilt) < 6)
+
+
+def chunk(K, R, x, z, s, floor=0.0, burnt=0.0, tilt=10):
+    """A block knocked off a corner: two sawn faces, the rest fractured."""
+    sx, sy, sz = s * R.uniform(.9, 1.3), s * R.uniform(.55, .8), s * R.uniform(.7, 1)
+    pts = [(-.5 * sx, .5 * sy, -.5 * sz), (.5 * sx, .5 * sy, -.5 * sz), (-.5 * sx, .5 * sy, .5 * sz), (-.5 * sx, -.5 * sy, -.5 * sz), (.3 * sx, -.5 * sy, -.5 * sz)]
+    for _ in range(5):
+        pts.append((R.uniform(-.3, .5) * sx, R.uniform(-.5, .4) * sy, R.uniform(-.3, .5) * sz))
+    _piece(K, pts, stone(R, burnt), (x, z), ry=R.uniform(0, 360), rx=R.uniform(-tilt, tilt), rz=R.uniform(-tilt, tilt), floor=floor, face=lambda q: q.y > 0.97 or q.z < -0.97)
+
+
+def scatter_pts(R, n, spread, k=1.0):
+    for i in range(n):
+        a = i * 2.4 + R.uniform(-.4, .4); d = spread * (0.15 + 0.85 * math.sqrt((i + R.random()) / n)) * k
+        yield math.cos(a) * d * 1.15, math.sin(a) * d * 0.9, d / spread
+
+
+@prop('granite_chips', tags='granite debris', flat=1)
+def _(K, R):
+    for x, z, d in scatter_pts(R, 14, 0.5):
+        chip(K, R, x, z, R.uniform(0.06, 0.13) * (1.15 - 0.5 * d), burnt=0.15)
+
+
+@prop('granite_shards', tags='granite debris', flat=1)
+def _(K, R):
+    for i, (x, z, d) in enumerate(scatter_pts(R, 12, 0.55)):
+        if i < 6:
+            shard(K, R, x, z, R.uniform(0.14, 0.24), t=0.03, floor=0.014 if i == 0 else 0, tilt=4 if i == 0 else 0, flip=i % 3 == 2, burnt=0.1)
+        else:
+            chip(K, R, x, z, R.uniform(0.05, 0.1), burnt=0.15)
+
+
+@prop('granite_grit', tags='granite debris', flat=1)
+def _(K, R):
+    for x, z, d in scatter_pts(R, 18, 0.65):
+        chip(K, R, x, z, R.uniform(0.035, 0.07), n=3, burnt=0.25)
+
+
+@prop('granite_chunks', tags='granite debris')
+def _(K, R):
+    chunk(K, R, 0, 0, 0.2)
+    chunk(K, R, 0.24, 0.1, 0.14, burnt=0.3)
+    shard(K, R, -0.2, 0.14, 0.26, t=0.035, tilt=14)
+    shard(K, R, 0.05, -0.26, 0.2, t=0.03, flip=True)
+    for x, z, d in scatter_pts(R, 12, 0.55):
+        if d > 0.5:
+            chip(K, R, x, z, R.uniform(0.06, 0.11), burnt=0.2)
+
+
+@prop('granite_heap', tags='granite debris pile')
+def _(K, R):
+    K.ball((0, 0, 0), 0.42, M('concrete', '#666b65', .95, wear=0, scale=.5), 1, 0.3, 2.5, 5, s=(1.25, 0.28, 1), floor=0, smooth=50)
+    for i, (x, z, d) in enumerate(scatter_pts(R, 18, 0.7)):
+        y = max(0, 0.1 * (1 - (d / 0.75) ** 2)) - 0.01
+        if i < 5:
+            chunk(K, R, x, z, R.uniform(0.16, 0.26) * (1.1 - 0.4 * d), floor=max(0, y), burnt=0.2, tilt=18)
+        elif i < 9:
+            shard(K, R, x, z, R.uniform(0.2, 0.32), t=0.035, floor=max(0, y), tilt=R.uniform(8, 22) if y > 0 else 0, flip=i % 2 == 0, burnt=0.2)
+        else:
+            chip(K, R, x, z, R.uniform(0.07, 0.12), burnt=0.25)
+
+
+@prop('granite_slab', tags='granite debris slab')
+def _(K, R):
+    """A fallen facing panel, broken in two and propped on its own rubble."""
+    chunk(K, R, 0.05, 0.05, 0.24, burnt=0.2)
+    shard(K, R, 0.0, 0.0, 0.62, t=0.045, floor=0.03, tilt=16, n=6)
+    shard(K, R, 0.5, 0.28, 0.36, t=0.045, flip=True)
+    shard(K, R, -0.42, -0.3, 0.28, t=0.04, burnt=0.5)
+    for x, z, d in scatter_pts(R, 12, 0.75):
+        if d > 0.6:
+            chip(K, R, x, z, R.uniform(0.06, 0.12), burnt=0.2)

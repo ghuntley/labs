@@ -2,9 +2,15 @@
 //   node tests/the-matrix/dress/survey.mjs [set|act,...] [--q medium] [--json out.json] [--why]
 import { writeFileSync } from 'node:fs';
 import { launch, allSets, args } from './harness.mjs';
+import { SETS as TABLE } from '../../../games/the-matrix/dress/sets.js';
 
 export function pickSets(sets, which) {
-  if (!which || which === 'all') return sets.map(s => ({ id: s.id, variant: '', act: s.act }));
+  if (!which || which === 'all') {
+    // every set, plus the variants the table dresses differently
+    const out = [];
+    for (const s of sets) { out.push({ id: s.id, variant: '', act: s.act }); for (const v of Object.keys(TABLE[s.id]?.variants || {})) if (s.variants.includes(v)) out.push({ id: s.id, variant: v, act: s.act }); }
+    return out;
+  }
   const out = [];
   for (const w of String(which).split(',')) {
     const [id, variant = ''] = w.split(':');
@@ -29,6 +35,15 @@ export async function surveySet(page, id, variant = '') {
     if (D) D.root.traverse(o => { const a = o.geometry?.attributes.position?.array; if (a) for (let i = 0; i < a.length; i += 7) if (!Number.isFinite(a[i])) { bad++; break; } });
     // solid clutter standing on an anchor
     if (s) { const A = Object.values(T.app.g.setDef.anchors || {}); s.unsafe = D.items.filter(i => !i.isDecal && !i.manual && !i.flat && !i.gen && i.on === 'floor' && A.some(a => Math.abs(a[1] - i.box[1]) < 0.5 && Math.hypot(a[0] - i.c[0], a[2] - i.c[2]) < 0.3)).length; }
+    // solid clutter on the floor fights use
+    if (s) {
+      const { TRACES } = await import('./dress/traces.js'), { decodeTrace } = await import('./dress/trace.js'), { hullDist } = await import('./dress/arena.js'), { areaBox } = await import('./dress/util.js');
+      const cfg = D.config, rec = cfg.arenas === false || cfg.aftermath || cfg.traces === false ? [] : decodeTrace(TRACES[id]).arenas;
+      const boxes = (Array.isArray(cfg.arenas) ? cfg.arenas : []).map(areaBox).filter(Boolean);
+      const inside = i => rec.some(a => Math.abs(a.y - i.box[1]) < 1 && hullDist(a.hull, i.c[0], i.c[2]) === 0) || boxes.some(b => i.c[0] > b[0] && i.c[0] < b[3] && i.c[2] > b[2] && i.c[2] < b[5] && i.box[1] > b[1] - 0.3 && i.box[1] < b[4]);
+      s.inArena = D.items.filter(i => !i.isDecal && !i.manual && !i.flat && !i.gen && i.on === 'floor' && inside(i)).length;
+      if (cfg.aftermath) s.unsafe = 0;
+    }
     return { id, variant, loadMs: Math.round(loadMs), stats: s, layers, bad, faults: V.faults.slice(), mem: V.dress.memory?.() };
   }, [id, variant]);
 }

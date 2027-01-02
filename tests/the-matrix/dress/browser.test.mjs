@@ -169,6 +169,12 @@ test('every set dresses within budget', { skip: skip || (process.env.MX_SETS ===
     if (st.batches > 15) bad.push(`${s.id}: ${st.batches} draw calls`);
     if (st.tris + st.decalTris > (lv.tris + lv.dtris) * 1.05) bad.push(`${s.id}: ${st.tris + st.decalTris} triangles`);
     if (st.unsafe) bad.push(`${s.id}: ${st.unsafe} items on anchors`);
+    if (st.inArena) bad.push(`${s.id}: ${st.inArena} items where fights happen`);
+    if (s.id === 'gov-roof' && !st.arenas) bad.push('gov-roof: no fighting floor');
+    if (s.id === 'gov-lobby' && s.variant === 'wrecked') {
+      if (st.tris + st.decalTris > (lv.tris + lv.dtris) * 0.55) bad.push(`gov-lobby:wrecked costs ${st.tris + st.decalTris} triangles`);
+      if (!r.layers['d:soot'] || !r.layers.litter) bad.push('gov-lobby:wrecked lacks soot or debris');
+    }
   }
   t.diagnostic(`${dressed} of ${sets.length} sets dressed`);
   assert.deepEqual(bad, []);

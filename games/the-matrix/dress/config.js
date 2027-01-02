@@ -9,7 +9,7 @@ const ALIAS = { city: 'street', road: 'street', backalley: 'alley', work: 'offic
 
 export const LAYERS = ['base', 'corner', 'litter', 'open', 'kerb', 'kerbLitter', 'top', 'wall', 'ceil', 'runs'];
 export const DECAL_LAYERS = ['floor', 'road', 'fixtures', 'kerb', 'lines', 'edge', 'base', 'upper', 'mid', 'wallFix', 'ceil', 'path'];
-const LISTS = ['keepOut', 'place', 'avoid', 'zones', 'skip', 'dynamic', 'static', 'seeds', 'lanes'];
+const LISTS = ['keepOut', 'place', 'avoid', 'zones', 'skip', 'dynamic', 'static', 'seeds', 'lanes', 'arenas', 'sources'];
 
 export function themeName(n) {
   if (n === false || n == null) return n;
@@ -73,7 +73,15 @@ export function resolve(def = {}, variant = '', calls = [], o = {}) {
   const baseEnv = o.baseEnv !== undefined ? o.baseEnv : def.env?.dress;
   const varEnv = variant ? def.variants?.[variant]?.env?.dress : undefined;
   let user = norm(baseEnv);
-  if (varEnv !== undefined && varEnv !== baseEnv) user = user === undefined ? norm(varEnv) : merge(user, varEnv);
+  if (varEnv !== undefined && varEnv !== baseEnv) {
+    const v = norm(varEnv);
+    // a variant that redresses the set in another theme replaces the keep-outs and layer edits it restates
+    if (user && v && v.theme && user.theme && themeName(v.theme) !== themeName(user.theme)) {
+      user = { ...user };
+      for (const k of ['keepOut', 'arenas', 'layers', 'avoid', 'add', 'zones']) if (k in v) delete user[k];
+    }
+    user = user === undefined ? v : merge(user, v);
+  }
   for (const c of calls) user = user === undefined ? norm(c) : merge(user, c);
   if (user === false) return null;
   let cfg;
@@ -85,7 +93,7 @@ export function resolve(def = {}, variant = '', calls = [], o = {}) {
     cfg = merge(table, user);
     // an author's own density or theme replaces the table's balance
     if (user && (user.density !== undefined || (user.theme && themeName(user.theme) !== themeName(table.theme)))) for (const k of ['clutter', 'decals']) if (!(k in user)) delete cfg[k];
-    if (user?.theme && themeName(user.theme) !== themeName(table.theme) && !('outside' in user)) delete cfg.outside;
+    if (user?.theme && themeName(user.theme) !== themeName(table.theme)) for (const k of ['outside', 'aftermath', 'sources']) if (!(k in user)) delete cfg[k];
   }
   if (!cfg) return null;
   const tn = typeof cfg.theme === 'object' && cfg.theme ? cfg.theme.from || (typeof cfg.theme.base === 'string' ? cfg.theme.base : 'street') : cfg.theme;

@@ -4,7 +4,7 @@ import { themeOf, editTheme } from './config.js';
 import { Safety } from './safety.js';
 import { Placer, manualDecal, manualProp, manualScatter, manualRun } from './place.js';
 import { pickDecal, pickProp } from './catalog.js';
-import { areaBox, inBox, vec, rng, hash, clamp } from './util.js';
+import { areaBox, inBox, vec, rng, hash, clamp, propBox } from './util.js';
 
 const arr = v => (v == null ? [] : Array.isArray(v) && !(v.length && typeof v[0] === 'number') ? v : [v]);
 export const areas = v => arr(v).map(areaBox).filter(Boolean);
@@ -111,9 +111,14 @@ export function plan(src) {
     : analyse(soup, { box: src.box, seeds: [], maxCells: 1 });
   times.analyse = now() - t0;
   const safe = new Safety(L, { tune: cfg.tune, clearance: cfg.clearance });
-  if (auto) safe.gather({ anchors: def.anchors, colliders: src.colliders || src.world?.cols || [], props: src.props || [], trace: cfg.traces === false ? null : trace, keepOut: cfg.keepOut, emitters: def.emitters, routes: cfg.routes, adapt: cfg.adapt, people: src.people, lanes: cfg.lanes, wide: cfg.corridor, paths: [def.route, def.climb].filter(Array.isArray) });
+  // what sheds debris: breakable props of the set, and any spots the configuration names
+  const broken = new Set(), sources = [];
+  for (const [id, p] of Object.entries(def.props || {})) if (p && p.breakable && p.pos && p.size) { broken.add(id); sources.push(propBox(p)); }
+  for (const s of arr(cfg.sources)) { const p = resolvePos(s, def.anchors); if (p) sources.push([p[0] - 0.3, p[1], p[2] - 0.3, p[0] + 0.3, p[1] + 2, p[2] + 0.3]); }
+  if (auto) safe.gather({ aftermath: cfg.aftermath, broken,  anchors: def.anchors, colliders: src.colliders || src.world?.cols || [], props: src.props || [], trace: cfg.traces === false ? null : trace, keepOut: cfg.keepOut, emitters: def.emitters, routes: cfg.routes, adapt: cfg.adapt, people: src.people, lanes: cfg.lanes, arenas: cfg.arenas, wide: cfg.corridor, paths: [def.route, def.climb].filter(Array.isArray) });
   times.safety = now() - t0 - times.analyse;
   const P = new Placer({ L, safety: safe, level: lv, seed: cfg.seed, cfg, wet: src.wet || 0, budget: cfg.budget ? Math.min(cfg.budget, lv.tris * 1.5) : lv.tris, maxDecals: cfg.maxDecals ?? lv.decals });
+  P.sources = sources;
   P.floorY = def.floor ?? seeds[0]?.[1] ?? vec(Object.values(def.anchors || {})[0])?.[1] ?? 0;
   const r = rng(hash(cfg.seed) ^ 0x51ed);
   const made = (cfg.place || []).map(e => { try { return placeManual(P, e, def.anchors || {}, r, src.warn); } catch (err) { src.warn?.('placement failed: ' + err.message); return []; } });

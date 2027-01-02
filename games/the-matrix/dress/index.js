@@ -184,7 +184,7 @@ export function createDress(R) {
       if (!root.matrixWorld.equals(new THREE.Matrix4())) { this.group.matrixAutoUpdate = false; this.group.matrix.copy(root.matrixWorld).invert(); this.group.matrixWorldNeedsUpdate = true; }
       this.unhook = R.onBeforeRender?.((r, s, cam) => this.look(cam), { set: true });
       this.stats = { theme: cfg.recipe?.name || null, collectMs: Math.round(t2 - t1), analyseMs: Math.round(out.times.analyse), safetyMs: Math.round(out.times.safety), placeMs: Math.round(out.times.place),
-        sourceTris: C.source, soupTris: C.soup.n, cells: out.L.nodes.length, cell: +out.L.cell.toFixed(2), walls: out.L.walls.length, corners: out.L.corners.length, tops: out.L.tops.length, doors: out.L.doors.length, why: out.P.why };
+        sourceTris: C.source, soupTris: C.soup.n, cells: out.L.nodes.length, cell: +out.L.cell.toFixed(2), walls: out.L.walls.length, corners: out.L.corners.length, tops: out.L.tops.length, doors: out.L.doors.length, arenas: out.safe.arenas.length, why: out.P.why };
       this.stats.totalMs = Math.round(now() - t0);
       if (flags.debug) { this.api.debug = out; console.log('dress', def.id, JSON.stringify(this.report())); }
       else this.release();
@@ -435,7 +435,7 @@ export function createDress(R) {
       if (s) { // live: hide what is inside
         const z = keepOut(k, s.def.anchors);
         if (z) for (const it of s.items) {
-          if (it.manual || (it.isDecal ? z.what === 'clutter' : z.what === 'decals')) continue;
+          if (it.manual || (it.isDecal ? z.what === 'clutter' || z.what === 'solid' : z.what === 'decals' || (z.what === 'solid' && it.flat))) continue;
           if (z.box ? boxHit(it.box || [...it.c, ...it.c], z.box) : z.c && Math.hypot(it.c[0] - z.c[0], it.c[2] - z.c[2]) < z.r + (it.rad || 0) * 0.5) it.gone = true;
         }
         s.refresh(true); return api;

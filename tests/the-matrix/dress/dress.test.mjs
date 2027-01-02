@@ -15,7 +15,8 @@ import { resolve, merge, themeName, LAYERS, DECAL_LAYERS } from '../../../games/
 import { keepOut, NO_SOLID } from '../../../games/the-matrix/dress/safety.js';
 import { classify, reliefDepth, suits, kindByName } from '../../../games/the-matrix/dress/surface.js';
 import { frame, project, snap } from '../../../games/the-matrix/dress/project.js';
-import { encodeInts, decodeInts, decodeTrace } from '../../../games/the-matrix/dress/trace.js';
+import { hull, hullDist, hullArea, arenasOf, mergeArenas } from '../../../games/the-matrix/dress/arena.js';
+import { encodeInts, encodeArena, decodeInts, decodeTrace } from '../../../games/the-matrix/dress/trace.js';
 import { TRACES } from '../../../games/the-matrix/dress/traces.js';
 import { rng, areaBox, segBox, boxHit, dot } from '../../../games/the-matrix/dress/util.js';
 import { SETS } from '../../../games/the-matrix/core/registry.js';
@@ -335,6 +336,74 @@ test('recorded play, cover, props and cameras are respected', () => {
     assert.ok(!boxHit(p.box, props[0].box, 0.25), `${p.id} in a moving prop`);
     assert.ok(!segBox(trace.cams[0].pos, trace.cams[0].look, p.box, 0.2), `${p.id} across a shot`);
   }
+});
+
+test('fight outlines are built, merged and stored', () => {
+  const H = hull([[0, 0], [4, 0], [4, 3], [0, 3], [2, 1], [4, 0]]);
+  assert.equal(H.length, 4); assert.equal(hullArea(H), 12);
+  assert.equal(hullDist(H, 2, 1), 0); assert.equal(hullDist(H, 6, 1), 2); assert.equal(hullDist([[0, 0], [2, 0]], 1, 1), 1);
+  const pts = [[0, 0, 0], [3, 0, 0], [3, 0, 3], [40, 0, 0], [41, 0, 2], [43, 0, 0], [1, 10, 1], [2, 10, 2], [3, 10, 0]];
+  const A = arenasOf(pts);
+  assert.equal(A.length, 3, 'separate places and storeys stay apart');
+  assert.equal(mergeArenas([{ y: 0, hull: H }, { y: 0, hull: hull([[1, 0], [5, 0], [5, 3], [1, 3]]) }, { y: 8, hull: H }]).length, 2);
+  const back = decodeTrace({ a: [encodeArena({ y: 14, hull: [[-3.5, 2], [4, -1.5], [6, 8]] })] }).arenas[0];
+  assert.deepEqual(back, { y: 14, hull: [[-3.5, 2], [4, -1.5], [6, 8]] });
+});
+
+test('solid clutter stays off the whole floor a fight covers', () => {
+  // fighters circled the left room and never crossed its middle
+  const ring = Array.from({ length: 24 }, (_, i) => [-3 + Math.cos(i / 24 * 6.283) * 3.5, 0, Math.sin(i / 24 * 6.283) * 4]);
+  const open = { theme: { from: 'industrial', open: { rate: 30, mix: 'crate drum', max: 60 } }, density: 2 };
+  const r = run(rooms({ dress: open }), { trace: { fight: ring, arenas: arenasOf(ring) } });
+  assert.ok(r.L.find(-3, 0, 2, 0.5).k & K.FIGHT, 'the middle of the ring is cleared');
+  assert.ok(r.L.find(-7.5, 0, -5.5, 0.5).k & K.FIGHT, 'and the corners of the room around it');
+  assert.ok(!(r.L.find(6, 0, -4, 0.5).k & K.FIGHT), 'the room next door is left alone');
+  assert.ok(solid(r).length > 2);
+  for (const p of solid(r)) assert.ok(mid(p.box)[0] > 2, `${p.id} in the arena`);
+  // traces without outlines are covered too
+  assert.ok(run(rooms({ dress: open }), { trace: { fight: ring } }).L.find(-3, 0, 2, 0.5).k & K.FIGHT);
+  // declared arenas, and opting out
+  const d = run(rooms({ dress: { ...open, arenas: [[2, -7, 9, 7], { at: [-6, 0, -4], r: 1.5 }] } }));
+  for (const p of solid(d)) { const c = mid(p.box); assert.ok(c[0] < 2 && flatDist(c, [-6, 0, -4]) > 1.4, `${p.id} in a declared arena`); }
+  const off = run(rooms({ dress: { ...open, arenas: false } }), { trace: { fight: ring, arenas: arenasOf(ring) } });
+  assert.ok(solid(off).some(p => mid(p.box)[0] < 1.5));
+  assert.equal(merge({ arenas: [[0, 0, 1, 1]] }, { arenas: [[2, 2, 3, 3]] }).arenas.length, 2);
+});
+
+test('every recorded fight has an outline and the known arenas are covered', () => {
+  for (const [id, t] of Object.entries(TRACES)) {
+    const d = decodeTrace(t);
+    if (d.fight.length > 10) assert.ok(d.arenas.length, `${id} has fights but no arena`);
+    for (const a of d.arenas) assert.ok(Number.isFinite(a.y) && a.hull.length >= 2 && a.hull.flat().every(Number.isFinite), id);
+  }
+  const covered = (id, x, z, y = 0) => decodeTrace(TRACES[id]).arenas.some(a => Math.abs(a.y - y) < 1.5 && hullDist(a.hull, x, z) < TUNE.arenaClearM[0])
+    || [].concat(resolve(SETS[id]).arenas || []).map(areaBox).some(b => x >= b[0] && x <= b[3] && z >= b[2] && z <= b[5] && y >= b[1] - 0.5 && y <= b[4]);
+  // the rooftop brawl, including where vents once stood
+  const roof = SETS['gov-roof'].anchors;
+  for (const [x, z] of [[8.3, 3.2], [6.3, 8.5], ...['duel', 'agent', 's1', 's2', 's3', 's4', 's5', 's6', 's7', 's8'].map(k => [roof[k][0], roof[k][2]])]) assert.ok(covered('gov-roof', x, z), `gov-roof ${x},${z}`);
+  for (const [id, x, z, y] of [['gov-lobby', 0, -7], ['gov-lobby', 6, -20], ['fin-subway', 0, -25], ['fin-subway', 0, 30], ['fin-street', 13, -55], ['hotel', 0, -5], ['hotel', 5, 1], ['lafayette', 0, 0], ['btr-walls', 0, 0], ['btr-walls', 4, 0, 14]]) assert.ok(covered(id, x, z, y), `${id} ${x},${z}`);
+});
+
+test('the wrecked lobby gets granite debris and soot on a modest budget', () => {
+  const def = SETS['gov-lobby'], c = resolve(def, 'wrecked', [], { baseEnv: null });
+  assert.equal(c.recipe.name, 'wreck'); assert.ok(c.aftermath); assert.equal(c.arenas, false);
+  const W = STYLES.wreck;
+  for (const l of LAYERS) for (const e of parseMix(W[l]?.mix)) for (const id of propIds(e.name)) assert.match(id, /^granite_/, id);
+  assert.match(W.decals.floor.mix, /soot/); assert.match(W.decals.mid.mix, /soot/);
+  // an author's own version of the same thing
+  const own = { ...def, env: { dress: { theme: 'lobby', layers: { base: false }, keepOut: [[-9, -40, 9, 10]] } }, variants: { wrecked: { env: { dress: { theme: 'wreck', density: 0.5, layers: { open: false }, keepOut: [[-2, -38, 2, -24]] } } } } };
+  const o = resolve(own, 'wrecked');
+  assert.ok(o.recipe.base && !o.recipe.open && o.aftermath); assert.equal(o.keepOut.length, 2);
+  // debris gathers around what broke, even where the fight was
+  const R = rooms({ floor: 'polished', wall: 'polished', dress: { theme: 'wreck', density: 2, aftermath: true } });
+  R.def.props = { p1: { kind: 'pillar', pos: [-6, 0, -4], size: [1, 3, 1], breakable: true } };
+  const fight = [[-6, 0, -3], [-5, 0, -3], [-4, 0, -3], [-6, 0, -2]];
+  const r = run(R, { detail: 2, trace: { fight, arenas: arenasOf(fight) } });
+  assert.ok(r.props.length > 5 && r.props.every(p => p.id.startsWith('granite')));
+  assert.ok(r.decals.some(d => d.d.group === 'soot'));
+  assert.ok(r.P.tris <= LEVELS[2].tris * W.budget);
+  const near = r.props.filter(p => flatDist(mid(p.box), [-6, 0, -4]) < 4).length;
+  assert.ok(near / r.props.length > 0.2, `${near} of ${r.props.length} near the pillar`);
 });
 
 test('keep-out areas, limits, zones and exclusions apply', () => {

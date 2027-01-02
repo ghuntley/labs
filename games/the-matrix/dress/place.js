@@ -15,8 +15,8 @@ const WORDED = /text|stencil|sign|poster|flyer|notice|memo|tag|graffiti|bills|ar
 const SKIP = {};
 // Faces of furniture, speakers and machinery standing free in a room take no fittings or posters.
 const furniture = w => w.block && /generic|metal|painted|plastic|wood|trim/.test(w.kind) && w.len < 3;
-const COMMON = /bag|box|crate|drum|pallet|rubble|brick|cinder|rock|case|greeble|socket|bollard|cone|ac_unit|vent_stack|roof_vent|sandbag|plank|debris|scrap/;
-const ROUND = /bag|drum|bin|can|bucket|plant|tyre|spool|coil|stool|bollard|hydrant|rubble|pot|basket|umbrella|cylinder|vent/;
+const COMMON = /bag|box|crate|drum|pallet|rubble|brick|cinder|rock|case|greeble|socket|bollard|cone|ac_unit|vent_stack|roof_vent|sandbag|plank|debris|scrap|granite/;
+const ROUND = /bag|drum|bin|can|bucket|plant|tyre|spool|coil|stool|bollard|hydrant|rubble|pot|basket|umbrella|cylinder|vent|granite/;
 
 // Resolve a mix into weighted concrete entries.
 export function resolveMix(mix, ids, avoid) {
@@ -202,6 +202,7 @@ export class Placer {
     const node = this.L.near(ctr[0] + w.nx * 0.4, w.y, ctr[2] + w.nz * 0.4, 0.8);
     if (node && node.k & (K.KEEP | K.DOOR) && h + y0 < 2.2) return this.no('keepout');
     if (node && dep > 0.2 && h + y0 < 1.9 && node.k & (K.WALK | K.ROUTE | K.ANCHOR | K.USE | K.FIGHT | K.COVER)) return this.no('keepout');
+    if (node && dep > TUNE.arenaProudM && h + y0 < 2.2 && node.k & K.FIGHT) return this.no('keepout');
     if (node && node.ceil < w.y + h + y1 + 0.03) return this.no('ceiling');
     const oc = w.at(cu, front + dep / 2, ch);
     if (this.hits(oc[0], oc[2], w.yaw, hw, dep / 2 + 0.02, w.y + h + y0 - 0.1, w.y + h + y1 + 0.1, o.pad ?? 0.25)) return this.no('occupied');
@@ -273,7 +274,7 @@ export class Placer {
       if (o.zone && !o.zone(ctr[0], ctr[1], ctr[2])) return this.no('zone');
       if (this.markNear(ctr, Math.min(w, h) * 0.5 + rad * 0.3, hard)) return this.no('doverlap');
       if (!hard && this.marks.some(m => m.g === d.group && dist(m.c, ctr) < (m.r + rad) * 0.7)) return this.no('doverlap');
-      if (d.gap && this.marks.some(m => (m.id === d.id ? dist(m.c, ctr) < d.gap : m.g === d.group && d.gap >= 8 && dist(m.c, ctr) < d.gap * 0.4))) return this.no('drepeat');
+      if (d.gap && !this.damage && this.marks.some(m => (m.id === d.id ? dist(m.c, ctr) < d.gap : m.g === d.group && d.gap >= 8 && dist(m.c, ctr) < d.gap * 0.4))) return this.no('drepeat');
       const ext = [0, 1, 2].map(k => Math.abs(fr.t[k]) * w / 2 + Math.abs(fr.b[k]) * h / 2 + 0.02);
       if (!this.safe.volume([ctr[0] - ext[0], ctr[1] - ext[1], ctr[2] - ext[2], ctr[0] + ext[0], ctr[1] + ext[1], ctr[2] + ext[2]], { what: 'decals' })) return this.no('dkeep');
       if (hard && fr.n[1] > 0.7 && this.hits(ctr[0], ctr[2], Math.atan2(fr.b[0], fr.b[2]), w / 2, h / 2, ctr[1], ctr[1] + 0.5)) return this.no('dunder');
@@ -296,10 +297,11 @@ export class Placer {
     let tint = o.tint;
     if (!tint && d.tint && s) tint = s.albedo.map(v => toSrgb(clamp(v * 1.15 / 0.18, 0.15, 1)));
     if (!tint && !o.manual && d.tone) tint = d.tone;
+    if (!tint && !o.manual && this.tone?.[d.group]) tint = this.tone[d.group];
     const relief = s?.relief || 0;
     // soft marks follow the mean depth of the relief; rigid plates and paper rest near its top
     const sink = relief > 0.003 ? relief * TUNE.pomSink * (hard ? 0.5 : 1) : 0;
-    const dc = { d, mesh, t: fr.t, hand: flip ? -1 : 1, c: ctr, n: fr.n, w, h, tint, opacity: clamp((o.opacity ?? 1) * (d.op ?? 1) * (o.manual ? 1 : d.auto ?? 1)), base: s ? s.albedo : [0.2, 0.2, 0.2], sink, relief, layer: o.layer ?? d.layer ?? (d.mode === 'over' ? 1 : 0), size: Math.max(w, h), manual: !!o.manual, tag: o.tag, kind: s?.kind };
+    const dc = { d, mesh, t: fr.t, hand: flip ? -1 : 1, c: ctr, n: fr.n, w, h, tint, opacity: clamp((o.opacity ?? 1) * (d.op ?? 1) * (o.manual ? 1 : this.damage ? 1 : d.auto ?? 1)), base: s ? s.albedo : [0.2, 0.2, 0.2], sink, relief, layer: o.layer ?? d.layer ?? (d.mode === 'over' ? 1 : 0), size: Math.max(w, h), manual: !!o.manual, tag: o.tag, kind: s?.kind };
     if (o.gloss !== undefined) dc.gloss = o.gloss;
     this.decals.push(dc); this.dtris += mesh.pos.length / 9;
     this.marks.push({ c: ctr, r: Math.min(w, h) * 0.5 + rad * 0.3, hard, g: d.group, id: d.id });
@@ -327,10 +329,24 @@ export class Placer {
     };
     Z.pickWall = (r, list = walls) => (list.length ? r.weighted(list, w => w.len * Z.weight(w.nodes[0])) : null);
     Z.yaw = this.dominantYaw(walls);
+    // floor given over to fights takes its share of standing clutter with it, so the rest does not crowd
+    let fought = 0; for (const n of nodes) if (n.k & K.FIGHT) fought++;
+    Z.room = Math.max(0.25, 1 - fought / nodes.length * 0.9);
+    // floor around whatever shed debris
+    Z.near = reach => {
+      const S = this.sources || []; if (!S.length) return null;
+      const key = 'near' + reach;
+      return (Z[key] ||= nodes.filter(n => S.some(b => n.y < b[4] && n.y > b[1] - 1.5 && Math.hypot(Math.max(b[0] - n.x, 0, n.x - b[3]), Math.max(b[2] - n.z, 0, n.z - b[5])) < reach)));
+    };
+    Z.pickFor = (layer, r, list, f) => {
+      const near = layer.gather && Z.near(layer.reach || 2.5);
+      if (near && near.length && r() < layer.gather) { const n = r.pick(near); if (!f || f(n)) return n; }
+      return Z.pickNode(r, list, f);
+    };
 
     if (k.clutter > 0) {
       // share the budget so that no layer starves the rest
-      const total = this.budget, start = this.tris, room = Math.max(0, total - start) * (k.share ?? 1);
+      const total = this.budget, start = this.tris, room = Math.max(0, total - start) * (k.share ?? 1) * (theme.budget ?? 1);
       const plan = [['corner', 0.15], ['base', 0.45], ['open', 0.65], ['kerb', 0.7], ['wall', 0.8], ['ceil', 0.86], ['runs', 0.9], ['top', 0.95], ['litter', 1]];
       const live = plan.filter(([n]) => theme[n] || (n === 'litter' && theme.kerbLitter) || (n === 'top' && theme.kitchen));
       live.forEach(([n, upto], i) => {
@@ -339,9 +355,9 @@ export class Placer {
       });
       this.budget = total;
     }
-    this.damage = !!theme.damage;
+    this.damage = !!theme.damage; this.tone = theme.tone || null;
     if (k.decals > 0 && theme.decals) this.decalsFor(Z, theme.decals);
-    this.damage = false;
+    this.damage = false; this.tone = null;
   }
 
   dominantYaw(walls) {
@@ -396,7 +412,7 @@ export class Placer {
     for (const C of r.shuffle(this.L.corners.slice())) {
       if (Z.zone && !Z.zone(C.x + C.dx * 0.4, C.y, C.z + C.dz * 0.4)) continue;
       if (/office|home|hotel/.test(Z.theme.family || '') && (C.h < 1.9 || furniture(C.a) || furniture(C.b))) continue;
-      if (!r.chance(layer.rate * Z.k.clutter)) continue;
+      if (!r.chance(layer.rate * Z.k.clutter * Z.room)) continue;
       for (let t = 0; t < 4; t++) {
         const p = this.choose(mix, layer, r, [C.x, C.y, C.z]); if (!p) return;
         const w = r() < 0.5 ? C.a : C.b, o = w === C.a ? C.b : C.a;
@@ -414,13 +430,13 @@ export class Placer {
     const home = /office|home|hotel/.test(Z.theme.family || '');
     // indoors things go against real walls, not in front of cabinets and sofas
     const walls = Z.walls.filter(w => w.len > 0.6 && w.h > (home ? 1.9 : 0.5) && !(home && (furniture(w) || w.kind === 'cloth')) && this.L.regions[w.nodes[0].region].area > 2.5); if (!walls.length) return;
-    const want = r.count(layer.rate * Z.wallLen / 10 * Z.k.clutter);
+    const want = r.count(layer.rate * Z.wallLen / 10 * Z.k.clutter * Z.room);
     // candidate spots along the walls where something could stand
     const spots = [];
     for (const w of walls) for (const n of w.nodes) if (!(n.k & NO_LOW)) spots.push({ w, n, u: n.x * w.tx + n.z * w.tz - w.u0, wt: Z.weight(n) * (n.k & NO_SOLID ? 0.3 : 1) });
     if (!spots.length) return;
     const len = Math.min(Z.wallLen, walls.reduce((s, w) => s + w.len, 0));
-    const goal = Math.min(want, r.count(layer.rate * len / 10 * Z.k.clutter * 1.2));
+    const goal = Math.min(want, r.count(layer.rate * len / 10 * Z.k.clutter * 1.2 * Z.room));
     let got = 0, fails = 0;
     for (let t = 0; t < goal * 6 + 8 && got < goal && fails < 80; t++) {
       if (this.tris > this.budget - 40) break;
@@ -446,19 +462,20 @@ export class Placer {
 
   L_open(Z, layer, r) {
     const mix = resolveMix(layer.mix, propIds, this.avoidP); if (!mix.length) return;
-    const want = Math.min(layer.max && typeof layer.max === 'number' ? layer.max : layer.cap ?? 40, r.count(layer.rate * Z.area / 100 * Z.k.clutter));
-    let free = Z.nodes.filter(n => !(n.k & NO_SOLID) && n.clear > (layer.clear ?? 0.6) && this.L.regions[n.region].area > 12);
+    const want = Math.min(layer.max && typeof layer.max === 'number' ? layer.max : layer.cap ?? 40, r.count(layer.rate * Z.area / 100 * Z.k.clutter * Z.room));
+    const fits = n => !(n.k & NO_SOLID) && n.clear > (layer.clear ?? 0.6) && this.L.regions[n.region].area > 12;
+    let free = Z.nodes.filter(fits);
     // plant tends to stand toward the edges of a roof
     if (layer.align) { const rim = free.filter(n => n.clear < (layer.rim ?? 5)); if (rim.length > 20) free = rim; }
     if (!free.length) return;
     let got = 0;
     for (let t = 0; t < want * 8 && got < want; t++) {
       if (this.tris > this.budget - 40) break;
-      const n = Z.pickNode(r, free); if (!n) continue;
+      const n = Z.pickFor(layer, r, free, layer.gather ? fits : null); if (!n) continue;
       const p = this.choose(mix, layer, r, [n.x, n.y, n.z]); if (!p) break;
       if (n.clear < Math.max(p.size[0], p.size[2]) * 0.5) continue;
       const yaw = layer.align ? Z.yaw + r.int(0, 3) * Math.PI / 2 : r() * TAU;
-      if (this.stand(p, n.x + r.jit(0.1), n.y, n.z + r.jit(0.1), yaw, r, { layer: 'open', zone: Z.zone, pad: layer.align ? 0.8 : 0.4, far: Z.far(n), scale: this.scaleFor(p, r), mask: K.EDGE })) got++;
+      if (this.stand(p, n.x + r.jit(0.1), n.y, n.z + r.jit(0.1), yaw, r, { layer: 'open', zone: Z.zone, pad: layer.pad ?? (layer.align ? 0.8 : 0.4), far: Z.far(n), scale: layer.scale ? r.range(layer.scale[0], layer.scale[1]) : this.scaleFor(p, r), mask: K.EDGE })) got++;
     }
   }
 
@@ -484,17 +501,17 @@ export class Placer {
       let got = 0;
       for (let t = 0; t < want * 3 + 4 && got < want; t++) {
         if (this.tris > this.budget - 30) break;
-        const n = Z.pickNode(r, list, edge ? null : n => n.clear < 1.2 || r() < 0.25); if (!n) continue;
+        const n = Z.pickFor(lay, r, list, edge ? null : n => n.clear < 1.2 || r() < (lay.spread ?? 0.25)); if (!n) continue;
         if (!edge && noise2(n.x / 5, n.z / 5, this.seed & 1023) < 0.3 && r() < 0.7) continue;
         const k = Math.max(1, r.count((lay.clump || 1) * r.range(0.5, 1.5)));
         const first = r.weighted(mix).id;
         for (let i = 0; i < k; i++) {
           const p = PROPS[i === 0 || r.chance(0.35) ? first : r.weighted(mix).id];
-          const sp = i ? 0.5 : this.L.cell / 2;
+          const sp = i ? lay.radius || 0.5 : this.L.cell / 2;
           let x = n.x + r.gauss() * sp * 1.5, z = n.z + r.gauss() * sp * 1.5;
           if (n.wall && !edge) { const d = (x - n.wall.x) * n.wall.nx + (z - n.wall.z) * n.wall.nz, want2 = Math.max(p.size[0], p.size[2]) * 0.5 + 0.03 + r() * 0.3; x += n.wall.nx * (want2 - d); z += n.wall.nz * (want2 - d); }
           const g = this.L.find(x, n.y, z, 0.3) || n;
-          if (this.stand(p, x, g.y, z, r() * TAU, r, { layer: 'litter', zone: Z.zone, scale: r.range(0.9, 1.1), far: Z.far(n) })) got++;
+          if (this.stand(p, x, g.y, z, r() * TAU, r, { layer: 'litter', zone: Z.zone, scale: lay.scale ? r.range(lay.scale[0], lay.scale[1]) : r.range(0.9, 1.1), far: Z.far(n) })) got++;
         }
       }
     };
@@ -502,7 +519,7 @@ export class Placer {
       const low = Z.nodes.filter(n => n.kerb && n.y < n.kerb.y);
       one({ clump: 3, ...Z.theme.kerbLitter }, low, r.count(Z.theme.kerbLitter.rate * Math.min(200, low.length * this.L.cell) / 10 * Z.k.clutter), true);
     }
-    if (layer) one(layer, Z.nodes, Math.min(400, r.count(layer.rate * Z.area / 100 * Z.k.clutter)), false);
+    if (layer) one(layer, Z.nodes, Math.min(layer.cap || 400, r.count(layer.rate * Z.area / 100 * Z.k.clutter)), false);
   }
 
   L_top(Z, layer, r) {
@@ -630,7 +647,7 @@ export class Placer {
         const span = Math.min(w.len - 0.4, r.range(3, 9)), u0 = r.range(0.2, Math.max(0.2, w.len - 0.2 - span)), u1 = u0 + span;
         if (span < 2 || !backed(u0, u1, h)) continue;
         let dropEnd = r.chance(0.6); const hd = conduit ? r.range(1.2, 1.6) : 0.05;
-        if (dropEnd) { const keep = [off, lo]; if (!backedV(u1, hd, h)) { dropEnd = false; [off, lo] = keep; } }
+        if (dropEnd) { const keep = [off, lo], q = w.at(u1, 0.4); if ((!conduit && this.safe.floor(q[0], w.y, q[2], 0, 0.1, 0.1, K.FIGHT)) || !backedV(u1, hd, h)) { dropEnd = false; [off, lo] = keep; } }
         const d = off + rad + 0.025, inn = lo - 0.02;
         const mk = i => { const hh = h + i * gapR, e = u1 - i * gapR; const P = [w.at(u0, inn, hh), w.at(u0, d, hh), w.at(e, d, hh)]; if (dropEnd) { P.push(w.at(e, d, hd)); if (conduit) P.push(w.at(e, inn, hd)); } else P.push(w.at(e, inn, hh)); return P; };
         const all = Array.from({ length: n }, (_, i) => mk(i)); pts = all[0];
@@ -717,7 +734,8 @@ export class Placer {
   // ------------------------------------------------------------ decal layers
   decalsFor(Z, D) {
     const L = this.L;
-    const total = this.maxDecals, start = this.marks.length, room = Math.max(0, total - start) * (Z.k.share ?? 1);
+    const capK = (Z.k.share ?? 1) * (Z.theme.budget ?? 1);
+    const total = this.maxDecals, start = this.marks.length, room = Math.max(0, total - start) * capK;
     // thin every layer alike when the request exceeds the budget
     let demand = 0, ground = 0;
     const roadShare = D.road ? Z.nodes.filter(n => n.s.kind === 'asphalt').length / Z.nodes.length : 0;
@@ -730,7 +748,7 @@ export class Placer {
     }
     const k = Z.k.decals * Math.min(1, room * 1.2 / Math.max(1, demand * Z.k.decals));
     const cap = start + Math.ceil(room), wallShare = 1 - 1.1 * ground / Math.max(1, demand);
-    const tcap = this.dtriCap, t0 = this.dtris, troom = Math.max(0, tcap - t0) * (Z.k.share ?? 1);
+    const tcap = this.dtriCap, t0 = this.dtris, troom = Math.max(0, tcap - t0) * capK;
     this.maxDecals = start + Math.ceil(room * wallShare); this.dtriCap = t0 + troom * wallShare;
     // costly decals on modelled relief: thin what follows so every layer gets some
     const thin = () => { const n = this.marks.length - start; if (n < 8) return 1; const per = (this.dtris - t0) / n; return clamp(troom / Math.max(1, per) / Math.max(1, Math.min(room, demand * k)), 0.35, 1); };
@@ -757,7 +775,7 @@ export class Placer {
       let got = 0;
       for (let t = 0; t < want * 4 + 3 && got < want; t++) {
         if (this.full()) break;
-        const n = Z.pickNode(r, list); if (!n) continue;
+        const n = Z.pickFor(l, r, list); if (!n) continue;
         const d = pick(mix, r, n.s.kind); if (d === SKIP || (d && !r.chance(wetK(d)))) { got += 0.5; continue; } if (!d) continue;
         const c = [n.x + r.jit(L.cell / 2), n.y, n.z + r.jit(L.cell / 2)];
         if (this.decal(d, c, r, { n: [0, 1, 0], yaw: spin(d, r, Z.yaw + (d.strip ? 0 : r.int(0, 3) * Math.PI / 2)), scale: scl(d, r) * (l.scale || 1), opacity: d.hard >= 1 ? 1 : op(l, r), zone: Z.zone, anchor: null })) got++;
@@ -768,7 +786,7 @@ export class Placer {
       const r = Z.R('d' + name), mix = mixOf(l); if (!mix.length) return;
       const len = Math.min(Z.wallLen, walls.reduce((s, w) => s + w.len, 0));
       const want = r.count(l.rate * len / 10 * k * thin());
-      let got = 0; const per = {}, lim = Math.max(6, Math.ceil(room * 0.1));
+      let got = 0; const per = {}, lim = Math.max(6, Math.ceil(room * (l.most || 0.1)));
       for (let t = 0; t < want * 4 + 3 && got < want; t++) {
         if (this.full()) break;
         const w = Z.pickWall(r, walls);
@@ -840,12 +858,12 @@ export class Placer {
         this.decal(d, it.wall.at(it.u + r.jit(it.hw * 0.4), it.off || 0, it.bottom + 0.03), r, { n: wallN(it.wall), w: Math.max(0.3, Math.min(it.hw * 1.6, d.size[0] * 1.3)), h, opacity: op(D.upper, r), anchor: 'top' });
       }
     }
-    along('mid', D.mid, tall, (w, mix, r, l) => onWall(w, mix, r, l, 0.9, 2.1));
+    along('mid', D.mid, tall, (w, mix, r, l) => onWall(w, mix, r, l, l.h?.[0] ?? 0.9, l.h?.[1] ?? 2.1));
     along('upper', D.upper, tall, (w, mix, r, l) => onWall(w, mix, r, l, 2, 9));
     along('base', D.base, walls.filter(w => w.h > 1.2 || (w.len > 3 && !/wood|generic|metal/.test(w.kind))), (w, mix, r, l) => onWall(w, mix, r, l, 0.15, 0.45));
     along('edge', D.edge, Z.walls.filter(w => w.len > 1.2 && w.h > 0.4), (w, mix, r, l) => {
       const d = pick(mix, r, w.nodes[0].s.kind); if (!d || d === SKIP) return d;
-      const sc = r.range(0.8, 1.3), u = r.range(0.3, Math.max(0.31, w.len - 0.3));
+      const sc = r.range(0.8, 1.3) * (l.scale || 1), u = r.range(0.3, Math.max(0.31, w.len - 0.3));
       if (d.anchor === 'top') return this.decal(d, w.at(u, 0.01), r, { n: [0, 1, 0], up: [-w.nx, 0, -w.nz], scale: sc, w: Math.min(d.size[0] * sc, w.len + 0.5), h: d.size[1] * sc, opacity: op(l, r), zone: Z.zone, anchor: 'top', cover: 0.35 });
       return this.decal(d, w.at(u, d.size[1] * 0.35), r, { n: [0, 1, 0], yaw: r() * TAU, scale: sc, opacity: op(l, r), zone: Z.zone, anchor: null, cover: 0.35 });
     });
@@ -859,7 +877,7 @@ export class Placer {
       for (let t = 0, got = 0; t < want * 4 && got < want; t++) {
         const n = Z.pickNode(r, list); if (!n) continue;
         const d = pick(mix, r, this.soup.surf(n.ct).kind); if (d === SKIP) { got += 0.5; continue; } if (!d) continue;
-        if (this.decal(d, [n.x, n.ceil, n.z], r, { n: [0, -1, 0], yaw: spin(d, r, Z.yaw), scale: scl(d, r), opacity: d.hard >= 1 ? 1 : op(D.ceil, r), zone: Z.zone, anchor: null })) got++;
+        if (this.decal(d, [n.x, n.ceil, n.z], r, { n: [0, -1, 0], yaw: spin(d, r, Z.yaw), scale: scl(d, r) * (D.ceil.scale || 1), opacity: d.hard >= 1 ? 1 : op(D.ceil, r), zone: Z.zone, anchor: null })) got++;
       }
     }
     this.maxDecals = total; this.dtriCap = tcap;
