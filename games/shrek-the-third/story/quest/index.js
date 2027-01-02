@@ -5,7 +5,11 @@ import cave from './sets/cave.js';
 import orchard from './sets/orchard.js';
 import academy from './sets/academy.js';
 import school from './sets/school.js';
-export const sets = { ship, 'q-school': school, 'q-academy': academy, 'q-orchard': orchard, 'q-cave': cave, 'q-wilds': wilds };
+import theatre from './sets/theatre.js';
+import backstage from './sets/backstage.js';
+import prison from './sets/prison.js';
+import gardens from './sets/gardens.js';
+export const sets = { ship, 'q-gardens': gardens, 'q-prison': prison, 'q-backstage': backstage, 'q-theatre': theatre, 'q-school': school, 'q-academy': academy, 'q-orchard': orchard, 'q-cave': cave, 'q-wilds': wilds };
 // One factory serves every prop the chapters add: data.make names the model.
 export const models = { q: async () => (await import('./kit/models.js')).build };
 export const chapters = {
