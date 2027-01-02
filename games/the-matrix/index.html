@@ -1,0 +1,667 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>The Matrix · Play the film</title>
+<meta name="description" content="Play through The Matrix in 29 chapters, from the traced call to the open sky. Bullet time, kung fu, voiced scenes and live co-op in your browser.">
+<meta name="theme-color" content="#000000">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="preload" href="assets/app/wide.woff2?v=d3fc5b41" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css?v=ef067880">
+<link rel="stylesheet" href="../touch-lock.css">
+<script data-cfasync="false" type="importmap">{"imports":{
+"./acts/awakening/adams-street.js":"./acts/awakening/adams-street.js?v=d62a9672",
+"./acts/awakening/cine.js":"./acts/awakening/cine.js?v=64bed2eb",
+"./acts/awakening/hud.js":"./acts/awakening/hud.js?v=27b3fa22",
+"./acts/awakening/index.js":"./acts/awakening/index.js?v=d3ea51aa",
+"./acts/awakening/interrogation.js":"./acts/awakening/interrogation.js?v=b3a958c7",
+"./acts/awakening/lib.js":"./acts/awakening/lib.js?v=5974315e",
+"./acts/awakening/lines/adams-street.js":"./acts/awakening/lines/adams-street.js?v=27f58ee8",
+"./acts/awakening/lines/interrogation.js":"./acts/awakening/lines/interrogation.js?v=321c946e",
+"./acts/awakening/lines/metacortex.js":"./acts/awakening/lines/metacortex.js?v=981244be",
+"./acts/awakening/lines/red-pill.js":"./acts/awakening/lines/red-pill.js?v=a78e90dc",
+"./acts/awakening/lines/rooftops.js":"./acts/awakening/lines/rooftops.js?v=da6aa92b",
+"./acts/awakening/lines/trace.js":"./acts/awakening/lines/trace.js?v=1a593d6a",
+"./acts/awakening/lines/white-rabbit.js":"./acts/awakening/lines/white-rabbit.js?v=65730e94",
+"./acts/awakening/metacortex.js":"./acts/awakening/metacortex.js?v=85a89831",
+"./acts/awakening/play.js":"./acts/awakening/play.js?v=72fe4202",
+"./acts/awakening/red-pill.js":"./acts/awakening/red-pill.js?v=122e2f08",
+"./acts/awakening/rooftops.js":"./acts/awakening/rooftops.js?v=9892d104",
+"./acts/awakening/run.js":"./acts/awakening/run.js?v=5ad582b4",
+"./acts/awakening/sets/apartment.js":"./acts/awakening/sets/apartment.js?v=3f54d375",
+"./acts/awakening/sets/booth.js":"./acts/awakening/sets/booth.js?v=8ae0f05c",
+"./acts/awakening/sets/bridge.js":"./acts/awakening/sets/bridge.js?v=259d68f6",
+"./acts/awakening/sets/club.js":"./acts/awakening/sets/club.js?v=e42cd4f9",
+"./acts/awakening/sets/code.js":"./acts/awakening/sets/code.js?v=8f976c37",
+"./acts/awakening/sets/dressing.js":"./acts/awakening/sets/dressing.js?v=0436d0fb",
+"./acts/awakening/sets/interrogation.js":"./acts/awakening/sets/interrogation.js?v=cef57f9e",
+"./acts/awakening/sets/lafayette.js":"./acts/awakening/sets/lafayette.js?v=22915cb8",
+"./acts/awakening/sets/office.js":"./acts/awakening/sets/office.js?v=941b4f03",
+"./acts/awakening/sets/roofs.js":"./acts/awakening/sets/roofs.js?v=0d2a1040",
+"./acts/awakening/sets/street.js":"./acts/awakening/sets/street.js?v=f8b127b0",
+"./acts/awakening/stealth.js":"./acts/awakening/stealth.js?v=54e8502e",
+"./acts/awakening/touch.js":"./acts/awakening/touch.js?v=9a3af27d",
+"./acts/awakening/trace.js":"./acts/awakening/trace.js?v=2769151a",
+"./acts/awakening/tuning.js":"./acts/awakening/tuning.js?v=b9cbd9d6",
+"./acts/awakening/view/apartment.js":"./acts/awakening/view/apartment.js?v=9526f0a1",
+"./acts/awakening/view/booth.js":"./acts/awakening/view/booth.js?v=fbe8aaa8",
+"./acts/awakening/view/bridge.js":"./acts/awakening/view/bridge.js?v=bf7da611",
+"./acts/awakening/view/bug.js":"./acts/awakening/view/bug.js?v=8d727056",
+"./acts/awakening/view/canyon.js":"./acts/awakening/view/canyon.js?v=55018916",
+"./acts/awakening/view/city.js":"./acts/awakening/view/city.js?v=adbc5df1",
+"./acts/awakening/view/club.js":"./acts/awakening/view/club.js?v=9b925a84",
+"./acts/awakening/view/code.js":"./acts/awakening/view/code.js?v=7acce41d",
+"./acts/awakening/view/crowd.js":"./acts/awakening/view/crowd.js?v=806f9b3b",
+"./acts/awakening/view/economy.js":"./acts/awakening/view/economy.js?v=2214e1ad",
+"./acts/awakening/view/garment.js":"./acts/awakening/view/garment.js?v=13593c0a",
+"./acts/awakening/view/hotel303.js":"./acts/awakening/view/hotel303.js?v=51598f38",
+"./acts/awakening/view/interrogation.js":"./acts/awakening/view/interrogation.js?v=acd57759",
+"./acts/awakening/view/kit.js":"./acts/awakening/view/kit.js?v=758a7dd2",
+"./acts/awakening/view/lafayette.js":"./acts/awakening/view/lafayette.js?v=949a5459",
+"./acts/awakening/view/mirrors.js":"./acts/awakening/view/mirrors.js?v=02271147",
+"./acts/awakening/view/office.js":"./acts/awakening/view/office.js?v=b4c16d59",
+"./acts/awakening/view/rig.js":"./acts/awakening/view/rig.js?v=4a8d1c1a",
+"./acts/awakening/view/roofs.js":"./acts/awakening/view/roofs.js?v=4679bd00",
+"./acts/awakening/view/shirt.js":"./acts/awakening/view/shirt.js?v=dd75ba04",
+"./acts/awakening/view/skin.js":"./acts/awakening/view/skin.js?v=4fd69189",
+"./acts/awakening/view/street.js":"./acts/awakening/view/street.js?v=5bb5e452",
+"./acts/awakening/view/surfacelist.js":"./acts/awakening/view/surfacelist.js?v=d893c933",
+"./acts/awakening/view/surfaces.js":"./acts/awakening/view/surfaces.js?v=92be4e9e",
+"./acts/awakening/view/tattoo.js":"./acts/awakening/view/tattoo.js?v=39fedb8d",
+"./acts/awakening/view/vehicles.js":"./acts/awakening/view/vehicles.js?v=b5e9b077",
+"./acts/awakening/white-rabbit.js":"./acts/awakening/white-rabbit.js?v=5e311fe4",
+"./acts/betrayal/ambush.js":"./acts/betrayal/ambush.js?v=651e474c",
+"./acts/betrayal/back-in.js":"./acts/betrayal/back-in.js?v=fbd345e2",
+"./acts/betrayal/clutter.js":"./acts/betrayal/clutter.js?v=197fe88f",
+"./acts/betrayal/director.js":"./acts/betrayal/director.js?v=fcf2d03d",
+"./acts/betrayal/draw.js":"./acts/betrayal/draw.js?v=02cd55e9",
+"./acts/betrayal/index.js":"./acts/betrayal/index.js?v=c7ec86ec",
+"./acts/betrayal/lib.js":"./acts/betrayal/lib.js?v=46e6ff3e",
+"./acts/betrayal/lines/ambush.js":"./acts/betrayal/lines/ambush.js?v=7a01a747",
+"./acts/betrayal/lines/back-in.js":"./acts/betrayal/lines/back-in.js?v=37da1f78",
+"./acts/betrayal/lines/oracle.js":"./acts/betrayal/lines/oracle.js?v=700a4e23",
+"./acts/betrayal/lines/unplugged.js":"./acts/betrayal/lines/unplugged.js?v=c2d0fde8",
+"./acts/betrayal/lines/walls.js":"./acts/betrayal/lines/walls.js?v=76fdf770",
+"./acts/betrayal/oracle.js":"./acts/betrayal/oracle.js?v=c7fe979a",
+"./acts/betrayal/play.js":"./acts/betrayal/play.js?v=dc1052ad",
+"./acts/betrayal/sets/alley.js":"./acts/betrayal/sets/alley.js?v=dacbae86",
+"./acts/betrayal/sets/dressing.js":"./acts/betrayal/sets/dressing.js?v=cffed5a6",
+"./acts/betrayal/sets/drive.js":"./acts/betrayal/sets/drive.js?v=1786d9db",
+"./acts/betrayal/sets/eighth.js":"./acts/betrayal/sets/eighth.js?v=5ee6c4f0",
+"./acts/betrayal/sets/oracle.js":"./acts/betrayal/sets/oracle.js?v=199fe215",
+"./acts/betrayal/sets/plan.js":"./acts/betrayal/sets/plan.js?v=5b0ae9b8",
+"./acts/betrayal/sets/stairs.js":"./acts/betrayal/sets/stairs.js?v=2f29efdc",
+"./acts/betrayal/sets/streets.js":"./acts/betrayal/sets/streets.js?v=8ede55e4",
+"./acts/betrayal/sets/tenement.js":"./acts/betrayal/sets/tenement.js?v=550b1390",
+"./acts/betrayal/sets/tvshop.js":"./acts/betrayal/sets/tvshop.js?v=aa00939b",
+"./acts/betrayal/sets/walls.js":"./acts/betrayal/sets/walls.js?v=8608bd4f",
+"./acts/betrayal/tuning.js":"./acts/betrayal/tuning.js?v=4ca6db7a",
+"./acts/betrayal/unplugged.js":"./acts/betrayal/unplugged.js?v=69fb0441",
+"./acts/betrayal/view/batch.js":"./acts/betrayal/view/batch.js?v=5e02225b",
+"./acts/betrayal/view/cat.js":"./acts/betrayal/view/cat.js?v=dc71cfc6",
+"./acts/betrayal/view/core.js":"./acts/betrayal/view/core.js?v=d6c53cf2",
+"./acts/betrayal/view/damp.js":"./acts/betrayal/view/damp.js?v=b60896a2",
+"./acts/betrayal/view/decals.js":"./acts/betrayal/view/decals.js?v=ab60ce2c",
+"./acts/betrayal/view/grips.js":"./acts/betrayal/view/grips.js?v=38567c26",
+"./acts/betrayal/view/litter.js":"./acts/betrayal/view/litter.js?v=61d5ccff",
+"./acts/betrayal/view/models.js":"./acts/betrayal/view/models.js?v=51a13221",
+"./acts/betrayal/view/plaster.js":"./acts/betrayal/view/plaster.js?v=3970699c",
+"./acts/betrayal/view/rig.js":"./acts/betrayal/view/rig.js?v=f70fc047",
+"./acts/betrayal/view/set.js":"./acts/betrayal/view/set.js?v=98b7e0fc",
+"./acts/betrayal/view/shafts.js":"./acts/betrayal/view/shafts.js?v=6e2a7eff",
+"./acts/betrayal/view/spoon.js":"./acts/betrayal/view/spoon.js?v=3793e716",
+"./acts/betrayal/view/surface.js":"./acts/betrayal/view/surface.js?v=838d1478",
+"./acts/betrayal/walls.js":"./acts/betrayal/walls.js?v=82e50592",
+"./acts/finale/chase.js":"./acts/finale/chase.js?v=206dddd9",
+"./acts/finale/fire-escape.js":"./acts/finale/fire-escape.js?v=eb84ac76",
+"./acts/finale/flight.js":"./acts/finale/flight.js?v=7442e3aa",
+"./acts/finale/index.js":"./acts/finale/index.js?v=1ceca852",
+"./acts/finale/lib/chase.js":"./acts/finale/lib/chase.js?v=d32dd55a",
+"./acts/finale/lib/city-crowd.js":"./acts/finale/lib/city-crowd.js?v=c2338bd3",
+"./acts/finale/lib/city-plan.js":"./acts/finale/lib/city-plan.js?v=9ec1b9f6",
+"./acts/finale/lib/fly.js":"./acts/finale/lib/fly.js?v=c2c2541e",
+"./acts/finale/lib/play.js":"./acts/finale/lib/play.js?v=80b70d22",
+"./acts/finale/lib/screens.js":"./acts/finale/lib/screens.js?v=2339b0fc",
+"./acts/finale/lib/stage.js":"./acts/finale/lib/stage.js?v=fb1a1c4d",
+"./acts/finale/lib/swarm.js":"./acts/finale/lib/swarm.js?v=1f2a5e9b",
+"./acts/finale/lib/tuning.js":"./acts/finale/lib/tuning.js?v=5b1222cd",
+"./acts/finale/lines/chase.js":"./acts/finale/lines/chase.js?v=3da22847",
+"./acts/finale/lines/fire-escape.js":"./acts/finale/lines/fire-escape.js?v=01e7c14f",
+"./acts/finale/lines/flight.js":"./acts/finale/lines/flight.js?v=6c89bf17",
+"./acts/finale/lines/subway.js":"./acts/finale/lines/subway.js?v=5cbaf1ca",
+"./acts/finale/lines/the-one.js":"./acts/finale/lines/the-one.js?v=89a72885",
+"./acts/finale/models.js":"./acts/finale/models.js?v=d8608c78",
+"./acts/finale/sets/dressing.js":"./acts/finale/sets/dressing.js?v=40dff072",
+"./acts/finale/sets/fin-city.js":"./acts/finale/sets/fin-city.js?v=ac194a37",
+"./acts/finale/sets/fin-city.view.js":"./acts/finale/sets/fin-city.view.js?v=f0c89fed",
+"./acts/finale/sets/fin-street.js":"./acts/finale/sets/fin-street.js?v=300b6849",
+"./acts/finale/sets/fin-street.view.js":"./acts/finale/sets/fin-street.view.js?v=ed7cb431",
+"./acts/finale/sets/fin-subway.js":"./acts/finale/sets/fin-subway.js?v=19e8735e",
+"./acts/finale/sets/fin-subway.view.js":"./acts/finale/sets/fin-subway.view.js?v=6d12217b",
+"./acts/finale/sets/fin-tenement.js":"./acts/finale/sets/fin-tenement.js?v=121b7c90",
+"./acts/finale/sets/fin-tenement.view.js":"./acts/finale/sets/fin-tenement.view.js?v=372a1f56",
+"./acts/finale/sets/gen.js":"./acts/finale/sets/gen.js?v=6321f03b",
+"./acts/finale/sets/gen/city.js":"./acts/finale/sets/gen/city.js?v=f8f4d945",
+"./acts/finale/sets/gen/hotel.js":"./acts/finale/sets/gen/hotel.js?v=332e99d4",
+"./acts/finale/sets/gen/street.js":"./acts/finale/sets/gen/street.js?v=f471e60d",
+"./acts/finale/sets/gen/subway.js":"./acts/finale/sets/gen/subway.js?v=90c7d6e6",
+"./acts/finale/sets/gen/tenement.js":"./acts/finale/sets/gen/tenement.js?v=8109154e",
+"./acts/finale/sets/hotel.js":"./acts/finale/sets/hotel.js?v=8dfa527f",
+"./acts/finale/sets/hotel.view.js":"./acts/finale/sets/hotel.view.js?v=e6ec7f84",
+"./acts/finale/sets/sewer.js":"./acts/finale/sets/sewer.js?v=d6c86dfd",
+"./acts/finale/sets/sewer.view.js":"./acts/finale/sets/sewer.view.js?v=656204c6",
+"./acts/finale/subway.js":"./acts/finale/subway.js?v=c518775d",
+"./acts/finale/the-one.js":"./acts/finale/the-one.js?v=601ecb56",
+"./acts/finale/view/atmos.js":"./acts/finale/view/atmos.js?v=8587ea2e",
+"./acts/finale/view/beams.js":"./acts/finale/view/beams.js?v=45355164",
+"./acts/finale/view/crowd.js":"./acts/finale/view/crowd.js?v=a40ade18",
+"./acts/finale/view/fx.js":"./acts/finale/view/fx.js?v=58edbf82",
+"./acts/finale/view/kit.js":"./acts/finale/view/kit.js?v=7e7c348d",
+"./acts/finale/view/lod.js":"./acts/finale/view/lod.js?v=6c2d9181",
+"./acts/finale/view/portrait.js":"./acts/finale/view/portrait.js?v=66391f13",
+"./acts/finale/view/project.js":"./acts/finale/view/project.js?v=d12a7068",
+"./acts/finale/view/set.js":"./acts/finale/view/set.js?v=c8b9c06b",
+"./acts/finale/view/sleeper.js":"./acts/finale/view/sleeper.js?v=24c2a7d1",
+"./acts/finale/view/surface.js":"./acts/finale/view/surface.js?v=f6411273",
+"./acts/finale/view/tex.js":"./acts/finale/view/tex.js?v=f4a45d87",
+"./acts/rescue/assault.js":"./acts/rescue/assault.js?v=b432d3ce",
+"./acts/rescue/beams.js":"./acts/rescue/beams.js?v=bd5c5629",
+"./acts/rescue/bullet-time.js":"./acts/rescue/bullet-time.js?v=6c79cf1a",
+"./acts/rescue/city.js":"./acts/rescue/city.js?v=79a71c48",
+"./acts/rescue/clutter.js":"./acts/rescue/clutter.js?v=2e495568",
+"./acts/rescue/common.js":"./acts/rescue/common.js?v=1b721afb",
+"./acts/rescue/flight.js":"./acts/rescue/flight.js?v=59e3a6c4",
+"./acts/rescue/framing.js":"./acts/rescue/framing.js?v=a87e5e19",
+"./acts/rescue/helicopter.js":"./acts/rescue/helicopter.js?v=2349d63e",
+"./acts/rescue/hud.js":"./acts/rescue/hud.js?v=84ed4b41",
+"./acts/rescue/index.js":"./acts/rescue/index.js?v=47cd1332",
+"./acts/rescue/layout.js":"./acts/rescue/layout.js?v=3e561ff0",
+"./acts/rescue/lines/bullet-time.js":"./acts/rescue/lines/bullet-time.js?v=cc32e224",
+"./acts/rescue/lines/helicopter.js":"./acts/rescue/lines/helicopter.js?v=d29969b9",
+"./acts/rescue/lines/lobby.js":"./acts/rescue/lines/lobby.js?v=782682f5",
+"./acts/rescue/lines/plan.js":"./acts/rescue/lines/plan.js?v=af8577c2",
+"./acts/rescue/lobby.js":"./acts/rescue/lobby.js?v=62fa8260",
+"./acts/rescue/looks.js":"./acts/rescue/looks.js?v=abc14646",
+"./acts/rescue/mech.js":"./acts/rescue/mech.js?v=301258d8",
+"./acts/rescue/orbit.js":"./acts/rescue/orbit.js?v=46ea1e8b",
+"./acts/rescue/pairs.js":"./acts/rescue/pairs.js?v=69e2421c",
+"./acts/rescue/plan.js":"./acts/rescue/plan.js?v=35332b69",
+"./acts/rescue/rigs.js":"./acts/rescue/rigs.js?v=42365cad",
+"./acts/rescue/sets/gov-air.js":"./acts/rescue/sets/gov-air.js?v=85366f0c",
+"./acts/rescue/sets/gov-lobby.js":"./acts/rescue/sets/gov-lobby.js?v=6f0bf555",
+"./acts/rescue/sets/gov-office.js":"./acts/rescue/sets/gov-office.js?v=afd53230",
+"./acts/rescue/sets/gov-roof.js":"./acts/rescue/sets/gov-roof.js?v=b4cb9e0f",
+"./acts/rescue/sets/gov-shaft.js":"./acts/rescue/sets/gov-shaft.js?v=4e2f66f6",
+"./acts/rescue/surfaces.js":"./acts/rescue/surfaces.js?v=43181857",
+"./acts/rescue/touch.js":"./acts/rescue/touch.js?v=571eebd6",
+"./acts/rescue/tuning.js":"./acts/rescue/tuning.js?v=1714ad9e",
+"./acts/rescue/view/arch.js":"./acts/rescue/view/arch.js?v=c98f0816",
+"./acts/rescue/view/budget.js":"./acts/rescue/view/budget.js?v=ebb56c03",
+"./acts/rescue/view/cache.js":"./acts/rescue/view/cache.js?v=1594b653",
+"./acts/rescue/view/city.js":"./acts/rescue/view/city.js?v=70b79500",
+"./acts/rescue/view/cladding.js":"./acts/rescue/view/cladding.js?v=9910245a",
+"./acts/rescue/view/dress.js":"./acts/rescue/view/dress.js?v=5414a41f",
+"./acts/rescue/view/facade.js":"./acts/rescue/view/facade.js?v=7ef53df0",
+"./acts/rescue/view/gov-air.view.js":"./acts/rescue/view/gov-air.view.js?v=622b29a9",
+"./acts/rescue/view/gov-lobby.view.js":"./acts/rescue/view/gov-lobby.view.js?v=0643a5e4",
+"./acts/rescue/view/gov-office.view.js":"./acts/rescue/view/gov-office.view.js?v=5239a007",
+"./acts/rescue/view/gov-roof.view.js":"./acts/rescue/view/gov-roof.view.js?v=4f0ab0f5",
+"./acts/rescue/view/gov-shaft.view.js":"./acts/rescue/view/gov-shaft.view.js?v=90c5ec41",
+"./acts/rescue/view/heli.js":"./acts/rescue/view/heli.js?v=48c00217",
+"./acts/rescue/view/kit.js":"./acts/rescue/view/kit.js?v=f43b2f21",
+"./acts/rescue/view/mirror.js":"./acts/rescue/view/mirror.js?v=3a07cc5b",
+"./acts/rescue/view/models.js":"./acts/rescue/view/models.js?v=2ddf82e8",
+"./acts/rescue/view/office.js":"./acts/rescue/view/office.js?v=30f164b9",
+"./acts/rescue/view/pairs.js":"./acts/rescue/view/pairs.js?v=3937f2d7",
+"./acts/rescue/view/pose.js":"./acts/rescue/view/pose.js?v=71b2ee0d",
+"./acts/training/broadcast.js":"./acts/training/broadcast.js?v=ca375e81",
+"./acts/training/city.js":"./acts/training/city.js?v=8c243552",
+"./acts/training/construct.js":"./acts/training/construct.js?v=efd2e653",
+"./acts/training/crowd.js":"./acts/training/crowd.js?v=86998915",
+"./acts/training/cypher.js":"./acts/training/cypher.js?v=7550c4ac",
+"./acts/training/dojo.js":"./acts/training/dojo.js?v=ee26db65",
+"./acts/training/fields.js":"./acts/training/fields.js?v=ff8da806",
+"./acts/training/framing.js":"./acts/training/framing.js?v=174d06fc",
+"./acts/training/hud.js":"./acts/training/hud.js?v=f36575e0",
+"./acts/training/index.js":"./acts/training/index.js?v=e50882f0",
+"./acts/training/jump.js":"./acts/training/jump.js?v=974f6c6c",
+"./acts/training/lib.js":"./acts/training/lib.js?v=ceb03f14",
+"./acts/training/lines/construct.js":"./acts/training/lines/construct.js?v=a8658e07",
+"./acts/training/lines/cypher.js":"./acts/training/lines/cypher.js?v=0a23240c",
+"./acts/training/lines/dojo.js":"./acts/training/lines/dojo.js?v=652666de",
+"./acts/training/lines/jump.js":"./acts/training/lines/jump.js?v=49acfac6",
+"./acts/training/lines/neb.js":"./acts/training/lines/neb.js?v=cd899bba",
+"./acts/training/lines/pod.js":"./acts/training/lines/pod.js?v=c5c3f0fe",
+"./acts/training/lines/red-dress.js":"./acts/training/lines/red-dress.js?v=e4416462",
+"./acts/training/lines/sentinel.js":"./acts/training/lines/sentinel.js?v=61e27871",
+"./acts/training/models.js":"./acts/training/models.js?v=c6b082e3",
+"./acts/training/neb.js":"./acts/training/neb.js?v=4813b78c",
+"./acts/training/play.js":"./acts/training/play.js?v=a086d8ba",
+"./acts/training/pod.js":"./acts/training/pod.js?v=d8250e60",
+"./acts/training/red-dress.js":"./acts/training/red-dress.js?v=74b5bd8f",
+"./acts/training/sentinel.js":"./acts/training/sentinel.js?v=e019b480",
+"./acts/training/sets/construct.js":"./acts/training/sets/construct.js?v=d82a5d57",
+"./acts/training/sets/dojo.js":"./acts/training/sets/dojo.js?v=6b89f160",
+"./acts/training/sets/dress.js":"./acts/training/sets/dress.js?v=a5bde6b1",
+"./acts/training/sets/neb-cockpit.js":"./acts/training/sets/neb-cockpit.js?v=6b33c643",
+"./acts/training/sets/neb-core.js":"./acts/training/sets/neb-core.js?v=cc3442df",
+"./acts/training/sets/neb-quarters.js":"./acts/training/sets/neb-quarters.js?v=42e9623a",
+"./acts/training/sets/occluders.js":"./acts/training/sets/occluders.js?v=b17e4b2a",
+"./acts/training/sets/own.js":"./acts/training/sets/own.js?v=3129bd8b",
+"./acts/training/sets/ship.js":"./acts/training/sets/ship.js?v=f6ad8079",
+"./acts/training/tuning.js":"./acts/training/tuning.js?v=49799130",
+"./acts/training/view/city.js":"./acts/training/view/city.js?v=ff2dcb2b",
+"./acts/training/view/construct.js":"./acts/training/view/construct.js?v=46458582",
+"./acts/training/view/crowd.js":"./acts/training/view/crowd.js?v=cecf6f55",
+"./acts/training/view/decals.js":"./acts/training/view/decals.js?v=18b06964",
+"./acts/training/view/dojo.js":"./acts/training/view/dojo.js?v=adce8545",
+"./acts/training/view/kit.js":"./acts/training/view/kit.js?v=8d72edac",
+"./acts/training/view/neb-cockpit.js":"./acts/training/view/neb-cockpit.js?v=639d09df",
+"./acts/training/view/neb-core.js":"./acts/training/view/neb-core.js?v=60f55e40",
+"./acts/training/view/neb-mess.js":"./acts/training/view/neb-mess.js?v=4b7c2f7e",
+"./acts/training/view/neb-quarters.js":"./acts/training/view/neb-quarters.js?v=0a8f2836",
+"./acts/training/view/pbr.js":"./acts/training/view/pbr.js?v=99bd3ede",
+"./acts/training/view/tex.js":"./acts/training/view/tex.js?v=907c39c6",
+"./acts/training/view/tr-desert.js":"./acts/training/view/tr-desert.js?v=1a7278d8",
+"./acts/training/view/tr-drain.js":"./acts/training/view/tr-drain.js?v=5528ddd5",
+"./acts/training/view/tr-fields.js":"./acts/training/view/tr-fields.js?v=de1fc751",
+"./acts/training/view/tr-infirmary.js":"./acts/training/view/tr-infirmary.js?v=fce4687f",
+"./acts/training/view/tr-jump.js":"./acts/training/view/tr-jump.js?v=272a824d",
+"./acts/training/view/tr-pods.js":"./acts/training/view/tr-pods.js?v=e173d695",
+"./acts/training/view/tr-restaurant.js":"./acts/training/view/tr-restaurant.js?v=26f90c22",
+"./acts/training/view/tr-street.js":"./acts/training/view/tr-street.js?v=7db9e0d0",
+"./acts/training/view/tv.js":"./acts/training/view/tv.js?v=a0834eb3",
+"./acts/training/view/womb.js":"./acts/training/view/womb.js?v=603d9bcd",
+"./acts/training/womb.js":"./acts/training/womb.js?v=768983d7",
+"./anim/animator.js":"./anim/animator.js?v=55d59909",
+"./anim/blend.js":"./anim/blend.js?v=0ddf1651",
+"./anim/clips.gen.js":"./anim/clips.gen.js?v=9801c706",
+"./anim/codec.js":"./anim/codec.js?v=d67b6bc1",
+"./anim/context.js":"./anim/context.js?v=835eb4b3",
+"./anim/face.js":"./anim/face.js?v=47ec8056",
+"./anim/fight.js":"./anim/fight.js?v=cf67c07f",
+"./anim/hands.js":"./anim/hands.js?v=e41d38e3",
+"./anim/index.js":"./anim/index.js?v=f778f38b",
+"./anim/math.js":"./anim/math.js?v=69010a30",
+"./anim/meta.js":"./anim/meta.js?v=a5b170d4",
+"./anim/procedural.js":"./anim/procedural.js?v=bd1ab201",
+"./anim/props.js":"./anim/props.js?v=73034694",
+"./anim/ragdoll.js":"./anim/ragdoll.js?v=19454a6d",
+"./anim/react.js":"./anim/react.js?v=de69a912",
+"./anim/skeleton.js":"./anim/skeleton.js?v=22ffda84",
+"./anim/strain.js":"./anim/strain.js?v=0402e517",
+"./anim/style.js":"./anim/style.js?v=c76a9b0a",
+"./anim/touch.js":"./anim/touch.js?v=e3cde720",
+"./anim/tuning.js":"./anim/tuning.js?v=1002caff",
+"./app/assets.js":"./app/assets.js?v=7207c071",
+"./app/capture.js":"./app/capture.js?v=5cbee69b",
+"./app/hud.js":"./app/hud.js?v=efb85535",
+"./app/input.js":"./app/input.js?v=2b0a01de",
+"./app/live.js":"./app/live.js?v=28d68811",
+"./app/main.js":"./app/main.js?v=27a02454",
+"./app/rain.js":"./app/rain.js?v=180c71eb",
+"./app/screens.js":"./app/screens.js?v=a02416bd",
+"./app/stamps.js":"./app/stamps.js?v=e9c57256",
+"./app/thumbs.js":"./app/thumbs.js?v=e6e359e5",
+"./app/view.js":"./app/view.js?v=aa2d8b55",
+"./audio/bank.js":"./audio/bank.js?v=2cc87b38",
+"./audio/catalog.js":"./audio/catalog.js?v=a3fa6dbf",
+"./audio/codec.js":"./audio/codec.js?v=2289419b",
+"./audio/index.js":"./audio/index.js?v=d42edd21",
+"./audio/space.js":"./audio/space.js?v=53157f18",
+"./audio/stream.js":"./audio/stream.js?v=21ea79b0",
+"./audio/tuning.js":"./audio/tuning.js?v=2f4a3b65",
+"./cast/assemble.js":"./cast/assemble.js?v=8c2a011f",
+"./cast/bind.js":"./cast/bind.js?v=5f26f12a",
+"./cast/cloth.js":"./cast/cloth.js?v=dde98e5b",
+"./cast/crowd.js":"./cast/crowd.js?v=8ada28a6",
+"./cast/drape.js":"./cast/drape.js?v=c7138344",
+"./cast/exposure.js":"./cast/exposure.js?v=7aed7f21",
+"./cast/face.js":"./cast/face.js?v=b10b91d5",
+"./cast/figure.js":"./cast/figure.js?v=b197b5ab",
+"./cast/geom.js":"./cast/geom.js?v=cb9e3885",
+"./cast/glasses.js":"./cast/glasses.js?v=77f2c43b",
+"./cast/index.js":"./cast/index.js?v=dd5f6bb0",
+"./cast/kit.js":"./cast/kit.js?v=b03114d0",
+"./cast/lens.js":"./cast/lens.js?v=3bcc8854",
+"./cast/materials.js":"./cast/materials.js?v=e878299c",
+"./cast/pack.js":"./cast/pack.js?v=3b6b6f54",
+"./cast/parting.js":"./cast/parting.js?v=f4a9415f",
+"./cast/props.js":"./cast/props.js?v=be43cf69",
+"./cast/roster.js":"./cast/roster.js?v=fab8b828",
+"./cast/shaders.js":"./cast/shaders.js?v=fd528d6b",
+"./cast/skeleton.js":"./cast/skeleton.js?v=b7d4e53c",
+"./cast/skinlight.js":"./cast/skinlight.js?v=e36fe7e9",
+"./cast/surface.js":"./cast/surface.js?v=d5ac5e77",
+"./cast/textures.js":"./cast/textures.js?v=86d9d43a",
+"./cast/tuning.js":"./cast/tuning.js?v=e752cbf8",
+"./cast/wardrobe.js":"./cast/wardrobe.js?v=4fc3dbbe",
+"./combat/ai.js":"./combat/ai.js?v=e671d4c5",
+"./combat/arena.js":"./combat/arena.js?v=64e04b2f",
+"./combat/barks.js":"./combat/barks.js?v=88fbf81c",
+"./combat/body.js":"./combat/body.js?v=bf141012",
+"./combat/bot.js":"./combat/bot.js?v=dbbd70d9",
+"./combat/camera.js":"./combat/camera.js?v=ad3e64de",
+"./combat/cover.js":"./combat/cover.js?v=96e0fdcd",
+"./combat/cues.js":"./combat/cues.js?v=65b54eaf",
+"./combat/guns.js":"./combat/guns.js?v=05cbb93c",
+"./combat/ladder.js":"./combat/ladder.js?v=dc9d3b55",
+"./combat/lines/barks.js":"./combat/lines/barks.js?v=9866c004",
+"./combat/melee.js":"./combat/melee.js?v=556b7aad",
+"./combat/modes.js":"./combat/modes.js?v=5b390e4b",
+"./combat/net.js":"./combat/net.js?v=1e44177c",
+"./combat/pace.js":"./combat/pace.js?v=9486fb8a",
+"./combat/player.js":"./combat/player.js?v=79d80f4b",
+"./combat/powers.js":"./combat/powers.js?v=7e3d33cf",
+"./combat/props.js":"./combat/props.js?v=0da3df93",
+"./combat/ring.js":"./combat/ring.js?v=81c5defb",
+"./combat/siege.js":"./combat/siege.js?v=bef23645",
+"./combat/sim.js":"./combat/sim.js?v=838a70c3",
+"./combat/survival.js":"./combat/survival.js?v=d7e0c6d6",
+"./combat/touch.js":"./combat/touch.js?v=21f09217",
+"./combat/tuning.js":"./combat/tuning.js?v=e69a38a6",
+"./combat/view.js":"./combat/view.js?v=25ae3869",
+"./core/actor.js":"./core/actor.js?v=7704ac05",
+"./core/arena.js":"./core/arena.js?v=c1526907",
+"./core/camera.js":"./core/camera.js?v=5fc9632b",
+"./core/captions.js":"./core/captions.js?v=d0e2c247",
+"./core/chapters.js":"./core/chapters.js?v=8f14b67b",
+"./core/cues.js":"./core/cues.js?v=623c6315",
+"./core/game.js":"./core/game.js?v=c1b3b081",
+"./core/headless.js":"./core/headless.js?v=094e8adc",
+"./core/input.js":"./core/input.js?v=4a4185da",
+"./core/kit.js":"./core/kit.js?v=048a1503",
+"./core/layout.js":"./core/layout.js?v=d88c2967",
+"./core/net.js":"./core/net.js?v=39de795f",
+"./core/par.js":"./core/par.js?v=7ca22db9",
+"./core/progress.js":"./core/progress.js?v=a900e209",
+"./core/range.js":"./core/range.js?v=3c34e7b3",
+"./core/registry.js":"./core/registry.js?v=377d0bc1",
+"./core/rig.js":"./core/rig.js?v=9d69075c",
+"./core/sets.js":"./core/sets.js?v=3aa3eb04",
+"./core/tuning.js":"./core/tuning.js?v=f561f267",
+"./core/util.js":"./core/util.js?v=4c88160c",
+"./core/vocab.js":"./core/vocab.js?v=3391119d",
+"./core/world.js":"./core/world.js?v=ab45ef07",
+"./dress/arena.js":"./dress/arena.js?v=5237e1ba",
+"./dress/batch.js":"./dress/batch.js?v=f9e0c957",
+"./dress/bevel.js":"./dress/bevel.js?v=ac456ea1",
+"./dress/catalog.js":"./dress/catalog.js?v=3f994d62",
+"./dress/collect.js":"./dress/collect.js?v=8e6bdd46",
+"./dress/config.js":"./dress/config.js?v=173b7e3c",
+"./dress/decalmanifest.js":"./dress/decalmanifest.js?v=ebadfec4",
+"./dress/geo.js":"./dress/geo.js?v=53a9251c",
+"./dress/index.js":"./dress/index.js?v=c620e059",
+"./dress/kitcells.js":"./dress/kitcells.js?v=725ef8bf",
+"./dress/kitmanifest.js":"./dress/kitmanifest.js?v=e3a6ca1c",
+"./dress/layout.js":"./dress/layout.js?v=95ee98d3",
+"./dress/mesh.js":"./dress/mesh.js?v=3024e7e6",
+"./dress/place.js":"./dress/place.js?v=8d7b7505",
+"./dress/plan.js":"./dress/plan.js?v=784d2e44",
+"./dress/project.js":"./dress/project.js?v=a91d03fa",
+"./dress/resources.js":"./dress/resources.js?v=7541a2d8",
+"./dress/safety.js":"./dress/safety.js?v=1a0d4434",
+"./dress/sets.js":"./dress/sets.js?v=c2113e97",
+"./dress/shaders.js":"./dress/shaders.js?v=f32d876c",
+"./dress/soup.js":"./dress/soup.js?v=64a09e42",
+"./dress/surface.js":"./dress/surface.js?v=c1a9ac6d",
+"./dress/themes.js":"./dress/themes.js?v=40347114",
+"./dress/trace.js":"./dress/trace.js?v=19592b91",
+"./dress/traces.js":"./dress/traces.js?v=fc756e69",
+"./dress/tuning.js":"./dress/tuning.js?v=3efb6258",
+"./dress/util.js":"./dress/util.js?v=5cdc1306",
+"./fx/batch.js":"./fx/batch.js?v=cec513a8",
+"./fx/beams.js":"./fx/beams.js?v=9f88effa",
+"./fx/blasts.js":"./fx/blasts.js?v=a1e53650",
+"./fx/blobs.js":"./fx/blobs.js?v=385b78bb",
+"./fx/bolts.js":"./fx/bolts.js?v=b41f991b",
+"./fx/bullets.js":"./fx/bullets.js?v=f2d44609",
+"./fx/chunks.js":"./fx/chunks.js?v=46aaf308",
+"./fx/code.js":"./fx/code.js?v=94f54e3b",
+"./fx/coils.js":"./fx/coils.js?v=ba66eb72",
+"./fx/collide.js":"./fx/collide.js?v=618fd697",
+"./fx/compat.js":"./fx/compat.js?v=1ffbe8c5",
+"./fx/cracks.js":"./fx/cracks.js?v=b1678af8",
+"./fx/debris.js":"./fx/debris.js?v=4c74b7b9",
+"./fx/decals.js":"./fx/decals.js?v=56e87a7f",
+"./fx/destruct.js":"./fx/destruct.js?v=31ef2661",
+"./fx/distort.js":"./fx/distort.js?v=1140afc1",
+"./fx/effects.js":"./fx/effects.js?v=088e7569",
+"./fx/emitters.js":"./fx/emitters.js?v=7ac796b9",
+"./fx/eruption.js":"./fx/eruption.js?v=07ca098e",
+"./fx/exposure.js":"./fx/exposure.js?v=79630989",
+"./fx/figure.js":"./fx/figure.js?v=e4f44b64",
+"./fx/fireatlas.js":"./fx/fireatlas.js?v=98edb19c",
+"./fx/fracture.js":"./fx/fracture.js?v=217653b4",
+"./fx/glitter.js":"./fx/glitter.js?v=0848fce6",
+"./fx/glyphs.js":"./fx/glyphs.js?v=cf5a79fc",
+"./fx/grab.js":"./fx/grab.js?v=88e4cb28",
+"./fx/grade.js":"./fx/grade.js?v=ea503b78",
+"./fx/index.js":"./fx/index.js?v=cbaebf31",
+"./fx/kit.js":"./fx/kit.js?v=b9748926",
+"./fx/light.js":"./fx/light.js?v=d34a0c6a",
+"./fx/materials.js":"./fx/materials.js?v=ff1714e2",
+"./fx/particles.js":"./fx/particles.js?v=9b6af967",
+"./fx/physics.js":"./fx/physics.js?v=9cc27302",
+"./fx/ribbons.js":"./fx/ribbons.js?v=d19aac03",
+"./fx/screen.js":"./fx/screen.js?v=27484aad",
+"./fx/signature.js":"./fx/signature.js?v=e0d70ed2",
+"./fx/soft.js":"./fx/soft.js?v=799fe36b",
+"./fx/surfaces.js":"./fx/surfaces.js?v=fb6baa41",
+"./fx/textures.js":"./fx/textures.js?v=4afbf851",
+"./fx/tuning.js":"./fx/tuning.js?v=f4e96809",
+"./fx/util.js":"./fx/util.js?v=c2dd624d",
+"./fx/weather.js":"./fx/weather.js?v=1f7677bf",
+"./gfx/cards.js":"./gfx/cards.js?v=d3c88c1b",
+"./gfx/codevision.js":"./gfx/codevision.js?v=adb5b022",
+"./gfx/comfort.js":"./gfx/comfort.js?v=27733064",
+"./gfx/contact.js":"./gfx/contact.js?v=6cfd6743",
+"./gfx/device.js":"./gfx/device.js?v=be23e4f2",
+"./gfx/exposure.js":"./gfx/exposure.js?v=2f863fc4",
+"./gfx/figures.js":"./gfx/figures.js?v=37a73dad",
+"./gfx/frame.js":"./gfx/frame.js?v=44f964c9",
+"./gfx/gi.js":"./gfx/gi.js?v=4d6c554f",
+"./gfx/grade.js":"./gfx/grade.js?v=dff4e3a1",
+"./gfx/gradetables.js":"./gfx/gradetables.js?v=071e65cf",
+"./gfx/hdri.js":"./gfx/hdri.js?v=48da892a",
+"./gfx/hdrimanifest.js":"./gfx/hdrimanifest.js?v=a979090e",
+"./gfx/hook.js":"./gfx/hook.js?v=caf1085a",
+"./gfx/index.js":"./gfx/index.js?v=493e7500",
+"./gfx/lights.js":"./gfx/lights.js?v=30793bdc",
+"./gfx/lightshare.js":"./gfx/lightshare.js?v=6457647d",
+"./gfx/looks.js":"./gfx/looks.js?v=6a40793d",
+"./gfx/lookstate.js":"./gfx/lookstate.js?v=285c4be2",
+"./gfx/materials.js":"./gfx/materials.js?v=eb6933b9",
+"./gfx/matlib.js":"./gfx/matlib.js?v=fe4c75a7",
+"./gfx/matshader.js":"./gfx/matshader.js?v=ae7fe94a",
+"./gfx/model.js":"./gfx/model.js?v=450fde73",
+"./gfx/post.js":"./gfx/post.js?v=3a7b6d0f",
+"./gfx/postshaders.js":"./gfx/postshaders.js?v=c8181b09",
+"./gfx/probes.js":"./gfx/probes.js?v=745975ed",
+"./gfx/reflect.js":"./gfx/reflect.js?v=a4ec9c42",
+"./gfx/residency.js":"./gfx/residency.js?v=27c0b7c9",
+"./gfx/shaders.js":"./gfx/shaders.js?v=0cb622ec",
+"./gfx/shadows.js":"./gfx/shadows.js?v=5f26e39b",
+"./gfx/sky.js":"./gfx/sky.js?v=f4ab717e",
+"./gfx/specialshader.js":"./gfx/specialshader.js?v=0139c1a0",
+"./gfx/texmanifest.js":"./gfx/texmanifest.js?v=d2f998b7",
+"./gfx/tiers.js":"./gfx/tiers.js?v=713c7545",
+"./gfx/tuning.js":"./gfx/tuning.js?v=7e1dea65",
+"./gfx/volumes.js":"./gfx/volumes.js?v=b838cf19",
+"./relief/config.js":"./relief/config.js?v=22a9919b",
+"./relief/finish.js":"./relief/finish.js?v=37addce9",
+"./relief/finishglsl.js":"./relief/finishglsl.js?v=c37b520c",
+"./relief/geom.js":"./relief/geom.js?v=f3723200",
+"./relief/heights.js":"./relief/heights.js?v=34fb6f65",
+"./relief/index.js":"./relief/index.js?v=3989b1a2",
+"./relief/library.js":"./relief/library.js?v=ea52d5c7",
+"./relief/meshes.js":"./relief/meshes.js?v=e73072ff",
+"./relief/ripple.js":"./relief/ripple.js?v=1926a8f2",
+"./relief/shaders.js":"./relief/shaders.js?v=b7876b20",
+"./relief/space.js":"./relief/space.js?v=7b27d3e1",
+"./relief/splice.js":"./relief/splice.js?v=86a03a96",
+"./relief/study.js":"./relief/study.js?v=c0ed1fbe",
+"./relief/textures.js":"./relief/textures.js?v=205e3a3e",
+"./relief/tuning.js":"./relief/tuning.js?v=7125d8d8",
+"./relief/worker.js":"./relief/worker.js?v=81ca1508",
+"./vendor/addons/environments/RoomEnvironment.js":"./vendor/addons/environments/RoomEnvironment.js?v=612cabfc",
+"./vendor/addons/geometries/RoundedBoxGeometry.js":"./vendor/addons/geometries/RoundedBoxGeometry.js?v=7f24b6df",
+"./vendor/addons/libs/fflate.module.js":"./vendor/addons/libs/fflate.module.js?v=9c406c3e",
+"./vendor/addons/libs/meshopt_decoder.module.js":"./vendor/addons/libs/meshopt_decoder.module.js?v=a6ad4247",
+"./vendor/addons/loaders/EXRLoader.js":"./vendor/addons/loaders/EXRLoader.js?v=ee92e36a",
+"./vendor/addons/loaders/GLTFLoader.js":"./vendor/addons/loaders/GLTFLoader.js?v=8c2bb5c0",
+"./vendor/addons/loaders/HDRLoader.js":"./vendor/addons/loaders/HDRLoader.js?v=40eac92a",
+"./vendor/addons/loaders/RGBELoader.js":"./vendor/addons/loaders/RGBELoader.js?v=447d4c8f",
+"./vendor/addons/math/ImprovedNoise.js":"./vendor/addons/math/ImprovedNoise.js?v=a4046dd1",
+"./vendor/addons/math/SimplexNoise.js":"./vendor/addons/math/SimplexNoise.js?v=587fc587",
+"./vendor/addons/objects/Reflector.js":"./vendor/addons/objects/Reflector.js?v=ef63fe51",
+"./vendor/addons/postprocessing/Pass.js":"./vendor/addons/postprocessing/Pass.js?v=af790be5",
+"./vendor/addons/utils/BufferGeometryUtils.js":"./vendor/addons/utils/BufferGeometryUtils.js?v=99a9812b",
+"./vendor/addons/utils/SkeletonUtils.js":"./vendor/addons/utils/SkeletonUtils.js?v=73d4b611",
+"./vendor/three.module.min.js":"./vendor/three.module.min.js?v=ba2e4680"
+}}</script>
+<script data-cfasync="false" type="module" src="../touch-lock.js"></script>
+<script data-cfasync="false" type="module" src="app/main.js?v=27a02454"></script>
+</head>
+<body data-screen="loading">
+<div id="game">
+  <canvas id="scene" aria-label="Game view"></canvas>
+  <div id="veil"></div>
+  <div id="bars" aria-hidden="true"><i></i><i></i></div>
+  <canvas id="overlay" aria-hidden="true"></canvas>
+
+  <div id="touch" data-game-controls hidden>
+    <div id="lookzone"></div>
+    <div id="stickzone"><div id="stick"><i></i></div></div>
+    <div id="pads"></div>
+  </div>
+
+  <div id="hud" hidden>
+    <div id="markers"></div>
+    <div id="reticle" hidden></div>
+    <div id="tl">
+      <div id="where" class="lbl"></div>
+      <div id="objective" aria-live="polite"></div>
+      <div id="markinfo"></div>
+      <div id="meter" hidden><span class="lbl"></span><div class="bar"><i></i></div></div>
+    </div>
+    <div id="tc">
+      <div id="timer" hidden></div>
+      <div id="boss" hidden><span id="bossname"></span><div class="bar"><b></b><i></i></div></div>
+      <div id="banner" aria-live="polite"><div id="btitle"></div><div id="bsub"></div></div>
+      <div id="toast" aria-live="polite"></div>
+    </div>
+    <div id="tr">
+      <div class="row"><span id="net" class="pill">Offline</span><button id="emote" class="icon" aria-label="Signal your crew" title="Signal (B)" hidden>!</button><button id="pause" class="icon" aria-label="Pause" title="Pause (Esc)"><svg viewBox="0 0 24 24"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/></svg></button></div>
+      <div id="score">0</div>
+      <div id="signal" hidden><span class="lbl">Signal</span><div class="bar"><i></i></div></div>
+      <ol id="crew"></ol>
+      <ol id="feed" aria-live="polite"></ol>
+    </div>
+    <div id="bl">
+      <div id="vitals" hidden>
+        <div class="gauge hp"><span class="lbl">Integrity</span><div class="bar"><b id="hplag"></b><i id="hpbar"></i></div></div>
+        <div class="gauge focus" id="focusbox"><span class="lbl">Focus</span><div class="bar"><i id="focusbar"></i></div></div>
+      </div>
+    </div>
+    <div id="br">
+      <div id="combo" hidden><b></b><span>hits</span></div>
+      <div id="keys"></div>
+      <div id="ammo" hidden><b id="ammov"></b><span id="ammor"></span><div class="lbl" id="weapon"></div></div>
+    </div>
+    <div id="bc" class="wide">
+      <div id="hint"></div>
+      <button id="qte" hidden data-game-controls><i><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="44"/><circle id="qtering" cx="50" cy="50" r="44"/></svg><b></b></i><span></span></button>
+      <div id="prompt" hidden><kbd></kbd><span></span></div>
+      <div id="choices" hidden role="group" aria-label="Choose a response"><p></p><div></div><i></i></div>
+      <div id="caption"></div>
+      <div id="sub" hidden aria-live="polite"><b></b><span></span></div>
+    </div>
+    <button id="skip" hidden><span>Skip</span><kbd></kbd><i></i></button>
+  </div>
+
+  <canvas id="rain" aria-hidden="true"></canvas>
+  <main id="title" class="screen" hidden>
+    <div class="brand">
+      <div class="kicker">An unofficial playable tribute</div>
+      <h1 aria-label="The Matrix"><small>THE</small><span>MATRIX</span></h1>
+      <p class="tag">Twenty-nine chapters. One way out.</p>
+    </div>
+    <nav class="menu" aria-label="Main menu">
+      <button id="play" class="primary"><b id="playlbl">Jack in</b><small id="playsub"></small></button>
+      <button id="chapters"><b>Chapters</b><small>Start anywhere in the film</small></button>
+      <button id="programs"><b>Training programs</b><small>Live sparring and co-op siege</small></button>
+      <div class="row"><button id="settings">Settings</button><button id="help">Controls</button></div>
+      <div class="row"><button id="online" aria-pressed="true">Online</button><span id="host" hidden></span></div>
+    </nav>
+    <footer id="record"></footer>
+  </main>
+
+  <section id="pausemenu" class="screen modal" hidden aria-label="Paused">
+    <div class="panel">
+      <div class="lbl" id="pkicker"></div>
+      <h2 id="ptitle">Paused</h2>
+      <p id="pnote"></p>
+      <nav class="menu">
+        <button id="resume" class="primary"><b>Resume</b></button>
+        <button id="restart">Restart checkpoint</button>
+        <button id="restartch" hidden>Restart chapter</button>
+        <button id="skipbeat">Skip this scene</button>
+        <div class="row"><button id="settings2">Settings</button><button id="help2">Controls</button></div>
+        <button id="chapters2">Chapters</button>
+        <button id="quit">Leave to title</button>
+      </nav>
+      <div id="pcrew"></div>
+      <details id="plog" hidden><summary>Recent dialogue</summary><ol></ol></details>
+    </div>
+  </section>
+
+  <section id="result" class="screen modal" hidden aria-live="polite">
+    <div class="panel">
+      <div class="lbl" id="rkicker"></div>
+      <h2 id="rtitle"></h2>
+      <p id="rtext"></p>
+      <div id="rgrade" hidden><b></b><span></span></div>
+      <dl id="rstats"></dl>
+      <nav class="menu"><button id="rnext" class="primary"><b>Continue</b><small></small></button><button id="ralt" hidden></button><button id="rquit">Title</button><span id="host2" hidden></span></nav>
+    </div>
+  </section>
+
+  <dialog id="dlg-chapters" aria-labelledby="h-chapters">
+    <header><h2 id="h-chapters">Chapters</h2><button class="close" data-close aria-label="Close">✕</button></header>
+    <div class="scroll" id="chlist"></div>
+  </dialog>
+  <dialog id="dlg-programs" aria-labelledby="h-programs">
+    <header><h2 id="h-programs">Training programs</h2><button class="close" data-close aria-label="Close">✕</button></header>
+    <div class="scroll"><div class="lbl">Fighter for sparring and siege</div><div id="roster" role="radiogroup" aria-label="Fighter"></div><div id="modes"></div></div>
+  </dialog>
+  <dialog id="dlg-settings" aria-labelledby="h-settings">
+    <header><h2 id="h-settings">Settings</h2><button class="close" data-close aria-label="Close">✕</button></header>
+    <div class="scroll" id="opts"></div>
+  </dialog>
+  <dialog id="dlg-help" aria-labelledby="h-help">
+    <header><h2 id="h-help">Controls</h2><button class="close" data-close aria-label="Close">✕</button></header>
+    <div class="scroll help">
+      <table id="helptable"></table>
+      <div id="helptext"></div>
+      <h3>Playing together</h3>
+      <ul>
+        <li><b>Broadcast.</b> With Online on, up to eight players share one signal. Crew in the same scene appear beside you, and damage either of you deals weakens the same enemies.</li>
+        <li>Good play anywhere charges the shared signal. When it fills, everyone gets twelve seconds of <b>Free Mind</b>: restored health, endless focus and harder hits.</li>
+        <li>Once per scene, a crewmate in the same scene pulls you back from a flatline. Jump to anyone from the pause menu.</li>
+        <li><b>Sparring</b> is a best-of-three duel in the dojo. Counter or dodge as your rival strikes, or hold counter to block. <b>Siege</b> puts up to four players against rising waves; stand beside a fallen crewmate to revive them. Both work offline too.</li>
+        <li>Progress saves itself at the start of every scene. <b>Continue</b> brings you back to it.</li>
+      </ul>
+      <h3>Credits</h3>
+      <p class="note">An unofficial fan tribute to The Matrix (1999), written and directed by the Wachowskis. Dialogue is paraphrased, characters are original likenesses and voices are synthetic (Built with Fish Audio). Not affiliated with or endorsed by Warner Bros.</p>
+      <details id="credits"><summary>Asset credits and licences</summary><div id="creditlist"></div></details>
+    </div>
+  </dialog>
+
+  <div id="loading"><div class="lbl" id="loadkicker">The Matrix</div><div id="loadtext">Waking up</div><div class="bar"><i id="loadbar"></i></div><p id="loadtip"></p></div>
+  <div id="error" hidden><h2>Connection lost</h2><p id="errmsg"></p><button id="reload" class="primary">Try again</button></div>
+</div>
+<noscript><p class="noscript">The Matrix needs JavaScript and WebGL 2.</p></noscript>
+</body>
+</html>

@@ -1,0 +1,24 @@
+Voices in The Martian
+
+Built with Fish Audio.
+
+All voices are original synthetic performances. No recording of a real actor or
+narrator was used as a reference.
+
+Each line was performed with Fish Audio Drama 3 (39 AI, INC.), using the
+drama-3-en-hi-gguf derivative by ps-naman, run through audio.cpp.
+https://huggingface.co/fishaudio/drama-3
+https://huggingface.co/ps-naman/drama-3-en-hi-gguf
+
+These Fish Audio Materials are licensed under the Fish Audio Community License,
+Version 1.0. Copyright © 39 AI, INC. All Rights Reserved.
+https://huggingface.co/fishaudio/drama-3/blob/main/LICENSE
+The model itself is not distributed with this game. Fish Audio does not sponsor
+or endorse this game or that derivative.
+
+Reference voices were designed from text descriptions with Qwen3-TTS 12Hz 1.7B
+VoiceDesign (Qwen team, Alibaba Cloud), released under the Apache License 2.0.
+https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign
+https://www.apache.org/licenses/LICENSE-2.0
+
+audio.cpp: https://github.com/0xShug0/audio.cpp

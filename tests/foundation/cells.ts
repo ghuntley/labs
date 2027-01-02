@@ -18,7 +18,7 @@ export const ui = extract(({ document: d, window: w }) => {
   const ds = (id: string) => ((here && el(id)?.dataset) || {}) as DOMStringMap;
   const h = ds('hud'), s = ds('story'), r = ds('rad');
   const clicks: Record<string, any> = {};
-  if (here) for (const id of ['chronicle', 'live', 'solo', 'parts', 'codex', 'settings', 'help', 'menu', 'smenu', 'resume', 'quit', 'restart', 'pparts', 'pagain', 'partgo', 'partnew', 'v-map', 'v-rad', 'find', 'home', 'zin', 'zout', 'sclose', 'visit', 'leaveorbit', 'land', 'lzin', 'lzout', 'whatif', 'undo', 'crhide', 'crshow', 'crfore', 'enext', 'eon', 'equit', 'next', 'taskgo', 'taskdo', 'taskhint', 'taskskip', 'taskback', 'guessgo', 'smap', 'srad', 'dnext', 'dgal', 'dagain', 'dquit', 'enact', 'reproject', 'fold', 'vmute', 'vreplay', 'vauto', 'o-auto', 'holdmap', 'o-muted']) clicks[id] = click(el(id));
+  if (here) for (const id of ['chronicle', 'live', 'solo', 'parts', 'codex', 'settings', 'help', 'menu', 'smenu', 'resume', 'quit', 'restart', 'pparts', 'pagain', 'partgo', 'partnew', 'v-map', 'v-rad', 'find', 'home', 'zin', 'zout', 'sclose', 'visit', 'leaveorbit', 'land', 'lzin', 'lzout', 'whatif', 'undo', 'crhide', 'crshow', 'crfore', 'enext', 'eon', 'equit', 'next', 'taskgo', 'taskdo', 'tbegin', 'tmain', 'ttoggle', 'taid', 'thold', 'taskhint', 'taskskip', 'taskback', 'guessgo', 'smap', 'srad', 'dnext', 'dgal', 'dagain', 'dquit', 'enact', 'reproject', 'fold', 'vmute', 'vreplay', 'vauto', 'o-auto', 'holdmap', 'o-muted']) clicks[id] = click(el(id));
   const dialog = d.querySelector('dialog[open]');
   const canvas = el('scene') as HTMLCanvasElement | null;
   const small = here ? [...d.querySelectorAll<HTMLElement>('.menu button, #top button, #stop button, #tools button, #orbitbar button, #acts button, #choices button, #next, #vctl button, #task button, #crisis button, .close')].filter(b => {
@@ -32,8 +32,23 @@ export const ui = extract(({ document: d, window: w }) => {
     return q.width > 0 && q.height > 0 && q.left < W * 0.53 && q.right > W * 0.47 && q.top < H * 0.53 && q.bottom > H * 0.47;
   }) : [];
   const stage = here ? (w as any).FND?.stage : null, goal = stage?.site?.goal;
+  const k = ds('task'), trial = here ? (w as any).FND?.story?.trial : null, t = trial?.t;
+  const spot = (x: number, y: number) => ({ Click: { point: { x, y }, fingerprint: getFingerprint(el('field')!) } });
+  // The next good move of a set piece, as a player would make it.
+  let move: any;
+  if (t && !t.won && !trial.loading) {
+    const F = trial.F, K = trial.V.track(F);
+    if (trial.id === 'logic') move = click(d.querySelector(`.clause[data-i="${[0, 2, 3, 5, 7].find(i => !t.cut[i])}"]`));
+    else if (trial.id === 'balance') move = t.best() >= 0 ? click(d.querySelector(`.realm[data-i="${t.best()}"]`)) : undefined;
+    else if (trial.id === 'record') move = !t.phase ? (Math.abs(t.pos - 0.68) < 0.02 ? click(el('tmain')) : spot(K.x + K.w * 0.68, K.y)) : t.near()?.id === 'hand' ? click(el('tmain')) : spot(F.x + t.clues[0].x * F.w, F.y + t.clues[0].y * F.h);
+    else if (trial.id === 'gold') move = t.on ? undefined : click(el('ttoggle'));
+    else move = click(el('tbegin'));
+  }
   return {
-    here, middle,
+    here, middle, move,
+    piece: body.piece ?? '', field: shown('field'), controls: shown('trial'), prog: Number(k.prog ?? 0), phase: k.phase ?? '', pieceLive: k.live === '1',
+    pieceDue: here ? (w as any).FND?.chron?.task?.piece ?? '' : '', moves: all('#trial button'),
+    fieldLocked: !here || !el('field') || w.getComputedStyle(el('field')!).touchAction === 'none',
     ground: body.ground ?? '', landLabel: text('land'), landCam: shown('landcam'), orbitbar: shown('orbitbar'), backdrop: body.stage ?? '',
     stage: stage?.view ?? '', siteCam: goal ? [goal.yaw, goal.pitch, goal.dist] : [0, 0, 30], siteOf: stage?.site?.cur?.P.d.seed ?? 0, loading: stage?.loading ?? 0,
     listed: !['/', '/games/'].includes(w.location.pathname) || (links.length === 1 && links[0].textContent === 'Foundation'),

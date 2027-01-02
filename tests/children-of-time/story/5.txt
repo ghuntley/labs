@@ -1,0 +1,318 @@
+# 5.1 | The Prisoner | holsten | Holsten wakes in a cage aboard a Gilgamesh overrun by generations of strangers.
+@ talk bay 272-274 | This Is Your Gift
+= cast=cultist props=cage
+> Twenty-seven days in a welded cage. Outside, a shanty town of grey cloth, long-haired strangers, even children. They handle you with gloves and avoid your eyes.
+Cultist: You must explain it. Make it into words. This is your gift.
+Holsten: I need the Gil's main systems. My algorithms.
+Cultist: No. You have all you need in here. Work. It is commanded.
+Holsten: By whom?
+Cultist: Your master. You will work or you shall not eat.
+
+@ puzzle bay 275-276 | An Administrative Purgatory
+= kind=decode n=2 props=cage
+> More files on Guyen's upload machine. You decide this must be a dream in a failing chamber. But nobody dreams in suspension.
++ A treatise on uploading | Philosophical tangles about what survives the process.
++ A technical annex | The same machine Guyen tore from the station.
+!
+> They shave your head to mark you as one of the originals. As is Vrie Guyen.
+
+@ run shanty 276-277 | Taken Again
+= guide=raider fx=dim
+> Armed strangers lead you out past two bodies. Only near the end do you realise you have been kidnapped from your kidnappers.
+^ > Sentries in shipsuits, robes and homemade armour watch you pass.
+
+@ talk workshop 278-284 | Guyen Forever
+= cast=lainold,raider,engineer
+Lain: Hello, Holsten. Tell me what you know.
+Holsten: Guyen woke a lot of cargo. Two, three generations ago?
+Lain: They're a cult. He's their saviour. Every time he sleeps they make a legend of his return. So tell me why.
+Holsten: The upload facility. It was never clearly an immortality trick—
+Lain: Spare us. Guyen forever. Two words that don't sit well together.
+? You think of the bodies in the corridor.
+* "Is that worth killing over?" | Lain: That thing only translates. The only place he can go is the Gil's main system. And he's completely mad.
+* "I had no reason to think anything was wrong." | Lain: Did you never wonder what it was for? He's tested it on his own people.
+Lain: He wants to become the Gil. Then he won't need cargo or life support. The auto-repair only tends the parts he cares about.
+Holsten: Why not cut him out from inside?
+Lain: There are things in the system now. Partial uploads that think they're still people. Most of them are his.
+Holsten: So you got me out because I know the machine.
+Lain: I'm not allowed to rescue you because you're my friend?
+Lain: Get cleaned up. We have an appointment with old friends.
+~ Guyen's Flock | Descendants of woken cargo, raised over generations aboard the Gilgamesh to revere Guyen as a returning saviour. A century of habitation is wearing the ark ship out.
+~ Ghosts in the System | Guyen's partial upload trials left broken minds inside the ship's computers. They defend him against Lain's intrusions.
+
+# 5.2 | In God's Country | portia | Great Nest's foremost priestess returns from moulting to a faith that is starting to crack.
+@ explore metropolis 285-288 | Drink a Month of News
+= cast=peer,male props=capsules
+> Fresh from the moult, you drain a silk bulb holding everything one pampered male witnessed in your absence. Once it takes, he will be disposed of.
++ Rival houses | Seven Trees, River Chasm and Burning Mountain test the borders again. Great Nest has more ants, and better designed ones.
++ The lower reaches | Unhoused females and feral males fight for room on the ground. The great clans keep to the middle levels.
++ Artisans' quarter | Workshops make the dwindling stock of things ants cannot. Beneath the roots, each colony labours at its task.
++ Capsule line | Silk springs and cultured muscle haul capsules along braided strands. A poor substitute, the Temple feels, for God's unbuildable designs.
+~ The Divine Plan | Kern's creation story casts the Messenger as sole survivor of an earlier age who made the world for her chosen. Her plans call for wheels, fire and channelled lightning that spiders cannot build. The Temple preaches that its people are unworthy.
+~ Living Engines | Spider transit runs on stored silk tension and slabs of cultured muscle: efficient, self-repairing and easy to feed. The Temple holds a monopoly on radio.
+
+@ command temple 289-293 | Hold God's Favour
+= res=6 props=machine
+> Each temple has its own frequency and its own reading of the same words. Some no longer call them divine.
++ Guard the mines | Apostate Seven Trees raids the iron and copper workings. | Better-bred miners hold the veins, for now.
++ Fund the lightning works | Priest-engineers string copper beyond the firebreaks. | Another network achieves nothing but a fire.
++ Answer the pilgrims | Lesser nests beg for word of God's will. | You hand them the inner temple's best guess.
++ Consider defiance | What if Great Nest defied God again? | She would simply favour another temple.
+~ Wars of Conversion | Spiders have rarely waged wars of extermination on one another. Their instinct is to subvert and co-opt. God teaches that conflict has a single end-point.
+
+@ talk lab 294-297 | Fabian's Question
+= cast=fabian
+> Your secret protégé, a chemical architect without equal, writes the texts that give ant colonies their purpose.
+Portia: Your great discovery?
+Fabian: Later. It is not ready.
+Portia: Then distil your Understandings. There are always accidents.
+Fabian: Osric is dead. One of my assistants, killed after a mating.
+Portia: Name her and I shall reprimand her.
+Fabian: If I am killed, the only crime is displeasing you. Do you know how many males die in Great Nest every month?
+? What does he want?
+* "Keep working and nothing will be denied you." | > You watch an answer die unspoken in his palps. Everything he has, he has only through you.
+* "They die like animals. It need not concern you." | Fabian: And yet it does.
+~ Chemical Architecture | Architects compose chemical texts that program an ant colony's cascade of instincts. Each new task needs a new colony or an overwritten one.
+
+@ talk prison 297-301 | A Rock of Metal
+= cast=bianca3
+> Ant gatekeepers douse you with today's pass-scent. Bianca's palps are dyed blue and ultraviolet.
+Bianca: Hail, sister. Here to bid me farewell?
+Portia: I am here to save you. Recant, and you will remain free.
+Bianca: I am not mistaken. I have measured the Messenger. It shines only by reflected sunlight. It is a rock of metal, no more.
+Portia: They will exile you.
+Bianca: A lump of metal, ordering us to build still more metal. I've seen how petty it really is.
+? In your lowest hours you have thought the same.
+* "Tradition made us what we are." | Bianca: And now it prevents us being all we could be. Temple has become a burden.
+* Plead once more. | Portia: Losing you would tear a hole through my world. ;; Bianca: Cut this from me and nothing is left.
+Portia: Others who feel as you do will be punished. As will you.
+~ Exile | Great Nest no longer executes females. Exiles receive a chemical brand that turns ant colonies against them, condemning most to solitary life in the shrinking wilds.
+
+# 5.3 | Old Friends | holsten | Key Crew reunites on neutral ground, and nobody agrees on what to do about Guyen.
+@ talk systems 302-306 | Nobody Tells Me Anything
+= cast=lainold,karstold,vitas
+Karst: You broke the old man out of his grave? That sick for nostalgia?
+Lain: Out of a cage in Guyen's sector.
+Karst: Nobody tells me anything.
+? You will not simply be Lain's yes-man.
+* "How've you been, Karst?" | Karst: Seriously? Small talk?
+* "Why didn't Guyen bring this to Key Crew?" | > The other three share a look. ;; Karst: Nobody needed anything translated.
+Vitas: There was debate. Personally I favoured experimentation.
+Lain: Heard from the moon colony lately? They're all dead. Guyen intercepted their calls and told no one.
+Vitas: Guyen believes Kern left a ghost in our systems to stop him. Kern and you.
+Karst: I'm for my people. Take on Guyen and you'll lose. My one rule: nobody gets the guns.
+Lain: So you'll help me once I prove I don't need you?
+Karst: Let me know when you've got a plan.
+~ The Fate of the Moon | The colony died while the Gilgamesh was still outbound. Guyen hid its final transmissions. Lain found them by chance.
+
+@ talk shanty 307-307 | Are You with Me?
+= cast=lainold
+Holsten: Are you sure you want a war?
+Lain: If he uploads, he overloads the Gil and everyone dies. I'm an outlaw on my own ship. Now are you with me?
+Holsten: You know I am.
+
+@ fight shanty 308-310 | Ambush at the Safety Door
+= pov=lainold foes=cultist:7 allies=raider,engineer weapon=pistol
+Engineer: Chief, this has been tampered with—
+> Howling figures drop from a hatch overhead with long knives.
+^ > This is what we left Earth to avoid. It has been following us all along.
+!
+> In the crush two of Guyen's men seize Holsten and drag him off. The high priest of the Gilgamesh is recovering his property.
+
+# 5.4 | The Right to Life | fabian | Fabian names his price for the discovery that could remake the world.
+@ talk chamber 311-313 | What Separates Me from Them?
+= cast=portia
+Portia: You could have been killed down there!
+Fabian: Yes. I could have lived my whole life there. What separates me from them?
+Portia: You are of value. What have I ever denied you?
+Fabian: Only one thing. Their minds work like ours. They make plans. They hope. They fear. They are my brothers, and yours.
+Portia: If they had quality they would ascend.
+Fabian: Not without a structure to climb. Take every male from this city and the nest collapses.
+Portia: That is the way things are.
+Fabian: Things are the way we make them.
+
+@ puzzle chamber 314-315 | A Language for Colonies
+= kind=route n=6 cast=portia
+Fabian: My new architecture carries no commands. Others run inside it. Any colony, any task, changed at the speed of scent.
++ Lay the base architecture | Building complex things from simple ones, like a web.
++ Load a secondary task | Calculation a hundredfold faster, perhaps a thousand.
++ Switch tasks mid-stride | Fabian: It is as beautiful as the first Message.
+~ Fabian's Architecture | A universal base layer for ant colonies. Secondary programs, written in a concise mathematical language, can be swapped in instantly, ending the long reconditioning that held spider science back.
+
+@ talk chamber 315-318 | Unless
+= cast=portia
+Portia: You must pass this to me immediately.
+Fabian: It dies with me. Unless you bring a new law: to kill a male shall be as abhorrent as to kill a female. My brothers deserve to live.
+Portia: Something female got into you in the egg. What would we do with the rest?
+Fabian: Put them to work. Find their strengths. Train them.
+Portia: What you ask is unnatural.
+? She rears up. Hold your ground.
+* "Nothing we do is natural." | Fabian: Had we clung to what is natural, we'd be chasing Spitters to this day. The unnatural is what we are proudest of.
+* "You can never know what you are ignorant of." | Fabian: How many Understandings are extinguished every day?
+Portia: You will reconsider.
+
+@ hunt metropolis 318-320 | Slip Out of the Peer House
+= prey=knight n=5 goal=reach time=night
+> A scent calls maintenance ants to cut you a door. All of Great Nest has been your test bed for months.
++ The trunk | You look back once. A life lived at another's whim is no life at all.
++ The lower reaches | You need a guardian: useful, cornered, and unlikely to eat you.
++ The prison mouth | One back-door scent and the guards become your escort.
+
+@ talk prison 321-323 | I Am My Own
+= cast=bianca3
+Bianca: Portia sent you? You are one of her males.
+Fabian: I am not hers. I am my own. I leave for Seven Trees tonight. It was rebuilt by males.
+Bianca: A poor city. Why tell me?
+Fabian: I read your knot-books. Your workshop parts could build more than telescopes. A radio, perhaps.
+Bianca: You are a dangerous little monster.
+Fabian: Merely a male who was given leave to think.
+Bianca: Seven Trees will be first to feel Great Nest's bite. Come, then. Show me your trick.
+> Twenty guards become miners. By morning you are well on your way.
+
+# 5.5 | The Oldest Man in the Universe | holsten | Brought before an ancient Guyen, Holsten hears the commander's side.
+@ explore shanty 324-325 | Two Thousand Years of Grief
+= cast=cultist,cultist2
+> They hold you in the old comms suite, its consoles torn out and its walls buried under tents.
++ Makeshift tents | No weather aboard, yet everyone builds a shelter barely big enough to lie in.
++ The faithful | Faces fixed in desperate tranquillity, as if admitting despair would cost them God's favour.
++ Children's games | You had almost forgotten children. They chase and shout, more human than their parents or you.
+!
+> Looking forward you see nothing you could want. The tears come, and a guard touches your shoulder almost gently.
+Holsten: Take me to him.
+
+@ talk bay 326-331 | Write It Down
+= cast=guyenold props=uploader
+> The uploader sits on a stepped dais in a web of cables. Guyen waits on its steps, kept alive by tubes and bellows.
+Guyen: Who's there? Mason? I should have guessed you would fail me.
+Holsten: A century of this, and you've got nowhere with the uploader?
+Guyen: You think that took the time? I've rebuilt the whole ship. Drive, security, shielding. We're going to war.
+Holsten: With Kern.
+Guyen: That green planet will be our home. The human race picks up after two thousand years. Isn't that worth striving for?
+Holsten: You want to be immortal.
+Guyen: I'm dying, Mason. The me I live in will die. A copy will see it through. Those things in the system are cast-offs of me. Only I can plan long enough.
+? Your moral compass is spinning.
+* "Lain says it will wreck the ship." | Guyen: Lain thinks small. Vitas wants me to do it.
+* "Then why take me back?" | > The guards are far off. You could end this. You won't.
+Guyen: You're our historian. Now write the histories. Tell them what we did, Mason. Tell it right.
+~ Guyen's War | Over a century Guyen spent generations of woken specialists upgrading the Gilgamesh to fight Kern. Too frail for suspension, he means to leave a copy of himself in command.
+
+# 5.6 | Resource War | fabian | A skirmish over copper becomes a crusade, and an exiled male offers Seven Trees a way out.
+@ command temple 332-336 | The Road to Security
+= pov=portia res=6 props=machine
+> A Seven Trees miner breaks into a Great Nest tunnel. Within months thousands of ants are dead and not one spider.
++ Seize the mines | The Divine Plan hungers for copper. | The mines fall quickly. Each thread leads to another.
++ Issue the ultimatum | Denounce the straying cities. | Local quarrels harden into a global schism.
++ Ask the Messenger | Report your doubts in private. Her answer will be heard by all. | Kern: A time of great danger is coming. Take any and all steps. There is no higher goal.
+!
+> Never has God spoken so clearly. Great Nest's hand is forced.
+
+@ explore seventrees 336-339 | Climb Without a Patron
+= cast=crone,male,male2
+> You refused Bianca's offer of a favoured place. In Seven Trees males are freer, and still have no rights.
++ The gutters | Hungry females and rival males nearly finished you more than once.
++ Three fallen sisters | Fabian: I will reverse your fortunes. Just be yourselves. I will do the rest.
++ Abandoned males | Each carries some inherited Understanding. You recruit those you can use.
++ The new house | When the sisters tried to seize it, every male downed tools. Now you direct the house, and your people are untouchable.
+!
+Radio: We are coming for you now. Yield to our Understandings, or face what follows. Such is the Messenger's will.
+
+@ talk seventrees 340-342 | Give Me a Few Hundred
+= cast=bianca3,viola,crone props=web
+Bianca: You must hear what he has to say. He has something Great Nest does not.
+Fabian: Lend me a band of ants, and I will break their army.
+Viola: How many?
+Fabian: Just a few hundred.
+> Bianca comes along as figurehead, the respectable face of Fabianism.
+
+@ fight battle 343-345 | Turn the Column
+= foes=ant:8,soldier:6,officer:2 allies=bianca3,male weapon=convert
+> Strike the scouts, take prisoners, and brew their scent codes into new orders. The old Paussid trick no longer works.
+Bianca: You have thrown away your army! A lone ant counts for nothing.
+Fabian: We must be upwind of them.
+^ > Your infiltrators pass as friends. First, the Great Nest officers.
+^ > The enemy shifts its codes. You shift faster.
+!
+> Dead ants stretch for kilometres. You have lost fewer than a dozen, and opened the gate to a new kind of war.
+
+@ talk seventrees 346-347 | The Right to Live
+= cast=viola,bianca3,crone props=web
+Viola: So what will you do?
+Fabian: I will defeat Great Nest. I have a condition.
+Fabian: I ask for the right to live. Let killing a male be punished like killing a female. Let me found a peer house of my own and speak on its behalf.
+> A million years of prejudice stares back. They weigh your price against Great Nest's. At last they answer.
+
+# 5.7 | Ascension | holsten | Guyen's hour has come, and Holsten has only words to stall him.
+@ talk bay 348-352 | Just Another Year
+= cast=guyenold props=uploader
+Guyen: It wasn't meant to take so long. Always just another year. One day half the workers had been born outside suspension. Each generation knew less.
+Guyen: I want to close my eyes and let go. But there's nobody else. I am the shepherd.
+Holsten: Why not Lain?
+Guyen: I don't trust Lain. She has ideas.
+? One arrow left.
+* "I heard the recordings from the moon." | Guyen: What was I to do? Turn the ship around for decades just to bury them?
+* Say nothing and watch him. | > For a moment you almost see the saviour in that grey face.
+Guyen: And besides, they were traitors. They got what they deserved.
+> Hundreds of the faithful file in. Vitas tends the machines. Karst's armoured squad lines the walls.
+Guyen: The time has come. My ascension.
+
+@ talk bay 353-354 | One More Thing
+= cast=guyenold,vitas,karstold,cultist props=uploader,crowd
+Holsten: What happens to them? It'll be the moon all over again. We're all cargo!
+Guyen: I will provide! I am the last shepherd of the human race.
+? The crowd doesn't stir. Hands close on your shoulders.
+* Fight dirty. | Holsten: One more thing! Karst and Vitas have been meeting Lain behind your back!
+* Appeal to Vitas. | > She watches with calm curiosity. You blurt out the meeting anyway.
+Karst: Mason, shut up or I'll shoot your head off!
+Guyen: I will be the ship! Obey me now and I will be merciful.
+
+@ fight bay 355-356 | Storm the Dais
+= pov=lainold foes=cultist:8 allies=raider,engineer,karstold weapon=nailgun fx=alarm
+> The brawl erupts. Disguised in robes, Lain's engineers bound up the steps.
+!
+Lain: Nobody's going anywhere, including into that computer. Vitas, disconnect this.
+Vitas: You have some sort of plan, then?
+Holsten: Lain! He's uploading now!
+> Lain fires. A colossal groan fills the bay.
+Guyen: I am... I am... I am Guyen!
+
+@ puzzle bay 357-358 | Contain the Guyen Virus
+= kind=route n=7 pov=lainold cast=vitas props=uploader fx=alarm
+Guyen: I! Mine! Obey! You shall not prevent me!
+^ Lain: He's going for life support. Vitas, help!
+^ Vitas: I agree, this has gone far enough.
+!
+Lain: You did well, Holsten. Now this is out of your area. Just go. Be safe.
+
+# 5.8 | Conquering Hero | fabian | Fabian returns to Great Nest at the head of an army.
+@ talk metropolis 359-362 | At the Gates
+= cast=viola time=dusk props=ants
+> Viola commands in name. She has lost two legs to assassins who assumed the leader must be female.
+> Hundreds of thousands wait inside. You drift into a daydream: ants steered by radio. God's copper net, with its switches and gates, may be the same idea.
+Viola: You know Portia. Will she yield?
+Fabian: If she is still in control, she will not.
+Viola: Then they will have to kill her themselves. Prepare our vanguard.
+~ The War of Doctrine | Cities burned, massacres on both sides, ant armies gone feral. A people who do not kill lightly learned that, given a cause, they will.
+
+@ command metropolis 363-364 | Terms of Surrender
+= res=5
+> A delegation emerges with hobbled priestesses. Great Nest has overthrown its own Temple. Of Portia there is no word.
++ Accept the prisoners | A token of goodwill from the new rulers. | You hope Portia escapes to some quiet life and does something good.
++ Set punitive terms | Viola plays the game, as relieved as you. | Hard terms, but not impossible.
++ Leave the radio open | Let curious minds keep talking to God under watch. | Freed of doctrine, lay researchers make progress the faithful never did.
+
+@ talk seventrees 364-366 | Make Us Welcome
+= cast=viola,bianca3,crone props=web
+Viola: We owe your discoveries a great debt. Perhaps you will share your plans?
+Fabian: I have my own peer house. I have already begun.
+? Frighten them too much and they will kill you all.
+* Offer greatness. | Fabian: My house will raise the finest city this world has known. I'd rather that city were Seven Trees.
+* Remind them of the cost. | Fabian: Kill me and you will find my peers already beyond the walls.
+Fabian: I ask a greater thing of you than the Messenger ever did. We will go where we are welcome. I hope that welcome is here.
+> The vote is close. Mercenary interest wins, barely.
+
+@ cine orbit 367-369 | The Gilgamesh Is Coming Back
+= shot=pod
+> Two years later Fabian is found dead in his laboratory. Some blame traditionalists, some fanatics, some the vanished Portia. His revolution cannot be undone.
+> In orbit, Kern strains to understand her monkeys. They have radio and no wheel. Her power is nearly spent.
+> She wants them to build a workshop so she can descend, look into their eyes and warn them. The Gilgamesh is coming back.
+~ Kern's Workshop | The Divine Plan was an automated factory and computer into which Kern hoped to transfer herself, so she could finally meet her people.

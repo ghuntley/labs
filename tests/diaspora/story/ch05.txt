@@ -1,0 +1,201 @@
+# 5 | Burster | Konishi and Atlanta · 5 April 2996 | Carry an impossible warning back to the people you forgot.
+
+== curve | The measure of a mind
+set mindweb
+music mines
+body yat
+talk
+n:calm/absorbed | Yatima was tracing a single endless curve around a model of a living mind, still hunting for whatever in a self never changes.
+end
+play flight mindweb | Ride the curve around the living network
+@0.4 think:hope/absorbed and hopeful | One more small step. Somewhere in this flow is the thing that makes me one person.
+end
+talk
+! cue appear ino
+ino:tense/abrupt and grave | How much do you know of neutron stars?
+yat:confused/distracted | Very little. Why?
+ino:urgent/pressing | Two of them are about to collide. The burst reaches Earth in less than a day. It'll strip the ozone and poison the sky for a century.
+yat:sad/distant, detached | That's terrible for the fleshers.
+ino:firm/intense | Someone must warn them. We're going back to Atlanta.
+end
+talk
+! cue remember
+n:sad/aching | Yatima had let the memory sink so deep that it took an effort to raise it. The jungle. The fields. Two faces.
+yat:grief/ashamed, voice catching | Orlando. Liana. I'd buried all of them.
+ino:urgent/hard | There's no time. Are you coming?
+end
+
+== ape | Eyes in the leaves
+set jungle4
+music dread
+body robot
+cast ino robot2 near
+talk
+n:tense/brisk and tense | The old robots still lay where they had left them. Yatima filled one hand with the machines that could carry a living mind into the polises.
+end
+roam Hurry through the jungle toward Atlanta
+need ape | Something in the leaves
+yat:whisper/softly | Someone's watching us. I think it's a child.
+ino:warm/calling gently | We're friends. We bring news.
+yat:whisper/realising | It's a Dream Ape.
+ino:urgent/fierce whisper | Then take it with us. Now! We can't leave it here to die.
+yat:firm/refusing | Not by force. We don't have that right.
+ino:angry/desperate fury | And who's going to explain the choice? Nobody can reach them!
+n:tense/sudden | They grappled, and both clumsy bodies toppled into the ferns. The child was gone.
+done
+end
+
+== guards | Strangers
+set jungle4
+music dread
+body robot
+cast ino robot2 near
+cast gua gua near2
+talk
+gua:cold/hostile | Your kind live on the Moon. Leave us alone.
+yat:calm/patiently | Please find someone who can translate. Think of us as ordinary strangers.
+! cue appear fra
+fra:cold/cool suspicion | Francesca Canetti. You claim to have visited before. Prove it.
+end
+ask What proves you were here?
+> Orlando met us in the forest, and Liana showed us the bridgers' tree.
+fra:calm/grudgingly satisfied | That matches what I know. Go on.
+> We came to see the old ruins of Atlanta.
+fra:cold/sharply | You never went near the ruins. Try again. The truth, this time.
+yat:shy/correcting | Forgive me. Orlando found us in the forest. Liana told us about the bridgers.
+end
+talk
+ino:firm/clear and urgent | Two dead stars are falling together. Tomorrow afternoon their light will burn the sky.
+fra:tense/guarded | This is beyond me. Will you speak to a convocation? To the whole world?
+end
+
+== arm | The waiting room
+set hall0
+music dread
+body robot
+cast ino robot2 near
+cast gua gua near2
+talk
+gua:fear/nervous and suspicious | This radiation. Is it the start of a war?
+yat:warm/meaning to reassure | No. And whatever happens, any of you may come to Konishi. We've brought the means with us.
+gua:angry/panicked shouting | Get a cutter! Hold that arm down!
+! sfx cut
+n:cold/stark and restrained | A blue arc took the robot's arm. Of nearly four hundred doses, fifteen survived.
+yat:angry/controlled anger | We came in peace. All you've done is take that choice away from others.
+end
+
+== convocation | The convocation
+set hall
+music dread
+body robot1
+cast ino robot2 near
+cast fra fra near2
+talk
+n:solemn/formal | A thousand bridgers filled the round hall, and on its walls waited the faces of every enclave on Earth.
+fra:firm/formal address | These visitors claim grave news. Hear them out, and question them hard.
+sta:scorn/thundering contempt | Shameless ghosts! You think a fairy tale about fire from the sky will herd us into your bland little heaven?
+ino:plead/earnestly | We aren't asking you to join us. Only to prepare. Shelter, clean water, food.
+sta:scorn/mocking | We are always prepared. This world is ours.
+! sfx off
+exo:cold/precise and analytical | Your explanation is impossible. Tides that weak could never trigger it.
+exo:calm/decisive | But the measurements are beyond dispute. The stars will collide. We will make ready.
+mob:angry/accusing shout | They smuggled their machines into our city! Ask them!
+end
+ask The hall erupts. How do you answer?
+> Admit the mistake and offer to stand with them.
+yat:brave/sincere and ringing | We were wrong to bring it. We didn't understand. Let us help you hold on to the life you chose.
+> Insist it was only ever an offer.
+yat:firm/strained | It was only ever an offer. The nearest gateway is a thousand kilometres away.
+yat:brave/softening, sincere | But we were wrong. Let us help you survive here, in the way you've chosen.
+end
+talk
+gua:cold/demanding | Swear you have none left, and will make no more.
+n:tense/hushed | The hall went silent.
+yat:cold/steady, lying | There is none left. I won't make any more.
+end
+
+== orlando | The house
+set house2
+music night
+body robot1
+cast orl orl near
+cast ino robot2 near2
+talk
+orl:weary/exhausted | Liana's asleep. A fever. She'll mend. She was happy you'd come back.
+ino:firm/blunt | Come away with us. Both of you.
+orl:angry/anguished outburst | She's ill! And she doesn't even know yet! Why are you doing this to me?
+orl:bitter/a broken, angry laugh | {laugh} Fine. Come upstairs. We'll ask her.
+n:sad/quietly | Yatima waited below. When Inoshiro came down and walked out, the answer was plain.
+orl:sad/steadier, resigned | Wish us luck.
+yat:tender/softly | I do.
+end
+
+== road | The road out
+set atlanta3
+music dread
+body robot1
+cast ino robot2 near
+talk
+yat:plead/pleading | Stay and help. You're the one who remembered them.
+ino:bitter/bleak confession | Why do you think I made you carry them? In my hands they'd all be spent. I'd have taken everyone I met, willing or unwilling.
+end
+roam Help the people of Atlanta prepare
+need c1 | A worried group
+bri:fear/anxious and cryptic | How far can the sky be trusted? If rain falls today, will it burn?
+yat:calm/reassuring | Not today. The acid will take months to come down.
+done
+need c2 | Workers raising shade
+think:sad/heavy | They're covering the walkways and storing grain. I hope it's enough.
+done
+then swing | The swing in the park
+n:tender/tender and aching | A small child climbed onto Yatima's lap and showed the clumsy machine how to swing.
+think:grief/torn between joy and dread | Higher. The sun is breaking through. Every instinct says the storm will pass. Today that instinct is a lie.
+done
+end
+
+== burst | Lacerta
+set binary2
+music silence
+body mote
+talk
+n:dread/slow, inexorable | Five billion years of falling came down to twenty-one seconds.
+think:plead/desperate inner plea | Let the models be wrong. Let the black hole swallow it all.
+end
+
+== storm | The storm
+set storm
+music storm
+body robot1
+talk
+! sfx burst
+n:grand/terrible awe | Curtains of rose and blue fire unrolled behind the clouds. Then noon went black, and the lightning came down like rain.
+end
+roam Cross the burning city to Orlando's house
+hazard storm
+need rubble | Someone trapped in the rubble
+mob:angry/distraught screaming | Vulture! Get away from us!
+done
+need defiant | A figure in the street
+mob:brave/defiant, shouting at the sky | Is that all? Is that all you've got?
+done
+then home | Orlando's house
+done
+end
+talk
+! cue appear ino
+ino:cold/hollow, numb | It's Liana.
+yat:grief/stunned | And Orlando?
+ino:cold/flat | Not yet.
+! cue appear orl
+orl:grief/weak, in pain | Where is Liana? Take me there. I need to talk to her.
+yat:grief/gently breaking | She's gone, Orlando. I'm so sorry.
+yat:angry/turning on Inoshiro | You knew the storm would be this bad!
+ino:bitter/helpless | If I'd said so, no one would have listened. And afterwards it was too late.
+! sfx crash
+n:tense/sudden and stark | A wall lurched above them, and without waiting for an answer, Yatima acted.
+n:solemn/hushed | What remained of Orlando Venetti was a small crystal sphere.
+ino:urgent/hard | How many left?
+yat:sad/dazed | Fourteen.
+ino:firm/grim resolve | Then we use them while we can.
+n:solemn/closing | They carried twelve more out of the fire before the crowd tore the machines apart, and the link home opened again.
+end

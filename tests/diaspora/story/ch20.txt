@@ -1,0 +1,129 @@
+# 20 | Invariance | Beyond the second macrosphere | Climb a quarter of a quadrillion universes to the end of the trail.
+
+== kozuch | The world called Kozuch
+set pinatubo4
+music pursuit
+body yat
+cast pao pao near
+talk
+pao:firm/brisk | Dropping the seeds.
+n:calm/measured | On the scorched little world they named Kozuch, machines began to open the next door.
+yat:wry/teasing | I'm doing this because of a few badly chosen lines in my seed. What's your excuse?
+n:wry/amused | Paolo said nothing.
+yat:joke/dry | Well. You'll be splendid company.
+end
+play flight gate2 | Dive through the black gate
+end
+
+== third | The third macrosphere
+set ruins
+music void
+body mote
+talk
+yat:joy/elated | Look at those causeways, wrapped around a whole star! This must be them.
+end
+play flight ruins | Fly the length of the ancient causeways
+@0.5 n:sad/mournful | But the cities they had joined lay crushed under a world of rubble. No one answered.
+end
+talk
+n:calm/bittersweet | At the next star they found the marker. News came up from below of the first refugees. Blanca was among them, and Gabriel twice over. Inoshiro was not.
+end
+
+== lost | Contact lost
+set pinatubo5
+music void
+body yat
+cast pao pao near
+talk
+pao:cold/flat | We've lost contact with the way back.
+yat:tense/concerned | We can turn around whenever you want.
+pao:firm/stubborn | If the door is lost, it's lost already. I won't split myself in half just to hedge.
+yat:calm/agreeing | Neither will I.
+pao:brave/resolved | Then we keep going.
+end
+
+== quartz | The crystal
+set quartz
+music mystery
+body mote
+talk
+n:eerie/hushed wonder | In the sixth universe hung a single stone of pure quartz, two hundred and forty kilometres across, cold and silent.
+end
+roam Probe the crystal for meaning
+need surface | The surface
+pao:curious/speculating | It could be a living city, hiding its heat.
+done
+need deep | Beneath the surface
+yat:think/absorbed | Nothing moves inside. It's a store of memory, unimaginably vast, and we can't read a word.
+done
+need time | Let the centuries pass
+rush 5
+n:solemn/slow | They waited a century. Then a thousand years. Then another.
+done
+end
+talk
+pao:grief/numb, breaking | Orlando must be long dead. All that remains of him now is some far-off descendants.
+yat:tender/comforting | Your other selves will have said goodbye. He raised you to go further than he ever could, Paolo.
+end
+
+== ascent | The long ascent
+set ascent
+music ascent
+body mote
+talk
+n:think/quickening | Another crystal waited in the next universe, and the next, each a little changed.
+pao:think/realising | They're like rows of tiles in the carpets. Frames of something, and we don't know the rules.
+yat:firm/decisive | Then stop studying them. Let's go and ask the makers.
+end
+play flight ascent | Climb from universe to universe along the trail of crystals
+@0.12 n:tense/driving | A hundred levels. A thousand. Behind them, one link after another fell silent.
+@0.3 yat:fear/rising panic | This is madness! It goes on forever. They're toying with us!
+@0.4 pao:firm/steadying | You don't believe that. You never did.
+@0.55 n:wonder/accelerating awe | A trillion levels on, there were two crystals. Then three. Then four, drawing together into one.
+@0.8 n:dread/hushed | It swelled, and shrank, and dwindled away to nothing.
+end
+
+== end | The last sky
+set last
+music finale
+body yat
+cast pao pao near
+talk
+n:solemn/vast stillness | More than two hundred and sixty trillion universes from home, the trail simply ended, beneath a band of ordinary stars.
+yat:confused/lost | There's nothing here. Where do we look now?
+pao:joy/laughing, half wild with release | {laugh} Right in front of us! It's finished. We've already seen all of it.
+pao:wonder/pouring out | The crystals were their cities. Each universe held a single moment of their lives. They thought every thought they wished to think, and then they stopped.
+yat:think/slowly understanding | And the shapes. I think I know what the shapes are.
+end
+play tune sculpture | Assemble the moments of a civilisation into one figure
+end
+talk
+n:grand/reverent and deeply moved | Seen whole, it was one figure, spanning more dimensions than there are stars, with a single arm lifted high.
+think:wonder/hushed reverence | Reaching toward all the worlds above that they would never see.
+think:tender/softly | They touched each universe so lightly. Of everything they learned, that was what lasted. Restraint.
+end
+talk
+yat:sad/quietly | Seven million broken links behind us. What now?
+pao:serene/peaceful | My other selves have lived every life I could want. I found what I came for.
+yat:plead/gently | We could keep exploring. Are you afraid to end alone?
+pao:serene/calm and kind | It isn't an ending. It's completion.
+yat:sad/accepting | I understand.
+pao:warm/fondly | What will you do?
+yat:hope/a small brave smile | Keep looking, I suppose.
+pao:tender/farewell | Good luck, Yatima.
+! cue vanish pao
+n:grief/tender sorrow | And Paolo followed the Transmuters.
+end
+
+== home | The mines within
+set mines2
+music finale
+body yat
+talk
+n:calm/reflective | For a while the loneliness tempted Yatima to follow. But some discoveries could only be made in person.
+think:firm/quiet resolve | What in me has never changed, from that first orphan to here? I still want to know.
+end
+play flight mines2 | Descend once more into the Truth Mines
+@0.3 n:warm/coming home | The jewelled tunnels brought from distant Konishi were as clear as ever.
+@0.7 think:hope/serene determination | It's a long way down to where the new truths are. This time, nothing will interrupt me.
+end

@@ -1,0 +1,25 @@
+# 26 | Halfway | Slartibartfast offers Arthur a stroll on the unfinished Earth.
+
+== offer | An offer of a stroll
+set factory
+music wonder
+play arthur start
+opt {"ride":"aircar"}
+talk
+0 arthur:doubt/politely unconvinced | Very instructive. But I don't see what any of it has to do with the Earth, or mice.
+1 slarti:warm | That is only the first half, Earthman. Come to my study and you may witness the Day of the Answer for yourself.
+1 slarti:hope1 | Unless you'd fancy a quick stroll on New Earth? It's half finished. We haven't buried all the artificial dinosaur skeletons yet.
+? Take a look at New Earth?
+* Just a quick look from above.
+1 arthur:doubt1 | Perhaps just a glance from up here.
+* No thank you.
+2 arthur:sad1 | No, thank you. It wouldn't be quite the same.
+end?
+end
+game fly back | Fly back to the wall
+pages 1-3
+cfg {"course":"factory","craft":"aircar","gates":8,"speed":55,"color":"#a0c0ff"}
+tip Head back across the factory floor toward the gateway.
+cue 0.1 1 slarti:explain/fussing over a schedule | Then there's the whole Cenozoic Era still to lay down.
+cue 0.6 3 slarti:sad/gently | No. It won't be the same.
+end

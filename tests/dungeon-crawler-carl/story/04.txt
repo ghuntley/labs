@@ -1,0 +1,839 @@
+# 37 | The Wheelchair Train | guild | lay=room donut=perch clock="5d 2h" lvl=11 floor=2 safe=1 music=tense
+@npc mordecai:bugaboo npc1
+== 237 talk
+!fx grubs
+mordecai: Out! Get out of my room!
+carl: Why aren't they being teleported away?
+mordecai: They won't be until they attack. They're being spawned. Every floor has janitor mobs. With no corpses left, they swarm crawlers.
+!codex Janitor mobs | Each floor's cleanup crew: rats on one, Brindle Grubs on two. Feeding makes them stronger. When food runs out they follow crawlers.
+
+== 238 talk
+mordecai: One to fifteen grubs per corpse. Seven hundred and fifty in that cage, plus eighty-five clurichauns. Burning bodies only stops them levelling. You've hit the quadrant cap of five thousand.
+carl: We were set up.
+mordecai: It keeps crawlers from camping. Keep moving.
+cchat: Brandon, get your people moving to the stairs. We'll meet you outside this quadrant.
+brandon: Ten-four. Wait till you see what we built.
+carl: Come on, Donut. At least they're all level two.
+
+== 239 go end swarm=1 | Wade through the grub swarm
+^!set floor2 lay=corridor
+^!safe 0
+~donut: This is taking forever.
+~chat: CARL PEOPLE ARE BORED. MY FOLLOWERS HAVE NOT MOVED IN FIVE MINUTES.
+~cchat: Relax. Something awful is bound to happen any second.
+>n: At the main hall the grubs simply stop and settle. A wall of blue dots rolls toward you.
+
+== 240 talk
+!set floor2 lay=road
+!at start2
+!prop train convoy
+!spawn brandon near
+!spawn chris haul1
+!spawn imani haul2
+!spawn yolanda npc3
+!spawn elle npc1 chair
+!spawn jack:elder npc2
+brandon: Easier to steer than it looks. Spare wheelchair wheels, goblin tools, planks from a boss lair.
+carl: Where'd you find that chain?
+brandon: Imani's scroll. Yog's Special Chain. Up to a thousand feet, light as a feather, lasts thirty hours.
+carl: You've got a new star.
+brandon: Mind Horrors. Their boss was a giant blimp in a warehouse. Yolanda did most of the work.
+!codex The wheelchair train | Thirty-nine Meadow Lark residents ride two abreast on wheeled platforms, hauled by Imani and Chris with a magical chain.
+
+== 241-242 talk
+elle: Hi, Carl. Reminds me of the tunnel of love. Barry and I went every summer. If you'd been in there with me, honey...
+carl: Uh. Thank you?
+donut: A goblin shaman and now a ninety-nine-year-old. Five gold says the next one is a bearded bog witch.
+!move donut npc1
+elle: Oh, hello, pretty kitty.
+jack: Bring that kitty over here!
+yolanda: Behave, Jack.
+
+== 242 escort train next | Escort Meadow Lark toward the stairs
+~brandon: Carl, thank you. You're hurting your own chances for us. You're a good man.
+~carl: The day we stop helping each other is the day we stop being human.
+~zchat: Carl, that was perfect. Once more, without the cough?
+~cchat: Are you serious? No. Have you been watching this whole time?
+
+== 243 talk
+!move jack wall
+zchat: You and my other clients. Saving the elderly tests wonderfully. Twenty percent call them dead weight. Donut's right that it's a bit dry, though. Maybe you could... Oh no. Carl, Donut, run. Get to the safe room!
+yolanda: Jack! Jack, no!
+n: Jack is on his feet, Bengals cap askew, relieving himself against the dungeon wall.
+!fx alarm
+
+# 38 | Rage Elemental | floor2 | lay=road donut=follow clock="4d 20h" lvl=11 floor=2 music=boss
+@at turn
+@prop train convoy2
+@npc yolanda mid
+@npc jack:elder lair
+@npc randall:elder fallen
+@npc chris haul3
+@npc imani haul4
+@donut mid
+== 244 go mid | Run back for Donut
+^!fx shot
+^!hide jack
+^!fx smoke
+^!move train door
+^!move chris door
+^!move imani door
+~brandon: Safe room! A hundred feet! Go, go, go!
+~n: The train lurches away and Randall tumbles off. Yolanda's arrows shatter against the rising smoke.
+>!donut follow
+>!hide chris
+>!hide imani
+>!spawn elemental lair
+>!fx roar
+>!card Rage Elemental, Level 93 | If you're reading this, you're running. It won't help. This nearly indestructible horror is said to fade only after claiming 666 souls.
+
+== 245 do fog n=1 | Throw up Confusing Fog
+^!fx missile
+carl: It heals itself instantly!
+>!fx fog
+>!move elemental lair2
+>!hide yolanda
+>!hide randall
+>!fx slam
+
+== 245 talk
+n: Yolanda Martinez. A nurse all her life, sixty-hour weeks to put her son through college. Quick to laugh, never once wavering from her patients.
+n: Terrified like everyone else, she stood her ground. She lived as a hero and died as one.
+!codex Yolanda Martinez | Meadow Lark's nurse and archer. She fell holding back the Rage Elemental while shielding Randall.
+
+== 246 do shell n=1 | Cast Protective Shell!
++!spawn elemental close
+carl: It's coming straight through the fog!
+>!fx shell
+>carl: It worked! Its claws can't pass. Twenty seconds. Run!
+
+== 246 flee wreck chaser=elemental time=15 | Sprint for the safe room
+>!fx flip
+>!hurt 0.3
+>sys: Reverse Gravity!
+>n: You fall upward and slam into the ceiling. Donut twists and lands on her feet. Ahead, Mrs. McGibbons lies crumpled beside an overturned car.
+
+== 247 use elle at=near | Pick up Mrs. McGibbons
+^!spawn elle near chair
+* Elle McGibbons | carl: I've got you. Drink this.
+>donut: Careful, Carl! The spell ends here!
+>carl: Grab the wheelchairs and get inside!
+
+== 247 flee end chaser=elemental time=14 carry=elle | Carry Elle to the safe room
+~imani: Yolanda! YOLANDA!
+>!fx unflip
+>!fx slam
+>n: The claws miss by inches, just like the murder dozer on your first day.
+
+== 247 do jug n=1 | Hurl a Jug O' Boom after it
+^!spawn elemental close
+>!fx bigboom
+>!fx roar
+>!hide elemental
+>!set chicken lay=room
+>!safe 1
+>!spawn brandon npc1
+>!spawn imani npc2
+>!spawn chris npc3
+>!spawn elle side chair
+>!spawn qwist:bopca counter
+>!clock "4d 20h"
+
+== 248 talk
+!fx quake
+n: A greasy chicken joint called Big Shot Chicken. Residents weep on the floor while Imani helps them into booths.
+brandon: Damn you, Jack. We told him.
+n: Remaining crawlers: 1,033,992. For a moment Carl wonders if helping them was a mistake.
+elle: You saved me. Thank you. Jack was always a jerk. Poor Yolanda. And Randall, dumb as a pigeon, but he deserved better.
+donut: Do you think it'll go away?
+!fx slam
+
+# 39 | Fireball or Custard? | chicken | lay=room donut=follow clock="4d 18h" lvl=11 floor=2 safe=1 music=calm
+@npc brandon npc1
+@npc imani npc2
+@npc chris npc3
+@npc qwist:bopca counter
+@crowd elder 5
+== 249 talk
+!views 212e9 4.4e9 793e6
+!fx slam
+host: Trapped! Meadow Lark and the Royal Court of Princess Donut in peril!
+imani: I can't watch this.
+n: The Bopca, Qwist, keeps brushing Donut long after her buff has taken hold. Outside, the pounding never stops.
+n: Carl's first plan needs Protective Shell, another twenty-eight hours away, and it means leaving Meadow Lark behind.
+
+== 250 boxes | Open the platinum prize
+^!ach What Goes Up... | You survived Reverse Gravity. Albert II, the first monkey in space, went up fine and missed the landing. Reward: bragging rights.
+^!ach Like a Moth to the Flame | You hurt a mob more than 75 levels above you. Luck cuts both ways. | platinum Lucky Devil | scratcher
+^!dbox platinum Lucky Devil | goldrush
+
+== 251 talk
+!card Dungeon Gold Rush! | Donut's six-spot scratch ticket. Her next attack may drop 5,000 coins or deal double damage. Or split the mob in two. Or make it invulnerable.
+carl: Don't use that until we've talked.
+donut: Or I win five thousand coins. Why so gloomy, Carl?
+!card Fireball or Custard? | Five spots. Each one hits the nearest hostile with either a level 15 Fireball or a glob of healing strawberry custard.
+donut: I love custard! Qwist, custard.
+qwist: At once, Princess.
+
+== 251-252 show "Trapped!" | Watch the recap
+host: Le Mouvement is out of ammunition and swinging rifles like clubs!
+host: Lucia Mar now wears four player-killer skulls. Her dogs, being pets, wear none.
+host: Hekla of Iceland and Brynhild's Daughters carve onward!
+donut: She's marvelous. We should join them.
+carl: I doubt I'd be welcome.
+n: The show pauses on the Jug O' Boom recipe, then replays your throw. The elemental loses a quarter of its health and lies stunned for ten seconds while the fire slows its healing.
+chris: Well. That was something.
+n: Imani hugs Chris, laughing and crying at once.
+!codex Hekla and Brynhild's Daughters | An Icelandic crawler with a crossbow who leads a growing band of warrior women. The AI feeds her loot to build a shieldmaiden persona.
+
+== 252-253 talk
+ann: Hello, crawlers! The restroom penalty was a hit and ends with this floor. Satan's Lil' Hedgehogs have moved deeper. Grub numbers are by design.
+ann: Too many of you hid in safe rooms at collapse. From now on, safe rooms close one hour early and eject everyone inside. Kill, kill, kill!
+!codex Safe room closure | Starting on floor two, every safe area closes one hour before collapse and teleports its occupants outside.
+chat: OUR VIEWS! CARL, OUR VIEWS!
+n: The elemental tears through the arriving grubs, then returns to the door. Grubs don't count toward its 666 souls.
+
+== 253 menu map | Study the map
+>!card Grub, Pupa Stage | Fifteen of them, a quarter mile away near the stairs. Hatching in under ten hours.
+>carl: Fire stuns it. And Rory told me something back on floor one...
+>cchat: Change of plan. We can't wait for the shield.
+
+== 254 use weights at=table | Unpack your supplies
+* Pile of free weights | brandon: What are you doing?
+>carl: I need your help.
+
+# 40 | The Bomb Chicken | chicken | lay=room donut=follow clock="4d 13h" lvl=11 floor=2 safe=1 music=tense
+@npc brandon npc1
+@npc imani npc2
+@npc chris npc3
+== 255 craft moab | Build the bomb launcher
+chris: It'll hold. Trust us.
+>brandon: MOAB is a mouthful. Call it the Bomb Chicken.
+>carl: Too late. It's painted on.
+>n: In a safe room, dynamite reads "Inert." Its stability still ticks down in your hands.
+>brandon: Will it kill that thing?
+>carl: A level 93? No chance. It's only part of the plan. The rest stays in my head.
+>!codex The Bomb Chicken | A trailer-mounted ramp that rolls wheeled bombs out behind the Copper Chopper. Carl insists on calling it the Mother of All Bombs.
+
+== 256 use door at=door | Test Imani's idea
+imani: Why not just open the door? Mobs that attack in a safe room get teleported.
+* Door handle | n: A claw rakes at your face. Thwum. Gone.
+>!fx teleport
+>carl: It's already racing back. Ninety seconds at most. It ignores the pupae and never learns.
+
+== 257 talk
+!prop moabrig mid
+!move donut mid
+donut: I prefer Bomb Chicken too.
+chat: I JUST HIT ONE TRILLION VIEWS, CARL. ONE TRILLION.
+!views 1e12 9e9 1.6e9
+carl: Focus, Donut.
+imani: Three. Two. One!
+!fx teleport
+
+== 258-260 ride moabrig len=450 chaser=elemental | Outrun the Rage Elemental
+^!set floor2 lay=road
+^!safe 0
+^!donut perch
+~donut: Here it comes! Go, go, go!
+~carl: Fire the first baby!
+~donut: Bombs away!
+~n: Baby Uno rolls down the ramp on its back-weighted wheels, exactly as Brandon designed.
+~carl: Drop the bola!
+~n: Imani's weighted chain snakes across the hall and tangles the elemental's legs.
+
+== 261 ride moabrig len=400 chaser=elemental | Dodge the pupae and burn the hall
+^!card Cow-Tailed Brindle Grub, Level 3 | The last stage before pupation. It can defend itself about as well as a toddler with a plastic bat.
+~donut: Burn, baby, burn!
+~n: Reverse Gravity clips the trailer. A bomb bursts against the ceiling.
+~carl: Shredder, wait a beat, then another boom!
+~n: Half-formed hornet things spill from the split pupae. The elemental stops to tear them apart.
+
+== 262 talk
+!set nest lay=arena
+!prop stairwell mid
+!ride off
+sys: Goblin Copper Chopper: Boiler Breach Imminent.
+donut: I thought we were going to the other safe room!
+carl: Oil slick! Then jump!
+donut: Jump? Are you mad?
+carl: Goddamnit, Donut. Do it!
+!fx crash
+!take chopper 1
+!donut follow
+n: The chopper and its trailer sail into the glowing stairwell, leaving a slick of oil behind.
+
+== 263 go mid | Stand at the edge of the stairwell
+carl: Get Puddle Jumper ready. Aim for the far end of that hall.
+donut: It's a ten-second cast!
+>carl: Cast now!
+>!spawn elemental far2
+>!fx roar
+
+== 263 survive 12 chaser=elemental | Hold your ground until the spell fires
+~donut: It's coming!
+~n: Chain still trailing from one leg, its health in the red, the elemental charges.
+~carl: Stay with me.
+>!fx teleport
+>!fx bigboom
+>!hide elemental
+>!set floor2 lay=corridor
+
+== 264 talk
+donut: No experience? Carl, you broke the game!
+carl: We didn't kill it. The dungeon did. Rory told us: any mob that goes down the stairs dissolves.
+!codex Stairs and mobs | Mobs that descend a stairwell dissolve partway down. Carl lured the Rage Elemental across an oil slick and into the pit, and earned no experience for it.
+cchat: Brandon. Bring everyone to the stairs now. The way's clear, but not for long.
+
+# 41 | Farewells | nest | lay=arena donut=follow clock="4d 6h" lvl=11 floor=2 music=calm
+@prop stairwell end
+== 265 fight pupa:6 at=mid need=jug tough=1.2 | Burn the pupae around the stairwell
+^!views 1.4e12 352e9 21.4e9
+carl: With the chopper gone, we're walking from here on.
+>!spawn brandon npc1
+>!spawn chris npc2
+>!spawn imani npc3
+>!spawn elle npc4 chair
+>!move donut npc4
+
+== 265 use brandon | Say goodbye to Meadow Lark
+* Brandon | brandon: Didn't need directions. We followed the scorch marks. Sure you won't come with us?
+>carl: I'm sure. Grab anything of mine you find down there.
+>brandon: You two look after yourselves.
+
+== 265-266 use elle | Say goodbye to Mrs. McGibbons
+* Elle McGibbons | elle: Barry? Where are we?
+>carl: It's Carl. You're going down to the next floor. I came to say goodbye.
+>elle: We should have had children, Barry. I wish I hadn't pushed you to work so hard.
+>carl: It's okay. It's going to be okay.
+>n: The same words his mother said the day she left. A lie then, and a lie now.
+>elle: I think I've had too much to drink. This cat keeps talking.
+>!hide brandon
+>!hide chris
+>!hide imani
+>!hide elle
+>!donut follow
+>!hide chris
+>!hide imani
+>donut: Will we see them again?
+>carl: I don't know.
+
+== 266-267 fight kobold:3,dingo:2;kobold:3,dingo:2 at=next tough=1.3 | Repel the Kobold Riders
+^!set kennel lay=maze
+^!card Kobold Rider, Level 5 | Nearly identical to a chihuahua: small, furious and convinced it's enormous. Fearless and clever. It's their mounts you should fear.
+~donut: Dogs riding dogs. I've had nightmares about this.
+>donut: I believe I get bonus damage against canines. Oh, and a "Racial Benefits" tab flickered in my menu earlier.
+>carl: That's odd. I don't have one.
+
+== 267-268 use toaster at=counter | Try the toaster
+^!set kitchen lay=room
+^!safe 1
+* Toaster | card: Mana Toast | Toast. Refills mana. That's all. Go away.
+* Empty freezer | n: A stripped industrial kitchen. Someone has taken all the toilet paper and recently used the shower.
+>!give toast 2
+
+== 268 talk
+mchat: Crawlers Carl and Princess Donut. Transport to your interview in ten minutes.
+chat: WHO ARE YOU? WHERE IS ZEV?
+mchat: Your associate is in time-out until tomorrow. I have moved you from Dungeon Crawl Tactics to a program paying a higher fee.
+cchat: We were promised the right to refuse.
+mchat: You appear to believe you have a say, crawler.
+donut: I'm not ready! Brush me, quickly!
+
+== 268 do brush n=3 | Brush Donut before the show
+n: Bea once taught you how to do this. It took months before Donut would sit still for you.
+
+== 269-270 boxes | Open your new rewards
+^!skill explosives 9
+^!skill ied 9
+^!skill mechanic 3
+^!ach Grease Monkey! | You built and deployed a wheeled device. Humanity invented the wheel five thousand years before the toilet, so pace yourself. | silver Mechanic | gorgon
+^!ach You Call That a Trap? | Something you left lying around hurt a mob. Make the next one more exciting, or we will. | gold Sapper | sapper,trigger*10
+>!card Proximity Trigger | A dime-sized black box on a wire. At a Sapper's Table it adds countdowns and mob filters to traps. Second only to the scratch ticket in value.
+
+== 270-271 talk
+mchat: Transferring now.
+!fx teleport
+!set trailer lay=room
+!hud off
+!spawn mexx npc1
+mexx: I am Mexx-55. This rental trailer is leased today by Death Watch Extreme Dungeon Mayhem. Please be seated.
+donut: No green room? No snacks? Who's the host?
+mexx: The Maestro.
+carl: Death Watch Extreme Dungeon Mayhem. Dumbest name I've ever heard.
+mexx: Wait until you see the show.
+!hide mexx
+
+# 42 | Death Watch | trailer | lay=room donut=follow clock="On the surface" lvl=11 floor=2 hud=0 music=tense
+== 272 talk
+donut: I'm going to be sick on television, Carl.
+carl: You used to throw up on my pillow all the time.
+donut: That was on purpose.
+carl: I knew it!
+!set deathwatch lay=studio
+!fx cheer
+n: A curved table, a three-trunked beast looping on the backdrop, and a jeering young crowd chanting for blood.
+
+== 273 talk
+n: "Glurp! Glurp!" the crowd howls.
+carl: This isn't Odette's crowd. These are cruel kids.
+donut: As agreed. You look angry, I talk.
+!spawn maestro host
+maestro: ...gonna love today's surprise guests! Nothing's too good for the Maestro's piglets!
+!codex The Maestro | A young, hulking orc with one gold tusk, a hot-pink silk shirt and fistfuls of gold chains. Host of Death Watch Extreme Dungeon Mayhem.
+
+== 274-275 show "Death Watch" | Watch the opening segment
+^!spawn lijun npc1
+^!spawn zhang npc2
+maestro: Six guests! Two losers, two VIPs, and two surprises for our VIPs. And for the first time ever, we're live!
+n: On screen, four crawlers flee troglodytes. A pupa splits and a giant hornet spits acid into one man's face.
+maestro: Li Jun and Zhang. We plucked you out of certain death. Guess who survives each clip and earn teleport points. One point saves one of you.
+lijun: We work in the same warehouse. All but my sister, Li Na.
+
+== 276 talk
+maestro: Would you do anything to save her? Zhang, who do you pick? The sister or your boss?
+carl: Enough. Come on, Donut.
+
+== 276 go door | Walk off the set
+>!set trailer lay=room
+>!spawn mexx npc1
+>producer: Back in your seat. We paid for you. Refuse and we drop you both in the ocean.
+>carl: You don't have that authority.
+
+== 277 ask | Bargain with Mukta
+donut: Carl, you'll get us in trouble.
+mukta: Administrator Mukta. Participate or we will accelerate you. This is no bluff.
+- 3 | If I play along, can I say what I like? | mukta: They paid for your appearance. Nothing more.
+- 1 | Fine. But put us on now. | mukta: They paid for your appearance. That can be arranged.
+carl: Put us on before that segment ends.
+donut: What are you doing?
+carl: This time I do the talking.
+!set deathwatch lay=studio
+!spawn maestro host
+!spawn lijun npc1
+!spawn zhang npc2
+maestro: Two points. Choose, or nobody gets saved.
+lijun: Then nobody. We die together.
+
+== 278 talk
+zhang: No. Save Li Jun and Li Na.
+lijun: We stand together.
+maestro: Change of plans, piglets! These two just broke the record for most-watched floor two battle ever. Say hello to Carl and Princess Donut!
+!fx cheer
+carl: We want in. Spend their two points to send me and Donut into that fight.
+
+== 279 ask | Turn the crowd against the Maestro
+maestro: That's against the rules.
+- 5 | Forget the rules. What do you say, piglets? | n: The crowd glurps for Carl. The Maestro's face darkens.
+- 3 | They won those points. Make it fair. | maestro: You're not part of the game!
+!fx cheer
+n: Two empty chairs wait for guests Carl must know. He doesn't need to be stronger than this bully. He's something better: expensive.
+
+== 280 ask | Call his bluff
+maestro: Maybe I will drop you in there alone. Five Brindled Vespas. How's that sound?
+- 5 | You won't. I dare you. | n: The Maestro looks ready to cry with rage.
+- 3 | Go on. Do it live. | n: The crowd chants louder.
+carl: Listen. Grab your sister and your friend and run straight through the troglodytes. Leave the sword. They're slow and watching the hornets.
+
+== 281 show "Death Watch Extreme!" | Watch the escape
+^!hide lijun
+^!hide zhang
+maestro: Nobody tells me what to do on my show!
+zhang: Grab your sister!
+lijun: Run!
+n: The vespas spit on the troglodytes, the lizards charge the bugs, and all four humans slip away to a safe room.
+carl: Glurp on that.
+!codex Li Jun and Zhang | Warehouse coworkers from the same team as Li Jun's sister Li Na and their manager. Carl's advice got all four out alive.
+
+# 43 | Parting Gifts | deathwatch | lay=studio donut=follow clock="On the surface" lvl=11 floor=2 hud=0 music=tense
+@npc maestro host
+== 282 talk
+donut: You frighten me when you're that angry.
+carl: I'm sorry. I'm only trying to rattle him. Those empty chairs, though. I think it's...
+donut: Miss Beatrice? And Ferdinand?
+maestro: This is my show. Learn your place. My family was there when the Syndicate created the crawl. Reach floor nine and you'll see what we can do.
+
+== 283 ask | Get the Maestro talking about himself
+carl: Are you Blood Sultanate?
+maestro: Do I look like a Naga? The Skull Clan won six of the last ten Faction Wars. Your Sultanate is usually first of the nine to fall. You were dead the moment she put on that crown.
+- 3 | Will you be on the ninth floor yourself? | maestro: I'm on my way to your planet now. War Leader Maestro of the Skull Clan.
+- 2 | And if you get hurt down there, do you really die? | maestro: You think you could even...
+!fx cheer
+donut: That's how it's done!
+!codex Faction Wars | Nine factions, including the orc Skull Clan and the Naga Blood Sultanate, fight on the ninth floor. The Maestro intends to lead his clan there this season.
+
+== 284-286 show "Frank Q and Maggie My" | Watch the surprise guests' story
+maestro: Some piglets say you're the AI's pet. Any guess who our last guests are?
+carl: Hi, Frank. Hi, Maggie. Shame you never found the present I left.
+n: They entered with their daughter Yvette. Their guide, a Mind Horror, told them the only way to survive was to kill other crawlers.
+n: Every word of Frank's story was false. Rebecca W was an ordinary, frightened woman they betrayed and hunted.
+n: Their rewards: a stationary stealth field for Maggie, and the power to track crawlers for Frank.
+yvette: Mom?
+n: Yvette had been hiding in that safe room all along. Frank loots the trapped rat. The blast takes his hand and leaves Yvette badly hurt. Maggie ends her daughter's life herself.
+!codex Yvette | Frank and Maggie's daughter. Carl's booby-trapped rat wounded her, and Maggie killed her afterward. Frank lost his right hand in the same blast.
+
+== 287 talk
+!spawn frank npc1
+!spawn maggie npc2
+carl: She would have healed. Why?
+maggie: You don't know anything. You didn't see the whole story.
+!fx shot
+n: Maggie lunges with a glowing black dagger. It passes through Carl's hologram and she cries out, clutching her hand.
+maestro: Children, children.
+carl: I'm sorry about your kid. She deserved better. We'd have been stronger together.
+maggie: I'll find you and watch you die. You and the cat.
+donut: Leave me out of it. I'm not the one who turned on her own child.
+!fx cheer
+
+== 288 talk
+n: The Maestro fumbles through leading questions. Viewers begin flickering out.
+donut: I once watched a cocker spaniel chase its tail for half an hour. More insightful than that question.
+maestro: Parting gifts! This one's just for Carl. Sorry, Donut.
+
+== 289 use giftbox at=near | Open the Maestro's gift
+* Cardboard box | donut: Carl! You have boots!
+>!give boots 1
+>maestro: Socks are in there too!
+>carl: Thanks! Perfect for lounging in a safe room. Hope they weren't expensive.
+>maestro: And for you two, a Legendary Skill Potion. Find Crawler jumps to fifteen. Name anyone and it shows you exactly where they are.
+>maggie: Can I be the one to drink it?
+>!codex Find Crawler | The Maestro gave Maggie a Legendary Skill Potion that raises Find Crawler to level 15, letting her locate any named crawler at any distance.
+
+== 290 talk
+carl: We won't be back on this show. But I'll see you on the ninth floor, if you've got the nerve to face me.
+!fx cheer
+!donut perch
+n: Frank stares at the floor. Maggie clutches the potion to her chest and, for the first time, smiles.
+
+# 44 | Experience Denied | kitchen | lay=room donut=follow clock="3d 14h" lvl=11 floor=2 safe=1 music=calm
+== 291 boxes who=donut | Open Donut's rewards
+^!views 1.7e12 440e9 42.4e9
+^!dbox gold Sapper | spikemod,alarmmod
+donut: Why did she kill her daughter? I don't understand.
+>carl: Trap modules. We can't tinker with them until we can use the Sapper's Table on floor four.
+
+== 291-292 use cot at=bed | Get some sleep
+* Cot | donut: He was awful. But did you hear? We broke the record.
+>donut: Carl? I heard what Mordecai told you. About leaving me before the ninth floor.
+>carl: Let's reach the third floor first.
+>donut: Okay.
+>!fx lights
+>!heal
+
+== 292-293 show "Halfway" | Catch the end of the recap
+donut: Le Mouvement found a City Boss, a giant see-through blob in a maze of pipes. Only one of them survived, locked outside.
+host: Lucia Mar smashes a Brindled Vespa behind her personal shield!
+n: The elemental's health nearly hits zero before it dissolves. EXPERIENCE DENIED.
+donut: That isn't fair! We would have killed it!
+n: Imani pauses at the stairs and raises a middle finger to the sky. Remaining crawlers: 990,303.
+!codex The fall of Le Mouvement | A translucent, house-sized City Boss wiped out the soldiers of Le Mouvement. One survivor was left outside the sealed arena.
+
+== 293-294 talk
+ann: Halfway there! Guides may now discuss race and class selection on floor three.
+ann: Non-sapient mobs that fall into stairwells will no longer disintegrate. Clever, but it won't happen twice.
+ann: Brindled Vespa numbers are halved and their acid is slightly weaker. Kill, kill, kill!
+!codex Patch notes | After Carl's stunt, non-sapient mobs no longer dissolve on stairwells. Guides may explain third-floor race and class choice from the halfway mark.
+
+== 294 menu accounts | Check the new Accounts tab
+^!flag accounts
+^sys: Admin Notice. A new tab is available in your interface.
+>!card Creator's Fee | Carl's Jug O' Boom: 1 gold per kill. Kills: 4. Cash-out fee: 2 gold plus 25%, rounded up.
+>carl: Twenty-five percent? Robbery.
+>donut: Are we running from Maggie?
+>carl: No. I'd rather be ready. First we take the local boss and get its map.
+
+== 294 talk
+sys: Warning. Weapons are forbidden in the presence of Admins.
+!fx poof
+!spawn zev near
+!hud off
+donut: Zev! I was so worried!
+zev: The AI suspended me for warning you early. It was overturned on appeal, but now I must be careful.
+
+== 295-296 ask | Debrief with Zev
+zev: Borant commends you for your respect. That show belongs to a prince whose allies oppose us.
+- 2 | That guy is a prince? | zev: Of the Skull Empire, one of the oldest and largest Syndicate powers. His brother, Crown Prince Stalwart, owns the show.
+- 2 | What happens on the ninth floor? | zev: Floors three, six, nine and every third after are linked and exist all at once. A game within the game, with or without crawlers.
+- 1 | Why book us on that show at all? | zev: Mukta shouldn't have. But Borant may not refuse Syndicate producers, and the AI watches every credit.
+!codex The Skull Empire | An ancient orc power, vastly greater than the tusklings' Orcish Supremacy. Its princes include Crown Prince Stalwart and the Maestro.
+!codex Every third floor | Floors 3, 6, 9, 12, 15 and 18 share a linked setting and come into being together. Events on nine and twelve unfold whether crawlers arrive or not.
+
+== 296-297 talk
+zev: Gain a few levels, take a boss or two, and don't be boring. The Maggie feud is tired. Your feud with the prince is soaring, especially since the Pork Boy snick.
+carl: The what?
+zev: A snick is a fan-made video edit. This one replays you humiliating the Maestro. It's rather... unflattering. For him.
+
+== 298-299 talk
+donut: They've set his tantrum to circus music! Inspired.
+zev: Nobody knows who made it. Some think it's real. It isn't, right? Your appearance fee now matches Lucia Mar's, and the Party is delighted.
+carl: Great. Now an empire wants me dead.
+zev: Other governments can't touch you before floor six, unless they buy a deity sponsorship. No such thing as bad publicity! See you at Odette's.
+!fx poof
+!hide zev
+!hud on
+!codex Snicks | Fan-made immersive videos about crawlers. An anonymous, flawlessly made snick mocking the Maestro doubled Carl's appearance fee.
+donut: Pork Boy. I adore it, Carl. He did squeal a lot.
+carl: Goddamnit, Donut...
+
+# 45 | Ralph | pound | lay=hall2 donut=follow clock="3d 10h" lvl=11 floor=2 music=metal
+@npc dingo1:dingo npc1
+@npc dingo2:dingo npc2
+@npc dingo3:dingo npc3
+== 300 go mid | Follow the deafening metal music
+~chat: THIS MUSIC HURTS MY HEAD. WHY NOT SOMETHING GOOD? LIKE OASIS.
+~cchat: Oasis? Even Bea didn't listen to Oasis.
+~chat: MISS BEATRICE LIKES COUNTRY. JUST AS BAD.
+~cchat: That should have been my first clue.
+>n: A municipal dog pound with Portuguese signs. Battered dingoes lie curled in the cages.
+>chat: SHOULD WE KILL THEM? WE SHOULD PROBABLY KILL THEM.
+>cchat: Not yet. Look for the clues.
+
+== 301 use cage at=spread | Feed the caged dingoes
+* One-eyed dingo | n: Between songs you hear cheering from beyond the barn doors. This is a fighting pit. You toss in a pet biscuit. His dot turns white.
+* Second cage | chat: CARL THAT IS MY FOOD. THIS IS A BETRAYAL MOST FOUL.
+* Third cage | cchat: The viewers can't read this chat. Quit being dramatic.
+>!flag dingoes
+>n: Fourteen dingoes fed. Fourteen white dots.
+
+== 302 do jug n=1 at=end | Hurl a jug at the opening doors
+^!fx slam
+sys: Boss Battle! Another Neighborhood Boss lair. Game faces on. Here. We. Go!
+>!fx bars
+>n: Time freezes with the jug in midair. At the center of forty kobolds, one in a fur cloak is opening a shoebox-sized cage.
+
+== 303 talk
+!card Ralph, Frenzied Gerbil, Level 11 Neighborhood Boss | Champion pit fighter of the kobolds. He thinks the Black Death's toll was far too low and means to triple it, starting with you. You might want to duck.
+!fx bigboom
+!fx roar
+n: A fist-sized ball of fur sails over your head. Its mouth gapes wider than a dingo's.
+
+== 304 fight kobold:6;kobold:6;kobold:6 at=here tough=2.2 cue=hit,0 | Mop up the surviving kobolds
+^!ally dingo1
+^!ally dingo2
+^!ally dingo3
+~n: A wounded kobold slaps a switch and every cage opens. The dingoes turn on their old masters.
+~donut: I suspect this boss was put here for a very specific reason.
+>n: The one-eyed dingo snaps Ralph up in a single gulp.
+>donut: Well. That was anticlimactic.
+
+== 305 talk
+carl: The music's still playing. This isn't over.
+donut: A small rodent and your shiny feet. As Miss Beatrice used to say, time to put your foot down.
+carl: Did she actually say that?
+!hide dingo1
+!fx splat
+
+== 305 boss ralph cue=0.15,0 | Defeat Ralph
+~donut: She meant the rent, if that helps. You paid it.
+~carl: That is the opposite of helping.
+>!star bronze
+>carl: Sorry, Ralph.
+>!codex Ralph | A fist-sized Frenzied Gerbil with an impossible maw. Feeding the abused dingoes outside his pit turned them against their kobold keepers.
+
+# 46 | Menagerie | pound | lay=hall2 donut=follow clock="3d 9h" lvl=11 floor=2 music=explore
+== 306 use corpse at=mid | Loot the aftermath
+^!fx quake
+n: The whole dungeon groans. The surviving dingoes bolt for the halls.
+* Ralph's remains | n: Another neighborhood map. Fresh grubs already speckle the corridors.
+* Kobold keybearer | card: Master Pen Key | Opens one cage in the kobold pits. Attuned to kobolds, so in your hands it works once. Choose wisely.
+>!give nmap 1
+>!give penkey 1
+>!give petcage 1
+>!gold 40
+
+== 306-307 go end | Enter the fighting pit
+>!set menagerie lay=hall2
+>!spawn mongo npc4
+>!ach I'll Take the Ceramic Dalmatian, Pat! | You found a reward room. Most allow a single choice, so tell your party the prize is yours. Reward: the room is the reward.
+>!ach Menagerie! | A pet reward room. From vodka-sweating caterpillars to basilisks, a good pet can save you. There are no zookeepers here if you choose badly.
+>carl: Guess we're getting a pet.
+>donut: I pick. It said the prize was mine.
+>carl: It told us both that.
+
+== 307 use cage at=spread | Inspect the cages
+* Juvenile Riven Wing | n: A long-beaked parrot, red-tagged and louder than everything else combined.
+* Tummy Acher | n: A meatball on two legs with a mohawk. Beside it, a green slime and a rat, both friendly.
+* Brindle Grub | carl: This one grows into a vespa. Could be useful.
+
+== 308 use mongo | Look in the last cage
+* Mongoliensis | n: Seven inches of raw-looking chicken with stray pink feathers, tiny arms, a long tail and a beak full of needles. Red-tagged.
+>donut: If he's a boy I'll call him Mongo. If she's a girl, Sissy. She can ride on my shoulder in interviews!
+>carl: It looks like dinner. Let's take the grub.
+>sys: Warning: the cages close permanently in thirty seconds. Hurry up.
+>donut: Please, please, please! I'll never ask for anything again!
+
+== 308 ask | Choose a pet
+carl: One key. One cage.
+- 4 | Fine. The pink chicken. | donut: Yes! Thank you, Carl!
+- 1 | We are taking the grub. | donut: Carl. CARL. ...Thank you, Carl.
+!take penkey 1
+!move mongo near
+
+== 309 do tame n=3 | Hold the hatchling while Donut feeds it
+>donut: It's a boy! Sorry about the dress, Mongo. We'll get you a bow tie.
+>donut: Ow! Bad! Bad Mongo!
+>!card Male Mongoliensis, Level 1 | Pet-class, unbonded. Never truly tamed. Devastating when grown at level 15, if you can keep one alive that long. Attacks every mob on sight. Good luck.
+>!flag mongo
+>!codex Mongo | Donut's pink-feathered Mongoliensis hatchling, chosen from the kobold menagerie. Hostile, stubborn and fond of biting.
+>carl: Goddamnit, Donut. We should have taken the grub.
+>donut: You can't put a bow tie on a grub. Mongo and I are practically best friends.
+>n: Mongo shrieks at her.
+
+# 47 | Royal Steed | guild | lay=room donut=follow clock="3d 6h" lvl=11 floor=2 safe=1 music=calm
+@npc mordecai:bugaboo npc1
+@npc mongo near
+== 310 talk
+!views 124.8e12 2.1e12 234e9
+zchat: The pet is playing wonderfully! And please stop using that boring slingshot.
+mordecai: Don't ask me about that thing yet. Get rid of its hostility first. When its dot turns white, come back.
+
+== 311 boxes | Open Ralph's boss box
+^!ach Animal Whisperer | You calmed a hostile beast and it fought for you. The ghost of a certain wildlife presenter smiles upon you. That is the reward.
+^!box bronze Boss | valuepotion,gold*1000
+^!dbox bronze Boss | crittertome
+>!skill value 3
+>!learn sling
+>carl: Another Determine Value potion. Now I have a History tab. I'll look later.
+
+== 311-312 ask | Learn about race and class selection
+mordecai: Down the stairs you'll land right back here. Race first, then class, then stat points.
+- 2 | What classes are there? | mordecai: The classics, plus new Earth-specific ones. Picking those is rewarded because it's good for ratings.
+- 2 | Should I trust the AI's picks? | mordecai: The AI, not Borant, recommends based on your skills. It ignores what a choice does to your popularity.
+- 2 | What class were you? | mordecai: Changeling Arcanist, then Fire Mage on floor six. I nearly took Storm Commander. Odette steered me off it, and my brother took it instead.
+mordecai: Donut, your Enhanced Growth means you can't assign points. Look for something with constitution.
+!codex Race and class | On reaching floor three, crawlers choose a race, then a class, then spend banked stat points. Some classes specialize further on floor six.
+!codex Mordecai's brother | A fellow crawler who took the skyfowl class Storm Commander on Odette's advice. Mordecai, a Changeling Fire Mage Arcanist, won't speak of it.
+
+== 313 go next | Chase after Mongo
+^!fx teleport
+^!hide mongo
+donut: Mongo!
+carl: I stood too close. He tried to bite me.
+donut: You scared him! Mongo!
+carl: Goddamnit, Donut, don't go out alone!
++!set floor2 lay=maze
++!safe 0
+>!spawn mongo near
+>donut: It's all right. Mommy's here.
+>n: Mongo runs to her with open arms and bites her on the nose.
+
+== 314 play donut hunt grub:3;grub:4 tough=2.8 cue=kill,0 | As Donut, teach Mongo to hunt
+carl: The recap host called him a pack hunter. Show him how it's done.
+donut: With my claws? Fine. Motherhood is exhausting.
+~donut: See, Mongo? Cut here and all the insides fall out.
+~donut: Good boy!
+>n: Mongo's dot turns white.
+
+== 314-315 talk
+!set guild lay=room
+!safe 1
+!spawn mordecai:bugaboo npc1
+!spawn mongo near
+!clock "40h"
+mordecai: Right track. But hurry. If he isn't bonded before collapse, he stays behind.
+mordecai: Pets stay level one until bonded, then grow fast. Fifteen is only full size. Teach him restraint or he'll get you both killed.
+!codex Pets | Usually one per crawler. Pet-class mobs remain level 1 until bonded, after which they level and grow rapidly.
+!fx teleport
+!hide mongo
+
+== 316 fight vespa:2;vespa:3 at=next tough=1.2 live=1 | Hunt Brindled Vespas
+^!set floor2 lay=corridor
+^!safe 0
+^!clock "10h"
+^!spawn mongo near
+^!ally mongo
+^!skill slingshot 5
+^!dskill missile 8
+^!card Brindled Vespa, Level 8 | The adult form of the Brindle Grub. A giant hornet with grasping hands and acid spit. A slingshot stone to the wing brings it down.
+~donut: Sic 'em, Mongo!
+>!lvl 13
+
+== 316-317 play donut hunt vespa:1 tough=1.8 | As Donut, save Mongo from the vespa
+n: A half-dead vespa snatches Mongo up toward its jaws.
+donut: Put Mongo down!
+>sys: Mongo the Mongoliensis, Level 1, pet of Princess Donut, has joined the party. Title: Royal Steed.
+>!flag bonded
+>donut: We did it! We tamed Mongo!
+>n: Mongo hops for joy and bites her on the nose.
+
+== 317-318 menu history | Sort your inventory history by value
+^!set nest lay=arena
+^!prop stairwell end
+^!spawn mongo near
+^!clock "7h"
+^!flag history
+n: Donut teaches Mongo to pounce. You think of Mordecai and his brother, and of scars that last centuries. You will not break me.
+>!card Valtay Corp items | A Trans Tunnel 7C Orator Relay, flagged illegal. A Perso-Shield Platinum Edition. A Mag 3040 Pulse Pistol. All once in your inventory, all gone.
+>donut: Someone's coming. A blue dot.
+>carl: Agatha's cart. I stashed the whole thing during the Ball of Swine.
+>!codex The Valtay items | Carl's history shows three pieces of Valtay Corporation tech that passed through his inventory inside Agatha's shopping cart, including a banned communications relay.
+
+== 319 talk
+!spawn agatha start
+!move agatha mid
+agatha: You ain't dead.
+carl: Where have you been?
+agatha: Don't touch me, cart thief!
+carl: I gave it back. Wait ten minutes or you'll lose six hours. And about your cart...
+n: Her eyes flash a warning. Stop.
+carl: I could fix that squeaky wheel.
+agatha: No need, boy. Them critters know I'm here. Just don't know what to do about it.
+!move agatha end
+!hide agatha
+
+== 319-320 talk
+zchat: You two okay? Your feed dropped for a couple of minutes. Happens all the time. Odette's ready. Good luck on the other side.
+!codex Agatha's secret | Still level four, Agatha reappears moments after Carl finds the Valtay items. The broadcast feed cuts out for exactly as long as she is there.
+n: Ten days ago your biggest worry was keeping a stolen show cat.
+
+== 320 go end | Descend to the third floor
+carl: Come on, Donut. Let's see what floor three is about.
+donut: Will it be as exciting as the second?
+carl: God, I hope not.
+>!fx teleport
+
+# 48 | Epilogue | studio | lay=studio donut=follow clock="On the surface" lvl=13 floor=2 hud=0 music=show
+@npc odette host
+@npc mongo near
+== 321 talk
+!fx cheer
+n: Lexis gave Mongo a bow tie for the taping. It lasted three seconds.
+odette: Death Watch Extreme Dungeon Mayhem has gone on hiatus to restructure.
+donut: I'm shocked. Truly shocked.
+odette: King Rust of the Skull Empire has reached Earth orbit. His family asks that nobody call the prince Pork Boy. It's Prince Maestro, not...
+n: The whole audience shouts the nickname back.
+
+== 322 ask | Answer Odette about the snick
+odette: Your thoughts, Carl? Many believe the video is real.
+- 4 | His son's a jerk and I said so. That's all. | carl: Whoever made that video has a better editor than he does.
+- 3 | I know nothing about that video. | odette: Yet you did challenge him.
+carl: The offer stands. I hope I get to face him one on one.
+!fx cheer
+n: Someone yells "Glurp!" and soon the entire studio is glurping.
+
+== 322 talk
+!fx lights
+!unmask odette
+odette: That creature will get you killed. You should have taken the Tummy Acher. Friendly, rare, a superb tank. Still, Mongo will be vicious if he survives.
+carl: I passed on your message. Mordecai wasn't thrilled.
+odette: I saw. Tell him I'd welcome the chance to explain. I pushed him too hard, and he paid dearly.
+
+== 323 ask | Ask Odette for advice
+odette: Whatever you pick, get pathfinding or advanced mapping. Let Donut choose first so you can build around her. Ignore the AI on race, but study its class picks.
+- 2 | What do you know about the Valtay Corporation? | odette: Where did you hear that name? Be very careful.
+- 1 | Any idea who's behind the Valtay? | odette: Careful who you ask that.
+odette: A corporate government with a fleet outside the Borant system, waiting to collect its debt. They were hours from seizing everything when the Kua-Tin launched this season early.
+odette: Parasites, usually in aquatic hosts. Their crawls favor androids and pulse rifles over goblins. Next season is theirs.
+!codex The Valtay Corporation | A parasitic species running one of the most powerful corporate governments in existence. Their fleet waits to collect Borant's debt, and they will run the next season of the crawl.
+!codex Odette's class advice | Find a pathfinding or mapping skill, let Donut pick first, distrust the AI's race suggestions and weigh its class suggestions. Buy a magical pet carrier.
+
+== 324 talk
+odette: Level him quickly, once she can control him. Those nibbles won't be cute when he's grown.
+carl: How big does he get?
+odette: You don't know? They seed every human world with them. Ah, the translation. "Mongoliensis" comes from the scientific name. You called them velociraptors.
+carl: Oh, hell.
+!move donut near
+donut: Carl, is it time?
+odette: One last thing. There's a choice, usually hidden among the options of a high-charisma crawler. It will greatly improve your odds. It will also make someone very angry.
+!ach You Finished the Crawl! | You made it through the first two floors without throwing your controller at a wall. Reward: you get to wait for floor three.
+!fx whiteout

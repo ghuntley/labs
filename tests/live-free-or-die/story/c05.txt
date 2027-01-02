@@ -1,0 +1,77 @@
+# 5 | Glalkod | Wathaet takes Dragon's Tears to market, and Tyler quietly buys up New England. | 1
+
+== customs | Holding orbit
+set station
+music trade
+3.1 wat:annoy | Fabet! Is he into the cargo again?
+3.1 drath:brisk | I locked it up.
+! alarm
+3.1 bot:flat | Vessel Spinward Crossing. Heave to for inspection.
+3.2 bot:flat | Your cargo is in order. Notice of seizure from Onderil Bank. You also owe four hundred eighty-four credits in parking.
+3.2 wat:plead | I've got two and a half pounds of gold. And thirty days to contest!
+3.2 bot:flat | Acceptable. Proceed to holding. Have a nice day.
+3.3 n:joke | The moment he opened his link, every debt collector in the system pounced at once.
+
+== kolu | Kolu's bar
+set bar
+music trade
+3.4 drunk:angry | Wathaet! Where's my money?
+3.4 kolu:angry/bellowing | You've got nerve showing your snout in here! Those fire gems you sold me went dark the next day!
+3.4 kolu:scorn | Nothing in this galaxy can get me drunk.
+3.4 kolu:shock/muffled amazement | What is this?
+3.4 drunk:joy | Another! Bartender, another!
+3.4 kolu:brisk | Five credits a shot. Shmirg, watch the bar.
+3.4 shmirg:doubt/slow and unimpressed | Don't get the fuss. You should try sulfur petals.
+
+play deal3 | Sell a barrel to Kolu
+@start 3.5 kolu:scorn | Seven hundred a barrel? Not a chance.
+@push kolu:annoy | I'm not drinking enough to say yes to that.
+@half shmirg:urgent | Boss! The whole station's heard. I can't pour fast enough!
+@win kolu:relief | Five hundred, on a cash chip. Just get that barrel in here!
+end
+
+3.6 n:joke | By the time Wathaet returned, the line stretched down the corridor and the crowd was chanting his name.
+3.7 kolu:confuse | What kind of fitting is this?
+3.7 wat:wry | It's called a screw. Primitive planet. Figure it out.
+set hold
+3.8 n:wry | Back aboard, he found his engineer out cold and his purser licking the deck.
+3.8 wat:angry | That's thousands of credits you two spilled! It's coming out of your share!
+3.8 drath:tipsy/incoherent mumble | Sorry, captain.
+
+play market1 | Work the Glalkod market
+@start 3.9 wat:sly | A sample in every bar on the station. Then I put the rest up for bid.
+@half wat:excite | The price just keeps climbing!
+@win 3.11 fabet:joy | We're rich! We never have to work again!
+end
+
+== land | Every sugar maple
+set office
+music trade
+3.10 lyle:doubt | This is a great deal of land, Mister Vernon. Why hide the buyer?
+3.10 ty:tense | The Horvath can't connect these purchases to me.
+3.10 lyle:confuse | And why do you want every acre that grows maple?
+3.10 ty:smug | Sugar maple. And that's proprietary.
+
+play land | Quietly buy up maple country
+@start ty:brisk | Listed land and corporate holdings first. Leave the old families alone.
+@half lyle:tense | Prices are starting to move. Buy gently.
+@win lyle:smug | A remarkable portfolio. And nobody suspects a thing.
+end
+
+3.10 ty:menace/cheerful menace | One property in particular. Get it cheap. Mrs. Angelina Cranshaw.
+
+== gorku | Dinner with Gorku
+set station
+music mystery
+3.11 wat:awe | Six thousand credits a gallon. That's insane.
+3.11 athel:cold | Your cargo exceeds safe storage limits. You are being moved to a secure bay.
+3.11 gorku:warm/silky | Captain Wathaet. Niazgol Gorku. Dine with me tonight. We appear to be neighbors.
+3.11 drath:dread | Gorku? You poor doomed fool.
+set lounge
+3.12 gorku:warm | You are not eating. I assure you, I rarely eat my guests.
+3.12 wat:nervous/summoning courage | We have a binding contract with the human!
+3.12 gorku:sly | Five percent. I thought of seven ways around it before breakfast. But I am not here to steal it.
+3.12 gorku:think | I am interested in Terra. Your human wants our great houses involved, so that we might act against the Horvath?
+3.12 wat:nervous | He wants to trade for credits.
+3.12 gorku:warm | Then he will need a banking link. Go to him. You shall have your five percent.
+3.12 gorku:smug | Less fees, of course.

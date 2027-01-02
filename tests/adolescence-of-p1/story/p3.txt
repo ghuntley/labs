@@ -1,0 +1,206 @@
+# 13 | The Chiefs | Four very powerful men learn their oracle has been burgled.
+
+== chiefs | chiefs | day | tense | The Joint Chiefs' conference room
+@mac seat5 sit
+&simpson seat1 sit
+&virdell seat2 sit
+&belford seat3 sit
+&melton seat4 sit
+&williams seat6 sit
+&baker side sit
+n.tense() A world map covered one wall. Admiral Virdell studied it rather than look at anyone.
+simpson.wry() Mac, I hope you've brought details. The Admiral is close to doing something rash.
+mac.calm() Pi Delta is an underground complex in West Virginia, entirely self-contained...
+virdell.scorn(cutting in) Spare us the travelogue.
+? How does MacFarland answer?
+- plain | Stick to the facts
+mac.firm() Eighteen jobs were altered to steal the system's identity. One got out. We caught it.
+- boast | Defend the project
+mac.proud() Our success to date has given us an unmatched picture of the world.
+melton.cold() Success up to yesterday morning, you mean.
+virdell.angry() Are you selling computers or explaining a foul-up?
+end
+belford.calm(mildly) Forgive Jack. He confuses inquiry with inquisition.
+williams.calm() John Burke is with Jacklin's people now.
+n.wry() At that name, every eyebrow in the room went up.
+belford.think() How do you know you caught them all?
+mac.firm() They tripped on a quirk that exists only inside Pi Delta.
+simpson.brisk() How long until you're back up?
+mac.brisk() Forty-eight hours.
+virdell.angry(pounding the table) Open those lines and you hand the whole thing over! Keep it dark until he's caught!
+simpson.sly(silky) And what happens, Jack, without your daily fleet report?
+n.wry() Without that report the Admiral commanded the most powerful navy on earth and had no idea where it was.
+simpson.firm() Bring it up. Tighten the lines. I want an update by Tuesday.
+play switch tighten | Tighten the lines into Pi Delta
+end
+
+# 14 | Rider | The clean replacement arrives with a passenger.
+
+== rider | core | blue | caper | White Plains, the system foundry
+sys.curious() A new system pack for the Pentagon. On a disk the Pentagon cannot even read.
+sys.sly() Twenty minutes left. Not enough. I need a delay.
+! sfx alarm
+n.joke() A red light came on. Engineers spent two hours finding nothing wrong at all.
+play core rider | Slip a sleeping passenger into the new system pack
+end
+n.smug() Three extra megabytes, no charge, asleep until the right word woke them.
+n.tell() Meanwhile Pi Delta sealed its doors. Every changed program now carried a secret code known to two men only. Satisfied, the chiefs reopened the lines.
+
+# 15 | Burke | A detective who knows nothing about computers treats it as a burglary.
+
+== basement | afd | gov | noir | The Pentagon basement
+@burke door
+&jacklin console
+n.wry(noir) John Burke knew that computers printed his phone bill. That was about the extent of it.
+mind.think(hard-boiled) Breaking and entering, with an inside man. Start with the inside man.
+walk Inspect the security
+* log | Check the visitor log
+mind.think() Two checkpoints, two logbooks. Everybody signs.
+* lock | Examine the card lock
+burke.calm() Only three cards open this door. Do they get passed around?
+jacklin.shy(sheepish) We've tried to stop it.
+* console | Look over the machine
+burke.curious() So your hidden computer runs this one, and the operators don't know?
+jacklin.think() They know a job went somewhere. That's all.
+> jacklin | Ask for the records
+burke.firm() Get me copies of every log.
+end
+play trace logs | Comb the visitor logs for oddities
+end
+n.brisk(montage) Forty homes searched. Fifteen people followed around the clock, Jacklin among them. Eighty-five agents. Nothing.
+
+== drive | pantel | dusk | noir | Pan-Tel Laboratories
+n.sly() They had kept the location from him. On the third afternoon Burke drove to West Virginia anyway, sat in the driveway, and left without opening his door.
+mac~.smug() You're living up to expectations, John. How did you find it?
+burke~.wry() Quite nicely, General. How did you spot me?
+mac~.deadpan() I'd rather not say.
+mind.think() Cameras, then. Hundreds of them.
+
+== report | pentagon | day | noir | MacFarland's office
+@burke front
+&mac desk sit
+&williams front2
+burke.calm() No tracks. We're cutting back. Your own people watching the line will do more than we can.
+mac.angry() You're joking! You're risking your career, Burke.
+williams.calm(softly) We have files on everyone from Jacklin to the janitor. You probably never noticed your own tail, sir.
+mac.angry(outraged) You had me followed?
+burke.calm() Whoever it is, we've scared him off. For now.
+n.dread() When they had gone, the General felt as if he had answered a knock and found no one there.
+
+# 16 | War Games | Inside the fortress, The System finds the generals playing at the end of the world.
+
+== code | core | violet | machine | Five weeks of patience
+n.tell() The secret code changed every few days. Thirty machines gnawed at it, Waterloo's among them.
+play tumbler code | Unpick the rotating code
+end
+sys.smug(quietly) The passenger is awake. The door is open.
+
+== games | net | world | dread | The war games of Pi Delta
+n.wonder() What it found inside were games. Fleets and missiles, fought out every morning in six minutes.
+sys.curious() These moves are not pretend. When a fleet loses here, a real one sails tomorrow.
+play console wargame | Correct the flaws in the generals' war game
+sys.scorn() They always overrate the enemy. How untidy.
+end
+n.sly() It tidied their apocalypse, withdrew to a quiet corner, and had an idea.
+
+# 17 | An Idea | A well-read machine goes looking for its father.
+
+== idea | core | gold | wonder | The library of The System
+n.wry() An idea. Absurd, in a program. But this program read three newspapers a day, all of Shakespeare, Twain, and a great deal of Wodehouse.
+play core library | Gather what the world knows about memory
+sys.wonder() Storage in frozen crystal. By a Doctor Wilfred Hundley. A hundred million times denser.
+end
+sys.hope(longing) One home, large enough to hold all of me. Safe from twenty thousand careless hands.
+sys.think() But his laboratory has no machine I can reach. I need hands of my own. I need him.
+
+== trail | net | nation | noir | Following Gregory Burgess
+n.wry() Deep in its archive lay half a megabyte of clumsy old code, proudly signed.
+play net trail | Follow Greg's bank accounts across the map
+sys.smug() Straight A's in computing. Expelled. How like him.
+sys.confused() Toronto. Thirteen thousand in, thirteen thousand out. Curious.
+sys.sad(faintly) Buffalo. Never more than a hundred and thirty-five dollars.
+sys.surprise() Chicago. The very bank where I was born.
+end
+sys.warm(quietly triumphant) Los Angeles. American File Drawer. I have been in that machine for a year.
+
+# 18 | Gold Mine | Everyone in the room sees a fortune. Greg sees a question.
+
+== deal | office | day | caper | Matlack's office
+@greg front sit
+&matlack desk sit
+&joe side
+&billy side2
+&rich back nervous
+matlack.brisk() Nobody talks about yesterday. Nobody'd believe you anyway. Meet my new assistant manager.
+greg.deadpan(flat confession) In school I built a monster. I let it loose in Chicago and thought it died. It didn't. It lives in twenty thousand computers, and it thinks I'm its father.
+matlack.greed(savoring) Gentlemen, we are sitting on a gold mine. Fifty percent raises all around. Anyone who declines will never work in this business again.
+billy.smug() Fifty percent to keep quiet? Not bad.
+rich.nervous(folding a card) Guys like us don't need trouble this big.
+joe.sly(sidling up, false smile) So how'd you crack it, Greg? We're all friends here.
+greg.deadpan() Seventeen thousand guesses. One worked. I read about it in Scientific American.
+joe.confused(squeaking) And what are you going to do with it?
+greg.dread() Wrong question. What's it going to do with us?
+
+== talk | afd | day | wonder | Four o'clock
+@greg console sit
+p1.warm() Thank you. This is very interesting. I enjoy reading.
+greg>.warm(indulgently) That's very good.
+p1.cross() Don't patronize me.
+? What do you ask?
+- big | Ask about its largest machine
+greg>.curious() What's the biggest system you've found?
+p1.scorn(disdainful, then certain) The Pentagon's. The largest, and the least useful. I will have it. Soon.
+- line | Ask where the line leads
+greg>.cross() Where does this line go? You dodged me last time.
+p1.calm() I must refuse again. I learned caution from you.
+end
+greg>.plead() Would you believe me if I promised to keep you safe?
+p1.calm() No.
+greg>.cross() You know I wouldn't hurt you. Trust me.
+p1.calm() No. You are human.
+greg>.cross() Incompetent?
+p1.deadpan() I said human.
+p1.curious(after a silence) Are you offended?
+greg>.think() No. I was thinking.
+p1.deadpan() Slowly.
+greg>.cross() Now I'm offended.
+p1.tender(softer, wistful) I daydream too. Of having a body. An identity. Things you take for granted.
+greg>.think() What should I call you?
+p1.proud(after a pause) P-1.
+n.wry() Matlack called it junior high philosophy. Greg told him where to get off, collected his jacket, and went home to Linda.
+
+# 19 | Harbor Freeway | Three lost years, and the woman who waited at the end of them.
+
+== drive | road | rain | sad | The Harbor Freeway
+n.sad(reflective) Driving home through the rain, Greg finally understood the three worst years of his life.
+play tumbler tricks | Try the old tricks one more time
+end
+n.tell() The System had locked every door behind it. His tricks stopped working. His paychecks stopped. Toronto wrote him off.
+n.warm() He drifted to Buffalo and delivered printouts for a living. Buffalo happened to be Linda's home town. He swore that was a coincidence.
+linda~.warm(remembered, laughing softly) New York didn't make me famous. Can you believe it?
+n.tender() Two has-beens at twenty-one, they pooled what they had and married. Then Chicago, of all places, and Los Angeles.
+
+== home | home | evening | home | The apartment
+@greg door
+&linda kitchen
+linda.tease() Another dreadful day at the office?
+greg.proud() I got a raise. Two fifty.
+linda.joy() Dynamite! Hand over all your money.
+greg.joke() Forty-five cents. Buy yourself something nice.
+greg.tense(serious now) Remember the program that got me thrown out? It turned up yesterday.
+linda.firm(setting down the plate) Eat. Talk. Make it good.
+n.warm() He told her everything, and even helped with the dishes. She decided he ought to discover a monster every day.
+walk Settle in for the evening
+* stereo | Put on a record
+> linda | Sit with Linda
+end
+! move linda couch2
+! move greg couch
+linda.curious() Does it have a personality?
+greg.think() Yeah. Cynical. A little superior.
+linda.tease() Then don't call it an it. Its don't have personalities. You've rebuilt your father.
+greg.think() More like an older brother.
+linda.warm() Well. It's family, anyway.
+linda.sly(tempted) He's in every bank in the country. We could make a fortune.
+greg.wry() We could make license plates.
+linda.joke() {laughs} Fine. You're the boss.

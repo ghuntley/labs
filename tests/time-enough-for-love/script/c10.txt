@@ -1,0 +1,84 @@
+# 10 | Boondock | Tertius · some years later
+@about Welcome the Chief Archivist to a brand-new colony, refuse a tour of famous battles, and set your clock by a lost friend.
+@narr justin
+@kind frame
+
+## The archivist arrives | set=boondock mood=summer music=frontier me=laz
+@cast justin far
+@cast ira c
+@do cam wide
+N story: In due course I followed the Senior to Tertius, carrying a letter I suspected he would not enjoy.
+@do walk justin b
+justin warm: Ancestor. What an honor.
+laz gruff: Call me Lazarus. And welcome to Boondock, the biggest little colony on this side of the galaxy.
+ira wry: The only colony, he means.
+= Boondock | A few hundred settlers scattered around a handful of public buildings on Tertius. Ira leads and does the work. Lazarus holds the gavel at meetings and talks people out of foolish ideas.
+>parley with=justin temper=scholar need=3 resist=1 goal="Fend off the Chief Archivist"
+! justin joy: Marvelous! That goes straight into the revised edition.
+? justin curious: Chairwoman Arabelle asks you to visit the great battles of history. Waterloo, Thermopylae...
++ quip | joke: If history books a battle for Tuesday, I'll be elsewhere on Monday. | justin wry: I did try to tell her.
+- deal | sly: What's she paying per battle?
+- plain | grave: Battles teach us who we are. I'll go.
+? justin curious: Then what would you visit in the past?
++ yarn | awe: Peaceful things. The Parthenon when it was new. A riverboat down the Mississippi. | justin warm: Now that I would gladly read.
+- plain | calm: I'll draw up a full itinerary for your files.
+- dodge | cross: My business.
+? justin tense: I really should return to Secundus and finish editing your memoirs.
++ dodge | warm: Edit them here. Or burn them. Either way, stay for supper. | justin hope: Well. Perhaps a short stay.
+- plain | proud: Put in everything. Especially the wise parts.
+- bluff | angry: Print one word and I'll sue.
+? justin sly: Athene tells me every word since your rescue has been saved.
++ quip | cross: Rescue? Kidnapped is the word. | athene joke: Correction noted. Since Ira kidnapped you.
+- deal | calm: Fine. You can quote me.
+- mum | (Smile for the record.)
+<
+= Arabelle's list | The new Chairwoman on Secundus wanted eyewitness reports of Hastings, Orleans, Waterloo and some twenty other battles. Lazarus observed that bloodshed is a poor spectator sport.
+
+## The house in the gormtrees | set=atrium mood=golden music=hearth me=laz
+@cast justin b
+@cast galahad c
+@cast ishtar d
+@cast ira e
+athene joy: Welcome home! I'm Pallas Athene, the house computer. Call me Teena.
+= Athene | When Minerva chose a life of her own, she left her engineering memories behind in a new computer. Athene built the house at Boondock and has opinions about everything in it.
+>explore goal="Show Justin around"
+*The courtyard | s1
+laz proud: Copied from a house in Pompeii. Same sunshine, fewer volcanoes.
+*The garden wall | s2 | opt
+galahad joke: I planted all this. Athene says I did it wrong.
+athene joke: You planted it beautifully. Upside down.
+*Ask about the floor | s3
+ira sly: Justin, a copy of the entire Archives lies twenty meters beneath your feet.
+justin shock: The entire Archives? Here?
+= The second Archives | Without telling the Chief Archivist, so that he could not be questioned about it, Ira had the Foundation's records duplicated under the house on Tertius.
+*Join Ishtar by the fountain | d | last who=ishtar
+ishtar cross: Tell him what you're planning, Lazarus. He won't listen to me.
+<
+
+## A clock in orbit | set=bridge mood=works music=space me=laz body=lazCaptain
+@cast galahad b
+N story: To travel in time you need a clock. The Senior knew where he had left one, two thousand years before.
+laz grave: I left Andy Libby circling a planet, long ago. If I can find him, I'll know my clock runs true.
+galahad warm: You fly. I'll cook. Somebody has to keep an eye on you.
+>play fly course=orbit space=1 len=1100 goal="Search the old orbit for Libby's capsule"
+@0.1 athene calm: Coming up on the beacon's last known position.
+@0.5 ^libby calm: It's a funny thing, Lazarus. The numbers always did run both ways.
+@0.8 galahad hope: There! Dead ahead. We found him.
+<
+laz tender: Hello, Andy. Sorry I took so long.
+= Calibration | A coffin left in a known orbit on a known date makes a fixed point in time. Finding it proved the theory and set the clock. The mathematics went back to ideas Libby took from the Little People, long before the Diaspora.
+
+## Ten years in the past | set=atrium mood=lamp music=wonder me=laz
+@cast ira b
+@cast justin c
+@cast ishtar d
+laz proud: 1919 to 1929. Jazz, Model T Fords, and not a war in sight.
+ira curious: And if something goes wrong?
+laz calm: Pick me up at the big meteor crater in Arizona, ten years after I land. Egypt, if I miss it.
+= Rendezvous | Landmarks that outlast centuries: the crater in Arizona, the Grand Canyon, the pyramids of Egypt. The Suez and Panama canals serve as calendar marks from orbit.
+justin curious: Letters sent forward through the centuries are called Delay Mail. I have prepared several drops.
+>play rite kind=weave skin=ledger n=2 goal="Memorize Justin's Delay Mail drops"
+@0.2 justin calm: Three law firms, a bank, and a time capsule.
+<
+ishtar warm: Come back in one piece. That's a medical order.
+laz joke: Doctor, I intend to be bored stiff.

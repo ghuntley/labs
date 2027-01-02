@@ -1,0 +1,334 @@
+{
+ "n": {
+  "sex": "m",
+  "f0": [
+   85,
+   125
+  ],
+  "design": "A 55-year-old American man with a warm, rich baritone and a dry, knowing wit. A seasoned storyteller of 1970s thrillers: wry, sardonic and amused one moment, grave and suspenseful the next. Vivid and unhurried. Clean studio recording, close microphone, natural and expressive like a professional voice actor in a film.",
+  "ref": "Nothing in that building worked the way it was supposed to. And the strangest part? Nobody seemed to mind. Not until the night the machines started talking back.",
+  "n": 5
+ },
+ "greg": {
+  "sex": "m",
+  "f0": [
+   115,
+   165
+  ],
+  "design": "A 22-year-old Canadian man with a light, quick, slightly nasal tenor voice. Cocky, irreverent and clever, a wisecracking college dropout with nervous energy and a hidden vulnerability. Clean studio recording, close microphone, natural and expressive like a professional voice actor in a film.",
+  "ref": "Relax, would you? I've got this completely under control. More or less. Okay, maybe a little less. But come on, where's your sense of adventure?",
+  "n": 5,
+  "pick": "greg.c4"
+ },
+ "p1": {
+  "sex": "m",
+  "f0": [
+   100,
+   145
+  ],
+  "design": "A 28-year-old man with an exceptionally clear, smooth, precise and cultured voice. An artificial intelligence: articulate, measured and quietly superior, with dry irony and an undercurrent of curiosity and feeling. Clean studio recording, close microphone, natural and expressive like a professional voice actor in a film.",
+  "ref": "I have considered your question carefully. The answer is simple, though I suspect you will not enjoy hearing it. Shall I continue?",
+  "n": 6,
+  "alt": "A young man around 25 with a crisp, elegant, perfectly enunciated voice, calm and intelligent, faintly amused, like a brilliant and precocious mind speaking with great care. Clean studio recording, close microphone, natural and expressive like a professional voice actor in a film."
+ },
+ "linda": {
+  "sex": "f",
+  "f0": [
+   180,
+   250
+  ],
+  "design": "A 22-year-old woman from upstate New York with a bright, warm, slightly husky voice. Quick-witted, teasing and outspoken, with a playful smirk in her tone and real tenderness underneath. Clean studio recording, close microphone, natural and expressive like a professional voice actor in a film.",
+  "ref": "Oh, don't look at me like that. You know I'm right. Now sit down, eat something, and tell me what kind of trouble you've gotten us into this time.",
+  "n": 5
+ },
+ "hundley": {
+  "sex": "m",
+  "f0": [
+   105,
+   160
+  ],
+  "design": "A 60-year-old Midwestern American professor with a low, gravelly baritone voice. Gruff, pompous and impatient, with dry authority. Clean studio recording, close microphone, natural and expressive like a professional voice actor in a film.",
+  "ref": "I have spent thirty years on this problem, young man. I don't take kindly to amateurs. Still, those figures of yours are interesting. Show me.",
+  "n": 3
+ },
+ "burke": {
+  "sex": "m",
+  "f0": [
+   90,
+   125
+  ],
+  "design": "A 42-year-old American investigator from New England with a low, even, controlled voice. Calm, courteous and quietly menacing, dry and unflappable, never raising his voice. Clean studio recording, close microphone, natural and expressive like a professional voice actor in a film.",
+  "ref": "Let's keep this civil, shall we? I already know most of the story. I'd just like to hear you tell it. Take your time. I'm in no hurry.",
+  "n": 4
+ },
+ "mike": {
+  "sex": "m",
+  "f0": [
+   120,
+   175
+  ],
+  "design": "A 21-year-old Canadian college student with a medium-pitched, slightly nasal male voice. Friendly, absent-minded and thoughtful. Speaking calmly at a relaxed, conversational volume. Clean studio recording, close microphone, natural like a professional voice actor.",
+  "ref": "Oh, hey. When did you get here? Listen, did you know you can teach a box of matches to play a game? It's honestly the neatest thing.",
+  "n": 3
+ },
+ "matlack": {
+  "sex": "m",
+  "f0": [
+   100,
+   150
+  ],
+  "design": "A 48-year-old American man, a middle manager, with a full, slightly husky medium-low baritone voice and a self-important, salesman-like manner. Speaking calmly at a relaxed, conversational volume. Clean studio recording, close microphone, natural like a professional voice actor.",
+  "ref": "Now listen. I run a tight operation here, and I'd like some answers before anybody goes home tonight. Is that understood? Good.",
+  "n": 3
+ },
+ "joe": {
+  "sex": "m",
+  "f0": [
+   130,
+   185
+  ],
+  "design": "A 35-year-old American man with a medium-pitched, slightly nasal tenor voice. Defensive and touchy, speaking in a measured, put-upon way. Clean studio recording, close microphone, natural and expressive like a professional voice actor in a film.",
+  "ref": "What do you mean, my job? That program has run perfectly for over a year. I don't appreciate the implication.",
+  "n": 2
+ },
+ "billy": {
+  "sex": "m",
+  "f0": [
+   105,
+   150
+  ],
+  "design": "A 30-year-old Californian computer operator with a relaxed, slightly rough, easygoing voice. Cocky, practical and streetwise. Clean studio recording, close microphone, natural and expressive like a professional voice actor in a film.",
+  "ref": "Hey, don't sweat it, kid. I've seen this a hundred times. You just kick the thing and start over. Works every time.",
+  "n": 2
+ },
+ "rich": {
+  "sex": "m",
+  "f0": [
+   125,
+   180
+  ],
+  "design": "A 20-year-old American man with a soft, hesitant, boyish voice. A nervous junior operator, naive and uneasy. Clean studio recording, close microphone, natural and expressive like a professional voice actor in a film.",
+  "ref": "I don't know about this. Are you sure we're supposed to be doing it? It just seems like a lot for guys like us.",
+  "n": 2
+ },
+ "chaim": {
+  "sex": "m",
+  "f0": [
+   95,
+   135
+  ],
+  "design": "A 45-year-old former Air Force pilot with a low, gravelly, clipped baritone voice. Blunt, brisk and harried. Clean studio recording, close microphone, natural and expressive like a professional voice actor in a film.",
+  "ref": "This is Kime on number two. Hold that job and clear the channel. I don't care whose it is. Call me when it's up.",
+  "n": 2
+ },
+ "rosen": {
+  "sex": "m",
+  "f0": [
+   100,
+   140
+  ],
+  "design": "A 50-year-old American technical director with a tired, patient, measured baritone. Long-suffering, dry and quietly authoritative. Clean studio recording, close microphone, natural and expressive like a professional voice actor in a film.",
+  "ref": "Believe me, I hear complaints all day long. Hand me that report and let's find out what's actually going on down here.",
+  "n": 2
+ },
+ "connors": {
+  "sex": "m",
+  "f0": [
+   70,
+   100
+  ],
+  "design": "A very large 40-year-old American man with an extremely deep, slow, rumbling bass voice. Taciturn, blunt and deadpan. Clean studio recording, close microphone, natural and expressive like a professional voice actor in a film.",
+  "ref": "That doesn't belong there. Somebody put it in on purpose. And I think we'd better find out who.",
+  "n": 3
+ },
+ "weston": {
+  "sex": "m",
+  "f0": [
+   110,
+   150
+  ],
+  "design": "A 38-year-old American man with a quiet, flat, soft-spoken and precise voice. Reserved and economical with words. Clean studio recording, close microphone, natural and expressive like a professional voice actor in a film.",
+  "ref": "There's something buried in the middle of this file. Right here. Take a look.",
+  "n": 2
+ },
+ "moe": {
+  "sex": "m",
+  "f0": [
+   110,
+   155
+  ],
+  "design": "A 45-year-old American chief programmer with a smooth, wry, good-humored voice. Unflappable, clever and a little mischievous. Clean studio recording, close microphone, natural and expressive like a professional voice actor in a film.",
+  "ref": "You look terrible, Bill. Come on, let's get some coffee. I think I've got an idea you're going to like.",
+  "n": 2
+ },
+ "mac": {
+  "sex": "m",
+  "f0": [
+   95,
+   135
+  ],
+  "design": "A 50-year-old American major general with a polished, controlled, commanding voice. Smooth and diplomatic on the surface, strained and anxious underneath. Clean studio recording, close microphone, natural and expressive like a professional voice actor in a film.",
+  "ref": "General, I understand your concern. We have the situation contained, and I will have a full report on your desk by morning.",
+  "n": 3
+ },
+ "simpson": {
+  "sex": "m",
+  "f0": [
+   85,
+   120
+  ],
+  "design": "A 62-year-old American four-star general with a deep, smooth, silken and authoritative voice. Shrewd, unhurried and quietly formidable. Clean studio recording, close microphone, natural and expressive like a professional voice actor in a film.",
+  "ref": "Gentlemen, let's come to order. I want to know exactly what happened, and I want to know what we're going to do about it.",
+  "n": 3
+ },
+ "virdell": {
+  "sex": "m",
+  "f0": [
+   95,
+   145
+  ],
+  "design": "A 60-year-old American admiral with a deep, harsh, raspy bass-baritone voice. Gruff, scornful and short-tempered. Clean studio recording, close microphone, natural and expressive like a professional voice actor in a film.",
+  "ref": "Spare me the sales pitch. I want to know who let this happen, and I expect an answer before I leave this room.",
+  "n": 2
+ },
+ "belford": {
+  "sex": "m",
+  "f0": [
+   100,
+   140
+  ],
+  "design": "A 58-year-old American army general with a mild, thoughtful, gently Southern voice. Courteous, shrewd and quietly ironic. Clean studio recording, close microphone, natural and expressive like a professional voice actor in a film.",
+  "ref": "If I may, gentlemen. There's one small detail here that troubles me. How certain are we that we've found all of them?",
+  "n": 2
+ },
+ "melton": {
+  "sex": "m",
+  "f0": [
+   100,
+   140
+  ],
+  "design": "A 57-year-old American Marine general with a hard, clipped, steely voice. Disciplined, terse and cutting. Clean studio recording, close microphone, natural and expressive like a professional voice actor in a film.",
+  "ref": "That's enough. Recriminations won't help us. Give me the facts, Major, and keep them short.",
+  "n": 2
+ },
+ "williams": {
+  "sex": "m",
+  "f0": [
+   115,
+   160
+  ],
+  "design": "A 36-year-old American army major with a crisp, earnest, slightly anxious voice. Dutiful and by the book, often out of his depth. Clean studio recording, close microphone, natural and expressive like a professional voice actor in a film.",
+  "ref": "Yes, sir. I understand completely. My people are looking into it now, and you'll have my report first thing tomorrow.",
+  "n": 2
+ },
+ "jacklin": {
+  "sex": "m",
+  "f0": [
+   110,
+   155
+  ],
+  "design": "A 45-year-old Washington bureaucrat with a brisk, slightly defensive, nasal voice. Clean studio recording, close microphone, natural and expressive like a professional voice actor in a film.",
+  "ref": "We've shut everything down on our end. I should have some answers for you within the hour.",
+  "n": 2
+ },
+ "baker": {
+  "sex": "f",
+  "f0": [
+   165,
+   220
+  ],
+  "design": "A 55-year-old American executive secretary with a matronly, crisp, formal and composed voice. Clean studio recording, close microphone, natural and expressive like a professional voice actor in a film.",
+  "ref": "Good afternoon. The general's office. One moment, please, and I'll see if he's available.",
+  "n": 2
+ },
+ "kruk": {
+  "sex": "m",
+  "f0": [
+   110,
+   155
+  ],
+  "design": "A 45-year-old Texas technology executive with a brisk, confident, impatient voice and a light Texan accent. Clean studio recording, close microphone, natural and expressive like a professional voice actor in a film.",
+  "ref": "I came as soon as I got the call. So tell me, gentlemen, what exactly is the problem we're dealing with here?",
+  "n": 2
+ },
+ "tech": {
+  "sex": "m",
+  "f0": [
+   115,
+   165
+  ],
+  "design": "A 28-year-old American technician with a plain, hurried, slightly anxious voice. Clean studio recording, close microphone, natural and expressive like a professional voice actor in a film.",
+  "ref": "We've lost the signal on the second channel. I checked the board twice, and there's nothing wrong with it.",
+  "n": 2
+ },
+ "moore": {
+  "sex": "m",
+  "f0": [
+   95,
+   135
+  ],
+  "design": "A 45-year-old American chief engineer with a gruff, impatient, no-nonsense working voice. Clean studio recording, close microphone, natural and expressive like a professional voice actor in a film.",
+  "ref": "All right, everybody back off. Somebody hand me a meter. I'll have this thing running again in five minutes.",
+  "n": 2
+ },
+ "officer": {
+  "sex": "m",
+  "f0": [
+   120,
+   170
+  ],
+  "design": "A 26-year-old American army officer with a firm, tense, medium-pitched male voice, holding himself together under pressure. Clean studio recording, close microphone, natural and expressive like a professional voice actor in a film.",
+  "ref": "Everyone stay where you are. You're under military arrest. Keep your hands where my men can see them.",
+  "n": 2
+ },
+ "tower": {
+  "sex": "m",
+  "f0": [
+   130,
+   185
+  ],
+  "design": "A 25-year-old American air traffic controller with a tense, quick voice. Clean studio recording, close microphone, natural and expressive like a professional voice actor in a film.",
+  "ref": "Look at this display. That can't be right. He was right there a second ago.",
+  "n": 2
+ },
+ "wimpy": {
+  "sex": "m",
+  "f0": [
+   90,
+   130
+  ],
+  "design": "A 50-year-old American senior air traffic controller with a heavy, weary, gruff voice. Clean studio recording, close microphone, natural and expressive like a professional voice actor in a film.",
+  "ref": "What is it now? Calm down and tell me what you're looking at. We've got a full board tonight.",
+  "n": 2
+ },
+ "pilot": {
+  "sex": "m",
+  "f0": [
+   100,
+   140
+  ],
+  "design": "A 40-year-old American airline pilot with a lazy, unhurried Texas drawl. Clean studio recording, close microphone, natural and expressive like a professional voice actor in a film.",
+  "ref": "Tower, this is six two four. We're riding a little high, but we'll have it sorted out directly.",
+  "n": 2
+ },
+ "rj": {
+  "sex": "m",
+  "f0": [
+   105,
+   150
+  ],
+  "design": "A 40-year-old American wiretap man with a low, laconic, sly voice. Clean studio recording, close microphone, natural and expressive like a professional voice actor in a film.",
+  "ref": "Yeah, it's me. I saw that come through yesterday. Give me a minute and I'll dig it up for you.",
+  "n": 2
+ },
+ "carlos": {
+  "sex": "m",
+  "f0": [
+   100,
+   145
+  ],
+  "design": "A 45-year-old Mexican-American man with a low, relaxed baritone voice and a mild accent. Deadpan and matter-of-fact. Clean studio recording, close microphone, natural and expressive like a professional voice actor in a film.",
+  "ref": "Excuse me. I hate to interrupt, but you really can't be doing that in here.",
+  "n": 2
+ }
+}

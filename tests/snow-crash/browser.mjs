@@ -73,7 +73,9 @@ try {
     await a.keyboard.press('KeyE'); await wait(a, () => SC.game.items[0].got);
     // duel
     await go(a, 11, 1); await ev(a, () => { SC.game.god = true; });
+    await ev(a, () => { const t = SC.view.v.me.trail, d = t.draw.bind(t); window.streaks = 0; t.draw = () => { d(); if (t.mesh.visible && t.pts[0].b.distanceTo(t.last.b) < 1e-6) window.streaks++; }; });
     await a.mouse.click(640, 360); await wait(a, () => SC.game.me.st === 'strike' || SC.game.me.chainT > 0);
+    await wait(a, () => window.streaks > 0); await wait(a, () => !SC.view.v.me.trail.mesh.visible);
     await a.keyboard.press('Space'); await wait(a, () => SC.game.me.dodgeCd > 0);
     // skating
     await go(a, 4, 1); await wait(a, () => SC.game.target); await a.keyboard.press('KeyE'); await wait(a, () => SC.game.tow);

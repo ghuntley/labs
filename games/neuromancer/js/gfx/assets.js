@@ -2,7 +2,7 @@
 import * as THREE from './three.js';
 
 const BASE = new URL('../../assets/', import.meta.url).href;
-const REV = '84118e48'; // content hash, set by tests/neuromancer/stamp.mjs
+const REV = '3adbc24e'; // content hash, set by tests/neuromancer/stamp.mjs
 export const assetUrl = p => `${BASE}${p}?v=${REV}`;
 export const progress = { asked: 0, got: 0 };
 
@@ -29,11 +29,17 @@ export function parsePack(buf) {
 export async function inflate(buf) {
   return new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream('deflate'))).arrayBuffer();
 }
+export const fetchAsset = fetchBlob;
+export const decodeImage = (b, max) => decode(b, max);
+export function dropPack(p) { packs.delete(p); }
 const packs = new Map();
 export function loadPack(p) {
   if (!packs.has(p)) packs.set(p, fetchBlob(p).then(b => b.arrayBuffer()).then(inflate).then(parsePack).catch(e => { packs.delete(p); throw e; }));
   return packs.get(p);
 }
+
+// Safari counts canvas memory against a fixed budget until the canvas is shrunk.
+export function freeImage(img) { if (img?.close) img.close(); else if (img?.getContext) img.width = img.height = 0; }
 
 export const texCfg = { max: 1024, skin: 1024, aniso: 4 };
 const texs = new Map(), ready = new Map();
@@ -74,11 +80,9 @@ export function loadTex(p, { srgb = true, repeat = false, max = 0 } = {}) {
 // Free the graphics memory of textures no one in `keep` uses. They upload again when next drawn.
 export function trimTex(keep) {
   let n = 0;
-  for (const [p, t] of ready) if (!p.startsWith('models/') && !keep.has(t)) { t.dispose(); n++; }
+  for (const [p, t] of ready) if (!keep.has(t)) { t.dispose(); n++; }
   return n;
 }
-// Safari counts canvas memory against a fixed budget until the canvas is shrunk.
-export function freeCanvas(t) { if (t?.isCanvasTexture && t.image) { t.dispose(); t.image.width = t.image.height = 0; } }
 export function canvasTex(w, h, draw, { srgb = true, repeat = false } = {}) {
   const c = document.createElement('canvas'); c.width = w; c.height = h;
   draw(c.getContext('2d'), w, h);

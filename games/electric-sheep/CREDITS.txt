@@ -1,0 +1,70 @@
+ELECTRIC SHEEP
+
+An unofficial, non-commercial adaptation inspired by Philip K. Dick's novel
+"Do Androids Dream of Electric Sheep?" (1968). All dialogue and narration were
+written for this game. Some scenes are abridged, altered or invented.
+
+SETS AND PROPS
+Built, lit and path-traced in Blender for this game. Scanned furniture,
+surfaces and skies from Poly Haven (https://polyhaven.com), CC0 1.0.
+
+PEOPLE
+Adapted from the Microsoft Rocketbox Avatar Library
+(https://github.com/microsoft/Microsoft-Rocketbox). Meshes were simplified,
+re-rigged and recoloured, and the eyes replaced.
+
+MIT License
+
+Copyright (c) 2020 Microsoft
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+ANIMALS AND FIGURES
+Sheep, donkey, cat, fox, chicken, owl, raccoon, squirrel, rabbit: Grab3D
+(https://grab3d.com), CC0 1.0.
+Percheron Horse, Black Goat, Ostrich, Common Toad, Wolf Spider, Ancient Greek
+Philosopher: Mint (https://mint.gg), CC0 1.0.
+All were decimated, rebaked and rigged in Blender for this game.
+
+PAINTINGS
+Works by Edvard Munch (1863-1944), in the public domain, from Wikimedia Commons.
+
+VOICES
+Built with Fish Audio.
+
+Every voice is an original synthetic voice. Reference voices were designed
+from written descriptions with Qwen3-TTS 12Hz 1.7B VoiceDesign (Alibaba Qwen,
+Apache 2.0). Performances were generated in advance with Fish Audio Drama 3
+(https://huggingface.co/fishaudio/drama-3), using the drama3-small build
+(https://huggingface.co/pentacoxian-dev/drama3-small-GGUF) on audio.cpp, and
+directed line by line. No recording of a real person was cloned.
+
+These Fish Audio Materials are licensed under the Fish Audio Community
+License, Version 1.0. Copyright (c) 39 AI, INC. All Rights Reserved.
+Fish Audio does not sponsor or endorse this game.
+
+MUSIC AND SOUND
+Synthesized in the browser with Web Audio.
+
+TYPE
+Barlow, Barlow Condensed, Courier Prime and Instrument Serif, SIL Open Font
+License. See assets/fonts/OFL.txt.
+
+ENGINE
+three.js, MIT License. See ../skyspine/vendor/three.LICENSE.txt.

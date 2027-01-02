@@ -1,0 +1,81 @@
+# 6 | LFD | The great trading houses come to Earth, and Tyler names his company. | 1
+
+== diner | Coffee at Anna's
+set diner
+music folk
+4.1 has:warm | Adele, coffee if you please. With a touch of maple.
+4.1 adele:warm | Getting scarce, Mister Haselbauer. But I saved you some.
+4.1 think:tense | Two truckloads of syrup, and every truck in the country has a tracker on it.
+4.1 has:sly | Strange doings. Mrs. Cranshaw sold out cheap. Never thought I'd see the day.
+4.1 think:smug | Turns out old evidence keeps. Natural causes, my foot.
+4.1 has:tense/fatherly warning | Revenuers notice when a man stops working, son.
+4.1 ty:sly | These revenuers watch from way up high. If city men come asking for your trees, don't sell. Tell your friends the same.
+4.1 has:tense | They'll want it all.
+*4.1 ty:resolve/quiet challenge | Hard as granite to take. You read your license plate lately?
+4.1 has:joke/relishing it | Most interesting winter since fifty-six. I'll make some calls.
+
+== drop | The second drop
+set field
+music folk
+4.2 wat:nervous | Your friends can keep quiet? The Horvath think we're still in Boston.
+4.2 has:flat | Don't talk much.
+4.2 tomh:joke | Your little fella couldn't budge this thing. Where do you want it?
+4.2 ty:bitter | Mister Haselbauer's taking twenty percent.
+4.2 has:smug | Cheap at the price.
+4.2 wat:nervous/worried | They'll bomb your cities.
+4.2 has:wry | Don't much care for cities. Where do you think revenuers come from?
+
+play smuggle2 | Move two truckloads unseen
+@start has:command/low and steady | My boys are driving. You pick the roads.
+@half tomh:tense | Headlights behind us. Could be nothing.
+@win wat:relief | Hold's full. The corporations want to meet you.
+end
+
+set office
+4.3 lyle:brisk | Sixty percent of producing maple land, across New England and Ontario. Sellers are resisting now.
+4.3 ty:warm | Good. Stop buying. I never wanted all of it. And keep an eye on Mrs. Cranshaw.
+4.4 ty:brisk | Took you long enough. I'll need a secure room near the warehouse. Company directors are coming.
+4.4 poore:doubt | And if the Horvath flatten Boston?
+4.4 ty:sly | I'm from the South. We have our ways.
+set gate
+! emerge
+4.5 tech:urgent | Gate emergence! One heavy freighter, four escorts.
+4.5 colonel:tense | Those are the visitors we were told to expect. I hope.
+
+== table | The negotiating table
+set office
+music trade
+4.6 hetun:cold | Hetuncha, Gorku Corporation.
+4.6 hurin:brisk | Hurin Corporation.
+4.6 limaror:cold | Limaror Corporation. Onderil Bank joins us.
+4.6 ty:warm | My lawyer, Mister Lyle. Ms. Castilla from Treasury. And Mister Haselbauer, for the independents. Gentle beings, Dragon's Tears is maple syrup.
+4.6 hetun:smug | Seasonal and scarce. Excellent.
+4.6 hurin:awe | And this morning sixty percent passed to your LFD Corporation. Masterful.
+4.6 ty:sly | Ask your computers what those letters stand for around here.
+*4.6 has:resolve/granite stubbornness | Nobody's taking mine. I'll burn the trees first.
+
+play deal4 | Play the houses against each other
+@start limaror:bitter | You hold every barrel in storage. Name your price.
+@push hetun:doubt | You overreach, Mister Vernon.
+@half 4.7 cody:tense | We have no idea what a credit is actually worth.
+@half ty:sly | A cheap meal costs a quarter credit. His whole cargo of chips cost a hundred and twenty.
+@win hetun:warm | Fifty credits a gallon. Agreed.
+end
+
+4.7 has:bitter | Those boys robbed us blind the first time.
+4.7 cody:resolve | We should spend this on weapons.
+4.7 ty:think | We can't buy enough to matter. Let them make a fat profit. Then they'll bring the weapons themselves.
+
+== satpaks | A shopping list
+set office
+music mystery
+4.8 ty:curious | What would implants cost? Or an AI? Or a really big cannon?
+4.8 hetun:wry | Implants, a few hundred. AIs are restricted here. Weapons are forbidden.
+4.8 ty:sly | Nothing like that. I want something slow, cheap and tough that can nudge a satellite around for years.
+4.8 hetun:confuse | A standard satpak. Half a credit each, in bulk. They last seventy-three years.
+4.8 ty:brisk | I'll take a thousand.
+4.8 ty:tense/leaning in | Now tell me everything you know about the Horvath.
+4.9 lyle:awe | Two hundred fifty-six thousand gallons. Twelve point eight million credits.
+4.9 cody:shock | That's more than the entire economy of Earth.
+4.9 ty:brisk | Design in Boston. Production in Huntsville. I've got people to see.
+4.10 court:news/breathless | Glatun traders are flocking to Earth for, of all things, maple syrup! And the price has gone sky high!

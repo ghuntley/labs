@@ -1,0 +1,78 @@
+Jumper: credits and licences
+
+An unofficial, non-commercial fan adaptation of the novel Jumper by Steven
+Gould (1992). All narration, dialogue and journal entries were written anew
+for this game. Some material from the novel is abridged, altered or left out.
+
+Buildings, vehicles, aircraft, landmarks, trees, foliage, effects, sound and
+the original score were made for this game. The following freely licensed
+assets were adapted, recoloured, redressed or retargeted for it.
+
+VOICES
+Built with Fish Audio.
+Every line was performed with Fish Audio Drama 3
+(https://huggingface.co/fishaudio/drama-3), in a compressed edition
+(https://huggingface.co/ps-naman/drama-3-en-hi-gguf), under the Fish Audio
+Community License 1.0. Fish Audio does not sponsor or endorse this game.
+Each character's voice is an original synthetic voice designed from a text
+description with Qwen3-TTS VoiceDesign (Apache License 2.0).
+
+CHARACTERS AND MOTION CAPTURE
+Microsoft Rocketbox Avatar Library
+https://github.com/microsoft/Microsoft-Rocketbox
+Copyright (c) 2020 Microsoft. MIT License, see MIT-rocketbox.txt.
+
+ANIMATION
+Universal Animation Library and Universal Animation Library 2 by Quaternius
+https://quaternius.com
+CC0 1.0 Universal.
+
+Some combat and jumping motion capture: The data used in this project was
+obtained from mocap.cs.cmu.edu. The database was created with funding from
+NSF EIA-0196217. (BVH conversion by Bruce Hahne.)
+
+TEXTURES, SKIES AND SCANNED PROPS
+Poly Haven, https://polyhaven.com, CC0 1.0 Universal.
+aerial_grass_rock, aerial_ground_rock, ArmChair_01, asphalt_02,
+bar_chair_round_01, bark_brown_02, Barrel_01, boombox, boulder_01,
+CashRegister_01, ceiling_interior, Chandelier_01, ClassicConsole_01,
+ClassicNightstand_01, clay_roof_tiles_02, cliff_side, cobblestone_floor_08,
+concrete_block_wall, concrete_floor_worn_001, concrete_pavement,
+concrete_wall_008, corrugated_iron, dark_paneled_wood, dead_quiver_trunk,
+decrepit_wallpaper, dining_chair_02, dining_table, dirt_aerial_02,
+dirty_carpet, dry_ground_rocks, electric_stove, factory_brick,
+floor_tiles_06, forest_ground_04, GothicCommode_01, grass_path_3,
+gravelly_sand, grey_roof_01, hangar_concrete_floor, herringbone_parquet,
+hospital_room, industrial_storage_cart,
+kloofendal_48d_partly_cloudy_puresky, kloofendal_overcast_puresky,
+kloppenheim_02_puresky, kloppenheim_06_puresky, leafy_grass, leather_white,
+lebombo, lifebuoy, linoleum_brown, long_white_tiles, marble_01,
+marble_bust_01, metal_office_desk, metal_plate, metal_tool_chest,
+mid_century_lounge_chair, modern_buildings_night, modern_ceiling_lamp_01,
+modern_coffee_table_01, namaqualand_boulder_03, namaqualand_boulder_05,
+namaqualand_cliff_01, newman_lobby, oak_veneer_01,
+outdoor_table_chair_set_01, painted_metal_shutter, painted_plaster_wall,
+painted_wooden_bench, painted_wooden_cabinet, painted_wooden_chair_01,
+palm_tree_bark, peeling_painted_wall, plastic_monobloc_chair_01, plywood,
+poly_wool_herringbone, portable_generator, qwantani_afternoon_puresky,
+qwantani_dawn_puresky, qwantani_dusk_2_puresky, raw_plank_wall,
+red_brick_03, rock_face_01, rock_face_03, Rockingchair_01, rough_linen,
+round_wooden_table_01, rustic_stone_wall, sand_01, sandstone_blocks_05,
+sandstone_cracks, SchoolChair_01, side_table_01, snow_02,
+snow_field_puresky, sofa_02, sofa_03, standing_chalkboard_01,
+steel_frame_shelves_01, stone_fire_pit, Television_01, terrazzo_tiles,
+trashbag, utility_box_01, velour_velvet, vintage_day_bed,
+vintage_grandfather_clock_01, wall_clock, walnut_veneer, weathered_planks,
+white_planks_clean, white_sandstone_blocks_02, white_stucco, withered_grass,
+wood_floor, wood_floor_deck, wood_floor_worn, wooden_crate_02, wool_boucle.
+
+MUSIC
+Original score rendered with FluidSynth and the FluidR3_GM soundfont by
+Frank Wen (MIT License).
+
+FONTS
+Big Shoulders Display, Instrument Sans and Newsreader, SIL Open Font
+License 1.1. See fonts/OFL.txt.
+
+ENGINE
+three.js, MIT License, Copyright 2010-2024 three.js authors.

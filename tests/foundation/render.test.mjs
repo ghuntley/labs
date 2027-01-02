@@ -18,6 +18,8 @@ import { MEAN, DECAL, Materials, definesFor } from '../../games/foundation/js/gf
 import { CLASSES } from '../../games/foundation/js/gfx/ships.js';
 import { SiteView } from '../../games/foundation/js/gfx/site.js';
 import { PLATES } from '../../games/foundation/js/gfx/plate.js';
+import { unpackFigures, figure } from '../../games/foundation/js/gfx/figures.js';
+import { PIECES } from '../../games/foundation/core/pieces.js';
 
 const asset = f => new URL(`../../games/foundation/assets/${f}`, import.meta.url);
 const pack = n => unpack(inflateRawSync(readFileSync(asset(n + '.bin'))));
@@ -196,4 +198,34 @@ test('the landing camera keeps its bounds and settles in time', () => {
   assert.ok(Math.abs(left - Math.exp(-1)) < 0.02);
   v.fling(600, 0); run(3); assert.equal(v.spin, null);
   assert.ok(v.cam.position.y >= 1.2);
+});
+
+test('the close sets have every model, material and figure they use', () => {
+  const src = readFileSync(new URL('../../games/foundation/js/gfx/diorama.js', import.meta.url), 'utf8'), props = pack('props');
+  const names = re => [...src.matchAll(re)].map(m => m[1]);
+  const used = names(/(?:this\.(?:put|many|geo)|kit\.get)\('(\w+)'/g); assert.ok(used.length > 10);
+  for (const n of used) assert.ok(props.models[n], n);
+  for (const n of Object.keys(props.models)) assert.ok(used.includes(n), `${n} is never used`);
+  const mats = new Set(names(/M\.add\('(\w+)'/g));
+  for (const m of Object.values(props.models)) for (const s of new Set(m.slot)) assert.ok(mats.has(props.slots[s]), `${m.name}: ${props.slots[s]}`);
+  for (const n of names(/tex: '(\w+)'/g)) assert.ok(MEAN[n], n);
+  for (const n of names(/sky: '(\w+)'/g)) assert.ok(SKIES[n], n);
+  for (const n of names(/D\.add\('(\w+)'/g)) assert.ok(n in DECAL, n);
+  for (const P of Object.values(PIECES)) if (P.stage?.dio) assert.match(src, new RegExp(`\\n  ${P.stage.dio}\\(C\\)`));
+  const R = prepare(props.models.transmuter, { depth: 0.01, least: 0.004 }); assert.ok(R.stats.hull + R.stats.round > 10 && R.pos.every(Number.isFinite));
+
+  for (const f of ['figures_c.webp', 'figures_n.webp']) assert.ok(existsSync(asset(f)), f);
+  const raw = inflateRawSync(readFileSync(asset('figures.bin'))), figs = unpackFigures(raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.length));
+  for (const n of names(/(?:cast|this\.person)\('(\w+)'/g)) assert.ok(figs[n], n);
+  for (const [n, F] of Object.entries(figs)) {
+    assert.ok(F.idx.every(i => i < F.n) && F.uv.every(v => v >= 0 && v <= 1), n);
+    for (const k of F.keys) {
+      let top = -1, low = 9; for (let i = 1; i < k.pos.length; i += 3) { top = Math.max(top, k.pos[i]); low = Math.min(low, k.pos[i]); }
+      assert.ok(top > 1.5 && top < 2.4 && Math.abs(low) < 0.15, `${n} stands ${low}..${top}`);
+    }
+  }
+  assert.ok(figs.parma.attr.some((v, i) => i % 4 === 0 && v === 5), 'the hand carries its mark');
+  const f = figure(figs.parma, null), [a, b] = [1, 2].map(k => figs.parma.keys[k].marks.hand);
+  f.pose(1.5); assert.ok(Math.abs(f.mark('hand').y - (a[1] + b[1]) / 2) < 1e-6);
+  f.pose(99); assert.ok(Math.abs(f.mark('hand').x - figs.parma.keys.at(-1).marks.hand[0]) < 1e-6);
 });

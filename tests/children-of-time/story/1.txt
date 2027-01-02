@@ -1,0 +1,147 @@
+# 1.1 | Just a Barrel of Monkeys | kern | Doctor Avrana Kern is one command away from giving a new world its people.
+@ cine orbit 1-1 | Kern's World
+= shot=brin
+> Twenty light years from Earth hangs a green marble. Even its oceans glitter emerald with the plankton that keeps its air breathable.
+> The Brin 2 facility has no windows. Its spin puts "outside" underfoot, so wall screens show the planet hanging perfectly still.
+> Some of the crew want to call it Simiana. Doctor Avrana Kern calls it Kern's World.
+~ Kern's World | A terraformed planet, the first built from a bare chemical rock. Its makers guided its tectonics, lit its weather and seeded its soil. Its oceans are green with phytoplankton.
+
+@ talk brin 1-8 | This Is the Future
+= cast=mercian,crew,crew2
+Kern: This is the future. Here, today, humanity takes its greatest stride.
+> Her voice reaches all nineteen crew through their auditory centres. Fifteen stand with her in the control hub.
+? The next line of your speech is about becoming gods.
+* Keep it to yourself. | > The Non Ultra Natura back home have raised enough of a stink already. That thought is for you alone.
+* Let a little of it slip. | Kern: This is where we exceed every limit nature set us. ;; > A few of the crew shift uneasily. Let them.
+Kern: We stand on others' shoulders, of course.
+> Not giants. Lots and lots of midgets. And, she thinks, swallowing a giggle, on the shoulders of monkeys.
+> With a thought she throws the Brin 2 schematic onto every Mind's Eye HUD: a needle core ringed by a torus, the Sentry Pod at one end, the Barrel and the Flask at the other.
+Kern: My particular thanks to the engineering teams of Doctors Fallarn and Medi, for reformatting our subject planet.
+> Their fifteen-year work is done. They are already on the thirty-year voyage home, of which only twenty will pass in their cold coffins.
+? Your mind drifts from the prepared thanks.
+* Confirm Barrel systems. | Hub: Within tolerance. ;; > Ten thousand primates sleep in the lander. Checking them has become a nervous habit.
+* Skim the twenty-year-old news from Earth. | > Riots, furious debates, violence. Conservatives, philosophers and the devout all say enough is enough. And yet they're losing.
+* Think of the other worlds. | > Other rocks are being terraformed even now. A thousand more will follow this one. Gods grow lonely, and lonely gods make company.
+> You reach the end of the speech without noticing. The crew waits through what they take for suspense.
+Kern: Mr Sering, are you in position?
+Sering: No, I'm afraid I'm not. Before we go on, Doctor Kern, there is something I'd like to say.
+> Sering volunteered to sleep in the Sentry Pod until the monkeys wake him, a new Hanuman. You put him on a few seconds' delay, just in case.
+Sering: History turns here. Certain matters outweigh everything else. One must act rightly, no matter the price.
+Sering: The whole universe lies open to us, and what do we do? We plot to make ourselves obsolete instead of claiming our own destiny.
+Mercian: Why is Sering in the engine core?
+Sering: Someone must stop you, Doctor Kern. You, and everyone like you. Non Ultra Natura! No greater than nature.
+~ Non Ultra Natura | "No greater than nature." The most extreme faction opposing Kern: against engineered genomes, unlimited AI and uplifted beasts. The NUNs, as she calls them, have turned to sabotage, terrorism and murder.
+~ The Brin 2 | A slender needle core circled by a rotating torus of life and science. The Sentry Pod bulges at one end of the needle. At the other sit the Barrel, a lander holding ten thousand monkeys, and the Flask.
+~ The Flask | The delivery canister for the uplift nanovirus, a fictional spark meant to carry monkeys across millions of years of evolution in a century or two. Its makers expected contact with the Sentry Pod in thirty or forty generations.
+~ Kern's Price | Kern sold the project to boardrooms as a supply of uplifted servants for future colonists. Privately she wanted only to see what her monkeys would become. Her price for opening a string of terraformed worlds was that the firstborn would be hers.
+
+@ run shaft 9-11 | Escape to the Sentry Pod
+= hazard=alarm
+> Sering has cut you off. Whole regions of the station have vanished from your schematic. None of them mission critical. All of them facility critical.
+Mercian: He's disabled the reactor safeties. What's going on?
+> You climb the access shaft toward the needle, growing lighter with every rung. Voices follow at your heels.
+^ Sering: Back home it will already have started. No uplifted monkeys. No godlike computers.
+^ Sering: In every colony, inside the solar system and beyond it, our people will already have struck.
+^ Sering: If force is the only way to take back humanity's future, so be it.
+!
+> In the weightless needle you could turn toward the engine core and Sering's traps. You turn away, toward the circular portal of the Sentry Pod.
+> The first blast shakes the Brin. Sering has rigged the escape pods.
+~ Europa Base | Before the launch there were assassinations, riots and bombs, and the whole of Europa Base was compromised. Kern dismissed it as the last throes of humanity's under-evolvers.
+
+@ puzzle pod 12-13 | Jury-Rig a Release Path
+= kind=route n=6
+> Inside there is room only for the cold-sleep coffin. The hub objects: you are the wrong person, in the wrong gear.
+> Diagnostics show where Sering erased parts of the release process. Find a path around his ghost systems.
+^ > Banging on the hatch. The others reached the same conclusion, slightly later. The pod has room for one.
+!
+Kern: Release.
+> You shout down every "Are you sure?" and feel the mechanisms move. You refuse cold sleep. You will watch.
+Kern: Launch the Barrel.
+> Nothing. The humble mechanical release was the one thing you never checked. Even the lowliest shoulders must agree to bear your weight.
+
+@ cine orbit 14-16 | The Barrel Burns
+= shot=barrel
+> A brief flower of damage reports. Your colleagues, your facility, Sering and all your work become a cloud of fragments.
+Kern: Correct course and stabilize. Show me. Distress beacon.
+> Hours later the Barrel strikes the atmosphere on the wrong trajectory and burns like a meteor. The terror of its cargo touches you more than the deaths of your crew.
+> The smaller Flask falls at a gentler angle and spills its cargo over a world with no monkeys in it.
+Kern: We can always get more monkeys.
+Kern: Keep watch on the radio bands. When the signals change, wake me.
+Hub: More exact parameters are required.
+? The hub streams options. One of them is an upload facility.
+* Upload an image of my mind. | > An imperfect copy, merged with the machine, able to judge as you would. Over time the composite may grow finer than either part.
+* Read the caveats first. | > Cutting-edge, unproven. The network will absorb the uploaded Kern a little more each year. You read no further.
+Kern: Do it. Just let them be quick with the rescue party.
+~ The Upload | The Sentry Pod can hold an image of a human consciousness. Merged with the pod's AI, the composite is predicted to grow more capable over time than human and machine combined.
+
+# 1.2 | Brave Little Huntress | portia | An eight-millimetre huntress discovers a new category of creature: ally.
+@ hunt litter 17-19 | Ambush the Spitting Spider
+= prey=scytodes ally=male lure=1
+> She is Portia, and she is hunting. Eight millimetres long, a tiger in her tiny world.
+> Ahead hangs Scytodes pallida, long-limbed and hunchbacked, a spitter of toxic webbing that eats jumping spiders. A frontal assault is death.
+^ > Pluck the web's edge. Send it tactile lies.
+^ > It twitches, but will not be deceived. Map the twigs and find a way above.
+^ > Another of her kind watches from across the web. Not prey. Not mate. Something new: ally.
+^ > The male dances on the silk: Prey! Prey here, trying to escape!
+!
+> Portia drops behind her displaced enemy and strikes. The hunt is concluded.
+~ Portia labiata | A jumping spider with two huge forward eyes, horn-like tufts, broken brown and black hair like a dead leaf, and startling white palps. Sixty thousand neurons build three-dimensional maps and plan detours out of sight of prey.
+~ Scytodes pallida | A long-limbed, hunchbacked spitting spider that specialises in eating jumping spiders. Portia specialises in eating spider-eating spiders.
+
+@ fight litter 19-20 | Hunt Together
+= foes=beetle:2,scytodes:1 allies=male
+> They feed. She is always on the verge of driving him off. He is prey. He is not prey.
+> Later they hunt together, taking on targets either would have fled alone.
+!
+> In time instinct ends the partnership. Portia lays the many eggs of a very successful huntress.
+> Her children will grow to twice her size. Each generation will be larger and brighter. Portia's children will inherit the world.
+~ Ally | Both hunters carry the nanovirus. It lets each recognise the same spark in the other, and a solitary hunter's strategy gains a new dimension.
+
+# 1.3 | The Lights Go Out | kern | Fourteen years on, Kern wakes to a change in the radio signals.
+@ talk pod 21-22 | Eliza Mode
+= cast=eliza
+> A dozen feeds pour into a mind that cannot remember why it is here.
+Kern: Eliza mode!
+Eliza: Good morning, Doctor Kern.
+Kern: Give me something to get my memories back together.
+Eliza: That is not recommended.
+> Then it all returns at once. The Brin, the crew, the monkeys. Everything lost but her.
+Kern: How much time has elapsed?
+Eliza: Fourteen years and seventy-two days, Doctor.
+> Too soon for a rescue sent in answer. Unless a ship was already on its way.
+Kern: Initiate contact.
+Eliza: That cannot be done, Doctor. No one is there to contact. The radio signals have altered.
+Kern: Will you stop saying "I'm afraid"!
+Eliza: Of course, Doctor.
+~ Eliza Mode | A conversational layer that gives the Sentry hub a strong, reassuring woman's voice. Kern finds herself talking to it as though it were human.
+
+@ puzzle pod 23-24 | The Last Signals
+= kind=tune n=3
+> What the hub shows is an absence. There are no more signals from Earth.
+Kern: I want to hear the final twelve hours.
++ The final twelve hours | Few, scattered, encoded. The ones you can read are pleas for help.
++ Forty-eight hours earlier | Sering's war came. Lights went out across the solar system. The recorder holds nothing older.
++ The last broadcast | Eliza: An electronic virus broadcast on every frequency in every direction, Doctor. I conclude that it has disabled the systems of every colony.
+!
+> You suspect the whole war lasted less than a week. On Mars and Europa, dead systems mean swift, cold, airless death.
+~ The Silent Earth | Earth's final transmissions were scattered pleas for help, followed by an electronic virus on every frequency that shut down the colonies' systems. The war may have lasted under a week.
+
+@ talk orbit 25-26 | A Command Decision
+= cast=eliza shot=pod
+Kern: How did we survive?
+Eliza: The attack was never aimed at experimental uploaded minds. Having you inside my systems shielded us both.
+Kern: Why did you wake me?
+Eliza: I require a Command decision, Doctor. I cannot determine when to wake you again.
+Kern: Show me the planet.
+> Somewhere in its nested data are the names of the dead who built it. All for nothing.
+Kern: How long can we last?
+Eliza: No upper limit to our operational life has ever been established.
+Kern: Let me sleep.
+Eliza: I require guidance on when to wake you.
+? Choose a trigger.
+* When the rescue ship arrives. | > There may never be a ship.
+* When the monkeys answer. | > The monkeys burned.
+* When my undead uploaded self decides. | > Or never. There may never be a time.
+Kern: All of it. Is that sufficient?
+Eliza: I believe I can work within those tolerances, Doctor.
+> A simulacrum of Avrana Kern stands watch over a silent planet in a silent universe.

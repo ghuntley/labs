@@ -56,6 +56,8 @@ export const ui = extract(({ document: d, window: w }) => {
     label: text('playlbl'), at: el('play')?.dataset.at ?? '', info: text('info'), saving: !/[?&](quick|autoplay)/.test(w.location.search),
     mark: (() => { try { const m = JSON.parse(w.localStorage.getItem('snow-crash.mark-v1') || 'null'); return m ? { at: `${m.ch}.${m.b}`, i: Number(m.spot?.i ?? 0) } : null; } catch { return null; } })(),
     volume: (el('o-voice') as HTMLInputElement | null)?.value ?? null,
+    // farthest any visible sword streak strays from its blade, when the debug handle is there
+    stray: (((w as any).SC?.view?.fx?.trails || []) as any[]).reduce((m, t) => !t.mesh.visible ? m : Math.max(m, t.pts.length > 1 && t.last && t.pos.every(Number.isFinite) ? t.pts[0].b.distanceTo(t.last.b) : 99), 0),
     dof: (el('o-dof') as HTMLInputElement | null)?.value ?? null, quality: canvas?.dataset.quality ?? '',
   };
 });

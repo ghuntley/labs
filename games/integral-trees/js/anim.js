@@ -1,0 +1,158 @@
+// Authored key poses and blending for the shared human rig.
+import { qmul, qaxis, qeuler, qinv, qrot, qfromTo, qslerp, qnorm, norm, cross, dot, sub, add, scale, madd } from '../core/math.js';
+
+export const TRACKS = ['hips', 'spine', 'chest', 'upperChest', 'neck', 'head', 'shoulderL', 'upperArmL', 'foreArmL', 'handL', 'shoulderR', 'upperArmR', 'foreArmR', 'handR',
+  'thighL', 'shinL', 'footL', 'toeL', 'thighR', 'shinR', 'footR', 'toeR'];
+export const TI = Object.fromEntries(TRACKS.map((t, i) => [t, i]));
+const TPARENT = [-1, 0, 1, 2, 3, 4, 3, 6, 7, 8, 3, 10, 11, 12, 0, 14, 15, 16, 0, 18, 19, 20];
+export const NT = TRACKS.length;
+const D2R = Math.PI / 180;
+
+/** A pose: local rotations for the 22 tracked bones, hip offset, and hand curl. */
+export class Pose {
+  constructor() { this.q = new Float32Array(NT * 4); for (let i = 0; i < NT; i++) this.q[i * 4 + 3] = 1; this.root = [0, 1, 0]; this.fist = [0.25, 0.25]; this.point = 0; }
+  get(i) { return [this.q[i * 4], this.q[i * 4 + 1], this.q[i * 4 + 2], this.q[i * 4 + 3]]; }
+  set(i, q) { this.q[i * 4] = q[0]; this.q[i * 4 + 1] = q[1]; this.q[i * 4 + 2] = q[2]; this.q[i * 4 + 3] = q[3]; }
+  copy(p) { this.q.set(p.q); this.root[0] = p.root[0]; this.root[1] = p.root[1]; this.root[2] = p.root[2]; this.fist[0] = p.fist[0]; this.fist[1] = p.fist[1]; this.point = p.point; return this; }
+  blend(p, t, mask) {
+    if (t <= 0) return this;
+    const a = this.q, b = p.q;
+    for (let i = 0; i < NT; i++) {
+      const w = mask ? t * mask[i] : t; if (w <= 0) continue;
+      const o = i * 4; let s = (a[o] * b[o] + a[o + 1] * b[o + 1] + a[o + 2] * b[o + 2] + a[o + 3] * b[o + 3]) < 0 ? -w : w;
+      const k = 1 - w, x = a[o] * k + b[o] * s, y = a[o + 1] * k + b[o + 1] * s, z = a[o + 2] * k + b[o + 2] * s, ww = a[o + 3] * k + b[o + 3] * s, l = 1 / (Math.hypot(x, y, z, ww) || 1);
+      a[o] = x * l; a[o + 1] = y * l; a[o + 2] = z * l; a[o + 3] = ww * l;
+    }
+    if (!mask) { for (let i = 0; i < 3; i++) this.root[i] += (p.root[i] - this.root[i]) * t; }
+    this.fist[0] += (p.fist[0] - this.fist[0]) * t; this.fist[1] += (p.fist[1] - this.fist[1]) * t; this.point += (p.point - this.point) * t;
+    return this;
+  }
+  /** Multiply an extra rotation in the bone's parent space. */
+  pre(name, q) { const i = TI[name]; this.set(i, qmul(q, this.get(i))); }
+  post(name, q) { const i = TI[name]; this.set(i, qmul(this.get(i), q)); }
+  world(i) { let q = this.get(i); for (let p = TPARENT[i]; p >= 0; p = TPARENT[p]) q = qmul(this.get(p), q); return q; }
+  setWorld(i, w) { const p = TPARENT[i]; this.set(i, p < 0 ? w : qmul(qinv(this.world(p)), w)); }
+}
+export const UPPER = Float32Array.from(TRACKS, (t, i) => (i === 0 || i >= 14 ? 0 : i === 1 ? 0.5 : 1));
+export const LOWER = Float32Array.from(TRACKS, (t, i) => (i >= 14 ? 1 : 0));
+
+// ---------- authored poses ----------
+function frameQ(d0, r0, d1, r1) {
+  // rotation taking axis d0 -> d1 while aligning reference r0 -> r1
+  const basis = (d, r) => { const x = norm(d); let y = madd(r, x, -dot(r, x)); if (Math.hypot(...y) < 1e-4) { y = Math.abs(x[1]) < 0.9 ? [0, 1, 0] : [0, 0, 1]; y = madd(y, x, -dot(y, x)); } y = norm(y); return [x, y, cross(x, y)]; };
+  const A = basis(d0, r0), B = basis(d1, r1);
+  const m = [0, 1, 2].map(i => [0, 1, 2].map(j => B[0][i] * A[0][j] + B[1][i] * A[1][j] + B[2][i] * A[2][j]));
+  return matToQ(m);
+}
+export function matToQ(m) {
+  const t = m[0][0] + m[1][1] + m[2][2]; let q;
+  if (t > 0) { const s = Math.sqrt(t + 1) * 2; q = [(m[2][1] - m[1][2]) / s, (m[0][2] - m[2][0]) / s, (m[1][0] - m[0][1]) / s, s / 4]; }
+  else if (m[0][0] > m[1][1] && m[0][0] > m[2][2]) { const s = Math.sqrt(1 + m[0][0] - m[1][1] - m[2][2]) * 2; q = [s / 4, (m[0][1] + m[1][0]) / s, (m[0][2] + m[2][0]) / s, (m[2][1] - m[1][2]) / s]; }
+  else if (m[1][1] > m[2][2]) { const s = Math.sqrt(1 + m[1][1] - m[0][0] - m[2][2]) * 2; q = [(m[0][1] + m[1][0]) / s, s / 4, (m[1][2] + m[2][1]) / s, (m[0][2] - m[2][0]) / s]; }
+  else { const s = Math.sqrt(1 + m[2][2] - m[0][0] - m[1][1]) * 2; q = [(m[0][2] + m[2][0]) / s, (m[1][2] + m[2][1]) / s, s / 4, (m[1][0] - m[0][1]) / s]; }
+  return qnorm(q);
+}
+const eul = e => (e ? qeuler((e[0] || 0) * D2R, (e[1] || 0) * D2R, (e[2] || 0) * D2R) : [0, 0, 0, 1]);
+
+/**
+ * Build a Pose from a description. Limb directions are in chest space (arms) or hip space (legs),
+ * written for the left side: +x is outward, +y up, +z forward. The right side mirrors automatically.
+ *   arm: [upperDir, foreDir, palmDir?]   leg: [thighDir, shinDir, footPitch?]
+ * Angles are [pitch(forward+), yaw(left+), roll] in degrees.
+ */
+export function makePose(d) {
+  const p = new Pose();
+  p.set(TI.hips, eul(d.hips));
+  const sp = d.spine || [0, 0, 0];
+  for (const [b, k] of [['spine', 0.3], ['chest', 0.35], ['upperChest', 0.35]]) p.set(TI[b], eul([(sp[0] || 0) * k, (sp[1] || 0) * k, (sp[2] || 0) * k]));
+  const hd = (d.head || [0, 0, 0]).map((v, i) => Math.max(i ? -70 : -60, Math.min(i ? 70 : 50, v || 0)));
+  p.set(TI.neck, eul([(hd[0] || 0) * 0.4, (hd[1] || 0) * 0.4, (hd[2] || 0) * 0.4])); p.set(TI.head, eul([(hd[0] || 0) * 0.6, (hd[1] || 0) * 0.6, (hd[2] || 0) * 0.6]));
+  p.root = d.root ? [d.root[0], d.root[1], d.root[2]] : [0, 1, 0];
+  const chestW = p.world(TI.upperChest), hipsW = p.get(TI.hips);
+  for (const [S, sg, k] of [['L', 1, 0], ['R', -1, 1]]) {
+    const M = v => norm([v[0] * sg, v[1], v[2]]);
+    let arm = d['arm' + S] || d.arms || [[0.25, -1, 0], [0.15, -1, 0.25]];
+    let space = d.armSpace === 'body' ? [0, 0, 0, 1] : chestW;
+    const reach = d['reach' + S];
+    if (reach) { // place the wrist at a point (metres, body space, relative to the hips)
+      const sh = refJoint(p, TI['upperArm' + S]), to = sub(reach, sh), L1 = 0.263, L2 = 0.268;
+      const dist = Math.min(L1 + L2 - 0.005, Math.max(0.08, Math.hypot(...to))), dir = norm(to);
+      const a = (L1 * L1 + dist * dist - L2 * L2) / (2 * dist), h = Math.sqrt(Math.max(0, L1 * L1 - a * a));
+      let pole = d['pole' + S] || [sg * 0.6, -1, -0.2]; pole = norm(madd(pole, dir, -dot(pole, dir)));
+      const el = add(scale(dir, a), scale(pole, h)), wr = sub(scale(dir, dist), el);
+      arm = [[el[0] * sg, el[1], el[2]], [wr[0] * sg, wr[1], wr[2]], arm[2], null, arm[4]]; space = [0, 0, 0, 1];
+    }
+    const u = qrot(space, M(arm[0])), f = qrot(space, M(arm[1]));
+    // clavicle follows raised arms a little
+    const lift = reach ? 0 : Math.max(0, M(arm[0])[1]) * 0.35, fwd = reach ? 0 : Math.max(0, M(arm[0])[2]) * 0.18;
+    p.set(TI['shoulder' + S], qmul(qaxis(0, 0, 1, lift * sg), qaxis(0, 1, 0, -fwd * sg)));
+    const ax = [sg, 0, 0], hinge0 = cross(ax, [0, 0, 1]);
+    let hinge = cross(u, f); const bendAmt = Math.hypot(...hinge);
+    const fallback = qrot(space, M(arm[3] || [0.3, -0.2, -1]));
+    let pole = cross(u, scale(fallback, -1)); // elbow points along fallback
+    hinge = bendAmt > 0.25 ? norm(hinge) : norm(add(scale(norm(pole), 1 - bendAmt * 4), scale(bendAmt > 1e-3 ? norm(hinge) : [0, 0, 0], bendAmt * 4)));
+    const wu = frameQ(ax, hinge0, u, hinge); p.setWorld(TI['upperArm' + S], wu);
+    let wf = qmul(qfromTo(u, f), wu);
+    let wh = wf;
+    if (arm[2]) { // palm direction: rotate about the forearm
+      const want = qrot(space, M(arm[2])), cur = qrot(wf, [0, -1, 0]);
+      const a = norm(madd(cur, f, -dot(cur, f))), b = norm(madd(want, f, -dot(want, f)));
+      const ang = Math.atan2(dot(cross(a, b), f), dot(a, b));
+      wf = qmul(qaxis(f[0], f[1], f[2], ang * 0.6), wf); wh = qmul(qaxis(f[0], f[1], f[2], ang), wh);
+    }
+    if (arm[4]) wh = qmul(wh, qaxis(0, 0, 1, arm[4] * D2R * sg)); // wrist extension
+    p.setWorld(TI['foreArm' + S], wf); p.setWorld(TI['hand' + S], wh);
+
+    const leg = d['leg' + S] || d.legs || [[0.08, -1, 0], [0.05, -1, -0.05]];
+    const ls = d.legSpace === 'body' ? [0, 0, 0, 1] : hipsW;
+    const t = qrot(ls, M(leg[0])), s = qrot(ls, M(leg[1]));
+    const lh0 = cross([0, -1, 0], [0, 0, -1]);
+    let lh = cross(t, s); const lb = Math.hypot(...lh);
+    const knee = qrot(ls, M(leg[3] || [0.15, 0, 1]));
+    const lp = norm(cross(knee, t));
+    lh = lb > 0.3 ? norm(lh) : norm(add(scale(lp, 1 - lb * 3.3), scale(lb > 1e-3 ? norm(lh) : [0, 0, 0], lb * 3.3)));
+    const wt = frameQ([0, -1, 0], lh0, t, lh); p.setWorld(TI['thigh' + S], wt);
+    const ws = qmul(qfromTo(t, s), wt); p.setWorld(TI['shin' + S], ws);
+    if (leg[2] === undefined && d.planted !== false && !d.air) {
+      // keep the sole flat on the ground, pointing where the knee points
+      const fw = qrot(wt, [0, 0, 1]), yaw = Math.atan2(fw[0], fw[2]);
+      p.setWorld(TI['foot' + S], qaxis(0, 1, 0, yaw));
+    } else p.set(TI['foot' + S], qaxis(1, 0, 0, (leg[2] ?? 35) * D2R));
+    p.fist[k] = (Array.isArray(d.fist) ? d.fist[k] : d.fist) ?? 0.25;
+  }
+  p.point = d.point ?? 0;
+  if (d.ground !== false && !d.air && !d.noGround) groundPose(p, d.lift ?? 0);
+  return p;
+}
+
+const REFOFF = { spine: [0, 0.089, -0.033], chest: [0, 0.141, 0.009], upperChest: [0, 0.132, -0.009], shoulderL: [0.023, 0.122, 0.052], upperArmL: [0.229, -0.029, -0.004], shoulderR: [-0.023, 0.122, 0.052], upperArmR: [-0.229, -0.029, -0.004] };
+function refJoint(p, i) {
+  if (i <= 0) return [0, 0, 0];
+  const par = TPARENT[i]; return add(refJoint(p, par), qrot(p.world(par), REFOFF[TRACKS[i]]));
+}
+// Reference leg geometry, in hip heights, used to seat authored poses on the floor.
+const REF = { hip: [0.115, -0.005, -0.01], thigh: 0.456, shin: 0.463, ankle: 0.076, toe: 0.14 };
+export function groundPose(p, lift = 0) {
+  const h = p.get(TI.hips); let lo = 9;
+  for (const [S, sg] of [['L', 1], ['R', -1]]) {
+    const a = qrot(h, [REF.hip[0] * sg, REF.hip[1], REF.hip[2]]);
+    const k = madd(a, qrot(p.world(TI['thigh' + S]), [0, -1, 0]), REF.thigh);
+    const f = madd(k, qrot(p.world(TI['shin' + S]), [0, -1, 0]), REF.shin);
+    const t = madd(f, qrot(p.world(TI['foot' + S]), [0, -0.4, 1]), REF.toe);
+    lo = Math.min(lo, f[1] - REF.ankle, k[1] - 0.06, t[1] - 0.02);
+  }
+  p.root[1] = -lo + lift;
+  return p;
+}
+
+/** Mirror a pose description left/right. */
+export function mirrorDef(d) {
+  const o = { ...d };
+  for (const k of ['arm', 'leg']) { if (d[k + 'L'] || d[k + 'R']) { o[k + 'L'] = d[k + 'R']; o[k + 'R'] = d[k + 'L']; } }
+  for (const k of ['reach', 'pole']) if (d[k + 'L'] || d[k + 'R']) { const m = v => v && [-v[0], v[1], v[2]]; o[k + 'L'] = m(d[k + 'R']); o[k + 'R'] = m(d[k + 'L']); }
+  for (const k of ['hips', 'spine', 'head']) if (d[k]) o[k] = [d[k][0] || 0, -(d[k][1] || 0), -(d[k][2] || 0)];
+  if (d.root) o.root = [-d.root[0], d.root[1], d.root[2]];
+  if (Array.isArray(d.fist)) o.fist = [d.fist[1], d.fist[0]];
+  return o;
+}
+export { qslerp, qmul, qaxis, qeuler, qinv, qrot, qfromTo };

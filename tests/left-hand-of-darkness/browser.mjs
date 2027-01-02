@@ -1,5 +1,5 @@
 // Real keyboard, mouse and multi-touch input, two live profiles, autosave and
-// resume, leaderboard, offline play and deterministic capture.
+// resume, leaderboard, offline play, deterministic capture and the richer render presets.
 // Needs serve-realtime, CHROME and playwright-core on NODE_PATH.
 import { createRequire } from 'node:module';
 import assert from 'node:assert/strict';
@@ -117,6 +117,8 @@ try {
     await m.tap('#help'); await m.waitForSelector('#dlg-help[open]');
     await touch('touchStart', [195, 650]); for (let y = 640; y > 250; y -= 20) await touch('touchMove', [195, y]); await touch('touchEnd');
     await wait(m, () => document.querySelector('#dlg-help .scroll').scrollTop > 50);
+    // a tap during a fling only stops the fling
+    await ev(m, () => new Promise(done => { const e = document.querySelector('#dlg-help .scroll'); let y = -1, still = 0; const f = () => { still = e.scrollTop === y ? still + 1 : 0; y = e.scrollTop; if (still > 5) done(); else setTimeout(f, 60); }; f(); }));
     await m.tap('#dlg-help [data-close]');
     await m.tap('#play'); await playing(m, '1.1');
     await wait(m, () => document.getElementById('net').textContent === 'Offline');
@@ -214,6 +216,46 @@ try {
     assert.ok(one.dt > 2); assert.deepEqual(one, two); assert.deepEqual(net, []);
     await f.context().close();
     console.log('capture: deterministic and offline OK');
+  }
+  if (want('render')) {
+    // every richer preset compiles its shaders and draws a lit picture, indoors and out
+    for (const q of ['low', 'medium', 'high']) {
+      const f = await open({ viewport: { width: 320, height: 180 } }, { query: `?trailer=1&q=${q}` });
+      f.setDefaultTimeout(180000); await wait(f, () => window.__TRAILER__);
+      for (const id of ['4.4', '7.1']) {
+        const r = await f.evaluate(async id => {
+          const A = window.__TRAILER__; await A.scene(id, { warm: 0.2 }); A.step(1 / 60);
+          const v = A.view, R = v.R, gl = R.gl, px = new Uint8Array(R.w * R.h * 4);
+          R.render(1 / 60, v.focus); gl.readPixels(0, 0, R.w, R.h, gl.RGBA, gl.UNSIGNED_BYTE, px);
+          let sum = 0; for (let i = 0; i < px.length; i += 4) sum += px[i] + px[i + 1] + px[i + 2];
+          const bad = R.r.info.programs.filter(p => p.diagnostics && !p.diagnostics.runnable).map(p => p.cacheKey);
+          return { mean: sum / (px.length / 4) / 3, bad, dressed: v.st.dressed?.decals.length || 0, shades: v.shades?.n || 0, beams: R.beams.length, lit: !!R.post.rayRT && !!R.post.aoRT && R.q.dof > 0 };
+        }, id);
+        assert.deepEqual(r.bad, [], `${q} ${id}`); assert.ok(r.mean > 12 && r.mean < 240, `${q} ${id} brightness ${r.mean}`);
+        assert.ok(r.dressed > 0 && r.shades > 0, `${q} ${id} dressing`); if (id === '4.4') assert.ok(r.beams > 0); assert.ok(r.lit, `${q} post effects`);
+      }
+      // a falling cinder bursts into view, dims with flashes off and clears away
+      const c = await f.evaluate(() => {
+        const A = window.__TRAILER__, v = A.view, R = v.R, g = A.game, gl = R.gl;
+        const read = () => { const px = new Uint8Array(R.w * R.h * 4); R.render(0, v.focus); gl.readPixels(0, 0, R.w, R.h, gl.RGBA, gl.UNSIGNED_BYTE, px); return px; };
+        const at = R.cam.getWorldDirection(new A.THREE.Vector3()).multiplyScalar(9).add(R.cam.position);
+        const burst = flash => {
+          v.opts.flash = flash; R.flashes = []; v.fx.clear(); v.fx.update(0);
+          const before = read();
+          v.handle(g, { type: 'cinder', x: at.x, y: at.y - 2.4, z: at.z }); v.fx.update(0.2);
+          const lit = R.flashes.length, after = read(); let gain = 0;
+          for (let i = 0; i < after.length; i += 4) gain += Math.max(0, after[i] - before[i]);
+          v.fx.update(3);
+          return { lit, gain: gain / (after.length / 4), left: v.fx.temp.filter(t => t.blast).length };
+        };
+        const full = burst(1), calm = burst(0);
+        return { full, calm, bad: R.r.info.programs.filter(p => p.diagnostics && !p.diagnostics.runnable).length };
+      });
+      assert.equal(c.bad, 0, `${q} burst shader`); assert.ok(c.full.gain > 1, `${q} burst shows ${c.full.gain}`);
+      assert.ok(c.calm.gain < c.full.gain && c.calm.lit === 0, `${q} burst dims with flashes off`); assert.equal(c.full.left + c.calm.left, 0, `${q} burst clears`);
+      await f.context().close();
+    }
+    console.log('render: low, medium and high presets and cinder bursts OK');
   }
   assert.deepEqual(errors, []);
 } finally { await browser.close(); }

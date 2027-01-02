@@ -16,6 +16,8 @@ import { rtsRevival } from './rts-revival.mjs';
 import { afterburner } from './afterburner.mjs';
 import { foreverWar } from './forever-war.mjs';
 import { xwing } from './xwing.mjs';
+import { feed } from './feed.mjs';
+import { electricSheep } from './electric-sheep.mjs';
 import { snowCrash } from './snow-crash.mjs';
 import { hyperion } from './hyperion.mjs';
 import { spaceballs } from './spaceballs.mjs';
@@ -24,9 +26,16 @@ import { leftHandOfDarkness } from './left-hand-of-darkness.mjs';
 import { antimemetics } from './antimemetics.mjs';
 import { rendezvousWithRama } from './rendezvous-with-rama.mjs';
 import { templeos } from './templeos.mjs';
+import { endersGame } from './enders-game.mjs';
 import { wrinkleInTime } from './wrinkle-in-time.mjs';
+import { liveFreeOrDie } from './live-free-or-die.mjs';
+import { blindsight } from './blindsight.mjs';
+import { tombOfAnnihilation } from './tomb-of-annihilation.mjs';
+import { hitchhikersGuide } from './hitchhikers-guide.mjs';
 import { neuromancer } from './neuromancer.mjs';
+import { recursion } from './recursion.mjs';
 import { hammersSlammers } from './hammers-slammers.mjs';
+import { integralTrees } from './integral-trees.mjs';
 import { readyPlayerOne } from './ready-player-one.mjs';
 import { howlingDark } from './howling-dark.mjs';
 import { playerOfGames } from './player-of-games.mjs';
@@ -35,7 +44,18 @@ import { eisenhorn } from './eisenhorn.mjs';
 import { anathem } from './anathem.mjs';
 import { azad } from './azad.mjs';
 import { childrenOfMen } from './children-of-men.mjs';
+import { childrenOfTime } from './children-of-time.mjs';
+import { diaspora } from './diaspora.mjs';
+import { theMatrix } from './the-matrix.mjs';
+import { jumper } from './jumper.mjs';
+import { serviceModel } from './service-model.mjs';
+import { timeEnoughForLove } from './time-enough-for-love.mjs';
+import { houseOfLeaves } from './house-of-leaves.mjs';
+import { theMartian } from './the-martian.mjs';
+import { electricSheepFps } from './electric-sheep-fps.mjs';
+import { adolescenceOfP1 } from './adolescence-of-p1.mjs';
 import { justSendIt } from './just-send-it.mjs';
+import { dungeonCrawlerCarl } from './dungeon-crawler-carl.mjs';
 import { ghostDriver } from './ghost-driver.mjs';
 import { flickerbeams } from './flickerbeams.mjs';
 import { foundation } from './foundation.mjs';
@@ -709,6 +729,8 @@ export const registry = new Map([
   ['afterburner', afterburner(exact, integer)],
   ['forever-war', foreverWar(exact, integer)],
   ['xwing', xwing(exact, integer)],
+  ['feed', feed(exact, integer)],
+  ['electric-sheep', electricSheep(exact, integer)],
   ['snow-crash', snowCrash(exact, integer)],
   ['hyperion', hyperion(exact, integer)],
   ['spaceballs', spaceballs(exact, integer)],
@@ -717,9 +739,16 @@ export const registry = new Map([
   ['antimemetics', antimemetics(exact, integer)],
   ['rendezvous-with-rama', rendezvousWithRama(exact, integer)],
   ['templeos', templeos(exact, integer)],
+  ['enders-game', endersGame(exact, integer)],
   ['wrinkle-in-time', wrinkleInTime(exact, integer)],
+  ['live-free-or-die', liveFreeOrDie(exact, integer)],
+  ['blindsight', blindsight(exact, integer)],
+  ['tomb-of-annihilation', tombOfAnnihilation(exact, integer)],
+  ['hitchhikers-guide', hitchhikersGuide(exact, integer)],
   ['neuromancer', neuromancer(exact, integer)],
+  ['recursion', recursion(exact, integer)],
   ['hammers-slammers', hammersSlammers(exact, integer)],
+  ['integral-trees', integralTrees(exact, integer)],
   ['ready-player-one', readyPlayerOne(exact, integer)],
   ['howling-dark', howlingDark(exact, integer)],
   ['player-of-games', playerOfGames(exact, integer)],
@@ -728,7 +757,18 @@ export const registry = new Map([
   ['anathem', anathem(exact, integer)],
   ['azad', azad()],
   ['children-of-men', childrenOfMen(exact, integer)],
+  ['children-of-time', childrenOfTime(exact, integer)],
+  ['diaspora', diaspora(exact, integer)],
+  ['the-matrix', theMatrix(exact, integer)],
+  ['jumper', jumper(exact, integer)],
+  ['service-model', serviceModel(exact, integer)],
+  ['time-enough-for-love', timeEnoughForLove(exact, integer)],
+  ['house-of-leaves', houseOfLeaves(exact, integer)],
+  ['the-martian', theMartian(exact, integer)],
+  ['electric-sheep-fps', electricSheepFps(exact, integer)],
+  ['adolescence-of-p1', adolescenceOfP1(exact, integer)],
   ['just-send-it', justSendIt(exact, integer)],
+  ['dungeon-crawler-carl', dungeonCrawlerCarl(exact, integer)],
   ['chrono-fantasy', chronoFantasy(exact, integer)],
   ['ai-showdown', aiShowdown(exact, integer)],
   ['violin-hero', violinHero(exact, integer)],

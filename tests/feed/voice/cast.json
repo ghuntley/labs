@@ -1,0 +1,402 @@
+{
+ "titus": {
+  "n": 4,
+  "sex": "m",
+  "age": [
+   17,
+   27
+  ],
+  "f0": [
+   115,
+   165
+  ],
+  "design": "A seventeen-year-old American high school boy with a natural, youthful, medium-pitched male voice. Casual, laid-back and likable, telling a story to a friend. Realistic conversational delivery, clear studio recording.",
+  "alt": "Young male, high school senior, American accent. Easygoing, slightly husky male voice, relaxed and good-natured, speaking casually.",
+  "ref": "So we flew up there for spring break, and I figured it would be pretty good. But then I looked out the window, and I don't know. Something felt off."
+ },
+ "violet": {
+  "n": 7,
+  "sex": "f",
+  "age": [
+   17,
+   27
+  ],
+  "f0": [
+   180,
+   270
+  ],
+  "design": "A young American woman, about nineteen, with a clear, intelligent, medium-low voice. Articulate, wry and thoughtful, a little guarded but warm underneath. Realistic conversational delivery, clear studio recording.",
+  "alt": "Young woman in her late teens, American accent. Grounded, slightly husky alto voice, precise and thoughtful with dry humor, not squeaky or cartoonish.",
+  "ref": "Here's my theory. Everyone in this building is being watched, and nobody seems to mind, because the music is so pleasant. I think that's a little strange."
+ },
+ "link": {
+  "n": 4,
+  "sex": "m",
+  "age": [
+   18,
+   30
+  ],
+  "f0": [
+   90,
+   140
+  ],
+  "design": "A tall young American man, about twenty, with a low, relaxed, drawling male voice. Smug, laid-back rich kid, speaking lazily and casually.",
+  "alt": "Young man with a deep, mellow, unhurried voice. Confident, easygoing and a little arrogant, talking casually with friends.",
+  "ref": "I don't know, man. This place is kind of boring. I could probably buy the whole building. Let's go find something better to do."
+ },
+ "marty": {
+  "n": 5,
+  "sex": "m",
+  "age": [
+   17,
+   28
+  ],
+  "f0": [
+   125,
+   190
+  ],
+  "design": "A young American man, about nineteen, with a light, slightly raspy tenor voice. Friendly, upbeat and good-humored, speaking casually with a grin. Realistic conversational delivery, clear studio recording.",
+  "alt": "Young male, high school senior, American accent. Energetic but natural male voice, cheerful and playful, talking with his friends.",
+  "ref": "Hey, watch this one. I bet I can make that shot from over here. No, seriously, just watch me for a second. This is going to be good."
+ },
+ "calista": {
+  "n": 2,
+  "sex": "f",
+  "age": [
+   18,
+   28
+  ],
+  "f0": [
+   190,
+   260
+  ],
+  "design": "Young American woman, about twenty, with a cool, smooth, slightly breathy voice. Unimpressed and superior, speaking in a relaxed, clipped way.",
+  "alt": "Young woman with a polished, low, dry voice and a hint of vocal fry. Condescending and composed.",
+  "ref": "Are you seriously wearing that tonight? I mean, it's fine, I guess. Some of us just have standards."
+ },
+ "loga": {
+  "n": 4,
+  "sex": "f",
+  "age": [
+   17,
+   28
+  ],
+  "f0": [
+   200,
+   300
+  ],
+  "design": "A young American woman, about twenty, with a bright, friendly, expressive voice. Chatty and animated, sharing gossip with a friend in a natural way. Realistic conversational delivery, clear studio recording.",
+  "alt": "Young woman in her early twenties with a warm, lively, slightly nasal voice. Sociable and amused, telling a story.",
+  "ref": "So you won't believe what happened yesterday. She walked in, and everybody just stopped talking. The whole room went quiet."
+ },
+ "quendy": {
+  "n": 4,
+  "sex": "f",
+  "age": [
+   17,
+   27
+  ],
+  "f0": [
+   210,
+   310
+  ],
+  "design": "A young American woman, about nineteen, with a soft, gentle, slightly high voice. Sweet, earnest and a little unsure of herself. Realistic conversational delivery, clear studio recording.",
+  "alt": "Young woman with a light, tender, slightly breathy voice. Kind and hesitant, speaking quietly to a friend.",
+  "ref": "Is it really that bad? You can be honest with me. I just wanted to look nice for once, that's all."
+ },
+ "dad": {
+  "n": 3,
+  "sex": "m",
+  "age": [
+   40,
+   55
+  ],
+  "f0": [
+   100,
+   165
+  ],
+  "design": "An American businessman in his late forties with a hearty, confident baritone. Jovial, self-assured and a little impatient, speaking casually.",
+  "alt": "Middle-aged American father with a brisk, slightly nasal baritone. Affable, smug and distracted.",
+  "ref": "Trust me on this one, buddy. I handle deals like this every single day. Just sit tight and let your old man take care of it."
+ },
+ "mom": {
+  "n": 2,
+  "sex": "f",
+  "age": [
+   38,
+   52
+  ],
+  "f0": [
+   180,
+   260
+  ],
+  "design": "An affluent American mother in her late forties. Warm, bright and doting, with a pleasant, slightly fussy alto voice.",
+  "ref": "Oh, sweetheart, don't be like that. You're a wonderful boy, and everybody knows it. Now come and have something to eat.",
+  "alt": "A gracious suburban mother, fifty years old, with a cheerful, affectionate, medium-pitched voice."
+ },
+ "bro": {
+  "n": 4,
+  "sex": "c",
+  "age": [
+   5,
+   18
+  ],
+  "f0": [
+   220,
+   340
+  ],
+  "design": "Little boy, eight years old, American accent. A genuine young child's voice, cheeky and playful, talking normally.",
+  "alt": "Young boy, nine years old, American accent. A real child's voice, confident and a bit bratty, speaking casually.",
+  "ref": "Mom, he took my toy again. Can you tell him to give it back? I had it first, and it's not fair."
+ },
+ "durn": {
+  "n": 0,
+  "sex": "m",
+  "age": [
+   45,
+   65
+  ],
+  "f0": [
+   90,
+   140
+  ],
+  "design": "A gaunt, eccentric American college professor in his fifties. Precise, pedantic, dry and slightly buzzing baritone with an odd, formal, measured cadence and biting irony.",
+  "alt": "Thin middle-aged academic man with a reedy, exacting, faintly nasal voice. Overly formal diction, sardonic and weary, with grief held underneath.",
+  "ref": "It is, I assure you, a considerable pleasure to receive you. Forgive the disorder. Language, like this household, has fallen into disrepair."
+ },
+ "hacker": {
+  "n": 4,
+  "sex": "m",
+  "age": [
+   60,
+   85
+  ],
+  "f0": [
+   100,
+   180
+  ],
+  "design": "Very old elderly man, grandfather in his eighties. Thin, cracked, raspy, aged voice with a slight tremor. Intense and urgent but speaking clearly. American accent.",
+  "alt": "An old man of eighty-five with a hoarse, gravelly, weathered voice. Grave and fervent, like an old preacher giving a warning.",
+  "ref": "Listen to me, all of you. You think these lights will last forever. But the ground is already shaking beneath your feet."
+ },
+ "nina": {
+  "n": 4,
+  "sex": "f",
+  "age": [
+   22,
+   35
+  ],
+  "f0": [
+   200,
+   290
+  ],
+  "design": "A friendly American woman in her late twenties, a customer service representative with a bright, warm, smiling voice. Upbeat and polished, speaking clearly. Realistic conversational delivery, clear studio recording.",
+  "ref": "Hi there, I'm so happy to help you today. Let's find something fun that's just right for you.",
+  "alt": "Young woman, about thirty, with a sweet, cheerful, melodic voice. Helpful and enthusiastic, like a pleasant automated assistant."
+ },
+ "adm": {
+  "n": 4,
+  "sex": "m",
+  "age": [
+   30,
+   50
+  ],
+  "f0": [
+   85,
+   145
+  ],
+  "hype": 1,
+  "design": "An American male announcer in his forties with a deep, rich, resonant baritone. Confident, smooth and persuasive, like a movie trailer narrator.",
+  "ref": "This summer, get ready for the ride of your life. Unbeatable power, unbeatable style, and prices you won't believe.",
+  "alt": "Male radio host with a deep, warm, polished voice. Assured and charismatic, speaking with energy but control."
+ },
+ "adf": {
+  "n": 0,
+  "sex": "f",
+  "age": [
+   28,
+   45
+  ],
+  "f0": [
+   170,
+   240
+  ],
+  "design": "A polished American female voiceover artist in her thirties. Silky, warm, persuasive and intimate, the soothing voice of a luxury advertisement.",
+  "ref": "You deserve something wonderful. Close your eyes, take a breath, and let us bring it right to your door."
+ },
+ "news": {
+  "n": 2,
+  "sex": "f",
+  "age": [
+   35,
+   52
+  ],
+  "f0": [
+   155,
+   240
+  ],
+  "design": "A mature American woman in her late forties, a television news anchor with a crisp, low, authoritative alto voice.",
+  "ref": "In other news tonight, officials confirmed that the talks will continue through the weekend. We will bring you more as this story develops.",
+  "alt": "Middle-aged woman, professional broadcaster, composed and brisk, with a clear medium-low voice."
+ },
+ "prez": {
+  "n": 0,
+  "sex": "m",
+  "age": [
+   50,
+   68
+  ],
+  "f0": [
+   100,
+   160
+  ],
+  "design": "A blustering American politician in his late fifties with a folksy, pompous, slightly nasal voice. Grandiose but bumbling, like a campaign speech.",
+  "ref": "My fellow citizens, let me be perfectly clear. This great nation of ours will not be pushed around. Not today, and not ever."
+ },
+ "toon": {
+  "n": 4,
+  "sex": "m",
+  "age": [
+   25,
+   50
+  ],
+  "f0": [
+   110,
+   220
+  ],
+  "hype": 1,
+  "design": "An American male voice actor with a big, jolly, theatrical baritone, playing a friendly cartoon captain. Cheerful and hearty.",
+  "ref": "Well now, crew, hoist the sails and ready the engines. Adventure is waiting for us, just beyond those stars.",
+  "alt": "A man in his thirties with a lively, playful, characterful tenor voice, like a children's television host. Warm and animated."
+ },
+ "cop": {
+  "n": 0,
+  "sex": "m",
+  "age": [
+   35,
+   55
+  ],
+  "f0": [
+   85,
+   125
+  ],
+  "design": "A gruff, no-nonsense American police officer in his forties with a deep, flat, gravelly and authoritative voice.",
+  "ref": "Everybody stay where you are. We're going to need a few minutes to sort this out, so just keep calm."
+ },
+ "nurse": {
+  "n": 3,
+  "sex": "f",
+  "age": [
+   35,
+   55
+  ],
+  "f0": [
+   160,
+   230
+  ],
+  "design": "Female voice. A woman in her mid-forties, a kindly hospital nurse with a calm, warm, slightly husky female voice.",
+  "ref": "Just try to relax now, honey. The doctor will be with you shortly, and everything is going to be fine.",
+  "alt": "A middle-aged woman with a gentle, practical, motherly female voice, calm and reassuring."
+ },
+ "doc": {
+  "n": 3,
+  "sex": "m",
+  "age": [
+   35,
+   55
+  ],
+  "f0": [
+   110,
+   160
+  ],
+  "design": "Male voice. A man in his mid-forties, a busy doctor with a dry, clipped, mid-pitched male voice. Fussy and impatient.",
+  "ref": "Hold still for a moment, please. I need one more reading before we can proceed with anything else.",
+  "alt": "A middle-aged man with a precise, slightly nasal male voice, officious and brisk."
+ },
+ "clerk": {
+  "n": 0,
+  "sex": "m",
+  "age": [
+   22,
+   35
+  ],
+  "f0": [
+   105,
+   160
+  ],
+  "design": "A laid-back American retail salesman in his twenties with a mellow, slightly stoner surfer drawl. Friendly and rambling.",
+  "ref": "Oh yeah, we've totally got those. I actually have one of these myself, and man, let me tell you, it's wild."
+ },
+ "clerkf": {
+  "n": 0,
+  "sex": "f",
+  "age": [
+   22,
+   38
+  ],
+  "f0": [
+   190,
+   270
+  ],
+  "design": "A young American shop assistant with a strained, overly polite customer-service voice, slightly nasal and forced.",
+  "ref": "Oh, absolutely, that would look wonderful on you. Can I get you anything else while you're here?"
+ },
+ "old": {
+  "n": 3,
+  "sex": "m",
+  "age": [
+   65,
+   90
+  ],
+  "f0": [
+   85,
+   140
+  ],
+  "design": "Very old elderly man, grandfather in his eighties. Soft, weathered, slightly trembling aged voice, wistful and slow, remembering the past.",
+  "ref": "I remember when there were trees all along this road. We used to walk outside in the evenings, just to watch the birds.",
+  "alt": "An old man of eighty-five with a gentle, raspy, frail voice. Warm and nostalgic, speaking slowly."
+ },
+ "nudge": {
+  "n": 0,
+  "sex": "f",
+  "age": [
+   30,
+   55
+  ],
+  "f0": [
+   130,
+   200
+  ],
+  "design": "A mysterious, androgynous, very soft and low voice. Calm, hushed, intimate and unsettling, speaking slowly and close to the microphone.",
+  "alt": "A woman with a very low, breathy, hushed contralto voice. Eerily calm and soothing, almost whispering.",
+  "ref": "Don't be alarmed. We only need a moment of your time. Think about something pleasant, and go back to sleep."
+ },
+ "woman": {
+  "n": 0,
+  "sex": "f",
+  "age": [
+   45,
+   65
+  ],
+  "f0": [
+   150,
+   230
+  ],
+  "design": "A formidable, bossy wealthy American woman in her fifties with a sharp, commanding, throaty voice.",
+  "ref": "Now you listen to me. These children have been through quite enough, and I will not have you speaking to them that way."
+ },
+ "man": {
+  "n": 0,
+  "sex": "m",
+  "age": [
+   40,
+   60
+  ],
+  "f0": [
+   95,
+   145
+  ],
+  "design": "A bored, gruff American motel clerk in his fifties with a rough, world-weary, sarcastic voice.",
+  "ref": "Yeah, sure, whatever you say. Sign here, take your key, and try not to break anything before morning."
+ }
+}

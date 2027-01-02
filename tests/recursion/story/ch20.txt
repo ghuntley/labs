@@ -1,0 +1,51 @@
+# 20 | The Loophole | Book Five | Beneath a barn in Marin County, the man who started it all finally talks.
+
+== cell | Under the barn | April 16, 2019
+set cell default
+music dread
+play barry seatA sit
+cast helena/helena4 near
+cast slade/slade3 cell sit
+talk
+290-291 n:tense/uneasy | They took him before the Christmas that would have killed him. For months he has sat behind glass, not knowing why.
+291 slade:cross/frightened and hostile | Are you finally going to tell me why I'm here?
+! shift
+292 slade:sly/transformed, silky | Barry. Helena. Good to see you.
+292-293 helena:plead/worn down | The world always remembers. I can't close the box.
+293 slade:scorn/cold | You got me killed in one life and caged me in another. Why would I help?
+! sfx alarm
+294 helena:urgent/torn | The alert. I have to go. Find me at the end of the earth.
+! leave helena
+294 slade:cold/challenging | Show me it's real, or get out.
+294 barry:cold/grim resolve | Fine. We'll watch it end together.
+end
+
+== hill | Above the bay | April 16, 2019
+set hill night
+music awe
+play barry start
+cast slade/slade3 near
+talk
+294-295 slade:sad/candid | I was nobody. Then I was handed a second life.
+! flash
+295 n:dread/vast and terrible | Reality splits open in white light over the bay. Then again over Palo Alto.
+295 barry:angry/anguished fury | This is your progress, Marcus! The fifth time! You're torturing the whole species!
+end
+game deduce loophole | Understand the loophole
+pages 295-296
+tip Stop thinking in a straight line.
+ask 295 slade:solemn/quietly | Go back to what happened first. | The original timeline | 1986 again | Yesterday
+ask 296 barry:confused/objecting | But the original is a dead memory. | Dead memories can be re-entered | Erase it twice | Build a new one
+ask 296 slade:sly/rueful pride | Helena discovered how, on my rig. So why doesn't she remember? | You used it to erase the discovery itself | She forgot with age | You're lying
+end
+talk
+296 slade:firm/urgent now | November fifth, twenty eighteen. The night I stole her chair. Get as close as you can, and stop me.
+296 slade:urgent/shouting | Go! Before she crosses!
+end
+game run hill | Reach Helena in time
+pages 296-297
+cfg {"mode":"foot","course":"hill","len":280}
+tip Run down the hill to the house.
+cue 0.3 297 barry:urgent/screaming | Helena! Wait!
+cue 0.8 297 n:dread/crushing | His hands touch the hatch. And the world stops.
+end

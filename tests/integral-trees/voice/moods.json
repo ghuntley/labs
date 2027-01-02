@@ -1,0 +1,583 @@
+{
+"tell": {
+"dir": "engaged, natural storytelling with vivid expression",
+"fix": "more vivid and engaged",
+"ar": 0,
+"val": 0,
+"emo": [],
+"avoid": [],
+"pace": 1.05,
+"gain": 0,
+"hot": 0,
+"live": 0.3,
+"peak": 0
+},
+"calm": {
+"dir": "calm, steady and conversational",
+"fix": "more natural and relaxed",
+"ar": -0.05,
+"val": 0,
+"emo": [],
+"avoid": [
+"angry"
+],
+"pace": 1.0,
+"gain": 0,
+"hot": 0,
+"live": 0.3,
+"peak": 0
+},
+"think": {
+"dir": "thoughtful and engaged, explaining with natural emphasis",
+"fix": "more engaged",
+"ar": -0.03,
+"val": 0,
+"emo": [],
+"avoid": [],
+"pace": 1.05,
+"gain": 0,
+"hot": 0,
+"live": 0.3,
+"peak": 0
+},
+"warm": {
+"dir": "warm, affectionate and gently smiling",
+"fix": "warmer",
+"ar": 0,
+"val": 0.1,
+"emo": [
+"happy"
+],
+"avoid": [
+"angry"
+],
+"pace": 1.0,
+"gain": 0,
+"hot": 0,
+"live": 0.3,
+"peak": 0
+},
+"tender": {
+"dir": "soft, tender and sincere",
+"fix": "softer and more tender",
+"ar": -0.1,
+"val": 0.05,
+"emo": [],
+"avoid": [
+"angry"
+],
+"pace": 1.1,
+"gain": -1.5,
+"hot": 0,
+"live": 0.3,
+"peak": 0
+},
+"joy": {
+"dir": "overjoyed and exhilarated, bright and energetic",
+"fix": "more joyful and excited",
+"ar": 0.2,
+"val": 0.15,
+"emo": [
+"happy"
+],
+"avoid": [
+"sad",
+"angry"
+],
+"pace": 0.95,
+"gain": 1.5,
+"hot": 0,
+"live": 0.5,
+"peak": 1
+},
+"joke": {
+"dir": "playful and jokey, with a grin and comic timing",
+"fix": "funnier and more playful",
+"ar": 0.1,
+"val": 0.12,
+"emo": [
+"happy"
+],
+"avoid": [
+"sad",
+"angry"
+],
+"pace": 1.0,
+"gain": 0,
+"hot": 0,
+"live": 0.5,
+"peak": 1
+},
+"tease": {
+"dir": "teasing, lightly sarcastic and amused",
+"fix": "more teasing",
+"ar": 0.04,
+"val": 0.07,
+"emo": [
+"happy"
+],
+"avoid": [
+"sad"
+],
+"pace": 1.0,
+"gain": 0,
+"hot": 0,
+"live": 0.3,
+"peak": 0
+},
+"dry": {
+"dir": "dry, deadpan humor with wry understatement",
+"fix": "drier and more ironic",
+"ar": -0.04,
+"val": 0.02,
+"emo": [],
+"avoid": [],
+"pace": 1.0,
+"gain": 0,
+"hot": 0,
+"live": 0.3,
+"peak": 0
+},
+"wonder": {
+"dir": "breathless with awe and wonder",
+"fix": "more awestruck",
+"ar": 0.03,
+"val": 0.07,
+"emo": [
+"surprised",
+"happy"
+],
+"avoid": [
+"angry"
+],
+"pace": 1.1,
+"gain": 0,
+"hot": 0,
+"live": 0.3,
+"peak": 1
+},
+"curious": {
+"dir": "curious and intrigued, lively questioning",
+"fix": "more curious",
+"ar": 0.03,
+"val": 0.03,
+"emo": [],
+"avoid": [],
+"pace": 1.0,
+"gain": 0,
+"hot": 0,
+"live": 0.3,
+"peak": 0
+},
+"firm": {
+"dir": "firm, determined and resolute",
+"fix": "firmer",
+"ar": 0.07,
+"val": -0.03,
+"emo": [],
+"avoid": [],
+"pace": 1.0,
+"gain": 1,
+"hot": 0,
+"live": 0.3,
+"peak": 0
+},
+"brave": {
+"dir": "brave and encouraging, strong and heartfelt",
+"fix": "more rousing",
+"ar": 0.12,
+"val": 0.05,
+"emo": [],
+"avoid": [
+"sad"
+],
+"pace": 1.0,
+"gain": 1,
+"hot": 0,
+"live": 0.3,
+"peak": 0
+},
+"shout": {
+"dir": "shouting a battle cry at full voice, fierce and commanding",
+"fix": "louder and fiercer",
+"ar": 0.25,
+"val": 0,
+"emo": [],
+"avoid": [
+"sad"
+],
+"pace": 0.95,
+"gain": 2.5,
+"hot": 1,
+"live": 0.3,
+"peak": 1
+},
+"urgent": {
+"dir": "urgent and alarmed, fast and pressing",
+"fix": "more urgent",
+"ar": 0.18,
+"val": -0.06,
+"emo": [
+"fearful",
+"surprised"
+],
+"avoid": [
+"happy"
+],
+"pace": 0.9,
+"gain": 1.5,
+"hot": 0,
+"live": 0.3,
+"peak": 1
+},
+"fear": {
+"dir": "frightened and trembling, breathless",
+"fix": "more frightened",
+"ar": 0.14,
+"val": -0.14,
+"emo": [
+"fearful",
+"surprised"
+],
+"avoid": [
+"happy"
+],
+"pace": 1.0,
+"gain": 0,
+"hot": 1,
+"live": 0.3,
+"peak": 1
+},
+"tense": {
+"dir": "tense and wary, low and controlled",
+"fix": "more tense",
+"ar": 0.08,
+"val": -0.08,
+"emo": [],
+"avoid": [
+"happy"
+],
+"pace": 1.0,
+"gain": 0,
+"hot": 0,
+"live": 0.3,
+"peak": 0
+},
+"dread": {
+"dir": "low, ominous and suspenseful, heavy with dread",
+"fix": "more ominous",
+"ar": -0.04,
+"val": -0.12,
+"emo": [],
+"avoid": [
+"happy"
+],
+"pace": 1.12,
+"gain": 0,
+"hot": 0,
+"live": 0.3,
+"peak": 0
+},
+"sad": {
+"dir": "sad and wistful, quiet and slow",
+"fix": "sadder",
+"ar": -0.1,
+"val": -0.12,
+"emo": [
+"sad"
+],
+"avoid": [
+"happy"
+],
+"pace": 1.12,
+"gain": -1,
+"hot": 0,
+"live": 0.3,
+"peak": 0
+},
+"grief": {
+"dir": "heartbroken, voice breaking with grief",
+"fix": "more heartbroken",
+"ar": 0.0,
+"val": -0.18,
+"emo": [
+"sad"
+],
+"avoid": [
+"happy"
+],
+"pace": 1.15,
+"gain": -0.5,
+"hot": 1,
+"live": 0.3,
+"peak": 1
+},
+"angry": {
+"dir": "furious and outraged, shouting with force",
+"fix": "angrier",
+"ar": 0.22,
+"val": -0.16,
+"emo": [
+"angry"
+],
+"avoid": [
+"happy",
+"sad"
+],
+"pace": 0.95,
+"gain": 2,
+"hot": 1,
+"live": 0.3,
+"peak": 1
+},
+"cross": {
+"dir": "irritated and cross, sharp and impatient",
+"fix": "more irritated",
+"ar": 0.1,
+"val": -0.12,
+"emo": [
+"angry",
+"disgusted"
+],
+"avoid": [
+"happy"
+],
+"pace": 1.0,
+"gain": 0.5,
+"hot": 0,
+"live": 0.3,
+"peak": 0
+},
+"scorn": {
+"dir": "scornful and disdainful, coldly condescending",
+"fix": "more scornful",
+"ar": 0.04,
+"val": -0.14,
+"emo": [
+"disgusted",
+"angry"
+],
+"avoid": [
+"happy"
+],
+"pace": 1.0,
+"gain": 0,
+"hot": 0,
+"live": 0.3,
+"peak": 0
+},
+"surprise": {
+"dir": "astonished and startled",
+"fix": "more astonished",
+"ar": 0.15,
+"val": 0,
+"emo": [
+"surprised"
+],
+"avoid": [],
+"pace": 1.0,
+"gain": 1,
+"hot": 0,
+"live": 0.3,
+"peak": 0
+},
+"solemn": {
+"dir": "solemn, grave and weighty",
+"fix": "more solemn",
+"ar": -0.06,
+"val": -0.06,
+"emo": [],
+"avoid": [
+"happy"
+],
+"pace": 1.12,
+"gain": 0,
+"hot": 0,
+"live": 0.3,
+"peak": 0
+},
+"menace": {
+"dir": "quiet, cold menace with controlled threat",
+"fix": "more menacing",
+"ar": -0.02,
+"val": -0.14,
+"emo": [],
+"avoid": [
+"happy"
+],
+"pace": 1.1,
+"gain": 0,
+"hot": 0,
+"live": 0.3,
+"peak": 0
+},
+"cold": {
+"dir": "flat, even and mechanical, without emotion",
+"fix": "flatter",
+"ar": -0.1,
+"val": -0.03,
+"emo": [
+"neutral"
+],
+"avoid": [
+"happy",
+"angry"
+],
+"pace": 1.0,
+"gain": 0,
+"hot": 0,
+"live": 0,
+"peak": 0
+},
+"sly": {
+"dir": "sly and conspiratorial, knowing",
+"fix": "more conspiratorial",
+"ar": 0,
+"val": 0.02,
+"emo": [],
+"avoid": [],
+"pace": 1.0,
+"gain": 0,
+"hot": 0,
+"live": 0.3,
+"peak": 0
+},
+"weary": {
+"dir": "weary and exhausted, strained",
+"fix": "more exhausted",
+"ar": -0.12,
+"val": -0.1,
+"emo": [
+"sad"
+],
+"avoid": [
+"happy"
+],
+"pace": 1.12,
+"gain": -1.5,
+"hot": 0,
+"live": 0.3,
+"peak": 0
+},
+"pain": {
+"dir": "strained, speaking through pain",
+"fix": "more strained",
+"ar": 0.1,
+"val": -0.14,
+"emo": [],
+"avoid": [
+"happy"
+],
+"pace": 1.0,
+"gain": 0,
+"hot": 1,
+"live": 0.3,
+"peak": 0
+},
+"hope": {
+"dir": "hopeful and moved, rising with relief",
+"fix": "more hopeful",
+"ar": 0.03,
+"val": 0.1,
+"emo": [
+"happy"
+],
+"avoid": [
+"angry"
+],
+"pace": 1.0,
+"gain": 0,
+"hot": 0,
+"live": 0.3,
+"peak": 0
+},
+"whisper": {
+"dir": "hushed, tense whisper, very quiet and close",
+"fix": "quieter",
+"ar": -0.1,
+"val": -0.04,
+"emo": [],
+"avoid": [
+"angry"
+],
+"pace": 1.1,
+"gain": -4,
+"hot": 1,
+"live": 0.3,
+"peak": 0
+},
+"grand": {
+"dir": "grand and majestic, with ringing conviction",
+"fix": "grander",
+"ar": 0.12,
+"val": 0.05,
+"emo": [],
+"avoid": [],
+"pace": 1.08,
+"gain": 1.5,
+"hot": 0,
+"live": 0.3,
+"peak": 1
+},
+"plead": {
+"dir": "pleading and desperate",
+"fix": "more desperate",
+"ar": 0.15,
+"val": -0.15,
+"emo": [
+"sad",
+"fearful"
+],
+"avoid": [
+"happy"
+],
+"pace": 1.0,
+"gain": 1,
+"hot": 1,
+"live": 0.3,
+"peak": 1
+},
+"proud": {
+"dir": "proud and self-assured",
+"fix": "prouder",
+"ar": 0.06,
+"val": 0.08,
+"emo": [
+"happy"
+],
+"avoid": [
+"sad"
+],
+"pace": 1.0,
+"gain": 0.5,
+"hot": 0,
+"live": 0.3,
+"peak": 0
+},
+"shy": {
+"dir": "hesitant and a little embarrassed",
+"fix": "more hesitant",
+"ar": -0.06,
+"val": 0,
+"emo": [],
+"avoid": [],
+"pace": 1.08,
+"gain": -1.5,
+"hot": 0,
+"live": 0.3,
+"peak": 0
+},
+"confused": {
+"dir": "bewildered and uncertain",
+"fix": "more bewildered",
+"ar": 0.04,
+"val": -0.03,
+"emo": [],
+"avoid": [],
+"pace": 1.0,
+"gain": 0,
+"hot": 0,
+"live": 0.3,
+"peak": 0
+}
+}

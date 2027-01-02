@@ -1,0 +1,21 @@
+// Lines for the co-op investigation, packed as chapter 0.
+# 0 | Echoes | Side | A shared investigation across two timelines.
+== side | Echoes
+set poe night
+play barry start
+talk
+0 gwen@radio:firm/briefing a partner | Somebody rewrote this room. You take one timeline, I'll take the other. Find what changed.
+0 gwen@radio:firm/crisp | Got one on my side. Check the board.
+0 gwen@radio:dry/approving | Nice catch. Keep looking.
+0 gwen@radio:tense/focused | That doesn't match. Somebody's been busy.
+0 gwen@radio:urgent/pressing | Clock's running. The anniversary's almost here.
+0 gwen@radio:think/working it out | We've got enough. Who used the chair?
+0 gwen@radio:cross/annoyed | Wrong person. Look again.
+0 gwen@radio:joy/triumphant | That's our traveler. Case closed.
+0 gwen@radio:weary/resigned | Too late. The timeline's locked. Run it back.
+0 gwen@radio:sly/knowing | Try the other side. Some things only show up in the gray.
+0 comp:cold/serene | Timeline divergence detected.
+0 comp:cold/serene | Anniversary approaching.
+0 comp:cold/serene | Recall complete.
+0 n:noir/inviting | Every choice leaves an echo. Some of them are looking back.
+end

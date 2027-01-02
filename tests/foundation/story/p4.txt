@@ -2,7 +2,7 @@
 = 1 | A Personal Capsule | ship | glyptal
 @120
 Limmar Ponyets is covered in lather when the receiver rattles. On a freelance trader the shower is a two-by-four cubby ten feet from the controls.
-* Encyclopedia: Traders :: Always ahead of the Foundation's political reach, flying patchwork ships, months or years from Terminus. Their honesty was none of the highest. They forged an empire more enduring than the pseudo-religious despotism of the Four Kingdoms.
+* Encyclopedia: Traders :: Always ahead of the Foundation's political reach, flying patchwork ships, months or years from Terminus. Few of them were scrupulously honest. The empire they built outlasted the sham theocracy imposed on the Four Kingdoms.
 * The traders' motto :: A saying of Hardin's. "Never let your sense of morals prevent you from doing what is right!"
 * Tall tales :: Few of the stories about these lonely figures have escaped exaggeration.
 ? The receiver keeps rattling.
@@ -10,7 +10,7 @@ Limmar Ponyets is covered in lather when the receiver rattles. On a freelance tr
 - Finish the shower first. => The call waits. Bad news always does. {c-1}
 @121
 Les Gorm comes through the air tube grinning and hands over a tiny gleaming sphere.
-Gorm: I just happened to land on Glyptal IV the day after the mail.
+Gorm: Pure luck. I touched down on Glyptal IV just one day behind the mail.
 * Personal Capsule :: Too secret for the sub-ether. It opens for one person, and its tape blackens and crumbles in a minute and a half.
 * The Convention :: Imprisoning a trader breaks it. So does meddling in local politics.
 * Behind quota :: "Damnedest mess! I'm way behind quota."
@@ -20,7 +20,7 @@ Gorm: I just happened to land on Glyptal IV the day after the mail.
 @122
 Gorm: Askone is a closed area!
 You cannot sell so much as a penknife there.
-* Book of the Spirit :: "I am in the hands of the Galactic Spirit and walk cheerfully in the way he points out." Gorm has never heard of it.
+* Book of the Spirit :: "The Galactic Spirit holds me in his hands, and gladly I follow the path he shows." Gorm has never heard of it.
 * Expelled :: Ponyets trained for the priesthood until the Revered Fathers threw him out into a secular education.
 * Eskel Gorov :: Master Trader in name. In truth an agent of the Foundation, as few know.
 * Can't walk out on a friend :: Ponyets's cover story. Gorm has his last cargo aboard and will make quota.
@@ -33,7 +33,7 @@ Grand Master: Don't speak. I can't endure useless chatter.
 * The Grand Master :: Small, balding, deeply wrinkled, weighed down by a huge glossy fur collar on the Chair of State behind a gilded door.
 * Useless papers :: For the first time a trader's identification counts for nothing, while cargo rots in the hold.
 ? Your lips are already open.
-+ Close them and wait. => "That's right. You cannot threaten and I won't abide flattery." {b+1}
++ Close them and wait. => "Wise. Threats are useless to you, and flattery I cannot stand." {b+1}
 - Open with lavish flattery. => "I won't abide flattery." {c-1,b-1}
 @124
 Grand Master: Your people on Glyptal IV pleaded within two hours of his seizure. Mad little butterflies, landing on our central world by mistake?
@@ -43,10 +43,10 @@ Grand Master: Your people on Glyptal IV pleaded within two hours of his seizure.
 + Plead that death is irrevocable, and play it safe. => The hint might be a trap. You let it pass. {b+1}
 - Offer him your finest atomics. => "Wicked and accursed." {a-1,c-1}
 @125
-Grand Master: Death by gas. The poorest peasant would suffer no more. I, myself, would suffer no less.
+Grand Master: Execution by gas. The humblest peasant gets no worse, and I myself would get no better.
 * Ancestral spirits :: Every man should prepare his soul for the journey to them.
 ? Askonian law forbids contact with the condemned.
-+ Ask mercy for his soul, as a Tender of the Soul. => "Yet I had never thought you traders to be believers." Permission granted. {b+2}
++ Ask mercy for his soul, as a Tender of the Soul. => "I never imagined that traders had any faith." Permission granted. {b+2}
 - Threaten Foundation reprisals. => The guards step closer. {c-1}
 = 3 | Gold | office | askone
 @125
@@ -60,20 +60,20 @@ You show the ornamented bracelet on your wrist.
 * Gold :: The ransom he wants. Gold is Askone's medium of exchange.
 * Kid gloves :: A bare but large, well-lit cell after two weeks of solitary.
 ? Gorov: "Promise him as much as he asks. Then we part, and I try again."
-+ "They'll get you before you've gone a parsec." => "It's my assignment to sell atomics to Askone." {c+1}
++ "You won't get a parsec before they catch you." => "My orders are to open Askone to atomics." {c+1}
 - Agree to fetch gold from Terminus and forget it. => Safe, slow, and your quota dies. {a-2}
 @127
-Gorov: The only way to secure the Foundation here is a religion-controlled commercial empire. It's all we can do to hold the Four Kingdoms.
+Gorov: Only a trading empire under religious control can make the Foundation safe out here. Holding the Four Kingdoms already strains us to the limit.
 * Ancestor worship :: A distortion of the anarchy a century ago when Imperial troops were driven out. Atomics mean the hated old regime.
 * What they have, they keep :: Their ships, which spotted Ponyets two parsecs out, likely have atomic drive. They will not innovate.
 * A force-field penknife :: Sell one to a noble and he will push for laws that let him use it.
 * A focus of hostility :: Any system that refuses atomics escapes religious control and may become a centre of resistance.
 ! proj faith | In the projection, see why the power of faith has stalled beyond the Four Kingdoms.
 @128
-Ponyets: You're a diplomat, not a trader. This is for someone who's made a business of selling.
+Ponyets: You were trained for diplomacy. Leave this to a man who sells for a living.
 Gorov: Traders are notoriously unpatriotic. Pioneers never are.
 * Tail-backward :: Sending a diplomat to sell and a salesman to pay ransom.
-* Never below quota :: "If it helps the Foundation at the same time, all the better."
+* Never below quota :: "And if the Foundation profits along the way, so much the better."
 ? Gorov: "What are you going to do?"
 + "I don't know yet. But I've never ended below quota." => Two guards fall in beside you. {a+1,c+1}
 - Take the ransom errand and go home. => A patriot's errand at a trader's loss. {a-2}
@@ -84,17 +84,18 @@ A semicircle of bearded councillors. Thin-faced Pherl, the favourite, sits at th
 * Prime enemy, prime victim :: Pherl, with his straggling red moustache.
 * The iron cudgel :: The Grand Master's cane, raised at the machine while he mouths a purifying invocation.
 ? Grand Master: "Is it one of your black-magic abominations?"
-+ "None of you need touch it. I take the foulness on myself." => "I can turn the iron you discard into gold." {b+2}
++ "None of you need touch it. I take the foulness on myself." => "Give me your scrap iron and I'll hand you back gold." {b+2}
 - Invite him to operate it himself. => The council recoils in horror. {c-2}
 @130
 Grand Master: Success at producing gold is a crime that carries its own antidote. Randel, your buckles!
 * Ten minutes :: The buckles centred on the anode screen, crackling and the smell of ozone.
 * Gold through and through :: Indistinguishable from natural gold. Rust and moderate alloying don't matter.
+! play gold | Work the homemade transmuter. Keep its power inside the safe band until the iron buckles turn to gold.
 ? The buckles gleam in your outstretched hand.
 + Stop talking. Let the gold argue. => The Grand Master slowly reaches out. {a+2}
 - Keep reciting chemical tests. => You are only filling a vacuum. {a-1}
 @131
-Pherl: Your Veneration, the gold is from a poisoned source.
+Pherl: This gold springs from a tainted source, Your Veneration.
 * A rose from the mud :: Askone buys from neighbours without asking how their goods were made.
 * Shrines :: Gold spent ornamenting ancestral shrines must lose any taint. "By the bones of my grandfather!"
 * Thirty days :: The gold lies on the altars and Ponyets is held. No disaster means the ancestors accept.
@@ -136,7 +137,7 @@ You name your price, a cubic foot of gold in wrought iron. Pherl will pay a week
 = 6 | Tin for the Quota | ship | askone
 @135
 On the thirtieth day Gorov goes free for five hundred pounds of gold. Sleek little ships escort you both out.
-Gorov: A transmuter won't do. Where did you get one?
+Gorov: Transmutation is no answer. And how did you come by a transmuter?
 @136
 Ponyets: I juiced it up out of a food irradiation chamber. It works, very temporarily.
 * Why not transmute? :: Power costs are prohibitive, so the Foundation still chases heavy metals across the Galaxy.

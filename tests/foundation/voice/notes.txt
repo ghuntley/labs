@@ -45,7 +45,7 @@ c05.1.c1.0 | frightened and caving in
 c05.2.l0.0 | =[dry, teasing wit] Thermodynamics has been clear and true since the mythical ages, yet some here could not design a power engine. [mischievous, cut off mid-sentence] I doubt if the learned Commissioners—
 c05.2.c0.0 | =[calmly] Yes. [short pause] [weightier] With great difficulty.
 c05.2.c1.0 | stubborn and absolute
-c05.4.l0.0 | =[quiet, measured] To minimize the effects of that destruction. [short pause] [rising, solemn and momentous] I refer, gentlemen, to the developing decline and fall of the Galactic Empire.
+c05.4.l0.0 | =[quiet, measured] To soften the blow when that destruction comes. [short pause] [rising, solemn and momentous] I speak, gentlemen, of the decline and fall of the Galactic Empire, which is already under way.
 c05.4.l1.0 | =[sudden uproar, urgent narration] Cries of Treason fill the hall [settling, slower] until Chen's gavel falls like a mellow gong.
 c05.5.l0.0 | slow, grave prophecy
 c05.5.a.0 | shaken, incredulous whisper
@@ -54,13 +54,13 @@ c05.5.r0.0 | quiet but burning conviction
 c05.5.c1.0 | hollow despair
 c05.6.l0.0 | stirring, hopeful conviction before a court
 c05.6.a.1 | mischievous, confidential aside
-c05.6.c0.0 | =[admiring and delighted] You stole it. [suddenly anxious] But what will happen now?
+c05.6.c0.0 | =[admiring and delighted] The show was all yours. [suddenly anxious] And now what happens?
 c05.6.r1.0 | knowing, secretive amusement
 c05.6.d2.1 | tender, quiet hope
 c06.0.l1.0 | languid, bored aristocrat
 c06.0.a.0 | soft, polite and utterly lethal
 c06.0.c0.0 | =[calm and pleasant] A week ago you had one chance in ten of surviving the year. [short pause] [soft, devastating] Today, one in ten thousand.
-c06.0.d1.0 | =[quiet acceptance] I shall not be alive half a decade hence, [with deep, burning conviction] and yet it is of overpowering concern to me.
+c06.0.d1.0 | =[quiet acceptance] I have less than five years left to live, [with deep, burning conviction] and still nothing matters more to me.
 c06.1.l0.0 | gentle, unhurried and terrifyingly certain
 c06.1.a.0 | delicately probing, feigning indifference
 c06.1.c0.0 | studied indifference, hiding his eagerness
@@ -73,7 +73,7 @@ c07.0.c0.0 | a soft, urgent warning
 c07.1.l1.0 | astonished disbelief
 c07.1.l2.0 | gentle, mischievous satisfaction
 c07.1.c0.0 | kindly but final
-c07.2.l0.0 | =[visionary, with quiet grandeur] A scientific refuge will be established on Terminus. [short pause] [softer, mysterious] And another at the other end of the Galaxy, let us say, at Star's End.
+c07.2.l0.0 | =[visionary, with quiet grandeur] On Terminus we will found a refuge for science. [short pause] [softer, mysterious] And a second one, across the whole Galaxy from it. At Star's End, shall we say.
 c07.2.d0.1 | peaceful contentment of an old man
 c07.2.d2.1 | serene and final
 common.end1.0 | =[grand, stirring close] Seldon's exiles sail for Terminus. The Plan has begun, [short pause] [hushed and mysterious] and a second Foundation waits unseen at Star's End.
@@ -87,7 +87,7 @@ c08.3.r0.2 | teasing, with a grin
 c09.0.r0.0 | genuinely astonished aristocrat
 c09.1.l0.0 | =[deadpan] No, <emphasis>nor</emphasis> nobility.
 c09.1.d2.0 | amused aristocratic disdain
-c09.2.l1.0 | =[brisk and businesslike] And now, to serious matters. [casual, greedy aside] By the way, mayor, have you another one of those cigars?
+c09.2.l1.0 | =[brisk and businesslike] Now then, to business. [casual, greedy aside] Incidentally, mayor, you wouldn't have one more of those cigars?
 c09.2.r0.0 | =[delighted recognition] [laughs] Vegan tobacco!
 c09.4.c0.0 | innocent, baiting him
 c09.4.r0.0 | greedy and blunt
@@ -102,34 +102,34 @@ c10.1.l0.0 | prim, acid disdain
 c10.2.l0.0 | blustering outrage
 c10.2.a.0 | stuffy, offended dignity
 c10.2.c0.0 | =[mock surprise] Are you, though? [dry and cutting] That's a nice hallucination.
-c10.3.l0.0 | =[angry and frustrated] What kind of science is it to classify the work of the last millennium? [angry, shouting] The Galaxy is going to pot!
-c10.4.l1.0 | =[wistful] I wanted to be a psychological engineer. We lacked the facilities, so I went into politics. [short pause] [deadpan punchline] It's practically the same thing.
+c10.3.l0.0 | =[angry and frustrated] You call it science, filing away what others discovered a thousand years ago? [angry, shouting] The whole Galaxy is falling apart!
+c10.4.l1.0 | =[wistful] I'd hoped to be a psychological engineer. There was nowhere to train, so politics it was. [short pause] [deadpan punchline] Much the same trade, really.
 c11.1.r0.0 | languid, bored agreement
 c11.3.r1.0 | languid, horrified distaste
-c11.4.d2.1 | =[languid, wistful aristocrat] [sighs] We aren't the men we used to be.
+c11.4.d2.1 | =[languid, wistful aristocrat] [sighs] We are a lesser breed than our fathers.
 c12.0.a.0 | flustered, grasping at straws
 c12.1.r0.0 | gently twisting the knife
 c12.1.r0.1 | =[deflated] [sighs] Doesn't seem to be.
-c12.2.l1.0 | =[reading out a verdict, building] Obligations of Anacreon to the Empire: <forceful>None!</forceful> [shouting triumphantly] Powers of the Empire over Anacreon: <forceful>None!</forceful>
-c12.3.l0.0 | =[exasperated] Lord Dorwin, in five days of discussion, didn't say one damned thing, [dry and pointed] and said it so you never noticed.
+c12.2.l1.0 | =[reading out a verdict, building] What Anacreon owes the Empire: <forceful>Nothing!</forceful> [shouting triumphantly] What authority the Empire keeps over Anacreon: <forceful>None!</forceful>
+c12.3.l0.0 | =[exasperated] Five days of talk, and Lord Dorwin said absolutely nothing at all, [dry and pointed] so elegantly that none of you noticed.
 c12.3.c0.0 | calm, quotable conviction
 c12.4.l0.0 | ponderous, pious faith
 c12.4.c0.0 | mocking disbelief
-c12.5.l0.0 | =[withering, almost admiring sarcasm] Such folly smacks of genius. A lesser mind would be incapable of it.
+c12.5.l0.0 | =[withering, almost admiring sarcasm] Stupidity on this scale takes real brilliance. An ordinary fool couldn't manage it.
 c12.5.a.0 | pleading and flustered
 c12.5.c0.0 | blunt and final
-c12.6.l0.0 | =[angry frustration] It's a worship of the past. [angrier, shouting] It's a deterioration, a <forceful>stagnation!</forceful>
+c12.6.l0.0 | =[angry frustration] You kneel before the past. [angrier, shouting] It's decay, it's <forceful>paralysis!</forceful>
 c12.6.r0.0 | stirring, heartfelt resolve
 c13.0.l1.0 | conspiratorial relish
-c13.1.l0.0 | =[low, conspiratorial] Give orders as though you were born to do so, and they'll obey out of habit. [short pause] [with a grin] That's the essence of a coup.
+c13.1.l0.0 | =[low, conspiratorial] Command people like you've always had the right, and habit makes them obey. [short pause] [with a grin] That's all a coup really is.
 c13.1.a.0 | gruff and hesitant, trailing off
 c13.1.c0.0 | crisp, decisive order
 c14.0.l1.0 | serene, gentle old man addressing posterity
 c14.0.r0.0 | kindly, grandfatherly host
 c14.0.r1.0 | gentle, amused old man
-c14.1.l0.0 | =[mild and conversational] The Encyclopedia Foundation, to begin with, is a <emphasis>fraud</emphasis>, [gleeful and triumphant] and always has been!
+c14.1.l0.0 | =[mild and conversational] First of all, this Encyclopedia Foundation is a <emphasis>sham</emphasis>, [gleeful and triumphant] and it was a sham from the start!
 c14.1.d2.1 | =[kindly] If you care to smoke, I wouldn't mind. [short pause] [amused] I'm not really here.
-c14.3.l0.0 | =[airy, teasing confidence] The solution to your dilemma is, of course, <emphasis>obvious</emphasis>!
+c14.3.l0.0 | =[airy, teasing confidence] The way out of your difficulty is, naturally, <emphasis>obvious</emphasis>!
 c14.3.l1.0 | =[humbled and deflated] [sighs] You were right, it seems.
 # ---- The Mayors
 c15.0.l1.0 | gruff, dismissive old fixer
@@ -138,10 +138,10 @@ c15.3.l0.0 | fiery young agitator delivering an ultimatum
 c15.3.c0.0 | sudden, loud, thunderous command
 c15.4.l0.0 | fiery, building to a rallying cry
 c15.4.r0.0 | reading aloud with dripping sarcasm
-c15.5.l1.0 | =[unruffled] I applied it as a young man. [short pause] [dry and cutting] You were busily being born when it happened.
+c15.5.l1.0 | =[unruffled] I put it to use when I was young. [short pause] [dry and cutting] You were occupied at the time with being born.
 c15.6.c0.0 | =[firm correction] That was the time for all-out <emphasis>prevention</emphasis> of war.
 c15.7.r0.0 | mock-official smugness
-c15.8.l0.0 | =[concerned] Ambassador Verisof is returning to Terminus. [short pause] [quieter, uneasy] Temporarily, I hope.
+c15.8.l0.0 | =[concerned] Ambassador Verisof is on his way back to Terminus. [short pause] [quieter, uneasy] Only for a while, I hope.
 c15.8.d2.0 | gruff, grudging admiration
 c16.0.l0.0 | relishing his own cleverness
 c16.1.l1.0 | genial, urbane amusement
@@ -149,23 +149,23 @@ c16.1.c0.0 | impatient, cutting through the chatter
 c16.1.r0.1 | suddenly sober and grim
 c16.2.d1.1 | dry, urbane wit
 c16.3.c0.0 | wicked amusement
-c16.4.l0.0 | =[alarmed and urgent] Atomic blasts that could blow up a planet, and a shield that could take a cue beam. [urgent and alarmed] Either reveal the plan to the Council, or force the issue now!
+c16.4.l0.0 | =[alarmed and urgent] Guns that could shatter a world, and shielding that would shrug off a cue beam. [urgent and alarmed] Tell the Council your plan, or bring matters to a head today!
 c16.4.r0.0 | quiet, unshakeable faith
 c16.4.d1.0 | offended and sharp
 c17.1.l1.0 | boisterous, boastful boy king
 c17.1.c0.0 | harsh, barking command
-c17.2.c0.0 | =[seething] Very well! [exploding with fury] You are a fool, your majesty!
+c17.2.c0.0 | =[seething] So be it! [exploding with fury] You're an idiot, your majesty!
 c17.3.l0.0 | =[low and menacing] There will be war, Lepold. Not Smyrno. [short pause] [savouring it] The Foundation itself.
 c17.4.l0.0 | grand, seductive ambition
 c17.4.r0.0 | theatrical, hollow grief
 c17.5.l1.0 | uneasy boy, trailing off in doubt
 c17.6.l0.0 | boyish, credulous awe
-c17.7.l0.0 | =[false paternal concern] Be careful on these Nyak hunts, my boy. [soft, chilling threat] With needle guns thickening the air with darts, one can never tell.
+c17.7.l0.0 | =[false paternal concern] Do take care on those Nyak hunts, my boy. [soft, chilling threat] So many darts flying about. Accidents happen so easily.
 c18.1.l1.0 | =[grim] Our position is a Lost Cause. This religion the Foundation established. [exasperated, shouting] It works!
 c18.2.c0.0 | angry, disgusted snap
-c18.3.l0.0 | =[despairing] I could cry like the fountain in City Hall Park. [frantic exasperation] Why? Why? Why?
+c18.3.l0.0 | =[despairing] I could weep like that fountain outside City Hall. [frantic exasperation] Why? Why? Why?
 c18.4.d2.0 | flat, ominous certainty
-c18.5.l1.0 | =[shocked] Great Space, he's going to Anacreon! [furious resolve] I'm going to ask the Council tomorrow that Hardin be impeached.
+c18.5.l1.0 | =[shocked] Great Space, the man's off to Anacreon! [furious resolve] Tomorrow I move in Council to have Hardin impeached.
 c19.1.a.0 | gruff, angry outburst
 c19.1.c0.0 | weary, reciting an old maxim
 c19.1.r0.0 | =[mocking recitation] of the incompetent. [explosive disgust] Nuts!
@@ -184,7 +184,7 @@ c20.7.l1.0 | cheerful, ironic courtesy
 c20.7.c0.0 | cool, mocking calm
 c20.8.l1.0 | desperate fury
 c21.0.c0.0 | booming, ceremonial proclamation
-c21.1.l0.0 | =[solemn, rising curse] Let its televisors, which are its eyes, become blind. [louder and fiercer] Let its motors, which are its heart, cease to beat. [thundering with righteous fury] Let its lights, which are its soul, shrivel into nothing.
+c21.1.l0.0 | =[solemn, rising curse] Blind the televisors that serve as its eyes. [louder and fiercer] Still the motors that beat for its heart. [thundering with righteous fury] Quench the lights that are its soul, until nothing remains.
 c21.2.l1.0 | furious, scornful prince
 c21.2.c0.0 | cold, ringing command
 c21.3.l0.0 | imperious command
@@ -193,7 +193,7 @@ c22.2.l1.0 | screaming in mad fury
 c22.2.d2.1 | quiet, grim epitaph
 c23.0.c0.0 | cheerful and teasing
 c23.1.l1.0 | wry, amused wisdom
-c23.2.d2.1 | =[grand and stirring] Nine hundred and twenty years of the Plan stretch ahead of you. [bright, encouraging] Go to it!
+c23.2.d2.1 | =[grand and stirring] Nine hundred and twenty more years of the Plan lie before you. [bright, encouraging] Onward!
 c23.2.d3.0 | gruff and uneasy
 c24.0.d1.1 | roguish, cheerful maxim
 # ---- The Traders
@@ -229,7 +229,7 @@ c32.1.l0.0 | =[breathless gossip] The Secretary of Education has resigned. The A
 c33.0.c0.0 | laconic and unmoved
 c33.1.r0.0 | grim, quiet threat
 c33.3.l1.0 | theatrical, quavering blessing
-c33.3.r0.0 | =[quavering] I am Jord Parma of the Anacreonian worlds. [desperate plea] Save me from the heathen!
+c33.3.r0.0 | =[quavering] Jord Parma, from the worlds of Anacreon. [desperate plea] Protect me from these heathens!
 c33.4.c0.0 | furious roar
 c33.4.r0.0 | very quiet, deadly threat
 c33.5.c0.0 | cold, unmoved decision
@@ -264,12 +264,12 @@ c43.5.l0.0 | =[ringing revelation] There never was a Jord Parma. [loud, triumpha
 c43.5.r0.0 | triumphant, addressing the court
 c44.0.l1.0 | =[ruthless command] Have Manlio and Sutt arrested for endangering the state. I must be mayor and high priest. <forceful>Both!</forceful>
 c44.0.c0.0 | =[calmly] Nothing. [short pause] [relishing it] One hundred per cent of nothing.
-c45.1.l0.0 | =[exhausted] I am weary. [short pause] [heavy and resigned] There is war between Korell and the Foundation.
+c45.1.l0.0 | =[exhausted] I am so tired. [short pause] [heavy and resigned] Korell is at war with the Foundation.
 c46.0.l1.0 | astonished, wide-eyed young officer
 c47.0.l1.0 | =[clipped report] Four trapped on the ground. Two unreported. [dismissive] A scratch.
 c47.2.r0.0 | ringing, triumphant declaration
 c47.3.l0.0 | =[calm] There will be no battles. [slow, relentless] Just a knife that won't cut, a stove that won't cook, a house that freezes in winter.
-c47.4.l0.0 | =[sneering disbelief] A housewives' rebellion? [mocking, falsetto parody] Give us back our Automatic Super-Kleeno Atomic Washing Machines!
+c47.4.l0.0 | =[sneering disbelief] An uprising in the kitchens? [mocking, falsetto parody] Return our Super Automatic Atomic Laundry Machines!
 c47.4.r0.1 | =[triumphant amusement] [laughs] You've missed, Sutt.
 c47.6.l1.0 | cold, final command
 c47.7.d0.0 | =[careless shrug] What business of mine is the future? [philosophical] There will be other crises when money power is as dead as religion is now.

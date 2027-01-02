@@ -1,0 +1,2 @@
+// Loop lengths in seconds, written by tests/enders-game/audio/music.py.
+export const TRACKS = {"arcade": 45.0, "battle": 43.6364, "colony": 45.7143, "dragon": 42.8571, "dread": 51.4286, "eros": 41.1429, "fairy": 37.5, "final": 46.4516, "fleet": 49.6552, "home": 34.2857, "lake": 43.6364, "launch": 48.0, "mystery": 40.0, "nets": 44.4444, "queen": 48.0, "sad": 46.4516, "station": 43.6364, "tense": 41.7391, "theme": 48.0, "wonder": 40.0};

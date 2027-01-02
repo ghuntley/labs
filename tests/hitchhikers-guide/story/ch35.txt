@@ -1,0 +1,27 @@
+# 35 | Where Shall We Have Lunch? | Arthur settles in with the Guide, and Zaphod suggests somewhere to eat.
+
+== lunchtime | How, Why and Where
+set cabins calm
+music finale
+play arthur acab sit
+talk
+0 narr:warm/relaxed, winding down | That night, with the Horsehead Nebula falling behind, Zaphod soothed his brains with Gargle Blasters, Ford and Trillian talked over life in general, and Arthur curled up with the Guide.
+0 think:think/quietly resolved | If I'm going to live out here, I suppose I'd better learn something about the place.
+! guide Galactic Civilisations
+1-2 guide:explain | Every major Galactic civilisation passes through three phases: Survival, Inquiry and Sophistication. Otherwise known as How, Why and Where.
+end
+game mix phases | The three phases of civilisation
+pages 2-3
+cfg {"theme":"phases","label":"Place","rounds":[{"name":"How, Why, Where","need":["How can we eat?","Why do we eat?","Where shall we have lunch?"],"decoy":["Who pays the bill?","When is the bypass due?"]}]}
+tip Put the three great questions in order.
+cue 0.0 3 guide:wry | First comes, how can we eat? Then, why do we eat? And finally, // where shall we have lunch?
+end
+talk
+! sfx beep
+4-5 zaphod:breezy | Hey, Earthman! You hungry, kid?
+6 arthur:hope1 | Er, well, a little peckish, I suppose.
+7 zaphod:proud/gleeful | Okay, baby, hold on tight. We're grabbing a bite at the Restaurant at the End of the Universe!
+! warp improb
+! finale
+7 narr:warm/fond closing | And so, improbably, the journey went on. // Don't panic.
+end

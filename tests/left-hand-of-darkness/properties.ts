@@ -20,7 +20,7 @@ export const a_bookmark_offers_continue = ok(u => u.screen !== 'title' || !u.mar
 export const bookmark_belongs_to_the_scene_in_play = live(u => !u.mark || u.scene === 'cross' || u.mark.split(':')[0] === u.scene);
 export const score_display_never_leads = live(u => Number.isInteger(u.score) && u.score >= 0 && u.score <= 20000 && u.shownScore <= u.score);
 export const mode_and_progress_stay_valid = live(u => MODES.includes(u.mode) && u.progress >= 0 && u.progress <= 100 && u.name.length > 0);
-export const no_words_float_in_the_middle = live(u => u.result || u.astray === '');
+export const no_words_float_in_the_middle = live(u => u.astray === '');
 export const every_goal_has_words = live(u => !u.goalbox || u.goal.length > 0);
 export const dialogue_always_has_words = live(u => !u.talk || u.line.length > 0);
 export const choices_only_while_choosing = live(u => u.result || u.mode !== 'choice' || u.choices >= 2);

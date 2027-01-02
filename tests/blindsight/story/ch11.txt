@@ -1,0 +1,147 @@
+# 11 | Fifteen Days | Theseus parks in Rorschach's shadow. The captives may be spies, and the countdown begins.
+
+== guns | Emplacements
+set theseus rorschach
+music tense
+play spineM
+cast bates bates fab1
+file 268-271 | Sarasti's alternative | The captives stay. Theseus grows two massive gun emplacements and moves within nine kilometers of Rorschach. The ship's quantum cores have been offline since before orbit.
+explore Find Bates at Fab
+need bates | Ask about the guns
+268 sarasti:cold/over the intercom | You still don't vote.
+269 siri:curious/wary | Do you think we need those?
+270 siri:think/probing | Why didn't the Captain catch the tapping first?
+270 bates:firm/matter-of-fact | Sarasti shut down the quantum cores. Too much noise out here.
+271 bates:solemn/quietly | And yes. We need all the protection we can get. It already killed me once.
+271 bates:sly/a parting jab | You couldn't imagine it. Or maybe you don't have to.
+done
+end
+game guard calibrate | Calibrate the emplacements
+pages 269
+cfg {"n":8,"mode":"calibrate"}
+tip Aim at each drifting target and fire.
+end
+
+== pidgin | Pidgin
+set theseus close
+music dread
+play deck1
+cast susan susan bio2 sit
+cast robert robert bio1
+file 272-276 | Nine kilometers out | Inlays are shut down. The lab module floats deeper in Rorschach's field to keep the captives alive. Their nerves leak signal for no clear reason.
+file 277-280 | The wrong model | Cunningham lived half inside his remote machinery, so Siri's model of him was incomplete. Cut off from it, he became readable. Siri wonders whether Isaac simply let himself be read.
+explore Check on BioMed
+need susan | Susan's pidgin
+272 susan:weary/drained | I've given up on their language. I'm building a pidgin.
+273 susan:confused/troubled | I asked it to name four objects. It left out the scrambler.
+274 susan:fear/hesitant | They know the answers, but it's as if they don't know that they know. Like blindsight in every sense.
+done
+then robert | Watch Cunningham work
+276 robert:cross/muttering | Their nerves are frayed. Leaking signal everywhere.
+done
+end
+game read robert | Read Cunningham at last
+pages 277-279
+cfg {"who":["robert"],"tells":3,"hard":1}
+words Clumsy hands on manual controls | Cut off from his machines | Contempt, and something like pity
+ask ? | Why couldn't you read him before? | Half of him lived in his machines | Sarasti was shielding him | He felt nothing at all
+end
+talk
+277 robert:cold/flat | It helps not to think of them as people.
+277 n:cold/stung | Underneath: of course, you don't think of anyone that way.
+279-280 n:sad/tender regret | Maybe Isaac saw through me too, and liked me anyway. I think that might have made him a friend.
+end
+
+== night | Night shift
+set theseus night
+music dread
+play deck2
+cast robert robert bio1
+file 281-284 | Saccades | Human eyes go briefly blind each time they flick. Scramblers can read nerve impulses and move only in those gaps. Several witnesses break the trick. Cunningham believes the captives let themselves be taken.
+talk
+280-281 n:dread/hushed | Night shift. Cunningham hadn't moved in four minutes.
+end
+explore See what's wrong with Cunningham
+need robert | Approach him
+281 robert:eerie/hollow, shaken | You're blind, Keeton. We all are.
+done
+end
+game blind saccade | Between glances
+pages 281-283
+cfg {"n":4,"mode":"saccade"}
+tip It moves only while your eyes move. Catch where it went.
+end
+talk
+282 robert:fear/unnerved, almost laughing | They can see your nerves firing and move in the gaps. They're superconductors.
+283 robert:dread/grim | We didn't capture specimens. We captured spies.
+284 siri:urgent/urgent | You have to tell Sarasti.
+284-285 robert:bitter/pitying | He doesn't need to listen. He just knows.
+285 sarasti:cold/disembodied | Everyone to Commons. Robert wants to share.
+end
+
+== fifteen | Fifteen days
+set theseus close
+music tense
+play s1
+cast robert robert s2 sit
+cast bates bates s3 sit
+cast susan susan s4 sit
+opt {"holo":"scrambler"}
+file 285-289 | Revised model | Each scrambler is a node in a network carried by Rorschach's fields. Devouring one of their own was a data transfer. Some of their chemistry relies on quantum tunneling. Sarasti gives fifteen days until Rorschach is complete.
+talk
+285 sarasti:cold/commanding | From the beginning.
+286 robert:tense/rapid | When they tore that one apart, it wasn't war. It was a data transfer.
+end
+game synth spies | Reframe the evidence
+pages 285-287
+words A scrambler devoured by its own kind | Hallucinations on every descent | Captives taken too easily
+ask ? | What does Cunningham think happened to the crew inside Rorschach? | They were being studied and taken apart | They were being welcomed | Nothing deliberate happened
+end
+talk
+287 robert:angry/desperate | Those were experiments! They let you in to dissect you!
+287 sarasti:menace/cold and hungry | So what?
+288 sarasti:cold/measured | The brain evolved to keep you alive, not to show you the truth. Whatever Rorschach does to your mind, you already do to it yourselves.
+288 n:dry/incredulous | Jukka Sarasti had just given a pep talk. He was terrible at it.
+288 robert:plead/pleading | We have to leave.
+289 susan:hope/faltering | It's still growing. We could have years.
+289 sarasti:cold/final | We have fifteen days.
+end
+
+== vigil | In the crypt
+set theseus close
+music grief
+play crypt
+cast susan susan backups
+file 289-291 | Takamatsu | Susan's replacement, the only crew member she never met.
+explore Look for the Gang
+need susan | Speak to the Gang
+290 susan:sad/distant | I never met my own replacement.
+290 cruncher:angry/harsh | You lie. You just want what we know for your reports.
+291 cruncher:bitter/growling | You never lost anyone. You never had anyone. Leave her alone.
+done
+end
+
+== golem | The last call
+set flat night
+music grief
+play me
+opt {"holo":"call"}
+file 291-292 | Golem | A Realist attack in Boston released an agent that turned soft tissue to bone. Chelsea was caught in it.
+talk
+291 n:grief/heavy | He was wrong on both counts. Chelsea died believing I didn't care.
+end
+game room goodbye | Find the right words
+pages 292-293
+cfg {"n":5,"mode":"fail"}
+tip Search the precedents for something to say.
+end
+talk
+293 chelsea:weary/weak, struggling to speak | Cyg. I know you're there.
+293 chelsea:tender/faint and forgiving | Don't feel bad. You'd answer if you could.
+294 chelsea:plead/barely a whisper | Please. Just talk to me.
+! wait 1.5
+294 chelsea:hollow/giving up | Forget it.
+! sfx hangup
+! holo off
+294 n:grief/broken, quiet | I wanted to. I just couldn't find an algorithm that fit.
+end

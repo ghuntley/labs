@@ -1,0 +1,116 @@
+# 17 | April Sixteenth | Book Four | Reality lurches from one catastrophe to the next, and Helena reaches back thirty-three years.
+
+== tube | The Midtown Tunnel | April 16, 2019
+set tunnel road
+music chase
+play helena start
+cast alonzo near
+cast jessica near2
+talk
+222 shaw@phone:tense/grim | New orders. They want someone sent back almost a year. To remove a man.
+! sfx boom
+! shake
+223 alonzo:fear/alarmed | What the hell was that?
+end
+game run tube | Get out of the tunnel
+pages 223-225
+cfg {"mode":"foot","course":"tunnel","len":260}
+tip Run for daylight through the smoke.
+cue 0.1 223 jessica:urgent/shouting | Helena, we're leaving!
+cue 0.3 223 helena:firm/defiant | He needs help!
+cue 0.5 224 courier:fear/gasping | Two trucks jackknifed. Then a flash, and fire rolling over the cars.
+cue 0.85 224-225 n:dread/thunderous | The ceiling splits. And the East River comes through.
+end
+
+== cascade | Cascade | April 16, 2019
+set suite collapse
+music chase
+play helena window
+talk
+! shift
+225-226 n:fear/awestruck horror | She is at her window. The bridge is burning, its span folding into the river.
+226 helena:angry/into the phone | Who's using the chair?
+226 shaw@phone:fear/panicked | Not us! Get here now!
+! freeze
+end
+game sort cascade | One disaster after another
+pages 227-229
+tip Each shift overwrites the last. Which memories belong to the timeline you stand in?
+cfg {"a":"This timeline","b":"Erased","fast":1}
+ask 227 jessica:fear/swerving, breathless | We're driving across the bridge. It's whole. And there's smoke over Midtown! | This timeline | Erased
+ask 227 anchor@radio:confused/frantic | I watched that same bridge come down. I know I did. | Erased | This timeline
+ask 228 alonzo:dread/hollow | The tower on Fifty-Seventh. People running. It feels like the end of everything. | Erased | This timeline
+ask 229-230 helena:weary/shaking, steadying herself | A quiet morning. I'm walking into the lab like any other day. | This timeline | Erased
+end
+
+== leak | The leak | April 16, 2019
+set lab council
+music dread
+play helena start
+cast shaw head
+cast albert b
+cast raj/raj2 a
+explore Trace how the chair got loose
+need a | Raj's logs | Slade's servers were breached a year ago.
+230 raj:tense/shaken | Someone broke into Slade's servers a year ago and took everything.
+done
+need b | Albert's map | Shifts in Hong Kong, Seoul, Paris, Glasgow. Memory tourism in São Paulo.
+231 albert:tense/rattled for once | Shifts across Asia and Europe. A company in Brazil is selling trips down memory lane.
+done
+need c | The leak site | The full schematics are public.
+231-232 n:dread/dire | And now the schematics are online for anyone with twenty-five million dollars.
+done
+need d | The broadcast | An unknown operator is behind the shifts. The story is out.
+233 anchor@tv:tense/urgent | A classified device called the memory chair is reportedly the true cause of False Memory Syndrome.
+done
+end
+game deduce standoff | Why won't a simple fix work?
+pages 232-234
+tip Think it through faster than the world can.
+ask 233 raj:tense/hopeful | Isn't this a standoff? Nobody dares move. | No. Whoever rewrites history first wins | Yes, deterrence holds | Only one side can use it
+ask 234 shaw:firm/decisive | We go back before the theft and seize Slade's lab. | They'll rebuild it from memory, like Slade did | Perfect, do it | It can't be done at all
+end
+talk
+234 shaw:grief/defeated | I should have listened to you.
+234 helena:firm/fierce command | If you had, we'd be helpless now. Raj, get me in the chair. We play by my rules.
+! go helena seat
+end
+
+== drive | First drive | October 15, 1986
+set farm dusk
+music road
+play helena/helena3 start
+game run truck | A first drive alone
+pages 235-236
+cfg {"mode":"car","course":"country","len":900,"car":"truck"}
+tip Take the old pickup down the county road.
+cue 0.05 235 n:joy/youthful freedom | Sixteen years old for two days. A blue and white pickup, the radio loud, and the whole future rushing in.
+cue 0.6 236 n:eerie/creeping dread | Then pain behind her eyes. Her hands turn the wheel without her.
+cue 0.85 236-237 n:sad/fading | The lights of Boulder shrink to a point, and go out.
+end
+
+== farm | Home | October 15, 1986
+set home farm
+music tender
+play helena/helena3 start
+cast dad/dad2 recliner sit
+cast dorothy kitchen
+explore See your parents young again
+need recliner | Dad
+237-238 dad:warm/easygoing | How was the drive, kiddo?
+238 helena:tender/choked up | Good. Really good.
+238 dad:curious/chuckling | Hey, what's the hug for?
+238 helena:tender/whispering | For being my dad.
+done
+need kitchen | Mom
+239 dorothy:tender/concerned and warm | Honey, what is it? Did something happen?
+239 helena:grief/crying and laughing | No. I just missed you.
+239 dorothy:warm/soothing | Growing up is scary sometimes.
+done
+see desk | Her old desk
+239-240 n:warm/fond | Upstairs, the usual glorious mess. A one-armed bear. A cassette player. A biology test due tomorrow.
+done
+then diary | Write it all down
+240 helena@inner:solemn/writing with resolve | Dear Helena. On April sixteenth, twenty nineteen, the world will remember the chair. You have thirty-three years to stop it.
+done
+end

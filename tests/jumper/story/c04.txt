@@ -1,0 +1,49 @@
+# 4 | Nearly a Million | Part One · Beginnings
+@about Money solves some problems and invents others.
+
+## Times Square | set=times look=night music=city at=start
+N surprise: Eleven o'clock. The whole thing had taken less than forty minutes.
+>use at=shop | Buy some bags
+<
+@cast shop counter
+shop cross: Hey, kid, one at a time unless you're buying.
+davy cross (snapping, then steadying): I'm buying. All twenty. Ring them up.
+shop warm (suddenly friendly): Sure thing. Sorry about that. I'll even knock ten percent off.
+davy proud (savoring it): Keep the change.
+N joke: I had always wanted to say that.
+
+## Counting | set=hotel look=night music=tense at=room
+N tense: I hung the quilt over the window and started sorting.
+>recall to=vault | Return what you left behind
+<
+N fear: I'd left the light on. And Dad's flashlight. I grabbed it and got out.
+>use at=pile | Count it up
+<
+N awe (overwhelmed): Nine hundred and fifty-three thousand dollars. Nearly a million.
+@do sfx siren
+N wry: Rich for one hour, and already paranoid. Money doesn't fix your problems. It just trades them in.
+>fetch items=bag1,bag2 to=ceiling | Hide the bags above the library ceiling
+<
+N wry: Then I worried about footprints in the dust. So I dusted the top of every shelf in the building until sunrise.
+
+## Time zones | set=street look=day music=city at=start
+@cast jeweler counter
+>use at=counter | Buy a watch
+<
+davy think: I need a watch that shows several time zones. Waterproof. Nice, but not worth mugging me for.
+jeweler warm (amused): You've given this some thought. This one's fourteen hundred. I love watching people's faces when I say that.
+davy calm: I'll take it.
+@do sfx tv
+jeweler smug: See that? A million gone from a locked vault. Inside job, guaranteed.
+davy nervous: Oh?
+N nervous: My knees nearly gave out.
+
+## Lunch | set=cafe look=day music=hope at=table pose=sit
+@cast waiter near
+N wry: I ordered the most expensive thing on the menu and watched everyone else to learn which fork to use.
+waiter kind: I can take care of that for you, sir. Or you may pay on your way out.
+N warm: He corrected me without making me feel small. Dad would never have managed that. I left him twenty dollars.
+N think: What would you do if you were rich, Davy? I'd be happy.
+>go at=exit | Walk out into Central Park
+<
+N hope: Well. I could try.

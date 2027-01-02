@@ -1,0 +1,114 @@
+# 5 | A Room Without a Door | Part Two · The Pursuit of Happiness
+@about Davy builds a life in New York and makes a friend.
+
+## Intermission | set=theater look=night music=city at=alcove
+N wry: Months later, I was seeing the same Broadway musical for the sixth time. I had my own private entrance, an alcove behind the mezzanine.
+>sneak at=seat | Find an empty seat before the usher notices
+<
+N sad: There was a scene about a lost mother that undid me every time. I'd started searching strangers' faces on the street for mine.
+@cast millie rail
+millie curious (friendly and amused): You got out here fast. What's your secret?
+davy surprise: Me? Oh. I just never have to wait in line.
+millie warm: Lucky you. I'm Millie. I'm only in town for the week.
+davy shy: David. Where's home?
+millie warm: Stillwater, Oklahoma. I study psychology.
+davy eager: My grandfather went to school there.
+millie curious: And you? Where do you go?
+davy wry: Nowhere. I read a lot.
+@do sfx chime
+millie warm: That's the bell. Nice talking to you, David.
+
+## After the show | set=times look=night music=city at=start
+@cast cab curb
+cab eager: Need a cab? I'll get you a cab!
+@do sfx whistle
+>go at=curb | Reach the cab before the crowd does
+<
+@cast millie crowd
+millie surprise: David! How on earth did you find a cab in this?
+davy joke: Magic. Want a lift downtown?
+millie wry: I don't usually trust strangers. But my tour group is headed that way, and nobody else has a cab.
+davy wry: I have my own money. Banking interests.
+
+## East Flatbush | set=flat look=day music=hope at=start
+N think: After a month in a fancy hotel, I found an apartment in Brooklyn where nobody asked for references.
+>fetch items=lumber,shelf,chair from=yard to=spot | Bring in building supplies and furniture
+@0.4 N proud: I barred the doors from the inside and walled up a closet. A room with no door at all. Except for me.
+<
+N warm: Building that wall with my own hands felt better than anything I'd bought.
+N wry: Everything I owned had to be light enough to lift. Mostly that meant bookshelves. And books.
+= The third rule | Davy can carry anything he can lift off the ground, even for an instant.
+
+## Sightseeing | set=meadow look=day music=hope at=start
+@cast millie near follow
+N warm: Millie had four days left. We did the zoo, the museum, the Empire State Building. It was good not to be alone.
+>go at=end | Walk across Sheep Meadow
+@0.5 millie joke: Put your wallet away. I'm buying the Italian ices. My budget can handle that.
+<
+millie kind: You know, you never say much about yourself.
+davy wry: There isn't much to say.
+
+## Settling debts | set=house look=day music=tense at=garage
+N think: I needed a hammer to hang a picture. I forgot it was Saturday.
+@do sfx door
+>escape from=dad to=flat | Get out of the garage
+<
+N joke: I hit my thumb twice. Then I went back and slammed the hammer on the bench, just to make him wonder.
+>use at=dadbed | Repay what you took
+<
+N resolve: Twenty-two hundred dollars, laid out on his bed. From now on I owed him nothing.
+N think: I searched the big library with the stone lions for anyone else like me. Ghosts, spoon benders, flying saucers. Hardly any teleporters.
+= Others? | Davy has found no proof that anyone else can jump. He keeps looking anyway.
+
+## Cash only | set=street look=day music=city at=start
+@cast landlord near
+landlord scorn: Cash for rent? Get a bank account like everybody else.
+N cross: A bank account needed identification. I still had none.
+>go at=alley | Look for someone who can help
+<
+@cast thug alley2
+thug sly: Papers? Sure, kid. Step right this way.
+>escape from=thug to=main | Jump
+<
+
+## Main Street | set=main look=day music=home at=start
+N wry: Stanville, Ohio. The old movie house was boarded up, and the graffiti just said the high school team ruled.
+>use at=counter | Buy an ice cream cone
+<
+@cast rob counter
+N wry: Robert Werner from biology class was working the grill. He looked right at me and didn't know me.
+davy smug: How's it going, Robert?
+rob confused: Hey. Uh, long time. Where do I know you from?
+davy joke: You'll have to work that out yourself.
+rob surprise: Wait. Davy Rice? Everybody figured you'd vanished off the face of the earth!
+rob warm: There's a party Saturday at Sue Kimmel's. You should come with me.
+davy shy: Those people never wanted me around.
+rob warm: I'll vouch for you. Eight o'clock, right here.
+
+## Quarters | set=station look=night music=home at=phone
+N wry: I called Millie from a pay phone with a tower of quarters.
+millie joke: You really need your own phone.
+davy warm: Working on it. How's school?
+millie cross: Fine. There's a party in two weeks, but this bully named Mark who keeps hassling everyone is going to be there.
+davy eager: I could come out and visit. I've never seen Oklahoma.
+millie surprise: From New York? I'll believe that when I see it.
+N kind: I dropped the leftover quarters into the bag of a man the guard was hustling out.
+
+## The bellhop | set=tower look=day music=tense at=start
+@cast pasquale near
+pasquale eager: Mister Rice! What can I do for you?
+davy sly: I need identification that holds up. Someone who knows what they're doing.
+pasquale sly: I know people who know people. Check back tomorrow.
+
+## The note | set=house look=day music=dread at=bed
+N confused: Before the party I stopped by my old room. The door wouldn't open.
+>jump at=hall | Jump into the hall
+<
+N bitter: A padlock. On the outside.
+>use at=fridge | Read the note on the refrigerator
+<
+dad cold (reading a letter, stiff and insincere): Davy. Come home. I promise things will be different. Stop sneaking in here, or I might mistake you for a burglar.
+N bitter: It hung under a clay magnet I made in grade school. More promises.
+>use at=fridge | Crumple the note
+<
+N angry (cold fury): I threw the flour jar at the ceiling and was gone before it landed.

@@ -1,0 +1,88 @@
+# 4 | Launch | Twenty children ride a shuttle into orbit, and Graff sets one of them apart.
+
+== balance | A delicate balance
+set briefing
+music tense
+play graff a
+cast anderson b
+talk
+graff:explain/calculating | Keep him apart enough to stay inventive, but close enough that he learns to lead. This war will need more than one genius in one little ship.
+anderson:wry/dry | Wonderful. A genius who's also nice.
+graff:stern/blunt | Not nice. Nice gets us all killed. By the time we dock, he'll be completely alone.
+anderson:scorn/disapproving | You're a monster.
+graff:joke/cheerful deadpan | Thank you. Does that come with a raise?
+anderson:wry/flat | A medal. The budget has limits.
+end
+
+== launch | The shuttle
+set shuttle
+music launch
+play ender:launchy s1 sit
+cast bernard:launchy2 s2 sit, kid:launchy3 s3 sit, graff b
+talk
+n:tell/building anticipation | Nineteen other boys boarded with him, joking and boasting for the cameras. Ender stayed quiet in his loose one-piece uniform, hungry after twenty hours without food.
+dap:joke/offhand, amused | Take any empty seat. There are no window seats.
+n:awe/curious wonder | Inside, the wall was carpeted like a floor. Ender decided it was a floor, and at once the world turned sideways. He imagined the shuttle hanging upside down beneath the Earth.
+graff:warm/friendly, approving | Figured out the straps already. I'm coming up with you. They told me to get back or lose my job.
+think:hope/relieved | He's in charge of the school. I'll have a friend there.
+end
+game hold liftoff | Liftoff
+cfg {"mode":"steady","time":9,"zone":0.34,"label":"Brace","color":"#ffb060","rumble":true}
+tip Keep the needle inside the band as the shuttle climbs.
+cue 0.1 n:tense/rising over the roar | The launch shook them harder than any film had promised.
+cue 0.7 n:awe/sudden release | Then the engines fell silent, and there was no weight anywhere.
+end
+talk
+! pose graff float
+n:tell/playful | Graff hooked his feet under a rung and stood out from the ladder. Ender turned him over in his mind, again and again, and grinned.
+graff:angry*/sudden, barking | What's so funny, Wiggin?
+ender:shy/startled | I pictured you hanging upside down, sir.
+graff:scorn/scathing contempt | And the rest of you don't get it. In zero gravity, up and down are whatever you decide. Do you follow that, Shafts?
+graff:cmd/loud, to the whole cabin | Only one of you has a brain, and that's Ender Wiggin. He'll be commanding while the rest of you are still learning to walk.
+kid:whisper/resentful whisper | Looks like you've got it made.
+ender:whisper/anxious whisper | I never asked him to say that.
+! sfx thud
+! fx jolt
+bernard:whisper/sniggering whisper from behind | Enjoying this, super-brain?
+think:cold/dawning realization | Graff planned this. When an officer favors you, everyone else hates you. Nobody is coming.
+end
+game rhythm grab | Time the grab
+cfg {"bpm":84,"beats":8,"label":"Grab","color":"#ff9060"}
+tip Feel the rhythm of the blows and strike on the beat.
+cue 0.1 think:think/concentrating | Wait. Learn the rhythm. Now.
+end
+talk
+! sfx crash
+! fx jolt
+n:shock/sudden, alarmed | He caught the boy's wrist and pulled. Without gravity, the boy sailed over the seat and struck the bulkhead.
+graff:flat/clipped | Left arm. Broken, I think.
+graff:stern*/harsh warning | When I say Ender Wiggin is the best in this launch, listen. Little boys have died at Battle School.
+think:plead/desperate, inward | I'm not a killer. I'm not Peter. I was only defending myself.
+end
+
+== dock | Docking
+set dock
+music station
+play ender:launchy a
+cast graff b
+talk
+graff:warm/breezy cheer | Enjoy the flight, Ender?
+ender:sad*/voice trembling with betrayal | I thought you were my friend.
+graff:ask/genuinely puzzled | Whatever gave you that idea?
+ender:shy/faltering | You didn't lie to me.
+graff:firm/blunt, unsentimental | My job is to build the finest commander in history. A Napoleon who doesn't lose. An Alexander who doesn't burn out. Friendship isn't in the orders.
+ender:bitter/accusing | You made them hate me.
+graff:stern/challenging | Then be so good they can't ignore you. I told them you're the best. Prove it.
+graff:grave/heavy | People are free until humanity needs them. Then we're all tools that help the rest survive.
+ender:defy/sharp | That's a lie.
+graff:wry/wry | It's half a truth. Worry about the other half after we win.
+! move ender door
+! wait 1.5
+! hide ender
+! show anderson anderson c
+anderson:ask/quietly | Is that the one?
+graff:weary/weary | If it isn't, the right one had better turn up soon.
+graff:tender*/low, confessional | Anderson. The boy is wrong. I am his friend. Down to the bone, he's good. For his sake, I hope it isn't him.
+anderson:wry/gallows humor | Cheer up. The Formics might wipe us out before he graduates.
+graff:wry/a tired chuckle | {chuckle} You're right. I feel much better.
+end

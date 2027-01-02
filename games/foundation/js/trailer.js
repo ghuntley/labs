@@ -38,7 +38,7 @@ export async function installTrailer(app) {
   const api = {
     app, stage: st, THREE, Sim, SECTORS, BY_ID, T, FEEL, OP, describe,
     get clock() { return clock; },
-    // kind: 'map' | 'radiant' | 'space' | 'site' | 'plate' | 'story'
+    // kind: 'map' | 'radiant' | 'space' | 'site' | 'dio' | 'plate' | 'story'
     // For 'site', shot is a description (see core/site.js) or { at: sector id, ...overrides }.
     async setup({ kind = 'map', year = 100, seed = 7, hud = false, speed = 0, cam = null, shot = null, plate = null, chapter = 0, beat = 0, series = 'found', runs = 24, whatIf = null, auto = true, bots = 2 } = {}) {
       reset(hud);
@@ -57,6 +57,10 @@ export async function installTrailer(app) {
       } else if (kind === 'story') {
         app.play(chapter, beat); app.story.endCard(); $('card').hidden = true; app.story.cardOut = 0;
         await st.backdrop(app.chron.stage); st.plate.t0 = st.plate.time; st.space.t0 = st.space.time;
+      } else if (kind === 'dio') {
+        app.setScreen('chronicle'); app.setBody('scene'); st.dio.clear();
+        if (!await st.backdrop({ dio: shot.name })) throw new Error('diorama failed');
+        st.dio.state = { ...shot }; st.dio.t0 = st.dio.time = 10;
       } else if (kind === 'site') {
         app.setScreen('chronicle'); app.setBody('scene');
         const { at, ...o } = shot || {};
@@ -91,7 +95,19 @@ export async function installTrailer(app) {
       app.handle(); app.hud.refresh();
     },
     act(a, i, who) { if (hub) { hub.seats[0].ins = 150; publish(); app.command([OP.ACT, a, i]); app.handle(); return; } const c = app.session.c; if (who) { const p = c.seats[who]; p.ins = 150; command(c, p.id, [OP.ACT, a, i]); } else { c.seats[0].ins = 150; app.command([OP.ACT, a, i]); } app.handle(); },
-    async task() { const t = app.chron.task; app.story.enter(t.view); if (t.view === 'radiant') { app.oracle.finish(); app.rui.draw(true); } settle(); },
+    async task() { const t = app.chron.task; app.story.enter(t.view); if (t.view === 'radiant') { app.oracle.finish(); app.rui.draw(true); } if (app.story.trial.on) await app.story.trial.ready; settle(); },
+    // Open a set piece by name, played `sec` seconds in.
+    async piece(id, { hud = true, sec = 0 } = {}) {
+      const ch = app.book.chapters.find(c => c.beats.some(b => b.task?.kind === 'play' && b.task.args[0] === id));
+      await api.setup({ kind: 'story', chapter: ch.i, beat: ch.beats.findIndex(b => b.task?.kind === 'play' && b.task.args[0] === id), hud });
+      const c = app.chron; if (!c.due) { c.auto(); app.story.controls(); app.story.sync(); }
+      st.dio.clear();
+      await api.task();
+      const U = app.story.trial; U.measure();
+      if (sec) { U.autoplay(sec); U.fx = []; U.V.beams = []; }
+      app.clearFx(); app.cues.length = 0;
+      return U;
+    },
     skip(sec) { const r = st.render; st.render = function (dt) { this.gal.update(dt); }; try { for (let i = 0; i < Math.round(sec * 60); i++) api.step(1 / 60); } finally { st.render = r; } },
     step(dt = 1 / 60) {
       app.each?.(api, clock, dt);

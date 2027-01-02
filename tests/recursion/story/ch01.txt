@@ -1,0 +1,82 @@
+# 1 | The Forty-First Floor | Book One | A detective answers a call from a woman who remembers a life that never happened.
+
+== lobby | The Poe Building | November 2, 2018
+set lobby night
+music noir
+play barry start
+cast guard desk
+talk
+3 n:noir/slow, atmospheric opening, hushed suspense | November in Manhattan. Fog hangs over the Upper West Side, and the white stone of the Poe Building glows through it.
+3 n:noir/brisk and grounded | Detective Barry Sutton leaves his car in the fire lane and hurries across the marble.
+end
+explore Find out where the call came from
+need desk | Ask the night watchman
+3 barry:urgent/clipped and breathless | Which floor?
+3 guard:tense/harried New York gruffness | Forty-one. Hang a right and keep going to the end. She keeps asking for a detective.
+3 barry:firm/calm authority | More officers are on the way. Hold them here until I say so.
+done
+then lift | Take the elevator up
+! sfx ding
+3 n:tense/quickening | The car climbs fast enough to make his ears pop. Above, a law office lies almost entirely dark.
+done
+end
+
+== office | Forty-one floors up | November 2, 2018
+set poe night
+music mystery
+play barry start
+cast ann window idle2
+talk
+4 n:noir/low and watchful | Past silent conference rooms, at the far end of the floor, a woman stands at the glass. Her hair is still damp from the mist outside.
+end
+explore Read the room before you approach her
+need desk@live | Search the mahogany desk | A visitor log: Ann Voss Peters signed in an hour ago.
+3 barry@inner:think/muttering to himself, observant | Visitor log. Ann Voss Peters. She's been up here an hour.
+done
+need table | Check the coffee cups | A sketch on a notepad: a house, a man and a boy.
+6 barry@inner:curious/puzzled, quietly | She drew a house on a legal pad. A man, a little boy. Over and over.
+done
+see bar | Look at the wet bar
+3 barry@inner:dry/dry amusement under his breath | Nothing but rare Scotch. Lawyers.
+done
+see tank | Look at the aquarium
+3 n:eerie/soft and uncanny | In a humming tank, a small shark circles through blue light.
+done
+then near | Approach the woman
+4 ann:tense/without turning, wary and brittle | I can smell your cologne. Stay where you are.
+done
+end
+talk
+4 barry:calm/gentle, steady, reassuring | Barry Sutton, Central Robbery. I was the closest car. I hear you've got something to report.
+5 ann:sad/bitter and exhausted | Ann Voss Peters. And nobody else will listen to me.
+5 ann:fear/trembling confession | I have FMS.
+5 n:dread/ominous, measured | False Memory Syndrome. Everyone in the city has heard of it. No one knows what it is, or how it spreads.
+end
+game deduce ann | Hear Ann out
+pages 5-7
+tip Choose the question that keeps her talking.
+cfg {"mode":"talk"}
+ask 5 ann:confused/haunted and disbelieving | A month ago I woke up in this city with my head splitting and my nose bleeding. | Where did you expect to wake up? | Have you seen a doctor? | Is this your office?
+ask 6 ann:grief/aching, voice catching | Here I'm a banker. Alone. But I remember Middlebury, Vermont. My husband Joe. Our son, Sam. | What does remembering them feel like? | That can't be true. | You should rest.
+ask 7 ann:cross/wounded and sharp | I found Joe Behrman out on Long Island. He looked straight through me. | What did Joe say to you? | Maybe he didn't know you. | Calm down.
+end
+talk
+6 ann:sad/soft, precise, devastated | I remember fighting over the wedding cake. Sam's laugh. The birthmark on his cheek. But when I picture him, all the color is gone.
+! echo on
+6 n:eerie/hushed and dreamlike | Gray, she says. Like stills from an old film. Real, and haunted.
+! echo off
+? What does Barry tell her?
+* I believe you remember them.
+7 ann:grief/breaking, quietly furious | Remembering isn't enough. My son never existed.
+* I've lost someone too.
+7 barry:sad/quiet, reluctant honesty | I lost my daughter. I know something about a broken heart.
+7 ann:sad/hollow and gentle | Then somebody remembers her with you. At least she was here.
+end?
+7 ann:weary/distant, remembering | In my other life, Joe's first wife Franny vanished from this very office fifteen years ago. Joe came looking for her. I thought he might come for me.
+8 ann:fear/sudden alarm, gasping | {gasp} Wait. Something's wrong. It's happening again.
+! shift
+8 ann:whisper/fading, barely audible | My son has been erased.
+! pose ann lie
+! sfx thud
+8 n:solemn/grave and quiet | A second surge of the syndrome drops her before Barry can reach her. Paramedics carry her out with her eyes open, seeing nothing.
+end

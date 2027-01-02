@@ -1,0 +1,74 @@
+# 8 | Dear Mom | Part Three · Adjustments
+@about A letter, a camera full of places, and a long wait by the phone.
+
+## Write to her | set=flat look=night music=sad at=phone
+millie kind: Write to her, Davy. Tell her what you want.
+davy cross: What if she doesn't want to see me?
+millie kind: Is a real answer worse than the one you've imagined? As long as you don't write, you never have to find out.
+davy sad (quietly): That's a little too close to the mark.
+>use at=desk | Write the letter
+<
+N nervous (reading haltingly): Dear Mom. I left home. I live in New York now, and I'm doing all right. I'd like to see you, if you want that.
+N wry: Sixth draft. It would have to do.
+>carry item=letter to=office | Deliver the letter to the lawyer's office
+<
+
+## Fading places | set=park look=day music=think at=start
+N confused: I tried to jump to the museum steps, and nothing happened. I'd only been there once.
+N think: Memories fade. If I wanted to keep a place, I needed a way to hold on to it.
+>mark at=m1,m2,m3 rec=1 | Record your jump sites on video
+@0.3 davy think (narrating for the camera): Quiet corner behind the hedge. Smells like cut grass and hot pretzels.
+@0.7 N wry: I picked out-of-the-way nooks from now on. Fewer startled witnesses.
+<
+= The sixth rule | Places fade from memory. A recording of the sights and smells can bring one back.
+N warm: I even spent a day at a theme park in Florida. Mom had always promised to take me.
+
+## Two in the morning | set=street look=night music=dread at=start
+N dread: At two in the morning the couple downstairs started fighting again. Then she started screaming. It sounded like my mother.
+>use at=phone | Call for help from the corner pay phone
+<
+davy urgent: Someone's getting hurt. Please hurry.
+@do sfx siren
+N bitter: Two officers went in. Two minutes later they walked out and drove away.
+
+## Half truths | set=den look=day music=home at=start
+@cast millie couch
+N think: Every day I didn't tell Millie, the secret got heavier.
+millie curious: How does a jacket come out of that tiny bag without a single wrinkle?
+davy joke: Psychic ironing. It's a rare gift.
+millie joke: Oh, you'll love this. Mark's telling everyone he was abducted by aliens.
+millie curious: So what time is your flight back?
+@do sfx spill
+davy nervous: Oops. Sorry. I'll get a towel.
+
+## Three messages | set=flat look=day music=think at=start
+>use at=phone | Check the answering machine
+<
+robo flat (tinny recording): Have you considered the peace of mind that life insurance can bring?
+N cross: Twice. I nearly didn't play the third.
+mom nervous (hesitant, on a recording): This is Mary Niles, calling for Davy Rice. I'll try again tomorrow evening, same time.
+N awe (overcome): Mom. I played it over and over.
+>wait n=3 at=phone | Wait for the call
+@0.3 morgan confused: Hi, is Sheila there?
+@0.6 morgan cross: It's Morgan again. Is Sheila there now?
+<
+davy joke (in a gruff fake voice): Sheila moved to Peru, pal. Stop calling.
+
+## Hi, Mom | set=flat look=night music=home at=phone
+@do sfx ring
+mom nervous: Davy?
+davy shy (small voice): Hi, Mom. What's happening?
+mom grief: Oh, Davy. How can you ever forgive me? You never answered my letters.
+davy confused: What letters? I never got any letters.
+mom angry: Your father. I wrote every month. I sent presents every birthday.
+mom grief: Did he hurt you?
+davy sad (flatly): Sometimes.
+mom grief: I'm so sorry. I'm so sorry.
+davy kind (steady and gentle): It's okay, Mom. I forgive you. It wasn't your fault.
+mom hope (laughing through tears): I hate how my nose runs when I cry.
+davy wry: Must run in the family.
+mom warm: I'm a travel agent now, out in California. What about you?
+davy nervous: Oh, I have some banking interests.
+mom hope: I'm leading a tour to Europe next week, out of New York. Could I stop and see you?
+davy joy: Yes. Stay here. I've got plenty of room.
+N joke: And just like that, I was worried about cleaning my room.

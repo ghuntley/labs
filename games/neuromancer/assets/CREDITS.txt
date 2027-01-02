@@ -4,9 +4,13 @@ An unofficial, non-commercial fan adaptation of the novel Neuromancer by
 William Gibson (1984). The story, characters and world are his. This game is
 not affiliated with or endorsed by the author or publisher.
 
-Hero models (decks, the jewelled head, Kuang, Marcus Garvey, Haniwa, Freeside,
-Zion and some eighty more) were built in Blender for this game. Architecture,
-the matrix, music and sound are generated in code. Rendered with three.js
+Architecture, furniture, craft and most props were modelled for this game with
+a Python modelling kit, with Blender used for cloth simulation and bevelled
+hard-surface parts. Hand-held props were built in Blender. Lighting is path
+traced offline with Intel Embree and denoised with Intel Open Image Denoise.
+Paintings, posters, rugs, screens, shop interiors and distant views are
+original images made for this game with an image generator. Signage, the
+matrix, music and sound are generated in code. Rendered with three.js
 (MIT License).
 
 The following freely licensed assets were adapted, recoloured, simplified or
@@ -16,47 +20,88 @@ CHARACTERS
 Microsoft Rocketbox Avatar Library
 https://github.com/microsoft/Microsoft-Rocketbox
 Copyright (c) 2020 Microsoft. MIT License, see MIT-rocketbox.txt.
+Faces, facial shapes, bodies and clothing derive from its avatars.
 
 ANIMATION
-Universal Animation Library and Universal Animation Library 2 by Quaternius
-https://quaternius.com
-CC0 1.0 Universal.
+Idle, conversation, seated and walking motion capture from the Microsoft
+Rocketbox Avatar Library (MIT License, as above).
+
+Running, fighting and other motion: Universal Animation Library and Universal
+Animation Library 2 by Quaternius, https://quaternius.com, CC0 1.0 Universal.
 
 Some combat motion capture: The data used in this project was obtained from
 mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217.
 (BVH conversion by Bruce Hahne.)
 
+Lip sync was aligned offline with the wav2vec 2.0 model from torchaudio.
+
 TEXTURES, PROPS AND LIGHTING
 Poly Haven, https://polyhaven.com, CC0 1.0 Universal.
-antique_ceramic_vase_01, ArmChair_01, asphalt_02, bar_chair_round_01,
-bark_brown_02, Barrel_01, blue_metal_plate, boulder_01, brass_diya_lantern,
-brass_pot_01, brass_vase_01, brown_leather, byzantine_stone_wall,
-cardboard_box_01, ceiling_fan, Chandelier_01, chinese_screen_panels,
-ClassicConsole_01, coated_pine, cobblestone_floor_04, CoffeeCart_01,
-concrete_floor_worn_001, concrete_tile_facade, concrete_wall_008,
-corrugated_iron_02, covered_car, damp_beach_sand, dark_paneled_wood,
-dark_wood, dead_tree_trunk, desk_lamp_arm_01, dining_chair_02, dirty_carpet,
-dirty_concrete, drawer_cabinet, empty_warehouse_01, exterior_aircon_unit,
-fern_02, gothic_statue, GothicBed_01, GothicCabinet_01, grass_medium_01,
-gravel_floor, hangar_concrete_floor, hanging_industrial_lamp,
-herringbone_parquet, horse_statue_01, hotel_room, industrial_pastic_container,
-industrial_sunset_puresky, interior_tiles, island_tree_01,
-kloofendal_48d_partly_cloudy_puresky, korean_public_payphone_01,
-large_castle_door, large_grey_tiles, leafy_grass, long_white_tiles, marble_01,
-marble_bust_01, medieval_blocks_03, metal_office_desk, metal_plate_02,
-metal_stool_01, metal_tool_chest, metal_trash_can, mid_century_lounge_chair,
-modern_coffee_table_01, neon_photostudio, old_tyre, oriented_strand_board,
-Ottoman_01, outdoor_table_chair_set_01, overcast_soil_puresky,
-painted_metal_shutter, painted_plaster_wall, painted_wooden_bench,
-plastic_jerrycan, plastic_monobloc_chair_01, precast_concrete_wall,
-quatrefoil_jacquard_fabric, qwantani_dawn_puresky, red_brick_03, rock_07,
-rock_wall_08, rough_linen, round_wooden_table_01, rubble, rusty_metal_02,
-shanghai_bund, shrub_02, snow_02, sofa_02, steel_frame_shelves_01,
-street_lamp_01, tatami_mat_borderless, Television_01, television_02, trashbag,
-tree_small_02, utility_box_01, velour_velvet, vintage_day_bed,
-vintage_grandfather_clock_01, vintage_suitcase, warm_bar, weathered_planks,
-wooden_bookshelf_worn, wooden_crate_01, WoodenTable_01, worn_plaster_wall,
-yellow_brick.
+american_walnut_veneer, ammo_box, antique_ceramic_vase_01, ArmChair_01,
+asphalt_02, bark_brown_02, Barrel_01, Barrel_02, barrel_03,
+belfast_sunset_puresky, blue_metal_plate, boombox, brass_pot_01, brass_pot_02,
+brass_vase_01, brass_vase_03, brass_vase_04, brown_leather,
+byzantine_stone_wall, can_rusted, cardboard_box_01, carved_wooden_elephant,
+CashRegister_01, cassette_player, castle_brick_02_white, ceiling_fan,
+cement_bag, ceramic_pot, ceramic_vase_01, ceramic_vase_03, ceramic_vase_04,
+Chandelier_01, Chandelier_03, chinese_chandelier, classic_laptop,
+ClassicConsole_01, ClassicNightstand_01, clay_roof_tiles_02, clean_pebbles,
+cliff_side, clipboard, coast_sand_01, cobblestone_floor_08,
+coffee_table_round_01, concrete_block_wall, concrete_floor_worn_001,
+concrete_pavement, concrete_slab_wall, concrete_tile_facade,
+concrete_wall_003, concrete_wall_006, concrete_wall_007, concrete_wall_008,
+container_side, corrugated_iron_02, covered_car, dark_brick_wall,
+dark_paneled_wood, dark_wood, dark_wooden_planks, dead_tree_trunk,
+dead_tree_trunk_02, desk_lamp_arm_01, dirty_carpet, drawer_cabinet,
+empty_warehouse_01, factory_brick, fine_grained_wood, floral_jacquard,
+forest_ground_04, gothic_statue, GothicCabinet_01, GothicCommode_01,
+gravel_floor, green_metal_rust, grey_plaster, grey_roof_tiles, hand_truck,
+herringbone_parquet, hessian_230, hinoki_planks, horse_head, horse_statue_01,
+hotel_room, industrial_microscope, industrial_pipe_lamp,
+industrial_storage_cart, industrial_sunset_puresky, japanese_zelkova_bark,
+kloofendal_48d_partly_cloudy_puresky, kloofendal_overcast_puresky,
+kloppenheim_02_puresky, kloppenheim_06_puresky, korean_fire_extinguisher_01,
+korean_public_payphone_01, Lantern_01, large_castle_door,
+large_floor_tiles_02, large_grey_tiles, leafy_grass, leather_white,
+long_white_tiles, marble_bust_01, medieval_blocks_03, metal_jerrycan_green,
+metal_office_desk, metal_tool_chest, metal_toolbox, mid_century_lounge_chair,
+monastery_stone_floor, neon_photostudio, oak_veneer_01, ocean_buoy,
+oriented_strand_board, ornate_mirror_01, outdoor_table_chair_set_01,
+overcast_soil_puresky, painted_metal_shutter, painted_plaster_wall,
+patterned_cobblestone, peeling_painted_wall, plastered_wall_04,
+plastic_crate_01, plastic_monobloc_chair_01, plastic_thermos, plywood,
+poly_wool_herringbone, polystyrene, portable_generator, portable_welding_cart,
+pot_enamel_01, potted_plant_01, power_box_01, precast_concrete_wall,
+quatrefoil_jacquard_fabric, qwantani_dawn_puresky, qwantani_dusk_2_puresky,
+raw_plank_wall, rectangular_facade_tiles, rectangular_facade_tiles_02,
+red_brick, retro_multimeter, ribbed_concrete_wall, rock_face_03,
+rosewood_veneer1, rough_linen, rubber_tiles, rust_coarse_01, rusted_shutter,
+rustic_stone_wall, rusty_metal_sheet, sandstone_blocks_08, shanghai_bund,
+smooth_concrete_floor, snow_02, Sofa_01, steel_frame_shelves_01,
+steel_frame_shelves_03, Television_01, television_02, tool_cart, trashbag,
+treasure_chest, utility_box_01, utility_box_02, velour_velvet,
+vintage_cabinet_01, vintage_electric_kettle, vintage_grandfather_clock_01,
+vintage_microscope, vintage_radio_transceiver, vintage_spacecraft_instrument,
+warm_bar, wasteland_clouds_puresky, weathered_planks, wheelchair_01,
+white_plaster_02, wicker_basket_01, wine_barrel_01, wood_floor_worn,
+wooden_bowl_02, wooden_bucket_01, wooden_crate_01, wooden_ladder,
+wooden_military_crate, wooden_panels, wooden_stool_01, WoodenChair_01,
+worn_asphalt.
+
+ambientCG, https://ambientcg.com, CC0 1.0 Universal.
+AsphaltDamageSet001, AsphaltDamageSet002, Cardboard002, Carpet016, Chip006,
+CorrugatedSteel007A, DiamondPlate008C, Fabric028, Fabric036, Fabric048,
+Fabric076, FlowerSet001, Foil002, GraffitiSet001, Grass004, LeafSet004,
+LeafSet010, LeafSet014, LeafSet017, LeafSet019, LeafSet024, Leaking001,
+Leaking003, Leaking006, Leaking008, Leather034C, ManholeCover001,
+ManholeCover006, Marble012, Marble016, Metal009, Metal032, Metal058C,
+MetalPlates006, MetalPlates013, Moss002, Net002A, PaintedMetal006,
+PaintedMetal016, PaintedPlaster017, Paper001, Plastic010, Porcelain001,
+Rubber004, Scratches003, Sign002, Sign009, Sign011, Sign021, Smear002,
+SolarPanel004, SurfaceImperfections008, Tiles107, Travertine009, Wicker010A.
+
+Earth seen from orbit: NASA Blue Marble and its cloud composite, Black Marble
+2016 and the MODIS water mask (public domain).
 
 VOICES
 Built with Fish Audio.
@@ -76,3 +121,11 @@ not sponsor or endorse it.
 
 FONTS
 Michroma and Saira, SIL Open Font License 1.1. See OFL.txt.
+
+Lettering on signs and screens inside the world was drawn with these fonts
+from Google Fonts. Only the rendered lettering ships.
+SIL Open Font License 1.1: Audiowide, Bebas Neue, Black Ops One, Cinzel,
+Dela Gothic One, DotGothic16, Michroma, Monoton, Noto Sans CJK, Noto Serif
+CJK, Orbitron, Oswald, Pacifico, Playfair Display, Rampart One, Share Tech
+Mono, Tilt Neon, Yuji Syuku, Zen Maru Gothic.
+Apache License 2.0: Permanent Marker, Rock Salt, Special Elite.

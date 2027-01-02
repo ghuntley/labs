@@ -1,0 +1,246 @@
+# 5 | One More Question | Test Rachael Rosen, weigh a bribe, and spring the trap.
+
+@set rosen:inside seat rick | Rosen Association · The testing room | kit=none look=lounge music=tense
++ rachael@subject:sit eldon@e2:sit
+rick.explain: I'll describe a situation. Answer as fast as you can.
+rachael.cold(distant): My words won't matter. Only the needles. Go ahead.
+>test rachael android | Give Rachael the Voigt-Kampff test
+= strong
+  rick.explain: For your birthday, someone gives you a wallet of calfskin.
+  rachael.firm: I'd refuse it, and report them to the police.
+= flat
+  rick.explain: You're watching television. A wasp crawls across your wrist.
+  rachael.cold(flatly): I'd kill it.
+= flat
+  rick.explain: In an old novel, a cook drops a live lobster into boiling water.
+  rachael.shock(theatrical outrage): How dreadful! A living lobster? People really did that?
+  rick~.think(noting it): The right words. The needles never moved.
+= weak
+  rick.explain: Above the fireplace of a mountain cabin hangs the head of a stag.
+  rachael.irrit: I wouldn't stay there.
+= strong
+  rick.explain: An old film shows a banquet. The guests are eating raw oysters.
+  rachael.scorn(disgusted): Ugh. Revolting.
+= weak
+  rick.explain: The main course is roast dog.
+  rachael.doubt(mildly): Is that so?
+.
+rick.firm(setting down his pencil): Oysters upset you more than the dog. You're an android, Miss Rosen.
+eldon.firm(strained): She is not.
+rachael.anger(fierce): Why would we lie about that?
+eldon.explain(grave, persuasive): Rachael was raised aboard a starship, the Salander Three. Years of nothing but tapes and a crew of nine.
+rachael.bitter: In one of your dragnets, I'd be dead by now.
+eldon.accuse(hard and cutting)!: How many innocent people has your department already retired, Mister Deckard?
+rick~.dread(sinking realization): They rigged it. They handed me the one subject built to break the test.
+rachael.triumph(soft and satisfied): We have you now.
+eldon.sly(suddenly affable): No need for despair. I'm sure we can come to an arrangement.
+rachael.sly: How does owning an owl sound to you?
+rick.guarded: I'll never own an owl.
+eldon.irrit(grating): Tell him he can have the damned owl.
+rachael.sly: Scrappy is yours. Any chicks belong to us, and when you die, the bird comes home.
+rick.scorn: So you'd have every reason to see me dead.
+rachael.wry(mocking): You're a hunter. Surely you can defend yourself. Or would you like to prove it?
+eldon.command: Show him the proving floor. Let him see what six more of these will be like.
+
+@set rosen:proving start rick | Rosen Association · Proving floor | kit=full look=proving music=action
+rachael^.cold(over a loudspeaker): Training chassis only. Nothing here is alive, Mister Deckard. That should comfort you.
+>fight drone*3 rusher*2 | Survive the Rosen proving floor
+~rachael^.wry: Faster than you expected?
+>fight fighter*2 gunner*3 | Clear the second wave
+~eldon^.nervous: That's quite enough of a demonstration, surely.
+~rachael^.cold: Let him finish.
+rick.resolve(catching his breath): I've seen enough. Take me back up.
+
+@set rosen:inside seat rick | Rosen Association · The testing room | kit=none look=lounge music=tense
++ rachael@door eldon@door2
+rachael.cold: Decide. Take the owl, or go home and look for other work.
+rick.guarded: Give me a minute.
+rachael.joke(lightly mocking): We'll tie your address to its leg. It can fly down and meet you.
+rick~.shock(sudden sharp insight): It. To her that owl is only an it.
+rick.command: Wait. Sit down. One more question.
+!move rachael subject sit
+>test rachael2 android | Ask one last question
+= late
+  rick.casual(deceptively casual): Nice briefcase, isn't it? Department issue. Made from human skin. One hundred percent genuine.
+.
+rick.relief(quiet certainty): There it is. The reaction came, but a fraction too late. Thank you. That's all.
+rick.curious: Did she know?
+eldon.weary(defeated): We gave her a complete set of memories. Don't be afraid, Rachael. You belong to us. He won't touch you.
+rick.firm: One last thing. Is the owl real?
+eldon.numb: It's artificial. There are no owls.
+>use exit | Leave the Rosen Association
+~rick~.resolve(grim resolve): So that's a Nexus-six. And six more are waiting for me.
+
+# 6 | A Cube of Margarine | Meet the stranger downstairs and learn the first law of kipple.
+
+@set conapt hall isidore | Conapt 3967-C · One floor down | kit=sweep look=day music=lonely
+>go stairs | Follow the sound downstairs
+~buster^.excite: Only ten hours to go, folks, until my big exposé! Tell everybody you know!
+~n.eerie: Hundreds of doors. Behind each, the belongings of people who had died or flown away.
+>fight kipple*6 @lower | Clear a path along the lower hall
+~isidore.nervous: Not now. I've got company to call on.
+>use prisdoor | Knock on the door
+!sfx knock
+!sfx tvoff
+n.tense: The television stopped dead. Behind the door, something living held its breath.
+isidore.eager(calling through a door, awkward): Hello? I live upstairs! I brought you some margarine!
+isidore.nervous: My name's John Isidore. I drive for Mister Sloat, the famous vet. I have a job!
+!open prisdoor
+!put pris prisin
+isidore.pity(gentle understanding): You thought this building was empty, didn't you?
+pris.fear(barely a whisper): Yes. Are you the only one?
+isidore.warm: Just me. It's nice to have a neighbour. Were you watching good old Buster?
+pris.confuse(blurting, then catching herself): Who is...
+isidore.shock: Buster Friendly! Where are you from, that you don't know Buster?
+pris.cold(recovering, guarded): That doesn't matter. Come back another time.
+isidore.eager: I could help you find furniture. Everything in there has rotted.
+pris.doubt: I can look for myself.
+isidore.fear(aghast): Alone? In those rooms? This whole building is full of kipple.
+pris.confuse: Kipple?
+isidore.explain(earnest lecturer): Useless things. Wrappers, junk mail. When nobody's watching, kipple multiplies. That's the first law. Kipple drives out everything else.
+isidore.sad: Nobody beats it for good. The whole universe is turning into kipple. Except for Mercer's climb.
+pris.cold: I don't see the connection.
+isidore.eager(tumbling out): Your empathy box! It's how you stop being alone. Mercer even accepts people like me...
+n.sad: Too late. He saw in her face that she knew what he was.
+isidore.sad(small, ashamed voice): I nearly passed the intelligence test. I'm only a little bit special.
+pris.cold(cool and neutral): Then I'd count that against Mercerism.
+isidore.sad(hurt): I'll go back upstairs.
+pris.command: Wait. I'll need your help after all. Find me something to furnish this place.
+>seek lamp,chair,table | Salvage furniture from the empty apartments
+~isidore~.lonely: Family pictures. Coats still on their hooks. I hate coming in here.
+~isidore~.hope: Maybe she'll let me cook dinner sometime.
+>fight kipple*8 @lower | Hold back the kipple stirred up by your search
+~isidore.defiant: Leave her things alone!
+>use pris | Bring the furniture to your neighbour
+isidore.hope: Could you make us dinner, maybe? If I brought the food?
+pris.cold(dismissive): No. I'm busy.
+n.eerie: Now that her fear had passed, something else showed through. A coldness, like the space between worlds.
+pris.evasive: My name is Rachael Rosen.
+isidore.curious: Like the Rosen Association? The ones who build androids?
+pris.irrit(sharp and quick): I've never heard of them. My name is Pris Stratton. You may call me Miss Stratton.
+!hide pris
+!close prisdoor
+isidore~.lonely(forlorn): Well. Maybe tomorrow.
+
+# 7 | Horace | Make a pickup for the Van Ness Pet Hospital and place the hardest call of your life.
+
+@set sky truck isidore | The Van Ness Pet Hospital truck | kit=none look=day music=city
+>fly pickup | Fly the morning pickup back to the shop
+~n.wry: The Van Ness Pet Hospital repaired electric animals, discreetly. Its drivers dressed as vets.
+~isidore.worry: Hang on back there, kitty. That battery of yours sounds like it's burning out.
+~buster^.joke: Climbing a mountain? Not me! You won't find any rock bruises on Buster Friendly!
+~amanda^.joke(gushing, laughing): {laugh} Take me along, darling! If they throw rocks, I will protect you!
+~isidore.bitter(wounded anger): Why does he always mock Mercer? They're fighting over our minds, those two.
+
+@set row:side start isidore | An emergency stop | kit=sweep look=day music=tense
+isidore.worry: I'd better set down and recharge the poor thing.
+!sfx zap
+n.tense: A crate of damaged stock in the back had shaken loose. Its circuits were misfiring.
+>fight stray*5 | Calm the malfunctioning stock with your repair beam
+~isidore.plead: Easy! Easy now! I'm trying to help you!
+>use carrier | Look for the cat's control panel
+isidore.confuse(searching, anxious): Where's the panel? Where are the cables? What beautiful workmanship. It must be a Wheelright and Carpenter.
+!sfx powerdown
+isidore.sad(quietly): It's stopped. I know it's only a machine. So why does my stomach hurt?
+
+@set vet entry isidore | Van Ness Pet Hospital | kit=none look=shop music=office
++ sloat@desk
+>use sloat | Take the cat to Mister Sloat
+isidore.eager: Mister Sloat, I think Buster and Mercer are at war for our souls.
+sloat.dry(gloomy): Then Buster's winning.
+isidore.resolve: Mercer always rises again. He's eternal.
+sloat.eerie(muttering darkly): So is Buster. How else could one man broadcast forty-six hours a day?
+sloat.shock(peering closer, then horrified)!: This cat isn't a fake. It's real. And it's dead!
+!put milt shopdoor
+milt.worry: What's all the shouting, Han?
+sloat.anger(furious grief): One less living thing in the world! Couldn't you tell the difference, you idiot?
+isidore.fear(stammering): I th-thought it was just very good work.
+milt.warm(mildly): Go easy on him. To Isidore they're all alive. It was probably too far gone anyway.
+sloat.command(cruel): You're going to call the owner. Or you're fired.
+isidore.panic(terrified stammer): I c-can't use the vidphone! People will see me!
+milt.pity: Let me do it, Han.
+isidore~.hope(sly relief): The owner flew off to work. Nobody will answer.
+isidore.resolve: All right. I'll c-call.
+>use phone | Call the cat's owner
+pilsen^.guarded: Yes? Is this about Horace?
+isidore.nervous(blunt with terror): Your cat died.
+pilsen^.grief(stricken): Oh, no. Oh, dear God.
+isidore.nervous(babbling faster and faster): We're insured! We'll replace him! What kind would you like? Or an exact electric copy, every whisker perfect!
+pilsen^.shock(outraged): That's horrible! Don't you dare suggest that to my husband.
+milt.warm(smooth professional sympathy): Our deepest sympathy, ma'am. There was nothing anyone could do.
+pilsen^.sad(hesitant, recovering): Wait. Perhaps a copy. But Ed must never know. He loved Horace too much to ever go near him.
+milt.explain: Ten days. We'll deliver while he's at work.
+!sfx hangup
+milt.dry: He'll know in five seconds.
+sloat.warm(grudging respect): You know, Isidore, you handled that better than I'd have guessed.
+isidore.joy(glowing with pride): I did it. I really made the call!
+*bench | Look over Milt's workbench
+  milt.wry: Careful. Half of those are waiting on parts, and the other half are waiting on miracles.
+
+# 8 | The Man from the Soviet Police | Track Max Polokov through a scrapyard and meet him where you least expect.
+
+@set hall office rick | Hall of Justice · Lombard Street | kit=none look=office music=office
++ bryant@chief
+bryant.curious: Back already?
+rick.weary: The test works. Give me Polokov.
+bryant.explain: He's posing as a trash collector for Bay Area Scavengers. Slow, harmless. That's how he fooled Dave.
+bryant.casual: And a Soviet officer named Sandor Kadalyi is flying in to observe. You keep the whole bounty.
+rick.firm: I'll take Polokov alone.
+
+@set yard gate rick | Bay Area Scavengers · Daly City plant | kit=full look=day music=tense
+ackers^.irrit(fussy, over the phone): Polokov? He flattens old hovercars at our Daly City plant. He didn't report today. What has he done?
+rick.cold: If he turns up, you never saw me.
+>use locker | Search Polokov's station
+n.tense: Trash had become the great industry of Earth. In Polokov's locker lay wiring stripped from a dozen machines, and a trigger.
+!sfx alarm
+rick.urgent: He rigged the whole yard!
+>fight drone*4 fighter*2 | Destroy Polokov's rigged machines
+~rick.command: So much for slow and harmless!
+>fight fighter*3 rusher*3 drone*2 | Fight through to the crusher
+~rick~.tense: If this is what he leaves behind, what's waiting at his apartment?
+>use crusher | Search the crusher controls
+rick.think: An address in the Tenderloin. And he's long gone from here.
+
+@set tenderloin lift rick | The Tenderloin · Polokov's building | kit=full look=dark music=tense
+n.dread: Dead animal pens on the roof. Below, a hallway as dark as a cave.
+>go hallmid | Search the dark hallway
+>fight drone*3 rusher*2 @hall | Clear the hallway
+~rick.irrit: More of his toys.
+>task pulse 1 @door | Freeze the apartment with a Penfield wave
+rick.explain(under his breath): Catalepsy for everyone inside. The counterwave keeps me moving.
+>use door | Open the lock with the infinity key
+!open door
+>go inside | Enter Polokov's apartment
+rick.bitter(disgusted): Nothing. Kipple and broken chairs. There goes my first thousand.
+
+@set tenderloin:roof pad rick | The Tenderloin · Rooftop | kit=full look=day music=tense
+!sfx ring
+>use car | Answer the car phone
+rachael^.warm(conciliatory): Officer Deckard. The Association thinks you'd do better with one of us beside you. Me, specifically.
+rick.scorn: I've got all the help I need.
+rachael^.grave(quiet warning): Without me, one of them will get you first.
+!sfx hangup
+!put polokov land
+!move polokov near
+polokov.warm(hearty and jovial): Mister Deckard! Sandor Kadalyi, Soviet police. A great pleasure!
+rick.curious: That's an unusual laser tube you're carrying.
+polokov.proud(beaming): Made on Mars! Here, try it. The trigger stays in my hand, you see. I can aim it wherever I please.
+rick.shock(tripping over his words): You're not Polokov. You're Kadalyi.
+polokov.wry(amused): I think you have that backwards, my friend.
+>task jam 1 | Hit the emergency jammer
+rick.firm: Sine wave. It turns any laser into plain light.
+polokov.anger(snarling, dropping the act)!: Then I will break your neck with my hands!
+!hide polokov
+!kit revolver
+>fight polokov drone*2 | Lasers are jammed. Stop Polokov with your revolver
+~polokov.menace: Holden was slow too!
+~rick.urgent: Stay back!
+!bounty 1000
+!kit full
+rick.relief(shaken, breathing hard): Tell Harry Bryant I got Polokov.
+>use car | Call Iran
+rick.excite: Iran, listen! I got one! A thousand dollars already. Do you know what we could buy?
+iran^.numb(hollow, far away): Oh. I changed the setting back as soon as you left.
+rick.bitter: You didn't hear a word.
+!sfx hangup
+rick~.think(reluctant): Rachael was right about them. Maybe I could use her. One more on my own first.

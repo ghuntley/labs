@@ -150,7 +150,7 @@ export async function installTrailer({ view, hud, prefs }) {
     async line(ch, text, show = true) {
       const l = findLine(ch, text), pk = await pack(ch), c = pk.clips.get(voiceKey(l));
       if (show && g && c) {
-        api.say(l.who, l.text); const t0 = clock, buf = await decodeClip(new OfflineAudioContext(1, 1, 32000), pk.bytes(voiceKey(l)));
+        api.say(l.who, l.text); if (l.rep) g.line.rep = l.rep; const t0 = clock, buf = await decodeClip(new OfflineAudioContext(1, 1, 32000), pk.bytes(voiceKey(l)));
         api.lips = { buf, t0 }; hud.voice = { has: () => true, on: true, get cur() { return { step: g.line, st: 'play' }; }, get speaking() { return clock - t0 < c.sec; }, get progress() { return (clock - t0) / c.sec; } }; }
       return { ch, who: l.who, text: l.text, sec: c?.sec || 0 };
     },

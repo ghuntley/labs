@@ -110,7 +110,12 @@ def landboat(m):
     m.box(M('planks', '#a08870'), 0, 1.4, 2.5, 3.3, 6.2, 1.9, .05)
     for i in range(7): m.box(IRONM, 0, -1.6 + i, 2.5, 3.4, .1, 1.9)
     m.loft(cloth('#6a5a48'), [(-1.8, 1.7, .1, 4.4, 4), (-1.6, 1.75, .55, 4.5, 3), (4.4, 1.75, .55, 4.5, 3), (4.6, 1.7, .1, 4.4, 4)], 16)
-    m.cyl(IRONM, 1.1, -2.3, 4, .12, 1.2, n=8)
+    m.cyl(IRONM, 1.1, -2.3, 4, .12, 1.2, n=8); m.cyl(IRONM, 1.1, -2.3, 5.2, .2, .15, .22, 8)
+    for s in (-1, 1):
+        m.rod(BRONZE, (s * 1.85, -4, 3.0), (s * 1.85, -2.2, 3.0), .03, n=5)
+        for y in (-4, -3.1, -2.2): m.rod(IRONM, (s * 1.85, y, 2.45), (s * 1.85, y, 3.0), .025, n=4)
+        for k in range(4): m.box(IRONM, s * 1.9, -3.2, 1.2 + k * .35, .06, .5, .04)
+    m.cyl(BRONZE, 0, -5.5, 2.2, .06, .8, .03, 6)
     m.mark('seat', .6, -3.2, 2.6)
 
 
@@ -125,6 +130,17 @@ def truck(m):
     m.box(PANE, 0, -4.42, 2.3, 2.2, .1, .6, rx=-8)
     m.box(BLACK, 0, 4.22, 2.8, 1.2, .05, .2)
     for s in (-1, 1): m.cyl(COLD, s * .9, -4.5, 1.6, .16, .08, n=10, rx=90)
+    with m.detail():
+        # bumper, exhaust stack, roof hatches, door seams and steps
+        m.box(IRONM, 0, -4.6, .9, 3.0, .25, .3, .04); m.box(BLACK, 0, -4.52, 1.4, 1.1, .06, .5)
+        m.cyl(IRONM, 1.5, -2.3, 1.5, .09, 3.0, n=8)
+        for y in (0, 2.6): m.box(g, 0, y, 3.88, 1.2, 1.0, .15, .04)
+        for s in (-1, 1):
+            m.box(IRONM, s * 1.5, -3.4, .95, .3, .8, .05)
+            m.rod(IRONM, (s * 1.35, -4.2, 2.6), (s * 1.75, -4.3, 2.7), .02, n=4); m.box(IRONM, s * 1.78, -4.3, 2.5, .06, .15, .35)
+        m.box(BLACK, 0, 4.21, 1.1, .03, .03, 2.6)
+        for s in (-1, 1):
+            for z in (1.5, 3.2): m.box(IRONM, s * 1.2, 4.23, z, .3, .05, .1)
 
 
 @model()
@@ -140,6 +156,9 @@ def car(m):
         m.ball(WARM, s * .55, -1.95, .75, .1)
         m.box(glow('#ff2010'), s * .6, 2.0, .75, .2, .04, .08)
         m.box(STEEL, s * .89, 0, .8, .02, 3, .03)
+        for y in (-.7, .1, .8): m.box(BLACK, s * .878, y, .5, .012, .015, .42)
+        m.box(STEEL, s * .895, -.05, .95, .03, .14, .025); m.box(body, s * .95, -.6, 1.08, .14, .08, .09, .02)
+    for y in (-2.02, 2.02): m.box(STEEL, 0, y, .45, 1.3, .1, .1, .03)
 
 
 @model()
@@ -150,6 +169,11 @@ def packer(m):
     m.box(M('planks', '#a04030'), 0, 0, 1.1, 3, 4.6, 1.0, .1)
     m.box(WOOD, 0, -.6, 2.1, 2.4, 2.2, 1.6, .1); m.box(PANE, 0, -1.72, 2.7, 2, .06, .7)
     m.gable(SLATE, 0, -.6, 3.7, 2.6, 2.4, .6, .2, .1, WOOD)
+    with m.detail():
+        m.cyl(IRONM, .9, 1.2, 2.1, .12, 2.2, n=8); m.cyl(IRONM, .9, 1.2, 4.3, .2, .12, n=8)
+        for k in range(8):
+            a = k * .785; m.box(STEEL, 0, -3.6 + math.cos(a) * .8, .8 + math.sin(a) * .8 - .04, 3.7, .08, .08)
+        for s in (-1, 1): m.box(PANE, s * 1.21, -.6, 2.7, .05, 1.4, .7); m.cyl(WARM, s * .8, -2.32, 1.7, .15, .08, n=10, rx=90)
 
 
 def hull(m, mat, L, W, D, inner=None):
@@ -211,6 +235,20 @@ def starship(m):
             m.cyl(DARK, 22.5, 0, 0, 3, 1, 2.4, 16)
             m.cyl(M('thrust', '#ff8040'), 5, 0, 5, 2.2, 3, 1.4, 16)
     m.box(glow('#ffe8c0'), 0, -7.3, 16, 3, .6, 4.5)
+    with m.detail():
+        # sensor spines, strakes and vents along the hull
+        def rad_at(z):
+            for (r0, z0), (r1, z1) in zip(prof, prof[1:]):
+                if z0 <= z <= z1: return r0 + (r1 - r0) * (z - z0) / (z1 - z0)
+            return 0
+        for i in range(8):
+            a = i * .785 + .39
+            if i % 2:  # strakes following the hull
+                m.tube(DARK, [(math.cos(a) * rad_at(z), math.sin(a) * rad_at(z) * .72, z) for z in (24, 30, 36, 42)], [.1, .35, .35, .1], 5)
+            if i % 2 == 0:
+                R = rad_at(70); m.rod(DARK, (math.cos(a) * R * .9, math.sin(a) * R * .65, 70), (math.cos(a) * (R + 3), math.sin(a) * (R + 3) * .72, 76), .18, .04, 5)
+            R = rad_at(16); m.box(DARK, math.cos(a) * R, math.sin(a) * R * .72, 14, 1.6, 1.2, 5, .2, rz=math.degrees(a) + 90)
+        m.rod(DARK, (0, 0, 92), (0, 0, 101), .25, .03, 6)
     # the curved exitway
     pts = curve([(0, -7, 16), (0, -12, 14), (0, -20, 7), (0, -28, 1), (0, -32, 0)], 6)
     m.tube(H, pts, 1.8, 8, flat=.15, up=(0, 0, 1))

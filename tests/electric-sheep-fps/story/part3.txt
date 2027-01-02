@@ -1,0 +1,240 @@
+# 9 | The Magic Flute | Find a singer at rehearsal and lose your grip on who you are.
+
+@set opera entry rick | War Memorial Opera House | kit=none look=opera music=opera
++ luba=pamina@stage papageno@stage2 stagehand@wing
+n.awe(warm wonder): Inside the old opera house, Mozart's Magic Flute was in rehearsal. Rick slipped into a seat and let it carry him.
+>go seat | Take a seat and listen
+rick~.wistful: Magic bells that make your enemies vanish. If only. Mozart wrote this and died young, in an unmarked grave.
+rick~.think(uneasy): Someday the dust takes Mozart too. Maybe I'm part of that. Rosen makes them, and I unmake them.
+luba.firm(in character, clear and noble): And what shall we tell them? The truth. Only the truth.
+rick~.awe: That's Luba Luft. What a voice. As good as any recording I own.
+!hide luba
+!hide papageno
+!sfx murmur
+>use stagehand | Ask the way to Miss Luft's dressing room
+stagehand.casual: Down the corridor, second door. She's resting, so make it quick.
+n.tense: Backstage, among the painted scenery, the work lights died.
+!fx dark
+!kit stun
+rick.tense: Somebody doesn't want visitors.
+>fight drone*4 @back | Get through the darkened backstage
+~rick.whisper: Keep it quiet. There are people in this building.
+!fx light
+!kit none
+>use dressing | Knock at the dressing room
+
+@set opera:room door rick | Miss Luft's dressing room | kit=none look=dressing music=tense
++ luba=pamina@mirror:sit
+luba.cold(coolly): I'm busy. Who are you?
+rick.warm: An admirer. You sing as well as the greats. I'm also with the police. I need to give you a short test.
+luba.fear(fading to a whisper): You think I'm an android? I've never even been to Mars!
+luba.sly(recovering): But you hunt them without caring. Doesn't that make you the android? Have you ever taken this test?
+rick.firm: Years ago.
+luba.sly(sweetly): Perhaps that's a false memory. Take it first, and then I will.
+rick.irrit: Just answer.
+>test luba unclear | Test Luba Luft
+= flat
+  rick.explain: A wasp is crawling on your wrist.
+  luba.confuse(wide-eyed innocence): What is a wasp? Tell me the German word.
+  rick.irrit: Wespe.
+  luba.joke(laughing lightly): {laugh} Of course! And what was the question?
+= wild
+  rick.explain: Before the war, guests at a banquet dine on roast dog.
+  luba.think(puzzled reasoning): But a dog costs a fortune. It must be an electric one. Who could chew that?
+= wild
+  rick.irrit(strained patience): You rent a cabin in the mountains, where things still grow green.
+  luba.confuse: Grow green? I'm sorry, my vocabulary is so small.
+.
+!sfx clatter
+n.tense: The sensor slipped from her cheek and rolled under the table. Rick knelt to fetch it.
+!pose luba aim
+luba.cold(crisp and icy): Don't move. You're no policeman. I'm calling the real ones.
+rick.relief: Good. Call them.
+!put crams door2
+crams.command: Put that down, lady. You. Identification.
+rick.firm: I'm a bounty hunter. Call Inspector Bryant.
+crams.scorn: I know every hunter in this city. Never heard of you. Or any Bryant.
+>use phone | Call Bryant yourself
+bryant^.irrit: What's the trouble, Deckard?
+rick.urgent: Talk to this officer, Harry.
+crams.dry: Nobody on the line, pal. Nobody on the screen.
+crams.command: This pistol's been fired. You're coming with me.
+
+@set sky patrol rick | In custody | kit=none look=day music=tense
+>fly custody | Ride south in the patrol car
+~rick.accuse: The Hall of Justice is north, on Lombard.
+~crams.dry: That ruin? Nobody's used it in years. We're going to Mission Street.
+~rick.accuse: Admit it. You're an android.
+~crams.menace(with a cold grin): Maybe you are. With false memories. Ever think of that?
+
+# 10 | Mission Street | Get booked in a police station that should not exist.
+
+@set mission lobby rick | Hall of Justice · Mission Street | kit=none look=mission music=cold
++ crams@c1 sergeant@desk cop1=cop@p1 cop2@p2
+n.eerie: Spires of ornate stone rose over Mission Street. A handsome building. Rick had never seen it in his life.
+crams.casual: Suspicious death. And impersonating an officer.
+sergeant.weary(bored): Impersonating. Got it. Next.
+>use scanner | Submit to the brain scan
+rick~.confuse: Two police departments in one city, and neither knows the other? It makes no sense.
+!put garland g1
+garland.calm(measured curiosity): What do we have here? Garland's the name. Do you know our hunters, George Gleason and Phil Resch?
+rick.guarded: Never heard of them. Can I call my wife?
+garland.calm: One call. The phone's over there.
+>use payphone | Call home
+french^.cold(an unfamiliar voice): Hello? Who is this?
+rick.shock(shaken): That's my number. Who are you?
+!sfx hangup
+garland.sly: No luck? Come into my office.
+!move garland gdesk sit
+!hide crams
+>go office | Follow Garland to his office
+garland.tense(strained calm): These notes of yours. Polokov. Luft. The next name on your list is mine.
+garland.nervous: It lists me as an insurance underwriter. Everything else fits.
+!put resch odoor
+!move resch r1
+garland.explain: Phil Resch, Rick Deckard. Apparently you share a profession.
+resch.curious: Garland, this sheet describes you.
+resch.think: Polokov always struck me as cold. Calculating. I've wanted to test him for years.
+garland.irrit: Plenty of Soviet police are like that.
+resch.sly: I've always said the best hiding place for an android is a police force.
+garland.anger(rising fury): This man comes from a phantom department with a list of human beings!
+french^.explain(over an intercom): Inspector, the lab results. Mister Polokov was a humanoid robot.
+garland.numb: That's enough.
+resch.explain: We use the Boneli reflex test. A flash of light, and you press a button. Androids lag by a hair.
+>task boneli 5 | Try the Boneli reflex test
+resch.firm: I've said for years we should test everyone here, starting at the top.
+rick.firm: Looks like you'll have to sit for it now, Inspector.
+
+# 11 | Closed Loop | Learn Garland's secret and shoot your way out of Mission Street.
+
+@set mission office rick | Inspector Garland's office | kit=none look=mission music=tense
++ garland@gdesk:sit resch@r1
+garland.menace: You won't enjoy the results, Phil.
+resch.eager: I'll fetch my kit. Three minutes.
+!leave resch odoor
+!pose garland aim
+rick.defiant: Shoot me and Resch will test you anyway.
+!pose garland sit
+garland.weary(sighing): {sigh} A bad day from the start. That fool Resch has no idea what he is.
+garland.bitter(confiding wearily): We all came from Mars on the same ship. Resch came a week later, with a full set of false memories.
+garland.bitter: On this planet a beetle gets more respect than the lot of us.
+rick.accuse: Why didn't my wife answer?
+garland.smug: Every line loops back inside this building. We're a closed system, Deckard. We know about you. You never knew about us.
+rick.scorn: You androids don't stand by each other much.
+garland.scorn(snapping): No. I believe the missing talent is called empathy.
+!put resch odoor
+resch.casual: Here we are.
+!pose garland aim
+resch.urgent(shouting)!: Down!
+!sfx laser
+!pose garland dead
+resch.cold(coolly satisfied): It forgot this is my job. What did it tell you?
+rick.evasive: That it was an android. And that this building is full of them.
+!sfx alarm
+resch.tense: So much for slipping out quietly. Garland had an alarm wired to his heart.
+!kit full
+resch.command: Take your guns. Stay on my shoulder, Deckard!
+!follow resch
+>fight cop*4 @bullpen | Fight out through the bullpen with Resch
+~resch.command: Left side! I've got the right!
+~foe1.command: Seal the elevators!
+>fight cop*4 drone*3 @lobby | Cross the lobby
+~resch.excite(fierce relish): Three years I worked beside these things!
+~foe2.cold: The hunter doesn't leave the building.
+>go lift | Reach the freight elevator
+>fight cop*3 fighter*1 rusher*2 @lift | Hold out until the elevator comes
+~resch.urgent: Hold them off! It's coming down!
+~rick.command: Reloading! Cover me!
+!bounty 1000
+
+@set sky escape rick | Over San Francisco | kit=none look=day music=lonely
+>fly escape | Fly north with Phil Resch
+~resch.nervous: Think your department would hire me? Three years under Garland. Why didn't I see it?
+~resch.fear(dawning horror): Unless those three years were put there. Only androids carry false memories.
+~resch.plead(struggling): After we get Luft, test me. I have to know.
+~resch.tender(desperate fondness): I own a squirrel. A real one. Buffy. He runs in his wheel all night and never gets anywhere. I love that squirrel.
+~rick.dry(flatly): I guess squirrels aren't very bright.
+
+# 12 | The Scream | Find Luba Luft among the paintings, and turn the test on yourself.
+
+@set museum entry rick | The Edvard Munch exhibition | kit=none look=museum music=lonely
++ resch@r0 luba@far clerk@clerk v1=civ1@v1 v2=civ2@v2 v3=civ3@v3
+!follow resch
+resch.doubt: An escaped andy at an art show? Ten to one she's run.
+>use scream | Stop at the painting that holds Resch
+n.eerie: On a bridge beneath a burning sky, a hairless figure clutched its head and screamed without a sound.
+resch.hush(hushed, fascinated): That must be what it's like inside an android. I've never felt that. So maybe I'm clean.
+>use luba | Approach Luba Luft quietly
+rick.wry(softly): Shall I get that one wrapped for you?
+luba.shock(the life draining from her voice): You. They were supposed to hold you.
+resch.command: Inspector Garland is finished. Come along quietly.
+luba.scorn(to Resch): You? You're no more human than I am.
+resch.tense(tightly controlled): We'll settle that later.
+n.tense: Across the gallery, two visitors who had not looked at a single painting reached into their coats.
+resch.urgent: Garland's people! Get the civilians clear!
+!hide v1
+!hide v2
+!hide v3
+!kit full
+>fight cop*3 gunner*2 @gallery | Protect the gallery from Garland's agents
+~resch.command: Watch the paintings, they're worth more than you!
+>fight cop*3 rusher*2 @gallery2 | Stop the agents flanking the stairs
+~rick.urgent: Luft's still here. She isn't even running.
+!kit none
+!put luba shop
+>use luba | Return to Luba Luft
+luba.plead(softly, coming back to life): Please. Buy me a print of that painting. The woman alone by the water.
+clerk.explain: It's only in the collected works. Twenty-five dollars.
+resch.scorn: My budget would never stretch to that.
+rick.tender: It's my money.
+luba.tender(genuinely moved): That's kind. An android would never think of it. Honestly, I can't stand androids. I've spent my whole life here trying to be what you are.
+
+@set museum:lift inside rick | The elevator | kit=laser look=lift music=tense
++ resch@l1 luba@l2
+luba.sly(needling): Isn't that so, Resch? Trying so hard to pass?
+resch.anger(snapping)!: That's enough out of it!
+!pose resch aim
+rick.urgent: No! Not in here!
+!sfx laser
+!pose luba kneel
+luba.pain(a cry of agony): Ahh!
+n.grief: She screamed like the figure in the painting.
+>task mercy 1 @luba | End her suffering
+!pose luba dead
+!bounty 1000
+>task burn 1 @book | Burn the book of paintings
+resch.confuse: You paid good money for that. Why burn it?
+rick.grief(shaken): Resch. Could an android have a soul?
+rick.despair: I'm done with this work. She was a magnificent singer. The world could have used her.
+resch.firm: They murder to get off Mars. Somebody has to stop them.
+rick.accuse(seething): You enjoy it. I watched you. I hope to God you fail that test.
+
+@set opera:roof pad rick | Opera house roof | kit=none look=dusk music=lonely
++ resch@r1:sit
+resch.nervous(talking too fast): You'll tell me the truth? I talk too much when I'm nervous. Go on.
+>test resch human | Test Phil Resch
+= strong
+  rick.explain: Someone gives you a wallet of calfskin.
+  resch.scorn(disgusted): I'd throw it back in their face.
+= strong
+  rick.explain: A child shows you his collection of dead butterflies.
+  resch.firm: Straight to a doctor.
+= strong
+  rick.explain: A live lobster goes into the pot.
+  resch.shock: Barbaric. Turn it off.
+.
+resch.relief(huge, shuddering relief): {breath} I can see it on your face. Garland lied.
+rick.weary: There's a flaw in you we don't test for. What you feel toward androids.
+resch.scorn: Of course we don't. Start pitying them and they'll walk right over us.
+rick.resolve: One more reading. This time, on me.
+>test self human | Turn the test on yourself
+= weak
+  rick.hush: I'm riding down in an elevator with an android I've caught. Someone kills it without warning.
+  resch.dry: Hardly a twitch.
+= strong
+  rick.sad(quietly): The android is a singer. One whose voice I loved.
+  resch.shock: Both needles, way up.
+.
+rick.awe(stunned, quiet): I can feel for them. For a few of them, at least.
+resch.wry(cynical amusement): It's the music, Deckard. A pretty song got under your skin. You'll get over it.
+rick~.lonely: In that elevator I rode with one human and one machine, and my feelings ran exactly backwards.

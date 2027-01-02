@@ -10,8 +10,10 @@ sound and the original score were made for this game. The following freely
 licensed assets were adapted, recoloured, redressed or retargeted for it.
 
 VOICES
-Generated with ZONOS3-Mini by Zyphra, Apache License 2.0.
-Each voice is a blend of the synthetic voices distributed with the model.
+Built with Fish Audio. Every line was performed by Fish Audio Drama 3
+(an English-pruned 4-bit build), used under the Fish Audio Community License 1.0.
+Each voice is an original synthetic voice designed from a written description
+with Qwen3-TTS VoiceDesign, Apache License 2.0. No real person's voice was used.
 
 CHARACTERS AND MOTION CAPTURE
 Microsoft Rocketbox Avatar Library

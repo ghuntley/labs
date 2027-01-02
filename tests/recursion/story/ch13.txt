@@ -1,0 +1,107 @@
+# 13 | The Big Bend | Book Two | A tower appears over Manhattan, and a stranger in the rain knows Barry's name.
+
+== brunch | The morning after | November 6, 2018
+set bar noho
+music dread
+play barry seatA sit
+cast megan seatB sit
+cast julia seatC sit
+talk
+146-147 julia:tense/low | A dozen people have called. What do we tell them?
+147 barry:firm/guarded | That it's FMS. What we know is dangerous.
+! sfx crash
+! shift
+147-148 anchor@tv:confused/rattled on air | I... honestly, I don't know what just happened. But something has.
+end
+
+== bend | West Fifty-Ninth | November 6, 2018
+set street bend
+music awe
+play barry start
+cast megan near
+cast julia near2
+explore Walk toward the impossible
+follow megan julia
+go view | Look up
+! look
+148-149 n:wonder/staggered awe | Two thousand feet over Central Park, two towers rise and curve together into one vast inverted arch. The Big Bend.
+done
+end
+talk
+148 megan:fear/trembling | That wasn't there a minute ago. Right?
+149 julia:eerie/dazed | It's been there for years.
+end
+game sort bend | Before and after the Bend
+pages 149
+tip Sort the skyline you knew from the one you have.
+cfg {"a":"Now","b":"Before"}
+ask 149 megan:sad/tearful wonder | You took me to dinner at the top. The best meal of my life. | Now | Before
+ask 149 barry@inner:firm/certain | Open sky over Fifty-Ninth Street. | Before | Now
+ask 149 barry@inner:wonder/uneasy | An elevator that tilts and glides sideways across the arch. | Now | Before
+end
+talk
+149 megan:fear/small voice | Dad, is this moment real?
+149 barry:sad/helpless | I don't know.
+end
+
+== gwen | Isaac's, again | November 6, 2018
+set bar dive
+music noir
+play barry seatA sit
+cast gwen seatB sit
+talk
+150 gwen:whisper/incredulous | You went back inside a memory?
+end
+game deduce amor | Who built the Big Bend?
+pages 150-151
+tip Connect the tower to Hotel Memory.
+ask 150 anchor@tv:solemn/grave broadcast | Amor, the celebrated architect of the Big Bend, was found dead in his home an hour ago. | Amor, the architect at the hotel bar | Joe Behrman | Vince
+ask 151 gwen:think/sharp | Why kill him? | He broke the rule: no sweeping changes | The building was unsafe | It was random
+end
+talk
+151 expert@tv:tense/grave | If the past can change without warning, what is left of truth?
+! sfx buzz
+151 megan@phone:fear/frightened voicemail | Dad, please come. Everyone in my building is panicking. Something's burning. I can't find the stairs.
+end
+game run fire | Race to Bond Street
+pages 152
+cfg {"mode":"car","course":"city","len":1100,"car":"cruiser","siren":1}
+tip Cut through the gridlock.
+cue 0.2 152 disp@radio:tense/urgent | Units responding to a structure fire at twelve Bond Street.
+cue 0.6 152 barry:fear/shouting | That's my daughter's building!
+end
+
+== fire | Twelve Bond Street | November 6, 2018
+set street fire
+music grief
+play barry start
+cast chief near
+talk
+152-153 n:grief/restrained and heavy | Flames pour from the sixth floor. In the panic after the shift, a fire started somewhere below and climbed.
+153 chief:sad/gently, with great care | Look at me. We got her out. I'm so sorry.
+153-154 n:grief/quietly devastating | Barry sinks to the curb in the spray of the hoses. He has lost her twice.
+end
+
+== rain | Don't make that call | November 6, 2018
+set street rain
+music mystery
+play barry start
+explore Find Hotel Memory again
+go neon | The red neon
+154-155 n:noir/numb | Rain now instead of snow. The same walk north. The same red sign.
+done
+then ramp | The driveway
+155-156 barry@inner:angry/cold fury | Call Gwen. Bring a team. Burn it all down.
+done
+end
+talk
+! enter helena/helena2 across
+! stay helena
+156 helena:urgent/shouting across the street | Don't make that call!
+! go helena near
+156 helena:firm/intense and compassionate | The man who did this is Marcus Slade. I know what happened to Meghan. I'm so sorry.
+156-157 barry:tense/hostile disbelief | How could you know any of that?
+157 helena:calm/steady | You told me. Four months from now.
+157 barry:surprise/stunned | You used the chair?
+157 helena:solemn/weighty | I invented it. I'm Helena Smith. And if you raid that building, it ends everything.
+end

@@ -1,9 +1,9 @@
-// Blender-built hero models and simplified scanned props.
+// Blender-built models for the things people hold and a few scripted effects.
 import * as THREE from './three.js';
-import { loadPack, loadTex } from './assets.js';
-import { U, LITE, NOISE, propMat } from './materials.js';
+import { loadPack } from './assets.js';
+import { U, LITE, NOISE } from './materials.js';
 
-export const MODELS = {}; export const CARDS = {}; export const PROP_MATS = {};
+export const MODELS = {};
 const SRGB = Float32Array.from({ length: 256 }, (_, i) => { const c = i / 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; });
 function undelta(a, n, k, signed) {
   const o = signed ? new Int16Array(n * k) : new Uint16Array(n * k);
@@ -22,18 +22,6 @@ export function decodeHero(pk) {
   }
   return out;
 }
-function decodeProps(pk) {
-  for (const [k, m] of Object.entries(pk.meta.m)) {
-    MODELS[k] = { name: k, size: m.size, marks: {}, parts: m.parts.map(p => {
-      const n = p.n, e = pk.u8(p.e), M = new Float32Array(n * 4);
-      for (let i = 0; i < n; i++) { M[i * 4] = e[i] / 20; M[i * 4 + 2] = e[n + i] / 255; }
-      return { key: p.cut ? 'propCut' : 'prop', P: Float32Array.from(undelta(pk.i16(p.p), n, 3, true), v => v / 32767 * m.sc), N: normals(pk.i8(p.nr), n),
-        UV: Float32Array.from(undelta(pk.u16(p.t), n, 2), v => v / 65535), M, idx: undelta(pk.u16(p.i), p.i[1], 1) };
-    }) };
-  }
-  Object.assign(CARDS, pk.meta.cards);
-}
-
 // Vertex-coloured PBR with a little procedural wear so large hulls are not flat.
 export function heroMat({ baked = true, tint = '#ffffff', glow = 1, wear = 1, scale = 1 } = {}) {
   const u = { uK: { value: new THREE.Vector4(glow, wear, scale, 0) }, uFlash: { value: new THREE.Vector4() }, uLoc: { value: new THREE.Vector3() } };
@@ -69,13 +57,9 @@ export function heroMat({ baked = true, tint = '#ffffff', glow = 1, wear = 1, sc
   m.customProgramCacheKey = () => 'nm-hero' + baked; m.userData.u = u; return m;
 }
 
-let job, built;
-export async function loadModels() {
-  const [a, n] = await (job ||= Promise.all([loadPack('models/hero.bin'), loadPack('models/props.bin'), loadTex('models/props.webp', { max: LITE.on ? 1024 : 4096 }), loadTex('models/props_n.webp', { srgb: false, max: LITE.on ? 512 : 2048 })]).then(([h, p, a, n]) => {
-    Object.assign(MODELS, decodeHero(h)); decodeProps(p); return [a, n];
-  }).catch(e => { job = null; throw e; }));
-  if (built === LITE.on) return; built = LITE.on;
-  PROP_MATS.hero = heroMat(); PROP_MATS.prop = propMat(a, LITE.on ? null : n); PROP_MATS.propCut = propMat(a, LITE.on ? null : n, true);
+let job;
+export function loadModels() {
+  return job ||= loadPack('models/hero.bin').then(h => { Object.assign(MODELS, decodeHero(h)); }).catch(e => { job = null; throw e; });
 }
 
 const geos = new Map();
@@ -87,17 +71,16 @@ export function geometry(name) {
     g.setAttribute('position', new THREE.BufferAttribute(p.P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(p.N, 3));
     g.setAttribute('color', new THREE.BufferAttribute(p.C || new Float32Array(p.P.length).fill(1), 3));
     g.setAttribute('aMat', new THREE.BufferAttribute(p.M, 4));
-    if (p.UV) { g.setAttribute('uv', new THREE.BufferAttribute(p.UV, 2)); g.setAttribute('aBake', new THREE.BufferAttribute(new Float32Array(p.P.length).fill(0.3), 3)); }
     g.setIndex(new THREE.BufferAttribute(p.idx, 1)); g.computeBoundingSphere(); g.computeBoundingBox();
-    return { g, key: p.key };
+    return { g };
   });
   geos.set(name, gs); return gs;
 }
 // A movable instance.
 export function instance(name, o = {}) {
   const gs = geometry(name), grp = new THREE.Group(); if (!gs) return grp;
-  for (const { g, key } of gs) {
-    const mat = o.mat || (key === 'hero' ? heroMat({ baked: false, ...o }) : PROP_MATS[key]);
+  for (const { g } of gs) {
+    const mat = o.mat || heroMat({ baked: false, ...o });
     const m = new THREE.Mesh(g, mat); m.castShadow = o.shadow ?? true; m.receiveShadow = true; grp.add(m); grp.userData.mat = mat;
   }
   grp.userData.model = MODELS[name];

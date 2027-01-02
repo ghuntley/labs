@@ -1,0 +1,83 @@
+# 12 | The Improbability Sum | Zaphod tunes in for news of himself, and Trillian spots a coincidence.
+
+== radio | News of the big Z
+set bridge
+music ship
+play zaphod radio
+cast trillian console
+talk
+0 narr:wry | Modern radios were operated by waving a hand vaguely in their direction and hoping. It saved effort, but meant sitting perfectly still to stay on one programme.
+end
+game align tune | Tune in the sub-etha news
+pages 0-2
+cfg {"theme":"radio","layers":3,"levels":1,"label":"Tune"}
+tip Line up the wavebands to catch the news about Zaphod.
+cue 0.0 0 zaphod:excited1 | Come on, come on. Somebody out there's gotta be talking about me.
+end
+talk
+! sfx static
+1-2 news:manic/rapid-fire disc jockey | Nonstop news for the whole Galaxy! Greetings to every sentient being out there, and for the rest of you, try knocking two stones together, fellas!
+2 news:excited/gleeful gossip | Top story tonight! The sensational theft of the Improbability prototype by President Zaphod Beeblebrox himself! Has the big Z finally flipped?
+2 news:manic | Inventor of the Pan Galactic Gargle Blaster, ex-con man, voted Worst Dressed Sentient Being for the seventh year running! We asked his personal brain care specialist, Gag Halfrunt.
+2 halfrunt:breezy/airy, dismissive | Vell, Zaphod's just zis guy, you know?
+! sfx click
+3 zaphod:indignant | Hey! What'd you switch it off for?
+4-5 trillian:focus | I've just thought of something.
+6 zaphod:indignant | Worth cutting off a bulletin about me?
+7 trillian:deadpan | You hear plenty about yourself already.
+8 zaphod:sheepish1/breezy admission | I'm very insecure. We know this.
+9 trillian:firm | Can we set your ego aside for a moment? This is important.
+10 zaphod:pompous/mock outrage, then laughing | If there's anything around here more important than my ego, I want it hunted down and shot. {laugh}
+11-14 trillian:explain | Those two we picked up. It was in sector ZZ9 Plural Z Alpha.
+15-17 trillian:sly1/quietly pointed | Mean anything to you?
+18-20 zaphod:think/stalling | Mmm. ZZ9. Er, what does the Z stand for?
+21 trillian:flat | Which one?
+22 zaphod:tell | Any of them.
+23 narr:wry | Trillian could never tell whether Zaphod was pretending to be stupid to disarm people, pretending because he couldn't be bothered, or genuinely being stupid.
+end
+game align starmap | Find the sector on the star map
+pages 24-31
+cfg {"theme":"stars","layers":3,"levels":1,"label":"Align"}
+tip Rotate the star charts until the sector lines up.
+cue 0.0 24 trillian:weary1 | {sigh} Let me make this simple for you.
+end
+talk
+25-28 trillian:firm1 | There. Right there.
+zaphod:excited | Hey, yeah! // Well, what?
+29 trillian:cold/dangerously calm | It's the same sector where you picked me up.
+30-31 zaphod:surprise | Whoa, that's wild. We should've come out in the Horsehead Nebula. That place is nowhere.
+32-33 trillian:explain/patiently | Improbability Drive. We pass through every point in the universe.
+34-36 zaphod:doubt/intrigued | Picking someone up right there, out of the whole universe? I gotta work this out. Computer!
+! sfx chime
+37-38 eddie:cheery3/bursting with enthusiasm | Hi there!
+39 zaphod:weary | Oh, God.
+40-41 eddie:cheery/like a detergent salesman | Whatever your problem, buddy, I'm here to help you solve it!
+42 zaphod:annoyed | Yeah, yeah. I'll use a bit of paper.
+43 eddie:cheery | Sure thing! I understand. If you ever need...
+> 44 zaphod:angry | Shut up!
+45 eddie:sad/hurt but still chipper | Okay, okay.
+46-50 trillian:focus | From their point of view the odds were astronomical.
+zaphod:awe1 | Two very lucky guys.
+51-55 zaphod:think/working it through | But from ours, it's two to the power of infinity minus one. That's a whole lot of improbability to account for. Something seriously improbable has to turn up to balance the books.
+end
+game mix sum | Balance the improbability sum
+pages 46-56
+cfg {"theme":"sum","label":"Enter","rounds":[{"name":"Their side","need":["Thirty seconds of air","Two hitchhikers","Odds of 2^267709"],"decoy":["A passing taxi"]},{"name":"Our side","need":["Every point in the universe","Infinity minus one","Something very improbable"],"decoy":["Plain common sense","A pencil"]}]}
+tip Enter the terms of the sum in order.
+cue 0.1 56 zaphod:focus/muttering | Carry the infinity, subtract one...
+end
+talk
+56-57 zaphod:annoyed | Bat's eyes, I can't crack it.
+! sfx knock
+58-60 zaphod:weary/grudging | Okay. // Computer.
+61-62 eddie:cheery3 | Why, hello again! All I want is to make your day nicer and nicer and nicer!
+63-65 zaphod:annoyed | Just work out the improbability data.
+66 eddie:sly/chipper and conspiratorial | Here's a fun little notion. Did you know most people's lives are governed by telephone numbers?
+67-68 zaphod:baffled | Have you flipped?
+69 eddie:joke | Nope, but you will when I tell you...
+> 70-72 trillian:shock/gasping | {gasp} Telephone number? Did that thing say telephone number?
+73-75 eddie:cheery1 | What I was going to say...
+> trillian:firm | Don't bother.
+76 zaphod:baffled | What's going on?
+77 trillian:tense | I don't know. But those aliens are on their way up. Can we get them on a monitor?
+end

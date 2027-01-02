@@ -1,0 +1,26 @@
+# 8.1 | To Boldly Go | helena | Generations later, a living ship sets out toward a new signal.
+@ explore voyager 523-525 | Pre-Launch Checks
+= cast=portia,astro,crew
+> You are Helena Holsten Lain, at ease in your webbing while the crew completes its checks.
+> The ship has two names. Both mean Voyager.
++ Fusion heart | Nothing of the dismantled Gilgamesh survives here but its ideas. ;; > Human engineering, learned by spiders and taught back, broadened. Each people needs the other.
++ Crew manifest | Seventy aboard, with stored lives for tens of thousands and hundreds of thousands of Understandings. ;; > An explorer, not a desperate ark. The precautions seemed wise all the same.
++ The first generation | There was a generation of wary caution. Now neither people can see the other as anything but people.
++ Common tongue | Spiders feel speech only as a tickle in the feet, and humans cannot read touch. ;; > Everyone's second language is the mangled Imperial C of the old Messenger. Your great-great-grandfather would have laughed.
++ The signal | One star is talking, from another island on the Gilgamesh's old maps. ;; > Nobody would have set out so soon without it.
+!
+> Command belongs to Portia, the first spider to voyage between the stars.
+Portia: When you wish.
+> The ship answers with a trace of Kern's dry wit. Its mind is a child budded from hers.
+~ Voyager | A living explorer with a fusion heart, nerves that can be reprogrammed and an ant colony living within it. Its voyage will take decades.
+
+@ fly orbit 524-526 | Return to the Stars
+= craft=voyager goal=reach shot=web
+> With colossal grace the Voyager reshapes itself and slips free of the web.
+^ > The web is far grander now, blooming with green collectors and dotted with other living craft.
+^ > Its drive outstrips even the Old Empire's. Sometimes a problem only needs a new perspective.
+^ > Soon the crew will sleep, for mere decades.
+!
+> When you wake, a world of perils and wonders will be waiting, one that called out for you.
+> After so many years, so many wars, so much loss, spiders and monkeys set out together for the stars, to claim what was promised them.
+~ Helena Holsten Lain | Great-great-granddaughter of the classicist and the engineer. She flies under Portia's command toward a signal from another of the Old Empire's abandoned worlds.

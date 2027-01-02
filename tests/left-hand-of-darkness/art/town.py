@@ -1,5 +1,6 @@
 # Buildings of Karhide and Orgoreyn. Front faces -Y.
 from reg import *
+import trim
 
 
 def window(m, x, y, z, w=.8, h=1.5, lit=True, frame=ASHLAR, rz=0, arch=True):
@@ -10,7 +11,9 @@ def window(m, x, y, z, w=.8, h=1.5, lit=True, frame=ASHLAR, rz=0, arch=True):
         m.box(frame, 0, -.14, -.2, w + .6, .4, .18, .03)
         if arch: m.arch(frame, 0, -.1, h - .01, w, .01, .2, .3, 6, pointed=.3); m.wall(pane, [(-w / 2, 0), (w / 2, 0), (w * .3, w * .45), (0, w * .62), (-w * .3, w * .45)], .06, 0, -.02, h)
         else: m.box(frame, 0, -.1, h, w + .5, .32, .25)
+        e, m.ease = m.ease, False
         m.box(WOOD, 0, -.07, 0, .06, .06, h); m.box(WOOD, 0, -.07, h * .55, w, .06, .06)
+        m.ease = e
 
 
 def door(m, x, y, z, w=1.4, h=2.3, frame=ASHLAR, rz=0, leaf=WOOD):
@@ -24,6 +27,8 @@ def door(m, x, y, z, w=1.4, h=2.3, frame=ASHLAR, rz=0, leaf=WOOD):
 
 def chimney(m, x, y, z, h=4, mat=CASTLE):
     m.box(mat, x, y, z, 1.1, 1.1, h); m.box(ASHLAR, x, y, z + h, 1.4, 1.4, .3, .05); m.mark(f'chim{len(m.marks)}', x, y, z + h + .4)
+    with m.detail(): m.box(ASHLAR, x, y, z + h - .7, 1.25, 1.25, .18)
+    trim.pots(m, x, y, z + h + .3, 2)
 
 
 def house(m, seed, W=8, D=10, H=9, wall=CASTLE, roof=SLATE, pitch=1.3, lit=.5, winter=True, frame=ASHLAR):
@@ -56,6 +61,19 @@ def house(m, seed, W=8, D=10, H=9, wall=CASTLE, roof=SLATE, pitch=1.3, lit=.5, w
                 window(m, s * W / 2, (i - (int(D // 4) - 1) / 2) * 3.6, z, lit=r.random() < lit, frame=frame, rz=s * 90, arch=False)
     window(m, 0, -D / 2, H + .6, .7, 1.2, r.random() < lit, frame)
     chimney(m, W * .25, D * .2, H + rh * .3, rh * .7 + 1.5, wall)
+    with m.detail():
+        # outline detail
+        q = random.Random(seed * 7 + 1)
+        trim.quoins(m, frame, W, D, 1.3, min(H - .4, 6.1))
+        trim.rafters(m, TIMBER, W, D, H, rh)
+        trim.barge(m, M('timber', '#6a5444'), W, D, H, rh)
+        for e in (-1, 1): trim.finial(m, 0, e * (D / 2 + .6), H + rh + .3, 1.0 + W * .06)
+        if W >= 10: trim.cresting(m, 0, 0, H + rh + .38, D * .8)
+        if H > 6: m.box(frame, 0, 0, 4.75 if not winter else 1.15, W + .24, D + .24, .2)
+        if H > 8 and q.random() < .7: trim.sign(m, -W / 2 + .9 if winter else W / 2 - .9, -D / 2, 3.6, q.choice(['#7a2a24', '#2e4a6a', '#8a6a24', '#3a5a3a']))
+        if winter:  # a rail round the winter landing
+            for s in (-1, 1):
+                m.box(TIMBER, W * .22 + s * .85, -D / 2 - 1.15, 3.4, .08, .08, .9); m.box(TIMBER, W * .22 + s * .85, -D / 2 - .6, 4.25, .07, 1.15, .07)
     # dormer
     if D > 8:
         with m.at(W * .28, -D * .15, H + rh * .35, 90):
@@ -81,6 +99,17 @@ def tower(m, R=4, H=30, wall=CASTLE, roof=SLATE, n=12, seed=1, spire=2.2, lit=.4
     m.lathe(wall, [(R * 1.2, -3), (R, 4), (R * .92, H), (R * 1.08, H + .8), (R * 1.08, H + 2), (0, H + 2)], n=n, smooth=n > 8)
     m.lathe(roof, [(R * 1.2, H + 1.8), (R * .7, H + 2 + R * .7), (R * .25, H + 2 + R * spire * .7), (0, H + 2 + R * spire)], n=n, smooth=n > 8)
     m.rod(IRONM, (0, 0, H + R * spire), (0, 0, H + R * spire + 5), .08, .02, 5)
+    trim.machicolation(m, wall, R * .93, H + .5, n, R / 4)
+    with m.detail():
+        m.ball(IRONM, 0, 0, H + R * spire + 2.6, .3, sub=1); m.box(IRONM, 0, 0, H + R * spire + 3.6, 1.6, .06, .06)
+        for k in range(1, int(H // 9) + 1):
+            zz = k * 9 + 1.5; rr = R + (R * .92 - R) * (zz - 4) / (H - 4)
+            if zz < H - 3: m.lathe(ASHLAR, [(rr - .1, zz), (rr + .18, zz + .1), (rr + .18, zz + .4), (rr - .1, zz + .5)], n=n, smooth=n > 8)
+        for k in range(4 if R > 3 else 2):  # lucarnes on the spire
+            with m.at(rz=k * 90 + 45):
+                zz = H + 2 + R * .45; rr = R * .85
+                m.box(wall, 0, -rr, zz - .6, 1.1, 1.6, 1.9); m.box(WARM if k % 2 else PANE, 0, -rr - .81, zz, .4, .05, .9)
+                m.prism(roof, [(-.7, -1), (.7, -1), (.7, 1), (-.7, 1)], 1.1, 0, -rr, zz + 1.3, top=.05)
     for i in range(int(H // 6)):
         a = r.uniform(0, 360); z = 6 + i * 5.5
         with m.at(rz=a): window(m, 0, -R * .95, z, .6, 1.6, r.random() < lit, arch=False)
@@ -101,6 +130,10 @@ def remny(m):
             window(m, 0, -4.6, 14, .8, 2.4); window(m, 0, -4.4, 23, .8, 2.4, False)
     m.cyl(BRONZE, 0, 0, 34.5, 1.6, .15, n=24, rx=90); m.torus(GOLD, 0, .08, 34.5, 1.6, .1, 24, 6, rx=90)
     m.box(ASHLAR, 0, 0, 38.6, 9.4, 9.4, .6); m.prism(SLATE, ngon(6.6, 4, 45), 16, z=39.2, top=.02)
+    with m.detail():
+        trim.finial(m, 0, 0, 54.5, 5, GOLD)
+        for sx in (-1, 1):
+            for sy in (-1, 1): m.box(ASHLAR, sx * 4.3, sy * 4.3, 39.2, .9, .9, 2); m.prism(SLATE, ngon(.7, 4, 45), 4, sx * 4.3, sy * 4.3, 41.2, top=.03)
 
 
 @model()
@@ -126,6 +159,10 @@ def royalHouse(m):
         with m.at(s * 12, 4): tower(m, 4.5, 52, M('red', '#ffffff', 2), n=8, seed=s + 9, spire=3)
     m.box(RED, 0, -17, -4, 14, 6, 22); m.arch(ASHLAR, 0, -20.2, 0, 6, 8, 1.2, 1.5, 12, pointed=.4)
     m.box(WOOD, 0, -20.1, 0, 6, .3, 12)
+    with m.detail():
+        for i in range(9): m.prism(ASHLAR, ngon(1.1, 4, 45), 5, -28 + i * 7, -15.5, 28, top=.05)
+        for i in range(8): m.box(RED, -6.3 + i * 1.8, -19.7, 18, 1, .6, 1.3)
+        trim.cresting(m, 0, 0, 42.4, 56, 2.5, 1.6, rz=90)
 
 
 @model()
@@ -133,13 +170,18 @@ def palaceWall(m):
     m.box(CASTLE, 0, 0, -2, 20, 3, 12, top=(1, .8))
     for i in range(10): m.box(CASTLE, -9 + i * 2, -1, 10, 1.2, .6, 1.2)
     for x in (-6, 6): m.box(CASTLE, x, -1.8, -2, 1.6, 1.6, 10, top=(.8, .3))
+    with m.detail():
+        m.box(ASHLAR, 0, 0, 9.6, 20, 3.0, .4); trim.corbels(m, ASHLAR, 20, 0, -1.2, 9.6, gap=2, s=1.6)
+        for i in range(10): m.box(ASHLAR, -9 + i * 2, -1, 11.2, 1.35, .75, .15)
 @model()
 def gatehouse(m):
     m.arch(CASTLE, 0, 0, 0, 6, 5, 3, 6, 12, pointed=.3, fill=13)
     m.gable(SLATE, 0, 0, 13, 6, 12, 5, .5, .3, CASTLE, rz=90)
     for s in (-1, 1):
         with m.at(s * 8, 0): tower(m, 3.5, 18, seed=s + 20)
-        m.box(WARM, s * 3.6, -3.2, 3, .3, .3, .5)
+        m.box(WARM, s * 3.6, -3.2, 3, .3, .3, .5); m.box(IRONM, s * 3.6, -3.1, 2.85, .4, .45, .15); m.box(IRONM, s * 3.6, -3.2, 3.5, .4, .4, .08)
+        trim.finial(m, s * 6.3, 0, 18.2, 2)
+    with m.at(rz=90): trim.rafters(m, TIMBER, 6, 12, 13, 5, .5)
 
 
 @model()
@@ -271,6 +313,10 @@ def rerHouse(m):
     door(m, 2.5, -4.9, 0, 1.6, 2.4, CASTLE)
     for x in (-3, 0): window(m, x, -4.75, 3.5, .6, 1.2, x < 0, CASTLE, arch=False)
     chimney(m, 2, 1, 10, 4, st)
+    with m.detail():
+        m.box(CASTLE, 0, 0, 6.7, 10.9, 9.2, .4); trim.finial(m, 0, 0, 11.8, 2.5)
+        for sx in (-1, 1):
+            for sy in (-1, 1): m.box(CASTLE, sx * 5.3, sy * 4.4, -1, 1.4, 1.4, 6, top=.6)
 @model()
 def tunnel(m):
     st = M('rubble', '#a8a098')
@@ -293,6 +339,11 @@ def lodge(m, W, D, H, seed=1):
         window(m, s * W * .3, -D / 2, 1.6, .8, .9, r.random() < .7, t, arch=False)
         window(m, s * W / 2, 0, 1.6, 1, .9, True, t, s * 90, False)
     chimney(m, -W * .3, D * .25, 0, H + W * .55 + 1.5, RUBBLE)
+    with m.detail():
+        trim.rafters(m, t, W, D, H + .6, W * .55, 1.0, .8); trim.barge(m, t, W, D, H + .6, W * .55, 1.0, .25)
+        m.box(t, 0, 0, H + .6 + W * .55 + .15, .25, D + 2.2, .25)
+        for s in (-1, 1): trim.shutters(m, s * W * .3, -D / 2, 1.6, .8, .9, mat=M('planks', '#5a6a58'))
+        m.box(t, 0, -D / 2 - .05, H + .35, W + .3, .3, .25)
 
 
 @model()
@@ -307,6 +358,9 @@ def hallOut(m):
     door(m, 0, -11, 0, 2.4, 3.2)
     for s in (-1, 1):
         for i in range(5): m.box(CASTLE, s * 7.4, -9 + i * 4.5, -2, 1.2, 1.2, 9, top=(.5, .8))
+        for i in range(4): window(m, s * 7, -6.75 + i * 4.5, 3, .9, 2.6, i % 2 == 0, rz=s * 90)
+        trim.finial(m, 0, s * 11.6, 17.2, 2.5)
+    trim.rafters(m, TIMBER, 14, 22, 8, 9, .8, 1.2); trim.cresting(m, 0, 0, 17.3, 20, 1.2, .7)
 
 
 @model()
@@ -321,6 +375,14 @@ def keep(m):
             for z in (8, 14, 20):
                 for x in (-2.5, 2.5): window(m, x, -6.95 + (z + 6) * .035, z, .7, 1.8, (z + x + k) % 3 < 1.5, CASTLE, arch=False)
     door(m, 0, -6.9, 0, 2.4, 3, CASTLE)
+    with m.detail():
+        trim.finial(m, 0, 0, 37, 4)
+        for k in range(4):
+            with m.at(rz=k * 90):
+                trim.corbels(m, CASTLE, 12, 0, -6.0, 24, gap=1.5, s=2.2)
+                for i in range(6): m.box(st, -5.5 + i * 2.2, -6.3, 25.5, 1.2, .5, 1.1)
+            with m.at(rz=45 + k * 90):  # corner bartizans
+                m.lathe(st, [(.2, 19), (1.5, 21.5), (1.5, 27)], 0, -8.6, n=10); m.lathe(SLATE, [(1.8, 27), (0, 31)], 0, -8.6, n=10)
     with m.at(11, 2): house(m, 8, 9, 16, 8, RUBBLE, lit=.6, frame=CASTLE)
     with m.at(-10, 4, rz=20): house(m, 9, 8, 12, 6, RUBBLE, lit=.5, frame=CASTLE)
 
@@ -339,11 +401,15 @@ def barn(m):
     m.box(RUBBLE, 0, 0, -2, 10, 16, 5); m.box(PLANK, 0, 0, 3, 10, 16, 3)
     m.gable(M('timber', '#6a6058', 1.5), 0, 0, 6, 10, 16, 6, .7, .3, PLANK)
     m.box(TIMBER, 0, -8.05, 0, 3.5, .2, 4)
+    with m.detail():
+        trim.rafters(m, TIMBER, 10, 16, 6, 6, .7, 1.0); trim.barge(m, TIMBER, 10, 16, 6, 6, .7)
+        for s in (-1, 1): m.beam(WOOD, (s * 1.6, -8.18, .2), (s * .1, -8.18, 3.8), .15, .06)
+        m.box(TIMBER, 0, -8.6, 9.5, .25, 1.6, .25); m.box(WOOD, 0, 0, 11.6, 1.4, 1.4, 1.6); m.prism(SLATE, ngon(1.2, 4, 45), 1.2, z=13.2, top=.05); trim.finial(m, 0, 0, 14.2, 1.2)
 @model()
 def haystack(m): m.lathe(M('stubble', '#e0c080'), [(1.6, 0), (1.8, 1), (1.3, 2.2), (.3, 3.2), (0, 3.3)], n=14, jit=.1); m.rod(TIMBER, (0, 0, 3), (0, 0, 4), .05)
 @model()
 def fence(m):
-    for i in range(4): m.box(TIMBER, -3 + i * 2, 0, -.3, .15, .15, 1.6)
+    for i in range(4): m.box(TIMBER, -3 + i * 2, 0, -.3, .15, .15, 1.6); m.prism(TIMBER, ngon(.11, 4, 45), .12, -3 + i * 2, 0, 1.3, top=.1)
     for z in (.5, 1.0): m.box(TIMBER, 0, 0, z, 6.2, .08, .12)
 @model()
 def stoneWall(m):
@@ -372,6 +438,25 @@ def block(m, seed, W, D, H, mat=PALE, steep=True):
     m.box(M('concrete', '#a09888'), 0, -D / 2 - 1.5, 5.4, W * .7, 3, .3)
     m.box(PLATE, 0, -D / 2 - .05, 5.7, 2, .1, 2.4); m.box(PLATE, 0, -D / 2 - .05, 0, 2.4, .1, 3)
     m.box(COLD, 0, -D / 2 - .1, 3.3, 1.2, .1, .15)
+    with m.detail():
+        q = random.Random(seed * 13); strip = M('concrete', '#a8a090')
+        if steep:
+            trim.flues(m, q, W, D, H, W * .8, 4)
+            m.box(strip, 0, 0, H - .4, W + .5, D + .5, .4)
+            for e in (-1, 1): trim.finial(m, 0, e * (D / 2 + .3), H + W * .8 + .2, 3)
+            for s in (-1, 1):
+                trim.downpipe(m, s * (W / 2 - .5), -D / 2 - .12, 1, H - .4)
+                m.beam(IRONM, (s * W * .3, -D / 2, 8.5), (s * W * .3, -D / 2 - 2.8, 5.7), .08)
+                m.box(IRONM, s * W * .35, -D / 2 - 1.5, 6.6, .05, 3, .05)
+                for k in range(4): m.box(IRONM, s * W * .35, -D / 2 - .1 - k * .95, 5.7, .05, .05, .95)
+            m.box(IRONM, 0, -D / 2 - 2.95, 6.6, W * .7, .05, .05)
+            for k in range(int(W * .7 / 1.5) + 1): m.box(IRONM, -W * .35 + k * W * .7 / int(W * .7 / 1.5), -D / 2 - 2.95, 5.7, .05, .05, .95)
+            if mat.tex == 'concrete': trim.joints(m, strip, W, D, 2, H - .4)
+            else:
+                for sx in (-1, 1):
+                    for sy in (-1, 1): m.box(strip, sx * W / 2, sy * D / 2, 1, .7, .7, H - 1.4)
+        else:
+            trim.plant(m, q, W * .8, D * .8, H * 1.15, 8)
 
 
 @model()
@@ -403,21 +488,32 @@ def prison(m):
     for i in range(12): m.box(BLACK, -22 + i * 4, -8.05, 10, .5, .1, 1.5)
 @model()
 def lampPost(m):
-    m.cyl(IRONM, 0, 0, 0, .25, 9, .1, 8); m.tube(IRONM, curve([(0, 0, 8.8), (0, -.3, 9.6), (0, -1.5, 9.7)], 4), .07, 6)
+    m.cyl(IRONM, 0, 0, 0, .25, 9, .1, 8); m.cyl(IRONM, 0, 0, 0, .34, .8, .28, 8); m.box(IRONM, 0, -.26, 1.2, .2, .12, .4); m.tube(IRONM, curve([(0, 0, 8.8), (0, -.3, 9.6), (0, -1.5, 9.7)], 4), .07, 6)
     m.box(IRONM, 0, -1.6, 9.5, .5, .9, .2, .05); m.box(glow('#ffe8c8'), 0, -1.6, 9.45, .4, .8, .06); m.mark('lamp', 0, -1.6, 9.2)
 @model()
 def lantern(m):
     m.cyl(IRONM, 0, 0, 0, .12, 3.4, .06, 8); m.cyl(IRONM, 0, 0, 0, .2, .5, .12, 8)
     m.cyl(WARM, 0, 0, 3.4, .16, .45, .22, 6); m.cyl(IRONM, 0, 0, 3.85, .3, .3, .02, 6); m.mark('lamp', 0, 0, 3.6)
+    with m.detail():
+        m.cyl(IRONM, 0, 0, 3.33, .2, .08, n=6); m.ball(IRONM, 0, 0, 4.18, .05, sub=1); m.box(IRONM, 0, 0, 2.9, .6, .04, .04)
+        for k in range(6): a = k * 1.0472; m.rod(IRONM, (math.cos(a) * .165, math.sin(a) * .165, 3.4), (math.cos(a) * .225, math.sin(a) * .225, 3.85), .012, n=4)
 @model()
 def checkpoint(m):
     m.box(CONC, 0, 0, 0, 3, 3, 3); m.box(CONC, 0, 0, 3, 4, 4, .3); m.box(COLD, 0, -1.52, 1.4, 2, .05, .8)
+    with m.detail():
+        m.box(CONC, 0, -1.6, 1.28, 2.3, .25, .12); trim.finial(m, -1, 1, 3.3, 3); m.box(PLATE, .8, .6, 3.3, 1, .8, .6, .03)
     m.box(IRONM, 2.5, 0, 0, .3, .3, 1.2)
     for i in range(8): m.box(plain('#b02020' if i % 2 else '#e0e0e0'), 3.2 + i, 0, 1.0, 1, .12, .15)
 @model()
 def warehouse(m):
     m.box(M('ribbed'), 0, 0, -1, 16, 24, 9); m.gable(M('iron', '#707478', 2), 0, 0, 8, 16, 24, 5, .4, .3, M('ribbed'))
     m.box(PLATE, 0, -12.05, 0, 5, .2, 5); m.box(COLD, 0, -12.2, 5.5, 2, .2, .2)
+    with m.detail():
+        m.box(CONC, 0, 0, -1, 16.3, 24.3, 1.8); m.box(IRON, 0, -13, 6.2, 6.5, 2, .15, rx=8)
+        for s in (-1, 1):
+            for i in range(7): m.box(CONC, s * 8.1, -12 + i * 4, 0, .5, .5, 8)
+            trim.downpipe(m, s * 7.6, -12.15, 0, 8)
+        for i in range(4): m.cyl(IRONM, 0, -9 + i * 6, 12.5, .5, 1.6, n=10); m.cyl(IRONM, 0, -9 + i * 6, 14.2, .8, .5, .1, 10)
 
 
 # ---- Pulefen
@@ -428,6 +524,12 @@ def barracksOut(m):
     for s in (-1, 1):
         for i in range(6): m.box(glow('#d8e8ff'), s * 4.52, -10 + i * 4, 2.4, .05, 1.2, .6)
     m.box(PLATE, 0, -13.05, 0, 1.8, .1, 2.6); m.box(COLD, 0, -13.2, 3, .6, .2, .2)
+    with m.detail():
+        for i in range(3): m.cyl(IRONM, 1.5, -8 + i * 8, 5, .15, 3, n=8); m.cyl(IRONM, 1.5, -8 + i * 8, 8.1, .3, .2, .02, 8)
+        for s in (-1, 1):
+            for i in range(7): m.box(IRONM, s * 4.55, -12 + i * 4, .6, .12, .15, 3.6)
+            for i in range(6): m.box(IRONM, s * 4.6, -10 + i * 4, 2.3, .2, 1.4, .08)
+        m.box(IRON, 0, -13.7, 3.5, 3, 1.4, .1, rx=10)
 @model()
 def sawmill(m):
     for i in range(4):

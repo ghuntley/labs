@@ -1,0 +1,221 @@
+# 11 | The Cotton-Candy Jungle | A war is already under way where the raft comes down.
+
+@ carm | As Lawri, watch the raid from the CARM
+n:tell | The carm was all hard angles and cold light. Lawri, apprentice to the Scientist of London Tree, loved it more than anything alive.
+pilot:firm | Let go.
+n:tense | Warriors in sky blue dropped from the hull toward the green.
+lawri:curious | Red points on the glass. Those are people, hiding under the leaves?
+> pilot:scorn | Classified, Apprentice. Something else is falling in. A plank with passengers.
+
+@ raid | The Navy strikes
+patry:firm/over a crackling radio | If they're only fighters we pull back. We want workers.
+n:tense | Out of the jungle rose fighters impossibly tall, dressed in green and riding jets of their own.
+lawri:fear | You'll wreck the carm! My orders are to protect it!
+> pilot:proud | Relax. They can't catch us.
+> patry:firm | We're aboard. Go and look at those castaways.
+
+@ fall | As Gavving, brace for impact
+gavving:wonder | Flowers in every color. And that huge silver blossom. What is that?
+clave:shout | Check your tethers! Weapons out!
+gavving:urgent | Clave, there are people fighting over there!
+grad:wonder | A flying box. Made of starstuff.
+> clave:shout | Turning us belly down! Hold tight!
+
+@ birds | Defend yourself from the predators
+gavving:tense/dazed bravado | I'm meat. Are you?
+alfin:shout | Got one!
+> alfin:joy/disbelieving laughter | {laugh} Dinner! I don't believe it. We're alive!
+
+@ clave | Find Clave
+alfin:tense | Where's Clave?
+grad:fear | Under the raft. His leg's broken. Hold him down, I have to set it.
+> alfin:urgent | That flying box is coming this way.
+
+@ hide | Hide the raft and open a way into the jungle
+alfin:fear/frayed, desperate whisper | Scientist. I haven't slept since the tree broke. I can still feel myself falling.
+grad:calm | Hold together a little longer.
+minya:firm | Cut here. The whole bush swings out like a door.
+> merril:urgent | The Grad's gone! Something dragged him under, and Jayan went after him!
+> gavving:firm | Then we follow her line. Move!
+
+? lore1 | Klance's orders | lawri:tense | The Scientist told me the carm matters more than any soldier. He never told me how to take it from one.
+? lore2 | The silver flower | n:wonder | Half a kilometer wide, a funnel rimmed with petals like mirrors. No one in Quinn Tribe had a name for it.
+
+# 12 | The Copsik Runners | In the jungle, an old insult has a literal meaning.
+
+@ captive | As the Grad, face your captors
+kara:cold | Why did you attack us?
+grad:angry | Attack you? They have a flying machine! We came on a sheet of bark!
+kara:dry | An eccentric way to travel. We are Carther States. I am Kara, the Sharman.
+grad:proud | I'm the Scientist of Quinn Tribe. Once they called me Jeffer.
+> kara:calm | You'll eat before we talk.
+
+@ eat | Share the meal
+grad:cross | That's our bird.
+lizeth:cold | It fell in Carther States.
+debby:warm | Salmon bird, wrapped around falling onion. Try it.
+> kara:tease | No copsik runner ever ate like that. You truly are a refugee.
+
+@ word | Look up the word
+kara:scorn | To you it's an insult. Here it means a life spent as someone's property.
+grad:firm | Prikazyvat. Find corpsicle.
+grad:dread/reading slowly | Minds copied from the frozen dead, with no rights at all. A copsik is property.
+kara:think | They find us wherever we hide. We could use your knowledge.
+grad:think | Their machine must see body heat. Light decoy fires all through the jungle.
+> kara:firm | Fight beside us, and you may become citizens.
+
+@ follow | As Gavving, follow Jayan's line
+n:dread | Behind them came Squad Leader Patry, and at his point a squat figure in silver armor.
+patry:firm | Mark, take point. Keep clear of the yellow fern.
+merril:cross | Keep your hands free, Gavving. I need mine to move. You need yours to fight.
+> jayan:whisper | In here. They're just ahead. He's talking them round.
+
+@ ambush | Resist the silver man
+minya:shout | A monster made of starstuff! There!
+gavving:fear | My harpoon just bounced off!
+> n:dread | A sting, and then a warm and pleasant dark. The Navy took six, and the Grad's reader. Merril and the injured Clave they left behind.
+
+? lore1 | Orders | patry:dry | Prisoners, meat, spices, and anything scientific. Somebody wants the Scientist owing him a favor.
+? lore2 | The tall people | n:think | Born without any tide at all, the people of the jungle grew nearly three meters tall.
+
+# 13 | The Scientist's Apprentice | Prisoners of London Tree.
+
+@ net | Wake on the hull of the CARM
+guard:joke/booming false cheer | Awake already? Don't wriggle. Fall off and we won't come back for you.
+minya:angry | What gives you the right?
+guard:menace | Never ask that again.
+guard:proud | Welcome to London Tree. We fly it wherever we please. Into a storm, when we're thirsty.
+> gavving:confused | Grad? Where are Clave and Merril?
+> grad:sad | Not here.
+
+@ talk | Speak with Minya on the crossing
+minya:weary/hollow | Fighter. Castaway. Citizen. Slave. It's too many lives, Gavving.
+gavving:tender | You're still Minya. Keep the fighter hidden until we need her.
+> minya:wonder | Look. A whole tree, seen from outside.
+
+@ dock | Arrive at the foot of London Tree
+lawri:firm | Whose are these instruments?
+grad:firm | Mine.
+lawri:cold | You come with me to the Citadel.
+minya:angry | Gavving! Let go of me!
+> n:tense | Gavving lunged after her and was clubbed down. The women were taken one way, the men another.
+
+@ aboard | As the Grad, study the CARM's controls
+lawri:scorn | I can hardly call you Scientist.
+grad:firm | Jeffer, then.
+pilot:cross | I've no orders for the Citadel.
+lawri:menace/sweetly threatening | Then explain to the Scientist why you kept his prize.
+grad:sly/thinking aloud, quietly | Blue lights to move. Yellow for doors. Watch his hands.
+lawri:firm | Read this aloud, if you can.
+> grad:think | Goldblatt's World. A core of rock and metal inside a storm. So Gold has a full name.
+
+@ citadel | Fly the long arc to the Citadel
+grad:wonder | He isn't steering. He threw us east and let the orbit carry us home.
+grad:curious | Do you cut this timber from your own tree?
+lawri:cross | From other trees. We aren't fools.
+> n:firm | Jeffer made himself a promise. He would learn to fly this machine, or die a slave.
+
+? lore1 | Inside the CARM | n:tell | Ten seats built for smaller bodies faced one great window, where numbers glowed inside the glass.
+
+# 14 | Treemouth and Citadel | Two ends of the same tree.
+
+@ klance | As the Grad, meet Klance
+klance:cross/muttering | Move the tree, move the tree. We've only just filled the reservoir! And who is this?
+lawri:proud | A Scientist from a dead tribe. He carried a reader.
+klance:joy/reverent delight | A reader! Oh, you treasure. Get him washed and fed.
+> pilot:scorn | That's Klance. Thinks he owns the whole tree.
+
+@ examine | As Minya, endure the lower tuft
+n:tell | At the treemouth, Minya learned that London Tree's copsiks could grow old in service.
+minya:sly | I think I broke that officer's arm before they dropped me.
+dloris:cold | Your sister goes to the infirmary to have her wounds seen. No arguing.
+jinny:grief | Clave is gone. Now Jayan. I'll lose them both.
+> minya:firm | He'll come. Give his leg time to heal.
+
+@ heln | Eat in the Commons
+heln:calm | You walk like tree folk. I'm Heln. I was Carther once, ten years back.
+minya:curious | Did anyone come for you?
+> heln:sad | How could they? Eat. Here, red is what the copsiks wear.
+
+@ dine | As the Grad, dine with Klance
+klance:curious | Do you know medicine?
+grad:sly/lying smoothly | Of course. Injured hunters, fevers. Put me to work among the copsiks.
+klance:think | The Checker's Hand, you say. A Checker kept citizens loyal to the State. Theirs was a recording named Sharls Davis Kendy.
+klance:proud | From now on, think of me as your Checker. I believe I have two apprentices.
+lawri:angry | A copsik, at the Citadel? The Navy will never stand for it!
+> klance:shout | The Navy can feed the tree! The Citadel is mine!
+
+? lore1 | Years | klance:think | Our year is half a turn of the sun around Voy, and still longer than the founders' year.
+? lore2 | Bitter brew | grad:cross | They ended the meal with a hot black drink as bitter as bark. Klance seemed to adore it.
+
+# 15 | London Tree | Learn the machine that holds you.
+
+@ pedal | As Gavving, pedal the elevator winch
+guard:shout | Pedal, you copsiks!
+horse:warm | Eighty-five days and your legs have gone hard as wood. You'll live.
+gavving:curious | Were you captured too?
+horse:joke | Born here! Failed the examination. The part about obedience. {laugh}
+horse:think | Those who pass get sent to settle the colonies. Four little trees, and London Tree flies between them trading.
+> horse:wonder | When she moves, down goes sideways and you walk uphill to the treemouth.
+
+@ pump | As the Grad, pump water to the CARM
+grad:tense | The water's climbing up the outside of the hose.
+lawri:cross | It does that. Just pedal.
+grad:wonder/whispering | The Blue Ghost. And the Ghost Child. I've waited all my life to see them.
+lawri:think/reluctantly teaching | Sunlight on the hull splits water in two. The two gases burn back together, and that is what pushes us.
+> lawri:cross | And stop drawing answers out of me. That's classified.
+
+@ storm | Read the weather
+klance:sly | Watch the outside pressure. A sudden change and a storm is brewing. The citizens think it's magic.
+klance:calm | Next we visit Brighton Tree. And you'll have the year-end holidays with your own people.
+> grad:sly/to himself | Fuel enough to go anywhere.
+
+@ karal | As Minya, gather news
+karal:shy | My arm's healing. You hit hard. One of yours is up at the Citadel now, apprenticed to the Scientist.
+> minya:hope/under her breath | The Grad made it.
+
+@ jinny | Stop Jinny's desperate escape
+minya:shout | Jinny, no! Not that way!
+dloris:shout | Lines out! Pull her back!
+minya:firm | Supervisor. Let her see her sister. Keep them apart and she'll only run again.
+dloris:weary | {sigh} Talk to her.
+> minya:whisper/fierce | Hold on, Jinny. The Grad is alive. Wait until we can strike together.
+
+? lore1 | Weeds | minya:sad | They grow their crops in rows and pull up every flower. I never thought I'd miss copter plants.
+? lore2 | The red light | grad:curious | Blue, green, yellow, white. I've seen them all used. No one ever touches red.
+
+# 16 | Rumblings of Mutiny | Plans stir at both ends of the sky.
+
+@ barracks | Whisper with Alfin in the barracks
+alfin:joy/excited whisper | They've put me on the treemouth farm! Their supervisor Kor actually listens.
+gavving:whisper | Could you carry word to Minya?
+alfin:tense | Are you mad? What would it gain us?
+> gavving:firm/to himself | Everything here depends on that flying box.
+
+@ heal | As Clave, recover in Carther States
+merril:angry | They took everyone and left us like rubbish. I'll make them regret it.
+clave:grief | A Chairman with no tribe.
+> merril:joy | Clave! They're going to war. And they're letting me fight!
+
+@ fires | Fan the fires around the great flower
+clave:firm | Sharman, use what I know. Strike the middle of the tree, where there's no tide, and take their flying box first.
+kara:calm | We had reached the same thought. It's good to hear it again.
+clave:firm | Find the Grad. If anyone can fly it, he can.
+kara:cold | Whoever rides in front must never be captured to tell our plans.
+> clave:firm | Then I'll ride in front. Leave Merril out of your secrets.
+
+@ heart | Learn how a jungle moves
+kara:wonder/reverent | One deep root is the heart of this whole jungle. When it grows too dry, the funnel turns and breathes out steam.
+clave:surprise | You're drying one side on purpose. You're aiming it.
+> kara:proud | At London Tree.
+
+@ plot | Meet Minya in secret
+dloris:cross | You aren't Lawri.
+grad:calm | Lawri is busy. I need a moment alone with the patient.
+minya:whisper | I wasn't sure you were still ours.
+grad:whisper | I'm getting us out. But not while they hold the carm. When something breaks loose, take Jayan and climb.
+> minya:whisper | And the little man in the silver suit?
+> grad:whisper | If he meets with an accident, I won't mourn.
+
+? lore1 | Carther justice | n:tell | Half of Carther States held no vote. Clave noticed that none of them went hungry.
+? lore2 | Comfort | gavving:tense | No hunger, no allergies. The danger is that I'm getting used to it.

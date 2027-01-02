@@ -43,6 +43,9 @@ export const T = {
   duelMps: 4.6, comboWindowS: 0.45, chainCancelFrac: 0.35, lightDamage: 10, heavyDamage: 26, heavyWindupS: 0.32, heavyRecoverS: 0.45,
   parryWindowMs: 220, blockChip: 0.2, staggerS: 1.1, riposteMul: 1.8, perfectDodgeMs: 220, focusPerHit: 0.08, focusPerParry: 0.3, focusS: 6, focusMul: 1.6,
   foeTelegraphS: 0.62, attackTokens: 1, knockbackM: 0.7, spearMps: 20,
+  // sword trails: how long a streak lasts, the stretch of the swing clip (in clip time) either side of contact that draws it,
+  // the share of the blade it starts from, and the tip speed in blade lengths a second at which it appears and is full
+  trailLifeMs: 110, trailLeadMs: 80, trailFollowMs: 200, trailFromFrac: 0.45, trailMinPerS: 18, trailFullPerS: 50, trailGain: 1.3,
 
   // ---- Reason
   aimRateRadS: 1.5, aimAssistDeg: 4, fireRateHz: 18, shotDamage: 9, heatPerShot: 0.018, coolPerS: 0.35, overheatS: 1.4, foeShotWarnS: 1.1, foeShotDamage: 8,
@@ -76,7 +79,7 @@ export const T = {
 // Switches for comparing each feel pattern on and off.
 export const FEEL = {
   hitStop: true, slowMo: true, shake: true, coyote: true, buffer: true, magnetism: true, mercy: true,
-  lastSliver: true, firstMiss: true, tokens: true, adaptive: true, rubberBand: true, speedFov: true, aimAssist: true, depthOfField: true,
+  lastSliver: true, firstMiss: true, tokens: true, adaptive: true, rubberBand: true, speedFov: true, aimAssist: true, depthOfField: true, swordTrails: true,
 };
 
 export const DIFF = {

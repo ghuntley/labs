@@ -1,0 +1,119 @@
+Live Free or Die: credits and licences
+
+An unofficial, non-commercial fan adaptation of the novel Live Free or Die
+by John Ringo (Baen Books, 2010). Dialogue and narration are paraphrased and
+abridged for this game. Living public figures who appear in the novel are
+replaced by fictional stand-ins.
+
+Ships, stations, aliens, interiors, effects, sound and the score were made
+for this game. The following freely licensed assets and models were used or
+adapted for it.
+
+VOICES
+Built with Fish Audio.
+Every line was performed with Fish Audio Drama 3 (https://huggingface.co/fishaudio/drama-3),
+in a compressed GGUF edition (https://huggingface.co/ps-naman/drama-3-en-hi-gguf),
+under the Fish Audio Community License 1.0. Fish Audio does not sponsor or endorse this game.
+Each character's voice is an original synthetic voice designed from a text description
+with Qwen3-TTS 12Hz 1.7B VoiceDesign (https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign),
+Apache License 2.0. No real person's voice was cloned.
+Both models ran on audio.cpp (https://github.com/0xShug0/audio.cpp), Apache License 2.0.
+
+HUMAN PORTRAITS
+Rendered in Blender from the Microsoft Rocketbox avatar library
+(https://github.com/microsoft/Microsoft-Rocketbox), with altered expressions
+and colouring.
+Business_Female_01, Business_Female_02, Business_Female_03,
+Business_Female_04, Business_Male_01, Business_Male_02, Business_Male_03,
+Business_Male_04, Business_Male_05, Business_Male_06, Business_Male_07,
+Delivery_Male_01, Female_Adult_05, Female_Adult_07, Female_Adult_09,
+Female_Adult_12, Female_Adult_13, Female_Adult_14, Female_Adult_15,
+Female_Adult_17, Gardener_Male_01, Male_Adult_01, Male_Adult_02,
+Male_Adult_03, Male_Adult_04, Male_Adult_05, Male_Adult_06, Male_Adult_07,
+Male_Adult_08, Male_Adult_09, Male_Adult_10, Male_Adult_11, Male_Adult_12,
+Male_Adult_13, Male_Adult_14, Male_Adult_16, Male_Adult_20, Medical_Female_01,
+Medical_Female_02, Medical_Male_01, Medical_Male_03, Military_Female_01,
+Military_Male_02, Military_Male_03, Military_Male_05, Military_Male_06,
+Pilot_Male_01, Pilot_Male_02, Pilot_Male_03, Security_Male_01, Wood_Male_01
+
+MIT License
+
+Copyright (c) 2020 Microsoft
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+TEXTURES
+Poly Haven, https://polyhaven.com, CC0 1.0 Universal.
+aerial_grass_rock, aerial_ground_rock, anti_skid_tiles, bark_willow,
+brown_leather, cliff_side, concrete_floor_worn_001, concrete_wall_008,
+dark_paneled_wood, dark_wood, dirty_carpet, fabric_leather_02,
+forest_leaves_04, green_metal_rust, large_grey_tiles, leafy_grass,
+leather_red_02, marble_01, marble_tiles, metal_plate, metal_plate_02,
+muddy_tracks, old_wood_floor, pine_bark, rock_face_03, rocky_terrain_02,
+rough_linen, rough_wood, rustic_stone_wall, rusty_metal_02,
+smooth_concrete_floor, snow_02, velour_velvet, walnut_veneer, wood_plank_wall
+
+PANORAMAS AND HDRI LIGHTING
+Poly Haven, https://polyhaven.com, CC0 1.0 Universal. Cropped and regraded.
+aircraft_workshop_01, autumn_forest_01, autumn_meadow, belfast_sunset_puresky,
+comfy_cafe, cowboy_town_saloon, drachenfels_cellar, empty_warehouse_01,
+gear_store, hanger_exterior_cloudy, hospital_room_2,
+kloofendal_48d_partly_cloudy_puresky, kloofendal_overcast_puresky,
+modern_evening_street, moonlit_golf, music_hall_01, neon_photostudio,
+qwantani_moonrise_puresky, small_hangar_01, snowy_forest_path_02,
+studio_small_09, theater_01, tv_studio, warm_restaurant_night
+
+SCANNED FURNITURE AND OBJECTS
+Poly Haven, https://polyhaven.com, CC0 1.0 Universal. Arranged in the interiors.
+Barrel_01, Lantern_01, Rockingchair_01, WoodenTable_01, bar_chair_round_01,
+barrel_03, brass_vase_01, calathea_orbifolia_01, cardboard_box_01,
+chemistry_set, classic_laptop, dining_chair_02, drawer_cabinet, hand_truck,
+hanging_picture_frame_01, horse_statue_01, industrial_microscope,
+industrial_pastic_container, jug_01, korean_fire_extinguisher_01,
+mantel_clock_01, marble_bust_01, medical_box, mid_century_lounge_chair,
+office_notepads, old_military_crate, pachira_aquatica_01, plastic_crate_01,
+portable_generator, potted_plant_01, potted_plant_02, sofa_02, tea_set_01,
+tool_cart, wooden_bowl_01, wooden_bucket_01, wooden_crate_01, wooden_crate_02
+
+PLANETS AND STARS
+Earth: NASA Blue Marble, the Blue Marble cloud composite (Visible Earth 57747),
+Black Marble 2016 (Visible Earth 144897) and the MODIS water mask via NASA GIBS.
+Public domain.
+Moon: CGI Moon Kit (SVS 4720), NASA's Scientific Visualization Studio. Public domain.
+Stars: Deep Star Maps 2020 (SVS 4851), NASA's Scientific Visualization Studio. Public domain.
+Gas giant: recoloured from Cassini's map of Jupiter, PIA07782
+(NASA/JPL/Space Science Institute).
+
+TERRAIN
+Terrain Tiles on AWS (Mapzen), https://github.com/tilezen/joerd/blob/master/docs/attribution.md
+United States 3DEP (formerly NED) and global GMTED2010 and SRTM terrain data
+courtesy of the U.S. Geological Survey. Canada terrain data contains information
+licensed under the Open Government Licence - Canada.
+
+MUSIC
+Original score rendered with FluidSynth and the FluidR3_GM soundfont by
+Frank Wen (MIT License).
+
+FONTS
+Michroma (The Michroma Project Authors) and Saira (The Saira Project Authors),
+SIL Open Font License 1.1. See fonts/OFL.txt.
+
+ENGINE
+three.js r170, MIT License. Explosions and smoke reuse the effects baked for
+X-Wing Squadron in this repository.

@@ -1,0 +1,244 @@
+# 14
+s urgent
+## tantrum angry
+b wry
+i0 angry+
+i1 weary = Right. Tantrum over. // resolve = Now figure out how to live.
+i2 think
+o2.0 think
+r2.0 resolve
+o2.1 hope-
+r2.1 annoyed
+n joke grim
+## smoke tense
+b tense
+i0 @watney wry = Arm hair. The only truly flammable thing aboard.
+i1 @watney nervous = Enough to help a flame. Hopefully not enough for anything worse.
+i2 annoyed-
+i3 tense
+i4 @watney relief- = There. A thin thread of smoke, bending into a hairline crack.
+d0 @watney doubt = I need that suit to walk out of here.
+d1 @watney focus = The resin sets in sixty seconds. Save it for the helmet.
+## tape tense
+b urgent-
+i0 @watney pain = Partial seal. Ow, that's getting cold fast. No. Nope.
+i1 @watney relief = Pressure's holding steady.
+i2 @watney joke = Still holding. That's almost disappointing.
+d0 @watney wry = I had a whole plan involving ice. Tape was quicker.
+## sleeve focus
+b grim
+i0 focus
+i1 focus
+i2 @watney nervous- = No shards near my face, please.
+i3 focus
+i4 @watney proud- = Strong bond. // @watney annoyed = Also, my hand is now glued to the helmet.
+i5 @watney joke = No blood drawn. I'm calling that a win.
+d0 @watney doubt = It would balloon and burst in seconds.
+## leak urgent-
+b urgent-
+e dread
+n think grim
+## roll resolve
+b resolve
+c20 @watney pain = Oof! One more.
+c60 @watney weary = Come on, you stupid box. Roll!
+e weary
+n explain focus
+## dash urgent
+b urgent+
+i0 @watney shock- = There's a ragged, enormous hole where the airlock was.
+i1 @watney tense = Tables and bunks everywhere. Keep moving.
+i2 @watney panic- = It's pinned! I can't get it free one-handed!
+i3 @watney panic = Ears popping. Time to go. Time to go!
+i4 relief+
+n tense- weary
+## salvage2 weary
+b weary
+i0 explain
+i1 @watney relief = There it goes. Martinez's suit is free.
+i2 @watney relief- = Two trips. But I own a two-armed suit again.
+i3 @watney wry = That should reassure Houston.
+i4 @watney hope = Poles intact, frame sound. I can patch this.
+## stores grim
+b sad
+e dread
+n0 grief-
+
+# 15
+s urgent-
+## repair resolve
+b resolve
+i0 relief-
+i1 @watney grim = 1,841 in all. Food runs out on Sol 584.
+i2 relief
+e @watney nervous = Test. // @narr relief = Thirteen minutes later, Houston answers, relieved.
+## status focus
+b tell
+i0 @venkat firm-
+i1 annoyed
+i2 @venkat explain
+i3 weary
+o3.0 wry
+r3.0 @venkat wry
+o3.1 firm-
+r3.1 @venkat warm-
+i4 @venkat warm
+i5 smug
+n0 joke
+## iris urgent-
+b urgent-
+e @bruce grim = A standard tumbler on the borrowed booster. We get one shot. // @norm wry = Well, food is still food, even after a hard landing.
+n0 @norm doubt = The EagleEye team must be thrilled about losing their booster. // @bruce grim = If Iris fails, there is no second rocket.
+## purnell weary
+b weary
+e @rich tell = All twenty-five courses take 414 days. // @rich curious = Wait. With the planets placed this badly, it would almost be easier to…
+n0 explain
+## fifteen tense
+b @keller firm = I can't recommend cutting his rations. Within four days of running out, he won't be able to drive a rover. // @teddy firm = Then we need to find fifteen days.
+e @teddy resolve = A 2.5% chance of failure beats a certainty. Take the risk, or he dies.
+n0 wry
+n1 @maurice explain = I've braced the booster and drained the corrosive propellant. She'll keep for now.
+n2 weary
+n3 wry
+n4 @keller grim = He's already underfed. Soon he'll be living on potatoes and vitamins.
+## poll tense
+b awe-
+i0 @control firm = Clear and warm at the Cape. Weather is go.
+i1 @maurice firm = Propulsion is go. // @narr tell = In Pasadena, hundreds of engineers watch at 6 a.m.
+i2 @control firm = Guidance is go. // @narr tender = On Hermes the crew listens two minutes behind, Martinez praying openly.
+i3 @mitch firm = This is Flight. We are go for launch on schedule.
+d0 @mitch firm = That decision was made weeks ago.
+n tender joke wry warm wry
+## liftoff tense
+b dread-
+c0 @control excited = And liftoff of the Iris supply probe!
+c20 @control focus = Getting a little shimmy, Flight.
+c35 @mitch firm = Keep an eye on it.
+c55 @control panic = Flight, we've got a large precession!
+c70 @mitch urgent = Can you get it to orbit?
+e @control grim // @narr grim ^A destroyer // @mitch grief ^"GC > G C, this is Flight. Lock the doors.
+n tense dread shock dread
+n4 grief // @watney curious ^"How'd
+
+# 16
+s resolve
+## letters warm
+b wry
+i0 tender
+o0.0 sincere
+r0.0 resolve
+o0.1 @none tell
+r0.1 firm
+i1 warm = Next, a letter for Johanssen.
+o1.0 joke = Johanssen, you hopeless nerd. I'm prescribing you a dose of botanist cool.
+r1.0 joke
+o1.1 curious = Could you give me some programming lessons?
+r1.1 joke
+i2 warm = And one more, for Vogel.
+o2.0 joke = Being your backup chemist means endless titrations. I'm starting to think you're a supervillain.
+r2.0 joke
+o2.1 warm = I really love doing titrations.
+r2.1 wry
+n curious tell
+## taiyang tense-
+b curious
+i0 nervous-
+i1 think
+i2 urgent-
+i3 think
+o3.0 smug
+r3.0 proud-
+o3.1 cold-
+r3.1 doubt
+o3.2 cold
+r3.2 doubt
+i4 smug
+i5 tense // @teddy resolve ^yes. > Yes.
+## crash urgent-
+b urgent-
+e @bruce firm = Two teams. One gets it to Mars. The other keeps the food edible when it hits.
+## purnell curious
+b excited-
+c5 @rich excited- = Instead of braking, accelerate. Swing past Earth…
+e @rich proud = Mars flyby on Sol 549. Thirty-five sols before his food runs out. Home 211 days after that.
+n0 joke
+## elrond tense
+b dread-
+i0 smug
+i1 shock
+i2 doubt
+i3 tense- = Now comes the hard part.
+o3.0 firm
+r3.0 doubt
+o3.1 hope-
+r3.1 annoyed
+i4 grim
+i5 firm
+i6 think
+o6.0 explain
+r6.0 grim
+o6.1 smug-
+r6.1 cold
+i7 firm
+n grim
+n1 @watney joke = Tell Johanssen how you feel. After the mission. Unless you want Lewis to kill you.
+## verdict tense
+b tense
+i0 cold
+i1 tense = Five lives against one. Do you accept that?
+o1.0 angry+ = You're a coward, Teddy. You're just cutting your losses.
+r1.0 shock-
+o1.1 plead = The crew deserves to make this choice themselves!
+r1.1 cold
+i2 wry
+n0 curious
+n1 @watney sincere = Losing one crewman is terrible. Losing all of them is worse. You prevented that. // @watney joke = Now, seriously. Disco?
+## smuggle curious
+b curious
+i0 @vogel doubt = A schoolteacher in Bremen would never leave that noun uncapitalized.
+i1 @vogel doubt = At home, we call the children "the monkeys".
+i2 @vogel focus = Her door is open, as always.
+i3 @johanssen curious = It's plain text. Tables of mathematics.
+i4 @vogel shock = A maneuver for Hermes. Sol 549. // @vogel awe = Mein Gott. > Mine Gott.
+d0 @vogel doubt = No. I should look closer first.
+n0 wry
+## mutiny resolve
+b tense
+i0 nervous-
+i1 grim
+i2 think
+o2.0 firm
+r2.0 excited
+o2.1 cold = I'm ordering it. We're going back.
+r2.1 firm
+i3 sad-
+i4 resolve
+i5 tender
+i6 firm-
+i7 joke
+i8 smug-
+i9 warm
+## override tense
+b tense
+i0 @johanssen focus
+i1 @johanssen focus
+i2 @johanssen smug = All four done. Nobody ever hardened an emergency feature against its own crew.
+e proud
+## aftermath smug
+b smug
+i0 cold
+i1 smug-
+o1.0 smug
+r1.0 angry-
+o1.1 nervous = All right. It was me. I sent it.
+r1.1 annoyed
+i2 smug
+i3 annoyed
+i4 smug
+i5 angry-
+i6 smug = One last word before you go.
+o6.0 firm
+r6.0 proud
+o6.1 @none tell
+r6.1 smug
+n surprise- grim

@@ -1,0 +1,212 @@
+# 25
+s tense
+## congrats joy-
+b relief-
+i0 @venkat joy
+i1 relief
+i2 @venkat curious
+i3 tell
+i4 @venkat firm
+i5 curious
+o5.0 doubt = Okay… saving my urine. I'm sure there's a perfectly normal reason for that.
+r5.0 smug
+o5.1 annoyed- = Yeah, I'm going to ignore that one.
+r5.1 firm-
+n0 explain
+## strip grim
+b tense
+e @bruce grim = Estimated failure risk, four percent. Normally unthinkable.
+n weary grim
+n2 @venkat shock // @bruce wry ^"Covered
+## ragtop shock-
+b curious
+i0 wry = Houston is waiting for your considered response.
+o0.0 shock
+r0.0 @venkat explain
+o0.1 firm-
+r0.1 @venkat tell
+i1 wry
+n think awe-
+## sim tense
+b tense
+c0 @johanssen smug- = Resetting the sim. Anything specific?
+c12 @martinez firm = Surprise me.
+c50 @johanssen smug = Engine three just cut out.
+c75 @lewis firm- = Stay with it, Martinez.
+e @lewis warm- = They only gave you two days of training for this. Now you've got three weeks to master it.
+n0 @vogel tell = Our course is true within four metres, Commander.
+## tether tense
+b tell
+i0 grim
+i1 think
+i2 nervous
+i3 tense = You know exactly where this is going.
+o3.0 cold
+r3.0 plead
+i4 firm+
+i5 sad-
+## gut wry
+b wry
+i0 @watney joke = This place looks like a junkyard sitcom set.
+i1 @watney joke = Nothing pesky like backup systems to weigh me down.
+i2 @watney weary = Three days. These things are heavy, even here.
+i3 @watney wry = Every step scripted by JPL. For once, I prefer it that way.
+## electrol focus
+b think
+i0 focus
+i1 explain
+i2 focus
+i3 @watney proud- = And what's left is hydrogen.
+i4 explain
+i5 @watney warm = Standardized valves. Bless them.
+d0 @watney explain = The regulator would leave nitrogen mixed in.
+d1 @watney wry = That reverses the whole point.
+n0 joke
+## direct warm
+b @johanssen warm > Hello, Mark.
+i0 joy
+i1 wry
+i2 warm = After all this time, what do you say to her?
+o2.0 joke
+r2.0 wry
+o2.1 sincere
+r2.1 tender
+i3 @martinez joke
+i4 angry > That was Martinez! I stepped away for ten seconds!
+i5 tender
+n0 dread-
+## eve tense
+b tense-
+i0 proud
+i1 proud-
+i2 grim
+i3 focus = The crew is waiting for the plan.
+o3.0 firm
+r3.0 firm > Yah.
+o3.1 doubt
+r3.1 shock-
+i4 resolve
+i5 hope-
+n nervous grim
+## last awe-
+b dread
+i0 warm-
+i1 @watney awe- = Forty-one potatoes. That's how close it was.
+i2 awe
+i3 @watney resolve = I'm leaving Mars today. One way or another. // @watney wry = About time.
+
+# 26
+s excited
+## checklist awe
+b tender
+i0 @johanssen firm = CAPCOM, go. Guidance, go. Telemetry, go.
+i1 @martinez firm = Remote Command is go.
+i2 @watney resolve #radio = Pilot is go. // @narr joy = A cheer rolls around the planet.
+i3 @beck firm #radio = Recovery is go, from the open airlock.
+i4 @vogel firm #radio = Secondary Recovery is go.
+i5 @lewis firm = Mission Control, Hermes Actual. We are go for launch. T minus four minutes ten.
+d0 @lewis firm- = Houston can only listen. They're twelve minutes behind.
+n0 @watney joke = Tell that pilot of yours, no barrel rolls.
+n1 @beck plead = If I can't reach him, cut me loose. // @vogel firm = I will not do this. You are not the commander.
+## launch urgent
+b urgent
+c0 @lewis warm #radio = Hang on, Watney.
+c15 @martinez urgent = She's sluggish! She's fighting me!
+c35 @lewis urgent #radio = Watney, do you read? Can you report?
+c58 @martinez relief = I'm getting more response now.
+c80 @johanssen tense = He'll reach orbit, but the intercept may be off.
+e @johanssen tense = Back on full thrust, but well below target altitude.
+n tense dread-
+n2 @martinez annoyed = It was like flying a cow.
+## deflect panic-
+b @johanssen panic- = Thirty-nine minutes to intercept. We'll be 68 km apart, at 11 m/s. // @lewis firm = Keep it together. Work the problem. We save 20% of the fuel for the trip home.
+e @johanssen tense = Range zero. But relative velocity is 42 m/s. // @lewis resolve = Then we have thirty-nine minutes to figure out how to brake.
+n0 resolve
+n1 @venkat grim = That's about ninety miles an hour. Nobody can catch anyone at that speed.
+## ironman tense
+b pain-
+i0 pain-
+i1 shock #radio
+i2 tense = Hermes is waiting for your report.
+o2.0 pain // joke ^How are you?
+r2.0 grim #radio
+i3 grim #radio
+i4 smug- = There has to be another way across.
+o4.0 excited
+r4.0 doubt #radio
+o4.1 grief- = Maybe I should just accept it.
+r4.1 firm
+i5 excited
+i6 think #radio
+i7 annoyed #radio
+i8 resolve #radio
+n relief- grim
+## val tense
+b @lewis resolve = We vent the ship's air through the nose airlock. Which compartments do we seal, and where do we point?
+e @johanssen tense = Four seconds, just under one g. Thirteen metres per second afterward. // @beck resolve #radio = Risky. But a lot better than forty-two.
+n0 @mitch shock = They're going to what?! // @venkat shock = They're going to breach the ship. Deliberately breach the ship. // @annie urgent = I need to get to the press room.
+n1 @watney plead- = I can't let you risk yourselves for me. // @lewis smug = Hold on. I'm checking my shoulder patch, and it turns out I'm the commander.
+## prep urgent
+b urgent
+i0 @vogel shock = A charge? Could you repeat that, Commander? // @vogel resolve = Understood. I will get started.
+i1 @johanssen focus = Lighting Panel 41, right beside the lock. I can switch it from the bridge.
+i2 @beck plead- #radio = Martinez, could you move my lab mice somewhere safe? // @martinez warm = Copy that, Beck.
+i3 @beck resolve #radio = Then I'll climb back along the hull, clipping from point to point.
+i4 @lewis firm = We keep the outer door intact, for aerobraking.
+d0 @lewis grim = If that seal fails, suits won't matter.
+n0 @vogel nervous = This is very dangerous. Very, very dangerous.
+n1 @johanssen sheepish = Don't tell anyone I did that. // @beck warm = Don't tell anyone I liked it.
+## crawl urgent
+b urgent
+c0 @beck focus = The outer door's locked open. Starting across the hull.
+c40 @lewis firm #radio = Keep moving, Beck. One handhold at a time.
+c70 @beck tense = Almost there.
+e @vogel sheepish = My apologies for the delay. I was required to assemble a charge.
+n0 explain
+## breachval tense
+b tense
+c0 @johanssen tense = Twenty seconds. All I have to do is press enter.
+c50 @lewis firm = Brace for acceleration!
+e @martinez relief = Reactor holding! // @johanssen excited = Twenty-two metres, twelve metres per second!
+n0 nervous
+n1 @venkat sad = I've never felt so helpless in my life.
+## rescue urgent
+b urgent
+c0 @beck resolve = I'm jumping. Here goes!
+c20 @beck excited = I have visual! I can see the MAV!
+c45 @watney hope #radio = The front's wide open, Beck. I'm right here.
+c75 @johanssen urgent #radio = Eleven metres to target!
+e @beck joy = Got him! We're out, with seconds of line to spare!
+n0 @beck shock = Mark, what did you do to that thing? // @watney joke = You should see the rover.
+n1 @lewis firm = No untethered heroics, Watney. Stay strapped in.
+n2 @watney tender // @beck urgent ^"We don't
+## reel urgent
+b urgent
+c0 @beck tense #radio = My pack's dry!
+c40 @vogel focus = Steady. I have you both.
+c80 @lewis urgent #radio = Reel them in, Vogel!
+e @johanssen joy = Velocity zero! // @vogel relief = They are aboard. Airlock 2 is closed. // @martinez joy+ = Yes! Yes!
+## aboard joy
+b awe
+i0 joy #radio
+i1 joy
+i2 relief
+i3 warm
+i4 warm
+o4.0 warm
+r4.0 warm
+i5 relief
+## day687 warm
+b tender
+i0 joy
+i1 joke
+i2 curious
+i3 think
+o3.0 sincere
+r3.0 warm
+o3.1 think
+r3.1 warm
+i4 wry // joy+ ^Happiest
+n joke warm
+
+x finale awe

@@ -1,0 +1,564 @@
+{
+ "n": {
+  "sex": "m",
+  "age": [
+   45,
+   70
+  ],
+  "f0": [
+   80,
+   115
+  ],
+  "takes": 3,
+  "design": "Male voice. A 58-year-old American man with a deep, resonant, velvety bass-baritone and a faint rasp. A masterful thriller audiobook narrator: intimate, suspenseful, compassionate and unhurried, with vivid expression. Clean studio recording, close microphone, natural and expressive like a professional voice actor in a film drama.",
+  "ref": "The snow kept falling long after midnight. Somewhere in that city, a stranger was remembering a life that had never happened. And nobody knew why."
+ },
+ "barry": {
+  "sex": "m",
+  "age": [
+   38,
+   58
+  ],
+  "f0": [
+   105,
+   145
+  ],
+  "takes": 6,
+  "design": "Male voice. A 48-year-old New York police detective, originally from Oregon, with a warm, slightly rough, medium-low baritone. Grounded, weary, decent and guarded, with dry humor and buried grief. Clean studio recording, close microphone, natural and expressive like a professional voice actor in a film drama.",
+  "ref": "Look, I've been doing this job a long time. People lie to me every day. But you? I don't think you're lying. So tell me again what you saw."
+ },
+ "helena": {
+  "sex": "f",
+  "age": [
+   30,
+   48
+  ],
+  "f0": [
+   175,
+   235
+  ],
+  "takes": 6,
+  "design": "Female voice. A mature 42-year-old American woman with a low, warm, slightly husky alto voice. An intelligent, serious scientist: thoughtful, dry and quietly determined. Calm, grounded, conversational delivery at a natural pace. Clean studio recording.",
+  "ref": "I spent ten years working on this. Most nights I was the last one in the building. And now, finally, I think I understand what we're looking at."
+ },
+ "slade": {
+  "sex": "m",
+  "age": [
+   30,
+   48
+  ],
+  "f0": [
+   110,
+   150
+  ],
+  "takes": 4,
+  "design": "Male voice. A 38-year-old American man with a smooth, low, relaxed baritone. A charismatic and quietly confident tech founder, charming and self-assured. Calm, grounded, conversational delivery at a natural pace. Clean studio recording.",
+  "ref": "Take a look around. Everything here was built for one purpose. I think you and I are going to do something remarkable together."
+ },
+ "ann": {
+  "sex": "f",
+  "age": [
+   33,
+   50
+  ],
+  "f0": [
+   180,
+   240
+  ],
+  "takes": 3,
+  "design": "Female voice. A mature 44-year-old American woman with a polished, low, clear voice. Restrained and sorrowful. Calm, grounded, conversational delivery at a natural pace. Clean studio recording.",
+  "ref": "I know how this must sound to you. But I remember every room in that house, and I remember the people who lived there."
+ },
+ "dad": {
+  "sex": "m",
+  "age": [
+   55,
+   75
+  ],
+  "f0": [
+   100,
+   140
+  ],
+  "takes": 4,
+  "design": "Male voice. An elderly man in his late sixties with a warm, gravelly, weathered voice and a gentle rural American accent. Kind and fatherly. Calm, grounded, conversational delivery at a natural pace. Clean studio recording.",
+  "ref": "It snowed again last night, just an inch or so. Your mother and I had a quiet dinner. Don't you worry about us out here."
+ },
+ "jee": {
+  "sex": "m",
+  "age": [
+   28,
+   42
+  ],
+  "f0": [
+   120,
+   165
+  ],
+  "takes": 3,
+  "design": "Male voice. A 34-year-old American man with a smooth, medium-low, clearly masculine voice. A polished, persuasive salesman. Calm, grounded, conversational delivery at a natural pace. Clean studio recording.",
+  "ref": "I know this is a little unusual. My employer read your work last month, and I think you'll want to hear what he has in mind."
+ },
+ "julia": {
+  "sex": "f",
+  "age": [
+   38,
+   55
+  ],
+  "f0": [
+   165,
+   220
+  ],
+  "takes": 4,
+  "design": "Female voice. A mature 50-year-old American woman with a rich, low, slightly smoky voice. Warm, wry and emotionally honest. Calm, grounded, conversational delivery at a natural pace. Clean studio recording.",
+  "ref": "You remember that trip differently than I do. It rained the entire weekend. But I'm still glad we went. It was a good summer."
+ },
+ "gwen": {
+  "sex": "f",
+  "age": [
+   28,
+   42
+  ],
+  "f0": [
+   150,
+   200
+  ],
+  "takes": 4,
+  "design": "Female voice. A 35-year-old New York tactical police commander with a low, strong, husky alto voice. Blunt, sardonic, loyal and unflappable, with a dry sense of humor. Clean studio recording, close microphone, natural and expressive like a professional voice actor in a film drama.",
+  "ref": "Be honest with me. How freaked out are you right now? Yeah, that's what I thought. Sit down, have a drink, and start from the beginning."
+ },
+ "joe": {
+  "sex": "m",
+  "age": [
+   48,
+   65
+  ],
+  "f0": [
+   105,
+   150
+  ],
+  "takes": 4,
+  "design": "Male voice. A 60-year-old American man with a low, tired, slightly strained baritone. Guarded, uneasy and regretful. Calm, grounded, conversational delivery at a natural pace. Clean studio recording.",
+  "ref": "That was a long time ago, Detective. I'd rather not go back over it. My wife and I have a quiet life out here now."
+ },
+ "raj": {
+  "sex": "m",
+  "age": [
+   28,
+   45
+  ],
+  "f0": [
+   110,
+   150
+  ],
+  "takes": 4,
+  "design": "Male voice. A 34-year-old Indian software engineer with a soft, gentle, warm medium voice and a light Indian accent. Thoughtful, kind, precise and quietly brilliant. Clean studio recording, close microphone, natural and expressive like a professional voice actor in a film drama.",
+  "ref": "Just wait a moment. Watch what happens when I slow it down. Do you see? Every one of those lights is part of a single memory."
+ },
+ "sergei": {
+  "sex": "m",
+  "age": [
+   28,
+   45
+  ],
+  "f0": [
+   95,
+   135
+  ],
+  "takes": 3,
+  "design": "Male voice. A 34-year-old Russian electrical engineer with a firm, clipped baritone and a noticeable Russian accent. Competitive, blunt and confident. Clean studio recording, close microphone, natural and expressive like a professional voice actor in a film drama.",
+  "ref": "The coordinates are locked. I checked them twice myself. If this machine fails, it will not be because of my work."
+ },
+ "lenore": {
+  "sex": "f",
+  "age": [
+   25,
+   40
+  ],
+  "f0": [
+   200,
+   260
+  ],
+  "takes": 3,
+  "design": "Female voice. A 30-year-old American lab technician with a light, friendly, bright voice. Reassuring, careful and cheerful. Clean studio recording, close microphone, natural and expressive like a professional voice actor in a film drama.",
+  "ref": "Does that feel all right? Okay, hold still for me. I'm going to lock this in place now. You're doing great."
+ },
+ "reed": {
+  "sex": "m",
+  "age": [
+   28,
+   45
+  ],
+  "f0": [
+   110,
+   160
+  ],
+  "takes": 4,
+  "design": "Male voice. A 38-year-old American man with a low, hoarse, worn-out masculine voice. Tired, hesitant and sincere. Calm, grounded, conversational delivery at a natural pace. Clean studio recording.",
+  "ref": "I've been through a lot these past few years. I don't really know what happens next. But I'm here now, and I'm willing to try."
+ },
+ "wilson": {
+  "sex": "m",
+  "age": [
+   50,
+   68
+  ],
+  "f0": [
+   100,
+   140
+  ],
+  "takes": 2,
+  "design": "Male voice. A 58-year-old American physician with a crisp, measured, authoritative baritone. Clinical, careful and increasingly uneasy. Clean studio recording, close microphone, natural and expressive like a professional voice actor in a film drama.",
+  "ref": "I have every reading in front of me. If anything looks wrong, we stop the procedure immediately. That is my professional judgment."
+ },
+ "vince": {
+  "sex": "m",
+  "age": [
+   35,
+   52
+  ],
+  "f0": [
+   85,
+   120
+  ],
+  "takes": 3,
+  "design": "Male voice. A 42-year-old former New York cop with a low, gravelly, flat voice and a Brooklyn edge. Menacing, laconic and world-weary. Clean studio recording, close microphone, natural and expressive like a professional voice actor in a film drama.",
+  "ref": "Take it easy. Nobody's going to hurt you tonight. Just keep your head down, follow the rules, and we'll never have this talk again."
+ },
+ "tonya": {
+  "sex": "f",
+  "age": [
+   28,
+   42
+  ],
+  "f0": [
+   165,
+   215
+  ],
+  "takes": 2,
+  "design": "Female voice. A 34-year-old American bartender in an exclusive hotel with a velvety, cool, knowing voice. Polite, poised and quietly sinister. Clean studio recording, close microphone, natural and expressive like a professional voice actor in a film drama.",
+  "ref": "Good evening. What can I pour for you tonight? Leave it to me. I think I know exactly what you need."
+ },
+ "amor": {
+  "sex": "m",
+  "age": [
+   62,
+   85
+  ],
+  "f0": [
+   100,
+   160
+  ],
+  "takes": 3,
+  "design": "Male voice. A very old man in his late seventies with a frail, thin, refined and cultured voice. Wistful and dignified, speaking slowly. Calm, grounded, conversational delivery at a natural pace. Clean studio recording.",
+  "ref": "There was one building I never had the courage to build. A whole life spent drawing, and I left the best of it on paper."
+ },
+ "meg": {
+  "sex": "f",
+  "age": [
+   14,
+   22
+  ],
+  "f0": [
+   210,
+   290
+  ],
+  "takes": 6,
+  "design": "Female voice. A 26-year-old American woman from New Jersey with a clear, bright, warm voice. Sharp, affectionate, teasing and perceptive. Clean studio recording, close microphone, natural and expressive like a professional voice actor in a film drama.",
+  "ref": "Dad, you tell me that every single time. Now be honest with me. How are you really doing? And don't give me the usual answer.",
+  "pick": "meg.e0",
+  "note": "The same performer as adult Meghan, from a younger-sounding audition."
+ },
+ "megan": {
+  "sex": "f",
+  "age": [
+   22,
+   32
+  ],
+  "f0": [
+   185,
+   240
+  ],
+  "takes": 4,
+  "design": "Female voice. A 26-year-old American woman from New Jersey with a clear, bright, warm voice. Sharp, affectionate, teasing and perceptive. Clean studio recording, close microphone, natural and expressive like a professional voice actor in a film drama.",
+  "ref": "Dad, you tell me that every single time. Now be honest with me. How are you really doing? And don't give me the usual answer."
+ },
+ "dorothy": {
+  "sex": "f",
+  "age": [
+   40,
+   62
+  ],
+  "f0": [
+   160,
+   220
+  ],
+  "takes": 3,
+  "design": "Female voice. An older woman in her sixties with a soft, low, gentle voice and a subtle Western American accent. Loving and unhurried. Calm, grounded, conversational delivery at a natural pace. Clean studio recording.",
+  "ref": "We used to hike up into those mountains every summer. The water was freezing cold, and the sky was so blue it hurt."
+ },
+ "bmom": {
+  "sex": "f",
+  "age": [
+   60,
+   80
+  ],
+  "f0": [
+   170,
+   240
+  ],
+  "takes": 3,
+  "design": "Female voice. An elderly grandmother in her seventies with a soft, delicate, slightly wavering voice. Fond and gently amused. Calm, grounded, conversational delivery at a natural pace. Clean studio recording.",
+  "ref": "You've been staring out that window for ten minutes, sweetheart. Come and sit down with us for a while."
+ },
+ "shaw": {
+  "sex": "m",
+  "age": [
+   42,
+   60
+  ],
+  "f0": [
+   75,
+   110
+  ],
+  "takes": 4,
+  "design": "Male voice. A 52-year-old American man with a very deep, heavy, resonant bass voice. A commanding government official, measured and authoritative. Calm, grounded, conversational delivery at a natural pace. Clean studio recording.",
+  "ref": "I understand your concerns. Give me one hour of your time. After that, you can tell me whether you still think this is a mistake."
+ },
+ "timoney": {
+  "sex": "f",
+  "age": [
+   22,
+   32
+  ],
+  "f0": [
+   175,
+   235
+  ],
+  "takes": 4,
+  "design": "Female voice. A 28-year-old American woman with a low, husky, slightly raspy voice. A laid-back, confident soldier with dry humor. Calm, grounded, conversational delivery at a natural pace. Clean studio recording.",
+  "ref": "I've handled worse than this. Just tell me where you need me and when. I'll take care of the rest."
+ },
+ "albert": {
+  "sex": "m",
+  "age": [
+   35,
+   55
+  ],
+  "f0": [
+   115,
+   160
+  ],
+  "takes": 3,
+  "design": "Male voice. A 42-year-old American systems theorist with a precise, dry, articulate, slightly nasal voice. Cerebral, wry and unflappable. Clean studio recording, close microphone, natural and expressive like a professional voice actor in a film drama.",
+  "ref": "In theory, yes. In practice, the variables multiply beyond anything we can model. I'm merely raising the question."
+ },
+ "jessica": {
+  "sex": "f",
+  "age": [
+   28,
+   42
+  ],
+  "f0": [
+   160,
+   210
+  ],
+  "takes": 2,
+  "design": "Female voice. A 34-year-old American private security contractor with a cool, clipped, detached voice. Professional and quietly intimidating. Clean studio recording, close microphone, natural and expressive like a professional voice actor in a film drama.",
+  "ref": "We're not the ones with answers. Keep things easy, and we'll keep things easy. Now get dressed. We're leaving."
+ },
+ "alonzo": {
+  "sex": "m",
+  "age": [
+   30,
+   48
+  ],
+  "f0": [
+   95,
+   135
+  ],
+  "takes": 2,
+  "design": "Male voice. A 38-year-old American security contractor with a gruff, terse, low voice. Guarded and practical. Clean studio recording, close microphone, natural and expressive like a professional voice actor in a film drama.",
+  "ref": "Stay in the car. I don't like the look of this. Something's wrong up ahead, and we need to move."
+ },
+ "anchor": {
+  "sex": "m",
+  "age": [
+   38,
+   58
+  ],
+  "f0": [
+   100,
+   140
+  ],
+  "takes": 2,
+  "design": "Male voice. A 48-year-old American television news anchor with a polished, resonant broadcast voice. Professional delivery that can crack under pressure. Clean studio recording, close microphone, natural and expressive like a professional voice actor in a film drama.",
+  "ref": "We're following breaking news out of Manhattan this afternoon, where thousands of residents report the same impossible sight."
+ },
+ "comp": {
+  "sex": "f",
+  "age": [
+   25,
+   40
+  ],
+  "f0": [
+   180,
+   230
+  ],
+  "takes": 2,
+  "design": "Female voice. A calm, clear, neutral female computer voice. Smooth, precise and serene, like an advanced laboratory assistant. Clean studio recording, close microphone, natural and expressive like a professional voice actor in a film drama.",
+  "ref": "New session beginning now. Please remain still while the system calibrates. Recording will start in five seconds."
+ },
+ "guard": {
+  "sex": "m",
+  "age": [
+   45,
+   65
+  ],
+  "f0": [
+   90,
+   130
+  ],
+  "takes": 2,
+  "design": "Male voice. A 55-year-old New York night watchman with a gruff, heavy voice and a strong New York accent. Harried but helpful. Clean studio recording, close microphone, natural and expressive like a professional voice actor in a film drama.",
+  "ref": "Forty-first floor, Detective. Take a right out of the elevator and go all the way down. I'll hold the others here."
+ },
+ "cop": {
+  "sex": "m",
+  "age": [
+   22,
+   35
+  ],
+  "f0": [
+   115,
+   165
+  ],
+  "takes": 2,
+  "design": "Male voice. A 26-year-old New York patrol officer with a young, earnest, slightly tense voice and a New York accent. Clean studio recording, close microphone, natural and expressive like a professional voice actor in a film drama.",
+  "ref": "Sorry, sir, I didn't see who it was. They've got the whole block shut down. It's chaos up there tonight."
+ },
+ "oldman": {
+  "sex": "m",
+  "age": [
+   60,
+   80
+  ],
+  "f0": [
+   100,
+   150
+  ],
+  "takes": 3,
+  "design": "Male voice. An elderly gentleman in his seventies with a gentle, courtly, old-fashioned voice. Calm, grounded, conversational delivery at a natural pace. Clean studio recording.",
+  "ref": "Excuse me, sir. I'm terribly sorry to disturb you. May I see your ticket, please? Thank you very much."
+ },
+ "guest": {
+  "sex": "f",
+  "age": [
+   40,
+   58
+  ],
+  "f0": [
+   170,
+   230
+  ],
+  "takes": 3,
+  "design": "Female voice. A mature 50-year-old American woman with a soft, low, refined voice. Quiet and regretful. Calm, grounded, conversational delivery at a natural pace. Clean studio recording.",
+  "ref": "I made a mistake a long time ago. I came here because I thought I might finally be able to put it right."
+ },
+ "carla": {
+  "sex": "f",
+  "age": [
+   25,
+   40
+  ],
+  "f0": [
+   180,
+   250
+  ],
+  "takes": 2,
+  "design": "Female voice. A 30-year-old New York waitress with a flat, bored, nasal voice and a Queens accent. Unimpressed and dry. Clean studio recording, close microphone, natural and expressive like a professional voice actor in a film drama.",
+  "ref": "Cellar's through the back. Fair warning, there's no lights down there. You brought a flashlight? Good for you."
+ },
+ "chief": {
+  "sex": "m",
+  "age": [
+   40,
+   58
+  ],
+  "f0": [
+   80,
+   115
+  ],
+  "takes": 3,
+  "design": "Male voice. A 50-year-old New York man with a deep, rough, heavy voice. A steady, compassionate fire officer speaking quietly. Calm, grounded, conversational delivery at a natural pace. Clean studio recording.",
+  "ref": "I need you to come over here with me for a minute. I know this is hard. We're doing everything we can."
+ },
+ "disp": {
+  "sex": "f",
+  "age": [
+   35,
+   55
+  ],
+  "f0": [
+   170,
+   230
+  ],
+  "takes": 2,
+  "design": "Female voice. A 45-year-old female police radio dispatcher with a brisk, steady, professional voice. Clean studio recording, close microphone, natural and expressive like a professional voice actor in a film drama.",
+  "ref": "All units in the vicinity, please respond. We have emergency crews on the way. Confirm your location."
+ },
+ "expert": {
+  "sex": "f",
+  "age": [
+   40,
+   58
+  ],
+  "f0": [
+   170,
+   225
+  ],
+  "takes": 2,
+  "design": "Female voice. A 50-year-old American academic expert on television with a crisp, articulate, concerned voice. Clean studio recording, close microphone, natural and expressive like a professional voice actor in a film drama.",
+  "ref": "If our memories can change without warning, then what happens to the truth? That is the question we now face."
+ },
+ "clerk": {
+  "sex": "f",
+  "age": [
+   50,
+   68
+  ],
+  "f0": [
+   170,
+   240
+  ],
+  "takes": 2,
+  "design": "Female voice. A 58-year-old American receptionist in Colorado with a kindly, folksy, cheerful voice. Clean studio recording, close microphone, natural and expressive like a professional voice actor in a film drama.",
+  "ref": "Here you are, hon. She's in room one seventeen, right at the end of the hall. I'll buzz you through."
+ },
+ "man": {
+  "sex": "m",
+  "age": [
+   35,
+   55
+  ],
+  "f0": [
+   110,
+   155
+  ],
+  "takes": 2,
+  "design": "Male voice. A 45-year-old ordinary American man with a tired, anxious, plain-spoken voice. Hesitant and sincere. Clean studio recording, close microphone, natural and expressive like a professional voice actor in a film drama.",
+  "ref": "I got here yesterday. I still don't know if I'm doing the right thing. Doesn't any of this feel selfish to you?"
+ },
+ "soldier": {
+  "sex": "m",
+  "age": [
+   28,
+   45
+  ],
+  "f0": [
+   95,
+   135
+  ],
+  "takes": 3,
+  "design": "Male voice. A 38-year-old American man with a low, hard, controlled voice. A tactical officer giving firm orders. Calm, grounded, conversational delivery at a natural pace. Clean studio recording.",
+  "ref": "Hold your position. We have movement on this floor. Step out slowly and keep your hands where I can see them."
+ }
+}

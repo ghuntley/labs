@@ -402,6 +402,8 @@ function frame(now) {
 // A compact mirror of game state for automated checks.
 function expose(ch, sc, score, hp, en, goal) {
   const d = $('hud').dataset, put = (k, v) => { v = String(v); if (d[k] !== v) d[k] = v; };
+  const r = view.report(); put('world', r.world); put('tris', r.tris); put('tex', r.tex); put('cast', r.cast); put('sane', r.sane); put('track', r.track);
+  put('want', game && !game.course ? game.sc.set + (game.sc.variant ? '-' + game.sc.variant : '') : 'run:' + (raid ? raid.c.id : game.course.id));
   put('ch', ch); put('sc', sc); put('score', Math.round(score)); put('hp', Math.ceil(hp)); put('en', Math.round(en * 100)); put('goal', goal);
 }
 function resize() { view.R.resize(innerWidth, innerHeight, devicePixelRatio || 1); if (screen === 'paused') view.render(0); }

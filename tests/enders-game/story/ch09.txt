@@ -1,0 +1,144 @@
+# 9 | Locke and Demosthenes | On Earth, two children set out to move the world with words.
+
+== imbu | The photograph
+set briefing
+music mystery
+play graff a
+cast imbu b
+talk
+graff:angry/furious | How did the computer put Peter's face in that mirror? That picture is newer than anything in our files. It came from a school in Guilford County.
+imbu:explain/cautious, measured | The mind game and the child write the story together, sir. Nobody has ever reached the End of the World before.
+graff:stern/sharp | I don't want Ender getting comfortable with the end of the world.
+graff:shock/incredulous | You're telling me the computer is making this up as it goes?
+imbu:shy/hesitant | You could put it that way.
+graff:wry*/dry relief | Well, that's a comfort. I thought I was the only one.
+end
+
+== pines | A fire in the pines
+set woods
+music home
+play val a
+talk
+n:sad/wistful | In the pine woods behind their new home in Greensboro, Valentine scratched Ender's name in the dirt and lit a small fire for his eighth birthday. No letter had ever come.
+vthink:cold/wary | Everyone says Peter has changed. A model student. It's the same Peter, only smarter. But not smarter than me.
+! show peter peter b
+peter:menace/casual menace | I've been deciding whether to get rid of you.
+val:wry/unimpressed | Love you too, Peter.
+peter:sly/lowering his voice | I've been tracking Warsaw Pact troop movements through public train schedules. The world is about to come apart, Val. That's our chance.
+val:wry/skeptical | You're twelve. I'm ten. They call us children.
+peter:firm*/intense conviction | On the nets, nobody knows our age. When the world is shifting, the right words at the right time can move it.
+val:ask/probing | And how do we get adult access?
+peter:sly/smooth | You tell Father you're worried about me, and ask him to share his citizen's access.
+peter:plead/suddenly vulnerable | If you won't help me, I don't know what I'll turn into. With you beside me, I can be better.
+? Will you help Peter?
+* Help him, to keep him in check
+vthink:think/guarded | He thinks he's sharing power. Maybe I'll have some power over him.
+* Help him, because the idea excites you
+vthink:hope/reluctant excitement | I hate that it's his idea. I hate more that I want to try.
+end?
+val:firm/quiet decision | All right. I'll help you.
+end
+
+== nets | On the nets
+set study night
+music nets
+play val a
+cast peter b
+talk
+n:tell/brisk intrigue | They practiced under throwaway names, staged debates with themselves, and watched their phrases spread across the nets.
+peter:explain/calculating | You'll be Demosthenes. I'll be Locke. We never sound alike, and we never mention each other.
+end
+game fold nets | Spread the word
+cfg {"levels":3,"theme":"net"}
+tip Route your essays through the networks.
+cue 0.1 val:proud/pleased | CalNet wants a weekly column from Demosthenes.
+cue 0.5 peter:sly/shrewd | Ask them to pay in network time. That keeps Father's access out of it.
+end
+game quiz debate | Write as Demosthenes
+cfg {"soft":true}
+tip Choose the line Peter wants Demosthenes to take.
+ask peter:stern/directing | Demosthenes is the hawk. What does he demand of the Warsaw Pact? | Open the nets and obey the League, or lose your standing. | Patience and quiet diplomacy. | Nothing. Stay out of it.
+ask peter:ask/testing | A critic answers you. How does Demosthenes reply? | With sharp, memorable fury that people will quote. | With a humble apology. | With a long table of figures.
+ask peter:ask/testing | And who steps in afterward to sound reasonable? | Locke. | Demosthenes again. | The Hegemon.
+end
+talk
+val:cross/frustrated | You're making me sound like a warmonger.
+peter:smug/condescending | Trust me. I'm thirteen and you're ten.
+val:cross/indignant | Almost eleven!
+dad:warm/calling from another room, enthusiastic | I like this Demosthenes fellow. He talks sense!
+n:wry/ironic | Soon Locke had a column of his own in New England, hired to answer Demosthenes.
+end
+
+== despair | Poor Ender
+set army phoenix
+music sad
+play ender:enderphx a
+cast alai:kid4 b, shen:kid2 c
+talk
+n:weary/weary | At nine, Ender led a toon in Phoenix Army under Petra, and Dink commanded Rat. Everyone respected him.
+shen:joy/laughing, nostalgic | Nova! Nova! Nova!
+alai:joy/laughing | {laugh} Remember their faces?
+shen:shy/suddenly awkward | Oh. Sorry, Ender.
+ender:sad/quietly hurt | I was there too, you know.
+! hide alai
+! hide shen
+think:bitter/self-mocking | Poor Ender. A legend. A teacher. Never one of them.
+n:dread/bleak | In the tower at the End of the World, every escape ended in rising water. He finally had a name for what he felt. Despair.
+end
+
+== field | The football field
+set field
+music tense
+play val a
+cast graff b
+talk
+n:tense/uneasy | Marines waited at Western Guilford Middle School. In the principal's office, Colonel Graff peeled a hidden microphone from behind a picture and led Valentine outside.
+graff:calm/reassuring | We need your help with Ender. He keeps seeing Peter in a mirror.
+val:firm/immediate | That's absurd. Nobody is less like Ender than Peter.
+graff:sly/perceptive | You're getting ready to lie to me.
+val:cold/guarded | I'm getting ready to stop talking.
+val:grief/breaking down | Ender never gave in. Not to Peter. Not to becoming like him.
+val:angry*/shouting through tears | Ender is nothing like Peter! Maybe I am, but Ender isn't!
+graff:tender/gentle | Then tell him that. Write him a letter.
+val:bitter/hurt | He never answered a single one.
+graff:weary/sighing | {sigh} He answered every letter he received.
+val:scorn/disgusted | You kept them. You really are vile.
+val:plead/pleading | Let me see him. You promised leave at twelve.
+graff:flat/flat | It's eighteen now. We changed the rules.
+graff:dread/a grim chuckle | {chuckle} My dear girl, the terrible things haven't even started.
+end
+
+== letter | The letter
+set tower
+music sad
+play ender:mouse a
+talk
+val:warm*/reading a letter, affectionate and teasing | Ender, they held back all my letters until now. I wrote a hundred. I remember your birthday. I remember everything. You're nothing like you-know-who. All my love, turkey lips. Val.
+think:bitter/bitter, wounded | They made her write it. She's just another tool to them.
+n:sad/quiet | He deleted the letter and went straight back to the tower.
+end
+game hold spare | Spare the serpent
+cfg {"mode":"steady","time":8,"zone":0.34,"label":"Be gentle","color":"#ffd890"}
+tip Hold steady and reach out gently.
+cue 0.2 n:tender/hushed | This time he knelt and lifted the serpent gently in his hands.
+end
+talk
+! fx transform b
+! show val val b
+! music wonder
+n:awe/luminous relief | The serpent became Valentine. In the mirror stood a dragon and a unicorn. The wall opened onto a great stairway lined with cheering crowds.
+n:dread/a quiet chill | Through his tears, Ender never noticed that every face in the crowd was Peter's.
+end
+
+== medal | The price
+set study night
+music nets
+play val a
+cast peter b
+talk
+n:grave/formal | A letter announced that Valentine had won the League's Star of Humanity. The principal promptly burned it.
+val:bitter/hollow | I sold my brother, and they paid me for it.
+n:firm/rising | That night Demosthenes demanded an end to the population laws, and declared that Third should be a title of honor.
+vthink:tender/soft | For you, Ender.
+peter:joy/delighted laugh | {laugh} Third, a noble title! You have a wicked streak after all.
+end

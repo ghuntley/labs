@@ -1,0 +1,105 @@
+The Hitchhiker's Guide to the Galaxy: credits and licences
+
+An unofficial, non-commercial fan adaptation of the novel The Hitchhiker's
+Guide to the Galaxy by Douglas Adams (1979). Dialogue and narration are
+paraphrased and abridged for this game.
+
+Ships, buildings, props, robots, creatures, clouds, effects, sound and the
+score were made for this game. Some everyday furniture, trees and stonework
+come from the kits built for the A Wrinkle in Time game on this site. The
+following freely licensed assets and models were used, adapted, recoloured,
+redressed or retargeted.
+
+VOICES
+Built with Fish Audio.
+Every line was performed with Fish Audio Drama 3 (https://huggingface.co/fishaudio/drama-3),
+in a pruned 4-bit edition (https://huggingface.co/ps-naman/drama-3-en-hi-gguf),
+under the Fish Audio Community License 1.0. Fish Audio does not sponsor or endorse this game.
+Each character's voice is an original synthetic voice designed from a text description
+with Qwen3-TTS 12Hz 1.7B VoiceDesign (https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign)
+and shaped for accent and register with ZONOS3-Mini by Zyphra
+(https://huggingface.co/Zyphra/ZONOS3-Mini), both under the Apache License 2.0.
+No real person's voice was cloned.
+Drama 3 and Qwen3-TTS ran on audio.cpp (https://github.com/0xShug0/audio.cpp), Apache License 2.0.
+
+CHARACTERS
+MakeHuman base mesh, targets, rig, skins and system assets, and the MPFB 2 data
+(https://static.makehumancommunity.org, https://github.com/makehumancommunity/mpfb2).
+CC0 1.0 Universal.
+Community assets from the MakeHuman CC0 packs: clothing, hair and hats by
+Margaret Toigo, Cortu, culturalibre (after swift502), Faydaen and jujube, and
+face units by Mika Suominen.
+afro01, blue, bob02, browInnerUp, brown, brownlight, cheekPuff,
+cortu_cargo_pants, cortu_short_messy_hair, culturalibre_hair_01,
+culturalibre_hair_05, culturalibre_hero_boots_1, eyebrow001, eyebrow006,
+eyebrow009, eyebrow010, eyelashes01, faydaen_hair_1, female_elegantsuit01,
+green, grey, jawOpen, jujube_newsboy_cap, long01, low-poly, male_casualsuit01,
+male_casualsuit03, male_casualsuit05, male_elegantsuit01, male_worksuit01,
+middleage_asian_male, middleage_caucasian_male, mouthClose, mouthFunnel,
+mouthPucker, mouthRollLower, mouthRollUpper, mouthShrugLower, mouthShrugUpper,
+old_african_male, old_caucasian_male, shoes01, shoes03, shoes04, shoes05,
+short01, short02, short03, short04, toigo_ankle_boots_female,
+toigo_ankle_boots_male, toigo_female_suit, toigo_fisherman_sweater,
+toigo_male_suit_3, toigo_male_suit_tie_and_jacket,
+toigo_suit_with_dinner_jacket, toigo_wool_pants, young_african_male,
+young_asian_male, young_caucasian_female, young_caucasian_female2,
+young_caucasian_male, young_caucasian_male2
+
+ANIMATION
+Universal Animation Library and Universal Animation Library 2 by Quaternius
+https://quaternius.com
+CC0 1.0 Universal.
+
+TEXTURES, SKIES AND LIGHTING PROBES
+Poly Haven, https://polyhaven.com, CC0 1.0 Universal.
+aerial_grass_rock, aerial_rocks_02, bark_willow, beige_wall_001,
+belfast_sunset_puresky, blue_metal_plate, brown_leather, brown_mud_02,
+castle_wall_slates, clay_roof_tiles_02, clean_asphalt, coast_sand_01,
+cobblestone_floor_04, comfy_cafe, concrete_pavement, concrete_wall_008,
+dancing_hall, dirty_carpet, farm_soil, floor_tiles_06, granite_tile,
+green_metal_rust, grey_roof_01, industrial_pipe_and_valve_01,
+kloofendal_48d_partly_cloudy_puresky, kloofendal_overcast_puresky,
+knitted_fleece, large_grey_tiles, large_sandstone_blocks_01, leafy_grass,
+long_white_tiles, lythwood_room, marble_01, metal_plate, moon_02,
+moon_dusted_01, mud_cracked_dry_03, muddy_tracks, oak_veneer_01, old_hall,
+old_mosaic_floor, polar_fleece, qwantani_moonrise_puresky, red_brick_03, rock_face, rock_face_03,
+rough_linen, rustic_stone_wall, rusty_metal_02, small_hangar_01,
+studio_small_03, studio_small_09, terrazzo_tiles, velour_velvet,
+weathered_brown_planks, white_planks_clean, white_sandstone_blocks_02,
+withered_grass, wood_floor_worn, wood_table_worn, worn_corrugated_iron,
+worn_plaster_wall
+
+SCANNED FURNITURE, ROCKS AND OBJECTS
+Poly Haven, https://polyhaven.com, CC0 1.0 Universal. Simplified and combined.
+ArmChair_01, book_encyclopedia_set_01, boulder_01, ceramic_vase_01, clipboard,
+dining_chair_02, fancy_picture_frame_01, fancy_picture_frame_02,
+food_apple_01, GothicCabinet_01, hanging_picture_frame_01, jug_01,
+metal_office_desk, namaqualand_boulder_02, namaqualand_boulder_03,
+ornate_mirror_01, painted_wooden_chair_02, painted_wooden_nightstand,
+painted_wooden_stool, pot_enamel_01, rock_07, rock_moss_set_01, sofa_03,
+tea_set_01, Television_01, vintage_electric_kettle,
+vintage_grandfather_clock_01, vintage_microscope, vintage_suitcase,
+vintage_wooden_drawer_01, wall_clock, wine_barrel_01, wooden_bucket_01,
+wooden_crate_01, wooden_table_02
+
+FOLIAGE
+ambientCG, https://ambientcg.com, CC0 1.0 Universal.
+LeafSet010, LeafSet014, LeafSet016, LeafSet019, LeafSet022, LeafSet024,
+LeafSet027, LeafSet028, LeafSet030
+
+PLANETS
+Earth: NASA Blue Marble and Blue Marble cloud composite (public domain).
+Moon: CGI Moon Kit, NASA's Scientific Visualization Studio (public domain).
+Mars: Viking MDIM 2.1 colour mosaic via NASA Mars Trek (NASA/JPL/USGS, public domain).
+
+MUSIC
+Original score rendered with FluidSynth and the FluidR3_GM soundfont by
+Frank Wen (MIT License).
+
+FONTS
+Fredoka (The Fredoka Project Authors), Literata (The Literata Project
+Authors) and Space Grotesk (The Space Grotesk Project Authors), SIL Open Font
+License 1.1. See fonts/OFL.txt.
+
+ENGINE
+three.js r170, MIT License.

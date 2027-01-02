@@ -1,0 +1,314 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Tomb of Annihilation</title>
+<meta name="description" content="A fully voiced party RPG in the jungles of Chult. Make your hero, lead five companions, fall in love by the campfire and break the death curse in the Tomb of the Nine Gods.">
+<meta name="theme-color" content="#0d1410">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="format-detection" content="telephone=no">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="modulepreload" href="../skyspine/vendor/three.module.min.js">
+<link rel="preload" href="assets/fonts/display.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css?v=8a711e06">
+<link rel="stylesheet" href="../touch-lock.css">
+<script data-cfasync="false" type="importmap">{"imports":{
+"./js/anim.js":"./js/anim.js?v=fcf1eab0",
+"./js/audio.js":"./js/audio.js?v=cce447c6",
+"./js/battle.js":"./js/battle.js?v=94da3a74",
+"./js/bot.js":"./js/bot.js?v=7166d45b",
+"./js/data.js":"./js/data.js?v=02ed98e6",
+"./js/envs.js":"./js/envs.js?v=f1fbbd42",
+"./js/game.js":"./js/game.js?v=2b0f072e",
+"./js/gfx/actors.js":"./js/gfx/actors.js?v=964eb299",
+"./js/gfx/assets.js":"./js/gfx/assets.js?v=e1b551ab",
+"./js/gfx/baked.js":"./js/gfx/baked.js?v=8c3051b2",
+"./js/gfx/build.js":"./js/gfx/build.js?v=c76526eb",
+"./js/gfx/fx.js":"./js/gfx/fx.js?v=9222872d",
+"./js/gfx/glsl.js":"./js/gfx/glsl.js?v=7081076f",
+"./js/gfx/ground.js":"./js/gfx/ground.js?v=c51d2d87",
+"./js/gfx/jaw.js":"./js/gfx/jaw.js?v=87071270",
+"./js/gfx/kit.js":"./js/gfx/kit.js?v=6619a463",
+"./js/gfx/materials.js":"./js/gfx/materials.js?v=116c63c9",
+"./js/gfx/plumage.js":"./js/gfx/plumage.js?v=12e17e84",
+"./js/gfx/post.js":"./js/gfx/post.js?v=66fd696c",
+"./js/gfx/renderer.js":"./js/gfx/renderer.js?v=7179e1c9",
+"./js/gfx/scenery.js":"./js/gfx/scenery.js?v=a9c72ad4",
+"./js/gfx/sky.js":"./js/gfx/sky.js?v=bccd5499",
+"./js/gfx/spells.js":"./js/gfx/spells.js?v=0fb3e6db",
+"./js/gfx/three.js":"./js/gfx/three.js?v=730c7ba1",
+"./js/hud.js":"./js/hud.js?v=94b13294",
+"./js/input.js":"./js/input.js?v=e2959981",
+"./js/live.js":"./js/live.js?v=3f4b763c",
+"./js/looks.js":"./js/looks.js?v=dd92f32f",
+"./js/main.js":"./js/main.js?v=055d9ea4",
+"./js/map.js":"./js/map.js?v=9106690d",
+"./js/math.js":"./js/math.js?v=3b0bd3fa",
+"./js/menus.js":"./js/menus.js?v=92777c41",
+"./js/net.js":"./js/net.js?v=3ec554cc",
+"./js/pack.js":"./js/pack.js?v=ece0977f",
+"./js/rules.js":"./js/rules.js?v=f9e67687",
+"./js/tracks.js":"./js/tracks.js?v=0736131d",
+"./js/trailer.js":"./js/trailer.js?v=3ed05aba",
+"./js/trials.js":"./js/trials.js?v=2d035ff6",
+"./js/tuning.js":"./js/tuning.js?v=e66df2b9",
+"./js/util.js":"./js/util.js?v=c5a731b5",
+"./js/view.js":"./js/view.js?v=9a81babc",
+"./js/voice.js":"./js/voice.js?v=412df4a7",
+"./js/world.js":"./js/world.js?v=b40f9df2",
+"./story/bonds.js":"./story/bonds.js?v=4e97c3dc",
+"./story/cast.js":"./story/cast.js?v=502bdd61",
+"./story/fane.js":"./story/fane.js?v=5b7c05d7",
+"./story/green.js":"./story/green.js?v=b90f43c1",
+"./story/heart.js":"./story/heart.js?v=c3173ada",
+"./story/index.js":"./story/index.js?v=83137eed",
+"./story/omu.js":"./story/omu.js?v=e784c8fe",
+"./story/port.js":"./story/port.js?v=2e23ed40",
+"./story/tomb1.js":"./story/tomb1.js?v=f2e31ab6",
+"./story/tomb2.js":"./story/tomb2.js?v=3e9aa919",
+"./story/tomb3.js":"./story/tomb3.js?v=cbe0cdee",
+"./story/wilds.js":"./story/wilds.js?v=c883901a"
+}}</script>
+<script data-cfasync="false" type="module" src="../touch-lock.js"></script>
+<script data-cfasync="false" type="module" src="js/main.js?v=055d9ea4"></script>
+</head>
+<body data-screen="loading">
+<div id="game">
+  <canvas id="scene" data-game-controls aria-label="Game view"></canvas>
+  <canvas id="marks" aria-hidden="true"></canvas>
+
+  <div id="touch" data-game-controls hidden>
+    <div id="stickzone"><div id="stick" aria-label="Move"><i></i></div></div>
+    <div id="pads">
+      <button data-act="left" id="t-left" aria-label="Left" aria-pressed="false">◀</button>
+      <button data-act="right" id="t-right" aria-label="Right" aria-pressed="false">▶</button>
+      <button data-act="act" id="t-act" aria-pressed="false"><span>Jump</span></button>
+    </div>
+  </div>
+
+  <div id="hud" hidden>
+    <div id="left">
+      <div id="banner"><div id="bkicker" class="lbl"></div><div id="btitle"></div><div id="bsub"></div></div>
+      <section id="tl">
+        <div id="place"></div>
+        <div id="goal"></div>
+        <button id="target" hidden></button>
+        <div id="hovername"></div>
+      </section>
+      <section id="trialhead" hidden>
+        <div id="ttitle"></div>
+        <div class="bar"><i id="tbar"></i></div>
+        <div class="row"><span id="tstatus"></span><span id="lives" aria-label="Lives"></span></div>
+      </section>
+      <div id="hint"></div>
+      <div id="notes" aria-live="polite"></div>
+    </div>
+
+    <section id="tr">
+      <div class="row" id="tools">
+        <span id="net" class="pill">Solo</span>
+        <button id="b-map" class="icon" data-walk aria-label="Map" title="Map (M)"><svg viewBox="0 0 24 24"><path d="M9 3 3 5v16l6-2 6 2 6-2V3l-6 2zm1 2.4 4 1.3v13.9l-4-1.3z"/></svg></button>
+        <button id="b-camp" class="icon" data-walk aria-label="Make camp" title="Make camp (C)"><svg viewBox="0 0 24 24"><path d="M12 2c1 4 6 6.5 6 12a6 6 0 0 1-12 0c0-2.5 1.2-4.2 2.5-5.5.2 2 1 3 2 3.5C10 8 11 5 12 2zm0 11c-.5 1.8-2.5 2.6-2.5 4.5a2.5 2.5 0 0 0 5 0c0-1.9-2-2.7-2.5-4.5z"/></svg></button>
+        <button id="b-party" class="icon" data-walk aria-label="Company and journal" title="Company (J)"><svg viewBox="0 0 24 24"><path d="M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zm8 0a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM1 20c0-4 3.5-7 8-7s8 3 8 7zm18 0c0-2.6-1-4.8-2.6-6.4 3.8-.4 6.6 2.4 6.6 6.4z"/></svg></button>
+        <button id="pause" class="icon" aria-label="Pause" title="Pause (Esc)"><svg viewBox="0 0 24 24"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/></svg></button>
+      </div>
+      <div id="stores" data-walk></div>
+      <div id="party" hidden>
+        <div class="lbl" id="huntname">The great hunt</div>
+        <div class="bar hunt"><i id="huntbar"></i></div>
+        <ol id="roster" aria-label="Other expeditions"></ol>
+        <div class="row"><button id="aid">Send aid</button><button id="emote" aria-label="Wave">👋</button></div>
+      </div>
+      <div id="feed" aria-live="polite"></div>
+    </section>
+
+    <div id="company" data-walk aria-label="Company"></div>
+
+    <div id="dock">
+      <div id="bark" aria-live="polite"><b id="barkwho"></b><span id="barktext"></span></div>
+      <div id="meterbox" hidden><div id="judge"></div><canvas id="meter" aria-hidden="true"></canvas></div>
+      <div class="row" id="fireside" hidden></div>
+      <div class="row" id="dockrow">
+        <button id="prompt" hidden><kbd id="promptkey">E</kbd><span id="prompttext"></span></button>
+        <button id="leave" hidden></button>
+      </div>
+    </div>
+
+    <section id="fight" hidden aria-label="Battle">
+      <ol id="order" aria-label="Turn order"></ol>
+      <div id="callout"></div>
+      <div id="warn" role="alert"></div>
+      <div id="log" aria-live="off"></div>
+      <div id="inspect"></div>
+      <div id="cmd">
+        <div id="who"><b id="whoname"></b><span id="whohp"></span><span id="whomove"></span></div>
+        <div id="tip"></div>
+        <div id="kit"></div>
+        <div id="cmdrow">
+          <button id="f-undo">Undo</button>
+          <button id="f-auto" aria-pressed="false">Auto</button>
+          <button id="f-fast" aria-pressed="false">Fast</button>
+          <button id="f-end" class="primary">End turn</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="board" class="side" hidden aria-label="Puzzle">
+      <div id="boardbox" class="scroll">
+        <div class="lbl" id="pstatus">Puzzle</div>
+        <h2 id="ptitle"></h2>
+        <p id="ptip"></p>
+        <div id="pnote"></div>
+        <div id="pkeys"></div>
+        <div id="grid"></div>
+        <div id="pmsg" aria-live="polite"></div>
+        <div class="row" id="pbar"><button id="p-undo">Undo</button><button id="p-hint">Hint</button><button id="p-skip">Skip</button></div>
+      </div>
+    </section>
+
+    <section id="talk" hidden aria-live="polite">
+      <div id="talkbox">
+        <div id="roll" hidden><div id="die"><span id="dienum"></span></div><div><b id="rollname"></b><span id="rollres"></span></div></div>
+        <div id="said"><div id="talkwho" class="who"></div><p id="talktext"></p></div>
+        <div id="choices"></div>
+        <div id="talkbar">
+          <button id="autobtn" aria-pressed="true">Auto</button>
+          <button id="skiptalk">Skip</button>
+          <button id="next" class="primary">Continue</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="sheet" hidden aria-labelledby="sheettitle">
+      <div id="sheetbox" class="panel">
+        <header><div><div class="lbl" id="sheetkicker"></div><h2 id="sheettitle"></h2></div><button id="sheetclose" class="icon" aria-label="Close">✕</button></header>
+        <div id="tabs" role="tablist"></div>
+        <div id="sheetbody" class="scroll"></div>
+      </div>
+    </section>
+
+    <section id="card" hidden>
+      <div class="panel scroll">
+        <div class="lbl" id="ckicker"></div>
+        <h2 id="ctitle"></h2>
+        <ul id="cloot"></ul>
+        <p id="ctext"></p>
+        <div class="row" id="cbtns"></div>
+      </div>
+    </section>
+  </div>
+
+  <main id="title" class="screen" hidden>
+    <div class="brand">
+      <div class="kicker">A party RPG in the jungles of Chult</div>
+      <h1>Tomb <em>of Annihilation</em></h1>
+      <div class="tag">The dead are not coming back. Gather a company, cross the green, and break the curse. Perhaps find someone worth coming home to.</div>
+    </div>
+    <nav class="menu" aria-label="Main menu">
+      <button id="play" class="primary"><b id="playlabel">Begin</b><small id="playsub"></small></button>
+      <button id="newgame" hidden><b>New expedition</b><small>Make a new hero and start over</small></button>
+      <button id="chapters"><b>Chapters</b><small id="chapsub"></small></button>
+      <div class="seg" role="radiogroup" aria-label="Company">
+        <button id="m-live" role="radio" aria-checked="true">Shared Chult</button>
+        <button id="m-solo" role="radio" aria-checked="false">Travel alone</button>
+      </div>
+      <div class="row"><button id="settings">Settings</button><button id="help">Guide</button></div>
+      <span id="host"></span>
+    </nav>
+    <footer><span id="record"></span><span id="credit">Fully voiced · Built with Fish Audio · Unofficial fan adaptation</span></footer>
+  </main>
+
+  <section id="select" class="screen" hidden aria-label="Chapters">
+    <header><button id="back" class="icon" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M15 4l-8 8 8 8 1.5-1.5L10 12l6.5-6.5z"/></svg></button><h2>Chapters</h2></header>
+    <div id="selbody">
+      <ol id="chaplist" class="scroll"></ol>
+      <div id="chapdetail">
+        <div id="chaphead"><div class="lbl" id="chapkicker"></div><h3 id="chaptitle"></h3><p id="chapwho"></p><button id="chapgo" class="primary">Begin this chapter</button></div>
+        <ol id="sitelist" class="scroll"></ol>
+      </div>
+    </div>
+  </section>
+
+  <section id="create" class="screen" hidden aria-label="Create your hero">
+    <div id="turntable" aria-hidden="true"></div>
+    <div id="createbox" class="panel">
+      <header><button id="cback" class="icon" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M15 4l-8 8 8 8 1.5-1.5L10 12l6.5-6.5z"/></svg></button><h2>Your hero</h2><button id="crandom">Surprise me</button></header>
+      <div id="ctabs" role="tablist"></div>
+      <div id="cbody" class="scroll"></div>
+      <footer><div id="csum"></div><button id="cgo" class="primary">Set out</button></footer>
+    </div>
+  </section>
+
+  <section id="pausemenu" class="screen modal" hidden aria-label="Paused">
+    <div class="panel scroll">
+      <div class="lbl" id="pausekicker"></div>
+      <h2>Paused</h2>
+      <p id="pausenote"></p>
+      <nav class="menu">
+        <button id="resume" class="primary"><b>Resume</b></button>
+        <label class="opt quick"><span>Voice volume</span><input type="range" id="qvoice" min="0" max="1" step="0.05"></label>
+        <button id="skipnow" hidden></button>
+        <div class="row"><button id="settings2">Settings</button><button id="help2">Guide</button></div>
+        <div id="follow"></div>
+        <button id="tochapters">Chapters</button>
+        <button id="quit">Save and quit</button>
+      </nav>
+    </div>
+  </section>
+
+  <section id="ending" class="screen modal" hidden aria-label="The end">
+    <div class="panel scroll">
+      <div class="lbl">The curse is broken</div>
+      <h2 id="etitle">Dawn over Chult</h2>
+      <p id="etext"></p>
+      <dl id="estats"></dl>
+      <nav class="menu"><button id="ehome" class="primary"><b>Return</b></button><button id="echapters"><b>Chapters</b></button></nav>
+    </div>
+  </section>
+
+  <dialog id="dlg-settings" aria-labelledby="h-settings">
+    <header><h2 id="h-settings">Settings</h2><button class="close" data-close aria-label="Close">✕</button></header>
+    <div class="scroll" id="opts"></div>
+  </dialog>
+
+  <dialog id="dlg-help" aria-labelledby="h-help">
+    <header><h2 id="h-help">Expedition guide</h2><button class="close" data-close aria-label="Close">✕</button></header>
+    <div class="scroll help">
+      <table id="helptable"></table>
+      <h3>On the road</h3>
+      <ul>
+        <li><b>Explore.</b> Golden diamonds mark the way forward and jade rings mark other things worth a look. Tap a marker or walk up and interact.</li>
+        <li><b>Checks.</b> Choices show the skill, the odds and who in your company will roll. Failure usually opens another path.</li>
+        <li><b>Travel</b> from the map. Each day costs one supply. Syndra has 79 days before the curse takes her, though the adventure goes on regardless.</li>
+        <li><b>Camp</b> to heal and spend the evening with your companions. Share meals, train, watch the stars or give gifts. Deeper bonds grant perks, and some may become romance. Romance is always optional.</li>
+        <li>Your progress saves itself. <b>Continue</b> picks up where you stopped.</li>
+      </ul>
+      <h3>In battle</h3>
+      <ul>
+        <li>Each turn a hero can move, take one action and one bonus action. Tap a foe to move in and strike, or pick an ability first.</li>
+        <li>Flanking a foe beside an ally adds +2 to hit. Rogues strike much harder that way.</li>
+        <li>Striped red ground will be hit on the enemy’s next turn. Step out of it.</li>
+        <li>Fallen heroes can be raised with healing or a potion. You can take back a move until you act.</li>
+        <li>A lost battle can be retried, and each retry is a little gentler. Any battle or challenge can be skipped.</li>
+      </ul>
+      <h3>A shared Chult</h3>
+      <ul>
+        <li>Up to six expeditions share one Chult. You see other heroes in the same place, and one may fight beside you.</li>
+        <li><b>Send aid</b> to heal every other expedition.</li>
+        <li>Every blow you land also wears down the quarry of the <b>great hunt</b>. All who took part share the reward.</li>
+        <li>Alone, wandering adventurers sometimes lend a hand.</li>
+      </ul>
+      <h3>Credits</h3>
+      <p class="note">An unofficial, non-commercial fan adaptation inspired by <i>Tomb of Annihilation</i> (Wizards of the Coast, 2017). All text and music here were made for this game. Voices are original synthetic performances: Built with Fish Audio (Drama 3), cast with Qwen3-TTS. Characters from MakeHuman (CC0). Animation by Quaternius (CC0). Textures, skies and scanned props from Poly Haven (CC0). Fonts: Cormorant Garamond, Literata and Karla (OFL). <a href="assets/CREDITS.txt" target="_blank" rel="noopener">Full credits</a></p>
+    </div>
+  </dialog>
+
+  <div id="loading"><div class="lbl" id="loadkicker">Tomb of Annihilation</div><div id="loadtext">Unrolling the map</div><div class="bar"><i id="loadbar"></i></div><p id="loadtip"></p></div>
+  <div id="error" hidden><h2>The way is lost</h2><p id="errmsg"></p><button id="reload" class="primary">Try again</button></div>
+</div>
+<noscript><p class="noscript">Tomb of Annihilation needs JavaScript and WebGL 2.</p></noscript>
+</body>
+</html>

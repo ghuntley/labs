@@ -1,0 +1,135 @@
+# 17 | 760 Holes | Sol 192–196 | Mars
+= Hermes is coming back. Preparing for the long drive means cutting open a rover, and one careless moment.
+
+## calc sched | Catching the bus | set=hab look=day sol=192 pov=watney at=console
+> Flyby on Sol 549. Budget the drive and the MAV work with NASA's safety margins and find your departure deadline.
+V km | Kilometres per sol | 40..100/10=80 | km/sol | You averaged 80 to Pathfinder.
+V pad | Travel margin | 0..20/5=0 | sols | Add ten for safety.
+V mods | Sols for MAV modifications | 30..60/5=30 | sols | NASA says thirty, forty-five to be safe.
+O drive | Driving sols | ceil(3200/km)+pad | sols
+O total | Total away from the Hab | drive+mods | sols
+O leave | Latest departure | 549-ceil(total/10)*10 | sol
+G 216 drive==50 | Fifty sols of driving
+G 216 mods==45 | Forty-five for modifications
+G 217 leave==449 | Round up to 100 and set the deadline
+S km=80 pad=10 mods=45
+E 217 Leave by Sol 449. That gives you 257 sols to turn two rovers into a mobile home.
+R food=549
+N 216 They're coming back | Choked up and elated. If even cautious NASA endorses a 3,200 km drive, the options were grim.
+N 217 The Big Three | Atmospheric regulator, oxygenator, water reclaimer. The MAV carries empty tanks, so everything travels with you.
+
+## calc drill | Powering the drill | set=hab look=day sol=193 pov=watney at=lab
+> 760 holes at 160 s each. Drill batteries last 240 s. Wire one to a 36 V, 10 A rover charging line instead.
+V drop | Voltage dropped across resistors | 0..20/0.4=0 | V | The drill wants 28.8 V.
+V brk | 3 A breakers in parallel | 0..5/1=0 | | The drill draws 9 A.
+O v | Voltage at the drill | round((36-drop)*10)/10 | V
+O a | Breaker rating | brk*3 | A
+G 218 v==28.8 | Deliver 28.8 V
+G 219 a==9 | Trip just above 9 A
+S drop=7.2 brk=3
+E 219 Battery out, power cord in, and the metre-tall rock drill spins up happily on the first try.
+N 218 The cutting plan | Perforate an 11.4 m outline and chisel between holes. On batteries that would take twenty-one days.
+
+## field outline | Mark the cut | set=base look=day sol=193 pov=watney start=airlock2 o2=260
+> Tow Rover 1 into Pathfinder's view and outline a 2.5 by 2 m opening ahead of its rear airlock.
+T 220 work rover2 | Hitch the trailer and tow it over | Rovers link to tow each other and share air, which is exactly what you'll rely on later.
+T 220 haul airlock2>rover1*1 | Bring string from Martinez's cot | Markers won't work out here. Hammock cord and duct tape will.
+T 220 work rover1 | Tape out the outline | Leave the rear airlock alone; the Big Three will stand just forward of it.
+T 221 work rover1 | Depressurize the trailer | You'd rather not have the drill fired at your face.
+X +trailer
+N 221 Cleared to cut | JPL approves the outline. Your reply earns a weary "Seriously, Mark?"
+
+## proc drilling | Drill, cool, repeat | set=base look=day sol=194 pov=watney at=rover1 mode=twin dur=30 diff=1 fx=drill
+> Chip a starter divot, keep the bit seated, and back off before the overheat light.
+K Feed pressure | Cooling | Bit wander | Drill heat | Holes drilled | The bit overheated and seized. Let it cool between holes.
+E 223 357 holes by Sol 195. Venkat thinks you should have more. You have an opinion about Venkat.
+N 221 A bad start | Starting on the side meant holding the drill level. A hammer-and-screwdriver divot stops the bit skating.
+N 222 Full rations | Rescued on 549 or dead, so thirty-five spare sols of food can be enjoyed. A sample box serves as a step stool.
+N 223 Theme song | Out of fresh television and deep into Lewis's disco. The choice is obvious.
+N 224 Life persists | Some soil bacteria survived the exposure. Ice sheltered pockets of them. It takes only one survivor.
+
+## build autopsy | What killed Pathfinder | set=base look=dusk sol=196 pov=watney at=bench st=-pflive
+> At 13:30 the breakers tripped. By evening Pathfinder is silent and the negative lead has come loose with melted insulation. Trace the current.
+B 228 Exposed drill internals | Where did the current start? | Cowling removed for the cord, leaned against the bench to cool.
+B 228 Metal workbench | First conductor | Metal on metal.
+B 227 Mylar airbag remnants | Across to the lander | Mylar conducts, and scraps draped from the bench to the hull.
+B 227 Hull ground | Into the electronics | The hull is grounded to bleed static.
+B 228 Through the boards and out the negative lead | Exit path | 9,000 milliamps through circuits built for 50.
+D The positive lead | Its insulation is untouched, so the power came from elsewhere.
+D A Hab blackout | The Hab lights never flickered.
+E 228 Pathfinder is dead. You are on your own again.
+N 225 A small thing | A dead drill, reset breakers, back to work. The worst days start like that.
+N 226 52 unanswered pings | The last reply came at 13:30. The checklist's final step is Morse in rocks.
+N 227 No scorching | With no oxygen, a short melts insulation without blackening it.
+
+# 18 | The Martian Winnebago | Sol 197–211 | Mars
+= Working alone, Watney invents a unit of energy, tames the Big Three, and takes a nuclear bath.
+
+## code pf | Word in stones | set=base look=day sol=197 pov=watney at=rocks mode=morse
+> Tell Earth what happened, briefly.
+W 229 PF FRIED | Nine amps. Gone for good.
+W 229 PLAN SAME | Still heading for the MAV.
+E 229 NASA had designs for the rover. Now you'll draw your own.
+
+## calc ninjas | Pirate-ninjas | set=hab look=day sol=198 pov=watney at=lab
+> One kilowatt-hour per sol is now one "pirate-ninja". The Big Three want 69.2 and you have 18. Cut the daily load.
+V water | Water reclaimer (3.6) | toggle=1 | | 620 L on hand lasts 206 sols.
+V ox | Oxygenator | pick spec=Spec for six crew:44.1; one=Actual load for one:7.35; off=Run only on air sols:0 | |
+V reg | Regulator heating | pick elec=Electric reheat:21.5; rtg=RTG heat:1 | |
+O load | Daily life-support load | round((water*3.6+ox+reg)*10)/10 | pirate-ninjas
+G 230 !water | Leave the reclaimer behind
+G 232 ox==0 | Bank CO2 and process it on dedicated days
+G 233 reg==1 | Reheat return air for free
+S water=0 ox=0 reg=1
+E 233 From 69.2 down to about one. Most of life's problems yield to a box of pure radiation.
+N 230 Heating CO2 | The oxygenator spends most of its energy heating gas to 900°C. One breather needs a sixth of that.
+N 231 Freezing for free | Mars does the cooling. Reheating −75°C gas is what costs power.
+N 232 The CO2 problem | Past 1% you get drowsy, at 2% drunk, at 5% barely conscious. Fifty litres of liquid oxygen covers 85 days.
+
+## drive tow | Tow test | set=base look=day sol=200 pov=watney km=57 len=560 route=loop tow=1
+> 1,200 kg of basalt in the trailer stands in for water, food and gear. Measure the range.
+W 234 Torque | Holds 25 km/h even loaded. Remarkable machine.
+W 234 Physics collects | 57 km on 18 kWh.
+W 234 Home, aching | Call it 50 km a day. With air stops that's 92 sols. Too long.
+E 235 Something in your back tore. You take painkillers from Beck's stores and fetch the RTG home.
+N 233 Ballast | Two hours and a great deal of complaining to load half a cubic metre of rock.
+
+## build bath | Nuclear bathtub | set=hab look=day sol=201 pov=watney at=bunks
+> The regulator's output is intermittent; the RTG's is constant. Buffer the heat in water, then enjoy the side benefit.
+B 235 Tubing around the RTG fins | Capture the heat | Water run through comes out warm. Thermodynamics behaves.
+B 235 Water reservoir | Smooth the supply | Return air will bubble through it whenever it arrives.
+B 236 Johanssen's cot frame | Build a tub | Hammock cut out, canvas draped inside, edges weighted with rocks.
+B 236 Reclaimer pump | Circulate | The reclaimer can sit idle for a while.
+B 236 Stop at 37°C | Get in | Your first bath since Earth. You wonder why this took so long.
+D Put the RTG in the tub | Warm, certainly. Also not advisable.
+N 236 A week of recovery | Twice-daily soaks and reruns. There are no chiropractors on Mars.
+
+## calc panels | Twenty-eight panels | set=base look=day sol=208 pov=watney at=rover2
+> Doubling solar to 36 kWh halves the air stops. Find room for 28 panels without making the rig top-heavy.
+V roof | On rover roof | 0..28/7=14 | panels | More than 14 gets tippy.
+V troof | On trailer roof | 0..14/7=0 | panels | Half that roof will be a hole.
+V shelf | Per side shelf (four shelves) | 0..3/1=0 | panels | L-brackets off the undercarriage.
+V cells | Extra Hab fuel cells | 0..3/1=0 | | 9 kWh each. Two fill the trailer's front half.
+O n | Panels carried | roof+troof+shelf*4 |
+O gen | Generation | round(n*9/7) | kWh
+O store | Storage | 18+cells*9 | kWh
+G 238 roof<=14 && troof<=7 && shelf<=2 | Keep it stable and leave the cutout
+G 240 n>=28 | Carry at least 28
+G 242 store>=36 && cells<=2 | Store 36 kWh
+S roof=14 troof=7 shelf=2 cells=2
+E 242 Twenty-nine panel slots and 36 kWh. A hundred kilometres a sol, four sols in five.
+N 237 Air sols | Five sols of oxygen per stop. Driving 90 km a sol gets you there in about 45.
+N 237 Still here | Six days indoors must have panicked Houston, so you spell out that your back is mending.
+N 239 Shared power | The trailer gets its battery back. Linked rovers share electricity, ending mid-drive swaps. A cold night at 1°C recalls Chicago.
+
+## field brackets | Brackets and Tetris | set=base look=day sol=209 pov=watney start=mav o2=300
+> Fabricate, test and pack.
+T 240 haul mav>rover2*1 | Salvage a MAV landing strut | Bolted metal lattice, hammered into L shapes.
+T 240 fix rover2 | Bolt shelves to the undercarriages | The undercarriage lifts off and isn't part of the pressure hull.
+T 240 work rover1 | Test the brackets by hitting them with rocks | Science.
+T 241 haul airlock2>rover1*2 | Fit two Hab fuel cells into the trailer | Passenger bench, trailer life support, seat and controls all removed to make room.
+X +rig2
+E 241 Wired into the main line and passing checks. The grin of a man who modified his car and didn't break it.
+N 240 Shakedown | Tight turns and hard stops. Nothing shifted.
+N 241 Kept in reserve | The trailer's computer comes along as a spare. Big bulky cells are cheap in mass, which is what launch costs.
+N 242 Good luck, guys | The resupply launches from China in two days. You're more frightened for them than for yourself.

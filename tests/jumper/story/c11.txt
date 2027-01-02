@@ -1,0 +1,72 @@
+# 11 | Closed Casket | Part Four · May You Live in Interesting Times
+@about A funeral in Florida draws mourners, police, and a ghost.
+
+## The chapel | set=chapel look=day music=sad at=start
+@cast jones door
+@cast lionel front
+jones grave: The front pews are for family. A Mister Carl Rice called to ask about the service.
+davy cold: He is not family.
+>go at=front | Go to the front
+<
+lionel sad: You must be Davy. I'm Lionel. Your mother and I were close. Sorry, I'm out of tissues.
+davy kind: Here. I brought four. Come sit with me.
+lionel warm (a sad smile): You're just like her. She used to talk me into sensible things too.
+@cast leo side
+>use at=side | Speak with Mr. Silverstein
+<
+leo nervous: The New York police answered your phone. I'm afraid I mentioned the funeral. And the press is outside.
+@cast anderson side2
+anderson grave: State Department. If you have questions later, here's my card.
+N warm: Her friends from the travel agency flew in from California. She'd built a whole life. People loved her.
+@cast wash back
+@cast baker back2
+N cold: Then Washburn and Baker walked in. And five minutes after them, my father.
+
+## The ghost | set=florida look=overcast music=dread at=start
+@cast dad near
+dad nervous (blustering): Well? Say something!
+dad fear: I thought I'd killed you.
+davy cold (softly): What makes you think you didn't?
+>haunt who=dad n=2 | Appear behind him
+<
+>take who=dad to=house | Send him home
+<
+N surprise: He was so light.
+N cold: When Lionel asked, I told him Dad went home.
+
+## Graveside | set=cemetery look=overcast music=sad at=grave
+@cast wash near
+@cast baker near2
+@cast leo side
+N bitter: The preacher had never met her. The burial, at least, was short.
+davy scorn: Sergeants. How nice of you to come all this way.
+wash angry: Rice or Reece? We have questions.
+davy defiant: How's your wife, Sergeant? Here's the license. Enjoy.
+leo stern: Gentlemen, you're a long way outside your jurisdiction. Come along, David.
+davy whisper: You're not my lawyer.
+leo wry: Give me a dollar and I will be. Why didn't you simply order a copy of your birth certificate?
+davy confused: You can do that?
+leo wry (sighing): Take a vacation, David. I know a back way out of the reception.
+davy smug: I've made my own arrangements.
+
+## The reception | set=cafe look=day music=sad at=start
+@cast lionel a
+@cast patricia b
+@cast jane c
+>use at=a | Talk to Lionel
+<
+lionel warm: She called me from London. She was so nervous about seeing you, and so happy afterward.
+>use at=b | Talk to Patricia
+<
+patricia grief: Even on that plane, she said, at least I got to see Davy.
+N grief: I had to get out of that room.
+@cast wash door
+@cast cop door2
+N tense: Police at both exits.
+jane kind: Could I take a picture of you? I'll send you one of your mother.
+davy sly: Let's get everyone in it.
+>sneak at=wall | Step behind the group for the photo
+<
+@do sfx shutter
+>escape from=wash to=desert | Disappear
+<

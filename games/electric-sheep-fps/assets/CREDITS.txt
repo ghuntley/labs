@@ -1,0 +1,104 @@
+Electric Sheep: The Hunt: credits and licences
+
+An unofficial, non-commercial fan adaptation of the novel Do Androids Dream
+of Electric Sheep? by Philip K. Dick (1968). The story, characters and world
+are his. All dialogue and narration in this game is newly written. This game
+is not affiliated with or endorsed by the author's estate, the publisher, or
+the makers of any film adaptation.
+
+Hero models (weapons, hovercars, drones, war chassis armour, the mood organ,
+empathy box, Voigt-Kampff apparatus and more) were built in Blender for this
+game, and the animals were sculpted for it. Architecture, music and sound are
+generated in code. Rendered with three.js (MIT License).
+
+The following freely licensed assets were adapted, recoloured, simplified or
+retargeted.
+
+CHARACTERS
+Microsoft Rocketbox Avatar Library
+https://github.com/microsoft/Microsoft-Rocketbox
+Copyright (c) 2020 Microsoft. MIT License, see MIT-rocketbox.txt.
+
+First-person hands adapted from MakeHuman assets, http://www.makehumancommunity.org,
+CC0 1.0 Universal.
+
+ANIMATION
+Universal Animation Library and Universal Animation Library 2 by Quaternius
+https://quaternius.com
+CC0 1.0 Universal.
+
+Some combat motion capture: The data used in this project was obtained from
+mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217.
+(BVH conversion by Bruce Hahne.)
+
+PAINTINGS
+Works by Edvard Munch (1863-1944), in the public domain. Reproductions from
+Wikimedia Commons (Google Art Project).
+The Scream; The Voice, Summer Night; Anxiety; Evening. Melancholy I;
+Galloping Horse; The Seine at Saint-Cloud; The Yellow Log; Train Smoke;
+Workers on their Way Home; Self-Portrait with Skeleton Arm; The Haymaker;
+Beach; Self-Portrait with a Bottle of Wine; Consul Christen Sandberg; The
+Brooch. Eva Mudocci; Death in the Sickroom.
+
+TEXTURES, PROPS AND LIGHTING
+Poly Haven, https://polyhaven.com, CC0 1.0 Universal.
+ArmChair_01, asphalt_02, bark_brown_02, Barrel_01, barrel_03,
+blue_metal_plate, book_encyclopedia_set_01, boulder_01, brown_leather,
+burned_ground_01, cardboard_box_01, CashRegister_01, ceiling_fan,
+ceiling_interior, cement_bag, ceramic_vase_01, Chandelier_01,
+ClassicConsole_01, compost_bags, concrete_block_wall, concrete_cat_statue,
+concrete_debris, concrete_floor_worn_001, concrete_panels,
+concrete_road_barrier, concrete_tile_facade, concrete_wall_008,
+corrugated_iron_02, covered_car, damaged_plaster, dark_paneled_wood,
+dark_wood, dead_quiver_trunk, dead_tree_trunk, decrepit_wallpaper,
+desk_lamp_arm_01, dining_chair_02, dirty_carpet, dirty_concrete,
+dirty_tiles, drawer_cabinet, dry_ground_rocks, electric_stove,
+empty_warehouse_01, exterior_aircon_unit, fern_02, fire_hydrant,
+grass_medium_01, gravel_floor, GreenChair_01, hand_truck,
+hangar_concrete_floor, hanging_industrial_lamp, herringbone_parquet,
+horse_statue_01, hotel_room, industrial_microscope,
+industrial_sunset_puresky, kloofendal_48d_partly_cloudy_puresky,
+korean_fire_extinguisher_01, korean_public_payphone_01, laminate_floor_02,
+large_grey_tiles, leafy_grass, linoleum_brown, long_white_tiles, marble_01,
+marble_bust_01, marble_tiles, medical_box, metal_jerrycan,
+metal_office_desk, metal_plate_02, metal_stool_01, metal_tool_chest,
+metal_toolbox, metal_trash_can, mid_century_lounge_chair,
+modern_arm_chair_01, modern_coffee_table_01, modern_wooden_cabinet,
+mud_cracked_dry_03, namaqualand_boulder_02, namaqualand_boulder_04,
+namaqualand_cliff_01, neon_photostudio, old_bed_frame, old_tyre,
+old_wooden_floor_01, oriented_strand_board, overcast_soil_puresky,
+painted_metal_shutter, painted_plaster_wall, painted_wooden_bench,
+painted_wooden_cabinet, painted_wooden_chair_01, painted_wooden_nightstand,
+painted_wooden_table, plastic_monobloc_chair_01, portable_generator,
+pot_enamel_01, potted_plant_02, power_box_01, propane_tank,
+quatrefoil_jacquard_fabric, qwantani_dawn_puresky, red_brick_03,
+reed_roof_04, rock_07, rock_boulder_cracked, rock_boulder_dry,
+Rockingchair_01, rough_linen, round_wooden_table_01, rusty_corrugated_iron,
+rusty_metal_02, shanghai_bund, side_table_01, sofa_02, sofa_03,
+street_lamp_01, tarred_gravel, Television_01, television_02, terrazzo_tiles,
+tool_cart, trashbag, tree_stump_01, utility_box_01, velour_velvet,
+vintage_electric_kettle, vintage_radio_transceiver, vintage_suitcase,
+walnut_veneer, warm_bar, weathered_planks, wheelchair_01,
+white_sandstone_blocks_02, wild_rooibos_bush, wooden_bookshelf_worn,
+wooden_bucket_01, wooden_crate_01, wooden_crate_02,
+wooden_display_shelves_01, wooden_ladder, wooden_military_crate,
+worn_metal_rack, worn_plaster_wall, yellow_brick.
+
+VOICES
+Built with Fish Audio.
+
+Every voice is an original synthetic voice made for this game. None imitates
+a real actor, narrator or other person. Each character's reference voice was
+designed from a written description with Qwen3-TTS 12Hz 1.7B VoiceDesign by
+the Qwen team (Apache License 2.0), https://huggingface.co/Qwen.
+
+The performances were generated offline with drama3-small by pentacoxian-dev
+(https://huggingface.co/pentacoxian-dev/drama3-small-GGUF), a compressed
+derivative of Fish Audio Drama 3 (https://huggingface.co/fishaudio/drama-3),
+run with audio.cpp. These Fish Audio Materials are licensed under the Fish
+Audio Community License, Version 1.0. Copyright (c) 39 AI, INC. All Rights
+Reserved. Only the finished recordings ship with the game. Fish Audio does
+not sponsor or endorse it.
+
+FONTS
+Fraunces, Barlow and Courier Prime, SIL Open Font License 1.1. See fonts/OFL.txt.

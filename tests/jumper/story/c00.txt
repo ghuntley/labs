@@ -1,0 +1,18 @@
+# 0 | Rescue Relay | Relay
+@about Calls for the co-op rescue.
+
+## Relay | set=ship look=dusk music=drive at=start
+guide urgent: All jumpers, we have people stranded. Get them to the safe zone.
+guide urgent: The water's rising. Find everyone you can and bring them out.
+guide urgent: Storm's closing in. Time to move, people.
+guide warm: One more safe. Nice work.
+guide proud: That's another one out. Keep it up.
+guide command: Watch the patrols. Stay out of their sight.
+guide tense: They've spotted you. Move!
+guide calm: Remember, you can only carry one at a time.
+guide urgent: One minute left. Make it count.
+guide joy: Everybody's out. Outstanding work, all of you.
+guide weary: Time's up. You did what you could.
+guide sly: Share your jump sites. What one of you remembers, all of you can reach.
+guide curious: There's someone trapped up high. Find a line of sight.
+guide warm: Good teamwork. That's how it's done.

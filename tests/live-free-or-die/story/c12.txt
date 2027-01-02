@@ -1,0 +1,60 @@
+# 12 | Peeling an Asteroid | A year of cooking turned Icarus into a puzzle. The cook solves it. | 2
+
+== onion | The glass eye
+set rock
+music mystery
+12.4 bell:confuse | A year under the beam, and Icarus looks like solid iron. But it's only a tenth metal.
+12.4 monkey:flat | This is outside my experience. I have no idea.
+12.4 chu:think | May I see the figures? Consider a body tumbling slowly on three axes.
+12.4 astro:excite | It's a glass eye! Metal on the outside, silica in the core. Layered like an onion.
+12.4 ty:excite | Then we peel it. Use the beam like a knife.
+12.4 foster:excite | And the pure glass left over? Spin it flat and you've got a giant mirror.
+
+play peel | Peel Icarus
+@start 13.1 ty:excite | There it goes. A snake of molten iron!
+@half bell:urgent | It's wobbling! The strand's wrapping back around!
+@half ty:command | Move the mirrors in close. Two kilometers.
+@late 13.2 foster:joy | A month of Canadian nickel every minute!
+@win ty:triumph | Ladies and gentlemen, we have a process.
+end
+
+== separator | Good enough for space work
+set hold
+music build
+13.3 n:weary | Three weeks of peeling later, the novelty had worn thin for everyone but the cook.
+13.3 ty:brisk | Astro, a separator's down. Diw could use a hand.
+13.4 diw:pain | Ow! Don't sneak up on me. Grab this wrench and heave.
+
+play repair | Rebuild the separator
+@start diw:annoy | The plates ate themselves. Seventy years old, spinning at three hundred thousand revs.
+@half diw:think | Counter-spin two plates and you get gravity. Don't ask me why.
+@win diw:warm | Good enough for space work.
+end
+
+13.5 bell:brisk | Seventy-five hundred tons of iron, six hundred of nickel, two hundred kilos of precious metal.
+13.5 ty:wry | Didn't even cover the trip. But it used a third of the fuel their way would.
+13.5 astro:resolve | I'm quitting NASA. Put me on building our own ships.
+13.5 bell:weary | And put me back on the ground. I miss weather.
+13.5 ty:warm | Conrad, pick your best students. I'll fund the lot of you.
+13.5 chu:joke | Agreed. But not just yet.
+
+== glass | The crystal ball
+set rock
+music wonder
+14.1 foster:tense | Three hundred meters of molten glass. Kill the tumble, spin it up, and pray it holds.
+14.1 astro:awe | Looks like a gemstone. Could we grow sapphire like this?
+14.1 ty:wry | Noted for later.
+
+play spin | Spin a glass mirror
+@start 14.2 ty:think | Shape it like clay on a potter's wheel.
+@half bell:nervous | Come on, baby. Hold together.
+@late foster:shock | The middle's tearing open!
+@win ty:weary | Well. That was educational.
+end
+
+14.2 astro:think | Cut the ring. It'll unwind and slow down.
+! shatter
+14.3 bell:awe | Oh, that's gorgeous. And terrible.
+14.3 monkey:flat | One fragment will reach your home world in seventy-three years.
+14.3 monkey:brisk | Impurities at the core caused the failure. I can now do it correctly.
+14.3 ty:joke | Lesson learned. Look harder into the crystal ball.

@@ -332,7 +332,7 @@ export const CHAPTERS = [
       {
         id: 'emp2', board: 1, rounds: 9, seed: 92, goal: { k: 'near', by: 1000 }, title: 'Empire and Culture',
         brief: 'Nicosar\'s side is built as an empire. Hold the margin within 1,000 points.',
-        me: { extra: ['scorch', 'rally'] }, foes: [foe('nicosar', 'dominion', 3, 'emperor', { pts: 200 })],
+        me: { extra: ['scorch', 'rally'] }, foes: [foe('nicosar', 'dominion', 3, 'emperor')],
         setup(s) { const g = E.geo(s); partition(s, [-1, 1], c => g.d(c, s.homes[1]) <= 6); ring(s, 1, 2); advance(s, 1, s.homes[0], 0.3); reface(s); },
         on: [{ round: 3, say: 'emperor.reveal', run(s, ev) {
           s.pl[0].hand.push(C.scorch, C.muster); s.pl[0].hand = s.pl[0].hand.slice(-7);

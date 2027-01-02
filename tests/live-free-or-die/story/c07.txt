@@ -1,0 +1,79 @@
+# 7 | Mirrors | The maple king orders a thousand mirrors and tells the world they're for astronomy. | 1
+
+== amtac | Huntsville
+set hangar
+music build
+5.1 raskob:shock | You want how many mirrors?
+5.1 ty:brisk | One ten-meter mirror a day. Cheap and shiny is fine.
+5.1 raskob:doubt | The Horvath shoot down satellites for sport. What do you want them for?
+*5.1 ty:resolve/plain and bold | I want to melt asteroids.
+5.1 raskob:joy/delighted realization | Now you're talking sense!
+5.1 raskob:think | You'll need collectors too. Each one takes about two hundred mirrors. Park the array down near Venus, above the plane.
+5.1 raskob:tense | Whatever metal you pull out belongs to our Horvath friends.
+5.1 ty:sly | Not if I sell it to the Glatun in orbit.
+5.1 raskob:dread | Dangerous game, friend.
+5.1 ty:wry | Only game in town.
+
+play industry1 | Build the first mirror array
+@start raskob:brisk | Mirrors gather the light. Collectors focus it. You need both.
+@half raskob:excite | Now that's a proper array coming together.
+@win raskob:joy | {laugh} Oh, this is going to be fun!
+end
+
+== press | The maple sugar bandit
+set studio
+music trade
+5.3 lisa:news | Some call you the maple king, Mister Vernon. Others call you the maple bandit.
+? How do you play it?
+* Folksy charm.
+5.3 ty:warm/aw-shucks charm | When I met my first Glatun I was cutting firewood. Anyone could have done what I did.
+* Point to the old families.
+5.3 ty:resolve | I left the family sugar houses alone, and now they're thriving. My crews get twenty percent of the gross.
+end?
+5.3 lisa:tense/pouncing | And these space mirrors. Aren't they weapons? Are you provoking our Horvath benefactors?
+5.3 ty:sly/buttery innocence | Weapons? They're for astronomy and clean solar smelting. Any precious metal goes straight to our dear protectors.
+*5.3 ty:menace/smiling sweetly | After all, Lisa, keep your friends close.
+
+== ldria | The long view
+set station
+music mystery
+5.2 gorku:sly | Admiral Glatuli. I ask only that you have your great AI study the humans.
+5.2 glad:scorn | I will not start a war over syrup. But I will ask.
+5.4 ldria:solemn | Admiral. The Federation faces war within twenty years, most likely with the Rangora. Without the humans, we probably fall.
+5.4 glad:shock | Primitives? How could they matter?
+5.4 ldria:think | They were on the edge of the stars already. Given a push, they will leap. Handled well, they become our protectors in our old age.
+5.4 ldria:dread | Handled badly, they will help drag us into darkness.
+*5.4 ldria:resolve/quiet emphasis | Make this man your friend.
+
+== ocho | Hypernet News
+set lounge
+music trade
+5.5 saenc:news/bubbly | Welcome to Hypernet Eight, Mister Tyler! So, how is life under the Horvath boot?
+5.5 ty:joke | Oh, they're our friends. They protect us. From you, I assume.
+5.5 saenc:joy | {laugh} You're hilarious! Now they want all your syrup. What will you do?
+5.5 ty:sly | Tapping takes thousands of people out in the cold. If they all decide to sleep in, well. And a maple takes twenty years to grow.
+5.5 saenc:whisper | We're off the air. Honestly?
+5.5 ty:cold/hard | They'll get our syrup over our dead bodies.
+
+== icarus | First light
+set control
+music build
+6.2 foster:excite | Welcome to mission control! Target's a three-hundred-meter rock we call Icarus.
+6.2 ty:confuse | What happened to Apophis?
+6.2 foster:wry | Too far. Somebody told us to park every mirror near Venus.
+6.2 ty:wry | My bad.
+6.2 houseley:brisk/rapid pedantic delivery | Given the thermal coefficient and current flux, meaningful heating will require approximately six months.
+6.2 bell:wry | He means it'll take a while.
+
+play heat1 | Put first light on Icarus
+@start foster:command | Forty-two mirrors, two collectors. Bring the beam on.
+@half ty:annoy | I was hoping for a big kaboom.
+@half bell:wry | We really don't want a kaboom.
+@win bell:brisk | Spectrum's in. Dust, silica, a little of everything.
+end
+
+6.2 ty:annoy | I'm paying a fortune to cook a wet sandball?
+6.2 foster:joke | On the bright side, your furnace doubles as the best telescope ever built.
+6.2 ty:think | Spin it, cook off the light stuff, and pull the metal off like taffy.
+6.2 houseley:think/grudgingly impressed | Centrifugal thermal smelting.
+6.2 bell:weary | It's three quarters fluff, boss. We need a better rock.

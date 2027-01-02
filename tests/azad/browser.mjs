@@ -328,7 +328,8 @@ try {
     await myTurn(B);
     await B[hb]('#b-menu'); await B[hb]('#p-concede');
     await screen(A, 'result'); await screen(B, 'result');
-    assert.equal(await A.getAttribute('#result', 'data-won'), '1'); assert.equal(await B.getAttribute('#result', 'data-won'), '0');
+    const said = `${await A.textContent('#result')} | ${await B.textContent('#result')}`;
+    assert.equal(await A.getAttribute('#result', 'data-won'), '1', said); assert.equal(await B.getAttribute('#result', 'data-won'), '0', said);
 
     // quick match pairs them again; leaving forfeits
     await A[ha]('#r-again'); await B[hb]('#r-again');
@@ -365,6 +366,19 @@ try {
       assert.equal(await g.getAttribute('body', 'data-quality'), q);
       await wait(g, q => AZAD.stage.vkey.endsWith(q), q, 90000);
       const r = await look(); good(r, q); assert.equal(r.pom, pom);
+      // machines break into wreckage and living pieces wither, then both clear away
+      const fell = await peek(g, async () => {
+        const { KINDS } = await import('./core/data.js'), st = AZAD.stage, P = st.pieces, all = [...P.map.values()];
+        const hard = all.find(v => !KINDS[v.k].bio), soft = all.find(v => KINDS[v.k].bio);
+        P.kill(hard.id); P.kill(soft.id);
+        const now = { wrecks: P.wrecks.live.length, chunks: P.wrecks.live[0]?.body.length || 0, withering: P.dying.length };
+        for (let i = 0; i < 10; i++) st.update(0.03, {});
+        st.render(0.016); now.err = st.r.r.getContext().getError();
+        for (let i = 0; i < 100; i++) P.update(0.04);
+        now.left = P.wrecks.live.length + P.dying.length + P.wrecks.root.children.length;
+        st.sync(st.shown, true); return now;
+      });
+      assert.ok(fell.wrecks === 1 && fell.chunks > 4 && fell.withering === 1 && fell.err === 0 && fell.left === 0, `${q}: ${JSON.stringify(fell)}`);
     }
     await g.click('#back'); await g.click('#p-resume'); await myTurn(g);
     await peek(g, a => { AZAD.game.act(a); }, await someMove(g)); await myTurn(g); good(await look(), 'after a move');
@@ -375,7 +389,7 @@ try {
     const t = await open({ viewport: { width: 390, height: 300 }, hasTouch: true, isMobile: true }, { offline: true, query: '?debug&q=medium' });
     assert.equal(await peek(t, () => AZAD.stage.r.q.pom), 1);
     await t.context().close();
-    console.log('gfx: eleven halls drawn, live quality switch, phone tier, credits OK');
+    console.log('gfx: eleven halls drawn, live quality switch, wreckage, phone tier, credits OK');
   }
 
   // ---------------------------------------------------------------- capture

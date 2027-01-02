@@ -2,16 +2,16 @@
 import * as THREE from './three.js';
 import { Post } from './post.js';
 import { Sky } from './sky.js';
-import { U, settings } from './materials.js';
+import { U, setTier, easeRelief, noiseTexture } from './materials.js';
 import { cfg } from './assets.js';
 import { look } from './actors.js';
 
 export const QUALITY = {
-  min: { name: 'Minimal', scale: 0.5, maxPx: 0.16e6, msaa: 0, bloom: 0, ao: 0, rays: 0, flare: 0, blur: 0, dof: 0, shadow: 0, fx: 0.3, detail: 0, grass: 0, density: 0.3, lights: 0, aniso: 1, fxaa: false, skyBake: 256 },
-  low: { name: 'Low', scale: 0.75, maxPx: 0.9e6, msaa: 0, bloom: 4, ao: 0, rays: 0, flare: 0, blur: 0, dof: 0, shadow: 1024, fx: 0.5, detail: 0, grass: 0.35, density: 0.6, lights: 2, aniso: 2, skyBake: 512 },
-  medium: { name: 'Medium', scale: 1, maxPx: 1.5e6, msaa: 0, bloom: 5, ao: 1, rays: 1, flare: 0, blur: 0, dof: 0, shadow: 2048, fx: 0.8, detail: 1, grass: 0.7, density: 0.85, lights: 4, aniso: 4, skyBake: 1024 },
-  high: { name: 'High', scale: 1, maxPx: 2.4e6, msaa: 4, bloom: 6, ao: 1, rays: 1, flare: 1, blur: 1, dof: 1, shadow: 2048, fx: 1, detail: 1, grass: 1, density: 1, lights: 6, aniso: 8 },
-  ultra: { name: 'Ultra', scale: 1.25, maxPx: 4.2e6, msaa: 4, bloom: 6, ao: 1, rays: 1, flare: 1, blur: 1, dof: 1, shadow: 4096, fx: 1.3, detail: 1, grass: 1.5, density: 1.2, lights: 8, aniso: 16 },
+  min: { tier: 0, clutter: 0, name: 'Minimal', scale: 0.5, maxPx: 0.16e6, msaa: 0, bloom: 0, ao: 0, contact: 0, gi: 0, vol: 0, haze: 0, rays: 0, flare: 0, blur: 0, dof: 0, shadow: 0, fx: 0.3, detail: 0, grass: 0, density: 0.3, lights: 0, aniso: 1, fxaa: false, skyBake: 256 },
+  low: { tier: 1, clutter: 0.35, name: 'Low', scale: 0.75, maxPx: 0.9e6, msaa: 0, bloom: 4, ao: 1, contact: 0, gi: 0, vol: 0, haze: 1, rays: 0, flare: 0, blur: 0, dof: 6, shadow: 1024, fx: 0.5, detail: 0, grass: 0.35, density: 0.6, lights: 2, aniso: 2, skyBake: 512 },
+  medium: { tier: 2, clutter: 0.6, name: 'Medium', scale: 1, maxPx: 1.5e6, msaa: 0, bloom: 5, ao: 2, contact: 6, gi: 0, vol: 8, haze: 1, rays: 1, flare: 0, blur: 0, dof: 8, shadow: 2048, fx: 0.8, detail: 1, grass: 0.7, density: 0.85, lights: 4, aniso: 4, skyBake: 1024 },
+  high: { tier: 3, clutter: 1, name: 'High', scale: 1, maxPx: 2.4e6, msaa: 4, bloom: 6, ao: 2, contact: 10, gi: 1, vol: 20, haze: 1, rays: 1, flare: 1, blur: 1, dof: 14, shadow: 2048, fx: 1, detail: 1, grass: 1, density: 1, lights: 6, aniso: 8 },
+  ultra: { tier: 4, clutter: 1.3, name: 'Ultra', scale: 1.25, maxPx: 4.2e6, msaa: 4, bloom: 6, ao: 2, contact: 14, gi: 1, vol: 32, haze: 1, rays: 1, flare: 1, blur: 1, dof: 20, shadow: 4096, fx: 1.3, detail: 1, grass: 1.5, density: 1.2, lights: 8, aniso: 16 },
 };
 export const LEVELS = Object.keys(QUALITY);
 
@@ -20,7 +20,7 @@ export function pickQuality(gl) {
   try { const e = gl.getExtension('WEBGL_debug_renderer_info'); name = String(gl.getParameter(e ? e.UNMASKED_RENDERER_WEBGL : gl.RENDERER)); } catch { /* hidden */ }
   const mobile = matchMedia('(pointer: coarse)').matches || /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
   if (/swiftshader|llvmpipe|softpipe|software|basic render/i.test(name)) return 'min';
-  if (mobile) return /Apple|Adreno.*(7[3-9]|8)\d\d|Mali-G7[12]|Immortalis/i.test(name) ? 'medium' : 'low';
+  if (mobile) return /Apple|Adreno.*\b(7[3-9]\d|8\d\d)\b|Mali-G7[12]\d|Immortalis|Xclipse 9/i.test(name) ? 'medium' : 'low';
   if (/Intel(?!.*Arc)|Mali|Adreno|PowerVR/i.test(name)) return 'medium';
   return 'high';
 }
@@ -50,9 +50,9 @@ export class Renderer {
   setQuality(level) {
     this.level = level; const q = this.q = { ...QUALITY[level] };
     this.post?.dispose();
-    this.post = new Post(this.r, q);
-    if (!this.floatOK) for (const t of [this.post.scene, ...this.post.mips, this.post.rayRT]) if (t) t.texture.type = THREE.UnsignedByteType;
-    cfg.aniso = Math.min(q.aniso, this.r.capabilities.getMaxAnisotropy()); cfg.half = !q.detail; settings.detail = !!q.detail; look.detail = !!q.detail;
+    this.post = new Post(this.r, q); this.post.vol.uniforms.tNoise.value = noiseTexture();
+    if (!this.floatOK) for (const t of [this.post.scene, ...this.post.mips, ...(this.post.giRT || []), this.post.rayRT, this.post.volRT]) if (t) t.texture.type = THREE.UnsignedByteType;
+    cfg.aniso = Math.min(q.aniso, this.r.capabilities.getMaxAnisotropy()); cfg.half = !q.detail; setTier(q.tier, !!q.detail); look.detail = !!q.detail;
     this.r.shadowMap.enabled = q.shadow > 0; this.sun.castShadow = q.shadow > 0;
     if (this.sun.shadow.map) { this.sun.shadow.map.dispose(); this.sun.shadow.map = null; }
     this.sun.shadow.mapSize.set(q.shadow || 512, q.shadow || 512);
@@ -72,7 +72,7 @@ export class Renderer {
     s *= this.dyn;
     const W = Math.max(16, Math.round(w * s)), H = Math.max(16, Math.round(h * s));
     if (W === this.w && H === this.h) return;
-    this.w = W; this.h = H;
+    this.w = W; this.h = H; easeRelief(this.dyn < 0.95 ? Math.max(0.5, this.dyn - 0.1) : 1);
     this.r.setSize(W, H, false); this.post.setSize(W, H);
     this.cam.aspect = w / h; this.cam.updateProjectionMatrix();
   }
@@ -84,7 +84,8 @@ export class Renderer {
     const holder = new THREE.Scene();
     let restore = null;
     if (o.ibl) { await this.sky.set({ sky: o.ibl, gain: o.iblGain ?? 1, tint: o.iblTint }); restore = true; }
-    holder.add(this.sky.mesh); this.sky.u.uCapture.value = 1;
+    // an interior before this hid the sky; it must show while it is captured
+    holder.add(this.sky.mesh); this.sky.mesh.visible = true; this.sky.u.uCapture.value = 1;
     const rt = this.pmrem.fromScene(holder, 0.02, 0.1, 100);
     this.sky.u.uCapture.value = 0; this.scene.add(this.sky.mesh);
     if (restore) await this.sky.set(o);
@@ -118,6 +119,11 @@ export class Renderer {
     g.uLook.value.set(o.sat ?? 1.0, o.con ?? 1.05, o.vig ?? 0.4, o.grain ?? 0.022);
     g.uFx2.value.set(0.00015, 0, o.streak ?? 0.15, o.flare ?? 0.3);
     this.rayGain = o.rays ?? 0.5;
+    // how much light the air itself carries
+    this.volK = o.noSky || o.noShadow ? 0 : (this.rayGain > 0 ? 0.0005 + 0.0012 * this.rayGain : 0.0002) * (o.volK ?? 1);
+    this.hazeK = o.noSky ? 0.0025 : this.sun.intensity < 1.3 ? 0.004 : this.sun.intensity < 2 ? 0.001 : 0.0005;
+    this.contactK = o.noSky ? 0 : Math.min(0.45, this.sun.intensity * 0.16);
+    g.uGI.value = o.noSky ? 0.3 : 0.25;
     this.post.down.uniforms.uThr.value.set(o.thr ?? 1.1, 0.6);
     U.uWet.value = o.wet ?? 0; U.uWind.value = o.wind ?? 1; U.uGlow.value = o.glowK ?? 1; U.uSnow.value = o.snow ?? 0; U.uBake.value = o.bake ?? 1;
     look.frost.value = o.frost ?? 0;
@@ -129,6 +135,12 @@ export class Renderer {
     this.hemi.color.copy(o.hemiC !== undefined ? new THREE.Color(o.hemiC) : amb); this.hemi.groundColor.set(o.bounce ?? 0x302820); this.hemi.intensity = o.hemi ?? 0.3;
     look.fill.value.copy(amb).lerp(new THREE.Color(1, 1, 1), 0.5).multiplyScalar(o.fill ?? 0.12);
     look.rim.value.copy(L.sun).lerp(amb, 0.4).multiplyScalar(o.rim ?? 0.25);
+    // sunlight thrown back off the ground, and a faint edge of sky light on scenery
+    const gc = new THREE.Color().setRGB(...(o.albedo || [0.3, 0.3, 0.3]));
+    if (o.noSky) U.uBounce.value.setRGB(0, 0, 0);
+    else U.uBounce.value.copy(L.sun).multiply(gc).multiplyScalar(this.sun.intensity * Math.max(0.15, this.sunDir.y) * 0.16);
+    U.uRimC.value.copy(look.rim.value).multiplyScalar(o.noSky ? 0.12 : 0.3);
+    U.uGreen.value.set(o.moss ?? 0, 0, 0); U.uLamp.value.w = 0; this.indoor = !!o.noSky;
     // keyed against exposure so a face lands near the same brightness in every mood
     this.keyBase = (o.face ?? (o.noSky ? 0.55 : L.power > 2.2 ? 0.25 : 0.4)) / (o.exp ?? 1);
     this.keyCol = (o.noSky ? new THREE.Color(o.sun ?? 0xffffff) : L.sun.clone().lerp(amb.clone().multiplyScalar(1 / Math.max(0.05, amb.r, amb.g, amb.b)), 0.5)).lerp(new THREE.Color(1, 1, 1), 0.45);
@@ -153,6 +165,10 @@ export class Renderer {
   }
 
   updateLights(dt, focus) {
+    if (this.indoor) {
+      let best = null, bd = 1e9; for (const l of this.lights) { const d = l.pos.distanceToSquared(focus) / (l.i + 4); if (d < bd) { bd = d; best = l; } }
+      if (best) U.uLamp.value.set(best.pos.x, best.pos.y, best.pos.z, 1); else U.uLamp.value.w = 0;
+    }
     if (!this.pool.length) return;
     const act = [];
     if (this.flashes) { for (const f of this.flashes) { f.life -= dt; if (f.life > 0) act.push({ ...f, k: f.life / f.max }); } this.flashes = this.flashes.filter(f => f.life > 0); }
@@ -193,6 +209,27 @@ export class Renderer {
     g.uTime.value = this.time;
     r.autoClear = true; r.setRenderTarget(this.post.scene); r.setClearColor(this.clear || 0, 1);
     r.render(this.scene, cam);
+    this.feedPost(focus);
     this.post.render(cam);
+  }
+
+  feedPost(focus) {
+    const P = this.post, cam = this.cam, sh = this.sun.castShadow && this.sun.shadow.map;
+    const L = U.uSunV.value; P.ao.uniforms.uL.value.set(L.x, L.y, L.z, sh ? this.contactK : 0);
+    if (!P.rayRT) return;
+    const u = P.vol.uniforms, c = U.uSunC.value;
+    u.tShadow.value = sh ? this.sun.shadow.map.texture : null;
+    u.uVolC.value.set(c.r, c.g, c.b, sh && this.q.vol ? this.volK : 0);
+    if (sh) { u.uShM.value.copy(this.sun.shadow.matrix); u.uSunD.value.copy(this.sunDir); u.uVolP.value.set(this.shadowR * 1.6, 0.06, focus.y - 2, 0.55); }
+    const LP = u.uLP.value, LC = u.uLC.value; let n = 0;
+    if (this.hazeK > 0) for (const l of this.pool) {
+      if (n >= LP.length) break; if (l.intensity <= 0) continue;
+      tmp.copy(l.position).applyMatrix4(cam.matrixWorldInverse);
+      const R = Math.min(l.distance * 0.35, this.indoor ? 5 : 7);
+      if (tmp.z > R) continue;
+      LP[n].set(tmp.x, tmp.y, tmp.z, R); LC[n].copy(l.color).multiplyScalar(Math.min(l.intensity, 40) * this.hazeK); n++;
+    }
+    for (; n < LP.length; n++) LP[n].w = 0;
+    u.uBC.value.forEach((c, i) => { const b = this.beams?.[i]; if (b) { u.uBM.value[i].copy(b.inv); c.set(b.color.r, b.color.g, b.color.b, 1); } else c.w = 0; });
   }
 }
