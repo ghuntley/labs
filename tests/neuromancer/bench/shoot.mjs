@@ -1,6 +1,6 @@
 // Captures the fixed comparison shots.
 //   node tests/neuromancer/bench/shoot.mjs <outdir> [filter,filter|all|more] 
-// W=1280 Q=high ROOT=<repo root to serve> BASE=<url> EV=<js run before each frame is taken> EXTRA=<json of extra shots>
+// W=1280 SCALE=1 Q=high ROOT=<repo root to serve> BASE=<url> EV=<js run before each frame is taken> EXTRA=<json of extra shots>
 // Needs playwright-core on NODE_PATH and CHROME.
 import fs from 'node:fs';
 import { host } from './host.mjs';
@@ -65,6 +65,7 @@ for (const [name, s] of list) {
   const t = Date.now();
   try {
     const p = await open(...(s.size || [W, H]));
+    if (process.env.SCALE && !s.size) await p.evaluate(k => { const R = __TRAILER__.view.R; if (R.fixed !== k) { R.fixed = k; R.resize(innerWidth, innerHeight, 1); } }, +process.env.SCALE);
     const r = await p.evaluate(take, [{ frames: +(process.env.FRAMES || 1), ...s }, process.env.EV || '']);
     if (r.img) fs.writeFileSync(`${out}/${name}.jpg`, Buffer.from(r.img, 'base64')); else await p.screenshot({ path: `${out}/${name}.jpg`, type: 'jpeg', quality: 90, timeout: 300000 });
     delete r.img; stats[name] = r;

@@ -37,10 +37,10 @@ export function findPlace(B, A, env, { dist = 2.4, side = 1, rise = 0, solo = fa
     const x = B.x + ux * d, z = B.z + uz * d;
     const along = (A.x - B.x) * ux + (A.z - B.z) * uz, perp = Math.abs((A.x - B.x) * uz - (A.z - B.z) * ux);
     // a listener well behind the lens is simply left out of the shot
-    const hit = !solo && along > 0 && along < d + 0.5 && perp < 0.35 + 0.5 * along / d, behind = hit && along > d - 0.1;
+    const hit = !solo && along > 0 && along < d + 0.5 && perp < 0.32 + 0.4 * along / d, behind = hit && along > d - 0.1;
     let score = -Math.abs(off - (0.42 + lean)) * 2.4 - (off < 0.2 ? 0.5 : 0) - (off > 1 ? 0.8 : 0) + (s === side ? 0.35 : 0);
     score -= Math.max(0, 1 - d / Math.min(reach, 1.8)) * 4 + Math.max(0, (reach - d) / reach) * 0.8;
-    if (hit) score -= behind ? 0.3 : perp < 0.3 + 0.3 * along / d ? 2.5 : 0.8;
+    if (hit) score -= behind ? 0.3 : perp < 0.3 + 0.3 * along / d ? 2.5 : 0.5;
     for (const o of env.others || []) {
       const oa = (o.x - B.x) * ux + (o.z - B.z) * uz, op = Math.abs((o.x - B.x) * uz - (o.z - B.z) * ux);
       if (oa > 0.2 && oa < d + 0.4 && op < 0.3 + 0.25 * oa / d) score -= 1.5;
@@ -51,8 +51,8 @@ export function findPlace(B, A, env, { dist = 2.4, side = 1, rise = 0, solo = fa
     if (chest < 1) score -= 0.8;
     for (let q = -3; q <= 3; q++) {
       if (!q) continue;
-      const w = q * 0.2, e = env.sight(x, cy, z, B.x + ux * r0 - uz * w, B.y - 0.1 * (q & 1), B.z + uz * r0 + ux * w);
-      if (e < 0.75) score -= Math.abs(q) < 3 ? 0.6 : 0.25;
+      const w = q * 0.16, e = env.sight(x, cy, z, B.x + ux * r0 - uz * w, B.y, B.z + uz * r0 + ux * w);
+      if (e < 0.6) score -= Math.abs(q) < 3 ? 0.5 : 0.2;
     }
     if (!best || score > best.score) best = { score, x, y: cy, z, d, side: s, off, hit, clear: room >= 0.9 };
   };
@@ -93,7 +93,7 @@ export class Director {
         if (this.beat === 0 || !c.keepAxis) this.axis = c.onMe ? -P.side : P.side;
       }
       S = this.shot = { ...P, key: c.key, size, pose: B.pose, face: B.face, bx: B.x, by: B.y, bz: B.z, t: 0, walking: !!c.walking, ox: P.x - B.x, oz: P.z - B.z, drift: (hashStr(c.key + this.beat) % 2 ? 1 : -1) };
-      this.beat++;
+      if (!c.cut || !this.counted) this.beat++; this.counted = true;
     } else {
       S.t += dt;
       if (c.walking) {
@@ -138,7 +138,7 @@ export class Director {
     if (c.choosing) t *= 1.15;
     return t;
   }
-  end() { this.shot = null; this.beat = 0; this.pair = ''; this.line = null; }
+  end() { this.counted = false; this.shot = null; this.beat = 0; this.pair = ''; this.line = null; }
 }
 
 // How far a seated body turns in its chair toward someone off to the side.

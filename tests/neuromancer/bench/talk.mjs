@@ -28,7 +28,7 @@ for (const id of ids) {
             for (let j = 0; j < 36; j++) { A.tick(1 / 30); V.update(1 / 30); }
             const c = V.R.cam, a = g.actor(who), me = !a && (who === g.p.look.replace(/\d+$/, '') || V.solo);
             const subj = a || (me ? g.p : null), e = subj && V.people.get(a ? a.id : 'me');
-            const o = { id, n, who, set: g.sc.set, shot: V.shotOf, talking: V.talking, fov: Math.round(c.fov) };
+            const o = { id, n, who, set: g.sc.set, shot: V.shotOf, talking: V.talking, fov: Math.round(c.fov), rep: V.report().shot };
             if (e?.f && V.talking && !['screen', 'thing'].includes(V.shotOf)) {
               const h = e.f.bone('head').getWorldPosition(new T.Vector3()); h.y += 0.07;
               const d = h.distanceTo(c.position), to = Math.atan2(c.position.x - h.x, c.position.z - h.z);
@@ -64,12 +64,12 @@ for (const id of ids) {
   for (const o of r) {
     o.name = `${o.id.split('.').map(v => v.padStart(2, '0')).join('.')}_${String(o.n).padStart(2, '0')}_${o.who}`;
     if (o.img) { fs.writeFileSync(`${out}/${o.name}.jpg`, Buffer.from(o.img, 'base64')); delete o.img; }
-    o.bad = o.d === undefined ? '' : [o.hit && 'blocked', o.near > 0.3 && 'crowded', o.ang > 70 && !['lie', 'dead'].includes(o.pose) && 'profile', o.blur > 0.3 && 'blur', (o.sx < 0.15 || o.sx > 0.85 || o.sy < 0.08 || o.sy > 0.6) && 'offframe', !o.vis && 'hidden', o.d < 0.7 && 'close'].filter(Boolean).join(',');
+    o.bad = o.rep < 0 ? 'report' : o.d === undefined ? '' : [o.hit && 'blocked', o.near > 0.3 && 'crowded', o.ang > 70 && !['lie', 'dead'].includes(o.pose) && 'profile', o.blur > 0.3 && 'blur', (o.sx < 0.15 || o.sx > 0.85 || o.sy < 0.08 || o.sy > 0.6) && 'offframe', !o.vis && 'hidden', o.d < 0.7 && 'close'].filter(Boolean).join(',');
     all.push(o); if (o.bad) console.log(JSON.stringify(o));
   }
 }
 fs.writeFileSync(`${out}/talk.json`, JSON.stringify(all));
-const f = all.filter(o => o.d !== undefined), cnt = {};
+const f = all.filter(o => o.d !== undefined || o.rep < 0), cnt = {};
 for (const o of f) for (const b of o.bad.split(',').filter(Boolean)) cnt[b] = (cnt[b] || 0) + 1;
-console.log(`${all.length} lines, ${f.length} framed, ${f.filter(o => o.bad).length} flawed`, JSON.stringify(cnt), 'mean angle', Math.round(f.reduce((s, o) => s + o.ang, 0) / f.length));
+console.log(`${all.length} lines, ${f.length} framed, ${f.filter(o => o.bad).length} flawed`, JSON.stringify(cnt), 'mean angle', Math.round(f.reduce((s, o) => s + (o.ang || 0), 0) / f.length));
 await H.close();

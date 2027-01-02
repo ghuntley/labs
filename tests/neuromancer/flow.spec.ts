@@ -25,3 +25,4 @@ export const second_chapter_is_finished = eventually(() => ui.current.mode === '
 export const returns_to_the_menu = eventually(() => ui.current.runs === 2 && ui.current.screen === 'title').within(118, 'seconds');
 export const raid_course_is_drawn_with_wingmen = eventually(() => ui.current.world.startsWith('run:') && ui.current.cast === 2).within(40, 'seconds');
 export const story_sets_are_drawn_with_their_cast = eventually(() => ui.current.ch === 6 && !!ui.current.world && !ui.current.world.startsWith('run:') && ui.current.cast >= 2).within(110, 'seconds');
+export const conversations_are_framed = eventually(() => ui.current.shot === 1).within(110, 'seconds');

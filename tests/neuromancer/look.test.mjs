@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import * as THREE from '../../games/neuromancer/js/gfx/three.js';
 import { Sight } from '../../games/neuromancer/js/gfx/world/sight.js';
 import { Director, findPlace, sizeFor, facing, swivel, SIZES } from '../../games/neuromancer/js/gfx/director.js';
+import { shapeFigure, makeLight } from '../../games/neuromancer/js/gfx/world/light.js';
 import { T } from '../../games/neuromancer/core/tuning.js';
 
 const box = (x, y, z, w, h, d, kind = 'opaque') => { const g = new THREE.BoxGeometry(w, h, d).translate(x, y, z); g.computeBoundingBox(); const m = new THREE.Mesh(g); m.userData.kind = kind; return m; };
@@ -54,4 +55,19 @@ test('seated speakers turn partway toward someone beside them', () => {
   assert.equal(swivel(0, 0, 0, { x: 0, z: 2 }), 0);
   assert.equal(swivel(0, 0, 0, { x: 2, z: -1 }), T.seatSwivelRad);
   const f = facing(0, 0, 0, { x: 2, z: 0 }, true); assert.ok(f > 1.2 && f <= Math.PI / 2);
+});
+
+test('close-ups get one key from the side the face turns to, in any room', () => {
+  const lum = c => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+  const at = (L, n) => lum([0, 1, 2].map(i => Math.max(0, L.sh[i] + L.sh[3 + i] * n[0] + L.sh[6 + i] * n[1] + L.sh[9 + i] * n[2]))) + L.keys.reduce((s, k) => s + lum(k.col) * Math.max(0, k.dir[0] * n[0] + k.dir[1] * n[1] + k.dir[2] * n[2]), 0);
+  for (const lv of [0, 0.05, 0.5, 6]) {
+    const L = makeLight(); L.sh[0] = lv; L.sh[1] = lv * 0.2; L.sh[2] = lv; L.level = lum(L.sh);
+    if (lv > 0.1) L.keys.push({ dir: [0, 1, 0], col: [lv, lv, lv] });
+    shapeFigure(L, [0, 0, 1], [Math.sin(0.5), Math.cos(0.5)]);
+    assert.equal(L.side, 1); assert.ok(L.keys[0].dir[0] > 0.5);
+    const lit = at(L, [0.8, 0, 0.6]), dark = at(L, [-0.8, 0, 0.6]);
+    assert.ok(lit > dark * 2.5 && lit < 12 && dark > 0.05, `${lv}: ${lit} ${dark}`);
+    const c = L.keys[0].col; assert.ok(Math.min(...c) / Math.max(...c) > 0.4);
+    assert.ok([...L.sh].every(Number.isFinite));
+  }
 });
