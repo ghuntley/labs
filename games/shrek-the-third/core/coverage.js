@@ -13,9 +13,9 @@ import { clamp, lerp, mix3, dist, dist2, sub, norm, madd, cross, dot, local, yaw
 // fov in degrees. ang: radians off the eyeline. room: sideways offset as a fraction of half the width. ap: aperture.
 export const SIZES = {
   ecu: { size: 0.34, eye: 0.44, fov: 22, ang: 0.3, room: 0.16, ap: 0.8, up: 0 },
-  close: { size: 0.56, eye: 0.42, fov: 24, ang: 0.4, room: 0.24, ap: 0.75, up: 0 },
-  mcu: { size: 0.86, eye: 0.38, fov: 27, ang: 0.45, room: 0.26, ap: 0.65, up: -0.02 },
-  medium: { size: 1.3, eye: 0.33, fov: 31, ang: 0.5, room: 0.26, ap: 0.5, up: -0.08 },
+  close: { size: 0.64, eye: 0.45, fov: 24, ang: 0.36, room: 0.24, ap: 0.75, up: 0 },
+  mcu: { size: 0.92, eye: 0.4, fov: 27, ang: 0.42, room: 0.26, ap: 0.65, up: -0.02 },
+  medium: { size: 1.4, eye: 0.35, fov: 31, ang: 0.45, room: 0.26, ap: 0.5, up: -0.08 },
   full: { size: 2.7, eye: 0.27, fov: 36, ang: 0.55, room: 0.2, ap: 0.25, up: -0.3 },
   wide: { size: 6.5, eye: 0.45, fov: 44, ang: 0.65, room: 0.2, ap: 0.1, up: 0.4 },
   low: { size: 1.4, eye: 0.34, fov: 36, ang: 0.5, room: 0.2, ap: 0.4, up: -0.85 },
@@ -101,8 +101,8 @@ function single(cam, a, b, kind, o) {
   else {
     // Stay between the eyeline and the camera side, and never far round the back of the head.
     base = look + S.ang * side;
-    if (b && b !== a) { const off = wrap(base - line); if (off * side < 0.15) base = line + 0.2 * side; }
-    const lim = a.base.startsWith('sit') ? 1.1 : 1.0, rel = wrap(base - heading(g, a)); if (Math.abs(rel) > lim) base = heading(g, a) + Math.sign(rel) * lim;
+    if (b && b !== a) { const off = wrap(base - line); if (off * side < 0.15 && Math.abs(off) < 1) base = line + 0.2 * side; }
+    const lim = (a.base.startsWith('sit') ? 1.0 : 0.8) * (a.body === 'quad' ? 0.8 : 1), rel = wrap(base - heading(g, a)); if (Math.abs(rel) > lim) base = heading(g, a) + Math.sign(rel) * lim;
   }
   const up = lying(a) ? Math.max(S.up * k, 0.45 * d) : (S.up + (o.up || 0)) * k;
   const tries = o.angle !== undefined || o.exact ? [0] : [0, 0.25, -0.2, 0.5, 0.8, -2 * S.ang, -2 * S.ang - 0.3];
@@ -110,7 +110,7 @@ function single(cam, a, b, kind, o) {
   tries.forEach((t, i) => {
     if (best && best.cost < 1) return;
     const yaw = base + t * side, F = fit(g, eye, yaw, d, up, size, k, o);
-    const cost = F.cost + clutter(g, F.pos, eye, [a], tanH(F.fov) * asp) + i * 0.4 + (i >= 5 ? 2 : 0) + Math.max(0, Math.abs(wrap(yaw - heading(g, a))) - 1.3) * 4;
+    const cost = F.cost + clutter(g, F.pos, eye, [a], tanH(F.fov) * asp) + i * 0.4 + (i >= 5 ? 2 : 0) + Math.max(0, Math.abs(wrap(yaw - heading(g, a))) - 1.0) * 5;
     if (!best || cost < best.cost) best = { ...F, cost, yaw };
   });
   // Looking room: the face sits on the side away from where it looks.
