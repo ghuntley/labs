@@ -209,3 +209,481 @@ def n_pack2(m): _pack(m, '#2a5aa0', '#2a6a4a')
 @held
 def n_pole(m):
     m.m('metal', '#8a8c90'); m.cyl(0, -.9, 0, .008, .9, 5, .01); m.m('rubber', '#1a1a1a'); m.cyl(0, -.05, 0, .018, .14, 6); m.cyl(0, -.82, 0, .03, .01, 6)
+
+
+# ---- a full-time business
+import shapes as SH
+
+
+def _bag(m, w, h, d, c, c2=None, text=None, seed=1, frost=0.):
+    """A pillow pack lying flat."""
+    u, v = np.meshgrid(np.linspace(-1, 1, 13), np.linspace(-1, 1, 15))
+    puff = (np.clip(1 - u ** 4, 0, 1) * np.clip(1 - np.abs(v) ** 3, 0, 1)) ** .6
+    f = rumple(u * .3, v * .3, seed) * puff
+    m.m('plastic', c); base = m.tint.copy(); C = base * np.clip(1 + .15 * f, .7, 1.2)[..., None]
+    if c2: C = np.where(((np.abs(v) < .45) & (np.abs(u) < .8))[..., None], col(c2) * (1 + .15 * f)[..., None], C)
+    if frost: C = C + (col('#e8f0f4') - C) * (frost * sstep(.45, .7, fbm(u * 3 + seed, v * 3, 1., 2, seed)))[..., None]
+    for s in (1, -1):
+        G = np.stack([u * w / 2 * (1 - .06 * (1 - v ** 2)), h / 2 * .9 + s * (h / 2 * puff + .006 * f) * (1 if s > 0 else .9), v * d / 2], -1)
+        m.sheet(G, (0, s, 0), c=C)
+    m.m('plastic', c); m.cbox(0, h * .45 - .002, d / 2, w, .004, .02, bev=-1); m.cbox(0, h * .45 - .002, -d / 2, w, .004, .02, bev=-1)
+    if text:
+        with m.at(0, h * .95 + .004, 0, rx=-PI / 2): m.m('matte', '#f4f4f0'); letters(m, text, 0, -.015, .03, 0)
+
+
+@held
+def n_salmon(m):
+    """Smoked salmon on a gold card."""
+    m.m('gold', '#c8a048'); m.cbox(0, 0, 0, .16, .006, .22, bev=-1)
+    m.m('wax', '#e87a50'); SH.soft(m, 0, .01, .02, .12, .012, .15, .6, (14, 6), wob=.05)
+    m.m('wax', '#f4b090')
+    for i in range(5): m.cbox(0, .0155, -.03 + i * .025, .09, .001, .004, bev=-1)
+    m.m('matte', '#1a2a4a'); m.cbox(0, .006, -.075, .15, .004, .05, bev=-1)
+    with m.at(0, .0105, -.075, rx=-PI / 2): m.m('matte', '#e8c860'); letters(m, 'SALMON', 0, -.008, .016, 0)
+
+
+@held
+def n_razors(m):
+    """A blister card of razor blades."""
+    m.m('matte', '#1a4a9a'); m.cbox(0, 0, 0, .11, .004, .17, bev=-1)
+    m.m('matte', '#f0f0f0'); ground(m, -.05, -.08, .05, -.045, .0045)
+    with m.at(0, .005, -.062, rx=-PI / 2): m.m('matte', '#1a4a9a'); letters(m, 'RAZOR', 0, -.008, .016, 0)
+    for i in range(4):
+        m.m('plastic', '#d8d8d8'); rc(m, 0, .004, -.025 + i * .026, .07, .014, .02, .004)
+        m.m('chrome', '#c0c0c0'); m.cbox(0, .018, -.025 + i * .026, .05, .002, .008, bev=-1)
+
+
+@held
+def n_cheese(m):
+    """A ball of waxed cheese in a red net."""
+    m.m('wax', '#b81c18'); m.ball(0, .075, 0, .08, 18, sy=.92)
+    m.m('matte', '#e8d8b0')
+    for i in range(8):
+        a = i * PI / 8
+        m.tube([(.0815 * math.cos(t) * math.cos(a), .075 + .075 * math.sin(t), .0815 * math.cos(t) * math.sin(a)) for t in np.linspace(0, 2 * PI, 21)], .0025, 3)
+    for y in (-.04, 0, .04): hoop(m, 0, .075 + y, 0, .0815 * math.sqrt(1 - (y / .075) ** 2), .0025, 18, 3)
+    m.rod((0, .148, 0), (0, .19, 0), .006, 5)
+    m.m('matte', '#e8c040'); m.cyl(0, .146, 0, .03, .004, 12)
+
+
+@held
+def n_birds(m):
+    """A hardback on Scottish birds."""
+    m.m('gloss', '#2a5a6a'); rc(m, 0, 0, 0, .19, .04, .25, .004)
+    m.m('matte', '#ece6d4'); m.cbox(.004, .004, 0, .186, .032, .24, bev=-1)
+    with m.at(0, .0405, 0, rx=-PI / 2):
+        m.m('matte', '#f0e8d0'); letters(m, 'BIRDS', 0, .06, .032, 0); letters(m, 'OF SCOTLAND', 0, .035, .014, 0)
+        m.m('matte', '#1a1a1a'); m.face([(.04 * math.cos(a), -.04 + .05 * math.sin(a), 0) for a in np.linspace(0, 2 * PI, 15)[:-1]], (0, 0, 1))
+        m.m('matte', '#f0f0f0'); disc(m, .005, -.045, .0005, .025, 12); disc(m, .01, .005, .0005, .016, 10)
+        m.m('matte', '#e86a10'); m.face([(.022, .012, .001), (.022, -.004, .001), (.05, .002, .001)], (0, 0, 1))
+
+
+@held
+def n_orange(m):
+    m.m('wax', '#e87a10'); m.ball(0, .04, 0, .04, 12, sy=.95); m.m('matte', '#3a5a1a'); m.cyl(0, .077, 0, .006, .003, 6)
+
+
+@held
+def n_xmas(m):
+    """A fat envelope marked for Christmas."""
+    m.m('matte', '#c8a878'); SH.soft(m, 0, .012, 0, .23, .024, .12, .25, (16, 6))
+    with m.at(0, .0245, 0, rx=-PI / 2):
+        m.m('matte', '#1a2a7a'); letters(m, 'XMAS', 0, -.015, .03, 0, jit=.1, seed=2)
+    SH.toplabel(m, 'note20', .1, .012, 0, .1, .06, ry=.2)
+
+
+@held
+def n_socks(m):
+    for i, c in enumerate(('#4a4a50', '#5a4a3a', '#2a3a5a')):
+        m.m('knit', c); SH.soft(m, (i - 1) * .07, .035, (i % 2) * .03, .08, .07, .1, .8, (12, 8), wob=.08, seed=i)
+
+
+@held
+def n_tenner(m):
+    """A ten pound note, folded and crumpled, lying along X."""
+    u, v = np.meshgrid(np.linspace(0, 1, 17), np.linspace(0, 1, 11))
+    f = rumple(u * .8, v * .5, 5, 2.)
+    crease = .012 * np.abs(u - .5) * 2 + .006 * np.abs(v - .5) * 2
+    G = np.stack([(u - .5) * .13, .006 + .005 * f + crease, (.5 - v) * .066], -1)
+    with m.use('labels', .6): m.sheet(G, (0, 1, 0), SH.luv('note10', u, v), both=True)
+
+
+@held
+def n_crowbar(m):
+    """A crowbar along Y, hooked at the top. Origin a third of the way up."""
+    m.m('metal', '#8a1c18'); m.rod((0, -.25, 0), (0, .4, 0), .011, 8)
+    m.m('metal', '#6a6a70')
+    m.tube([(0, .4, 0), (0, .45, .01), (0, .48, .05), (0, .46, .09), (0, .42, .1)], [.011, .011, .011, .009, .005], 8, caps=True)
+    m.tube([(0, -.25, 0), (0, -.3, -.01), (0, -.33, -.03)], [.011, .01, .005], 8, caps=True)
+
+
+@held
+def n_peas(m): _bag(m, .2, .07, .26, '#2a7a3a', '#e8c020', 'PEAS', 3, .6)
+
+
+def _joint(m, x0=-1, x1=1, seed=2):
+    """A frozen joint of beef along X, or the part of it between x0 and x1."""
+    a, t = np.meshgrid(np.linspace(0, 2 * PI, 29), np.linspace(x0, x1, 17))
+    prof = np.clip(1 - np.abs(t) ** 2.6, 0, 1) ** .5
+    f = fbm(np.cos(a) * 2 + t * 3 + seed, np.sin(a) * 2, 1., 3, seed) - .5
+    R = prof * (1 + .18 * f)
+    G = np.stack([t * .17, .085 + np.sin(a) * .085 * R, np.cos(a) * .11 * R], -1)
+    meat, fat, ice = col('#6a1e22'), col('#c8a898'), col('#c8d4dc')
+    marb = sstep(.6, .7, fbm(np.cos(a) * 5 + t * 6, np.sin(a) * 5, 1., 2, seed + 4))[..., None]
+    C = meat + (fat - meat) * np.maximum(marb * .6, sstep(.6, .95, np.sin(a))[..., None] * .7)
+    C = C + (ice - C) * (.08 + .4 * sstep(.55, .75, fbm(np.cos(a) * 4 + t * 5, np.sin(a) * 4 + 3, 1., 3, seed + 9)))[..., None]
+    m.m('matte', '#ffffff'); m.sheet(G, lambda c: c * [0, 1, 1] - [0, .085, 0], c=C)
+    m.m('matte', '#c8b898')
+    for k in (-.5, -.15, .2, .55):
+        if x0 < k < x1:
+            r = (1 - abs(k) ** 2.6) ** .5 * 1.04
+            m.tube([(k * .17, .085 + math.sin(q) * .085 * r, math.cos(q) * .11 * r) for q in np.linspace(0, 2 * PI, 21)], .003, 4)
+    return G
+
+
+@held
+def n_joint(m):
+    """A frozen joint in carrier bags, one end stuffed into a sock."""
+    _joint(m)
+    m.m('knit', '#5a6a8a')
+    a, t = np.meshgrid(np.linspace(0, 2 * PI, 21), np.linspace(.25, 1.08, 9))
+    prof = np.clip(1 - np.minimum(np.abs(t), 1) ** 2.6 * .97, 0, 1) ** .5 * 1.14
+    m.sheet(np.stack([t * .175, .085 + np.sin(a) * .085 * prof, np.cos(a) * .11 * prof], -1), lambda c: c * [0, 1, 1] - [0, .085, 0])
+    m.m('knit', '#c8c0b0')
+    for k in (.3, .42):
+        r = (1 - k ** 2.6) ** .5 * 1.15; m.tube([(k * .175, .085 + math.sin(q) * .085 * r, math.cos(q) * .11 * r) for q in np.linspace(0, 2 * PI, 21)], .006, 4)
+    m.m('plastic', '#e8e8e4'); heapof(m, -.17, .08, 0, .08, .07, .07, seed=3); heapof(m, -.21, .09, .01, .05, .06, .03, seed=4)
+
+
+def _jewels(m, n=1., seed=5, spread=.12):
+    r = random.Random(seed)
+    # a rope of pearls
+    m.m('ceramic', '#f0ece0')
+    for i in range(int(46 * n)):
+        a = i * .32; d = spread * (.5 + .45 * math.sin(i * .11))
+        m.ball(math.cos(a) * d, .007 + (i % 5) * .002, math.sin(a) * d * .8, .0065, 6)
+    # gold chains
+    m.m('gold', '#e0b040')
+    for k in range(2):
+        P = [(math.cos(i * .4 + k * 2) * spread * (.7 + .3 * math.sin(i * .5 + k)), .006 + .004 * math.sin(i), math.sin(i * .37 + k) * spread * .7) for i in range(24)]
+        m.tube(spline(P, 2), .0035, 4)
+    for i in range(int(7 * n)):
+        a, d = r.uniform(0, 6.3), r.uniform(0, spread)
+        with m.at(math.cos(a) * d, .012, math.sin(a) * d, ry=r.uniform(0, 3), rx=r.uniform(.3, 1.4)):
+            m.m('gold' if i % 3 else 'chrome', '#e8b848' if i % 3 else '#d0d0d8'); hoop(m, 0, 0, 0, .011, .0028, 12, 5)
+            m.m('shine', ['#e8f0ff', '#c01830', '#18a060', '#2850d0'][i % 4]); m.ball(0, .0, .015, .006, 6)
+    m.m('gold', '#e0b040'); m.cyl(spread * .3, 0, -spread * .2, .02, .008, 14); m.m('shine', '#a01030'); m.ball(spread * .3, .009, -spread * .2, .01, 8, sy=.5)
+
+
+@prop
+def n_jewels(m): _jewels(m)
+
+
+@prop
+def n_split(m):
+    """The joint broken open, jewellery spilling out between the halves."""
+    r = random.Random(8)
+    for s in (-1, 1):
+        with m.at(s * .1, 0, s * .02, ry=s * .5):
+            G = _joint(m, 0, 1) if s > 0 else _joint(m, -1, 0)
+            ring = G[0] if s > 0 else G[-1]
+            m.m('matte', '#7a2a30'); m.face(ring[:-1], (-s, 0, 0))
+            m.m('matte', '#3a1014'); m.face([(p[0] - s * .002, .085 + (p[1] - .085) * .55, p[2] * .55) for p in ring[:-1]], (-s, 0, 0))
+            with m.at(-s * .01, .05, 0, sc=.8): _jewels(m, .5, 9 + s, .05)
+    with m.at(sc=1.5): _jewels(m, 1.2, 5, .1)
+    for i in range(14):
+        a, d = r.uniform(0, 6.3), r.uniform(.15, .32); m.m('matte', r.choice(['#7a2a2a', '#c8d4dc', '#a87878']))
+        m.ball(math.cos(a) * d, .01, math.sin(a) * d, r.uniform(.008, .02), 5, sy=.6)
+
+
+@held
+def n_clock(m):
+    """A brass carriage clock."""
+    m.m('gold', '#c8a048'); rc(m, 0, 0, 0, .12, .015, .1, .004); rc(m, 0, .14, 0, .115, .015, .095, .004)
+    for x in (-.05, .05):
+        for z in (-.04, .04): m.cyl(x, .015, z, .006, .125, 6)
+    m.tube([(-.04, .155, 0), (-.03, .19, 0), (.03, .19, 0), (.04, .155, 0)], .004, 5)
+    m.cbox(0, .015, 0, .09, .125, .07, bev=-1)
+    m.m('matte', '#f0ece0'); disc(m, 0, .08, .036, .036, 18)
+    m.m('matte', '#111111')
+    for i in range(12): a = i * PI / 6; disc(m, math.sin(a) * .03, .08 + math.cos(a) * .03, .037, .002, 4)
+    m.rod((0, .08, .038), (.015, .09, .038), .0015, 3); m.rod((0, .08, .038), (-.005, .105, .038), .0015, 3)
+
+
+@held
+def n_stereo(m):
+    """A car stereo torn from its dashboard, wires trailing behind."""
+    m.m('metal', '#8a8c90'); m.cbox(0, .004, -.01, .175, .046, .14)
+    m.m('plastic', '#1c1c1e'); rc(m, 0, 0, .07, .19, .056, .025, .005)
+    m.m('plastic', '#050505'); flat(m, -.05, .036, .03, .046, .0832)
+    m.m('glow', '#2a8a50'); flat(m, -.045, .014, .02, .03, .0832)
+    m.m('plastic', '#6a6a70')
+    for i in range(6): m.cbox(-.045 + i * .014, .004, .084, .01, .006, .004, bev=-1)
+    m.m('chrome', '#b0b0b0')
+    for x in (-.072, .062): m.rod((x, .028, .08), (x, .028, .098), .012, 12)
+    r = random.Random(3)
+    for i, c in enumerate(('#c02020', '#e0c020', '#202020', '#2050c0', '#e8e8e8', '#30a040')):
+        m.m('plastic', c); x = -.04 + i * .016
+        m.tube(spline([(x, .03, -.08), (x * 1.4, .03 + r.uniform(-.01, .02), -.13), (x * 2.2 + r.uniform(-.02, .02), .01, -.19 - r.uniform(0, .06))], 4), .0025, 4, caps=True)
+
+
+@prop
+def n_door(m):
+    """A flat's front door, hinged at the origin and running along +X."""
+    w, h = .95, 2.1
+    m.m('paint', '#6a2a24'); m.box(0, 0, -.022, w, h, .022)
+    for i in range(2):
+        for a, b in ((.1, .42), (.52, .92)):
+            x0 = .1 + i * .41
+            for s in (-1, 1): m.box(x0, h * a, s * .022, x0 + .34, h * b, s * .034)
+    m.m('gold', '#c0a050')
+    for s in (-1, 1):
+        m.ball(w - .08, 1.0, s * .06, .03, 10); m.cbox(w / 2, .95, s * .026, .26, .06, .01, bev=-1)
+    m.m('wood', '#c8a878')
+    for i in range(5): m.cbox(w + .005, .9 + i * .05, (i % 3 - 1) * .012, .03 + (i % 2) * .03, .02, .012, bev=-1)
+
+
+def _quilted(m, path, rad, c, n=10, puff=.1, flat=.8):
+    """A padded tube, as on a quilted jacket."""
+    P = spline(path, 8); k = len(P); t = np.linspace(0, 1, k)
+    q = np.abs(np.sin(t * PI * n)) ** .5
+    R = np.interp(t, np.linspace(0, 1, len(rad)), rad) * (1 - puff + puff * q)
+    T = nrm(np.gradient(P, axis=0)); S = nrm(np.cross(T, [0, 1, 0])); U = np.cross(S, T)
+    a = np.linspace(0, 2 * PI, 15)[:-1]
+    rings = [P[i] + (np.cos(a)[:, None] * S[i] + np.sin(a)[:, None] * U[i] * flat) * R[i] for i in range(k)]
+    m.m('plastic', c); C = np.broadcast_to((m.tint * (.65 + .4 * q)[:, None])[:, None], (k, 14, 3))
+    SH.skin(m, rings, caps=(True, True), c=C)
+
+
+@held
+def n_anorak(m):
+    """A bulky red anorak dropped open, lining up. Collar toward -Z."""
+    red, navy = '#b81a1a', '#26345e'
+    u, v = np.meshgrid(np.linspace(-1, 1, 33), np.linspace(-1, 1, 41))
+    f = rumple(u * .5, v * .6, 12, .7)
+    half = .25 - .03 * sstep(-.5, -1, v) + .01 * v
+    body = (np.clip(1 - np.abs(u) ** 6, 0, 1) * np.clip(1 - np.abs(v) ** 8, 0, 1)) ** .5
+    quilt = np.abs(np.sin(v * PI * 4)) ** .5
+    Y = .015 + body * (.05 + .025 * quilt) + .02 * f * body + .05 * np.exp(-((u + .5) ** 2 * 8 + (v - .3) ** 2 * 5))
+    X = u * half; Z = v * .32
+    m.m('plastic', red); m.sheet(np.stack([X, Y, Z], -1), (0, 1, 0), c=m.tint * np.clip(.6 + .45 * quilt + .2 * f, .5, 1.2)[..., None], both=True)
+    # one front folded back to show the lining
+    i0 = 18; L = Y[:, i0:] + .012
+    m.m('plastic', navy); m.sheet(np.stack([X[:, i0:] * .96, L + .01 * np.sin(v[:, i0:] * 9), Z[:, i0:] * .97], -1), (0, 1, 0), c=m.tint * np.clip(.8 + .3 * quilt[:, i0:], .6, 1.2)[..., None])
+    m.m('metal', '#8a8a8a')
+    for i in (15, i0): m.tube([(float(X[j, i]), float(Y[j, i]) + .008, float(Z[j, i])) for j in range(4, 37)], .0025, 4)
+    m.m('matte', '#e8e4d8'); j = 6; ground(m, -.04, float(Z[j, 16]), .04, float(Z[j, 16]) + .03, float(Y[j, 16]) + .02)
+    _quilted(m, [(.2, .05, -.22), (.33, .05, -.12), (.38, .045, .08), (.34, .04, .26)], [.065, .06, .055, .042], red, 6)
+    _quilted(m, [(-.2, .05, -.22), (-.33, .05, -.1), (-.3, .09, .06), (-.14, .12, .14)], [.065, .06, .055, .042], red, 6)
+    m.m('knit', '#7a1010')
+    m.tube([(.345, .04, .25), (.335, .04, .3)], .036, 10, caps=True); m.tube([(-.15, .12, .135), (-.1, .12, .16)], .036, 10, caps=True)
+    # hood
+    m.m('plastic', red); SH.soft(m, 0, .06, -.38, .3, .12, .2, .8, (18, 10), wob=.06, seed=3)
+    m.m('plastic', navy); SH.soft(m, 0, .1, -.37, .22, .06, .14, .9, (14, 8))
+    m.m('matte', '#e8e8e8')
+
+
+@held
+def n_passport(m):
+    """An open passport. The pages (painted in the scene) lie at y=.012, 0.25 x 0.088 overall."""
+    m.m('leather', '#16244a'); rc(m, 0, 0, 0, .26, .005, .094, .002)
+    m.m('matte', '#d8e0dc'); m.cbox(0, .005, 0, .252, .006, .088, bev=-1)
+
+
+@held
+def n_specs(m):
+    """Wire-rimmed spectacles."""
+    m.m('gold', '#b8a070')
+    for s in (-1, 1):
+        hoop(m, s * .032, .025, 0, .024, .0025, 16, 4, 'z'); m.rod((s * .056, .032, 0), (s * .07, .03, -.12), .0022, 4)
+    m.rod((-.01, .03, 0), (.01, .03, 0), .0025, 4)
+
+
+@held
+def n_camera(m):
+    m.m('plastic', '#1c1c1e'); rc(m, 0, 0, 0, .13, .075, .045, .008)
+    m.rod((.01, .036, .02), (.01, .036, .05), .024, 14); m.m('shine', '#101820'); disc(m, .01, .036, .051, .018, 14)
+    m.m('chrome', '#c0c0c0'); flat(m, -.055, .052, -.025, .066, .0232); m.cyl(-.04, .075, 0, .008, .006, 8)
+
+
+@held
+def n_tin(m):
+    """A charity collection tin."""
+    m.m('plastic', '#e8c020'); m.cyl(0, 0, 0, .055, .16, 18)
+    m.m('plastic', '#c02020'); m.cyl(0, .16, 0, .058, .015, 18); m.cyl(0, .04, 0, .056, .08, 18, caps=False)
+    m.m('matte', '#111111'); m.cbox(0, .175, 0, .04, .002, .006, bev=-1)
+    m.m('matte', '#ffffff'); letters(m, 'GIVE', 0, .07, .02, .057)
+    m.m('plastic', '#c02020'); m.tube([(-.055, .15, 0), (-.04, .22, 0), (.04, .22, 0), (.055, .15, 0)], .005, 4)
+
+
+@held
+def n_meter(m):
+    """A coin gas meter with its cash box forced."""
+    m.m('paint', '#8a8c88'); rc(m, 0, 0, 0, .22, .26, .16, .015)
+    m.m('matte', '#e8e4d8'); flat(m, -.07, .17, .07, .22, .082)
+    m.m('matte', '#111111')
+    for i in range(5): flat(m, -.06 + i * .025, .185, -.045 + i * .025, .205, .083)
+    m.m('metal', '#55585a'); m.cbox(0, .03, .09, .14, .1, .03)
+    with m.at(-.07, .03, .105, ry=-1.1): m.m('metal', '#6a6c70'); m.box(0, 0, 0, .14, .1, .008)
+    m.m('matte', '#0a0a0a'); flat(m, -.06, .04, .06, .12, .106)
+    m.m('gold', '#b09050')
+    for x in (-.07, .07): m.cyl(x, .26, 0, .015, .05, 8)
+
+
+@held
+def n_raffle(m):
+    """A book of raffle tickets."""
+    for i, c in enumerate(('#e88aa0', '#8ac0e8', '#e8d070', '#a0d090')):
+        with m.at(ry=i * .12): m.m('matte', c); m.cbox(0, i * .006, 0, .16, .005, .07, bev=-1)
+    with m.at(0, .024, 0, ry=.36, rx=-PI / 2): m.m('matte', '#222222'); letters(m, 'RAFFLE', 0, -.01, .02, 0)
+
+
+@held
+def n_hifi(m): hifi(m)
+
+
+@held
+def n_micro(m):
+    """A microwave oven."""
+    m.m('gloss', '#e4e0d4'); rc(m, 0, .01, 0, .48, .28, .34, .012)
+    m.m('window', '#1a1c1e'); flat(m, -.21, .05, .1, .25, .172)
+    m.m('plastic', '#3a3a3c'); flat(m, .13, .04, .22, .26, .172)
+    m.m('glow', '#30a060'); flat(m, .145, .21, .205, .24, .173)
+    m.m('plastic', '#c8c4b8'); m.cbox(.1, .08, .18, .015, .14, .02, bev=-1)
+
+
+@prop
+def n_hoard(m):
+    """A week's takings heaped against a wall (the wall is at -Z)."""
+    r = random.Random(21)
+    def put(fn, x, y, z, ry=0, **k):
+        with m.at(x, y, z, ry=ry, **k): fn()
+    put(lambda: tv(m, .62, None, ('wood', '#5a3a24')), -.7, 0, 0, .1)
+    put(lambda: tv(m, .5, None, ('matte', '#2a2a2c')), -.72, .5, .02, -.15)
+    put(lambda: n_micro(m), .1, 0, .05, -.1)
+    for i in range(3): put(lambda: vcr(m), .1 + r.uniform(-.03, .03), .29 + i * .09, .05, r.uniform(-.2, .2))
+    put(lambda: hifi(m), .7, 0, 0, -.2)
+    put(lambda: speaker(m, .7), 1.15, 0, -.05, -.3)
+    put(lambda: ghetto(m, '#8a8c90'), .72, .49, 0, .2)
+    put(lambda: ghetto(m), -.1, 0, .5, .4)
+    put(lambda: tv(m, .4, None, ('matte', '#8a2a20')), .55, 0, .5, -.5)
+    put(lambda: n_meter(m), -1.3, 0, .2, .5)
+    put(lambda: n_tin(m), .1, .56, .05, .3)
+    put(lambda: n_clock(m), -1.2, 0, .55, .4)
+    for i in range(9): vhs(m, -.6 + r.uniform(-.3, .3), (i // 5) * .027, .55 + r.uniform(-.1, .1), r.uniform(0, 3), r.choice(['#1a1a1a', '#8a1a1a', '#1a3a7a']))
+    # a vacuum cleaner and a kettle
+    m.m('gloss', '#c84a20'); SH.soft(m, 1.2, .16, .5, .4, .32, .3, .7, (14, 8))
+    m.m('rubber', '#2a2a2a'); m.tube(spline([(1.0, .2, .5), (.85, .05, .7), (1.1, .03, .85), (1.4, .03, .75)], 5), .02, 6)
+    put(lambda: kettle(m, '#c8c0b0'), 1.15, .7, -.05, .5)
+
+
+@prop
+def n_bench(m):
+    """A long pub bench with a padded back, seats at 0.46. Runs along X."""
+    L = 3.6
+    m.m('wood', '#4a2a18'); m.cbox(0, 0, -.02, L, .36, .5); m.cbox(0, .36, -.25, L, .75, .06)
+    m.m('vinyl', '#5a2e1c'); rc(m, 0, .36, .02, L, .11, .5, .04, 2); rc(m, 0, .5, -.2, L, .55, .1, .04, 2)
+    m.m('vinyl', '#3a1c10')
+    for i in range(12):
+        for j in range(2): m.ball(-L / 2 + .15 + i * .3 + j * .15 * (i < 11), .68 + j * .2, -.148, .012, 6)
+    m.m('wood', '#4a2a18'); m.cbox(0, 1.1, -.25, L + .04, .05, .1)
+    for s in (-1, 1): m.cbox(s * L / 2, 0, 0, .06, .7, .56)
+
+
+@prop
+def n_longtable(m):
+    """A long pub table laid with five pints."""
+    table(m, 3.2, .6, .74, ('wood', '#5a3420'), ('metal', '#1a1a1a'))
+    for i in range(5):
+        x = -1.3 + i * .65
+        pint(m, x + .1, .74, -.08, [.9, .6, 1, .7, .4][i], ['#b86a14', '#2a1208', '#c89020', '#b86a14', '#2a1208'][i])
+        m.m('matte', '#c8b890'); m.cbox(x + .1, .74, -.08, .1, .002, .1, bev=-1)
+    ashtray(m, -.3, .74, .12); ashtray(m, .95, .74, .1); cigs(m, .3, .74, .15, .4); crisps(m, -1.0, .74, .15, '#2a5a9a')
+    pint(m, .6, .74, .15, 0); pint(m, -.65, .74, .16, 0)
+
+
+@held
+def n_dash(m):
+    """The inside of a hatchback for close work: dashboard facing +Z, the stereo slot centred at (0, .78, 0)."""
+    dark, mid = '#2c2c30', '#45454a'
+    m.m('plastic', mid)
+    # fascia around the slot
+    m.box(-.75, .55, -.3, -.1, .95, 0); m.box(.1, .55, -.3, .75, .95, 0); m.box(-.1, .55, -.3, .1, .75, 0); m.box(-.1, .81, -.3, .1, .95, 0)
+    rc(m, 0, .93, -.2, 1.6, .08, .5, .03, 2)
+    m.m('matte', '#050505'); flat(m, -.1, .75, .1, .81, -.2)
+    m.m('plastic', '#202024'); m.box(-.16, .3, -.2, .16, .56, .04)
+    m.m('plastic', '#26262a'); m.box(-.15, .6, 0, -.1, .93, .008); m.box(.1, .6, 0, .15, .93, .008); m.box(-.1, .6, 0, .1, .75, .008); m.box(-.1, .81, 0, .1, .93, .008)
+    for i in range(3): m.m('plastic', '#3a3a40'); m.rod((-.09 + i * .09, .65, .008), (-.09 + i * .09, .65, .03), .025, 14)
+    m.m('matte', '#c03020'); flat(m, .085, .655, .095, .672, .031); m.m('matte', '#3060c0'); flat(m, .085, .628, .095, .643, .031)
+    for x in (-.07, .07):
+        m.m('plastic', '#101012'); flat(m, x - .055, .84, x + .055, .91, .01); m.m('plastic', '#3a3a40')
+        for j in range(5): m.cbox(x, .848 + j * .013, .013, .1, .005, .01, bev=-1)
+    m.m('glow', '#a01008'); m.extrude([(-.012, .7), (.012, .7), (0, .722)], .008, .014)
+    # binnacle and wheel on the driver's side (-X when facing the dash is the car's right)
+    m.m('plastic', dark); rc(m, .4, .9, -.1, .42, .16, .3, .05, 2)
+    m.m('matte', '#080808'); flat(m, .22, .8, .58, 1.0, .052)
+    for x in (.32, .48):
+        m.m('matte', '#18181a'); disc(m, x, .9, .054, .065, 20); m.m('glow', '#a06020')
+        for i in range(9):
+            a = -2.2 + i * .55; disc(m, x + math.sin(a) * .055, .9 + math.cos(a) * .055, .056, .004, 4)
+        m.rod((x, .9, .058), (x - .04, .87, .058), .003, 3)
+    with m.at(.4, .86, .28, rx=-.4):
+        m.m('rubber', '#151517'); hoop(m, 0, 0, 0, .18, .017, 28, 8, 'z'); rc(m, 0, -.05, 0, .13, .1, .05, .02)
+        m.cbox(0, -.015, 0, .34, .03, .02, bev=-1); m.cbox(0, -.17, 0, .04, .13, .02, bev=-1); m.rod((0, 0, 0), (0, 0, -.3), .035, 10)
+    # glovebox, gearstick, console
+    m.m('plastic', dark); m.box(-.65, .62, 0, -.25, .82, .012); m.m('chrome', '#888888'); m.cbox(-.45, .79, .015, .06, .015, .01, bev=-1)
+    m.m('plastic', dark); m.box(-.12, .1, 0, .12, .32, .8); m.m('rubber', '#151517'); m.rod((0, .32, .35), (0, .5, .32), .012, 8); m.ball(0, .52, .315, .03, 10)
+    for i in range(3):
+        with m.at(-.02 + i * .01, .32 + i * .017, .6, ry=i * .3): m.m('plastic', ['#8a2a2a', '#2a4a8a', '#c8c8c0'][i]); m.cbox(0, 0, 0, .1, .016, .065, bev=-1)
+    # shell of the cabin
+    m.m('tweed', '#3a3a40'); ground(m, -.8, -.4, .8, 1.6, .1)
+    m.m('cloth', '#6a6660'); m.quad((-.8, 1.42, -.1), (.8, 1.42, -.1), (.8, 1.42, 1.6), (-.8, 1.42, 1.6), sub=0)
+    for k in (-1, 1):
+        with m.at(k * .8, 0, .6, ry=-k * PI / 2):
+            m.m('plastic', mid); flat(m, -1.0, .1, 1.0, .98, 0); m.cbox(0, .6, .04, .6, .06, .08)
+            m.m('glow', '#2a2030'); flat(m, -1.0, .98, 1.0, 1.42, -.01)
+        m.m('plastic', dark); m.beam((k * .78, .98, -.4), (k * .7, 1.42, -.05), .07)
+        with m.at(k * .4, 0, .85):
+            m.m('moquette', (.6, .6, .7)); rc(m, 0, .25, 0, .5, .16, .5, .05, 2); rc(m, 0, .35, .28, .5, .7, .14, .05, 2)
+    m.m('glow', '#1c2030'); m.quad((-.8, .98, -.45), (.8, .98, -.45), (.8, 1.45, -.1), (-.8, 1.45, -.1), sub=0)
+    m.m('matte', '#101012'); m.quad((.8, 0, 1.6), (-.8, 0, 1.6), (-.8, 1.5, 1.6), (.8, 1.5, 1.6), sub=0); flat(m, -.8, 0, .8, 1.0, -.42)
+    m.m('plastic', '#151517'); rc(m, 0, 1.28, -.05, .2, .06, .03, .01)
+    # a tree-shaped air freshener
+    m.m('matte', '#d8d8d0'); m.rod((0, 1.28, -.05), (0, 1.2, -.05), .002, 3)
+    m.m('matte', '#2a8a3a'); m.extrude([(-.035, 1.1), (.035, 1.1), (0, 1.2)], -.052, -.048)
+    # broken glass on the passenger seat
+    r = random.Random(2); m.m('shine', '#a8c0c8')
+    for i in range(30): m.cbox(-.4 + r.uniform(-.2, .2), .41, .85 + r.uniform(-.2, .2), .012, .008, .012, bev=-1)
+
+
+@held
+def n_hands(m):
+    """Two hands gripping the ends of a car stereo, sleeves running back toward +Z."""
+    for s in (-1, 1):
+        m.m('matte', '#a07864')
+        # back of the hand
+        with m.at(s * .118, .028, .1, ry=s * .35):
+            SH.soft(m, 0, 0, 0, .03, .085, .1, .6, (14, 10))
+            for i in range(4):
+                y = .03 - i * .02
+                P = spline([(0, y, -.04), (-s * .004, y, -.075), (-s * .02, y, -.09)], 3); m.tube(P, np.linspace(.0095, .0075, len(P)), 8, caps=True)
+            P = spline([(-s * .005, .03, .0), (-s * .03, .035, -.02), (-s * .05, .022, -.005)], 3)
+            m.tube(P, np.linspace(.012, .009, len(P)), 8, caps=True)
+            m.tube([(0, 0, .03), (s * .01, -.005, .1)], .028, 10)
+        P = spline([(s * .15, .022, .17), (s * .2, -.05, .3), (s * .3, -.25, .5)], 5)
+        m.m('cloth', '#3e2e22'); m.tube(P, np.linspace(.038, .052, len(P)), 12, caps=True)
+        m.m('knit', '#3a2a1e'); m.tube([tuple(P[0] - (P[1] - P[0]) * .4), tuple(P[1])], .04, 12, caps=True)
+
+
+@held
+def n_smash(m):
+    """A broken side window: a ragged hole with teeth of glass round it, in the XY plane facing +Z."""
+    r = random.Random(7); n = 26; w, h = .36, .16
+    ang = np.linspace(0, 2 * PI, n, endpoint=False)
+    rad = [r.uniform(.7, 1.0) for _ in ang]
+    P = [(w * rad[i] * math.cos(a), h * rad[i] * math.sin(a)) for i, a in enumerate(ang)]
+    m.m('matte', '#08080a'); m.face([(x, y, 0) for x, y in P], (0, 0, 1))
+    m.m('shine', '#5a6a74')
+    for i in range(n):
+        (ax, ay), (bx_, by) = P[i], P[(i + 1) % n]; d = r.uniform(.6, .9)
+        m.face([(ax * 1.03, ay * 1.05, .003), (bx_ * 1.03, by * 1.05, .003), ((ax + bx_) / 2 * d, (ay + by) / 2 * d, .003)], (0, 0, 1))

@@ -1037,7 +1037,7 @@ def cuerack(s, x, n=5):
 
 
 # ------------------------------------------------------------ ageing
-def grime(s, k=.5, mats=None, H=None, seed=0, low=1., high=1., tint=(1, .95, .85)):
+def grime(s, k=.5, mats=None, H=None, seed=0, low=1., high=1., tint=(1, .95, .85), least=9):
     """Darkens walls toward the floor and ceiling and mottles broad surfaces, through their vertex colours."""
     H = H or s.meta.get('H', 3); tint = np.array(tint, float)
     mats = mats or {'plaster', 'peeling', 'decay', 'wallpaper', 'wallpaper2', 'wallpaper3', 'wallpaper4', 'woodchip', 'flock', 'walltile', 'ceilingtile', 'render', 'lino', 'lino2', 'boards', 'redcarpet', 'concrete', 'breezeblock', 'carpet', 'pubcarpet'}
@@ -1045,7 +1045,7 @@ def grime(s, k=.5, mats=None, H=None, seed=0, low=1., high=1., tint=(1, .95, .85
         if mat not in mats: continue
         out = []
         for v, n, uv, c, t in s.g[mat]:
-            if len(v) < 9: out.append((v, n, uv, c, t)); continue
+            if len(v) < least: out.append((v, n, uv, c, t)); continue
             x, y, z = v[:, 0], v[:, 1], v[:, 2]
             f = fbm(x + z * .7, y * 1.3 + z * .6 - x * .4, .9, 3, seed)
             g = fbm(x * 2.1 - z, z * 1.7 + y * .3, 1.1, 2, seed + 9)

@@ -23,6 +23,16 @@ export const M = {
   rantPickSec: 9, rantWindowSec: 0.22, rantPerfectSec: 0.09, rantLeadSec: 1.5, rantBeatGapSec: 1.15, rantGain: 0.04, rantLoss: 0.05, rantQuick: 0.04,
   // the train
   trainMps: 11, trainPullSec: 9,
+  // shoplifting while Spud makes a scene
+  liftLures: 3, liftLureSec: 7, liftCoolSec: 4, liftVolunteerSec: 14,
+  // going through Mum and Dad's drawers
+  snoopFirstSec: 3.5, snoopCallEverySec: 7, snoopWarnSec: 1.1, snoopListenSec: 2.4, snoopNoisePerSec: 0.55, snoopCalmPerSec: 0.25, snoopSearchSec: 2.6, snoopMps: 1.4,
+  // the care home television
+  haulMps: 1.25, haulDrops: 4, haulGapM: 1.25,
+  // opening a frozen joint
+  rummageSec: 1.8, crackN: 5, crackPeriodSec: 1.7, crackZone: 0.24, crackCoolSec: 0.5,
+  // working a stereo out of a dashboard
+  rockN: 8, rockSec: 0.75, rockAlarmSec: 20, rockSlip: 0.5,
   // brawling in the background
   scuffleEverySec: 0.9,
 };
