@@ -63,7 +63,7 @@ export async function install(engine, options = {}) {
     const avg = entries[0] ? colorOf(entries[0].color ?? fabricOf(entries[0].fabric).hex) : [0.5, 0.5, 0.5];
     if (!gl) {
       const f = fabricOf(entries[0]?.fabric);
-      const m = engine.material('standard', { color: new THREE.Color(...avg), roughness: f.rough, metalness: f.metal, map: o.map || null, normalMap: o.normalMap || null });
+      const m = engine.material('standard', { ...(o.extra || {}), color: new THREE.Color(...avg), roughness: f.rough, metalness: f.metal, map: o.map || null, normalMap: o.normalMap || null, ...(o.bake ? { bake: o.bake } : {}) });
       m.side = THREE.DoubleSide; if (o.vertexColors) m.vertexColors = true; m.userData.kit ||= { set() {}, setLight() {} };
       const st = {}; Object.assign(m.userData.kit, { entries, set(n, v) { st[n] = v; }, get: n => st[n] ?? 0, setEntry(i, patch) { Object.assign(entries[i], patch); if (!i && patch.color) m.color?.setRGB(...patch.color); } });
       return m;
@@ -94,8 +94,15 @@ export async function install(engine, options = {}) {
   registerMaterial(engine.backend, 'cloth', p => {
     if (p.attire) return clothMat(p.attire);
     const side = p.side === 'front' ? THREE.FrontSide : p.side === 'back' ? THREE.BackSide : typeof p.side === 'number' ? p.side : undefined;
-    const m = clothMat({ entries: [{ fabric: p.fabric || 'cotton', color: p.color ?? p.hex, rough: p.roughness, metal: p.metalness, wear: p.wear ?? 0, scale: p.scale, pattern: p.pattern, glow: p.glow }],
-      map: p.map, normalMap: p.normalMap, uvm: p.uvm || 1, side, vmask: !!p.mask, bake: p.bake, vertexColors: !!p.vertexColors, character: p.character ?? false });
+    // a painted or vertex-coloured mesh keeps its own colours
+    const painted = !!(p.map || p.vertexColors), extra = {};
+    for (const k of ['roughnessMap', 'metalnessMap', 'aoMap', 'emissiveMap', 'emissive', 'emissiveIntensity', 'alphaMap', 'alphaTest', 'transparent', 'opacity', 'depthWrite', 'normalScale']) if (p[k] != null) extra[k] = p[k];
+    if (p.ormMap?.isTexture) { extra.roughnessMap ||= p.ormMap; extra.metalnessMap ||= p.ormMap; extra.aoMap ||= p.ormMap; }
+    if (extra.roughnessMap || extra.metalnessMap) { if (p.roughness != null) extra.roughness = p.roughness; if (p.metalness != null) extra.metalness = p.metalness; }
+    if (p.normalK && !extra.normalScale) extra.normalScale = [p.normalK, -p.normalK];
+    if (Array.isArray(extra.emissive)) extra.emissive = new THREE.Color(...extra.emissive);
+    const m = clothMat({ entries: [{ fabric: p.fabric || 'cotton', color: p.color ?? p.hex ?? (painted ? [1, 1, 1] : undefined), rough: p.roughness, metal: p.metalness, wear: p.wear ?? 0, scale: p.scale, detail: p.detail, pattern: p.pattern, glow: p.glow }],
+      map: p.map, normalMap: p.normalMap, uvm: p.uvm || 1, side, extra, vmask: !!p.mask, bake: p.bake, cutaway: p.cutaway, vertexColors: !!p.vertexColors, character: p.character ?? false, attireOwned: !!p.character });
     if (p.avg) m.userData.avg = colorOf(p.avg);
     for (const s of STATES) if (s !== 'wear' && p[s] != null) m.userData.kit.set(s, p[s]);
     return m;
@@ -191,9 +198,12 @@ export async function install(engine, options = {}) {
       decals = await makeDecals(engine, fig, pos.pos, a.nrm, want.filter(w => w.d), p => p);
       if (decals) { aux = Uint8Array.from(a.aux); api._verts(a).forEach((vs, i) => { for (const v of vs) aux[v * 4 + 3] = i; }); }
     }
-    const mat = clothMat({ entries, maps: a.maps, uvm: M.uvm, seed: rand() * 10, tears: !R.minor, modest: R.minor, attireOwned: !!fig.cast, decals });
+    const mat = clothMat({ entries, maps: a.maps, uvm: M.uvm, seed: rand() * 10, tears: !R.minor, modest: R.minor, attireOwned: !!fig.cast, decals, figure: fig });
     if (decals) mat.addEventListener('dispose', () => decals.texture.dispose());
-    for (const s of ['wet', 'snow']) if (R.state[s] != null) mat.userData.kit.set(s, R.state[s]);
+    for (const s of ['wet', 'snow']) {
+      const v = Math.max(-1, ...ids.map(id => byId[id]?.state[s] ?? R.state[s] ?? -1));
+      if (v >= 0) mat.userData.kit.set(s, v);
+    }
 
     // skeleton: body bones, then this asset's simulated bones
     const bones = [], inv = [], J = fig.joints, nb = BONES.length;
@@ -261,7 +271,7 @@ export async function install(engine, options = {}) {
   function baseLayer(fig, look) {
     if (fig._attireBase) return fig._attireBase;
     const g = coverGeometry(fig, look.wearer.body);
-    const mat = clothMat({ entries: [0, 1].map(() => ({ item: MODEST_BASE, name: 'main', fabric: 'jersey', color: [0.05, 0.07, 0.1], wear: 0, locked: true })), aux: true, uvm: 1, modest: true });
+    const mat = clothMat({ entries: [0, 1].map(() => ({ item: MODEST_BASE, name: 'main', fabric: 'jersey', color: [0.05, 0.07, 0.1], wear: 0, locked: true })), aux: true, uvm: 1, modest: true, figure: fig });
     mat.transparent = false; mat.opacity = 1; mat.side = THREE.DoubleSide;
     const mesh = new THREE.SkinnedMesh(g, mat); mesh.name = 'attire:' + MODEST_BASE; mesh.frustumCulled = false; mesh.castShadow = mesh.receiveShadow = true;
     const bones = fig.skeleton?.bones || fig.bones, inv = fig.skeleton?.boneInverses || bones.map((b, i) => new THREE.Matrix4().makeTranslation(-fig.joints[i * 3], -fig.joints[i * 3 + 1], -fig.joints[i * 3 + 2]));
@@ -335,7 +345,12 @@ export async function install(engine, options = {}) {
       setInertia(k) { look.inertia = k ?? null; return look; },
       setFloor(f) { look.floor = f; return look; },
       setLod(n) { if (!(fig.cast && fig.fixedLod == null && n === fig.lod)) look.lod = n; applyLod(look); return look; },
-      setLight(s) { look.light = s; each(p => mats(p).forEach(m => m.userData.kit?.setLight?.(s))); return look; },
+      setLight(s) {
+        look.light = s;
+        // cast lights the whole figure through one shared slot where the backend has them
+        if (fig._lit) { if (!look.ownLight) return look; s = null; }
+        look.ownLight = !!s; each(p => mats(p).forEach(m => m.userData.kit?.setLight?.(s))); return look;
+      },
       reset() { each(p => p.sim?.reset()); return look; },
       dispose() {
         if (look.dead) return; look.dead = true;
@@ -354,6 +369,7 @@ export async function install(engine, options = {}) {
     });
     const offs = [fig.on('post', dt => { for (const p of look.parts) p.sim?.update(dt); }, 10), fig.on('apply', dt => {
       if (fig.light && !fig.cast) look.setLight(fig.light);
+    else if (fig.cast && fig.sample) look.ownLight = true;
       applyLod(look);
       const b = fig._attireBase; if (b) { b.mesh.visible = true; b.mat.visible = true; if (b.mesh.parent !== fig.root) fig.root.add(b.mesh); }
       for (const p of look.parts) p.apply?.(dt);
@@ -433,7 +449,7 @@ export async function install(engine, options = {}) {
       const g = e.groom || (e.a.meta.type === 'beard' ? R.beard : R.hair) || normalize({ hair: e.a.meta.id }, who).hair;
       if (R.minor && (e.a.meta.type === 'beard' || !g || CATALOG[e.a.meta.style || e.a.meta.id]?.minor === false)) continue;
       if (look.hidesHair === true && e.a.meta.type === 'hair') continue;
-      const p = await api._hairPart(look, e.a, g); if (p) { e.a.refs++; look.parts.push(p); }
+      const p = await api._hairPart(look, e.a, g); if (p) { e.a.refs++; look.parts.push(p); for (const m of p.mats || [p.mat]) gl?.fxAdopt(m?.userData?.kit?.uniforms, fig); }
     }
     if (fig.disposed || ticket !== fig._attireTicket) { look.replaced = true; look.dispose(); return fig.attire || null; }
     const prev = fig.attire; if (prev) { prev.replaced = true; prev.dispose(); }

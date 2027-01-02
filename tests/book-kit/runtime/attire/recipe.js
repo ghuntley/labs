@@ -48,6 +48,7 @@ export function modestColor(c, skin, seed = 0) {
   return near ? hexToLinear(MODEST_FALLBACK[Math.abs(seed | 0) % MODEST_FALLBACK.length]) : c;
 }
 const COVERS = new Set(['top', 'bottom', 'full', 'outer', 'base', 'armour']);
+const slotOf = id => CATALOG[id]?.slot;
 export const coversBody = id => COVERS.has(CATALOG[id]?.slot) || !CATALOG[id];
 
 // ---------------------------------------------------------------- normalising
@@ -87,7 +88,7 @@ function groom(e, fallback) {
   if (typeof e === 'string') e = { style: e };
   const style = e.style || e.id; if (!style || style === 'none' || style === 'bald') return null;
   const color = pick(e) || fallback?.color || hexToLinear(HAIR_COLORS.brown);
-  return { ...e, style, color, split: pick(e, 'split', 'splitHex'), tip: pick(e, 'tip', 'tipHex'), root: pick(e, 'root', 'rootHex'), streak: pick(e, 'streak', 'streakHex'),
+  return { ...e, style, color, dyed: !!pick(e), split: pick(e, 'split', 'splitHex'), tip: pick(e, 'tip', 'tipHex'), root: pick(e, 'root', 'rootHex'), streak: pick(e, 'streak', 'streakHex'),
     grey: unit(e.grey ?? fallback?.grey ?? 0), shine: e.shine ?? 1, opts: e.opts || {} };
 }
 
@@ -117,7 +118,17 @@ export function normalize(recipe, who = {}) {
     const want = hood === true || hood === 'up' ? 'hood_up' : hood === 'down' ? 'hood_down' : null, at = list.findIndex(i => i.id === 'hood_up' || i.id === 'hood_down');
     const src = list.find(i => i.opts.hood != null);
     if (at >= 0) { if (want) list[at] = { ...list[at], id: want }; else list.splice(at, 1); }
-    else if (want && CATALOG[want]) { const h = item(want, base); if (src.colors.main) h.colors.main = src.colors.main; list.push(h); }
+    else if (want && CATALOG[want]) list.push(item(want, base));
+  }
+  // a hood is cut from the cloth of the robe or coat it is worn with
+  const isHood = i => i.id === 'hood_up' || i.id === 'hood_down';
+  const under = list.find(i => i.opts.hood != null && !isHood(i)) || list.find(i => slotOf(i.id) === 'outer' && !isHood(i)) || list.find(i => slotOf(i.id) === 'full');
+  if (under) for (const h of list) if (isHood(h)) {
+    if (!h.colors.main && !h.fabrics.main) {
+      if (under.colors.main) h.colors = { ...h.colors, main: under.colors.main };
+      if (under.fabrics.main) h.fabrics = { ...h.fabrics, main: under.fabrics.main };
+      h.pattern ??= under.pattern;
+    }
   }
   const palette = {};
   for (const [k, v] of Object.entries(recipe.colors || {})) palette[k] = colorOf(v);

@@ -9,8 +9,11 @@ def robe(F, under, id, fabric='heavywool', color='#54433a', bottom=0.08, flare=0
     s = F.s
     gm = Garment(F, id, under, main=dict(fabric=fabric, color=color, wear=o.get('wear', 0.2), dirt=o.get('dirt', 0.12)),
                  lining=dict(fabric=fabric, color=lining or color, **({} if lining else dict(like='main'))))
-    g = top(F, hem=belt_y - 0.01, sleeve=sleeve, ease=[(1.0, ease * 0.5), (1.16, ease * 1.2), (1.3, ease * 0.9), (1.45, ease * 0.5)], body_ease=ease * 0.4, fit=0.35 if F.sex >= 0.5 else 0.15, fall=0.4 if F.sex >= 0.5 else 0.3,
-            sleeve_r=[(0.1, 0.05), (0.5, 0.06), (1.0, 0.062), (sleeve, bell)], sleeve_drop=0.8, neck=dict(width=0.012, front=0.015, ring=True), under=under, panels='coat', blend=0.03)
+    # a habit is cut straight; on a curved figure it spans the waist and runs clear over the hips
+    fem = F.sex < 0.5
+    g = top(F, hem=belt_y - 0.01, sleeve=sleeve, ease=[(1.0, ease * (1.0 if fem else 0.5)), (1.16, ease * 1.2), (1.3, ease * (0.5 if fem else 0.9)), (1.45, ease * 0.5)], body_ease=ease * 0.4,
+            fit=0.15 if fem else 0.35, fall=0.3 if fem else 0.4, span=0.7 if fem else 0.0,
+            sleeve_r=[(0.1, 0.045), (0.5, 0.053), (1.0, 0.058), (sleeve, bell)] if fem else [(0.1, 0.05), (0.5, 0.06), (1.0, 0.062), (sleeve, bell)], sleeve_drop=0.8, neck=dict(width=0.012, front=0.015, ring=True), under=under, panels='coat', blend=0.03)
     drape_top(F, gm, g, 'heavy', 0.8, seed, belt=belt_y, hang=0.8, stack=0.6, relief=0.6)
     gm.add(g, thick=0.005, lip=0.05, collide=True, lining='lining', stitch=dict(ST, centre=None), hem_sel=lambda q: q.V[:, 1] > F.y(belt_y) + 0.05, crumple=0.6)
     gm.add(binding(g, F.nk['c'], 0.018, 0.002), 'main', thick=0.003, follow=g, kind='band', stitch=False, crumple=0.3, paint=stitches(1, 0.014, 0.12))
@@ -21,8 +24,8 @@ def robe(F, under, id, fabric='heavywool', color='#54433a', bottom=0.08, flare=0
         w = fold_wave(a, folds, seed, 0.8)
         w2 = fold_wave(a + 0.3, folds * 2, seed + 1, 0.4) * ss(0.4, 1.0, V) * 0.3
         return (w + w2) * (0.85 + 0.3 * np.sin(A * 2 + ph[1]))
-    sk = hang(F, gm, g, bottom=bottom, ease=0.014, flare=flare, gather=0.012, folds=folds, famp=0.04, seed=seed, edge=0.014, bend=0.35, stiff=0.1, wave=wave, steps=80,
-              cols=None, rows=None, power=1.0, hem_curve=lambda a: 0.008 * np.sin(a * 3 + ph[2]))
+    sk = hang(F, gm, g, bottom=bottom, ease=0.014, flare=flare * (0.7 if fem else 1), gather=0.012, folds=folds, famp=0.04, seed=seed, edge=0.014, bend=0.35, stiff=0.1, wave=wave, steps=80,
+              cols=None, rows=None, power=1.0, hem_curve=lambda a: 0.008 * np.sin(a * 3 + ph[2]), **(dict(taut=0.15) if fem else {}))
     sk.meta['simargs'].update(rows=8, cols=16)
     def paint(t):
         a = t.attr('ang'); v = t.attr('gv'); fd = t.attr('fold') / (0.04 * s)
@@ -50,7 +53,7 @@ def _under_cloth(under):
 
 def _capelet(F, gm, length, seed=4):
     if not length: return None
-    m = capelet(F, gm, length, 0.010, seed=seed)
+    m = capelet(F, gm, length, 0.010, seed=seed) if F.sex >= 0.5 else capelet(F, gm, length, 0.006, seed=seed, famp=0.010, side=0.04)
     return gm.add(m, thick=0.005, lip=0.03, lining='lining', stitch=dict(ST, hem_where=lambda t: t.attr('gv') > 0.5), nohide=True, crumple=0.8, hem_sel=lambda q: q.va['gv'] > 0.5)
 
 

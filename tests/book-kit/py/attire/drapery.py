@@ -33,7 +33,12 @@ def hang(F, gm, g=None, top=1.08, bottom=0.3, kind='skirt', rows=7, cols=14, **k
     sdf = gm.under.sdf(False) if gm.under else torso_dummy(F)
     if g is not None:
         kw.setdefault('start', hem_ring(F, g)); top = float(F.yref(g.V[:, 1].min())) + 0.01
-        under = g.meta['tube'] if under is None else under
+        if under is None:
+            under = g.meta['tube']
+            if kw.get('taut'):
+                # below the bodice only the body counts
+                k_ = ss(g.V[:, 1].min() - 0.02, g.V[:, 1].min() - 0.12 * F.s, under.t)[:, None]
+                under = under.copy(lerp(under.R, F.torso.R + 0.004, k_))
     sk = skirt(F, top=top, bottom=bottom, under=under, sdf=sdf, **kw)
     if g is not None:
         W0 = surf(g).weights(sk.V); k = ss(0.0, 0.2, sk.va['gv'])[:, None]

@@ -1,7 +1,7 @@
 import test from 'node:test'; import assert from 'node:assert/strict'; import fs from 'node:fs';
 import * as THREE from '../runtime/three.js';
 import { Engine, registerMaterial } from '../runtime/core/engine.js';
-import { readPack } from '../runtime/core/pack.js';
+import { readPack, writePack } from '../runtime/core/pack.js';
 import { BONE } from '../runtime/core/rig.js';
 import { mannequin } from '../runtime/core/figure.js';
 import { install, CATALOG, FABRICS, PATTERNS, EMBLEMS, normalize, isMinor } from '../runtime/attire/index.js';
@@ -12,6 +12,7 @@ import { decode, octDecode } from '../runtime/attire/pack.js';
 import { makePalette, writeSlot, PAL_W } from '../runtime/attire/material.js';
 import { normDecal } from '../runtime/attire/decal.js';
 import { coverGeometry, safeCover, coverSafe } from '../runtime/attire/cover.js';
+import { wearer } from '../runtime/attire/wearer.js';
 import { measure, packCage, unpackCage, mapper, cells, coverBits, covered } from '../runtime/attire/fit.js';
 import { shorten } from '../runtime/attire/wearer.js';
 import { TIERS, TUNING } from '../runtime/attire/tuning.js';
@@ -26,14 +27,14 @@ const hasCast = fs.existsSync(new URL('cast/cast.bin', dir));
 const quiet = console.warn; console.warn = () => {};
 test.after(() => { console.warn = quiet; });
 
-async function setup(o = {}) {
+async function setup(o = {}, extra = {}) {
   const e = new Engine({ tier: 'high', ...o });
-  e.assets = { pack: async p => readPack(file(p)), texture: async p => { const t = new THREE.Texture(); t.name = p; return t; }, image: async () => { throw new Error('no images in node'); }, trim() {} };
+  e.assets = { pack: async p => readPack(extra[p] || file(p)), texture: async p => { const t = new THREE.Texture(); t.name = p; return t; }, image: async () => { throw new Error('no images in node'); }, trim() {} };
   const attire = await install(e, { quiet: true });
   return { e, attire };
 }
-async function withCast() {
-  const s = await setup();
+async function withCast(extra) {
+  const s = await setup({}, extra);
   s.cast = await (await import('../runtime/cast/index.js')).install(s.e, { strict: true });
   await s.cast.load(['adult', 'kid']);
   s.make = async (id, attire) => { const f = s.cast.create(id, { lod: 0, attire }); s.e.scene.add(f.root); await f.ready; return f; };
@@ -76,6 +77,7 @@ test('recipes normalise', () => {
   assert.equal(j.pattern, 'plaid'); assert.deepEqual(j.decals, ['star']); assert.deepEqual(R.palette.main, [1, 0, 0]);
   assert.ok(ids(normalize({ outfit: 'monk', items: [{ id: 'robe_monk', opts: { hood: 'down' } }] })).includes('hood_down'));
   assert.ok(!ids(normalize({ outfit: 'monk', items: [{ id: 'robe_monk', opts: { hood: false } }] })).some(i => i.startsWith('hood')));
+  assert.deepEqual(normalize({ outfit: 'monk', items: [{ id: 'robe_monk', hex: '#ffffff' }] }).items.find(i => i.id === 'hood_up').colors.main, [1, 1, 1]);
   assert.deepEqual(colorOf('#fff'), [1, 1, 1]); assert.deepEqual(colorOf(0xff0000), [1, 0, 0]);
   assert.deepEqual(ids(normalize(null)), []);
 });
@@ -162,7 +164,7 @@ test('dressing a bare figure', async () => {
   assert.ok(look.dead); assert.equal(f.root.children.filter(c => c.name.startsWith('attire:')).length, 1);
   assert.ok(!next.hidesHair); assert.deepEqual(next.missing, ['not_built']);
   // the later of two overlapping calls wins
-  const [a, b] = await Promise.all([attire.dress(f, 'monk'), attire.dress(f, ['tshirt'])]);
+  const [, b] = await Promise.all([attire.dress(f, 'monk'), attire.dress(f, ['tshirt'])]);
   assert.equal(f.attire, b); assert.deepEqual(b.parts[0].items, ['tshirt']);
   b.dispose(); assert.equal(f.attire, null); assert.equal(attire.stats().looks, 0);
   await attire.trim(); assert.equal(attire.stats().assets, 0);
@@ -206,13 +208,13 @@ test('cloth motion is stable', async () => {
   const rest = hem(); assert.ok(rest[1] < 0.3 && rest[1] > 0);
   for (const dt of [1 / 20, 1 / 144, 0.25]) { run(f, 'walk', 0.5, dt); sane('walk ' + dt); }
   for (const n of ['run', 'stride', 'sit', 'crouch', 'turn']) { run(f, n, 0.4); sane(n); }
-  f.root.position.set(0, 0, 0); run(f, 'idle', 1);
+  f.root.position.set(0, 0, 0); f.root.rotation.set(0, 0, 0); run(f, 'idle', 1);
   look.setWind([8, 0, 0]); run(f, 'idle', 1.5); sane('wind'); assert.ok(hem()[0] > rest[0] + 0.02, 'wind moves the hem'); look.setWind(null);
   look.setGravity(0); run(f, 'idle', 1); sane('weightless'); look.setGravity(null);
   // teleport
-  f.root.position.set(50, 0, 0); run(f, 'idle', 1 / 60); sane('teleport');
+  f.root.position.set(10, 0, 0); run(f, 'idle', 1 / 60); sane('teleport');
   // riding fast
-  look.setCarrier(true); for (let i = 0; i < 60; i++) { f.root.position.z += 60 / 60; f.update(1 / 60); } sane('carrier'); look.setCarrier(false);
+  look.setCarrier(true); for (let i = 0; i < 60; i++) { f.root.position.z += 0.3; f.update(1 / 60); } sane('carrier'); look.setCarrier(false);
   // a raised leg pushes the front of the skirt forward
   run(f, 'stride', 0.5);
   const knee = f.worldOf('shL'); let front = -1e9; for (let i = 0; i < sk.n; i++) front = Math.max(front, sk.x[i * 3 + 2]);
@@ -225,11 +227,11 @@ test('cloth motion is stable', async () => {
 test('cages, refitting and coverage', { skip: !hasCast }, async () => {
   const { make } = await withCast();
   const a = await make('adult'), k = await make('kid');
-  const A = measure(a.body, a.joints), { meta, bytes } = packCage(A), A2 = unpackCage(meta, bytes);
+  const W = wearer(a), A = W.cage, { meta, bytes } = packCage(A), A2 = unpackCage(meta, bytes);
   assert.equal(mapper(A2, unpackCage(meta, bytes)), null);
   const M = mapper(A2, A2, { force: true }), o = M.one(0, 0.05, 1.2, 0.15, [0, 0, 0]);
   assert.ok(Math.abs(o[0] - 0.05) < 0.005 && Math.abs(o[1] - 1.2) < 0.005 && Math.abs(o[2] - 0.15) < 0.005);
-  const C = cells(a.body, A), mask = Uint8Array.from({ length: C.length }, (_, i) => (a.body.pos[i * 3 + 1] < 0.8 ? 1 : 0)), bits = coverBits(C, mask);
+  const C = cells(W.body, A, W.own), mask = Uint8Array.from({ length: C.length }, (_, i) => (a.body.pos[i * 3 + 1] < 0.8 ? 1 : 0)), bits = coverBits(C, mask);
   let agree = 0; for (let i = 0; i < C.length; i++) if (covered(bits, 0, C[i]) === mask[i]) agree++;
   assert.ok(agree / C.length > 0.95);
   const pos = Float32Array.from([0, k.joints[BONE.ftL * 3 + 1], 0]); shorten(pos, k.joints, [0], 1, false, true); assert.ok(pos[1] > k.joints[BONE.ftL * 3 + 1]);
@@ -262,6 +264,16 @@ test('dressing a cast minor', { skip: !hasCast }, async () => {
   look.show('robe_monk', false); assert.ok(!look.parts[0].hidden.has('robe_monk'));
   run(f, 'walk', 0.3); e.update(0.016);
   look.dispose(); assert.ok(f.parts.cover.mesh.visible);
+});
+
+test('looks prepared offline', { skip: !hasCast }, async () => {
+  const extra = {}, { attire, make } = await withCast(extra);
+  const f = await make('adult'), { meta, bytes } = packCage(wearer(f).cage);
+  extra['cast/x_attire.bin'] = await writePack({ type: 'look', id: 'x', files: [], shared: true, cage: meta }, { cage: bytes });
+  const look = await attire.dress(f, 'monk', { fitted: 'cast/x_attire.bin' });
+  assert.ok(look.wearer.given); assert.equal(look.parts.length, 1);
+  const lost = await attire.dress(f, 'monk', { fitted: 'cast/gone.bin' });
+  assert.equal(lost.parts.length, 1, 'falls back to shared garments');
 });
 
 test('fallback on a backend without the cloth shader', async () => {

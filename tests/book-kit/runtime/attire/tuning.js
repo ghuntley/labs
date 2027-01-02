@@ -38,7 +38,7 @@ export const TUNING = {
   // shading
   clothDetail: 1.0,
   hairShine: 1.0,
-  flashGain: 0.6,
+  flashGain: 1.0,
   glowGain: 1.0,
 };
 

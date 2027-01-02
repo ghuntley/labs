@@ -57,6 +57,10 @@ def coverage(F, garments):
                 E = cKDTree(np.concatenate([a + (b - a) * u for u in (0, 0.5, 1)]))
                 ok[ok] = E.query(q[ok])[0] > g.meta.get('margin', 0.035)
             hit[idx[ok]] = True
+            if g.meta.get('fork') is not None:
+                # inner thighs and the fork lie inside the legs whatever the rays find
+                C = F.memo('coords', lambda: bk.coords(F, F.V))
+                hit |= (F.armw < 0.5) & (P[:, 1] < F.y(g.meta['waist']) - 0.06 * F.s) & (C['tl'] < g.meta['length'] - 0.15)
         for f in gm.hide: hit |= f(P) if callable(f) else f
     return hit
 

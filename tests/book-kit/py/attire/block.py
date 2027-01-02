@@ -195,8 +195,12 @@ def leg_dummy(F):
         D = torso_dummy(F); X, Y, Z = D.grid(); s = F.s; cy = F.L['crotch'][1]
         heavy = ndimage.gaussian_filter(D.G, 0.025 * s / D.h)
         w = np.exp(-((Y - cy - 0.03 * s) / (0.10 * s)) ** 2) * np.exp(-(X / (0.08 * s)) ** 2)
-        return D.like(D.G * (1 - w) + heavy * w)
-    return F.memo('ldummy', lambda: cached(f'ldummy2_{F.key}', make))
+        G_ = D.G * (1 - w) + heavy * w
+        # cloth spans the cleft of the seat
+        br = D.close(0.06 * s).G
+        w2 = np.exp(-((Y - cy - 0.06 * s) / (0.07 * s)) ** 2) * np.exp(-(X / (0.07 * s)) ** 2) * ss(F.J['thL'][2], F.J['thL'][2] - 0.05 * s, Z)
+        return D.like((G_ * (1 - w2) + np.minimum(br, G_) * w2).astype(np.float32))
+    return F.memo('ldummy', lambda: cached(f'ldummy3_{F.key}', make))
 
 
 def limb_offset(F, name):

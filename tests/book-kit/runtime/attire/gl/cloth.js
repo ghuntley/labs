@@ -1,7 +1,7 @@
 // The `cloth` material family for WebGL2: fabric and worn gear in one shader, driven by a palette.
 import * as THREE from '../../three.gl.js';
 import { lit } from './lit.js';
-import { fxUniforms, FX_VPARS, FX_VERT, FX_PARS, FX_OUT } from './fx.js';
+import { fxUniforms, fxAdopt, castUniforms, FX_VPARS, FX_VERT, FX_PARS, FX_OUT } from './fx.js';
 import { PRINT_PARS } from './print.js';
 
 const PARS = FX_PARS + PRINT_PARS + /* glsl */`
@@ -18,6 +18,12 @@ uniform mediump sampler2DArray tWeave; uniform sampler2D tMarks;
 #endif
 #ifdef A_VMASK
 varying vec4 vMask;
+#endif
+#ifdef A_CAST
+uniform vec4 uCastGain; uniform vec4 uCastFill; uniform vec4 uCastRim;
+#endif
+#ifdef A_REST
+varying vec3 vRest;
 #endif
 #ifdef A_DECAL
 varying vec3 vBindN;
@@ -63,7 +69,10 @@ vec3 mk = vec3(0.3, 0.2, 0.5);
   mk = vec3(vMask.r, vMask.g, 0.5); ao = vMask.a;
 #endif
 #ifndef A_MAPS
-  base *= s.albedo; 
+  base *= s.albedo; ao = s.ao;
+  #ifdef A_PBRMAP
+  rough = s.rough; metal = s.metal;
+  #endif
 #endif
 mat3 fr = aFrame(s.P, s.N, uv);
 vec2 m = uv * uMisc.x;   // metres
@@ -221,7 +230,11 @@ if (dglow > 0.0) s.emissive += dec.rgb * dec.a * dglow * expo;
 #if defined(A_MAPS)
 s.sunVis = mix(1.0, ao, 0.35);
 #endif
+#ifdef A_REST
+fxSurface(s, vRest);
+#else
 fxSurface(s, vKitLocal);
+#endif
 `;
 
 const DIRECT = /* glsl */`
@@ -242,6 +255,11 @@ vec3 sh = aSheen * aCharlie(aSheenR * aSheenR + 0.05, NoH) * aVisCloth(NoV, NoL)
 diffuse += lc * l.diffuse * dd * 0.3183099 * (1.0 - 0.25 * aSat(aLum(aSheen)));
 specular += lc * l.specular * (spec + min(sh, vec3(2.0)));
 `;
+const CAST_DIRECT = 'diffuse *= uCastGain.rgb; specular *= uCastGain.rgb;';
+const CAST_INDIRECT = `
+diffuse *= uCastGain.rgb; specular *= uCastGain.rgb;
+diffuse += dc * uCastFill.rgb * (0.4 * 0.3183099) * occ;
+diffuse += uCastRim.rgb * (dc * 1.5 + 0.03) * (pow(1.0 - NoV, 3.0) * 0.3183099) * i.ao;`;
 
 const INDIRECT = /* glsl */`
 float NoV = max(dot(s.N, s.V), 1e-3);
@@ -265,23 +283,38 @@ export function clothMaterial(engine, o) {
   if (o.vmask) defines.A_VMASK = 1;
   if (o.tears && q >= 1) defines.A_TEARS = 1;
   if (o.decals) defines.A_DECAL = 1;
+  // on a cast figure, clothing takes the same light metering, fill and rim as the skin
+  const C = castUniforms(o.figure);
+  if (C) defines.A_CAST = 1;
+  if (o.figure) defines.A_REST = 1;
+  const x = o.extra || {};
+  if (x.roughnessMap?.isTexture || x.metalnessMap?.isTexture) defines.A_PBRMAP = 1;
   const U = {
     ...fxUniforms(),
     tPal: { value: o.palette }, uStateA: { value: new THREE.Vector4(0, 0, 0, 0) }, uStateB: { value: new THREE.Vector4(0, 0, 0, 0) },
     uMisc: { value: new THREE.Vector4(o.uvm || 1, o.detail ?? 1, o.normalScale ?? 1, o.seed || 0) },
   };
   U.uFxC.value.y = engine.comfort?.motion ?? 1;
+  fxAdopt(U, o.figure);
+  if (C) Object.assign(U, { uCastGain: C.cGain, uCastFill: C.cFillC, uCastRim: C.cRimC });
   if (o.decals) Object.assign(U, { tDecal: { value: o.decals.texture }, uDec: { value: o.decals.u } });
   if (o.maps) Object.assign(U, { tN: { value: o.maps.n }, tS: { value: o.maps.s }, tM: { value: o.maps.m } });
   if (defines.A_DETAIL) Object.assign(U, { tWeave: { value: o.weave }, tMarks: { value: o.marks } });
   const base = { color: 0xffffff, roughness: 0.8, metalness: 0, side: o.side ?? THREE.DoubleSide };
-  if (!o.maps) { if (o.map?.isTexture) base.map = o.map; if (o.normalMap?.isTexture) base.normalMap = o.normalMap; if (o.vertexColors) base.vertexColors = true; }
+  if (!o.maps) {
+    Object.assign(base, x);
+    if (defines.A_PBRMAP) { base.roughness = x.roughness ?? 1; base.metalness = x.metalness ?? (x.metalnessMap ? 1 : 0); }
+    if (o.map?.isTexture) base.map = o.map; if (o.normalMap?.isTexture) base.normalMap = o.normalMap; if (o.vertexColors) base.vertexColors = true;
+  }
+  const direct = C ? `{${q >= 1 ? DIRECT : 'kitBRDF(s, l, diffuse, specular);'}${CAST_DIRECT}}` : q >= 1 ? DIRECT : undefined;
+  const indirect = C ? (q >= 1 ? INDIRECT + CAST_INDIRECT : `kitAmbient(s, i, diffuse, specular);${CAST_DIRECT}`) : q >= 1 ? INDIRECT : undefined;
   const m = lit(engine, base, {
-    key: 'attire-cloth', defines, uniforms: U, samplers: o.decals ? 7 : 6, character: o.character ?? true, backLight: true, bake: o.bake,
+    key: 'attire-cloth', defines, uniforms: U, samplers: o.maps ? (o.decals ? 7 : 6) : 3, character: o.character ?? true, backLight: true, bake: o.bake,
+    ...(C ? { assist: false } : {}), ...(o.cutaway != null ? { cutaway: o.cutaway } : {}),
     vertexPars: `${FX_VPARS}
-${o.maps || o.aux ? 'attribute vec4 aAux;' : ''} varying vec4 vAux; ${o.vmask ? 'attribute vec4 mask; varying vec4 vMask;' : ''} ${o.decals ? 'varying vec3 vBind; varying vec3 vBindN;' : ''}`,
-    vertex: `${o.maps || o.aux ? 'vAux = aAux;' : 'vAux = vec4(0.0);'} ${o.vmask ? 'vMask = mask;' : ''} ${o.decals ? 'vBind = position; vBindN = normal;' : ''}${FX_VERT}`,
-    pars: PARS, surface: SURFACE, direct: q >= 1 ? DIRECT : undefined, indirect: q >= 1 ? INDIRECT : undefined, output: FX_OUT,
+${o.maps || o.aux ? 'attribute vec4 aAux;' : ''} varying vec4 vAux; ${o.vmask ? 'attribute vec4 mask; varying vec4 vMask;' : ''} ${o.decals ? 'varying vec3 vBind; varying vec3 vBindN;' : ''} ${o.figure ? 'varying vec3 vRest;' : ''}`,
+    vertex: `${o.maps || o.aux ? 'vAux = aAux;' : 'vAux = vec4(0.0);'} ${o.vmask ? 'vMask = mask;' : ''} ${o.decals ? 'vBind = position; vBindN = normal;' : ''} ${o.figure ? 'vRest = position;' : ''}${FX_VERT}`,
+    pars: PARS, surface: SURFACE, direct, indirect, output: FX_OUT,
   });
   return m;
 }

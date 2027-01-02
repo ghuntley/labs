@@ -68,7 +68,7 @@ def neckline(F, P, width=0.012, front=0.015, back=0.0, rise=0.0, v=0.0, vw=None,
     return f
 
 
-def torso_block(F, ease=0.012, fall=0.25, fit=0.0, top=None, bottom=0.5, flare=0.0, hem=0.9, square=0.0, chest=0.0, smooth_=2.0, under=None, boxy=0.0):
+def torso_block(F, ease=0.012, fall=0.25, fit=0.0, top=None, bottom=0.5, flare=0.0, hem=0.9, square=0.0, chest=0.0, smooth_=2.0, under=None, boxy=0.0, span=0.0):
     """Tube describing a tailored torso. ease: metres or curve over reference height.
     fall: how quickly cloth tucks back in below the chest (m per m). fit: 0 hangs straight .. 1 follows the waist."""
     tb = F.torso; t = tb.t; R = tb.R.copy(); s = F.s
@@ -97,6 +97,19 @@ def torso_block(F, ease=0.012, fall=0.25, fit=0.0, top=None, bottom=0.5, flare=0
         H[i] = np.maximum(H[i], H[i + 1] - rate * dy)
     # cloth also bridges upward hollows a little (under the seat, above the belly)
     for i in range(np.searchsorted(t, F.L['crotch'][1]), i0): H[i] = np.maximum(H[i], H[i - 1] - (0.5 + fit) * dy)
+    if span:
+        # loose cloth spans the hollow of the waist: draw each meridian toward the taut line from chest to hip
+        a_, b_ = np.searchsorted(t, F.y(hem) - 0.03 * s), i0
+        if b_ - a_ > 4:
+            seg = H[a_:b_ + 1]; u = np.linspace(0, 1, len(seg))[:, None]
+            taut = seg.copy()
+            for j in range(seg.shape[1]):
+                hull = [0]
+                for i in range(1, len(seg)):
+                    while len(hull) > 1 and (seg[hull[-1], j] - seg[hull[-2], j]) * (i - hull[-1]) <= (seg[i, j] - seg[hull[-1], j]) * (hull[-1] - hull[-2]): hull.pop()
+                    hull.append(i)
+                taut[:, j] = np.interp(np.arange(len(seg)), hull, seg[hull, j])
+            H[a_:b_ + 1] = lerp(seg, taut, span)
     if boxy:
         # a straight cut: the section between chest and hem approaches the widest it has anywhere
         k = (t > F.y(hem) - 0.05) & (np.arange(len(t)) <= i0)
@@ -159,7 +172,7 @@ def settle_boundary(g, field, S=None, it=6):
 # ------------------------------------------------------------------ tops
 def top(F, hem=0.92, sleeve=1.95, ease=0.014, fall=0.25, fit=0.2, flare=0.0, square=0.2, neck=None, sleeve_ease=0.012, sleeve_r=None,
         sleeve_fit=0.5, shoulder=0.0, pad=0.0, chest=0.0, edge=0.013, hem_curve=None, open_front=None, under=None, extra=None, drop=0.0,
-        panels='shirt', armhole=0.0, blend=0.03, yoke=None, body_ease=None, min_gap=None, cuff=None, structure=0.0, boxy=0.0, cinch=None, sleeve_drop=0.0):
+        panels='shirt', armhole=0.0, blend=0.03, yoke=None, body_ease=None, min_gap=None, cuff=None, structure=0.0, boxy=0.0, cinch=None, sleeve_drop=0.0, span=0.0):
     """Upper-body garment. sleeve: end along the arm (0 shoulder, 1 elbow, 2 wrist), or None for sleeveless.
     sleeve_r: radius curve over t in reference metres. open_front: half width of a front opening (number or curve over yr)."""
     s = F.s; neck = neck or {}
@@ -169,7 +182,7 @@ def top(F, hem=0.92, sleeve=1.95, ease=0.014, fall=0.25, fit=0.2, flare=0.0, squ
         if body_ease is not None: body_ease = max(body_ease, 0.008)
         neck = {k: (min(v, 0.04) if k in ('front', 'v') else v) for k, v in neck.items()}
     under = under if under else None
-    tb = torso_block(F, ease, fall, fit, flare=flare, hem=hem, square=square, chest=chest, under=under.tube if under else None, boxy=boxy)
+    tb = torso_block(F, ease, fall, fit, flare=flare, hem=hem, square=square, chest=chest, under=under.tube if under else None, boxy=boxy, span=span)
     if cinch:   # (height, depth, width): a drawcord pulls the shell in
         cy_, cd, cw_ = cinch; k_ = np.exp(-((tb.t - F.y(cy_)) / (cw_ * s)) ** 2)[:, None]
         floor_ = (under.tube.R if under else F.torso.R) + 0.006
@@ -320,6 +333,19 @@ def _adopt(g, o):
 
 
 # ------------------------------------------------------------------ trousers
+def fork(F, drop=0.015):
+    """The parting between trouser legs. Returns (apex height, half width of the cut as f(y), distance field over a grid)."""
+    s = F.s; top_ = F.L['crotch'][1] - drop * s; zc = F.J['thL'][2] + 0.005 * s
+    w0 = max(0.011 * s, 1.8 * F.sdf.h)
+    half = lambda y: w0 + 0.05 * np.maximum(top_ - y, 0)
+    def cut_(X, Y, Z, grow=0.0):
+        # the rise climbs away from the fork toward front and back
+        dz = Z - zc; lift = np.minimum(np.where(dz > 0, 5.0, 3.0) / s * dz ** 2, 0.08 * s)
+        r = w0 + grow; c = top_ + lift - r; up = np.maximum(Y - c, 0)
+        return np.sqrt(X ** 2 + up ** 2) - r - 0.05 * np.maximum(c - Y, 0)
+    return top_, half, cut_
+
+
 def trousers(F, waist=1.04, length=1.92, ease=0.010, leg_ease=0.012, leg_r=None, fit=0.4, rise=0.0, edge=0.013, under=None, extra=None,
              crotch_drop=0.015, taper=None, front_dip=0.01, panels=True, seat=0.0):
     """Trousers. length along the leg (1 knee, 2 ankle). leg_r: radius curve over t in reference metres."""
@@ -337,7 +363,7 @@ def trousers(F, waist=1.04, length=1.92, ease=0.010, leg_ease=0.012, leg_r=None,
     D = leg_dummy(F)
     vol = D.G - lerp(min(ease, leg_ease) * 0.5, ease * 0.8, ss(cy - 0.1 * s, cy + 0.08 * s, B_.Y)).astype(np.float32) * s
     if under: vol = np.minimum(vol, under.sdf(False).G - 0.006)
-    vol = smin(vol, B_.tube(tb, cy - 0.05 * s, F.y(waist) + 0.08), 0.03 * s)
+    vol = smin(vol, B_.tube(tb, cy - 0.03 * s, F.y(waist) + 0.08), 0.03 * s)
     vol = np.maximum(vol, B_.Y - (F.y(waist) + 0.08))
     for sd, g_ in (('L', 1), ('R', -1)):
         rm = limb_radius(F, 'leg' + sd); r5 = float(rm(0.5)); lt = F.limb('leg' + sd)
@@ -352,14 +378,17 @@ def trousers(F, waist=1.04, length=1.92, ease=0.010, leg_ease=0.012, leg_r=None,
         pa, pb = lt.centre(0.5) + off(0.5), lt.centre(1.9) + off(1.9) * [1, 0, 0.6]
         pa = pa + [g_ * 0.004 * s, 0, 0]; pb = pb + [g_ * 0.006 * s, 0, 0]
         line = lambda t, pa=pa, pb=pb, lt=lt: (pa + (pb - pa) * ((np.asarray(t) - 0.5) / 1.4)[..., None]) - lt.centre(t)
-        vol = smin(vol, B_.limb('leg' + sd, 0.15, length + 0.12, rad, n=12, shift=line), 0.04 * s)
+        vol = smin(vol, B_.limb('leg' + sd, 0.15, length + 0.12, rad, n=12, shift=line), 0.03 * s)
     if crotch_drop > 0:
-        c = np.array([0, cy - crotch_drop * s + 0.045 * s, F.zc - 0.01 * s])
+        c = np.array([0, cy - crotch_drop * s + 0.05 * s, F.zc - 0.01 * s])
         dep = (F.torso.r(cy + 0.06 * s, 0) + F.torso.r(cy + 0.06 * s, np.pi)) / 2
         c[2] = F.zc + (F.torso.r(cy + 0.06 * s, 0) - F.torso.r(cy + 0.06 * s, np.pi)) / 2
-        vol = smin(vol, B_.ellipsoid(c, np.array([F.J['thL'][0], 0.055 * s, dep * 0.8])), 0.05 * s)
+        vol = smin(vol, B_.ellipsoid(c, np.array([F.J['thL'][0], 0.055 * s, dep * 0.75])), 0.035 * s)
     if seat: vol = smin(vol, B_.ellipsoid([0, hy - 0.03 * s, F.zc - 0.05 * s], np.array([0.14, 0.1, 0.07 + seat]) * s), 0.04)
     if extra is not None: vol = extra(B_, vol)
+    # part the legs at the fork, however close the thighs stand
+    apex, half, cut_ = fork(F, max(crotch_drop, 0.005))
+    vol = smax(vol, -cut_(B_.X, B_.Y, B_.Z), 0.03 * s)
     B_.G = vol.astype(np.float32)
 
     def field(P):
@@ -369,8 +398,20 @@ def trousers(F, waist=1.04, length=1.92, ease=0.010, leg_ease=0.012, leg_r=None,
             m = P[:, 0] * g_ >= 0; t, _ = F.limb_t('leg' + sd, P[m]); f[m] = np.minimum(f[m], (length - t) * 0.44 * s)
         return f
     g = shell_from(F, B_, field, edge)
-    g.meta.update(kind='legs', block=B_, tube=tb, field=field, length=length, waist=waist)
-    g.W = smooth(F.weights(g.V, ['torso', 'legL', 'legR', 'footL', 'footR'], k=10, sigma=0.02), g.A, 8)
+    # draw the inseams back in, so the thighs nearly meet as they do in worn trousers
+    V = g.V.copy(); ax = np.abs(V[:, 0]); w = half(V[:, 1]); reach = F.J['thL'][0]
+    k = ss(apex + 0.05 * s, apex - 0.03 * s, V[:, 1])
+    pull = (w - 0.0035 * s) * k * np.clip((reach - ax) / (reach - w), 0, 1) ** 1.5
+    V[:, 0] -= np.sign(V[:, 0]) * pull
+    g.V = V
+    g.meta.update(kind='legs', block=B_, tube=tb, field=field, length=length, waist=waist, fork=(apex, cut_))
+    # each leg takes its weights from its own side
+    W = F.weights(g.V, ['torso', 'legL', 'legR', 'footL', 'footR'], k=10, sigma=0.02)
+    own = ss(apex + 0.02 * s, apex - 0.06 * s, g.V[:, 1])[:, None]
+    for sd, sg in (('L', 1), ('R', -1)):
+        m = g.V[:, 0] * sg > 0
+        W[m] = lerp(W[m], F.weights(g.V[m], ['torso', 'leg' + sd, 'foot' + sd], k=10, sigma=0.02), own[m])
+    g.W = smooth(W, g.A, 8)
     if panels:
         zc = F.J['thL'][2] - 0.005
         zline = lambda P: P[:, 2] - np.interp(P[:, 1], [F.J['ftL'][1], F.J['shL'][1], F.J['thL'][1]], [F.J['ftL'][2], F.J['shL'][2], zc])
@@ -401,7 +442,7 @@ def gores(g, n):
 
 def skirt(F, top=1.08, bottom=0.4, ease=0.015, flare=0.15, gap=0.0, gap_top=0.0, arc=None, edge=0.014, under=None, start=None,
           folds=10, famp=0.0, seed=0, sim=True, bend=0.3, stiff=0.08, hem_curve=None, shape=None, gather=0.0, steps=160, collide=None,
-          cols=None, rows=None, power=1.2, pleat=0.0, sdf=None, thick_top=0.0, wave=None, **kw):
+          cols=None, rows=None, power=1.2, pleat=0.0, sdf=None, thick_top=0.0, wave=None, taut=0.0, **kw):
     """Hanging skirt built as a flared grid and draped under gravity.
     gap: half angle of a front opening at the hem. arc: (a0, a1) for a partial skirt or cape.
     start: optional ring of points (function ang->points) the top row is sewn to."""
@@ -425,6 +466,12 @@ def skirt(F, top=1.08, bottom=0.4, ease=0.015, flare=0.15, gap=0.0, gap_top=0.0,
     prof_y = np.linspace(y0, y1, 40); pa = np.arange(72) / 72 * TAU
     R = tb.r(prof_y[:, None] + 0 * pa, pa[None] + 0 * prof_y[:, None]) + ease * s
     for i in range(1, 40): R[i] = np.maximum(R[i], R[i - 1])
+    if taut:
+        # heavy cloth runs straight from the waist over the hips instead of tracing them
+        dy = (y0 - y1) / 39; T2 = R.copy()
+        for i in range(38, 0, -1): T2[i] = np.maximum(T2[i], T2[i + 1] - taut * dy)
+        T2 = np.minimum(T2, R[0] + taut * 1.5 * dy * np.arange(40)[:, None])
+        R = np.maximum(R, ndimage.gaussian_filter(T2, (1.5, 3), mode=('nearest', 'wrap')))
     env = Tube(prof_y[::-1], tb.centre(prof_y[::-1]), tb.F[:40], tb.S[:40], R[::-1])
     r_env = env.r(ys, A); r0 = env.r(y0 + 0 * A, A)
     k = shape(A, Vv) if shape is not None else 1.0
@@ -444,7 +491,7 @@ def skirt(F, top=1.08, bottom=0.4, ease=0.015, flare=0.15, gap=0.0, gap_top=0.0,
     P = np.stack([rr * np.sin(A), yy, F.zc + rr * np.cos(A)], -1)
     if start is not None:
         S0 = start(A[0]); d = S0 - P[0]
-        P = P + d[None] * (1 - ss(0, 0.35, Vv))[..., None]
+        P = P + d[None] * (1 - ss(0, 0.2 if taut else 0.35, Vv))[..., None]
     # uv in metres on the flat pattern
     du = np.concatenate([np.zeros((rows, 1)), np.cumsum(np.linalg.norm(np.diff(P, axis=1), axis=2), 1)], 1)
     uv = np.stack([du - du[:, -1:] / 2, -Vv * L], -1)

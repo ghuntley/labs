@@ -4,7 +4,7 @@
 //   node tools/attire/fetch.mjs --all                                  unpack everything into /tmp/kit/lib/attire
 //   node tools/attire/fetch.mjs casual_jacket monk --game <slug>       into games/<slug>/assets/kit/attire
 //   node tools/attire/fetch.mjs modern --out <dir>                     every item of a setting
-//   --cast <dir>        also take every id named in the `attire` recipes of a built cast (a folder or cast.bin)
+//   --cast <dir>        also take what the figures of a built cast wear (a folder or cast.bin), in the cuts they need
 //   --recipe <file>     also take every id named in a cast recipe file
 //   --bodies m,f,t,c    keep only these cuts (default: all)
 //   --fabrics a,b       also take the weaves of fabrics a game assigns at runtime; --all-weaves takes every weave
@@ -48,7 +48,7 @@ if (opts.publish) {
   for (const [g, ids] of Object.entries(groups)) {
     const all = [];
     for (const id of ids) {
-      const e = man.items[id], c = CATALOG[id] || {}, cuts = {};
+      const e = man.items[id], c = CATALOG[id] || {}, need = {};
       for (const [k, f] of Object.entries(cutsOf(e))) {
         const fs_ = filesOf(src, f), m = meta(path.join(src, f)); all.push(...fs_);
         cuts[k] = { file: f, files: fs_, bytes: fs_.reduce((n, x) => n + size(path.join(src, x)), 0), tris: m.tris, res: m.res, body: m.fit?.body, simNodes: (m.sims || []).reduce((n, s) => n + s.rows * s.cols, 0) };
@@ -84,19 +84,24 @@ if (opts.list) {
 }
 
 // ---- what is wanted
-const want = new Set(), fabrics = new Set(list('fabrics'));
+const want = new Set(), fabrics = new Set(list('fabrics')), need = {};
+let who = null;   // the cast figure whose recipe is being read
+// the cut the runtime would choose for this figure
+const cutFor = (e, w) => (w.minor && ((w.age < 11 && e.c && 'c') || (e.t && 't'))) || (e[w.sex] && w.sex) || CUTS.find(k => e[k] && e[k] === e.file) || CUTS.find(k => e[k]);
+function take1(id) { want.add(id); (need[id] ||= new Set()).add(who ? cutFor(avail[id], who) : '*'); }
 function add(id, quiet) {
   if (!id) return;
-  if (avail[id]) want.add(id);
+  if (who?.minor) id = MINOR_OUTFIT_SWAP[id] || MINOR_SWAP[id] || id;
+  if (avail[id]) take1(id);
   else if (CATALOG[id]?.items) CATALOG[id].items.forEach(i => add(i, quiet));
   else if (!quiet && CATALOG[id]?.kind !== 'hair' && CATALOG[id]?.kind !== 'beard') console.warn(`warning: "${id}" is not in the library`);
-  for (const s of [MINOR_SWAP[id], MINOR_OUTFIT_SWAP[id]]) if (s && avail[s]) want.add(s);
+  if (!who) for (const s of [MINOR_SWAP[id], MINOR_OUTFIT_SWAP[id]]) if (s && avail[s]) take1(s);
 }
 function fromRecipe(r) {
   if (!r) return;
   if (typeof r === 'string') return add(r);
   if (Array.isArray(r)) r = { items: r };
-  if (r.fit === 'unique') return;
+  if (!who && (r.fit === 'unique' || r.unique)) return;
   add(r.outfit);
   for (const it of r.items || []) {
     const i = typeof it === 'string' ? { id: it } : it;
@@ -107,16 +112,27 @@ function fromRecipe(r) {
   }
 }
 const scan = o => { if (!o || typeof o !== 'object') return; for (const [k, v] of Object.entries(o)) k === 'attire' ? fromRecipe(v) : scan(v); };
-if (opts.all || words.includes('all')) Object.keys(avail).forEach(i => want.add(i));
+if (opts.all || words.includes('all')) Object.keys(avail).forEach(take1);
 for (const w of words) {
   if (w === 'all') continue;
   const group = Object.keys(avail).filter(i => CATALOG[i]?.setting === w || CATALOG[i]?.slot === w || CATALOG[i]?.kind === w);
-  if (!avail[w] && group.length) group.forEach(i => want.add(i)); else add(w);
+  if (!avail[w] && group.length) group.forEach(take1); else add(w);
 }
 if (opts.recipe) scan(JSON.parse(fs.readFileSync(opts.recipe, 'utf8')));
 if (opts.cast) {
   const f = fs.statSync(opts.cast).isDirectory() ? path.join(opts.cast, 'cast.bin') : opts.cast;
-  for (const e of Object.values(meta(f).figures || {})) fromRecipe(meta(path.join(path.dirname(f), e.file)).attire);
+  const dir = path.dirname(f);
+  for (const e of Object.values(meta(f).figures || {})) {
+    const m = meta(path.join(dir, e.file)); if (!m.attire) continue;
+    const look = m.fitted && fs.existsSync(path.join(dir, m.fitted)) ? meta(path.join(dir, m.fitted)) : null;
+    if (look && !look.shared) {
+      // garments built for this figure alone only need their weaves
+      for (const x of look.files || []) for (const p of meta(path.join(dir, x)).palette || []) fabrics.add(p.fabric);
+      continue;
+    }
+    who = { minor: !!m.minor || m.age < 18, age: m.age, sex: m.sex === 'f' || m.sexK < 0.5 ? 'f' : 'm' };
+    fromRecipe(m.attire); who = null;
+  }
 }
 if (!want.size && !opts.cast && !opts.recipe) { console.error('usage: fetch.mjs --list | --all | <ids or settings> [--cast dir] [--recipe file] [--game slug | --out dir]'); process.exit(1); }
 
@@ -145,8 +161,8 @@ const take = f => { copy(path.join(SRC, f), path.join(out, f)); total += size(pa
 for (const id of want) {
   const { kind, setting, slot, minor, archive, licence, cuts, ...e } = avail[id];
   let use = Object.entries(cutsOf(e));
-  const some = use.filter(([k]) => !keep.length || keep.includes(k)); use = some.length ? some : use.slice(0, 1);
-  const entry = { ...e }; for (const k of CUTS) delete entry[k];
+  const some = use.filter(([k]) => (keep.length ? keep.includes(k) : need[id].has('*') || need[id].has(k))); use = some.length ? some : use.slice(0, 1);
+  const entry = { ...e }; for (const k of CUTS) { delete entry[k]; if (man.items[id]?.[k]) entry[k] = man.items[id][k]; }
   let n = 0;
   for (const [k, f] of use) { entry[k] = f; for (const x of filesOf(SRC, f)) { take(x); n += size(path.join(SRC, x)); } }
   entry.file = use.some(([, f]) => f === e.file) ? e.file : use[0][1];
@@ -156,7 +172,7 @@ for (const id of want) {
 take('shared/marks.webp');
 if (fs.existsSync(path.join(SRC, 'shared/weave'))) {
   const have = new Set(man.tiles ? man.weaves : []);
-  for (const f of ['cotton', 'jersey', ...fabrics]) have.add((FABRICS[f] || FABRICS.cotton).weave);
+  for (const f of ['jersey', ...fabrics]) have.add((FABRICS[f] || FABRICS.cotton).weave);
   if (opts['all-weaves']) WEAVE_IDS.forEach(w => have.add(w));
   man.weaves = WEAVE_IDS.filter(w => have.has(w)); man.tiles = 'shared/weave/';
   for (const w of man.weaves) take(`shared/weave/${w}.webp`);

@@ -234,11 +234,18 @@ def rumple(F, g, fs, sdf=None, hold=None, slack=0.03, steps=40, gap=0.006, gravi
     ed = edge_distance(g)
     w = lerp(edge_keep, 1.0, ss(0.0, 0.04, ed))
     if mask is not None: w = w * mask
+    fk = g.meta.get('fork')
+    if fk is not None:
+        # inseams stay calm and on their own side
+        inner = ss(0.07 * F.s, 0.015 * F.s, np.abs(g.V[:, 0])) * ss(fk[0] + 0.04 * F.s, fk[0] - 0.02 * F.s, g.V[:, 1])
+        w = w * (1 - 0.8 * inner)
     if hold is not None: w = w * (1 - hold)
     N = norm(smooth(g.N, g.A, 3))
     d = d * w + (fbm3(g.V, 4, 2, seed) - 0.5) * 0.006 * w * fs.c['amp']
     init = g.V + N * d[:, None]
     if sdf is None: sdf = leg_dummy(F) if fs.kind == 'legs' else soft_dummy(F)
+    if fk is not None:
+        X_, Y_, Z_ = sdf.grid(); sdf = sdf.like(np.maximum(sdf.G, -fk[1](X_, Y_, Z_, 0.012 * F.s)).astype(np.float32))
     # where the garment is supported
     if hold is None:
         if fs.kind == 'legs': hold = ss(F.y(g.meta.get('waist', 1.04)) - 0.06, F.y(g.meta.get('waist', 1.04)) - 0.01, g.V[:, 1])
@@ -248,6 +255,9 @@ def rumple(F, g, fs, sdf=None, hold=None, slack=0.03, steps=40, gap=0.006, gravi
     g.meta['base'] = g.V.copy(); g.va['rest'] = g.V.copy()
     X = drape(init, g.T, sdf, rest=lerp(init, g.V, 0.25), grow=grow, att=att, pin=(hold > 0.98).astype(float), maxd=0.04, gap=gap, bend=fs.c['bend'] * 0.6, stiff=fs.c['stiff'] * 0.5,
               steps=steps, gravity=gravity * sag, seed=seed, ramp=10, damp=6)
+    if fk is not None:
+        low = g.V[:, 1] < fk[0] - 0.01 * F.s; sg = np.sign(g.V[:, 0])
+        X[low, 0] = sg[low] * np.maximum(X[low, 0] * sg[low], 0.002 * F.s)
     g.V = X
     g.va['fold'] = d; g.va['foldw'] = w * (1 - hold)
     g.meta['folds'] = fs; g.meta['foldargs'] = fs.args; g.meta['seed'] = seed

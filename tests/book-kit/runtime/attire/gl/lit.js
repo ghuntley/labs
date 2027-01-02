@@ -53,6 +53,7 @@ export function lit(engine, base, hooks) {
 }
 
 function shim(engine, base, h) {
+  if (!base.isMaterial && Array.isArray(base.normalScale)) base = { ...base, normalScale: new THREE.Vector2(...base.normalScale) };
   const m = base.isMaterial ? base : new THREE.MeshStandardMaterial(base);
   const U = {
     uShimSH: { value: [0, 1, 2, 3].map(() => new THREE.Vector4()) },

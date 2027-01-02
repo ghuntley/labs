@@ -8,7 +8,7 @@ MODEST_BASE = 'base_modest'
 LIMITS = CAT['modestLimits']
 MODEST_OPTS = {'hood', 'variant', 'pattern', 'emblem', 'insignia', 'decals', 'outgrown', 'up'}
 # options the runtime applies; any other needs the garment built for this figure
-LIVE_OPTS = {'pattern', 'emblem', 'insignia', 'decals', 'outgrown', 'hood'}
+LIVE_OPTS = {'pattern', 'emblem', 'insignia', 'decals', 'outgrown', 'hood', 'up'}
 FALLBACK = ['#3d4a5c', '#5a4a3c', '#44523f', '#5c3b3b']
 COVERS = {'top', 'bottom', 'full', 'outer', 'base', 'armour'}
 
@@ -113,10 +113,16 @@ def normalize(recipe, minor=False, skin=None, hair=None):
         if at is not None:
             if want: items[at] = {**items[at], 'id': want}
             else: items.pop(at)
-        elif want:
-            it = _item(want, base)
-            if src['colors'].get('main'): it['colors']['main'] = src['colors']['main']
-            items.append(it)
+        elif want: items.append(_item(want, base))
+    slot = lambda i: ITEMS.get(i['id'], {}).get('slot')
+    body = [i for i in items if i['id'] not in ('hood_up', 'hood_down')]
+    under = next((i for i in body if i is src), None) or next((i for i in body if slot(i) == 'outer'), None) or next((i for i in body if slot(i) == 'full'), None)
+    if under:
+        for h in items:
+            if h['id'] in ('hood_up', 'hood_down') and h is not under and 'main' not in h['colors'] and 'main' not in h['fabrics']:
+                if under['colors'].get('main'): h['colors']['main'] = under['colors']['main']
+                if under['fabrics'].get('main'): h['fabrics']['main'] = under['fabrics']['main']
+                if h['pattern'] is None: h['pattern'] = under['pattern']
     pal = {k: color(v) for k, v in (recipe.get('colors') or {}).items()}
     nat = {'color': color(hair)} if hair is not None else None
     h = _groom(recipe.get('hair'), nat); b = _groom(recipe.get('beard'), h or nat)

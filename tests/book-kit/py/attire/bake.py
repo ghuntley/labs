@@ -347,7 +347,15 @@ def bake(F, garments, res=2048, budget=0.45, body=True, log=print, occluders=())
     # ---- occlusion, at reduced resolution
     occV = [HV]; occT = [HT]; o = len(HV)
     if body:
-        occV.append(F.V); occT.append(F.T + o); o += len(F.V)
+        BT = F.T
+        for gm in garments:
+            for g in gm.collide:
+                if g.meta.get('fork') is not None:
+                    # thighs pressed inside trouser legs cast no shade on them
+                    C = F.memo('coords', lambda: bk.coords(F, F.V))
+                    gone = (F.armw < 0.5) & (F.V[:, 1] < F.y(g.meta['waist']) - 0.06 * F.s) & (C['tl'] < g.meta['length'] - 0.15)
+                    BT = BT[~gone[BT].any(1)]
+        occV.append(F.V); occT.append(BT + o); o += len(F.V)
     for g in occluders: occV.append(g.V); occT.append(g.T + o); o += len(g.V)
     rays = Rays(np.concatenate(occV), np.concatenate(occT))
     step = max(1, res // 512)
