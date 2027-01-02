@@ -128,6 +128,8 @@ export function recess(S, r, s, at, w, y0, y1, depth, { wall = r.wall, wc = r.wc
     W.box(wall, wc, at - w / 2 - 0.2, at + w / 2 + 0.2, y0, y1 - y0, 0.2, -depth - 0.2, { skip: 'k' });
     for (const e of [-1, 1]) { const t = at + e * (w / 2 + 0.1); W.box(wall, wc, t - 0.1, t + 0.1, y0, y1 - y0, depth, -depth, { skip: 'bt' }); }
   }
+  // deep recesses are lit as small rooms of their own
+  if (!S.dry && depth >= 1) { const [ax, az] = W.P(at - w / 2, 0), [bx, bz] = W.P(at + w / 2, -depth), x0 = Math.min(ax, bx), x1 = Math.max(ax, bx), z0 = Math.min(az, bz), z1 = Math.max(az, bz); (S.alcoves ||= []).push({ r: { x0, x1, z0, z1, w: x1 - x0, d: z1 - z0, h: y1 - y0, y: r.y + y0, cx: (x0 + x1) / 2, cz: (z0 + z1) / 2 }, t: 0.2, walls: {}, holes: {}, own: {} }); }
   fn?.(BW, depth, W);
   return BW;
 }
@@ -209,9 +211,10 @@ export function windowIn(S, r, s, at, w, y0, y1, name, o = {}) {
   if (radiator) wallOf(S, r, s).hang('inradiator', at, 0, radiator === true ? 0xb8b4a8 : radiator, 0.1);
   if (S.dry) return;
   const W = wallOf(S, r, s), h = y1 - y0, F = { ...FRAMES[style], ...(o.frame || {}) }, k = S.k, R = rng(Math.round(at * 31 + w * 7 + y0 * 13));
-  const [x, z] = W.P(at, -depth * 0.6);
+  // the room lighting finds a pane's light 1.2 m in front of the glass
+  const back = sun ? Math.min(depth * 0.6, 0.4) : depth, [x, z] = W.P(at, -back);
   S.windows.push(sun ? { x, y: r.y + y0, z, w, h, a: W.a, floor: r.y } : { x, y: r.y + y0, z, w, h, a: W.a, c: lc, fake: true, floor: r.y, gain: shaft === true ? 1 : shaft || 0 });
-  if (light) W.light(at, y0 + h / 2, 1.1, lc, lr, light, { p: 7 * light, quiet: true });
+  if (light) W.light(at, y0 + h / 2, 1.2 - back, lc, lr, light, { p: 7 * light, quiet: true });
   W.at(at, () => {
     const wc = o.reveal ?? r.wc, wm = o.revealM || r.wall, d0 = r.t || 0.2;
     // deepen the reveal beyond the wall itself
@@ -318,15 +321,21 @@ export function videoWall(S, x, y, z, a, nx, ny, { w = 0.8, h = 0.6, seed = 0, g
   });
 }
 // A loose sheet lying flat.
-export function sheet(S, i, x, y, z, a = 0, s = 1, c = 0xffffff) {
-  if (S.dry) return; const key = S.decalKey('papers'), w = 0.105 * s, d = 0.148 * s; S.k.push(x, y, z, a); const q = S.k.quiet; S.k.quiet = true;
-  S.k.quad(key, c, [-w, 0, d], [w, 0, d], [w, 0, -d], [-w, 0, -d], cell(i, 4, 2)); S.k.quiet = q; S.k.pop();
+export function sheet(S, i, x, y, z, a = 0, s = 1, c = 0xd0ccc4) {
+  if (S.dry) return; const key = S.decalKey('papers'), w = 0.105 * s, d = 0.148 * s, uv = cell(i, 4, 2); S.k.push(x, y, z, a); const q = S.k.quiet; S.k.quiet = true;
+  if (S.k.lo) S.k.quad(key, c, [-w, 0, d], [w, 0, d], [w, 0, -d], [-w, 0, -d], uv);
+  else {
+    // paper never lies quite flat: one end lifts a little
+    const lift = (0.004 + ((i * 7 + Math.round(x * 91)) & 7) * 0.0016) * s, Y = t => lift * t * t * t, n = 3;
+    for (let j = 0; j < n; j++) { const t0 = j / n, t1 = (j + 1) / n, v0 = uv[1] + (uv[5] - uv[1]) * t0, v1 = uv[1] + (uv[5] - uv[1]) * t1; S.k.quad(key, c, [-w, Y(t0), d - 2 * d * t0], [w, Y(t0), d - 2 * d * t0], [w, Y(t1), d - 2 * d * t1], [-w, Y(t1), d - 2 * d * t1], [uv[0], v0, uv[2], v0, uv[2], v1, uv[0], v1]); }
+  }
+  S.k.quiet = q; S.k.pop();
 }
-export function pinned(S, i, x, y, z, a = 0, s = 1, tilt = 0, c = 0xffffff) {
+export function pinned(S, i, x, y, z, a = 0, s = 1, tilt = 0, c = 0xd8d4cc) {
   if (S.dry) return; const key = S.decalKey('papers'), w = 0.105 * s, d = 0.148 * s; S.k.push(x, y, z, a, 1, 0, tilt);
   S.k.quad(key, c, [-w, -d, 0.012], [w, -d, 0.012], [w, d, 0.012], [-w, d, 0.012], cell(i, 4, 2)); S.k.pop();
 }
-export function sheets(S, n, x0, z0, x1, z1, y = 0.006, seed = 3, c = 0xd8d4c8) { if (S.dry) return; const R = rng(seed); for (let i = 0; i < n * Math.max(0.5, S.dens); i++) sheet(S, R.int(0, 7), R.range(x0, x1), y + i * 0.0004, R.range(z0, z1), R() * 6.28, 1, c); }
+export function sheets(S, n, x0, z0, x1, z1, y = 0.006, seed = 3, c = 0xc4c0b4) { if (S.dry) return; const R = rng(seed); for (let i = 0; i < n * Math.max(0.5, S.dens); i++) sheet(S, R.int(0, 7), R.range(x0, x1), y + i * 0.0004, R.range(z0, z1), R() * 6.28, 1, c); }
 
 // ---------------------------------------------------------------- ceilings
 // Beams across the room at the given positions along its length.
@@ -407,6 +416,8 @@ export function pendant(S, x, top, z, drop, c = 0xffc890, { kind = 'dome', shade
       if (!k.lo) for (let j = -2; j <= 2; j++) k.cyl('matte', 0x6a4a30, x, y - 0.1 + j * 0.07 * s, z, (0.212 - Math.abs(j) * Math.abs(j) * 0.011) * s, 0.006, { n: 18, open: true });
     } else { k.cyl('satin', 0x222222, x, y + 0.04, z, 0.02, 0.07); k.ball(5, c, x, y, z, 0.045, { sy: 1.25, n: 10 }); }
   }
+  // shaded lamps throw downward, as the room lighting expects of a fitting
+  if (i && SHADES[kind] && kind !== 'drum') { S.lampsAt.push({ x, y: y - 0.05, z, w: 0.3, d: 0.3, c }); return S.light(x, y - 0.55, z, c, r, i, { p, ...o }); }
   return i ? S.light(x, y - 0.35, z, c, r, i, { p, ...o }) : null;
 }
 // Twin fluorescent tubes in a batten, hung on rods when `drop` is given.
@@ -417,7 +428,7 @@ export function batten(S, x, top, z, c = 0xe4f0e8, { len = 1.25, alongZ = false,
     k.box('satin', 0xc8c8c0, 0, 0.03, 0, len + 0.06, 0.05, 0.2, { skip: '' });
     for (const s of [-1, 1]) { k.rod(on ? gain : 'satin', on ? c : 0x9a9a94, [-len / 2, 0.012, s * 0.05], [len / 2, 0.012, s * 0.05], 0.016, 6); k.box('satin', 0xb0b0a8, s * (len / 2 + 0.015), -0.01, 0, 0.03, 0.05, 0.18, { skip: '' }); if (drop) k.rod('metal', 0x666666, [s * len * 0.35, 0.08, 0], [s * len * 0.35, 0.08 + drop, 0], 0.006, 4); }
   });
-  return on && i ? S.light(x, y - 0.45, z, c, r, i, { p, ...o }) : null;
+  return on && i ? S.light(x, y - 0.5, z, c, r, i, { p, ...o }) : null;
 }
 // Flush ceiling light.
 export function flush(S, x, top, z, c = 0xffe0b8, { rad = 0.25, square = false, r = 7, i = 1, p = 9, ...o } = {}) {
@@ -425,12 +436,13 @@ export function flush(S, x, top, z, c = 0xffe0b8, { rad = 0.25, square = false, 
     if (square) { S.k.box('satin', 0xd8d4cc, x, top - 0.06, z, rad * 2 + 0.06, 0.06, rad * 2 + 0.06, { skip: 't' }); S.k.box(2.2, c, x, top - 0.075, z, rad * 2, 0.015, rad * 2, { skip: 't' }); }
     else { S.k.cyl('metal', 0xa89878, x, top - 0.03, z, rad + 0.02, 0.03, { n: 20 }); S.k.geo(2.2, c, lathe([[0, -0.1], [rad * 0.6, -0.085], [rad, -0.03]], 20), x, top, z); }
   }
-  return i ? S.light(x, top - 0.5, z, c, r, i, { p, ...o }) : null;
+  if (i) S.lampsAt.push({ x, y: top - 0.08, z, w: rad * 2, d: rad * 2, c });
+  return i ? S.light(x, top - 0.58, z, c, r, i, { p, ...o }) : null;
 }
 // Wall sconce.
-export function sconce(S, W, t, y, c = 0xffc080, { r = 4, i = 0.6, p = 4, real = false } = {}) {
+export function sconce(S, W, t, y, c = 0xffc080, { r = 4, i = 0.6, p = 2.5 } = {}) {
   if (!S.dry) W.at(t, k => { k.box('metal', 0x8a7040, 0, y - 0.08, 0.01, 0.08, 0.16, 0.02, { skip: 'k' }); k.rod('metal', 0x8a7040, [0, y, 0], [0, y, 0.14], 0.01, 5); k.cyl(1.8, c, 0, y - 0.02, 0.15, 0.1, 0.16, { r2: 0.07, n: 12 }); });
-  return W.light(t, y + 0.1, 0.5, c, r, i, { p, real, quiet: true });
+  return W.light(t, y + 0.1, 0.5, c, r, i, { p, quiet: true });
 }
 
 // ---------------------------------------------------------------- furniture helpers
@@ -467,13 +479,18 @@ export function shelving(S, W, t0, t1, { y = 0, h = 2.2, d = 0.35, kind = 'books
   }, off, y);
 }
 // Rows of real book spines on a shelf, in the current frame.
-const SPINES = [0x6a2a24, 0x24406a, 0x2e5a3a, 0x8a6a34, 0x3a3430, 0xa89a78, 0xc8bca0, 0x5a4a3a, 0x7a3a2a, 0x4a5a6a];
+const SPINES = [0x682822, 0x263e60, 0x2c4e3a, 0x967846, 0x3a3430, 0xc4b89c, 0xd6d0c0, 0x5c4638, 0x783a2c, 0x4c5864, 0x3c6068, 0xaa966e];
 export function spines(S, x0, x1, y, z, { h = 0.26, d = 0.18, seed = 1 } = {}) {
-  if (S.dry) return; const R = rng(seed); let x = x0;
+  if (S.dry) return; const R = rng(seed), key = S.decalKey('spines'), k = S.k; let x = x0;
+  const uv = i => { const u0 = i / 32 + 0.0008, u1 = (i + 1) / 32 - 0.0008; return [u0, 0.01, u1, 0.01, u1, 0.99, u0, 0.99]; };
   while (x < x1 - 0.03) {
-    const t = R.range(0.025, 0.06), hh = h * R.range(0.7, 1), c = R.pick(SPINES);
-    if (R() < 0.07 && x1 - x > 0.3) { for (let j = 0; j < 4; j++) S.k.box('matte', R.pick(SPINES), x + 0.13, y + j * 0.04, z, 0.22, 0.038, d * 0.9, { ry: R.range(-0.1, 0.1), skip: 'b' }); x += 0.28; continue; }
-    S.k.box('matte', c, x + t / 2, y, z + R.range(-0.015, 0.015), t * 0.95, hh, d, { skip: 'bk' }); x += t;
+    const t = R.range(0.025, 0.06), hh = h * R.range(0.7, 1), i = R.int(0, 31), c = SPINES[i % 12];
+    if (R() < 0.07 && x1 - x > 0.3) {
+      for (let j = 0; j < 4; j++) { const n = R.int(0, 31), q = uv(n); k.at(x + 0.13, y + j * 0.04, z, R.range(-0.1, 0.1), () => { k.box('matte', SPINES[n % 12], 0, 0, 0, 0.22, 0.038, d * 0.9, { skip: 'bf', raw: true }); k.quad(key, 0xffffff, [-0.11, 0, d * 0.45], [0.11, 0, d * 0.45], [0.11, 0.038, d * 0.45], [-0.11, 0.038, d * 0.45], [q[0], q[5], q[0], q[1], q[2], q[1], q[2], q[5]]); }); }
+      x += 0.28; continue;
+    }
+    const zz = z + R.range(-0.015, 0.015), f = zz + d / 2, a = x + t * 0.03, b = x + t * 0.97;
+    k.box('matte', c, x + t / 2, y, zz, b - a, hh, d, { skip: 'bkf', raw: true }); k.quad(key, 0xffffff, [a, y, f], [b, y, f], [b, y + hh, f], [a, y + hh, f], uv(i)); x += t;
   }
 }
 // An open bookcase of real spines.
@@ -546,3 +563,5 @@ export function rug(S, x, z, w, d, a = 0, { v, c = 0xffffff } = {}) {
   if (S.dry) return; const key = v === undefined ? S.decalKey('weave') : S.decalKey('rug', v); S.k.push(x, 0.008, z, a);
   S.k.quad(key, c, [-w / 2, 0, d / 2], [w / 2, 0, d / 2], [w / 2, 0, -d / 2], [-w / 2, 0, -d / 2], UV); S.k.pop();
 }
+// Light with no fitting of its own. The traced lighting ignores lights marked unreal, so these join it at low power.
+export const fill = (S, x, y, z, c, r, i) => S.light(x, y, z, c, r, i, { p: 4, quiet: true });

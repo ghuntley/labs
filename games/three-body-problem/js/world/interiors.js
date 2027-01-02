@@ -7,7 +7,7 @@ import { floorMark, wallMark } from '../gfx/marks.js';
 const WARM = 0xffc890, COOL = 0xd8e8ff, TUBE = 0xe4f0e8;
 const on = (S, n, x, y, z, a = 0, c, o) => S.on(n, x, y, z, a, c, o);
 const put = (S, n, x, z, a = 0, c, o) => S.prop(n, x, z, a, c, o);
-const fill = (S, x, y, z, c, r, i) => S.light(x, y, z, c, r, i, { real: false });
+
 const mark = (S, f, ...a) => { if (!S.dry) f(S.k, ...a); };
 // A wall spot to examine, hung with one of our framed pictures.
 const exhibit = (S, Wl, t, y, kind, w, name, o) => { Wl.pic(kind, t, y, w, o); const [x, z] = Wl.P(t, 0.15); return S.spot(name, x, z, y); };
@@ -65,7 +65,7 @@ function villa(S, crime) {
   B.e.prop('inmainframe', 3.2); B.e.prop('inmainframe', 3.8);
   cable(S, [[3.3, -4.0], [2.5, -5.5], [0.8, -6.9]], 0x151515); cable(S, [[3.3, -3.4], [2.8, -5.8], [0.9, -7.0]], 0x2a4a8a, { seed: 2 });
   bookwall(S, B.w, 4.3, 6.8, { h: 2.6, rows: 6, c: 0x5a4a40, seed: 8 }); bookwall(S, B.e, 4.6, 6.8, { h: 2.6, rows: 6, c: 0x5a4a40, seed: 9 });
-  B.n.pic('white', 6.6, 1.75, 2.2, { mount: 'board', v: 1 }); B.n.pic('orbitmap', 1.4, 1.85, 2.0, { mount: 'screen' }); B.n.pic('stars', 4, 2.2, 0.9, { c: 0x1a1a1a });
+  B.n.pic('white', 6.6, 1.75, 2.2, { mount: 'board', v: 1 }); B.n.pic('orbitmap', 1.4, 1.85, 2.0, { mount: 'screen' }); B.n.pic('stars', 4, 2.2, 0.9, { c: 0x1a1a1a }); 
   S.light(0, 1.6, -6, 0x80b0ff, 6, 1, { p: 6 }); batten(S, 0, 3.2, -3.5, 0xe8f0ff, { len: 1.6, drop: 0.4, r: 7, p: 8, i: crime ? 0.6 : 1 });
   S.L.surface = 'wood'; S.L.amb = 'house';
   if (!crime) {
@@ -82,11 +82,13 @@ function villa(S, crime) {
     }
     S.spot('window2', -3.8, -4.7, 1.6);
     on(S, 'inshroud', 1.2, 0, -3.4, 0.15); S.solid(1.2, -3.4, 0.9, 2);
-    S.spot('body', 1.2, -3.4, 0.3); item(S, 'casings', 'casings', -1.6, 0, -2.6, 0.4); on(S, 'inevidence', -1.5, 0, -2.9, 0.3); on(S, 'inevidence', 2.0, 0, -2.4, 2);
-    put(S, 'intripod', 2.6, -4.9, face(2.6, -4.9, 1.2, -3.4)); S.light(2.2, 1.8, -4.4, 0xd8e8ff, 5, 0.8, { p: 5 });
+    S.spot('body', 1.2, -3.4, 0.3); item(S, 'casings', 'casings', -1.6, 0, -2.6, 0.4); on(S, 'inevidence', -1.6, 0, -3.3, 0.3); on(S, 'inevidence', 2.1, 0, -3.6, 2.6);
+    put(S, 'intripod', 2.6, -4.9, face(2.6, -4.9, 1.2, -3.4)); S.light(2.0, 2.0, -4.2, 0xd8e8ff, 5, 0.7, { p: 4 });
     on(S, 'inflightcase', -2.6, 0, -1.0, 0.4, undefined, { s: 0.7 });
-    sheets(S, 10, -1, -5.6, 1.5, -4.6, 0.006, 3);
-    const L = S.light(-3, 2, -4.7, 0xff2020, 8, 1, { p: 10 }); S.tick((dt, t) => L.c.set((t * 2.5 | 0) % 2 ? 0xff2020 : 0x2040ff));
+    sheets(S, 8, -1, -5.6, 1.5, -4.6, 0.006, 3, 0xa8a49c);
+     on(S, 'intower', 1.3, 0, -6.8, 0.2); on(S, 'infiles', -2.6, 0, -6.7, 0.4);
+
+    const L = S.light(-3, 2, -4.7, 0xff2020, 7, 0.7, { p: 6 }); S.tick((dt, t) => L.c.set((t * 2.5 | 0) % 2 ? 0xff2020 : 0x2040ff));
     S.start(0.5, 5.5, N); S.mark('a', -0.8, -4.4); S.mark('b', 2.6, -1.4); S.mark('c', -0.8, 4.2);
     S.extra('cop', -1.0, 6.9, 2.6, 'crossed');
     S.cam('open', [-3.4, 2.4, 2.6], [2, 1.2, 5.2], 56);
@@ -136,7 +138,7 @@ export const INTERIORS = {
 
   // The guesthouse of a forestry corps.
   hut(S) {
-    S.setMood('ember', { sunK: 1.1, exp: 1.9, fog: 0.008 }); S.style('rustic', 0.5);
+    S.setMood('dim', { sunK: 0.8, sun: '#c0a890', exp: 1.6, fog: 0.008 }); S.style('rustic', 0.5);
     const k = S.k;
     const r = room(S, 6, 5.5, 3, { wall: 'planks', wc: 0xd8c8b8, floor: 'planks', fc: 0xc8b8a8, ceil: 'planks', cc: 0x9a8a7a, trim: null, own: { wear: 0.3 }, holes: { n: [hole(3.8, 1.8, 1.1, 2.3)] } });
     const F = walls(S, r);
@@ -150,7 +152,7 @@ export const INTERIORS = {
     S.spot('window', 0.8, -2.6, 1.7, { look: [0.8, 1.7, -2.75] });
     put(S, 'plankbed', -2.45, -1.5, 0, 0x5a6048); S.seat('bed', -2.3, -1.2, E, null); on(S, 'inquilt', -2.5, 0.5, -2.2, 0.1);
     put(S, 'woodtable', 1.6, -0.6); on(S, 'oilamp', 1.9, 0.775, -0.7); on(S, 'folder', 1.4, 0.78, -0.5, 0.2); on(S, 'inenamel', 1.15, 0.775, -0.8, 1); on(S, 'book', 2.05, 0.775, -0.4, 0.5); sheet(S, 1, 1.6, 0.782, -0.82, 0.1, 0.8);
-    S.light(1.9, 1.3, -0.7, 0xffa050, 7, 1.5, { p: 10, fl: 1 }); put(S, 'stool', 1.5, 0.15, 0, undefined, { solid: false });
+    S.light(1.9, 1.3, -0.7, 0xffb070, 7, 1.2, { p: 8, fl: 1 }); put(S, 'stool', 1.5, 0.15, 0, undefined, { solid: false });
     S.cam('hold', [1.0, 1.75, 0.6], [1.5, 0.8, -0.6], 45);
     exhibit(S, F.e, 3.3, 1.6, 'topo', 0.8, 'map', { mount: 'poster' });
     const sh = shelf(S, F.n, 1.5, 1.75, 1.2); F.n.at(1.5, () => spines(S, -0.55, 0.1, 1.75, 0.13, { h: 0.24, d: 0.17, seed: 4 })); sh(0.35, 'inenamel', 1);
@@ -159,10 +161,10 @@ export const INTERIORS = {
     put(S, 'bucket', -1.8, 2.35); F.s.hang('insatchel', 4.3, 0, undefined, 0.01);
     put(S, 'inbench', -1.0, -2.45, 0); on(S, 'books', -1.3, 0.46, -2.45, 0.4);
     way(S, r, 's', 2.6, { c: 0x5a4030, trim: 0x3a2a1c, to: 0 });
-    fill(S, -1.2, 2, 0.5, 0xd09060, 6, 0.9);
+    S.light(-0.8, 2.2, 0.8, 0xffd0a0, 5, 0.6, { p: 4, quiet: true });
     put(S, 'inwashstand', 0.9, 2.4, 2.5); on(S, 'books', -0.6, 0.46, -2.45, 1.9, undefined, { s: 0.8 });
     S.start(-0.4, 1.6, face(-0.4, 1.6, -2, -1.2));
-    S.cam('open', [2.5, 2.2, 0.3], [-1.5, 1, -1], 52); S.L.surface = 'wood'; S.L.amb = 'house';
+    S.cam('open', [2.5, 2.3, 0.9], [-1.6, 1.1, -1.3], 54); S.L.surface = 'wood'; S.L.amb = 'house';
   },
 
   hq(S) {
@@ -199,11 +201,11 @@ export const INTERIORS = {
     if (!S.dry) {
       k.box('brick', 0x77706a, -1.6, 0, -0.9, 1.8, 0.45, 3.7); k.box('planks', 0x8a7a68, -1.58, 0.45, -0.9, 1.84, 0.06, 3.7, { skip: '' });
       k.box('matte', 0x6e6244, -1.65, 0.51, -0.9, 1.5, 0.015, 3.5, { skip: 'b' });
-      for (let i = 0; i < 3; i++) { const z = -2.2 + i * 1.2; if (i === 1) { k.box('fabric', 0x4a4a44, -1.5, 0.525, z, 1.1, 0.05, 0.85, { ry: 0.06 }); k.cyl('fabric', 0x52524c, -1.95, 0.6, z - 0.42, 0.08, 0.84, { rx: PI / 2, n: 10 }); k.box('fabric', 0x6a665c, -2.22, 0.525, z, 0.26, 0.09, 0.5, { ry: -0.1 }); } else k.cyl('fabric', i ? 0x5a5048 : 0x484c50, -2.2, 0.66, z - 0.4, 0.14, 0.8, { rx: PI / 2, n: 12 }); }
+      for (let i = 0; i < 3; i++) { const z = -2.2 + i * 1.2; if (i !== 1) k.cyl('fabric', i ? 0x5a5048 : 0x484c50, -2.2, 0.66, z - 0.4, 0.14, 0.8, { rx: PI / 2, n: 12 }); }
       for (let i = 0; i < 14; i++) k.box('matte', 0x151515, 1.3 + R.range(-0.3, 0.3), 0, -2.4 + R.range(-0.2, 0.2), R.range(0.02, 0.06), 0.03, 0.04, { ry: R() * 3 });
       for (let i = 0; i < 6; i++) { const a = i * 1.047; k.rod('metal', 0x333333, [0.4 + Math.cos(a) * 0.03, 2.58, -0.3 + Math.sin(a) * 0.03], [0.4 + Math.cos(a) * 0.09, 2.42, -0.3 + Math.sin(a) * 0.09], 0.005, 3); }
     }
-    S.solid(-1.6, -0.9, 1.8, 3.7);
+    S.solid(-1.6, -0.9, 1.8, 3.7); on(S, 'inbedroll', -1.6, 0.525, -1.0, E);
     put(S, 'instove', 1.9, -2.1, 2.6, undefined, { glow: 0 });
     mark(S, floorMark, 'soot', 1.4, 0, -2.3, 1.4, 1.2, 0, 0.9); mark(S, wallMark, 'soot', 1.9, 2.2, -2.75, 1.2, 1.6, 0, 0.8);
     put(S, 'bucket', 1.9, 1.9);
@@ -317,7 +319,7 @@ export const INTERIORS = {
     put(S, 'inficus', 3.1, 0.3, 1, undefined, { s: 0.9 });
     framed(S, F.e, 4.2, 1.7, 0.6, 6); framed(S, F.e, 5.0, 1.7, 0.6, 7); 
     put(S, 'inarmchair', 1.9, 2.4, PI + 0.3, 0x5a6a70); put(S, 'intripodcam', 0.6, -2.2, 0.6, undefined, { solid: false }); S.solid(0.6, -2.2, 0.4, 0.4);
-    on(S, 'intoys', -0.6, 0, -1.9, 0.3);
+    on(S, 'intoys', -0.6, 0, -1.9, 0.3); put(S, 'inlampstand', -3.2, -1.6, E, undefined, { glow: 1.4 }); S.light(-2.9, 1.3, -1.5, WARM, 4, 0.7, { p: 3 });
     put(S, 'floorlamp', -3.1, 1.6); S.light(-2.9, 1.7, 1.6, WARM, 5, 0.8, { p: 5 });
     flush(S, -0.5, 2.9, 0, 0xffdcb8, { rad: 0.3, square: true, r: 8, p: 8 });
     way(S, r, 's', 2.5, { c: 0x6a2a20, trim: 0x3a2a20, kind: 'gate', to: 0 }); F.s.prop('inshoerack', 3.85); plate(S, F.s, 3.25);
@@ -364,7 +366,7 @@ export const INTERIORS = {
       k.box('satin', 0x4a525a, 0, 3.3, -8.7, 7.6, 0.75, 0.6, { skip: 'b' });
       for (let i = 0; i < 4; i++) monitor(S, -3 + i * 2, 4.05, -8.7, PI, i * 3);
       S.extra('wanglab', -1.5, -9.6, 0, 'idle', { y: 3.3 }); S.extra('civf', 1.8, -9.7, -0.4, 'crossed', { y: 3.3 });
-      fill(S, 0, 4.5, -9, 0xa0c8ff, 6, 1);
+      S.light(0, 4.8, -9.2, 0xa0c8ff, 6, 1, { p: 8, quiet: true });
     });
     for (let i = 0; i <= 5; i++) F.n.box('satin', 0x3a424a, 4 + i * 1.6 - 0.04, 4 + i * 1.6 + 0.04, 3.3, 2.0, 0.1, -0.1, { skip: 'tb' });
     F.n.box('satin', 0x3a424a, 3.9, 12.1, 3.15, 0.15, 0.5); F.n.box('satin', 0x3a424a, 3.9, 12.1, 5.3, 0.12, 0.2);
@@ -376,12 +378,12 @@ export const INTERIORS = {
 
     const re = S.live('reactor', 'reactor', 0, 0, -2.5, 0, undefined, 1.25, { own: true }); S.solid(0, -2.5, 4.4, 4.4);
     S.layer('running', k => { for (let i = 0; i < 3; i++) k.cyl(3, 0x40c8ff, 0, 1.3 + i * 0.8, -2.5, 1.66, 0.06, { n: 32, open: true }); }, { on: true });
-    const L = S.light(0, 2.5, 0.2, 0x40c8ff, 10, 1.4, { p: 25 });
+    const L = S.light(0, 2.5, 0.6, 0x60c0f0, 10, 1.2, { p: 18 });
     S.tick((dt, t, cam, fx) => { const v = S.lv('running'); L.k = 1.4 * v; re.obj.userData.mat.userData.u.uGlow.value.x = 0.1 + v * (2 + Math.sin(t * 6) * 0.5); if (fx && v > 0.05) { fx.beam(0, 5.2, -2.5, 0, 6.5, -2.5, 0.5, 0x40c8ff, v); for (let i = 0; i < 6; i++) { const a = i / 6 * PI * 2; fx.sprite(Math.sin(a) * 1.95, 2, -2.5 + Math.cos(a) * 1.95, 0.6, 0x40c8ff, v * 0.8); } } });
     // plinth, services feeding the chamber, and a marked exclusion zone
     if (!S.dry) {
       k.cyl('satin', 0x4a525a, 0, 0, -2.5, 2.9, 0.06, { n: 40 }); k.cyl('satin', 0xc8a020, 0, 0, -2.5, 3.0, 0.03, { n: 40 });
-      for (const s of [-1, 1]) { const x = s * 2.3, z = -4.8; k.cyl('satin', 0x9aa4ae, x, 0, z, 0.12, 5.75, { n: 12 }); k.rod('satin', 0x9aa4ae, [x, 5.75, z], [s * 8, 5.75, z], 0.12, 10); k.rod('satin', 0x9aa4ae, [x, 2.6, z], [s * 1.2, 2.6, -3.7], 0.08, 8); for (const y of [1, 2.5, 4]) k.cyl('satin', 0x6a7480, x, y, z, 0.17, 0.08, { n: 12 }); }
+      
       for (const [x, z, w, d] of [[0, 0.9, 6.8, 0.12], [0, -5.9, 6.8, 0.12], [-3.4, -2.5, 0.12, 6.8], [3.4, -2.5, 0.12, 6.8]]) k.box('satin', 0xd0a018, x, 0, z, w, 0.006, d, { skip: 'b' });
     }
     S.flat('hazard', 0, 0, 0.7, 6.6, 0.2);
@@ -433,7 +435,7 @@ export const INTERIORS = {
     cableTray(S, 4.6, 1.5, 4.6, 4, 2.7, 3.3); cableTray(S, -5, -3.7, -2.2, -3.7, 3.0, 3.3); cableTray(S, 2.2, -3.7, 5, -3.7, 3.0, 3.3);
     F.s.pic('cmb', 2.6, 1.9, 2.4, { c: 0x222222 }); F.w.pic('white', 1.9, 1.8, 2.2, { mount: 'board', v: 1 }); F.w.pic('stars', 6.4, 2.2, 0.9, { c: 0x222222 });
     // a shared table in the middle of the floor, covered in printouts
-    put(S, 'table', 2.2, -0.6, E, undefined, { s: 0.95 }); sheets(S, 8, 1.95, -1.1, 2.45, -0.1, 0.726, 9, 0xffffff); on(S, 'infiles', 2.25, 0.722, -1.05, 0.3, undefined, { s: 0.8 }); on(S, 'inteajar', 2.1, 0.722, -0.1); on(S, 'laptop', 2.3, 0.722, -0.4, W);
+    put(S, 'table', 2.2, -0.6, E, undefined, { s: 0.95 }); sheets(S, 8, 1.95, -1.1, 2.45, -0.1, 0.726, 9); on(S, 'infiles', 2.25, 0.722, -1.05, 0.3, undefined, { s: 0.8 }); on(S, 'inteajar', 2.1, 0.722, -0.1); on(S, 'laptop', 2.3, 0.722, -0.4, W);
     put(S, 'officechair', 2.9, -0.5, W + 0.4, undefined, { solid: false });
     cable(S, [[-4.6, 0.5], [-4.6, -2.5], [-4.2, -3.7]], 0x151515); cable(S, [[4.7, 1.2], [4.7, 2.2]], 0x2a4a8a);
     F.s.prop('inprinter', 4.9); F.s.prop('incooler', 0.5); for (let i = 0; i < 2; i++) F.s.prop('cabinet', 8.5 + i * 0.5);
@@ -465,15 +467,17 @@ export const INTERIORS = {
     }
     F.n.at(4.0, () => drape(S, 0, 0.7, -0.1, 0.8, 1.8, 0x7a2a20, { fold: 0.13, depth: 0.03 }));
     smoke(S, -1.95, 1.45, -3.5, { col: 0xdddddd, a: 0.18, rate: 5 });
-    F.n.pic('menu', 5.9, 2.25, 2.2, { c: 0x5a3a24, tint: 0xc8c0b8 });
+    F.n.pic('menu', 5.9, 2.25, 2.2, { c: 0x5a3a24, tint: 0xb0a8a0 });
+    if (!S.dry) { floorMark(k, 'dirt', -1.4, 0.004, -2.6, 3, 1.6, 0, 0.6); floorMark(k, 'scuff', 0, 0.004, 0, 2.4, 2.4, 1, 0.6); floorMark(k, 'dirt', 0, 0.005, 2.8, 2, 1.4, 0, 0.5); wallMark(k, 'soot', -1.4, 2.8, -3.5, 3.4, 0.6, 0, 0.5); }
+    put(S, 'insteamer', -3.6, -2.7, E, undefined, { s: 0.85 });
     F.n.prop('infridge', 7.55); F.n.prop('drawers', 5.8); atop(S, F.n, 5.6, 0.3, 0.9, 'inthermosset'); atop(S, F.n, 6.1, 0.3, 0.9, 'rotary', 0.3);
     windowIn(S, r, 'e', 3.5, 4.4, 0.8, 2.5, 'street', { style: 'alu', bays: 4, depth: 0.3, far: 6, span: 7, gain: 1.2, lc: 0xfff0dc, light: 1.2, sill: 0x8a8478 });
-    put(S, 'indinertable', 0, 0); on(S, 'inbreakfast', 0, 0.771, 0);
+    put(S, 'indinertable', 0, 0); on(S, 'inbreakfast', 0, 0.772, 0);
     S.seat('start', 0, 0.72, N, 'inplasticstool', { c: 0xa83a2c }); S.seat('a', 0, -0.72, 0, 'inplasticstool', { c: 0xa83a2c });
     [[-2.6, 1.5, null], [2.6, 1.6, null], [2.6, -1.2, null], [-2.6, -0.9, 'civf']].forEach(([x, z, b], i) => {
       put(S, 'indinertable', x, z);
-      for (const s of [-1, 1]) put(S, 'inplasticstool', x, z + s * 0.72, i, i % 2 ? 0x3a5a88 : 0xa83a2c, { solid: false });
-      if (b) { sitter(S, b, x, z - 0.72, 0); on(S, 'inbreakfast', x, 0.771, z, PI); } else on(S, 'incondiments', x + 0.3, 0.771, z, i);
+      for (const s of [-1, 1]) put(S, 'inplasticstool', x, z + s * 0.72, i, i % 2 ? 0x3a5070 : 0x8a3a30, { solid: false });
+      if (b) { sitter(S, b, x, z - 0.72, 0); on(S, 'inbreakfast', x, 0.772, z, PI); } else { on(S, 'incondiments', x + 0.3, 0.772, z, i); if (i === 1) on(S, 'inbreakfast', x - 0.05, 0.772, z, 0, undefined, { s: 0.8 }); }
     });
     F.w.pic('land', 3.5, 2.2, 1.5, { v: 7, c: 0x8a1a14 }); F.w.pic('calendar', 5.6, 2.0, 0.42, { mount: 'none' }); F.w.pic('clock', 1.4, 2.3, 0.42, { mount: 'none' }); F.w.pic('pennant', 2.2, 2.15, 0.45, { mount: 'none', off: 0.01 });
     put(S, 'inbeercrate', -3.6, 3.1, 0.1); on(S, 'inbeercrate', -3.6, 0.3, 3.1, -0.1); put(S, 'inbeercrate', -3.0, 3.2, -0.2);
@@ -481,7 +485,7 @@ export const INTERIORS = {
     on(S, 'incefan', 0, 2.3, -1.9, 0.4);
     for (const x of [-1.8, 1.8]) batten(S, x, 3.1, x < 0 ? 1.4 : -1.0, 0xfff4e4, { alongZ: true, r: 7, p: 8 });
     doorway(S, F.s, 4, { w: 1.4, h: 2.3, double: true, c: 0x7a2a20, trim: 0x4a3a30, kind: 'glass', outside: 'street' });
-    S.cam('open', [3.3, 2.2, 3], [-0.3, 1.1, -0.6], 52); S.L.amb = 'canteen';
+    S.cam('open', [2.2, 2.1, 3.1], [-0.4, 1.1, -0.8], 54); S.L.amb = 'canteen';
   },
 
   // Da Shi's chaotic, smoke-filled office at three in the morning.
@@ -495,7 +499,7 @@ export const INTERIORS = {
     windowIn(S, r, 'w', 1.3, 1.6, 1.1, 2.6, 'citynight', { style: 'alu', bays: 2, blinds: 0.75, blindC: 0x9a9c98, shift: 5, gain: 1.4, shaft: 0 });
     put(S, 'desk', 0, -0.8); put(S, 'desk', 0, -3.3);
     on(S, 'desklamp', -0.6, 0.76, -1.0, 0.5); on(S, 'inteajar', 0.15, 0.76, -1.0); on(S, 'thermos', 0.68, 0.76, -1.05); on(S, 'inashtray', -0.15, 0.76, -0.98, 1, undefined, { s: 1.2 });
-    on(S, 'infiles', 0.55, 0.76, -0.65, 0.3, undefined, { s: 0.8 }); on(S, 'papers', -0.5, 0.76, -0.65, 0.2); on(S, 'innoodles', 0.15, 0.76, -0.62, 0.3, undefined, { s: 0.8 }); sheets(S, 5, -0.6, -1.05, 0.6, -0.55, 0.763, 4, 0xffffff);
+    on(S, 'infiles', 0.55, 0.76, -0.65, 0.3, undefined, { s: 0.8 }); on(S, 'papers', -0.5, 0.76, -0.65, 0.2); on(S, 'innoodles', 0.15, 0.76, -0.62, 0.3, undefined, { s: 0.8 }); sheets(S, 5, -0.6, -1.05, 0.6, -0.55, 0.763, 4);
     smoke(S, -0.15, 0.85, -0.98, { size: 0.06, rate: 1.5, col: 0xaaaaaa, a: 0.07, life: 5, up: 0.25 });
     S.light(-0.5, 1.5, -0.8, WARM, 6, 1.3, { p: 8 });
     S.seat('a', 0, -1.52, 0, 'officechair'); S.seat('b', -0.5, 0.0, N + 0.2, 'chair'); S.seat('start', 0.75, 0.25, -2.5, 'chair'); S.L.seated = true;
@@ -530,11 +534,12 @@ export const INTERIORS = {
     for (const s of [-1, 1]) { put(S, 'inloungeset', s * 1.5, -3.1); on(S, 'inteajar', s * 1.5, 0.645, -3.05, s); }
     F.n.pic('grand', 4, 2.2, 2.8, { c: 0x3a2418, f: 0.08 });
     F.n.pic('callig', 1.95, 2.15, 0.42, { v: 1, mount: 'scroll' }); F.n.pic('callig', 6.05, 2.15, 0.42, { v: 2, mount: 'scroll' });
-    bookwall(S, F.e, 0.5, 4.2, { h: 2.6, base: 0.8, rows: 5, c: 0x5a3a28, seed: 21 });
+    bookwall(S, F.e, 1.1, 4.2, { h: 2.6, base: 0.8, rows: 5, c: 0x5a3a28, seed: 21 });
     F.s.prop('inaltar', 4, undefined, 0.08); F.s.pic('ink', 4, 2.3, 0.5, { mount: 'scroll' });
-    put(S, 'inficus', -3.4, -3.0, 0.5); put(S, 'inficus', -1.8, 3.0, 2);
+    put(S, 'inficus', -3.4, -3.0, 0.5); put(S, 'inficus', 3.4, -3.0, 2);
+    put(S, 'inloungeset', 2.9, -0.9, 0.2); on(S, 'inreading', 2.9, 0.645, -1.0, 0.4, undefined, { s: 0.7 });
     // a ring chandelier
-    if (!S.dry) { k.rod('metal', 0x9a7a40, [0, 3.5, -0.4], [0, 2.75, -0.4], 0.015, 6); for (let i = 0; i < 6; i++) { const a = i * PI / 3, x = Math.cos(a) * 0.45, z = -0.4 + Math.sin(a) * 0.45; k.rod('metal', 0x9a7a40, [0, 2.75, -0.4], [x, 2.8, z], 0.012, 5); k.ball(1.5, 0xffd8a8, x, 2.9, z, 0.09, { n: 12 }); } k.ball('metal', 0x9a7a40, 0, 2.72, -0.4, 0.07); }
+    if (!S.dry) { k.rod('metal', 0x9a7a40, [0, 3.5, -0.4], [0, 2.75, -0.4], 0.015, 6); for (let i = 0; i < 6; i++) { const a = i * PI / 3, x = Math.cos(a) * 0.45, z = -0.4 + Math.sin(a) * 0.45; k.rod('metal', 0x9a7a40, [0, 2.75, -0.4], [x, 2.8, z], 0.012, 5); k.cyl(1.4, 0xffd8a8, x, 2.8, z, 0.1, 0.16, { r2: 0.07, n: 14 }); } k.ball('metal', 0x9a7a40, 0, 2.72, -0.4, 0.07); }
     S.light(0, 2.5, -0.4, 0xffd0a0, 8, 1, { p: 9 });
     sconce(S, F.n, 1.0, 2.0); sconce(S, F.n, 7.0, 2.0);
     way(S, r, 'e', 5.6, { w: 1.3, h: 2.4, double: true, c: 0x5a3424, trim: 0x3a2418, to: 0 });

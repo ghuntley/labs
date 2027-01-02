@@ -31,3 +31,4 @@
 33-night      shooter/night         open
 34-drunk      bugs/drunk            open
 35-heli       redcoast1/heli        open
+36-study      problem/crime         open  cam=-2.6,1.8,-1.0/1.2,0.6,-4.2/55

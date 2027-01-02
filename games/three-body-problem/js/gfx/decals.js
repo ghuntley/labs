@@ -142,7 +142,15 @@ function material(t, o) {
   if (o.glow) { m = new THREE.MeshBasicMaterial({ map: t, transparent: !!o.alpha, depthWrite: !o.alpha, blending: o.add ? THREE.AdditiveBlending : THREE.NormalBlending, vertexColors: !!o.vc }); m.color.setScalar(o.glow); }
   else {
     m = new THREE.MeshStandardMaterial({ map: t, roughness: o.rough ?? 0.8, transparent: !!o.alpha, depthWrite: !o.alpha, alphaTest: o.cut ? 0.5 : 0, vertexColors: !!o.vc, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 });
-    patch(m, 'decal', { frag: [['#include <roughnessmap_fragment>', `vec3 dw = texture2D(tWear, (vW.xy + vW.z * 0.7) * 1.3).rgb; float roughnessFactor = clamp(roughness + (dw.r - 0.5) * 0.3, 0.1, 1.0); diffuseColor.rgb *= 0.94 + dw.b * 0.12;`]], fpars: 'uniform sampler2D tWear;\n' });
+    const frag = [['#include <roughnessmap_fragment>', `vec3 dw = texture2D(tWear, (vW.xy + vW.z * 0.7) * 1.3).rgb; float roughnessFactor = clamp(roughness + (dw.r - 0.5) * 0.3, 0.1, 1.0); diffuseColor.rgb *= 0.94 + dw.b * 0.12;`]];
+    // paint, weave and paper have a little relief of their own, read from the picture
+    if (o.bump) frag.push(['#include <normal_fragment_maps>', `{
+      vec2 dx = dFdx(vMapUv), dy = dFdy(vMapUv); vec3 lw = vec3(0.3, 0.6, 0.1);
+      float h0 = dot(texture2D(map, vMapUv).rgb, lw), hx = dot(texture2D(map, vMapUv + dx).rgb, lw) - h0, hy = dot(texture2D(map, vMapUv + dy).rgb, lw) - h0;
+      vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition), r1 = cross(sy, normal), r2 = cross(normal, sx); float det = dot(sx, r1);
+      vec3 g = sign(det) * (hx * r1 + hy * r2) * uBump * length(sx) * 0.5;
+      normal = normalize(abs(det) * normal - g); }`]);
+    patch(m, 'decal', { frag, fpars: 'uniform sampler2D tWear;\n' + (o.bump ? 'uniform float uBump;\n' : ''), ...(o.bump ? { key: 'bump', u: { uBump: { value: o.bump } } } : {}) });
   }
   m.userData.shared = true; m.userData.noShadow = true; return m;
 }
@@ -156,8 +164,8 @@ function make(key, w, h, draw, o) {
 const STYLE = { world: { glow: 1.6 }, canal: { glow: 1.5 }, screen: { glow: 1.4 }, term: { glow: 1.5 }, scope: { glow: 1.6 }, waveg: { glow: 1.6 }, waver: { glow: 1.8 }, orbitmap: { glow: 1.8 }, neg: { glow: 1.2 }, stained: { glow: 1.6 }, rose: { glow: 1.6 }, lattice: { glow: 1.1 }, holo: { glow: 1.8, alpha: 1, add: 1 }, dazibao: { alpha: 1 }, helipad: { alpha: 1 }, tally: { alpha: 1 }, stain: { alpha: 1 }, grime: { alpha: 1 }, shade: { alpha: 1 }, edge: { alpha: 1 }, exit: { glow: 1.8 }, rug: { rough: 1 } };
 
 // ---------------------------------------------------------------- pictures drawn ahead of time (assets/interiors)
-const PAINTED = { ...STYLE, world: { glow: 1.5 }, canal: { glow: 1.25 }, screen: { glow: 1.5 }, orbitmap: { glow: 1.7 }, stained: { glow: 2.2 }, rose: { glow: 2.2 }, tiles: { glow: 1.4, vc: 1 }, papers: { vc: 1, rough: 0.9 },
-  clock: { cut: 1, rough: 0.4 }, fu: { cut: 1 }, prints: { vc: 1, rough: 0.5 }, quilted: { vc: 1, rough: 1 }, news: { vc: 1, rough: 0.95 }, weave: { vc: 1, rough: 1 }, rug: { vc: 1, rough: 1 }, gauges: { rough: 0.5 }, pennant: { cut: 1, rough: 0.95 }, white: { rough: 0.35 }, photo: { rough: 0.4 }, mended: { rough: 0.55 }, art: { rough: 0.6 }, sign: { rough: 0.5 }, banner: { rough: 1 }, vbanner: { rough: 1 }, oldbanner: { rough: 1 }, chalk: { rough: 0.95 }, chalkb: { rough: 0.95 }, cafemenu: { rough: 0.95 } };
+const PAINTED = { ...STYLE, world: { glow: 1.5 }, canal: { glow: 1.25 }, screen: { glow: 1.5 }, orbitmap: { glow: 1.7 }, stained: { glow: 2.2 }, rose: { glow: 2.2 }, tiles: { glow: 1.4, vc: 1 }, papers: { vc: 1, rough: 0.9, bump: 0.6 }, spines: { rough: 0.7, bump: 2 }, books: { rough: 0.8, bump: 3 }, files: { rough: 0.8, bump: 3 }, bar: { rough: 0.6, bump: 2 }, galley: { rough: 0.6, bump: 2 }, hood: { rough: 0.5, bump: 1.5 },
+  clock: { cut: 1, rough: 0.4 }, fu: { cut: 1 }, prints: { vc: 1, rough: 0.5 }, quilted: { vc: 1, rough: 1, bump: 6 }, news: { vc: 1, rough: 0.95, bump: 1 }, weave: { vc: 1, rough: 1, bump: 4 }, rug: { vc: 1, rough: 1, bump: 3 }, gauges: { rough: 0.5 }, pennant: { cut: 1, rough: 0.95 }, white: { rough: 0.35 }, photo: { rough: 0.4 }, mended: { rough: 0.55, bump: 2 }, art: { rough: 0.6, bump: 2 }, land: { rough: 0.6, bump: 1.5 }, grand: { rough: 0.7, bump: 1 }, mural: { rough: 0.9, bump: 1.5 }, frieze: { rough: 0.9, bump: 4 }, sign: { rough: 0.5 }, banner: { rough: 1 }, vbanner: { rough: 1 }, oldbanner: { rough: 1 }, chalk: { rough: 0.95 }, chalkb: { rough: 0.95 }, cafemenu: { rough: 0.95 } };
 const COUNT = {};
 for (const n in ART) { const k = n.replace(/\d+$/, ''); if (!n.startsWith('v_')) COUNT[k] = (COUNT[k] || 0) + 1; }
 // Which file stands for a kind and variant. Kinds shared with other sets keep their old meaning.
@@ -199,7 +207,7 @@ export function decalMat(k, v = 0) {
   const f = fileOf(k, v);
   if (!f) { const [w, h, d] = PAINT[k]; return make(k + v, w, h, d, STYLE[k] || {}); }
   if (cache.has('@' + f)) return cache.get('@' + f);
-  const m = material(blankTex, PAINTED[ALIAS[k] || k] || {}); m.userData.aspect = aspect(k, v);
+  const m = material(blankTex, { vc: 1, ...(PAINTED[ALIAS[k] || k] || {}) }); m.userData.aspect = aspect(k, v);
   artImage(f).then(t => { m.map = t; }, () => {});
   cache.set('@' + f, m); return m;
 }

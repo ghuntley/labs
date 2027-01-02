@@ -1037,6 +1037,27 @@ def _():
     return grain(img(np.stack([a, a, a], -1)), .06)
 
 
+@art('spines0')
+def _():
+    """32 book spines, each 48 x 256."""
+    R = random.Random(17); im = Image.new('RGB', (1536, 256)); d = ImageDraw.Draw(im)
+    cols = [(104, 40, 34), (38, 62, 96), (44, 78, 58), (150, 120, 70), (58, 52, 48), (196, 184, 156), (214, 208, 192), (92, 70, 56), (120, 58, 44), (76, 88, 100), (60, 96, 104), (170, 150, 110)]
+    titles = '物理学 天文学 数学分析 光学 力学 化学 历史 地理 哲学 文学选集 宇宙 星空 辞海 红楼梦 史记 唐诗 宋词 几何 代数 热学 电学 量子论 相对论 自然 科学 世界 文集 诗选 传记 画册 手册 年鉴'.split()
+    for i in range(32):
+        x = i * 48; c = tuple(max(0, min(255, v + R.randint(-12, 12))) for v in cols[i % 12]); light = sum(c) > 420; ink = (40, 34, 30) if light else (214, 190, 130) if R.random() < .6 else (226, 222, 210)
+        d.rectangle([x, 0, x + 47, 255], fill=c)
+        k = R.random()
+        if k < .4:
+            for y in (14, 22, 232, 240): d.line([x + 3, y, x + 44, y], fill=ink, width=2)
+        elif k < .7: d.rectangle([x, 190, x + 47, 255], fill=tuple(int(v * .6) for v in c)); d.rectangle([x, 30, x + 47, 40], fill=ink)
+        else: d.rectangle([x + 8, 24, x + 40, 170], fill=(220, 212, 190)); ink = (40, 34, 30)
+        t = titles[i]; VT(d, x + 24, 50 if k >= .4 and k < .7 else 36, t, 'songb', 22 if len(t) < 4 else 20, ink, 1.15)
+        if R.random() < .5: d.rectangle([x + 12, 214, x + 36, 236], fill=(225, 222, 210)); d.line([x + 16, 224, x + 32, 224], fill=(60, 60, 60), width=2)
+    a = arr(im); u = (np.arange(1536) % 48) / 47; a *= (.62 + .45 * np.sin(u * np.pi) ** .7)[None, :, None]
+    v = np.arange(256) / 255; a *= (1 - .25 * (np.abs(v - .5) * 2) ** 6)[:, None, None]; a *= (.9 + .2 * noise(1536, 256, 30, 5))[..., None]
+    return grain(img(a), .05)
+
+
 # ---------------------------------------------------------------- build
 def main():
     idx = {}
