@@ -179,7 +179,7 @@ export class FX {
       for (let i = 0; i < 3; i++) out[i] = sky * (L.night ? [0.8, 1, 1.4][i] : 1) + sun * L.sunCol[i] + (st === 'flood' ? 0.6 : 0);
       if (st === 'sea') { out[0] *= 0.4; out[1] *= 0.9; out[2] *= 1.2; }
     } else out.fill(0.8);
-    for (const l of v.pool || []) { // nearby lamps
+    for (const l of v.lit || v.pool || []) { // nearby lamps
       if (l.intensity <= 0) continue;
       const d = Math.hypot(l.position.x - x, l.position.y - y, l.position.z - z); if (d > l.distance) continue;
       const e = l.intensity / Math.max(1, d ** 1.6) / Math.PI * 0.7; out[0] += l.color.r * e; out[1] += l.color.g * e; out[2] += l.color.b * e;
