@@ -79,8 +79,8 @@ export const LENS_LIGHT = /* glsl */`
   vec3 glint = cLensG * (0.3 + coat) * rim;
   float gl = cLum(glint) / lvl; glint *= (gl > 1e-5 ? (1.0 - exp(-gl / 1.2)) * 1.2 / gl : 1.0);
   // dark glass stays darker than the face around it
-  float ol = cLum(refl + body) / lvl, cap = mix(0.05, 0.2, clearK);
-  vec3 o = (refl + body) * (cap * (1.0 - exp(-ol / cap)) / max(ol, 1e-5)) * gain + glint * gain * 0.25;
+  float ol = cLum(refl + body) / lvl, cap = mix(0.09, 0.25, clearK);
+  vec3 o = (refl + body) * (cap * (1.0 - exp(-ol / cap)) / max(ol, 1e-5)) * gain + glint * gain * 0.4;
   reflectedLight.directDiffuse = vec3(0.0);
   reflectedLight.indirectDiffuse = o;
   reflectedLight.directSpecular = vec3(0.0);

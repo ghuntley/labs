@@ -1,6 +1,6 @@
 // Characters as the stage drives them: a dressed figure moved by an animator.
 import * as THREE from '../gfx/three.js';
-import { bytes, url, pack, once, forget, maxAniso } from '../gfx/assets.js';
+import { bytes, url, pack, forget, maxAniso } from '../gfx/assets.js';
 import { matQuality } from '../gfx/materials.js';
 import { T as TUNE } from '../core/tuning.js';
 import { ROLES, MODELS } from '../core/roster.js';
@@ -23,7 +23,9 @@ export { actorQuality, actorLight } from './shared.js';
 export { POSES, mirror, both, ARMS_DOWN } from './anim/legacy.js';
 
 let CAST = null, loading = null, count = 0;
-const measures = new Map(), used = new Map(); let tick = 0;
+const measures = new Map();
+// id -> { asset, t, live, loading, ahead }. Only bodies someone asked to load are listed.
+const held = new Map(); let tick = 0, scene = new Set();
 
 export function loadRig() {
   return (loading ||= (async () => {
@@ -41,17 +43,34 @@ export const hasModel = id => !!ROSTER[id];
 export const castKit = () => CAST;
 
 export async function loadActor(id) {
-  used.set(id, ++tick);
-  await loadRig();
-  return once('cast:' + id, async () => { await CAST.preload(id); return { id, gone: false }; });
+  let h = held.get(id);
+  if (!h) held.set(id, h = { asset: { id, gone: false }, t: 0, live: 0, loading: 0, ahead: false });
+  h.t = ++tick; h.loading++;
+  // asked for outside the scene now showing: this is a preload for a later one
+  if (!scene.has(id)) h.ahead = true;
+  try {
+    await loadRig();
+    // asked for every time: textures let go between scenes have to come back before the figure is drawn
+    await CAST.preload(id);
+  } catch (e) { if (!h.live && h.loading === 1 && !h.ready) held.delete(id); throw e; }
+  finally { h.loading--; }
+  h.ready = true;
+  return h.asset;
 }
 // Lets go of characters not seen for a while, which keeps long sessions within a phone's memory.
+// Bodies on screen, still loading, or preloaded since the last trim stay.
 export function trimActors(keep, max = 16) {
-  for (const id of keep) used.set(id, ++tick);
-  const old = [...used.keys()].filter(id => !keep.includes(id)).sort((a, b) => used.get(a) - used.get(b));
-  const gone = old.slice(0, Math.max(0, used.size - max));
-  for (const id of gone) { used.delete(id); once('cast:' + id).then(a => { a.gone = true; }).catch(() => {}); forget('cast:' + id); }
-  CAST?.trim();
+  scene = new Set(keep);
+  const safe = [], old = [];
+  for (const [id, h] of held) {
+    if (scene.has(id)) { h.t = ++tick; h.ahead = false; safe.push(id); }
+    else if (h.live > 0 || h.loading > 0 || h.ahead) { h.ahead = false; safe.push(id); }
+    else old.push(id);
+  }
+  old.sort((a, b) => held.get(a).t - held.get(b).t);
+  const gone = old.slice(0, Math.max(0, held.size - max));
+  for (const id of gone) { held.get(id).asset.gone = true; held.delete(id); }
+  if (CAST) { for (const id of safe) CAST.touch(id); CAST.trim(safe); }
   return gone;
 }
 
@@ -62,6 +81,7 @@ const noGround = () => -1e9;
 export class Actor {
   constructor(asset, id) {
     this.id = id; this.asset = asset;
+    this.entry = held.get(asset.id); if (this.entry) this.entry.live++;
     const rec = ROSTER[asset.id], seed = ++count;
     const fig = this.fig = CAST.create(asset.id, { seed, hero: !!rec.hero });
     this.root = fig.root; this.body = fig.root; this.bones = fig.bones; this.meshes = fig.meshes;
@@ -194,7 +214,7 @@ export class Actor {
   applyOver(o, w = 1) { applyOver(this.an.P, o, w); }
   reach(r, w = 1) { applyReach(this.an.P, r, w); }
 
-  dispose() { this.fig.dispose(); }
+  dispose() { if (this.entry) { this.entry.live--; this.entry = null; } this.fig.dispose(); }
 
   // ------------------------------------------------------------ frame
   update(dt) {

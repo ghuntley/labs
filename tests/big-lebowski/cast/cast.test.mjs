@@ -132,3 +132,45 @@ test('effects asked for at run time reach the shaders', async () => {
   assert.ok(f.fig.mats.filter(m => m.userData.kind).every(m => m.defines.C_FX));
   f.dispose();
 });
+
+test('a returning character gets back the textures let go between scenes', async () => {
+  const tex = K.ctx.tex, has = () => [...tex.cache.values()].some(e => e.path.includes('skin/m_mid'));
+  A.trimActors(['dude'], 99); await A.loadActor('dude'); assert.ok(has());
+  for (let i = 0; i < 3; i++) A.trimActors([], 99);
+  assert.ok(!has());
+  await A.loadActor('dude'); assert.ok(has());
+});
+
+test('trimming over many scenes drops only idle bodies', async () => {
+  const ids = Object.keys(ROSTER).filter(id => !id.includes('_')).slice(13, 40);
+  A.trimActors([], 0); A.trimActors([], 0);
+  // a scene that names bodies it never loads, as when loading is cut short
+  assert.deepEqual(C.trimActors(ids.slice(0, 20), 14), []);
+  assert.deepEqual(C.trimActors(['dog', 'ferret', 'nobody'], 14), []);
+  const seen = new Map();
+  for (let i = 0; i < 12; i++) {
+    const now = ids.slice(i * 2, i * 2 + 3), next = ids.slice(i * 2 + 2, i * 2 + 5);
+    const gone = C.trimActors(now, 4);
+    for (const id of gone) { assert.ok(seen.get(id).gone); assert.ok(!now.includes(id)); seen.delete(id); }
+    for (const id of now) if (seen.has(id)) assert.ok(!seen.get(id).gone, `${id} was preloaded and kept`);
+    assert.ok(seen.size <= 4 + now.length);
+    for (const id of now) seen.set(id, await C.load(id));
+    for (const id of next) seen.set(id, await C.load(id));
+  }
+  // on screen, mid-load and just preloaded bodies survive even a trim to nothing
+  const [x, y, z, w] = ids.slice(0, 4);
+  C.trimActors([x, w], 99);
+  const ax = await C.load(x), aw = await C.load(w), f = C.make(ax, x);
+  await C.load(y);
+  const pending = C.load(z);
+  const gone = C.trimActors([], 0);
+  assert.ok(gone.includes(w) && aw.gone);
+  for (const id of [x, y, z]) assert.ok(!gone.includes(id), `${id} kept`);
+  const az = await pending;
+  assert.ok(!ax.gone && !az.gone);
+  f.dispose(); f.dispose();
+  const later = C.trimActors([], 0);
+  for (const id of [x, y, z]) assert.ok(later.includes(id), `${id} released later`);
+  const again = await C.load(x); assert.ok(!again.gone);
+  C.make(again, x).dispose();
+});

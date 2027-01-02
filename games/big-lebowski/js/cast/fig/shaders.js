@@ -591,7 +591,7 @@ material.sheenColor = cSheen; material.sheenRoughness = cSheenR;
 #endif`);
     f = inject(f, '#include <lights_fragment_end>', `
 ${HOST_INDIRECT}
-#include <lights_fragment_end>
+${THREE.ShaderChunk.lights_fragment_end}
 #if !defined(USE_ENVMAP)
 if (cRefl > 0.0) {
   vec3 rv = inverseTransformDirection(reflect(-geometryViewDir, normal), viewMatrix);
@@ -608,7 +608,7 @@ ${LENS_LIGHT}
 // lashes are dark strands: no fill or rim from the renderer
 reflectedLight.indirectDiffuse *= 0.3; reflectedLight.directDiffuse *= 0.3; reflectedLight.directSpecular = vec3(0.0); reflectedLight.indirectSpecular = vec3(0.0);
 #else
-reflectedLight.indirectDiffuse *= cAO;
+reflectedLight.indirectDiffuse *= cAO * ${T.clothLift.toFixed(2)};
 reflectedLight.directDiffuse *= mix(1.0, cAO, 0.35);
 ${HOST_RIM}
 #ifdef C_PROBE
@@ -673,7 +673,7 @@ reflectedLight.indirectSpecular *= computeSpecularOcclusion(saturate(dot(geometr
   reflectedLight.indirectSpecular = vec3(0.0);
 }
 #elif defined(C_MOUTH)
-#endif`, false);
+#endif`);
     f = f.replace('#include <lights_fragment_end>', '');
     f = inject(f, '#include <opaque_fragment>', FX_POST, false);
     sh.vertexShader = v; sh.fragmentShader = f;

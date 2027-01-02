@@ -136,7 +136,7 @@ export function buildGlasses(fig, style, W) {
   const fm = fig.mesh(frame, fig.mat('plain', finish ? { tMarks: marksLayer(fig.C.tex, fig.detail), uProp: { value: new THREE.Vector2(1, 30) } } : {}, { physical: false, finish, params: { side: THREE.DoubleSide } }), 'glassesFrame', { shadow: false });
   const opaque = S.alpha >= 1;
   const lm = fig.mesh(lens, fig.mat('lens', { uLensC: { value: new THREE.Color(S.lens) }, uLensP: { value: new THREE.Vector4(S.mirror, S.alpha, 0.04, 0) } },
-    { physical: false, params: { transparent: !opaque, side: THREE.DoubleSide, depthWrite: S.alpha > 0.5 } }), 'glassesLens', { shadow: false });
+    { physical: false, params: { transparent: !opaque, side: THREE.DoubleSide, forceSinglePass: true, depthWrite: S.alpha > 0.5 } }), 'glassesLens', { shadow: false });
   lm.renderOrder = 3;
   const all = [fm, lm];
   if (S.tint) {

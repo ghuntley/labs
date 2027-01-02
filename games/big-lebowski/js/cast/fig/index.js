@@ -32,9 +32,10 @@ export async function createCast(R) {
       await tex.ready();
       return r;
     },
+    touch(id) { const r = resolve(id); W.warm(r); tex.get(`skin/${r.skin?.tex || 'm_fair'}.webp`, r.lead); },
     ready: () => tex.ready(),
     // Between scenes: release characters and textures nobody is using.
-    trim() { const roomy = detail >= 3; W.trim(roomy ? 8 : 2); tex.trim(roomy ? 1 : 0); },
+    trim(safe = []) { const roomy = detail >= 3; W.trim(roomy ? 8 : 2, new Set(safe)); tex.trim(roomy ? 1 : 0); },
     create(id, o = {}) { return new Figure(C, resolve(id), o); },
     dispose() { W.dispose(); tex.dispose(); },
   };

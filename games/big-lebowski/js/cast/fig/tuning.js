@@ -57,6 +57,7 @@ export const TUNING = {
   hostRim: 1.2,            // strength of the rim on skin
   clothRim: 1.0,           // strength of the rim on cloth and hair
   clothFill: 1.0,
+  clothLift: 1.3,          // gain on the ambient light cloth and hair receive, so figures read against busy rooms
   // Exposure-relative compensation for hot lights. Scale these back when the renderer limits character light itself.
   lightShoulder: 1,        // 0..1 strength of the diffuse compression below
   specLimit: 1,            // strength of the specular limits; 0.5 doubles every limit
@@ -67,11 +68,11 @@ export const TUNING = {
   metalSpecMax: 6,
   // Skin keeps its form and colour in flat, dark and strongly tinted scenes (skinlight.js).
   skinGuard: 1,            // 0..1 strength of the exposure and colour measures below
-  skinTarget: 0.15,        // exposed brightness fair skin is drawn toward in a scene keyed at 0.1
+  skinTarget: 0.2,         // exposed brightness fair skin is drawn toward in a scene keyed at 0.1
   skinFollow: 0.6,         // how closely that follows the scene's key (0 fixed, 1 proportional)
   skinCompress: 0.7,       // 0 none .. 1 full: how firmly brighter faces are brought down
-  skinLift: 0.5,           // the same for lifting dimmer faces
-  skinLiftMax: 2.2,        // most a dim face may be brightened
+  skinLift: 0.65,          // the same for lifting dimmer faces
+  skinLiftMax: 2.8,        // most a dim face may be brightened
   skinLamp: 9,             // irradiance from one lamp, in multiples of the target, where that lamp is eased
   skinEven: 0.35,          // share of the gap between dark and fair skin made up with light
   skinBalance: 0.8,        // share of a strong colour cast taken out of the light on skin
@@ -82,7 +83,7 @@ export const TUNING = {
   skinShapeDir: 0.6,       // how much of it also applies to direct light
   skinContrast: 0.85,      // depth of the soft key's shadows
   skinSheen: 0.12,         // sheen the soft key leaves on skin
-  skinFill: 0.3,           // share of the renderer's character key kept on skin
+  skinFill: 0.4,           // share of the renderer's character key kept on skin
   skinRim: 1.0,            // and of its rim light
   skinScatter: 1.0,        // how far light spreads under the skin past the edge of a shadow
   skinBleed: 0.05,         // warmth along that edge
@@ -93,7 +94,7 @@ export const TUNING = {
   eyeLate: 0.6,            // share of light added by a scene's own relighting that reaches the eyes
   irisMute: 0.35,          // share of saturation taken out of iris colours
   // Sunglasses (lens.js).
-  lensDark: 0.035,          // share of the surroundings a dark lens mirrors
+  lensDark: 0.06,           // share of the surroundings a dark lens mirrors
   lensMirror: 0.3,         // the same for a fully mirrored lens
   lensRoom: 0.6,           // 0..1 structure lent to reflections of featureless surroundings
   // Finish of clothing and props (surface.js).

@@ -118,7 +118,7 @@ export class Wardrobe {
     const key = rec.key + '|' + body.name + '|' + head.name + '|' + k.toFixed(3) + '|' + from;
     let A = this.cache.get(key);
     if (A) { A.refs++; A.t = performance.now(); return A; }
-    const K = this.K; A = { key, refs: 1, t: performance.now(), nDyn: 0, cloth: [], layers: [], geos: [], from, used: [], lead: rec.lead, aged: rec.aged || 0 };
+    const K = this.K; A = { key, id: rec.id, refs: 1, t: performance.now(), nDyn: 0, cloth: [], layers: [], geos: [], from, used: [], lead: rec.lead, aged: rec.aged || 0 };
     const { N, seamN } = seamNormals(K, body, FP); A.seamN = seamN;
     const hidden = new Uint8Array(K.body.n); let anyHidden = false;
     const parts = [];
@@ -365,8 +365,8 @@ export class Wardrobe {
   }
   drop(a) { for (const p of [a.skin, a.wear, ...a.hairs]) if (p) freeShared(p); for (const g of a.geos) g.dispose(); for (const l of a.layers) { const e = this.maps.map.get(l); if (e) e.pin--; } this.cache.delete(a.key); }
   /** Between chapters: free assemblies nobody wears, and the decoded garments only they used. */
-  trim(keep = 0) {
-    const idle = [...this.cache.values()].filter(a => a.refs <= 0).sort((a, b) => b.t - a.t);
+  trim(keep = 0, safe = new Set()) {
+    const idle = [...this.cache.values()].filter(a => a.refs <= 0 && !safe.has(a.id)).sort((a, b) => b.t - a.t);
     for (const a of idle.slice(keep)) this.drop(a);
     const live = new Set(); for (const a of this.cache.values()) for (const it of a.used) live.add(it);
     for (const k in this.items) { const it = this.items[k]; if (it.pos && !live.has(it)) this.items[k] = { name: k, raw: it.raw }; }
