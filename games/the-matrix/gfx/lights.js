@@ -30,6 +30,29 @@ export function flicker(kind, t, seed = 0, rate = 1) {
   }
 }
 
+const shareOf = v => (v === undefined || v === null ? 1 : v === false ? 0 : Math.max(0, +v || 0));
+
+// How much of a light counts toward the light estimate effects read (R.fxLight).
+// `fxOwned` is set on lights effects own; set authors also use it to leave a light out.
+export const fxShareOf = l => (!l || l.fxOwned || l.userData?.fxOwned ? 0 : shareOf(l.fxShare));
+
+// Light from nearby lamps at a point, for effects. Fills `out` with up to eight of them.
+export function fxLamps(active, at, out = [], share = 1) {
+  const loc = [0, 0, 0]; let best = null, bw = 0;
+  out.length = 0;
+  const all = shareOf(share);
+  if (all > 0) for (const l of active) {
+    const k = fxShareOf(l.l) * all; if (!(k > 0)) continue;
+    const dx = l.x - at[0], dy = l.y - at[1], dz = l.z - at[2], d2 = dx * dx + dy * dy + dz * dz, rr = l.r * l.r * 1.5;
+    if (d2 > rr) continue;
+    const w = (1 - d2 / rr) / Math.pow(Math.max(d2, 4), (l.decay ?? 2) / 2) * 0.5 * k;
+    for (let i = 0; i < 3; i++) loc[i] += l.c[i] * w;
+    const sc = w * (l.c[0] + l.c[1] + l.c[2]); if (sc > bw) { bw = sc; best = l; }
+    if (out.length < 8) out.push({ pos: [l.x, l.y, l.z], color: k === 1 ? l.c : [l.c[0] * k, l.c[1] * k, l.c[2] * k], range: l.r });
+  }
+  return { loc, best, bw };
+}
+
 export class MxLight extends THREE.Object3D {
   constructor(sys, d = {}) {
     super();
@@ -52,6 +75,7 @@ export class MxLight extends THREE.Object3D {
     this.baked = !!d.baked; this.only = d.only || null; // 'chars' | 'world'
     this.priority = d.priority ?? 1; this.bounce = d.bounce ?? 1;
     this.noDim = !!d.noDim;
+    this.fxShare = shareOf(d.fxShare);
     toVec(d.pos || [0, 3, 0], this.position);
     this.target = new THREE.Object3D();
     if (d.target) toVec(d.target, this.target.position);
@@ -81,6 +105,7 @@ export class MxLight extends THREE.Object3D {
     if (d.target) this.lookAt(toVec(d.target));
     for (const k of ['intensity', 'decay', 'angle', 'penumbra', 'radius', 'flicker', 'rate', 'visible', 'volumetric', 'specular', 'priority']) if (d[k] !== undefined) this[k] = d[k];
     if (d.range !== undefined) this.distance = d.range;
+    if (d.fxShare !== undefined) this.fxShare = shareOf(d.fxShare);
     return this;
   }
 }
@@ -96,7 +121,7 @@ export function createLights(R, globals) {
   const group = new THREE.Group(); group.name = 'mx:lights';
 
   const sys = {
-    list: [], flashes: [], active: [], seedN: 1, group, scene: R.scene, tex, dim: 1, gain: 1,
+    list: [], flashes: [], active: [], seedN: 1, group, scene: R.scene, tex, dim: 1, gain: 1, fixedExposure: false,
     add(d) {
       const l = new MxLight(sys, d);
       (d.parent || group).add(l);
@@ -111,7 +136,7 @@ export function createLights(R, globals) {
       if ((src.__mxAdopted && !src.__mxAdopted.dead) || !(src.isPointLight || src.isSpotLight) || src.map) return null;
       const mask = src.layers.mask; src.layers.disableAll();
       const l = sys.add({ type: src.isSpotLight ? 'spot' : 'point', color: src.color, intensity: src.intensity, range: src.distance || 30, decay: src.decay, angle: src.angle, penumbra: src.penumbra, shadow: !!src.castShadow && src.isSpotLight, noDim: true });
-      l.native = src; l.mask = mask; src.__mxAdopted = l; l.sync();
+      l.native = src; l.mask = mask; l.fxShare = shareOf(src.userData?.fxShare); src.__mxAdopted = l; l.sync();
       return l;
     },
     drop(l) { l.dead = true; if (l.native) { l.native.layers.mask = l.mask; l.native.__mxAdopted = null; } const i = sys.list.indexOf(l); if (i >= 0) sys.list.splice(i, 1); },
@@ -183,7 +208,10 @@ export function createLights(R, globals) {
       for (const it of items) ext = Math.max(ext, Math.min(160, Math.max(Math.abs(it.x - cp.x), Math.abs(it.z - cp.z)) + Math.min(it.r, 30)));
       const cell = Math.max(1.5, Math.ceil((ext * 2) / GRID * 2) / 2), half = (cell * GRID) / 2;
       const ox = Math.floor(cp.x / cell) * cell - half, oz = Math.floor(cp.z / cell) * cell - half;
-      const per = Math.min(16, q.perCell), nt = Math.ceil(per / 4);
+      // Auto exposure makes up for light lost to trimming. With fixed exposure nothing does, so
+      // crowded cells there may hold as many lights as on `high`.
+      const per0 = Math.min(16, q.perCell), most = sys.fixedExposure && per0 > 2 ? Math.min(16, Math.max(per0, q.perCellFixed || 0)) : per0;
+      let per = per0;
       const base = LIGHT_ROWS * LIGHT_TEX_W * 4;
       const W = LIGHT_TEX_W * 4;
       const each = (it, fn) => {
@@ -204,17 +232,21 @@ export function createLights(R, globals) {
       const trim = cut => { for (const it of items) if (it.l) it.r = Math.min(it.r0, Math.max(Math.min(it.r0, 1.5), Math.pow(Math.max(it.l.intensity * sys.gain * (it.l.noDim ? 1 : sys.dim), 1e-3) / cut, 1 / Math.max(it.decay, 0.5)))); };
       const overflow = () => { counts.fill(0); let worst = 0; for (const it of items) if (it.l) each(it, i => { if (counts[i] < 255 && ++counts[i] > worst) worst = counts[i]; }); return worst; };
       let cut = 0;
-      const fresh = all || sys.cutN !== items.length || !(sys.cutAge++ < 20) || sys.cutPer !== per;
-      if (!fresh) cut = sys.cut || 0;
-      else if (per > 2 && items.length > per && overflow() > per) {
+      const fresh = all || sys.cutN !== items.length || !(sys.cutAge++ < 20) || sys.cutPer !== per0 || sys.cutMost !== most;
+      let worst = 0;
+      if (!fresh) { cut = sys.cut || 0; per = sys.perNow || per0; }
+      else if (per > 2 && items.length > per) worst = overflow();
+      if (worst > per && most > per) per = Math.min(most, Math.ceil(worst / 4) * 4);
+      if (worst > per) {
         let lo = 0.002, hi = 0.002;
         for (let i = 0; i < 12; i++) { hi *= 2; trim(hi); if (overflow() <= per) break; lo = hi; }
         for (let i = 0; i < 4; i++) { const m = (lo + hi) / 2; trim(m); if (overflow() <= per) hi = m; else lo = m; }
         cut = hi * 1.1;
       }
-      if (!all) { if (fresh) { sys.cutAge = 0; sys.cutN = items.length; sys.cutPer = per; } sys.cut = cut; }
+      if (!all) { if (fresh) { sys.cutAge = 0; sys.cutN = items.length; sys.cutPer = per0; sys.cutMost = most; } sys.cut = cut; sys.perNow = per; }
+      const nt = Math.ceil(per / 4);
       if (cut) trim(cut);
-      if (cut) items.sort((p, q2) => q2.e - p.e);
+      if (cut || per > per0) items.sort((p, q2) => q2.e - p.e);
       else if (per <= 2 && items.length > per) items.sort((p, q2) => (q2.l ? q2.l.score : 1e12) - (p.l ? p.l.score : 1e12)); // the minimal tier keeps the strongest
       data.fill(0, base, base + GRID * GRID * nt * 4); counts.fill(0);
       items.forEach((it, i) => {
