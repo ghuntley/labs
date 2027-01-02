@@ -181,6 +181,8 @@ h2 { font: 300 34px/1.15 "MX Wide", sans-serif; letter-spacing: .12em; text-tran
 #rstats { display: grid; grid-template-columns: 1fr auto; gap: 6px 20px; margin: 0 0 20px; }
 #rstats:empty { display: none; }
 #rstats dt { color: var(--dim); } #rstats dd { margin: 0; font-family: "MX Mono"; text-align: right; }
+#plog ol { list-style: none; margin: 0; padding: 0; max-height: 30vh; overflow-y: auto; font-size: 15px; }
+#plog li { margin-bottom: 8px; } #plog b { color: var(--g); font: 600 14px "MX Cond"; letter-spacing: .12em; text-transform: uppercase; margin-right: 8px; }
 #pcrew { margin-top: 16px; display: grid; gap: 6px; }
 #pcrew button { text-transform: none; letter-spacing: 0; font: 500 15px "MX Body"; text-align: left; }
 
