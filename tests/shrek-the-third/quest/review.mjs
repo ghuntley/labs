@@ -48,7 +48,7 @@ try {
       let boxes = [];
       SETS.rev = { id: 'rev', look: 'day', bounds: [-200, -10, -200, 200, 80, 200], floor: 0, marks: { start: [0, 0, 0, 0] }, colliders: [], view: async () => ({ build: async ctx => {
         const S = new K.Scene(ctx); let x = 0, all, make = g => S.object(g);
-        if (file.startsWith('hero/')) { const H = await (await import(base + 'story/quest/kit/hero.js')).heroes(S, file.slice(5)); all = H.pack.models; make = (g, name) => H.object(name); }
+        if (file.startsWith('hero/')) { const { heroes } = await import(base + 'story/quest/kit/hero.js'); all = new Map(); for (const f of file.slice(5).split(',')) { const H = await heroes(S, f); for (const k of H.pack.models.keys()) all.set(k, H); } make = (H, name) => H.object(name); }
         else all = await K.loadModels(ctx.R, file);
         S.geo.use('flagstone').box(400, 0.2, 400, 0, -0.2, 0);
         for (const [name, g] of all) { if (only && !only.split(',').includes(name)) continue; const ob = make(g, name), bb = new K.THREE.Box3().setFromObject(ob), w = bb.max.x - bb.min.x; S.add(ob, x - bb.min.x, -Math.min(0, bb.min.y), 0); bb.translate(ob.position); boxes.push([name, bb.min.toArray(), bb.max.toArray()]); x += w + 4; }

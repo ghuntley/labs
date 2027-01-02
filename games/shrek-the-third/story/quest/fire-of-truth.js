@@ -18,7 +18,7 @@ function circle(g) {
 }
 const see = (g, vis, form = 1, o = {}) => ctl(g, { vis, form, visAt: VIS, visSize: 1.5, visCol: '#5ab0ff', ...o });
 const wide = (g, o = {}) => shot(g, F(0, 2.6, 8.5), F(0, 2.2, 0), { fov: 50, aperture: 0.1, ...o });
-function flare(g, merlin, col) { merlin.anim('throw'); g.after(0.4, () => { g.fx('flame_puff', { pos: F(0, 0.8, 0), scale: 1.6, color: col }); g.sfx('fire_whoosh'); ctl(g, { fire: 1.8, fireCol: col || '' }); g.after(1, () => ctl(g, { fire: 1 })); }); }
+function flare(g, merlin, col) { merlin.anim('throw'); g.after(0.4, () => { g.fx('flame_puff', { pos: F(0, 0.8, 0), scale: 1.2, color: col }); g.sfx('fire_whoosh'); ctl(g, { fire: 1.5, fireCol: col || '' }); g.after(1, () => ctl(g, { fire: 1, fireCol: '' })); }); }
 
 // Gather the drifting smoke into a picture by following its wisp.
 async function shape(g, name, o = {}) {
@@ -38,7 +38,7 @@ export default {
       const merlin = g.spawn('merlin', 'seat5'), artie = g.spawn('artie', 'seat2', { base: 'arms_crossed' });
       const donkey = g.spawn('donkey', 'seat3'), puss = g.spawn('puss', 'seat4');
       ctl(g, { fire: 0 }); g.music('campfire', { level: 0.4 });
-      await Q.opening(g, 'intro.1', F(9, 7, 12), F(0, 1, -8), F(4, 3.2, 8), { look2: F(0, 1.2, -2) });
+      await Q.opening(g, 'intro.1', F(1.6, 1.5, 3.2), F(0, 0.3, 0), F(4, 3.2, 8), { fov: 45, look2: F(0, 1.2, -2) });
       g.secret('embers', [-15.5, -70]);
       Q.smashables(g, [[12, -58], [-12, -57]], ['pot', 'leafpile']);
       Q.extra(g, puss, 'Warm up with Puss', async () => { puss.anim('yawn'); g.sfx('purr'); });
@@ -72,7 +72,7 @@ export default {
       await shape(g, 'unicorn', { text: 'Quick, think of something else', label: 'Improvise', fill: 2.5, look: { visCol: '#f0a0e0' } });
       await scene(g, async () => {
         await talk(g, 'pram', { 1: { cam: 'close', anim: 'shrug' }, 2: { cam: 'medium', pre: () => ctl(g, { vis: null }) }, 3: { cam: 'close', anim: 'sigh' },
-          4: { cam: 'two', from: artie, pre: async () => { await Q.go(merlin, Q.rel(g, artie, 0.6, -0.9)); }, with: async () => { await g.wait(0.5); Q.bonk(g, artie, { clip: 'hit' }); merlin.anim('slap'); } } });
+          4: { shot: [F(-0.5, 3.0, 6.5), F(1.2, 1.0, -0.8), { fov: 42, also: merlin }], pre: async () => { await Q.go(merlin, Q.rel(g, artie, 0.6, -0.9)); }, with: async () => { await g.wait(0.5); Q.bonk(g, artie, { clip: 'hit' }); merlin.anim('slap'); } } });
         Q.go(merlin, 'seat5');
       });
     } },
@@ -82,7 +82,7 @@ export default {
       g.control('none'); g.music('mystic', { level: 0.6 });
       const drum = thing(g, 'wilds/framedrum', merlin.at(0, 0.95, 0.35), { data: { rot: [1.3, 0, 0] } }); drum.rot[1] = merlin.yaw;
       flare(g, merlin, '#3060ff'); see(g, 'spiral', 0.2); merlin.pose('play_drum');
-      shot(g, F(2.5, 1.8, 3.5), merlin.chest, { fov: 45 });
+      shot(g, F(1.3, 1.4, 0.9), F(0.1, 1.15, -2.8), { fov: 40 });
       await g.game('rhythm', { text: "Keep Merlin's drum beating", label: 'Drum', bpm: 84, beats: 14, pattern: [1, 0, 1, 1, 1, 0, 1, 0], quiet: true,
         onStep: (g, i, ok) => { if (ok) { g.sfx('thud', { vol: 0.6, rate: 0.8 + (i % 2) * 0.2 }); ctl(g, { fire: 1.5, form: 0.2 + i / 20 }); g.after(0.2, () => ctl(g, { fire: 1 })); } } });
       await shape(g, 'nest', { text: 'Help Artie see what is in the smoke' });

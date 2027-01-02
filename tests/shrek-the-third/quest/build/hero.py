@@ -19,8 +19,14 @@ t0 = time.time()
 def log(*a): print('##', round(time.time() - t0, 1), *a, flush=True)
 
 
+_reset = qb.reset
+
+
 def reset(seed=1):
-    qb.reset(seed); qb.FLOW = True; _skins.clear(); _scans.clear()
+    _reset(seed); qb.FLOW = True; _skins.clear(); _scans.clear()
+
+
+qb.reset = reset  # so that `from qb import *` cannot shadow it
 
 
 def S(name, **o):

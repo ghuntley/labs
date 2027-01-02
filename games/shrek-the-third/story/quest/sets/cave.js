@@ -33,7 +33,7 @@ export const LAYOUT = L;
 
 export default {
   id: 'q-cave', look: 'catacomb', ambience: 'cave', floor: 0, floorMat: 'dirt', bounds: [-14, -5, -33, 14, 12, 15],
-  colliders: L.cols, marks: L.marks, assets: ['assets/quest/wilds.glb'],
+  colliders: L.cols, marks: L.marks,
   env: { interior: true, sun: { intensity: 0.5, color: '#a090ff' }, ambient: { intensity: 1.1, color: '#8070b0', ground: '#40304a' }, fog: { color: '#1a1430', density: 0.02 }, moss: 0.4 },
   shots: [[1, 2.6, 11.5, -1, 1.2, 2], [1, 3, -3, -4, 1, -10], [3, 2.5, -18, 4, 1.5, -28]],
   view: () => import('./cave.view.js'),

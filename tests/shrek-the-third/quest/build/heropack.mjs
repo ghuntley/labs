@@ -8,7 +8,7 @@ const { MeshoptEncoder, MeshoptDecoder, MeshoptSimplifier: simp } = req('meshopt
 await Promise.all([MeshoptEncoder.ready, MeshoptDecoder.ready, simp.ready]);
 const [src, out] = process.argv.slice(2), head = JSON.parse(readFileSync(src + '.mesh.json', 'utf8')), raw = readFileSync(src + '.mesh.bin');
 const buf = raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.byteLength);
-const doc = new Document(), b = doc.createBuffer(), scene = doc.createScene(head.name), mat = doc.createMaterial(head.name);
+const doc = new Document(), b = doc.createBuffer(), scene = doc.createScene('pack:' + head.name), mat = doc.createMaterial('pack:' + head.name);
 const acc = (type, a) => doc.createAccessor().setType(type).setArray(a).setBuffer(b);
 for (const o of head.objs) {
   const d = new Float32Array(buf, o.off, o.nv * 8), idx = new Uint32Array(buf.slice(o.off + o.nv * 32, o.off + o.nv * 32 + o.ni * 4));

@@ -125,6 +125,14 @@ PAL = {
     'oakbark': D('bark', 'jolcham_oak_bark_01', '#6a5a48', tile=1.4, r=(.8, .95), b=.02, wear=0, keep=.5),
     'stone': D('stone', 'rock_05', '#9a8e7c', tile=1.6, r=(.75, .95), b=.012, wear=.5),
     'rock': D('stone', 'rock_face_03', '#7e7468', tile=2.5, r=(.75, .95), b=.04, wear=.2, keep=.5),
+    'granite': D('stone', 'rock_face_03', '#8a7e72', tile=2.2, r=(.72, .95), b=.03, wear=.3, keep=.4, tri=True),
+    'mahogany': D('wood', 'wood_cabinet_worn_long', '#4a2418', tile=1.2, r=(.25, .45), b=.0008, wear=.5, keep=.4, k=.9),
+    'castiron': D('metal', 'rusty_metal_04', '#3a3a3c', tile=1., r=(.45, .75), m=.8, b=.003, wear=.6, rust=.25, keep=.1),
+    'bronze': D('metal', 'rust_coarse_01', '#8a6a3c', tile=.6, r=(.35, .6), m=1., b=.0015, wear=.8, k=.7, keep=.1),
+    'hide': D('cloth', 'brown_leather', '#c8a878', tile=.6, r=(.55, .8), b=.0015, wear=.2, keep=.1),
+    'paper': D('plain', None, '#d8c8a0', r=(.8, .9), b=.0004, wear=0, grime=.3),
+    'ivory': D('plain', None, '#e8dcc0', r=(.25, .4), b=.0002, wear=0, grime=.3),
+    'ember': D('stone', 'burned_ground_01', '#3a2a22', tile=.6, r=(.8, 1.), b=.012, wear=0, grime=0),
     'iron': D('metal', 'rusty_metal_04', '#4a4a4e', tile=.8, r=(.4, .7), m=.9, b=.0015, wear=.7, rust=.35, keep=.1),
     'steel': D('metal', 'rusty_metal_04', '#9a9ca0', tile=.8, r=(.25, .45), m=1., b=.0005, wear=.5, rust=.05, k=.5, keep=.1),
     'brass': D('metal', 'rust_coarse_01', '#b08a48', tile=.6, r=(.28, .5), m=1., b=.0008, wear=.7, k=.5, keep=.1),
@@ -154,7 +162,11 @@ def paint(m, P, N, G, C, seed, ao, cav, edge, texel, S):
     u = G[:, 0] + seed * 7.3; v = G[:, 1] + seed * 3.1
     hollow = np.clip((1 - cav) * 1.8 + (1 - ao) * .5, 0, 1)
     if m.get('tex'):
-        t = sample(m['tex'], u, v, m.get('tile'), texel); src = surface(m['tex'])
+        if m.get('tri'):  # laid on from three sides, for rock and other shapes without a grain
+            w3 = np.abs(N) ** 4; w3 /= w3.sum(1, keepdims=True); q3 = P + seed[:, None] * 5.1; t = 0
+            for ax, (i, j) in enumerate(((2, 1), (0, 2), (0, 1))): t = t + sample(m['tex'], q3[:, i], q3[:, j], m.get('tile'), texel) * w3[:, ax:ax + 1]
+        else: t = sample(m['tex'], u, v, m.get('tile'), texel)
+        src = surface(m['tex'])
         c = recolour(t[:, :3], m['col'], m.get('keep', .3), m.get('k', 1.), src['mean']) if m.get('col') else t[:, :3]
         h, rv = t[:, 3].copy(), t[:, 4]
         if kind == 'wood':  # end grain shows rings

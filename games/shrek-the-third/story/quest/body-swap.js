@@ -21,7 +21,7 @@ export default {
       const { shrek, donkey, puss } = friends(g);
       const merlin = Q.sit(g.spawn('merlin', 'meditate'), 0.15, 'meditate'); merlin.emote('sleep');
       g.music('woods', { level: 0.4 });
-      await Q.opening(g, 'intro.1', [12, 22, -48], [-6, 17, -66], [-1, 18.5, -60], { look2: [-7, 16.8, -66] });
+      await Q.opening(g, 'intro.1', [4, 17.4, -58], [-6, 17.6, -66], [-3, 17.1, -63.5], { fov: 40, look2: [-7, 16.9, -66] });
       g.coinLine(G(4, -56), G(-4, -63), 6);
       Q.smashables(g, [[10, -60], [-10, -52], [8, -70]], ['pot', 'leafpile', 'barrel']);
       Q.extra(g, donkey, 'Check on Donkey', async () => { donkey.anim('bray'); g.sfx('bray', { vol: 0.5 }); g.toast('Donkey is pacing. Loudly.', 2); });
@@ -81,9 +81,9 @@ export default {
       g.music('mystic', { level: 0.6 }); g.control('none');
       await scene(g, async () => {
         await talk(g, span(g, 'warn', 1, 3), { 1: { cam: 'medium', to: shrek }, 2: { cam: 'close', to: merlin, anim: 'startle' }, 3: { cam: 'medium', anim: 'shrug' } });
-        shot(g, [-3, 18.5, -54], [3.5, 17, -61.5], { fov: 50 });
+        shot(g, [-0.5, 17.8, -52], [4.3, 17.3, -61.5], { fov: 48 });
         merlin.anim('cast_spell'); await Q.pause(g, 0.5); g.fx('magic_bolt', { pos: merlin.chest, to: up(rock.pos, 0.6) }); g.fx('lightning', { pos: rock.pos }); g.sfx('zap'); g.sfx('explosion', { vol: 0.6 });
-        rock.remove(); g.fx('debris', { pos: up(rock.pos, 0.5), scale: 2 }); g.shake(0.5); Q.startle(g, [donkey, puss]); donkey.effect('soot', 0.7);
+        rock.remove(); g.fx('debris', { pos: up(rock.pos, 0.5), scale: 2 }); g.shake(0.5); Q.startle(g, [donkey, puss]); donkey.effect('soot', 0.7); await Q.pause(g, 1);
         await talk(g, span(g, 'warn', 4), { 4: { cam: 'close', anim: 'scratch' }, 5: { cam: 'medium', to: shrek }, 6: { cam: 'medium', to: artie, anim: 'nod' } });
         donkey.effect('soot', 0);
       });

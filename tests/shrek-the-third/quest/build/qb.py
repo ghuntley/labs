@@ -191,9 +191,9 @@ class Model:
         return self.add(bm, mat, local)
 
     def grid(self, nu, nv, fn, mat=None, thick=0, sub=0, out=None, skip=None, uv=None):
-        bm = bmesh.new(); vs = [[bm.verts.new(fn(i / nu, j / nv)) for i in range(nu + 1)] for j in range(nv + 1)]
+        bm = bmesh.new(); lay = bm.verts.layers.float_vector.new('flow') if FLOW else None
+        vs = [[bm.verts.new(fn(i / nu, j / nv)) for i in range(nu + 1)] for j in range(nv + 1)]
         if FLOW:  # remember where each vertex sat on the grid, for hero baking
-            lay = bm.verts.layers.float_vector.new('flow')
             for j in range(nv + 1):
                 for i in range(nu + 1): vs[j][i][lay] = (i / nu, j / nv, 0)
         for j in range(nv):

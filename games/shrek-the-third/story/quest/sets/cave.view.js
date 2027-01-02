@@ -1,4 +1,4 @@
-import { Scene, loadModels, model, SHARED } from '../kit/scene.js';
+import { Scene, SHARED } from '../kit/scene.js';
 import { P } from '../kit/props.js';
 import { terrain } from '../kit/land.js';
 import { flames, halos, motes, smoke } from '../kit/glow.js';
@@ -11,7 +11,6 @@ const COLS = ['#a070ff', '#50d0ff', '#ff80c0', '#70ffa0'];
 
 export async function build(ctx) {
   const S = new Scene(ctx, { seed: 8, kit: { moss: 0.3, grime: 0.6 } }), g = S.geo, r = S.r;
-  await loadModels(ctx.R, 'wilds');
   const B = [-16, -35, 16, 17];
   terrain(S, { bounds: B, res: 110, height: H, layers: [{ id: 'dirt', tint: '#6a5a50' }, { id: 'rock', tint: '#6e6478', tri: true }, { id: 'moss' }],
     splat: (x, z) => { const d = inside(x, z), w = 1 - smooth((d - 0.8) / 1.2), m = smooth(fbm2(x * 0.3, z * 0.3, 2, 5) * 3) * 0.6; return [(1 - w) * (1 - m), w, (1 - w) * m]; } });
@@ -48,7 +47,7 @@ export async function build(ctx) {
   for (const [x, z] of [[-5, 9.5], [5, 2], [-8.5, -5], [0, -14.5], [9.5, -21], [-1, -23]]) g.at(x, 0, z, x, () => { P.clutter(g, { k: Math.abs(x | 0) % 3 }); });
   for (let i = 0; i < 14; i++) { const [x, z, rr] = ROOMS[i % 3], a = r() * 6.28, px = x + Math.sin(a) * (rr - 2.2), pz = z + Math.cos(a) * (rr - 2.2); if (inside(px, pz) < 3) g.at(px, 0, pz, a, () => P.books(g, { n: 3 + (i % 5), k: i })); }
   // the way out
-  g.at(0, 0, 12.6, Math.PI, () => { g.put(model('hutdoor'), -0.7, 0, 0); g.with({ mat: 'glow', col: '#ffe0b0', glow: 1 }, () => g.box(1.7, 2.4, 0.05, 0, 0, -0.1)); });
+  g.at(0, 0, 12.6, Math.PI, () => { for (let i = 0; i < 5; i++) g.use('wood', '#7a5634').box(0.27, 2.2, 0.08, -0.56 + i * 0.28, 0, 0); g.use('iron'); for (const y of [0.4, 1.6]) g.box(1.3, 0.1, 0.12, 0, y, 0); g.with({ mat: 'glow', col: '#ffe0b0', glow: 1 }, () => g.box(1.7, 2.4, 0.05, 0, 0, -0.1)); });
   S.volume({ type: 'shaft', pos: [0, 2.2, 12.4], to: [0, 0, 8], radius: 1, intensity: 0.5 });
   S.R.addWater({ kind: 'pond', pos: [2.5, 0.4, -9], radius: 1.5, color: '#2a6a9a' });
 

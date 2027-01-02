@@ -1,5 +1,5 @@
 // The wild coast and Merlin's retreat. Sea to the south (+Z), a beach, a winding trail up the hill
-// and a clearing ringed by standing stones at y = 16. Used by shipwreck, merlin, fire-of-truth, pirates and body-swap.
+// and a clearing ringed by leaning crags and autumn woods at y = 16. Used by shipwreck, merlin, fire-of-truth, pirates and body-swap.
 import { Layout, route, curve, baked, scatter, clamp, lerp, smooth, fbm2, yaw, N, S, E, W, rng } from './layout.js';
 
 export const C = [0, 16, -62];            // centre of the clearing
@@ -17,17 +17,21 @@ function raw(x, z) {
   const rough = fbm2(x * 0.025, z * 0.025, 3, 7) * 9 * smooth((44 - z) / 20);
   y += hill * 0.92 + rough;
   // headlands either side of the cove
-  const side = smooth((Math.abs(x) - 28) / 22);
-  y += side * (14 + fbm2(x * 0.05, z * 0.05, 2, 3) * 10) * smooth((inland + 10) / 30);
+  const inlandK = smooth((20 - z) / 40), side = smooth((Math.abs(x) - 28) / (22 + 30 * inlandK));
+  y += side * (14 + fbm2(x * 0.05, z * 0.05, 2, 3) * 10) * (1 - 0.45 * inlandK) * smooth((inland + 10) / 30);
   // trail
   if (z < 50 && z > -60 && Math.abs(x) < 40) { const t = TRAIL.near(x, z); y = lerp(t.y, y, smooth((t.d - 2.5) / 12)); }
   // clearing
   const dc = Math.hypot(x - C[0], (z - C[2]) * 1.05);
   const bowl = smooth((dc - 18) / 16) * 3.5 * (z < -50 ? 1 : smooth((-40 - z) / 10));
   y = lerp(C[1] + fbm2(x * 0.1, z * 0.1, 2, 2) * 0.25 * smooth((dc - 6) / 6), lerp(C[1], y, smooth((dc - 18) / 20)) + bowl, smooth((dc - 15) / 10));
-  // mound over the hut
-  const dm = Math.hypot((x - HUT[0]) / 1.4, z - (HUT[2] - 7));
-  y += 3.6 * smooth(1.2 - dm / 8) * smooth((HUT[2] - 1.5 - z) / 3.5);
+  // the grassy mound that swallows the hut; its face is cut back behind the doorway stones
+  const ax = Math.abs(x - HUT[0]), back = HUT[2] - z;
+  if (back > -3 && ax < 16) {
+    const dm = Math.hypot(ax / 1.5, (back - 6.5) / 1.1), dome = 4.3 * smooth(1.25 - dm / 7);
+    const face = smooth((back - 0.7 - Math.max(0, ax - 2.2) * 0.4) / 2.2);
+    y += Math.max(dome * face, 3.6 * smooth(1.2 - Math.hypot(ax / 1.4, back - 7) / 8) * smooth((back - 1.5) / 3.5));
+  }
   return y;
 }
 export const H = baked(raw, [-90, -130, 90, 100], 1);
@@ -54,13 +58,10 @@ L.solid(0, HUT[2] - 2.2, { w: 5, h: 4, d: 4.2 }, { y: cy });
 L.solid(-2.9, HUT[2], { r: 0.7, h: 1.2 }, { y: cy }); L.solid(2.9, HUT[2], { r: 0.7, h: 1.2 }, { y: cy });
 L.solid(FIRE[0], FIRE[2], { r: 0.8, h: 0.6 }, { y: cy });
 
-// standing stones round the clearing: [angle, r, kind, scale]
-const STONES = [[-2.45, 17, 3, 1.1], [-2.0, 17.5, 0, 1], [-1.55, 18, 't', 1], [-1.05, 17.5, 1, 1.1], [-0.6, 18, 2, 1], [0.55, 18, 1, 1], [1.0, 17.5, 3, 0.9], [1.45, 18, 't', 1.1], [1.95, 17.5, 0, 1.2], [2.4, 17, 2, 1.2]];
-for (const [a, r, k, s] of STONES) {
-  const x = cx + Math.sin(a) * r, z = cz + Math.cos(a) * r, ry = a + Math.PI;
-  if (k === 't') { L.put('trilithon', x, z, ry, null, { s }); for (const d of [-1, 1]) L.solid(x + Math.cos(ry) * 1.6 * s * d, z - Math.sin(ry) * 1.6 * s * d, { r: 0.7 * s, h: 3.5 }); }
-  else L.put('menhir' + k, x, z, ry + a, { r: 0.85 * s, h: 3.5 }, { s });
-}
+// leaning crags round the clearing: [angle, r, radius, height, lean]
+const CRAGS = [[-2.5, 17.6, 1.5, 5.5, 2.2], [-2.12, 19.5, 2.2, 8.5, 3.4], [-1.6, 18.6, 1.7, 6.5, -2.6], [-1.08, 18, 1.3, 4.6, 1.8], [-0.62, 18.5, 1.2, 3.8, -1.4],
+  [0.62, 18.8, 1.3, 4.2, 1.6], [1.08, 18.6, 1.6, 6, -2.4], [1.5, 18.8, 2.3, 9, 3.6], [2.05, 19.6, 1.6, 6.5, -2.6], [2.48, 18, 1.4, 5, 2]];
+CRAGS.forEach(([a, r, w, h, lean], i) => L.put('crag', cx + Math.sin(a) * r, cz + Math.cos(a) * r, a, { r: w * 0.8, h }, { w, h, lean, seed: i + 1 }));
 // camp furniture
 L.put('cauldron', -5.2, -76.5, 0, { r: 0.6, h: 1 });
 L.put('gong', 6.5, -76, -0.5, { w: 2, h: 2, d: 0.6, mat: 'wood', cam: false });
@@ -84,29 +85,59 @@ for (let i = 0; i < 26; i++) {
 for (const [x, z, s] of [[-27, 44, 3.5], [-29, 52, 4], [27, 42, 3.5], [29, 51, 4.5], [-18, 41, 2], [14, 40, 2.4], [6, 39, 1.6]]) L.put('boulder', x, z, x, { r: s, h: s * 1.2 }, { s });
 L.put('driftlog', 10, 47, 0.5, { w: 3.5, h: 0.5, d: 0.6, mat: 'wood' }); L.put('driftlog', -15, 52, -0.9, { w: 3.5, h: 0.5, d: 0.6, mat: 'wood' });
 
-// trees
-const clear = (x, z) => Math.hypot(x - cx, z - cz) > 20 && TRAIL.near(x, z).d > 4.5 && Math.hypot(x, z + 86) > 9;
-export const TREES = scatter(170, [-80, -120, 80, 38], { seed: 8, gap: 5.5, size: [0.8, 1.35], ok: (x, z) => clear(x, z) && H(x, z) > 2.5 && fbm2(x * 0.04, z * 0.04, 2, 11) > -0.25 });
+// trees: a close ring round the clearing, then looser woods down the hill. The view from the telescope to the wreck stays open.
+const sight = (x, z) => { const t = (z + 53) / 157; return t > -0.02 && t < 0.4 && Math.abs(x - (12 + 4 * t)) < 3.5 + t * 8; };
+const crags = L.of('crag');
+const clear = (x, z, d = 4.5) => TRAIL.near(x, z).d > d && Math.hypot(x, z + 86) > 10 && !sight(x, z) && crags.every(c => Math.hypot(c.x - x, c.z - z) > c.w + 1.5);
+const look = TRAIL.at(0.36), lookout = [look[0] - Math.cos(look[3]) * 9, look[2] + Math.sin(look[3]) * 9];
+const ring = scatter(64, [-34, -98, 34, -36], { seed: 21, gap: 4.6, size: [0.85, 1.3], ok: (x, z) => { const d = Math.hypot(x - cx, z - cz); return d > 18.5 && d < 34 && clear(x, z, 5.5) && !(d < 27 && Math.abs(Math.abs(Math.atan2(x - cx, z - cz)) - 0.7) < 0.28); } });
+const rest = scatter(260, [-90, -130, 90, 34], { seed: 8, gap: 5.5, size: [0.8, 1.35], ok: (x, z) => Math.hypot(x - cx, z - cz) > 36 && clear(x, z, z > 12 ? 9 : 5) && Math.hypot(x - lookout[0], z - lookout[1]) > 3 && H(x, z) > 3.2 && (z < 12 || fbm2(x * 0.04, z * 0.04, 2, 11) > -0.1) });
+export const TREES = [...ring, ...rest];
 for (const [x, z, , s] of TREES) if (Math.abs(x) < 45 && z > -95) L.solid(x, z, { r: 0.35 * s, h: 6 }, { mat: 'wood', cam: false, y: H(x, z) - 0.5 });
 export const LAYOUT = L;
 
 // keep players in the cove and on the hillside
 L.slab(-45, -10, 70, 45, 20, 72, { clip: true });
 
-const env = { sun: { el: 28, az: -35 }, shadowRange: 26, fog: { density: 0.0028, falloff: 0.02 }, moss: 0.35, age: 0.7 };
+// Late afternoon: low orange sun under a violet sky.
+export const SUN = { late: { el: 30, az: -38 }, morning: { el: 36, az: 42 }, beach: { el: 16, az: 128 }, night: { el: 40, az: 150 } };
+const env = {
+  sun: { ...SUN.late, intensity: 4, color: '#ffc088' }, shadowRange: 30, groundY: 14, moss: 0.3, age: 0.7, cloudShadow: 0,
+  sky: { zenith: '#6468b0', horizon: '#d0aca8', ground: '#4a3a40', glow: '#ff9a50', glowK: 1.0, clouds: 0.35, cloudLit: '#f0a890', cloudDark: '#7a6a98', intensity: 1.05 },
+  fog: { color: '#a08898', density: 0.0018, falloff: 0.02, sun: 0.7, start: 20 },
+  ambient: { intensity: 1.2, color: '#b0a8b4', ground: '#80684c' }, rim: { intensity: 0.8, color: '#ffb070' }, fill: 0.35, bounce: 0.7, volumetrics: 0.7, rays: 0.5, wind: 0.9,
+  grade: { exposure: 1.15, contrast: 1.06, saturation: 1.0, vignette: 0.32, shadows: [1.0, 0.99, 1.03], highlights: [1.04, 1.0, 0.94] },
+  shotLight: { from: 'sun', fill: 0.3 },
+};
+export const DUSK = { sun: { el: 10, az: -70, intensity: 2.6, color: '#ff9058' }, sky: { zenith: '#3c4a8c', horizon: '#e89a78', glow: '#ff8048', glowK: 1.2, clouds: 0.4, cloudLit: '#ffa080', cloudDark: '#5c5088', stars: 0.15 },
+  fog: { color: '#a88a98', density: 0.003, sun: 1 }, ambient: { intensity: 1.1, color: '#8a88c8', ground: '#6a4a40' }, grade: { exposure: 1.1, contrast: 1.06, saturation: 1.05 } };
 export default {
   id: 'q-wilds', look: 'golden', ambience: 'forest', terrain: H, water: 0, bounds: [-42, -10, -92, 42, 80, 72],
   floorMat: (x, z) => (z > 42 ? 'sand' : Math.hypot(x - cx, z - cz) < 11 || TRAIL.near(x, z).d < 2 ? 'dirt' : 'grass'),
   colliders: L.cols, marks: L.marks,
   props: { hutdoor: { pos: [-0.7, cy, HUT[2]], size: [1.4, 2.2, 0.1] } },
-  assets: ['assets/quest/wilds.glb', 'assets/quest/ship.glb'], env,
-  emitters: [{ fx: 'falling_leaves', pos: [0, 24, -62], size: [36, 4, 36], color: '#d0601e' }],
-  shots: [[8, 3.5, 44, 6, 2, 80], [-8, 20, -42, 0, 17.5, -76], [3, 17.6, -70, 0, 17.4, -80], [-14, 22, -74, 6, 16, -54], [-4, 5, 40, -8, 6, 20], [16, 14, 6, 0, 13, -16]],
+  assets: ['assets/quest/ship.glb', 'assets/quest/hero/dolmen.glb', 'assets/quest/hero/camp.glb', 'assets/quest/hero/nature.glb', 'assets/quest/hero/leaves.webp'], env,
+  emitters: [{ fx: 'falling_leaves', pos: [0, 24, -62], size: [36, 4, 36], color: '#a06a40', rate: 0.5 }],
+  shots: [[8, 3.5, 44, 6, 2, 80], [-6, 18.5, -48, 0, 18.5, -76], [3, 17.6, -70, 0, 17.4, -80], [-12, 19, -72, 6, 17, -56], [-4, 5, 40, -8, 6, 20], [16, 14, 6, 0, 13, -16]],
   view: () => import('./wilds.view.js'),
   variants: {
-    beach: { look: 'sea-dusk', ambience: 'beach', env: { sun: { el: 12, az: -50 }, fog: { density: 0.0016 } } },
-    night: { look: 'campfire', ambience: 'campfire', env: { sun: { el: 35, az: 150 }, fog: { density: 0.012, height: 14 }, groundY: 16 }, emitters: [{ fx: 'fireflies', pos: [0, 18, -62], size: [34, 3, 34] }] },
-    morning: { look: 'morning', ambience: 'forest', env: { sun: { el: 24, az: 60 }, fog: { density: 0.0018, height: 12 }, volumetrics: 0.5, groundY: 16 } },
+    beach: { look: 'sea-dusk', ambience: 'beach', emitters: [], env: {
+      sun: { ...SUN.beach, intensity: 3.6, color: '#ffb878' }, groundY: 0, shadowRange: 26,
+      sky: { zenith: '#6a70b8', horizon: '#e0b0b0', ground: '#3a3a50', glow: '#ffa868', glowK: 0.9, clouds: 0.3, cloudLit: '#f8b8a0', cloudDark: '#8a80a8', intensity: 1.15 },
+      fog: { color: '#b8a0b0', density: 0.0014, falloff: 0.03, sun: 0.6 }, ambient: { intensity: 1.25, color: '#a8a0c8', ground: '#8a6040' }, fill: 0.45, volumetrics: 0.5, rays: 0.4, wind: 1.2,
+      grade: { exposure: 1.15, contrast: 1.05, saturation: 1.0, vignette: 0.3, shadows: [0.98, 0.99, 1.05], highlights: [1.05, 1.0, 0.94] } } },
+    night: { look: 'campfire', ambience: 'campfire', emitters: [], env: {
+      sun: { ...SUN.night, intensity: 0.75, color: '#8090c0', disc: 0 }, groundY: 16, shadowRange: 22,
+      sky: { zenith: '#0a0e1c', horizon: '#1c2234', ground: '#0c0c10', glowK: 0.1, clouds: 0.3, cloudLit: '#3a4058', cloudDark: '#10141e', stars: 0.6, moon: 0, intensity: 1.0 },
+      fog: { color: '#14161e', density: 0.012, falloff: 0.06, height: 14, sun: 0, max: 0.8 },
+      ambient: { intensity: 1.1, color: '#5e6888', ground: '#3e3028' }, rim: { intensity: 0.6, color: '#ff9a50' }, fill: 0.35, bounce: 0.6, volumetrics: 0.4, rays: 0, wind: 0.5, lamps: 1.0, lampGlow: 0.6,
+      grade: { exposure: 1.2, bloom: 0.08, contrast: 1.06, saturation: 0.88, vignette: 0.42, shadows: [0.97, 1.0, 1.06], highlights: [1.04, 1.0, 0.95] },
+      shotLight: { preset: 'fire', from: 'fire', color: '#ffa868', fill: 0.22, ev: -0.2 } } },
+    morning: { look: 'morning', ambience: 'forest', env: {
+      sun: { ...SUN.morning, intensity: 3.8, color: '#ffd2a0', disc: 0 }, groundY: 16,
+      sky: { zenith: '#6a6a80', horizon: '#b0a0a0', ground: '#4a4038', glow: '#ffc890', glowK: 0.6, clouds: 0.8, cloudLit: '#c8b0a8', cloudDark: '#6a6474', intensity: 0.95, probe: 'overcast' },
+      fog: { color: '#9a8880', density: 0.0025, falloff: 0.03, height: 14, sun: 0.6, start: 25, max: 0.6 },
+      ambient: { intensity: 1.15, color: '#b0a8a8', ground: '#7a6448' }, rim: { intensity: 0.7, color: '#ffc890' }, fill: 0.35, bounce: 0.8, volumetrics: 0.6, rays: 0.3,
+      grade: { exposure: 1.0, contrast: 1.08, saturation: 1.0, vignette: 0.34, shadows: [1.0, 1.0, 1.0], highlights: [1.04, 1.0, 0.94] } } },
   },
 };
-
