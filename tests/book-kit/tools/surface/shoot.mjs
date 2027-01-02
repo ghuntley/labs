@@ -21,7 +21,7 @@ const b = await chromium.launch({ executablePath: process.env.CHROME_BIN || '/us
 fs.mkdirSync(out, { recursive: true });
 const pages = new Map(); let code = 0;
 for (const j of jobs) {
-  const [name, tier = 'high', shot = '', query = ''] = j.split(':'), key = tier + query;
+  const [name, tier = 'high', shot = '', ...qs] = j.split(':'), query = qs.join(':'), key = tier + query;
   try {
     let p = pages.get(key);
     if (!p) {
@@ -33,7 +33,7 @@ for (const j of jobs) {
         const t = m.text(); if (t.includes('404') || !(m.type() === 'error' || m.type() === 'warning' || process.env.VERBOSE)) return;
         if (t.includes('Shader Error')) code = 1;
         const k = t.slice(t.indexOf('ERROR'), t.indexOf('ERROR') + 80) + (t.includes('ERROR') ? '' : t.slice(0, 80));
-        if (seen.has(k) || seen.size > 12) return; seen.add(k); console.error(m.type(), t.slice(0, 2500));
+        if (seen.has(k) || seen.size > 4) return; seen.add(k); console.error(m.type(), t.slice(0, 2500));
       });
       await p.goto(`http://localhost:${srv.address().port}/tests/book-kit/harness/index.html?fixed&scene=${encodeURIComponent(scene)}&tier=${tier}&gfx=webgl&${query}`);
       await p.waitForFunction(() => window.KIT?.ready || window.KIT?.error, null, { timeout: 300000 });

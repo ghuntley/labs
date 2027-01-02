@@ -26,7 +26,7 @@ specular += sfKitSheen(i.E * i.ao);`,
 };
 
 const CUT = {
-  shadowPars: `uniform sampler2D sfA; uniform vec4 sfM[22];`,
+  shadowPars: `uniform sampler2D sfA; uniform vec4 sfM[23];`,
   shadow: `vec2 q = (vKitUv + sfM[1].zw) * sfM[1].xy; q = mat2(sfM[2].x, sfM[2].y, -sfM[2].y, sfM[2].x) * q; if (texture(sfA, q).a < 0.5) discard;`,
 };
 

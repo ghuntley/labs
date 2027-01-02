@@ -21,7 +21,8 @@ export default async (engine, P) => {
   await S.load(ids);
   const mod = mode === 'plain' ? { relief: 0, age: 0, macro: 0, tiling: 'none', bevel: 0 } : mode === 'nopom' ? { relief: 0 } : {};
   const root = new THREE.Group(); engine.scene.add(root);
-  const add = (g, id, o = {}, po) => { const m = S.mesh(g, id, { ...o, ...mod }, po); root.add(m); return m; };
+  const extra = P.has('o') ? JSON.parse(P.get('o')) : {};
+  const add = (g, id, o = {}, po) => { const m = S.mesh(g, id, { ...o, ...mod, ...extra }, po); root.add(m); return m; };
 
   await light(engine, { hdri: P.get('hdri') || 'qwantani_late_afternoon_puresky', sun: [0.62, 0.5, 0.6], intensity: 4.0, color: [1, 0.9, 0.78], sky: 0.85, exposure: 1.0, range: 11 });
 
@@ -59,9 +60,10 @@ export default async (engine, P) => {
   root.add(new THREE.Mesh(box(1.0, 2.37, -2.74, 7.4, 2.4, -2.70), S.material('emit_strip', { color: [1, 0.72, 0.45], intensity: 4 })));
 
   if (P.has('dbg')) S.set({ debug: +P.get('dbg') });
+  if (P.has('g')) S.set(JSON.parse(P.get('g')));
   const refl = mirror(engine, S, [cob, wet]);
   await S.settle();
-  const shot = n => { look(engine, ...(SHOTS[n] || SHOTS.wide)); engine.update(0); refl(); };
+  const shot = n => { const c = n.split(',').map(Number); look(engine, ...(c.length >= 6 ? [c.slice(0, 3), c.slice(3, 6), c[6] || 50] : SHOTS[n] || SHOTS.wide)); engine.update(0); refl(); };
   shot(P.get('shot') || 'wide');
   return { shot, S };
 };

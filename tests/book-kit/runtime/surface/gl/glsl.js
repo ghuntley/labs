@@ -20,12 +20,13 @@
 //     17 layer tint, layer amount          18 layer uv scale xy, by, sharpness
 //     19 layer rough shift, metal, mean height, metal in aux
 //     20 mean roughness, depth offset reach, cut reach, bevel
-//     21 nominal depth (kept when relief is off), rustiness of exposed metal, spare x2
+//     21 nominal depth (kept when relief is off), rustiness of exposed metal, flank unrolling, spare
+//     22 bays per tile, three cuts across v (2 = unused)
 //     18 holds layer uv per base uv
 
 import { f, v3 } from './common.js';
 import { reliefPars, shadowPars } from './relief.js';
-export const NG = 7, NM = 22;
+export const NG = 7, NM = 23;
 
 export function vertexPars(o) {
   return /* glsl */`
@@ -117,7 +118,7 @@ float sfShadow(vec3 L){ return 1.0; }
 
 // ---------------------------------------------------------------- full
 export function fullPars(T, K, o) {
-  const L = T.level, stoch = o.stoch && T.stochastic > 0 ? o.stoch : 0, hi = L >= 2;
+  const L = T.level, bays = o.stoch === 3, stoch = o.stoch && !bays && T.stochastic > 0 ? o.stoch : 0, hi = L >= 2;
   return VARY(o) + COMMON + /* glsl */`
 uniform sampler2D sfT, sfH, sfD, sfNoise;
 varying vec4 vSf0; varying vec4 vSf1; varying vec4 vSf2;
@@ -171,7 +172,19 @@ float sfRawH(vec2 uv, float lod){
   float a = textureLod(sfH, sfRa * uv + sfOa, lod).r;
   ${T.stochastic > 1 ? 'if (sfWb > 0.02) { float b = textureLod(sfH, sfRb * uv + sfOb, lod).r; return mix(a, b, sfHexMix(a, b)); }' : ''}
   return a;
-}` : 'float sfRawH(vec2 uv, float lod){ return textureLod(sfH, uv, lod).r; }'}
+}
+` : bays ? `// Interchangeable bays of a panelled wall, reshuffled cell by cell. Cells meet on structural seams.
+vec2 sfBay(vec2 uv){
+  float n = sfM[22].x, b = floor(uv.x * n), v = fract(uv.y);
+  float row = step(sfM[22].y, v) + step(sfM[22].z, v) + step(sfM[22].w, v);
+  vec2 id = vec2(b, floor(uv.y) * 4.0 + row) + sfM[11].y * 57.0;
+  vec2 h = sfHash2(id);
+  // the main field favours the first, plainer bay so that the busier ones read as accents
+  float pick = row == 1.0 ? (h.x < 0.62 ? 0.0 : 1.0 + floor(fract(h.x * 13.7) * (n - 1.0))) : floor(h.x * n);
+  return vec2((pick - mod(b, n)) / n, h.y);
+}
+float sfRawH(vec2 uv, float lod){ return textureLod(sfH, uv + vec2(sfBay(uv).x, 0.0), lod).r; }
+` : 'float sfRawH(vec2 uv, float lod){ return textureLod(sfH, uv, lod).r; }'}
 
 void sfFetch(vec2 uv, vec2 dx, vec2 dy, out vec4 A, out vec4 N, out vec3 H){
 ${stoch ? `  vec2 ua = sfRa * uv + sfOa, ax = sfRa * dx, ay = sfRa * dy;
@@ -184,7 +197,10 @@ ${stoch ? `  vec2 ua = sfRa * uv + sfOa, ax = sfRa * dx, ay = sfRa * dy;
     float w = sfHexMix(H.r, G.r);
     A = mix(A, B, w); N.zw = mix(N.zw, M.zw, w); H = mix(H, G, w); n = normalize(mix(n, m, w));
   }
-  N.xy = n.xy;` : `  A = textureGrad(sfA, uv, dx, dy); N = textureGrad(sfT, uv, dx, dy); H = textureGrad(sfH, uv, dx, dy).rgb;
+  N.xy = n.xy;` : bays ? `  vec2 by = sfBay(uv); uv.x += by.x;
+  A = textureGrad(sfA, uv, dx, dy); N = textureGrad(sfT, uv, dx, dy); H = textureGrad(sfH, uv, dx, dy).rgb;
+  N.xy = N.xy * 2.0 - 1.0;
+  A.rgb *= 0.94 + 0.12 * by.y; N.z += (fract(by.y * 7.3) - 0.5) * 0.08;` : `  A = textureGrad(sfA, uv, dx, dy); N = textureGrad(sfT, uv, dx, dy); H = textureGrad(sfH, uv, dx, dy).rgb;
   N.xy = N.xy * 2.0 - 1.0;`}
 }
 
@@ -317,7 +333,8 @@ void sfEval(vec3 V, float face){
     if (snowK > 0.0) sfLevel = max(sfLevel, sfLevelOf(snowK * snowK));
     sfRelief(D, dist, vec2(textureSize(sfH, 0)), allow);
     sfLevel = keepL;
-    ${o.cut ? 'if (sfGone) discard;' : ''}
+    ${o.cut ? `if (sfGone) discard;
+    if (sfRound > 0.0) sfBend -= r0 * dot(sfArris, ex) + r1 * dot(sfArris, ey);` : ''}
     if (cover > 0.0) sfShK *= 1.0 - smoothstep(0.3, 0.9, cover);
     sfShK *= 1.0 - snowK;
   }` : ''}
@@ -325,6 +342,22 @@ void sfEval(vec3 V, float face){
   // ---- fetch
   vec4 A, Nm; vec3 H;
   sfFetch(sfUv, sfDx, sfDy, A, Nm, H);
+  ${o.flank ? `if (sfFlankK > 0.01) {
+    float iso = min(length(sfDx), length(sfDy));
+    vec2 fx = vec2(iso, 0.0), fy = vec2(0.0, iso);
+    ${stoch ? 'vec2 cu = sfRa * sfCuv + sfOa;' : 'vec2 cu = sfCuv;'}
+    vec4 A1 = textureGrad(sfA, cu, fx, fy);
+    vec3 N1 = textureGrad(sfT, cu, fx, fy).xyz;
+    vec2 n1 = N1.xy * 2.0 - 1.0, nb = textureLod(sfT, cu, sfLod + 3.0).xy * 2.0 - 1.0;
+    vec2 fine = n1 - nb;
+    ${stoch ? 'fine = vec2(fine.x, -fine.y) * sfRa; fine.y = -fine.y;' : ''}
+    // broad slope from the field, fine grain from the unrolled lookup
+    vec3 gw = -(sfX * sfFlank.x + sfY * sfFlank.y);
+    vec2 gs = vec2(dot(gw, T0), dot(gw, B0));
+    vec2 fn = gs * inversesqrt(1.0 + dot(gs, gs)) + fine * 1.3;
+    A.rgb = mix(A.rgb, A1.rgb, sfFlankK);
+    Nm.xy = mix(Nm.xy, fn, sfFlankK * 0.85); Nm.z = mix(Nm.z, N1.z, sfFlankK * 0.7);
+  }` : ''}
   ${o.alpha ? 'sfAlpha = A.a; if (A.a < 0.5) discard;' : ''}
   vec3 tn = vec3(Nm.xy * sfM[2].z, 0.0); tn.z = sqrt(max(1.0 - dot(Nm.xy, Nm.xy), 0.02));
   sfNg = sfNorm(sfN0 + sfBend, sfN0);
@@ -599,7 +632,7 @@ void sfEval(vec3 V, float face){
   sfAlb = col; sfRough = clamp(rough, 0.03, 1.0); sfMetal = sfSat(metal); sfN = N;
   sfAO = ao * vSfMask.a;
   sfP = P + D * sfTravel;
-  ${o.emit ? 'sfEmit = textureGrad(sfE, sfUv, sfDx, sfDy).rgb * sfM[12].rgb;' : 'sfEmit = A.rgb * sfM[12].rgb;'}
+  ${o.emit ? `sfEmit = textureGrad(sfE, sfUv${bays ? ' + vec2(sfBay(sfUv).x, 0.0)' : ''}, sfDx, sfDy).rgb * sfM[12].rgb;` : 'sfEmit = A.rgb * sfM[12].rgb;'}
 }
 `;
 }

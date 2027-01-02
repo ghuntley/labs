@@ -12,7 +12,9 @@ Options
   m       fixed metalness or 'map'
   k       normal strength
   rot     quarter turns anticlockwise
-  h       height shaping: dict(hp, keep, lo, hi, gamma, soft, mix)
+  h       height shaping: dict(hp, keep, lo, hi, gamma, soft, mix, level, stones, dome, slope, fit)
+          stones = typical stone size as a share of the tile; seats and tones each stone on its own
+  tone, spread   even out and re-scatter the colour of individual stones
   tile    'hex' (rotated stochastic), 'shift' (offset stochastic), 'none'
   sub     substrate exposed by wear: (hex, rough, metal)
 """
@@ -74,7 +76,7 @@ def S(id, src, size, depth=0.0, tags='', kind=None, **o):
 
 # ------------------------------------------------------------------ masonry
 group('brick', 'brick', 'wall masonry')
-S('brick_red', 'ph:red_brick_03', 1.5, 0.02, 'red victorian georgian city period modern', alb=0.12, sat=1.2, warm=0.06, knee=1.7, even=0.35)
+S('brick_red', 'ph:red_brick_03', 1.5, 0.018, 'red victorian georgian city period modern', alb=0.12, sat=1.15, warm=0.06, knee=1.7, even=0.35, tone=0.7, spread=0.07, h=dict(stones=0.08, crisp=0.13, keep=0.3, fit=0.7, slope=1.8))
 S('brick_old', 'ph:medieval_red_brick', 2.0, 0.025, 'red old worn medieval period')
 S('brick_dark', 'ph:brick_wall_10', 1.9, 0.02, 'dark brown industrial soot city')
 S('brick_yellow', 'acg:Bricks105', 2.4, 0.018, 'yellow london victorian period')
@@ -168,7 +170,7 @@ S('leather_tufted', 'acg:Leather034C', 0.8, 0.02, 'leather tufted chesterfield',
 
 # ------------------------------------------------------------------ streets
 group('paving', 'stone', 'floor street exterior')
-S('cobble_grey', 'ph:cobblestone_floor_08', 1.8, 0.035, 'cobble cobblestone setts grey european period', alb=0.15, sat=0.8, r=(0.5, 0.92), h=dict(level=0.1, keep=0.25, hi=93, top=0.78))
+S('cobble_grey', 'ph:cobblestone_floor_08', 1.8, 0.03, 'cobble cobblestone setts grey european period', alb=0.15, sat=0.8, r=(0.55, 0.92), tone=0.4, spread=0.06, h=dict(level=0.1, stones=0.1, dome=0.55, mix=0.4, keep=0.3, lo=3, hi=97, top=0.75, inset=-0.08, shoulder=0.55, grain=0.6, fit=0.7))
 S('cobble_old', 'ph:cobblestone_floor_07', 2.0, 0.045, 'cobble cobblestone old worn medieval')
 S('cobble_mossy', 'ph:mossy_cobblestone', 2.0, 0.04, 'cobble moss grass')
 S('paving_slabs', 'ph:large_grey_tiles', 3.0, 0.012, 'slabs pavement sidewalk city', alb=0.22)
@@ -256,7 +258,7 @@ group('scifi', 'panel', 'scifi')
 S('hull_panel', 'gen:hull', 4.0, 0.04, 'wall hull exterior spacecraft panels grey')
 S('hull_panel_dark', 'gen:hull_dark', 4.0, 0.04, 'wall hull exterior spacecraft dark military')
 S('hull_greeble', 'gen:greeble', 4.0, 0.12, 'hull greeble machinery dense exterior')
-S('scifi_wall', 'gen:scifi_wall', 2.4, 0.035, 'wall interior panels corridor spacecraft')
+S('scifi_wall', 'gen:scifi_wall', 2.4, 0.035, 'wall interior panels corridor spacecraft', tile='bays', bays=[2, 0.175, 0.675, 0.925])
 S('scifi_wall_clean', 'gen:scifi_clean', 2.4, 0.015, 'wall interior clean white utopia lab')
 S('scifi_wall_worn', 'gen:scifi_worn', 2.4, 0.035, 'wall interior worn industrial grimy')
 S('scifi_floor', 'gen:scifi_floor', 2.4, 0.015, 'floor deck plates spacecraft')

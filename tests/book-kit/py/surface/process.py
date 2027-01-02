@@ -113,7 +113,52 @@ def envelope(h, r):
     return resize(top, h.shape[0])
 
 
-def shape_height(h, n, o):
+def morph(h, r, op):
+    """Grey morphology over radius r (share of the tile), wrapping, worked at 512."""
+    s = resize(h, 512)
+    k = max(3, int(r * 512) | 1)
+    p = min(k * 2, 511)
+    pad = np.pad(s, p, mode='wrap')
+    out = cv2.morphologyEx(pad, op, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (k, k)))
+    return out[p:-p, p:-p]
+
+
+def masonry(h, o):
+    """Levels laid stone: every face comes near one plane and every joint sinks to a similar depth,
+    while each stone keeps its own shape and a share of its original offset."""
+    N = h.shape[0]
+    r = o['level']
+    x = (h - h.mean()) / (h.std() + 1e-6)
+    top = morph(x, r, cv2.MORPH_DILATE)
+    bot = morph(x, r, cv2.MORPH_ERODE)
+    top, bot = blur(top, r * 256), blur(bot, r * 256)
+    span = np.maximum(top - bot, 1e-3)
+    span = np.maximum(span, np.median(span) * 0.6)
+    T, S = resize(top, N), resize(span, N)
+    rel = (x - T) / S                       # 0 at the local top, about -1 in the joints
+    keep = o.get('keep', 0.25)
+    drift = (T - T.mean()) / float(np.median(span))
+    return rel + np.clip(drift, -1.5, 1.5) * keep
+
+
+def limit_slope(h, depth_px, most):
+    """Fills in beside cliffs steeper than `most` (rise over run), so parallax never shows a smeared wall."""
+    N = h.shape[0]
+    s = min(N, 1024)
+    z = resize(h, s) * depth_px * s / N
+    z0 = z.copy()
+    p = 48
+    z = np.pad(z, p, mode='wrap')
+    for _ in range(40):
+        a = np.maximum(np.roll(z, 1, 0), np.roll(z, -1, 0))
+        a = np.maximum(a, np.maximum(np.roll(z, 1, 1), np.roll(z, -1, 1))) - most
+        b = np.maximum(np.maximum(np.roll(z, (1, 1), (0, 1)), np.roll(z, (1, -1), (0, 1))), np.maximum(np.roll(z, (-1, 1), (0, 1)), np.roll(z, (-1, -1), (0, 1)))) - most * 1.414
+        z = np.maximum(z, np.maximum(a, b))
+    lift = (z[p:-p, p:-p] - z0) / (depth_px * s / N)
+    return np.clip(h + resize(blur(lift, 0.7), N), 0, 1).astype(np.float32)
+
+
+def shape_height(h, n, o, seg=None):
     N = n.shape[0]
     if o.get('raw'):
         return np.clip(h, 0, 1).astype(np.float32)
@@ -127,23 +172,54 @@ def shape_height(h, n, o):
     def high(x):
         x = (x - x.mean()) / (x.std() + 1e-6)
         if level:
-            # bring every stone or brick face up to one plane and keep a little of the original swell
-            return x - envelope(x, level) * (1 - keep)
+            return masonry(x, o)
         if not hp:
             return x
         low = resize(blur(resize(x, 256), hp * 256), N)
         return x - low * (1 - keep)
-    h = high(h)
+    if seg is not None and o.get('seat', True):
+        from . import masonry as lay
+        o2 = dict(o, keep=0.0)
+        src = masonry(h, o2)
+        if mix:
+            src = src * (1 - mix) + masonry(height_from_normal(n), o2) * mix
+        h, mix = lay.level(src, seg, keep, o.get('dome', 0.35), o.get('grain', 0.5), inset=o.get('inset', 0.0), shoulder=o.get('shoulder', 0.9)), 0
+    else:
+        h = high(h)
     if mix:
         i = high(height_from_normal(n))
         h = (h - h.mean()) / (h.std() + 1e-6) * (1 - mix) + (i - i.mean()) / (i.std() + 1e-6) * mix
     h = blur(h, o.get('soft', 0.8) * N / 1024)
-    out = norm01(h, o.get('lo', 1), o.get('hi', 96)) ** o.get('gamma', 1.0)
+    if level:
+        # soft shoulders instead of clipped plateaus and pits
+        p0, p1 = np.percentile(h[::4, ::4], [o.get('lo', 1), o.get('hi', 96)])
+        v = (h - p0) / max(p1 - p0, 1e-6)
+        v = np.where(v > 0.8, 0.8 + 0.2 * np.tanh((v - 0.8) / 0.2), v)
+        v = np.where(v < 0.2, 0.2 - 0.2 * np.tanh((0.2 - v) / 0.2), v)
+        out = np.clip(v, 0, 1).astype(np.float32) ** o.get('gamma', 1.0)
+    else:
+        out = norm01(h, o.get('lo', 1), o.get('hi', 96)) ** o.get('gamma', 1.0)
     if o.get('top'):
         # move the median face height toward `top`, keeping both ends fixed
         med = float(np.clip(np.median(out[::4, ::4]), 0.05, 0.97))
-        out = out ** np.clip(np.log(o['top']) / np.log(med), 0.4, 2.0)
+        # a rational curve through (med, top): unlike a power it leaves the joints near the floor
+        g = float(np.clip(med * (1 - o['top']) / (o['top'] * (1 - med)), 0.4, 2.5))
+        out = out / (out + g * (1 - out))
     return out.astype(np.float32)
+
+
+def fit_normal(nrm, h, depth_px, k):
+    """Replaces the broad slopes of a normal map with those of the height field parallax marches through,
+    keeping the scan's fine grain."""
+    N = h.shape[0]
+    s = max(1.5, N / 400)
+    g = normal_from_height(blur(h, N / 1024), depth_px)
+    sl = lambda m: m[..., :2] / np.maximum(m[..., 2:], 0.3)
+    a, b = sl(nrm), sl(g)
+    la = np.dstack([blur(a[..., 0], s), blur(a[..., 1], s)])
+    lb = np.dstack([blur(b[..., 0], s), blur(b[..., 1], s)])
+    o = a + (lb - la) * k
+    return unit(np.dstack([o, np.ones_like(h)])).astype(np.float32)
 
 
 def build(id, n=2048):
@@ -167,6 +243,12 @@ def build(id, n=2048):
     m = np.clip(m, 0, 1).astype(np.float32)
 
     c = M['c'] if kind == 'gen' else grade(M['c'], e, m.mean() > 0.5)
+    seg = None
+    if e['h'].get('stones') and usable(M.get('h')):
+        from . import masonry as lay
+        seg = lay.segment(M['h'], nrm, M.get('r'), M.get('ao'), e['h']['stones'])
+        if seg is not None and e.get('tone'):
+            c = np.clip(lay.tone(c, seg, e['tone'], e.get('spread', 0.0)), 0, 1)
 
     r = M.get('r')
     r = full(0.7) if r is None else r
@@ -181,8 +263,17 @@ def build(id, n=2048):
             else:
                 r = rr[0] + (rr[1] - rr[0]) * np.clip((r - lo) / (hi - lo), 0, 1)
 
-    h = shape_height(M.get('h'), nrm, e['h'])
+    if e['h'].get('crisp') and usable(M.get('h')):
+        from . import masonry as lay
+        h = lay.crisp(masonry(M['h'], dict(e['h'], keep=0.0)), nrm, M['c'], M.get('ao'), e['h']['stones'], e['h']['crisp'], e['h'].get('keep', 0.2), seg=seg)
+    else:
+        h = shape_height(M.get('h'), nrm, e['h'], seg)
     depth_px = max(e['depth'], e['size'] * 0.004) / e['size'] * n
+    if kind != 'gen' and e['depth'] >= 0.008:
+        h = limit_slope(h, depth_px, e['h'].get('slope', 2.2))
+        fit = e['h'].get('fit', 0.6 if e['h'].get('level') else 0.0)
+        if fit:
+            nrm = fit_normal(nrm, h, depth_px, fit)
     ao = M.get('ao')
     if kind != 'gen' and e['depth'] >= 0.008:
         # occlusion traced through the same field the parallax uses, so the two agree
@@ -215,6 +306,8 @@ def summary(id, M):
              avg=[round(float(v), 4) for v in avg], rough=round(float(M['r'].mean()), 3), metal=round(float(M['m'].mean()), 3),
              tags=e['tags'], impact=IMPACT[e['kind']], tile=e.get('tile', 'none'), aux=M['aux'],
              hq=[round(float(v), 3) for v in np.percentile(h, [10, 35, 65, 95])], hMean=round(float(h.mean()), 3))
+    if e.get('bays'):
+        s['bays'] = e['bays']
     if e.get('sub'):
         col, sr, sm = e['sub']
         s['sub'] = [round(float(v), 3) for v in to_lin(hexc(col))] + [sr, sm]

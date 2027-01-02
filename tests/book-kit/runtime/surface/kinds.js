@@ -1,12 +1,13 @@
 // How each kind of surface ages and responds.
 // wear dirt dust imperfect macro: default amounts.  porous: how much water darkens it.  mossy: how readily moss grows.
 // style: 0 chip (hard-edged flakes exposing `under`), 1 rub (soft polish / lightening), 2 crumble (eroded, lighter core).
+// flank: how far steep flanks of the relief are unrolled to hide stretching.
 // under: [r,g,b,rough,metal] or null to derive from the albedo.  sheen, scatter: cloth sheen and subsurface wrap.
 const K = (wear, dirt, dust, imperfect, macro, porous, mossy, style, o = {}) => ({ wear, dirt, dust, imperfect, macro, porous, mossy, style, under: null, sheen: 0, scatter: 0, chip: 0, ...o });
 
 export const KINDS = {
-  brick:    K(0.3, 0.3, 0.15, 0.2, 0.5, 0.9, 0.8, 2, { chip: 0.5 }),
-  stone:    K(0.3, 0.3, 0.15, 0.2, 0.5, 0.8, 1.0, 2, { chip: 0.6 }),
+  brick:    K(0.3, 0.3, 0.15, 0.2, 0.5, 0.9, 0.8, 2, { chip: 0.2, flank: 0.9 }),
+  stone:    K(0.3, 0.3, 0.15, 0.2, 0.5, 0.8, 1.0, 2, { chip: 0.6, flank: 0.9 }),
   concrete: K(0.3, 0.3, 0.15, 0.3, 0.6, 0.9, 0.7, 2, { chip: 0.4 }),
   plaster:  K(0.2, 0.2, 0.1, 0.25, 0.35, 0.8, 0.5, 0, { under: [0.36, 0.33, 0.29, 0.9, 0], chip: 0.2 }),
   marble:   K(0.1, 0.12, 0.1, 0.5, 0.15, 0.15, 0.3, 1, { scatter: 0.25 }),
@@ -20,8 +21,8 @@ export const KINDS = {
   grass:    K(0, 0, 0, 0, 0.9, 0.5, 0, 1, { scatter: 0.2 }),
   snow:     K(0, 0, 0, 0, 0.3, 0.2, 0, 1, { scatter: 0.6 }),
   ice:      K(0.1, 0, 0, 0.5, 0.4, 0, 0, 1, { scatter: 0.5 }),
-  rock:     K(0.15, 0.15, 0.1, 0.1, 0.7, 0.8, 1.0, 2, { chip: 0.5 }),
-  bark:     K(0, 0.1, 0, 0, 0.5, 0.9, 1.0, 2),
+  rock:     K(0.15, 0.15, 0.1, 0.1, 0.7, 0.8, 1.0, 2, { chip: 0.5, flank: 0.8 }),
+  bark:     K(0, 0.1, 0, 0, 0.5, 0.9, 1.0, 2, { flank: 0.7 }),
   metal:    K(0.3, 0.25, 0.15, 0.6, 0.25, 0, 0.1, 1),
   painted:  K(0.35, 0.25, 0.15, 0.4, 0.2, 0.05, 0.2, 0, { under: [0.5, 0.5, 0.49, 0.38, 1], rust: 0.8 }),
   rust:     K(0.3, 0.25, 0.15, 0.2, 0.5, 0.6, 0.3, 0, { under: [0.3, 0.29, 0.28, 0.4, 1], rust: 1 }),

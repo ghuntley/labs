@@ -11,7 +11,8 @@ vec3 sfX, sfY;
 vec3 sfKt = vec3(0.0); float sfKn = 0.0;      // kxx kxy kyy, normal term
 float sfC = 1.0, sfQ = 0.0; vec2 sfDl = vec2(0.0);
 vec2 sfMx = vec2(0.0), sfMy = vec2(0.0);       // tile offset per metre along sfX, sfY
-${o.cut ? `vec4 sfEr = vec4(0.0); vec4 sfEk = vec4(0.0); vec4 sfEl = vec4(0.0); float sfRound = 0.0; bool sfGone = false;` : ''}
+${o.flank ? `vec2 sfFlank = vec2(0.0), sfCuv = vec2(0.0); float sfFlankK = 0.0;   // slope at the hit along sfX, sfY; unrolled lookup` : ''}
+${o.cut ? `vec4 sfEr = vec4(0.0); vec4 sfEk = vec4(0.0); vec4 sfEl = vec4(0.0); float sfRound = 0.0; vec4 sfArris = vec4(0.0); bool sfGone = false;` : ''}
 
 float sfZ(float s){
   float g = sfC * s - 0.5 * sfQ * s * s;
@@ -31,7 +32,7 @@ float sfField(vec2 uv, float s, out float z){
     // Both faces of a convex edge fall back to one rounded profile, so their fields meet.
     vec4 d = mix(vec4(1e3), (vSf0 + sfEr * s) / sfDepth, sfEl);
     float e = min(min(d.x, d.y), min(d.z, d.w));
-    float r = sfRound * (0.55 + 0.9 * h);
+    float r = sfRound;
     float t = 1.0 - sfSat(e / max(r, 1e-3));
     h = min(h, 1.0 - r * (1.0 - sqrt(max(1.0 - t * t, 0.0))));
   }` : ''}
@@ -143,9 +144,35 @@ void sfRelief(vec3 D, float dist, vec2 texN, float curvAllow){
 
   float s = sfMarch(sfUv, sEnd, open, n);
   float z = sfZ(s);
+  ${o.cut ? `if (sfRound > 0.0) {
+    // follow the rounded arris with the shading normal, and shadow from the unrounded field
+    vec4 d = mix(vec4(1e3), (vSf0 + sfEr * s) / sfDepth, sfEl);
+    vec4 tt = 1.0 - clamp(d / sfRound, 0.0, 1.0);
+    float raw = sfRawH(sfAt(sfUv, s, z), sfLod);
+    if (raw > sfHit + 0.01) {
+      vec4 sl = min(tt / sqrt(max(1.0 - tt * tt, vec4(0.08))), vec4(1.2));
+      sfArris = sl;
+      sfHit = max(sfHit, raw);
+    }
+  }` : ''}
   vec2 l = sfLat(s, z);
   sfUv += sfMx * l.x + sfMy * l.y;
   sfTravel = s;
+  ${o.flank ? `sfCuv = sfUv;
+  if (sfHit < 0.97) {
+    // A top-down texture smears down steep flanks. Unroll the flank over the face above it instead.
+    float e = max(sfDepth * 0.4, 2.0 / (texN.x * max(length(sfMx), 1e-4)) * exp2(sfLod));
+    vec2 ex = sfMx * e, ey = sfMy * e; float lod = max(sfLod + 1.0, log2(max(e * length(sfMx) * texN.x, 1.0)) - 1.0);
+    sfFlank = vec2(sfRawH(sfUv + ex, lod) - sfRawH(sfUv - ex, lod), sfRawH(sfUv + ey, lod) - sfRawH(sfUv - ey, lod)) * (sfDepth / (2.0 * e));
+    float sl = length(sfFlank);
+    sfFlankK = smoothstep(0.2, 0.7, sl) * sfM[21].z * amt;
+    if (sfFlankK > 0.0) {
+      // fold the flank up over the face: the deeper the hit, the further inward the lookup
+      vec2 u = sfFlank / sl;
+      float drop = max(sfM[10].w - sfHit, 0.0) * sfDepth;
+      sfCuv += (sfMx * u.x + sfMy * u.y) * (drop * (1.0 + 1.0 / max(sl, 0.7)));
+    }
+  }` : ''}
   ${o.cut ? 'sfE0 = vSf0 + sfEr * s;' : ''}
   if (sfKn > 0.0) {
     vec2 bend = vec2(sfKt.x * l.x + sfKt.y * l.y, sfKt.y * l.x + sfKt.z * l.y);

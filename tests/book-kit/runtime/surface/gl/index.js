@@ -25,12 +25,13 @@ export function create(ctx) {
     if (o.lite) return o;
     o.local = p.anchor === 'object' || p.triplanar === 'object';
     o.pom = reachOf(p.depth, T) > 0;
-    o.stoch = p.tiling === 'hex' ? 2 : p.tiling === 'shift' ? 1 : 0;
-    if (o.tri && T.level < 3) o.stoch = 0;
+    o.stoch = p.tiling === 'hex' ? 2 : p.tiling === 'shift' ? 1 : p.tiling === 'bays' && p.bays ? 3 : 0;
+    if (o.tri && T.level < 3 && o.stoch < 3) o.stoch = 0;
     o.alpha = p.cut;
     o.emit = rec.custom ? !!e?.e : !!(rec.info.maps || '').includes('e');
     o.layer = !!p.layer;
     o.cut = o.pom && !p.cut && p.side === 'front' && p.silhouette !== false && (p.silhouette === true || !!v.cut) && p.depth >= T.cutDepthM;
+    o.flank = o.pom && T.level >= 3 && p.flank > 0 && p.depth >= 0.012;
     o.offset = o.pom && T.offsetM > 0 && (p.depthOffset ?? (T.level >= 4 || (o.cut && p.depth >= 0.015) || !!v.offset));
     return o;
   }
@@ -68,7 +69,8 @@ export function create(ctx) {
     }
     const hard = !['ground', 'sand', 'grass', 'snow', 'fabric', 'bark', 'organic', 'rock'].includes(p.kind);
     put(20, rec.info.rough, T.offsetM || 0, T.cutM || 0, hard ? (rec.o.bevel ?? 1) : 0);
-    put(21, p.nominal, p.rust, 0, 0);
+    put(21, p.nominal, p.rust, p.flank, 0);
+    if (p.bays) put(22, p.bays[0], p.bays[1] ?? 2, p.bays[2] ?? 2, p.bays[3] ?? 2);
     U.sfA.value = e?.a || blank.a; U.sfT.value = e?.n || blank.n; U.sfH.value = e?.h || blank.h; U.sfE.value = e?.e || blank.e;
   }
 
