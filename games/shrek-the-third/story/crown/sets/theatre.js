@@ -56,8 +56,8 @@ export default {
     stardoor: { kind: 'c-none', pos: [-12.2, Y, -21.5], size: [2.4, 3, 0.15] },
     hobby: { kind: 'c-hobby', pos: [2.2, Y + 0.12, -1.6], rot: [0, 0.6, 1.45], size: [0.4, 1.4, 0.4], visible: false },
   },
-  env: { interior: true, reverb: 0.55, sun: { dir: [0.3, 0.9, 0.5], intensity: 0.5 }, dress: { theme: 'theatre', density: 0.3, keepOut: [[0, -3.5, 6], [-11, -30, 4]] } },
+  env: { interior: true, reverb: 0.55, sun: { dir: [0.3, 0.9, 0.5], intensity: 0.5 }, dress: [{ theme: 'backstage', density: 0.35, bounds: [-13, -23, 13, 0], y: 1.2, maxHeight: 1.6, skip: ['flat', 'costumes'], keepOut: [[-8, -9, 8, 0]] }, { theme: 'street', density: 0.4, bounds: [-15.5, -50, -7.5, -26], y: 0, maxHeight: 1.3, skip: ['planter', 'sandwich_board', 'plant', 'produce', 'handcart'], decals: ['puddle', 'stain', 'crack'] }] },
   assets: ['assets/crown/stagetower.glb', 'assets/crown/vanity.glb'],
   view: () => import('./theatre.view.js'),
-  variants: { grad: { look: 'theatre', ambience: 'audience', env: { dream: 0.25, exposure: 1.3 }, props: { tower: null, stardoor: null, hobby: null } } },
+  variants: { grad: { look: 'theatre', ambience: 'audience', env: { dream: 0.25, exposure: 1.3, dress: { theme: 'theatre', density: 0.3, clutter: false, wallDecals: false } }, props: { tower: null, stardoor: null, hobby: null } } },
 };

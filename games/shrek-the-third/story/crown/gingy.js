@@ -207,30 +207,32 @@ export default chapter({
       const gi = hero(g, ROAD[0]); let L = enter(g, 'road', 3);
       g.music('party', { level: 0.6 });
       const car = prop(g, 'car', 'c-roadster', [...ROAD[0], yawTo(ROAD[0], ROAD[1])], { size: [2.4, 1.6, 4.4] });
-      gi.data.seat = 0.2; gi.attach(car, [0, 0.95, -0.55], { base: 'sit' }); gi.emote('grin');
+      // Gingy grows a little for the drive so he shows over the windscreen.
+      const grow = k => { gi.scale = K * k; gi.height = 0.3 * K * k; };
+      grow(1.5); gi.data.seat = 0.3; gi.attach(car, [0, 0.75, -0.65], { base: 'sit' }); gi.emote('grin');
       const C = (r, u, f) => local(car.pos, car.rot[1], r, u, f);
       await g.scene(async () => {
-        g.cam.drive(c => { c.pos = C(2.6, 2.3, 3.6); c.look = C(0, 1.4, -0.5); c.fov = 45; });
+        g.cam.drive(c => { c.pos = C(2.3, 2.9, 2.6); c.look = C(0, 1.75, -0.5); c.fov = 45; });
         g.tween(3, u => { const p = mix3(ROAD[0], ROAD[1], u * 0.6); car.pos = p; }, linear);
         await line(g, 'road.1', null, { anim: 'cheer_once' });
       });
       g.sfx('carriage', { loop: true, key: 'car', vol: 0.5 });
       await course(g, { text: 'Cruise the candy road. Grab sprinkles, dodge gumdrops', hint: 'Steer with {move}. {jump} hops over the candy canes', path: [[...car.pos], ...ROAD.slice(1)], body: car, speed: 15, width: 3.4, scale: 1.1, cam: [7.5, 3.4], blend: 0,
-        items: Array.from({ length: 26 }, (_, i) => { const bad = i % 4 === 3, bar = i % 8 === 7; return { u: 0.06 + 0.9 * i / 26, x: bar ? 0 : Math.sin(i * 1.3) * 2.6, bad, kind: bar ? 'c-canebar' : bad ? 'c-gumpile' : 'c-sprinkle', scale: bad ? 1.3 : 2.4, tall: bad && !bar }; }),
+        items: Array.from({ length: 26 }, (_, i) => { const bad = i % 4 === 3, bar = i % 8 === 7; return { u: 0.06 + 0.9 * i / 26, x: bar ? 0 : Math.sin(i * 1.3) * 2.6, bad, kind: bar ? 'c-canebar' : bad ? 'c-gumpile' : 'c-sprinkle', scale: bar ? 2 : bad ? 1.5 : 1.6, tall: bad && !bar }; }),
         lift: 0.5, count: 'Sprinkles', sfx: 'chime', hitSfx: 'boing', hitFx: 'crumbs', onHit() { gi.anim('hit'); }, onGet(g, m, n) { if (n % 5 === 0) gi.anim('fist_pump'); } });
       g.sfx('carriage', { stop: 'car' });
 
       // date night at the pictures
       L = await next(g, 'cinema', 4, at('cinema', -0.6, 0, 2, N));
-      delete gi.data.seat; g.music('tender', { level: 0.5 });
+      grow(1); delete gi.data.seat; g.music('tender', { level: 0.5 });
       sit(gi, 0.34); const date = sit(bride(g, L(0.6, 0, 2, N), { name: "Gingy's Date" }), 0.34);
-      prop(g, 'pop', 'c-popcorn', L(0, 0.3, 1.7), { scale: 0.55 });
+      prop(g, 'pop', 'c-popcorn', L(0, 0.55, 1.75), { scale: 0.6 });
       cam(g, L(0.4, 1.5, -1.6), L(0, 0.9, 2), { fov: 45, keep: [gi, date], swing: false });
       await calls(g, { text: 'Be the smoothest cookie at the pictures', window: 2.6, gap: 0.7, labels: { attack: 'Share popcorn', jump: 'Gasp', heavy: 'Yawn and stretch' },
         calls: [{ a: 'attack', text: 'Offer her some popcorn' }, { a: 'jump', text: 'A twist on screen! Gasp along' }, { a: 'attack', text: 'More popcorn' }, { a: 'jump', text: 'Another twist!' }, { a: 'heavy', text: 'The classic yawn and stretch' }],
         onStep(g, i, ok, c) {
           if (!ok) { gi.emote('sheepish'); date.anim('shrug'); g.fx('crumbs', { pos: gi.chest }); return; }
-          if (c.a === 'attack') { gi.anim('give'); date.anim('eat'); toss(g, 'c-kernel', L(0, 0.8, 1.75), date.eye, 0.5, { arc: 0.5, scale: 0.5 }); g.sfx('munch'); }
+          if (c.a === 'attack') { gi.anim('give'); date.anim('eat'); toss(g, 'c-kernel', L(0, 0.9, 1.75), date.eye, 0.5, { arc: 0.5, scale: 0.5 }); g.sfx('munch'); }
           if (c.a === 'jump') { gi.anim('gasp'); date.anim('gasp'); g.sfx('gasp', { vol: 0.5 }); }
           if (c.a === 'heavy') { gi.anim('yawn'); gi.roll = 0.15; date.emote('love'); }
         } });
@@ -278,9 +280,9 @@ export default chapter({
       const bars = prop(g, 'bars', 'c-bars', L(-4.6, 0, -2));
       const cup = prop(g, 'cup', 'c-tincup', L(-4.2, 0.5, -1.8), { scale: 0.7 });
       g.emit('snow', { pos: L(-4.6, 5, -4), size: [6, 1, 6] });
-      cam(g, L(-4.2, 1.2, 1.2), L(-4.6, 0.9, -2.5), { fov: 45 });
+      cam(g, L(-4.2, 1.2, 1.2), L(-4.6, 0.9, -2.5), { fov: 45, keep: [gi], swing: false });
       await micro(g, { verb: 'Rattle!', text: 'Rattle your tin cup along the bars', label: 'Rattle left and right', kind: 'alt', n: 10, dur: 8, sfx: 'clang', hint: 'Wiggle {move} left and right',
-        onStep(g, v, sd) { cup.pos[0] = L(-4.6 + sd * 0.8)[0]; wobble(g, bars, 0.01, 0.2); g.fx('hit', { pos: cup.pos, scale: 0.4 }); } });
+        onStep(g, v, sd) { cup.pos[0] = L(-4.6 + sd * 0.8)[0]; wobble(g, bars, 0.01, 0.2); g.fx('sparks', { pos: cup.pos, scale: 0.5 }); } });
       cup.remove();
       const lord = g.spawn('farquaad', L(4, 0, -3.8, S), { scale: 3, mode: 'fixed', face: 'smirk' });
       await g.scene(async () => {
@@ -308,7 +310,7 @@ export default chapter({
       g.music('heroic', { level: 0.6 });
       pin(gi); gi.emote('determined'); gi.effect('sweat', 0.6);
       const coach = pal(g, 'coach', L(-1.5, 0, -2.2, 0.6), { scale: K * 1.2 });
-      cam(g, L(1.8, 1.9, 4.2), L(0, 1.1, 0), { fov: 48 });
+      cam(g, L(1.8, 1.9, 4.2), L(0, 1.1, 0), { fov: 48, keep: [L(-1.2, 1.2, 0), L(1.2, 1.2, 0)], swing: false });
       chat(g, 'rehab.1');
       gi.data.tread = true;
       await stride(g, { text: 'Pound that candy treadmill', goal: 'Recovery', label: 'Pace', button: 'Run', dur: 8,

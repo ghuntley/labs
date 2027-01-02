@@ -15,7 +15,7 @@ export default chapter({
       const birds = [0, 1, 2].map(i => fly(g, 'bird' + i, 'bird:bluebird', [-1 + i * 0.4, 4.5, 2]));
       const wreath = prop(g, 'wreath', 'c-wreath', [-1, 4.3, 2], { scale: 1.1 });
       g.music('princess', { level: 0.5 });
-      await intro(g, 'intro.1', { pos: [8, 6, 7], look: [-4, 2, -3], to: { pos: [3, 2.6, 5], look: [-1.5, 1.5, 0] } });
+      await intro(g, 'intro.1', { pos: [7, 4.6, 6.5], look: [-4, 2, -3], to: { pos: [3, 2.6, 5], look: [-1.5, 1.5, 0] } });
       await g.scene(async () => {
         shot(g, [0.5, 2.4, -1], [-1, 2.2, 2], { fov: 45 }); g.sfx('tweet');
         birds.forEach((b, i) => b.go([-1.3 + i * 0.3, 2.2, 2], { speed: 2 }));
@@ -34,7 +34,7 @@ export default chapter({
       fi.place([2, 0, 6.2, N]); L.rapunzel.place([-0.8, 0, 5, 1.2]);
       await g.scene(async () => { await tell(g, 'arrive.3', 'medium', { to: fi }); });
       fix(g, [1.5, 3.4, 0.2], [1.5, 2, 6], { fov: 55, tall: 1 });
-      await lanes(g, { text: 'Catch the treats. Discreetly.', at: [1.5, 0, 5.6, S], width: 3, count: 12, kinds: ['c-cupcake', 'c-donut', 'c-pie', 'c-drumstick', 'c-cake'], bad: 'c-cabbage', dropScale: 2.2, height: 6, every: 0.85, sfx: 'chomp', anim: 'catch', counter: 'Treats',
+      await lanes(g, { text: 'Catch the treats. Discreetly.', at: [1.5, 0, 5.6, S], width: 3, count: 12, kinds: ['c-cupcake', 'c-donut', 'c-pie', 'c-drumstick', 'c-cake'], bad: 'c-cabbage', dropScale: 2.2, scales: { 'c-cake': 1.3 }, height: 6, every: 0.85, sfx: 'chomp', anim: 'catch', counter: 'Treats',
         onCatch(g, d, n) { g.fx('crumbs', { pos: fi.eye }); if (n === 5) g.toast('Just a nibble.'); }, onHit() { g.toast('Cabbage?! At a party?'); } });
       await g.scene(async () => {
         fi.place([1.5, 0, 5.6, -1.9]); fi.hold('cake');
@@ -69,10 +69,12 @@ export default chapter({
           await fling(g, { text: 'Pop the balloons with cupcakes', targets: balloons, kind: 'c-cupcake', scale: 1.5, fx: 'confetti', sfx: 'pop', count: 'Popped', onHit(g, i) { balloons[i].show(false); } });
           balloons.forEach(b => b.remove());
         } else if (k === 'tea') {
-          fi.place([-4.8, 0, 6.5, W]); const pot = prop(g, 'tp', 'c-teapot', [-5.8, 1.4, 6.5, W], { scale: 1.6 }); prop(g, 'tc', 'c-teacup', [-6.2, 0.87, 6.5], { scale: 2.2 });
-          fix(g, [-6.4, 2.3, 3.6], [-5.6, 1.3, 6.5], { fov: 50, tall: 1 });
-          await g.game('balance', { text: 'Pour without spilling a drop', label: 'Steady pour', dur: 6, drift: 0.6, quiet: true, onTick(g, s) { pot.rot[0] = 0.6 + (s.v - 0.5); }, onStep(g, i, ok) { if (ok) g.sfx('pour', { vol: 0.4 }); else g.fx('splash', { pos: [-6.2, 1, 6.5], scale: 0.4 }); } });
-          pot.remove();
+          fi.place([-5.0, 0, 6.5, W]); const pot = prop(g, 'tp', 'c-teapot', [-5.72, 1.35, 6.5, Math.PI], { scale: 1.4 }); prop(g, 'tc', 'c-teacup', [-6.12, 0.87, 6.5], { scale: 1.8 });
+          const tea = prop(g, 'tea', 'c-stream', [-6.12, 1.0, 6.5]);
+          fi.ik.handR = [-5.5, 1.62, 6.5]; fi.ik.handL = [-5.62, 1.4, 6.68]; fi.look([-6.1, 1.1, 6.5]);
+          fix(g, [-6.3, 2.1, 3.9], [-5.6, 1.4, 6.5], { fov: 46, keep: [fi, [-6.1, 1.2, 6.5]], swing: false });
+          await g.game('balance', { text: 'Pour without spilling a drop', label: 'Steady pour', dur: 6, drift: 0.6, quiet: true, onTick(g, s) { pot.rot[2] = -0.7 - (s.v - 0.5) * 0.8; tea.pos[2] = 6.5 + (s.v - 0.5) * 0.5; }, onStep(g, i, ok) { if (ok) g.sfx('pour', { vol: 0.4 }); else g.fx('splash', { pos: [-6.12, 1, 6.5], scale: 0.4 }); } });
+          pot.remove(); tea.remove(); fi.ik = {}; fi.look(null);
         } else {
           fi.place(facing([5, 0, -1.5], F.pig1.pos)); F.pig1.turn(fi, true); fix(g, [2.4, 2.0, -1.6], [5.0, 1.0, -2.2], { fov: 55, keep: [fi, F.pig1] });
           await pick(g, 'Blind taste test. What flavour is this?', [{ text: 'Mashed peas', then: () => { F.pig1.anim('shake_head'); g.sfx('oink'); } }, { text: 'Creamed slug with a hint of onion', good: true, then: () => { fi.anim('eat'); g.sfx('gulp'); react(F.all, 'cheer_once'); } }, { text: 'Wallpaper paste', then: () => { fi.anim('disgusted'); } }]);

@@ -7,8 +7,7 @@ import { SLIDE, POOL } from './sets/swamp.js';
 const CAM = { cam: { dist: 4.4 } }, NIGHT = { variant: 'night' };
 const NAMES = ['fergus', 'farkle', 'felicia'];
 const trips = (g, spots, o = {}) => NAMES.map((n, i) => g.spawn('b' + (i + 1), 'baby:' + n, spots[i], { name: n[0].toUpperCase() + n.slice(1), scale: 1.25, face: 'grin', ...o }));
-// Ogre bellies swallow the shared carry socket, so babies sit a little further out.
-const hold = (b, who) => { b.stop(); delete b.data.seat; b.attach(who, who.cast === 'shrek' ? [-0.1, 1.2, 0.8] : [-0.05, 1.08, 0.58], { base: 'carried', yaw: 0.35 }); who.pose('hold_baby'); return b; };
+const hold = (b, who) => { b.stop(); delete b.data.seat; b.attach(who, who.cast === 'shrek' ? [0, 1.25, 0.8] : [0, 1.1, 0.5], { base: 'carried', socket: 'carry', yaw: 0.3 }); who.pose('hold_baby'); return b; };
 const put = (b, at, base = 'idle') => { b.attach(null, null, { base }); b.mode = at[1] > 0.05 ? 'fixed' : 'ground'; b.place(at); b.pose(base); if (/^(sit|lie)/.test(base)) b.data.seat = 0; return b; };
 const brood = (g, spots) => spots.map((p, i) => fly(g, 'dr' + i, 'dronkey:' + ['coco', 'peanut', 'bananas'][i % 3], p));
 const burp = (g, a, k = 1) => { a.anim('burp'); g.sfx('burp', { rate: 1.5 / k, vol: 0.8 }); g.fx('burp', { actor: a, scale: k }); };
@@ -75,7 +74,7 @@ export default chapter({
       qu.place('chairR'); sit(qu, 0.7); dk.place([2.5, 0, -1, W]); pu.place([-2.5, 0, 3.5, 1]); fi.place([1.5, 0, 3.5, E]);
       put(b1, [4.6, 0.98, 5.35, E], 'lie'); put(b2, [1.4, 0, -1, E], 'sit_floor'); put(b3, [-1.8, 0, 3.5, W]);
       await act(g, 'change', 'Change Fergus', 'Change your first nappy');
-      sh.place([3.9, 0, 4.3, 0.8]); fix(g, [6.3, 3.1, 3.6], [4.3, 1.2, 4.9], { fov: 52, keep: [sh, b1], swing: false });
+      sh.place([3.9, 0, 4.3, 0.8]); fix(g, g.aspect < 1 ? [5.6, 3.3, 3.0] : [6.3, 3.1, 3.6], [4.3, 1.2, 4.9], { fov: 52, keep: [sh, b1], swing: false });
       chat(g, 'chores.2');
       await timing(g, { text: 'Fold, tuck and pin', rounds: 3, label: 'Nappy technique', button: 'Fold', onStep(g, i, ok) { sh.anim('use', { dur: 0.4 }); g.sfx(ok ? 'cloth' : 'stretch'); b1.boing(0.4); } });
       await hush(g);
@@ -159,7 +158,7 @@ export default chapter({
       let u = 0, camYaw = y0;
       const stop = g.every(dt => kids.forEach((k, i) => { const v = Math.min(0.995, u + 0.05 + i * 0.015), a = spline(SLIDE, v), b = spline(SLIDE, v + 0.005); const y = yawTo(a, b); k.pos = local(a, y, (i - 1) * 2.2, 0, 0); k.yaw = y; k.base = 'slide'; }));
       // A downhill chase camera that looks along the slope.
-      chaseCam(g, () => { camYaw += wrap(sh.yaw - camYaw) * 0.08; const ahead = spline(SLIDE, Math.min(1, u + 0.07)), back = spline(SLIDE, Math.max(0, u - 0.035)); const p = local(sh.pos, camYaw, 0, 3.2, -6.5); p[1] = Math.max(p[1], back[1] + 2.6); return [p, [lerp(sh.pos[0], ahead[0], 0.6), lerp(sh.pos[1], ahead[1], 0.6) + 0.6, lerp(sh.pos[2], ahead[2], 0.6)], 62]; }, { k: 10 });
+      chaseCam(g, () => { camYaw += wrap(sh.yaw - camYaw) * 0.08; const ahead = spline(SLIDE, Math.min(1, u + 0.07)), back = spline(SLIDE, Math.max(0, u - 0.035)); const p = local(sh.pos, camYaw, 0, 3.2, -6.5); p[1] = Math.max(p[1], back[1] + 2.6); const f = g.aspect < 1 ? 0.3 : 0.6; return [p, [lerp(sh.pos[0], ahead[0], f), lerp(sh.pos[1], ahead[1], f) + (f < 0.5 ? -0.4 : 0.6), lerp(sh.pos[2], ahead[2], f)], 62]; }, { k: 10 });
       let spray = 0;
       await g.game('steer', { text: 'Slide down the mud run!', hint: 'Steer with {move}, {jump} for a belly-flop boost', path: SLIDE, speed: 11, width: 3.2, gates: 12, obstacles: 9, obstacle: 'c-stump', anim: 'slide', label: 'Boost', count: 'Rings', cam: false, hitSfx: 'splat',
         onTick(g, s, dt) { u = s.u; sh.base = s.boost > 0 ? 'lie_front' : 'slide'; if ((spray -= dt) <= 0) { spray = 0.35; g.fx('mud_splat', { pos: sh.at(0, 0.2, 0.8), scale: 0.8 }); } if (s.u > 0.3 && sh.costume !== 'muddy') sh.wear('muddy'); },
@@ -194,7 +193,7 @@ export default chapter({
         hold(b3, fi); put(b1, [2.5, 0, 1.5, -2]); put(b2, [-2.5, 0, 1.5, 2]);
         pu.wear('diaper'); hold(pu, sh); pu.emote('angry');
         shot(g, [0, 2, -3.3], [0, 1.5, 0.7], { fov: 50, keep: [sh, fi] }); await beat(g, 1);
-        shot(g, [1.5, 1.75, -1.4], [0.95, 1.55, 0], { fov: 40, single: true }); await g.say('evening.2');
+        shot(g, [1.7, 1.8, -2.3], [0.95, 1.65, 0.3], { fov: 40, single: true }); await g.say('evening.2');
         fi.anim('laugh'); sh.anim('laugh'); await beat(g, 1);
       });
       g.prop('bench').remove(); put(pu, [3, 0, 2, W]); pu.pose('arms_crossed');
@@ -224,7 +223,7 @@ export default chapter({
       g.music('lullaby', { level: 0.5 });
       await act(g, [9.3, 0, -1.7], 'Tuck them in', 'Tuck the triplets into bed');
       sh.place([9.2, 0, -1.7, N]);
-      fix(g, g.aspect > 1.2 ? [10.7, 2.3, -1.0] : [10, 2.9, -1.2], g.aspect > 1.2 ? [10.75, 0.6, -2.9] : [10, 0.2, -2.6], { fov: 55, reframe: false });
+      fix(g, g.aspect > 1.2 ? [10.7, 2.3, -1.0] : [10, 3.4, -0.2], g.aspect > 1.2 ? [10.75, 0.6, -2.9] : [10, -0.6, -2.6], { fov: g.aspect > 1.2 ? 55 : 62, reframe: false });
       sh.show(false); fi.show(false);
       await seek(g, { text: 'Hum them gently to sleep', label: 'Sleepy', dur: 4, drift: 0.3, sfx: 'chime', onStep() { g.fx('zzz', { pos: g.rand.pick(kids).top, scale: 0.5 }); } });
       sh.show(true); fi.show(true);

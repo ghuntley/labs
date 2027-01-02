@@ -30,7 +30,7 @@ const wide = (g, o = {}) => shot(g, [0, 3.4, 9], [0, 3.2, -4], { fov: 50, ...o }
 function steed(g, ch) {
   const h = prop(g, 'steed', 'c-hobby', ch, { scale: 0.85 });
   // The stick runs between his legs; his free hand holds it in front.
-  const put = () => { const b = Math.abs(Math.sin(g.time * 9)) * 0.05, t = 0.95 + b * 2; h.pos = ch.at(0, 0.95 + b, 0.12); h.rot = [t, ch.yaw, 0]; ch.ik.handL = ch.at(-0.06, 0.95 + b + Math.cos(t) * 0.3, 0.12 + Math.sin(t) * 0.3); };
+  const put = () => { const b = Math.abs(Math.sin(g.time * 9)) * 0.04, t = 0.85 + b * 2, u = 0.93 + b, f = 0.08, k = 0.27; h.pos = ch.at(0, u, f); h.rot = [t, ch.yaw, 0]; ch.ik.handL = ch.at(-0.07, u + Math.cos(t) * k + 0.09, f + Math.sin(t) * k); };
   put(); const stop = g.every(put);
   return { h, stop() { stop(); delete ch.ik.handL; } };
 }
@@ -52,10 +52,10 @@ export default chapter({
       g.music('heroic', { level: 0.8 });
       g.post.fade = 1; g.fadeIn(1.5);
       await g.scene(async () => {
-        move(g, [0.5, 6.5, -1.5], [0.4, 3.0, -1.6], [1.5, 5.5, -6], 5, { look2: [1.3, 2.7, -4.5], fov: 40 });
-        g.after(1, () => { g.flash(0.7, [0.8, 0.9, 1]); g.sfx('thunder'); });
+        move(g, [0.6, 3.4, -1.4], [0.4, 3.0, -1.6], [1.3, 5.6, -8.6], 5, { look2: [1.3, 2.7, -4.5], fov: 40 });
+        g.after(0.4, () => { g.flash(0.7, [0.8, 0.9, 1]); g.sfx('thunder'); });
         await g.say('intro.1');
-        shot(g, [0.2, 2.9, -2.2], [1.3, 2.8, -4.5], { fov: 36, to: { pos: [0.5, 2.9, -2.6] }, dur: 5 });
+        shot(g, [0.1, 2.8, -2.0], [1.25, 2.75, -4.5], { fov: 38, to: { pos: [0.4, 2.8, -2.4] }, dur: 5 });
         ch.anim('pose_hero');
         await g.say('ride.1');
       });
@@ -141,7 +141,7 @@ export default chapter({
       unfix(g);
       const wt = g.spawn('waiter', 'townsman:waiter', [7, 0, 9, -2.4], { base: 'carry' });
       const cake = prop(g, 'cake', 'c-cake', wt, { data: { candles: true }, scale: 0.6 });
-      const hold = g.every(() => { cake.pos = wt.at(0, 1.0, 0.42); });
+      const hold = g.every(() => { cake.pos = wt.at(0, 1.05, 0.5); wt.ik.handL = wt.at(-0.2, 1.1, 0.45); wt.ik.handR = wt.at(0.2, 1.1, 0.45); });
       await g.scene(async () => {
         ch.anim('point');
         await line(g, 'monster.4', 'low', { from: og, gap: 0 });
@@ -155,7 +155,7 @@ export default chapter({
       fix(g, [0.5, 4.6, 5.5], [0.5, 2.2, -3], { fov: 52 });
       chat(g, 'cake.3', () => { g.sfx('laugh_crowd'); });
       g.call('crowd', 'boo'); g.music('chaos');
-      await lanes(g, { mode: 'dodge', text: 'Dodge the hecklers\' vegetables', at: [0.5, Y, -3, N], width: 4, count: 12, kinds: ['c-tomato', 'c-cabbage', 'c-pie'], from: 8, height: 4, every: 0.9, dropScale: 1.8,
+      await lanes(g, { mode: 'dodge', text: 'Dodge the hecklers\' vegetables', at: [0.5, Y, -3, N], width: 4, count: 12, kinds: ['c-tomato', 'c-cabbage', 'c-pie'], from: 4.5, height: 3, every: 0.9, dropScale: 2, scales: { 'c-pie': 1.5 },
         onLand: (g, d) => { if (d.i % 4 === 0) g.sfx('boo', { vol: 0.4 }); }, onHit: () => g.sfx('laugh_crowd', { vol: 0.6 }) });
       g.call('crowd', 'sit'); hold(); unfix(g);
     } },
@@ -187,7 +187,7 @@ export default chapter({
       await g.scene(async () => {
         await tw.to({ rot: [0.03, 0, 0] }, 0.4);
         ch.anim('thumbs_up'); await ch.walk('crush', { speed: 2.5 }); ch.turn(0.5);
-        shot(g, [TOWER.x + 2.5, 3, 3], [TOWER.x, 3.4, -4], { fov: 52 });
+        shot(g, [TOWER.x + 2.5, 3, 3], [TOWER.x, 3.4, -4], { fov: 52, keep: [ch, [TOWER.x, 6, -6.5]] });
         const l = g.say('fall.1');
         await g.wait(1); g.sfx('creak'); tw.to({ rot: [0.3, 0, 0] }, 1.5, easeIn); await l;
         ch.look([TOWER.x, 7, -6]); ch.emote('fear');

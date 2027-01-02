@@ -13,7 +13,7 @@ export const build = stage(async S => {
     let y = d > -0.5 ? -2.2 * sm((d + 0.5) / 2.5) : 0;
     if (z < -34) y += 2.2 * sm((-34 - z) / 5) + Math.max(0, -z - 45) * 0.15;
     const out = Math.max(0, Math.abs(x) - 24, z - 40); y += out * 0.25 * (0.7 + Nt.fbm2(x * 0.05, z * 0.05, 3, 2)) ;
-    const b = Math.hypot(x - BLUFF[0], z - BLUFF[2]); y = Math.max(y, BLUFF[1] * sm(1 - (b - 5) / 9) + (b < 5 ? 0 : 0));
+    const b = Math.hypot(x - BLUFF[0], z - BLUFF[2]); if (b < 14) y = Math.max(y, BLUFF[1] * sm(1 - (b - 5) / 9));
     return y;
   };
   const g1 = Nt.rgb('#4a5e3a'), g2 = Nt.rgb('#5e6a44'), mud = Nt.rgb('#4a4034'), rock = Nt.rgb('#6a6660');

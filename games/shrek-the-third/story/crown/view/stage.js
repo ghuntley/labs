@@ -5,7 +5,7 @@ import { Geo } from './geo.js';
 import { loadMats } from './mats.js';
 import { Atlas, canvasTex, fonts } from './paint.js';
 import { rng } from '../../../core/math.js';
-import { MODELS, GLB } from './models.js';
+import { MODELS, GLB, makeProp } from './models.js';
 import './models2.js';
 import './models3.js';
 import './models4.js';
@@ -167,7 +167,7 @@ export const stage = fn => async ctx => {
   const wrapped = {}; for (const k in hooks) wrapped[k] = (a, V) => { fresh(V?.g || ctx.g); return hooks[k](a, V); };
   const out = {
     props, hooks: wrapped, S,
-    prop(p) { const f = p.kind && MODELS[p.kind]; return f ? f(S, p) : null; },
+    prop(p) { return p.kind ? makeProp(p.kind, S, p) : null; },
     pickup(p) { const f = MODELS[p.model || p.kind]; if (!f) return null; const o = f(S, { data: p.data || {}, size: [0.5, 0.5, 0.5], pickup: true }); const w = new THREE.Group(); o.position.y = -(f.h || 0.5) / 2; w.add(o); return w; },
     held(id) { const f = MODELS[id]; return f ? f(S, { data: {}, size: [0.3, 0.3, 0.3], held: true }) : null; },
     update(dt, rdt, g) {

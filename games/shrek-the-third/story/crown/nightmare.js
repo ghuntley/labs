@@ -9,7 +9,7 @@ const DREAM = { variant: 'dream' }, CAM = { cam: { dist: 4.4 } };
 const KIDS = ['baby:fergus', 'baby:farkle', 'baby:felicia'];
 const kid = (g, id, at, o = {}) => g.spawn(id, KIDS[(g.seq++) % 3], at, { scale: 1.25, face: 'grin', ...o });
 // Babies pile up in Shrek's arms and on his shoulders.
-const SLOTS = [[0, 1.05, 0.65], [0.4, 1.1, 0.55], [-0.4, 1.1, 0.55], [0.5, 1.75, 0], [-0.5, 1.75, 0], [0, 2.1, -0.05], [0.2, 1.5, 0.6], [-0.2, 1.5, 0.6]];
+const SLOTS = [[0, 1.05, 0.65], [0.4, 1.1, 0.55], [-0.4, 1.1, 0.55], [0.5, 1.75, 0], [-0.5, 1.75, 0], [0.25, 1.45, -0.5], [-0.25, 1.45, -0.5], [0, 1.85, -0.45]];
 const scoop = (b, sh, i = 0) => { b.stop(); delete b.data.seat; b.attach(sh, SLOTS[i % SLOTS.length], { base: 'carried', socket: i === 0 ? 'carry' : null }); };
 const inPram = (g, at) => { const pram = prop(g, 'pram', 'c-pram', at, { scale: 1.4, size: [1, 1.6, 1.4] }); const b = kid(g, 'b1', at, { mode: 'fixed' }); b.wear('fergus'); b.data.seat = 0; b.attach(pram, [0, 1.0, 0.2], { base: 'sit_floor' }); return { pram, b }; };
 
@@ -19,7 +19,8 @@ function stretchRun(g, sh) {
   const B = { label: 'Babies on your heels', v: 0.3, color: RED }, obs = [];
   sh.mode = 'fixed'; sh.base = 'panic_run'; sh.yaw = N;
   const setDoor = z => { exit.pos[2] = z; hall.state = (10 - z) / LEN; };
-  chaseCam(g, () => [[sh.pos[0] * 0.4, 3.9, sh.pos[2] + 7.5], [sh.pos[0] * 0.6, 0.6, sh.pos[2] - 6], 64], { k: 14 });
+  const tall = g.aspect < 1;
+  chaseCam(g, () => tall ? [[sh.pos[0] * 0.5, 3.6, sh.pos[2] + 6.5], [sh.pos[0] * 0.7, 0.4, sh.pos[2] - 2.5], 60] : [[sh.pos[0] * 0.4, 3.9, sh.pos[2] + 7.5], [sh.pos[0] * 0.6, 0.6, sh.pos[2] - 6], 64], { k: 14, reframe: false });
   return activity(g, 'stretch', { text: 'Run for the door!', hint: 'Steer with {move} and press {jump} to hop over the toys' }, {
     touch: ['jump'], labels: { jump: 'Hop' }, state: { x: 0, z: 0, gap: TUNE.hallGapM, door: 20, hop: 0, next: 14, n: 0, hits: 0, slow: 0, gauges: [B], surge: 0 },
     update(s, dt, g, i) {

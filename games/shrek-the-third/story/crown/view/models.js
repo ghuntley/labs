@@ -10,6 +10,8 @@ const PI = Math.PI;
 // def(name, height, (G, data, S) => {}, extra?) ; extra(obj, data, S, prop) may add moving parts.
 export function def(name, h, geo, extra) { const f = (S, p = {}) => { const d = p.data || {}, o = S.make(G => geo(G, d, S)); if (extra) extra(o, d, S, p); return o; }; f.geo = geo; f.h = h; MODELS['c-' + name] = f; return f; }
 export function custom(name, h, make) { make.h = h; make.geo = () => {}; MODELS['c-' + name] = (S, p = {}) => make(S, p.data || {}, p); Object.assign(MODELS['c-' + name], { h, geo: () => {} }); }
+// Build a model for a live prop. The view takes the object's scale as the prop's starting scale.
+export function makeProp(name, S, p) { const f = MODELS[name]; if (!f) return null; const o = f(S, p); if (p?.scale && p.scale !== 1) o.scale.setScalar(p.scale); return o; }
 const part = (o, S, fn, x = 0, y = 0, z = 0) => { const m = S.make(fn); m.position.set(x, y, z); o.add(m); return m; };
 const flat = (color, opacity) => new THREE.MeshBasicMaterial({ color, transparent: true, opacity, depthWrite: false, side: THREE.DoubleSide });
 
@@ -49,6 +51,7 @@ def('bottle', 0.35, (G, d) => A.bottle(G, 0, 0, 0, d.color || '#2a5a2a', 1.3));
 def('champagne', 0.5, G => { A.bottle(G, 0, 0, 0, '#1a3a22', 1.6); G.cyl('m#d8b040', 0, 0.38, 0, 0.03, 0.14, { seg: 8 }); G.cyl('f#f0e8d0', 0, 0.08, 0, 0.075, 0.14, { seg: 10, open: true }); });
 def('mug', 0.2, G => G.at(0, 0, 0, 0, () => A.mug(G, 0, 0, 0), 1.6));
 def('fizz', 0.3, G => { G.lathe('g#f0f0ff', 0, 0, 0, [[0.06, 0], [0.01, 0.02], [0.01, 0.12], [0.1, 0.22]], { seg: 10 }); G.cyl('e#ff9a60', 0, 0.2, 0, 0.085, 0.02, { seg: 10 }); G.cone('c#ff60a0', 0.05, 0.3, 0, 0.07, 0.04, { seg: 8 }); G.cyl('f#ffffff', 0.05, 0.2, 0, 0.005, 0.1, { seg: 4 }); });
+def('stream', 0.5, (G, d) => G.cyl('g' + (d.color || '#a0602a'), 0, 0, 0, 0.018, 0.5, { r2: 0.025, seg: 6 }));
 def('teacup', 0.12, G => { G.cyl('g#f8f8ff', 0, 0, 0, 0.1, 0.012, { seg: 12 }); G.lathe('g#f8f8ff', 0, 0.01, 0, [[0.03, 0], [0.06, 0.04], [0.065, 0.08]], { seg: 12 }); G.cyl('g#8a5020', 0, 0.08, 0, 0.058, 0.005, { seg: 10 }); G.cyl('g#3060b0', 0, 0.06, 0, 0.064, 0.012, { seg: 12, open: true }); });
 def('teapot', 0.3, G => { G.ball('g#f4f4ff', 0, 0.13, 0, 0.15, 0.13, 0.15, { seg: 12 }); G.ball('g#3060b0', 0, 0.27, 0, 0.03); G.tube('g#f4f4ff', [[0.12, 0.1, 0], [0.2, 0.14, 0], [0.24, 0.22, 0]], 0.025); G.tube('g#f4f4ff', [[-0.12, 0.2, 0], [-0.22, 0.15, 0], [-0.12, 0.07, 0]], 0.018); });
 def('gourd', 0.35, G => { G.lathe('k#c8b060', 0, 0, 0, [[0.05, 0], [0.11, 0.08], [0.09, 0.16], [0.05, 0.21], [0.06, 0.26], [0.03, 0.3]], { seg: 12 }); G.lathe('k#e8b080', 0, 0.3, 0, [[0.035, 0], [0.02, 0.04], [0.015, 0.08], [0, 0.09]], { seg: 8 }); });
@@ -144,8 +147,9 @@ export function lilybed(G) {
   for (const s of [-1, 1]) { for (let i = 0; i < 6; i++) G.rot(s * 0.85, 0.72, 0.45 - (s > 0 ? 0.9 : 0), 0.7, i, 0, () => G.ball('e#ffd890', 0, 0.12, 0, 0.05, 0.13, 0.03, { seg: 6 })); }
 }
 def('fly', 0.1, G => { G.ball('g#151515', 0, 0, 0, 0.025, 0.025, 0.035, { seg: 6 }); for (const s of [-1, 1]) G.ball('g#c8d8e8', s * 0.03, 0.02, 0, 0.03, 0.005, 0.015, { seg: 5 }); });
-def('ember', 0.5, G => { for (let i = 0; i < 5; i++) G.cone(i % 2 ? 'E#ff7010' : 'E#ffb030', Math.sin(i * 2.4) * 0.15, 0, Math.cos(i * 2.4) * 0.15, 0.12, 0.35 + (i % 3) * 0.15, { seg: 6 }); }, flicker);
-def('blaze', 2, G => { for (let i = 0; i < 9; i++) G.cone(i % 2 ? 'E#ff6010' : 'E#ffa020', Math.sin(i * 2.4) * 0.5 * (i % 3) / 2, 0, Math.cos(i * 2.4) * 0.5 * (i % 3) / 2, 0.35, 1 + (i % 4) * 0.4, { seg: 7 }); }, flicker);
+def('ember', 0.5, (G, d, S) => { G.cyl('r#2a2420', 0, 0, 0, 0.4, 0.02, { seg: 12 }); for (let i = 0; i < 6; i++) G.ball('e#ff5010', Math.sin(i * 2.4) * 0.2, 0.03, Math.cos(i * 2.4) * 0.2, 0.07, 0.04, 0.06, { seg: 6 }); if (!S.mats.placeholder) return; for (let i = 0; i < 5; i++) G.cone(i % 2 ? 'E#ff7010' : 'E#ffb030', Math.sin(i * 2.4) * 0.15, 0, Math.cos(i * 2.4) * 0.15, 0.12, 0.35 + (i % 3) * 0.15, { seg: 6 }); }, flicker);
+// Stand-in flames for the placeholder renderer; otherwise the fire emitter does the work.
+def('blaze', 2, (G, d, S) => { if (!S.mats.placeholder) return; for (let i = 0; i < 9; i++) G.cone(i % 2 ? 'E#ff6010' : 'E#ffa020', Math.sin(i * 2.4) * 0.5 * (i % 3) / 2, 0, Math.cos(i * 2.4) * 0.5 * (i % 3) / 2, 0.35, 1 + (i % 4) * 0.4, { seg: 7 }); }, flicker);
 function flicker(o) { let t = Math.random() * 9; o.userData.update = dt => { t += dt; o.children.forEach((c, i) => { c.scale.set(1 + Math.sin(t * 13 + i) * 0.08, 1 + Math.sin(t * 17 + i * 2) * 0.18, 1 + Math.cos(t * 11) * 0.08); }); }; }
 def('puddle', 0.05, (G, d) => G.lathe('g' + (d.color || '#5a7a9a'), 0, 0, 0, [[1, 0], [0.95, 0.02], [0, 0.02]], { seg: 18, sz: 0.8 }));
 def('mudball', 0.4, G => G.ball('g#5a3a20', 0, 0.2, 0, 0.22, 0.2, 0.22, { lump: 0.15, seg: 10 }));
@@ -153,7 +157,12 @@ def('goo', 0.4, G => G.ball('g#a8c040', 0, 0.2, 0, 0.22, 0.2, 0.22, { lump: 0.15
 def('broom', 0.4, G => broom(G, 2.6));
 export function broom(G, L = 2.6, y = 0) { G.rod('w#6a4424', [0, y, -L / 2], [0, y, L / 2], 0.04 * L / 2.6 + 0.01); G.rot(0, y, -L / 2 + L * 0.1, -PI / 2, 0, 0, () => G.lathe('c#c8a050', 0, 0, 0, [[0.05, 0], [0.12 * L / 2.6, L * 0.08], [0.2 * L / 2.6, L * 0.3], [0, L * 0.3]], { seg: 10 })); }
 def('bigbroom', 1, G => broom(G, 7));
-def('net', 6, G => { const R = 5; for (let i = 0; i < 12; i++) { const a = i / 12 * PI; const pts = []; for (let k = 0; k <= 10; k++) { const t = k / 10 * PI; pts.push([Math.cos(a) * Math.cos(t) * R, Math.sin(t) * R * 1.2, Math.sin(a) * Math.cos(t) * R]); } G.tube('m#5a5a60', pts, 0.06, { seg: 4, steps: 12 }); } for (let k = 1; k < 6; k++) { const t = k / 6 * PI / 2; G.ring('m#5a5a60', 0, Math.sin(t) * R * 1.2, 0, Math.cos(t) * R, 0.06, { seg: 24 }); } });
+// A loose rope net draped over a mound, with weighted corners.
+def('net', 6, G => {
+  const n = 14, R = 6.5, P = (i, j) => { const x = (i / n * 2 - 1) * R, z = (j / n * 2 - 1) * R, d = Math.hypot(x, z) / R, y = Math.max(0, 6.2 * (1 - d * d * 1.1)) + Math.sin(i * 1.3 + j) * 0.12, k = 1 - 0.25 * Math.max(0, 1 - d); return [x * k, y, z * k]; };
+  for (let i = 0; i <= n; i++) { G.tube('c#7a6040', Array.from({ length: n + 1 }, (_, j) => P(i, j)), 0.06, { seg: 3, steps: n }); G.tube('c#7a6040', Array.from({ length: n + 1 }, (_, j) => P(j, i)), 0.06, { seg: 3, steps: n }); }
+  for (const [i, j] of [[0, 0], [n, 0], [0, n], [n, n]]) G.ball('m#3a3a40', ...P(i, j), 0.4);
+});
 def('canopy', 3, G => { for (let i = 0; i < 7; i++) G.ball(i % 2 ? 'l#4a7a30' : 'l#5a8a38', Math.sin(i * 0.9) * (i ? 1.8 : 0), 1 + (i ? 0 : 0.8), Math.cos(i * 0.9) * (i ? 1.8 : 0), 1.6, 1.1, 1.6, { lump: 0.15, seed: i, shade: true }); });
 def('pumpkinbomb', 0.6, G => { for (let i = 0; i < 6; i++) G.ball('k#e87818', Math.sin(i) * 0.1, 0.28, Math.cos(i) * 0.1, 0.24, 0.26, 0.24, { seg: 8 }); G.cyl('w#4a5a20', 0, 0.5, 0, 0.04, 0.14, { seg: 5 }); G.ball('E#ffc040', 0, 0.68, 0, 0.05); });
 def('letters', 0.1, G => { for (let i = 0; i < 5; i++) G.box('f#f0e8d8', (i % 2) * 0.05, i * 0.015, 0, 0.3, 0.012, 0.2, { ry: i * 0.4, b: 0 }); G.box('f#c02030', 0.1, 0.08, 0.05, 0.06, 0.005, 0.06, { b: 0 }); });

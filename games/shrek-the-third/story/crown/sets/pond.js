@@ -13,7 +13,7 @@ export default {
   marks: { start: [0, 0, 32, N], center: [0, 0, 12, N], shore: [0, 0, -3.8, N], fiona: [1.6, 0, -3.6, N], queen: [-1.5, 0, -3.9, N], statue: [-9, 0, 2.2, N],
     m1: [-5, 0, 20, E], m2: [5, 0, 13, W], m3: [-4, 0, 6, E], launch: [0, WATER, -6.2, N], choir: [6, WATER, -16, -0.3], secret: [-17, 0, 22, 0] },
   props: { bier: { kind: 'c-bier', pos: [0, WATER, -6.2], yaw: N, size: [1.2, 0.4, 1.2] } },
-  env: { sun: { dir: [0.3, 0.8, -0.4] }, fog: { density: 0.006 }, dress: { theme: 'garden', density: 0.3, keepOut: [[0, 15, 6], [0, 0, 6]] } },
+  env: { sun: { dir: [0.3, 0.8, -0.4] }, fog: { density: 0.006 }, dress: { theme: 'garden', density: 0.15, maxHeight: 1, skip: ['gnome', 'bucket', 'wateringcan', 'tools'], keepOut: [[-13, -5, 13, 9], [-3.5, 8, 3.5, 40]] } },
   emitters: [{ fx: 'falling_leaves', pos: [0, 6, 12], size: [30, 4, 30] }],
   assets: ['assets/crown/frogstatue.glb', 'assets/crown/fountain.glb', 'assets/crown/castle.glb'],
   cams: [[0, 3, 34, 0, 2, 0], [4, 2.5, 6, -6, 3, -6], [0, 8, -22, 0, 1, 2], [30, 19, 34, 0, 0, -5]],

@@ -196,17 +196,23 @@ export function lanes(g, o = {}) {
         if (!dodge && s.last !== undefined) x = clamp(x, s.last - W * 1.1, s.last + W * 1.1); s.last = x;
         const kind = bad && !dodge ? o.bad : Array.isArray(o.kinds) ? o.kinds[s.made % o.kinds.length] : o.kind || 'c-tomato';
         const d = { x, y: H, bad, i: s.made, t: 0, warn: dodge ? (o.warn || TUNE.dodgeWarnSec) * ease(g) : 0 };
-        d.th = o.make ? o.make(g, s.made, bad, posOf(x, H)) : g.addProp('drop' + ++g.seq, { ...K(kind), pos: posOf(x, H), size: [0.5, 0.5, 0.5], scale: o.dropScale || 1 });
+        d.th = o.make ? o.make(g, s.made, bad, posOf(x, H)) : g.addProp('drop' + ++g.seq, { ...K(kind), pos: posOf(x, H), size: [0.5, 0.5, 0.5], scale: o.scales?.[kind] || o.dropScale || 1 });
         if (dodge || o.shadow !== false) d.mark = g.addProp('mark' + ++g.seq, { ...K(bad ? 'c-warn' : 'c-spot'), pos: posOf(x, 0.03), size: [1, 0.05, 1], scale: reach });
         if (!bad || dodge) s.total++;
         s.drops.push(d); s.made++;
       }
       for (const d of s.drops) {
         d.t += dt;
-        if (d.warn > 0) { d.warn -= dt; if (d.th) d.th.pos = posOf(d.x, H, o.from ? -o.from : 0); continue; }
-        d.y -= fall * (dodge ? 2.2 : 1) * dt * (g.quick ? 2 : 1);
-        const u = 1 - d.y / H;
-        if (d.th) { d.th.pos = posOf(d.x, Math.max(0, d.y), o.from ? -o.from * (1 - u) : 0); if (d.th.rot) d.th.rot[0] += dt * 4; }
+        if (o.from) {
+          // Lobbed in from behind the camera: one arc that spans the warning and the fall.
+          const T = (d.T ||= d.warn + H / (fall * 2.2)), u = Math.min(1, d.t / T);
+          d.y = H * (1 - u);
+          if (d.th) { d.th.pos = posOf(d.x, 0.3 * (1 - u) + H * 4 * u * (1 - u) * 0.8 + (u < 1 ? 0.4 * Math.sin(u * Math.PI) : 0), -o.from * (1 - u)); if (d.th.rot) d.th.rot[0] += dt * 7; }
+        } else {
+          if (d.warn > 0) { d.warn -= dt; continue; }
+          d.y -= fall * (dodge ? 2.2 : 1) * dt * (g.quick ? 2 : 1);
+          if (d.th) { d.th.pos = posOf(d.x, Math.max(0, d.y)); if (d.th.rot) d.th.rot[0] += dt * 4; }
+        }
         if (d.y <= top && !d.checked) {
           d.checked = true;
           if (Math.abs(d.x - s.x) < reach && !(d.bad && s.inv > 0)) {
@@ -233,14 +239,14 @@ export function lanes(g, o = {}) {
 // {targets:[target|actor|prop], need, kind, from, onHit(g,i,target), radius, dur, respawn}
 export function fling(g, o) {
   const T = o.targets.map((t, i) => ({ t, i, hit: false })), need = Math.min(o.need || T.length, T.length), pl = g.player;
-  const posOf = m => { const w = g.where(m.t); return w.actor ? w.actor.chest : w.prop ? w.prop.center : [...w.pos]; };
+  const posOf = m => { const w = g.where(m.t); return w.actor ? (o.aimUp !== undefined ? w.actor.at(0, o.aimUp * w.actor.height, 0) : w.actor.chest) : w.prop ? w.prop.center : [...w.pos]; };
   const VW = 1280, VH = 1280 / (g.aspect || 16 / 9), R = (o.radius || TUNE.tossRadiusFrac) * ease(g);
   const scr = m => { const [x, y, z] = project(g, posOf(m), VW, VH); return [x / VW, y / VH, z]; };
   const nearest = s => { let b = null, bd = 1e9; for (const m of T) { if (m.hit) continue; const [x, y, z] = scr(m); if (z <= 0) continue; const d = Math.hypot((x - s.cx) * VW / VH, y - s.cy); if (d < bd) { bd = d; b = m; } } return [b, bd]; };
   keepInView(g, T.map(posOf), { pad: 0.6 });
   return activity(g, 'fling', { hint: 'Aim and press {attack} to throw', ...o }, {
     touch: ['attack'], pointer: true, labels: { attack: o.button || 'Throw' },
-    state: { cx: 0.5, cy: 0.5, got: 0, shots: 0, cool: 0.3, flying: 0, paint(c, w, h, s) { for (const m of T) if (!m.hit) ringAt(c, g, w, h, posOf(m), Math.max(16, R * h * 0.7), m === s.lock ? GREEN : GOLD, m === s.lock ? 5 : 3); reticle(c, s.cx * w, s.cy * h, s.lock ? GREEN : '#fff'); } },
+    state: { cx: 0.5, cy: 0.5, got: 0, shots: 0, cool: 0.3, flying: 0, paint(c, w, h, s) { for (const m of T) if (!m.hit) ringAt(c, g, w, h, posOf(m), Math.max(16, R * Math.min(h, w * 0.75) * 0.7), m === s.lock ? GREEN : GOLD, m === s.lock ? 5 : 3); reticle(c, s.cx * w, s.cy * h, s.lock ? GREEN : '#fff'); } },
     update(s, dt, g, i) {
       s.cx = i.ax * 0.5 + 0.5; s.cy = 0.5 - i.ay * 0.5; s.cool -= dt;
       const [m, d] = nearest(s); s.lock = m && d < R * (i.assist || i.device === 'touch' ? 1.6 : 1.15) ? m : null;
@@ -249,11 +255,12 @@ export function fling(g, o) {
         s.cool = TUNE.tossCoolSec; s.shots++;
         const from = o.from ? [...g.where(o.from).pos] : pl.at(0.2, pl.height * 0.75, 0.5), tgt = s.lock;
         if (pl && o.anim !== null) { if (tgt) pl.turn(posOf(tgt)); pl.anim(o.anim || 'throw', { speed: 1.5 }); }
-        g.sfx('throw');
+        if (!o.onFire) g.sfx('throw');
         let to; if (tgt) { to = posOf(tgt); tgt.hit = true; s.flying++; } else { const any = m ? posOf(m) : g.cam.look; to = [any[0] + g.rand.range(-2, 2), Math.max(0, any[1] - 1.5), any[2] + g.rand.range(-1, 1)]; }
-        const p = g.addProp('fl' + ++g.seq, { ...K(o.kind || 'c-tomato'), pos: from, size: [0.3, 0.3, 0.3], scale: o.scale || 1 });
-        g.leap(p, to, o.flight || TUNE.tossFlightSec, { arc: o.arc ?? 1, spin: 2 }).then(() => {
-          p.remove();
+        const fl = o.flight || TUNE.tossFlightSec; let land;
+        if (o.onFire) { o.onFire(g, to, tgt?.t, fl); land = g.wait(fl); }
+        else { const p = g.addProp('fl' + ++g.seq, { ...K(o.kind || 'c-tomato'), pos: from, size: [0.3, 0.3, 0.3], scale: o.scale || 1 }); land = g.leap(p, to, fl, { arc: o.arc ?? 1, spin: 2 }).then(() => p.remove()); }
+        land.then(() => {
           if (tgt) { s.flying--; s.got++; const q = posOf(tgt); g.fx(o.fx || 'hit', { pos: q }); g.sfx(o.sfx || 'bonk', { pos: q }); g.score(25, 'fling'); const w = g.where(tgt.t); if (w.prop?.breakable) w.prop.destroy(); o.onHit?.(g, tgt.i, tgt.t); if (o.respawn) tgt.hit = false; }
           else { g.fx('dust', { pos: to }); g.sfx('thud', { pos: to, vol: 0.5 }); o.onMiss?.(g); }
         });
@@ -364,11 +371,11 @@ export function micro(g, o) {
   if (kind === 'hold') { B.lo = 0.6; B.hi = 0.6 + 0.25 * ease(g); }
   g.banner(o.verb || o.text, '', TUNE.microIntroSec); g.sfx('go');
   return activity(g, 'micro', { text: o.text, ...o }, {
-    touch: kind === 'alt' ? [] : ['attack'], tap: kind !== 'alt', labels: { attack: o.button || 'Go!' }, state: { v: 0, side: 0, gauges: [B, Tm], on: false },
+    touch: ['attack'], tap: true, labels: { attack: o.button || 'Go!' }, state: { v: 0, side: 0, gauges: [B, Tm], on: false },
     update(s, dt, g, i) {
       Tm.v = 1 - s.t / D; let res;
       if (kind === 'mash') { if (hit(i)) { s.v += 1 / n; g.sfx(o.sfx || 'tick', { vol: 0.6 }); o.onStep?.(g, s.v); } if (g.opts.autoMash && held(i)) s.v += dt * 0.6; B.v = s.v; if (s.v >= 0.999) res = 1; }
-      else if (kind === 'alt') { const sd = i.mx > 0.5 ? 1 : i.mx < -0.5 ? -1 : 0; if (sd && sd !== s.side) { s.side = sd; s.v += 1 / n; g.sfx(o.sfx || 'tick', { vol: 0.6 }); o.onStep?.(g, s.v, sd); } B.v = s.v; if (s.v >= 0.999) res = 1; }
+      else if (kind === 'alt') { let sd = i.mx > 0.5 ? 1 : i.mx < -0.5 ? -1 : 0; if (hit(i)) sd = -(s.side || 1); if (g.opts.autoMash && held(i) && Math.floor(s.t * 6) !== Math.floor((s.t - dt) * 6)) sd = -(s.side || 1); if (sd && sd !== s.side) { s.side = sd; s.v += 1 / n; g.sfx(o.sfx || 'tick', { vol: 0.6 }); o.onStep?.(g, s.v, sd); } B.v = s.v; if (s.v >= 0.999) res = 1; }
       else if (kind === 'stop') { B.v = 0.5 - 0.5 * Math.cos(s.t * 3.2 * pace(g)); o.onStep?.(g, B.v); if (s.t > 0.3 && hit(i)) res = B.v >= B.lo && B.v <= B.hi ? 1 : 0; }
       else if (kind === 'hold') { const h = held(i) || s.botHold; if (h) { s.on = true; B.v = Math.min(1, B.v + dt / 1.4); } o.onStep?.(g, B.v); if (s.on && (!h || B.v >= 1)) res = B.v >= B.lo && B.v <= B.hi ? 1 : 0; }
       if (res === undefined && s.t >= D) res = 0;

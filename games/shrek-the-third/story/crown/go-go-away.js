@@ -243,7 +243,7 @@ export default chapter({
         move(g, [4.2, 2.2, -32.4], [4.2, 1.9, -32.8], ass.eye, 3, { fov: 38 }); g.fx('sparkle', { pos: ass.eye }); await beat(g, 1.8);
         onGuards(g); gd.forEach(a => { a.pose('idle'); a.emote('love'); }); g.sfx('aww', { vol: 0.6 }); await beat(g, 1.2);
         g.sfx('record_scratch'); gd.forEach(a => { a.emote('disgust'); a.anim('recoil'); });
-        shot(g, gd[1].at(0.4, 1.7, 2), gd[1], { fov: 40 }); await line(g, 'guards.3', null, { anim: 'point' });
+        shot(g, gd[1].at(-0.7, 1.7, 2), gd[1], { fov: 40 }); await line(g, 'guards.3', null, { anim: 'point' });
         ass.effect('bigeyes', 0); ass.emote('fear'); g.music('showdown', { level: 0.5 });
         onUs(g); ass.run([3, 0, -39.5], { speed: 7 }); await beat(g, 1);
       });
@@ -273,9 +273,9 @@ export default chapter({
         { text: '"Who, me? Never heard of Shrek."' }]);
       await g.scene(async () => {
         art.place([6.4, 0, -34.6, -0.3]);
-        const pst = prop(g, 'pst', 'c-showposter', art.at(0.5, 0.85, 0.35), { scale: 0.42, yaw: art.yaw }); g.sfx('rip');
+        const pst = prop(g, 'pst', 'c-showposter', art.at(0.42, 0.95, 0.35), { scale: 0.42, yaw: art.yaw }); art.ik.handR = art.at(0.24, 1.25, 0.33); g.sfx('rip');
         shot(g, art.at(0.2, 1.5, 2.6), art.at(0.25, 1.35, 0), { fov: 45, keep: [art, art.at(0.5, 1.15, 0.35)], swing: false }); await line(g, 'bluff.3', null, { to: gd[0] });
-        pst.remove();
+        pst.remove(); art.ik = {};
       });
       // Diva tantrum, part one.
       fix(g, sh.at(-1, 2.2, 3.6), sh.at(0, 1.6, 0), { fov: 48, tall: 1 });
@@ -294,7 +294,7 @@ export default chapter({
       await g.scene(async () => {
         onS(2); await line(g, 'bluff.7', null, { anim: 'roar' }); win(); g.fx('roar', { pos: sh.eye, dir: [0, 0, 1] }); g.shake(0.5);
         gd.forEach(a => { a.pose('idle_nervous'); a.anim('recoil'); });
-        shot(g, gd[0].at(0.4, 1.7, 2), gd[0], { fov: 40 }); await line(g, 'bluff.8', null, { to: sh });
+        shot(g, gd[0].at(-0.7, 1.7, 2), gd[0], { fov: 40 }); await line(g, 'bluff.8', null, { to: sh });
       });
       await ask('How does a star make an exit?', [
         { text: 'Apologise for the misunderstanding.' },

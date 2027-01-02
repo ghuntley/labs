@@ -96,7 +96,7 @@ function swing(g, B, fov, o, need) {
 function apply(g, B, fov, s, play) {
   const asp = g.aspect, tall = half(fov, asp);
   let look = madd(madd(B.look, B.r, s.shift), B.u, s.lift);
-  const k = s.k, wantDolly = Math.min(k, play ? TUNE.tallDollyPlay : TUNE.tallDolly);
+  const k = s.k, wantDolly = s.still ? 1 : Math.min(k, play ? TUNE.tallDollyPlay : TUNE.tallDolly);
   let dolly = 1, pos = B.pos;
   if (wantDolly > 1.01) {
     const back = mul(B.f, -1), extra = B.D * (wantDolly - 1), hit = g.world.raycast(B.pos, back, extra + 0.3, 'cam');
@@ -116,6 +116,7 @@ export function adapt(g) {
   const pose = (o, from, to) => {
     const B = basis(from.pos, from.look), play = !g.cine && !!o.play;
     const s = solve(g, B, from.fov, { star: o.star || (play ? g.player : null), soft: play && !o.star, keep: o.keep, fit: o.fit, single: o.single, pad: o.pad, swing: o.swing, play });
+    s.still = o.dolly === false;
     const B0 = s.B || B, f = apply(g, B0, from.fov, s, play);
     let t = f;
     if (to !== from) {
@@ -123,7 +124,7 @@ export function adapt(g) {
       t = apply(g, B1, to.fov, s, play);
       if (s.B && !s.shift) t = { ...f, pos: mix3(f.pos, f.look, 0.05) };
     }
-    return { f, t };
+    return { f: { ...from, ...f }, t: { ...to, ...t } };
   };
   const refit = (o, blend) => {
     const S = C.s, R = S?.orig; if (!R) return;
@@ -137,7 +138,7 @@ export function adapt(g) {
   C.shot = o => {
     if (!isTall(g) || o.reframe === false || o.path || o.attach) return raw(o);
     const pr = raw(o), S = C.s, from = S.from, to = S.to;
-    const opt = { keep: o.keep, fit: o.fit, single: o.single, play: o.play, pad: o.pad, swing: o.swing, star: o.star || (S.track?.uid ? S.track : null) };
+    const opt = { dolly: o.dolly, keep: o.keep, fit: o.fit, single: o.single, play: o.play, pad: o.pad, swing: o.swing, star: o.star || (S.track?.uid ? S.track : null) };
     if (S.track) { opt.single = true; opt.keep = null; }
     if (A.pending && !g.cine) Object.assign(opt, A.pending);
     S.orig = { from, to, o: opt, at: g.realTime };
@@ -199,10 +200,12 @@ export function keepInView(g, list, o = {}) {
 // Two people on a tall screen: look along the line between them so both fit.
 export function twoShot(g, a, b, o = {}) {
   const A = a.eye, Bp = b.eye, mid = mix3(A, Bp, 0.5), sep = dist(A, Bp), kk = Math.max(a.frame, b.frame);
-  const yaw = Math.atan2(Bp[0] - A[0], Bp[2] - A[2]), sd = o.side ?? 1, d = Math.max(2.8 * kk, sep * 1.5) * (o.zoom ?? 1);
-  const at = an => [mid[0] + Math.sin(an) * d, mid[1] + 0.15 * kk, mid[2] + Math.cos(an) * d];
-  let pos = at(yaw + sd * 0.6);
-  for (const an of [0.6, -0.6, 0.9, -0.9, 0.4, -0.4]) { const q = at(yaw + sd * an); if (g.world.clear(mid, q, 'cam')) { pos = q; break; } }
+  const yaw = Math.atan2(Bp[0] - A[0], Bp[2] - A[2]), d = Math.min(o.max || 99, Math.max(3.2 * kk, sep * 1.7) * (o.zoom ?? 1));
+  // Stay on the side the widescreen shot chose, and open the angle for broad bodies.
+  const sd = o.yaw !== undefined ? (Math.sin(o.yaw - yaw) >= 0 ? 1 : -1) : o.side ?? 1, an0 = kk > 1.1 ? 0.95 : 0.7;
+  const at = an => [mid[0] + Math.sin(an) * d, mid[1] + 0.2 * kk, mid[2] + Math.cos(an) * d];
+  let pos = at(yaw + sd * an0);
+  for (const an of [an0, an0 + 0.3, an0 - 0.25, -an0, -an0 - 0.3, -an0 + 0.25]) { const q = at(yaw + sd * an); if (g.world.clear(mid, q, 'cam')) { pos = q; break; } }
   const look = [mid[0], mid[1] - (o.down ?? 0.25 * kk), mid[2]];
-  return g.cam.shot({ pos, look, fov: o.fov || 42, dur: o.dur || 5, blend: o.blend, linear: true, to: { pos: mix3(pos, look, o.push ?? 0.06) }, keep: [a, b], swing: false, aperture: 0.4 });
+  return g.cam.shot({ pos, look, fov: o.fov || 42, dur: o.dur || 5, blend: o.blend, linear: true, to: { pos: mix3(pos, look, o.push ?? 0.06) }, keep: [a, b], swing: false, dolly: !o.max, aperture: 0.4 });
 }
