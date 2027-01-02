@@ -40,7 +40,7 @@ Added ids: `wood_fine` (polished furniture), `wood_light`, `wood_panel`, `bark_b
 Brings any `MeshStandardMaterial` or `MeshPhysicalMaterial` into the shared lighting. An existing `onBeforeCompile` keeps working, and `mat.clone()` keeps the shading. Standard materials that were never shaded are adopted automatically (opt out with `mat.userData.noShade = true`).
 
 - `kind`: `skin cloth fur hair foliage food wax eye metal stone wood ground character`. Each sets rim, subsurface, sheen and character fill.
-- Overrides: `sss`, `sssColor`, `thin` (back-lit translucency), `rim`, `sheen`, `fill` (soft camera-side key for faces), `coat`, `wear`, `grime`, `moss`, `wet`.
+- Overrides: `sss`, `sssColor`, `thin` (back-lit translucency), `rim`, `sheen`, `fill` (shaped key that keeps faces readable in play), `coat`, `wear`, `grime`, `moss`, `wet`.
 - `wind`: sway in metres-ish units; `windHeight` ramps it from the object's base.
 - `pom`: depth in metres, with height in the blue channel of `normalMap`.
 - Character fill and the stronger rim switch on automatically for materials used on figures. Force it with `character: true|false`.
@@ -110,6 +110,7 @@ Finishes without a texture cost no slot: `matte satin gloss chrome glow flesh ge
 | `fPre`, `fLight` | Before and after occlusion, fill and rim are applied to `reflectedLight`. |
 | `fEnd` | Before output, on `outgoingLight`. Fog follows. |
 | `chain` | `true` keeps an existing `onBeforeCompile`. |
+| `fig` | `true` for surfaces worn by figures, so shot lighting reaches them. |
 
 Values to set per fragment: `gAO`, `gSun` (extra sun shadow), `gRim`, `gSss`, `gSssC`, `gThin` (translucency), `gSkin`, `gSheen`, `gCoat`, `gFill`, `gBounce`, `gFog`, `gAdd` (added indirect light).
 
@@ -135,6 +136,7 @@ All 31 looks in `LOOKS` are defined in `looks.js`. `def.env` and the `over` argu
 | ageing | `age moss dust soot` (0..1) applied to every library surface |
 | `autumn` / `leaf` | 0..1 autumn shift, or an `[r,g,b]` multiplier for foliage |
 | `lights`, `volumes` | arrays passed to `addLight` and `addVolume` |
+| `shotLight` | Default light on characters in staged shots; see Shot lighting. |
 | `probe` | HDRI used for lighting: `day golden dawn overcast night storm hall chapel hearth tavern crypt theatre studio` |
 | `shadowRange`, `near`, `far`, `groundY` | numbers |
 
@@ -144,13 +146,75 @@ Indoor looks let part of the key light through ceilings (`sun.shadow` 0.6) so cl
 
 ## Lights
 
-`R.addLight({ type:'point'|'spot', pos, target, color, intensity, range, angle, decay, flicker, priority, follow, offset, beam, glow })`
+`R.addLight({ type:'point'|'spot', pos, target, color, intensity, range, angle, decay, flicker, priority, follow, offset, beam, glow, name, keep })`
 
 Units and falloff match three.js `PointLight`/`SpotLight` (decay 2). Defaults: intensity 15, range 12 for points; 20, 15 and angle 0.6 for spots. `flicker`: `true`, a number, `'fire'`, `'candle'`, `'pulse'` or `'magic'`. `follow` is an Object3D or actor. `beam: true` (or a strength) adds a visible cone to a spot. The nearest lights get real slots (2 to 14 by tier).
 
 The handle has `position`, `color`, `intensity`, `distance`, `target.position`, `visible`, `set(opts)` and `remove()`.
 
 `R.flashLight(pos, color, intensity, range, life)` or `R.flashLight({ pos, color, intensity, range, life })`.
+
+## Shot lighting
+
+In a staged shot (`g.cam.shot`, `frame`, `cover`, `frameAll`, `orbit`, and `drive` inside a cutscene) the renderer finds the subject, turns the scene's own light down on them and keys them from the side the set's light comes from. A controlled fill opens the shadow side and one rim separates them from the background. Only the subject, up to three others in the same shot and what they hold are affected; the set is untouched. Outdoors, a sun that already falls well on the face stays the key, and a sun behind the subject stays on as their rim. The rig fades out on wide shots.
+
+It works with no changes. To steer it:
+
+```js
+// one shot
+g.cam.cover(shrek, 'close', { light: 'dramatic' });
+g.cam.shot({ pos, look, subject: fiona, light: { preset: 'soft', side: 'left', ev: 0.5 } });
+g.cam.frame(donkey, 'medium', { light: false });
+
+// a whole set or variant, or a look change through g.look(id, { shotLight })
+env: { shotLight: { from: 'hearth', fill: 0.25, zones: [{ box: [10, -5, 20, 5], light: 'moon' }] } }
+
+// the rest of the beat, from a script or a view
+g.view(V => { V.R.shotLight?.({ preset: 'fire', from: [0, 0.5, 2] }); });
+R.shotLight(null);   // clears
+```
+
+Layers apply in this order, later ones winning: the look's defaults, `env.shotLight`, its matching zone, `R.shotLight()`, the shot's `light`. `R.shotLight` lasts until the beat ends; `{ hold: true }` keeps it for the life of the set, which is the default when called while a set is built.
+
+A description is a preset name, `false` (off), `true` (on, even in a wide shot), a number (`gain`) or an object. A `light` given on the shot itself applies at full strength whatever the framing.
+
+Presets: `auto three side back front top under soft hard dramatic villain silhouette natural fire candle moon stage off`. `'auto'` drops earlier layers.
+
+| Field | Meaning |
+| --- | --- |
+| `preset` | Starting point for the other fields. |
+| `strength` | 0..1 blend between the scene's light and the rig. |
+| `gain`, `ev` | Brightness of the whole rig, as a multiplier or in stops. |
+| `key`, `rim` | Multipliers, 1 is normal for the look. A colour given here sets `color` or `rimColor`. |
+| `fill` | Light on the shadow side as a share of the key, about 0.12 (moody) to 0.45 (open). |
+| `level` | Absolute key level after exposure, in place of the look's (0.45 at night to 0.95 by day). |
+| `color`, `fillColor`, `rimColor` | Override the colours taken from the set. `tint` 0..1 is how much of the source's colour the key takes. |
+| `angle`, `elevation` | Degrees. `angle` runs from the lens (0) past the side (90) to behind (180). Giving either pins it. `range: [lo, hi]` lets the motivating light move the key within limits. |
+| `side` | `'left'`, `'right'` (on screen), `'short'` (the side the face turns to) or `'broad'`. |
+| `from` | What motivates the key: a light's `name`, `'sun'`, `[x,y,z]`, a mark, prop or actor. `motivate` 0..1 is how far the key leans toward it. |
+| `pos` | Puts the key exactly at a point. |
+| `soft`, `shadow`, `specular` | Softness of the key (0.4 hard to 2 broad), strength of the shadow the subject casts on themselves (0..1 or false), highlight multiplier. |
+| `reach`, `dist` | How far down the body the key carries, and how far off it sits, in person-sized units. |
+| `flicker` | As for lights. `false` stops the key following a flickering source. |
+| `rimAngle`, `rimElevation`, `rimSide` | `rimSide` -1 is opposite the key, 1 on its side. |
+| `keep` | 0..1 share of the scene's light left on the subject. `keepSun`, `keepLamps`, `keepAmbient` separately. `keepSun: true` makes the real sun the key. |
+| `subject`, `with` | Who to light, and others to light with them. `second` scales their light; `group: false` lights only the subject; `cross: false` keys everyone from the same side. |
+| `at`, `size`, `radius` | Light whatever figures stand at a point instead of following an actor. |
+| `wide` | `[from, to]` frame height in metres over which the rig fades out (default `[2.4, 6]`), a number, or `true` to keep it at any distance. |
+| `lock`, `track` | `lock: 'world'` fixes the key in the world (default for orbits). `track: false` stops it following the head. |
+| `play` | 0..1 strength of the rig on the player outside staged shots. A `light` on `g.cam.follow` does the same. |
+| `fade` | Seconds to ease changes within a shot. Cuts are instant. |
+| `zones`, `zone` | In `env.shotLight`: `[{ box: [x0,z0,x1,z1] or [x0,y0,z0,x1,y1,z1], light }]` chosen by where the camera looks, or `zone(point, g)` returning a description. |
+
+`R.addLight` takes `name` (for `from`) and `keep: true` for a light the rig must leave alone. Flashes are always left alone.
+
+`R.shotInfo` reports `{ on, strength, subject, others, side, angle, elevation, key, fill, rim, keep, level, dir, color, source, sun, shadow, preset }`.
+
+Outside the rig every character gets a shaped fill from above and to the side the scene's light leans to, so play stays readable. `env.fill` scales it.
+
+The rig runs on `low` and up; `high` and `ultra` add the subject's own shadow map. `?gfx=noshot` switches the rig off for comparison.
+
+For custom character shaders: `S3_FIG` is defined in both stages when the rig is compiled in. In the fragment stage `gRig` is the rig's weight on this figure. After the lights, `uSunD` and `uSunC` describe whichever of the sun and the key is stronger. A shader that replaces `RE_Direct` and needs the unshadowed light colour can `#define S3_RAW(c) ...` in its declarations. `R.patch` accepts `fig: true`.
 
 ## Volumes
 

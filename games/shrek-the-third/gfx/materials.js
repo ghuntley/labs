@@ -2,7 +2,7 @@
 import * as THREE from '../vendor/three.module.min.js';
 import { TEX as BAKED } from './baked.js';
 import { LIB, KINDS, SHADE, resolveId, carves } from './library.js';
-import { Q, patch, depthFor, FLATN, SEE, AUTUMN } from './shade.js';
+import { Q, patch, asFigure, depthFor, FLATN, SEE, AUTUMN } from './shade.js';
 import { POM } from './glsl.js';
 import { texture, touch, track, solid, image, pixels } from './tex.js';
 import { rgb } from './looks.js';
@@ -491,7 +491,7 @@ export function kitMaterial(o = {}) {
   const uni = { tKA: kit.uA, tKN: kit.uN, tTab: kit.uTab, uKT: U(new THREE.Vector4(tc.r, tc.g, tc.b, o.autumn ? 2 : o.tint != null ? 1 : 0)), uKG: U(new THREE.Vector4(o.glow ?? 1, o.moss ?? -1, o.grime ?? -1, o.wet ?? 0)), uKHit: U(new THREE.Vector4()) };
   const mat = new THREE.MeshStandardMaterial({ side: o.double ? THREE.DoubleSide : THREE.FrontSide });
   patch(mat, {
-    key: 'kit' + (o.see ? 's' : '') + (o.held ? 'h' : ''), uniforms: uni,
+    key: 'kit' + (o.see ? 's' : '') + (o.held ? 'h' : ''), uniforms: uni, fig: !!o.held,
     vHead: V_HEAD + KIT_V + AUTUMN,
     vWorld: V_MAIN + `vC = vec4(pow(s3c.rgb, vec3(2.2)), s3c.a); vId = floor(s3m.x * 255. + .5); vMF = vec2(s3m.y * 8., floor(s3m.w * 255. + .5));
       if (mod(vMF.y, 2.) > .5) {
@@ -543,7 +543,7 @@ const SHADE_F = 'uniform vec4 uSh, uSh2, uSh3, uHit; uniform vec3 uSssC;';
 export function shade(mat, p = {}) {
   if (!mat || !(mat.isMeshStandardMaterial)) return mat;
   p = { ...(mat.userData || {}), ...(p || {}) };
-  if (mat.userData.s3 && mat.u?.uSh) { setShade(mat, p); return mat; }
+  if (mat.userData.s3 && mat.u?.uSh) { if (setShade(mat, p).fig) asFigure(mat); return mat; }
   if (mat.userData.s3) return mat;
   const uni = { uSh: U(new THREE.Vector4()), uSh2: U(new THREE.Vector4()), uSh3: U(new THREE.Vector4()), uSssC: U(new THREE.Color()), uHit: U(new THREE.Vector4()), uShW: U(new THREE.Vector4()) };
   mat.u = uni; const d = setShade(mat, p);
@@ -608,7 +608,7 @@ export function shade(mat, p = {}) {
     #endif` : ''}
     diffuseColor.rgb *= 1. - sWet * .35;`;
   const spec = {
-    chain: true, key: 'sh' + (hasPom ? 'p' : '') + (wind ? 'w' : '') + (aged ? 'a' : '') + (leaf ? 'l' : '') + (flipN ? 'f' : '') + (p.hair || d.hair ? 'h' : ''), uniforms: uni,
+    chain: true, fig: !!d.fig, key: 'sh' + (hasPom ? 'p' : '') + (wind ? 'w' : '') + (aged ? 'a' : '') + (leaf ? 'l' : '') + (flipN ? 'f' : '') + (p.hair || d.hair ? 'h' : ''), uniforms: uni,
     vHead: 'uniform vec4 uShW;' + (aged ? 'varying vec2 vSP;' : ''),
     vWorld: (aged ? '{ vec3 an = abs(normal); vSP = an.y > max(an.x, an.z) ? position.xz : an.x > an.z ? position.zy : position.xy; }' : '') + (wind ? 's3w.xyz += windAt(s3w.xyz, uShW.x * (uShW.y > 0. ? clamp(position.y / uShW.y, 0., 1.5) : 1.));' : ''),
     fHead: SHADE_F + (aged ? 'varying vec2 vSP;' : '') + (hasPom ? 'vec2 sGx, sGy; float sLod;' : ''),
@@ -627,7 +627,7 @@ export function shade(mat, p = {}) {
 }
 
 // Character fill and the stronger rim apply once a material is seen on a figure, so set dressing stays calm.
-export function asCharacter(mat) { const s = mat.userData.s3shade; if (s && !s.fig) { s.fig = true; setShade(mat, s.p); } }
+export function asCharacter(mat) { const s = mat.userData.s3shade; if (s && !s.fig) { s.fig = true; if (setShade(mat, s.p).fig) asFigure(mat); } }
 
 function setShade(mat, p) {
   const st = (mat.userData.s3shade ||= { fig: false }); st.p = p;
@@ -642,5 +642,5 @@ function setShade(mat, p) {
   if (p.sssColor !== undefined) u.uSssC.value.copy(col(p.sssColor)); else u.uSssC.value.setRGB(...(d.sssC || [1, 0.7, 0.5]));
   const w = p.wind === undefined ? 0 : num(p.wind, 1);
   u.uShW.value.set(w, num(p.windHeight, 0), 0, 0);
-  return { ...d, aged: wear > 0 || grime > 0 || (moss > 0 && !pom) };
+  return { ...d, fig: !!fig, aged: wear > 0 || grime > 0 || (moss > 0 && !pom) };
 }
