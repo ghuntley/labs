@@ -590,7 +590,11 @@ export class Director {
 
   // ------------------------------------------------------------ camera
   // cam({ mode: 'follow', dist, height, yaw, pitch, fixed }) | { mode: 'shot', pos, at, fov, to, atTo, dur, blend, dof, roll, track }
-  // | { mode: 'frame', on: person|[people], kind: 'close'|'mid'|'wide'|'low'|'top', side } | { mode: 'fn', fn: (dt) => ({pos, at, fov}) } | { mode: 'auto' }
+  // | { mode: 'frame', on: person|[people]|prop|point, kind, side } | { mode: 'fn', fn: (dt) => ({pos, at, fov, dof, focus}) } | { mode: 'auto' }
+  // Frame kinds (core/lens.js): tight close mcu mid full wide low top profile ots insert two fisheye tele.
+  // Frame options: side (radians off their facing), abs (world bearing), over (whose shoulder, for ots), part (bone, for insert),
+  //   fov, size (frame height in m), zoom, lift, lead, x, eye, push, drift, roll, track (1 rides along, 0 holds), free, fixed, clear.
+  // Any camera: handheld 0..1, dof, focus (metres, a person, a prop or a point), pull (focus speed), rig.
   cam(c) { this.camState = c || { mode: 'auto' }; this.camN++; this.camT = 0; if (c?.yaw !== undefined) this.camYaw = c.yaw; return this.camState; }
   // A point for the camera: [x,y,z], {x,y,z}, a person (their head) or an anchor lifted by h.
   point(p, h = 1.5) {

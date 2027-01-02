@@ -6,8 +6,8 @@ export const gradeUniforms = THREE => {
   const V = v => ({ value: v }), C = (r = 1, g = 1, b = 1) => V(new THREE.Color(r, g, b));
   return {
     uFxA: V(new THREE.Vector4()), uFxB: V(new THREE.Vector4()), uFxC: V(new THREE.Vector4()), uFxD: V(new THREE.Vector4()),
-    uShade: C(), uHigh: C(), uStock: V(new THREE.Vector4(0, 0, 0, 0)), uHalo: C(1, 0.45, 0.25), uBeat: V(new THREE.Vector4()),
-    tSoft: V(null), uSoft: V(0),
+    uShade: C(), uHigh: C(), uStock: V(new THREE.Vector4(0, 0, 0, 0)), uPivot: V(0.5), uHalo: C(1, 0.45, 0.25), uBeat: V(new THREE.Vector4()),
+    tSoft: V(null), uSoft: V(0), tHalo: V(null), uFilm: V(new THREE.Vector4()), uFilmS: C(), uFilmH: C(),
   };
 };
 
@@ -26,14 +26,14 @@ export function applyGrades(u, f, view, dt = 0) {
   u.uFxD.value.set(v('bleach'), v('rush') * m, v('vhs'), v('chill'));
   const rich = (view.q?.mat ?? 2) >= 2, crisp = rich ? (view.stock?.crisp || 0) * (1 - Math.min(1, v('haze') + v('underwater'))) : 0;
   u.uBeat.value.set(thump * (0.2 + 0.8 * Math.min(m, fl)), view.sea?.own ? 1 : 0, crisp, 0);
-  u.uSoft.value = Math.max(v('haze'), v('drunk') * 0.8, fever * 0.5, v('underwater') * 0.5, crisp);
+  u.uSoft.value = Math.max(v('haze'), v('drunk') * 0.8, fever * 0.5, v('underwater') * 0.5, crisp, rich && u.uFilm.value.w > 0 ? 0.01 : 0);
   // on the lowest tier only the stronger treatments have the soft copy of the frame
   if (!rich && u.uSoft.value < 0.3) u.uSoft.value = 0;
 }
 
 // Needs HEAD, COC and LIT from post.js before it.
 export const GRADE = rich => `
-uniform vec4 uFxA, uFxB, uFxC, uFxD, uStock, uBeat; uniform vec3 uShade, uHigh, uHalo; uniform sampler2D tSoft; uniform float uSoft;
+uniform vec4 uFxA, uFxB, uFxC, uFxD, uStock, uBeat; uniform vec3 uShade, uHigh, uHalo; uniform sampler2D tSoft, tHalo; uniform float uSoft, uPivot; uniform vec4 uFilm; uniform vec3 uFilmS, uFilmH;
 // uFxA: haze, fever, drain, freeze. uFxB: warp, underwater, drunk, mono. uFxC: grain, scope, motion, clock.
 // uFxD: bleach, rush, vhs, chill. uStock: vibrance, toe, halation, fringe. uBeat: heartbeat, own water, crispness.
 float luma(vec3 c){ return dot(c, vec3(0.2126, 0.7152, 0.0722)); }
@@ -107,6 +107,9 @@ vec3 develop(vec3 c, vec2 uv, float z, vec3 bl){
   }
   c += bl * (haze * 0.3 + drunk * 0.12 + fever * 0.1 + sea * 0.1);
   c += bl * uHalo * uStock.z; // halation: red light scattered back through the film
+  ${rich ? `if (uFilm.z > 0.0) { // the tight red fringe where a highlight bleeds into the dark beside it
+    vec3 h = texture2D(tHalo, uv).rgb; float e = max(luma(h) - luma(c) * 0.8, 0.0); c += vec3(1.0, 0.28, 0.1) * e * uFilm.z; }
+  if (uFilm.w > 0.0 && uSoft > 0.001) c = mix(c, max(c, texture2D(tSoft, uv).rgb), uFilm.w); // a breath of diffusion` : ''}
   return c;
 }
 
@@ -116,6 +119,13 @@ vec3 tone(vec3 c, vec2 uv, float sat){
   float l = luma(c);
   // split toning: one colour in the shadows, another in the lights
   c *= mix(mix(uShade, uHigh, smoothstep(0.02, 0.5, l)), vec3(1.0), sea);
+  if (uFilm.x > 0.0) { // the print stock: green-teal in the shadows, warmth held in the mids, colour thinning toward black and white
+    float t = smoothstep(0.01, 0.35, l);
+    vec3 f = c * mix(uFilmS, uFilmH, t);
+    float fl = luma(f); f *= l / max(fl, 1e-5);
+    float keep = mix(0.72, 1.0, smoothstep(0.0, 0.08, l)) * mix(1.0, 0.8, smoothstep(0.5, 1.0, l));
+    f = mix(vec3(l), f, keep);
+    c = mix(c, f, uFilm.x * (1.0 - sea)); }
   // vibrance lifts middling colours most, leaves greys grey and holds back what is already loud
   float mx = max(c.r, max(c.g, c.b)), mn = min(c.r, min(c.g, c.b)), ch = (mx - mn) / max(mx, 1e-3);
   l = luma(c);
@@ -156,11 +166,14 @@ vec3 print_(vec3 c, vec2 uv, float con){
   con *= 1.0 + freeze * 0.22 + mono * 0.2 + fever * 0.1 + uFxD.x * 0.15 - drain * 0.1 - haze * 0.04;
   // contrast about the middle grey, rolled off at both ends so that neither clips
   c = clamp(c, 0.0, 1.0);
-  vec3 lo = 0.5 * pow(c * 2.0, vec3(con)), hi = 1.0 - 0.5 * pow(max(1.0 - c, 0.0) * 2.0, vec3(con));
+  float pv = uPivot, ph = 1.0 - pv;
+  vec3 lo = pv * pow(c / pv, vec3(con)), hi = 1.0 - ph * pow(max(1.0 - c, 0.0) / ph, vec3(con));
   // part of it on brightness alone, so that strong colour is not pushed further still
-  vec3 pc = mix(lo, hi, step(0.5, c));
-  float pl = luma(c), ql = pl < 0.5 ? 0.5 * pow(pl * 2.0, con) : 1.0 - 0.5 * pow((1.0 - pl) * 2.0, con);
+  vec3 pc = mix(lo, hi, step(pv, c));
+  float pl = luma(c), ql = pl < pv ? pv * pow(pl / pv, con) : 1.0 - ph * pow((1.0 - pl) / ph, con);
   c = clamp(mix(pc, c * (ql / max(pl, 1e-3)), 0.4), 0.0, 1.0);
+  if (uFilm.y > 0.0) { // a deeper toe that leaves the highlights where they are
+    float y = luma(c), y2 = y * mix(1.0 - uFilm.y, 1.0, smoothstep(0.0, 0.55, y)); c *= y2 / max(y, 1e-4); }
   c = max(c - uStock.y, 0.0) / (1.0 - uStock.y);
   c += min(haze, 1.0) * min(haze, 1.0) * 0.015 * vec3(1.0, 0.9, 0.75) + drain * 0.012;
   if (freeze > 0.001) { // burnt edges and a breath of light leaking in at one side

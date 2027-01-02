@@ -1,0 +1,33 @@
+{
+ "art": [
+  "Archibald Burns, Door of Holyrood Abbey (1867), Art Institute of Chicago 198463",
+  "Archibald Burns, Edinburgh Castle (1867), Art Institute of Chicago 198464",
+  "Archibald Burns, Glasgow Cathedral (1867), Art Institute of Chicago 198462",
+  "G. W. Wilson, Edinburgh, from the Calton Hill, Art Institute of Chicago 199768",
+  "George Baxter, Prospectus with Royal Arms (1840), Art Institute of Chicago 59532"
+ ],
+ "textures": [
+  "concrete_floor_01",
+  "concrete_floor_damaged_01",
+  "dirty_carpet",
+  "grey_plaster",
+  "leather_white",
+  "oak_veneer_01",
+  "red_oak_veneer",
+  "wood_table_001"
+ ],
+ "generated": [
+  "ceiling",
+  "estate",
+  "vinylpaper",
+  "windows"
+ ],
+ "ambientcg": [
+  "Carpet013",
+  "Carpet015",
+  "PaintedPlaster015"
+ ],
+ "hdri": [
+  "overcast_soil_puresky"
+ ]
+}

@@ -116,6 +116,9 @@ async function terrainMaterial(layers, splat, meta, o) {
           for (int i = 1; i <= ${lv > 2 ? 6 : 3}; i++) { float r = st * float(i); occ = max(occ, ((tHit - r) - (1.0 - hAt(tp + sl * r)) * tD) / tD * (1.0 - float(i) / ${lv > 2 ? 8 : 5}.0)); }
           gShadow = 1.0 - saturate(occ * 5.0) * 0.8; }` : ''}`)
       .replace('#include <lights_fragment_begin>', LIGHTS_BEGIN());
+    // the ground spends its samplers on its own layers; lamps light it without shadows
+    const lean = src => src.replace(/#include <((?:shadowmap|lights)_\w+)>/g, (_, c) => THREE.ShaderChunk[c]).replace(/NUM_SPOT_LIGHT_(?:SHADOWS|COORDS)(?:_WITH_MAPS)?\b/g, '0');
+    s.vertexShader = lean(s.vertexShader); s.fragmentShader = lean(s.fragmentShader);
   });
   return m;
 }

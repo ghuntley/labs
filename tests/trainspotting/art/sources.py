@@ -19,7 +19,7 @@ WEAR = {'scuff': 'green_metal_rust', 'flake': 'rusty_metal_04', 'smear': 'grey_p
 # Scanned leaves from ambientCG, grown into boughs by boughs.py.
 LEAVES = {'oak': 'LeafSet016', 'small': 'LeafSet024', 'beech': 'LeafSet014', 'fir': 'LeafSet019'}
 HDRIS = {
-    'day': 'kloofendal_48d_partly_cloudy_puresky', 'overcast': 'kloofendal_overcast_puresky', 'mist': 'kloofendal_misty_morning_puresky',
+    'day': 'kloofendal_48d_partly_cloudy_puresky', 'overcast': 'overcast_soil_puresky', 'mist': 'kloofendal_misty_morning_puresky',
     'sunset': 'belfast_sunset_puresky', 'golden': 'evening_road_01_puresky', 'dawn': 'qwantani_dawn_puresky',
     'dusk': 'qwantani_dusk_2_puresky', 'clear': 'autumn_field_puresky',
     'night': 'kloppenheim_02_puresky',

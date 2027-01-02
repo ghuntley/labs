@@ -7,10 +7,10 @@ export const STOCK = { shade: [0.95, 1.0, 1.06], high: [1.03, 1.0, 0.97], vib: 0
 
 export const LOOKS = {
   winter: { sky: 'clear', sun: [16, 200], sunCol: [1.0, 0.86, 0.7], sunI: 3.2, env: 0.9, skyI: 1.0, fog: 0.0025, fogCol: [0.62, 0.7, 0.82], exp: 1.0, sat: 0.95, tint: [0.97, 1.0, 1.05], con: 1.1, frost: 0.22 },
-  day: { sky: 'day', sun: [42, 210], sunCol: [1.0, 0.95, 0.86], sunI: 3.5, env: 0.95, skyI: 1.1, fog: 0.0025, fogCol: [0.6, 0.68, 0.8], exp: 0.98, sat: 1.08, tint: [1.01, 1, 0.98], con: 1.12, shade: [0.9, 0.99, 1.1], high: [1.04, 1.0, 0.95], vib: 0.3, crisp: 0.3 },
+  day: { sky: 'day', sun: [42, 210], sunCol: [1.0, 0.95, 0.86], sunI: 3.6, env: 0.8, skyI: 1.1, fog: 0.0025, fogCol: [0.6, 0.68, 0.8], exp: 0.98, sat: 1.08, tint: [1.01, 1, 0.98], con: 1.12, shade: [0.9, 0.99, 1.1], high: [1.04, 1.0, 0.95], vib: 0.3, crisp: 0.3 },
   summer: { sky: 'day', sun: [50, 230], sunCol: [1.0, 0.92, 0.78], sunI: 3.7, env: 0.95, skyI: 1.1, fog: 0.0018, fogCol: [0.68, 0.74, 0.82], exp: 0.97, sat: 1.15, tint: [1.04, 1.0, 0.94], con: 1.1, memory: 0.12, high: [1.08, 1.0, 0.9], halo: 0.08, crisp: 0.25 },
   // Edinburgh grey: a cool, heavy sky with the colour of shopfronts and coats pushed through it
-  overcast: { sky: 'overcast', skyTint: [0.95, 0.99, 1.05], sun: [40, 200], sunCol: [0.92, 0.95, 1.0], sunI: 1.2, env: 1.35, skyI: 1.2, fog: 0.0042, fogCol: [0.44, 0.48, 0.54], exp: 1.08, sat: 0.95, tint: [0.99, 1.0, 1.02], con: 1.14, shade: [0.92, 1.0, 1.08], high: [1.02, 1.0, 0.99], vib: 0.3, toe: 0.02, grime: 0.4, crisp: 0.3 },
+  overcast: { sky: 'overcast', skyTint: [0.95, 0.99, 1.05], sun: [40, 200], sunCol: [0.92, 0.95, 1.0], sunI: 1.5, env: 1.15, skyI: 1.05, fog: 0.003, fogCol: [0.44, 0.48, 0.54], exp: 1.08, sat: 0.95, tint: [0.99, 1.0, 1.02], con: 1.14, shade: [0.92, 1.0, 1.08], high: [1.02, 1.0, 0.99], vib: 0.3, toe: 0.02, grime: 0.4, crisp: 0.3 },
   rain: { sky: 'overcast', skyTint: [0.9, 0.97, 1.08], sun: [40, 200], sunCol: [0.8, 0.88, 1.0], sunI: 0.6, env: 1.2, skyI: 1.0, fog: 0.01, fogCol: [0.4, 0.43, 0.48], exp: 1.2, sat: 0.88, tint: [0.96, 1.0, 1.05], con: 1.14, wet: 1, rain: 1, shade: [0.86, 1.0, 1.12], high: [1.0, 1.0, 1.0], vib: 0.3, grime: 0.4 },
   coast: { sky: 'overcast', sun: [18, 160], sunCol: [1.0, 0.92, 0.82], sunI: 1.8, env: 1.1, skyI: 1.1, fog: 0.0028, fogCol: [0.5, 0.52, 0.55], exp: 1.0, sat: 0.9, tint: [0.98, 1.0, 1.02], con: 1.12 },
   mist: { sky: 'mist', sun: [14, 110], sunCol: [1.0, 0.9, 0.78], sunI: 2.2, env: 1.2, skyI: 1.2, fog: 0.02, fogH: 0.12, fogCol: [0.62, 0.62, 0.62], exp: 1.1, sat: 0.92, tint: [1, 1, 1], con: 1.06, toe: 0, crisp: 0 },
@@ -43,7 +43,7 @@ export const INSIDE = {
   squalid: { bake: [0.86, 0.88, 0.74], bakeI: 1.1, lampI: 1.0, lamp: [1.0, 0.6, 0.34], pane: [1.15, 1.15, 1.0], amb: 0.14, sun: 0.75, exp: 1.16,
     shape: 0.6, grime: 0.8, air: 1.2, con: 1.1, sat: 1.0, shade: [0.9, 1.0, 1.1], high: [1.04, 1.0, 0.96], toe: 0.02, vig: 1.0, grain: 0.028, key: 0.3, rim: [0.08, 0.1, 0.09], rim2: [0.14, 0.07, 0.03] },
   // a boozer: amber pools under the lamps, smoke hanging, mahogany shadows
-  pub: { bake: [0.8, 0.72, 0.62], bakeI: 0.7, lampI: 1.45, lamp: [1.0, 0.64, 0.34], pane: [0.5, 0.52, 0.58], amb: 0.13, sun: 0.3, exp: 1.28,
+  pub: { bake: [0.74, 0.76, 0.74], bakeI: 0.7, lampI: 1.45, lamp: [1.0, 0.7, 0.42], pane: [0.5, 0.52, 0.58], amb: 0.13, sun: 0.3, exp: 1.28,
     shape: 0.5, grime: 0.6, air: 1.4, con: 1.06, sat: 1.0, shade: [0.95, 0.97, 1.08], high: [1.05, 1.0, 0.94], vig: 0.95, halo: 0.08, bloom: 0.16, key: 0.25, rim: [0.14, 0.08, 0.03], rim2: [0.05, 0.07, 0.1] },
   // a nightclub: coloured lamps on the move through thick haze
   club: { bake: [0.4, 0.3, 0.9], bakeI: 0.6, lampI: 1.3, lamp: [1.0, 0.2, 0.45], pane: [0.02, 0.02, 0.05], amb: 0.1, sun: 0, exp: 1.4,
@@ -57,7 +57,7 @@ export const INSIDE = {
   // cold turkey: bruised teal daylight, feverish lamps, light that will not keep still
   fever: { bake: [0.55, 0.92, 0.85], bakeI: 0.9, lampI: 1.2, lamp: [1.0, 0.42, 0.25], pane: [0.6, 0.95, 0.9], amb: 0.11, sun: 0.5, exp: 1.2,
     uneasy: 1, shape: 0.6, grime: 0.6, air: 1.3, con: 1.1, sat: 1.05, shade: [0.84, 1.02, 1.18], high: [1.0, 0.99, 1.04], toe: 0.025, vig: 1.1, grain: 0.03, fringe: 0.002, key: 0.3, rim: [0.06, 0.2, 0.22], rim2: [0.22, 0.07, 0.03] },
-  warm: { bake: [1.1, 0.85, 0.6], bakeI: 1.3, lampI: 0.6, pane: [2.0, 1.5, 1.0], amb: 0.2, sun: 1.4, shape: 0.25, grime: 0.15, high: [1.05, 1.0, 0.95], halo: 0.08, key: 0.15, rim: [0.1, 0.07, 0.04] },
+  warm: { bake: [1.05, 0.9, 0.74], bakeI: 1.3, lampI: 0.6, pane: [2.0, 1.5, 1.0], amb: 0.2, sun: 1.4, shape: 0.25, grime: 0.15, high: [1.05, 1.0, 0.95], halo: 0.08, key: 0.15, rim: [0.1, 0.07, 0.04] },
 };
 export function insideFor(look) {
   return { night: 'night', dark: 'candle', dusk: 'night', rain: 'dim', overcast: 'dim', coast: 'dim', sunset: 'warm', golden: 'warm', dawn: 'warm', dream: 'candle' }[look] || 'day';
@@ -74,3 +74,9 @@ export function stockFor(L, I, asked = {}) {
   s.tint = I?.tint ? L.tint.map((c, i) => c * I.tint[i]) : L.tint;
   return s;
 }
+
+// The level each kind of place is metered toward, as mean log2 luminance before tone mapping.
+const AIM = { day: -3.6, dim: -4.2, night: -4.6, candle: -4.7, vigil: -5.4, squalid: -4.6, pub: -4.5, club: -4.6, neon: -4.5, clinical: -3.5, fever: -4.3, warm: -3.8 };
+for (const k in AIM) INSIDE[k].aim = AIM[k];
+const AIM_OUT = { overcast: -3.3, rain: -3.6, dusk: -4.0, dawn: -3.4, sunset: -3.4, golden: -3.2, floodlit: -4.6, mist: -2.9, summer: -3.1 };
+for (const k in AIM_OUT) LOOKS[k].aim = AIM_OUT[k];

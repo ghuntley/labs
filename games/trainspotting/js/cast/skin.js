@@ -8,6 +8,7 @@ import { merge } from './lod.js';
 import { mouthParts, mouthLight, showTeeth } from './mouth.js';
 import { expand, reduce, CHANNELS } from './channels.js';
 import { Shape } from './look/shape.js';
+import { loadHead, dropHead, Visage } from './look/head.js';
 
 function geometry(d, p, morphs) {
   const v = d.v, k = p.k, g = new THREE.BufferGeometry();
@@ -140,7 +141,7 @@ export function trimActors(keep, max = 16) {
   for (const id of gone) {
     used.delete(id); 
     for (const k of cached(`a:${id}:`)) {
-      once(k).then(a => { a.gone = true; if (a.far) { a.far.g.dispose(); a.far.m.dispose(); } for (const p of a.parts) { p.g.dispose(); if (p.kind !== 'cloth' && p.kind !== 'kit') { letGo(p.m.map); letGo(p.m.normalMap); } p.m.dispose(); } }).catch(() => {});
+      once(k).then(a => { a.gone = true; if (a.far) { a.far.g.dispose(); a.far.m.dispose(); } if (a.look) dropHead(a.look, a.parts); for (const p of a.parts) { if (a.look && (p.own || p.kind === 'head')) continue; p.g.dispose(); if (p.kind !== 'cloth' && p.kind !== 'kit') { letGo(p.m.map); letGo(p.m.normalMap); } p.m.dispose(); } }).catch(() => {});
       forget(k);
     }
   }
@@ -149,8 +150,9 @@ export function trimActors(keep, max = 16) {
 
 export function loadActor(id) {
   used.set(id, ++tick);
-  return using(`a:${id}:${matQuality.level}:${actorQuality.morphs}:${actorQuality.msaa}`, async () => {
+  return using(`a:${id}:${matQuality.level}:${actorQuality.morphs}:${actorQuality.msaa}:${actorQuality.taa}`, async () => {
     const d = await pack(`cast/${fileFor(id)}.bin`), need = [];
+    const head = d.face ? loadHead(d.face, d, actorQuality) : null; head?.catch(() => {});
     // costumes borrow the head of the person who wears them
     const list = d.parts.map(p => [d, p]);
     if (d.body) { const b = await pack(`cast/${d.body}.bin`); list.unshift(...b.parts.filter(p => p.kind !== 'head' && p.kind !== 'hair').map(p => [b, p])); }
@@ -182,6 +184,7 @@ export function loadActor(id) {
       }
       return { g, m, names, kind: p.kind, gain };
     }));
+    if (head) { const h = await head; parts.push(...h.parts); need.push(...h.look.maps); return draws({ d, parts, look: h.look }, ...need); }
     return draws({ d, parts }, ...need);
   });
 }
@@ -191,7 +194,7 @@ export function loadActor(id) {
 export function farOf(asset, until = Infinity) {
   if (asset.far !== undefined) return asset.far;
   if (asset.d.tether) return (asset.far = null);
-  const job = asset.farJob ||= merge(THREE, asset.parts);
+  const job = asset.farJob ||= merge(THREE, asset.look ? [...asset.parts.filter(p => !p.own && p.kind !== 'head'), ...asset.look.far] : asset.parts);
   let r; do r = job.next(); while (!r.done && performance.now() < until);
   if (!r.done) return undefined;
   const L = r.value; asset.farJob = null;
@@ -217,6 +220,8 @@ export function crowdDetail(group, cam, now = false) {
     a.farAt = ball.center.distanceTo(cam.position) * zoom / Math.max(0.5, o.scale.x); crowd.push(a);
   }
   crowd.sort((a, b) => a.farAt - b.farAt);
+  let close = 0;
+  for (const a of crowd) if (a.visage && !a.far && a.visage.detail(a.farAt, close)) close++;
   const full = LOOK.crowdFull[lv], near = LOOK.crowdNearM[lv], farM = LOOK.crowdFarM[lv];
   const until = now ? Infinity : performance.now() + LOOK.crowdBuildMs;
   for (let i = 0; i < crowd.length; i++) {
@@ -240,13 +245,20 @@ export function dress(f, asset) {
   });
   f.hasShape = Object.fromEntries(asset.parts.flatMap(p => p.names).map(n => [n, true]));
   f.hasCloth = asset.parts.some(p => p.kind === 'cloth'); f.tether = asset.d.tether || null;
+  f.wet = f.sweat = f.dirt = 0;
+  if (asset.look?.make) {
+    f.visage = new Visage(f, asset.look, asset.parts.map((p, i) => [p, f.meshes[i]]).filter(([p]) => p.own));
+    if (asset.look.live) Object.assign(f.hasShape, asset.look.H.has);
+  }
   f.shape = new Shape(f);
 }
 
 // Shows a face. W holds weights by the names in channels.js (or by the older mixed names); f.gaze holds where the eyes look.
 export function showFace(f, W) {
+  if (f.visage) f.visage.face(W);
   let S = W;
-  if (f.hasShape.jawOpen) { if (W.jawOpen === undefined && W.eyeBlinkL === undefined) { S = f.mapped ||= {}; for (const n of CHANNELS) S[n] = 0; expand(W, S); } }
+  if (f.visage) S = f.hasShape.jawOpen ? reduce(W, f.mapped ||= {}) : W;
+  else if (f.hasShape.jawOpen) { if (W.jawOpen === undefined && W.eyeBlinkL === undefined) { S = f.mapped ||= {}; for (const n of CHANNELS) S[n] = 0; expand(W, S); } }
   else {
     if (W.jawOpen !== undefined || W.eyeBlinkL !== undefined) S = reduce(W, f.mapped ||= {});
     S.lookL = f.gaze[0] / 0.3; S.lookD = Math.max(-0.5, f.gaze[1] / 0.24);
@@ -265,12 +277,13 @@ export function setFar(f, on) {
   }
   f.far = on; if (f.farMesh) { f.farMesh.visible = on; f.farMesh.castShadow = f.meshes[0].castShadow; }
   for (const m of f.meshes) m.visible = !on;
+  f.visage?.sync();
 }
 
 // Called once per frame after the body is posed and the face weighed, for anything the look of a character drives itself:
 // hair and cloth that swing, corrective shapes, extra bones of its own.
-export function afterPose(f, dt) {}
-export function undress(f) { f.meshes[0]?.skeleton.dispose(); }
+export function afterPose(f, dt) { f.visage?.update(dt); }
+export function undress(f) { f.visage?.dispose(); f.meshes[0]?.skeleton.dispose(); }
 
 // The light mesh that masses of background people are drawn from (gfx/throng.js).
 // Returns { g, maps: [body, head, hair] } or null. `g` is in the bind pose with position, normal, uv, color (float),

@@ -287,7 +287,10 @@ try {
       for (const [c, s] of [['chase', 'street'], ['interview', 'cafe'], ['fives', 'first'], ...(q === 'high' ? [] : [['chase', 'street']])]) {
         const r = await ev(f, async ([c, s]) => {
           const V = trailer.api.view, gl = V.r.getContext();
-          await trailer.load(c, s, { skip: 2 }); trailer.frame(1 / 60);
+          const g = await trailer.load(c, s, { skip: 2 }); trailer.frame(1 / 60); trailer.frame(1 / 60); trailer.frame(1 / 60);
+          let moving = -1, key = 0;
+          if (V.post?.T) { const t = V.post.T.vel, b = new Uint16Array(t.width * t.height * 4); V.r.readRenderTargetPixels(t, 0, 0, t.width, t.height, b); moving = 0; for (let k = 2; k < b.length; k += 4) if (b[k]) moving++; }
+          if (c === 'interview') { g.frame(g.me, 'ots'); trailer.frame(1 / 60); key = V.lighting.key.intensity; g.frame(g.me, 'close', { handheld: 0.5 }); trailer.frame(1 / 60); trailer.frame(1 / 60); }
           const W = gl.drawingBufferWidth, H = gl.drawingBufferHeight, px = new Uint8Array(W * H * 4); gl.readPixels(0, 0, W, H, gl.RGBA, gl.UNSIGNED_BYTE, px);
           let sum = 0, sq = 0; for (let k = 0; k < px.length; k += 4) { const l = (px[k] + px[k + 1] + px[k + 2]) / 3; sum += l; sq += l * l; }
           const n = W * H, mean = sum / n; let samplers = 0, lit = 0, flat = 0;
@@ -297,11 +300,13 @@ try {
             samplers = Math.max(samplers, k2);
           }
           V.world.traverse(o => { if (o.userData.m && o.material.isMeshStandardMaterial && o.material.normalMap) lit++; if (o.material?.isMeshLambertMaterial) flat++; });
-          return { mean, spread: Math.sqrt(sq / n - mean * mean), samplers, lit, flat, env: !!V.scene.environment, post: !!V.post };
+          return { mean, spread: Math.sqrt(sq / n - mean * mean), samplers, lit, flat, env: !!V.scene.environment, post: !!V.post, moving, key, meter: !!V.post?.u.tExpo.value };
         }, [c, s]);
         const at = `${q} ${c}/${s}: ${JSON.stringify(r)}`;
         assert.ok(r.mean > 4 && r.mean < 235 && r.spread > 4, at);
-        assert.ok(r.samplers <= 16 && r.lit > 3 && !r.flat && r.env && r.post, at);
+        assert.ok(r.samplers <= 16 && r.lit > 3 && !r.flat && r.env && r.post && r.meter, at);
+        if (q !== 'low' && c === 'chase') assert.ok(r.moving > 0, at);
+        if (c === 'interview') assert.ok(r.key > 0, at);
       }
       await f.context().close();
     }

@@ -1,8 +1,9 @@
 // Puts the director's world on screen: people, props, lights and the camera.
 import * as THREE from '../gfx/three.js';
-import { propMesh, carMesh, loadProps, isCar, hasProp } from '../gfx/view.js';
+import { propMesh, carMesh, loadProps, isCar, hasProp, footprint } from '../gfx/view.js';
 import { loadRig, loadChapter, loadActor, trimActors, Actor, Animal, clipDur } from '../cast/actor.js';
 import { Throng } from '../gfx/throng.js';
+import { findSubject, compose, cover, hold, shakeHand, focusOn } from './coverage.js';
 import { pack, forget, cached, resident } from '../gfx/assets.js';
 import { gather, reach } from '../gfx/sight.js';
 import { surface, patch, clearGlass, matQuality, G } from '../gfx/materials.js';
@@ -19,6 +20,7 @@ import { tallFov } from '../core/lens.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const v3 = p => V(p.x, p.y, p.z);
+const hip = V(), foot = V(), tip = V(), FEET = [['footL', 'toeL'], ['footR', 'toeR']];
 const tmp = V(), frustum = new THREE.Frustum(), pv = new THREE.Matrix4(), ball = new THREE.Sphere(V(), 1.6);
 const CALM = /^(idle|idle2|look|arms|listen|proud|think|nervous|sad|angry)$/;
 
@@ -65,7 +67,7 @@ export class Stage {
   }
   reset() {
     this.figs = {}; this.props = {}; this.throngs = {}; this.lights = {}; this.emitters = {}; this.draws = new Map(); this.peers = new Map(); this.marks = []; this.loading = new Set();
-    this.shot = null; this.camN = -1; this.seen = null; this.partner = null; this.fill = null; this.gameDraw = null; this.trauma = 0; this.flashV = 0; this.tagKey = null; this.propN = 0;
+    this.shot = null; this.cov = null; this.axes = {}; this.lastBy = this.prevBy = null; this.subj = null; this.fnOut = null; this.camN = -1; this.seen = null; this.partner = null; this.fill = null; this.gameDraw = null; this.trauma = 0; this.flashV = 0; this.tagKey = null; this.propN = 0;
   }
   dispose() {
     for (const id in this.figs) this.unfigure(id);
@@ -85,6 +87,7 @@ export class Stage {
     const [, , list] = await Promise.all([loadProps(want), loadRig().then(() => loadChapter(d.ch.id)).catch(e => console.warn(e)), Promise.all(ids.map(m => loadActor(m)))]);
     ids.forEach((id, i) => { this.assets[id] = list[i]; });
     await this.v.load(sc.set, d.lookName, { inside: sc.inside, ins: sc.ins, look: sc.lookMod, sun: sc.sun, weather: sc.weather, season: sc.season, exp: sc.exp, shadowExt: sc.shadowExt, fogBase: sc.fogBase });
+    this.v.fx.ground.w = d.w;
     this.d = d; this.lookName = d.lookName; this.fadeIn = 1; this.snap = true; this.yaw = d.camYaw; this.pitch = d.w.indoor ? 0.12 : 0.16; this.bushes = thickets(this.v.set.d.trees);
     d.crowdK = [0.3, 0.5, 0.75, 1][this.v.q.mat] ?? 1;
     // how much of the line from a to b is clear of scenery, 0..1
@@ -220,13 +223,20 @@ export class Stage {
     const cine = (!!d.talk || !!this.shot && (!d.game || d.game.busy || d.frozen)) && !this.noBars;
     g.bars = damp(g.bars, cine && this.v.cam.aspect > 1.3 ? 0.06 : 0, 4, dt);
     const play = !this.shot && !this.cine && d.camState.mode !== 'shot' && d.camState.mode !== 'fn' && this.v.q.mat > 1 && !this.v.indoor;
-    const want = this.shot ? this.shot.dof ?? 0.5 : play ? T.playDof : 0;
-    if (this.shot || play) {
-      const near = this.shot ? 1 : 0; if (g.nearDof !== near) { g.dof = 0; g.nearDof = near; }
-      g.dead = this.shot ? 0.08 : T.playDofDead;
-      g.focus = this.shot ? this.pos.distanceTo(this.at) : this.pos.distanceTo(tmp.set(d.me.x, d.me.y + 1.2, d.me.z)) + T.playDofAheadM;
+    const C = d.camState, F = this.fnOut, own = F && C.sub?.();
+    let fd = F ? F.dof ?? own?.dof ?? C.dof : undefined, ff = F ? F.focus ?? own?.focus ?? C.focus : this.shot?.C?.focus;
+    if (F && fd === undefined && !this.cine && this.v.q.mat > 1 && (!d.game || d.game.busy || d.talk) && this.subj && this.v.lighting?.subject) { // moving shots of people hold focus on them
+      const z = this.pos.distanceTo(this.subj.at), size = 2 * z * Math.tan(this.fov * Math.PI / 360);
+      if (size < 2.2) { fd = T.fnDof * clamp(1.6 - size * 0.6, 0.3, 1); ff ??= this.subj.who; }
     }
-    g.dof = damp(g.dof, want, 5, dt);
+    const lensOn = !!this.shot || fd !== undefined, want = this.shot ? this.shot.dof ?? 0.5 : fd ?? (play ? T.playDof : 0);
+    if (lensOn || play) {
+      const near = lensOn ? 1 : 0; if (g.nearDof !== near) { g.dof = 0; g.nearDof = near; }
+      g.dead = lensOn ? (this.shot?.C?.dead ?? F?.dead ?? 0.08) : T.playDofDead;
+      const f = ff !== undefined && ff !== null ? focusOn(this, ff) : this.shot ? (this.shot.sub ? this.pos.distanceTo(this.shot.sub) : this.pos.distanceTo(this.at)) : F ? this.pos.distanceTo(this.at) : this.pos.distanceTo(tmp.set(d.me.x, d.me.y + 1.2, d.me.z)) + T.playDofAheadM;
+      if (this.cutWas || !lensOn || g.dof < 0.05 || ff === undefined) g.focus = f; else g.focus = damp(g.focus, f, this.shot?.C?.pull ?? F?.pull ?? T.focusPullPerSec, dt);
+    }
+    g.dof = this.cutWas && lensOn ? want : damp(g.dof, want, 5, dt); this.cutWas = false;
   }
 
   animate(g, dt, real) {
@@ -327,6 +337,7 @@ export class Stage {
   }
 
   lighting() {
+    if (this.v.lighting?.on) { findSubject(this); this.cutNow = false; return; }
     const d = this.d, dark = this.v.look?.night && !this.v.indoor && this.shot && this.v.look.sunI < 1.5;
     if (dark) {
       this.fill ||= this.v.addLight([0, 0, 0], '#c8d4ff', 0, 7, 'fill');
@@ -342,7 +353,29 @@ export class Stage {
         const g = this.figs[id], r = g.f.root, a = g.a; if (!r.visible || a.b.free || a.dy > 0.3 || r.position.distanceToSquared(cam) > 1600) continue;
         if (a.animal) { const h = g.f.hipY * a.scale; C.add(a.x, r.position.y, a.z, h * 1.3 + 0.2, h * 2.4 + 0.2, a.ry, k * 0.8); }
         else if (/lie|fall|sleep|sprawl|crawl/.test(g.anim || '')) C.add(a.x, r.position.y, a.z, 1.1, 2.2, a.ry, k * 0.8);
-        else C.add(a.x, r.position.y, a.z, a.scale, a.scale, 0, k * 0.7);
+        else if (r.position.distanceToSquared(cam) < 400 && g.f.bonePos) {
+          // a broad pool beneath the body and a tight one under each foot that is down
+          const y = r.position.y, sc = a.scale; g.f.bonePos('hips', hip);
+          const low = clamp(1.3 - (hip.y - y) / sc, 0.3, 1);
+          C.add(hip.x, y, hip.z, sc * 1.15, sc * 1.15, 0, k * 0.6 * (0.6 + 0.4 * low));
+          for (const [ft, toe] of FEET) {
+            g.f.bonePos(ft, foot); g.f.bonePos(toe, tip);
+            const up = Math.max(0, Math.min(foot.y - 0.08 * sc, tip.y - 0.03 * sc) - y), on = 1 - clamp(up / (0.3 * sc), 0, 1); if (on <= 0) continue;
+            const dx = tip.x - foot.x, dz = tip.z - foot.z;
+            C.add(foot.x + dx * 0.5, y, foot.z + dz * 0.5, (0.26 + up) * sc, (0.46 + up) * sc, Math.atan2(dx, dz), Math.min(0.85, k * 1.3) * on);
+          }
+        } else C.add(a.x, r.position.y, a.z, a.scale, a.scale, 0, k * 0.7);
+      }
+      // things set down on the ground, vehicles above all
+      const w = this.d.w;
+      for (const id in this.props) {
+        const o = this.props[id], P = o.P; if (!o.m.visible || Math.abs(P.rx || 0) > 0.3 || Math.abs(P.rz || 0) > 0.3) continue;
+        if ((P.x - cam.x) ** 2 + (P.z - cam.z) ** 2 > 2500) continue;
+        const B = footprint(P.model); if (!B) continue;
+        const s = P.s || 1, gy = w.height(P.x, P.z, P.y), up = P.y + B.y * s - gy;
+        if (up > 0.35 || up < -0.3) continue;
+        const c = Math.cos(P.ry || 0), n = Math.sin(P.ry || 0), car = isCar(P.model);
+        C.add(P.x + (B.x * c + B.z * n) * s, gy, P.z + (B.z * c - B.x * n) * s, B.w * s * (car ? 1.35 : 1.3) + 0.1, B.l * s * (car ? 1.2 : 1.3) + 0.1, P.ry || 0, Math.min(0.9, k * (car ? 1.5 : 0.9 * B.k)) * (1 - clamp(up / 0.35, 0, 1) * 0.7), car ? 1 : 0.7);
       }
     }
     C.end();
@@ -356,74 +389,31 @@ export class Stage {
   }
   // How much of the way from a to b is clear of scenery, 0..1, for cameras that move about.
   clear(a, b) { const A = v3(a), B = v3(b), L = A.distanceTo(B); if (L < 0.01) return 1; const t = this.sight(A, L); return t.length ? reach(t, A, B) / L : 1; }
-  around(sub, bearing, dist, lift = 0, { keep = [], offs, face } = {}) {
-    const w = this.d.w; let best = null; const tris = this.sight(sub, dist + 1);
-    for (const o of offs || [0, 0.35, -0.35, 0.7, -0.7, 1.1, -1.1, 1.6, -1.6, 2.2, -2.2, 3.1]) {
-      const a = bearing + o, dx = Math.sin(a), dz = Math.cos(a);
-      let r = w.ray(sub.x, sub.z, dx, dz, dist + 0.3, 1.3);
-      if (tris.length) { const far = reach(tris, sub, tmp.set(sub.x + dx * (dist + 0.3), sub.y + lift, sub.z + dz * (dist + 0.3))); if (far > 0.25) r = Math.min(r, far); }
-      r = Math.max(0.4, r - 0.3);
-      let score = r / dist - Math.abs(o) * 0.25;
-      if (face !== undefined) score -= Math.max(0, Math.abs(wrap(a - face)) - 1.0) * 2.5;
-      for (const id in this.figs) {
-        const g = this.figs[id]; if (g.a.hidden || keep.includes(g.a)) continue;
-        const px = g.head.x - sub.x, pz = g.head.z - sub.z, t = px * dx + pz * dz, off = Math.abs(px * dz - pz * dx);
-        if (t > 0.2 && t < r + 0.5 && off < 0.35 + 0.3 * Math.max(0, r - t)) score -= off < 0.45 ? 1.2 : 0.7;
-      }
-      if (!best || score > best.score) best = { score, p: V(sub.x + dx * r, sub.y + lift, sub.z + dz * r), r };
-      if (score > 0.95) break;
-    }
-    if (!w.indoor) best.p.y = Math.max(best.p.y, w.height(best.p.x, best.p.z) + 0.3); else best.p.y = clamp(best.p.y, 0.2, Math.max(w.ceil, sub.y + 1) - 0.2);
-    return best;
-  }
   nearest(to = this.d.me) {
     let best = null, bd = 10;
     for (const id in this.d.cast) { const a = this.d.cast[id]; if (a === to || a.hidden || a.extra || a.animal) continue; const k = dist2(a.b, to.b); if (k < bd) { bd = k; best = a; } }
     return best;
   }
-  frameOn(on, kind = 'mid', o = {}) {
-    const d = this.d, ind = d.w.indoor; this.shotN++;
-    const list = (Array.isArray(on) ? on : [on]).map(x => d.who(x)).filter(Boolean);
-    const side = o.side ?? (this.shotN % 2 ? 0.6 : -0.6);
-    if (!list.length) { const p = v3(d.point(Array.isArray(on) && typeof on[0] === 'number' ? on : on)); const r = this.around(p, side, kind === 'close' ? 1.2 : 2.5, 0.3); return { pos: r.p, at: p, fov: 45, dof: 0.6 }; }
-    const who = list[0];
-    if (list.length > 1) {
-      const c = V(); for (const a of list) c.add(this.headOf(a)); c.multiplyScalar(1 / list.length);
-      let spread = 0; for (const a of list) spread = Math.max(spread, this.headOf(a).distanceTo(c));
-      const A = list[0].b, B = list[1].b, bear = Math.atan2(B.x - A.x, B.z - A.z) + (o.side ?? 1.3);
-      const r = this.around(c, bear, clamp(spread * 2.6 + 1.5, 2.2, kind === 'wide' ? 14 : 8) * (kind === 'wide' ? 1.5 : 1), kind === 'top' ? 4 : 0.2, { keep: list });
-      return { pos: r.p, at: c.add(V(0, -0.25, 0)), fov: ind ? 55 : 45, dof: 0.3, who };
-    }
-    const h = this.headOf(who);
-    const K = { tight: [1.0, 0.0, 24, -0.04, 1], mcu: [1.6, 0.03, 30, -0.14, 0.75], full: [4.2, -0.3, 36, -0.7, 0.35], profile: [1.8, 0.02, 30, -0.1, 0.7], ots: [1.8, 0.05, 32, -0.12, 0.8], insert: [0.8, 0.2, 35, 0, 0.9], close: [1.1, 0.02, 34, -0.05, 0.9], mid: [2.3, 0.05, 40, -0.3, 0.6], wide: [ind ? 3.6 : 6, 0.5, 48, -0.5, 0.25], low: [2.0, -0.9, 50, -0.1, 0.5], top: [1.2, 3, 50, -0.6, 0.3], two: [2.8, 0.1, 42, -0.3, 0.5] }[kind] || [2.3, 0.05, 40, -0.3, 0.6];
-    if (/lie|sleep|sprawl|fall/.test(who.anim) && kind !== 'top') { const r = this.around(h, who.ry + side + 0.8, K[0] * 1.1, 0.9, { keep: [who] }); return { pos: r.p, at: h, fov: K[2] + 6, dof: K[4], who }; }
-    const r = this.around(h, who.ry + side, K[0] * (o.zoom ? 1 / o.zoom : 1), K[1], { keep: [who], face: kind === 'top' || o.side !== undefined ? undefined : who.ry });
-    return { pos: r.p, at: h.add(V(0, K[3], 0)), fov: o.fov || (r.r < K[0] * 0.6 ? K[2] + 14 : K[2]), dof: o.dof ?? K[4], who, kind };
-  }
+  frameOn(on, kind = 'mid', o = {}) { return compose(this, on, kind, o); }
   cut(x) {
     const d = this.d, C = d.camState;
-    if (x.cam && typeof x.cam === 'object') { this.shot = { ...this.resolve(x.cam), t: 0, drift: 0.02 }; this.snap = true; return; }
+    if (x.cam && typeof x.cam === 'object') { this.shot = { ...this.resolve(x.cam), t: 0, drift: x.cam.drift ?? 0.02 }; this.snap = true; return; }
     if (C.mode !== 'auto' && C.mode !== 'follow') return;
     const who = x.by && !x.by.hidden ? x.by : null;
     if (who && !who.isMe) this.partner = who;
     if (!this.partner || this.partner.hidden || d.cast[this.partner.id] !== this.partner || this.partner === d.me) this.partner = this.nearest();
     const turn = (a, b) => { if (a && b && a !== b && !a.fixed && !a.walker && !isSeated(a) && CALM.test(a.anim) && dist2(a, b) > 0.5 && dist2(a, b) < 8) { const ry = Math.atan2(b.x - a.x, b.z - a.z); if (Math.abs(wrap(ry - a.ry)) > 0.9) { a.face(ry, true); const g = this.figs[a.id]; if (g) { this.place(g); this.readHead(g); } } } };
-    const other = who ? (who.isMe ? this.partner : d.me.hidden ? this.nearest(who) : d.me) : null;
+    let other = who ? (who.isMe ? this.partner : d.me.hidden ? this.nearest(who) : d.me) : null;
+    // when two others talk, cover the pair of them
+    if (who && !who.isMe && this.lastBy && this.lastBy !== who && !this.lastBy.isMe && !this.lastBy.hidden && d.cast[this.lastBy.id] === this.lastBy && dist2(who, this.lastBy) < 5) other = this.lastBy;
+    if (who && who !== this.lastBy) { this.prevBy = this.lastBy; this.lastBy = who; } else if (who && !who.isMe && this.prevBy && !this.prevBy.isMe && this.prevBy !== who && !this.prevBy.hidden && d.cast[this.prevBy.id] === this.prevBy) other = this.prevBy;
     if (who && other && !other.hidden) { turn(who, other); turn(other, who); }
-    let s;
-    if (x.ask) s = this.partner ? this.frameOn(this.partner, 'mid') : this.frameOn(d.me, 'mid');
-    else if (!who) { if (this.shot && this.shot.t < 5 && this.shot.vo) return; s = this.frameOn(this.partner && this.shotN % 2 ? [d.me, this.partner] : d.me, this.shotN % 3 ? 'wide' : 'mid'); s.vo = true; }
-    else if (this.shot?.who === who && this.shot.t < 6 && !this.shot.vo) return;
-    else {
-      const n = this.shotN % 4;
-      if (n === 3 && other && dist2(who, other) < 5) s = this.frameOn([who, other], 'two');
-      else {
-        const bear = other ? wrap(Math.atan2(other.x - who.x, other.z - who.z) - who.ry) : 0;
-        s = this.frameOn(who, n === 1 || /angry|furious|grief|menace|panic|desperate/.test(x.line.mood) ? 'close' : 'mid', { side: clamp(bear, -1, 1) + (who.isMe ? 0.5 : -0.5) });
-      }
-      s.who = who;
+    if (!x.ask) {
+      if (!who && this.shot && this.shot.t < 5 && this.shot.vo) return;
+      if (who && this.shot?.who === who && this.shot.t < T.coverHoldSec && !this.shot.vo && !this.shot.ask) return;
     }
-    this.shot = { ...s, t: 0, drift: (this.shotN % 2 ? 1 : -1) * 0.025, auto: true }; this.snap = true;
+    const s = cover(this, x, who, other);
+    this.shot = { ...s, t: 0, drift: s.kind === 'ots' ? 0 : (this.shotN % 2 ? 1 : -1) * 0.015, auto: true, ask: !!x.ask }; this.snap = true;
   }
   resolve(C) {
     const d = this.d;
@@ -433,7 +423,7 @@ export class Stage {
 
   camera(dt) {
     const d = this.d, cam = this.v.cam, b = d.me.b, w = d.w, C = d.camState, portrait = cam.aspect < 1;
-    let pos, at, fov = w.indoor ? T.fovIndoorDeg : T.fovDeg, k = 0, roll = 0; this.v.clearView = false;
+    let pos, at, fov = w.indoor ? T.fovIndoorDeg : T.fovDeg, k = 0, roll = 0; this.v.clearView = false; this.fnOut = null; this.v.held = d.frozen || d.stopT > 0; this.v.playing = !!d.game && !d.game.busy && !d.talk || !this.shot && C.mode !== 'fn';
     if (d.camN !== this.camN) {
       const was = this.camN; this.camN = d.camN; this.camT = 0;
       if (C.mode === 'shot' || C.mode === 'frame') { this.shot = { ...this.resolve(C), t: 0, drift: C.drift ?? (C.mode === 'frame' ? 0.02 : 0) }; if (C.blend && was >= 0) this.blend = 1; else this.snap = true; }
@@ -454,16 +444,16 @@ export class Stage {
         pos = v3(d.point(S.pos, S.h ?? 1.7)); at = v3(d.point(S.at, S.ah ?? 1.4));
         if (S.to) pos.lerp(v3(d.point(S.to, S.h ?? 1.7)), u); if (S.atTo) at.lerp(v3(d.point(S.atTo, S.ah ?? 1.4)), u);
         fov = s.fov + ((S.fovTo ?? s.fov) - s.fov) * u;
-      } else {
+      } else if (s.sub) { ({ pos, at } = hold(this, s, dt, m)); fov = s.fov; }
+      else {
         if (S.mode === 'shot' && (S.track || S.at instanceof Person || typeof S.at === 'string' && !d.has(S.at))) { s.at.lerp(v3(d.point(S.at, S.ah ?? 1.4)), 1 - Math.exp(-6 * dt)); if (S.track) s.pos.copy(v3(d.point(S.pos, S.h ?? 1.7))); }
-        else if (s.who && s.kind === 'close' && this.figs[s.who.id]) s.at.lerp(this.headOf(s.who).add(V(0, -0.05, 0)), 1 - Math.exp(-3 * dt));
         const off = s.pos.clone().sub(s.at); off.applyAxisAngle(V(0, 1, 0), s.drift * Math.min(s.t, 12) * m).multiplyScalar(1 - (S.mode === 'shot' ? S.push || 0 : 0.08) * Math.min(1, s.t / 10) * m);
         pos = s.at.clone().add(off); at = s.at; fov = s.fov;
       }
       roll = S.roll || 0; if (portrait) fov = tallFov(fov, cam.aspect, T.tallShotKeep, T.tallShotMaxDeg);
       this.v.clearView = !w.indoor; if (this.blend > 0) { this.blend -= dt; k = S.blend || T.camBlendPerSec; }
     } else if (C.mode === 'fn') {
-      const r = C.fn(dt, this); pos = v3(d.point(r.pos)); at = v3(d.point(r.at)); fov = r.fov || fov; if (portrait) fov = d.game ? tallFov(fov, cam.aspect, T.tallPlayKeep, T.tallPlayMaxDeg) : tallFov(fov, cam.aspect, T.tallShotKeep, T.tallShotMaxDeg); roll = r.roll || 0; k = r.k || 0;
+      const r = this.fnOut = C.fn(dt, this); pos = v3(d.point(r.pos)); at = v3(d.point(r.at)); fov = r.fov || fov; if (portrait) fov = d.game ? tallFov(fov, cam.aspect, T.tallPlayKeep, T.tallPlayMaxDeg) : tallFov(fov, cam.aspect, T.tallShotKeep, T.tallShotMaxDeg); roll = r.roll || 0; k = r.k || 0;
       if (C.yaw === undefined) this.yaw = Math.atan2(at.x - pos.x, at.z - pos.z); else this.yaw = C.yaw;
       if (this.blend > 0) { this.blend -= dt * 1.5; k = C.blend; }
     } else {
@@ -492,9 +482,9 @@ export class Stage {
     if (this.shot && !this.cine) {
       const sub = this.shot.who, fx = at.x - pos.x, fz = at.z - pos.z, L = Math.hypot(fx, fz) || 1;
       for (const id in this.figs) {
-        const g = this.figs[id]; if (g.a.hidden || g.a.animal) continue;
+        const g = this.figs[id]; if (g.a.hidden || g.a.animal || this.shot.keep?.includes(g.a)) continue;
         let hide = pos.distanceTo(g.head) < 0.5;
-        if (!hide && sub && g.a !== sub && (this.shot.auto || g.a.extra)) { const px = g.head.x - pos.x, pz = g.head.z - pos.z, t = (px * fx + pz * fz) / L, off = Math.abs(px * fz - pz * fx) / L; hide = t > -0.3 && t < L - 0.3 && off < 0.3 + t * 0.25; }
+        if (!hide && sub && g.a !== sub && !this.shot.cast?.includes(g.a) && (this.shot.auto || g.a.extra || this.shot.C?.clear)) { const px = g.head.x - pos.x, pz = g.head.z - pos.z, t = (px * fx + pz * fz) / L, off = Math.abs(px * fz - pz * fx) / L; hide = t > -0.3 && t < L - 0.3 && off < 0.3 + t * 0.25; }
         if (hide) g.f.root.visible = false;
       }
     }
@@ -502,10 +492,12 @@ export class Stage {
       const fx = at.x - pos.x, fz = at.z - pos.z, L = Math.hypot(fx, fz) || 1;
       for (const id in this.figs) { const g = this.figs[id]; if (!g.a.extra || g.a.temp || g.a.isMe) continue; const px = g.a.x - pos.x, pz = g.a.z - pos.z, t = (px * fx + pz * fz) / L, off = Math.abs(px * fz - pz * fx) / L; if (t > -0.4 && t < L - 0.6 && off < 0.5 + t * (d.game.clearView ? 0.4 : 0.2) && (d.game.clearView || t < 3.5)) g.f.root.visible = false; }
     }
+    if (this.snap) { this.cutNow = this.cutWas = true; this.v.cut?.(); }
     if (this.snap || !k) { this.pos.copy(pos); this.at.copy(at); this.fov = this.snap || this.shot ? fov : damp(this.fov, fov, T.fovBlendPerSec, dt); }
     else { const e = 1 - Math.exp(-k * dt); this.pos.lerp(pos, e); this.at.lerp(at, e); this.fov = damp(this.fov, fov, k, dt); }
     this.snap = false; d.camYaw = this.yaw;
     cam.position.copy(this.pos); cam.lookAt(this.at); if (roll) cam.rotateZ(roll * (0.3 + 0.7 * this.opts.motion));
+    if (!this.cine && !d.frozen) { const s = this.shot, own = C.sub?.(); shakeHand(this, cam, +(s ? s.C?.handheld ?? s.handheld ?? 0 : this.fnOut?.handheld ?? own?.handheld ?? C.handheld ?? 0) || 0); }
     const sway = (d.grades.drunk || 0) * this.opts.motion; if (sway > 0.01) cam.rotateZ(Math.sin(this.v.time * 0.9) * 0.06 * sway);
     this.trauma = Math.max(0, this.trauma - T.shakeDecayPerSec * dt);
     const s = this.trauma * this.trauma * this.opts.shake, t = this.v.time * 30;

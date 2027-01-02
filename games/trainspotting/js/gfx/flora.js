@@ -45,6 +45,16 @@ export function thickets(trees = []) {
   return out;
 }
 
+// The crowns that keep the sky off the ground, as [x, z, radius, height, density].
+export function canopies(trees = [], season = 'summer') {
+  const out = [];
+  for (const [k, x, , z, s] of trees) {
+    const sp = SPECIES[k]; if (!sp?.h) continue;
+    out.push([x, z, (sp.cone || sp.crown[1]) * s * 1.4, sp.top * s, isBare(sp, season) ? 0.1 : 0.4]);
+  }
+  return out;
+}
+
 class GB {
   constructor(round) { this.p = []; this.n = []; this.u = []; this.c = []; this.b = []; this.i = []; this.e = round ? [] : null; }
   v(p, n, u, c, b, r) { this.p.push(p[0], p[1], p[2]); this.n.push(n[0], n[1], n[2]); this.u.push(u[0], u[1]); this.c.push(c[0], c[1], c[2]); this.b.push(b[0], b[1], b[2], b[3]); if (this.e) this.e.push(-Math.max(r, 0.01), 0, 0, 0); return this.p.length / 3 - 1; }

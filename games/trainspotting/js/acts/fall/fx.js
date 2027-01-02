@@ -109,3 +109,13 @@ export function mood(g, st) {
     };
   });
 }
+
+// Runs fn(dt) just before each frame is drawn, after the lens has moved. Returns a function that stops it.
+export function beforeDraw(kit, fn) {
+  const v = kit.view;
+  if (!v.hooks) {
+    v.hooks = new Set(); const render = v.render;
+    v.render = function (dt) { for (const h of v.hooks) { try { h(dt); } catch (e) { console.error(e); v.hooks.delete(h); } } return render.call(this, dt); };
+  }
+  v.hooks.add(fn); return () => v.hooks.delete(fn);
+}
