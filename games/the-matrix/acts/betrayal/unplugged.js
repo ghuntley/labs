@@ -44,8 +44,8 @@ const coverFor = (g, listener, kinds = ['close', 'medium', 'close', 'ots']) => {
 }; };
 /** Trinity on the phone in the shop, the barred windows behind her. */
 function onLine(g, S, o = {}) {
-  const e = eyeOf(S.trinity), s = o.side ?? 1, d = o.d ?? 1.5;
-  return aim(g, [e[0] + s * d * 0.35, e[1] - 0.05, e[2] + d], [e[0] - s * (isTall(g) ? 0 : o.off ?? 0.12), e[1] - 0.12, e[2]], { fov: o.fov ?? 32, dur: o.dur, push: o.push ?? 0.08, skip: [S.trinity] });
+  const e = eyeOf(S.trinity), s = o.side ?? 1, d = o.d ?? 1.4;
+  return aim(g, [e[0] + s * d * 0.35, e[1] - 0.05, e[2] + d], [e[0] - s * (isTall(g) ? 0 : o.off ?? 0.1), e[1] - 0.08, e[2]], { fov: o.fov ?? 27, dur: o.dur, push: o.push ?? 0.08, skip: [S.trinity] });
 }
 async function zap(g, from, to, o = {}) {
   const m = from.at(0.15, 1.35, 0.8);
@@ -162,7 +162,7 @@ export default chapter({
         T.place([x, 0, z, 0.35]);
         A.neo.place(mark(g, c0, cy, 28, 3.0, tall ? 0.6 : 0.55), 0.1); A.switch.place(mark(g, c0, cy, 28, 4.2, tall ? -0.6 : -0.55), 0.4); A.apoc.place(mark(g, c0, cy, 28, 5.2, 0.25), 0.2);
         for (const id of ['neo', 'switch', 'apoc']) A[id].look(T);
-        const onT = (id, d = 1.5, fov = 28) => drift(g, local([x, 1.6, z], cy, 0, 0, -d), [x, T.eye[1] - 0.1, z], { fov, dur: dur(g, id), push: 0.06 });
+        const onT = (id, d = 1.5, fov = 24) => drift(g, local([x, 1.6, z], cy, 0, 0, -d), [x, T.eye[1] - 0.07, z], { fov, dur: dur(g, id), push: 0.06 });
         const cv = (id, a) => {
           if (a === A.neo) { A.neo.look(T); drift(g, local([x, 1.7, z], cy, -0.7, 0, 0.1), up(A.neo.eye, -0.1), { fov: 26, dur: dur(g, id) }); }
           else onT(id, id === 'tr.9' ? 1.15 : id === 'tr.7' ? 2.4 : 1.5, id === 'tr.7' ? 34 : 28);
@@ -192,7 +192,7 @@ export default chapter({
         await shot(g, [-30, 0.7, -2.2], [-44, 1.0, 0.6], { fov: 40, to: { pos: [-31, 0.8, -2.0], look: [-42, 1.0, 0.4] }, dur: 1.8, aperture: 0.2 });
         for (const [i, id] of FOUR.entries()) { A[id].place([-33 + (i % 2 ? 0.9 : -0.7), 0, -17 - i * 1.3, 0]); run(g, A[id], [-33 + (i % 2 ? 0.9 : -0.7), 0, -10.5 - i * 1.3, 0], { speed: 5 }); }
         // The lens backs away ahead of them.
-        g.cam.drive(c => { const z = T.pos[2], d = 3.2 - clamp((z + 17) / 6.5, 0, 1) * 0.8; c.pos = [-32.5, 1.5, z + d]; c.look = [-33, 1.42, z - 1]; c.fov = isTall(g) ? 46 : 32; c.aperture = 0.4; c.roll = 0; c.focusOverride = d; });
+        g.cam.drive(c => { const z = T.pos[2], d = 2.8 - clamp((z + 17) / 6.5, 0, 1) * 0.6; c.pos = [-32.7, 1.5, z + d]; c.look = [-33.4, 1.45, z - 1]; c.fov = isTall(g) ? 46 : 28; c.aperture = 0.4; c.roll = 0; c.focusOverride = d; });
         await say(g, 'run.1'); await pause(g, 0.3);
       });
       for (const [i, id] of FOUR.entries()) A[id].place([-33 + (i % 2 ? 0.9 : -0.7), 0, -10.5 - i * 1.3, 0]);
@@ -555,7 +555,7 @@ export default chapter({
       await ask(g, ['deal.4'], { prompt: 'He is standing over Switch', limit: 6 });
       await scene(g, async () => {
         R.switch.look(R.trinity); R.switch.emote('fear');
-        around(g, R.switch, -0.35, 0.45, 0.95, { fov: 32, dur: dur(g, 'deal.5') });
+        around(g, R.switch, -0.35, 0.35, 1.0, { fov: 26, dy: -0.05, dur: dur(g, 'deal.5') });
         await say(g, 'deal.5');
         collapse(g, R.switch, 'death_back'); g.sfx('flatline', { vol: 0.3 }); await pause(g, 1.1);
         await cut(g, 'neb-core');
@@ -693,7 +693,7 @@ export default chapter({
         T.anim('embrace', { hold: true }); A.tank.anim('embrace', { hold: true });
         const m = up(T.at(0, 0, gap / 2), 1.56);
         T.emote('grief', 0.7); A.tank.emote('grief', 0.8);
-        drift(g, local(m, p[3] + 2.45, 0, 0.05, 1.4), up(m, -0.08), { fov: 32, dur: 6, push: 0.15, aperture: 0.6, fit: 0.7 });
+        drift(g, local(m, p[3] + 2.45, 0, 0.05, 1.4), up(m, -0.05), { fov: 26, dur: 6, push: 0.15, aperture: 0.6, fit: 0.7 });
         await pause(g, 3.2); await g.fadeOut(sec(g, 1.5));
       }, { keepCamera: true });
     } },

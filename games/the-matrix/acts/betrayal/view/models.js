@@ -73,7 +73,13 @@ export const KINDS = {
   tvscreen: (K, p, V) => { const m = new THREE.MeshBasicMaterial({ map: tvTex() }), g = grp(own(mesh(new THREE.PlaneGeometry(p.size[0], p.size[1]), m, 0, p.size[1] / 2, 0.005), true)); let t = 0; g.userData.update = (dt, d, p) => { t += dt; m.color.setScalar((p.state > 1 ? 1.6 : 1.1) * (1 - 0.07 * (V?.settings?.flash ?? 1) * (1 + Math.sin(t * 23) * Math.sin(t * 7)))); }; return g; },
   drape,
   wallhole: K => { const o = proto(K, 'k_wallhole'), g = grp(o); g.userData.update = (dt, d, p) => { o.visible = p.state > 0.5; }; return g; },
-  pedsink: K => proto(K, 'k_pedsink'), bathmirror: K => proto(K, 'k_bathmirror'), tilepanel: K => proto(K, 'k_tilepanel'),
+  pedsink: K => proto(K, 'k_pedsink'), bathmirror: K => proto(K, 'k_bathmirror'), tilepanel: K => {
+    // Grimed to sit in the old wall around it.
+    const g = proto(K, 'k_tilepanel'), mine = [];
+    g.traverse(o => { if (o.isMesh) { const m = o.material = o.material.clone(); m.color.setRGB(0.2, 0.22, 0.17); m.roughness = 0.6; mine.push(m); } });
+    g.userData.dispose = () => mine.forEach(m => m.dispose());
+    return g;
+  },
   grate: K => { const piv = new THREE.Group(), o = proto(K, 'k_grate'); piv.position.x = -0.7; o.position.x = 0.7; piv.add(o); const g = grp(piv); g.userData.update = (dt, d, p) => { piv.rotation.z = p.state * 1.9; }; return g; },
   manhole: K => {
     const o = proto(K, 'k_manhole'), hole = own(mesh(new THREE.CircleGeometry(0.38, 32).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0 }), 0, 0.012, 0), true), g = grp(hole, o);
@@ -117,7 +123,7 @@ function thinHaze(root) {
 function guest(V) {
   const g = new THREE.Group(), S = { V, R: V.R, root: g, def: {}, q: V.q, ups: [], t: 0, fb: isFallback(V.R), guest: true }, worn = new Map();
   import('./set.js').then(m => m.torches(S));
-  if (V.g?.setId === 'neb-core') shotRig(S, { key: '#e4ecff', rim: '#70b8ff', k: 3, r: 6, at: 4 });
+  if (V.g?.setId === 'neb-core') shotRig(S, { key: '#ffe8d8', rim: '#80c8c0', k: 3, r: 5, at: 4 });
   let undo = null;
   if (V.g?.setId === 'lafayette') { shotRig(S, { key: '#fff0d8', rim: '#d8f0e0', k: 3, r: 4 }); if (!S.fb) undo = thinHaze(V.root); }
   const release = retain(V);

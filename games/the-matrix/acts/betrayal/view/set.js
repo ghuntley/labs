@@ -163,10 +163,11 @@ const EXTRA = {
     else beam(S.root, [0, 14, 0], [0, -12, 0], 3.5, 4.5, 0xfff4d8, 0.12 * S.dim, 4);
   },
   tvshop(S) {
+    shotRig(S, { key: '#f0ece0', rim: '#b8e0d8', k: 2, r: 3 });
     const bars = { type: 'blinds', slats: 7, open: 0.8, side: [0, 1, 0] };   // slats run upright like the window bars
     for (const x of [-2.2, 2.2]) shaft(S, [x, 1.9, -7], [x * 0.75, 0.2, -1], 2.4, 1.4, 0xd8f0e8, 0.7, bars);
     shaft(S, [0, 1.5, -7], [0, 0.3, -2.5], 1.1, 2.2, 0xd8f0e8, 0.4);
-    shaft(S, [-3.6, 2.1, 1.5], [0.8, 0.3, 2.5], 2.0, 1.3, 0xf0e8d0, 0.7, bars);
+    shaft(S, [-3.6, 2.1, 1.5], [0.8, 0.3, 2.5], 2.0, 1.3, 0xd8ece4, 0.7, bars);
     if (haze(S, { box: [-3.4, 0, -6.8, 3.4, 1.4, 6.8], density: 0.03, color: '#c8d8d0' })) return;
     for (let i = 0; i < 5; i++) { const s = sprite(S.root, [(i - 2) * 1.1, 1.2 + (i % 2), -5 + i * 1.5], 0x809890, 4, 0.12, puffTex(), false); S.ups.push(() => { s.material.rotation = S.t * 0.03 + i; }); }
   },

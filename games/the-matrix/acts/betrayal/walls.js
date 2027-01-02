@@ -3,7 +3,7 @@ import lines from './lines/walls.js';
 import { TUNE, heard, talk, SHED, SHIP, castOf, chapter, hero, npc, crew, seat, walk, run, up, sec, pause, scene, shot, drift, frame, around, say, cut, sfx, impact, slow, award, collapse, deck, tankShot, revive, ease, lastStand, eyeOf, bend, unbend, hasClip, isTall, halfWide, openTo } from './lib.js';
 import { descend, stifle, wallFire, slideDown, haul, held } from './play.js';
 import { BATH_Y as B, BARS, SHAFT } from './sets/walls.js';
-import { damp, clamp, dist, mix3 } from '../../core/util.js';
+import { damp, clamp, dist, local, mix3 } from '../../core/util.js';
 
 const HANG = { mode: 'fixed', base: 'idle', solid: false, glasses: false, fx: { wet: 0.12 } };
 const FWD = 0, BACK = Math.PI, X = 0.14;   // climbers face along the shaft, centred in its clear width
@@ -101,9 +101,26 @@ function pin(g, M, S, x, z) {
   M.emote('angry', 0.7); S.emote('smirk', 0.6);
   return h;
 }
-// Coverage of the pin: down past Morpheus's shoulder onto Smith, and up past Smith's head at Morpheus.
-const onPinned = (g, h, o = {}) => drift(g, [h[0] - 0.3, h[1] + 0.95, h[2] - 0.55], [h[0] - 0.02, h[1] + 0.05, h[2]], { fov: 30, roll: 0.25, ...o });
+// Up past Smith's head at Morpheus.
 const onPinner = (g, h, M, o = {}) => drift(g, [h[0] + 0.7, h[1] - 0.1, h[2] - 0.3], up(eyeOf(M), -0.1), { fov: 38, ...o });
+/**
+ * Smith pinned upright against the tiled wall with Morpheus's hands at his throat, for the close
+ * exchange. Returns the two over-the-shoulder angles.
+ */
+function pinWall(g, M, S, x = 3.5, z = -3.5) {
+  const at = (r, u, f) => local([x, B, z], FWD, r, u, f);
+  seat(S, [x, B, z, FWD], 'idle'); seat(M, [...at(0, 0, 0.68), BACK], 'idle');
+  // Head and neck positions measured on the drawn bodies.
+  bend(M, 0.25); M.data.bend = [1.65, 0.26]; M.data.glance = S.data.glance = false;
+  const h = at(0, 1.73, 0.08), m = eyeOf(M), n = (r, u, f) => at(r, 1.51 + u, f - 0.06);
+  M.ik = { handR: n(-0.11, 0, 0.12), handL: n(0.11, 0, 0.12) }; S.ik = { handL: n(-0.2, -0.05, 0.25), handR: n(0.2, -0.05, 0.25) };
+  M.hands = { L: 'grip', R: 'grip' }; S.hands = { L: 'grip', R: 'grip' };
+  M.look(at(0.15, 1.78, 0.08)); S.look(m); M.emote('angry', 0.7); S.emote('smirk', 0.6);
+  return {
+    smith: (o = {}) => drift(g, at(-0.45, 1.71, 1.03), at(-0.1, 1.63, 0.13), { fov: 30, aperture: 0.6, push: 0.06, tall: { look: at(-0.03, 1.63, 0.13) }, ...o }),
+    morpheus: (o = {}) => drift(g, at(-0.5, 1.76, -0.02), up(m, -0.01), { fov: 34, aperture: 0.6, push: 0.06, ...o }),
+  };
+}
 /** The long look down the cavity lies along the long side of the screen. */
 const downRoll = g => (isTall(g) ? 0 : Math.PI / 2);
 /** The film's cross-section: the near end of the shaft is removed. */
@@ -281,7 +298,7 @@ export default chapter({
         await g.leap(A.morpheus, [3.0, B, 0.5], 0.6, { stay: true, arc: 0.3 });
         g.sfx('body_fall'); g.shake(0.5);
         const h = pin(g, A.morpheus, S, 3.4, 0.2);
-        drift(g, [h[0] + 0.9, B + 0.75, h[2] - 1.5], [h[0] - 0.3, B + 0.45, h[2]], { fov: 40, fit: 1.3 });
+        drift(g, [h[0] + 0.6, B + 0.5, h[2] - 1.4], [h[0] - 0.3, B + 0.48, h[2]], { fov: 44, fit: 1.3 });
         A.morpheus.look([h[0] + 0.2, B + 1.0, h[2] - 2]);
         await say(g, 'go.2', { to: A.trinity });
         tight(g, neo); await say(g, 'go.3');
@@ -372,21 +389,21 @@ export default chapter({
     { id: 'meet', title: 'Introductions', film: [5024, 5040], set: 'btr-walls', async run(g) {
       breach(g);
       const M = hero(g, SHED.morpheus, [3.4, B, 0.6, -2.4], { control: 'none', glasses: false }), S = npc(g, 'smith', 'smith', [3.8, B, 0, -Math.PI / 2], { team: 'foe' });
-      const h = pin(g, M, S, 4.0, 0);
+      const on = pinWall(g, M, S);
       g.music('duel', { level: 0.4 });
       await scene(g, async () => {
-        g.flash(0.5); g.fx('debris', { pos: [3.5, B + 1.5, 3.1], surface: 'tile' });
-        onPinned(g, h, { dur: 8 }); await say(g, 'meet.1');
-        onPinner(g, h, M); await say(g, 'meet.2');
-        onPinned(g, h, { fov: 25, roll: 0.35 }); await say(g, 'meet.3');
-        onPinner(g, h, M, { fov: 32 }); await say(g, 'meet.4');
+        g.flash(0.5); g.fx('debris', { pos: [3.5, B + 1.5, -3.6], surface: 'tile', scale: 0.6 });
+        on.smith({ dur: 8 }); await say(g, 'meet.1');
+        on.morpheus(); await say(g, 'meet.2');
+        on.smith({ fov: 26 }); await say(g, 'meet.3');
+        on.morpheus({ fov: 30 }); await say(g, 'meet.4');
       }, { keepCamera: true });
       g.banner('Morpheus', 'Buy them time', 2);
       await g.qte({ kind: 'mash', action: 'attack', label: 'Hold him down', count: 10, window: 2.2, retry: false });
       await scene(g, async () => {
         M.ik = {}; impact(g, true); g.sfx('punch_heavy');
-        for (const a of [M, S]) { unbend(a); a.ik = {}; a.stopAnim(); a.mode = 'ground'; a.solid = true; delete a.data.seat; a.pose('fight_idle'); a.look(null); a.emote('neutral'); }
-        S.glasses = false; M.place('b_morph'); S.place('b_smith'); S.pose('fight_idle_agent'); M.anim('stagger'); S.anim('kip_up');
+        for (const a of [M, S]) { unbend(a); a.ik = {}; a.hands = { L: null, R: null }; a.stopAnim(); a.mode = 'ground'; a.solid = true; delete a.data.seat; a.pose('fight_idle'); a.look(null); a.emote('neutral'); }
+        S.glasses = false; M.place('b_morph'); S.place('b_smith'); S.pose('fight_idle_agent'); M.anim('stagger');
         shot(g, [4.4, B + 1.4, -3.0], [4.4, B + 1.2, 0], { fov: 55, tall: { pos: [7.6, B + 2.0, -2.2], look: [4.6, B + 1.0, 0], fov: 50 }, fit: [M, S] }); await pause(g, 1);
       }, { keepCamera: true });
     } },

@@ -29,15 +29,15 @@ P.item('boxes', 2.3, -6.3, [1.2, 0.8, 0.8], 0.2);
 P.item('litter', 0, 0, [5, 0.02, 12], 0, { n: 30 });
 
 P.light([0, 2.6, -6.4], '#e8f4ec', 45, 18, { target: [0, 0.5, 2], angle: 0.9, shadow: true, volumetric: 0.3 });
-P.light([-3.2, 2.6, 1.5], '#f0ecd8', 16, 10, { target: [1.5, 0.5, 2.5], angle: 0.8, volumetric: 0.3 });
-P.light([0, 2.9, 4], '#e8dcc0', 8, 9, { volumetric: 0.1 });
+P.light([-3.2, 2.6, 1.5], '#e4ece4', 16, 10, { target: [1.5, 0.5, 2.5], angle: 0.8, volumetric: 0.3 });
+P.light([0, 2.9, 4], '#d8e4dc', 6, 9, { volumetric: 0.1 });
 P.light([0, 2.9, 0], '#c8d8d0', 4, 8, { volumetric: 0 });
 P.light([1.6, 1.6, 2.2], '#ffc890', 2, 3);
 
 export default P.done({
   id: 'btr-tvshop', look: 'matrix-interior', ambience: 'room', floorMat: 'wood',
   bounds: [-6, -2, -12, 6, 6, 9],
-  env: { interior: true, reverb: 'room', fog: { color: '#2a3430', density: 0.006 }, vol: { density: 0.012 }, key: 0.095, grade: { sat: 1.05, strength: 0.6, contrast: 1.15, teal: 0.9, balance: [0.9, 1.04, 1.0] }, probes: [{ pos: [0, 1.6, -1], box: [-3.6, 0, -7, 3.6, 3.8, 7] }] },
+  env: { interior: true, reverb: 'room', fog: { color: '#2a3430', density: 0.006 }, vol: { density: 0.012 }, key: 0.065, ev: [-2, 1.5], grade: { sat: 0.9, strength: 0.6, contrast: 1.18, teal: 1, skin: 0.7, balance: [0.88, 1.03, 1.1] }, probes: [{ pos: [0, 1.6, -1], box: [-3.6, 0, -7, 3.6, 3.8, 7] }] },
   anchors: {
     start: [0, 0, -6.2, S], enter: [0, 0, -8, S], enter2: [0.5, 0, -7.6, S],
     mid: [0, 0, -1.5, S],
