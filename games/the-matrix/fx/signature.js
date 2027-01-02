@@ -7,10 +7,10 @@ import { DK } from './distort.js';
 import { PROF, boltTree } from './ribbons.js';
 import { BodyRef, snapshot } from './figure.js';
 import { eruption } from './eruption.js';
-import { discharge, strike, strikeLevel } from './bolts.js';
+import { discharge, strike, strikeLevel, hushSetArcs } from './bolts.js';
 import { PREMUL } from './batch.js';
 import { OUT_GLSL } from './grab.js';
-import { add, sub, mul, mix, unit, len, cross, clamp, smooth, easeOut, basis, makeRng, noise1 } from './util.js';
+import { add, sub, mul, mix, unit, len, cross, clamp, smooth, easeOut, basis, makeRng } from './util.js';
 
 const UP = [0, 1, 0], ELEC = [0.45, 0.65, 1.0], CODE = TUNE.codeColor;
 const bell = (a = 0.2, b = 0.6) => u => smooth(0, a, u) * (1 - smooth(b, 1, u));
@@ -245,6 +245,9 @@ export function signature(ctx, K, E) {
     let fired = false, next = 0, vis = rad, count = 0; const strikes = [], calm = 1 - clamp(ctx.R.settings?.flash ?? 1);
     const boltC = e.color ? c : [0.04, 0.4, 1.0], boltC2 = e.color ? c : [0.2, 0.3, 1.0], q = clamp(ctx.qp, 0.4, 1.2);
     const sc = Math.max(k, 0.15), I0 = 0.6 + 0.4 * K.flashK();
+    const stand = TUNE.empReplacesSetArcs ? hushSetArcs(ctx) : null;
+    // The set's arcs may outlast this pulse by a moment; keep them away until they stop.
+    if (stand) ctx.task(dur + charge + 3, (dt, t) => t > dur + charge && !stand.busy(), stand.release);
     ctx.task(dur + charge, (dt, t) => {
       if (t < charge) { const u = t / charge; ctx.spr.put(SPR.glow, p[0], p[1], p[2], (1 + 3 * u) * sc, c[0] * 3, c[1] * 3, c[2] * 3, u); L.I = 50 * u * sc; return; }
       if (!fired) {

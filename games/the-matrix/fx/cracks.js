@@ -169,8 +169,9 @@ export function bodySkin(ctx, fig, shade, uniforms) {
       ${shade}
       void main() {
         vec3 f = texture2D(uField, vB.xy).rgb;
-        // where the projection grazes the surface, fissures widen a little so they stay continuous
-        gl_FragColor = crackShade(f.r * ${RANGE.toFixed(3)}, f.g, f.b * 1.6 * (1.0 + 0.8 * (1.0 - smoothstep(0.1, 0.5, vF))), (vB.xy - uHeart.xy) * ${SPAN.toFixed(2)}, vB.xy * ${SPAN.toFixed(2)}, normalize(vN), normalize(vV));
+        // Filtering an unsigned distance never quite reaches zero between texels; take that off so thin fissures stay unbroken.
+        // Where the projection grazes the surface, fissures widen a little.
+        gl_FragColor = crackShade(max(f.r * ${RANGE.toFixed(3)} - ${(0.6*2.2/512).toFixed(4)}, 0.0), f.g, f.b * 1.6 * (1.0 + 0.8 * (1.0 - smoothstep(0.1, 0.5, vF))), (vB.xy - uHeart.xy) * ${SPAN.toFixed(2)}, vB.xy * ${SPAN.toFixed(2)}, normalize(vN), normalize(vV));
       }`,
   });
   ctx.exposure.bind(mat);

@@ -339,7 +339,7 @@ vec4 crackShade(float d, float t, float w, vec2 rel, vec2 at, vec3 N, vec3 V) {
   float n = texture2D(uNoise, at * 5.3).g, n2 = texture2D(uNoise, at * 1.1 + 0.4).r;
   float dd = max(d + (n - 0.5) * 0.0015, 0.0);
   float px = min(fwidth(d), 0.006);
-  float wd = max(0.0026 * w * uK.z * (0.55 + 1.2 * smoothstep(0.35, 0.68, n2)), max(px * 0.8, 0.0018));
+  float wd = max(0.0026 * w * uK.z * (0.55 + 1.2 * smoothstep(0.35, 0.68, n2)) - 0.0022, max(px * 0.8, 0.0008));
   float core = (1.0 - smoothstep(wd * 0.6, wd * 1.2 + px, dd)) * open;
   float lim = 1.0 - smoothstep(0.035, 0.068, d);
   float halo = exp(-dd / (0.003 + 0.004 * uK.z)) * open * lim, wide = exp(-dd / 0.02) * open * lim;

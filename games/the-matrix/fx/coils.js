@@ -60,8 +60,8 @@ void main() {
   vec3 toC = cameraPosition - p; float dist = length(toC); toC /= max(dist, 1e-4);
   vec3 sd = cross(q - p, toC); float l = length(sd); sd = l > 1e-7 ? sd / l : vec3(0.0, 1.0, 0.0);
   // which side of the strip faces out of the shell; eases through zero where the loop turns over
-  float outw = clamp(dot(sd, n0) * 2.5, -1.0, 1.0);
-  float w0 = clamp(r0 * 0.13, 0.007, 0.035) * (strand > 0.5 ? 0.55 : 1.0) * (0.75 + 0.35 * sin(u * 60.0 + iPar.z)), w = max(w0, uPx * dist * 4.0);
+  float outw = clamp(dot(sd, n0) * 2.0, -1.0, 1.0);
+  float w0 = clamp(r0 * 0.13, 0.007, 0.035) * (strand > 0.5 ? 0.55 : 1.0) * (0.75 + 0.35 * sin(u * 60.0 + iPar.z)), w = max(w0, uPx * dist * 4.0) * 1.6;
   float x = position.y;
   vec4 mv = viewMatrix * vec4(p + sd * x * w, 1.0);
   gl_Position = projectionMatrix * mv;
@@ -92,10 +92,10 @@ ${COMBINE_GLSL}
 ${AIR_GLSL}
 void main() {
   // x < 0 lies inside the shell; where the loop turns over the band is symmetric
-  float o = vQ.w, x = mix(-abs(vQ.x) * 1.4, vQ.x * sign(o), smoothstep(0.0, 0.8, abs(o))), I = vC.a;
-  if (x > 0.5 || x < -1.0) discard;
-  float rim = exp(-x * x * 70.0);                                  // crisp outer edge
-  float inner = x < 0.0 ? exp(x * 3.5) * smoothstep(-1.0, -0.5, x) : exp(-x * x * 40.0); // body of the shell
+  float o = vQ.w, x = mix(-abs(vQ.x) * 2.0, vQ.x * sign(o), smoothstep(0.0, 0.6, abs(o))), I = vC.a;
+  if (x > 0.3 || x < -1.0) discard;
+  float rim = exp(-x * x * 170.0);                                 // crisp outer edge
+  float inner = x < 0.0 ? exp(x * 4.5) * smoothstep(-1.0, -0.5, x) : exp(-x * x * 100.0); // body of the shell
   float a = (rim + inner * 0.25) * I;
   if (uGrab.z < 0.5) {
     if (a < 0.004) discard;
@@ -103,33 +103,34 @@ void main() {
     gl_FragColor = uFallback > 0.5 ? vec4(fxOut(vC.rgb * 0.15) * k, k) : vec4(fxAdd(vC.rgb * a * 0.8 * uExposure), 0.0);
     return;
   }
-  float body = clamp(inner * 1.8, 0.0, 1.0) * clamp(vQ.z * 1.8, 0.0, 1.0);
+  float shell = x < 0.0 ? smoothstep(-1.0, -0.3, x) : exp(-x * x * 100.0);
+  float body = shell * clamp(vQ.z * 1.8, 0.0, 1.0) * smoothstep(0.1, 0.9, abs(o));
   if (a < 0.004 && body < 0.01) discard;
   float E = fxSceneExp(); vec2 uv = fxScreenUv();
   // a wedge of glass: the bend is strongest just inside the rim and eases off inward
-  float wedge = x < 0.0 ? (1.0 + x) * (1.0 + x) * smoothstep(-1.0, -0.7, x) : max(1.0 - x * 2.5, 0.0);
-  vec2 d = -vS.xy * o * wedge * 4.0 * uBend * (0.4 + 0.6 * uMotion);
-  float dl = length(d); d *= min(1.0, 0.025 / max(dl, 1e-5));
-  if (uGrab.w > 0.5 && fxSceneDepth(uv + d) < vS.z - 0.3) d = vec2(0.0);
+  float wedge = x < 0.0 ? pow(1.0 + x, 1.6) : max(1.0 - x * 4.0, 0.0);
+  vec2 d = -vS.xy * o * wedge * 2.4 * uBend * (0.4 + 0.6 * uMotion);
+  float dl = length(d); d *= min(1.0, 0.03 / max(dl, 1e-5));
+  if (uGrab.w > 0.5) d *= smoothstep(vS.z - 0.6, vS.z - 0.2, fxSceneDepth(uv + d));
   vec3 c0 = fxDec(texture2D(uSceneColor, uv).rgb) * E;
-  vec3 c = fxDec(vec3(texture2D(uSceneColor, uv + d * 1.3).r, texture2D(uSceneColor, uv + d).g, texture2D(uSceneColor, uv + d * 0.75).b)) * E;
+  vec3 c = fxDec(vec3(texture2D(uSceneColor, uv + d * 1.22).r, texture2D(uSceneColor, uv + d).g, texture2D(uSceneColor, uv + d * 0.8).b)) * E;
   vec3 p0 = airIn(c0), p = airIn(c);
   float l = dot(p0, vec3(0.3, 0.6, 0.1)), bright = smoothstep(0.5, 0.8, l), mid = smoothstep(0.12, 0.45, l);
   vec3 hue = vC.rgb;
   float pres = 0.5 + 0.5 * clamp(I * 1.6, 0.0, 1.0);
   // glass thickens toward its edge: a dark refracted band just inside the rim, a faint lift further in
-  float ex = (x + 0.2) * 7.0, dark = exp(-ex * ex);
-  float sink = (dark * 0.3 + inner * 0.1) * (0.35 + 0.9 * mid) * pres;
+  float ex = (x + 0.18) * 9.0, dark = exp(-ex * ex);
+  float sink = (dark * 0.36 + inner * 0.1) * (0.35 + 0.9 * mid) * pres;
   p *= 1.0 - clamp(sink, 0.0, 0.6) * (1.3 - hue * 0.8);
-  float lx = (x + 0.5) * 4.0;
-  p += (1.0 - p) * (exp(-lx * lx) * 0.06 + inner * 0.06 * (1.0 - mid)) * hue * pres;
+  float lx = (x + 0.42) * 6.0;
+  p += (1.0 - p) * (exp(-lx * lx) * 0.08 + inner * 0.06 * (1.0 - mid)) * hue * pres;
   // highlight along the rim, flaring white where it mirrors a light
   float spec = rim * I;
   vec3 hc = mix(hue * hue, vec3(0.85, 0.95, 1.0), 0.08 + 0.6 * clamp(vS.w, 0.0, 1.0));
-  vec3 add = (hc * spec * (1.05 + 1.6 * vS.w) + hue * hue * inner * inner * 0.24 * I) * (1.0 - bright * 0.85) * (0.8 + 1.4 * l);
+  vec3 add = (hc * spec * (1.35 + 1.6 * vS.w) + hue * hue * inner * inner * 0.34 * I) * (1.0 - bright * 0.85) * (0.8 + 1.4 * l);
   float ink = clamp(rim * I * 1.1 * bright, 0.0, 0.8);
   p *= mix(vec3(1.0), 0.3 + 0.55 * hue * hue, ink);
-  float k = max(body * 0.92, ink);
+  float k = max(body * 0.8, ink);
   gl_FragColor = vec4(fxEnc(airOut(p) / E) * k + fxAdd(add / E), k);
 }`;
 

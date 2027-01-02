@@ -351,3 +351,16 @@ test('a shattering body bursts into a contained column of shards', async () => {
   assert.ok(inside > S.n * 0.8, 'most shards stay in the column');
   run(2.5, 1 / 20); assert.equal(S.n, 0); assert.equal(X.cards.n, 0); assert.equal(X.veil.visible, false); assert.equal(fx.ctx.light.held.length, 0);
 });
+
+test('an EMP hides the plain line arcs of a set that stages its own', async () => {
+  const { fx, run, THREE } = await makeFx(), root = new THREE.Group();
+  const line = () => { const l = new THREE.LineSegments(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ blending: THREE.AdditiveBlending })); l.frustumCulled = false; l.userData.update = () => {}; root.add(l); return l; };
+  const arcs = line(); fx.ctx.setRoot = root;
+  fx.ctx.setView = () => ({ hooks: {} });
+  fx.spawn('emp', { pos: [0, 20, -60], dur: 1 }); assert.equal(arcs.material.visible, true, 'other sets keep their lines'); fx.clear();
+  fx.ctx.setView = () => ({ hooks: { emp() {} } });
+  fx.spawn('emp', { pos: [0, 20, -60], dur: 1 }); assert.equal(arcs.material.visible, false);
+  run(2, 1 / 15); assert.equal(arcs.material.visible, false, 'held while the set still draws them');
+  arcs.visible = false; run(0.2, 1 / 15); assert.equal(arcs.material.visible, true);
+  fx.spawn('emp', { pos: [0, 20, -60] }); fx.clear(); assert.equal(arcs.material.visible, true);
+});

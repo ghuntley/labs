@@ -170,3 +170,19 @@ export function strikeLevel(s, u, calm = 0) {
 export function strike(B, R, life, o = {}) {
   return { B, t: 0, life, lead: o.lead ?? R.range(0.1, 0.25), re: R() < 0.7 ? [R.range(0.25, 0.45), ...(R() < 0.4 ? [R.range(0.55, 0.7)] : [])] : [], ...o };
 }
+
+// Some sets stage an EMP of their own (`hooks.emp`) with plain one-pixel line arcs. While a real
+// EMP plays there, those stand-ins give way to these discharges. Returns a function that brings
+// them back, or null when the set has none.
+export function hushSetArcs(ctx) {
+  const set = ctx.setView?.(), root = ctx.setRoot;
+  if (!set?.hooks?.emp || !root?.children) return null;
+  const hidden = [];
+  for (const o of root.children) {
+    const m = o.material;
+    if (!o.isLineSegments || o.frustumCulled || typeof o.userData?.update !== 'function' || !m?.isLineBasicMaterial || m.blending !== THREE.AdditiveBlending || !m.visible) continue;
+    m.visible = false; hidden.push(o);
+  }
+  if (!hidden.length) return null;
+  return { busy: () => hidden.some(o => o.visible && o.parent), release: () => { for (const o of hidden) o.material.visible = true; } };
+}

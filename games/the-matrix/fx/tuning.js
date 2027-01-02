@@ -120,6 +120,7 @@ export const TUNE = {
   empBoltsPerSec: 13,           // discharges thrown off by an EMP at full strength
   empBoltWidth: 0.014,          // half width of a bolt's glowing channel, as a share of the visible radius
   empBoltGain: 1.6,
+  empReplacesSetArcs: true,     // hide the plain line arcs a set draws for its own EMP while this one plays
   lightBurstSec: 2.6,
   shatterBodySec: 1.6,
   burstDim: 0.9,                // how far the room around a light burst or shattering body falls dark (0 = off)

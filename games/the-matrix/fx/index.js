@@ -69,7 +69,7 @@ export async function createFx(R) {
   // ------------------------------------------------------------ context helpers
   const view = () => (typeof window !== 'undefined' && window.__MX__?.V?.R === R ? window.__MX__.V : null);
   const game = () => ctx.g || view()?.g || null;
-  ctx.game = game;
+  ctx.game = game; ctx.setView = () => view()?.set || null;
   ctx.floorAt = (x, y, z) => ctx.col.ground(x, y, z, 0.05);
   ctx.floorOr = p => { const f = ctx.col.ground(p[0], p[1], p[2], 0.3); return isFinite(f) ? f : p[1]; };
   ctx.camDist = p => dist(p, ctx.camPos);
