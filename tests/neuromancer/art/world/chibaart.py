@@ -364,3 +364,104 @@ def _tyre():
     band = np.exp(-((np.abs(x / w - 0.5) - 0.3) / 0.07) ** 2); tread = 0.6 + 0.4 * (((y + x * 0.7) % 14) < 8)
     o = band * tread * sstep(0.2, 0.7, n) * sstep(0, 0.2, y / h) * sstep(1, 0.8, y / h)
     return dict(c=np.ones((h, w, 3), np.float32) * col('#0a0a0a'), o=(o * 0.7).astype(np.float32), r=0.6)
+
+
+# ---- Jarre de Thé and Coffin 92
+@made('ch_kumiko')
+def _kumiko():
+    """Hemp-leaf lattice over lit paper."""
+    S = 512; im = Image.new('L', (S, S)); d = ImageDraw.Draw(im); a = S / 4; h = a * math.sqrt(3) / 2; h = S / 4
+    for j in range(-1, 6):
+        for i in range(-1, 6):
+            x, y = i * a + (j % 2) * a / 2, j * h
+            for tri in (((x, y), (x + a, y), (x + a / 2, y + h)), ((x + a, y), (x + a * 1.5, y + h), (x + a / 2, y + h))):
+                c = (sum(p[0] for p in tri) / 3, sum(p[1] for p in tri) / 3); d.polygon(tri, outline=255, width=7)
+                for p in tri: d.line([c, p], fill=255, width=4)
+                for q in range(3):
+                    p, r_ = tri[q], tri[(q + 1) % 3]; m = ((p[0] + r_[0]) / 2, (p[1] + r_[1]) / 2); d.line([c, m], fill=200, width=3)
+    m = arr(im); n = pnoise(S, 16, 3); paper = np.ones((S, S, 3), np.float32) * col('#f0dcc0') * (0.85 + 0.2 * n[..., None])
+    return dict(c=mix(paper, col('#2a1810'), m), n=nrm(blur(m, 1.5, False), 4), r=0.6)
+
+@made('ch_tins', 2.0)
+def _tins():
+    """Rows of tea caddies."""
+    w, h = 768, 384; im, d = canvas(w, h, (22, 14, 12)); hm = Image.new('L', (w, h)); hd = ImageDraw.Draw(hm); R = random.Random(12)
+    chars = '茶玉露煎抹茶焙玄米烏龍紅茶'
+    for j in range(3):
+        y = j * 128; x = 8
+        while x < w - 60:
+            cw = R.randint(44, 70); ch = R.randint(70, 104); c = R.choice([(150, 30, 30), (30, 30, 34), (190, 150, 70), (50, 90, 70), (220, 210, 190), (60, 70, 120), (170, 90, 60)])
+            top = y + 118 - ch; d.rectangle([x, top, x + cw, y + 118], fill=c); d.rectangle([x - 1, top, x + cw + 1, top + 16], fill=tuple(int(v * 0.7) for v in c))
+            d.rectangle([x + cw * 0.28, top + 28, x + cw * 0.72, top + ch - 12], fill=(232, 222, 200)); d.text((x + cw / 2, top + 28 + (ch - 40) / 2), R.choice(chars), font=F('jpserif', 20), fill=(30, 20, 20), anchor='mm')
+            for q in range(cw): hd.line([x + q, top, x + q, y + 118], fill=int(80 + 170 * math.sin(q / cw * math.pi)))
+            x += cw + R.randint(4, 12)
+        d.rectangle([0, y + 118, w, y + 128], fill=(70, 44, 30)); hd.rectangle([0, y + 118, w, y + 128], fill=255)
+    H_ = arr(hm); c = arr(im) * (0.45 + 0.6 * H_[..., None])
+    return dict(c=c, n=nrm(blur(H_, 1, False), 6), r=0.4)
+
+@made('ch_teamenu', 2.0)
+def _teamenu():
+    w, h = 512, 256; im, d = canvas(w, h, (18, 14, 14))
+    d.text((w / 2, 30), 'THÉS  ·  CAFÉS', font=F('serif', 30), fill=(240, 220, 200), anchor='mm'); d.line([40, 56, w - 40, 56], fill=(220, 40, 40), width=2)
+    for i, (t, p) in enumerate([('Sencha', '600'), ('Gyokuro', '1200'), ('Hojicha', '500'), ('Matcha', '900'), ('Espresso', '450'), ('Double', '700'), ('Au lait', '650'), ('Darjeeling', '800')]):
+        x, y = 40 + (i // 4) * 240, 76 + (i % 4) * 42; d.text((x, y), t, font=F('serif', 22), fill=(225, 215, 200)); d.text((x + 195, y), p, font=F('serif', 22), fill=(240, 90, 80), anchor='ra')
+    return dict(c=weather(arr(im), 0.2, 5), r=0.5)
+
+@made('ch_film')
+def _film():
+    """The film of handling that never comes off: smudges, heavier toward the edges."""
+    S = 256; y, x = (np.mgrid[0:S, 0:S].astype(np.float32) + 0.5) / S; e = np.minimum.reduce([x, y, 1 - x, 1 - y])
+    n = pnoise(S, 6, 61, 5); f = pnoise(S, 20, 62, 3)
+    o = np.clip((1 - sstep(0, 0.3, e)) * 0.7 + sstep(0.45, 0.9, n) * 0.35, 0, 1) * (0.5 + 0.5 * f)
+    return dict(c=np.ones((S, S, 3), np.float32) * col('#6a5a50'), o=o.astype(np.float32), r=0.7)
+
+@made('ch_rules', 0.75)
+def _rules():
+    w, h = 384, 512; im, d = canvas(w, h, (214, 208, 190)); R = random.Random(9)
+    d.rectangle([0, 0, w, 70], fill=(200, 160, 30)); d.text((w / 2, 36), 'HOUSE RULES', font=F('cond', 48), fill=(25, 25, 25), anchor='mm')
+    heads = [('館内規則', 'jp'), ('RÈGLEMENT', 'sans'), ('HAUSORDNUNG', 'sans'), ('REGLAMENTO', 'sans'), ('住宿规定', 'jp'), ('이용 규칙', 'jp'), ('RULES', 'sans')]
+    for i, (t, f) in enumerate(heads):
+        y = 84 + i * 60; d.text((18, y), t, font=F(f, 17), fill=(150, 30, 30))
+        for j in range(4):
+            x = 18
+            while x < w - 50 and R.random() < 0.93: l = R.randint(8, 34); d.rectangle([x, y + 26 + j * 7, x + l, y + 29 + j * 7], fill=(70, 68, 64)); x += l + 5
+    return dict(c=weather(arr(im), 0.45, 8), r=0.5)
+
+@made('ch_scrawl', 2.0)
+def _scrawl():
+    """Phone numbers, tallies and tags scratched by earlier tenants."""
+    w, h = 512, 256; im = Image.new('L', (w, h)); d = ImageDraw.Draw(im); R = random.Random(14)
+    for t, x, y, f, px in [('03-5411-0927', 20, 20, 'marker', 26), ('ZONE  555-0199', 250, 150, 'scrawl', 18), ('帰りたい', 300, 30, 'jpbrush', 40), ('no way home', 40, 170, 'scrawl', 20), ('W+L', 200, 90, 'marker', 30)]:
+        d.text((x, y), t, font=F(f, px), fill=R.randint(150, 255))
+    for g in range(4):
+        for i in range(4): d.line([60 + g * 34 + i * 6, 100, 62 + g * 34 + i * 6, 135], fill=220, width=3)
+        d.line([55 + g * 34, 128, 85 + g * 34, 106], fill=220, width=3)
+    for _ in range(40):
+        x, y, a, l = R.uniform(0, w), R.uniform(0, h), R.uniform(0, 6.3), R.uniform(10, 50); d.line([x, y, x + math.cos(a) * l, y + math.sin(a) * l], fill=90, width=1)
+    return dict(c=np.ones((h, w, 3), np.float32) * col('#2a2420'), o=arr(im), r=0.8)
+
+@made('ch_console', 2.0)
+def _console():
+    w, h = 512, 256; im, d = canvas(w, h, (40, 38, 40)); hm = Image.new('L', (w, h), 128); hd = ImageDraw.Draw(hm)
+    d.rounded_rectangle([20, 24, 250, 110], 8, fill=(10, 14, 12)); d.text((135, 67), '02:43', font=F('mono', 64), fill=(255, 90, 60), anchor='mm')
+    for i, t in enumerate(['LIGHT', 'AIR', 'TV', 'ALARM', 'LOCK', 'CALL']):
+        x, y = 280 + (i % 3) * 74, 30 + (i // 3) * 100; d.rounded_rectangle([x, y, x + 60, y + 60], 10, fill=(190, 184, 170) if i != 4 else (200, 80, 110)); hd.rounded_rectangle([x, y, x + 60, y + 60], 10, fill=255)
+        d.text((x + 30, y + 76), t, font=F('cond', 18), fill=(200, 200, 190), anchor='mm')
+    for i in range(12): d.rectangle([24 + i * 19, 140, 34 + i * 19, 230], fill=(15, 15, 15)); hd.rectangle([24 + i * 19, 140, 34 + i * 19, 230], fill=0)
+    return dict(c=arr(im), n=nrm(blur(arr(hm), 2, False), 5), r=0.45)
+
+@made('ch_memphis')
+def _memphis():
+    """Faded eighties Milanese laminate."""
+    S = 512; im, d = canvas(S, S, (206, 198, 186)); R = random.Random(21)
+    P = [(200, 90, 90), (80, 130, 150), (220, 180, 80), (40, 40, 44), (120, 160, 130)]
+    for _ in range(90):
+        x, y, c, k = R.uniform(0, S), R.uniform(0, S), R.choice(P), R.randrange(4); r = R.uniform(8, 20)
+        for ox in (-S, 0, S):
+            for oy in (-S, 0, S):
+                X, Y = x + ox, y + oy
+                if k == 0: d.ellipse([X - r / 2, Y - r / 2, X + r / 2, Y + r / 2], fill=c)
+                elif k == 1: d.polygon([(X, Y - r), (X + r, Y + r * 0.7), (X - r, Y + r * 0.7)], fill=c)
+                elif k == 2: d.line([(X - r + i * r / 3, Y + (5 if i % 2 else -5)) for i in range(7)], fill=c, width=4)
+                else: d.line([X - r, Y, X + r, Y + r / 2], fill=c, width=5)
+    return dict(c=weather(arr(im), 0.3, 4), r=0.35)
