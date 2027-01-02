@@ -45,7 +45,7 @@ export class Game {
     this.actors.clear(); this.player = null; this.control = 'walk'; this.activity = null; this.cutscene = 0; this.skipping = false; this.skipT = 0;
     this.line = null; this.cue = null; this.qte = null; this.choice = null; this.prompt = null; this.goalS = null; this.screenS = null; this.timer = null;
     this.ui = { bars: [], hint: null, count: null, title: null }; this.slow = 1; this.stopT = 0; this.trauma = 0; this.t = 0; this.failed = null; this.talking = 0;
-    this.speedK = 1; this.afterCut = null; this.pend = null; this.hurtV = 0; this.seeking = null; this.cover_ = null; this.cues = null; this.lastSpeaker = null; this.heroCam = null; this.botPath = null; this.leaving = false; this.cam.fovOver = 0; this.marks = []; this.lastHurt = 0; this.idleT = 0; this.ears = null;
+    this.speedK = 1; this.afterCut = null; this.pend = null; this.hurtV = 0; this.seeking = null; this.cover_ = null; this.cues = null; this.lastSpeaker = null; this.spoke = null; this.heroCam = null; this.botPath = null; this.leaving = false; this.cam.fovOver = 0; this.marks = []; this.lastHurt = 0; this.idleT = 0; this.ears = null;
     for (const k in GRADE0) if (k !== 'fade') this.grade[k] = 0;
     this.gradeTo = {};
   }
@@ -392,9 +392,15 @@ export class Game {
   listener(L, a, o) {
     const D = DIRECTION[this.ch.id]?.[L.id], t = o.to || D?.to || L.to; if (t) { if (t === 'cam' || t === 'camera') return 'cam'; const r = this.thing(t, true); return r && a && r.feed !== a.feed ? (a.feed ? 'cam' : null) : r; }
     if (!a) return null;
-    if (this.lastSpeaker && this.lastSpeaker !== a && !this.lastSpeaker.gone && this.lastSpeaker.visible && this.lastSpeaker.feed === a.feed) return this.lastSpeaker;
+    const ok = b => b && b !== a && !b.gone && b.visible && b.feed === a.feed;
+    // a host holds court: everyone speaks to them
+    const H = this.cover_?.host && this.thing(this.cover_.host, true);
+    if (ok(H)) return H;
+    if (ok(this.lastSpeaker)) return this.lastSpeaker;
     // opening an exchange, speak to whoever answers
-    const nx = this.cover_?.next; if (nx && nx !== a && !nx.gone && nx.visible && nx.feed === a.feed && !a.feed && nx.dist(a) < 12) return nx;
+    const nx = this.cover_?.next; if (ok(nx) && !a.feed && nx.dist(a) < 12) return nx;
+    // or carry on with whoever spoke just before
+    const was = this.spoke; if (was && ok(was.a) && !a.feed && this.time - was.t < 8 && was.a.dist(a) < 6) return was.a;
     if (a.feed) return 'cam';
     let best = null, bd = 7; for (const b of this.actors.values()) { if (b === a || !b.visible || b.o.extra || b.feed) continue; const d = b.dist(a); if (d < bd) { bd = d; best = b; } }
     return best;
@@ -439,9 +445,9 @@ export class Game {
     const together = pair && sep < 2.6 && Math.abs(pair.eye.y - a.eye.y) < 1.0 && !a.path && !pair.path;
     // is the speaker still well placed in the shot we hold?
     const seen = (lim = 0.7, back = 1.8) => { const q = this.cam.project(a.eye), off = Math.abs(wrap(Math.atan2(this.cam.pos.x - a.x, this.cam.pos.z - a.z) - (a.faceTo ?? a.yaw) - (a.st?.backwards ? Math.PI : 0))); return q.z > 0 && Math.abs(q.x) < lim && q.y < 0.75 && q.y > -0.5 && off < back; };
-    if (!kind && !pre && S?.on === a && held < 6 && S.kind !== 'two' && (!a.isActor || S.name || S.group || seen(0.8, 1.9))) return;
+    if (!kind && !pre && S?.on === a && held < 6 && S.kind !== 'two' && (!a.isActor || S.name || S.group || (seen(0.8, 1.9) && (S.kind || 2 * this.cam.project(a.eye).z * Math.tan(this.cam.fov * Math.PI / 360) < T.heldMaxM)))) return;
     // quick exchanges and short replies stay in the two-shot
-    if (!kind && !pre && S?.auto && S.kind === 'two' && (S.on === a || S.with === a) && (held < T.shotMinS || dur < 1.3) && held < 7 && seen(0.8, 1.6)) return;
+    if (!kind && !pre && S?.auto && S.kind === 'two' && (S.on === a || S.with === a) && (held < T.shotMinS || dur < 1.3) && held < 7 && seen(0.8, 1.6) && !(S.with?.isActor && S.on?.isActor && Math.abs(S.with.eye.y - S.on.eye.y) > 0.5 && a.eye.y < (S.on === a ? S.with : S.on).eye.y)) return;
     if (!kind && !pre && S?.auto && held < 0.8 && dur < 1 && S.with === a && S.kind === 'ots') return;
     this.covN = (this.covN || 0) + 1;
     const n = this.covN, hot = L.k >= 3 || HOT.has(L.mood), soft = SOFT.has(L.mood);
@@ -462,7 +468,7 @@ export class Game {
     if (!kind && a.path && (k === 'ots' || k === 'close')) k = 'medium';
     const side = this.sideFor(a, to);
     if (to && C.turn !== false) { this.cheat(a, to, !S?.auto || S.on !== a); if (pair && C.cheat !== false) this.cheat(pair, a, !S?.auto || (S.on !== pair && S.with !== pair), true); }
-    this.cam.frame(a, k, { from: (a.path && !kind ? null : to) || undefined, side, angle: k === 'two' && dur < 2 && sep < 2.2 ? 0.3 : undefined, track: a.path && k !== 'two' && k !== 'ots' ? true : undefined, soft: !kind, push: pre ? 0.1 : dur > 4 ? 0.08 : 0.04 });
+    this.cam.frame(a, k, { from: (a.path && !kind ? null : to) || undefined, side, angle: k === 'two' && dur < 2 && sep < 2.2 && pair && Math.abs(pair.eye.y - a.eye.y) < 0.5 ? 0.3 : undefined, track: a.path && k !== 'two' && k !== 'ots' ? true : undefined, soft: !kind, push: pre ? 0.1 : dur > 4 ? 0.08 : 0.04 });
     if (this.cam.s && dur > 6 && this.cam.s.p1) this.cam.s.dur = dur;
   }
   // Open a standing body toward the person it talks with, leaving the rest to the head. `now` hides the turn in a cut.
@@ -516,12 +522,12 @@ export class Game {
     if (r === true) return null;
     return this.rate(r);
   }
-  // Play a group of lines. o: { cam, side, house, cues:{name:fn}, with, nocam, only, from, upto, turn, each }
+  // Play a group of lines. o: { cam, side, house, host (whom everyone addresses), cues:{name:fn}, with, nocam, only, from, upto, turn, each }
   async talk(group, o = {}) {
     const list = Array.isArray(group) ? group.map(i => this.lineOf(i)) : this.lines[group];
     if (!list) throw new Error(`unknown dialogue "${group}" in ${this.ch.id}`);
     const gen = this.gen, prevCover = this.cover_;
-    this.cover_ = { side: o.side, house0: o.house, kind: o.kind, off: o.nocam, turn: o.turn, cheat: o.cheat, away: o.away, fn: o.cover };
+    this.cover_ = { side: o.side, house0: o.house, host: o.host, kind: o.kind, off: o.nocam, turn: o.turn, cheat: o.cheat, away: o.away, fn: o.cover };
     this.talking++; this.covN = 0;
     let started = !o.from;
     // `after: n` resumes right behind line n, cues included
@@ -551,7 +557,7 @@ export class Game {
         if (nx && !nx.cut) await this.wait(L.gap ?? L.hold ?? (L.beat || L.laugh ? T.holdAfterBeatS : T.gapS));
         else if (!nx && (L.hold || L.beat)) await this.wait(L.hold ?? 0.35);
       }
-    } finally { if (gen === this.gen) { this.talking--; this.cover_ = prevCover; this.lastSpeaker = null; for (const b of this.actors.values()) b.hear = null; } }
+    } finally { if (gen === this.gen) { this.talking--; this.cover_ = prevCover; if (this.lastSpeaker) this.spoke = { a: this.lastSpeaker, t: this.time }; this.lastSpeaker = null; for (const b of this.actors.values()) b.hear = null; } }
   }
   // Cues every scene understands: @sfx name, @fx name who, @do who act, @pose who loop, @shake k, @music id, @face who target, @look who target, @hold who item
   defaultCue({ cue, args: [x, y, z] }) {

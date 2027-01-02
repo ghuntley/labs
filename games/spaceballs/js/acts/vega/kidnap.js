@@ -94,8 +94,8 @@ const farewell = scene('farewell', 'See you in the sequel', 49, [3132, 3213], 't
     starr.place(g.free(g.by(ship, 5.5, 1))); barf.place(g.free(g.by(ship, 5.2, -0.6))); yogurt.place(g.free(g.by(ship, 7.2, 1))); g.pair(starr, yogurt, true); barf.face(yogurt, true);
     D2.forEach((d, i) => { d.stop(); d.place(g.free(g.by(ship, 8.8 + (i % 2) * 1.0, -0.6 + i * 0.75))); d.face(starr, true); });
     await g.talk('farewell', {
-      toss: async () => { g.cam.frame(yogurt, 'two', { from: starr, angle: 0.15 }); await g.toss('cookie', yogurt, starr); starr.hold(null); },
-      shake: async () => { g.cam.frame(yogurt, 'two', { from: starr, angle: 0.15 }); await starr.go(yogurt, { near: 0.85, face: yogurt }); g.pair(starr, yogurt); starr.do('handshake'); yogurt.do('handshake'); await g.wait(1); starr.hold('ring'); g.fx('glitter', { at: starr.rel(0.1, 1, 0.4), scale: 0.5 }); g.sfx('chime'); },
+      toss: async () => { g.cam.frame(starr, 'two', { from: yogurt }); await g.toss('cookie', yogurt, starr); starr.hold(null); },
+      shake: async () => { g.cam.frame(yogurt, 'two', { from: starr, angle: 0.15 }); await starr.go(yogurt, { near: 0.85, face: yogurt }); g.pair(starr, yogurt); starr.do('handshake'); yogurt.do('handshake'); await g.wait(1); starr.hold('ring'); g.fx('glitter', { at: starr.rel(0.1, 1, 0.4), scale: 0.5 }); g.sfx('chime'); await g.slide(starr, g.by(yogurt, 0, 1.4), 0.35, 'inOut'); },
       each: L => { if (L.who === 'dinks') { g.group(D2, { yaw: D2[2].yaw + 0.55, up: 0.6 }); g.react(D2, 'wave'); } },
     });
     starr.hide(); barf.hide(); ship.set({ door: 0, thrust: 1, gear: 0 }); g.sfx('ignite'); g.music('heroic');

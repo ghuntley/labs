@@ -1,6 +1,6 @@
 // 13. One More Dune.
 import { scene, drive, setFx } from '../../core/blocking.js';
-import { party, halt, dinks, cruiser, along, lead } from './common.js';
+import { party, halt, dinks, cruiser, riders, along, lead } from './common.js';
 import { v3, vadd } from '../../core/util.js';
 
 const HARSH = { stage: { variant: 'harsh' } };
@@ -78,14 +78,7 @@ const patrol = scene('patrol', 'Drive the thing!', 39, [2608, 2626], 'desert', a
   const { c, helmet, sandurz, driver } = cruiser(g, 'cruiser');
   // His lordship insists on standing.
   const bk = c.def.marks.back; helmet.pose('idle'); helmet.ride(c, bk[0], bk[1] - 0.4, bk[2] + 0.38);
-  let n = 0;
-  const wide = () => g.rel(c, [2.3, 2.3, 3.6], [0, 1.75, 0.1], { fov: 36, subject: helmet });
-  const cover = (a, L, pre) => {
-    if (!pre && !L.beat && n++ % 3 === 0) { wide(); return true; }
-    // each rider from their own side of the car; Helmet over the heads in front
-    const e = a.eye, d = pre || L.beat ? 1.9 : 2.4, p = a === helmet ? a.rel(2.2, 0, 1.6) : a.rel((a === sandurz ? 1 : -1) * 1.5, 0, d * 0.8);
-    g.cam.shot({ pos: [p.x, e.y + (a === helmet ? 0.1 : 0.2), p.z], at: [e.x, e.y - 0.12, e.z], fov: a === helmet ? 27 : 24, dof: 0.6 }); Object.assign(g.cam.s, { auto: true, on: a, kind: 'mcu', fit: { a, ea: e, k: 1 } }); return true;
-  };
+  const { wide, cover } = riders(g, { c, helmet, sandurz });
   await g.chat('cruiser', { turn: false, cover, lurch: () => {} });
   g.possess(driver, { control: 'none' }); wide();
   await g.act('Floor it', null, { kind: 'tap', quiet: false });

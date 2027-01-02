@@ -114,3 +114,15 @@ test('singles keep a nearby listener out of the foreground', async () => {
     assert.ok(inside(g.cam.project(a.eye)), k);
   }
 });
+
+test('a host is addressed by everyone and uneven pairs are held in one frame', async () => {
+  const L = (i, who) => ({ id: `x.${i}`, key: `x.${i}`, who, mood: 'wry', k: 2, text: 'A line of dialogue that runs on for a while.' });
+  const g = await game(async g => {
+    const y = g.spawn('yogurt', 'yogurt', [0, 0, 0, 0]);
+    g.spawn('starr', 'starr', [0, 0, 1.4, Math.PI]); g.spawn('barf', 'barf', [1.6, 0, 1.2, -2.2]);
+    await g.cut(() => g.talk('x', { host: y }));
+  }, { lines: { x: [L(1, 'starr'), L(2, 'barf')] }, auto: true });
+  const seen = [];
+  await step(g, 8, g => { if (g.line && !seen.some(s => s[0] === g.line.L.id)) { seen.push([g.line.L.id, g.line.to?.id]); if (g.cam.s.kind === 'two') for (const k of ['starr', 'yogurt']) assert.ok(inside(g.cam.project(g.actor(k).eye)), k); } });
+  assert.deepEqual(seen, [['x.1', 'yogurt'], ['x.2', 'yogurt']]);
+});

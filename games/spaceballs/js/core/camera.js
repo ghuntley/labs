@@ -137,7 +137,14 @@ export class Camera {
     if (!other && (kind === 'two' || kind === 'ots')) kind = kind === 'two' ? 'cowboy' : 'mcu';
     // where the head will point once it has turned to the listener
     let gaze = facing, askew = false;
-    if (other && a.isActor && !a.st?.backwards && !down && !wp) {
+    // someone told to look elsewhere is filmed from where they look
+    const gazeAt = a.isActor && a.lookAt && !a.autoLook && a.lookAt !== 'cam' && a.lookAt !== other && !a.lookAt.gone && kind !== 'two' && !down && !wp ? a.lookAt : null;
+    if (gazeAt) {
+      if (kind === 'ots') kind = 'mcu';
+      const d = wrap(Math.atan2(gazeAt.x - a.x, gazeAt.z - a.z) - facing), lim = seated ? T.seatGazeRad : T.gazeMaxRad;
+      if (Math.abs(d) <= 2.2) gaze = facing + clamp(d, -lim, lim);
+      base = gaze; askew = true; o = { ...o, angle: o.angle ?? 0.45 };
+    } else if (other && a.isActor && !a.st?.backwards && !down && !wp) {
       const d = wrap(base - facing);
       if (Math.abs(d) <= 2.2) { const lim = seated ? T.seatGazeRad : T.gazeMaxRad; gaze = facing + clamp(d, -lim, lim); }
       if (kind !== 'two' && Math.abs(d) > (seated ? 0.8 : 0.6)) {
@@ -170,10 +177,13 @@ export class Camera {
       fov = o.fov || 32;
       const y2 = other.faceTo ?? other.yaw ?? 0, fx = Math.sin(facing) + Math.sin(y2), fz = Math.cos(facing) + Math.cos(y2), abreast = a.isActor && other.isActor && Math.hypot(fx, fz) > 1.4;
       // face to face, favour the speaker a little: stand off the listener's shoulder so the pair has some depth
-      const lean = o.angle ?? (sep > 1.8 ? 0.6 : sep > 1.1 ? 0.45 : 0.25);
+      // a tall and a short figure are stacked in depth, the short one nearer, so neither is lost
+      const uneven = a.isActor && other.isActor && !abreast && Math.abs(eye.y - e2.y) > 0.5 && o.angle === undefined && o.yaw === undefined;
+      if (uneven && o.soft && eye.y < e2.y) return this.frame(a, 'medium', { ...o, angle: undefined });
+      const lean = o.angle ?? (uneven ? (eye.y > e2.y ? 0.5 : -0.5) : sep > 1.8 ? 0.6 : sep > 1.1 ? 0.45 : 0.25);
       const ang = o.yaw ?? (abreast ? Math.atan2(fx, fz) + side * (o.angle ?? 0.3) : base + side * (Math.PI / 2 - lean));
-      const opts = { min: 1.05 * kk * (o.size || 1), side: 0.48 * (o.size || 1), above: 0.4, below: 0.66 * (o.size || 1) }, T0 = Math.tan(this.shown(fov) * RAD / 2);
-      const lift = o.lift ?? 0.05, c = V(mid.x, mid.y - 0.1, mid.z);
+      const opts = uneven ? { min: 1.2 * (o.size || 1), side: 0.4 * (o.size || 1), above: 0.32, below: 0.5 * (o.size || 1) } : { min: 1.05 * kk * (o.size || 1), side: 0.48 * (o.size || 1), above: 0.4, below: 0.66 * (o.size || 1) }, T0 = Math.tan(this.shown(fov) * RAD / 2);
+      const lift = o.lift ?? (uneven ? -0.05 : 0.05), c = V(mid.x, mid.y - 0.1, mid.z);
       const solve = (q, max = 14) => {
         let d = Math.min(max, reach(1.4 * kk, fov)), r, p;
         for (let i = 0; i < 5; i++) { p = V(c.x + Math.sin(q) * d, c.y + lift, c.z + Math.cos(q) * d); r = fitHeads(p, H, asp, opts); d = clamp(d * lerp(1, r.t / T0, 0.8), 0.8, max); }
@@ -185,14 +195,16 @@ export class Camera {
       if (Math.abs(wrap(q - ang)) > 0.01) { const w2 = solve(q); if (w2.d < got || got > want.d * 0.98) { pos = this.pull(c, w2.p); if (this.g.world.base !== null) pos.y = Math.max(pos.y, this.g.world.ground(pos.x, pos.z, c.y) + 0.25); } }
       const r = fitHeads(pos, H, asp, opts);
       at = r.at; fov = clamp(2 * Math.atan(r.t) / RAD / (this.shown(40) / 40), o.fov ? o.fov * 0.7 : 20, 64);
-      if (o.soft && (this.intrude(eye, pos, [a, other], r.t * asp * 0.7) > 0.6 || this.crowd(eye, pos, [a, other]) || this.crowd(e2, pos, [a, other]) || Math.abs(wrap(Math.atan2(pos.x - a.x, pos.z - a.z) - facing)) > 1.9 || (sep > 1.6 && 2 * r.t * Math.hypot(pos.x - eye.x, pos.z - eye.z) > 2.1 * kk))) return this.frame(a, 'medium', { ...o, angle: undefined });
+      if (o.soft && (this.intrude(eye, pos, [a, other], r.t * asp * 0.7) > 0.6 || this.crowd(eye, pos, [a, other]) || this.crowd(e2, pos, [a, other]) || Math.abs(wrap(Math.atan2(pos.x - a.x, pos.z - a.z) - facing)) > (uneven ? 2.5 : 1.9) || ((sep > 1.6 || uneven) && 2 * r.t * Math.hypot(pos.x - eye.x, pos.z - eye.z) > (uneven ? 2.3 : 2.1 * kk)) || (uneven && (sep > 1.9 || this.intrude(eye, pos, [a, other], r.t * asp * 0.8) > 0.2)))) return this.frame(a, 'medium', { ...o, angle: undefined });
+      // cheat the short one open to the lens
+      if (uneven && eye.y > e2.y && !other.fixed && !other.path && !other.attach && other.loop === 'idle') { const to = Math.atan2(a.x - other.x, a.z - other.z); other.face(to + wrap(Math.atan2(pos.x - other.x, pos.z - other.z) - to) * 0.5, true); }
       fit = { a, b: other, ea: eye, eb: e2, k: 0.6, d: a.isActor ? sub(eye, a.eye) : null, d2: other.isActor ? sub(e2, other.eye) : null };
     } else if (kind === 'ots') {
       const e2 = eyeOf(other), k2 = bulk(other), sl = Math.hypot(e2.x - eye.x, e2.z - eye.z) || 1, ux = (e2.x - eye.x) / sl, uz = (e2.z - eye.z) / sl;
       const span = 0.85 * k * (o.size || 1);
       // stand well behind the listener, aside just far enough that their head sits on one edge of the frame
       const back = clamp(1.9 - sep * 0.3, 1.2, 1.7) * Math.max(1, k2), d = sl + back, th = span * asp / 2 / d;
-      const edge = 0.74, sx = -0.3;
+      const edge = 0.7, sx = -0.32;
       // angle between the two heads as seen from the lens, solved for the sideways step
       let off = 0.5;
       for (let i = 0; i < 6; i++) { const want = Math.atan((edge - sx) * th), have = Math.atan(off / back) - Math.atan(off / d); off = clamp(off * want / Math.max(have, 0.01), 0.3, 1.6); }
@@ -213,16 +225,20 @@ export class Camera {
       if (portrait) span *= 1.15;
       // close pairs need a wider angle to keep the listener out of the foreground
       const ang = o.yaw ?? base + (o.angle ?? (other ? clamp(Math.atan2(0.85, sep), 0.45, 0.7) : 0.4)) * side;
-      const lift = (o.lift ?? (down ? 0.7 : rise)) * (o.lift !== undefined ? 1 : k);
+      // look up at the taller of a pair and down at the shorter, as each sees the other
+      const drop = other?.isActor && !gazeAt && !down && h0 < 2 && sep < 5 ? clamp((other.eye.y - a.eye.y) * 0.3, -0.3, 0.22) : 0;
+      const lift = o.lift ?? (down ? 0.7 : rise) * k + (Math.abs(drop) > 0.12 ? drop : 0);
       const d = o.dist || reach(span, fov);
       const c = V(eye.x, eye.y - up * span / 2, eye.z);
       const up2 = lift + up * span / 2 * (h0 < 2 ? 0.6 : 0.3), th = h0 < 2 ? Math.tan(this.shown(fov) * RAD / 2) * asp : 0;
-      const snug = askew && th && !o.fov && !o.dist && sep < 1.4 && o.x === undefined;
+      const snug = askew && !gazeAt && th && !o.fov && !o.dist && sep < 1.4 && o.x === undefined;
       if (th && a.isActor && !down && !o.fov && !o.dist && o.yaw === undefined && !o.track) {
         // two people close side by side: come round a little, so the neighbour's shoulder leaves the edge
         const want = snug ? gaze - Math.sign(wrap(gaze - facing)) * 0.25 : ang;
         const axis = other && !askew ? base : null;
         const r = this.single({ a, eye, gaze, look, want, axis, span, fov, up, lift, room: snug ? room * 0.5 : room, o, asp, reach, lens, place, across, free: o.soft || o.angle === undefined || askew, shrink: o.soft && h0 > 0.7 ? 0.78 : 1 });
+        // no clean single to be had this close: hold them both
+        if (r.fg > 0.12 && o.soft && other?.isActor && sep < 1.6 && !o.tried && Math.abs(other.eye.y - a.eye.y) < 0.4) return this.frame(a, 'two', { ...o, angle: 0.2, soft: false, tried: true });
         pos = r.pos; at = r.at; fov = r.fov;
       } else {
         pos = this.free(c, ang, d, up2, side, a.isActor && !down && o.yaw === undefined ? gaze : undefined, [a], undefined, th);
@@ -354,7 +370,7 @@ export class Camera {
         const skip = [a]; skip.sx = sx;
         const m = this.clutter(pos, at, tv, got, skip, near);
         const sc = base + m.fg * 5 + (m.fg > 0.01 ? 0.12 : 0) + m.edge * 0.12 + m.stack * 0.12 + (1 - lk) * 0.12;
-        if (!best || sc < best.sc) best = { sc, pos, at, fov };
+        if (!best || sc < best.sc) best = { sc, pos, at, fov, fg: m.fg };
         if (!m.fg && !m.edge) break;
       }
     };

@@ -6,5 +6,8 @@ export const DIRECTION = {
   rescue: { 'speech.6': { to: 'car', kind: 'mcu', angle: 0.95, side: -1, turn: false }, 'intercom.2': { to: 'vespa' } },
   dinks: { 'revive.1': { to: 'dink' }, 'revive.2': { to: 'dink' }, 'revive.4': { to: 'barf' }, 'cruiser.1': { to: 'sandurz' }, 'cruiser.8': { to: 'helmet' } },
   kidnap: { 'reveal.4': { to: 'helmet' }, 'alarm.3': { to: 'starr' } },
+  temple: { 'tunnel.2': { to: 'vespa' }, 'tunnel.5': { to: 'starr' }, 'tunnel.7': { to: 'barf' }, 'wake.2': { to: 'barf', kind: 'medium', from: null, yaw: 1.9 }, 'wake.1': { to: 'starr' }, 'wake.8': { to: 'starr' }, 'voice.2': { to: 'starr' }, 'flamer.1': { to: 'starr' }, 'flamer.3': { to: 'starr' } },
+  training: { 'rescue.1': { to: 'starr' }, 'lifted.4': { kind: 'cowboy', from: null, angle: 0.6, side: 1, lift: -0.2, size: 1.2 } },
+  comb: { 'report.1': { to: 'trooper' } },
   campfire: { 'alarm.2': { to: 'starr' }, 'alarm.3': { to: 'vespa' }, 'alarm.5': { to: 'dot' }, 'alarm.7': { to: 'vespa' } },
 };
