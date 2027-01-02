@@ -10,7 +10,7 @@ export const DEFAULT_KEYS = {
 };
 const NAMES = { ArrowLeft: '←', ArrowRight: '→', ArrowUp: '↑', ArrowDown: '↓', ShiftLeft: 'Shift', ShiftRight: 'R-Shift', ControlLeft: 'Ctrl', Escape: 'Esc' };
 export const keyName = c => (!c ? '—' : NAMES[c] || c.replace(/^(Key|Digit)/, ''));
-const MENU = new Set(['pause', 'aid', 'skip']);
+const MENU = new Set(['pause', 'aid', 'skip']), MOVES = new Set(['up', 'down', 'left', 'right', 'run']);
 
 export class Input {
   constructor(surface, opts) {
@@ -74,6 +74,11 @@ export class Input {
   send(o) { if (this.enabled && this.mode === 'play') this.direct = o; }
   tap(a) { if (MENU.has(a)) return this.onMenu?.(a); this.edge.add(a); }
   clear() { this.direct = null; this.held.clear(); this.edge.clear(); this.order = []; this.lx = this.ly = 0; this.drag = null; this.touch.held.clear(); this.touch.x = this.touch.y = 0; this.resetTouch?.(); }
+  // Between walking, talking and choosing, movement keys still held down carry over.
+  settle() {
+    const keep = this.order.filter(a => MOVES.has(a));
+    this.clear(); for (const a of keep) { this.held.add(a); this.order.push(a); }
+  }
   isHeld(a) { return this.held.has(a) || this.touch.held.has(a) || !!this.pad?.held.has(a); }
 
   pollPad(dt) {

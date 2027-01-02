@@ -76,7 +76,7 @@ function controlsOf(g) {
 function syncInput() {
   const g = game, c = controlsOf(g);
   const m = !g || screen !== 'play' ? '' : result ? 'menu' : g.choice ? 'choose' : g.talk ? 'talk' : c ? 'play' : '';
-  if (m !== input.mode) { input.mode = m; input.clear(); }
+  if (m !== input.mode) { input.mode = m; if (m === 'menu' || screen !== 'play') input.clear(); else input.settle(); }
   input.mouseActs = !!g?.game && (!c?.move || !!c?.click); input.freeAim = !!c?.aim; input.tapActs = !!g?.game && !c?.move && !c?.look;
   hud.pads(m === 'play' ? c : null, g?.widget, !!g?.game);
 }
@@ -205,19 +205,20 @@ function handle(e, x) {
     case 'use': link.deed(); idleT = 0; break;
     case 'game': idleT = 0; if (!g.ch.live) hud.data('played', +(document.body.dataset.played || 0) + 1); if (x.o.hint || x.help) hud.hint(x.mash ? x.help : x.o.hint || x.help, 7); break;
     case 'won': link.deed(2); if (!x.skipped && x.score > 0.85) hud.toast('Brilliant', 'good'); break;
+    case 'settled': if (!x.skipped && !isMourning(g)) link.deed(); break;
     case 'cleared': if (!isSolemn(g)) link.cleared(); break;
     case 'round': if (!NOSAVE) { progress.finish(x.points || null, Save.recordLive(progress.data, x.points || 0)); progress.start(LIVE); } break;
     case 'end': {
       const score = Math.min(T.scoreMax, x.rating); voices.stop();
       const B = bests(), id = CHAPTERS[ci]?.id, was = +B[id] || 0, full = g.cleared >= g.ch.scenes.length, grave = isMourning(g);
-      if (!NOSAVE && score > was) store.set(BEST, { ...B, [id]: score });
+      if (!NOSAVE && !grave && score > was) store.set(BEST, { ...B, [id]: score });
       const versus = was && full && score ? (score > was ? ' · New best' : ` · Best ${fmt(was)}`) : '';
       if (!NOSAVE) store.set(MEMO, null);
       if (!NOSAVE) progress.finish(!prefs.assist && score > 0 ? score : null, Save.record(progress.data, ci, score));
       hud.data('done', Save.countDone(progress.data));
       const nx = CHAPTERS[ci + 1];
       const kick = n => `Chapter ${ci + 1} complete` + (score && !grave ? ` · ${fmt(n)} / ${fmt(T.chapterMax)}${versus}` : '');
-      showResult({ kick: kick(score), count: score && !grave && !QUICK && prefs.motion > 0 ? { to: score, kick } : null, title: CHAPTERS[ci]?.title || '', text: nx ? `Next: ${nx.title}. ${nx.blurb}` : 'That is the whole story.', kind: 'end', go: nx ? 'Continue' : 'Finish', fn: () => (nx ? launch(ci + 1, 0) : ending()), alt: 'Replay', altFn: () => launch(ci, 0) });
+      showResult({ kick: kick(score), count: score && !grave && !QUICK && prefs.motion > 0 ? { to: score, kick } : null, title: CHAPTERS[ci]?.title || '', text: nx ? `Next: ${nx.title}. ${nx.blurb}` : 'Right up to the very end.', kind: 'end', go: nx ? 'Continue' : 'Finish', fn: () => (nx ? launch(ci + 1, 0) : ending()), alt: 'Replay', altFn: () => launch(ci, 0) });
       if (nx && !QUICK) voices.fetch(nx.id);
       break;
     }
