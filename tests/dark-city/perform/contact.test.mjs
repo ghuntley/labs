@@ -195,3 +195,8 @@ test('a hand sent to glass finds a clear pane', async () => {
   const r = await W.put('john', [0, 0, 0], 0, { touch: 'glass' }); W.step(1);
   assert.ok(Math.abs(r.fig.bone('handR').z - 0.49) < 0.05, `hand at ${r.fig.bone('handR').z}`); W.done();
 });
+
+test('a push with nothing else before it goes to the person ahead', async () => {
+  const W = await H.set([FLOOR]); const a = await W.put('bumstead'), b = await W.put('schreber', [0, 0, 1.25], Math.PI); W.step(0.3);
+  a.fig.act('push'); W.step(0.1); assert.equal(a.fig.acting.target, b.fig); W.done();
+});

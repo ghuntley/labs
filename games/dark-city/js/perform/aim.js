@@ -134,6 +134,15 @@ export class Aim {
       else if (a.name === 'reach' || a.name === 'pull') {
         for (let d = 0.25; d < far - 0.1; d += 0.05) { const t = L.down(ux * d, uz * d, 1.3, 0.5); if (t != null) { a.flat = true; toW(ux * (d + 0.12), t + 0.02, uz * (d + 0.12)); break; } }
       }
+      // with nothing else there, a push or a pull is meant for whoever stands just ahead
+      if (!a.aimAt && hit == null && (a.name === 'push' || a.name === 'pull') && this.cast.live) {
+        let best = 1.5;
+        for (const o of this.cast.live) {
+          if (o === this || o.asset.shared || !o.root.visible || o.dead) continue;
+          const q = o.bone('chest', c3).applyMatrix4(inv), d = Math.hypot(q.x, q.z);
+          if (d < best && q.z > 0.3 && Math.abs(q.x) < q.z * 0.6 && Math.abs(q.y - chest) < 1) { best = d; a.target = o; }
+        }
+      }
     }
     // something on the floor nearby is picked up from a crouch
     if (a.name === 'reach' && !this.cur && this.moveW < 0.3) {
