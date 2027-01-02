@@ -61,7 +61,7 @@ export default S.chapter({
       const neo = runner(g, [-58, Y, 8.6, PI / 2]); neo.effect('blood', 0.3);
       const suit = npc(g, 'suit', 'civilian:suit', 'suit', { base: 'phone_talk', held: { handR: 'cellphone' }, seed: 12, name: 'Businessman' });
       const kinds = ['civilian:suit', 'civilianf:suit', 'civilian:casual', 'civilianf:casual'];
-      const peds = [...walkers(g, 5, [-30, -11, 10, -8.5, Y], { kinds }), ...walkers(g, 6, [-34, 8.4, -14, 11, Y], { kinds, id: 'ps', seed: 20 })];
+      const peds = [...walkers(g, 3, [-20, -11, 6, -8.5, Y], { kinds }), ...walkers(g, 4, [-32, 8.4, -14, 11, Y], { kinds, id: 'ps', seed: 20 })];
       await scene(g, async () => {
         neo.run([-48, Y, 8.6], { direct: true, speed: 6 });
         shot(g, [-46.3, 1.7, 8.6], suit.eye, { fov: 36, dur: 3, push: 0.1 }); await g.say('snatch.1');
@@ -111,8 +111,8 @@ export default S.chapter({
     { id: 'market', title: 'Through the market', film: [7181, 7201], set: 'fin-street', stage: { ambience: 'market' }, async run(g) {
       const F = begin(g); g.music('chase', { level: 0.9 });
       const neo = phone(runner(g, [10, Y, -22, PI])); neo.effect('blood', 0.3);
-      const L = walkers(g, 7, [6.2, -74, 7.4, -36, Y], { id: 'pl' }), R = walkers(g, 7, [12.6, -74, 13.8, -36, Y], { id: 'pr', seed: 50 });
-      const V = walkers(g, 4, [8, -92, 12, -78, Y], { id: 'pv', seed: 90, kinds: ['civilian:vendor', 'civilianf:vendor', 'civilian:old', 'civilianf:suit'] });
+      const L = walkers(g, 4, [6.2, -54, 7.4, -34, Y], { id: 'pl' }), R = walkers(g, 4, [12.6, -74, 13.8, -56, Y], { id: 'pr', seed: 50 });
+      const V = walkers(g, 2, [8, -90, 12, -78, Y], { id: 'pv', seed: 90, kinds: ['civilian:vendor', 'civilianf:vendor', 'civilian:old', 'civilianf:suit'] });
       const chasers = [];
       const turn = async (at, id, cast, o = {}) => {
         const by = npc(g, 'by_' + id, 'civilian:casual', at, { seed: id.length * 13 + at[2], solid: false });

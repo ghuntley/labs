@@ -79,7 +79,23 @@ export function hurt(g, n, why = 'The Agents caught up with you.') {
   if (p.hp <= 0) { p.anim('death_front', { hold: true }); g.fail(why); }
 }
 
-// Run a route. o: {text, events: {index: fn}, chasers, r, onStep}
+// Camera that trails the player along the route itself, for tight switchbacks where an orbiting
+// camera falls behind. Forward on the stick always means onward.
+function railCam(g, R, { lead = [], out = [0, 0, 0], back = T.railBackM }, getS) {
+  const p = g.player, W = polyline(g, [...lead, ...R.P]), off = W.len - R.len;
+  let pos = null, yaw = null;
+  g.cam.drive((c, dt, rdt) => {
+    const s = getS() + off, b = W.at(s - back), f = W.at(s + T.railAheadM);
+    const want = [b[0] + out[0], b[1] + T.railUpM + out[1], b[2] + out[2]], look = [lerp(p.pos[0], f[0], 0.5), lerp(p.pos[1], f[1], 0.5) + 1.3, lerp(p.pos[2], f[2], 0.5)];
+    const k = pos && rdt ? 1 - Math.exp(-T.railK * rdt) : 1;
+    pos = pos ? pos.map((v, i) => lerp(v, want[i], k)) : want;
+    const here = W.at(s), to = W.at(s + 1.5), ty = dist2(here, to) > 0.2 ? Math.atan2(to[0] - here[0], to[2] - here[2]) : yaw ?? p.yaw;
+    yaw = yaw === null ? ty : yaw + wrap(ty - yaw) * k;
+    c.pos = [...pos]; c.look = look; c.yaw = yaw; c.fov = T.railFovDeg; c.roll = 0; c.aperture = 0;
+  }, { blend: T.cutBlendSec });
+}
+
+// Run a route. o: {text, events: {index: fn}, chasers, r, update, rail: {lead, out, back}}
 export async function run(g, pts, o = {}) {
   play(g); const R = polyline(g, pts), p = g.player, mark = { pos: R.at(T.chaseLeadM) }, fired = new Set();
   let s = R.project(p.pos, 0, 0, R.len), fov0 = g.cam.baseFov, idle = 0;
@@ -87,8 +103,11 @@ export async function run(g, pts, o = {}) {
   const end = R.P[R.P.length - 1], r = o.r ?? 2.5;
   // least time left on this leg, for lines that need room
   g.fin.room = () => Math.max(0, R.len - s - r) / T.chaseTopMps;
+  if (o.rail) railCam(g, R, o.rail, () => s);
   const res = await g.task((dt, rdt, t) => {
-    s = Math.max(s - 2 * dt, R.project(p.pos, s));
+    let n = R.project(p.pos, s, 6, o.rail ? 10 : 30);
+    if (o.rail && dist(R.at(n), p.pos) > 3) n = R.project(p.pos, s, 12, 30);
+    s = Math.max(s - (o.rail ? 6 : 2) * dt, n);
     mark.pos = R.at(Math.min(R.len, s + T.chaseLeadM));
     if (o.events) for (const k in o.events) if (!fired.has(k) && s >= R.S[k] - 1) { fired.add(k); o.events[k](); }
     if (p.hp < p.maxHp && g.time - (p.data.hurtT || 0) > T.chaseRegenDelaySec) p.hp = Math.min(p.maxHp, p.hp + T.chaseRegenPerSec * dt);
@@ -132,7 +151,7 @@ export function walkers(g, n, area, o = {}) {
   const out = [], kinds = o.kinds || ['civilian:casual', 'civilianf:casual', 'civilian:suit', 'civilianf:suit', 'civilian:old', 'civilianf:vendor'];
   const pick = () => [g.rand.range(area[0], area[2]), area[4] ?? 0, g.rand.range(area[1], area[3])];
   for (let i = 0; i < n; i++) {
-    const a = g.spawn(`${o.id || 'ped'}${i}`, kinds[i % kinds.length], [...pick(), g.rand() * 6.28], { seed: 100 + i * 7 + (o.seed || 0), solid: false, data: { lod: 1, ped: true } });
+    const a = g.spawn(`${o.id || 'ped'}${i}`, kinds[i % kinds.length], [...pick(), g.rand() * 6.28], { seed: 100 + i * 7 + (o.seed || 0), solid: false, data: { lod: 2, ped: true } });
     out.push(a);
     if (o.still) { if (o.face) a.turn(o.face, true); continue; }
     g.bg(async () => { while (!a.removed && a.data.ped) { await g.wait(g.rand.range(0.1, 1.5)); if (!a.data.ped || a.removed) break; await a.walk(pick(), { speed: g.rand.range(1.1, 1.6), direct: true, timeout: 30 }); } });

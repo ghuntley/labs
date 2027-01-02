@@ -148,6 +148,7 @@ export async function sentinel(V, p) {
   const body = new THREE.Group(); root.add(body); body.scale.setScalar(o.scale || 1);
   const take = n => { const x = M.node(n); x.removeFromParent(); return x; };
   const head = take(lod ? 'head_lo' : 'head'); body.add(head);
+  if (lod) head.traverse(n => { n.castShadow = false; });
   const key = lod ? 'lo' : 'hi';
   geoCache[key] ||= lod ? tentGeometry(roots, 8, 14, 4) : tentGeometry(roots, 14, 32, 7);
   const seed = o.seed ?? Math.random() * 100;
@@ -172,6 +173,7 @@ export async function sentinel(V, p) {
       arms.push({ sh, el, wr, fingers, s, kind, i });
     });
   }
+  for (const a of arms) a.wr.traverse(n => { n.castShadow = false; });
   // cutting laser
   const lp = M.marks.laser || [0, -1.6, 0.4];
   const laser = new THREE.Group(); laser.position.fromArray(lp); body.add(laser); laser.visible = false;

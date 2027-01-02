@@ -28,7 +28,7 @@ export default S.chapter({
       let i0 = 2; while (i0 < 8 && (R[i0][1] < neo.pos[1] - 0.2 || (Math.abs(R[i0][1] - neo.pos[1]) < 0.3 && (dist2(R[i0], neo.pos) < 0.8 || (Math.abs(R[i0 + 1][1] - neo.pos[1]) < 0.3 && Math.sign(R[i0 + 1][0]) === Math.sign(neo.pos[0])))))) i0++;
       const ch = pursuer(g, sm, { via: R.slice(1, i0), grace: 2.5 });
       S.aside(g, 'stairs.2', 7);
-      await run(g, [[...neo.pos], ...R.slice(i0, 10)], { text: 'Get to the top floor', chasers: [ch], });
+      await run(g, [[...neo.pos], ...R.slice(i0, 10)], { text: 'Get to the top floor', chasers: [ch], rail: { lead: R.slice(0, i0) } });
       ch.end();
     } },
 
@@ -58,7 +58,7 @@ export default S.chapter({
       await scene(g, async () => {
         await go(g, neo, 'living', { run: true, direct: true });
         g.prop('doorR').to({ state: 0 }, 0.3);
-        on(g, gran, [-0.5, 0.1, 1.7], { fov: 38 }); gran.look(neo); gran.emote('surprise'); await g.say('flat.1');
+        on(g, gran, [0.7, 0.15, 1.7], { fov: 38 }); gran.look(neo); gran.emote('surprise'); await g.say('flat.1');
         on(g, neo, [0.4, 0, 1.5], { fov: 38 }); neo.look(gran); await g.say('flat.3'); neo.look(null);
         neo.turn('kdoor'); shot(g, [18.2, Y + 1.8, 10.0], [23, Y + 1.3, 12.6], { fov: 55, dur: 3, push: 0.12 }); await g.say('flat.2');
       });
@@ -134,7 +134,7 @@ export default S.chapter({
         await hold(g, 0.6); lead.data.mode = 'open'; g.sfx('sentinel_attack'); await hold(g, 1.6); lead.show(false); lead.sq.off = true;
         sw.forEach((p, i) => { p.pos = [p.pos[0] * 1.2, p.pos[1], -80 - i * 4]; p.sq.v = 45; });
         shot(g, [26, 2, 30], [0, 0, -40], { fov: 55, dur: 4, to: { pos: [22, 0, 24] } }); await hold(g, 3.0);
-        const spots = hullSpots(-10), cutters = spots.slice(0, 4).map((s, i) => { const p = squid(g, add(s, [s[0], 10, -8]), { mode: 'crawl', v: 14, wob: 0.1, lod: i > 1 ? 1 : 0 }); p.sq.to = s; p.sq.look = [0, -12, s[2] + 4]; p.sq.near = 1.5; p.sq.arrive = m => { m.data.laser = 1; m.data.reach = 2.2; g.emit('sparks', { pos: add(s, [0, -2.5, 0]), steady: true }); }; return p; });
+        const spots = hullSpots(-10), cutters = spots.slice(0, 4).map((s, i) => { const p = squid(g, add(s, [s[0], 10, -8]), { mode: 'crawl', v: 14, wob: 0.1, lod: i > 0 ? 1 : 0 }); p.sq.to = s; p.sq.look = [0, -12, s[2] + 4]; p.sq.near = 1.5; p.sq.arrive = m => { m.data.laser = 1; m.data.reach = 2.2; g.emit('sparks', { pos: add(s, [0, -2.5, 0]), steady: true }); }; return p; });
         flock(g, cutters);
         shot(g, [-12, 0, 16], [-3, -4, 6], { fov: 50, dur: 4, to: { pos: [-10, -1, 13] } }); await hold(g, 1.2); g.sfx('laser_cut'); await hold(g, 2.4);
       }, { keep: true });
@@ -176,7 +176,7 @@ export default S.chapter({
       if (!called) chatter(g, 'alley.3');
       for (const c of chs) c.hold = 1.5;
       chatter(g, 'alley.4');
-      await run(g, [[...neo.pos], ...g.setDef.climb], { text: 'Climb to the third floor', chasers: chs, r: 1.5 });
+      await run(g, [[...neo.pos], ...g.setDef.climb], { text: 'Climb to the third floor', chasers: chs, r: 1.5, rail: { lead: [[-2, G, -16]], out: [0, 0.3, -2.2], back: 2 } });
       chs.forEach(c => c.end());
     } },
 

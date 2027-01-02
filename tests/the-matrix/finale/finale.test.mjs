@@ -107,6 +107,15 @@ test('fire-escape stairs survive several seeds and step sizes', async () => {
   }
 });
 
+test('holding forward is enough to climb the switchback stairs and the fire escape', async () => {
+  for (const b of [0, 4]) {
+    const g = new Game(makeEnv(), { headless: true, auto: true, quiet: true });
+    await g.start(await loadChapter('fire-escape'), b);
+    while (g.state === 'play' && g.beat === b && g.realTime < 60) { if (g.cam.mode === 'custom') { g.auto = false; g.input.mx = 0; g.input.my = 1; } g.step(1 / 30); await flush(); }
+    assert.equal(g.beat, b + 1, `stuck at ${g.player?.pos}`);
+  }
+});
+
 // Prompts must name a control the touch player actually has.
 test('activity prompts name one of their own touch buttons', async () => {
   const ctx = new Proxy(function () {}, { get: (t, k) => (k === 'measureText' ? () => ({ width: 10 }) : k === Symbol.toPrimitive ? () => 0 : ctx), apply: () => ctx, set: () => true });

@@ -12,6 +12,7 @@ export const T = {
   chaseNearM: 5, chaseFarM: 16, chaseCatchM: 1.3, chaseSlowMps: 4.0, chaseFastMps: 7.0, chaseGraceSec: 2.5,
   chaseShotEverySec: 1.6, chaseShotRangeM: 30, chaseMissShots: 2, chaseShotDmg: 6, chaseHitDmg: 22, chaseHitCoolSec: 2.2,
   chaseRegenPerSec: 3, chaseRegenDelaySec: 4, chaseRubber: 0.08, chaseLeadM: 9, chaseFovKick: 8, chaseSpeedMul: 1.65, chaseTopMps: 9.5, indoorSpeedMul: 1.15, marketSpeedMul: 1.3, hallSpeedMul: 0.8,
+  railBackM: 2.6, railAheadM: 3, railUpM: 2.0, railK: 7, railFovDeg: 68,
   chaseCamAheadM: 5, chaseCamIdleSec: 0.8, chaseCamK: 2.2,
   routeReachM: 3, crumbStepM: 0.8, stumbleSec: 0.5, stumbleSlow: 0.55,
 

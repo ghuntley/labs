@@ -175,7 +175,7 @@ export async function build(ctx) {
     { a: [12, Y, -o], b: [75, Y, -o], w: 3, n: 16 }, { a: [-12, Y, -o], b: [-75, Y, -o], w: 3, n: 16 },
     { a: [21, Y, 26], b: [21, Y, 70], w: 2, n: 10 }, { a: [26, Y, 21], b: [70, Y, 21], w: 2, n: 10 },
     { a: [-9, 0.02, 12], b: [9, 0.02, 12], w: 3, n: 16 }, { a: [12, 0.02, -9], b: [12, 0.02, 9], w: 3, n: 16 }, { a: [-9, 0.02, -12], b: [9, 0.02, -12], w: 3, n: 10 }, { a: [-12, 0.02, -9], b: [-12, 0.02, 9], w: 3, n: 10 },
-  ], { cast: ctx.V.cast, kind: 'business', density: Math.max(0.3, q.crowd ?? 1), bags: 0.2, shadow: q.detail > 2, coats: [0x24282c, 0x3a3c40, 0x2e3440, 0x4a443c, 0x1c1c20, 0x6a6458, 0x5a2e2a] });
+  ], { cast: ctx.V.cast, kind: 'business', density: Math.min(0.7, Math.max(0.3, q.crowd ?? 1)), bags: 0.2, shadow: q.detail > 2, coats: [0x24282c, 0x3a3c40, 0x2e3440, 0x4a443c, 0x1c1c20, 0x6a6458, 0x5a2e2a] });
   if (C) root.add(C.object);
 
   const sd = new THREE.Vector3(...sun).normalize(), tgt = new THREE.Vector3();

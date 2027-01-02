@@ -283,7 +283,7 @@ export default S.chapter({
     { id: 'emp', title: 'The pulse', film: [7616, 7649], set: 'neb-core', stage: { variant: 'wrecked' }, async run(g) {
       begin(g); g.music('action_big', { level: 1 });
       const B = () => anc(g, 'breach', [-4, 6, 2]).slice(0, 3);
-      const invade = n => { const b = B(), L = []; for (let i = 0; i < n; i++) { const a = i * 2.4, p = squid(g, add(b, [g.rand.range(-1, 1), -1 - (i % 3), g.rand.range(-1, 1)]), { scale: 0.55, mode: 'attack', v: 2.5, wob: 0.6, lod: i % 2 }); p.sq.to = i < 2 ? chairCam(g, i ? 1.2 : 0.2, 2.6 + i * 0.5, 0.6) : [Math.cos(a) * 5.5, 2.5 + (i % 3) * 0.7, Math.sin(a) * 5.5]; p.sq.look = chairCam(g, 0, 1, 0); p.sq.near = 20; L.push(p); } flock(g, L); return L; };
+      const invade = n => { const b = B(), L = []; for (let i = 0; i < n; i++) { const a = i * 2.4, p = squid(g, add(b, [g.rand.range(-1, 1), -1 - (i % 3), g.rand.range(-1, 1)]), { scale: 0.55, mode: 'attack', v: 2.5, wob: 0.6, lod: i < 2 ? 0 : 1 }); p.sq.to = i < 2 ? chairCam(g, i ? 1.2 : 0.2, 2.6 + i * 0.5, 0.6) : [Math.cos(a) * 5.5, 2.5 + (i % 3) * 0.7, Math.sin(a) * 5.5]; p.sq.look = chairCam(g, 0, 1, 0); p.sq.near = 20; L.push(p); } flock(g, L); return L; };
       sparks(g, 4); let C = deck(g, { morpheus: 'emp' }), L = invade(6);
       await scene(g, async () => {
         g.sfx('sentinel_attack'); g.shake(0.6); shot(g, [-0.5, 1.3, 6.2], [-4, 3.6, 2], { fov: 65, dur: 3, push: 0.1 }); await hold(g, 1.8);
@@ -311,7 +311,7 @@ export default S.chapter({
       }, { keep: true });
       F = await cut(g, 'sewer', 'attack');
       const ship = g.prop('ship'); ship.set({ pos: [0, -10, 0] }); ship.data.charge = 1;
-      const sw = swarm(g, 18, { z: -30 }); sw.forEach(p => { p.pos = [...p.sq.to]; p.data.mode = 'attack'; });
+      const sw = swarm(g, 18, { z: -30, hero: 0 }); sw.forEach(p => { p.pos = [...p.sq.to]; p.data.mode = 'attack'; });
       await scene(g, async () => {
         shot(g, [4, 40, 8], [0, -10, 0], { fov: 70, dur: 5, to: { pos: [5, 46, 10] } }); await hold(g, 0.6);
         F.emp = [0, -8, 0]; g.fx('emp', { pos: [0, -8, 0], radius: 120, dur: 3.5 }); g.sfx('emp'); g.shake(0.6);

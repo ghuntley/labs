@@ -19,7 +19,7 @@ function passersby(g, n = 10) {
     let L = LANES[i % LANES.length].map(([x, z]) => [x + (i % 3) * 0.4 - 0.4, Math.max(x, z) < 9 ? 0 : Y, z]);
     if (i % 2) L = L.reverse();
     const u = 0.15 + ((i * 0.37) % 0.6), a0 = L[0], a1 = L[1];
-    const a = npc(g, `passer${i}`, KINDS[i % KINDS.length], [a0[0] + (a1[0] - a0[0]) * u, Y, a0[2] + (a1[2] - a0[2]) * u], { seed: 300 + i * 11, solid: false, data: { lod: 1 } });
+    const a = npc(g, `passer${i}`, KINDS[i % KINDS.length], [a0[0] + (a1[0] - a0[0]) * u, Y, a0[2] + (a1[2] - a0[2]) * u], { seed: 300 + i * 11, solid: false, data: { lod: i < 4 ? 1 : 2 } });
     a.turn(a1, true); list.push(a);
     if (i % 4 === 1) a.hold('briefcase', 'handL');
     g.bg(async () => {
@@ -87,7 +87,7 @@ export default S.chapter({
     { id: 'street', title: 'Into the crowd', film: [7719, 7759], set: 'fin-city', stage: { ambience: 'city_day' }, async run(g) {
       const F = begin(g); g.ambience('city_day'); g.music('finale', { level: 0.45 }); g.look('matrix-day');
       const neo = neoAt(g, [...at(0, 0, -0.05), IN]); neo.hold('handset'); neo.pose('phone_talk');
-      const crowd = passersby(g, 10);
+      const crowd = passersby(g, 8);
       await scene(g, async () => {
         // pull back out of the receiver
         const ear = neo.at(0.12, neo.height * 0.92, 0.02), E = show(g, earpiece, { k: 0 });
@@ -133,9 +133,9 @@ export default S.chapter({
     { id: 'sky', title: 'Anything is possible', film: [7759, 7766], set: 'fin-city', stage: { ambience: 'city_day' }, async run(g) {
       const F = begin(g); g.ambience('city_day'); g.music('finale', { level: 1 }); g.look('matrix-day');
       const neo = neoAt(g, SPOT, { glasses: true }), course = g.setDef.course;
-      const crowd = passersby(g, 10);
+      const crowd = passersby(g, 8);
       // a horseshoe of onlookers, open on the side the camera stands
-      crowd.forEach((a, i) => { const an = OUT + 1.1 + (i / 9) * (PI * 2 - 2.2), r = 2.6 + (i % 3) * 0.8; a.data.stopped = true; a.stop(); a.place([SPOT[0] + Math.sin(an) * r, Y, SPOT[2] + Math.cos(an) * r]); a.turn(neo, true); });
+      crowd.forEach((a, i) => { const an = OUT + 1.1 + (i / 7) * (PI * 2 - 2.2), r = 2.6 + (i % 3) * 0.8; a.data.stopped = true; a.stop(); a.place([SPOT[0] + Math.sin(an) * r, Y, SPOT[2] + Math.cos(an) * r]); a.turn(neo, true); });
       await scene(g, async () => {
         shot(g, neo.at(0.8, 0.9, 4.2), neo.at(0, 1.7, 0), { fov: 58, aperture: 0 });
         neo.anim('takeoff'); await hold(g, evAt(g, 'takeoff', 'launch', 0.4));
