@@ -6,7 +6,7 @@ import { THREE, meshes } from './base.js';
 const PARS = /* glsl */`
 uniform sampler2D uWash; uniform vec4 uWashArea, uWashCol, uWashKey, uWashSpot, uWashSpotC;
 vec4 washAt(vec2 p){ return texture2D(uWash, (p - uWashArea.xy) / uWashArea.zw); }
-float washSpot(float d){ return uWashSpot.w * (1. - smoothstep(uWashSpot.z * .7, uWashSpot.z, d)) * (1. - smoothstep(1., 3., vS2W.y)); }
+float washSpot(float d){ return uWashSpot.w * (1. - smoothstep(uWashSpot.z * WASH_SOFT, uWashSpot.z, d)) * (1. - smoothstep(WASH_TOP, WASH_TOP + 2., vS2W.y)); }
 `;
 // uWashKey: x height where the key starts to fade, y where it has faded, z share left up there, w overall strength
 const PRE = /* glsl */`{
@@ -44,7 +44,7 @@ export function wash(R, o) {
   const c = new THREE.Color(o.color || '#ffb878'), gain = o.gain ?? 0.6, fade = o.fade || [8, 24, 0.5];
   const U = { uWash: { value: map }, uWashArea: { value: new THREE.Vector4(...o.area) }, uWashCol: { value: new THREE.Vector4(c.r, c.g, c.b, gain) },
     uWashKey: { value: new THREE.Vector4(fade[0], fade[1], fade[2], 1) }, uWashSpot: { value: new THREE.Vector4(0, 0, 4, 0) }, uWashSpotC: { value: new THREE.Vector4(...(o.spot || [0, 0, 0, 0])) } };
-  const code = { fpars: PARS, pre: PRE, light: LIGHT }, done = new Map();
+  const code = { fpars: `#define WASH_SOFT ${(o.soft ?? 0.7).toFixed(2)}\n#define WASH_TOP ${(o.top ?? 1).toFixed(2)}\n` + PARS, pre: PRE, light: LIGHT }, done = new Map();
   return {
     U,
     // Materials in `mine` are extended in place; shared ones are copied first.
@@ -60,7 +60,7 @@ export function wash(R, o) {
     },
     on(m) { R.extend(m, code, U); done.set(m, m); return m; },
     set(k, key = 1) { U.uWashCol.value.w = gain * k; U.uWashKey.value.w = key; },
-    // A follow spot: a pool on the floor while the key around it dims (o.spot = [r, g, b, dimming]).
+    // A follow spot or firelight: a pool on the floor while the key around it dims (o.spot = [r, g, b, dimming]; o.soft and o.top shape it).
     spot(x, z, r, k) { U.uWashSpot.value.set(x, z, r, k); },
     dispose() { map.dispose(); for (const [a, b] of done) if (a !== b) b.dispose(); },
   };

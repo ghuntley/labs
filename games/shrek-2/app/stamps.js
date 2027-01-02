@@ -232,7 +232,7 @@ export const STAMPS = {
 "assets/audio/voice/teardrop.json":"f32581eb",
 "assets/audio/voice/teardrop.ogg":"0453f7f5",
 "assets/ball/CREDITS.md":"16e42192",
-"assets/ball/bakery.glb":"a4daffff",
+"assets/ball/bakery.glb":"2c00f938",
 "assets/ball/cell.glb":"81c4a688",
 "assets/ball/court.glb":"3649934f",
 "assets/ball/isle.glb":"8a4c4434",
